@@ -8,7 +8,7 @@ crons = ["0 23 * * *", "0 11 * * *"]
 [[d1_databases]]
 binding = "JAYT_DATA_DB"
 database_name = "jayt-data"
-database_id = "__DIEN_KHI_TAO_D1__"
+database_id = "e96bd0b5-d582-476b-84bb-be2ab1d2bc7f"
 
 [vars]
 PUBLISHER_ID = "7056405346456083290"
