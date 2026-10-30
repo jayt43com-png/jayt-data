@@ -9,8 +9,10 @@ export async function runScheduled(env, options = {}) {
  try {
   const batch = await collect(env, options);
   ({payload} = await normalize(batch, now()));
- } catch {
-  return saveFailure(env.JAYT_DATA_DB, startedAt, new Date(now()).toISOString());
+ } catch (error) {
+  // Only our own fixed codes are kept; anything else could echo provider text.
+  const code = /^[A-Z][A-Z0-9_]{2,59}$/.test(error?.message || '') ? error.message : 'UNEXPECTED';
+  return saveFailure(env.JAYT_DATA_DB, startedAt, new Date(now()).toISOString(), code);
  }
  return saveSnapshot(env.JAYT_DATA_DB, payload, startedAt, new Date(now()).toISOString());
 }

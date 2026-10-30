@@ -4,7 +4,7 @@ const ORIGIN = 'https://api.accesstrade.vn';
 const LIMIT = 50;
 const MAX_BYTES = 4 * 1024 * 1024;
 
-export async function get(url, token, fetchImpl = globalThis.fetch, now = Date.now) {
+export async function get(url, token, fetchImpl = (...args) => globalThis.fetch(...args), now = Date.now) {
  const u = new URL(url);
  if (u.origin !== ORIGIN || u.username || u.password) throw Error('API_ORIGIN_REJECTED');
  const controller = new AbortController();
@@ -140,7 +140,8 @@ export function campaignPage(text) {
  return {selected, ids, rows:count, count:number('count') ?? number('total'), total_page:number('total_page')};
 }
 
-export async function collect(env, {fetchImpl = globalThis.fetch, now = Date.now} = {}) {
+// Workers throw "Illegal invocation" when fetch is called detached from globalThis.
+export async function collect(env, {fetchImpl = (...args) => globalThis.fetch(...args), now = Date.now} = {}) {
  if (!env.ACCESSTRADE_API_TOKEN || !/^\d+$/.test(env.PUBLISHER_ID || '')) throw Error('CONFIG_REQUIRED');
  const captures = [], campaigns = [], pages = [];
  async function capture(file, endpoint, campaign = false) {

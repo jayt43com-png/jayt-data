@@ -292,7 +292,7 @@ async function scan(directory) {
 }
 await scan(root);
 const toml = await readFile(new URL('wrangler.toml', root), 'utf8');
-for (const value of ['name = "jayt-data"', 'main = "src/index.js"', 'compatibility_date = "2026-10-01"', '"0 23 * * *"', '"0 11 * * *"', 'binding = "JAYT_DATA_DB"', 'database_id = "__DIEN_KHI_TAO_D1__"', 'PUBLISHER_ID = "7056405346456083290"']) assert.ok(toml.includes(value));
+for (const value of ['name = "jayt-data"', 'main = "src/index.js"', 'compatibility_date = "2026-10-01"', '"0 23 * * *"', '"0 11 * * *"', 'binding = "JAYT_DATA_DB"', 'database_id = "e96bd0b5-d582-476b-84bb-be2ab1d2bc7f"','PUBLISHER_ID = "7056405346456083290"']) assert.ok(toml.includes(value));
 assert.ok(!toml.includes('ACCESSTRADE_API_TOKEN'));
 assert.ok(calls.every(call => new URL(call.url).origin === 'https://api.accesstrade.vn' && call.method === 'GET'));
 

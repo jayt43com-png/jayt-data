@@ -23,8 +23,9 @@ export async function saveSnapshot(db, payload, startedAt, finishedAt) {
  return {status:published ? 'PUBLISHED' : 'HELD', reason:published ? null : 'BELOW_HALF_PREVIOUS_PUBLISHED', records};
 }
 
-export async function saveFailure(db, startedAt, finishedAt) {
+export async function saveFailure(db, startedAt, finishedAt, code = 'UNEXPECTED') {
  // A fixed reason keeps provider messages, URLs and credentials out of D1.
- await db.prepare('INSERT INTO data_runs (started_at, finished_at, status, reason, records) VALUES (?, ?, ?, ?, ?)').bind(startedAt, finishedAt, 'HELD', 'COLLECTION_OR_NORMALIZATION_FAILED', 0).run();
- return {status:'HELD', reason:'COLLECTION_OR_NORMALIZATION_FAILED', records:0};
+ const reason = 'COLLECTION_OR_NORMALIZATION_FAILED:' + code;
+ await db.prepare('INSERT INTO data_runs (started_at, finished_at, status, reason, records) VALUES (?, ?, ?, ?, ?)').bind(startedAt, finishedAt, 'HELD', reason, 0).run();
+ return {status:'HELD', reason, records:0};
 }
