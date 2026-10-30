@@ -1,0 +1,16 @@
+CREATE TABLE IF NOT EXISTS coupon_snapshots (
+ id INTEGER PRIMARY KEY AUTOINCREMENT,
+ created_at TEXT NOT NULL,
+ status TEXT NOT NULL,
+ records INTEGER NOT NULL,
+ payload TEXT NOT NULL
+);
+
+CREATE TABLE IF NOT EXISTS data_runs (
+ id INTEGER PRIMARY KEY AUTOINCREMENT,
+ started_at TEXT NOT NULL,
+ finished_at TEXT NOT NULL,
+ status TEXT NOT NULL,
+ reason TEXT,
+ records INTEGER NOT NULL
+);

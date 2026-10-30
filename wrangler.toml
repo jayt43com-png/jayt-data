@@ -1,0 +1,14 @@
+name = "jayt-data"
+main = "src/index.js"
+compatibility_date = "2026-10-01"
+
+[triggers]
+crons = ["0 23 * * *", "0 11 * * *"]
+
+[[d1_databases]]
+binding = "JAYT_DATA_DB"
+database_name = "jayt-data"
+database_id = "__DIEN_KHI_TAO_D1__"
+
+[vars]
+PUBLISHER_ID = "7056405346456083290"
