@@ -64,8 +64,8 @@ function transport({campaignPages = [campaigns], couponPages = [coupons], mercha
   calls.push({url, ...options});
   assert.equal(u.origin, 'https://api.accesstrade.vn');
   assert.equal(options.method, 'GET');
-  assert.equal(options.redirect, 'error');
-  assert.equal(options.credentials, 'omit');
+  assert.equal(options.redirect, 'manual');
+  assert.equal(options.credentials, undefined);
   assert.equal(options.headers.Authorization, ['token', credential].join(' '));
   if (fail) throw Error(credential); // Must never leak to D1.
   let value;

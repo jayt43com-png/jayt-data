@@ -10,7 +10,8 @@ export async function get(url, token, fetchImpl = (...args) => globalThis.fetch(
  const controller = new AbortController();
  const timer = setTimeout(() => controller.abort(), 10000);
  try {
-  const response = await fetchImpl(u.href, {method:'GET', headers:{Authorization:'token ' + token, Accept:'application/json'}, redirect:'error', credentials:'omit', signal:controller.signal});
+  // Workers reject redirect:'error' and credentials; manual keeps the token off any redirect because only status 200 passes.
+  const response = await fetchImpl(u.href, {method:'GET', headers:{Authorization:'token ' + token, Accept:'application/json'}, redirect:'manual', signal:controller.signal});
   if (response.status !== 200 || !/^application\/json/i.test(response.headers.get('content-type') || '')) throw Error('API_HTTP_OR_CONTENT_TYPE');
   if (Number(response.headers.get('content-length')) > MAX_BYTES) throw Error('MAX_BYTES');
   const text = await response.text();
