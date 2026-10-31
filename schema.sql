@@ -358,3 +358,117 @@ CREATE TRIGGER IF NOT EXISTS publish_deal_feed AFTER INSERT ON deal_feed_runs BE
  -- run that staged batches but never reached this final INSERT.
  DELETE FROM deal_feed_stage WHERE run_id = NEW.run_id OR run_id NOT IN (SELECT run_id FROM deal_feed_runs);
 END;
+
+-- V2-60: rotating Shopee catalog for shops with current coupons. Private
+-- staging and the scan cursor publish together; unseen slices stay intact.
+CREATE TABLE IF NOT EXISTS shopee_shop_items_stage (
+ run_id TEXT NOT NULL,
+ batch_no INTEGER NOT NULL CHECK (batch_no >= 0),
+ payload TEXT NOT NULL CHECK (json_valid(payload) AND json_type(payload) = 'array'),
+ PRIMARY KEY (run_id, batch_no)
+);
+
+CREATE TABLE IF NOT EXISTS shopee_shop_items_runs (
+ run_id TEXT PRIMARY KEY,
+ parent_run_id TEXT,
+ requested_at TEXT NOT NULL,
+ received_at TEXT NOT NULL,
+ observed_at TEXT NOT NULL,
+ published_at TEXT NOT NULL,
+ start_page INTEGER NOT NULL CHECK (start_page > 0),
+ max_pages INTEGER NOT NULL CHECK (max_pages BETWEEN 1 AND 100),
+ next_page INTEGER NOT NULL CHECK (next_page > 0),
+ total_rows INTEGER NOT NULL CHECK (total_rows >= 0),
+ matched_rows INTEGER NOT NULL CHECK (matched_rows BETWEEN 0 AND total_rows),
+ selected_rows INTEGER NOT NULL CHECK (selected_rows BETWEEN 0 AND 5000 AND selected_rows <= matched_rows),
+ batches INTEGER NOT NULL CHECK (batches >= 0),
+ CHECK (observed_at <= received_at AND requested_at <= received_at AND received_at <= published_at),
+ CHECK (julianday(observed_at) IS NOT NULL AND julianday(published_at) IS NOT NULL)
+);
+
+CREATE TABLE IF NOT EXISTS shopee_shop_items (
+ shop_id TEXT NOT NULL,
+ product_id TEXT NOT NULL,
+ shop_name TEXT NOT NULL,
+ name TEXT NOT NULL,
+ price_vnd INTEGER NOT NULL CHECK (typeof(price_vnd) = 'integer' AND price_vnd > 0),
+ image TEXT NOT NULL,
+ source_url TEXT NOT NULL,
+ affiliate_url TEXT NOT NULL,
+ source_updated_at TEXT NOT NULL,
+ observed_at TEXT NOT NULL,
+ run_id TEXT NOT NULL,
+ PRIMARY KEY (shop_id, product_id),
+ CHECK (julianday(source_updated_at) IS NOT NULL AND julianday(observed_at) IS NOT NULL
+  AND julianday(source_updated_at) <= julianday(observed_at))
+);
+
+CREATE VIEW IF NOT EXISTS shopee_shop_items_candidates AS
+ SELECT s.run_id, j.value AS payload, json_extract(j.value, '$.shop_id') AS shop_id,
+ json_extract(j.value, '$.product_id') AS product_id
+ FROM shopee_shop_items_stage s, json_each(s.payload) j;
+
+-- This is the read surface for later matching. Rows age out even when the
+-- job stops running; unknown-expiry coupons still need a recent observation.
+CREATE VIEW IF NOT EXISTS current_shopee_shop_items AS
+ SELECT i.* FROM shopee_shop_items i
+ WHERE julianday(i.source_updated_at) BETWEEN julianday('now') - 3 AND julianday('now')
+ AND julianday(i.observed_at) <= julianday('now')
+ AND EXISTS (SELECT 1 FROM coupon_feed_shopee c WHERE c.shop_id = i.shop_id
+  AND c.merchant = 'shopee' AND c.scope = 'shop' AND length(trim(c.code)) > 0
+  AND julianday(c.observed_at) BETWEEN julianday('now') - 3 AND julianday('now')
+  AND ((c.expiry_known = 0 AND c.expires_at IS NULL) OR julianday(c.expires_at) > julianday('now')));
+
+CREATE TRIGGER IF NOT EXISTS publish_shopee_shop_items AFTER INSERT ON shopee_shop_items_runs BEGIN
+ -- The same parent can only publish once, including concurrent empty scans.
+ SELECT CASE WHEN NEW.parent_run_id IS NOT (SELECT run_id FROM shopee_shop_items_runs
+  WHERE run_id != NEW.run_id ORDER BY rowid DESC LIMIT 1)
+  THEN RAISE(ABORT, 'SHOP_ITEMS_OUT_OF_ORDER') END;
+ SELECT CASE WHEN NEW.requested_at < COALESCE((SELECT requested_at FROM shopee_shop_items_runs
+  WHERE run_id != NEW.run_id ORDER BY rowid DESC LIMIT 1), NEW.requested_at)
+  THEN RAISE(ABORT, 'SHOP_ITEMS_OUT_OF_ORDER') END;
+ -- Compare the same window across rotations, never unrelated shop slices.
+ SELECT CASE WHEN NEW.total_rows * 2 < COALESCE((SELECT MAX(total_rows) FROM
+  (SELECT total_rows FROM shopee_shop_items_runs WHERE run_id != NEW.run_id
+   AND start_page = NEW.start_page AND max_pages = NEW.max_pages ORDER BY rowid DESC LIMIT 7)), 0)
+  THEN RAISE(ABORT, 'SHOP_ITEMS_ROWS_BELOW_HALF') END;
+ SELECT CASE WHEN NEW.selected_rows * 2 < COALESCE((SELECT MAX(selected_rows) FROM
+  (SELECT selected_rows FROM shopee_shop_items_runs WHERE run_id != NEW.run_id
+   AND start_page = NEW.start_page AND max_pages = NEW.max_pages ORDER BY rowid DESC LIMIT 7)), 0)
+  THEN RAISE(ABORT, 'SHOP_ITEMS_SELECTED_ROWS_BELOW_HALF') END;
+ SELECT CASE WHEN (NEW.matched_rows > 0 AND NEW.selected_rows = 0)
+  OR (SELECT COUNT(*) FROM shopee_shop_items_stage WHERE run_id = NEW.run_id) != NEW.batches
+  OR (SELECT COUNT(*) FROM shopee_shop_items_candidates WHERE run_id = NEW.run_id) != NEW.selected_rows
+  OR (SELECT COUNT(*) FROM (SELECT shop_id, product_id FROM shopee_shop_items_candidates
+   WHERE run_id = NEW.run_id GROUP BY shop_id, product_id)) != NEW.selected_rows
+  THEN RAISE(ABORT, 'SHOP_ITEMS_STAGE_INCOMPLETE') END;
+ SELECT CASE WHEN EXISTS (SELECT 1 FROM shopee_shop_items_candidates i WHERE i.run_id = NEW.run_id
+  AND (julianday(json_extract(i.payload, '$.source_updated_at')) IS NULL
+   OR julianday(json_extract(i.payload, '$.source_updated_at')) < julianday(NEW.published_at) - 3
+   OR julianday(json_extract(i.payload, '$.observed_at')) > julianday(NEW.received_at)
+   OR NOT EXISTS (SELECT 1 FROM coupon_feed_shopee c WHERE c.shop_id = i.shop_id
+    AND c.merchant = 'shopee' AND c.scope = 'shop' AND length(trim(c.code)) > 0
+    AND julianday(c.observed_at) BETWEEN julianday(NEW.published_at) - 3 AND julianday(NEW.published_at)
+    AND ((c.expiry_known = 0 AND c.expires_at IS NULL) OR julianday(c.expires_at) > julianday(NEW.published_at)))))
+  THEN RAISE(ABORT, 'SHOP_ITEMS_SOURCE_OR_SHOP_EXPIRED') END;
+ SELECT CASE WHEN EXISTS (SELECT 1 FROM shopee_shop_items_candidates c JOIN shopee_shop_items i
+  ON i.shop_id = c.shop_id AND i.product_id = c.product_id WHERE c.run_id = NEW.run_id
+  AND (i.source_updated_at > json_extract(c.payload, '$.source_updated_at')
+   OR i.observed_at > json_extract(c.payload, '$.observed_at')))
+  THEN RAISE(ABORT, 'SHOP_ITEMS_OUT_OF_ORDER') END;
+
+ INSERT INTO shopee_shop_items (shop_id, product_id, shop_name, name, price_vnd, image, source_url,
+  affiliate_url, source_updated_at, observed_at, run_id)
+ SELECT shop_id, product_id, json_extract(payload, '$.shop_name'), json_extract(payload, '$.name'),
+  json_extract(payload, '$.price_vnd'), json_extract(payload, '$.image'), json_extract(payload, '$.source_url'),
+  json_extract(payload, '$.affiliate_url'), json_extract(payload, '$.source_updated_at'),
+  json_extract(payload, '$.observed_at'), NEW.run_id
+ FROM shopee_shop_items_candidates WHERE run_id = NEW.run_id
+ ON CONFLICT (shop_id, product_id) DO UPDATE SET shop_name = excluded.shop_name, name = excluded.name,
+  price_vnd = excluded.price_vnd, image = excluded.image, source_url = excluded.source_url,
+  affiliate_url = excluded.affiliate_url, source_updated_at = excluded.source_updated_at,
+  observed_at = excluded.observed_at, run_id = excluded.run_id;
+
+ DELETE FROM shopee_shop_items WHERE julianday(source_updated_at) < julianday(NEW.published_at) - 3;
+ DELETE FROM shopee_shop_items_stage WHERE run_id = NEW.run_id;
+END;

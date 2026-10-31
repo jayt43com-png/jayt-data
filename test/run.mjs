@@ -11,12 +11,14 @@ import {collectTikiPrice, PRICE_TTL_MS, runTikiPrices, TIKI_BATCH_SIZE} from '..
 import {testPriceFeed} from './price-feed.mjs';
 import {testCouponFeed} from './coupon-feed.mjs';
 import {testDealFeed} from './deal-feed.mjs';
+import {testShopeeShopItems} from './shopee-shop-items.mjs';
 
 // No real transport is available, even if an injection is accidentally omitted.
 globalThis.fetch = () => { throw Error('REAL_NETWORK_FORBIDDEN'); };
 await testPriceFeed();
 await testCouponFeed();
 await testDealFeed();
+await testShopeeShopItems();
 const require = createRequire(import.meta.url);
 const reference = require('../reference/normalize.cjs');
 const {project, recordReason} = require('../reference/voucher-superhub-r24.js');
