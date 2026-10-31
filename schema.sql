@@ -151,3 +151,77 @@ CREATE TRIGGER IF NOT EXISTS publish_price_feed AFTER INSERT ON price_feed_runs 
 
  DELETE FROM price_feed_stage WHERE run_id = NEW.run_id;
 END;
+
+-- V2-47: private staging for Shopee coupons; publish replaces the whole
+-- current set each run, since coupons rotate/expire unlike stable Tiki spids.
+CREATE TABLE IF NOT EXISTS coupon_feed_stage (
+ run_id TEXT NOT NULL,
+ batch_no INTEGER NOT NULL CHECK (batch_no >= 0),
+ payload TEXT NOT NULL CHECK (json_valid(payload) AND json_type(payload) = 'array'),
+ PRIMARY KEY (run_id, batch_no)
+);
+
+CREATE TABLE IF NOT EXISTS coupon_feed_runs (
+ run_id TEXT PRIMARY KEY,
+ requested_at TEXT NOT NULL,
+ received_at TEXT NOT NULL,
+ observed_at TEXT NOT NULL,
+ published_at TEXT NOT NULL,
+ total_rows INTEGER NOT NULL CHECK (total_rows > 0),
+ selected_rows INTEGER NOT NULL CHECK (selected_rows BETWEEN 0 AND 5000),
+ batches INTEGER NOT NULL CHECK (batches >= 0),
+ baseline_rows INTEGER NOT NULL CHECK (baseline_rows > 0),
+ CHECK (observed_at <= requested_at AND requested_at <= received_at AND received_at <= published_at)
+);
+
+CREATE TABLE IF NOT EXISTS coupon_feed_shopee (
+ id TEXT PRIMARY KEY,
+ code TEXT NOT NULL,
+ merchant TEXT NOT NULL DEFAULT 'shopee',
+ title TEXT NOT NULL,
+ description TEXT,
+ minimum_spend INTEGER,
+ discount_value INTEGER,
+ discount_percentage INTEGER,
+ max_value INTEGER,
+ source_url TEXT,
+ affiliate_url TEXT,
+ observed_at TEXT NOT NULL,
+ expires_at TEXT,
+ run_id TEXT NOT NULL
+);
+
+CREATE VIEW IF NOT EXISTS coupon_feed_candidates AS
+ SELECT s.run_id, json_extract(j.value, '$.id') AS id, json_extract(j.value, '$.code') AS code
+ FROM coupon_feed_stage s, json_each(s.payload) j;
+
+CREATE TRIGGER IF NOT EXISTS publish_coupon_feed AFTER INSERT ON coupon_feed_runs BEGIN
+ SELECT CASE WHEN NEW.total_rows * 2 < COALESCE((SELECT total_rows FROM coupon_feed_runs
+  WHERE run_id != NEW.run_id ORDER BY rowid DESC LIMIT 1), NEW.baseline_rows)
+  THEN RAISE(ABORT, 'COUPON_ROWS_BELOW_HALF') END;
+ SELECT CASE WHEN (SELECT COUNT(*) FROM coupon_feed_stage WHERE run_id = NEW.run_id) != NEW.batches
+  OR (SELECT COUNT(*) FROM coupon_feed_candidates WHERE run_id = NEW.run_id) != NEW.selected_rows
+  OR (SELECT COUNT(DISTINCT id) FROM coupon_feed_candidates WHERE run_id = NEW.run_id) != NEW.selected_rows
+  THEN RAISE(ABORT, 'COUPON_STAGE_INCOMPLETE') END;
+
+ -- A coupon absent from this run's candidates has rotated out: drop it.
+ DELETE FROM coupon_feed_shopee WHERE merchant = 'shopee'
+  AND id NOT IN (SELECT id FROM coupon_feed_candidates WHERE run_id = NEW.run_id);
+
+ INSERT INTO coupon_feed_shopee (id, code, merchant, title, description, minimum_spend,
+  discount_value, discount_percentage, max_value, source_url, affiliate_url, observed_at, expires_at, run_id)
+ SELECT json_extract(j.value, '$.id'), json_extract(j.value, '$.code'), 'shopee',
+  json_extract(j.value, '$.title'), json_extract(j.value, '$.description'),
+  json_extract(j.value, '$.minimum_spend'), json_extract(j.value, '$.discount_value'),
+  json_extract(j.value, '$.discount_percentage'), json_extract(j.value, '$.max_value'),
+  json_extract(j.value, '$.source_url'), json_extract(j.value, '$.affiliate_url'),
+  json_extract(j.value, '$.observed_at'), json_extract(j.value, '$.expires_at'), NEW.run_id
+ FROM coupon_feed_stage s, json_each(s.payload) j WHERE s.run_id = NEW.run_id
+ ON CONFLICT (id) DO UPDATE SET code = excluded.code, title = excluded.title, description = excluded.description,
+  minimum_spend = excluded.minimum_spend, discount_value = excluded.discount_value,
+  discount_percentage = excluded.discount_percentage, max_value = excluded.max_value,
+  source_url = excluded.source_url, affiliate_url = excluded.affiliate_url,
+  observed_at = excluded.observed_at, expires_at = excluded.expires_at, run_id = excluded.run_id;
+
+ DELETE FROM coupon_feed_stage WHERE run_id = NEW.run_id;
+END;

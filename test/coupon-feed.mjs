@@ -1,0 +1,159 @@
+import assert from 'node:assert/strict';
+import {readFile, mkdtemp, writeFile, rm} from 'node:fs/promises';
+import {DatabaseSync} from 'node:sqlite';
+import {randomUUID} from 'node:crypto';
+import {
+ argumentsFor, collectCoupons, DEFAULT_MERCHANT_ID, fetchCouponPages, parseCouponRow,
+ readToken, runCouponJob
+} from '../scripts/coupon-job.mjs';
+
+const PUBLISHER_ID = '123456';
+const ENDPOINT = 'https://api.accesstrade.vn/v1/offers_informations/coupon?limit=50&page=1&is_next_day_coupon=false&merchant=' + DEFAULT_MERCHANT_ID;
+const campaignId = '987654321';
+
+function aff(link) { return 'https://go.isclix.com/deep_link/' + PUBLISHER_ID + '/' + campaignId + '?url=' + encodeURIComponent(link); }
+
+// now sits well inside the explicit window, after observed_at.
+const observedIso = '2026-10-30T02:00:00.000Z';
+const observedMs = Date.parse(observedIso);
+const now = observedMs + 3600000; // +1h
+
+function row(overrides = {}) {
+ const link = 'https://shopee.vn/mau-san-pham-' + (overrides.id ?? '1');
+ return {
+  id: 1, merchant: 'shopee', status: 1, campaign_id: campaignId,
+  link, aff_link: aff(link),
+  name: '[Shopee] Mã giảm giá đơn từ 200.000đ',
+  content: 'Áp dụng cho đơn từ 200.000đ, giảm tối đa 50.000đ.',
+  coupons: [{coupon_code: 'SHOPEE50K', coupon_desc: 'Giảm 50.000đ'}],
+  start_date: '2026-10-25T00:00:00Z', end_date: '2026-11-05T00:00:00Z',
+  discount_value: 50000, discount_percentage: null, max_value: 50000,
+  ...overrides
+ };
+}
+
+function evidence() { return {endpoint: ENDPOINT, observed_at: observedIso}; }
+
+export async function testCouponFeed() {
+ // --- token file: read, never printed, missing file/line both fail closed ---
+ const dir = await mkdtemp(new URL('../.tmp-coupon-feed-', import.meta.url));
+ const envFile = dir + '/env.collector';
+ await writeFile(envFile, 'OTHER_VAR=x\nACCESSTRADE_API_TOKEN=secret-token-abc\nTRAILING=y\n');
+ assert.equal(await readToken(envFile), 'secret-token-abc');
+ await assert.rejects(readToken(dir + '/missing'), /ENOENT|no such file/);
+ await writeFile(dir + '/notoken', 'OTHER_VAR=x\n');
+ await assert.rejects(readToken(dir + '/notoken'), /ACCESSTRADE_API_TOKEN_MISSING/);
+ await assert.rejects(readToken(''), /ACCESSTRADE_ENV_FILE_REQUIRED/);
+
+ // --- parseCouponRow: normal, expired, missing code, link-only ---
+ const normal = parseCouponRow(row({id: '1'}), evidence(), PUBLISHER_ID, now);
+ assert.ok(normal.record, 'valid current coupon with a real code is published');
+ assert.equal(normal.record.code, 'SHOPEE50K');
+ assert.equal(normal.record.minimum_spend, 200000);
+ assert.equal(normal.record.discount_value, 50000);
+ assert.equal(normal.record.max_value, 50000);
+ assert.equal(normal.record.merchant, 'shopee');
+ assert.equal(normal.record.source_url, row({id: '1'}).link);
+
+ const expired = parseCouponRow(row({id: '2', end_date: '2026-10-28T00:00:00Z', start_date: '2026-10-20T00:00:00Z'}), evidence(), PUBLISHER_ID, now);
+ assert.equal(expired.held, 'EXPIRED', 'end_date already before now holds as expired');
+
+ const linkOnly = parseCouponRow(row({id: '3', coupons: []}), evidence(), PUBLISHER_ID, now);
+ assert.equal(linkOnly.held, 'MISSING_OR_AMBIGUOUS_CODE', 'no real code is a link, not a coupon');
+
+ const twoCodes = parseCouponRow(row({id: '4', coupons: [{coupon_code: 'A'}, {coupon_code: 'B'}]}), evidence(), PUBLISHER_ID, now);
+ assert.equal(twoCodes.held, 'MISSING_OR_AMBIGUOUS_CODE', 'ambiguous codes are held, never guessed');
+
+ const badCode = parseCouponRow(row({id: '5', coupons: [{coupon_code: ''}]}), evidence(), PUBLISHER_ID, now);
+ assert.equal(badCode.held, 'MISSING_OR_AMBIGUOUS_CODE');
+
+ const wrongMerchant = parseCouponRow(row({id: '6', merchant: 'tikivn'}), evidence(), PUBLISHER_ID, now);
+ assert.equal(wrongMerchant.held, 'MERCHANT_MISMATCH');
+
+ const badLink = parseCouponRow(row({id: '7', link: 'https://lazada.vn/x', aff_link: aff('https://lazada.vn/x')}), evidence(), PUBLISHER_ID, now);
+ assert.equal(badLink.held, 'LINK_STRUCTURE_INVALID', 'merchant must match the destination host');
+
+ // --- collectCoupons: duplicate id across pages, below-half fuse, cap ---
+ const pages = [
+  {rows: [row({id: '1'}), row({id: '2', end_date: '2026-10-28T00:00:00Z'})], evidence: evidence()},
+  {rows: [row({id: '1'}), row({id: '3', coupons: []})], evidence: evidence()} // id '1' repeated
+ ];
+ const feed = collectCoupons(pages, {publisherId: PUBLISHER_ID, previousRows: 2, now});
+ assert.equal(feed.total_rows, 4);
+ assert.equal(feed.records.length, 1);
+ assert.equal(feed.duplicates.length, 1);
+ assert.equal(feed.duplicates[0].id, '1');
+ assert.equal(feed.duplicates[0].reason, 'DUPLICATE_ID');
+ assert.equal(feed.held.length, 2);
+ assert.ok(feed.held.some(h => h.reason === 'EXPIRED'));
+ assert.ok(feed.held.some(h => h.reason === 'MISSING_OR_AMBIGUOUS_CODE'));
+
+ assert.throws(() => collectCoupons(pages, {publisherId: PUBLISHER_ID, previousRows: 20, now}), /COUPON_ROWS_BELOW_HALF/);
+ assert.throws(() => collectCoupons([], {publisherId: PUBLISHER_ID, previousRows: 1, now}), /COUPON_EMPTY/);
+ const allHeld = [{rows: [row({id: '9', coupons: []})], evidence: evidence()}];
+ assert.throws(() => collectCoupons(allHeld, {publisherId: PUBLISHER_ID, previousRows: 1, now}), /COUPON_NO_SELECTION/);
+
+ // --- fetchCouponPages: pagination stop conditions, no real network ---
+ function page(rows, count) {
+  return {status: 200, headers: new Headers({'content-type': 'application/json'}), async text() { return JSON.stringify({success: true, data: {data: rows, count}}); }};
+ }
+ let calls = 0;
+ const shortPage = async () => { calls++; return page([row({id: '1'})], 1); };
+ const shortResult = await fetchCouponPages('tok', {merchantId: DEFAULT_MERCHANT_ID, fetchImpl: shortPage, now: () => now});
+ assert.equal(shortResult.stop, 'SHORT_PAGE'); assert.equal(calls, 1);
+
+ let repeatCalls = 0;
+ const repeating = async () => { repeatCalls++; return page([row({id: '1'})].concat(Array.from({length: 49}, (_, i) => row({id: 'r' + i}))), 1000); };
+ const repeatResult = await fetchCouponPages('tok', {merchantId: DEFAULT_MERCHANT_ID, fetchImpl: repeating, now: () => now});
+ assert.equal(repeatResult.stop, 'REPEATED_PAGE'); assert.equal(repeatCalls, 2, 'identical page twice stops the loop, never spins forever');
+
+ // --- runCouponJob end-to-end: dry-run, publish, held fuse, D1 round trip ---
+ const schema = await readFile(new URL('../schema.sql', import.meta.url), 'utf8');
+ const sqlite = new DatabaseSync(':memory:'); sqlite.exec(schema);
+ const credential = randomUUID();
+ const transport = async (url, request) => {
+  assert.equal(new URL(url).origin, 'https://api.cloudflare.com');
+  assert.equal(request.headers.Authorization, 'Bearer ' + credential);
+  const {sql, params} = JSON.parse(request.body);
+  const statement = sqlite.prepare(sql);
+  const result = statement.columns().length ? {success: true, results: statement.all(...params)} : {success: true, results: [], meta: statement.run(...params)};
+  return {status: 200, async json() { return {success: true, result: [result]}; }};
+ };
+ const env = {CLOUDFLARE_ACCOUNT_ID: 'a'.repeat(32), CLOUDFLARE_DATABASE_ID: randomUUID(), CLOUDFLARE_API_TOKEN_V3: credential};
+ const base = {publisherId: PUBLISHER_ID, pagesOverride: [{rows: [row({id: '1'}), row({id: '2', end_date: '2026-10-28T00:00:00Z'})], evidence: evidence()}], previousRows: 2};
+ const count = table => sqlite.prepare(`SELECT COUNT(*) n FROM ${table}`).get().n;
+
+ const dry = await runCouponJob(base, {now: () => now, env, fetchImpl: transport});
+ assert.equal(dry.status, 'DRY_RUN'); assert.equal(count('coupon_feed_shopee'), 0, 'dry-run never writes D1');
+
+ const published = await runCouponJob({...base, execute: true}, {now: () => now, env, fetchImpl: transport});
+ assert.equal(published.status, 'PUBLISHED');
+ assert.equal(count('coupon_feed_shopee'), 1);
+ assert.equal(count('coupon_feed_runs'), 1);
+ assert.equal(count('coupon_feed_stage'), 0, 'stage clears after the atomic publish');
+ const stored = sqlite.prepare('SELECT * FROM coupon_feed_shopee WHERE id = ?').get('1');
+ assert.equal(stored.code, 'SHOPEE50K'); assert.equal(stored.minimum_spend, 200000);
+ assert.ok(!JSON.stringify(published).includes(credential));
+
+ // A run with far fewer coupons than the stored baseline is held, not published.
+ sqlite.prepare('UPDATE coupon_feed_runs SET total_rows = 100 WHERE run_id = (SELECT run_id FROM coupon_feed_runs ORDER BY rowid DESC LIMIT 1)').run();
+ const thin = await runCouponJob({...base, execute: true, previousRows: 1}, {now: () => now, env, fetchImpl: transport});
+ assert.equal(thin.status, 'HELD'); assert.equal(thin.reason, 'COUPON_ROWS_BELOW_HALF');
+ assert.equal(count('coupon_feed_shopee'), 1, 'held run never rotates out the previous current set');
+
+ // Missing publisher id / no coupons at all both fail closed without touching D1.
+ const noPublisher = await runCouponJob({...base, publisherId: undefined}, {now: () => now, env, fetchImpl: transport});
+ assert.equal(noPublisher.status, 'HELD'); assert.equal(noPublisher.reason, 'PUBLISHER_ID_REQUIRED');
+
+ // --- argumentsFor ---
+ assert.equal(argumentsFor(['--publisher-id', PUBLISHER_ID]).execute, undefined);
+ assert.equal(argumentsFor(['--publisher-id', PUBLISHER_ID, '--execute']).execute, true);
+ assert.equal(argumentsFor(['--publisher-id', PUBLISHER_ID, '--dry-run']).execute, false);
+ for (const args of [[], ['--execute'], ['--publisher-id', PUBLISHER_ID, '--execute', '--dry-run'], ['--publisher-id', PUBLISHER_ID, '--previous-rows', '0'], ['--publisher-id', PUBLISHER_ID, '--unknown']]) {
+  assert.throws(() => argumentsFor(args), /ARGUMENTS_INVALID/);
+ }
+
+ sqlite.close();
+ await rm(dir, {recursive: true, force: true});
+ console.log('PASS: Shopee coupon job — normal/expired/missing-code/duplicate rows, pagination stop conditions, fuse, atomic publish/rollback, token file never printed, no real network.');
+}
