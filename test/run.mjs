@@ -3,10 +3,11 @@ import {readFile, readdir} from 'node:fs/promises';
 import {createRequire} from 'node:module';
 import {DatabaseSync} from 'node:sqlite';
 import {performance} from 'node:perf_hooks';
-import worker, {runScheduled} from '../src/index.js';
+import worker, {runAllScheduled, runScheduled} from '../src/index.js';
 import {campaignPage, collect, get} from '../src/accesstrade.js';
 import {civil, currentFeedWindow, derive, minimum, normalize, qualify, route, sha} from '../src/normalize.js';
-import {holdReason, saveSnapshot} from '../src/fuse.js';
+import {holdReason, savePriceSnapshot, saveSnapshot} from '../src/fuse.js';
+import {collectTikiPrice, PRICE_TTL_MS, runTikiPrices, TIKI_BATCH_SIZE} from '../src/tiki.js';
 
 // No real transport is available, even if an injection is accidentally omitted.
 globalThis.fetch = () => { throw Error('REAL_NETWORK_FORBIDDEN'); };
@@ -32,7 +33,8 @@ class MemoryD1 {
   const query = {
    bind(...args) { values = args; return query; },
    async first() { return statement.get(...values) ?? null; },
-   execute() { return {success:true, meta:statement.run(...values)}; },
+   async all() { return {success:true, results:statement.all(...values)}; },
+   execute() { return statement.columns().length ? {success:true, results:statement.all(...values), meta:{changes:0}} : {success:true, meta:statement.run(...values)}; },
    async run() { return query.execute(); }
   };
   return query;
@@ -274,6 +276,201 @@ assert.deepEqual(racing.map(r => r.status), ['PUBLISHED', 'HELD']);
 assert.equal(raceDB.snapshots().length, 1);
 assert.equal(raceDB.snapshots()[0].records, 36);
 raceDB.close();
+
+// Synthetic Tiki identities and responses only; never production product data.
+const tikiDB = new MemoryD1();
+let tikiTime = Date.now();
+const tikiNow = () => tikiTime++;
+function tikiBaseline(id = '101', spid = '201') {
+ const source = 'https://tiki.vn/synthetic-test-p' + id + '.html?spid=' + spid;
+ return {id:'tiki:' + id, product_api:'https://tiki.vn/api/v2/products/' + id + '?spid=' + spid, source_url:source, affiliate_url:'https://go.isclix.com/deep_link/7056405346456083290/4348614231480407268?url=' + encodeURIComponent(source), title:'Sản phẩm giả lập để kiểm thử', image:{source_url:'https://example.test/image.jpg'}, seller:{id:'301', name:'Người bán giả lập', sku:'TEST-SKU', seller_product_id:spid}};
+}
+function tikiProduct(base, price = 100000) {
+ return {id:Number(base.id.slice(5)), name:base.title, current_seller:{...base.seller, product_id:base.seller.seller_product_id, price}, images:[{base_url:base.image.source_url}], inventory_status:'available', stock_item:{qty:1}, price, original_price:200000, rating_average:4, review_count:1};
+}
+function registerTiki(db, base) {
+ const row = {product_id:base.id.slice(5), spid:base.seller.seller_product_id, baseline:JSON.stringify(base)};
+ db.sqlite.prepare('INSERT INTO tiki_products (product_id, spid, baseline) VALUES (?, ?, ?)').run(row.product_id, row.spid, row.baseline);
+ return row;
+}
+const tikiBase = tikiBaseline();
+const tikiRow = registerTiki(tikiDB, tikiBase);
+const tikiCalls = [];
+function tikiTransport(product = tikiProduct(tikiBase), {status = 200, headers = {}} = {}) {
+ return async (url, options) => {
+  tikiCalls.push({url, options});
+  assert.equal(url, 'https://tiki.vn/api/v2/products/' + (product?.id || tikiRow.product_id) + '?spid=' + (product?.current_seller?.product_id || tikiRow.spid));
+  assert.equal(options.method, 'GET');
+  assert.equal(options.redirect, 'manual');
+  assert.equal(options.cache, 'no-store');
+  assert.deepEqual(options.headers, {Accept:'application/json'});
+  return new Response(typeof product === 'string' ? product : JSON.stringify(product), {status, headers:{'Content-Type':'application/json', Date:new Date(tikiTime).toUTCString(), ...headers}});
+ };
+}
+const tikiOptions = product => ({fetchImpl:tikiTransport(product), now:tikiNow});
+let priceCandidate = await collectTikiPrice(tikiRow, tikiOptions(tikiProduct(tikiBase)));
+assert.equal(priceCandidate.reason, null);
+assert.ok(priceCandidate.requested_at < priceCandidate.received_at);
+assert.ok(priceCandidate.received_at < priceCandidate.observed_at);
+assert.ok(Date.parse(priceCandidate.expires_at) - Date.parse(priceCandidate.source_date) <= PRICE_TTL_MS);
+assert.equal((await savePriceSnapshot(tikiDB, priceCandidate)).status, 'PUBLISHED');
+const firstPrice = tikiDB.sqlite.prepare('SELECT * FROM prices').get();
+assert.equal(firstPrice.price_vnd, 100000);
+assert.equal(firstPrice.spid, tikiRow.spid);
+assert.equal(JSON.parse(firstPrice.seller).name, tikiBase.seller.name);
+const priceRows = table => tikiDB.sqlite.prepare('SELECT * FROM ' + table + ' ORDER BY ' + (table === 'price_history' ? 'id' : 'product_id')).all();
+for (const [mutation, reason] of [
+ [{price:undefined}, 'PRICE_MISSING_OR_INVALID'],
+ [{price:0}, 'PRICE_MISSING_OR_INVALID'],
+ [{price:'100000'}, 'PRICE_MISSING_OR_INVALID'],
+ [{inventory_status:'unavailable'}, 'OUT_OF_STOCK'],
+ [{stock_item:{qty:0}}, 'OUT_OF_STOCK'],
+ [{original_price:undefined}, 'LISTING_PRICE_MISSING_OR_INVALID'],
+ [{original_price:99999}, 'LISTING_PRICE_MISSING_OR_INVALID'],
+ [{current_seller:{...tikiProduct(tikiBase).current_seller, id:'999'}}, 'SELLER_MISMATCH'],
+ [{current_seller:{...tikiProduct(tikiBase).current_seller, price:99999}}, 'SELLER_PRICE_MISMATCH'],
+ [{images:[]}, 'IMAGE_MISMATCH'],
+ [{name:'Khác tên'}, 'TITLE_MISMATCH'],
+ [{rating_average:6}, 'PRODUCT_EVIDENCE_INVALID']
+]) {
+ const product = {...tikiProduct(tikiBase), ...mutation};
+ const candidate = await collectTikiPrice(tikiRow, tikiOptions(product));
+ assert.equal(candidate.reason, reason);
+ assert.equal((await savePriceSnapshot(tikiDB, candidate)).status, 'HELD');
+ assert.equal(priceRows('prices')[0].price_vnd, null);
+ assert.equal(priceRows('prices')[0].listing_price_vnd, null);
+ assert.equal(priceRows('price_history').at(-1).reason, reason);
+ assert.equal(priceRows('price_history')[0].price_vnd, 100000);
+}
+const failedPrice = await collectTikiPrice(tikiRow, {now:tikiNow, fetchImpl:async () => { throw Error(credential); }});
+assert.equal(failedPrice.reason, 'PRODUCT_FETCH_OR_PARSE_FAILED');
+assert.equal(failedPrice.received_at, null);
+assert.equal(failedPrice.observed_at, null);
+await savePriceSnapshot(tikiDB, failedPrice);
+assert.ok(!JSON.stringify(priceRows('price_history')).includes(credential));
+for (const [transportOptions, reason] of [
+ [{status:403}, 'PRODUCT_HTTP'], [{status:302}, 'PRODUCT_HTTP'],
+ [{headers:{'Content-Type':'text/html'}}, 'PRODUCT_CONTENT_TYPE'],
+ [{headers:{'Content-Length':String(256 * 1024 + 1)}}, 'PRODUCT_TOO_LARGE'],
+ [{headers:{Date:''}}, 'SOURCE_CLOCK_MISSING_OR_INVALID'],
+ [{headers:{Age:'no'}}, 'SOURCE_CLOCK_MISSING_OR_INVALID'],
+ [{headers:{Age:'43200'}}, 'SOURCE_CLOCK_STALE_OR_INVALID'],
+ [{headers:{Date:new Date(tikiTime - PRICE_TTL_MS - 1000).toUTCString()}}, 'SOURCE_CLOCK_STALE_OR_INVALID'],
+ [{headers:{Date:new Date(tikiTime + 600000).toUTCString()}}, 'SOURCE_CLOCK_STALE_OR_INVALID']
+]) {
+ const candidate = await collectTikiPrice(tikiRow, {now:tikiNow, fetchImpl:tikiTransport(tikiProduct(tikiBase), transportOptions)});
+ assert.equal(candidate.reason, reason);
+}
+assert.equal((await collectTikiPrice(tikiRow, {now:tikiNow, fetchImpl:tikiTransport('{bad json')})).reason, 'PRODUCT_FETCH_OR_PARSE_FAILED');
+assert.equal((await collectTikiPrice(tikiRow, {now:tikiNow, fetchImpl:tikiTransport('x'.repeat(256 * 1024 + 1))})).reason, 'PRODUCT_TOO_LARGE');
+const agedPrice = await collectTikiPrice(tikiRow, {now:tikiNow, fetchImpl:tikiTransport(tikiProduct(tikiBase), {headers:{Age:'3600'}})});
+assert.equal(agedPrice.reason, null);
+assert.equal(Date.parse(agedPrice.expires_at), Date.parse(agedPrice.received_at) - 3600000 + PRICE_TTL_MS);
+assert.equal((await collectTikiPrice(tikiRow, {now:tikiNow, fetchImpl:async () => new Response(null, {headers:{'Content-Type':'application/json'}})})).reason, 'PRODUCT_BODY_MISSING');
+const staleBody = new ReadableStream({start() {}, cancel() {}});
+globalThis.setTimeout = fn => { queueMicrotask(fn); return 123; };
+globalThis.clearTimeout = () => {};
+try {
+ for (const fetchImpl of [async () => new Promise(() => {}), async () => new Response(staleBody, {headers:{'Content-Type':'application/json'}})]) {
+  const timed = await collectTikiPrice(tikiRow, {fetchImpl, now:tikiNow});
+  assert.equal(timed.reason, 'PRODUCT_TIMEOUT');
+ }
+} finally { globalThis.setTimeout = originalSetTimeout; globalThis.clearTimeout = originalClearTimeout; }
+
+// Invalid registry entries cannot send a request, including another platform.
+for (const mutation of [
+ {product_api:'https://shopee.vn/api/v2/products/101?spid=201'},
+ {product_api:tikiBase.product_api + '&redirect=https://example.test'},
+ {affiliate_url:'https://evil.example/'}, {id:'shopee:101'},
+ {source_url:'https://lazada.vn/test'}, {seller:{...tikiBase.seller, seller_product_id:'999'}}
+]) {
+ const held = await collectTikiPrice({...tikiRow, baseline:JSON.stringify({...tikiBase, ...mutation})}, {now:tikiNow, fetchImpl:() => assert.fail('Invalid identity sent a request')});
+ assert.equal(held.reason, 'PRODUCT_CONFIG_INVALID');
+}
+const variantBase = {...tikiBase, selected_variant:'Đỏ'};
+const variantRow = {...tikiRow, baseline:JSON.stringify(variantBase)};
+assert.equal((await collectTikiPrice(variantRow, tikiOptions(tikiProduct(tikiBase)))).reason, 'VARIANT_MISMATCH');
+const variantProduct = {...tikiProduct(tikiBase), configurable_products:[{id:'201', price:100000, option1:'Đỏ'}]};
+assert.equal((await collectTikiPrice(variantRow, tikiOptions(variantProduct))).reason, null);
+
+// A >50% jump is held against the last publication, not the last failed attempt.
+for (const price of [49999, 150001]) {
+ const held = await savePriceSnapshot(tikiDB, await collectTikiPrice(tikiRow, tikiOptions(tikiProduct(tikiBase, price))));
+ assert.equal(held.reason, 'PRICE_JUMP');
+ assert.equal(priceRows('prices')[0].price_vnd, null);
+}
+const recovery = await collectTikiPrice(tikiRow, tikiOptions(tikiProduct(tikiBase, 150000)));
+assert.equal((await savePriceSnapshot(tikiDB, recovery)).status, 'PUBLISHED');
+const beforeLate = priceRows('prices');
+assert.equal((await savePriceSnapshot(tikiDB, priceCandidate)).reason, 'OUT_OF_ORDER');
+assert.deepEqual(priceRows('prices'), beforeLate);
+const historyBeforeRollback = priceRows('price_history');
+tikiDB.failBatchAt = 1;
+await assert.rejects(savePriceSnapshot(tikiDB, recovery), /SIMULATED_D1_FAILURE/);
+delete tikiDB.failBatchAt;
+assert.deepEqual(priceRows('price_history'), historyBeforeRollback);
+assert.deepEqual(priceRows('prices'), beforeLate);
+assert.ok(tikiDB.sqlite.prepare("SELECT * FROM current_tiki_prices").all().length === 1);
+tikiDB.sqlite.prepare('UPDATE tiki_products SET enabled = 0').run();
+assert.equal(tikiDB.sqlite.prepare('SELECT * FROM current_tiki_prices').all().length, 0);
+assert.equal((await savePriceSnapshot(tikiDB, await collectTikiPrice(tikiRow, tikiOptions(tikiProduct(tikiBase))))).reason, 'PRODUCT_CONFIG_CHANGED');
+tikiDB.sqlite.prepare('UPDATE tiki_products SET enabled = 1').run();
+// The view filters expired prices even when no new cron has run.
+await savePriceSnapshot(tikiDB, await collectTikiPrice(tikiRow, tikiOptions(tikiProduct(tikiBase))));
+tikiDB.sqlite.prepare("UPDATE prices SET expires_at = ?, observed_at = ?").run('2001-01-02T00:00:00.000Z', '2001-01-01T00:00:00.000Z');
+assert.equal(tikiDB.sqlite.prepare('SELECT * FROM current_tiki_prices').all().length, 0);
+tikiDB.close();
+
+const priceRaceDB = new MemoryD1();
+registerTiki(priceRaceDB, tikiBase);
+const lowPrice = await collectTikiPrice(tikiRow, tikiOptions(tikiProduct(tikiBase)));
+const highPrice = await collectTikiPrice(tikiRow, tikiOptions(tikiProduct(tikiBase, 200000)));
+const priceRace = await Promise.all([savePriceSnapshot(priceRaceDB, lowPrice), savePriceSnapshot(priceRaceDB, highPrice)]);
+assert.deepEqual(priceRace.map(result => result.status), ['PUBLISHED', 'HELD']);
+assert.equal(priceRace[1].reason, 'PRICE_JUMP');
+const halfPrice = await collectTikiPrice(tikiRow, tikiOptions(tikiProduct(tikiBase, 50000)));
+assert.equal((await savePriceSnapshot(priceRaceDB, halfPrice)).status, 'PUBLISHED', 'Exactly 50% down is allowed');
+assert.equal(priceRaceDB.sqlite.prepare("SELECT COUNT(*) n FROM price_history WHERE status = 'PUBLISHED'").get().n, 2);
+assert.throws(() => priceRaceDB.sqlite.prepare('UPDATE prices SET price_vnd = NULL').run(), /CHECK constraint failed/);
+priceRaceDB.close();
+
+// Rotation, bounded GET count and continuing after one product's network error.
+const rotationDB = new MemoryD1();
+for (let i = 0; i < 7; i++) registerTiki(rotationDB, tikiBaseline(String(101 + i), String(201 + i)));
+const visited = [];
+const rotationTransport = async (url, options) => {
+ const u = new URL(url), id = u.pathname.split('/').at(-1), spid = u.searchParams.get('spid');
+ visited.push(id);
+ if (id === '101') throw Error('Network error');
+ return tikiTransport(tikiProduct(tikiBaseline(id, spid)))(url, options);
+};
+for (let i = 0; i < 3; i++) {
+ const start = visited.length;
+ const run = await runTikiPrices({JAYT_DATA_DB:rotationDB}, {now:tikiNow, fetchImpl:rotationTransport});
+ assert.equal(run.records, TIKI_BATCH_SIZE);
+ assert.equal(visited.length - start, TIKI_BATCH_SIZE);
+}
+assert.deepEqual(visited.slice(0, 7), ['101', '102', '103', '104', '105', '106', '107']);
+assert.equal(rotationDB.sqlite.prepare('SELECT COUNT(*) n FROM price_history').get().n, 9);
+assert.equal(rotationDB.sqlite.prepare('SELECT reason FROM prices WHERE product_id = ?').get('101').reason, 'PRODUCT_FETCH_OR_PARSE_FAILED');
+rotationDB.close();
+const emptyTikiDB = new MemoryD1();
+assert.deepEqual(await runTikiPrices({JAYT_DATA_DB:emptyTikiDB}, {fetchImpl:() => assert.fail('Empty registry fetched')}), {status:'HELD', reason:'TIKI_PRODUCTS_MISSING', records:0, results:[]});
+registerTiki(emptyTikiDB, tikiBase);
+const independent = await runAllScheduled({JAYT_DATA_DB:emptyTikiDB}, tikiOptions(tikiProduct(tikiBase)));
+assert.equal(independent.coupons.value.status, 'HELD');
+assert.equal(independent.prices.value.results[0].status, 'PUBLISHED');
+emptyTikiDB.close();
+const couponFailureDB = new MemoryD1();
+registerTiki(couponFailureDB, tikiBase);
+const independentDB = {
+ prepare(sql) { if (sql.includes('data_runs')) throw Error('SIMULATED_D1_FAILURE'); return couponFailureDB.prepare(sql); },
+ batch(statements) { return couponFailureDB.batch(statements); }
+};
+await assert.rejects(runAllScheduled({JAYT_DATA_DB:independentDB}, tikiOptions(tikiProduct(tikiBase))), /SCHEDULED_STORAGE_FAILED/);
+assert.equal(couponFailureDB.sqlite.prepare('SELECT status FROM prices').get().status, 'PUBLISHED', 'Tiki still runs when coupon storage rejects; scheduled failure remains visible');
+couponFailureDB.close();
+console.log('PASS: Tiki missing/zero price, stock, network, clock/expiry, identity, timeout/body cap, price fuse, transactional history, rotation and independent scheduled pipeline; mocked transport only.');
 
 // Scan current files only, never git history. The generated test credential is
 // runtime-only; source and config must not contain literal provider credentials.

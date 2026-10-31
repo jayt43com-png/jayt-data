@@ -29,3 +29,28 @@ export async function saveFailure(db, startedAt, finishedAt, code = 'UNEXPECTED'
  await db.prepare('INSERT INTO data_runs (started_at, finished_at, status, reason, records) VALUES (?, ?, ?, ?, ?)').bind(startedAt, finishedAt, 'HELD', reason, 0).run();
  return {status:'HELD', reason, records:0};
 }
+
+export async function savePriceSnapshot(db, candidate) {
+ const fields = ['product_id', 'spid', 'requested_at', 'received_at', 'observed_at', 'source_url', 'source_date', 'source_age_seconds', 'expires_at', 'seller', 'price_vnd', 'listing_price_vnd', 'reason', 'baseline'];
+ // Compare with the last accepted price inside the transaction. A HELD attempt
+ // never becomes the baseline, even when cron invocations overlap.
+ const previous = "(SELECT price_vnd FROM price_history WHERE product_id = c.product_id AND spid = c.spid AND status = 'PUBLISHED' ORDER BY id DESC LIMIT 1)";
+ const results = await db.batch([
+  db.prepare(`WITH candidate (${fields.join(', ')}) AS (VALUES (${fields.map(() => '?').join(', ')})), checked AS (
+   SELECT c.*, CASE
+    WHEN c.reason IS NOT NULL THEN c.reason
+    WHEN NOT EXISTS (SELECT 1 FROM tiki_products t WHERE t.product_id = c.product_id AND t.spid = c.spid AND t.enabled = 1 AND t.baseline = c.baseline) THEN 'PRODUCT_CONFIG_CHANGED'
+    WHEN c.requested_at < COALESCE((SELECT requested_at FROM prices p WHERE p.product_id = c.product_id AND p.spid = c.spid), '') THEN 'OUT_OF_ORDER'
+    WHEN c.price_vnd * 2 < ${previous} OR c.price_vnd * 2 > ${previous} * 3 THEN 'PRICE_JUMP'
+    ELSE NULL END AS hold_reason FROM candidate c
+   ) INSERT INTO price_history (product_id, spid, requested_at, received_at, observed_at, source_url, source_date, source_age_seconds, expires_at, seller, price_vnd, listing_price_vnd, status, reason)
+   SELECT product_id, spid, requested_at, received_at, observed_at, source_url, source_date, source_age_seconds, expires_at, seller, price_vnd, listing_price_vnd, CASE WHEN hold_reason IS NULL THEN 'PUBLISHED' ELSE 'HELD' END, hold_reason FROM checked`).bind(...fields.map(field => candidate[field] ?? null)),
+  db.prepare(`INSERT INTO prices (product_id, spid, history_id, requested_at, received_at, observed_at, source_url, source_date, source_age_seconds, expires_at, seller, price_vnd, listing_price_vnd, status, reason)
+   SELECT product_id, spid, id, requested_at, received_at, observed_at, source_url, source_date, source_age_seconds, expires_at, seller, CASE WHEN status = 'PUBLISHED' THEN price_vnd END, CASE WHEN status = 'PUBLISHED' THEN listing_price_vnd END, status, reason FROM price_history WHERE id = last_insert_rowid()
+   ON CONFLICT (product_id, spid) DO UPDATE SET history_id = excluded.history_id, requested_at = excluded.requested_at, received_at = excluded.received_at, observed_at = excluded.observed_at, source_url = excluded.source_url, source_date = excluded.source_date, source_age_seconds = excluded.source_age_seconds, expires_at = excluded.expires_at, seller = excluded.seller, price_vnd = excluded.price_vnd, listing_price_vnd = excluded.listing_price_vnd, status = excluded.status, reason = excluded.reason
+   WHERE excluded.requested_at >= prices.requested_at`),
+  db.prepare('UPDATE tiki_products SET last_attempt_at = MAX(COALESCE(last_attempt_at, ?), ?) WHERE product_id = ? AND spid = ?').bind(candidate.requested_at, candidate.requested_at, candidate.product_id, candidate.spid),
+  db.prepare('SELECT status, reason, product_id, spid FROM price_history WHERE id = last_insert_rowid()')
+ ]);
+ return results[3].results[0];
+}
