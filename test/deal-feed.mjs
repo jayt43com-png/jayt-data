@@ -99,6 +99,10 @@ export async function testDealFeed() {
 
  const wrongDestination = parseDealRow(cpRow('11', {aff_link: aff('11', 'lazada.vn')}), 'cellphones.com.vn', [], now);
  assert.equal(wrongDestination.held, 'AFFILIATE_LINK_INVALID', 'the aff_link must land back on the row\'s own storefront');
+ const realLink = 'https://go.isclix.com/deep_link/4751584435713464237?url=' + encodeURIComponent('https://cellphones.com.vn/p-12');
+ assert.ok(parseDealRow(cpRow('12', {aff_link: realLink}), 'cellphones.com.vn', [], now).record, 'real datafeed rows use the single-id deep_link form');
+ const extraPath = 'https://go.isclix.com/deep_link/1/2/3?url=' + encodeURIComponent('https://cellphones.com.vn/p-13');
+ assert.equal(parseDealRow(cpRow('13', {aff_link: extraPath}), 'cellphones.com.vn', [], now).held, 'AFFILIATE_LINK_INVALID');
 
  const lazadaRow = (id, overrides = {}) => ({...row(id, {}), domain: 'lazada.vn', aff_link: aff(id, 'lazada.vn'), cate: 'mobiles_tablets', ...overrides});
  const lazadaOk = parseDealRow(lazadaRow('12'), 'lazada.vn', ['mobiles_tablets'], now);

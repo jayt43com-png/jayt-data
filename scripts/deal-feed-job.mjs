@@ -134,10 +134,11 @@ export function parseDealRow(x, domain, approvedCategories, now) {
  let aff;
  try { aff = new URL(x.aff_link); } catch { return {held: 'AFFILIATE_LINK_INVALID'}; }
  // Same shape as src/normalize.js route(): https, no user/pass/port, the
- // deep_link/<id>/<id> path, exactly one url= param, and its destination
+ // deep_link/<id> or deep_link/<id>/<id> path (real datafeed rows use the
+ // single-id form, 31/10), exactly one url= param, and its destination
  // itself https with no user/pass/port and the row's own storefront host.
  if (aff.protocol !== 'https:' || aff.username || aff.password || aff.port || aff.hostname !== 'go.isclix.com') return {held: 'AFFILIATE_LINK_INVALID'};
- if (!/^\/deep_link\/\d+\/\d+$/.test(aff.pathname)) return {held: 'AFFILIATE_LINK_INVALID'};
+ if (!/^\/deep_link\/[0-9a-z]+(?:\/\d+)?$/i.test(aff.pathname)) return {held: 'AFFILIATE_LINK_INVALID'};
  if (aff.searchParams.getAll('url').length !== 1 || [...aff.searchParams.keys()].some(k => k !== 'url')) return {held: 'AFFILIATE_LINK_INVALID'};
  let dest;
  try { dest = new URL(aff.searchParams.get('url')); } catch { return {held: 'AFFILIATE_LINK_INVALID'}; }
