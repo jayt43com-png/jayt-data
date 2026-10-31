@@ -107,11 +107,12 @@ export async function collectFeed(stream, {spids, lastModified, previousRows = I
  }
  need(header && total > 0, 'FEED_EMPTY');
  need(total * 2 >= previousRows, 'FEED_ROWS_BELOW_HALF');
- need(jayt.size === wanted.size, 'FEED_JAYT_SPID_MISSING');
+ // The feed never carried every JayT item (25 of 44 on 31/10): a missing spid keeps its old state, a mass loss stops the run.
+ need(jayt.size * 2 >= wanted.size, 'FEED_JAYT_SPID_MISSING');
  need(now() - observed < MAX_AGE_MS, 'FEED_STALE');
  const items = [...jayt.values(), ...books.values()];
  need(items.length > 0, 'FEED_NO_SELECTION');
- return {items, total_rows:total, observed_at:iso(observed), expires_at:iso(observed + MAX_AGE_MS)};
+ return {items, total_rows:total, missing_spids:wanted.size - jayt.size, observed_at:iso(observed), expires_at:iso(observed + MAX_AGE_MS)};
 }
 
 // Fixed endpoint, no redirects/retries and no response/error text in diagnostics.

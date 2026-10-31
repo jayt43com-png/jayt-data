@@ -42,7 +42,7 @@ export async function testPriceFeed() {
   [csv, {previousRows:13}, 'FEED_ROWS_BELOW_HALF'],
   [csv, {lastModified:null}, 'FEED_CLOCK_INVALID'],
   [csv, {lastModified:new Date(nowMs + 3600000).toUTCString()}, 'FEED_CLOCK_INVALID'],
-  [csv, {spids:['201', '999']}, 'FEED_JAYT_SPID_MISSING'],
+  [csv, {spids:['201', '998', '999']}, 'FEED_JAYT_SPID_MISSING'],
   [csv.replace('spid=201', 'spid=999'), {}, 'FEED_SPID_MISMATCH'],
   [csv.replace('"desc"', '"wrong"'), {}, 'FEED_HEADER_INVALID'],
   [csv + '"unterminated', {}, 'FEED_CSV_INVALID']
