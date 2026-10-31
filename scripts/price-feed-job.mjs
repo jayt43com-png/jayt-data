@@ -78,7 +78,8 @@ function product(row) {
 // Only explicit book category components, never a title keyword or "Nhà Sách"
 // alone (which can also contain stationery). Numeric categories need an approved map.
 export function isBook(category, approved = []) {
- return approved.includes(category) || category.split(/[>|/]/).some(part => /^(?:sách(?:\s|$)|books?$)/iu.test(part.trim()));
+ // The live feed writes the separator as the HTML entity &gt;.
+ return approved.includes(category) || category.replace(/&gt;/g, '>').split(/[>|/]/).some(part => /^(?:sách(?:\s|$)|books?$)/iu.test(part.trim()));
 }
 
 export async function collectFeed(stream, {spids, lastModified, previousRows = INITIAL_ROWS, bookCategories = [], now = Date.now}) {
