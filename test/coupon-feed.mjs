@@ -153,6 +153,84 @@ export async function testCouponFeed() {
   assert.throws(() => argumentsFor(args), /ARGUMENTS_INVALID/);
  }
 
+ // --- Regression: clock order (Cố vấn's lượt trước, 8f1a3a2). get() stamps
+ // observed_at AFTER the response is read, while requested_at is stamped at job
+ // start: with a real advancing clock, observed_at lands strictly after
+ // requested_at. On 8f1a3a2 the CHECK required observed_at <= requested_at and
+ // every --execute run with a real clock died as D1_REQUEST_FAILED (confirmed
+ // FAILING there by running this exact scenario against that commit in a
+ // worktree before this fix). schema.sql now requires requested_at/observed_at
+ // <= received_at instead.
+ {
+  const clockSqlite = new DatabaseSync(':memory:'); clockSqlite.exec(schema);
+  const clockTransport = async (url, request) => {
+   const {sql, params} = JSON.parse(request.body);
+   const statement = clockSqlite.prepare(sql);
+   const result = statement.columns().length ? {success: true, results: statement.all(...params)} : {success: true, results: [], meta: statement.run(...params)};
+   return {status: 200, async json() { return {success: true, result: [result]}; }};
+  };
+  let tick = now;
+  const advancing = () => (tick += 1000); // every now() call moves the clock forward, like a real one
+  const tokenDir = await mkdtemp(new URL('../.tmp-coupon-feed-clock-', import.meta.url));
+  const envFile = tokenDir + '/env.collector';
+  await writeFile(envFile, 'ACCESSTRADE_API_TOKEN=secret\n');
+  const onePage = {status: 200, headers: new Headers({'content-type': 'application/json'}), async text() { return JSON.stringify({success: true, data: {data: [row({id: '1'})], count: 1}}); }};
+  // One fetchImpl serves both the AccessTrade GET (via accesstrade.js get()) and the D1 POST (via d1Client): route by host.
+  const clockFetch = async (url, request) => new URL(url).hostname === 'api.accesstrade.vn' ? onePage : clockTransport(url, request);
+  const r = await runCouponJob({publisherId: PUBLISHER_ID, envFile, execute: true, previousRows: 1}, {now: advancing, env, fetchImpl: clockFetch});
+  assert.equal(r.status, 'PUBLISHED', 'a real advancing clock must not die on the observed_at/requested_at ordering: ' + JSON.stringify(r));
+  assert.equal(clockSqlite.prepare('SELECT COUNT(*) n FROM coupon_feed_shopee').get().n, 1);
+  clockSqlite.close();
+  await rm(tokenDir, {recursive: true, force: true});
+ }
+
+ // --- Regression: selected_rows fuse (8f1a3a2 had none). A run that keeps the
+ // same raw row count but loses almost every coupon to a parsing fault must be
+ // held, not silently shrink the published set. On 8f1a3a2 this second run
+ // PUBLISHED with 1 record and wiped the 10 good ones down to 1 (confirmed
+ // FAILING there the same way, in the worktree).
+ {
+  const selSqlite = new DatabaseSync(':memory:'); selSqlite.exec(schema);
+  const selTransport = async (url, request) => {
+   const {sql, params} = JSON.parse(request.body);
+   const statement = selSqlite.prepare(sql);
+   const result = statement.columns().length ? {success: true, results: statement.all(...params)} : {success: true, results: [], meta: statement.run(...params)};
+   return {status: 200, async json() { return {success: true, result: [result]}; }};
+  };
+  const goodPages = [{rows: Array.from({length: 10}, (_, i) => row({id: 'g' + i})), evidence: evidence()}];
+  const setup = await runCouponJob({publisherId: PUBLISHER_ID, pagesOverride: goodPages, execute: true, previousRows: 1}, {now: () => now, env, fetchImpl: selTransport});
+  assert.equal(setup.status, 'PUBLISHED'); assert.equal(selSqlite.prepare('SELECT COUNT(*) n FROM coupon_feed_shopee').get().n, 10);
+  const brokenPages = [{rows: [row({id: 'g0'}), ...Array.from({length: 9}, (_, i) => row({id: 'b' + i, coupons: []}))], evidence: evidence()}];
+  const broken = await runCouponJob({publisherId: PUBLISHER_ID, pagesOverride: brokenPages, execute: true, previousRows: 1}, {now: () => now, env, fetchImpl: selTransport});
+  assert.equal(broken.status, 'HELD'); assert.equal(broken.reason, 'COUPON_SELECTED_ROWS_BELOW_HALF');
+  assert.equal(selSqlite.prepare('SELECT COUNT(*) n FROM coupon_feed_shopee').get().n, 10, 'the good 10 must survive a held run');
+  selSqlite.close();
+ }
+
+ // --- Regression: incomplete pagination (8f1a3a2 ignored the stop reason).
+ // REPEATED_PAGE/MAX_PAGES_REACHED mean the loop never reached the provider's
+ // own end; publishing that would drop whatever page it never saw. On 8f1a3a2
+ // runCouponJob never even read `stop`, so this always proceeded to publish.
+ {
+  const stopSqlite = new DatabaseSync(':memory:'); stopSqlite.exec(schema);
+  const stopTransport = async (url, request) => {
+   const {sql, params} = JSON.parse(request.body);
+   const statement = stopSqlite.prepare(sql);
+   const result = statement.columns().length ? {success: true, results: statement.all(...params)} : {success: true, results: [], meta: statement.run(...params)};
+   return {status: 200, async json() { return {success: true, result: [result]}; }};
+  };
+  for (const stop of ['REPEATED_PAGE', 'MAX_PAGES_REACHED']) {
+   const held = await runCouponJob({publisherId: PUBLISHER_ID, pagesOverride: {pages: [{rows: [row({id: '1'})], evidence: evidence()}], stop}, execute: true, previousRows: 1}, {now: () => now, env, fetchImpl: stopTransport});
+   assert.equal(held.status, 'HELD', stop + ' must never publish'); assert.equal(held.reason, 'COUPON_FETCH_INCOMPLETE');
+  }
+  assert.equal(stopSqlite.prepare('SELECT COUNT(*) n FROM coupon_feed_shopee').get().n, 0);
+  for (const stop of ['SHORT_PAGE', 'PROVIDER_COUNT_REACHED']) {
+   const ok = await runCouponJob({publisherId: PUBLISHER_ID, pagesOverride: {pages: [{rows: [row({id: stop})], evidence: evidence()}], stop}, execute: true, previousRows: 1}, {now: () => now, env, fetchImpl: stopTransport});
+   assert.equal(ok.status, 'PUBLISHED', stop + ' is a genuine finish and may publish');
+  }
+  stopSqlite.close();
+ }
+
  sqlite.close();
  await rm(dir, {recursive: true, force: true});
  console.log('PASS: Shopee coupon job — normal/expired/missing-code/duplicate rows, pagination stop conditions, fuse, atomic publish/rollback, token file never printed, no real network.');

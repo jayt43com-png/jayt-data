@@ -115,19 +115,30 @@ export async function runCouponJob(options, {fetchImpl = (...args) => globalThis
   need(typeof options.publisherId === 'string' && /^\d+$/.test(options.publisherId), 'PUBLISHER_ID_REQUIRED');
   const merchantId = options.merchantId || DEFAULT_MERCHANT_ID;
   const previousRows = options.previousRows ?? BASELINE_ROWS;
-  let pages;
-  if (options.pagesOverride) pages = options.pagesOverride; // offline test injection, like --feed-file in price-feed-job
-  else {
+  let pages, stop;
+  if (options.pagesOverride) {
+   // offline test injection, like --feed-file in price-feed-job; a plain
+   // array stands in for a clean SHORT_PAGE finish.
+   const override = options.pagesOverride;
+   pages = Array.isArray(override) ? override : override.pages;
+   stop = Array.isArray(override) ? 'SHORT_PAGE' : override.stop;
+  } else {
    const token = await readToken(options.envFile);
    const fetched = await fetchCouponPages(token, {merchantId, fetchImpl, now});
-   pages = fetched.pages;
+   pages = fetched.pages; stop = fetched.stop;
   }
+  // A loop that never reached the provider's own end (repeated page or page
+  // cap) has an unknown remainder; publishing it would drop whatever it missed.
+  need(stop === 'SHORT_PAGE' || stop === 'PROVIDER_COUNT_REACHED', 'COUPON_FETCH_INCOMPLETE');
   const received_at = iso(now());
   const feed = collectCoupons(pages, {publisherId: options.publisherId, previousRows, now: now()});
   if (!options.execute) return {status: 'DRY_RUN', total_rows: feed.total_rows, records: feed.records.length, held: feed.held.length, duplicates: feed.duplicates.length, observed_at: feed.observed_at, writes: 0};
   const query = injectedQuery || d1Client(env, fetchImpl);
-  const previous = await query('SELECT total_rows FROM coupon_feed_runs ORDER BY rowid DESC LIMIT 1');
+  const previous = await query('SELECT total_rows, selected_rows FROM coupon_feed_runs ORDER BY rowid DESC LIMIT 1');
   need(feed.total_rows * 2 >= (previous.results[0]?.total_rows ?? previousRows), 'COUPON_ROWS_BELOW_HALF');
+  // Catches a parsing fault that holds almost every row while total_rows looks fine;
+  // skipped when there is no prior published run to compare against.
+  if (previous.results[0]) need(feed.records.length * 2 >= previous.results[0].selected_rows, 'COUPON_SELECTED_ROWS_BELOW_HALF');
   const runId = randomUUID();
   let batchCount = 0;
   for (const batch of batches(feed.records)) {
@@ -138,7 +149,7 @@ export async function runCouponJob(options, {fetchImpl = (...args) => globalThis
   return {status: 'PUBLISHED', total_rows: feed.total_rows, records: feed.records.length, held: feed.held.length, duplicates: feed.duplicates.length, observed_at: feed.observed_at};
  } catch (error) {
   // Only locally defined codes survive; transport errors can echo the token.
-  const codes = /^(?:COUPON_(?:EMPTY|ROWS_BELOW_HALF|NO_SELECTION|SELECTION_OVERFLOW|ITEM_TOO_LARGE)|PREVIOUS_ROWS_INVALID|PUBLISHER_ID_REQUIRED|ACCESSTRADE_ENV_FILE_REQUIRED|ACCESSTRADE_API_TOKEN_MISSING|D1_CONFIG_REQUIRED|D1_REQUEST_FAILED|API_ORIGIN_REJECTED|API_HTTP_OR_CONTENT_TYPE|MAX_BYTES|ENVELOPE_REJECTED|PROVIDER_PAGE_LIMIT_VIOLATION)$/;
+  const codes = /^(?:COUPON_(?:EMPTY|ROWS_BELOW_HALF|SELECTED_ROWS_BELOW_HALF|NO_SELECTION|SELECTION_OVERFLOW|ITEM_TOO_LARGE|FETCH_INCOMPLETE)|PREVIOUS_ROWS_INVALID|PUBLISHER_ID_REQUIRED|ACCESSTRADE_ENV_FILE_REQUIRED|ACCESSTRADE_API_TOKEN_MISSING|D1_CONFIG_REQUIRED|D1_REQUEST_FAILED|API_ORIGIN_REJECTED|API_HTTP_OR_CONTENT_TYPE|MAX_BYTES|ENVELOPE_REJECTED|PROVIDER_PAGE_LIMIT_VIOLATION)$/;
   return {status: 'HELD', reason: codes.test(error?.message || '') ? error.message : 'COUPON_JOB_FAILED', records: 0};
  }
 }

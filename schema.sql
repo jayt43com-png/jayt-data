@@ -171,7 +171,9 @@ CREATE TABLE IF NOT EXISTS coupon_feed_runs (
  selected_rows INTEGER NOT NULL CHECK (selected_rows BETWEEN 0 AND 5000),
  batches INTEGER NOT NULL CHECK (batches >= 0),
  baseline_rows INTEGER NOT NULL CHECK (baseline_rows > 0),
- CHECK (observed_at <= requested_at AND requested_at <= received_at AND received_at <= published_at)
+ -- observed_at is this run's own "response read" clock (src/accesstrade.js get()),
+ -- not an upstream file mtime like price_feed_runs: it lands at/after requested_at.
+ CHECK (requested_at <= received_at AND observed_at <= received_at AND received_at <= published_at)
 );
 
 CREATE TABLE IF NOT EXISTS coupon_feed_shopee (
@@ -199,6 +201,12 @@ CREATE TRIGGER IF NOT EXISTS publish_coupon_feed AFTER INSERT ON coupon_feed_run
  SELECT CASE WHEN NEW.total_rows * 2 < COALESCE((SELECT total_rows FROM coupon_feed_runs
   WHERE run_id != NEW.run_id ORDER BY rowid DESC LIMIT 1), NEW.baseline_rows)
   THEN RAISE(ABORT, 'COUPON_ROWS_BELOW_HALF') END;
+ -- total_rows alone misses a parsing fault that holds almost every row while
+ -- the raw API count stays fine; the first run has no prior published_rows to compare.
+ SELECT CASE WHEN EXISTS (SELECT 1 FROM coupon_feed_runs WHERE run_id != NEW.run_id)
+  AND NEW.selected_rows * 2 < (SELECT selected_rows FROM coupon_feed_runs
+   WHERE run_id != NEW.run_id ORDER BY rowid DESC LIMIT 1)
+  THEN RAISE(ABORT, 'COUPON_SELECTED_ROWS_BELOW_HALF') END;
  SELECT CASE WHEN (SELECT COUNT(*) FROM coupon_feed_stage WHERE run_id = NEW.run_id) != NEW.batches
   OR (SELECT COUNT(*) FROM coupon_feed_candidates WHERE run_id = NEW.run_id) != NEW.selected_rows
   OR (SELECT COUNT(DISTINCT id) FROM coupon_feed_candidates WHERE run_id = NEW.run_id) != NEW.selected_rows
