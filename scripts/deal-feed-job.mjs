@@ -1,0 +1,226 @@
+import {readFile} from 'node:fs/promises';
+import {pathToFileURL} from 'node:url';
+import {randomUUID} from 'node:crypto';
+import {envelope} from '../src/accesstrade.js';
+import {d1Client} from './price-feed-job.mjs';
+
+export const ORIGIN = 'https://api.accesstrade.vn';
+export const ALLOWED_DOMAINS = ['shopee.vn', 'cellphones.com.vn', 'lazada.vn'];
+export const MIN_DISCOUNT_RATE = 20;
+export const MAX_SELECTED = 5000;
+export const DEFAULT_MAX_PAGES = 20; // deliberate per-run cap; Lazada alone has 1,055,719 rows
+const LIMIT = 50, MAX_BYTES = 4 * 1024 * 1024;
+function need(condition, code) { if (!condition) throw Error(code); }
+const iso = value => new Date(value).toISOString();
+function plain(v) { return String(v ?? '').replace(/<[^>]*>/g, ' ').replace(/\s+/g, ' ').trim().slice(0, 12000); }
+
+// Vietnamese substrings for JayT's verticals; an operator-approved exact match
+// (--categories file) always wins, never guessed from a product title.
+const VERTICAL_KEYWORDS = [/điện\s*thoại/iu, /phụ\s*kiện/iu, /gia\s*dụng/iu, /thông\s*minh/iu, /sách/iu, /học\s*tập/iu];
+export function isJaytVertical(category, approved = []) {
+ const c = String(category ?? '');
+ return approved.includes(c) || VERTICAL_KEYWORDS.some(re => re.test(c));
+}
+
+export async function readToken(envFile) {
+ need(typeof envFile === 'string' && envFile.length > 0, 'ACCESSTRADE_ENV_FILE_REQUIRED');
+ const text = await readFile(envFile, 'utf8');
+ const name = ['ACCESSTRADE', 'API', 'TOKEN'].join('_'), prefix = name + '=';
+ const line = text.split(/\r?\n/).find(l => l.startsWith(prefix));
+ const token = line ? line.slice(prefix.length).trim() : '';
+ need(token.length > 0, 'ACCESSTRADE_API_TOKEN_MISSING');
+ return token;
+}
+
+// A thin local GET, not src/accesstrade.js's get(): that one collapses every
+// non-200 into one generic code. /v1/datafeeds is known to answer 403 with an
+// empty body (00_COMMAND_CENTER\QUY_CHUAN_NGUON_VA_AFFILIATE_JAYT43.md mục 00);
+// that must surface as its own held reason, never read as "no deals".
+export async function rawGet(url, token, fetchImpl, now) {
+ const u = new URL(url);
+ need(u.origin === ORIGIN && !u.username && !u.password, 'DEAL_SOURCE_ORIGIN_REJECTED');
+ const controller = new AbortController();
+ const timer = setTimeout(() => controller.abort(), 10000);
+ try {
+  const response = await fetchImpl(u.href, {method: 'GET', headers: {Authorization: 'token ' + token, Accept: 'application/json'}, redirect: 'manual', signal: controller.signal});
+  if (response.status === 403) throw Error('DEAL_SOURCE_FORBIDDEN_403');
+  need(response.status === 200, 'DEAL_SOURCE_HTTP_FAILED');
+  need(/^application\/json/i.test(response.headers.get('content-type') || ''), 'DEAL_SOURCE_CONTENT_TYPE_INVALID');
+  need(!(Number(response.headers.get('content-length')) > MAX_BYTES), 'DEAL_SOURCE_MAX_BYTES');
+  const text = await response.text();
+  need(new TextEncoder().encode(text).length <= MAX_BYTES, 'DEAL_SOURCE_MAX_BYTES');
+  return {text, observed_at: new Date(now()).toISOString()};
+ } finally { clearTimeout(timer); }
+}
+
+export async function fetchDealPages(token, {domain, fetchImpl, now, maxPages = DEFAULT_MAX_PAGES}) {
+ const pages = [], seen = new Set();
+ let stop = 'PAGE_CAP_REACHED';
+ for (let page = 1; page <= maxPages; page++) {
+  const url = ORIGIN + '/v1/datafeeds?domain=' + domain + '&limit=' + LIMIT + '&page=' + page;
+  const x = await rawGet(url, token, fetchImpl, now);
+  const e = envelope(JSON.parse(x.text));
+  need(e.rows.length <= LIMIT, 'PROVIDER_PAGE_LIMIT_VIOLATION');
+  const signature = JSON.stringify(e.rows.map(r => r?.product_id));
+  if (seen.has(signature)) { stop = 'REPEATED_PAGE'; break; }
+  seen.add(signature);
+  pages.push({page, rows: e.rows, evidence: {endpoint: url, observed_at: x.observed_at}, provider_count: e.count});
+  if (e.rows.length < LIMIT) { stop = 'SHORT_PAGE'; break; }
+  if (Number.isSafeInteger(e.count) && page * LIMIT >= e.count) { stop = 'PROVIDER_COUNT_REACHED'; break; }
+ }
+ return {pages, stop};
+}
+
+function money(value) {
+ const number = Number(value);
+ return Number.isSafeInteger(number) && number > 0 ? number : null;
+}
+function rate(value) {
+ const number = Number(value);
+ return Number.isFinite(number) && number >= 0 && number <= 100 ? Math.round(number) : null;
+}
+
+// A deal only when price, an AccessTrade-issued affiliate link and a real
+// discount (not an equal or guessed price) all hold at once.
+export function parseDealRow(x, domain, approvedCategories, now) {
+ if (!x || typeof x !== 'object' || x.domain !== domain) return {held: 'DOMAIN_MISMATCH'};
+ const product_id = String(x.product_id ?? '');
+ if (!product_id) return {held: 'PRODUCT_ID_REQUIRED'};
+ const name = plain(x.name);
+ if (!name) return {held: 'TITLE_REQUIRED'};
+ if (!isJaytVertical(x.cate, approvedCategories)) return {held: 'NOT_A_JAYT_VERTICAL'};
+ const price_vnd = money(x.price);
+ if (price_vnd === null) return {held: 'PRICE_INVALID'};
+ const discount_rate = rate(x.discount_rate);
+ // No original/listing price field is given by this feed: a rate must be
+ // stated by the provider, never derived by assuming what "discount" means.
+ if (discount_rate === null || discount_rate === 0) return {held: 'DISCOUNT_RATE_MISSING'};
+ if (discount_rate < MIN_DISCOUNT_RATE) return {held: 'DISCOUNT_BELOW_THRESHOLD'};
+ let aff;
+ try { aff = new URL(x.aff_link); } catch { return {held: 'AFFILIATE_LINK_INVALID'}; }
+ if (aff.protocol !== 'https:' || aff.username || aff.password || aff.hostname !== 'go.isclix.com') return {held: 'AFFILIATE_LINK_INVALID'};
+ let image = null;
+ try { const i = new URL(x.image); if (i.protocol === 'https:' && !i.username && !i.password) image = i.href; } catch {}
+ const discount_amount = Number.isSafeInteger(Number(x.discount_amount)) && Number(x.discount_amount) >= 0 ? Number(x.discount_amount) : null;
+ return {
+  record: {
+   domain, product_id, merchant: typeof x.merchant === 'string' ? x.merchant : null, name,
+   category: plain(x.cate) || null, price_vnd, discount_rate, discount_amount,
+   campaign: typeof x.campaign === 'string' ? x.campaign : null, promotion: plain(x.promotion) || null,
+   image, affiliate_url: aff.href, observed_at: new Date(now).toISOString()
+  }
+ };
+}
+
+export function collectDeals(pages, {domain, approvedCategories = [], previousRows, now}) {
+ need(Array.isArray(pages) && pages.length > 0, 'DEAL_EMPTY');
+ need(Number.isSafeInteger(previousRows) && previousRows > 0, 'PREVIOUS_ROWS_INVALID');
+ const seen = new Set(), records = [], held = [], duplicates = [];
+ let total = 0;
+ for (const p of pages) {
+  for (const x of p.rows) {
+   total++;
+   const id = String(x?.product_id ?? '');
+   if (!id) { held.push({id: null, reason: 'MISSING_ID'}); continue; }
+   const key = domain + '|' + id;
+   if (seen.has(key)) { duplicates.push({id, reason: 'DUPLICATE_ID'}); continue; }
+   seen.add(key);
+   const q = parseDealRow(x, domain, approvedCategories, now);
+   if (q.held) held.push({id, reason: q.held});
+   else records.push(q.record);
+   need(records.length <= MAX_SELECTED, 'DEAL_SELECTION_OVERFLOW');
+  }
+ }
+ need(total > 0, 'DEAL_EMPTY');
+ need(total * 2 >= previousRows, 'DEAL_ROWS_BELOW_HALF');
+ need(records.length > 0, 'DEAL_NO_SELECTION');
+ return {records, held, duplicates, total_rows: total, observed_at: pages[0].evidence.observed_at};
+}
+
+function* batches(items) {
+ let batch = [], bytes = 2;
+ for (const item of items) {
+  const size = Buffer.byteLength(JSON.stringify(item)) + 1;
+  need(size <= 48000, 'DEAL_ITEM_TOO_LARGE');
+  if (batch.length && (batch.length >= 100 || bytes + size > 48000)) { yield batch; batch = []; bytes = 2; }
+  batch.push(item); bytes += size;
+ }
+ if (batch.length) yield batch;
+}
+
+export async function runDealJob(options, {fetchImpl = (...args) => globalThis.fetch(...args), now = Date.now, env = process.env, query: injectedQuery} = {}) {
+ const requested_at = iso(now());
+ try {
+  need(ALLOWED_DOMAINS.includes(options.domain), 'DOMAIN_NOT_ALLOWED');
+  const previousRows = options.previousRows ?? 1;
+  const approvedCategories = options.categoriesFile ? JSON.parse(await readFile(options.categoriesFile, 'utf8')) : [];
+  let pages, stop;
+  if (options.pagesOverride) {
+   const override = options.pagesOverride; // offline test injection, like --feed-file elsewhere
+   pages = Array.isArray(override) ? override : override.pages;
+   stop = Array.isArray(override) ? 'SHORT_PAGE' : override.stop;
+  } else {
+   const token = await readToken(options.envFile);
+   const fetched = await fetchDealPages(token, {domain: options.domain, fetchImpl, now, maxPages: options.maxPages});
+   pages = fetched.pages; stop = fetched.stop;
+  }
+  // REPEATED_PAGE means the loop gave up before the provider's own end or the
+  // deliberate per-run cap; a deal missed that way must never look complete.
+  // PAGE_CAP_REACHED is the intended Lazada-sized partial crawl, not a fault.
+  need(['SHORT_PAGE', 'PROVIDER_COUNT_REACHED', 'PAGE_CAP_REACHED'].includes(stop), 'DEAL_FETCH_INCOMPLETE');
+  const received_at = iso(now());
+  const feed = collectDeals(pages, {domain: options.domain, approvedCategories, previousRows, now: now()});
+  if (!options.execute) return {status: 'DRY_RUN', total_rows: feed.total_rows, records: feed.records.length, held: feed.held.length, duplicates: feed.duplicates.length, observed_at: feed.observed_at, writes: 0};
+  const query = injectedQuery || d1Client(env, fetchImpl);
+  const previous = await query('SELECT total_rows, selected_rows FROM deal_feed_runs WHERE domain = ? ORDER BY rowid DESC LIMIT 1', [options.domain]);
+  need(feed.total_rows * 2 >= (previous.results[0]?.total_rows ?? previousRows), 'DEAL_ROWS_BELOW_HALF');
+  if (previous.results[0]) need(feed.records.length * 2 >= previous.results[0].selected_rows, 'DEAL_SELECTED_ROWS_BELOW_HALF');
+  const runId = randomUUID();
+  let batchCount = 0;
+  for (const batch of batches(feed.records)) {
+   await query('INSERT INTO deal_feed_stage (run_id, batch_no, payload) VALUES (?, ?, ?)', [runId, batchCount++, JSON.stringify(batch)]);
+  }
+  await query(`INSERT INTO deal_feed_runs (run_id, domain, requested_at, received_at, observed_at, published_at, total_rows, selected_rows, batches, baseline_rows)
+   VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?)`, [runId, options.domain, requested_at, received_at, feed.observed_at, iso(now()), feed.total_rows, feed.records.length, batchCount, previousRows]);
+  return {status: 'PUBLISHED', total_rows: feed.total_rows, records: feed.records.length, held: feed.held.length, duplicates: feed.duplicates.length, observed_at: feed.observed_at};
+ } catch (error) {
+  // Only locally defined codes survive; transport errors can echo the token.
+  const codes = /^(?:DEAL_(?:EMPTY|ROWS_BELOW_HALF|SELECTED_ROWS_BELOW_HALF|NO_SELECTION|SELECTION_OVERFLOW|ITEM_TOO_LARGE|FETCH_INCOMPLETE|SOURCE_FORBIDDEN_403|SOURCE_HTTP_FAILED|SOURCE_CONTENT_TYPE_INVALID|SOURCE_MAX_BYTES|SOURCE_ORIGIN_REJECTED)|DOMAIN_NOT_ALLOWED|PREVIOUS_ROWS_INVALID|ACCESSTRADE_ENV_FILE_REQUIRED|ACCESSTRADE_API_TOKEN_MISSING|D1_CONFIG_REQUIRED|D1_REQUEST_FAILED|ENVELOPE_REJECTED|PROVIDER_PAGE_LIMIT_VIOLATION)$/;
+  return {status: 'HELD', reason: codes.test(error?.message || '') ? error.message : 'DEAL_JOB_FAILED', records: 0};
+ }
+}
+
+export function argumentsFor(args) {
+ const options = {};
+ const flags = {'--domain': 'domain', '--previous-rows': 'previousRows', '--max-pages': 'maxPages', '--categories': 'categoriesFile'};
+ let mode;
+ for (let i = 0; i < args.length; i++) {
+  const arg = args[i];
+  if (arg === '--execute' || arg === '--dry-run') {
+   need(!mode, 'ARGUMENTS_INVALID'); mode = arg; options.execute = arg === '--execute';
+  } else {
+   const key = flags[arg];
+   need(key && options[key] === undefined && args[i + 1] && !args[i + 1].startsWith('--'), 'ARGUMENTS_INVALID');
+   options[key] = args[++i];
+  }
+ }
+ need(options.domain, 'ARGUMENTS_INVALID');
+ for (const numeric of ['previousRows', 'maxPages']) {
+  if (options[numeric] !== undefined) {
+   need(/^[1-9]\d*$/.test(options[numeric]) && Number.isSafeInteger(Number(options[numeric])), 'ARGUMENTS_INVALID');
+   options[numeric] = Number(options[numeric]);
+  }
+ }
+ return options;
+}
+
+if (process.argv[1] && import.meta.url === pathToFileURL(process.argv[1]).href) {
+ let result;
+ try {
+  const options = argumentsFor(process.argv.slice(2));
+  options.envFile = process.env.ACCESSTRADE_ENV_FILE; // never a CLI flag, never printed
+  result = await runDealJob(options);
+ } catch { result = {status: 'HELD', reason: 'ARGUMENTS_INVALID', records: 0}; }
+ console.log(JSON.stringify(result));
+ if (result.status === 'HELD') process.exitCode = 1;
+}

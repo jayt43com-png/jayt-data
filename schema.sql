@@ -233,3 +233,100 @@ CREATE TRIGGER IF NOT EXISTS publish_coupon_feed AFTER INSERT ON coupon_feed_run
 
  DELETE FROM coupon_feed_stage WHERE run_id = NEW.run_id;
 END;
+
+-- V2-48: deal feed per domain (Shopee/CellphoneS/Lazada datafeeds). Lazada
+-- alone has 1,055,719 rows and is paginated with a deliberate per-run cap, so
+-- publish here is upsert-only: a deal absent from this run's scanned slice is
+-- never deleted, since most runs only ever see part of the catalog.
+CREATE TABLE IF NOT EXISTS deal_feed_stage (
+ run_id TEXT NOT NULL,
+ batch_no INTEGER NOT NULL CHECK (batch_no >= 0),
+ payload TEXT NOT NULL CHECK (json_valid(payload) AND json_type(payload) = 'array'),
+ PRIMARY KEY (run_id, batch_no)
+);
+
+CREATE TABLE IF NOT EXISTS deal_feed_runs (
+ run_id TEXT PRIMARY KEY,
+ domain TEXT NOT NULL,
+ requested_at TEXT NOT NULL,
+ received_at TEXT NOT NULL,
+ observed_at TEXT NOT NULL,
+ published_at TEXT NOT NULL,
+ total_rows INTEGER NOT NULL CHECK (total_rows > 0),
+ selected_rows INTEGER NOT NULL CHECK (selected_rows BETWEEN 0 AND 5000),
+ batches INTEGER NOT NULL CHECK (batches >= 0),
+ baseline_rows INTEGER NOT NULL CHECK (baseline_rows > 0),
+ -- observed_at is this run's own "response read" clock, not an upstream file
+ -- mtime: it lands at/after requested_at, same lesson as coupon_feed_runs.
+ CHECK (requested_at <= received_at AND observed_at <= received_at AND received_at <= published_at)
+);
+
+CREATE TABLE IF NOT EXISTS deal_feed (
+ domain TEXT NOT NULL,
+ product_id TEXT NOT NULL,
+ merchant TEXT,
+ name TEXT NOT NULL,
+ category TEXT,
+ price_vnd INTEGER NOT NULL CHECK (price_vnd > 0),
+ discount_rate INTEGER CHECK (discount_rate IS NULL OR discount_rate BETWEEN 0 AND 100),
+ discount_amount INTEGER,
+ campaign TEXT,
+ promotion TEXT,
+ image TEXT,
+ affiliate_url TEXT NOT NULL,
+ observed_at TEXT NOT NULL,
+ run_id TEXT NOT NULL,
+ PRIMARY KEY (domain, product_id)
+);
+
+CREATE TABLE IF NOT EXISTS deal_history (
+ id INTEGER PRIMARY KEY AUTOINCREMENT,
+ domain TEXT NOT NULL,
+ product_id TEXT NOT NULL,
+ price_vnd INTEGER NOT NULL,
+ discount_rate INTEGER,
+ observed_at TEXT NOT NULL,
+ run_id TEXT NOT NULL
+);
+CREATE INDEX IF NOT EXISTS deal_history_product ON deal_history (domain, product_id, id DESC);
+
+CREATE VIEW IF NOT EXISTS deal_feed_candidates AS
+ SELECT s.run_id, json_extract(j.value, '$.domain') AS domain, json_extract(j.value, '$.product_id') AS product_id,
+  json_extract(j.value, '$.price_vnd') AS price_vnd, json_extract(j.value, '$.discount_rate') AS discount_rate
+ FROM deal_feed_stage s, json_each(s.payload) j;
+
+CREATE TRIGGER IF NOT EXISTS publish_deal_feed AFTER INSERT ON deal_feed_runs BEGIN
+ SELECT CASE WHEN NEW.total_rows * 2 < COALESCE((SELECT total_rows FROM deal_feed_runs
+  WHERE run_id != NEW.run_id AND domain = NEW.domain ORDER BY rowid DESC LIMIT 1), NEW.baseline_rows)
+  THEN RAISE(ABORT, 'DEAL_ROWS_BELOW_HALF') END;
+ -- total_rows alone misses a parsing fault that holds almost every row while
+ -- the raw API count stays fine; the first run per domain has no prior selected_rows to compare.
+ SELECT CASE WHEN EXISTS (SELECT 1 FROM deal_feed_runs WHERE run_id != NEW.run_id AND domain = NEW.domain)
+  AND NEW.selected_rows * 2 < (SELECT selected_rows FROM deal_feed_runs
+   WHERE run_id != NEW.run_id AND domain = NEW.domain ORDER BY rowid DESC LIMIT 1)
+  THEN RAISE(ABORT, 'DEAL_SELECTED_ROWS_BELOW_HALF') END;
+ SELECT CASE WHEN (SELECT COUNT(*) FROM deal_feed_stage WHERE run_id = NEW.run_id) != NEW.batches
+  OR (SELECT COUNT(*) FROM deal_feed_candidates WHERE run_id = NEW.run_id) != NEW.selected_rows
+  THEN RAISE(ABORT, 'DEAL_STAGE_INCOMPLETE') END;
+
+ INSERT INTO deal_history (domain, product_id, price_vnd, discount_rate, observed_at, run_id)
+ SELECT c.domain, c.product_id, c.price_vnd, c.discount_rate, NEW.observed_at, NEW.run_id
+ FROM deal_feed_candidates c WHERE c.run_id = NEW.run_id
+ AND NOT EXISTS (SELECT 1 FROM deal_feed d WHERE d.domain = c.domain AND d.product_id = c.product_id
+  AND d.price_vnd = c.price_vnd AND d.discount_rate = c.discount_rate);
+
+ INSERT INTO deal_feed (domain, product_id, merchant, name, category, price_vnd, discount_rate,
+  discount_amount, campaign, promotion, image, affiliate_url, observed_at, run_id)
+ SELECT json_extract(j.value, '$.domain'), json_extract(j.value, '$.product_id'), json_extract(j.value, '$.merchant'),
+  json_extract(j.value, '$.name'), json_extract(j.value, '$.category'), json_extract(j.value, '$.price_vnd'),
+  json_extract(j.value, '$.discount_rate'), json_extract(j.value, '$.discount_amount'), json_extract(j.value, '$.campaign'),
+  json_extract(j.value, '$.promotion'), json_extract(j.value, '$.image'), json_extract(j.value, '$.affiliate_url'),
+  NEW.observed_at, NEW.run_id
+ FROM deal_feed_stage s, json_each(s.payload) j WHERE s.run_id = NEW.run_id
+ ON CONFLICT (domain, product_id) DO UPDATE SET merchant = excluded.merchant, name = excluded.name,
+  category = excluded.category, price_vnd = excluded.price_vnd, discount_rate = excluded.discount_rate,
+  discount_amount = excluded.discount_amount, campaign = excluded.campaign, promotion = excluded.promotion,
+  image = excluded.image, affiliate_url = excluded.affiliate_url, observed_at = excluded.observed_at, run_id = excluded.run_id;
+
+ DELETE FROM deal_feed_stage WHERE run_id = NEW.run_id;
+END;
