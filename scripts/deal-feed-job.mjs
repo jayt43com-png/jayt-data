@@ -14,13 +14,34 @@ function need(condition, code) { if (!condition) throw Error(code); }
 const iso = value => new Date(value).toISOString();
 function plain(v) { return String(v ?? '').replace(/<[^>]*>/g, ' ').replace(/\s+/g, ' ').trim().slice(0, 12000); }
 
-// Vietnamese substrings for JayT's verticals; an operator-approved exact match
-// (--categories file) always wins, never guessed from a product title.
-const VERTICAL_KEYWORDS = [/điện\s*thoại/iu, /phụ\s*kiện/iu, /gia\s*dụng/iu, /thông\s*minh/iu, /sách/iu, /học\s*tập/iu];
-export function isJaytVertical(category, approved = []) {
- const c = String(category ?? '');
- return approved.includes(c) || VERTICAL_KEYWORDS.some(re => re.test(c));
+// Real `cate` on 31/10: empty on Shopee and CellphoneS, an English slug on
+// Lazada (e.g. health_and_beauty) — Vietnamese keyword matching held 300/300
+// real rows and is gone. CellphoneS sells electronics exclusively, so its own
+// domain stands in for the vertical; Shopee and Lazada need an explicit
+// approved list (slug or whatever the source actually sends), never a guess.
+export function isJaytVertical(domain, category, approved = []) {
+ if (domain === 'cellphones.com.vn') return true;
+ const c = String(category ?? '').trim();
+ return c.length > 0 && approved.includes(c);
 }
+
+// AccessTrade's own redirect host for every domain's deep link.
+const HOSTS = {'shopee.vn': ['shopee.vn'], 'cellphones.com.vn': ['cellphones.com.vn'], 'lazada.vn': ['lazada.vn', 'www.lazada.vn']};
+
+// update_time on 31/10 is "DD-MM-YYYY" or "DD-MM-YYYYTHH:mm:ss"; assumed VN
+// wall-clock local time since AccessTrade is a VN platform and gives no
+// offset (ghi rõ giả định — chưa xác nhận UTC hay giờ VN).
+export function parseSourceUpdatedAt(value) {
+ const m = String(value ?? '').match(/^(\d{2})-(\d{2})-(\d{4})(?:T(\d{2}):(\d{2}):(\d{2}))?$/);
+ if (!m) return null;
+ const [d, mo, y, h = '00', mi = '00', s = '00'] = m.slice(1);
+ const VN_OFFSET_MS = 7 * 3600000;
+ const ms = Date.UTC(Number(y), Number(mo) - 1, Number(d), Number(h), Number(mi), Number(s)) - VN_OFFSET_MS;
+ const check = new Date(ms + VN_OFFSET_MS);
+ if (check.getUTCFullYear() !== Number(y) || check.getUTCMonth() !== Number(mo) - 1 || check.getUTCDate() !== Number(d)) return null;
+ return ms;
+}
+export const MAX_SOURCE_AGE_MS = 3 * 24 * 3600000;
 
 export async function readToken(envFile) {
  need(typeof envFile === 'string' && envFile.length > 0, 'ACCESSTRADE_ENV_FILE_REQUIRED');
@@ -53,10 +74,10 @@ export async function rawGet(url, token, fetchImpl, now) {
  } finally { clearTimeout(timer); }
 }
 
-export async function fetchDealPages(token, {domain, fetchImpl, now, maxPages = DEFAULT_MAX_PAGES}) {
+export async function fetchDealPages(token, {domain, fetchImpl, now, maxPages = DEFAULT_MAX_PAGES, startPage = 1}) {
  const pages = [], seen = new Set();
  let stop = 'PAGE_CAP_REACHED';
- for (let page = 1; page <= maxPages; page++) {
+ for (let page = startPage; page < startPage + maxPages; page++) {
   const url = ORIGIN + '/v1/datafeeds?domain=' + domain + '&limit=' + LIMIT + '&page=' + page;
   const x = await rawGet(url, token, fetchImpl, now);
   const e = envelope(JSON.parse(x.text));
@@ -75,39 +96,50 @@ function money(value) {
  const number = Number(value);
  return Number.isSafeInteger(number) && number > 0 ? number : null;
 }
-function rate(value) {
- const number = Number(value);
- return Number.isFinite(number) && number >= 0 && number <= 100 ? Math.round(number) : null;
-}
 
-// A deal only when price, an AccessTrade-issued affiliate link and a real
-// discount (not an equal or guessed price) all hold at once.
+// Real fields, confirmed 31/10: `price` is the ORIGINAL listing price, `discount`
+// is the price actually paid, `discount_rate` is a 0–1 fraction (not 0–100).
+// A deal only when price, an AccessTrade-issued affiliate link pointed at the
+// right storefront, and a real discount (not an equal, zero or guessed price)
+// all hold at once.
 export function parseDealRow(x, domain, approvedCategories, now) {
  if (!x || typeof x !== 'object' || x.domain !== domain) return {held: 'DOMAIN_MISMATCH'};
  const product_id = String(x.product_id ?? '');
  if (!product_id) return {held: 'PRODUCT_ID_REQUIRED'};
  const name = plain(x.name);
  if (!name) return {held: 'TITLE_REQUIRED'};
- if (!isJaytVertical(x.cate, approvedCategories)) return {held: 'NOT_A_JAYT_VERTICAL'};
- const price_vnd = money(x.price);
- if (price_vnd === null) return {held: 'PRICE_INVALID'};
- const discount_rate = rate(x.discount_rate);
- // No original/listing price field is given by this feed: a rate must be
- // stated by the provider, never derived by assuming what "discount" means.
- if (discount_rate === null || discount_rate === 0) return {held: 'DISCOUNT_RATE_MISSING'};
- if (discount_rate < MIN_DISCOUNT_RATE) return {held: 'DISCOUNT_BELOW_THRESHOLD'};
+ if (!isJaytVertical(domain, x.cate, approvedCategories)) return {held: 'NOT_A_JAYT_VERTICAL'};
+ if (Number(x.status_discount) === 0) return {held: 'DEAL_STATUS_INACTIVE'};
+ const listing_price_vnd = money(x.price), price_vnd = money(x.discount);
+ if (listing_price_vnd === null) return {held: 'PRICE_INVALID'};
+ // Shopee rows with discount=0 (seen 50/50 on 31/10) carry rate=1 from the
+ // source; that is "no sale price published", never a literal 100% off.
+ if (price_vnd === null) return {held: 'NO_SALE_PRICE'};
+ if (price_vnd >= listing_price_vnd) return {held: 'DISCOUNT_RATE_MISSING'}; // equal price is not a discount
+ const computed = Math.round((listing_price_vnd - price_vnd) / listing_price_vnd * 100);
+ const providedFraction = Number(x.discount_rate);
+ if (!Number.isFinite(providedFraction) || providedFraction <= 0) return {held: 'DISCOUNT_RATE_MISSING'};
+ const provided = Math.round(providedFraction * 100);
+ if (Math.abs(provided - computed) > 1) return {held: 'DISCOUNT_RATE_MISMATCH'};
+ if (computed < MIN_DISCOUNT_RATE) return {held: 'DISCOUNT_BELOW_THRESHOLD'};
+ const updatedMs = parseSourceUpdatedAt(x.update_time);
+ if (updatedMs === null) return {held: 'SOURCE_UPDATED_AT_INVALID'};
+ if (now - updatedMs > MAX_SOURCE_AGE_MS) return {held: 'SOURCE_STALE'};
  let aff;
  try { aff = new URL(x.aff_link); } catch { return {held: 'AFFILIATE_LINK_INVALID'}; }
  if (aff.protocol !== 'https:' || aff.username || aff.password || aff.hostname !== 'go.isclix.com') return {held: 'AFFILIATE_LINK_INVALID'};
+ let dest;
+ try { dest = new URL(aff.searchParams.get('url')); } catch { return {held: 'AFFILIATE_LINK_INVALID'}; }
+ if (!HOSTS[domain]?.includes(dest.hostname)) return {held: 'AFFILIATE_LINK_INVALID'};
  let image = null;
  try { const i = new URL(x.image); if (i.protocol === 'https:' && !i.username && !i.password) image = i.href; } catch {}
- const discount_amount = Number.isSafeInteger(Number(x.discount_amount)) && Number(x.discount_amount) >= 0 ? Number(x.discount_amount) : null;
  return {
   record: {
    domain, product_id, merchant: typeof x.merchant === 'string' ? x.merchant : null, name,
-   category: plain(x.cate) || null, price_vnd, discount_rate, discount_amount,
+   category: plain(x.cate) || null, price_vnd, listing_price_vnd, discount_rate: computed,
    campaign: typeof x.campaign === 'string' ? x.campaign : null, promotion: plain(x.promotion) || null,
-   image, affiliate_url: aff.href, observed_at: new Date(now).toISOString()
+   image, affiliate_url: aff.href, source_updated_at: new Date(updatedMs).toISOString(),
+   observed_at: new Date(now).toISOString()
   }
  };
 }
@@ -161,7 +193,7 @@ export async function runDealJob(options, {fetchImpl = (...args) => globalThis.f
    stop = Array.isArray(override) ? 'SHORT_PAGE' : override.stop;
   } else {
    const token = await readToken(options.envFile);
-   const fetched = await fetchDealPages(token, {domain: options.domain, fetchImpl, now, maxPages: options.maxPages});
+   const fetched = await fetchDealPages(token, {domain: options.domain, fetchImpl, now, maxPages: options.maxPages, startPage: options.startPage});
    pages = fetched.pages; stop = fetched.stop;
   }
   // REPEATED_PAGE means the loop gave up before the provider's own end or the
@@ -185,14 +217,14 @@ export async function runDealJob(options, {fetchImpl = (...args) => globalThis.f
   return {status: 'PUBLISHED', total_rows: feed.total_rows, records: feed.records.length, held: feed.held.length, duplicates: feed.duplicates.length, observed_at: feed.observed_at};
  } catch (error) {
   // Only locally defined codes survive; transport errors can echo the token.
-  const codes = /^(?:DEAL_(?:EMPTY|ROWS_BELOW_HALF|SELECTED_ROWS_BELOW_HALF|NO_SELECTION|SELECTION_OVERFLOW|ITEM_TOO_LARGE|FETCH_INCOMPLETE|SOURCE_FORBIDDEN_403|SOURCE_HTTP_FAILED|SOURCE_CONTENT_TYPE_INVALID|SOURCE_MAX_BYTES|SOURCE_ORIGIN_REJECTED)|DOMAIN_NOT_ALLOWED|PREVIOUS_ROWS_INVALID|ACCESSTRADE_ENV_FILE_REQUIRED|ACCESSTRADE_API_TOKEN_MISSING|D1_CONFIG_REQUIRED|D1_REQUEST_FAILED|ENVELOPE_REJECTED|PROVIDER_PAGE_LIMIT_VIOLATION)$/;
+  const codes = /^(?:DEAL_(?:EMPTY|ROWS_BELOW_HALF|SELECTED_ROWS_BELOW_HALF|NO_SELECTION|SELECTION_OVERFLOW|ITEM_TOO_LARGE|FETCH_INCOMPLETE|STATUS_INACTIVE|SOURCE_FORBIDDEN_403|SOURCE_HTTP_FAILED|SOURCE_CONTENT_TYPE_INVALID|SOURCE_MAX_BYTES|SOURCE_ORIGIN_REJECTED)|DOMAIN_NOT_ALLOWED|PREVIOUS_ROWS_INVALID|ACCESSTRADE_ENV_FILE_REQUIRED|ACCESSTRADE_API_TOKEN_MISSING|D1_CONFIG_REQUIRED|D1_REQUEST_FAILED|ENVELOPE_REJECTED|PROVIDER_PAGE_LIMIT_VIOLATION)$/;
   return {status: 'HELD', reason: codes.test(error?.message || '') ? error.message : 'DEAL_JOB_FAILED', records: 0};
  }
 }
 
 export function argumentsFor(args) {
  const options = {};
- const flags = {'--domain': 'domain', '--previous-rows': 'previousRows', '--max-pages': 'maxPages', '--categories': 'categoriesFile'};
+ const flags = {'--domain': 'domain', '--previous-rows': 'previousRows', '--max-pages': 'maxPages', '--start-page': 'startPage', '--categories': 'categoriesFile'};
  let mode;
  for (let i = 0; i < args.length; i++) {
   const arg = args[i];
@@ -205,7 +237,7 @@ export function argumentsFor(args) {
   }
  }
  need(options.domain, 'ARGUMENTS_INVALID');
- for (const numeric of ['previousRows', 'maxPages']) {
+ for (const numeric of ['previousRows', 'maxPages', 'startPage']) {
   if (options[numeric] !== undefined) {
    need(/^[1-9]\d*$/.test(options[numeric]) && Number.isSafeInteger(Number(options[numeric])), 'ARGUMENTS_INVALID');
    options[numeric] = Number(options[numeric]);

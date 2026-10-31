@@ -188,8 +188,11 @@ CREATE TABLE IF NOT EXISTS coupon_feed_shopee (
  max_value INTEGER,
  source_url TEXT,
  affiliate_url TEXT,
+ scope TEXT NOT NULL DEFAULT 'toan_san' CHECK (scope IN ('toan_san', 'shop')),
+ shop_id TEXT,
  observed_at TEXT NOT NULL,
  expires_at TEXT,
+ expiry_known INTEGER NOT NULL DEFAULT 1 CHECK (expiry_known IN (0, 1)),
  run_id TEXT NOT NULL
 );
 
@@ -217,19 +220,24 @@ CREATE TRIGGER IF NOT EXISTS publish_coupon_feed AFTER INSERT ON coupon_feed_run
   AND id NOT IN (SELECT id FROM coupon_feed_candidates WHERE run_id = NEW.run_id);
 
  INSERT INTO coupon_feed_shopee (id, code, merchant, title, description, minimum_spend,
-  discount_value, discount_percentage, max_value, source_url, affiliate_url, observed_at, expires_at, run_id)
+  discount_value, discount_percentage, max_value, source_url, affiliate_url, scope, shop_id,
+  observed_at, expires_at, expiry_known, run_id)
  SELECT json_extract(j.value, '$.id'), json_extract(j.value, '$.code'), 'shopee',
   json_extract(j.value, '$.title'), json_extract(j.value, '$.description'),
   json_extract(j.value, '$.minimum_spend'), json_extract(j.value, '$.discount_value'),
   json_extract(j.value, '$.discount_percentage'), json_extract(j.value, '$.max_value'),
   json_extract(j.value, '$.source_url'), json_extract(j.value, '$.affiliate_url'),
-  json_extract(j.value, '$.observed_at'), json_extract(j.value, '$.expires_at'), NEW.run_id
+  json_extract(j.value, '$.scope'), json_extract(j.value, '$.shop_id'),
+  json_extract(j.value, '$.observed_at'), json_extract(j.value, '$.expires_at'),
+  json_extract(j.value, '$.expiry_known'), NEW.run_id
  FROM coupon_feed_stage s, json_each(s.payload) j WHERE s.run_id = NEW.run_id
  ON CONFLICT (id) DO UPDATE SET code = excluded.code, title = excluded.title, description = excluded.description,
   minimum_spend = excluded.minimum_spend, discount_value = excluded.discount_value,
   discount_percentage = excluded.discount_percentage, max_value = excluded.max_value,
   source_url = excluded.source_url, affiliate_url = excluded.affiliate_url,
-  observed_at = excluded.observed_at, expires_at = excluded.expires_at, run_id = excluded.run_id;
+  scope = excluded.scope, shop_id = excluded.shop_id,
+  observed_at = excluded.observed_at, expires_at = excluded.expires_at,
+  expiry_known = excluded.expiry_known, run_id = excluded.run_id;
 
  DELETE FROM coupon_feed_stage WHERE run_id = NEW.run_id;
 END;
@@ -268,12 +276,13 @@ CREATE TABLE IF NOT EXISTS deal_feed (
  name TEXT NOT NULL,
  category TEXT,
  price_vnd INTEGER NOT NULL CHECK (price_vnd > 0),
+ listing_price_vnd INTEGER NOT NULL CHECK (listing_price_vnd >= price_vnd),
  discount_rate INTEGER CHECK (discount_rate IS NULL OR discount_rate BETWEEN 0 AND 100),
- discount_amount INTEGER,
  campaign TEXT,
  promotion TEXT,
  image TEXT,
  affiliate_url TEXT NOT NULL,
+ source_updated_at TEXT NOT NULL,
  observed_at TEXT NOT NULL,
  run_id TEXT NOT NULL,
  PRIMARY KEY (domain, product_id)
@@ -315,18 +324,19 @@ CREATE TRIGGER IF NOT EXISTS publish_deal_feed AFTER INSERT ON deal_feed_runs BE
  AND NOT EXISTS (SELECT 1 FROM deal_feed d WHERE d.domain = c.domain AND d.product_id = c.product_id
   AND d.price_vnd = c.price_vnd AND d.discount_rate = c.discount_rate);
 
- INSERT INTO deal_feed (domain, product_id, merchant, name, category, price_vnd, discount_rate,
-  discount_amount, campaign, promotion, image, affiliate_url, observed_at, run_id)
+ INSERT INTO deal_feed (domain, product_id, merchant, name, category, price_vnd, listing_price_vnd, discount_rate,
+  campaign, promotion, image, affiliate_url, source_updated_at, observed_at, run_id)
  SELECT json_extract(j.value, '$.domain'), json_extract(j.value, '$.product_id'), json_extract(j.value, '$.merchant'),
   json_extract(j.value, '$.name'), json_extract(j.value, '$.category'), json_extract(j.value, '$.price_vnd'),
-  json_extract(j.value, '$.discount_rate'), json_extract(j.value, '$.discount_amount'), json_extract(j.value, '$.campaign'),
+  json_extract(j.value, '$.listing_price_vnd'), json_extract(j.value, '$.discount_rate'), json_extract(j.value, '$.campaign'),
   json_extract(j.value, '$.promotion'), json_extract(j.value, '$.image'), json_extract(j.value, '$.affiliate_url'),
-  NEW.observed_at, NEW.run_id
+  json_extract(j.value, '$.source_updated_at'), NEW.observed_at, NEW.run_id
  FROM deal_feed_stage s, json_each(s.payload) j WHERE s.run_id = NEW.run_id
  ON CONFLICT (domain, product_id) DO UPDATE SET merchant = excluded.merchant, name = excluded.name,
-  category = excluded.category, price_vnd = excluded.price_vnd, discount_rate = excluded.discount_rate,
-  discount_amount = excluded.discount_amount, campaign = excluded.campaign, promotion = excluded.promotion,
-  image = excluded.image, affiliate_url = excluded.affiliate_url, observed_at = excluded.observed_at, run_id = excluded.run_id;
+  category = excluded.category, price_vnd = excluded.price_vnd, listing_price_vnd = excluded.listing_price_vnd,
+  discount_rate = excluded.discount_rate, campaign = excluded.campaign, promotion = excluded.promotion,
+  image = excluded.image, affiliate_url = excluded.affiliate_url, source_updated_at = excluded.source_updated_at,
+  observed_at = excluded.observed_at, run_id = excluded.run_id;
 
  DELETE FROM deal_feed_stage WHERE run_id = NEW.run_id;
 END;

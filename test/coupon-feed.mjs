@@ -26,7 +26,8 @@ function row(overrides = {}) {
   name: '[Shopee] Mã giảm giá đơn từ 200.000đ',
   content: 'Áp dụng cho đơn từ 200.000đ, giảm tối đa 50.000đ.',
   coupons: [{coupon_code: 'SHOPEE50K', coupon_desc: 'Giảm 50.000đ'}],
-  start_date: '2026-10-25T00:00:00Z', end_date: '2026-11-05T00:00:00Z',
+  // Real rows (31/10) carry start_time/end_time only, civil "YYYY/MM/DD HH:mm".
+  start_time: '2026/10/20 00:00', end_time: '2026/11/10 00:00', shop_id: 0,
   discount_value: 50000, discount_percentage: null, max_value: 50000,
   ...overrides
  };
@@ -55,8 +56,23 @@ export async function testCouponFeed() {
  assert.equal(normal.record.merchant, 'shopee');
  assert.equal(normal.record.source_url, row({id: '1'}).link);
 
- const expired = parseCouponRow(row({id: '2', end_date: '2026-10-28T00:00:00Z', start_date: '2026-10-20T00:00:00Z'}), evidence(), PUBLISHER_ID, now);
- assert.equal(expired.held, 'EXPIRED', 'end_date already before now holds as expired');
+ // Real rows (31/10) phrase the condition as "tối thiểu", not "từ"; minimum()
+ // in src/normalize.js only read 3/3,716 of these before this fix.
+ const toiThieu = parseCouponRow(row({id: '1b', name: 'Mã giảm giá', content: 'Đơn hàng tối thiểu 45.000đ, giảm ngay 10k.'}), evidence(), PUBLISHER_ID, now);
+ assert.equal(toiThieu.record.minimum_spend, 45000, '"tối thiểu" phrasing must parse too, not just "từ"');
+
+ const expired = parseCouponRow(row({id: '2', end_time: '2026/10/25 00:00'}), evidence(), PUBLISHER_ID, now);
+ assert.equal(expired.held, 'EXPIRED', 'end_time already before now holds as expired');
+
+ const farFuture = parseCouponRow(row({id: '2b', end_time: '2038/01/18 00:00'}), evidence(), PUBLISHER_ID, now);
+ assert.ok(farFuture.record, 'a placeholder far-future end_time (seen 31/10) still publishes');
+ assert.equal(farFuture.record.expiry_known, false, 'but never claims to know the real expiry');
+ assert.equal(farFuture.record.expires_at, null);
+
+ const shopScoped = parseCouponRow(row({id: '2c', shop_id: 778899}), evidence(), PUBLISHER_ID, now);
+ assert.equal(shopScoped.record.scope, 'shop'); assert.equal(shopScoped.record.shop_id, '778899');
+ const platformScoped = parseCouponRow(row({id: '2d'}), evidence(), PUBLISHER_ID, now);
+ assert.equal(platformScoped.record.scope, 'toan_san'); assert.equal(platformScoped.record.shop_id, null);
 
  const linkOnly = parseCouponRow(row({id: '3', coupons: []}), evidence(), PUBLISHER_ID, now);
  assert.equal(linkOnly.held, 'MISSING_OR_AMBIGUOUS_CODE', 'no real code is a link, not a coupon');
@@ -75,7 +91,7 @@ export async function testCouponFeed() {
 
  // --- collectCoupons: duplicate id across pages, below-half fuse, cap ---
  const pages = [
-  {rows: [row({id: '1'}), row({id: '2', end_date: '2026-10-28T00:00:00Z'})], evidence: evidence()},
+  {rows: [row({id: '1'}), row({id: '2', end_time: '2026/10/25 00:00'})], evidence: evidence()},
   {rows: [row({id: '1'}), row({id: '3', coupons: []})], evidence: evidence()} // id '1' repeated
  ];
  const feed = collectCoupons(pages, {publisherId: PUBLISHER_ID, previousRows: 2, now});
@@ -120,7 +136,7 @@ export async function testCouponFeed() {
   return {status: 200, async json() { return {success: true, result: [result]}; }};
  };
  const env = {CLOUDFLARE_ACCOUNT_ID: 'a'.repeat(32), CLOUDFLARE_DATABASE_ID: randomUUID(), CLOUDFLARE_API_TOKEN_V3: credential};
- const base = {publisherId: PUBLISHER_ID, pagesOverride: [{rows: [row({id: '1'}), row({id: '2', end_date: '2026-10-28T00:00:00Z'})], evidence: evidence()}], previousRows: 2};
+ const base = {publisherId: PUBLISHER_ID, pagesOverride: [{rows: [row({id: '1'}), row({id: '2', end_time: '2026/10/25 00:00'})], evidence: evidence()}], previousRows: 2};
  const count = table => sqlite.prepare(`SELECT COUNT(*) n FROM ${table}`).get().n;
 
  const dry = await runCouponJob(base, {now: () => now, env, fetchImpl: transport});

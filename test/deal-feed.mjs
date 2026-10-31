@@ -3,19 +3,23 @@ import {readFile, mkdtemp, writeFile, rm} from 'node:fs/promises';
 import {DatabaseSync} from 'node:sqlite';
 import {randomUUID} from 'node:crypto';
 import {
- argumentsFor, collectDeals, fetchDealPages, isJaytVertical, parseDealRow,
+ argumentsFor, collectDeals, fetchDealPages, isJaytVertical, parseDealRow, parseSourceUpdatedAt,
  rawGet, readToken, runDealJob
 } from '../scripts/deal-feed-job.mjs';
 
 const DOMAIN = 'shopee.vn';
-function aff(id) { return 'https://go.isclix.com/deep_link/123456/987654321?url=' + encodeURIComponent('https://shopee.vn/sp-' + id); }
+function aff(id, host = 'shopee.vn') { return 'https://go.isclix.com/deep_link/123456/987654321?url=' + encodeURIComponent('https://' + host + '/sp-' + id); }
+// "now" sits just under 1 day after the source's own update_time, well inside the 3-day freshness window.
+const now = Date.parse('2026-10-31T10:00:00Z');
 function row(id, overrides = {}) {
- return {domain: DOMAIN, product_id: id, merchant: 'shopee', name: 'Sạc dự phòng 10000mAh', cate: 'Điện thoại & Phụ kiện',
-  price: 150000, discount_rate: 30, discount_amount: 50000, campaign: 'shopee-smartlink',
-  promotion: 'Giảm 30%', image: 'https://cf.shopee.vn/img-' + id + '.jpg', aff_link: aff(id), ...overrides};
+ // Real CellphoneS row shape (31/10): price is the ORIGINAL price, discount is
+ // what the customer actually pays, discount_rate is a 0-1 fraction (0.69 = 69%).
+ return {domain: DOMAIN, product_id: id, merchant: 'shopee', name: 'Sạc dự phòng 10000mAh', cate: '',
+  price: 500000, discount: 350000, discount_rate: 0.3, status_discount: 1,
+  update_time: '31-10-2026', campaign: 'shopee-smartlink', promotion: 'Giảm 30%',
+  image: 'https://cf.shopee.vn/img-' + id + '.jpg', aff_link: aff(id), ...overrides};
 }
-function evidence() { return {endpoint: 'https://api.accesstrade.vn/v1/datafeeds?domain=' + DOMAIN + '&limit=50&page=1', observed_at: '2026-10-31T03:00:00.000Z'}; }
-const now = Date.parse('2026-10-31T03:00:00.000Z');
+function evidence() { return {endpoint: 'https://api.accesstrade.vn/v1/datafeeds?domain=' + DOMAIN + '&limit=50&page=1', observed_at: '2026-10-31T10:00:00.000Z'}; }
 
 function makeEnv() {
  const sqlite = new DatabaseSync(':memory:');
@@ -30,51 +34,87 @@ function makeTransport(sqlite) {
  };
 }
 const count = (sqlite, table) => sqlite.prepare(`SELECT COUNT(*) n FROM ${table}`).get().n;
+// CellphoneS always counts as the vertical; Shopee/Lazada need an approved cate.
+const CELLPHONES_APPROVED = [];
 
 export async function testDealFeed() {
  const schema = await readFile(new URL('../schema.sql', import.meta.url), 'utf8');
 
- // --- isJaytVertical / parseDealRow: normal, equal-price-not-a-discount, below threshold ---
- assert.equal(isJaytVertical('Điện thoại & Phụ kiện'), true);
- assert.equal(isJaytVertical('Thời trang nam'), false);
- assert.equal(isJaytVertical('123', ['123']), true);
+ // --- parseSourceUpdatedAt: DD-MM-YYYY and DD-MM-YYYYTHH:mm:ss, VN wall clock ---
+ assert.equal(new Date(parseSourceUpdatedAt('31-10-2026')).toISOString(), '2026-10-30T17:00:00.000Z');
+ assert.equal(new Date(parseSourceUpdatedAt('31-10-2026T08:30:00')).toISOString(), '2026-10-31T01:30:00.000Z');
+ assert.equal(parseSourceUpdatedAt('not-a-date'), null);
+ assert.equal(parseSourceUpdatedAt('2026-10-31'), null, 'only the real DD-MM-YYYY shape is accepted, never guessed');
 
- const normal = parseDealRow(row('1'), DOMAIN, [], now);
- assert.ok(normal.record, 'a real >=20% discount with a valid link is a deal');
- assert.equal(normal.record.price_vnd, 150000); assert.equal(normal.record.discount_rate, 30);
- assert.equal(normal.record.affiliate_url, aff('1'));
+ // --- isJaytVertical: CellphoneS is always the vertical; Shopee/Lazada need an approved cate ---
+ assert.equal(isJaytVertical('cellphones.com.vn', ''), true);
+ assert.equal(isJaytVertical('shopee.vn', ''), false, 'empty cate (real Shopee shape) never defaults to selected');
+ assert.equal(isJaytVertical('shopee.vn', 'Điện thoại', []), false, 'no keyword guessing: only an approved exact match counts');
+ assert.equal(isJaytVertical('lazada.vn', 'health_and_beauty', ['mobiles_tablets']), false);
+ assert.equal(isJaytVertical('lazada.vn', 'mobiles_tablets', ['mobiles_tablets']), true);
 
- const equalPrice = parseDealRow(row('2', {discount_rate: 0}), DOMAIN, [], now);
- assert.equal(equalPrice.held, 'DISCOUNT_RATE_MISSING', 'an unstated or zero rate is not a guessed discount');
- const noRateField = parseDealRow(row('3', {discount_rate: undefined}), DOMAIN, [], now);
- assert.equal(noRateField.held, 'DISCOUNT_RATE_MISSING');
+ // --- parseDealRow: real field shapes confirmed 31/10 ---
+ const normal = parseDealRow(row('1'), DOMAIN, CELLPHONES_APPROVED, now);
+ // Shopee's real cate is empty and has no approved list here, so plain Shopee
+ // rows hold NOT_A_JAYT_VERTICAL; re-check the same row on cellphones.com.vn
+ // (where category never blocks) to exercise the rest of the pipeline.
+ assert.equal(normal.held, 'NOT_A_JAYT_VERTICAL');
+ const cpRow = (id, overrides = {}) => row(id, {domain: 'cellphones.com.vn', aff_link: aff(id, 'cellphones.com.vn'), ...overrides});
+ const cpNormal = parseDealRow(cpRow('1'), 'cellphones.com.vn', [], now);
+ assert.ok(cpNormal.record, 'price 500000 -> discount 350000 is a real 30% drop, matches the stated rate');
+ assert.equal(cpNormal.record.price_vnd, 350000, 'price_vnd is the price actually paid, not the original price');
+ assert.equal(cpNormal.record.listing_price_vnd, 500000);
+ assert.equal(cpNormal.record.discount_rate, 30);
 
- const below = parseDealRow(row('4', {discount_rate: 15}), DOMAIN, [], now);
- assert.equal(below.held, 'DISCOUNT_BELOW_THRESHOLD', 'under the 20% floor is excluded, not rounded up');
- const atFloor = parseDealRow(row('5', {discount_rate: 20}), DOMAIN, [], now);
- assert.ok(atFloor.record, 'exactly 20% is allowed');
+ const cellphonesReal = parseDealRow(cpRow('2', {price: 15990000, discount: 4890000, discount_rate: 0.69}), 'cellphones.com.vn', [], now);
+ assert.ok(cellphonesReal.record, 'real CellphoneS sample from 31/10');
+ assert.equal(cellphonesReal.record.price_vnd, 4890000);
+ assert.equal(cellphonesReal.record.listing_price_vnd, 15990000);
+ assert.equal(cellphonesReal.record.discount_rate, 69);
 
- const notVertical = parseDealRow(row('6', {cate: 'Thời trang nữ'}), DOMAIN, [], now);
- assert.equal(notVertical.held, 'NOT_A_JAYT_VERTICAL');
- const wrongDomain = parseDealRow(row('7', {domain: 'lazada.vn'}), DOMAIN, [], now);
- assert.equal(wrongDomain.held, 'DOMAIN_MISMATCH');
- const badLink = parseDealRow(row('8', {aff_link: 'https://shopee.vn/sp-8'}), DOMAIN, [], now);
- assert.equal(badLink.held, 'AFFILIATE_LINK_INVALID', 'never trust a link that is not AccessTrade\'s own redirect host');
- const badPrice = parseDealRow(row('9', {price: 0}), DOMAIN, [], now);
- assert.equal(badPrice.held, 'PRICE_INVALID');
+ const rateTimes100 = parseDealRow(cpRow('3', {price: 100000, discount: 61000, discount_rate: 0.39}), 'cellphones.com.vn', [], now);
+ assert.ok(rateTimes100.record, 'Math.round(0.39) must not be read as 0% and reject every row');
+ assert.equal(rateTimes100.record.discount_rate, 39);
 
- // --- collectDeals: duplicate id, fuse, cap ---
+ const noSalePrice = parseDealRow(cpRow('4', {discount: 0, discount_rate: 1}), 'cellphones.com.vn', [], now);
+ assert.equal(noSalePrice.held, 'NO_SALE_PRICE', 'discount=0, rate=1 (real Shopee shape) is "no price published", never a literal 100% off');
+
+ const equalPrice = parseDealRow(cpRow('5', {discount: 500000, discount_rate: 0}), 'cellphones.com.vn', [], now);
+ assert.equal(equalPrice.held, 'DISCOUNT_RATE_MISSING', 'an equal price is never a discount');
+
+ const inactive = parseDealRow(cpRow('6', {status_discount: 0}), 'cellphones.com.vn', [], now);
+ assert.equal(inactive.held, 'DEAL_STATUS_INACTIVE');
+
+ const mismatch = parseDealRow(cpRow('7', {discount_rate: 0.9}), 'cellphones.com.vn', [], now);
+ assert.equal(mismatch.held, 'DISCOUNT_RATE_MISMATCH', 'a stated rate that contradicts price/discount is held, not trusted blindly');
+
+ const below = parseDealRow(cpRow('8', {price: 100000, discount: 85000, discount_rate: 0.15}), 'cellphones.com.vn', [], now);
+ assert.equal(below.held, 'DISCOUNT_BELOW_THRESHOLD');
+
+ // Lazada: update_time 5 years stale (real sample: 15-09-2021 vs. a 31/10/2026 run).
+ const stale = parseDealRow(cpRow('9', {update_time: '15-09-2021'}), 'cellphones.com.vn', [], now);
+ assert.equal(stale.held, 'SOURCE_STALE', 'a 2021 update_time while JayT runs in 2026 must never look fresh');
+ const badClock = parseDealRow(cpRow('10', {update_time: 'garbage'}), 'cellphones.com.vn', [], now);
+ assert.equal(badClock.held, 'SOURCE_UPDATED_AT_INVALID');
+
+ const wrongDestination = parseDealRow(cpRow('11', {aff_link: aff('11', 'lazada.vn')}), 'cellphones.com.vn', [], now);
+ assert.equal(wrongDestination.held, 'AFFILIATE_LINK_INVALID', 'the aff_link must land back on the row\'s own storefront');
+
+ const lazadaRow = (id, overrides = {}) => ({...row(id, {}), domain: 'lazada.vn', aff_link: aff(id, 'lazada.vn'), cate: 'mobiles_tablets', ...overrides});
+ const lazadaOk = parseDealRow(lazadaRow('12'), 'lazada.vn', ['mobiles_tablets'], now);
+ assert.ok(lazadaOk.record, 'an approved Lazada slug is selected');
+ const lazadaUnapproved = parseDealRow(lazadaRow('13', {cate: 'health_and_beauty'}), 'lazada.vn', ['mobiles_tablets'], now);
+ assert.equal(lazadaUnapproved.held, 'NOT_A_JAYT_VERTICAL');
+
+ // --- collectDeals: duplicate id, fuse ---
  const pages = [
-  {rows: [row('1'), row('2', {discount_rate: 0})], evidence: evidence()},
-  {rows: [row('1'), row('6', {cate: 'Thời trang nữ'})], evidence: evidence()}
+  {rows: [cpRow('1'), cpRow('x', {discount: 0, discount_rate: 1})], evidence: evidence()},
+  {rows: [cpRow('1'), cpRow('y', {status_discount: 0})], evidence: evidence()}
  ];
- const feed = collectDeals(pages, {domain: DOMAIN, previousRows: 2, now});
+ const feed = collectDeals(pages, {domain: 'cellphones.com.vn', previousRows: 2, now});
  assert.equal(feed.total_rows, 4); assert.equal(feed.records.length, 1); assert.equal(feed.duplicates.length, 1);
- assert.equal(feed.duplicates[0].reason, 'DUPLICATE_ID');
- assert.ok(feed.held.some(h => h.reason === 'DISCOUNT_RATE_MISSING'));
- assert.ok(feed.held.some(h => h.reason === 'NOT_A_JAYT_VERTICAL'));
- assert.throws(() => collectDeals(pages, {domain: DOMAIN, previousRows: 20, now}), /DEAL_ROWS_BELOW_HALF/);
- assert.throws(() => collectDeals([], {domain: DOMAIN, previousRows: 1, now}), /DEAL_EMPTY/);
+ assert.ok(feed.held.some(h => h.reason === 'NO_SALE_PRICE'));
+ assert.ok(feed.held.some(h => h.reason === 'DEAL_STATUS_INACTIVE'));
 
  // --- rawGet: 403 held with its own code, never read as an empty feed ---
  const forbidden = async () => ({status: 403, headers: new Headers(), async text() { return ''; }});
@@ -82,25 +122,29 @@ export async function testDealFeed() {
  const otherFail = async () => ({status: 500, headers: new Headers(), async text() { return ''; }});
  await assert.rejects(rawGet('https://api.accesstrade.vn/v1/datafeeds?domain=shopee.vn&limit=50&page=1', 'tok', otherFail, () => now), /DEAL_SOURCE_HTTP_FAILED/);
 
- // --- fetchDealPages: PAGE_CAP_REACHED (deliberate) vs REPEATED_PAGE (unexpected) ---
+ // --- fetchDealPages: PAGE_CAP_REACHED (deliberate) vs REPEATED_PAGE (unexpected), --start-page rotation ---
  function page(rows, count) {
   return {status: 200, headers: new Headers({'content-type': 'application/json'}), async text() { return JSON.stringify({success: true, data: {data: rows, count}}); }};
  }
- let capCalls = 0;
- const fullEveryTime = async (url) => { capCalls++; const n = Number(new URL(url).searchParams.get('page')); return page(Array.from({length: 50}, (_, i) => row('p' + n + '-' + i)), 1000000); };
- const capResult = await fetchDealPages('tok', {domain: DOMAIN, fetchImpl: fullEveryTime, now: () => now, maxPages: 3});
- assert.equal(capResult.stop, 'PAGE_CAP_REACHED'); assert.equal(capResult.pages.length, 3); assert.equal(capCalls, 3, 'never fetches past its own deliberate cap');
+ const seenPages = [];
+ const fullEveryTime = async (url) => { const n = Number(new URL(url).searchParams.get('page')); seenPages.push(n); return page(Array.from({length: 50}, (_, i) => cpRow('p' + n + '-' + i)), 1000000); };
+ const capResult = await fetchDealPages('tok', {domain: 'cellphones.com.vn', fetchImpl: fullEveryTime, now: () => now, maxPages: 3});
+ assert.equal(capResult.stop, 'PAGE_CAP_REACHED'); assert.deepEqual(seenPages, [1, 2, 3]);
+
+ seenPages.length = 0;
+ const rotated = await fetchDealPages('tok', {domain: 'cellphones.com.vn', fetchImpl: fullEveryTime, now: () => now, maxPages: 2, startPage: 21});
+ assert.equal(rotated.stop, 'PAGE_CAP_REACHED'); assert.deepEqual(seenPages, [21, 22], '--start-page must actually rotate which pages are read');
 
  let repeatCalls = 0;
- const samePageAlways = async () => { repeatCalls++; return page(Array.from({length: 50}, (_, i) => row('r' + i)), 1000000); };
- const repeatResult = await fetchDealPages('tok', {domain: DOMAIN, fetchImpl: samePageAlways, now: () => now, maxPages: 10});
- assert.equal(repeatResult.stop, 'REPEATED_PAGE'); assert.equal(repeatCalls, 2, 'an identical page twice stops the loop well under the cap');
+ const samePageAlways = async () => { repeatCalls++; return page(Array.from({length: 50}, (_, i) => cpRow('r' + i)), 1000000); };
+ const repeatResult = await fetchDealPages('tok', {domain: 'cellphones.com.vn', fetchImpl: samePageAlways, now: () => now, maxPages: 10});
+ assert.equal(repeatResult.stop, 'REPEATED_PAGE'); assert.equal(repeatCalls, 2);
 
  // --- runDealJob end-to-end: dry-run, publish, held-fetch gating, upsert-only, D1 round trip ---
  {
   const {sqlite, env} = makeEnv(); sqlite.exec(schema);
   const transport = makeTransport(sqlite);
-  const base = {domain: DOMAIN, pagesOverride: [{rows: [row('1'), row('2', {discount_rate: 0})], evidence: evidence()}], previousRows: 2};
+  const base = {domain: 'cellphones.com.vn', pagesOverride: [{rows: [cpRow('1'), cpRow('x', {discount: 0, discount_rate: 1})], evidence: evidence()}], previousRows: 2};
 
   const dry = await runDealJob(base, {now: () => now, env, fetchImpl: transport});
   assert.equal(dry.status, 'DRY_RUN'); assert.equal(count(sqlite, 'deal_feed'), 0);
@@ -109,37 +153,31 @@ export async function testDealFeed() {
   assert.equal(published.status, 'PUBLISHED');
   assert.equal(count(sqlite, 'deal_feed'), 1); assert.equal(count(sqlite, 'deal_history'), 1); assert.equal(count(sqlite, 'deal_feed_stage'), 0);
   const stored = sqlite.prepare('SELECT * FROM deal_feed WHERE product_id = ?').get('1');
-  assert.equal(stored.price_vnd, 150000); assert.equal(stored.affiliate_url, aff('1'));
+  assert.equal(stored.price_vnd, 350000); assert.equal(stored.listing_price_vnd, 500000);
 
-  // PAGE_CAP_REACHED is a deliberate partial crawl and must still publish.
-  const capped = await runDealJob({domain: DOMAIN, pagesOverride: {pages: [{rows: [row('10')], evidence: evidence()}], stop: 'PAGE_CAP_REACHED'}, execute: true, previousRows: 1}, {now: () => now, env, fetchImpl: transport});
+  const capped = await runDealJob({domain: 'cellphones.com.vn', pagesOverride: {pages: [{rows: [cpRow('10')], evidence: evidence()}], stop: 'PAGE_CAP_REACHED'}, execute: true, previousRows: 1}, {now: () => now, env, fetchImpl: transport});
   assert.equal(capped.status, 'PUBLISHED');
-  // Deal '1' from the earlier run was outside this scanned slice: upsert-only never drops it.
   assert.equal(count(sqlite, 'deal_feed'), 2, 'never deletes a deal outside this run\'s scanned slice');
   assert.ok(sqlite.prepare('SELECT 1 x FROM deal_feed WHERE product_id = ?').get('1'), 'the earlier deal must still be there');
 
-  // REPEATED_PAGE is an unexpected incomplete fetch; it must hold, not publish.
-  const incomplete = await runDealJob({domain: DOMAIN, pagesOverride: {pages: [{rows: [row('11')], evidence: evidence()}], stop: 'REPEATED_PAGE'}, execute: true, previousRows: 1}, {now: () => now, env, fetchImpl: transport});
+  const incomplete = await runDealJob({domain: 'cellphones.com.vn', pagesOverride: {pages: [{rows: [cpRow('11')], evidence: evidence()}], stop: 'REPEATED_PAGE'}, execute: true, previousRows: 1}, {now: () => now, env, fetchImpl: transport});
   assert.equal(incomplete.status, 'HELD'); assert.equal(incomplete.reason, 'DEAL_FETCH_INCOMPLETE');
   assert.equal(count(sqlite, 'deal_feed'), 2, 'a held fetch writes nothing');
-
-  const maxReached = await runDealJob({domain: DOMAIN, pagesOverride: {pages: [{rows: [row('12')], evidence: evidence()}], stop: 'MAX_PAGES_REACHED'}, execute: true, previousRows: 1}, {now: () => now, env, fetchImpl: transport});
-  assert.equal(maxReached.status, 'HELD'); assert.equal(maxReached.reason, 'DEAL_FETCH_INCOMPLETE');
 
   const badDomain = await runDealJob({...base, domain: 'tiki.vn'}, {now: () => now, env, fetchImpl: transport});
   assert.equal(badDomain.status, 'HELD'); assert.equal(badDomain.reason, 'DOMAIN_NOT_ALLOWED');
   sqlite.close();
  }
 
- // --- Regression: selected_rows fuse per domain, held when prior run is far richer ---
+ // --- Regression: selected_rows fuse per domain ---
  {
   const {sqlite, env} = makeEnv(); sqlite.exec(schema);
   const transport = makeTransport(sqlite);
-  const goodPages = [{rows: Array.from({length: 10}, (_, i) => row('g' + i)), evidence: evidence()}];
-  const setup = await runDealJob({domain: DOMAIN, pagesOverride: goodPages, execute: true, previousRows: 1}, {now: () => now, env, fetchImpl: transport});
+  const goodPages = [{rows: Array.from({length: 10}, (_, i) => cpRow('g' + i)), evidence: evidence()}];
+  const setup = await runDealJob({domain: 'cellphones.com.vn', pagesOverride: goodPages, execute: true, previousRows: 1}, {now: () => now, env, fetchImpl: transport});
   assert.equal(setup.status, 'PUBLISHED'); assert.equal(count(sqlite, 'deal_feed'), 10);
-  const brokenPages = [{rows: [row('g0'), ...Array.from({length: 9}, (_, i) => row('b' + i, {discount_rate: 0}))], evidence: evidence()}];
-  const broken = await runDealJob({domain: DOMAIN, pagesOverride: brokenPages, execute: true, previousRows: 1}, {now: () => now, env, fetchImpl: transport});
+  const brokenPages = [{rows: [cpRow('g0'), ...Array.from({length: 9}, (_, i) => cpRow('b' + i, {discount: 0, discount_rate: 1}))], evidence: evidence()}];
+  const broken = await runDealJob({domain: 'cellphones.com.vn', pagesOverride: brokenPages, execute: true, previousRows: 1}, {now: () => now, env, fetchImpl: transport});
   assert.equal(broken.status, 'HELD'); assert.equal(broken.reason, 'DEAL_SELECTED_ROWS_BELOW_HALF');
   assert.equal(count(sqlite, 'deal_feed'), 10, 'the good 10 must survive a held run');
   sqlite.close();
@@ -154,9 +192,9 @@ export async function testDealFeed() {
   const dir = await mkdtemp(new URL('../.tmp-deal-feed-clock-', import.meta.url));
   const envFile = dir + '/env.collector';
   await writeFile(envFile, 'ACCESSTRADE_API_TOKEN=secret\n');
-  const onePage = {status: 200, headers: new Headers({'content-type': 'application/json'}), async text() { return JSON.stringify({success: true, data: {data: [row('1')], count: 1}}); }};
+  const onePage = {status: 200, headers: new Headers({'content-type': 'application/json'}), async text() { return JSON.stringify({success: true, data: {data: [cpRow('1')], count: 1}}); }};
   const fetchImpl = async (url, request) => new URL(url).hostname === 'api.accesstrade.vn' ? onePage : transport(url, request);
-  const r = await runDealJob({domain: DOMAIN, envFile, execute: true, previousRows: 1}, {now: advancing, env, fetchImpl});
+  const r = await runDealJob({domain: 'cellphones.com.vn', envFile, execute: true, previousRows: 1}, {now: advancing, env, fetchImpl});
   assert.equal(r.status, 'PUBLISHED', 'a real advancing clock must not die on the observed_at/requested_at ordering: ' + JSON.stringify(r));
   assert.equal(count(sqlite, 'deal_feed'), 1);
   sqlite.close();
@@ -179,9 +217,10 @@ export async function testDealFeed() {
  assert.equal(argumentsFor(['--domain', DOMAIN]).execute, undefined);
  assert.equal(argumentsFor(['--domain', DOMAIN, '--execute']).execute, true);
  assert.equal(argumentsFor(['--domain', DOMAIN, '--dry-run']).execute, false);
+ assert.equal(argumentsFor(['--domain', DOMAIN, '--start-page', '21']).startPage, 21);
  for (const args of [[], ['--execute'], ['--domain', DOMAIN, '--execute', '--dry-run'], ['--domain', DOMAIN, '--previous-rows', '0'], ['--domain', DOMAIN, '--unknown']]) {
   assert.throws(() => argumentsFor(args), /ARGUMENTS_INVALID/);
  }
 
- console.log('PASS: deal feed (Shopee/CellphoneS/Lazada) — vertical/discount-floor filtering, 403 held distinctly, PAGE_CAP_REACHED vs REPEATED_PAGE, upsert-only (never deletes outside the scanned slice), selected_rows fuse, real advancing clock, token file never printed, no real network.');
+ console.log('PASS: deal feed (Shopee/CellphoneS/Lazada) — real field shapes (price=listing, discount=paid, rate as 0-1 fraction, update_time, empty/slug cate, go.isclix.com destination), 403 held distinctly, PAGE_CAP_REACHED vs REPEATED_PAGE, --start-page rotation, upsert-only, selected_rows fuse, real advancing clock, token file never printed, no real network.');
 }

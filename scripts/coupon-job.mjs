@@ -57,19 +57,32 @@ export function parseCouponRow(x, evidence, publisherId, now) {
  const title = plain(x.name), terms = plain(x.content);
  if (!title) return {held: 'TITLE_REQUIRED'};
  if (!route(x, publisherId)) return {held: 'LINK_STRUCTURE_INVALID'};
+ // Real rows (31/10) carry start_time/end_time only, never start_date/end_date:
+ // currentFeedWindow()'s civil() branch is the one that actually fires here.
  const window = currentFeedWindow(x, evidence);
  if (!window) return {held: 'TIME_WINDOW_UNRESOLVED'};
- if (now >= Date.parse(window.stop_display_at)) return {held: 'EXPIRED'};
- if (now < Date.parse(window.not_before)) return {held: 'NOT_STARTED_YET'};
+ // end_time holding a placeholder far-future year (2038 seen on 31/10) is not
+ // a real expiry: publish with expiry_known=false rather than pretend to know.
+ const endYear = Number(String(x.end_time ?? '').slice(0, 4));
+ const expiry_known = Number.isInteger(endYear) && endYear > 2000 && endYear < 2030;
+ if (expiry_known) {
+  if (now >= Date.parse(window.stop_display_at)) return {held: 'EXPIRED'};
+  if (now < Date.parse(window.not_before)) return {held: 'NOT_STARTED_YET'};
+ }
  const minimum_spend = minimum(title + ' ' + terms);
  const num = v => Number.isSafeInteger(v) ? v : null;
+ // 45/50 real rows (31/10) carry a nonzero shop_id: the code only works for
+ // that one shop, never the whole platform (Quy chuẩn mục 2.5).
+ const shopId = Number(x.shop_id);
+ const scope = Number.isInteger(shopId) && shopId > 0 ? 'shop' : 'toan_san';
  return {
   record: {
    id: String(x.id), code: codes[0], merchant: 'shopee', title,
    description: plain(x.coupons[0]?.coupon_desc) || title,
    minimum_spend, discount_value: num(x.discount_value), discount_percentage: num(x.discount_percentage),
    max_value: num(x.max_value), source_url: x.link, affiliate_url: x.aff_link,
-   observed_at: evidence.observed_at, expires_at: window.stop_display_at
+   scope, shop_id: scope === 'shop' ? String(shopId) : null,
+   observed_at: evidence.observed_at, expires_at: expiry_known ? window.stop_display_at : null, expiry_known
   }
  };
 }
