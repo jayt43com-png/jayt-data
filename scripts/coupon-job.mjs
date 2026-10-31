@@ -2,17 +2,19 @@ import {readFile} from 'node:fs/promises';
 import {pathToFileURL} from 'node:url';
 import {randomUUID} from 'node:crypto';
 import {get, envelope} from '../src/accesstrade.js';
-import {currentFeedWindow, minimum, route} from '../src/normalize.js';
+import {currentFeedWindow, minimum, route, windowFor} from '../src/normalize.js';
 import {d1Client} from './price-feed-job.mjs';
 
 export const ORIGIN = 'https://api.accesstrade.vn';
 export const DEFAULT_MERCHANT_ID = '4742147753565840242'; // Shopee, per V2-47 brief
 export const BASELINE_ROWS = 3716; // API count on 30-31/10
+export const MIN_FIRST_RUN_SELECTED_ROWS = 1000;
 export const MAX_SELECTED = 5000;
 const LIMIT = 50, MAX_PAGES = 100;
 function need(condition, code) { if (!condition) throw Error(code); }
 const iso = value => new Date(value).toISOString();
-function plain(v) { return String(v ?? '').replace(/<[^>]*>/g, ' ').replace(/\s+/g, ' ').trim().slice(0, 12000); }
+// An unclosed "<tag" (no closing >) would otherwise survive the first pass.
+function plain(v) { return String(v ?? '').replace(/<[^>]*>/g, ' ').replace(/[<>]/g, ' ').replace(/\s+/g, ' ').trim().slice(0, 12000); }
 
 // Token never touches argv, logs or the repo: it lives in a file named by the
 // ACCESSTRADE_ENV_FILE variable, one line "ACCESSTRADE_API_TOKEN=...".
@@ -61,14 +63,18 @@ export function parseCouponRow(x, evidence, publisherId, now) {
  // currentFeedWindow()'s civil() branch is the one that actually fires here.
  const window = currentFeedWindow(x, evidence);
  if (!window) return {held: 'TIME_WINDOW_UNRESOLVED'};
- // end_time holding a placeholder far-future year (2038 seen on 31/10) is not
- // a real expiry: publish with expiry_known=false rather than pretend to know.
+ // currentFeedWindow() overwrites not_before with evidence.observed_at (its own
+ // "active at capture" basis), which would hide a coupon that has not started
+ // yet; the real not_before only lives in windowFor(x)'s own, un-overwritten result.
+ const original = windowFor(x);
+ if (!original || now < Date.parse(original.not_before)) return {held: 'NOT_STARTED_YET'};
+ // end_time holding a placeholder far-future year (2038 seen on 31/10) is not a
+ // real expiry: publish with expiry_known=false. Missing or implausibly old
+ // (<=2000) years are never "unknown-so-skip" — they are held outright.
  const endYear = Number(String(x.end_time ?? '').slice(0, 4));
- const expiry_known = Number.isInteger(endYear) && endYear > 2000 && endYear < 2030;
- if (expiry_known) {
-  if (now >= Date.parse(window.stop_display_at)) return {held: 'EXPIRED'};
-  if (now < Date.parse(window.not_before)) return {held: 'NOT_STARTED_YET'};
- }
+ if (!Number.isInteger(endYear) || endYear <= 2000) return {held: 'TIME_WINDOW_UNRESOLVED'};
+ const expiry_known = endYear < 2030;
+ if (expiry_known && now >= Date.parse(window.stop_display_at)) return {held: 'EXPIRED'};
  const minimum_spend = minimum(title + ' ' + terms);
  const num = v => Number.isSafeInteger(v) ? v : null;
  // 45/50 real rows (31/10) carry a nonzero shop_id: the code only works for
@@ -147,22 +153,29 @@ export async function runCouponJob(options, {fetchImpl = (...args) => globalThis
   const feed = collectCoupons(pages, {publisherId: options.publisherId, previousRows, now: now()});
   if (!options.execute) return {status: 'DRY_RUN', total_rows: feed.total_rows, records: feed.records.length, held: feed.held.length, duplicates: feed.duplicates.length, observed_at: feed.observed_at, writes: 0};
   const query = injectedQuery || d1Client(env, fetchImpl);
-  const previous = await query('SELECT total_rows, selected_rows FROM coupon_feed_runs ORDER BY rowid DESC LIMIT 1');
-  need(feed.total_rows * 2 >= (previous.results[0]?.total_rows ?? previousRows), 'COUPON_ROWS_BELOW_HALF');
-  // Catches a parsing fault that holds almost every row while total_rows looks fine;
-  // skipped when there is no prior published run to compare against.
-  if (previous.results[0]) need(feed.records.length * 2 >= previous.results[0].selected_rows, 'COUPON_SELECTED_ROWS_BELOW_HALF');
+  // Comparing only to the single last run lets a creeping decline (each step
+  // just under half of the one before it) pass every time; MAX of the last 7
+  // catches that. baseline_rows is an absolute floor no run may go below.
+  const recent = await query('SELECT total_rows, selected_rows FROM coupon_feed_runs ORDER BY rowid DESC LIMIT 7');
+  need(feed.total_rows >= previousRows, 'COUPON_BELOW_BASELINE');
+  if (recent.results.length === 0) {
+   need(feed.records.length >= (options.minFirstRun ?? MIN_FIRST_RUN_SELECTED_ROWS), 'COUPON_FIRST_RUN_TOO_SMALL');
+  } else {
+   const maxTotal = Math.max(...recent.results.map(r => r.total_rows)), maxSelected = Math.max(...recent.results.map(r => r.selected_rows));
+   need(feed.total_rows * 2 >= maxTotal, 'COUPON_ROWS_BELOW_HALF');
+   need(feed.records.length * 2 >= maxSelected, 'COUPON_SELECTED_ROWS_BELOW_HALF');
+  }
   const runId = randomUUID();
   let batchCount = 0;
   for (const batch of batches(feed.records)) {
    await query('INSERT INTO coupon_feed_stage (run_id, batch_no, payload) VALUES (?, ?, ?)', [runId, batchCount++, JSON.stringify(batch)]);
   }
-  await query(`INSERT INTO coupon_feed_runs (run_id, requested_at, received_at, observed_at, published_at, total_rows, selected_rows, batches, baseline_rows)
-   VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?)`, [runId, requested_at, received_at, feed.observed_at, iso(now()), feed.total_rows, feed.records.length, batchCount, previousRows]);
+  await query(`INSERT INTO coupon_feed_runs (run_id, requested_at, received_at, observed_at, published_at, total_rows, selected_rows, batches, baseline_rows, min_first_run)
+   VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?)`, [runId, requested_at, received_at, feed.observed_at, iso(now()), feed.total_rows, feed.records.length, batchCount, previousRows, options.minFirstRun ?? MIN_FIRST_RUN_SELECTED_ROWS]);
   return {status: 'PUBLISHED', total_rows: feed.total_rows, records: feed.records.length, held: feed.held.length, duplicates: feed.duplicates.length, observed_at: feed.observed_at};
  } catch (error) {
   // Only locally defined codes survive; transport errors can echo the token.
-  const codes = /^(?:COUPON_(?:EMPTY|ROWS_BELOW_HALF|SELECTED_ROWS_BELOW_HALF|NO_SELECTION|SELECTION_OVERFLOW|ITEM_TOO_LARGE|FETCH_INCOMPLETE)|PREVIOUS_ROWS_INVALID|PUBLISHER_ID_REQUIRED|ACCESSTRADE_ENV_FILE_REQUIRED|ACCESSTRADE_API_TOKEN_MISSING|D1_CONFIG_REQUIRED|D1_REQUEST_FAILED|API_ORIGIN_REJECTED|API_HTTP_OR_CONTENT_TYPE|MAX_BYTES|ENVELOPE_REJECTED|PROVIDER_PAGE_LIMIT_VIOLATION)$/;
+  const codes = /^(?:COUPON_(?:EMPTY|ROWS_BELOW_HALF|SELECTED_ROWS_BELOW_HALF|BELOW_BASELINE|FIRST_RUN_TOO_SMALL|STAGE_INCOMPLETE|NO_SELECTION|SELECTION_OVERFLOW|ITEM_TOO_LARGE|FETCH_INCOMPLETE)|PREVIOUS_ROWS_INVALID|PUBLISHER_ID_REQUIRED|ACCESSTRADE_ENV_FILE_REQUIRED|ACCESSTRADE_API_TOKEN_MISSING|D1_CONFIG_REQUIRED|D1_REQUEST_FAILED|API_ORIGIN_REJECTED|API_HTTP_OR_CONTENT_TYPE|MAX_BYTES|ENVELOPE_REJECTED|PROVIDER_PAGE_LIMIT_VIOLATION)$/;
   return {status: 'HELD', reason: codes.test(error?.message || '') ? error.message : 'COUPON_JOB_FAILED', records: 0};
  }
 }
@@ -182,6 +195,7 @@ export function argumentsFor(args) {
   }
  }
  need(options.publisherId, 'ARGUMENTS_INVALID');
+ if (options.merchantId !== undefined) need(/^\d+$/.test(options.merchantId), 'ARGUMENTS_INVALID');
  if (options.previousRows !== undefined) {
   need(/^[1-9]\d*$/.test(options.previousRows) && Number.isSafeInteger(Number(options.previousRows)), 'ARGUMENTS_INVALID');
   options.previousRows = Number(options.previousRows);

@@ -144,7 +144,7 @@ export async function testDealFeed() {
  {
   const {sqlite, env} = makeEnv(); sqlite.exec(schema);
   const transport = makeTransport(sqlite);
-  const base = {domain: 'cellphones.com.vn', pagesOverride: [{rows: [cpRow('1'), cpRow('x', {discount: 0, discount_rate: 1})], evidence: evidence()}], previousRows: 2};
+  const base = {domain: 'cellphones.com.vn', pagesOverride: [{rows: [cpRow('1'), cpRow('x', {discount: 0, discount_rate: 1})], evidence: evidence()}], previousRows: 2, minFirstRun: 1};
 
   const dry = await runDealJob(base, {now: () => now, env, fetchImpl: transport});
   assert.equal(dry.status, 'DRY_RUN'); assert.equal(count(sqlite, 'deal_feed'), 0);
@@ -174,7 +174,7 @@ export async function testDealFeed() {
   const {sqlite, env} = makeEnv(); sqlite.exec(schema);
   const transport = makeTransport(sqlite);
   const goodPages = [{rows: Array.from({length: 10}, (_, i) => cpRow('g' + i)), evidence: evidence()}];
-  const setup = await runDealJob({domain: 'cellphones.com.vn', pagesOverride: goodPages, execute: true, previousRows: 1}, {now: () => now, env, fetchImpl: transport});
+  const setup = await runDealJob({domain: 'cellphones.com.vn', pagesOverride: goodPages, execute: true, previousRows: 1, minFirstRun: 1}, {now: () => now, env, fetchImpl: transport});
   assert.equal(setup.status, 'PUBLISHED'); assert.equal(count(sqlite, 'deal_feed'), 10);
   const brokenPages = [{rows: [cpRow('g0'), ...Array.from({length: 9}, (_, i) => cpRow('b' + i, {discount: 0, discount_rate: 1}))], evidence: evidence()}];
   const broken = await runDealJob({domain: 'cellphones.com.vn', pagesOverride: brokenPages, execute: true, previousRows: 1}, {now: () => now, env, fetchImpl: transport});
@@ -194,7 +194,7 @@ export async function testDealFeed() {
   await writeFile(envFile, 'ACCESSTRADE_API_TOKEN=secret\n');
   const onePage = {status: 200, headers: new Headers({'content-type': 'application/json'}), async text() { return JSON.stringify({success: true, data: {data: [cpRow('1')], count: 1}}); }};
   const fetchImpl = async (url, request) => new URL(url).hostname === 'api.accesstrade.vn' ? onePage : transport(url, request);
-  const r = await runDealJob({domain: 'cellphones.com.vn', envFile, execute: true, previousRows: 1}, {now: advancing, env, fetchImpl});
+  const r = await runDealJob({domain: 'cellphones.com.vn', envFile, execute: true, previousRows: 1, minFirstRun: 1}, {now: advancing, env, fetchImpl});
   assert.equal(r.status, 'PUBLISHED', 'a real advancing clock must not die on the observed_at/requested_at ordering: ' + JSON.stringify(r));
   assert.equal(count(sqlite, 'deal_feed'), 1);
   sqlite.close();

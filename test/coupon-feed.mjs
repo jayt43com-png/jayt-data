@@ -61,6 +61,14 @@ export async function testCouponFeed() {
  const toiThieu = parseCouponRow(row({id: '1b', name: 'Mã giảm giá', content: 'Đơn hàng tối thiểu 45.000đ, giảm ngay 10k.'}), evidence(), PUBLISHER_ID, now);
  assert.equal(toiThieu.record.minimum_spend, 45000, '"tối thiểu" phrasing must parse too, not just "từ"');
 
+ // Argon P0-1: currentFeedWindow() overwrites not_before with observed_at (its
+ // "active at capture" basis); a coupon that has not actually started yet must
+ // still be held using windowFor(x)'s own, un-overwritten not_before.
+ // Within currentFeedWindow()'s own 14h tolerance for how far start_time may
+ // sit past observed_at, so it still resolves a window (not TIME_WINDOW_UNRESOLVED).
+ const notStartedYet = parseCouponRow(row({id: '1c', start_time: '2026/10/30 07:00', end_time: '2026/11/10 00:00'}), evidence(), PUBLISHER_ID, now);
+ assert.equal(notStartedYet.held, 'NOT_STARTED_YET', 'a real future start must hold even though currentFeedWindow() reports not_before=observed_at');
+
  const expired = parseCouponRow(row({id: '2', end_time: '2026/10/25 00:00'}), evidence(), PUBLISHER_ID, now);
  assert.equal(expired.held, 'EXPIRED', 'end_time already before now holds as expired');
 
@@ -136,7 +144,7 @@ export async function testCouponFeed() {
   return {status: 200, async json() { return {success: true, result: [result]}; }};
  };
  const env = {CLOUDFLARE_ACCOUNT_ID: 'a'.repeat(32), CLOUDFLARE_DATABASE_ID: randomUUID(), CLOUDFLARE_API_TOKEN_V3: credential};
- const base = {publisherId: PUBLISHER_ID, pagesOverride: [{rows: [row({id: '1'}), row({id: '2', end_time: '2026/10/25 00:00'})], evidence: evidence()}], previousRows: 2};
+ const base = {publisherId: PUBLISHER_ID, pagesOverride: [{rows: [row({id: '1'}), row({id: '2', end_time: '2026/10/25 00:00'})], evidence: evidence()}], previousRows: 2, minFirstRun: 1};
  const count = table => sqlite.prepare(`SELECT COUNT(*) n FROM ${table}`).get().n;
 
  const dry = await runCouponJob(base, {now: () => now, env, fetchImpl: transport});
@@ -193,7 +201,7 @@ export async function testCouponFeed() {
   const onePage = {status: 200, headers: new Headers({'content-type': 'application/json'}), async text() { return JSON.stringify({success: true, data: {data: [row({id: '1'})], count: 1}}); }};
   // One fetchImpl serves both the AccessTrade GET (via accesstrade.js get()) and the D1 POST (via d1Client): route by host.
   const clockFetch = async (url, request) => new URL(url).hostname === 'api.accesstrade.vn' ? onePage : clockTransport(url, request);
-  const r = await runCouponJob({publisherId: PUBLISHER_ID, envFile, execute: true, previousRows: 1}, {now: advancing, env, fetchImpl: clockFetch});
+  const r = await runCouponJob({publisherId: PUBLISHER_ID, envFile, execute: true, previousRows: 1, minFirstRun: 1}, {now: advancing, env, fetchImpl: clockFetch});
   assert.equal(r.status, 'PUBLISHED', 'a real advancing clock must not die on the observed_at/requested_at ordering: ' + JSON.stringify(r));
   assert.equal(clockSqlite.prepare('SELECT COUNT(*) n FROM coupon_feed_shopee').get().n, 1);
   clockSqlite.close();
@@ -214,7 +222,7 @@ export async function testCouponFeed() {
    return {status: 200, async json() { return {success: true, result: [result]}; }};
   };
   const goodPages = [{rows: Array.from({length: 10}, (_, i) => row({id: 'g' + i})), evidence: evidence()}];
-  const setup = await runCouponJob({publisherId: PUBLISHER_ID, pagesOverride: goodPages, execute: true, previousRows: 1}, {now: () => now, env, fetchImpl: selTransport});
+  const setup = await runCouponJob({publisherId: PUBLISHER_ID, pagesOverride: goodPages, execute: true, previousRows: 1, minFirstRun: 1}, {now: () => now, env, fetchImpl: selTransport});
   assert.equal(setup.status, 'PUBLISHED'); assert.equal(selSqlite.prepare('SELECT COUNT(*) n FROM coupon_feed_shopee').get().n, 10);
   const brokenPages = [{rows: [row({id: 'g0'}), ...Array.from({length: 9}, (_, i) => row({id: 'b' + i, coupons: []}))], evidence: evidence()}];
   const broken = await runCouponJob({publisherId: PUBLISHER_ID, pagesOverride: brokenPages, execute: true, previousRows: 1}, {now: () => now, env, fetchImpl: selTransport});
@@ -241,10 +249,45 @@ export async function testCouponFeed() {
   }
   assert.equal(stopSqlite.prepare('SELECT COUNT(*) n FROM coupon_feed_shopee').get().n, 0);
   for (const stop of ['SHORT_PAGE', 'PROVIDER_COUNT_REACHED']) {
-   const ok = await runCouponJob({publisherId: PUBLISHER_ID, pagesOverride: {pages: [{rows: [row({id: stop})], evidence: evidence()}], stop}, execute: true, previousRows: 1}, {now: () => now, env, fetchImpl: stopTransport});
+   const ok = await runCouponJob({publisherId: PUBLISHER_ID, pagesOverride: {pages: [{rows: [row({id: stop})], evidence: evidence()}], stop}, execute: true, previousRows: 1, minFirstRun: 1}, {now: () => now, env, fetchImpl: stopTransport});
    assert.equal(ok.status, 'PUBLISHED', stop + ' is a genuine finish and may publish');
   }
   stopSqlite.close();
+ }
+
+ // --- Argon P1-3: MAX of the last 7 runs, not just the last one; first-run floor ---
+ {
+  const maxSqlite = new DatabaseSync(':memory:'); maxSqlite.exec(schema);
+  const maxTransport = async (url, request) => {
+   const {sql, params} = JSON.parse(request.body);
+   const statement = maxSqlite.prepare(sql);
+   const result = statement.columns().length ? {success: true, results: statement.all(...params)} : {success: true, results: [], meta: statement.run(...params)};
+   return {status: 200, async json() { return {success: true, result: [result]}; }};
+  };
+  const pagesOf = n => [{rows: Array.from({length: n}, (_, i) => row({id: 'm' + n + '-' + i})), evidence: evidence()}];
+  const r1 = await runCouponJob({publisherId: PUBLISHER_ID, pagesOverride: pagesOf(100), execute: true, previousRows: 1, minFirstRun: 1}, {now: () => now, env, fetchImpl: maxTransport});
+  assert.equal(r1.status, 'PUBLISHED');
+  const r2 = await runCouponJob({publisherId: PUBLISHER_ID, pagesOverride: pagesOf(51), execute: true, previousRows: 1, minFirstRun: 1}, {now: () => now, env, fetchImpl: maxTransport});
+  assert.equal(r2.status, 'PUBLISHED', 'just over half of the last run (100->51) is allowed on its own');
+  // 26 is just over half of 51 (the immediately prior run) but far under half
+  // of 100 (the max of the last 7): comparing only to the last run would miss this.
+  const r3 = await runCouponJob({publisherId: PUBLISHER_ID, pagesOverride: pagesOf(26), execute: true, previousRows: 1, minFirstRun: 1}, {now: () => now, env, fetchImpl: maxTransport});
+  assert.equal(r3.status, 'HELD'); assert.match(r3.reason, /^COUPON_(ROWS_BELOW_HALF|SELECTED_ROWS_BELOW_HALF)$/, 'a creeping decline across runs must trip against the historical max (100), not just the last run (51)');
+  maxSqlite.close();
+ }
+ {
+  const firstSqlite = new DatabaseSync(':memory:'); firstSqlite.exec(schema);
+  const firstTransport = async (url, request) => {
+   const {sql, params} = JSON.parse(request.body);
+   const statement = firstSqlite.prepare(sql);
+   const result = statement.columns().length ? {success: true, results: statement.all(...params)} : {success: true, results: [], meta: statement.run(...params)};
+   return {status: 200, async json() { return {success: true, result: [result]}; }};
+  };
+  const small = [{rows: [row({id: 'f1'})], evidence: evidence()}];
+  const tooSmall = await runCouponJob({publisherId: PUBLISHER_ID, pagesOverride: small, execute: true, previousRows: 1}, {now: () => now, env, fetchImpl: firstTransport});
+  assert.equal(tooSmall.status, 'HELD'); assert.equal(tooSmall.reason, 'COUPON_FIRST_RUN_TOO_SMALL', 'a run with nothing to compare against still needs a minimum absolute size');
+  assert.equal(firstSqlite.prepare('SELECT COUNT(*) n FROM coupon_feed_shopee').get().n, 0);
+  firstSqlite.close();
  }
 
  sqlite.close();

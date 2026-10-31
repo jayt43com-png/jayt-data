@@ -9,10 +9,12 @@ export const ALLOWED_DOMAINS = ['shopee.vn', 'cellphones.com.vn', 'lazada.vn'];
 export const MIN_DISCOUNT_RATE = 20;
 export const MAX_SELECTED = 5000;
 export const DEFAULT_MAX_PAGES = 20; // deliberate per-run cap; Lazada alone has 1,055,719 rows
+export const MIN_FIRST_RUN_SELECTED_ROWS = 10; // per domain
 const LIMIT = 50, MAX_BYTES = 4 * 1024 * 1024;
 function need(condition, code) { if (!condition) throw Error(code); }
 const iso = value => new Date(value).toISOString();
-function plain(v) { return String(v ?? '').replace(/<[^>]*>/g, ' ').replace(/\s+/g, ' ').trim().slice(0, 12000); }
+// An unclosed "<tag" (no closing >) would otherwise survive the first pass.
+function plain(v) { return String(v ?? '').replace(/<[^>]*>/g, ' ').replace(/[<>]/g, ' ').replace(/\s+/g, ' ').trim().slice(0, 12000); }
 
 // Real `cate` on 31/10: empty on Shopee and CellphoneS, an English slug on
 // Lazada (e.g. health_and_beauty) — Vietnamese keyword matching held 300/300
@@ -117,27 +119,39 @@ export function parseDealRow(x, domain, approvedCategories, now) {
  if (price_vnd === null) return {held: 'NO_SALE_PRICE'};
  if (price_vnd >= listing_price_vnd) return {held: 'DISCOUNT_RATE_MISSING'}; // equal price is not a discount
  const computed = Math.round((listing_price_vnd - price_vnd) / listing_price_vnd * 100);
+ if (computed <= 0 || computed > 100) return {held: 'DISCOUNT_RATE_INVALID'};
  const providedFraction = Number(x.discount_rate);
  if (!Number.isFinite(providedFraction) || providedFraction <= 0) return {held: 'DISCOUNT_RATE_MISSING'};
  const provided = Math.round(providedFraction * 100);
+ if (provided <= 0 || provided > 100) return {held: 'DISCOUNT_RATE_INVALID'};
  if (Math.abs(provided - computed) > 1) return {held: 'DISCOUNT_RATE_MISMATCH'};
  if (computed < MIN_DISCOUNT_RATE) return {held: 'DISCOUNT_BELOW_THRESHOLD'};
  const updatedMs = parseSourceUpdatedAt(x.update_time);
  if (updatedMs === null) return {held: 'SOURCE_UPDATED_AT_INVALID'};
+ if (updatedMs > now) return {held: 'SOURCE_UPDATED_AT_FUTURE'};
  if (now - updatedMs > MAX_SOURCE_AGE_MS) return {held: 'SOURCE_STALE'};
+ if (typeof x.aff_link !== 'string') return {held: 'AFFILIATE_LINK_INVALID'};
  let aff;
  try { aff = new URL(x.aff_link); } catch { return {held: 'AFFILIATE_LINK_INVALID'}; }
- if (aff.protocol !== 'https:' || aff.username || aff.password || aff.hostname !== 'go.isclix.com') return {held: 'AFFILIATE_LINK_INVALID'};
+ // Same shape as src/normalize.js route(): https, no user/pass/port, the
+ // deep_link/<id>/<id> path, exactly one url= param, and its destination
+ // itself https with no user/pass/port and the row's own storefront host.
+ if (aff.protocol !== 'https:' || aff.username || aff.password || aff.port || aff.hostname !== 'go.isclix.com') return {held: 'AFFILIATE_LINK_INVALID'};
+ if (!/^\/deep_link\/\d+\/\d+$/.test(aff.pathname)) return {held: 'AFFILIATE_LINK_INVALID'};
+ if (aff.searchParams.getAll('url').length !== 1 || [...aff.searchParams.keys()].some(k => k !== 'url')) return {held: 'AFFILIATE_LINK_INVALID'};
  let dest;
  try { dest = new URL(aff.searchParams.get('url')); } catch { return {held: 'AFFILIATE_LINK_INVALID'}; }
+ if (dest.protocol !== 'https:' || dest.username || dest.password || dest.port) return {held: 'AFFILIATE_LINK_INVALID'};
  if (!HOSTS[domain]?.includes(dest.hostname)) return {held: 'AFFILIATE_LINK_INVALID'};
  let image = null;
- try { const i = new URL(x.image); if (i.protocol === 'https:' && !i.username && !i.password) image = i.href; } catch {}
+ if (typeof x.image === 'string') {
+  try { const i = new URL(x.image); if (i.protocol === 'https:' && !i.username && !i.password && !i.port) image = i.href; } catch {}
+ }
  return {
   record: {
-   domain, product_id, merchant: typeof x.merchant === 'string' ? x.merchant : null, name,
+   domain, product_id, merchant: typeof x.merchant === 'string' ? plain(x.merchant) || null : null, name,
    category: plain(x.cate) || null, price_vnd, listing_price_vnd, discount_rate: computed,
-   campaign: typeof x.campaign === 'string' ? x.campaign : null, promotion: plain(x.promotion) || null,
+   campaign: typeof x.campaign === 'string' ? plain(x.campaign) || null : null, promotion: plain(x.promotion) || null,
    image, affiliate_url: aff.href, source_updated_at: new Date(updatedMs).toISOString(),
    observed_at: new Date(now).toISOString()
   }
@@ -204,20 +218,29 @@ export async function runDealJob(options, {fetchImpl = (...args) => globalThis.f
   const feed = collectDeals(pages, {domain: options.domain, approvedCategories, previousRows, now: now()});
   if (!options.execute) return {status: 'DRY_RUN', total_rows: feed.total_rows, records: feed.records.length, held: feed.held.length, duplicates: feed.duplicates.length, observed_at: feed.observed_at, writes: 0};
   const query = injectedQuery || d1Client(env, fetchImpl);
-  const previous = await query('SELECT total_rows, selected_rows FROM deal_feed_runs WHERE domain = ? ORDER BY rowid DESC LIMIT 1', [options.domain]);
-  need(feed.total_rows * 2 >= (previous.results[0]?.total_rows ?? previousRows), 'DEAL_ROWS_BELOW_HALF');
-  if (previous.results[0]) need(feed.records.length * 2 >= previous.results[0].selected_rows, 'DEAL_SELECTED_ROWS_BELOW_HALF');
+  // Comparing only to the single last run per domain lets a creeping decline
+  // pass every time; MAX of the last 7 runs for this domain catches that.
+  // previousRows is an absolute floor no run may go below.
+  const recent = await query('SELECT total_rows, selected_rows FROM deal_feed_runs WHERE domain = ? ORDER BY rowid DESC LIMIT 7', [options.domain]);
+  need(feed.total_rows >= previousRows, 'DEAL_BELOW_BASELINE');
+  if (recent.results.length === 0) {
+   need(feed.records.length >= (options.minFirstRun ?? MIN_FIRST_RUN_SELECTED_ROWS), 'DEAL_FIRST_RUN_TOO_SMALL');
+  } else {
+   const maxTotal = Math.max(...recent.results.map(r => r.total_rows)), maxSelected = Math.max(...recent.results.map(r => r.selected_rows));
+   need(feed.total_rows * 2 >= maxTotal, 'DEAL_ROWS_BELOW_HALF');
+   need(feed.records.length * 2 >= maxSelected, 'DEAL_SELECTED_ROWS_BELOW_HALF');
+  }
   const runId = randomUUID();
   let batchCount = 0;
   for (const batch of batches(feed.records)) {
    await query('INSERT INTO deal_feed_stage (run_id, batch_no, payload) VALUES (?, ?, ?)', [runId, batchCount++, JSON.stringify(batch)]);
   }
-  await query(`INSERT INTO deal_feed_runs (run_id, domain, requested_at, received_at, observed_at, published_at, total_rows, selected_rows, batches, baseline_rows)
-   VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?)`, [runId, options.domain, requested_at, received_at, feed.observed_at, iso(now()), feed.total_rows, feed.records.length, batchCount, previousRows]);
+  await query(`INSERT INTO deal_feed_runs (run_id, domain, requested_at, received_at, observed_at, published_at, total_rows, selected_rows, batches, baseline_rows, min_first_run)
+   VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)`, [runId, options.domain, requested_at, received_at, feed.observed_at, iso(now()), feed.total_rows, feed.records.length, batchCount, previousRows, options.minFirstRun ?? MIN_FIRST_RUN_SELECTED_ROWS]);
   return {status: 'PUBLISHED', total_rows: feed.total_rows, records: feed.records.length, held: feed.held.length, duplicates: feed.duplicates.length, observed_at: feed.observed_at};
  } catch (error) {
   // Only locally defined codes survive; transport errors can echo the token.
-  const codes = /^(?:DEAL_(?:EMPTY|ROWS_BELOW_HALF|SELECTED_ROWS_BELOW_HALF|NO_SELECTION|SELECTION_OVERFLOW|ITEM_TOO_LARGE|FETCH_INCOMPLETE|STATUS_INACTIVE|SOURCE_FORBIDDEN_403|SOURCE_HTTP_FAILED|SOURCE_CONTENT_TYPE_INVALID|SOURCE_MAX_BYTES|SOURCE_ORIGIN_REJECTED)|DOMAIN_NOT_ALLOWED|PREVIOUS_ROWS_INVALID|ACCESSTRADE_ENV_FILE_REQUIRED|ACCESSTRADE_API_TOKEN_MISSING|D1_CONFIG_REQUIRED|D1_REQUEST_FAILED|ENVELOPE_REJECTED|PROVIDER_PAGE_LIMIT_VIOLATION)$/;
+  const codes = /^(?:DEAL_(?:EMPTY|ROWS_BELOW_HALF|SELECTED_ROWS_BELOW_HALF|BELOW_BASELINE|FIRST_RUN_TOO_SMALL|STAGE_INCOMPLETE|NO_SELECTION|SELECTION_OVERFLOW|ITEM_TOO_LARGE|FETCH_INCOMPLETE|STATUS_INACTIVE|SOURCE_FORBIDDEN_403|SOURCE_HTTP_FAILED|SOURCE_CONTENT_TYPE_INVALID|SOURCE_MAX_BYTES|SOURCE_ORIGIN_REJECTED)|DOMAIN_NOT_ALLOWED|PREVIOUS_ROWS_INVALID|ACCESSTRADE_ENV_FILE_REQUIRED|ACCESSTRADE_API_TOKEN_MISSING|D1_CONFIG_REQUIRED|D1_REQUEST_FAILED|ENVELOPE_REJECTED|PROVIDER_PAGE_LIMIT_VIOLATION)$/;
   return {status: 'HELD', reason: codes.test(error?.message || '') ? error.message : 'DEAL_JOB_FAILED', records: 0};
  }
 }

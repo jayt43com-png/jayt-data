@@ -171,6 +171,7 @@ CREATE TABLE IF NOT EXISTS coupon_feed_runs (
  selected_rows INTEGER NOT NULL CHECK (selected_rows BETWEEN 0 AND 5000),
  batches INTEGER NOT NULL CHECK (batches >= 0),
  baseline_rows INTEGER NOT NULL CHECK (baseline_rows > 0),
+ min_first_run INTEGER NOT NULL DEFAULT 1000 CHECK (min_first_run > 0),
  -- observed_at is this run's own "response read" clock (src/accesstrade.js get()),
  -- not an upstream file mtime like price_feed_runs: it lands at/after requested_at.
  CHECK (requested_at <= received_at AND observed_at <= received_at AND received_at <= published_at)
@@ -201,14 +202,21 @@ CREATE VIEW IF NOT EXISTS coupon_feed_candidates AS
  FROM coupon_feed_stage s, json_each(s.payload) j;
 
 CREATE TRIGGER IF NOT EXISTS publish_coupon_feed AFTER INSERT ON coupon_feed_runs BEGIN
- SELECT CASE WHEN NEW.total_rows * 2 < COALESCE((SELECT total_rows FROM coupon_feed_runs
-  WHERE run_id != NEW.run_id ORDER BY rowid DESC LIMIT 1), NEW.baseline_rows)
-  THEN RAISE(ABORT, 'COUPON_ROWS_BELOW_HALF') END;
- -- total_rows alone misses a parsing fault that holds almost every row while
- -- the raw API count stays fine; the first run has no prior published_rows to compare.
+ -- baseline_rows is an absolute floor no run may go below, regardless of recent history.
+ SELECT CASE WHEN NEW.total_rows < NEW.baseline_rows THEN RAISE(ABORT, 'COUPON_BELOW_BASELINE') END;
+ -- Comparing only to the single last run lets a creeping decline (each step
+ -- just under half of the one before it) pass every time; MAX of the last 7
+ -- prior runs catches that instead. The very first run has nothing to compare
+ -- against, so it instead needs a minimum absolute size.
+ SELECT CASE WHEN NOT EXISTS (SELECT 1 FROM coupon_feed_runs WHERE run_id != NEW.run_id)
+  AND NEW.selected_rows < NEW.min_first_run THEN RAISE(ABORT, 'COUPON_FIRST_RUN_TOO_SMALL') END;
  SELECT CASE WHEN EXISTS (SELECT 1 FROM coupon_feed_runs WHERE run_id != NEW.run_id)
-  AND NEW.selected_rows * 2 < (SELECT selected_rows FROM coupon_feed_runs
-   WHERE run_id != NEW.run_id ORDER BY rowid DESC LIMIT 1)
+  AND NEW.total_rows * 2 < (SELECT MAX(total_rows) FROM
+   (SELECT total_rows FROM coupon_feed_runs WHERE run_id != NEW.run_id ORDER BY rowid DESC LIMIT 7))
+  THEN RAISE(ABORT, 'COUPON_ROWS_BELOW_HALF') END;
+ SELECT CASE WHEN EXISTS (SELECT 1 FROM coupon_feed_runs WHERE run_id != NEW.run_id)
+  AND NEW.selected_rows * 2 < (SELECT MAX(selected_rows) FROM
+   (SELECT selected_rows FROM coupon_feed_runs WHERE run_id != NEW.run_id ORDER BY rowid DESC LIMIT 7))
   THEN RAISE(ABORT, 'COUPON_SELECTED_ROWS_BELOW_HALF') END;
  SELECT CASE WHEN (SELECT COUNT(*) FROM coupon_feed_stage WHERE run_id = NEW.run_id) != NEW.batches
   OR (SELECT COUNT(*) FROM coupon_feed_candidates WHERE run_id = NEW.run_id) != NEW.selected_rows
@@ -239,7 +247,9 @@ CREATE TRIGGER IF NOT EXISTS publish_coupon_feed AFTER INSERT ON coupon_feed_run
   observed_at = excluded.observed_at, expires_at = excluded.expires_at,
   expiry_known = excluded.expiry_known, run_id = excluded.run_id;
 
- DELETE FROM coupon_feed_stage WHERE run_id = NEW.run_id;
+ -- Clear this run's own stage, and any orphaned stage rows left behind by a
+ -- run that staged batches but never reached this final INSERT.
+ DELETE FROM coupon_feed_stage WHERE run_id = NEW.run_id OR run_id NOT IN (SELECT run_id FROM coupon_feed_runs);
 END;
 
 -- V2-48: deal feed per domain (Shopee/CellphoneS/Lazada datafeeds). Lazada
@@ -264,6 +274,7 @@ CREATE TABLE IF NOT EXISTS deal_feed_runs (
  selected_rows INTEGER NOT NULL CHECK (selected_rows BETWEEN 0 AND 5000),
  batches INTEGER NOT NULL CHECK (batches >= 0),
  baseline_rows INTEGER NOT NULL CHECK (baseline_rows > 0),
+ min_first_run INTEGER NOT NULL DEFAULT 10 CHECK (min_first_run > 0),
  -- observed_at is this run's own "response read" clock, not an upstream file
  -- mtime: it lands at/after requested_at, same lesson as coupon_feed_runs.
  CHECK (requested_at <= received_at AND observed_at <= received_at AND received_at <= published_at)
@@ -305,14 +316,19 @@ CREATE VIEW IF NOT EXISTS deal_feed_candidates AS
  FROM deal_feed_stage s, json_each(s.payload) j;
 
 CREATE TRIGGER IF NOT EXISTS publish_deal_feed AFTER INSERT ON deal_feed_runs BEGIN
- SELECT CASE WHEN NEW.total_rows * 2 < COALESCE((SELECT total_rows FROM deal_feed_runs
-  WHERE run_id != NEW.run_id AND domain = NEW.domain ORDER BY rowid DESC LIMIT 1), NEW.baseline_rows)
-  THEN RAISE(ABORT, 'DEAL_ROWS_BELOW_HALF') END;
- -- total_rows alone misses a parsing fault that holds almost every row while
- -- the raw API count stays fine; the first run per domain has no prior selected_rows to compare.
+ SELECT CASE WHEN NEW.total_rows < NEW.baseline_rows THEN RAISE(ABORT, 'DEAL_BELOW_BASELINE') END;
+ -- Comparing only to the single last run per domain lets a creeping decline
+ -- pass every time; MAX of the last 7 runs for this domain catches that. The
+ -- first run per domain instead needs a minimum absolute size.
+ SELECT CASE WHEN NOT EXISTS (SELECT 1 FROM deal_feed_runs WHERE run_id != NEW.run_id AND domain = NEW.domain)
+  AND NEW.selected_rows < NEW.min_first_run THEN RAISE(ABORT, 'DEAL_FIRST_RUN_TOO_SMALL') END;
  SELECT CASE WHEN EXISTS (SELECT 1 FROM deal_feed_runs WHERE run_id != NEW.run_id AND domain = NEW.domain)
-  AND NEW.selected_rows * 2 < (SELECT selected_rows FROM deal_feed_runs
-   WHERE run_id != NEW.run_id AND domain = NEW.domain ORDER BY rowid DESC LIMIT 1)
+  AND NEW.total_rows * 2 < (SELECT MAX(total_rows) FROM
+   (SELECT total_rows FROM deal_feed_runs WHERE run_id != NEW.run_id AND domain = NEW.domain ORDER BY rowid DESC LIMIT 7))
+  THEN RAISE(ABORT, 'DEAL_ROWS_BELOW_HALF') END;
+ SELECT CASE WHEN EXISTS (SELECT 1 FROM deal_feed_runs WHERE run_id != NEW.run_id AND domain = NEW.domain)
+  AND NEW.selected_rows * 2 < (SELECT MAX(selected_rows) FROM
+   (SELECT selected_rows FROM deal_feed_runs WHERE run_id != NEW.run_id AND domain = NEW.domain ORDER BY rowid DESC LIMIT 7))
   THEN RAISE(ABORT, 'DEAL_SELECTED_ROWS_BELOW_HALF') END;
  SELECT CASE WHEN (SELECT COUNT(*) FROM deal_feed_stage WHERE run_id = NEW.run_id) != NEW.batches
   OR (SELECT COUNT(*) FROM deal_feed_candidates WHERE run_id = NEW.run_id) != NEW.selected_rows
@@ -338,5 +354,7 @@ CREATE TRIGGER IF NOT EXISTS publish_deal_feed AFTER INSERT ON deal_feed_runs BE
   image = excluded.image, affiliate_url = excluded.affiliate_url, source_updated_at = excluded.source_updated_at,
   observed_at = excluded.observed_at, run_id = excluded.run_id;
 
- DELETE FROM deal_feed_stage WHERE run_id = NEW.run_id;
+ -- Clear this run's own stage, and any orphaned stage rows left behind by a
+ -- run that staged batches but never reached this final INSERT.
+ DELETE FROM deal_feed_stage WHERE run_id = NEW.run_id OR run_id NOT IN (SELECT run_id FROM deal_feed_runs);
 END;
