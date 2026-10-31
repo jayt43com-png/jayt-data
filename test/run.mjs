@@ -8,9 +8,11 @@ import {campaignPage, collect, get} from '../src/accesstrade.js';
 import {civil, currentFeedWindow, derive, minimum, normalize, qualify, route, sha} from '../src/normalize.js';
 import {holdReason, savePriceSnapshot, saveSnapshot} from '../src/fuse.js';
 import {collectTikiPrice, PRICE_TTL_MS, runTikiPrices, TIKI_BATCH_SIZE} from '../src/tiki.js';
+import {testPriceFeed} from './price-feed.mjs';
 
 // No real transport is available, even if an injection is accidentally omitted.
 globalThis.fetch = () => { throw Error('REAL_NETWORK_FORBIDDEN'); };
+await testPriceFeed();
 const require = createRequire(import.meta.url);
 const reference = require('../reference/normalize.cjs');
 const {project, recordReason} = require('../reference/voucher-superhub-r24.js');
@@ -482,8 +484,8 @@ async function scan(directory) {
   else {
    const text = await readFile(path, 'utf8');
    assert.ok(!text.includes(credential), 'Credential persisted: ' + entry.name);
-   assert.ok(!/ACCESSTRADE_API_TOKEN\s*[:=]\s*['"][^'"\r\n]+['"]/.test(text), 'Literal credential: ' + entry.name);
-   if (path.href.includes('/src/') || ['schema.sql', 'wrangler.toml', 'run.mjs'].includes(entry.name)) assert.ok(!text.includes('\r'), 'LF required: ' + entry.name);
+   assert.ok(!/(?:ACCESSTRADE_API_TOKEN|CLOUDFLARE_API_TOKEN_V3)\s*[:=]\s*['"][^'"\r\n]+['"]/.test(text), 'Literal credential: ' + entry.name);
+   if (path.href.includes('/src/') || path.href.includes('/scripts/') || ['schema.sql', 'wrangler.toml', 'run.mjs', 'price-feed.mjs'].includes(entry.name)) assert.ok(!text.includes('\r'), 'LF required: ' + entry.name);
   }
  }
 }

@@ -77,3 +77,77 @@ CREATE VIEW IF NOT EXISTS current_tiki_prices AS
  SELECT p.* FROM prices p JOIN tiki_products t USING (product_id, spid)
  WHERE t.enabled = 1 AND p.status = 'PUBLISHED'
  AND julianday(p.expires_at) > julianday('now');
+
+-- V2-46: private staging; only the final INSERT publishes a complete feed run.
+-- The existing worker and public registry/view are not changed.
+CREATE TABLE IF NOT EXISTS price_feed_stage (
+ run_id TEXT NOT NULL,
+ batch_no INTEGER NOT NULL CHECK (batch_no >= 0),
+ payload TEXT NOT NULL CHECK (json_valid(payload) AND json_type(payload) = 'array'),
+ PRIMARY KEY (run_id, batch_no)
+);
+
+CREATE TABLE IF NOT EXISTS price_feed_runs (
+ run_id TEXT PRIMARY KEY,
+ requested_at TEXT NOT NULL,
+ received_at TEXT NOT NULL,
+ observed_at TEXT NOT NULL,
+ published_at TEXT NOT NULL,
+ expires_at TEXT NOT NULL,
+ total_rows INTEGER NOT NULL CHECK (total_rows > 0),
+ selected_rows INTEGER NOT NULL CHECK (selected_rows BETWEEN 1 AND 5000),
+ batches INTEGER NOT NULL CHECK (batches > 0),
+ baseline_rows INTEGER NOT NULL CHECK (baseline_rows > 0),
+ CHECK (observed_at <= requested_at AND requested_at <= received_at AND received_at <= published_at
+  AND published_at < expires_at AND julianday(expires_at) <= julianday(observed_at) + 1.5)
+);
+
+CREATE VIEW IF NOT EXISTS price_feed_candidates AS
+ SELECT s.run_id, json_extract(j.value, '$.product_id') AS product_id,
+ json_extract(j.value, '$.spid') AS spid, json_extract(j.value, '$.price_vnd') AS price_vnd,
+ json_extract(j.value, '$.listing_price_vnd') AS listing_price_vnd,
+ json_extract(j.value, '$.seller') AS seller
+ FROM price_feed_stage s, json_each(s.payload) j;
+
+CREATE TRIGGER IF NOT EXISTS publish_price_feed AFTER INSERT ON price_feed_runs BEGIN
+ SELECT CASE WHEN NEW.total_rows * 2 < COALESCE((SELECT total_rows FROM price_feed_runs
+  WHERE run_id != NEW.run_id ORDER BY rowid DESC LIMIT 1), NEW.baseline_rows)
+  THEN RAISE(ABORT, 'FEED_ROWS_BELOW_HALF') END;
+ SELECT CASE WHEN (SELECT COUNT(*) FROM price_feed_stage WHERE run_id = NEW.run_id) != NEW.batches
+  OR (SELECT COUNT(*) FROM price_feed_candidates WHERE run_id = NEW.run_id) != NEW.selected_rows
+  OR (SELECT COUNT(DISTINCT spid) FROM price_feed_candidates WHERE run_id = NEW.run_id) != NEW.selected_rows
+  THEN RAISE(ABORT, 'FEED_STAGE_INCOMPLETE') END;
+ SELECT CASE WHEN EXISTS (SELECT 1 FROM price_feed_candidates c JOIN prices p USING (product_id, spid)
+  WHERE c.run_id = NEW.run_id AND (p.requested_at > NEW.requested_at OR p.observed_at > NEW.observed_at))
+  THEN RAISE(ABORT, 'FEED_OUT_OF_ORDER') END;
+ SELECT CASE WHEN EXISTS (SELECT 1 FROM price_feed_candidates c JOIN tiki_products t USING (spid)
+  WHERE c.run_id = NEW.run_id AND t.product_id != c.product_id)
+  THEN RAISE(ABORT, 'FEED_PRODUCT_MISMATCH') END;
+
+ INSERT INTO price_history (product_id, spid, requested_at, received_at, observed_at, source_url,
+  source_date, source_age_seconds, expires_at, seller, price_vnd, listing_price_vnd, status, reason)
+ SELECT c.product_id, c.spid, NEW.requested_at, NEW.received_at, NEW.observed_at,
+  'http://datafeed.accesstrade.me/tiki.vn.csv', NEW.observed_at,
+  CAST((julianday(NEW.received_at) - julianday(NEW.observed_at)) * 86400 AS INTEGER),
+  NEW.expires_at, c.seller, c.price_vnd, c.listing_price_vnd, 'PUBLISHED', NULL
+ FROM price_feed_candidates c WHERE c.run_id = NEW.run_id
+ AND NOT EXISTS (SELECT 1 FROM price_history h WHERE h.id = (SELECT id FROM price_history
+  WHERE product_id = c.product_id AND spid = c.spid AND status = 'PUBLISHED' ORDER BY id DESC LIMIT 1)
+  AND h.price_vnd = c.price_vnd AND h.listing_price_vnd = c.listing_price_vnd);
+
+ INSERT INTO prices (product_id, spid, history_id, requested_at, received_at, observed_at, source_url,
+  source_date, source_age_seconds, expires_at, seller, price_vnd, listing_price_vnd, status, reason)
+ SELECT c.product_id, c.spid, (SELECT id FROM price_history WHERE product_id = c.product_id
+  AND spid = c.spid AND status = 'PUBLISHED' ORDER BY id DESC LIMIT 1),
+  NEW.requested_at, NEW.received_at, NEW.observed_at, 'http://datafeed.accesstrade.me/tiki.vn.csv',
+  NEW.observed_at, CAST((julianday(NEW.received_at) - julianday(NEW.observed_at)) * 86400 AS INTEGER),
+  NEW.expires_at, c.seller, c.price_vnd, c.listing_price_vnd, 'PUBLISHED', NULL
+ FROM price_feed_candidates c WHERE c.run_id = NEW.run_id
+ ON CONFLICT (product_id, spid) DO UPDATE SET history_id = excluded.history_id,
+  requested_at = excluded.requested_at, received_at = excluded.received_at, observed_at = excluded.observed_at,
+  source_url = excluded.source_url, source_date = excluded.source_date, source_age_seconds = excluded.source_age_seconds,
+  expires_at = excluded.expires_at, seller = excluded.seller, price_vnd = excluded.price_vnd,
+  listing_price_vnd = excluded.listing_price_vnd, status = excluded.status, reason = excluded.reason;
+
+ DELETE FROM price_feed_stage WHERE run_id = NEW.run_id;
+END;

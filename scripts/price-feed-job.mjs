@@ -1,0 +1,217 @@
+import {createReadStream} from 'node:fs';
+import {readFile} from 'node:fs/promises';
+import {pathToFileURL} from 'node:url';
+import {randomUUID} from 'node:crypto';
+
+export const FEED_URL = 'http://datafeed.accesstrade.me/tiki.vn.csv';
+export const MAX_AGE_MS = 36 * 3600000;
+export const MAX_SELECTED = 5000;
+const INITIAL_ROWS = 45106;
+const HEADERS = ['sku', 'name', 'url', 'price', 'discount', 'image', 'desc', 'category'];
+const identifier = value => typeof value === 'string' && /^[1-9]\d{0,19}$/.test(value);
+const iso = value => new Date(value).toISOString();
+function need(condition, code) { if (!condition) throw Error(code); }
+
+// RFC 4180 state survives chunk boundaries, escaped quotes and multiline fields.
+// The description is counted/parsed but never accumulated. Other fields are bounded.
+export async function* csvRows(stream) {
+ const decoder = new TextDecoder('utf-8', {fatal:true});
+ let row = [], field = '', state = 'start', column = 0, skipCR = false, first = true, active = false, discardDesc = false;
+ function append(c) {
+  if (!discardDesc || column !== 6) {
+   field += c;
+   need(field.length <= 16384, 'FEED_FIELD_TOO_LARGE');
+  }
+ }
+ function endField() { row.push(field); field = ''; column++; state = 'start'; }
+ function* consume(text) {
+  for (const c of text) {
+   if (first) { first = false; if (c === '\uFEFF') continue; }
+   if (skipCR) { skipCR = false; if (c === '\n') continue; }
+   active = true;
+   if (state === 'quoted') {
+    if (c === '"') state = 'closed'; else append(c);
+   } else if (state === 'closed' && c === '"') { append('"'); state = 'quoted'; }
+   else if (c === ',') { endField(); need(column < 8, 'FEED_CSV_INVALID'); }
+   else if (c === '\r' || c === '\n') {
+    endField();
+    yield row;
+    row = []; column = 0; active = false; skipCR = c === '\r'; discardDesc = true;
+   } else if (c === '"' && state === 'start') state = 'quoted';
+   else {
+    need(state !== 'closed' && c !== '"', 'FEED_CSV_INVALID');
+    state = 'plain'; append(c);
+   }
+  }
+ }
+ for await (const chunk of stream) yield* consume(decoder.decode(chunk, {stream:true}));
+ yield* consume(decoder.decode());
+ need(state !== 'quoted', 'FEED_CSV_INVALID');
+ if (active) { endField(); yield row; }
+}
+
+function money(value) {
+ need(/^\d+(?:\.0+)?$/.test(value), 'FEED_PRICE_INVALID');
+ const number = Number(value);
+ need(Number.isSafeInteger(number) && number > 0, 'FEED_PRICE_INVALID');
+ return number;
+}
+
+function product(row) {
+ need(row.length === HEADERS.length, 'FEED_CSV_INVALID');
+ const [spid, name, url, listing, sale, image, , category] = row;
+ need(identifier(spid) && name.trim() && category.trim(), 'FEED_IDENTITY_INVALID');
+ const source = new URL(url);
+ const id = source.pathname.match(/-p([1-9]\d{0,19})\.html$/)?.[1];
+ need(source.origin === 'https://tiki.vn' && !source.username && !source.password && id, 'FEED_URL_INVALID');
+ const urlSpids = source.searchParams.getAll('spid');
+ need(!urlSpids.length || urlSpids.length === 1 && urlSpids[0] === spid, 'FEED_SPID_MISMATCH');
+ const picture = new URL(image);
+ need(picture.protocol === 'https:' && !picture.username && !picture.password, 'FEED_IMAGE_INVALID');
+ const listing_price_vnd = money(listing), price_vnd = money(sale);
+ need(price_vnd <= listing_price_vnd, 'FEED_DISCOUNT_INVALID');
+ return {product_id:id, spid, price_vnd, listing_price_vnd,
+  seller:JSON.stringify({seller_product_id:spid, provider:'ACCESSTRADE_DATAFEED', seller_identity_verified:false,
+   product_url:source.href, name, image, category})};
+}
+
+// Only explicit book category components, never a title keyword or "Nhà Sách"
+// alone (which can also contain stationery). Numeric categories need an approved map.
+export function isBook(category, approved = []) {
+ return approved.includes(category) || category.split(/[>|/]/).some(part => /^(?:sách(?:\s|$)|books?$)/iu.test(part.trim()));
+}
+
+export async function collectFeed(stream, {spids, lastModified, previousRows = INITIAL_ROWS, bookCategories = [], now = Date.now}) {
+ const observed = Date.parse(lastModified), started = now();
+ need(Number.isFinite(observed) && observed <= started, 'FEED_CLOCK_INVALID');
+ need(started - observed < MAX_AGE_MS, 'FEED_STALE');
+ need(Array.isArray(spids) && spids.length <= MAX_SELECTED && spids.every(identifier) && new Set(spids).size === spids.length, 'SPID_FILE_INVALID');
+ need(Number.isSafeInteger(previousRows) && previousRows > 0, 'PREVIOUS_ROWS_INVALID');
+ need(Array.isArray(bookCategories) && bookCategories.every(x => typeof x === 'string' && x.trim()), 'BOOK_CATEGORIES_INVALID');
+ const wanted = new Set(spids), jayt = new Map(), books = new Map();
+ let total = 0, header = false;
+ for await (const row of csvRows(stream)) {
+  if (!header) {
+   need(row.length === 8 && row.every((v, i) => v === HEADERS[i]), 'FEED_HEADER_INVALID');
+   header = true; continue;
+  }
+  total++;
+  const item = product(row);
+  if (wanted.has(item.spid)) {
+   need(!jayt.has(item.spid), 'FEED_DUPLICATE_SPID');
+   jayt.set(item.spid, item);
+  } else if (isBook(row[7], bookCategories) && BigInt(item.price_vnd) * 100n <= BigInt(item.listing_price_vnd) * 80n) {
+   if (books.has(item.spid)) need(JSON.stringify(books.get(item.spid)) === JSON.stringify(item), 'FEED_DUPLICATE_SPID');
+   else if (books.size < MAX_SELECTED - spids.length) books.set(item.spid, item);
+  }
+ }
+ need(header && total > 0, 'FEED_EMPTY');
+ need(total * 2 >= previousRows, 'FEED_ROWS_BELOW_HALF');
+ need(jayt.size === wanted.size, 'FEED_JAYT_SPID_MISSING');
+ need(now() - observed < MAX_AGE_MS, 'FEED_STALE');
+ const items = [...jayt.values(), ...books.values()];
+ need(items.length > 0, 'FEED_NO_SELECTION');
+ return {items, total_rows:total, observed_at:iso(observed), expires_at:iso(observed + MAX_AGE_MS)};
+}
+
+// Fixed endpoint, no redirects/retries and no response/error text in diagnostics.
+export function d1Client(env, fetchImpl = (...args) => globalThis.fetch(...args)) {
+ need(/^[a-f0-9]{32}$/i.test(env.CLOUDFLARE_ACCOUNT_ID || '') && /^[a-f0-9-]{36}$/i.test(env.CLOUDFLARE_DATABASE_ID || '') && env.CLOUDFLARE_API_TOKEN_V3, 'D1_CONFIG_REQUIRED');
+ const endpoint = `https://api.cloudflare.com/client/v4/accounts/${env.CLOUDFLARE_ACCOUNT_ID}/d1/database/${env.CLOUDFLARE_DATABASE_ID}/query`;
+ return async (sql, params = []) => {
+  try {
+   const response = await fetchImpl(endpoint, {method:'POST', redirect:'manual', signal:AbortSignal.timeout(30000),
+    headers:{Authorization:'Bearer ' + env.CLOUDFLARE_API_TOKEN_V3, 'Content-Type':'application/json'}, body:JSON.stringify({sql, params})});
+   need(response.status === 200, 'D1_REQUEST_FAILED');
+   const body = await response.json();
+   need(body.success === true && Array.isArray(body.result) && body.result.length === 1 && body.result[0].success === true && Array.isArray(body.result[0].results), 'D1_REQUEST_FAILED');
+   return body.result[0];
+  } catch { throw Error('D1_REQUEST_FAILED'); }
+ };
+}
+
+function* batches(items) {
+ let batch = [], bytes = 2;
+ for (const item of items) {
+  const size = Buffer.byteLength(JSON.stringify(item)) + 1;
+  need(size <= 48000, 'FEED_ITEM_TOO_LARGE');
+  if (batch.length && (batch.length >= 100 || bytes + size > 48000)) { yield batch; batch = []; bytes = 2; }
+  batch.push(item); bytes += size;
+ }
+ if (batch.length) yield batch;
+}
+
+export async function runFeedJob(options, {fetchImpl = (...args) => globalThis.fetch(...args), now = Date.now, env = process.env, query:injectedQuery} = {}) {
+ let stream, timer, controller;
+ const requested_at = iso(now());
+ try {
+  const spids = JSON.parse(await readFile(options.spidsFile, 'utf8'));
+  const bookCategories = options.bookCategoriesFile ? JSON.parse(await readFile(options.bookCategoriesFile, 'utf8')) : [];
+  let lastModified = options.lastModified, received_at;
+  if (options.feedFile) { stream = createReadStream(options.feedFile); received_at = iso(now()); }
+  else {
+   need(!lastModified, 'FEED_HEADER_OVERRIDE_FORBIDDEN');
+   controller = new AbortController();
+   timer = setTimeout(() => controller.abort(), 300000);
+   const response = await fetchImpl(FEED_URL, {method:'GET', redirect:'manual', signal:controller.signal, headers:{Accept:'text/csv'}});
+   received_at = iso(now()); stream = response.body;
+   need(response.status === 200 && stream, 'FEED_HTTP_FAILED');
+   lastModified = response.headers.get('last-modified');
+  }
+  // Offline dry-run never instantiates the D1 client or needs a credential.
+  const feed = await collectFeed(stream, {spids, lastModified, bookCategories, previousRows:options.execute ? 1 : options.previousRows ?? INITIAL_ROWS, now});
+  if (!options.execute) return {status:'DRY_RUN', total_rows:feed.total_rows, records:feed.items.length, observed_at:feed.observed_at, writes:0};
+  const query = injectedQuery || d1Client(env, fetchImpl);
+  const previous = await query('SELECT total_rows FROM price_feed_runs ORDER BY rowid DESC LIMIT 1');
+  need(feed.total_rows * 2 >= (previous.results[0]?.total_rows ?? options.previousRows ?? INITIAL_ROWS), 'FEED_ROWS_BELOW_HALF');
+  const runId = randomUUID();
+  let batchCount = 0;
+  for (const batch of batches(feed.items)) {
+   need(now() < Date.parse(feed.expires_at), 'FEED_STALE');
+   await query('INSERT INTO price_feed_stage (run_id, batch_no, payload) VALUES (?, ?, ?)', [runId, batchCount++, JSON.stringify(batch)]);
+  }
+  need(now() < Date.parse(feed.expires_at), 'FEED_STALE');
+  // The trigger publishes history + current prices atomically, or rolls back all.
+  await query(`INSERT INTO price_feed_runs (run_id, requested_at, received_at, observed_at, published_at, expires_at, total_rows, selected_rows, batches, baseline_rows)
+   VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?)`, [runId, requested_at, received_at, feed.observed_at, iso(now()), feed.expires_at, feed.total_rows, feed.items.length, batchCount, options.previousRows ?? INITIAL_ROWS]);
+  return {status:'PUBLISHED', total_rows:feed.total_rows, records:feed.items.length, observed_at:feed.observed_at};
+ } catch (error) {
+  // Only locally defined codes survive; transport errors can echo the token.
+  const codes = /^(?:FEED_(?:FIELD_TOO_LARGE|CSV_INVALID|PRICE_INVALID|IDENTITY_INVALID|URL_INVALID|SPID_MISMATCH|IMAGE_INVALID|DISCOUNT_INVALID|CLOCK_INVALID|STALE|HEADER_INVALID|DUPLICATE_SPID|EMPTY|ROWS_BELOW_HALF|JAYT_SPID_MISSING|NO_SELECTION|ITEM_TOO_LARGE|HEADER_OVERRIDE_FORBIDDEN|HTTP_FAILED)|SPID_FILE_INVALID|PREVIOUS_ROWS_INVALID|BOOK_CATEGORIES_INVALID|D1_CONFIG_REQUIRED|D1_REQUEST_FAILED)$/;
+  return {status:'HELD', reason:codes.test(error?.message || '') ? error.message : 'FEED_JOB_FAILED', records:0};
+ } finally {
+  clearTimeout(timer); controller?.abort();
+  if (stream?.destroy) stream.destroy();
+  else if (stream && !stream.locked) await stream.cancel().catch(() => {});
+ }
+}
+
+export function argumentsFor(args) {
+ const options = {};
+ const flags = {'--spids':'spidsFile', '--feed-file':'feedFile', '--last-modified':'lastModified', '--previous-rows':'previousRows', '--book-categories':'bookCategoriesFile'};
+ let mode;
+ for (let i = 0; i < args.length; i++) {
+  const arg = args[i];
+  if (arg === '--execute' || arg === '--dry-run') {
+   need(!mode, 'ARGUMENTS_INVALID'); mode = arg; options.execute = arg === '--execute';
+  } else {
+   const key = flags[arg];
+   need(key && options[key] === undefined && args[i + 1] && !args[i + 1].startsWith('--'), 'ARGUMENTS_INVALID');
+   options[key] = args[++i];
+  }
+ }
+ need(options.spidsFile && (!options.feedFile || options.lastModified) && (!options.lastModified || options.feedFile), 'ARGUMENTS_INVALID');
+ if (options.previousRows !== undefined) {
+  need(/^[1-9]\d*$/.test(options.previousRows) && Number.isSafeInteger(Number(options.previousRows)), 'ARGUMENTS_INVALID');
+  options.previousRows = Number(options.previousRows);
+ }
+ return options;
+}
+
+if (process.argv[1] && import.meta.url === pathToFileURL(process.argv[1]).href) {
+ let result;
+ try { result = await runFeedJob(argumentsFor(process.argv.slice(2))); }
+ catch { result = {status:'HELD', reason:'ARGUMENTS_INVALID', records:0}; }
+ console.log(JSON.stringify(result));
+ if (result.status === 'HELD') process.exitCode = 1;
+}
