@@ -20,48 +20,10 @@ export function revenueWindow(start) {
   from_day: vnDay(midnight - 6 * DAY), to_day: vnDay(start)};
 }
 
-function key(value) {
- if (Number.isSafeInteger(value) && value >= 0) return String(value);
- return typeof value === 'string' && /^[\p{L}\p{N}_.:-]{1,120}$/u.test(value) ? value : null;
-}
-
-// Only explicit decimal VND, at most two fractional digits. No separators,
-// coercion of null/booleans, floating point summation or guessed zero values.
-function money(value) {
- need(typeof value === 'string' || typeof value === 'number', 'REVENUE_MONEY_INVALID');
- const text = String(value);
- need(/^(?:0|[1-9]\d*)(?:\.\d{1,2})?$/.test(text), 'REVENUE_MONEY_INVALID');
- const [whole, fraction = ''] = text.split('.');
- const cents = Number(whole) * 100 + Number(fraction.padEnd(2, '0'));
- need(Number.isSafeInteger(cents), 'REVENUE_MONEY_INVALID');
- return cents;
-}
-
-// Candidate contract only, NOT a verified live AccessTrade response. Fail
-// closed rather than guessing field meanings, currency, timezone or status.
-export function parseTransaction(row, window) {
- need(object(row), 'REVENUE_ROW_INVALID');
- need(['transaction_id', 'id'].some(name => Object.hasOwn(row, name))
-  && ['order_id', 'merchant', 'campaign_id', 'status', 'currency', 'transaction_time', 'order_value', 'commission']
-   .every(name => Object.hasOwn(row, name)), 'REVENUE_ROW_SHAPE_UNKNOWN');
- const id = key(row.transaction_id ?? row.id), order = key(row.order_id);
- need(id && order, 'REVENUE_ID_REQUIRED');
- if (row.transaction_id !== undefined && row.id !== undefined) {
-  need(key(row.transaction_id) === key(row.id), 'REVENUE_ID_AMBIGUOUS');
- }
- const merchant = key(row.merchant), campaign = key(row.campaign_id), status = key(row.status);
- need(merchant && campaign && status, 'REVENUE_DIMENSION_INVALID');
- need(row.currency === 'VND', 'REVENUE_CURRENCY_UNCONFIRMED');
- const time = row.transaction_time;
- need(typeof time === 'string' && /^\d{4}-\d{2}-\d{2}T\d{2}:\d{2}:\d{2}(?:\.\d{1,3})?(?:Z|[+-]\d{2}:\d{2})$/.test(time), 'REVENUE_TIME_INVALID');
- const ms = Date.parse(time);
- // Date.parse normalizes impossible civil dates such as February 30.
- const civil = time.slice(0, 10), roundtrip = new Date(civil + 'T00:00:00Z');
- need(Number.isFinite(ms) && Number.isFinite(roundtrip.getTime()) && iso(roundtrip.getTime()).slice(0, 10) === civil
-  && Number(time.slice(11, 13)) < 24 && Number(time.slice(14, 16)) < 60 && Number(time.slice(17, 19)) < 60, 'REVENUE_TIME_INVALID');
- need(ms >= Date.parse(window.since) && ms <= Date.parse(window.until), 'REVENUE_OUTSIDE_WINDOW');
- return {id, order, day: vnDay(ms), merchant, campaign_id: campaign, status,
-  order_value_minor: money(row.order_value), commission_minor: money(row.commission)};
+// Only empty envelopes are confirmed. Reject every row until a verified
+// AccessTrade contract defines its fields, amounts, timestamps and statuses.
+export function parseTransaction() {
+ throw Error('REVENUE_ROW_CONTRACT_UNCONFIRMED');
 }
 
 export function transactionEnvelope(body) {
@@ -199,7 +161,7 @@ export async function runRevenueJob(options = {}, {fetchImpl = (...args) => glob
   return {status: 'PUBLISHED', ...report};
  } catch (error) {
   // Never echo a response, file path or arbitrary exception (possibly a token).
-  const codes = /^(?:REVENUE_(?:CLOCK_INVALID|MONEY_INVALID|ROW_INVALID|ROW_SHAPE_UNKNOWN|ID_REQUIRED|ID_AMBIGUOUS|DIMENSION_INVALID|CURRENCY_UNCONFIRMED|TIME_INVALID|OUTSIDE_WINDOW|SOURCE_SHAPE_UNKNOWN|PAGE_TOO_LARGE|PAGE_INVALID|COUNT_INVALID|COUNT_CHANGED|PAGE_CAP_INVALID|SOURCE_FORBIDDEN_403|SOURCE_HTTP_FAILED|SOURCE_RATE_LIMITED_429|RETRY_AFTER_INVALID|SOURCE_CONTENT_TYPE_INVALID|SOURCE_MAX_BYTES|SOURCE_JSON_INVALID|DUPLICATE_CONFLICT|ORDER_AMBIGUOUS|SUM_OVERFLOW|REPEATED_PAGE|FETCH_INCOMPLETE)|ACCESSTRADE_ENV_FILE_REQUIRED|ACCESSTRADE_API_TOKEN_MISSING|D1_CONFIG_REQUIRED|D1_REQUEST_FAILED)$/;
+  const codes = /^(?:REVENUE_(?:CLOCK_INVALID|MONEY_INVALID|ROW_INVALID|ROW_SHAPE_UNKNOWN|ROW_CONTRACT_UNCONFIRMED|ID_REQUIRED|ID_AMBIGUOUS|DIMENSION_INVALID|CURRENCY_UNCONFIRMED|TIME_INVALID|OUTSIDE_WINDOW|SOURCE_SHAPE_UNKNOWN|PAGE_TOO_LARGE|PAGE_INVALID|COUNT_INVALID|COUNT_CHANGED|PAGE_CAP_INVALID|SOURCE_FORBIDDEN_403|SOURCE_HTTP_FAILED|SOURCE_RATE_LIMITED_429|RETRY_AFTER_INVALID|SOURCE_CONTENT_TYPE_INVALID|SOURCE_MAX_BYTES|SOURCE_JSON_INVALID|DUPLICATE_CONFLICT|ORDER_AMBIGUOUS|SUM_OVERFLOW|REPEATED_PAGE|FETCH_INCOMPLETE)|ACCESSTRADE_ENV_FILE_REQUIRED|ACCESSTRADE_API_TOKEN_MISSING|D1_CONFIG_REQUIRED|D1_REQUEST_FAILED)$/;
   return {status: 'HELD', reason: codes.test(error?.message || '') ? error.message : 'REVENUE_JOB_FAILED', rows: []};
  }
 }
