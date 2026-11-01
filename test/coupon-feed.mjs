@@ -126,10 +126,108 @@ export async function testCouponFeed() {
  const shortResult = await fetchCouponPages('tok', {merchantId: DEFAULT_MERCHANT_ID, fetchImpl: shortPage, now: () => now});
  assert.equal(shortResult.stop, 'SHORT_PAGE'); assert.equal(calls, 1);
 
+ const rowsFrom = (start, length = 50) => Array.from({length}, (_, i) => row({id: String(start + i)}));
+ const waits = [], noWait = async ms => { waits.push(ms); };
+ const fetchPages = fetchImpl => fetchCouponPages('tok', {merchantId: DEFAULT_MERCHANT_ID, fetchImpl, now: () => now, waitImpl: noWait});
+ const job = (fetchImpl, options = {}) => runCouponJob({publisherId: PUBLISHER_ID, envFile, previousRows: 1, ...options}, {now: () => now, fetchImpl, waitImpl: noWait, query: () => assert.fail('Incomplete pagination must not touch D1')});
+
+ // Retry the same page, then continue; even the second retry can recover.
+ for (const repeats of [1, 2]) {
+  const requested = [];
+  let attempts = 0;
+  waits.length = 0;
+  const recovered = await job(async url => {
+   const n = Number(new URL(url).searchParams.get('page')); requested.push(n);
+   if (n === 1 || (n === 2 && attempts++ < repeats)) return page(rowsFrom(1), 101);
+   return page(n === 2 ? rowsFrom(51) : rowsFrom(101, 1), 101);
+  });
+  assert.equal(recovered.status, 'DRY_RUN'); assert.equal(recovered.records, 101);
+  assert.deepEqual(requested, [1, ...Array(repeats + 1).fill(2), 3], 'retry the failing page without skipping it');
+  assert.deepEqual(waits, Array(repeats).fill(250), 'short wait before each retry');
+ }
+
  let repeatCalls = 0;
- const repeating = async () => { repeatCalls++; return page([row({id: '1'})].concat(Array.from({length: 49}, (_, i) => row({id: 'r' + i}))), 1000); };
- const repeatResult = await fetchCouponPages('tok', {merchantId: DEFAULT_MERCHANT_ID, fetchImpl: repeating, now: () => now});
- assert.equal(repeatResult.stop, 'REPEATED_PAGE'); assert.equal(repeatCalls, 2, 'identical page twice stops the loop, never spins forever');
+ waits.length = 0;
+ const repeating = async () => {
+  repeatCalls++;
+  // The same ids in a different order are still the same page.
+  return page(repeatCalls % 2 ? rowsFrom(1) : rowsFrom(1).reverse(), 1000);
+ };
+ const repeatResult = await fetchPages(repeating);
+ assert.equal(repeatResult.stop, 'REPEATED_PAGE'); assert.equal(repeatCalls, 4, 'initial page, repeated page, then at most two retries');
+ assert.equal(repeatResult.page, 2); assert.equal(repeatResult.pages_fetched, 1);
+ assert.deepEqual(waits, [250, 250]);
+ const repeatHeld = await job(repeating, {execute: true});
+ assert.equal(repeatHeld.status, 'HELD'); assert.equal(repeatHeld.reason, 'COUPON_FETCH_INCOMPLETE');
+ assert.equal(repeatHeld.stop, 'REPEATED_PAGE'); assert.equal(repeatHeld.page, 2);
+ assert.equal(repeatHeld.pages_fetched, 1); assert.equal(repeatHeld.unique_rows, 50); assert.equal(repeatHeld.provider_count, 1000);
+ assert.ok(!JSON.stringify(repeatHeld).includes('secret-token-abc'));
+
+ // A moving source overlaps page boundaries. page * 50 is not a count of ids.
+ const overlap = async url => {
+  const n = Number(new URL(url).searchParams.get('page'));
+  return page(n === 1 ? rowsFrom(1) : n === 2 ? rowsFrom(50) : rowsFrom(100, 1), 100);
+ };
+ const overlapPages = await fetchPages(overlap);
+ assert.equal(overlapPages.page, 3, 'must fetch past the positional provider count to recover the missing id');
+ assert.equal(overlapPages.unique_rows, 100);
+ const overlapJob = await job(overlap);
+ assert.equal(overlapJob.status, 'DRY_RUN'); assert.equal(overlapJob.records, 100);
+ assert.equal(overlapJob.duplicates, 1, 'merge by id before publishing');
+
+ // Duplicate rows cannot mask a gap; the 2% boundary is inclusive.
+ const incomplete = await job(async url => {
+  const n = Number(new URL(url).searchParams.get('page'));
+  return page(n === 1 ? rowsFrom(1) : n === 2 ? rowsFrom(50) : rowsFrom(1, 47), 102);
+ }, {execute: true});
+ assert.equal(incomplete.status, 'HELD', 'a short page with >2% missing unique ids must hold, despite >100 raw rows');
+ assert.equal(incomplete.reason, 'COUPON_FETCH_INCOMPLETE');
+ assert.equal(incomplete.stop, 'SHORT_PAGE'); assert.equal(incomplete.page, 3);
+ assert.equal(incomplete.unique_rows, 99); assert.equal(incomplete.provider_count, 102);
+ for (const unique of [97, 98, 100]) {
+  const boundary = await job(async url => {
+   const n = Number(new URL(url).searchParams.get('page'));
+   return page(n === 1 ? rowsFrom(1) : rowsFrom(51, unique - 50), 100);
+  });
+  assert.equal(boundary.status, unique < 98 ? 'HELD' : 'DRY_RUN', 'exactly 2% missing may pass, more must hold');
+  if (unique < 98) {
+   assert.equal(boundary.reason, 'COUPON_FETCH_INCOMPLETE'); assert.equal(boundary.page, 2);
+   assert.equal(boundary.stop, 'SHORT_PAGE'); assert.equal(boundary.unique_rows, unique);
+  }
+ }
+
+ // A known count can prove sufficient coverage even after repeated pages;
+ // a gap of at most 2% is acceptable, an unknown or larger gap is not.
+ for (const unique of [97, 98]) {
+  const repeatedEnd = await job(async url => {
+   const n = Number(new URL(url).searchParams.get('page'));
+   return page(n === 1 ? rowsFrom(1) : rowsFrom(unique - 49), 100);
+  });
+  assert.equal(repeatedEnd.status, unique < 98 ? 'HELD' : 'DRY_RUN');
+  if (unique < 98) {
+   assert.equal(repeatedEnd.stop, 'REPEATED_PAGE'); assert.equal(repeatedEnd.page, 3);
+   assert.equal(repeatedEnd.pages_fetched, 2); assert.equal(repeatedEnd.unique_rows, unique);
+  } else assert.equal(repeatedEnd.records, unique);
+ }
+
+ // Count changes must not conceal the earlier larger inventory.
+ const changedCount = await job(async url => Number(new URL(url).searchParams.get('page')) === 1 ? page(rowsFrom(1), 100) : page(rowsFrom(51, 47), 97));
+ assert.equal(changedCount.status, 'HELD'); assert.equal(changedCount.provider_count, 100);
+
+ const cap = await job(async url => {
+  const n = Number(new URL(url).searchParams.get('page'));
+  return page(rowsFrom((n - 1) * 50 + 1), 6000);
+ });
+ assert.equal(cap.status, 'HELD'); assert.equal(cap.stop, 'MAX_PAGES_REACHED');
+ assert.equal(cap.page, 100); assert.equal(cap.pages_fetched, 100); assert.equal(cap.unique_rows, 5000);
+
+ const transportHeld = await job(async url => {
+  if (new URL(url).searchParams.get('page') === '1') return page(rowsFrom(1), 100);
+  throw Error('transport echoed secret-token-abc');
+ });
+ assert.equal(transportHeld.status, 'HELD'); assert.equal(transportHeld.reason, 'COUPON_JOB_FAILED');
+ assert.equal(transportHeld.stop, 'FETCH_FAILED'); assert.equal(transportHeld.page, 2);
+ assert.equal(transportHeld.pages_fetched, 1); assert.ok(!JSON.stringify(transportHeld).includes('secret-token-abc'));
 
  // --- runCouponJob end-to-end: dry-run, publish, held fuse, D1 round trip ---
  const schema = await readFile(new URL('../schema.sql', import.meta.url), 'utf8');
@@ -232,9 +330,8 @@ export async function testCouponFeed() {
  }
 
  // --- Regression: incomplete pagination (8f1a3a2 ignored the stop reason).
- // REPEATED_PAGE/MAX_PAGES_REACHED mean the loop never reached the provider's
- // own end; publishing that would drop whatever page it never saw. On 8f1a3a2
- // runCouponJob never even read `stop`, so this always proceeded to publish.
+ // Without a provider count, REPEATED_PAGE/MAX_PAGES_REACHED still have an
+ // unknown remainder and must hold rather than publish an incomplete set.
  {
   const stopSqlite = new DatabaseSync(':memory:'); stopSqlite.exec(schema);
   const stopTransport = async (url, request) => {
@@ -246,6 +343,7 @@ export async function testCouponFeed() {
   for (const stop of ['REPEATED_PAGE', 'MAX_PAGES_REACHED']) {
    const held = await runCouponJob({publisherId: PUBLISHER_ID, pagesOverride: {pages: [{rows: [row({id: '1'})], evidence: evidence()}], stop}, execute: true, previousRows: 1}, {now: () => now, env, fetchImpl: stopTransport});
    assert.equal(held.status, 'HELD', stop + ' must never publish'); assert.equal(held.reason, 'COUPON_FETCH_INCOMPLETE');
+    assert.equal(held.stop, stop); assert.equal(held.page, 1); assert.equal(held.pages_fetched, 1);
   }
   assert.equal(stopSqlite.prepare('SELECT COUNT(*) n FROM coupon_feed_shopee').get().n, 0);
   for (const stop of ['SHORT_PAGE', 'PROVIDER_COUNT_REACHED']) {

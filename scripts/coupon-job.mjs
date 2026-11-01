@@ -1,6 +1,7 @@
 import {readFile} from 'node:fs/promises';
 import {pathToFileURL} from 'node:url';
 import {randomUUID} from 'node:crypto';
+import {setTimeout as wait} from 'node:timers/promises';
 import {get, envelope} from '../src/accesstrade.js';
 import {currentFeedWindow, minimum, route, windowFor} from '../src/normalize.js';
 import {d1Client} from './price-feed-job.mjs';
@@ -30,22 +31,36 @@ export async function readToken(envFile) {
 
 // Same pagination contract as src/accesstrade.js's Tiki collector, scoped by
 // merchant id instead of merchant login_name (brief already names the id).
-export async function fetchCouponPages(token, {merchantId, fetchImpl, now}) {
- const pages = [], seen = new Set();
- let stop = 'MAX_PAGES_REACHED';
+export async function fetchCouponPages(token, {merchantId, fetchImpl, now, waitImpl = wait, progress = {}}) {
+ const pages = [], seen = new Set(), ids = new Set();
+ Object.assign(progress, {stop: 'FETCH_FAILED', page: 0, pages_fetched: 0, unique_rows: 0, provider_count: null});
  for (let page = 1; page <= MAX_PAGES; page++) {
+  progress.page = page;
   const url = ORIGIN + '/v1/offers_informations/coupon?limit=' + LIMIT + '&page=' + page + '&is_next_day_coupon=false&merchant=' + merchantId;
-  const x = await get(url, token, fetchImpl, now);
-  const e = envelope(JSON.parse(x.text));
-  need(e.rows.length <= LIMIT, 'PROVIDER_PAGE_LIMIT_VIOLATION');
-  const signature = JSON.stringify(e.rows.map(r => r?.id));
-  if (seen.has(signature)) { stop = 'REPEATED_PAGE'; break; }
+  let x, e, signature;
+  for (let retry = 0; retry <= 2; retry++) {
+   progress.stop = 'FETCH_FAILED';
+   x = await get(url, token, fetchImpl, now);
+   e = envelope(JSON.parse(x.text));
+   need(e.rows.length <= LIMIT, 'PROVIDER_PAGE_LIMIT_VIOLATION');
+   if (Number.isSafeInteger(e.count) && e.count >= 0) {
+    // Keep the largest count seen: a later smaller count must not hide a gap.
+    progress.provider_count = Math.max(progress.provider_count ?? 0, e.count);
+   }
+   signature = JSON.stringify(e.rows.map(r => String(r?.id ?? '')).sort());
+   if (!seen.has(signature)) break;
+   if (retry === 2) return {pages, ...progress, stop: 'REPEATED_PAGE'};
+   await waitImpl(250);
+  }
   seen.add(signature);
   pages.push({page, rows: e.rows, evidence: {endpoint: url, observed_at: x.observed_at}, provider_count: e.count});
-  if (e.rows.length < LIMIT) { stop = 'SHORT_PAGE'; break; }
-  if (Number.isSafeInteger(e.count) && page * LIMIT >= e.count) { stop = 'PROVIDER_COUNT_REACHED'; break; }
+  for (const r of e.rows) { const id = String(r?.id ?? ''); if (id) ids.add(id); }
+  progress.pages_fetched = pages.length;
+  progress.unique_rows = ids.size;
+  if (e.rows.length < LIMIT) return {pages, ...progress, stop: 'SHORT_PAGE'};
+  if (progress.provider_count !== null && ids.size >= progress.provider_count) return {pages, ...progress, stop: 'PROVIDER_COUNT_REACHED'};
  }
- return {pages, stop};
+ return {pages, ...progress, stop: 'MAX_PAGES_REACHED'};
 }
 
 // A code-bearing current offer only: no code is a link, not a coupon; an
@@ -128,8 +143,9 @@ function* batches(items) {
  if (batch.length) yield batch;
 }
 
-export async function runCouponJob(options, {fetchImpl = (...args) => globalThis.fetch(...args), now = Date.now, env = process.env, query: injectedQuery} = {}) {
+export async function runCouponJob(options, {fetchImpl = (...args) => globalThis.fetch(...args), now = Date.now, env = process.env, query: injectedQuery, waitImpl = wait} = {}) {
  const requested_at = iso(now());
+ const progress = {stop: 'NOT_STARTED', page: 0, pages_fetched: 0, unique_rows: 0, provider_count: null};
  try {
   need(typeof options.publisherId === 'string' && /^\d+$/.test(options.publisherId), 'PUBLISHER_ID_REQUIRED');
   const merchantId = options.merchantId || DEFAULT_MERCHANT_ID;
@@ -141,14 +157,26 @@ export async function runCouponJob(options, {fetchImpl = (...args) => globalThis
    const override = options.pagesOverride;
    pages = Array.isArray(override) ? override : override.pages;
    stop = Array.isArray(override) ? 'SHORT_PAGE' : override.stop;
+   progress.stop = ['SHORT_PAGE', 'PROVIDER_COUNT_REACHED', 'REPEATED_PAGE', 'MAX_PAGES_REACHED'].includes(stop) ? stop : 'UNKNOWN_STOP';
+   progress.pages_fetched = pages.length;
+   progress.page = Number.isSafeInteger(override.page) && override.page > 0 ? override.page : pages.length;
+   const ids = new Set();
+   for (const p of pages) {
+    for (const r of p.rows) { const id = String(r?.id ?? ''); if (id) ids.add(id); }
+    if (Number.isSafeInteger(p.provider_count) && p.provider_count >= 0) progress.provider_count = Math.max(progress.provider_count ?? 0, p.provider_count);
+   }
+   progress.unique_rows = ids.size;
   } else {
    const token = await readToken(options.envFile);
-   const fetched = await fetchCouponPages(token, {merchantId, fetchImpl, now});
+   const fetched = await fetchCouponPages(token, {merchantId, fetchImpl, now, waitImpl, progress});
    pages = fetched.pages; stop = fetched.stop;
+   progress.stop = stop;
   }
-  // A loop that never reached the provider's own end (repeated page or page
-  // cap) has an unknown remainder; publishing it would drop whatever it missed.
-  need(stop === 'SHORT_PAGE' || stop === 'PROVIDER_COUNT_REACHED', 'COUPON_FETCH_INCOMPLETE');
+  // Overlapping pages must not inflate completeness. Without a count, only a
+  // clean end is safe; with one, at most 2% of unique ids may be missing.
+  const countComplete = progress.provider_count !== null && progress.unique_rows * 100 >= progress.provider_count * 98;
+  need(stop === 'SHORT_PAGE' || stop === 'PROVIDER_COUNT_REACHED' || (countComplete && (stop === 'REPEATED_PAGE' || stop === 'MAX_PAGES_REACHED')), 'COUPON_FETCH_INCOMPLETE');
+  need(progress.provider_count === null || countComplete, 'COUPON_FETCH_INCOMPLETE');
   const received_at = iso(now());
   const feed = collectCoupons(pages, {publisherId: options.publisherId, previousRows, now: now()});
   if (!options.execute) return {status: 'DRY_RUN', total_rows: feed.total_rows, records: feed.records.length, held: feed.held.length, duplicates: feed.duplicates.length, observed_at: feed.observed_at, writes: 0};
@@ -176,7 +204,7 @@ export async function runCouponJob(options, {fetchImpl = (...args) => globalThis
  } catch (error) {
   // Only locally defined codes survive; transport errors can echo the token.
   const codes = /^(?:COUPON_(?:EMPTY|ROWS_BELOW_HALF|SELECTED_ROWS_BELOW_HALF|BELOW_BASELINE|FIRST_RUN_TOO_SMALL|STAGE_INCOMPLETE|NO_SELECTION|SELECTION_OVERFLOW|ITEM_TOO_LARGE|FETCH_INCOMPLETE)|PREVIOUS_ROWS_INVALID|PUBLISHER_ID_REQUIRED|ACCESSTRADE_ENV_FILE_REQUIRED|ACCESSTRADE_API_TOKEN_MISSING|D1_CONFIG_REQUIRED|D1_REQUEST_FAILED|API_ORIGIN_REJECTED|API_HTTP_OR_CONTENT_TYPE|MAX_BYTES|ENVELOPE_REJECTED|PROVIDER_PAGE_LIMIT_VIOLATION)$/;
-  return {status: 'HELD', reason: codes.test(error?.message || '') ? error.message : 'COUPON_JOB_FAILED', records: 0};
+  return {status: 'HELD', reason: codes.test(error?.message || '') ? error.message : 'COUPON_JOB_FAILED', records: 0, ...progress};
  }
 }
 
