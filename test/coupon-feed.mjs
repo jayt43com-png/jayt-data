@@ -70,11 +70,16 @@ export async function testCouponFeed() {
   ['Giảm 10% cho đơn từ 45K', null, 10, 45000],
   ['Giảm 15 % cho đơn tối thiểu 120000 VNĐ, tối đa 30.000đ', null, 15, 120000],
   ['Giảm 5K cho đơn từ 45K', 5000, null, 45000],
+  ['Giảm 5K cho đơn từ 1.000K', 5000, null, 1000000],
+  ['Giảm 5K cho đơn từ 1,000K', 5000, null, 1000000],
   ['GIẢM 5000 vnđ cho đơn từ 45000 vnđ', 5000, null, 45000],
   ['Giảm 1,000,000 VNĐ cho đơn tối thiểu 2.000.000 VNĐ', 1000000, null, 2000000],
   ['Giảm 5K cho đơn từ 45K hoặc tối thiểu 120,000 VNĐ', 5000, null, null],
   ['Giảm 5K cho đơn tối thiểu 120,000 VNĐ hoặc đơn từ 45K', 5000, null, null],
   ['Giảm 5K cho đơn từ 45K hoặc đơn từ 120K', 5000, null, null],
+  ['Giảm 5K cho đơn từ 45K hoặc tối thiểu 120K', 5000, null, null],
+  ['Giảm 5K cho đơn từ 45K, tối thiểu 45K', 5000, null, 45000],
+  ['Giảm 5K cho đơn từ 45K hoặc tối thiểu 120,00K', 5000, null, null],
   ['Giảm 5K cho đơn từ 45K, tối thiểu 45,000 VNĐ', 5000, null, 45000],
   ['Giảm 5K cho đơn từ 45K, tối thiểu 120,00 VNĐ', 5000, null, null],
   ['Ưu đãi riêng shop, xem điều kiện', null, null, null],
@@ -103,6 +108,8 @@ export async function testCouponFeed() {
  assert.equal(minimum('tối thiểu 120,000 VNĐ', 'shopee'), 120000);
  assert.equal(minimum('tối thiểu 120.000 VNĐ', 'shopee'), 120000);
  assert.equal(minimum('đơn từ 45K', 'shopee'), 45000);
+ assert.equal(minimum('đơn từ 1.000K', 'shopee'), 1000000);
+ assert.equal(minimum('đơn từ 45K hoặc tối thiểu 120K', 'shopee'), null);
  assert.equal(minimum('đơn tối thiểu 120,000 VNĐ. Áp dụng đơn tối thiểu 120.000 VNĐ', 'shopee'), 120000);
  assert.equal(minimum('tối thiểu 120,000 VNĐ hoặc tối thiểu 150,000 VNĐ', 'shopee'), null);
  const conflictingTerms = parseCouponRow(row({name: 'Giảm 5K cho đơn từ 45K', content: 'Áp dụng cho đơn tối thiểu 120,000 VNĐ'}), evidence(), PUBLISHER_ID, now).record;
@@ -112,6 +119,8 @@ export async function testCouponFeed() {
   assert.equal(minimum(text, 'tikivn'), null, 'new VNĐ patterns must not change Tiki: ' + text);
  }
  assert.equal(minimum('đơn từ 45K hoặc tối thiểu 120,000 VNĐ', 'tikivn'), 45000, 'Tiki keeps its legacy first-match behavior');
+ assert.equal(minimum('đơn từ 1.000K', 'tikivn'), 1000, 'Tiki keeps its legacy K parsing');
+ assert.equal(minimum('đơn từ 45K hoặc tối thiểu 120K', 'tikivn'), 45000, 'Shopee conflict detection must not change Tiki');
  for (const [text, expected] of [['đơn hàng từ 499K', 499000], ['đơn từ 1,5 triệu', 1500000], ['đơn từ 1.500.000₫', 1500000], ['đơn hàng tối thiểu 45.000đ', 45000]]) {
   assert.equal(minimum(text), expected, 'existing Tiki amount patterns stay unchanged: ' + text);
   assert.equal(minimum(text, 'tikivn'), expected, 'explicit Tiki scope keeps existing patterns: ' + text);

@@ -18,7 +18,12 @@ function minimumShopee(text){
  const matches=[...text.matchAll(/(?:đơn(?:\s+hàng)?\s+từ|tối\s*thiểu)\s+([\d.,]+)\s*(?:vnđ|vnd)(?![\p{L}\d])/giu)];
  const amounts=matches.map(m=>/^(?:\d+|\d{1,3}(?:,\d{3})+|\d{1,3}(?:\.\d{3})+)$/.test(m[1])?Number(m[1].replace(/[.,]/g,'')):null);
  // Compare every legacy-unit match too; mixed units can state conflicting minima.
- for(const m of text.matchAll(/đơn(?:\s+hàng)?\s+(?:từ|tối\s*thiểu)\s+([\d.,]+)\s*(k|nghìn|triệu|đ|₫)/giu))amounts.push(minimum(m[0]));
+ for(const m of text.matchAll(/(?:đơn(?:\s+hàng)?\s+(?:từ|tối\s*thiểu)|tối\s*thiểu)\s+([\d.,]+)\s*(k|nghìn|triệu|đ|₫)(?![\p{L}\d])/giu)){
+  // Grouped thousands apply before scaling K; keep the existing decimal triệu form.
+  const grouped=/^(?:\d+|\d{1,3}(?:,\d{3})+|\d{1,3}(?:\.\d{3})+)$/.test(m[1]);
+  const amount=grouped?m[1].replace(/[.,]/g,''):m[2].toLowerCase()==='triệu'&&/^\d+[.,]\d{1,2}$/.test(m[1])?m[1]:null;
+  amounts.push(amount===null?null:minimum('đơn từ '+amount+' '+m[2]));
+ }
  return amounts.length&&amounts.every(v=>Number.isSafeInteger(v)&&v>=0&&v===amounts[0])?amounts[0]:null;
 }
 function minimum(text,merchant){if(merchant==='shopee')return minimumShopee(text);const m=text.match(/đơn(?:\s+hàng)?\s+(?:từ|tối\s*thiểu)\s+([\d.,]+)\s*(k|nghìn|triệu|đ|₫)/iu);if(!m)return null;let n=m[1];const unit=m[2].toLowerCase();if(unit==='đ'||unit==='₫')n=n.replace(/[.,]/g,'');else n=n.replace(',','.');const v=Number(n)*(unit==='k'||unit==='nghìn'?1000:unit==='triệu'?1000000:1);return Number.isSafeInteger(v)&&v>=0?v:null;}
