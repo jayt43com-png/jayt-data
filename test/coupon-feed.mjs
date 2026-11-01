@@ -72,6 +72,11 @@ export async function testCouponFeed() {
   ['Giảm 5K cho đơn từ 45K', 5000, null, 45000],
   ['GIẢM 5000 vnđ cho đơn từ 45000 vnđ', 5000, null, 45000],
   ['Giảm 1,000,000 VNĐ cho đơn tối thiểu 2.000.000 VNĐ', 1000000, null, 2000000],
+  ['Giảm 5K cho đơn từ 45K hoặc tối thiểu 120,000 VNĐ', 5000, null, null],
+  ['Giảm 5K cho đơn tối thiểu 120,000 VNĐ hoặc đơn từ 45K', 5000, null, null],
+  ['Giảm 5K cho đơn từ 45K hoặc đơn từ 120K', 5000, null, null],
+  ['Giảm 5K cho đơn từ 45K, tối thiểu 45,000 VNĐ', 5000, null, 45000],
+  ['Giảm 5K cho đơn từ 45K, tối thiểu 120,00 VNĐ', 5000, null, null],
   ['Ưu đãi riêng shop, xem điều kiện', null, null, null],
   ['Giảm giá cho đơn từ thấp đến cao', null, null, null],
   ['Giảm tối đa 50.000đ', null, null, null],
@@ -95,13 +100,22 @@ export async function testCouponFeed() {
  const structuredAmounts = parseCouponRow(row({name: 'Giảm 5,000 VNĐ', content: '', discount_value: 7000, discount_percentage: 10}), evidence(), PUBLISHER_ID, now).record;
  assert.equal(structuredAmounts.discount_value, 7000, 'positive structured amounts keep precedence');
  assert.equal(structuredAmounts.discount_percentage, 10);
- assert.equal(minimum('tối thiểu 120,000 VNĐ'), 120000);
- assert.equal(minimum('tối thiểu 120.000 VNĐ'), 120000);
- assert.equal(minimum('đơn từ 45K'), 45000);
- assert.equal(minimum('đơn tối thiểu 120,000 VNĐ. Áp dụng đơn tối thiểu 120.000 VNĐ'), 120000);
- assert.equal(minimum('tối thiểu 120,000 VNĐ hoặc tối thiểu 150,000 VNĐ'), null);
+ assert.equal(minimum('tối thiểu 120,000 VNĐ', 'shopee'), 120000);
+ assert.equal(minimum('tối thiểu 120.000 VNĐ', 'shopee'), 120000);
+ assert.equal(minimum('đơn từ 45K', 'shopee'), 45000);
+ assert.equal(minimum('đơn tối thiểu 120,000 VNĐ. Áp dụng đơn tối thiểu 120.000 VNĐ', 'shopee'), 120000);
+ assert.equal(minimum('tối thiểu 120,000 VNĐ hoặc tối thiểu 150,000 VNĐ', 'shopee'), null);
+ const conflictingTerms = parseCouponRow(row({name: 'Giảm 5K cho đơn từ 45K', content: 'Áp dụng cho đơn tối thiểu 120,000 VNĐ'}), evidence(), PUBLISHER_ID, now).record;
+ assert.equal(conflictingTerms.minimum_spend, null, 'conflicting title and terms must not select one minimum');
+ for (const text of ['tối thiểu 120,000 VNĐ', 'đơn tối thiểu 120.000 VNĐ', 'đơn từ 45,000 VND']) {
+  assert.equal(minimum(text), null, 'new VNĐ patterns require explicit Shopee scope: ' + text);
+  assert.equal(minimum(text, 'tikivn'), null, 'new VNĐ patterns must not change Tiki: ' + text);
+ }
+ assert.equal(minimum('đơn từ 45K hoặc tối thiểu 120,000 VNĐ', 'tikivn'), 45000, 'Tiki keeps its legacy first-match behavior');
  for (const [text, expected] of [['đơn hàng từ 499K', 499000], ['đơn từ 1,5 triệu', 1500000], ['đơn từ 1.500.000₫', 1500000], ['đơn hàng tối thiểu 45.000đ', 45000]]) {
   assert.equal(minimum(text), expected, 'existing Tiki amount patterns stay unchanged: ' + text);
+  assert.equal(minimum(text, 'tikivn'), expected, 'explicit Tiki scope keeps existing patterns: ' + text);
+  assert.equal(minimum(text, 'shopee'), expected, 'Shopee still supports existing patterns: ' + text);
  }
 
  // Argon P0-1: currentFeedWindow() overwrites not_before with observed_at (its

@@ -103,7 +103,7 @@ export function parseCouponRow(x, evidence, publisherId, now) {
  if (!Number.isInteger(endYear) || endYear <= 2000) return {held: 'TIME_WINDOW_UNRESOLVED'};
  const expiry_known = endYear < 2030;
  if (expiry_known && now >= Date.parse(window.stop_display_at)) return {held: 'EXPIRED'};
- const minimum_spend = minimum(title + ' ' + terms);
+ const minimum_spend = minimum(title + ' ' + terms, x.merchant);
  const num = v => Number.isSafeInteger(v) ? v : null;
  const discount = titleDiscount(title);
  // 45/50 real rows (31/10) carry a nonzero shop_id: the code only works for
