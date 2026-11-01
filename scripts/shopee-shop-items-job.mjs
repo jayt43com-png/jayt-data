@@ -15,6 +15,13 @@ function shopId(value) {
  const id = String(value ?? '');
  return /^[1-9]\d{0,29}$/.test(id) ? id : null;
 }
+// The datafeed leaves shop_id empty; its url is shopee.vn/product/<shop>/<item>.
+function feedShopId(x) {
+ const direct = shopId(x?.shop_id);
+ if (direct) return direct;
+ const m = /^https:\/\/shopee\.vn\/product\/(\d+)\/\d+(?:[/?#]|$)/.exec(String(x?.url ?? ''));
+ return m ? shopId(m[1]) : null;
+}
 function https(value) {
  try {
   if (typeof value !== 'string') return null;
@@ -26,7 +33,7 @@ function https(value) {
 // Shopee's price is the selling price. discount=0/rate=1 and empty cate do
 // not describe a sale; this catalog never invents a list price or a % saving.
 export function parseShopItem(x, shops, observedAt, now) {
- const shop_id = shopId(x?.shop_id);
+ const shop_id = feedShopId(x);
  if (!shop_id || !shops.has(shop_id)) return {held: 'SHOP_NOT_TARGETED'};
  if (x.domain !== 'shopee.vn') return {held: 'DOMAIN_MISMATCH'};
  const product_id = typeof x.product_id === 'string' || positive(x.product_id) ? String(x.product_id).trim() : '';
@@ -64,7 +71,7 @@ export function collectShopItems(pages, {shops, now}) {
   need(positive(p.page) && p.evidence?.endpoint === endpoint && Number.isFinite(observed) && observed <= now && now - observed <= MAX_SOURCE_AGE_MS, 'SHOP_ITEMS_EVIDENCE_INVALID');
   for (const x of p.rows) {
    total_rows++;
-   if (!shops.has(shopId(x?.shop_id))) continue;
+   if (!shops.has(feedShopId(x))) continue;
    matched_rows++;
    const q = parseShopItem(x, shops, p.evidence.observed_at, now);
    if (q.held) { held.push({reason: q.held}); continue; }

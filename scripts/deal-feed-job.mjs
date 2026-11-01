@@ -84,7 +84,7 @@ export async function fetchDealPages(token, {domain, fetchImpl, now, maxPages = 
   const x = await rawGet(url, token, fetchImpl, now);
   // One malformed provider page must not cost a rotating crawl its other pages.
   let body;
-  try { body = JSON.parse(x.text); } catch { continue; }
+  try { body = JSON.parse(x.text.replace(/:\s*NaN\b/g, ': null')); } catch { continue; }
   const e = envelope(body);
   need(e.rows.length <= LIMIT, 'PROVIDER_PAGE_LIMIT_VIOLATION');
   const signature = JSON.stringify(e.rows.map(r => r?.product_id));
