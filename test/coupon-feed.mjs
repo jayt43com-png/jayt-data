@@ -216,10 +216,10 @@ export async function testCouponFeed() {
 
  const cap = await job(async url => {
   const n = Number(new URL(url).searchParams.get('page'));
-  return page(rowsFrom((n - 1) * 50 + 1), 6000);
+  return page(rowsFrom((n - 1) * 50 + 1), 8000);
  });
  assert.equal(cap.status, 'HELD'); assert.equal(cap.stop, 'MAX_PAGES_REACHED');
- assert.equal(cap.page, 100); assert.equal(cap.pages_fetched, 100); assert.equal(cap.unique_rows, 5000);
+ assert.equal(cap.page, 140); assert.equal(cap.pages_fetched, 140); assert.equal(cap.unique_rows, 7000);
 
  const transportHeld = await job(async url => {
   if (new URL(url).searchParams.get('page') === '1') return page(rowsFrom(1), 100);

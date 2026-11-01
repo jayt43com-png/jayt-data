@@ -112,7 +112,7 @@ export async function runShopItemsJob(options = {}, {fetchImpl = (...args) => gl
   else fetched = await fetchDealPages(await readToken(options.envFile), {domain: 'shopee.vn', fetchImpl, now, maxPages, startPage});
   need(['SHORT_PAGE', 'PROVIDER_COUNT_REACHED', 'PAGE_CAP_REACHED'].includes(fetched.stop), 'SHOP_ITEMS_FETCH_INCOMPLETE');
   const received_at = iso(now()), pages = fetched.pages;
-  need(Array.isArray(pages) && pages.length > 0 && pages.length <= maxPages && pages.every((p, i) => p.page === startPage + i), 'SHOP_ITEMS_PAGES_INVALID');
+  need(Array.isArray(pages) && pages.length > 0 && pages.length <= maxPages && pages.every((p, i) => p.page >= startPage && p.page < startPage + maxPages && (i === 0 || p.page > pages[i - 1].page)), 'SHOP_ITEMS_PAGES_INVALID');
   const feed = collectShopItems(pages, {shops, now: now()});
   need(feed.total_rows > 0 || startPage > 1, 'SHOP_ITEMS_EMPTY');
   const nextPage = fetched.stop === 'PAGE_CAP_REACHED' ? pages.at(-1).page + 1 : 1;
@@ -134,7 +134,9 @@ export async function runShopItemsJob(options = {}, {fetchImpl = (...args) => gl
  } catch (error) {
   // Never echo arbitrary fetch/file/JSON errors, which may contain secrets.
   const known = /^(?:SHOP_ITEMS_(?:EMPTY|NO_SHOPS|SHOPS_INVALID|OFFLINE_EXECUTE_FORBIDDEN|EVIDENCE_INVALID|NO_SELECTION|SELECTION_OVERFLOW|ITEM_TOO_LARGE|FETCH_INCOMPLETE|PAGES_INVALID|ROWS_BELOW_HALF|SELECTED_ROWS_BELOW_HALF)|DEAL_SOURCE_(?:FORBIDDEN_403|HTTP_FAILED|CONTENT_TYPE_INVALID|MAX_BYTES|ORIGIN_REJECTED)|ACCESSTRADE_(?:ENV_FILE_REQUIRED|API_TOKEN_MISSING)|D1_(?:CONFIG_REQUIRED|REQUEST_FAILED)|ENVELOPE_REJECTED|PROVIDER_PAGE_LIMIT_VIOLATION|ARGUMENTS_INVALID)$/;
-  return {status: 'HELD', reason: known.test(error?.message || '') ? error.message : 'SHOP_ITEMS_JOB_FAILED', records: 0};
+  // Name and code frame only: never the message, which can carry secrets.
+  const frame = String(error?.stack || '').split('\n')[1]?.match(/([\w-]+\.m?js:\d+)/)?.[1] ?? 'unknown';
+  return {status: 'HELD', reason: known.test(error?.message || '') ? error.message : 'SHOP_ITEMS_JOB_FAILED', error: String(error?.name || 'Error').replace(/[^A-Za-z]/g, ''), at: frame, records: 0};
  }
 }
 

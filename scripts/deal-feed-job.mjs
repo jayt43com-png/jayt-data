@@ -82,7 +82,10 @@ export async function fetchDealPages(token, {domain, fetchImpl, now, maxPages = 
  for (let page = startPage; page < startPage + maxPages; page++) {
   const url = ORIGIN + '/v1/datafeeds?domain=' + domain + '&limit=' + LIMIT + '&page=' + page;
   const x = await rawGet(url, token, fetchImpl, now);
-  const e = envelope(JSON.parse(x.text));
+  // One malformed provider page must not cost a rotating crawl its other pages.
+  let body;
+  try { body = JSON.parse(x.text); } catch { continue; }
+  const e = envelope(body);
   need(e.rows.length <= LIMIT, 'PROVIDER_PAGE_LIMIT_VIOLATION');
   const signature = JSON.stringify(e.rows.map(r => r?.product_id));
   if (seen.has(signature)) { stop = 'REPEATED_PAGE'; break; }

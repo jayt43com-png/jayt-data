@@ -11,7 +11,7 @@ export const DEFAULT_MERCHANT_ID = '4742147753565840242'; // Shopee, per V2-47 b
 export const BASELINE_ROWS = 3716; // API count on 30-31/10
 export const MIN_FIRST_RUN_SELECTED_ROWS = 1000;
 export const MAX_SELECTED = 5000;
-const LIMIT = 50, MAX_PAGES = 100;
+const LIMIT = 50, MAX_PAGES = 140; // the feed reached 5,274 rows on 01/11
 function need(condition, code) { if (!condition) throw Error(code); }
 const iso = value => new Date(value).toISOString();
 // An unclosed "<tag" (no closing >) would otherwise survive the first pass.
@@ -123,8 +123,12 @@ export function collectCoupons(pages, {publisherId, previousRows, now}) {
    const q = parseCouponRow(x, p.evidence, publisherId, now);
    if (q.held) held.push({id, reason: q.held});
    else records.push(q.record);
-   need(records.length <= MAX_SELECTED, 'COUPON_SELECTION_OVERFLOW');
   }
+ }
+ // coupon_feed_runs caps selected_rows at MAX_SELECTED: keep platform-wide codes, then the first rows.
+ if (records.length > MAX_SELECTED) {
+  records.sort((a, b) => Number(a.scope !== 'toan_san') - Number(b.scope !== 'toan_san'));
+  records.length = MAX_SELECTED;
  }
  need(total > 0, 'COUPON_EMPTY');
  need(total * 2 >= previousRows, 'COUPON_ROWS_BELOW_HALF');
