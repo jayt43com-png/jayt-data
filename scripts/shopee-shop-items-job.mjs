@@ -1,15 +1,21 @@
 import {readFile} from 'node:fs/promises';
 import {pathToFileURL} from 'node:url';
 import {randomUUID} from 'node:crypto';
-import {fetchDealPages, readToken, parseSourceUpdatedAt, MAX_SOURCE_AGE_MS, ORIGIN} from './deal-feed-job.mjs';
+import {rawGet, readToken, parseSourceUpdatedAt, MAX_SOURCE_AGE_MS, ORIGIN} from './deal-feed-job.mjs';
+import {envelope} from '../src/accesstrade.js';
 import {d1Client} from './price-feed-job.mjs';
 
 export const DEFAULT_MAX_PAGES = 20;
 export const MAX_SELECTED = 5000;
+export const MAX_ITEMS_PER_SHOP = 30;
+export const MIN_PRICE = 100000, MAX_PRICE = 3000000;
+export const TARGET_SHOPS = 20, TARGET_PREFERRED_PERCENT = 40;
 const iso = value => new Date(value).toISOString();
 function need(condition, code) { if (!condition) throw Error(code); }
 function positive(value) { return Number.isSafeInteger(value) && value > 0; }
 function plain(value) { return typeof value === 'string' ? value.replace(/<[^>]*>/g, ' ').replace(/[<>]/g, ' ').replace(/\s+/g, ' ').trim().slice(0, 1000) : ''; }
+function folded(value) { return String(value ?? '').normalize('NFD').replace(/[\u0300-\u036f]/g, '').replace(/[đĐ]/g, 'd').toLowerCase().replace(/[^a-z0-9]+/g, ' ').trim(); }
+function excludedName(value) { return /thanh ly|xa kho|thay the|tuong thich|hang loai|sticker|hashtag/.test(folded(String(value ?? '').replace(/<[^>]*>/g, ' '))); }
 function shopId(value) {
  if (typeof value === 'number' && !positive(value)) return null;
  const id = String(value ?? '');
@@ -40,8 +46,10 @@ export function parseShopItem(x, shops, observedAt, now) {
  if (!product_id || product_id.length > 200) return {held: 'PRODUCT_ID_INVALID'};
  const name = plain(x.name), shop_name = plain(x.shop_name);
  if (!name || !shop_name) return {held: 'NAME_REQUIRED'};
+ if (excludedName(x.name)) return {held: 'NAME_EXCLUDED'};
  const price_vnd = typeof x.price === 'number' || (typeof x.price === 'string' && /^[1-9]\d*$/.test(x.price)) ? Number(x.price) : null;
  if (!positive(price_vnd)) return {held: 'PRICE_INVALID'};
+ if (price_vnd < MIN_PRICE || price_vnd > MAX_PRICE) return {held: 'PRICE_OUT_OF_RANGE'};
  // The shared parser validates the calendar; also reject overflowing clocks.
  const clock = String(x.update_time ?? '').match(/T(\d{2}):(\d{2}):(\d{2})$/);
  const updated = parseSourceUpdatedAt(x.update_time), observed = Date.parse(observedAt);
@@ -60,9 +68,9 @@ export function parseShopItem(x, shops, observedAt, now) {
   source_url: x.url, affiliate_url: x.aff_link, source_updated_at: iso(updated), observed_at: iso(observed)}};
 }
 
-export function collectShopItems(pages, {shops, now}) {
+export function collectShopItems(pages, {shops, preferredShops = new Set(), now, allowEmptySelection = false}) {
  need(Array.isArray(pages) && pages.length > 0, 'SHOP_ITEMS_EMPTY');
- const records = [], held = [], seen = new Set();
+ const held = [], seen = new Set(), byShop = new Map();
  let total_rows = 0, matched_rows = 0, duplicates = 0;
  for (const p of pages) {
   need(Array.isArray(p.rows) && p.rows.length <= 50, 'PROVIDER_PAGE_LIMIT_VIOLATION');
@@ -77,14 +85,66 @@ export function collectShopItems(pages, {shops, now}) {
    if (q.held) { held.push({reason: q.held}); continue; }
    const key = q.record.shop_id + '|' + q.record.product_id;
    if (seen.has(key)) { duplicates++; continue; }
-   seen.add(key); records.push(q.record);
-   need(records.length <= MAX_SELECTED, 'SHOP_ITEMS_SELECTION_OVERFLOW');
+   seen.add(key);
+   const items = byShop.get(q.record.shop_id) || [];
+   if (items.length >= MAX_ITEMS_PER_SHOP) { held.push({reason: 'SHOP_ITEM_CAP_REACHED'}); continue; }
+   items.push(q.record); byShop.set(q.record.shop_id, items);
   }
  }
+ // Take one item per shop per round so a quota never removes whole shops
+ // merely because another shop appeared earlier in the source.
+ const roundRobin = groups => Array.from({length: MAX_ITEMS_PER_SHOP}, (_, i) => groups.flatMap(items => items[i] ? [items[i]] : [])).flat();
+ const preferred = roundRobin([...byShop].filter(([id]) => preferredShops.has(id)).map(([, items]) => items));
+ const otherGroups = [...byShop].filter(([id]) => !preferredShops.has(id)).map(([, items]) => items);
+ const others = roundRobin(otherGroups);
+ // Aim for >=40% preferred items when available, while retaining enough
+ // distinct shops for the 20-shop goal if the slice can supply them.
+ const preferredShopCount = [...byShop.keys()].filter(id => preferredShops.has(id)).length;
+ const otherLimit = preferred.length ? Math.max(Math.floor(preferred.length * (100 - TARGET_PREFERRED_PERCENT) / TARGET_PREFERRED_PERCENT), Math.min(otherGroups.length, Math.max(0, TARGET_SHOPS - preferredShopCount))) : others.length;
+ const records = [...preferred, ...others.slice(0, Math.min(otherLimit, MAX_SELECTED - preferred.length))];
+ need(records.length <= MAX_SELECTED, 'SHOP_ITEMS_SELECTION_OVERFLOW');
+ const quotaSkipped = others.length - (records.length - preferred.length);
+ for (let i = 0; i < quotaSkipped; i++) held.push({reason: 'PREFERRED_SHARE_RESERVED'});
+ const selected_shops = new Set(records.map(r => r.shop_id)).size;
+ const preferred_items = preferred.length, preferred_percent = records.length ? preferred_items * 100 / records.length : 0;
+ const targets_met = selected_shops >= TARGET_SHOPS && preferred_percent >= TARGET_PREFERRED_PERCENT;
  // An unrelated slice can be empty and still advance the cursor. A slice
  // containing target-shop rows but no usable item must be investigated.
- need(matched_rows === 0 || records.length > 0, 'SHOP_ITEMS_NO_SELECTION');
- return {records, held, duplicates, total_rows, matched_rows, observed_at: pages.at(-1).evidence.observed_at};
+ need(allowEmptySelection || matched_rows === 0 || records.length > 0, 'SHOP_ITEMS_NO_SELECTION');
+ return {records, held, duplicates, total_rows, matched_rows, selected_shops, preferred_items, preferred_percent, targets_met, observed_at: pages.at(-1).evidence.observed_at};
+}
+
+// A contiguous slice of this catalog can belong almost entirely to one shop.
+// Spread the same GET budget over the advertised catalog; no undocumented
+// shop filter or extra per-shop request is added. Adjacent runs fill the gaps.
+export async function fetchShopItemPages(token, {shops, preferredShops, fetchImpl, now, maxPages, startPage, progress}) {
+ const pages = [], seen = new Set(), ids = new Set();
+ let page = startPage, stride = 1;
+ for (let i = 0; i < maxPages; i++) {
+  Object.assign(progress, {stop: 'FETCH_FAILED', page, source_calls: progress.source_calls + 1});
+  const url = ORIGIN + '/v1/datafeeds?domain=shopee.vn&limit=50&page=' + page;
+  const x = await rawGet(url, token, fetchImpl, now);
+  let body;
+  try { body = JSON.parse(x.text.replace(/:\s*NaN\b/g, ': null')); } catch { throw Error('SHOP_ITEMS_SOURCE_JSON_INVALID'); }
+  const e = envelope(body);
+  need(e.rows.length <= 50, 'PROVIDER_PAGE_LIMIT_VIOLATION');
+  progress.pages_fetched++;
+  if (Number.isSafeInteger(e.count) && e.count >= 0) progress.provider_count = Math.max(progress.provider_count ?? 0, e.count);
+  const signature = JSON.stringify(e.rows.map(r => [feedShopId(r), r?.product_id]));
+  if (seen.has(signature)) { progress.stop = 'REPEATED_PAGE'; break; }
+  seen.add(signature);
+  for (const r of e.rows) if (r?.product_id != null) ids.add(feedShopId(r) + '|' + r.product_id);
+  progress.unique_rows = ids.size;
+  pages.push({page, rows: e.rows, evidence: {endpoint: url, observed_at: x.observed_at}, provider_count: e.count});
+  if (i === 0 && maxPages > 1 && progress.provider_count !== null) stride = Math.max(1, Math.floor((Math.ceil(progress.provider_count / 50) - startPage + 1) / maxPages));
+  progress.scan_stride = stride;
+  if (e.rows.length < 50) { progress.stop = 'SHORT_PAGE'; break; }
+  if (progress.provider_count !== null && page * 50 >= progress.provider_count) { progress.stop = 'PROVIDER_COUNT_REACHED'; break; }
+  if (collectShopItems(pages, {shops, preferredShops, now: now(), allowEmptySelection: true}).targets_met) { progress.stop = 'COVERAGE_TARGET_REACHED'; break; }
+  progress.stop = 'PAGE_CAP_REACHED';
+  page += stride;
+ }
+ return {pages, stop: progress.stop};
 }
 
 function* batches(records) {
@@ -99,30 +159,48 @@ function* batches(records) {
 }
 
 export async function runShopItemsJob(options = {}, {fetchImpl = (...args) => globalThis.fetch(...args), now = Date.now, env = process.env, query: injectedQuery} = {}) {
+ const progress = {stop: 'NOT_STARTED', page: 0, pages_fetched: 0, source_calls: 0, unique_rows: 0, provider_count: null, scan_stride: 1};
  try {
   const requested_at = iso(now()), maxPages = options.maxPages ?? DEFAULT_MAX_PAGES;
   need(positive(maxPages) && maxPages <= 100 && (options.startPage === undefined || (positive(options.startPage) && options.startPage < Number.MAX_SAFE_INTEGER - 100)), 'ARGUMENTS_INVALID');
   need(!(options.execute && options.shopsFile), 'SHOP_ITEMS_OFFLINE_EXECUTE_FORBIDDEN');
   const query = options.shopsFile ? null : injectedQuery || d1Client(env, fetchImpl);
-  const ids = options.shopsFile ? JSON.parse(await readFile(options.shopsFile, 'utf8')) : (await query(`SELECT DISTINCT shop_id FROM coupon_feed_shopee
+  const targets = options.shopsFile ? JSON.parse(await readFile(options.shopsFile, 'utf8')) : (await query(`SELECT shop_id,
+   MAX(CASE WHEN lower(title) LIKE '%official%' OR lower(title) LIKE '%mall%' THEN 1 ELSE 0 END) AS preferred
+   FROM coupon_feed_shopee
    WHERE merchant = 'shopee' AND scope = 'shop' AND length(trim(code)) > 0
    AND julianday(observed_at) BETWEEN julianday(?) - 3 AND julianday(?)
-   AND ((expiry_known = 0 AND expires_at IS NULL) OR julianday(expires_at) > julianday(?))`, [requested_at, requested_at, requested_at])).results.map(r => r.shop_id);
-  need(Array.isArray(ids) && ids.every(id => shopId(id)), 'SHOP_ITEMS_SHOPS_INVALID');
-  const shops = new Set(ids.map(shopId));
+   AND ((expiry_known = 0 AND expires_at IS NULL) OR julianday(expires_at) > julianday(?))
+   GROUP BY shop_id ORDER BY preferred DESC, shop_id`, [requested_at, requested_at, requested_at])).results;
+  need(Array.isArray(targets) && targets.every(r => shopId(typeof r === 'object' && r !== null ? r.shop_id : r)), 'SHOP_ITEMS_SHOPS_INVALID');
+  const shops = new Set(), preferredShops = new Set();
+  for (const target of targets) {
+   const object = typeof target === 'object' && target !== null;
+   const id = shopId(object ? target.shop_id : target); shops.add(id);
+   if (object && (options.shopsFile ? /official|mall/i.test(target.title || '') : target.preferred === 1)) preferredShops.add(id);
+  }
   need(shops.size > 0, 'SHOP_ITEMS_NO_SHOPS');
   const recent = query ? (await query('SELECT * FROM shopee_shop_items_runs ORDER BY rowid DESC LIMIT 1')).results : [];
   const parentRun = recent[0]?.run_id ?? null, startPage = options.startPage ?? recent[0]?.next_page ?? 1;
   let fetched;
   if (options.pagesOverride) fetched = options.pagesOverride;
   else if (options.feedFile) fetched = JSON.parse(await readFile(options.feedFile, 'utf8'));
-  else fetched = await fetchDealPages(await readToken(options.envFile), {domain: 'shopee.vn', fetchImpl, now, maxPages, startPage});
-  need(['SHORT_PAGE', 'PROVIDER_COUNT_REACHED', 'PAGE_CAP_REACHED'].includes(fetched.stop), 'SHOP_ITEMS_FETCH_INCOMPLETE');
+  else fetched = await fetchShopItemPages(await readToken(options.envFile), {shops, preferredShops, fetchImpl, now, maxPages, startPage, progress});
+  progress.stop = ['SHORT_PAGE', 'PROVIDER_COUNT_REACHED', 'PAGE_CAP_REACHED', 'COVERAGE_TARGET_REACHED', 'REPEATED_PAGE'].includes(fetched.stop) ? fetched.stop : 'UNKNOWN_STOP';
   const received_at = iso(now()), pages = fetched.pages;
-  need(Array.isArray(pages) && pages.length > 0 && pages.length <= maxPages && pages.every((p, i) => p.page >= startPage && p.page < startPage + maxPages && (i === 0 || p.page > pages[i - 1].page)), 'SHOP_ITEMS_PAGES_INVALID');
-  const feed = collectShopItems(pages, {shops, now: now()});
+  need(Array.isArray(pages) && pages.length > 0 && pages.length <= maxPages && pages.every((p, i) => positive(p.page) && (i === 0 ? p.page === startPage : p.page > pages[i - 1].page)), 'SHOP_ITEMS_PAGES_INVALID');
+  if (options.pagesOverride || options.feedFile) {
+   progress.pages_fetched = pages.length; progress.page = pages.at(-1).page;
+   progress.unique_rows = new Set(pages.flatMap(p => p.rows.map(r => feedShopId(r) + '|' + r?.product_id))).size;
+   const counts = pages.map(p => p.provider_count).filter(n => Number.isSafeInteger(n) && n >= 0);
+   progress.provider_count = counts.length ? Math.max(...counts) : null;
+   progress.scan_stride = pages.length > 1 ? pages[1].page - pages[0].page : 1;
+  }
+  need(['SHORT_PAGE', 'PROVIDER_COUNT_REACHED', 'PAGE_CAP_REACHED', 'COVERAGE_TARGET_REACHED'].includes(progress.stop), 'SHOP_ITEMS_FETCH_INCOMPLETE');
+  const feed = collectShopItems(pages, {shops, preferredShops, now: now()});
+  need(progress.stop !== 'COVERAGE_TARGET_REACHED' || feed.targets_met, 'SHOP_ITEMS_FETCH_INCOMPLETE');
   need(feed.total_rows > 0 || startPage > 1, 'SHOP_ITEMS_EMPTY');
-  const nextPage = fetched.stop === 'PAGE_CAP_REACHED' ? pages.at(-1).page + 1 : 1;
+  const nextPage = progress.scan_stride > 1 ? startPage + 1 : ['PAGE_CAP_REACHED', 'COVERAGE_TARGET_REACHED'].includes(progress.stop) ? pages.at(-1).page + 1 : 1;
   // Compare like scan windows: disjoint rotating slices naturally contain
   // different shops. Comparing their selected counts would freeze rotation.
   const history = query ? (await query('SELECT total_rows, selected_rows FROM shopee_shop_items_runs WHERE start_page = ? AND max_pages = ? ORDER BY rowid DESC LIMIT 7', [startPage, maxPages])).results : [];
@@ -130,7 +208,10 @@ export async function runShopItemsJob(options = {}, {fetchImpl = (...args) => gl
    need(feed.total_rows * 2 >= Math.max(...history.map(r => r.total_rows)), 'SHOP_ITEMS_ROWS_BELOW_HALF');
    need(feed.records.length * 2 >= Math.max(...history.map(r => r.selected_rows)), 'SHOP_ITEMS_SELECTED_ROWS_BELOW_HALF');
   }
-  const summary = {total_rows: feed.total_rows, matched_rows: feed.matched_rows, records: feed.records.length, held: feed.held.length, duplicates: feed.duplicates, shops: shops.size, start_page: startPage, next_page: nextPage, observed_at: feed.observed_at};
+  const coverage_reason = feed.targets_met ? 'TARGET_REACHED' : feed.selected_shops < TARGET_SHOPS ? 'FEWER_THAN_20_SHOPS' : 'PREFERRED_SHARE_BELOW_40';
+  const summary = {total_rows: feed.total_rows, matched_rows: feed.matched_rows, records: feed.records.length, held: feed.held.length, duplicates: feed.duplicates, shops: shops.size,
+   preferred_shops: preferredShops.size, selected_shops: feed.selected_shops, preferred_items: feed.preferred_items, preferred_percent: feed.preferred_percent,
+   targets_met: feed.targets_met, coverage_reason, start_page: startPage, next_page: nextPage, observed_at: feed.observed_at, ...progress};
   if (!options.execute) return {status: 'DRY_RUN', ...summary, writes: 0};
   const runId = randomUUID();
   let batchCount = 0;
@@ -140,10 +221,10 @@ export async function runShopItemsJob(options = {}, {fetchImpl = (...args) => gl
   return {status: 'PUBLISHED', ...summary};
  } catch (error) {
   // Never echo arbitrary fetch/file/JSON errors, which may contain secrets.
-  const known = /^(?:SHOP_ITEMS_(?:EMPTY|NO_SHOPS|SHOPS_INVALID|OFFLINE_EXECUTE_FORBIDDEN|EVIDENCE_INVALID|NO_SELECTION|SELECTION_OVERFLOW|ITEM_TOO_LARGE|FETCH_INCOMPLETE|PAGES_INVALID|ROWS_BELOW_HALF|SELECTED_ROWS_BELOW_HALF)|DEAL_SOURCE_(?:FORBIDDEN_403|HTTP_FAILED|CONTENT_TYPE_INVALID|MAX_BYTES|ORIGIN_REJECTED)|ACCESSTRADE_(?:ENV_FILE_REQUIRED|API_TOKEN_MISSING)|D1_(?:CONFIG_REQUIRED|REQUEST_FAILED)|ENVELOPE_REJECTED|PROVIDER_PAGE_LIMIT_VIOLATION|ARGUMENTS_INVALID)$/;
+  const known = /^(?:SHOP_ITEMS_(?:EMPTY|NO_SHOPS|SHOPS_INVALID|OFFLINE_EXECUTE_FORBIDDEN|EVIDENCE_INVALID|NO_SELECTION|SELECTION_OVERFLOW|ITEM_TOO_LARGE|FETCH_INCOMPLETE|PAGES_INVALID|SOURCE_JSON_INVALID|ROWS_BELOW_HALF|SELECTED_ROWS_BELOW_HALF)|DEAL_SOURCE_(?:FORBIDDEN_403|HTTP_FAILED|CONTENT_TYPE_INVALID|MAX_BYTES|ORIGIN_REJECTED)|ACCESSTRADE_(?:ENV_FILE_REQUIRED|API_TOKEN_MISSING)|D1_(?:CONFIG_REQUIRED|REQUEST_FAILED)|ENVELOPE_REJECTED|PROVIDER_PAGE_LIMIT_VIOLATION|ARGUMENTS_INVALID)$/;
   // Name and code frame only: never the message, which can carry secrets.
   const frame = String(error?.stack || '').split('\n')[1]?.match(/([\w-]+\.m?js:\d+)/)?.[1] ?? 'unknown';
-  return {status: 'HELD', reason: known.test(error?.message || '') ? error.message : 'SHOP_ITEMS_JOB_FAILED', error: String(error?.name || 'Error').replace(/[^A-Za-z]/g, ''), at: frame, records: 0};
+  return {status: 'HELD', reason: known.test(error?.message || '') ? error.message : 'SHOP_ITEMS_JOB_FAILED', error: String(error?.name || 'Error').replace(/[^A-Za-z]/g, ''), at: frame, records: 0, ...progress};
  }
 }
 

@@ -2,7 +2,7 @@ import assert from 'node:assert/strict';
 import {readFile, writeFile, mkdtemp, rm} from 'node:fs/promises';
 import {DatabaseSync} from 'node:sqlite';
 import {randomUUID} from 'node:crypto';
-import {argumentsFor, collectShopItems, parseShopItem, runShopItemsJob} from '../scripts/shopee-shop-items-job.mjs';
+import {argumentsFor, collectShopItems, parseShopItem, runShopItemsJob, DEFAULT_MAX_PAGES, MAX_ITEMS_PER_SHOP} from '../scripts/shopee-shop-items-job.mjs';
 
 const NOW = Date.parse('2026-11-01T03:00:00Z'), observed = new Date(NOW).toISOString();
 const shops = new Set(['778899']);
@@ -27,10 +27,10 @@ export async function testShopeeShopItems() {
  function setup() {
   const db = new DatabaseSync(':memory:'); db.exec(schema); databases.push(db);
   const coupon = (id, shop, extra = {}) => {
-   const c = {id, shop, merchant: 'shopee', scope: 'shop', code: 'MA-MAU', observed,
+   const c = {id, shop, merchant: 'shopee', title: 'Mã mẫu', scope: 'shop', code: 'MA-MAU', observed,
     expires: '2026-11-02T03:00:00.000Z', known: 1, ...extra};
    db.prepare(`INSERT INTO coupon_feed_shopee (id, code, merchant, title, scope, shop_id, observed_at, expires_at, expiry_known, run_id)
-    VALUES (?, ?, ?, 'Mã mẫu', ?, ?, ?, ?, ?, 'fixture')`).run(c.id, c.code, c.merchant, c.scope, c.shop, c.observed, c.expires, c.known);
+    VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, 'fixture')`).run(c.id, c.code, c.merchant, c.title, c.scope, c.shop, c.observed, c.expires, c.known);
   };
   coupon('valid', '778899'); coupon('duplicate-shop', '778899');
   coupon('expired', '111', {expires: '2026-10-31T00:00:00.000Z'});
@@ -72,10 +72,39 @@ export async function testShopeeShopItems() {
    [{update_time: '31-10-2026T24:00:00'}, 'SOURCE_UPDATED_AT_INVALID']
   ]) assert.equal(parseShopItem(row('1', patch), shops, observed, NOW).held, reason);
   assert.ok(parseShopItem(row('1', {update_time: '29-10-2026T10:00:00'}), shops, observed, NOW).record, 'exactly 3 days is allowed');
+  for (const price of [100000, '100000', 3000000, '3000000']) assert.ok(parseShopItem(row('price', {price}), shops, observed, NOW).record, 'inclusive price bounds');
+  for (const price of [99999, 3000001]) assert.equal(parseShopItem(row('price', {price}), shops, observed, NOW).held, 'PRICE_OUT_OF_RANGE');
+  for (const term of ['thanh lý', 'XẢ KHO', 'thay thế', 'tương thích', 'hàng loại', 'sticker', 'Hashtag', 'thanh-ly', 'xa kho', 'thanh <b>lý</b>', 'stickers', 'hashtag123', 'tương thích'.normalize('NFD')]) {
+   assert.equal(parseShopItem(row('name', {name: 'Món mẫu ' + term}), shops, observed, NOW).held, 'NAME_EXCLUDED', term);
+  }
+  assert.equal(parseShopItem(row('long-name', {name: 'Món '.repeat(300) + 'thanh lý'}), shops, observed, NOW).held, 'NAME_EXCLUDED', 'filter the full source name before truncation');
   const collected = collectShopItems([page([row(), row(), row('other', {shop_id: 999}), row('bad', {price: -1})])], {shops, now: NOW});
   assert.equal(collected.records.length, 1); assert.equal(collected.duplicates, 1);
   assert.equal(collected.total_rows, 4); assert.equal(collected.matched_rows, 3); assert.equal(collected.held.length, 1);
   assert.throws(() => collectShopItems([page([row()], 1, '2030-01-01T00:00:00Z')], {shops, now: NOW}), /EVIDENCE_INVALID/);
+
+  const capped = collectShopItems([page(Array.from({length: 50}, (_, i) => row('cap-' + i))), page([row('cap-last'), row('cap-0')], 2)], {shops, now: NOW});
+  assert.equal(capped.records.length, MAX_ITEMS_PER_SHOP, 'cap applies across all pages, after validation and deduplication');
+  assert.equal(capped.duplicates, 1); assert.equal(capped.held.filter(h => h.reason === 'SHOP_ITEM_CAP_REACHED').length, 21);
+  const multiShopRows = Array.from({length: 100}, (_, i) => row('diverse-' + i, {shop_id: String(900000 + Math.floor(i / 5))}));
+  const multiShops = new Set(multiShopRows.map(r => r.shop_id)), preferredShops = new Set([...multiShops].slice(-8));
+  const balanced = collectShopItems([page(multiShopRows.slice(0, 50)), page(multiShopRows.slice(50), 2)], {shops: multiShops, preferredShops, now: NOW});
+  assert.equal(balanced.selected_shops, 20); assert.equal(balanced.preferred_items, 40); assert.equal(balanced.preferred_percent, 40); assert.equal(balanced.targets_met, true);
+  assert.ok(balanced.records.slice(0, 40).every(r => preferredShops.has(r.shop_id)), 'preferred items lead even when the source lists them last');
+  const sparseOfficial = collectShopItems([page(multiShopRows.filter((r, i) => !preferredShops.has(r.shop_id) || i === 99).slice(0, 50)), page(multiShopRows.filter((r, i) => !preferredShops.has(r.shop_id) || i === 99).slice(50), 2)], {shops: multiShops, preferredShops, now: NOW});
+  assert.equal(sparseOfficial.preferred_items, 1); assert.equal(sparseOfficial.selected_shops, 13); assert.equal(sparseOfficial.targets_met, false, 'missing supply is visible, never invented');
+
+  const preference = setup();
+  preference.coupon('official', '900001', {title: 'Mã Shop OfFiCiAl'});
+  preference.coupon('mall', '900002', {title: 'Ưu đãi Shopee MALL'});
+  preference.coupon('ordinary-duplicate', '900001');
+  preference.coupon('expired-official', '778899', {title: 'Official', expires: '2026-10-31T00:00:00.000Z'});
+  preference.coupon('expired-mall', '900003', {title: 'Mall', expires: '2026-10-31T00:00:00.000Z'});
+  const preferenceResult = await run(preference, {execute: true, pagesOverride: feed([row(), row('mall', {shop_id: '900002'}), row('official', {shop_id: '900001'}), row('expired', {shop_id: '900003'})])});
+  assert.equal(preferenceResult.status, 'PUBLISHED'); assert.equal(preferenceResult.preferred_shops, 2); assert.equal(preferenceResult.preferred_items, 2);
+  assert.equal(preferenceResult.records, 3); assert.equal(preferenceResult.selected_shops, 3); assert.equal(preferenceResult.targets_met, false);
+  assert.equal(preferenceResult.coverage_reason, 'FEWER_THAN_20_SHOPS');
+  assert.equal(preference.db.prepare("SELECT COUNT(*) n FROM shopee_shop_items WHERE shop_id = '900003'").get().n, 0);
 
   const s = setup();
   const options = {pagesOverride: feed([row(), ...['111', '222', '333', '444', '555'].map(id => row(id, {shop_id: id}))])};
@@ -207,7 +236,58 @@ export async function testShopeeShopItems() {
   };
   assert.equal((await run(networkRotation, {execute: true, envFile, maxPages: 1}, {fetchImpl: paginated})).next_page, 2);
   assert.equal((await run(networkRotation, {execute: true, envFile, maxPages: 1}, {fetchImpl: paginated})).next_page, 1);
-  assert.deepEqual(visited, [1, 2]); assert.equal(count(networkRotation.db, 'shopee_shop_items'), 51);
+  assert.deepEqual(visited, [1, 2]); assert.equal(count(networkRotation.db, 'shopee_shop_items'), 31, '30 per shop per run; unseen historical items survive');
+
+  // Twenty shops spread across a clustered catalog, without extra GETs.
+  const spread = setup(), spreadPages = [];
+  for (let i = 0; i < 20; i++) spread.coupon('spread-' + i, String(900000 + i), {title: i >= 12 ? (i % 2 ? 'Shop Official' : 'Shopee Mall') : 'Mã shop mẫu'});
+  const spreadTransport = async url => {
+   const n = Number(new URL(url).searchParams.get('page')), i = spreadPages.length % 20;
+   spreadPages.push(n);
+   return response(Array.from({length: 50}, (_, j) => row('spread-' + n + '-' + j, {shop_id: String(900000 + i)})), 20000);
+  };
+  const spreadRun = await run(spread, {execute: true, envFile}, {fetchImpl: spreadTransport});
+  assert.equal(spreadRun.status, 'PUBLISHED', JSON.stringify(spreadRun));
+  assert.equal(spreadRun.selected_shops, 20); assert.equal(spreadRun.records, 600); assert.equal(spreadRun.preferred_percent, 40);
+  assert.equal(spreadRun.targets_met, true); assert.equal(spreadRun.stop, 'COVERAGE_TARGET_REACHED');
+  assert.equal(spreadRun.pages_fetched, 20); assert.equal(spreadRun.source_calls, DEFAULT_MAX_PAGES); assert.equal(spreadRun.unique_rows, 1000);
+  assert.equal(spreadRun.provider_count, 20000); assert.equal(spreadRun.scan_stride, 20); assert.equal(spreadRun.next_page, 2);
+  assert.deepEqual(spreadPages, Array.from({length: 20}, (_, i) => 1 + 20 * i));
+  assert.equal(spread.db.prepare('SELECT MAX(n) n FROM (SELECT COUNT(*) n FROM shopee_shop_items GROUP BY shop_id)').get().n, 30);
+  const nextSpread = await run(spread, {envFile}, {fetchImpl: spreadTransport});
+  assert.equal(nextSpread.start_page, 2); assert.equal(spreadPages[20], 2); assert.equal(spreadPages.length, 40, 'next run fills a different sampling window with the same budget');
+
+  const early = setup();
+  for (const id of multiShops) early.coupon('early-' + id, id, {title: preferredShops.has(id) ? 'Official' : 'Mã shop mẫu'});
+  let earlyCalls = 0;
+  const enough = await run(early, {envFile}, {fetchImpl: async () => response(multiShopRows.slice(earlyCalls++ * 50, earlyCalls * 50), 1000)});
+  assert.equal(enough.stop, 'COVERAGE_TARGET_REACHED'); assert.equal(earlyCalls, 2); assert.equal(enough.next_page, 3);
+  assert.equal(enough.selected_shops, 20); assert.equal(enough.preferred_percent, 40);
+  const noPreferred = setup();
+  for (const id of multiShops) noPreferred.coupon('plain-' + id, id);
+  let plainCalls = 0;
+  const endByCount = await run(noPreferred, {envFile}, {fetchImpl: async () => response(multiShopRows.slice(plainCalls++ * 50, plainCalls * 50), 100)});
+  assert.equal(endByCount.stop, 'PROVIDER_COUNT_REACHED'); assert.equal(plainCalls, 2, 'do not request page 3 once the provider count is reached');
+  assert.equal(endByCount.selected_shops, 20); assert.equal(endByCount.targets_met, false); assert.equal(endByCount.coverage_reason, 'PREFERRED_SHARE_BELOW_40');
+  const budget = setup(); let budgetCalls = 0;
+  const cappedBudget = await run(budget, {envFile}, {fetchImpl: async () => {
+   budgetCalls++;
+   return response(Array.from({length: 50}, (_, i) => row('budget-' + budgetCalls + '-' + i, {shop_id: 999 + budgetCalls})), 20000);
+  }});
+  assert.equal(cappedBudget.stop, 'PAGE_CAP_REACHED'); assert.equal(budgetCalls, 20); assert.equal(cappedBudget.records, 0);
+  assert.equal(cappedBudget.targets_met, false); assert.equal(cappedBudget.coverage_reason, 'FEWER_THAN_20_SHOPS');
+  const missingCount = setup(); let missingCountCalls = 0;
+  const noCount = await run(missingCount, {envFile}, {fetchImpl: async url => {
+   assert.equal(Number(new URL(url).searchParams.get('page')), ++missingCountCalls, 'without a count, keep sequential paging');
+   return response(missingCountCalls === 1 ? Array.from({length: 50}, (_, i) => row('no-count-' + i)) : [row('no-count-last')]);
+  }});
+  assert.equal(noCount.stop, 'SHORT_PAGE'); assert.equal(noCount.provider_count, null); assert.equal(noCount.source_calls, 2);
+  let badJsonCalls = 0;
+  const badJson = await run(setup(), {execute: true, envFile}, {fetchImpl: async () => ++badJsonCalls === 1 ? response(Array.from({length: 50}, (_, i) => row('json-' + i)), 1000) : {status: 200, headers: new Headers({'content-type': 'application/json'}), async text() { return '{broken'; }}});
+  assert.equal(badJson.reason, 'SHOP_ITEMS_SOURCE_JSON_INVALID'); assert.equal(badJson.stop, 'FETCH_FAILED');
+  assert.equal(badJson.source_calls, 2); assert.equal(badJson.pages_fetched, 1); assert.equal(badJson.page, 2); assert.equal(badJson.unique_rows, 50);
+  assert.equal(partial.stop, 'FETCH_FAILED'); assert.equal(partial.page, 11); assert.equal(partial.source_calls, 2); assert.equal(partial.pages_fetched, 1);
+  assert.equal(repeated.stop, 'REPEATED_PAGE'); assert.equal(repeated.pages_fetched, 2);
 
   // A coupon can expire while batches are being written; final SQL rechecks.
   const expiresDuringWrite = setup();
@@ -222,6 +302,9 @@ export async function testShopeeShopItems() {
   const feedFile = dir + '/feed.json', shopsFile = dir + '/shops.json';
   await writeFile(feedFile, JSON.stringify(feed([row()]))); await writeFile(shopsFile, JSON.stringify(['778899']));
   assert.equal((await runShopItemsJob({feedFile, shopsFile}, {now: () => NOW, env: {}})).status, 'DRY_RUN');
+  await writeFile(shopsFile, JSON.stringify([{shop_id: '778899', title: 'Shop Official'}]));
+  const offlinePreferred = await runShopItemsJob({feedFile, shopsFile}, {now: () => NOW, env: {}});
+  assert.equal(offlinePreferred.preferred_items, 1); assert.equal(offlinePreferred.preferred_percent, 100); assert.equal(offlinePreferred.source_calls, 0);
   assert.equal((await runShopItemsJob({execute: true, feedFile, shopsFile}, {now: () => NOW})).reason, 'SHOP_ITEMS_OFFLINE_EXECUTE_FORBIDDEN');
   assert.equal(argumentsFor([]).execute, undefined); assert.equal(argumentsFor(['--dry-run']).execute, false);
   assert.equal(argumentsFor(['--execute']).execute, true);
@@ -231,5 +314,5 @@ export async function testShopeeShopItems() {
   for (const db of databases) db.close();
   if (dir) await rm(dir, {recursive: true, force: true});
  }
- console.log('PASS: Shopee shop items — shop matching, true price/deep link, freshness, rotation, selected-row fuse, atomic publish, moving clock, offline/no network.');
+ console.log('PASS: Shopee shop items — Official/Mall priority, 20 shops/40% fixture, 30/shop cap, name/price filters, bounded spread/early stop, stop diagnostics, freshness, rotation, fuse, atomic publish, offline/no network.');
 }
