@@ -1,5 +1,33 @@
 # jayt-data
 
+Job báo cáo doanh thu AccessTrade V2-73 (chỉ xây, chưa chạy thật):
+
+- `scripts/revenue-job.mjs` dự kiến đọc `GET https://api.accesstrade.vn/v1/transactions` với `since`, `until` dạng ISO UTC, `limit=50`, `page` từ 1. Khoảng đọc gồm 7 ngày lịch Việt Nam: 00:00 sáu ngày trước đến giờ bắt đầu lượt; hôm nay là số tạm tính đến giờ đó. **Endpoint, tên tham số, ý nghĩa thời gian và hình dạng dữ liệu chưa được kiểm bằng API thật.** Mẫu trong `test/revenue.mjs` hoàn toàn giả lập, không phải số doanh thu thật. Không cần bật cờ đếm bấm trên web; không nối Worker, không tạo lịch.
+- Hợp đồng phòng thủ hiện nhận `{data: [...], count?: số_nguyên, total_page?: số_nguyên}` hoặc `{data: {data: [...], count?: số_nguyên, total_page?: số_nguyên}}`; `total` có thể thay `count`. Tổng có mặt phải nhất quán, đúng số giao dịch duy nhất cuối lượt. Mỗi dòng cần `id` hoặc `transaction_id` (nếu có cả hai phải trùng), `order_id`, `merchant`, `campaign_id`, `transaction_time` ISO có múi giờ, `order_value`, `commission`, `currency="VND"`, `status`. Mã là chuỗi chữ/số và `_.:-` hoặc số nguyên an toàn; không suy sàn từ tên chiến dịch. Trạng thái giữ nguyên mã nguồn (kể cả `0`), chưa diễn giải thành đã duyệt hay đã trả tiền.
+- Chỉ nhận một giao dịch cho mỗi đơn trong một sàn. Dòng trùng cùng mã và cùng nội dung được bỏ qua; nội dung mâu thuẫn hoặc nhiều mã giao dịch cho cùng đơn thì HELD (`REVENUE_DUPLICATE_CONFLICT`, `REVENUE_ORDER_AMBIGUOUS`), tránh cộng lặp giá trị toàn đơn. Nếu nguồn thực tế trả từng sản phẩm, cần xác minh ý nghĩa số tiền rồi sửa bộ đọc trước khi dùng. Số tiền phải không âm, tối đa hai chữ số thập phân, không dấu phân cách; thiếu tiền/đơn vị tiền/ngày/sàn/chiến dịch/trạng thái thì giữ cả lượt, không mặc định thành 0. Không nhận ngày thiếu múi giờ hoặc ngoài khoảng yêu cầu.
+- `revenue_daily` cộng theo `(day, merchant, campaign_id, status)`: số đơn, giá trị đơn và hoa hồng. Tính tổng bằng số nguyên phần trăm đồng (`order_value_minor`, `commission_minor`); cột `order_value_vnd`, `commission_vnd` chia 100 để đọc báo cáo. Không đồng nhất tổng hoa hồng mọi trạng thái với tiền đã nhận. `observed_at`, `source_url` và `run_id` chỉ nguồn và giờ kiểm. Kết quả dry-run in chính các nhóm tổng hợp, không in mã đơn hay thông tin khách.
+- Áp phần bổ sung V2-73 của `schema.sql` trước khi dùng `--execute`: `revenue_daily`, `revenue_stage`, `revenue_runs` và trigger `publish_revenue`. Ghi lô chỉ chứa số tổng hợp, tối đa 100 nhóm/khoảng 48 KiB. Chốt cuối thay nguyên khoảng 7 ngày trong một giao dịch, gồm xóa nhóm trạng thái cũ; chạy lại không cộng chồng. Nguồn trả rỗng hợp lệ, hoàn tất phân trang thì xóa nhóm trong khoảng đó; ngày cũ ngoài khoảng được giữ. Thay đổi trạng thái của đơn hơn 7 ngày tuổi không được cập nhật bởi job này. Lượt cũ hoặc lượt đồng thời dùng cùng lượt cha bị chặn. Lỗi lô/chốt giữ nguyên báo cáo trước; lô tổng hợp chưa chốt có thể còn trong bảng tạm. Không lưu mã giao dịch, mã đơn, mã khách, tên hay số điện thoại vào D1/log; mã giao dịch/đơn chỉ ở bộ nhớ để chống trùng.
+- Phân trang dừng khi hết trang hoặc đủ tổng nguồn; tối đa 200 trang. Thiếu trang, chạm trần, lặp trang, tổng thay đổi, JSON lạ đều HELD, không chốt một phần. 403 có mã riêng `REVENUE_SOURCE_FORBIDDEN_403`; dạng không nhận biết là `REVENUE_SOURCE_SHAPE_UNKNOWN`; các trường sai có mã `REVENUE_*` cụ thể. HELD thoát 1; lỗi vận chuyển chỉ in mã cố định, không in body/token. Không tự thử lại.
+- Token đọc bằng `readToken()` của job coupon: biến `ACCESSTRADE_ENV_FILE` trỏ tới file bí mật ngoài repo có dòng `ACCESSTRADE_API_TOKEN=...`; không truyền token qua dòng lệnh, không lưu vào repo. Mặc định và `--dry-run` đều không đọc/ghi D1, nhưng chạy CLI vẫn gọi AccessTrade thật. Chỉ dùng `--execute` khi được phép ghi; cấu hình D1 qua `CLOUDFLARE_ACCOUNT_ID`, `CLOUDFLARE_DATABASE_ID`, `CLOUDFLARE_API_TOKEN_V3`. Không ghép hai cờ, không tự áp schema hay deploy. Chưa gọi API/D1 thật trong mục này; cần đối chiếu hợp đồng nguồn trước khi vận hành.
+
+Kiểm thử hoàn toàn cục bộ, đã chặn mạng thật trong bộ chạy:
+
+```powershell
+node --check scripts/revenue-job.mjs
+node --check test/revenue.mjs
+node --check test/run.mjs
+node test/run.mjs
+```
+
+Sau khi xác minh nguồn và có quyền đọc, lệnh kiểm tra (có gọi mạng, chưa chạy trong mục này): `node scripts/revenue-job.mjs --dry-run`, với `ACCESSTRADE_ENV_FILE` đã được đặt tới file bí mật. Báo cáo chỉ dùng dữ liệu AccessTrade, không suy từ số bấm hay dữ liệu tiếp thị.
+
+Ví dụ truy vấn nội bộ (chỉ đọc, các trạng thái vẫn tách riêng):
+
+```sql
+SELECT day, merchant, campaign_id, status, orders, order_value_vnd, commission_vnd, observed_at
+FROM revenue_daily ORDER BY day DESC, merchant, campaign_id, status;
+```
+
 Worker kéo dữ liệu chỉ đọc cho jayt43.com. Xem mục V2-20 trong v2\BACKLOG.md.
 reference/ là mã gốc để đối chiếu; test/fixtures/ cắt từ lần kéo chỉ đọc 30/10.
 

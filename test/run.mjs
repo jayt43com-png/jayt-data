@@ -12,6 +12,7 @@ import {testPriceFeed} from './price-feed.mjs';
 import {testCouponFeed} from './coupon-feed.mjs';
 import {testDealFeed} from './deal-feed.mjs';
 import {testShopeeShopItems} from './shopee-shop-items.mjs';
+import {testRevenue} from './revenue.mjs';
 
 // No real transport is available, even if an injection is accidentally omitted.
 globalThis.fetch = () => { throw Error('REAL_NETWORK_FORBIDDEN'); };
@@ -19,6 +20,7 @@ await testPriceFeed();
 await testCouponFeed();
 await testDealFeed();
 await testShopeeShopItems();
+await testRevenue();
 const require = createRequire(import.meta.url);
 const reference = require('../reference/normalize.cjs');
 const {project, recordReason} = require('../reference/voucher-superhub-r24.js');

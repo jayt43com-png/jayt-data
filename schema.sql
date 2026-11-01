@@ -472,3 +472,78 @@ CREATE TRIGGER IF NOT EXISTS publish_shopee_shop_items AFTER INSERT ON shopee_sh
  DELETE FROM shopee_shop_items WHERE julianday(source_updated_at) < julianday(NEW.published_at) - 3;
  DELETE FROM shopee_shop_items_stage WHERE run_id = NEW.run_id;
 END;
+
+-- V2-73: private AccessTrade revenue. Only aggregates ever reach D1.
+-- Money is exact integer hundredths of VND; derived VND columns ease reporting.
+CREATE TABLE IF NOT EXISTS revenue_daily (
+ day TEXT NOT NULL CHECK (date(day) IS NOT NULL AND date(day) = day),
+ merchant TEXT NOT NULL CHECK (length(merchant) BETWEEN 1 AND 120),
+ campaign_id TEXT NOT NULL CHECK (length(campaign_id) BETWEEN 1 AND 120),
+ status TEXT NOT NULL CHECK (length(status) BETWEEN 1 AND 120),
+ orders INTEGER NOT NULL CHECK (typeof(orders) = 'integer' AND orders > 0),
+ order_value_minor INTEGER NOT NULL CHECK (typeof(order_value_minor) = 'integer' AND order_value_minor BETWEEN 0 AND 9007199254740991),
+ commission_minor INTEGER NOT NULL CHECK (typeof(commission_minor) = 'integer' AND commission_minor BETWEEN 0 AND 9007199254740991),
+ order_value_vnd REAL GENERATED ALWAYS AS (order_value_minor / 100.0) VIRTUAL,
+ commission_vnd REAL GENERATED ALWAYS AS (commission_minor / 100.0) VIRTUAL,
+ observed_at TEXT NOT NULL,
+ source_url TEXT NOT NULL CHECK (source_url = 'https://api.accesstrade.vn/v1/transactions'),
+ run_id TEXT NOT NULL,
+ PRIMARY KEY (day, merchant, campaign_id, status)
+);
+
+CREATE TABLE IF NOT EXISTS revenue_stage (
+ run_id TEXT NOT NULL,
+ batch_no INTEGER NOT NULL CHECK (batch_no >= 0),
+ payload TEXT NOT NULL CHECK (json_valid(payload) AND json_type(payload) = 'array'),
+ PRIMARY KEY (run_id, batch_no)
+);
+
+CREATE TABLE IF NOT EXISTS revenue_runs (
+ run_id TEXT PRIMARY KEY,
+ parent_run_id TEXT,
+ requested_at TEXT NOT NULL,
+ received_at TEXT NOT NULL,
+ observed_at TEXT NOT NULL,
+ published_at TEXT NOT NULL,
+ from_day TEXT NOT NULL,
+ to_day TEXT NOT NULL,
+ total_orders INTEGER NOT NULL CHECK (total_orders >= 0),
+ aggregate_rows INTEGER NOT NULL CHECK (aggregate_rows >= 0),
+ batches INTEGER NOT NULL CHECK (batches >= 0),
+ source_url TEXT NOT NULL CHECK (source_url = 'https://api.accesstrade.vn/v1/transactions'),
+ CHECK (date(from_day) IS NOT NULL AND date(to_day) IS NOT NULL
+  AND date(from_day) = from_day AND date(to_day) = to_day
+  AND julianday(to_day) - julianday(from_day) = 6),
+ CHECK (julianday(requested_at) IS NOT NULL AND julianday(observed_at) IS NOT NULL
+  AND julianday(received_at) IS NOT NULL AND julianday(published_at) IS NOT NULL
+  AND requested_at <= observed_at AND observed_at <= received_at AND received_at <= published_at)
+);
+
+CREATE TRIGGER IF NOT EXISTS publish_revenue AFTER INSERT ON revenue_runs BEGIN
+ SELECT CASE WHEN NEW.parent_run_id IS NOT (SELECT run_id FROM revenue_runs
+  WHERE run_id != NEW.run_id ORDER BY rowid DESC LIMIT 1)
+  OR NEW.requested_at < COALESCE((SELECT requested_at FROM revenue_runs
+   WHERE run_id != NEW.run_id ORDER BY rowid DESC LIMIT 1), NEW.requested_at)
+  THEN RAISE(ABORT, 'REVENUE_OUT_OF_ORDER') END;
+ SELECT CASE WHEN (SELECT COUNT(*) FROM revenue_stage WHERE run_id = NEW.run_id) != NEW.batches
+  OR (SELECT COUNT(*) FROM revenue_stage s, json_each(s.payload) j WHERE s.run_id = NEW.run_id) != NEW.aggregate_rows
+  OR (SELECT COALESCE(SUM(json_extract(j.value, '$.orders')), 0)
+   FROM revenue_stage s, json_each(s.payload) j WHERE s.run_id = NEW.run_id) != NEW.total_orders
+  THEN RAISE(ABORT, 'REVENUE_STAGE_INCOMPLETE') END;
+ SELECT CASE WHEN EXISTS (SELECT 1 FROM revenue_stage s, json_each(s.payload) j
+  WHERE s.run_id = NEW.run_id AND (json_extract(j.value, '$.day') NOT BETWEEN NEW.from_day AND NEW.to_day
+   OR json_type(j.value, '$.day') IS NOT 'text'))
+  THEN RAISE(ABORT, 'REVENUE_OUTSIDE_WINDOW') END;
+
+ -- Replace the complete seven-day snapshot atomically. This removes vanished
+ -- status groups (pending -> approved) and makes retries non-additive.
+ DELETE FROM revenue_daily WHERE day BETWEEN NEW.from_day AND NEW.to_day;
+ INSERT INTO revenue_daily (day, merchant, campaign_id, status, orders, order_value_minor,
+  commission_minor, observed_at, source_url, run_id)
+ SELECT json_extract(j.value, '$.day'), json_extract(j.value, '$.merchant'),
+  json_extract(j.value, '$.campaign_id'), json_extract(j.value, '$.status'), json_extract(j.value, '$.orders'),
+  json_extract(j.value, '$.order_value_minor'), json_extract(j.value, '$.commission_minor'),
+  NEW.observed_at, NEW.source_url, NEW.run_id
+ FROM revenue_stage s, json_each(s.payload) j WHERE s.run_id = NEW.run_id;
+ DELETE FROM revenue_stage WHERE run_id = NEW.run_id;
+END;
