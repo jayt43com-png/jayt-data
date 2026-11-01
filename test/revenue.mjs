@@ -4,7 +4,7 @@ import {randomUUID} from 'node:crypto';
 import {DatabaseSync} from 'node:sqlite';
 import {argumentsFor, collectRevenue, parseTransaction, revenueWindow, runRevenueJob, transactionEnvelope} from '../scripts/revenue-job.mjs';
 
-// Entirely synthetic candidate response, not evidence of the live API shape.
+// Row fields are synthetic candidates; only the empty envelope is confirmed live.
 const START = Date.parse('2026-11-01T10:00:00Z');
 function row(id = '1', overrides = {}) {
  return {id, order_id: 'order-' + id, merchant: 'sample-shop', campaign_id: 'sample-campaign',
@@ -23,6 +23,7 @@ export async function testRevenue() {
  let pages = [{data: [row('1'), row('2'), row('3', {merchant: 'another-shop', status: '0'}),
   row('4', {transaction_time: '2026-10-31T16:59:59Z', campaign_id: 'other-campaign'})], count: 4}];
  let status = 200, contentType = 'application/json', rawBody, transportFailure = false;
+ let rateLimits = [], retryTrace = [];
  const window = revenueWindow(START);
  const daily = () => sqlite.prepare('SELECT * FROM revenue_daily ORDER BY day, merchant, campaign_id, status').all();
  const transport = async (url, request) => {
@@ -53,11 +54,22 @@ export async function testRevenue() {
   assert.equal(request.method, 'GET'); assert.equal(request.redirect, 'manual');
   assert.equal(request.headers.Authorization, 'token ' + token);
   if (transportFailure) throw Error(token);
+  const page = Number(endpoint.searchParams.get('page'));
+  retryTrace.push(['page', page]);
+  if (rateLimits.length && (rateLimits[0].page === undefined || rateLimits[0].page === page)) {
+   const limited = rateLimits.shift();
+   return new Response(JSON.stringify(limited.body), {status: 429,
+    headers: {'Content-Type': 'application/json', ...limited.headers}});
+  }
   const body = rawBody ?? JSON.stringify(pages[Number(endpoint.searchParams.get('page')) - 1]);
   assert.notEqual(body, undefined, 'Unexpected extra provider page');
   return new Response(body, {status, headers: {'Content-Type': contentType}});
  };
- const run = (execute = false) => { clock = START; return runRevenueJob({envFile, execute}, {env, fetchImpl: transport, now: () => clock++}); };
+ const run = (execute = false) => {
+  clock = START; retryTrace = [];
+  return runRevenueJob({envFile, execute}, {env, fetchImpl: transport, now: () => clock++,
+   sleep: async ms => { retryTrace.push(['wait', ms]); }});
+ };
  try {
   assert.deepEqual(argumentsFor([]), {execute: false});
   assert.deepEqual(argumentsFor(['--dry-run']), {execute: false});
@@ -90,14 +102,34 @@ export async function testRevenue() {
   sqlite.prepare(`INSERT INTO revenue_daily (day, merchant, campaign_id, status, orders, order_value_minor,
    commission_minor, observed_at, source_url, run_id) VALUES ('2026-10-25', 'archive', 'archive', 'pending', 1, 100, 1, ?, ?, 'archive')`)
    .run(new Date(START).toISOString(), approved[0].source_url);
-  pages = [{data: [], count: 0}]; assert.equal((await run(true)).status, 'PUBLISHED');
-  assert.equal(daily().length, 1); assert.equal(daily()[0].merchant, 'archive');
+  for (const empty of [{total: 0, data: [], page: 1, total_page: 0},
+   {total: 0, data: [], page: 1, total_page: 1}, {data: [], total: 0}]) {
+   pages = [empty]; sourceCalls = 0;
+   const emptyRun = await run(true);
+   assert.equal(emptyRun.status, 'PUBLISHED'); assert.equal(emptyRun.total_rows, 0);
+   assert.deepEqual(emptyRun.rows, []); assert.equal(emptyRun.pages, 1); assert.equal(sourceCalls, 1);
+   const saved = sqlite.prepare('SELECT * FROM revenue_runs ORDER BY rowid DESC LIMIT 1').get();
+   assert.equal(saved.total_orders, 0); assert.equal(saved.aggregate_rows, 0); assert.equal(saved.batches, 0);
+   assert.equal(daily().length, 1); assert.equal(daily()[0].merchant, 'archive');
+  }
+  pages = [{total: 0, data: [], page: 1, total_page: 0}];
+  rateLimits = [{body: {retry_after: 0}}];
+  const recoveredEmpty = await run(true);
+  assert.equal(recoveredEmpty.status, 'PUBLISHED'); assert.equal(recoveredEmpty.total_rows, 0);
+  assert.deepEqual(retryTrace, [['page', 1], ['wait', 0], ['page', 1]]);
 
   const full = Array.from({length: 50}, (_, i) => row(String(i)));
-  pages = [{data: full, count: 51}, {data: [full[49], row('50')], count: 51}];
+  pages = [{total: 51, data: full, page: 1, total_page: 2},
+   {total: 51, data: [full[49], row('50')], page: 2, total_page: 2}];
   sourceCalls = 0;
   const paged = await run(); assert.equal(paged.status, 'DRY_RUN'); assert.equal(paged.total_rows, 51);
   assert.equal(paged.duplicates, 1); assert.equal(sourceCalls, 2);
+  // Retry the current page, preserving earlier rows and provider pagination.
+  rateLimits = [{page: 2, body: {retry_after: 1.5}}, {page: 2, body: {retry_after: 3}}];
+  const retriedPage = await run();
+  assert.equal(retriedPage.status, 'DRY_RUN'); assert.equal(retriedPage.total_rows, 51);
+  assert.equal(retriedPage.pages, 2); assert.equal(retriedPage.duplicates, 1);
+  assert.deepEqual(retryTrace, [['page', 1], ['page', 2], ['wait', 1500], ['page', 2], ['wait', 3000], ['page', 2]]);
   pages[1] = {data: full, count: 51}; assert.equal((await run()).reason, 'REVENUE_REPEATED_PAGE');
   pages[1] = {data: [row('50')], count: 52}; assert.equal((await run()).reason, 'REVENUE_COUNT_CHANGED');
   pages = [{data: [row()], count: 2}]; assert.equal((await run()).reason, 'REVENUE_FETCH_INCOMPLETE');
@@ -105,6 +137,14 @@ export async function testRevenue() {
   await assert.rejects(collectRevenue(token, {window, fetchImpl: transport, now: () => START, maxPages: 1}), /REVENUE_FETCH_INCOMPLETE/);
   pages = [{data: [row(), row('1', {commission: '99'})]}]; assert.equal((await run()).reason, 'REVENUE_DUPLICATE_CONFLICT');
   pages = [{data: [row(), row('2', {order_id: 'order-1'})]}]; assert.equal((await run()).reason, 'REVENUE_ORDER_AMBIGUOUS');
+  pages = [{total: 2, data: [row('1')], page: 1, total_page: 2},
+   {total: 2, data: [row('2')], page: 2, total_page: 2}];
+  const shortPages = await run(); assert.equal(shortPages.status, 'DRY_RUN'); assert.equal(shortPages.total_rows, 2);
+  assert.equal(shortPages.pages, 2, 'Explicit total_page controls pagination even for a short page');
+  pages[1].page = 1; assert.equal((await run()).reason, 'REVENUE_PAGE_INVALID'); pages[1].page = 2;
+  pages[1].total_page = 3; assert.equal((await run()).reason, 'REVENUE_COUNT_CHANGED');
+  pages[1] = {total: 2, data: [], page: 2, total_page: 2};
+  assert.equal((await run()).reason, 'REVENUE_FETCH_INCOMPLETE');
 
   for (const [override, reason] of [
    [{order_id: null}, 'REVENUE_ID_REQUIRED'], [{merchant: {}}, 'REVENUE_DIMENSION_INVALID'],
@@ -122,12 +162,38 @@ export async function testRevenue() {
   assert.equal(parseTransaction(row('1', {transaction_time: window.since}), window).day, window.from_day);
   for (const body of [{}, [], {success: false, data: []}, {success: 'true', data: []},
    {code: 403, data: []}, {data: {code: 'forbidden', data: []}}, {data: {success: false, data: []}},
-   {data: [], count: '0'}, {data: [], count: 1, total: 2}, {data: [row()], total_page: 0}]) {
+   {data: [], count: '0'}, {data: [], count: 1, total: 2}, {data: [row()], total_page: 0},
+   {total: 0, data: [], page: '1', total_page: 0}, {total: 0, data: [], page: 0, total_page: 0},
+   {total: 0, data: [], page: 2, total_page: 0}, {total: 0, data: [], page: 1, total_page: -1},
+   {page: 1, data: {data: [], total: 0, page: 2}}]) {
    assert.throws(() => transactionEnvelope(body));
   }
   assert.equal(transactionEnvelope({data: {data: [], count: 0}}).count, 0);
 
   const stable = daily(), beforeWrites = writes;
+  pages = [{total: 2, data: [row()], page: 1, total_page: 2},
+   {total: 2, data: [{unknown_field: token}], page: 2, total_page: 2}];
+  const unknown = await run(true);
+  assert.equal(unknown.status, 'HELD'); assert.equal(unknown.reason, 'REVENUE_ROW_SHAPE_UNKNOWN');
+  assert.ok(!JSON.stringify(unknown).includes(token)); assert.equal(writes, beforeWrites); assert.deepEqual(daily(), stable);
+  pages = [{total: 0, data: [], page: 1, total_page: 0}];
+  rateLimits = [{body: {retry_after: 2}}];
+  assert.equal((await run()).status, 'DRY_RUN');
+  assert.deepEqual(retryTrace, [['page', 1], ['wait', 2000], ['page', 1]]);
+  rateLimits = [{body: {}, headers: {'Retry-After': '4'}}];
+  assert.equal((await run()).status, 'DRY_RUN');
+  assert.deepEqual(retryTrace, [['page', 1], ['wait', 4000], ['page', 1]]);
+  rateLimits = Array.from({length: 3}, () => ({body: {retry_after: 2}}));
+  const exhausted = await run(true);
+  assert.equal(exhausted.status, 'HELD'); assert.equal(exhausted.reason, 'REVENUE_SOURCE_RATE_LIMITED_429');
+  assert.deepEqual(retryTrace, [['page', 1], ['wait', 2000], ['page', 1], ['wait', 2000], ['page', 1]]);
+  for (const retry_after of [undefined, null, -1, 'tomorrow', true, {}, 2147484]) {
+   rateLimits = [{body: {retry_after}}];
+   const invalid = await run(true);
+   assert.equal(invalid.status, 'HELD'); assert.equal(invalid.reason, 'REVENUE_RETRY_AFTER_INVALID');
+   assert.deepEqual(retryTrace, [['page', 1]], 'Invalid delays must not trigger an immediate retry');
+  }
+  assert.equal(writes, beforeWrites); assert.deepEqual(daily(), stable);
   status = 403; rawBody = '';
   assert.equal((await run(true)).reason, 'REVENUE_SOURCE_FORBIDDEN_403');
   status = 302; assert.equal((await run(true)).reason, 'REVENUE_SOURCE_HTTP_FAILED');
@@ -152,6 +218,6 @@ export async function testRevenue() {
    assert.ok(!persisted.includes(secret)); assert.ok(!JSON.stringify(safe).includes(secret));
   }
   assert.equal((await runRevenueJob({}, {env: {}})).reason, 'ACCESSTRADE_ENV_FILE_REQUIRED');
-  console.log('PASS: revenue offline aggregation, pagination, HELD, exact money, atomic snapshots and privacy.');
+  console.log('PASS: revenue confirmed empty envelopes, pagination, bounded 429 retries, unknown rows HELD, exact money, atomic snapshots and privacy.');
  } finally { sqlite.close(); await rm(directory, {recursive: true, force: true}); }
 }

@@ -1,5 +1,6 @@
 import {pathToFileURL} from 'node:url';
 import {randomUUID} from 'node:crypto';
+import {setTimeout as wait} from 'node:timers/promises';
 import {readToken} from './coupon-job.mjs';
 import {d1Client} from './price-feed-job.mjs';
 
@@ -40,6 +41,9 @@ function money(value) {
 // closed rather than guessing field meanings, currency, timezone or status.
 export function parseTransaction(row, window) {
  need(object(row), 'REVENUE_ROW_INVALID');
+ need(['transaction_id', 'id'].some(name => Object.hasOwn(row, name))
+  && ['order_id', 'merchant', 'campaign_id', 'status', 'currency', 'transaction_time', 'order_value', 'commission']
+   .every(name => Object.hasOwn(row, name)), 'REVENUE_ROW_SHAPE_UNKNOWN');
  const id = key(row.transaction_id ?? row.id), order = key(row.order_id);
  need(id && order, 'REVENUE_ID_REQUIRED');
  if (row.transaction_id !== undefined && row.id !== undefined) {
@@ -62,7 +66,7 @@ export function parseTransaction(row, window) {
 
 export function transactionEnvelope(body) {
  const knownEnvelope = value => object(value) && (value.success === undefined || value.success === true)
-  && Object.keys(value).every(name => ['data', 'success', 'count', 'total', 'total_page'].includes(name));
+  && Object.keys(value).every(name => ['data', 'success', 'count', 'total', 'page', 'total_page'].includes(name));
  need(knownEnvelope(body), 'REVENUE_SOURCE_SHAPE_UNKNOWN');
  const data = Array.isArray(body.data) ? body : body.data;
  need(knownEnvelope(data) && Array.isArray(data.data), 'REVENUE_SOURCE_SHAPE_UNKNOWN');
@@ -72,35 +76,48 @@ export function transactionEnvelope(body) {
  const pages = [data.total_page, body.total_page].filter(v => v !== undefined);
  need(pages.every(v => Number.isSafeInteger(v) && v >= 0) && new Set(pages).size <= 1, 'REVENUE_COUNT_INVALID');
  need(pages[0] !== 0 || data.data.length === 0, 'REVENUE_COUNT_INVALID');
- return {rows: data.data, count: counts[0] ?? null, total_page: pages[0] ?? null};
+ const current = [data.page, body.page].filter(v => v !== undefined);
+ need(current.every(v => Number.isSafeInteger(v) && v >= 1) && new Set(current).size <= 1, 'REVENUE_PAGE_INVALID');
+ need(current[0] === undefined || pages[0] === undefined || current[0] <= Math.max(1, pages[0]), 'REVENUE_PAGE_INVALID');
+ return {rows: data.data, count: counts[0] ?? null, page: current[0] ?? null, total_page: pages[0] ?? null};
 }
 
-async function sourcePage(url, token, fetchImpl, now) {
- const controller = new AbortController();
- const timer = setTimeout(() => controller.abort(), 10000);
- try {
-  const response = await fetchImpl(url, {method: 'GET', redirect: 'manual', signal: controller.signal,
-   headers: {Authorization: 'token ' + token, Accept: 'application/json'}});
-  need(response.status !== 403, 'REVENUE_SOURCE_FORBIDDEN_403');
-  need(response.status === 200, 'REVENUE_SOURCE_HTTP_FAILED');
-  need(/^application\/json(?:\s*;|$)/i.test(response.headers.get('content-type') || ''), 'REVENUE_SOURCE_CONTENT_TYPE_INVALID');
-  need(!(Number(response.headers.get('content-length')) > MAX_BYTES), 'REVENUE_SOURCE_MAX_BYTES');
-  const text = await response.text();
-  need(Buffer.byteLength(text) <= MAX_BYTES, 'REVENUE_SOURCE_MAX_BYTES');
-  let body;
-  try { body = JSON.parse(text); } catch { throw Error('REVENUE_SOURCE_JSON_INVALID'); }
-  return {...transactionEnvelope(body), observed_at: iso(now())};
- } finally { clearTimeout(timer); }
+async function sourcePage(url, token, fetchImpl, now, sleep) {
+ for (let retry = 0; ; retry++) {
+  let retryMs;
+  const controller = new AbortController();
+  const timer = setTimeout(() => controller.abort(), 10000);
+  try {
+   const response = await fetchImpl(url, {method: 'GET', redirect: 'manual', signal: controller.signal,
+    headers: {Authorization: 'token ' + token, Accept: 'application/json'}});
+   need(response.status !== 403, 'REVENUE_SOURCE_FORBIDDEN_403');
+   need(response.status === 200 || response.status === 429, 'REVENUE_SOURCE_HTTP_FAILED');
+   need(response.status !== 429 || retry < 2, 'REVENUE_SOURCE_RATE_LIMITED_429');
+   need(/^application\/json(?:\s*;|$)/i.test(response.headers.get('content-type') || ''), 'REVENUE_SOURCE_CONTENT_TYPE_INVALID');
+   need(!(Number(response.headers.get('content-length')) > MAX_BYTES), 'REVENUE_SOURCE_MAX_BYTES');
+   const text = await response.text();
+   need(Buffer.byteLength(text) <= MAX_BYTES, 'REVENUE_SOURCE_MAX_BYTES');
+   let body;
+   try { body = JSON.parse(text); } catch { throw Error('REVENUE_SOURCE_JSON_INVALID'); }
+   if (response.status !== 429) return {...transactionEnvelope(body), observed_at: iso(now())};
+   const delay = body?.retry_after ?? response.headers.get('retry-after');
+   need((typeof delay === 'number' || typeof delay === 'string' && /^\d+(?:\.\d+)?$/.test(delay))
+    && Number.isFinite(Number(delay)) && Number(delay) >= 0 && Number(delay) * 1000 <= 2147483647, 'REVENUE_RETRY_AFTER_INVALID');
+   retryMs = Number(delay) * 1000;
+  } finally { clearTimeout(timer); }
+  await sleep(retryMs);
+ }
 }
 
-export async function collectRevenue(token, {window, fetchImpl, now, maxPages = MAX_PAGES}) {
+export async function collectRevenue(token, {window, fetchImpl, now, sleep = wait, maxPages = MAX_PAGES}) {
  need(Number.isSafeInteger(maxPages) && maxPages > 0 && maxPages <= MAX_PAGES, 'REVENUE_PAGE_CAP_INVALID');
  const transactions = new Map(), orders = new Set(), groups = new Map();
  let count = null, totalPages = null, duplicates = 0, observed_at;
  for (let page = 1; page <= maxPages; page++) {
   const url = new URL(ENDPOINT);
   for (const [name, value] of Object.entries({since: window.since, until: window.until, limit: LIMIT, page})) url.searchParams.set(name, value);
-  const source = await sourcePage(url.href, token, fetchImpl, now);
+  const source = await sourcePage(url.href, token, fetchImpl, now, sleep);
+  need(source.page === null || source.page === page, 'REVENUE_PAGE_INVALID');
   observed_at = source.observed_at;
   if (source.count !== null) {
    need(count === null || count === source.count, 'REVENUE_COUNT_CHANGED');
@@ -133,7 +150,8 @@ export async function collectRevenue(token, {window, fetchImpl, now, maxPages = 
   }
   need(count === null || transactions.size <= count, 'REVENUE_COUNT_INVALID');
   need(!source.rows.length || added > 0, 'REVENUE_REPEATED_PAGE');
-  const finished = source.rows.length < LIMIT || count !== null && transactions.size === count || totalPages !== null && page >= totalPages;
+  const finished = totalPages !== null ? !source.rows.length || page >= Math.max(1, totalPages)
+   : source.rows.length < LIMIT || count !== null && transactions.size === count;
   if (finished) {
    need(count === null || count === transactions.size, 'REVENUE_FETCH_INCOMPLETE');
    need(totalPages === null || page === Math.max(1, totalPages), 'REVENUE_FETCH_INCOMPLETE');
@@ -155,11 +173,11 @@ function* batches(rows) {
 }
 
 export async function runRevenueJob(options = {}, {fetchImpl = (...args) => globalThis.fetch(...args), now = Date.now,
- env = process.env, query: injectedQuery} = {}) {
+ env = process.env, query: injectedQuery, sleep = wait} = {}) {
  try {
   const requested_at = iso(now()), window = revenueWindow(Date.parse(requested_at));
   const token = await readToken(options.envFile ?? env.ACCESSTRADE_ENV_FILE);
-  const feed = await collectRevenue(token, {window, fetchImpl, now});
+  const feed = await collectRevenue(token, {window, fetchImpl, now, sleep});
   const received_at = iso(now());
   const report = {total_rows: feed.total_rows, duplicates: feed.duplicates, pages: feed.pages,
    window, observed_at: feed.observed_at, currency: 'VND', rows: feed.rows.map(row => ({
@@ -181,7 +199,7 @@ export async function runRevenueJob(options = {}, {fetchImpl = (...args) => glob
   return {status: 'PUBLISHED', ...report};
  } catch (error) {
   // Never echo a response, file path or arbitrary exception (possibly a token).
-  const codes = /^(?:REVENUE_(?:CLOCK_INVALID|MONEY_INVALID|ROW_INVALID|ID_REQUIRED|ID_AMBIGUOUS|DIMENSION_INVALID|CURRENCY_UNCONFIRMED|TIME_INVALID|OUTSIDE_WINDOW|SOURCE_SHAPE_UNKNOWN|PAGE_TOO_LARGE|COUNT_INVALID|COUNT_CHANGED|PAGE_CAP_INVALID|SOURCE_FORBIDDEN_403|SOURCE_HTTP_FAILED|SOURCE_CONTENT_TYPE_INVALID|SOURCE_MAX_BYTES|SOURCE_JSON_INVALID|DUPLICATE_CONFLICT|ORDER_AMBIGUOUS|SUM_OVERFLOW|REPEATED_PAGE|FETCH_INCOMPLETE)|ACCESSTRADE_ENV_FILE_REQUIRED|ACCESSTRADE_API_TOKEN_MISSING|D1_CONFIG_REQUIRED|D1_REQUEST_FAILED)$/;
+  const codes = /^(?:REVENUE_(?:CLOCK_INVALID|MONEY_INVALID|ROW_INVALID|ROW_SHAPE_UNKNOWN|ID_REQUIRED|ID_AMBIGUOUS|DIMENSION_INVALID|CURRENCY_UNCONFIRMED|TIME_INVALID|OUTSIDE_WINDOW|SOURCE_SHAPE_UNKNOWN|PAGE_TOO_LARGE|PAGE_INVALID|COUNT_INVALID|COUNT_CHANGED|PAGE_CAP_INVALID|SOURCE_FORBIDDEN_403|SOURCE_HTTP_FAILED|SOURCE_RATE_LIMITED_429|RETRY_AFTER_INVALID|SOURCE_CONTENT_TYPE_INVALID|SOURCE_MAX_BYTES|SOURCE_JSON_INVALID|DUPLICATE_CONFLICT|ORDER_AMBIGUOUS|SUM_OVERFLOW|REPEATED_PAGE|FETCH_INCOMPLETE)|ACCESSTRADE_ENV_FILE_REQUIRED|ACCESSTRADE_API_TOKEN_MISSING|D1_CONFIG_REQUIRED|D1_REQUEST_FAILED)$/;
   return {status: 'HELD', reason: codes.test(error?.message || '') ? error.message : 'REVENUE_JOB_FAILED', rows: []};
  }
 }
