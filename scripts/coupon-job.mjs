@@ -17,6 +17,19 @@ const iso = value => new Date(value).toISOString();
 // An unclosed "<tag" (no closing >) would otherwise survive the first pass.
 function plain(v) { return String(v ?? '').replace(/<[^>]*>/g, ' ').replace(/[<>]/g, ' ').replace(/\s+/g, ' ').trim().slice(0, 12000); }
 
+function titleDiscount(title) {
+ const empty = {value: null, percentage: null};
+ const matches = [...title.matchAll(/giảm\s+([\d.,]+)\s*(vnđ|vnd|đ|₫|k|nghìn|triệu|%)(?![\p{L}\d])/giu)];
+ if (matches.length !== 1) return empty;
+ const [, amount, unit] = matches[0];
+ // Only whole amounts and consistently grouped thousands are unambiguous.
+ if (!/^(?:\d+|\d{1,3}(?:,\d{3})+|\d{1,3}(?:\.\d{3})+)$/.test(amount)) return empty;
+ const n = Number(amount.replace(/[.,]/g, '')), u = unit.toLowerCase();
+ if (u === '%') return /^\d+$/.test(amount) && n > 0 && n <= 100 ? {...empty, percentage: n} : empty;
+ const value = n * (u === 'k' || u === 'nghìn' ? 1000 : u === 'triệu' ? 1000000 : 1);
+ return Number.isSafeInteger(value) && value > 0 ? {...empty, value} : empty;
+}
+
 // Token never touches argv, logs or the repo: it lives in a file named by the
 // ACCESSTRADE_ENV_FILE variable, one line "ACCESSTRADE_API_TOKEN=...".
 export async function readToken(envFile) {
@@ -92,6 +105,7 @@ export function parseCouponRow(x, evidence, publisherId, now) {
  if (expiry_known && now >= Date.parse(window.stop_display_at)) return {held: 'EXPIRED'};
  const minimum_spend = minimum(title + ' ' + terms);
  const num = v => Number.isSafeInteger(v) ? v : null;
+ const discount = titleDiscount(title);
  // 45/50 real rows (31/10) carry a nonzero shop_id: the code only works for
  // that one shop, never the whole platform (Quy chuẩn mục 2.5).
  const shopId = Number(x.shop_id);
@@ -100,7 +114,8 @@ export function parseCouponRow(x, evidence, publisherId, now) {
   record: {
    id: String(x.id), code: codes[0], merchant: 'shopee', title,
    description: plain(x.coupons[0]?.coupon_desc) || title,
-   minimum_spend, discount_value: num(x.discount_value), discount_percentage: num(x.discount_percentage),
+   minimum_spend, discount_value: num(x.discount_value) > 0 ? x.discount_value : discount.value,
+   discount_percentage: num(x.discount_percentage) > 0 ? x.discount_percentage : discount.percentage,
    max_value: num(x.max_value), source_url: x.link, affiliate_url: x.aff_link,
    scope, shop_id: scope === 'shop' ? String(shopId) : null,
    observed_at: evidence.observed_at, expires_at: expiry_known ? window.stop_display_at : null, expiry_known

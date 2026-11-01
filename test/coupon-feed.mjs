@@ -2,6 +2,7 @@ import assert from 'node:assert/strict';
 import {readFile, mkdtemp, writeFile, rm} from 'node:fs/promises';
 import {DatabaseSync} from 'node:sqlite';
 import {randomUUID} from 'node:crypto';
+import {minimum} from '../src/normalize.js';
 import {
  argumentsFor, collectCoupons, DEFAULT_MERCHANT_ID, fetchCouponPages, parseCouponRow,
  readToken, runCouponJob
@@ -60,6 +61,48 @@ export async function testCouponFeed() {
  // in src/normalize.js only read 3/3,716 of these before this fix.
  const toiThieu = parseCouponRow(row({id: '1b', name: 'Mã giảm giá', content: 'Đơn hàng tối thiểu 45.000đ, giảm ngay 10k.'}), evidence(), PUBLISHER_ID, now);
  assert.equal(toiThieu.record.minimum_spend, 45000, '"tối thiểu" phrasing must parse too, not just "từ"');
+
+ // Provider amounts may be zero: use only explicit, unambiguous title amounts.
+ // The first title is the real source example; the others exercise syntax offline.
+ for (const [name, value, percentage, min] of [
+  ['[Lá Tre Shop 2018]-Giảm 5,000 VNĐ cho đơn tối thiểu 120,000 VNĐ', 5000, null, 120000],
+  ['[Lá Tre Shop 2018]-Giảm 5.000 VNĐ cho đơn tối thiểu 120.000 VNĐ', 5000, null, 120000],
+  ['Giảm 10% cho đơn từ 45K', null, 10, 45000],
+  ['Giảm 15 % cho đơn tối thiểu 120000 VNĐ, tối đa 30.000đ', null, 15, 120000],
+  ['Giảm 5K cho đơn từ 45K', 5000, null, 45000],
+  ['GIẢM 5000 vnđ cho đơn từ 45000 vnđ', 5000, null, 45000],
+  ['Giảm 1,000,000 VNĐ cho đơn tối thiểu 2.000.000 VNĐ', 1000000, null, 2000000],
+  ['Ưu đãi riêng shop, xem điều kiện', null, null, null],
+  ['Giảm giá cho đơn từ thấp đến cao', null, null, null],
+  ['Giảm tối đa 50.000đ', null, null, null],
+  ['Giảm đến 10% cho đơn từ 45', null, null, null],
+  ['Giảm 5,00 VNĐ cho đơn tối thiểu 120,00 VNĐ', null, null, null],
+  ['Giảm 5.000,000 VNĐ cho đơn tối thiểu 120.000,000 VNĐ', null, null, null],
+  ['Giảm 101% cho đơn tối thiểu chưa rõ', null, null, null],
+  ['Giảm 10.5%', null, null, null],
+  ['Giảm 5000 cho đơn tối thiểu 120000', null, null, null],
+  ['Giảm 5K hoặc giảm 10K', null, null, null],
+  ['Giảm 9007199254740992 VNĐ cho đơn tối thiểu 9007199254740992 VNĐ', null, null, null]
+ ]) {
+  const parsed = parseCouponRow(row({name, content: '', min_spend: 0, discount_value: 0, discount_percentage: 0, shop_id: 778899}), evidence(), PUBLISHER_ID, now).record;
+  assert.equal(parsed.discount_value, value, name);
+  assert.equal(parsed.discount_percentage, percentage, name);
+  assert.equal(parsed.minimum_spend, min, name);
+  assert.equal(parsed.scope, 'shop');
+ }
+ const missingAmounts = parseCouponRow(row({name: 'Giảm 5,000 VNĐ cho đơn tối thiểu 120,000 VNĐ', content: '', discount_value: null, discount_percentage: undefined}), evidence(), PUBLISHER_ID, now).record;
+ assert.equal(missingAmounts.discount_value, 5000);
+ const structuredAmounts = parseCouponRow(row({name: 'Giảm 5,000 VNĐ', content: '', discount_value: 7000, discount_percentage: 10}), evidence(), PUBLISHER_ID, now).record;
+ assert.equal(structuredAmounts.discount_value, 7000, 'positive structured amounts keep precedence');
+ assert.equal(structuredAmounts.discount_percentage, 10);
+ assert.equal(minimum('tối thiểu 120,000 VNĐ'), 120000);
+ assert.equal(minimum('tối thiểu 120.000 VNĐ'), 120000);
+ assert.equal(minimum('đơn từ 45K'), 45000);
+ assert.equal(minimum('đơn tối thiểu 120,000 VNĐ. Áp dụng đơn tối thiểu 120.000 VNĐ'), 120000);
+ assert.equal(minimum('tối thiểu 120,000 VNĐ hoặc tối thiểu 150,000 VNĐ'), null);
+ for (const [text, expected] of [['đơn hàng từ 499K', 499000], ['đơn từ 1,5 triệu', 1500000], ['đơn từ 1.500.000₫', 1500000], ['đơn hàng tối thiểu 45.000đ', 45000]]) {
+  assert.equal(minimum(text), expected, 'existing Tiki amount patterns stay unchanged: ' + text);
+ }
 
  // Argon P0-1: currentFeedWindow() overwrites not_before with observed_at (its
  // "active at capture" basis); a coupon that has not actually started yet must
