@@ -1,5 +1,35 @@
 # jayt-data
 
+Worker sức khỏe V2-76 (chỉ xây và kiểm cục bộ, chưa deploy):
+
+- `src/health.js` là Worker **jayt-health** độc lập. `wrangler.health.toml` đặt cron `*/5 * * * *` trên Cloudflare, dùng cùng D1 `JAYT_DATA_DB`; không đổi `wrangler.toml`, Worker dữ liệu hay lịch kéo dữ liệu. Không cần máy cá nhân mở sau khi đã triển khai. Worker không mở API công khai (`fetch` trả 404, tắt workers.dev).
+- Mỗi lượt GET cố định `https://jayt43.com/` và `https://jayt43.com/studio-api/studio/commerce`, không theo chuyển hướng, không dùng cache. Cần HTTP **200**; trang chủ phải có nội dung HTML, commerce phải là JSON có danh sách món không rỗng. Mỗi yêu cầu tối đa 10 giây kể cả đọc body, tối đa 2 MiB. Hai kiểm web và hai kiểm dữ liệu chạy độc lập; lỗi một phần không che lỗi phần khác.
+- **Chưa có mẫu JSON commerce trong repo và không gọi mạng để đoán hợp đồng.** Mặc định kiểm mảng `items`, ít nhất **1** món dạng object có nội dung; đây là ngưỡng có món, không phải khẳng định đủ toàn bộ danh mục. Sửa `[vars]` trong **cấu hình health**: `HEALTH_COMMERCE_ITEMS_PATH` là đường dẫn như `items`, `products`, `data.products`, hoặc chuỗi rỗng nếu JSON gốc là mảng; `HEALTH_COMMERCE_MIN_ITEMS` là chuỗi số nguyên dương (tối đa 999999). Đường dẫn sai/thiếu mảng trả cảnh báo, không tự dò sang mảng khác. Cần đối chiếu trường và ngưỡng với hợp đồng thực tế trước khi bật.
+- Đọc lượt `data_runs` mới nhất theo `id`: phải `PUBLISHED`, `finished_at` không quá **14 giờ**. Lượt HELD mới hơn không bị che bởi lần PUBLISHED trước. `deal_feed` phải có món; kiểm dòng được quan sát mới nhất (`observed_at`, ưu tiên giờ nguồn mới nhất nếu bằng nhau), cả `observed_at` và `source_updated_at` đều không quá **3 ngày**. Không lấy giờ tải mới để che nguồn cũ. Hai ngưỡng nhận đúng biên; thiếu/sai giờ, không có múi giờ hoặc giờ tương lai đều báo lỗi. Kiểm deal này phản ánh dòng mới nhất của feed, không cam kết độ phủ từng sàn hoặc toàn bộ món.
+- Áp riêng `schema.health.sql` để tạo bảng `health_state`; không cần chạy lại schema các pipeline. Một dòng lưu giờ kiểm UTC, kết quả từng kiểm, chữ ký lỗi, trạng thái đã báo thành công, giờ báo và lỗi gửi cố định. Chỉ chữ ký `(tên kiểm, mã lỗi)` thay đổi mới gửi: cảnh báo lần đầu nếu đang lỗi, thay đổi tập lỗi, và hồi phục hoàn toàn. Lần đầu khỏe chỉ lập mốc; thay đổi giờ kiểm/số món không gửi lặp. Một khóa thuê D1 nguyên tử có hạn 2 phút chặn các lượt chồng nhau, tự hết hạn khi Worker bị ngắt.
+- Telegram dùng **secret trên Worker health** `TELEGRAM_BOT_TOKEN`, `TELEGRAM_CHAT_ID`, không ghi giá trị vào cấu hình/repo/log. Chỉ xác nhận đã báo sau HTTP 200 và JSON `ok:true`. Thiếu secret, lỗi HTTP/API/mạng/timeout giữ trạng thái chưa báo; lượt cron sau thử lại nếu lỗi còn tồn tại. Nếu một lỗi chưa báo đã tự hồi về trạng thái đã thông báo trước đó, không gửi hồi phục thừa. Thất bại gửi được lưu bằng mã `HEALTH_TELEGRAM_FAILED`, scheduled thất bại với mã cố định `HEALTH_RUN_FAILED`.
+- Khi Cloudflare, D1 và Telegram hoạt động, cron phát hiện lỗi trong tối đa khoảng 5 phút và thử lại sau 5 phút nếu lần gửi đầu lỗi. Telegram/D1 gián đoạn kéo dài thì không thể bảo đảm Chủ tịch nhận trong 10 phút; cần xem lỗi invocation trên Cloudflare. Nếu chính D1 lưu trạng thái không truy cập được, invocation thất bại và không gửi tin không có trạng thái chống lặp. Telegram không có khóa idempotency: trường hợp đã nhận tin nhưng mất phản hồi hoặc lỗi ghi xác nhận D1 vẫn có thể gửi lại khi thử lại; không hứa gửi đúng một lần qua hai dịch vụ.
+
+Kiểm hoàn toàn cục bộ, không token thật và không gọi mạng:
+
+```powershell
+node --check src/health.js
+node --check test/health.mjs
+node --check test/run.mjs
+node test/run.mjs
+```
+
+Các lệnh sau **chỉ hướng dẫn vận hành sau mục xây**, có gọi Cloudflare và chưa chạy. Luôn chỉ định cấu hình health để không tác động Worker dữ liệu; nhập secret qua lời nhắc kín, bot cần được phép gửi tới chat đã chọn. D1 hiện có phải đã có `data_runs` và `deal_feed` theo `schema.sql`.
+
+```powershell
+wrangler d1 execute jayt-data --config wrangler.health.toml --remote --file schema.health.sql
+wrangler secret put TELEGRAM_BOT_TOKEN --config wrangler.health.toml
+wrangler secret put TELEGRAM_CHAT_ID --config wrangler.health.toml
+wrangler deploy --config wrangler.health.toml
+```
+
+Sau khi triển khai, xem invocation cron và truy vấn nội bộ `SELECT * FROM health_state;` để xác nhận giờ kiểm tăng mỗi 5 phút, hợp đồng commerce đúng, secret nhận cảnh báo/hồi phục. Không đưa token hay dữ liệu giả lập kiểm thử lên trang khách. Bộ kiểm `test/health.mjs` dùng SQLite thật trong bộ nhớ, giả lập toàn bộ HTTP, bao gồm web lỗi/hồi phục, thiếu món, dữ liệu cũ/HELD, lỗi Telegram/thử lại, timeout và tranh khóa D1.
+
 Job báo cáo doanh thu AccessTrade V2-73 (chỉ xây, chưa chạy thật):
 
 - `scripts/revenue-job.mjs` dự kiến đọc `GET https://api.accesstrade.vn/v1/transactions` với `since`, `until` dạng ISO UTC, `limit=50`, `page` từ 1. Khoảng đọc gồm 7 ngày lịch Việt Nam: 00:00 sáu ngày trước đến giờ bắt đầu lượt; hôm nay là số tạm tính đến giờ đó. **Endpoint, tên tham số, ý nghĩa thời gian và hình dạng dữ liệu chưa được kiểm bằng API thật.** Mẫu trong `test/revenue.mjs` hoàn toàn giả lập, không phải số doanh thu thật. Không cần bật cờ đếm bấm trên web; không nối Worker, không tạo lịch.

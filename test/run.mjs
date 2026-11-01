@@ -13,6 +13,7 @@ import {testCouponFeed} from './coupon-feed.mjs';
 import {testDealFeed} from './deal-feed.mjs';
 import {testShopeeShopItems} from './shopee-shop-items.mjs';
 import {testRevenue} from './revenue.mjs';
+import {testHealth} from './health.mjs';
 
 // No real transport is available, even if an injection is accidentally omitted.
 globalThis.fetch = () => { throw Error('REAL_NETWORK_FORBIDDEN'); };
@@ -21,6 +22,7 @@ await testCouponFeed();
 await testDealFeed();
 await testShopeeShopItems();
 await testRevenue();
+await testHealth();
 const require = createRequire(import.meta.url);
 const reference = require('../reference/normalize.cjs');
 const {project, recordReason} = require('../reference/voucher-superhub-r24.js');
@@ -492,7 +494,8 @@ async function scan(directory) {
   else {
    const text = await readFile(path, 'utf8');
    assert.ok(!text.includes(credential), 'Credential persisted: ' + entry.name);
-   assert.ok(!/(?:ACCESSTRADE_API_TOKEN|CLOUDFLARE_API_TOKEN_V3)\s*[:=]\s*['"][^'"\r\n]+['"]/.test(text), 'Literal credential: ' + entry.name);
+   assert.ok(!/(?:ACCESSTRADE_API_TOKEN|CLOUDFLARE_API_TOKEN_V3|TELEGRAM_BOT_TOKEN)\s*[:=]\s*['"][^'"\r\n]+['"]/.test(text), 'Literal credential: ' + entry.name);
+   assert.ok(!/\b\d{6,}:[A-Za-z0-9_-]{30,}\b/.test(text), 'Literal Telegram credential: ' + entry.name);
    if (path.href.includes('/src/') || path.href.includes('/scripts/') || ['schema.sql', 'wrangler.toml', 'run.mjs', 'price-feed.mjs'].includes(entry.name)) assert.ok(!text.includes('\r'), 'LF required: ' + entry.name);
   }
  }

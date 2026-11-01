@@ -1,0 +1,180 @@
+const HOME = 'https://jayt43.com/';
+const COMMERCE = 'https://jayt43.com/studio-api/studio/commerce';
+const MONITOR = 'jayt43.com';
+const TIMEOUT_MS = 10000;
+const MAX_BYTES = 2 * 1024 * 1024;
+const RUN_MAX_AGE = 14 * 3600000;
+const DEAL_MAX_AGE = 3 * 86400000;
+const iso = time => new Date(time).toISOString();
+
+function requireHealth(condition, code) {
+ if (!condition) throw Error(code);
+}
+
+// Bound the whole request, including a stalled body. Never persist response
+// text or transport exceptions: Telegram errors may contain the bot token.
+async function request(url, options, fetchImpl, consume) {
+ const controller = new AbortController();
+ let response, rejectTimeout;
+ const timeout = new Promise((_resolve, reject) => { rejectTimeout = reject; });
+ const timer = setTimeout(() => { controller.abort(); rejectTimeout(Error('HEALTH_TIMEOUT')); }, TIMEOUT_MS);
+ const work = async () => {
+  response = await fetchImpl(url, {...options, redirect:'manual', cache:'no-store', signal:controller.signal});
+  if (controller.signal.aborted) void response.body?.cancel().catch(() => {});
+  controller.signal.throwIfAborted();
+  requireHealth(response.status === 200, 'HEALTH_HTTP');
+  return consume(response, controller.signal);
+ };
+ try {
+  return await Promise.race([work(), timeout]);
+ } finally {
+  clearTimeout(timer);
+  controller.abort();
+  void response?.body?.cancel().catch(() => {});
+ }
+}
+
+async function readBody(response, signal) {
+ requireHealth(Number(response.headers.get('content-length')) <= MAX_BYTES, 'HEALTH_TOO_LARGE');
+ const reader = response.body?.getReader();
+ requireHealth(reader, 'HEALTH_BODY_MISSING');
+ const abort = () => { void reader.cancel().catch(() => {}); };
+ signal.addEventListener('abort', abort, {once:true});
+ const decoder = new TextDecoder('utf-8', {fatal:true});
+ let bytes = 0, text = '';
+ try {
+  while (true) {
+   const {value, done} = await reader.read();
+   signal.throwIfAborted();
+   if (done) break;
+   bytes += value.byteLength;
+   requireHealth(bytes <= MAX_BYTES, 'HEALTH_TOO_LARGE');
+   text += decoder.decode(value, {stream:true});
+  }
+  return text + decoder.decode();
+ } finally {
+  signal.removeEventListener('abort', abort);
+  void reader.cancel().catch(() => {});
+  reader.releaseLock();
+ }
+}
+
+function fresh(value, now, maxAge) {
+ const time = typeof value === 'string' && /T.*(?:Z|[+-]\d{2}:\d{2})$/.test(value) ? Date.parse(value) : NaN;
+ return Number.isFinite(time) && time <= now && now - time <= maxAge;
+}
+
+async function inspect(env, fetchImpl, now) {
+ const checks = [
+  ['home', 'Trang chủ', async () => {
+   await request(HOME, {method:'GET', headers:{Accept:'text/html'}}, fetchImpl, async (response, signal) => {
+    requireHealth(/^text\/html(?:\s*;|$)/i.test(response.headers.get('content-type') || ''), 'HEALTH_CONTENT_TYPE');
+    requireHealth((await readBody(response, signal)).trim().length > 0, 'HEALTH_BODY_MISSING');
+   });
+  }],
+  ['commerce', 'Danh sách món', async () => {
+   const path = env.HEALTH_COMMERCE_ITEMS_PATH ?? 'items';
+   const minimum = String(env.HEALTH_COMMERCE_MIN_ITEMS ?? '1');
+   requireHealth(typeof path === 'string' && /^(?:[A-Za-z_][A-Za-z0-9_]*(?:\.[A-Za-z_][A-Za-z0-9_]*)*)?$/.test(path)
+    && /^[1-9]\d{0,5}$/.test(minimum), 'HEALTH_COMMERCE_CONFIG');
+   return request(COMMERCE, {method:'GET', headers:{Accept:'application/json'}}, fetchImpl, async (response, signal) => {
+    requireHealth(/^application\/json(?:\s*;|$)/i.test(response.headers.get('content-type') || ''), 'HEALTH_CONTENT_TYPE');
+    let items = JSON.parse(await readBody(response, signal));
+    for (const key of path ? path.split('.') : []) items = items && Object.hasOwn(items, key) ? items[key] : undefined;
+    requireHealth(Array.isArray(items), 'HEALTH_COMMERCE_SHAPE');
+    requireHealth(items.length >= Number(minimum), 'HEALTH_COMMERCE_TOO_FEW');
+    requireHealth(items.every(item => item && typeof item === 'object' && !Array.isArray(item) && Object.keys(item).length > 0), 'HEALTH_COMMERCE_SHAPE');
+    return {items:items.length};
+   });
+  }],
+  ['data_runs', 'Lượt dữ liệu', async () => {
+   const row = await env.JAYT_DATA_DB.prepare('SELECT status, finished_at FROM data_runs ORDER BY id DESC LIMIT 1').first();
+   requireHealth(row, 'HEALTH_DATA_RUN_MISSING');
+   requireHealth(row.status === 'PUBLISHED', 'HEALTH_DATA_RUN_NOT_PUBLISHED');
+   requireHealth(fresh(row.finished_at, now(), RUN_MAX_AGE), 'HEALTH_DATA_RUN_STALE');
+   return {finished_at:row.finished_at};
+  }],
+  ['deal_feed', 'Nguồn deal', async () => {
+   const row = await env.JAYT_DATA_DB.prepare('SELECT observed_at, source_updated_at FROM deal_feed ORDER BY julianday(observed_at) DESC, julianday(source_updated_at) DESC LIMIT 1').first();
+   requireHealth(row, 'HEALTH_DEAL_FEED_MISSING');
+   const checkedAt = now();
+   requireHealth(fresh(row.observed_at, checkedAt, DEAL_MAX_AGE) && fresh(row.source_updated_at, checkedAt, DEAL_MAX_AGE), 'HEALTH_DEAL_FEED_STALE');
+   return {observed_at:row.observed_at, source_updated_at:row.source_updated_at};
+  }]
+ ];
+ const results = await Promise.allSettled(checks.map(([, , check]) => check()));
+ return results.map((result, index) => {
+  const [id, label] = checks[index];
+  if (result.status === 'fulfilled') return {id, label, ok:true, ...result.value};
+  const message = result.reason?.message || '';
+  const code = /^(?:HEALTH_(?:TIMEOUT|HTTP|TOO_LARGE|BODY_MISSING|CONTENT_TYPE|COMMERCE_(?:CONFIG|SHAPE|TOO_FEW)|DATA_RUN_(?:MISSING|NOT_PUBLISHED|STALE)|DEAL_FEED_(?:MISSING|STALE)))$/.test(message) ? message : 'HEALTH_CHECK_FAILED';
+  return {id, label, ok:false, code};
+ });
+}
+
+async function notify(env, checks, checkedAt, fetchImpl) {
+ try {
+  const token = env.TELEGRAM_BOT_TOKEN, chat = env.TELEGRAM_CHAT_ID;
+  requireHealth(typeof token === 'string' && /^\d+:[A-Za-z0-9_-]+$/.test(token) && typeof chat === 'string' && chat.trim(), 'HEALTH_TELEGRAM_FAILED');
+  const failures = checks.filter(check => !check.ok);
+  const text = [failures.length ? 'JayT: CẢNH BÁO' : 'JayT: ĐÃ HỒI PHỤC',
+   HOME, 'Giờ kiểm: ' + checkedAt,
+   ...checks.map(check => check.label + ': ' + (check.ok ? 'ổn' : check.code))].join('\n');
+  await request('https://api.telegram.org/bot' + token + '/sendMessage', {
+   method:'POST', headers:{'Content-Type':'application/json'},
+   body:JSON.stringify({chat_id:chat, text, disable_web_page_preview:true})
+  }, fetchImpl, async (response, signal) => {
+   requireHealth(JSON.parse(await readBody(response, signal))?.ok === true, 'HEALTH_TELEGRAM_FAILED');
+  });
+ } catch {
+  throw Error('HEALTH_TELEGRAM_FAILED');
+ }
+}
+
+export async function runHealth(env, {fetchImpl = (...args) => globalThis.fetch(...args), now = Date.now} = {}) {
+ const db = env.JAYT_DATA_DB, token = crypto.randomUUID(), startedAt = now();
+ // An atomic lease prevents two overlapping cron invocations sending the same
+ // transition. A terminated invocation releases itself after two minutes.
+ const previous = await db.prepare(`INSERT INTO health_state (monitor, lease_token, lease_until) VALUES (?, ?, ?)
+  ON CONFLICT (monitor) DO UPDATE SET lease_token = excluded.lease_token, lease_until = excluded.lease_until
+  WHERE health_state.lease_until <= ? RETURNING *`).bind(MONITOR, token, startedAt + 120000, startedAt).first();
+ if (!previous) return {status:'SKIPPED'};
+ try {
+  const checks = await inspect(env, fetchImpl, now);
+  const signature = JSON.stringify(checks.filter(check => !check.ok).map(check => check.id + ':' + check.code));
+  const checkedAt = iso(now());
+  const saved = await db.prepare('UPDATE health_state SET signature = ?, details = ?, checked_at = ?, lease_until = ? WHERE monitor = ? AND lease_token = ? AND lease_until > ?')
+   .bind(signature, JSON.stringify(checks), checkedAt, now() + 120000, MONITOR, token, now()).run();
+  if (saved.meta.changes !== 1) return {status:'SKIPPED'};
+  const baseline = previous.checked_at === null && signature === '[]';
+  const pending = signature !== previous.notified_signature;
+  if (pending && !baseline) {
+   try {
+    await notify(env, checks, checkedAt, fetchImpl);
+   } catch {
+    await db.prepare('UPDATE health_state SET notification_error = ? WHERE monitor = ? AND lease_token = ?')
+     .bind('HEALTH_TELEGRAM_FAILED', MONITOR, token).run();
+    throw Error('HEALTH_TELEGRAM_FAILED');
+   }
+  }
+  if (pending) {
+   await db.prepare('UPDATE health_state SET notified_signature = ?, notified_at = ?, notification_error = NULL WHERE monitor = ? AND lease_token = ?')
+    .bind(signature, baseline ? null : iso(now()), MONITOR, token).run();
+  } else if (previous.notification_error) {
+   await db.prepare('UPDATE health_state SET notification_error = NULL WHERE monitor = ? AND lease_token = ?').bind(MONITOR, token).run();
+  }
+  return {status:signature === '[]' ? 'OK' : 'ALERT', notified:pending && !baseline, checks};
+ } finally {
+  await db.prepare('UPDATE health_state SET lease_token = NULL, lease_until = 0 WHERE monitor = ? AND lease_token = ?').bind(MONITOR, token).run();
+ }
+}
+
+export default {
+ scheduled(_event, env, ctx) {
+  // Fixed failure text only; D1/transport errors may contain private details.
+  ctx.waitUntil(runHealth(env).catch(() => { throw Error('HEALTH_RUN_FAILED'); }));
+ },
+ fetch() {
+  return new Response('Not found', {status:404, headers:{'Cache-Control':'no-store'}});
+ }
+};
