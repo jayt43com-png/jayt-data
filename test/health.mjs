@@ -6,6 +6,8 @@ import worker, {runHealth} from '../src/health.js';
 const START = Date.parse('2026-11-01T10:00:00Z');
 const HOME = 'https://jayt43.com/';
 const COMMERCE = HOME + 'studio-api/studio/commerce';
+const commerceSnapshot = (count = 105) => ({schema:'jayt-studio-commerce-snapshot-v1',
+ catalog:{items:Array.from({length:count}, (_, i) => ({id:'synthetic-item-' + i}))}});
 
 export async function testHealth() {
  const sqlite = new DatabaseSync(':memory:');
@@ -28,7 +30,7 @@ export async function testHealth() {
  const env = {JAYT_DATA_DB:db, TELEGRAM_BOT_TOKEN:token, TELEGRAM_CHAT_ID:chat};
  let clock = START, homeStatus = 200, commerceStatus = 200, telegramStatus = 200;
  let homeBody = '<!doctype html><html><body>Giả lập</body></html>';
- let commerceBody = {items:[{id:'synthetic-item'}]}, telegramBody = {ok:true};
+ let commerceBody = commerceSnapshot(), telegramBody = {ok:true};
  let telegramError = false, webError = false, stallHome = false, stallTelegram = false, stallBody = false;
  let homeType = 'text/html', commerceType = 'application/json';
  let holdHome, releaseHome;
@@ -76,7 +78,7 @@ export async function testHealth() {
   sqlite.exec('DELETE FROM health_state');
   clock = START; restoreData();
   homeStatus = commerceStatus = telegramStatus = 200;
-  commerceBody = {items:[{id:'synthetic-item'}]}; telegramBody = {ok:true};
+  commerceBody = commerceSnapshot(); telegramBody = {ok:true};
   homeBody = '<html><body>Giả lập</body></html>';
   webError = telegramError = stallHome = stallTelegram = stallBody = false;
   homeType = 'text/html'; commerceType = 'application/json';
@@ -101,7 +103,7 @@ export async function testHealth() {
   await run(); assert.equal(sent.length, 2);
   homeStatus = 500;
   await run(); assert.equal(sent.length, 3, 'A new incident after recovery alerts again');
-  commerceBody = {items:[]};
+  commerceBody = commerceSnapshot(0);
   await run(); assert.equal(sent.length, 4, 'An additional failed check is a state change');
   homeStatus = 200;
   await run(); assert.equal(sent.length, 5); assert.ok(sent[4].includes('CẢNH BÁO'), 'Partial recovery remains an alert');
@@ -121,17 +123,35 @@ export async function testHealth() {
   assert.equal(code(await run(), 'commerce'), 'HEALTH_HTTP');
   reset(); commerceType = 'text/html';
   assert.equal(code(await run(), 'commerce'), 'HEALTH_CONTENT_TYPE');
-  for (const [body, expected] of [[{items:[]}, 'HEALTH_COMMERCE_TOO_FEW'], [{products:[{id:'synthetic'}]}, 'HEALTH_COMMERCE_SHAPE'],
-   [{items:[null]}, 'HEALTH_COMMERCE_SHAPE'], [{items:[{}]}, 'HEALTH_COMMERCE_SHAPE'], ['{bad', 'HEALTH_CHECK_FAILED']]) {
+  for (const [body, expected] of [
+   [commerceSnapshot(0), 'HEALTH_COMMERCE_TOO_FEW'],
+   [{...commerceSnapshot(), schema:'wrong-schema'}, 'HEALTH_COMMERCE_SCHEMA'],
+   [{catalog:commerceSnapshot().catalog}, 'HEALTH_COMMERCE_SCHEMA'],
+   [null, 'HEALTH_COMMERCE_SCHEMA'],
+   [commerceSnapshot().catalog.items, 'HEALTH_COMMERCE_SCHEMA'],
+   [{...commerceSnapshot(), catalog:undefined}, 'HEALTH_COMMERCE_SHAPE'],
+   [{...commerceSnapshot(), catalog:null}, 'HEALTH_COMMERCE_SHAPE'],
+   [{...commerceSnapshot(), catalog:{items:{length:105}}}, 'HEALTH_COMMERCE_SHAPE'],
+   [{schema:commerceSnapshot().schema, items:commerceSnapshot().catalog.items}, 'HEALTH_COMMERCE_SHAPE'],
+   ['{bad', 'HEALTH_CHECK_FAILED']]) {
    reset(); commerceBody = body;
    assert.equal(code(await run(), 'commerce'), expected);
   }
-  reset(); commerceBody = {data:{products:[{id:'one'}, {id:'two'}]}};
-  assert.equal((await run({HEALTH_COMMERCE_ITEMS_PATH:'data.products', HEALTH_COMMERCE_MIN_ITEMS:'2'})).status, 'OK');
-  assert.equal(code(await run({HEALTH_COMMERCE_ITEMS_PATH:'data.products', HEALTH_COMMERCE_MIN_ITEMS:'3'}), 'commerce'), 'HEALTH_COMMERCE_TOO_FEW');
-  reset(); commerceBody = [{id:'synthetic'}];
-  assert.equal((await run({HEALTH_COMMERCE_ITEMS_PATH:''})).status, 'OK');
-  assert.equal(code(await run({HEALTH_COMMERCE_MIN_ITEMS:'0'}), 'commerce'), 'HEALTH_COMMERCE_CONFIG');
+  reset();
+  for (const count of [100, 105, 101]) {
+   commerceBody = commerceSnapshot(count);
+   assert.equal((await run()).status, 'OK');
+   assert.equal(JSON.parse(state().details).find(check => check.id === 'commerce').items, count);
+   assert.equal(sent.length, 0, 'Healthy item count changes do not notify');
+  }
+  commerceBody = commerceSnapshot(99);
+  assert.equal(code(await run(), 'commerce'), 'HEALTH_COMMERCE_TOO_FEW');
+  assert.equal(sent.length, 1);
+  clock += 300000;
+  await run(); assert.equal(sent.length, 1, 'The same short catalog does not notify twice');
+  commerceBody = commerceSnapshot(100);
+  assert.equal((await run()).status, 'OK');
+  assert.equal(sent.length, 2); assert.ok(sent[1].includes('ĐÃ HỒI PHỤC'));
   reset(); commerceBody = 'x'.repeat(2 * 1024 * 1024 + 1);
   assert.equal(code(await run(), 'commerce'), 'HEALTH_TOO_LARGE');
 
@@ -254,6 +274,7 @@ export async function testHealth() {
   for (const part of ['name = "jayt-health"', 'main = "src/health.js"', 'crons = ["*/5 * * * *"]',
    'binding = "JAYT_DATA_DB"', 'database_id = "e96bd0b5-d582-476b-84bb-be2ab1d2bc7f"']) assert.ok(toml.includes(part));
   assert.ok(!toml.includes('TELEGRAM_BOT_TOKEN')); assert.ok(!toml.includes('TELEGRAM_CHAT_ID'));
+  assert.ok(!toml.includes('HEALTH_COMMERCE_'), 'Commerce contract is fixed by the task');
   for (const name of ['src/health.js', 'wrangler.health.toml', 'schema.health.sql', 'test/health.mjs', 'README.md']) {
    const source = await readFile(new URL('../' + name, import.meta.url), 'utf8');
    assert.ok(!source.includes(token)); assert.ok(!source.includes(chat));

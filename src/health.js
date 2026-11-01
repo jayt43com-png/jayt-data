@@ -73,17 +73,13 @@ async function inspect(env, fetchImpl, now) {
    });
   }],
   ['commerce', 'Danh sách món', async () => {
-   const path = env.HEALTH_COMMERCE_ITEMS_PATH ?? 'items';
-   const minimum = String(env.HEALTH_COMMERCE_MIN_ITEMS ?? '1');
-   requireHealth(typeof path === 'string' && /^(?:[A-Za-z_][A-Za-z0-9_]*(?:\.[A-Za-z_][A-Za-z0-9_]*)*)?$/.test(path)
-    && /^[1-9]\d{0,5}$/.test(minimum), 'HEALTH_COMMERCE_CONFIG');
    return request(COMMERCE, {method:'GET', headers:{Accept:'application/json'}}, fetchImpl, async (response, signal) => {
     requireHealth(/^application\/json(?:\s*;|$)/i.test(response.headers.get('content-type') || ''), 'HEALTH_CONTENT_TYPE');
-    let items = JSON.parse(await readBody(response, signal));
-    for (const key of path ? path.split('.') : []) items = items && Object.hasOwn(items, key) ? items[key] : undefined;
+    const snapshot = JSON.parse(await readBody(response, signal));
+    requireHealth(snapshot?.schema === 'jayt-studio-commerce-snapshot-v1', 'HEALTH_COMMERCE_SCHEMA');
+    const items = snapshot.catalog?.items;
     requireHealth(Array.isArray(items), 'HEALTH_COMMERCE_SHAPE');
-    requireHealth(items.length >= Number(minimum), 'HEALTH_COMMERCE_TOO_FEW');
-    requireHealth(items.every(item => item && typeof item === 'object' && !Array.isArray(item) && Object.keys(item).length > 0), 'HEALTH_COMMERCE_SHAPE');
+    requireHealth(items.length >= 100, 'HEALTH_COMMERCE_TOO_FEW');
     return {items:items.length};
    });
   }],
@@ -107,7 +103,7 @@ async function inspect(env, fetchImpl, now) {
   const [id, label] = checks[index];
   if (result.status === 'fulfilled') return {id, label, ok:true, ...result.value};
   const message = result.reason?.message || '';
-  const code = /^(?:HEALTH_(?:TIMEOUT|HTTP|TOO_LARGE|BODY_MISSING|CONTENT_TYPE|COMMERCE_(?:CONFIG|SHAPE|TOO_FEW)|DATA_RUN_(?:MISSING|NOT_PUBLISHED|STALE)|DEAL_FEED_(?:MISSING|STALE)))$/.test(message) ? message : 'HEALTH_CHECK_FAILED';
+  const code = /^(?:HEALTH_(?:TIMEOUT|HTTP|TOO_LARGE|BODY_MISSING|CONTENT_TYPE|COMMERCE_(?:SCHEMA|SHAPE|TOO_FEW)|DATA_RUN_(?:MISSING|NOT_PUBLISHED|STALE)|DEAL_FEED_(?:MISSING|STALE)))$/.test(message) ? message : 'HEALTH_CHECK_FAILED';
   return {id, label, ok:false, code};
  });
 }
