@@ -416,6 +416,11 @@ CREATE VIEW IF NOT EXISTS shopee_shop_items_candidates AS
  json_extract(j.value, '$.product_id') AS product_id
  FROM shopee_shop_items_stage s, json_each(s.payload) j;
 
+-- V2-129: indexed probes in the publication trigger, without changing tables.
+CREATE INDEX IF NOT EXISTS shopee_items_coupon_shop ON coupon_feed_shopee (shop_id, merchant, scope);
+CREATE INDEX IF NOT EXISTS shopee_items_runs_window ON shopee_shop_items_runs (start_page, max_pages);
+CREATE INDEX IF NOT EXISTS shopee_items_source_age ON shopee_shop_items (julianday(source_updated_at));
+
 -- This is the read surface for later matching. Rows age out even when the
 -- job stops running; unknown-expiry coupons still need a recent observation.
 CREATE VIEW IF NOT EXISTS current_shopee_shop_items AS

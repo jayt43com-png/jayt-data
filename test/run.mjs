@@ -9,6 +9,7 @@ import {civil, currentFeedWindow, derive, minimum, normalize, qualify, route, sh
 import {holdReason, savePriceSnapshot, saveSnapshot} from '../src/fuse.js';
 import {collectTikiPrice, PRICE_TTL_MS, runTikiPrices, TIKI_BATCH_SIZE} from '../src/tiki.js';
 import {testPriceFeed} from './price-feed.mjs';
+import {testD1Client} from './d1-client.mjs';
 import {testCouponFeed} from './coupon-feed.mjs';
 import {testDealFeed} from './deal-feed.mjs';
 import {testShopeeShopItems} from './shopee-shop-items.mjs';
@@ -18,6 +19,7 @@ import {testHealth} from './health.mjs';
 // No real transport is available, even if an injection is accidentally omitted.
 globalThis.fetch = () => { throw Error('REAL_NETWORK_FORBIDDEN'); };
 await testPriceFeed();
+await testD1Client();
 await testCouponFeed();
 await testDealFeed();
 await testShopeeShopItems();

@@ -3,6 +3,7 @@ import {readFile, writeFile, mkdtemp, rm} from 'node:fs/promises';
 import {DatabaseSync} from 'node:sqlite';
 import {randomUUID} from 'node:crypto';
 import {argumentsFor, collectShopItems, parseShopItem, runShopItemsJob, DEFAULT_MAX_PAGES, MAX_ITEMS_PER_SHOP, SCAN_POLICY} from '../scripts/shopee-shop-items-job.mjs';
+import {d1Client} from '../scripts/price-feed-job.mjs';
 
 const NOW = Date.parse('2026-11-01T03:00:00Z'), observed = new Date(NOW).toISOString();
 const shops = new Set(['778899']);
@@ -14,6 +15,13 @@ function row(id = '1', overrides = {}) {
   image: 'https://cf.shopee.vn/mau-' + id + '.jpg', url,
   aff_link: 'https://go.isclix.com/deep_link/123abc?url=' + encodeURIComponent(url),
   update_time: '01-11-2026T09:00:00', ...overrides};
+}
+// Real datafeed shape: empty shop_id, numeric product URL and source deep link.
+// Values are synthetic; catalog placement depends on page, never call order.
+function sourceRow(shop, item, overrides = {}) {
+ const url = 'https://shopee.vn/product/' + shop + '/' + item;
+ return row(String(item), {shop_id: '', url,
+  aff_link: 'https://go.isclix.com/deep_link/123abc?url=' + encodeURIComponent(url), ...overrides});
 }
 function page(rows, n = 1, time = observed) {
  return {page: n, rows, evidence: {endpoint: 'https://api.accesstrade.vn/v1/datafeeds?domain=shopee.vn&limit=50&page=' + n, observed_at: time}};
@@ -53,6 +61,19 @@ export async function testShopeeShopItems() {
   const parsed = parseShopItem(row(), shops, observed, NOW).record;
   assert.equal(parsed.price_vnd, 150000, 'price is the selling price even with discount=0/rate=1');
   assert.equal(parsed.shop_id, '778899'); assert.equal(parsed.affiliate_url, row().aff_link);
+   for (const shop_id of [778899, '778899', ' 778899 ']) assert.equal(parseShopItem(row('typed', {shop_id}), shops, observed, NOW).record.shop_id, '778899', 'source number/string IDs match the normalized target');
+   for (const shop_id of ['', null, undefined]) assert.equal(parseShopItem(sourceRow('778899', 123, {shop_id}), shops, observed, NOW).record.shop_id, '778899', 'missing source ID is recovered from its product URL');
+   const sourceStats = collectShopItems([page([sourceRow('778899', 1), sourceRow('778899', 2),
+    sourceRow('999', 3), row('missing', {shop_id: ''}), row('direct')])], {shops, now: NOW});
+   assert.equal(sourceStats.source_distinct_shops, 2); assert.equal(sourceStats.source_missing_shop_id_rows, 4);
+   assert.equal(sourceStats.source_unresolved_shop_id_rows, 1);
+   assert.deepEqual(sourceStats.source_top_shops, [{shop_id: '778899', rows: 3}, {shop_id: '999', rows: 1}]);
+   const numericTargets = setup();
+   const typedTargetRun = await run(numericTargets, {execute: true, pagesOverride: feed([sourceRow('778899', 456)])}, {query: async (sql, params) => {
+    const result = await numericTargets.query(sql, params);
+    return sql.startsWith('SELECT shop_id,') ? {results: result.results.map(r => ({...r, shop_id: Number(r.shop_id)}))} : result;
+   }});
+   assert.equal(typedTargetRun.status, 'PUBLISHED'); assert.equal(typedTargetRun.selected_shops, 1, 'numeric target ID matches the string recovered from the source URL');
   assert.equal(parsed.source_updated_at, '2026-11-01T02:00:00.000Z');
   assert.ok(!('listing_price_vnd' in parsed) && !('discount_rate' in parsed), 'no invented saving');
   for (const [patch, reason] of [
@@ -260,7 +281,7 @@ export async function testShopeeShopItems() {
   // No shop, no API request; expired/unknown expiry and current view use real time.
   const noShop = setup(); noShop.db.exec('DELETE FROM coupon_feed_shopee');
   assert.equal((await run(noShop, {}, {fetchImpl: () => { throw Error('MUST_NOT_FETCH'); }})).reason, 'SHOP_ITEMS_NO_SHOPS');
-  const view = setup(), liveNow = new Date().toISOString();
+   const view = setup(), liveNow = view.db.prepare("SELECT strftime('%Y-%m-%dT%H:%M:%fZ', 'now') time").get().time;
   view.db.prepare('UPDATE coupon_feed_shopee SET observed_at = ?, expires_at = NULL, expiry_known = 0 WHERE id = ?').run(liveNow, 'valid');
   view.db.prepare(`INSERT INTO shopee_shop_items VALUES ('778899', 'live', 'Shop mẫu', 'Món mẫu', 123000, ?, ?, ?, ?, ?, 'fixture')`)
    .run(row().image, row().url, row().aff_link, liveNow, liveNow);
@@ -292,6 +313,28 @@ export async function testShopeeShopItems() {
   const times = clock.db.prepare('SELECT * FROM shopee_shop_items_runs').get();
   assert.ok(times.requested_at < times.observed_at && times.observed_at <= times.received_at && times.received_at < times.published_at);
   assert.ok(!JSON.stringify(moving).includes(credential));
+   // Lost replies after successful writes must not duplicate a stage or rerun
+   // the publication trigger. Exercise the real REST client and real SQLite.
+   const retried = setup(), lost = new Set(), delays = [];
+   const retryQuery = d1Client(env, async (url, request) => {
+    const {sql, params} = JSON.parse(request.body), result = await retried.query(sql, params);
+    if (sql.startsWith('INSERT') && !lost.has(sql)) {
+     lost.add(sql); throw Object.assign(Error(credential), {name: 'TimeoutError'});
+    }
+    return {status: 200, async json() { return {success: true, result: [{success: true, ...result}]}; }};
+   }, {sleep: async ms => delays.push(ms)});
+   const replayed = await run(retried, {execute: true, pagesOverride: feed([sourceRow('778899', 987)])}, {query: retryQuery});
+   assert.equal(replayed.status, 'PUBLISHED', JSON.stringify(replayed)); assert.equal(lost.size, 3);
+   assert.deepEqual(delays, [250, 250, 250]);
+   assert.equal(count(retried.db, 'shopee_shop_items_runs'), 1); assert.equal(count(retried.db, 'shopee_shop_items'), 1);
+   assert.equal(count(retried.db, 'shopee_shop_items_stage'), 0);
+   // Publication probes use indexes rather than repeatedly scanning coupon
+   // rows, the complete run history or every item's source timestamp.
+   const plan = (sql, params = []) => retried.db.prepare('EXPLAIN QUERY PLAN ' + sql).all(...params).map(r => r.detail).join('\n');
+   assert.match(plan("SELECT 1 FROM coupon_feed_shopee WHERE shop_id = ? AND merchant = 'shopee' AND scope = 'shop' LIMIT 1", ['778899']), /SEARCH .*shopee_items_coupon_shop/);
+   assert.match(plan('SELECT total_rows FROM shopee_shop_items_runs WHERE start_page = ? AND max_pages = ? ORDER BY rowid DESC LIMIT 7', [1, 20]), /SEARCH .*shopee_items_runs_window/);
+   assert.match(plan('DELETE FROM shopee_shop_items WHERE julianday(source_updated_at) < julianday(?) - 3', [observed]), /SEARCH .*shopee_items_source_age/);
+   assert.match(plan('SELECT COUNT(*) FROM shopee_shop_items_candidates WHERE run_id = ?', ['fixture']), /SEARCH s USING INDEX/);
   for (const status of [403, 500]) {
    const held = await run(clock, {execute: true, envFile}, {fetchImpl: async () => ({status})});
    assert.equal(held.status, 'HELD'); assert.equal(held.reason, status === 403 ? 'DEAL_SOURCE_FORBIDDEN_403' : 'DEAL_SOURCE_HTTP_FAILED');
@@ -324,17 +367,17 @@ export async function testShopeeShopItems() {
   const spread = setup(), spreadPages = [];
   for (let i = 0; i < 20; i++) spread.coupon('spread-' + i, String(900000 + i), {title: i % 5 < 2 ? (i % 2 ? 'Shop Official' : 'Shopee Mall') : 'Mã shop mẫu'});
   const spreadTransport = async url => {
-   const n = Number(new URL(url).searchParams.get('page')), i = spreadPages.length % 20;
+   const n = Number(new URL(url).searchParams.get('page')), i = Math.floor((n - 1) * 20 / 400);
    spreadPages.push(n);
-   return response(Array.from({length: 50}, (_, j) => row('spread-' + n + '-' + j, {shop_id: String(900000 + i)})), 20000);
+   return response(Array.from({length: 50}, (_, j) => sourceRow(String(900000 + i), n * 50 + j)), 20000);
   };
   const spreadRun = await run(spread, {execute: true, envFile}, {fetchImpl: spreadTransport});
   assert.equal(spreadRun.status, 'PUBLISHED', JSON.stringify(spreadRun));
   assert.equal(spreadRun.selected_shops, 10); assert.equal(spreadRun.records, 80); assert.equal(spreadRun.preferred_percent, 40);
   assert.equal(spreadRun.targets_met, true); assert.equal(spreadRun.stop, 'COVERAGE_TARGET_REACHED');
   assert.equal(spreadRun.pages_fetched, 10); assert.equal(spreadRun.source_calls, 10); assert.equal(spreadRun.unique_rows, 500);
-  assert.equal(spreadRun.provider_count, 20000); assert.equal(spreadRun.scan_stride, 20); assert.equal(spreadRun.next_page, 2);
-  assert.deepEqual(spreadPages, Array.from({length: 10}, (_, i) => 1 + 20 * i));
+  assert.equal(spreadRun.provider_count, 20000); assert.equal(spreadRun.scan_stride, 21); assert.equal(spreadRun.next_page, 2);
+  assert.deepEqual(spreadPages, Array.from({length: 10}, (_, i) => 1 + Math.floor(399 * i / 19)));
   assert.equal(spread.db.prepare('SELECT MAX(n) n FROM (SELECT COUNT(*) n FROM shopee_shop_items GROUP BY shop_id)').get().n, 8);
   const nextSpread = await run(spread, {envFile}, {fetchImpl: spreadTransport});
   assert.equal(nextSpread.start_page, 2); assert.equal(spreadPages[10], 2); assert.equal(spreadPages.length, 20, 'next run fills a different sampling window with the same budget');
@@ -381,7 +424,7 @@ export async function testShopeeShopItems() {
    budgetCalls++;
    return response(Array.from({length: 50}, (_, i) => row('budget-' + budgetCalls + '-' + i, {shop_id: 999 + budgetCalls})), 20000);
   }});
-  assert.equal(cappedBudget.stop, 'PAGE_CAP_REACHED'); assert.equal(budgetCalls, 20); assert.equal(cappedBudget.records, 0);
+  assert.equal(cappedBudget.stop, 'PROVIDER_COUNT_REACHED'); assert.equal(budgetCalls, 20); assert.equal(cappedBudget.records, 0);
   assert.equal(cappedBudget.targets_met, false); assert.equal(cappedBudget.coverage_reason, 'FEWER_THAN_10_SHOPS');
   // Brief-shaped synthetic fixture: 1,273 coupon shops, 231 preferred,
   // two dense ordinary shops first; preferred shops have no sampled items.
@@ -389,9 +432,9 @@ export async function testShopeeShopItems() {
   for (let i = 0; i < 1273; i++) large.coupon('large-' + i, String(1000000 + i), {title: i >= 1042 ? 'Shop Official' : 'Mã shop mẫu'});
   let largeCalls = 0;
   const largeRun = await run(large, {execute: true, envFile}, {fetchImpl: async url => {
-   const n = Number(new URL(url).searchParams.get('page')), i = largeCalls++;
+   const n = Number(new URL(url).searchParams.get('page')), i = Math.floor((n - 1) * 20 / 400); largeCalls++;
    const shop_id = String(1000000 + (i < 8 ? i % 2 : i - 6));
-   return response(Array.from({length: 50}, (_, j) => row('large-' + n + '-' + j, {shop_id})), 20000);
+   return response(Array.from({length: 50}, (_, j) => sourceRow(shop_id, n * 50 + j)), 20000);
   }});
   assert.equal(largeRun.status, 'PUBLISHED', JSON.stringify(largeRun));
   assert.equal(largeRun.shops, 1273); assert.equal(largeRun.preferred_shops, 231); assert.equal(largeRun.preferred_items, 0);
@@ -403,6 +446,33 @@ export async function testShopeeShopItems() {
   assert.equal(largeRun.after_shop_cap_rows, 80); assert.deepEqual(largeRun.held_reasons, {SHOP_ITEM_CAP_REACHED: 720});
   assert.equal(large.db.prepare('SELECT COUNT(DISTINCT shop_id) n FROM shopee_shop_items').get().n, 10);
   assert.equal(large.db.prepare('SELECT MAX(n) n FROM (SELECT COUNT(*) n FROM shopee_shop_items GROUP BY shop_id)').get().n, 8);
+  // Regression for the supplied 12,664-row count / 100-call budget: the old
+  // fixed stride stopped at 199 and never saw the eight shops on page 254.
+  const tail = setup(), tailPages = [];
+  for (let i = 0; i < 10; i++) tail.coupon('tail-' + i, String(930000 + i));
+  const tailTransport = async url => {
+   const n = Number(new URL(url).searchParams.get('page')); tailPages.push(n);
+   return response(Array.from({length: n === 254 ? 14 : 50}, (_, j) => {
+    const shop = 930000 + (n === 254 ? 2 + j % 8 : n < 127 ? 0 : 1);
+    return sourceRow(shop, (n - 1) * 50 + j + 1, n === 254 ? {shop_id: j % 2 ? String(shop) : shop} : {});
+   }), 12664);
+  };
+  const tailRun = await run(tail, {execute: true, envFile, maxPages: 100}, {fetchImpl: tailTransport});
+  assert.equal(tailRun.status, 'PUBLISHED', JSON.stringify(tailRun));
+  assert.equal(tailRun.selected_shops, 10); assert.ok(tailRun.records >= 6); assert.equal(tailRun.targets_met, true);
+  assert.equal(tailRun.source_distinct_shops, 10); assert.equal(tailRun.source_unresolved_shop_id_rows, 0);
+  assert.equal(tailRun.source_missing_shop_id_rows, 4950); assert.equal(tailRun.source_top_shops.length, 5);
+  assert.equal(tailRun.source_top_shops[0].rows + tailRun.source_top_shops[1].rows, 4950);
+  assert.equal(tailRun.total_rows, 4964); assert.equal(tailRun.source_calls, 100);
+  assert.deepEqual(tailPages, Array.from({length: 100}, (_, i) => 1 + Math.floor(i * 253 / 99)));
+  assert.equal(new Set(tailPages).size, 100); assert.equal(tailPages.at(-1), 254);
+  assert.equal(tail.db.prepare('SELECT COUNT(DISTINCT shop_id) n FROM shopee_shop_items').get().n, 10);
+  const scarcePages = [], scarce = await run(setup(), {envFile, maxPages: 100}, {fetchImpl: async url => {
+   const n = Number(new URL(url).searchParams.get('page')); scarcePages.push(n);
+   return response(Array.from({length: n === 254 ? 14 : 50}, (_, j) => sourceRow(n < 127 ? '778899' : '999', n * 50 + j)), 12664);
+  }});
+  assert.equal(scarce.source_distinct_shops, 2); assert.equal(scarce.matched_shops, 1); assert.equal(scarce.selected_shops, 1);
+  assert.equal(scarce.targets_met, false); assert.equal(scarce.source_calls, 100); assert.equal(scarcePages.at(-1), 254);
   // Many matched shops can legitimately become two after required filters;
   // neither changing the cap nor reordering can recover excluded products.
   const attritionRows = [...multiShops].map((shop_id, i) => row('attrition-' + i,
@@ -421,7 +491,7 @@ export async function testShopeeShopItems() {
   const badJson = await run(setup(), {execute: true, envFile}, {fetchImpl: async () => ++badJsonCalls === 1 ? response(Array.from({length: 50}, (_, i) => row('json-' + i)), 1000) : {status: 200, headers: new Headers({'content-type': 'application/json'}), async text() { return '{broken'; }}});
   assert.equal(badJson.reason, 'SHOP_ITEMS_SOURCE_JSON_INVALID'); assert.equal(badJson.stop, 'FETCH_FAILED');
   assert.equal(badJson.source_calls, 2); assert.equal(badJson.pages_fetched, 1); assert.equal(badJson.page, 2); assert.equal(badJson.unique_rows, 50);
-  assert.equal(partial.stop, 'FETCH_FAILED'); assert.equal(partial.page, 11); assert.equal(partial.source_calls, 2); assert.equal(partial.pages_fetched, 1);
+  assert.equal(partial.stop, 'FETCH_FAILED'); assert.equal(partial.page, 20); assert.equal(partial.source_calls, 2); assert.equal(partial.pages_fetched, 1);
   assert.equal(partial.total_rows, 50); assert.equal(partial.after_shop_cap_rows, 8); assert.equal(partial.records, 0, 'HELD exposes examined rows without claiming publication');
   assert.equal(repeated.stop, 'REPEATED_PAGE'); assert.equal(repeated.pages_fetched, 2);
 

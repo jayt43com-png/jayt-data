@@ -116,19 +116,44 @@ export async function collectFeed(stream, {spids, lastModified, previousRows = I
  return {items, total_rows:total, missing_spids:wanted.size - jayt.size, observed_at:iso(observed), expires_at:iso(observed + MAX_AGE_MS)};
 }
 
-// Fixed endpoint, no redirects/retries and no response/error text in diagnostics.
-export function d1Client(env, fetchImpl = (...args) => globalThis.fetch(...args)) {
+// Only numeric Cloudflare codes survive; never retain SQL, tokens or messages.
+class D1RequestError extends Error {
+ constructor(failure, status, codes, attempts) {
+  super('D1_REQUEST_FAILED');
+  this.diagnostics = {d1_failure:failure, d1_http_status:status, d1_error_codes:codes, d1_attempts:attempts};
+ }
+}
+export function d1Diagnostics(error) {
+ return error instanceof D1RequestError ? error.diagnostics : {};
+}
+
+// Fixed endpoint, no redirects; retry transient failures at most twice.
+export function d1Client(env, fetchImpl = (...args) => globalThis.fetch(...args), {sleep = ms => new Promise(resolve => setTimeout(resolve, ms)), timeoutMs = 30000} = {}) {
  need(/^[a-f0-9]{32}$/i.test(env.CLOUDFLARE_ACCOUNT_ID || '') && /^[a-f0-9-]{36}$/i.test(env.CLOUDFLARE_DATABASE_ID || '') && env.CLOUDFLARE_API_TOKEN_V3, 'D1_CONFIG_REQUIRED');
  const endpoint = `https://api.cloudflare.com/client/v4/accounts/${env.CLOUDFLARE_ACCOUNT_ID}/d1/database/${env.CLOUDFLARE_DATABASE_ID}/query`;
  return async (sql, params = []) => {
-  try {
-   const response = await fetchImpl(endpoint, {method:'POST', redirect:'manual', signal:AbortSignal.timeout(30000),
-    headers:{Authorization:'Bearer ' + env.CLOUDFLARE_API_TOKEN_V3, 'Content-Type':'application/json'}, body:JSON.stringify({sql, params})});
-   need(response.status === 200, 'D1_REQUEST_FAILED');
-   const body = await response.json();
-   need(body.success === true && Array.isArray(body.result) && body.result.length === 1 && body.result[0].success === true && Array.isArray(body.result[0].results), 'D1_REQUEST_FAILED');
-   return body.result[0];
-  } catch { throw Error('D1_REQUEST_FAILED'); }
+  for (let attempt = 1; attempt <= 3; attempt++) {
+   const signal = AbortSignal.timeout(timeoutMs);
+   let status = null, body, failure = 'TRANSPORT';
+   try {
+    const response = await fetchImpl(endpoint, {method:'POST', redirect:'manual', signal,
+     headers:{Authorization:'Bearer ' + env.CLOUDFLARE_API_TOKEN_V3, 'Content-Type':'application/json'}, body:JSON.stringify({sql, params})});
+    status = Number.isInteger(response.status) && response.status >= 100 && response.status <= 599 ? response.status : null;
+    failure = status === 200 ? 'RESPONSE' : 'HTTP';
+    body = await response.json();
+    if (status === 200) {
+     failure = 'API';
+     if (body?.success === true && Array.isArray(body.result) && body.result.length === 1 && body.result[0]?.success === true && Array.isArray(body.result[0].results)) return body.result[0];
+    }
+   } catch (error) {
+    if (signal.aborted || error?.name === 'TimeoutError' || error?.name === 'AbortError') failure = 'TIMEOUT';
+   }
+   const codes = [...new Set([body?.errors, body?.result?.[0]?.errors].flatMap(errors => Array.isArray(errors) ? errors : [])
+    .map(error => error?.code).filter(code => Number.isSafeInteger(code) && code >= 0 && code <= 4294967295))].slice(0, 5);
+   const error = new D1RequestError(failure, status, codes, attempt);
+   if (attempt === 3 || !(failure === 'TIMEOUT' || status === 429 || status >= 500)) throw error;
+   await sleep(250 * attempt);
+  }
  };
 }
 
@@ -180,7 +205,7 @@ export async function runFeedJob(options, {fetchImpl = (...args) => globalThis.f
  } catch (error) {
   // Only locally defined codes survive; transport errors can echo the token.
   const codes = /^(?:FEED_(?:FIELD_TOO_LARGE|CSV_INVALID|PRICE_INVALID|IDENTITY_INVALID|URL_INVALID|SPID_MISMATCH|IMAGE_INVALID|DISCOUNT_INVALID|CLOCK_INVALID|STALE|HEADER_INVALID|DUPLICATE_SPID|EMPTY|ROWS_BELOW_HALF|JAYT_SPID_MISSING|NO_SELECTION|ITEM_TOO_LARGE|HEADER_OVERRIDE_FORBIDDEN|HTTP_FAILED)|SPID_FILE_INVALID|PREVIOUS_ROWS_INVALID|BOOK_CATEGORIES_INVALID|D1_CONFIG_REQUIRED|D1_REQUEST_FAILED)$/;
-  return {status:'HELD', reason:codes.test(error?.message || '') ? error.message : 'FEED_JOB_FAILED', records:0};
+  return {status:'HELD', reason:codes.test(error?.message || '') ? error.message : 'FEED_JOB_FAILED', records:0, ...d1Diagnostics(error)};
  } finally {
   clearTimeout(timer); controller?.abort();
   if (stream?.destroy) stream.destroy();

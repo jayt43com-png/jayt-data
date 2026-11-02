@@ -3,14 +3,14 @@ import {pathToFileURL} from 'node:url';
 import {randomUUID} from 'node:crypto';
 import {rawGet, readToken, parseSourceUpdatedAt, MAX_SOURCE_AGE_MS, ORIGIN} from './deal-feed-job.mjs';
 import {envelope} from '../src/accesstrade.js';
-import {d1Client} from './price-feed-job.mjs';
+import {d1Client, d1Diagnostics} from './price-feed-job.mjs';
 
 export const DEFAULT_MAX_PAGES = 20;
 export const MAX_SELECTED = 5000;
 export const MAX_ITEMS_PER_SHOP = 8;
 export const MIN_PRICE = 100000, MAX_PRICE = 3000000;
 export const TARGET_SHOPS = 10;
-export const SCAN_POLICY = 'v2-111-round-robin-8-spread';
+export const SCAN_POLICY = 'v2-129-round-robin-8-full-spread';
 const iso = value => new Date(value).toISOString();
 function need(condition, code) { if (!condition) throw Error(code); }
 function positive(value) { return Number.isSafeInteger(value) && value > 0; }
@@ -23,7 +23,7 @@ function excludedName(value) {
 }
 function shopId(value) {
  if (typeof value === 'number' && !positive(value)) return null;
- const id = String(value ?? '');
+ const id = String(value ?? '').trim();
  return /^[1-9]\d{0,29}$/.test(id) ? id : null;
 }
 // The datafeed leaves shop_id empty; its url is shopee.vn/product/<shop>/<item>.
@@ -79,9 +79,9 @@ export function parseShopItem(x, shops, observedAt, now) {
 
 export function collectShopItems(pages, {shops, preferredShops = new Set(), now, allowEmptySelection = false}) {
  need(Array.isArray(pages) && pages.length > 0, 'SHOP_ITEMS_EMPTY');
- const held = [], seen = new Set(), byShop = new Map();
+ const held = [], seen = new Set(), byShop = new Map(), sourceShops = new Map();
  const matchedShops = new Set(), nameShops = new Set(), priceShops = new Set(), validShops = new Set();
- let total_rows = 0, matched_rows = 0, after_name_rows = 0, after_price_rows = 0, valid_rows = 0, duplicates = 0;
+ let total_rows = 0, matched_rows = 0, after_name_rows = 0, after_price_rows = 0, valid_rows = 0, duplicates = 0, source_missing_shop_id_rows = 0, source_unresolved_shop_id_rows = 0;
  for (const p of pages) {
   need(Array.isArray(p.rows) && p.rows.length <= 50, 'PROVIDER_PAGE_LIMIT_VIOLATION');
   const observed = Date.parse(p.evidence?.observed_at);
@@ -89,9 +89,13 @@ export function collectShopItems(pages, {shops, preferredShops = new Set(), now,
   need(positive(p.page) && p.evidence?.endpoint === endpoint && Number.isFinite(observed) && observed <= now && now - observed <= MAX_SOURCE_AGE_MS, 'SHOP_ITEMS_EVIDENCE_INVALID');
   for (const x of p.rows) {
    total_rows++;
-   if (!shops.has(feedShopId(x))) continue;
+   if (!shopId(x?.shop_id)) source_missing_shop_id_rows++;
+   const id = feedShopId(x);
+   if (id) sourceShops.set(id, (sourceShops.get(id) || 0) + 1);
+   else source_unresolved_shop_id_rows++;
+   if (!shops.has(id)) continue;
    matched_rows++;
-   const id = feedShopId(x); matchedShops.add(id);
+   matchedShops.add(id);
    const q = parseShopItem(x, shops, p.evidence.observed_at, now);
    if (q.passed >= 1) { after_name_rows++; nameShops.add(id); }
    if (q.passed >= 2) { after_price_rows++; priceShops.add(id); }
@@ -119,18 +123,19 @@ export function collectShopItems(pages, {shops, preferredShops = new Set(), now,
  // An unrelated slice can be empty and still advance the cursor. A slice
  // containing target-shop rows but no usable item must be investigated.
  need(allowEmptySelection || matched_rows === 0 || records.length > 0, 'SHOP_ITEMS_NO_SELECTION');
- return {records, held, duplicates, total_rows, matched_rows, matched_shops: matchedShops.size,
+ const source_top_shops = [...sourceShops].sort(([a, n], [b, m]) => m - n || a.localeCompare(b)).slice(0, 5).map(([shop_id, rows]) => ({shop_id, rows}));
+ return {records, held, duplicates, total_rows, source_distinct_shops: sourceShops.size, source_top_shops, source_missing_shop_id_rows, source_unresolved_shop_id_rows, matched_rows, matched_shops: matchedShops.size,
   after_name_rows, after_name_shops: nameShops.size, after_price_rows, after_price_shops: priceShops.size,
   valid_rows, valid_shops: validShops.size, after_dedup_rows: seen.size,
   after_shop_cap_rows: records.length, selected_shops, preferred_items, preferred_percent, targets_met, observed_at: pages.at(-1).evidence.observed_at};
 }
 
 function filterSummary(feed) {
- const {total_rows, matched_rows, matched_shops, after_name_rows, after_name_shops, after_price_rows, after_price_shops,
+ const {total_rows, source_distinct_shops, source_top_shops, source_missing_shop_id_rows, source_unresolved_shop_id_rows, matched_rows, matched_shops, after_name_rows, after_name_shops, after_price_rows, after_price_shops,
   valid_rows, valid_shops, after_dedup_rows, after_shop_cap_rows, selected_shops, duplicates} = feed;
  const held_reasons = {};
  for (const {reason} of feed.held) held_reasons[reason] = (held_reasons[reason] || 0) + 1;
- return {total_rows, matched_rows, matched_shops, after_name_rows, after_name_shops, after_price_rows, after_price_shops,
+ return {total_rows, source_distinct_shops, source_top_shops, source_missing_shop_id_rows, source_unresolved_shop_id_rows, matched_rows, matched_shops, after_name_rows, after_name_shops, after_price_rows, after_price_shops,
   valid_rows, valid_shops, after_dedup_rows, after_shop_cap_rows, selected_shops, duplicates, held_reasons};
 }
 
@@ -139,7 +144,7 @@ function filterSummary(feed) {
 // shop filter or extra per-shop request is added. Adjacent runs fill the gaps.
 export async function fetchShopItemPages(token, {shops, preferredShops, fetchImpl, now, maxPages, startPage, progress}) {
  const pages = [], seen = new Set(), ids = new Set();
- let page = startPage, stride = 1;
+ let page = startPage, stride = 1, lastPage = null;
  for (let i = 0; i < maxPages; i++) {
   Object.assign(progress, {stop: 'FETCH_FAILED', page, source_calls: progress.source_calls + 1});
   const url = ORIGIN + '/v1/datafeeds?domain=shopee.vn&limit=50&page=' + page;
@@ -158,13 +163,19 @@ export async function fetchShopItemPages(token, {shops, preferredShops, fetchImp
   pages.push({page, rows: e.rows, evidence: {endpoint: url, observed_at: x.observed_at}, provider_count: e.count});
   const selection = collectShopItems(pages, {shops, preferredShops, now: now(), allowEmptySelection: true});
   Object.assign(progress, filterSummary(selection));
-  if (i === 0 && maxPages > 1 && progress.provider_count !== null) stride = Math.max(1, Math.floor((Math.ceil(progress.provider_count / 50) - startPage + 1) / maxPages));
+  if (i === 0 && maxPages > 1 && progress.provider_count !== null) {
+   lastPage = Math.max(startPage, Math.ceil(progress.provider_count / 50));
+   stride = Math.max(1, Math.floor((lastPage - startPage) / (maxPages - 1)));
+  }
   progress.scan_stride = stride;
   if (e.rows.length < 50) { progress.stop = 'SHORT_PAGE'; break; }
   if (progress.provider_count !== null && page * 50 >= progress.provider_count) { progress.stop = 'PROVIDER_COUNT_REACHED'; break; }
   if (selection.targets_met) { progress.stop = 'COVERAGE_TARGET_REACHED'; break; }
   progress.stop = 'PAGE_CAP_REACHED';
-  page += stride;
+  // Interpolate endpoints rather than rounding one stride down: count=12664
+  // with 100 calls must reach page 254, not stop at page 199.
+  page = lastPage !== null && lastPage - startPage >= maxPages - 1
+   ? startPage + Math.floor((i + 1) * (lastPage - startPage) / (maxPages - 1)) : page + 1;
  }
  return {pages, stop: progress.stop};
 }
@@ -181,7 +192,8 @@ function* batches(records) {
 }
 
 export async function runShopItemsJob(options = {}, {fetchImpl = (...args) => globalThis.fetch(...args), now = Date.now, env = process.env, query: injectedQuery} = {}) {
- const progress = {stop: 'NOT_STARTED', page: 0, pages_fetched: 0, source_calls: 0, unique_rows: 0, provider_count: null, scan_stride: 1};
+ const progress = {stop: 'NOT_STARTED', page: 0, pages_fetched: 0, source_calls: 0, unique_rows: 0, provider_count: null, scan_stride: 1,
+  source_distinct_shops: 0, source_top_shops: [], source_missing_shop_id_rows: 0, source_unresolved_shop_id_rows: 0};
  try {
   const requested_at = iso(now()), maxPages = options.maxPages ?? DEFAULT_MAX_PAGES;
   need(positive(maxPages) && maxPages <= 100 && (options.startPage === undefined || (positive(options.startPage) && options.startPage < Number.MAX_SAFE_INTEGER - 100)), 'ARGUMENTS_INVALID');
@@ -224,7 +236,7 @@ export async function runShopItemsJob(options = {}, {fetchImpl = (...args) => gl
   need(feed.matched_rows === 0 || feed.records.length > 0, 'SHOP_ITEMS_NO_SELECTION');
   need(progress.stop !== 'COVERAGE_TARGET_REACHED' || feed.targets_met, 'SHOP_ITEMS_FETCH_INCOMPLETE');
   need(feed.total_rows > 0 || startPage > 1, 'SHOP_ITEMS_EMPTY');
-  const nextPage = progress.scan_stride > 1 ? startPage + 1 : ['PAGE_CAP_REACHED', 'COVERAGE_TARGET_REACHED'].includes(progress.stop) ? pages.at(-1).page + 1 : 1;
+   const nextPage = progress.scan_stride > 1 || pages.some((p, i) => i > 0 && p.page - pages[i - 1].page > 1) ? startPage + 1 : ['PAGE_CAP_REACHED', 'COVERAGE_TARGET_REACHED'].includes(progress.stop) ? pages.at(-1).page + 1 : 1;
   // A page budget is not the actual window after spreading or early stop.
   // Legacy runs also used a different cap/filter policy; start a new baseline.
   const scanPages = JSON.stringify(pages.map(p => p.page));
@@ -244,17 +256,17 @@ export async function runShopItemsJob(options = {}, {fetchImpl = (...args) => gl
   if (!options.execute) return {status: 'DRY_RUN', ...summary, writes: 0};
   const runId = randomUUID();
   let batchCount = 0;
-  for (const batch of batches(feed.records)) await query('INSERT INTO shopee_shop_items_stage (run_id, batch_no, payload) VALUES (?, ?, ?)', [runId, batchCount++, JSON.stringify(batch)]);
-  await query('INSERT INTO shopee_shop_items_scans (run_id, policy, pages) VALUES (?, ?, ?)', [runId, SCAN_POLICY, scanPages]);
+  for (const batch of batches(feed.records)) await query('INSERT INTO shopee_shop_items_stage (run_id, batch_no, payload) VALUES (?, ?, ?) ON CONFLICT (run_id, batch_no) DO NOTHING', [runId, batchCount++, JSON.stringify(batch)]);
+  await query('INSERT INTO shopee_shop_items_scans (run_id, policy, pages) VALUES (?, ?, ?) ON CONFLICT (run_id) DO NOTHING', [runId, SCAN_POLICY, scanPages]);
   await query(`INSERT INTO shopee_shop_items_runs (run_id, parent_run_id, requested_at, received_at, observed_at, published_at, start_page, max_pages, next_page, total_rows, matched_rows, selected_rows, batches)
-   VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)`, [runId, parentRun, requested_at, received_at, feed.observed_at, iso(now()), startPage, maxPages, nextPage, feed.total_rows, feed.matched_rows, feed.records.length, batchCount]);
+   VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?) ON CONFLICT (run_id) DO NOTHING`, [runId, parentRun, requested_at, received_at, feed.observed_at, iso(now()), startPage, maxPages, nextPage, feed.total_rows, feed.matched_rows, feed.records.length, batchCount]);
   return {status: 'PUBLISHED', ...summary};
  } catch (error) {
   // Never echo arbitrary fetch/file/JSON errors, which may contain secrets.
   const known = /^(?:SHOP_ITEMS_(?:EMPTY|NO_SHOPS|SHOPS_INVALID|OFFLINE_EXECUTE_FORBIDDEN|EVIDENCE_INVALID|NO_SELECTION|SELECTION_OVERFLOW|ITEM_TOO_LARGE|FETCH_INCOMPLETE|PAGES_INVALID|SOURCE_JSON_INVALID|ROWS_BELOW_HALF|SELECTED_ROWS_BELOW_HALF)|DEAL_SOURCE_(?:FORBIDDEN_403|HTTP_FAILED|CONTENT_TYPE_INVALID|MAX_BYTES|ORIGIN_REJECTED)|ACCESSTRADE_(?:ENV_FILE_REQUIRED|API_TOKEN_MISSING)|D1_(?:CONFIG_REQUIRED|REQUEST_FAILED)|ENVELOPE_REJECTED|PROVIDER_PAGE_LIMIT_VIOLATION|ARGUMENTS_INVALID)$/;
   // Name and code frame only: never the message, which can carry secrets.
   const frame = String(error?.stack || '').split('\n')[1]?.match(/([\w-]+\.m?js:\d+)/)?.[1] ?? 'unknown';
-  return {status: 'HELD', reason: known.test(error?.message || '') ? error.message : 'SHOP_ITEMS_JOB_FAILED', error: String(error?.name || 'Error').replace(/[^A-Za-z]/g, ''), at: frame, records: 0, ...progress};
+   return {status: 'HELD', reason: known.test(error?.message || '') ? error.message : 'SHOP_ITEMS_JOB_FAILED', error: String(error?.name || 'Error').replace(/[^A-Za-z]/g, ''), at: frame, records: 0, ...progress, ...d1Diagnostics(error)};
  }
 }
 
