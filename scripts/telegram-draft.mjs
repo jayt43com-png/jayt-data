@@ -5,7 +5,8 @@ import {createRequire} from 'node:module';
 
 const {time} = createRequire(import.meta.url)('../reference/voucher-superhub-r24.js');
 const MAX_AGE = 72 * 3600000;
-const MAX_LENGTH = 899;
+const MAX_TEXT_LENGTH = 899;
+const MAX_POST_LENGTH = 4095;
 const money = n => new Intl.NumberFormat('vi-VN').format(n) + '₫';
 const positive = n => Number.isSafeInteger(n) && n > 0;
 const plain = v => typeof v === 'string' ? v.replace(/[\p{Cc}\p{Cf}]/gu, ' ').replace(/\s+/g, ' ').trim() : '';
@@ -87,10 +88,10 @@ function coupon(row, now, shopOnly) {
  return {...proof, text:code + ' · ' + benefit, identity:code + '|' + proof.link};
 }
 
-function rowText(item) {
+function rowText(item, includeUrl = true) {
  const label = item.text + ' · ' + item.platform + ' · ghi ' + stamp(item.observed);
  const link = item.link.replace(/[\\)]/g, '\\$&');
- return escapeMarkdown(label) + ' · [Mở](' + link + ')';
+ return escapeMarkdown(label) + ' · [Mở](' + (includeUrl ? link : '') + ')';
 }
 
 export function buildDraft(snapshot, now = Date.now()) {
@@ -100,15 +101,15 @@ export function buildDraft(snapshot, now = Date.now()) {
  const coupons = [...list(snapshot.liveCoupons).map(row => coupon(row, now, false)),
   ...list(snapshot.shopeeShopCoupons).map(row => coupon(row, now, true))].filter(Boolean);
  const selected = [[], []], seen = [new Set(), new Set()];
- const render = () => [
+ const render = (includeUrl = true) => [
   'Bản nháp ' + dateVN(now) + ' · chờ duyệt',
   'JayT · Mỗi ngày chọn đáng tiền.',
-  'Deal · chưa gồm ship:', ...selected[0].map(rowText),
-  'Mã · xem điều kiện tại link:', ...selected[1].map(rowText),
+  'Deal · chưa gồm ship:', ...selected[0].map(item => rowText(item, includeUrl)),
+  'Mã · xem điều kiện tại link:', ...selected[1].map(item => rowText(item, includeUrl)),
   ...(selected[0].length < 3 || selected[1].length < 2 ? ['Chưa đủ 3 deal, 2 mã hợp lệ trong giới hạn bài.'] : []),
   'Giờ Việt Nam. Nguồn: sàn qua AccessTrade.',
   'JayT có thể nhận hoa hồng từ liên kết tiếp thị.'
- ].map(line => selected.flat().some(item => rowText(item) === line) ? line : escapeMarkdown(line)).join('\n') + '\n';
+ ].map(line => selected.flat().some(item => rowText(item, includeUrl) === line) ? line : escapeMarkdown(line)).join('\n') + '\n';
  const remaining = [deals, coupons];
  // Alternate categories so long deal links do not crowd out every coupon.
  for (let slot = 0; slot < 3; slot++) {
@@ -119,7 +120,7 @@ export function buildDraft(snapshot, now = Date.now()) {
     if (seen[i].has(item.identity)) continue;
     seen[i].add(item.identity);
     selected[i].push(item);
-    if (render().length > MAX_LENGTH) selected[i].pop();
+    if (render(false).length > MAX_TEXT_LENGTH || render().length > MAX_POST_LENGTH) selected[i].pop();
     else break;
    }
   }
