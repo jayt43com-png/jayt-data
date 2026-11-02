@@ -1,5 +1,27 @@
 # jayt-data
 
+## Bản nháp Telegram mỗi ngày · V2-137
+
+```powershell
+node scripts/telegram-draft.mjs <commerce.json>
+node --check scripts/telegram-draft.mjs
+node --check test/telegram-draft.mjs
+node --check test/run.mjs
+node test/run.mjs
+```
+
+`commerce.json` là bản JSON đã lưu từ `https://jayt43.com/studio-api/studio/commerce`, không phải KIT_MO_KENH. Script chỉ đọc file truyền vào và ghi `drafts/YYYY-MM-DD.md` theo ngày Việt Nam, không gọi mạng, không đọc biến môi trường/token, không gửi Telegram và không deploy. File cùng ngày đã có thì báo lỗi để giữ bản đang duyệt. Người duyệt đọc lại dữ liệu, hạn và điều kiện trước khi tự đăng; đây không phải lệnh đăng bài.
+
+Đầu vào cần `schema: "jayt-studio-commerce-snapshot-v1"`, mảng `catalog.items`, cùng `liveCoupons` và `shopeeShopCoupons` (mảng hoặc đối tượng có `items`). Chỉ lấy danh sách mã đã qua bộ lọc công bố của commerce V2-118/V2-120; không tái tạo bộ lọc đó tại script. Các tên trường được script đọc:
+
+- Deal: `title` hoặc `name`, giá bán nguyên dương `priceVnd` hoặc `price_vnd`; không dùng giá gạch, không suy ra giá hay phần trăm giảm.
+- Mọi dòng: `platform` hoặc `domain`; giờ ghi `observedAt`, `observed_at` hoặc `checkedAt`; link nguồn `sourceUrl`/`source_url` và affiliate `affiliateUrl`/`affiliate_url`. Link phải là HTTPS không thông tin đăng nhập; chỉ nhận `go.isclix.com/deep_link/...` có đúng một tham số `url` trỏ chính xác link nguồn. Không tự ghép affiliate, không thay bằng link sàn khi affiliate sai. Link `/go/...` thiếu bằng chứng tuyến đã kiểm trong repo này sẽ được bỏ qua.
+- Nếu có `sourceUpdatedAt`/`source_updated_at`, giờ nguồn cũng phải hợp lệ. Giờ ghi và giờ nguồn không ở tương lai, không quá 72 giờ, có múi giờ rõ ràng. Không dùng giờ tạo snapshot hay giờ sửa file để làm mới dòng cũ.
+- Hạn: `expiresAt`, `expires_at`, `validUntil` hoặc `conservative_time_window.stop_display_at`. Deal có hạn thì phải còn hạn; mã bắt buộc có hạn còn hiệu lực. Nếu có `startsAt`, `starts_at` hoặc `conservative_time_window.not_before`, phải đã bắt đầu. Dòng `active:false` bị loại.
+- Mã: `code`, `discountValueVnd`, `discountPercent` nếu có, mức đơn tối thiểu `minSpendVnd`/`minimumSpendVnd`/`customer_minimum_spend`. Khi có phần trăm, số tiền là **trần giảm**, không phải số tiền chắc chắn được giảm. Không tính giỏ sau giảm. Mọi mã từ `shopeeShopCoupons`, hoặc có `shopId`, `shop_id`, `shopOnly:true`, ghi “Chỉ áp cho shop này”.
+
+Các trường thiếu hoặc khác hợp đồng trên được bỏ qua, không đoán ánh xạ. Test dùng dữ liệu giả lập, không xác nhận trực tiếp hình dáng payload đang chạy. Script lấy tối đa 3 deal và 2 mã theo thứ tự đầu vào, bỏ trùng, giới hạn **899 ký tự cả cú pháp MarkdownV2** và công bố liên kết tiếp thị. Tên deal được rút ngắn; không cắt mã hay URL. Không đủ dữ liệu hoặc URL quá dài thì ghi rõ chưa đủ, không chèn món/mã thay thế giả. Dùng MarkdownV2 khi duyệt để giữ ký tự đặc biệt đúng nghĩa; link “Mở” giữ nguyên đích affiliate. Giờ ghi trong bài là giờ Việt Nam; giá chưa gồm ship, điều kiện mã xem tại link.
+
 Worker sức khỏe V2-76 (chỉ xây và kiểm cục bộ, chưa deploy):
 
 - `src/health.js` là Worker **jayt-health** độc lập. `wrangler.health.toml` đặt cron `*/5 * * * *` trên Cloudflare, dùng cùng D1 `JAYT_DATA_DB`; không đổi `wrangler.toml`, Worker dữ liệu hay lịch kéo dữ liệu. Không cần máy cá nhân mở sau khi đã triển khai. Worker không mở API công khai (`fetch` trả 404, tắt workers.dev).

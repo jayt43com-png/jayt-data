@@ -15,9 +15,11 @@ import {testDealFeed} from './deal-feed.mjs';
 import {testShopeeShopItems} from './shopee-shop-items.mjs';
 import {testRevenue} from './revenue.mjs';
 import {testHealth} from './health.mjs';
+import {testTelegramDraft} from './telegram-draft.mjs';
 
 // No real transport is available, even if an injection is accidentally omitted.
 globalThis.fetch = () => { throw Error('REAL_NETWORK_FORBIDDEN'); };
+await testTelegramDraft();
 await testPriceFeed();
 await testD1Client();
 await testCouponFeed();
