@@ -33,8 +33,8 @@ function affiliate(row) {
  if (u.hash || u.searchParams.getAll('url').length !== 1 || [...u.searchParams.keys()].some(k => k !== 'url')) return null;
  const destination = https(u.searchParams.get('url'));
  const source = https(row.sourceUrl ?? row.source_url);
- if (!destination || !source || destination.href !== source.href) return null;
- return u.href;
+ if (!destination || (row.sourceUrl !== undefined || row.source_url !== undefined) && (!source || destination.href !== source.href)) return null;
+ return {link:u.href, destination};
 }
 
 function evidence(row, now) {
@@ -49,17 +49,17 @@ function evidence(row, now) {
  if (end !== undefined && (!Number.isFinite(time(end)) || time(end) <= now)) return null;
  const start = row.startsAt !== undefined ? row.startsAt : row.starts_at !== undefined ? row.starts_at : row.conservative_time_window?.not_before;
  if (start !== undefined && (!Number.isFinite(time(start)) || time(start) > now)) return null;
- const platform = short(row.platform ?? row.domain, 16);
- const link = affiliate(row);
- if (!platform || !link || row.active === false) return null;
- return {observed, platform, link, hasExpiry:end !== undefined};
+ const route = affiliate(row);
+ const platform = short(row.platform ?? row.domain ?? (route?.destination.hostname === 'shopee.vn' ? 'Shopee' : route?.destination.hostname), 24);
+ if (!platform || !route || row.active === false) return null;
+ return {observed, platform, link:route.link, hasExpiry:end !== undefined && row.expiryKnown !== false};
 }
 
 function deal(row, now) {
  if (!row || typeof row !== 'object') return null;
- const proof = evidence(row, now), price = row.priceVnd ?? row.price_vnd;
+ const proof = evidence(row, now), price = row.priceVnd ?? row.price_vnd ?? row.observedPrice;
  const title = short(row.title ?? row.name, 24);
- if (!proof || !positive(price) || !title) return null;
+ if (!proof || !positive(price) || !title || row.historical === true || row.commerceObservation?.referenceOnly === true) return null;
  return {...proof, text:title + ' · ' + money(price), identity:proof.link};
 }
 
@@ -70,17 +70,19 @@ function coupon(row, now, shopOnly) {
  const proof = evidence(row, now), code = plain(row.code);
  const amount = row.discountValueVnd, percent = row.discountPercent;
  const minimum = row.minSpendVnd ?? row.minimumSpendVnd ?? row.customer_minimum_spend;
- if (!proof?.hasExpiry || !code || code.length > 40 || !Number.isSafeInteger(minimum) || minimum < 0) return null;
+ if (!proof || !code || code.length > 40 || minimum != null && (!Number.isSafeInteger(minimum) || minimum < 0)) return null;
  let benefit;
  if (percent !== undefined && percent !== null) {
   if (typeof percent !== 'number' || !Number.isFinite(percent) || percent <= 0 || percent > 100) return null;
   if (amount !== undefined && amount !== null && !positive(amount)) return null;
   benefit = 'giảm ' + percent + '%' + (positive(amount) ? ', tối đa ' + money(amount) : '');
  } else {
-  if (!positive(amount)) return null;
-  benefit = 'giảm ' + money(amount);
+  if (amount != null && !positive(amount)) return null;
+  benefit = positive(amount) ? 'giảm ' + money(amount) : short(row.title, 48);
+  if (!benefit) return null;
  }
- benefit += ' từ ' + money(minimum);
+ if (minimum != null) benefit += ' từ ' + money(minimum);
+ if (!proof.hasExpiry) benefit += ' · hạn xem tại sàn';
  if (shopOnly || row.shopId || row.shop_id || row.shopOnly === true) benefit += ' · Chỉ áp cho shop này';
  return {...proof, text:code + ' · ' + benefit, identity:code + '|' + proof.link};
 }
@@ -93,8 +95,8 @@ function rowText(item) {
 
 export function buildDraft(snapshot, now = Date.now()) {
  if (!Number.isFinite(now)) throw Error('Giờ tạo bản nháp không hợp lệ.');
- if (snapshot?.schema !== 'jayt-studio-commerce-snapshot-v1' || !Array.isArray(snapshot.catalog?.items)) throw Error('Cần JSON commerce có schema và catalog.items đúng.');
- const deals = snapshot.catalog.items.map(row => deal(row, now)).filter(Boolean);
+ if (!snapshot || snapshot.schema !== undefined && snapshot.schema !== 'jayt-studio-commerce-snapshot-v1' || !Array.isArray(snapshot.catalog?.items)) throw Error('Cần JSON commerce có catalog.items đúng; schema nếu có phải hợp lệ.');
+ const deals = [...list(snapshot.liveDeals), ...snapshot.catalog.items].map(row => deal(row, now)).filter(Boolean);
  const coupons = [...list(snapshot.liveCoupons).map(row => coupon(row, now, false)),
   ...list(snapshot.shopeeShopCoupons).map(row => coupon(row, now, true))].filter(Boolean);
  const selected = [[], []], seen = [new Set(), new Set()];
@@ -107,13 +109,19 @@ export function buildDraft(snapshot, now = Date.now()) {
   'Giờ Việt Nam. Nguồn: sàn qua AccessTrade.',
   'JayT có thể nhận hoa hồng từ liên kết tiếp thị.'
  ].map(line => selected.flat().some(item => rowText(item) === line) ? line : escapeMarkdown(line)).join('\n') + '\n';
- for (const [i, rows] of [deals, coupons].entries()) {
-  for (const item of rows) {
-   if (selected[i].length >= (i === 0 ? 3 : 2)) break;
-   if (seen[i].has(item.identity)) continue;
-   seen[i].add(item.identity);
-   selected[i].push(item);
-   if (render().length > MAX_LENGTH) selected[i].pop();
+ const remaining = [deals, coupons];
+ // Alternate categories so long deal links do not crowd out every coupon.
+ for (let slot = 0; slot < 3; slot++) {
+  for (const i of [0, 1]) {
+   if (selected[i].length >= (i === 0 ? 3 : 2)) continue;
+   while (remaining[i].length) {
+    const item = remaining[i].shift();
+    if (seen[i].has(item.identity)) continue;
+    seen[i].add(item.identity);
+    selected[i].push(item);
+    if (render().length > MAX_LENGTH) selected[i].pop();
+    else break;
+   }
   }
  }
  return render();

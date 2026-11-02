@@ -37,7 +37,8 @@ export async function testTelegramDraft() {
  assert.ok(buildDraft(snapshot([product(1, {observedAt:iso(NOW - 72 * 3600000)})], []), NOW).includes('[Mở]'), '72h boundary accepted');
  const expired = buildDraft(snapshot([], [code(4, {expiresAt:iso(NOW)})]), NOW);
  assert.ok(!expired.includes('MA4'));
- assert.ok(!buildDraft(snapshot([], [code(4, {expiresAt:undefined})]), NOW).includes('[Mở]'));
+ const unknown = buildDraft(snapshot([], [code(4, {expiresAt:undefined, expiryKnown:false})]), NOW);
+ assert.ok(unknown.includes('MA4') && unknown.includes('hạn xem tại sàn'));
  assert.ok(!buildDraft(snapshot([], [code(4, {discountValueVnd:undefined})]), NOW).includes('[Mở]'));
  const empty = buildDraft(snapshot([], []), NOW);
  assert.ok(empty.includes('Chưa đủ 3 deal, 2 mã') && !empty.includes('[Mở]'));
@@ -52,7 +53,37 @@ export async function testTelegramDraft() {
  assert.ok(buildDraft(shop, NOW).includes('Chỉ áp cho shop này'));
  const long = snapshot(Array.from({length:50}, (_, i) => product(i, {title:'Tên rất dài '.repeat(100)})), [code(4), code(5)]);
  assert.ok(buildDraft(long, NOW).length < 900);
- assert.throws(() => buildDraft({catalog:{items:[]}}, NOW), /schema/);
+ assert.throws(() => buildDraft({schema:'wrong', catalog:{items:[]}}, NOW), /schema/);
+ assert.throws(() => buildDraft({liveDeals:[]}, NOW), /catalog/);
+ const real = JSON.parse(await readFile(new URL('fixtures/commerce-sample.json', import.meta.url), 'utf8'));
+ const realNow = Date.parse(real.asOf);
+ const realDraft = buildDraft(real, realNow);
+ assert.ok(realDraft.length < 900 && realDraft.includes('490\\.000₫'));
+ assert.ok(realDraft.includes('Shopee Home Club') && realDraft.includes('hạn xem tại sàn'));
+ assert.ok(!realDraft.includes('UGREEN'), 'historical catalog price must not become a current deal');
+ assert.ok(realDraft.includes('Chưa đủ'), 'long source links require an honest partial draft');
+ for (const row of real.liveDeals) {
+  const single = {...real, catalog:{items:[]}, liveDeals:[row], liveCoupons:[], shopeeShopCoupons:[]};
+  assert.ok(buildDraft(single, realNow).includes(row.affiliateUrl), 'actual liveDeals price/link fields');
+  single.liveDeals = [{...row, priceVnd:null}];
+  assert.ok(!buildDraft(single, realNow).includes('[Mở]'), 'actual deal missing price');
+ }
+ for (const row of real.liveCoupons) {
+  const single = {...real, catalog:{items:[]}, liveDeals:[], liveCoupons:[row], shopeeShopCoupons:[]};
+  const text = buildDraft(single, realNow);
+  assert.ok(text.includes(escapeMarkdown(row.code)) && text.includes(escapeMarkdown(row.title)));
+  assert.ok(text.includes('hạn xem tại sàn') && text.includes(row.affiliateUrl));
+  assert.ok(!text.includes('giảm '), 'source title does not invent a discount');
+  single.liveCoupons = [{...row, expiresAt:iso(realNow)}];
+  assert.ok(!buildDraft(single, realNow).includes('[Mở]'), 'explicit expiry still excludes unknown-expiry coupons');
+  single.liveCoupons = [{...row, observedAt:iso(realNow - 73 * 3600000)}];
+  assert.ok(!buildDraft(single, realNow).includes('[Mở]'), 'real coupons older than 72h');
+ }
+ for (const row of real.shopeeShopCoupons) {
+  const text = buildDraft({...real, catalog:{items:[]}, liveDeals:[], liveCoupons:[], shopeeShopCoupons:[row]}, realNow);
+  assert.ok(text.includes(escapeMarkdown(row.code)) && text.includes('Chỉ áp cho shop này'));
+  assert.ok(text.includes('hạn xem tại sàn') && text.includes(row.affiliateUrl));
+ }
  const directory = await mkdtemp(new URL('../.tmp-telegram-', import.meta.url));
  try {
   const input = directory + '/commerce.json';
