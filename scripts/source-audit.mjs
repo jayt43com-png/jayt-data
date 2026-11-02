@@ -116,11 +116,15 @@ export async function compareShopee(row, budget) {
  const base = {product_id: id, feed_price: Number(row.discount) > 0 ? Number(row.discount) : null};
  try {
   url = new URL(row.aff_link);
-  need(url.protocol === 'https:' && !url.username && !url.password && url.hostname === 'go.isclix.com'
-   && [ '/deep_link/' + JAYT_PUBLISHER, '/deep_link/' + JAYT_PUBLISHER + '/' + CAMPAIGN_IDS['shopee.vn'] ].includes(url.pathname)
-   && url.searchParams.getAll('url').length === 1, 'AUDIT_AFFILIATE_INVALID');
+  need(url.protocol === 'https:' && !url.username && !url.password && !url.port && url.hostname === 'go.isclix.com'
+   && /^\/deep_link\/[0-9a-z]+(?:\/\d+)?$/i.test(url.pathname)
+   && (!url.pathname.split('/')[3] || url.pathname.split('/')[3] === CAMPAIGN_IDS['shopee.vn'])
+   && url.searchParams.getAll('url').length === 1 && [...url.searchParams.keys()].every(key => key === 'url'), 'AUDIT_AFFILIATE_INVALID');
   const target = new URL(url.searchParams.get('url'));
-  need(target.protocol === 'https:' && !target.username && !target.password && /^(?:www\.)?shopee\.vn$/.test(target.hostname), 'AUDIT_AFFILIATE_INVALID');
+  need(target.protocol === 'https:' && !target.username && !target.password && !target.port && /^(?:www\.)?shopee\.vn$/.test(target.hostname), 'AUDIT_AFFILIATE_INVALID');
+  // Feed links can carry a source publisher; issue the probe under JayT instead.
+  // Only pathname changes, preserving the encoded destination verbatim.
+  url.pathname = '/deep_link/' + JAYT_PUBLISHER + '/' + CAMPAIGN_IDS['shopee.vn'];
   const product = target.pathname.match(/-i\.(\d+)\.(\d+)$/);
   need(product, 'AUDIT_PRODUCT_URL_UNSUPPORTED');
   for (let hop = 0; hop < 4; hop++) {
@@ -165,8 +169,8 @@ export async function sourceAudit(options = {}, {fetchImpl = (...args) => global
    'Mỗi chiến dịch tối đa 2 trang datafeed, mỗi trang 50 dòng. Chỉ số giảm và ngày là của mẫu, không ngoại suy tổng feed.',
    'Giảm là chênh lệch giá niêm yết và giá bán nguồn, không chứng minh giảm so với lịch sử. Không dùng discount=0.',
    'update_time không múi giờ dạng DD-MM-YYYY được giả định giờ Việt Nam như job hiện có.',
-   'Nguồn mã true khi thấy coupon_code; false chỉ khi đã quét hết cả hai nguồn mã; còn lại null. Không chứng nhận mã còn hạn.',
-   'Mã ghép đúng trường merchant với tên chiến dịch đã cho; không tự suy alias merchant khác tên. coupon_rows khử trùng id giữa hai API.',
+   'Nguồn mã true khi thấy coupon_code; false chỉ khi đã quét hết cả hai nguồn mã theo merchant ID; còn lại null. Không chứng nhận mã còn hạn.',
+   'Merchant ID lấy theo login_name từ merchant_list; mỗi chiến dịch một trang mỗi API mã, thiếu ID thì null. Mã ghép đúng merchant với tên chiến dịch, không suy alias. coupon_rows khử trùng id giữa hai API.',
    'Không đọc được giá công khai hoặc hết ngân sách thì ghi thiếu; không đăng nhập. Không gọi D1 hay thay đổi job.'
   ]};
  let token;
@@ -184,20 +188,44 @@ export async function sourceAudit(options = {}, {fetchImpl = (...args) => global
     reason: mismatch ? 'AUDIT_DOMAIN_MISMATCH' : result.reason, ...summarize(matched, now())},
    coupon_source: null, coupon_rows: 0, coupon_sources: {}});
  }
- // Both documented offer paths are surveyed without a merchant filter, so a missing
- // merchant-list entry cannot hide another approved campaign's coupon source.
+ // Resolve names using the documented merchant list, never campaign/domain IDs.
+ const merchantIds = new Map();
+ let merchantReason = 'AUDIT_CREDENTIALS_UNAVAILABLE';
+ try {
+  need(token, 'AUDIT_CREDENTIALS_UNAVAILABLE');
+  const response = await rawGet(ORIGIN + '/v1/offers_informations/merchant_list', token, budget.fetch, now);
+  const payload = JSON.parse(response.text);
+  const rows = Array.isArray(payload?.data) ? payload.data : payload?.data?.data;
+  need(payload?.success !== false && Array.isArray(rows), 'ENVELOPE_REJECTED');
+  for (const [name] of CAMPAIGNS) {
+   const matches = rows.filter(row => row?.login_name === name);
+   if (matches.length === 1 && typeof matches[0].id === 'string' && /^\d+$/.test(matches[0].id)) merchantIds.set(name, matches[0].id);
+  }
+  merchantReason = 'AUDIT_MERCHANT_UNRESOLVED';
+  report.endpoints.merchant_list = {sample_rows: rows.length, complete: true, reason: null};
+ } catch (error) {
+  merchantReason = safeReason(error);
+  report.endpoints.merchant_list = {sample_rows: null, complete: false, reason: merchantReason};
+ }
+ // One scoped page per campaign and endpoint detects code presence without
+ // spending the budget on thousands of another merchant's rows.
  for (const path of ['/v1/offers_informations', '/v1/offers_informations/coupon']) {
-  const result = token ? await pages(path, {is_next_day_coupon: 'false'}, 20, context) : unavailable;
-  report.endpoints[path] = publicPage(result);
   for (const entry of report.campaigns) {
+   const merchant = merchantIds.get(entry.campaign);
+   const result = merchant ? await pages(path, {is_next_day_coupon: 'false', merchant}, 1, context) : {...unavailable, reason: merchantReason};
    const own = result.rows.filter(row => row.merchant === entry.campaign);
+   const mismatch = result.rows.length !== own.length;
    const withCode = own.filter(row => Array.isArray(row.coupons) && row.coupons.some(c => typeof c?.coupon_code === 'string' && c.coupon_code.trim()));
-   entry.coupon_sources[path] = {sample_rows: own.length, code_rows: withCode.length, complete: result.complete, reason: result.reason};
+   entry.coupon_sources[path] = {...publicPage(result), sample_rows: own.length, code_rows: withCode.length,
+    complete: result.complete && !mismatch, reason: mismatch ? 'AUDIT_MERCHANT_MISMATCH' : result.reason};
    for (const row of withCode) couponIds.get(entry.campaign).add(String(row.id ?? JSON.stringify(row.coupons)));
    entry.coupon_rows = couponIds.get(entry.campaign).size;
   }
+  const sources = report.campaigns.map(entry => entry.coupon_sources[path]);
+  report.endpoints[path] = {sample_rows: sources.reduce((sum, source) => sum + source.sample_rows, 0),
+   complete: sources.every(source => source.complete), reason: sources.every(source => source.complete) ? null : 'AUDIT_SCOPED_SOURCES_PARTIAL'};
  }
- for (const entry of report.campaigns) entry.coupon_source = entry.coupon_rows > 0 ? true : Object.values(report.endpoints).every(x => x.complete) ? false : null;
+ for (const entry of report.campaigns) entry.coupon_source = entry.coupon_rows > 0 ? true : Object.values(entry.coupon_sources).every(x => x.complete) ? false : null;
  try {
   need(token, 'AUDIT_CREDENTIALS_UNAVAILABLE');
   const response = await rawGet(ORIGIN + '/v1/tiktokshop_product_feeds?limit=50', token, budget.fetch, now);

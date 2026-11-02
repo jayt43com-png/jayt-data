@@ -24,6 +24,11 @@ export async function testSourceAudit() {
    assert.equal(options.headers.Authorization, 'token ' + token);
    if (mode === 'throw') throw Error(token);
    if (mode === 'forbidden') return response({}, 403);
+   if (url.pathname === '/v1/offers_informations/merchant_list') {
+    if (mode === 'merchant-failure') return response({}, 403);
+    return response({data: CAMPAIGNS.filter(([name]) => mode !== 'unlisted' || name !== 'tikivn')
+     .map(([login_name], i) => ({login_name, id: String(1000 + CAMPAIGNS.findIndex(([name]) => name === login_name))}))});
+   }
    const page = Number(url.searchParams.get('page'));
    if (url.pathname === '/v1/datafeeds') {
     const domain = url.searchParams.get('domain');
@@ -36,8 +41,15 @@ export async function testSourceAudit() {
    }
    if (url.pathname === '/v1/tiktokshop_product_feeds') return response({data: {products: [], total_count: 0}});
    assert.ok(['/v1/offers_informations', '/v1/offers_informations/coupon'].includes(url.pathname));
-   if (mode === 'cap') return response({count: 5633, data: Array.from({length: 50}, (_, i) => ({id: page * 50 + i, merchant: 'shopee', coupons: []}))});
-   return response({count: 1, data: [{id: 'coupon-1', merchant: 'shopee', coupons: [{coupon_code: 'FAKE20'}]}]});
+   const merchantId = url.searchParams.get('merchant');
+   assert.ok(merchantId, 'Every coupon probe must be merchant scoped');
+   const merchant = CAMPAIGNS[Number(merchantId) - 1000][0];
+   assert.equal(page, 1);
+   if (mode === 'merchant-mismatch') return response({count: 1, data: [{id: 'wrong', merchant: 'other', coupons: [{coupon_code: 'WRONG'}]}]});
+   if (mode === 'cap') return response({count: 5633, data: Array.from({length: 50}, (_, i) => ({id: page * 50 + i, merchant, coupons: []}))});
+   // In the unfiltered API these Tiki rows would follow 5,542 Shopee rows.
+   if (mode === 'late-tiki' && merchant === 'tikivn') return response({count: 91, data: Array.from({length: 50}, (_, i) => ({id: 'tiki-' + i, merchant, coupons: [{coupon_code: 'TIKI20'}]}))});
+   return response({count: merchant === 'shopee' ? 1 : 0, data: merchant === 'shopee' ? [{id: 'coupon-1', merchant, coupons: [{coupon_code: 'FAKE20'}]}] : []});
   };
  }
  try {
@@ -80,6 +92,20 @@ export async function testSourceAudit() {
   assert.equal(capped.endpoints['/v1/offers_informations/coupon'].complete, false);
   assert.ok(capped.calls <= 120);
   calls = [];
+  const lateTiki = await sourceAudit({envFile}, {fetchImpl: transport('late-tiki'), now});
+  const tiki = lateTiki.campaigns.find(entry => entry.campaign === 'tikivn');
+  assert.equal(tiki.coupon_source, true);
+  assert.equal(tiki.coupon_rows, 50, 'Deduplicate both scoped APIs');
+  assert.equal(tiki.coupon_sources['/v1/offers_informations/coupon'].provider_total, 91);
+  assert.equal(tiki.coupon_sources['/v1/offers_informations/coupon'].complete, false);
+  assert.ok(lateTiki.calls <= 120);
+  for (const mode of ['unlisted', 'merchant-failure', 'merchant-mismatch']) {
+   calls = [];
+   const report = await sourceAudit({envFile}, {fetchImpl: transport(mode), now});
+   assert.equal(report.campaigns.find(entry => entry.campaign === 'tikivn').coupon_source, null);
+   assert.ok(report.calls <= 120);
+  }
+  calls = [];
   const small = await sourceAudit({envFile, maxCalls: 1}, {fetchImpl: transport(), now});
   assert.equal(small.calls, 1); assert.equal(calls.length, 1);
   const missing = await sourceAudit({}, {fetchImpl: () => assert.fail('No network without credentials'), now});
@@ -95,8 +121,21 @@ export async function testSourceAudit() {
    return {status: 200, headers: new Headers({'content-type': 'text/html'}), text: async () => '<script type="application/ld+json">' + JSON.stringify({'@type': 'Product', url: 'https://shopee.vn/san-pham-i.11.22', offers: {priceCurrency: 'VND', price: 70000}}) + '</script>'};
   }));
   assert.equal(comparison.status, 'COMPARED'); assert.equal(comparison.matches, true); assert.equal(publicCalls, 2);
-  const otherPublisher = await compareShopee({...product, aff_link: product.aff_link.replace('7056405346456083290', '111')}, budgetFetch(() => assert.fail('Wrong publisher must not be opened')));
-  assert.equal(otherPublisher.reason, 'AUDIT_AFFILIATE_INVALID');
+  for (const path of ['/deep_link/123456/4751584435713464237', '/deep_link/123456']) {
+   let hops = 0;
+   const wrapped = await compareShopee({...product, aff_link: 'https://go.isclix.com' + path + '?url=' + encodeURIComponent('https://shopee.vn/san-pham-i.11.22')}, budgetFetch(async input => {
+    if (++hops === 1) {
+     assert.equal(input, product.aff_link, 'Source publisher must be replaced by JayT before requesting');
+     return {status: 302, headers: new Headers({location: 'https://shopee.vn/san-pham-i.11.22?af_siteid=7056405346456083290'})};
+    }
+    return {status: 200, headers: new Headers({'content-type': 'text/html'}), text: async () => '<script type="application/ld+json">' + JSON.stringify({'@type': 'Product', url: 'https://shopee.vn/san-pham-i.11.22', offers: {priceCurrency: 'VND', price: 70000}}) + '</script>'};
+   }));
+   assert.equal(wrapped.status, 'COMPARED'); assert.equal(wrapped.tracking_confirmed, true); assert.equal(hops, 2);
+  }
+  for (const aff_link of [product.aff_link.replace('4751584435713464237', '999'), product.aff_link + '&url=https://shopee.vn/', product.aff_link + '&extra=1', product.aff_link.replace('go.isclix.com', 'go.isclix.com:444'), product.aff_link.replace('go.isclix.com', 'user@go.isclix.com')]) {
+   const invalid = await compareShopee({...product, aff_link}, budgetFetch(() => assert.fail('Invalid affiliate must not be opened')));
+   assert.equal(invalid.reason, 'AUDIT_AFFILIATE_INVALID');
+  }
   const denied = await compareShopee(product, budgetFetch(async () => ({status: 302, headers: new Headers({location: 'https://evil.invalid/'})})));
   assert.equal(denied.reason, 'AUDIT_REDIRECT_REJECTED');
   const noTracking = await compareShopee(product, budgetFetch(async () => ({status: 302, headers: new Headers({location: 'https://shopee.vn/san-pham-i.11.22'})})));
