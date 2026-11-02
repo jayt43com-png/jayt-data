@@ -39,6 +39,8 @@ function excludedName(name) {
  if (hasNameTerm(text, ['sơ sinh', 'từ khi sinh']) || /(?:dưới|chưa đủ)\s*(?:12\s*tháng|1\s*tuổi)/u.test(text)) return true;
  const range = text.match(/(?:^|[^\d])(\d{1,2})\s*(?:[-–—]|đến|tới)\s*\d{1,2}\s*tháng/u);
  if (range && Number(range[1]) < 12) return true;
+ const yearRange = text.match(/(?:^|[^\d])(\d{1,2})\s*(?:[-–—]|đến|tới)\s*\d{1,2}\s*tuổi/u);
+ if (yearRange && Number(yearRange[1]) < 1) return true;
  return [...text.matchAll(/(?:^|[^\d])(\d{1,2})\s*tháng/gu)].some(m => Number(m[1]) < 12);
 }
 

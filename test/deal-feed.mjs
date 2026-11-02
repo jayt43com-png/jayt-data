@@ -199,10 +199,11 @@ export async function testDealFeed() {
   const parse = name => parseDealRow(tikiRow('filter', {domain, name, aff_link: aff('filter', domain)}), domain, [], tikiNow);
   for (const name of ['Thuốc trị bệnh', 'Thực phẩm chức năng', 'Thuốc lá', 'Rượu', 'Hàng 18+', 'Gói vay', 'Gói bảo hiểm',
    'Sữa công thức cho trẻ dưới 12 tháng', 'Sữa bột 0-6 tháng', 'Sữa công thức 6–12 tháng', 'Sữa cho trẻ 6 đến 12 tháng',
-   'SỮA CÔNG THỨC cho trẻ 9 tháng', 'Sữa công thức sơ sinh', 'Sữa cho trẻ từ khi sinh', 'Sữa công thức cho trẻ dưới 1 tuổi']) {
+   'SỮA CÔNG THỨC cho trẻ 9 tháng', 'Sữa công thức sơ sinh', 'Sữa cho trẻ từ khi sinh', 'Sữa công thức cho trẻ dưới 1 tuổi',
+   'Sữa công thức cho trẻ 0-1 tuổi', 'Sữa công thức 0–1 tuổi', 'Sữa công thức 0—1 tuổi', 'Sữa công thức 0 đến 1 tuổi', 'Sữa công thức 0 tới 1 tuổi']) {
    assert.equal(parse(name).held, 'EXCLUDED_PRODUCT', domain + ': ' + name);
   }
-  for (const name of ['Sữa công thức từ 12 tháng', 'Sữa công thức 12-24 tháng', 'Sữa tắm cho trẻ sơ sinh', 'Váy trẻ em', 'Vé tham quan thử nghiệm']) {
+  for (const name of ['Sữa công thức từ 12 tháng', 'Sữa công thức 12-24 tháng', 'Sữa công thức 1-3 tuổi', 'Sữa công thức 10-12 tuổi', 'Sữa tắm cho trẻ sơ sinh', 'Váy trẻ em', 'Vé tham quan thử nghiệm']) {
    assert.ok(parse(name).record, domain + ': ' + name);
   }
  }
