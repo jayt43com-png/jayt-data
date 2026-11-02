@@ -5,16 +5,28 @@ import {envelope} from '../src/accesstrade.js';
 import {d1Client} from './price-feed-job.mjs';
 
 export const ORIGIN = 'https://api.accesstrade.vn';
-export const ALLOWED_DOMAINS = ['shopee.vn', 'cellphones.com.vn', 'lazada.vn'];
+export const ALLOWED_DOMAINS = ['shopee.vn', 'cellphones.com.vn', 'lazada.vn', 'tiki.vn'];
 export const MIN_DISCOUNT_RATE = 20;
 export const MAX_SELECTED = 5000;
 export const DEFAULT_MAX_PAGES = 20; // deliberate per-run cap; Lazada alone has 1,055,719 rows
 export const MIN_FIRST_RUN_SELECTED_ROWS = 10; // per domain
+export const DOMAIN_POLICIES = {
+ 'shopee.vn': {minDiscountRate: MIN_DISCOUNT_RATE, maxSelected: MAX_SELECTED, minFirstRun: MIN_FIRST_RUN_SELECTED_ROWS},
+ 'cellphones.com.vn': {minDiscountRate: MIN_DISCOUNT_RATE, maxSelected: MAX_SELECTED, minFirstRun: MIN_FIRST_RUN_SELECTED_ROWS},
+ 'lazada.vn': {minDiscountRate: MIN_DISCOUNT_RATE, maxSelected: MAX_SELECTED, minFirstRun: MIN_FIRST_RUN_SELECTED_ROWS},
+ 'tiki.vn': {minDiscountRate: 30, maxSelected: 1000, minFirstRun: 100}
+};
 const LIMIT = 50, MAX_BYTES = 4 * 1024 * 1024;
 function need(condition, code) { if (!condition) throw Error(code); }
 const iso = value => new Date(value).toISOString();
 // An unclosed "<tag" (no closing >) would otherwise survive the first pass.
 function plain(v) { return String(v ?? '').replace(/<[^>]*>/g, ' ').replace(/[<>]/g, ' ').replace(/\s+/g, ' ').trim().slice(0, 12000); }
+const TIKI_EXCLUDED_NAME_TERMS = ['thuốc', 'thực phẩm chức năng', 'thuốc lá', 'rượu', '18+', 'vay', 'bảo hiểm'];
+const USED_NAME_TERMS = ['cũ', 'like new', 'trưng bày'];
+function hasNameTerm(name, terms) {
+ const words = ' ' + name.normalize('NFC').toLowerCase().replace(/[^\p{L}\p{N}+]+/gu, ' ') + ' ';
+ return terms.some(term => words.includes(' ' + term + ' '));
+}
 
 // Real `cate` on 31/10: empty on Shopee and CellphoneS, an English slug on
 // Lazada (e.g. health_and_beauty) — Vietnamese keyword matching held 300/300
@@ -22,13 +34,15 @@ function plain(v) { return String(v ?? '').replace(/<[^>]*>/g, ' ').replace(/[<>
 // domain stands in for the vertical; Shopee and Lazada need an explicit
 // approved list (slug or whatever the source actually sends), never a guess.
 export function isJaytVertical(domain, category, approved = []) {
- if (domain === 'cellphones.com.vn') return true;
+ // Tiki is all-category: name exclusions are applied separately, never used
+ // to infer or assign a category when the source's cate is empty.
+ if (domain === 'cellphones.com.vn' || domain === 'tiki.vn') return true;
  const c = String(category ?? '').trim();
  return c.length > 0 && approved.includes(c);
 }
 
 // AccessTrade's own redirect host for every domain's deep link.
-const HOSTS = {'shopee.vn': ['shopee.vn'], 'cellphones.com.vn': ['cellphones.com.vn'], 'lazada.vn': ['lazada.vn', 'www.lazada.vn']};
+const HOSTS = {'shopee.vn': ['shopee.vn'], 'cellphones.com.vn': ['cellphones.com.vn'], 'lazada.vn': ['lazada.vn', 'www.lazada.vn'], 'tiki.vn': ['tiki.vn', 'www.tiki.vn']};
 
 // update_time on 31/10 is "DD-MM-YYYY" or "DD-MM-YYYYTHH:mm:ss"; assumed VN
 // wall-clock local time since AccessTrade is a VN platform and gives no
@@ -113,6 +127,10 @@ export function parseDealRow(x, domain, approvedCategories, now) {
  if (!product_id) return {held: 'PRODUCT_ID_REQUIRED'};
  const name = plain(x.name);
  if (!name) return {held: 'TITLE_REQUIRED'};
+ // No used-condition column exists in deal_feed; reject instead of silently
+ // presenting these products as new, on every storefront.
+ if (hasNameTerm(name, USED_NAME_TERMS)) return {held: 'USED_PRODUCT'};
+ if (domain === 'tiki.vn' && hasNameTerm(name, TIKI_EXCLUDED_NAME_TERMS)) return {held: 'EXCLUDED_PRODUCT'};
  if (!isJaytVertical(domain, x.cate, approvedCategories)) return {held: 'NOT_A_JAYT_VERTICAL'};
  if (Number(x.status_discount) === 0) return {held: 'DEAL_STATUS_INACTIVE'};
  const listing_price_vnd = money(x.price), price_vnd = money(x.discount);
@@ -121,14 +139,16 @@ export function parseDealRow(x, domain, approvedCategories, now) {
  // source; that is "no sale price published", never a literal 100% off.
  if (price_vnd === null) return {held: 'NO_SALE_PRICE'};
  if (price_vnd >= listing_price_vnd) return {held: 'DISCOUNT_RATE_MISSING'}; // equal price is not a discount
- const computed = Math.round((listing_price_vnd - price_vnd) / listing_price_vnd * 100);
+ const discountPercent = (listing_price_vnd - price_vnd) / listing_price_vnd * 100;
+ const computed = Math.round(discountPercent);
  if (computed <= 0 || computed > 100) return {held: 'DISCOUNT_RATE_INVALID'};
  const providedFraction = Number(x.discount_rate);
  if (!Number.isFinite(providedFraction) || providedFraction <= 0) return {held: 'DISCOUNT_RATE_MISSING'};
  const provided = Math.round(providedFraction * 100);
  if (provided <= 0 || provided > 100) return {held: 'DISCOUNT_RATE_INVALID'};
  if (Math.abs(provided - computed) > 1) return {held: 'DISCOUNT_RATE_MISMATCH'};
- if (computed < MIN_DISCOUNT_RATE) return {held: 'DISCOUNT_BELOW_THRESHOLD'};
+ // Tiki must really reach 30%, without rounding 29.x up to the threshold.
+ if ((domain === 'tiki.vn' ? discountPercent : computed) < DOMAIN_POLICIES[domain].minDiscountRate) return {held: 'DISCOUNT_BELOW_THRESHOLD'};
  const updatedMs = parseSourceUpdatedAt(x.update_time);
  if (updatedMs === null) return {held: 'SOURCE_UPDATED_AT_INVALID'};
  if (updatedMs > now) return {held: 'SOURCE_UPDATED_AT_FUTURE'};
@@ -151,6 +171,7 @@ export function parseDealRow(x, domain, approvedCategories, now) {
  if (typeof x.image === 'string') {
   try { const i = new URL(x.image); if (i.protocol === 'https:' && !i.username && !i.password && !i.port) image = i.href; } catch {}
  }
+ if (domain === 'tiki.vn' && !image) return {held: 'IMAGE_REQUIRED'};
  return {
   record: {
    domain, product_id, merchant: typeof x.merchant === 'string' ? plain(x.merchant) || null : null, name,
@@ -178,7 +199,7 @@ export function collectDeals(pages, {domain, approvedCategories = [], previousRo
    const q = parseDealRow(x, domain, approvedCategories, now);
    if (q.held) held.push({id, reason: q.held});
    else records.push(q.record);
-   need(records.length <= MAX_SELECTED, 'DEAL_SELECTION_OVERFLOW');
+   need(records.length <= Math.min(MAX_SELECTED, DOMAIN_POLICIES[domain].maxSelected), 'DEAL_SELECTION_OVERFLOW');
   }
  }
  need(total > 0, 'DEAL_EMPTY');
@@ -202,6 +223,7 @@ export async function runDealJob(options, {fetchImpl = (...args) => globalThis.f
  const requested_at = iso(now());
  try {
   need(ALLOWED_DOMAINS.includes(options.domain), 'DOMAIN_NOT_ALLOWED');
+  const minFirstRun = options.minFirstRun ?? DOMAIN_POLICIES[options.domain].minFirstRun;
   const previousRows = options.previousRows ?? 1;
   const approvedCategories = options.categoriesFile ? JSON.parse(await readFile(options.categoriesFile, 'utf8')) : [];
   let pages, stop;
@@ -228,7 +250,7 @@ export async function runDealJob(options, {fetchImpl = (...args) => globalThis.f
   const recent = await query('SELECT total_rows, selected_rows FROM deal_feed_runs WHERE domain = ? ORDER BY rowid DESC LIMIT 7', [options.domain]);
   need(feed.total_rows >= previousRows, 'DEAL_BELOW_BASELINE');
   if (recent.results.length === 0) {
-   need(feed.records.length >= (options.minFirstRun ?? MIN_FIRST_RUN_SELECTED_ROWS), 'DEAL_FIRST_RUN_TOO_SMALL');
+   need(feed.records.length >= minFirstRun, 'DEAL_FIRST_RUN_TOO_SMALL');
   } else {
    const maxTotal = Math.max(...recent.results.map(r => r.total_rows)), maxSelected = Math.max(...recent.results.map(r => r.selected_rows));
    need(feed.total_rows * 2 >= maxTotal, 'DEAL_ROWS_BELOW_HALF');
@@ -240,7 +262,7 @@ export async function runDealJob(options, {fetchImpl = (...args) => globalThis.f
    await query('INSERT INTO deal_feed_stage (run_id, batch_no, payload) VALUES (?, ?, ?)', [runId, batchCount++, JSON.stringify(batch)]);
   }
   await query(`INSERT INTO deal_feed_runs (run_id, domain, requested_at, received_at, observed_at, published_at, total_rows, selected_rows, batches, baseline_rows, min_first_run)
-   VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)`, [runId, options.domain, requested_at, received_at, feed.observed_at, iso(now()), feed.total_rows, feed.records.length, batchCount, previousRows, options.minFirstRun ?? MIN_FIRST_RUN_SELECTED_ROWS]);
+   VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)`, [runId, options.domain, requested_at, received_at, feed.observed_at, iso(now()), feed.total_rows, feed.records.length, batchCount, previousRows, minFirstRun]);
   return {status: 'PUBLISHED', total_rows: feed.total_rows, records: feed.records.length, held: feed.held.length, duplicates: feed.duplicates.length, observed_at: feed.observed_at};
  } catch (error) {
   // Only locally defined codes survive; transport errors can echo the token.

@@ -3,7 +3,7 @@ import {readFile, mkdtemp, writeFile, rm} from 'node:fs/promises';
 import {DatabaseSync} from 'node:sqlite';
 import {randomUUID} from 'node:crypto';
 import {
- argumentsFor, collectDeals, fetchDealPages, isJaytVertical, parseDealRow, parseSourceUpdatedAt,
+ ALLOWED_DOMAINS, DOMAIN_POLICIES, MAX_SELECTED, argumentsFor, collectDeals, fetchDealPages, isJaytVertical, parseDealRow, parseSourceUpdatedAt,
  rawGet, readToken, runDealJob
 } from '../scripts/deal-feed-job.mjs';
 
@@ -20,6 +20,14 @@ function row(id, overrides = {}) {
   image: 'https://cf.shopee.vn/img-' + id + '.jpg', aff_link: aff(id), ...overrides};
 }
 function evidence() { return {endpoint: 'https://api.accesstrade.vn/v1/datafeeds?domain=' + DOMAIN + '&limit=50&page=1', observed_at: '2026-10-31T10:00:00.000Z'}; }
+const tikiNow = Date.parse('2026-11-02T10:00:00Z');
+function tikiRow(id, overrides = {}) {
+ // Supplied 02/11 shape; all generated rows below are offline fixtures.
+ return row(id, {domain: 'tiki.vn', merchant: 'tiki', name: 'Sản phẩm thử nghiệm', cate: '',
+  price: 218000, discount: 76300, discount_rate: 0.65, update_time: '02-11-2026',
+  promotion: 'Giảm 65%', image: 'https://salt.tikicdn.com/img-' + id + '.jpg', aff_link: aff(id, 'tiki.vn'), ...overrides});
+}
+function tikiEvidence() { return {endpoint: 'https://api.accesstrade.vn/v1/datafeeds?domain=tiki.vn&limit=50&page=1', observed_at: new Date(tikiNow).toISOString()}; }
 
 function makeEnv() {
  const sqlite = new DatabaseSync(':memory:');
@@ -52,6 +60,8 @@ export async function testDealFeed() {
  assert.equal(isJaytVertical('shopee.vn', 'Điện thoại', []), false, 'no keyword guessing: only an approved exact match counts');
  assert.equal(isJaytVertical('lazada.vn', 'health_and_beauty', ['mobiles_tablets']), false);
  assert.equal(isJaytVertical('lazada.vn', 'mobiles_tablets', ['mobiles_tablets']), true);
+ assert.ok(ALLOWED_DOMAINS.includes('tiki.vn'));
+ assert.equal(isJaytVertical('tiki.vn', ''), true, 'Tiki empty category needs no inferred vertical');
 
  // --- parseDealRow: real field shapes confirmed 31/10 ---
  const normal = parseDealRow(row('1'), DOMAIN, CELLPHONES_APPROVED, now);
@@ -109,6 +119,51 @@ export async function testDealFeed() {
  assert.ok(lazadaOk.record, 'an approved Lazada slug is selected');
  const lazadaUnapproved = parseDealRow(lazadaRow('13', {cate: 'health_and_beauty'}), 'lazada.vn', ['mobiles_tablets'], now);
  assert.equal(lazadaUnapproved.held, 'NOT_A_JAYT_VERTICAL');
+
+ // --- Tiki supplied field shape, exclusions, complete media/link and 72-hour freshness ---
+ const parseTiki = overrides => parseDealRow(tikiRow('t1', overrides), 'tiki.vn', [], tikiNow);
+ const tikiNormal = parseTiki({}).record;
+ assert.ok(tikiNormal);
+ assert.equal(tikiNormal.price_vnd, 76300);
+ assert.equal(tikiNormal.listing_price_vnd, 218000);
+ assert.equal(tikiNormal.discount_rate, 65);
+ assert.equal(tikiNormal.category, null, 'never infer a category from the product name');
+ assert.equal(tikiNormal.source_updated_at, '2026-11-01T17:00:00.000Z');
+ assert.equal(tikiNormal.affiliate_url, aff('t1', 'tiki.vn'));
+ assert.equal(parseTiki({price: 70000}).held, 'DISCOUNT_RATE_MISSING', 'listing price below paid price is rejected');
+ assert.ok(parseTiki({price: 100000, discount: 70000, discount_rate: 0.3}).record, 'exactly 30% passes');
+ assert.equal(parseTiki({price: 100000, discount: 70001, discount_rate: 0.3}).held, 'DISCOUNT_BELOW_THRESHOLD', '29.999% must not round up into the selection');
+ assert.equal(parseTiki({price: 100000, discount: 75000, discount_rate: 0.25}).held, 'DISCOUNT_BELOW_THRESHOLD');
+ assert.ok(parseDealRow(cpRow('20', {price: 100000, discount: 80000, discount_rate: 0.2, image: null}), 'cellphones.com.vn', [], now).record, 'CellphoneS keeps its 20% threshold and optional image');
+ for (const image of [undefined, null, '', 'not-a-url', 'http://salt.tikicdn.com/x', 'https://u:p@salt.tikicdn.com/x']) {
+  assert.equal(parseTiki({image}).held, 'IMAGE_REQUIRED');
+ }
+ for (const aff_link of [undefined, '', aff('t1', 'evil.test'), aff('t1', 'tiki.vn.evil.test'), aff('t1', 'cellphones.com.vn'), aff('t1', 'tiki.vn').replace('go.isclix.com', 'evil.test'), aff('t1', 'tiki.vn').replace('https://go.', 'http://go.')]) {
+  assert.equal(parseTiki({aff_link}).held, 'AFFILIATE_LINK_INVALID');
+ }
+ assert.ok(parseTiki({aff_link: aff('t1', 'www.tiki.vn')}).record);
+ for (const name of ['Thuốc trị bệnh', 'Thực phẩm chức năng thử nghiệm', 'Thuốc lá', 'RƯỢU thử nghiệm', 'Hàng 18+', 'Gói vay tiêu dùng', 'Gói bảo hiểm']) {
+  assert.equal(parseTiki({name}).held, 'EXCLUDED_PRODUCT', name);
+ }
+ assert.ok(parseTiki({name: 'Váy thử nghiệm'}).record, 'Vietnamese váy must not match vay');
+ assert.ok(parseTiki({name: 'Sách thử nghiệm', cate: 'category_from_source'}).record, 'Tiki categories are preserved, never guessed or used as a whitelist');
+ assert.equal(parseTiki({name: 'Sách thử nghiệm', cate: 'category_from_source'}).record.category, 'category_from_source');
+ for (const domain of ALLOWED_DOMAINS) {
+  for (const name of ['Điện thoại cũ', 'Máy LIKE NEW', 'Hàng trưng bày']) {
+   assert.equal(parseDealRow(row('used', {domain, name, cate: 'approved', aff_link: aff('used', domain)}), domain, ['approved'], now).held, 'USED_PRODUCT', domain + ': ' + name);
+  }
+ }
+ assert.ok(parseTiki({update_time: '30-10-2026T17:00:00'}).record, 'exactly 72 hours is accepted');
+ assert.equal(parseTiki({update_time: '30-10-2026T16:59:59'}).held, 'SOURCE_STALE');
+ assert.equal(parseTiki({update_time: '15-09-2021'}).held, 'SOURCE_STALE');
+ assert.equal(parseTiki({update_time: '03-11-2026'}).held, 'SOURCE_UPDATED_AT_FUTURE');
+
+ // Per-domain selection caps retain the existing 5000 per-run ceiling.
+ assert.equal(MAX_SELECTED, 5000);
+ assert.equal(DOMAIN_POLICIES['cellphones.com.vn'].maxSelected, MAX_SELECTED);
+ const capPages = makeRow => [{rows: Array.from({length: DOMAIN_POLICIES['tiki.vn'].maxSelected + 1}, (_, i) => makeRow('cap' + i)), evidence: tikiEvidence()}];
+ assert.throws(() => collectDeals(capPages(tikiRow), {domain: 'tiki.vn', previousRows: 1, now: tikiNow}), /DEAL_SELECTION_OVERFLOW/);
+ assert.equal(collectDeals(capPages(cpRow), {domain: 'cellphones.com.vn', previousRows: 1, now}).records.length, 1001, 'Tiki cap cannot lower the CellphoneS cap');
 
  // --- collectDeals: duplicate id, fuse ---
  const pages = [
@@ -168,8 +223,56 @@ export async function testDealFeed() {
   assert.equal(incomplete.status, 'HELD'); assert.equal(incomplete.reason, 'DEAL_FETCH_INCOMPLETE');
   assert.equal(count(sqlite, 'deal_feed'), 2, 'a held fetch writes nothing');
 
-  const badDomain = await runDealJob({...base, domain: 'tiki.vn'}, {now: () => now, env, fetchImpl: transport});
+  const badDomain = await runDealJob({...base, domain: 'evil.test'}, {now: () => now, env, fetchImpl: transport});
   assert.equal(badDomain.status, 'HELD'); assert.equal(badDomain.reason, 'DOMAIN_NOT_ALLOWED');
+  sqlite.close();
+ }
+
+ // --- Tiki dry-run over a mocked 45017-row source: 20 pages, 160 real >=30% fixtures, zero writes ---
+ {
+  const seen = [];
+  const fetchImpl = async url => {
+   const u = new URL(url), n = Number(u.searchParams.get('page'));
+   assert.equal(u.searchParams.get('domain'), 'tiki.vn'); seen.push(n);
+   return page(Array.from({length: 50}, (_, i) => tikiRow('p' + n + '-' + i, i < 8 ? {} : {price: 100000, discount: 80000, discount_rate: 0.2})), 45017);
+  };
+  const fetched = await fetchDealPages('offline-token', {domain: 'tiki.vn', fetchImpl, now: () => tikiNow});
+  assert.equal(fetched.stop, 'PAGE_CAP_REACHED');
+  assert.deepEqual(seen, Array.from({length: 20}, (_, i) => i + 1));
+  const dry = await runDealJob({domain: 'tiki.vn', pagesOverride: fetched}, {now: () => tikiNow, query: () => { throw Error('DRY_RUN_D1_FORBIDDEN'); }});
+  assert.equal(dry.status, 'DRY_RUN'); assert.equal(dry.total_rows, 1000);
+  assert.equal(dry.records, 160); assert.equal(dry.writes, 0);
+  const selected = collectDeals(fetched.pages, {domain: 'tiki.vn', previousRows: 1, now: tikiNow}).records;
+  assert.ok(selected.every(r => r.discount_rate >= 30 && r.listing_price_vnd > r.price_vnd && r.image && r.affiliate_url && tikiNow - Date.parse(r.source_updated_at) <= 72 * 3600000));
+ }
+
+ // --- Two domains retain one another, including a shared product id; fuses remain per domain ---
+ {
+  const {sqlite, env} = makeEnv(); sqlite.exec(schema);
+  const transport = makeTransport(sqlite), deps = {now: () => tikiNow, env, fetchImpl: transport};
+  const publish = (domain, rows) => runDealJob({domain, pagesOverride: [{rows, evidence: tikiEvidence()}], execute: true}, deps);
+  const cpRows = Array.from({length: 300}, (_, i) => cpRow('shared' + i, {update_time: '02-11-2026'}));
+  assert.equal((await publish('cellphones.com.vn', cpRows)).status, 'PUBLISHED');
+  const cpBefore = sqlite.prepare('SELECT * FROM deal_feed WHERE domain = ? ORDER BY product_id').all('cellphones.com.vn');
+  const tikiRows = Array.from({length: 100}, (_, i) => tikiRow('shared' + i));
+  const tooSmall = await publish('tiki.vn', tikiRows.slice(0, 99));
+  assert.equal(tooSmall.reason, 'DEAL_FIRST_RUN_TOO_SMALL');
+  assert.equal(count(sqlite, 'deal_feed_stage'), 0);
+  assert.equal((await publish('tiki.vn', tikiRows)).status, 'PUBLISHED', 'first Tiki run must not inherit the 300-row CellphoneS baseline');
+  assert.deepEqual(sqlite.prepare('SELECT * FROM deal_feed WHERE domain = ? ORDER BY product_id').all('cellphones.com.vn'), cpBefore);
+  assert.equal(count(sqlite, 'deal_feed'), 400, 'same product ids on different domains remain separate');
+  const tikiBefore = sqlite.prepare('SELECT * FROM deal_feed WHERE domain = ? ORDER BY product_id').all('tiki.vn');
+  assert.equal((await publish('cellphones.com.vn', cpRows)).status, 'PUBLISHED');
+  assert.deepEqual(sqlite.prepare('SELECT * FROM deal_feed WHERE domain = ? ORDER BY product_id').all('tiki.vn'), tikiBefore);
+  const declined = await publish('tiki.vn', tikiRows.slice(0, 49));
+  assert.equal(declined.reason, 'DEAL_ROWS_BELOW_HALF');
+  const selectionDeclined = await publish('tiki.vn', tikiRows.map((r, i) => i < 49 ? r : {...r, discount: 0}));
+  assert.equal(selectionDeclined.reason, 'DEAL_SELECTED_ROWS_BELOW_HALF');
+  assert.equal((await publish('tiki.vn', tikiRows.slice(0, 50))).status, 'PUBLISHED', 'subsequent Tiki run uses its own history and accepts the half boundary');
+  const creepingDecline = await publish('tiki.vn', tikiRows.slice(0, 49));
+  assert.equal(creepingDecline.reason, 'DEAL_ROWS_BELOW_HALF', 'maximum of last seven Tiki runs prevents creeping decline');
+  assert.equal(count(sqlite, 'deal_feed'), 400, 'partial/held Tiki scans preserve unseen Tiki and all CellphoneS rows');
+  assert.equal(count(sqlite, 'deal_feed_stage'), 0);
   sqlite.close();
  }
 
@@ -226,5 +329,5 @@ export async function testDealFeed() {
   assert.throws(() => argumentsFor(args), /ARGUMENTS_INVALID/);
  }
 
- console.log('PASS: deal feed (Shopee/CellphoneS/Lazada) — real field shapes (price=listing, discount=paid, rate as 0-1 fraction, update_time, empty/slug cate, go.isclix.com destination), 403 held distinctly, PAGE_CAP_REACHED vs REPEATED_PAGE, --start-page rotation, upsert-only, selected_rows fuse, real advancing clock, token file never printed, no real network.');
+ console.log('PASS: deal feed (Shopee/CellphoneS/Lazada/Tiki) — supplied field shapes, Tiki >=30% and 72h, name exclusions, used products held on every domain, media/affiliate guards, per-domain caps, mocked Tiki dry-run 160/1000, two-domain upserts/fuses, 403, pagination/rotation, advancing clock, token file never printed, no real network.');
 }
