@@ -89,6 +89,25 @@ export async function testDealFeed() {
  assert.equal(cpNormal.record.listing_price_vnd, 500000);
  assert.equal(cpNormal.record.discount_rate, 30);
 
+ // Decode source text exactly once, on every storefront, before name guards.
+ for (const domain of ALLOWED_DOMAINS) {
+  const parse = overrides => parseDealRow(row('entities', {domain, cate: 'approved', aff_link: aff('entities', domain), ...overrides}), domain, ['approved'], now);
+  for (const [input, expected] of [
+   ['Lock&amp;Lock', 'Lock&Lock'], ['Lock&amp;amp;Lock', 'Lock&amp;Lock'],
+   ['&quot;Lock&quot; &#39;Lock&#39;', '"Lock" \'Lock\''],
+   ['Lock&#38;Lock &#x26; &#X1F600; &#128512;', 'Lock&Lock & 😀 😀'],
+   ['Tên thường không đổi', 'Tên thường không đổi'],
+   ['&#0; &#55296; &#x110000; &unknown;', '&#0; &#55296; &#x110000; &unknown;']
+  ]) {
+   const result = parse({name: input, merchant: input});
+   assert.equal(result.record?.name, expected, domain + ': ' + input);
+   assert.equal(result.record?.merchant, expected, domain + ': merchant ' + input);
+  }
+  for (const name of ['<b>Lock</b>', '&lt;b&gt;Lock&lt;/b&gt;', 'Lock &#60;b&#62;', 'Lock &#x3C;b&#x3e;', 'Lock <', 'Lock >']) {
+   assert.equal(parse({name}).held, 'NAME_HAS_MARKUP', domain + ': ' + name);
+  }
+ }
+
  const cellphonesReal = parseDealRow(cpRow('2', {price: 15990000, discount: 4890000, discount_rate: 0.69}), 'cellphones.com.vn', [], now);
  assert.ok(cellphonesReal.record, 'real CellphoneS sample from 31/10');
  assert.equal(cellphonesReal.record.price_vnd, 4890000);
@@ -272,6 +291,14 @@ export async function testDealFeed() {
   const stored = sqlite.prepare('SELECT * FROM deal_feed WHERE product_id = ?').get('1');
   assert.equal(stored.price_vnd, 350000); assert.equal(stored.listing_price_vnd, 500000);
 
+  // Existing encoded names must be replaced even when the price has not changed.
+  sqlite.prepare('UPDATE deal_feed SET name = ?, merchant = ? WHERE product_id = ?').run('Lock&amp;Lock', 'Shop&amp;Shop', '1');
+  const rerun = await runDealJob({...base, pagesOverride: [{rows: [cpRow('1', {name: 'Lock&amp;Lock', merchant: 'Shop&amp;Shop'}), cpRow('x', {discount: 0, discount_rate: 1})], evidence: evidence()}], execute: true}, {now: () => now, env, fetchImpl: transport});
+  assert.equal(rerun.status, 'PUBLISHED');
+  assert.deepEqual({...sqlite.prepare('SELECT name, merchant FROM deal_feed WHERE product_id = ?').get('1')}, {name: 'Lock&Lock', merchant: 'Shop&Shop'});
+  assert.equal(count(sqlite, 'deal_feed'), 1);
+  assert.equal(count(sqlite, 'deal_history'), 1, 'text updates do not invent a price change');
+
   const capped = await runDealJob({domain: 'cellphones.com.vn', pagesOverride: {pages: [{rows: [cpRow('10')], evidence: evidence()}], stop: 'PAGE_CAP_REACHED'}, execute: true, previousRows: 1}, {now: () => now, env, fetchImpl: transport});
   assert.equal(capped.status, 'PUBLISHED');
   assert.equal(count(sqlite, 'deal_feed'), 2, 'never deletes a deal outside this run\'s scanned slice');
@@ -304,6 +331,22 @@ export async function testDealFeed() {
   assert.equal(dry.price_check.unchecked, 130);
   const selected = collectDeals(fetched.pages, {domain: 'tiki.vn', previousRows: 1, now: tikiNow}).records;
   assert.ok(selected.every(r => r.discount_rate >= 30 && r.listing_price_vnd > r.price_vnd && r.image && r.affiliate_url && tikiNow - Date.parse(r.source_updated_at) <= 72 * 3600000));
+ }
+
+ // V2-145: offline synthetic 144-item selection, not a live provider measurement.
+ {
+  const rows = Array.from({length: 144}, (_, i) => tikiRow('text-' + i, {name: 'Bình Giữ Nhiệt Lock&amp;Lock &quot;Mẫu&#39; &#38; &#x26;', merchant: 'Shop&amp;Shop'}));
+  const pages = [{rows, evidence: tikiEvidence()}];
+  const selected = collectDeals(pages, {domain: 'tiki.vn', previousRows: 1, now: tikiNow});
+  const baseline = collectDeals([{rows: rows.map(r => ({...r, name: 'Bình Giữ Nhiệt Lock&Lock'})), evidence: tikiEvidence()}], {domain: 'tiki.vn', previousRows: 1, now: tikiNow});
+  assert.equal(selected.records.length, baseline.records.length);
+  const encodedNames = selected.records.filter(r => /&(?:amp|lt|gt|quot|#\d+|#x[0-9a-f]+);/i.test(r.name)).length;
+  assert.equal(encodedNames, 0);
+  const dry = await runDealJob({domain: 'tiki.vn', pagesOverride: pages}, {now: () => tikiNow,
+   fetchImpl: async url => { assert.equal(new URL(url).hostname, 'tiki.vn'); return tikiPriceResponse(url); },
+   query: () => assert.fail('Dry-run must not access D1')});
+  assert.equal(dry.status, 'DRY_RUN'); assert.equal(dry.records, 144); assert.equal(dry.writes, 0);
+  console.log('PASS: Tiki synthetic offline dry-run records=' + dry.records + ', encoded_names=' + encodedNames + ', writes=' + dry.writes);
  }
 
  // --- V2-138: API match, both 5% boundaries, failures and hard budget; offline only ---

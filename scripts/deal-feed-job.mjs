@@ -25,6 +25,16 @@ function need(condition, code) { if (!condition) throw Error(code); }
 const iso = value => new Date(value).toISOString();
 // An unclosed "<tag" (no closing >) would otherwise survive the first pass.
 function plain(v) { return String(v ?? '').replace(/<[^>]*>/g, ' ').replace(/[<>]/g, ' ').replace(/\s+/g, ' ').trim().slice(0, 12000); }
+function decodeFeedText(value) {
+ const entities = {amp: '&', lt: '<', gt: '>', quot: '"', '#39': "'"};
+ // A single replace never decodes the output again (e.g. &amp;amp; -> &amp;).
+ return String(value ?? '').replace(/&(amp|lt|gt|quot|#\d+|#x[0-9a-f]+);/gi, (entity, code) => {
+  const key = code.toLowerCase();
+  if (Object.hasOwn(entities, key)) return entities[key];
+  const point = key.startsWith('#x') ? parseInt(key.slice(2), 16) : Number(key.slice(1));
+  return point > 0 && point <= 0x10ffff && !(point >= 0xd800 && point <= 0xdfff) ? String.fromCodePoint(point) : entity;
+ });
+}
 const ALL_CATEGORY_DOMAINS = ['tiki.vn', 'concung.com', 'klook.com'];
 const EXCLUDED_NAME_TERMS = ['thuốc', 'thực phẩm chức năng', 'thuốc lá', 'rượu', '18+', 'vay', 'bảo hiểm'];
 const USED_NAME_TERMS = ['cũ', 'like new', 'trưng bày'];
@@ -143,7 +153,9 @@ export function parseDealRow(x, domain, approvedCategories, now) {
  if (!x || typeof x !== 'object' || x.domain !== domain) return {held: 'DOMAIN_MISMATCH'};
  const product_id = String(x.product_id ?? '');
  if (!product_id) return {held: 'PRODUCT_ID_REQUIRED'};
- const name = plain(x.name);
+ const decodedName = decodeFeedText(x.name);
+ if (/[<>]/.test(decodedName)) return {held: 'NAME_HAS_MARKUP'};
+ const name = plain(decodedName);
  if (!name) return {held: 'TITLE_REQUIRED'};
  // No used-condition column exists in deal_feed; reject instead of silently
  // presenting these products as new, on every storefront.
@@ -192,7 +204,7 @@ export function parseDealRow(x, domain, approvedCategories, now) {
  if (ALL_CATEGORY_DOMAINS.includes(domain) && !image) return {held: 'IMAGE_REQUIRED'};
  return {
   record: {
-   domain, product_id, merchant: typeof x.merchant === 'string' ? plain(x.merchant) || null : null, name,
+   domain, product_id, merchant: typeof x.merchant === 'string' ? plain(decodeFeedText(x.merchant)) || null : null, name,
    category: plain(x.cate) || null, price_vnd, listing_price_vnd, discount_rate: computed,
    campaign: typeof x.campaign === 'string' ? plain(x.campaign) || null : null, promotion: plain(x.promotion) || null,
    image, affiliate_url: aff.href, source_updated_at: new Date(updatedMs).toISOString(),
