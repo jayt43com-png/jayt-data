@@ -8,6 +8,9 @@ import {d1Client} from './price-feed-job.mjs';
 
 export const ORIGIN = 'https://api.accesstrade.vn';
 export const DEFAULT_MERCHANT_ID = '4742147753565840242'; // Shopee, per V2-47 brief
+// Only Shopee is approved for the existing coupon D1 publication path.
+// Audit discovers all merchants; discovery never grants publication approval.
+export const APPROVED_COUPON_MERCHANTS = Object.freeze(['shopee']);
 export const BASELINE_ROWS = 3716; // API count on 30-31/10
 export const MIN_FIRST_RUN_SELECTED_ROWS = 1000;
 export const MAX_SELECTED = 5000;
@@ -42,14 +45,15 @@ export async function readToken(envFile) {
  return token;
 }
 
-// Same pagination contract as src/accesstrade.js's Tiki collector, scoped by
-// merchant id instead of merchant login_name (brief already names the id).
-export async function fetchCouponPages(token, {merchantId, fetchImpl, now, waitImpl = wait, progress = {}}) {
+// Same pagination contract as src/accesstrade.js's Tiki collector. Publication
+// scopes by merchant id; the read-only audit omits that filter.
+export async function fetchCouponPages(token, {merchantId, fetchImpl, now, waitImpl = wait, progress = {}, maxPages = MAX_PAGES}) {
+ need(Number.isSafeInteger(maxPages) && maxPages > 0 && maxPages <= MAX_PAGES, 'ARGUMENTS_INVALID');
  const pages = [], seen = new Set(), ids = new Set();
  Object.assign(progress, {stop: 'FETCH_FAILED', page: 0, pages_fetched: 0, unique_rows: 0, provider_count: null});
- for (let page = 1; page <= MAX_PAGES; page++) {
+ for (let page = 1; page <= maxPages; page++) {
   progress.page = page;
-  const url = ORIGIN + '/v1/offers_informations/coupon?limit=' + LIMIT + '&page=' + page + '&is_next_day_coupon=false&merchant=' + merchantId;
+  const url = ORIGIN + '/v1/offers_informations/coupon?limit=' + LIMIT + '&page=' + page + '&is_next_day_coupon=false' + (merchantId === undefined ? '' : '&merchant=' + encodeURIComponent(merchantId));
   let x, e, signature;
   for (let retry = 0; retry <= 2; retry++) {
    progress.stop = 'FETCH_FAILED';
@@ -79,7 +83,7 @@ export async function fetchCouponPages(token, {merchantId, fetchImpl, now, waitI
 // A code-bearing current offer only: no code is a link, not a coupon; an
 // unresolved or elapsed window is excluded, never shown with a guessed date.
 export function parseCouponRow(x, evidence, publisherId, now) {
- if (!x || typeof x !== 'object' || x.merchant !== 'shopee') return {held: 'MERCHANT_MISMATCH'};
+ if (!x || typeof x !== 'object' || !APPROVED_COUPON_MERCHANTS.includes(x.merchant)) return {held: 'MERCHANT_MISMATCH'};
  const codes = Array.isArray(x.coupons)
   ? x.coupons.map(c => c?.coupon_code).filter(v => typeof v === 'string' && /^[A-Za-z0-9_-]{2,100}$/.test(v))
   : [];
@@ -162,7 +166,42 @@ function* batches(items) {
  if (batch.length) yield batch;
 }
 
+// Inventory only: raw source counts, not eligibility, campaign approval or expiry claims.
+export async function auditCouponMerchants(options, {fetchImpl = (...args) => globalThis.fetch(...args), now = Date.now, waitImpl = wait} = {}) {
+ const progress = {stop: 'NOT_STARTED', page: 0, pages_fetched: 0, unique_rows: 0, provider_count: null};
+ try {
+  need(!options.execute && options.merchantId === undefined && options.previousRows === undefined, 'ARGUMENTS_INVALID');
+  const token = await readToken(options.envFile);
+  const fetched = await fetchCouponPages(token, {fetchImpl, now, waitImpl, progress, maxPages: options.maxPages});
+  progress.stop = fetched.stop;
+  const seen = new Set(), merchants = new Map();
+  let unknown_merchant_rows = 0;
+  for (const p of fetched.pages) for (const row of p.rows) {
+   const id = String(row?.id ?? '');
+   if (!id || seen.has(id)) continue;
+   seen.add(id);
+   const merchant = typeof row.merchant === 'string' ? row.merchant.trim() : '';
+   if (!merchant) { unknown_merchant_rows++; continue; }
+   if (!merchants.has(merchant)) merchants.set(merchant, {rows: 0, codes: new Set()});
+   const group = merchants.get(merchant); group.rows++;
+   for (const coupon of Array.isArray(row.coupons) ? row.coupons : []) {
+    if (typeof coupon?.coupon_code === 'string' && /^[A-Za-z0-9_-]{2,100}$/.test(coupon.coupon_code)) group.codes.add(coupon.coupon_code);
+   }
+  }
+  const complete = ['SHORT_PAGE', 'PROVIDER_COUNT_REACHED'].includes(fetched.stop)
+   && (progress.provider_count === null || progress.unique_rows >= progress.provider_count);
+  return {status: complete ? 'DRY_RUN' : 'HELD', ...(complete ? {} : {reason: 'COUPON_FETCH_INCOMPLETE'}),
+   ...progress, complete, approved_merchants: APPROVED_COUPON_MERCHANTS,
+   merchants: Object.fromEntries([...merchants].sort(([a], [b]) => a.localeCompare(b)).map(([name, group]) => [name, {rows: group.rows, codes: group.codes.size}])),
+   unknown_merchant_rows, writes: 0};
+ } catch (error) {
+  const safe = /^(?:ARGUMENTS_INVALID|ACCESSTRADE_ENV_FILE_REQUIRED|ACCESSTRADE_API_TOKEN_MISSING|API_ORIGIN_REJECTED|API_HTTP_OR_CONTENT_TYPE|MAX_BYTES|ENVELOPE_REJECTED|PROVIDER_PAGE_LIMIT_VIOLATION)$/;
+  return {status: 'HELD', reason: safe.test(error?.message || '') ? error.message : 'COUPON_JOB_FAILED', ...progress, complete: false, writes: 0};
+ }
+}
+
 export async function runCouponJob(options, {fetchImpl = (...args) => globalThis.fetch(...args), now = Date.now, env = process.env, query: injectedQuery, waitImpl = wait} = {}) {
+ if (options.auditMerchants) return auditCouponMerchants(options, {fetchImpl, now, waitImpl});
  const requested_at = iso(now());
  const progress = {stop: 'NOT_STARTED', page: 0, pages_fetched: 0, unique_rows: 0, provider_count: null};
  try {
@@ -229,11 +268,13 @@ export async function runCouponJob(options, {fetchImpl = (...args) => globalThis
 
 export function argumentsFor(args) {
  const options = {};
- const flags = {'--publisher-id': 'publisherId', '--merchant-id': 'merchantId', '--previous-rows': 'previousRows'};
+ const flags = {'--publisher-id': 'publisherId', '--merchant-id': 'merchantId', '--previous-rows': 'previousRows', '--max-pages': 'maxPages'};
  let mode;
  for (let i = 0; i < args.length; i++) {
   const arg = args[i];
-  if (arg === '--execute' || arg === '--dry-run') {
+  if (arg === '--audit-merchants') {
+   need(!options.auditMerchants, 'ARGUMENTS_INVALID'); options.auditMerchants = true;
+  } else if (arg === '--execute' || arg === '--dry-run') {
    need(!mode, 'ARGUMENTS_INVALID'); mode = arg; options.execute = arg === '--execute';
   } else {
    const key = flags[arg];
@@ -241,7 +282,12 @@ export function argumentsFor(args) {
    options[key] = args[++i];
   }
  }
- need(options.publisherId, 'ARGUMENTS_INVALID');
+ need(options.auditMerchants || options.publisherId, 'ARGUMENTS_INVALID');
+ if (options.auditMerchants) need(!options.execute && options.merchantId === undefined && options.previousRows === undefined, 'ARGUMENTS_INVALID');
+ if (options.maxPages !== undefined) {
+  need(options.auditMerchants && /^[1-9]\d*$/.test(options.maxPages) && Number(options.maxPages) <= MAX_PAGES, 'ARGUMENTS_INVALID');
+  options.maxPages = Number(options.maxPages);
+ }
  if (options.merchantId !== undefined) need(/^\d+$/.test(options.merchantId), 'ARGUMENTS_INVALID');
  if (options.previousRows !== undefined) {
   need(/^[1-9]\d*$/.test(options.previousRows) && Number.isSafeInteger(Number(options.previousRows)), 'ARGUMENTS_INVALID');

@@ -4,7 +4,7 @@ import {DatabaseSync} from 'node:sqlite';
 import {randomUUID} from 'node:crypto';
 import {minimum} from '../src/normalize.js';
 import {
- argumentsFor, collectCoupons, DEFAULT_MERCHANT_ID, fetchCouponPages, parseCouponRow,
+ APPROVED_COUPON_MERCHANTS, argumentsFor, collectCoupons, DEFAULT_MERCHANT_ID, fetchCouponPages, parseCouponRow,
  readToken, runCouponJob
 } from '../scripts/coupon-job.mjs';
 
@@ -196,6 +196,73 @@ export async function testCouponFeed() {
  const waits = [], noWait = async ms => { waits.push(ms); };
  const fetchPages = fetchImpl => fetchCouponPages('tok', {merchantId: DEFAULT_MERCHANT_ID, fetchImpl, now: () => now, waitImpl: noWait});
  const job = (fetchImpl, options = {}) => runCouponJob({publisherId: PUBLISHER_ID, envFile, previousRows: 1, ...options}, {now: () => now, fetchImpl, waitImpl: noWait, query: () => assert.fail('Incomplete pagination must not touch D1')});
+
+ // --- all-merchant inventory: offline fixtures, never publication ---
+ assert.deepEqual(APPROVED_COUPON_MERCHANTS, ['shopee']);
+ assert.ok(Object.isFrozen(APPROVED_COUPON_MERCHANTS));
+ const auditOptions = {auditMerchants: true, envFile};
+ const auditDeps = {now: () => now, waitImpl: noWait, query: () => assert.fail('Audit must never touch D1')};
+ const inventoryRows = Array.from({length: 103}, (_, i) => row({id: String(i + 1),
+  merchant: ['shopee', 'tikivn', 'lazada', 'fixture_other'][i % 4],
+  coupons: [{coupon_code: 'CODE_' + i}, {coupon_code: 'CODE_' + i}, {coupon_code: ''}]}));
+ inventoryRows[101].coupons = inventoryRows[1].coupons; // same code on another offer
+ inventoryRows[102].coupons = []; // link-only offer: a row, not a code
+ // Last page repeats an id and includes a row with no merchant.
+ const auditRequests = [];
+ const auditFetch = async url => {
+  const u = new URL(url), n = Number(u.searchParams.get('page'));
+  assert.equal(u.searchParams.has('merchant'), false, 'inventory must not be scoped to Shopee');
+  assert.equal(u.searchParams.get('limit'), '50');
+  auditRequests.push(n);
+  return page(n < 3 ? inventoryRows.slice((n - 1) * 50, n * 50)
+   : [...inventoryRows.slice(100), inventoryRows[0], row({id: '104', merchant: null})], 104);
+ };
+ const inventory = await runCouponJob(auditOptions, {...auditDeps, fetchImpl: auditFetch});
+ assert.equal(inventory.status, 'DRY_RUN'); assert.equal(inventory.complete, true);
+ assert.equal(inventory.writes, 0); assert.equal(inventory.unique_rows, 104);
+ assert.equal(inventory.unknown_merchant_rows, 1);
+ assert.deepEqual(inventory.approved_merchants, ['shopee']);
+ assert.deepEqual(auditRequests, [1, 2, 3]);
+ assert.deepEqual(inventory.merchants, {shopee: {rows: 26, codes: 26}, tikivn: {rows: 26, codes: 25},
+  lazada: {rows: 26, codes: 25}, fixture_other: {rows: 25, codes: 25}});
+ assert.ok(!JSON.stringify(inventory).includes('CODE_'), 'JSON contains counts, not coupon codes');
+ assert.ok(!JSON.stringify(inventory).includes('secret-token-abc'));
+ assert.equal(parseCouponRow(inventoryRows[2], evidence(), PUBLISHER_ID, now).held, 'MERCHANT_MISMATCH');
+
+ let cappedCalls = 0;
+ const cappedAudit = await runCouponJob({...auditOptions, maxPages: 2}, {...auditDeps, fetchImpl: async url => {
+  cappedCalls++; return auditFetch(url);
+ }});
+ assert.equal(cappedCalls, 2); assert.equal(cappedAudit.pages_fetched, 2);
+ assert.equal(cappedAudit.status, 'HELD'); assert.equal(cappedAudit.stop, 'MAX_PAGES_REACHED');
+ assert.equal(cappedAudit.complete, false); assert.equal(cappedAudit.reason, 'COUPON_FETCH_INCOMPLETE');
+ assert.equal(cappedAudit.writes, 0); assert.equal(cappedAudit.merchants.lazada.codes, 25);
+
+ const auditHttp = await runCouponJob(auditOptions, {...auditDeps, fetchImpl: async url => {
+  if (new URL(url).searchParams.get('page') === '1') return page(inventoryRows.slice(0, 50), 104);
+  return {status: 503, headers: new Headers({'content-type': 'application/json'}), text: () => assert.fail('Do not read an HTTP error body')};
+ }});
+ assert.equal(auditHttp.status, 'HELD'); assert.equal(auditHttp.reason, 'API_HTTP_OR_CONTENT_TYPE');
+ assert.equal(auditHttp.pages_fetched, 1); assert.equal(auditHttp.page, 2); assert.equal(auditHttp.writes, 0);
+ assert.equal(auditHttp.complete, false);
+ const auditError = await runCouponJob(auditOptions, {...auditDeps, fetchImpl: async () => { throw Error('secret-token-abc'); }});
+ assert.equal(auditError.reason, 'COUPON_JOB_FAILED'); assert.ok(!JSON.stringify(auditError).includes('secret-token-abc'));
+ const auditRepeat = await runCouponJob(auditOptions, {...auditDeps, fetchImpl: async () => page(inventoryRows.slice(0, 50), 104)});
+ assert.equal(auditRepeat.stop, 'REPEATED_PAGE'); assert.equal(auditRepeat.status, 'HELD'); assert.equal(auditRepeat.writes, 0);
+ const auditGap = await runCouponJob(auditOptions, {...auditDeps, fetchImpl: async () => page([inventoryRows[0]], 104)});
+ assert.equal(auditGap.status, 'HELD'); assert.equal(auditGap.complete, false);
+ const auditEmpty = await runCouponJob(auditOptions, {...auditDeps, fetchImpl: async () => page([], 0)});
+ assert.equal(auditEmpty.status, 'DRY_RUN'); assert.deepEqual(auditEmpty.merchants, {});
+ const auditExecute = await runCouponJob({...auditOptions, execute: true}, {...auditDeps, fetchImpl: () => assert.fail('Reject execute before fetching')});
+ assert.equal(auditExecute.reason, 'ARGUMENTS_INVALID'); assert.equal(auditExecute.writes, 0);
+ assert.deepEqual(argumentsFor(['--audit-merchants', '--max-pages', '2']), {auditMerchants: true, maxPages: 2});
+ assert.equal(argumentsFor(['--audit-merchants', '--dry-run']).execute, false);
+ for (const args of [
+  ['--audit-merchants', '--execute'], ['--execute', '--audit-merchants'], ['--audit-merchants', '--audit-merchants'],
+  ['--audit-merchants', '--merchant-id', DEFAULT_MERCHANT_ID], ['--audit-merchants', '--previous-rows', '1'],
+  ...['0', '141', '1.5', 'NaN'].map(n => ['--audit-merchants', '--max-pages', n]),
+  ['--publisher-id', PUBLISHER_ID, '--max-pages', '2']
+ ]) assert.throws(() => argumentsFor(args), /ARGUMENTS_INVALID/);
 
  // Retry the same page, then continue; even the second retry can recover.
  for (const repeats of [1, 2]) {

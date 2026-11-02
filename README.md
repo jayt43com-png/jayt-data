@@ -125,6 +125,14 @@ Mặc định luôn dry-run; cờ này không cần token và không gọi D1. B
 
 Chủ tịch cần duyệt trước khi bật: quyền dùng và cách tải nguồn HTTP do đối tác cấp; danh sách spid JayT, ánh xạ category sách và độ phủ của feed; mốc đầu 45.106 dòng, hạn 36 giờ và trần 5.000; cách diễn giải Last-Modified ở cấp file cùng giới hạn danh tính seller/tồn kho; tài khoản D1, quyền token, schema bổ sung và thử lô/chốt trên D1 riêng. Việc thêm sách vào danh sách sản phẩm công khai, dọn lô tạm và bất kỳ lịch chạy nào cần duyệt riêng. Chưa gọi nguồn/D1 thật, chưa bật job, chưa tạo lịch và chưa deploy trong V2-46.
 
+Kiểm kê mã đa sàn V2-135 (chỉ đọc, chưa gọi nguồn thật):
+
+- `node scripts/coupon-job.mjs --audit-merchants` dùng file token qua `ACCESSTRADE_ENV_FILE`, bỏ tham số lọc `merchant` để đọc mọi merchant API trả về. Không cần publisher id. Đi tiếp đến hết dữ liệu hoặc trần an toàn 140 trang, mỗi trang 50 dòng; có thể giảm trần bằng `--max-pages <1..140>`. Lệnh này vẫn gọi API thật khi chạy với token thật; trong mục này chỉ kiểm bằng fixture.
+- In đúng một JSON ngắn: `merchants` gom theo trường merchant nguồn, mỗi nhóm có `rows` (dòng có id duy nhất) và `codes` (mã đúng định dạng, không trùng trong merchant). Không có mã vẫn tính dòng nhưng không tính mã; thiếu merchant tính riêng ở `unknown_merchant_rows`. Đây là kiểm kê nguồn, chưa chứng nhận mã còn hạn, đủ điều kiện dùng hay chiến dịch đã duyệt.
+- `approved_merchants` lấy từ hằng `APPROVED_COUPON_MERCHANTS`: hiện chỉ Shopee được phép vào đường ghi mã đã có. Audit vẫn đếm mọi merchant khác để khảo sát; không tự duyệt sàn hay chiến dịch mới. Không đổi bảng, bộ lọc mã, link affiliate hoặc đường ghi D1 hiện hành.
+- Audit luôn có `writes: 0`, không khởi tạo hay gọi D1; từ chối kết hợp `--execute`, `--merchant-id`, `--previous-rows`. Hết trang hợp lệ trả `status: "DRY_RUN"`, `complete: true`. Chạm trần, lặp trang hoặc thiếu dòng so với tổng nguồn trả `HELD`, `complete: false`, kèm số đếm phần đã đọc và lý do dừng; không coi đó là tổng đầy đủ. Lỗi HTTP/transport trả `HELD` với tiến độ, không in token, nội dung lỗi nguồn hay số đếm merchant chưa hoàn tất. `HELD` có mã thoát 1.
+- `node test/run.mjs` kiểm fixture bốn merchant (gồm merchant ngoài Shopee/Tiki), trùng dòng/mã, thiếu merchant, không có mã, rỗng, trần trang, lặp trang, thiếu tổng, lỗi HTTP/transport và chặn ghi D1. Không gọi API hoặc D1 thật.
+
 Job mã Shopee V2-47 (chỉ xây, chưa bật):
 
 - `scripts/coupon-job.mjs` gọi `GET https://api.accesstrade.vn/v1/offers_informations/coupon?limit=50&page=<n>&is_next_day_coupon=false&merchant=<id>` qua `src/accesstrade.js` (merchant Shopee cố định `4742147753565840242` theo đầu bài, không tự dò). Chạy trên máy như `price-feed-job.mjs`, không nối Worker hay cron.
