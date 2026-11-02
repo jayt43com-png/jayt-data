@@ -10,6 +10,7 @@ export const MAX_SELECTED = 5000;
 export const MAX_ITEMS_PER_SHOP = 8;
 export const MIN_PRICE = 100000, MAX_PRICE = 3000000;
 export const TARGET_SHOPS = 10;
+export const SCAN_POLICY = 'v2-111-round-robin-8-spread';
 const iso = value => new Date(value).toISOString();
 function need(condition, code) { if (!condition) throw Error(code); }
 function positive(value) { return Number.isSafeInteger(value) && value > 0; }
@@ -224,9 +225,13 @@ export async function runShopItemsJob(options = {}, {fetchImpl = (...args) => gl
   need(progress.stop !== 'COVERAGE_TARGET_REACHED' || feed.targets_met, 'SHOP_ITEMS_FETCH_INCOMPLETE');
   need(feed.total_rows > 0 || startPage > 1, 'SHOP_ITEMS_EMPTY');
   const nextPage = progress.scan_stride > 1 ? startPage + 1 : ['PAGE_CAP_REACHED', 'COVERAGE_TARGET_REACHED'].includes(progress.stop) ? pages.at(-1).page + 1 : 1;
-  // Compare like scan windows: disjoint rotating slices naturally contain
-  // different shops. Comparing their selected counts would freeze rotation.
-  const history = query ? (await query('SELECT total_rows, selected_rows FROM shopee_shop_items_runs WHERE start_page = ? AND max_pages = ? ORDER BY rowid DESC LIMIT 7', [startPage, maxPages])).results : [];
+  // A page budget is not the actual window after spreading or early stop.
+  // Legacy runs also used a different cap/filter policy; start a new baseline.
+  const scanPages = JSON.stringify(pages.map(p => p.page));
+  const history = query ? (await query(`SELECT r.total_rows, r.selected_rows FROM shopee_shop_items_runs r
+   JOIN shopee_shop_items_scans s ON s.run_id = r.run_id
+   WHERE r.start_page = ? AND r.max_pages = ? AND s.policy = ? AND s.pages = ?
+   ORDER BY r.rowid DESC LIMIT 7`, [startPage, maxPages, SCAN_POLICY, scanPages])).results : [];
   if (history.length) {
    need(feed.total_rows * 2 >= Math.max(...history.map(r => r.total_rows)), 'SHOP_ITEMS_ROWS_BELOW_HALF');
    need(feed.records.length * 2 >= Math.max(...history.map(r => r.selected_rows)), 'SHOP_ITEMS_SELECTED_ROWS_BELOW_HALF');
@@ -234,11 +239,13 @@ export async function runShopItemsJob(options = {}, {fetchImpl = (...args) => gl
   const coverage_reason = feed.targets_met ? 'TARGET_REACHED' : 'FEWER_THAN_10_SHOPS';
   const summary = {total_rows: feed.total_rows, matched_rows: feed.matched_rows, records: feed.records.length, held: feed.held.length, duplicates: feed.duplicates, shops: shops.size,
    preferred_shops: preferredShops.size, selected_shops: feed.selected_shops, preferred_items: feed.preferred_items, preferred_percent: feed.preferred_percent,
-   targets_met: feed.targets_met, coverage_reason, start_page: startPage, next_page: nextPage, observed_at: feed.observed_at, ...progress};
+   targets_met: feed.targets_met, coverage_reason, start_page: startPage, next_page: nextPage, observed_at: feed.observed_at,
+   scan_policy: SCAN_POLICY, comparison_runs: history.length, ...progress};
   if (!options.execute) return {status: 'DRY_RUN', ...summary, writes: 0};
   const runId = randomUUID();
   let batchCount = 0;
   for (const batch of batches(feed.records)) await query('INSERT INTO shopee_shop_items_stage (run_id, batch_no, payload) VALUES (?, ?, ?)', [runId, batchCount++, JSON.stringify(batch)]);
+  await query('INSERT INTO shopee_shop_items_scans (run_id, policy, pages) VALUES (?, ?, ?)', [runId, SCAN_POLICY, scanPages]);
   await query(`INSERT INTO shopee_shop_items_runs (run_id, parent_run_id, requested_at, received_at, observed_at, published_at, start_page, max_pages, next_page, total_rows, matched_rows, selected_rows, batches)
    VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)`, [runId, parentRun, requested_at, received_at, feed.observed_at, iso(now()), startPage, maxPages, nextPage, feed.total_rows, feed.matched_rows, feed.records.length, batchCount]);
   return {status: 'PUBLISHED', ...summary};

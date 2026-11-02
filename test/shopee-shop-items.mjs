@@ -2,7 +2,7 @@ import assert from 'node:assert/strict';
 import {readFile, writeFile, mkdtemp, rm} from 'node:fs/promises';
 import {DatabaseSync} from 'node:sqlite';
 import {randomUUID} from 'node:crypto';
-import {argumentsFor, collectShopItems, parseShopItem, runShopItemsJob, DEFAULT_MAX_PAGES, MAX_ITEMS_PER_SHOP} from '../scripts/shopee-shop-items-job.mjs';
+import {argumentsFor, collectShopItems, parseShopItem, runShopItemsJob, DEFAULT_MAX_PAGES, MAX_ITEMS_PER_SHOP, SCAN_POLICY} from '../scripts/shopee-shop-items-job.mjs';
 
 const NOW = Date.parse('2026-11-01T03:00:00Z'), observed = new Date(NOW).toISOString();
 const shops = new Set(['778899']);
@@ -168,13 +168,68 @@ export async function testShopeeShopItems() {
   assert.equal(count(fuse.db, 'shopee_shop_items_runs'), 2);
   assert.equal((await run(fuse, {execute: true, pagesOverride: feed([row()])})).reason, 'SHOP_ITEMS_ROWS_BELOW_HALF');
 
+  // Legacy publication has no scan metadata and used a 30-item shop cap.
+  function seedLegacy(s, id, rows, totalRows, maxPages) {
+   const targetShops = new Set(rows.map(r => String(r.shop_id)));
+   const records = rows.map(r => parseShopItem(r, targetShops, observed, NOW).record);
+   assert.ok(records.every(Boolean));
+   s.db.prepare('INSERT INTO shopee_shop_items_stage VALUES (?, 0, ?)').run(id, JSON.stringify(records));
+   const parent = s.db.prepare('SELECT run_id FROM shopee_shop_items_runs ORDER BY rowid DESC LIMIT 1').get()?.run_id ?? null;
+   s.db.prepare(`INSERT INTO shopee_shop_items_runs VALUES (?, ?, ?, ?, ?, ?, 1, ?, 1, ?, ?, ?, 1)`)
+    .run(id, parent, observed, observed, observed, observed, maxPages, totalRows, rows.length, rows.length);
+  }
+  const legacyCap = setup(); legacyCap.coupon('legacy-second', '900000');
+  seedLegacy(legacyCap, 'legacy-cap', Array.from({length: 60}, (_, i) => row('legacy-' + i, {shop_id: i < 30 ? '778899' : '900000'})), 100, 2);
+  // Reapply the schema to an already populated database, without ALTER or reset.
+  legacyCap.db.exec(schema);
+  assert.equal(count(legacyCap.db, 'shopee_shop_items_runs'), 1);
+  assert.equal(count(legacyCap.db, 'shopee_shop_items_scans'), 0);
+  const capRows = Array.from({length: 100}, (_, i) => row('new-cap-' + i, {shop_id: i < 50 ? '778899' : '900000'}));
+  const capTransition = await run(legacyCap, {execute: true, maxPages: 2, pagesOverride: {
+   pages: [page(capRows.slice(0, 50)), page(capRows.slice(50), 2)], stop: 'PAGE_CAP_REACHED'
+  }});
+  assert.equal(capTransition.status, 'PUBLISHED', JSON.stringify(capTransition));
+  assert.equal(capTransition.records, 16, '8/shop is below half the legacy 60, but is not a data loss');
+  assert.equal(capTransition.total_rows, 100); assert.equal(capTransition.comparison_runs, 0);
+  assert.equal(capTransition.next_page, 3);
+  assert.equal(legacyCap.db.prepare('SELECT next_page FROM shopee_shop_items_runs ORDER BY rowid DESC LIMIT 1').get().next_page, 3);
+  assert.equal(count(legacyCap.db, 'shopee_shop_items_scans'), 1);
+
+  const legacyWindow = setup();
+  for (let i = 0; i < 10; i++) legacyWindow.coupon('legacy-window-' + i, String(910000 + i));
+  seedLegacy(legacyWindow, 'legacy-window', Array.from({length: 300}, (_, i) => row('legacy-window-' + i, {shop_id: String(910000 + Math.floor(i / 30))})), 5000, 100);
+  const windowRows = Array.from({length: 100}, (_, i) => row('new-window-' + i, {shop_id: String(910000 + i % 10)}));
+  const windowTransition = await run(legacyWindow, {execute: true, maxPages: 100, pagesOverride: {
+   pages: [page(windowRows.slice(0, 50)), page(windowRows.slice(50), 21)], stop: 'COVERAGE_TARGET_REACHED'
+  }});
+  assert.equal(windowTransition.status, 'PUBLISHED', JSON.stringify(windowTransition));
+  assert.equal(windowTransition.total_rows, 100); assert.equal(windowTransition.records, 80);
+  assert.equal(windowTransition.selected_shops, 10); assert.equal(windowTransition.comparison_runs, 0);
+  assert.equal(windowTransition.next_page, 2, 'legacy 5,000-row history must not freeze spread rotation');
+  assert.equal(legacyWindow.db.prepare('SELECT pages FROM shopee_shop_items_scans').get().pages, '[1,21]');
+
+  // Exact pages still matter within the new policy: a different spread stride
+  // must not compare selected counts merely because the start/budget match.
+  const strideChange = await run(legacyWindow, {execute: true, startPage: 1, maxPages: 100, pagesOverride: {
+   pages: [page([row('stride-a', {shop_id: '910000'})]), page([row('stride-b', {shop_id: '910001'})], 22)], stop: 'SHORT_PAGE'
+  }});
+  assert.equal(strideChange.status, 'PUBLISHED', JSON.stringify(strideChange));
+  assert.equal(strideChange.comparison_runs, 0); assert.equal(strideChange.records, 2);
+
+  // Legacy writers retain their fuse when they have no scan metadata.
+  assert.throws(() => seedLegacy(legacyCap, 'legacy-thin', [row('legacy-thin')], 1, 2), /SHOP_ITEMS_ROWS_BELOW_HALF/);
+
   // Trigger rechecks the fuse even if the JS preflight is bypassed.
   const item = parseShopItem(row('trigger'), shops, observed, NOW).record;
   fuse.db.prepare('INSERT INTO shopee_shop_items_stage VALUES (?, 0, ?)').run('trigger-run', JSON.stringify([item]));
+  fuse.db.prepare('INSERT INTO shopee_shop_items_scans VALUES (?, ?, ?)').run('trigger-run', SCAN_POLICY, '[1]');
   const parent = fuse.db.prepare('SELECT run_id FROM shopee_shop_items_runs ORDER BY rowid DESC LIMIT 1').get().run_id;
   assert.throws(() => fuse.db.prepare(`INSERT INTO shopee_shop_items_runs VALUES (?, ?, ?, ?, ?, ?, 1, 20, 1, 10, 10, 1, 1)`)
    .run('trigger-run', parent, observed, observed, observed, observed), /SHOP_ITEMS_SELECTED_ROWS_BELOW_HALF/);
   assert.equal(count(fuse.db, 'shopee_shop_items'), 8);
+  assert.throws(() => fuse.db.prepare(`INSERT INTO shopee_shop_items_runs VALUES (?, ?, ?, ?, ?, ?, 1, 20, 1, 1, 1, 1, 1)`)
+   .run('trigger-run', parent, observed, observed, observed, observed), /SHOP_ITEMS_ROWS_BELOW_HALF/);
+  assert.equal(count(fuse.db, 'shopee_shop_items_runs'), 2, 'SQL fuse rejection preserves the cursor and live items');
 
   // A staging failure or failure during final publish never changes live rows.
   const failure = setup();
@@ -296,6 +351,31 @@ export async function testShopeeShopItems() {
   const endByCount = await run(noPreferred, {envFile}, {fetchImpl: async () => response(multiShopRows.slice(plainCalls++ * 50, plainCalls * 50), 100)});
   assert.equal(endByCount.stop, 'COVERAGE_TARGET_REACHED'); assert.equal(plainCalls, 1, 'stop when ordinary coupon shops meet coverage');
   assert.equal(endByCount.selected_shops, 10); assert.equal(endByCount.targets_met, true); assert.equal(endByCount.coverage_reason, 'TARGET_REACHED');
+  // A shorter scan can also follow a long run of the current policy.
+  // Exercise real fetch/early-stop and SQL publication, without real transport.
+  const shorter = setup();
+  for (let i = 0; i < 10; i++) shorter.coupon('shorter-' + i, String(920000 + i));
+  const longPages = Array.from({length: 20}, (_, p) => page(Array.from({length: 50}, (_, i) => row('long-' + p + '-' + i,
+   {shop_id: String(920000 + (p < 19 ? p % 2 : 2 + i % 8))})), 1 + p * 20));
+  const longRun = await run(shorter, {execute: true, pagesOverride: {pages: longPages, stop: 'COVERAGE_TARGET_REACHED'}});
+  assert.equal(longRun.status, 'PUBLISHED'); assert.equal(longRun.total_rows, 1000);
+  const shortOptions = {execute: true, envFile, startPage: 1};
+  let shorterCalls = 0;
+  const shortTransport = async () => {
+   shorterCalls++;
+   return response(Array.from({length: 50}, (_, i) => row('short-' + i, {shop_id: String(920000 + i % 10)})), 20000);
+  };
+  const shortRun = await run(shorter, shortOptions, {fetchImpl: shortTransport});
+  assert.equal(shortRun.status, 'PUBLISHED', JSON.stringify(shortRun));
+  assert.equal(shortRun.stop, 'COVERAGE_TARGET_REACHED'); assert.equal(shortRun.total_rows, 50);
+  assert.equal(shortRun.comparison_runs, 0); assert.equal(shortRun.next_page, 2);
+  assert.equal(shorterCalls, 1, 'do not fetch extra pages to satisfy an incompatible historical total');
+  assert.equal(shorter.db.prepare('SELECT next_page FROM shopee_shop_items_runs ORDER BY rowid DESC LIMIT 1').get().next_page, 2);
+  const repeatShort = await run(shorter, shortOptions, {fetchImpl: shortTransport});
+  assert.equal(repeatShort.status, 'PUBLISHED'); assert.equal(repeatShort.comparison_runs, 1, 'the early-stop window establishes its own baseline');
+  const thinShort = await run(shorter, {execute: true, startPage: 1, pagesOverride: feed([row('short-thin', {shop_id: '920000'})])});
+  assert.equal(thinShort.reason, 'SHOP_ITEMS_ROWS_BELOW_HALF', 'a real raw-row drop in the same one-page window remains HELD');
+  assert.equal(count(shorter.db, 'shopee_shop_items_runs'), 3);
   const budget = setup(); let budgetCalls = 0;
   const cappedBudget = await run(budget, {envFile}, {fetchImpl: async () => {
    budgetCalls++;
@@ -370,5 +450,5 @@ export async function testShopeeShopItems() {
   for (const db of databases) db.close();
   if (dir) await rm(dir, {recursive: true, force: true});
  }
- console.log('PASS: Shopee shop items — Official/Mall round priority, 1,273-shop fixture, 10-shop coverage, 8/shop cap, filter counts, name/price filters, bounded spread/early stop, stop diagnostics, freshness, rotation, fuse, atomic publish, offline/no network.');
+ console.log('PASS: Shopee shop items — Official/Mall round priority, 1,273-shop fixture, 10-shop coverage, 8/shop cap, filter counts, name/price filters, bounded spread/early stop, stop diagnostics, freshness, rotation, legacy/early-stop fuse baselines, SQL fuse, atomic publish, offline/no network.');
 }

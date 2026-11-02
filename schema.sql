@@ -386,6 +386,14 @@ CREATE TABLE IF NOT EXISTS shopee_shop_items_runs (
  CHECK (julianday(observed_at) IS NOT NULL AND julianday(published_at) IS NOT NULL)
 );
 
+-- Separate metadata keeps existing run rows and their column layout intact.
+-- No metadata means the legacy contiguous scan / 30-item selection policy.
+CREATE TABLE IF NOT EXISTS shopee_shop_items_scans (
+ run_id TEXT PRIMARY KEY,
+ policy TEXT NOT NULL CHECK (length(trim(policy)) > 0),
+ pages TEXT NOT NULL CHECK (json_valid(pages) AND json_type(pages) = 'array' AND json_array_length(pages) > 0)
+);
+
 CREATE TABLE IF NOT EXISTS shopee_shop_items (
  shop_id TEXT NOT NULL,
  product_id TEXT NOT NULL,
@@ -419,7 +427,9 @@ CREATE VIEW IF NOT EXISTS current_shopee_shop_items AS
   AND julianday(c.observed_at) BETWEEN julianday('now') - 3 AND julianday('now')
   AND ((c.expiry_known = 0 AND c.expires_at IS NULL) OR julianday(c.expires_at) > julianday('now')));
 
-CREATE TRIGGER IF NOT EXISTS publish_shopee_shop_items AFTER INSERT ON shopee_shop_items_runs BEGIN
+-- Reapplying the schema upgrades this fuse on databases with legacy runs.
+DROP TRIGGER IF EXISTS publish_shopee_shop_items;
+CREATE TRIGGER publish_shopee_shop_items AFTER INSERT ON shopee_shop_items_runs BEGIN
  -- The same parent can only publish once, including concurrent empty scans.
  SELECT CASE WHEN NEW.parent_run_id IS NOT (SELECT run_id FROM shopee_shop_items_runs
   WHERE run_id != NEW.run_id ORDER BY rowid DESC LIMIT 1)
@@ -427,14 +437,21 @@ CREATE TRIGGER IF NOT EXISTS publish_shopee_shop_items AFTER INSERT ON shopee_sh
  SELECT CASE WHEN NEW.requested_at < COALESCE((SELECT requested_at FROM shopee_shop_items_runs
   WHERE run_id != NEW.run_id ORDER BY rowid DESC LIMIT 1), NEW.requested_at)
   THEN RAISE(ABORT, 'SHOP_ITEMS_OUT_OF_ORDER') END;
- -- Compare the same window across rotations, never unrelated shop slices.
+ -- Match policy and actual pages, including early stops and spread strides.
+ -- NULL metadata only matches other legacy runs, never the new 8-item cap.
  SELECT CASE WHEN NEW.total_rows * 2 < COALESCE((SELECT MAX(total_rows) FROM
-  (SELECT total_rows FROM shopee_shop_items_runs WHERE run_id != NEW.run_id
-   AND start_page = NEW.start_page AND max_pages = NEW.max_pages ORDER BY rowid DESC LIMIT 7)), 0)
+  (SELECT r.total_rows FROM shopee_shop_items_runs r LEFT JOIN shopee_shop_items_scans s ON s.run_id = r.run_id
+   WHERE r.run_id != NEW.run_id AND r.start_page = NEW.start_page AND r.max_pages = NEW.max_pages
+   AND s.policy IS (SELECT policy FROM shopee_shop_items_scans WHERE run_id = NEW.run_id)
+   AND s.pages IS (SELECT pages FROM shopee_shop_items_scans WHERE run_id = NEW.run_id)
+   ORDER BY r.rowid DESC LIMIT 7)), 0)
   THEN RAISE(ABORT, 'SHOP_ITEMS_ROWS_BELOW_HALF') END;
  SELECT CASE WHEN NEW.selected_rows * 2 < COALESCE((SELECT MAX(selected_rows) FROM
-  (SELECT selected_rows FROM shopee_shop_items_runs WHERE run_id != NEW.run_id
-   AND start_page = NEW.start_page AND max_pages = NEW.max_pages ORDER BY rowid DESC LIMIT 7)), 0)
+  (SELECT r.selected_rows FROM shopee_shop_items_runs r LEFT JOIN shopee_shop_items_scans s ON s.run_id = r.run_id
+   WHERE r.run_id != NEW.run_id AND r.start_page = NEW.start_page AND r.max_pages = NEW.max_pages
+   AND s.policy IS (SELECT policy FROM shopee_shop_items_scans WHERE run_id = NEW.run_id)
+   AND s.pages IS (SELECT pages FROM shopee_shop_items_scans WHERE run_id = NEW.run_id)
+   ORDER BY r.rowid DESC LIMIT 7)), 0)
   THEN RAISE(ABORT, 'SHOP_ITEMS_SELECTED_ROWS_BELOW_HALF') END;
  SELECT CASE WHEN (NEW.matched_rows > 0 AND NEW.selected_rows = 0)
   OR (SELECT COUNT(*) FROM shopee_shop_items_stage WHERE run_id = NEW.run_id) != NEW.batches
