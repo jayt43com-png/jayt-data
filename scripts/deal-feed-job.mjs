@@ -3,11 +3,13 @@ import {pathToFileURL} from 'node:url';
 import {randomUUID} from 'node:crypto';
 import {envelope} from '../src/accesstrade.js';
 import {d1Client} from './price-feed-job.mjs';
+import {collectTikiDealPrice, tikiDealProductApi} from '../src/tiki.js';
 
 export const ORIGIN = 'https://api.accesstrade.vn';
 export const ALLOWED_DOMAINS = ['shopee.vn', 'cellphones.com.vn', 'lazada.vn', 'tiki.vn', 'concung.com', 'klook.com'];
 export const MIN_DISCOUNT_RATE = 20;
 export const MAX_SELECTED = 5000;
+export const TIKI_PRICE_CHECK_LIMIT = 30;
 export const DEFAULT_MAX_PAGES = 20; // deliberate per-run cap; Lazada alone has 1,055,719 rows
 export const MIN_FIRST_RUN_SELECTED_ROWS = 10; // per domain
 export const DOMAIN_POLICIES = {
@@ -224,6 +226,34 @@ export function collectDeals(pages, {domain, approvedCategories = [], previousRo
  return {records, held, duplicates, total_rows: total, observed_at: pages[0].evidence.observed_at};
 }
 
+export async function verifyTikiDeals(feed, {fetchImpl, now} = {}) {
+ const ranked = [...feed.records].sort((a, b) =>
+  (1 - b.price_vnd / b.listing_price_vnd) - (1 - a.price_vnd / a.listing_price_vnd));
+ const stats = {limit: TIKI_PRICE_CHECK_LIMIT, calls: 0, checked: 0, matched: 0, held: 0,
+  unchecked: Math.max(0, ranked.length - TIKI_PRICE_CHECK_LIMIT), reasons: {}, results: []};
+ const rejected = new Set(), cache = new Map();
+ for (const record of ranked.slice(0, TIKI_PRICE_CHECK_LIMIT)) {
+  let key;
+  try { key = tikiDealProductApi(record).url; } catch { key = record.affiliate_url; }
+  if (!cache.has(key)) cache.set(key, await collectTikiDealPrice(record, {now, fetchImpl: (...args) => {
+   stats.calls++;
+   return (fetchImpl || globalThis.fetch)(...args);
+  }}));
+  const price = cache.get(key);
+  const reason = price.reason || (Math.abs(record.price_vnd - price.price_vnd) / price.price_vnd > 0.05 ? 'TIKI_PRICE_MISMATCH' : null);
+  stats.checked++;
+  stats.results.push({id: record.product_id, ...price, reason});
+  if (reason) {
+   rejected.add(record.product_id);
+   feed.held.push({id: record.product_id, reason});
+   stats.held++;
+   stats.reasons[reason] = (stats.reasons[reason] || 0) + 1;
+  } else stats.matched++;
+ }
+ feed.records = feed.records.filter(record => !rejected.has(record.product_id));
+ return stats;
+}
+
 function* batches(items) {
  let batch = [], bytes = 2;
  for (const item of items) {
@@ -237,6 +267,7 @@ function* batches(items) {
 
 export async function runDealJob(options, {fetchImpl = (...args) => globalThis.fetch(...args), now = Date.now, env = process.env, query: injectedQuery} = {}) {
  const requested_at = iso(now());
+ let price_check;
  try {
   need(ALLOWED_DOMAINS.includes(options.domain), 'DOMAIN_NOT_ALLOWED');
   const minFirstRun = options.minFirstRun ?? DOMAIN_POLICIES[options.domain].minFirstRun;
@@ -258,7 +289,10 @@ export async function runDealJob(options, {fetchImpl = (...args) => globalThis.f
   need(['SHORT_PAGE', 'PROVIDER_COUNT_REACHED', 'PAGE_CAP_REACHED'].includes(stop), 'DEAL_FETCH_INCOMPLETE');
   const received_at = iso(now());
   const feed = collectDeals(pages, {domain: options.domain, approvedCategories, previousRows, now: now()});
-  if (!options.execute) return {status: 'DRY_RUN', total_rows: feed.total_rows, records: feed.records.length, held: feed.held.length, duplicates: feed.duplicates.length, observed_at: feed.observed_at, writes: 0};
+  if (options.domain === 'tiki.vn') price_check = await verifyTikiDeals(feed, {fetchImpl, now});
+  const verification = price_check ? {price_check} : {};
+  need(feed.records.length > 0, 'DEAL_NO_SELECTION');
+  if (!options.execute) return {status: 'DRY_RUN', total_rows: feed.total_rows, records: feed.records.length, held: feed.held.length, duplicates: feed.duplicates.length, observed_at: feed.observed_at, writes: 0, ...verification};
   const query = injectedQuery || d1Client(env, fetchImpl);
   // Comparing only to the single last run per domain lets a creeping decline
   // pass every time; MAX of the last 7 runs for this domain catches that.
@@ -279,11 +313,11 @@ export async function runDealJob(options, {fetchImpl = (...args) => globalThis.f
   }
   await query(`INSERT INTO deal_feed_runs (run_id, domain, requested_at, received_at, observed_at, published_at, total_rows, selected_rows, batches, baseline_rows, min_first_run)
    VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)`, [runId, options.domain, requested_at, received_at, feed.observed_at, iso(now()), feed.total_rows, feed.records.length, batchCount, previousRows, minFirstRun]);
-  return {status: 'PUBLISHED', total_rows: feed.total_rows, records: feed.records.length, held: feed.held.length, duplicates: feed.duplicates.length, observed_at: feed.observed_at};
+  return {status: 'PUBLISHED', total_rows: feed.total_rows, records: feed.records.length, held: feed.held.length, duplicates: feed.duplicates.length, observed_at: feed.observed_at, ...verification};
  } catch (error) {
   // Only locally defined codes survive; transport errors can echo the token.
   const codes = /^(?:DEAL_(?:EMPTY|ROWS_BELOW_HALF|SELECTED_ROWS_BELOW_HALF|BELOW_BASELINE|FIRST_RUN_TOO_SMALL|STAGE_INCOMPLETE|NO_SELECTION|SELECTION_OVERFLOW|ITEM_TOO_LARGE|FETCH_INCOMPLETE|STATUS_INACTIVE|SOURCE_FORBIDDEN_403|SOURCE_HTTP_FAILED|SOURCE_CONTENT_TYPE_INVALID|SOURCE_MAX_BYTES|SOURCE_ORIGIN_REJECTED)|DOMAIN_NOT_ALLOWED|PREVIOUS_ROWS_INVALID|ACCESSTRADE_ENV_FILE_REQUIRED|ACCESSTRADE_API_TOKEN_MISSING|D1_CONFIG_REQUIRED|D1_REQUEST_FAILED|ENVELOPE_REJECTED|PROVIDER_PAGE_LIMIT_VIOLATION)$/;
-  return {status: 'HELD', reason: codes.test(error?.message || '') ? error.message : 'DEAL_JOB_FAILED', records: 0};
+  return {status: 'HELD', reason: codes.test(error?.message || '') ? error.message : 'DEAL_JOB_FAILED', records: 0, ...(price_check ? {price_check} : {})};
  }
 }
 

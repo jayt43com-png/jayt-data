@@ -4,11 +4,18 @@ import {DatabaseSync} from 'node:sqlite';
 import {randomUUID} from 'node:crypto';
 import {
  ALLOWED_DOMAINS, DOMAIN_POLICIES, MAX_SELECTED, argumentsFor, collectDeals, fetchDealPages, isJaytVertical, parseDealRow, parseSourceUpdatedAt,
- rawGet, readToken, runDealJob
+ rawGet, readToken, runDealJob, verifyTikiDeals, TIKI_PRICE_CHECK_LIMIT
 } from '../scripts/deal-feed-job.mjs';
+import {collectTikiDealPrice, tikiDealProductApi} from '../src/tiki.js';
 
 const DOMAIN = 'shopee.vn';
-function aff(id, host = 'shopee.vn') { return 'https://go.isclix.com/deep_link/123456/987654321?url=' + encodeURIComponent('https://' + host + '/sp-' + id); }
+function fixtureTikiId(id) { return String(100000 + [...String(id)].reduce((n, c) => (n * 31 + c.charCodeAt(0)) >>> 0, 0)); }
+function aff(id, host = 'shopee.vn') { return 'https://go.isclix.com/deep_link/123456/987654321?url=' + encodeURIComponent('https://' + host + (['tiki.vn', 'www.tiki.vn'].includes(host) ? '/synthetic-p' + fixtureTikiId(id) + '.html?spid=201' : '/sp-' + id)); }
+function tikiPriceResponse(url, overrides = {}, status = 200) {
+ const id = new URL(url).pathname.split('/').pop();
+ return new Response(JSON.stringify({id, price: 76300, current_seller: {product_id: '201', price: 76300}, inventory_status: 'available', ...overrides}),
+  {status, headers: {'content-type': 'application/json', date: new Date(tikiNow).toUTCString()}});
+}
 // "now" sits just under 1 day after the source's own update_time, well inside the 3-day freshness window.
 const now = Date.parse('2026-10-31T10:00:00Z');
 function row(id, overrides = {}) {
@@ -40,6 +47,7 @@ function makeEnv() {
 }
 function makeTransport(sqlite) {
  return async (url, request) => {
+  if (new URL(url).hostname === 'tiki.vn') return tikiPriceResponse(url);
   const {sql, params} = JSON.parse(request.body);
   const statement = sqlite.prepare(sql);
   const result = statement.columns().length ? {success: true, results: statement.all(...params)} : {success: true, results: [], meta: statement.run(...params)};
@@ -289,11 +297,82 @@ export async function testDealFeed() {
   const fetched = await fetchDealPages('offline-token', {domain: 'tiki.vn', fetchImpl, now: () => tikiNow});
   assert.equal(fetched.stop, 'PAGE_CAP_REACHED');
   assert.deepEqual(seen, Array.from({length: 20}, (_, i) => i + 1));
-  const dry = await runDealJob({domain: 'tiki.vn', pagesOverride: fetched}, {now: () => tikiNow, query: () => { throw Error('DRY_RUN_D1_FORBIDDEN'); }});
+  const dry = await runDealJob({domain: 'tiki.vn', pagesOverride: fetched}, {now: () => tikiNow, fetchImpl: async url => tikiPriceResponse(url), query: () => { throw Error('DRY_RUN_D1_FORBIDDEN'); }});
   assert.equal(dry.status, 'DRY_RUN'); assert.equal(dry.total_rows, 1000);
   assert.equal(dry.records, 160); assert.equal(dry.writes, 0);
+  assert.equal(dry.price_check.calls, 30); assert.equal(dry.price_check.matched, 30);
+  assert.equal(dry.price_check.unchecked, 130);
   const selected = collectDeals(fetched.pages, {domain: 'tiki.vn', previousRows: 1, now: tikiNow}).records;
   assert.ok(selected.every(r => r.discount_rate >= 30 && r.listing_price_vnd > r.price_vnd && r.image && r.affiliate_url && tikiNow - Date.parse(r.source_updated_at) <= 72 * 3600000));
+ }
+
+ // --- V2-138: API match, both 5% boundaries, failures and hard budget; offline only ---
+ {
+  const record = parseDealRow(tikiRow('verify'), 'tiki.vn', [], tikiNow).record;
+  const api = tikiDealProductApi(record);
+  const check = async (overrides, status = 200) => collectTikiDealPrice(record, {now: () => tikiNow, fetchImpl: async (url, request) => {
+   assert.equal(url, api.url); assert.equal(request.method, 'GET');
+   assert.equal(request.redirect, 'manual'); assert.equal(request.cache, 'no-store');
+   assert.equal(request.headers.Authorization, undefined, 'never send AccessTrade credentials to Tiki');
+   return tikiPriceResponse(url, overrides, status);
+  }});
+  assert.equal((await check({})).price_vnd, 76300);
+  for (const fetchImpl of [
+   async () => new Response('{invalid', {headers: {'content-type': 'application/json'}}),
+   async () => { throw Error('provider secret'); }
+  ]) assert.equal((await collectTikiDealPrice(record, {now: () => tikiNow, fetchImpl})).reason, 'PRODUCT_FETCH_OR_PARSE_FAILED');
+  const stale = await collectTikiDealPrice(record, {now: () => tikiNow, fetchImpl: async url => {
+   const response = tikiPriceResponse(url); response.headers.set('age', '43200'); return response;
+  }});
+  assert.equal(stale.reason, 'SOURCE_CLOCK_STALE_OR_INVALID');
+  for (const [overrides, status, reason] of [
+   [{}, 503, 'PRODUCT_HTTP'], [{id: '999'}, 200, 'PRODUCT_ID_MISMATCH'],
+   [{current_seller: {product_id: '999', price: 76300}}, 200, 'SELLER_MISMATCH'],
+   [{price: 0}, 200, 'PRICE_MISSING_OR_INVALID'], [{inventory_status: 'unavailable'}, 200, 'OUT_OF_STOCK'],
+   [{current_seller: {product_id: '201', price: 1}}, 200, 'SELLER_PRICE_MISMATCH']
+  ]) assert.equal((await check(overrides, status)).reason, reason);
+  for (const price_vnd of [95000, 105000, 94999, 105001]) {
+   const feed = {records: [{...record, price_vnd}], held: []};
+   const stats = await verifyTikiDeals(feed, {now: () => tikiNow, fetchImpl: async url => tikiPriceResponse(url, {price: 100000, current_seller: {product_id: '201', price: 100000}})});
+   const mismatch = price_vnd < 95000 || price_vnd > 105000;
+   assert.equal(stats.matched, mismatch ? 0 : 1);
+   assert.equal(feed.records.length, mismatch ? 0 : 1);
+   if (mismatch) assert.equal(feed.held[0].reason, 'TIKI_PRICE_MISMATCH');
+  }
+  let calls = 0;
+  const rows = Array.from({length: 35}, (_, i) => tikiRow('budget' + i, {price: 100000, discount: 69000 - i * 1000, discount_rate: (31000 + i * 1000) / 100000}));
+  const feed = collectDeals([{rows, evidence: tikiEvidence()}], {domain: 'tiki.vn', previousRows: 1, now: tikiNow});
+  const stats = await verifyTikiDeals(feed, {now: () => tikiNow, fetchImpl: async () => { calls++; throw Error('secret-provider-error'); }});
+  assert.equal(calls, TIKI_PRICE_CHECK_LIMIT); assert.equal(stats.calls, 30);
+  assert.equal(stats.checked, 30); assert.equal(stats.held, 30); assert.equal(stats.unchecked, 5);
+  assert.equal(stats.reasons.PRODUCT_FETCH_OR_PARSE_FAILED, 30);
+  assert.equal(stats.results[0].id, 'budget34', 'check deepest discount first, not feed order');
+  assert.deepEqual(feed.records.map(r => r.product_id), ['budget0', 'budget1', 'budget2', 'budget3', 'budget4'], 'do not refill failed top 30 with more API calls');
+  const duplicate = {records: [record, {...record, product_id: 'alias'}], held: []};
+  assert.equal((await verifyTikiDeals(duplicate, {now: () => tikiNow, fetchImpl: async url => tikiPriceResponse(url)})).calls, 1, 'same product/seller API is fetched once');
+  const invalid = await collectTikiDealPrice({...record, affiliate_url: aff('bad', 'shopee.vn')}, {fetchImpl: () => { throw Error('must not call'); }});
+  assert.equal(invalid.reason, 'PRODUCT_CONFIG_INVALID');
+ }
+
+ // --- Verification filters the actual staging payload and reports held runs ---
+ {
+  const {sqlite, env} = makeEnv(); sqlite.exec(schema);
+  const rows = ['match', 'mismatch', 'error'].map(id => tikiRow(id));
+  const transport = makeTransport(sqlite);
+  const fetchImpl = async (url, request) => {
+   if (new URL(url).hostname !== 'tiki.vn') return transport(url, request);
+   if (url.includes('/' + fixtureTikiId('error') + '?')) return tikiPriceResponse(url, {}, 503);
+   if (url.includes('/' + fixtureTikiId('mismatch') + '?')) return tikiPriceResponse(url, {price: 100000, current_seller: {product_id: '201', price: 100000}});
+   return tikiPriceResponse(url);
+  };
+  const result = await runDealJob({domain: 'tiki.vn', pagesOverride: [{rows, evidence: tikiEvidence()}], execute: true, minFirstRun: 1}, {env, now: () => tikiNow, fetchImpl});
+  assert.equal(result.status, 'PUBLISHED'); assert.equal(result.records, 1); assert.equal(result.held, 2);
+  assert.equal(result.price_check.reasons.TIKI_PRICE_MISMATCH, 1); assert.equal(result.price_check.reasons.PRODUCT_HTTP, 1);
+  assert.deepEqual(sqlite.prepare('SELECT product_id FROM deal_feed').all().map(r => r.product_id), ['match']);
+  const held = await runDealJob({domain: 'tiki.vn', pagesOverride: [{rows: [rows[2]], evidence: tikiEvidence()}], execute: true}, {env, now: () => tikiNow, fetchImpl});
+  assert.equal(held.reason, 'DEAL_NO_SELECTION'); assert.equal(held.price_check.held, 1);
+  assert.equal(count(sqlite, 'deal_feed'), 1);
+  sqlite.close();
  }
 
  // --- Two domains retain one another, including a shared product id; fuses remain per domain ---
@@ -409,5 +488,5 @@ export async function testDealFeed() {
   assert.throws(() => argumentsFor(args), /ARGUMENTS_INVALID/);
  }
 
- console.log('PASS: deal feed (Shopee/CellphoneS/Lazada/Tiki/Con Cung/Klook) — field shapes, >=30% and 72h, shared name/infant formula exclusions, used products held, media/affiliate hosts, per-domain caps (Con Cung/Klook 200), offline dry-run, isolated upserts/fuses, 403, pagination/rotation, advancing clock, token file never printed, no real network.');
+ console.log('PASS: deal feed (Shopee/CellphoneS/Lazada/Tiki/Con Cung/Klook) — field shapes, >=30% and 72h, shared name/infant formula exclusions, used products held, media/affiliate hosts, per-domain caps (Con Cung/Klook 200), Tiki top-30 API price checks/5% boundary/errors/budget/staging, offline dry-run, isolated upserts/fuses, 403, pagination/rotation, advancing clock, token file never printed, no real network.');
 }

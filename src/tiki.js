@@ -118,6 +118,58 @@ export async function collectTikiPrice(row, {fetchImpl = (...args) => globalThis
  return candidate;
 }
 
+// Datafeed rows do not carry the full baseline required by collectTikiPrice.
+// Use only the product/optional seller identity in the validated affiliate target.
+export function tikiDealProductApi(record) {
+ const route = new URL(record.affiliate_url);
+ requireSource(route.protocol === 'https:' && route.hostname === 'go.isclix.com' && !route.username && !route.password && !route.port, 'PRODUCT_CONFIG_INVALID');
+ const target = new URL(route.searchParams.get('url'));
+ requireSource(target.protocol === 'https:' && ['tiki.vn', 'www.tiki.vn'].includes(target.hostname) && !target.username && !target.password && !target.port, 'PRODUCT_CONFIG_INVALID');
+ const id = target.pathname.match(/-p([1-9]\d{0,19})\.html$/)?.[1];
+ const spids = target.searchParams.getAll('spid');
+ requireSource(id && spids.length <= 1 && (!spids.length || identifier(spids[0])), 'PRODUCT_CONFIG_INVALID');
+ return {id, spid: spids[0], url: 'https://tiki.vn/api/v2/products/' + id + (spids.length ? '?spid=' + spids[0] : '')};
+}
+
+export async function collectTikiDealPrice(record, {fetchImpl = (...args) => globalThis.fetch(...args), now = Date.now} = {}) {
+ const result = {source_url: null, observed_at: null, price_vnd: null, reason: null};
+ const controller = new AbortController();
+ let response, rejectTimeout;
+ const timeout = new Promise((_resolve, reject) => { rejectTimeout = reject; });
+ const timer = setTimeout(() => { controller.abort(); rejectTimeout(Error('PRODUCT_TIMEOUT')); }, 10000);
+ try {
+  const identity = tikiDealProductApi(record);
+  result.source_url = identity.url;
+  const work = async () => {
+   response = await fetchImpl(identity.url, {method:'GET', headers:{Accept:'application/json'}, redirect:'manual', cache:'no-store', signal:controller.signal});
+   controller.signal.throwIfAborted();
+   requireSource(response.status === 200, 'PRODUCT_HTTP');
+   requireSource(/^application\/json(?:\s*;|$)/i.test(response.headers.get('content-type') || ''), 'PRODUCT_CONTENT_TYPE');
+   const product = JSON.parse(await readBody(response, controller.signal));
+   result.observed_at = iso(now);
+   const sourceDate = Date.parse(response.headers.get('date'));
+   const age = response.headers.get('age') ?? '0';
+   const observed = Date.parse(result.observed_at);
+   requireSource(Number.isFinite(sourceDate) && /^\d+$/.test(age) && Number.isSafeInteger(Number(age)) && sourceDate <= observed + 300000 && observed - Math.min(sourceDate, observed - Number(age) * 1000) < PRICE_TTL_MS, 'SOURCE_CLOCK_STALE_OR_INVALID');
+   requireSource(String(product?.id) === identity.id, 'PRODUCT_ID_MISMATCH');
+   if (identity.spid) requireSource(String(product.current_seller?.product_id) === identity.spid, 'SELLER_MISMATCH');
+   requireSource(product.inventory_status === 'available', 'OUT_OF_STOCK');
+   requireSource(positive(product.price), 'PRICE_MISSING_OR_INVALID');
+   requireSource(product.current_seller?.price === product.price, 'SELLER_PRICE_MISMATCH');
+   result.price_vnd = product.price;
+  };
+  await Promise.race([work(), timeout]);
+ } catch (error) {
+  const codes = /^(?:PRODUCT_(?:CONFIG_INVALID|ID_MISMATCH|TOO_LARGE|BODY_MISSING|TIMEOUT|HTTP|CONTENT_TYPE)|SELLER_(?:MISMATCH|PRICE_MISMATCH)|OUT_OF_STOCK|PRICE_MISSING_OR_INVALID|SOURCE_CLOCK_STALE_OR_INVALID)$/;
+  result.reason = codes.test(error?.message || '') ? error.message : 'PRODUCT_FETCH_OR_PARSE_FAILED';
+ } finally {
+  clearTimeout(timer);
+  controller.abort();
+  if (response?.body && !response.body.locked) void response.body.cancel().catch(() => {});
+ }
+ return result;
+}
+
 export async function runTikiPrices(env, options = {}) {
  const db = env.JAYT_DATA_DB;
  // A failed/held product also moves to the back, preventing queue starvation.
