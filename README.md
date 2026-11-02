@@ -1,5 +1,24 @@
 # jayt-data
 
+## Báo cáo affiliate theo sàn · V2-148
+
+```powershell
+# File bí mật có dòng ACCESSTRADE_API_TOKEN=..., không truyền khóa trên dòng lệnh.
+$env:ACCESSTRADE_ENV_FILE = "<đường dẫn file bí mật>"
+node scripts/affiliate-report.mjs
+node test/run.mjs
+```
+
+Lệnh báo cáo gọi GET chỉ đọc, in JSON và ghi `reports/affiliate-YYYY-MM-DD.json` theo ngày Việt Nam (chạy lại thay bản cùng ngày). Khoảng gồm 7 ngày lịch Việt Nam, từ 00:00 sáu ngày trước tới giờ bắt đầu chạy; hôm nay chưa trọn ngày. Tối đa **20 lượt gọi**, mỗi trang 50 dòng, không thử lại, không theo chuyển hướng. Dùng `get()` trong `src/accesstrade.js` và bộ kiểm envelope hiện có; lỗi API, trang lặp, tổng thay đổi hoặc chưa lấy đủ trang không được coi là báo cáo hoàn chỉnh, mọi tổng khi đó giữ null. Không in khóa, body lỗi, mã đơn, tên sản phẩm, thông tin khách, tài khoản hay thanh toán; không ghi D1.
+
+Theo xác nhận Cố vấn 02/11 cho V2-148: `GET /v1/transactions?since=<ISO UTC>&until=<ISO UTC>&limit=50&page=1` trả `{total,data}`. Báo cáo cộng theo `merchant`, có tổng 7 ngày và `daily` gồm đủ 7 ngày dựa trên `transaction_time` có múi giờ. Dùng `commission`, `transaction_value`, `status`, `is_confirmed`, `reason_rejected`; không suy lượt bấm từ `click_time` hay `conversion_platform`, không xuất `product_name`. Có nhóm Shopee, TikTok Shop, Lazada, Tiki và merchant hợp lệ khác; `tiki` được gom vào `tikivn`, `tiktok` vào `tiktokshop`. `orders` đếm giao dịch nguồn (mỗi dòng một giao dịch); hợp đồng không có mã đơn để khử trùng các dòng cùng đơn. `commission` cộng mọi trạng thái, `confirmed_orders` và `confirmed_commission` chỉ lấy `is_confirmed=true`. Tiền được cộng chính xác tới hai chữ số thập phân theo đơn vị nguồn, `currency` vẫn null vì chưa có trường xác nhận loại tiền; hoa hồng không phải doanh thu bán hàng. Trường tiền thiếu hoặc không hợp lệ làm tổng trường đó null thay vì cộng thiếu. Sàn/ngày không có giao dịch giữ null kèm lý do, không tự điền 0. Nguồn lỗi không công bố tổng từng phần. Bộ ghi doanh thu V2-73 và `parseTransaction()` của nó giữ nguyên; tài liệu `QUY_CHUAN_NGUON_VA_AFFILIATE_JAYT43.md` không có trong repo này.
+
+Đơn hủy nhận các nhãn `cancelled`, `canceled`, `rejected` hoặc `reason_rejected` có nội dung. Nhãn không rõ nghĩa, gồm mã trạng thái số chưa có bảng ánh xạ, làm `cancelled_orders` và `cancellation_reasons` null kèm `CANCELLATION_STATUS_UNKNOWN`; không coi `is_confirmed=false` là hủy. Lý do chỉ xuất các nhãn đã biết (khách hủy đơn, đơn hàng bị hủy, trả hàng, đơn không hợp lệ); nội dung tự do gom vào nhãn “Lý do khác; xem chi tiết tại cổng AccessTrade riêng” để không lộ thông tin khách. Thiếu lý do ghi rõ nguồn chưa có lý do.
+
+Chưa có endpoint bấm/click chất lượng hay định nghĩa chất lượng trong repo; không suy từ giao dịch. Schema D1 hiện không có bảng đếm bấm JayT theo sàn đã xác minh nên lệnh không truy vấn D1; cần hợp đồng bảng, múi giờ và phạm vi cùng nguồn affiliate trước khi nối đọc. Hàm so sánh chỉ nhận hai bộ đếm đã xác minh: `abs(AccessTrade - JayT) / JayT > 0.30` thì cảnh báo, đúng 30% không cảnh báo; JayT bằng 0 nhưng AccessTrade dương thì cảnh báo, tỷ lệ để null. Hiện `click_comparison` là null vì thiếu số. `s.shopee.vn` và `s.lazada.vn` được ghi rõ cần đối soát cổng affiliate riêng của sàn, chưa có số xác minh ở AccessTrade. Hoa hồng không đồng nghĩa tiền đã nhận.
+
+Mã thoát: `2` khi đã lưu báo cáo còn thiếu số liệu (hiện thiếu lượt bấm); `1` khi lỗi nguồn/cấu hình/ghi file hoặc tham số không hợp lệ. Chưa gọi mạng hay D1 thật khi xây mục này. Test chặn mạng thật, dùng dữ liệu giả cho rỗng, nhiều trang `{total,data}`, cộng tiền và ngày, đơn hủy, trạng thái lạ, tiền thiếu, thời gian ngoài khoảng, lỗi API, trần 20 lượt, trang lặp, tổng thay đổi, thiếu trang, thiếu khóa, thông tin riêng tư, biên cảnh báo và ghi JSON.
+
 ## Bản nháp Telegram mỗi ngày · V2-137
 
 ```powershell
