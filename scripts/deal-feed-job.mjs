@@ -7,6 +7,11 @@ import {collectTikiDealPrice, tikiDealProductApi} from '../src/tiki.js';
 
 export const ORIGIN = 'https://api.accesstrade.vn';
 export const ALLOWED_DOMAINS = ['shopee.vn', 'cellphones.com.vn', 'lazada.vn', 'tiki.vn', 'concung.com', 'klook.com'];
+export const CAMPAIGN_IDS = {
+ 'cellphones.com.vn': '6259155740535091857', 'tiki.vn': '4348614231480407268',
+ 'concung.com': '5204532880919025215', 'klook.com': '4704521809526929067',
+ 'shopee.vn': '4751584435713464237', 'lazada.vn': '5087153089503673507'
+};
 export const MIN_DISCOUNT_RATE = 20;
 export const MAX_SELECTED = 5000;
 export const TIKI_PRICE_CHECK_LIMIT = 30;
@@ -197,6 +202,10 @@ export function parseDealRow(x, domain, approvedCategories, now) {
  try { dest = new URL(aff.searchParams.get('url')); } catch { return {held: 'AFFILIATE_LINK_INVALID'}; }
  if (dest.protocol !== 'https:' || dest.username || dest.password || dest.port) return {held: 'AFFILIATE_LINK_INVALID'};
  if (!HOSTS[domain]?.includes(dest.hostname)) return {held: 'AFFILIATE_LINK_INVALID'};
+ const campaign = aff.pathname.split('/')[3];
+ if (campaign && campaign !== CAMPAIGN_IDS[domain]) return {held: 'AFFILIATE_CAMPAIGN_MISMATCH'};
+ // Changing only pathname preserves the original encoded url query verbatim.
+ if (!campaign) aff.pathname += '/' + CAMPAIGN_IDS[domain];
  let image = null;
  if (typeof x.image === 'string') {
   try { const i = new URL(x.image); if (i.protocol === 'https:' && !i.username && !i.password && !i.port) image = i.href; } catch {}
@@ -277,11 +286,36 @@ function* batches(items) {
  if (batch.length) yield batch;
 }
 
+// Match only a single publisher id; already repaired or mismatched two-id links
+// are untouched. The suffix (including the encoded destination) is never rebuilt.
+const REPAIR_WHERE = `domain = 'cellphones.com.vn'
+ AND affiliate_url GLOB 'https://go.isclix.com/deep_link/*?url=*'
+ AND instr(affiliate_url, '?') > length('https://go.isclix.com/deep_link/') + 1
+ AND substr(affiliate_url, length('https://go.isclix.com/deep_link/') + 1,
+  instr(affiliate_url, '?') - length('https://go.isclix.com/deep_link/') - 1) NOT GLOB '*[^0-9a-zA-Z]*'
+ AND substr(affiliate_url, instr(affiliate_url, '?'), 5) = '?url='`;
+export const REPAIR_LINKS_SQL = `UPDATE deal_feed SET affiliate_url =
+ substr(affiliate_url, 1, instr(affiliate_url, '?') - 1) || '/6259155740535091857' || substr(affiliate_url, instr(affiliate_url, '?'))
+ WHERE ${REPAIR_WHERE}`;
+
+export async function repairLinks(options, query) {
+ need(options.domain === 'cellphones.com.vn', 'DOMAIN_NOT_ALLOWED');
+ if (options.execute) {
+  const result = await query(REPAIR_LINKS_SQL, []);
+  return {status: 'REPAIRED', domain: options.domain, changed_rows: result.meta.changes};
+ }
+ const result = await query(`SELECT COUNT(*) AS count, MIN(affiliate_url) AS sample FROM deal_feed WHERE ${REPAIR_WHERE} LIMIT 1`, []);
+ const {count, sample} = result.results[0];
+ const sample_link = sample ? sample.replace('?url=', '/6259155740535091857?url=') : null;
+ return {status: 'DRY_RUN', domain: options.domain, would_change: count, sample_link, writes: 0};
+}
+
 export async function runDealJob(options, {fetchImpl = (...args) => globalThis.fetch(...args), now = Date.now, env = process.env, query: injectedQuery} = {}) {
  const requested_at = iso(now());
  let price_check;
  try {
   need(ALLOWED_DOMAINS.includes(options.domain), 'DOMAIN_NOT_ALLOWED');
+  if (options.repairLinks) return await repairLinks(options, injectedQuery || d1Client(env, fetchImpl));
   const minFirstRun = options.minFirstRun ?? DOMAIN_POLICIES[options.domain].minFirstRun;
   const previousRows = options.previousRows ?? 1;
   const approvedCategories = options.categoriesFile ? JSON.parse(await readFile(options.categoriesFile, 'utf8')) : [];
@@ -341,6 +375,8 @@ export function argumentsFor(args) {
   const arg = args[i];
   if (arg === '--execute' || arg === '--dry-run') {
    need(!mode, 'ARGUMENTS_INVALID'); mode = arg; options.execute = arg === '--execute';
+  } else if (arg === '--repair-links') {
+   need(!options.repairLinks, 'ARGUMENTS_INVALID'); options.repairLinks = true;
   } else {
    const key = flags[arg];
    need(key && options[key] === undefined && args[i + 1] && !args[i + 1].startsWith('--'), 'ARGUMENTS_INVALID');
@@ -348,6 +384,8 @@ export function argumentsFor(args) {
   }
  }
  need(options.domain, 'ARGUMENTS_INVALID');
+ if (options.repairLinks) need(options.domain === 'cellphones.com.vn' &&
+  Object.keys(options).every(k => ['domain', 'execute', 'repairLinks'].includes(k)), 'ARGUMENTS_INVALID');
  for (const numeric of ['previousRows', 'maxPages', 'startPage']) {
   if (options[numeric] !== undefined) {
    need(/^[1-9]\d*$/.test(options[numeric]) && Number.isSafeInteger(Number(options[numeric])), 'ARGUMENTS_INVALID');

@@ -3,14 +3,14 @@ import {readFile, mkdtemp, writeFile, rm} from 'node:fs/promises';
 import {DatabaseSync} from 'node:sqlite';
 import {randomUUID} from 'node:crypto';
 import {
- ALLOWED_DOMAINS, DOMAIN_POLICIES, MAX_SELECTED, argumentsFor, collectDeals, fetchDealPages, isJaytVertical, parseDealRow, parseSourceUpdatedAt,
+ ALLOWED_DOMAINS, CAMPAIGN_IDS, DOMAIN_POLICIES, MAX_SELECTED, REPAIR_LINKS_SQL, argumentsFor, collectDeals, fetchDealPages, isJaytVertical, parseDealRow, parseSourceUpdatedAt,
  rawGet, readToken, runDealJob, verifyTikiDeals, TIKI_PRICE_CHECK_LIMIT
 } from '../scripts/deal-feed-job.mjs';
 import {collectTikiDealPrice, tikiDealProductApi} from '../src/tiki.js';
 
 const DOMAIN = 'shopee.vn';
 function fixtureTikiId(id) { return String(100000 + [...String(id)].reduce((n, c) => (n * 31 + c.charCodeAt(0)) >>> 0, 0)); }
-function aff(id, host = 'shopee.vn') { return 'https://go.isclix.com/deep_link/123456/987654321?url=' + encodeURIComponent('https://' + host + (['tiki.vn', 'www.tiki.vn'].includes(host) ? '/synthetic-p' + fixtureTikiId(id) + '.html?spid=201' : '/sp-' + id)); }
+function aff(id, host = 'shopee.vn') { return 'https://go.isclix.com/deep_link/123456/' + (CAMPAIGN_IDS[host.replace(/^www\./, '')] || '987654321') + '?url=' + encodeURIComponent('https://' + host + (['tiki.vn', 'www.tiki.vn'].includes(host) ? '/synthetic-p' + fixtureTikiId(id) + '.html?spid=201' : '/sp-' + id)); }
 function tikiPriceResponse(url, overrides = {}, status = 200) {
  const id = new URL(url).pathname.split('/').pop();
  return new Response(JSON.stringify({id, price: 76300, current_seller: {product_id: '201', price: 76300}, inventory_status: 'available', ...overrides}),
@@ -142,7 +142,47 @@ export async function testDealFeed() {
  const wrongDestination = parseDealRow(cpRow('11', {aff_link: aff('11', 'lazada.vn')}), 'cellphones.com.vn', [], now);
  assert.equal(wrongDestination.held, 'AFFILIATE_LINK_INVALID', 'the aff_link must land back on the row\'s own storefront');
  const realLink = 'https://go.isclix.com/deep_link/4751584435713464237?url=' + encodeURIComponent('https://cellphones.com.vn/p-12');
- assert.ok(parseDealRow(cpRow('12', {aff_link: realLink}), 'cellphones.com.vn', [], now).record, 'real datafeed rows use the single-id deep_link form');
+ assert.equal(parseDealRow(cpRow('12', {aff_link: realLink}), 'cellphones.com.vn', [], now).record.affiliate_url,
+  realLink.replace('?url=', '/6259155740535091857?url='), 'single-id source links gain the campaign id');
+ for (const [domain, campaign] of Object.entries(CAMPAIGN_IDS)) {
+  const single = 'https://go.isclix.com/deep_link/7056405346456083290?url=https%3a%2f%2f' + domain + '%2fp%3fa%3d1%26b%3d2';
+  const double = single.replace('?url=', '/' + campaign + '?url=');
+  const parse = aff_link => parseDealRow(row('campaign', {domain, cate: 'approved', aff_link}), domain, ['approved'], now);
+  assert.equal(parse(single).record.affiliate_url, double, domain + ': preserve encoded destination');
+  assert.equal(parse(double).record.affiliate_url, double, domain + ': correct two-id link unchanged');
+  assert.deepEqual(parse(single.replace('?url=', '/999?url=')), {held: 'AFFILIATE_CAMPAIGN_MISMATCH'});
+ }
+ {
+  const {sqlite} = makeEnv(); sqlite.exec(schema);
+  const original = 'https://go.isclix.com/deep_link/7056405346456083290?url=https%3a%2f%2fcellphones.com.vn%2fp%3fx%3d1%26y%3d2';
+  const repaired = original.replace('?url=', '/6259155740535091857?url=');
+  const isoFixture = () => new Date(now).toISOString();
+  const insert = sqlite.prepare(`INSERT INTO deal_feed (domain, product_id, name, price_vnd, listing_price_vnd,
+   discount_rate, affiliate_url, source_updated_at, observed_at, run_id) VALUES (?, ?, 'Fixture', 70, 100, 30, ?, ?, ?, 'fixture')`);
+  const fixtures = [original, repaired, original.replace('?url=', '/999?url='),
+   original.replace('/7056405346456083290?', '/bad/id?'), original.replace('https://go.', 'http://go.')];
+  for (const [i, link] of fixtures.entries()) insert.run('cellphones.com.vn', String(i), link, isoFixture(), isoFixture());
+  insert.run('tiki.vn', '0', original, isoFixture(), isoFixture());
+  const before = sqlite.prepare('SELECT * FROM deal_feed ORDER BY domain, product_id').all();
+  const calls = [];
+  const query = async (sql, params) => {
+   calls.push(sql);
+   const stmt = sqlite.prepare(sql);
+   return stmt.columns().length ? {results: stmt.all(...params)} : {meta: stmt.run(...params)};
+  };
+  const deps = {query, fetchImpl: () => assert.fail('Repair must not fetch feed or destination')};
+  const dry = await runDealJob({domain: 'cellphones.com.vn', repairLinks: true}, deps);
+  assert.equal(dry.status, 'DRY_RUN'); assert.equal(dry.would_change, 1); assert.equal(dry.sample_link, repaired); assert.equal(dry.writes, 0);
+  assert.deepEqual(sqlite.prepare('SELECT * FROM deal_feed ORDER BY domain, product_id').all(), before);
+  console.log('PASS: CellphoneS repair offline dry-run would_change=' + dry.would_change + ', sample_link=' + dry.sample_link);
+  calls.length = 0;
+  const applied = await runDealJob({domain: 'cellphones.com.vn', repairLinks: true, execute: true}, deps);
+  assert.equal(applied.changed_rows, 1); assert.deepEqual(calls, [REPAIR_LINKS_SQL], 'execute issues exactly one UPDATE');
+  const after = sqlite.prepare('SELECT * FROM deal_feed ORDER BY domain, product_id').all();
+  assert.deepEqual(after.map(r => ({...r})), before.map(r => ({...r, affiliate_url: r.domain === 'cellphones.com.vn' && r.product_id === '0' ? repaired : r.affiliate_url})), 'only affiliate_url of matching CellphoneS rows changes');
+  assert.equal((await runDealJob({domain: 'cellphones.com.vn', repairLinks: true, execute: true}, deps)).changed_rows, 0, 'repair is idempotent');
+  sqlite.close();
+ }
  const extraPath = 'https://go.isclix.com/deep_link/1/2/3?url=' + encodeURIComponent('https://cellphones.com.vn/p-13');
  assert.equal(parseDealRow(cpRow('13', {aff_link: extraPath}), 'cellphones.com.vn', [], now).held, 'AFFILIATE_LINK_INVALID');
 
@@ -527,6 +567,10 @@ export async function testDealFeed() {
  assert.equal(argumentsFor(['--domain', DOMAIN, '--execute']).execute, true);
  assert.equal(argumentsFor(['--domain', DOMAIN, '--dry-run']).execute, false);
  assert.equal(argumentsFor(['--domain', DOMAIN, '--start-page', '21']).startPage, 21);
+ assert.equal(argumentsFor(['--domain', 'cellphones.com.vn', '--repair-links', '--dry-run']).repairLinks, true);
+ for (const args of [['--domain', DOMAIN, '--repair-links'], ['--domain', 'cellphones.com.vn', '--repair-links', '--repair-links'], ['--domain', 'cellphones.com.vn', '--repair-links', '--max-pages', '1']]) {
+  assert.throws(() => argumentsFor(args), /ARGUMENTS_INVALID/);
+ }
  for (const args of [[], ['--execute'], ['--domain', DOMAIN, '--execute', '--dry-run'], ['--domain', DOMAIN, '--previous-rows', '0'], ['--domain', DOMAIN, '--unknown']]) {
   assert.throws(() => argumentsFor(args), /ARGUMENTS_INVALID/);
  }
