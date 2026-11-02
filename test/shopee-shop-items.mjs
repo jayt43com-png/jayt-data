@@ -74,10 +74,14 @@ export async function testShopeeShopItems() {
   assert.ok(parseShopItem(row('1', {update_time: '29-10-2026T10:00:00'}), shops, observed, NOW).record, 'exactly 3 days is allowed');
   for (const price of [100000, '100000', 3000000, '3000000']) assert.ok(parseShopItem(row('price', {price}), shops, observed, NOW).record, 'inclusive price bounds');
   for (const price of [99999, 3000001]) assert.equal(parseShopItem(row('price', {price}), shops, observed, NOW).held, 'PRICE_OUT_OF_RANGE');
-  for (const term of ['thanh lý', 'XẢ KHO', 'thay thế', 'tương thích', 'hàng loại', 'sticker', 'Hashtag', 'thanh-ly', 'xa kho', 'thanh <b>lý</b>', 'stickers', 'hashtag123', 'tương thích'.normalize('NFD')]) {
+  for (const term of ['thanh lý', 'XẢ KHO', 'thay thế', 'tương thích', 'hàng loại', 'sticker', 'Hashtag', 'thanh-ly', 'xa kho', 'thanh <b>lý</b>', 'stickers', 'hashtag123', 'tương thích'.normalize('NFD'), 'MỸ PHẨM', 'my-pham', 'mỹ <b>phẩm</b>', 'thực phẩm chức năng', 'thuc pham chuc nang', 'thực phẩm chức năng'.normalize('NFD')]) {
    assert.equal(parseShopItem(row('name', {name: 'Món mẫu ' + term}), shops, observed, NOW).held, 'NAME_EXCLUDED', term);
   }
   assert.equal(parseShopItem(row('long-name', {name: 'Món '.repeat(300) + 'thanh lý'}), shops, observed, NOW).held, 'NAME_EXCLUDED', 'filter the full source name before truncation');
+  for (const name of ['Son môi mẫu', 'Kem dưỡng mẫu', 'Kem chống nắng mẫu', 'Sữa rửa mặt mẫu', 'Tẩy trang mẫu',
+   'Serum mẫu', 'Collagen mẫu', 'Skincare mẫu', 'Make-up mẫu', 'Cosmetics mẫu', 'TPCN mẫu', 'Viên uống mẫu',
+   'Thực phẩm bảo vệ sức khỏe mẫu', 'Dietary supplement mẫu']) assert.equal(parseShopItem(row('excluded-category', {name}), shops, observed, NOW).held, 'NAME_EXCLUDED', name);
+  assert.ok(parseShopItem(row('ordinary', {name: 'Bộ bàn phím và chuột mẫu'}), shops, observed, NOW).record);
   const collected = collectShopItems([page([row(), row(), row('other', {shop_id: 999}), row('bad', {price: -1})])], {shops, now: NOW});
   assert.equal(collected.records.length, 1); assert.equal(collected.duplicates, 1);
   assert.equal(collected.total_rows, 4); assert.equal(collected.matched_rows, 3); assert.equal(collected.held.length, 1);
@@ -85,14 +89,19 @@ export async function testShopeeShopItems() {
 
   const capped = collectShopItems([page(Array.from({length: 50}, (_, i) => row('cap-' + i))), page([row('cap-last'), row('cap-0')], 2)], {shops, now: NOW});
   assert.equal(capped.records.length, MAX_ITEMS_PER_SHOP, 'cap applies across all pages, after validation and deduplication');
-  assert.equal(capped.duplicates, 1); assert.equal(capped.held.filter(h => h.reason === 'SHOP_ITEM_CAP_REACHED').length, 21);
+  assert.equal(capped.duplicates, 1); assert.equal(capped.held.filter(h => h.reason === 'SHOP_ITEM_CAP_REACHED').length, 51 - MAX_ITEMS_PER_SHOP);
+  assert.equal(MAX_ITEMS_PER_SHOP, 8, 'first run takes at most eight items per shop');
+  assert.equal(capped.after_name_rows, 52); assert.equal(capped.after_price_rows, 52);
+  assert.equal(capped.valid_rows, 52); assert.equal(capped.after_dedup_rows, 51); assert.equal(capped.after_shop_cap_rows, 8);
   const multiShopRows = Array.from({length: 100}, (_, i) => row('diverse-' + i, {shop_id: String(900000 + Math.floor(i / 5))}));
   const multiShops = new Set(multiShopRows.map(r => r.shop_id)), preferredShops = new Set([...multiShops].slice(-8));
   const balanced = collectShopItems([page(multiShopRows.slice(0, 50)), page(multiShopRows.slice(50), 2)], {shops: multiShops, preferredShops, now: NOW});
   assert.equal(balanced.selected_shops, 20); assert.equal(balanced.preferred_items, 40); assert.equal(balanced.preferred_percent, 40); assert.equal(balanced.targets_met, true);
-  assert.ok(balanced.records.slice(0, 40).every(r => preferredShops.has(r.shop_id)), 'preferred items lead even when the source lists them last');
+  assert.ok(balanced.records.slice(0, 8).every(r => preferredShops.has(r.shop_id)), 'preferred shops lead each round even when the source lists them last');
+  for (let i = 0; i < 5; i++) assert.equal(new Set(balanced.records.slice(i * 20, (i + 1) * 20).map(r => r.shop_id)).size, 20, 'each shop gets one item before the next round');
   const sparseOfficial = collectShopItems([page(multiShopRows.filter((r, i) => !preferredShops.has(r.shop_id) || i === 99).slice(0, 50)), page(multiShopRows.filter((r, i) => !preferredShops.has(r.shop_id) || i === 99).slice(50), 2)], {shops: multiShops, preferredShops, now: NOW});
-  assert.equal(sparseOfficial.preferred_items, 1); assert.equal(sparseOfficial.selected_shops, 13); assert.equal(sparseOfficial.targets_met, false, 'missing supply is visible, never invented');
+  assert.equal(sparseOfficial.preferred_items, 1); assert.equal(sparseOfficial.selected_shops, 13); assert.equal(sparseOfficial.targets_met, true);
+  assert.equal(sparseOfficial.records.length, 61, 'scarce preferred supply must not discard ordinary coupon-shop items');
 
   const preference = setup();
   preference.coupon('official', '900001', {title: 'Mã Shop OfFiCiAl'});
@@ -103,7 +112,7 @@ export async function testShopeeShopItems() {
   const preferenceResult = await run(preference, {execute: true, pagesOverride: feed([row(), row('mall', {shop_id: '900002'}), row('official', {shop_id: '900001'}), row('expired', {shop_id: '900003'})])});
   assert.equal(preferenceResult.status, 'PUBLISHED'); assert.equal(preferenceResult.preferred_shops, 2); assert.equal(preferenceResult.preferred_items, 2);
   assert.equal(preferenceResult.records, 3); assert.equal(preferenceResult.selected_shops, 3); assert.equal(preferenceResult.targets_met, false);
-  assert.equal(preferenceResult.coverage_reason, 'FEWER_THAN_20_SHOPS');
+  assert.equal(preferenceResult.coverage_reason, 'FEWER_THAN_10_SHOPS');
   assert.equal(preference.db.prepare("SELECT COUNT(*) n FROM shopee_shop_items WHERE shop_id = '900003'").get().n, 0);
 
   const s = setup();
@@ -111,6 +120,24 @@ export async function testShopeeShopItems() {
   const dry = await run(s, options);
   assert.equal(dry.status, 'DRY_RUN'); assert.equal(dry.records, 1); assert.equal(dry.shops, 1); assert.equal(dry.writes, 0);
   assert.equal(count(s.db, 'shopee_shop_items'), 0); assert.ok(s.queries.every(sql => sql.startsWith('SELECT')));
+  // Counts are cumulative passes in parser order, before deduplication/cap.
+  const stages = await run(setup(), {pagesOverride: feed([
+   ...Array.from({length: 10}, (_, i) => row('stage-' + i)), row('stage-0'),
+   row('outside', {shop_id: 999}), row('domain', {domain: 'lazada.vn'}), row('id', {product_id: ''}),
+   row('empty', {name: ''}), row('excluded', {name: 'Mỹ phẩm mẫu', price: 1}),
+   row('invalid-price', {price: 0}), row('cheap', {price: 99999}), row('expensive', {price: 3000001}),
+   row('stale', {update_time: '20-10-2026'}), row('image', {image: ''})
+  ])});
+  assert.equal(stages.status, 'DRY_RUN');
+  for (const [key, value] of Object.entries({total_rows: 21, matched_rows: 20, matched_shops: 1,
+   after_name_rows: 16, after_name_shops: 1, after_price_rows: 13, after_price_shops: 1,
+   valid_rows: 11, valid_shops: 1, after_dedup_rows: 10, after_shop_cap_rows: 8, selected_shops: 1, duplicates: 1})) assert.equal(stages[key], value, key);
+  assert.deepEqual(stages.held_reasons, {DOMAIN_MISMATCH: 1, PRODUCT_ID_INVALID: 1, NAME_REQUIRED: 1, NAME_EXCLUDED: 1,
+   PRICE_INVALID: 1, PRICE_OUT_OF_RANGE: 2, SOURCE_STALE: 1, IMAGE_INVALID: 1, SHOP_ITEM_CAP_REACHED: 2});
+  const allFiltered = await run(setup(), {pagesOverride: feed([row('filtered', {name: 'Thực phẩm chức năng mẫu'})])});
+  assert.equal(allFiltered.reason, 'SHOP_ITEMS_NO_SELECTION'); assert.equal(allFiltered.matched_rows, 1);
+  assert.equal(allFiltered.after_name_rows, 0); assert.equal(allFiltered.after_price_rows, 0); assert.equal(allFiltered.after_shop_cap_rows, 0);
+  assert.deepEqual(allFiltered.held_reasons, {NAME_EXCLUDED: 1});
   const published = await run(s, {...options, execute: true});
   assert.equal(published.status, 'PUBLISHED', JSON.stringify(published));
   const stored = s.db.prepare('SELECT * FROM shopee_shop_items').get();
@@ -137,7 +164,7 @@ export async function testShopeeShopItems() {
   for (const n of [10, 6]) assert.equal((await run(fuse, {execute: true, pagesOverride: feed(selection(n))})).status, 'PUBLISHED');
   const thin = await run(fuse, {execute: true, pagesOverride: feed(selection(3))});
   assert.equal(thin.status, 'HELD'); assert.equal(thin.reason, 'SHOP_ITEMS_SELECTED_ROWS_BELOW_HALF');
-  assert.equal(count(fuse.db, 'shopee_shop_items'), 10);
+  assert.equal(count(fuse.db, 'shopee_shop_items'), 8);
   assert.equal(count(fuse.db, 'shopee_shop_items_runs'), 2);
   assert.equal((await run(fuse, {execute: true, pagesOverride: feed([row()])})).reason, 'SHOP_ITEMS_ROWS_BELOW_HALF');
 
@@ -147,7 +174,7 @@ export async function testShopeeShopItems() {
   const parent = fuse.db.prepare('SELECT run_id FROM shopee_shop_items_runs ORDER BY rowid DESC LIMIT 1').get().run_id;
   assert.throws(() => fuse.db.prepare(`INSERT INTO shopee_shop_items_runs VALUES (?, ?, ?, ?, ?, ?, 1, 20, 1, 10, 10, 1, 1)`)
    .run('trigger-run', parent, observed, observed, observed, observed), /SHOP_ITEMS_SELECTED_ROWS_BELOW_HALF/);
-  assert.equal(count(fuse.db, 'shopee_shop_items'), 10);
+  assert.equal(count(fuse.db, 'shopee_shop_items'), 8);
 
   // A staging failure or failure during final publish never changes live rows.
   const failure = setup();
@@ -236,11 +263,11 @@ export async function testShopeeShopItems() {
   };
   assert.equal((await run(networkRotation, {execute: true, envFile, maxPages: 1}, {fetchImpl: paginated})).next_page, 2);
   assert.equal((await run(networkRotation, {execute: true, envFile, maxPages: 1}, {fetchImpl: paginated})).next_page, 1);
-  assert.deepEqual(visited, [1, 2]); assert.equal(count(networkRotation.db, 'shopee_shop_items'), 31, '30 per shop per run; unseen historical items survive');
+  assert.deepEqual(visited, [1, 2]); assert.equal(count(networkRotation.db, 'shopee_shop_items'), 9, 'eight per shop per run; unseen historical items survive');
 
-  // Twenty shops spread across a clustered catalog, without extra GETs.
+  // Spread across a clustered catalog; ten shops suffice, without extra GETs.
   const spread = setup(), spreadPages = [];
-  for (let i = 0; i < 20; i++) spread.coupon('spread-' + i, String(900000 + i), {title: i >= 12 ? (i % 2 ? 'Shop Official' : 'Shopee Mall') : 'Mã shop mẫu'});
+  for (let i = 0; i < 20; i++) spread.coupon('spread-' + i, String(900000 + i), {title: i % 5 < 2 ? (i % 2 ? 'Shop Official' : 'Shopee Mall') : 'Mã shop mẫu'});
   const spreadTransport = async url => {
    const n = Number(new URL(url).searchParams.get('page')), i = spreadPages.length % 20;
    spreadPages.push(n);
@@ -248,34 +275,62 @@ export async function testShopeeShopItems() {
   };
   const spreadRun = await run(spread, {execute: true, envFile}, {fetchImpl: spreadTransport});
   assert.equal(spreadRun.status, 'PUBLISHED', JSON.stringify(spreadRun));
-  assert.equal(spreadRun.selected_shops, 20); assert.equal(spreadRun.records, 600); assert.equal(spreadRun.preferred_percent, 40);
+  assert.equal(spreadRun.selected_shops, 10); assert.equal(spreadRun.records, 80); assert.equal(spreadRun.preferred_percent, 40);
   assert.equal(spreadRun.targets_met, true); assert.equal(spreadRun.stop, 'COVERAGE_TARGET_REACHED');
-  assert.equal(spreadRun.pages_fetched, 20); assert.equal(spreadRun.source_calls, DEFAULT_MAX_PAGES); assert.equal(spreadRun.unique_rows, 1000);
+  assert.equal(spreadRun.pages_fetched, 10); assert.equal(spreadRun.source_calls, 10); assert.equal(spreadRun.unique_rows, 500);
   assert.equal(spreadRun.provider_count, 20000); assert.equal(spreadRun.scan_stride, 20); assert.equal(spreadRun.next_page, 2);
-  assert.deepEqual(spreadPages, Array.from({length: 20}, (_, i) => 1 + 20 * i));
-  assert.equal(spread.db.prepare('SELECT MAX(n) n FROM (SELECT COUNT(*) n FROM shopee_shop_items GROUP BY shop_id)').get().n, 30);
+  assert.deepEqual(spreadPages, Array.from({length: 10}, (_, i) => 1 + 20 * i));
+  assert.equal(spread.db.prepare('SELECT MAX(n) n FROM (SELECT COUNT(*) n FROM shopee_shop_items GROUP BY shop_id)').get().n, 8);
   const nextSpread = await run(spread, {envFile}, {fetchImpl: spreadTransport});
-  assert.equal(nextSpread.start_page, 2); assert.equal(spreadPages[20], 2); assert.equal(spreadPages.length, 40, 'next run fills a different sampling window with the same budget');
+  assert.equal(nextSpread.start_page, 2); assert.equal(spreadPages[10], 2); assert.equal(spreadPages.length, 20, 'next run fills a different sampling window with the same budget');
 
   const early = setup();
   for (const id of multiShops) early.coupon('early-' + id, id, {title: preferredShops.has(id) ? 'Official' : 'Mã shop mẫu'});
   let earlyCalls = 0;
   const enough = await run(early, {envFile}, {fetchImpl: async () => response(multiShopRows.slice(earlyCalls++ * 50, earlyCalls * 50), 1000)});
-  assert.equal(enough.stop, 'COVERAGE_TARGET_REACHED'); assert.equal(earlyCalls, 2); assert.equal(enough.next_page, 3);
-  assert.equal(enough.selected_shops, 20); assert.equal(enough.preferred_percent, 40);
+  assert.equal(enough.stop, 'COVERAGE_TARGET_REACHED'); assert.equal(earlyCalls, 1); assert.equal(enough.next_page, 2);
+  assert.equal(enough.selected_shops, 10); assert.equal(enough.preferred_percent, 0, 'ordinary shops suffice when no preferred item is in the scanned slice');
   const noPreferred = setup();
   for (const id of multiShops) noPreferred.coupon('plain-' + id, id);
   let plainCalls = 0;
   const endByCount = await run(noPreferred, {envFile}, {fetchImpl: async () => response(multiShopRows.slice(plainCalls++ * 50, plainCalls * 50), 100)});
-  assert.equal(endByCount.stop, 'PROVIDER_COUNT_REACHED'); assert.equal(plainCalls, 2, 'do not request page 3 once the provider count is reached');
-  assert.equal(endByCount.selected_shops, 20); assert.equal(endByCount.targets_met, false); assert.equal(endByCount.coverage_reason, 'PREFERRED_SHARE_BELOW_40');
+  assert.equal(endByCount.stop, 'COVERAGE_TARGET_REACHED'); assert.equal(plainCalls, 1, 'stop when ordinary coupon shops meet coverage');
+  assert.equal(endByCount.selected_shops, 10); assert.equal(endByCount.targets_met, true); assert.equal(endByCount.coverage_reason, 'TARGET_REACHED');
   const budget = setup(); let budgetCalls = 0;
   const cappedBudget = await run(budget, {envFile}, {fetchImpl: async () => {
    budgetCalls++;
    return response(Array.from({length: 50}, (_, i) => row('budget-' + budgetCalls + '-' + i, {shop_id: 999 + budgetCalls})), 20000);
   }});
   assert.equal(cappedBudget.stop, 'PAGE_CAP_REACHED'); assert.equal(budgetCalls, 20); assert.equal(cappedBudget.records, 0);
-  assert.equal(cappedBudget.targets_met, false); assert.equal(cappedBudget.coverage_reason, 'FEWER_THAN_20_SHOPS');
+  assert.equal(cappedBudget.targets_met, false); assert.equal(cappedBudget.coverage_reason, 'FEWER_THAN_10_SHOPS');
+  // Brief-shaped synthetic fixture: 1,273 coupon shops, 231 preferred,
+  // two dense ordinary shops first; preferred shops have no sampled items.
+  const large = setup(); large.db.exec('DELETE FROM coupon_feed_shopee');
+  for (let i = 0; i < 1273; i++) large.coupon('large-' + i, String(1000000 + i), {title: i >= 1042 ? 'Shop Official' : 'Mã shop mẫu'});
+  let largeCalls = 0;
+  const largeRun = await run(large, {execute: true, envFile}, {fetchImpl: async url => {
+   const n = Number(new URL(url).searchParams.get('page')), i = largeCalls++;
+   const shop_id = String(1000000 + (i < 8 ? i % 2 : i - 6));
+   return response(Array.from({length: 50}, (_, j) => row('large-' + n + '-' + j, {shop_id})), 20000);
+  }});
+  assert.equal(largeRun.status, 'PUBLISHED', JSON.stringify(largeRun));
+  assert.equal(largeRun.shops, 1273); assert.equal(largeRun.preferred_shops, 231); assert.equal(largeRun.preferred_items, 0);
+  assert.equal(largeRun.selected_shops, 10); assert.equal(largeRun.records, 80); assert.ok(largeRun.records >= 6);
+  assert.equal(largeRun.targets_met, true); assert.equal(largeRun.coverage_reason, 'TARGET_REACHED');
+  assert.equal(largeCalls, 16); assert.equal(largeRun.source_calls, largeCalls); assert.ok(largeCalls <= DEFAULT_MAX_PAGES);
+  assert.equal(largeRun.total_rows, 800); assert.equal(largeRun.matched_rows, 800); assert.equal(largeRun.matched_shops, 10);
+  assert.equal(largeRun.after_name_rows, 800); assert.equal(largeRun.after_price_rows, 800);
+  assert.equal(largeRun.after_shop_cap_rows, 80); assert.deepEqual(largeRun.held_reasons, {SHOP_ITEM_CAP_REACHED: 720});
+  assert.equal(large.db.prepare('SELECT COUNT(DISTINCT shop_id) n FROM shopee_shop_items').get().n, 10);
+  assert.equal(large.db.prepare('SELECT MAX(n) n FROM (SELECT COUNT(*) n FROM shopee_shop_items GROUP BY shop_id)').get().n, 8);
+  // Many matched shops can legitimately become two after required filters;
+  // neither changing the cap nor reordering can recover excluded products.
+  const attritionRows = [...multiShops].map((shop_id, i) => row('attrition-' + i,
+   {shop_id, ...(i < 2 ? {} : i < 11 ? {name: 'Món thanh lý mẫu'} : {price: 99999})}));
+  const attrition = collectShopItems([page(attritionRows)], {shops: multiShops, now: NOW});
+  assert.equal(attrition.matched_shops, 20); assert.equal(attrition.after_name_shops, 11);
+  assert.equal(attrition.after_price_shops, 2); assert.equal(attrition.selected_shops, 2);
+  assert.equal(attrition.targets_met, false);
   const missingCount = setup(); let missingCountCalls = 0;
   const noCount = await run(missingCount, {envFile}, {fetchImpl: async url => {
    assert.equal(Number(new URL(url).searchParams.get('page')), ++missingCountCalls, 'without a count, keep sequential paging');
@@ -287,6 +342,7 @@ export async function testShopeeShopItems() {
   assert.equal(badJson.reason, 'SHOP_ITEMS_SOURCE_JSON_INVALID'); assert.equal(badJson.stop, 'FETCH_FAILED');
   assert.equal(badJson.source_calls, 2); assert.equal(badJson.pages_fetched, 1); assert.equal(badJson.page, 2); assert.equal(badJson.unique_rows, 50);
   assert.equal(partial.stop, 'FETCH_FAILED'); assert.equal(partial.page, 11); assert.equal(partial.source_calls, 2); assert.equal(partial.pages_fetched, 1);
+  assert.equal(partial.total_rows, 50); assert.equal(partial.after_shop_cap_rows, 8); assert.equal(partial.records, 0, 'HELD exposes examined rows without claiming publication');
   assert.equal(repeated.stop, 'REPEATED_PAGE'); assert.equal(repeated.pages_fetched, 2);
 
   // A coupon can expire while batches are being written; final SQL rechecks.
@@ -314,5 +370,5 @@ export async function testShopeeShopItems() {
   for (const db of databases) db.close();
   if (dir) await rm(dir, {recursive: true, force: true});
  }
- console.log('PASS: Shopee shop items — Official/Mall priority, 20 shops/40% fixture, 30/shop cap, name/price filters, bounded spread/early stop, stop diagnostics, freshness, rotation, fuse, atomic publish, offline/no network.');
+ console.log('PASS: Shopee shop items — Official/Mall round priority, 1,273-shop fixture, 10-shop coverage, 8/shop cap, filter counts, name/price filters, bounded spread/early stop, stop diagnostics, freshness, rotation, fuse, atomic publish, offline/no network.');
 }

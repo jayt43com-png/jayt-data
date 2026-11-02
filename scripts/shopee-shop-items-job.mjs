@@ -7,15 +7,19 @@ import {d1Client} from './price-feed-job.mjs';
 
 export const DEFAULT_MAX_PAGES = 20;
 export const MAX_SELECTED = 5000;
-export const MAX_ITEMS_PER_SHOP = 30;
+export const MAX_ITEMS_PER_SHOP = 8;
 export const MIN_PRICE = 100000, MAX_PRICE = 3000000;
-export const TARGET_SHOPS = 20, TARGET_PREFERRED_PERCENT = 40;
+export const TARGET_SHOPS = 10;
 const iso = value => new Date(value).toISOString();
 function need(condition, code) { if (!condition) throw Error(code); }
 function positive(value) { return Number.isSafeInteger(value) && value > 0; }
 function plain(value) { return typeof value === 'string' ? value.replace(/<[^>]*>/g, ' ').replace(/[<>]/g, ' ').replace(/\s+/g, ' ').trim().slice(0, 1000) : ''; }
 function folded(value) { return String(value ?? '').normalize('NFD').replace(/[\u0300-\u036f]/g, '').replace(/[đĐ]/g, 'd').toLowerCase().replace(/[^a-z0-9]+/g, ' ').trim(); }
-function excludedName(value) { return /thanh ly|xa kho|thay the|tuong thich|hang loai|sticker|hashtag/.test(folded(String(value ?? '').replace(/<[^>]*>/g, ' '))); }
+function excludedName(value) {
+ const name = folded(String(value ?? '').replace(/<[^>]*>/g, ' '));
+ return /thanh ly|xa kho|thay the|tuong thich|hang loai|sticker|hashtag|my pham|son moi|kem duong|kem chong nang|sua rua mat|tay trang|thuc pham chuc nang|thuc pham bao ve suc khoe|vien uong/.test(name)
+  || /\b(?:cosmetics?|skin ?care|make ?up|serum|collagen|tpcn|supplements?)\b/.test(name);
+}
 function shopId(value) {
  if (typeof value === 'number' && !positive(value)) return null;
  const id = String(value ?? '');
@@ -39,39 +43,44 @@ function https(value) {
 // Shopee's price is the selling price. discount=0/rate=1 and empty cate do
 // not describe a sale; this catalog never invents a list price or a % saving.
 export function parseShopItem(x, shops, observedAt, now) {
+ let passed = 0;
+ const hold = held => ({held, passed});
  const shop_id = feedShopId(x);
- if (!shop_id || !shops.has(shop_id)) return {held: 'SHOP_NOT_TARGETED'};
- if (x.domain !== 'shopee.vn') return {held: 'DOMAIN_MISMATCH'};
+ if (!shop_id || !shops.has(shop_id)) return hold('SHOP_NOT_TARGETED');
+ if (x.domain !== 'shopee.vn') return hold('DOMAIN_MISMATCH');
  const product_id = typeof x.product_id === 'string' || positive(x.product_id) ? String(x.product_id).trim() : '';
- if (!product_id || product_id.length > 200) return {held: 'PRODUCT_ID_INVALID'};
+ if (!product_id || product_id.length > 200) return hold('PRODUCT_ID_INVALID');
  const name = plain(x.name), shop_name = plain(x.shop_name);
- if (!name || !shop_name) return {held: 'NAME_REQUIRED'};
- if (excludedName(x.name)) return {held: 'NAME_EXCLUDED'};
+ if (!name || !shop_name) return hold('NAME_REQUIRED');
+ if (excludedName(x.name)) return hold('NAME_EXCLUDED');
+ passed = 1;
  const price_vnd = typeof x.price === 'number' || (typeof x.price === 'string' && /^[1-9]\d*$/.test(x.price)) ? Number(x.price) : null;
- if (!positive(price_vnd)) return {held: 'PRICE_INVALID'};
- if (price_vnd < MIN_PRICE || price_vnd > MAX_PRICE) return {held: 'PRICE_OUT_OF_RANGE'};
+ if (!positive(price_vnd)) return hold('PRICE_INVALID');
+ if (price_vnd < MIN_PRICE || price_vnd > MAX_PRICE) return hold('PRICE_OUT_OF_RANGE');
+ passed = 2;
  // The shared parser validates the calendar; also reject overflowing clocks.
  const clock = String(x.update_time ?? '').match(/T(\d{2}):(\d{2}):(\d{2})$/);
  const updated = parseSourceUpdatedAt(x.update_time), observed = Date.parse(observedAt);
- if (updated === null || (clock && (Number(clock[1]) > 23 || Number(clock[2]) > 59 || Number(clock[3]) > 59))) return {held: 'SOURCE_UPDATED_AT_INVALID'};
- if (updated > observed || updated > now) return {held: 'SOURCE_UPDATED_AT_FUTURE'};
- if (now - updated > MAX_SOURCE_AGE_MS) return {held: 'SOURCE_STALE'};
+ if (updated === null || (clock && (Number(clock[1]) > 23 || Number(clock[2]) > 59 || Number(clock[3]) > 59))) return hold('SOURCE_UPDATED_AT_INVALID');
+ if (updated > observed || updated > now) return hold('SOURCE_UPDATED_AT_FUTURE');
+ if (now - updated > MAX_SOURCE_AGE_MS) return hold('SOURCE_STALE');
  const image = https(x.image), source = https(x.url), aff = https(x.aff_link);
- if (!image) return {held: 'IMAGE_INVALID'};
- if (!source || source.hostname !== 'shopee.vn') return {held: 'SOURCE_URL_INVALID'};
+ if (!image) return hold('IMAGE_INVALID');
+ if (!source || source.hostname !== 'shopee.vn') return hold('SOURCE_URL_INVALID');
  // Real datafeed link has ONE deep_link id. Keep the source link verbatim;
  // never manufacture an affiliate link from the product URL or a coupon.
- if (!aff || aff.hostname !== 'go.isclix.com' || !/^\/deep_link\/[a-z0-9]+$/i.test(aff.pathname) || aff.hash || aff.searchParams.getAll('url').length !== 1 || [...aff.searchParams.keys()].some(k => k !== 'url')) return {held: 'AFFILIATE_LINK_INVALID'};
+ if (!aff || aff.hostname !== 'go.isclix.com' || !/^\/deep_link\/[a-z0-9]+$/i.test(aff.pathname) || aff.hash || aff.searchParams.getAll('url').length !== 1 || [...aff.searchParams.keys()].some(k => k !== 'url')) return hold('AFFILIATE_LINK_INVALID');
  const destination = https(aff.searchParams.get('url'));
- if (!destination || destination.hostname !== 'shopee.vn' || destination.href !== source.href) return {held: 'AFFILIATE_DESTINATION_MISMATCH'};
- return {record: {product_id, shop_id, shop_name, name, price_vnd, image: x.image,
+ if (!destination || destination.hostname !== 'shopee.vn' || destination.href !== source.href) return hold('AFFILIATE_DESTINATION_MISMATCH');
+ return {passed: 3, record: {product_id, shop_id, shop_name, name, price_vnd, image: x.image,
   source_url: x.url, affiliate_url: x.aff_link, source_updated_at: iso(updated), observed_at: iso(observed)}};
 }
 
 export function collectShopItems(pages, {shops, preferredShops = new Set(), now, allowEmptySelection = false}) {
  need(Array.isArray(pages) && pages.length > 0, 'SHOP_ITEMS_EMPTY');
  const held = [], seen = new Set(), byShop = new Map();
- let total_rows = 0, matched_rows = 0, duplicates = 0;
+ const matchedShops = new Set(), nameShops = new Set(), priceShops = new Set(), validShops = new Set();
+ let total_rows = 0, matched_rows = 0, after_name_rows = 0, after_price_rows = 0, valid_rows = 0, duplicates = 0;
  for (const p of pages) {
   need(Array.isArray(p.rows) && p.rows.length <= 50, 'PROVIDER_PAGE_LIMIT_VIOLATION');
   const observed = Date.parse(p.evidence?.observed_at);
@@ -81,8 +90,12 @@ export function collectShopItems(pages, {shops, preferredShops = new Set(), now,
    total_rows++;
    if (!shops.has(feedShopId(x))) continue;
    matched_rows++;
+   const id = feedShopId(x); matchedShops.add(id);
    const q = parseShopItem(x, shops, p.evidence.observed_at, now);
+   if (q.passed >= 1) { after_name_rows++; nameShops.add(id); }
+   if (q.passed >= 2) { after_price_rows++; priceShops.add(id); }
    if (q.held) { held.push({reason: q.held}); continue; }
+   valid_rows++; validShops.add(id);
    const key = q.record.shop_id + '|' + q.record.product_id;
    if (seen.has(key)) { duplicates++; continue; }
    seen.add(key);
@@ -94,24 +107,30 @@ export function collectShopItems(pages, {shops, preferredShops = new Set(), now,
  // Take one item per shop per round so a quota never removes whole shops
  // merely because another shop appeared earlier in the source.
  const roundRobin = groups => Array.from({length: MAX_ITEMS_PER_SHOP}, (_, i) => groups.flatMap(items => items[i] ? [items[i]] : [])).flat();
- const preferred = roundRobin([...byShop].filter(([id]) => preferredShops.has(id)).map(([, items]) => items));
- const otherGroups = [...byShop].filter(([id]) => !preferredShops.has(id)).map(([, items]) => items);
- const others = roundRobin(otherGroups);
- // Aim for >=40% preferred items when available, while retaining enough
- // distinct shops for the 20-shop goal if the slice can supply them.
- const preferredShopCount = [...byShop.keys()].filter(id => preferredShops.has(id)).length;
- const otherLimit = preferred.length ? Math.max(Math.floor(preferred.length * (100 - TARGET_PREFERRED_PERCENT) / TARGET_PREFERRED_PERCENT), Math.min(otherGroups.length, Math.max(0, TARGET_SHOPS - preferredShopCount))) : others.length;
- const records = [...preferred, ...others.slice(0, Math.min(otherLimit, MAX_SELECTED - preferred.length))];
+ // Priority orders shops within each round; it never reserves empty slots
+ // or discards ordinary coupon shops when preferred supply is scarce.
+ const groups = [...byShop].sort(([a], [b]) => Number(preferredShops.has(b)) - Number(preferredShops.has(a)));
+ const records = roundRobin(groups.map(([, items]) => items));
  need(records.length <= MAX_SELECTED, 'SHOP_ITEMS_SELECTION_OVERFLOW');
- const quotaSkipped = others.length - (records.length - preferred.length);
- for (let i = 0; i < quotaSkipped; i++) held.push({reason: 'PREFERRED_SHARE_RESERVED'});
  const selected_shops = new Set(records.map(r => r.shop_id)).size;
- const preferred_items = preferred.length, preferred_percent = records.length ? preferred_items * 100 / records.length : 0;
- const targets_met = selected_shops >= TARGET_SHOPS && preferred_percent >= TARGET_PREFERRED_PERCENT;
+ const preferred_items = records.filter(r => preferredShops.has(r.shop_id)).length, preferred_percent = records.length ? preferred_items * 100 / records.length : 0;
+ const targets_met = selected_shops >= TARGET_SHOPS;
  // An unrelated slice can be empty and still advance the cursor. A slice
  // containing target-shop rows but no usable item must be investigated.
  need(allowEmptySelection || matched_rows === 0 || records.length > 0, 'SHOP_ITEMS_NO_SELECTION');
- return {records, held, duplicates, total_rows, matched_rows, selected_shops, preferred_items, preferred_percent, targets_met, observed_at: pages.at(-1).evidence.observed_at};
+ return {records, held, duplicates, total_rows, matched_rows, matched_shops: matchedShops.size,
+  after_name_rows, after_name_shops: nameShops.size, after_price_rows, after_price_shops: priceShops.size,
+  valid_rows, valid_shops: validShops.size, after_dedup_rows: seen.size,
+  after_shop_cap_rows: records.length, selected_shops, preferred_items, preferred_percent, targets_met, observed_at: pages.at(-1).evidence.observed_at};
+}
+
+function filterSummary(feed) {
+ const {total_rows, matched_rows, matched_shops, after_name_rows, after_name_shops, after_price_rows, after_price_shops,
+  valid_rows, valid_shops, after_dedup_rows, after_shop_cap_rows, selected_shops, duplicates} = feed;
+ const held_reasons = {};
+ for (const {reason} of feed.held) held_reasons[reason] = (held_reasons[reason] || 0) + 1;
+ return {total_rows, matched_rows, matched_shops, after_name_rows, after_name_shops, after_price_rows, after_price_shops,
+  valid_rows, valid_shops, after_dedup_rows, after_shop_cap_rows, selected_shops, duplicates, held_reasons};
 }
 
 // A contiguous slice of this catalog can belong almost entirely to one shop.
@@ -136,11 +155,13 @@ export async function fetchShopItemPages(token, {shops, preferredShops, fetchImp
   for (const r of e.rows) if (r?.product_id != null) ids.add(feedShopId(r) + '|' + r.product_id);
   progress.unique_rows = ids.size;
   pages.push({page, rows: e.rows, evidence: {endpoint: url, observed_at: x.observed_at}, provider_count: e.count});
+  const selection = collectShopItems(pages, {shops, preferredShops, now: now(), allowEmptySelection: true});
+  Object.assign(progress, filterSummary(selection));
   if (i === 0 && maxPages > 1 && progress.provider_count !== null) stride = Math.max(1, Math.floor((Math.ceil(progress.provider_count / 50) - startPage + 1) / maxPages));
   progress.scan_stride = stride;
   if (e.rows.length < 50) { progress.stop = 'SHORT_PAGE'; break; }
   if (progress.provider_count !== null && page * 50 >= progress.provider_count) { progress.stop = 'PROVIDER_COUNT_REACHED'; break; }
-  if (collectShopItems(pages, {shops, preferredShops, now: now(), allowEmptySelection: true}).targets_met) { progress.stop = 'COVERAGE_TARGET_REACHED'; break; }
+  if (selection.targets_met) { progress.stop = 'COVERAGE_TARGET_REACHED'; break; }
   progress.stop = 'PAGE_CAP_REACHED';
   page += stride;
  }
@@ -197,7 +218,9 @@ export async function runShopItemsJob(options = {}, {fetchImpl = (...args) => gl
    progress.scan_stride = pages.length > 1 ? pages[1].page - pages[0].page : 1;
   }
   need(['SHORT_PAGE', 'PROVIDER_COUNT_REACHED', 'PAGE_CAP_REACHED', 'COVERAGE_TARGET_REACHED'].includes(progress.stop), 'SHOP_ITEMS_FETCH_INCOMPLETE');
-  const feed = collectShopItems(pages, {shops, preferredShops, now: now()});
+  const feed = collectShopItems(pages, {shops, preferredShops, now: now(), allowEmptySelection: true});
+  Object.assign(progress, filterSummary(feed));
+  need(feed.matched_rows === 0 || feed.records.length > 0, 'SHOP_ITEMS_NO_SELECTION');
   need(progress.stop !== 'COVERAGE_TARGET_REACHED' || feed.targets_met, 'SHOP_ITEMS_FETCH_INCOMPLETE');
   need(feed.total_rows > 0 || startPage > 1, 'SHOP_ITEMS_EMPTY');
   const nextPage = progress.scan_stride > 1 ? startPage + 1 : ['PAGE_CAP_REACHED', 'COVERAGE_TARGET_REACHED'].includes(progress.stop) ? pages.at(-1).page + 1 : 1;
@@ -208,7 +231,7 @@ export async function runShopItemsJob(options = {}, {fetchImpl = (...args) => gl
    need(feed.total_rows * 2 >= Math.max(...history.map(r => r.total_rows)), 'SHOP_ITEMS_ROWS_BELOW_HALF');
    need(feed.records.length * 2 >= Math.max(...history.map(r => r.selected_rows)), 'SHOP_ITEMS_SELECTED_ROWS_BELOW_HALF');
   }
-  const coverage_reason = feed.targets_met ? 'TARGET_REACHED' : feed.selected_shops < TARGET_SHOPS ? 'FEWER_THAN_20_SHOPS' : 'PREFERRED_SHARE_BELOW_40';
+  const coverage_reason = feed.targets_met ? 'TARGET_REACHED' : 'FEWER_THAN_10_SHOPS';
   const summary = {total_rows: feed.total_rows, matched_rows: feed.matched_rows, records: feed.records.length, held: feed.held.length, duplicates: feed.duplicates, shops: shops.size,
    preferred_shops: preferredShops.size, selected_shops: feed.selected_shops, preferred_items: feed.preferred_items, preferred_percent: feed.preferred_percent,
    targets_met: feed.targets_met, coverage_reason, start_page: startPage, next_page: nextPage, observed_at: feed.observed_at, ...progress};
