@@ -5,7 +5,7 @@ import {envelope} from '../src/accesstrade.js';
 import {d1Client} from './price-feed-job.mjs';
 
 export const ORIGIN = 'https://api.accesstrade.vn';
-export const ALLOWED_DOMAINS = ['shopee.vn', 'cellphones.com.vn', 'lazada.vn', 'tiki.vn'];
+export const ALLOWED_DOMAINS = ['shopee.vn', 'cellphones.com.vn', 'lazada.vn', 'tiki.vn', 'concung.com', 'klook.com'];
 export const MIN_DISCOUNT_RATE = 20;
 export const MAX_SELECTED = 5000;
 export const DEFAULT_MAX_PAGES = 20; // deliberate per-run cap; Lazada alone has 1,055,719 rows
@@ -14,18 +14,32 @@ export const DOMAIN_POLICIES = {
  'shopee.vn': {minDiscountRate: MIN_DISCOUNT_RATE, maxSelected: MAX_SELECTED, minFirstRun: MIN_FIRST_RUN_SELECTED_ROWS},
  'cellphones.com.vn': {minDiscountRate: MIN_DISCOUNT_RATE, maxSelected: MAX_SELECTED, minFirstRun: MIN_FIRST_RUN_SELECTED_ROWS},
  'lazada.vn': {minDiscountRate: MIN_DISCOUNT_RATE, maxSelected: MAX_SELECTED, minFirstRun: MIN_FIRST_RUN_SELECTED_ROWS},
- 'tiki.vn': {minDiscountRate: 30, maxSelected: 1000, minFirstRun: 100}
+ 'tiki.vn': {minDiscountRate: 30, maxSelected: 1000, minFirstRun: 100},
+ 'concung.com': {minDiscountRate: 30, maxSelected: 200, minFirstRun: MIN_FIRST_RUN_SELECTED_ROWS},
+ 'klook.com': {minDiscountRate: 30, maxSelected: 200, minFirstRun: MIN_FIRST_RUN_SELECTED_ROWS}
 };
 const LIMIT = 50, MAX_BYTES = 4 * 1024 * 1024;
 function need(condition, code) { if (!condition) throw Error(code); }
 const iso = value => new Date(value).toISOString();
 // An unclosed "<tag" (no closing >) would otherwise survive the first pass.
 function plain(v) { return String(v ?? '').replace(/<[^>]*>/g, ' ').replace(/[<>]/g, ' ').replace(/\s+/g, ' ').trim().slice(0, 12000); }
-const TIKI_EXCLUDED_NAME_TERMS = ['thuốc', 'thực phẩm chức năng', 'thuốc lá', 'rượu', '18+', 'vay', 'bảo hiểm'];
+const ALL_CATEGORY_DOMAINS = ['tiki.vn', 'concung.com', 'klook.com'];
+const EXCLUDED_NAME_TERMS = ['thuốc', 'thực phẩm chức năng', 'thuốc lá', 'rượu', '18+', 'vay', 'bảo hiểm'];
 const USED_NAME_TERMS = ['cũ', 'like new', 'trưng bày'];
 function hasNameTerm(name, terms) {
  const words = ' ' + name.normalize('NFC').toLowerCase().replace(/[^\p{L}\p{N}+]+/gu, ' ') + ' ';
  return terms.some(term => words.includes(' ' + term + ' '));
+}
+function excludedName(name) {
+ if (hasNameTerm(name, EXCLUDED_NAME_TERMS)) return true;
+ const text = name.normalize('NFC').toLowerCase();
+ if (!hasNameTerm(text, ['sữa'])) return false;
+ if (hasNameTerm(text, ['sữa tắm', 'sữa rửa', 'sữa dưỡng'])) return false;
+ // Explicit infant ages only; never infer an age from a brand or stage number.
+ if (hasNameTerm(text, ['sơ sinh', 'từ khi sinh']) || /(?:dưới|chưa đủ)\s*(?:12\s*tháng|1\s*tuổi)/u.test(text)) return true;
+ const range = text.match(/(?:^|[^\d])(\d{1,2})\s*(?:[-–—]|đến|tới)\s*\d{1,2}\s*tháng/u);
+ if (range && Number(range[1]) < 12) return true;
+ return [...text.matchAll(/(?:^|[^\d])(\d{1,2})\s*tháng/gu)].some(m => Number(m[1]) < 12);
 }
 
 // Real `cate` on 31/10: empty on Shopee and CellphoneS, an English slug on
@@ -34,15 +48,15 @@ function hasNameTerm(name, terms) {
 // domain stands in for the vertical; Shopee and Lazada need an explicit
 // approved list (slug or whatever the source actually sends), never a guess.
 export function isJaytVertical(domain, category, approved = []) {
- // Tiki is all-category: name exclusions are applied separately, never used
+ // Approved all-category sources: name exclusions are applied separately, never used
  // to infer or assign a category when the source's cate is empty.
- if (domain === 'cellphones.com.vn' || domain === 'tiki.vn') return true;
+ if (domain === 'cellphones.com.vn' || ALL_CATEGORY_DOMAINS.includes(domain)) return true;
  const c = String(category ?? '').trim();
  return c.length > 0 && approved.includes(c);
 }
 
 // AccessTrade's own redirect host for every domain's deep link.
-const HOSTS = {'shopee.vn': ['shopee.vn'], 'cellphones.com.vn': ['cellphones.com.vn'], 'lazada.vn': ['lazada.vn', 'www.lazada.vn'], 'tiki.vn': ['tiki.vn', 'www.tiki.vn']};
+const HOSTS = {'shopee.vn': ['shopee.vn'], 'cellphones.com.vn': ['cellphones.com.vn'], 'lazada.vn': ['lazada.vn', 'www.lazada.vn'], 'tiki.vn': ['tiki.vn', 'www.tiki.vn'], 'concung.com': ['concung.com', 'www.concung.com'], 'klook.com': ['klook.com', 'www.klook.com']};
 
 // update_time on 31/10 is "DD-MM-YYYY" or "DD-MM-YYYYTHH:mm:ss"; assumed VN
 // wall-clock local time since AccessTrade is a VN platform and gives no
@@ -130,7 +144,7 @@ export function parseDealRow(x, domain, approvedCategories, now) {
  // No used-condition column exists in deal_feed; reject instead of silently
  // presenting these products as new, on every storefront.
  if (hasNameTerm(name, USED_NAME_TERMS)) return {held: 'USED_PRODUCT'};
- if (domain === 'tiki.vn' && hasNameTerm(name, TIKI_EXCLUDED_NAME_TERMS)) return {held: 'EXCLUDED_PRODUCT'};
+ if (ALL_CATEGORY_DOMAINS.includes(domain) && excludedName(name)) return {held: 'EXCLUDED_PRODUCT'};
  if (!isJaytVertical(domain, x.cate, approvedCategories)) return {held: 'NOT_A_JAYT_VERTICAL'};
  if (Number(x.status_discount) === 0) return {held: 'DEAL_STATUS_INACTIVE'};
  const listing_price_vnd = money(x.price), price_vnd = money(x.discount);
@@ -147,8 +161,8 @@ export function parseDealRow(x, domain, approvedCategories, now) {
  const provided = Math.round(providedFraction * 100);
  if (provided <= 0 || provided > 100) return {held: 'DISCOUNT_RATE_INVALID'};
  if (Math.abs(provided - computed) > 1) return {held: 'DISCOUNT_RATE_MISMATCH'};
- // Tiki must really reach 30%, without rounding 29.x up to the threshold.
- if ((domain === 'tiki.vn' ? discountPercent : computed) < DOMAIN_POLICIES[domain].minDiscountRate) return {held: 'DISCOUNT_BELOW_THRESHOLD'};
+ // All-category sources must reach 30%, without rounding 29.x up to the threshold.
+ if ((ALL_CATEGORY_DOMAINS.includes(domain) ? discountPercent : computed) < DOMAIN_POLICIES[domain].minDiscountRate) return {held: 'DISCOUNT_BELOW_THRESHOLD'};
  const updatedMs = parseSourceUpdatedAt(x.update_time);
  if (updatedMs === null) return {held: 'SOURCE_UPDATED_AT_INVALID'};
  if (updatedMs > now) return {held: 'SOURCE_UPDATED_AT_FUTURE'};
@@ -171,7 +185,7 @@ export function parseDealRow(x, domain, approvedCategories, now) {
  if (typeof x.image === 'string') {
   try { const i = new URL(x.image); if (i.protocol === 'https:' && !i.username && !i.password && !i.port) image = i.href; } catch {}
  }
- if (domain === 'tiki.vn' && !image) return {held: 'IMAGE_REQUIRED'};
+ if (ALL_CATEGORY_DOMAINS.includes(domain) && !image) return {held: 'IMAGE_REQUIRED'};
  return {
   record: {
    domain, product_id, merchant: typeof x.merchant === 'string' ? plain(x.merchant) || null : null, name,

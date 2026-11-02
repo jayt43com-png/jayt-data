@@ -28,6 +28,11 @@ function tikiRow(id, overrides = {}) {
   promotion: 'Giảm 65%', image: 'https://salt.tikicdn.com/img-' + id + '.jpg', aff_link: aff(id, 'tiki.vn'), ...overrides});
 }
 function tikiEvidence() { return {endpoint: 'https://api.accesstrade.vn/v1/datafeeds?domain=tiki.vn&limit=50&page=1', observed_at: new Date(tikiNow).toISOString()}; }
+function approvedRow(domain, id, overrides = {}) {
+ // Synthetic fixtures only: real provider domains/field shapes still need measurement.
+ return tikiRow(id, {domain, merchant: domain === 'concung.com' ? 'concung' : 'klookvn',
+  aff_link: aff(id, domain), ...overrides});
+}
 
 function makeEnv() {
  const sqlite = new DatabaseSync(':memory:');
@@ -158,6 +163,50 @@ export async function testDealFeed() {
  assert.equal(parseTiki({update_time: '15-09-2021'}).held, 'SOURCE_STALE');
  assert.equal(parseTiki({update_time: '03-11-2026'}).held, 'SOURCE_UPDATED_AT_FUTURE');
 
+ // --- Con Cung / Klook: shared name filter, exact threshold, strict destination hosts ---
+ for (const domain of ['concung.com', 'klook.com']) {
+  assert.ok(ALLOWED_DOMAINS.includes(domain));
+  assert.equal(isJaytVertical(domain, ''), true);
+  assert.deepEqual(DOMAIN_POLICIES[domain], {minDiscountRate: 30, maxSelected: 200, minFirstRun: 10});
+  const parse = overrides => parseDealRow(approvedRow(domain, 'new', overrides), domain, [], tikiNow);
+  assert.ok(parse({price: 100000, discount: 70000, discount_rate: 0.3}).record);
+  assert.equal(parse({price: 100000, discount: 70001, discount_rate: 0.3}).held, 'DISCOUNT_BELOW_THRESHOLD');
+  assert.ok(parse({aff_link: aff('new', 'www.' + domain)}).record);
+  for (const host of ['evil.test', domain + '.evil.test', 'unknown.' + domain, 'tiki.vn', domain === 'concung.com' ? 'klook.com' : 'concung.com']) {
+   assert.equal(parse({aff_link: aff('new', host)}).held, 'AFFILIATE_LINK_INVALID', host);
+  }
+  for (const aff_link of [undefined, 'https://' + domain + '/direct', aff('new', domain).replace('go.isclix.com', 'evil.test')]) {
+   assert.equal(parse({aff_link}).held, 'AFFILIATE_LINK_INVALID');
+  }
+  assert.equal(parse({domain: 'unknown.test'}).held, 'DOMAIN_MISMATCH');
+  assert.equal(parse({image: null}).held, 'IMAGE_REQUIRED');
+  assert.equal(parse({update_time: '15-09-2021'}).held, 'SOURCE_STALE');
+  const rows = [approvedRow(domain, 'keep'), approvedRow(domain, 'low', {discount: 200000, discount_rate: 0.08}),
+   approvedRow(domain, 'excluded', {name: 'Sữa công thức cho trẻ dưới 12 tháng'}),
+   approvedRow(domain, 'host', {aff_link: aff('host', 'evil.test')})];
+  const pages = [{rows, evidence: {...tikiEvidence(), endpoint: 'https://api.accesstrade.vn/v1/datafeeds?domain=' + domain + '&limit=50&page=1'}}];
+  const selected = collectDeals(pages, {domain, previousRows: 1, now: tikiNow});
+  assert.deepEqual(selected.records.map(r => r.product_id), ['keep']);
+  assert.deepEqual(selected.held.map(r => r.reason), ['DISCOUNT_BELOW_THRESHOLD', 'EXCLUDED_PRODUCT', 'AFFILIATE_LINK_INVALID']);
+  const dry = await runDealJob({domain, pagesOverride: pages}, {now: () => tikiNow,
+   fetchImpl: () => assert.fail('Offline fixtures must not fetch'), query: () => assert.fail('Dry-run must not access D1')});
+  assert.equal(dry.status, 'DRY_RUN'); assert.equal(dry.records, 1); assert.equal(dry.held, 3); assert.equal(dry.writes, 0);
+  const capRows = Array.from({length: 200}, (_, i) => approvedRow(domain, 'cap' + i));
+  assert.equal(collectDeals([{rows: capRows, evidence: tikiEvidence()}], {domain, previousRows: 1, now: tikiNow}).records.length, 200);
+  assert.throws(() => collectDeals([{rows: [...capRows, approvedRow(domain, 'overflow')], evidence: tikiEvidence()}], {domain, previousRows: 1, now: tikiNow}), /DEAL_SELECTION_OVERFLOW/);
+ }
+ for (const domain of ['tiki.vn', 'concung.com', 'klook.com']) {
+  const parse = name => parseDealRow(tikiRow('filter', {domain, name, aff_link: aff('filter', domain)}), domain, [], tikiNow);
+  for (const name of ['Thuốc trị bệnh', 'Thực phẩm chức năng', 'Thuốc lá', 'Rượu', 'Hàng 18+', 'Gói vay', 'Gói bảo hiểm',
+   'Sữa công thức cho trẻ dưới 12 tháng', 'Sữa bột 0-6 tháng', 'Sữa công thức 6–12 tháng', 'Sữa cho trẻ 6 đến 12 tháng',
+   'SỮA CÔNG THỨC cho trẻ 9 tháng', 'Sữa công thức sơ sinh', 'Sữa cho trẻ từ khi sinh', 'Sữa công thức cho trẻ dưới 1 tuổi']) {
+   assert.equal(parse(name).held, 'EXCLUDED_PRODUCT', domain + ': ' + name);
+  }
+  for (const name of ['Sữa công thức từ 12 tháng', 'Sữa công thức 12-24 tháng', 'Sữa tắm cho trẻ sơ sinh', 'Váy trẻ em', 'Vé tham quan thử nghiệm']) {
+   assert.ok(parse(name).record, domain + ': ' + name);
+  }
+ }
+
  // Per-domain selection caps retain the existing 5000 per-run ceiling.
  assert.equal(MAX_SELECTED, 5000);
  assert.equal(DOMAIN_POLICIES['cellphones.com.vn'].maxSelected, MAX_SELECTED);
@@ -276,6 +325,36 @@ export async function testDealFeed() {
   sqlite.close();
  }
 
+ // --- New domains share ids safely; partial/held runs preserve every domain's rows ---
+ {
+  const {sqlite, env} = makeEnv(); sqlite.exec(schema);
+  const deps = {now: () => tikiNow, env, fetchImpl: makeTransport(sqlite)};
+  const publish = (domain, rows) => runDealJob({domain, pagesOverride: [{rows, evidence: tikiEvidence()}], execute: true}, deps);
+  const snapshot = () => sqlite.prepare('SELECT * FROM deal_feed ORDER BY domain, product_id').all();
+  for (const domain of ['concung.com', 'klook.com']) {
+   const before = snapshot();
+   const rows = Array.from({length: 200}, (_, i) => approvedRow(domain, 'shared' + i));
+   assert.equal((await publish(domain, rows)).status, 'PUBLISHED');
+   assert.deepEqual(snapshot().filter(r => r.domain !== domain), before);
+  }
+  assert.equal(count(sqlite, 'deal_feed'), 400);
+  for (const domain of ['concung.com', 'klook.com']) {
+   const before = snapshot();
+   const rows = Array.from({length: 100}, (_, i) => approvedRow(domain, 'shared' + i));
+   assert.equal((await publish(domain, rows)).status, 'PUBLISHED', 'baseline must use only this domain');
+   const after = snapshot();
+   assert.deepEqual(after.filter(r => r.domain !== domain || Number(r.product_id.slice(6)) >= 100),
+    before.filter(r => r.domain !== domain || Number(r.product_id.slice(6)) >= 100), 'partial scan preserves unseen rows and the other domain');
+   assert.equal(after.length, 400);
+   assert.equal((await publish(domain, rows.slice(0, 49))).reason, 'DEAL_ROWS_BELOW_HALF');
+   const overflow = await publish(domain, Array.from({length: 201}, (_, i) => approvedRow(domain, 'overflow' + i)));
+   assert.equal(overflow.reason, 'DEAL_SELECTION_OVERFLOW');
+   assert.deepEqual(snapshot(), after, 'held scans write nothing');
+  }
+  assert.equal(count(sqlite, 'deal_feed_stage'), 0);
+  sqlite.close();
+ }
+
  // --- Regression: selected_rows fuse per domain ---
  {
   const {sqlite, env} = makeEnv(); sqlite.exec(schema);
@@ -329,5 +408,5 @@ export async function testDealFeed() {
   assert.throws(() => argumentsFor(args), /ARGUMENTS_INVALID/);
  }
 
- console.log('PASS: deal feed (Shopee/CellphoneS/Lazada/Tiki) — supplied field shapes, Tiki >=30% and 72h, name exclusions, used products held on every domain, media/affiliate guards, per-domain caps, mocked Tiki dry-run 160/1000, two-domain upserts/fuses, 403, pagination/rotation, advancing clock, token file never printed, no real network.');
+ console.log('PASS: deal feed (Shopee/CellphoneS/Lazada/Tiki/Con Cung/Klook) — field shapes, >=30% and 72h, shared name/infant formula exclusions, used products held, media/affiliate hosts, per-domain caps (Con Cung/Klook 200), offline dry-run, isolated upserts/fuses, 403, pagination/rotation, advancing clock, token file never printed, no real network.');
 }
