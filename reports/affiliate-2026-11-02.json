@@ -1,0 +1,693 @@
+{
+  "schema": "jayt-affiliate-report-v1",
+  "status": "MISSING_DATA",
+  "generated_at": "2026-11-02T16:01:57.542Z",
+  "window": {
+    "since": "2026-10-26T17:00:00.000Z",
+    "until": "2026-11-02T16:01:57.542Z",
+    "from_day": "2026-10-27",
+    "to_day": "2026-11-02"
+  },
+  "currency": null,
+  "source": {
+    "endpoint": "https://api.accesstrade.vn/v1/transactions",
+    "calls": 1,
+    "max_calls": 20,
+    "complete": true,
+    "rows_received": 0,
+    "pages": 1,
+    "error": null,
+    "contract_verified": true
+  },
+  "merchants": [
+    {
+      "merchant": "lazada",
+      "clicks": null,
+      "quality_clicks": null,
+      "orders": null,
+      "cancelled_orders": null,
+      "cancellation_reasons": null,
+      "commission": null,
+      "transaction_value": null,
+      "confirmed_orders": null,
+      "confirmed_commission": null,
+      "jayt_clicks": null,
+      "click_comparison": null,
+      "missing": [
+        "CLICK_API_CONTRACT_MISSING",
+        "QUALITY_CLICK_DEFINITION_MISSING",
+        "JAYT_D1_CLICK_SCHEMA_MISSING",
+        "NO_TRANSACTIONS_FOR_MERCHANT_OR_DAY"
+      ],
+      "daily": [
+        {
+          "day": "2026-10-27",
+          "clicks": null,
+          "quality_clicks": null,
+          "orders": null,
+          "cancelled_orders": null,
+          "cancellation_reasons": null,
+          "commission": null,
+          "transaction_value": null,
+          "confirmed_orders": null,
+          "confirmed_commission": null,
+          "jayt_clicks": null,
+          "click_comparison": null,
+          "missing": [
+            "CLICK_API_CONTRACT_MISSING",
+            "QUALITY_CLICK_DEFINITION_MISSING",
+            "JAYT_D1_CLICK_SCHEMA_MISSING",
+            "NO_TRANSACTIONS_FOR_MERCHANT_OR_DAY"
+          ]
+        },
+        {
+          "day": "2026-10-28",
+          "clicks": null,
+          "quality_clicks": null,
+          "orders": null,
+          "cancelled_orders": null,
+          "cancellation_reasons": null,
+          "commission": null,
+          "transaction_value": null,
+          "confirmed_orders": null,
+          "confirmed_commission": null,
+          "jayt_clicks": null,
+          "click_comparison": null,
+          "missing": [
+            "CLICK_API_CONTRACT_MISSING",
+            "QUALITY_CLICK_DEFINITION_MISSING",
+            "JAYT_D1_CLICK_SCHEMA_MISSING",
+            "NO_TRANSACTIONS_FOR_MERCHANT_OR_DAY"
+          ]
+        },
+        {
+          "day": "2026-10-29",
+          "clicks": null,
+          "quality_clicks": null,
+          "orders": null,
+          "cancelled_orders": null,
+          "cancellation_reasons": null,
+          "commission": null,
+          "transaction_value": null,
+          "confirmed_orders": null,
+          "confirmed_commission": null,
+          "jayt_clicks": null,
+          "click_comparison": null,
+          "missing": [
+            "CLICK_API_CONTRACT_MISSING",
+            "QUALITY_CLICK_DEFINITION_MISSING",
+            "JAYT_D1_CLICK_SCHEMA_MISSING",
+            "NO_TRANSACTIONS_FOR_MERCHANT_OR_DAY"
+          ]
+        },
+        {
+          "day": "2026-10-30",
+          "clicks": null,
+          "quality_clicks": null,
+          "orders": null,
+          "cancelled_orders": null,
+          "cancellation_reasons": null,
+          "commission": null,
+          "transaction_value": null,
+          "confirmed_orders": null,
+          "confirmed_commission": null,
+          "jayt_clicks": null,
+          "click_comparison": null,
+          "missing": [
+            "CLICK_API_CONTRACT_MISSING",
+            "QUALITY_CLICK_DEFINITION_MISSING",
+            "JAYT_D1_CLICK_SCHEMA_MISSING",
+            "NO_TRANSACTIONS_FOR_MERCHANT_OR_DAY"
+          ]
+        },
+        {
+          "day": "2026-10-31",
+          "clicks": null,
+          "quality_clicks": null,
+          "orders": null,
+          "cancelled_orders": null,
+          "cancellation_reasons": null,
+          "commission": null,
+          "transaction_value": null,
+          "confirmed_orders": null,
+          "confirmed_commission": null,
+          "jayt_clicks": null,
+          "click_comparison": null,
+          "missing": [
+            "CLICK_API_CONTRACT_MISSING",
+            "QUALITY_CLICK_DEFINITION_MISSING",
+            "JAYT_D1_CLICK_SCHEMA_MISSING",
+            "NO_TRANSACTIONS_FOR_MERCHANT_OR_DAY"
+          ]
+        },
+        {
+          "day": "2026-11-01",
+          "clicks": null,
+          "quality_clicks": null,
+          "orders": null,
+          "cancelled_orders": null,
+          "cancellation_reasons": null,
+          "commission": null,
+          "transaction_value": null,
+          "confirmed_orders": null,
+          "confirmed_commission": null,
+          "jayt_clicks": null,
+          "click_comparison": null,
+          "missing": [
+            "CLICK_API_CONTRACT_MISSING",
+            "QUALITY_CLICK_DEFINITION_MISSING",
+            "JAYT_D1_CLICK_SCHEMA_MISSING",
+            "NO_TRANSACTIONS_FOR_MERCHANT_OR_DAY"
+          ]
+        },
+        {
+          "day": "2026-11-02",
+          "clicks": null,
+          "quality_clicks": null,
+          "orders": null,
+          "cancelled_orders": null,
+          "cancellation_reasons": null,
+          "commission": null,
+          "transaction_value": null,
+          "confirmed_orders": null,
+          "confirmed_commission": null,
+          "jayt_clicks": null,
+          "click_comparison": null,
+          "missing": [
+            "CLICK_API_CONTRACT_MISSING",
+            "QUALITY_CLICK_DEFINITION_MISSING",
+            "JAYT_D1_CLICK_SCHEMA_MISSING",
+            "NO_TRANSACTIONS_FOR_MERCHANT_OR_DAY"
+          ]
+        }
+      ]
+    },
+    {
+      "merchant": "shopee",
+      "clicks": null,
+      "quality_clicks": null,
+      "orders": null,
+      "cancelled_orders": null,
+      "cancellation_reasons": null,
+      "commission": null,
+      "transaction_value": null,
+      "confirmed_orders": null,
+      "confirmed_commission": null,
+      "jayt_clicks": null,
+      "click_comparison": null,
+      "missing": [
+        "CLICK_API_CONTRACT_MISSING",
+        "QUALITY_CLICK_DEFINITION_MISSING",
+        "JAYT_D1_CLICK_SCHEMA_MISSING",
+        "NO_TRANSACTIONS_FOR_MERCHANT_OR_DAY"
+      ],
+      "daily": [
+        {
+          "day": "2026-10-27",
+          "clicks": null,
+          "quality_clicks": null,
+          "orders": null,
+          "cancelled_orders": null,
+          "cancellation_reasons": null,
+          "commission": null,
+          "transaction_value": null,
+          "confirmed_orders": null,
+          "confirmed_commission": null,
+          "jayt_clicks": null,
+          "click_comparison": null,
+          "missing": [
+            "CLICK_API_CONTRACT_MISSING",
+            "QUALITY_CLICK_DEFINITION_MISSING",
+            "JAYT_D1_CLICK_SCHEMA_MISSING",
+            "NO_TRANSACTIONS_FOR_MERCHANT_OR_DAY"
+          ]
+        },
+        {
+          "day": "2026-10-28",
+          "clicks": null,
+          "quality_clicks": null,
+          "orders": null,
+          "cancelled_orders": null,
+          "cancellation_reasons": null,
+          "commission": null,
+          "transaction_value": null,
+          "confirmed_orders": null,
+          "confirmed_commission": null,
+          "jayt_clicks": null,
+          "click_comparison": null,
+          "missing": [
+            "CLICK_API_CONTRACT_MISSING",
+            "QUALITY_CLICK_DEFINITION_MISSING",
+            "JAYT_D1_CLICK_SCHEMA_MISSING",
+            "NO_TRANSACTIONS_FOR_MERCHANT_OR_DAY"
+          ]
+        },
+        {
+          "day": "2026-10-29",
+          "clicks": null,
+          "quality_clicks": null,
+          "orders": null,
+          "cancelled_orders": null,
+          "cancellation_reasons": null,
+          "commission": null,
+          "transaction_value": null,
+          "confirmed_orders": null,
+          "confirmed_commission": null,
+          "jayt_clicks": null,
+          "click_comparison": null,
+          "missing": [
+            "CLICK_API_CONTRACT_MISSING",
+            "QUALITY_CLICK_DEFINITION_MISSING",
+            "JAYT_D1_CLICK_SCHEMA_MISSING",
+            "NO_TRANSACTIONS_FOR_MERCHANT_OR_DAY"
+          ]
+        },
+        {
+          "day": "2026-10-30",
+          "clicks": null,
+          "quality_clicks": null,
+          "orders": null,
+          "cancelled_orders": null,
+          "cancellation_reasons": null,
+          "commission": null,
+          "transaction_value": null,
+          "confirmed_orders": null,
+          "confirmed_commission": null,
+          "jayt_clicks": null,
+          "click_comparison": null,
+          "missing": [
+            "CLICK_API_CONTRACT_MISSING",
+            "QUALITY_CLICK_DEFINITION_MISSING",
+            "JAYT_D1_CLICK_SCHEMA_MISSING",
+            "NO_TRANSACTIONS_FOR_MERCHANT_OR_DAY"
+          ]
+        },
+        {
+          "day": "2026-10-31",
+          "clicks": null,
+          "quality_clicks": null,
+          "orders": null,
+          "cancelled_orders": null,
+          "cancellation_reasons": null,
+          "commission": null,
+          "transaction_value": null,
+          "confirmed_orders": null,
+          "confirmed_commission": null,
+          "jayt_clicks": null,
+          "click_comparison": null,
+          "missing": [
+            "CLICK_API_CONTRACT_MISSING",
+            "QUALITY_CLICK_DEFINITION_MISSING",
+            "JAYT_D1_CLICK_SCHEMA_MISSING",
+            "NO_TRANSACTIONS_FOR_MERCHANT_OR_DAY"
+          ]
+        },
+        {
+          "day": "2026-11-01",
+          "clicks": null,
+          "quality_clicks": null,
+          "orders": null,
+          "cancelled_orders": null,
+          "cancellation_reasons": null,
+          "commission": null,
+          "transaction_value": null,
+          "confirmed_orders": null,
+          "confirmed_commission": null,
+          "jayt_clicks": null,
+          "click_comparison": null,
+          "missing": [
+            "CLICK_API_CONTRACT_MISSING",
+            "QUALITY_CLICK_DEFINITION_MISSING",
+            "JAYT_D1_CLICK_SCHEMA_MISSING",
+            "NO_TRANSACTIONS_FOR_MERCHANT_OR_DAY"
+          ]
+        },
+        {
+          "day": "2026-11-02",
+          "clicks": null,
+          "quality_clicks": null,
+          "orders": null,
+          "cancelled_orders": null,
+          "cancellation_reasons": null,
+          "commission": null,
+          "transaction_value": null,
+          "confirmed_orders": null,
+          "confirmed_commission": null,
+          "jayt_clicks": null,
+          "click_comparison": null,
+          "missing": [
+            "CLICK_API_CONTRACT_MISSING",
+            "QUALITY_CLICK_DEFINITION_MISSING",
+            "JAYT_D1_CLICK_SCHEMA_MISSING",
+            "NO_TRANSACTIONS_FOR_MERCHANT_OR_DAY"
+          ]
+        }
+      ]
+    },
+    {
+      "merchant": "tikivn",
+      "clicks": null,
+      "quality_clicks": null,
+      "orders": null,
+      "cancelled_orders": null,
+      "cancellation_reasons": null,
+      "commission": null,
+      "transaction_value": null,
+      "confirmed_orders": null,
+      "confirmed_commission": null,
+      "jayt_clicks": null,
+      "click_comparison": null,
+      "missing": [
+        "CLICK_API_CONTRACT_MISSING",
+        "QUALITY_CLICK_DEFINITION_MISSING",
+        "JAYT_D1_CLICK_SCHEMA_MISSING",
+        "NO_TRANSACTIONS_FOR_MERCHANT_OR_DAY"
+      ],
+      "daily": [
+        {
+          "day": "2026-10-27",
+          "clicks": null,
+          "quality_clicks": null,
+          "orders": null,
+          "cancelled_orders": null,
+          "cancellation_reasons": null,
+          "commission": null,
+          "transaction_value": null,
+          "confirmed_orders": null,
+          "confirmed_commission": null,
+          "jayt_clicks": null,
+          "click_comparison": null,
+          "missing": [
+            "CLICK_API_CONTRACT_MISSING",
+            "QUALITY_CLICK_DEFINITION_MISSING",
+            "JAYT_D1_CLICK_SCHEMA_MISSING",
+            "NO_TRANSACTIONS_FOR_MERCHANT_OR_DAY"
+          ]
+        },
+        {
+          "day": "2026-10-28",
+          "clicks": null,
+          "quality_clicks": null,
+          "orders": null,
+          "cancelled_orders": null,
+          "cancellation_reasons": null,
+          "commission": null,
+          "transaction_value": null,
+          "confirmed_orders": null,
+          "confirmed_commission": null,
+          "jayt_clicks": null,
+          "click_comparison": null,
+          "missing": [
+            "CLICK_API_CONTRACT_MISSING",
+            "QUALITY_CLICK_DEFINITION_MISSING",
+            "JAYT_D1_CLICK_SCHEMA_MISSING",
+            "NO_TRANSACTIONS_FOR_MERCHANT_OR_DAY"
+          ]
+        },
+        {
+          "day": "2026-10-29",
+          "clicks": null,
+          "quality_clicks": null,
+          "orders": null,
+          "cancelled_orders": null,
+          "cancellation_reasons": null,
+          "commission": null,
+          "transaction_value": null,
+          "confirmed_orders": null,
+          "confirmed_commission": null,
+          "jayt_clicks": null,
+          "click_comparison": null,
+          "missing": [
+            "CLICK_API_CONTRACT_MISSING",
+            "QUALITY_CLICK_DEFINITION_MISSING",
+            "JAYT_D1_CLICK_SCHEMA_MISSING",
+            "NO_TRANSACTIONS_FOR_MERCHANT_OR_DAY"
+          ]
+        },
+        {
+          "day": "2026-10-30",
+          "clicks": null,
+          "quality_clicks": null,
+          "orders": null,
+          "cancelled_orders": null,
+          "cancellation_reasons": null,
+          "commission": null,
+          "transaction_value": null,
+          "confirmed_orders": null,
+          "confirmed_commission": null,
+          "jayt_clicks": null,
+          "click_comparison": null,
+          "missing": [
+            "CLICK_API_CONTRACT_MISSING",
+            "QUALITY_CLICK_DEFINITION_MISSING",
+            "JAYT_D1_CLICK_SCHEMA_MISSING",
+            "NO_TRANSACTIONS_FOR_MERCHANT_OR_DAY"
+          ]
+        },
+        {
+          "day": "2026-10-31",
+          "clicks": null,
+          "quality_clicks": null,
+          "orders": null,
+          "cancelled_orders": null,
+          "cancellation_reasons": null,
+          "commission": null,
+          "transaction_value": null,
+          "confirmed_orders": null,
+          "confirmed_commission": null,
+          "jayt_clicks": null,
+          "click_comparison": null,
+          "missing": [
+            "CLICK_API_CONTRACT_MISSING",
+            "QUALITY_CLICK_DEFINITION_MISSING",
+            "JAYT_D1_CLICK_SCHEMA_MISSING",
+            "NO_TRANSACTIONS_FOR_MERCHANT_OR_DAY"
+          ]
+        },
+        {
+          "day": "2026-11-01",
+          "clicks": null,
+          "quality_clicks": null,
+          "orders": null,
+          "cancelled_orders": null,
+          "cancellation_reasons": null,
+          "commission": null,
+          "transaction_value": null,
+          "confirmed_orders": null,
+          "confirmed_commission": null,
+          "jayt_clicks": null,
+          "click_comparison": null,
+          "missing": [
+            "CLICK_API_CONTRACT_MISSING",
+            "QUALITY_CLICK_DEFINITION_MISSING",
+            "JAYT_D1_CLICK_SCHEMA_MISSING",
+            "NO_TRANSACTIONS_FOR_MERCHANT_OR_DAY"
+          ]
+        },
+        {
+          "day": "2026-11-02",
+          "clicks": null,
+          "quality_clicks": null,
+          "orders": null,
+          "cancelled_orders": null,
+          "cancellation_reasons": null,
+          "commission": null,
+          "transaction_value": null,
+          "confirmed_orders": null,
+          "confirmed_commission": null,
+          "jayt_clicks": null,
+          "click_comparison": null,
+          "missing": [
+            "CLICK_API_CONTRACT_MISSING",
+            "QUALITY_CLICK_DEFINITION_MISSING",
+            "JAYT_D1_CLICK_SCHEMA_MISSING",
+            "NO_TRANSACTIONS_FOR_MERCHANT_OR_DAY"
+          ]
+        }
+      ]
+    },
+    {
+      "merchant": "tiktokshop",
+      "clicks": null,
+      "quality_clicks": null,
+      "orders": null,
+      "cancelled_orders": null,
+      "cancellation_reasons": null,
+      "commission": null,
+      "transaction_value": null,
+      "confirmed_orders": null,
+      "confirmed_commission": null,
+      "jayt_clicks": null,
+      "click_comparison": null,
+      "missing": [
+        "CLICK_API_CONTRACT_MISSING",
+        "QUALITY_CLICK_DEFINITION_MISSING",
+        "JAYT_D1_CLICK_SCHEMA_MISSING",
+        "NO_TRANSACTIONS_FOR_MERCHANT_OR_DAY"
+      ],
+      "daily": [
+        {
+          "day": "2026-10-27",
+          "clicks": null,
+          "quality_clicks": null,
+          "orders": null,
+          "cancelled_orders": null,
+          "cancellation_reasons": null,
+          "commission": null,
+          "transaction_value": null,
+          "confirmed_orders": null,
+          "confirmed_commission": null,
+          "jayt_clicks": null,
+          "click_comparison": null,
+          "missing": [
+            "CLICK_API_CONTRACT_MISSING",
+            "QUALITY_CLICK_DEFINITION_MISSING",
+            "JAYT_D1_CLICK_SCHEMA_MISSING",
+            "NO_TRANSACTIONS_FOR_MERCHANT_OR_DAY"
+          ]
+        },
+        {
+          "day": "2026-10-28",
+          "clicks": null,
+          "quality_clicks": null,
+          "orders": null,
+          "cancelled_orders": null,
+          "cancellation_reasons": null,
+          "commission": null,
+          "transaction_value": null,
+          "confirmed_orders": null,
+          "confirmed_commission": null,
+          "jayt_clicks": null,
+          "click_comparison": null,
+          "missing": [
+            "CLICK_API_CONTRACT_MISSING",
+            "QUALITY_CLICK_DEFINITION_MISSING",
+            "JAYT_D1_CLICK_SCHEMA_MISSING",
+            "NO_TRANSACTIONS_FOR_MERCHANT_OR_DAY"
+          ]
+        },
+        {
+          "day": "2026-10-29",
+          "clicks": null,
+          "quality_clicks": null,
+          "orders": null,
+          "cancelled_orders": null,
+          "cancellation_reasons": null,
+          "commission": null,
+          "transaction_value": null,
+          "confirmed_orders": null,
+          "confirmed_commission": null,
+          "jayt_clicks": null,
+          "click_comparison": null,
+          "missing": [
+            "CLICK_API_CONTRACT_MISSING",
+            "QUALITY_CLICK_DEFINITION_MISSING",
+            "JAYT_D1_CLICK_SCHEMA_MISSING",
+            "NO_TRANSACTIONS_FOR_MERCHANT_OR_DAY"
+          ]
+        },
+        {
+          "day": "2026-10-30",
+          "clicks": null,
+          "quality_clicks": null,
+          "orders": null,
+          "cancelled_orders": null,
+          "cancellation_reasons": null,
+          "commission": null,
+          "transaction_value": null,
+          "confirmed_orders": null,
+          "confirmed_commission": null,
+          "jayt_clicks": null,
+          "click_comparison": null,
+          "missing": [
+            "CLICK_API_CONTRACT_MISSING",
+            "QUALITY_CLICK_DEFINITION_MISSING",
+            "JAYT_D1_CLICK_SCHEMA_MISSING",
+            "NO_TRANSACTIONS_FOR_MERCHANT_OR_DAY"
+          ]
+        },
+        {
+          "day": "2026-10-31",
+          "clicks": null,
+          "quality_clicks": null,
+          "orders": null,
+          "cancelled_orders": null,
+          "cancellation_reasons": null,
+          "commission": null,
+          "transaction_value": null,
+          "confirmed_orders": null,
+          "confirmed_commission": null,
+          "jayt_clicks": null,
+          "click_comparison": null,
+          "missing": [
+            "CLICK_API_CONTRACT_MISSING",
+            "QUALITY_CLICK_DEFINITION_MISSING",
+            "JAYT_D1_CLICK_SCHEMA_MISSING",
+            "NO_TRANSACTIONS_FOR_MERCHANT_OR_DAY"
+          ]
+        },
+        {
+          "day": "2026-11-01",
+          "clicks": null,
+          "quality_clicks": null,
+          "orders": null,
+          "cancelled_orders": null,
+          "cancellation_reasons": null,
+          "commission": null,
+          "transaction_value": null,
+          "confirmed_orders": null,
+          "confirmed_commission": null,
+          "jayt_clicks": null,
+          "click_comparison": null,
+          "missing": [
+            "CLICK_API_CONTRACT_MISSING",
+            "QUALITY_CLICK_DEFINITION_MISSING",
+            "JAYT_D1_CLICK_SCHEMA_MISSING",
+            "NO_TRANSACTIONS_FOR_MERCHANT_OR_DAY"
+          ]
+        },
+        {
+          "day": "2026-11-02",
+          "clicks": null,
+          "quality_clicks": null,
+          "orders": null,
+          "cancelled_orders": null,
+          "cancellation_reasons": null,
+          "commission": null,
+          "transaction_value": null,
+          "confirmed_orders": null,
+          "confirmed_commission": null,
+          "jayt_clicks": null,
+          "click_comparison": null,
+          "missing": [
+            "CLICK_API_CONTRACT_MISSING",
+            "QUALITY_CLICK_DEFINITION_MISSING",
+            "JAYT_D1_CLICK_SCHEMA_MISSING",
+            "NO_TRANSACTIONS_FOR_MERCHANT_OR_DAY"
+          ]
+        }
+      ]
+    }
+  ],
+  "reconciliation": [
+    {
+      "host": "s.shopee.vn",
+      "portal": "Shopee Affiliate",
+      "reason": "Cần đối soát ở cổng riêng của sàn; chưa có số được xác minh ở AccessTrade."
+    },
+    {
+      "host": "s.lazada.vn",
+      "portal": "Lazada Affiliate",
+      "reason": "Cần đối soát ở cổng riêng của sàn; chưa có số được xác minh ở AccessTrade."
+    }
+  ],
+  "notes": [
+    "Nguồn: các trường giao dịch do Cố vấn xác nhận ngày 02/11; mỗi dòng được đếm là một giao dịch/đơn nguồn, không khử trùng đơn vì nguồn không có mã đơn.",
+    "Tiền cộng theo đơn vị nguồn; currency null vì chưa có trường xác nhận loại tiền. Commission gồm mọi trạng thái; confirmed_commission chỉ lấy is_confirmed=true.",
+    "Trạng thái hủy chỉ nhận cancelled/canceled/rejected hoặc reason_rejected có nội dung; trạng thái khác chưa rõ nghĩa giữ null. Lý do tự do được gom nhãn để bảo vệ thông tin khách.",
+    "Ngày theo Việt Nam; hôm nay chỉ tính đến giờ chạy. Null là thiếu dữ liệu, không phải 0; click_time không phải số lượt bấm.",
+    "Repo không có bảng đếm bấm theo sàn đã xác minh; không truy vấn hay ghi D1.",
+    "Hoa hồng không đồng nghĩa với tiền đã nhận."
+  ],
+  "d1_writes": 0
+}
