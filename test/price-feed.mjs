@@ -153,7 +153,7 @@ export async function testPriceFeed() {
   sqlite.prepare('UPDATE price_feed_runs SET total_rows = 6').run();
 
   // Multiple REST batches: failure after a staged batch leaves no published data.
-  const largeCount = 4982; // Synthetic volume test, separate from the captured-price replay.
+  const largeCount = 4982; // Synthetic batching test only; no real-feed publication claim.
   let large = header;
   for (let i = 1000; i < 1000 + largeCount; i++) large += bookRow(i);
   await writeFile(feedFile, large); await writeFile(spidsFile, '[]');

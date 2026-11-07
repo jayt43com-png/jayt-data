@@ -112,23 +112,27 @@ test('deal dry-run gates pending Lazada and foreign publisher before any D1 acce
  } finally { await rm(directory, {recursive: true, force: true}); }
 });
 
-test('4,982 replays of the captured Tiki price pass only in the private price context', async () => {
+test('one captured Tiki price passes only in the private price context', async () => {
  const sample = JSON.parse((await readFile(new URL('../docs-argon/mau-Tiki.json', import.meta.url), 'utf8')).replace(/^\uFEFF/, ''));
  const source = new URL(sample.sourceUrl);
  const record = {merchant: 'tiki', product_id: source.pathname.match(/-p(\d+)\.html$/)[1],
   spid: source.searchParams.get('spid'), product_url: sample.sourceUrl,
   price_vnd: sample.observedPrice, listing_price_vnd: sample.discountEvidence.listingPrice};
- const records = Array.from({length: 4982}, () => ({...record}));
+ const records = [record];
  const privateOptions = {now: Date.parse(sample.observedAt), purpose: 'price-observation'};
  const before = guardFeed(records, {now: privateOptions.now});
- assert.equal(before.checked, 4982);
- assert.equal(before.held.length, 4982);
+ assert.equal(before.checked, 1);
+ assert.equal(before.held.length, 1);
  assert.ok(before.held.every(row => row.reasons.length === 1 && row.reasons[0] === 'MISSING_AFF_LINK'));
  const accepted = guardFeed(records, privateOptions);
- assert.equal(accepted.status, 'AVAILABLE'); assert.equal(accepted.checked, 4982);
+ assert.equal(accepted.status, 'AVAILABLE'); assert.equal(accepted.checked, 1);
  assert.deepEqual(accepted.held, []);
  // A record cannot grant itself the private writer's exception.
  assert.deepEqual(guardRecord({...record, purpose: 'price-observation'}, {now: privateOptions.now}).reasons, ['MISSING_AFF_LINK']);
+ // The writer context cannot exempt an offer without the source price shape.
+ for (const patch of [{product_id: null}, {spid: ''}, {price_vnd: null}, {listing_price_vnd: null}, {merchant: 'shopee'}]) {
+  assert.ok(guardRecord({...record, ...patch}, privateOptions).reasons.includes('MISSING_AFF_LINK'));
+ }
  const invalid = [
   [{aff_link: sample.sourceUrl}, ['UNWRAPPED_AFF_LINK']],
   [{publicLinks: {source: sample.sourceUrl}}, ['MISSING_AFF_LINK', 'UNWRAPPED_AFF_LINK']],
@@ -136,14 +140,15 @@ test('4,982 replays of the captured Tiki price pass only in the private price co
   [{listing_price_vnd: sample.observedPrice, discount_rate: 10}, ['FAKE_DISCOUNT_STRIPPED']],
   [{expires_at: sample.observedAt}, ['EXPIRED']]
  ];
- for (const [index, [patch]] of invalid.entries()) records[index] = {...record, ...patch};
- const after = guardFeed(records, privateOptions);
- assert.equal(after.held.length, invalid.length);
- for (const [index, row] of after.held.entries()) {
-  assert.equal(row.index, index);
-  assert.deepEqual(row.reasons, invalid[index][1]);
+ // Deliberate mutations test rejection reasons, not real-feed publication coverage.
+ for (const [patch, reasons] of invalid) {
+  const after = guardFeed([{...record, ...patch}], privateOptions);
+  assert.equal(after.status, 'HELD');
+  assert.equal(after.checked, 1);
+  assert.equal(after.held.length, 1);
+  assert.equal(after.held[0].index, 0);
+  assert.deepEqual(after.held[0].reasons, reasons);
  }
- assert.ok((after.checked - after.held.length) / after.checked >= 0.95);
 });
 
 test('private price CSV needs no affiliate map; supplied invalid links still block writes', async () => {
