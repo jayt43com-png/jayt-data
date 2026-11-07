@@ -46,6 +46,15 @@ test('wireless charging stays positive while negation spans capability lists and
  }
 });
 
+test('spec keywords inside unrelated words cannot invent a capability or model', () => {
+ for (const row of fixture.boundaryCases) {
+  for (const source of ['name', 'description']) {
+   const specs = source === 'name' ? parseSpecs(row.name) : parseSpecs('', row.name);
+   assert.deepEqual(specs.map(s => [s.label, s.value, s.source]), row.expected.map(([label, value]) => [label, value, source]), row.name);
+  }
+ }
+});
+
 // Offline regression data: same fields/semantics as the provider shape confirmed
 // in test/deal-feed.mjs. Generated IDs/prices are never a captured feed or offers.
 const domain = 'cellphones.com.vn', now = Date.parse('2026-11-07T03:00:00Z');
@@ -99,6 +108,13 @@ test('CellphoneS publishes 320/1000 deals plus 680 PDP prices, with source safet
   const saved = writes;
   const held = await run(broken);
   assert.equal(held.status, 'HELD'); assert.equal(held.reason, 'DEAL_SOURCE_STRUCTURE_BELOW_TENTH'); assert.equal(writes, saved);
+  for (const discount of ['', ' ', '\t']) {
+   const blankPrices = rows.map((row, i) => i < 99 ? row : {...row, discount, status_discount: 0});
+   const beforeBlank = writes;
+   const blank = await run(blankPrices);
+   assert.equal(blank.status, 'HELD', 'blank sale prices are not structurally readable');
+   assert.equal(blank.reason, 'DEAL_SOURCE_STRUCTURE_BELOW_TENTH'); assert.equal(writes, beforeBlank);
+  }
   assert.equal((await run(rows.map((r, i) => i < 100 ? r : {product_id: 'bad-' + i}))).status, 'PUBLISHED', 'exact 10% structural boundary passes');
   const badLinks = rows.map(row => ({...row, aff_link: row.aff_link.replace('7056405346456083290', '999999')}));
   const beforeGuard = writes;

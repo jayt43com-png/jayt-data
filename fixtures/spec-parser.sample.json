@@ -32,5 +32,12 @@
   {"syntheticBoundary": true, "name": "Không hỗ trợ PD, không có MagSafe", "expected": []},
   {"syntheticBoundary": true, "name": "<img alt='100W' src='256GB'><script>GaN PD</script>", "description": "<b>20W</b>", "expected": [["Công suất", "20W", "description"]]},
   {"syntheticBoundary": true, "name": "20W GaN", "description": "20W GaN", "expected": [["Công suất", "20W", "name"], ["Công nghệ", "GaN", "name"]]}
+ ],
+ "boundaryCases": [
+  {"syntheticBoundary": true, "name": "XPD30W", "expected": []},
+  {"syntheticBoundary": true, "name": "remodel55533", "expected": []},
+  {"syntheticBoundary": true, "name": "unplug US", "expected": []},
+  {"syntheticBoundary": true, "name": "PD30W", "expected": [["Công suất", "30W", "name"], ["Công nghệ", "PD", "name"]]},
+  {"syntheticBoundary": true, "name": "model: 55533; plug: EU", "expected": [["Phích cắm", "EU", "name"], ["Mã model", "55533", "name"]]}
  ]
 }

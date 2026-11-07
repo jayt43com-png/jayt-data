@@ -238,7 +238,7 @@ export function collectDeals(pages, {domain, approvedCategories = [], previousRo
   for (const x of p.rows) {
    total++;
    if (x && x.domain === domain && String(x.product_id ?? '').trim() && typeof x.name === 'string' && x.name.trim()
-    && money(x.price) !== null && ['number', 'string'].includes(typeof x.discount) && Number.isSafeInteger(Number(x.discount)) && Number(x.discount) >= 0
+    && money(x.price) !== null && ['number', 'string'].includes(typeof x.discount) && String(x.discount).trim() !== '' && Number.isSafeInteger(Number(x.discount)) && Number(x.discount) >= 0
     && typeof x.aff_link === 'string' && parseSourceUpdatedAt(x.update_time) !== null) structured++;
    const id = String(x?.product_id ?? '');
    if (!id) { held.push({id: null, reason: 'MISSING_ID'}); continue; }
