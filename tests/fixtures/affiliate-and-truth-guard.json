@@ -10,6 +10,12 @@
   {"id": "lazada-direct", "merchant": "lazada", "aff_link": "https://s.lazada.vn/s.Fixture", "affiliateEvidence": {"provider": "LAZAFFILIATE", "memberId": "262501305", "issuedLink": "https://s.lazada.vn/s.Fixture"}}
  ],
  "invalid": [
+  {"name": "direct Shopee stays held despite approved domain", "base": 0, "patch": {"merchant": "shopee-direct", "domain": "shopee.vn", "aff_link": "https://go.isclix.com/deep_link/7056405346456083290?url=https%3A%2F%2Fshopee.vn%2Ffixture"}, "reason": "CAMPAIGN_NOT_APPROVED"},
+  {"name": "TikTok Creator stays held despite approved domain", "base": 1, "patch": {"merchant": "tiktok-creator", "domain": "tiktok.com", "aff_link": "https://go.isclix.com/deep_link/7056405346456083290?url=https%3A%2F%2Fwww.tiktok.com%2Ffixture"}, "reason": "CAMPAIGN_NOT_APPROVED"},
+  {"name": "channel and domain disagree", "base": 0, "patch": {"domain": "tiki.vn"}, "reason": "CHANNEL_DOMAIN_MISMATCH"},
+  {"name": "platform cannot override held merchant", "base": 0, "patch": {"platform": "shopee", "merchant": "shopee-direct", "domain": "shopee.vn"}, "reason": "CHANNEL_DECLARATION_MISMATCH"},
+  {"name": "unknown declared channel cannot use domain fallback", "base": 0, "patch": {"merchant": "unknown", "domain": "shopee.vn"}, "reason": "UNKNOWN_CHANNEL"},
+  {"name": "self declared foreign rating source", "base": 0, "patch": {"rating": 4.9, "fieldEvidence": {"rating": {"value": 4.9, "source_url": "https://evil.invalid/made-up", "observed_at": "2026-11-07T10:00:00Z"}}}, "reason": "UNSOURCED_RATING"},
   {"name": "missing affiliate", "base": 0, "patch": {"aff_link": null}, "reason": "MISSING_AFF_LINK"},
   {"name": "bare marketplace", "base": 0, "patch": {"aff_link": "https://shopee.vn/fixture"}, "reason": "UNWRAPPED_AFF_LINK"},
   {"name": "pending AT 143", "base": 0, "patch": {"merchant": "lazada", "aff_link": "https://go.isclix.com/deep_link/7056405346456083290/5087153089503673507?url=https%3A%2F%2Flazada.vn%2Ffixture"}, "reason": "CAMPAIGN_NOT_APPROVED"},

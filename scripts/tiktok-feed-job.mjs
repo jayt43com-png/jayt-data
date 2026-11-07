@@ -63,8 +63,8 @@ export async function runTikTokJob(options = {}, {fetchImpl = (...args) => globa
     const result = parseTikTokRow(row);
     if (result.held) { reasons[result.held] = (reasons[result.held] ?? 0) + 1; continue; }
     const fieldEvidence = Object.fromEntries(['units_sold', 'has_inventory'].map(key => [key,
-     {value: result.record[key], source_url: url.href, observed_at: response.observed_at}]));
-    const guard = guardRecord({...result.record, merchant: 'tiktokshop', aff_link: row.aff_link, fieldEvidence}, {now: now()});
+     {value: result.record[key], source_url: url.href, product_url: row.product_url, observed_at: response.observed_at}]));
+    const guard = guardRecord({...result.record, merchant: 'tiktokshop', product_url: row.product_url, aff_link: row.aff_link, fieldEvidence}, {now: now()});
     if (guard.status === 'HELD') {
      for (const reason of guard.reasons) reasons[reason] = (reasons[reason] ?? 0) + 1;
      continue;

@@ -14,7 +14,7 @@ globalThis.fetch = () => { throw Error('REAL_NETWORK_FORBIDDEN'); };
 const fixture = JSON.parse(await readFile(new URL('./fixtures/affiliate-and-truth-guard.json', import.meta.url), 'utf8'));
 const now = Date.parse(fixture.now), options = {now};
 const good = fixture.valid[0];
-const proof = value => ({value, source_url: 'https://api.accesstrade.vn/v1/datafeeds', observed_at: fixture.now});
+const proof = value => ({value, source_url: 'https://api.accesstrade.vn/v1/datafeeds', product_url: 'https://shopee.vn/fixture', observed_at: fixture.now});
 const noWrite = () => { throw Error('D1_ACCESS_FORBIDDEN'); };
 
 test('five channels pass offline; no metrics or tracking are manufactured', () => {
@@ -22,6 +22,15 @@ test('five channels pass offline; no metrics or tracking are manufactured', () =
  for (const record of fixture.valid) assert.equal(guardRecord(record, options).status, 'AVAILABLE', record.id);
  assert.equal(JSON.stringify(fixture.valid), original);
  for (const channel of Object.values(permissions.channels)) for (const right of ['campaign', 'api', 'link', 'image', 'publication']) assert.ok(channel[right]);
+});
+test('declared held channels cannot inherit a domain approval, with or without campaign IDs', () => {
+ for (const [base, merchant, domain] of [[0, 'shopee-direct', 'shopee.vn'], [1, 'tiktok-creator', 'tiktok.com']]) {
+  const record = {...fixture.valid[base], merchant, domain};
+  assert.ok(guardRecord(record, options).reasons.includes('CAMPAIGN_NOT_APPROVED'));
+  assert.ok(guardRecord({...record, platform: merchant}, options).reasons.includes('CAMPAIGN_NOT_APPROVED'));
+  assert.equal(guardRecord({...record, merchant: undefined, platform: merchant}, options).status, 'HELD');
+ }
+ assert.equal(guardRecord({...fixture.valid[1], platform: 'TikTok Shop', domain: 'tiktok.com'}, options).status, 'AVAILABLE');
 });
 for (const {name, base, patch, reason} of fixture.invalid) test(name, () => {
  const record = {...fixture.valid[base], ...patch}, result = guardRecord(record, options);
@@ -32,12 +41,16 @@ for (const {name, base, patch, reason} of fixture.invalid) test(name, () => {
 test('proof binds the exact value, source and observation clock, including real zero stock', () => {
  for (const [field, value] of [['rating', 4.5], ['reviewCount', 0], ['productSold', 42], ['stock', 0]]) {
   assert.equal(guardRecord({...good, [field]: value, fieldEvidence: {[field]: proof(value)}}, options).status, 'AVAILABLE');
-  for (const patch of [{value: null}, {source_url: null}, {observed_at: '2026-11-08T00:00:00Z'}, {observed_at: '2026-10-01T00:00:00Z'}]) {
+  for (const patch of [{value: null}, {source_url: null}, {product_url: null}, {product_url: 'https://shopee.vn/other'},
+   {source_url: 'https://evil.invalid/made-up'}, {source_url: 'https://api.accesstrade.vn/unknown'},
+   {source_url: 'https://api.accesstrade.vn/v1/datafeeds?domain=tiki.vn'}, {source_url: 'https://shopee.vn/other'},
+   {observed_at: '2026-11-08T00:00:00Z'}, {observed_at: '2026-10-01T00:00:00Z'}]) {
    assert.equal(guardRecord({...good, [field]: value, fieldEvidence: {[field]: {...proof(value), ...patch}}}, options).status, 'HELD');
   }
  }
  assert.ok(guardRecord({...good, rating: 0, fieldEvidence: {rating: proof(0)}}, options).reasons.includes('INVALID_RATING'));
  assert.ok(guardRecord({...good, marketplaceEvidence: {productSold: 30}}, options).reasons.includes('UNSOURCED_SALES'));
+ assert.equal(guardRecord({...good, rating: 4.9, fieldEvidence: {rating: {value: 4.9, source_url: 'https://shopee.vn/fixture', observed_at: fixture.now}}}, options).status, 'AVAILABLE');
 });
 test('only a sourced exact expiry can drive a timer; stale or made-up seconds fail', () => {
  const record = {...good, countdownSeconds: 60, fieldEvidence: {countdownSeconds: {...proof(60), expires_at: '2026-11-07T10:01:00Z', exact: true}}};
@@ -56,7 +69,7 @@ test('go routes resolve to approved JayT links; aliases cannot hide bad links', 
  assert.equal(guardRecord({...fixture.valid[4], affiliateEvidence: null}, options).status, 'HELD');
  const config = structuredClone(permissions);
  config.channels.lazada.campaign = 'APPROVED'; config.channels.lazada.publication = 'ALLOWED_WITH_GUARD';
- const pending = {...good, ...fixture.invalid[2].patch};
+ const pending = {...good, ...fixture.invalid.find(row => row.name === 'pending AT 143').patch};
  assert.equal(guardRecord(pending, {...options, config}).status, 'AVAILABLE');
  assert.equal(guardRecord({...good, status: 'HELD'}, options).status, 'HELD');
 });
@@ -71,7 +84,7 @@ test('deal dry-run gates pending Lazada and foreign publisher before any D1 acce
   assert.equal(result.status, 'HELD'); assert.equal(result.writes, 0);
   assert.equal(result.guard.held[0].reasons[0], 'AFFILIATE_OWNERSHIP_UNVERIFIED');
  }
- const lazada = {...row, domain: 'lazada.vn', cate: 'fixture', aff_link: fixture.invalid[2].patch.aff_link};
+ const lazada = {...row, domain: 'lazada.vn', cate: 'fixture', aff_link: fixture.invalid.find(row => row.name === 'pending AT 143').patch.aff_link};
  const directory = await mkdtemp(join(process.cwd(), '.tmp-truth-'));
  try {
   const categoriesFile = join(directory, 'categories.json'); await writeFile(categoriesFile, '["fixture"]');
@@ -109,7 +122,13 @@ test('TikTok dry-run holds missing affiliate; sourced sales alone do not authori
   const result = await runTikTokJob({dryRun: true, envFile}, {now: () => now, fetchImpl});
   assert.equal(result.accepted, 0); assert.equal(result.reasons.MISSING_AFF_LINK, 1); assert.equal(result.writes, 0);
   row.aff_link = fixture.valid[1].aff_link;
+  const unbound = await runTikTokJob({dryRun: true, envFile}, {now: () => now, fetchImpl});
+  assert.equal(unbound.accepted, 0); assert.equal(unbound.reasons.UNSOURCED_SALES, 1);
+  row.product_url = 'https://www.tiktok.com/fixture';
   assert.equal((await runTikTokJob({dryRun: true, envFile}, {now: () => now, fetchImpl})).accepted, 1);
+  row.product_url = 'https://www.tiktok.com/other';
+  const mismatch = await runTikTokJob({dryRun: true, envFile}, {now: () => now, fetchImpl});
+  assert.equal(mismatch.accepted, 0); assert.equal(mismatch.reasons.AFFILIATE_DESTINATION_MISMATCH, 1);
  } finally { await rm(directory, {recursive: true, force: true}); }
 });
 
