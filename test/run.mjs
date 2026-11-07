@@ -18,10 +18,12 @@ import {testRevenue} from './revenue.mjs';
 import {testHealth} from './health.mjs';
 import {testTelegramDraft} from './telegram-draft.mjs';
 import {testAffiliateReport} from './affiliate-report.mjs';
+import {testDailyFunnel} from './daily-funnel.mjs';
 import {testSourceAudit} from './source-audit.mjs';
 
 // No real transport is available, even if an injection is accidentally omitted.
 globalThis.fetch = () => { throw Error('REAL_NETWORK_FORBIDDEN'); };
+await testDailyFunnel();
 await testSourceAudit();
 await testAffiliateReport();
 await testTelegramDraft();

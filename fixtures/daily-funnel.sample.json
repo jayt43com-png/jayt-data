@@ -1,0 +1,23 @@
+{
+  "schema": "jayt-funnel-input-v1",
+  "articles": [
+    {"utm_campaign": "campaign-1", "utm_content": "post-1"},
+    {"utm_campaign": "campaign-1", "utm_content": "post-2"}
+  ],
+  "click_events": [
+    {"event": "go", "redirected": true, "created_at": "2026-11-06T17:00:00Z", "merchant": "shopee", "industry": "gia-dung", "utm_source": "facebook", "utm_medium": "social", "utm_campaign": "campaign-1", "utm_content": "post-1"},
+    {"event": "go", "redirected": true, "created_at": "2026-11-07T02:00:00Z", "merchant": "shopee", "industry": "gia-dung", "utm_source": "facebook", "utm_medium": "social", "utm_campaign": "campaign-1", "utm_content": "post-1"},
+    {"event": "go", "redirected": true, "created_at": "2026-11-07T02:01:00Z", "merchant": "lazada", "industry": "dien-tu", "utm_source": "zalo", "utm_medium": "social", "utm_campaign": "campaign-1", "utm_content": "post-2"},
+    {"event": "go", "redirected": true, "created_at": "2026-11-07T03:00:00Z", "merchant": "tiktokshop", "industry": "lam-dep", "utm_source": "tiktok", "utm_medium": "social", "utm_campaign": "campaign-1", "utm_content": "post-2"},
+    {"event": "go", "redirected": true, "created_at": "2026-11-07T03:01:00Z", "merchant": "tiki", "industry": "sach", "utm_source": "facebook", "utm_medium": "social", "utm_campaign": "campaign-1", "utm_content": "post-1"}
+  ],
+  "accesstrade": {
+    "schema": "jayt-at-daily-v1", "complete": true, "currency": "VND",
+    "from_day": "2026-11-07", "to_day": "2026-11-07",
+    "rows": [
+      {"day": "2026-11-07", "merchant": "shopee", "industry": "gia-dung", "utm_source": "facebook", "utm_medium": "social", "utm_campaign": "campaign-1", "utm_content": "post-1", "orders": 2, "commission_vnd": "1234.50", "confirmed_orders": 1, "confirmed_commission_vnd": "234.50"},
+      {"day": "2026-11-07", "merchant": "lazada", "industry": "dien-tu", "utm_source": "zalo", "utm_medium": "social", "utm_campaign": "campaign-1", "utm_content": "post-2", "orders": 0, "commission_vnd": 0, "confirmed_orders": 0, "confirmed_commission_vnd": 0},
+      {"day": "2026-11-07", "merchant": "tiki", "orders": 1, "commission_vnd": 500, "confirmed_orders": null, "confirmed_commission_vnd": null}
+    ]
+  }
+}

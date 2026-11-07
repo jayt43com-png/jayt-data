@@ -1,5 +1,26 @@
 # jayt-data
 
+## Phễu doanh thu hằng ngày · V2-227 / AF-04
+
+```powershell
+node scripts/daily-funnel.mjs fixtures/daily-funnel.sample.json 2026-11-07 .tmp-funnel
+node test/daily-funnel.mjs
+```
+
+Lệnh hoàn toàn cục bộ: đọc một JSON, chạy `scripts/daily-funnel.sql` trên SQLite trong bộ nhớ, xuất `<tiền-tố>.md` và `<tiền-tố>.json` cho bảng OPC. Không gọi mạng, không đọc token, không kết nối hay ghi D1. Tham số ngày bắt buộc, tính theo Việt Nam từ 00:00 đến trước 00:00 ngày kế tiếp. Dữ liệu trong fixture là **mẫu giả lập để kiểm thử**, không phải tiền thật. Chạy lại cùng tiền tố thay bảng cùng ngày; bộ lập lịch ngoài repo có thể gọi một lần/ngày với bản xuất cục bộ đã đối soát.
+
+Hợp đồng đầu vào `jayt-funnel-input-v1`:
+
+- `articles`: danh sách mã bài công khai, cặp `utm_campaign=campaign-1..9999`, `utm_content=post-1..9999`. Bộ xuất phải ánh xạ mã biên tập vào đúng UTM của cả hai nguồn trước khi đưa vào báo cáo; không dùng mã khách hoặc mã lần bấm. UTM chưa đăng ký được gom vào “thiếu”.
+- `click_events`: bản xuất bảng click, mỗi dòng là **một** sự kiện; chỉ đếm `event="go"`, `redirected=true`, `created_at` ISO có múi giờ. Các khóa tổng hợp: `merchant`, `industry`, `utm_source`, `utm_medium`, `utm_campaign`, `utm_content`. Đây là lượt chuyển `/go`, không phải người duy nhất hay xác nhận sàn đã ghi nhận affiliate. Không cần mã sự kiện, cookie, địa chỉ IP hay trình duyệt.
+- Nguồn UTM được nhận: `facebook`, `tiktok`, `zalo`, `google`, `instagram`, `telegram`, `direct`, `jayt`; kênh: `social`, `organic`, `cpc`, `referral`, `email`, `none`. Ngành: `dien-tu`, `gia-dung`, `lam-dep`, `thoi-trang`, `sach`, `an-uong`, `du-lich`, `khac`. Giá trị khác giữ “thiếu”, không xuất văn bản tùy ý. Sàn nhận Shopee, TikTok Shop, Lazada, Tiki (mã như fixture).
+- `accesstrade` tùy chọn: bản `jayt-affiliate-report-v1` đã xuất bởi `scripts/affiliate-report.mjs`, hoặc bảng tổng hợp cục bộ `jayt-at-daily-v1` như fixture. Bản sẵn có chỉ có sàn/ngày nên giữ ngành và UTM là “thiếu”; nếu chưa xác nhận đơn vị tiền thì chỉ giữ số đơn, hoa hồng VND là null. Không chạy lệnh kéo mạng để tạo báo cáo trong mục này.
+- Bản chuẩn hóa `jayt-at-daily-v1` cần `complete=true`, `currency="VND"`, `from_day`, `to_day`, `rows`. Mỗi dòng là duy nhất theo ngày và đủ sáu khóa, có `orders`, `commission_vnd`, `confirmed_orders`, `confirmed_commission_vnd`; tiền thiếu được giữ null. Người xuất phải đối soát định nghĩa đơn, trạng thái và khóa nguồn từ AccessTrade; không coi dòng sản phẩm là đơn, không tự suy UTM từ giờ bấm hay tên sản phẩm. Trùng nhóm, tiền sai hoặc bản chưa đầy đủ bị từ chối, chỉ in mã lỗi cố định.
+
+SQL gom riêng hai nguồn trước khi nối theo sáu khóa, tránh nhân tiền do nhiều lượt bấm. Nhóm thiếu khóa chỉ là tổng chưa quy nguồn (`attribution="thiếu"`), không được dùng tính hiệu quả bài. Đơn nằm theo ngày giao dịch; báo cáo không đo đoàn hệ chuyển đổi theo ngày bấm. Không có dòng đơn thì `null` và Markdown ghi “thiếu”; chỉ hiện 0 khi nguồn có dòng tổng hợp 0 rõ ràng. Hoa hồng tổng và hoa hồng xác nhận tách riêng, đều không khẳng định tiền đã nhận. Mã thoát 0 khi xuất thành công (kể cả `MISSING_DATA`), 1 khi đầu vào/ghi file lỗi; OPC phải kiểm `status` và `missing` từng dòng.
+
+Repo hiện **không có schema click-events hay ánh xạ UTM AccessTrade thực tế**. Các bảng trong SQL chỉ là staging trong bộ nhớ; không áp truy vấn này trực tiếp vào D1 thật. Cần bản xuất đúng hợp đồng trên từ nguồn đã xác minh; không bịa schema hoặc khóa nối. Bộ báo cáo chỉ lưu trường tổng hợp theo danh sách cho phép, bỏ thông tin cá nhân ngay trước staging và không ghi lại đầu vào. Không thêm link sang sàn hay thay giao diện.
+
 ## Kiểm nguồn 27 chiến dịch · V2-146
 
 ```powershell
