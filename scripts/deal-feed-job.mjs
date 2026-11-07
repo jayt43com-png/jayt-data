@@ -338,7 +338,9 @@ export async function runDealJob(options, {fetchImpl = (...args) => globalThis.f
   need(['SHORT_PAGE', 'PROVIDER_COUNT_REACHED', 'PAGE_CAP_REACHED'].includes(stop), 'DEAL_FETCH_INCOMPLETE');
   const received_at = iso(now());
   const feed = collectDeals(pages, {domain: options.domain, approvedCategories, previousRows, now: now()});
-  const guard = guardFeed(feed.records, {now: now()});
+  // In deal_feed, merchant is a display/shop name. The validated domain identifies
+  // the channel; keep the original merchant in the records written below.
+  const guard = guardFeed(feed.records.map(r => ({...r, merchant: undefined})), {now: now()});
   if (guard.status === 'HELD') return {status: 'HELD', reason: 'AFFILIATE_AND_TRUTH_GUARD', guard, records: 0, writes: 0};
   if (options.domain === 'tiki.vn') price_check = await verifyTikiDeals(feed, {fetchImpl, now});
   const verification = price_check ? {price_check} : {};

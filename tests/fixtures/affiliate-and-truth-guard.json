@@ -25,6 +25,8 @@
   {"name": "invented sales", "base": 1, "patch": {"productSold": 500}, "reason": "UNSOURCED_SALES"},
   {"name": "null source is not zero stock", "base": 0, "patch": {"stock": 0, "fieldEvidence": {"stock": {"value": null, "source_url": "https://api.accesstrade.vn/v1/datafeeds", "observed_at": "2026-11-07T10:00:00Z"}}}, "reason": "UNSOURCED_STOCK"},
   {"name": "invented timer", "base": 0, "patch": {"countdownSeconds": 60}, "reason": "UNSOURCED_COUNTDOWN"},
+  {"name": "review clock without timezone", "base": 0, "patch": {"reviewCount": 10, "fieldEvidence": {"reviewCount": {"value": 10, "source_url": "https://shopee.vn/fixture", "observed_at": "2026-11-07T10:00:00"}}}, "reason": "UNSOURCED_REVIEWS"},
+  {"name": "countdown expiry without timezone", "base": 0, "patch": {"countdownSeconds": 60, "fieldEvidence": {"countdownSeconds": {"value": 60, "source_url": "https://shopee.vn/fixture", "observed_at": "2026-11-07T10:00:00Z", "expires_at": "2026-11-07T10:01:00", "exact": true}}}, "reason": "UNSOURCED_COUNTDOWN"},
   {"name": "2042 coupon", "base": 0, "patch": {"expires_at": "2042-03-31T00:00:00Z"}, "reason": "SUSPICIOUS_EXPIRY"},
   {"name": "bare source action", "base": 0, "patch": {"publicLinks": {"source": "https://shopee.vn/fixture"}}, "reason": "UNWRAPPED_AFF_LINK"},
   {"name": "unresolved go route", "base": 0, "patch": {"aff_link": null, "goPath": "/go/fixture"}, "reason": "UNVERIFIED_GO_PATH"}

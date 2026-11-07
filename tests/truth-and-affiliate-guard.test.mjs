@@ -32,6 +32,23 @@ test('declared held channels cannot inherit a domain approval, with or without c
  }
  assert.equal(guardRecord({...fixture.valid[1], platform: 'TikTok Shop', domain: 'tiktok.com'}, options).status, 'AVAILABLE');
 });
+
+test('customer platform labels agree with internal merchant keys without bypassing held channels', () => {
+ for (const [index, platform] of [[0, 'Shopee'], [1, 'TikTok Shop'], [2, 'Tiki'], [3, 'CellphoneS'], [4, 'Lazada']]) {
+  const record = {...fixture.valid[index], platform};
+  assert.equal(guardRecord(record, options).status, 'AVAILABLE', platform);
+ }
+ assert.equal(guardRecord({...fixture.valid[2], platform: 'Tiki', merchant: 'tikivn'}, options).status, 'AVAILABLE');
+ assert.ok(guardRecord({...good, platform: 'Shopee', merchant: 'shopee-direct'}, options).reasons.includes('CHANNEL_DECLARATION_MISMATCH'));
+});
+
+test('campaign approval does not grant link permission', () => {
+ for (const link of ['NOT_VERIFIED', 'HELD', undefined]) {
+  const config = structuredClone(permissions);
+  config.channels.shopee.link = link;
+  assert.deepEqual(guardRecord(good, {...options, config}).reasons, ['LINK_NOT_PERMITTED']);
+ }
+});
 for (const {name, base, patch, reason} of fixture.invalid) test(name, () => {
  const record = {...fixture.valid[base], ...patch}, result = guardRecord(record, options);
  assert.equal(result.status, 'HELD');
@@ -57,6 +74,8 @@ test('only a sourced exact expiry can drive a timer; stale or made-up seconds fa
  assert.equal(guardRecord(record, options).status, 'AVAILABLE');
  assert.equal(guardRecord({...record, countdownSeconds: 600}, options).status, 'HELD');
  assert.equal(guardRecord({...good, expires_at: '2026-11-06T00:00:00Z'}, options).reasons[0], 'EXPIRED');
+ const offset = {...proof(60), observed_at: '2026-11-07T17:00:00+07:00', expires_at: '2026-11-07T17:01:00+07:00', exact: true};
+ assert.equal(guardRecord({...good, countdownSeconds: 60, fieldEvidence: {countdownSeconds: offset}}, options).status, 'AVAILABLE');
 });
 test('go routes resolve to approved JayT links; aliases cannot hide bad links', () => {
  const go = {...good, aff_link: null, goPath: '/go/fixture'};
@@ -75,7 +94,7 @@ test('go routes resolve to approved JayT links; aliases cannot hide bad links', 
 });
 
 test('deal dry-run gates pending Lazada and foreign publisher before any D1 access', async () => {
- const row = {domain: 'cellphones.com.vn', product_id: 'fixture', name: 'Sạc dự phòng', price: 100000, discount: 70000, discount_rate: 0.3, status_discount: 1, update_time: '07-11-2026', aff_link: fixture.valid[3].aff_link};
+ const row = {domain: 'cellphones.com.vn', merchant: 'Cửa hàng A', product_id: 'fixture', name: 'Sạc dự phòng', price: 100000, discount: 70000, discount_rate: 0.3, status_discount: 1, update_time: '07-11-2026', aff_link: fixture.valid[3].aff_link};
  const job = {domain: row.domain, pagesOverride: [{rows: [row], evidence: {observed_at: fixture.now}}]};
  const deps = {now: () => now, query: noWrite, fetchImpl: noWrite};
  assert.equal((await runDealJob(job, deps)).status, 'DRY_RUN');
