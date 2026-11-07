@@ -5,7 +5,7 @@ import {DatabaseSync} from 'node:sqlite';
 import {canonicalGroupKey, canonicalIdentity, matchCanonicalProducts} from '../lib/canonical-matcher.mjs';
 import {fairPlatformInterleave, prepareOffer, PLATFORM_TARGETS} from '../lib/fair-ranking.mjs';
 import {packageCatalog, packagePdp, variantKey} from '../lib/pdp-packager.mjs';
-import {multiplatform105, now, counts} from './fixtures/multiplatform-105.mjs';
+import {multiplatform105, overlapping105, now, counts} from './fixtures/multiplatform-105.mjs';
 import {runPartnerOffersJob} from '../scripts/partner-offers-job.mjs';
 import {fixtureHttp} from '../lib/fixture-http.mjs';
 
@@ -38,6 +38,51 @@ test('quota shortages never invent platforms or discard valid offers', () => {
  const tiki = records.filter(row => row.platform === 'tiki');
  assert.equal(fairPlatformInterleave(tiki, {now}).length, 44);
  assert.deepEqual(fairPlatformInterleave([], {now}), []);
+});
+
+test('105 overlapping offers choose quota-aware representatives and keep all price comparisons', async () => {
+ const offers = await overlapping105(), before = structuredClone(offers);
+ const result = packageCatalog(offers, {now}), first = result.ranked.slice(0, 20);
+ assert.equal(offers.length, 105); assert.equal(result.records.length, 105); assert.deepEqual(result.held, []);
+ assert.equal(result.ranked.length, 21); assert.equal(new Set(result.ranked.map(row => row.canonical_group_key)).size, 21);
+ assert.deepEqual(tally(first), {shopee: 6, tiktokshop: 4, lazada: 4, tiki: 3, cellphones: 3});
+ for (const row of [...result.records, ...result.ranked]) {
+  const payload = JSON.parse(row.pdp_payload_json);
+  assert.equal(payload.comparison.length, 5);
+  assert.equal(payload.comparison[0].platform, 'tiki');
+  assert.equal(payload.offer.platform, row.platform); assert.equal(payload.offer.id, row.id);
+  assert.equal(payload.offer.aff_link, row.aff_link);
+  assert.equal(payload.alternatives.length, 3);
+ }
+ assert.deepEqual(offers, before);
+ assert.deepEqual(packageCatalog([...offers].reverse().map(row => ({...row, commission: Infinity})), {now}).ranked
+  .map(row => [row.platform, row.id]), result.ranked.map(row => [row.platform, row.id]));
+ const noShopee = packageCatalog(offers.filter(row => row.platform !== 'shopee'), {now});
+ assert.equal(noShopee.ranked.length, 21);
+ assert.equal(new Set(noShopee.ranked.slice(0, 20).map(row => row.platform)).size, 4);
+ assert.ok(noShopee.ranked.slice(0, 20).filter(row => row.platform === 'tiki').length <= 5);
+});
+
+test('same marketplace id across platforms retains both places and the current offer', () => {
+ const one = {...base, id: '123', name: 'Anker A2147', brand: 'Anker', model: 'A2147'};
+ const two = {...records.find(row => row.platform === 'lazada'), id: '123', name: one.name, brand: one.brand, model: one.model};
+ for (const item of [one, two]) {
+  const payload = JSON.parse(packagePdp(item, {now, records: [one, two, {...item}]}).pdp_payload_json);
+  assert.equal(payload.comparison.length, 2);
+  assert.deepEqual(new Set(payload.comparison.map(row => row.platform)), new Set(['shopee', 'lazada']));
+  assert.equal(payload.offer.platform, item.platform); assert.equal(payload.offer.aff_link, item.aff_link);
+ }
+});
+
+test('complete multiword editions remain distinct even with an identical ISBN', () => {
+ const book = {id: 'book', isbn: '9780306406157', name: 'Book edition second revised'};
+ for (const name of ['Book edition second illustrated', 'Book edition second revised 2024',
+  'Book edition second revised, illustrated', 'Book edition second revised\nillustrated']) {
+  assert.notEqual(canonicalGroupKey(book), canonicalGroupKey({...book, id: 'other', name}));
+ }
+ assert.equal(matchCanonicalProducts([book, {...book, id: 'same'}, {...book, name: 'Book edition second illustrated'}]).length, 2);
+ const vietnamese = {...book, name: 'Sách ấn bản lần hai có sửa đổi'};
+ assert.notEqual(canonicalGroupKey(vietnamese), canonicalGroupKey({...vietnamese, name: 'Sách ấn bản lần hai có minh họa'}));
 });
 
 test('ISBN checksum and brand plus model match; capacity, plugs and editions never share a group', () => {

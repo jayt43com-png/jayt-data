@@ -27,3 +27,16 @@ export async function multiplatform105() {
   ...structuredClone(seeds[platform]), id: platform + '-scenario-' + i, fixtureOnly: true
  })));
 }
+
+// Synthetic overlap stress case: 21 products x 5 platforms, with Tiki cheapest.
+// Reuses issued-link fixture evidence; these prices and identities are test-only.
+export async function overlapping105() {
+ const records = await multiplatform105();
+ const seeds = Object.keys(counts).map(platform => records.find(row => row.platform === platform));
+ return Array.from({length: 21}, (_, i) => seeds.map((seed, p) => ({
+  id: 'overlap-' + i, name: 'Sản phẩm mẫu kiểm thử ' + i, brand: 'TEST', model: 'TEST-' + i,
+  platform: seed.platform, category: 'OFFLINE_TEST', observedPrice: 100000 + p * 10000 + i,
+  observedAt: seed.observedAt || seed.observed_at, aff_link: seed.aff_link,
+  product_url: seed.product_url, affiliateEvidence: structuredClone(seed.affiliateEvidence), fixtureOnly: true
+ }))).flat();
+}
