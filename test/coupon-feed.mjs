@@ -5,7 +5,7 @@ import {randomUUID} from 'node:crypto';
 import {minimum} from '../src/normalize.js';
 import {
  APPROVED_COUPON_MERCHANTS, argumentsFor, collectCoupons, DEFAULT_MERCHANT_ID, fetchCouponPages, parseCouponRow,
- readToken, runCouponJob
+ readToken, runCouponJob as runCouponJobImpl
 } from '../scripts/coupon-job.mjs';
 
 const PUBLISHER_ID = '7056405346456083290';
@@ -39,6 +39,13 @@ function evidence() { return {endpoint: ENDPOINT, observed_at: observedIso}; }
 export async function testCouponFeed() {
  // --- token file: read, never printed, missing file/line both fail closed ---
  const dir = await mkdtemp(new URL('../.tmp-coupon-feed-', import.meta.url));
+ const cachePaths = new WeakMap();
+ let cacheNumber = 0;
+ const runCouponJob = (options, deps) => {
+  const transport = deps.query || deps.fetchImpl;
+  if (!cachePaths.has(transport)) cachePaths.set(transport, dir + '/hash-cache' + '/' + cacheNumber++);
+  return runCouponJobImpl(options, {...deps, stateDir: cachePaths.get(transport)});
+ };
  const envFile = dir + '/env.collector';
  await writeFile(envFile, 'OTHER_VAR=x\nACCESSTRADE_API_TOKEN=secret-token-abc\nTRAILING=y\n');
  assert.equal(await readToken(envFile), 'secret-token-abc');
@@ -392,6 +399,8 @@ export async function testCouponFeed() {
 
  // A run with far fewer coupons than the stored baseline is held, not published.
  sqlite.prepare('UPDATE coupon_feed_runs SET total_rows = 100 WHERE run_id = (SELECT run_id FROM coupon_feed_runs ORDER BY rowid DESC LIMIT 1)').run();
+ // An external database edit invalidates the matching local cache.
+ await rm(cachePaths.get(transport), {recursive: true, force: true});
  const thin = await runCouponJob({...base, execute: true, previousRows: 1}, {now: () => now, env, fetchImpl: transport});
  assert.equal(thin.status, 'HELD'); assert.equal(thin.reason, 'COUPON_ROWS_BELOW_HALF');
  assert.equal(count('coupon_feed_shopee'), 1, 'held run never rotates out the previous current set');

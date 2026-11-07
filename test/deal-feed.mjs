@@ -4,7 +4,7 @@ import {DatabaseSync} from 'node:sqlite';
 import {randomUUID} from 'node:crypto';
 import {
  ALLOWED_DOMAINS, CAMPAIGN_IDS, DOMAIN_POLICIES, MAX_SELECTED, REPAIR_LINKS_SQL, argumentsFor, collectDeals, fetchDealPages, isJaytVertical, parseDealRow, parseSourceUpdatedAt,
- rawGet, readToken, runDealJob, verifyTikiDeals, TIKI_PRICE_CHECK_LIMIT
+ rawGet, readToken, runDealJob as runDealJobImpl, verifyTikiDeals, TIKI_PRICE_CHECK_LIMIT
 } from '../scripts/deal-feed-job.mjs';
 import {collectTikiDealPrice, tikiDealProductApi} from '../src/tiki.js';
 
@@ -59,6 +59,14 @@ const count = (sqlite, table) => sqlite.prepare(`SELECT COUNT(*) n FROM ${table}
 const CELLPHONES_APPROVED = [];
 
 export async function testDealFeed() {
+ const cacheDir = await mkdtemp(new URL('../.tmp-deal-delta-', import.meta.url));
+ const cachePaths = new WeakMap();
+ let cacheNumber = 0;
+ const runDealJob = (options, deps) => {
+  const transport = deps.query || deps.fetchImpl;
+  if (!cachePaths.has(transport)) cachePaths.set(transport, cacheDir + '/' + cacheNumber++);
+  return runDealJobImpl(options, {...deps, stateDir: cachePaths.get(transport)});
+ };
  const schema = await readFile(new URL('../schema.sql', import.meta.url), 'utf8');
 
  // --- parseSourceUpdatedAt: DD-MM-YYYY and DD-MM-YYYYTHH:mm:ss, VN wall clock ---
@@ -323,7 +331,7 @@ export async function testDealFeed() {
   const base = {domain: 'cellphones.com.vn', pagesOverride: [{rows: [cpRow('1'), cpRow('x', {discount: 0, discount_rate: 1})], evidence: evidence()}], previousRows: 2, minFirstRun: 1};
 
   const dry = await runDealJob(base, {now: () => now, env, fetchImpl: transport});
-  assert.equal(dry.status, 'DRY_RUN'); assert.equal(count(sqlite, 'deal_feed'), 0);
+  assert.equal(dry.status, 'DRY_RUN', JSON.stringify(dry)); assert.equal(count(sqlite, 'deal_feed'), 0);
 
   const published = await runDealJob({...base, execute: true}, {now: () => now, env, fetchImpl: transport});
   assert.equal(published.status, 'PUBLISHED');
@@ -333,6 +341,8 @@ export async function testDealFeed() {
 
   // Existing encoded names must be replaced even when the price has not changed.
   sqlite.prepare('UPDATE deal_feed SET name = ?, merchant = ? WHERE product_id = ?').run('Lock&amp;Lock', 'Shop&amp;Shop', '1');
+  // Simulate the operator invalidating cache after an external repair.
+  await rm(cachePaths.get(transport), {recursive: true, force: true});
   const rerun = await runDealJob({...base, pagesOverride: [{rows: [cpRow('1', {name: 'Lock&amp;Lock', merchant: 'Shop&amp;Shop'}), cpRow('x', {discount: 0, discount_rate: 1})], evidence: evidence()}], execute: true}, {now: () => now, env, fetchImpl: transport});
   assert.equal(rerun.status, 'PUBLISHED');
   assert.deepEqual({...sqlite.prepare('SELECT name, merchant FROM deal_feed WHERE product_id = ?').get('1')}, {name: 'Lock&Lock', merchant: 'Shop&Shop'});
@@ -575,5 +585,6 @@ export async function testDealFeed() {
   assert.throws(() => argumentsFor(args), /ARGUMENTS_INVALID/);
  }
 
+ await rm(cacheDir, {recursive: true, force: true});
  console.log('PASS: deal feed (Shopee/CellphoneS/Lazada/Tiki/Con Cung/Klook) — field shapes, >=30% and 72h, shared name/infant formula exclusions, used products held, media/affiliate hosts, per-domain caps (Con Cung/Klook 200), Tiki top-30 API price checks/5% boundary/errors/budget/staging, offline dry-run, isolated upserts/fuses, 403, pagination/rotation, advancing clock, token file never printed, no real network.');
 }

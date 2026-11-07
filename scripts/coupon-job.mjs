@@ -6,6 +6,7 @@ import {get, envelope} from '../src/accesstrade.js';
 import {currentFeedWindow, minimum, route, windowFor} from '../src/normalize.js';
 import {d1Client} from './price-feed-job.mjs';
 import {guardFeed} from '../lib/truth-and-affiliate-guard.mjs';
+import {contentHash, openLocalDelta, publishFeedDelta, priceObservationStatements} from '../lib/local-delta-sync.mjs';
 
 export const ORIGIN = 'https://api.accesstrade.vn';
 export const DEFAULT_MERCHANT_ID = '4742147753565840242'; // Shopee, per V2-47 brief
@@ -201,8 +202,9 @@ export async function auditCouponMerchants(options, {fetchImpl = (...args) => gl
  }
 }
 
-export async function runCouponJob(options, {fetchImpl = (...args) => globalThis.fetch(...args), now = Date.now, env = process.env, query: injectedQuery, waitImpl = wait} = {}) {
+export async function runCouponJob(options, {fetchImpl = (...args) => globalThis.fetch(...args), now = Date.now, env = process.env, query: injectedQuery, stateDir, waitImpl = wait} = {}) {
  if (options.auditMerchants) return auditCouponMerchants(options, {fetchImpl, now, waitImpl});
+ let delta;
  const requested_at = iso(now());
  const progress = {stop: 'NOT_STARTED', page: 0, pages_fetched: 0, unique_rows: 0, provider_count: null};
  try {
@@ -241,12 +243,16 @@ export async function runCouponJob(options, {fetchImpl = (...args) => globalThis
   const raw = new Map(pages.flatMap(p => p.rows.map(r => [String(r.id), r])));
   const guard = guardFeed(feed.records.map(r => ({...r, end_time: raw.get(r.id)?.end_time})), {now: now()});
   if (guard.status === 'HELD') return {status: 'HELD', reason: 'AFFILIATE_AND_TRUTH_GUARD', guard, records: 0, writes: 0};
-  if (!options.execute) return {status: 'DRY_RUN', total_rows: feed.total_rows, records: feed.records.length, held: feed.held.length, duplicates: feed.duplicates.length, observed_at: feed.observed_at, writes: 0};
+  // The 48h display cutoff moves with collection time. Hash the provider's
+  // own expiry instead; refresh the stored cutoff only after it has elapsed.
+  delta = await openLocalDelta({jobName: 'coupon-shopee', scope: env.CLOUDFLARE_DATABASE_ID || '', records: feed.records, stateDir, dryRun: !options.execute, retainMissing: false,
+   hashFor: record => contentHash({...record, expires_at: undefined, provider_end_time: raw.get(record.id)?.end_time, provider_end_date: raw.get(record.id)?.end_date})});
+  if (!options.execute) return {status: 'DRY_RUN', total_rows: feed.total_rows, records: feed.records.length, held: feed.held.length, duplicates: feed.duplicates.length, observed_at: feed.observed_at, writes: 0, changed_records: delta.changed.length};
   const query = injectedQuery || d1Client(env, fetchImpl);
   // Comparing only to the single last run lets a creeping decline (each step
   // just under half of the one before it) pass every time; MAX of the last 7
   // catches that. baseline_rows is an absolute floor no run may go below.
-  const recent = await query('SELECT total_rows, selected_rows FROM coupon_feed_runs ORDER BY rowid DESC LIMIT 7');
+  const recent = delta.recent ? {results: delta.recent} : await query('SELECT total_rows, selected_rows FROM coupon_feed_runs ORDER BY rowid DESC LIMIT 7');
   need(feed.total_rows >= previousRows, 'COUPON_BELOW_BASELINE');
   if (recent.results.length === 0) {
    need(feed.records.length >= (options.minFirstRun ?? MIN_FIRST_RUN_SELECTED_ROWS), 'COUPON_FIRST_RUN_TOO_SMALL');
@@ -255,19 +261,24 @@ export async function runCouponJob(options, {fetchImpl = (...args) => globalThis
    need(feed.total_rows * 2 >= maxTotal, 'COUPON_ROWS_BELOW_HALF');
    need(feed.records.length * 2 >= maxSelected, 'COUPON_SELECTED_ROWS_BELOW_HALF');
   }
-  const runId = randomUUID();
+  const runId = delta.runId || randomUUID();
   let batchCount = 0;
-  for (const batch of batches(feed.records)) {
-   await query('INSERT INTO coupon_feed_stage (run_id, batch_no, payload) VALUES (?, ?, ?)', [runId, batchCount++, JSON.stringify(batch)]);
-  }
-  await query(`INSERT INTO coupon_feed_runs (run_id, requested_at, received_at, observed_at, published_at, total_rows, selected_rows, batches, baseline_rows, min_first_run)
-   VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?)`, [runId, requested_at, received_at, feed.observed_at, iso(now()), feed.total_rows, feed.records.length, batchCount, previousRows, options.minFirstRun ?? MIN_FIRST_RUN_SELECTED_ROWS]);
-  return {status: 'PUBLISHED', total_rows: feed.total_rows, records: feed.records.length, held: feed.held.length, duplicates: feed.duplicates.length, observed_at: feed.observed_at};
+  if (delta.initial) {
+   for (const batch of batches(feed.records)) {
+    await query('INSERT INTO coupon_feed_stage (run_id, batch_no, payload) VALUES (?, ?, ?)', [runId, batchCount++, JSON.stringify(batch)]);
+   }
+   await query(`INSERT INTO coupon_feed_runs (run_id, requested_at, received_at, observed_at, published_at, total_rows, selected_rows, batches, baseline_rows, min_first_run)
+    VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?)`, [runId, requested_at, received_at, feed.observed_at, iso(now()), feed.total_rows, feed.records.length, batchCount, previousRows, options.minFirstRun ?? MIN_FIRST_RUN_SELECTED_ROWS]);
+  } else await publishFeedDelta(delta, query, {kind: 'coupon', runId});
+  for (const statement of priceObservationStatements(delta)) await query(statement.sql, statement.params);
+  await delta.commit([{total_rows: feed.total_rows, selected_rows: feed.records.length}, ...recent.results], runId);
+  return {status: 'PUBLISHED', changed_records: delta.changed.length, removed_records: delta.removed.length, total_rows: feed.total_rows, records: feed.records.length, held: feed.held.length, duplicates: feed.duplicates.length, observed_at: feed.observed_at};
  } catch (error) {
   // Only locally defined codes survive; transport errors can echo the token.
-  const codes = /^(?:COUPON_(?:EMPTY|ROWS_BELOW_HALF|SELECTED_ROWS_BELOW_HALF|BELOW_BASELINE|FIRST_RUN_TOO_SMALL|STAGE_INCOMPLETE|NO_SELECTION|SELECTION_OVERFLOW|ITEM_TOO_LARGE|FETCH_INCOMPLETE)|PREVIOUS_ROWS_INVALID|PUBLISHER_ID_REQUIRED|ACCESSTRADE_ENV_FILE_REQUIRED|ACCESSTRADE_API_TOKEN_MISSING|D1_CONFIG_REQUIRED|D1_REQUEST_FAILED|API_ORIGIN_REJECTED|API_HTTP_OR_CONTENT_TYPE|MAX_BYTES|ENVELOPE_REJECTED|PROVIDER_PAGE_LIMIT_VIOLATION)$/;
+  const codes = /^(?:DELTA_[A-Z_]+|COUPON_(?:EMPTY|ROWS_BELOW_HALF|SELECTED_ROWS_BELOW_HALF|BELOW_BASELINE|FIRST_RUN_TOO_SMALL|STAGE_INCOMPLETE|NO_SELECTION|SELECTION_OVERFLOW|ITEM_TOO_LARGE|FETCH_INCOMPLETE)|PREVIOUS_ROWS_INVALID|PUBLISHER_ID_REQUIRED|ACCESSTRADE_ENV_FILE_REQUIRED|ACCESSTRADE_API_TOKEN_MISSING|D1_CONFIG_REQUIRED|D1_REQUEST_FAILED|API_ORIGIN_REJECTED|API_HTTP_OR_CONTENT_TYPE|MAX_BYTES|ENVELOPE_REJECTED|PROVIDER_PAGE_LIMIT_VIOLATION)$/;
   return {status: 'HELD', reason: codes.test(error?.message || '') ? error.message : 'COUPON_JOB_FAILED', records: 0, ...progress};
  }
+ finally { await delta?.close(); }
 }
 
 export function argumentsFor(args) {
