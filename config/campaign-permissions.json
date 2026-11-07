@@ -2,6 +2,7 @@
  "schema": "jayt-campaign-permissions-v1",
  "basis": "docs-argon/QUY_CHUAN.md (31/10/2026), DATA_C.md CDX-02; Con Cung/Klook retain the existing scripts/deal-feed-job.mjs domain policy",
  "publisherId": "7056405346456083290",
+ "lazada_at_approved": false,
  "channels": {
   "shopee": {"domain": "shopee.vn", "campaignId": "4751584435713464237", "campaign": "APPROVED", "api": "AVAILABLE", "link": "ISSUED_LINK_REQUIRED", "image": "OFFICIAL_FEED_ONLY", "publication": "ALLOWED_WITH_GUARD"},
   "tiktokshop": {"domain": "tiktok.com", "campaignId": "6648523843406889655", "campaign": "APPROVED", "api": "AVAILABLE", "link": "ISSUED_LINK_REQUIRED", "image": "OFFICIAL_FEED_ONLY", "publication": "ALLOWED_WITH_GUARD"},
