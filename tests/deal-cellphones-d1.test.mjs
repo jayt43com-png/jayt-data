@@ -153,11 +153,13 @@ async function enqueue(query, count = 8, text = 'private_parameter') {
  for (let i = 0; i < count; i++) await query('INSERT INTO private_table VALUES (?)', [text + i], 'CATALOG_UPSERT');
 }
 
-for (const failure of [413, 429, 503, 'transport', 'timeout', 'busy']) test('CellphoneS splits failed batches with bounded backoff: ' + failure, async () => {
+for (const failure of [413, 429, 503, 'transport', 'timeout', 'busy', 'D1_TIMEOUT', 'D1_REQUEST_TOO_LARGE']) test('CellphoneS splits failed batches with bounded backoff: ' + failure, async () => {
  const h = await writerHarness((batch, call) => {
   if (call > 1) return ok(batch);
   if (failure === 'transport') throw Error(token);
   if (failure === 'timeout') throw Object.assign(Error(token), {name: 'TimeoutError'});
+  if (failure === 'D1_TIMEOUT') return bad(200, 'time limit exceeded');
+  if (failure === 'D1_REQUEST_TOO_LARGE') return bad(400, 'request too large');
   return bad(failure === 'busy' ? 200 : failure, failure === 'busy' ? 'SQLITE_BUSY ' + token : token);
  });
  try {
@@ -173,8 +175,8 @@ for (const failure of [413, 429, 503, 'transport', 'timeout', 'busy']) test('Cel
  } finally { await h.close(); }
 });
 
-test('CellphoneS stops at three attempts on a failing branch, logging every smaller request', async () => {
- const h = await writerHarness(() => bad(503, token));
+for (const [status, message] of [[503, token], [200, 'time limit exceeded'], [400, 'request too large']]) test('CellphoneS stops at three attempts on a failing branch, logging every smaller request: ' + status, async () => {
+ const h = await writerHarness(() => bad(status, message));
  try {
   await enqueue(h.query);
   await assert.rejects(h.query.flush(), error => {
@@ -186,6 +188,28 @@ test('CellphoneS stops at three attempts on a failing branch, logging every smal
   assert.deepEqual(h.waits, [250, 500]);
   const logs = await h.log();
   assert.deepEqual(logs.map(r => [r.d1_batch_size, r.d1_retries]), [[8, 0], [4, 1], [2, 2]]);
+ } finally { await h.close(); }
+});
+
+for (const status of [200, 400, 413, 503]) test('CellphoneS does not retry a single statement rejected for size: ' + status, async () => {
+ const h = await writerHarness(() => bad(status, 'request too large'));
+ try {
+  await enqueue(h.query, 1);
+  await assert.rejects(h.query.flush(), error => cellphonesD1Diagnostics(error).d1_message === 'D1_REQUEST_TOO_LARGE');
+  assert.equal(h.requests.length, 1); assert.deepEqual(h.waits, []);
+ } finally { await h.close(); }
+});
+
+test('CellphoneS retries a single timed out statement within the attempt limit', async () => {
+ const h = await writerHarness(() => bad(200, 'time limit exceeded'));
+ try {
+  await enqueue(h.query, 1);
+  await assert.rejects(h.query.flush(), error => {
+   const d = cellphonesD1Diagnostics(error);
+   return d.d1_message === 'D1_TIMEOUT' && d.d1_attempts === 3;
+  });
+  assert.deepEqual(h.requests.map(r => r.batch.length), [1, 1, 1]);
+  assert.deepEqual(h.waits, [250, 500]);
  } finally { await h.close(); }
 });
 
