@@ -84,7 +84,11 @@ test('deal job: local history, only real price changes, partial pages preserve o
   changed[0].discount = 300000; changed[0].discount_rate = 0.4;
   changed[1].name += ' tên mới';
   const result = await run(changed); assert.equal(result.status, 'PUBLISHED'); assert.equal(result.changed_records, 2);
-  assert.equal(calls.length, 3); assert.ok(calls.every(sql => !sql.startsWith('SELECT')));
+  // CellphoneS also updates its catalog and appends the changed catalog price.
+  assert.equal(calls.length, 6); assert.ok(calls.every(sql => !sql.startsWith('SELECT')));
+  for (const [table, count] of [['catalog_items', 2], ['deal_feed', 2], ['deal_history', 1], ['price_observations', 1]]) {
+   assert.equal(calls.filter(sql => sql.startsWith('INSERT INTO ' + table + ' (')).length, count);
+  }
   assert.equal(db.prepare('SELECT COUNT(*) n FROM deal_history').get().n, 1001);
   // History may succeed before an upsert fails. Later retries must not duplicate it.
   changed[0].discount = 240000; changed[0].discount_rate = 0.52; clock += 3600000;
@@ -103,7 +107,7 @@ test('deal job: local history, only real price changes, partial pages preserve o
   assert.equal(db.prepare('SELECT COUNT(*) n FROM deal_history').get().n, 1002);
   // A changed listing price/discount with the same sale price is not a new observation.
   calls.length = 0; changed[0].price = 600000; changed[0].discount_rate = 0.6;
-  assert.equal((await run(changed)).changed_records, 1); assert.equal(calls.length, 1);
+  assert.equal((await run(changed)).changed_records, 1); assert.equal(calls.length, 2);
   assert.equal(db.prepare('SELECT COUNT(*) n FROM deal_history').get().n, 1002);
   // Returning to an earlier price must still append exactly one observation.
   changed[0].discount = 300000; changed[0].discount_rate = 0.5; clock += 3600000;

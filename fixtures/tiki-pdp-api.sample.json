@@ -1,0 +1,47 @@
+{
+ "fixtureOnly": true,
+ "notice": "Dữ liệu tổng hợp chỉ để kiểm thử CDX-08. Không phải tác giả, thông số hoặc ưu đãi thật của sản phẩm; cấm công bố.",
+ "now": "2026-11-07T03:00:00Z",
+ "responses": {
+  "https://tiki.vn/api/v2/products/397096?spid=98741": {
+   "status": 200,
+   "headers": {"content-type": "application/json"},
+   "observed_at": "2026-11-07T02:00:00Z",
+   "body": {
+    "id": 397096,
+    "name": "Sách mẫu kiểm thử CDX-08",
+    "authors": [{"id": 1, "name": "Tác giả mẫu kiểm thử"}],
+    "current_seller": {"id": 1, "product_id": 98741, "name": "Nhà bán mẫu kiểm thử", "sku": "TEST-BOOK"},
+    "specifications": [{"name": "Thông tin chung", "attributes": [
+     {"code": "publisher_vn", "name": "Nhà xuất bản", "value": "NXB mẫu kiểm thử"},
+     {"code": "publication_date", "name": "Năm xuất bản", "value": "2025"},
+     {"code": "number_of_page", "name": "Số trang", "value": "120"},
+     {"code": "book_cover", "name": "Loại bìa", "value": "Bìa mềm"},
+     {"code": "isbn13", "name": "ISBN", "value": "9780000000002"}
+    ]}],
+    "images": [{"base_url": "https://example.invalid/test-book-front.jpg"}, {"large_url": "https://example.invalid/test-book-back.jpg"}],
+    "short_description": "<p>Mô tả sách dùng cho kiểm thử, không phải nội dung thật.</p>"
+   }
+  },
+  "https://tiki.vn/api/v2/products/900002?spid=900003": {
+   "status": 200,
+   "headers": {"content-type": "application/json; charset=utf-8"},
+   "observed_at": "2026-11-07T02:00:00Z",
+   "body": {
+    "id": 900002,
+    "name": "Thiết bị mẫu kiểm thử",
+    "current_seller": {"id": 2, "product_id": 900003, "name": "Nhà bán thiết bị mẫu", "sku": "TEST-DEVICE"},
+    "specifications": [{"name": "Thông số", "attributes": [
+     {"code": "power", "name": "Công suất", "value": "30 W"},
+     {"code": "ports", "name": "Cổng kết nối", "value": "USB-C"}
+    ]}],
+    "images": [{"base_url": "https://example.invalid/test-device-front.jpg"}, {"base_url": "https://example.invalid/test-device-side.jpg"}],
+    "description": "<p>Thiết bị chỉ dùng kiểm thử.</p><script>alert('test')</script>"
+   }
+  }
+ },
+ "goRoutes": {
+  "/go/tiki-397096-98741": "https://go.isclix.com/deep_link/7056405346456083290/4348614231480407268?url=https%3A%2F%2Ftiki.vn%2Fsach-canh-chim-kieu-hanh-p397096.html%3Fspid%3D98741"
+ },
+ "items": [{"product_id": "900002", "sourceUrl": "https://tiki.vn/test-device-p900002.html?spid=900003", "aff_link": "https://go.isclix.com/deep_link/7056405346456083290/4348614231480407268?url=https%3A%2F%2Ftiki.vn%2Ftest-device-p900002.html%3Fspid%3D900003"}]
+}

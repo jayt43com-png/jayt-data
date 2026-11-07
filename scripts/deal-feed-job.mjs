@@ -2,7 +2,7 @@ import {readFile} from 'node:fs/promises';
 import {pathToFileURL} from 'node:url';
 import {randomUUID} from 'node:crypto';
 import {envelope} from '../src/accesstrade.js';
-import {d1Client} from './price-feed-job.mjs';
+import {d1Client, d1Diagnostics} from './price-feed-job.mjs';
 import {collectTikiDealPrice, tikiDealProductApi} from '../src/tiki.js';
 import {guardFeed} from '../lib/truth-and-affiliate-guard.mjs';
 import {openLocalDelta, publishFeedDelta, priceObservationStatements} from '../lib/local-delta-sync.mjs';
@@ -270,6 +270,15 @@ async function publishCellphones(feed, options, {query, env, stateDir, now}) {
  const rows = [...feed.records.map(r => ({...r, is_deal: true})), ...feed.references.map(r => ({...r, is_deal: false}))]
   .map(r => ({...r, source_kind: 'ACCESSTRADE_DATAFEED', source_url: r.affiliate_url}));
  const delta = await openLocalDelta({jobName: 'catalog-cellphones.com.vn', scope: env.CLOUDFLARE_DATABASE_ID || '', records: rows, stateDir, dryRun: !options.execute, retainMissing: true});
+ // Keep failure context local to CellphoneS; never log SQL, params or API bodies.
+ let phase = 'BASELINE_READ', statements = 0, requestBytes = 0, parameterCount = 0;
+ const executeQuery = query;
+ query = async (sql, params = []) => {
+  statements++;
+  requestBytes = Buffer.byteLength(JSON.stringify({sql, params}));
+  parameterCount = params.length;
+  return executeQuery(sql, params);
+ };
  try {
   const summary = {total_rows: feed.total_rows, structured_rows: feed.structured_rows, records: feed.records.length, reference_records: feed.references.length, held: feed.held.length, duplicates: feed.duplicates.length, observed_at: feed.observed_at, changed_records: delta.changed.length};
   if (!options.execute) return {status: 'DRY_RUN', ...summary, writes: 0};
@@ -279,6 +288,7 @@ async function publishCellphones(feed, options, {query, env, stateDir, now}) {
   else need(rows.length >= (options.minFirstRun ?? MIN_FIRST_RUN_SELECTED_ROWS), 'DEAL_FIRST_RUN_TOO_SMALL');
   const runId = randomUUID();
   for (const row of delta.changed) {
+   phase = 'CATALOG_UPSERT';
    const id = 'cellphones:' + row.product_id, specs = row.specs ?? parseSpecs(row.name);
    const payload = {id, name: row.name, priceVnd: row.price_vnd, observedAt: row.observed_at, sourceUpdatedAt: row.source_updated_at,
     affiliateUrl: row.affiliate_url, sourceUrl: row.affiliate_url, affiliateVerification: 'STRUCTURE_ONLY_REDIRECT_NOT_CHECKED', referenceOnly: !row.is_deal,
@@ -290,12 +300,21 @@ async function publishCellphones(feed, options, {query, env, stateDir, now}) {
     affiliate_url = excluded.affiliate_url, source_url = excluded.source_url, observed_at = excluded.observed_at,
     updated_at = excluded.updated_at, pdp_payload_json = excluded.pdp_payload_json, specs_json = excluded.specs_json`,
    [id, row.category, row.name, row.price_vnd, row.is_deal ? row.listing_price_vnd : null, row.image, row.affiliate_url, row.affiliate_url, row.observed_at, iso(now()), JSON.stringify(payload), JSON.stringify(specs)]);
-   if (!row.is_deal) await query('DELETE FROM deal_feed WHERE domain = ? AND product_id = ?', [row.domain, row.product_id]);
+   if (!row.is_deal) {
+    phase = 'DEAL_REMOVE';
+    await query('DELETE FROM deal_feed WHERE domain = ? AND product_id = ?', [row.domain, row.product_id]);
+   }
   }
+  phase = 'DEAL_DELTA';
   await publishFeedDelta({...delta, changed: delta.changed.filter(r => r.is_deal)}, query, {kind: 'deal', runId});
+  phase = 'PRICE_OBSERVATION';
   for (const statement of priceObservationStatements(delta, r => 'cellphones:' + r.product_id)) await query(statement.sql, statement.params);
   await delta.commit([{total_rows: feed.total_rows, selected_rows: rows.length}, ...recent], runId);
   return {status: 'PUBLISHED', ...summary};
+ } catch (error) {
+  if (error?.message !== 'D1_REQUEST_FAILED') throw error;
+  return {status: 'HELD', reason: 'D1_REQUEST_FAILED', records: 0, ...d1Diagnostics(error),
+   d1_phase: phase, d1_statements: statements, d1_request_bytes: requestBytes, d1_parameter_count: parameterCount};
  } finally { await delta.close(); }
 }
 
