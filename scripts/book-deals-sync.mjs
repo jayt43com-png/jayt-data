@@ -69,7 +69,7 @@ export async function collectDiscovery(input = {}, {now = Date.now()} = {}) {
   const offers = await runPartnerOffersJob({...bundle, now, http: fixtureHttp(bundle.responses)});
   held.push(...offers.held);
   for (const offer of offers.records) {
-   if (!['highlands', 'thecoffeehouse', 'kimdong'].includes(offer.partner)) continue;
+   if (!['highlands', 'thecoffeehouse', 'phela', 'kimdong'].includes(offer.partner)) continue;
    const campaign = bundle.campaigns.data.find(row => row.id === offer.provenance.campaign_id);
    const source = new URL(offer.provenance.source_url);
    const bucket = offer.partner === 'kimdong' ? 'book_coupons' : 'coffee_offers';

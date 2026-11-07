@@ -58,11 +58,46 @@ chứng redirect. Chứng cứ quá 24 giờ cần kiểm lại. Dữ liệu gi�
 Triển khai sau khi có dữ liệu thật: áp migration `migrations/v2-247-discovery.sql`,
 runner gọi `collectDiscovery` rồi `publishDiscovery(result, D1, {redirectWitnesses})`.
 API nhập chỉ là hàm nội bộ, không mở endpoint ghi công khai; CLI chỉ dry-run.
-Chưa nối lịch chạy máy cũ vì file đó nằm ngoài repo và chưa có nguồn thật.
+V2-246 thêm bộ điều phối cục bộ `feed-jobs.ps1`; lịch máy vận hành bên ngoài repo chưa được thay đổi.
 Worker phục vụ `GET /v1/discovery`, `GET /v1/inventory-health` và
 `GET /go/discovery?id=...`. Triển khai cùng origin hoặc proxy ba route này
 trên host giao diện để giữ đường dẫn tương đối đúng. Chưa sửa giao diện.
 Kho và `/go` kiểm lại nguồn/hạn/affiliate; hết hạn trả 410, không chuyển sàn.
+
+## Bộ điều phối V2-246
+
+```powershell
+./feed-jobs.ps1 -PartnerOffers -BooksTiki
+./feed-jobs.ps1 -Highlands -TheCoffeeHouse -PheLa -KimDong -SamsungStudent -Vexere -BooksTiki -InputFile <discovery.json>
+node --test tests/feed-jobs.test.mjs tests/enrich-tiki-and-partners.test.mjs tests/discovery-feed.test.mjs
+```
+
+Mặc định chỉ dry-run; từng job tắt tới khi có cờ bật. `-PartnerOffers` bật sáu
+đối tác, hoặc bật riêng từng tên như ví dụ. Mutex `Local\JayTFeedJobs` giữ một
+lượt chạy; runner nhận lịch gọi mỗi bốn giờ, mốc 00/04/08/12/16/20 giờ Việt Nam.
+Không cài tác vụ Windows hay đổi lịch bên ngoài repo, không nhận Execute,
+không tải mạng và không cào HTML. Bộ điều phối dùng lại adapter ưu đãi cùng
+`parseTikiDetails` trong luồng sách V2-247 (chung với `enrich-tiki-pdp`).
+Phê La chỉ có bản ghi khi có chiến dịch đã duyệt và link đã cấp trong bản chụp;
+không tự tạo campaign. Samsung Student/Vexere được giữ riêng trong `partnerRecords`.
+
+Đầu vào mặc định vẫn là `state/inbox/discovery.json`, hợp đồng như trên. Đầu ra
+`state/feed-jobs.status.json` gồm `sources` theo từng job và `buckets` theo bốn
+loại cà phê/phim/sách/sự kiện. `fresh_count` là số ứng viên qua bộ kiểm,
+`total_tracked` là số mã khác nhau đã kiểm trong lượt và bản trước; mã sách
+Kim Đồng không tính thành đầu sách. Thiếu nguồn ghi `chưa có nguồn` và `null`,
+không thay bằng số 0. `active_count` luôn `null` vì dry-run chưa công bố;
+không dùng số ứng viên mẫu làm tồn kho thật. JSON giữ cờ `fixtureOnly` và
+`publication`; bảng OPC cần đọc các cờ này. Log nối thêm các sự kiện
+`FEED_SOURCE_STATUS`, `FEED_BUCKET_STATUS`, `FEED_CLEANUP` vào `FEED_JOBS.log`.
+
+Mỗi lượt kiểm lại toàn bộ bản ghi đầu ra trước, kể cả job đang tắt: ưu đãi quá
+hạn nguồn/cửa sổ bảo thủ hoặc quá 48 giờ không được giữ; sách chạm 72 giờ
+không được giữ, API trang chủ kiểm lại khi đọc. Nguồn lỗi vẫn giữ bản cũ còn
+hợp lệ với nguyên giờ nguồn. Dữ liệu mẫu không chuyển vào lượt dữ liệu thật.
+JSON trạng thái được thay nguyên tử sau khi dọn; không xóa hay ghi D1.
+Chỉ kiểm cấu trúc affiliate cục bộ; chưa có chứng cứ tới sàn kèm mã theo dõi
+thì giữ `HELD_REDIRECT_NOT_CHECKED`. Không coi dry-run là dữ liệu sống đã lên web.
 
 JSON trạng thái có bốn loại, `candidate_count` là số mẫu/ứng viên, `active_count`
 chỉ có số khi đọc dữ liệu công bố thật. Chưa xác minh thì null/UNVERIFIED,

@@ -38,9 +38,9 @@ export function discoveryReason(record, now = Date.now()) {
   } else {
    const channel = record.partner_channel;
    const config = channel ? {...permissions, channels: {...permissions.channels, [record.merchant]: channel}} : permissions;
-   if (channel) need(['highlands', 'thecoffeehouse', 'kimdong'].includes(record.merchant) && channel.campaign === 'APPROVED' &&
+   if (channel) need(['highlands', 'thecoffeehouse', 'phela', 'kimdong'].includes(record.merchant) && channel.campaign === 'APPROVED' &&
     channel.publication === 'ALLOWED_WITH_GUARD' && /^\d+$/.test(channel.campaignId) &&
-    hostMatches(https(record.source_url), {highlands: 'highlandscoffee.com.vn', thecoffeehouse: 'thecoffeehouse.com', kimdong: 'nxbkimdong.com.vn'}[record.merchant]), 'PARTNER_CHANNEL_INVALID');
+    hostMatches(https(record.source_url), {highlands: 'highlandscoffee.com.vn', thecoffeehouse: 'thecoffeehouse.com', phela: 'phela.vn', kimdong: 'nxbkimdong.com.vn'}[record.merchant]), 'PARTNER_CHANNEL_INVALID');
    need(guardRecord({merchant: record.merchant, product_id: record.product_id, spid: record.spid, source_url: record.source_url,
     aff_link: record.affiliate_url, affiliateEvidence: record.affiliateEvidence, publicLinks: {source: record.affiliate_url}}, {now, config}).status === 'AVAILABLE', 'AFFILIATE_INVALID');
   }

@@ -1,0 +1,142 @@
+{
+ "schema": "jayt-feed-jobs-v1",
+ "item": "V2-246",
+ "prepared_at": "2026-11-07T17:29:55.881Z",
+ "mode": "DRY_RUN",
+ "writes": 0,
+ "schedule": {
+  "interval_hours": 4,
+  "timezone": "Asia/Ho_Chi_Minh",
+  "hours": [
+   0,
+   4,
+   8,
+   12,
+   16,
+   20
+  ]
+ },
+ "fixtureOnly": false,
+ "publication": "HELD_REDIRECT_NOT_CHECKED",
+ "sources": [
+  {
+   "job": "partner-offers-highlands",
+   "enabled": true,
+   "status": "MISSING_SOURCE",
+   "source_status": "chưa có nguồn",
+   "reason": null,
+   "input_count": null,
+   "fresh_count": null
+  },
+  {
+   "job": "partner-offers-thecoffeehouse",
+   "enabled": true,
+   "status": "MISSING_SOURCE",
+   "source_status": "chưa có nguồn",
+   "reason": null,
+   "input_count": null,
+   "fresh_count": null
+  },
+  {
+   "job": "partner-offers-phela",
+   "enabled": true,
+   "status": "MISSING_SOURCE",
+   "source_status": "chưa có nguồn",
+   "reason": null,
+   "input_count": null,
+   "fresh_count": null
+  },
+  {
+   "job": "partner-offers-kimdong",
+   "enabled": true,
+   "status": "MISSING_SOURCE",
+   "source_status": "chưa có nguồn",
+   "reason": null,
+   "input_count": null,
+   "fresh_count": null
+  },
+  {
+   "job": "partner-offers-samsungstudent",
+   "enabled": true,
+   "status": "MISSING_SOURCE",
+   "source_status": "chưa có nguồn",
+   "reason": null,
+   "input_count": null,
+   "fresh_count": null
+  },
+  {
+   "job": "partner-offers-vexere",
+   "enabled": true,
+   "status": "MISSING_SOURCE",
+   "source_status": "chưa có nguồn",
+   "reason": null,
+   "input_count": null,
+   "fresh_count": null
+  },
+  {
+   "job": "books-tiki",
+   "enabled": true,
+   "status": "MISSING_SOURCE",
+   "source_status": "chưa có nguồn",
+   "input_count": null,
+   "fresh_count": null
+  }
+ ],
+ "buckets": [
+  {
+   "bucket_key": "coffee_offers",
+   "label": "Ưu đãi cà phê",
+   "fresh_count": null,
+   "candidate_count": 0,
+   "total_tracked": null,
+   "active_count": null,
+   "source_status": "chưa có nguồn",
+   "last_observed_at": null
+  },
+  {
+   "bucket_key": "cinema_dn",
+   "label": "Phim",
+   "fresh_count": null,
+   "candidate_count": 0,
+   "total_tracked": null,
+   "active_count": null,
+   "source_status": "chưa có nguồn",
+   "last_observed_at": null
+  },
+  {
+   "bucket_key": "books",
+   "label": "Sách",
+   "fresh_count": null,
+   "candidate_count": 0,
+   "total_tracked": null,
+   "active_count": null,
+   "source_status": "chưa có nguồn",
+   "last_observed_at": null
+  },
+  {
+   "bucket_key": "events_dn",
+   "label": "Sự kiện",
+   "fresh_count": null,
+   "candidate_count": 0,
+   "total_tracked": null,
+   "active_count": null,
+   "source_status": "chưa có nguồn",
+   "last_observed_at": null
+  }
+ ],
+ "records": [],
+ "partnerRecords": [],
+ "held": [],
+ "cleanup": {
+  "removed": []
+ },
+ "honestyGate": {
+  "status": "NO_DATA",
+  "scope": "LOCAL_RECORD_VALIDATION"
+ },
+ "affiliateGate": {
+  "status": "NO_DATA",
+  "scope": "STRUCTURE_ONLY",
+  "redirectVerification": "NOT_CHECKED_OFFLINE"
+ }
+}

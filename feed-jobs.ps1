@@ -1,0 +1,43 @@
+param(
+ [switch]$PartnerOffers,
+ [switch]$Highlands,
+ [switch]$TheCoffeeHouse,
+ [switch]$PheLa,
+ [switch]$KimDong,
+ [switch]$SamsungStudent,
+ [switch]$Vexere,
+ [switch]$BooksTiki,
+ [string]$InputFile,
+ [string]$Now,
+ [string]$StatusFile = 'state/feed-jobs.status.json',
+ [string]$LogFile = 'FEED_JOBS.log',
+ [switch]$DryRun,
+ [switch]$Execute
+)
+$ErrorActionPreference = 'Stop'
+# Invoke every four hours (00, 04, 08, 12, 16, 20 Asia/Ho_Chi_Minh).
+# This repository runner accepts captured API files only, never live execution.
+if ($Execute) { throw 'FEED_JOBS_EXECUTE_FORBIDDEN' }
+$mutex = New-Object System.Threading.Mutex($false, 'Local\JayTFeedJobs')
+$locked = $false
+try {
+ try { $locked = $mutex.WaitOne(0) } catch [System.Threading.AbandonedMutexException] { $locked = $true }
+ if (-not $locked) { throw 'FEED_JOBS_ALREADY_RUNNING' }
+ Push-Location $PSScriptRoot
+ try {
+  $arguments = @((Join-Path $PSScriptRoot 'scripts/feed-jobs.mjs'), '--dry-run', '--status-file', $StatusFile, '--log-file', $LogFile)
+  $partners = @('highlands', 'thecoffeehouse', 'phela', 'kimdong', 'samsungstudent', 'vexere')
+  $enabled = @($Highlands, $TheCoffeeHouse, $PheLa, $KimDong, $SamsungStudent, $Vexere)
+  for ($i = 0; $i -lt $partners.Count; $i++) {
+   if ($PartnerOffers -or $enabled[$i]) { $arguments += @('--job', ('partner-offers-' + $partners[$i])) }
+  }
+  if ($BooksTiki) { $arguments += @('--job', 'books-tiki') }
+  if ($InputFile) { $arguments += @('--input', $InputFile) }
+  if ($Now) { $arguments += @('--now', $Now) }
+  & node @arguments
+  if ($LASTEXITCODE -ne 0) { throw 'FEED_JOBS_FAILED' }
+ } finally { Pop-Location }
+} finally {
+ if ($locked) { $mutex.ReleaseMutex() }
+ $mutex.Dispose()
+}

@@ -9,6 +9,7 @@ export const PARTNER_OFFERS_ENDPOINT = 'https://api.accesstrade.vn/v1/offers_inf
 export const PARTNERS = [
  {key: 'highlands', name: 'Highlands Coffee', match: /highlands/i, category: 'Quán/Địa điểm'},
  {key: 'thecoffeehouse', name: 'The Coffee House', match: /the\s*coffee\s*house/i, category: 'Quán/Địa điểm'},
+ {key: 'phela', name: 'Phê La', match: /ph[êe]\s*la/iu, category: 'Quán/Địa điểm'},
  {key: 'kimdong', name: 'NXB Kim Đồng', match: /kim\s*(?:đồng|dong)/iu, category: 'Sách'},
  {key: 'samsungstudent', name: 'Samsung Student', match: /samsung.*student/i, category: 'Điện tử'},
  {key: 'vexere', name: 'Vexere', match: /vexere/i, category: 'Đi lại'}
