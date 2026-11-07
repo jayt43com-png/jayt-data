@@ -20,6 +20,32 @@ test('30 source excerpts/boundary cases extract exact literal specs with provena
  assert.throws(() => assert.deepEqual(parseSpecs('Apple'), [{label: 'Công nghệ', value: 'MagSafe', source: 'name'}]), assert.AssertionError);
 });
 
+test('wireless charging stays positive while negation spans capability lists and versions', () => {
+ for (const source of ['name', 'description']) {
+  const parse = text => source === 'name' ? parseSpecs(text) : parseSpecs('', text);
+  assert.deepEqual(parse('Sạc không dây 20W MagSafe'), [
+   {label: 'Công suất', value: '20W', source},
+   {label: 'Công nghệ', value: 'MagSafe', source}
+  ]);
+  for (const text of [
+   'Không hỗ trợ PD, QC, MagSafe',
+   'Không hỗ trợ PD 3.0, QC 4.0, MagSafe',
+   'Chưa hỗ trợ PD 3.0, QC, MagSafe',
+   'Without PD 3.0, QC, MagSafe',
+   'Không hỗ trợ sạc nhanh qua các chuẩn kết nối được liệt kê sau: PD 3.0, QC, MagSafe',
+   'Sạc không dây không hỗ trợ PD 3.0, QC, MagSafe'
+  ]) assert.deepEqual(parse(text), [], text);
+  for (const separator of ['. ', '; ', '! ', '? ', '\n', '\r\n']) {
+   assert.deepEqual(parse('Không hỗ trợ PD 3.0, QC' + separator + 'MagSafe'), [
+    {label: 'Công nghệ', value: 'MagSafe', source}
+   ], separator);
+  }
+  assert.deepEqual(parse('20W; không hỗ trợ PD 3.0, QC, MagSafe'), [
+   {label: 'Công suất', value: '20W', source}
+  ]);
+ }
+});
+
 // Offline regression data: same fields/semantics as the provider shape confirmed
 // in test/deal-feed.mjs. Generated IDs/prices are never a captured feed or offers.
 const domain = 'cellphones.com.vn', now = Date.parse('2026-11-07T03:00:00Z');
