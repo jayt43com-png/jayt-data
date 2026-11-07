@@ -2,12 +2,13 @@ import assert from 'node:assert/strict';
 import {test} from 'node:test';
 import {readFile} from 'node:fs/promises';
 import {spawnSync} from 'node:child_process';
-import {PRICE_SCOPE, argumentsFor, collectTikTokShopProducts, parseTikTokShopRow, runTikTokShopFeedJob, validateTikTokShopRecord} from '../scripts/tiktokshop-feed-job.mjs';
+import {PRICE_SCOPE, RANGE_PRICE_SCOPE, argumentsFor, collectTikTokShopProducts, parseTikTokShopRow, runTikTokShopFeedJob, validateTikTokShopRecord} from '../scripts/tiktokshop-feed-job.mjs';
 
-// These are structural regression cases, not a substitute for the missing original captures.
+// Synthetic feed cases plus the historical catalog sample; neither is live redirect evidence.
 globalThis.fetch = () => { throw Error('REAL_NETWORK_FORBIDDEN'); };
 const feedFile = new URL('../fixtures/tiktokshop-product-feeds.sample.json', import.meta.url);
 const feed = JSON.parse(await readFile(feedFile, 'utf8'));
+const sourceSample = JSON.parse((await readFile(new URL('../docs-argon/mau-TikTok_Shop.json', import.meta.url), 'utf8')).replace(/^\uFEFF/, ''));
 const now = Date.parse('2026-11-07T04:00:00Z');
 const parse = patch => parseTikTokShopRow({...feed.data[0], ...patch}, {observedAt: feed.observed_at, now});
 const collect = patch => collectTikTokShopProducts({...feed, ...patch}, {now});
@@ -38,14 +39,15 @@ test('maps exact source price/range, title, shop, image, category and scoped sal
  assert.equal(records[0].sellerName, feed.data[0].shop.name);
  assert.equal(records[0].image, feed.data[0].image_url);
  assert.equal(records[0].category, feed.data[0].category);
- for (const record of records) assert.equal(record.priceScope, PRICE_SCOPE);
+ for (const record of records) assert.equal(record.priceScope, record.priceKind === 'VARIANT_RANGE' ? RANGE_PRICE_SCOPE : PRICE_SCOPE);
  assert.equal(records[0].observedPrice, 99000);
  assert.equal(records[1].observedPrice, 99000);
  assert.equal(records[2].observedPrice, null);
  assert.equal(records[2].priceMin, 99000);
  assert.equal(records[2].priceMax, 120000);
  assert.equal(records[2].priceKind, 'VARIANT_RANGE');
- assert.equal(records[3].priceKind, 'FIXED');
+ assert.equal(records[3].priceKind, 'VARIANT_RANGE');
+ assert.equal(records[7].marketplaceEvidence.productSold, feed.data[7].productSold);
  assert.equal(records[4].marketplaceEvidence.productSold, 50);
  assert.equal(records[5].marketplaceEvidence.productSold, 0);
  assert.equal(records[6].marketplaceEvidence, null);
@@ -56,6 +58,33 @@ test('maps exact source price/range, title, shop, image, category and scoped sal
   assert.equal('countdown' in record, false);
   assert.equal('listingPrice' in record, false);
  }
+});
+
+test('equal range keeps the unselected-variant scope of the real catalog sample', () => {
+ const record = collect().records[3];
+ assert.equal(record.name, sourceSample.name);
+ assert.equal(record.category, sourceSample.category);
+ assert.equal(record.priceMin, sourceSample.priceMin);
+ assert.equal(record.priceMax, sourceSample.priceMax);
+ assert.equal(record.observedPrice, sourceSample.observedPrice);
+ assert.equal(record.priceScope, sourceSample.priceScope);
+ assert.equal(record.marketplaceEvidence, null);
+ for (const patch of [{observedPrice: record.priceMin}, {priceScope: PRICE_SCOPE}, {priceKind: 'FIXED'}]) {
+  assert.equal(validateTikTokShopRecord({...record, ...patch}, {now}).status, 'HELD');
+ }
+});
+
+test('capture time never refreshes either spelling of the source observation time', () => {
+ for (const key of ['observed_at', 'observedAt']) {
+  assert.equal(parse({[key]: sourceSample.observedAt}).held, 'SOURCE_TIME_INVALID');
+  assert.equal(parse({[key]: 'not-a-date'}).held, 'SOURCE_TIME_INVALID');
+  assert.equal(parse({[key]: '2026-11-07T03:30:00Z'}).held, 'SOURCE_TIME_INVALID');
+  const record = parse({[key]: '2026-11-07T02:00:00Z'}).record;
+  assert.equal(record.source_updated_at, '2026-11-07T02:00:00.000Z');
+  assert.equal(record.fieldEvidence['marketplaceEvidence.productSold'].observed_at, record.source_updated_at);
+ }
+ assert.equal(parse({observed_at: '2026-11-07T02:00:00Z', observedAt: '2026-11-07T01:00:00Z'}).record.source_updated_at, '2026-11-07T01:00:00.000Z');
+ assert.equal(parse({observed_at: feed.observed_at, observedAt: sourceSample.observedAt}).held, 'SOURCE_TIME_INVALID');
 });
 
 test('raw commission is separate from public records and never converted to money', () => {

@@ -7,6 +7,7 @@ import {parsePage} from './tiktok-feed-job.mjs';
 
 const ENDPOINT = 'https://api.accesstrade.vn/v1/tiktokshop_product_feeds';
 export const PRICE_SCOPE = 'PRODUCT_FEED_NOT_LIVE_VOUCHER';
+export const RANGE_PRICE_SCOPE = 'CURRENT_SOURCE_RANGE_NOT_SELECTED_VARIANT';
 const integer = value => (typeof value === 'number' || typeof value === 'string' && /^\d+(?:\.0+)?$/.test(value)) && Number.isSafeInteger(Number(value)) && Number(value) >= 0 ? Number(value) : null;
 const text = value => typeof value === 'string' ? value.normalize('NFC').replace(/\s+/g, ' ').trim() : '';
 const positive = value => integer(value) > 0 ? integer(value) : null;
@@ -50,7 +51,9 @@ export function parseTikTokShopRow(row, {observedAt, now = Date.now()} = {}) {
  if (soldValues.some(value => value === null) || new Set(soldValues).size > 1) return reject('SOLD_INVALID');
  const productSold = soldValues[0] ?? null;
  // A row's older source time wins over the file capture time. Never refresh it.
- const source_updated_at = supplied(row.observed_at) ? freshTime(row.observed_at, now) : observed_at;
+ const sourceTimes = [row.observed_at, row.observedAt].filter(supplied).map(value => freshTime(value, now));
+ if (sourceTimes.some(value => !value || Date.parse(value) > Date.parse(observed_at))) return reject('SOURCE_TIME_INVALID');
+ const source_updated_at = sourceTimes.sort()[0] ?? observed_at;
  if (!source_updated_at || Date.parse(source_updated_at) > Date.parse(observed_at)) return reject('SOURCE_TIME_INVALID');
  const fieldEvidence = productSold === null ? {} : {'marketplaceEvidence.productSold': {
   value: productSold, source_url: ENDPOINT, product_url: product.href, observed_at: source_updated_at
@@ -59,8 +62,8 @@ export function parseTikTokShopRow(row, {observedAt, now = Date.now()} = {}) {
   id: 'tiktokshop-' + id, product_id: id, platform: 'tiktokshop', merchant: 'tiktokshop', domain: 'tiktok.com',
   name, shop, sellerName: shop, image: image.href, category, currency: 'VND',
   // A range minimum is not a guaranteed price for the customer's chosen variant.
-  observedPrice: priceMin === priceMax ? priceMin : null, priceMin, priceMax,
-  priceScope: PRICE_SCOPE, priceKind: priceMin === priceMax ? 'FIXED' : 'VARIANT_RANGE',
+  observedPrice: hasRange ? null : fixed, priceMin, priceMax,
+  priceScope: hasRange ? RANGE_PRICE_SCOPE : PRICE_SCOPE, priceKind: hasRange ? 'VARIANT_RANGE' : 'FIXED',
   priceSource: {provider: 'ACCESSTRADE_TIKTOKSHOP_PRODUCT_FEEDS', source_url: ENDPOINT, observed_at, source_updated_at},
   observedAt: observed_at, source_updated_at, product_url: product.href, aff_link, publicLinks: {source: aff_link},
   marketplaceEvidence: productSold === null ? null : {productSold, rating: null, reviewCount: null,
@@ -78,10 +81,11 @@ export function validateTikTokShopRecord(record, {now = Date.now()} = {}) {
  if (record.platform !== 'tiktokshop' || record.currency !== 'VND') reasons.push('NOT_TIKTOKSHOP_VND');
  if (!freshTime(record.observedAt, now) || !freshTime(record.source_updated_at, now) ||
      Date.parse(record.source_updated_at) > Date.parse(record.observedAt)) reasons.push('SOURCE_TIME_INVALID');
- if (record.priceScope !== PRICE_SCOPE) reasons.push('PRICE_SCOPE_INVALID');
+ const isRange = record.priceKind === 'VARIANT_RANGE';
+ if (record.priceScope !== (isRange ? RANGE_PRICE_SCOPE : PRICE_SCOPE)) reasons.push('PRICE_SCOPE_INVALID');
  if (!positive(record.priceMin) || !positive(record.priceMax) || record.priceMin > record.priceMax ||
-     record.priceKind !== (record.priceMin === record.priceMax ? 'FIXED' : 'VARIANT_RANGE') ||
-     record.observedPrice !== (record.priceMin === record.priceMax ? record.priceMin : null)) reasons.push('PRICE_INVALID');
+     !['FIXED', 'VARIANT_RANGE'].includes(record.priceKind) || !isRange && record.priceMin !== record.priceMax ||
+     record.observedPrice !== (isRange ? null : record.priceMin)) reasons.push('PRICE_INVALID');
  if ('commission' in record || 'internal' in record) reasons.push('PUBLIC_COMMISSION_FORBIDDEN');
  return {status: reasons.length ? 'HELD' : 'AVAILABLE', reasons};
 }
