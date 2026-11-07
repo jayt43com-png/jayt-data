@@ -15,7 +15,7 @@ async function harness(count = 12, deals = 8) {
  const stateDir = await mkdtemp(new URL('../.tmp-cellphones-d1-', import.meta.url));
  const env = {CLOUDFLARE_ACCOUNT_ID: 'a'.repeat(32), CLOUDFLARE_DATABASE_ID: '00000000-0000-4000-8000-000000000000', CLOUDFLARE_API_TOKEN_V3: token};
  const rows = dealRows(count).map((r, i) => i < deals ? r : {...r, discount: r.price, discount_rate: 0, status_discount: 0});
- const calls = [], requests = [];
+ const calls = [], requests = [], limits = {statementParams: 100, requestParams: Infinity, singleEnvelope: false};
  let clock = Date.parse(observedAt), fault, afterCommitFault, failureStatus = 403;
  const fetchImpl = async (url, request) => {
   assert.equal(new URL(url).hostname, 'api.cloudflare.com');
@@ -23,6 +23,8 @@ async function harness(count = 12, deals = 8) {
   const payload = JSON.parse(request.body), batch = Array.isArray(payload) ? payload : [payload];
   requests.push({batch, bytes: Buffer.byteLength(request.body)});
   calls.push(...batch.map(q => ({...q, bytes: Buffer.byteLength(JSON.stringify(q))})));
+  if (limits.singleEnvelope && Array.isArray(payload)) return bad(400, 'invalid request envelope', 7400);
+  if (batch.some(q => q.params.length > limits.statementParams) || batch.reduce((n, q) => n + q.params.length, 0) > limits.requestParams) return bad(400, 'too many SQL variables', 7400);
   const failed = batch.find(q => fault?.(q.sql));
   if (failed) return {status: failureStatus, json: async () => ({success: false, errors: [{code: 7500, message: token + failed.sql + JSON.stringify(failed.params)}]})};
   const result = batch.map(({sql, params}) => {
@@ -32,7 +34,7 @@ async function harness(count = 12, deals = 8) {
   if (afterCommitFault?.(batch)) return {status: 503, json: async () => ({success: false, errors: [{code: 7500, message: token}]})};
   return {status: 200, json: async () => ({success: true, result})};
  };
- return {db, rows, calls, requests, stateDir, setFault: (value, status = 403) => { fault = value; failureStatus = status; }, advance: () => { clock += 3600000; },
+ return {db, rows, calls, requests, stateDir, limits, setNow: value => { clock = value; }, setFault: (value, status = 403) => { fault = value; failureStatus = status; }, advance: () => { clock += 3600000; },
   setAfterCommitFault: value => { afterCommitFault = value; },
   run: () => runDealJob({domain: 'cellphones.com.vn', execute: true, minFirstRun: 1,
    pagesOverride: [{rows, evidence: {observed_at: new Date(clock).toISOString()}}]}, {env, fetchImpl, stateDir, now: () => clock,
@@ -148,7 +150,81 @@ async function writerHarness(respond) {
  return {query, requests, waits, log: async () => (await readFile(logFile, 'utf8')).trim().split('\n').map(JSON.parse), close: () => rm(dir, {recursive: true, force: true})};
 }
 const ok = batch => ({status: 200, json: async () => ({success: true, result: batch.map(() => ({success: true, results: []}))})});
-const bad = (status, message) => ({status, json: async () => ({success: false, errors: [{code: 7500, message}]})});
+const bad = (status, message, code = 7500) => ({status, json: async () => ({success: false, errors: [{code, message}]})});
+for (const count of [359, 543]) test(`${count} offline CellphoneS rows publish under D1 parameter limits`, async () => {
+ const h = await harness(count, count);
+ h.limits.requestParams = 100; h.limits.singleEnvelope = count === 543;
+ try {
+  const result = await h.run();
+  assert.equal(result.status, 'PUBLISHED', JSON.stringify(result));
+  for (const table of ['catalog_items', 'deal_feed', 'deal_history', 'price_observations']) assert.equal(h.db.prepare(`SELECT COUNT(*) n FROM ${table}`).get().n, count);
+  assert.ok(h.requests.every(r => r.batch.length <= 8 && r.batch.reduce((n, q) => n + q.params.length, 0) <= 100));
+  h.calls.length = 0; h.advance();
+  assert.equal((await h.run()).changed_records, 0); assert.equal(h.calls.length, 0);
+ } finally { await h.close(); }
+});
+
+test('captured CellphoneS prices and affiliate links survive bounded D1 publication', async () => {
+ const {liveDeals} = JSON.parse(await readFile(new URL('../test/fixtures/commerce-sample.json', import.meta.url), 'utf8'));
+ const source = liveDeals.filter(r => r.domain === 'cellphones.com.vn');
+ assert.ok(source.length > 0);
+ const h = await harness(0, 0);
+ h.setNow(Date.parse(source[0].observedAt)); h.limits.requestParams = 100; h.limits.singleEnvelope = true;
+ h.rows.push(...source.map(r => {
+  const vn = new Date(Date.parse(r.sourceUpdatedAt) + 7 * 3600000).toISOString();
+  return {domain: r.domain, product_id: r.id.slice(r.domain.length + 1), merchant: r.merchant, name: r.name,
+   cate: r.category, price: r.listingPriceVnd, discount: r.priceVnd, discount_rate: r.discountRate / 100,
+   aff_link: r.affiliateUrl, image: r.image, update_time: `${vn.slice(8, 10)}-${vn.slice(5, 7)}-${vn.slice(0, 4)}${vn.slice(10, 19)}`};
+ }));
+ try {
+  const result = await h.run();
+  assert.equal(result.status, 'PUBLISHED', JSON.stringify(result)); assert.equal(result.records, source.length);
+  for (const r of source) {
+   const row = h.db.prepare('SELECT price_vnd, listing_price_vnd, affiliate_url, source_updated_at FROM deal_feed WHERE product_id = ?').get(r.id.slice(r.domain.length + 1));
+   assert.equal(row.price_vnd, r.priceVnd); assert.equal(row.listing_price_vnd, r.listingPriceVnd);
+   assert.equal(row.source_updated_at, r.sourceUpdatedAt);
+   assert.ok(row.affiliate_url.startsWith('https://go.isclix.com/deep_link/7056405346456083290/6259155740535091857?url='));
+   assert.equal(new URL(row.affiliate_url).searchParams.get('url'), new URL(r.affiliateUrl).searchParams.get('url'));
+  }
+ } finally { await h.close(); }
+});
+
+test('HTTP 400 code 7400 falls back to single REST envelopes and remembers the smaller batch', async () => {
+ const h = await writerHarness((batch, call, request) => Array.isArray(JSON.parse(request.body)) ? bad(400, token, 7400) : ok(batch));
+ try {
+  await enqueue(h.query); await h.query.flush();
+  assert.deepEqual(h.requests.map(r => r.batch.length), [8, ...Array(8).fill(1)]);
+  assert.deepEqual(h.requests.slice(1).flatMap(r => r.batch), h.requests[0].batch);
+  const before = h.requests.length;
+  await enqueue(h.query, 2); await h.query.flush();
+  assert.deepEqual(h.requests.slice(before).map(r => r.batch.length), [1, 1]);
+  const logs = await h.log(); assert.equal(logs.length, 1); assert.deepEqual(logs[0].d1_error_codes, [7400]);
+  assert.deepEqual(h.waits, [250]);
+ } finally { await h.close(); }
+});
+
+for (const message of [token, 'syntax error', 'too many SQL variables']) test('HTTP 400 code 7400 stops on a rejected single statement: ' + message.replace(token, 'opaque'), async () => {
+ const h = await writerHarness(() => bad(400, message, 7400));
+ try {
+  await h.query('INSERT INTO private_table VALUES (?)', [token], 'CATALOG_UPSERT');
+  await assert.rejects(h.query.flush(), error => cellphonesD1Diagnostics(error).d1_attempts === 1);
+  assert.equal(h.requests.length, 1); assert.deepEqual(h.waits, []);
+ } finally { await h.close(); }
+});
+
+test('D1 caps each statement at 100 bound parameters before transport', async () => {
+ const h = await writerHarness(ok);
+ try {
+  const sql = n => `INSERT INTO private_table VALUES (${Array(n).fill('?').join(', ')})`;
+  await h.query(sql(100), Array(100).fill(token), 'CATALOG_UPSERT'); await h.query.flush();
+  assert.equal(h.requests.length, 1);
+  await assert.rejects(h.query(sql(101), Array(101).fill(token), 'CATALOG_UPSERT'), error => {
+   const d = cellphonesD1Diagnostics(error);
+   return d.d1_message === 'D1_REQUEST_TOO_LARGE' && d.d1_parameter_count === 101 && d.d1_attempts === 1;
+  });
+  assert.equal(h.requests.length, 1, 'an oversized statement never reaches D1');
+ } finally { await h.close(); }
+});
 async function enqueue(query, count = 8, text = 'private_parameter') {
  for (let i = 0; i < count; i++) await query('INSERT INTO private_table VALUES (?)', [text + i], 'CATALOG_UPSERT');
 }
@@ -178,8 +254,7 @@ for (const failure of [413, 429, 503, 'transport', 'timeout', 'busy', 'D1_TIMEOU
 for (const [status, message] of [[503, token], [200, 'time limit exceeded'], [400, 'request too large']]) test('CellphoneS stops at three attempts on a failing branch, logging every smaller request: ' + status, async () => {
  const h = await writerHarness(() => bad(status, message));
  try {
-  await enqueue(h.query);
-  await assert.rejects(h.query.flush(), error => {
+  await assert.rejects(async () => { await enqueue(h.query); await h.query.flush(); }, error => {
    const d = cellphonesD1Diagnostics(error);
    assert.equal(d.d1_attempts, 3); assert.equal(d.d1_retries, 2); assert.equal(d.d1_batch_size, 2);
    return true;
@@ -225,8 +300,7 @@ test('CellphoneS adaptive retry tree is bounded to seven requests per original b
 for (const [status, message, label] of [[403, 'Forbidden ' + token, 'D1_PERMISSION'], [429, 'daily read quota exceeded ' + token, 'D1_QUOTA_OR_BUDGET'], [200, 'no such table: private_table ' + token, 'D1_SCHEMA_OR_SQL']]) test('CellphoneS does not retry permanent failures: ' + label, async () => {
  const h = await writerHarness(() => bad(status, message));
  try {
-  await enqueue(h.query);
-  await assert.rejects(h.query.flush(), error => cellphonesD1Diagnostics(error).d1_message === label);
+  await assert.rejects(async () => { await enqueue(h.query); await h.query.flush(); }, error => cellphonesD1Diagnostics(error).d1_message === label);
   assert.equal(h.requests.length, 1); assert.deepEqual(h.waits, []);
   assert.equal((await h.log())[0].d1_message, label);
  } finally { await h.close(); }

@@ -1,0 +1,54 @@
+{
+ "schema": "jayt-d5-data-v1",
+ "item": "V2-248",
+ "prepared_at": "2026-11-07T16:59:23.500Z",
+ "mode": "DRY_RUN",
+ "writes": 0,
+ "fixtureOnly": false,
+ "publication": "HELD_REDIRECT_NOT_CHECKED",
+ "status": "MISSING_DATA",
+ "sources": [
+  {
+   "job": "coupon-lazada",
+   "status": "MISSING",
+   "label": "chưa có",
+   "candidates": 0,
+   "rejected": 0,
+   "publication": "HELD_REDIRECT_NOT_CHECKED",
+   "reason": "SOURCE_INPUT_MISSING"
+  },
+  {
+   "job": "coupon-tiktokshop",
+   "status": "MISSING",
+   "label": "chưa có",
+   "candidates": 0,
+   "rejected": 0,
+   "publication": "HELD_REDIRECT_NOT_CHECKED",
+   "reason": "SOURCE_INPUT_MISSING"
+  },
+  {
+   "job": "coupon-freeship",
+   "status": "MISSING",
+   "label": "chưa có",
+   "candidates": 0,
+   "rejected": 0,
+   "publication": "HELD_REDIRECT_NOT_CHECKED",
+   "reason": "SOURCE_INPUT_MISSING"
+  },
+  {
+   "job": "dn-menu-prices",
+   "status": "MISSING",
+   "label": "chưa có",
+   "candidates": 0
+  },
+  {
+   "job": "dn-opening-hours",
+   "status": "MISSING",
+   "label": "chưa có",
+   "candidates": 0
+  }
+ ],
+ "honestyGate": "NO_DATA",
+ "affiliateGate": "NO_DATA",
+ "redirectVerification": "NOT_CHECKED_OFFLINE"
+}

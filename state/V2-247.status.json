@@ -1,0 +1,66 @@
+{
+ "schema": "jayt-discovery-v1",
+ "item": "V2-247",
+ "mode": "DRY_RUN",
+ "prepared_at": "2026-11-07T17:08:23.576Z",
+ "fixtureOnly": false,
+ "publication": "HELD_REDIRECT_NOT_CHECKED",
+ "writes": 0,
+ "buckets": [
+  {
+   "bucket_key": "books",
+   "active_count": null,
+   "candidate_count": 0,
+   "total_tracked": 0,
+   "fresh_24h_count": null,
+   "last_observed_at": null,
+   "min_threshold": 35,
+   "health_state": "UNVERIFIED",
+   "fixtureOnly": false,
+   "publication": "HELD_REDIRECT_NOT_CHECKED"
+  },
+  {
+   "bucket_key": "coffee_offers",
+   "active_count": null,
+   "candidate_count": 0,
+   "total_tracked": 0,
+   "fresh_24h_count": null,
+   "last_observed_at": null,
+   "min_threshold": 5,
+   "health_state": "UNVERIFIED",
+   "fixtureOnly": false,
+   "publication": "HELD_REDIRECT_NOT_CHECKED"
+  },
+  {
+   "bucket_key": "cinema_dn",
+   "active_count": null,
+   "candidate_count": 0,
+   "total_tracked": 0,
+   "fresh_24h_count": null,
+   "last_observed_at": null,
+   "min_threshold": 5,
+   "health_state": "UNVERIFIED",
+   "fixtureOnly": false,
+   "publication": "HELD_REDIRECT_NOT_CHECKED"
+  },
+  {
+   "bucket_key": "events_dn",
+   "active_count": null,
+   "candidate_count": 0,
+   "total_tracked": 0,
+   "fresh_24h_count": null,
+   "last_observed_at": null,
+   "min_threshold": 5,
+   "health_state": "UNVERIFIED",
+   "fixtureOnly": false,
+   "publication": "HELD_REDIRECT_NOT_CHECKED"
+  }
+ ],
+ "honestyGate": {
+  "status": "NO_DATA"
+ },
+ "affiliateGate": {
+  "status": "NO_DATA",
+  "redirectVerification": "NOT_CHECKED_OFFLINE"
+ }
+}

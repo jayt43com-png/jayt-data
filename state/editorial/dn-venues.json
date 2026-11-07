@@ -1,0 +1,16 @@
+{
+ "schema": "jayt-dn-venues-v1",
+ "instructions": "Flash và Tổng Điều Hành nhập giá mỗi người từ menu công khai, không chia giá món nhóm khi chưa rõ khẩu phần. Mỗi giá và lịch giờ cần source_url, observed_at, expires_at. Dùng thời gian ISO có múi giờ. Xem mẫu kiểm thử fixtures/d5-data.sample.json; không sao chép giá hay giờ mẫu vào dữ liệu thật. Thêm các món đang hiển thị khi có danh sách nguồn; hiện repo không chứa explore data hay local-brand-manifest.",
+ "venues": [
+  {
+   "id": "mi-quang-1a",
+   "name": "Mì Quảng 1A",
+   "identity_basis": "docs-argon/SO_Y_TUONG_CHU_TICH.md DN-01 chỉ xác nhận tên quán trên D3, không phải bằng chứng menu hoặc giờ mở cửa",
+   "dishes": [{"id": "mi-quang", "name": "Mì Quảng", "price_per_person": {
+    "min": null, "max": null, "currency": "VND", "unit": "person",
+    "source_url": null, "observed_at": null, "expires_at": null
+   }}],
+   "hours": {"intervals": [], "source_url": null, "observed_at": null, "expires_at": null}
+  }
+ ]
+}

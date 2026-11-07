@@ -1,5 +1,24 @@
 # jayt-data
 
+## Dữ liệu D5 · V2-248 (chỉ dry-run cục bộ)
+
+```powershell
+node scripts/d5-data-job.mjs --dry-run --input fixtures/d5-data.sample.json --now 2026-11-07T10:00:00Z
+node scripts/d5-data-job.mjs --dry-run --status-file state/V2-248.status.json
+node scripts/marketplace-coupon-job.mjs --job coupon-lazada --csv state/inbox/lazaffiliate-coupons.csv --dry-run
+node scripts/marketplace-coupon-job.mjs --job coupon-tiktokshop --feed state/inbox/coupons-accesstrade.json --dry-run
+node scripts/marketplace-coupon-job.mjs --job coupon-freeship --feed state/inbox/coupons-accesstrade.json --csv state/inbox/lazaffiliate-coupons.csv --dry-run
+node --test tests/d5-data.test.mjs
+```
+
+Không có yêu cầu mạng, token, D1 hoặc chế độ Execute. Repo này không chứa `feed-jobs.ps1`; chưa nối lịch chạy bên ngoài repo. Mặc định job D5 đọc hai tệp inbox trên và `state/editorial/dn-venues.json`. Inbox chưa có thì JSON OPC ghi `MISSING_DATA`, từng nguồn ghi `chưa có`; không dùng mẫu để bù vào dữ liệu thật. Mẫu tự dựng luôn `HELD_FIXTURE`. Ứng viên nguồn thật vẫn `HELD_REDIRECT_NOT_CHECKED` tới khi luồng được phép kiểm đích cuối có mã theo dõi. Cổng affiliate cục bộ chỉ kiểm cấu trúc, quyền sở hữu khai báo và đích được mã hóa.
+
+Snapshot Coupon API cần `endpoint` đúng `/v1/offers_informations/coupon?is_next_day_coupon=false`, `observed_at`, `data[]` theo `test/coupon-feed.mjs`. Mỗi mã phải có cửa sổ `start_time/end_time` thật; `YYYY/MM/DD HH:mm` tính UTC+7, ISO cần múi giờ. Giữ hạn thật ở `expires_at`, hạn hiển thị là `stop_display_at = min(expires_at, observed_at + 48 giờ)`. Mã lỗi bị loại riêng từng mã. Lazada AT giữ khóa chờ duyệt; LazAffiliate dùng member `262501305` và link đã cấp. Product feed TikTok Shop của V2-222 không phải nguồn mã; cần snapshot Coupon API có mã hoặc nguồn coupon được xác nhận, không suy mã từ sản phẩm.
+
+CSV coupon là bảng trao đổi chuẩn hóa, **chưa phải schema xuất cổng LazAffiliate đã xác nhận**. Cột bắt buộc: `id,code,title,source_url,member_id,aff_link,observed_at,start_time,end_time`; tùy chọn `description,discount_value,discount_percentage,minimum_spend,max_value,shop_id,fixture_only`. Không biến CSV sản phẩm thành coupon. Người xuất cần đối chiếu từng mã, điều kiện và hạn từ nguồn trước khi đặt vào inbox.
+
+Flash và Tổng Điều Hành nhập menu công khai vào bảng biên tập. Giá phải là VND/người với `min/max`, không suy khẩu phần từ giá món nhóm. Giá và giờ có bộ `source_url,observed_at,expires_at` độc lập; quá hạn hoặc quá 90 ngày không kiểm thì ẩn trường đó. Lịch giờ dùng `intervals[]` gồm `days` (0 = Chủ nhật), `open/close` dạng `HH:mm`, `closes_next_day` boolean rõ ràng; ca 24 giờ dùng hai giờ bằng nhau và `true`. `openLate` nghĩa là lịch hôm nay có mở sau 21:00, `openNight` sau 23:00; `isOpen/closesAt` kiểm cả ca qua đêm từ hôm trước theo giờ Việt Nam. `closeTime` lấy ca đang mở, nếu chưa mở lấy ca đóng muộn nhất hôm nay. Thiếu nguồn trả `null` và trạng thái `MISSING`; bên đọc ẩn riêng giá hoặc bộ lọc giờ, giữ các hành động sẵn có.
+
 ## Phễu doanh thu hằng ngày · V2-227 / AF-04
 
 ```powershell

@@ -1,0 +1,207 @@
+{
+ "fixtureOnly": true,
+ "fixtureNote": "Mẫu tự dựng V2-248, không phải coupon thật, menu thật hoặc giờ quán thật. Các mã, giá, URL và thời gian chỉ để kiểm thử cục bộ; không xuất bản. Coupon API theo cấu trúc test/coupon-feed.mjs; CSV là bảng trao đổi chuẩn hóa, chưa xác nhận schema xuất portal. Product feed V2-222 không chứng minh mã coupon.",
+ "accessTrade": {
+  "fixtureOnly": true,
+  "observed_at": "2026-11-07T10:00:00Z",
+  "endpoint": "https://api.accesstrade.vn/v1/offers_informations/coupon?is_next_day_coupon=false",
+  "success": true,
+  "data": [
+   {
+    "id": "TIKTOK",
+    "merchant": "tiktokshop",
+    "status": 1,
+    "campaign_id": "6648523843406889655",
+    "name": "Giảm 20K mã mẫu kiểm thử",
+    "content": "Đơn từ 100K",
+    "link": "https://tiktok.com/fixture-only",
+    "aff_link": "https://go.isclix.com/deep_link/7056405346456083290/6648523843406889655?url=https%3A%2F%2Ftiktok.com%2Ffixture-only",
+    "start_time": "2026/11/07 00:00",
+    "end_time": "2026/11/08 23:59",
+    "discount_value": 20000,
+    "coupons": [
+     {
+      "coupon_code": "TESTONLY_TIKTOK"
+     }
+    ]
+   },
+   {
+    "id": "SHIP",
+    "merchant": "shopee",
+    "status": 1,
+    "campaign_id": "4751584435713464237",
+    "name": "Freeship mẫu kiểm thử",
+    "content": "Đơn từ 100K",
+    "link": "https://shopee.vn/fixture-only",
+    "aff_link": "https://go.isclix.com/deep_link/7056405346456083290/4751584435713464237?url=https%3A%2F%2Fshopee.vn%2Ffixture-only",
+    "start_time": "2026/11/07 00:00",
+    "end_time": "2026/11/08 23:59",
+    "discount_value": 0,
+    "coupons": [
+     {
+      "coupon_code": "TESTONLY_SHIP"
+     }
+    ]
+   },
+   {
+    "id": "TKSHIP",
+    "merchant": "tiktokshop",
+    "status": 1,
+    "campaign_id": "6648523843406889655",
+    "name": "Miễn phí vận chuyển mẫu kiểm thử",
+    "content": "Đơn từ 100K",
+    "link": "https://tiktok.com/fixture-only",
+    "aff_link": "https://go.isclix.com/deep_link/7056405346456083290/6648523843406889655?url=https%3A%2F%2Ftiktok.com%2Ffixture-only",
+    "start_time": "2026/11/07 00:00",
+    "end_time": "2026/11/08 23:59",
+    "discount_value": 0,
+    "coupons": [
+     {
+      "coupon_code": "TESTONLY_TKSHIP"
+     }
+    ]
+   },
+   {
+    "id": "LZPENDING",
+    "merchant": "lazada",
+    "status": 1,
+    "campaign_id": "5087153089503673507",
+    "name": "Giảm 20K mã mẫu kiểm thử",
+    "content": "Đơn từ 100K",
+    "link": "https://lazada.vn/fixture-only",
+    "aff_link": "https://go.isclix.com/deep_link/7056405346456083290/5087153089503673507?url=https%3A%2F%2Flazada.vn%2Ffixture-only",
+    "start_time": "2026/11/07 00:00",
+    "end_time": "2026/11/08 23:59",
+    "discount_value": 20000,
+    "coupons": [
+     {
+      "coupon_code": "TESTONLY_LZPENDING"
+     }
+    ]
+   },
+   {
+    "id": "BADPERCENT",
+    "merchant": "tiktokshop",
+    "status": 1,
+    "campaign_id": "6648523843406889655",
+    "name": "Giảm 20K mã mẫu kiểm thử",
+    "content": "Đơn từ 100K",
+    "link": "https://tiktok.com/fixture-only",
+    "aff_link": "https://go.isclix.com/deep_link/7056405346456083290/6648523843406889655?url=https%3A%2F%2Ftiktok.com%2Ffixture-only",
+    "start_time": "2026/11/07 00:00",
+    "end_time": "2026/11/08 23:59",
+    "discount_value": 20000,
+    "coupons": [
+     {
+      "coupon_code": "TESTONLY_BADPERCENT"
+     }
+    ],
+    "discount_percentage": 120
+   },
+   {
+    "id": "EXPIRED",
+    "merchant": "tiktokshop",
+    "status": 1,
+    "campaign_id": "6648523843406889655",
+    "name": "Giảm 20K mã mẫu kiểm thử",
+    "content": "Đơn từ 100K",
+    "link": "https://tiktok.com/fixture-only",
+    "aff_link": "https://go.isclix.com/deep_link/7056405346456083290/6648523843406889655?url=https%3A%2F%2Ftiktok.com%2Ffixture-only",
+    "start_time": "2026/11/07 00:00",
+    "end_time": "2026/11/07 16:00",
+    "discount_value": 20000,
+    "coupons": [
+     {
+      "coupon_code": "TESTONLY_EXPIRED"
+     }
+    ]
+   },
+   {
+    "id": "FAR",
+    "merchant": "tiktokshop",
+    "status": 1,
+    "campaign_id": "6648523843406889655",
+    "name": "Giảm 20K mã mẫu kiểm thử",
+    "content": "Đơn từ 100K",
+    "link": "https://tiktok.com/fixture-only",
+    "aff_link": "https://go.isclix.com/deep_link/7056405346456083290/6648523843406889655?url=https%3A%2F%2Ftiktok.com%2Ffixture-only",
+    "start_time": "2026/11/07 00:00",
+    "end_time": "2042/01/01 00:00",
+    "discount_value": 20000,
+    "coupons": [
+     {
+      "coupon_code": "TESTONLY_FAR"
+     }
+    ]
+   },
+   {
+    "id": "MULTI",
+    "merchant": "tiktokshop",
+    "status": 1,
+    "campaign_id": "6648523843406889655",
+    "name": "Giảm 20K mã mẫu kiểm thử",
+    "content": "Đơn từ 100K",
+    "link": "https://tiktok.com/fixture-only",
+    "aff_link": "https://go.isclix.com/deep_link/7056405346456083290/6648523843406889655?url=https%3A%2F%2Ftiktok.com%2Ffixture-only",
+    "start_time": "2026/11/07 00:00",
+    "end_time": "2026/11/08 23:59",
+    "discount_value": 20000,
+    "coupons": [
+     {
+      "coupon_code": "TESTONLY_GOOD"
+     },
+     {
+      "coupon_code": "TESTONLY_BAD",
+      "discount_percentage": 101
+     }
+    ]
+   }
+  ]
+ },
+ "lazAffiliateCsv": "id,code,title,source_url,member_id,aff_link,observed_at,start_time,end_time,discount_value,fixture_only\nLZTEST,TESTONLY_LAZADA,Giảm 20K mẫu kiểm thử,https://www.lazada.vn/fixture-only,262501305,https://s.lazada.vn/s.TESTONLY,2026-11-07T10:00:00Z,2026/11/07 00:00,2026/11/08 23:59,20000,true\n",
+ "venues": {
+  "fixtureOnly": true,
+  "venues": [
+   {
+    "id": "fixture-venue",
+    "name": "Quán mẫu kiểm thử",
+    "dishes": [
+     {
+      "id": "fixture-mi-quang",
+      "name": "Mì Quảng mẫu",
+      "price_per_person": {
+       "min": 35000,
+       "max": 45000,
+       "currency": "VND",
+       "unit": "person",
+       "source_url": "https://example.invalid/fixture-only-menu",
+       "observed_at": "2026-11-07T10:00:00Z",
+       "expires_at": "2026-11-08T10:00:00Z"
+      }
+     }
+    ],
+    "hours": {
+     "source_url": "https://example.invalid/fixture-only-menu",
+     "observed_at": "2026-11-07T10:00:00Z",
+     "expires_at": "2026-11-08T10:00:00Z",
+     "intervals": [
+      {
+       "days": [
+        0,
+        1,
+        2,
+        3,
+        4,
+        5,
+        6
+       ],
+       "open": "17:00",
+       "close": "02:00",
+       "closes_next_day": true
+      }
+     ]
+    }
+   }
+  ]
+ }
+}

@@ -1,0 +1,12 @@
+{
+ "schema": "jayt-discovery-manual-v1",
+ "records": [],
+ "instructions": "Flash và Tổng Điều Hành nhập bản ghi sau khi kiểm nguồn. Không tự gia hạn lịch định kỳ. Xem docs/discovery-feed.md.",
+ "cinema_review_queue": [
+  {"cinema": "cgv", "official_domain": "cgv.vn", "status": "DRAFT"},
+  {"cinema": "galaxy", "official_domain": "galaxycine.vn", "status": "DRAFT"},
+  {"cinema": "metiz", "official_domain": "metiz.vn", "status": "DRAFT"},
+  {"cinema": "lotte", "official_domain": "lottecinemavn.com", "status": "DRAFT"},
+  {"cinema": "starlight", "official_domain": "starlight.vn", "status": "DRAFT"}
+ ]
+}

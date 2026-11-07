@@ -52,7 +52,7 @@ export function expireWalletOffers(record, {now = Date.now()} = {}) {
 }
 
 // RFC 4180 parser for a documented local interchange layout, not a guessed portal layout.
-export function parseLazAffiliateCsv(input) {
+export function parseLazAffiliateCsv(input, {requiredHeaders} = {}) {
  const rows = [];
  let cells = [], field = '', state = 'start';
  input = input.replace(/^\uFEFF/, '');
@@ -74,7 +74,7 @@ export function parseLazAffiliateCsv(input) {
  if (field !== '' || cells.length) { cells.push(field); rows.push(cells); }
  const [rawHeaders, ...body] = rows;
  const headers = rawHeaders?.map(value => value.trim().toLowerCase());
- const required = ['product_id', 'product_url', 'name', 'price', 'currency', 'image', 'member_id', 'aff_link', 'observed_at'];
+ const required = requiredHeaders ?? ['product_id', 'product_url', 'name', 'price', 'currency', 'image', 'member_id', 'aff_link', 'observed_at'];
  if (!headers || new Set(headers).size !== headers.length || required.some(key => !headers.includes(key))) throw Error('LAZAFFILIATE_CSV_HEADER_INVALID');
  return body.map(cells => {
   if (cells.length !== headers.length) return null;

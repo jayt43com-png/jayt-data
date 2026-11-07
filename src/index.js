@@ -3,6 +3,7 @@ import {normalize} from './normalize.js';
 import {saveFailure, saveSnapshot} from './fuse.js';
 import {runTikiPrices} from './tiki.js';
 import {guardFeed} from '../lib/truth-and-affiliate-guard.mjs';
+import {discoveryFetch} from './discovery.js';
 
 export async function runAllScheduled(env, options = {}) {
  // Independent pipelines: a voucher failure cannot suppress Tiki collection.
@@ -40,7 +41,11 @@ export default {
  scheduled(_event, env, ctx) {
   ctx.waitUntil(runAllScheduled(env));
  },
- fetch() {
+ async fetch(request, env) {
+  if (request) {
+   const discovery = await discoveryFetch(request, env || {});
+   if (discovery) return discovery;
+  }
   return new Response('Not found', {status:404, headers:{'Cache-Control':'no-store', 'Content-Type':'text/plain; charset=utf-8'}});
  }
 };
