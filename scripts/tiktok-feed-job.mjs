@@ -1,5 +1,6 @@
 import {pathToFileURL} from 'node:url';
 import {ORIGIN, rawGet, readToken} from './deal-feed-job.mjs';
+import {guardRecord} from '../lib/truth-and-affiliate-guard.mjs';
 
 export const MAX_PAGES = 20;
 const need = (condition, code) => { if (!condition) throw Error(code); };
@@ -61,6 +62,13 @@ export async function runTikTokJob(options = {}, {fetchImpl = (...args) => globa
     scanned++;
     const result = parseTikTokRow(row);
     if (result.held) { reasons[result.held] = (reasons[result.held] ?? 0) + 1; continue; }
+    const fieldEvidence = Object.fromEntries(['units_sold', 'has_inventory'].map(key => [key,
+     {value: result.record[key], source_url: url.href, observed_at: response.observed_at}]));
+    const guard = guardRecord({...result.record, merchant: 'tiktokshop', aff_link: row.aff_link, fieldEvidence}, {now: now()});
+    if (guard.status === 'HELD') {
+     for (const reason of guard.reasons) reasons[reason] = (reasons[reason] ?? 0) + 1;
+     continue;
+    }
     accepted++;
     if (result.record.original_price !== null) comparable++;
     if (result.record.source_price_lower) lower++;

@@ -13,7 +13,7 @@ function row(id = '1', overrides = {}) {
  return {domain: 'shopee.vn', product_id: id, shop_id: 778899, shop_name: 'Shop mẫu',
   name: 'Sạc dự phòng mẫu', price: 150000, discount: 0, discount_rate: 1, cate: '',
   image: 'https://cf.shopee.vn/mau-' + id + '.jpg', url,
-  aff_link: 'https://go.isclix.com/deep_link/123abc?url=' + encodeURIComponent(url),
+  aff_link: 'https://go.isclix.com/deep_link/7056405346456083290?url=' + encodeURIComponent(url),
   update_time: '01-11-2026T09:00:00', ...overrides};
 }
 // Real datafeed shape: empty shop_id, numeric product URL and source deep link.
@@ -21,7 +21,7 @@ function row(id = '1', overrides = {}) {
 function sourceRow(shop, item, overrides = {}) {
  const url = 'https://shopee.vn/product/' + shop + '/' + item;
  return row(String(item), {shop_id: '', url,
-  aff_link: 'https://go.isclix.com/deep_link/123abc?url=' + encodeURIComponent(url), ...overrides});
+  aff_link: 'https://go.isclix.com/deep_link/7056405346456083290?url=' + encodeURIComponent(url), ...overrides});
 }
 function page(rows, n = 1, time = observed) {
  return {page: n, rows, evidence: {endpoint: 'https://api.accesstrade.vn/v1/datafeeds?domain=shopee.vn&limit=50&page=' + n, observed_at: time}};
@@ -82,7 +82,7 @@ export async function testShopeeShopItems() {
    [{price: 0}, 'PRICE_INVALID'], [{price: true}, 'PRICE_INVALID'], [{price: '1e5'}, 'PRICE_INVALID'],
    [{name: '<b></b>'}, 'NAME_REQUIRED'], [{shop_name: ''}, 'NAME_REQUIRED'],
    [{image: 'http://cf.shopee.vn/x'}, 'IMAGE_INVALID'], [{url: 'https://lazada.vn/x'}, 'SOURCE_URL_INVALID'],
-   [{aff_link: row().aff_link.replace('/123abc?', '/123abc/456?')}, 'AFFILIATE_LINK_INVALID'],
+   [{aff_link: row().aff_link.replace('/7056405346456083290?', '/7056405346456083290/456?')}, 'AFFILIATE_LINK_INVALID'],
    [{aff_link: row().aff_link + '&url=https://shopee.vn/x'}, 'AFFILIATE_LINK_INVALID'],
    [{aff_link: row().aff_link + '&token=x'}, 'AFFILIATE_LINK_INVALID'],
    [{aff_link: row().aff_link.replace('go.isclix.com', 'go.isclix.com.evil.test')}, 'AFFILIATE_LINK_INVALID'],

@@ -1,0 +1,26 @@
+{
+ "synthetic": true,
+ "note": "Offline test cases only; synthetic product paths and metrics are never published.",
+ "now": "2026-11-07T10:00:00Z",
+ "valid": [
+  {"id": "shopee", "merchant": "shopee", "aff_link": "https://go.isclix.com/deep_link/7056405346456083290/4751584435713464237?url=https%3A%2F%2Fshopee.vn%2Ffixture", "rating": null, "stock": null},
+  {"id": "tiktok", "merchant": "tiktokshop", "aff_link": "https://go.isclix.com/deep_link/7056405346456083290/6648523843406889655?url=https%3A%2F%2Fwww.tiktok.com%2Ffixture"},
+  {"id": "tiki", "merchant": "tiki", "aff_link": "https://go.isclix.com/deep_link/7056405346456083290/4348614231480407268?url=https%3A%2F%2Ftiki.vn%2Ffixture", "listingPrice": 100000, "salePrice": 80000, "discountRate": 20},
+  {"id": "cellphones", "merchant": "cellphones", "aff_link": "https://go.isclix.com/deep_link/7056405346456083290/6259155740535091857?url=https%3A%2F%2Fcellphones.com.vn%2Ffixture"},
+  {"id": "lazada-direct", "merchant": "lazada", "aff_link": "https://s.lazada.vn/s.Fixture", "affiliateEvidence": {"provider": "LAZAFFILIATE", "memberId": "262501305", "issuedLink": "https://s.lazada.vn/s.Fixture"}}
+ ],
+ "invalid": [
+  {"name": "missing affiliate", "base": 0, "patch": {"aff_link": null}, "reason": "MISSING_AFF_LINK"},
+  {"name": "bare marketplace", "base": 0, "patch": {"aff_link": "https://shopee.vn/fixture"}, "reason": "UNWRAPPED_AFF_LINK"},
+  {"name": "pending AT 143", "base": 0, "patch": {"merchant": "lazada", "aff_link": "https://go.isclix.com/deep_link/7056405346456083290/5087153089503673507?url=https%3A%2F%2Flazada.vn%2Ffixture"}, "reason": "CAMPAIGN_NOT_APPROVED"},
+  {"name": "fake discount", "base": 2, "patch": {"salePrice": 100000}, "reason": "FAKE_DISCOUNT_STRIPPED"},
+  {"name": "invented zero stars", "base": 0, "patch": {"rating": 0}, "reason": "UNSOURCED_RATING"},
+  {"name": "invented reviews", "base": 0, "patch": {"reviewCount": 100}, "reason": "UNSOURCED_REVIEWS"},
+  {"name": "invented sales", "base": 1, "patch": {"productSold": 500}, "reason": "UNSOURCED_SALES"},
+  {"name": "null source is not zero stock", "base": 0, "patch": {"stock": 0, "fieldEvidence": {"stock": {"value": null, "source_url": "https://api.accesstrade.vn/v1/datafeeds", "observed_at": "2026-11-07T10:00:00Z"}}}, "reason": "UNSOURCED_STOCK"},
+  {"name": "invented timer", "base": 0, "patch": {"countdownSeconds": 60}, "reason": "UNSOURCED_COUNTDOWN"},
+  {"name": "2042 coupon", "base": 0, "patch": {"expires_at": "2042-03-31T00:00:00Z"}, "reason": "SUSPICIOUS_EXPIRY"},
+  {"name": "bare source action", "base": 0, "patch": {"publicLinks": {"source": "https://shopee.vn/fixture"}}, "reason": "UNWRAPPED_AFF_LINK"},
+  {"name": "unresolved go route", "base": 0, "patch": {"aff_link": null, "goPath": "/go/fixture"}, "reason": "UNVERIFIED_GO_PATH"}
+ ]
+}

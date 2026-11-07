@@ -10,7 +10,7 @@ import {collectTikiDealPrice, tikiDealProductApi} from '../src/tiki.js';
 
 const DOMAIN = 'shopee.vn';
 function fixtureTikiId(id) { return String(100000 + [...String(id)].reduce((n, c) => (n * 31 + c.charCodeAt(0)) >>> 0, 0)); }
-function aff(id, host = 'shopee.vn') { return 'https://go.isclix.com/deep_link/123456/' + (CAMPAIGN_IDS[host.replace(/^www\./, '')] || '987654321') + '?url=' + encodeURIComponent('https://' + host + (['tiki.vn', 'www.tiki.vn'].includes(host) ? '/synthetic-p' + fixtureTikiId(id) + '.html?spid=201' : '/sp-' + id)); }
+function aff(id, host = 'shopee.vn') { return 'https://go.isclix.com/deep_link/7056405346456083290/' + (CAMPAIGN_IDS[host.replace(/^www\./, '')] || '987654321') + '?url=' + encodeURIComponent('https://' + host + (['tiki.vn', 'www.tiki.vn'].includes(host) ? '/synthetic-p' + fixtureTikiId(id) + '.html?spid=201' : '/sp-' + id)); }
 function tikiPriceResponse(url, overrides = {}, status = 200) {
  const id = new URL(url).pathname.split('/').pop();
  return new Response(JSON.stringify({id, price: 76300, current_seller: {product_id: '201', price: 76300}, inventory_status: 'available', ...overrides}),

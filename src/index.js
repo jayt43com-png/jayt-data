@@ -2,6 +2,7 @@ import {collect} from './accesstrade.js';
 import {normalize} from './normalize.js';
 import {saveFailure, saveSnapshot} from './fuse.js';
 import {runTikiPrices} from './tiki.js';
+import {guardFeed} from '../lib/truth-and-affiliate-guard.mjs';
 
 export async function runAllScheduled(env, options = {}) {
  // Independent pipelines: a voucher failure cannot suppress Tiki collection.
@@ -19,6 +20,14 @@ export async function runScheduled(env, options = {}) {
  try {
   const batch = await collect(env, options);
   ({payload} = await normalize(batch, now()));
+  const guard = guardFeed(payload.records, {now: now()});
+  if (guard.status === 'HELD') {
+   const held = new Set(guard.held.map(row => row.index));
+   payload.records = payload.records.filter((_row, index) => !held.has(index));
+   payload.counts.COPY_CODE = payload.records.length;
+   payload.guard = guard;
+   if (!payload.records.length) return {status: 'HELD', reason: 'AFFILIATE_AND_TRUTH_GUARD', guard, records: 0, writes: 0};
+  }
  } catch (error) {
   // Only our own fixed codes are kept; anything else could echo provider text.
   const code = /^[A-Z][A-Z0-9_]{2,59}$/.test(error?.message || '') ? error.message : 'UNEXPECTED';

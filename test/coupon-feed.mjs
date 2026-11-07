@@ -8,9 +8,9 @@ import {
  readToken, runCouponJob
 } from '../scripts/coupon-job.mjs';
 
-const PUBLISHER_ID = '123456';
+const PUBLISHER_ID = '7056405346456083290';
 const ENDPOINT = 'https://api.accesstrade.vn/v1/offers_informations/coupon?limit=50&page=1&is_next_day_coupon=false&merchant=' + DEFAULT_MERCHANT_ID;
-const campaignId = '987654321';
+const campaignId = '4751584435713464237';
 
 function aff(link) { return 'https://go.isclix.com/deep_link/' + PUBLISHER_ID + '/' + campaignId + '?url=' + encodeURIComponent(link); }
 

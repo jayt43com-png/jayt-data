@@ -5,6 +5,7 @@ import {setTimeout as wait} from 'node:timers/promises';
 import {get, envelope} from '../src/accesstrade.js';
 import {currentFeedWindow, minimum, route, windowFor} from '../src/normalize.js';
 import {d1Client} from './price-feed-job.mjs';
+import {guardFeed} from '../lib/truth-and-affiliate-guard.mjs';
 
 export const ORIGIN = 'https://api.accesstrade.vn';
 export const DEFAULT_MERCHANT_ID = '4742147753565840242'; // Shopee, per V2-47 brief
@@ -237,6 +238,9 @@ export async function runCouponJob(options, {fetchImpl = (...args) => globalThis
   need(progress.provider_count === null || countComplete, 'COUPON_FETCH_INCOMPLETE');
   const received_at = iso(now());
   const feed = collectCoupons(pages, {publisherId: options.publisherId, previousRows, now: now()});
+  const raw = new Map(pages.flatMap(p => p.rows.map(r => [String(r.id), r])));
+  const guard = guardFeed(feed.records.map(r => ({...r, end_time: raw.get(r.id)?.end_time})), {now: now()});
+  if (guard.status === 'HELD') return {status: 'HELD', reason: 'AFFILIATE_AND_TRUTH_GUARD', guard, records: 0, writes: 0};
   if (!options.execute) return {status: 'DRY_RUN', total_rows: feed.total_rows, records: feed.records.length, held: feed.held.length, duplicates: feed.duplicates.length, observed_at: feed.observed_at, writes: 0};
   const query = injectedQuery || d1Client(env, fetchImpl);
   // Comparing only to the single last run lets a creeping decline (each step

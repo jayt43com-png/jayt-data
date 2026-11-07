@@ -1,5 +1,6 @@
 import {readFile} from 'node:fs/promises';
 import {pathToFileURL} from 'node:url';
+import {guardFeed} from '../lib/truth-and-affiliate-guard.mjs';
 import {randomUUID} from 'node:crypto';
 import {rawGet, readToken, parseSourceUpdatedAt, MAX_SOURCE_AGE_MS, ORIGIN} from './deal-feed-job.mjs';
 import {envelope} from '../src/accesstrade.js';
@@ -232,6 +233,8 @@ export async function runShopItemsJob(options = {}, {fetchImpl = (...args) => gl
   }
   need(['SHORT_PAGE', 'PROVIDER_COUNT_REACHED', 'PAGE_CAP_REACHED', 'COVERAGE_TARGET_REACHED'].includes(progress.stop), 'SHOP_ITEMS_FETCH_INCOMPLETE');
   const feed = collectShopItems(pages, {shops, preferredShops, now: now(), allowEmptySelection: true});
+  const guard = guardFeed(feed.records.map(r => ({...r, merchant: 'shopee'})), {now: now()});
+  if (guard.status === 'HELD') return {status: 'HELD', reason: 'AFFILIATE_AND_TRUTH_GUARD', guard, records: 0, writes: 0};
   Object.assign(progress, filterSummary(feed));
   need(feed.matched_rows === 0 || feed.records.length > 0, 'SHOP_ITEMS_NO_SELECTION');
   need(progress.stop !== 'COVERAGE_TARGET_REACHED' || feed.targets_met, 'SHOP_ITEMS_FETCH_INCOMPLETE');

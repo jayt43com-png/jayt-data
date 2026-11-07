@@ -4,6 +4,7 @@ import {randomUUID} from 'node:crypto';
 import {envelope} from '../src/accesstrade.js';
 import {d1Client} from './price-feed-job.mjs';
 import {collectTikiDealPrice, tikiDealProductApi} from '../src/tiki.js';
+import {guardFeed} from '../lib/truth-and-affiliate-guard.mjs';
 
 export const ORIGIN = 'https://api.accesstrade.vn';
 export const ALLOWED_DOMAINS = ['shopee.vn', 'cellphones.com.vn', 'lazada.vn', 'tiki.vn', 'concung.com', 'klook.com'];
@@ -335,6 +336,8 @@ export async function runDealJob(options, {fetchImpl = (...args) => globalThis.f
   need(['SHORT_PAGE', 'PROVIDER_COUNT_REACHED', 'PAGE_CAP_REACHED'].includes(stop), 'DEAL_FETCH_INCOMPLETE');
   const received_at = iso(now());
   const feed = collectDeals(pages, {domain: options.domain, approvedCategories, previousRows, now: now()});
+  const guard = guardFeed(feed.records, {now: now()});
+  if (guard.status === 'HELD') return {status: 'HELD', reason: 'AFFILIATE_AND_TRUTH_GUARD', guard, records: 0, writes: 0};
   if (options.domain === 'tiki.vn') price_check = await verifyTikiDeals(feed, {fetchImpl, now});
   const verification = price_check ? {price_check} : {};
   need(feed.records.length > 0, 'DEAL_NO_SELECTION');

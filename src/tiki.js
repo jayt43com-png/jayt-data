@@ -1,4 +1,5 @@
 import {savePriceSnapshot} from './fuse.js';
+import {guardRecord} from '../lib/truth-and-affiliate-guard.mjs';
 
 export const TIKI_BATCH_SIZE = 3;
 export const PRICE_TTL_MS = 12 * 3600000;
@@ -177,6 +178,15 @@ export async function runTikiPrices(env, options = {}) {
  const results = [];
  for (const row of products || []) {
   const candidate = await collectTikiPrice(row, options);
+  if (!candidate.reason) {
+   const guard = guardRecord({...candidate, merchant: 'tiki', aff_link: identity(row).affiliate_url}, {now: (options.now || Date.now)()});
+   if (guard.status === 'HELD') {
+    // Record the failed attempt through the existing fuse so queue rotation survives.
+    candidate.reason = 'AFFILIATE_AND_TRUTH_GUARD:' + guard.reasons.join(',');
+    results.push({...await savePriceSnapshot(db, candidate), guard});
+    continue;
+   }
+  }
   results.push(await savePriceSnapshot(db, candidate));
  }
  return {status:results.length ? 'COMPLETE' : 'HELD', reason:results.length ? null : 'TIKI_PRODUCTS_MISSING', records:results.length, results};

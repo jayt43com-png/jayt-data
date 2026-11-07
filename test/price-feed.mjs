@@ -84,7 +84,9 @@ export async function testPriceFeed() {
  };
  const env = {CLOUDFLARE_ACCOUNT_ID:'a'.repeat(32), CLOUDFLARE_DATABASE_ID:randomUUID(), ['CLOUDFLARE_API_TOKEN_V3']:credential};
  const deps = {now, env, fetchImpl:transport};
- const job = {feedFile, spidsFile, lastModified:modified, previousRows:6};
+ const affiliateLinks = Object.fromEntries(feed.items.map(item => [item.spid,
+  'https://go.isclix.com/deep_link/7056405346456083290/4348614231480407268?url=' + encodeURIComponent(JSON.parse(item.seller).product_url)]));
+ const job = {feedFile, spidsFile, lastModified:modified, previousRows:6, affiliateLinks};
  const count = table => sqlite.prepare(`SELECT COUNT(*) n FROM ${table}`).get().n;
  try {
   await writeFile(feedFile, csv); await writeFile(spidsFile, JSON.stringify(options.spids));
@@ -154,7 +156,10 @@ export async function testPriceFeed() {
 
   // Multiple REST batches: failure after a staged batch leaves no published data.
   let large = header;
-  for (let i = 1000; i < 1220; i++) large += bookRow(i);
+  for (let i = 1000; i < 1220; i++) {
+   large += bookRow(i);
+   affiliateLinks[i] = 'https://go.isclix.com/deep_link/7056405346456083290/4348614231480407268?url=' + encodeURIComponent(`https://tiki.vn/mau-p${i}.html?spid=${i}`);
+  }
   await writeFile(feedFile, large); await writeFile(spidsFile, '[]');
   stages = 0; failStage = 1;
   const failedBatch = await runFeedJob({...job, execute:true}, later);

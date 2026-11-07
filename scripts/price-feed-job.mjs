@@ -1,6 +1,7 @@
 import {createReadStream} from 'node:fs';
 import {readFile} from 'node:fs/promises';
 import {pathToFileURL} from 'node:url';
+import {guardFeed} from '../lib/truth-and-affiliate-guard.mjs';
 import {randomUUID} from 'node:crypto';
 
 export const FEED_URL = 'http://datafeed.accesstrade.me/tiki.vn.csv';
@@ -187,6 +188,11 @@ export async function runFeedJob(options, {fetchImpl = (...args) => globalThis.f
   }
   // Offline dry-run never instantiates the D1 client or needs a credential.
   const feed = await collectFeed(stream, {spids, lastModified, bookCategories, previousRows:options.execute ? 1 : options.previousRows ?? INITIAL_ROWS, now});
+  // CSV has no issued affiliate links. Require an operator-supplied map by spid;
+  // never manufacture tracking from its bare product URLs.
+  const links = options.affiliateLinksFile ? JSON.parse(await readFile(options.affiliateLinksFile, 'utf8')) : options.affiliateLinks || {};
+  const guard = guardFeed(feed.items.map(r => ({...r, merchant: 'tiki', product_url: JSON.parse(r.seller).product_url, aff_link: links[r.spid]})), {now: now()});
+  if (guard.status === 'HELD') return {status: 'HELD', reason: 'AFFILIATE_AND_TRUTH_GUARD', guard, records: 0, writes: 0};
   if (!options.execute) return {status:'DRY_RUN', total_rows:feed.total_rows, records:feed.items.length, observed_at:feed.observed_at, writes:0};
   const query = injectedQuery || d1Client(env, fetchImpl);
   const previous = await query('SELECT total_rows FROM price_feed_runs ORDER BY rowid DESC LIMIT 1');
@@ -215,7 +221,7 @@ export async function runFeedJob(options, {fetchImpl = (...args) => globalThis.f
 
 export function argumentsFor(args) {
  const options = {};
- const flags = {'--spids':'spidsFile', '--feed-file':'feedFile', '--last-modified':'lastModified', '--previous-rows':'previousRows', '--book-categories':'bookCategoriesFile'};
+ const flags = {'--spids':'spidsFile', '--feed-file':'feedFile', '--last-modified':'lastModified', '--previous-rows':'previousRows', '--book-categories':'bookCategoriesFile', '--affiliate-links':'affiliateLinksFile'};
  let mode;
  for (let i = 0; i < args.length; i++) {
   const arg = args[i];

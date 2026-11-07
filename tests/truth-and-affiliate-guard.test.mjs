@@ -1,0 +1,131 @@
+import assert from 'node:assert/strict';
+import {readFile, mkdtemp, writeFile, rm} from 'node:fs/promises';
+import {test} from 'node:test';
+import {join} from 'node:path';
+import {guardFeed, guardRecord} from '../lib/truth-and-affiliate-guard.mjs';
+import {runDealJob} from '../scripts/deal-feed-job.mjs';
+import {runCouponJob} from '../scripts/coupon-job.mjs';
+import {runFeedJob} from '../scripts/price-feed-job.mjs';
+import {runTikTokJob} from '../scripts/tiktok-feed-job.mjs';
+import {runShopItemsJob} from '../scripts/shopee-shop-items-job.mjs';
+import permissions from '../config/campaign-permissions.json' with {type: 'json'};
+
+globalThis.fetch = () => { throw Error('REAL_NETWORK_FORBIDDEN'); };
+const fixture = JSON.parse(await readFile(new URL('./fixtures/affiliate-and-truth-guard.json', import.meta.url), 'utf8'));
+const now = Date.parse(fixture.now), options = {now};
+const good = fixture.valid[0];
+const proof = value => ({value, source_url: 'https://api.accesstrade.vn/v1/datafeeds', observed_at: fixture.now});
+const noWrite = () => { throw Error('D1_ACCESS_FORBIDDEN'); };
+
+test('five channels pass offline; no metrics or tracking are manufactured', () => {
+ const original = JSON.stringify(fixture.valid);
+ for (const record of fixture.valid) assert.equal(guardRecord(record, options).status, 'AVAILABLE', record.id);
+ assert.equal(JSON.stringify(fixture.valid), original);
+ for (const channel of Object.values(permissions.channels)) for (const right of ['campaign', 'api', 'link', 'image', 'publication']) assert.ok(channel[right]);
+});
+for (const {name, base, patch, reason} of fixture.invalid) test(name, () => {
+ const record = {...fixture.valid[base], ...patch}, result = guardRecord(record, options);
+ assert.equal(result.status, 'HELD');
+ assert.deepEqual(result.reasons, [reason]);
+ assert.equal(guardFeed([good, record], options).status, 'HELD');
+});
+test('proof binds the exact value, source and observation clock, including real zero stock', () => {
+ for (const [field, value] of [['rating', 4.5], ['reviewCount', 0], ['productSold', 42], ['stock', 0]]) {
+  assert.equal(guardRecord({...good, [field]: value, fieldEvidence: {[field]: proof(value)}}, options).status, 'AVAILABLE');
+  for (const patch of [{value: null}, {source_url: null}, {observed_at: '2026-11-08T00:00:00Z'}, {observed_at: '2026-10-01T00:00:00Z'}]) {
+   assert.equal(guardRecord({...good, [field]: value, fieldEvidence: {[field]: {...proof(value), ...patch}}}, options).status, 'HELD');
+  }
+ }
+ assert.ok(guardRecord({...good, rating: 0, fieldEvidence: {rating: proof(0)}}, options).reasons.includes('INVALID_RATING'));
+ assert.ok(guardRecord({...good, marketplaceEvidence: {productSold: 30}}, options).reasons.includes('UNSOURCED_SALES'));
+});
+test('only a sourced exact expiry can drive a timer; stale or made-up seconds fail', () => {
+ const record = {...good, countdownSeconds: 60, fieldEvidence: {countdownSeconds: {...proof(60), expires_at: '2026-11-07T10:01:00Z', exact: true}}};
+ assert.equal(guardRecord(record, options).status, 'AVAILABLE');
+ assert.equal(guardRecord({...record, countdownSeconds: 600}, options).status, 'HELD');
+ assert.equal(guardRecord({...good, expires_at: '2026-11-06T00:00:00Z'}, options).reasons[0], 'EXPIRED');
+});
+test('go routes resolve to approved JayT links; aliases cannot hide bad links', () => {
+ const go = {...good, aff_link: null, goPath: '/go/fixture'};
+ assert.equal(guardRecord(go, {...options, goRoutes: {'/go/fixture': good.aff_link}}).status, 'AVAILABLE');
+ assert.equal(guardRecord(go, {...options, goRoutes: {'/go/fixture': 'https://shopee.vn/fixture'}}).status, 'HELD');
+ assert.equal(guardRecord({...good, affiliate_url: 'https://shopee.vn/fixture'}, options).status, 'HELD');
+ for (const link of [good.aff_link.replace('7056405346456083290', '123'), good.aff_link.replace('shopee.vn', 'evil.invalid'), good.aff_link + '&url=https://shopee.vn/other']) {
+  assert.equal(guardRecord({...good, aff_link: link}, options).status, 'HELD');
+ }
+ assert.equal(guardRecord({...fixture.valid[4], affiliateEvidence: null}, options).status, 'HELD');
+ const config = structuredClone(permissions);
+ config.channels.lazada.campaign = 'APPROVED'; config.channels.lazada.publication = 'ALLOWED_WITH_GUARD';
+ const pending = {...good, ...fixture.invalid[2].patch};
+ assert.equal(guardRecord(pending, {...options, config}).status, 'AVAILABLE');
+ assert.equal(guardRecord({...good, status: 'HELD'}, options).status, 'HELD');
+});
+
+test('deal dry-run gates pending Lazada and foreign publisher before any D1 access', async () => {
+ const row = {domain: 'cellphones.com.vn', product_id: 'fixture', name: 'Sạc dự phòng', price: 100000, discount: 70000, discount_rate: 0.3, status_discount: 1, update_time: '07-11-2026', aff_link: fixture.valid[3].aff_link};
+ const job = {domain: row.domain, pagesOverride: [{rows: [row], evidence: {observed_at: fixture.now}}]};
+ const deps = {now: () => now, query: noWrite, fetchImpl: noWrite};
+ assert.equal((await runDealJob(job, deps)).status, 'DRY_RUN');
+ for (const execute of [false, true]) {
+  const result = await runDealJob({...job, execute, pagesOverride: [{rows: [{...row, aff_link: row.aff_link.replace('7056405346456083290', '123')}], evidence: {observed_at: fixture.now}}]}, deps);
+  assert.equal(result.status, 'HELD'); assert.equal(result.writes, 0);
+  assert.equal(result.guard.held[0].reasons[0], 'AFFILIATE_OWNERSHIP_UNVERIFIED');
+ }
+ const lazada = {...row, domain: 'lazada.vn', cate: 'fixture', aff_link: fixture.invalid[2].patch.aff_link};
+ const directory = await mkdtemp(join(process.cwd(), '.tmp-truth-'));
+ try {
+  const categoriesFile = join(directory, 'categories.json'); await writeFile(categoriesFile, '["fixture"]');
+  const result = await runDealJob({domain: 'lazada.vn', categoriesFile, pagesOverride: [{rows: [lazada], evidence: {observed_at: fixture.now}}]}, deps);
+  assert.equal(result.guard.held[0].reasons[0], 'CAMPAIGN_NOT_APPROVED');
+ } finally { await rm(directory, {recursive: true, force: true}); }
+});
+
+test('price CSV dry-run requires issued links; missing links block writes', async () => {
+ const spidsFile = new URL('../test/fixtures/price-feed-spids.json', import.meta.url);
+ const feedFile = new URL('../test/fixtures/price-feed.csv', import.meta.url);
+ const job = {spidsFile, feedFile, lastModified: fixture.now, previousRows: 6};
+ const deps = {now: () => now, query: noWrite, fetchImpl: noWrite};
+ const held = await runFeedJob(job, deps);
+ assert.equal(held.status, 'HELD'); assert.equal(held.guard.held[0].reasons[0], 'MISSING_AFF_LINK');
+ const affiliateLinks = Object.fromEntries(['201', '202', '203', '206'].map(spid => [spid,
+  fixture.valid[2].aff_link.split('?')[0] + '?url=' + encodeURIComponent('https://tiki.vn/mau-p' + (Number(spid) - 100) + '.html?spid=' + spid)]));
+ assert.equal((await runFeedJob({...job, affiliateLinks}, deps)).status, 'DRY_RUN');
+});
+
+test('coupon dry-run rejects a 2042 source expiry even when parser hides it', async () => {
+ const row = {id: 'fixture', merchant: 'shopee', campaign_id: permissions.channels.shopee.campaignId,
+  name: 'Giảm 10%', content: 'Điều kiện thử nghiệm', coupons: [{coupon_code: 'FIXTURE'}], status: 1,
+  link: 'https://shopee.vn/fixture', aff_link: good.aff_link, start_time: '2026/11/06 00:00', end_time: '2042/03/31 00:00'};
+ const result = await runCouponJob({publisherId: permissions.publisherId, previousRows: 1, pagesOverride: [{rows: [row], evidence: {endpoint: 'https://api.accesstrade.vn/v1/offers_informations/coupon?is_next_day_coupon=false', observed_at: fixture.now}}]}, {now: () => now, query: noWrite, fetchImpl: noWrite});
+ assert.equal(result.status, 'HELD'); assert.equal(result.guard.held[0].reasons[0], 'SUSPICIOUS_EXPIRY');
+});
+
+test('TikTok dry-run holds missing affiliate; sourced sales alone do not authorize publication', async () => {
+ const directory = await mkdtemp(join(process.cwd(), '.tmp-truth-'));
+ try {
+  const envFile = join(directory, 'fixture.env'); await writeFile(envFile, 'ACCESSTRADE_API_TOKEN=offline-fixture');
+  const row = {title: 'Bình giữ nhiệt', sales_price: 80000, original_price: 100000, units_sold: 50, has_inventory: true, sale_region: 'VN', shop: 'Shop A'};
+  const fetchImpl = async () => new Response(JSON.stringify({data: {products: [row], total_count: 1}}), {headers: {'content-type': 'application/json'}});
+  const result = await runTikTokJob({dryRun: true, envFile}, {now: () => now, fetchImpl});
+  assert.equal(result.accepted, 0); assert.equal(result.reasons.MISSING_AFF_LINK, 1); assert.equal(result.writes, 0);
+  row.aff_link = fixture.valid[1].aff_link;
+  assert.equal((await runTikTokJob({dryRun: true, envFile}, {now: () => now, fetchImpl})).accepted, 1);
+ } finally { await rm(directory, {recursive: true, force: true}); }
+});
+
+test('shop dry-run rejects a valid-shaped link owned by another publisher', async () => {
+ const directory = await mkdtemp(join(process.cwd(), '.tmp-truth-'));
+ try {
+  const shopsFile = join(directory, 'shops.json'); await writeFile(shopsFile, '["778899"]');
+  const source = 'https://shopee.vn/fixture';
+  const row = {domain: 'shopee.vn', product_id: 'fixture', shop_id: 778899, shop_name: 'Shop A', name: 'Bình giữ nhiệt', price: 150000,
+   image: 'https://cf.shopee.vn/fixture.jpg', url: source, update_time: '07-11-2026T09:00:00',
+   aff_link: 'https://go.isclix.com/deep_link/123?url=' + encodeURIComponent(source)};
+  const job = {shopsFile, pagesOverride: {stop: 'SHORT_PAGE', pages: [{page: 1, rows: [row], evidence: {endpoint: 'https://api.accesstrade.vn/v1/datafeeds?domain=shopee.vn&limit=50&page=1', observed_at: fixture.now}}]}};
+  const deps = {now: () => now, query: noWrite, fetchImpl: noWrite};
+  const held = await runShopItemsJob(job, deps);
+  assert.equal(held.status, 'HELD'); assert.ok(held.guard, JSON.stringify(held)); assert.equal(held.guard.held[0].reasons[0], 'AFFILIATE_OWNERSHIP_UNVERIFIED');
+  row.aff_link = row.aff_link.replace('/123?', '/7056405346456083290?');
+  assert.equal((await runShopItemsJob(job, deps)).status, 'DRY_RUN');
+ } finally { await rm(directory, {recursive: true, force: true}); }
+});

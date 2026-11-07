@@ -112,9 +112,11 @@ function transport({campaignPages = [campaigns], couponPages = [coupons], mercha
 
 const db = new MemoryD1();
 const result = await runScheduled({...config, JAYT_DATA_DB:db}, {fetchImpl:transport(), now});
-assert.equal(result.status, 'PUBLISHED');
+assert.equal(result.status, 'PUBLISHED', JSON.stringify(result));
 const original = db.snapshots()[0];
 const payload = JSON.parse(original.payload);
+assert.equal(payload.guard.held[0].reasons[0], 'SUSPICIOUS_EXPIRY');
+assert.ok(payload.records.every(row => !String(row.provider_end_time).startsWith('2042')));
 assert.ok(project(payload, observed + 1).length >= 1);
 for (const record of payload.records) assert.equal(recordReason(record, observed + 1), null);
 assert.equal(db.runs()[0].status, 'PUBLISHED');

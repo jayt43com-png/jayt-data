@@ -6,7 +6,8 @@ import {argumentsFor, parsePage, parseTikTokRow, runTikTokJob} from '../scripts/
 export async function testTikTokFeed() {
  const row = {title: 'Binh giu nhiet', original_price: 120000, sales_price: 99000, units_sold: 50,
   has_inventory: true, sale_region: 'VN', shop: {name: 'Shop A'}, commission: 999999,
-  detail_link: 'https://www.tiktok.com/unverified'};
+  detail_link: 'https://www.tiktok.com/unverified',
+  aff_link: 'https://go.isclix.com/deep_link/7056405346456083290/6648523843406889655?url=https%3A%2F%2Fwww.tiktok.com%2Ffixture'};
  assert.equal(parseTikTokRow(row).record.sales_price, 99000);
  assert.equal(parseTikTokRow({...row, sales_price: '99000', units_sold: '50'}).record.units_sold, 50);
  for (const title of ['astro data factory product', 'ASTRO-data-factory-product', 'Test product', 'testing item', 'demo item', 'dummy item', 'sample product', 'placeholder item', 'sandbox item', 'synthetic item', 'd\u1eef li\u1ec7u th\u1eed']) {
