@@ -240,14 +240,23 @@ export async function runCouponJob(options, {fetchImpl = (...args) => globalThis
   need(progress.provider_count === null || countComplete, 'COUPON_FETCH_INCOMPLETE');
   const received_at = iso(now());
   const feed = collectCoupons(pages, {publisherId: options.publisherId, previousRows, now: now()});
-  const raw = new Map(pages.flatMap(p => p.rows.map(r => [String(r.id), r])));
-  const guard = guardFeed(feed.records.map(r => ({...r, end_time: raw.get(r.id)?.end_time})), {now: now()});
-  if (guard.status === 'HELD') return {status: 'HELD', reason: 'AFFILIATE_AND_TRUTH_GUARD', guard, records: 0, writes: 0};
+  const raw = new Map(), sources = new Map();
+  for (const page of pages) for (const row of page.rows) if (!raw.has(String(row.id))) {
+   raw.set(String(row.id), row); sources.set(String(row.id), page.evidence.endpoint);
+  }
+  const guard = guardFeed(feed.records.map(r => ({...r, end_time: raw.get(r.id)?.end_time,
+   source_endpoint: sources.get(r.id), current_feed: true, is_next_day_coupon: false, provider_status: raw.get(r.id)?.status})), {now: now()});
+  if (guard.status === 'HELD') {
+   const held = new Set(guard.held.map(row => row.index));
+   feed.records = feed.records.filter((_row, index) => !held.has(index));
+   feed.held.push(...guard.held);
+   if (!feed.records.length) return {status: 'HELD', reason: 'AFFILIATE_AND_TRUTH_GUARD', guard, records: 0, writes: 0};
+  }
   // The 48h display cutoff moves with collection time. Hash the provider's
   // own expiry instead; refresh the stored cutoff only after it has elapsed.
   delta = await openLocalDelta({jobName: 'coupon-shopee', scope: env.CLOUDFLARE_DATABASE_ID || '', records: feed.records, stateDir, dryRun: !options.execute, retainMissing: false,
    hashFor: record => contentHash({...record, expires_at: undefined, provider_end_time: raw.get(record.id)?.end_time, provider_end_date: raw.get(record.id)?.end_date})});
-  if (!options.execute) return {status: 'DRY_RUN', total_rows: feed.total_rows, records: feed.records.length, held: feed.held.length, duplicates: feed.duplicates.length, observed_at: feed.observed_at, writes: 0, changed_records: delta.changed.length};
+  if (!options.execute) return {status: 'DRY_RUN', total_rows: feed.total_rows, records: feed.records.length, held: feed.held.length, guard, duplicates: feed.duplicates.length, observed_at: feed.observed_at, writes: 0, changed_records: delta.changed.length};
   const query = injectedQuery || d1Client(env, fetchImpl);
   // Comparing only to the single last run lets a creeping decline (each step
   // just under half of the one before it) pass every time; MAX of the last 7
@@ -272,7 +281,7 @@ export async function runCouponJob(options, {fetchImpl = (...args) => globalThis
   } else await publishFeedDelta(delta, query, {kind: 'coupon', runId});
   for (const statement of priceObservationStatements(delta)) await query(statement.sql, statement.params);
   await delta.commit([{total_rows: feed.total_rows, selected_rows: feed.records.length}, ...recent.results], runId);
-  return {status: 'PUBLISHED', changed_records: delta.changed.length, removed_records: delta.removed.length, total_rows: feed.total_rows, records: feed.records.length, held: feed.held.length, duplicates: feed.duplicates.length, observed_at: feed.observed_at};
+  return {status: 'PUBLISHED', changed_records: delta.changed.length, removed_records: delta.removed.length, total_rows: feed.total_rows, records: feed.records.length, held: feed.held.length, guard, duplicates: feed.duplicates.length, observed_at: feed.observed_at};
  } catch (error) {
   // Only locally defined codes survive; transport errors can echo the token.
   const codes = /^(?:DELTA_[A-Z_]+|COUPON_(?:EMPTY|ROWS_BELOW_HALF|SELECTED_ROWS_BELOW_HALF|BELOW_BASELINE|FIRST_RUN_TOO_SMALL|STAGE_INCOMPLETE|NO_SELECTION|SELECTION_OVERFLOW|ITEM_TOO_LARGE|FETCH_INCOMPLETE)|PREVIOUS_ROWS_INVALID|PUBLISHER_ID_REQUIRED|ACCESSTRADE_ENV_FILE_REQUIRED|ACCESSTRADE_API_TOKEN_MISSING|D1_CONFIG_REQUIRED|D1_REQUEST_FAILED|API_ORIGIN_REJECTED|API_HTTP_OR_CONTENT_TYPE|MAX_BYTES|ENVELOPE_REJECTED|PROVIDER_PAGE_LIMIT_VIOLATION)$/;
