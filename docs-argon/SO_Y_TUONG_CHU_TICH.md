@@ -77,6 +77,17 @@ Cột "Đã giao" = ai nhận việc, khi nào, mã việc. "—" = CHƯA GIAO (
 | NG-02 | CHƯA CÓ | CẤM câu thú nhận hạn chế hoặc phòng thủ làm khách mất tin: "JayT chưa tra được giá từng link lẻ", "Chưa tra được...", "thiếu dữ liệu", "lỗi", "xin lỗi", giải thích kỹ thuật. Thay bằng lợi ích hoặc im lặng; thiếu dữ liệu thì ẩn khối (07/11) | Thiết kế + Ngôn từ | Chat Thiết kế (D4) + Argon + Codex V2-229 (07/11) | |
 | NG-03 | CHƯA CÓ | PHÒNG RÀ SOÁT NGÔN TỪ: mọi chữ trên web phải qua phân tích tâm lý khách (giọng, lợi ích trước, không phòng thủ, không thuật ngữ), có bộ quy chuẩn ngôn từ + danh sách cấm + cổng kiểm tự động chạy mỗi lần ra bản (07/11) | Ngôn từ (Argon phân tích, Flash rà, Codex cổng) | Argon NGON_A..C + Flash rà + Codex V2-229 (07/11) | |
 
+| TL-06 | CHƯA CÓ | TẠO CẢM GIÁC JayT ĐỨNG VỀ PHÍA KHÁCH: ngôn từ, bố cục và hành vi cho khách thấy JayT là người bạn rành giá bênh khách, không phải người bán; hạ phòng bị, không đề phòng (Chủ tịch 07/11, đã dặn từ trước, bị nhắc lại lần 2) | Thiết kế + Ngôn từ | Argon (MEO_A..C phân tích sâu) + Chat Thiết kế (07/11) | |
+| ND-04 | CHƯA CÓ | MẸO CỦA JayT: gợi ý mẹo hữu ích thật (đọc điều kiện mã trong 10 giây, giá gốc ảo là gì, lịch ngày hội sàn, cách dùng mã, chọn giỏ, đợi 11.11) đặt ở nhiều chỗ khách ít phòng bị; nguồn ý: TANG_TRUONG mục Mua không hớ + Chủ tịch 07/11, chưa có trên web, bị nhắc lại lần 2 | Nội dung + Thiết kế | Argon (MEO_A..C) + Flash (ngân hàng mẹo từ dữ liệu thật, job 20-meo) + Chat Thiết kế (07/11) | |
+
+## SỰ CỐ: Ý BỊ NHẮC LẠI (ghi nguyên nhân)
+| Ngày | Mục | Nguyên nhân | Cách chặn lặp |
+|---|---|---|---|
+| 07/11 | TL-06, ND-04 (mẹo, đứng về phía khách) | Ý nằm trong TANG_TRUONG_KHACH_HANG (người bạn Đà Nẵng rành giá, Mua không hớ) nhưng chưa thành tính năng, không vào sổ, không giao | Sổ ý tưởng + rà các tài liệu gốc (HIEN_CHUONG, HE_THONG_CHOT_GIUP, TANG_TRUONG) mục nào chưa lên web đưa vào sổ |
+| 07/11 | CT-01 (trang chi tiết) | Nằm trong đặc tả chữ nhưng không vẽ, không giao | Sổ ý tưởng, cột Đã giao |
+| 07/11 | CB-01 (cân bằng sàn Lazada, TikTok) | Dữ liệu chỉ có feed Shopee/Tiki/CellphoneS và tôi không bắt lệch | Giao V2-221..226, luật năm sàn ngang nhau |
+| 07/11 | NG-01..02 (không nói hoa hồng) | Tôi viết đặc tả minh bạch hoa hồng rồi đưa vào hero | Phòng ngôn từ, cổng V2-229 |
+
 ## QUYẾT ĐỊNH CỦA CHỦ TỊCH NGÀY 07/11/2026 (đã chốt qua nút, không hỏi lại)
 | ID | Quyết định | Việc theo dõi | Người làm | Hạn |
 |---|---|---|---|---|

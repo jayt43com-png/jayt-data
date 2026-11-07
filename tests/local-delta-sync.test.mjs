@@ -86,7 +86,7 @@ test('deal job: local history, only real price changes, partial pages preserve o
   const result = await run(changed); assert.equal(result.status, 'PUBLISHED'); assert.equal(result.changed_records, 2);
   assert.equal(calls.length, 3); assert.ok(calls.every(sql => !sql.startsWith('SELECT')));
   assert.equal(db.prepare('SELECT COUNT(*) n FROM deal_history').get().n, 1001);
-  // History may succeed before an upsert fails. A retry must not duplicate it.
+  // History may succeed before an upsert fails. Later retries must not duplicate it.
   changed[0].discount = 240000; changed[0].discount_rate = 0.52; clock += 3600000;
   const failed = await runDealJob({domain: 'cellphones.com.vn', execute: true, previousRows: 1,
    pagesOverride: [{rows: changed, evidence: {observed_at: new Date(clock).toISOString()}}]},
@@ -95,12 +95,23 @@ test('deal job: local history, only real price changes, partial pages preserve o
    return query(sql, params);
   }});
   assert.equal(failed.status, 'HELD');
+  assert.equal(db.prepare('SELECT price_vnd FROM deal_feed WHERE product_id = ?').get(String(changed[0].product_id)).price_vnd, 300000);
+  assert.equal(db.prepare('SELECT COUNT(*) n FROM deal_history').get().n, 1002);
+  clock += 3600000; // A new observation time (and job run ID) on retry.
   assert.equal((await run(changed)).status, 'PUBLISHED');
+  assert.equal(db.prepare('SELECT price_vnd FROM deal_feed WHERE product_id = ?').get(String(changed[0].product_id)).price_vnd, 240000);
   assert.equal(db.prepare('SELECT COUNT(*) n FROM deal_history').get().n, 1002);
   // A changed listing price/discount with the same sale price is not a new observation.
   calls.length = 0; changed[0].price = 600000; changed[0].discount_rate = 0.6;
   assert.equal((await run(changed)).changed_records, 1); assert.equal(calls.length, 1);
   assert.equal(db.prepare('SELECT COUNT(*) n FROM deal_history').get().n, 1002);
+  // Returning to an earlier price must still append exactly one observation.
+  changed[0].discount = 300000; changed[0].discount_rate = 0.5; clock += 3600000;
+  assert.equal((await run(changed)).changed_records, 1);
+  assert.equal(db.prepare('SELECT COUNT(*) n FROM deal_history').get().n, 1003);
+  assert.equal(db.prepare('SELECT price_vnd FROM deal_history ORDER BY id DESC LIMIT 1').get().price_vnd, 300000);
+  calls.length = 0; clock += 3600000;
+  assert.equal((await run(changed)).changed_records, 0); assert.equal(calls.length, 0);
   const extra = dealRows(1); extra[0].product_id = 'new-id';
   const partial = await run(extra, {minFirstRun: 1});
   assert.equal(partial.status, 'HELD'); assert.equal(partial.reason, 'DEAL_ROWS_BELOW_HALF');
