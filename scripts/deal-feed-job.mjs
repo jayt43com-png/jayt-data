@@ -6,6 +6,7 @@ import {d1Client} from './price-feed-job.mjs';
 import {collectTikiDealPrice, tikiDealProductApi} from '../src/tiki.js';
 import {guardFeed} from '../lib/truth-and-affiliate-guard.mjs';
 import {openLocalDelta, publishFeedDelta, priceObservationStatements} from '../lib/local-delta-sync.mjs';
+import {parseSpecs} from '../lib/spec-parser.mjs';
 
 export const ORIGIN = 'https://api.accesstrade.vn';
 export const ALLOWED_DOMAINS = ['shopee.vn', 'cellphones.com.vn', 'lazada.vn', 'tiki.vn', 'concung.com', 'klook.com'];
@@ -156,7 +157,7 @@ function money(value) {
 // A deal only when price, an AccessTrade-issued affiliate link pointed at the
 // right storefront, and a real discount (not an equal, zero or guessed price)
 // all hold at once.
-export function parseDealRow(x, domain, approvedCategories, now) {
+export function parseDealRow(x, domain, approvedCategories, now, referenceOnly = false) {
  if (!x || typeof x !== 'object' || x.domain !== domain) return {held: 'DOMAIN_MISMATCH'};
  const product_id = String(x.product_id ?? '');
  if (!product_id) return {held: 'PRODUCT_ID_REQUIRED'};
@@ -169,23 +170,26 @@ export function parseDealRow(x, domain, approvedCategories, now) {
  if (hasNameTerm(name, USED_NAME_TERMS)) return {held: 'USED_PRODUCT'};
  if (ALL_CATEGORY_DOMAINS.includes(domain) && excludedName(name)) return {held: 'EXCLUDED_PRODUCT'};
  if (!isJaytVertical(domain, x.cate, approvedCategories)) return {held: 'NOT_A_JAYT_VERTICAL'};
- if (Number(x.status_discount) === 0) return {held: 'DEAL_STATUS_INACTIVE'};
- const listing_price_vnd = money(x.price), price_vnd = money(x.discount);
+ if (!referenceOnly && Number(x.status_discount) === 0) return {held: 'DEAL_STATUS_INACTIVE'};
+ const listing_price_vnd = money(x.price), price_vnd = referenceOnly && (x.discount === 0 || x.discount === '0') ? listing_price_vnd : money(x.discount);
  if (listing_price_vnd === null) return {held: 'PRICE_INVALID'};
  // Shopee rows with discount=0 (seen 50/50 on 31/10) carry rate=1 from the
  // source; that is "no sale price published", never a literal 100% off.
  if (price_vnd === null) return {held: 'NO_SALE_PRICE'};
- if (price_vnd >= listing_price_vnd) return {held: 'DISCOUNT_RATE_MISSING'}; // equal price is not a discount
+ if (!referenceOnly && price_vnd >= listing_price_vnd) return {held: 'DISCOUNT_RATE_MISSING'}; // equal price is not a discount
+ if (price_vnd > listing_price_vnd) return {held: 'DISCOUNT_RATE_INVALID'};
  const discountPercent = (listing_price_vnd - price_vnd) / listing_price_vnd * 100;
  const computed = Math.round(discountPercent);
- if (computed <= 0 || computed > 100) return {held: 'DISCOUNT_RATE_INVALID'};
- const providedFraction = Number(x.discount_rate);
- if (!Number.isFinite(providedFraction) || providedFraction <= 0) return {held: 'DISCOUNT_RATE_MISSING'};
- const provided = Math.round(providedFraction * 100);
- if (provided <= 0 || provided > 100) return {held: 'DISCOUNT_RATE_INVALID'};
- if (Math.abs(provided - computed) > 1) return {held: 'DISCOUNT_RATE_MISMATCH'};
- // All-category sources must reach 30%, without rounding 29.x up to the threshold.
- if ((ALL_CATEGORY_DOMAINS.includes(domain) ? discountPercent : computed) < DOMAIN_POLICIES[domain].minDiscountRate) return {held: 'DISCOUNT_BELOW_THRESHOLD'};
+ if (!referenceOnly) {
+  if (computed <= 0 || computed > 100) return {held: 'DISCOUNT_RATE_INVALID'};
+  const providedFraction = Number(x.discount_rate);
+  if (!Number.isFinite(providedFraction) || providedFraction <= 0) return {held: 'DISCOUNT_RATE_MISSING'};
+  const provided = Math.round(providedFraction * 100);
+  if (provided <= 0 || provided > 100) return {held: 'DISCOUNT_RATE_INVALID'};
+  if (Math.abs(provided - computed) > 1) return {held: 'DISCOUNT_RATE_MISMATCH'};
+  // All-category sources must reach 30%, without rounding 29.x up to the threshold.
+  if ((ALL_CATEGORY_DOMAINS.includes(domain) ? discountPercent : computed) < DOMAIN_POLICIES[domain].minDiscountRate) return {held: 'DISCOUNT_BELOW_THRESHOLD'};
+ }
  const updatedMs = parseSourceUpdatedAt(x.update_time);
  if (updatedMs === null) return {held: 'SOURCE_UPDATED_AT_INVALID'};
  if (updatedMs > now) return {held: 'SOURCE_UPDATED_AT_FUTURE'};
@@ -216,7 +220,7 @@ export function parseDealRow(x, domain, approvedCategories, now) {
  return {
   record: {
    domain, product_id, merchant: typeof x.merchant === 'string' ? plain(decodeFeedText(x.merchant)) || null : null, name,
-   category: plain(x.cate) || null, price_vnd, listing_price_vnd, discount_rate: computed,
+   category: plain(x.cate) || null, price_vnd, listing_price_vnd: referenceOnly ? price_vnd : listing_price_vnd, discount_rate: referenceOnly ? null : computed,
    campaign: typeof x.campaign === 'string' ? plain(x.campaign) || null : null, promotion: plain(x.promotion) || null,
    image, affiliate_url: aff.href, source_updated_at: new Date(updatedMs).toISOString(),
    observed_at: new Date(now).toISOString()
@@ -227,26 +231,72 @@ export function parseDealRow(x, domain, approvedCategories, now) {
 export function collectDeals(pages, {domain, approvedCategories = [], previousRows, now}) {
  need(Array.isArray(pages) && pages.length > 0, 'DEAL_EMPTY');
  need(Number.isSafeInteger(previousRows) && previousRows > 0, 'PREVIOUS_ROWS_INVALID');
- const seen = new Set(), records = [], held = [], duplicates = [];
- let total = 0;
+ const seen = new Set(), records = [], references = [], held = [], duplicates = [];
+ const cellphones = domain === 'cellphones.com.vn';
+ let total = 0, structured = 0;
  for (const p of pages) {
   for (const x of p.rows) {
    total++;
+   if (x && x.domain === domain && String(x.product_id ?? '').trim() && typeof x.name === 'string' && x.name.trim()
+    && money(x.price) !== null && ['number', 'string'].includes(typeof x.discount) && Number.isSafeInteger(Number(x.discount)) && Number(x.discount) >= 0
+    && typeof x.aff_link === 'string' && parseSourceUpdatedAt(x.update_time) !== null) structured++;
    const id = String(x?.product_id ?? '');
    if (!id) { held.push({id: null, reason: 'MISSING_ID'}); continue; }
    const key = domain + '|' + id;
    if (seen.has(key)) { duplicates.push({id, reason: 'DUPLICATE_ID'}); continue; }
    seen.add(key);
    const q = parseDealRow(x, domain, approvedCategories, now);
-   if (q.held) held.push({id, reason: q.held});
-   else records.push(q.record);
-   need(records.length <= Math.min(MAX_SELECTED, DOMAIN_POLICIES[domain].maxSelected), 'DEAL_SELECTION_OVERFLOW');
+   if (q.held) {
+    held.push({id, reason: q.held});
+    if (cellphones && ['DEAL_STATUS_INACTIVE', 'NO_SALE_PRICE', 'DISCOUNT_RATE_MISSING', 'DISCOUNT_BELOW_THRESHOLD'].includes(q.held)) {
+     const reference = parseDealRow(x, domain, approvedCategories, now, true);
+     if (reference.record) references.push({...reference.record, specs: parseSpecs(x.name, x.desc)});
+    }
+   }
+   else records.push(cellphones ? {...q.record, specs: parseSpecs(x.name, x.desc)} : q.record);
+   need(records.length + references.length <= Math.min(MAX_SELECTED, DOMAIN_POLICIES[domain].maxSelected), 'DEAL_SELECTION_OVERFLOW');
   }
  }
  need(total > 0, 'DEAL_EMPTY');
+ if (cellphones) need(structured * 10 >= total, 'DEAL_SOURCE_STRUCTURE_BELOW_TENTH');
  need(total * 2 >= previousRows, 'DEAL_ROWS_BELOW_HALF');
- need(records.length > 0, 'DEAL_NO_SELECTION');
- return {records, held, duplicates, total_rows: total, observed_at: pages[0].evidence.observed_at};
+ need(records.length > 0 || references.length > 0, 'DEAL_NO_SELECTION');
+ return {records, references, held, duplicates, total_rows: total, structured_rows: structured, observed_at: pages[0].evidence.observed_at};
+}
+
+// CellphoneS catalog prices are independent of deal eligibility. Use the existing
+// delta upserts instead of the legacy staging trigger's selected-count fuse.
+async function publishCellphones(feed, options, {query, env, stateDir, now}) {
+ const rows = [...feed.records.map(r => ({...r, is_deal: true})), ...feed.references.map(r => ({...r, is_deal: false}))]
+  .map(r => ({...r, source_kind: 'ACCESSTRADE_DATAFEED', source_url: r.affiliate_url}));
+ const delta = await openLocalDelta({jobName: 'catalog-cellphones.com.vn', scope: env.CLOUDFLARE_DATABASE_ID || '', records: rows, stateDir, dryRun: !options.execute, retainMissing: true});
+ try {
+  const summary = {total_rows: feed.total_rows, structured_rows: feed.structured_rows, records: feed.records.length, reference_records: feed.references.length, held: feed.held.length, duplicates: feed.duplicates.length, observed_at: feed.observed_at, changed_records: delta.changed.length};
+  if (!options.execute) return {status: 'DRY_RUN', ...summary, writes: 0};
+  const recent = delta.recent ?? (await query('SELECT total_rows, selected_rows FROM deal_feed_runs WHERE domain = ? ORDER BY rowid DESC LIMIT 7', [options.domain])).results;
+  need(feed.total_rows >= (options.previousRows ?? 1), 'DEAL_BELOW_BASELINE');
+  if (recent.length) need(feed.total_rows * 2 >= Math.max(...recent.map(r => r.total_rows)), 'DEAL_ROWS_BELOW_HALF');
+  else need(rows.length >= (options.minFirstRun ?? MIN_FIRST_RUN_SELECTED_ROWS), 'DEAL_FIRST_RUN_TOO_SMALL');
+  const runId = randomUUID();
+  for (const row of delta.changed) {
+   const id = 'cellphones:' + row.product_id, specs = row.specs ?? parseSpecs(row.name);
+   const payload = {id, name: row.name, priceVnd: row.price_vnd, observedAt: row.observed_at, sourceUpdatedAt: row.source_updated_at,
+    affiliateUrl: row.affiliate_url, sourceUrl: row.affiliate_url, affiliateVerification: 'STRUCTURE_ONLY_REDIRECT_NOT_CHECKED', referenceOnly: !row.is_deal,
+    priceScope: row.is_deal ? 'PARTNER_FEED_DEAL' : 'PARTNER_FEED_REFERENCE', specs};
+   await query(`INSERT INTO catalog_items (id, platform, category, name, status, price_vnd, listing_price_vnd, image, affiliate_url, source_url, observed_at, updated_at, pdp_payload_json, specs_json)
+    VALUES (?, 'cellphones', ?, ?, 'PUBLISHED', ?, ?, ?, ?, ?, ?, ?, ?, ?)
+    ON CONFLICT (id) DO UPDATE SET category = excluded.category, name = excluded.name, status = excluded.status,
+    price_vnd = excluded.price_vnd, listing_price_vnd = excluded.listing_price_vnd, image = excluded.image,
+    affiliate_url = excluded.affiliate_url, source_url = excluded.source_url, observed_at = excluded.observed_at,
+    updated_at = excluded.updated_at, pdp_payload_json = excluded.pdp_payload_json, specs_json = excluded.specs_json`,
+   [id, row.category, row.name, row.price_vnd, row.is_deal ? row.listing_price_vnd : null, row.image, row.affiliate_url, row.affiliate_url, row.observed_at, iso(now()), JSON.stringify(payload), JSON.stringify(specs)]);
+   if (!row.is_deal) await query('DELETE FROM deal_feed WHERE domain = ? AND product_id = ?', [row.domain, row.product_id]);
+  }
+  await publishFeedDelta({...delta, changed: delta.changed.filter(r => r.is_deal)}, query, {kind: 'deal', runId});
+  for (const statement of priceObservationStatements(delta, r => 'cellphones:' + r.product_id)) await query(statement.sql, statement.params);
+  await delta.commit([{total_rows: feed.total_rows, selected_rows: rows.length}, ...recent], runId);
+  return {status: 'PUBLISHED', ...summary};
+ } finally { await delta.close(); }
 }
 
 export async function verifyTikiDeals(feed, {fetchImpl, now} = {}) {
@@ -340,8 +390,9 @@ export async function runDealJob(options, {fetchImpl = (...args) => globalThis.f
   const feed = collectDeals(pages, {domain: options.domain, approvedCategories, previousRows, now: now()});
   // In deal_feed, merchant is a display/shop name. The validated domain identifies
   // the channel; keep the original merchant in the records written below.
-  const guard = guardFeed(feed.records.map(r => ({...r, merchant: undefined})), {now: now()});
+  const guard = guardFeed([...feed.records, ...feed.references].map(r => ({...r, merchant: undefined})), {now: now()});
   if (guard.status === 'HELD') return {status: 'HELD', reason: 'AFFILIATE_AND_TRUTH_GUARD', guard, records: 0, writes: 0};
+  if (options.domain === 'cellphones.com.vn') return await publishCellphones(feed, options, {query: injectedQuery || (options.execute ? d1Client(env, fetchImpl) : undefined), env, stateDir, now});
   if (options.domain === 'tiki.vn') price_check = await verifyTikiDeals(feed, {fetchImpl, now});
   const verification = price_check ? {price_check} : {};
   need(feed.records.length > 0, 'DEAL_NO_SELECTION');
@@ -374,7 +425,7 @@ export async function runDealJob(options, {fetchImpl = (...args) => globalThis.f
   return {status: 'PUBLISHED', changed_records: delta.changed.length, removed_records: delta.removed.length, total_rows: feed.total_rows, records: feed.records.length, held: feed.held.length, duplicates: feed.duplicates.length, observed_at: feed.observed_at, ...verification};
  } catch (error) {
   // Only locally defined codes survive; transport errors can echo the token.
-  const codes = /^(?:DELTA_[A-Z_]+|DEAL_(?:EMPTY|ROWS_BELOW_HALF|SELECTED_ROWS_BELOW_HALF|BELOW_BASELINE|FIRST_RUN_TOO_SMALL|STAGE_INCOMPLETE|NO_SELECTION|SELECTION_OVERFLOW|ITEM_TOO_LARGE|FETCH_INCOMPLETE|STATUS_INACTIVE|SOURCE_FORBIDDEN_403|SOURCE_HTTP_FAILED|SOURCE_CONTENT_TYPE_INVALID|SOURCE_MAX_BYTES|SOURCE_ORIGIN_REJECTED)|DOMAIN_NOT_ALLOWED|PREVIOUS_ROWS_INVALID|ACCESSTRADE_ENV_FILE_REQUIRED|ACCESSTRADE_API_TOKEN_MISSING|D1_CONFIG_REQUIRED|D1_REQUEST_FAILED|ENVELOPE_REJECTED|PROVIDER_PAGE_LIMIT_VIOLATION)$/;
+  const codes = /^(?:DELTA_[A-Z_]+|DEAL_(?:EMPTY|ROWS_BELOW_HALF|SELECTED_ROWS_BELOW_HALF|BELOW_BASELINE|FIRST_RUN_TOO_SMALL|STAGE_INCOMPLETE|NO_SELECTION|SELECTION_OVERFLOW|ITEM_TOO_LARGE|FETCH_INCOMPLETE|STATUS_INACTIVE|SOURCE_STRUCTURE_BELOW_TENTH|SOURCE_FORBIDDEN_403|SOURCE_HTTP_FAILED|SOURCE_CONTENT_TYPE_INVALID|SOURCE_MAX_BYTES|SOURCE_ORIGIN_REJECTED)|DOMAIN_NOT_ALLOWED|PREVIOUS_ROWS_INVALID|ACCESSTRADE_ENV_FILE_REQUIRED|ACCESSTRADE_API_TOKEN_MISSING|D1_CONFIG_REQUIRED|D1_REQUEST_FAILED|ENVELOPE_REJECTED|PROVIDER_PAGE_LIMIT_VIOLATION)$/;
   return {status: 'HELD', reason: codes.test(error?.message || '') ? error.message : 'DEAL_JOB_FAILED', records: 0, ...(price_check ? {price_check} : {})};
  }
  finally { await delta?.close(); }

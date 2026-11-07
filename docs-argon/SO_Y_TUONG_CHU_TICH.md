@@ -106,6 +106,7 @@ Cột "Đã giao" = ai nhận việc, khi nào, mã việc. "—" = CHƯA GIAO (
 |---|---|---|---|
 | 07/11 | TL-06, ND-04 (mẹo, đứng về phía khách) | Ý nằm trong TANG_TRUONG_KHACH_HANG (người bạn Đà Nẵng rành giá, Mua không hớ) nhưng chưa thành tính năng, không vào sổ, không giao | Sổ ý tưởng + rà các tài liệu gốc (HIEN_CHUONG, HE_THONG_CHOT_GIUP, TANG_TRUONG) mục nào chưa lên web đưa vào sổ |
 | 07/11 | CT-01 (trang chi tiết) | Nằm trong đặc tả chữ nhưng không vẽ, không giao | Sổ ý tưởng, cột Đã giao |
+| 07/11 | HT-04 / AF-01 (bộ chặn truth-guard mới V2-219 làm HELD cả 5000 mã Shopee lúc 15:45) | Codex nối bộ chặn vào feed khi luật SUSPICIOUS_EXPIRY còn quá chặt, không thử trên mẫu thật; Tổng Điều Hành phát hiện qua giám sát 30 phút | V2-234 sửa; luật: mọi cổng mới phải chạy thử trên dữ liệu feed thật trước khi nối vào feed |
 | 07/11 | CB-01 (cân bằng sàn Lazada, TikTok) | Dữ liệu chỉ có feed Shopee/Tiki/CellphoneS và tôi không bắt lệch | Giao V2-221..226, luật năm sàn ngang nhau |
 | 07/11 | NG-01..02 (không nói hoa hồng) | Tôi viết đặc tả minh bạch hoa hồng rồi đưa vào hero | Phòng ngôn từ, cổng V2-229 |
 

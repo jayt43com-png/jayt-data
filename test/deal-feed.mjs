@@ -528,7 +528,7 @@ export async function testDealFeed() {
   sqlite.close();
  }
 
- // --- Regression: selected_rows fuse per domain ---
+ // --- Regression: CellphoneS deal share and broken source are separate ---
  {
   const {sqlite, env} = makeEnv(); sqlite.exec(schema);
   const transport = makeTransport(sqlite);
@@ -537,8 +537,11 @@ export async function testDealFeed() {
   assert.equal(setup.status, 'PUBLISHED'); assert.equal(count(sqlite, 'deal_feed'), 10);
   const brokenPages = [{rows: [cpRow('g0'), ...Array.from({length: 9}, (_, i) => cpRow('b' + i, {discount: 0, discount_rate: 1}))], evidence: evidence()}];
   const broken = await runDealJob({domain: 'cellphones.com.vn', pagesOverride: brokenPages, execute: true, previousRows: 1}, {now: () => now, env, fetchImpl: transport});
-  assert.equal(broken.status, 'HELD'); assert.equal(broken.reason, 'DEAL_SELECTED_ROWS_BELOW_HALF');
-  assert.equal(count(sqlite, 'deal_feed'), 10, 'the good 10 must survive a held run');
+  assert.equal(broken.status, 'PUBLISHED'); assert.equal(broken.records, 1); assert.equal(broken.reference_records, 9);
+  assert.equal(count(sqlite, 'deal_feed'), 10, 'unseen good deals survive a reference-only slice');
+  const malformed = await runDealJob({domain: 'cellphones.com.vn', pagesOverride: [{rows: [cpRow('g0'), ...Array.from({length: 99}, (_, i) => ({product_id: 'bad' + i}))], evidence: evidence()}], execute: true}, {now: () => now, env, fetchImpl: transport});
+  assert.equal(malformed.status, 'HELD'); assert.equal(malformed.reason, 'DEAL_SOURCE_STRUCTURE_BELOW_TENTH');
+  assert.equal(count(sqlite, 'deal_feed'), 10, 'broken source writes nothing');
   sqlite.close();
  }
 
