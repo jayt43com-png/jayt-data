@@ -359,3 +359,9 @@ Thêm một dòng vào bảng VIỆC MỞ: `| <NHÓM>-<số tiếp> | CHƯA CÓ 
 | **YN-09** | **Biến "Ưu đãi thanh toán ngân hàng/ví" (VNPAY, MoMo, ZaloPay) thành lớp giảm tầng 2 cộng dồn** | Hiến chương 5.2 loại #5 (*"Giảm 1.000.000đ · VNPAY-QR"*) đã duyệt nhưng chưa hiện ở đâu trên D3. | Khách mua đồ công nghệ CellphoneS / Shopee từ 500K–3 triệu nếu biết *"Áp mã sàn giảm 60K + Quét VNPAY giảm thêm 50K = Lời kép 110K"* sẽ chốt đơn ngay trên JayT vì tự mình trên sàn không ghép nổi 2 tầng ưu đãi này. |
 | **YN-10** | **Thẻ chia sẻ Zalo 1 chạm cho "Kèo ăn chơi tối nay" (Ăn → Cà phê → Suất phim liền mạch)** | Hiến chương 5.4, 5.5, 5.6 đều có nút chia sẻ Zalo + khối D3 đã gom chung `"Ăn, ngồi, xem — Tối nay: một món ăn, một ly cà phê, một điểm hẹn"`. | Khối D3 đã vô tình xếp sẵn 1 combo buổi tối hoàn chỉnh (Mì Quảng → Highlands → Phim Metiz), chỉ thiếu đúng **1 nút `"Rủ bạn tối nay (Gửi combo này qua Zalo)"`** để biến cả khối thành công cụ rủ rê lan tỏa tự nhiên của giới trẻ Đà Nẵng! |
 
+
+
+## GHI THÊM 08/11 03:30
+- MS-01 | ĐÃ GIAO | Chủ tịch: so sánh JayT với cellphones.com.vn và thegioididong.com, học điều hợp, chú ý MÀU để JayT có bản sắc riêng. Argon SS_A/SS_B: bản sắc màu 6,5/10, bỏ xanh dương #0A68FF, dùng rừng/rêu/ngà/ngọc/champagne. | Argon -> Chat thiết kế | Đã giao 08/11 03:30 | jobs\so-sanh-doi-thu-20261108T0310
+- PH-01 | ĐÃ GIAO | Chủ tịch ưu tiên: sau Argon, chat thiết kế làm PHƯƠNG ÁN CUỐI vừa đủ hạn mức để đưa jayt43 chính thức; thứ Hai bắt đầu vòng review mới. Deploy chỉ khi Argon >=85 và Chủ tịch nói chốt trong chat. | Chat thiết kế -> Argon -> Chủ tịch | Đã giao 08/11 03:30 |
+- AG-01 | ĐÃ LÀM | Antigravity có kho Claude/GPT riêng (Sonnet/Opus 5.5) chưa dùng: đã thử chạy qua agy, bảng PHAN_BO_VIEC_THEO_QUOTA.md. Tài khoản 2 (davidunder0304) đã đăng nhập, accounts.json current=2. | Tổng Điều Hành | Xong |
