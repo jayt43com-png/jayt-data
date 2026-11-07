@@ -4,6 +4,7 @@ import {DatabaseSync} from 'node:sqlite';
 import {join} from 'node:path';
 import {test} from 'node:test';
 import {runDealJob} from '../scripts/deal-feed-job.mjs';
+import {cellphonesD1, cellphonesD1Diagnostics} from '../lib/cellphones-d1.mjs';
 import {dealRows, observedAt} from './fixtures/local-delta-sync.mjs';
 
 globalThis.fetch = () => { throw Error('REAL_NETWORK_FORBIDDEN'); };
@@ -14,25 +15,32 @@ async function harness(count = 12, deals = 8) {
  const stateDir = await mkdtemp(new URL('../.tmp-cellphones-d1-', import.meta.url));
  const env = {CLOUDFLARE_ACCOUNT_ID: 'a'.repeat(32), CLOUDFLARE_DATABASE_ID: '00000000-0000-4000-8000-000000000000', CLOUDFLARE_API_TOKEN_V3: token};
  const rows = dealRows(count).map((r, i) => i < deals ? r : {...r, discount: r.price, discount_rate: 0, status_discount: 0});
- const calls = [];
- let clock = Date.parse(observedAt), fault, failureStatus = 403;
+ const calls = [], requests = [];
+ let clock = Date.parse(observedAt), fault, afterCommitFault, failureStatus = 403;
  const fetchImpl = async (url, request) => {
   assert.equal(new URL(url).hostname, 'api.cloudflare.com');
   assert.equal(request.method, 'POST'); assert.equal(request.redirect, 'manual');
-  const {sql, params} = JSON.parse(request.body);
-  calls.push({sql, params, bytes: Buffer.byteLength(request.body)});
-  if (fault?.(sql)) return {status: failureStatus, json: async () => ({success: false, errors: [{code: 7500, message: token + sql + JSON.stringify(params)}]})};
-  const stmt = db.prepare(sql);
-  const result = stmt.columns().length ? {success: true, results: stmt.all(...params)} : {success: true, results: [], meta: stmt.run(...params)};
-  return {status: 200, json: async () => ({success: true, result: [result]})};
+  const payload = JSON.parse(request.body), batch = Array.isArray(payload) ? payload : [payload];
+  requests.push({batch, bytes: Buffer.byteLength(request.body)});
+  calls.push(...batch.map(q => ({...q, bytes: Buffer.byteLength(JSON.stringify(q))})));
+  const failed = batch.find(q => fault?.(q.sql));
+  if (failed) return {status: failureStatus, json: async () => ({success: false, errors: [{code: 7500, message: token + failed.sql + JSON.stringify(failed.params)}]})};
+  const result = batch.map(({sql, params}) => {
+   const stmt = db.prepare(sql);
+   return stmt.columns().length ? {success: true, results: stmt.all(...params)} : {success: true, results: [], meta: stmt.run(...params)};
+  });
+  if (afterCommitFault?.(batch)) return {status: 503, json: async () => ({success: false, errors: [{code: 7500, message: token}]})};
+  return {status: 200, json: async () => ({success: true, result})};
  };
- return {db, rows, calls, stateDir, setFault: (value, status = 403) => { fault = value; failureStatus = status; }, advance: () => { clock += 3600000; },
+ return {db, rows, calls, requests, stateDir, setFault: (value, status = 403) => { fault = value; failureStatus = status; }, advance: () => { clock += 3600000; },
+  setAfterCommitFault: value => { afterCommitFault = value; },
   run: () => runDealJob({domain: 'cellphones.com.vn', execute: true, minFirstRun: 1,
-   pagesOverride: [{rows, evidence: {observed_at: new Date(clock).toISOString()}}]}, {env, fetchImpl, stateDir, now: () => clock}),
+   pagesOverride: [{rows, evidence: {observed_at: new Date(clock).toISOString()}}]}, {env, fetchImpl, stateDir, now: () => clock,
+    d1Options: {logFile: join(stateDir, 'FEED_JOBS.log'), sleep: async () => {}}}),
   close: async () => { db.close(); await rm(stateDir, {recursive: true, force: true}); }};
 }
 
-test('1000 synthetic CellphoneS rows use individual bounded statements; warm delta writes zero', async () => {
+test('1000 synthetic CellphoneS rows use bounded batches; warm delta writes zero', async () => {
  const h = await harness(1000, 320);
  try {
   const result = await h.run();
@@ -40,6 +48,8 @@ test('1000 synthetic CellphoneS rows use individual bounded statements; warm del
   assert.equal(result.records, 320); assert.equal(result.reference_records, 680);
   assert.equal(h.calls.length, 3321, '1 baseline + 1000 catalog + 680 removals + 640 deal/history + 1000 observations');
   assert.ok(h.calls.every(c => c.params.length <= 15 && c.bytes < 10000));
+  assert.ok(h.requests.every(r => r.batch.length <= 20 && r.bytes <= 48000));
+  assert.ok(h.requests.length < h.calls.length);
   h.calls.length = 0; h.advance();
   const warm = await h.run();
   assert.equal(warm.status, 'PUBLISHED'); assert.equal(warm.changed_records, 0); assert.equal(h.calls.length, 0);
@@ -58,14 +68,17 @@ for (const [phase, prefix] of [
  const h = await harness();
  try {
   h.setFault(sql => sql.startsWith(prefix));
-  const result = await h.run(), failed = h.calls.at(-1);
+  const result = await h.run(), failed = h.calls.at(-1), request = h.requests.at(-1);
   assert.equal(result.status, 'HELD'); assert.equal(result.reason, 'D1_REQUEST_FAILED');
   assert.equal(result.d1_failure, 'HTTP'); assert.equal(result.d1_http_status, 403);
   assert.deepEqual(result.d1_error_codes, [7500]); assert.equal(result.d1_attempts, 1);
   assert.equal(result.d1_phase, phase); assert.equal(result.d1_statements, h.calls.length);
-  assert.equal(result.d1_request_bytes, failed.bytes); assert.equal(result.d1_parameter_count, failed.params.length);
+  assert.equal(result.d1_request_bytes, request.bytes); assert.equal(result.d1_parameter_count, request.batch.reduce((n, q) => n + q.params.length, 0));
+  assert.equal(result.d1_batch_size, request.batch.length); assert.equal(result.d1_retries, 0);
+  const logged = JSON.parse((await readFile(join(h.stateDir, 'FEED_JOBS.log'), 'utf8')).trim());
+  for (const key of ['d1_phase', 'd1_http_status', 'd1_message', 'd1_batch_size', 'd1_request_bytes', 'd1_retries']) assert.equal(logged[key], result[key]);
   for (const secret of [token, failed.sql, h.rows[0].name, h.rows[0].aff_link]) assert.ok(!JSON.stringify(result).includes(secret));
-  assert.deepEqual(await readdir(h.stateDir), [], 'failure neither commits cache nor leaves a lock');
+  assert.deepEqual(await readdir(h.stateDir), ['FEED_JOBS.log'], 'failure neither commits cache nor leaves a lock');
   h.setFault(null);
   assert.equal((await h.run()).status, 'PUBLISHED');
   for (const [table, count] of [['catalog_items', 12], ['deal_feed', 8], ['deal_history', 8], ['price_observations', 12]]) {
@@ -101,10 +114,108 @@ test('CellphoneS inherits bounded D1 retries and recovers from a transient failu
   assert.equal(held.reason, 'D1_REQUEST_FAILED'); assert.equal(held.d1_attempts, 3);
   assert.equal(held.d1_statements, 1, 'logical statements exclude transport retries');
   assert.equal(h.calls.length, 3); assert.equal(new Set(h.calls.map(c => JSON.stringify(c))).size, 1);
-  assert.deepEqual(await readdir(h.stateDir), []);
+  assert.deepEqual(await readdir(h.stateDir), ['FEED_JOBS.log']);
   let failures = 0;
   h.setFault(() => failures++ === 0, 503);
   assert.equal((await h.run()).status, 'PUBLISHED');
   assert.equal(h.db.prepare('SELECT COUNT(*) n FROM deal_history').get().n, 8);
+ } finally { await h.close(); }
+});
+
+test('CellphoneS safely replays smaller batches when D1 committed but the response was lost', async () => {
+ const h = await harness(), failed = new Set();
+ try {
+  h.setAfterCommitFault(batch => {
+   const prefix = ['INSERT INTO catalog_items', 'INSERT INTO deal_history', 'INSERT INTO price_observations'].find(p => batch[0].sql.startsWith(p));
+   if (!prefix || failed.has(prefix)) return false;
+   failed.add(prefix); return true;
+  });
+  assert.equal((await h.run()).status, 'PUBLISHED'); assert.equal(failed.size, 3);
+  for (const [table, count] of [['catalog_items', 12], ['deal_feed', 8], ['deal_history', 8], ['price_observations', 12]]) assert.equal(h.db.prepare(`SELECT COUNT(*) n FROM ${table}`).get().n, count);
+  h.calls.length = 0; h.advance();
+  assert.equal((await h.run()).changed_records, 0); assert.equal(h.calls.length, 0);
+ } finally { await h.close(); }
+});
+
+async function writerHarness(respond) {
+ const dir = await mkdtemp(new URL('../.tmp-cellphones-writer-', import.meta.url));
+ const logFile = join(dir, 'FEED_JOBS.log'), requests = [], waits = [];
+ const query = cellphonesD1({CLOUDFLARE_ACCOUNT_ID: 'a'.repeat(32), CLOUDFLARE_DATABASE_ID: '00000000-0000-4000-8000-000000000000', CLOUDFLARE_API_TOKEN_V3: token}, async (url, request) => {
+  const payload = JSON.parse(request.body), batch = Array.isArray(payload) ? payload : [payload];
+  requests.push({batch, bytes: Buffer.byteLength(request.body), signal: request.signal});
+  return respond(batch, requests.length, request);
+ }, {logFile, now: () => Date.parse(observedAt), sleep: async ms => waits.push(ms), timeoutMs: 5});
+ return {query, requests, waits, log: async () => (await readFile(logFile, 'utf8')).trim().split('\n').map(JSON.parse), close: () => rm(dir, {recursive: true, force: true})};
+}
+const ok = batch => ({status: 200, json: async () => ({success: true, result: batch.map(() => ({success: true, results: []}))})});
+const bad = (status, message) => ({status, json: async () => ({success: false, errors: [{code: 7500, message}]})});
+async function enqueue(query, count = 8, text = 'private_parameter') {
+ for (let i = 0; i < count; i++) await query('INSERT INTO private_table VALUES (?)', [text + i], 'CATALOG_UPSERT');
+}
+
+for (const failure of [413, 429, 503, 'transport', 'timeout', 'busy']) test('CellphoneS splits failed batches with bounded backoff: ' + failure, async () => {
+ const h = await writerHarness((batch, call) => {
+  if (call > 1) return ok(batch);
+  if (failure === 'transport') throw Error(token);
+  if (failure === 'timeout') throw Object.assign(Error(token), {name: 'TimeoutError'});
+  return bad(failure === 'busy' ? 200 : failure, failure === 'busy' ? 'SQLITE_BUSY ' + token : token);
+ });
+ try {
+  await enqueue(h.query); await h.query.flush();
+  assert.deepEqual(h.requests.map(r => r.batch.length), [8, 4, 4]);
+  assert.deepEqual(h.waits, [250]);
+  assert.deepEqual(h.requests.slice(1).flatMap(r => r.batch), h.requests[0].batch, 'retry halves preserve SQL, params and order');
+  assert.notEqual(h.requests[0].signal, h.requests[1].signal);
+  const log = await h.log(); assert.equal(log.length, 1);
+  assert.equal(log[0].d1_batch_size, 8); assert.equal(log[0].d1_retries, 0);
+  assert.equal(log[0].d1_request_bytes, h.requests[0].bytes);
+  for (const secret of [token, 'private_table', 'private_parameter']) assert.ok(!JSON.stringify(log).includes(secret));
+ } finally { await h.close(); }
+});
+
+test('CellphoneS stops at three attempts on a failing branch, logging every smaller request', async () => {
+ const h = await writerHarness(() => bad(503, token));
+ try {
+  await enqueue(h.query);
+  await assert.rejects(h.query.flush(), error => {
+   const d = cellphonesD1Diagnostics(error);
+   assert.equal(d.d1_attempts, 3); assert.equal(d.d1_retries, 2); assert.equal(d.d1_batch_size, 2);
+   return true;
+  });
+  assert.deepEqual(h.requests.map(r => r.batch.length), [8, 4, 2]);
+  assert.deepEqual(h.waits, [250, 500]);
+  const logs = await h.log();
+  assert.deepEqual(logs.map(r => [r.d1_batch_size, r.d1_retries]), [[8, 0], [4, 1], [2, 2]]);
+ } finally { await h.close(); }
+});
+
+test('CellphoneS adaptive retry tree is bounded to seven requests per original batch', async () => {
+ const h = await writerHarness(batch => batch.length > 2 ? bad(503, token) : ok(batch));
+ try {
+  await enqueue(h.query); await h.query.flush();
+  assert.deepEqual(h.requests.map(r => r.batch.length), [8, 4, 2, 2, 4, 2, 2]);
+  assert.deepEqual(h.waits, [250, 500, 500]); assert.equal((await h.log()).length, 3);
+ } finally { await h.close(); }
+});
+
+for (const [status, message, label] of [[403, 'Forbidden ' + token, 'D1_PERMISSION'], [429, 'daily read quota exceeded ' + token, 'D1_QUOTA_OR_BUDGET'], [200, 'no such table: private_table ' + token, 'D1_SCHEMA_OR_SQL']]) test('CellphoneS does not retry permanent failures: ' + label, async () => {
+ const h = await writerHarness(() => bad(status, message));
+ try {
+  await enqueue(h.query);
+  await assert.rejects(h.query.flush(), error => cellphonesD1Diagnostics(error).d1_message === label);
+  assert.equal(h.requests.length, 1); assert.deepEqual(h.waits, []);
+  assert.equal((await h.log())[0].d1_message, label);
+ } finally { await h.close(); }
+});
+
+test('CellphoneS respects UTF-8 byte bounds and rejects a single oversized statement locally', async () => {
+ const h = await writerHarness(ok);
+ try {
+  await enqueue(h.query, 12, 'đ'.repeat(3000)); await h.query.flush();
+  assert.ok(h.requests.length > 1); assert.ok(h.requests.every(r => r.bytes <= 48000));
+  const before = h.requests.length;
+  await assert.rejects(enqueue(h.query, 1, 'đ'.repeat(25000)), error => cellphonesD1Diagnostics(error).d1_message === 'D1_REQUEST_TOO_LARGE');
+  assert.equal(h.requests.length, before, 'oversized item never reaches D1');
+  assert.equal((await h.log())[0].d1_batch_size, 1);
  } finally { await h.close(); }
 });

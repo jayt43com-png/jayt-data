@@ -48,10 +48,12 @@ function makeEnv() {
 function makeTransport(sqlite) {
  return async (url, request) => {
   if (new URL(url).hostname === 'tiki.vn') return tikiPriceResponse(url);
-  const {sql, params} = JSON.parse(request.body);
-  const statement = sqlite.prepare(sql);
-  const result = statement.columns().length ? {success: true, results: statement.all(...params)} : {success: true, results: [], meta: statement.run(...params)};
-  return {status: 200, async json() { return {success: true, result: [result]}; }};
+  const payload = JSON.parse(request.body);
+  const result = (Array.isArray(payload) ? payload : [payload]).map(({sql, params}) => {
+   const statement = sqlite.prepare(sql);
+   return statement.columns().length ? {success: true, results: statement.all(...params)} : {success: true, results: [], meta: statement.run(...params)};
+  });
+  return {status: 200, async json() { return {success: true, result}; }};
  };
 }
 const count = (sqlite, table) => sqlite.prepare(`SELECT COUNT(*) n FROM ${table}`).get().n;
@@ -65,7 +67,7 @@ export async function testDealFeed() {
  const runDealJob = (options, deps) => {
   const transport = deps.query || deps.fetchImpl;
   if (!cachePaths.has(transport)) cachePaths.set(transport, cacheDir + '/' + cacheNumber++);
-  return runDealJobImpl(options, {...deps, stateDir: cachePaths.get(transport)});
+  return runDealJobImpl(options, {...deps, stateDir: cachePaths.get(transport), d1Options: {logFile: cacheDir + '/FEED_JOBS.log', sleep: async () => {}}});
  };
  const schema = await readFile(new URL('../schema.sql', import.meta.url), 'utf8');
 

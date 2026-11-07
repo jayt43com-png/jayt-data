@@ -7,6 +7,7 @@ import {collectTikiDealPrice, tikiDealProductApi} from '../src/tiki.js';
 import {guardFeed} from '../lib/truth-and-affiliate-guard.mjs';
 import {openLocalDelta, publishFeedDelta, priceObservationStatements} from '../lib/local-delta-sync.mjs';
 import {parseSpecs} from '../lib/spec-parser.mjs';
+import {cellphonesD1, cellphonesD1Diagnostics} from '../lib/cellphones-d1.mjs';
 
 export const ORIGIN = 'https://api.accesstrade.vn';
 export const ALLOWED_DOMAINS = ['shopee.vn', 'cellphones.com.vn', 'lazada.vn', 'tiki.vn', 'concung.com', 'klook.com'];
@@ -277,7 +278,7 @@ async function publishCellphones(feed, options, {query, env, stateDir, now}) {
   statements++;
   requestBytes = Buffer.byteLength(JSON.stringify({sql, params}));
   parameterCount = params.length;
-  return executeQuery(sql, params);
+  return executeQuery(sql, params, phase);
  };
  try {
   const summary = {total_rows: feed.total_rows, structured_rows: feed.structured_rows, records: feed.records.length, reference_records: feed.references.length, held: feed.held.length, duplicates: feed.duplicates.length, observed_at: feed.observed_at, changed_records: delta.changed.length};
@@ -309,12 +310,13 @@ async function publishCellphones(feed, options, {query, env, stateDir, now}) {
   await publishFeedDelta({...delta, changed: delta.changed.filter(r => r.is_deal)}, query, {kind: 'deal', runId});
   phase = 'PRICE_OBSERVATION';
   for (const statement of priceObservationStatements(delta, r => 'cellphones:' + r.product_id)) await query(statement.sql, statement.params);
+  await executeQuery.flush?.();
   await delta.commit([{total_rows: feed.total_rows, selected_rows: rows.length}, ...recent], runId);
   return {status: 'PUBLISHED', ...summary};
  } catch (error) {
   if (error?.message !== 'D1_REQUEST_FAILED') throw error;
   return {status: 'HELD', reason: 'D1_REQUEST_FAILED', records: 0, ...d1Diagnostics(error),
-   d1_phase: phase, d1_statements: statements, d1_request_bytes: requestBytes, d1_parameter_count: parameterCount};
+   d1_phase: phase, d1_statements: statements, d1_request_bytes: requestBytes, d1_parameter_count: parameterCount, ...cellphonesD1Diagnostics(error)};
  } finally { await delta.close(); }
 }
 
@@ -381,7 +383,7 @@ export async function repairLinks(options, query) {
  return {status: 'DRY_RUN', domain: options.domain, would_change: count, sample_link, writes: 0};
 }
 
-export async function runDealJob(options, {fetchImpl = (...args) => globalThis.fetch(...args), now = Date.now, env = process.env, query: injectedQuery, stateDir} = {}) {
+export async function runDealJob(options, {fetchImpl = (...args) => globalThis.fetch(...args), now = Date.now, env = process.env, query: injectedQuery, stateDir, d1Options} = {}) {
  let delta;
  const requested_at = iso(now());
  let price_check;
@@ -411,7 +413,7 @@ export async function runDealJob(options, {fetchImpl = (...args) => globalThis.f
   // the channel; keep the original merchant in the records written below.
   const guard = guardFeed([...feed.records, ...feed.references].map(r => ({...r, merchant: undefined})), {now: now()});
   if (guard.status === 'HELD') return {status: 'HELD', reason: 'AFFILIATE_AND_TRUTH_GUARD', guard, records: 0, writes: 0};
-  if (options.domain === 'cellphones.com.vn') return await publishCellphones(feed, options, {query: injectedQuery || (options.execute ? d1Client(env, fetchImpl) : undefined), env, stateDir, now});
+  if (options.domain === 'cellphones.com.vn') return await publishCellphones(feed, options, {query: injectedQuery || (options.execute ? cellphonesD1(env, fetchImpl, {...d1Options, now}) : undefined), env, stateDir, now});
   if (options.domain === 'tiki.vn') price_check = await verifyTikiDeals(feed, {fetchImpl, now});
   const verification = price_check ? {price_check} : {};
   need(feed.records.length > 0, 'DEAL_NO_SELECTION');
