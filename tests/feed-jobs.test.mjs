@@ -61,6 +61,50 @@ test('honesty-gate: expired end_time removed individually, 72-hour book boundary
  assert.equal(cleaned.honestyGate.status, 'NO_DATA');
 });
 
+test('a newer source expiry withdraws the cached homepage and partner offer together', async () => {
+ const previous = await collectFeedJobs(input(), {jobs: JOBS, now});
+ const bundle = input(), response = bundle.partnerOffers.responses[PARTNER_OFFERS_ENDPOINT];
+ response.observed_at = new Date(now).toISOString();
+ response.body.data[0].end_date = '2026-11-07T02:30:00Z';
+ const result = await collectFeedJobs(bundle, {jobs: JOBS, previous, now});
+ assert.equal(result.buckets.find(row => row.bucket_key === 'coffee_offers').fresh_count, 1);
+ assert.equal(result.buckets.find(row => row.bucket_key === 'coffee_offers').total_tracked, 2);
+ assert.ok(!result.records.some(row => row.id === 'partner-TEST-HIGHLANDS'));
+ assert.ok(!result.partnerRecords.some(row => row.id === 'TEST-HIGHLANDS'));
+ assert.deepEqual(result.cleanup.removed.map(row => row.id).sort(), ['TEST-HIGHLANDS', 'partner-TEST-HIGHLANDS']);
+ assert.equal(result.sources.find(row => row.job === 'partner-offers-highlands').fresh_count, 0);
+ // Failed or older snapshots cannot retract a newer valid cached record.
+ response.status = 500;
+ const failed = await collectFeedJobs(bundle, {jobs: JOBS, previous, now});
+ assert.equal(failed.buckets[0].fresh_count, 2);
+ response.status = 200;
+ response.observed_at = '2026-11-07T01:00:00Z';
+ const older = await collectFeedJobs(bundle, {jobs: JOBS, previous, now});
+ assert.equal(older.buckets[0].fresh_count, 2);
+});
+
+test('non-array API data writes SOURCE_ERROR and still cleans expired cached data', async () => {
+ const dir = await mkdtemp(join(tmpdir(), 'jayt-feed-jobs-invalid-'));
+ try {
+  const inputFile = join(dir, 'input.json'), statusFile = join(dir, 'status.json'), logFile = join(dir, 'FEED_JOBS.log');
+  const previous = await collectFeedJobs(input(), {jobs: JOBS, now});
+  await writeFile(statusFile, JSON.stringify(previous));
+  const bundle = input();
+  bundle.partnerOffers.responses[PARTNER_OFFERS_ENDPOINT].body.data = {};
+  await writeFile(inputFile, JSON.stringify(bundle));
+  const result = await runFeedJobs({inputFile, statusFile, logFile, jobs: JOBS, now});
+  assert.deepEqual(result.records, previous.records);
+  assert.ok(result.sources.filter(row => row.job.startsWith('partner-offers-')).every(row => row.status === 'SOURCE_ERROR'));
+  const cleaned = await runFeedJobs({inputFile, statusFile, logFile, jobs: JOBS, now: now + 73 * 3600000});
+  assert.equal(cleaned.records.length, 0); assert.equal(cleaned.partnerRecords.length, 0);
+  assert.equal(cleaned.cleanup.removed.length, previous.records.length + previous.partnerRecords.length);
+  assert.deepEqual(JSON.parse(await readFile(statusFile, 'utf8')).cleanup, cleaned.cleanup);
+  const log = (await readFile(logFile, 'utf8')).trim().split('\n').map(line => JSON.parse(line));
+  assert.ok(log.some(row => row.event === 'FEED_SOURCE_STATUS' && row.status === 'SOURCE_ERROR'));
+  assert.equal(log.at(-1).removed_count, cleaned.cleanup.removed.length);
+ } finally { await rm(dir, {recursive: true, force: true}); }
+});
+
 test('source errors preserve still-valid records without renewing source timestamps; missing is null', async () => {
  const previous = await collectFeedJobs(input(), {jobs: JOBS, now});
  const next = await collectFeedJobs({fixtureOnly: true, tiki: {}}, {jobs: JOBS, previous, now: now + 3600000});

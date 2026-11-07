@@ -8,6 +8,7 @@ import {PARTNERS, PARTNER_OFFERS_ENDPOINT, runPartnerOffersJob} from './partner-
 import {fixtureHttp} from '../lib/fixture-http.mjs';
 import {sourceTime} from '../lib/data-window.mjs';
 import {discoveryReason} from '../src/discovery.js';
+import {windowFor} from '../src/normalize.js';
 import {guardRecord} from '../lib/truth-and-affiliate-guard.mjs';
 import permissions from '../config/campaign-permissions.json' with {type: 'json'};
 
@@ -30,11 +31,13 @@ function partnerValid(row, now) {
 function valid(row, now) {
  try { return row.partner ? partnerValid(row, now) : !discoveryReason(row, now); } catch { return false; }
 }
-function merge(previous, incoming, now) {
+const recordKey = row => (jobFor(row) ?? row.bucket) + ':' + row.id;
+const superseded = (row, expired) => expired.has(recordKey(row)) && expired.get(recordKey(row)) >= sourceTime(row.observed_at);
+function merge(previous, incoming, now, expired) {
  const byId = new Map();
  for (const row of [...previous, ...incoming]) {
-  if (!valid(row, now)) continue;
-  const key = (jobFor(row) ?? row.bucket) + ':' + row.id;
+  if (!valid(row, now) || superseded(row, expired)) continue;
+  const key = recordKey(row);
   const old = byId.get(key);
   if (!old || sourceTime(row.observed_at) >= sourceTime(old.observed_at)) byId.set(key, row);
  }
@@ -48,6 +51,7 @@ export async function collectFeedJobs(input = {}, {jobs = [], previous = {}, now
  const prior = (previous.records ?? []).filter(row => row.fixtureOnly !== true || fixtureOnly);
  const priorPartners = (previous.partnerRecords ?? []).filter(row => row.fixtureOnly !== true || fixtureOnly);
  const incoming = [], partnerIncoming = [], held = [], sources = [];
+ const expired = new Map();
  let offers, offerError;
  if (PARTNERS.some(p => enabled.has('partner-offers-' + p.key)) && input.partnerOffers) {
   try {
@@ -61,12 +65,23 @@ export async function collectFeedJobs(input = {}, {jobs = [], previous = {}, now
   const job = 'partner-offers-' + partner.key;
   const on = enabled.has(job), bundle = input.partnerOffers;
   const campaignTime = sourceTime(bundle?.campaigns?.observed_at);
-  const campaigns = campaignTime <= now && now - campaignTime <= 72 * HOUR ? bundle?.campaigns?.data?.filter(c =>
+  const campaigns = campaignTime <= now && now - campaignTime <= 72 * HOUR && Array.isArray(bundle?.campaigns?.data) ? bundle.campaigns.data.filter(c =>
    partner.match.test(c.name) && c.approval === 'successful' && String(c.status) === '1') ?? [] : [];
   const raw = bundle?.responses?.[PARTNER_OFFERS_ENDPOINT]?.body;
   let body;
   try { body = typeof raw === 'string' ? JSON.parse(raw) : raw; } catch { /* Invalid source is held below. */ }
-  const rows = body?.data?.filter(row => campaigns.some(c => c.id === row.campaign_id && c.merchant === row.merchant)) ?? [];
+  const rows = Array.isArray(body?.data) ? body.data.filter(row => row && campaigns.some(c => c.id === row.campaign_id && c.merchant === row.merchant)) : [];
+  if (on && offers) {
+   const observed = sourceTime(bundle.responses[PARTNER_OFFERS_ENDPOINT].observed_at);
+   for (const entry of offers.held) {
+    const row = body.data[entry.row - 1];
+    if (!rows.includes(row) || entry.reason !== 'OFFER_WINDOW_INVALID_OR_EXPIRED') continue;
+    const end = sourceTime(windowFor(row)?.stop_display_at);
+    if (!Number.isFinite(end) || end > now) continue;
+    // A fresh, valid source can withdraw both representations of the same offer.
+    for (const id of [row.id, 'partner-' + row.id]) expired.set(job + ':' + id, observed);
+   }
+  }
   const accepted = on ? (offers?.records ?? []).filter(row => row.partner === partner.key) : [];
   partnerIncoming.push(...accepted.map(row => ({...row, job, fixtureOnly})));
   let error = on ? offerError : null;
@@ -116,7 +131,7 @@ export async function collectFeedJobs(input = {}, {jobs = [], previous = {}, now
    }
   }
  }
- const records = merge(prior, incoming, now), partnerRecords = merge(priorPartners, partnerIncoming, now);
+ const records = merge(prior, incoming, now, expired), partnerRecords = merge(priorPartners, partnerIncoming, now, expired);
  const buckets = Object.entries(BUCKETS).map(([bucket_key, label]) => {
   const current = records.filter(row => row.bucket === bucket_key);
   return {bucket_key, label, fresh_count: known.has(bucket_key) ? current.length : null, candidate_count: current.length,
@@ -131,7 +146,7 @@ export async function collectFeedJobs(input = {}, {jobs = [], previous = {}, now
  return {schema: 'jayt-feed-jobs-v1', item: 'V2-246', prepared_at: new Date(now).toISOString(), mode: 'DRY_RUN', writes: 0,
   schedule: {interval_hours: 4, timezone: 'Asia/Ho_Chi_Minh', hours: [0, 4, 8, 12, 16, 20]}, fixtureOnly,
   publication: fixtureOnly ? 'HELD_FIXTURE' : 'HELD_REDIRECT_NOT_CHECKED', sources, buckets, records, partnerRecords, held,
-  cleanup: {removed: [...prior, ...priorPartners].filter(row => !valid(row, now)).map(row => ({id: row.id, reason: 'STALE_EXPIRED_OR_INVALID'}))},
+  cleanup: {removed: [...prior, ...priorPartners].filter(row => !valid(row, now) || superseded(row, expired)).map(row => ({id: row.id, reason: 'STALE_EXPIRED_OR_INVALID'}))},
   honestyGate: {status: records.length || partnerRecords.length ? 'PASS' : 'NO_DATA', scope: 'LOCAL_RECORD_VALIDATION'},
   affiliateGate: {status: records.length || partnerRecords.length ? 'PASS' : 'NO_DATA', scope: 'STRUCTURE_ONLY', redirectVerification: 'NOT_CHECKED_OFFLINE'}};
 }
