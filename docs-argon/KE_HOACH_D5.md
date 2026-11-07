@@ -1,0 +1,12 @@
+# KẾ HOẠCH NÂNG CẤP TOÀN DIỆN D5 THEO Ý KIẾN ARGON (07/11 tối, Tổng Điều Hành chịu trách nhiệm)
+Căn cứ: Argon chấm D4 vòng 5 = 32/100 (D4_A, D4_B), TUSOI_A/B/C (48 lỗi, 50 nâng cấp, rubric), NANGCAP_A/B/C, IMG_A/B/C, NGON_A/B/C, MEO_A/B/C, THONGTIN_A/B, QUYDOI_A/B/C, CONGDONG_A/B/C, LICH_A/B/C. 32 điểm là ĐÚNG, không khắt khe.
+Mục tiêu: Argon chấm D5 ≥ 85/100, mỗi trụ ≥ 70%, 0 lỗi liệt, rồi mới gửi Chủ tịch. Hạn: Argon ≥85 trước 08/11 12:00 để Chủ tịch xem 08/11 chiều, "chốt" tối 08/11, production 09/11.
+LUẬT: Điểm do ARGON chấm, Claude KHÔNG tự chấm để quyết định gửi. Không đổ lỗi; ai làm sai phần nào thì sửa phần đó.
+
+## 5 ĐỢT (mỗi đợt: Claude sửa → chụp hết trang → Flash tiền kiểm → Argon chấm trụ liên quan → tiếp)
+1. ĐỢT 1 — ĐIỂM LIỆT (làm trước, hết lỗi Mục A nghiêm trọng): (a) nút CTA dark mode: chữ trắng #FFFFFF trên #0071E3, rà MỌI biến thể nút, thẻ, badge sàn dark (không dải trắng chói); (b) kệ "Deal hôm nay" mặc định đa sàn thật: dùng fairPlatformInterleave (V2-226), Shopee/TikTok/Lazada trong 8 món đầu; (c) vỡ 1280: khối So giá không cắt chữ, không 6 ô nhập, JayT tự tính sẵn; (d) chữ mồ côi, chip cụt (Dưới 300K, TikTok Shop), cuộn ngang có lớp mờ dẫn hướng; (e) giá gốc ảo: chỉ gạch giá niêm yết có bằng chứng; (f) lặp SKU nhiều khối.
+2. ĐỢT 2 — ẢNH (IMG_B): ảnh sạch (cắt/loại ảnh có chữ rác của sàn), ảnh cùng quang học tỉ lệ, con dấu không đè ảnh sản phẩm, ảnh đủ 100% thẻ, ẩn nguồn ⓘ, dark mode ảnh dịu; ô thiếu ảnh thật thì khung trung tính, không icon.
+3. ĐỢT 3 — CHỮ, MẸO, QUY ĐỔI, GIỌNG (NGON_C, MEO_B, QUYDOI_B): chữ thay thế đã duyệt, mẹo từ ngân hàng Flash, quy đổi đa dạng, H1 chi tiết sạch, giọng bạn Đà Nẵng, cổng copy-gate 0 vi phạm.
+4. ĐỢT 4 — SỐNG VÀ GIỮ CHÂN (CONGDONG_B, LICH_B, NANGCAP_B): vote mã, hỏi JayT, Hành trình 11.11 + lịch 14 ngày + đếm ngược THẬT, trưa nay ăn gì, cà phê học nhóm, deal dưới 100K, freeship, khối Đà Nẵng theo giờ (tối không rủ cà phê sáng), Tủ của tôi, nhắc tôi.
+5. ĐỢT 5 — MOBILE MỘT TAY + TINH CHỈNH (TUSOI_B 50 nâng cấp): thanh điều hướng đáy, Dán link lên cao, vùng bấm 44-48px, icon liên kết đúng, chuyển động tiết chế, trạng thái rỗng/tải.
+Mỗi đợt kết thúc: ảnh chụp hết trang 375/768/1280/1440 sáng+tối, Argon điểm trụ, danh sách lỗi còn lại; không sang đợt sau khi trụ liên quan < 70%.

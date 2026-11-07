@@ -84,9 +84,7 @@ export async function testPriceFeed() {
  };
  const env = {CLOUDFLARE_ACCOUNT_ID:'a'.repeat(32), CLOUDFLARE_DATABASE_ID:randomUUID(), ['CLOUDFLARE_API_TOKEN_V3']:credential};
  const deps = {now, env, fetchImpl:transport};
- const affiliateLinks = Object.fromEntries(feed.items.map(item => [item.spid,
-  'https://go.isclix.com/deep_link/7056405346456083290/4348614231480407268?url=' + encodeURIComponent(JSON.parse(item.seller).product_url)]));
- const job = {feedFile, spidsFile, lastModified:modified, previousRows:6, affiliateLinks};
+ const job = {feedFile, spidsFile, lastModified:modified, previousRows:6};
  const count = table => sqlite.prepare(`SELECT COUNT(*) n FROM ${table}`).get().n;
  try {
   await writeFile(feedFile, csv); await writeFile(spidsFile, JSON.stringify(options.spids));
@@ -155,11 +153,9 @@ export async function testPriceFeed() {
   sqlite.prepare('UPDATE price_feed_runs SET total_rows = 6').run();
 
   // Multiple REST batches: failure after a staged batch leaves no published data.
+  const largeCount = 4982; // Synthetic volume test, separate from the captured-price replay.
   let large = header;
-  for (let i = 1000; i < 1220; i++) {
-   large += bookRow(i);
-   affiliateLinks[i] = 'https://go.isclix.com/deep_link/7056405346456083290/4348614231480407268?url=' + encodeURIComponent(`https://tiki.vn/mau-p${i}.html?spid=${i}`);
-  }
+  for (let i = 1000; i < 1000 + largeCount; i++) large += bookRow(i);
   await writeFile(feedFile, large); await writeFile(spidsFile, '[]');
   stages = 0; failStage = 1;
   const failedBatch = await runFeedJob({...job, execute:true}, later);
@@ -167,14 +163,15 @@ export async function testPriceFeed() {
   assert.equal(count('prices'), 4); assert.equal(count('price_history'), history); assert.equal(count('price_feed_runs'), runs);
   assert.ok(!JSON.stringify(failedBatch).includes(credential));
   failStage = -1;
-  assert.equal((await runFeedJob({...job, execute:true}, later)).status, 'PUBLISHED');
-  assert.equal(count('prices'), 224); assert.equal(count('price_history'), history + 220);
+  const published = await runFeedJob({...job, execute:true}, later);
+  assert.equal(published.status, 'PUBLISHED'); assert.equal(published.records, largeCount);
+  assert.equal(count('prices'), 4 + largeCount); assert.equal(count('price_history'), history + largeCount);
   assert.equal(count('price_feed_runs'), runs + 1);
   // An old request or old source cannot overwrite a newer stored price.
   sqlite.prepare('UPDATE price_feed_runs SET total_rows = 6').run();
   await writeFile(feedFile, csv); await writeFile(spidsFile, JSON.stringify(options.spids));
   assert.equal((await runFeedJob({...job, execute:true}, deps)).reason, 'D1_REQUEST_FAILED');
-  assert.equal(count('price_history'), history + 220);
+  assert.equal(count('price_history'), history + largeCount);
   assert.deepEqual(sqlite.prepare("SELECT * FROM prices WHERE spid IN ('201', '202', '203', '206') ORDER BY spid").all(), before);
 
   // HTTP feed uses only its own Last-Modified; no fallback to Date or download time.

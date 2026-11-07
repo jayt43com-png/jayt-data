@@ -188,10 +188,10 @@ export async function runFeedJob(options, {fetchImpl = (...args) => globalThis.f
   }
   // Offline dry-run never instantiates the D1 client or needs a credential.
   const feed = await collectFeed(stream, {spids, lastModified, bookCategories, previousRows:options.execute ? 1 : options.previousRows ?? INITIAL_ROWS, now});
-  // CSV has no issued affiliate links. Require an operator-supplied map by spid;
-  // never manufacture tracking from its bare product URLs.
+  // Private price observations have no buy action; the public offer layer owns tracking.
+  // Validate any supplied links without requiring them in the source price CSV.
   const links = options.affiliateLinksFile ? JSON.parse(await readFile(options.affiliateLinksFile, 'utf8')) : options.affiliateLinks || {};
-  const guard = guardFeed(feed.items.map(r => ({...r, merchant: 'tiki', product_url: JSON.parse(r.seller).product_url, aff_link: links[r.spid]})), {now: now()});
+  const guard = guardFeed(feed.items.map(r => ({...r, merchant: 'tiki', product_url: JSON.parse(r.seller).product_url, aff_link: links[r.spid]})), {now: now(), purpose: 'price-observation'});
   if (guard.status === 'HELD') return {status: 'HELD', reason: 'AFFILIATE_AND_TRUTH_GUARD', guard, records: 0, writes: 0};
   if (!options.execute) return {status:'DRY_RUN', total_rows:feed.total_rows, records:feed.items.length, observed_at:feed.observed_at, writes:0};
   const query = injectedQuery || d1Client(env, fetchImpl);

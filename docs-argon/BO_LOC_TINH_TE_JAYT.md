@@ -32,5 +32,6 @@ Nguồn: những điều Chủ tịch đã bắt/chê (06-07/11) và nguyên t�
 1. Claude chụp HẾT trang 375/768/1280/1440 sáng+tối (không chỉ màn đầu).
 1b. FLASH TIỀN KIỂM (rẻ, không tốn hạn mức Claude): giao ảnh chụp cho Flash 3.8 high (job qua claude-antigravity-lane\run-agy-job.cjs, model gemini-3.8-flash-high, ảnh nằm trong thư mục job, ghi DEFECTS.md) liệt kê lỗi hình thức thấy được bằng mắt (chữ mồ côi, chip cụt chữ, ô ảnh trống, chữ đen trên nút xanh, logo lệch). Flash đọc ảnh được nhưng đôi khi mô tả sai: Claude kiểm từng lỗi Flash nêu trước khi sửa. Mỗi ảnh khoảng 3 phút.
 2. ARGON chạy "tự soi": chấm theo mục A và B + dự đoán thêm điều Chủ tịch sẽ bắt + đề xuất nâng cấp tinh tế; ghi mỗi lỗi kèm cách sửa.
+2b. KHÔNG TỰ CHẤM ĐỂ QUYẾT ĐỊNH GỬI: điểm do ARGON chấm (Claude tự chấm 59 khi Argon chấm 32). Chỉ Argon ≥ 85, mỗi trụ ≥ 70%, 0 lỗi liệt mới được gửi Chủ tịch.
 3. Claude sửa hết lỗi nghiêm trọng và trung bình; bàn giao ghi "đã tự soi vòng N: còn lỗi nào".
 4. Chỉ gửi Chủ tịch khi không còn lỗi mục A nghiêm trọng. Mỗi lần Chủ tịch bắt lỗi mới: thêm vào mục A/B ngay (bộ lọc lớn dần), ghi sự cố.

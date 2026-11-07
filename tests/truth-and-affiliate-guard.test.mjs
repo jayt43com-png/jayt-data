@@ -112,13 +112,49 @@ test('deal dry-run gates pending Lazada and foreign publisher before any D1 acce
  } finally { await rm(directory, {recursive: true, force: true}); }
 });
 
-test('price CSV dry-run requires issued links; missing links block writes', async () => {
+test('4,982 replays of the captured Tiki price pass only in the private price context', async () => {
+ const sample = JSON.parse((await readFile(new URL('../docs-argon/mau-Tiki.json', import.meta.url), 'utf8')).replace(/^\uFEFF/, ''));
+ const source = new URL(sample.sourceUrl);
+ const record = {merchant: 'tiki', product_id: source.pathname.match(/-p(\d+)\.html$/)[1],
+  spid: source.searchParams.get('spid'), product_url: sample.sourceUrl,
+  price_vnd: sample.observedPrice, listing_price_vnd: sample.discountEvidence.listingPrice};
+ const records = Array.from({length: 4982}, () => ({...record}));
+ const privateOptions = {now: Date.parse(sample.observedAt), purpose: 'price-observation'};
+ const before = guardFeed(records, {now: privateOptions.now});
+ assert.equal(before.checked, 4982);
+ assert.equal(before.held.length, 4982);
+ assert.ok(before.held.every(row => row.reasons.length === 1 && row.reasons[0] === 'MISSING_AFF_LINK'));
+ const accepted = guardFeed(records, privateOptions);
+ assert.equal(accepted.status, 'AVAILABLE'); assert.equal(accepted.checked, 4982);
+ assert.deepEqual(accepted.held, []);
+ // A record cannot grant itself the private writer's exception.
+ assert.deepEqual(guardRecord({...record, purpose: 'price-observation'}, {now: privateOptions.now}).reasons, ['MISSING_AFF_LINK']);
+ const invalid = [
+  [{aff_link: sample.sourceUrl}, ['UNWRAPPED_AFF_LINK']],
+  [{publicLinks: {source: sample.sourceUrl}}, ['MISSING_AFF_LINK', 'UNWRAPPED_AFF_LINK']],
+  [{rating: 5}, ['UNSOURCED_RATING']],
+  [{listing_price_vnd: sample.observedPrice, discount_rate: 10}, ['FAKE_DISCOUNT_STRIPPED']],
+  [{expires_at: sample.observedAt}, ['EXPIRED']]
+ ];
+ for (const [index, [patch]] of invalid.entries()) records[index] = {...record, ...patch};
+ const after = guardFeed(records, privateOptions);
+ assert.equal(after.held.length, invalid.length);
+ for (const [index, row] of after.held.entries()) {
+  assert.equal(row.index, index);
+  assert.deepEqual(row.reasons, invalid[index][1]);
+ }
+ assert.ok((after.checked - after.held.length) / after.checked >= 0.95);
+});
+
+test('private price CSV needs no affiliate map; supplied invalid links still block writes', async () => {
  const spidsFile = new URL('../test/fixtures/price-feed-spids.json', import.meta.url);
  const feedFile = new URL('../test/fixtures/price-feed.csv', import.meta.url);
  const job = {spidsFile, feedFile, lastModified: fixture.now, previousRows: 6};
  const deps = {now: () => now, query: noWrite, fetchImpl: noWrite};
- const held = await runFeedJob(job, deps);
- assert.equal(held.status, 'HELD'); assert.equal(held.guard.held[0].reasons[0], 'MISSING_AFF_LINK');
+ assert.equal((await runFeedJob(job, deps)).status, 'DRY_RUN');
+ const held = await runFeedJob({...job, execute: true, affiliateLinks: {'201': 'https://tiki.vn/mau-p101.html?spid=201'}}, deps);
+ assert.equal(held.status, 'HELD'); assert.equal(held.writes, 0);
+ assert.deepEqual(held.guard.held[0].reasons, ['UNWRAPPED_AFF_LINK']);
  const affiliateLinks = Object.fromEntries(['201', '202', '203', '206'].map(spid => [spid,
   fixture.valid[2].aff_link.split('?')[0] + '?url=' + encodeURIComponent('https://tiki.vn/mau-p' + (Number(spid) - 100) + '.html?spid=' + spid)]));
  assert.equal((await runFeedJob({...job, affiliateLinks}, deps)).status, 'DRY_RUN');
