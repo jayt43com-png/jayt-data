@@ -71,6 +71,64 @@ test('rejects stale/future/expired/held/unsupported offers without refreshing th
  assert.equal(page.validUntil, '2026-11-08T17:00:00.000Z');
 });
 
+test('latest source start wins and invalid starts never become eligible', () => {
+ for (const field of ['starts_at', 'startsAt', 'not_before', 'window']) {
+  for (const start of [iso(NOW + HOUR), 'invalid']) {
+   const row = {...offer(), starts_at: iso(NOW - HOUR)};
+   if (field === 'window') row.conservative_time_window = {not_before: start};
+   else row[field] = start;
+   assert.equal(eligibleDailyOffers({deals: [row]}, {now: NOW}).deals.length, 0);
+  }
+ }
+ const row = {...offer(), starts_at: iso(NOW - HOUR), conservative_time_window: {not_before: iso(NOW)}};
+ assert.equal(eligibleDailyOffers({deals: [row]}, {now: NOW}).deals.length, 1);
+});
+
+test('all source expiry aliases bound picks and expiry reminders; display cutoff is separate', () => {
+ for (const field of ['expires_at', 'expiresAt', 'end_at', 'end_time', 'provider_end_time']) {
+  const row = {...offer('shopee', 'coupon'), expires_at: null, [field]: '2026-11-08T09:00:00+07:00'};
+  const input = {coupons: [row]}, options = {channel: 'telegram', now: NOW};
+  const subscription = sub(row, {event: 'expiring', kind: 'coupon'});
+  const page = buildDailyPicks(input, options).page;
+  assert.equal(page.coupons[0].expiresAt, iso(NOW + HOUR), field);
+  assert.equal(page.coupons[0].validUntil, iso(NOW + HOUR), field);
+  assert.equal(page.validUntil, iso(NOW + HOUR), field);
+  const pending = reminderOutbox(input, [subscription], options);
+  assert.equal(pending.length, 1, field);
+  assert.equal(pending[0].status, 'pending');
+  assert.equal(pending[0].expires_at, iso(NOW + HOUR));
+  assert.equal(buildDailyPicks(input, {now: NOW + HOUR}).page.coupons.length, 0);
+  assert.deepEqual(reminderOutbox(input, [subscription], {...options, now: NOW + HOUR}), []);
+  row[field] = 'invalid';
+  assert.equal(eligibleDailyOffers(input, options).coupons.length, 0);
+ }
+ const row = {...offer('shopee', 'coupon'), expires_at: iso(NOW + 12 * HOUR),
+  end_time: iso(NOW + 2 * HOUR), stop_display_at: iso(NOW + HOUR)};
+ let selected = eligibleDailyOffers({coupons: [row]}, {now: NOW}).coupons[0];
+ assert.equal(selected.expiresAt, iso(NOW + 2 * HOUR));
+ assert.equal(selected.validUntil, iso(NOW + HOUR));
+ row.expires_at = null; row.end_time = '2026/11/09 09:00';
+ delete row.stop_display_at;
+ selected = eligibleDailyOffers({coupons: [row]}, {now: NOW}).coupons[0];
+ assert.equal(selected.expiresAt, '2026-11-09T02:00:00.000Z');
+ delete row.end_time; row.stop_display_at = iso(NOW + HOUR);
+ const subscription = sub(row, {event: 'expiring', kind: 'coupon'});
+ assert.deepEqual(reminderOutbox({coupons: [row]}, [subscription], {channel: 'zalo', now: NOW}), []);
+});
+
+test('price drop reminders accept the same array and items containers as picks', () => {
+ const row = offer();
+ for (const field of ['deals', 'liveDeals', 'catalog']) {
+  for (const value of [[row], {items: [row]}]) {
+   const input = field === 'catalog' ? {catalog: {items: value}} : {[field]: value};
+   assert.equal(eligibleDailyOffers(input, {now: NOW}).deals.length, 1);
+   const pending = reminderOutbox(input, [sub(row)], {channel: 'webpush', now: NOW});
+   assert.equal(pending.length, 1);
+   assert.equal(pending[0].status, 'pending');
+  }
+ }
+});
+
 test('requires JayT ownership, captured tracked final destination, and wrapped public source links', () => {
  for (const mutate of [
   r => { r.affiliate_url = r.source_url; },
