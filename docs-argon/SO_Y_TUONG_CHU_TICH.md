@@ -80,6 +80,14 @@ Cột "Đã giao" = ai nhận việc, khi nào, mã việc. "—" = CHƯA GIAO (
 | TL-06 | CHƯA CÓ | TẠO CẢM GIÁC JayT ĐỨNG VỀ PHÍA KHÁCH: ngôn từ, bố cục và hành vi cho khách thấy JayT là người bạn rành giá bênh khách, không phải người bán; hạ phòng bị, không đề phòng (Chủ tịch 07/11, đã dặn từ trước, bị nhắc lại lần 2) | Thiết kế + Ngôn từ | Argon (MEO_A..C phân tích sâu) + Chat Thiết kế (07/11) | |
 | ND-04 | CHƯA CÓ | MẸO CỦA JayT: gợi ý mẹo hữu ích thật (đọc điều kiện mã trong 10 giây, giá gốc ảo là gì, lịch ngày hội sàn, cách dùng mã, chọn giỏ, đợi 11.11) đặt ở nhiều chỗ khách ít phòng bị; nguồn ý: TANG_TRUONG mục Mua không hớ + Chủ tịch 07/11, chưa có trên web, bị nhắc lại lần 2 | Nội dung + Thiết kế | Argon (MEO_A..C) + Flash (ngân hàng mẹo từ dữ liệu thật, job 20-meo) + Chat Thiết kế (07/11) | |
 
+| NG-04 | CHƯA CÓ | ĐỘ TƯƠI KHI HIỂN THỊ: không in "Kiểm giá lúc 09:48 21/10" (khách thấy giá cũ 17 ngày là mất tin). Giờ kiểm chỉ hiện khi vừa mới (vd trong 6 giờ) dạng "Giá hôm nay"/"Vừa cập nhật"; cũ hơn thì ẨN chữ giờ; deal/mã quá cũ không được lên trang chủ (Chủ tịch 07/11) | Thiết kế + Dữ liệu | Chat Thiết kế (hiển thị) + Codex V2-230 (cổng tươi) + Argon THONGTIN_A..B (07/11) | |
+| NG-05 | CHƯA CÓ | QUY TẮC GIÁ TRỊ THÔNG TIN: chi tiết nào không giúp khách quyết định thì TỰ ĐỘNG bỏ, đừng bê hết vào web; mọi thông tin hiển thị phải qua phép thử tâm lý khách ("khách cần biết điều này để mua không?") (Chủ tịch 07/11) | Thiết kế + Ngôn từ | Argon THONGTIN_A..B + Chat Thiết kế + Codex V2-229, V2-230 (07/11) | |
+
+| KC-05 | CHƯA CÓ | QUY ĐỔI TIẾT KIỆM PHẢI HAY VÀ HÀI, ĐA DẠNG, ĐÚNG NGƯỜI: không auto "≈ N ly Ô Long Sữa Phê La (54.000đ/ly)" mọi nơi. Chọn đơn vị theo mức tiền và bối cảnh (ly cà phê, tô mì Quảng, vé xem phim, bữa trưa, cước xe...), con số vừa phải (1-5), câu duyên dáng giọng Đà Nẵng, không kèm giá ly lủng củng; phải có người quản trị bộ quy đổi (Chủ tịch 07/11; liên quan KC-02 ĐÃ CÓ bản thô, YN-07) | Ngôn từ + Dữ liệu + Thiết kế | Argon QUYDOI_A..C + Codex V2-231 (bộ quy đổi) + Chat Thiết kế + Tổng Điều Hành quản trị (07/11) | |
+
+| TL-07 | CHƯA CÓ | WEB PHẢI CÓ CẢM GIÁC SỐNG VÀ CÓ NGƯỜI KHÁC: khách bước vào thấy mình tương tác được, thấy nhiều người dùng cũng dùng, không phải một mình hay cô đơn; tạo tâm lý web thực sự mang lại lợi ích và thu hút, khách mới tin (Chủ tịch 07/11, đã nói từ trước, bị nhắc lại lần 2). RÀNG BUỘC THẬT: chỉ hiện số/hoạt động thật, đủ ngưỡng ẩn danh, không bịa số người đang xem | Thiết kế + Dữ liệu + Ngôn từ | Argon CONGDONG_A..C + Codex V2-232 (bộ đếm tín hiệu cộng đồng thật) + Chat Thiết kế + Flash (sổ đề xuất) (07/11) | |
+| QL-01 | CHƯA CÓ | MỌI ĐỀ XUẤT HAY CỦA ARGON KHÔNG ĐƯỢC RƠI: Argon đề xuất rất nhiều ý hay nhưng chỉ vào việc nếu Chủ tịch nói; phải có SỔ ĐỀ XUẤT ARGON gom mọi đề xuất, Tổng Điều Hành tự quyết nhận hoặc từ chối theo nguyên tắc của Chủ tịch (thật, lợi ích khách, không AI), chỉ đưa Chủ tịch những quyết định lớn bằng nút (Chủ tịch 07/11) | Tổng Điều Hành | Flash gom đề xuất (jobs 21-25) + Tổng Điều Hành lập SO_DE_XUAT_ARGON.md và quyết (07/11) | |
+
 ## SỰ CỐ: Ý BỊ NHẮC LẠI (ghi nguyên nhân)
 | Ngày | Mục | Nguyên nhân | Cách chặn lặp |
 |---|---|---|---|
@@ -87,6 +95,9 @@ Cột "Đã giao" = ai nhận việc, khi nào, mã việc. "—" = CHƯA GIAO (
 | 07/11 | CT-01 (trang chi tiết) | Nằm trong đặc tả chữ nhưng không vẽ, không giao | Sổ ý tưởng, cột Đã giao |
 | 07/11 | CB-01 (cân bằng sàn Lazada, TikTok) | Dữ liệu chỉ có feed Shopee/Tiki/CellphoneS và tôi không bắt lệch | Giao V2-221..226, luật năm sàn ngang nhau |
 | 07/11 | NG-01..02 (không nói hoa hồng) | Tôi viết đặc tả minh bạch hoa hồng rồi đưa vào hero | Phòng ngôn từ, cổng V2-229 |
+
+## QUẢN TRỊ BỘ QUY ĐỔI TIẾT KIỆM (KC-05)
+Chủ sở: Tổng Điều Hành. Bảng đơn vị quy đổi (giá tham chiếu, nguồn, ngày) chỉ lấy giá THẬT có nguồn; mỗi tuần rà lại giá; không dùng một đơn vị cho mọi nơi; câu quy đổi phải qua Phòng ngôn từ.
 
 ## QUYẾT ĐỊNH CỦA CHỦ TỊCH NGÀY 07/11/2026 (đã chốt qua nút, không hỏi lại)
 | ID | Quyết định | Việc theo dõi | Người làm | Hạn |

@@ -1,0 +1,34 @@
+{
+ "fixtureNote": "Synthetic values using the existing AccessTrade datafeed field shape; not a live price capture or publishable evidence.",
+ "observed_at": "2026-11-07T03:00:00Z",
+ "success": true,
+ "data": [
+  {
+   "domain": "shopee.vn", "product_id": "900001", "shop_id": "800001",
+   "name": "Sản phẩm mẫu phụ kiện, không xuất bản", "cate": "Phụ kiện",
+   "price": 150000, "discount": 120000, "discount_rate": 0.2,
+   "url": "https://shopee.vn/product/800001/900001",
+   "image": "https://cf.shopee.vn/file/synthetic-900001.jpg",
+   "aff_link": "https://go.isclix.com/deep_link/7056405346456083290?url=https%3A%2F%2Fshopee.vn%2Fproduct%2F800001%2F900001",
+   "update_time": "07-11-2026T09:00:00"
+  },
+  {
+   "domain": "shopee.vn", "product_id": "900002", "shop_id": "",
+   "name": "Sản phẩm mẫu sách không giảm giá", "cate": "Sách",
+   "price": 80000, "discount": 80000, "discount_rate": 0,
+   "url": "https://shopee.vn/sach-mau-i.800002.900002",
+   "image": "https://cf.shopee.vn/file/synthetic-900002.jpg",
+   "aff_link": "https://go.isclix.com/deep_link/7056405346456083290/4751584435713464237?url=https%3A%2F%2Fshopee.vn%2Fsach-mau-i.800002.900002",
+   "update_time": "07-11-2026T09:00:00"
+  },
+  {
+   "domain": "shopee.vn", "product_id": "900003", "shop_id": "",
+   "name": "Mẫu thiếu giá bán, phải giữ lại lý do", "cate": "",
+   "price": 150000, "discount": 0, "discount_rate": 1,
+   "url": "https://shopee.vn/product/800003/900003",
+   "image": "https://cf.shopee.vn/file/synthetic-900003.jpg",
+   "aff_link": "https://go.isclix.com/deep_link/7056405346456083290?url=https%3A%2F%2Fshopee.vn%2Fproduct%2F800003%2F900003",
+   "update_time": "07-11-2026T09:00:00"
+  }
+ ]
+}
