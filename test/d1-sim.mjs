@@ -20,12 +20,13 @@ export class D1Sim {
  }
  // SQLite's JS API has no SQLITE_STMTSTATUS_FULLSCAN_STEP or D1 billing meter.
  // rows_read is a conservative query-plan estimate, not Cloudflare telemetry.
- // Each scan counts its table cardinality; indexed probes count result rows + 1.
+ // Each scan counts its table cardinality; indexed probes count at least one row.
  reads(sql, params, results) {
   let count = 0;
   const plans = this.db.prepare('EXPLAIN QUERY PLAN ' + sql).all(...params);
   const branches = plans.some(row => /MULTI-INDEX OR/.test(row.detail)) ? plans.filter(row => /\bSEARCH\b/.test(row.detail)).length : 1;
   for (const row of plans) {
+   if (/\bSCAN (?:\d+ )?CONSTANT ROW/.test(row.detail)) continue;
    const scan = row.detail.match(/\bSCAN (\w+)/), search = /\bSEARCH\b/.test(row.detail);
    if (scan) {
     const table = scan[1];
@@ -55,16 +56,16 @@ export class D1Sim {
  }
  fetch = async (_url, {body}) => {
   this.metrics.requests++;
+  const reject = (status, code, message) => { if (code === 7400) this.metrics.errors7400++; return failed(status, code, message); };
   let payload;
-  try { payload = JSON.parse(body); } catch { return failed(400, 7400, 'invalid JSON'); }
+  try { payload = JSON.parse(body); } catch { return reject(400, 7400, 'invalid JSON'); }
   const batch = Array.isArray(payload) ? payload : [payload];
   const bytes = Buffer.byteLength(body);
-  this.requests.push({bytes, statements: batch.length, parameters: batch.map(q => q.params?.length ?? 0)});
-  const reject = (status, code, message) => { if (code === 7400) this.metrics.errors7400++; return failed(status, code, message); };
+  this.requests.push({bytes, statements: batch.length, parameters: batch.map(q => q?.params?.length ?? 0)});
   if (Array.isArray(payload) && this.limits.restSingleEnvelope) return reject(400, 7400, 'REST query requires an object envelope');
   if (!batch.length || batch.length > this.limits.statements) return reject(400, 7400, 'too many statements');
   if (bytes > this.limits.requestBytes) return reject(413, 7400, 'request too large');
-  if (batch.some(q => typeof q.sql !== 'string' || !Array.isArray(q.params) || q.params.length > this.limits.parameters || Buffer.byteLength(q.sql) > this.limits.sqlBytes)) return reject(400, 7400, 'query exceeds D1 limits');
+  if (batch.some(q => !q || typeof q.sql !== 'string' || !Array.isArray(q.params) || q.params.length > this.limits.parameters || Buffer.byteLength(q.sql) > this.limits.sqlBytes)) return reject(400, 7400, 'query exceeds D1 limits');
   const fault = this.faults.find(f => f.times > 0 && batch.some(f.match));
   if (fault && !fault.afterCommit) { fault.times--; return reject(fault.status, fault.code, fault.message); }
   let reads = 0;
@@ -74,10 +75,27 @@ export class D1Sim {
    const result = batch.map(({sql, params}) => {
     this.metrics.statements++;
     const statement = this.db.prepare(sql);
+    // prepare() silently ignores trailing SQL. Fail closed rather than reporting
+    // success for a request whose later statements were never executed.
+    if (sql.slice(statement.sourceSQL.length).replace(/--[^\n]*(?:\n|$)|\/\*[\s\S]*?\*\//g, '').trim()) throw Error('SIM_COMPOUND_SQL_UNSUPPORTED');
+    const statementBefore = this.db.prepare('SELECT total_changes() n').get().n;
+    const hiddenReads = this.triggerReads(sql);
     const results = statement.columns().length ? statement.all(...params) : [];
-    reads += this.reads(sql, params, results) + this.triggerReads(sql);
-    const changes = statement.columns().length ? 0 : statement.run(...params).changes;
-    return {success: true, results, meta: {changes, rows_read: reads, rows_written: changes}};
+    // changes() must be captured before EXPLAIN of a write resets SQLite's
+    // last-statement metadata. total_changes includes its trigger side effects.
+    if (statement.columns().length) {
+     const changes = this.db.prepare('SELECT changes() n').get().n;
+     const written = this.db.prepare('SELECT total_changes() n').get().n - statementBefore;
+     const statementReads = this.reads(sql, params, results) + hiddenReads;
+     reads += statementReads;
+     return {success: true, results, meta: {changes: written ? changes : 0, rows_read: statementReads, rows_written: written}};
+    }
+    const statementReads = this.reads(sql, params, results) + hiddenReads;
+    reads += statementReads;
+    statement.run(...params);
+    const written = this.db.prepare('SELECT total_changes() n').get().n - statementBefore;
+    const changes = written ? this.db.prepare('SELECT changes() n').get().n : 0;
+    return {success: true, results, meta: {changes, rows_read: statementReads, rows_written: written}};
    });
    this.db.exec('COMMIT');
    this.metrics.rows_read += reads;

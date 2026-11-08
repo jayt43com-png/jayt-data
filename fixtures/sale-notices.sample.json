@@ -1,0 +1,25 @@
+{
+ "fixtureOnly": true,
+ "note": "Mẫu tự dựng để kiểm thử; mọi ngày, chủ đề, URL và thông báo bên dưới đều giả lập, không phải lịch sàn thật hoặc schema API đã xác minh.",
+ "editorialFile": "fixtures/sale-verify.sample.csv",
+ "events": [
+  {"id": "shopee-1111-2026", "platform": "shopee", "event": "11.11-2026", "title": "11.11"},
+  {"id": "tiktok-1111-2026", "platform": "tiktokshop", "event": "11.11-2026", "title": "11.11"},
+  {"id": "lazada-1111-2026", "platform": "lazada", "event": "11.11-2026", "title": "11.11"},
+  {"id": "tiki-1111-2026", "platform": "tiki", "event": "11.11-2026", "title": "11.11"},
+  {"id": "tiki-1212-2026", "platform": "tiki", "event": "12.12-2026", "title": "12.12"},
+  {"id": "shopee-payday-2026-11", "platform": "shopee", "event": "payday-2026-11", "title": "Ngày lương"},
+  {"id": "lazada-black-friday-2026", "platform": "lazada", "event": "black-friday-2026", "title": "Black Friday"},
+  {"id": "tiktok-payday-2026-11", "platform": "tiktokshop", "event": "payday-2026-11", "title": "Ngày lương"}
+ ],
+ "accessTrade": {
+  "fixtureOnly": true,
+  "fieldMap": {"platform": "merchant", "event": "occasion", "start": "begins", "end": "finishes", "source_url": "notice_url", "verified_at": "checked_at", "theme": "daily_theme"},
+  "data": [
+   {"merchant": "shopee", "occasion": "11.11-2026", "begins": "2026-11-11T00:00:00+07:00", "finishes": "2026-11-12T00:00:00+07:00", "notice_url": "https://accesstrade.vn/fixture-only-shopee", "checked_at": "2026-11-08T08:00:00+07:00", "daily_theme": "Sách (mẫu)"},
+   {"merchant": "tiktokshop", "occasion": "11.11-2026", "begins": "2026-11-11T08:00:00+07:00", "finishes": "2026-11-12T00:00:00+07:00", "notice_url": "https://accesstrade.vn/fixture-only-tiktok", "checked_at": "2026-11-08T08:00:00+07:00", "daily_theme": ""},
+   {"merchant": "tiki", "occasion": "12.12-2026", "begins": "2026-12-12T00:00:00+07:00", "finishes": "2026-12-13T00:00:00+07:00", "notice_url": "https://accesstrade.vn/fixture-only-tiki", "checked_at": "2026-11-08T08:00:00+07:00", "daily_theme": ""},
+   {"merchant": "tiktokshop", "occasion": "payday-2026-11", "begins": "2026-11-25T00:00:00", "finishes": "2026-11-26T00:00:00+07:00", "notice_url": "https://accesstrade.vn/fixture-only-no-timezone", "checked_at": "2026-11-08T08:00:00+07:00", "daily_theme": ""}
+  ]
+ }
+}

@@ -1,0 +1,60 @@
+{
+ "item": "V2-251",
+ "result": "DONE",
+ "scope": "Mã và hồi quy ngoại tuyến bằng mẫu tự dựng; không xác nhận G3 production",
+ "g3": "NEEDS_DATA",
+ "fixtureOnly": true,
+ "command": "node test/feed-regression.mjs",
+ "milestones": {
+  "M1": "DONE_LOCAL_SQLITE",
+  "M2": "DONE_LOCAL_NINE_GROUPS_AND_CURRENT_RUNNER_COLLECTORS",
+  "M3": "DONE_EXISTING_WRITERS_AND_COLLECTOR_REPLAY_ONLY",
+  "M4": "DONE_SIMULATOR_AND_STALE_TEST_FIXTURES",
+  "M5": "DONE_OFFLINE_PREFLIGHT_EXECUTE_STILL_FORBIDDEN"
+ },
+ "assumptions": [
+  "GIẢ ĐỊNH: schema.sql, migration và cấu trúc mã job trong repo là hợp đồng D1 cục bộ, chưa phải bản chụp schema production.",
+  "GIẢ ĐỊNH: mẫu tự dựng 5.000 coupon, 4.982 giá, 359/543 CellphoneS theo đầu bài, log và fixture; không phải hàng thật để xuất bản.",
+  "GIẢ ĐỊNH: 100 bind/câu, SQL 100.000 byte; request 1.000.000 byte và 100 câu/mẻ là ngưỡng bảo thủ có cấu hình, chưa kiểm hạn mức gói thật.",
+  "GIẢ ĐỊNH: rows_read từ query plan/trigger; sáu cặp chạy đầu và chạy lặp mỗi ngày. rows_written từ SQLite total_changes, chưa gồm phí chỉ mục."
+ ],
+ "local_checks": {
+  "regression": "PASS",
+  "valid_writer_records_percent": 100,
+  "unforced_7400": 0,
+  "repeat_rows_written": 0,
+  "writer_estimated_reads_day": {
+   "coupon-shopee": 450078,
+   "deal-tiki": 78066,
+   "deal-cellphones-359": 4308,
+   "deal-cellphones-543": 6516,
+   "price-job": 597906
+  }
+ },
+ "remaining_code_scope": [
+  "shopee-product, tiktokshop-feed, lazada-feed, partner-offers và books-tiki hiện được kiểm collector; chưa chứng minh PUBLISHED qua luồng D1 của từng job.",
+  "Lỗi dữ liệu nguồn được kiểm tách dòng; ca lỗi CHECK tại D1 kiểm riêng CellphoneS, chưa chứng nhận mọi ràng buộc D1 cho mọi writer."
+ ],
+ "needs_data": [
+  {
+   "state": "NEEDS_DATA",
+   "input": "Bản xuất cục bộ sqlite_schema của D1 thật: bảng, cột, chỉ mục, trigger và danh sách migration đã áp dụng, không kèm khóa.",
+   "reason": "Đối chiếu D1_SCHEMA_OR_SQL tại FEED_JOBS.log:17,18; chưa biết bảng/cột thật đang lệch."
+  },
+  {
+   "state": "NEEDS_DATA",
+   "input": "PRICE_JOB.log đã khử bí mật quanh 07/11 19:30: timestamp, phase, HTTP status, mã lỗi D1, số dòng, bind và byte request.",
+   "reason": "Repo không có PRICE_JOB.log; không suy nguyên nhân HELD thật từ mẫu tự dựng."
+  },
+  {
+   "state": "NEEDS_DATA",
+   "input": "Bản chụp feed thật cho năm nhóm collector, trạng thái chiến dịch còn hạn và chuỗi chuyển hướng affiliate tới đúng sàn kèm mã theo dõi; ánh xạ writer vận hành nếu nằm ngoài checkout.",
+   "reason": "Giữ HELD_FIXTURE/MISSING_SOURCE và không dùng mẫu làm bằng chứng bán hàng hoặc bật ghi."
+  },
+  {
+   "state": "NEEDS_DATA",
+   "input": "Telemetry rows_read/rows_written theo job và nhịp lịch thật trong một ngày, cùng hạn mức D1 của tài khoản.",
+   "reason": "Ngân sách mô phỏng dưới một triệu đọc/ngày mỗi writer chưa phải số tính phí production."
+  }
+ ]
+}

@@ -7,6 +7,7 @@ import {spawnSync} from 'node:child_process';
 import {collectFeedJobs, runFeedJobs, JOBS} from '../scripts/feed-jobs.mjs';
 import {PARTNER_OFFERS_ENDPOINT} from '../scripts/partner-offers-job.mjs';
 import {discoveryReason} from '../src/discovery.js';
+import {campaignWitness} from '../fixtures/coffee-cross-sell.sample.mjs';
 
 globalThis.fetch = () => assert.fail('REAL_NETWORK_FORBIDDEN');
 const partners = JSON.parse(await readFile(new URL('../fixtures/partner-offers.sample.json', import.meta.url), 'utf8'));
@@ -19,10 +20,13 @@ function input() {
   source_url: 'https://www.cgv.vn/default/cinox/site/', action_url: 'https://www.cgv.vn/default/cinox/site/',
   link_policy: 'OFFICIAL_NO_AFFILIATE', reviewed_by: 'Mẫu kiểm thử', no_affiliate_reason: 'Chỉ kiểm hợp đồng cũ', observed_at, expires_at: '2026-11-08T02:00:00Z'};
  return {fixtureOnly: true, partnerOffers: structuredClone(partners), tiki: {observed_at,
-  csv: 'sku,name,url,price,discount,image,desc,category\n1,Sách mẫu kiểm thử,' + source + ',100000,80000,https://vcdn.tikicdn.com/test.png,,Nhà Sách Tiki > Sách tiếng Việt\n',
+  csv: 'sku,name,url,price,discount,image,desc,category\n1,Sách mẫu kiểm thử,' + source + ',100000,80000,https://vcdn.tikicdn.com/test.png,,Nhà Sách Tiki > Sách kỹ năng\n',
   affiliates: {'1': aff}, products: {'1': {status: 200, observed_at, body: {id: 1, name: 'Sách mẫu kiểm thử', price: 80000, original_price: 100000,
    inventory_status: 'available', current_seller: {name: 'Nhà bán kiểm thử', product_id: 1, price: 80000},
-   authors: [{name: 'Tác giả kiểm thử'}], images: [{base_url: 'https://vcdn.tikicdn.com/test.png'}]}}}},
+   authors: [{name: 'Tác giả kiểm thử'}], images: [{base_url: 'https://vcdn.tikicdn.com/test.png'}],
+   specifications: [{attributes: [{code: 'isbn13', name: 'ISBN', value: '9780306406157'},
+    {code: 'publisher_vn', name: 'Nhà xuất bản', value: 'NXB mẫu kiểm thử'},
+    {code: 'number_of_page', name: 'Số trang', value: '120'}, {code: 'book_cover', name: 'Loại bìa', value: 'Bìa mềm'}]}]}}}},
   manual: {records: [cinema, {...cinema, id: 'event-test', bucket: 'events_dn', title: 'Sự kiện mẫu kiểm thử',
    source_url: 'https://danangfantasticity.com/test-only', action_url: 'https://danangfantasticity.com/test-only',
    location: 'Địa điểm kiểm thử', start_at: '2026-11-07T01:00:00Z', end_at: '2026-11-08T02:00:00Z'}]}};
@@ -149,6 +153,7 @@ test('Phe La, Samsung Student and Vexere require supplied campaign and affiliate
   const link = 'https://' + domain + '/test-only';
   feed.data.push({...feed.data[0], id: 'TEST-' + merchant, merchant, campaign_id: campaign, domain, link,
    aff_link: 'https://go.isclix.com/deep_link/' + publisher + '/' + campaign + '?url=' + encodeURIComponent(link)});
+  bundle.partnerOffers.campaignStatus.campaigns.push(campaignWitness(bundle.partnerOffers.campaigns.data.at(-1), link, feed.data.at(-1).aff_link));
  }
  feed.count = feed.data.length;
  const result = await collectFeedJobs(bundle, {jobs: JOBS, now});

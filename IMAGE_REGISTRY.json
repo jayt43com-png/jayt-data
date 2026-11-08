@@ -11,5 +11,13 @@
   "asset_records": "state/books.status.json candidates: product_id, spid, image_url, source_url, price_source",
   "content_type_verified": false,
   "note": "Không tải ảnh hoặc gọi mạng trong sandbox. Fixture không phải ảnh/sách thật được xuất bản."
- }]
+ }],
+ "generated_feed_records": {
+  "writer": "scripts/image-fetch-host.mjs --host",
+  "records": "images",
+  "permission": "OFFICIAL_PRODUCT_FEED_AFFILIATE_ONLY",
+  "basis": "docs-argon/SO_Y_TUONG_CHU_TICH.md:144 (QD-05)",
+  "publication": "HELD_RIGHTS_AND_REDIRECT_REVIEW"
+ },
+ "images": []
 }

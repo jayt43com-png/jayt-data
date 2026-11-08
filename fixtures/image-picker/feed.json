@@ -1,0 +1,117 @@
+{
+ "schema": "jayt-product-images-v1",
+ "fixtureOnly": true,
+ "note": "Diagnostic shapes only. No real product, rights, redirect or publishable feed evidence.",
+ "products": [
+  {
+   "id": "900001",
+   "block": "home",
+   "platform": "shopee",
+   "product_url": "https://shopee.vn/product/800001/900001",
+   "aff_link": "https://go.isclix.com/deep_link/7056405346456083290/4751584435713464237?url=https%3A%2F%2Fshopee.vn%2Fproduct%2F800001%2F900001",
+   "feed": {
+    "type": "product-feed",
+    "official": true,
+    "provider": "ACCESSTRADE_DATAFEED",
+    "campaignId": "4751584435713464237",
+    "source_url": "https://api.accesstrade.vn/v1/datafeeds?domain=shopee.vn",
+    "observed_at": "2026-11-08T00:00:00Z"
+   },
+   "images": [
+    {
+     "url": "https://cf.shopee.vn/file/jayt-fixture-band-a.png",
+     "fixtureFile": "band-a.png",
+     "width": 640,
+     "height": 640
+    },
+    {
+     "url": "https://cf.shopee.vn/file/jayt-fixture-clean-a.png",
+     "fixtureFile": "clean-a.png",
+     "width": 640,
+     "height": 640
+    },
+    {
+     "url": "https://cf.shopee.vn/file/jayt-fixture-small-a.png",
+     "fixtureFile": "small-a.png",
+     "width": 640,
+     "height": 640
+    }
+   ]
+  },
+  {
+   "id": "900002",
+   "block": "deals",
+   "platform": "shopee",
+   "product_url": "https://shopee.vn/product/800001/900002",
+   "aff_link": "https://go.isclix.com/deep_link/7056405346456083290/4751584435713464237?url=https%3A%2F%2Fshopee.vn%2Fproduct%2F800001%2F900002",
+   "feed": {
+    "type": "product-feed",
+    "official": true,
+    "provider": "ACCESSTRADE_DATAFEED",
+    "campaignId": "4751584435713464237",
+    "source_url": "https://api.accesstrade.vn/v1/datafeeds?domain=shopee.vn",
+    "observed_at": "2026-11-08T00:00:00Z"
+   },
+   "images": [
+    {
+     "url": "https://cf.shopee.vn/file/jayt-fixture-duplicate-a.png",
+     "fixtureFile": "duplicate-a.png",
+     "width": 640,
+     "height": 640
+    }
+   ]
+  },
+  {
+   "id": "900003",
+   "block": "books",
+   "platform": "shopee",
+   "product_url": "https://shopee.vn/product/800001/900003",
+   "aff_link": "https://go.isclix.com/deep_link/7056405346456083290/4751584435713464237?url=https%3A%2F%2Fshopee.vn%2Fproduct%2F800001%2F900003",
+   "feed": {
+    "type": "product-feed",
+    "official": true,
+    "provider": "ACCESSTRADE_DATAFEED",
+    "campaignId": "4751584435713464237",
+    "source_url": "https://api.accesstrade.vn/v1/datafeeds?domain=shopee.vn",
+    "observed_at": "2026-11-08T00:00:00Z"
+   },
+   "images": [
+    {
+     "url": "https://cf.shopee.vn/file/jayt-fixture-band-black.png",
+     "fixtureFile": "band-black.png",
+     "width": 640,
+     "height": 640
+    },
+    {
+     "url": "https://cf.shopee.vn/file/jayt-fixture-clean-b.png",
+     "fixtureFile": "clean-b.png",
+     "width": 640,
+     "height": 640
+    }
+   ]
+  },
+  {
+   "id": "900001",
+   "block": "saved",
+   "platform": "shopee",
+   "product_url": "https://shopee.vn/product/800001/900001",
+   "aff_link": "https://go.isclix.com/deep_link/7056405346456083290/4751584435713464237?url=https%3A%2F%2Fshopee.vn%2Fproduct%2F800001%2F900001",
+   "feed": {
+    "type": "product-feed",
+    "official": true,
+    "provider": "ACCESSTRADE_DATAFEED",
+    "campaignId": "4751584435713464237",
+    "source_url": "https://api.accesstrade.vn/v1/datafeeds?domain=shopee.vn",
+    "observed_at": "2026-11-08T00:00:00Z"
+   },
+   "images": [
+    {
+     "url": "https://cf.shopee.vn/file/jayt-fixture-bright-a.png",
+     "fixtureFile": "bright-a.png",
+     "width": 640,
+     "height": 640
+    }
+   ]
+  }
+ ]
+}

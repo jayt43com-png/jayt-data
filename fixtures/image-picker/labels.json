@@ -1,0 +1,128 @@
+{
+ "fixtureOnly": true,
+ "labelBasis": "Expected diagnostic choices specified manually in generate.mjs; not a human-labelled real-feed benchmark.",
+ "cases": [
+  {
+   "id": "choice-1",
+   "images": [
+    "band-a",
+    "clean-a",
+    "small-a"
+   ],
+   "expected": "clean-a"
+  },
+  {
+   "id": "choice-2",
+   "images": [
+    "band-a",
+    "small-a",
+    "clean-a"
+   ],
+   "expected": "clean-a"
+  },
+  {
+   "id": "choice-3",
+   "images": [
+    "band-black",
+    "clean-b"
+   ],
+   "expected": "clean-b"
+  },
+  {
+   "id": "choice-4",
+   "images": [
+    "small-a",
+    "clean-a"
+   ],
+   "expected": "clean-a"
+  },
+  {
+   "id": "choice-5",
+   "images": [
+    "wide-a",
+    "clean-a"
+   ],
+   "expected": "clean-a"
+  },
+  {
+   "id": "choice-6",
+   "images": [
+    "blank",
+    "clean-b"
+   ],
+   "expected": "clean-b"
+  },
+  {
+   "id": "choice-7",
+   "images": [
+    "clean-a",
+    "band-a"
+   ],
+   "expected": "clean-a"
+  },
+  {
+   "id": "choice-8",
+   "images": [
+    "band-white",
+    "clean-a"
+   ],
+   "expected": "clean-a"
+  },
+  {
+   "id": "choice-9",
+   "images": [
+    "small-a",
+    "band-a",
+    "clean-b"
+   ],
+   "expected": "clean-b"
+  },
+  {
+   "id": "choice-10",
+   "images": [
+    "blank",
+    "wide-a",
+    "clean-a"
+   ],
+   "expected": "clean-a"
+  },
+  {
+   "id": "choice-11",
+   "images": [
+    "band-black",
+    "small-a",
+    "clean-b"
+   ],
+   "expected": "clean-b"
+  },
+  {
+   "id": "choice-12",
+   "images": [
+    "band-white",
+    "blank",
+    "clean-a"
+   ],
+   "expected": "clean-a"
+  }
+ ],
+ "duplicatePairs": [
+  [
+   "clean-a",
+   "duplicate-a"
+  ],
+  [
+   "clean-a",
+   "bright-a"
+  ],
+  [
+   "clean-a",
+   "resized-a"
+  ]
+ ],
+ "distinctPairs": [
+  [
+   "clean-a",
+   "clean-b"
+  ]
+ ]
+}

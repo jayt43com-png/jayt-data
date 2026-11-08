@@ -1,0 +1,73 @@
+# Chọn ảnh từ Product Feed · V2-261
+
+`lib/image-picker.mjs` chọn ảnh, không sửa hoặc xuất bản ảnh. Job nhận bản chụp
+feed chính thức đã chuẩn hóa, chỉ xét `products[].images` của chính SKU đó.
+Đưa mọi khối vào cùng một batch; cùng SKU ở hai khối là hai phần tử có `block`
+khác nhau. Cờ trùng nằm ở `duplicates`, từng ứng viên và
+`registry.images[].quality.duplicate`; nếu có ảnh khác đủ tốt thì chọn ảnh đó.
+Nếu mọi ảnh đều trùng hoặc kém, giữ ứng viên cùng cờ để bên đọc quyết định,
+không thay bằng ảnh ngoài feed.
+
+Đầu vào `jayt-product-images-v1` có `products[]`, mỗi phần tử gồm:
+
+- `id`, `block`, `platform` theo `config/campaign-permissions.json`.
+- `product_url` nội bộ và `aff_link` JayT đã được cấp cho đúng sản phẩm.
+- `images`: URL hoặc `{url, width?, height?, byteLength?, metadata?}`.
+- `feed`: `{type: "product-feed", official: true,
+  provider: "ACCESSTRADE_DATAFEED", campaignId, source_url, observed_at}`.
+  `source_url` là endpoint Product Feed đúng sàn, `observed_at` có múi giờ.
+
+Đây là hợp đồng đầu vào chuẩn hóa, **không phải khẳng định về schema xuất API**.
+Bên chuẩn hóa phải giữ nguyên nguồn và danh sách ảnh của từng SKU. Job không
+gọi API, không tự tìm ảnh trên trang sản phẩm và không tự tạo link affiliate.
+Nguồn feed/campaign không được xác nhận thì giữ lý do, không sinh bản ghi ảnh.
+Ảnh chỉ có URL được chấm theo metadata hiện có; hash và chất lượng cục bộ để
+trống tới khi host có bytes. Không suy điểm ảnh từ tên URL.
+
+Điểm dùng cạnh ngắn, tỉ lệ khung, kích thước tệp, phần nền trắng và dấu hiệu
+dải đồng màu/chữ ở 20–30% phía trên. Dải chữ là heuristic, không phải OCR hay
+bộ nhận diện logo; không bảo đảm mọi ảnh đạt điểm cao đều sạch chữ. pHash DCT
+64 bit (ngưỡng Hamming 6), SHA-256 và URL dùng để cờ trùng. Ảnh gần phẳng không
+có pHash để tránh gộp mọi nền trắng. pHash có thể nhầm và cần rà ảnh thực tế.
+
+Kiểm ngoại tuyến, không có transport mạng:
+
+```powershell
+node --test tests/image-picker.test.mjs
+node scripts/image-fetch-host.mjs --fixture fixtures/image-picker/feed.json --now 2026-11-08T01:00:00Z --output .tmp-image-selection.json
+node scripts/image-gate.mjs .tmp-image-selection.json fixtures/image-picker/feed.json
+```
+
+Fixture là hình học tự dựng bằng mã để kiểm thuật toán, cấm xuất bản; nhãn kỳ
+vọng được ghi trước trong `fixtures/image-picker/generate.mjs`. 12 ca chọn và
+3 cặp trùng không thay bộ ảnh feed thật có nhãn tay. Chưa có bộ đó trong repo.
+`node fixtures/image-picker/generate.mjs` tái tạo toàn bộ PNG và nhãn cục bộ.
+
+Lệnh dành riêng cho host (không chạy mạng trong sandbox):
+
+```powershell
+node scripts/image-fetch-host.mjs --host --input state/inbox/product-images.json --cache-dir state/image-cache --registry IMAGE_REGISTRY.json --output state/image-selection.json --decoder 'C:/duong-dan/ImageMagick/magick.exe'
+```
+
+PNG 8 bit không interlace được giải mã bằng Node. JPEG, WebP và PNG còn lại
+dùng ImageMagick đã cài trên host (`magick` trong PATH hoặc `--decoder`), không
+cài thư viện npm. Chỉ phân tích pixels trong bộ nhớ; cache giữ nguyên bytes.
+Thiếu bộ giải mã thì ghi lý do và thử ứng viên kế tiếp. Tải ứng viên đang chọn,
+chấm lại rồi chọn tiếp nếu ảnh xấu; không tải hết feed. Cache theo URL, dùng
+lại bytes đã kiểm; URL đổi nội dung cần host xóa mục cache tương ứng để kiểm lại.
+CDN theo sàn được cho phép rõ trong script; CDN mới phải được rà trước khi thêm.
+Giới hạn 10 MiB/tệp, 16 triệu pixels, 200 vị trí/batch, 20 ảnh/vị trí;
+redirect kiểm lại host từng bước. Không có cookie, token, login hoặc ghi D1.
+
+Sổ tự cập nhật nguyên tử, giữ các khai báo feed cũ và bản ghi không liên quan;
+thay ảnh/nguồn không hợp lệ thì thay hoặc bỏ bản ghi sinh tự động của đúng vị
+trí. Bản ghi mới có `type=feed`, campaign, nguồn, SKU, link affiliate,
+`attributionDisplay=none`, quyền chỉ dùng đúng Product Feed cho affiliate theo
+QD-05. Đây là phạm vi quyền có điều kiện, **không xác nhận đã rà điều khoản**.
+Tất cả vẫn `HELD_RIGHTS_AND_REDIRECT_REVIEW`; fixture luôn `HELD_FIXTURE`.
+
+`scripts/image-gate.mjs` kiểm cấu trúc sổ và sự khớp với feed đầu vào; PASS
+vẫn `publication=HELD`. Cổng V2-233 không có trong checkout này nên chưa thể
+khẳng định tương thích hay PASS V2-233. Cần cổng gốc và bộ ảnh feed có nhãn tay
+để chốt hai điều kiện nghiệm thu đó. Quyền ảnh từng chiến dịch và chuyển hướng
+affiliate có mã theo dõi vẫn cần bằng chứng host trước khi lên production.

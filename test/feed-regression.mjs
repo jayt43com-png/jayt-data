@@ -15,6 +15,9 @@ import {collectFeedJobs, JOBS} from '../scripts/feed-jobs.mjs';
 import {publishDiscovery} from '../scripts/book-deals-sync.mjs';
 import {fixtureHttp} from '../lib/fixture-http.mjs';
 import {couponRows, dealRows, observedAt, publisherId} from '../tests/fixtures/local-delta-sync.mjs';
+import {fixtureIsbn} from '../fixtures/tiki-books.sample.mjs';
+import {couponMultiSample, sampleNow} from '../fixtures/coupon-multi.sample.mjs';
+import {COUPON_JOBS, collectMultiCoupons} from '../scripts/coupon-multi-job.mjs';
 
 globalThis.fetch = () => { throw Error('REAL_NETWORK_FORBIDDEN'); };
 const schema = await readFile(new URL('../schema.sql', import.meta.url), 'utf8');
@@ -66,6 +69,24 @@ async function limitsAndFaults() {
  sim.limits.requestBytes = 1000000;
  const rolled = await post([{sql: 'INSERT INTO probe VALUES (?,?)', params: [1, 'ok']}, {sql: 'INSERT INTO probe VALUES (?,?)', params: [2, 'bad']}]);
  assert.equal(rolled.status, 400); assert.equal(sim.db.prepare('SELECT COUNT(*) n FROM probe').get().n, 0, 'batch rollback');
+ assert.equal(sim.metrics.rows_written, 0, 'rolled back writes are not committed writes');
+ for (const body of ['{', 'null', '[null]', '42']) {
+  const before = sim.metrics.errors7400;
+  assert.equal((await sim.fetch('', {body})).status, 400);
+  assert.equal(sim.metrics.errors7400, before + 1, 'malformed envelopes count 7400');
+ }
+ assert.equal((await post({sql: 'INSERT INTO probe VALUES (9,\'ok\'); DELETE FROM probe', params: []})).status, 400, 'never silently drop trailing SQL');
+ assert.equal(sim.db.prepare('SELECT COUNT(*) n FROM probe').get().n, 0);
+ sim.db.exec('CREATE TABLE audit(id INTEGER); CREATE TRIGGER probe_audit AFTER INSERT ON probe BEGIN INSERT INTO audit VALUES (NEW.id); END;');
+ sim.resetMetrics();
+ const returning = await (await post({sql: 'INSERT INTO probe VALUES (?,?) RETURNING id', params: [1, 'ok']})).json();
+ assert.equal(returning.result[0].results[0].id, 1);
+ assert.equal(returning.result[0].meta.changes, 1);
+ assert.equal(returning.result[0].meta.rows_written, 2, 'RETURNING and trigger writes are counted');
+ assert.equal(sim.metrics.rows_written, 2);
+ const meters = await (await post([{sql: 'SELECT * FROM probe', params: []}, {sql: 'SELECT 1', params: []}])).json();
+ assert.equal(meters.result[0].meta.rows_read, 1);
+ assert.equal(meters.result[1].meta.rows_read, 0, 'per-statement metadata is not cumulative');
  const query = client(sim);
  for (const status of [429, 500, 502, 503]) {
   sim.inject({status, times: 2});
@@ -192,9 +213,12 @@ async function offlineJobs() {
  const csv = ['sku,name,url,price,discount,image,desc,category'], products = {}, affiliates = {};
  for (let i = 1; i <= 35; i++) {
   const url = 'https://tiki.vn/mau-p' + i + '.html?spid=' + i, title = 'Sách mẫu tự dựng ' + i;
-  csv.push([i, title, url, 100000, 80000, 'https://vcdn.tikicdn.com/test.png', '', 'Sách'].join(','));
+  csv.push([i, title, url, 100000, 80000, 'https://vcdn.tikicdn.com/test.png', '', 'Sách kỹ năng'].join(','));
   products[i] = {status: 200, observed_at: observedAt, body: {id: i, name: title, price: 80000, original_price: 100000,
-   inventory_status: 'available', current_seller: {name: 'Mẫu tự dựng', product_id: i, price: 80000}, authors: [{name: 'Mẫu tự dựng'}], images: [{base_url: 'https://vcdn.tikicdn.com/test.png'}]}};
+   inventory_status: 'available', current_seller: {name: 'Mẫu tự dựng', product_id: i, price: 80000}, authors: [{name: 'Mẫu tự dựng'}], images: [{base_url: 'https://vcdn.tikicdn.com/test.png'}],
+   specifications: [{attributes: [{code: 'isbn13', name: 'ISBN', value: fixtureIsbn(i)},
+    {code: 'publisher_vn', name: 'Nhà xuất bản', value: 'NXB mẫu tự dựng'},
+    {code: 'number_of_page', name: 'Số trang', value: '120'}, {code: 'book_cover', name: 'Loại bìa', value: 'Bìa mềm'}]}]}};
   affiliates[i] = 'https://go.isclix.com/deep_link/' + publisherId + '/4348614231480407268?url=' + encodeURIComponent(url);
  }
  const b = await collectFeedJobs({fixtureOnly: true, tiki: {observed_at: observedAt, csv: csv.join('\n'), products, affiliates}}, {jobs: ['books-tiki'], now: now()});
@@ -208,8 +232,32 @@ async function offlineJobs() {
   ['coupon-shopee', 'deal-tiki', 'deal-cellphones', 'price-job', 'shopee-product', 'tiktokshop-feed', 'lazada-feed', 'partner-offers', 'books-tiki'].sort());
 }
 
+// The runner also exposes coupon collectors added after the nine-job brief.
+// Exercise its current inventory without inventing publication transports.
+async function runnerCoverage() {
+ const input = couponMultiSample();
+ for (const job of COUPON_JOBS) {
+  const expected = collectMultiCoupons(input, {jobs: [job], now: sampleNow});
+  assert.ok(expected.records.length > 0, job + ': fixture includes valid coupons');
+  const run = () => collectFeedJobs({fixtureOnly: true, coupons: input}, {jobs: [job], now: sampleNow});
+  const first = await run(), second = await run();
+  assert.deepEqual(first.coupons.records, expected.records, job + ': runner preserves coupon result');
+  assert.deepEqual(second.coupons.records, first.coupons.records);
+  assert.equal(first.publication, 'HELD_FIXTURE'); assert.equal(first.writes, 0);
+ }
+ const partnerOffers = await load('partner-offers.sample.json');
+ for (const job of JOBS.filter(job => job.startsWith('partner-offers-'))) {
+  const first = await collectFeedJobs({fixtureOnly: true, partnerOffers}, {jobs: [job], now: now()});
+  const second = await collectFeedJobs({fixtureOnly: true, partnerOffers}, {jobs: [job], now: now(), previous: first});
+  assert.equal(first.sources.find(source => source.job === job)?.enabled, true);
+  assert.deepEqual(second.partnerRecords, first.partnerRecords);
+  assert.equal(first.publication, 'HELD_FIXTURE'); assert.equal(first.writes, 0);
+ }
+ console.log('PASS runner inventory: ' + [...JOBS, ...COUPON_JOBS].join(', ') + '; collectors only, no publication claim.');
+}
+
 try {
- await limitsAndFaults(); await coreJobs(); await isolatedCatalogFailure(); await offlineJobs();
+ await limitsAndFaults(); await coreJobs(); await isolatedCatalogFailure(); await offlineJobs(); await runnerCoverage();
  console.log('PASS local regression — mẫu tự dựng; no network; no real D1. G3 NOT PROVEN: five collector-only jobs, no real schema/PRICE_JOB.log. rows_read = plan/trigger estimate, rows_written = SQLite total_changes, excluding index billing.');
  console.table(results);
 } finally { await rm(temporary, {recursive: true, force: true}); }
