@@ -1,5 +1,6 @@
 import assert from 'node:assert/strict';
-import {readFile} from 'node:fs/promises';
+import {readFile, mkdtemp, rm} from 'node:fs/promises';
+import {join} from 'node:path';
 import {test} from 'node:test';
 import {spawnSync} from 'node:child_process';
 import {collectMarketplaceCoupons} from '../scripts/marketplace-coupon-job.mjs';
@@ -60,6 +61,7 @@ test('each invalid code is held independently without discarding valid neighbour
   [{discount_percentage: 101}, 'BENEFIT_INVALID'], [{discount_value: -1}, 'BENEFIT_INVALID'],
   [{discount_value: 10.5}, 'BENEFIT_INVALID'], [{minimum_spend: '10K'}, 'BENEFIT_INVALID'],
   [{max_value: 1000}, 'BENEFIT_INVALID'], [{discount_value: 1000000001}, 'BENEFIT_INVALID'],
+  [{discount_value: 100001, minimum_spend: 100000}, 'DISCOUNT_EXCEEDS_MINIMUM'],
   [{discount_percentage: 'Infinity'}, 'BENEFIT_INVALID'],
   [{start_time: '2026/11/08 00:00'}, 'NOT_STARTED'],
   [{start_time: '2026/11/09 00:00'}, 'TIME_WINDOW_INVALID'],
@@ -210,15 +212,60 @@ test('strict date parsing rejects impossible civil/ISO dates and host timezone g
 
 test('empty data is explicitly missing and never treated as current live coverage', async () => {
  const empty = collectD5Data({}, {now});
- assert.equal(empty.opc.status, 'MISSING_DATA');
+ assert.equal(empty.opc.status, 'NEEDS_DATA');
+ assert.equal(empty.opc.result, 'DONE');
+ assert.equal(empty.opc.scope, 'OFFLINE_DATA_CONTRACT');
+ assert.equal(empty.opc.needsData.length, 5);
+ for (const need of empty.opc.needsData) {
+  assert.equal(need.status, 'NEEDS_DATA');
+  assert.ok(need.owner && need.instruction);
+  assert.ok(need.inputFiles.length && need.requiredFields.length);
+ }
+ assert.ok(empty.coupons.every(job => job.honestyGate.status === 'NO_DATA' && job.affiliateGate.status === 'NO_DATA'));
  assert.equal(empty.opc.honestyGate, 'NO_DATA');
  assert.equal(empty.opc.affiliateGate, 'NO_DATA');
  assert.ok(empty.opc.sources.every(source => source.status === 'MISSING' && source.label === 'chưa có'));
  const actual = await runD5DataJob({now});
- assert.equal(actual.opc.status, 'MISSING_DATA');
+ assert.equal(actual.opc.status, 'NEEDS_DATA');
  assert.equal(actual.venues.venues[0].dishes[0].price_per_person, null);
  assert.equal(actual.venues.venues[0].hours, null);
  assert.equal(actual.fixtureOnly, false);
+});
+
+test('partial menu coverage lists the exact missing dish without hiding valid prices or hours', () => {
+ const input = structuredClone(fixture);
+ input.venues.venues[0].dishes.push({id: 'missing-menu', name: 'Món mẫu chưa có nguồn', price_per_person: null});
+ const result = collectD5Data(input, {now});
+ assert.equal(result.opc.status, 'NEEDS_DATA');
+ assert.equal(result.opc.sources.find(source => source.job === 'dn-menu-prices').status, 'PARTIAL');
+ assert.equal(result.opc.needsData.length, 1);
+ assert.deepEqual(result.opc.needsData[0].missingRecords, [{venue_id: input.venues.venues[0].id, dish_id: 'missing-menu', reason: 'MENU_SOURCE_MISSING_OR_EXPIRED'}]);
+ assert.ok(result.venues.venues[0].dishes[0].price_per_person);
+ assert.equal(result.venues.venues[0].dishes[1].price_per_person, null);
+ assert.equal(result.venues.venues[0].hoursState, 'AVAILABLE');
+ assert.equal(result.opc.affiliateGate, 'PASS');
+});
+
+test('OPC status persists DONE scope and actionable NEEDS_DATA independently of fixture validation', async () => {
+ const dir = await mkdtemp('.tmp-d5-248-');
+ try {
+  const statusFile = join(dir, 'status.json');
+  await runD5DataJob({statusFile, now});
+  const status = JSON.parse(await readFile(statusFile, 'utf8'));
+  assert.equal(status.result, 'DONE');
+  assert.equal(status.status, 'NEEDS_DATA');
+  assert.equal(status.writes, 0);
+  assert.equal(status.publication, 'HELD_REDIRECT_NOT_CHECKED');
+  assert.equal(status.redirectVerification, 'NOT_CHECKED_OFFLINE');
+  const prices = status.needsData.find(need => need.job === 'dn-menu-prices');
+  assert.deepEqual(prices.missingRecords, [{venue_id: 'mi-quang-1a', dish_id: 'mi-quang', reason: 'MENU_SOURCE_MISSING_OR_EXPIRED'}]);
+  await runD5DataJob({inputFile: 'fixtures/d5-data.sample.json', statusFile, now});
+  const sample = JSON.parse(await readFile(statusFile, 'utf8'));
+  assert.equal(sample.status, 'READY_OFFLINE');
+  assert.equal(sample.publication, 'HELD_FIXTURE');
+  assert.deepEqual(sample.needsData, []);
+  assert.ok(sample.assumptions.every(note => note.startsWith('GIẢ ĐỊNH:')));
+ } finally { await rm(dir, {recursive: true, force: true}); }
 });
 
 test('CLI rejects Execute and unrecognized flags; dry-run reads the fixture without network', () => {

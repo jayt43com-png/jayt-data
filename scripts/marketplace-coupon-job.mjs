@@ -54,6 +54,7 @@ export function parseCoupon(row, coupon, context) {
  const spend = number(coupon.minimum_spend ?? row.minimum_spend ?? minimum(text(row.content) + ' ' + title, 'shopee'));
  if ([value, percentage, cap, spend].some(v => v !== null && (!Number.isFinite(v) || v < 0)) || percentage > 100 || value > 1000000000 || cap > 1000000000 || spend > 1000000000 || value > 0 && cap > 0 && value > cap) return reject('BENEFIT_INVALID');
  const freeship = context.classification?.freeship ?? /(?:\bfreeship\b|miễn phí (?:vận chuyển|giao hàng))/iu.test(title + ' ' + description);
+ if (!freeship && value > 0 && spend > 0 && value > spend) return reject('DISCOUNT_EXCEEDS_MINIMUM');
  if (!freeship && !(value > 0 || percentage > 0) && context.allowCoins !== true) return reject('BENEFIT_MISSING');
  const source = sourceUrl(row.link);
  if (!source || ![config.channels[merchant]?.domain, 'www.' + config.channels[merchant]?.domain].includes(source.hostname)) return reject('SOURCE_URL_INVALID');
@@ -107,8 +108,8 @@ export function collectMarketplaceCoupons({accessTrade, lazAffiliateCsv} = {}, {
   {...config, channels: {...config.channels, lazada: {...config.channels.lazada, campaign: 'APPROVED', publication: 'ALLOWED_WITH_GUARD'}}} : config}));
  return {job, status: records.length ? 'READY_OFFLINE' : 'MISSING', label: records.length ? 'Có dữ liệu hợp lệ' : 'chưa có', writes: 0,
   publication: fixtureOnly ? 'HELD_FIXTURE' : 'HELD_REDIRECT_NOT_CHECKED', fixtureOnly, records, held,
-  honestyGate: {status: records.every(record => sourceTime(record.expires_at) > now) ? 'PASS' : 'FAIL', checked: records.length},
-  affiliateGate: {status: gates.every(gate => gate.status === 'AVAILABLE') ? 'PASS' : 'FAIL', checked: gates.length},
+  honestyGate: {status: records.length ? records.every(record => sourceTime(record.expires_at) > now) ? 'PASS' : 'FAIL' : 'NO_DATA', checked: records.length},
+  affiliateGate: {status: gates.length ? gates.every(gate => gate.status === 'AVAILABLE') ? 'PASS' : 'FAIL' : 'NO_DATA', checked: gates.length},
   reason: records.length ? null : batches.length ? 'NO_VALID_COUPONS' : 'SOURCE_INPUT_MISSING'};
 }
 

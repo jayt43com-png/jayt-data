@@ -1,12 +1,14 @@
 {
  "schema": "jayt-d5-data-v1",
  "item": "V2-248",
- "prepared_at": "2026-11-07T16:59:23.500Z",
+ "prepared_at": "2026-11-08T14:07:06.023Z",
  "mode": "DRY_RUN",
  "writes": 0,
  "fixtureOnly": false,
  "publication": "HELD_REDIRECT_NOT_CHECKED",
- "status": "MISSING_DATA",
+ "result": "DONE",
+ "scope": "OFFLINE_DATA_CONTRACT",
+ "status": "NEEDS_DATA",
  "sources": [
   {
    "job": "coupon-lazada",
@@ -48,7 +50,133 @@
    "candidates": 0
   }
  ],
+ "needsData": [
+  {
+   "job": "coupon-lazada",
+   "status": "NEEDS_DATA",
+   "owner": "Tổng Điều Hành",
+   "inputFiles": [
+    "state/inbox/lazaffiliate-coupons.csv"
+   ],
+   "requiredFields": [
+    "id",
+    "code",
+    "title",
+    "source_url",
+    "member_id",
+    "aff_link",
+    "observed_at",
+    "start_time",
+    "end_time"
+   ],
+   "instruction": "Nạp coupon thật còn hạn, điều kiện và link LazAffiliate đã cấp cho member JayT; CSV là hợp đồng GIẢ ĐỊNH, cần đối chiếu bản xuất portal. Lazada AccessTrade vẫn chờ duyệt.",
+   "missingRecords": [],
+   "reason": "SOURCE_INPUT_MISSING"
+  },
+  {
+   "job": "coupon-tiktokshop",
+   "status": "NEEDS_DATA",
+   "owner": "Tổng Điều Hành",
+   "inputFiles": [
+    "state/inbox/coupons-accesstrade.json"
+   ],
+   "requiredFields": [
+    "endpoint",
+    "observed_at",
+    "data[].merchant",
+    "data[].campaign_id",
+    "data[].status",
+    "data[].link",
+    "data[].aff_link",
+    "data[].coupons[].coupon_code",
+    "data[].start_time",
+    "data[].end_time"
+   ],
+   "instruction": "Snapshot Coupon API is_next_day_coupon=false có mã, lợi ích và hạn thật của TikTok Shop; product feed V2-222 không thay thế coupon.",
+   "missingRecords": [],
+   "reason": "SOURCE_INPUT_MISSING"
+  },
+  {
+   "job": "coupon-freeship",
+   "status": "NEEDS_DATA",
+   "owner": "Tổng Điều Hành",
+   "inputFiles": [
+    "state/inbox/coupons-accesstrade.json",
+    "state/inbox/lazaffiliate-coupons.csv"
+   ],
+   "requiredFields": [
+    "coupon_code hoặc code",
+    "điều kiện miễn phí vận chuyển",
+    "observed_at",
+    "start_time",
+    "end_time",
+    "link affiliate JayT"
+   ],
+   "instruction": "Cần ít nhất một mã freeship có nguồn và hạn thật từ một trong hai inbox; không suy mã từ sản phẩm.",
+   "missingRecords": [],
+   "reason": "SOURCE_INPUT_MISSING"
+  },
+  {
+   "job": "dn-menu-prices",
+   "status": "NEEDS_DATA",
+   "owner": "Flash và Tổng Điều Hành",
+   "inputFiles": [
+    "state/editorial/dn-venues.json"
+   ],
+   "requiredFields": [
+    "venues[].id",
+    "venues[].dishes[].id",
+    "price_per_person.min",
+    "price_per_person.max",
+    "price_per_person.currency=VND",
+    "price_per_person.unit=person",
+    "price_per_person.source_url",
+    "price_per_person.observed_at",
+    "price_per_person.expires_at"
+   ],
+   "instruction": "Nhập từ menu công khai cho Mì Quảng và các món đang hiển thị, kèm danh sách id món/quán; không chia giá món nhóm thành giá/người khi chưa rõ khẩu phần.",
+   "missingRecords": [
+    {
+     "venue_id": "mi-quang-1a",
+     "dish_id": "mi-quang",
+     "reason": "MENU_SOURCE_MISSING_OR_EXPIRED"
+    }
+   ],
+   "reason": "SOURCE_FIELDS_MISSING_OR_EXPIRED"
+  },
+  {
+   "job": "dn-opening-hours",
+   "status": "NEEDS_DATA",
+   "owner": "Flash và Tổng Điều Hành",
+   "inputFiles": [
+    "state/editorial/dn-venues.json"
+   ],
+   "requiredFields": [
+    "venues[].id",
+    "hours.intervals[].days",
+    "hours.intervals[].open",
+    "hours.intervals[].close",
+    "hours.intervals[].closes_next_day",
+    "hours.source_url",
+    "hours.observed_at",
+    "hours.expires_at"
+   ],
+   "instruction": "Nhập lịch tuần theo giờ Việt Nam và nguồn công khai còn hạn; đánh dấu rõ ca qua đêm, không suy giờ đóng từ tài liệu ý tưởng.",
+   "missingRecords": [
+    {
+     "venue_id": "mi-quang-1a",
+     "reason": "HOURS_SOURCE_MISSING_OR_EXPIRED"
+    }
+   ],
+   "reason": "SOURCE_FIELDS_MISSING_OR_EXPIRED"
+  }
+ ],
+ "assumptions": [
+  "GIẢ ĐỊNH: CSV coupon LazAffiliate là bảng trao đổi chuẩn hóa, chưa xác minh schema xuất portal.",
+  "GIẢ ĐỊNH: fixture tự dựng chỉ chứng minh mã xử lý; không chứng minh có coupon, giá hay giờ quán thật."
+ ],
  "honestyGate": "NO_DATA",
  "affiliateGate": "NO_DATA",
+ "affiliateScope": "STRUCTURE_ONLY",
  "redirectVerification": "NOT_CHECKED_OFFLINE"
 }

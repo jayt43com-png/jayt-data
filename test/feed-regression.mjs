@@ -1,6 +1,7 @@
 // V2-251: mẫu tự dựng, reconstructed from local logs, schemas and job fixtures.
 // No fixture is a price/affiliate/redirect witness or a production publication.
 import assert from 'node:assert/strict';
+import {randomUUID} from 'node:crypto';
 import {mkdtemp, readFile, writeFile, rm} from 'node:fs/promises';
 import {join} from 'node:path';
 import {D1Sim} from './d1-sim.mjs';
@@ -21,7 +22,7 @@ import {COUPON_JOBS, collectMultiCoupons} from '../scripts/coupon-multi-job.mjs'
 
 globalThis.fetch = () => { throw Error('REAL_NETWORK_FORBIDDEN'); };
 const schema = await readFile(new URL('../schema.sql', import.meta.url), 'utf8');
-const env = {CLOUDFLARE_ACCOUNT_ID: 'a'.repeat(32), CLOUDFLARE_DATABASE_ID: '00000000-0000-4000-8000-000000000251', CLOUDFLARE_API_TOKEN_V3: 'offline-only'};
+const env = {CLOUDFLARE_ACCOUNT_ID: 'a'.repeat(32), CLOUDFLARE_DATABASE_ID: '00000000-0000-4000-8000-000000000251', CLOUDFLARE_API_TOKEN_V3: randomUUID()};
 const now = () => Date.parse(observedAt) + 2 * 3600000;
 const load = async name => JSON.parse(await readFile(new URL('../fixtures/' + name, import.meta.url), 'utf8'));
 const temporary = await mkdtemp(new URL('../.tmp-feed-regression-', import.meta.url));

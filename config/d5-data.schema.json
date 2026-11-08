@@ -1,0 +1,88 @@
+{
+ "$schema": "https://json-schema.org/draft/2020-12/schema",
+ "$id": "urn:jayt:d5-data-input:v1",
+ "title": "Đầu vào dry-run D5 V2-248",
+ "description": "GIẢ ĐỊNH: hợp đồng từ mã hiện có, không phải schema portal đã xác minh. Cho phép thiếu nguồn; job ghi NEEDS_DATA. Mã lỗi được loại riêng từng mã, không dùng schema để loại cả snapshot.",
+ "type": "object",
+ "properties": {
+  "fixtureOnly": {"type": "boolean"},
+  "fixtureNote": {"type": "string"},
+  "accessTrade": {
+   "type": "object",
+   "required": ["endpoint", "observed_at", "data"],
+   "properties": {
+    "fixtureOnly": {"type": "boolean"},
+    "endpoint": {"const": "https://api.accesstrade.vn/v1/offers_informations/coupon?is_next_day_coupon=false"},
+    "observed_at": {"$ref": "#/$defs/sourceTime"},
+    "success": {"type": "boolean"},
+    "data": {"anyOf": [
+     {"type": "array"},
+     {"type": "object", "required": ["data"], "properties": {"data": {"type": "array"}}}
+    ]}
+   },
+   "x-row-fields": ["id", "merchant", "status=1", "campaign_id", "name", "link", "aff_link", "start_time", "end_time", "coupons[].coupon_code"],
+   "x-validation": "Mỗi coupon phải có lợi ích/điều kiện từ nguồn, cửa sổ hạn thật, link thuộc JayT; loại riêng mã vô lý. TikTok product feed không phải nguồn coupon."
+  },
+  "lazAffiliateCsv": {
+   "type": "string",
+   "x-required-columns": ["id", "code", "title", "source_url", "member_id", "aff_link", "observed_at", "start_time", "end_time"],
+   "x-optional-columns": ["description", "discount_value", "discount_percentage", "minimum_spend", "max_value", "shop_id", "fixture_only"],
+   "description": "GIẢ ĐỊNH: CSV trao đổi coupon, không phải CSV sản phẩm; member/link đã cấp phải đúng cấu hình JayT."
+  },
+  "venues": {"$ref": "#/$defs/venueInput"}
+ },
+ "$defs": {
+  "sourceTime": {"type": "string", "description": "ISO có múi giờ hoặc YYYY/MM/DD HH:mm theo UTC+7; job kiểm ngày lịch và độ mới."},
+  "evidence": {
+   "type": "object",
+   "required": ["source_url", "observed_at", "expires_at"],
+   "properties": {
+    "source_url": {"type": ["string", "null"], "format": "uri"},
+    "observed_at": {"anyOf": [{"$ref": "#/$defs/sourceTime"}, {"type": "null"}]},
+    "expires_at": {"anyOf": [{"$ref": "#/$defs/sourceTime"}, {"type": "null"}]}
+   },
+   "description": "Null là chưa có, không được xuất bản; giá và giờ cần bằng chứng còn hạn độc lập."
+  },
+  "price": {
+   "anyOf": [{"type": "null"}, {"allOf": [{"$ref": "#/$defs/evidence"}, {
+    "type": "object", "required": ["min", "max", "currency", "unit"],
+    "properties": {
+     "min": {"type": ["integer", "null"], "minimum": 1},
+     "max": {"type": ["integer", "null"], "minimum": 1},
+     "currency": {"const": "VND"}, "unit": {"const": "person"}
+    }
+   }]}]
+  },
+  "hours": {
+   "anyOf": [{"type": "null"}, {"allOf": [{"$ref": "#/$defs/evidence"}, {
+    "type": "object", "required": ["intervals"], "properties": {
+     "intervals": {"type": "array", "items": {
+      "type": "object", "required": ["days", "open", "close", "closes_next_day"], "properties": {
+       "days": {"type": "array", "minItems": 1, "items": {"type": "integer", "minimum": 0, "maximum": 6}},
+       "open": {"type": "string", "pattern": "^([01][0-9]|2[0-3]):[0-5][0-9]$"},
+       "close": {"type": "string", "pattern": "^([01][0-9]|2[0-3]):[0-5][0-9]$"},
+       "closes_next_day": {"type": "boolean"}
+      }
+     }}
+    }
+   }]}],
+   "description": "0 là Chủ nhật, giờ Việt Nam. Ca qua đêm cần true; ca 24 giờ có open=close và true."
+  },
+  "venueInput": {
+   "type": "object", "required": ["venues"], "properties": {
+    "schema": {"const": "jayt-dn-venues-v1"}, "fixtureOnly": {"type": "boolean"},
+    "venues": {"type": "array", "items": {
+     "type": "object", "required": ["id", "name"], "properties": {
+      "id": {"type": "string", "minLength": 1}, "name": {"type": "string", "minLength": 1}, "closed": {"type": "boolean"},
+      "hours": {"$ref": "#/$defs/hours"}, "dishes": {"type": "array", "items": {
+       "type": "object", "required": ["id", "name"], "properties": {
+        "id": {"type": "string", "minLength": 1}, "name": {"type": "string", "minLength": 1},
+        "price_per_person": {"$ref": "#/$defs/price"}
+       }
+      }}
+     }
+    }}
+   }
+  }
+ }
+}
