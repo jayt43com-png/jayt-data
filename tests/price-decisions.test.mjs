@@ -65,6 +65,26 @@ test('listing observations can provide source proof without an invented discount
  assert.equal(listPriceEvidence(item, {now, priceObservations: [{...point, source_kind: 'EDITORIAL'}]}).strikePrice, null);
 });
 
+test('listing source observation clock cannot be renewed by a fresh capture', () => {
+ const row = sample('proven-20-percent-1');
+ for (const age of [72 * HOUR - 1, 72 * HOUR, 72 * HOUR + 1, 80 * HOUR]) {
+  const item = {...row.item, priceSource: {...row.item.priceSource, observed_at: new Date(now - age).toISOString()}};
+  const expected = age <= 72 * HOUR ? item.listingPrice : null;
+  assert.equal(listPriceEvidence(item, settings(row)).strikePrice, expected);
+  const result = collectFinalPrices({records: [item], priceObservations: row.priceObservations}, {now});
+  assert.equal(result.honestyGate.status, 'PASS');
+  assert.equal(result.records[0].strikePrice, expected);
+  assert.equal(result.ranked[0].strikePrice, expected);
+  const payload = JSON.parse(result.records[0].pdp_payload_json);
+  assert.equal(payload.offer.strikePrice, expected);
+  assert.equal(validatePricePayload(payload), true);
+ }
+ for (const time of ['invalid', new Date(now + 1).toISOString(), row.item.observedAt.replace('Z', '')]) {
+  const item = {...row.item, priceSource: {...row.item.priceSource, observed_at: time}};
+  assert.equal(listPriceEvidence(item, settings(row)).strikePrice, null);
+ }
+});
+
 test('history needs independent, matching, sourced instants; N never drops below two', () => {
  const row = sample('falling-1'), point = row.priceObservations[0];
  const bad = [{...point, item_id: 'other'}, {...point, variant_key: 'other'}, {...point, source_kind: ''},
@@ -167,4 +187,23 @@ test('daily shelf keeps buy action, hides unsupported savings and uses only affi
  assert.equal(result.page.deal.href, item.aff_link); assert.equal(result.page.deal.savingVnd, null);
  assert.equal(result.page.deal.strikePrice, null); assert.equal(result.page.deal.decision.label, 'Nên đợi');
  assert.equal(result.page.deal.listPriceEvidence.sourceUrl, item.aff_link);
+});
+
+test('daily shelf decisions merge every supported coupon source and container', () => {
+ const row = sample('applicable-coupon-1'), item = row.item;
+ item.redirectEvidence = {affiliate_url: item.aff_link, final_url: item.product_url + '?test_tracking=synthetic-only',
+  publisher_id: permissions.publisherId, observed_at: item.observedAt,
+  tracking: {parameter: 'test_tracking', value: 'synthetic-only'}};
+ for (const field of ['coupons', 'liveCoupons', 'shopeeShopCoupons']) for (const container of ['array', 'items']) {
+  const coupon = row.coupons[0];
+  const input = {fixtureOnly: true, deals: [item], priceObservations: row.priceObservations,
+   coupons: [{...coupon, expires_at: new Date(now).toISOString()}],
+   [field]: container === 'array' ? [coupon] : {items: [coupon]}};
+  const deal = buildDailyPicks(input, {now}).page.deal;
+  assert.equal(deal.decision.label, 'Mua được, có mã', `${field}/${container}`);
+  assert.equal(deal.decision.code, 'APPLICABLE_COUPON');
+  assert.equal(deal.href, item.aff_link);
+  input[field] = [{...coupon, expires_at: new Date(now).toISOString()}];
+  assert.equal(buildDailyPicks(input, {now}).page.deal.decision.label, 'Nên đợi');
+ }
 });
