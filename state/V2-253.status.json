@@ -1,0 +1,72 @@
+{
+ "item": "V2-253",
+ "result": "DONE",
+ "scope": "M1–M5 ngoại tuyến bằng mẫu tự dựng; chưa công bố mã thật hoặc xác nhận hoa hồng.",
+ "mode": "DRY_RUN",
+ "writes": 0,
+ "data_status": "NEEDS_DATA",
+ "publication": "HELD_REDIRECT_NOT_CHECKED",
+ "milestones": {
+  "M1": "DONE_CAPTURE_REPLAY_AND_LAZAFFILIATE_FALLBACK",
+  "M2": "DONE_DETERMINISTIC_CLASSIFICATION_NULL_IF_UNKNOWN",
+  "M3": "DONE_PER_CODE_REJECTION",
+  "M4": "DONE_30_BASKET_CASES",
+  "M5": "DONE_OPT_IN_FEED_JOBS_AND_PLATFORM_COUNTS"
+ },
+ "assumptions": [
+  "GIẢ ĐỊNH: hợp đồng bản chụp Coupon/Offers dựa trên parseCoupon và cấu trúc coupon Shopee trong repo; chưa xác minh schema phản hồi thật của từng merchant.",
+  "GIẢ ĐỊNH: LazAffiliate CSV là bảng trao đổi chuẩn hóa hiện có, chưa phải định dạng xuất portal đã xác minh.",
+  "GIẢ ĐỊNH: 200 dòng API, mã TESTONLY, hạn và link mẫu chỉ dùng kiểm thử tại sample_now; không phải mã thật còn hạn cho khách.",
+  "GIẢ ĐỊNH: affiliate PASS ngoại tuyến chỉ chứng minh cấu trúc link và danh tính theo cấu hình; không chứng minh chuyển hướng tới sàn kèm tracking."
+ ],
+ "local_checks": {
+  "command": "node --test --test-reporter=tap tests/coupon-multi.test.mjs tests/d5-data.test.mjs tests/feed-jobs.test.mjs tests/truth-and-affiliate-guard.test.mjs",
+  "tests": 100,
+  "passed": 100,
+  "failed": 0,
+  "syntax_files_passed": 6,
+  "powershell_syntax": "PASS",
+  "sample_now": "2026-11-08T10:00:00.000Z",
+  "fixtureOnly": true,
+  "publication": "HELD_FIXTURE",
+  "api_rows_per_platform": 40,
+  "approved_at_valid": 120,
+  "approved_at_rejected_exact_reason": 80,
+  "default_config_fresh_per_platform": {
+   "shopee": 24,
+   "lazada": 24,
+   "tiktokshop": 24,
+   "tiki": 24,
+   "cellphones": 24
+  },
+  "freeship_labels_correct": 200,
+  "freeship_labels_total": 200,
+  "basket_cases": 30,
+  "truth_guard": "PASS",
+  "honesty_gate": "PASS",
+  "affiliate_gate": "PASS_STRUCTURE_ONLY",
+  "redirect_verification": "NOT_CHECKED_OFFLINE"
+ },
+ "needs_data": [
+  {
+   "state": "NEEDS_DATA",
+   "owner": "Tổng Điều Hành",
+   "input": "state/inbox/coupon-multi.json: snapshots cho Shopee, Lazada, TikTok Shop, Tiki, CellphoneS, mỗi bản có endpoint lọc merchant, merchant, observed_at, success và data từ Coupon/Offers API thật; nếu merchant là ID số thì thêm merchant_id tương ứng.",
+   "required_row_fields": ["id", "merchant", "status", "campaign_id", "name", "link", "aff_link", "start_time", "end_time", "coupons[].coupon_code"],
+   "optional_source_fields": ["observed_at", "content", "scope", "shop_id", "discount_value", "discount_percentage", "minimum_spend", "min_spend", "max_value", "categories", "category", "freeship", "new_customer_only", "coin_value", "coin_percentage", "coin_cap", "coupons[].coupon_desc"],
+   "reason": "Inbox thật chưa có. Giữ nguyên giá trị nguồn; không tự điền mức giảm, hạn, ngành hoặc điều kiện chưa biết; điều kiện riêng từng mã đặt trong coupons[]."
+  },
+  {
+   "state": "NEEDS_DATA",
+   "owner": "Tổng Điều Hành",
+   "input": "Xác nhận chiến dịch Lazada AccessTrade được duyệt trước khi thay lazada_at_approved; hoặc lazAffiliateCsv thật gồm id, code, title, source_url, member_id, aff_link, observed_at, start_time, end_time và điều kiện giảm giá có nguồn.",
+   "reason": "Cấu hình hiện giữ lazada_at_approved=false. LazAffiliate chỉ nhận link được cấp đúng thành viên; không tạo link thật từ mẫu TESTONLY."
+  },
+  {
+   "state": "NEEDS_DATA",
+   "owner": "Tổng Điều Hành",
+   "input": "Chứng cứ kiểm chuyển hướng mới cho từng link affiliate thật: link được cấp, chuỗi chuyển hướng, đích đúng sàn và mã theo dõi đúng JayT; nạp vào luồng kiểm chuyển hướng được phép trước công bố.",
+   "reason": "Tác vụ cấm mạng. Mã thật vẫn HELD_REDIRECT_NOT_CHECKED; fixture luôn HELD_FIXTURE."
+  }
+ ]
+}
