@@ -53,7 +53,7 @@ export function parseCoupon(row, coupon, context) {
  const cap = number(coupon.max_value ?? row.max_value);
  const spend = number(coupon.minimum_spend ?? row.minimum_spend ?? minimum(text(row.content) + ' ' + title, 'shopee'));
  if ([value, percentage, cap, spend].some(v => v !== null && (!Number.isFinite(v) || v < 0)) || percentage > 100 || value > 1000000000 || cap > 1000000000 || spend > 1000000000 || value > 0 && cap > 0 && value > cap) return reject('BENEFIT_INVALID');
- const freeship = /(?:\bfreeship\b|miễn phí (?:vận chuyển|giao hàng))/iu.test(title + ' ' + description);
+ const freeship = context.classification?.freeship ?? /(?:\bfreeship\b|miễn phí (?:vận chuyển|giao hàng))/iu.test(title + ' ' + description);
  if (!freeship && !(value > 0 || percentage > 0) && context.allowCoins !== true) return reject('BENEFIT_MISSING');
  const source = sourceUrl(row.link);
  if (!source || ![config.channels[merchant]?.domain, 'www.' + config.channels[merchant]?.domain].includes(source.hostname)) return reject('SOURCE_URL_INVALID');

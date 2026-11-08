@@ -47,7 +47,7 @@ export function collectMultiCoupons(input = {}, {jobs = COUPON_JOBS, now = Date.
    minimum_spend: c.minimum_spend, max_value: c.max_value};
   const normalizedCoupon = {...coupon, discount_value: c.discount_value, discount_percentage: c.discount_percentage,
    minimum_spend: c.minimum_spend, max_value: c.max_value};
-  const result = parseCoupon(normalized, normalizedCoupon, {...context, merchant, now, config, allowOffers: true, allowCoins: c.kind === 'COINS'});
+  const result = parseCoupon(normalized, normalizedCoupon, {...context, merchant, now, config, classification: c, allowOffers: true, allowCoins: c.kind === 'COINS'});
   if (result.reason) return reject(result.reason);
   const record = {...result.record, classification: c, kind: c.kind,
    discount_value: c.discount_value, discount_percentage: c.discount_percentage, minimum_spend: c.minimum_spend, max_value: c.max_value,

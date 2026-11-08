@@ -55,6 +55,57 @@ test('deterministic classifier retains nulls, distinguishes books/coins/new cust
  for (const name of ['Không có freeship', 'Chưa có miễn phí vận chuyển', 'Không bao gồm freeship', 'Hết mã freeship', 'Ngoại trừ miễn phí giao hàng']) assert.equal(classifyCoupon({name}).freeship, false, name);
 });
 
+test('per-code descriptions override row minimum, category and customer defaults in basket selection', () => {
+ for (const platform of PLATFORMS) {
+  const input = atOnly(), snapshot = input.snapshots.find(entry => entry.merchant === platform);
+  input.snapshots = [snapshot]; snapshot.data = [snapshot.data[0]];
+  const row = snapshot.data[0]; row.new_customer_only = false; row.categories = ['Điện tử'];
+  const general = {...row.coupons[0]};
+  row.coupons = [{...general, coupon_desc: 'Giảm 20K. Chỉ áp dụng cho ngành Sách. Đơn từ 500K.'}];
+  let record = collect(input).records[0];
+  assert.equal(record.minimum_spend, 500000);
+  assert.deepEqual(record.classification.categories, ['Sách']);
+  assert.equal(record.classification.all_categories, false);
+  const choose = (amount, category, extra = {}) => bestCouponForBasket({amount, category, coupons: [record], now, ...extra}, platform);
+  assert.equal(choose(100000, 'Điện tử').discount_vnd, 0);
+  assert.equal(choose(100000, 'Sách').discount_vnd, 0);
+  assert.equal(choose(500000, 'Điện tử').discount_vnd, 0);
+  assert.equal(choose(500000, 'Sách').discount_vnd, 20000);
+  row.coupons[0].coupon_desc += ' Chỉ dành cho khách hàng mới.';
+  record = collect(input).records[0];
+  assert.equal(record.classification.new_customer_only, true);
+  assert.equal(choose(500000, 'Sách').discount_vnd, 0);
+  assert.equal(choose(500000, 'Sách', {is_new_customer: true}).discount_vnd, 20000);
+  row.coupons.push({...general, coupon_code: general.coupon_code + '_GENERAL'});
+  assert.equal(collect(input).records.find(entry => entry.code.endsWith('_GENERAL')).minimum_spend, 100000);
+ }
+});
+
+test('per-code structured categories and description caps take precedence over row defaults', () => {
+ const c = classifyCoupon({content: 'Áp dụng mọi ngành.', max_value: 50000}, {categories: ['Điện tử'], coupon_desc: 'Giảm 10% tối đa 20K.'});
+ assert.deepEqual(c.categories, ['Điện tử']); assert.equal(c.all_categories, false); assert.equal(c.max_value, 20000);
+});
+
+test('explicit freeship without a keyword passes shared validation and retains per-code rejection', () => {
+ for (const platform of PLATFORMS) for (const perCode of [false, true]) {
+  const input = atOnly(), snapshot = input.snapshots.find(entry => entry.merchant === platform);
+  input.snapshots = [snapshot]; snapshot.data = [snapshot.data[0]];
+  const row = snapshot.data[0]; row.name = 'Ưu đãi vận chuyển mẫu kiểm thử';
+  delete row.discount_value;
+  row.freeship = !perCode;
+  Object.assign(perCode ? row.coupons[0] : row, {freeship: true, max_value: 25000});
+  const result = collect(input), record = result.records[0];
+  assert.equal(result.held.length, 0); assert.equal(record.validation, 'PUBLISHED');
+  assert.equal(record.kind, 'FREESHIP'); assert.equal(record.classification.max_value, 25000);
+  assert.equal(bestCouponForBasket({amount: 100000, shipping_fee: 30000, coupons: [record], now}, platform).discount_vnd, 25000);
+  row.coupons.push({...row.coupons[0], coupon_code: row.coupons[0].coupon_code + '_BAD', end_time: '2026/11/08 17:00'});
+  assert.equal(collect(input).records.length, 1);
+  assert.equal(collect(input).held[0].reason, 'EXPIRED');
+  (perCode ? row.coupons[0] : row).freeship = false;
+  assert.equal(collect(input).held.find(entry => entry.coupon === row.coupons[0].coupon_code).reason, 'BENEFIT_MISSING');
+ }
+});
+
 test('Lazada flag stays locked by default; issued LazAffiliate CSV provides offline fallback', () => {
  const input = couponMultiSample(), result = collectMultiCoupons(input, {now});
  assert.ok(result.platforms.every(platform => platform.fresh_count > 0));
