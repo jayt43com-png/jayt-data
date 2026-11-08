@@ -161,6 +161,20 @@ test('raw AT datafeed supplies real listing/sale fields, source clocks, category
   update_time: observed_at, inventory_status: 'available', desc: row.terms, end_date: row.expires_at};
  const feed = {fixtureOnly: true, provider: 'ACCESSTRADE_DATAFEED', observed_at, data: [raw]};
  assert.equal(coffeeVouchers(feed, {now}).records.length, 1);
+ // Raw feeds may omit all source labels; totals must use the same URL resolver as accepted records.
+ delete raw.domain;
+ for (const sourceField of ['url', 'product_url', 'source_url', 'affiliate_only']) {
+  const input = {...raw}; delete input.url;
+  if (sourceField !== 'affiliate_only') input[sourceField] = row.source_url;
+  const result = coffeeVouchers({...feed, data: [input]}, {now});
+  assert.equal(result.records.length, 1, sourceField);
+  const inventory = coffeeInventoryStatus(result.records, {now, tracked: result.tracked});
+  assert.deepEqual(inventory.by_source.shopee, {fresh: 1, total: 1}, sourceField);
+  assert.equal(inventory.by_source.unknown, undefined, sourceField);
+  assert.equal(Object.values(inventory.by_source).reduce((sum, source) => sum + source.total, 0), inventory.total_count);
+ }
+ const expired = coffeeVouchers({...feed, data: [{...raw, end_date: '2026-11-06T02:00:00Z'}]}, {now});
+ assert.deepEqual(coffeeInventoryStatus(expired.records, {now, tracked: expired.tracked}).by_source.shopee, {fresh: 0, total: 1});
  delete raw.end_date;
  assert.equal(coffeeVouchers(feed, {now}).held[0].reason, 'VOUCHER_TERMS_OR_EXPIRY_MISSING');
  raw.expires_at = row.expires_at;
