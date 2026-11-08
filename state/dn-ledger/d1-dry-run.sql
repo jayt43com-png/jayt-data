@@ -1,0 +1,2 @@
+-- V2-259 dry-run only. No D1 connection. Raw sources are internal evidence.
+-- MISSING_PREVIEW: keep existing snapshot; no SQL mutations.

@@ -1,0 +1,22 @@
+{
+ "schema": "jayt-dn-ledger-v1",
+ "item": "V2-259",
+ "prepared_at": "2026-11-08T06:22:50.597Z",
+ "mode": "DRY_RUN",
+ "writes": 0,
+ "fixtureOnly": false,
+ "publication": "HELD_MISSING_PREVIEW",
+ "status": "MISSING_PREVIEW",
+ "honestyGate": "PASS",
+ "accepted_count": 0,
+ "rejected_count": 0,
+ "venue_count": 0,
+ "missing_count": 0,
+ "missing": [],
+ "needsPrice": [],
+ "missing_inputs": [
+  "preview-local-discovery.json",
+  "conversion-units.json"
+ ],
+ "units_status": "MISSING_UNIT_REGISTRY"
+}
