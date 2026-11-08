@@ -66,7 +66,12 @@ export function collectVenueSources(input = {}, {now = Date.now()} = {}) {
 }
 
 export function renderVenueReport(result) {
- const manual = result.venues.filter(venue => venue.status === 'NEEDS_MANUAL');
+ const manual = result.venues.flatMap(venue => {
+  const facts = venue.facts?.filter(fact => fact.status === 'NEEDS_MANUAL') ?? [];
+  return facts.length ? facts.map(fact => ({...venue, name: `${venue.name}: ${fact.name || 'Cần kiểm tay'}`,
+   missing: fact.reason, source_url: fact.source_url ?? venue.source_url})) :
+   venue.status === 'NEEDS_MANUAL' ? [venue] : [];
+ });
  return ['# V2-249 · Kiểm nguồn rạp và quán Đà Nẵng', '',
   'GIẢ ĐỊNH: fixture chỉ kiểm hợp đồng dữ liệu, không chứng minh giá thật. Cần nạp nguồn thật trên HOST; không gọi mạng hoặc ghi D1 trong sandbox.', '',
   'Các mục NEEDS_MANUAL:', '',

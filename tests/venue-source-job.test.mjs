@@ -59,6 +59,25 @@ test('manual report lists held venues, source URLs and missing real data', () =>
  assert.ok(!report.includes('55000'));
 });
 
+test('review finding: published venues still report every fact needing manual review', () => {
+ const result = collect(sample({items: [
+  {...fact, name: 'Giá vé đã xác minh (mẫu)'},
+  {...fact, name: 'Ưu đãi U22 (mẫu)', valid_until: null},
+  {...fact, name: 'Ưu đãi sinh viên (mẫu)', price: null},
+  {...fact, name: 'Giá cũ (mẫu)', valid_until: '2026-11-02T00:00:00+07:00'}
+ ]}));
+ assert.equal(result.venues[0].status, 'PUBLISHED');
+ assert.equal(result.records.length, 1);
+ const report = renderVenueReport(result);
+ for (const text of [result.venues[0].name, result.venues[0].source_url,
+  'Ưu đãi U22 (mẫu)', 'APPLICABILITY_UNKNOWN', 'Ưu đãi sinh viên (mẫu)', 'PRICE_NAME_OR_SOURCE_MISSING']) {
+  assert.ok(report.includes(text), text);
+ }
+ for (const text of ['Không có mục NEEDS_MANUAL', 'Giá vé đã xác minh (mẫu)', 'Giá cũ (mẫu)', '35000']) {
+  assert.ok(!report.includes(text), text);
+ }
+});
+
 test('image-only page has no published price', () => {
  const result = collect(sample('<img src="u22.jpg" alt="Giá vé 55.000 đồng">'));
  assert.equal(result.venues[0].status, 'NEEDS_MANUAL');
