@@ -9,7 +9,7 @@ import {createDeeplinkFactory, normalizeDestination} from '../lib/deeplink-facto
 import {collectDeeplinkBackfill, runDeeplinkBackfill} from '../scripts/deeplink-backfill-job.mjs';
 import {traceAffiliate, collectRedirectEvidence, runRedirectEvidence} from '../scripts/redirect-evidence.mjs';
 import {guardRecord, redirectEvidenceWarnings} from '../lib/truth-and-affiliate-guard.mjs';
-import {runFeedJobs} from '../scripts/feed-jobs.mjs';
+import {collectFeedJobs, runFeedJobs} from '../scripts/feed-jobs.mjs';
 import {now, templates, channels, source, aff, catalogSample, redirectSample} from './fixtures/deeplink-factory.mjs';
 
 globalThis.fetch = () => { throw Error('REAL_NETWORK_FORBIDDEN'); };
@@ -173,6 +173,29 @@ test('evidence stops all channels on authentication failure; truth guard accepts
  host[0].results[0].steps[0].location = 'https://evil.invalid/';
  assert.equal(redirectEvidenceWarnings(host, {now}).channels[0].warning, true);
  assert.equal(redirectEvidenceWarnings(host, {now}).blocksPublication, false);
+});
+
+test('malformed redirect steps warn without interrupting feed collection', async () => {
+ const input = redirectSample();
+ const reports = await collectRedirectEvidence(input, {http: httpFor(input), now});
+ const host = reports.map(report => ({...report, mode: 'HOST', fixtureOnly: false}));
+ const baseline = await collectFeedJobs({}, {now, evidence: host});
+ assert.equal(baseline.truthGuard.redirectEvidence.channels[0].warning, false);
+ for (const bad of [null, false, 1, 'invalid', [], {}]) {
+  for (const position of ['first', 'middle', 'last']) {
+   const evidence = structuredClone(host), steps = evidence[0].results[0].steps;
+   if (position === 'middle') steps.splice(1, 0, bad);
+   else steps[position === 'first' ? 0 : steps.length - 1] = bad;
+   const result = await collectFeedJobs({}, {now, evidence});
+   const warnings = result.truthGuard.redirectEvidence;
+   assert.equal(warnings.status, 'WARNING');
+   assert.equal(warnings.channels[0].warning, true);
+   assert.equal(warnings.channels[0].reason, 'NO_PASSING_REDIRECT_EVIDENCE_WITHIN_7_DAYS');
+   assert.equal(warnings.channels[1].warning, false);
+   assert.equal(warnings.blocksPublication, false);
+   assert.equal(result.publication, baseline.publication);
+  }
+ }
 });
 
 test('offline CLIs, evidence files, feed status and opt-in PowerShell backfill', async () => {
