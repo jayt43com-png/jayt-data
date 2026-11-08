@@ -23,7 +23,7 @@ export async function runSaleCalendar(inputFile, prefix, {now = Date.now(), sinc
  const input = json(await readLocal(inputFile));
  const paths = {verification: localPath(prefix + '.verification.json'), studio: localPath(prefix + '.studio.json'), outbox: localPath(prefix + '.outbox.json')};
  const editorialBytes = await readLocal(input.editorialFile ?? 'state/editorial/sale-verify.csv', true);
- const editorial = editorialBytes ? parseSaleCsv(editorialBytes).map(row => ({...row, fixtureOnly: input.fixtureOnly === true})) : [];
+ const editorial = editorialBytes ? parseSaleCsv(editorialBytes).map(row => ({...row, fixtureOnly: input.fixtureOnly === true || row.fixtureOnly === true})) : [];
  const notices = input.accessTrade ? importAccessTrade(input.accessTrade) : [];
  if (input.accessTradeCsv) {
   const csv = input.accessTradeCsv;

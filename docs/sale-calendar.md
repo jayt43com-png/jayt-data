@@ -34,6 +34,9 @@ platform,event,start,end,source_url,verified_at
 
 Có thể thêm cột `theme`. CSV hỗ trợ UTF-8/UTF-16, dấu phẩy/chấm phẩy và dấu nháy
 qua parser sổ biên tập hiện có. Người vận hành chỉ ghi ngày sau khi đọc nguồn.
+CSV mẫu có cột `fixtureOnly` với giá trị `true` ở từng dòng; importer giữ nhãn
+này kể cả khi đầu vào đặt `fixtureOnly: false`. Cột này chỉ nhận `true`/`false`;
+không được bỏ hoặc đổi nhãn để dùng dữ liệu mẫu làm nguồn thật.
 Nguồn trang phải thuộc đúng tên miền sàn; thông báo AT phải thuộc accesstrade.vn.
 Giờ ISO cần múi giờ; dạng `YYYY/MM/DD HH:mm` theo quy ước nguồn Việt Nam hiện có.
 Không chấp nhận ngày vô lý, thời gian kiểm trong tương lai, hết hạn hoặc khoảng

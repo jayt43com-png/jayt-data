@@ -1,0 +1,56 @@
+{
+  "item": "V2-262",
+  "status": "DONE",
+  "scope": "M1-M4 ngoại tuyến: importer, hợp đồng đồng bộ, lịch 14 ngày, outbox và honesty-gate; chưa kết nối Studio hoặc gửi tin thật.",
+  "data_status": "NEEDS_DATA",
+  "milestones": {
+    "M1": "DONE_OFFLINE",
+    "M2": "DONE_OFFLINE",
+    "M3": "DONE_OFFLINE",
+    "M4": "DONE_OFFLINE"
+  },
+  "needs_data": [
+    {
+      "owner": "Tổng Điều Hành",
+      "target": "accessTrade hoặc accessTradeCsv trong JSON đầu vào",
+      "required": "Bản chụp thông báo chiến dịch AT thật dạng data[] hoặc CSV, kèm fieldMap đã đối chiếu cho platform,event,start,end,source_url,verified_at; theme chỉ khi nguồn có. Không dùng feed sản phẩm/coupon để suy ngày sale."
+    },
+    {
+      "owner": "Tổng Điều Hành",
+      "target": "state/editorial/sale-verify.csv",
+      "required": "CSV do người đọc trang chiến dịch ghi, header platform,event,start,end,source_url,verified_at, tùy chọn theme; giờ có múi giờ, URL nguồn đúng sàn và giờ kiểm thật. Cần từng kỳ 11.11,12.12,ngày lương,Black Friday của Shopee,TikTok Shop,Lazada,Tiki nếu có nguồn; thiếu nguồn giữ unverified. Không bỏ nhãn fixtureOnly của dữ liệu mẫu."
+    },
+    {
+      "owner": "Tổng Điều Hành",
+      "target": "calendarFile và hợp đồng tiếp nhận Studio V2-236",
+      "required": "Bản sao định dạng lịch V2-236 đặt trong repo để đối chiếu; lịch đầu vào tạm dùng events[{id,platform,event,title}], xuất jayt-sale-calendar-sync-v1. Cần xác nhận hoặc bổ sung adapter trước khi Studio tiêu thụ; không sửa giao diện trong mục này."
+    },
+    {
+      "owner": "Tổng Điều Hành",
+      "target": "subscriptions[] và existingOutboxFile",
+      "required": "Bản xuất đăng ký sau thao tác Nhắc tôi gồm anonymous_key ngẫu nhiên 64 ký tự hex,event_id,platform,remind:true,opted_in_at; bản đầy đủ outbox V2-241 mọi kênh/trạng thái để dùng chung hạn mức; truyền since từ lần chạy thành công trước. Không nạp địa chỉ gửi/token vào nội dung outbox."
+    }
+  ],
+  "assumptions": [
+    "GIẢ ĐỊNH: hợp đồng AT là ánh xạ cục bộ tường minh, chưa xác minh schema API thật.",
+    "GIẢ ĐỊNH: hợp đồng V2-236 chưa có trong repo; dùng schema đồng bộ có phiên bản, chưa khẳng định Studio đọc trực tiếp.",
+    "GIẢ ĐỊNH: lịch gồm hôm nay và 13 ngày tiếp theo theo Asia/Ho_Chi_Minh; tối đa một tin/ngày ưu tiên hơn đủ hai mốc, gộp các mốc cùng ngày vào tin đầu tiên."
+  ],
+  "verification": {
+    "command": "node --test tests/sale-calendar.test.mjs tests/daily-picks.test.mjs",
+    "passed": 25,
+    "failed": 0,
+    "honesty_gate": "PASS",
+    "syntax": "PASS: lib/sale-calendar.mjs, scripts/sale-calendar-job.mjs, tests/sale-calendar.test.mjs",
+    "qa_smoke": "NOT_AVAILABLE: repo không có qa/smoke",
+    "html": "NOT_APPLICABLE: không sửa HTML"
+  },
+  "skills": {
+    "requested": ["jayt-qa", "jayt-code-gon"],
+    "read_status": "UNAVAILABLE: môi trường từ chối đường dẫn gốc; không có bản chép studio/design-ref/skills-jayt hoặc design-ref/skills-jayt trong repo. Tiếp tục phần ngoại tuyến theo chỉ thị gỡ kẹt."
+  },
+  "external_sends": 0,
+  "network_calls": 0,
+  "live_database_writes": 0,
+  "report": "state/V2-262.report.md"
+}

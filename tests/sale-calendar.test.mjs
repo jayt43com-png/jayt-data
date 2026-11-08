@@ -60,6 +60,19 @@ test('AT CSV needs explicit mapped columns; UTF-16, semicolon and quoting use th
  assert.throws(() => parseSaleCsv(Buffer.from('platform,event\nshopee,test')), /CSV_HEADER_INVALID/);
 });
 
+test('editorial fixture labels survive parsing and cannot verify real calendar events', async () => {
+ const editorial = parseSaleCsv(await readFile(new URL('../fixtures/sale-verify.sample.csv', import.meta.url)));
+ assert.ok(editorial.every(row => row.fixtureOnly === true));
+ const events = [event('lazada', 'lazada'), event('tiki', 'tiki')];
+ const held = buildSaleCalendar({events, editorial}, {now: NOW});
+ assert.ok(held.records.every(row => row.status === 'unverified'));
+ assert.deepEqual(held.studio.events, []);
+ assert.deepEqual(saleReminderOutbox(held, [subscription({event_id: 'lazada', platform: 'lazada'})], {channel: 'webpush', now: NOW}), []);
+ const csv = SALE_COLUMNS.join(',') + ',fixtureOnly\n' + SALE_COLUMNS.map(key => proof()[key]).join(',');
+ assert.equal(parseSaleCsv(Buffer.from(csv + ',false\n'))[0].fixtureOnly, false);
+ assert.throws(() => parseSaleCsv(Buffer.from(csv + ',yes\n')), /SALE_FIXTURE_FLAG_INVALID/);
+});
+
 test('source validation rejects malformed, mismatched, unsourced and future evidence; no old fallback', () => {
  for (const patch of [{start: '2026-11-11T00:00:00'}, {start: '2026-02-30T00:00:00Z'}, {end: iso(START)},
   {source_url: 'https://shopee.vn.evil.test/sale'}, {source_url: 'http://shopee.vn/sale'},
@@ -213,6 +226,12 @@ test('local job persists retry-safe outbox, respects shared sent state, exports 
   const fixture = await runSaleCalendar('fixtures/sale-notices.sample.json', prefix, {now: NOW});
   assert.equal(fixture.publication, 'HELD_FIXTURE');
   assert.equal(JSON.parse(await readFile(outputs[1], 'utf8')).days.length, 14);
+  await writeFile(inputFile, JSON.stringify({events: [event('lazada', 'lazada')],
+   editorialFile: 'fixtures/sale-verify.sample.csv', fixtureOnly: false,
+   subscriptions: [subscription({event_id: 'lazada', platform: 'lazada'})]}));
+  const heldCsv = await runSaleCalendar(inputFile, prefix, {now: START - DAY, channel: 'webpush'});
+  assert.equal(heldCsv.verified, 0); assert.equal(heldCsv.added, 0);
+  assert.deepEqual(JSON.parse(await readFile(outputs[1], 'utf8')).events, []);
   await writeFile(inputFile, JSON.stringify({events: [event()], editorialFile: join(directory, 'missing.csv')}));
   const missing = await runSaleCalendar(inputFile, prefix, {now: NOW});
   assert.deepEqual(missing.missing, ['EDITORIAL_SOURCE_MISSING', 'AT_NOTICES_MISSING']);
