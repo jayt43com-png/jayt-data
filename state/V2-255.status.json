@@ -1,0 +1,58 @@
+{
+ "item": "V2-255",
+ "result": "DONE",
+ "status": "NEEDS_DATA",
+ "scope": "M1..M5: mã tính giá, hợp đồng dữ liệu, so giá và payload ngoại tuyến; chưa nghiệm thu 10 nhóm dữ liệu thật",
+ "mode": "DRY_RUN",
+ "writes": 0,
+ "networkCalls": 0,
+ "deployment": false,
+ "inputContract": "config/final-price-input.schema.json",
+ "entrypoint": "scripts/final-price-job.mjs",
+ "assumptions": [
+  "GIẢ ĐỊNH: đầu vào là records/batches đã chuẩn hóa bởi các job hiện có, không phải phản hồi API thô.",
+  "GIẢ ĐỊNH: cùng tầm tiền là 80%..120% giá cuối của món đang xem, cùng ngành, khác sàn, tối đa ba nhóm sản phẩm khác nhau; giữ quy tắc có sẵn trong repo.",
+  "Fixture gồm 10 nhóm x 5 sàn chỉ là phép thử; không phải giá, mã hoặc chứng cứ so sánh thật."
+ ],
+ "validation": {
+  "testsPassed": 128,
+  "testsFailed": 0,
+  "priceOracleCases": 40,
+  "syntheticComparisonGroups": 10,
+  "syntheticPlatforms": ["shopee", "tiktokshop", "lazada", "tiki", "cellphones"],
+  "realComparisonGroupsVerified": 0,
+  "honestyGate": "PASS_ON_OFFLINE_FIXTURES",
+  "javascriptSyntax": "PASS_6_MODULES",
+  "lineEndings": "LF",
+  "htmlChanges": false
+ },
+ "needsData": [
+  {
+   "code": "REAL_CROSS_PLATFORM_COMPARISONS",
+   "status": "NEEDS_DATA",
+   "owner": "Tổng Điều Hành",
+   "required": "Một bundle JSON cục bộ theo inputContract từ đầu ra dry-run V2-221..225 và nguồn mã V2-252/V2-253; ít nhất 10 nhóm cùng sản phẩm có giá còn mới ở ít nhất hai sàn/nhóm, toàn mẫu phủ đủ Shopee, TikTok Shop, Lazada, Tiki, CellphoneS.",
+   "fields": ["id", "platform", "name", "category", "observedPrice hoặc price_vnd", "observed_at hoặc observedAt", "product_url", "aff_link hoặc affiliate_url", "affiliateEvidence cho link rút gọn", "brand + model hoặc ISBN hợp lệ", "capacity/storage/ram, plug/plugType, edition/book.publicationYear, màu và variant nếu nguồn có"],
+   "rules": "Không tự điền model/biến thể còn thiếu, không làm mới đồng hồ nguồn, không xóa cờ fixture để đạt số nhóm. Chỉ dùng bảng có từ hai sàn để gọi thấp nhất trong các giá đã quan sát."
+  },
+  {
+   "code": "SOURCE_BACKED_COUPONS_AND_MANUAL_PAYMENT",
+   "status": "NEEDS_DATA",
+   "owner": "Tổng Điều Hành",
+   "required": "Mã thật theo đầu ra collectMultiCoupons: classification với số giảm/trần/đơn tối thiểu/ngành/đối tượng, scope, shop_id nếu mã shop, nguồn, affiliate, observed_at, not_before, expires_at, stop_display_at. Nếu có tầng ví/ngân hàng: bản ghi MANUAL đúng productId, sourceUrl đúng món, observedAt, reviewUntil và offers có hạn, số giảm/trần, đơn tối thiểu, paymentMethod, stackableWithCoupons. Không có thì giữ nguyên giá sau mã, không bịa lớp giảm.",
+   "paymentSelection": "Chỉ truyền --payment-method khi phương thức đã được chọn rõ."
+  },
+  {
+   "code": "AFFILIATE_FINAL_DESTINATION",
+   "status": "NEEDS_DATA",
+   "owner": "Tổng Điều Hành",
+   "required": "Chứng cứ theo từng link tới đúng trang sàn có mã theo dõi JayT tại đích cuối. Không xác nhận hoa hồng chỉ từ cấu trúc link; cần thực hiện ngoài lượt ngoại tuyến này."
+  }
+ ],
+ "publication": "HELD_PENDING_REAL_DATA_AND_REDIRECT_VERIFICATION",
+ "skills": {
+  "requested": ["jayt-qa", "jayt-code-gon"],
+  "status": "UNAVAILABLE",
+  "reason": "Đọc đường dẫn gốc và bản lồng đều bị từ chối truy cập; studio/design-ref/skills-jayt không có trong repo. Tiếp tục phần ngoại tuyến theo chỉ dẫn mở lại, không dùng opc-* hoặc agent phụ."
+ }
+}

@@ -4,7 +4,8 @@ import {overlapping105, now} from '../tests/fixtures/multiplatform-105.mjs';
 export {now};
 export async function finalPriceSample() {
  const records = (await overlapping105()).filter(row => Number(row.model.slice(5)) < 10);
- return {fixtureOnly: true, fixtureNote: '10 synthetic canonical groups across 5 platforms; never real-feed acceptance.', records};
+ return {schema: 'jayt-final-price-input-v1', fixtureOnly: true,
+  fixtureNote: '10 synthetic canonical groups across 5 platforms; never real-feed acceptance.', records};
 }
 export function sampleCoupon(item, patch = {}) {
  return {id: 'TESTONLY-COUPON', code: 'TESTONLY20', platform: item.platform, merchant: item.platform,

@@ -1,6 +1,9 @@
 import assert from 'node:assert/strict';
 import {test} from 'node:test';
-import {readFile} from 'node:fs/promises';
+import {readFile, mkdtemp, writeFile, unlink, rmdir} from 'node:fs/promises';
+import {join} from 'node:path';
+import {fileURLToPath} from 'node:url';
+import {spawnSync} from 'node:child_process';
 import {DatabaseSync} from 'node:sqlite';
 import {matchCoupons} from '../lib/coupon-matcher.mjs';
 import {calculateFinalPrice, compareFinalPrices} from '../lib/final-price.mjs';
@@ -11,6 +14,8 @@ import {collectFinalPrices, validatePricePayload, runFinalPriceJob} from '../scr
 import {collectShopeeProducts} from '../scripts/shopee-product-job.mjs';
 import {collectTikTokShopProducts} from '../scripts/tiktokshop-feed-job.mjs';
 import {collectLazadaProducts} from '../scripts/lazada-feed-job.mjs';
+import {collectMultiCoupons} from '../scripts/coupon-multi-job.mjs';
+import {couponMultiSample, sampleNow} from '../fixtures/coupon-multi.sample.mjs';
 
 globalThis.fetch = () => { throw Error('REAL_NETWORK_FORBIDDEN'); };
 const sample = await finalPriceSample(), item = {...sample.records[0], shop_id: '800001'};
@@ -197,4 +202,104 @@ test('alternatives and calculations ignore commission and preserve input order i
  }
  const payload = JSON.parse(packagePdp(item, {now, coupons: [coupon]}).pdp_payload_json);
  assert.equal(payload.finalPriceTable[0].finalPrice, 80000);
+});
+
+test('legacy HELD_FIXTURE producer envelopes and rows never become real comparison evidence', () => {
+ const unmarked = sample.records.map(({fixtureOnly, ...row}) => row);
+ for (const input of [
+  {publication: 'HELD_FIXTURE', records: unmarked},
+  {batches: [{publication: 'HELD_FIXTURE', records: unmarked}]},
+  {records: unmarked.map(row => ({...row, publication: 'HELD_FIXTURE'}))}
+ ]) {
+  const result = collectFinalPrices(input, {now});
+  assert.equal(result.fixtureOnly, true); assert.equal(result.groups.length, 10);
+  assert.equal(result.acceptance.realGroups, 0); assert.equal(result.publication, 'HELD_FIXTURE');
+ }
+ assert.throws(() => collectFinalPrices({schema: 'unknown'}, {now}), /INPUT_SCHEMA/);
+ for (const input of [{schema: sample.schema, records: []}, {fixtureOnly: 'true'},
+  {batches: [{fixtureOnly: 1, records: [item]}]}, {records: [{...item, fixtureOnly: 'true'}]},
+  {records: [item], coupons: {fixtureOnly: 'true', records: [coupon]}}]) {
+  assert.throws(() => collectFinalPrices(input, {now}), /FIXTURE_FLAG/);
+ }
+});
+
+test('fixture peers and alternatives cannot affect a nonfixture page or its lowest claim', () => {
+ // Simulate a production flag only to exercise isolation; these remain synthetic test values.
+ const result = collectFinalPrices({batches: [{records: [{...item, fixtureOnly: false}]}, sample]}, {now});
+ const row = result.records.find(row => !row.fixtureOnly), payload = JSON.parse(row.pdp_payload_json);
+ assert.equal(payload.comparison.length, 1); assert.equal(payload.finalPriceTable.length, 1);
+ assert.deepEqual(payload.crossPlatform.lowestObserved, []); assert.deepEqual(payload.alternatives, []);
+ assert.equal(result.acceptance.realGroups, 0);
+ assert.equal(result.groups.filter(group => group.fixtureOnly).length, 10);
+ const peers = sample.records.filter(row => row.model === item.model && row.platform !== item.platform);
+ assert.throws(() => compareFinalPrices([{...item, fixtureOnly: false}, ...peers], {now}), /MIXED_FIXTURE/);
+});
+
+test('legacy fixture coupons and manual payment layers never discount a nonfixture item', () => {
+ const realFlag = {...item, fixtureOnly: false};
+ const heldCoupon = {...coupon, fixtureOnly: false, publication: 'HELD_FIXTURE'};
+ assert.equal(matchCoupons(realFlag, [heldCoupon], {now}).applicable.length, 0);
+ for (const sourceWalletOffers of [sampleWallet(item, {publication: 'HELD_FIXTURE'}),
+  sampleWallet(item, {}, {publication: 'HELD_FIXTURE'})]) {
+  assert.equal(calculateFinalPrice({...realFlag, sourceWalletOffers}, {now, ...paymentOptions}).finalPrice, 100000);
+ }
+ const result = collectFinalPrices({records: [realFlag], coupons: {publication: 'HELD_FIXTURE', records: [{...coupon, fixtureOnly: false}]}}, {now});
+ assert.equal(JSON.parse(result.records[0].pdp_payload_json).finalPriceTable[0].couponDiscount, 0);
+});
+
+test('validated go routes resolve to affiliate sources for sale, coupon and manual payment steps', () => {
+ const goRoutes = {'/go/TESTONLY': item.aff_link};
+ const routed = {...item, aff_link: null, goPath: '/go/TESTONLY', ...payment({sourceUrl: item.aff_link})};
+ const result = calculateFinalPrice(routed, {now, ...paymentOptions, goRoutes,
+  coupons: [{...coupon, affiliate_url: null, aff_link: '/go/TESTONLY'}]});
+ assert.equal(result.finalPrice, 70000); assert.equal(result.aff_link, item.aff_link);
+ assert.equal(result.steps.length, 3);
+ assert.ok(result.steps.every(step => step.sourceUrl === item.aff_link));
+});
+
+test('payload schema rejects swapped discounts, raw step links, duplicate rows and false source clocks', () => {
+ const payload = JSON.parse(packagePdp({...item, ...payment()}, {now, coupons: [coupon], ...paymentOptions}).pdp_payload_json);
+ assert.equal(validatePricePayload(payload), true);
+ const mutations = [
+  p => { p.finalPriceTable[0].couponDiscount = 10000; p.finalPriceTable[0].paymentDiscount = 20000; },
+  p => { p.finalPriceTable[0].steps[0].sourceUrl = item.product_url; },
+  p => { p.finalPriceTable[0].steps[1].sourceUrl = item.product_url; },
+  p => { p.finalPriceTable.push(p.finalPriceTable[0]); },
+  p => { p.finalPriceTable[0].observedAt = '2026-11-08T00:00:00Z'; },
+  p => { p.finalPriceTable[0].steps[2].expiresAt = new Date(now).toISOString(); },
+  p => { p.crossPlatform.checkedAt = 'invalid'; }
+ ];
+ for (const mutate of mutations) {
+  const changed = structuredClone(payload); mutate(changed);
+  assert.throws(() => validatePricePayload(changed), /PDP_/);
+ }
+});
+
+test('real multi-coupon parser contract feeds five-platform pricing without promoting its synthetic rows', () => {
+ const coupons = collectMultiCoupons(couponMultiSample(), {now: sampleNow});
+ assert.ok(coupons.records.length > 0);
+ // Match the explicit synthetic source clock, without refreshing any production record.
+ const records = sample.records.map(row => ({...row, observed_at: new Date(sampleNow).toISOString(), observedAt: new Date(sampleNow).toISOString()}));
+ const result = collectFinalPrices({schema: sample.schema, fixtureOnly: true, records, coupons}, {now: sampleNow});
+ assert.equal(result.honestyGate.status, 'PASS'); assert.equal(result.groups.length, 10);
+ assert.equal(result.acceptance.realGroups, 0); assert.equal(result.writes, 0);
+ for (const row of result.records) assert.equal(validatePricePayload(JSON.parse(row.pdp_payload_json)), true);
+});
+
+test('local JSON dry-run and CLI apply a manual payment only when its method is explicitly selected', async () => {
+ const directory = await mkdtemp(new URL('../.tmp-final-price-', import.meta.url)), inputFile = join(directory, 'input.json');
+ try {
+  await writeFile(inputFile, JSON.stringify({...sample, records: [{...item, ...payment()}], coupons: [coupon]}));
+  const baseline = await runFinalPriceJob({inputFile, now});
+  assert.equal(JSON.parse(baseline.records[0].pdp_payload_json).finalPriceTable[0].finalPrice, 80000);
+  const cli = spawnSync(process.execPath, [fileURLToPath(new URL('../scripts/final-price-job.mjs', import.meta.url)),
+   '--input', inputFile, '--now', new Date(now).toISOString(), '--dry-run', '--payment-method', paymentOptions.paymentMethod], {encoding: 'utf8'});
+  assert.equal(cli.status, 0, cli.stderr);
+  const result = JSON.parse(cli.stdout), payload = JSON.parse(result.records[0].pdp_payload_json);
+  assert.equal(payload.finalPriceTable[0].finalPrice, 70000);
+  assert.equal(result.mode, 'DRY_RUN'); assert.equal(result.writes, 0);
+  assert.equal(result.publication, 'HELD_FIXTURE'); assert.equal(result.honestyGate.status, 'PASS');
+ } finally {
+  await unlink(inputFile); await rmdir(directory);
+ }
 });

@@ -1,0 +1,50 @@
+{
+ "$schema": "https://json-schema.org/draft/2020-12/schema",
+ "title": "JayT V2-255: hợp đồng đầu ra job cục bộ cho tính giá",
+ "description": "GIẢ ĐỊNH: chỉ nhận bản ghi đã chuẩn hóa từ job trong repo. Không suy model, biến thể, giá hay mã từ tên gần giống. Schema mô tả cấu trúc; collectFinalPrices kiểm nguồn, hạn, affiliate và số học ngoại tuyến.",
+ "type": "object",
+ "required": ["schema", "fixtureOnly"],
+ "anyOf": [{"required": ["batches"]}, {"required": ["records"]}],
+ "properties": {
+  "schema": {"const": "jayt-final-price-input-v1"},
+  "fixtureOnly": {"type": "boolean"},
+  "fixtureNote": {"type": "string"},
+  "records": {"type": "array", "items": {"$ref": "#/$defs/record"}},
+  "batches": {"type": "array", "items": {"$ref": "#/$defs/batch"}},
+  "coupons": {"oneOf": [
+   {"type": "array", "items": {"$ref": "#/$defs/coupon"}},
+   {"type": "object", "required": ["records"], "properties": {
+    "fixtureOnly": {"type": "boolean"}, "publication": {"type": "string"},
+    "records": {"type": "array", "items": {"$ref": "#/$defs/coupon"}}
+   }}
+  ]}
+ },
+ "$defs": {
+  "batch": {"type": "object", "required": ["records"], "properties": {
+   "job": {"type": "string"}, "fixtureOnly": {"type": "boolean"}, "publication": {"type": "string"},
+   "records": {"type": "array", "items": {"$ref": "#/$defs/record"}}
+  }},
+  "record": {"type": "object", "required": ["id", "name", "platform"], "properties": {
+   "id": {"type": ["string", "integer"]}, "name": {"type": "string", "minLength": 1},
+   "platform": {"enum": ["shopee", "tiktokshop", "lazada", "tiki", "cellphones"]},
+   "observed_at": {"type": "string", "format": "date-time"},
+   "observedAt": {"type": "string", "format": "date-time"},
+   "observedPrice": {"type": "integer", "minimum": 1},
+   "price_vnd": {"type": "integer", "minimum": 1},
+   "aff_link": {"type": "string", "format": "uri"},
+   "affiliate_url": {"type": "string", "format": "uri"},
+   "product_url": {"type": "string", "format": "uri"},
+   "fixtureOnly": {"type": "boolean"}, "publication": {"type": "string"},
+   "brand": {"type": "string"}, "model": {"type": "string"}, "isbn": {"type": "string"},
+   "sourceWalletOffers": {"type": ["object", "null"], "description": "Nhập tay theo hợp đồng sampleWallet trong fixtures/final-price.sample.mjs: entryMode=MANUAL, productId, sourceUrl đúng món, observedAt, reviewUntil, offers. Chỉ áp khi phương thức được chọn rõ; không trừ hoàn tiền/xu."}
+  }, "allOf": [
+   {"anyOf": [{"required": ["observed_at"]}, {"required": ["observedAt"]}]},
+   {"anyOf": [{"required": ["aff_link"]}, {"required": ["affiliate_url"]}]}
+  ]},
+  "coupon": {"type": "object", "required": ["id", "code", "platform", "classification", "scope", "validation", "observed_at", "not_before", "expires_at", "stop_display_at"], "properties": {
+   "classification": {"type": "object", "required": ["kind", "minimum_spend", "new_customer_only"], "description": "Đầu ra collectMultiCoupons; điều kiện/cap không rõ sẽ bị loại, không tự điền 0."},
+   "fixtureOnly": {"type": "boolean"}, "publication": {"type": "string"},
+   "scope": {"enum": ["shop", "toan_san"]}, "validation": {"const": "PUBLISHED"}
+  }}
+ }
+}
