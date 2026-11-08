@@ -162,6 +162,50 @@ test('discovery consumes V2-254 inventory and still blocks fixture publication',
  assert.equal(inventoryStatus(altered, {now}).homepage_count, 0);
 });
 
+test('discovery bounds 501 and 5,000 fresh books, reserves other groups and balances sorted needs', async () => {
+ const template = inventoryRecords(await refreshed(), {now})[0];
+ const makeRecord = index => {
+  const spid = String(1000000 + index), source_url = 'https://tiki.vn/mau-p' + spid + '.html?spid=' + spid;
+  const affiliate = new URL(template.affiliate_url);
+  affiliate.searchParams.set('url', source_url);
+  return {...template, id: 'book-tiki-' + spid, product_id: spid, spid, source_url, affiliate_url: affiliate.href,
+   go_path: '/go/discovery?id=book-tiki-' + spid};
+ };
+ const products = Array.from({length: 13}, (_, i) => ({...makeRecord(9000 + i), id: 'other-' + i, title: 'Sạc dự phòng mẫu kiểm thử'}));
+ for (const size of [501, 5000]) {
+  const candidates = Array.from({length: size}, (_, i) => makeRecord(i));
+  const booksCurated = Object.fromEntries(candidates.map((row, i) => [row.spid, {need: BOOK_NEEDS[Math.floor(i * 5 / size)]}]));
+  const result = await collectDiscovery({booksInventory: {fixtureOnly: true, candidates}, booksCurated, products}, {now});
+  const books = result.records.filter(row => row.bucket === 'books');
+  assert.equal(result.records.length, 500);
+  assert.equal(books.length, 487);
+  assert.deepEqual(BOOK_NEEDS.map(need => books.filter(row => row.editorial.need === need).length), [98, 98, 97, 97, 97]);
+  assert.deepEqual(result.records.filter(row => row.bucket !== 'books').map(row => row.id), products.map(row => row.id));
+  assert.equal(result.held.filter(row => row.reason === 'BOOK_DISCOVERY_LIMIT').length, size - 487);
+  assert.equal(new Set(result.records.map(row => row.id)).size, 500);
+  assert.equal(result.honestyGate.status, 'PASS');
+  assert.equal(result.affiliateGate.status, 'PASS');
+  assert.equal(result.publication, 'HELD_FIXTURE');
+  await assert.rejects(publishDiscovery(result, {}), /PUBLICATION_HELD/);
+  const repeated = await collectDiscovery({booksInventory: {fixtureOnly: true, candidates}, booksCurated, products}, {now});
+  assert.deepEqual(repeated.records.map(row => row.id), result.records.map(row => row.id));
+ }
+ const candidates = Array.from({length: 501}, (_, i) => makeRecord(i));
+ // A small group keeps its one title; empty groups lend their unused places.
+ const booksCurated = Object.fromEntries(candidates.map((row, i) => [row.spid, {need: BOOK_NEEDS[i === 0 ? 0 : 4]}]));
+ const invalid = {...makeRecord(8000), confirmed_at: new Date(now - BOOK_TTL).toISOString()};
+ const result = await collectDiscovery({booksInventory: {fixtureOnly: true, candidates: [invalid, candidates[0], ...candidates]}, booksCurated}, {now});
+ assert.equal(result.records.length, 500);
+ assert.deepEqual(BOOK_NEEDS.map(need => result.records.filter(row => row.editorial.need === need).length), [1, 0, 0, 0, 499]);
+ assert.ok(!result.records.some(row => row.id === invalid.id));
+ assert.ok(result.held.some(row => row.reason === 'DUPLICATE_RECORD'));
+ const full = Array.from({length: 500}, (_, i) => ({...makeRecord(9000 + i), id: 'other-' + i, title: 'Sạc dự phòng mẫu kiểm thử'}));
+ const otherOnly = await collectDiscovery({booksInventory: {fixtureOnly: true, candidates}, products: full}, {now});
+ assert.equal(otherOnly.records.length, 500);
+ assert.ok(otherOnly.records.every(row => row.bucket === 'cross_sell'));
+ assert.equal(otherOnly.held.filter(row => row.reason === 'BOOK_DISCOVERY_LIMIT').length, 501);
+});
+
 test('CLI job reads a real 2,000-record file and persists state without network or D1', async () => {
  const dir = await mkdtemp(resolve('.tmp-books-'));
  try {

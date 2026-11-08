@@ -10,7 +10,7 @@ import {sourceTime} from '../lib/data-window.mjs';
 import {windowFor} from '../src/normalize.js';
 import {discoveryReason, inventoryHealth, redirectVerified, TTL} from '../src/discovery.js';
 import permissions from '../config/campaign-permissions.json' with {type: 'json'};
-import {inventoryRecords, bookEditorial, confirmBook} from '../lib/books-inventory.mjs';
+import {inventoryRecords, bookEditorial, confirmBook, BOOK_NEEDS} from '../lib/books-inventory.mjs';
 
 const HOUR = 3600000;
 const need = (ok, code) => { if (!ok) throw Error(code); };
@@ -25,12 +25,12 @@ export async function collectDiscovery(input = {}, {now = Date.now()} = {}) {
  const fixtureOnly = input.fixtureOnly === true || input.tiki?.fixtureOnly === true || input.partnerOffers?.fixtureOnly === true ||
   input.bookCoupons?.fixtureOnly === true || input.manual?.fixtureOnly === true || input.booksInventory?.fixtureOnly === true ||
   (input.booksInventory?.candidates ?? []).some(row => row.fixtureOnly === true) || (input.products ?? []).some(row => row.fixtureOnly === true);
- const records = [], held = [], seen = new Set();
+ const records = [], books = [], held = [], seen = new Set();
  const accept = record => {
   const reason = discoveryReason(record, now);
   const key = record.id;
   if (reason || seen.has(key)) held.push({id: record.id, reason: reason || 'DUPLICATE_RECORD'});
-  else { seen.add(key); records.push({...record, fixtureOnly}); }
+  else { seen.add(key); (record.bucket === 'books' ? books : records).push({...record, fixtureOnly}); }
  };
  if (input.booksInventory) {
   for (const record of inventoryRecords(input.booksInventory, {now, curated: input.booksCurated, blurbs: input.booksBlurbs})) accept(record);
@@ -95,6 +95,15 @@ export async function collectDiscovery(input = {}, {now = Date.now()} = {}) {
   accept(row);
  }
  need(records.length <= 500, 'RECORD_LIMIT_500');
+ // Reserve actual space for every other group, then share the remainder across book needs.
+ const groups = BOOK_NEEDS.map(need => books.filter(record => record.editorial?.need === need));
+ for (let index = 0; records.length < 500 && groups.some(group => index < group.length); index++) {
+  for (const group of groups) {
+   if (index < group.length && records.length < 500) records.push(group[index]);
+  }
+ }
+ const selected = new Set(records.map(record => record.id));
+ for (const record of books) if (!selected.has(record.id)) held.push({id: record.id, reason: 'BOOK_DISCOVERY_LIMIT'});
  const verified = records.every(record => redirectVerified(record, input.redirectWitnesses?.[record.id], now));
  const publication = fixtureOnly ? 'HELD_FIXTURE' : verified && records.length ? 'READY_TO_PUBLISH' : 'HELD_REDIRECT_NOT_CHECKED';
  return {schema: 'jayt-discovery-v1', item: 'V2-247', mode: 'DRY_RUN', writes: 0, fixtureOnly, publication, records, held,
