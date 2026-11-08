@@ -9,7 +9,8 @@ import {fixtureHttp} from '../lib/fixture-http.mjs';
 import {sourceTime} from '../lib/data-window.mjs';
 import {discoveryReason} from '../src/discovery.js';
 import {windowFor} from '../src/normalize.js';
-import {guardRecord} from '../lib/truth-and-affiliate-guard.mjs';
+import {guardRecord, redirectEvidenceWarnings} from '../lib/truth-and-affiliate-guard.mjs';
+import {readRedirectEvidence} from './redirect-evidence.mjs';
 import permissions from '../config/campaign-permissions.json' with {type: 'json'};
 
 export const JOBS = [...PARTNERS.map(p => 'partner-offers-' + p.key), 'books-tiki'];
@@ -45,7 +46,7 @@ function merge(previous, incoming, now, expired) {
 }
 
 // API snapshots are replayed locally; no HTTP transport, D1 client or publisher.
-export async function collectFeedJobs(input = {}, {jobs = [], previous = {}, now = Date.now()} = {}) {
+export async function collectFeedJobs(input = {}, {jobs = [], previous = {}, now = Date.now(), evidence = []} = {}) {
  need(Number.isFinite(now) && Array.isArray(jobs) && jobs.every(job => JOBS.includes(job)), 'FEED_JOBS_ARGUMENT_INVALID');
  const enabled = new Set(jobs), fixtureOnly = fixture(input);
  const prior = (previous.records ?? []).filter(row => row.fixtureOnly !== true || fixtureOnly);
@@ -148,18 +149,19 @@ export async function collectFeedJobs(input = {}, {jobs = [], previous = {}, now
   publication: fixtureOnly ? 'HELD_FIXTURE' : 'HELD_REDIRECT_NOT_CHECKED', sources, buckets, records, partnerRecords, held,
   cleanup: {removed: [...prior, ...priorPartners].filter(row => !valid(row, now) || superseded(row, expired)).map(row => ({id: row.id, reason: 'STALE_EXPIRED_OR_INVALID'}))},
   honestyGate: {status: records.length || partnerRecords.length ? 'PASS' : 'NO_DATA', scope: 'LOCAL_RECORD_VALIDATION'},
-  affiliateGate: {status: records.length || partnerRecords.length ? 'PASS' : 'NO_DATA', scope: 'STRUCTURE_ONLY', redirectVerification: 'NOT_CHECKED_OFFLINE'}};
+  affiliateGate: {status: records.length || partnerRecords.length ? 'PASS' : 'NO_DATA', scope: 'STRUCTURE_ONLY', redirectVerification: 'NOT_CHECKED_OFFLINE'},
+  truthGuard: {redirectEvidence: redirectEvidenceWarnings(evidence, {now})}};
 }
 
 async function optional(file) {
  try { return JSON.parse((await readFile(file, 'utf8')).replace(/^\uFEFF/, '')); }
  catch (error) { if (error.code === 'ENOENT') return undefined; throw Error('FEED_JOBS_INPUT_INVALID'); }
 }
-export async function runFeedJobs({inputFile, statusFile = 'state/feed-jobs.status.json', logFile = 'FEED_JOBS.log', jobs = [], now = Date.now()} = {}) {
+export async function runFeedJobs({inputFile, statusFile = 'state/feed-jobs.status.json', logFile = 'FEED_JOBS.log', jobs = [], now = Date.now(), evidenceDir = 'state/redirect-evidence'} = {}) {
  const input = await optional(inputFile ?? new URL('../state/inbox/discovery.json', import.meta.url)) ?? {};
  need(!inputFile || Object.keys(input).length, 'FEED_JOBS_INPUT_MISSING');
  if (!inputFile) input.manual = await optional(new URL('../state/editorial/discovery-manual.json', import.meta.url));
- const result = await collectFeedJobs(input, {jobs, now, previous: await optional(statusFile)});
+ const result = await collectFeedJobs(input, {jobs, now, previous: await optional(statusFile), evidence: await readRedirectEvidence(evidenceDir)});
  await mkdir(dirname(statusFile), {recursive: true});
  const temporary = statusFile + '.tmp';
  await writeFile(temporary, JSON.stringify(result, null, 1) + '\n');
@@ -174,7 +176,7 @@ export async function runFeedJobs({inputFile, statusFile = 'state/feed-jobs.stat
 }
 if (process.argv[1] && import.meta.url === pathToFileURL(process.argv[1]).href) {
  try {
-  const args = process.argv.slice(2), options = {jobs: []}, keys = {'--input': 'inputFile', '--status-file': 'statusFile', '--log-file': 'logFile', '--now': 'now'};
+  const args = process.argv.slice(2), options = {jobs: []}, keys = {'--input': 'inputFile', '--status-file': 'statusFile', '--log-file': 'logFile', '--now': 'now', '--evidence-dir': 'evidenceDir'};
   for (let i = 0; i < args.length; i++) {
    if (args[i] === '--dry-run') continue;
    if (args[i] === '--job') { options.jobs.push(args[++i]); continue; }

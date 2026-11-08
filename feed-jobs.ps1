@@ -7,6 +7,10 @@ param(
  [switch]$SamsungStudent,
  [switch]$Vexere,
  [switch]$BooksTiki,
+ [switch]$DeeplinkBackfill,
+ [string]$DeeplinkInputFile,
+ [string]$DeeplinkSqlFile = 'state/deeplink-backfill.sql',
+ [string]$DeeplinkStatusFile = 'state/deeplink-backfill.status.json',
  [string]$InputFile,
  [string]$Now,
  [string]$StatusFile = 'state/feed-jobs.status.json',
@@ -36,6 +40,14 @@ try {
   if ($Now) { $arguments += @('--now', $Now) }
   & node @arguments
   if ($LASTEXITCODE -ne 0) { throw 'FEED_JOBS_FAILED' }
+  # Independent, opt-in patch job; always dry-run, never writes D1.
+  if ($DeeplinkBackfill) {
+   $deeplinkArguments = @((Join-Path $PSScriptRoot 'scripts/deeplink-backfill-job.mjs'), '--dry-run', '--sql-file', $DeeplinkSqlFile, '--status-file', $DeeplinkStatusFile)
+   if ($DeeplinkInputFile) { $deeplinkArguments += @('--input', $DeeplinkInputFile) }
+   if ($Now) { $deeplinkArguments += @('--now', $Now) }
+   & node @deeplinkArguments
+   if ($LASTEXITCODE -ne 0) { throw 'DEEPLINK_BACKFILL_FAILED' }
+  }
  } finally { Pop-Location }
 } finally {
  if ($locked) { $mutex.ReleaseMutex() }
