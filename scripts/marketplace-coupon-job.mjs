@@ -22,7 +22,7 @@ function inferredBenefit(title) {
  const [, raw, unit] = matches[0], value = Number(raw.replace(/[.,]/g, ''));
  return unit === '%' ? {discount_percentage: value} : {discount_value: value * (/^(k|nghìn)$/i.test(unit) ? 1000 : 1)};
 }
-function parseCoupon(row, coupon, context) {
+export function parseCoupon(row, coupon, context) {
  const {provider, merchant, observedAt, endpoint, now, config} = context;
  const reject = reason => ({reason});
  const id = text(typeof row?.id === 'number' && Number.isSafeInteger(row.id) ? String(row.id) : row?.id), code = coupon?.coupon_code;
@@ -33,7 +33,8 @@ function parseCoupon(row, coupon, context) {
  if (/(?:thực phẩm chức năng|tpcn|cá cược|crypto|cho vay)/iu.test(title + ' ' + description)) return reject('EXCLUDED_OFFER');
  if (provider === 'ACCESSTRADE') {
   const url = sourceUrl(endpoint);
-  if (url?.origin !== 'https://api.accesstrade.vn' || url.pathname !== '/v1/offers_informations/coupon' || url.searchParams.get('is_next_day_coupon') !== 'false') return reject('COUPON_ENDPOINT_REQUIRED');
+  const offers = context.allowOffers === true && url?.pathname === '/v1/offers_informations';
+  if (url?.origin !== 'https://api.accesstrade.vn' || !offers && (url.pathname !== '/v1/offers_informations/coupon' || url.searchParams.get('is_next_day_coupon') !== 'false')) return reject('COUPON_ENDPOINT_REQUIRED');
   if (row.status !== 1 || /hết hạn|expired|kết thúc/iu.test(text(row.time_left))) return reject('PROVIDER_STATUS_NOT_ACTIVE');
   if (String(row.campaign_id) !== config.channels[merchant]?.campaignId) return reject('CAMPAIGN_MISMATCH');
  }
@@ -53,7 +54,7 @@ function parseCoupon(row, coupon, context) {
  const spend = number(coupon.minimum_spend ?? row.minimum_spend ?? minimum(text(row.content) + ' ' + title, 'shopee'));
  if ([value, percentage, cap, spend].some(v => v !== null && (!Number.isFinite(v) || v < 0)) || percentage > 100 || value > 1000000000 || cap > 1000000000 || spend > 1000000000 || value > 0 && cap > 0 && value > cap) return reject('BENEFIT_INVALID');
  const freeship = /(?:\bfreeship\b|miễn phí (?:vận chuyển|giao hàng))/iu.test(title + ' ' + description);
- if (!freeship && !(value > 0 || percentage > 0)) return reject('BENEFIT_MISSING');
+ if (!freeship && !(value > 0 || percentage > 0) && context.allowCoins !== true) return reject('BENEFIT_MISSING');
  const source = sourceUrl(row.link);
  if (!source || ![config.channels[merchant]?.domain, 'www.' + config.channels[merchant]?.domain].includes(source.hostname)) return reject('SOURCE_URL_INVALID');
  const shop = text(String(row.shop_id ?? ''));

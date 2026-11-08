@@ -11,6 +11,7 @@ import {discoveryReason} from '../src/discovery.js';
 import {windowFor} from '../src/normalize.js';
 import {guardRecord, redirectEvidenceWarnings} from '../lib/truth-and-affiliate-guard.mjs';
 import {readRedirectEvidence} from './redirect-evidence.mjs';
+import {collectMultiCoupons, COUPON_JOBS} from './coupon-multi-job.mjs';
 import permissions from '../config/campaign-permissions.json' with {type: 'json'};
 
 export const JOBS = [...PARTNERS.map(p => 'partner-offers-' + p.key), 'books-tiki'];
@@ -18,7 +19,7 @@ const BUCKETS = {coffee_offers: 'Ưu đãi cà phê', cinema_dn: 'Phim', books: 
 const HOUR = 3600000;
 const need = (ok, reason) => { if (!ok) throw Error(reason); };
 const jobFor = row => row.job ?? (row.partner ? 'partner-offers-' + row.partner : row.bucket === 'books' ? 'books-tiki' : null);
-const fixture = input => input.fixtureOnly === true || input.partnerOffers?.fixtureOnly === true || input.tiki?.fixtureOnly === true || input.manual?.fixtureOnly === true;
+const fixture = input => input.fixtureOnly === true || input.partnerOffers?.fixtureOnly === true || input.tiki?.fixtureOnly === true || input.manual?.fixtureOnly === true || input.coupons?.fixtureOnly === true || Array.isArray(input.coupons?.snapshots) && input.coupons.snapshots.some(snapshot => snapshot?.fixtureOnly === true);
 
 function partnerValid(row, now) {
  const window = row.conservative_time_window;
@@ -47,8 +48,20 @@ function merge(previous, incoming, now, expired) {
 
 // API snapshots are replayed locally; no HTTP transport, D1 client or publisher.
 export async function collectFeedJobs(input = {}, {jobs = [], previous = {}, now = Date.now(), evidence = []} = {}) {
- need(Number.isFinite(now) && Array.isArray(jobs) && jobs.every(job => JOBS.includes(job)), 'FEED_JOBS_ARGUMENT_INVALID');
- const enabled = new Set(jobs), fixtureOnly = fixture(input);
+ need(Number.isFinite(now) && Array.isArray(jobs) && jobs.every(job => [...JOBS, ...COUPON_JOBS].includes(job)), 'FEED_JOBS_ARGUMENT_INVALID');
+ const enabled = new Set(jobs);
+ const couponJobs = jobs.filter(job => COUPON_JOBS.includes(job));
+ let coupons = null;
+ if (couponJobs.length) {
+  try { coupons = collectMultiCoupons({...input.coupons, fixtureOnly: fixture(input) || input.coupons?.fixtureOnly === true}, {jobs: couponJobs, now}); }
+  catch (error) {
+   if (error.message !== 'COUPON_FEED_INVALID') throw error;
+   coupons = collectMultiCoupons({fixtureOnly: fixture(input)}, {jobs: couponJobs, now});
+   coupons.sourceErrors.push({reason: 'COUPON_FEED_INVALID'});
+   for (const platform of coupons.platforms) if (platform.enabled) platform.status = 'SOURCE_ERROR';
+  }
+ }
+ const fixtureOnly = fixture(input) || coupons?.fixtureOnly === true;
  const prior = (previous.records ?? []).filter(row => row.fixtureOnly !== true || fixtureOnly);
  const priorPartners = (previous.partnerRecords ?? []).filter(row => row.fixtureOnly !== true || fixtureOnly);
  const incoming = [], partnerIncoming = [], held = [], sources = [];
@@ -144,12 +157,17 @@ export async function collectFeedJobs(input = {}, {jobs = [], previous = {}, now
   const rows = source.job === 'books-tiki' ? records : partnerRecords;
   source.fresh_count = source.input_count === null && !rows.some(row => jobFor(row) === source.job) ? null : rows.filter(row => jobFor(row) === source.job).length;
  }
+ if (coupons) {
+  held.push(...coupons.held);
+  for (const platform of coupons.platforms.filter(platform => platform.enabled)) sources.push({job: enabled.has('coupon-' + platform.platform) ? 'coupon-' + platform.platform : 'coupon-tiki-cellphones',
+   ...platform, source_status: platform.fresh_count === null ? 'chưa có nguồn' : 'bản chụp cục bộ', input_count: null});
+ }
  return {schema: 'jayt-feed-jobs-v1', item: 'V2-246', prepared_at: new Date(now).toISOString(), mode: 'DRY_RUN', writes: 0,
   schedule: {interval_hours: 4, timezone: 'Asia/Ho_Chi_Minh', hours: [0, 4, 8, 12, 16, 20]}, fixtureOnly,
-  publication: fixtureOnly ? 'HELD_FIXTURE' : 'HELD_REDIRECT_NOT_CHECKED', sources, buckets, records, partnerRecords, held,
+  publication: fixtureOnly ? 'HELD_FIXTURE' : 'HELD_REDIRECT_NOT_CHECKED', sources, buckets, records, partnerRecords, held, coupons,
   cleanup: {removed: [...prior, ...priorPartners].filter(row => !valid(row, now) || superseded(row, expired)).map(row => ({id: row.id, reason: 'STALE_EXPIRED_OR_INVALID'}))},
-  honestyGate: {status: records.length || partnerRecords.length ? 'PASS' : 'NO_DATA', scope: 'LOCAL_RECORD_VALIDATION'},
-  affiliateGate: {status: records.length || partnerRecords.length ? 'PASS' : 'NO_DATA', scope: 'STRUCTURE_ONLY', redirectVerification: 'NOT_CHECKED_OFFLINE'},
+  honestyGate: {status: records.length || partnerRecords.length || coupons?.records.length ? 'PASS' : 'NO_DATA', scope: 'LOCAL_RECORD_VALIDATION'},
+  affiliateGate: {status: records.length || partnerRecords.length || coupons?.records.length ? 'PASS' : 'NO_DATA', scope: 'STRUCTURE_ONLY', redirectVerification: 'NOT_CHECKED_OFFLINE'},
   truthGuard: {redirectEvidence: redirectEvidenceWarnings(evidence, {now})}};
 }
 
@@ -161,6 +179,7 @@ export async function runFeedJobs({inputFile, statusFile = 'state/feed-jobs.stat
  const input = await optional(inputFile ?? new URL('../state/inbox/discovery.json', import.meta.url)) ?? {};
  need(!inputFile || Object.keys(input).length, 'FEED_JOBS_INPUT_MISSING');
  if (!inputFile) input.manual = await optional(new URL('../state/editorial/discovery-manual.json', import.meta.url));
+ if (!inputFile && jobs.some(job => COUPON_JOBS.includes(job))) input.coupons = await optional(new URL('../state/inbox/coupon-multi.json', import.meta.url));
  const result = await collectFeedJobs(input, {jobs, now, previous: await optional(statusFile), evidence: await readRedirectEvidence(evidenceDir)});
  await mkdir(dirname(statusFile), {recursive: true});
  const temporary = statusFile + '.tmp';

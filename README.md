@@ -4,6 +4,26 @@ Kiểm hồi quy feed ngoại tuyến trước khi đề nghị bật ghi: `node
 
 Kết quả xanh chỉ xác nhận mã đã có trong checkout. Năm nhóm collector chưa có luồng ghi D1 được báo riêng; số đọc là ước tính kế hoạch truy vấn/trigger, không phải số tính phí Cloudflare. Không dùng kết quả này thay bằng chứng G3 thực tế. Chi tiết: `state/V2-251.report.md`.
 
+## Kho mã đa sàn · V2-253 (chỉ dry-run cục bộ)
+
+```powershell
+node scripts/coupon-multi-job.mjs --dry-run
+node scripts/coupon-multi-job.mjs --input state/inbox/coupon-multi.json --lazada --tiktokshop --tiki --cellphones
+node scripts/feed-jobs.mjs --job coupon-lazada --job coupon-tiktokshop --job coupon-tiki-cellphones
+.\feed-jobs.ps1 -CouponShopee -CouponLazada -CouponTikTokShop -CouponTiki -CouponCellphones
+node --test tests/coupon-multi.test.mjs
+```
+
+Job đọc bản chụp cục bộ `state/inbox/coupon-multi.json`, không gọi API hoặc ghi D1. Thiếu tệp thì JSON `state/coupon-multi.status.json` ghi `MISSING_SOURCE`, số mã tươi là null. Trong bộ điều phối, số theo sàn nằm ở `coupons.platforms` và `sources`; chỉ bật bằng cờ đã chọn. Các nhánh quán, sách và thông báo nguồn cũ được giữ nguyên.
+
+Đầu vào có `snapshots[]`: mỗi phần tử gồm `merchant` (tên merchant trong nguồn), `endpoint`, `observed_at`, `data[]` theo cấu trúc coupon hiện có; chấp nhận cả Coupon API (`is_next_day_coupon=false`) và Offers API có mã thật. Khi query dùng ID số, thêm `merchant_id` đúng ID đã tra từ bản chụp merchant list; không dùng campaign ID thay thế, không đoán ID. Job đối chiếu query với metadata và merchant từng dòng. Cũng nhận `accessTrade` cho bản chụp cũ. Các trường điều kiện riêng trong `coupons[]` được ưu tiên theo từng mã. Trường nguồn không có giữ null; `min_spend=0` nhưng điều kiện ghi đơn tối thiểu thì dùng mức ghi trong điều kiện.
+
+Lazada AT chỉ hợp lệ khi `config/campaign-permissions.json` có `lazada_at_approved=true`; không tự đổi cờ. Nguồn dự phòng `lazAffiliateCsv` dùng bảng trao đổi coupon đã có của V2-248 và link do LazAffiliate cấp đúng member JayT. Đây chưa phải schema xuất portal đã xác minh. Mỗi mã được loại riêng vì hết hạn, hạn vô lý, thiếu link, lợi ích lỗi hoặc giảm tiền vượt đơn tối thiểu. Link nguồn công khai cũng dùng link affiliate; URL sàn thô chỉ là chứng cứ nội bộ.
+
+`bestCouponForBasket({amount, coupons, now, shipping_fee?, category?, shop_id?, is_new_customer?}, platform)` nhận các mã đã chuẩn hóa, trả một mã, `discount_vnd`, lý do tiếng Việt và số mã phụ. Mã ngành Sách, khách mới, cửa hàng, đơn tối thiểu và hạn phải đủ điều kiện; thiếu điều kiện không khẳng định áp dụng. Phần trăm cần trần giảm đã biết; freeship cần phí ship và trần hỗ trợ; hoàn xu không tính thành tiền giảm. Không cộng dồn nhiều mã.
+
+Mẫu `fixtures/coupon-multi.sample.mjs` tự dựng 40 dòng/sàn, có nhãn đúng/sai và mã `TESTONLY`. `validation=PUBLISHED` chỉ là kết quả chọn hợp lệ trong mô phỏng; `publication=HELD_FIXTURE` luôn chặn công bố mẫu. Bản nguồn thật vẫn `HELD_REDIRECT_NOT_CHECKED`: cổng affiliate ngoại tuyến chỉ chứng minh cấu trúc, chưa chứng minh đích cuối có tracking. CB-01/CB-02 được bổ sung ở tầng dữ liệu năm sàn, TL-04 có nhãn freeship, UX-03 có một mã tốt nhất, KC-04 giữ hạn thật độc lập với cửa sổ làm mới 48 giờ; không đổi giao diện hoặc tạo đếm ngược.
+
 ## Dữ liệu D5 · V2-248 (chỉ dry-run cục bộ)
 
 ```powershell

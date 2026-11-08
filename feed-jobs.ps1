@@ -7,6 +7,12 @@ param(
  [switch]$SamsungStudent,
  [switch]$Vexere,
  [switch]$BooksTiki,
+ [switch]$CouponShopee,
+ [switch]$CouponLazada,
+ [switch]$CouponTikTokShop,
+ [switch]$CouponTikiCellphones,
+ [switch]$CouponTiki,
+ [switch]$CouponCellphones,
  [switch]$DeeplinkBackfill,
  [string]$DeeplinkInputFile,
  [string]$DeeplinkSqlFile = 'state/deeplink-backfill.sql',
@@ -42,6 +48,12 @@ try {
    if ($PartnerOffers -or $enabled[$i]) { $arguments += @('--job', ('partner-offers-' + $partners[$i])) }
   }
   if ($BooksTiki) { $arguments += @('--job', 'books-tiki') }
+  if ($CouponShopee) { $arguments += @('--job', 'coupon-shopee') }
+  if ($CouponLazada) { $arguments += @('--job', 'coupon-lazada') }
+  if ($CouponTikTokShop) { $arguments += @('--job', 'coupon-tiktokshop') }
+  if ($CouponTikiCellphones) { $arguments += @('--job', 'coupon-tiki-cellphones') }
+  if ($CouponTiki) { $arguments += @('--job', 'coupon-tiki') }
+  if ($CouponCellphones) { $arguments += @('--job', 'coupon-cellphones') }
   if ($InputFile) { $arguments += @('--input', $InputFile) }
   if ($Now) { $arguments += @('--now', $Now) }
   & node @arguments

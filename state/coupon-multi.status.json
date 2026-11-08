@@ -1,0 +1,86 @@
+{
+ "schema": "jayt-coupon-multi-v1",
+ "item": "V2-253",
+ "prepared_at": "2026-11-08T05:04:50.012Z",
+ "mode": "DRY_RUN",
+ "writes": 0,
+ "fixtureOnly": false,
+ "status": "MISSING_DATA",
+ "publication": "HELD_REDIRECT_NOT_CHECKED",
+ "platforms": [
+  {
+   "platform": "shopee",
+   "enabled": true,
+   "status": "MISSING_SOURCE",
+   "fresh_count": null,
+   "candidate_count": 0,
+   "active_count": null,
+   "freeship_count": 0,
+   "books_count": 0,
+   "last_observed_at": null
+  },
+  {
+   "platform": "lazada",
+   "enabled": true,
+   "status": "MISSING_SOURCE",
+   "fresh_count": null,
+   "candidate_count": 0,
+   "active_count": null,
+   "freeship_count": 0,
+   "books_count": 0,
+   "last_observed_at": null
+  },
+  {
+   "platform": "tiktokshop",
+   "enabled": true,
+   "status": "MISSING_SOURCE",
+   "fresh_count": null,
+   "candidate_count": 0,
+   "active_count": null,
+   "freeship_count": 0,
+   "books_count": 0,
+   "last_observed_at": null
+  },
+  {
+   "platform": "tiki",
+   "enabled": true,
+   "status": "MISSING_SOURCE",
+   "fresh_count": null,
+   "candidate_count": 0,
+   "active_count": null,
+   "freeship_count": 0,
+   "books_count": 0,
+   "last_observed_at": null
+  },
+  {
+   "platform": "cellphones",
+   "enabled": true,
+   "status": "MISSING_SOURCE",
+   "fresh_count": null,
+   "candidate_count": 0,
+   "active_count": null,
+   "freeship_count": 0,
+   "books_count": 0,
+   "last_observed_at": null
+  }
+ ],
+ "records": [],
+ "held": [],
+ "sourceErrors": [],
+ "truthGuard": {
+  "status": "NO_DATA",
+  "checked": 0,
+  "scope": "LOCAL_SOURCE_AND_TIME_VALIDATION"
+ },
+ "honestyGate": {
+  "status": "NO_DATA",
+  "checked": 0,
+  "fixtureOnly": false
+ },
+ "affiliateGate": {
+  "status": "NO_DATA",
+  "checked": 0,
+  "scope": "STRUCTURE_ONLY",
+  "redirectVerification": "NOT_CHECKED_OFFLINE"
+ }
+}
