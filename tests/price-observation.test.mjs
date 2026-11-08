@@ -6,6 +6,7 @@ import {Readable} from 'node:stream';
 import {test} from 'node:test';
 import {collectFeed, csvRows, runFeedJob} from '../scripts/price-feed-job.mjs';
 import {guardFeed} from '../lib/truth-and-affiliate-guard.mjs';
+import permissions from '../config/campaign-permissions.json' with {type: 'json'};
 
 globalThis.fetch = () => { throw Error('REAL_NETWORK_FORBIDDEN'); };
 const forbidden = () => { throw Error('REAL_D1_FORBIDDEN'); };
@@ -30,7 +31,7 @@ function syntheticPrices(count) {
  return {rows, text: encode(templates[0]) + rows.map(encode).join('')};
 }
 
-for (const count of [200, 4982]) test(`synthetic ${count} source prices publish offline without an affiliate map`, async t => {
+for (const count of [300, 4982]) test(`synthetic ${count} source prices publish offline without an affiliate map`, async t => {
  const {rows, text} = syntheticPrices(count), spids = rows.map(row => row[0]);
  const feed = await collectFeed(input(text), {spids, previousRows: count, lastModified: modified, now: () => now});
  const records = feed.items.map(row => ({...row, merchant: 'tiki', product_url: JSON.parse(row.seller).product_url}));
@@ -77,6 +78,70 @@ for (const count of [200, 4982]) test(`synthetic ${count} source prices publish 
   assert.equal(queries, before);
   assert.equal(database.prepare("SELECT COUNT(*) n FROM prices WHERE status = 'PUBLISHED'").get().n, count);
   assert.equal(database.prepare('SELECT COUNT(*) n FROM price_feed_runs').get().n, 1);
+ } finally {
+  database.close(); await rm(directory, {recursive: true, force: true});
+ }
+});
+
+test('synthetic mixed 300: independent price jobs publish valid rows and hold exact failures', async t => {
+ const count = 300, {rows} = syntheticPrices(count);
+ const affiliate = (url, publisher = permissions.publisherId) =>
+  `https://go.isclix.com/deep_link/${publisher}/${permissions.channels.tiki.campaignId}?url=${encodeURIComponent(url)}`;
+ // This entire sample is self-built, including affiliate URLs; no live redirect is claimed.
+ // Three bad prices, one inverted discount and two bad affiliate links, spread through the sample.
+ const invalid = new Map([
+  [44, 'FEED_PRICE_INVALID'], [95, 'FEED_PRICE_INVALID'],
+  [144, 'FEED_DISCOUNT_INVALID'], [195, 'FEED_PRICE_INVALID'],
+  [244, 'UNWRAPPED_AFF_LINK'], [295, 'AFFILIATE_OWNERSHIP_UNVERIFIED']
+ ]);
+ rows[44][4] = '0'; rows[95][3] = '-1';
+ rows[144][4] = String(Number(rows[144][3]) + 1); rows[195][4] = 'invalid';
+ const links = Object.fromEntries(rows.filter((_, i) => i % 2).map(row => [row[0], affiliate(row[2])]));
+ links[rows[244][0]] = rows[244][2];
+ links[rows[295][0]] = affiliate(rows[295][2], '1');
+ const directory = await mkdtemp(join(process.cwd(), '.tmp-price-observation-'));
+ const database = new DatabaseSync(':memory:');
+ try {
+  database.exec(await readFile(new URL('../schema.sql', import.meta.url), 'utf8'));
+  const feedFile = join(directory, 'mixed.csv'), spidsFile = join(directory, 'spids.json');
+  let queries = 0, published = 0, withLink = 0, withoutLink = 0;
+  const reasons = {};
+  const query = async (sql, params = []) => {
+   queries++;
+   const statement = database.prepare(sql);
+   return {results: statement.columns().length ? statement.all(...params) : [], meta: statement.columns().length ? {} : statement.run(...params)};
+  };
+  const deps = {now: () => now, env: {}, fetchImpl: forbidden, query};
+  const job = {feedFile, spidsFile, previousRows: 1, lastModified: modified, execute: true, affiliateLinks: links};
+  for (const [index, row] of rows.entries()) {
+   await writeFile(feedFile, encode(templates[0]) + encode(row));
+   await writeFile(spidsFile, JSON.stringify([row[0]]));
+   const before = queries, result = await runFeedJob(job, deps);
+   if (invalid.has(index)) {
+    assert.equal(result.status, 'HELD', `synthetic row ${index}`);
+    const reason = result.guard?.held[0]?.reasons[0] ?? result.reason;
+    assert.equal(reason, invalid.get(index));
+    assert.equal(queries, before, 'Invalid row never reaches the database');
+    reasons[reason] = (reasons[reason] || 0) + 1;
+   } else {
+    assert.equal(result.status, 'PUBLISHED', `synthetic row ${index}`);
+    assert.equal(result.records, 1); published++;
+    if (links[row[0]]) withLink++; else withoutLink++;
+   }
+  }
+  assert.equal(published, 294); assert.equal(withLink, 147); assert.equal(withoutLink, 147);
+  assert.ok(published / count >= 0.95);
+  assert.deepEqual(reasons, {FEED_PRICE_INVALID: 3, FEED_DISCOUNT_INVALID: 1, UNWRAPPED_AFF_LINK: 1, AFFILIATE_OWNERSHIP_UNVERIFIED: 1});
+  assert.equal(database.prepare("SELECT COUNT(*) n FROM prices WHERE status = 'PUBLISHED'").get().n, published);
+  assert.equal(database.prepare('SELECT COUNT(*) n FROM price_feed_runs').get().n, published);
+  // Independent replay measures record eligibility; a mixed invalid batch must remain atomic/HELD.
+  await writeFile(feedFile, encode(templates[0]) + rows.map(encode).join(''));
+  await writeFile(spidsFile, JSON.stringify(rows.map(row => row[0])));
+  const before = queries, held = await runFeedJob({...job, previousRows: count}, deps);
+  assert.equal(held.status, 'HELD'); assert.equal(held.reason, 'FEED_PRICE_INVALID');
+  assert.equal(queries, before);
+  assert.equal(database.prepare("SELECT COUNT(*) n FROM prices WHERE status = 'PUBLISHED'").get().n, published);
+  t.diagnostic(`Mẫu tự dựng, từng bản ghi độc lập: PUBLISHED ${published}/${count} (98%); ${withLink} có affiliate, ${withoutLink} thiếu link; HELD ${JSON.stringify(reasons)}. Lô trộn lỗi vẫn HELD; chỉ SQLite :memory:.`);
  } finally {
   database.close(); await rm(directory, {recursive: true, force: true});
  }
