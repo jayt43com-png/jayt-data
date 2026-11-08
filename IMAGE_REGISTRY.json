@@ -1,0 +1,15 @@
+{
+ "schema": "jayt-image-registry-v1",
+ "feeds": [{
+  "provider": "TIKI_ACCESSTRADE",
+  "type": "feed",
+  "source": "tiki.vn.csv image; Tiki API v2 images",
+  "permission": "WRITTEN_PERMISSION_23_10",
+  "basis": "docs-argon/DATA_A.md:98; docs-argon/DATA_B.md:112; V2-254",
+  "scope": "Ảnh Tiki đúng sản phẩm để quảng bá qua affiliate JayT",
+  "allowed_hosts": ["tikicdn.com", "*.tikicdn.com"],
+  "asset_records": "state/books.status.json candidates: product_id, spid, image_url, source_url, price_source",
+  "content_type_verified": false,
+  "note": "Không tải ảnh hoặc gọi mạng trong sandbox. Fixture không phải ảnh/sách thật được xuất bản."
+ }]
+}

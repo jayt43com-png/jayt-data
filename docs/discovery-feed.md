@@ -6,14 +6,18 @@ không bật `feed-jobs -Execute`. Dùng `--input <json>` để kiểm bản ch�
 `--now <ISO có múi giờ>` để kiểm tái lập và `--status-file <json>` để xuất trạng thái.
 Không có bản chụp nguồn thật trong repo; mẫu kiểm thử không được công bố.
 
-Đầu vào `tiki` gồm `csv` nguyên bản (cột sku,name,url,price,discount,image,desc,category),
+Kho sách chính dùng `state/books.status.json` từ `scripts/books-price-refresh.mjs`
+(V2-254); cách nhập luồng CSV và chạy HOST có trong [books-inventory.md](books-inventory.md).
+Không có kho ứng viên thì vẫn có thể kiểm lại đầu vào `tiki`: `csv` nguyên bản
+hoặc `csvFile` (cột sku,name,url,price,discount,image,desc,category),
 `observed_at` từ Last-Modified, `affiliates` ánh xạ spid sang link đã cấp,
 và `products` ánh xạ spid sang `{status:200, observed_at, body}` của Tiki API v2.
-CSV phải mới dưới 24 giờ; mỗi lượt kiểm tối đa 40 cuốn. Giá bán, giá niêm yết,
-tên, mã hàng và spid phải khớp bản chụp sản phẩm còn hàng. Giảm ít nhất 20%,
-có tác giả và ảnh Tiki đúng sản phẩm. Hạn là mốc sớm hơn của giá +72 giờ
-và CSV +36 giờ. Không dùng giờ chạy để gia hạn. `booksCurated[spid]` giữ riêng
-câu “Đọc khi bạn…” và nhóm nhu cầu đã biên tập.
+CSV và bản chụp phải mới dưới 24 giờ; mỗi lượt kiểm tối đa 50 cuốn. Tên,
+mã hàng và spid phải khớp sản phẩm còn hàng. Dùng giá mới của API, giảm ít
+nhất 20%, ISBN đúng số kiểm tra, đủ tác giả/NXB/số trang/bìa và ảnh Tiki đúng
+sản phẩm. Hạn là giá xác nhận +72 giờ, không dùng giờ chạy để gia hạn.
+`booksCurated` chọn nhóm nhu cầu; câu “Đọc khi bạn…” chỉ lấy từ `booksBlurbs`
+có `approved:true`, cùng hợp đồng tệp biên tập của V2-254.
 
 `partnerOffers` dùng hợp đồng của `fixtures/partner-offers.sample.json`:
 bản chụp chiến dịch đã duyệt và phản hồi Coupon API. Luồng gọi lại bộ kiểm

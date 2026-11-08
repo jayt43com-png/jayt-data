@@ -22,11 +22,15 @@ function input() {
  const products = {}, affiliates = {};
  for (let i = 1; i <= 35; i++) {
   const spid = String(i), source = product(spid).source_url, title = 'Sách mẫu kiểm thử ' + i;
-  rows.push([spid, title, source, '100000', '80000', 'https://vcdn.tikicdn.com/test.png', '', 'Nhà Sách Tiki > Sách tiếng Việt']);
+  rows.push([spid, title, source, '100000', '80000', 'https://vcdn.tikicdn.com/test.png', '', 'Nhà Sách Tiki > Sách kỹ năng']);
   affiliates[spid] = aff(source);
   products[spid] = {status: 200, observed_at, body: {id: i, name: title, price: 80000, original_price: 100000,
    inventory_status: 'available', current_seller: {name: 'Gian hàng mẫu kiểm thử', product_id: i, price: 80000},
-   authors: [{name: 'Tác giả mẫu kiểm thử'}], images: [{base_url: 'https://vcdn.tikicdn.com/test.png'}]}};
+   authors: [{name: 'Tác giả mẫu kiểm thử'}], images: [{base_url: 'https://vcdn.tikicdn.com/test.png'}],
+   specifications: [{attributes: [
+    {code: 'isbn13', name: 'ISBN', value: '9780306406157'},
+    {code: 'publisher_vn', name: 'Nhà xuất bản', value: 'NXB mẫu kiểm thử'},
+    {code: 'number_of_page', name: 'Số trang', value: '120'}, {code: 'book_cover', name: 'Loại bìa', value: 'Bìa mềm'}]}]}};
  }
  const partnerOffers = structuredClone(partners);
  partnerOffers.campaigns.observed_at = observed_at;
@@ -109,6 +113,16 @@ test('affiliate-gate: raw links, wrong owner, wrong product and missing final tr
  assert.equal(redirectVerified(record, witness(record), now), true);
  assert.equal(redirectVerified(record, {...witness(record), final_url: record.source_url}, now), false);
  assert.equal(redirectVerified(record, {...witness(record), publisher_id: '123'}, now), false);
+});
+
+test('Tiki CSV replay also requires a valid ISBN and rejects unapproved editorial sentences', async () => {
+ const value = input();
+ value.tiki.products['1'].body.specifications[0].attributes[0].value = '9780000000000';
+ value.booksCurated = {'2': {need: 'Kỹ năng', blurb: 'Đọc khi bạn… CHƯA DUYỆT'}};
+ value.booksBlurbs = {'2': {approved: false, text: 'Đọc khi bạn… CHƯA DUYỆT'}};
+ const result = await collectDiscovery(value, {now});
+ assert.equal(result.records.filter(row => row.bucket === 'books').length, 34);
+ assert.ok(!JSON.stringify(result.records).includes('CHƯA DUYỆT'));
 });
 
 test('manual cinema and recurring events require sources, expiry and exception review; midnight never renews them', async () => {
