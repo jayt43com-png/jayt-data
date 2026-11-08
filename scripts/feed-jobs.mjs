@@ -13,13 +13,14 @@ import {guardRecord, redirectEvidenceWarnings} from '../lib/truth-and-affiliate-
 import {readRedirectEvidence} from './redirect-evidence.mjs';
 import {collectMultiCoupons, COUPON_JOBS} from './coupon-multi-job.mjs';
 import permissions from '../config/campaign-permissions.json' with {type: 'json'};
+import {collectVenueSources} from './venue-source-job.mjs';
 
 export const JOBS = [...PARTNERS.map(p => 'partner-offers-' + p.key), 'books-tiki'];
 const BUCKETS = {coffee_offers: 'Ưu đãi cà phê', cinema_dn: 'Phim', books: 'Sách', events_dn: 'Sự kiện'};
 const HOUR = 3600000;
 const need = (ok, reason) => { if (!ok) throw Error(reason); };
 const jobFor = row => row.job ?? (row.partner ? 'partner-offers-' + row.partner : row.bucket === 'books' ? 'books-tiki' : null);
-const fixture = input => input.fixtureOnly === true || input.partnerOffers?.fixtureOnly === true || input.tiki?.fixtureOnly === true || input.manual?.fixtureOnly === true || input.coupons?.fixtureOnly === true || Array.isArray(input.coupons?.snapshots) && input.coupons.snapshots.some(snapshot => snapshot?.fixtureOnly === true);
+const fixture = input => input.fixtureOnly === true || input.venueSources?.fixtureOnly === true || input.partnerOffers?.fixtureOnly === true || input.tiki?.fixtureOnly === true || input.manual?.fixtureOnly === true || input.coupons?.fixtureOnly === true || Array.isArray(input.coupons?.snapshots) && input.coupons.snapshots.some(snapshot => snapshot?.fixtureOnly === true);
 
 function partnerValid(row, now) {
  const window = row.conservative_time_window;
@@ -48,7 +49,7 @@ function merge(previous, incoming, now, expired) {
 
 // API snapshots are replayed locally; no HTTP transport, D1 client or publisher.
 export async function collectFeedJobs(input = {}, {jobs = [], previous = {}, now = Date.now(), evidence = []} = {}) {
- need(Number.isFinite(now) && Array.isArray(jobs) && jobs.every(job => [...JOBS, ...COUPON_JOBS].includes(job)), 'FEED_JOBS_ARGUMENT_INVALID');
+ need(Number.isFinite(now) && Array.isArray(jobs) && jobs.every(job => [...JOBS, ...COUPON_JOBS, 'venue-source'].includes(job)), 'FEED_JOBS_ARGUMENT_INVALID');
  const enabled = new Set(jobs);
  const couponJobs = jobs.filter(job => COUPON_JOBS.includes(job));
  let coupons = null;
@@ -62,6 +63,7 @@ export async function collectFeedJobs(input = {}, {jobs = [], previous = {}, now
   }
  }
  const fixtureOnly = fixture(input) || coupons?.fixtureOnly === true;
+ const venueSources = enabled.has('venue-source') ? collectVenueSources({...input.venueSources, fixtureOnly}, {now}) : null;
  const prior = (previous.records ?? []).filter(row => row.fixtureOnly !== true || fixtureOnly);
  const priorPartners = (previous.partnerRecords ?? []).filter(row => row.fixtureOnly !== true || fixtureOnly);
  const incoming = [], partnerIncoming = [], held = [], sources = [];
@@ -162,11 +164,14 @@ export async function collectFeedJobs(input = {}, {jobs = [], previous = {}, now
   for (const platform of coupons.platforms.filter(platform => platform.enabled)) sources.push({job: enabled.has('coupon-' + platform.platform) ? 'coupon-' + platform.platform : 'coupon-tiki-cellphones',
    ...platform, source_status: platform.fresh_count === null ? 'chưa có nguồn' : 'bản chụp cục bộ', input_count: null});
  }
+ if (venueSources) sources.push({job: 'venue-source', enabled: true, status: venueSources.records.length ? 'READY_OFFLINE' : 'NO_VALID_RECORDS',
+  source_status: venueSources.venues.length ? 'bản chụp cục bộ' : 'chưa có nguồn', fresh_count: venueSources.records.length});
  return {schema: 'jayt-feed-jobs-v1', item: 'V2-246', prepared_at: new Date(now).toISOString(), mode: 'DRY_RUN', writes: 0,
+  ...(venueSources ? {venueSources} : {}),
   schedule: {interval_hours: 4, timezone: 'Asia/Ho_Chi_Minh', hours: [0, 4, 8, 12, 16, 20]}, fixtureOnly,
   publication: fixtureOnly ? 'HELD_FIXTURE' : 'HELD_REDIRECT_NOT_CHECKED', sources, buckets, records, partnerRecords, held, coupons,
   cleanup: {removed: [...prior, ...priorPartners].filter(row => !valid(row, now) || superseded(row, expired)).map(row => ({id: row.id, reason: 'STALE_EXPIRED_OR_INVALID'}))},
-  honestyGate: {status: records.length || partnerRecords.length || coupons?.records.length ? 'PASS' : 'NO_DATA', scope: 'LOCAL_RECORD_VALIDATION'},
+  honestyGate: {status: records.length || partnerRecords.length || coupons?.records.length || venueSources?.records.length ? 'PASS' : 'NO_DATA', scope: 'LOCAL_RECORD_VALIDATION'},
   affiliateGate: {status: records.length || partnerRecords.length || coupons?.records.length ? 'PASS' : 'NO_DATA', scope: 'STRUCTURE_ONLY', redirectVerification: 'NOT_CHECKED_OFFLINE'},
   truthGuard: {redirectEvidence: redirectEvidenceWarnings(evidence, {now})}};
 }

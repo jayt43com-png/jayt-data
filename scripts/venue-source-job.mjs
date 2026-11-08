@@ -1,0 +1,87 @@
+import {readFile, writeFile} from 'node:fs/promises';
+import {pathToFileURL} from 'node:url';
+import {guardVenueFact} from '../lib/truth-and-affiliate-guard.mjs';
+import {sourceTime} from '../lib/data-window.mjs';
+
+const TTL = 7 * 86400000;
+const cinemaHosts = new Set(['cgv.vn', 'galaxycine.vn', 'metiz.vn', 'starlight.vn']);
+function allowed(source) {
+ try {
+  const url = new URL(source.source_url), host = url.hostname.replace(/^www\./, '');
+  return url.protocol === 'https:' && !url.username && !url.password && !url.port && !url.hash &&
+   (source.kind === 'cinema' ? cinemaHosts.has(host) : source.kind === 'official-menu' &&
+    host === source.official_host && Boolean(source.reviewed_by) && !/(?:google|foody|shopee|tiktok|lazada|tiki)\./i.test(host));
+ } catch { return false; }
+}
+
+function extract(snapshot) {
+ if (typeof snapshot.body !== 'string') return snapshot.body?.items ?? [];
+ const raw = snapshot.body.trim();
+ if (raw.startsWith('{')) return JSON.parse(raw).items ?? [];
+ // Only visible text with an explicit price applicability range is automatic.
+ // A page update date or a year alone cannot establish current ticket pricing.
+ const text = raw.replace(/<(script|style)\b[^>]*>[\s\S]*?<\/\1>/gi, '').replace(/<[^>]*>/g, ' ').replace(/&nbsp;|&#160;/g, ' ');
+ const range = text.match(/áp dụng từ\s+(\d{4}-\d{2}-\d{2})\s+đến\s+(\d{4}-\d{2}-\d{2})/iu);
+ const price = text.match(/(?:giá vé|giá)\s*:?\s*(\d{1,3}(?:[.,]\d{3})+|\d+)\s*(?:đồng|VND|₫)/iu);
+ if (!price) return [];
+ return [{name: snapshot.name, price: Number(price[1].replace(/[.,]/g, '')), currency: 'VND', unit: 'vé',
+  valid_from: range ? range[1] + 'T00:00:00+07:00' : null,
+  valid_until: range ? range[2] + 'T23:59:59+07:00' : null}];
+}
+
+export function collectVenueSources(input = {}, {now = Date.now()} = {}) {
+ if (!Number.isFinite(now)) throw Error('VENUE_CLOCK_INVALID');
+ const venues = [], records = [], fixtureOnly = input.fixtureOnly === true;
+ for (const source of input.sources ?? []) {
+  const base = {id: source.id, name: source.name, source_url: source.source_url ?? null};
+  const held = reason => venues.push({...base, status: 'NEEDS_MANUAL', price: null, facts: [], reason});
+  if (!allowed(source)) { held('OFFICIAL_SOURCE_NOT_VERIFIED'); continue; }
+  const snapshot = source.snapshot;
+  if (!snapshot || snapshot.status !== 200) { held('SOURCE_SNAPSHOT_MISSING'); continue; }
+  let items;
+  try { items = extract({...snapshot, name: source.name}); } catch { held('SOURCE_FORMAT_INVALID'); continue; }
+  if (!Array.isArray(items) || !items.length) { held('IMAGE_PRICE_OR_TEXT_MISSING'); continue; }
+  const observed = sourceTime(snapshot.observed_at), facts = [];
+  for (const item of items) {
+   const fact = {name: typeof item?.name === 'string' ? item.name.trim() : '', price: item?.price ?? null,
+    currency: item?.currency, unit: item?.unit, source_url: source.source_url,
+    observed_at: snapshot.observed_at ?? null, expires_at: Number.isFinite(observed) ? new Date(observed + TTL).toISOString() : null,
+    valid_from: item?.valid_from ?? null, valid_until: item?.valid_until ?? null};
+   const gate = guardVenueFact(fact, {now});
+   const result = {...fact, ...gate, price: gate.status === 'PUBLISHED' ? fact.price : null};
+   facts.push(result);
+   if (gate.status === 'PUBLISHED') records.push({...base, ...result, fixtureOnly});
+  }
+  venues.push({...base, status: facts.some(f => f.status === 'PUBLISHED') ? 'PUBLISHED' :
+   facts.every(f => f.status === 'STALE') ? 'STALE' : 'NEEDS_MANUAL', facts});
+ }
+ return {item: 'V2-249', mode: 'DRY_RUN', writes: 0, fixtureOnly, checked_at: new Date(now).toISOString(),
+  venues, records, truthGuard: {status: records.every(record => guardVenueFact(record, {now}).status === 'PUBLISHED') ? 'PASS' : 'FAIL'},
+  honestyGate: {status: records.length ? 'PASS' : 'NO_DATA', scope: 'VENUE_SOURCE_FACTS_ONLY'},
+  publication: fixtureOnly ? 'HELD_FIXTURE' : 'HELD_NO_CUSTOMER_LINKS'};
+}
+
+// HOST opt-in only. Redirects are refused so the allowlist applies to every request.
+export async function fetchVenueSources(input, {http = globalThis.fetch, now = Date.now()} = {}) {
+ const sources = [];
+ for (const source of input.sources ?? []) {
+  if (!allowed(source)) { sources.push(source); continue; }
+  try {
+   const response = await http(source.source_url, {redirect: 'error', signal: AbortSignal.timeout(15000)});
+   sources.push({...source, snapshot: {status: response.status, body: await response.text(), observed_at: new Date(now).toISOString()}});
+  } catch { sources.push({...source, snapshot: null}); }
+ }
+ return collectVenueSources({...input, sources}, {now});
+}
+
+if (process.argv[1] && import.meta.url === pathToFileURL(process.argv[1]).href) {
+ try {
+  const args = process.argv.slice(2), fetchLive = args.includes('--fetch');
+  const file = args[args.indexOf('--input') + 1];
+  if (!args.includes('--input') || !file || args.some(arg => arg === '--execute')) throw Error('VENUE_INPUT_REQUIRED');
+  const input = JSON.parse(await readFile(file, 'utf8'));
+  const result = fetchLive ? await fetchVenueSources(input) : collectVenueSources(input);
+  await writeFile('state/V2-249.status.json', JSON.stringify(result, null, 1) + '\n');
+  process.stdout.write(JSON.stringify({venues: result.venues.length, records: result.records.length, publication: result.publication}) + '\n');
+ } catch { process.stderr.write('VENUE_SOURCE_JOB_FAILED\n'); process.exitCode = 1; }
+}

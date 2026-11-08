@@ -1,0 +1,24 @@
+{
+ "item": "V2-249",
+ "status": "NEEDS_DATA",
+ "mode": "DRY_RUN",
+ "writes": 0,
+ "assumption": "GIẢ ĐỊNH: repo chưa có job được viện dẫn; hợp đồng nguồn và fixture được dựng theo feed-jobs và truth-guard hiện có. Fixture không phải giá thật.",
+ "contract": {
+  "input": "sources[]: id, name, kind (cinema hoặc official-menu), source_url, official_host và reviewed_by cho menu thương hiệu, snapshot: status, observed_at, body",
+  "json_body": "items[]: name, price, currency (VND), unit, valid_from, valid_until; thời gian ISO có múi giờ",
+  "html": "Giá text và khoảng áp dụng từ YYYY-MM-DD đến YYYY-MM-DD; chỉ có năm hoặc banner ảnh cần kiểm tay",
+  "expiry_days": 7,
+  "source_url_policy": "Nguồn nội bộ để kiểm chứng; chưa tạo liên kết cho khách khi chưa có affiliate được xác minh"
+ },
+ "venues": [
+  {"id": "cgv-vincom-dn", "name": "CGV Vincom Đà Nẵng", "status": "NEEDS_MANUAL", "price": null, "source_url": "https://www.cgv.vn/default/newsoffer/u22-vn/", "missing": "Giá U22 trong banner, ngày áp dụng và điều kiện cần kiểm tay trên HOST"},
+  {"id": "cgv-vinh-trung-dn", "name": "CGV Vĩnh Trung", "status": "NEEDS_MANUAL", "price": null, "source_url": null, "missing": "URL chính thức và mức giá cùng thời hạn áp dụng đúng chi nhánh"},
+  {"id": "mi-quang-1a", "name": "Mì Quảng 1A", "status": "NEEDS_MANUAL", "price": null, "source_url": null, "missing": "Menu chính thức, tên món, giá, đơn vị và ngày áp dụng; editorial hiện chỉ có tên quán"}
+ ],
+ "needs_data": [
+  "Tổng Điều Hành nạp preview-local-discovery.json để đối chiếu danh sách rạp, gồm Galaxy Coop, Metiz và Starlight nếu có",
+  "Nạp nguồn chính thức của từng rạp/quán, snapshot HTTP và ngày áp dụng giá; giá chỉ trong ảnh cần xác minh tay",
+  "Xác minh quyền đọc API/menu công khai, official_host và người duyệt cho từng nguồn thương hiệu"
+ ]
+}
