@@ -18,6 +18,10 @@ không thay bằng ảnh ngoài feed.
   `source_url` là endpoint Product Feed đúng sàn, `observed_at` có múi giờ.
 
 Đây là hợp đồng đầu vào chuẩn hóa, **không phải khẳng định về schema xuất API**.
+GIẢ ĐỊNH V2-261: hợp đồng trao đổi được mô tả bằng JSON Schema ở
+`config/product-images.schema.json`, dựa trên các trường mà mã hiện có đọc.
+Schema là tài liệu cho bên nạp dữ liệu, không phải bộ kiểm JSON Schema chạy trong job;
+job vẫn kiểm nguồn/campaign/affiliate và giới hạn đầu vào bằng mã cục bộ.
 Bên chuẩn hóa phải giữ nguyên nguồn và danh sách ảnh của từng SKU. Job không
 gọi API, không tự tìm ảnh trên trang sản phẩm và không tự tạo link affiliate.
 Nguồn feed/campaign không được xác nhận thì giữ lý do, không sinh bản ghi ảnh.
@@ -66,8 +70,13 @@ trí. Bản ghi mới có `type=feed`, campaign, nguồn, SKU, link affiliate,
 QD-05. Đây là phạm vi quyền có điều kiện, **không xác nhận đã rà điều khoản**.
 Tất cả vẫn `HELD_RIGHTS_AND_REDIRECT_REVIEW`; fixture luôn `HELD_FIXTURE`.
 
-`scripts/image-gate.mjs` kiểm cấu trúc sổ và sự khớp với feed đầu vào; PASS
+`scripts/image-gate.mjs` kiểm cấu trúc sổ và sự khớp với feed đầu vào, yêu cầu đúng
+một bản ghi cho mỗi vị trí đủ điều kiện và đối chiếu cờ trùng với URL/hash; PASS
 vẫn `publication=HELD`. Cổng V2-233 không có trong checkout này nên chưa thể
 khẳng định tương thích hay PASS V2-233. Cần cổng gốc và bộ ảnh feed có nhãn tay
 để chốt hai điều kiện nghiệm thu đó. Quyền ảnh từng chiến dịch và chuyển hướng
 affiliate có mã theo dõi vẫn cần bằng chứng host trước khi lên production.
+
+Phạm vi mã cục bộ M1..M4 đã kiểm; các phần nghiệm thu cần dữ liệu thật được ghi
+`NEEDS_DATA` trong `state/V2-261.status.json`, Tổng Điều Hành nạp sau. Fixture luôn
+giữ riêng khỏi `IMAGE_REGISTRY.json`; không biến các hình kiểm thử thành ảnh feed.

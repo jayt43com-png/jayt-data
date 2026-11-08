@@ -1,0 +1,65 @@
+{
+ "$schema": "https://json-schema.org/draft/2020-12/schema",
+ "title": "JayT normalized official Product Feed images (assumed exchange contract, not an API export schema)",
+ "type": "object",
+ "required": ["schema", "products"],
+ "properties": {
+  "schema": {"const": "jayt-product-images-v1"},
+  "fixtureOnly": {"type": "boolean", "default": false},
+  "products": {"type": "array", "maxItems": 200, "items": {"$ref": "#/$defs/product"}}
+ },
+ "$defs": {
+  "httpsUrl": {"type": "string", "format": "uri", "pattern": "^https://"},
+  "identity": {"oneOf": [{"type": "string", "minLength": 1}, {"type": "integer", "minimum": 1}]},
+  "metadata": {
+   "type": "object",
+   "properties": {
+    "width": {"type": "integer", "minimum": 1, "maximum": 100000},
+    "height": {"type": "integer", "minimum": 1, "maximum": 100000},
+    "byteLength": {"type": "integer", "minimum": 1, "maximum": 50000000},
+    "whiteRatio": {"type": "number", "minimum": 0, "maximum": 1},
+    "topBandRatio": {"type": "number", "minimum": 0, "maximum": 1}
+   }
+  },
+  "image": {
+   "oneOf": [
+    {"$ref": "#/$defs/httpsUrl"},
+    {
+     "allOf": [{"$ref": "#/$defs/metadata"}],
+     "required": ["url"],
+     "properties": {
+      "url": {"$ref": "#/$defs/httpsUrl"},
+      "metadata": {"$ref": "#/$defs/metadata"},
+      "fixtureFile": {"type": "string", "minLength": 1, "description": "Local diagnostic mode only; resolved inside fixture root."}
+     }
+    }
+   ]
+  },
+  "product": {
+   "type": "object",
+   "required": ["id", "platform", "product_url", "aff_link", "feed", "images"],
+   "properties": {
+    "id": {"$ref": "#/$defs/identity"},
+    "product_id": {"$ref": "#/$defs/identity"},
+    "spid": {"$ref": "#/$defs/identity"},
+    "block": {"type": ["string", "null"]},
+    "platform": {"enum": ["shopee", "tiktokshop", "lazada", "tiki", "cellphones", "concung", "klookvn"]},
+    "product_url": {"$ref": "#/$defs/httpsUrl", "description": "Internal provenance only; never render as a customer outbound link."},
+    "aff_link": {"$ref": "#/$defs/httpsUrl", "description": "Issued JayT affiliate for this exact product; ownership/campaign checked by guardRecord."},
+    "images": {"type": "array", "maxItems": 20, "items": {"$ref": "#/$defs/image"}},
+    "feed": {
+     "type": "object",
+     "required": ["type", "official", "provider", "campaignId", "source_url", "observed_at"],
+     "properties": {
+      "type": {"const": "product-feed"},
+      "official": {"const": true},
+      "provider": {"const": "ACCESSTRADE_DATAFEED"},
+      "campaignId": {"type": "string", "pattern": "^[0-9]+$"},
+      "source_url": {"$ref": "#/$defs/httpsUrl", "description": "Exact platform endpoint in feedImagePolicy; campaign must match local permissions."},
+      "observed_at": {"type": "string", "format": "date-time", "pattern": "(Z|[+-][0-9]{2}:[0-9]{2})$"}
+     }
+    }
+   }
+  }
+ }
+}

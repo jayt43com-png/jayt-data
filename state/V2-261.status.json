@@ -1,0 +1,50 @@
+{
+ "item": "V2-261",
+ "result": "DONE",
+ "scope": "M1..M4 local implementation and synthetic fixture verification; no production publication",
+ "assumptions": [
+  "GIẢ ĐỊNH: jayt-product-images-v1 là hợp đồng trao đổi chuẩn hóa từ mã trong repo, không phải schema xuất API đã xác minh.",
+  "GIẢ ĐỊNH: image-gate cục bộ là cổng kiểm sổ thay thế trong checkout này; không đại diện cho V2-233 gốc.",
+  "Fixture hình học chỉ dùng kiểm thuật toán, không phải ảnh feed thật hoặc bằng chứng quyền ảnh."
+ ],
+ "milestones": {
+  "M1": {"status": "DONE_LOCAL", "implementation": "lib/image-picker.mjs", "selection": "12/12 diagnostic choices; pixel and metadata signals; no image rewriting"},
+  "M2": {"status": "DONE_LOCAL", "duplicates": "3/3 diagnostic pairs; re-encoding, brightness and resize; SKU/block flags; distinct alternative when available"},
+  "M3": {"status": "DONE_LOCAL", "registry": "Generated records in isolated fixture selection; affiliate/source/campaign/QD-05; attributionDisplay=none; live registry preserved"},
+  "M4": {"status": "DONE_LOCAL", "implementation": "scripts/image-fetch-host.mjs", "verification": "Local PNG fixtures and injected HTTP responses only; byte-identical cache; no sandbox network"}
+ },
+ "validation": {
+  "tests": {"passed": 20, "failed": 0, "command": "node --test tests/image-picker.test.mjs"},
+  "diagnosticSelection": {"correct": 12, "total": 12, "ratio": 1, "realFeedBenchmark": false},
+  "diagnosticDuplicates": {"flagged": 3, "total": 3, "ratio": 1},
+  "localImageGate": "PASS",
+  "originalV2233Gate": "NEEDS_DATA",
+  "productionPublication": "HELD"
+ },
+ "needsData": [
+  {
+   "status": "NEEDS_DATA",
+   "owner": "Tổng Điều Hành",
+   "for": "Real-feed clean-image accuracy and duplicate recall",
+   "required": "Bản chụp Product Feed chính thức Shopee/TikTok Shop/Lazada/Tiki: SKU, block, campaign, nguồn, giờ kiểm, URL sản phẩm nội bộ, affiliate JayT được cấp và toàn bộ mảng images/metadata; bytes ảnh tương ứng do host tải. Nhãn tay độc lập ảnh sạch/ảnh có chữ hoặc logo/ảnh nhỏ, ảnh kỳ vọng cho mỗi SKU và danh sách cặp trùng lẫn cặp khác; sau đó đo chọn đúng >=90% và cờ trùng 100%."
+  },
+  {
+   "status": "NEEDS_DATA",
+   "owner": "Tổng Điều Hành",
+   "for": "Original V2-233 compatibility",
+   "required": "Mã hoặc hợp đồng đầu vào/đầu ra và lệnh kiểm V2-233 gốc để chạy lại với sổ IMAGE_REGISTRY mới; cổng hiện có chỉ chứng minh kiểm kê cục bộ PASS."
+  },
+  {
+   "status": "NEEDS_DATA",
+   "owner": "Tổng Điều Hành",
+   "for": "Production rights and affiliate release",
+   "required": "Kết quả rà điều khoản ảnh từng campaign theo QD-05 và bằng chứng host theo affiliate được cấp tới đúng trang sản phẩm sàn có mã theo dõi JayT. Không dùng PASS cấu trúc thay bằng chứng chuyển hướng thật."
+  }
+ ],
+ "skills": {
+  "requested": ["jayt-qa", "jayt-code-gon"],
+  "access": "UNAVAILABLE",
+  "reason": "Skill gốc và bản lồng bị từ chối truy cập; studio/design-ref/skills-jayt/<tên>/SKILL.md không có trong checkout.",
+  "fallback": "Tuân thủ giới hạn sửa nhỏ, LF, kiểm cục bộ và không gọi mạng trong mục được giao."
+ }
+}

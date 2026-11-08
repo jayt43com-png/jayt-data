@@ -143,6 +143,27 @@ test('a changed or newly held placement replaces its previous generated record, 
  assert.equal(held.images.length, original.images.length - 1);
  assert.ok(!held.images.some(i => i.productId === product.id && i.block === product.block));
 });
+
+test('inventory gate rejects missing placements, extra images in a slot and hidden duplicate flags', () => {
+ const registry = pickFeedImages(input.products, options).registry;
+ const partial = structuredClone(registry); partial.images.splice(0, 1);
+ assert.ok(gateFeedImages(partial, input, {now}).failures.some(f => f.reason === 'FEED_IMAGE_RECORD_MISSING'));
+ const extra = structuredClone(registry); extra.images.push({...extra.images[0], id: 'another-record'});
+ assert.ok(gateFeedImages(extra, input, {now}).failures.some(f => f.reason === 'MULTIPLE_IMAGES_FOR_PLACEMENT'));
+ const hidden = structuredClone(registry); hidden.images[0].quality.duplicate = false;
+ assert.ok(gateFeedImages(hidden, input, {now}).failures.some(f => f.reasons?.includes('IMAGE_DUPLICATE_FLAG_MISMATCH')));
+ const invented = structuredClone(registry); invented.images.find(i => i.productId === '900003').quality.duplicate = true;
+ assert.equal(gateFeedImages(invented, input, {now}).status, 'HELD');
+ const invalidScore = structuredClone(registry); invalidScore.images[0].quality.score = null;
+ assert.equal(gateFeedImages(invalidScore, input, {now}).status, 'HELD');
+});
+
+test('inventory gate holds malformed contracts instead of throwing or passing an unrelated payload', () => {
+ const registry = pickFeedImages(input.products, options).registry;
+ for (const broken of [{...input, schema: 'other'}, {...input, products: [null]},
+  {...input, products: [{...product, images: null}]}]) assert.equal(gateFeedImages(registry, broken, {now}).status, 'HELD');
+ assert.equal(gateFeedImages({...registry, images: [null]}, input, {now}).status, 'HELD');
+});
 test('fixture pipeline decodes real local files and cannot call any transport', async () => {
  const result = await processImageFeed(input, {fixtureRoot: fileURLToPath(root), now, decoder: null,
   transport() { throw Error('FIXTURE_NETWORK_FORBIDDEN'); }});
