@@ -4,6 +4,7 @@ import {DatabaseSync} from 'node:sqlite';
 import {Readable} from 'node:stream';
 import {randomUUID} from 'node:crypto';
 import {argumentsFor, collectFeed, csvRows, d1Client, FEED_URL, isBook, MAX_AGE_MS, runFeedJob} from '../scripts/price-feed-job.mjs';
+import permissions from '../config/campaign-permissions.json' with {type:'json'};
 
 export async function testPriceFeed() {
  const csv = await readFile(new URL('fixtures/price-feed.csv', import.meta.url), 'utf8');
@@ -158,26 +159,57 @@ export async function testPriceFeed() {
   assert.equal((await runFeedJob({...job, execute:true}, {...later, query:raceFinal})).status, 'HELD');
   sqlite.prepare('UPDATE price_feed_runs SET total_rows = 6').run();
 
-  // Multiple REST batches: failure after a staged batch leaves no published data.
-  const largeCount = 4982; // Synthetic batching test only; no real-feed publication claim.
+ // V2-237: self-generated mixed sample, never a captured/live feed or live link proof.
+ // ASSUMPTION: the CSV/price writer contract above represents the held price job.
+ // Multiple REST batches: failure after a staged batch leaves no published data.
+  const largeCount = 4982, rejectedCount = 100, publishedCount = largeCount - rejectedCount;
+  const affiliateLinks = {};
   let large = header;
-  for (let i = 1000; i < 1000 + largeCount; i++) large += bookRow(i);
+  for (let offset = 0; offset < largeCount; offset++) {
+   const id = 1000 + offset, listing = 100000 + (offset % 100) * 1000;
+   const sale = offset < 25 ? 0 : offset < 50 ? listing + 1 : listing * 0.8;
+   large += bookRow(id).replace('"100","80"', `"${listing}","${sale}"`);
+   const destination = `https://tiki.vn/mau-p${id}.html?spid=${id}`;
+   if (offset >= 50 && offset < 75) affiliateLinks[id] = destination; // Deliberately invalid test input.
+   else if (offset >= 75 && offset < 100 || offset >= 100 && offset % 2 === 0) {
+    const publisher = offset < 100 ? '1' : permissions.publisherId;
+    affiliateLinks[id] = `https://go.isclix.com/deep_link/${publisher}/${permissions.channels.tiki.campaignId}?url=${encodeURIComponent(destination)}`;
+   }
+  }
+  const mixedJob = {...job, execute:true, affiliateLinks};
+  const mixed = await collectFeed(input(large), {...options, spids:[]});
+  assert.equal(mixed.total_rows, largeCount); assert.equal(mixed.items.length, largeCount - 50);
+  assert.deepEqual(mixed.held.map(row => row.reason), [...Array(25).fill('FEED_PRICE_INVALID'), ...Array(25).fill('FEED_DISCOUNT_INVALID')]);
   await writeFile(feedFile, large); await writeFile(spidsFile, '[]');
   stages = 0; failStage = 1;
-  const failedBatch = await runFeedJob({...job, execute:true}, later);
+  const failedBatch = await runFeedJob(mixedJob, later);
   assert.equal(failedBatch.status, 'HELD'); assert.equal(stages, 2);
   assert.equal(count('prices'), 4); assert.equal(count('price_history'), history); assert.equal(count('price_feed_runs'), runs);
   assert.ok(!JSON.stringify(failedBatch).includes(credential));
   failStage = -1;
-  const published = await runFeedJob({...job, execute:true}, later);
-  assert.equal(published.status, 'PUBLISHED'); assert.equal(published.records, largeCount);
-  assert.equal(count('prices'), 4 + largeCount); assert.equal(count('price_history'), history + largeCount);
+  const published = await runFeedJob(mixedJob, later);
+  assert.equal(published.status, 'PUBLISHED'); assert.equal(published.records, publishedCount);
+  assert.equal(published.total_rows, largeCount); assert.equal(published.held, rejectedCount);
+  assert.equal(published.guard.checked, largeCount - 50);
+  assert.deepEqual(published.guard.held.map(row => row.reasons), [...Array.from({length:25}, () => ['UNWRAPPED_AFF_LINK']), ...Array.from({length:25}, () => ['AFFILIATE_OWNERSHIP_UNVERIFIED'])]);
+  const storedSample = sqlite.prepare('SELECT spid, price_vnd, status FROM prices WHERE CAST(spid AS INTEGER) >= 1000 ORDER BY CAST(spid AS INTEGER)').all();
+  assert.equal(storedSample.length, publishedCount);
+  for (const [offset, row] of storedSample.entries()) {
+   assert.equal(row.spid, String(1100 + offset)); assert.equal(row.status, 'PUBLISHED');
+   assert.equal(row.price_vnd, (100000 + (offset % 100) * 1000) * 0.8);
+  }
+  assert.ok(storedSample.length / largeCount >= 0.95);
+  assert.equal(storedSample.filter(row => affiliateLinks[row.spid]).length, 2441);
+  assert.equal(storedSample.filter(row => !affiliateLinks[row.spid]).length, 2441);
+  assert.equal(count('prices'), 4 + publishedCount); assert.equal(count('price_history'), history + publishedCount);
   assert.equal(count('price_feed_runs'), runs + 1);
+  assert.equal(sqlite.prepare('SELECT COUNT(*) n FROM price_feed_stage WHERE run_id IN (SELECT run_id FROM price_feed_runs)').get().n, 0);
+  console.log(`V2-237 SYNTHETIC: PUBLISHED ${storedSample.length}/${largeCount} (${(storedSample.length / largeCount * 100).toFixed(2)}%); 2441 with affiliate, 2441 without; rejected 25 invalid price, 25 invalid discount, 25 unwrapped link, 25 wrong publisher; SQLite memory only.`);
   // An old request or old source cannot overwrite a newer stored price.
   sqlite.prepare('UPDATE price_feed_runs SET total_rows = 6').run();
   await writeFile(feedFile, csv); await writeFile(spidsFile, JSON.stringify(options.spids));
   assert.equal((await runFeedJob({...job, execute:true}, deps)).reason, 'D1_REQUEST_FAILED');
-  assert.equal(count('price_history'), history + largeCount);
+  assert.equal(count('price_history'), history + publishedCount);
   assert.deepEqual(sqlite.prepare("SELECT * FROM prices WHERE spid IN ('201', '202', '203', '206') ORDER BY spid").all(), before);
 
   // HTTP feed uses only its own Last-Modified; no fallback to Date or download time.

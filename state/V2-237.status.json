@@ -1,0 +1,40 @@
+{
+  "item": "V2-237",
+  "status": "DONE",
+  "scope": "Mã hiện có tách đúng quan sát giá riêng tư; bổ sung kiểm thử execute với mẫu tự dựng, không xác nhận feed thật.",
+  "assumption": "GIẢ ĐỊNH: hợp đồng CSV scripts/price-feed-job.mjs và bảng prices trong schema.sql đại diện price-job; không có PRICE_JOB.log hoặc findings trong repo.",
+  "sample": {
+    "synthetic": true,
+    "records": 4982,
+    "published": 4882,
+    "published_percent": 97.99,
+    "published_with_affiliate": 2441,
+    "published_without_affiliate": 2441,
+    "rejected": {
+      "FEED_PRICE_INVALID": 25,
+      "FEED_DISCOUNT_INVALID": 25,
+      "UNWRAPPED_AFF_LINK": 25,
+      "AFFILIATE_OWNERSHIP_UNVERIFIED": 25
+    },
+    "publication_target": "SQLite :memory:, schema.sql và trigger xuất bản của repo",
+    "verification": "test/price-feed.mjs: testPriceFeed()"
+  },
+  "real_feed": {
+    "status": "NEEDS_DATA",
+    "owner": "Tổng Điều Hành",
+    "needed": [
+      "CSV nguồn nguyên gốc lượt price-job 07/11 19:30",
+      "Last-Modified nguyên gốc của CSV",
+      "Danh sách spid đầu vào cùng lượt",
+      "Ánh xạ affiliateLinks theo spid nếu lượt đó có truyền"
+    ],
+    "blocks_code": false
+  },
+  "checks": {
+    "truth_and_affiliate_guard": "33/33 PASS",
+    "price_feed_execute": "PASS",
+    "node_check": "PASS",
+    "network": "Không gọi mạng",
+    "production_writes": 0
+  }
+}
