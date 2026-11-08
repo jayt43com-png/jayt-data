@@ -1,0 +1,22 @@
+{
+ "schema": "jayt-inbox-columns-v1",
+ "required": ["item_id", "product_url", "name", "price", "image", "aff_link", "observed_at"],
+ "columns": {
+  "item_id": ["item id", "itemid", "product id", "productid", "mã sản phẩm"],
+  "shop_id": ["shop id", "shopid", "mã shop", "mã cửa hàng"],
+  "product_url": ["product url", "product link", "link sản phẩm", "url"],
+  "name": ["product name", "item name", "tên sản phẩm", "name"],
+  "price": ["price", "sale price", "discount price", "giá", "giá bán", "giá khuyến mãi"],
+  "image": ["image", "image url", "product image", "ảnh", "link ảnh", "hình ảnh"],
+  "aff_link": ["aff link", "affiliate link", "tracking link", "link liên kết", "link tiếp thị"],
+  "observed_at": ["observed at", "exported at", "export date", "ngày xuất", "thời gian xuất"],
+  "account": ["account", "affiliate account", "tài khoản", "username"],
+  "member_id": ["member id", "memberid", "mã thành viên"],
+  "currency": ["currency", "tiền tệ"],
+  "category": ["category", "cate", "ngành hàng", "danh mục"],
+  "rating": ["rating", "stars", "rating average", "điểm đánh giá", "sao"],
+  "productSold": ["sold", "sold count", "productsold", "product sold", "đã bán", "lượt bán"],
+  "reviewCount": ["review count", "reviewcount", "rating count", "lượt đánh giá"],
+  "fixture_only": ["fixture only"]
+ }
+}

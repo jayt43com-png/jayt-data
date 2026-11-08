@@ -288,12 +288,14 @@ async function publishCellphones(feed, options, {query, env, stateDir, now}) {
   if (recent.length) need(feed.total_rows * 2 >= Math.max(...recent.map(r => r.total_rows)), 'DEAL_ROWS_BELOW_HALF');
   else need(rows.length >= (options.minFirstRun ?? MIN_FIRST_RUN_SELECTED_ROWS), 'DEAL_FIRST_RUN_TOO_SMALL');
   const runId = randomUUID();
+  const rejected = new Set();
   for (const row of delta.changed) {
    phase = 'CATALOG_UPSERT';
    const id = 'cellphones:' + row.product_id, specs = row.specs ?? parseSpecs(row.name);
    const payload = {id, name: row.name, priceVnd: row.price_vnd, observedAt: row.observed_at, sourceUpdatedAt: row.source_updated_at,
     affiliateUrl: row.affiliate_url, sourceUrl: row.affiliate_url, affiliateVerification: 'STRUCTURE_ONLY_REDIRECT_NOT_CHECKED', referenceOnly: !row.is_deal,
     priceScope: row.is_deal ? 'PARTNER_FEED_DEAL' : 'PARTNER_FEED_REFERENCE', specs};
+   try {
    await query(`INSERT INTO catalog_items (id, platform, category, name, status, price_vnd, listing_price_vnd, image, affiliate_url, source_url, observed_at, updated_at, pdp_payload_json, specs_json)
     VALUES (?, 'cellphones', ?, ?, 'PUBLISHED', ?, ?, ?, ?, ?, ?, ?, ?, ?)
     ON CONFLICT (id) DO UPDATE SET category = excluded.category, name = excluded.name, status = excluded.status,
@@ -301,17 +303,29 @@ async function publishCellphones(feed, options, {query, env, stateDir, now}) {
     affiliate_url = excluded.affiliate_url, source_url = excluded.source_url, observed_at = excluded.observed_at,
     updated_at = excluded.updated_at, pdp_payload_json = excluded.pdp_payload_json, specs_json = excluded.specs_json`,
    [id, row.category, row.name, row.price_vnd, row.is_deal ? row.listing_price_vnd : null, row.image, row.affiliate_url, row.affiliate_url, row.observed_at, iso(now()), JSON.stringify(payload), JSON.stringify(specs)]);
+   await executeQuery.flush?.();
+   } catch (error) {
+    if (cellphonesD1Diagnostics(error).d1_message !== 'D1_RECORD_INVALID') throw error;
+    rejected.add(row); delta.reject(row); summary.held++; continue;
+   }
    if (!row.is_deal) {
     phase = 'DEAL_REMOVE';
     await query('DELETE FROM deal_feed WHERE domain = ? AND product_id = ?', [row.domain, row.product_id]);
+    await executeQuery.flush?.();
    }
   }
+  delta.changed = delta.changed.filter(row => !rejected.has(row));
+  delta.prices = delta.prices.filter(row => !rejected.has(row));
+  summary.changed_records = delta.changed.length;
+  summary.records -= [...rejected].filter(row => row.is_deal).length;
+  summary.reference_records -= [...rejected].filter(row => !row.is_deal).length;
+  need(summary.records + summary.reference_records > 0, 'DEAL_NO_SELECTION');
   phase = 'DEAL_DELTA';
   await publishFeedDelta({...delta, changed: delta.changed.filter(r => r.is_deal)}, query, {kind: 'deal', runId});
   phase = 'PRICE_OBSERVATION';
   for (const statement of priceObservationStatements(delta, r => 'cellphones:' + r.product_id)) await query(statement.sql, statement.params);
   await executeQuery.flush?.();
-  await delta.commit([{total_rows: feed.total_rows, selected_rows: rows.length}, ...recent], runId);
+  await delta.commit([{total_rows: feed.total_rows, selected_rows: summary.records + summary.reference_records}, ...recent], runId);
   return {status: 'PUBLISHED', ...summary};
  } catch (error) {
   if (error?.message !== 'D1_REQUEST_FAILED') throw error;
@@ -412,7 +426,14 @@ export async function runDealJob(options, {fetchImpl = (...args) => globalThis.f
   // In deal_feed, merchant is a display/shop name. The validated domain identifies
   // the channel; keep the original merchant in the records written below.
   const guard = guardFeed([...feed.records, ...feed.references].map(r => ({...r, merchant: undefined})), {now: now()});
-  if (guard.status === 'HELD') return {status: 'HELD', reason: 'AFFILIATE_AND_TRUTH_GUARD', guard, records: 0, writes: 0};
+  if (guard.status === 'HELD') {
+   const rejected = new Set(guard.held.map(row => row.index));
+   const referenceOffset = feed.records.length;
+   feed.records = feed.records.filter((_row, index) => !rejected.has(index));
+   feed.references = feed.references.filter((_row, index) => !rejected.has(referenceOffset + index));
+   feed.held.push(...guard.held);
+   if (!feed.records.length && !feed.references.length) return {status: 'HELD', reason: 'AFFILIATE_AND_TRUTH_GUARD', guard, records: 0, writes: 0};
+  }
   if (options.domain === 'cellphones.com.vn') return await publishCellphones(feed, options, {query: injectedQuery || (options.execute ? cellphonesD1(env, fetchImpl, {...d1Options, now}) : undefined), env, stateDir, now});
   if (options.domain === 'tiki.vn') price_check = await verifyTikiDeals(feed, {fetchImpl, now});
   const verification = price_check ? {price_check} : {};
@@ -436,10 +457,10 @@ export async function runDealJob(options, {fetchImpl = (...args) => globalThis.f
   let batchCount = 0;
   if (delta.initial) {
    for (const batch of batches(feed.records)) {
-    await query('INSERT INTO deal_feed_stage (run_id, batch_no, payload) VALUES (?, ?, ?)', [runId, batchCount++, JSON.stringify(batch)]);
+    await query('INSERT INTO deal_feed_stage (run_id, batch_no, payload) VALUES (?, ?, ?) ON CONFLICT (run_id, batch_no) DO NOTHING', [runId, batchCount++, JSON.stringify(batch)]);
    }
    await query(`INSERT INTO deal_feed_runs (run_id, domain, requested_at, received_at, observed_at, published_at, total_rows, selected_rows, batches, baseline_rows, min_first_run)
-    VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)`, [runId, options.domain, requested_at, received_at, feed.observed_at, iso(now()), feed.total_rows, feed.records.length, batchCount, previousRows, minFirstRun]);
+    VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?) ON CONFLICT (run_id) DO NOTHING`, [runId, options.domain, requested_at, received_at, feed.observed_at, iso(now()), feed.total_rows, feed.records.length, batchCount, previousRows, minFirstRun]);
   } else await publishFeedDelta(delta, query, {kind: 'deal', runId});
   for (const statement of priceObservationStatements(delta)) await query(statement.sql, statement.params);
   await delta.commit([{total_rows: feed.total_rows, selected_rows: feed.records.length}, ...recent.results], runId);

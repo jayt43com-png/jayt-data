@@ -92,13 +92,22 @@ export async function collectFeed(stream, {spids, lastModified, previousRows = I
  need(Array.isArray(bookCategories) && bookCategories.every(x => typeof x === 'string' && x.trim()), 'BOOK_CATEGORIES_INVALID');
  const wanted = new Set(spids), jayt = new Map(), books = new Map();
  let total = 0, header = false;
+ const held = [];
  for await (const row of csvRows(stream)) {
   if (!header) {
    need(row.length === 8 && row.every((v, i) => v === HEADERS[i]), 'FEED_HEADER_INVALID');
    header = true; continue;
   }
   total++;
-  const item = product(row);
+  let item;
+  try { item = product(row); }
+  catch (error) {
+   // A structurally valid CSV can contain one bad product. Keep file/envelope
+   // failures fatal, and preserve the mass-loss/identity guards below.
+   if (!/^FEED_(?:PRICE|IDENTITY|URL|SPID_MISMATCH|IMAGE|DISCOUNT)_INVALID$/.test(error.message) && error.message !== 'FEED_SPID_MISMATCH' && !(error instanceof TypeError)) throw error;
+   held.push({row: total, reason: error instanceof TypeError ? 'FEED_URL_INVALID' : error.message});
+   continue;
+  }
   if (wanted.has(item.spid)) {
    need(!jayt.has(item.spid), 'FEED_DUPLICATE_SPID');
    jayt.set(item.spid, item);
@@ -109,12 +118,13 @@ export async function collectFeed(stream, {spids, lastModified, previousRows = I
  }
  need(header && total > 0, 'FEED_EMPTY');
  need(total * 2 >= previousRows, 'FEED_ROWS_BELOW_HALF');
+ if (!jayt.size && !books.size && held.length) throw Error(held[0].reason);
  // The feed never carried every JayT item (25 of 44 on 31/10): a missing spid keeps its old state, a mass loss stops the run.
  need(jayt.size * 2 >= wanted.size, 'FEED_JAYT_SPID_MISSING');
  need(now() - observed < MAX_AGE_MS, 'FEED_STALE');
  const items = [...jayt.values(), ...books.values()];
  need(items.length > 0, 'FEED_NO_SELECTION');
- return {items, total_rows:total, missing_spids:wanted.size - jayt.size, observed_at:iso(observed), expires_at:iso(observed + MAX_AGE_MS)};
+ return {items, held, total_rows:total, missing_spids:wanted.size - jayt.size, observed_at:iso(observed), expires_at:iso(observed + MAX_AGE_MS)};
 }
 
 // Only numeric Cloudflare codes survive; never retain SQL, tokens or messages.
@@ -192,22 +202,40 @@ export async function runFeedJob(options, {fetchImpl = (...args) => globalThis.f
   // Validate any supplied links without requiring them in the source price CSV.
   const links = options.affiliateLinksFile ? JSON.parse(await readFile(options.affiliateLinksFile, 'utf8')) : options.affiliateLinks || {};
   const guard = guardFeed(feed.items.map(r => ({...r, merchant: 'tiki', product_url: JSON.parse(r.seller).product_url, aff_link: links[r.spid]})), {now: now(), purpose: 'price-observation'});
-  if (guard.status === 'HELD') return {status: 'HELD', reason: 'AFFILIATE_AND_TRUTH_GUARD', guard, records: 0, writes: 0};
-  if (!options.execute) return {status:'DRY_RUN', total_rows:feed.total_rows, records:feed.items.length, observed_at:feed.observed_at, writes:0};
+  if (guard.status === 'HELD') {
+   const rejected = new Set(guard.held.map(row => row.index));
+   feed.items = feed.items.filter((_row, index) => !rejected.has(index));
+   feed.held.push(...guard.held);
+   if (!feed.items.length) return {status: 'HELD', reason: 'AFFILIATE_AND_TRUTH_GUARD', guard, records: 0, writes: 0};
+  }
+  if (!options.execute) return {status:'DRY_RUN', total_rows:feed.total_rows, records:feed.items.length, held: feed.held.length, guard, observed_at:feed.observed_at, writes:0};
   const query = injectedQuery || d1Client(env, fetchImpl);
   const previous = await query('SELECT total_rows FROM price_feed_runs ORDER BY rowid DESC LIMIT 1');
   need(feed.total_rows * 2 >= (previous.results[0]?.total_rows ?? options.previousRows ?? INITIAL_ROWS), 'FEED_ROWS_BELOW_HALF');
+  const changed = [];
+  // Indexed identity probes, at most 100 binds per SQL. Never refresh prices
+  // merely because the same source file was downloaded again.
+  for (let offset = 0; offset < feed.items.length; offset += 50) {
+   const group = feed.items.slice(offset, offset + 50);
+   const stored = await query('SELECT product_id, spid, price_vnd, listing_price_vnd, seller, observed_at, status FROM prices WHERE ' + group.map(() => '(product_id = ? AND spid = ?)').join(' OR '), group.flatMap(r => [r.product_id, r.spid]));
+   const byId = new Map(stored.results.map(r => [r.product_id + ':' + r.spid, r]));
+   for (const item of group) {
+    const old = byId.get(item.product_id + ':' + item.spid);
+    if (!old || old.status !== 'PUBLISHED' || old.price_vnd !== item.price_vnd || old.listing_price_vnd !== item.listing_price_vnd || old.seller !== item.seller || old.observed_at !== feed.observed_at) changed.push(item);
+   }
+  }
+  if (!changed.length) return {status: 'PUBLISHED', total_rows: feed.total_rows, records: feed.items.length, held: feed.held.length, guard, changed_records: 0, writes: 0, observed_at: feed.observed_at};
   const runId = randomUUID();
   let batchCount = 0;
-  for (const batch of batches(feed.items)) {
+  for (const batch of batches(changed)) {
    need(now() < Date.parse(feed.expires_at), 'FEED_STALE');
-   await query('INSERT INTO price_feed_stage (run_id, batch_no, payload) VALUES (?, ?, ?)', [runId, batchCount++, JSON.stringify(batch)]);
+   await query('INSERT INTO price_feed_stage (run_id, batch_no, payload) VALUES (?, ?, ?) ON CONFLICT (run_id, batch_no) DO NOTHING', [runId, batchCount++, JSON.stringify(batch)]);
   }
   need(now() < Date.parse(feed.expires_at), 'FEED_STALE');
   // The trigger publishes history + current prices atomically, or rolls back all.
   await query(`INSERT INTO price_feed_runs (run_id, requested_at, received_at, observed_at, published_at, expires_at, total_rows, selected_rows, batches, baseline_rows)
-   VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?)`, [runId, requested_at, received_at, feed.observed_at, iso(now()), feed.expires_at, feed.total_rows, feed.items.length, batchCount, options.previousRows ?? INITIAL_ROWS]);
-  return {status:'PUBLISHED', total_rows:feed.total_rows, records:feed.items.length, observed_at:feed.observed_at};
+   VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?) ON CONFLICT (run_id) DO NOTHING`, [runId, requested_at, received_at, feed.observed_at, iso(now()), feed.expires_at, feed.total_rows, changed.length, batchCount, options.previousRows ?? INITIAL_ROWS]);
+  return {status:'PUBLISHED', total_rows:feed.total_rows, records:feed.items.length, held: feed.held.length, guard, changed_records: changed.length, observed_at:feed.observed_at};
  } catch (error) {
   // Only locally defined codes survive; transport errors can echo the token.
   const codes = /^(?:FEED_(?:FIELD_TOO_LARGE|CSV_INVALID|PRICE_INVALID|IDENTITY_INVALID|URL_INVALID|SPID_MISMATCH|IMAGE_INVALID|DISCOUNT_INVALID|CLOCK_INVALID|STALE|HEADER_INVALID|DUPLICATE_SPID|EMPTY|ROWS_BELOW_HALF|JAYT_SPID_MISSING|NO_SELECTION|ITEM_TOO_LARGE|HEADER_OVERRIDE_FORBIDDEN|HTTP_FAILED)|SPID_FILE_INVALID|PREVIOUS_ROWS_INVALID|BOOK_CATEGORIES_INVALID|D1_CONFIG_REQUIRED|D1_REQUEST_FAILED)$/;

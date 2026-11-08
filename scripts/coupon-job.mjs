@@ -274,10 +274,10 @@ export async function runCouponJob(options, {fetchImpl = (...args) => globalThis
   let batchCount = 0;
   if (delta.initial) {
    for (const batch of batches(feed.records)) {
-    await query('INSERT INTO coupon_feed_stage (run_id, batch_no, payload) VALUES (?, ?, ?)', [runId, batchCount++, JSON.stringify(batch)]);
+    await query('INSERT INTO coupon_feed_stage (run_id, batch_no, payload) VALUES (?, ?, ?) ON CONFLICT (run_id, batch_no) DO NOTHING', [runId, batchCount++, JSON.stringify(batch)]);
    }
    await query(`INSERT INTO coupon_feed_runs (run_id, requested_at, received_at, observed_at, published_at, total_rows, selected_rows, batches, baseline_rows, min_first_run)
-    VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?)`, [runId, requested_at, received_at, feed.observed_at, iso(now()), feed.total_rows, feed.records.length, batchCount, previousRows, options.minFirstRun ?? MIN_FIRST_RUN_SELECTED_ROWS]);
+    VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?) ON CONFLICT (run_id) DO NOTHING`, [runId, requested_at, received_at, feed.observed_at, iso(now()), feed.total_rows, feed.records.length, batchCount, previousRows, options.minFirstRun ?? MIN_FIRST_RUN_SELECTED_ROWS]);
   } else await publishFeedDelta(delta, query, {kind: 'coupon', runId});
   for (const statement of priceObservationStatements(delta)) await query(statement.sql, statement.params);
   await delta.commit([{total_rows: feed.total_rows, selected_rows: feed.records.length}, ...recent.results], runId);

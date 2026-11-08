@@ -4,6 +4,8 @@ import permissions from '../config/campaign-permissions.json' with {type: 'json'
 import {guardRecord} from '../lib/truth-and-affiliate-guard.mjs';
 import {freshTime, https} from '../lib/importers/shopee-csv-importer.mjs';
 import {parseSourceUpdatedAt} from './deal-feed-job.mjs';
+import {mergeInboxRecords} from '../lib/importers/inbox-csv.mjs';
+import {loadInboxRecords} from './inbox-intake.mjs';
 
 const ENDPOINT = 'https://api.accesstrade.vn/v1/datafeeds?domain=lazada.vn';
 const text = value => typeof value === 'string' ? value.normalize('NFC').replace(/\s+/g, ' ').trim() : '';
@@ -156,17 +158,19 @@ export function collectLazadaProducts({csv, lazaffiliate, accessTrade, snapshots
 }
 
 // Files in, JSON to stdout only. No network, publisher, SQL or state mutation.
-export async function runLazadaFeedJob({csvFile, feedFile, directFeedFile, snapshotFile, configFile, now = Date.now()} = {}) {
- if (!csvFile && !feedFile && !directFeedFile && !snapshotFile) throw Error('LAZADA_INPUT_REQUIRED');
+export async function runLazadaFeedJob({csvFile, feedFile, directFeedFile, snapshotFile, configFile, inboxState = 'state/inbox/status.json', now = Date.now()} = {}) {
+ const intake = await loadInboxRecords(inboxState, {optional: inboxState === 'state/inbox/status.json'});
+ if (!csvFile && !feedFile && !directFeedFile && !snapshotFile && !intake.some(row => row.platform === 'lazada')) throw Error('LAZADA_INPUT_REQUIRED');
  const json = async file => file ? JSON.parse((await readFile(file, 'utf8')).replace(/^\uFEFF/, '')) : undefined;
  const snapshot = await json(snapshotFile);
- return collectLazadaProducts({csv: csvFile ? await readFile(csvFile, 'utf8') : undefined,
+ const result = collectLazadaProducts({csv: csvFile ? await readFile(csvFile, 'utf8') : undefined,
   accessTrade: await json(feedFile), lazaffiliate: await json(directFeedFile),
   snapshots: snapshot === undefined ? [] : Array.isArray(snapshot) ? snapshot : [snapshot]},
   {now, config: await json(configFile) ?? permissions});
+ return mergeInboxRecords(result, intake, {platform: 'lazada', now});
 }
 export function argumentsFor(args) {
- const options = {}, keys = {'--csv': 'csvFile', '--feed': 'feedFile', '--direct-feed': 'directFeedFile', '--snapshot': 'snapshotFile', '--config': 'configFile', '--now': 'now'};
+ const options = {}, keys = {'--csv': 'csvFile', '--feed': 'feedFile', '--direct-feed': 'directFeedFile', '--snapshot': 'snapshotFile', '--config': 'configFile', '--inbox-state': 'inboxState', '--now': 'now'};
  for (let index = 0; index < args.length; index++) {
   const flag = args[index];
   if (flag === '--dry-run' && !options.dryRun) { options.dryRun = true; continue; }

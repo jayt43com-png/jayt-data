@@ -35,18 +35,24 @@ export async function testPriceFeed() {
 
  for (const [text, override, reason] of [
   [csv.replace('"200000","180000"', '"200000"'), {}, 'FEED_CSV_INVALID'],
-  [csv.replace('"100000","95000"', '"100000","0"'), {}, 'FEED_PRICE_INVALID'],
-  [csv.replace('"100000","95000"', '"0","0"'), {}, 'FEED_PRICE_INVALID'],
-  [csv.replace('"100000","95000"', '"100000","100001"'), {}, 'FEED_DISCOUNT_INVALID'],
   [csv, {lastModified:new Date(nowMs - MAX_AGE_MS - 1).toUTCString()}, 'FEED_STALE'],
   [csv, {previousRows:13}, 'FEED_ROWS_BELOW_HALF'],
   [csv, {lastModified:null}, 'FEED_CLOCK_INVALID'],
   [csv, {lastModified:new Date(nowMs + 3600000).toUTCString()}, 'FEED_CLOCK_INVALID'],
   [csv, {spids:['201', '998', '999']}, 'FEED_JAYT_SPID_MISSING'],
-  [csv.replace('spid=201', 'spid=999'), {}, 'FEED_SPID_MISMATCH'],
   [csv.replace('"desc"', '"wrong"'), {}, 'FEED_HEADER_INVALID'],
   [csv + '"unterminated', {}, 'FEED_CSV_INVALID']
  ]) await assert.rejects(collectFeed(input(text), {...options, ...override}), new RegExp(reason));
+ for (const [text, reason] of [
+  [csv.replace('"100000","95000"', '"100000","0"'), 'FEED_PRICE_INVALID'],
+  [csv.replace('"100000","95000"', '"0","0"'), 'FEED_PRICE_INVALID'],
+  [csv.replace('"100000","95000"', '"100000","100001"'), 'FEED_DISCOUNT_INVALID'],
+  [csv.replace('spid=201', 'spid=999'), 'FEED_SPID_MISMATCH']
+ ]) {
+  const partial = await collectFeed(input(text), options);
+  assert.equal(partial.items.length, 3); assert.equal(partial.held[0].reason, reason);
+  assert.ok(!partial.items.some(r => r.spid === '201'), 'bad row alone is excluded');
+ }
  assert.equal((await collectFeed(input(csv), {...options, previousRows:12})).total_rows, 6, 'Exactly half allowed');
 
  // The cap reserves every JayT spid even when it appears after 5,000 books.
@@ -60,9 +66,10 @@ export async function testPriceFeed() {
  assert.equal(capped.items.length, 5000);
  assert.equal(capped.total_rows, 5002);
  assert.equal(capped.items[0].spid, '5002');
- // Bad rows after the output cap still hold the entire run.
+ // Rows after the output cap are still validated and individually reported.
  async function* lateBadRow() { yield* manyBooks(); yield Buffer.from(bookRow(5003).replace('"100","80"', '"100","0"')); }
- await assert.rejects(collectFeed(lateBadRow(), {...options, spids:['5002']}), /FEED_PRICE_INVALID/);
+ const late = await collectFeed(lateBadRow(), {...options, spids:['5002']});
+ assert.equal(late.items.length, 5000); assert.equal(late.held[0].reason, 'FEED_PRICE_INVALID');
 
  const directory = await mkdtemp(new URL('../.tmp-price-feed-', import.meta.url));
  const feedFile = directory + '/feed.csv', spidsFile = directory + '/spids.json';
@@ -98,11 +105,11 @@ export async function testPriceFeed() {
   assert.equal(count('tiki_products'), 0, 'Does not invent reviewed registry identities');
   assert.equal(count('current_tiki_prices'), 0);
 
-  // No extra history on a repeated/unchanged feed; current clock is refreshed.
+  // Unchanged source: zero writes, including run markers and freshness clocks.
   const later = {...deps, now:() => nowMs + 60000};
   assert.equal((await runFeedJob({...job, execute:true}, later)).status, 'PUBLISHED');
-  assert.equal(count('price_history'), 4); assert.equal(count('price_feed_runs'), 2);
-  assert.equal(sqlite.prepare('SELECT requested_at FROM prices WHERE spid = ?').get('201').requested_at, new Date(nowMs + 60000).toISOString());
+  assert.equal(count('price_history'), 4); assert.equal(count('price_feed_runs'), 1);
+  assert.equal(sqlite.prepare('SELECT requested_at FROM prices WHERE spid = ?').get('201').requested_at, new Date(nowMs).toISOString());
   await writeFile(feedFile, csv.replace('"100000","95000"', '"100000","94000"'));
   assert.equal((await runFeedJob({...job, execute:true}, later)).status, 'PUBLISHED');
   assert.equal(count('price_history'), 5); assert.equal(count('prices'), 4);
@@ -113,7 +120,6 @@ export async function testPriceFeed() {
   const before = sqlite.prepare('SELECT * FROM prices ORDER BY spid').all();
   const runs = count('price_feed_runs'), history = count('price_history');
   for (const [text, override] of [
-   [csv.replace('"100000","95000"', '"100000","0"'), {}],
    [csv.replace('"200000","180000"', '"200000"'), {}],
    [csv, {lastModified:new Date(nowMs - MAX_AGE_MS - 1).toUTCString()}]
   ]) {
@@ -131,8 +137,8 @@ export async function testPriceFeed() {
   assert.deepEqual(sqlite.prepare('SELECT * FROM prices ORDER BY spid').all(), before);
 
   // Final transaction failure rolls back history, current prices and run marker.
-  // Fail on the fourth prices row after earlier rows/history have already changed.
-  sqlite.exec("CREATE TRIGGER fail_feed_prices BEFORE UPDATE ON prices WHEN NEW.spid = '206' BEGIN SELECT RAISE(ABORT, 'TEST_ROLLBACK'); END;");
+  // Fail on the changed row; unchanged rows are no longer rewritten.
+  sqlite.exec("CREATE TRIGGER fail_feed_prices BEFORE UPDATE ON prices WHEN NEW.spid = '201' BEGIN SELECT RAISE(ABORT, 'TEST_ROLLBACK'); END;");
   const held = await runFeedJob({...job, execute:true}, later);
   assert.equal(held.status, 'HELD'); assert.ok(!JSON.stringify(held).includes(credential));
   assert.equal(count('price_history'), history); assert.equal(count('price_feed_runs'), runs);

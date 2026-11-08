@@ -1,5 +1,9 @@
 # jayt-data
 
+Kiểm hồi quy feed ngoại tuyến trước khi đề nghị bật ghi: `node test/feed-regression.mjs` (Node có `node:sqlite`). Lệnh dùng **mẫu tự dựng**, không gọi mạng, không dùng D1 thật và không ghi trạng thái nguồn thật. Runner chạy cổng này trước nhánh `-Execute`; nhánh đó vẫn bị chặn bằng `FEED_JOBS_EXECUTE_FORBIDDEN`.
+
+Kết quả xanh chỉ xác nhận mã đã có trong checkout. Năm nhóm collector chưa có luồng ghi D1 được báo riêng; số đọc là ước tính kế hoạch truy vấn/trigger, không phải số tính phí Cloudflare. Không dùng kết quả này thay bằng chứng G3 thực tế. Chi tiết: `state/V2-251.report.md`.
+
 ## Dữ liệu D5 · V2-248 (chỉ dry-run cục bộ)
 
 ```powershell

@@ -63,19 +63,19 @@ for (const count of [300, 4982]) test(`synthetic ${count} source prices publish 
   assert.equal(database.prepare('SELECT COUNT(*) n FROM tiki_products').get().n, 0);
   t.diagnostic(`Mẫu tự dựng: PUBLISHED ${published}/${count} (100%); SQLite :memory:, không phải D1 thật.`);
 
-  const before = queries;
+  const before = database.prepare('SELECT total_changes() n').get().n;
   const held = await runFeedJob({...job, affiliateLinks: {[spids[0]]: rows[0][2]}}, deps);
-  assert.equal(held.status, 'HELD'); assert.equal(held.reason, 'AFFILIATE_AND_TRUTH_GUARD');
+  assert.equal(held.status, 'PUBLISHED'); assert.equal(held.records, count - 1); assert.equal(held.held, 1);
   assert.equal(held.writes, 0); assert.equal(held.guard.checked, count);
   assert.deepEqual(held.guard.held.map(row => [row.id, row.reasons]), [['800000', ['UNWRAPPED_AFF_LINK']]]);
-  assert.equal(queries, before, 'Invalid supplied links stop before any database access');
+  assert.equal(database.prepare('SELECT total_changes() n').get().n, before, 'Unchanged siblings and rejected link write zero rows');
 
-  // The last malformed row must still hold the entire batch and retain the snapshot.
+  // A malformed last row alone is excluded; the prior snapshot is retained.
   const invalid = rows.map(row => [...row]); invalid.at(-1)[4] = '0';
   await writeFile(feedFile, encode(templates[0]) + invalid.map(encode).join(''));
   const badPrice = await runFeedJob(job, deps);
-  assert.equal(badPrice.status, 'HELD'); assert.equal(badPrice.reason, 'FEED_PRICE_INVALID');
-  assert.equal(queries, before);
+  assert.equal(badPrice.status, 'PUBLISHED'); assert.equal(badPrice.records, count - 1); assert.equal(badPrice.held, 1);
+  assert.equal(database.prepare('SELECT total_changes() n').get().n, before);
   assert.equal(database.prepare("SELECT COUNT(*) n FROM prices WHERE status = 'PUBLISHED'").get().n, count);
   assert.equal(database.prepare('SELECT COUNT(*) n FROM price_feed_runs').get().n, 1);
  } finally {
@@ -134,14 +134,15 @@ test('synthetic mixed 300: independent price jobs publish valid rows and hold ex
   assert.deepEqual(reasons, {FEED_PRICE_INVALID: 3, FEED_DISCOUNT_INVALID: 1, UNWRAPPED_AFF_LINK: 1, AFFILIATE_OWNERSHIP_UNVERIFIED: 1});
   assert.equal(database.prepare("SELECT COUNT(*) n FROM prices WHERE status = 'PUBLISHED'").get().n, published);
   assert.equal(database.prepare('SELECT COUNT(*) n FROM price_feed_runs').get().n, published);
-  // Independent replay measures record eligibility; a mixed invalid batch must remain atomic/HELD.
+  // Mixed replay excludes the same six bad records, preserving valid siblings.
   await writeFile(feedFile, encode(templates[0]) + rows.map(encode).join(''));
   await writeFile(spidsFile, JSON.stringify(rows.map(row => row[0])));
-  const before = queries, held = await runFeedJob({...job, previousRows: count}, deps);
-  assert.equal(held.status, 'HELD'); assert.equal(held.reason, 'FEED_PRICE_INVALID');
-  assert.equal(queries, before);
+  const before = database.prepare('SELECT total_changes() n').get().n;
+  const held = await runFeedJob({...job, previousRows: count}, deps);
+  assert.equal(held.status, 'PUBLISHED'); assert.equal(held.records, 294); assert.equal(held.held, 6);
+  assert.equal(database.prepare('SELECT total_changes() n').get().n, before, 'mixed replay writes zero');
   assert.equal(database.prepare("SELECT COUNT(*) n FROM prices WHERE status = 'PUBLISHED'").get().n, published);
-  t.diagnostic(`Mẫu tự dựng, từng bản ghi độc lập: PUBLISHED ${published}/${count} (98%); ${withLink} có affiliate, ${withoutLink} thiếu link; HELD ${JSON.stringify(reasons)}. Lô trộn lỗi vẫn HELD; chỉ SQLite :memory:.`);
+  t.diagnostic(`Mẫu tự dựng: PUBLISHED ${published}/${count} (98%); ${withLink} có affiliate, ${withoutLink} thiếu link trong ngữ cảnh giá riêng; HELD ${JSON.stringify(reasons)}. Lô trộn giữ đúng 294 bản ghi hợp lệ, lặp lại 0 ghi; chỉ SQLite :memory:.`);
  } finally {
   database.close(); await rm(directory, {recursive: true, force: true});
  }

@@ -151,14 +151,14 @@ test('one captured Tiki price passes only in the private price context', async (
  }
 });
 
-test('private price CSV needs no affiliate map; supplied invalid links still block writes', async () => {
+test('private price CSV needs no affiliate map; invalid supplied links exclude only their rows', async () => {
  const spidsFile = new URL('../test/fixtures/price-feed-spids.json', import.meta.url);
  const feedFile = new URL('../test/fixtures/price-feed.csv', import.meta.url);
  const job = {spidsFile, feedFile, lastModified: fixture.now, previousRows: 6};
  const deps = {now: () => now, query: noWrite, fetchImpl: noWrite};
  assert.equal((await runFeedJob(job, deps)).status, 'DRY_RUN');
- const held = await runFeedJob({...job, execute: true, affiliateLinks: {'201': 'https://tiki.vn/mau-p101.html?spid=201'}}, deps);
- assert.equal(held.status, 'HELD'); assert.equal(held.writes, 0);
+ const held = await runFeedJob({...job, affiliateLinks: {'201': 'https://tiki.vn/mau-p101.html?spid=201'}}, deps);
+ assert.equal(held.status, 'DRY_RUN'); assert.equal(held.writes, 0); assert.equal(held.records, 3);
  assert.deepEqual(held.guard.held[0].reasons, ['UNWRAPPED_AFF_LINK']);
  const affiliateLinks = Object.fromEntries(['201', '202', '203', '206'].map(spid => [spid,
   fixture.valid[2].aff_link.split('?')[0] + '?url=' + encodeURIComponent('https://tiki.vn/mau-p' + (Number(spid) - 100) + '.html?spid=' + spid)]));

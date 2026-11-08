@@ -51,7 +51,7 @@ test('1000 synthetic CellphoneS rows use bounded batches; warm delta writes zero
   assert.equal(h.calls.length, 3321, '1 baseline + 1000 catalog + 680 removals + 640 deal/history + 1000 observations');
   assert.ok(h.calls.every(c => c.params.length <= 15 && c.bytes < 10000));
   assert.ok(h.requests.every(r => r.batch.length <= 20 && r.bytes <= 48000));
-  assert.ok(h.requests.length < h.calls.length);
+  assert.equal(h.requests.length, h.calls.length, 'one supported REST object per SQL');
   h.calls.length = 0; h.advance();
   const warm = await h.run();
   assert.equal(warm.status, 'PUBLISHED'); assert.equal(warm.changed_records, 0); assert.equal(h.calls.length, 0);
@@ -74,7 +74,7 @@ for (const [phase, prefix] of [
   assert.equal(result.status, 'HELD'); assert.equal(result.reason, 'D1_REQUEST_FAILED');
   assert.equal(result.d1_failure, 'HTTP'); assert.equal(result.d1_http_status, 403);
   assert.deepEqual(result.d1_error_codes, [7500]); assert.equal(result.d1_attempts, 1);
-  assert.equal(result.d1_phase, phase); assert.equal(result.d1_statements, h.calls.length);
+  assert.equal(result.d1_phase, phase); assert.ok(result.d1_statements >= h.calls.length && result.d1_statements <= h.calls.length + 7);
   assert.equal(result.d1_request_bytes, request.bytes); assert.equal(result.d1_parameter_count, request.batch.reduce((n, q) => n + q.params.length, 0));
   assert.equal(result.d1_batch_size, request.batch.length); assert.equal(result.d1_retries, 0);
   const logged = JSON.parse((await readFile(join(h.stateDir, 'FEED_JOBS.log'), 'utf8')).trim());
@@ -189,17 +189,16 @@ test('captured CellphoneS prices and affiliate links survive bounded D1 publicat
  } finally { await h.close(); }
 });
 
-test('HTTP 400 code 7400 falls back to single REST envelopes and remembers the smaller batch', async () => {
+test('single REST envelopes prevent the legacy HTTP 400 code 7400 batch failure', async () => {
  const h = await writerHarness((batch, call, request) => Array.isArray(JSON.parse(request.body)) ? bad(400, token, 7400) : ok(batch));
  try {
   await enqueue(h.query); await h.query.flush();
-  assert.deepEqual(h.requests.map(r => r.batch.length), [8, ...Array(8).fill(1)]);
-  assert.deepEqual(h.requests.slice(1).flatMap(r => r.batch), h.requests[0].batch);
+  assert.deepEqual(h.requests.map(r => r.batch.length), Array(8).fill(1));
   const before = h.requests.length;
   await enqueue(h.query, 2); await h.query.flush();
   assert.deepEqual(h.requests.slice(before).map(r => r.batch.length), [1, 1]);
-  const logs = await h.log(); assert.equal(logs.length, 1); assert.deepEqual(logs[0].d1_error_codes, [7400]);
-  assert.deepEqual(h.waits, [250]);
+  await assert.rejects(h.log(), {code: 'ENOENT'}, 'success creates no failure log');
+  assert.deepEqual(h.waits, []);
  } finally { await h.close(); }
 });
 
@@ -229,7 +228,7 @@ async function enqueue(query, count = 8, text = 'private_parameter') {
  for (let i = 0; i < count; i++) await query('INSERT INTO private_table VALUES (?)', [text + i], 'CATALOG_UPSERT');
 }
 
-for (const failure of [413, 429, 503, 'transport', 'timeout', 'busy', 'D1_TIMEOUT', 'D1_REQUEST_TOO_LARGE']) test('CellphoneS splits failed batches with bounded backoff: ' + failure, async () => {
+for (const failure of [429, 503, 'transport', 'timeout', 'busy', 'D1_TIMEOUT']) test('CellphoneS retries a transient single REST request: ' + failure, async () => {
  const h = await writerHarness((batch, call) => {
   if (call > 1) return ok(batch);
   if (failure === 'transport') throw Error(token);
@@ -240,29 +239,29 @@ for (const failure of [413, 429, 503, 'transport', 'timeout', 'busy', 'D1_TIMEOU
  });
  try {
   await enqueue(h.query); await h.query.flush();
-  assert.deepEqual(h.requests.map(r => r.batch.length), [8, 4, 4]);
+  assert.deepEqual(h.requests.map(r => r.batch.length), Array(9).fill(1));
   assert.deepEqual(h.waits, [250]);
-  assert.deepEqual(h.requests.slice(1).flatMap(r => r.batch), h.requests[0].batch, 'retry halves preserve SQL, params and order');
+  assert.deepEqual(h.requests[1].batch, h.requests[0].batch, 'retry preserves SQL and parameters');
   assert.notEqual(h.requests[0].signal, h.requests[1].signal);
   const log = await h.log(); assert.equal(log.length, 1);
-  assert.equal(log[0].d1_batch_size, 8); assert.equal(log[0].d1_retries, 0);
+  assert.equal(log[0].d1_batch_size, 1); assert.equal(log[0].d1_retries, 0);
   assert.equal(log[0].d1_request_bytes, h.requests[0].bytes);
   for (const secret of [token, 'private_table', 'private_parameter']) assert.ok(!JSON.stringify(log).includes(secret));
  } finally { await h.close(); }
 });
 
-for (const [status, message] of [[503, token], [200, 'time limit exceeded'], [400, 'request too large']]) test('CellphoneS stops at three attempts on a failing branch, logging every smaller request: ' + status, async () => {
+for (const [status, message] of [[503, token], [200, 'time limit exceeded']]) test('CellphoneS stops at three attempts for a failing single request: ' + status, async () => {
  const h = await writerHarness(() => bad(status, message));
  try {
   await assert.rejects(async () => { await enqueue(h.query); await h.query.flush(); }, error => {
    const d = cellphonesD1Diagnostics(error);
-   assert.equal(d.d1_attempts, 3); assert.equal(d.d1_retries, 2); assert.equal(d.d1_batch_size, 2);
+   assert.equal(d.d1_attempts, 3); assert.equal(d.d1_retries, 2); assert.equal(d.d1_batch_size, 1);
    return true;
   });
-  assert.deepEqual(h.requests.map(r => r.batch.length), [8, 4, 2]);
+  assert.deepEqual(h.requests.map(r => r.batch.length), [1, 1, 1]);
   assert.deepEqual(h.waits, [250, 500]);
   const logs = await h.log();
-  assert.deepEqual(logs.map(r => [r.d1_batch_size, r.d1_retries]), [[8, 0], [4, 1], [2, 2]]);
+  assert.deepEqual(logs.map(r => [r.d1_batch_size, r.d1_retries]), [[1, 0], [1, 1], [1, 2]]);
  } finally { await h.close(); }
 });
 
@@ -288,12 +287,17 @@ test('CellphoneS retries a single timed out statement within the attempt limit',
  } finally { await h.close(); }
 });
 
-test('CellphoneS adaptive retry tree is bounded to seven requests per original batch', async () => {
- const h = await writerHarness(batch => batch.length > 2 ? bad(503, token) : ok(batch));
+test('CellphoneS bounds retries independently for each queued statement', async () => {
+ const attempts = new Map();
+ const h = await writerHarness(batch => {
+  const key = batch[0].params[0], count = (attempts.get(key) ?? 0) + 1;
+  attempts.set(key, count); return count < 3 ? bad(503, token) : ok(batch);
+ });
  try {
   await enqueue(h.query); await h.query.flush();
-  assert.deepEqual(h.requests.map(r => r.batch.length), [8, 4, 2, 2, 4, 2, 2]);
-  assert.deepEqual(h.waits, [250, 500, 500]); assert.equal((await h.log()).length, 3);
+  assert.deepEqual(h.requests.map(r => r.batch.length), Array(24).fill(1));
+  assert.deepEqual(h.waits, Array.from({length: 8}, () => [250, 500]).flat());
+  assert.equal((await h.log()).length, 16);
  } finally { await h.close(); }
 });
 

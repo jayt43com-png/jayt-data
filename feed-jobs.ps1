@@ -21,7 +21,13 @@ param(
 $ErrorActionPreference = 'Stop'
 # Invoke every four hours (00, 04, 08, 12, 16, 20 Asia/Ho_Chi_Minh).
 # This repository runner accepts captured API files only, never live execution.
-if ($Execute) { throw 'FEED_JOBS_EXECUTE_FORBIDDEN' }
+if ($Execute) {
+ & node (Join-Path $PSScriptRoot 'test/feed-regression.mjs')
+ if ($LASTEXITCODE -ne 0) { throw 'FEED_REGRESSION_FAILED' }
+ throw 'FEED_JOBS_EXECUTE_FORBIDDEN'
+}
+# Offline preflight, also runnable directly: node test/feed-regression.mjs
+# Passing regression never authorizes Execute or publication of fixture data.
 $mutex = New-Object System.Threading.Mutex($false, 'Local\JayTFeedJobs')
 $locked = $false
 try {
