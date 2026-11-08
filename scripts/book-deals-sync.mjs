@@ -12,8 +12,9 @@ import {discoveryReason, inventoryHealth, redirectVerified, TTL} from '../src/di
 import permissions from '../config/campaign-permissions.json' with {type: 'json'};
 import {inventoryRecords, bookEditorial, confirmBook, BOOK_NEEDS} from '../lib/books-inventory.mjs';
 import {selectCrossSell, readCrossSellPicks, CROSS_SELL_CONTEXTS, crossSellCategory} from '../lib/cross-sell.mjs';
-import {coffeeVouchers, coffeeInventoryStatus} from '../lib/coffee-inventory.mjs';
+import {coffeeVouchers, coffeeGoods, coffeeInventoryStatus} from '../lib/coffee-inventory.mjs';
 import {marketplaceDeals} from '../lib/marketplace-deals.mjs';
+import {discoveryStatus} from '../lib/discovery-status.mjs';
 
 const HOUR = 3600000;
 const need = (ok, code) => { if (!ok) throw Error(code); };
@@ -29,9 +30,12 @@ export async function collectDiscovery(input = {}, {now = Date.now()} = {}) {
   (input.booksInventory?.candidates ?? []).some(row => row.fixtureOnly === true) || (input.products ?? []).some(row => row.fixtureOnly === true) ||
   input.marketplaceFeed?.fixtureOnly === true || Array.isArray(marketplaceRows) && marketplaceRows.some(row => row?.fixtureOnly === true) ||
   input.crossSellPicks?.fixtureOnly === true;
+ fixtureOnly ||= (input.manual?.records ?? []).some(row => row?.fixtureOnly === true);
  const records = [], books = [], held = [], seen = new Set();
  const coffeeTracked = [], coffeeHeld = [];
  const accept = record => {
+  if (record.bucket === 'books' && Number.isFinite(sourceTime(record.expires_at)) && Number.isFinite(sourceTime(record.observed_at))) record = {...record,
+   expires_at: iso(Math.min(sourceTime(record.expires_at), sourceTime(record.observed_at) + 24 * HOUR))};
   const reason = discoveryReason(record, now);
   const key = record.id;
   if (reason || seen.has(key)) held.push({id: record.id, reason: reason || 'DUPLICATE_RECORD'});
@@ -94,11 +98,12 @@ export async function collectDiscovery(input = {}, {now = Date.now()} = {}) {
    expires_at: iso(Math.min(sourceTime(window.stop_display_at), sourceTime(observed_at) + 48 * HOUR))});
  }
  const products = input.marketplaceFeed ?? {records: input.products ?? []};
- const vouchers = coffeeVouchers(products, {now});
- for (const row of vouchers.records) accept(row);
- coffeeTracked.push(...vouchers.tracked);
- coffeeHeld.push(...vouchers.held);
- held.push(...vouchers.held);
+ for (const offers of [coffeeVouchers(products, {now}), coffeeGoods(products, {now})]) {
+  for (const row of offers.records) accept(row);
+  coffeeTracked.push(...offers.tracked);
+  coffeeHeld.push(...offers.held);
+  held.push(...offers.held);
+ }
  const picks = input.crossSellPicks === undefined ? await readCrossSellPicks() : input.crossSellPicks;
  fixtureOnly ||= picks?.fixtureOnly === true;
  const crossSell = Object.fromEntries(Object.keys(CROSS_SELL_CONTEXTS).map(context => [context, selectCrossSell(products, context, {now, picks})]));
@@ -125,7 +130,10 @@ export async function collectDiscovery(input = {}, {now = Date.now()} = {}) {
   buckets: inventoryHealth(records, {now, fixtureOnly, publication}),
   crossSell: Object.fromEntries(Object.entries(crossSell).map(([context, shelf]) => [context, {status: shelf.status, records: shelf.records}])),
   coffeeInventory: coffeeInventoryStatus(records, {now, fixtureOnly, publication, tracked: coffeeTracked, held: coffeeHeld}),
-  honestyGate: {status: records.length ? 'PASS' : 'NO_DATA'}, affiliateGate: {status: records.length ? 'PASS' : 'NO_DATA', redirectVerification: verified && records.length ? 'WITNESSED' : 'NOT_CHECKED_OFFLINE'}};
+  honestyGate: {status: records.length ? 'PASS' : 'NO_DATA'}, affiliateGate: {status: records.length ? 'PASS' : 'NO_DATA',
+   scope: 'STRUCTURE_ONLY; PUBLICATION_REQUIRES_REDIRECT_WITNESSES',
+   held_actions: records.filter(record => !redirectVerified(record, input.redirectWitnesses?.[record.id], now)).map(record => record.id),
+   redirectVerification: verified && records.length ? fixtureOnly ? 'FIXTURE_WITNESSED' : 'WITNESSED' : 'NOT_CHECKED_OFFLINE'}};
 }
 
 // Explicit API for a future runner; a fixture can never reach D1. Batch is atomic.
@@ -151,12 +159,15 @@ export async function runDiscoveryJob({inputFile, statusFile, now = Date.now()} 
   booksBlurbs: await optional(new URL('../state/editorial/books-blurbs.json', import.meta.url)),
   manual: await optional(new URL('../state/editorial/discovery-manual.json', import.meta.url))};
  need(!inputFile || input, 'INPUT_FILE_MISSING');
+ if (!inputFile) {
+  input.marketplaceFeed ??= await optional(new URL('../state/inbox/discovery-marketplace.json', import.meta.url));
+  input.bookCoupons ??= await optional(new URL('../state/inbox/book-coupons.json', import.meta.url));
+  input.partnerOffers ??= await optional(new URL('../state/inbox/partner-offers.json', import.meta.url));
+ }
  if (!inputFile) input.redirectWitnesses = {...input.redirectWitnesses,
   ...await optional(new URL('../state/inbox/books-redirects.json', import.meta.url))};
  const result = await collectDiscovery(input, {now});
- if (statusFile) await writeFile(statusFile, JSON.stringify({schema: result.schema, item: result.item, mode: result.mode, prepared_at: iso(now), fixtureOnly: result.fixtureOnly,
-  publication: result.publication, writes: 0, buckets: result.buckets, coffeeInventory: result.coffeeInventory,
-  crossSell: result.crossSell, honestyGate: result.honestyGate, affiliateGate: result.affiliateGate}, null, 1) + '\n');
+ if (statusFile) await writeFile(statusFile, JSON.stringify(discoveryStatus(result, {now}), null, 1) + '\n');
  return result;
 }
 if (process.argv[1] && import.meta.url === pathToFileURL(process.argv[1]).href) {

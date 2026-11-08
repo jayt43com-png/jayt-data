@@ -7,7 +7,7 @@ import {collectDiscovery, publishDiscovery} from '../scripts/book-deals-sync.mjs
 import {fixtureHttp} from '../lib/fixture-http.mjs';
 import {readCampaignStatus, campaignStatusReason} from '../lib/partner-campaign-status.mjs';
 import {selectCrossSell, readCrossSellPicks, CROSS_SELL_CONTEXTS} from '../lib/cross-sell.mjs';
-import {coffeeVouchers, coffeeInventoryStatus} from '../lib/coffee-inventory.mjs';
+import {coffeeVouchers, coffeeGoods, coffeeInventoryStatus} from '../lib/coffee-inventory.mjs';
 import {marketplaceDeals} from '../lib/marketplace-deals.mjs';
 import {discoveryReason} from '../src/discovery.js';
 import {guardFeed} from '../lib/truth-and-affiliate-guard.mjs';
@@ -61,16 +61,16 @@ test('local status/picks loaders read supplied files; missing and corrupt input 
  } finally { await rm(dir, {recursive: true, force: true}); }
 });
 
-test('coffee shelf: two partners plus three sourced e-vouchers reach five; physical coffee products do not count', async () => {
+test('coffee shelf: partners, sourced e-vouchers and discounted physical coffee goods retain their own kinds', async () => {
  const feed = sampleMarketplaceFeed();
  feed.records = feed.records.filter(row => !['tiki-204', 'shopee-205'].includes(row.id));
  const result = await collectDiscovery({fixtureOnly: true, partnerOffers: partners, marketplaceFeed: feed}, {now});
- assert.equal(result.records.filter(row => row.bucket === 'coffee_offers').length, 5);
- assert.equal(result.coffeeInventory.fresh_count, 5);
- assert.equal(result.coffeeInventory.total_count, 5);
+ assert.equal(result.records.filter(row => row.bucket === 'coffee_offers').length, 6);
+ assert.equal(result.coffeeInventory.fresh_count, 6);
+ assert.equal(result.coffeeInventory.total_count, 6);
  assert.equal(result.coffeeInventory.by_source.highlands.fresh, 1);
  assert.equal(result.coffeeInventory.by_source.thecoffeehouse.fresh, 1);
- assert.equal(result.coffeeInventory.by_source.shopee.fresh, 2);
+ assert.equal(result.coffeeInventory.by_source.shopee.fresh, 3);
  assert.equal(result.coffeeInventory.by_source.tiki.fresh, 1);
  assert.equal(result.coffeeInventory.status, 'ENOUGH_CANDIDATES');
  assert.equal(result.publication, 'HELD_FIXTURE');
@@ -78,9 +78,27 @@ test('coffee shelf: two partners plus three sourced e-vouchers reach five; physi
  assert.equal(result.affiliateGate.status, 'PASS');
  await assert.rejects(publishDiscovery(result, {}), /PUBLICATION_HELD/);
  const noPartners = await collectDiscovery({fixtureOnly: true, marketplaceFeed: sampleMarketplaceFeed()}, {now});
- assert.equal(noPartners.coffeeInventory.fresh_count, 5);
+ assert.equal(noPartners.coffeeInventory.fresh_count, 6);
  assert.equal(noPartners.coffeeInventory.by_source.highlands.fresh, 0);
  assert.equal(coffeeVouchers({records: [sampleDeal(300, 'Ly giữ nhiệt', 'Nhà cửa'), sampleDeal(301, 'Cà phê gói', 'Đồ uống')]}, {now}).records.length, 0);
+});
+
+test('physical coffee goods: category, price, affiliate and source clock are required; voucher actions survive', async () => {
+ const cup = sampleDeal(300, 'Ly giữ nhiệt', 'Nhà cửa'), coffee = sampleDeal(301, 'Cà phê gói', 'Đồ uống');
+ const invalid = [
+  {...cup, price_vnd: 80001}, {...cup, affiliate_url: cup.source_url},
+  {...cup, source_updated_at: '2026-11-03T02:00:00Z'}, {...cup, in_stock: false},
+  {...cup, category: 'Phụ kiện điện thoại'}, {...coffee, title: 'Máy pha cà phê'},
+  {...coffee, category: 'Thiết bị điện'}, {...coffee, title: 'Cà phê gói thực phẩm chức năng'}
+ ];
+ for (const row of invalid) assert.equal(coffeeGoods({records: [row]}, {now}).records.length, 0);
+ const result = coffeeGoods({records: [cup, coffee]}, {now});
+ assert.equal(result.records.length, 2);
+ assert.ok(result.records.every(row => row.kind === 'COFFEE_GOODS' && row.product_deal && row.source_updated_at === observed_at));
+ assert.ok(result.records.every(row => row.source_url.includes('shopee.vn') && row.go_path.includes(encodeURIComponent(row.id))));
+ const voucher = sampleMarketplaceFeed().records.find(row => row.id === 'shopee-201');
+ assert.equal(coffeeVouchers({records: [voucher]}, {now}).records.length, 1);
+ assert.equal(coffeeGoods({records: [voucher]}, {now}).records.length, 0);
 });
 
 test('coffee inventory reports all tracked vouchers and each source even when offers expire or are held', async () => {
@@ -89,10 +107,10 @@ test('coffee inventory reports all tracked vouchers and each source even when of
  feed.records.find(row => row.id === 'tiki-202').terms = '';
  const gate = structuredClone(partners); gate.campaignStatus.campaigns[0].status = 'pending';
  const result = await collectDiscovery({fixtureOnly: true, partnerOffers: gate, marketplaceFeed: feed}, {now});
- assert.equal(result.coffeeInventory.total_count, 7);
- assert.equal(result.coffeeInventory.fresh_count, 4);
+ assert.equal(result.coffeeInventory.total_count, 8);
+ assert.equal(result.coffeeInventory.fresh_count, 5);
  assert.deepEqual(result.coffeeInventory.by_source.highlands, {fresh: 0, total: 1});
- assert.deepEqual(result.coffeeInventory.by_source.shopee, {fresh: 2, total: 3});
+ assert.deepEqual(result.coffeeInventory.by_source.shopee, {fresh: 3, total: 4});
  assert.deepEqual(result.coffeeInventory.by_source.tiki, {fresh: 1, total: 2});
  const empty = coffeeInventoryStatus([], {now});
  assert.equal(empty.status, 'MISSING_DATA'); assert.equal(empty.fresh_count, 0);

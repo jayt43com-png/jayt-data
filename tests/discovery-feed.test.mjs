@@ -5,6 +5,8 @@ import {DatabaseSync} from 'node:sqlite';
 import {collectDiscovery, publishDiscovery, runDiscoveryJob} from '../scripts/book-deals-sync.mjs';
 import {discoveryReason, discoveryFetch, inventoryHealth, redirectVerified} from '../src/discovery.js';
 import {sampleMarketplaceFeed} from '../fixtures/coffee-cross-sell.sample.mjs';
+import {sampleDiscoveryInput, discoverySampleNow} from '../fixtures/discovery.sample.mjs';
+import {discoveryStatus} from '../lib/discovery-status.mjs';
 
 globalThis.fetch = () => assert.fail('REAL_NETWORK_FORBIDDEN');
 const now = Date.parse('2026-11-08T03:00:00Z'), observed_at = '2026-11-08T02:00:00Z';
@@ -69,11 +71,11 @@ function database() {
  return {sqlite, db};
 }
 
-test('dry-run: 35 sample books, five coffee offers with e-vouchers and contextual cross-sell; fixtures cannot publish', async () => {
+test('dry-run: 35 sample books, coffee offers with e-vouchers and contextual cross-sell; fixtures cannot publish', async () => {
  const result = await collectDiscovery(input(), {now});
  assert.equal(result.held.length, 0, JSON.stringify(result.held));
  assert.equal(result.records.filter(row => row.bucket === 'books').length, 35);
- assert.equal(result.records.filter(row => row.bucket === 'coffee_offers').length, 5);
+ assert.equal(result.records.filter(row => row.bucket === 'coffee_offers').length, 6);
  assert.equal(result.records.filter(row => row.bucket === 'cross_sell').length, 9);
  assert.equal(result.records.filter(row => row.bucket === 'book_coupons').length, 1);
  assert.equal(result.publication, 'HELD_FIXTURE');
@@ -144,14 +146,25 @@ test('SQLite publication and Worker feed: /go for sources, stale witnesses fail 
  try {
   sqlite.exec(await readFile(new URL('../migrations/v2-247-discovery.sql', import.meta.url), 'utf8'));
   const row = {...product('1', 'Sạc dự phòng mẫu kiểm thử'), bucket: 'cross_sell'}, redirectWitnesses = {[row.id]: witness(row)};
-  const result = await collectDiscovery({fixtureOnly: false, products: [row], manual: {records: [cinema(), event()]}, redirectWitnesses}, {now});
+  const pending = await collectDiscovery({fixtureOnly: false, products: [row], manual: {records: [cinema(), event()]}, redirectWitnesses}, {now});
+  assert.equal(pending.publication, 'HELD_REDIRECT_NOT_CHECKED');
+  await assert.rejects(publishDiscovery(pending, db, {now, redirectWitnesses}), /PUBLICATION_HELD/);
+  const source_url = 'https://klook.com/fixture-only/event';
+  const policy = JSON.parse(await readFile(new URL('../config/campaign-permissions.json', import.meta.url), 'utf8'));
+  const manualEvent = {...event(), id: 'event-affiliate', link_policy: 'AFFILIATE', merchant: 'klookvn', source_url,
+   affiliate_url: 'https://go.isclix.com/deep_link/' + publisher + '/' + policy.channels.klookvn.campaignId + '?url=' + encodeURIComponent(source_url)};
+  redirectWitnesses[manualEvent.id] = {...witness(manualEvent), final_url: source_url + '?aff_id=' + publisher};
+  const result = await collectDiscovery({fixtureOnly: false, products: [row], manual: {records: [manualEvent]}, redirectWitnesses}, {now});
   assert.equal(result.publication, 'READY_TO_PUBLISH');
   const publication = await publishDiscovery(result, db, {now, redirectWitnesses});
-  assert.equal(publication.writes, 3);
+  assert.equal(publication.writes, 2);
+  // Previously stored official links must also fail closed at read time.
+  sqlite.prepare('INSERT INTO discovery_records VALUES (?,?,?,?,?,?,?,?)').run(cinema().id, 'cinema_dn', 'AVAILABLE', observed_at, expires_at,
+   cinema().source_url, JSON.stringify(cinema()), null);
   const env = {JAYT_DATA_DB: db}, request = path => new Request('https://jayt-data.test' + path);
   const response = await discoveryFetch(request('/v1/discovery'), env, {now});
   const body = await response.json();
-  assert.equal(body.records.length, 3);
+  assert.equal(body.records.length, 2);
   assert.ok(body.records.every(record => record.source_url.startsWith('/go/discovery?id=') && record.go_path === record.source_url));
   assert.ok(!JSON.stringify(body).includes('go.isclix.com'));
   const go = await discoveryFetch(request('/go/discovery?id=' + row.id), env, {now});
@@ -159,12 +172,42 @@ test('SQLite publication and Worker feed: /go for sources, stale witnesses fail 
   const expired = await discoveryFetch(request('/go/discovery?id=' + row.id), env, {now: Date.parse(expires_at)});
   assert.equal(expired.status, 410);
   const health = await (await discoveryFetch(request('/v1/inventory-health'), env, {now})).json();
-  assert.equal(health.buckets.find(bucket => bucket.bucket_key === 'cinema_dn').active_count, 1);
+  assert.equal(health.buckets.find(bucket => bucket.bucket_key === 'cinema_dn').active_count, 0);
+  assert.equal((await discoveryFetch(request('/go/discovery?id=' + cinema().id), env, {now})).status, 410);
+  assert.equal((await discoveryFetch(request('/go/discovery?id=' + manualEvent.id), env, {now})).headers.get('Location'), manualEvent.affiliate_url);
+  assert.equal((await discoveryFetch(request('/go/discovery?id=' + manualEvent.id), env, {now: Date.parse(expires_at)})).status, 410);
   const expiredHealth = await (await discoveryFetch(request('/v1/inventory-health'), env, {now: Date.parse(expires_at)})).json();
   assert.equal(expiredHealth.buckets.find(bucket => bucket.bucket_key === 'cinema_dn').active_count, 0);
   assert.equal(expiredHealth.buckets.find(bucket => bucket.bucket_key === 'cinema_dn').total_tracked, 1);
   assert.equal((await (await discoveryFetch(request('/v1/discovery'), env, {now: now + 25 * 3600000})).json()).records.length, 0);
  } finally { sqlite.close(); }
+});
+
+test('V2-247 dry-run sample: four truthful buckets, bounded book freshness, manual expiry and NEEDS_DATA', async () => {
+ const value = await sampleDiscoveryInput(), sampleNow = discoverySampleNow;
+ const result = await collectDiscovery(value, {now: sampleNow});
+ assert.deepEqual(result.held, []);
+ const counts = Object.fromEntries(result.buckets.map(bucket => [bucket.bucket_key, bucket.candidate_count]));
+ assert.deepEqual(counts, {books: 35, coffee_offers: 9, cinema_dn: 5, events_dn: 5});
+ assert.equal(result.honestyGate.status, 'PASS'); assert.equal(result.affiliateGate.status, 'PASS');
+ assert.equal(result.publication, 'HELD_FIXTURE'); assert.equal(result.writes, 0);
+ assert.ok(result.records.filter(row => row.bucket === 'books').every(row => Date.parse(row.expires_at) - Date.parse(row.observed_at) <= 24 * 3600000));
+ const status = discoveryStatus(result, {now: sampleNow});
+ assert.equal(status.result, 'DONE'); assert.equal(status.status, 'NEEDS_DATA');
+ assert.equal(status.needsData.length, 4);
+ assert.ok(status.buckets.every(bucket => bucket.active_count === null));
+ assert.ok(status.needsData.every(row => row.required.length && row.inputFiles.length));
+ assert.ok(result.records.filter(row => row.bucket === 'coffee_offers' && row.kind === 'COFFEE_GOODS').length >= 2);
+ for (const row of value.manual.records) {
+  assert.ok(discoveryReason(row, Date.parse(row.expires_at)));
+  assert.equal(redirectVerified(row, witness(row), sampleNow), false);
+ }
+ const expired = await collectDiscovery({manual: value.manual, fixtureOnly: true, crossSellPicks: null}, {now: Date.parse(expires_at)});
+ assert.equal(expired.records.length, 0);
+ assert.equal(expired.held.length, 10);
+ const missing = discoveryStatus(await collectDiscovery({crossSellPicks: null}, {now: sampleNow}), {now: sampleNow});
+ assert.equal(missing.needsData.length, 4);
+ assert.ok(missing.buckets.every(bucket => bucket.active_count === null && bucket.candidate_count === 0));
 });
 
 test('missing input keeps real stock unverified rather than inventing inventory', async () => {

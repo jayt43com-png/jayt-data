@@ -15,7 +15,8 @@ và `products` ánh xạ spid sang `{status:200, observed_at, body}` của Tiki 
 CSV và bản chụp phải mới dưới 24 giờ; mỗi lượt kiểm tối đa 50 cuốn. Tên,
 mã hàng và spid phải khớp sản phẩm còn hàng. Dùng giá mới của API, giảm ít
 nhất 20%, ISBN đúng số kiểm tra, đủ tác giả/NXB/số trang/bìa và ảnh Tiki đúng
-sản phẩm. Hạn là giá xác nhận +72 giờ, không dùng giờ chạy để gia hạn.
+sản phẩm. Luồng discovery giới hạn hạn sách ở giá xác nhận +24 giờ,
+kể cả khi kho ứng viên giữ hạn dài hơn; không dùng giờ chạy để gia hạn.
 `booksCurated` chọn nhóm nhu cầu; câu “Đọc khi bạn…” chỉ lấy từ `booksBlurbs`
 có `approved:true`, cùng hợp đồng tệp biên tập của V2-254.
 
@@ -50,10 +51,13 @@ inventory_status:available`. `price` là giá niêm yết, `discount` là giá b
 Không dùng giờ chạy thay giờ cập nhật; giá phải giảm ít nhất 20%, nguồn mới
 dưới 72 giờ, có ảnh và bằng chứng còn hàng. Không suy giá từ mức giảm quảng cáo.
 
-Kho cà phê chỉ bổ sung **e-voucher đồ uống**, nhận dạng đồng thời qua tên và
+Kho cà phê bổ sung **e-voucher đồ uống**, nhận dạng đồng thời qua tên và
 danh mục nguồn. Cần `terms`/`desc` và hạn đổi voucher thật ở
 `provider_end_time`/`end_date`/`provider_expires_at`; `expires_at` làm mới giá
-không thay hạn đổi voucher. Ly giữ nhiệt và cà phê gói không tính vào kho này.
+không thay hạn đổi voucher. Ly giữ nhiệt, cà phê gói/hòa tan/phin giấy/văn phòng
+giảm từ 20% được tính riêng với `kind:COFFEE_GOODS`, dùng hạn giá nguồn;
+không biến thành voucher. Tên và danh mục phải cùng khớp. Bản ghi cà phê dùng
+id `coffee-<id SKU>`; SKU gốc vẫn được giữ cho cross-sell với `/go` riêng.
 Không có năm ứng viên hợp lệ thì JSON ghi thiếu, không tạo thêm ưu đãi.
 
 `lib/cross-sell.mjs` trả tối đa ba món theo ngữ cảnh: `cinema_dn`, `events_dn`
@@ -88,11 +92,14 @@ Lịch cuối tuần phải là từng lần diễn ra có ngày cụ thể, `re
 `exceptions_checked_at` trong bảy ngày. Không tự suy ra sự kiện tuần sau.
 Giờ kiểm/hạn rạp tối đa 24 giờ; sự kiện tối đa bảy ngày, API tự ẩn quá hạn.
 
-Mọi link có chương trình affiliate cần `affiliate_url` đã cấp. Với trang rạp
-hoặc nguồn công cộng không có chương trình, chỉ dùng `link_policy:OFFICIAL_NO_AFFILIATE`
-kèm `action_url` trùng `source_url`, `reviewed_by`, `no_affiliate_reason` đã rà soát.
-Chỉ cho năm domain rạp và danangfantasticity.com/danang.gov.vn; vẫn đi qua `/go`.
-Không biến link sàn/đối tác có affiliate thành ngoại lệ này.
+Mọi link công khai cần `affiliate_url` đã cấp và bằng chứng theo tới trang đích
+có mã theo dõi JayT. `link_policy:OFFICIAL_NO_AFFILIATE` kèm `action_url`
+trùng `source_url`, `reviewed_by`, `no_affiliate_reason` chỉ giữ dữ kiện nguồn
+nội bộ; không đủ điều kiện công bố. `/go` không chuyển tới link thô, kể cả
+bản ghi cũ từng được nhập. Không tạo campaign hoặc link rạp chưa được cấp.
+Schema nhập tay: `config/discovery-manual.schema.json`; runtime kiểm thêm
+nguồn, thời gian và affiliate. Các đường `/fixture-only/` trong mẫu không
+phải đường lịch chiếu đã xác minh.
 
 `redirectWitnesses[id]` lưu kết quả người vận hành đã theo link:
 `affiliate_url`, `publisher_id` đúng JayT, `observed_at`, `final_url`,
@@ -100,6 +107,19 @@ Không biến link sàn/đối tác có affiliate thành ngoại lệ này.
 `tracking_value` khớp query trang đích. Không lấy link đúng cấu trúc làm bằng
 chứng redirect. Chứng cứ quá 24 giờ cần kiểm lại. Dữ liệu giả lập phải có
 `fixtureOnly:true`, tuyệt đối không xóa cờ để công bố.
+
+Khi chạy mặc định, có thể nạp riêng `state/inbox/discovery-marketplace.json`,
+`state/inbox/book-coupons.json`, `state/inbox/partner-offers.json`; nội dung
+theo đúng các trường `marketplaceFeed`, `bookCoupons`, `partnerOffers` ở trên.
+Trường đã có trong `discovery.json` được ưu tiên. Đây là hợp đồng GIẢ ĐỊNH
+theo adapter; không xác nhận đã có dữ liệu thật hoặc đã bật lịch vận hành.
+JSON `--status-file` ghi `result:DONE`, phạm vi mã offline, cùng `NEEDS_DATA`
+theo bốn loại: chủ nhập, tên tệp, trường nguồn/hạn/link và bằng chứng còn thiếu.
+`active_count:null` nghĩa là chưa công bố, không phải kho thật bằng 0;
+`candidate_count` chỉ là số qua kiểm. Fixture nằm ở `fixtures/discovery.sample.mjs`
+(35 sách, ưu đãi cà phê, 5 lối tắt rạp và 5 sự kiện kiểm thử có hạn).
+Kiểm tái lập bằng `node --test tests/discovery-feed.test.mjs`; mẫu không
+được ghi D1. Các nguồn và redirect thật do Tổng Điều Hành nạp sau.
 
 Triển khai sau khi có dữ liệu thật: áp migration `migrations/v2-247-discovery.sql`,
 runner gọi `collectDiscovery` rồi `publishDiscovery(result, D1, {redirectWitnesses})`.

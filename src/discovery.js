@@ -51,7 +51,8 @@ export function discoveryReason(record, now = Date.now()) {
 // Redirect witnesses are supplied by the operator after following the issued URL.
 // A syntactically correct deeplink alone never authorizes publication.
 export function redirectVerified(record, witness, now) {
- if (record.link_policy === 'OFFICIAL_NO_AFFILIATE') return true;
+ // Official facts may be kept privately, but /go cannot exempt raw partner URLs.
+ if (record.link_policy === 'OFFICIAL_NO_AFFILIATE') return false;
  const final = https(witness?.final_url), source = https(record.source_url);
  const observed = sourceTime(witness?.observed_at);
  return witness?.affiliate_url === record.affiliate_url && witness?.publisher_id === permissions.publisherId &&
@@ -98,7 +99,7 @@ export async function discoveryFetch(request, env, {now = Date.now()} = {}) {
  }
  if (url.pathname === '/go/discovery') {
   const record = records.find(row => row.id === url.searchParams.get('id'));
-  return record ? new Response(null, {status: 302, headers: {Location: record.affiliate_url || record.action_url, 'Cache-Control': 'no-store', 'Referrer-Policy': 'no-referrer'}}) : json({error: 'EXPIRED_OR_UNVERIFIED'}, 410);
+  return record ? new Response(null, {status: 302, headers: {Location: record.affiliate_url, 'Cache-Control': 'no-store', 'Referrer-Policy': 'no-referrer'}}) : json({error: 'EXPIRED_OR_UNVERIFIED'}, 410);
  }
  return json({records: records.map(record => {
   const go_path = '/go/discovery?id=' + encodeURIComponent(record.id);

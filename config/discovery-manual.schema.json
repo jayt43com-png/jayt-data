@@ -1,0 +1,47 @@
+{
+ "$schema": "https://json-schema.org/draft/2020-12/schema",
+ "title": "Bảng kiểm tay có hạn JayT; GIẢ ĐỊNH theo adapter discovery",
+ "type": "object",
+ "required": ["schema", "records"],
+ "properties": {
+  "schema": {"const": "jayt-discovery-manual-v1"},
+  "fixtureOnly": {"type": "boolean"},
+  "records": {
+   "type": "array", "maxItems": 500,
+   "items": {
+    "type": "object",
+    "required": ["id", "bucket", "status", "title", "source_url", "observed_at", "expires_at"],
+    "properties": {
+     "id": {"type": "string", "pattern": "^[a-zA-Z0-9:_-]{1,160}$"},
+     "bucket": {"enum": ["cinema_dn", "events_dn"]},
+     "status": {"enum": ["AVAILABLE", "HELD"]},
+     "title": {"type": "string", "minLength": 1},
+     "source_url": {"type": "string", "format": "uri", "pattern": "^https://"},
+     "observed_at": {"type": "string", "format": "date-time"},
+     "expires_at": {"type": "string", "format": "date-time"},
+     "affiliate_url": {"type": "string", "format": "uri"},
+     "merchant": {"type": "string"},
+     "cinema": {"enum": ["cgv", "galaxy", "metiz", "lotte", "starlight"]},
+     "location": {"type": "string", "minLength": 1},
+     "start_at": {"type": "string", "format": "date-time"},
+     "end_at": {"type": "string", "format": "date-time"},
+     "recurring": {"type": "boolean"},
+     "exceptions_checked_at": {"type": "string", "format": "date-time"},
+     "link_policy": {"enum": ["AFFILIATE", "OFFICIAL_NO_AFFILIATE"]},
+     "action_url": {"type": "string", "format": "uri"},
+     "reviewed_by": {"type": "string", "minLength": 1},
+     "no_affiliate_reason": {"type": "string", "minLength": 1}
+    },
+    "allOf": [
+     {"if": {"properties": {"bucket": {"const": "cinema_dn"}}}, "then": {"required": ["cinema"]}},
+     {"if": {"properties": {"bucket": {"const": "events_dn"}}}, "then": {"required": ["location", "start_at", "end_at"]}},
+     {"if": {"required": ["recurring"], "properties": {"recurring": {"const": true}}}, "then": {"required": ["exceptions_checked_at"]}},
+     {"if": {"required": ["link_policy"], "properties": {"link_policy": {"const": "OFFICIAL_NO_AFFILIATE"}}},
+      "then": {"required": ["action_url", "reviewed_by", "no_affiliate_reason"], "description": "Chỉ dữ kiện nội bộ; không công bố hoặc chuyển hướng nếu thiếu affiliate."},
+      "else": {"required": ["merchant", "affiliate_url"]}}
+    ]
+   }
+  }
+ },
+ "description": "Runtime kiểm thêm nguồn chính thức, thứ tự thời gian, hạn rạp 24 giờ/sự kiện 7 ngày, ngoại lệ lịch định kỳ và redirect affiliate. Không dùng giờ nhập để gia hạn."
+}
