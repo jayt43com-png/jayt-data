@@ -6,7 +6,7 @@
  "additionalProperties": false,
  "required": ["type", "venue_id", "field", "value", "unit", "source_url", "source_type", "verified_by", "verified_at", "expires_at", "status"],
  "properties": {
-  "type": {"enum": ["venue_price", "venue_hours", "cafe_attr", "cinema_price", "unit_price"]},
+  "type": {"enum": ["venue_price", "venue_hours", "cafe_attr", "cinema_price", "unit_price", "event_once"]},
   "venue_id": {"type": "string", "pattern": "^[a-z0-9][a-z0-9_-]{0,99}$"},
   "field": {"type": "string", "minLength": 1},
   "value": {"type": "string", "minLength": 1},
@@ -28,9 +28,18 @@
   {"if": {"properties": {"type": {"const": "venue_hours"}}}, "then": {"properties": {
    "field": {"const": "weekly"}, "unit": {"const": "Asia/Ho_Chi_Minh"}, "value": {"contentMediaType": "application/json", "contentSchema": {"$ref": "#/$defs/hours"}}}}},
   {"if": {"properties": {"type": {"const": "unit_price"}}}, "then": {"properties": {
-   "field": {"pattern": "^[a-z0-9][a-z0-9_-]{0,99}$"}, "value": {"pattern": "^[0-9]+$"}, "unit": {"pattern": "^VND/[a-z0-9_-]+$"}}}}
+   "field": {"pattern": "^[a-z0-9][a-z0-9_-]{0,99}$"}, "value": {"pattern": "^[0-9]+$"}, "unit": {"pattern": "^VND/[a-z0-9_-]+$"}}}},
+  {"if": {"properties": {"type": {"const": "event_once"}}}, "then": {"properties": {
+   "field": {"const": "schedule"}, "unit": {"const": "Asia/Ho_Chi_Minh"},
+   "source_type": {"enum": ["official_site", "partner_email", "gov_portal"]},
+   "expires_at": {"type": "string", "format": "date-time"},
+   "value": {"contentMediaType": "application/json", "contentSchema": {"$ref": "#/$defs/event"}}}}}
  ],
  "$defs": {
+  "event": {"type": "object", "additionalProperties": false, "required": ["title", "location", "starts_at", "ends_at"], "properties": {
+   "title": {"type": "string", "minLength": 1}, "location": {"type": "string", "minLength": 1},
+   "starts_at": {"type": "string", "format": "date-time"}, "ends_at": {"type": "string", "format": "date-time"},
+   "booking_url": {"type": "string", "pattern": "^https://", "format": "uri"}}},
   "intervals": {"type": "array", "items": {"type": "array", "minItems": 2, "maxItems": 2, "prefixItems": [
    {"type": "string", "pattern": "^([01][0-9]|2[0-3]):[0-5][0-9]$"},
    {"type": "string", "pattern": "^(([01][0-9]|2[0-3]):[0-5][0-9]|24:00)$"}]}},

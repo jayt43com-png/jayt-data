@@ -1,0 +1,7 @@
+{
+ "schema": "jayt-dn-entertainment-input-v1",
+ "instructions": "Nhập từ nguồn đã kiểm; xem docs/danang-entertainment.md. Không dùng fixtures làm dữ liệu thật. Lúc 07:30 nhập showtimes/YYYY-MM-DD.csv; hạn 24 giờ từ verified_at. Chưa có nguồn thật cho ngày vé rẻ, phim hot tuần, lối tắt 5 rạp hoặc lịch sự kiện thì giữ danh sách rỗng và yêu cầu người biên tập bổ sung.",
+ "fallback": [],
+ "recurring": {"rules": [], "exceptions": []},
+ "links": []
+}

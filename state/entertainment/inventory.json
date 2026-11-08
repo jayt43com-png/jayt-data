@@ -1,0 +1,97 @@
+{
+ "schema": "jayt-dn-entertainment-v1",
+ "item": "V2-260",
+ "mode": "DRY_RUN",
+ "writes": 0,
+ "fixtureOnly": false,
+ "prepared_at": "2026-11-08T06:35:07.000Z",
+ "publication": "HELD_MISSING_DATA",
+ "films": [],
+ "events": [],
+ "cinemaBlock": {
+  "title": "Ngày vé rẻ + phim hot tuần + lối tắt 5 rạp",
+  "visible": true,
+  "mode": "THIN_DATA",
+  "status": "MISSING_VERIFIED_DATA",
+  "cheapDays": [],
+  "hotMovies": [],
+  "shortcuts": [],
+  "missing": [
+   "cheap_day",
+   "hot_movie",
+   "cinema_shortcut:cgv",
+   "cinema_shortcut:galaxy",
+   "cinema_shortcut:metiz",
+   "cinema_shortcut:lotte",
+   "cinema_shortcut:starlight"
+  ]
+ },
+ "window": {
+  "from": "2026-11-08",
+  "through": "2026-11-21",
+  "timezone": "Asia/Ho_Chi_Minh"
+ },
+ "goRoutes": {},
+ "held": [],
+ "actionsHeld": [],
+ "status": {
+  "films": {
+   "fresh": 0,
+   "fallback": 0,
+   "cinemas": [
+    {
+     "id": "cgv",
+     "showtimes": 0,
+     "shortcut": false,
+     "needs_affiliate": true
+    },
+    {
+     "id": "galaxy",
+     "showtimes": 0,
+     "shortcut": false,
+     "needs_affiliate": true
+    },
+    {
+     "id": "metiz",
+     "showtimes": 0,
+     "shortcut": false,
+     "needs_affiliate": true
+    },
+    {
+     "id": "lotte",
+     "showtimes": 0,
+     "shortcut": false,
+     "needs_affiliate": true
+    },
+    {
+     "id": "starlight",
+     "showtimes": 0,
+     "shortcut": false,
+     "needs_affiliate": true
+    }
+   ]
+  },
+  "events": {
+   "fresh": 0,
+   "recurring": 0,
+   "one_off": 0
+  },
+  "honestyGate": {
+   "status": "NO_DATA",
+   "checked": 0,
+   "scope": "VERIFIED_SOURCE_AND_CURRENT_WINDOW"
+  },
+  "affiliateGate": {
+   "status": "PASS",
+   "checked": 0,
+   "held": 0,
+   "scope": "EMITTED_GO_LINKS_ONLY",
+   "redirectVerification": "NO_PUBLIC_LINKS"
+  },
+  "missing_inputs": [
+   "preview-local-discovery.json"
+  ],
+  "ledger_held": []
+ },
+ "link_policy": "RAW_URLS_INTERNAL_EVIDENCE_ONLY; PUBLIC_HREFS_FROM_PUBLICLINKS_AND_GOROUTES"
+}

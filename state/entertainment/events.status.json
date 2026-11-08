@@ -1,0 +1,31 @@
+{
+ "item": "V2-260",
+ "prepared_at": "2026-11-08T06:35:07.000Z",
+ "publication": "HELD_MISSING_DATA",
+ "fixtureOnly": false,
+ "fresh": 0,
+ "recurring": 0,
+ "one_off": 0,
+ "window": {
+  "from": "2026-11-08",
+  "through": "2026-11-21",
+  "timezone": "Asia/Ho_Chi_Minh"
+ },
+ "missing_inputs": [
+  "preview-local-discovery.json"
+ ],
+ "honestyGate": {
+  "status": "NO_DATA",
+  "checked": 0,
+  "scope": "VERIFIED_SOURCE_AND_CURRENT_WINDOW"
+ },
+ "affiliateGate": {
+  "status": "PASS",
+  "checked": 0,
+  "held": 0,
+  "scope": "EMITTED_GO_LINKS_ONLY",
+  "redirectVerification": "NO_PUBLIC_LINKS"
+ },
+ "held": [],
+ "ledger_held": []
+}

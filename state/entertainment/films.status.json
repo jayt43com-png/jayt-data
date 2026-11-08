@@ -1,0 +1,63 @@
+{
+ "item": "V2-260",
+ "prepared_at": "2026-11-08T06:35:07.000Z",
+ "publication": "HELD_MISSING_DATA",
+ "fixtureOnly": false,
+ "fresh": 0,
+ "fallback": 0,
+ "cinemas": [
+  {
+   "id": "cgv",
+   "showtimes": 0,
+   "shortcut": false,
+   "needs_affiliate": true
+  },
+  {
+   "id": "galaxy",
+   "showtimes": 0,
+   "shortcut": false,
+   "needs_affiliate": true
+  },
+  {
+   "id": "metiz",
+   "showtimes": 0,
+   "shortcut": false,
+   "needs_affiliate": true
+  },
+  {
+   "id": "lotte",
+   "showtimes": 0,
+   "shortcut": false,
+   "needs_affiliate": true
+  },
+  {
+   "id": "starlight",
+   "showtimes": 0,
+   "shortcut": false,
+   "needs_affiliate": true
+  }
+ ],
+ "cinema_block": "MISSING_VERIFIED_DATA",
+ "missing": [
+  "cheap_day",
+  "hot_movie",
+  "cinema_shortcut:cgv",
+  "cinema_shortcut:galaxy",
+  "cinema_shortcut:metiz",
+  "cinema_shortcut:lotte",
+  "cinema_shortcut:starlight"
+ ],
+ "honestyGate": {
+  "status": "NO_DATA",
+  "checked": 0,
+  "scope": "VERIFIED_SOURCE_AND_CURRENT_WINDOW"
+ },
+ "affiliateGate": {
+  "status": "PASS",
+  "checked": 0,
+  "held": 0,
+  "scope": "EMITTED_GO_LINKS_ONLY",
+  "redirectVerification": "NO_PUBLIC_LINKS"
+ },
+ "actionsHeld": []
+}

@@ -25,6 +25,11 @@ cắt về giới hạn này; hạn ngắn hơn được giữ. Đúng lúc hế
 | cafe_attr | wifi, outlets, air_conditioning, parking, quiet | true hoặc false | boolean |
 | cinema_price | ticket:<id-điều-kiện> | số nguyên VND | VND/ticket |
 | unit_price | ID đơn vị trong bộ quy đổi | số nguyên VND | VND/<id-đơn-vị> |
+| event_once | schedule | JSON title, location, starts_at, ends_at, booking_url tùy chọn | Asia/Ho_Chi_Minh |
+
+V2-260 bổ sung `event_once`: danh tính preview có `kind:event`, nguồn ban tổ
+chức/trang chính thức/cổng du lịch, hạn bắt buộc bằng giờ kết thúc trong JSON,
+không áp hạn 30 ngày của giá. Hướng dẫn đầy đủ: `docs/danang-entertainment.md`.
 
 Không chia giá món nhóm thành giá mỗi người khi chưa có khẩu phần xác minh.
 Vé rẻ phải có điều kiện cụ thể qua ID loại vé và nguồn tương ứng, không suy giá
@@ -50,7 +55,7 @@ gian mở sau 21:00, không có nghĩa đang mở lúc kiểm. Múi giờ Asia/H
 Thiếu hoặc hết hạn nguồn giờ: cả ba giá trị null, không suy thành đóng cửa.
 
 Job đối chiếu ID chính xác với `state/preview-local-discovery.json`, hợp đồng
-`{"venues":[{"id":"...","kind":"restaurant|cafe|cinema"}]}`. Dùng `--preview`
+`{"venues":[{"id":"...","kind":"restaurant|cafe|cinema|event"}]}`. Dùng `--preview`
 cho bản chụp ở vị trí khác. Không tạo tệp preview thay cho nguồn thật, không
 đoán ID từ tên. Repo hiện chưa có tệp đó; mặc định báo `MISSING_PREVIEW`.
 Định dạng preview chưa hỗ trợ thì trả thiếu dữ liệu, cần ánh xạ có kiểm tra.
