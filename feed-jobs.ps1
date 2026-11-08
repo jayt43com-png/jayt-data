@@ -14,6 +14,7 @@ param(
  [switch]$CouponTiki,
  [switch]$CouponCellphones,
  [switch]$DeeplinkBackfill,
+ [switch]$AtTransactions,
  [string]$DeeplinkInputFile,
  [string]$DeeplinkSqlFile = 'state/deeplink-backfill.sql',
  [string]$DeeplinkStatusFile = 'state/deeplink-backfill.status.json',
@@ -48,6 +49,7 @@ try {
    if ($PartnerOffers -or $enabled[$i]) { $arguments += @('--job', ('partner-offers-' + $partners[$i])) }
   }
   if ($BooksTiki) { $arguments += @('--job', 'books-tiki') }
+  if ($AtTransactions) { $arguments += @('--job', 'at-transactions') }
   if ($CouponShopee) { $arguments += @('--job', 'coupon-shopee') }
   if ($CouponLazada) { $arguments += @('--job', 'coupon-lazada') }
   if ($CouponTikTokShop) { $arguments += @('--job', 'coupon-tiktokshop') }

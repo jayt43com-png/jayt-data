@@ -1,0 +1,418 @@
+{
+  "schema": "jayt-at-transactions-report-v1",
+  "item": "V2-258",
+  "day": "2026-11-07",
+  "generated_at": "2026-11-08T10:05:02.213Z",
+  "timezone": "Asia/Ho_Chi_Minh",
+  "mode": "DRY_RUN",
+  "internal_only": true,
+  "fixtureOnly": true,
+  "currency": "VND",
+  "d1_writes": 0,
+  "contract": "ASSUMED",
+  "status": "NEEDS_DATA",
+  "needs_data": [
+    "V2-148: bản /v1/transactions thật đã xóa thông tin khách; xác nhận một dòng là một đơn, mã đơn, campaign, tiền VND và nghĩa trạng thái.",
+    "V2-239: bản xuất /go thành công có aff_sid ngẫu nhiên duy nhất, created_at, merchant, industry, src và mã UTM bài công khai; bao phủ thời gian bấm trước ngày đơn.",
+    "HOST: bộ cắm request đã xác thực và lịch hằng ngày; đối soát hợp đồng giả định bằng dữ liệu thật trước khi dùng số vận hành."
+  ],
+  "source": {
+    "endpoint": "https://api.accesstrade.vn/v1/transactions",
+    "complete": true,
+    "pages": 2,
+    "calls": 3,
+    "duplicates": 0,
+    "window": {
+      "since": "2026-11-06T17:00:00.000Z",
+      "until": "2026-11-07T16:59:59.999Z"
+    }
+  },
+  "transactions": [
+    {
+      "order_hash": "a8ce58524cf4224dfc791868b429fa4067672279efd476b5be0ef8770cbe3c9d",
+      "merchant": "shopee",
+      "campaign_id": "101",
+      "status": "approved",
+      "order_value_minor": 10000000,
+      "commission_minor": 123450,
+      "aff_sid": "jt-11111111111111111111111111111111",
+      "transaction_time": "2026-11-06T17:00:00.000Z"
+    },
+    {
+      "order_hash": "4ee0395cca671f44b81a4fba3b3b3177759a3089e1041653e056c4467e65b297",
+      "merchant": "lazada",
+      "campaign_id": "202",
+      "status": "pending",
+      "order_value_minor": 20000000,
+      "commission_minor": 200000,
+      "aff_sid": "jt-22222222222222222222222222222222",
+      "transaction_time": "2026-11-07T02:00:00.000Z"
+    },
+    {
+      "order_hash": "dca94334f47e656efe265b362c000a5ecdac19573f75f86e9c1b88e56d166d6c",
+      "merchant": "tikivn",
+      "campaign_id": "303",
+      "status": "cancelled",
+      "order_value_minor": 30000000,
+      "commission_minor": 300000,
+      "aff_sid": "jt-33333333333333333333333333333333",
+      "transaction_time": "2026-11-07T04:00:00.000Z"
+    },
+    {
+      "order_hash": "2a0482ae6851deee4c196a6598d943506ab87854b211143ef52fe9d6abe208af",
+      "merchant": "tiktokshop",
+      "campaign_id": "404",
+      "status": "approved",
+      "order_value_minor": 40000000,
+      "commission_minor": 400000,
+      "aff_sid": null,
+      "transaction_time": "2026-11-07T05:00:00.000Z"
+    },
+    {
+      "order_hash": "ef83251e10032d4acc007a718f5848a9df33297f246d3e60b2fccb2e226fcff0",
+      "merchant": "tiktokshop",
+      "campaign_id": "404",
+      "status": "pending",
+      "order_value_minor": 50000000,
+      "commission_minor": 500000,
+      "aff_sid": "jt-44444444444444444444444444444444",
+      "transaction_time": "2026-11-07T06:00:00.000Z"
+    }
+  ],
+  "totals": {
+    "pending": {
+      "orders": 2,
+      "order_value_minor": 70000000,
+      "commission_minor": 700000
+    },
+    "approved": {
+      "orders": 2,
+      "order_value_minor": 50000000,
+      "commission_minor": 523450
+    },
+    "cancelled": {
+      "orders": 1,
+      "order_value_minor": 30000000,
+      "commission_minor": 300000
+    }
+  },
+  "rows": [
+    {
+      "merchant": "lazada",
+      "industry": "dien-tu",
+      "src": "sukien",
+      "utm_source": "zalo",
+      "utm_medium": "social",
+      "utm_campaign": "campaign-1",
+      "utm_content": "post-2",
+      "go_clicks": 1,
+      "orders": 1,
+      "matched_orders": 1,
+      "pending": {
+        "orders": 1,
+        "order_value_minor": 20000000,
+        "commission_minor": 200000
+      },
+      "approved": {
+        "orders": 0,
+        "order_value_minor": 0,
+        "commission_minor": 0
+      },
+      "cancelled": {
+        "orders": 0,
+        "order_value_minor": 0,
+        "commission_minor": 0
+      },
+      "match_rate": 1,
+      "latency": {
+        "count": 1,
+        "min_seconds": 3600,
+        "max_seconds": 3600,
+        "mean_seconds": 3600
+      }
+    },
+    {
+      "merchant": "tikivn",
+      "industry": "sach",
+      "src": "sach",
+      "utm_source": "jayt",
+      "utm_medium": "referral",
+      "utm_campaign": "campaign-1",
+      "utm_content": "post-1",
+      "go_clicks": 1,
+      "orders": 1,
+      "matched_orders": 1,
+      "pending": {
+        "orders": 0,
+        "order_value_minor": 0,
+        "commission_minor": 0
+      },
+      "approved": {
+        "orders": 0,
+        "order_value_minor": 0,
+        "commission_minor": 0
+      },
+      "cancelled": {
+        "orders": 1,
+        "order_value_minor": 30000000,
+        "commission_minor": 300000
+      },
+      "match_rate": 1,
+      "latency": {
+        "count": 1,
+        "min_seconds": 3600,
+        "max_seconds": 3600,
+        "mean_seconds": 3600
+      }
+    },
+    {
+      "merchant": "tiktokshop",
+      "industry": "lam-dep",
+      "src": "caphe",
+      "utm_source": "tiktok",
+      "utm_medium": "social",
+      "utm_campaign": "campaign-1",
+      "utm_content": "post-2",
+      "go_clicks": 1,
+      "orders": 1,
+      "matched_orders": 1,
+      "pending": {
+        "orders": 1,
+        "order_value_minor": 50000000,
+        "commission_minor": 500000
+      },
+      "approved": {
+        "orders": 0,
+        "order_value_minor": 0,
+        "commission_minor": 0
+      },
+      "cancelled": {
+        "orders": 0,
+        "order_value_minor": 0,
+        "commission_minor": 0
+      },
+      "match_rate": 1,
+      "latency": {
+        "count": 1,
+        "min_seconds": 7200,
+        "max_seconds": 7200,
+        "mean_seconds": 7200
+      }
+    },
+    {
+      "merchant": "shopee",
+      "industry": "gia-dung",
+      "src": "phim",
+      "utm_source": "facebook",
+      "utm_medium": "social",
+      "utm_campaign": "campaign-1",
+      "utm_content": "post-1",
+      "go_clicks": 0,
+      "orders": 1,
+      "matched_orders": 1,
+      "pending": {
+        "orders": 0,
+        "order_value_minor": 0,
+        "commission_minor": 0
+      },
+      "approved": {
+        "orders": 1,
+        "order_value_minor": 10000000,
+        "commission_minor": 123450
+      },
+      "cancelled": {
+        "orders": 0,
+        "order_value_minor": 0,
+        "commission_minor": 0
+      },
+      "match_rate": 1,
+      "latency": {
+        "count": 1,
+        "min_seconds": 3600,
+        "max_seconds": 3600,
+        "mean_seconds": 3600
+      }
+    },
+    {
+      "merchant": "tiktokshop",
+      "industry": null,
+      "src": null,
+      "utm_source": null,
+      "utm_medium": null,
+      "utm_campaign": null,
+      "utm_content": null,
+      "go_clicks": 0,
+      "orders": 1,
+      "matched_orders": 0,
+      "pending": {
+        "orders": 0,
+        "order_value_minor": 0,
+        "commission_minor": 0
+      },
+      "approved": {
+        "orders": 1,
+        "order_value_minor": 40000000,
+        "commission_minor": 400000
+      },
+      "cancelled": {
+        "orders": 0,
+        "order_value_minor": 0,
+        "commission_minor": 0
+      },
+      "match_rate": 0,
+      "latency": {
+        "count": 0,
+        "min_seconds": null,
+        "max_seconds": null,
+        "mean_seconds": null
+      }
+    }
+  ],
+  "reconciliation": {
+    "orders": 5,
+    "matched_orders": 4,
+    "match_rate": 0.8,
+    "unmatched_reasons": {
+      "AFF_SID_MISSING_OR_INVALID": 1
+    },
+    "latency": {
+      "count": 4,
+      "min_seconds": 3600,
+      "max_seconds": 7200,
+      "mean_seconds": 4500
+    }
+  },
+  "funnel_input": {
+    "schema": "jayt-funnel-input-v1",
+    "articles": [
+      {
+        "utm_campaign": "campaign-1",
+        "utm_content": "post-1"
+      },
+      {
+        "utm_campaign": "campaign-1",
+        "utm_content": "post-2"
+      }
+    ],
+    "click_events": [
+      {
+        "event": "go",
+        "redirected": true,
+        "created_at": "2026-11-06T16:00:00.000Z",
+        "merchant": "shopee",
+        "industry": "gia-dung",
+        "utm_source": "facebook",
+        "utm_medium": "social",
+        "utm_campaign": "campaign-1",
+        "utm_content": "post-1"
+      },
+      {
+        "event": "go",
+        "redirected": true,
+        "created_at": "2026-11-07T01:00:00.000Z",
+        "merchant": "lazada",
+        "industry": "dien-tu",
+        "utm_source": "zalo",
+        "utm_medium": "social",
+        "utm_campaign": "campaign-1",
+        "utm_content": "post-2"
+      },
+      {
+        "event": "go",
+        "redirected": true,
+        "created_at": "2026-11-07T03:00:00.000Z",
+        "merchant": "tikivn",
+        "industry": "sach",
+        "utm_source": "jayt",
+        "utm_medium": "referral",
+        "utm_campaign": "campaign-1",
+        "utm_content": "post-1"
+      },
+      {
+        "event": "go",
+        "redirected": true,
+        "created_at": "2026-11-07T04:00:00.000Z",
+        "merchant": "tiktokshop",
+        "industry": "lam-dep",
+        "utm_source": "tiktok",
+        "utm_medium": "social",
+        "utm_campaign": "campaign-1",
+        "utm_content": "post-2"
+      }
+    ],
+    "accesstrade": {
+      "schema": "jayt-at-daily-v1",
+      "complete": true,
+      "currency": "VND",
+      "from_day": "2026-11-07",
+      "to_day": "2026-11-07",
+      "rows": [
+        {
+          "day": "2026-11-07",
+          "merchant": "lazada",
+          "industry": "dien-tu",
+          "utm_source": "zalo",
+          "utm_medium": "social",
+          "utm_campaign": "campaign-1",
+          "utm_content": "post-2",
+          "orders": 1,
+          "confirmed_orders": 0,
+          "commission_vnd": 2000,
+          "confirmed_commission_vnd": 0
+        },
+        {
+          "day": "2026-11-07",
+          "merchant": "tikivn",
+          "industry": "sach",
+          "utm_source": "jayt",
+          "utm_medium": "referral",
+          "utm_campaign": "campaign-1",
+          "utm_content": "post-1",
+          "orders": 1,
+          "confirmed_orders": 0,
+          "commission_vnd": 3000,
+          "confirmed_commission_vnd": 0
+        },
+        {
+          "day": "2026-11-07",
+          "merchant": "tiktokshop",
+          "industry": "lam-dep",
+          "utm_source": "tiktok",
+          "utm_medium": "social",
+          "utm_campaign": "campaign-1",
+          "utm_content": "post-2",
+          "orders": 1,
+          "confirmed_orders": 0,
+          "commission_vnd": 5000,
+          "confirmed_commission_vnd": 0
+        },
+        {
+          "day": "2026-11-07",
+          "merchant": "shopee",
+          "industry": "gia-dung",
+          "utm_source": "facebook",
+          "utm_medium": "social",
+          "utm_campaign": "campaign-1",
+          "utm_content": "post-1",
+          "orders": 1,
+          "confirmed_orders": 1,
+          "commission_vnd": 1234.5,
+          "confirmed_commission_vnd": 1234.5
+        },
+        {
+          "day": "2026-11-07",
+          "merchant": "tiktokshop",
+          "industry": null,
+          "utm_source": null,
+          "utm_medium": null,
+          "utm_campaign": null,
+          "utm_content": null,
+          "orders": 1,
+          "confirmed_orders": 1,
+          "commission_vnd": 4000,
+          "confirmed_commission_vnd": 4000
+        }
+      ]
+    }
+  }
+}

@@ -1,0 +1,25 @@
+{
+  "item": "V2-258",
+  "status": "NEEDS_DATA",
+  "implementation": "DONE_M1_M4_OFFLINE",
+  "day": "2026-11-07",
+  "last_complete_day": "2026-11-07",
+  "fixtureOnly": true,
+  "mode": "DRY_RUN",
+  "internal_only": true,
+  "schedule": {
+    "interval_hours": 24,
+    "timezone": "Asia/Ho_Chi_Minh",
+    "day": "previous_completed_day"
+  },
+  "source_complete": true,
+  "needs_data": [
+    "V2-148: bản /v1/transactions thật đã xóa thông tin khách; xác nhận một dòng là một đơn, mã đơn, campaign, tiền VND và nghĩa trạng thái.",
+    "V2-239: bản xuất /go thành công có aff_sid ngẫu nhiên duy nhất, created_at, merchant, industry, src và mã UTM bài công khai; bao phủ thời gian bấm trước ngày đơn.",
+    "HOST: bộ cắm request đã xác thực và lịch hằng ngày; đối soát hợp đồng giả định bằng dữ liệu thật trước khi dùng số vận hành."
+  ],
+  "contract": "ASSUMED",
+  "report_json": "state\\at-transactions\\2026-11-07.json",
+  "report_markdown": "state\\at-transactions\\2026-11-07.md",
+  "d1_writes": 0
+}

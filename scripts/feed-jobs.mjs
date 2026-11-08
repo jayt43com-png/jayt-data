@@ -14,6 +14,7 @@ import {readRedirectEvidence} from './redirect-evidence.mjs';
 import {collectMultiCoupons, COUPON_JOBS} from './coupon-multi-job.mjs';
 import permissions from '../config/campaign-permissions.json' with {type: 'json'};
 import {collectVenueSources} from './venue-source-job.mjs';
+import {TRANSACTIONS_JOB, runTransactionsJob, transactionDay} from './at-transactions-job.mjs';
 
 export const JOBS = [...PARTNERS.map(p => 'partner-offers-' + p.key), 'books-tiki'];
 const BUCKETS = {coffee_offers: 'Ưu đãi cà phê', cinema_dn: 'Phim', books: 'Sách', events_dn: 'Sự kiện'};
@@ -185,7 +186,15 @@ export async function runFeedJobs({inputFile, statusFile = 'state/feed-jobs.stat
  need(!inputFile || Object.keys(input).length, 'FEED_JOBS_INPUT_MISSING');
  if (!inputFile) input.manual = await optional(new URL('../state/editorial/discovery-manual.json', import.meta.url));
  if (!inputFile && jobs.some(job => COUPON_JOBS.includes(job))) input.coupons = await optional(new URL('../state/inbox/coupon-multi.json', import.meta.url));
- const result = await collectFeedJobs(input, {jobs, now, previous: await optional(statusFile), evidence: await readRedirectEvidence(evidenceDir)});
+ const result = await collectFeedJobs(input, {jobs: jobs.filter(job => job !== TRANSACTIONS_JOB), now, previous: await optional(statusFile), evidence: await readRedirectEvidence(evidenceDir)});
+ if (jobs.includes(TRANSACTIONS_JOB)) {
+  const transactions = await runTransactionsJob({input: input.atTransactions ?? (inputFile ? {} : undefined),
+   day: transactionDay(now), now, outputDir: dirname(statusFile) + '/at-transactions', statusFile: dirname(statusFile) + '/V2-258.status.json'});
+  result.internal_jobs = {at_transactions: transactions};
+  // Only state is logged; money and correlation keys stay in the internal report.
+  result.sources.push({job: TRANSACTIONS_JOB, enabled: true, status: transactions.status,
+   skipped: transactions.skipped ?? null, interval_hours: 24, internal_only: true});
+ }
  await mkdir(dirname(statusFile), {recursive: true});
  const temporary = statusFile + '.tmp';
  await writeFile(temporary, JSON.stringify(result, null, 1) + '\n');
