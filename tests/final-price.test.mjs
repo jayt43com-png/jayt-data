@@ -257,6 +257,27 @@ test('validated go routes resolve to affiliate sources for sale, coupon and manu
  assert.ok(result.steps.every(step => step.sourceUrl === item.aff_link));
 });
 
+test('dry-run resolves offer go routes consistently before validating price payloads and still gates affiliates', () => {
+ const path = '/go/TESTONLY', goRoutes = {[path]: item.aff_link};
+ for (const patch of [{aff_link: path}, {aff_link: null, affiliate_url: path}, {aff_link: null, goPath: path}]) {
+  const routed = {...item, ...patch, ...payment({sourceUrl: item.aff_link})};
+  const result = collectFinalPrices({records: [routed], coupons: [{...coupon, affiliate_url: null, aff_link: path}]},
+   {now, ...paymentOptions, goRoutes});
+  assert.equal(result.records.length, 1); assert.equal(result.held.length, 0);
+  const payload = JSON.parse(result.records[0].pdp_payload_json);
+  assert.equal(validatePricePayload(payload), true);
+  assert.equal(payload.offer.aff_link, item.aff_link);
+  assert.equal(payload.comparison[0].aff_link, payload.finalPriceTable[0].aff_link);
+  assert.equal(payload.finalPriceTable[0].finalPrice, 70000);
+  assert.ok(payload.finalPriceTable[0].steps.every(step => step.sourceUrl === item.aff_link));
+  assert.equal(result.writes, 0); assert.equal(result.affiliateGate.redirectVerification, 'NOT_CHECKED_OFFLINE');
+ }
+ for (const routes of [{}, {[path]: item.product_url}, {[path]: item.aff_link.replace('/deep_link/', '/invalid/')}]) {
+  const result = collectFinalPrices({records: [{...item, aff_link: path}]}, {now, goRoutes: routes});
+  assert.equal(result.records.length, 0); assert.equal(result.held.length, 1);
+ }
+});
+
 test('payload schema rejects swapped discounts, raw step links, duplicate rows and false source clocks', () => {
  const payload = JSON.parse(packagePdp({...item, ...payment()}, {now, coupons: [coupon], ...paymentOptions}).pdp_payload_json);
  assert.equal(validatePricePayload(payload), true);
