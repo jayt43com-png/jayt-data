@@ -10,6 +10,96 @@
    {"id": "9000000000000000001", "merchant": "nxbkimdong", "approval": "successful", "status": 1, "name": "NXB Kim Đồng (mẫu kiểm thử, không phải campaign thật)"}
   ]
  },
+ "campaignStatus": {
+  "schema": "jayt-at-campaign-status-v1",
+  "fixtureOnly": true,
+  "campaigns": [
+   {
+    "campaign": "6709203674879803188",
+    "merchant": "highland_antsomi_zalo",
+    "domain": "highlandscoffee.com.vn",
+    "status": "approved",
+    "checked_at": "2026-11-07T02:00:00Z",
+    "source_url": "https://highlandscoffee.com.vn/test-only",
+    "sample_link": "https://go.isclix.com/deep_link/7056405346456083290/6709203674879803188?url=https%3A%2F%2Fhighlandscoffee.com.vn%2Ftest-only",
+    "redirect": {
+     "source_url": "https://highlandscoffee.com.vn/test-only",
+     "start_url": "https://go.isclix.com/deep_link/7056405346456083290/6709203674879803188?url=https%3A%2F%2Fhighlandscoffee.com.vn%2Ftest-only",
+     "final_url": "https://highlandscoffee.com.vn/test-only?af_siteid=7056405346456083290",
+     "status": "PASS",
+     "http_status": 200,
+     "steps": [
+      {
+       "url": "https://go.isclix.com/deep_link/7056405346456083290/6709203674879803188?url=https%3A%2F%2Fhighlandscoffee.com.vn%2Ftest-only",
+       "status": 302,
+       "location": "https://highlandscoffee.com.vn/test-only?af_siteid=7056405346456083290"
+      },
+      {
+       "url": "https://highlandscoffee.com.vn/test-only?af_siteid=7056405346456083290",
+       "status": 200,
+       "location": null
+      }
+     ]
+    }
+   },
+   {
+    "campaign": "6699917486599106569",
+    "merchant": "thecoffeehouse_cpv",
+    "domain": "thecoffeehouse.com",
+    "status": "approved",
+    "checked_at": "2026-11-07T02:00:00Z",
+    "source_url": "https://thecoffeehouse.com/test-only",
+    "sample_link": "https://go.isclix.com/deep_link/7056405346456083290/6699917486599106569?url=https%3A%2F%2Fthecoffeehouse.com%2Ftest-only",
+    "redirect": {
+     "source_url": "https://thecoffeehouse.com/test-only",
+     "start_url": "https://go.isclix.com/deep_link/7056405346456083290/6699917486599106569?url=https%3A%2F%2Fthecoffeehouse.com%2Ftest-only",
+     "final_url": "https://thecoffeehouse.com/test-only?af_siteid=7056405346456083290",
+     "status": "PASS",
+     "http_status": 200,
+     "steps": [
+      {
+       "url": "https://go.isclix.com/deep_link/7056405346456083290/6699917486599106569?url=https%3A%2F%2Fthecoffeehouse.com%2Ftest-only",
+       "status": 302,
+       "location": "https://thecoffeehouse.com/test-only?af_siteid=7056405346456083290"
+      },
+      {
+       "url": "https://thecoffeehouse.com/test-only?af_siteid=7056405346456083290",
+       "status": 200,
+       "location": null
+      }
+     ]
+    }
+   },
+   {
+    "campaign": "9000000000000000001",
+    "merchant": "nxbkimdong",
+    "domain": "nxbkimdong.com.vn",
+    "status": "approved",
+    "checked_at": "2026-11-07T02:00:00Z",
+    "source_url": "https://nxbkimdong.com.vn/test-only",
+    "sample_link": "https://go.isclix.com/deep_link/7056405346456083290/9000000000000000001?url=https%3A%2F%2Fnxbkimdong.com.vn%2Ftest-only",
+    "redirect": {
+     "source_url": "https://nxbkimdong.com.vn/test-only",
+     "start_url": "https://go.isclix.com/deep_link/7056405346456083290/9000000000000000001?url=https%3A%2F%2Fnxbkimdong.com.vn%2Ftest-only",
+     "final_url": "https://nxbkimdong.com.vn/test-only?af_siteid=7056405346456083290",
+     "status": "PASS",
+     "http_status": 200,
+     "steps": [
+      {
+       "url": "https://go.isclix.com/deep_link/7056405346456083290/9000000000000000001?url=https%3A%2F%2Fnxbkimdong.com.vn%2Ftest-only",
+       "status": 302,
+       "location": "https://nxbkimdong.com.vn/test-only?af_siteid=7056405346456083290"
+      },
+      {
+       "url": "https://nxbkimdong.com.vn/test-only?af_siteid=7056405346456083290",
+       "status": 200,
+       "location": null
+      }
+     ]
+    }
+   }
+  ]
+ },
  "responses": {
   "https://api.accesstrade.vn/v1/offers_informations/coupon?limit=50&page=1&is_next_day_coupon=false": {
    "status": 200,

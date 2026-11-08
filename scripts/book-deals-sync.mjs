@@ -11,21 +11,26 @@ import {windowFor} from '../src/normalize.js';
 import {discoveryReason, inventoryHealth, redirectVerified, TTL} from '../src/discovery.js';
 import permissions from '../config/campaign-permissions.json' with {type: 'json'};
 import {inventoryRecords, bookEditorial, confirmBook, BOOK_NEEDS} from '../lib/books-inventory.mjs';
+import {selectCrossSell, readCrossSellPicks, CROSS_SELL_CONTEXTS, crossSellCategory} from '../lib/cross-sell.mjs';
+import {coffeeVouchers, coffeeInventoryStatus} from '../lib/coffee-inventory.mjs';
+import {marketplaceDeals} from '../lib/marketplace-deals.mjs';
 
 const HOUR = 3600000;
 const need = (ok, code) => { if (!ok) throw Error(code); };
 const iso = time => new Date(time).toISOString();
 const excluded = /thực phẩm chức năng|tpcn|cá cược|crypto|cho vay|vay tiền/iu;
-const crossSell = /ly giữ nhiệt|bình giữ nhiệt|cà phê (?:gói|văn phòng|hòa tan|hoà tan)|sạc dự phòng|đèn đọc sách|củ sạc|cáp(?:\s|$)/iu;
-const coffee = /ly giữ nhiệt|bình giữ nhiệt|cà phê (?:gói|văn phòng|hòa tan|hoà tan)/iu;
 
 // Sources are captured files, not live requests. Their clocks must survive replay.
 export async function collectDiscovery(input = {}, {now = Date.now()} = {}) {
  need(Number.isFinite(now), 'CLOCK_INVALID');
- const fixtureOnly = input.fixtureOnly === true || input.tiki?.fixtureOnly === true || input.partnerOffers?.fixtureOnly === true ||
+ const marketplaceRows = Array.isArray(input.marketplaceFeed) ? input.marketplaceFeed : input.marketplaceFeed?.records ?? input.marketplaceFeed?.data ?? [];
+ let fixtureOnly = input.fixtureOnly === true || input.tiki?.fixtureOnly === true || input.partnerOffers?.fixtureOnly === true ||
   input.bookCoupons?.fixtureOnly === true || input.manual?.fixtureOnly === true || input.booksInventory?.fixtureOnly === true ||
-  (input.booksInventory?.candidates ?? []).some(row => row.fixtureOnly === true) || (input.products ?? []).some(row => row.fixtureOnly === true);
+  (input.booksInventory?.candidates ?? []).some(row => row.fixtureOnly === true) || (input.products ?? []).some(row => row.fixtureOnly === true) ||
+  input.marketplaceFeed?.fixtureOnly === true || Array.isArray(marketplaceRows) && marketplaceRows.some(row => row?.fixtureOnly === true) ||
+  input.crossSellPicks?.fixtureOnly === true;
  const records = [], books = [], held = [], seen = new Set();
+ const coffeeTracked = [], coffeeHeld = [];
  const accept = record => {
   const reason = discoveryReason(record, now);
   const key = record.id;
@@ -60,6 +65,9 @@ export async function collectDiscovery(input = {}, {now = Date.now()} = {}) {
  if (input.partnerOffers) {
   const bundle = input.partnerOffers;
   const offers = await runPartnerOffersJob({...bundle, now, http: fixtureHttp(bundle.responses)});
+  fixtureOnly ||= offers.campaignStatusFixtureOnly;
+  for (const row of [...offers.records, ...offers.held]) if (['highlands', 'thecoffeehouse', 'phela'].includes(row.partner)) coffeeTracked.push({merchant: row.partner});
+  coffeeHeld.push(...offers.held.filter(row => ['highlands', 'thecoffeehouse', 'phela'].includes(row.partner)));
   held.push(...offers.held);
   for (const offer of offers.records) {
    if (!['highlands', 'thecoffeehouse', 'phela', 'kimdong'].includes(offer.partner)) continue;
@@ -70,7 +78,8 @@ export async function collectDiscovery(input = {}, {now = Date.now()} = {}) {
     merchant: offer.partner, source_url: source.href, affiliate_url: offer.aff_link,
     partner_channel: {domain: source.hostname.replace(/^www\./, ''), campaignId: campaign.id, campaign: 'APPROVED', publication: 'ALLOWED_WITH_GUARD', link: 'ISSUED_LINK_REQUIRED'},
     observed_at: offer.observed_at, not_before: offer.conservative_time_window.not_before,
-    expires_at: iso(Math.min(sourceTime(offer.conservative_time_window.stop_display_at), sourceTime(offer.observed_at) + 48 * HOUR))});
+    expires_at: iso(Math.min(sourceTime(offer.conservative_time_window.stop_display_at), sourceTime(offer.observed_at) + 48 * HOUR,
+     sourceTime(offer.campaign_checked_at) + 24 * HOUR))});
   }
  }
  // Explicit book category only; never apply a general coupon to every book.
@@ -84,12 +93,18 @@ export async function collectDiscovery(input = {}, {now = Date.now()} = {}) {
    merchant: row.merchant, source_url: row.link, affiliate_url: row.aff_link, observed_at, not_before: window.not_before,
    expires_at: iso(Math.min(sourceTime(window.stop_display_at), sourceTime(observed_at) + 48 * HOUR))});
  }
- for (const row of input.products ?? []) {
-  if (!crossSell.test(row.title || '') || excluded.test(row.title || '')) continue;
-  const base = {...row, bucket: 'cross_sell', product_deal: true};
-  accept(base);
-  if (coffee.test(row.title || '')) accept({...base, id: 'coffee-' + row.id, bucket: 'coffee_offers', expires_at: iso(Math.min(sourceTime(row.expires_at), sourceTime(row.observed_at) + TTL.cross_sell))});
- }
+ const products = input.marketplaceFeed ?? {records: input.products ?? []};
+ const vouchers = coffeeVouchers(products, {now});
+ for (const row of vouchers.records) accept(row);
+ coffeeTracked.push(...vouchers.tracked);
+ coffeeHeld.push(...vouchers.held);
+ held.push(...vouchers.held);
+ const picks = input.crossSellPicks === undefined ? await readCrossSellPicks() : input.crossSellPicks;
+ fixtureOnly ||= picks?.fixtureOnly === true;
+ const crossSell = Object.fromEntries(Object.keys(CROSS_SELL_CONTEXTS).map(context => [context, selectCrossSell(products, context, {now, picks})]));
+ const deals = marketplaceDeals(products, {now});
+ held.push(...deals.held);
+ for (const row of deals.records) if (crossSellCategory(row)) accept(row);
  for (const row of input.manual?.records ?? []) {
   if (!['cinema_dn', 'events_dn'].includes(row.bucket)) { held.push({id: row.id, reason: 'MANUAL_BUCKET_INVALID'}); continue; }
   accept(row);
@@ -108,6 +123,8 @@ export async function collectDiscovery(input = {}, {now = Date.now()} = {}) {
  const publication = fixtureOnly ? 'HELD_FIXTURE' : verified && records.length ? 'READY_TO_PUBLISH' : 'HELD_REDIRECT_NOT_CHECKED';
  return {schema: 'jayt-discovery-v1', item: 'V2-247', mode: 'DRY_RUN', writes: 0, fixtureOnly, publication, records, held,
   buckets: inventoryHealth(records, {now, fixtureOnly, publication}),
+  crossSell: Object.fromEntries(Object.entries(crossSell).map(([context, shelf]) => [context, {status: shelf.status, records: shelf.records}])),
+  coffeeInventory: coffeeInventoryStatus(records, {now, fixtureOnly, publication, tracked: coffeeTracked, held: coffeeHeld}),
   honestyGate: {status: records.length ? 'PASS' : 'NO_DATA'}, affiliateGate: {status: records.length ? 'PASS' : 'NO_DATA', redirectVerification: verified && records.length ? 'WITNESSED' : 'NOT_CHECKED_OFFLINE'}};
 }
 
@@ -138,7 +155,8 @@ export async function runDiscoveryJob({inputFile, statusFile, now = Date.now()} 
   ...await optional(new URL('../state/inbox/books-redirects.json', import.meta.url))};
  const result = await collectDiscovery(input, {now});
  if (statusFile) await writeFile(statusFile, JSON.stringify({schema: result.schema, item: result.item, mode: result.mode, prepared_at: iso(now), fixtureOnly: result.fixtureOnly,
-  publication: result.publication, writes: 0, buckets: result.buckets, honestyGate: result.honestyGate, affiliateGate: result.affiliateGate}, null, 1) + '\n');
+  publication: result.publication, writes: 0, buckets: result.buckets, coffeeInventory: result.coffeeInventory,
+  crossSell: result.crossSell, honestyGate: result.honestyGate, affiliateGate: result.affiliateGate}, null, 1) + '\n');
  return result;
 }
 if (process.argv[1] && import.meta.url === pathToFileURL(process.argv[1]).href) {

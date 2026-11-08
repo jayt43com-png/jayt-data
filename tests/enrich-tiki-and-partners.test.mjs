@@ -5,6 +5,7 @@ import {test} from 'node:test';
 import {fixtureHttp, readFixtureJson} from '../lib/fixture-http.mjs';
 import {enrichTikiPdp, importTikiCsv} from '../scripts/enrich-tiki-pdp.mjs';
 import {runPartnerOffersJob, PARTNER_OFFERS_ENDPOINT} from '../scripts/partner-offers-job.mjs';
+import {campaignWitness} from '../fixtures/coffee-cross-sell.sample.mjs';
 
 globalThis.fetch = () => { throw Error('REAL_NETWORK_FORBIDDEN'); };
 const json = async file => JSON.parse((await readFile(new URL('../' + file, import.meta.url), 'utf8')).replace(/^\uFEFF/, ''));
@@ -177,6 +178,7 @@ test('Samsung Student and Vexere work only with supplied approval/link witnesses
   const link = 'https://' + domain + '/test-only';
   feed.data.push({...feed.data[2], id: 'TEST-' + merchant, merchant, campaign_id: id, domain, link,
    aff_link: 'https://go.isclix.com/deep_link/7056405346456083290/' + id + '?url=' + encodeURIComponent(link)});
+  input.campaignStatus.campaigns.push(campaignWitness(input.campaigns.data.at(-1), link, feed.data.at(-1).aff_link));
  }
  feed.count = feed.data.length;
  const result = await runPartnerOffersJob(options(input));

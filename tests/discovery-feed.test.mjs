@@ -4,6 +4,7 @@ import {readFile} from 'node:fs/promises';
 import {DatabaseSync} from 'node:sqlite';
 import {collectDiscovery, publishDiscovery, runDiscoveryJob} from '../scripts/book-deals-sync.mjs';
 import {discoveryReason, discoveryFetch, inventoryHealth, redirectVerified} from '../src/discovery.js';
+import {sampleMarketplaceFeed} from '../fixtures/coffee-cross-sell.sample.mjs';
 
 globalThis.fetch = () => assert.fail('REAL_NETWORK_FORBIDDEN');
 const now = Date.parse('2026-11-08T03:00:00Z'), observed_at = '2026-11-08T02:00:00Z';
@@ -13,9 +14,10 @@ const aff = url => 'https://go.isclix.com/deep_link/' + publisher + '/4348614231
 const partners = JSON.parse(await readFile(new URL('../fixtures/partner-offers.sample.json', import.meta.url), 'utf8'));
 function product(id = '1', title = 'Ly giữ nhiệt mẫu kiểm thử') {
  const source_url = 'https://tiki.vn/mau-p' + id + '.html?spid=' + id;
- return {id: 'product-' + id, status: 'AVAILABLE', title, merchant: 'tiki', product_id: id, spid: id,
+ return {id: 'product-' + id, status: 'AVAILABLE', title, category: /sạc|cáp/iu.test(title) ? 'Phụ kiện điện thoại' : 'Nhà cửa', merchant: 'tiki', product_id: id, spid: id,
   source_url, affiliate_url: aff(source_url), observed_at, expires_at, price_vnd: 80000, listing_price_vnd: 100000,
-  image_url: 'https://vcdn.tikicdn.com/test.png', in_stock: true};
+  image_url: 'https://vcdn.tikicdn.com/test.png', in_stock: true, source_updated_at: observed_at,
+  priceSource: {provider: 'TIKI_API_V2', source_url, observed_at, source_updated_at: observed_at}};
 }
 function input() {
  const rows = [['sku','name','url','price','discount','image','desc','category']];
@@ -34,11 +36,13 @@ function input() {
  }
  const partnerOffers = structuredClone(partners);
  partnerOffers.campaigns.observed_at = observed_at;
+ for (const row of partnerOffers.campaignStatus.campaigns) row.checked_at = observed_at;
  for (const response of Object.values(partnerOffers.responses)) response.observed_at = observed_at;
+ const marketplaceFeed = sampleMarketplaceFeed();
+ marketplaceFeed.records = marketplaceFeed.records.filter(row => !['shopee-204', 'shopee-205', 'tiki-204'].includes(row.id))
+  .map(row => ({...row, observed_at, source_updated_at: observed_at}));
  return {fixtureOnly: true, tiki: {observed_at, csv: rows.map(row => row.join(',')).join('\n'), products, affiliates},
-  products: [product('101'), product('102', 'Cà phê gói mẫu kiểm thử'), product('103', 'Cà phê văn phòng mẫu kiểm thử'),
-   product('104', 'Sạc dự phòng mẫu kiểm thử'), product('105', 'Đèn đọc sách mẫu kiểm thử'), product('106', 'Củ sạc mẫu kiểm thử'), product('107', 'Cáp 2m mẫu kiểm thử')],
-  partnerOffers};
+  marketplaceFeed, partnerOffers};
 }
 function cinema() {
  return {id: 'cinema-cgv', bucket: 'cinema_dn', status: 'AVAILABLE', title: 'Lối tắt mẫu kiểm thử CGV', kind: 'OFFICIAL_SCHEDULE', cinema: 'cgv',
@@ -65,12 +69,12 @@ function database() {
  return {sqlite, db};
 }
 
-test('dry-run: 35 sample books, five coffee offers and seven cross-sell categories; fixtures cannot publish', async () => {
+test('dry-run: 35 sample books, five coffee offers with e-vouchers and contextual cross-sell; fixtures cannot publish', async () => {
  const result = await collectDiscovery(input(), {now});
  assert.equal(result.held.length, 0, JSON.stringify(result.held));
  assert.equal(result.records.filter(row => row.bucket === 'books').length, 35);
  assert.equal(result.records.filter(row => row.bucket === 'coffee_offers').length, 5);
- assert.equal(result.records.filter(row => row.bucket === 'cross_sell').length, 7);
+ assert.equal(result.records.filter(row => row.bucket === 'cross_sell').length, 9);
  assert.equal(result.records.filter(row => row.bucket === 'book_coupons').length, 1);
  assert.equal(result.publication, 'HELD_FIXTURE');
  assert.equal(result.honestyGate.status, 'PASS');

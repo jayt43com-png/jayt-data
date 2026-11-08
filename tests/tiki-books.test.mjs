@@ -171,7 +171,10 @@ test('discovery bounds 501 and 5,000 fresh books, reserves other groups and bala
   return {...template, id: 'book-tiki-' + spid, product_id: spid, spid, source_url, affiliate_url: affiliate.href,
    go_path: '/go/discovery?id=book-tiki-' + spid};
  };
- const products = Array.from({length: 13}, (_, i) => ({...makeRecord(9000 + i), id: 'other-' + i, title: 'Sạc dự phòng mẫu kiểm thử'}));
+ const crossProduct = i => ({...makeRecord(9000 + i), id: 'other-' + i, title: 'Sạc dự phòng mẫu kiểm thử',
+  category: 'Phụ kiện điện thoại', source_updated_at: template.confirmed_at,
+  priceSource: {provider: 'TIKI_API_V2', observed_at: template.confirmed_at, source_updated_at: template.confirmed_at}});
+ const products = Array.from({length: 13}, (_, i) => crossProduct(i));
  for (const size of [501, 5000]) {
   const candidates = Array.from({length: size}, (_, i) => makeRecord(i));
   const booksCurated = Object.fromEntries(candidates.map((row, i) => [row.spid, {need: BOOK_NEEDS[Math.floor(i * 5 / size)]}]));
@@ -199,7 +202,7 @@ test('discovery bounds 501 and 5,000 fresh books, reserves other groups and bala
  assert.deepEqual(BOOK_NEEDS.map(need => result.records.filter(row => row.editorial.need === need).length), [1, 0, 0, 0, 499]);
  assert.ok(!result.records.some(row => row.id === invalid.id));
  assert.ok(result.held.some(row => row.reason === 'DUPLICATE_RECORD'));
- const full = Array.from({length: 500}, (_, i) => ({...makeRecord(9000 + i), id: 'other-' + i, title: 'Sạc dự phòng mẫu kiểm thử'}));
+ const full = Array.from({length: 500}, (_, i) => crossProduct(i));
  const otherOnly = await collectDiscovery({booksInventory: {fixtureOnly: true, candidates}, products: full}, {now});
  assert.equal(otherOnly.records.length, 500);
  assert.ok(otherOnly.records.every(row => row.bucket === 'cross_sell'));

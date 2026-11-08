@@ -3,6 +3,7 @@ import {guardRecord} from '../lib/truth-and-affiliate-guard.mjs';
 import {https, freshTime} from '../lib/importers/shopee-csv-importer.mjs';
 import {readFixtureJson, plain, offlineResult, fixtureCli} from '../lib/fixture-http.mjs';
 import {windowFor} from '../src/normalize.js';
+import {readCampaignStatus, campaignStatusReason} from '../lib/partner-campaign-status.mjs';
 
 export const PARTNER_OFFERS_ENDPOINT = 'https://api.accesstrade.vn/v1/offers_informations/coupon?limit=50&page=1&is_next_day_coupon=false';
 // Names identify approved campaign witnesses; never guess campaign IDs or deeplinks.
@@ -15,7 +16,7 @@ export const PARTNERS = [
  {key: 'vexere', name: 'Vexere', match: /vexere/i, category: 'Đi lại'}
 ];
 
-function parseOffer(row, campaigns, observed_at, now) {
+function parseOffer(row, campaigns, observed_at, now, campaignStatus) {
  const campaign = campaigns.find(c => c.id === row.campaign_id && c.merchant === row.merchant && c.approval === 'successful' && String(c.status) === '1');
  const partner = campaign && PARTNERS.find(p => p.match.test(campaign.name));
  if (!partner) throw Error('APPROVED_PARTNER_CAMPAIGN_MISSING');
@@ -30,6 +31,8 @@ function parseOffer(row, campaigns, observed_at, now) {
  const guard = guardRecord({merchant: partner.key, source_url: source.href, aff_link: row.aff_link, publicLinks: {source: row.aff_link}},
   {now, config: {...permissions, channels: {[partner.key]: channel}}});
  if (guard.status !== 'AVAILABLE') throw Error('AFFILIATE_INVALID');
+ const campaignReason = campaignStatusReason(campaignStatus, campaign, row.domain, {now, fixtureOnly: true});
+ if (campaignReason) throw Error(campaignReason);
  const codes = (Array.isArray(row.coupons) ? row.coupons : []).map(c => c?.coupon_code).filter(code => typeof code === 'string' && /^[A-Za-z0-9_-]{2,100}$/.test(code));
  // Hours/locations are source text, never inferred from brand-wide opening hours.
  // The adapter's optional structured applicability must retain the same source terms.
@@ -43,12 +46,14 @@ function parseOffer(row, campaigns, observed_at, now) {
   provider_start_time: row.start_date || row.start_time || null, provider_end_time: row.end_date || row.end_time || null, conservative_time_window: timeWindow,
   aff_link: row.aff_link, sourceUrl: row.aff_link, publicLinks: {source: row.aff_link}, observed_at,
   provenance: {provider: 'ACCESSTRADE', source_url: source.href, endpoint: PARTNER_OFFERS_ENDPOINT, campaign_id: campaign.id, merchant: row.merchant},
+  campaign_checked_at: campaignStatus.campaigns.find(c => c.campaign === campaign.id && c.merchant === campaign.merchant).checked_at,
   affiliateVerification: 'STRUCTURE_ONLY_REDIRECT_NOT_CHECKED'};
 }
 
-export async function runPartnerOffersJob({http, campaigns, now = Date.now()} = {}) {
+export async function runPartnerOffersJob({http, campaigns, campaignStatus, now = Date.now()} = {}) {
  if (!Number.isFinite(now)) throw Error('PARTNER_CLOCK_INVALID');
  if (http?.fixtureOnly !== true) throw Error('MOCK_HTTP_REQUIRED');
+ const gate = campaignStatus === undefined ? await readCampaignStatus() : campaignStatus;
  const {data, observed_at} = await readFixtureJson(http, PARTNER_OFFERS_ENDPOINT, now);
  if (!Array.isArray(data?.data) || data.data.length > 50 || data.success === false) throw Error('PARTNER_FEED_INVALID');
  const records = [], held = [], seen = new Set();
@@ -58,14 +63,16 @@ export async function runPartnerOffersJob({http, campaigns, now = Date.now()} = 
    if (!row || typeof row.id !== 'string' || !row.id.trim()) throw Error('OFFER_ID_INVALID');
    const key = row.merchant + ':' + row.id;
    if (seen.has(key)) throw Error('DUPLICATE_OFFER');
-   seen.add(key); records.push(parseOffer(row, approved, observed_at, now));
+   seen.add(key); records.push(parseOffer(row, approved, observed_at, now, gate));
   } catch (error) {
-   held.push({row: index + 1, reason: /^(?:APPROVED_PARTNER_CAMPAIGN_MISSING|OFFER_\w+|AFFILIATE_INVALID|CAFE_HOURS_OR_LOCATIONS_MISSING|DUPLICATE_OFFER)$/.test(error.message) ? error.message : 'PARTNER_PARSE_FAILED'});
+   held.push({row: index + 1, partner: PARTNERS.find(p => p.match.test(campaigns?.data?.find(c => c.id === row?.campaign_id)?.name || ''))?.key,
+    reason: /^(?:CAMPAIGN_[A-Z_]+|APPROVED_PARTNER_CAMPAIGN_MISSING|OFFER_\w+|AFFILIATE_INVALID|CAFE_HOURS_OR_LOCATIONS_MISSING|DUPLICATE_OFFER)$/.test(error.message) ? error.message : 'PARTNER_PARSE_FAILED'});
   }
  }
  const availability = PARTNERS.map(partner => ({partner: partner.key, status: records.some(r => r.partner === partner.key) ? 'AVAILABLE_OFFLINE' : 'MISSING',
   reason: records.some(r => r.partner === partner.key) ? null : 'NO_VERIFIED_OFFER_IN_FIXTURE'}));
- return {...offlineResult('partner-offers', records, held), availability, complete: Number.isSafeInteger(data.count) && data.count === data.data.length};
+ return {...offlineResult('partner-offers', records, held), availability, campaignStatusFixtureOnly: gate?.fixtureOnly === true,
+  complete: Number.isSafeInteger(data.count) && data.count === data.data.length};
 }
 
 await fixtureCli(import.meta.url, runPartnerOffersJob);

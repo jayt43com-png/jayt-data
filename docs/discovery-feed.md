@@ -20,9 +20,19 @@ sản phẩm. Hạn là giá xác nhận +72 giờ, không dùng giờ chạy đ
 có `approved:true`, cùng hợp đồng tệp biên tập của V2-254.
 
 `partnerOffers` dùng hợp đồng của `fixtures/partner-offers.sample.json`:
-bản chụp chiến dịch đã duyệt và phản hồi Coupon API. Luồng gọi lại bộ kiểm
+bản chụp chiến dịch đã duyệt, `campaignStatus` và phản hồi Coupon API. Luồng gọi lại bộ kiểm
 `partner-offers-job`, lấy Highlands và The Coffee House cho cà phê, Kim Đồng
 cho mã sách. Điều kiện giờ/cửa hàng phải có trong nguồn. Không chạy job thật.
+Từ V2-256, job mặc định đọc `state/partners/at-campaign-status.json` do người
+vận hành cung cấp; thiếu/hỏng tệp thì giữ lại ưu đãi, không dùng mẫu thay thế.
+Schema nằm ở `config/at-campaign-status.schema.json`; ví dụ **giả lập** nằm
+trong `campaignStatus` của fixture trên. Mỗi campaign có `campaign` (ID chuỗi),
+`merchant`, `domain`, `status`, `checked_at`, `source_url`, `sample_link`,
+`redirect`. Chỉ `approved` mới qua cổng; ngày kiểm phải mới dưới 24 giờ.
+`redirect` phải chứa chuỗi chuyển hướng liên tục, kết thúc HTTP 2xx ở đúng
+trang đối tác với mã theo dõi theo bộ kiểm hiện có. Duyệt API hoặc link đúng
+cấu trúc chưa đủ. Hạn hiển thị đối tác không vượt ngày kiểm cổng +24 giờ.
+Link mẫu không thay bằng chứng kiểm đích của từng ưu đãi lúc công bố.
 `bookCoupons` là `{observed_at, data:[dòng Coupon API]}`; mỗi dòng cần category
 Sách/Books rõ ràng, merchant theo config, campaign_id đã duyệt, status=1,
 start_date/end_date có múi giờ (hoặc thời gian civil bảo thủ như adapter cũ),
@@ -31,9 +41,41 @@ link, aff_link, content và coupons[].coupon_code. Không đếm mã là đầu 
 `products` là mảng SKU từ adapter feed đã chuẩn hóa: `id`, `status:AVAILABLE`,
 `title`, `merchant`, `product_id`, `spid` nếu Tiki, `source_url`, `affiliate_url`,
 `observed_at`, `expires_at`, `price_vnd`, `listing_price_vnd`, `image_url`,
-`in_stock:true`. LazAffiliate cần thêm `affiliateEvidence` theo guard hiện có.
-Chỉ lấy ly/bình giữ nhiệt, cà phê gói/văn phòng, sạc dự phòng, đèn đọc sách,
-củ sạc và cáp giảm từ 20%. Các món cà phê cũng được chiếu vào kho cà phê.
+`in_stock:true`, `category`, `source_updated_at`, `priceSource.provider`.
+LazAffiliate cần thêm `affiliateEvidence` theo guard hiện có; Lazada AT giữ
+cổng chờ duyệt. `marketplaceFeed` là nguồn thay thế cho mảng này, nhận
+`{records:[SKU chuẩn hóa]}` hoặc bản chụp AT `{provider, endpoint, observed_at,
+data:[dòng gốc]}` với `url,aff_link,name,cate,price,discount,update_time,image,
+inventory_status:available`. `price` là giá niêm yết, `discount` là giá bán.
+Không dùng giờ chạy thay giờ cập nhật; giá phải giảm ít nhất 20%, nguồn mới
+dưới 72 giờ, có ảnh và bằng chứng còn hàng. Không suy giá từ mức giảm quảng cáo.
+
+Kho cà phê chỉ bổ sung **e-voucher đồ uống**, nhận dạng đồng thời qua tên và
+danh mục nguồn. Cần `terms`/`desc` và hạn đổi voucher thật ở
+`provider_end_time`/`end_date`/`provider_expires_at`; `expires_at` làm mới giá
+không thay hạn đổi voucher. Ly giữ nhiệt và cà phê gói không tính vào kho này.
+Không có năm ứng viên hợp lệ thì JSON ghi thiếu, không tạo thêm ưu đãi.
+
+`lib/cross-sell.mjs` trả tối đa ba món theo ngữ cảnh: `cinema_dn`, `events_dn`
+lấy sạc dự phòng/quạt mini/áo mưa gọn; `coffee_work` lấy cáp 2m/củ sạc/ly giữ
+nhiệt; `books` lấy đèn đọc. Ưu tiên đa sàn rồi đa danh mục; thiếu hai món hoặc
+hai sàn thì ghi `INSUFFICIENT_VERIFIED_DEALS` và giữ những món đúng đang có.
+Tệp tùy chọn `state/editorial/cross-sell-picks.json` có cấu trúc
+`{"schema":"jayt-cross-sell-picks-v1","contexts":{"coffee_work":[{"merchant":"shopee","sku":"SKU đã chọn"}]}}`.
+Thứ tự biên tập chỉ ưu tiên trong ứng viên đã qua cổng; không cứu giá cũ,
+link sai hoặc món sai ngữ cảnh. SKU phải kèm sàn để không nhầm giữa các sàn.
+
+Kết quả `collectDiscovery` và JSON `--status-file` có `coffeeInventory`
+(`fresh_count`, `total_count`, `by_source` với số tươi/tổng, trạng thái thiếu)
+và `crossSell` theo ngữ cảnh. Thẻ công khai dùng `/go/discovery?id=...` cho cả
+hành động và nguồn; URL sàn thô chỉ nằm trong ứng viên nội bộ. Mẫu luôn chặn
+công bố, kể cả khi chỉ có cờ mẫu trong tệp kiểm cổng hoặc tệp biên tập.
+Các lệnh kiểm V2-256 hoàn toàn cục bộ:
+
+```powershell
+node --test tests/coffee-cross-sell.test.mjs tests/enrich-tiki-and-partners.test.mjs tests/discovery-feed.test.mjs tests/truth-and-affiliate-guard.test.mjs
+node scripts/partner-offers-job.mjs --fixture fixtures/partner-offers.sample.json
+```
 
 Flash và Tổng Điều Hành thêm bản ghi vào `manual.records` (hoặc file mặc định).
 Trường chung: `id` duy nhất, `bucket:cinema_dn|events_dn`, `status:AVAILABLE`,
