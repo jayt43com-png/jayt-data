@@ -3,12 +3,15 @@ import {pathToFileURL} from 'node:url';
 import {packageCatalog} from '../lib/pdp-packager.mjs';
 import {matchCanonicalProducts} from '../lib/canonical-matcher.mjs';
 import {sourceTime} from '../lib/data-window.mjs';
+import {validatePriceHonesty} from '../lib/decide.mjs';
 
 const platforms = ['shopee', 'tiktokshop', 'lazada', 'tiki', 'cellphones'];
 const need = (condition, reason) => { if (!condition) throw Error(reason); };
 // Schema checks for the additive pricing fields on the existing jayt-pdp-v1 contract.
 export function validatePricePayload(payload) {
  need(payload?.schema === 'jayt-pdp-v1' && Array.isArray(payload.finalPriceTable) && payload.crossPlatform, 'PDP_PRICE_SCHEMA_INVALID');
+ for (const offer of payload.comparison || []) validatePriceHonesty(offer);
+ validatePriceHonesty(payload.offer);
  const table = payload.finalPriceTable, cross = payload.crossPlatform;
  const nonnegative = value => Number.isSafeInteger(value) && value >= 0;
  for (const row of table) {
@@ -51,7 +54,9 @@ export function collectFinalPrices(input = {}, options = {}) {
  need(Array.isArray(coupons), 'FINAL_PRICE_COUPONS_INVALID');
  const normalizedCoupons = coupons.map(coupon => ({...coupon, fixtureOnly: input.fixtureOnly === true ||
   couponBatch?.fixtureOnly === true || coupon.fixtureOnly === true}));
- const result = packageCatalog(records, {...options, now, coupons: normalizedCoupons});
+ const result = packageCatalog(records, {...options, now, coupons: normalizedCoupons,
+  priceObservations: options.priceObservations ?? input.priceObservations ?? [],
+  minObservations: options.minObservations ?? input.minObservations});
  for (const record of result.records) validatePricePayload(JSON.parse(record.pdp_payload_json));
  const groups = matchCanonicalProducts(result.records).map(group => ({canonical_group_key: group.canonical_group_key,
   ...JSON.parse(group.records[0].pdp_payload_json).crossPlatform,

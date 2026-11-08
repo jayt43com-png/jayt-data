@@ -29,7 +29,7 @@ function offer(platform = 'shopee', kind = 'deal', now = NOW, suffix = '') {
    ...(platform === 'lazada' ? {member_id: config.memberId} : {publisher_id: permissions.publisherId}),
    tracking: {parameter: 'test_tracking', value: 'synthetic-only'}},
   ...(kind === 'deal' ? {price_vnd: 60000, variant_key: 'same-variant', seller_key: 'same-seller', listing_price_vnd: 100000,
-   discountEvidence: {listingPrice: 100000, observedPrice: 60000, source_url: source, observed_at: iso(now - HOUR)}} :
+   discountEvidence: {source_kind: 'API', listingPrice: 100000, observedPrice: 60000, source_url: source, observed_at: iso(now - HOUR)}} :
    {code: 'TEST_ONLY' + suffix, description: 'Mẫu: đơn từ 100.000đ, xem điều kiện nguồn.', minimum_spend: 100000, discount_value: 20000})};
 }
 const snapshot = now => ({deals: PICK_PLATFORMS.map(p => offer(p, 'deal', now)), coupons: PICK_PLATFORMS.map(p => offer(p, 'coupon', now))});
