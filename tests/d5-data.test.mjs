@@ -61,7 +61,6 @@ test('each invalid code is held independently without discarding valid neighbour
   [{discount_percentage: 101}, 'BENEFIT_INVALID'], [{discount_value: -1}, 'BENEFIT_INVALID'],
   [{discount_value: 10.5}, 'BENEFIT_INVALID'], [{minimum_spend: '10K'}, 'BENEFIT_INVALID'],
   [{max_value: 1000}, 'BENEFIT_INVALID'], [{discount_value: 1000000001}, 'BENEFIT_INVALID'],
-  [{discount_value: 100001, minimum_spend: 100000}, 'DISCOUNT_EXCEEDS_MINIMUM'],
   [{discount_percentage: 'Infinity'}, 'BENEFIT_INVALID'],
   [{start_time: '2026/11/08 00:00'}, 'NOT_STARTED'],
   [{start_time: '2026/11/09 00:00'}, 'TIME_WINDOW_INVALID'],
@@ -81,6 +80,14 @@ test('each invalid code is held independently without discarding valid neighbour
   assert.equal(result.records.length, 1, JSON.stringify(patch));
   assert.equal(result.held[0].reason, reason, JSON.stringify(patch));
  }
+});
+
+test('discount above the minimum spend remains valid for a larger order', () => {
+ const result = coupon(patched({discount_value: 150000, minimum_spend: 100000}));
+ assert.equal(result.records.length, 1);
+ assert.deepEqual(result.held, []);
+ assert.equal(result.records[0].discount_value, 150000);
+ assert.equal(result.records[0].minimum_spend, 100000);
 });
 
 test('all affiliate ownership/destination checks include public source links', () => {
