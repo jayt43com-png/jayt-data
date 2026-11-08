@@ -20,10 +20,14 @@ function extract(snapshot) {
  if (raw.startsWith('{')) return JSON.parse(raw).items ?? [];
  // Only visible text with an explicit price applicability range is automatic.
  // A page update date or a year alone cannot establish current ticket pricing.
- const text = raw.replace(/<(script|style)\b[^>]*>[\s\S]*?<\/\1>/gi, '').replace(/<[^>]*>/g, ' ').replace(/&nbsp;|&#160;/g, ' ');
- const range = text.match(/áp dụng từ\s+(\d{4}-\d{2}-\d{2})\s+đến\s+(\d{4}-\d{2}-\d{2})/iu);
+ const text = raw.replace(/<(script|style)\b[^>]*>[\s\S]*?<\/\1>/gi, '')
+  .replace(/<\/?(?:p|div|li|tr|td|th|section|article|h[1-6]|br)\b[^>]*>/gi, '\n')
+  .replace(/<[^>]*>/g, ' ').replace(/&nbsp;|&#160;/g, ' ');
  const price = text.match(/(?:giá vé|giá)\s*:?\s*(\d{1,3}(?:[.,]\d{3})+|\d+)\s*(?:đồng|VND|₫)/iu);
  if (!price) return [];
+ // The range must immediately qualify this price, inside the same text block.
+ // Historical context or another offer between them requires manual review.
+ const range = text.slice(price.index + price[0].length).match(/^[^\S\r\n]*[;,]?[^\S\r\n]*áp dụng từ[^\S\r\n]+(\d{4}-\d{2}-\d{2})[^\S\r\n]+đến[^\S\r\n]+(\d{4}-\d{2}-\d{2})/iu);
  return [{name: snapshot.name, price: Number(price[1].replace(/[.,]/g, '')), currency: 'VND', unit: 'vé',
   valid_from: range ? range[1] + 'T00:00:00+07:00' : null,
   valid_until: range ? range[2] + 'T23:59:59+07:00' : null}];
@@ -61,6 +65,18 @@ export function collectVenueSources(input = {}, {now = Date.now()} = {}) {
   publication: fixtureOnly ? 'HELD_FIXTURE' : 'HELD_NO_CUSTOMER_LINKS'};
 }
 
+export function renderVenueReport(result) {
+ const manual = result.venues.filter(venue => venue.status === 'NEEDS_MANUAL');
+ return ['# V2-249 · Kiểm nguồn rạp và quán Đà Nẵng', '',
+  'GIẢ ĐỊNH: fixture chỉ kiểm hợp đồng dữ liệu, không chứng minh giá thật. Cần nạp nguồn thật trên HOST; không gọi mạng hoặc ghi D1 trong sandbox.', '',
+  'Các mục NEEDS_MANUAL:', '',
+  ...manual.map(venue => `- ${venue.name} (${venue.id}): ${venue.missing ?? venue.reason ?? venue.facts?.filter(fact => fact.status === 'NEEDS_MANUAL').map(fact => fact.reason).join(', ') ?? 'Cần kiểm tay'}. Nguồn: ${venue.source_url ?? 'NEEDS_DATA: thiếu URL chính thức'}.`),
+  ...(!manual.length ? ['- Không có mục NEEDS_MANUAL trong đầu vào này.'] : []), '',
+  ...(result.needs_data ?? []).map(need => `- NEEDS_DATA: ${need}`), '',
+  'Chỉ nhận giá text khi khoảng áp dụng nằm ngay sau giá trong cùng khối nội dung; không ghép thời hạn của ưu đãi khác. Thiếu liên hệ rõ ràng: NEEDS_MANUAL, giá null. Quá 7 ngày: STALE, ẩn giá.',
+  'URL nguồn chỉ dùng kiểm chứng nội bộ; chưa tạo hành động sang đối tác cho khách.', ''].join('\n');
+}
+
 // HOST opt-in only. Redirects are refused so the allowlist applies to every request.
 export async function fetchVenueSources(input, {http = globalThis.fetch, now = Date.now()} = {}) {
  const sources = [];
@@ -82,6 +98,7 @@ if (process.argv[1] && import.meta.url === pathToFileURL(process.argv[1]).href) 
   const input = JSON.parse(await readFile(file, 'utf8'));
   const result = fetchLive ? await fetchVenueSources(input) : collectVenueSources(input);
   await writeFile('state/V2-249.status.json', JSON.stringify(result, null, 1) + '\n');
+  await writeFile('state/V2-249.report.md', renderVenueReport(result));
   process.stdout.write(JSON.stringify({venues: result.venues.length, records: result.records.length, publication: result.publication}) + '\n');
  } catch { process.stderr.write('VENUE_SOURCE_JOB_FAILED\n'); process.exitCode = 1; }
 }

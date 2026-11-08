@@ -1,6 +1,6 @@
 import assert from 'node:assert/strict';
 import {test} from 'node:test';
-import {collectVenueSources, fetchVenueSources} from '../scripts/venue-source-job.mjs';
+import {collectVenueSources, fetchVenueSources, renderVenueReport} from '../scripts/venue-source-job.mjs';
 import {guardVenueFact} from '../lib/truth-and-affiliate-guard.mjs';
 import {collectFeedJobs} from '../scripts/feed-jobs.mjs';
 import {sample, now, fact} from '../fixtures/venue-source.sample.mjs';
@@ -25,6 +25,40 @@ test('review finding: structured menu price preserves the dish name', () => {
  assert.equal(collect(input).records[0].name, 'Cà phê sữa (mẫu)');
  assert.equal(collect(input).records[0].price, 35000);
 });
+test('review finding: another offer cannot supply a ticket price applicability range', () => {
+ for (const body of [
+  '<p>CGV Vincom Đà Nẵng giá vé 55.000 đồng năm 2020</p><p>Ưu đãi bỏng nước áp dụng từ 2026-11-01 đến 2026-11-30</p>',
+  '<p>Giá vé 55.000 đồng</p><p>áp dụng từ 2026-11-01 đến 2026-11-30</p>',
+  '<p>Giá vé 55.000 đồng năm 2020; ưu đãi khác áp dụng từ 2026-11-01 đến 2026-11-30</p>',
+  '<p>Giá vé 55.000 đồng; ưu đãi bỏng nước áp dụng từ 2026-11-01 đến 2026-11-30</p>'
+ ]) {
+  const result = collect(sample(body));
+  assert.equal(result.records.length, 0);
+  assert.equal(result.venues[0].status, 'NEEDS_MANUAL');
+  assert.equal(result.venues[0].facts[0].price, null);
+  assert.equal(result.venues[0].facts[0].reason, 'APPLICABILITY_UNKNOWN');
+ }
+});
+
+test('inline markup preserves the range belonging to the same price', () => {
+ const result = collect(sample('<p>Giá vé <strong>55.000 đồng</strong>; áp dụng từ <b>2026-11-01</b> đến 2026-11-30</p>'));
+ assert.equal(result.records[0].price, 55000);
+});
+
+test('manual report lists held venues, source URLs and missing real data', () => {
+ const result = collect(sample('<img src="u22.jpg">'));
+ result.status = 'NEEDS_DATA';
+ result.needs_data = ['Nạp snapshot thật trên HOST'];
+ const report = renderVenueReport(result);
+ assert.ok(report.includes('NEEDS_MANUAL'));
+ assert.ok(report.includes(result.venues[0].name));
+ assert.ok(report.includes(result.venues[0].source_url));
+ assert.ok(report.includes('IMAGE_PRICE_OR_TEXT_MISSING'));
+ assert.ok(report.includes('NEEDS_DATA: Nạp snapshot thật trên HOST'));
+ assert.ok(report.includes('GIẢ ĐỊNH'));
+ assert.ok(!report.includes('55000'));
+});
+
 test('image-only page has no published price', () => {
  const result = collect(sample('<img src="u22.jpg" alt="Giá vé 55.000 đồng">'));
  assert.equal(result.venues[0].status, 'NEEDS_MANUAL');
