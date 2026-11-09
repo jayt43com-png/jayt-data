@@ -93,8 +93,16 @@ export async function resolverFetch(request, env = {}, {now = Date.now(), bundle
      });
      const issued = witness ? {status: 'READY', aff_link: witness.aff_link, affiliateEvidence: witness.affiliateEvidence} :
       await factory.create(target.url, target.platform);
-     if (issued.status !== 'READY') return json({status: 'HELD', error: issued.reason, ...target, url: undefined,
-      goPath: null, ...coupons, message: 'Xem mã theo sàn'}, 422);
+     if (issued.status !== 'READY') {
+      // A verified coupon route remains useful without authority for this exact product.
+      // Name its destination explicitly rather than claiming a product deep link.
+      if (['MISSING_LINK_TEMPLATE', 'CAMPAIGN_NOT_APPROVED'].includes(issued.reason) && coupons.primaryCoupon)
+       return json({status: 'COUPONS_ONLY', couponStatus: coupons.backupCoupons.length ? 'READY' : 'PRIMARY_ONLY',
+        platform: target.platform, itemId: target.itemId, shopId: target.shopId, priceVnd: null,
+        purchaseTarget: 'PLATFORM_OFFERS', goPath: coupons.primaryCoupon.goPath, ...coupons, message: 'Xem ưu đãi cùng sàn'});
+      return json({status: 'HELD', error: issued.reason, ...target, url: undefined,
+       goPath: null, ...coupons, message: 'Xem mã theo sàn'}, 422);
+     }
      const report = await verifyAffiliate(target, issued.aff_link, {fetchImpl, signal: controller.signal, now, fixtureOnly, affiliateEvidence: issued.affiliateEvidence});
      entry = {platform: target.platform, destination_url: target.url, aff_link: issued.aff_link, affiliateEvidence: issued.affiliateEvidence,
       status: 'verified', fixtureOnly, redirect_report: report};
@@ -109,7 +117,7 @@ export async function resolverFetch(request, env = {}, {now = Date.now(), bundle
    }
    return json({status: coupons.primaryCoupon && coupons.backupCoupons.length ? 'READY' : 'PURCHASE_ONLY',
     couponStatus: coupons.primaryCoupon ? coupons.backupCoupons.length ? 'READY' : 'PRIMARY_ONLY' : 'SOURCE_REFRESH_REQUIRED', platform: target.platform, itemId: target.itemId, shopId: target.shopId,
-    goPath, priceVnd: product?.price_vnd ?? null, ...coupons, message: 'Mua tại sàn · Xem điều kiện mã'});
+    goPath, purchaseTarget: 'PRODUCT', priceVnd: product?.price_vnd ?? null, ...coupons, message: 'Mua tại sàn · Xem điều kiện mã'});
   } catch (error) {
    const code = /^[A-Z_]{3,60}$/.test(error?.message ?? '') ? error.message : 'RESOLVER_UNAVAILABLE';
    return unavailable(code, controller.signal.aborted ? 504 : 422);

@@ -59,9 +59,15 @@ export function buildResolverBundle(input, optimized, {now, fixtureOnly = false}
  const links = registry.filter(link =>
   entertainmentAction(link.destination_url, {links: registry, now, fixtureOnly}).href === link.goPath);
  const catalog = input.catalog ? selectorInput(input.catalog).records : [];
+ // A published feed can supply an exact issued URL, never a template for other products.
+ const issued = [...catalog, ...coupons].filter(row => !marked(row) || fixtureOnly).filter(row =>
+  guardRecord(row, {now}).status === 'AVAILABLE' && time(row.observed_at) <= now &&
+  now - time(row.observed_at) < 72 * HOUR && time(row.expires_at) > now).map(row => ({
+   url: destination(row), aff_link: affiliate(row), affiliateEvidence: row.affiliateEvidence,
+   verified: true, source: row.source_url ?? destination(row), fixtureOnly: marked(row)}));
  return {fixtureOnly, catalog, coupons, links,
   templates: input.deeplinks?.templates ?? input.resolverConfig?.templates ?? input.templates ?? {},
-  issuedLinks: input.deeplinks?.issuedLinks ?? input.resolverConfig?.issuedLinks ?? input.issuedLinks ?? []};
+  issuedLinks: [...(input.deeplinks?.issuedLinks ?? input.resolverConfig?.issuedLinks ?? input.issuedLinks ?? []), ...issued]};
 }
 
 export function buildSnapshot(input = {}, {now = Date.now(), allowFixtures = false} = {}) {

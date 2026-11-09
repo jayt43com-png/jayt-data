@@ -92,6 +92,58 @@ test('private registry excludes expired, dead and mismatched coupon receipts', (
  }
 });
 
+test('snapshot feed issues only its exact supplied affiliate URL, without deriving a template', async () => {
+ const sample = hostSample(), url = sample.products.shopee;
+ const aff_link = [...sample.redirects.keys()].find(value => value.includes(encodeURIComponent(url)));
+ const row = {id: 'feed-product', platform: 'shopee', product_url: url, source_url: url, aff_link,
+  observed_at: new Date(now - 1000).toISOString(), expires_at: new Date(now + 3600000).toISOString()};
+ const bundle = buildResolverBundle({catalog: {records: [row]}}, {coupons: []}, {now});
+ assert.deepEqual(bundle.templates, {});
+ assert.equal(bundle.issuedLinks.length, 1);
+ assert.equal(bundle.issuedLinks[0].aff_link, aff_link);
+ const result = await resolveProduct(url, {bundle, now, fetchImpl: sample.fetchImpl});
+ assert.equal(result.entry.aff_link, aff_link);
+ assert.equal(result.status, 'PURCHASE_ONLY');
+ const other = url.replace('987654321', '111111111');
+ sample.finals.set(other, '<html>Product</html>');
+ await assert.rejects(resolveProduct(other, {bundle, now, fetchImpl: sample.fetchImpl}), /MISSING_LINK_TEMPLATE/);
+ for (const change of [{expires_at: new Date(now).toISOString()}, {observed_at: new Date(now + 1).toISOString()},
+  {fixtureOnly: true}, {aff_link: 'https://evil.invalid/'}]) {
+  assert.equal(buildResolverBundle({catalog: {records: [{...row, ...change}]}}, {coupons: []}, {now}).issuedLinks.length, 0);
+ }
+});
+
+test('missing issuance authority uses served verified same-platform offers without claiming a product link', async () => {
+ const sample = hostSample(), dir = await mkdtemp(join(tmpdir(), 'jayt-resolver-fallback-'));
+ const db = await database(sample), writes = [];
+ try {
+  await runBuildSnapshot({input: {feeds: {coupons: sample.bundle.coupons}, links: sample.bundle.links}, now, root: dir,
+   outputFile: join(dir, 'snapshot.json'), routesFile: join(dir, 'routes.json'), publish: async (...args) => writes.push(args)});
+  const payload = JSON.parse(writes.find(([sql]) => sql === SNAPSHOT_WRITE)[1][1]);
+  db.sql.prepare(SNAPSHOT_WRITE).run(new Date(now).toISOString(), JSON.stringify(payload));
+  for (const [platform, url] of Object.entries(sample.products)) {
+   const response = await productionResolverFetch(request(url), {JAYT_DATA_DB: db}, {now, fetchImpl: sample.fetchImpl});
+   assert.equal(response.status, 200, await response.clone().text());
+   const result = await response.json();
+   assert.equal(result.platform, platform);
+   assert.equal(result.status, 'COUPONS_ONLY');
+   assert.equal(result.purchaseTarget, 'PLATFORM_OFFERS');
+   assert.equal(result.priceVnd, null);
+   assert.equal(result.goPath, result.primaryCoupon.goPath);
+   assert.equal(result.backupCoupons.length, 2);
+   assert.ok(copyGate(result.message));
+   const go = await snapshotFetch(new Request('https://jayt.local' + result.goPath), {db, now});
+   assert.equal(go.status, 302);
+   assert.equal(go.headers.get('location'), sample.bundle.links.find(link => link.goPath === result.goPath).aff_link);
+  }
+  payload.resolver.coupons = [];
+  db.sql.prepare(SNAPSHOT_WRITE).run(new Date(now).toISOString(), JSON.stringify(payload));
+  const held = await productionResolverFetch(request(sample.products.shopee), {JAYT_DATA_DB: db}, {now, fetchImpl: sample.fetchImpl});
+  assert.equal(held.status, 422);
+  assert.equal((await held.json()).goPath, null);
+ } finally { db.sql.close(); await rm(dir, {recursive: true, force: true}); }
+});
+
 test('unknown price uses verified conditions without assuming a different basket per code', () => {
  const sample = resolverSample(), product = identifyProduct(sample.products.shopee);
  const rows = sample.bundle.coupons.filter(row => row.platform === 'shopee');
@@ -248,7 +300,12 @@ test('product-shaped URLs follow every redirect before choosing the final identi
   assert.deepEqual(product, identifyProduct(final), platform);
   assert.notEqual(product.itemId, identifyProduct(start).itemId, platform);
  }
- for (const status of [401, 403, 404, 500]) {
+ for (const status of [401, 403, 429]) {
+  assert.deepEqual(await expandProduct(sample.products.tiki, {
+   fetchImpl: async () => new Response(null, {status})
+  }), identifyProduct(sample.products.tiki));
+ }
+ for (const status of [404, 500]) {
   await assert.rejects(expandProduct(sample.products.tiki, {
    fetchImpl: async () => new Response(null, {status})
   }), /PRODUCT_REDIRECT_REQUIRED/);
@@ -686,7 +743,9 @@ test('production API follows product-shaped redirects before matching purchase l
   assert.ok(calls.every(url => url === first || url === final));
  }
  sample.responses.set(final, {status: 403});
- assert.equal((await resolverFetch(req(first), {}, {...options(sample), fetchImpl})).status, 422);
+ const blocked = await resolverFetch(req(first), {}, {...options(sample), fetchImpl});
+ assert.equal(blocked.status, 200);
+ assert.equal((await blocked.json()).itemId, '2');
 });
 
 test('no fixture leakage, expired codes, duplicate backups, or unverified tracking; missing inventory is explicit', async () => {
@@ -700,7 +759,11 @@ test('no fixture leakage, expired codes, duplicate backups, or unverified tracki
  shelf.items = []; shelf.status = 'EMPTY'; shelf.emptyReason = 'Đang chọn món đáng tiền';
  broken.bundle.routes[0].redirect_report.results[0].final_url = broken.bundle.routes[0].destination_url;
  const held = await resolverFetch(req(broken.cases[0].input), {}, options(broken));
- assert.equal(held.status, 422); assert.equal((await held.json()).goPath, null);
+ assert.equal(held.status, 200);
+ const fallback = await held.json();
+ assert.equal(fallback.status, 'COUPONS_ONLY');
+ assert.equal(fallback.purchaseTarget, 'PLATFORM_OFFERS');
+ assert.equal(fallback.goPath, fallback.primaryCoupon.goPath);
  const absent = resolverSample(); absent.bundle.resolver.coupons = [];
  const empty = await (await resolverFetch(req(absent.cases[0].input), {}, options(absent))).json();
  assert.equal(empty.primaryCoupon, null); assert.deepEqual(empty.backupCoupons, []); assert.ok(empty.goPath);
