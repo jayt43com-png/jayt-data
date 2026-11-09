@@ -24,6 +24,7 @@ import {AUTO_OWNER, gateAutoImages} from '../lib/image-auto-gate.mjs';
 import {optimizeCoupons, publicBasketTable} from '../lib/coupon-basket-optimizer.mjs';
 import {writeOptimizedCoupons} from './coupon-basket-optimizer.mjs';
 import {generateAssistant} from '../lib/assistant-and-combo-generator.mjs';
+import {filterPartnerOffers} from '../lib/partner-offer-filter.mjs';
 
 const HOUR = 3600000;
 const text = value => typeof value === 'string' && value.trim() && !/[<>]|https?:\/\/|javascript:|data:/i.test(value) ? value.trim() : null;
@@ -113,6 +114,11 @@ export function buildSnapshot(input = {}, {now = Date.now(), allowFixtures = fal
   if (id) add(id, row, {trusted: row.partner ? guardRecord(row, {now}).status === 'AVAILABLE' : !discoveryReason(row, now),
    reason: row.editorial?.blurb ?? row.terms ?? row.title, price: row.price_vnd});
  }
+ // Reuse accepted marketplace inputs and their redirect registry; no UI-side feed.
+ const partnerOffers = filterPartnerOffers([...(catalog ? selectorInput(catalog).records : []),
+  ...rows(feeds), ...(feeds.partnerRecords ?? []), ...rows(feeds.coupons), ...books], {links, now, fixtureOnly: fixtureOnly && allowFixtures});
+ for (const row of partnerOffers.records) add(row.shelf, row, {trusted: true, reason: row.terms ?? row.description,
+  price: row.price_vnd ?? row.salePrice, expiresAt: row.expires_at ?? row.expiresAt ?? row.conservative_time_window?.stop_display_at});
  const entertainment = input.entertainment ?? {};
  if (input.danang?.schema === 'jayt-danang-live-feed-v1' && input.danang.honestyGate === 'PASS') {
   const live = refreshDanangFeed(input.danang, {now});

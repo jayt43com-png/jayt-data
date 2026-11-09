@@ -133,4 +133,17 @@ test('a civil campaign does not hide a separately verified exact sale milestone'
  assert.equal(validateSnapshot(snapshot, schema, {now}).status, 'PASS');
  assert.equal(currentSnapshot(snapshot, {now: now + 3600000}).rolling14DayJourney[0].countdownSeconds,
   Math.floor((Date.parse(event.startDate) - now - 3600000) / 1000));
+ for (const [clock, action] of [['2026-11-09T15:00:00', 'SAVE_CODES'], ['2026-11-10T23:00:00', 'ADD_TO_CART'],
+  ['2026-11-11T00:05:00', 'CHECK_PRICE'], ['2026-11-12T09:00:00', 'CHECK_PRICE'], ['2026-11-24T10:00:00', 'CHECK_PRICE']]) {
+  const at = Date.parse(clock + '+07:00');
+  const calendar = refreshSaleCalendar(result.calendar, {now: at});
+  const journey = calendar.studio.rolling14DayJourney;
+  assert.equal(journey[0].action, action, clock);
+  assert.equal(journey.length, 14);
+  assert.ok(journey[0].dateRanges.length, 'civil campaign information remains available');
+  const projected = buildSnapshot({saleCalendar: calendar}, {now: at});
+  const reading = currentSnapshot(projected, {now: at + 60000});
+  assert.equal(reading.rolling14DayJourney[0].action, action, 'snapshot read keeps sourced preparation');
+  assert.equal(validateSnapshot(reading, schema, {now: at + 60000}).status, 'PASS');
+ }
 });

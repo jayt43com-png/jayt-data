@@ -8,12 +8,22 @@ import {readCampaignStatus, campaignStatusReason} from '../lib/partner-campaign-
 export const PARTNER_OFFERS_ENDPOINT = 'https://api.accesstrade.vn/v1/offers_informations/coupon?limit=50&page=1&is_next_day_coupon=false';
 // Names identify approved campaign witnesses; never guess campaign IDs or deeplinks.
 export const PARTNERS = [
+ {key: 'gogi', name: 'GoGi', match: /\bgogi(?:\s*house)?\b/i, category: 'Quán/Địa điểm'},
+ {key: 'kichi', name: 'Kichi', match: /\bkichi(?:\s*kichi)?\b/i, category: 'Quán/Địa điểm'},
+ {key: 'manwah', name: 'Manwah', match: /\bmanwah\b/i, category: 'Quán/Địa điểm'},
+ {key: 'poseidon', name: 'Poseidon', match: /\bposeidon\b/i, category: 'Quán/Địa điểm'},
+ {key: 'isushi', name: 'iSushi', match: /\bi\s*sushi\b/i, category: 'Quán/Địa điểm'},
+ {key: 'sumo', name: 'Sumo', match: /\bsumo(?:\s*yakiniku)?\b/i, category: 'Quán/Địa điểm'},
+ {key: 'goldengate', name: 'Golden Gate', match: /\bgolden\s*gate\b/i, category: 'Quán/Địa điểm'},
+ {key: 'starbucks', name: 'Starbucks', match: /\bstarbucks\b/i, category: 'Quán/Địa điểm'},
+ {key: 'everyhalf', name: 'Every Half', match: /\bevery\s*half\b/i, category: 'Quán/Địa điểm'},
  {key: 'highlands', name: 'Highlands Coffee', match: /highlands/i, category: 'Quán/Địa điểm'},
  {key: 'thecoffeehouse', name: 'The Coffee House', match: /the\s*coffee\s*house/i, category: 'Quán/Địa điểm'},
  {key: 'phela', name: 'Phê La', match: /ph[êe]\s*la/iu, category: 'Quán/Địa điểm'},
  {key: 'kimdong', name: 'NXB Kim Đồng', match: /kim\s*(?:đồng|dong)/iu, category: 'Sách'},
  {key: 'samsungstudent', name: 'Samsung Student', match: /samsung.*student/i, category: 'Điện tử'},
- {key: 'vexere', name: 'Vexere', match: /vexere/i, category: 'Đi lại'}
+ {key: 'vexere', name: 'Vexere', match: /vexere/i, category: 'Đi lại'},
+ {key: 'agoda', name: 'Agoda', match: /\bagoda\b/i, category: 'Du lịch'}
 ];
 
 function parseOffer(row, campaigns, observed_at, now, campaignStatus) {
