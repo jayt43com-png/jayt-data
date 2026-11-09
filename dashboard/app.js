@@ -72,7 +72,8 @@
   [['Nguồn vào hôm nay', d.go.bySource], ['Thiết bị hôm nay', d.go.byDevice]].forEach(function (group) {
    root.appendChild(card(group[0], Object.keys(group[1] || {}).map(function (key) {
     var value = group[1][key];
-    return [trafficNames[key] || key, show(value.views, ' lượt xem') + ' · ' + show(value.clicks, ' lượt bấm')];
+    return [trafficNames[key] || key, show(value.views, ' lượt xem') +
+     (group[0] === 'Thiết bị hôm nay' ? ' · ' + show(value.clicks, ' lượt bấm') : '')];
    })));
   });
   root.appendChild(card('Món được bấm hôm nay', (d.topClicks || []).length ? d.topClicks.map(function (item) { return [item.title, show(item.clicks)]; }) : [['Chưa có món được ghi nhận trong bản chụp hiện tại', '']]));
