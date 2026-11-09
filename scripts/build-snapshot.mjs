@@ -29,6 +29,7 @@ import {generateAssistant} from '../lib/assistant-and-combo-generator.mjs';
 import {runPartnerOffersJob} from './partner-offers-job.mjs';
 import {filterPartnerOffers, partnerOfferIdentity} from '../lib/partner-offer-filter.mjs';
 import {readShield, shieldInput, antiDropMerge, captureGolden, shieldStatus} from '../lib/peak-sale-shield.mjs';
+import {prepareSwipeItems, packageSwipeDecks} from '../lib/swipe-deck-packager.mjs';
 
 const HOUR = 3600000;
 const text = value => typeof value === 'string' && value.trim() && !/[<>]|https?:\/\/|javascript:|data:/i.test(value) ? value.trim() : null;
@@ -94,6 +95,7 @@ export function buildSnapshot(input = {}, {now = Date.now(), allowFixtures = fal
    ...snapshotRatingFields(row, goPath, {now}),
    ...(row.decision ? {decision: row.decision} : {}),
    ...(row.priceIntegrityBadge ? {priceIntegrityBadge: row.priceIntegrityBadge} : {}),
+   ...(text(row.venueId ?? row.venue_id) ? {venueId: text(row.venueId ?? row.venue_id)} : {}),
    ...(row.openingHours ? {openingHours: row.openingHours, isOpenNow: row.isOpenNow, closesAtLabel: row.closesAtLabel} : {}),
    ...(row.nextShowtimes ? {nextShowtimes: row.nextShowtimes} : {})});
  };
@@ -141,12 +143,12 @@ export function buildSnapshot(input = {}, {now = Date.now(), allowFixtures = fal
   for (const place of live.places) {
    const hours = place.facts.find(row => row.type === 'venue_hours');
    if (hours) add(place.kind === 'cafe' ? 'danang-coffee' : 'danang-places',
-    {...hours, id: `${place.id}:hours`, name: input.danang.places.find(row => row.id === place.id)?.name ?? place.id,
+    {...hours, venueId: place.id, id: `${place.id}:hours`, name: input.danang.places.find(row => row.id === place.id)?.name ?? place.id,
      openingHours: {schedule: hours.value, checkedAt: hours.observed_at, expiresAt: hours.expires_at},
      isOpenNow: place.isOpenNow, closesAtLabel: place.closesAtLabel},
     {trusted: true, reason: 'Giờ mở cửa đã kiểm nguồn'});
    for (const fact of place.facts.filter(row => row.type === 'venue_price')) add(place.kind === 'cafe' ? 'danang-coffee' : 'danang-places',
-    {...fact, id: `${place.id}:${fact.field}`, name: input.danang.places.find(row => row.id === place.id)?.name ?? place.id,
+    {...fact, venueId: place.id, id: `${place.id}:${fact.field}`, name: input.danang.places.find(row => row.id === place.id)?.name ?? place.id,
      ...(hours ? {openingHours: {schedule: hours.value, checkedAt: hours.observed_at, expiresAt: hours.expires_at},
       isOpenNow: place.isOpenNow, closesAtLabel: place.closesAtLabel} : {})},
     {trusted: true, price: fact.value, reason: `Giá đã kiểm: ${fact.value} đồng`});
@@ -208,6 +210,8 @@ export function buildSnapshot(input = {}, {now = Date.now(), allowFixtures = fal
   if (item) item.freeshipHighlight = row.freeshipHighlight;
  }
  snapshot.copy = generateCopy(input, {snapshot, coupons: rows(feeds.coupons), now});
+ prepareSwipeItems(snapshot, {sources: productSources, coupons: rows(feeds.coupons), now});
+ snapshot.swipeDecks = packageSwipeDecks(snapshot, {links, now});
  const gate = validateSnapshot(snapshot, schema, {now, links, allowFixtures});
  if (gate.status !== 'PASS') throw Error('SNAPSHOT_GATE_FAILED:' + gate.errors.join(','));
  return snapshot;
