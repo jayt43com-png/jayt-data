@@ -115,6 +115,31 @@ test('invalid same-ID rows cannot block unexpired golden deals or coupons; healt
  assert.equal(result.input.catalog.records.find(row => row.id === keep.id && row.platform === key).title, keep.title);
 });
 
+test('builder-valid current coupons without expires_at keep their latest terms during a platform drop', async () => {
+ const input = move(await snapshotSample());
+ const build = value => buildSnapshot(value, {now, allowFixtures: true});
+ const golden = {input, window: peakWindow(input.saleCalendar, {now, allowFixtures: true})};
+ for (const field of ['stop_display_at', 'conservative_time_window']) {
+  const fresh = structuredClone(input), keep = fresh.feeds.coupons.records[0], key = keep.platform;
+  const expiry = keep.expires_at;
+  delete keep.expires_at;
+  if (field === 'conservative_time_window') keep[field] = {stop_display_at: expiry};
+  else keep[field] = expiry;
+  keep.terms = 'TESTONLY updated coupon conditions';
+  fresh.catalog.records = fresh.catalog.records.filter(row => row.platform !== key);
+  fresh.feeds.coupons.records = fresh.feeds.coupons.records.filter(row => row === keep || row.platform !== key);
+  const before = build(fresh).shelves.find(shelf => shelf.id === 'vouchers-' + key).items.find(row => row.id === key + ':' + keep.id);
+  assert.equal(before?.terms, keep.terms, field + ': builder accepts current coupon');
+  const untouched = structuredClone(fresh);
+  const result = antiDropMerge(fresh, golden, {now, window: golden.window, failures: [key], build});
+  assert.deepEqual(result.platforms, [key], 'drop exceeds 20%');
+  const retained = result.input.feeds.coupons.records.filter(row => row.platform === key && row.id === keep.id && row.code === keep.code);
+  assert.deepEqual(retained, [keep], field + ': golden cannot overwrite current conditions');
+  assert.deepEqual(build(result.input).shelves.find(shelf => shelf.id === 'vouchers-' + key).items.find(row => row.id === before.id), before);
+  assert.deepEqual(fresh, untouched);
+ }
+});
+
 test('strict >20% threshold, source isolation, healthy empty feed and end-of-window', () => {
  const window = {key: 'test', start: now - 1, end: now + 3600000};
  const row = index => ({id: index, platform: 'shopee', expires_at: new Date(now + 3600000).toISOString()});
