@@ -154,6 +154,7 @@ jobs:
             state/out/campaign-image-terms.json
             state/out/partner-sync-status.json
             state/out/brand-logos-24.json
+            state/V2-282.status.json
             state/out/photo-credits.json
             IMAGE_REGISTRY.json
           if-no-files-found: warn

@@ -36,11 +36,12 @@ test('five normalized feeds extract all eleven F&B chains, Golden Gate, books an
 });
 
 test('unrelated products and brand names in terms do not masquerade as vouchers or book combos', () => {
- for (const title of ['Ly giữ nhiệt Highlands', 'Cà phê Phê La đóng gói', 'Áo Starbucks', 'Sách Kim Đồng lẻ', 'Xe đồ chơi Vexere', 'Thẻ Agoda']) {
+ for (const title of ['Ly giữ nhiệt Highlands', 'Cà phê Phê La đóng gói', 'Áo Starbucks', 'Sách Kim Đồng lẻ', 'Combo đồ chơi Kim Đồng', 'Xe đồ chơi Vexere', 'Thẻ Agoda']) {
   assert.equal(partnerOfferIdentity({title}), null, title);
  }
  assert.equal(partnerOfferIdentity({title: 'E-voucher ăn uống', terms: 'GoGi Đà Nẵng'}), null);
  assert.equal(partnerOfferIdentity({title: 'E-voucher PHE LA'}).partner, 'phela');
+ assert.equal(partnerOfferIdentity({title: 'Combo thiếu nhi', publisher: 'NXB Kim Đồng', category: 'Sách'}).partner, 'kimdong');
 });
 
 test('expired, future, missing locality, no tracking, wrong publisher and ambiguous routes are held', () => {
@@ -85,8 +86,7 @@ test('all source validity windows apply and the snapshot retains the earliest cu
   {now: Date.parse(cutoff), allowFixtures: true}).shelves.find(shelf => shelf.id === 'danang-places').items.length, 0);
 });
 
-test('all five adapters retain provider cutoffs and starts before the offer publication gate', () => {
- const normalize = raw => {
+const normalize = raw => {
   const feed = {fixtureOnly: true, observed_at: raw.observed_at, data: [raw]};
   if (raw.platform === 'shopee') return collectShopeeProducts(feed, {now}).records;
   if (raw.platform === 'tiktokshop') return collectTikTokShopProducts(feed, {now}).records;
@@ -94,7 +94,25 @@ test('all five adapters retain provider cutoffs and starts before the offer publ
   const {record} = parseDealRow(raw, raw.domain, [], now);
   return record ? [{...record, id: raw.platform + '-' + raw.product_id, platform: raw.platform,
    product_url: raw.product_url, aff_link: record.affiliate_url, fixtureOnly: true}] : [];
- };
+};
+
+test('all five adapters retain source brand and publisher for generic voucher and book titles', () => {
+ for (const platform of ['shopee', 'tiktokshop', 'lazada', 'tiki', 'cellphones']) {
+  const raw = fixture.raw.find(row => row.platform === platform);
+  for (const patch of [
+   {name: 'E-voucher ăn uống', title: 'E-voucher ăn uống', brand: 'GoGi', expected: 'gogi'},
+   {name: 'Combo bộ sách thiếu nhi', title: 'Combo bộ sách thiếu nhi', publisher: 'NXB Kim Đồng', expected: 'kimdong'}
+  ]) {
+   const {expected, ...identity} = patch;
+   const result = run(normalize({...raw, ...identity}));
+   assert.equal(result.records.length, 1, platform + ':' + expected);
+   assert.equal(result.records[0].partner, expected);
+   assert.match(result.records[0].affiliateUrl, /^\/go\/snapshot-/);
+  }
+ }
+});
+
+test('all five adapters retain provider cutoffs and starts before the offer publication gate', () => {
  for (const platform of ['shopee', 'tiktokshop', 'lazada', 'tiki', 'cellphones']) {
   const raw = fixture.raw.find(row => row.platform === platform);
   assert.equal(run(normalize(raw)).records.length, 1, platform);
