@@ -9,6 +9,10 @@ import {runPartnerOffersJob} from '../scripts/partner-offers-job.mjs';
 import {runPartnerSync} from '../scripts/partner-sync-job.mjs';
 import {join} from 'node:path';
 import {lintWorkflow} from '../scripts/lint-workflows.mjs';
+import {collectShopeeProducts} from '../scripts/shopee-product-job.mjs';
+import {collectTikTokShopProducts} from '../scripts/tiktokshop-feed-job.mjs';
+import {collectLazadaProducts} from '../scripts/lazada-feed-job.mjs';
+import {parseDealRow} from '../scripts/deal-feed-job.mjs';
 
 globalThis.fetch = () => { throw Error('REAL_NETWORK_FORBIDDEN'); };
 const fixture = await partnerMarketplaceSample();
@@ -79,6 +83,34 @@ test('all source validity windows apply and the snapshot retains the earliest cu
  assert.equal(items[0].expiresAt, cutoff);
  assert.equal(buildSnapshot({fixtureOnly: true, feeds: {records}, links: fixture.links},
   {now: Date.parse(cutoff), allowFixtures: true}).shelves.find(shelf => shelf.id === 'danang-places').items.length, 0);
+});
+
+test('all five adapters retain provider cutoffs and starts before the offer publication gate', () => {
+ const normalize = raw => {
+  const feed = {fixtureOnly: true, observed_at: raw.observed_at, data: [raw]};
+  if (raw.platform === 'shopee') return collectShopeeProducts(feed, {now}).records;
+  if (raw.platform === 'tiktokshop') return collectTikTokShopProducts(feed, {now}).records;
+  if (raw.platform === 'lazada') return collectLazadaProducts({lazaffiliate: feed}, {now}).records;
+  const {record} = parseDealRow(raw, raw.domain, [], now);
+  return record ? [{...record, id: raw.platform + '-' + raw.product_id, platform: raw.platform,
+   product_url: raw.product_url, aff_link: record.affiliate_url, fixtureOnly: true}] : [];
+ };
+ for (const platform of ['shopee', 'tiktokshop', 'lazada', 'tiki', 'cellphones']) {
+  const raw = fixture.raw.find(row => row.platform === platform);
+  assert.equal(run(normalize(raw)).records.length, 1, platform);
+  for (const field of ['expires_at', 'expiresAt', 'provider_expires_at', 'provider_end_time', 'end_at', 'ends_at']) {
+   for (const value of [new Date(now).toISOString(), 'invalid-date', '']) {
+    assert.equal(run(normalize({...raw, [field]: value})).records.length, 0, platform + ':' + field + ':' + value);
+   }
+   const cutoff = new Date(now + 60000).toISOString();
+   assert.equal(run(normalize({...raw, [field]: cutoff})).records[0].expires_at, cutoff, platform + ':' + field);
+  }
+  for (const patch of [
+   {provider_start_time: new Date(now + 1).toISOString()},
+   {conservative_time_window: {not_before: new Date(now + 1).toISOString()}},
+   {conservative_time_window: {stop_display_at: new Date(now).toISOString()}}
+  ]) assert.equal(run(normalize({...raw, ...patch})).records.length, 0, platform + ':' + JSON.stringify(patch));
+ }
 });
 
 test('source exclusions and unconfirmed Da Nang applicability override city or nationwide mentions', () => {
