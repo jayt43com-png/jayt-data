@@ -156,7 +156,8 @@ export function mergeSnapshotFeeds(base, previous, staged, jobs, {now = Date.now
    if (!accepted) continue;
    const index = captures.findIndex(value => sourceKey(value) === sourceKey(accepted));
    if (index < 0) captures.push(accepted);
-   else if (!(Date.parse(captures[index].observed_at) > Date.parse(accepted.observed_at))) captures[index] = accepted;
+   // An equal-time inbox may predate publication; keep the stored capture on ties.
+   else if (!(Date.parse(captures[index].observed_at) >= Date.parse(accepted.observed_at))) captures[index] = accepted;
   }
   input.couponInput = {...old, ...structuredClone(fresh), snapshots: captures};
   input.couponInput.lazAffiliateCsv = take({lazAffiliateCsv: old.lazAffiliateCsv}, {lazAffiliateCsv: fresh.lazAffiliateCsv},

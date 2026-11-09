@@ -227,7 +227,8 @@ test('coupon snapshot publication replaces only its source and retains multi-pla
    assert.deepEqual(next.couponInput.snapshots.find(item => item.endpoint === capture.endpoint), capture);
   }
   const restart = JSON.parse(JSON.stringify(next));
-  const base = {couponInput: {fixtureOnly: true, snapshots: captures.slice(1), lazAffiliateCsv: sample.lazAffiliateCsv}};
+  // The inbox still holds the pre-publication capture with the same timestamp.
+  const base = {couponInput: {fixtureOnly: true, snapshots: [...captures.slice(1), old], lazAffiliateCsv: sample.lazAffiliateCsv}};
   const held = mergeSnapshotFeeds(base, restart, {'coupon-snapshot': {...fresh, data: []}},
    {'coupon-snapshot': {status: 'HELD'}}, {now: couponNow});
   assert.deepEqual(held.couponInput.snapshots.find(capture => capture.endpoint === fresh.endpoint), fresh);
@@ -247,6 +248,7 @@ test('coupon inbox refreshes valid sources and retains absent, invalid and newer
  const captures = sample.snapshots.map(capture => ({...capture, data: capture.data.slice(0, 1)}));
  const previous = {fixtureOnly: true, couponInput: {fixtureOnly: true, snapshots: captures, lazAffiliateCsv: sample.lazAffiliateCsv}};
  const valid = structuredClone(captures[0]);
+ valid.observed_at = new Date(Date.parse(valid.observed_at) + 1).toISOString();
  valid.data[0].coupons[0].coupon_code = 'TESTONLY_REFRESHED';
  const invalid = {...captures[1], success: false, data: []};
  const stale = {...captures[2], observed_at: '2026-11-08T08:00:00Z', data: []};
@@ -259,8 +261,9 @@ test('coupon inbox refreshes valid sources and retains absent, invalid and newer
  const alias = mergeSnapshotFeeds({couponInput: {fixtureOnly: true, accessTrade: valid}}, previous, {}, jobs, {now: couponNow});
  assert.deepEqual(alias.couponInput.snapshots, next.couponInput.snapshots);
  assert.deepEqual({base, previous}, original);
- const empty = mergeSnapshotFeeds({couponInput: {snapshots: [{...valid, data: []}]}}, next, {}, jobs, {now: couponNow});
- assert.deepEqual(empty.couponInput.snapshots, [{...valid, data: []}, ...captures.slice(1)]);
+ const newerEmpty = {...valid, observed_at: new Date(Date.parse(valid.observed_at) + 1).toISOString(), data: []};
+ const empty = mergeSnapshotFeeds({couponInput: {snapshots: [newerEmpty]}}, next, {}, jobs, {now: couponNow});
+ assert.deepEqual(empty.couponInput.snapshots, [newerEmpty, ...captures.slice(1)]);
 });
 
 test('every file-backed source refreshes after first publication while failed sources keep their own data', async () => {
