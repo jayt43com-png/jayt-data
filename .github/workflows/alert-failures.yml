@@ -1,0 +1,64 @@
+name: JayT alert failures
+
+# V2-274. When feed jobs, weekly backup, daily report or the Worker deploy fail
+# twice in a row, open one Issue labelled "alert" (and message Telegram if a
+# channel exists). The Issue closes itself on the next success.
+on:
+  workflow_run:
+    workflows: ['JayT feed jobs', 'JayT weekly backup', 'JayT daily report', 'JayT deploy workers']
+    types: [completed]
+
+permissions:
+  contents: read
+  actions: read
+  issues: write
+
+concurrency:
+  group: jayt-alert-${{ github.event.workflow_run.name }}
+  cancel-in-progress: false
+
+jobs:
+  alert:
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    env:
+      GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+      WORKFLOW_NAME: ${{ github.event.workflow_run.name }}
+      WORKFLOW_ID: ${{ github.event.workflow_run.workflow_id }}
+      RUN_URL: ${{ github.event.workflow_run.html_url }}
+      TELEGRAM_BOT_TOKEN: ${{ secrets.TELEGRAM_BOT_TOKEN }}
+      TELEGRAM_CHAT_ID: ${{ secrets.TELEGRAM_CHAT_ID }}
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '24'
+      - name: Decide from the latest runs
+        id: decide
+        run: |
+          decision=$(gh run list --repo "$GITHUB_REPOSITORY" --workflow "$WORKFLOW_ID" --limit 10 --json conclusion | node scripts/alert-decide.mjs)
+          echo "decision=$decision" >> "$GITHUB_OUTPUT"
+          echo "Decision for $WORKFLOW_NAME: $decision"
+      - name: Open or refresh the alert Issue
+        if: steps.decide.outputs.decision == 'OPEN'
+        run: |
+          title="[alert] ${WORKFLOW_NAME} lỗi liên tiếp"
+          gh label create alert --color B60205 --description "Cảnh báo tự động" --repo "$GITHUB_REPOSITORY" 2>/dev/null || true
+          existing=$(gh issue list --repo "$GITHUB_REPOSITORY" --label alert --state open --search "\"$title\" in:title" --json number --jq '.[0].number // empty')
+          if [ -z "$existing" ]; then
+            gh issue create --repo "$GITHUB_REPOSITORY" --label alert --title "$title" \
+              --body "Workflow \"${WORKFLOW_NAME}\" lỗi từ 2 lần liên tiếp trở lên. Lần mới nhất: ${RUN_URL}. Issue tự đóng khi workflow chạy thành công."
+            node scripts/notify-telegram.mjs "JayT CẢNH BÁO: ${WORKFLOW_NAME} lỗi 2 lần liên tiếp. ${RUN_URL}"
+          else
+            gh issue comment "$existing" --repo "$GITHUB_REPOSITORY" --body "Vẫn lỗi: ${RUN_URL}"
+          fi
+      - name: Close the alert Issue after recovery
+        if: steps.decide.outputs.decision == 'CLOSE'
+        run: |
+          title="[alert] ${WORKFLOW_NAME} lỗi liên tiếp"
+          for number in $(gh issue list --repo "$GITHUB_REPOSITORY" --label alert --state open --search "\"$title\" in:title" --json number --jq '.[].number'); do
+            gh issue close "$number" --repo "$GITHUB_REPOSITORY" --comment "Đã chạy thành công trở lại: ${RUN_URL}"
+            node scripts/notify-telegram.mjs "JayT: ${WORKFLOW_NAME} đã hồi phục."
+          done

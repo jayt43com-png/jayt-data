@@ -1,0 +1,80 @@
+name: JayT weekly backup
+
+# V2-274. Every Sunday 20:00 UTC (Monday 03:00 Vietnam): export D1, archive the
+# repo, prove the export restores into a local SQLite, store both in a release of
+# this private repo and keep the newest 8 backups.
+on:
+  schedule:
+    - cron: '0 20 * * 0'
+  workflow_dispatch:
+    inputs:
+      fixtures:
+        description: 'true = chỉ kiểm khôi phục trên mẫu, không xuất D1, không tạo release'
+        type: boolean
+        default: true
+
+permissions:
+  contents: write
+
+concurrency:
+  group: jayt-backup
+  cancel-in-progress: false
+
+env:
+  WRANGLER_VERSION: '4.20.0'
+
+jobs:
+  backup:
+    if: github.ref == format('refs/heads/{0}', github.event.repository.default_branch)
+    runs-on: ubuntu-latest
+    timeout-minutes: 30
+    env:
+      FIXTURES: ${{ github.event_name == 'workflow_dispatch' && inputs.fixtures && 'true' || 'false' }}
+      GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '24'
+      - name: Tests for backup tools
+        run: node --test tests/automation-ops.test.mjs
+      - name: Restore check on fixture
+        if: env.FIXTURES == 'true'
+        run: node scripts/backup-tools.mjs restore-check fixtures/backup/d1-export.sample.sql
+      - name: Export D1 (read-only)
+        if: env.FIXTURES != 'true'
+        env:
+          CLOUDFLARE_API_TOKEN: ${{ secrets.CLOUDFLARE_API_TOKEN }}
+          CLOUDFLARE_ACCOUNT_ID: ${{ secrets.CLOUDFLARE_ACCOUNT_ID }}
+        run: |
+          mkdir -p backup
+          npx --yes wrangler@${WRANGLER_VERSION} d1 export jayt-data --remote --config wrangler.toml --output backup/d1.sql
+      - name: Prove the export restores into local SQLite
+        if: env.FIXTURES != 'true'
+        run: node scripts/backup-tools.mjs restore-check backup/d1.sql backup/restore-check.json
+      - name: Archive repo and checksum
+        if: env.FIXTURES != 'true'
+        run: |
+          git archive --format=tar.gz -o backup/repo.tar.gz HEAD
+          tar -tzf backup/repo.tar.gz > /dev/null
+          gzip -9 backup/d1.sql
+          (cd backup && sha256sum d1.sql.gz repo.tar.gz > SHA256SUMS)
+      - name: Publish to a private release and prune to 8
+        if: env.FIXTURES != 'true'
+        run: |
+          tag="backup-$(date -u +%F)-${GITHUB_RUN_NUMBER}"
+          gh release create "$tag" backup/d1.sql.gz backup/repo.tar.gz backup/SHA256SUMS backup/restore-check.json \
+            --title "Backup $(date -u +%F)" --notes "D1 export + repo archive. Restore check PASS." --target "$GITHUB_SHA" --latest=false
+          gh release list --limit 200 --json tagName,createdAt \
+            | node --input-type=module -e "import {pickDeletions} from './scripts/backup-tools.mjs'; let s=''; for await (const c of process.stdin) s+=c; console.log(pickDeletions(JSON.parse(s),8).join('\n'))" \
+            | while read -r old; do [ -n "$old" ] && gh release delete "$old" --cleanup-tag --yes; done
+          true
+      - uses: actions/upload-artifact@v4
+        if: always() && env.FIXTURES != 'true'
+        with:
+          name: backup-check-${{ github.run_id }}
+          path: backup/restore-check.json
+          if-no-files-found: ignore
+          retention-days: 14

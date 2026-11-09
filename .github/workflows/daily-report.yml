@@ -1,0 +1,54 @@
+name: JayT daily report
+
+# V2-274. 06:30 Vietnam = 23:30 UTC the day before. Reports the previous Vietnam
+# day: AccessTrade orders and estimated commission. Contract is still ASSUMED
+# (state/V2-258.report.md) and /go click export (V2-239) does not exist yet, so the
+# funnel is reported as NEEDS_DATA rather than guessed.
+on:
+  schedule:
+    - cron: '30 23 * * *'
+  workflow_dispatch:
+    inputs:
+      fixtures:
+        description: 'true = chạy trên mẫu, không gọi AccessTrade'
+        type: boolean
+        default: true
+
+permissions:
+  contents: read
+
+concurrency:
+  group: jayt-daily-report
+  cancel-in-progress: false
+
+jobs:
+  report:
+    if: github.ref == format('refs/heads/{0}', github.event.repository.default_branch)
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    env:
+      FIXTURES: ${{ github.event_name == 'workflow_dispatch' && inputs.fixtures && 'true' || 'false' }}
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '24'
+      - name: Tests
+        run: node --test tests/at-transactions-job.test.mjs tests/automation-ops.test.mjs
+      - name: Report from fixture
+        if: env.FIXTURES == 'true'
+        run: node scripts/daily-report.mjs --fixtures state/daily-report.json
+      - name: Report from AccessTrade (read-only GET)
+        if: env.FIXTURES != 'true'
+        env:
+          ACCESSTRADE_API_TOKEN: ${{ secrets.ACCESSTRADE_API_TOKEN }}
+        run: node scripts/daily-report.mjs --live state/daily-report.json
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: daily-report-${{ github.run_id }}
+          path: state/daily-report.json
+          if-no-files-found: warn
+          retention-days: 90
