@@ -1,3 +1,4 @@
+import {partnerOfferFields} from '../lib/partner-offer-fields.mjs';
 import {ratingFields} from '../lib/product-ratings.mjs';
 import {readFile} from 'node:fs/promises';
 import {pathToFileURL} from 'node:url';
@@ -224,6 +225,7 @@ export function parseDealRow(x, domain, approvedCategories, now, referenceOnly =
  if (ALL_CATEGORY_DOMAINS.includes(domain) && !image) return {held: 'IMAGE_REQUIRED'};
  return {
   record: {
+   ...partnerOfferFields(x, dest.href),
    domain, product_id, merchant: typeof x.merchant === 'string' ? plain(decodeFeedText(x.merchant)) || null : null, name,
    category: plain(x.cate) || null, price_vnd, listing_price_vnd: referenceOnly ? price_vnd : listing_price_vnd, discount_rate: referenceOnly ? null : computed,
    campaign: typeof x.campaign === 'string' ? plain(x.campaign) || null : null, promotion: plain(x.promotion) || null,

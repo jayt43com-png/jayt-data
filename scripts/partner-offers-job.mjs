@@ -1,3 +1,4 @@
+import {filterPartnerOffers} from '../lib/partner-offer-filter.mjs';
 import permissions from '../config/campaign-permissions.json' with {type: 'json'};
 import {guardRecord} from '../lib/truth-and-affiliate-guard.mjs';
 import {https, freshTime} from '../lib/importers/shopee-csv-importer.mjs';
@@ -50,7 +51,7 @@ function parseOffer(row, campaigns, observed_at, now, campaignStatus) {
   locations: row.applicability?.locations || terms.match(/(?:áp dụng tại|cửa hàng áp dụng|địa điểm áp dụng)[:\s]+[^.;]+/iu)?.[0]};
  if (partner.category === 'Quán/Địa điểm' && (!plain(applicability?.hours) || !plain(applicability?.locations) ||
      !terms.includes(plain(applicability.hours)) || !terms.includes(plain(applicability.locations)))) throw Error('CAFE_HOURS_OR_LOCATIONS_MISSING');
- return {id: String(row.id), partner: partner.key, name: title, category: partner.category,
+ return {id: String(row.id), platform: partner.key, source_url: source.href, partner: partner.key, name: title, category: partner.category,
   kind: codes.length ? 'COPY_CODE' : 'PARTNER_OFFER', codes, terms,
   applicability: applicability ? {hours: plain(applicability.hours) || null, locations: plain(applicability.locations) || null} : null,
   provider_start_time: row.start_date || row.start_time || null, provider_end_time: row.end_date || row.end_time || null, conservative_time_window: timeWindow,
@@ -60,8 +61,17 @@ function parseOffer(row, campaigns, observed_at, now, campaignStatus) {
   affiliateVerification: 'STRUCTURE_ONLY_REDIRECT_NOT_CHECKED'};
 }
 
-export async function runPartnerOffersJob({http, campaigns, campaignStatus, now = Date.now()} = {}) {
+export async function runPartnerOffersJob({http, campaigns, campaignStatus, records: feedRecords, links = [], fixtureOnly = false, now = Date.now()} = {}) {
  if (!Number.isFinite(now)) throw Error('PARTNER_CLOCK_INVALID');
+ // Permitted adapters are collected by the scheduled partner/cloud jobs. Recheck
+ // their original clocks, terms and exact final-tracking bindings before snapshot.
+ if (feedRecords !== undefined) {
+  if (!Array.isArray(feedRecords) || !Array.isArray(links)) throw Error('PARTNER_FEED_INVALID');
+  const result = filterPartnerOffers(feedRecords, {links, now, fixtureOnly});
+  return {...result, job: 'partner-offers', fixtureOnly, writes: 0,
+   status: result.records.length ? 'READY' : 'HELD',
+   publication: fixtureOnly ? 'HELD_FIXTURE' : 'SNAPSHOT_INPUT_ONLY'};
+ }
  if (http?.fixtureOnly !== true) throw Error('MOCK_HTTP_REQUIRED');
  const gate = campaignStatus === undefined ? await readCampaignStatus() : campaignStatus;
  const {data, observed_at} = await readFixtureJson(http, PARTNER_OFFERS_ENDPOINT, now);

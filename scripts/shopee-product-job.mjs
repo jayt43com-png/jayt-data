@@ -1,3 +1,4 @@
+import {partnerOfferFields} from '../lib/partner-offer-fields.mjs';
 import {ratingFields} from '../lib/product-ratings.mjs';
 import {readFile, readdir} from 'node:fs/promises';
 import {basename, join} from 'node:path';
@@ -84,6 +85,7 @@ export function collectShopeeProducts(feed, {csv = [], now = Date.now(), approve
    {sourceUrl: row.url, productUrl: row.url, observedAt: csvRatings ? match.observed_at : source_updated_at, provider: csvRatings ? 'SHOPEE_AFFILIATE_CSV' : 'ACCESSTRADE_DATAFEED'});
   const record = {
    id: 'shopee-' + identity.shop_id + '-' + identity.item_id, platform: 'shopee', merchant: 'shopee', domain: 'shopee.vn',
+   ...partnerOfferFields(row, row.url),
    product_id: identity.item_id, shop_id: identity.shop_id, name, category, image: image.href,
    observedPrice, salePrice: observedPrice, listingPrice: hasDiscount ? listing : null,
    priceScope: hasDiscount ? 'PARTNER_FEED_SALE_PRICE' : 'OBSERVED_NO_DISCOUNT',
