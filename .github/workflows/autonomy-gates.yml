@@ -128,7 +128,7 @@ jobs:
     timeout-minutes: 5
     outputs:
       assignments: ${{ steps.dispatch.outputs.assignments }}
-      hasAssignments: ${{ steps.reservation.outcome == 'success' && steps.cacheReserved.outcome == 'success' && steps.dispatch.outputs.hasAssignments || 'false' }}
+      hasAssignments: ${{ steps.ideas.outcome == 'success' && steps.q10.outcome == 'success' && steps.reservation.outcome == 'success' && steps.cacheReserved.outcome == 'success' && steps.dispatch.outputs.hasAssignments || 'false' }}
     steps:
       - uses: actions/checkout@v4
         with:
@@ -170,6 +170,7 @@ jobs:
           restore-keys: codex-claims-
       - name: Allocate every available slot, alert on exhaustion
         id: dispatch
+        if: steps.ideas.outcome == 'success' && steps.q10.outcome == 'success'
         continue-on-error: true
         shell: bash
         run: |
@@ -188,11 +189,11 @@ jobs:
           exit "$status"
       - name: Reserve claims before workers start (including interrupted runs)
         id: reservation
-        if: always() && steps.dispatch.outputs.hasAssignments == 'true'
+        if: always() && steps.ideas.outcome == 'success' && steps.q10.outcome == 'success' && steps.dispatch.outputs.hasAssignments == 'true'
         run: node scripts/dispatch-ready-codex.cjs --reserve state/codex-dispatch/plan.json --claims state/codex-dispatch/claims.json
       - uses: actions/cache/save@v4
         id: cacheReserved
-        if: always() && steps.dispatch.outputs.hasAssignments == 'true'
+        if: always() && steps.reservation.outcome == 'success'
         with:
           path: |
             state/codex-dispatch/claims.json
@@ -211,10 +212,10 @@ jobs:
         run: |
           echo '::error::READY còn chờ: kiểm tra tài khoản, hạn mức và độ mới dữ liệu; xem đầu ra bộ chia việc.'
           exit 1
-      - name: Report unresolved governance gaps after valid READY work was planned
+      - name: Report governance gaps that blocked dispatch
         if: always() && (steps.ideas.outcome == 'failure' || steps.q10.outcome == 'failure')
         run: |
-          echo '::error::Cổng sổ hoặc Q10 chưa đạt; các việc READY có brief hợp lệ vẫn được giao để xử lý khoảng trống.'
+          echo '::error::Cổng sổ hoặc Q10 chưa đạt; đã chặn phân việc, đặt chỗ và khởi chạy worker.'
           exit 1
 
   codex:

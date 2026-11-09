@@ -38,8 +38,8 @@ Q10 dùng năm chiều `vouchersOnCard`, `realDeepDeals`, `choice`, `interaction
 ## Cổng và quay lui
 
 Workflow sinh và lưu artifact đầu vào trước khi gọi hai cổng. Khoảng trống sổ
-hoặc Q10 báo lỗi lượt chạy nhưng việc READY có brief hợp lệ vẫn được giao
-để sửa khoảng trống theo luồng hiện có. Brief sai hoặc phụ thuộc chưa DONE
+hoặc Q10 chưa đạt sẽ chặn phân việc, đặt chỗ và khởi chạy worker, đồng thời báo lỗi
+lượt chạy. Chỉ phân việc khi cả hai cổng đạt. Brief sai hoặc phụ thuộc chưa DONE
 không được giao. Thiếu hạn mức báo rõ việc còn chờ.
 
 Các worker trên GitHub Actions chạy song song theo environment; claims được

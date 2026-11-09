@@ -256,7 +256,7 @@ test('claims avoid duplicate launches; pre-launch failure retries, missing resul
  assert.deepEqual(blocked.blocked, [{itemId: 'V2-1', errors: ['DEPENDENCY_NOT_DONE']}]);
 });
 
-test('ledger/Q10 gaps do not stop valid READY tasks; each invalid brief is withheld', () => {
+test('dispatcher validates each brief independently; workflow enforces global gates', () => {
  const input = fixture();
  input.ideas.forEach(idea => { idea.taskIds = []; idea.notes = ''; });
  assert.equal(checkIdeas(input).ok, false);
@@ -274,6 +274,33 @@ test('ledger/Q10 gaps do not stop valid READY tasks; each invalid brief is withh
  assert.ok(!workflow.includes('AUTONOMY_INPUT_RUN_ID'));
  assert.match(workflow, /name: autonomy-inputs/);
  assert.match(workflow, /node scripts\/produce-autonomy-inputs\.cjs --issues/);
+});
+
+test('workflow blocks allocation, reservation and workers unless both gates succeed', () => {
+ const {runInNewContext} = require('node:vm');
+ const workflow = fs.readFileSync(path.join(__dirname, '../.github/workflows/autonomy-gates.yml'), 'utf8');
+ const condition = id => {
+  const match = workflow.match(new RegExp('id: ' + id + '\\n        if: ([^\\n]+)'));
+  assert.ok(match, id + ' must have a gate condition');
+  return match[1];
+ };
+ const dispatch = condition('dispatch'), reservation = condition('reservation');
+ const output = workflow.match(/hasAssignments: \$\{\{ (.+) \}\}/)[1];
+ const worker = workflow.match(/  codex:\n    needs: plan\n    if: ([^\n]+)/)[1];
+ const evaluate = (expression, context) => runInNewContext(expression, {always: () => true, ...context});
+ for (const ideas of ['success', 'failure', 'skipped', 'cancelled']) {
+  for (const q10 of ['success', 'failure', 'skipped', 'cancelled']) {
+   // Even stale dispatch outputs and successful reservations cannot bypass a failed gate.
+   const steps = {ideas: {outcome: ideas}, q10: {outcome: q10},
+    dispatch: {outputs: {hasAssignments: 'true'}}, reservation: {outcome: 'success'}, cacheReserved: {outcome: 'success'}};
+   const allowed = ideas === 'success' && q10 === 'success';
+   assert.equal(evaluate(dispatch, {steps}), allowed, `dispatch: ${ideas}/${q10}`);
+   assert.equal(evaluate(reservation, {steps}), allowed, `reservation: ${ideas}/${q10}`);
+   const hasAssignments = evaluate(output, {steps});
+   assert.equal(hasAssignments, allowed ? 'true' : 'false');
+   assert.equal(evaluate(worker, {needs: {plan: {outputs: {hasAssignments}}}}), allowed);
+  }
+ }
 });
 
 test('finished workers free parallel slots; old quota cannot be spent again before refresh', () => {
