@@ -10,7 +10,7 @@ export async function snapshotSample() {
   const destination_url = row.product_url ?? new URL(row.aff_link).searchParams.get('url');
   const final_url = destination_url + (destination_url.includes('?') ? '&' : '?') + 'af_siteid=7056405346456083290';
   return {platform: row.platform, destination_url, aff_link: row.aff_link, affiliateEvidence: row.affiliateEvidence,
-   status: 'verified', goPath: '/go/TESTONLY-snapshot-' + index, fixtureOnly: true,
+   status: 'verified', goPath: '/go/snapshot-TESTONLY-' + index, fixtureOnly: true,
    redirect_report: {schema: 'jayt-redirect-evidence-v1', mode: 'FIXTURE', fixtureOnly: true, channel: row.platform, checked_at: observed_at,
     results: [{source_url: destination_url, start_url: row.aff_link, final_url, status: 'PASS', http_status: 200,
      affiliateEvidence: row.affiliateEvidence, steps: [{url: row.aff_link, status: 302, location: final_url}, {url: final_url, status: 200, location: null}]}]}};

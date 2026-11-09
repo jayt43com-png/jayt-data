@@ -1,0 +1,23 @@
+{
+    "totals":  {
+                   "approved":  {
+                                    "commission_minor":  523450,
+                                    "orders":  2
+                                },
+                   "pending":  {
+                                   "commission_minor":  700000,
+                                   "orders":  2
+                               },
+                   "cancelled":  {
+                                     "commission_minor":  300000,
+                                     "orders":  1
+                                 }
+               },
+    "schema":  "jayt-daily-report-v1",
+    "fixtureOnly":  true,
+    "go":  {
+               "clicks":  42
+           },
+    "status":  "FIXTURE",
+    "day":  "2026-11-08"
+}

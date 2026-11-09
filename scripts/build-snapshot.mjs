@@ -72,7 +72,12 @@ export function buildSnapshot(input = {}, {now = Date.now(), allowFixtures = fal
   }
  } else shelf('deals').emptyReason = 'Thiếu catalog chuẩn hóa; chưa đo được deal đủ điều kiện';
  const feeds = {...input.feeds};
- if (input.couponInput || input.couponSnapshot) feeds.coupons = collectMultiCoupons(input.couponInput ?? {snapshots: [input.couponSnapshot]}, {jobs: COUPON_JOBS, now});
+ if (input.couponInput || input.couponSnapshot) {
+  const direct = rows(feeds.coupons);
+  const captured = collectMultiCoupons(input.couponInput ?? {snapshots: [input.couponSnapshot]}, {jobs: COUPON_JOBS, now});
+  feeds.coupons = {records: [...direct, ...captured.records.filter(row => !direct.some(item =>
+   platformKey(item) === platformKey(row) && item.id === row.id && item.code === row.code))]};
+ }
  for (const row of rows(feeds.coupons)) {
   const platform = platformKey(row);
   if (shelf('vouchers-' + platform)) add('vouchers-' + platform, row, {trusted: Boolean(text(row.code) && text(row.terms ?? row.description) &&
@@ -143,7 +148,7 @@ export async function snapshotInputs({root = '.', feeds} = {}) {
  if (feeds) input.feeds = feeds;
  return input;
 }
-export async function runBuildSnapshot({input, inputFile, outputFile = 'src/site-snapshot.json', routesFile = 'src/snapshot-routes.json', now = Date.now(), allowFixtures = false, root = '.', publish} = {}) {
+export async function runBuildSnapshot({input, inputFile, outputFile = 'src/site-snapshot.json', routesFile = 'src/snapshot-routes.json', now = Date.now(), allowFixtures = false, root = '.', publish, htmlFile, retainInput = false} = {}) {
  input ??= inputFile ? await optional(inputFile) : await snapshotInputs({root});
  if (!input) throw Error('SNAPSHOT_INPUT_MISSING');
  const snapshot = buildSnapshot(input, {now, allowFixtures});
@@ -157,9 +162,12 @@ export async function runBuildSnapshot({input, inputFile, outputFile = 'src/site
   await rename(file + '.tmp', file);
  }
  if (publish) {
+  // Validate the actual artifacts, source reconciliation and interface BEFORE D1.
+  const {runSnapshotGate} = await import('./snapshot-gate.mjs');
+  await runSnapshotGate({snapshotFile: outputFile, routesFile, input, htmlFile, now});
   // A single row prevents readers from mixing a new snapshot with old routes.
   await publish(SNAPSHOT_TABLE);
-  await publish(SNAPSHOT_WRITE, [snapshot.generatedAt, JSON.stringify({snapshot, routes: links})]);
+  await publish(SNAPSHOT_WRITE, [snapshot.generatedAt, JSON.stringify({snapshot, routes: links, ...(retainInput ? {input} : {})})]);
  }
  return snapshot;
 }

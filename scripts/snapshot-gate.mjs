@@ -5,6 +5,20 @@ import {buildSnapshot, snapshotInputs} from './build-snapshot.mjs';
 import {validateSnapshot} from '../lib/site-snapshot.mjs';
 import schema from '../config/site-snapshot-v1.schema.json' with {type: 'json'};
 
+// A deliberately small, reviewed presentation vocabulary, not a product feed.
+// New copy must be reviewed here as well as in the renderer. Escaped strings and
+// arbitrary templates are rejected instead of attempting to evaluate JavaScript.
+const rendererLiterals = new Set([
+ 'string', 'vi-VN', 'currency', 'VND', 'site-snapshot-v1', 'SNAPSHOT_INVALID',
+ 'section', 'h2', 'my-cabinet', 'p', 'article', 'h3', 'img', 'lazy', 'small',
+ 'Mã: ', 'details', 'summary', 'Xem điều kiện', 'AVAILABLE', 'a', 'Xem ưu đãi',
+ 'sponsored noopener', 'Nguồn', '/studio-api/snapshot', 'no-store', 'SNAPSHOT_UNAVAILABLE',
+ 'jayt-saved-snapshot-ids', '[]', 'shelves', 'status', 'undefined',
+ 'Dữ liệu đã hết hạn; đang chờ nguồn mới', 'Dữ liệu cập nhật ',
+ 'Chưa tải được dữ liệu; vui lòng thử lại sau.',
+ '${item.source.label} · Kiểm ${new Date(item.source.checkedAt).toLocaleString(\'vi-VN\')}'
+]);
+
 // Gate new snapshot entrypoints explicitly. Legacy UI is outside this migration.
 export function interfaceErrors(html, js) {
  const errors = [];
@@ -19,12 +33,15 @@ export function interfaceErrors(html, js) {
   /<(?:main|h1|p|div)\b[^>]*\s(?!id=["'](?:status|shelves)["']|role=["']status["'])[\w-]+\s*=/i.test(body)) errors.push('EMBEDDED_HTML_DATA');
  if (/<a\b|\bhref\s*=\s*["'](?:https?:|\/\/|#)|<script\b(?![^>]*\bsrc=)|application\/(?:ld\+)?json/i.test(html)) errors.push('EMBEDDED_ACTION_OR_DATA');
  if (/\b(?:priceVnd|salePrice|listingPrice|coupon_code|aff_link|title|name|code)\s*:\s*(?:\d|["'`])/i.test(js) || /=\s*\[\s*\{/.test(js) || /innerHTML|insertAdjacentHTML|document\.write|eval\s*\(/.test(js)) errors.push('EMBEDDED_DATA_OR_HTML');
+ const code = js.replace(/\/\*[\s\S]*?\*\//g, '').replace(/^\s*\/\/.*$/gm, '');
+ const literals = code.match(/'(?:\\.|[^'\\])*'|"(?:\\.|[^"\\])*"|`(?:\\.|[^`\\])*`/g) ?? [];
+ if (literals.some(literal => !rendererLiterals.has(literal.slice(1, -1)))) errors.push('EMBEDDED_DATA_OR_HTML');
  const requests = [...js.matchAll(/\bfetch\s*\(([^,)]+)/g)];
  if (requests.length !== 1 || requests[0][1].trim() !== "'/studio-api/snapshot'" || /XMLHttpRequest|WebSocket|import\s*\(|https?:\/\//i.test(js)) errors.push('SNAPSHOT_ONLY_FETCH');
  for (const match of js.matchAll(/\.href\s*=\s*([^;\n]+)/g)) if (!['item.goPath', 'item.source.goPath'].includes(match[1].trim())) errors.push('BARE_HREF');
  // Attribute mutation is deliberately outside this small renderer contract.
  // This also rejects computed attribute names and namespace variants.
- if (/\bsetAttribute(?:NS|Node)?\s*\(|\[\s*["'`]href["'`]\s*\]\s*=|\.attributes\b|\.location\s*=|window\.open\s*\(/i.test(js)) errors.push('BARE_HREF');
+ if (/\bsetAttribute(?:NS|Node)?\s*\(|\]\s*(?:=(?!=)|\+=|\?\?=|\|\|=|&&=)|\.attributes\b|\.location\s*=|window\.open\s*\(|Object\.(?:assign|defineProperty|defineProperties)|Reflect\.(?:set|defineProperty)/i.test(js)) errors.push('BARE_HREF');
  // No inline handlers, extra scripts or external styles can smuggle another feed.
  const scripts = [...html.matchAll(/<script\b([^>]*)>/gi)];
  if (scripts.length !== 1 || !/\bsrc=["'][A-Za-z0-9_.-]+\.js["']/.test(scripts[0][1]) || /\bon\w+\s*=|(?:src|href)=["'](?:https?:|\/\/)/i.test(html)) errors.push('UNREVIEWED_SCRIPT_OR_REMOTE_ASSET');
@@ -37,6 +54,8 @@ export async function runSnapshotGate({snapshotFile = 'src/site-snapshot.json', 
  input ??= inputFile ? JSON.parse(await readFile(inputFile, 'utf8')) : await snapshotInputs();
  const expected = buildSnapshot(input, {now: Date.parse(data.generatedAt)});
  if (JSON.stringify(expected) !== JSON.stringify(data)) errors.push('SNAPSHOT_SOURCE_MISMATCH');
+ const used = new Set(expected.shelves.flatMap(s => s.items.map(item => item.goPath)).filter(Boolean));
+ if (JSON.stringify((input.links ?? []).filter(link => used.has(link.goPath))) !== JSON.stringify(routes)) errors.push('SNAPSHOT_REGISTRY_MISMATCH');
  const script = html.match(/<script\b[^>]*\bsrc=["']([^"']+)["']/i)?.[1];
  if (!script || !/^[A-Za-z0-9_.-]+\.js$/.test(script)) errors.push('SCRIPT_INVALID');
  else errors.push(...interfaceErrors(html, await readFile(resolve(dirname(htmlFile), script), 'utf8')));

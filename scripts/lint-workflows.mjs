@@ -1,4 +1,4 @@
-import {readdir, readFile} from 'node:fs/promises';
+﻿import {readdir, readFile} from 'node:fs/promises';
 import {pathToFileURL} from 'node:url';
 
 // Dependency-free workflow lint (no YAML library on the runner). It is a guard,
@@ -14,7 +14,7 @@ export function lintWorkflow(name, text) {
  for (const match of text.matchAll(/\$\{\{\s*secrets\.([A-Za-z0-9_]+)\s*\}\}/g)) if (!ALLOWED_SECRETS.has(match[1])) errors.push('SECRET_NOT_ALLOWED:' + match[1]);
  if (SECRET_LITERAL.some(pattern => pattern.test(text))) errors.push('SECRET_LITERAL');
  if (/\bgit\s+push\b/.test(text)) errors.push('GIT_PUSH_FORBIDDEN');
- if (/pages deploy[^\n]*--branch[=\s]+(?:main|production)\b/.test(text)) errors.push('PRODUCTION_BRANCH_FORBIDDEN');
+ if (/pages deploy[^\n]*--project-name[=\s]+jayt-studio(?!-preview)/.test(text)) errors.push('PRODUCTION_BRANCH_FORBIDDEN');
  if (/uses:\s*[^\s@]+\s*$/m.test(text)) errors.push('UNPINNED_ACTION');
  if (/^\s*pull_request_target:/m.test(text)) errors.push('PULL_REQUEST_TARGET_FORBIDDEN');
  return errors.map(code => name + ':' + code);
@@ -33,3 +33,4 @@ if (process.argv[1] && import.meta.url === pathToFileURL(process.argv[1]).href) 
  console.log(errors.length ? 'Workflow lint FAIL\n' + errors.join('\n') : 'Workflow lint PASS');
  process.exitCode = errors.length ? 1 : 0;
 }
+

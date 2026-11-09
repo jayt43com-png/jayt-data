@@ -2,7 +2,10 @@ import assert from 'node:assert/strict';
 import {test} from 'node:test';
 import {mkdtemp, readFile, writeFile, rm, readdir} from 'node:fs/promises';
 import {join} from 'node:path';
-import {CLOUD_JOBS, runCloudJobs, runLive, publicationGate, redirectHttp} from '../scripts/cloud-feed-jobs.mjs';
+import {CLOUD_JOBS, runCloudJobs, runLive, publicationGate, redirectHttp, mergeSnapshotFeeds} from '../scripts/cloud-feed-jobs.mjs';
+import {buildSnapshot} from '../scripts/build-snapshot.mjs';
+import {snapshotSample, now as snapshotNow} from '../fixtures/site-snapshot.sample.mjs';
+import {SNAPSHOT_TABLE, SNAPSHOT_READ, SNAPSHOT_WRITE} from '../lib/snapshot-store.mjs';
 import {runCouponJob} from '../scripts/coupon-job.mjs';
 import {runDealJob} from '../scripts/deal-feed-job.mjs';
 import {runFeedJob, d1Client} from '../scripts/price-feed-job.mjs';
@@ -144,18 +147,47 @@ test('live price discovery includes new and HELD enabled products and excludes d
    sim.db.prepare('INSERT INTO tiki_products (product_id, spid, baseline, enabled) VALUES (?, ?, ?, ?)').run(id, spid, '{}', enabled);
   }
   const csv = await readFile(new URL('../test/fixtures/price-feed.csv', import.meta.url), 'utf8');
-  const result = await runLive({root, env: {ACCESSTRADE_API_TOKEN: 'fixture-at', CLOUDFLARE_API_TOKEN: 'fixture-cf', CLOUDFLARE_ACCOUNT_ID: env.CLOUDFLARE_ACCOUNT_ID},
+  const run = () => runLive({root, env: {ACCESSTRADE_API_TOKEN: 'fixture-at', CLOUDFLARE_API_TOKEN: 'fixture-cf', CLOUDFLARE_ACCOUNT_ID: env.CLOUDFLARE_ACCOUNT_ID},
    fetchImpl: async (url, request) => {
     const parsed = new URL(url);
     if (parsed.hostname === 'api.cloudflare.com') return sim.fetch(url, request);
     if (parsed.hostname === 'datafeed.accesstrade.me') return new Response(csv, {headers: {'last-modified': new Date().toUTCString()}});
     return new Response('', {status: 403});
    }});
+  const result = await run();
   assert.equal(result.jobs['price-job'].status, 'PUBLISHED', await readFile(join(root, 'results/price-job.json'), 'utf8'));
+  assert.equal(sim.db.prepare("SELECT COUNT(*) AS count FROM sqlite_master WHERE name = 'site_snapshot_current'").get().count, 0,
+   'price-only success must never create or replace a public snapshot');
   assert.deepEqual(sim.db.prepare("SELECT spid, status FROM prices ORDER BY spid").all().map(row => ({...row})),
    ['201', '202', '203', '206'].map(spid => ({spid, status: 'PUBLISHED'})));
+  sim.db.exec(SNAPSHOT_TABLE);
+  const previous = JSON.stringify({fixtureOnly: true, snapshot: {shelves: [{items: [{id: 'TESTONLY-previous'}]}]}, routes: [{goPath: '/go/snapshot-TESTONLY-old'}]});
+  sim.db.prepare(SNAPSHOT_WRITE).run(new Date(now).toISOString(), previous);
+  await run();
+  assert.equal(sim.db.prepare(SNAPSHOT_READ).get().payload, previous, 'price-only retry must preserve the last publication byte for byte');
  } finally { sim.close(); }
 }));
+
+test('partial publication retains held feed records, timestamps and matching registry across restart', async () => {
+ const previous = await snapshotSample(), before = buildSnapshot(previous, {now: snapshotNow, allowFixtures: true});
+ const jobs = Object.fromEntries(CLOUD_JOBS.map(job => [job, {status: 'HELD'}]));
+ jobs['price-job'].status = 'PUBLISHED';
+ const failedStage = {'deal-tiki': {records: [], links: []}, 'coupon-shopee': {records: [], links: []}};
+ let input = mergeSnapshotFeeds({}, previous, failedStage, jobs);
+ assert.deepEqual(buildSnapshot(input, {now: snapshotNow, allowFixtures: true}), before);
+ const fresh = previous.catalog.records.filter(row => row.platform === 'cellphones').slice(0, 1).map(row => ({...row, id: 'TESTONLY-new-cellphones'}));
+ const staged = {'deal-cellphones': {records: fresh, links: previous.links.filter(link => link.platform === 'cellphones')}};
+ jobs['deal-cellphones'].status = 'PUBLISHED';
+ input = mergeSnapshotFeeds({}, JSON.parse(JSON.stringify(input)), staged, jobs);
+ const next = buildSnapshot(input, {now: snapshotNow, allowFixtures: true});
+ assert.ok(next.shelves[0].items.some(item => item.id === 'cellphones:TESTONLY-new-cellphones'));
+ assert.deepEqual(next.shelves.find(s => s.id === 'vouchers-shopee'), before.shelves.find(s => s.id === 'vouchers-shopee'));
+ const tiki = before.shelves[0].items.filter(item => item.platform === 'tiki');
+ assert.ok(tiki.length);
+ assert.deepEqual(next.shelves[0].items.filter(item => item.platform === 'tiki').map(({rank, ...item}) => item), tiki.map(({rank, ...item}) => item));
+ for (const item of tiki) assert.deepEqual(input.links.find(link => link.goPath === item.goPath), JSON.parse(JSON.stringify(previous.links.find(link => link.goPath === item.goPath))));
+ assert.ok(buildSnapshot(input, {now: snapshotNow + 80 * 3600000, allowFixtures: true}).shelves.every(s => !s.items.length));
+});
 
 test('live selector with published reference rows and no eligible deals needs data', async () => workspace(async root => {
  const catalogSchema = await readFile(new URL('../migrations/v2-49-pdp-and-indexes.sql', import.meta.url), 'utf8');
@@ -225,4 +257,5 @@ test('workflow keeps seven jobs on Ubuntu, dispatch, two-hour cron, secrets and 
  assert.ok(!yaml.includes('npm install') && !yaml.includes('git push'));
  assert.match(yaml, /--snapshot state\/cloud\/site-snapshot\.json --routes state\/cloud\/snapshot-routes\.json/);
  assert.ok(!yaml.includes('build-snapshot.mjs --input state/cloud/snapshot-input.json'));
+ assert.ok(yaml.indexOf('node --test tests/site-snapshot.test.mjs tests/cloud-feed-jobs.test.mjs') < yaml.indexOf('run: node scripts/cloud-feed-jobs.mjs --live'));
 });

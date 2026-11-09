@@ -1,0 +1,21 @@
+{
+    "status":  "READY",
+    "jobs":  {
+                 "deal-tiki":  {
+                                   "consecutiveFailures":  0,
+                                   "status":  "PUBLISHED",
+                                   "failed":  false
+                               },
+                 "coupon-shopee":  {
+                                       "consecutiveFailures":  0,
+                                       "status":  "PUBLISHED",
+                                       "failed":  false
+                                   },
+                 "venue-source":  {
+                                      "consecutiveFailures":  1,
+                                      "status":  "HELD",
+                                      "failed":  true
+                                  }
+             },
+    "fixtureOnly":  true
+}

@@ -1,0 +1,74 @@
+(function () {
+ 'use strict';
+ // Static viewer. All values go through textContent; no innerHTML, no keys, no cookies.
+ var root = document.getElementById('root');
+ var VN = {READY: 'Ổn', HELD: 'Đang giữ', PUBLISHED: 'Đã đăng', READY_OFFLINE: 'Sẵn sàng (chưa đăng)', NEEDS_DATA: 'Thiếu dữ liệu', NO_SOURCE: 'Chưa có nguồn'};
+ var NAMES = {shopee: 'Shopee', tiktokshop: 'TikTok Shop', lazada: 'Lazada', tiki: 'Tiki', cellphones: 'CellphoneS'};
+
+ function el(tag, text, cls) {
+  var node = document.createElement(tag);
+  if (text !== undefined && text !== null) node.textContent = text;
+  if (cls) node.className = cls;
+  return node;
+ }
+ function show(value, suffix) { return value === null || value === undefined ? 'chưa có dữ liệu' : String(value) + (suffix || ''); }
+ function when(value) { return value ? new Date(value).toLocaleString('vi-VN') : 'chưa có dữ liệu'; }
+ function age(value) {
+  if (!value) return 'chưa có dữ liệu';
+  var hours = Math.max(0, (Date.now() - Date.parse(value)) / 3600000);
+  return hours < 1 ? 'dưới 1 giờ trước' : Math.round(hours) + ' giờ trước';
+ }
+ function card(title, rows) {
+  var section = el('section', null, 'card');
+  section.appendChild(el('h2', title));
+  var list = el('dl');
+  rows.forEach(function (row) { list.appendChild(el('dt', row[0])); list.appendChild(el('dd', row[1], row[2])); });
+  section.appendChild(list);
+  return section;
+ }
+ function tone(status) { return status === 'READY' || status === 'PUBLISHED' || status === 'PASS' ? 'ok' : status === 'HELD' ? 'bad' : 'warn'; }
+ function label(status) { return status ? (VN[status] || status) : 'chưa có dữ liệu'; }
+
+ function render(d) {
+  root.textContent = '';
+  document.getElementById('meta').textContent = 'Dựng lúc ' + when(d.generatedAt);
+  var banner = document.getElementById('banner');
+  banner.hidden = !d.fixtureOnly;
+  banner.textContent = d.fixtureOnly ? 'DỮ LIỆU MẪU – không phải số thật' : '';
+
+  root.appendChild(card('Bộ quét', [['Tổng', label(d.runs.status), tone(d.runs.status)]].concat(
+   d.runs.jobs.map(function (j) { return [j.job, label(j.status) + (j.failures ? ' · lỗi liên tiếp ' + j.failures : ''), tone(j.status)]; }))));
+
+  var platformRows = Object.keys(d.byPlatform).sort().map(function (k) { return [NAMES[k] || k, show(d.byPlatform[k], ' mục')]; });
+  root.appendChild(card('Mục đang hiển thị mỗi sàn', platformRows.length ? platformRows : [['Chưa có mục nào', '']]));
+
+  root.appendChild(card('Kệ', d.shelves.map(function (s) { return [s.title, s.status === 'READY' ? s.count + ' mục' : 'trống', s.status === 'READY' ? 'ok' : 'warn']; })));
+
+  root.appendChild(card('Độ tươi dữ liệu', [
+   ['Bản chụp tạo lúc', when(d.freshness.snapshotGeneratedAt)],
+   ['Kiểm cũ nhất', age(d.freshness.oldestCheck)],
+   ['Kiểm mới nhất', age(d.freshness.newestCheck)]]));
+
+  root.appendChild(card(d.evidence.basis, Object.keys(d.evidence.byPlatform).map(function (k) { return [NAMES[k] || k, show(d.evidence.byPlatform[k], ' món')]; })));
+
+  var o = d.orders;
+  function group(g) { return g ? show(g.orders, ' đơn') + ' · ' + show(g.commission_vnd, ' ₫') : 'chưa có dữ liệu'; }
+  root.appendChild(card('Bấm /go và hoa hồng ước tính', [
+   ['Ngày báo cáo', show(d.go.day)],
+   ['Lượt bấm /go', show(d.go.clicks)],
+   ['Chờ duyệt', o ? group(o.pending) : 'chưa có dữ liệu'],
+   ['Đã duyệt', o ? group(o.approved) : 'chưa có dữ liệu'],
+   ['Đã hủy', o ? group(o.cancelled) : 'chưa có dữ liệu'],
+   ['Lưu ý', 'Hoa hồng ước tính, chưa phải tiền đã nhận']]));
+
+  root.appendChild(card('Cổng G3 đến G8', d.gates.map(function (g) { return [g.id, label(g.status), tone(g.status)]; })));
+ }
+
+ function load() {
+  fetch('data.json', {cache: 'no-store'}).then(function (r) { return r.ok ? r.json() : Promise.reject(); })
+   .then(render)
+   .catch(function () { document.getElementById('meta').textContent = 'Không tải được dữ liệu; đang giữ bản đang xem.'; });
+ }
+ load();
+ setInterval(function () { if (!document.hidden) load(); }, 300000);
+})();

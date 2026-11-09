@@ -1,0 +1,18 @@
+<!doctype html>
+<html lang="vi">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="robots" content="noindex, nofollow">
+<title>JayT trạng thái</title>
+<link rel="stylesheet" href="style.css">
+</head>
+<body class="one-line">
+<p id="line">Đang tải…</p>
+<script>
+fetch('status.txt', {cache: 'no-store'}).then(function (r) { return r.ok ? r.text() : Promise.reject(); })
+ .then(function (t) { document.getElementById('line').textContent = t.trim(); })
+ .catch(function () { document.getElementById('line').textContent = 'Không tải được trạng thái'; });
+</script>
+</body>
+</html>

@@ -41,7 +41,9 @@ jobs:
       - name: Offline fixture checks
         if: env.FIXTURES == 'true'
         run: node scripts/cloud-feed-jobs.mjs --fixtures
-      - name: Collect, guard and publish feeds plus atomic snapshot and registry to D1
+      - name: Snapshot regression gates before publication
+        run: node --test tests/site-snapshot.test.mjs tests/cloud-feed-jobs.test.mjs
+      - name: Collect, gate interface and sources, then publish atomic snapshot to D1
         if: env.FIXTURES != 'true'
         env:
           ACCESSTRADE_API_TOKEN: ${{ secrets.ACCESSTRADE_API_TOKEN }}
@@ -57,7 +59,6 @@ jobs:
       - name: Snapshot contract and interface gates (offline)
         if: always()
         run: |
-          node --test tests/site-snapshot.test.mjs
           if [ "$FIXTURES" = "true" ]; then
             node scripts/build-snapshot.mjs
             node scripts/snapshot-gate.mjs

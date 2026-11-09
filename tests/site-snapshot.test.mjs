@@ -77,6 +77,26 @@ test('runtime endpoint rejects fixtures, unsupported methods and expires data wi
  assert.equal((await snapshotFetch(req('/studio-api/snapshot'), {data: fixture, routes: [], now})).status, 503);
  assert.ok(currentSnapshot(fixture, {now}).shelves.every(s => !s.items.length));
 });
+
+test('snapshot namespace never reads storage or captures legacy discovery on D1 failure', async () => {
+ const req = (path, method = 'GET') => new Request('https://jayt.local' + path, {method});
+ const broken = {prepare() { assert.fail('legacy route must not read snapshot storage'); }};
+ for (const path of ['/go/discovery?id=TESTONLY', '/go/other', '/go/snapshot']) {
+  for (const method of ['GET', 'POST']) assert.equal(await snapshotFetch(req(path, method), {db: broken}), null);
+ }
+ for (const failure of ['no such table: site_snapshot_current', 'D1 unavailable']) {
+  let reads = 0;
+  const db = {prepare(sql) {
+   if (sql === SNAPSHOT_READ) throw Error(failure);
+   assert.match(sql, /FROM discovery_records/); reads++;
+   return {bind() { return {async all() { return {results: []}; }}; }};
+  }};
+  const response = await worker.fetch(req('/go/discovery?id=TESTONLY'), {JAYT_DATA_DB: db});
+  assert.equal(response.status, 410);
+  assert.equal(reads, 1);
+  assert.equal((await snapshotFetch(req('/go/snapshot-TESTONLY'), {db})).status, 503);
+ }
+});
 test('go handler resolves only the registered affiliate, then rejects expired or altered evidence', async () => {
  const input = await snapshotSample(), data = buildSnapshot(input, {now, allowFixtures: true});
  // Simulate host captures entirely in memory; never write these synthetic artifacts.
@@ -167,8 +187,35 @@ test('interface fixtures reject HTML catalog text, attributes, templates and att
  for (const setter of [
   "action.setAttribute('href', item.source.label)", 'action.setAttribute("href", item.image)',
   "action.setAttribute('href', '/go/unregistered')", "action.setAttribute(attr, value)",
-  "action.setAttributeNS(null, 'href', value)", "action['href'] = item.image"
+  "action.setAttributeNS(null, 'href', value)", "action['href'] = item.image",
+  "action['h'+'ref'] = item.image", 'action[`h${"ref"}`] = item.image',
+  'action[key] = item.image', "action['h' + 'ref'] ||= item.image"
  ]) assert.ok(interfaceErrors(html, js + '\n' + setter).includes('BARE_HREF'), setter);
+});
+
+test('interface fixtures reject JavaScript product copy outside object literals', async () => {
+ const html = await readFile('snapshot-render-demo.html', 'utf8'), js = await readFile('snapshot-render-demo.js', 'utf8');
+ for (const embedded of [
+  "node('h3', 'Sản phẩm 99000 đồng')", 'node("p", "Mã giảm TESTONLY")',
+  'node(`h3`, `Sản phẩm 99000 đồng`)', "const label = 'Sản phẩm 99000 đồng'; node('h3', label)",
+  "card.textContent = 'Sản phẩm 99000 đồng'", "node('h3', 'Sản phẩm ' + '99000 đồng')"
+ ]) assert.ok(interfaceErrors(html, js + '\n' + embedded).includes('EMBEDDED_DATA_OR_HTML'), embedded);
+});
+
+test('interface gate failure makes zero D1 mutations and preserves the previous publication', async () => {
+ const dir = await mkdtemp(join(tmpdir(), 'jayt-snapshot-prepublish-'));
+ let payload, writes = 0;
+ const publish = async (sql, params) => { writes++; if (sql === SNAPSHOT_WRITE) payload = params[1]; };
+ const options = {input: {}, outputFile: join(dir, 'snapshot.json'), routesFile: join(dir, 'routes.json'), now, publish};
+ try {
+  await runBuildSnapshot(options);
+  const previous = payload; writes = 0;
+  const htmlFile = join(dir, 'bad.html');
+  await writeFile(htmlFile, await readFile('snapshot-render-demo.html', 'utf8'));
+  await writeFile(join(dir, 'snapshot-render-demo.js'), (await readFile('snapshot-render-demo.js', 'utf8')) + "\nnode('h3', 'Sản phẩm 99000 đồng');");
+  await assert.rejects(runBuildSnapshot({...options, htmlFile, now: now + 1000}), /SNAPSHOT_GATE_FAILED/);
+  assert.equal(writes, 0); assert.equal(payload, previous);
+ } finally { await rm(dir, {recursive: true, force: true}); }
 });
 class Element {
  constructor(tag) { this.tag = tag; this.children = []; this.textContent = ''; }

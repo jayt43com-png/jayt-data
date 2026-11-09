@@ -1,0 +1,75 @@
+name: JayT dashboard publish
+
+# V2-273. Builds the static OPC dashboard from the latest feed-jobs and
+# daily-report artifacts and publishes it to Cloudflare Pages project jayt-ops.
+# jayt-ops must sit behind Cloudflare Access (owner email only); see state/V2-273.report.md.
+on:
+  workflow_run:
+    workflows: ['JayT feed jobs', 'JayT daily report']
+    types: [completed]
+  workflow_dispatch:
+    inputs:
+      fixtures:
+        description: 'true = dựng từ dữ liệu mẫu, không deploy'
+        type: boolean
+        default: true
+
+permissions:
+  contents: read
+  actions: read
+
+concurrency:
+  group: jayt-dashboard-publish
+  cancel-in-progress: true
+
+env:
+  WRANGLER_VERSION: '4.20.0'
+
+jobs:
+  publish:
+    if: github.event_name == 'workflow_dispatch' || github.event.workflow_run.conclusion != 'cancelled'
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    env:
+      FIXTURES: ${{ github.event_name == 'workflow_dispatch' && inputs.fixtures && 'true' || 'false' }}
+      GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+          ref: ${{ github.event.repository.default_branch }}
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '24'
+      - name: Dashboard tests
+        run: node --test tests/ops-dashboard.test.mjs
+      - name: Build from fixtures
+        if: env.FIXTURES == 'true'
+        run: node scripts/build-dashboard.mjs --fixtures --out state/ops/site
+      - name: Fetch latest run artifacts
+        if: env.FIXTURES != 'true'
+        run: |
+          mkdir -p state/ops/dl
+          feed=$(gh run list --workflow feed-jobs.yml --event schedule --limit 1 --json databaseId --jq '.[0].databaseId // empty')
+          report=$(gh run list --workflow daily-report.yml --status success --limit 1 --json databaseId --jq '.[0].databaseId // empty')
+          [ -n "$feed" ] && gh run download "$feed" --dir state/ops/dl/feed || echo "no feed artifact yet"
+          [ -n "$report" ] && gh run download "$report" --dir state/ops/dl/report || echo "no daily report yet"
+          true
+      - name: Build dashboard (missing sources stay "chưa có dữ liệu")
+        if: env.FIXTURES != 'true'
+        run: node scripts/build-dashboard.mjs --input state/ops/dl --out state/ops/site
+      - name: Publish to Cloudflare Pages (jayt-ops, behind Access)
+        if: env.FIXTURES != 'true'
+        env:
+          CLOUDFLARE_API_TOKEN: ${{ secrets.CLOUDFLARE_API_TOKEN }}
+          CLOUDFLARE_ACCOUNT_ID: ${{ secrets.CLOUDFLARE_ACCOUNT_ID }}
+        run: |
+          npx --yes wrangler@${WRANGLER_VERSION} pages project create jayt-ops --production-branch main || echo "project exists"
+          npx --yes wrangler@${WRANGLER_VERSION} pages deploy state/ops/site --project-name jayt-ops --branch main --commit-dirty=true
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: ops-dashboard-${{ github.run_id }}
+          path: state/ops/site/
+          if-no-files-found: warn
+          retention-days: 7

@@ -1,0 +1,17 @@
+{
+    "status":  "READY_OFFLINE",
+    "schema":  "jayt-deal-ranking-v1",
+    "metrics":  {
+                    "byPlatform":  {
+                                       "tiki":  {
+                                                    "eligible":  5
+                                                },
+                                       "shopee":  {
+                                                      "eligible":  3
+                                                  },
+                                       "lazada":  {
+                                                      "eligible":  null
+                                                  }
+                                   }
+                }
+}

@@ -6,12 +6,14 @@ import {runCouponJob} from './coupon-job.mjs';
 import {runDealJob} from './deal-feed-job.mjs';
 import {runFeedJob, d1Client} from './price-feed-job.mjs';
 import {runCouponSnapshotJob} from './coupon-snapshot-job.mjs';
-import {selectDeals} from './deal-selector.mjs';
+import {selectDeals, selectorInput} from './deal-selector.mjs';
 import {fetchVenueSources} from './venue-source-job.mjs';
 import {traceAffiliate} from './redirect-evidence.mjs';
 import {createHash} from 'node:crypto';
 import {snapshotInputs, runBuildSnapshot} from './build-snapshot.mjs';
 import {normalizeDestination} from '../lib/deeplink-factory.mjs';
+import {SNAPSHOT_READ} from '../lib/snapshot-store.mjs';
+import {collectMultiCoupons, COUPON_JOBS} from './coupon-multi-job.mjs';
 
 export const CLOUD_JOBS = ['coupon-shopee', 'deal-tiki', 'deal-cellphones', 'price-job', 'coupon-snapshot', 'deal-selector', 'venue-source'];
 const ROOT = 'state/cloud';
@@ -107,6 +109,35 @@ export async function runCloudJobs(handlers, {root = ROOT, now = Date.now()} = {
  return result;
 }
 
+// Replace only a feed that completed publication, never a beforePublish batch.
+// Keep the original timestamps and affiliate evidence on every retained record.
+export function mergeSnapshotFeeds(base, previous, staged, jobs) {
+ const input = structuredClone(previous ?? base);
+ const records = value => Array.isArray(value) ? value : value?.records ?? [];
+ input.catalog = input.catalog ? {...input.catalog, ...selectorInput(input.catalog)} : {records: []};
+ delete input.catalog.batches;
+ input.feeds = {...input.feeds, coupons: {records: records(input.feeds?.coupons)}};
+ let links = input.links ?? [];
+ for (const [job, platform] of [['deal-tiki', 'tiki'], ['deal-cellphones', 'cellphones'], ['coupon-shopee', 'shopee']]) {
+  if (jobs[job]?.status !== 'PUBLISHED') continue;
+  need(staged[job], 'CLOUD_SNAPSHOT_BATCH_MISSING');
+  const target = job === 'coupon-shopee' ? input.feeds.coupons : input.catalog;
+  const old = target.records.filter(row => (row.platform ?? row.merchant) === platform);
+  const oldAffiliates = new Set(old.map(row => row.aff_link ?? row.affiliate_url));
+  target.records = target.records.filter(row => !old.includes(row)).concat(staged[job].records);
+  const retainedAffiliates = new Set([...input.catalog.records, ...input.feeds.coupons.records].map(row => row.aff_link ?? row.affiliate_url));
+  links = links.filter(link => !oldAffiliates.has(link.aff_link) || retainedAffiliates.has(link.aff_link)).concat(staged[job].links);
+ }
+ if (jobs['coupon-snapshot']?.status === 'SNAPSHOT_WRITTEN' && staged['coupon-snapshot']) {
+  // This source is independent of the directly published Shopee feed.
+  input.couponSnapshot = staged['coupon-snapshot'];
+  delete input.couponInput;
+ }
+ if (jobs['venue-source']?.status === 'READY_OFFLINE' && staged['venue-source']) input.feeds.venueSources = staged['venue-source'];
+ input.links = [...new Map(links.map(link => [link.goPath, link])).values()];
+ return input;
+}
+
 export async function runLive({env = process.env, fetchImpl = globalThis.fetch, root = ROOT} = {}) {
  for (const key of ['ACCESSTRADE_API_TOKEN', 'CLOUDFLARE_API_TOKEN', 'CLOUDFLARE_ACCOUNT_ID']) need(env[key]?.trim(), 'CLOUD_SECRET_MISSING');
  need(!/[\r\n]/.test(env.ACCESSTRADE_API_TOKEN), 'CLOUD_SECRET_INVALID');
@@ -120,20 +151,23 @@ export async function runLive({env = process.env, fetchImpl = globalThis.fetch, 
   const tokenKey = ['ACCESSTRADE', 'API', 'TOKEN'].join('_');
   await writeFile(envFile, tokenKey + '=' + env.ACCESSTRADE_API_TOKEN + '\n', {mode: 0o600});
   cloudEnv.ACCESSTRADE_ENV_FILE = envFile;
-  const batches = [], coupons = [], snapshotLinks = [];
+  const batches = [], coupons = [], staged = {};
   const deps = job => ({env: cloudEnv, fetchImpl, stateDir: join(root, 'hash-cache'),
    d1Options: {logFile: join(root, 'd1.log')},
    async beforePublish(feed) {
     const gates = await publicationGate(feed, {http: redirectHttp(fetchImpl)});
-    snapshotLinks.push(...gates.snapshotLinks);
+    staged[job] = {records: [], links: gates.snapshotLinks};
     await save(join(root, 'results', job + '-gates.json'), gates);
-    if (job === 'coupon-shopee') coupons.push(...feed.records);
-    else if (job !== 'price-job') batches.push({records: feed.records.map(row => ({...row,
+    if (job === 'coupon-shopee') { coupons.push(...feed.records); staged[job].records = feed.records; }
+    else if (job !== 'price-job') {
+     const batch = {records: feed.records.map(row => ({...row,
      id: row.domain + ':' + row.product_id, merchant: undefined,
      platform: row.domain === 'tiki.vn' ? 'tiki' : 'cellphones',
      discountEvidence: {source_kind: 'ACCESSTRADE_DATAFEED', source_url: row.affiliate_url,
       observed_at: row.observed_at, source_updated_at: row.source_updated_at,
-      price_vnd: row.price_vnd, listing_price_vnd: row.listing_price_vnd}}))});
+      price_vnd: row.price_vnd, listing_price_vnd: row.listing_price_vnd}}))};
+     batches.push(batch); staged[job].records = batch.records;
+    }
    }});
   const cloudResult = await runCloudJobs({
    'coupon-shopee': () => runCouponJob({execute: true, publisherId: '7056405346456083290', envFile}, deps('coupon-shopee')),
@@ -145,7 +179,18 @@ export async function runLive({env = process.env, fetchImpl = globalThis.fetch, 
     await save(spidsFile, spids.results.map(row => row.spid));
     return runFeedJob({execute: true, spidsFile}, deps('price-job'));
    },
-   'coupon-snapshot': () => runCouponSnapshotJob({fetch: true, outputFile: join(root, 'coupons-accesstrade.json')}, {env: cloudEnv, fetchImpl}),
+   'coupon-snapshot': async () => {
+    const result = await runCouponSnapshotJob({fetch: true, outputFile: join(root, 'coupons-accesstrade.json')}, {env: cloudEnv, fetchImpl});
+    if (result.status === 'SNAPSHOT_WRITTEN') {
+     const capture = await optional(join(root, 'coupons-accesstrade.json'));
+     const normalized = collectMultiCoupons({snapshots: [capture]}, {jobs: COUPON_JOBS});
+     if (!normalized.records.length || normalized.held.length || normalized.sourceErrors.length || normalized.fixtureOnly) {
+      return {status: 'HELD', reason: 'CLOUD_COUPON_SNAPSHOT_HELD'};
+     }
+     staged['coupon-snapshot'] = capture;
+    }
+    return result;
+   },
    'deal-selector': async () => {
     // Include only jobs that actually published, not a batch held by a baseline/D1 error.
     const published = (await optional(join(root, 'results', 'deal-tiki.json')))?.status === 'PUBLISHED';
@@ -161,21 +206,28 @@ export async function runLive({env = process.env, fetchImpl = globalThis.fetch, 
     const input = await optional('state/inbox/venue-source.json');
     if (!input || input.fixtureOnly === true) return {status: 'NEEDS_DATA', reason: 'VENUE_SOURCE_MISSING', publication: 'HELD', writes: 0};
     const result = await fetchVenueSources(input, {http: fetchImpl});
+    staged['venue-source'] = result;
     return {...result, status: result.truthGuard.status === 'PASS' && result.honestyGate.status === 'PASS' ? 'READY_OFFLINE' : 'NEEDS_DATA'};
    }
   }, {root});
-  const publishedPlatforms = [];
-  for (const [job, platform] of [['deal-tiki', 'tiki'], ['deal-cellphones', 'cellphones']]) {
-   if ((await optional(join(root, 'results', job + '.json')))?.status === 'PUBLISHED') publishedPlatforms.push(platform);
+  const usable = ['coupon-shopee', 'deal-tiki', 'deal-cellphones', 'coupon-snapshot', 'venue-source'].some(job =>
+   ['PUBLISHED', 'SNAPSHOT_WRITTEN', 'READY_OFFLINE'].includes(cloudResult.jobs[job].status));
+  // Price observations and selector status alone never publish a public snapshot.
+  if (!usable) return cloudResult;
+  const tables = await query("SELECT name FROM sqlite_master WHERE type = 'table' AND name = 'site_snapshot_current'");
+  const row = tables.results.length ? (await query(SNAPSHOT_READ)).results[0] : null;
+  const previous = row ? JSON.parse(row.payload) : null;
+  let previousInput = previous?.input;
+  if (previous && !previousInput) {
+   // Upgrade older publications only with a cache proven to produce that pair.
+   const cached = await optional(join(root, 'snapshot-input.json'));
+   const {buildSnapshot} = await import('./build-snapshot.mjs');
+   need(cached && JSON.stringify(buildSnapshot(cached, {now: Date.parse(previous.snapshot.generatedAt)})) === JSON.stringify(previous.snapshot), 'CLOUD_SNAPSHOT_PREVIOUS_INPUT_REQUIRED');
+   previousInput = cached;
   }
-  const couponPublished = (await optional(join(root, 'results', 'coupon-shopee.json')))?.status === 'PUBLISHED';
-  const input = {...await snapshotInputs(), catalog: {records: batches.flatMap(batch => batch.records).filter(row => publishedPlatforms.includes(row.platform))},
-   couponSnapshot: await optional(join(root, 'coupons-accesstrade.json')),
-   feeds: {coupons: {records: couponPublished ? coupons : []}}, links: [...new Map(snapshotLinks.map(link => [link.goPath, link])).values()]};
+  const input = mergeSnapshotFeeds(await snapshotInputs(), previousInput, staged, cloudResult.jobs);
+  await runBuildSnapshot({input, outputFile: join(root, 'site-snapshot.json'), routesFile: join(root, 'snapshot-routes.json'), publish: query, retainInput: true});
   await save(join(root, 'snapshot-input.json'), input);
-  // A run with no usable feed must not replace the last publication with emptiness.
-  const usable = Object.values(cloudResult.jobs).some(job => ['PUBLISHED', 'READY_OFFLINE'].includes(job.status));
-  await runBuildSnapshot({input, outputFile: join(root, 'site-snapshot.json'), routesFile: join(root, 'snapshot-routes.json'), publish: usable ? query : undefined});
   return cloudResult;
  } finally { await rm(privateDir, {recursive: true, force: true}); }
 }

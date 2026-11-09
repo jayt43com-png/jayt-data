@@ -1,13 +1,24 @@
 # Hợp đồng site-snapshot-v1
 
 Luồng cập nhật: `scripts/cloud-feed-jobs.mjs --live` gọi builder với publisher D1
-hiện có. Builder kiểm schema, honesty và affiliate trước khi lưu. Bảng
+hiện có. Builder kiểm schema, honesty, affiliate, giao diện và đối chiếu nguồn
+trên chính cặp tệp vừa xây trước mọi lệnh ghi snapshot vào D1. Gate lỗi giữ bản
+đang phục vụ. Actions chạy kiểm tra hồi quy trước bước live. Bảng
 `site_snapshot_current` được tạo khi xuất bản lần đầu; một hàng chứa cả snapshot
 và registry riêng, thay thế nguyên tử bằng một câu SQL. Build cũ không ghi đè build
 mới. Lượt chạy không có feed dùng được cũng không thay bản đã xuất bản. Worker đọc
-hàng này qua `JAYT_DATA_DB` ở mỗi yêu cầu snapshot hoặc `/go/`, không
+hàng này qua `JAYT_DATA_DB` ở mỗi yêu cầu snapshot hoặc `/go/snapshot-*`, không
 đọc JSON đóng gói và không cần deploy lại để cập nhật dữ liệu. Lỗi lưu giữ bản trước;
 thiếu bản hoặc lỗi đọc trả 503, không dùng fixture hay bundle làm dự phòng.
+`/go/discovery` và các namespace khác tiếp tục tới handler cũ mà không đọc snapshot.
+
+Luồng cloud lưu cả đầu vào riêng trong cùng hàng D1 để lần chạy sau giữ nguyên
+bản ghi, giờ kiểm và registry của từng feed chưa xuất bản được; vẫn loại mục hết
+hạn khi xây/đọc, không gia hạn nguồn. Chỉ job giá hoặc selector thành công không
+được xuất snapshot. Capture coupon rỗng, lỗi chuẩn hóa hoặc còn bản ghi bị giữ
+không thay capture trước. Shopee trực tiếp và capture coupon là hai nguồn độc lập.
+GIẢ ĐỊNH khi nâng cấp bản D1 cũ chưa có đầu vào: chỉ dùng cache nếu xây lại khớp
+toàn bộ snapshot cũ; thiếu cache thì giữ nguyên bản đang phục vụ, cần dữ liệu nguồn.
 
 Actions chạy luồng live trên và kiểm lại đúng cặp tệp trong `state/cloud/`; artifact
 chỉ phục vụ kiểm tra, không phải nguồn runtime. Builder CLI và `feed-jobs.mjs`
@@ -21,6 +32,9 @@ comment hoặc câu chữ ngoài shell đều bị chặn. Đây là kiểm tra 
 shell phải duyệt cùng thay đổi gate. Gán href chỉ được dùng `.href = item.goPath`
 hoặc `.href = item.source.goPath`; các cách `setAttribute`, kể cả tên thuộc tính
 động và namespace, đều bị chặn. Không dùng cách đổi thuộc tính để né hợp đồng.
+JavaScript chỉ được dùng tập chữ trình bày đã duyệt trong gate; chữ sản phẩm trong
+lời gọi hàm, gán biến, textContent hoặc template cũng bị chặn. Mọi phép ghi qua
+thuộc tính tính toán, kể cả `action['h'+'ref']`, nằm ngoài hợp đồng renderer này.
 
 Một giao diện mới chỉ đọc `GET /studio-api/snapshot`. Schema máy đọc nằm tại
 `config/site-snapshot-v1.schema.json` (JSON Schema draft 2020-12). Không nối lại
@@ -105,8 +119,9 @@ collectMultiCoupons với cùng giờ xây; không đọc dữ liệu API thô �
 `runFeedJobs` gọi builder sau lần gom feed, ghi cạnh status của lần chạy. Dữ liệu
 mẫu nằm riêng tại thư mục đầu ra thử nghiệm và luôn mang fixtureOnly. V2-268 dùng
 các bản ghi đã PUBLISHED, lưu đầu vào vào `state/cloud/snapshot-input.json`, rồi xây
-snapshot và registry cạnh đó. GitHub Actions gọi lại builder và gate với chính đầu
-vào này. Không có bước deploy mới. Chỉ artifact được tạo, không commit từ workflow.
+snapshot và registry cạnh đó. Builder chạy gate với chính đầu vào này trước khi
+ghi D1; GitHub Actions kiểm lại artifact sau lần chạy. Không có bước deploy mới,
+không commit từ workflow.
 
 ## Affiliate và cổng kiểm
 

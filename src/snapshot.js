@@ -8,7 +8,7 @@ const json = (value, status = 200) => new Response(JSON.stringify(value), {statu
 
 export async function snapshotFetch(request, {now = Date.now(), data, routes, db} = {}) {
  const pathname = new URL(request.url).pathname;
- if (pathname !== '/studio-api/snapshot' && !pathname.startsWith('/go/')) return null;
+ if (pathname !== '/studio-api/snapshot' && !pathname.startsWith('/go/snapshot-')) return null;
  if (request.method !== 'GET') return json({error: 'METHOD_NOT_ALLOWED'}, 405);
  if (!data) {
   try {

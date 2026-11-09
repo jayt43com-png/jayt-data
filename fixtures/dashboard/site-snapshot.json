@@ -1,0 +1,64 @@
+{
+    "generatedAt":  "2026-11-09T06:00:00Z",
+    "schema":  "site-snapshot-v1",
+    "shelves":  [
+                    {
+                        "status":  "READY",
+                        "title":  "Deal đáng tiền",
+                        "id":  "deals",
+                        "items":  [
+                                      {
+                                          "id":  "a",
+                                          "priceVnd":  100000,
+                                          "rank":  1,
+                                          "title":  "Mục mẫu",
+                                          "expiresAt":  "2026-11-12T00:00:00Z",
+                                          "source":  {
+                                                         "label":  "Mẫu",
+                                                         "checkedAt":  "2026-11-09T05:00:00Z",
+                                                         "goPath":  "/go/sample"
+                                                     },
+                                          "goPath":  "/go/sample",
+                                          "reason":  "mẫu",
+                                          "platform":  "Tiki",
+                                          "terms":  null,
+                                          "status":  "AVAILABLE",
+                                          "image":  null,
+                                          "statusReason":  "mẫu",
+                                          "code":  null
+                                      },
+                                      {
+                                          "id":  "b",
+                                          "priceVnd":  100000,
+                                          "rank":  1,
+                                          "title":  "Mục mẫu",
+                                          "expiresAt":  "2026-11-12T00:00:00Z",
+                                          "source":  {
+                                                         "label":  "Mẫu",
+                                                         "checkedAt":  "2026-11-09T05:30:00Z",
+                                                         "goPath":  "/go/sample"
+                                                     },
+                                          "goPath":  "/go/sample",
+                                          "reason":  "mẫu",
+                                          "platform":  "Shopee",
+                                          "terms":  null,
+                                          "status":  "AVAILABLE",
+                                          "image":  null,
+                                          "statusReason":  "mẫu",
+                                          "code":  null
+                                      }
+                                  ],
+                        "emptyReason":  null
+                    },
+                    {
+                        "status":  "EMPTY",
+                        "title":  "Sách",
+                        "id":  "books",
+                        "items":  [
+
+                                  ],
+                        "emptyReason":  "mẫu"
+                    }
+                ],
+    "fixtureOnly":  true
+}

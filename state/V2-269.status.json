@@ -1,0 +1,25 @@
+{
+ "item": "V2-269",
+ "status": "DONE",
+ "scope": "Sửa bốn lỗi trong yêu cầu gỡ kẹt: namespace route, giữ từng feed và registry, gate JavaScript, gate trước ghi D1",
+ "dataStatus": "NEEDS_DATA",
+ "needsData": [
+  "Catalog thật preview-commerce-catalog.json và registry state/snapshot-links.json chưa có trong đầu vào hiện tại",
+  "Build cục bộ có đủ 14 kệ nhưng chưa có mục còn hạn đủ bằng chứng; không dùng fixture để lấp dữ liệu",
+  "Bản D1 cũ thiếu input cần cache nguồn xây lại khớp bản đã xuất; nếu thiếu thì giữ nguyên bản D1"
+ ],
+ "assumptions": [
+  "GIẢ ĐỊNH: /go/snapshot-* là namespace riêng của snapshot; /go/discovery thuộc handler hiện có",
+  "GIẢ ĐỊNH: chữ trình bày JavaScript ngoài tập đã duyệt cần sửa gate cùng renderer"
+ ],
+ "checks": {
+  "relatedTests": "67 PASS; kiểm tra cloud bổ sung giữ nguyên bản cũ khi chỉ job giá thành công cũng PASS",
+  "syntax": "node --check cả 7 tệp JavaScript đã sửa: PASS",
+  "offlineBuild": "14 kệ, 0 mục; schema, honesty, affiliate, interface và đối chiếu nguồn PASS",
+  "lineEndings": "LF",
+  "network": "Không gọi mạng thật; HTTP và D1 trong test là mô phỏng cục bộ",
+  "deployment": "Không deploy, không commit",
+  "smoke": "Repo này không có qa/smoke"
+ },
+ "skills": "Không đọc được skill gốc; bản chép studio/design-ref/skills-jayt và SKILL.md trong repo không tồn tại"
+}
