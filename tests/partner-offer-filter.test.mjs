@@ -42,6 +42,8 @@ test('unrelated products and brand names in terms do not masquerade as vouchers 
  assert.equal(partnerOfferIdentity({title: 'E-voucher ăn uống', terms: 'GoGi Đà Nẵng'}), null);
  assert.equal(partnerOfferIdentity({title: 'E-voucher PHE LA'}).partner, 'phela');
  assert.equal(partnerOfferIdentity({title: 'Combo thiếu nhi', publisher: 'NXB Kim Đồng', category: 'Sách'}).partner, 'kimdong');
+ assert.deepEqual(partnerOfferIdentity({title: 'Combo bộ sách thiếu nhi', brand: 'Nhà sách', publisher: 'NXB Kim Đồng'}),
+  {partner: 'kimdong', shelf: 'books'});
 });
 
 test('expired, future, missing locality, no tracking, wrong publisher and ambiguous routes are held', () => {
@@ -101,7 +103,7 @@ test('all five adapters retain source brand and publisher for generic voucher an
   const raw = fixture.raw.find(row => row.platform === platform);
   for (const patch of [
    {name: 'E-voucher ăn uống', title: 'E-voucher ăn uống', brand: 'GoGi', expected: 'gogi'},
-   {name: 'Combo bộ sách thiếu nhi', title: 'Combo bộ sách thiếu nhi', publisher: 'NXB Kim Đồng', expected: 'kimdong'}
+   {name: 'Combo bộ sách thiếu nhi', title: 'Combo bộ sách thiếu nhi', brand: 'Nhà sách', publisher: 'NXB Kim Đồng', expected: 'kimdong'}
   ]) {
    const {expected, ...identity} = patch;
    const result = run(normalize({...raw, ...identity}));
