@@ -19,6 +19,7 @@ import {collectMultiCoupons, COUPON_JOBS} from './coupon-multi-job.mjs';
 import {entertainmentAction} from '../lib/entertainment-links.mjs';
 import {geminiRewrite, prepareCopyVariants} from './copy-engine.mjs';
 import {fetchSaleSources} from './sale-source-job.mjs';
+import {readCouponVotes} from '../lib/coupon-votes.mjs';
 
 export const CLOUD_JOBS = ['coupon-shopee', 'deal-tiki', 'deal-cellphones', 'price-job', 'coupon-snapshot', 'deal-selector', 'venue-source', 'sale-source'];
 const ROOT = 'state/cloud';
@@ -341,6 +342,8 @@ export async function runLive({env = process.env, fetchImpl = globalThis.fetch, 
    previousInput = cached;
   }
   const merged = mergeSnapshotFeeds(await snapshotInputs({tolerateSourceErrors: true}), previousInput, staged, cloudResult.jobs);
+  // D1 is authoritative. A read failure must retain the accepted publication.
+  merged.couponVotes = await readCouponVotes(query);
   merged.traffic = await optional('state/out/traffic-snapshot.json');
   const catalog = selectorInput(merged.catalog);
   const now = Date.now();

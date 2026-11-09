@@ -205,6 +205,7 @@ export async function snapshotInputs({root = '.', feeds, now = Date.now(), toler
  paths.couponInput = 'state/inbox/coupon-multi.json';
  paths.couponVotes = 'state/inbox/coupon-votes.json';
  paths.couponRechecks = 'state/out/coupons-optimized.json';
+ paths.resolverConfig = 'state/inbox/link-resolver.json';
  paths.danang = 'state/out/danang-live-feed.json';
  paths.assistantLocations = 'state/inbox/assistant-locations.json';
  paths.imageHarvest = 'state/inbox/image-auto-harvester.json';
@@ -283,7 +284,12 @@ export async function runBuildSnapshot({input, inputFile, outputFile = 'src/site
  if (publish) {
   // A single row prevents readers from mixing a new snapshot with old routes.
   await publish(SNAPSHOT_TABLE);
-  await publish(SNAPSHOT_WRITE, [snapshot.generatedAt, JSON.stringify({snapshot, routes: links, ...(retainInput ? {input} : {})})]);
+  // Private resolver inputs travel atomically with the public snapshot, never to the UI.
+  const resolver = {coupons: optimized.coupons.filter(row => row.optimizerStatus !== 'RECHECK_REQUIRED'),
+   products: input.catalog?.records ?? [], templates: input.resolverConfig?.templates ?? input.templates ?? {},
+   issuedLinks: input.resolverConfig?.issuedLinks ?? input.issuedLinks ?? [], links: input.links ?? []};
+  const hasResolver = resolver.coupons.length || resolver.products.length || resolver.links.length || Object.keys(resolver.templates).length || resolver.issuedLinks.length;
+  await publish(SNAPSHOT_WRITE, [snapshot.generatedAt, JSON.stringify({snapshot, routes: links, ...(hasResolver ? {resolver} : {}), ...(retainInput ? {input} : {})})]);
  }
  return snapshot;
 }
