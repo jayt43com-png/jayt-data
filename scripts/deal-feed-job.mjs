@@ -290,7 +290,7 @@ export function collectDeals(pages, {domain, approvedCategories = [], previousRo
 async function publishCellphones(feed, options, {query, env, stateDir, now}) {
  const rows = [...feed.records.map(r => ({...r, is_deal: true})), ...feed.references.map(r => ({...r, is_deal: false}))]
   .map(r => ({...r, source_kind: 'ACCESSTRADE_DATAFEED', source_url: r.affiliate_url}));
- const delta = await openLocalDelta({jobName: 'catalog-cellphones.com.vn', scope: env.CLOUDFLARE_DATABASE_ID || '', records: rows, stateDir, dryRun: !options.execute, retainMissing: true});
+ let delta;
  // Keep failure context local to CellphoneS; never log SQL, params or API bodies.
  let phase = 'BASELINE_READ', statements = 0, requestBytes = 0, parameterCount = 0;
  const executeQuery = query;
@@ -301,8 +301,23 @@ async function publishCellphones(feed, options, {query, env, stateDir, now}) {
   return executeQuery(sql, params, phase);
  };
  try {
+  // Production can still use the legacy deal schema. Never create or migrate
+  // tables from a feed job, and do not swallow errors in an existing catalog.
+  phase = 'SCHEMA_READ';
+  const tables = options.execute ? (await query("SELECT name FROM sqlite_master WHERE type = 'table' AND name IN ('catalog_items', 'price_observations') LIMIT 2")).results.map(r => r.name) : ['catalog_items', 'price_observations'];
+  const hasCatalog = tables.includes('catalog_items');
+  const hasObservations = hasCatalog && tables.includes('price_observations');
+  // Schema changes must replay rows even when the source content is unchanged.
+  const scope = (env.CLOUDFLARE_DATABASE_ID || '') + (hasObservations ? '' : hasCatalog ? ':catalog-only' : ':legacy-deals');
+  delta = await openLocalDelta({jobName: 'catalog-cellphones.com.vn', scope, records: rows, stateDir, dryRun: !options.execute, retainMissing: true});
+  phase = 'BASELINE_READ';
   const summary = {total_rows: feed.total_rows, structured_rows: feed.structured_rows, records: feed.records.length, reference_records: feed.references.length, held: feed.held.length, duplicates: feed.duplicates.length, observed_at: feed.observed_at, changed_records: delta.changed.length};
   if (!options.execute) return {status: 'DRY_RUN', ...summary, writes: 0};
+  if (!hasCatalog) {
+   summary.reference_records = 0;
+   summary.held += feed.references.length;
+   summary.storage = 'LEGACY_DEAL_FEED';
+  }
   const recent = delta.recent ?? (await query('SELECT total_rows, selected_rows FROM deal_feed_runs WHERE domain = ? ORDER BY rowid DESC LIMIT 7', [options.domain])).results;
   need(feed.total_rows >= (options.previousRows ?? 1), 'DEAL_BELOW_BASELINE');
   if (recent.length) need(feed.total_rows * 2 >= Math.max(...recent.map(r => r.total_rows)), 'DEAL_ROWS_BELOW_HALF');
@@ -310,6 +325,7 @@ async function publishCellphones(feed, options, {query, env, stateDir, now}) {
   const runId = randomUUID();
   const rejected = new Set();
   for (const row of delta.changed) {
+   if (hasCatalog) {
    phase = 'CATALOG_UPSERT';
    const id = 'cellphones:' + row.product_id, specs = row.specs ?? parseSpecs(row.name);
    const payload = {...(row.rating_avg === undefined ? {} : {rating_avg: row.rating_avg, rating: row.rating_avg}),
@@ -332,6 +348,7 @@ async function publishCellphones(feed, options, {query, env, stateDir, now}) {
     if (cellphonesD1Diagnostics(error).d1_message !== 'D1_RECORD_INVALID') throw error;
     rejected.add(row); delta.reject(row); summary.held++; continue;
    }
+   }
    if (!row.is_deal) {
     phase = 'DEAL_REMOVE';
     await query('DELETE FROM deal_feed WHERE domain = ? AND product_id = ?', [row.domain, row.product_id]);
@@ -343,11 +360,11 @@ async function publishCellphones(feed, options, {query, env, stateDir, now}) {
   summary.changed_records = delta.changed.length;
   summary.records -= [...rejected].filter(row => row.is_deal).length;
   summary.reference_records -= [...rejected].filter(row => !row.is_deal).length;
-  need(summary.records + summary.reference_records > 0, 'DEAL_NO_SELECTION');
+  need((hasCatalog ? summary.records + summary.reference_records : rows.length) > 0, 'DEAL_NO_SELECTION');
   phase = 'DEAL_DELTA';
   await publishFeedDelta({...delta, changed: delta.changed.filter(r => r.is_deal)}, query, {kind: 'deal', runId});
   phase = 'PRICE_OBSERVATION';
-  for (const statement of priceObservationStatements(delta, r => 'cellphones:' + r.product_id)) await query(statement.sql, statement.params);
+  if (hasObservations) for (const statement of priceObservationStatements(delta, r => 'cellphones:' + r.product_id)) await query(statement.sql, statement.params);
   await executeQuery.flush?.();
   await delta.commit([{total_rows: feed.total_rows, selected_rows: summary.records + summary.reference_records}, ...recent], runId);
   return {status: 'PUBLISHED', ...summary};
@@ -355,7 +372,7 @@ async function publishCellphones(feed, options, {query, env, stateDir, now}) {
   if (error?.message !== 'D1_REQUEST_FAILED') throw error;
   return {status: 'HELD', reason: 'D1_REQUEST_FAILED', records: 0, ...d1Diagnostics(error),
    d1_phase: phase, d1_statements: statements, d1_request_bytes: requestBytes, d1_parameter_count: parameterCount, ...cellphonesD1Diagnostics(error)};
- } finally { await delta.close(); }
+ } finally { await delta?.close(); }
 }
 
 export async function verifyTikiDeals(feed, {fetchImpl, now} = {}) {
