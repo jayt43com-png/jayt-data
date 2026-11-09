@@ -71,11 +71,15 @@ export async function resolverFetch(request, env = {}, {now = Date.now(), bundle
      Date.parse(row.observed_at) <= now && now - Date.parse(row.observed_at) < 72 * 3600000; } catch { return false; }
    });
    const coupons = resolveCoupons(target, {snapshot, links, coupons: resolver.coupons, product, now, fixtureOnly});
-   const existing = registeredProduct(target, snapshotRegistry(stored.routes ?? []), {now, fixtureOnly});
+   // Only reuse snapshot routes that its handler can still serve.
+   const activePaths = new Set(snapshot.shelves.flatMap(shelf => shelf.items.map(item => item.goPath)));
+   for (const cell of Object.values(snapshot.assistantCombos?.budgets ?? {})) if (cell.answer)
+    for (const row of [cell.answer.product, cell.answer.coupon]) activePaths.add(row.goPath);
+   for (const combo of snapshot.assistantCombos?.tonight ?? []) activePaths.add(combo.goPath);
+   const existing = registeredProduct(target, snapshotRegistry(stored.routes ?? []).filter(link => activePaths.has(link.goPath)), {now, fixtureOnly});
    let goPath = existing?.goPath;
    if (!goPath) {
-    const privateLinks = snapshotRegistry(resolver.links ?? []);
-    const registered = registeredProduct(target, privateLinks, {now, fixtureOnly});
+    const registered = registeredProduct(target, links, {now, fixtureOnly});
     let entry;
     if (registered) entry = {...registered};
     else {

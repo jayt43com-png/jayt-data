@@ -529,6 +529,7 @@ const {readFile} = await import('node:fs/promises');
 const {DatabaseSync} = await import('node:sqlite');
 const {default: worker} = await import('../src/index.js');
 const {resolverFetch} = await import('../src/resolver.js');
+const {snapshotFetch} = await import('../src/snapshot.js');
 const {expandLink, productIdentity, verifyIssuedAffiliate: verifyAffiliate} = await import('../lib/link-resolver.mjs');
 const {copyGate} = await import('../lib/copy-gate.mjs');
 const {resolverMainSample: resolverSample, mainNow: now} = await import('../fixtures/link-resolver.sample.mjs');
@@ -558,6 +559,36 @@ test('25 full and short links across five platforms: verified /go plus primary a
  assert.ok(performance.now() - started < 1500);
 });
 
+test('registered products removed from shelves mint resolver bindings that still redirect', async () => {
+ const sample = resolverSample(), db = new DatabaseSync(':memory:');
+ sample.bundle = JSON.parse(JSON.stringify(sample.bundle), (key, value) =>
+  key === 'fixtureOnly' ? false : key === 'mode' && value === 'FIXTURE' ? 'HOST' : value);
+ const shelf = sample.bundle.snapshot.shelves.find(row => row.id === 'deals');
+ const env = {TRAFFIC_DISABLED: '1', JAYT_DATA_DB: {prepare(sql) { return {bind(...args) {
+  const stmt = db.prepare(sql); return {first: async () => stmt.get(...args), run: async () => stmt.run(...args)};
+ }}; }}};
+ try {
+  db.exec(await readFile(new URL('../migrations/v2-278-resolver.sql', import.meta.url), 'utf8'));
+  // Leave routes intact: both removed and expired shelf entries must stop reusing snapshot paths.
+  shelf.items = shelf.items.slice(0, 1).map(item => ({...item, expiresAt: new Date(now - 1).toISOString()}));
+  for (const row of sample.cases) {
+   const opts = {...options(sample), fixtureOnly: false}, started = performance.now();
+   const old = await snapshotFetch(new Request('https://jayt.local' + row.goPath),
+    {now, data: sample.bundle.snapshot, routes: sample.bundle.routes});
+   assert.equal(old.status, 410);
+   const response = await resolverFetch(req(row.input), env, opts);
+   assert.equal(response.status, 200, await response.clone().text());
+   const result = await response.json();
+   assert.match(result.goPath, /^\/go\/resolver-[a-f0-9-]{36}$/);
+   assert.equal(result.backupCoupons.length, 2); assert.ok(result.primaryCoupon);
+   const purchase = await resolverFetch(new Request('https://jayt.local' + result.goPath), env, opts);
+   assert.equal(purchase.status, 302);
+   assert.equal(purchase.headers.get('location'), sample.bundle.routes.find(link => link.goPath === row.goPath).aff_link);
+   assert.ok(performance.now() - started < 1500);
+  }
+ } finally { db.close(); }
+});
+
 test('identity preserves product and shop; validates short-link hosts before fetching', async () => {
  assert.deepEqual(Object.values(productIdentity('https://shopee.vn/name-i.12.34')).slice(0, 3), ['shopee', '34', '12']);
  assert.equal(productIdentity('https://www.tiktok.com/view/product/345?shop_id=12').itemId, '345');
@@ -576,6 +607,8 @@ test('25 links outside public inventory mint verified purchase paths with live b
    first: async () => stmt.get(...args), run: async () => stmt.run(...args)}; }}; }}};
   const products = sample.bundle.routes.filter(link => sample.cases.some(row => row.goPath === link.goPath));
   sample.bundle.routes = sample.bundle.routes.filter(link => !products.includes(link));
+  const shelf = sample.bundle.snapshot.shelves.find(row => row.id === 'deals');
+  shelf.items = []; shelf.status = 'EMPTY'; shelf.emptyReason = 'Đang chọn món đáng tiền';
   // LazAffiliate requires a native issued link; never infer permission from an AccessTrade template.
   sample.bundle.resolver.links = products.filter(link => link.platform === 'lazada');
   sample.bundle.resolver.templates = Object.fromEntries(['shopee', 'tiktokshop', 'tiki', 'cellphones'].map(platform => [platform, {
@@ -635,6 +668,8 @@ test('no fixture leakage, expired codes, duplicate backups, or unverified tracki
  const result = await (await resolverFetch(req(sample.cases[0].input), {}, options(sample))).json();
  assert.equal(result.primaryCoupon.code, 'TESTONLY2'); assert.equal(result.backupCoupons.length, 1);
  const broken = resolverSample();
+ const shelf = broken.bundle.snapshot.shelves.find(row => row.id === 'deals');
+ shelf.items = []; shelf.status = 'EMPTY'; shelf.emptyReason = 'Đang chọn món đáng tiền';
  broken.bundle.routes[0].redirect_report.results[0].final_url = broken.bundle.routes[0].destination_url;
  const held = await resolverFetch(req(broken.cases[0].input), {}, options(broken));
  assert.equal(held.status, 422); assert.equal((await held.json()).goPath, null);

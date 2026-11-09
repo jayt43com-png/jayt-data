@@ -114,6 +114,12 @@ export function resolverMainSample() {
   }
  }
  const snapshot = buildSnapshot({fixtureOnly: true, links, feeds: {coupons: {records: coupons}}}, {now: mainNow, allowFixtures: true});
+ // Published-product cases must be on a shelf, not just present in the route registry.
+ const shelf = snapshot.shelves.find(row => row.id === 'deals');
+ const base = snapshot.shelves.find(row => row.id === 'vouchers-shopee').items[0];
+ shelf.items = cases.map((row, index) => ({...base, id: row.platform + ':' + (index + 1),
+  platform: row.platform, rank: index + 1, goPath: row.goPath, source: {...base.source, goPath: row.goPath}}));
+ shelf.status = 'READY'; shelf.emptyReason = null;
  const bundle = {snapshot, routes: links, resolver: {coupons, products: []}};
  const fetchImpl = async (url, options) => {
   if (options.redirect !== 'manual') throw Error('AUTO_REDIRECT_FORBIDDEN');
