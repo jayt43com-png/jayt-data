@@ -4,12 +4,12 @@ import {mkdtemp, readFile, rm} from 'node:fs/promises';
 import {join} from 'node:path';
 import {snapshotSample, now as sampleNow} from '../fixtures/site-snapshot.sample.mjs';
 import {runBuildSnapshot, buildSnapshot} from '../scripts/build-snapshot.mjs';
-import {CLOUD_JOBS, runCloudJobs} from '../scripts/cloud-feed-jobs.mjs';
+import {CLOUD_JOBS, runCloudJobs, mergeSnapshotFeeds} from '../scripts/cloud-feed-jobs.mjs';
 import {buildDashboardData} from '../scripts/build-dashboard.mjs';
 import {validateSnapshot} from '../lib/site-snapshot.mjs';
 import schema from '../config/site-snapshot-v1.schema.json' with {type: 'json'};
 import {buildSaleCalendar} from '../lib/sale-calendar.mjs';
-import {peakWindow, peakTransport, peakPriceSkus, peakLightEnabled, snapshotQuality, antiDropMerge, readShield, validGolden, captureGolden} from '../lib/peak-sale-shield.mjs';
+import {peakWindow, peakTransport, peakPriceSkus, peakLightEnabled, snapshotQuality, antiDropMerge, readShield, validGolden, captureGolden, retainedSnapshotPlatforms} from '../lib/peak-sale-shield.mjs';
 
 globalThis.fetch = () => { throw Error('REAL_NETWORK_FORBIDDEN'); };
 const shift = 4 * 86400000, now = sampleNow + shift;
@@ -61,6 +61,59 @@ test('11.11: three simultaneous 503 APIs rebuild a valid five-platform snapshot 
  assert.equal((await readShield(options.shieldStatusFile)).flag, 'SHIELD_READY', 'healthy feeds restore automatically');
  assert.equal(await readFile(options.goldenFile, 'utf8'), goldenBytes, 'campaign locks golden');
 }));
+
+test('503 retained publications activate OPC fallback without a count drop and clear after recovery', async () => workspace(async dir => {
+ const input = move(await snapshotSample());
+ const before = buildSnapshot(input, {now, allowFixtures: true});
+ const transport = peakTransport(async () => new Response('', {status: 503}), {now: () => now});
+ for (const url of ['https://open-api.affiliate.shopee.vn/', 'https://api.tiki.vn/', 'https://api.accesstrade.vn/']) await transport.fetch(url);
+ const jobs = Object.fromEntries(CLOUD_JOBS.map(job => [job, {status: 'HELD'}]));
+ const merged = mergeSnapshotFeeds({}, input, {}, jobs, {now});
+ const current = buildSnapshot(merged, {now, allowFixtures: true});
+ assert.deepEqual(snapshotQuality(current), snapshotQuality(before));
+ const failures = [...transport.failures];
+ const retained = retainedSnapshotPlatforms(before, current, failures);
+ assert.equal(retained.length, 5);
+ const options = {input: merged, now, allowFixtures: true, goldenFile: join(dir, 'golden.json'),
+  shieldStatusFile: join(dir, 'status.json'), outputFile: join(dir, 'snapshot.json'), routesFile: join(dir, 'routes.json')};
+ await runBuildSnapshot({...options, shieldFailures: failures, shieldRetainedPlatforms: retained});
+ const shield = await readShield(options.shieldStatusFile);
+ assert.equal(shield.flag, 'SHIELD_FALLBACK_ACTIVE');
+ assert.deepEqual(shield.platforms.sort(), retained.sort());
+ assert.ok(buildDashboardData({status: {jobs, shield}, snapshot: current, now}).runs.jobs.some(row => row.status === 'SHIELD_FALLBACK_ACTIVE'));
+ await runBuildSnapshot({...options, shieldFailures: []});
+ assert.equal((await readShield(options.shieldStatusFile)).flag, 'SHIELD_READY');
+ assert.deepEqual(retainedSnapshotPlatforms(before, current, []), []);
+ const expired = buildSnapshot(merged, {now: now + 80 * 3600000, allowFixtures: true});
+ assert.deepEqual(retainedSnapshotPlatforms(before, expired, failures), []);
+}));
+
+test('invalid same-ID rows cannot block unexpired golden deals or coupons; healthy rows stay authoritative', async () => {
+ const input = move(await snapshotSample());
+ for (const row of input.catalog.records) row.expires_at ??= new Date(Date.parse(row.observed_at ?? row.observedAt) + 72 * 3600000).toISOString();
+ const build = value => buildSnapshot(value, {now, allowFixtures: true});
+ const golden = {input, window: peakWindow(input.saleCalendar, {now, allowFixtures: true})};
+ const expected = snapshotQuality(build(input));
+ for (const change of [row => { row.status = 'HELD'; }, row => { row.expires_at = new Date(now - 1).toISOString(); },
+  row => { row.aff_link = 'https://invalid.test/TESTONLY'; }]) {
+  const fresh = structuredClone(input);
+  for (const row of [...fresh.catalog.records, ...fresh.feeds.coupons.records]) change(row);
+  const untouched = structuredClone(fresh);
+  const result = antiDropMerge(fresh, golden, {now, window: golden.window, failures: Object.keys(expected), build});
+  assert.deepEqual(snapshotQuality(build(result.input)), expected);
+  for (const rows of [result.input.catalog.records, result.input.feeds.coupons.records]) {
+   assert.equal(new Set(rows.map(row => JSON.stringify([row.platform, row.id, row.code]))).size, rows.length);
+  }
+  assert.deepEqual(fresh, untouched, 'merge does not mutate current input');
+ }
+ const fresh = structuredClone(input), keep = fresh.catalog.records[0];
+ keep.title = 'TESTONLY current title';
+ const key = keep.platform;
+ fresh.catalog.records = [keep, ...fresh.catalog.records.filter(row => row.platform !== key)];
+ fresh.feeds.coupons.records = fresh.feeds.coupons.records.filter(row => row.platform !== key);
+ const result = antiDropMerge(fresh, golden, {now, window: golden.window, failures: [key], build});
+ assert.equal(result.input.catalog.records.find(row => row.id === keep.id && row.platform === key).title, keep.title);
+});
 
 test('strict >20% threshold, source isolation, healthy empty feed and end-of-window', () => {
  const window = {key: 'test', start: now - 1, end: now + 3600000};

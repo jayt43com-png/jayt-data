@@ -18,7 +18,7 @@ import {entertainmentAction} from '../lib/entertainment-links.mjs';
 import {geminiRewrite, prepareCopyVariants} from './copy-engine.mjs';
 import {fetchSaleSources} from './sale-source-job.mjs';
 import {platformKey} from '../lib/fair-ranking.mjs';
-import {GOLDEN_FILE, readShield, saveShield, peakLightEnabled, peakTransport, peakPriceSkus, validGolden} from '../lib/peak-sale-shield.mjs';
+import {GOLDEN_FILE, readShield, saveShield, peakLightEnabled, peakTransport, peakPriceSkus, validGolden, retainedSnapshotPlatforms} from '../lib/peak-sale-shield.mjs';
 
 export const CLOUD_JOBS = ['coupon-shopee', 'deal-tiki', 'deal-cellphones', 'price-job', 'coupon-snapshot', 'deal-selector', 'venue-source', 'sale-source'];
 const ROOT = 'state/cloud';
@@ -361,7 +361,8 @@ export async function runLive({env = process.env, fetchImpl = globalThis.fetch, 
   const now = Date.now();
   const input = await prepareCopyVariants(merged, buildSnapshot(merged, {now}).copy, {rewrite, apiKey: env.GEMINI_API_KEY ?? ''});
   await runBuildSnapshot({input, now, outputFile: join(root, 'site-snapshot.json'), routesFile: join(root, 'snapshot-routes.json'), publish: query, retainInput: true, optimizedOutputFile: 'state/out/coupons-optimized.json',
-   shieldFailures, shieldStatusFile: join(root, 'peak-shield.json'),
+   shieldFailures, shieldRetainedPlatforms: retainedSnapshotPlatforms(buildSnapshot(previousInput ?? {}, {now}), buildSnapshot(merged, {now}), shieldFailures),
+   shieldStatusFile: join(root, 'peak-shield.json'),
    onShieldInput: accepted => save(join(root, 'snapshot-input.json'), accepted)});
   cloudResult.shield = await readShield(join(root, 'peak-shield.json'));
   cloudResult.peakLight = peakLight;

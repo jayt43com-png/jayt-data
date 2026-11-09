@@ -225,7 +225,7 @@ export async function snapshotInputs({root = '.', feeds, tolerateSourceErrors = 
  return input;
 }
 export async function runBuildSnapshot({input, inputFile, outputFile = 'src/site-snapshot.json', routesFile = 'src/snapshot-routes.json', now = Date.now(), allowFixtures = false, root = '.', publish, htmlFile, retainInput = false, rewrite, apiKey, optimizedOutputFile,
- goldenFile = resolve(root, GOLDEN_FILE), shieldFailures, shieldStatusFile = resolve(root, 'state/cloud/peak-shield.json'), onShieldInput} = {}) {
+ goldenFile = resolve(root, GOLDEN_FILE), shieldFailures, shieldRetainedPlatforms = [], shieldStatusFile = resolve(root, 'state/cloud/peak-shield.json'), onShieldInput} = {}) {
  input ??= inputFile ? await optional(inputFile) : await snapshotInputs({root});
  if (!input) throw Error('SNAPSHOT_INPUT_MISSING');
  const savedGolden = await readShield(goldenFile);
@@ -277,9 +277,12 @@ export async function runBuildSnapshot({input, inputFile, outputFile = 'src/site
  }
  await captureGolden({file: goldenFile, input: canonical(input), snapshot, window, now, failures,
   fallback: protectedInput.platforms, allowFixtures: allowFixtures && goldenFile !== resolve(root, GOLDEN_FILE)});
+ const fallback = [...new Set([...protectedInput.platforms, ...(window ? shieldRetainedPlatforms.filter(key =>
+  failures.includes(key) && snapshot.shelves.some(shelf => (shelf.id === 'deals' || shelf.id === 'vouchers-' + key) &&
+   shelf.items.some(row => row.platform === key && row.status === 'AVAILABLE'))) : [])])];
  if (window || golden || shieldFailures) await saveShield(shieldStatusFile, {
-  checked_at: new Date(now).toISOString(), flag: protectedInput.platforms.length ? 'SHIELD_FALLBACK_ACTIVE' : 'SHIELD_READY',
-  platforms: protectedInput.platforms, failures, window});
+  checked_at: new Date(now).toISOString(), flag: fallback.length ? 'SHIELD_FALLBACK_ACTIVE' : 'SHIELD_READY',
+  platforms: fallback, failures, window});
  await onShieldInput?.(input);
  return snapshot;
 }
