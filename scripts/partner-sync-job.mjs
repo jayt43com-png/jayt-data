@@ -9,6 +9,7 @@ import {collectShopeeProducts} from './shopee-product-job.mjs';
 import {collectTikTokShopProducts} from './tiktokshop-feed-job.mjs';
 import {collectLazadaProducts} from './lazada-feed-job.mjs';
 import {parseInboxCsv} from '../lib/importers/inbox-csv.mjs';
+import {partnerOfferIdentity} from '../lib/partner-offer-filter.mjs';
 import {ratingFields} from '../lib/product-ratings.mjs';
 import {sourceTime} from '../lib/data-window.mjs';
 import {publicationGate, redirectHttp} from './cloud-feed-jobs.mjs';
@@ -111,7 +112,7 @@ export async function runPartnerSync({root = '.', env = process.env, fetchImpl =
   safe(result.records?.length, 'PARTNER_PARSE_GATE_HELD');
   safe(guardFeed(result.records, {now}).status === 'AVAILABLE', 'PARTNER_TRUTH_GATE_HELD');
   safe(fixtureOnly || !result.records.some(row => row.fixtureOnly), 'PARTNER_FIXTURE_FORBIDDEN');
-  const records = result.records.map(row => ({...row, observed_at: row.observed_at ?? row.observedAt, expires_at: row.expires_at ?? new Date(Date.parse(row.observedAt ?? row.observed_at) + 72 * 3600000).toISOString()}));
+  const records = result.records.map(row => ({...row, observed_at: row.observed_at ?? row.observedAt, expires_at: row.expires_at ?? (partnerOfferIdentity(row) ? null : new Date(Date.parse(row.observedAt ?? row.observed_at) + 72 * 3600000).toISOString())}));
   const gates = fixtureOnly ? {snapshotLinks: [], fixtureOnly: true} : await publicationGate({records, guard: {status: 'AVAILABLE'}, total_rows: records.length}, {http: redirectHttp(fetchImpl), now});
   safe(!previous?.sources?.[key]?.records?.length || records.length * 2 >= previous.sources[key].records.length, 'PARTNER_ROWS_BELOW_HALF');
   accepted[key] = {records, links: gates.snapshotLinks, checked_at: new Date(now).toISOString(), fixtureOnly};

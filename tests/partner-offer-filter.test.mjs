@@ -1,10 +1,13 @@
 import assert from 'node:assert/strict';
 import {test} from 'node:test';
-import {readFile} from 'node:fs/promises';
+import {readFile, mkdtemp, rm} from 'node:fs/promises';
 import {filterPartnerOffers, partnerOfferIdentity} from '../lib/partner-offer-filter.mjs';
 import {brandLogoManifest, BRANDS_24} from '../scripts/brand-logos-24.mjs';
-import {buildSnapshot} from '../scripts/build-snapshot.mjs';
+import {buildSnapshot, snapshotInputs} from '../scripts/build-snapshot.mjs';
 import {partnerMarketplaceSample, now} from '../fixtures/partner-marketplace.sample.mjs';
+import {runPartnerOffersJob} from '../scripts/partner-offers-job.mjs';
+import {runPartnerSync} from '../scripts/partner-sync-job.mjs';
+import {join} from 'node:path';
 import {lintWorkflow} from '../scripts/lint-workflows.mjs';
 
 globalThis.fetch = () => { throw Error('REAL_NETWORK_FORBIDDEN'); };
@@ -82,4 +85,70 @@ test('BS-04 inventory contains exactly the 24 named brands and honest missing so
  const workflow = await readFile(new URL('../.github/workflows/feed-jobs.yml', import.meta.url), 'utf8');
  assert.deepEqual(lintWorkflow('feed-jobs.yml', workflow), []);
  assert.match(workflow, /node scripts\/brand-logos-24.mjs/);
+});
+
+test('adapter fixtures bind source identity, conditions and final tracking to each individual offer', async () => {
+ assert.equal(new Set(fixture.links.map(row => row.destination_url)).size, 75);
+ assert.equal(new Set(fixture.links.map(row => row.aff_link)).size, 75);
+ for (const row of fixture.records) {
+  const raw = fixture.raw.find(source => source.platform === row.platform && source.product_url === row.source_url);
+  assert.ok(raw, row.id);
+  assert.equal(row.name, raw.name);
+  assert.equal(row.terms, raw.terms);
+  assert.equal(row.expires_at, raw.expires_at);
+  assert.equal(fixture.links.find(link => link.destination_url === row.source_url).aff_link, row.aff_link);
+ }
+ const result = await runPartnerOffersJob({...fixture, now});
+ assert.equal(result.records.length, 75); assert.equal(result.publication, 'HELD_FIXTURE');
+ assert.equal(run(result.records).records.length, 75, 'validated /go actions survive a second gate');
+ const [row] = fixture.records;
+ const other = fixture.links[1];
+ assert.equal(run([{...row, aff_link: other.aff_link, publicLinks: {source: other.aff_link}}]).records.length, 0);
+ const links = structuredClone(fixture.links);
+ links[0].redirect_report.results[0].final_url = links[1].redirect_report.results[0].final_url;
+ assert.equal(run([row], links).records.length, 0);
+});
+
+test('scheduled permitted-source sync feeds the offer job and snapshot, retaining rollback and original expiry', async () => {
+ const root = await mkdtemp(new URL('../.tmp-partner-offers-', import.meta.url));
+ const source = JSON.parse(await readFile(new URL('../fixtures/partner-sync.sample.json', import.meta.url), 'utf8'));
+ const shopee = fixture.raw.find(row => row.platform === 'shopee' && /Highlands/.test(row.name));
+ const tiktok = fixture.raw.find(row => row.platform === 'tiktokshop' && /Vexere/.test(row.name));
+ let broken = false;
+ const fetchImpl = async value => {
+  const url = new URL(value);
+  if (url.hostname === 'api.accesstrade.vn') {
+   if (broken && url.pathname !== '/v1/campaigns') return new Response('', {status: 403});
+   const data = url.pathname === '/v1/campaigns' ? source.campaigns : url.pathname === '/v1/datafeeds' ? [shopee] : [tiktok];
+   return Response.json({data});
+  }
+  if (url.hostname === 'go.isclix.com') {
+   const final = new URL(url.searchParams.get('url')); final.searchParams.set('af_siteid', '7056405346456083290');
+   return new Response(null, {status: 302, headers: {location: final.href}});
+  }
+  return new Response('<title>TESTONLY offer</title>', {headers: {'content-type': 'text/html'}});
+ };
+ try {
+  const options = {root, env: {ACCESSTRADE_API_TOKEN: 'test-only'}, now, fetchImpl};
+  const report = await runPartnerSync(options);
+  assert.equal(report.sources['at-shopee'].status, 'READY');
+  const input = await snapshotInputs({root, now});
+  assert.equal(input.feeds.partnerRecords.length, 2);
+  assert.ok(input.feeds.partnerRecords.every(row => row.affiliateUrl.startsWith('/go/snapshot-')));
+  const snapshot = buildSnapshot(input, {now});
+  assert.equal(snapshot.shelves.find(shelf => shelf.id === 'danang-coffee').items.length, 1);
+  assert.equal(snapshot.shelves.find(shelf => shelf.id === 'quick-picks').items.length, 1);
+  assert.equal(snapshot.shelves.find(shelf => shelf.id === 'danang-coffee').items[0].expiresAt, shopee.expires_at);
+  const file = join(root, 'state/cloud/partners/accepted.json'), before = await readFile(file, 'utf8');
+  broken = true;
+  await runPartnerSync({...options, now: now + 60000});
+  assert.equal(await readFile(file, 'utf8'), before);
+  assert.equal((await snapshotInputs({root, now: now + 60000})).feeds.partnerRecords.length, 2);
+  const expired = buildSnapshot(input, {now: Date.parse(shopee.expires_at)});
+  assert.equal(expired.shelves.find(shelf => shelf.id === 'danang-coffee').items.length, 0);
+  broken = false; delete shopee.expires_at;
+  await runPartnerSync(options);
+  const noExpiry = await snapshotInputs({root, now});
+  assert.ok(!noExpiry.feeds.partnerRecords.some(row => row.platform === 'shopee'));
+ } finally { await rm(root, {recursive: true, force: true}); }
 });
