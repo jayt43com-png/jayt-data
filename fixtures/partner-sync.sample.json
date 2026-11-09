@@ -1,0 +1,65 @@
+{
+ "fixtureOnly": true,
+ "fixtureNote": "Synthetic offline regression; never live evidence.",
+ "observed_at": "2026-11-07T03:00:00Z",
+ "campaigns": [
+  {
+   "id": "4348614231480407268",
+   "merchant": "tikivn",
+   "approval": "successful",
+   "status": 1,
+   "name": "TIKI (CPS)"
+  },
+  {
+   "id": "6709203674879803188",
+   "merchant": "highland_antsomi_zalo",
+   "approval": "successful",
+   "status": 1,
+   "name": "Highlands Redeem Zalo"
+  },
+  {
+   "id": "6699917486599106569",
+   "merchant": "thecoffeehouse_cpv",
+   "approval": "successful",
+   "status": 1,
+   "name": "The Coffee House"
+  }
+ ],
+ "shopee": [
+  {
+   "domain": "shopee.vn",
+   "product_id": "900001",
+   "shop_id": "800001",
+   "name": "Sản phẩm mẫu phụ kiện, không xuất bản",
+   "cate": "Phụ kiện",
+   "price": 150000,
+   "discount": 120000,
+   "discount_rate": 0.2,
+   "url": "https://shopee.vn/product/800001/900001",
+   "image": "https://cf.shopee.vn/file/synthetic-900001.jpg",
+   "aff_link": "https://go.isclix.com/deep_link/7056405346456083290?url=https%3A%2F%2Fshopee.vn%2Fproduct%2F800001%2F900001",
+   "update_time": "07-11-2026T09:00:00"
+  }
+ ],
+ "tiktokshop": [
+  {
+   "product_id": "900001",
+   "title": "Bình giữ nhiệt",
+   "sales_price": 99000,
+   "original_price": 120000,
+   "currency": "VND",
+   "units_sold": 50,
+   "shop": {
+    "name": "Shop mẫu (chỉ kiểm thử)"
+   },
+   "image_url": "https://example.invalid/fixture-only.jpg",
+   "category": "Gia dụng",
+   "product_url": "https://www.tiktok.com/fixture",
+   "aff_link": "https://go.isclix.com/deep_link/7056405346456083290/6648523843406889655?url=https%3A%2F%2Fwww.tiktok.com%2Ffixture",
+   "commission": {
+    "rate": "999999"
+   },
+   "fixtureCase": "fixed-legacy"
+  }
+ ]
+}

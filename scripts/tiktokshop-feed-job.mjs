@@ -1,3 +1,4 @@
+import {ratingFields} from '../lib/product-ratings.mjs';
 import {readFile} from 'node:fs/promises';
 import {pathToFileURL} from 'node:url';
 import permissions from '../config/campaign-permissions.json' with {type: 'json'};
@@ -60,6 +61,7 @@ export function parseTikTokShopRow(row, {observedAt, now = Date.now()} = {}) {
  const fieldEvidence = productSold === null ? {} : {'marketplaceEvidence.productSold': {
   value: productSold, source_url: ENDPOINT, product_url: product.href, observed_at: source_updated_at
  }};
+ const ratings = ratingFields(row, 'tiktokshop', {sourceUrl: ENDPOINT, productUrl: product.href, observedAt: source_updated_at, provider: 'ACCESSTRADE_TIKTOKSHOP_PRODUCT_FEEDS'});
  const record = {
   id: 'tiktokshop-' + id, product_id: id, platform: 'tiktokshop', merchant: 'tiktokshop', domain: 'tiktok.com',
   name, shop, sellerName: shop, image: image.href, category, currency: 'VND',
@@ -72,9 +74,10 @@ export function parseTikTokShopRow(row, {observedAt, now = Date.now()} = {}) {
   priceScope: hasRange ? RANGE_PRICE_SCOPE : PRICE_SCOPE, priceKind: hasRange ? 'VARIANT_RANGE' : 'FIXED',
   priceSource: {provider: 'ACCESSTRADE_TIKTOKSHOP_PRODUCT_FEEDS', source_kind: 'ACCESSTRADE_TIKTOKSHOP_PRODUCT_FEED', source_url: ENDPOINT, observed_at, source_updated_at},
   observedAt: observed_at, source_updated_at, product_url: product.href, aff_link, publicLinks: {source: aff_link},
-  marketplaceEvidence: productSold === null ? null : {productSold, rating: null, reviewCount: null,
-   provider: 'ACCESSTRADE_TIKTOKSHOP_PRODUCT_FEEDS', observedAt: source_updated_at},
-  fieldEvidence, affiliateVerification: 'STRUCTURE_ONLY_REDIRECT_NOT_CHECKED'
+  ...ratings,
+  marketplaceEvidence: ratings.marketplaceEvidence ? {...ratings.marketplaceEvidence, ...(productSold === null ? {} : {productSold})} :
+   (productSold === null ? null : {productSold, rating: null, reviewCount: null, provider: 'ACCESSTRADE_TIKTOKSHOP_PRODUCT_FEEDS', observedAt: source_updated_at}),
+  fieldEvidence: {...fieldEvidence, ...ratings.fieldEvidence}, affiliateVerification: 'STRUCTURE_ONLY_REDIRECT_NOT_CHECKED'
  };
  const validation = validateTikTokShopRecord(record, {now});
  if (validation.status !== 'AVAILABLE') return reject(validation.reasons.join(','));

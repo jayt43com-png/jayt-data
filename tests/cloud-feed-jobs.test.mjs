@@ -459,7 +459,8 @@ test('workflow keeps cloud jobs on Ubuntu, dispatch, hourly cron, optional Gemin
  assert.match(yaml, /SALE_CALENDAR_SOURCES: \$\{\{ vars\.SALE_CALENDAR_SOURCES \|\| '\[\]' \}\}/);
  assert.match(yaml, /cancel-in-progress: false/); assert.match(yaml, /if: always\(\)/);
  assert.deepEqual([...yaml.matchAll(/secrets\.([A-Z_]+)/g)].map(match => match[1]).sort(),
-  ['ACCESSTRADE_API_TOKEN', 'CLOUDFLARE_ACCOUNT_ID', 'CLOUDFLARE_API_TOKEN', 'GEMINI_API_KEY']);
+  ['ACCESSTRADE_API_TOKEN', 'ACCESSTRADE_API_TOKEN', 'CLOUDFLARE_ACCOUNT_ID', 'CLOUDFLARE_API_TOKEN', 'GEMINI_API_KEY',
+   'LAZAFFILIATE_EXPORT_TOKEN', 'LAZAFFILIATE_EXPORT_URL', 'SHOPEE_AFFILIATE_EXPORT_TOKEN', 'SHOPEE_AFFILIATE_EXPORT_URL', 'SHOPEE_OPENAPI_STATUS_URL']);
  assert.match(yaml, /actions\/cache\/restore@v4/); assert.match(yaml, /actions\/cache\/save@v4/);
  assert.match(yaml, /actions\/upload-artifact@v4/);
  assert.ok(!yaml.includes('npm install') && !yaml.includes('git push'));

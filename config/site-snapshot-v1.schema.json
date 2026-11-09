@@ -65,6 +65,10 @@
     "statusReason": {"$ref": "#/$defs/text"}, "goPath": {"$ref": "#/$defs/goPath"},
     "priceVnd": {"anyOf": [{"type": "null"}, {"type": "number", "minimum": 1}]},
     "terms": {"$ref": "#/$defs/nullableText"}, "code": {"$ref": "#/$defs/nullableText"},
+    "rating_avg": {"type": "number", "minimum": 0, "maximum": 5},
+    "review_count": {"type": "integer", "minimum": 0},
+    "ratingSource": {"type": "object", "additionalProperties": false, "required": ["checkedAt", "goPath"], "properties": {
+     "checkedAt": {"type": "string", "format": "date-time"}, "goPath": {"$ref": "#/$defs/goPath"}}},
     "decision": {"type": ["object", "null"]},
     "personalization": {"$ref": "#/$defs/personalization"},
     "freeshipHighlight": {"type": "boolean"},

@@ -1,3 +1,4 @@
+import {ratingFields} from '../lib/product-ratings.mjs';
 import {readFile} from 'node:fs/promises';
 import {feedPriceEvidence} from '../lib/feed-price-evidence.mjs';
 import {appendFeedPriceHistory} from '../lib/feed-price-history.mjs';
@@ -122,6 +123,7 @@ function parseRow(row, {provider, observedAt, now, config}) {
   product_url: product.href, aff_link, publicLinks: {source: aff_link}, marketplaceEvidence: null,
   affiliateVerification: 'STRUCTURE_ONLY_REDIRECT_NOT_CHECKED', sourceWalletOffers: null
  };
+ Object.assign(record, ratingFields(row, 'lazada', {sourceUrl: product.href, productUrl: product.href, observedAt: source_updated_at, provider}));
  if (affiliateEvidence) record.affiliateEvidence = affiliateEvidence;
  const gateConfig = config.lazada_at_approved === true ? {...config, channels: {...config.channels,
   lazada: {...config.channels.lazada, campaign: 'APPROVED', publication: 'ALLOWED_WITH_GUARD'}}} : config;

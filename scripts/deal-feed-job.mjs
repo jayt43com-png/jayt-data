@@ -1,3 +1,4 @@
+import {ratingFields} from '../lib/product-ratings.mjs';
 import {readFile} from 'node:fs/promises';
 import {pathToFileURL} from 'node:url';
 import {randomUUID} from 'node:crypto';
@@ -226,6 +227,8 @@ export function parseDealRow(x, domain, approvedCategories, now, referenceOnly =
    domain, product_id, merchant: typeof x.merchant === 'string' ? plain(decodeFeedText(x.merchant)) || null : null, name,
    category: plain(x.cate) || null, price_vnd, listing_price_vnd: referenceOnly ? price_vnd : listing_price_vnd, discount_rate: referenceOnly ? null : computed,
    campaign: typeof x.campaign === 'string' ? plain(x.campaign) || null : null, promotion: plain(x.promotion) || null,
+   ...ratingFields(x, domain === 'cellphones.com.vn' ? 'cellphones' : domain === 'tiki.vn' ? 'tiki' : domain === 'shopee.vn' ? 'shopee' : 'lazada',
+    {sourceUrl: dest.href, productUrl: dest.href, observedAt: new Date(updatedMs).toISOString(), provider: 'ACCESSTRADE_DATAFEED'}),
    image, affiliate_url: aff.href, source_updated_at: new Date(updatedMs).toISOString(),
    observed_at: new Date(now).toISOString(),
    ...feedPriceEvidence({listing: referenceOnly ? null : listing_price_vnd, sale: price_vnd,
@@ -298,7 +301,8 @@ async function publishCellphones(feed, options, {query, env, stateDir, now}) {
   for (const row of delta.changed) {
    phase = 'CATALOG_UPSERT';
    const id = 'cellphones:' + row.product_id, specs = row.specs ?? parseSpecs(row.name);
-   const payload = {id, name: row.name, priceVnd: row.price_vnd, observedAt: row.observed_at, sourceUpdatedAt: row.source_updated_at,
+   const payload = {...(row.rating_avg === undefined ? {} : {rating_avg: row.rating_avg, rating: row.rating_avg}),
+    ...(row.review_count === undefined ? {} : {review_count: row.review_count, reviewCount: row.review_count}), id, name: row.name, priceVnd: row.price_vnd, observedAt: row.observed_at, sourceUpdatedAt: row.source_updated_at,
     salePrice: row.salePrice, listingPrice: row.listingPrice, discountEvidence: row.discountEvidence,
     discountEvidenceState: row.discountEvidenceState,
     priceSource: {provider: 'ACCESSTRADE_DATAFEED', source_url: row.affiliate_url, source_updated_at: row.source_updated_at},

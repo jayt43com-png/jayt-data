@@ -51,6 +51,23 @@ jobs:
             mkdir -p state/out
             cp state/cloud/images/photo-credits.json state/out/photo-credits.json
           fi
+      - name: Partner parsers, read-only sync and rollback gates (offline)
+        run: node --test tests/partner-sync.test.mjs tests/product-ratings.test.mjs
+      - name: Sync permitted partner sources and export campaign image terms (C9, QD-05)
+        if: always()
+        env:
+          ACCESSTRADE_API_TOKEN: ${{ secrets.ACCESSTRADE_API_TOKEN }}
+          LAZAFFILIATE_EXPORT_URL: ${{ secrets.LAZAFFILIATE_EXPORT_URL }}
+          LAZAFFILIATE_EXPORT_TOKEN: ${{ secrets.LAZAFFILIATE_EXPORT_TOKEN }}
+          SHOPEE_AFFILIATE_EXPORT_URL: ${{ secrets.SHOPEE_AFFILIATE_EXPORT_URL }}
+          SHOPEE_AFFILIATE_EXPORT_TOKEN: ${{ secrets.SHOPEE_AFFILIATE_EXPORT_TOKEN }}
+          SHOPEE_OPENAPI_STATUS_URL: ${{ secrets.SHOPEE_OPENAPI_STATUS_URL }}
+        run: |
+          if [ "$FIXTURES" = "true" ]; then
+            node scripts/partner-sync-job.mjs --fixtures
+          else
+            node scripts/partner-sync-job.mjs --live
+          fi
       - name: Offline fixture checks
         if: env.FIXTURES == 'true'
         run: node scripts/cloud-feed-jobs.mjs --fixtures
@@ -117,6 +134,8 @@ jobs:
             state/out/danang-live-feed.json
             state/V2-276.status.json
             state/V2-277.status.json
+            state/out/campaign-image-terms.json
+            state/out/partner-sync-status.json
             state/out/photo-credits.json
             IMAGE_REGISTRY.json
           if-no-files-found: warn

@@ -1,3 +1,4 @@
+import {snapshotRatingFields} from '../lib/product-ratings.mjs';
 import {readFile, writeFile, mkdir, rename} from 'node:fs/promises';
 import {dirname, resolve} from 'node:path';
 import {pathToFileURL} from 'node:url';
@@ -78,6 +79,7 @@ export function buildSnapshot(input = {}, {now = Date.now(), allowFixtures = fal
    expiresAt: new Date(expiry).toISOString(), reason: why, status: goPath ? 'AVAILABLE' : 'NEEDS_AFFILIATE',
    statusReason: goPath ? 'AFFILIATE_CAPTURE_VERIFIED' : 'Chưa có link affiliate được xác minh', goPath,
    priceVnd: Number.isSafeInteger(price) && price > 0 ? price : null, terms: text(row.terms ?? row.description), code: text(row.code ?? row.coupon_code),
+   ...snapshotRatingFields(row, goPath, {now}),
    ...(row.decision ? {decision: row.decision} : {}),
    ...(row.openingHours ? {openingHours: row.openingHours, isOpenNow: row.isOpenNow, closesAtLabel: row.closesAtLabel} : {}),
    ...(row.nextShowtimes ? {nextShowtimes: row.nextShowtimes} : {})});
@@ -201,6 +203,21 @@ export async function snapshotInputs({root = '.', feeds, tolerateSourceErrors = 
   catch (error) { if (!tolerateSourceErrors) throw error; return [key, undefined]; }
  }));
  const input = Object.fromEntries(pairs);
+ let partners;
+ try { partners = await optional(resolve(root, 'state/cloud/partners/accepted.json')); }
+ catch (error) { if (!tolerateSourceErrors) throw error; }
+ if (partners?.schema === 'jayt-partner-accepted-v1' && partners.fixtureOnly === false) {
+  const sources = Object.values(partners.sources ?? {}).filter(source => source?.fixtureOnly === false && source.publication !== 'HELD_CAMPAIGN_REVOKED' && Array.isArray(source.records) && Array.isArray(source.links));
+  const catalog = input.catalog ? selectorInput(input.catalog) : {records: []};
+  const records = [...catalog.records];
+  for (const row of sources.flatMap(source => source.records)) {
+   const index = records.findIndex(old => platformKey(old) === platformKey(row) && String(old.id) === String(row.id));
+   if (index < 0) records.push(row);
+   else if (time(row.observed_at ?? row.observedAt) > time(records[index].observed_at ?? records[index].observedAt)) records[index] = row;
+  }
+  if (records.length) input.catalog = {...catalog, records};
+  for (const link of sources.flatMap(source => source.links)) if (!(input.links ?? []).some(old => old.goPath === link.goPath)) (input.links ??= []).push(link);
+ }
  if (input.couponRechecks) input.couponRechecks = {recheckQueue: input.couponRechecks.fixtureOnly ? [] : input.couponRechecks.recheckQueue};
  if (input.danang?.links) input.links = [...(input.links ?? []), ...input.danang.links.filter(link => !(input.links ?? []).some(old => old.destination_url === link.destination_url))];
  if (feeds) input.feeds = feeds;
