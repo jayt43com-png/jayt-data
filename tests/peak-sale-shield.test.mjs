@@ -10,7 +10,7 @@ import {runLive, mergeSnapshotFeeds} from '../scripts/cloud-feed-jobs.mjs';
 import {D1Sim} from '../test/d1-sim.mjs';
 import {SNAPSHOT_TABLE, SNAPSHOT_WRITE} from '../lib/snapshot-store.mjs';
 import {peakWindow, peakLightEnabled, captureGolden, readShield, shieldInput, antiDropMerge,
- peakTransport, failedFeedPlatforms, peakFailures, runPeakLight} from '../lib/peak-sale-shield.mjs';
+ peakTransport, failedFeedPlatforms, peakFailures, peakFailedSources, runPeakLight} from '../lib/peak-sale-shield.mjs';
 
 globalThis.fetch = () => { throw Error('REAL_NETWORK_FORBIDDEN'); };
 const now = sampleNow + 4 * 86400000;
@@ -179,12 +179,53 @@ test('peak-light releases old failure flags only on recovery; a current failure 
  const old = ['shopee', 'tiktokshop', 'lazada', 'tiki', 'cellphones'];
  assert.deepEqual(peakFailures(transport, old), old, 'an unprobed feed is still held');
  await transport.fetch('https://api.accesstrade.vn/v1/offers_informations/coupon');
- assert.deepEqual(peakFailures(transport, old), [], 'a healthy partner clears inherited errors');
+ assert.deepEqual(peakFailures(transport, old).sort(), ['shopee', 'tiki'], 'coupon recovery cannot clear unprobed Shopee or Tiki failures');
  await transport.fetch('https://tiki.vn/api/v2/products/1');
- assert.deepEqual(peakFailures(transport, old), ['tiki'], 'AccessTrade recovery cannot hide a current Tiki failure');
+ assert.deepEqual(peakFailures(transport, old).sort(), ['shopee', 'tiki'], 'AccessTrade recovery cannot hide a current Tiki failure');
  await transport.fetch('https://api.accesstrade.vn/v1/offers_informations/datafeeds');
- assert.deepEqual(peakFailures(transport, old), ['tiki']);
+ assert.deepEqual(peakFailures(transport, old).sort(), ['shopee', 'tiki']);
 });
+
+test('source holds survive restart and clear only when the same feed recovers', () => {
+ const origins = ['https://api.accesstrade.vn', 'https://datafeed.accesstrade.me', 'https://shopee.vn', 'https://tiki.vn'];
+ const transport = {failures: new Set(), successes: new Set(['https://api.accesstrade.vn'])};
+ let sources = peakFailedSources(transport, [], origins);
+ assert.deepEqual(sources, origins.slice(1), 'coupon API success cannot clear the separate datafeed');
+ assert.equal(peakFailures(transport, [], origins).length, 5);
+ sources = JSON.parse(JSON.stringify(sources));
+ transport.successes = new Set(['https://datafeed.accesstrade.me']);
+ assert.deepEqual(peakFailures(transport, [], sources).sort(), ['shopee', 'tiki']);
+ sources = peakFailedSources(transport, [], sources);
+ transport.successes = new Set(['https://www.shopee.vn', 'https://tiki.vn']);
+ transport.failures.add('https://tiki.vn');
+ assert.deepEqual(peakFailures(transport, [], sources), ['tiki'], 'failure wins over success for the same source');
+ sources = peakFailedSources(transport, [], sources);
+ transport.failures.clear();
+ assert.deepEqual(peakFailures(transport, [], sources), []);
+});
+
+test('live coupon recovery preserves persisted unprobed Shopee/Tiki failures', async () => workspace(async root => {
+ const sim = new D1Sim({schema: await readFile(new URL('../schema.sql', import.meta.url), 'utf8') +
+  await readFile(new URL('../migrations/v2-279-coupon-votes.sql', import.meta.url), 'utf8')});
+ const failedSources = ['https://api.accesstrade.vn', 'https://shopee.vn', 'https://tiki.vn'];
+ await writeFile(join(root, 'status.json'), JSON.stringify({jobs: {}, failedSources, failedPlatforms: failedFeedPlatforms(failedSources)}));
+ await writeFile(join(root, 'snapshot-input.json'), JSON.stringify({catalog: {records: []}}));
+ try {
+  for (let run = 0; run < 2; run++) {
+   const result = await runLive({root, peakLight: true, env: {ACCESSTRADE_API_TOKEN: 'fixture-at', CLOUDFLARE_API_TOKEN: 'fixture-cf',
+    CLOUDFLARE_ACCOUNT_ID: 'a'.repeat(32)}, fetchImpl: async (url, options) => {
+     const target = new URL(url);
+     if (target.hostname === 'api.cloudflare.com') return sim.fetch(url, options);
+     assert.equal(target.hostname, 'api.accesstrade.vn');
+     assert.match(target.pathname, /coupon$/);
+     return new Response('{"data":[]}', {headers: {'content-type': 'application/json'}});
+    }});
+   assert.deepEqual(result.failedPlatforms.sort(), ['shopee', 'tiki']);
+   const stored = JSON.parse(await readFile(join(root, 'status.json'), 'utf8'));
+   assert.deepEqual(stored.failedSources, failedSources.slice(1));
+  }
+ } finally { sim.close(); }
+}));
 
 test('a newly published product clears only its own previous price rejection', async () => {
  const input = await sample(), fresh = input.catalog.records.find(row => row.platform === 'tiki');

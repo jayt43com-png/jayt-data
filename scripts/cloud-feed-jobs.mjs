@@ -21,7 +21,7 @@ import {geminiRewrite, prepareCopyVariants} from './copy-engine.mjs';
 import {fetchSaleSources} from './sale-source-job.mjs';
 import {readCouponVotes} from '../lib/coupon-votes.mjs';
 import {sourceTime} from '../lib/data-window.mjs';
-import {readShield, validGolden, peakLightEnabled, peakTransport, runPeakLight, peakFailures} from '../lib/peak-sale-shield.mjs';
+import {readShield, validGolden, peakLightEnabled, peakTransport, runPeakLight, peakFailures, peakFailedSources} from '../lib/peak-sale-shield.mjs';
 import {collectTikiDealPrice} from '../src/tiki.js';
 
 export const CLOUD_JOBS = ['coupon-shopee', 'deal-tiki', 'deal-cellphones', 'price-job', 'coupon-snapshot', 'deal-selector', 'venue-source', 'sale-source'];
@@ -254,6 +254,7 @@ export async function runLive({env = process.env, fetchImpl = globalThis.fetch, 
  let cachedInput = await optional(join(root, 'snapshot-input.json')) ?? golden?.input;
  const calendar = cachedInput?.saleCalendar ?? await optional('state/sale-calendar.verification.json');
  const lightMode = peakLightEnabled(calendar, {explicit: peakLight});
+ const previousShield = await optional(join(root, 'status.json'));
  const transport = peakTransport(fetchImpl, {budgetMs: lightMode ? 44000 : 90 * 60000,
   timeoutMs: lightMode ? 4000 : 30000, cooldowns: await optional(join(root, 'partner-cooldowns.json')) ?? {}});
  fetchImpl = transport.fetch;
@@ -382,7 +383,10 @@ export async function runLive({env = process.env, fetchImpl = globalThis.fetch, 
   const recovered = new Set(lightMode ? [] : transport.successes);
   if (light?.coupons?.status === 'READY_OFFLINE') recovered.add('https://api.accesstrade.vn');
   if (light?.prices.some(row => row?.platform === 'tiki' && [null, 'OUT_OF_STOCK', 'PRICE_MISSING_OR_INVALID', 'SELLER_PRICE_MISMATCH'].includes(row.reason))) recovered.add('https://tiki.vn');
-  cloudResult.failedPlatforms = peakFailures({...transport, successes: recovered}, lightMode ? cachedInput?.peakShield?.failedPlatforms ?? [] : []);
+  const recovery = {...transport, successes: recovered};
+  const previousFailures = previousShield?.failedPlatforms ?? cachedInput?.peakShield?.failedPlatforms ?? [];
+  cloudResult.failedSources = peakFailedSources(recovery, previousFailures, previousShield?.failedSources);
+  cloudResult.failedPlatforms = peakFailures(recovery, previousFailures, previousShield?.failedSources);
   await save(join(root, 'partner-cooldowns.json'), transport.cooldowns);
   await save(join(root, 'status.json'), cloudResult);
   const usable = ['coupon-shopee', 'deal-tiki', 'deal-cellphones', 'coupon-snapshot', 'venue-source', 'sale-source'].some(job =>
