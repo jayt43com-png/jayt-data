@@ -1,0 +1,48 @@
+{
+  "item": "V2-291",
+  "result": "DONE",
+  "status": "NEEDS_DATA",
+  "scope": "OFFLINE_D1_COMPATIBILITY",
+  "assumption": "GI? ??NH: fixture legacy ???c d?ng t? schema.sql trong repo, kh?ng ph?i l??c ?? production. Thi?u catalog_items l? m?t nguy?n nh?n t?i hi?n ???c; ch?a x?c nh?n nguy?n nh?n production.",
+  "implementation": {
+    "existingFix": "Gi? nh?nh d? b?ng v? ghi deal_feed khi thi?u catalog_items; kh?ng ??i l??c ?? D1.",
+    "changes": "Gi?i h?n d? b?ng b?ng LIMIT 2; s?a ngu?n g?c fixture; ki?m l?i SQLite qua HTTP 400/7500; ki?m gi? v? affiliate ?? l?u tr?n c? hai nh?nh hai l?n.",
+    "sqlComparison": "CellphoneS catalog: 14 c?t, 2 literal, 12 bind; Tiki: staging khi ch?y ??u, sau ?? d?ng publishFeedDelta v?i 15 c?t/15 bind v?o deal_feed. S? bind kh?p; thi?u b?ng/c?t t?i hi?n D1_SCHEMA_OR_SQL.",
+    "diff": {
+      "added": 42,
+      "removed": 15
+    }
+  },
+  "validation": {
+    "networkCalls": 0,
+    "productionWrites": 0,
+    "testsPassed": 46,
+    "dealFeedRegression": "PASS",
+    "syntax": "PASS: scripts/deal-feed-job.mjs, tests/deal-cellphones-d1.test.mjs",
+    "legacySynthetic": {
+      "records": 24,
+      "consecutivePublishedRuns": 2,
+      "failureLogCreated": false
+    },
+    "capturedSource": {
+      "file": "test/fixtures/commerce-sample.json",
+      "records": 3,
+      "schemas": [
+        "catalog",
+        "legacy"
+      ],
+      "consecutivePublishedRuns": 2,
+      "pricesAndAffiliatePreserved": true
+    },
+    "negativeCase": "Thi?u c?t specs_json: HELD, CATALOG_UPSERT, HTTP 400, 7500, 12 tham s?; kh?ng che l?i b?ng fallback.",
+    "unavailable": [
+      "AGENTS.md kh?ng c? trong workspace; kh?ng ??c ???ng d?n ngo?i repo.",
+      "Repo kh?ng c? qa/commerce-guards, qa/commerce-payload, qa/d1-read-budget, qa/build-entry.cjs ho?c qa/smoke."
+    ]
+  },
+  "needsData": [
+    "Pha 2: ki?m l??c ?? production catalog_items/price_observations ?? x?c nh?n nguy?n nh?n th?c t?.",
+    "Pha 2: ch?y deal-cellphones --execute hai l?n li?n ti?p, m?i l?n PUBLISHED v? records >= 20; x?c nh?n hai l?n ch?y m?i trong FEED_JOBS.log kh?ng exit=1.",
+    "Pha 2: ki?m ??ch cu?i link affiliate gi? m? theo d?i v? deal CellphoneS hi?n tr?n web."
+  ]
+}

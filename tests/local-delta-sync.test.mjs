@@ -79,13 +79,14 @@ test('deal job: local history, only real price changes, partial pages preserve o
  try {
   const first = await run(); assert.equal(first.status, 'PUBLISHED', JSON.stringify(first));
   calls.length = 0; clock += 3600000;
-  assert.equal((await run()).changed_records, 0); assert.equal(calls.length, 0);
+  assert.equal((await run()).changed_records, 0); assert.equal(calls.length, 1, 'schema probe only');
+  calls.length = 0;
   const changed = structuredClone(rows);
   changed[0].discount = 300000; changed[0].discount_rate = 0.4;
   changed[1].name += ' tên mới';
   const result = await run(changed); assert.equal(result.status, 'PUBLISHED'); assert.equal(result.changed_records, 2);
   // CellphoneS also updates its catalog and appends the changed catalog price.
-  assert.equal(calls.length, 6); assert.ok(calls.every(sql => !sql.startsWith('SELECT')));
+  assert.equal(calls.length, 7); assert.equal(calls.filter(sql => sql.startsWith('SELECT')).length, 1);
   for (const [table, count] of [['catalog_items', 2], ['deal_feed', 2], ['deal_history', 1], ['price_observations', 1]]) {
    assert.equal(calls.filter(sql => sql.startsWith('INSERT INTO ' + table + ' (')).length, count);
   }
@@ -107,7 +108,7 @@ test('deal job: local history, only real price changes, partial pages preserve o
   assert.equal(db.prepare('SELECT COUNT(*) n FROM deal_history').get().n, 1002);
   // A changed listing price/discount with the same sale price is not a new observation.
   calls.length = 0; changed[0].price = 600000; changed[0].discount_rate = 0.6;
-  assert.equal((await run(changed)).changed_records, 1); assert.equal(calls.length, 2);
+  assert.equal((await run(changed)).changed_records, 1); assert.equal(calls.length, 3);
   assert.equal(db.prepare('SELECT COUNT(*) n FROM deal_history').get().n, 1002);
   // Returning to an earlier price must still append exactly one observation.
   changed[0].discount = 300000; changed[0].discount_rate = 0.5; clock += 3600000;
@@ -115,7 +116,7 @@ test('deal job: local history, only real price changes, partial pages preserve o
   assert.equal(db.prepare('SELECT COUNT(*) n FROM deal_history').get().n, 1003);
   assert.equal(db.prepare('SELECT price_vnd FROM deal_history ORDER BY id DESC LIMIT 1').get().price_vnd, 300000);
   calls.length = 0; clock += 3600000;
-  assert.equal((await run(changed)).changed_records, 0); assert.equal(calls.length, 0);
+  assert.equal((await run(changed)).changed_records, 0); assert.equal(calls.length, 1, 'schema probe only');
   const extra = dealRows(1); extra[0].product_id = 'new-id';
   const partial = await run(extra, {minFirstRun: 1});
   assert.equal(partial.status, 'HELD'); assert.equal(partial.reason, 'DEAL_ROWS_BELOW_HALF');
