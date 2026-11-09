@@ -1,3 +1,4 @@
+import {legalAndBrandSafetyGate, gateSafetyInput, writeSafetyAudit} from '../lib/legal-and-brand-safety-gate.mjs';
 import {partnerOfferFields} from '../lib/partner-offer-fields.mjs';
 import {ratingFields} from '../lib/product-ratings.mjs';
 import {readFile} from 'node:fs/promises';
@@ -165,6 +166,9 @@ function money(value) {
 // all hold at once.
 export function parseDealRow(x, domain, approvedCategories, now, referenceOnly = false) {
  if (!x || typeof x !== 'object' || x.domain !== domain) return {held: 'DOMAIN_MISMATCH'};
+ const safety = legalAndBrandSafetyGate({...x, name: decodeFeedText(x.name), observedPrice: money(x.discount)}, {now});
+ if (!safety.eligible) return {held: safety.reason};
+ x = safety.record;
  const product_id = String(x.product_id ?? '');
  if (!product_id) return {held: 'PRODUCT_ID_REQUIRED'};
  const decodedName = decodeFeedText(x.name);
@@ -437,6 +441,9 @@ export async function runDealJob(options, {fetchImpl = (...args) => globalThis.f
   // PAGE_CAP_REACHED is the intended Lazada-sized partial crawl, not a fault.
   need(['SHORT_PAGE', 'PROVIDER_COUNT_REACHED', 'PAGE_CAP_REACHED'].includes(stop), 'DEAL_FETCH_INCOMPLETE');
   const received_at = iso(now());
+  const safety = gateSafetyInput(pages.map(page => ({records: page.rows.map(row => ({...row,
+   name: decodeFeedText(row.name), observedPrice: money(row.discount)}))})), {now: now()});
+  await writeSafetyAudit(safety.audit);
   const feed = collectDeals(pages, {domain: options.domain, approvedCategories, previousRows, now: now()});
   // In deal_feed, merchant is a display/shop name. The validated domain identifies
   // the channel; keep the original merchant in the records written below.

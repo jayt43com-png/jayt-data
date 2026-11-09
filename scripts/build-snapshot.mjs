@@ -1,3 +1,4 @@
+import {legalAndBrandSafetyGate, gateSafetyInput, safetyAudit, writeSafetyAudit} from '../lib/legal-and-brand-safety-gate.mjs';
 import {snapshotRatingFields} from '../lib/product-ratings.mjs';
 import {readFile, writeFile, mkdir, rename} from 'node:fs/promises';
 import {dirname, resolve} from 'node:path';
@@ -49,6 +50,7 @@ const affiliate = row => row.aff_link ?? row.affiliate_url ?? row.affiliateUrl;
 
 export function buildSnapshot(input = {}, {now = Date.now(), allowFixtures = false} = {}) {
  if (!Number.isFinite(now)) throw Error('SNAPSHOT_CLOCK_INVALID');
+ input = gateSafetyInput(input, {now, brandPriceReferences: input.brandPriceReferences ?? []}).input;
  if (input.saleCalendar) input = {...input, saleCalendar: refreshSaleCalendar(input.saleCalendar, {now})};
  const fixtureOnly = Boolean(containsFixture(input));
  if (fixtureOnly && !allowFixtures) throw Error('SNAPSHOT_FIXTURE_FORBIDDEN');
@@ -90,7 +92,7 @@ export function buildSnapshot(input = {}, {now = Date.now(), allowFixtures = fal
  };
  const catalog = input.catalog;
  if (catalog) {
-  const selected = selectDeals(catalog, {now, allowFixtures, traffic: input.traffic});
+  const selected = selectDeals(catalog, {now, allowFixtures, traffic: input.traffic, brandPriceReferences: input.brandPriceReferences ?? []});
   const normalized = selectorInput(catalog), original = normalized.records;
   for (const deal of selected.ranking) {
    const raw = original.find(row => String(row.id) === String(deal.id) && platformKey(row) === deal.platform &&
@@ -249,11 +251,17 @@ export async function snapshotInputs({root = '.', feeds, now = Date.now(), toler
 export async function runBuildSnapshot({input, inputFile, outputFile = 'src/site-snapshot.json', routesFile = 'src/snapshot-routes.json', now = Date.now(), allowFixtures = false, root = '.', publish, htmlFile, retainInput = false, rewrite, apiKey, optimizedOutputFile} = {}) {
  input ??= inputFile ? await optional(inputFile) : await snapshotInputs({root});
  if (!input) throw Error('SNAPSHOT_INPUT_MISSING');
+ const safety = gateSafetyInput(input, {now, brandPriceReferences: input.brandPriceReferences ?? []});
+ await writeSafetyAudit(safety.audit, resolve(root, 'state/out/brand-safety-audit.json'));
+ input = safety.input;
  const optimized = optimizeInput(input, now);
  if (optimized.recheckQueue.length || input.couponRechecks) input.couponRechecks = {recheckQueue: optimized.recheckQueue};
  let snapshot = buildSnapshot(input, {now, allowFixtures});
  if (rewrite) {
   input = await prepareCopyVariants(input, snapshot.copy, {rewrite, apiKey});
+  const rewritten = gateSafetyInput(input, {now, audit: safety.audit, brandPriceReferences: input.brandPriceReferences ?? []});
+  input = rewritten.input;
+  await writeSafetyAudit(safety.audit, resolve(root, 'state/out/brand-safety-audit.json'));
   snapshot = buildSnapshot(input, {now, allowFixtures});
  }
  // Keep raw provenance and issued affiliate URLs in the server bundle only.

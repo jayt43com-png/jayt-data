@@ -1,3 +1,4 @@
+import {legalAndBrandSafetyGate, gateSafetyInput, safetyAudit, writeSafetyAudit} from '../lib/legal-and-brand-safety-gate.mjs';
 import {readFile, writeFile, mkdir} from 'node:fs/promises';
 import {dirname, resolve} from 'node:path';
 import {pathToFileURL} from 'node:url';
@@ -45,6 +46,7 @@ export function selectorInput(input) {
  const coupons = couponBatch === undefined ? [] : mark(Array.isArray(couponBatch) ? couponBatch : couponBatch.records, couponBatch);
  need(root.priceObservations === undefined || Array.isArray(root.priceObservations), 'DEAL_OBSERVATIONS_INVALID');
  return {records, coupons, priceObservations: root.priceObservations ?? [], goRoutes: root.goRoutes ?? {},
+  brandPriceReferences: root.brandPriceReferences ?? [],
   fixtureOnly: fixture(root) || (root.batches ?? []).some(fixture) || records.some(fixture)};
 }
 
@@ -86,7 +88,8 @@ export function selectDeals(input, options = {}) {
  need(Number.isFinite(now) && !Number.isNaN(new Date(now).getTime()), 'DEAL_CLOCK_INVALID');
  need(Number.isSafeInteger(topN) && topN > 0 && topN <= 500, 'DEAL_TOP_N_INVALID');
  const normalized = selectorInput(input), exclusions = [], deals = [];
- const opts = {...options, ...normalized, now};
+ const opts = {...options, ...normalized, now, brandPriceReferences: [...(options.brandPriceReferences ?? []), ...normalized.brandPriceReferences]};
+ normalized.coupons = gateSafetyInput(normalized.coupons, opts).input;
  const exclude = (row, reason) => exclusions.push({id: row.id ?? null, platform: platformKey(row), reason,
   ...(['SUSPECTED_BAIT_VARIANT', 'SALE_PRICE_ABOVE_30_DAY_MEDIAN'].includes(reason) ? {label: 'Nên đợi'} : {})});
  // Select the newest observation BEFORE eligibility checks: no revival of a stale
@@ -113,7 +116,9 @@ export function selectDeals(input, options = {}) {
   if (fixture(row) && options.allowFixtures !== true) { exclude(row, 'FIXTURE_NOT_REAL'); continue; }
   if (!PLATFORMS.includes(platformKey(row))) { exclude(row, 'UNSUPPORTED_PLATFORM'); continue; }
   if (!(captured <= now && now - captured <= 72 * HOUR)) { exclude(row, 'STALE_OR_FUTURE_OBSERVATION'); continue; }
-  const prepared = prepareOffer(row, opts);
+  const safety = legalAndBrandSafetyGate(row, opts);
+  if (!safety.eligible) { exclude(row, safety.reason); continue; }
+  const prepared = prepareOffer(safety.record, opts);
   if (!prepared.record) { exclude(row, prepared.reason); continue; }
   const record = prepared.record, proof = record.discountEvidence ?? record.listingPriceEvidence;
   if (proof && (proof.basis != null && proof.basis !== BASIS ||
@@ -175,12 +180,14 @@ export function selectDeals(input, options = {}) {
 // Missing input is handled separately and never claims a measured gate.
 export function honestyGate(result, input, options = {}) {
  const normalized = selectorInput(input), now = sourceTime(result.generatedAt), failures = [];
+ normalized.coupons = gateSafetyInput(normalized.coupons, {...normalized, now}).input;
  const rows = [...result.ranking, ...result.shelves.dealToday, ...result.shelves.dealOfDay,
   ...Object.values(result.shelves.byPlatform).flat()];
  for (const row of rows) {
   const original = normalized.records.find(item => identity(item) === identity(row) &&
    sourceTime(item.observed_at ?? item.observedAt) === sourceTime(row.observedAt));
-  const prepared = original && prepareOffer(original, {...options, ...normalized, now});
+  const safety = original && legalAndBrandSafetyGate(original, {...options, ...normalized, now});
+  const prepared = safety?.eligible && prepareOffer(safety.record, {...options, ...normalized, now});
   const record = prepared?.record, evidence = record && listPriceEvidence(record, {...normalized, now});
   const final = record && calculateFinalPrice(record, {...options, ...normalized, now});
   const integrity = record && auditPriceIntegrity(record, {...normalized, now});
@@ -258,6 +265,8 @@ export async function runDealSelector({inputFile = 'preview-commerce-catalog.jso
     inputCount: checked.metrics.inputCount, honestyGate: checked.honestyGate}};
  }
  const normalized = input === undefined ? null : selectorInput(input);
+ const safety = gateSafetyInput(normalized ?? {}, {now, brandPriceReferences: normalized?.brandPriceReferences ?? []});
+ await writeSafetyAudit(safety.audit);
  if (normalized?.fixtureOnly) {
   result = {...result, status: 'NEEDS_DATA', publication: 'HELD_FIXTURE',
    ranking: [], validUntil: null,

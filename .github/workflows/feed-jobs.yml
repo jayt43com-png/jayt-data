@@ -92,6 +92,8 @@ jobs:
         run: node --test tests/assistant-and-combo-generator.test.mjs
       - name: Snapshot regression gates before publication
         run: node --test tests/copy-engine.test.mjs tests/site-snapshot.test.mjs tests/cloud-feed-jobs.test.mjs tests/danang-live.test.mjs tests/sale-calendar.test.mjs tests/price-decisions.test.mjs tests/rolling-sale-journey.test.mjs tests/sale-source.test.mjs
+      - name: Mandatory brand safety, private publication and advertising copy gates (offline)
+        run: node --test tests/legal-and-brand-safety-gate.test.mjs
       - name: Price integrity, bait variants and affiliate truth gates (offline)
         run: node --test tests/price-integrity-auditor.test.mjs tests/deal-selector.test.mjs tests/truth-and-affiliate-guard.test.mjs
       - name: Da Nang V2-249 sources, V2-259 ledger and V2-260 showtimes (every 2 hours)
@@ -146,6 +148,7 @@ jobs:
           path: |
             state/cloud/
             state/cloud-fixtures/
+            state/out/brand-safety-audit.json
             state/out/coupons-optimized.json
             state/out/assistant-combos.json
             state/out/danang-live-feed.json
