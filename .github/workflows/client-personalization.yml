@@ -1,0 +1,42 @@
+name: JayT local personalization gate
+
+on:
+  push:
+    branches: [main]
+    paths:
+      - 'lib/**'
+      - 'config/site-snapshot-v1.schema.json'
+      - 'fixtures/client-personalization.sample.cjs'
+      - 'tests/client-personalization-core.test.mjs'
+      - '.github/workflows/client-personalization.yml'
+  pull_request:
+    paths:
+      - 'lib/**'
+      - 'config/site-snapshot-v1.schema.json'
+      - 'fixtures/client-personalization.sample.cjs'
+      - 'tests/client-personalization-core.test.mjs'
+      - '.github/workflows/client-personalization.yml'
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  verify:
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '24'
+      - name: Syntax and generated fixture gates without network or writes
+        run: |
+          node --check lib/client-personalization-core.cjs
+          node --check fixtures/client-personalization.sample.cjs
+          node --check tests/client-personalization-core.test.mjs
+          node --test tests/client-personalization-core.test.mjs
+      # No publish step: a failure leaves the deployed version and local states
+      # untouched. Consumers retain their prior state on a thrown validation error.

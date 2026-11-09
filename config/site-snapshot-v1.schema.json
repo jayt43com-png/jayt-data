@@ -66,11 +66,32 @@
     "priceVnd": {"anyOf": [{"type": "null"}, {"type": "number", "minimum": 1}]},
     "terms": {"$ref": "#/$defs/nullableText"}, "code": {"$ref": "#/$defs/nullableText"},
     "decision": {"type": ["object", "null"]},
+    "personalization": {"$ref": "#/$defs/personalization"},
     "freeshipHighlight": {"type": "boolean"},
     "openingHours": {"type": "object", "additionalProperties": false, "required": ["schedule", "checkedAt", "expiresAt"],
      "properties": {"schedule": {"type": "object"}, "checkedAt": {"type": "string", "format": "date-time"}, "expiresAt": {"type": "string", "format": "date-time"}}},
     "isOpenNow": {"type": ["boolean", "null"]}, "closesAtLabel": {"$ref": "#/$defs/nullableText"},
     "nextShowtimes": {"type": "array", "items": {"type": "string", "format": "date-time"}}
+   }
+  },
+  "personalization": {
+   "type": "object", "additionalProperties": false,
+   "properties": {
+    "district": {"type": "string", "enum": ["hai-chau", "thanh-khe", "son-tra", "ngu-hanh-son", "lien-chieu", "cam-le", "hoa-vang"]},
+    "tastes": {"type": "array", "items": {"$ref": "#/$defs/text"}},
+    "applicableItemIds": {"type": "array", "items": {"$ref": "#/$defs/text"}},
+    "voucher": {
+     "type": "object", "additionalProperties": false,
+     "required": ["scope", "kind", "value", "minSpendVnd", "minPeople"],
+     "properties": {
+      "scope": {"type": "string", "enum": ["item", "group"]},
+      "kind": {"type": "string", "enum": ["fixed", "percent"]},
+      "value": {"type": "number", "minimum": 1},
+      "minSpendVnd": {"type": "number", "minimum": 0},
+      "minPeople": {"type": "number", "minimum": 1},
+      "maxDiscountVnd": {"type": "number", "minimum": 1}
+     }
+    }
    }
   },
   "shelf": {
