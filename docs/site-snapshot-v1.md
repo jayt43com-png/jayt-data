@@ -1,5 +1,26 @@
 # Hợp đồng site-snapshot-v1
 
+`assistantCombos` chứa đáp án từ `lib/assistant-and-combo-generator.mjs`, kiểm bằng
+`config/assistant-combos.schema.json`. Actions chạy bộ sinh mỗi hai giờ; builder
+cloud cũng sinh lại từ catalog, mã qua kiểm và `danang-live-feed` trước khi xuất
+snapshot. Bản máy đọc riêng là `state/out/assistant-combos.json`; giao diện vẫn chỉ
+đọc site-snapshot. Gói có hạn tối đa hai giờ và bị lọc lại khi đọc hoặc chuyển hướng.
+Job độc lập `node scripts/assistant-and-combo-generator.mjs` chỉ đọc tệp cục bộ;
+nguồn hỏng thì xây lại từ đầu vào đã nhận trong `state/cloud/assistant/input.json`,
+không gia hạn bằng chứng và không thay bản đang phục vụ nếu cổng kiểm lỗi.
+
+Nguồn máy bổ sung `state/inbox/assistant-locations.json` có dạng `{records: [...]}`.
+Mỗi bản ghi gồm `id` trùng mã quán/rạp, `city: "da-nang"`, `district` dùng một trong
+`hai-chau`, `thanh-khe`, `son-tra`, `ngu-hanh-son`, `lien-chieu`, `cam-le`, `hoa-vang`,
+`lat`, `lng`, `status: "verified"`, `source_url` HTTPS, `observed_at`, `expires_at`
+có múi giờ. Không suy tọa độ từ tên, không suy quận từ rạp. Cùng quận và khoảng cách
+đường chim bay tối đa 3 km là điều kiện chọn; không khẳng định khoảng cách đường đi.
+Không đủ bằng chứng thì giữ gói rỗng cùng mã lý do. Combo dùng giờ Việt Nam, bắt đầu
+ăn từ 18 giờ hoặc giờ hiện tại nếu muộn hơn; chừa 40 phút ăn, 10 phút chuyển quán,
+30 phút cà phê và ít nhất 20 phút trước phim. Đây là lịch gợi ý, không phải cam kết
+thời gian di chuyển. Link vé và mọi món/mã phải có bằng chứng affiliate tới đích;
+không có thì giữ rỗng, không xuất đường mua trực tiếp.
+
 Luồng cập nhật: `scripts/cloud-feed-jobs.mjs --live` gọi builder với publisher D1
 hiện có. Builder kiểm schema, honesty, affiliate, giao diện và đối chiếu nguồn
 trên chính cặp tệp vừa xây trước mọi lệnh ghi snapshot vào D1. Gate lỗi giữ bản

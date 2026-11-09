@@ -379,7 +379,7 @@ test('live feed uses optional Gemini and retains reproducible copy choices witho
  });
 });
 
-test('live wiring on simulated forbidden APIs runs seven jobs, holds safely and never leaks the three secrets', async () => workspace(async root => {
+test('live wiring on simulated forbidden APIs runs all jobs, holds safely and never leaks the three secrets', async () => workspace(async root => {
  const fakeEnv = {['ACCESSTRADE_API_TOKEN']: 'offline-at-268', CLOUDFLARE_API_TOKEN: 'offline-cf-268', CLOUDFLARE_ACCOUNT_ID: 'a'.repeat(32)};
  const before = (await readdir('.')).filter(name => name.startsWith('.tmp-cloud-private-'));
  let selects = 0;
@@ -395,8 +395,9 @@ test('live wiring on simulated forbidden APIs runs seven jobs, holds safely and 
  for (let attempt = 1; attempt <= 2; attempt++) {
   const result = await runLive({env: fakeEnv, fetchImpl, root});
   assert.deepEqual(Object.keys(result.jobs), CLOUD_JOBS);
-  assert.ok(Object.entries(result.jobs).filter(([name]) => name !== 'venue-source').every(([, job]) => job.failed && job.consecutiveFailures === attempt));
+  assert.ok(Object.entries(result.jobs).filter(([name]) => !['venue-source', 'sale-source'].includes(name)).every(([, job]) => job.failed && job.consecutiveFailures === attempt));
   assert.deepEqual(result.jobs['venue-source'], {status: 'NEEDS_DATA', consecutiveFailures: 0, failed: false});
+  assert.deepEqual(result.jobs['sale-source'], {status: 'NEEDS_DATA', consecutiveFailures: 0, failed: false});
  }
  assert.equal(selects, 4);
  assert.equal((await readdir(join(root, 'outbox'))).length, 6);
@@ -407,7 +408,39 @@ test('live wiring on simulated forbidden APIs runs seven jobs, holds safely and 
  }
 }));
 
-test('workflow keeps seven jobs on Ubuntu, dispatch, hourly cron, optional Gemini secret and always artifacts', async () => {
+test('live cloud schedule fetches configured sale pages, publishes through D1 gates and retains dates on source failure', async () => workspace(async root => {
+ const sim = new D1Sim({schema}); let blocked = false, reads = 0;
+ const start = new Date(Date.now() + 24 * 3600000).toISOString(), end = new Date(Date.now() + 48 * 3600000).toISOString();
+ try {
+  const run = () => runLive({root, env: {ACCESSTRADE_API_TOKEN: 'fixture-at', CLOUDFLARE_API_TOKEN: 'fixture-cf',
+   CLOUDFLARE_ACCOUNT_ID: env.CLOUDFLARE_ACCOUNT_ID,
+   SALE_CALENDAR_SOURCES: JSON.stringify([{platform: 'shopee', url: 'https://shopee.vn/sale-listing'}])},
+   fetchImpl: async (url, request) => {
+    const host = new URL(url).hostname;
+    if (host === 'api.cloudflare.com') return sim.fetch(url, request);
+    if (host === 'shopee.vn') {
+     reads++;
+     return blocked ? new Response('', {status: 403}) : new Response('<script type="application/ld+json">' +
+      JSON.stringify({'@type': 'Event', name: 'Sale đã công bố', startDate: start, endDate: end}) + '</script>', {headers: {'content-type': 'text/html'}});
+    }
+    return new Response('', {status: 403});
+   }});
+  const first = await run();
+  assert.equal(first.jobs['sale-source'].status, 'READY_OFFLINE');
+  const accepted = JSON.parse(sim.db.prepare(SNAPSHOT_READ).get().payload);
+  assert.equal(accepted.snapshot.rolling14DayJourney[0].verifiedExpiresAt, start);
+  assert.equal(accepted.snapshot.rolling14DayJourney.length, 14);
+  blocked = true;
+  const failed = await run();
+  assert.equal(failed.jobs['sale-source'].status, 'HELD');
+  const retained = JSON.parse(sim.db.prepare(SNAPSHOT_READ).get().payload);
+  assert.deepEqual(retained.input.saleCalendar, accepted.input.saleCalendar);
+  assert.equal(retained.snapshot.rolling14DayJourney[0].verifiedExpiresAt, start);
+  assert.equal(reads, 2);
+ } finally { sim.close(); }
+}));
+
+test('workflow keeps cloud jobs on Ubuntu, dispatch, hourly cron, optional Gemini secret and always artifacts', async () => {
  const yaml = await readFile(new URL('../.github/workflows/feed-jobs.yml', import.meta.url), 'utf8');
  const schedules = [...yaml.matchAll(/cron: '([^']+)'/g)].map(match => match[1]);
  assert.equal(schedules.length, 2);
@@ -423,6 +456,7 @@ test('workflow keeps seven jobs on Ubuntu, dispatch, hourly cron, optional Gemin
  assert.deepEqual(hours.sort((a, b) => a - b), Array.from({length: 24}, (_, hour) => hour),
   'even and odd schedules must cover each UTC hour exactly once');
  assert.match(yaml, /workflow_dispatch:/); assert.match(yaml, /runs-on: ubuntu-latest/);
+ assert.match(yaml, /SALE_CALENDAR_SOURCES: \$\{\{ vars\.SALE_CALENDAR_SOURCES \|\| '\[\]' \}\}/);
  assert.match(yaml, /cancel-in-progress: false/); assert.match(yaml, /if: always\(\)/);
  assert.deepEqual([...yaml.matchAll(/secrets\.([A-Z_]+)/g)].map(match => match[1]).sort(),
   ['ACCESSTRADE_API_TOKEN', 'CLOUDFLARE_ACCOUNT_ID', 'CLOUDFLARE_API_TOKEN', 'GEMINI_API_KEY']);

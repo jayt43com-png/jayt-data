@@ -5,7 +5,7 @@ import {join} from 'node:path';
 import {tmpdir} from 'node:os';
 import {optimizeCoupons, publicBasketTable, refreshBasketTable, BASKETS, PLATFORMS} from '../lib/coupon-basket-optimizer.mjs';
 import {writeOptimizedCoupons, runCouponOptimizer} from '../scripts/coupon-basket-optimizer.mjs';
-import {buildSnapshot} from '../scripts/build-snapshot.mjs';
+import {buildSnapshot, runBuildSnapshot} from '../scripts/build-snapshot.mjs';
 import {optimizerSample, now, config} from '../fixtures/coupon-basket-optimizer.sample.mjs';
 import {mergeSnapshotFeeds} from '../scripts/cloud-feed-jobs.mjs';
 import {collectMultiCoupons} from '../scripts/coupon-multi-job.mjs';
@@ -154,4 +154,30 @@ test('cloud merge retains quarantine across missing or empty local artifact and 
  }
  const input = optimizerSample(), merged = mergeSnapshotFeeds({couponVotes: {events: input.events}}, previous, {}, {}, {now});
  assert.deepEqual(merged.couponVotes.events, input.events);
+});
+
+test('optimizer artifact must pass and be written before D1; write failure preserves the publication', async () => {
+ const root = await mkdtemp(join(tmpdir(), 'jayt-optimizer-publish-'));
+ let payload, writes = 0;
+ const outputFile = join(root, 'snapshot.json'), routesFile = join(root, 'routes.json');
+ const optimizedOutputFile = join(root, 'coupons-optimized.json');
+ const publish = async (sql, params) => {
+  const accepted = JSON.parse(await readFile(optimizedOutputFile, 'utf8'));
+  assert.equal(accepted.gate, 'PASS');
+  assert.equal(accepted.generatedAt, new Date(now).toISOString());
+  writes++;
+  if (params) payload = params[1];
+ };
+ const options = {input: {}, outputFile, routesFile, optimizedOutputFile, now, publish};
+ try {
+  await runBuildSnapshot(options);
+  assert.equal(writes, 2);
+  const previous = payload, accepted = await readFile(optimizedOutputFile, 'utf8');
+  writes = 0;
+  // A directory cannot replace an accepted optimizer file on Windows or Linux.
+  await assert.rejects(runBuildSnapshot({...options, optimizedOutputFile: root, now: now + 1000}));
+  assert.equal(writes, 0);
+  assert.equal(payload, previous);
+  assert.equal(await readFile(optimizedOutputFile, 'utf8'), accepted);
+ } finally { await rm(root, {recursive: true, force: true}); }
 });

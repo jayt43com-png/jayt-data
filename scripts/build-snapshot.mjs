@@ -21,6 +21,7 @@ import {decide} from '../lib/decide.mjs';
 import {AUTO_OWNER, gateAutoImages} from '../lib/image-auto-gate.mjs';
 import {optimizeCoupons, publicBasketTable} from '../lib/coupon-basket-optimizer.mjs';
 import {writeOptimizedCoupons} from './coupon-basket-optimizer.mjs';
+import {generateAssistant} from '../lib/assistant-and-combo-generator.mjs';
 
 const HOUR = 3600000;
 const text = value => typeof value === 'string' && value.trim() && !/[<>]|https?:\/\/|javascript:|data:/i.test(value) ? value.trim() : null;
@@ -165,6 +166,8 @@ export function buildSnapshot(input = {}, {now = Date.now(), allowFixtures = fal
  for (const s of shelves) if (s.items.length) { s.status = 'READY'; s.emptyReason = null; }
  const snapshot = {schema: 'site-snapshot-v1', generatedAt: new Date(now).toISOString(), fixtureOnly, shelves,
   rolling14DayJourney: input.saleCalendar?.studio.rolling14DayJourney ?? rollingJourney([], {now})};
+ snapshot.assistantCombos = generateAssistant({...input, links, coupons: rows(feeds.coupons),
+  products: input.catalog ? selectorInput(input.catalog).records.filter(row => shelf('deals').items.some(item => item.id === platformKey(row) + ':' + row.id)) : []}, {now, fixtureOnly});
  snapshot.bestCouponByBasket = publicBasketTable(optimized, shelves);
  for (const row of optimized.coupons) {
   const item = shelf('vouchers-' + row.platform)?.items.find(item => item.id === row.platform + ':' + row.id);
@@ -189,6 +192,7 @@ export async function snapshotInputs({root = '.', feeds, tolerateSourceErrors = 
  paths.couponVotes = 'state/inbox/coupon-votes.json';
  paths.couponRechecks = 'state/out/coupons-optimized.json';
  paths.danang = 'state/out/danang-live-feed.json';
+ paths.assistantLocations = 'state/inbox/assistant-locations.json';
  paths.imageHarvest = 'state/inbox/image-auto-harvester.json';
  paths.imageRegistry = 'IMAGE_REGISTRY.json';
  paths.couponSnapshot = 'state/inbox/coupons-accesstrade.json';
@@ -214,6 +218,10 @@ export async function runBuildSnapshot({input, inputFile, outputFile = 'src/site
  }
  // Keep raw provenance and issued affiliate URLs in the server bundle only.
  const used = new Set(snapshot.shelves.flatMap(s => s.items.map(item => item.goPath)).filter(Boolean));
+ for (const cell of Object.values(snapshot.assistantCombos.budgets)) if (cell.answer) {
+  used.add(cell.answer.product.goPath); used.add(cell.answer.coupon.goPath);
+ }
+ for (const combo of snapshot.assistantCombos.tonight) used.add(combo.goPath);
  for (const entry of [...snapshot.copy.tips, ...Object.values(snapshot.copy.blockLeads)]) for (const source of entry.sources) used.add(source.goPath);
  const links = snapshotRegistry(input.links ?? []).filter(link => used.has(link.goPath));
  if (publish && (allowFixtures || snapshot.fixtureOnly)) throw Error('SNAPSHOT_FIXTURE_FORBIDDEN');
@@ -226,11 +234,17 @@ export async function runBuildSnapshot({input, inputFile, outputFile = 'src/site
   // Validate the actual artifacts, source reconciliation and interface BEFORE D1.
   const {runSnapshotGate} = await import('./snapshot-gate.mjs');
   await runSnapshotGate({snapshotFile: outputFile, routesFile, input, htmlFile, now});
+ }
+ await writeOptimizedCoupons(optimized, optimizedOutputFile ?? (outputFile === 'src/site-snapshot.json' ? resolve(root, 'state/out/coupons-optimized.json') : resolve(dirname(outputFile), 'coupons-optimized.json')));
+ const assistantFile = outputFile === 'src/site-snapshot.json' || publish ? resolve(root, 'state/out/assistant-combos.json') : resolve(dirname(outputFile), 'assistant-combos.json');
+ await mkdir(dirname(assistantFile), {recursive: true});
+ await writeFile(assistantFile + '.tmp', JSON.stringify(snapshot.assistantCombos, null, 1) + '\n');
+ await rename(assistantFile + '.tmp', assistantFile);
+ if (publish) {
   // A single row prevents readers from mixing a new snapshot with old routes.
   await publish(SNAPSHOT_TABLE);
   await publish(SNAPSHOT_WRITE, [snapshot.generatedAt, JSON.stringify({snapshot, routes: links, ...(retainInput ? {input} : {})})]);
  }
- await writeOptimizedCoupons(optimized, optimizedOutputFile ?? (outputFile === 'src/site-snapshot.json' ? resolve(root, 'state/out/coupons-optimized.json') : resolve(dirname(outputFile), 'coupons-optimized.json')));
  return snapshot;
 }
 if (process.argv[1] && import.meta.url === pathToFileURL(process.argv[1]).href) {

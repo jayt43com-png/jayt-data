@@ -110,6 +110,10 @@ test('actions follow real start; month/year rollover and read-time expiry stay h
  const snapshot = buildSnapshot({}, {now: time(clocks[0])});
  const current = currentSnapshot(snapshot, {now: time(clocks[3])});
  assert.equal(current.rolling14DayJourney[0].date, '2026-11-12');
+ assert.equal(current.rolling14DayJourney.length, 14);
+ assert.equal(current.rolling14DayJourney.at(-1).date, '2026-11-25');
+ assert.equal(current.rolling14DayJourney.at(-1).occasion, 'PAYDAY');
+ assert.equal(current.rolling14DayJourney.at(-1).countdownSeconds, null);
  assert.equal(validateSnapshot(current, schema, {now: time(clocks[3])}).status, 'PASS');
  const {record, options} = pricing(time(clocks[1]));
  const item = {decision: decide(record, options), source: {checkedAt: iso(time(clocks[1]))}, expiresAt: iso(START + DAY), goPath: null};

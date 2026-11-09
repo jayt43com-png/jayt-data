@@ -16,8 +16,9 @@ import {SNAPSHOT_READ} from '../lib/snapshot-store.mjs';
 import {collectMultiCoupons, COUPON_JOBS} from './coupon-multi-job.mjs';
 import {entertainmentAction} from '../lib/entertainment-links.mjs';
 import {geminiRewrite, prepareCopyVariants} from './copy-engine.mjs';
+import {fetchSaleSources} from './sale-source-job.mjs';
 
-export const CLOUD_JOBS = ['coupon-shopee', 'deal-tiki', 'deal-cellphones', 'price-job', 'coupon-snapshot', 'deal-selector', 'venue-source'];
+export const CLOUD_JOBS = ['coupon-shopee', 'deal-tiki', 'deal-cellphones', 'price-job', 'coupon-snapshot', 'deal-selector', 'venue-source', 'sale-source'];
 const ROOT = 'state/cloud';
 const need = (ok, code) => { if (!ok) throw Error(code); };
 const save = (file, value) => writeFile(file, JSON.stringify(value, null, 1) + '\n');
@@ -90,8 +91,9 @@ export async function runCloudJobs(handlers, {root = ROOT, now = Date.now()} = {
   let result;
   try { result = await handlers[job](); }
   catch { result = {status: 'HELD', reason: 'CLOUD_JOB_FAILED'}; }
-  const missingVenueSource = job === 'venue-source' && result?.status === 'NEEDS_DATA' && result.reason === 'VENUE_SOURCE_MISSING';
-  const failed = !missingVenueSource && !['PUBLISHED', 'SNAPSHOT_WRITTEN', 'READY_OFFLINE'].includes(result?.status);
+  const missingSource = result?.status === 'NEEDS_DATA' &&
+   (job === 'venue-source' && result.reason === 'VENUE_SOURCE_MISSING' || job === 'sale-source' && result.reason === 'SALE_SOURCE_MISSING');
+  const failed = !missingSource && !['PUBLISHED', 'SNAPSHOT_WRITTEN', 'READY_OFFLINE'].includes(result?.status);
   const consecutiveFailures = failed ? (previous?.jobs?.[job]?.consecutiveFailures ?? 0) + 1 : 0;
   // Persist only fixed status/counters in logs; never raw exceptions, tokens or API bodies.
   jobs[job] = {status: failed ? 'HELD' : result.status, consecutiveFailures, failed};
@@ -130,6 +132,7 @@ export function mergeSnapshotFeeds(base, previous, staged, jobs, {now = Date.now
   catch { return old; }
  };
  const input = structuredClone(previous ?? {});
+ if (base.assistantLocations?.fixtureOnly !== true && Array.isArray(base.assistantLocations?.records)) input.assistantLocations = structuredClone(base.assistantLocations);
  const rechecks = new Map();
  for (const row of [...(previous?.couponRechecks?.recheckQueue ?? []), ...(base.couponRechecks?.recheckQueue ?? [])]) {
   const id = JSON.stringify([row.platform, row.id, row.code]), old = rechecks.get(id);
@@ -224,6 +227,7 @@ export function mergeSnapshotFeeds(base, previous, staged, jobs, {now = Date.now
   delete input.couponSnapshot;
  }
  if (jobs['venue-source']?.status === 'READY_OFFLINE' && staged['venue-source']) input.feeds.venueSources = staged['venue-source'];
+ if (jobs['sale-source']?.status === 'READY_OFFLINE' && staged['sale-source']) input.saleCalendar = staged['sale-source'];
  input.links = [...new Map(links.map(link => [link.destination_url, link])).values()];
  return input;
 }
@@ -292,6 +296,18 @@ export async function runLive({env = process.env, fetchImpl = globalThis.fetch, 
     return {status: result.ranking.length > 0 && result.honestyGate.status === 'PASS' ? 'READY_OFFLINE' : 'NEEDS_DATA',
      publication: 'HELD_REDIRECT_AND_WEB_INTEGRATION_REQUIRED', honestyGate: result.honestyGate, metrics: result.metrics};
    },
+   'sale-source': async () => {
+    const previous = (await optional(join(root, 'snapshot-input.json')))?.saleCalendar ?? await optional('state/sale-calendar.verification.json');
+    const configured = JSON.parse(env.SALE_CALENDAR_SOURCES ?? '[]');
+    need(Array.isArray(configured), 'SALE_SOURCE_CONFIG_INVALID');
+    const sources = [...configured];
+    // Re-read existing official listing pages to discover the next campaign.
+    for (const row of previous?.records ?? []) if (row.evidence?.source_type === 'campaign_page' &&
+     !sources.some(source => source.url === row.evidence.source_url)) sources.push({platform: row.platform, url: row.evidence.source_url});
+    const result = await fetchSaleSources({sources, previous}, {fetchImpl});
+    if (result.status === 'READY_OFFLINE') staged['sale-source'] = result.calendar;
+    return result;
+   },
    'venue-source': async () => {
     const input = await optional('state/inbox/venue-source.json');
     if (!input || input.fixtureOnly === true) return {status: 'NEEDS_DATA', reason: 'VENUE_SOURCE_MISSING', publication: 'HELD', writes: 0};
@@ -300,7 +316,7 @@ export async function runLive({env = process.env, fetchImpl = globalThis.fetch, 
     return {...result, status: result.truthGuard.status === 'PASS' && result.honestyGate.status === 'PASS' ? 'READY_OFFLINE' : 'NEEDS_DATA'};
    }
   }, {root});
-  const usable = ['coupon-shopee', 'deal-tiki', 'deal-cellphones', 'coupon-snapshot', 'venue-source'].some(job =>
+  const usable = ['coupon-shopee', 'deal-tiki', 'deal-cellphones', 'coupon-snapshot', 'venue-source', 'sale-source'].some(job =>
    ['PUBLISHED', 'SNAPSHOT_WRITTEN', 'READY_OFFLINE'].includes(cloudResult.jobs[job].status));
   // Price observations and selector status alone never publish a public snapshot.
   const danang = await optional('state/out/danang-live-feed.json');

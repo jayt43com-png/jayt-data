@@ -32,7 +32,10 @@ export async function snapshotFetch(request, {now = Date.now(), data, routes, db
  }
  catch { return json({error: 'SNAPSHOT_HELD'}, 503); }
  if (!entry) return json(current);
- const active = current.shelves.some(shelf => shelf.items.some(item => item.goPath === entry.goPath));
+ const active = current.shelves.some(shelf => shelf.items.some(item => item.goPath === entry.goPath)) ||
+  Object.values(current.assistantCombos?.budgets ?? {}).some(cell => cell.answer &&
+   [cell.answer.product.goPath, cell.answer.coupon.goPath].includes(entry.goPath)) ||
+  (current.assistantCombos?.tonight ?? []).some(combo => combo.goPath === entry.goPath);
  if (!active || !entertainmentAction(entry.destination_url, {links: routes, now}).href) return json({error: 'EXPIRED_OR_UNVERIFIED'}, 410);
  return new Response(null, {status: 302, headers: {Location: entry.aff_link, 'Cache-Control': 'no-store', 'Referrer-Policy': 'no-referrer'}});
 }

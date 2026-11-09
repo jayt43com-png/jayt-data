@@ -120,6 +120,20 @@ test('CellphoneS synthetic history sample cannot become a live observation', asy
  } finally { await rm(directory, {recursive: true, force: true}); }
 });
 
+test('offline fixtures stay excluded even when a simulated live feed omits its fixture flag', async () => {
+ const directory = await mkdtemp(new URL('../.tmp-fixture-history-', import.meta.url));
+ try {
+  const seed = {...runShopee(shopee.data[0]), id: 'cellphones:123', platform: 'cellphones', fixtureOnly: false,
+   product_url: 'https://cellphones.com.vn/offline-fixture-123.html', source_kind: 'ACCESSTRADE_DATAFEED'};
+  await appendFeedPriceHistory([seed], {directory});
+  const text = await readFile(join(directory, 'cellphones.fixture.jsonl'), 'utf8');
+  const point = JSON.parse(text.trim());
+  assert.equal(point.fixtureOnly, true);
+  await writeFile(join(directory, 'cellphones.jsonl'), JSON.stringify({...point, fixtureOnly: false}) + '\n');
+  assert.deepEqual(await readFeedPriceHistory({directory, now, minimumDays: 0}), []);
+ } finally { await rm(directory, {recursive: true, force: true}); }
+});
+
 test('unchanged prices append; replays, conflicts and fixtures cannot fake seven days', async () => {
  const directory = await mkdtemp(new URL('../.tmp-v2-270-history-', import.meta.url));
  try {
