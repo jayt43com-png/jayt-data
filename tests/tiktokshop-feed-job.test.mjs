@@ -56,7 +56,7 @@ test('maps exact source price/range, title, shop, image, category and scoped sal
   assert.equal(record.marketplaceEvidence?.reviewCount ?? null, null);
   assert.equal('stock' in record, false);
   assert.equal('countdown' in record, false);
-  assert.equal('listingPrice' in record, false);
+  assert.equal(record.listingPrice, record.priceKind === 'VARIANT_RANGE' ? null : 120000);
  }
 });
 

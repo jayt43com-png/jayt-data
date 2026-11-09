@@ -8,6 +8,9 @@ import {guardFeed} from '../lib/truth-and-affiliate-guard.mjs';
 import {openLocalDelta, publishFeedDelta, priceObservationStatements} from '../lib/local-delta-sync.mjs';
 import {parseSpecs} from '../lib/spec-parser.mjs';
 import {cellphonesD1, cellphonesD1Diagnostics} from '../lib/cellphones-d1.mjs';
+import permissions from '../config/campaign-permissions.json' with {type: 'json'};
+import {feedPriceEvidence} from '../lib/feed-price-evidence.mjs';
+import {appendFeedPriceHistory} from '../lib/feed-price-history.mjs';
 
 export const ORIGIN = 'https://api.accesstrade.vn';
 export const ALLOWED_DOMAINS = ['shopee.vn', 'cellphones.com.vn', 'lazada.vn', 'tiki.vn', 'concung.com', 'klook.com'];
@@ -212,7 +215,7 @@ export function parseDealRow(x, domain, approvedCategories, now, referenceOnly =
  const campaign = aff.pathname.split('/')[3];
  if (campaign && campaign !== CAMPAIGN_IDS[domain]) return {held: 'AFFILIATE_CAMPAIGN_MISMATCH'};
  // Changing only pathname preserves the original encoded url query verbatim.
- if (!campaign) aff.pathname += '/' + CAMPAIGN_IDS[domain];
+ aff.pathname = '/deep_link/' + permissions.publisherId + '/' + CAMPAIGN_IDS[domain];
  let image = null;
  if (typeof x.image === 'string') {
   try { const i = new URL(x.image); if (i.protocol === 'https:' && !i.username && !i.password && !i.port) image = i.href; } catch {}
@@ -224,7 +227,10 @@ export function parseDealRow(x, domain, approvedCategories, now, referenceOnly =
    category: plain(x.cate) || null, price_vnd, listing_price_vnd: referenceOnly ? price_vnd : listing_price_vnd, discount_rate: referenceOnly ? null : computed,
    campaign: typeof x.campaign === 'string' ? plain(x.campaign) || null : null, promotion: plain(x.promotion) || null,
    image, affiliate_url: aff.href, source_updated_at: new Date(updatedMs).toISOString(),
-   observed_at: new Date(now).toISOString()
+   observed_at: new Date(now).toISOString(),
+   ...feedPriceEvidence({listing: referenceOnly ? null : listing_price_vnd, sale: price_vnd,
+    observedAt: new Date(now).toISOString(), sourceUpdatedAt: new Date(updatedMs).toISOString(),
+    sourceUrl: aff.href, sourceKind: 'ACCESSTRADE_DATAFEED'})
   }
  };
 }
@@ -293,6 +299,9 @@ async function publishCellphones(feed, options, {query, env, stateDir, now}) {
    phase = 'CATALOG_UPSERT';
    const id = 'cellphones:' + row.product_id, specs = row.specs ?? parseSpecs(row.name);
    const payload = {id, name: row.name, priceVnd: row.price_vnd, observedAt: row.observed_at, sourceUpdatedAt: row.source_updated_at,
+    salePrice: row.salePrice, listingPrice: row.listingPrice, discountEvidence: row.discountEvidence,
+    discountEvidenceState: row.discountEvidenceState,
+    priceSource: {provider: 'ACCESSTRADE_DATAFEED', source_url: row.affiliate_url, source_updated_at: row.source_updated_at},
     affiliateUrl: row.affiliate_url, sourceUrl: row.affiliate_url, affiliateVerification: 'STRUCTURE_ONLY_REDIRECT_NOT_CHECKED', referenceOnly: !row.is_deal,
     priceScope: row.is_deal ? 'PARTNER_FEED_DEAL' : 'PARTNER_FEED_REFERENCE', specs};
    try {
@@ -435,10 +444,16 @@ export async function runDealJob(options, {fetchImpl = (...args) => globalThis.f
    if (!feed.records.length && !feed.references.length) return {status: 'HELD', reason: 'AFFILIATE_AND_TRUTH_GUARD', guard, records: 0, writes: 0};
   }
   if (options.domain === 'cellphones.com.vn') {
+   if (options.execute) await appendFeedPriceHistory([...feed.records, ...feed.references].map(row => ({...row,
+    id: 'cellphones:' + row.product_id, platform: 'cellphones', source_url: row.affiliate_url, source_kind: 'ACCESSTRADE_DATAFEED'})),
+    {directory: options.historyDir, fixtureOnly: !!options.pagesOverride});
    if (options.execute) await beforePublish?.({records: [...feed.records, ...feed.references], guard, total_rows: feed.total_rows});
    return await publishCellphones(feed, options, {query: injectedQuery || (options.execute ? cellphonesD1(env, fetchImpl, {...d1Options, now}) : undefined), env, stateDir, now});
   }
   if (options.domain === 'tiki.vn') price_check = await verifyTikiDeals(feed, {fetchImpl, now});
+  if (options.execute) await appendFeedPriceHistory(feed.records.map(row => ({...row,
+   id: row.domain.replace(/\..*$/, '') + ':' + row.product_id, platform: row.domain.replace(/\..*$/, ''),
+   source_url: row.affiliate_url, source_kind: 'ACCESSTRADE_DATAFEED'})), {directory: options.historyDir, fixtureOnly: !!options.pagesOverride});
   const verification = price_check ? {price_check} : {};
   need(feed.records.length > 0, 'DEAL_NO_SELECTION');
   delta = await openLocalDelta({jobName: 'deal-' + options.domain, scope: env.CLOUDFLARE_DATABASE_ID || '', records: feed.records, stateDir, dryRun: !options.execute, retainMissing: true});

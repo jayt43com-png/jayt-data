@@ -7,6 +7,8 @@ import {parseSourceUpdatedAt} from './deal-feed-job.mjs';
 import {freshTime, https, importShopeeCsv, shopeeIdentity} from '../lib/importers/shopee-csv-importer.mjs';
 import {mergeInboxRecords} from '../lib/importers/inbox-csv.mjs';
 import {loadInboxRecords} from './inbox-intake.mjs';
+import {feedPriceEvidence} from '../lib/feed-price-evidence.mjs';
+import {appendFeedPriceHistory} from '../lib/feed-price-history.mjs';
 
 const ENDPOINT = 'https://api.accesstrade.vn/v1/datafeeds?domain=shopee.vn';
 const FOCUS_CATEGORIES = ['Công nghệ', 'Phụ kiện', 'Gia dụng', 'Sách', 'Đời sống'];
@@ -82,7 +84,9 @@ export function collectShopeeProducts(feed, {csv = [], now = Date.now(), approve
    observedPrice, salePrice: observedPrice, listingPrice: hasDiscount ? listing : null,
    priceScope: hasDiscount ? 'PARTNER_FEED_SALE_PRICE' : 'OBSERVED_NO_DISCOUNT',
    priceSource: {provider: 'ACCESSTRADE_DATAFEED', source_url: ENDPOINT, observed_at, source_updated_at},
-   discountEvidence: hasDiscount ? {provider: 'ACCESSTRADE_DATAFEED', listingPrice: listing, observedPrice, observedAt: observed_at} : null,
+   ...feedPriceEvidence({listing: row.price, sale: row.discount, observedAt: observed_at, sourceUpdatedAt: source_updated_at,
+    sourceUrl: ENDPOINT, sourceKind: 'ACCESSTRADE_DATAFEED'}),
+   fixtureOnly: feed.fixtureOnly === true || /synthetic|not a live/i.test(feed.fixtureNote ?? ''),
    observedAt: observed_at, source_updated_at, aff_link: csvLink || aff_link,
    publicLinks: {source: csvLink || aff_link}, product_url: row.url,
    marketplaceEvidence, fieldEvidence,
@@ -106,11 +110,13 @@ export function collectShopeeProducts(feed, {csv = [], now = Date.now(), approve
 
 // Example: node scripts/shopee-product-job.mjs --feed capture.json --csv export.csv
 // --csv-observed-at is required only when the portal export omits its capture time.
-export async function runShopeeProductJob({feedFile, csvFiles, inbox = 'state/inbox/shopee-affiliate', inboxState = 'state/inbox/status.json', csvObservedAt, approvedCategories, couponsFile, now = Date.now()} = {}) {
+export async function runShopeeProductJob({feedFile, csvFiles, inbox = 'state/inbox/shopee-affiliate', inboxState = 'state/inbox/status.json', csvObservedAt, approvedCategories, couponsFile, historyDir, now = Date.now()} = {}) {
  const intake = await loadInboxRecords(inboxState, {optional: inboxState === 'state/inbox/status.json'});
  if (!feedFile) {
   if (!intake.some(row => row.platform === 'shopee')) throw Error('SHOPEE_FEED_FILE_REQUIRED');
-  return mergeInboxRecords({status: 'HELD', records: [], held: []}, intake, {platform: 'shopee', now});
+  const result = mergeInboxRecords({status: 'HELD', records: [], held: []}, intake, {platform: 'shopee', now});
+  await appendFeedPriceHistory(result.records, {directory: historyDir});
+  return result;
  }
  if (csvFiles === undefined) {
   try { csvFiles = (await readdir(inbox)).filter(file => /\.csv$/i.test(file)).sort().map(file => join(inbox, file)); }
@@ -119,7 +125,9 @@ export async function runShopeeProductJob({feedFile, csvFiles, inbox = 'state/in
  const feed = JSON.parse(await readFile(feedFile, 'utf8'));
  const csv = await Promise.all(csvFiles.map(async file => ({text: await readFile(file, 'utf8'), source: basename(file), observedAt: csvObservedAt})));
  const urlCoupons = couponsFile ? JSON.parse(await readFile(couponsFile, 'utf8')) : [];
- return mergeInboxRecords(collectShopeeProducts(feed, {csv, now, approvedCategories, urlCoupons}), intake, {platform: 'shopee', now});
+ const result = mergeInboxRecords(collectShopeeProducts(feed, {csv, now, approvedCategories, urlCoupons}), intake, {platform: 'shopee', now});
+ await appendFeedPriceHistory(result.records, {directory: historyDir});
+ return result;
 }
 export function argumentsFor(args) {
  const options = {};

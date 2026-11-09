@@ -128,7 +128,9 @@ test('source identity, currency, price and actual capture time are required', ()
  assert.equal(record.observedAt, '2026-11-07T03:00:00.000Z');
  assert.equal(record.source_updated_at, '2026-11-07T02:00:00.000Z');
  assert.equal(record.priceScope, 'PARTNER_FEED_NOT_WALLET_PRICE');
- for (const key of ['rating', 'stock', 'productSold', 'countdown', 'listingPrice', 'discountRate']) assert.equal(key in record, false);
+ assert.equal(record.listingPrice, feed.data[0].price);
+ assert.equal(record.discountEvidence.salePrice, feed.data[0].discount);
+ for (const key of ['rating', 'stock', 'productSold', 'countdown', 'discountRate']) assert.equal(key in record, false);
 });
 
 test('current feed strips old wallet block without rejecting the valid product', () => {

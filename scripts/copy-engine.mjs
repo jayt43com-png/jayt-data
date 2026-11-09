@@ -1,7 +1,7 @@
 import {readFile, writeFile} from 'node:fs/promises';
 import {pathToFileURL} from 'node:url';
 import {templateBank, renderCopy, COPY_BANK_STATS} from '../lib/copy-bank.mjs';
-import {copyGate, honestyGate, validateCopy, copyDeadline} from '../lib/copy-gate.mjs';
+import {copyGate, honestyGate, validateCopy, copyDeadline, rewriteGate, rewriteGroups} from '../lib/copy-gate.mjs';
 import {sourceTime} from '../lib/data-window.mjs';
 import {platformKey} from '../lib/fair-ranking.mjs';
 import {selectorInput} from './deal-selector.mjs';
@@ -44,6 +44,8 @@ export function generateCopy(input, {snapshot, coupons = rows(input.feeds?.coupo
   const entry = {id, template, variant, values, text: renderCopy(template, variant, values), sources,
    checkedAt: new Date(Math.min(...sources.map(source => sourceTime(source.checkedAt)))).toISOString(),
    expiresAt: new Date(Math.min(copyDeadline(template, now), expiresAt)).toISOString()};
+  const rewritten = {...entry, text: input.copyRewrites?.[id]};
+  if (honestyGate(rewritten, {snapshot, links, now})) return rewritten;
   return honestyGate(entry, {snapshot, links, now}) ? entry : null;
  };
  const addTip = (...args) => { const tip = emit(...args); if (tip) result.tips.push(tip); };
@@ -138,7 +140,7 @@ export function geminiRewrite(fetchImpl) {
   const response = await fetchImpl('https://generativelanguage.googleapis.com/v1beta/models/gemini-2.5-flash:generateContent', {
    method: 'POST', redirect: 'error', credentials: 'omit', signal: AbortSignal.timeout(10000),
    headers: {'content-type': 'application/json', 'x-goog-api-key': apiKey},
-   body: JSON.stringify({contents: [{parts: [{text: 'Chọn và trả nguyên văn đúng một câu trong danh sách JSON sau. Không thêm chữ, không sửa dữ kiện:\n' + JSON.stringify(alternatives)}]}],
+   body: JSON.stringify({contents: [{parts: [{text: 'Viết lại một câu từ danh sách JSON sau bằng các nhóm từ tương đương ' + JSON.stringify(rewriteGroups) + '. Chỉ đổi các từ này ngoài dữ kiện; giữ nguyên số, tên, mã, thời gian, điều kiện và dấu câu. Trả về một câu, không giải thích:\n' + JSON.stringify(alternatives)}]}],
     generationConfig: {temperature: 0.7, maxOutputTokens: 512}})
   });
   if (!response.ok) throw Error('COPY_REWRITE_UNAVAILABLE');
@@ -148,20 +150,24 @@ export function geminiRewrite(fetchImpl) {
 }
 
 // Optional Gemini adapter, supplied by the caller.
-// Rewrites may choose only reviewed variants with identical factual slots. Store
-// choices in the private input so the publication gate can reproduce the result.
+// Keep accepted rewrites in private input so the publication gate can reproduce
+// them. Generation then checks both gates again with the full source snapshot.
 export async function prepareCopyVariants(input, copy, {rewrite, apiKey = process.env.GEMINI_API_KEY} = {}) {
  if (!apiKey || typeof rewrite !== 'function') return input;
  const choices = {...input.copyVariants};
+ const rewrites = {...input.copyRewrites};
  for (const entry of [...copy.tips, ...Object.values(copy.blockLeads)]) {
   try {
    const text = await rewrite({provider: 'gemini', apiKey, text: entry.text, values: {...entry.values},
     alternatives: templateBank(entry.template).map((_, variant) => renderCopy(entry.template, variant, entry.values))});
-   const variant = templateBank(entry.template).findIndex((_, variant) => renderCopy(entry.template, variant, entry.values) === text);
-   if (copyGate(text) && variant >= 0) choices[entry.id] = variant;
+   const variant = templateBank(entry.template).findIndex((_, variant) => rewriteGate({...entry, variant, text}));
+   if (variant >= 0) {
+    choices[entry.id] = variant;
+    rewrites[entry.id] = text;
+   }
   } catch { /* Keep the reviewed template when the optional adapter fails. */ }
  }
- return {...input, copyVariants: choices};
+ return {...input, copyVariants: choices, ...(Object.keys(rewrites).length ? {copyRewrites: rewrites} : {})};
 }
 
 if (process.argv[1] && import.meta.url === pathToFileURL(process.argv[1]).href) {

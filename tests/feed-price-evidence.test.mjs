@@ -1,0 +1,167 @@
+import assert from 'node:assert/strict';
+import {test} from 'node:test';
+import {readFile, writeFile, mkdtemp, rm} from 'node:fs/promises';
+import {Readable} from 'node:stream';
+import {join} from 'node:path';
+import permissions from '../config/campaign-permissions.json' with {type: 'json'};
+import {collectShopeeProducts, runShopeeProductJob} from '../scripts/shopee-product-job.mjs';
+import {collectTikTokShopProducts, runTikTokShopFeedJob} from '../scripts/tiktokshop-feed-job.mjs';
+import {collectLazadaProducts, parseLazAffiliateCsv, runLazadaFeedJob} from '../scripts/lazada-feed-job.mjs';
+import {parseDealRow} from '../scripts/deal-feed-job.mjs';
+import {collectFeed, csvRows} from '../scripts/price-feed-job.mjs';
+import {listPriceEvidence, priceObservationsFor} from '../lib/list-price-evidence.mjs';
+import {appendFeedPriceHistory, readFeedPriceHistory} from '../lib/feed-price-history.mjs';
+import {selectDeals} from '../scripts/deal-selector.mjs';
+import {runFinalPriceJob} from '../scripts/final-price-job.mjs';
+
+globalThis.fetch = () => { throw Error('REAL_NETWORK_FORBIDDEN'); };
+const load = async file => JSON.parse(await readFile(new URL('../' + file, import.meta.url), 'utf8'));
+const now = Date.parse('2026-11-07T04:00:00Z');
+const shopee = await load('fixtures/at-datafeed-shopee.sample.json');
+const tiktok = await load('fixtures/tiktokshop-product-feeds.sample.json');
+const lazada = await load('fixtures/at-datafeed-lazada.sample.json');
+const config = {...permissions, lazada_at_approved: true};
+const runShopee = row => collectShopeeProducts({...shopee, data: [row]}, {now}).records[0];
+const runTikTok = row => collectTikTokShopProducts({...tiktok, data: [row]}, {now}).records[0];
+const runLazada = row => collectLazadaProducts({accessTrade: {...lazada, data: [row]}}, {now, config}).records[0];
+
+for (const [platform, seed, run, field] of [
+ ['shopee', shopee.data[0], runShopee, 'price'],
+ ['tiktokshop', tiktok.data[0], runTikTok, 'original_price'],
+ ['lazada', lazada.data[0], runLazada, 'price']
+]) test(platform + ': same row prices prove a discount; absent listing never does', () => {
+ const record = run(seed);
+ assert.equal(record.discountEvidence.basis, 'SAME_LISTING_SAME_OBSERVATION');
+ assert.equal(listPriceEvidence(record, {now}).status, 'AVAILABLE');
+ assert.equal(record.discountEvidence.observedAt, record.observedAt);
+ const missing = {...seed}; delete missing[field];
+ const held = run(missing);
+ assert.ok(held, 'missing listing keeps the valid sale and affiliate action');
+ assert.equal(held.discountEvidence, null);
+ assert.equal(held.discountEvidenceState.reason, 'LISTING_PRICE_MISSING_OR_INVALID');
+ assert.equal(listPriceEvidence(held, {now}).status, 'HELD');
+ assert.equal(held.aff_link, record.aff_link);
+ assert.equal(listPriceEvidence({...record, observedAt: new Date(now).toISOString()}, {now}).status, 'HELD');
+});
+
+test('TikTok ranges, Shopee zero-sale and LazAffiliate price-only rows cannot invent discounts', async () => {
+ const range = runTikTok({...tiktok.data[0], priceMin: 99000, priceMax: 120000});
+ assert.equal(range.salePrice, null); assert.equal(range.discountEvidence, null);
+ assert.equal(range.discountEvidenceState.reason, 'VARIANT_RANGE_NOT_SAME_LISTING');
+ const zero = collectShopeeProducts({...shopee, data: [{...shopee.data[0], discount: 0}]}, {now});
+ assert.equal(zero.records.length, 0); assert.equal(zero.held[0].reason, 'NO_SALE_PRICE');
+ const csv = await readFile(new URL('../fixtures/lazaffiliate-export.sample.csv', import.meta.url), 'utf8');
+ const row = parseLazAffiliateCsv(csv)[0];
+ const result = collectLazadaProducts({lazaffiliate: {fixtureOnly: true, data: [row]}}, {now});
+ assert.equal(result.records[0].discountEvidence, null);
+ assert.equal(result.records[0].discountEvidenceState.reason, 'LISTING_PRICE_MISSING_OR_INVALID');
+});
+
+const commerce = await load('test/fixtures/commerce-sample.json');
+const captured = commerce.liveDeals.filter(row => row.domain === 'cellphones.com.vn');
+const rawCellphone = row => {
+ const vn = new Date(Date.parse(row.sourceUpdatedAt) + 7 * 3600000).toISOString();
+ return {domain: row.domain, product_id: row.id.slice(row.domain.length + 1), merchant: row.merchant,
+  name: row.name, cate: row.category, price: row.listingPriceVnd, discount: row.priceVnd,
+  discount_rate: row.discountRate / 100, aff_link: row.affiliateUrl, image: row.image,
+  update_time: `${vn.slice(8, 10)}-${vn.slice(5, 7)}-${vn.slice(0, 4)}${vn.slice(10, 19)}`};
+};
+test('CellphoneS: three captured historical rows retain evidence only at their real observation time', () => {
+ assert.equal(captured.length, 3);
+ for (const row of captured) {
+  const at = Date.parse(row.observedAt), raw = rawCellphone(row);
+  const {record} = parseDealRow(raw, row.domain, [], at);
+  assert.equal(record.salePrice, row.priceVnd); assert.equal(record.listingPrice, row.listingPriceVnd);
+  assert.equal(listPriceEvidence(record, {now: at}).status, 'AVAILABLE');
+  assert.equal(listPriceEvidence(record, {now}).status, 'HELD');
+  assert.equal(parseDealRow({...raw, price: undefined}, row.domain, [], at).held, 'PRICE_INVALID');
+  assert.equal(parseDealRow({...raw, discount: 0}, row.domain, [], at).held, 'NO_SALE_PRICE');
+  const reference = parseDealRow({...raw, discount: 0}, row.domain, [], at, true).record;
+  assert.equal(reference.discountEvidence, null);
+ }
+});
+
+test('Tiki CSV: keeps both prices with source time; rejects a missing listing', async () => {
+ const text = await readFile(new URL('../test/fixtures/price-feed.csv', import.meta.url), 'utf8');
+ const spids = await load('test/fixtures/price-feed-spids.json');
+ const options = {spids, lastModified: new Date(now - 3600000).toUTCString(), previousRows: 1, now: () => now};
+ const result = await collectFeed(Readable.from([Buffer.from(text)]), options);
+ assert.ok(result.items.every(row => row.salePrice === row.price_vnd));
+ assert.ok(result.items.some(row => listPriceEvidence(row, {now}).status === 'AVAILABLE'));
+ assert.equal(result.items.filter(row => listPriceEvidence(row, {now}).status === 'AVAILABLE').length, 4);
+ const rows = [];
+ for await (const row of csvRows(Readable.from([Buffer.from(text)]))) rows.push(row);
+ const bad = rows.map((row, index) => row.map((value, column) => '"' +
+  (index && column === 3 ? '' : value).replaceAll('"', '""') + '"').join(',')).join('\n');
+ await assert.rejects(collectFeed(Readable.from([Buffer.from(bad)]), options), /FEED_PRICE_INVALID/);
+});
+
+test('sample counts are explicitly fixture-only and selector honesty-gate passes', t => {
+ const batches = [collectShopeeProducts(shopee, {now}), collectTikTokShopProducts(tiktok, {now}),
+  collectLazadaProducts({accessTrade: lazada}, {now, config})];
+ const counts = Object.fromEntries(batches.map(batch => [batch.records[0].platform,
+  batch.records.filter(row => listPriceEvidence(row, {now}).status === 'AVAILABLE').length]));
+ assert.deepEqual(counts, {shopee: 1, tiktokshop: 6, lazada: 1});
+ t.diagnostic('Synthetic fixtures only: ' + JSON.stringify(counts) + '; captured historical CellphoneS: 3, current: 0.');
+ const result = selectDeals({batches}, {now, allowFixtures: true});
+ assert.equal(result.honestyGate.status, 'PASS'); assert.equal(result.publication, 'HELD_FIXTURE');
+ assert.equal(selectDeals({batches}, {now}).ranking.length, 0);
+});
+
+test('unchanged prices append; replays, conflicts and fixtures cannot fake seven days', async () => {
+ const directory = await mkdtemp(new URL('../.tmp-v2-270-history-', import.meta.url));
+ try {
+  const seed = {...runShopee(shopee.data[0]), fixtureOnly: false}; // synthetic history test, temporary only
+  const day = 86400000, at = Date.parse(seed.observedAt);
+  for (let index = 0; index < 7; index++) await appendFeedPriceHistory([{...seed,
+   observedAt: new Date(at + index * day).toISOString()}], {directory});
+  assert.deepEqual(await readFeedPriceHistory({directory, now: at + 6 * day}), []);
+  const last = {...seed, observedAt: new Date(at + 7 * day).toISOString()};
+  await appendFeedPriceHistory([last, last], {directory});
+  await appendFeedPriceHistory([{...last, fixtureOnly: true}], {directory});
+  const points = await readFeedPriceHistory({directory, now: at + 7 * day});
+  assert.equal(points.length, 8);
+  assert.equal(priceObservationsFor(seed, {priceObservations: points, now: at + 7 * day}).length, 8);
+  const lines = (await readFile(join(directory, 'shopee.jsonl'), 'utf8')).trim().split('\n');
+  assert.equal(lines.length, 9, 'every run appends even when price is unchanged');
+  await appendFeedPriceHistory([{...seed, observedPrice: seed.observedPrice + 1}], {directory});
+  assert.deepEqual(await readFeedPriceHistory({directory, now: at + 7 * day}), [], 'conflicting first instant cannot establish a week');
+ } finally { await rm(directory, {recursive: true, force: true}); }
+});
+
+test('three offline file runners append tagged captures without a network or D1 call', async () => {
+ const directory = await mkdtemp(new URL('../.tmp-v2-270-runners-', import.meta.url));
+ try {
+  await runShopeeProductJob({feedFile: new URL('../fixtures/at-datafeed-shopee.sample.json', import.meta.url), csvFiles: [], now, historyDir: directory});
+  await runTikTokShopFeedJob({feedFile: new URL('../fixtures/tiktokshop-product-feeds.sample.json', import.meta.url), now, historyDir: directory});
+  await runLazadaFeedJob({csvFile: new URL('../fixtures/lazaffiliate-export.sample.csv', import.meta.url), now, historyDir: directory});
+  for (const platform of ['shopee', 'tiktokshop', 'lazada']) {
+   const points = (await readFile(join(directory, platform + '.fixture.jsonl'), 'utf8')).trim().split('\n').map(JSON.parse);
+   assert.ok(points.every(point => point.fixtureOnly && point.observed_at.startsWith('2026-11-07')));
+  }
+  assert.deepEqual(await readFeedPriceHistory({directory, now}), []);
+ } finally { await rm(directory, {recursive: true, force: true}); }
+});
+
+test('final-price runner consumes collected history only after a full week', async () => {
+ const directory = await mkdtemp(new URL('../.tmp-v2-270-consumer-', import.meta.url));
+ try {
+  const seed = {...runShopee(shopee.data[0]), fixtureOnly: false};
+  const day = 86400000, start = Date.parse(seed.observedAt), inputFile = join(directory, 'input.json');
+  const current = index => {
+   const observedAt = new Date(start + index * day).toISOString();
+   return {...seed, observedAt, source_updated_at: observedAt,
+    priceSource: {...seed.priceSource, observed_at: observedAt, source_updated_at: observedAt},
+    discountEvidence: {...seed.discountEvidence, observedAt, source_updated_at: observedAt}};
+  };
+  for (let index = 0; index < 7; index++) await appendFeedPriceHistory([current(index)], {directory});
+  await writeFile(inputFile, JSON.stringify({records: [current(6)]}));
+  const before = await runFinalPriceJob({inputFile, historyDir: directory, now: start + 6 * day});
+  assert.equal(JSON.parse(before.records[0].pdp_payload_json).decision.canClaimLowest, false);
+  await appendFeedPriceHistory([current(7)], {directory});
+  await writeFile(inputFile, JSON.stringify({records: [current(7)]}));
+  const after = await runFinalPriceJob({inputFile, historyDir: directory, now: start + 7 * day});
+  assert.equal(JSON.parse(after.records[0].pdp_payload_json).decision.canClaimLowest, true);
+  assert.equal(after.honestyGate.status, 'PASS');
+ } finally { await rm(directory, {recursive: true, force: true}); }
+});

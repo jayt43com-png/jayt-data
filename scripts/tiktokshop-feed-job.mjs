@@ -4,6 +4,8 @@ import permissions from '../config/campaign-permissions.json' with {type: 'json'
 import {guardRecord} from '../lib/truth-and-affiliate-guard.mjs';
 import {freshTime, https} from '../lib/importers/shopee-csv-importer.mjs';
 import {parsePage} from './tiktok-feed-job.mjs';
+import {feedPriceEvidence} from '../lib/feed-price-evidence.mjs';
+import {appendFeedPriceHistory} from '../lib/feed-price-history.mjs';
 
 const ENDPOINT = 'https://api.accesstrade.vn/v1/tiktokshop_product_feeds';
 export const PRICE_SCOPE = 'PRODUCT_FEED_NOT_LIVE_VOUCHER';
@@ -44,7 +46,7 @@ export function parseTikTokShopRow(row, {observedAt, now = Date.now()} = {}) {
  if (!image) return reject('IMAGE_REQUIRED');
  if (!category || /[<>]/.test(category)) return reject('CATEGORY_REQUIRED');
  const hasRange = supplied(row.priceMin) || supplied(row.priceMax);
- const fixed = positive(row.sale_price ?? row.sales_price ?? row.price);
+ const fixed = positive(row.sale_price ?? row.sales_price ?? row.discount ?? row.price);
  const priceMin = hasRange ? positive(row.priceMin) : fixed, priceMax = hasRange ? positive(row.priceMax) : fixed;
  if (!priceMin || !priceMax || priceMin > priceMax) return reject('PRICE_INVALID');
  const soldValues = [row.productSold, row.sold_count, row.units_sold, row.sold].filter(supplied).map(integer);
@@ -63,8 +65,12 @@ export function parseTikTokShopRow(row, {observedAt, now = Date.now()} = {}) {
   name, shop, sellerName: shop, image: image.href, category, currency: 'VND',
   // A range minimum is not a guaranteed price for the customer's chosen variant.
   observedPrice: hasRange ? null : fixed, priceMin, priceMax,
+  ...feedPriceEvidence({listing: row.original_price ?? row.list_price ?? row.listing_price ??
+   (supplied(row.sale_price) || supplied(row.sales_price) || supplied(row.discount) ? row.price : null),
+   sale: fixed, range: hasRange, observedAt: observed_at, sourceUpdatedAt: source_updated_at,
+   sourceUrl: ENDPOINT, sourceKind: 'ACCESSTRADE_TIKTOKSHOP_PRODUCT_FEED'}),
   priceScope: hasRange ? RANGE_PRICE_SCOPE : PRICE_SCOPE, priceKind: hasRange ? 'VARIANT_RANGE' : 'FIXED',
-  priceSource: {provider: 'ACCESSTRADE_TIKTOKSHOP_PRODUCT_FEEDS', source_url: ENDPOINT, observed_at, source_updated_at},
+  priceSource: {provider: 'ACCESSTRADE_TIKTOKSHOP_PRODUCT_FEEDS', source_kind: 'ACCESSTRADE_TIKTOKSHOP_PRODUCT_FEED', source_url: ENDPOINT, observed_at, source_updated_at},
   observedAt: observed_at, source_updated_at, product_url: product.href, aff_link, publicLinks: {source: aff_link},
   marketplaceEvidence: productSold === null ? null : {productSold, rating: null, reviewCount: null,
    provider: 'ACCESSTRADE_TIKTOKSHOP_PRODUCT_FEEDS', observedAt: source_updated_at},
@@ -99,6 +105,7 @@ export function collectTikTokShopProducts(feed, {now = Date.now()} = {}) {
   const result = parseTikTokShopRow(row, {observedAt, now});
   const reason = result.held || (seen.has(result.record?.id) ? 'DUPLICATE_PRODUCT' : null);
   if (reason) { held.push({row: index + 1, reason}); continue; }
+  result.record.fixtureOnly = feed.fixtureOnly === true;
   seen.add(result.record.id); records.push(result.record); internal.push(result.internal);
  }
  // This job has no publisher or redirect transport. Offline candidates are never live evidence.
@@ -107,9 +114,11 @@ export function collectTikTokShopProducts(feed, {now = Date.now()} = {}) {
 }
 
 // node scripts/tiktokshop-feed-job.mjs --feed capture.json
-export async function runTikTokShopFeedJob({feedFile, now = Date.now()} = {}) {
+export async function runTikTokShopFeedJob({feedFile, historyDir, now = Date.now()} = {}) {
  if (!feedFile) throw Error('TIKTOKSHOP_FEED_FILE_REQUIRED');
- return collectTikTokShopProducts(JSON.parse(await readFile(feedFile, 'utf8')), {now});
+ const result = collectTikTokShopProducts(JSON.parse(await readFile(feedFile, 'utf8')), {now});
+ await appendFeedPriceHistory(result.records, {directory: historyDir});
+ return result;
 }
 export function argumentsFor(args) {
  if (args.length !== 2 || args[0] !== '--feed' || !args[1] || args[1].startsWith('--')) throw Error('TIKTOKSHOP_ARGUMENT_INVALID');

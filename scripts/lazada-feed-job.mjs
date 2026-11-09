@@ -1,4 +1,6 @@
 import {readFile} from 'node:fs/promises';
+import {feedPriceEvidence} from '../lib/feed-price-evidence.mjs';
+import {appendFeedPriceHistory} from '../lib/feed-price-history.mjs';
 import {pathToFileURL} from 'node:url';
 import permissions from '../config/campaign-permissions.json' with {type: 'json'};
 import {guardRecord} from '../lib/truth-and-affiliate-guard.mjs';
@@ -112,7 +114,11 @@ function parseRow(row, {provider, observedAt, now, config}) {
   id: 'lazada:' + identity[1] + ':' + identity[2], product_id: identity[1], platform: 'lazada', merchant: 'lazada', domain: 'lazada.vn',
   name, category: category || null, sellerName: text(row.seller_name) || null, image: image.href, currency: 'VND',
   observedPrice, salePrice: observedPrice, priceScope: 'PARTNER_FEED_NOT_WALLET_PRICE', observedAt: observed_at, source_updated_at,
-  priceSource: {provider, source_url: provider === 'ACCESSTRADE' ? ENDPOINT : product.href, observed_at, source_updated_at},
+  ...feedPriceEvidence({listing: row.original_price ?? row.list_price ?? row.listing_price ??
+   (row.sale_price !== undefined || row.discount !== undefined ? row.price : null), sale: observedPrice,
+   observedAt: observed_at, sourceUpdatedAt: source_updated_at,
+   sourceUrl: provider === 'ACCESSTRADE' ? ENDPOINT : product.href, sourceKind: provider + '_DATAFEED'}),
+  priceSource: {provider, source_kind: provider + '_DATAFEED', source_url: provider === 'ACCESSTRADE' ? ENDPOINT : product.href, observed_at, source_updated_at},
   product_url: product.href, aff_link, publicLinks: {source: aff_link}, marketplaceEvidence: null,
   affiliateVerification: 'STRUCTURE_ONLY_REDIRECT_NOT_CHECKED', sourceWalletOffers: null
  };
@@ -149,6 +155,7 @@ export function collectLazadaProducts({csv, lazaffiliate, accessTrade, snapshots
   const result = parseRow(row, {...batch, now, config});
   const reason = result.held || (seen.has(result.record?.id) ? 'DUPLICATE_PRODUCT' : null);
   if (reason) { held.push({provider: batch.provider, row: index + 1, reason}); continue; }
+  result.record.fixtureOnly = fixtureOnly || batch.rows[index]?.fixture_only === 'true';
   seen.add(result.record.id); records.push(result.record);
  }
  // Historical input is cleaned independently even when there is no current feed.
@@ -157,8 +164,8 @@ export function collectLazadaProducts({csv, lazaffiliate, accessTrade, snapshots
   publication: fixtureOnly || batches.some(batch => batch.rows.some(row => row?.fixture_only === 'true')) ? 'HELD_FIXTURE' : 'HELD_REDIRECT_NOT_CHECKED', records, held, historical};
 }
 
-// Files in, JSON to stdout only. No network, publisher, SQL or state mutation.
-export async function runLazadaFeedJob({csvFile, feedFile, directFeedFile, snapshotFile, configFile, inboxState = 'state/inbox/status.json', now = Date.now()} = {}) {
+// Local captures in, JSON out plus append-only local price history. No network or SQL.
+export async function runLazadaFeedJob({csvFile, feedFile, directFeedFile, snapshotFile, configFile, inboxState = 'state/inbox/status.json', historyDir, now = Date.now()} = {}) {
  const intake = await loadInboxRecords(inboxState, {optional: inboxState === 'state/inbox/status.json'});
  if (!csvFile && !feedFile && !directFeedFile && !snapshotFile && !intake.some(row => row.platform === 'lazada')) throw Error('LAZADA_INPUT_REQUIRED');
  const json = async file => file ? JSON.parse((await readFile(file, 'utf8')).replace(/^\uFEFF/, '')) : undefined;
@@ -167,7 +174,9 @@ export async function runLazadaFeedJob({csvFile, feedFile, directFeedFile, snaps
   accessTrade: await json(feedFile), lazaffiliate: await json(directFeedFile),
   snapshots: snapshot === undefined ? [] : Array.isArray(snapshot) ? snapshot : [snapshot]},
   {now, config: await json(configFile) ?? permissions});
- return mergeInboxRecords(result, intake, {platform: 'lazada', now});
+ const merged = mergeInboxRecords(result, intake, {platform: 'lazada', now});
+ await appendFeedPriceHistory(merged.records, {directory: historyDir});
+ return merged;
 }
 export function argumentsFor(args) {
  const options = {}, keys = {'--csv': 'csvFile', '--feed': 'feedFile', '--direct-feed': 'directFeedFile', '--snapshot': 'snapshotFile', '--config': 'configFile', '--inbox-state': 'inboxState', '--now': 'now'};

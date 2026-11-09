@@ -4,6 +4,7 @@ import {packageCatalog} from '../lib/pdp-packager.mjs';
 import {matchCanonicalProducts} from '../lib/canonical-matcher.mjs';
 import {sourceTime} from '../lib/data-window.mjs';
 import {validatePriceHonesty} from '../lib/decide.mjs';
+import {readFeedPriceHistory} from '../lib/feed-price-history.mjs';
 
 const platforms = ['shopee', 'tiktokshop', 'lazada', 'tiki', 'cellphones'];
 const need = (condition, reason) => { if (!condition) throw Error(reason); };
@@ -104,9 +105,11 @@ export function collectFinalPrices(input = {}, options = {}) {
    requiredGroups: 10, realPlatforms, missingPlatforms: platforms.filter(platform => !realPlatforms.includes(platform))}};
 }
 
-export async function runFinalPriceJob({inputFile, now = Date.now(), paymentMethod} = {}) {
+export async function runFinalPriceJob({inputFile, now = Date.now(), paymentMethod, historyDir} = {}) {
  need(typeof inputFile === 'string' && inputFile.length > 0, 'FINAL_PRICE_INPUT_REQUIRED');
- return collectFinalPrices(JSON.parse((await readFile(inputFile, 'utf8')).replace(/^\uFEFF/, '')), {now, paymentMethod});
+ const input = JSON.parse((await readFile(inputFile, 'utf8')).replace(/^\uFEFF/, ''));
+ const history = await readFeedPriceHistory({directory: historyDir, now});
+ return collectFinalPrices(input, {now, paymentMethod, priceObservations: [...(input.priceObservations ?? []), ...history]});
 }
 if (process.argv[1] && import.meta.url === pathToFileURL(process.argv[1]).href) {
  try {

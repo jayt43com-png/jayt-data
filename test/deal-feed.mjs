@@ -153,7 +153,7 @@ export async function testDealFeed() {
  assert.equal(wrongDestination.held, 'AFFILIATE_LINK_INVALID', 'the aff_link must land back on the row\'s own storefront');
  const realLink = 'https://go.isclix.com/deep_link/4751584435713464237?url=' + encodeURIComponent('https://cellphones.com.vn/p-12');
  assert.equal(parseDealRow(cpRow('12', {aff_link: realLink}), 'cellphones.com.vn', [], now).record.affiliate_url,
-  realLink.replace('?url=', '/6259155740535091857?url='), 'single-id source links gain the campaign id');
+  realLink.replace('/4751584435713464237?', '/7056405346456083290/6259155740535091857?'), 'source links bind the JayT publisher and campaign');
  for (const [domain, campaign] of Object.entries(CAMPAIGN_IDS)) {
   const single = 'https://go.isclix.com/deep_link/7056405346456083290?url=https%3a%2f%2f' + domain + '%2fp%3fa%3d1%26b%3d2';
   const double = single.replace('?url=', '/' + campaign + '?url=');

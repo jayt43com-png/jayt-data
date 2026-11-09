@@ -3,6 +3,8 @@ import {readFile} from 'node:fs/promises';
 import {pathToFileURL} from 'node:url';
 import {guardFeed} from '../lib/truth-and-affiliate-guard.mjs';
 import {randomUUID} from 'node:crypto';
+import {feedPriceEvidence} from '../lib/feed-price-evidence.mjs';
+import {appendFeedPriceHistory} from '../lib/feed-price-history.mjs';
 
 export const FEED_URL = 'http://datafeed.accesstrade.me/tiki.vn.csv';
 export const MAX_AGE_MS = 36 * 3600000;
@@ -122,7 +124,12 @@ export async function collectFeed(stream, {spids, lastModified, previousRows = I
  // The feed never carried every JayT item (25 of 44 on 31/10): a missing spid keeps its old state, a mass loss stops the run.
  need(jayt.size * 2 >= wanted.size, 'FEED_JAYT_SPID_MISSING');
  need(now() - observed < MAX_AGE_MS, 'FEED_STALE');
- const items = [...jayt.values(), ...books.values()];
+ const items = [...jayt.values(), ...books.values()].map(item => ({...item,
+  platform: 'tiki', observedAt: iso(observed),
+  product_url: JSON.parse(item.seller).product_url,
+  priceSource: {provider: 'ACCESSTRADE_DATAFEED', source_url: JSON.parse(item.seller).product_url, source_updated_at: iso(observed)},
+  ...feedPriceEvidence({listing: item.listing_price_vnd, sale: item.price_vnd, observedAt: iso(observed),
+   sourceUpdatedAt: iso(observed), sourceUrl: JSON.parse(item.seller).product_url, sourceKind: 'ACCESSTRADE_DATAFEED'})}));
  need(items.length > 0, 'FEED_NO_SELECTION');
  return {items, held, total_rows:total, missing_spids:wanted.size - jayt.size, observed_at:iso(observed), expires_at:iso(observed + MAX_AGE_MS)};
 }
@@ -209,6 +216,10 @@ export async function runFeedJob(options, {fetchImpl = (...args) => globalThis.f
    if (!feed.items.length) return {status: 'HELD', reason: 'AFFILIATE_AND_TRUTH_GUARD', guard, records: 0, writes: 0};
   }
   if (!options.execute) return {status:'DRY_RUN', total_rows:feed.total_rows, records:feed.items.length, held: feed.held.length, guard, observed_at:feed.observed_at, writes:0};
+  await appendFeedPriceHistory(feed.items.map(row => ({...row, id: 'tiki:' + row.product_id + ':' + row.spid, platform: 'tiki',
+   spid: row.spid, observed_at: feed.observed_at,
+   source_url: JSON.parse(row.seller).product_url, source_kind: 'ACCESSTRADE_DATAFEED'})),
+   {directory: options.historyDir, fixtureOnly: !!options.feedFile});
   await beforePublish?.({records: feed.items.map(row => ({...row, observed_at: feed.observed_at, expires_at: feed.expires_at})), guard, total_rows: feed.total_rows, purpose: 'price-observation'});
   const query = injectedQuery || d1Client(env, fetchImpl);
   const previous = await query('SELECT total_rows FROM price_feed_runs ORDER BY rowid DESC LIMIT 1');
