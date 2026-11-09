@@ -6,7 +6,7 @@ import {SNAPSHOT_READ} from '../lib/snapshot-store.mjs';
 const json = (value, status = 200) => new Response(JSON.stringify(value), {status,
  headers: {'Content-Type': 'application/json; charset=utf-8', 'Cache-Control': 'no-store', 'X-Content-Type-Options': 'nosniff'}});
 
-export async function snapshotFetch(request, {now = Date.now(), data, routes, db} = {}) {
+export async function snapshotFetch(request, {now = Date.now(), data, routes, db, resolverEnabled = true} = {}) {
  const pathname = new URL(request.url).pathname;
  if (pathname !== '/studio-api/snapshot' && !pathname.startsWith('/go/snapshot-')) return null;
  if (request.method !== 'GET') return json({error: 'METHOD_NOT_ALLOWED'}, 405);
@@ -31,7 +31,7 @@ export async function snapshotFetch(request, {now = Date.now(), data, routes, db
   if (validateSnapshot(current, schema, {now, links: routes}).status !== 'PASS') return json({error: 'SNAPSHOT_HELD'}, 503);
  }
  catch { return json({error: 'SNAPSHOT_HELD'}, 503); }
- if (!entry) return json(current);
+ if (!entry) return json({...current, resolverEnabled});
  const active = current.shelves.some(shelf => shelf.items.some(item => item.goPath === entry.goPath)) ||
   Object.values(current.assistantCombos?.budgets ?? {}).some(cell => cell.answer &&
    [cell.answer.product.goPath, cell.answer.coupon.goPath].includes(entry.goPath)) ||

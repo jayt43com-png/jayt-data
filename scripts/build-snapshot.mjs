@@ -164,7 +164,7 @@ export function buildSnapshot(input = {}, {now = Date.now(), allowFixtures = fal
  // Quick picks reuse validated items, preserving the source order and identifiers.
  if (!shelf('quick-picks').items.length) shelf('quick-picks').items = shelf('deals').items.slice(0, 3).map(item => ({...item}));
  for (const s of shelves) if (s.items.length) { s.status = 'READY'; s.emptyReason = null; }
- const snapshot = {schema: 'site-snapshot-v1', generatedAt: new Date(now).toISOString(), fixtureOnly, shelves,
+ const snapshot = {schema: 'site-snapshot-v1', generatedAt: new Date(now).toISOString(), fixtureOnly, resolverEnabled: true, shelves,
   rolling14DayJourney: input.saleCalendar?.studio.rolling14DayJourney ?? rollingJourney([], {now})};
  snapshot.assistantCombos = generateAssistant({...input, links, coupons: rows(feeds.coupons),
   products: input.catalog ? selectorInput(input.catalog).records.filter(row => shelf('deals').items.some(item => item.id === platformKey(row) + ':' + row.id)) : []}, {now, fixtureOnly});
@@ -195,6 +195,7 @@ export async function snapshotInputs({root = '.', feeds, tolerateSourceErrors = 
  paths.assistantLocations = 'state/inbox/assistant-locations.json';
  paths.imageHarvest = 'state/inbox/image-auto-harvester.json';
  paths.imageRegistry = 'IMAGE_REGISTRY.json';
+ paths.deeplinks = 'state/inbox/deeplink-backfill.json';
  paths.couponSnapshot = 'state/inbox/coupons-accesstrade.json';
  const pairs = await Promise.all(Object.entries(paths).map(async ([key, file]) => {
   try { return [key, await optional(resolve(root, file))]; }
@@ -243,7 +244,10 @@ export async function runBuildSnapshot({input, inputFile, outputFile = 'src/site
  if (publish) {
   // A single row prevents readers from mixing a new snapshot with old routes.
   await publish(SNAPSHOT_TABLE);
-  await publish(SNAPSHOT_WRITE, [snapshot.generatedAt, JSON.stringify({snapshot, routes: links, ...(retainInput ? {input} : {})})]);
+  const resolver = {fixtureOnly: snapshot.fixtureOnly, catalog: input.catalog ? selectorInput(input.catalog).records : [],
+   coupons: optimized.coupons.filter(row => row.optimizerStatus !== 'RECHECK_REQUIRED'), links,
+   templates: input.deeplinks?.templates ?? {}, issuedLinks: input.deeplinks?.issuedLinks ?? []};
+  await publish(SNAPSHOT_WRITE, [snapshot.generatedAt, JSON.stringify({snapshot, routes: links, resolver, ...(retainInput ? {input} : {})})]);
  }
  return snapshot;
 }

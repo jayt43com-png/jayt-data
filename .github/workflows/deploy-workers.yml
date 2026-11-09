@@ -12,6 +12,9 @@ on:
       - 'wrangler.toml'
       - 'wrangler.health.toml'
       - 'schema.health.sql'
+      - 'migrations/0278_resolver_links.sql'
+      - 'tests/link-resolver.test.mjs'
+      - 'fixtures/link-resolver.sample.mjs'
       - 'scripts/deploy-check.mjs'
       - 'scripts/post-deploy-check.mjs'
       - '.github/workflows/deploy-workers.yml'
@@ -47,6 +50,7 @@ jobs:
       - name: Truth and affiliate guard plus health tests
         run: |
           node --test tests/truth-and-affiliate-guard.test.mjs
+          node --test tests/link-resolver.test.mjs tests/site-snapshot.test.mjs
           node test/health.mjs
       - name: Workflow lint and offline deploy check
         run: |
@@ -84,7 +88,10 @@ jobs:
           node-version: '24'
       - name: Apply health table (idempotent CREATE TABLE IF NOT EXISTS)
         run: npx --yes wrangler@${WRANGLER_VERSION} d1 execute jayt-data --remote --config wrangler.health.toml --file schema.health.sql
+      - name: Apply resolver link store
+        run: npx --yes wrangler@${WRANGLER_VERSION} d1 execute jayt-data --remote --config wrangler.toml --file migrations/0278_resolver_links.sql
       - name: Deploy jayt-data
+        id: deploy_data
         run: npx --yes wrangler@${WRANGLER_VERSION} deploy --config wrangler.toml
       - name: Deploy jayt-health
         run: npx --yes wrangler@${WRANGLER_VERSION} deploy --config wrangler.health.toml
@@ -106,6 +113,9 @@ jobs:
           mkdir -p state/cloud-deploy/outbox
           printf '{"item":"V2-271","event":"DEPLOY_FAILED","run":"%s","at":"%s"}\n' "$GITHUB_RUN_ID" "$(date -u +%FT%TZ)" > state/cloud-deploy/outbox/deploy-failed.json
           node scripts/notify-telegram.mjs "JayT: triển khai Worker LỖI (lần chạy $GITHUB_RUN_ID). Bản Worker cũ vẫn chạy; xem Actions."
+      - name: Roll back data Worker after failed post-deploy gate
+        if: failure() && steps.deploy_data.outcome == 'success'
+        run: npx --yes wrangler@${WRANGLER_VERSION} rollback --config wrangler.toml --message "Post-deploy gate failed" --yes
       - uses: actions/upload-artifact@v4
         if: always()
         with:

@@ -211,10 +211,11 @@ test('D1 publication SQL preserves the latest pair on older builds and failed wr
   const latest = await runBuildSnapshot({...options, now: now + 1000});
   await runBuildSnapshot({...options, now});
   const read = () => JSON.parse(sim.db.prepare(SNAPSHOT_READ).get().payload);
-  assert.deepEqual(read(), {snapshot: latest, routes: []});
+  const expected = {snapshot: latest, routes: [], resolver: {fixtureOnly: false, catalog: [], coupons: [], links: [], templates: {}, issuedLinks: []}};
+  assert.deepEqual(read(), expected);
   sim.inject({match: query => query.sql === SNAPSHOT_WRITE});
   await assert.rejects(runBuildSnapshot({...options, now: now + 2000}));
-  assert.deepEqual(read(), {snapshot: latest, routes: []});
+  assert.deepEqual(read(), expected);
  } finally { sim.close(); await rm(dir, {recursive: true, force: true}); }
 });
 test('interface gate accepts demo and rejects embedded products and bare links', async () => {
