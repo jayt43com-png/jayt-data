@@ -115,7 +115,11 @@ export async function runCloudJobs(handlers, {root = ROOT, now = Date.now()} = {
 
 // Replace only a feed that completed publication, never a beforePublish batch.
 // Keep the original timestamps and affiliate evidence on every retained record.
-export function mergeSnapshotFeeds(base, previous, staged, jobs, {now = Date.now()} = {}) {
+export function mergeSnapshotFeeds(base, previous, staged, jobs, {now = Date.now(), resolverSources} = {}) {
+ // Invalid Actions JSON must not stop unrelated feeds or discard the last source.
+ try {
+  if (resolverSources?.trim()) base = {...base, deeplinks: JSON.parse(resolverSources)};
+ } catch { /* Keep the file-backed source or the previous validated envelope. */ }
  const failed = source => !source || typeof source !== 'object' ||
   [source.status, source.source_status, source.publication, source.truthGuard?.status, source.honestyGate?.status,
    source.status?.publication, source.status?.truthGuard?.status].some(status => typeof status === 'string' &&
@@ -151,8 +155,8 @@ export function mergeSnapshotFeeds(base, previous, staged, jobs, {now = Date.now
   saleCalendar: value => list(value.records) && list(value.studio?.events),
   couponSnapshot: value => Array.isArray(value.data) && couponSource({snapshots: [value]}),
   deeplinks: value => value.fixtureOnly !== true && (Object.hasOwn(value, 'templates') || Object.hasOwn(value, 'issuedLinks')) &&
-   typeof (value.templates ?? {}) === 'object' && !Array.isArray(value.templates) &&
-   list(value.issuedLinks ?? []) && [...Object.values(value.templates ?? {}), ...(value.issuedLinks ?? [])].every(proof =>
+   (!Object.hasOwn(value, 'templates') || value.templates && typeof value.templates === 'object' && !Array.isArray(value.templates)) &&
+   (!Object.hasOwn(value, 'issuedLinks') || list(value.issuedLinks)) && [...Object.values(value.templates ?? {}), ...(value.issuedLinks ?? [])].every(proof =>
     proof.verified === true && proof.fixtureOnly !== true && typeof proof.source === 'string' && proof.source.trim()),
   couponVotes: value => list(value.events)
  })) input[key] = take(input[key], base[key], value => {
@@ -342,8 +346,7 @@ export async function runLive({env = process.env, fetchImpl = globalThis.fetch, 
   const base = await snapshotInputs({tolerateSourceErrors: true});
   // Provider-issued templates/receipts can be provisioned in Actions without a local machine.
   // No default template: an example short link does not authorize arbitrary destinations.
-  if (env.JAYT_RESOLVER_SOURCES?.trim()) base.deeplinks = JSON.parse(env.JAYT_RESOLVER_SOURCES);
-  const merged = mergeSnapshotFeeds(base, previousInput, staged, cloudResult.jobs);
+  const merged = mergeSnapshotFeeds(base, previousInput, staged, cloudResult.jobs, {resolverSources: env.JAYT_RESOLVER_SOURCES});
   const now = Date.now();
   const input = await prepareCopyVariants(merged, buildSnapshot(merged, {now}).copy, {rewrite, apiKey: env.GEMINI_API_KEY ?? ''});
   await runBuildSnapshot({input, now, outputFile: join(root, 'site-snapshot.json'), routesFile: join(root, 'snapshot-routes.json'), publish: query, retainInput: true, optimizedOutputFile: 'state/out/coupons-optimized.json'});

@@ -57,7 +57,7 @@ export async function resolverFetch(request, env = {}, {now = Date.now(), fetchI
   const expiresAt = new Date(Math.min(now + 3600000, sourceTime(entry.redirect_report.checked_at) + 7 * 86400000)).toISOString();
   if (controller.signal.aborted) return json({error: 'RESOLVE_TIMEOUT'}, 504);
   await db.prepare(RESOLVER_WRITE).bind(id, expiresAt, JSON.stringify(entry)).run();
-  return json({schema: 'jayt-link-result-v1', platform: result.product.platform, itemId: result.product.itemId, shopId: result.product.shopId,
+  return json({schema: 'jayt-link-result-v1', status: result.status, platform: result.product.platform, itemId: result.product.itemId, shopId: result.product.shopId,
    goPath, source: {goPath, checkedAt: entry.redirect_report.checked_at}, expiresAt,
    primaryCoupon: result.primaryCoupon, backupCoupons: result.backupCoupons, couponStatus: result.couponStatus, message: result.message});
  };

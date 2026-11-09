@@ -62,6 +62,8 @@ jobs:
         run: node --test tests/assistant-and-combo-generator.test.mjs
       - name: Snapshot regression gates before publication
         run: node --test tests/copy-engine.test.mjs tests/site-snapshot.test.mjs tests/cloud-feed-jobs.test.mjs tests/danang-live.test.mjs tests/sale-calendar.test.mjs tests/price-decisions.test.mjs tests/rolling-sale-journey.test.mjs tests/sale-source.test.mjs
+      - name: Resolver redirect and coupon readiness gates (offline)
+        run: node --test tests/link-resolver.test.mjs
       - name: Da Nang V2-249 sources, V2-259 ledger and V2-260 showtimes (every 2 hours)
         run: |
           if [ "$FIXTURES" = "true" ]; then

@@ -109,6 +109,42 @@ test('cloud refresh retains and provisions real issued-source configuration with
  assert.deepEqual(buildResolverBundle({}, {coupons: []}, {now}).templates, {});
 });
 
+test('invalid Actions resolver JSON retains validated sources and continues feed merging', () => {
+ const source = {templates: {shopee: {verified: true, source: 'TESTONLY provider receipt',
+  url: 'https://go.isclix.com/deep_link/{publisherId}/{campaignId}?url={url}'}}, issuedLinks: []};
+ const previous = {deeplinks: source};
+ for (const resolverSources of ['{bad', 'null', '[]', '{"templates":null}', '{"issuedLinks":[null]}']) {
+  const merged = mergeSnapshotFeeds({quickPicks: []}, previous, {}, {}, {now, resolverSources});
+  assert.deepEqual(merged.deeplinks, source, resolverSources);
+  assert.deepEqual(merged.quickPicks, []);
+ }
+ assert.deepEqual(mergeSnapshotFeeds({deeplinks: source}, {}, {}, {}, {now, resolverSources: '{bad'}).deeplinks, source);
+ assert.deepEqual(mergeSnapshotFeeds({}, {}, {}, {}, {now, resolverSources: JSON.stringify(source)}).deeplinks, source);
+ assert.deepEqual(previous, {deeplinks: source});
+});
+
+test('Lazada catalog prices and product-bound coupons require the exact variant', async () => {
+ const sample = resolverSample(), url = sample.products.lazada, product = identifyProduct(url);
+ assert.equal(product.variantId, '123456789');
+ const witness = sample.bundle.issuedLinks[0];
+ const seed = sample.bundle.coupons.find(row => row.platform === 'lazada');
+ for (const [bound, matches] of [[url.replace('TESTONLY-', 'another-title-'), true],
+  [url.replace('-s123456789', '-s222222222'), false], [url.replace('-s123456789', ''), false]]) {
+  sample.bundle.catalog = [{platform: 'lazada', product_url: bound, aff_link: witness.aff_link,
+   affiliateEvidence: witness.affiliateEvidence, observed_at: new Date(now - 1000).toISOString(),
+   expires_at: new Date(now + 1000).toISOString(), price_vnd: 150000}];
+  const result = await resolveProduct(url, {bundle: sample.bundle, ...options(sample)});
+  assert.equal(result.primaryCoupon.discountVnd, matches ? 30000 : null, bound);
+  const selected = selectResolverCoupons(product, {coupons: [{...seed, product_url: bound}],
+   links: sample.bundle.links, ...options(sample)});
+  assert.equal(selected.length, matches ? 1 : 0, bound);
+ }
+ const noVariant = identifyProduct(url.replace('-s123456789', ''));
+ assert.equal(noVariant.variantId, null);
+ assert.equal(selectResolverCoupons(noVariant, {coupons: [{...seed, product_url: url}],
+  links: sample.bundle.links, ...options(sample)}).length, 0);
+});
+
 test('25 links / five platforms: tracked /go, one primary and two backups within 1500ms', async () => {
  const sample = resolverSample(), db = await database(sample);
  try {
@@ -123,6 +159,7 @@ test('25 links / five platforms: tracked /go, one primary and two backups within
    assert.match(result.goPath, /^\/go\/resolve-[a-f0-9]{40}$/);
    assert.ok(result.primaryCoupon, row.input); assert.equal(result.backupCoupons.length, 2);
    assert.equal(result.couponStatus, 'READY'); assert.ok(copyGate(result.message));
+   assert.equal(result.status, 'READY');
    assert.equal(result.source.goPath, result.goPath);
    for (const coupon of [result.primaryCoupon, ...result.backupCoupons]) {
     assert.ok(copyGate(coupon.code) && copyGate(coupon.terms));
@@ -151,6 +188,29 @@ test('unsafe inputs, cross-platform redirects, loops and non-product pages never
   await assert.rejects(expandProduct('https://s.shopee.vn/TESTONLY', options(sample)));
   assert.ok(sample.calls.every(call => !call.url.includes('127.0.0.1')));
  }
+});
+
+test('product-shaped URLs follow every redirect before choosing the final identity', async () => {
+ const sample = resolverSample();
+ for (const [platform, start] of Object.entries(sample.products)) {
+  const final = platform === 'cellphones' ? start.replace('testonly-phone', 'testonly-other') :
+   start.replace('987654321', '888888888');
+  sample.redirects.set(start, final);
+  sample.finals.set(final, '<html>TESTONLY final product</html>');
+  const product = await expandProduct(start, options(sample));
+  assert.deepEqual(product, identifyProduct(final), platform);
+  assert.notEqual(product.itemId, identifyProduct(start).itemId, platform);
+ }
+ for (const status of [401, 403, 404, 500]) {
+  await assert.rejects(expandProduct(sample.products.tiki, {
+   fetchImpl: async () => new Response(null, {status})
+  }), /PRODUCT_REDIRECT_REQUIRED/);
+ }
+ sample.redirects.set(sample.products.tiki, sample.products.tiki);
+ await assert.rejects(expandProduct(sample.products.tiki, options(sample)), /REDIRECT_LOOP/);
+ sample.redirects.set(sample.products.tiki, 'https://127.0.0.1/secret');
+ await assert.rejects(expandProduct(sample.products.tiki, options(sample)), /UNSAFE_URL/);
+ assert.ok(sample.calls.every(call => !call.url.includes('127.0.0.1')));
 });
 
 test('tracking, exact destination and real page content are required', async () => {
@@ -195,6 +255,7 @@ test('short-link title URLs match catalog IDs and bound category codes without c
  const sample = resolverSample(), canonical = sample.products.shopee;
  const title = 'https://shopee.vn/TESTONLY-book-i.123456789.987654321';
  sample.redirects.set('https://shope.ee/TESTONLY', title);
+ sample.finals.set(title, '<html>TESTONLY book</html>');
  const affiliate = [...sample.redirects.keys()].find(key => key.startsWith('https://go.isclix.com') && sample.redirects.get(key).startsWith(canonical));
  sample.bundle.catalog = [{platform: 'shopee', product_url: canonical, aff_link: affiliate, category: 'Sách',
   observed_at: new Date(now - 1000).toISOString(), expires_at: new Date(now + 1000).toISOString(), price_vnd: 150000}];
@@ -229,7 +290,65 @@ test('missing codes preserve the tracked purchase action without fabricating bac
   const result = await (await resolverFetch(request(sample.products.tiki), {JAYT_DATA_DB: db}, options(sample))).json();
   assert.match(result.goPath, /^\/go\/resolve-/); assert.equal(result.primaryCoupon, null); assert.deepEqual(result.backupCoupons, []);
   assert.equal(result.couponStatus, 'SOURCE_REFRESH_REQUIRED'); assert.ok(copyGate(result.message));
+  assert.equal(result.status, 'PURCHASE_ONLY');
  } finally { db.sql.close(); }
+});
+
+test('READY requires both a usable primary and a distinct unexpired backup', async () => {
+ for (const count of [0, 1, 2, 3]) {
+  const sample = resolverSample();
+  sample.bundle.coupons = sample.bundle.coupons.filter(row => row.platform === 'tiki');
+  sample.bundle.coupons.forEach((row, index) => {
+   if (index >= count) row.expires_at = new Date(now).toISOString();
+  });
+  const db = await database(sample);
+  try {
+   const response = await resolverFetch(request(sample.products.tiki), {JAYT_DATA_DB: db}, options(sample));
+   assert.equal(response.status, 200);
+   const result = await response.json();
+   assert.equal(result.status, count >= 2 ? 'READY' : 'PURCHASE_ONLY');
+   assert.equal(result.backupCoupons.length, Math.max(0, count - 1));
+   assert.equal(Boolean(result.primaryCoupon), count > 0);
+   assert.equal((await resolverFetch(new Request('https://jayt.local' + result.goPath), {JAYT_DATA_DB: db}, options(sample))).status, 302);
+  } finally { db.sql.close(); }
+ }
+});
+
+test('duplicate feed codes cannot masquerade as backups; strongest eligible receipt wins', async () => {
+ const sample = resolverSample(), product = identifyProduct(sample.products.shopee);
+ const rows = sample.bundle.coupons.filter(row => row.platform === 'shopee');
+ rows[1].code = ' ' + rows[0].code.toLowerCase() + ' ';
+ rows[1].classification.discount_value = 40000;
+ const ranked = selectResolverCoupons({...product, observedPrice: 150000},
+  {coupons: rows, links: sample.bundle.links, ...options(sample)});
+ assert.equal(ranked.length, 2);
+ assert.equal(ranked[0].id, rows[1].id);
+ assert.equal(ranked[0].discountVnd, 40000);
+ assert.equal(ranked[1].id, rows[2].id);
+ // With only duplicate receipts, preserve purchase and primary but do not claim READY.
+ rows[2].code = rows[0].code.toLowerCase();
+ const db = await database(sample);
+ try {
+  const response = await resolverFetch(request(product.url), {JAYT_DATA_DB: db}, options(sample));
+  assert.equal(response.status, 200);
+  const result = await response.json();
+  assert.equal(result.status, 'PURCHASE_ONLY');
+  assert.equal(result.couponStatus, 'PRIMARY_ONLY');
+  assert.deepEqual(result.backupCoupons, []);
+  assert.match(result.goPath, /^\/go\/resolve-/);
+ } finally { db.sql.close(); }
+});
+
+test('outside-catalog destinations require their own issuance authority on every platform', async () => {
+ const sample = resolverSample();
+ sample.bundle.templates = {};
+ for (const [platform, start] of Object.entries(sample.products)) {
+  const target = platform === 'cellphones' ? start.replace('testonly-phone', 'testonly-outside') :
+   start.replace('987654321', '777777777');
+  sample.finals.set(target, '<html>TESTONLY outside catalog</html>');
+  await assert.rejects(resolveProduct(target, {bundle: sample.bundle, ...options(sample)}),
+   platform === 'lazada' ? /CAMPAIGN_NOT_APPROVED/ : /MISSING_LINK_TEMPLATE/, platform);
+ }
 });
 
 test('fixtures cannot escape to production; missing issued templates do not mint links', async () => {

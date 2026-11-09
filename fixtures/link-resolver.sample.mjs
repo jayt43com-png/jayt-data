@@ -34,7 +34,10 @@ export function resolverSample() {
   const www = url.includes('://www.') ? url : url.replace('://', '://www.');
   const inputs = short ? [url, short, intermediate, www === url ? alternate : www, alternate + '?utm_source=TESTONLY&utm_medium=social'] :
    [url, url + '?utm_source=TESTONLY', www, url + '?utm_medium=TESTONLY', www + '?gclid=TESTONLY'];
-  for (const input of inputs) cases.push({platform, input, url});
+  for (const input of inputs) {
+   cases.push({platform, input, url});
+   if (!redirects.has(input)) finals.set(input, '<html><title>TESTONLY product</title></html>');
+  }
   if (platform === 'lazada') {
    const entry = addLink(url, platform, 'product');
    bundle.issuedLinks.push({url, aff_link: entry.aff_link, affiliateEvidence: entry.affiliateEvidence,
