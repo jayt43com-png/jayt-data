@@ -2,7 +2,7 @@ import test from 'node:test';
 import assert from 'node:assert/strict';
 import {readFile} from 'node:fs/promises';
 import {buildSnapshot} from '../scripts/build-snapshot.mjs';
-import {packageSwipeDecks} from '../lib/swipe-deck-packager.mjs';
+import {prepareSwipeItems, packageSwipeDecks} from '../lib/swipe-deck-packager.mjs';
 import {currentSnapshot, validateSnapshot, schemaErrors} from '../lib/site-snapshot.mjs';
 import {copyGate, honestyGate} from '../lib/copy-gate.mjs';
 import {snapshotSample, now} from '../fixtures/site-snapshot.sample.mjs';
@@ -14,6 +14,8 @@ async function fixture() {
  const input = await snapshotSample();
  for (const row of input.catalog.records) {
   row.category = 'Đồ dùng kiểm thử';
+  row.brand = 'TEST';
+  row.model = 'TESTMODEL-' + row.id.split('-').at(-1);
   row.image_url = 'https://images.example.org/TESTONLY.jpg';
  }
  const seed = input.catalog.records.find(row => row.platform === 'shopee');
@@ -70,6 +72,58 @@ test('builder packages five platforms, preloaded equivalent swaps, exact coupons
   assert.equal(new Set(cards.map(row => row.platform)).size, cards.length);
   assert.ok(cards.every(row => row.groupKey === pair.groupKey && row.priceVnd <= pair.budgetVnd));
  }
+});
+
+test('broad categories and nearby prices never substitute for sourced equivalent needs', async () => {
+ const input = await fixture();
+ for (const row of input.catalog.records) {
+  row.subType = ['shopee', 'lazada'].includes(row.platform) ? 'Cáp sạc' : 'Bình giữ nhiệt';
+ }
+ const snapshot = build(input), cards = pool(snapshot);
+ assert.ok(cards.length);
+ assert.equal(new Set(cards.map(card => card.groupKey)).size, 2);
+ for (const card of cards) for (const id of card.swapCandidateIds) {
+  const other = cards.find(row => row.id === id);
+  assert.equal(['shopee', 'lazada'].includes(card.platform), ['shopee', 'lazada'].includes(other.platform));
+ }
+ assert.ok(snapshot.swipeDecks.headToHeadPairs.length);
+ for (const pair of snapshot.swipeDecks.headToHeadPairs) {
+  const offers = pair.itemIds.map(id => cards.find(row => row.id === id));
+  assert.ok(offers.every(row => row.groupKey === pair.groupKey));
+ }
+ // Reprepare from category-only source records, clearing previously trusted groups.
+ const sources = new Map(snapshot.shelves.flatMap(shelf => shelf.items.map(item => [item.id, {category: 'Đồ dùng kiểm thử'}])));
+ prepareSwipeItems(snapshot, {sources, now});
+ const unproven = packageSwipeDecks(snapshot, {now, links: input.links});
+ assert.equal(unproven.dailyQuickSwipe.length, 0);
+ assert.equal(unproven.swapCandidates.length, 0);
+ assert.equal(unproven.headToHeadPairs.length, 0);
+ for (const shelf of snapshot.shelves) for (const item of shelf.items) item.swipeGroup = 'category:legacy';
+ const legacy = packageSwipeDecks(snapshot, {now, links: input.links});
+ assert.equal(legacy.dailyQuickSwipe.length, 0);
+ assert.equal(legacy.headToHeadPairs.length, 0);
+});
+
+test('source subtypes or exact product variants provide grouping evidence, never generic category aliases', () => {
+ const records = [
+  {category: 'Điện tử'},
+  {category: 'Điện tử', subType: 'Điện tử'},
+  {category: 'Điện tử', subType: '  Cáp sạc  '},
+  {category: 'Điện tử', sub_type: 'cáp sạc'},
+  {category: 'Điện tử', brand: 'TEST', model: 'MODEL-1', capacity: '10000mAh'},
+  {category: 'Điện tử', brand: 'TEST', model: 'MODEL-1', capacity: '10000mAh'},
+  {category: 'Điện tử', brand: 'TEST', model: 'MODEL-1', capacity: '20000mAh'},
+  {category: 'Điện tử', brand: 'TEST'},
+  {category: 'Điện tử', subType: 'Rẻ nhất'}
+ ];
+ const items = records.map((_, i) => ({id: String(i), swipeGroup: 'category:stale'}));
+ prepareSwipeItems({shelves: [{id: 'deals', items}]}, {sources: new Map(records.map((row, i) => [String(i), row])), now});
+ for (const i of [0, 1, 7, 8]) assert.equal(items[i].swipeGroup, undefined);
+ assert.ok(items[2].swipeGroup.startsWith('subtype:'));
+ assert.equal(items[2].swipeGroup, items[3].swipeGroup);
+ assert.ok(items[4].swipeGroup.startsWith('identity:'));
+ assert.equal(items[4].swipeGroup, items[5].swipeGroup);
+ assert.notEqual(items[4].swipeGroup, items[6].swipeGroup);
 });
 
 test('two open venues are interleaved; closing hours are reevaluated on read without stale deck cards', async () => {
