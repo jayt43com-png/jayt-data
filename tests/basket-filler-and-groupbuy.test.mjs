@@ -1,0 +1,164 @@
+import test from 'node:test';
+import assert from 'node:assert/strict';
+import {mkdtemp, readFile, rm} from 'node:fs/promises';
+import {join} from 'node:path';
+import {snapshotSample, now} from '../fixtures/site-snapshot.sample.mjs';
+import {sampleCoupon} from '../fixtures/final-price.sample.mjs';
+import {calculateBasketOffers, currentBasketOffer} from '../lib/basket-filler-and-groupbuy.mjs';
+import {calculateFinalPrice} from '../lib/final-price.mjs';
+import {packagePdp} from '../lib/pdp-packager.mjs';
+import {collectFinalPrices} from '../scripts/final-price-job.mjs';
+import {buildSnapshot, runBuildSnapshot} from '../scripts/build-snapshot.mjs';
+import {validateSnapshot, currentSnapshot} from '../lib/site-snapshot.mjs';
+import {copyGate, honestyGate} from '../lib/copy-gate.mjs';
+import schema from '../config/site-snapshot-v1.schema.json' with {type: 'json'};
+
+globalThis.fetch = () => { throw Error('NETWORK_FORBIDDEN'); };
+const sample = await snapshotSample();
+const seed = sample.catalog.records.find(row => row.platform === 'tiki');
+function fixture(price = 79000, extra = 25000, minimum = 99000, value = 30000, classification = {}) {
+ const make = (id, amount) => {
+  const destination = new URL(seed.product_url ?? new URL(seed.aff_link).searchParams.get('url'));
+  destination.searchParams.set('testonly', id);
+  const affiliate = new URL(seed.aff_link); affiliate.searchParams.set('url', destination.href);
+  return {...seed, id, name: 'Món mẫu chỉ kiểm thử', shop_id: 'TESTONLY-shop', category: 'Đồ gia dụng',
+   observedPrice: amount, price_vnd: amount, salePrice: amount, priceVnd: amount,
+   observed_at: new Date(now - 3600000).toISOString(), expires_at: new Date(now + 3600000).toISOString(),
+   product_url: destination.href, aff_link: affiliate.href, fixtureOnly: true};
+ };
+ const item = make('TESTONLY-main', price), filler = make('TESTONLY-filler', extra);
+ const links = [item, filler].map(row => {
+  const final = row.product_url + '&af_siteid=7056405346456083290';
+  return {platform: row.platform, destination_url: row.product_url, aff_link: row.aff_link,
+   status: 'verified', goPath: '/go/snapshot-' + row.id, fixtureOnly: true,
+   redirect_report: {schema: 'jayt-redirect-evidence-v1', mode: 'FIXTURE', fixtureOnly: true,
+    channel: row.platform, checked_at: row.observed_at, results: [{source_url: row.product_url,
+     start_url: row.aff_link, final_url: final, status: 'PASS', http_status: 200,
+     steps: [{url: row.aff_link, status: 302, location: final}, {url: final, status: 200, location: null}]}]}};
+ });
+ const coupon = sampleCoupon(item, {classification: {kind: 'AMOUNT', discount_value: value,
+  minimum_spend: minimum, all_categories: true, new_customer_only: false, ...classification}});
+ return {item, filler, coupon, options: {now, records: [item, filler], coupons: [coupon], links}};
+}
+
+// Independent VND oracles: gap bounds, exact thresholds, caps and integer rounding.
+const cases = [
+ [79000,25000,99000,30000,74000], [79000,20000,99000,30000,69000],
+ [79000,19999,99000,30000,null], [79000,30000,99000,30000,null],
+ [79000,30001,99000,30000,null], [79000,10000,84000,20000,69000],
+ [79000,10000,83999,20000,null], [79000,100000,179000,110000,69000],
+ [79000,100001,179001,120000,null], [79000,25000,79000,30000,null],
+ [79000,25000,78000,30000,null], [79000,25000,99000,25001,78999],
+ [79000,25000,99000,25000,null], [79000,25000,99000,24999,null],
+ [79000,25000,99000,200000,0], [79000,25000,99000,0,null],
+ [79000,25000,99000,-1,null], [79000,25000,99000,30000.5,null],
+ [79000,25000,99000,30000,null,{max_value:20000}],
+ [79000,25000,99000,30000,78000,{max_value:26000}],
+ [79000,25000,99000,null,72800,{kind:'PERCENT',discount_percentage:30,max_value:50000}],
+ [79000,25000,99000,null,78000,{kind:'PERCENT',discount_percentage:30,max_value:26000}],
+ [79000,25001,99000,null,72801,{kind:'PERCENT',discount_percentage:30,max_value:50000}],
+ [79000,25000,99000,null,null,{kind:'PERCENT',discount_percentage:30}],
+ [79000,25000,99000,null,null,{kind:'PERCENT',discount_percentage:101,max_value:50000}],
+ [79000,25000,99000,30000,null,{kind:'FREESHIP'}],
+ [79000,25000,99000,30000,null,{kind:'COINS'}],
+ [10000,5000,15000,6000,9000], [10000,5000,15000,5000,null],
+ [10000,100000,110000,100001,9999]
+];
+assert.equal(cases.length, 30);
+for (const [index, [price, extra, min, value, expected, classification]] of cases.entries()) test('basket math oracle ' + (index + 1), () => {
+ const {item, options} = fixture(price, extra, min, value, classification);
+ const before = structuredClone({item, options});
+ const offer = calculateBasketOffers(item, options).basketFiller;
+ assert.equal(offer?.netOutOfPocket ?? null, expected);
+ if (offer) {
+  assert.equal(offer.CHEAPER_THAN_BUYING_ONE, true);
+  assert.equal(offer.subtotal - offer.couponDiscount, expected);
+  assert.equal(offer.savingVsBuyingOne, price - expected);
+  assert.ok(copyGate(offer.copy.text));
+  assert.ok(honestyGate(offer.copy, {snapshot: offer.copyEvidence, now}));
+  assert.match(offer.filler.goPath, /^\/go\//);
+ }
+ assert.deepEqual({item, options}, before);
+});
+
+test('group two exact split and higher tier, reviewed Zalo copy, no fictitious shipping', () => {
+ const {item, options} = fixture(79001, 25000, 150000, 30001);
+ const offer = calculateBasketOffers(item, options).groupBuyOffer;
+ assert.equal(offer.kind, 'groupBuy2x'); assert.equal(offer.netOutOfPocket, 128001);
+ assert.deepEqual(offer.shares, [64000,64001]);
+ assert.equal(offer.shares.reduce((a,b) => a+b), offer.netOutOfPocket);
+ assert.equal(offer.zaloText, offer.copy.text); assert.ok(copyGate(offer.zaloText));
+ assert.match(offer.zaloText, /Đà Nẵng/); assert.match(offer.zaloText, /Chưa gồm phí vận chuyển/);
+ assert.ok(honestyGate(offer.copy, {snapshot: offer.copyEvidence, now}));
+ assert.match(offer.share.goPath, /^\/go\//);
+ options.coupons.push({...options.coupons[0], id:'lower', classification:{...options.coupons[0].classification, minimum_spend:0,discount_value:20000}});
+ assert.equal(calculateBasketOffers(item, options).groupBuyOffer, null);
+});
+
+test('same shop/platform, essential category, source clocks, exact variants and final tracking required', () => {
+ const patches = [{shop_id:'other'}, {shop_id:null}, {platform:'shopee'}, {category:'Điện thoại'},
+  {observed_at:'2026-01-01T00:00:00Z'}, {observed_at:new Date(now+1).toISOString()},
+  {expires_at:new Date(now).toISOString()}, {in_stock:false}, {priceKind:'VARIANT_RANGE'}, {fixtureOnly:false}];
+ for (const patch of patches) {
+  const {item, filler, options} = fixture(); options.records = [{...filler,...patch}];
+  assert.equal(calculateBasketOffers(item, options).basketFiller, null, JSON.stringify(patch));
+ }
+ for (const patch of [{expires_at:new Date(now).toISOString()}, {scope:'shop',shop_id:'other'},
+  {validation:'HELD'}, {item_id:'TESTONLY-main'}, {classification:{kind:'AMOUNT',discount_value:30000,minimum_spend:99000}},
+  {classification:{kind:'AMOUNT',discount_value:30000,minimum_spend:99000,all_categories:true,new_customer_only:true}}]) {
+  const {item,coupon,options} = fixture(); options.coupons = [{...coupon,...patch}];
+  assert.equal(calculateBasketOffers(item,options).basketFiller,null);
+ }
+ const {item,options} = fixture();
+ options.links[1].redirect_report.results[0].final_url = options.links[1].destination_url;
+ assert.equal(calculateBasketOffers(item,options).basketFiller,null);
+ assert.equal(calculateBasketOffers(item,{...options,links:[]}).groupBuyOffer,null);
+});
+
+test('at most two distinct fillers, stable ranking, no inferior baseline or quantity', () => {
+ const {item, filler, options} = fixture();
+ options.records.push({...filler}, {...filler,id:'other',observedPrice:26000}, {...filler,id:'third',observedPrice:27000});
+ const result = calculateBasketOffers(item,options);
+ assert.deepEqual(result.basketFiller.fillerCandidates.map(row=>row.filler.id), ['TESTONLY-filler','other']);
+ assert.deepEqual(result, calculateBasketOffers(item,{...options,records:options.records.toReversed()}));
+ assert.equal(calculateBasketOffers(item,{...options,singleFinalPrice:70000}).basketFiller,null);
+ assert.equal(calculateBasketOffers({...item,max_quantity:1},options).groupBuyOffer,null);
+});
+
+test('final-price, PDP and final-price job expose both offers from local registry', () => {
+ const {item,options} = fixture();
+ assert.equal(calculateFinalPrice(item,options).basketFiller.netOutOfPocket,74000);
+ const payload = JSON.parse(packagePdp(item,options).pdp_payload_json);
+ assert.equal(payload.basketFiller.netOutOfPocket,74000); assert.ok(payload.groupBuyOffer);
+ const result = collectFinalPrices({records:options.records,coupons:options.coupons,links:options.links,fixtureOnly:true},{now});
+ assert.equal(JSON.parse(result.records.find(row=>row.id===item.id).pdp_payload_json).basketFiller.netOutOfPocket,74000);
+});
+
+test('snapshot publishes gated offers; expiry and withdrawn affiliate evidence remove them', () => {
+ const {item,options} = fixture();
+ const input = {fixtureOnly:true,catalog:{records:options.records},feeds:{coupons:{records:options.coupons}},links:options.links};
+ const snapshot = buildSnapshot(input,{now,allowFixtures:true}), id = 'tiki:'+item.id;
+ assert.equal(snapshot.basketFiller[id].netOutOfPocket,74000); assert.ok(snapshot.groupBuyOffer[id]);
+ assert.equal(validateSnapshot(snapshot,schema,{now,links:options.links,allowFixtures:true}).status,'PASS');
+ assert.equal(currentBasketOffer(snapshot.basketFiller[id],{now:now+3600000,links:options.links,fixtureOnly:true}),null);
+ assert.equal(currentBasketOffer(snapshot.basketFiller[id],{now,links:[],fixtureOnly:true}),null);
+ assert.equal(currentSnapshot(snapshot,{now,links:options.links}).basketFiller[id],null);
+ const tampered = structuredClone(snapshot); tampered.basketFiller[id].copy.text += ' Rẻ nhất!';
+ assert.equal(validateSnapshot(tampered,schema,{now,links:options.links,allowFixtures:true}).status,'FAIL');
+ const wrongMath = structuredClone(snapshot); wrongMath.basketFiller[id].netOutOfPocket--;
+ assert.equal(validateSnapshot(wrongMath,schema,{now,links:options.links,allowFixtures:true}).status,'FAIL');
+});
+
+test('artifact keeps affiliate routes used only by basket evidence', async () => {
+ const {item, options} = fixture(), dir = await mkdtemp(new URL('./.basket-test-', import.meta.url));
+ try {
+  const routesFile = join(dir,'routes.json');
+  const snapshot = await runBuildSnapshot({input:{fixtureOnly:true,catalog:{records:options.records},
+   feeds:{coupons:{records:options.coupons}},links:options.links}, now, allowFixtures:true,
+   outputFile:join(dir,'snapshot.json'),routesFile});
+  const routes = JSON.parse(await readFile(routesFile,'utf8'));
+  const offer = snapshot.basketFiller['tiki:'+item.id];
+  assert.ok(offer.copy.sources.every(source=>routes.some(route=>route.goPath===source.goPath)));
+  assert.equal(validateSnapshot(snapshot,schema,{now,links:routes,allowFixtures:true}).status,'PASS');
+ } finally { await rm(dir,{recursive:true,force:true}); }
+});

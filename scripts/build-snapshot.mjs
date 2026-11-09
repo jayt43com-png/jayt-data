@@ -22,6 +22,7 @@ import {decide} from '../lib/decide.mjs';
 import {AUTO_OWNER, gateAutoImages} from '../lib/image-auto-gate.mjs';
 import {optimizeCoupons, publicBasketTable} from '../lib/coupon-basket-optimizer.mjs';
 import {writeOptimizedCoupons} from './coupon-basket-optimizer.mjs';
+import {calculateBasketOffers} from '../lib/basket-filler-and-groupbuy.mjs';
 import {generateAssistant} from '../lib/assistant-and-combo-generator.mjs';
 
 const HOUR = 3600000;
@@ -170,6 +171,15 @@ export function buildSnapshot(input = {}, {now = Date.now(), allowFixtures = fal
   rolling14DayJourney: input.saleCalendar?.studio.rolling14DayJourney ?? rollingJourney([], {now})};
  snapshot.assistantCombos = generateAssistant({...input, links, coupons: rows(feeds.coupons),
   products: input.catalog ? selectorInput(input.catalog).records.filter(row => shelf('deals').items.some(item => item.id === platformKey(row) + ':' + row.id)) : []}, {now, fixtureOnly});
+ const basketCatalog = input.catalog ? selectorInput(input.catalog) : {records: [], coupons: []};
+ snapshot.basketFiller = {}; snapshot.groupBuyOffer = {};
+ for (const record of basketCatalog.records) {
+  const offers = calculateBasketOffers({...record, suggestedCoupons: (record.suggestedCoupons ?? []).filter(c => !recheckIds.has(JSON.stringify([c.platform, c.id, c.code])))}, {now, records: basketCatalog.records,
+   coupons: [...basketCatalog.coupons, ...rows(feeds.coupons)].filter(c => !recheckIds.has(JSON.stringify([c.platform, c.id, c.code]))), links,
+   goRoutes: basketCatalog.goRoutes});
+  const id = platformKey(record) + ':' + record.id;
+  snapshot.basketFiller[id] = offers.basketFiller; snapshot.groupBuyOffer[id] = offers.groupBuyOffer;
+ }
  snapshot.bestCouponByBasket = publicBasketTable(optimized, shelves);
  for (const row of optimized.coupons) {
   const item = shelf('vouchers-' + row.platform)?.items.find(item => item.id === row.platform + ':' + row.id);
@@ -240,6 +250,10 @@ export async function runBuildSnapshot({input, inputFile, outputFile = 'src/site
  }
  for (const combo of snapshot.assistantCombos.tonight) used.add(combo.goPath);
  for (const entry of [...snapshot.copy.tips, ...Object.values(snapshot.copy.blockLeads)]) for (const source of entry.sources) used.add(source.goPath);
+ for (const offer of [...Object.values(snapshot.basketFiller), ...Object.values(snapshot.groupBuyOffer)]) {
+  for (const candidate of offer?.fillerCandidates ?? (offer ? [offer] : []))
+   for (const source of candidate.copy.sources) used.add(source.goPath);
+ }
  const links = snapshotRegistry(input.links ?? []).filter(link => used.has(link.goPath));
  if (publish && (allowFixtures || snapshot.fixtureOnly)) throw Error('SNAPSHOT_FIXTURE_FORBIDDEN');
  for (const [file, data] of [[routesFile, links], [outputFile, snapshot]]) {

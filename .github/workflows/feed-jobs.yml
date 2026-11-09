@@ -74,7 +74,7 @@ jobs:
       - name: Image acquisition and rollback regression gates (offline)
         run: node --test tests/image-auto-harvester.test.mjs tests/image-picker.test.mjs
       - name: Coupon basket optimizer gates (offline)
-        run: node --test tests/coupon-basket-optimizer.test.mjs
+        run: node --test tests/coupon-basket-optimizer.test.mjs tests/basket-filler-and-groupbuy.test.mjs
       - name: Assistant and evening combos gates at four Vietnamese time slots (offline)
         run: node --test tests/assistant-and-combo-generator.test.mjs
       - name: Snapshot regression gates before publication
