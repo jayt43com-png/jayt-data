@@ -9,10 +9,12 @@
   "generatedAt": {"type": "string", "format": "date-time"},
   "fixtureOnly": {"type": "boolean"},
   "copy": {"$ref": "#/$defs/copy"},
+  "bestCouponByBasket": {"type":"object","additionalProperties":false,"required":["100000","300000","500000","1000000"],"properties":{"100000":{"type":"object","additionalProperties":false,"required":["shopee","tiktokshop","lazada","tiki","cellphones"],"properties":{"shopee":{"$ref":"#/$defs/basketCoupon"},"tiktokshop":{"$ref":"#/$defs/basketCoupon"},"lazada":{"$ref":"#/$defs/basketCoupon"},"tiki":{"$ref":"#/$defs/basketCoupon"},"cellphones":{"$ref":"#/$defs/basketCoupon"}}},"300000":{"type":"object","additionalProperties":false,"required":["shopee","tiktokshop","lazada","tiki","cellphones"],"properties":{"shopee":{"$ref":"#/$defs/basketCoupon"},"tiktokshop":{"$ref":"#/$defs/basketCoupon"},"lazada":{"$ref":"#/$defs/basketCoupon"},"tiki":{"$ref":"#/$defs/basketCoupon"},"cellphones":{"$ref":"#/$defs/basketCoupon"}}},"500000":{"type":"object","additionalProperties":false,"required":["shopee","tiktokshop","lazada","tiki","cellphones"],"properties":{"shopee":{"$ref":"#/$defs/basketCoupon"},"tiktokshop":{"$ref":"#/$defs/basketCoupon"},"lazada":{"$ref":"#/$defs/basketCoupon"},"tiki":{"$ref":"#/$defs/basketCoupon"},"cellphones":{"$ref":"#/$defs/basketCoupon"}}},"1000000":{"type":"object","additionalProperties":false,"required":["shopee","tiktokshop","lazada","tiki","cellphones"],"properties":{"shopee":{"$ref":"#/$defs/basketCoupon"},"tiktokshop":{"$ref":"#/$defs/basketCoupon"},"lazada":{"$ref":"#/$defs/basketCoupon"},"tiki":{"$ref":"#/$defs/basketCoupon"},"cellphones":{"$ref":"#/$defs/basketCoupon"}}}}},
   "rolling14DayJourney": {"type": "array", "items": {"type": "object"}},
   "shelves": {"type": "array", "minItems": 14, "items": {"$ref": "#/$defs/shelf"}}
  },
  "$defs": {
+  "basketCoupon": {"type":"object","additionalProperties":false,"required":["couponId","discount_vnd","backupCoupons","paymentPromo","reason"],"properties":{"couponId":{"$ref":"#/$defs/nullableText"},"discount_vnd":{"type":"number","minimum":0},"backupCoupons":{"type":"array","items":{"type":"object","additionalProperties":false,"required":["couponId","discount_vnd"],"properties":{"couponId":{"$ref":"#/$defs/text"},"discount_vnd":{"type":"number","minimum":1}}}},"paymentPromo":{"anyOf":[{"type":"null"},{"type":"object","additionalProperties":false,"required":["couponId","discount_vnd","method"],"properties":{"couponId":{"$ref":"#/$defs/text"},"discount_vnd":{"type":"number","minimum":1},"method":{"type":"string","enum":["VNPAY","MoMo","ZaloPay","MOMO","ZALOPAY"]}}}]},"reason":{"$ref":"#/$defs/text"}}},
   "copy": {
    "type": "object", "additionalProperties": false, "required": ["tips", "blockLeads", "generatedAt"],
    "properties": {
@@ -63,6 +65,7 @@
     "priceVnd": {"anyOf": [{"type": "null"}, {"type": "number", "minimum": 1}]},
     "terms": {"$ref": "#/$defs/nullableText"}, "code": {"$ref": "#/$defs/nullableText"},
     "decision": {"type": ["object", "null"]},
+    "freeshipHighlight": {"type": "boolean"},
     "openingHours": {"type": "object", "additionalProperties": false, "required": ["schedule", "checkedAt", "expiresAt"],
      "properties": {"schedule": {"type": "object"}, "checkedAt": {"type": "string", "format": "date-time"}, "expiresAt": {"type": "string", "format": "date-time"}}},
     "isOpenNow": {"type": ["boolean", "null"]}, "closesAtLabel": {"$ref": "#/$defs/nullableText"},

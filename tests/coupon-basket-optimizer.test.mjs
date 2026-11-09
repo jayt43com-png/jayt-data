@@ -1,0 +1,157 @@
+import test from 'node:test';
+import assert from 'node:assert/strict';
+import {mkdtemp, readFile, writeFile, rm} from 'node:fs/promises';
+import {join} from 'node:path';
+import {tmpdir} from 'node:os';
+import {optimizeCoupons, publicBasketTable, refreshBasketTable, BASKETS, PLATFORMS} from '../lib/coupon-basket-optimizer.mjs';
+import {writeOptimizedCoupons, runCouponOptimizer} from '../scripts/coupon-basket-optimizer.mjs';
+import {buildSnapshot} from '../scripts/build-snapshot.mjs';
+import {optimizerSample, now, config} from '../fixtures/coupon-basket-optimizer.sample.mjs';
+import {mergeSnapshotFeeds} from '../scripts/cloud-feed-jobs.mjs';
+import {collectMultiCoupons} from '../scripts/coupon-multi-job.mjs';
+import {couponMultiSample} from '../fixtures/coupon-multi.sample.mjs';
+globalThis.fetch = () => assert.fail('NETWORK_FORBIDDEN');
+const optimize = (input = optimizerSample(), options = {}) => optimizeCoupons(input, {now, config, ...options});
+
+test('200 codes / 30 votes: all 20 cells have ranked main and backups; all freeship flagged; all dead codes quarantined', () => {
+ const input = optimizerSample(), output = optimize(input);
+ assert.equal(input.records.length, 200); assert.equal(input.events.length, 30);
+ assert.equal(output.coupons.filter(row => row.freeshipHighlight).length, 40);
+ assert.ok(output.coupons.filter(row => row.classification.kind === 'FREESHIP').every(row => row.freeshipHighlight === true));
+ assert.equal(output.recheckQueue.length, 5);
+ assert.ok(output.recheckQueue.every(row => row.reportCount === 3 && row.id.endsWith('_38')));
+ for (const amount of BASKETS) for (const platform of PLATFORMS) {
+  const cell = output.bestCouponByBasket[amount][platform];
+  assert.equal(cell.coupon.id, `TESTONLY_${platform}_37`);
+  assert.equal(cell.discount_vnd, 47000);
+  assert.ok(cell.backupCoupons.length > 0);
+  assert.ok(cell.backupCoupons.every(entry => entry.coupon.platform === platform));
+  assert.ok(cell.ranking.every(entry => !entry.coupon.id.endsWith('_38')));
+  assert.equal(cell.paymentPromo.coupon.payment_method, 'VNPAY');
+ }
+ assert.deepEqual(optimize(input), output); // deterministic, no input mutation
+ assert.ok(input.records.every(row => !Object.hasOwn(row, 'optimizerStatus')));
+});
+
+test('deduplicates events, requires same platform and inclusive two-hour window, ignores future/old and successes', () => {
+ const input = optimizerSample(), event = input.events[0];
+ input.events = [event, event, {...event, id: 'second'}, {...event, id: 'other-platform', platform: 'tiki'},
+  {...event, id: 'too-old', created_at: new Date(now - 7200001).toISOString()}];
+ assert.equal(optimize(input).recheckQueue.length, 0);
+ input.events.push({...event, id: 'boundary', created_at: new Date(now - 7200000).toISOString()});
+ assert.equal(optimize(input).recheckQueue.length, 1);
+});
+
+test('quarantine survives aged-out votes and clears only after explicit newer source recheck', () => {
+ const input = optimizerSample(), previous = optimize(input);
+ input.events = []; input.recheckQueue = previous.recheckQueue;
+ assert.equal(optimize(input, {now: now + 7200001}).recheckQueue.length, 5);
+ const row = input.records.find(row => row.id === previous.recheckQueue[0].id);
+ row.recheck_status = 'VALID'; row.rechecked_at = new Date(now).toISOString();
+ assert.equal(optimize(input).recheckQueue.length, 4);
+});
+
+test('never invents shipping savings or stacks unproven payment discounts; evaluates payment minimum after main discount', () => {
+ const input = optimizerSample();
+ for (const row of input.records.filter(row => row.payment_method)) row.stackable_with_platform_coupon = false;
+ const output = optimize(input);
+ assert.ok(output.bestCouponByBasket[100000].shopee.ranking.every(entry => !entry.coupon.freeshipHighlight));
+ assert.equal(output.bestCouponByBasket[100000].shopee.paymentPromo, null);
+ for (const row of input.records.filter(row => row.payment_method)) { row.stackable_with_platform_coupon = true; row.classification.minimum_spend = 100000; }
+ assert.equal(optimize(input).bestCouponByBasket[100000].shopee.paymentPromo, null);
+ assert.ok(optimize(input).bestCouponByBasket[300000].shopee.paymentPromo);
+});
+
+test('full-basket discount never produces a payment calculation for a zero balance', () => {
+ const input = optimizerSample();
+ const row = input.records.find(row => row.id === 'TESTONLY_shopee_37');
+ row.classification.discount_value = 100000;
+ const cell = optimize(input).bestCouponByBasket[100000].shopee;
+ assert.equal(cell.discount_vnd, 100000); assert.equal(cell.paymentPromo, null);
+});
+
+test('V2-253 preserves explicit payment restrictions and stacking evidence without inferring them', () => {
+ const input = couponMultiSample(); delete input.lazAffiliateCsv;
+ const row = input.snapshots[0].data[0];
+ row.payment_method = 'VNPAY'; row.stackable_with_platform_coupon = true; row.stackability_source_url = row.link;
+ let coupon = collectMultiCoupons(input, {now, config}).records.find(record => record.code === row.coupons[0].coupon_code);
+ assert.equal(coupon.payment_method, 'VNPAY'); assert.equal(coupon.stackable_with_platform_coupon, true);
+ assert.equal(coupon.stackability_source_url, coupon.source_url);
+ row.payment_method = 'VISA';
+ coupon = collectMultiCoupons(input, {now, config}).records.find(record => record.code === row.coupons[0].coupon_code);
+ assert.equal(coupon.payment_method, 'VISA');
+ const optimized = optimize({fixtureOnly: true, records: [coupon]});
+ assert.equal(optimized.bestCouponByBasket[100000].shopee.coupon, null);
+});
+
+test('unknown conditions, expired/held coupons and missing affiliate cannot become main or backup', () => {
+ const input = optimizerSample(); input.events = [];
+ for (const row of input.records) {
+  if (row.id.endsWith('_38')) row.classification.new_customer_only = null;
+  if (row.id.endsWith('_37')) row.classification.all_categories = null;
+  if (row.id.endsWith('_36')) row.affiliate_url = 'https://shopee.vn/unwrapped';
+  if (row.id.endsWith('_34')) row.expires_at = new Date(now - 1).toISOString();
+ }
+ for (const cell of Object.values(optimize(input).bestCouponByBasket[100000])) {
+  assert.ok(cell.ranking.every(entry => !/_(38|37|36|34)$/.test(entry.coupon.id)));
+ }
+});
+
+test('missing sources produce every cell with explicit reason and no fabricated backup', () => {
+ const output = optimize({});
+ for (const amount of BASKETS) for (const cell of Object.values(output.bestCouponByBasket[amount])) {
+  assert.equal(cell.coupon, null); assert.deepEqual(cell.backupCoupons, []); assert.ok(cell.reason); assert.ok(cell.backupReason);
+ }
+});
+
+test('snapshot shelves hide dead codes and public metadata only references redirect-verified items', () => {
+ const input = optimizerSample(), optimized = optimize(input);
+ const snapshot = buildSnapshot({fixtureOnly: true, feeds: {coupons: {records: input.records}}, couponVotes: {events: input.events}}, {now, allowFixtures: true});
+ assert.ok(snapshot.shelves.flatMap(shelf => shelf.items).every(row => !row.code?.endsWith('_38')));
+ assert.ok(snapshot.shelves.flatMap(shelf => shelf.items).filter(row => row.code?.endsWith('_0')).every(row => row.freeshipHighlight));
+ const empty = publicBasketTable(optimized, snapshot.shelves);
+ assert.ok(Object.values(empty[100000]).every(cell => cell.couponId === null));
+ const row = optimized.bestCouponByBasket[100000].shopee.backupCoupons[0].coupon;
+ const shelf = {id: 'vouchers-shopee', items: [{id: 'shopee:' + row.id, status: 'AVAILABLE'}]};
+ const table = publicBasketTable(optimized, [shelf]);
+ assert.equal(table[100000].shopee.couponId, shelf.items[0].id);
+ assert.ok(!JSON.stringify(table).includes('https://'));
+});
+
+test('atomic output and gate rollback preserve last accepted artifact on invalid input', async () => {
+ const root = await mkdtemp(join(tmpdir(), 'jayt-optimizer-'));
+ try {
+  const outputFile = join(root, 'coupons-optimized.json'), eventsFile = join(root, 'votes.json');
+  const output = optimize(); await writeOptimizedCoupons(output, outputFile);
+  const accepted = await readFile(outputFile, 'utf8');
+  await assert.rejects(writeOptimizedCoupons({...output, gate: 'FAIL'}, outputFile));
+  const invalid = structuredClone(output); invalid.bestCouponByBasket[100000].shopee.backupCoupons = [];
+  await assert.rejects(writeOptimizedCoupons(invalid, outputFile));
+  assert.equal(await readFile(outputFile, 'utf8'), accepted);
+  await writeFile(eventsFile, '{invalid');
+  await assert.rejects(runCouponOptimizer({input: optimizerSample(), eventsFile, outputFile, now}));
+  assert.equal(await readFile(outputFile, 'utf8'), accepted);
+ } finally { await rm(root, {recursive: true, force: true}); }
+});
+
+test('runtime removes expired main, promotes available backup and drops payment pairing', () => {
+ const output = optimize(), rows = output.bestCouponByBasket[100000].shopee;
+ const item = row => ({id: 'shopee:' + row.id, status: 'AVAILABLE'});
+ const shelf = {id: 'vouchers-shopee', items: [rows.coupon, ...rows.backupCoupons.map(entry => entry.coupon)].map(item)};
+ const table = publicBasketTable(output, [shelf]);
+ const next = refreshBasketTable(table, [{...shelf, items: shelf.items.slice(1)}]);
+ assert.equal(next[100000].shopee.couponId, shelf.items[1].id);
+ assert.equal(next[100000].shopee.discount_vnd, rows.backupCoupons[0].discount_vnd);
+ assert.equal(next[100000].shopee.paymentPromo, null);
+ assert.equal(refreshBasketTable(table, [])[100000].shopee.couponId, null);
+});
+
+test('cloud merge retains quarantine across missing or empty local artifact and imports vote events', () => {
+ const output = optimize(), previous = {couponRechecks: {recheckQueue: output.recheckQueue}};
+ for (const base of [{}, {couponRechecks: {recheckQueue: []}}]) {
+  const merged = mergeSnapshotFeeds(base, previous, {}, {}, {now});
+  assert.deepEqual(merged.couponRechecks, previous.couponRechecks);
+ }
+ const input = optimizerSample(), merged = mergeSnapshotFeeds({couponVotes: {events: input.events}}, previous, {}, {}, {now});
+ assert.deepEqual(merged.couponVotes.events, input.events);
+});

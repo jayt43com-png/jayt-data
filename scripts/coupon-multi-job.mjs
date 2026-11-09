@@ -7,6 +7,7 @@ import {parseLazAffiliateCsv} from './lazada-feed-job.mjs';
 import {classifyCoupon} from '../lib/coupon-benefits.mjs';
 import {guardRecord} from '../lib/truth-and-affiliate-guard.mjs';
 import {sourceTime} from '../lib/data-window.mjs';
+import {runCouponOptimizer} from './coupon-basket-optimizer.mjs';
 export {bestCouponForBasket} from '../lib/coupon-benefits.mjs';
 
 export const PLATFORMS = ['shopee', 'lazada', 'tiktokshop', 'tiki', 'cellphones'];
@@ -49,7 +50,11 @@ export function collectMultiCoupons(input = {}, {jobs = COUPON_JOBS, now = Date.
    minimum_spend: c.minimum_spend, max_value: c.max_value};
   const result = parseCoupon(normalized, normalizedCoupon, {...context, merchant, now, config, classification: c, allowOffers: true, allowCoins: c.kind === 'COINS'});
   if (result.reason) return reject(result.reason);
+  const paymentMethod = coupon.payment_method ?? row.payment_method;
   const record = {...result.record, classification: c, kind: c.kind,
+   ...(typeof paymentMethod === 'string' && paymentMethod.trim() ? {payment_method: paymentMethod.trim(),
+    stackable_with_platform_coupon: (coupon.stackable_with_platform_coupon ?? row.stackable_with_platform_coupon) === true,
+    stackability_source_url: coupon.stackability_source_url ?? row.stackability_source_url ?? null} : {}),
    discount_value: c.discount_value, discount_percentage: c.discount_percentage, minimum_spend: c.minimum_spend, max_value: c.max_value,
    start_time: result.record.not_before, end_time: result.record.expires_at,
    scope: row.scope === 'toan_san' || row.shop_id === 0 || row.shop_id === '0' ? 'toan_san' : result.record.shop_id ? 'shop' : null,
@@ -119,6 +124,7 @@ export async function runCouponMultiJob({inputFile, statusFile = 'state/coupon-m
  const result = collectMultiCoupons(input, {jobs, now});
  await mkdir(dirname(statusFile), {recursive: true});
  await writeFile(statusFile, JSON.stringify(result, null, 1) + '\n');
+ await runCouponOptimizer({input: result, now, outputFile: statusFile === 'state/coupon-multi.status.json' ? undefined : dirname(statusFile) + '/coupons-optimized.json'});
  return result;
 }
 if (process.argv[1] && import.meta.url === pathToFileURL(process.argv[1]).href) {

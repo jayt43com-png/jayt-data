@@ -130,6 +130,12 @@ export function mergeSnapshotFeeds(base, previous, staged, jobs, {now = Date.now
   catch { return old; }
  };
  const input = structuredClone(previous ?? {});
+ const rechecks = new Map();
+ for (const row of [...(previous?.couponRechecks?.recheckQueue ?? []), ...(base.couponRechecks?.recheckQueue ?? [])]) {
+  const id = JSON.stringify([row.platform, row.id, row.code]), old = rechecks.get(id);
+  if (!old || Date.parse(row.last_report_at) > Date.parse(old.last_report_at)) rechecks.set(id, row);
+ }
+ if (rechecks.size) input.couponRechecks = {recheckQueue: [...rechecks.values()]};
  if (base.danang?.schema === 'jayt-danang-live-feed-v1' && base.danang.honestyGate === 'PASS' && !base.danang.fixtureOnly) input.danang = structuredClone(base.danang);
  if (base.fixtureOnly === true) input.fixtureOnly = true;
  // File-backed sources refresh independently of the cloud writer jobs. Missing,
@@ -140,7 +146,8 @@ export function mergeSnapshotFeeds(base, previous, staged, jobs, {now = Date.now
   bookCurated: value => typeof value === 'object', bookBlurbs: value => typeof value === 'object',
   venues: value => recordSource(value) || list(value.venues), quickPicks: recordSource,
   saleCalendar: value => list(value.records) && list(value.studio?.events),
-  couponSnapshot: value => Array.isArray(value.data) && couponSource({snapshots: [value]})
+  couponSnapshot: value => Array.isArray(value.data) && couponSource({snapshots: [value]}),
+  couponVotes: value => list(value.events)
  })) input[key] = take(input[key], base[key], value => {
   if (!valid(value)) return false;
   buildSnapshot({[key]: value}, {now, allowFixtures: true});
@@ -315,7 +322,7 @@ export async function runLive({env = process.env, fetchImpl = globalThis.fetch, 
   const merged = mergeSnapshotFeeds(await snapshotInputs({tolerateSourceErrors: true}), previousInput, staged, cloudResult.jobs);
   const now = Date.now();
   const input = await prepareCopyVariants(merged, buildSnapshot(merged, {now}).copy, {rewrite, apiKey: env.GEMINI_API_KEY ?? ''});
-  await runBuildSnapshot({input, now, outputFile: join(root, 'site-snapshot.json'), routesFile: join(root, 'snapshot-routes.json'), publish: query, retainInput: true});
+  await runBuildSnapshot({input, now, outputFile: join(root, 'site-snapshot.json'), routesFile: join(root, 'snapshot-routes.json'), publish: query, retainInput: true, optimizedOutputFile: 'state/out/coupons-optimized.json'});
   await save(join(root, 'snapshot-input.json'), input);
   return cloudResult;
  } finally { await rm(privateDir, {recursive: true, force: true}); }

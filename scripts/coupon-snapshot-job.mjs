@@ -8,8 +8,10 @@ import permissions from '../config/campaign-permissions.json' with {type: 'json'
 const DEFAULT_OUTPUT = new URL('../state/inbox/coupons-accesstrade.json', import.meta.url);
 const merchantFor = value => ({tiktok_cps: 'tiktokshop', 'tiktok-shop': 'tiktokshop', tikivn: 'tiki'})[value] ?? value;
 const fields = ['id', 'merchant', 'campaign_id', 'status', 'time_left', 'name', 'content', 'link', 'aff_link',
- 'start_time', 'end_time', 'discount_value', 'discount_percentage', 'max_value', 'minimum_spend', 'shop_id', 'observed_at'];
-const couponFields = ['coupon_code', 'coupon_desc', 'start_time', 'end_time', 'discount_value', 'discount_percentage', 'max_value', 'minimum_spend'];
+ 'start_time', 'end_time', 'discount_value', 'discount_percentage', 'max_value', 'minimum_spend', 'shop_id', 'observed_at',
+ 'payment_method', 'stackable_with_platform_coupon', 'stackability_source_url'];
+const couponFields = ['coupon_code', 'coupon_desc', 'start_time', 'end_time', 'discount_value', 'discount_percentage', 'max_value', 'minimum_spend',
+ 'payment_method', 'stackable_with_platform_coupon', 'stackability_source_url'];
 const pick = (row, keys) => Object.fromEntries(keys.filter(key => Object.hasOwn(row, key)).map(key => [key, row[key]]));
 const need = (ok, code) => { if (!ok) throw Error(code); };
 
@@ -78,6 +80,10 @@ export async function runCouponSnapshotJob(options = {}, {fetchImpl, now = Date.
   await writeFile(temporary, JSON.stringify(snapshot, null, 1) + '\n', {flag: 'wx'});
   await rename(temporary, output);
  } finally { await rm(temporary, {force: true}); }
+ const {collectMultiCoupons} = await import('./coupon-multi-job.mjs');
+ const {runCouponOptimizer} = await import('./coupon-basket-optimizer.mjs');
+ await runCouponOptimizer({input: collectMultiCoupons({snapshots: [snapshot]}, {now: now()}),
+  now: now(), outputFile: fixtureOnly || options.outputFile ? dirname(output) + '/coupons-optimized.json' : undefined});
  return {status: 'SNAPSHOT_WRITTEN', fixtureOnly, rows: snapshot.data.length,
   observed_at: snapshot.observed_at, publication: snapshot.publication, d1Writes: 0};
 }

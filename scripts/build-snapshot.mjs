@@ -19,12 +19,21 @@ import {SNAPSHOT_TABLE, SNAPSHOT_WRITE} from '../lib/snapshot-store.mjs';
 import {generateCopy, prepareCopyVariants} from './copy-engine.mjs';
 import {decide} from '../lib/decide.mjs';
 import {AUTO_OWNER, gateAutoImages} from '../lib/image-auto-gate.mjs';
+import {optimizeCoupons, publicBasketTable} from '../lib/coupon-basket-optimizer.mjs';
+import {writeOptimizedCoupons} from './coupon-basket-optimizer.mjs';
 
 const HOUR = 3600000;
 const text = value => typeof value === 'string' && value.trim() && !/[<>]|https?:\/\/|javascript:|data:/i.test(value) ? value.trim() : null;
 const marked = value => value?.fixtureOnly === true || value?.publication === 'HELD_FIXTURE';
 const containsFixture = value => value && typeof value === 'object' && (marked(value) || Object.values(value).some(containsFixture));
 const rows = value => Array.isArray(value) ? value : value?.records ?? [];
+const couponRecords = (input, now) => {
+ const direct = rows(input.feeds?.coupons);
+ const captured = input.couponInput || input.couponSnapshot ? collectMultiCoupons(input.couponInput ?? {snapshots: [input.couponSnapshot]}, {jobs: COUPON_JOBS, now}).records : [];
+ return [...direct, ...captured.filter(row => !direct.some(item => platformKey(item) === platformKey(row) && item.id === row.id && item.code === row.code))];
+};
+const optimizeInput = (input, now) => optimizeCoupons({records: couponRecords(input, now), events: input.couponVotes?.events ?? [],
+ recheckQueue: input.couponRechecks?.recheckQueue ?? [], fixtureOnly: Boolean(containsFixture(input))}, {now});
 const time = value => Number.isFinite(sourceTime(value)) ? sourceTime(value) : NaN;
 const destination = row => {
  const direct = row.product_url ?? row.destination_url ?? row.booking_url ?? row.source_url ?? row.sourceUrl;
@@ -84,12 +93,10 @@ export function buildSnapshot(input = {}, {now = Date.now(), allowFixtures = fal
   }
  } else shelf('deals').emptyReason = 'Thiếu catalog chuẩn hóa; chưa đo được deal đủ điều kiện';
  const feeds = {...input.feeds};
- if (input.couponInput || input.couponSnapshot) {
-  const direct = rows(feeds.coupons);
-  const captured = collectMultiCoupons(input.couponInput ?? {snapshots: [input.couponSnapshot]}, {jobs: COUPON_JOBS, now});
-  feeds.coupons = {records: [...direct, ...captured.records.filter(row => !direct.some(item =>
-   platformKey(item) === platformKey(row) && item.id === row.id && item.code === row.code))]};
- }
+ feeds.coupons = {records: couponRecords(input, now)};
+ const optimized = optimizeInput(input, now);
+ const recheckIds = new Set(optimized.recheckQueue.map(row => JSON.stringify([row.platform, row.id, row.code])));
+ feeds.coupons = {records: rows(feeds.coupons).filter(row => !recheckIds.has(JSON.stringify([row.platform, row.id, row.code])))};
  for (const row of rows(feeds.coupons)) {
   const platform = platformKey(row);
   if (shelf('vouchers-' + platform)) add('vouchers-' + platform, row, {trusted: Boolean(text(row.code) && text(row.terms ?? row.description) &&
@@ -158,6 +165,11 @@ export function buildSnapshot(input = {}, {now = Date.now(), allowFixtures = fal
  for (const s of shelves) if (s.items.length) { s.status = 'READY'; s.emptyReason = null; }
  const snapshot = {schema: 'site-snapshot-v1', generatedAt: new Date(now).toISOString(), fixtureOnly, shelves,
   rolling14DayJourney: input.saleCalendar?.studio.rolling14DayJourney ?? rollingJourney([], {now})};
+ snapshot.bestCouponByBasket = publicBasketTable(optimized, shelves);
+ for (const row of optimized.coupons) {
+  const item = shelf('vouchers-' + row.platform)?.items.find(item => item.id === row.platform + ':' + row.id);
+  if (item) item.freeshipHighlight = row.freeshipHighlight;
+ }
  snapshot.copy = generateCopy(input, {snapshot, coupons: rows(feeds.coupons), now});
  const gate = validateSnapshot(snapshot, schema, {now, links, allowFixtures});
  if (gate.status !== 'PASS') throw Error('SNAPSHOT_GATE_FAILED:' + gate.errors.join(','));
@@ -174,6 +186,8 @@ export async function snapshotInputs({root = '.', feeds, tolerateSourceErrors = 
   bookCurated: 'state/editorial/books-curated.json', bookBlurbs: 'state/editorial/books-blurbs.json',
   quickPicks: 'state/quick-picks.json', links: 'state/snapshot-links.json'};
  paths.couponInput = 'state/inbox/coupon-multi.json';
+ paths.couponVotes = 'state/inbox/coupon-votes.json';
+ paths.couponRechecks = 'state/out/coupons-optimized.json';
  paths.danang = 'state/out/danang-live-feed.json';
  paths.imageHarvest = 'state/inbox/image-auto-harvester.json';
  paths.imageRegistry = 'IMAGE_REGISTRY.json';
@@ -183,13 +197,16 @@ export async function snapshotInputs({root = '.', feeds, tolerateSourceErrors = 
   catch (error) { if (!tolerateSourceErrors) throw error; return [key, undefined]; }
  }));
  const input = Object.fromEntries(pairs);
+ if (input.couponRechecks) input.couponRechecks = {recheckQueue: input.couponRechecks.fixtureOnly ? [] : input.couponRechecks.recheckQueue};
  if (input.danang?.links) input.links = [...(input.links ?? []), ...input.danang.links.filter(link => !(input.links ?? []).some(old => old.destination_url === link.destination_url))];
  if (feeds) input.feeds = feeds;
  return input;
 }
-export async function runBuildSnapshot({input, inputFile, outputFile = 'src/site-snapshot.json', routesFile = 'src/snapshot-routes.json', now = Date.now(), allowFixtures = false, root = '.', publish, htmlFile, retainInput = false, rewrite, apiKey} = {}) {
+export async function runBuildSnapshot({input, inputFile, outputFile = 'src/site-snapshot.json', routesFile = 'src/snapshot-routes.json', now = Date.now(), allowFixtures = false, root = '.', publish, htmlFile, retainInput = false, rewrite, apiKey, optimizedOutputFile} = {}) {
  input ??= inputFile ? await optional(inputFile) : await snapshotInputs({root});
  if (!input) throw Error('SNAPSHOT_INPUT_MISSING');
+ const optimized = optimizeInput(input, now);
+ if (optimized.recheckQueue.length || input.couponRechecks) input.couponRechecks = {recheckQueue: optimized.recheckQueue};
  let snapshot = buildSnapshot(input, {now, allowFixtures});
  if (rewrite) {
   input = await prepareCopyVariants(input, snapshot.copy, {rewrite, apiKey});
@@ -213,6 +230,7 @@ export async function runBuildSnapshot({input, inputFile, outputFile = 'src/site
   await publish(SNAPSHOT_TABLE);
   await publish(SNAPSHOT_WRITE, [snapshot.generatedAt, JSON.stringify({snapshot, routes: links, ...(retainInput ? {input} : {})})]);
  }
+ await writeOptimizedCoupons(optimized, optimizedOutputFile ?? (outputFile === 'src/site-snapshot.json' ? resolve(root, 'state/out/coupons-optimized.json') : resolve(dirname(outputFile), 'coupons-optimized.json')));
  return snapshot;
 }
 if (process.argv[1] && import.meta.url === pathToFileURL(process.argv[1]).href) {
