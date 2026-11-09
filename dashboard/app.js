@@ -67,6 +67,15 @@
    ['Đã hủy', o ? group(o.cancelled) : 'chưa có dữ liệu'],
    ['Lưu ý', 'Hoa hồng ước tính, chưa phải tiền đã nhận']]));
   root.appendChild(card('Bấm hôm nay theo sàn', Object.keys(d.go.byPlatform || {}).map(function (k) { return [NAMES[k] || k, show(d.go.byPlatform[k])]; })));
+  var trafficNames = {direct: 'Trực tiếp', internal: 'Trong JayT', search: 'Tìm kiếm', social: 'Mạng xã hội', other: 'Nguồn khác',
+   mobile: 'Điện thoại', tablet: 'Máy tính bảng', desktop: 'Máy tính'};
+  [['Nguồn vào hôm nay', d.go.bySource], ['Thiết bị hôm nay', d.go.byDevice]].forEach(function (group) {
+   root.appendChild(card(group[0], Object.keys(group[1] || {}).map(function (key) {
+    var value = group[1][key];
+    return [trafficNames[key] || key, show(value.views, ' lượt xem') +
+     (group[0] === 'Thiết bị hôm nay' ? ' · ' + show(value.clicks, ' lượt bấm') : '')];
+   })));
+  });
   root.appendChild(card('Món được bấm hôm nay', (d.topClicks || []).length ? d.topClicks.map(function (item) { return [item.title, show(item.clicks)]; }) : [['Chưa có món được ghi nhận trong bản chụp hiện tại', '']]));
 
   var us = d.unstick;

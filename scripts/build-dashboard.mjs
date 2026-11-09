@@ -51,6 +51,9 @@ export function buildDashboardData({status, snapshot, ranking, report, traffic, 
  checked.sort();
  const evidence = Object.fromEntries(PLATFORMS.map(platform => [platform, num(ranking?.metrics?.byPlatform?.[platform]?.eligible)]));
  const money = group => group ? {orders: num(group.orders), commission_vnd: num(group.commission_minor) === null ? null : group.commission_minor / 100} : null;
+ const trafficGroups = (group, keys) => Object.fromEntries(keys.map(key => [key, {
+  views: measured ? measured[group][key]?.views ?? 0 : null,
+  clicks: measured ? measured[group][key]?.clicks ?? 0 : null}]));
  return {
   schema: 'jayt-ops-dashboard-v1', generatedAt: new Date(now).toISOString(), fixtureOnly,
   runs: {status: text(status?.status, 20), jobs},
@@ -61,6 +64,8 @@ export function buildDashboardData({status, snapshot, ranking, report, traffic, 
    todayClicks: measured ? num(measured.clicks) : null, views: measured ? num(measured.views) : null,
    clicksPerView: measured ? num(measured.clicksPerView) : null,
    byPlatform: Object.fromEntries(PLATFORMS.map(platform => [platform, measured ? num(measured.byPlatform?.[platform]?.clicks ?? 0) : null])),
+   bySource: trafficGroups('bySource', ['direct', 'internal', 'search', 'social', 'other']),
+   byDevice: trafficGroups('byDevice', ['mobile', 'tablet', 'desktop']),
    checkedAt: measured ? iso(traffic.generatedAt) : null, startedAt: measured ? iso(traffic.startedAt) : null},
   topClicks: measured ? (snapshot?.shelves ?? []).flatMap(shelf => shelf.items ?? []).map(item => ({
    id: text(item.id), title: text(item.title), platform: text(item.platform, 30),
