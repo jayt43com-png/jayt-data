@@ -18,7 +18,7 @@ import {entertainmentAction} from '../lib/entertainment-links.mjs';
 import {geminiRewrite, prepareCopyVariants} from './copy-engine.mjs';
 import {fetchSaleSources} from './sale-source-job.mjs';
 import {platformKey} from '../lib/fair-ranking.mjs';
-import {GOLDEN_FILE, readShield, saveShield, peakLightEnabled, peakTransport, peakPriceSkus, validGolden, retainedSnapshotPlatforms} from '../lib/peak-sale-shield.mjs';
+import {GOLDEN_FILE, readShield, saveShield, peakLightEnabled, peakTransport, peakPriceSkus, validGolden, retainedSnapshotPlatforms, mergePeakCoupons} from '../lib/peak-sale-shield.mjs';
 
 export const CLOUD_JOBS = ['coupon-shopee', 'deal-tiki', 'deal-cellphones', 'price-job', 'coupon-snapshot', 'deal-selector', 'venue-source', 'sale-source'];
 const ROOT = 'state/cloud';
@@ -92,7 +92,7 @@ export async function runCloudJobs(handlers, {root = ROOT, now = Date.now(), pea
  for (const job of order) {
   await rm(join(root, 'results', job + '-gates.json'), {force: true});
   let result;
-  try { result = peakLight && ['deal-tiki', 'deal-cellphones', 'deal-selector', 'venue-source', 'sale-source'].includes(job)
+  try { result = peakLight && ['coupon-shopee', 'deal-tiki', 'deal-cellphones', 'deal-selector', 'venue-source', 'sale-source'].includes(job)
    ? {status: 'DEFERRED', reason: 'PEAK_LIGHT_SCAN'} : await handlers[job](); }
   catch { result = {status: 'HELD', reason: 'CLOUD_JOB_FAILED'}; }
   const missingSource = result?.status === 'NEEDS_DATA' &&
@@ -172,7 +172,7 @@ export function mergeSnapshotFeeds(base, previous, staged, jobs, {now = Date.now
    const index = captures.findIndex(value => sourceKey(value) === sourceKey(accepted));
    if (index < 0) captures.push(accepted);
    // An equal-time inbox may predate publication; keep the stored capture on ties.
-   else if (!(Date.parse(captures[index].observed_at) >= Date.parse(accepted.observed_at))) captures[index] = accepted;
+   else if (!(Date.parse(captures[index].observed_at) >= Date.parse(accepted.observed_at))) captures[index] = mergePeakCoupons(captures[index], accepted);
   }
   input.couponInput = {...old, ...structuredClone(fresh), snapshots: captures};
   input.couponInput.lazAffiliateCsv = take({lazAffiliateCsv: old.lazAffiliateCsv}, {lazAffiliateCsv: fresh.lazAffiliateCsv},
@@ -226,7 +226,8 @@ export function mergeSnapshotFeeds(base, previous, staged, jobs, {now = Date.now
   const multi = input.couponInput ?? {};
   const captures = [...(multi.snapshots ?? (multi.accessTrade ? [multi.accessTrade] : [])),
    ...(input.couponSnapshot ? [input.couponSnapshot] : [])];
-  input.couponInput = {...multi, snapshots: captures.filter(capture => sourceKey(capture) !== sourceKey(fresh)).concat(fresh)};
+  const retained = captures.find(capture => sourceKey(capture) === sourceKey(fresh));
+  input.couponInput = {...multi, snapshots: captures.filter(capture => sourceKey(capture) !== sourceKey(fresh)).concat(mergePeakCoupons(retained, fresh))};
   delete input.couponInput.accessTrade;
   delete input.couponSnapshot;
  }
@@ -292,7 +293,7 @@ export async function runLive({env = process.env, fetchImpl = globalThis.fetch, 
     return runFeedJob({execute: true, spidsFile, peakLight}, deps('price-job'));
    },
    'coupon-snapshot': async () => {
-    const result = await runCouponSnapshotJob({fetch: true, outputFile: join(root, 'coupons-accesstrade.json')}, {env: cloudEnv, fetchImpl,
+    const result = await runCouponSnapshotJob({fetch: true, peakLight, outputFile: join(root, 'coupons-accesstrade.json')}, {env: cloudEnv, fetchImpl,
      ...(peakLight ? {waitImpl: async () => { throw Error('PEAK_RETRY_DEFERRED'); }} : {})});
     if (result.status === 'SNAPSHOT_WRITTEN') {
      const capture = await optional(join(root, 'coupons-accesstrade.json'));

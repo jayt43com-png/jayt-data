@@ -1,10 +1,15 @@
 import assert from 'node:assert/strict';
 import {test} from 'node:test';
-import {mkdtemp, readFile, rm} from 'node:fs/promises';
+import {mkdtemp, readFile, writeFile, rm} from 'node:fs/promises';
 import {join} from 'node:path';
 import {snapshotSample, now as sampleNow} from '../fixtures/site-snapshot.sample.mjs';
 import {runBuildSnapshot, buildSnapshot} from '../scripts/build-snapshot.mjs';
-import {CLOUD_JOBS, runCloudJobs, mergeSnapshotFeeds} from '../scripts/cloud-feed-jobs.mjs';
+import {CLOUD_JOBS, runCloudJobs, runLive, mergeSnapshotFeeds} from '../scripts/cloud-feed-jobs.mjs';
+import {runFeedJob, csvRows, d1Client} from '../scripts/price-feed-job.mjs';
+import {runCouponSnapshotJob} from '../scripts/coupon-snapshot-job.mjs';
+import {D1Sim} from '../test/d1-sim.mjs';
+import {Readable} from 'node:stream';
+import {couponRows} from './fixtures/local-delta-sync.mjs';
 import {buildDashboardData} from '../scripts/build-dashboard.mjs';
 import {validateSnapshot} from '../lib/site-snapshot.mjs';
 import schema from '../config/site-snapshot-v1.schema.json' with {type: 'json'};
@@ -241,22 +246,127 @@ test('429 Retry-After survives restart, supports HTTP date, and deadline blocks 
  assert.equal(requests, 0);
 });
 
-test('peak-light fixture scans coupons first, caps price SKUs at 100 and uses <10% normal requests in <45 seconds', async () => workspace(async dir => {
- const counts = [];
- for (const light of [false, true]) {
-  let requests = 0;
-  const order = [], transport = peakTransport(async () => { requests++; return new Response('{}'); }, {light});
-  const handlers = Object.fromEntries(CLOUD_JOBS.map(job => [job, async () => {
-   order.push(job);
-   const rows = job === 'price-job' ? peakPriceSkus(Array.from({length: 5000}, (_, i) => ({spid: String(i)})), light) : [null];
-   for (const row of rows) await transport.fetch('https://api.tiki.vn/fixture');
-   return {status: 'PUBLISHED'};
-  }]));
-  const started = performance.now();
-  await runCloudJobs(handlers, {root: join(dir, String(light)), peakLight: light, now});
-  assert.ok(performance.now() - started < 45000);
-  if (light) assert.deepEqual(order, ['coupon-snapshot', 'coupon-shopee', 'price-job']);
-  counts.push(requests);
+test('a partner body timing out after successful headers marks the affected platforms', async () => {
+ const transport = peakTransport(async () => new Response(new ReadableStream({
+  pull(controller) { controller.error(new DOMException('fixture body timeout', 'TimeoutError')); }
+ })), {light: true});
+ const response = await transport.fetch('https://datafeed.accesstrade.me/tiki.vn.csv');
+ assert.equal(response.status, 200);
+ await assert.rejects(response.text(), /fixture body timeout/);
+ assert.deepEqual([...transport.failures], ['tiki']);
+});
+
+test('a scoped AccessTrade 503 protects only its merchant, while the shared coupon feed protects all five', async () => {
+ for (const [url, expected] of [
+  ['https://api.accesstrade.vn/v1/datafeeds?domain=tiki.vn', ['tiki']],
+  ['https://api.accesstrade.vn/v1/datafeeds?domain=cellphones.com.vn', ['cellphones']],
+  ['https://api.accesstrade.vn/v1/offers_informations/coupon', ['shopee', 'tiktokshop', 'lazada', 'tiki', 'cellphones']]
+ ]) {
+  const transport = peakTransport(async () => new Response('', {status: 503}));
+  await transport.fetch(url);
+  assert.deepEqual([...transport.failures], expected);
  }
- assert.ok(counts[1] < counts[0] * 0.1, counts.join('/'));
+});
+
+test('peak-light schedules coupons before prices and defers duplicate and heavy scans', async () => workspace(async dir => {
+ const order = [];
+ const handlers = Object.fromEntries(CLOUD_JOBS.map(job => [job, async () => {
+  order.push(job); return {status: 'PUBLISHED'};
+ }]));
+ const result = await runCloudJobs(handlers, {root: dir, peakLight: true, now});
+ assert.deepEqual(order, ['coupon-snapshot', 'price-job']);
+ for (const job of CLOUD_JOBS.filter(job => !order.includes(job))) assert.equal(result.jobs[job].status, 'DEFERRED');
+}));
+
+test('partial coupon capture preserves absent rows and original clocks; complete recovery replaces them', async () => workspace(async dir => {
+ const sample = JSON.parse(await readFile(new URL('../fixtures/d5-data.sample.json', import.meta.url), 'utf8'));
+ const seed = sample.accessTrade.data[0], checked = Date.parse(sample.accessTrade.observed_at);
+ const envFile = join(dir, 'collector.env'), outputFile = join(dir, 'partial.json');
+ await writeFile(envFile, 'ACCESSTRADE_API_TOKEN=offline-fixture\n');
+ const first = Array.from({length: 50}, (_, i) => ({...seed, id: 'partial-' + i}));
+ first[1] = {...couponRows(1)[0], id: 'ordinary-shopee'};
+ let requests = 0;
+ const result = await runCouponSnapshotJob({fetch: true, peakLight: true, outputFile}, {
+  env: {ACCESSTRADE_ENV_FILE: envFile}, now: () => checked,
+  fetchImpl: async () => { requests++; return new Response(JSON.stringify({data: first, count: 5000}), {headers: {'content-type': 'application/json'}}); }
+ });
+ assert.equal(result.status, 'SNAPSHOT_WRITTEN');
+ assert.equal(requests, 1);
+ const fresh = await readShield(outputFile);
+ assert.equal(fresh.acquisition.partial, true);
+ assert.equal(fresh.acquisition.stop, 'MAX_PAGES_REACHED');
+ assert.ok(fresh.data.some(row => row.id === 'ordinary-shopee'), 'light acquisition includes ordinary Shopee codes as well as freeship');
+ const old = {...fresh, observed_at: new Date(checked - 3600000).toISOString(), acquisition: {stop: 'SHORT_PAGE'},
+  data: [{...first[0], name: 'old conditions'}, {...seed, id: 'absent-from-first-page', observed_at: new Date(checked - 3600000).toISOString()},
+   {...seed, id: 'uses-envelope-clock'}]};
+ delete old.data[2].observed_at;
+ const previous = {couponInput: {snapshots: [old]}};
+ const jobs = {'coupon-snapshot': {status: 'SNAPSHOT_WRITTEN'}};
+ const merged = mergeSnapshotFeeds({}, previous, {'coupon-snapshot': fresh}, jobs, {now: checked});
+ const retained = merged.couponInput.snapshots[0];
+ assert.equal(retained.data.length, 52);
+ assert.deepEqual(retained.data.find(row => row.id === old.data[1].id), old.data[1]);
+ assert.equal(retained.data.find(row => row.id === first[0].id).name, first[0].name);
+ assert.equal(retained.data.find(row => row.id === 'uses-envelope-clock').observed_at, old.observed_at, 'partial scans cannot refresh unseen rows');
+ const recovered = mergeSnapshotFeeds({}, merged, {'coupon-snapshot': {...fresh, acquisition: {stop: 'SHORT_PAGE'}}}, jobs, {now: checked});
+ assert.deepEqual(recovered.couponInput.snapshots[0].data, fresh.data);
+ await assert.rejects(runCouponSnapshotJob({fetch: true, peakLight: true}, {}), /SEPARATE_OUTPUT_REQUIRED/);
+}));
+
+test('real cloud collectors: three fixture runs use <10% requests, refresh 100 prices and meet the light budget', async t => workspace(async dir => {
+ // Replicate existing captured CSV fields; only the scenario identities/counts vary.
+ // Local SQLite and fake HTTP are the only services used by the actual live wiring.
+ t.mock.method(Date, 'now', () => sampleNow);
+ const sql = await readFile(new URL('../schema.sql', import.meta.url), 'utf8');
+ const csv = await readFile(new URL('../test/fixtures/price-feed.csv', import.meta.url), 'utf8');
+ const parsed = [];
+ for await (const row of csvRows(Readable.from([Buffer.from(csv)]))) parsed.push(row);
+ const products = Array.from({length: 200}, (_, i) => {
+  const row = [...parsed[1]], id = String(10000 + i);
+  row[0] = id; row[2] = 'https://tiki.vn/mau-p' + id + '.html?spid=' + id;
+  return row;
+ });
+ const encode = row => row.map(value => '"' + value.replaceAll('"', '""') + '"').join(',');
+ const feed = [parsed[0], ...products].map(encode).join('\n') + '\n';
+ const env = {ACCESSTRADE_API_TOKEN: 'offline-fixture', CLOUDFLARE_API_TOKEN: 'offline-fixture',
+  CLOUDFLARE_ACCOUNT_ID: 'a'.repeat(32), CLOUDFLARE_DATABASE_ID: '00000000-0000-4000-8000-000000000268',
+  CLOUDFLARE_API_TOKEN_V3: 'offline-fixture', SALE_CALENDAR_SOURCES: '[]'};
+ const measurements = {normal: [], light: []};
+ for (let iteration = 0; iteration < 3; iteration++) for (const peakLight of [false, true]) {
+  const sim = new D1Sim({schema: sql});
+  try {
+   const root = join(dir, iteration + '-' + peakLight), spidsFile = join(dir, 'seed-spids.json');
+   await writeFile(spidsFile, '["201","202"]');
+   assert.equal((await runFeedJob({execute: true, spidsFile, feedFile: new URL('../test/fixtures/price-feed.csv', import.meta.url),
+    lastModified: new Date(sampleNow).toISOString(), previousRows: 6, historyDir: join(dir, 'history')},
+    {env, now: () => sampleNow, query: d1Client(env, sim.fetch)})).status, 'PUBLISHED');
+   const insert = sim.db.prepare('INSERT INTO tiki_products (product_id, spid, baseline, enabled) VALUES (?, ?, ?, ?)');
+   for (const row of products) insert.run(row[0], row[0], '{}', 1);
+   let requests = 0, couponPages = 0;
+   const started = performance.now();
+   const result = await runLive({env, root, peakLight, fetchImpl: async (url, options) => {
+    requests++;
+    const u = new URL(url);
+    if (u.hostname === 'api.cloudflare.com') return sim.fetch(url, options);
+    if (u.hostname === 'datafeed.accesstrade.me') return new Response(feed, {headers: {'last-modified': new Date(sampleNow).toUTCString()}});
+    if (u.pathname === '/v1/offers_informations/coupon') {
+     couponPages++;
+     const page = Number(u.searchParams.get('page'));
+     const data = Array.from({length: 50}, (_, i) => ({id: String((page - 1) * 50 + i), merchant: 'other'}));
+     return new Response(JSON.stringify({data, count: 5000}), {headers: {'content-type': 'application/json'}});
+    }
+    return new Response('', {status: 503});
+   }});
+   const elapsed = performance.now() - started;
+   assert.equal(result.jobs['price-job'].status, 'PUBLISHED', await readFile(join(root, 'results/price-job.json'), 'utf8'));
+   assert.equal(JSON.parse(await readFile(join(root, 'results/price-job.json'), 'utf8')).records, peakLight ? 100 : 200);
+   assert.equal(couponPages, peakLight ? 1 : 200);
+   assert.ok(elapsed < 45000, String(elapsed));
+   measurements[peakLight ? 'light' : 'normal'].push({requests, elapsed});
+  } finally { sim.close(); }
+ }
+ for (let i = 0; i < 3; i++) assert.ok(measurements.light[i].requests < measurements.normal[i].requests * 0.1, JSON.stringify(measurements));
+ const median = kind => measurements[kind].map(row => row.elapsed).sort((a, b) => a - b)[1];
+ t.diagnostic(JSON.stringify({normalRequests: measurements.normal[0].requests, lightRequests: measurements.light[0].requests,
+  normalMedianMs: Math.round(median('normal')), lightMedianMs: Math.round(median('light'))}));
 }));
