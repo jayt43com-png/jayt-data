@@ -9,6 +9,7 @@
   "generatedAt": {"type": "string", "format": "date-time"},
   "fixtureOnly": {"type": "boolean"},
   "copy": {"$ref": "#/$defs/copy"},
+  "rolling14DayJourney": {"type": "array", "items": {"type": "object"}},
   "shelves": {"type": "array", "minItems": 14, "items": {"$ref": "#/$defs/shelf"}}
  },
  "$defs": {
@@ -61,6 +62,7 @@
     "statusReason": {"$ref": "#/$defs/text"}, "goPath": {"$ref": "#/$defs/goPath"},
     "priceVnd": {"anyOf": [{"type": "null"}, {"type": "number", "minimum": 1}]},
     "terms": {"$ref": "#/$defs/nullableText"}, "code": {"$ref": "#/$defs/nullableText"},
+    "decision": {"type": ["object", "null"]},
     "openingHours": {"type": "object", "additionalProperties": false, "required": ["schedule", "checkedAt", "expiresAt"],
      "properties": {"schedule": {"type": "object"}, "checkedAt": {"type": "string", "format": "date-time"}, "expiresAt": {"type": "string", "format": "date-time"}}},
     "isOpenNow": {"type": ["boolean", "null"]}, "closesAtLabel": {"$ref": "#/$defs/nullableText"},

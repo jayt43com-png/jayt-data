@@ -375,3 +375,11 @@ Thêm một dòng vào bảng VIỆC MỞ: `| <NHÓM>-<số tiếp> | CHƯA CÓ 
 
 - VH-01 | ƯU TIÊN CAO NHẤT | Chủ tịch (02/11 và nhiều lần, nhắc lại 09/11): bộ quét deal/mã/giá và bộ lọc phải TỰ CHẠY trên đám mây, tắt máy vẫn chạy; web phải tự cập nhật, deal voucher tự cập nhật. SỰ CỐ: sổ chỉ ghi HT-05 (chỉ bảng OPC, hoãn sau 09/11); bộ quét feed KHÔNG có mục nào nên chưa ai làm. | Codex V2-268 (GitHub Actions), V2-267 bộ chọn deal sâu | Giao 09/11 |
 - SC-Nhac-VH | SỰ CỐ BỊ NHẮC LẠI | Chủ tịch 09/11: 'trước đây tôi đã nói rất nhiều lần về vụ này mà không giải quyết'. Nguyên nhân: ý bị ghi lệch (chỉ bảng, không phải bộ quét) và bị hoãn sau 09/11. Sửa: VH-01 ưu tiên cao nhất. |
+
+- KT-01 | ƯU TIÊN CAO NHẤT | Chủ tịch 09/11: hệ thống dữ liệu (quét deal, mã, giá, lọc) phải TỰ ÁP vào mọi giao diện mới; mỗi lần nâng cấp giao diện KHÔNG được làm lại từ đầu ('vậy thì OPC cái gì'). Giải pháp: HỢP ĐỒNG DỮ LIỆU duy nhất (site-snapshot) + giao diện chỉ ĐỌC hợp đồng, cấm nhúng dữ liệu cứng. | Codex V2-269, Chat thiết kế | Giao 09/11 |
+
+- TD-01 | ƯU TIÊN CAO NHẤT | Chủ tịch 09/11: TỰ ĐỘNG HOÀN TOÀN, không cần mở máy; quét tự động, làm web tự động. Giải pháp 3 tầng: (1) dữ liệu = GitHub Actions mỗi 2 giờ (đã bật); (2) Worker cron Cloudflare = V2-271; (3) giao diện CI/CD xem thử = V2-272. Cổng người duy nhất còn lại: chữ 'chốt' cho production (luật Q2). | Codex V2-268/271/272 | 09/11 |
+
+- TD-02 | ƯU TIÊN CAO NHẤT | Chủ tịch 09/11: mẹo và câu chữ trên web phải TỰ CẬP NHẬT từ dữ liệu thật, không viết một lần rồi nằm yên. | Codex V2-275 (copy-engine: mẫu câu + dữ liệu thật + cổng ngôn từ) | 09/11 |
+
+| 09/11 | TN-01 (trải nghiệm lướt vuốt) | Chủ tịch: "lướt vuốt là kiểu trên web trải nghiệm tự tính năng của web jayt43 hiểu không, còn tất cả phải tự động hết cho tôi đi" (không phải bắt chước TikTok; là trải nghiệm lướt, vuốt, chạm của chính web JayT) | Argon TN_A..C + chat thiết kế dựng, dữ liệu từ snapshot (Q11) |

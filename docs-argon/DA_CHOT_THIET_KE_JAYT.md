@@ -24,3 +24,15 @@ Mọi việc thiết kế, mọi job Argon, mọi tin nhắn cho chat thiết k�
 - Q6: cổng máy v2\qa\kiem-chot.cjs (so khối với web thật, quét nền rừng/ngà). Bản nào không ĐẠT thì không gửi Chủ tịch, không cho Argon chấm.
 
 - C8 (08/11): LỘ TRÌNH ĐƯA LÊN: (1) bản XEM THỬ pages.dev như các link 78a6ce67/02ba1a97/01e388e5; (2) Chủ tịch xem, chỉnh cuối cùng; (3) sau đó đưa lên jayt43.com chính thức TOÀN DIỆN: bản D4 hoặc nâng cấp D5 (Chủ tịch chọn lúc đó), chỉ khi có chữ 'chốt' trong chat. Trước production: nút mua phải đi qua /go (D4 hiện href=#), đủ khối Chủ tịch muốn giữ, cổng đường mua do-duong-mua.cjs PASS.
+
+- C9 (09/11): CHỦ TỊCH CHO PHÉP đọc cổng đối tác (AccessTrade, LazAffiliate) để nạp dữ liệu thật (chỉ đọc; tiền/tài khoản vẫn hỏi). Mốc production KHÔNG ép giờ: chọn mốc sau khi bản xem thử ĐẠT. Cho Flash cập nhật chi tiết bảng OPC (cc-state). 'bỏ x1,5' là Chủ tịch nói nhầm, bỏ qua.
+
+- Q7 (09/11): khi bị bộ phân loại chặn, Tổng Điều Hành dùng chế độ thủ công để Chủ tịch bấm thẻ duyệt rồi trở về auto; KHÔNG bắt Chủ tịch tự chạy tay. Lần nào đưa Chủ tịch vào thế tự làm tay (trừ nhập khóa/mật khẩu): Tổng Điều Hành viết đơn nhận lỗi.
+
+- Q8 (09/11, CHỈ THỊ CỦA CHỦ TỊCH, BỰC): mọi việc cần Chủ tịch làm: Tổng Điều Hành tự làm HẾT các bước (điền tên, chọn quyền, mở trang, điền form), chỉ chừa BƯỚC CUỐI là việc tôi không được làm (tạo/sao chép/nhập khóa, mật khẩu, đăng nhập). Không để Chủ tịch làm bước đầu hay giữa. Không hỏi lại, không giải thích dài.
+
+- Q9 (09/11, CHỈ THỊ CHỦ TỊCH): dùng HẾT hạn mức Codex mọi tài khoản còn lại, chạy song song nhiều tài khoản; cạn hết thì báo ngay Chủ tịch cấp tiếp (ông còn nhiều lượt reset). Không dè dặt, không để việc nằm chờ khi còn tài khoản.
+
+- Q10 (09/11, CHỈ THỊ CHỦ TỊCH, BỰC): MỤC TIÊU LÀ 100%, không phải 85/86 điểm. Giao diện và mọi yếu tố của JayT phải HẤP DẪN NGANG HOẶC HƠN TikTok Shop, Shopee, Lazada ở từng chiều (voucher ngay trên thẻ, deal sâu thật, nhiều lựa chọn, tương tác, cảm giác sống) rồi mới xin chốt. 85 điểm Argon chỉ là cổng tối thiểu, không phải đích. Mỗi vòng Argon phải ghi KHOẢNG CÁCH TỚI 100 và 10 việc kế tiếp.
+
+- Q11 (09/11, CHỈ THỊ CHỦ TỊCH): 'web jayt43 phải tự động, làm một lần là tự động hết, xây cái móng phải như vậy'. LUẬT GỐC: xem MONG_TU_DONG.md. Mọi việc mới phải đạt DoD tự động (dữ liệu do máy sinh, chạy không cần máy, giao diện chỉ đọc snapshot, có cổng và quay lui) mới được gọi là xong; mọi mục BACKLOG có dòng 'Tự động:'.

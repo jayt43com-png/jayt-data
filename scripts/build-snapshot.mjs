@@ -10,13 +10,14 @@ import {collectMultiCoupons, COUPON_JOBS} from './coupon-multi-job.mjs';
 import {sourceTime} from '../lib/data-window.mjs';
 import {discoveryReason} from '../src/discovery.js';
 import {inventoryRecords} from '../lib/books-inventory.mjs';
-import {validateSaleHonesty} from '../lib/sale-calendar.mjs';
+import {validateSaleHonesty, refreshSaleCalendar, rollingJourney} from '../lib/sale-calendar.mjs';
 import {evidenceValid} from '../lib/recurring-events.mjs';
 import {entertainmentAction} from '../lib/entertainment-links.mjs';
 import {SHELVES, safeImage, validateSnapshot, snapshotRegistry} from '../lib/site-snapshot.mjs';
 import schema from '../config/site-snapshot-v1.schema.json' with {type: 'json'};
 import {SNAPSHOT_TABLE, SNAPSHOT_WRITE} from '../lib/snapshot-store.mjs';
 import {generateCopy, prepareCopyVariants} from './copy-engine.mjs';
+import {decide} from '../lib/decide.mjs';
 import {AUTO_OWNER, gateAutoImages} from '../lib/image-auto-gate.mjs';
 
 const HOUR = 3600000;
@@ -34,6 +35,7 @@ const affiliate = row => row.aff_link ?? row.affiliate_url ?? row.affiliateUrl;
 
 export function buildSnapshot(input = {}, {now = Date.now(), allowFixtures = false} = {}) {
  if (!Number.isFinite(now)) throw Error('SNAPSHOT_CLOCK_INVALID');
+ if (input.saleCalendar) input = {...input, saleCalendar: refreshSaleCalendar(input.saleCalendar, {now})};
  const fixtureOnly = Boolean(containsFixture(input));
  if (fixtureOnly && !allowFixtures) throw Error('SNAPSHOT_FIXTURE_FORBIDDEN');
  const harvested = input.imageHarvest && gateAutoImages(input.imageRegistry, input.imageHarvest, {now}).status === 'PASS'
@@ -66,17 +68,18 @@ export function buildSnapshot(input = {}, {now = Date.now(), allowFixtures = fal
    expiresAt: new Date(expiry).toISOString(), reason: why, status: goPath ? 'AVAILABLE' : 'NEEDS_AFFILIATE',
    statusReason: goPath ? 'AFFILIATE_CAPTURE_VERIFIED' : 'Chưa có link affiliate được xác minh', goPath,
    priceVnd: Number.isSafeInteger(price) && price > 0 ? price : null, terms: text(row.terms ?? row.description), code: text(row.code ?? row.coupon_code),
+   ...(row.decision ? {decision: row.decision} : {}),
    ...(row.openingHours ? {openingHours: row.openingHours, isOpenNow: row.isOpenNow, closesAtLabel: row.closesAtLabel} : {}),
    ...(row.nextShowtimes ? {nextShowtimes: row.nextShowtimes} : {})});
  };
  const catalog = input.catalog;
  if (catalog) {
   const selected = selectDeals(catalog, {now, allowFixtures});
-  const original = selectorInput(catalog).records;
+  const normalized = selectorInput(catalog), original = normalized.records;
   for (const deal of selected.ranking) {
    const raw = original.find(row => String(row.id) === String(deal.id) && platformKey(row) === deal.platform &&
     time(row.observed_at ?? row.observedAt) === time(deal.observedAt));
-   if (raw) add('deals', {...raw, platform: deal.platform}, {trusted: true, reason: deal.reason, price: deal.salePrice,
+   if (raw) add('deals', {...raw, platform: deal.platform, decision: decide(raw, {now, priceObservations: normalized.priceObservations, coupons: normalized.coupons, saleCalendar: input.saleCalendar})}, {trusted: true, reason: deal.reason, price: deal.salePrice,
     checkedAt: deal.observedAt, expiresAt: deal.expiresAt ?? new Date(time(deal.observedAt) + 72 * HOUR).toISOString()});
   }
  } else shelf('deals').emptyReason = 'Thiếu catalog chuẩn hóa; chưa đo được deal đủ điều kiện';
@@ -153,7 +156,8 @@ export function buildSnapshot(input = {}, {now = Date.now(), allowFixtures = fal
  // Quick picks reuse validated items, preserving the source order and identifiers.
  if (!shelf('quick-picks').items.length) shelf('quick-picks').items = shelf('deals').items.slice(0, 3).map(item => ({...item}));
  for (const s of shelves) if (s.items.length) { s.status = 'READY'; s.emptyReason = null; }
- const snapshot = {schema: 'site-snapshot-v1', generatedAt: new Date(now).toISOString(), fixtureOnly, shelves};
+ const snapshot = {schema: 'site-snapshot-v1', generatedAt: new Date(now).toISOString(), fixtureOnly, shelves,
+  rolling14DayJourney: input.saleCalendar?.studio.rolling14DayJourney ?? rollingJourney([], {now})};
  snapshot.copy = generateCopy(input, {snapshot, coupons: rows(feeds.coupons), now});
  const gate = validateSnapshot(snapshot, schema, {now, links, allowFixtures});
  if (gate.status !== 'PASS') throw Error('SNAPSHOT_GATE_FAILED:' + gate.errors.join(','));

@@ -35,3 +35,9 @@ Nguồn: những điều Chủ tịch đã bắt/chê (06-07/11) và nguyên t�
 2b. KHÔNG TỰ CHẤM ĐỂ QUYẾT ĐỊNH GỬI: điểm do ARGON chấm (Claude tự chấm 59 khi Argon chấm 32). Chỉ Argon ≥ 85, mỗi trụ ≥ 70%, 0 lỗi liệt mới được gửi Chủ tịch.
 3. Claude sửa hết lỗi nghiêm trọng và trung bình; bàn giao ghi "đã tự soi vòng N: còn lỗi nào".
 4. Chỉ gửi Chủ tịch khi không còn lỗi mục A nghiêm trọng. Mỗi lần Chủ tịch bắt lỗi mới: thêm vào mục A/B ngay (bộ lọc lớn dần), ghi sự cố.
+
+## 08/11 Chủ tịch bắt: giao diện sáng nhạt nhẽo, không ấn tượng
+- A16 | Màn đầu sáng toàn be/ngà, một tông, không khoảnh khắc chữ ký: phải có ít nhất MỘT khối màu đậm lớn (rừng) hoặc nhịp tương phản mạnh ở màn đầu, giá và tiết kiệm là tiêu điểm, vẫn thật và tiết chế (không sparkle/gradient/đỏ-vàng/xanh dương).
+
+## 08/11 08:50 ĐÍNH CHÍNH A16 (Chủ tịch)
+- A16 BỊ HỦY. Chủ tịch: tông SÁNG của web thật jayt43.com (kiểu Apple, trung tính, thẻ xám nhạt, nút đen, logo lockup có sao) là thứ ông RẤT ƯNG; đề xuất Argon 'mái hiên rừng/ngà-be' làm giao diện sáng xấu. Giao diện sáng mới PHẢI dựa trên tông web thật, không tự đổi màu nền/nút/logo. Quy tắc 'cấm xanh dương' của Argon không áp lên xanh link kiểu Apple của web thật. Phải xin Chủ tịch xem ảnh so với web thật trước khi đổi màu bất kỳ khối lớn nào.

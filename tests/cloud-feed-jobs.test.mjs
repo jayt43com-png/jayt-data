@@ -398,7 +398,7 @@ test('live wiring on simulated forbidden APIs runs seven jobs, holds safely and 
   assert.ok(Object.entries(result.jobs).filter(([name]) => name !== 'venue-source').every(([, job]) => job.failed && job.consecutiveFailures === attempt));
   assert.deepEqual(result.jobs['venue-source'], {status: 'NEEDS_DATA', consecutiveFailures: 0, failed: false});
  }
- assert.equal(selects, 2);
+ assert.equal(selects, 4);
  assert.equal((await readdir(join(root, 'outbox'))).length, 6);
  assert.deepEqual((await readdir('.')).filter(name => name.startsWith('.tmp-cloud-private-')), before);
  for (const file of await readdir(join(root, 'results'))) {

@@ -87,6 +87,7 @@ export function collectFinalPrices(input = {}, options = {}) {
  const normalizedCoupons = coupons.map(coupon => ({...coupon, fixtureOnly: isFixture(coupon) || couponFixture}));
  const result = packageCatalog(records, {...options, now, coupons: normalizedCoupons,
   priceObservations: options.priceObservations ?? input.priceObservations ?? [],
+  saleCalendar: options.saleCalendar ?? input.saleCalendar,
   minObservations: options.minObservations ?? input.minObservations});
  for (const record of result.records) validatePricePayload(JSON.parse(record.pdp_payload_json));
  const groups = [false, true].flatMap(fixture => matchCanonicalProducts(result.records.filter(record => record.fixtureOnly === fixture)))

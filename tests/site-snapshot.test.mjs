@@ -178,9 +178,9 @@ test('build publications reach the worker and go registry without rebundling; st
   assert.equal((await worker.fetch(req('/studio-api/snapshot'), {JAYT_DATA_DB: db})).status, 503);
   const options = {outputFile: join(dir, 'snapshot.json'), routesFile: join(dir, 'routes.json'), publish};
   const first = await runBuildSnapshot({...options, input: {}, now});
-  assert.deepEqual(await (await worker.fetch(req('/studio-api/snapshot'), {JAYT_DATA_DB: db})).json(), first);
+  assert.deepEqual(await (await worker.fetch(req('/studio-api/snapshot'), {JAYT_DATA_DB: db})).json(), currentSnapshot(first));
   const second = await runBuildSnapshot({...options, input: {}, now: now + 1000});
-  assert.deepEqual(await (await worker.fetch(req('/studio-api/snapshot'), {JAYT_DATA_DB: db})).json(), second);
+  assert.deepEqual(await (await worker.fetch(req('/studio-api/snapshot'), {JAYT_DATA_DB: db})).json(), currentSnapshot(second));
   assert.notEqual(first.generatedAt, second.generatedAt);
   await assert.rejects(runBuildSnapshot({...options, input: await snapshotSample(), now, allowFixtures: true}), /FIXTURE_FORBIDDEN/);
   assert.deepEqual(JSON.parse(payload).snapshot, second);

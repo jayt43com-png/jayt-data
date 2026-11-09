@@ -297,11 +297,13 @@ export async function runLive({env = process.env, fetchImpl = globalThis.fetch, 
    ['PUBLISHED', 'SNAPSHOT_WRITTEN', 'READY_OFFLINE'].includes(cloudResult.jobs[job].status));
   // Price observations and selector status alone never publish a public snapshot.
   const danang = await optional('state/out/danang-live-feed.json');
-  if (!usable && !(danang?.honestyGate === 'PASS' && !danang.fixtureOnly &&
-   (danang.ledger?.records?.length || danang.entertainment?.films?.length))) return cloudResult;
+  const liveDanang = danang?.honestyGate === 'PASS' && !danang.fixtureOnly &&
+   (danang.ledger?.records?.length || danang.entertainment?.films?.length);
   const tables = await query("SELECT name FROM sqlite_master WHERE type = 'table' AND name = 'site_snapshot_current'");
   const row = tables.results.length ? (await query(SNAPSHOT_READ)).results[0] : null;
   const previous = row ? JSON.parse(row.payload) : null;
+  // A retained accepted input can refresh the journey even while feeds are held.
+  if (!usable && !liveDanang && !previous?.input) return cloudResult;
   let previousInput = previous?.input;
   if (previous && !previousInput) {
    // Upgrade older publications only with a cache proven to produce that pair.
