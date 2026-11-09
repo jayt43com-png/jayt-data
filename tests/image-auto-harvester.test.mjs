@@ -164,9 +164,11 @@ test('HELD batch keeps both previous outputs; write failure restores both files'
  await writeFile(a, JSON.stringify(registry)); await writeFile(b, 'old credits');
  await mkdir(join(root, 'state/inbox'), {recursive: true});
  await writeFile(join(root, 'state/inbox/image-auto-harvester.json'), JSON.stringify({schema: 'jayt-image-harvest-v1', items: [{id: 'missing', kind: 'event'}]}));
- assert.equal((await runImageHarvester({root, now})).status, 'HELD');
+ assert.equal((await runImageHarvester({root, now})).status, 'NEEDS_DATA');
  const status = JSON.parse(await readFile(join(root, 'state/V2-277.status.json')));
- assert.deepEqual(status.acquisitionFailures, []);
+ assert.deepEqual(status.dependencies, [{id: 'missing', reason: 'IMAGE_SOURCE_LEDGER_ENTRY_MISSING'}]);
+ assert.equal(status.reason, 'IMAGE_SOURCE_OR_RIGHTS_INCOMPLETE');
+ assert.deepEqual(status.acquisitionFailures, status.dependencies);
  assert.equal(status.failures[0].reason, 'IMAGE_RECORD_MISSING_OR_DUPLICATE');
  assert.equal(await readFile(a, 'utf8'), JSON.stringify(registry));
  assert.equal(await readFile(b, 'utf8'), 'old credits');
@@ -177,4 +179,22 @@ test('HELD batch keeps both previous outputs; write failure restores both files'
  }}));
  assert.equal(await readFile(a, 'utf8'), JSON.stringify(registry));
  assert.equal(await readFile(b, 'utf8'), 'old credits');
+}));
+test('live pending campaign rights records NEEDS_DATA before any acquisition and preserves outputs', async () => temp(async root => {
+ const item = imageFixture(now).items[2];
+ item.rights = {status: 'PENDING'};
+ const input = {schema: 'jayt-image-harvest-v1', fixtureOnly: false, items: [item]};
+ await mkdir(join(root, 'state/inbox'), {recursive: true});
+ await mkdir(join(root, 'state/out'), {recursive: true});
+ await writeFile(join(root, 'state/inbox/image-auto-harvester.json'), JSON.stringify(input));
+ await writeFile(join(root, 'IMAGE_REGISTRY.json'), JSON.stringify(registry));
+ await writeFile(join(root, 'state/out/photo-credits.json'), 'accepted credits');
+ let acquisitions = 0;
+ const result = await runImageHarvester({root, now, discover: async () => { acquisitions++; throw Error('MUST_NOT_ACQUIRE'); }});
+ assert.equal(result.status, 'NEEDS_DATA');
+ assert.deepEqual(result.dependencies, [{id: item.id, reason: 'IMAGE_CAMPAIGN_RIGHTS_REQUIRED'}]);
+ assert.equal(acquisitions, 0);
+ assert.equal(await readFile(join(root, 'IMAGE_REGISTRY.json'), 'utf8'), JSON.stringify(registry));
+ assert.equal(await readFile(join(root, 'state/out/photo-credits.json'), 'utf8'), 'accepted credits');
+ assert.equal(JSON.parse(await readFile(join(root, 'state/V2-277.status.json'))).status, 'NEEDS_DATA');
 }));

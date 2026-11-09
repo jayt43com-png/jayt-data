@@ -90,7 +90,11 @@ export async function harvestImages(input, {registry, transport = globalThis.fet
  for (const item of input.items) {
   let selected = null;
   try {
+   if (item.product && item.rights?.status !== 'APPROVED') {
+    failures.push({id: item.id, reason: 'IMAGE_CAMPAIGN_RIGHTS_REQUIRED'}); continue;
+   }
    const candidates = await discover(item, {transport, now});
+   if (!candidates.length) failures.push({id: item.id, reason: 'IMAGE_SOURCE_LEDGER_ENTRY_MISSING'});
    // Refresh the full redirect chain on the host; ledger PASS flags alone are
    // insufficient. Fixture reports never escape into a live inventory.
    let redirectReport;
@@ -179,8 +183,13 @@ export async function runImageHarvester({root = '.', inputFile = 'state/inbox/im
   discover = fixtureTools.fixtureDiscover;
  }
  const result = await harvestImages(input, {registry, transport, discover, decoder, now});
- if (result.gate.status !== 'PASS') return finish({status: 'HELD', checked: result.gate.checked,
-  failures: result.gate.failures, acquisitionFailures: result.failures, rollback: true});
+ if (result.gate.status !== 'PASS') {
+  const dependencies = result.failures.filter(failure =>
+   ['IMAGE_SOURCE_LEDGER_ENTRY_MISSING', 'IMAGE_CAMPAIGN_RIGHTS_REQUIRED'].includes(failure.reason));
+  return finish({status: dependencies.length ? 'NEEDS_DATA' : 'HELD', checked: result.gate.checked,
+   ...(dependencies.length ? {reason: 'IMAGE_SOURCE_OR_RIGHTS_INCOMPLETE', dependencies} : {}),
+   failures: result.gate.failures, acquisitionFailures: result.failures, rollback: true});
+ }
  const entries = [[registryFile, result.registry],
   [join(root, fixture ? 'state/cloud-fixtures/images/photo-credits.json' : 'state/out/photo-credits.json'), result.credits]];
  if (!fixture) entries.push([join(root, 'state/cloud/images/IMAGE_REGISTRY.json'), result.registry],
