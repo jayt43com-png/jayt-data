@@ -47,7 +47,7 @@ jobs:
     timeout-minutes: 5
     outputs:
       assignments: ${{ steps.dispatch.outputs.assignments }}
-      hasAssignments: ${{ steps.dispatch.outputs.hasAssignments }}
+      hasAssignments: ${{ steps.reservation.outcome == 'success' && steps.cacheReserved.outcome == 'success' && steps.dispatch.outputs.hasAssignments || 'false' }}
     steps:
       - uses: actions/checkout@v4
         with:
@@ -58,15 +58,32 @@ jobs:
       - name: Read machine inputs (never substitute fixtures)
         env:
           GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
-          INPUT_RUN: ${{ vars.AUTONOMY_INPUT_RUN_ID }}
+          DEFAULT_BRANCH: ${{ github.event.repository.default_branch }}
         run: |
-          if [ -n "$INPUT_RUN" ]; then
-            [[ "$INPUT_RUN" =~ ^[0-9]+$ ]]
-            gh run download "$INPUT_RUN" --name autonomy-inputs --dir state/autonomy
+          # Resolve the newest producer on every tick; never pin an old quota run.
+          candidates=$(gh api --paginate --slurp "repos/$GITHUB_REPOSITORY/actions/artifacts?per_page=100" \
+            --jq '[.[].artifacts[] | select(.name == "autonomy-inputs" and .expired == false)] | sort_by(.created_at) | reverse | .[].workflow_run.id')
+          INPUT_RUN=''
+          while read -r candidate; do
+            [[ "$candidate" =~ ^[0-9]+$ ]] || continue
+            metadata=$(gh api "repos/$GITHUB_REPOSITORY/actions/runs/$candidate")
+            if jq -e --arg branch "$DEFAULT_BRANCH" '.head_branch == $branch and .conclusion == "success" and (.event == "schedule" or .event == "workflow_dispatch" or .event == "push")' <<< "$metadata" > /dev/null; then
+              INPUT_RUN="$candidate"
+              break
+            fi
+          done <<< "$candidates"
+          if [ -z "$INPUT_RUN" ]; then
+            echo '::error::MISSING_AUTONOMY_PRODUCER: chưa có artifact autonomy-inputs từ nguồn máy sinh đáng tin cậy.'
+            exit 1
           fi
+          gh run download "$INPUT_RUN" --name autonomy-inputs --dir state/autonomy
       - name: Enforce ideas, briefs and snapshot evidence
+        id: ideas
+        continue-on-error: true
         run: node scripts/so-y-tuong-kiem.cjs --ideas docs-argon/SO_Y_TUONG_CHU_TICH.md --snapshot src/site-snapshot.json
       - name: Enforce Q10 (85 only permits another iteration)
+        id: q10
+        continue-on-error: true
         run: node scripts/vong-thiet-ke.cjs
       - uses: actions/cache/restore@v4
         with:
@@ -93,6 +110,18 @@ jobs:
           fs.appendFileSync(process.env.GITHUB_OUTPUT, 'assignments=' + JSON.stringify(assignments) + '\nhasAssignments=' + Boolean(assignments.length) + '\n');
           NODE
           exit "$status"
+      - name: Reserve claims before workers start (including interrupted runs)
+        id: reservation
+        if: always() && steps.dispatch.outputs.hasAssignments == 'true'
+        run: node scripts/dispatch-ready-codex.cjs --reserve state/codex-dispatch/plan.json --claims state/codex-dispatch/claims.json
+      - uses: actions/cache/save@v4
+        id: cacheReserved
+        if: always() && steps.dispatch.outputs.hasAssignments == 'true'
+        with:
+          path: |
+            state/codex-dispatch/claims.json
+            state/codex-dispatch/claims.json.previous
+          key: codex-claims-${{ github.run_id }}-${{ github.run_attempt }}-reserved
       - uses: actions/upload-artifact@v4
         if: always() && steps.dispatch.outputs.hasAssignments == 'true'
         with:
@@ -105,6 +134,11 @@ jobs:
         if: steps.dispatch.outcome == 'failure'
         run: |
           echo '::error::READY còn chờ: kiểm tra tài khoản, hạn mức và độ mới dữ liệu; xem đầu ra bộ chia việc.'
+          exit 1
+      - name: Report unresolved governance gaps after valid READY work was planned
+        if: always() && (steps.ideas.outcome == 'failure' || steps.q10.outcome == 'failure')
+        run: |
+          echo '::error::Cổng sổ hoặc Q10 chưa đạt; các việc READY có brief hợp lệ vẫn được giao để xử lý khoảng trống.'
           exit 1
 
   codex:
@@ -160,10 +194,11 @@ jobs:
         env:
           ITEM_ID: ${{ matrix.itemId }}
           ACCOUNT_ID: ${{ matrix.accountId }}
+          ASSIGNED_AT: ${{ matrix.assignedAt }}
         run: |
           node - <<'NODE'
           const {atomicWrite} = require('./lib/autonomy-input.cjs');
-          atomicWrite('state/task/result.json', [{itemId: process.env.ITEM_ID, accountId: process.env.ACCOUNT_ID, success: false}]);
+          atomicWrite('state/task/result.json', [{itemId: process.env.ITEM_ID, accountId: process.env.ACCOUNT_ID, assignedAt: process.env.ASSIGNED_AT, success: false, started: false}]);
           NODE
       - name: Preserve proposed changes for the review gate
         if: always()
@@ -208,4 +243,4 @@ jobs:
           path: |
             state/codex-dispatch/claims.json
             state/codex-dispatch/claims.json.previous
-          key: codex-claims-${{ github.run_id }}-${{ github.run_attempt }}
+          key: codex-claims-${{ github.run_id }}-${{ github.run_attempt }}-settled

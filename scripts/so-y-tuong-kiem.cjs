@@ -2,28 +2,38 @@
 
 const {nonempty, done, ids, parseIdeas, parseBacklog, read, json, args, output} = require('../lib/autonomy-input.cjs');
 
-function checkIdeas({ideas, backlog, snapshot, proposals = [], now = Date.now()}) {
+function checkBrief(task, ideas) {
+ const errors = [];
+ const brief = task.brief || '';
+ const known = new Set((ideas || []).map(idea => idea.id));
+ if (!brief.includes('CHAN_DUNG_KHACH_JAYT.md')) errors.push('BRIEF_CUSTOMER_REQUIRED');
+ const cited = ids(brief.match(/Tuân thủ SO_Y_TUONG_CHU_TICH\.md,\s*mục:\s*([^\n]+)/iu)?.[1]);
+ if (!task.ideaIds?.length || !cited.length || cited.some(id => !known.has(id) || !task.ideaIds.includes(id)) ||
+     task.ideaIds.some(id => !cited.includes(id) || !known.has(id))) errors.push('BRIEF_IDEA_REQUIRED');
+ if (!/Tự động:\s*\S/iu.test(brief)) errors.push('AUTOMATION_REQUIRED');
+ if (!/Luật cứng:\s*\S/iu.test(brief)) errors.push('HARD_RULES_REQUIRED');
+ return errors;
+}
+
+function checkIdeas({ideas, backlog, snapshot, proposals, now = Date.now()}) {
+ if (!Number.isFinite(now)) throw Error('VALID_CHECK_TIME_REQUIRED');
  const errors = [];
  const add = (id, code) => errors.push({id, code});
  if (!Array.isArray(ideas) || !ideas.length) add('INPUT', 'IDEAS_REQUIRED');
  if (!Array.isArray(backlog) || !backlog.length) add('INPUT', 'BACKLOG_REQUIRED');
  const shelves = new Map((snapshot?.shelves || []).map(shelf => [shelf.id, shelf]));
  if (snapshot?.schema !== 'site-snapshot-v1' || !shelves.size || snapshot.fixtureOnly !== false ||
-     !Number.isFinite(Date.parse(snapshot.generatedAt)) || Date.parse(snapshot.generatedAt) > now) add('INPUT', 'LIVE_SNAPSHOT_REQUIRED');
+     !Number.isFinite(Date.parse(snapshot.generatedAt)) || Date.parse(snapshot.generatedAt) > now ||
+     now - Date.parse(snapshot.generatedAt) > 24 * 60 * 60 * 1000) add('INPUT', 'LIVE_SNAPSHOT_REQUIRED');
  const tasks = new Map();
  for (const task of backlog || []) {
   if (!/^V2-\d+$/.test(task.id) || tasks.has(task.id)) add(task.id, 'INVALID_OR_DUPLICATE_TASK');
   tasks.set(task.id, task);
  }
  const ideaMap = new Map((ideas || []).map(idea => [idea.id, idea]));
+ if (ideaMap.size !== (ideas || []).length) add('INPUT', 'DUPLICATE_IDEA');
  for (const task of backlog || []) {
-  const brief = task.brief || '';
-  if (!brief.includes('CHAN_DUNG_KHACH_JAYT.md')) add(task.id, 'BRIEF_CUSTOMER_REQUIRED');
-  const cited = ids(brief.match(/Tuân thủ SO_Y_TUONG_CHU_TICH\.md,\s*mục:\s*([^\n]+)/iu)?.[1]);
-  if (!task.ideaIds?.length || !cited.length || cited.some(id => !ideaMap.has(id) || !task.ideaIds.includes(id)) ||
-      task.ideaIds.some(id => !cited.includes(id) || !ideaMap.has(id))) add(task.id, 'BRIEF_IDEA_REQUIRED');
-  if (!/Tự động:\s*\S/iu.test(brief)) add(task.id, 'AUTOMATION_REQUIRED');
-  if (!/Luật cứng:\s*\S/iu.test(brief)) add(task.id, 'HARD_RULES_REQUIRED');
+  for (const code of checkBrief(task, ideas)) add(task.id, code);
   if (!nonempty(task.snapshotNotApplicable) && !task.snapshotRefs?.length) add(task.id, 'SNAPSHOT_MAPPING_REQUIRED');
   for (const ref of task.snapshotRefs || []) {
    const shelf = shelves.get(ref.shelfId);
@@ -37,7 +47,7 @@ function checkIdeas({ideas, backlog, snapshot, proposals = [], now = Date.now()}
   if (!/\bARGON:\s*\S/u.test(idea.notes || '')) add(idea.id, 'ARGON_REQUIRED');
   const linked = (idea.taskIds || []).map(id => tasks.get(id));
   if (!done(idea.status)) {
-   if (!idea.taskIds?.length) add(idea.id, 'OPEN_WITHOUT_V2');
+   if (!idea.taskIds?.length || idea.taskIds.some(id => !/^V2-\d+$/.test(id))) add(idea.id, 'OPEN_WITHOUT_V2');
    if (!nonempty(idea.owner)) add(idea.id, 'OWNER_REQUIRED');
   }
   for (let i = 0; i < linked.length; i++) {
@@ -76,4 +86,4 @@ if (require.main === module) {
  } catch (error) { console.error('SO_Y_TUONG_GATE: ' + error.message); process.exitCode = 1; }
 }
 
-module.exports = {checkIdeas};
+module.exports = {checkIdeas, checkBrief};
