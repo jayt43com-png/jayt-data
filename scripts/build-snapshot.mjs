@@ -14,6 +14,7 @@ import {evidenceValid} from '../lib/recurring-events.mjs';
 import {entertainmentAction} from '../lib/entertainment-links.mjs';
 import {SHELVES, safeImage, validateSnapshot} from '../lib/site-snapshot.mjs';
 import schema from '../config/site-snapshot-v1.schema.json' with {type: 'json'};
+import {SNAPSHOT_TABLE, SNAPSHOT_WRITE} from '../lib/snapshot-store.mjs';
 
 const HOUR = 3600000;
 const text = value => typeof value === 'string' && value.trim() && !/[<>]|https?:\/\/|javascript:|data:/i.test(value) ? value.trim() : null;
@@ -142,17 +143,23 @@ export async function snapshotInputs({root = '.', feeds} = {}) {
  if (feeds) input.feeds = feeds;
  return input;
 }
-export async function runBuildSnapshot({input, inputFile, outputFile = 'src/site-snapshot.json', routesFile = 'src/snapshot-routes.json', now = Date.now(), allowFixtures = false, root = '.'} = {}) {
+export async function runBuildSnapshot({input, inputFile, outputFile = 'src/site-snapshot.json', routesFile = 'src/snapshot-routes.json', now = Date.now(), allowFixtures = false, root = '.', publish} = {}) {
  input ??= inputFile ? await optional(inputFile) : await snapshotInputs({root});
  if (!input) throw Error('SNAPSHOT_INPUT_MISSING');
  const snapshot = buildSnapshot(input, {now, allowFixtures});
  // Keep raw provenance and issued affiliate URLs in the server bundle only.
  const used = new Set(snapshot.shelves.flatMap(s => s.items.map(item => item.goPath)).filter(Boolean));
  const links = (input.links ?? []).filter(link => used.has(link.goPath));
+ if (publish && (allowFixtures || snapshot.fixtureOnly)) throw Error('SNAPSHOT_FIXTURE_FORBIDDEN');
  for (const [file, data] of [[routesFile, links], [outputFile, snapshot]]) {
   await mkdir(dirname(file), {recursive: true});
   await writeFile(file + '.tmp', JSON.stringify(data, null, 1) + '\n');
   await rename(file + '.tmp', file);
+ }
+ if (publish) {
+  // A single row prevents readers from mixing a new snapshot with old routes.
+  await publish(SNAPSHOT_TABLE);
+  await publish(SNAPSHOT_WRITE, [snapshot.generatedAt, JSON.stringify({snapshot, routes: links})]);
  }
  return snapshot;
 }

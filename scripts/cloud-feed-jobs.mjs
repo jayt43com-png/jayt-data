@@ -173,7 +173,9 @@ export async function runLive({env = process.env, fetchImpl = globalThis.fetch, 
    couponSnapshot: await optional(join(root, 'coupons-accesstrade.json')),
    feeds: {coupons: {records: couponPublished ? coupons : []}}, links: [...new Map(snapshotLinks.map(link => [link.goPath, link])).values()]};
   await save(join(root, 'snapshot-input.json'), input);
-  await runBuildSnapshot({input, outputFile: join(root, 'site-snapshot.json'), routesFile: join(root, 'snapshot-routes.json')});
+  // A run with no usable feed must not replace the last publication with emptiness.
+  const usable = Object.values(cloudResult.jobs).some(job => ['PUBLISHED', 'READY_OFFLINE'].includes(job.status));
+  await runBuildSnapshot({input, outputFile: join(root, 'site-snapshot.json'), routesFile: join(root, 'snapshot-routes.json'), publish: usable ? query : undefined});
   return cloudResult;
  } finally { await rm(privateDir, {recursive: true, force: true}); }
 }

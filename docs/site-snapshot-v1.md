@@ -1,5 +1,27 @@
 # Hợp đồng site-snapshot-v1
 
+Luồng cập nhật: `scripts/cloud-feed-jobs.mjs --live` gọi builder với publisher D1
+hiện có. Builder kiểm schema, honesty và affiliate trước khi lưu. Bảng
+`site_snapshot_current` được tạo khi xuất bản lần đầu; một hàng chứa cả snapshot
+và registry riêng, thay thế nguyên tử bằng một câu SQL. Build cũ không ghi đè build
+mới. Lượt chạy không có feed dùng được cũng không thay bản đã xuất bản. Worker đọc
+hàng này qua `JAYT_DATA_DB` ở mỗi yêu cầu snapshot hoặc `/go/`, không
+đọc JSON đóng gói và không cần deploy lại để cập nhật dữ liệu. Lỗi lưu giữ bản trước;
+thiếu bản hoặc lỗi đọc trả 503, không dùng fixture hay bundle làm dự phòng.
+
+Actions chạy luồng live trên và kiểm lại đúng cặp tệp trong `state/cloud/`; artifact
+chỉ phục vụ kiểm tra, không phải nguồn runtime. Builder CLI và `feed-jobs.mjs`
+chạy cục bộ vẫn chỉ tạo tệp để kiểm tra; không tự ghi D1 hay gọi mạng. Publisher là
+tham số có chủ ý của `runBuildSnapshot`, chỉ luồng live truyền vào.
+
+Cổng HTML cho entrypoint mới dùng shell rỗng của demo: `main`, `h1`, `p`, `div`,
+hai id `status`/`shelves` và ba câu chữ trình bày đã duyệt trong gate. Mọi nội dung
+kệ và sản phẩm phải dựng từ snapshot; HTML có dữ liệu, thuộc tính `data-*`, template,
+comment hoặc câu chữ ngoài shell đều bị chặn. Đây là kiểm tra bảo thủ: muốn đổi chữ
+shell phải duyệt cùng thay đổi gate. Gán href chỉ được dùng `.href = item.goPath`
+hoặc `.href = item.source.goPath`; các cách `setAttribute`, kể cả tên thuộc tính
+động và namespace, đều bị chặn. Không dùng cách đổi thuộc tính để né hợp đồng.
+
 Một giao diện mới chỉ đọc `GET /studio-api/snapshot`. Schema máy đọc nằm tại
 `config/site-snapshot-v1.schema.json` (JSON Schema draft 2020-12). Không nối lại
 API deal, voucher, phim hoặc sách tại giao diện. Không nhập catalog trong HTML,

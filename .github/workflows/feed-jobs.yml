@@ -41,7 +41,7 @@ jobs:
       - name: Offline fixture checks
         if: env.FIXTURES == 'true'
         run: node scripts/cloud-feed-jobs.mjs --fixtures
-      - name: Collect, guard and publish through existing D1 API
+      - name: Collect, guard and publish feeds plus atomic snapshot and registry to D1
         if: env.FIXTURES != 'true'
         env:
           ACCESSTRADE_API_TOKEN: ${{ secrets.ACCESSTRADE_API_TOKEN }}
@@ -62,8 +62,7 @@ jobs:
             node scripts/build-snapshot.mjs
             node scripts/snapshot-gate.mjs
           else
-            node scripts/build-snapshot.mjs --input state/cloud/snapshot-input.json
-            node scripts/snapshot-gate.mjs --input state/cloud/snapshot-input.json
+            node scripts/snapshot-gate.mjs --input state/cloud/snapshot-input.json --snapshot state/cloud/site-snapshot.json --routes state/cloud/snapshot-routes.json
           fi
       - name: Keep logs, state and outbox for every run
         if: always()

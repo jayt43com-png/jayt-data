@@ -174,6 +174,9 @@ test('live selector with published reference rows and no eligible deals needs da
     return new Response('', {status: 403});
    }});
   assert.equal(result.jobs['deal-cellphones'].status, 'PUBLISHED', await readFile(join(root, 'results/deal-cellphones.json'), 'utf8'));
+  const stored = JSON.parse(sim.db.prepare('SELECT payload FROM site_snapshot_current WHERE id = 1').get().payload);
+  assert.deepEqual(stored.snapshot, JSON.parse(await readFile(join(root, 'site-snapshot.json'), 'utf8')));
+  assert.deepEqual(stored.routes, JSON.parse(await readFile(join(root, 'snapshot-routes.json'), 'utf8')));
   const ranking = JSON.parse(await readFile(join(root, 'deal-ranking.json'), 'utf8'));
   assert.equal(ranking.metrics.inputCount, 10);
   assert.equal(ranking.ranking.length, 0);
@@ -220,4 +223,6 @@ test('workflow keeps seven jobs on Ubuntu, dispatch, two-hour cron, secrets and 
  assert.match(yaml, /actions\/cache\/restore@v4/); assert.match(yaml, /actions\/cache\/save@v4/);
  assert.match(yaml, /actions\/upload-artifact@v4/);
  assert.ok(!yaml.includes('npm install') && !yaml.includes('git push'));
+ assert.match(yaml, /--snapshot state\/cloud\/site-snapshot\.json --routes state\/cloud\/snapshot-routes\.json/);
+ assert.ok(!yaml.includes('build-snapshot.mjs --input state/cloud/snapshot-input.json'));
 });

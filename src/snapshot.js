@@ -1,18 +1,33 @@
-import snapshot from './site-snapshot.json' with {type: 'json'};
-import links from './snapshot-routes.json' with {type: 'json'};
 import schema from '../config/site-snapshot-v1.schema.json' with {type: 'json'};
 import {currentSnapshot, validateSnapshot} from '../lib/site-snapshot.mjs';
 import {entertainmentAction} from '../lib/entertainment-links.mjs';
+import {SNAPSHOT_READ} from '../lib/snapshot-store.mjs';
 
 const json = (value, status = 200) => new Response(JSON.stringify(value), {status,
  headers: {'Content-Type': 'application/json; charset=utf-8', 'Cache-Control': 'no-store', 'X-Content-Type-Options': 'nosniff'}});
 
-export function snapshotFetch(request, {now = Date.now(), data = snapshot, routes = links} = {}) {
- const url = new URL(request.url), entry = routes.find(link => link.goPath === url.pathname);
+export async function snapshotFetch(request, {now = Date.now(), data, routes, db} = {}) {
+ const pathname = new URL(request.url).pathname;
+ if (pathname !== '/studio-api/snapshot' && !pathname.startsWith('/go/')) return null;
+ if (request.method !== 'GET') return json({error: 'METHOD_NOT_ALLOWED'}, 405);
+ if (!data) {
+  try {
+   const row = await db.prepare(SNAPSHOT_READ).first();
+   ({snapshot: data, routes} = JSON.parse(row.payload));
+  } catch { return json({error: 'SNAPSHOT_UNAVAILABLE'}, 503); }
+ }
+ if (!data || !Array.isArray(routes)) return json({error: 'SNAPSHOT_HELD'}, 503);
+ const url = new URL(request.url);
+ if (routes.some(link => !link || typeof link !== 'object')) return json({error: 'SNAPSHOT_HELD'}, 503);
+ const entry = routes.find(link => link.goPath === url.pathname);
  if (url.pathname !== '/studio-api/snapshot' && !entry) return null;
  if (request.method !== 'GET') return json({error: 'METHOD_NOT_ALLOWED'}, 405);
- const current = currentSnapshot(data, {now, links: routes});
- if (validateSnapshot(current, schema, {now, links: routes}).status !== 'PASS') return json({error: 'SNAPSHOT_HELD'}, 503);
+ let current;
+ try {
+  current = currentSnapshot(data, {now, links: routes});
+  if (validateSnapshot(current, schema, {now, links: routes}).status !== 'PASS') return json({error: 'SNAPSHOT_HELD'}, 503);
+ }
+ catch { return json({error: 'SNAPSHOT_HELD'}, 503); }
  if (!entry) return json(current);
  const active = current.shelves.some(shelf => shelf.items.some(item => item.goPath === entry.goPath));
  if (!active || !entertainmentAction(entry.destination_url, {links: routes, now}).href) return json({error: 'EXPIRED_OR_UNVERIFIED'}, 410);

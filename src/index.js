@@ -44,7 +44,7 @@ export default {
  },
  async fetch(request, env) {
   if (request) {
-   const snapshot = snapshotFetch(request);
+   const snapshot = await snapshotFetch(request, {db: env?.JAYT_DATA_DB});
    if (snapshot) return snapshot;
    const discovery = await discoveryFetch(request, env || {});
    if (discovery) return discovery;

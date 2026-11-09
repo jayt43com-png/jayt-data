@@ -12,6 +12,10 @@ import {snapshotSample, now} from '../fixtures/site-snapshot.sample.mjs';
 import schema from '../config/site-snapshot-v1.schema.json' with {type: 'json'};
 import {selectDeals} from '../scripts/deal-selector.mjs';
 import {couponMultiSample, sampleNow} from '../fixtures/coupon-multi.sample.mjs';
+import {SNAPSHOT_READ, SNAPSHOT_WRITE} from '../lib/snapshot-store.mjs';
+import worker from '../src/index.js';
+import {D1Sim} from '../test/d1-sim.mjs';
+import {d1Client} from '../scripts/price-feed-job.mjs';
 
 const copy = value => structuredClone(value);
 test('current repo builds offline; all shelves exist and missing data stays explicit', async () => {
@@ -66,11 +70,11 @@ test('V2-253/266 local inbox normalizes all voucher platforms without emitting u
 });
 test('runtime endpoint rejects fixtures, unsupported methods and expires data without network', async () => {
  const data = buildSnapshot({}), req = path => new Request('https://jayt.local' + path);
- assert.equal(snapshotFetch(req('/studio-api/snapshot'), {data, routes: []}).status, 200);
- assert.equal(snapshotFetch(new Request(req('/studio-api/snapshot'), {method: 'POST'}), {data, routes: []}).status, 405);
- assert.equal(snapshotFetch(req('/unrelated'), {data, routes: []}), null);
+ assert.equal((await snapshotFetch(req('/studio-api/snapshot'), {data, routes: []})).status, 200);
+ assert.equal((await snapshotFetch(new Request(req('/studio-api/snapshot'), {method: 'POST'}), {data, routes: []})).status, 405);
+ assert.equal(await snapshotFetch(req('/unrelated'), {data, routes: []}), null);
  const fixture = buildSnapshot(await snapshotSample(), {now, allowFixtures: true});
- assert.equal(snapshotFetch(req('/studio-api/snapshot'), {data: fixture, routes: [], now}).status, 503);
+ assert.equal((await snapshotFetch(req('/studio-api/snapshot'), {data: fixture, routes: [], now})).status, 503);
  assert.ok(currentSnapshot(fixture, {now}).shelves.every(s => !s.items.length));
 });
 test('go handler resolves only the registered affiliate, then rejects expired or altered evidence', async () => {
@@ -81,12 +85,67 @@ test('go handler resolves only the registered affiliate, then rejects expired or
   redirect_report: {...link.redirect_report, fixtureOnly: false, mode: 'HOST'}}));
  const path = data.shelves.flatMap(s => s.items).find(item => item.goPath)?.goPath;
  const request = new Request('https://jayt.local' + path);
- const response = snapshotFetch(request, {data, routes, now});
+ const response = await snapshotFetch(request, {data, routes, now});
  assert.equal(response.status, 302);
  assert.equal(response.headers.get('Location'), routes.find(link => link.goPath === path).aff_link);
- assert.equal(snapshotFetch(request, {data, routes, now: now + 100 * 3600000}).status, 410);
+ assert.equal((await snapshotFetch(request, {data, routes, now: now + 100 * 3600000})).status, 410);
  for (const route of routes) route.redirect_report.results[0].final_url = route.destination_url;
- assert.equal(snapshotFetch(request, {data, routes, now}).status, 410);
+ assert.equal((await snapshotFetch(request, {data, routes, now})).status, 410);
+});
+
+test('build publications reach the worker and go registry without rebundling; storage failures stay held', async () => {
+ const dir = await mkdtemp(join(tmpdir(), 'jayt-snapshot-store-'));
+ let payload;
+ const publish = async (sql, params) => {
+  if (sql === SNAPSHOT_WRITE) payload = params[1];
+ };
+ const db = {prepare(sql) {
+  assert.equal(sql, SNAPSHOT_READ);
+  return {async first() { return payload ? {payload} : null; }};
+ }};
+ const req = path => new Request('https://jayt.local' + path);
+ try {
+  assert.equal((await worker.fetch(req('/studio-api/snapshot'), {JAYT_DATA_DB: db})).status, 503);
+  const options = {outputFile: join(dir, 'snapshot.json'), routesFile: join(dir, 'routes.json'), publish};
+  const first = await runBuildSnapshot({...options, input: {}, now});
+  assert.deepEqual(await (await worker.fetch(req('/studio-api/snapshot'), {JAYT_DATA_DB: db})).json(), first);
+  const second = await runBuildSnapshot({...options, input: {}, now: now + 1000});
+  assert.deepEqual(await (await worker.fetch(req('/studio-api/snapshot'), {JAYT_DATA_DB: db})).json(), second);
+  assert.notEqual(first.generatedAt, second.generatedAt);
+  await assert.rejects(runBuildSnapshot({...options, input: await snapshotSample(), now, allowFixtures: true}), /FIXTURE_FORBIDDEN/);
+  assert.deepEqual(JSON.parse(payload).snapshot, second);
+  // Registry is read from the very same row as the public data on every request.
+  const input = await snapshotSample(), snapshot = buildSnapshot(input, {now, allowFixtures: true});
+  snapshot.fixtureOnly = false;
+  const routes = copy(input.links).map(link => ({...link, fixtureOnly: false,
+   redirect_report: {...link.redirect_report, fixtureOnly: false, mode: 'HOST'}}));
+  const route = routes.find(link => snapshot.shelves.some(s => s.items.some(i => i.goPath === link.goPath)));
+  payload = JSON.stringify({snapshot, routes});
+  const response = await snapshotFetch(req(route.goPath), {db, now});
+  assert.equal(response.status, 302);
+  assert.equal(response.headers.get('Location'), route.aff_link);
+  payload = JSON.stringify({snapshot: second, routes: []});
+  assert.equal(await snapshotFetch(req(route.goPath), {db, now}), null);
+  payload = '{broken';
+  assert.equal((await snapshotFetch(req('/studio-api/snapshot'), {db, now})).status, 503);
+  assert.equal((await snapshotFetch(req('/studio-api/snapshot'), {now})).status, 503);
+ } finally { await rm(dir, {recursive: true, force: true}); }
+});
+
+test('D1 publication SQL preserves the latest pair on older builds and failed writes', async () => {
+ const sim = new D1Sim(), dir = await mkdtemp(join(tmpdir(), 'jayt-snapshot-sql-'));
+ const publish = d1Client({CLOUDFLARE_ACCOUNT_ID: 'a'.repeat(32),
+  CLOUDFLARE_DATABASE_ID: '00000000-0000-4000-8000-000000000269', CLOUDFLARE_API_TOKEN_V3: 'fixture-only'}, sim.fetch);
+ const options = {input: {}, outputFile: join(dir, 'snapshot.json'), routesFile: join(dir, 'routes.json'), publish};
+ try {
+  const latest = await runBuildSnapshot({...options, now: now + 1000});
+  await runBuildSnapshot({...options, now});
+  const read = () => JSON.parse(sim.db.prepare(SNAPSHOT_READ).get().payload);
+  assert.deepEqual(read(), {snapshot: latest, routes: []});
+  sim.inject({match: query => query.sql === SNAPSHOT_WRITE});
+  await assert.rejects(runBuildSnapshot({...options, now: now + 2000}));
+  assert.deepEqual(read(), {snapshot: latest, routes: []});
+ } finally { sim.close(); await rm(dir, {recursive: true, force: true}); }
 });
 test('interface gate accepts demo and rejects embedded products and bare links', async () => {
  const html = await readFile('snapshot-render-demo.html', 'utf8'), js = await readFile('snapshot-render-demo.js', 'utf8');
@@ -95,6 +154,21 @@ test('interface gate accepts demo and rejects embedded products and bare links',
  assert.ok(interfaceErrors(html, js + '\nconst items = [{title: "Nhúng cứng", priceVnd: 1000}];').length);
  assert.ok(interfaceErrors(html, js.replace('action.href = item.goPath', 'action.href = item.source.label')).length);
  assert.ok(interfaceErrors(html, js.replace("'/studio-api/snapshot'", "'/another-api'")).length);
+});
+
+test('interface fixtures reject HTML catalog text, attributes, templates and attribute href setters', async () => {
+ const html = await readFile('snapshot-render-demo.html', 'utf8'), js = await readFile('snapshot-render-demo.js', 'utf8');
+ for (const embedded of [
+  '<article><h3>Sản phẩm nhúng</h3><p>99.000 đồng</p></article>',
+  '<p>Mã giảm giá TESTONLY</p>', '<div data-price="99000"></div>',
+  '<div data-items=\'[{"title":"Nhúng cứng"}]\'></div>',
+  '<template><p>Deal nhúng cứng</p></template>', '<!-- {"priceVnd":99000} -->'
+ ]) assert.ok(interfaceErrors(html.replace('</main>', embedded + '</main>'), js).includes('EMBEDDED_HTML_DATA'), embedded);
+ for (const setter of [
+  "action.setAttribute('href', item.source.label)", 'action.setAttribute("href", item.image)',
+  "action.setAttribute('href', '/go/unregistered')", "action.setAttribute(attr, value)",
+  "action.setAttributeNS(null, 'href', value)", "action['href'] = item.image"
+ ]) assert.ok(interfaceErrors(html, js + '\n' + setter).includes('BARE_HREF'), setter);
 });
 class Element {
  constructor(tag) { this.tag = tag; this.children = []; this.textContent = ''; }

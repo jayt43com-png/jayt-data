@@ -8,11 +8,23 @@ import schema from '../config/site-snapshot-v1.schema.json' with {type: 'json'};
 // Gate new snapshot entrypoints explicitly. Legacy UI is outside this migration.
 export function interfaceErrors(html, js) {
  const errors = [];
+ // New entrypoints contain only an empty mount and reviewed presentation copy.
+ // Anything visible beyond this shell must be created from the snapshot at runtime.
+ const shellCopy = new Set(['Mỗi ngày chọn đáng tiền.', 'Trang tham chiếu dữ liệu JayT', 'Đang tải dữ liệu…']);
+ const body = html.match(/<body\s*>([\s\S]*?)<\/body\s*>/i)?.[1];
+ if (!body || /<!--|<!(?!doctype\s+html\s*>)|<\?|\bdata-[\w-]+\s*=/i.test(html) ||
+  [...body.matchAll(/<\/?([\w-]+)\b/g)].some(match => !['main', 'h1', 'p', 'div'].includes(match[1].toLowerCase())) ||
+  body.replace(/<[^>]*>/g, '\n').split('\n').some(value => value.trim() && !shellCopy.has(value.trim())) ||
+  !/<div\s+id=["']shelves["']\s*>\s*<\/div>/.test(body) ||
+  /<(?:main|h1|p|div)\b[^>]*\s(?!id=["'](?:status|shelves)["']|role=["']status["'])[\w-]+\s*=/i.test(body)) errors.push('EMBEDDED_HTML_DATA');
  if (/<a\b|\bhref\s*=\s*["'](?:https?:|\/\/|#)|<script\b(?![^>]*\bsrc=)|application\/(?:ld\+)?json/i.test(html)) errors.push('EMBEDDED_ACTION_OR_DATA');
  if (/\b(?:priceVnd|salePrice|listingPrice|coupon_code|aff_link|title|name|code)\s*:\s*(?:\d|["'`])/i.test(js) || /=\s*\[\s*\{/.test(js) || /innerHTML|insertAdjacentHTML|document\.write|eval\s*\(/.test(js)) errors.push('EMBEDDED_DATA_OR_HTML');
  const requests = [...js.matchAll(/\bfetch\s*\(([^,)]+)/g)];
  if (requests.length !== 1 || requests[0][1].trim() !== "'/studio-api/snapshot'" || /XMLHttpRequest|WebSocket|import\s*\(|https?:\/\//i.test(js)) errors.push('SNAPSHOT_ONLY_FETCH');
  for (const match of js.matchAll(/\.href\s*=\s*([^;\n]+)/g)) if (!['item.goPath', 'item.source.goPath'].includes(match[1].trim())) errors.push('BARE_HREF');
+ // Attribute mutation is deliberately outside this small renderer contract.
+ // This also rejects computed attribute names and namespace variants.
+ if (/\bsetAttribute(?:NS|Node)?\s*\(|\[\s*["'`]href["'`]\s*\]\s*=|\.attributes\b|\.location\s*=|window\.open\s*\(/i.test(js)) errors.push('BARE_HREF');
  // No inline handlers, extra scripts or external styles can smuggle another feed.
  const scripts = [...html.matchAll(/<script\b([^>]*)>/gi)];
  if (scripts.length !== 1 || !/\bsrc=["'][A-Za-z0-9_.-]+\.js["']/.test(scripts[0][1]) || /\bon\w+\s*=|(?:src|href)=["'](?:https?:|\/\/)/i.test(html)) errors.push('UNREVIEWED_SCRIPT_OR_REMOTE_ASSET');
