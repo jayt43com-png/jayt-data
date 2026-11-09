@@ -42,6 +42,48 @@ test('deduplicates events, requires same platform and inclusive two-hour window,
  assert.equal(optimize(input).recheckQueue.length, 1);
 });
 
+test('dead reports combine across source ids by platform, code and scope without double counting', () => {
+ const input = optimizerSample(), main = input.records.find(row => row.id === 'TESTONLY_shopee_37');
+ const aliases = [main, {...structuredClone(main), id: 'second-feed'}, {...structuredClone(main), id: 'third-feed'}];
+ input.records.push(...aliases.slice(1));
+ input.events = aliases.slice(0, 2).map((row, index) => ({id: 'split-' + index, coupon_id: row.id,
+  platform: row.platform, type: 'report_dead', created_at: new Date(now - 60000).toISOString()}));
+ input.events.push({...input.events[0]});
+ assert.equal(optimize(input).recheckQueue.length, 0);
+ input.events.push({...input.events[0], id: 'split-2', coupon_id: aliases[2].id});
+ const output = optimize(input);
+ assert.equal(output.recheckQueue.length, 3);
+ assert.ok(output.recheckQueue.every(row => row.reportCount === 3 && row.code === main.code));
+ assert.ok(output.coupons.filter(row => row.code === main.code).every(row => row.optimizerStatus === 'RECHECK_REQUIRED'));
+ for (const amount of BASKETS) {
+  const cell = output.bestCouponByBasket[amount].shopee;
+  assert.ok(cell.ranking.every(entry => entry.coupon.code !== main.code));
+  assert.ok(cell.coupon && cell.backupCoupons.length > 0);
+ }
+ const snapshot = buildSnapshot({fixtureOnly: true, feeds: {coupons: {records: input.records}},
+  couponVotes: {events: input.events}}, {now, allowFixtures: true});
+ assert.ok(snapshot.shelves.find(shelf => shelf.id === 'vouchers-shopee').items.every(item => item.code !== main.code));
+});
+
+test('dead reports never combine across platforms, platform-wide scope or different shops', () => {
+ const input = optimizerSample(), main = input.records.find(row => row.id === 'TESTONLY_shopee_37');
+ const rows = [main, {...structuredClone(main), id: 'shop-a', scope: 'shop', shop_id: 'a'},
+  {...structuredClone(main), id: 'shop-b', scope: 'shop', shop_id: 'b'},
+  {...structuredClone(main), id: 'other-platform', platform: 'tiki'}];
+ input.records.push(...rows.slice(1));
+ input.events = rows.map((row, index) => ({id: 'separate-' + index, coupon_id: row.id,
+  platform: row.platform, type: 'report_dead', created_at: new Date(now - 60000).toISOString()}));
+ assert.equal(optimize(input).recheckQueue.length, 0);
+ const shopAlias = {...structuredClone(rows[1]), id: 'shop-a-alias'};
+ input.records.push(shopAlias);
+ input.events.push({...input.events[1], id: 'shop-a-2', coupon_id: shopAlias.id}, {...input.events[1], id: 'shop-a-3'});
+ const output = optimize(input);
+ assert.equal(output.recheckQueue.length, 2);
+ assert.ok(output.recheckQueue.every(row => row.scope === 'shop' && row.shop_id === 'a' && row.reportCount === 3));
+ for (const row of rows.filter(row => row.id !== 'shop-a'))
+  assert.equal(output.coupons.find(coupon => coupon.id === row.id).optimizerStatus, 'CANDIDATE');
+});
+
 test('quarantine survives aged-out votes and clears only after explicit newer source recheck', () => {
  const input = optimizerSample(), previous = optimize(input);
  input.events = []; input.recheckQueue = previous.recheckQueue;
