@@ -1,6 +1,6 @@
 {
  "$schema": "https://json-schema.org/draft/2020-12/schema",
- "title": "GI? ??NH: h?p ??ng s? ngu?n ?nh JayT, kh?ng ph?i b?ng ch?ng ?? c?p quy?n",
+ "title": "GIẢ ĐỊNH: hợp đồng sổ nguồn ảnh JayT, không phải bằng chứng đã cấp quyền",
  "type": "object",
  "required": [
   "schema",
@@ -17,7 +17,7 @@
   "items": {
    "type": "array",
    "maxItems": 2000,
-   "description": "M? id duy nh?t, tr?ng snapshot. M?ng r?ng tr? NEEDS_DATA v? gi? b?n ?? ch?p nh?n.",
+   "description": "Mỗi id duy nhất, trùng snapshot. Mảng rỗng trả NEEDS_DATA và giữ bản đã chấp nhận.",
    "items": {
     "$ref": "#/$defs/item"
    }
@@ -61,7 +61,7 @@
     },
     "evidenceUrl": {
      "$ref": "#/$defs/https",
-     "description": "B?ng ch?ng ?i?u kho?n ?nh ?? r?; kh?ng d?ng link ho?c ng??i duy?t gi?."
+     "description": "Bằng chứng điều khoản ảnh đã rà; không dùng link hoặc người duyệt giả. Thiếu, hết hạn hoặc sai chiến dịch trả NEEDS_DATA trước khi thu thập."
     }
    },
    "allOf": [
@@ -108,7 +108,7 @@
     "commonsTitle": {
      "type": "string",
      "minLength": 1,
-     "description": "T?n File ?? ??i chi?u ??ng qu?n/s? ki?n; kh?ng t?m ?nh m?n ?n t??ng t?."
+     "description": "Tên File đã đối chiếu đúng quán/sự kiện; không tìm ảnh món ăn tương tự."
     },
     "openverseId": {
      "type": "string",

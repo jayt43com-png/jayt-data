@@ -4,7 +4,7 @@ import {pathToFileURL} from 'node:url';
 import {createHash, randomUUID} from 'node:crypto';
 import {decodeImage, MAX_IMAGE_BYTES} from '../lib/image-raster.mjs';
 import {analyzeRaster} from '../lib/image-picker.mjs';
-import {AUTO_OWNER, aiName, safeHttps, ccLicense, candidateRights, gateAutoImages, photoCredits} from '../lib/image-auto-gate.mjs';
+import {AUTO_OWNER, aiName, safeHttps, ccLicense, campaignRights, candidateRights, gateAutoImages, photoCredits} from '../lib/image-auto-gate.mjs';
 import {traceAffiliate} from './redirect-evidence.mjs';
 import {redirectHttp} from './cloud-feed-jobs.mjs';
 
@@ -90,7 +90,7 @@ export async function harvestImages(input, {registry, transport = globalThis.fet
  for (const item of input.items) {
   let selected = null;
   try {
-   if (item.product && item.rights?.status !== 'APPROVED') {
+   if (item.product && campaignRights(item, {now})) {
     failures.push({id: item.id, reason: 'IMAGE_CAMPAIGN_RIGHTS_REQUIRED'}); continue;
    }
    const candidates = await discover(item, {transport, now});

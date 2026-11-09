@@ -198,3 +198,28 @@ test('live pending campaign rights records NEEDS_DATA before any acquisition and
  assert.equal(await readFile(join(root, 'state/out/photo-credits.json'), 'utf8'), 'accepted credits');
  assert.equal(JSON.parse(await readFile(join(root, 'state/V2-277.status.json'))).status, 'NEEDS_DATA');
 }));
+
+test('incomplete, expired or mismatched approved campaign evidence needs data before acquisition or redirects', async () => temp(async root => {
+ const original = imageFixture(now).items[2];
+ await mkdir(join(root, 'state/inbox'), {recursive: true});
+ await mkdir(join(root, 'state/out'), {recursive: true});
+ await writeFile(join(root, 'IMAGE_REGISTRY.json'), JSON.stringify(registry));
+ await writeFile(join(root, 'state/out/photo-credits.json'), 'accepted credits');
+ const changes = [{evidenceUrl: undefined}, {evidenceUrl: 'http://example.org/terms'},
+  {reviewedBy: ' '}, {reviewedBy: {}}, {reviewedAt: undefined},
+  {reviewedAt: new Date(now + 1).toISOString()}, {expiresAt: new Date(now).toISOString()},
+  {campaignId: undefined}, {campaignId: 'wrong-campaign'}];
+ for (const change of changes) {
+  const item = {...original, rights: {...original.rights, ...change}};
+  await writeFile(join(root, 'state/inbox/image-auto-harvester.json'), JSON.stringify({
+   schema: 'jayt-image-harvest-v1', fixtureOnly: false, items: [item]
+  }));
+  const forbidden = async () => { assert.fail('unreviewed campaign must not acquire or follow links'); };
+  const result = await runImageHarvester({root, now, discover: forbidden, transport: forbidden});
+  assert.equal(result.status, 'NEEDS_DATA');
+  assert.deepEqual(result.dependencies, [{id: item.id, reason: 'IMAGE_CAMPAIGN_RIGHTS_REQUIRED'}]);
+  assert.equal(result.rollback, true);
+  assert.equal(await readFile(join(root, 'IMAGE_REGISTRY.json'), 'utf8'), JSON.stringify(registry));
+  assert.equal(await readFile(join(root, 'state/out/photo-credits.json'), 'utf8'), 'accepted credits');
+ }
+}));
