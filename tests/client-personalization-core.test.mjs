@@ -256,6 +256,41 @@ test('missing metadata preserves bill with explicit reasons; stale or closed caf
  assert.ok(copyGate(result.shareText));
 });
 
+test('coffee hours must have been checked by snapshot generation, including the exact boundary', () => {
+ const {current, bill, now} = fixture();
+ current.generatedAt = new Date(now - 1800000).toISOString();
+ const coffee = row(current, 'coffee');
+ for (const checkedAt of [now - 600000, now + 1]) {
+  coffee.openingHours.checkedAt = new Date(checkedAt).toISOString();
+  const before = structuredClone(current), result = calculateBillSplit(bill, current);
+  assert.equal(result.coffeeId, null);
+  assert.equal(result.coffeeReason, 'NO_VERIFIED_OPEN_SAME_DISTRICT_COFFEE');
+  assert.equal(result.discountVnd, 100000);
+  assert.deepEqual(result.shares.map(person => person.payVnd), Array(5).fill(110000));
+  assert.deepEqual(result.actions.map(action => action.itemId), ['group']);
+  assert.ok(copyGate(result.shareText));
+  assert.deepEqual(current, before);
+ }
+ coffee.openingHours.checkedAt = current.generatedAt;
+ assert.equal(calculateBillSplit(bill, current).coffeeId, 'coffee');
+});
+
+test('coupon records cannot stand in for a bill venue or a second-stop cafe', () => {
+ const {current, bill} = fixture();
+ row(current, 'coffee').code = 'CAFE20';
+ let result = calculateBillSplit(bill, current);
+ assert.equal(result.coffeeId, null);
+ assert.equal(result.discountVnd, 100000);
+ assert.ok(copyGate(result.shareText));
+ row(current, 'restaurant').code = 'AN20';
+ result = calculateBillSplit(bill, current);
+ assert.equal(result.discountVnd, 0);
+ assert.equal(result.voucherReason, 'NO_VERIFIED_ELIGIBLE_GROUP_VOUCHER');
+ assert.equal(result.coffeeId, null);
+ assert.equal(result.shares.reduce((sum, person) => sum + person.payVnd, 0), bill.totalVnd);
+ assert.ok(copyGate(result.shareText));
+});
+
 test('invalid bill input and bad copy fail without changing supplied state', () => {
  const {current, bill} = fixture(), before = structuredClone(current);
  for (const change of [{people: 0}, {people: 21}, {totalVnd: -1}, {totalVnd: 1.5}, {totalVnd: NaN}, {mode: 'unknown'},
