@@ -140,6 +140,29 @@ test('builder-valid current coupons without expires_at keep their latest terms d
  }
 });
 
+test('golden coupons use builder expiry aliases and never revive an explicit expired coupon', async () => {
+ const input = move(await snapshotSample());
+ const build = value => buildSnapshot(value, {now, allowFixtures: true});
+ for (const field of ['stop_display_at', 'conservative_time_window']) {
+  const saved = structuredClone(input), coupon = saved.feeds.coupons.records[0], key = coupon.platform;
+  const expiry = coupon.expires_at;
+  delete coupon.expires_at;
+  if (field === 'conservative_time_window') coupon[field] = {stop_display_at: expiry};
+  else coupon[field] = expiry;
+  const golden = {input: saved, window: peakWindow(saved.saleCalendar, {now, allowFixtures: true})};
+  const fresh = structuredClone(input);
+  fresh.catalog.records = fresh.catalog.records.filter(row => row.platform !== key);
+  fresh.feeds.coupons.records = fresh.feeds.coupons.records.filter(row => row.platform !== key);
+  const merge = () => antiDropMerge(fresh, golden, {now, window: golden.window, failures: [key], build});
+  const restored = merge();
+  assert.deepEqual(restored.input.feeds.coupons.records.find(row => row.id === coupon.id && row.platform === key), coupon, field);
+  assert.deepEqual(build(restored.input).shelves.find(shelf => shelf.id === 'vouchers-' + key).items,
+   build(input).shelves.find(shelf => shelf.id === 'vouchers-' + key).items);
+  coupon.expires_at = new Date(now).toISOString();
+  assert.ok(!merge().input.feeds.coupons.records.some(row => row.id === coupon.id && row.platform === key), 'explicit expiry wins at the boundary');
+ }
+});
+
 test('strict >20% threshold, source isolation, healthy empty feed and end-of-window', () => {
  const window = {key: 'test', start: now - 1, end: now + 3600000};
  const row = index => ({id: index, platform: 'shopee', expires_at: new Date(now + 3600000).toISOString()});
