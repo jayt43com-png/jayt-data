@@ -1,0 +1,174 @@
+import test from 'node:test';
+import assert from 'node:assert/strict';
+import {readFile, mkdtemp, rm} from 'node:fs/promises';
+import {join} from 'node:path';
+import {snapshotSample, now} from '../fixtures/site-snapshot.sample.mjs';
+import {sampleWallet} from '../fixtures/final-price.sample.mjs';
+import {buildSaleCalendar} from '../lib/sale-calendar.mjs';
+import {buildSnapshot, runBuildSnapshot} from '../scripts/build-snapshot.mjs';
+import {generateCopy, copyVariant, situations, prepareCopyVariants} from '../scripts/copy-engine.mjs';
+import {LEAD_BANK, TIP_BANK, renderCopy, COPY_BANK_STATS} from '../lib/copy-bank.mjs';
+import {copyGate, honestyGate, validateCopy} from '../lib/copy-gate.mjs';
+import {validateSnapshot, currentSnapshot} from '../lib/site-snapshot.mjs';
+import schema from '../config/site-snapshot-v1.schema.json' with {type: 'json'};
+
+globalThis.fetch = () => { throw Error('NETWORK_FORBIDDEN'); };
+const HOUR = 3600000, iso = value => new Date(value).toISOString();
+async function fixture() {
+ const input = await snapshotSample();
+ for (const coupon of input.feeds.coupons.records) {
+  delete coupon.product_url;
+  Object.assign(coupon, {validation: 'PUBLISHED', scope: 'toan_san', not_before: iso(now - 2 * HOUR),
+   stop_display_at: iso(now + HOUR), classification: {kind: 'AMOUNT', discount_value: 20000, discount_percentage: null,
+    max_value: null, minimum_spend: 0, all_categories: true, new_customer_only: false}});
+ }
+ return input;
+}
+const build = input => buildSnapshot(input, {now, allowFixtures: true});
+
+test('75 reviewed templates: every situation rotates through five distinct days', () => {
+ assert.deepEqual(COPY_BANK_STATS, {leadSituations: 10, leadTemplates: 50, tipSituations: 5, tipTemplates: 25});
+ for (const [group, bank] of Object.entries({...Object.fromEntries(Object.entries(LEAD_BANK).map(([k, v]) => ['lead:' + k, v])), ...TIP_BANK})) {
+  assert.equal(bank.length, 5);
+  const texts = Array.from({length: 5}, (_, i) => bank[copyVariant(now + i * 86400000, group)]);
+  assert.equal(new Set(texts).size, 5, group);
+ }
+ const at = hour => Date.parse(`2026-11-09T${String(hour).padStart(2, '0')}:00:00+07:00`);
+ for (const [hour, context] of [[0, 'lateNight'], [5, 'morning'], [11, 'noon'], [14, 'afternoon'], [18, 'evening'], [22, 'lateNight']]) {
+  assert.equal(situations(at(hour))[0], context);
+ }
+ assert.equal(situations(now)[1], 'weekend');
+ assert.equal(situations(at(12))[1], 'weekday');
+ assert.notEqual(copyVariant(Date.parse('2026-11-09T16:59:00Z'), 'day'), copyVariant(Date.parse('2026-11-09T17:00:00Z'), 'day'));
+});
+
+test('snapshot produces sourced 100/300/500K tips with exact item savings and no bare URLs', async () => {
+ const snapshot = build(await fixture()), tips = snapshot.copy.tips.filter(tip => tip.template === 'basket');
+ assert.ok(tips.length >= 3);
+ for (const amount of [100000, 300000, 500000]) {
+  const tip = tips.find(tip => tip.id === 'basket:shopee:' + amount);
+  assert.ok(tip);
+  assert.equal(tip.values.remaining, new Intl.NumberFormat('vi-VN').format(amount - 20000) + 'đ');
+  assert.match(tip.text, /chưa gồm phí vận chuyển/);
+  assert.ok(tip.sources.every(source => source.goPath.startsWith('/go/snapshot-') && source.checkedAt && source.label));
+ }
+ assert.ok(snapshot.copy.tips.some(tip => tip.template === 'deal'));
+ assert.ok(Object.keys(snapshot.copy.blockLeads).length);
+ assert.doesNotMatch(JSON.stringify(snapshot.copy), /https?:\/\//);
+ assert.equal(validateCopy(snapshot.copy, {snapshot, links: (await fixture()).links, now}), true);
+});
+
+test('missing, expired, future, prior-day or unverified data produces no public copy', async () => {
+ assert.deepEqual(buildSnapshot({}, {now}).copy, {tips: [], blockLeads: {}, generatedAt: iso(now)});
+ const input = await fixture();
+ input.links = [];
+ assert.deepEqual(build(input).copy, {tips: [], blockLeads: {}, generatedAt: iso(now)});
+ for (const patch of [{classification: null}, {not_before: iso(now + HOUR)}, {expires_at: iso(now)},
+  {classification: {kind: 'AMOUNT'}}, {payment_method: 'UNKNOWN'}, {scope: 'shop'}, {item_id: 'OTHER'}]) {
+  const changed = await fixture();
+  changed.feeds.coupons.records = changed.feeds.coupons.records.map(row => ({...row, ...patch}));
+  assert.equal(build(changed).copy.tips.filter(tip => tip.template === 'basket').length, 0);
+ }
+ const snapshot = build(await fixture());
+ const tomorrow = now + 24 * HOUR;
+ const next = generateCopy(await fixture(), {snapshot: {...snapshot, generatedAt: iso(tomorrow)}, now: tomorrow});
+ assert.equal(next.tips.length, 0);
+ assert.deepEqual(next.blockLeads, {});
+});
+
+test('shipping has a known cap/minimum and is never deducted from item price', async () => {
+ const input = await fixture();
+ for (const coupon of input.feeds.coupons.records) coupon.classification = {...coupon.classification, kind: 'FREESHIP', max_value: 15000, minimum_spend: 100000};
+ const snapshot = build(input), tips = snapshot.copy.tips.filter(tip => tip.template === 'freeship');
+ assert.ok(tips.length);
+ assert.ok(tips.every(tip => tip.values.cap === '15.000đ' && tip.values.minimum === '100.000đ'));
+ assert.equal(snapshot.copy.tips.filter(tip => tip.template === 'basket').length, 0);
+ for (const coupon of input.feeds.coupons.records) coupon.classification.max_value = null, coupon.classification.discount_value = null;
+ assert.equal(build(input).copy.tips.filter(tip => tip.template === 'freeship').length, 0);
+});
+
+test('V2-255 stacks only a sourced coupon and explicitly compatible payment offer', async () => {
+ const input = await fixture(), raw = input.catalog.records[0];
+ raw.sourceWalletOffers = sampleWallet(raw, {observedAt: raw.observed_at, reviewUntil: iso(now + HOUR)},
+  {starts_at: iso(now - HOUR), expires_at: iso(now + HOUR), paymentMethod: 'Ví thử nghiệm'});
+ let stack = build(input).copy.tips.find(tip => tip.template === 'stack');
+ assert.ok(stack);
+ assert.equal(stack.values.saving, '30.000đ');
+ assert.equal(stack.values.remaining, '70.000đ');
+ raw.sourceWalletOffers.offers[0].stackableWithCoupons = false;
+ assert.equal(build(input).copy.tips.filter(tip => tip.template === 'stack').length, 0);
+});
+
+test('11.11, 12.12 and Tết require current verified campaign evidence and tracked source', async () => {
+ for (const [event, context] of [['11.11', '11.11'], ['12.12', '12.12'], ['Tết', 'tet']]) {
+  const input = await fixture(), seed = input.saleCalendar.records[0].evidence;
+  input.saleCalendar = buildSaleCalendar({fixtureOnly: true,
+   events: [{id: 'test-sale', platform: seed.platform, event, title: 'Lịch ' + event}],
+   editorial: [{...seed, event, start: iso(now - HOUR), end: iso(now + HOUR)}]}, {now});
+  const snapshot = build(input), sale = snapshot.copy.tips.find(tip => tip.template === 'sale');
+  assert.ok(sale, event);
+  assert.ok(Object.values(snapshot.copy.blockLeads).some(lead => lead.template === 'lead:' + context));
+  input.saleCalendar.records[0].evidence.start = iso(now + HOUR);
+  // The existing snapshot gate also rejects a forged verified calendar.
+  assert.throws(() => build(input), /SALE_/);
+ }
+});
+
+test('copy-gate excludes forbidden speech; honesty-gate rejects text, source and clock mutations', async () => {
+ for (const value of ['Hoa hồng 5%', 'affiliate', 'HOA HONG', 'Chưa có nguồn', 'Thiếu dữ liệu', 'Không thể kiểm tra', 'Giá gốc 500K',
+  'Chỉ còn 2 mã', 'Sắp hết', 'Đếm ngược', 'Rẻ nhất', 'Đảm bảo 100%', '<b>giảm</b>', 'https://shopee.vn', 'hoa\u200bhồng']) assert.equal(copyGate(value), false, value);
+ const input = await fixture(), snapshot = build(input), entry = snapshot.copy.tips[0];
+ assert.equal(honestyGate(entry, {snapshot, now}), true);
+ for (const mutate of [tip => { tip.text += ' còn 1đ'; }, tip => { tip.sources[0].goPath = 'https://shopee.vn'; },
+  tip => { tip.checkedAt = iso(now + HOUR); }, tip => { tip.expiresAt = iso(now + 2 * HOUR); },
+  tip => { tip.sourceUrl = 'https://shopee.vn'; }, tip => { tip.sources[0].sourceUrl = 'https://shopee.vn'; },
+  tip => { tip.sources = [null]; },
+  tip => { tip.sources = []; }, tip => { tip.values.code = 'hoa hồng'; tip.text = renderCopy(tip.template, tip.variant, tip.values); }]) {
+  const changed = structuredClone(entry); mutate(changed);
+  assert.equal(honestyGate(changed, {snapshot, now}), false);
+ }
+ const poisoned = await fixture();
+ for (const coupon of poisoned.feeds.coupons.records) coupon.code = 'hoa hồng';
+ assert.equal(build(poisoned).copy.tips.filter(tip => tip.template === 'basket').length, 0);
+ assert.equal(validateSnapshot(snapshot, schema, {now, links: input.links, allowFixtures: true}).status, 'PASS');
+});
+
+test('read-time strips expired copy and fixtures', async () => {
+ const input = await fixture(), snapshot = build(input);
+ let current = currentSnapshot({...snapshot, fixtureOnly: false}, {links: input.links, now: now + HOUR});
+ assert.deepEqual(current.copy.tips, []);
+ assert.deepEqual(current.copy.blockLeads, {});
+ current = currentSnapshot(snapshot, {links: input.links, now});
+ assert.deepEqual(current.copy.tips, []);
+});
+
+test('optional Gemini adapter fails closed, preserves numbers, and needs a key', async () => {
+ const input = await fixture(), copy = build(input).copy;
+ let calls = 0;
+ const rewrite = async ({alternatives}) => { calls++; return alternatives[0]; };
+ assert.equal(await prepareCopyVariants(input, copy, {rewrite, apiKey: ''}), input);
+ assert.equal(calls, 0);
+ const prepared = await prepareCopyVariants(input, copy, {rewrite, apiKey: 'TEST_ONLY'});
+ assert.ok(calls > 0);
+ assert.ok(build(prepared).copy.tips.every(tip => tip.variant === 0));
+ for (const rewrite of [async () => 'Hoa hồng cao', async () => 'Chỉ 1đ, hết hạn tối nay', async () => { throw Error('OFFLINE'); }]) {
+  const changed = await prepareCopyVariants(input, copy, {rewrite, apiKey: 'TEST_ONLY'});
+  assert.deepEqual(build(changed).copy, copy);
+ }
+});
+
+test('feed workflow regenerates copy inside atomic snapshot and tests it before publication', async () => {
+ const workflow = await readFile('.github/workflows/feed-jobs.yml', 'utf8');
+ assert.match(workflow, /node --test tests\/copy-engine.test.mjs/);
+ for (const file of ['scripts/feed-jobs.mjs', 'scripts/cloud-feed-jobs.mjs']) assert.match(await readFile(file, 'utf8'), /await runBuildSnapshot/);
+ const directory = await mkdtemp(join(process.cwd(), '.tmp-copy-engine-'));
+ try {
+  const input = await fixture();
+  const outputFile = join(directory, 'snapshot.json'), routesFile = join(directory, 'routes.json');
+  await runBuildSnapshot({input, now, allowFixtures: true, outputFile, routesFile});
+  const snapshot = JSON.parse(await readFile(outputFile, 'utf8'));
+  const links = JSON.parse(await readFile(routesFile, 'utf8'));
+  assert.equal(validateSnapshot(snapshot, schema, {now, links, allowFixtures: true}).status, 'PASS');
+  assert.deepEqual(snapshot.copy, build(input).copy);
+ } finally { await rm(directory, {recursive: true, force: true}); }
+});

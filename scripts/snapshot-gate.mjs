@@ -55,6 +55,7 @@ export async function runSnapshotGate({snapshotFile = 'src/site-snapshot.json', 
  const expected = buildSnapshot(input, {now: Date.parse(data.generatedAt)});
  if (JSON.stringify(expected) !== JSON.stringify(data)) errors.push('SNAPSHOT_SOURCE_MISMATCH');
  const used = new Set(expected.shelves.flatMap(s => s.items.map(item => item.goPath)).filter(Boolean));
+ for (const entry of [...expected.copy.tips, ...Object.values(expected.copy.blockLeads)]) for (const source of entry.sources) used.add(source.goPath);
  if (JSON.stringify(snapshotRegistry(input.links ?? []).filter(link => used.has(link.goPath))) !== JSON.stringify(routes)) errors.push('SNAPSHOT_REGISTRY_MISMATCH');
  const script = html.match(/<script\b[^>]*\bsrc=["']([^"']+)["']/i)?.[1];
  if (!script || !/^[A-Za-z0-9_.-]+\.js$/.test(script)) errors.push('SCRIPT_INVALID');

@@ -42,7 +42,7 @@ jobs:
         if: env.FIXTURES == 'true'
         run: node scripts/cloud-feed-jobs.mjs --fixtures
       - name: Snapshot regression gates before publication
-        run: node --test tests/site-snapshot.test.mjs tests/cloud-feed-jobs.test.mjs
+        run: node --test tests/copy-engine.test.mjs tests/site-snapshot.test.mjs tests/cloud-feed-jobs.test.mjs
       - name: Collect, gate interface and sources, then publish atomic snapshot to D1
         if: env.FIXTURES != 'true'
         env:

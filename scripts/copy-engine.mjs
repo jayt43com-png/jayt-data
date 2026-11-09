@@ -1,0 +1,162 @@
+import {readFile, writeFile} from 'node:fs/promises';
+import {pathToFileURL} from 'node:url';
+import {templateBank, renderCopy, COPY_BANK_STATS} from '../lib/copy-bank.mjs';
+import {copyGate, honestyGate, validateCopy} from '../lib/copy-gate.mjs';
+import {sourceTime} from '../lib/data-window.mjs';
+import {platformKey} from '../lib/fair-ranking.mjs';
+import {selectorInput} from './deal-selector.mjs';
+import {listPriceEvidence, observedPrice} from '../lib/list-price-evidence.mjs';
+import {bestCouponForBasket} from '../lib/coupon-benefits.mjs';
+import {calculateFinalPrice} from '../lib/final-price.mjs';
+import {validateSaleHonesty} from '../lib/sale-calendar.mjs';
+import {entertainmentAction} from '../lib/entertainment-links.mjs';
+import {snapshotRegistry} from '../lib/site-snapshot.mjs';
+
+const HOUR = 3600000, DAY = 24 * HOUR;
+const day = now => new Date(now + 7 * HOUR).toISOString().slice(0, 10);
+const money = value => new Intl.NumberFormat('vi-VN').format(value) + 'đ';
+const labels = {shopee: 'Shopee', tiktokshop: 'TikTok Shop', lazada: 'Lazada', tiki: 'Tiki', cellphones: 'CellphoneS'};
+const rows = value => Array.isArray(value) ? value : value?.records ?? [];
+const integer = value => Number.isSafeInteger(value) && value >= 0;
+const ref = (shelfId, item) => ({shelfId, itemId: item.id, ...item.source});
+const sameDay = (value, now) => Number.isFinite(sourceTime(value)) && sourceTime(value) <= now && day(sourceTime(value)) === day(now);
+export function situations(now) {
+ const local = new Date(now + 7 * HOUR), hour = local.getUTCHours();
+ return [hour < 5 || hour >= 22 ? 'lateNight' : hour < 11 ? 'morning' : hour < 14 ? 'noon' : hour < 18 ? 'afternoon' : 'evening',
+  [0, 6].includes(local.getUTCDay()) ? 'weekend' : 'weekday'];
+}
+export function copyVariant(now, key, count = 5) {
+ const offset = [...key].reduce((sum, char) => sum + char.codePointAt(0), 0);
+ return (Math.floor((now + 7 * HOUR) / DAY) + offset) % count;
+}
+
+// Source URLs stay in the private input/registry. Public copy references only
+// captured /go paths, and cannot promote a structurally wrapped link to verified.
+export function generateCopy(input, {snapshot, coupons = rows(input.feeds?.coupons), now = Date.now()} = {}) {
+ if (!snapshot || !Number.isFinite(now)) throw Error('COPY_INPUT_INVALID');
+ const result = {tips: [], blockLeads: {}, generatedAt: snapshot.generatedAt};
+ const links = snapshotRegistry(input.links ?? []), contexts = situations(now);
+ const all = snapshot.shelves.flatMap(shelf => shelf.items.map(item => ({shelfId: shelf.id, item})));
+ const today = all.filter(({item}) => item.status === 'AVAILABLE' && sameDay(item.source.checkedAt, now));
+ const endOfHour = Math.floor(now / HOUR) * HOUR + HOUR;
+ const emit = (id, template, values, sources, expiresAt = endOfHour) => {
+  const bank = templateBank(template), choice = input.copyVariants?.[id];
+  const variant = Number.isInteger(choice) && choice >= 0 && choice < bank.length ? choice : copyVariant(now, id, bank.length);
+  const entry = {id, template, variant, values, text: renderCopy(template, variant, values), sources,
+   checkedAt: new Date(Math.min(...sources.map(source => sourceTime(source.checkedAt)))).toISOString(),
+   expiresAt: new Date(Math.min(endOfHour, expiresAt)).toISOString()};
+  return honestyGate(entry, {snapshot, links, now}) ? entry : null;
+ };
+ const addTip = (...args) => { const tip = emit(...args); if (tip) result.tips.push(tip); };
+ // Universal baskets deliberately exclude product/shop/category/payment/new-user
+ // restrictions. V2-255 supplies exact item/payment combinations below instead.
+ const usable = coupons.flatMap(coupon => {
+  const match = today.find(({shelfId, item}) => shelfId === 'vouchers-' + platformKey(coupon) &&
+   item.id === platformKey(coupon) + ':' + coupon.id && item.code === coupon.code &&
+   sourceTime(item.source.checkedAt) === sourceTime(coupon.observed_at));
+  const c = coupon.classification;
+  if (!match || !c || !copyGate(coupon.code) || !integer(c.minimum_spend) || c.new_customer_only !== false ||
+      c.all_categories !== true || coupon.scope !== 'toan_san' || coupon.item_id != null || coupon.product_url || coupon.payment_method ||
+      !(sourceTime(coupon.not_before ?? coupon.starts_at) <= now && sourceTime(coupon.expires_at) > now && sourceTime(coupon.stop_display_at) > now)) return [];
+  return [{coupon, source: ref(match.shelfId, match.item), end: Math.min(sourceTime(match.item.expiresAt), sourceTime(coupon.stop_display_at), sourceTime(coupon.expires_at))}];
+ });
+ for (const platform of Object.keys(labels)) for (const amount of [100000, 300000, 500000]) {
+  const candidates = usable.filter(row => platformKey(row.coupon) === platform && ['AMOUNT', 'PERCENT'].includes(row.coupon.classification.kind) &&
+   (row.coupon.classification.kind === 'AMOUNT' ? integer(row.coupon.classification.discount_value) :
+    integer(row.coupon.classification.discount_percentage) && row.coupon.classification.discount_percentage <= 100 && integer(row.coupon.classification.max_value)));
+  const best = bestCouponForBasket({amount, coupons: candidates.map(row => row.coupon), now}, platform);
+  const selected = candidates.find(row => row.coupon === best.coupon);
+  if (selected) addTip('basket:' + platform + ':' + amount, 'basket', {basket: money(amount), platform: labels[platform],
+   code: best.coupon.code, saving: money(best.discount_vnd), remaining: money(amount - best.discount_vnd)}, [selected.source], selected.end);
+ }
+ for (const row of usable.filter(row => row.coupon.classification.kind === 'FREESHIP')) {
+  const c = row.coupon.classification, cap = c.max_value ?? c.discount_value;
+  if (integer(cap) && cap > 0) addTip('freeship:' + platformKey(row.coupon) + ':' + row.coupon.id, 'freeship', {
+   code: row.coupon.code, platform: labels[platformKey(row.coupon)], cap: money(cap), minimum: money(c.minimum_spend)}, [row.source], row.end);
+ }
+ const catalog = input.catalog ? selectorInput(input.catalog) : {records: []};
+ const deals = today.filter(row => row.shelfId === 'deals').flatMap(row => {
+  const raw = catalog.records.find(item => row.item.id === platformKey(item) + ':' + item.id &&
+   sourceTime(item.observed_at ?? item.observedAt) === sourceTime(row.item.source.checkedAt));
+  if (!raw) return [];
+  const listing = listPriceEvidence(raw, {...catalog, now}).strikePrice, price = observedPrice(raw);
+  return listing && price ? [{...row, raw, price, listing, ratio: (listing - price) / listing}] : [];
+ }).sort((a, b) => b.ratio - a.ratio || a.item.id.localeCompare(b.item.id));
+ if (deals[0]) {
+  const best = deals[0];
+  addTip('deal:deepest', 'deal', {title: best.item.title, percent: String(Math.floor(best.ratio * 10000) / 100), price: money(best.price)},
+   [ref(best.shelfId, best.item)], sourceTime(best.item.expiresAt));
+ }
+ for (const row of today.filter(row => row.shelfId === 'deals')) {
+  const raw = catalog.records.find(item => row.item.id === platformKey(item) + ':' + item.id &&
+   sourceTime(item.observed_at ?? item.observedAt) === sourceTime(row.item.source.checkedAt));
+  if (!raw || ![100000, 300000, 500000].includes(observedPrice(raw)) || !sameDay(raw.sourceWalletOffers?.observedAt, now)) continue;
+  for (const paymentMethod of new Set((raw.sourceWalletOffers.offers ?? []).map(offer => offer.paymentMethod).filter(Boolean))) {
+   const price = calculateFinalPrice(raw, {coupons, paymentMethod, now});
+   const coupon = price.steps.find(step => step.kind === 'COUPON'), payment = price.steps.find(step => step.kind === 'PAYMENT');
+   const matched = coupon && today.find(({shelfId, item}) => shelfId === 'vouchers-' + row.item.platform && item.code === coupon.code &&
+    item.id === row.item.platform + ':' + coupon.id);
+   if (!matched || !payment || !copyGate(paymentMethod)) continue;
+   addTip('stack:' + row.item.id + ':' + paymentMethod, 'stack', {basket: money(price.price), code: coupon.code, payment: paymentMethod,
+    saving: money(price.couponDiscount + price.paymentDiscount), remaining: money(price.finalPrice)},
+    [ref(row.shelfId, row.item), ref(matched.shelfId, matched.item)],
+    Math.min(sourceTime(row.item.expiresAt), sourceTime(matched.item.expiresAt), sourceTime(coupon.expiresAt), sourceTime(payment.expiresAt)));
+  }
+ }
+ const events = [];
+ if (input.saleCalendar) {
+  // Expired calendars contribute nothing; malformed evidence never becomes copy.
+  const active = input.saleCalendar.records?.filter(row => row.status === 'verified' && sourceTime(row.start) <= now && sourceTime(row.end) > now) ?? [];
+  for (const row of active) {
+   try { validateSaleHonesty({...input.saleCalendar, records: [row], studio: {events: []}}, {now}); } catch { continue; }
+   if (!sameDay(row.verified_at, now) || !copyGate(row.event)) continue;
+   const action = entertainmentAction(row.evidence.source_url, {links, now, fixtureOnly: snapshot.fixtureOnly});
+   if (!action.href) continue;
+   const source = {shelfId: 'sale-calendar', itemId: row.id, label: new URL(row.evidence.source_url).hostname,
+    checkedAt: row.verified_at, goPath: action.href, event: row.event, startsAt: row.start, expiresAt: row.end};
+   const context = /11[./]11/.test(row.event) ? '11.11' : /12[./]12/.test(row.event) ? '12.12' : /tết/iu.test(row.event) ? 'tet' : null;
+   events.push({row, source, context});
+   addTip('sale:' + row.id, 'sale', {event: row.event, platform: labels[row.platform]}, [source], sourceTime(row.end));
+  }
+ }
+ for (const [index, shelf] of snapshot.shelves.entries()) {
+  const item = shelf.items.find(item => item.status === 'AVAILABLE' && sameDay(item.source.checkedAt, now));
+  if (!item) continue;
+  const event = events.find(event => event.context && item.platform === event.row.platform);
+  const context = event?.context ?? contexts[index % contexts.length];
+  const entry = emit('lead:' + shelf.id, 'lead:' + context, {block: shelf.title, ...(event ? {event: event.row.event} : {})},
+   [ref(shelf.id, item), ...(event ? [event.source] : [])], Math.min(sourceTime(item.expiresAt), event ? sourceTime(event.row.end) : Infinity));
+  if (entry) result.blockLeads[shelf.id] = entry;
+ }
+ if (!validateCopy(result, {snapshot, links, now})) throw Error('COPY_GATE_FAILED');
+ return result;
+}
+
+// Optional Gemini adapter, supplied by the caller. No built-in HTTP transport.
+// Rewrites may choose only reviewed variants with identical factual slots. Store
+// choices in the private input so the publication gate can reproduce the result.
+export async function prepareCopyVariants(input, copy, {rewrite, apiKey = process.env.GEMINI_API_KEY} = {}) {
+ if (!apiKey || typeof rewrite !== 'function') return input;
+ const choices = {...input.copyVariants};
+ for (const entry of [...copy.tips, ...Object.values(copy.blockLeads)]) {
+  try {
+   const text = await rewrite({provider: 'gemini', apiKey, text: entry.text, values: {...entry.values},
+    alternatives: templateBank(entry.template).map((_, variant) => renderCopy(entry.template, variant, entry.values))});
+   const variant = templateBank(entry.template).findIndex((_, variant) => renderCopy(entry.template, variant, entry.values) === text);
+   if (copyGate(text) && variant >= 0) choices[entry.id] = variant;
+  } catch { /* Keep the reviewed template when the optional adapter fails. */ }
+ }
+ return {...input, copyVariants: choices};
+}
+
+if (process.argv[1] && import.meta.url === pathToFileURL(process.argv[1]).href) {
+ try {
+  const args = process.argv.slice(2);
+  if (args.length !== 4 || args[0] !== '--input' || args[2] !== '--output' || args[1] === args[3]) throw Error('COPY_ARGUMENT_INVALID');
+  const input = JSON.parse(await readFile(args[1], 'utf8'));
+  const {buildSnapshot} = await import('./build-snapshot.mjs');
+  const snapshot = buildSnapshot(input);
+  await writeFile(args[3], JSON.stringify(snapshot.copy, null, 1) + '\n');
+  console.log('copy-gate PASS; honesty-gate PASS;', JSON.stringify(COPY_BANK_STATS));
+ } catch { console.error('COPY_ENGINE_FAILED'); process.exitCode = 1; }
+}

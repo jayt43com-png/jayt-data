@@ -8,9 +8,39 @@
   "schema": {"const": "site-snapshot-v1"},
   "generatedAt": {"type": "string", "format": "date-time"},
   "fixtureOnly": {"type": "boolean"},
+  "copy": {"$ref": "#/$defs/copy"},
   "shelves": {"type": "array", "minItems": 14, "items": {"$ref": "#/$defs/shelf"}}
  },
  "$defs": {
+  "copy": {
+   "type": "object", "additionalProperties": false, "required": ["tips", "blockLeads", "generatedAt"],
+   "properties": {
+    "generatedAt": {"type": "string", "format": "date-time"},
+    "tips": {"type": "array", "items": {"$ref": "#/$defs/copyEntry"}},
+    "blockLeads": {"type": "object"}
+   }
+  },
+  "copyEntry": {
+   "type": "object", "additionalProperties": false,
+   "required": ["id", "template", "variant", "values", "text", "sources", "checkedAt", "expiresAt"],
+   "properties": {
+    "id": {"$ref": "#/$defs/text"}, "template": {"$ref": "#/$defs/text"},
+    "variant": {"type": "number", "enum": [0, 1, 2, 3, 4]}, "values": {"type": "object"},
+    "text": {"$ref": "#/$defs/text"},
+    "checkedAt": {"type": "string", "format": "date-time"}, "expiresAt": {"type": "string", "format": "date-time"},
+    "sources": {"type": "array", "minItems": 1, "items": {"$ref": "#/$defs/copySource"}}
+   }
+  },
+  "copySource": {
+   "type": "object", "additionalProperties": false,
+   "required": ["shelfId", "itemId", "label", "checkedAt", "goPath"],
+   "properties": {
+    "shelfId": {"$ref": "#/$defs/text"}, "itemId": {"$ref": "#/$defs/text"}, "label": {"$ref": "#/$defs/text"},
+    "checkedAt": {"type": "string", "format": "date-time"},
+    "goPath": {"type": "string", "pattern": "^/go/snapshot-[A-Za-z0-9_-]+$"},
+    "event": {"$ref": "#/$defs/text"}, "startsAt": {"type": "string", "format": "date-time"}, "expiresAt": {"type": "string", "format": "date-time"}
+   }
+  },
   "text": {"type": "string", "minLength": 1, "pattern": "^(?!.*(?:[<>]|https?://|javascript:|data:))[\\s\\S]+$"},
   "nullableText": {"anyOf": [{"type": "null"}, {"$ref": "#/$defs/text"}]},
   "goPath": {"anyOf": [{"type": "null"}, {"type": "string", "pattern": "^/go/snapshot-[A-Za-z0-9_-]+$"}]},
