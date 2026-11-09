@@ -34,6 +34,14 @@ jobs:
       - uses: actions/setup-node@v4
         with:
           node-version: '24'
+      # FABLE_E #5: a live run needs its secrets; say which one is empty at the FIRST step instead of failing deep inside a job.
+      - name: Required variables present (names only)
+        if: env.FIXTURES != 'true'
+        env:
+          ACCESSTRADE_API_TOKEN: ${{ secrets.ACCESSTRADE_API_TOKEN }}
+          CLOUDFLARE_API_TOKEN: ${{ secrets.CLOUDFLARE_API_TOKEN }}
+          CLOUDFLARE_ACCOUNT_ID: ${{ secrets.CLOUDFLARE_ACCOUNT_ID }}
+        run: node scripts/check-env-manifest.mjs feed-jobs
       - name: Restore counters and delta state
         if: env.FIXTURES != 'true'
         uses: actions/cache/restore@v4
