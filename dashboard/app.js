@@ -56,11 +56,21 @@
   root.appendChild(card('Bấm /go và hoa hồng ước tính', [
    ['Ngày báo cáo', show(d.go.day)],
    ['Lượt bấm /go', show(d.go.clicks)],
+   ['Bấm hôm nay', show(d.go.todayClicks)],
+   ['Lượt xem hôm nay', show(d.go.views)],
+   ['Bấm trên lượt xem', d.go.clicksPerView == null ? 'chưa có dữ liệu' : (d.go.clicksPerView * 100).toFixed(1) + '%'],
+   ['Số đo cập nhật', when(d.go.checkedAt)],
+   ['Bắt đầu đo', when(d.go.startedAt)],
+   ['Cách đo', 'Lượt đã lọc bot cơ bản; không phải số người duy nhất'],
    ['Chờ duyệt', o ? group(o.pending) : 'chưa có dữ liệu'],
    ['Đã duyệt', o ? group(o.approved) : 'chưa có dữ liệu'],
    ['Đã hủy', o ? group(o.cancelled) : 'chưa có dữ liệu'],
    ['Lưu ý', 'Hoa hồng ước tính, chưa phải tiền đã nhận']]));
+  root.appendChild(card('Bấm hôm nay theo sàn', Object.keys(d.go.byPlatform || {}).map(function (k) { return [NAMES[k] || k, show(d.go.byPlatform[k])]; })));
+  root.appendChild(card('Món được bấm hôm nay', (d.topClicks || []).length ? d.topClicks.map(function (item) { return [item.title, show(item.clicks)]; }) : [['Chưa có món được ghi nhận trong bản chụp hiện tại', '']]));
 
+  var us = d.unstick;
+  root.appendChild(card('Tự gỡ kẹt hôm nay', us ? [['Đã mở lại', show(us.reopened, ' việc')], ['Đã xong sau khi gỡ', show(us.resolved, ' việc'), 'ok'], ['Hoãn (HOLD) cần người', show(us.held, ' việc'), us.held ? 'bad' : 'ok'], ['Cập nhật', when(us.updatedAt)]] : [['Chưa có dữ liệu', '']]));
   root.appendChild(card('Cổng G3 đến G8', d.gates.map(function (g) { return [g.id, label(g.status), tone(g.status)]; })));
  }
 

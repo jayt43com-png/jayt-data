@@ -5,7 +5,7 @@ name: JayT dashboard publish
 # jayt-ops must sit behind Cloudflare Access (owner email only); see state/V2-273.report.md.
 on:
   workflow_run:
-    workflows: ['JayT feed jobs', 'JayT daily report']
+    workflows: ['JayT feed jobs', 'JayT daily report', 'JayT anonymous traffic']
     types: [completed]
   workflow_dispatch:
     inputs:
@@ -52,8 +52,10 @@ jobs:
           mkdir -p state/ops/dl
           feed=$(gh run list --workflow feed-jobs.yml --event schedule --limit 1 --json databaseId --jq '.[0].databaseId // empty')
           report=$(gh run list --workflow daily-report.yml --status success --limit 1 --json databaseId --jq '.[0].databaseId // empty')
+          traffic=$(gh run list --workflow traffic-daily.yml --status success --limit 1 --json databaseId --jq '.[0].databaseId // empty')
           [ -n "$feed" ] && gh run download "$feed" --dir state/ops/dl/feed || echo "no feed artifact yet"
           [ -n "$report" ] && gh run download "$report" --dir state/ops/dl/report || echo "no daily report yet"
+          [ -n "$traffic" ] && gh run download "$traffic" --name traffic-snapshot --dir state/ops/dl/traffic || echo "no traffic snapshot yet"
           true
       - name: Build dashboard (missing sources stay "chưa có dữ liệu")
         if: env.FIXTURES != 'true'

@@ -12,6 +12,7 @@ on:
       - 'wrangler.toml'
       - 'wrangler.health.toml'
       - 'schema.health.sql'
+      - 'migrations/v2-292-traffic.sql'
       - 'scripts/deploy-check.mjs'
       - 'scripts/post-deploy-check.mjs'
       - '.github/workflows/deploy-workers.yml'
@@ -84,6 +85,8 @@ jobs:
           node-version: '24'
       - name: Apply health table (idempotent CREATE TABLE IF NOT EXISTS)
         run: npx --yes wrangler@${WRANGLER_VERSION} d1 execute jayt-data --remote --config wrangler.health.toml --file schema.health.sql
+      - name: Apply anonymous counters (idempotent, rollback by TRAFFIC_DISABLED=1 or traffic_control.enabled=0)
+        run: npx --yes wrangler@${WRANGLER_VERSION} d1 execute jayt-data --remote --config wrangler.toml --file migrations/v2-292-traffic.sql
       - name: Deploy jayt-data
         run: npx --yes wrangler@${WRANGLER_VERSION} deploy --config wrangler.toml
       - name: Deploy jayt-health

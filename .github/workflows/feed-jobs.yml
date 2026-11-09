@@ -38,9 +38,20 @@ jobs:
         if: env.FIXTURES != 'true'
         uses: actions/cache/restore@v4
         with:
-          path: state/cloud
-          key: jayt-cloud-v1-${{ github.run_id }}-${{ github.run_attempt }}
-          restore-keys: jayt-cloud-v1-
+          path: |
+            state/cloud
+            state/price-history
+          key: jayt-cloud-v2-${{ github.run_id }}-${{ github.run_attempt }}
+          restore-keys: |
+            jayt-cloud-v2-
+            jayt-cloud-v1-
+      - name: Restore last accepted anonymous traffic (stale data is ignored by selector)
+        if: env.FIXTURES != 'true'
+        uses: actions/cache/restore@v4
+        with:
+          path: state/out/traffic-snapshot.json*
+          key: jayt-traffic-feed-${{ github.run_id }}
+          restore-keys: jayt-traffic-
       - name: Restore last accepted image inventory and credits
         if: env.FIXTURES != 'true'
         run: |
@@ -79,6 +90,8 @@ jobs:
         run: node --test tests/assistant-and-combo-generator.test.mjs
       - name: Snapshot regression gates before publication
         run: node --test tests/copy-engine.test.mjs tests/site-snapshot.test.mjs tests/cloud-feed-jobs.test.mjs tests/danang-live.test.mjs tests/sale-calendar.test.mjs tests/price-decisions.test.mjs tests/rolling-sale-journey.test.mjs tests/sale-source.test.mjs
+      - name: Price integrity, bait variants and affiliate truth gates (offline)
+        run: node --test tests/price-integrity-auditor.test.mjs tests/deal-selector.test.mjs tests/truth-and-affiliate-guard.test.mjs
       - name: Da Nang V2-249 sources, V2-259 ledger and V2-260 showtimes (every 2 hours)
         run: |
           if [ "$FIXTURES" = "true" ]; then
@@ -110,8 +123,10 @@ jobs:
         if: always() && env.FIXTURES != 'true'
         uses: actions/cache/save@v4
         with:
-          path: state/cloud
-          key: jayt-cloud-v1-${{ github.run_id }}-${{ github.run_attempt }}
+          path: |
+            state/cloud
+            state/price-history
+          key: jayt-cloud-v2-${{ github.run_id }}-${{ github.run_attempt }}
       - name: Snapshot contract and interface gates (offline)
         if: always()
         run: |
