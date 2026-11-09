@@ -83,6 +83,25 @@ test('travel duplicates require the same source listing, route and nonempty cond
  }
 });
 
+test('travel descriptions remain distinct even when explicit terms match', () => {
+ for (const name of ['Vé xe Vexere', 'Vé xe Ve Xe Re', 'Đặt phòng Agoda']) {
+  const ticket = {name, salePrice: 100000, product_url: 'https://example.invalid/TESTONLY-ticket',
+   terms: 'Điều kiện giả lập: không hoàn vé.', description: 'Tuyến giả lập: Đà Nẵng → Huế.'};
+  assert.equal(semanticDuplicate(ticket, {...ticket}), true);
+  for (const description of ['Tuyến giả lập: Đà Nẵng → Hội An.', 'Điều kiện giả lập: chỉ dùng thứ ba.', '', undefined]) {
+   const other = {...ticket, description};
+   assert.equal(semanticDuplicate(ticket, other), false);
+   assert.equal(semanticDuplicate(other, ticket), false);
+   const result = catalogHygiene([ticket, other], {diversity: false});
+   assert.deepEqual(result.records, [ticket, other]);
+   assert.equal(result.counts.duplicates, 0);
+  }
+  const descriptionOnly = {...ticket, terms: undefined};
+  assert.equal(semanticDuplicate(descriptionOnly, {...descriptionOnly}), true);
+  assert.equal(semanticDuplicate(ticket, {...ticket, description: '  ' + ticket.description.normalize('NFD') + '\n'}), true);
+ }
+});
+
 test('connector subtypes still share the cable cap inferred from titles', async () => {
  const input = await catalogHygieneSample();
  const connectors = ['USB-C', 'Lightning', 'Micro USB'];
