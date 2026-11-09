@@ -239,8 +239,10 @@ export async function runDealSelector({inputFile = 'preview-commerce-catalog.jso
    contractFixture: {fixtureOnly: true, publication: checked.publication, generatedAt: checked.generatedAt,
     inputCount: checked.metrics.inputCount, honestyGate: checked.honestyGate}};
  }
+ const normalized = input === undefined ? null : selectorInput(input);
+ const needsRealCatalog = result.status === 'NEEDS_DATA' || normalized?.fixtureOnly || normalized?.records.some(fixture);
  const status = {item: 'V2-267', status: 'DONE', scope: 'OFFLINE_SELECTOR_AND_CONTRACT', generatedAt: result.generatedAt,
-  realCatalog: {status: result.status === 'NEEDS_DATA' ? 'NEEDS_DATA' : 'MEASURED_OFFLINE', inputFile,
+  realCatalog: {status: needsRealCatalog ? 'NEEDS_DATA' : 'MEASURED_OFFLINE', inputFile,
    metrics: result.metrics, honestyGate: result.honestyGate},
   contract: 'config/deal-selector-input.schema.json', fixture: 'fixtures/deal-selector.sample.mjs',
   assumption: 'GIẢ ĐỊNH: các feed dùng đầu ra job đã chuẩn hóa; fixture chỉ kiểm hợp đồng, không thay catalog thật.',

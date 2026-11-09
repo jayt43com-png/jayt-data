@@ -180,11 +180,25 @@ test('CLI runner marks missing real catalog as unmeasured and never overwrites i
   const actual = await runDealSelector({inputFile, outputFile, reportFile, now});
   assert.equal(actual.metrics.deep30Count, 0);
   assert.equal(actual.ranking.length, 0);
-  assert.equal(JSON.parse(await readFile(statusFile, 'utf8')).realCatalog.status, 'MEASURED_OFFLINE');
+  assert.equal(JSON.parse(await readFile(statusFile, 'utf8')).realCatalog.status, 'NEEDS_DATA');
   assert.equal(JSON.parse(await readFile(statusFile, 'utf8')).contractFixture, null);
   await assert.rejects(runDealSelector({inputFile, outputFile, reportFile, statusFile: inputFile, now}), /DEAL_OUTPUT_PATH_COLLISION/);
   await assert.rejects(runDealSelector({inputFile, outputFile: inputFile, reportFile, now}), /DEAL_OUTPUT_PATH_COLLISION/);
   assert.equal(JSON.parse(await readFile(inputFile, 'utf8')).records.length, 75);
+  for (const fixtureInput of [
+   {publication: 'HELD_FIXTURE', records: []},
+   {batches: [{fixtureOnly: true, records: [{...seed, fixtureOnly: false}]}]},
+   [seed]
+  ]) {
+   await writeFile(inputFile, JSON.stringify(fixtureInput));
+   const held = await runDealSelector({inputFile, outputFile, reportFile, now});
+   assert.equal(held.ranking.length, 0);
+   assert.equal(held.honestyGate.status, 'PASS');
+   assert.equal(JSON.parse(await readFile(statusFile, 'utf8')).realCatalog.status, 'NEEDS_DATA');
+  }
+  await writeFile(inputFile, JSON.stringify({records: []}));
+  await runDealSelector({inputFile, outputFile, reportFile, now});
+  assert.equal(JSON.parse(await readFile(statusFile, 'utf8')).realCatalog.status, 'MEASURED_OFFLINE');
   await writeFile(inputFile, '{invalid');
   await assert.rejects(runDealSelector({inputFile, outputFile, reportFile, now}), SyntaxError);
  } finally { await rm(folder, {recursive: true, force: true}); }
