@@ -79,6 +79,16 @@ test('two open venues are interleaved; closing hours are reevaluated on read wit
  assert.equal(snapshot.swipeDecks.coverage.status, 'READY');
  assert.equal(snapshot.swipeDecks.dailyQuickSwipe.filter(row => row.kind === 'venue').length, 2);
  assert.deepEqual(validateSnapshot(snapshot, schema, options(input)).errors, []);
+ for (const card of pool(snapshot)) {
+  assert.ok(card.threeSecondSummary.every(entry => Date.parse(card.expiresAt) <= Date.parse(entry.expiresAt)));
+  if (card.kind === 'venue') assert.equal(card.expiresAt, '2026-11-07T05:00:00.000Z');
+ }
+ const shortHours = structuredClone(snapshot);
+ const hoursExpiry = new Date(now + 600000).toISOString();
+ for (const shelf of shortHours.shelves) for (const item of shelf.items)
+  if (item.openingHours) item.openingHours.expiresAt = hoursExpiry;
+ const shortDeck = packageSwipeDecks(shortHours, options(input));
+ assert.ok(shortDeck.dailyQuickSwipe.filter(card => card.kind === 'venue').every(card => card.expiresAt === hoursExpiry));
  const afterClosing = packageSwipeDecks(snapshot, {links: input.links, now: now + 3600000});
  assert.ok(afterClosing.dailyQuickSwipe.every(row => row.kind === 'product'));
  assert.ok(afterClosing.coverage.missingReasons.includes('OPEN_VENUES_BELOW_2'));
