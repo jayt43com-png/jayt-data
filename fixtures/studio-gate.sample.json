@@ -1,0 +1,16 @@
+{
+  "fixtureOnly": true,
+  "assumption": "GIẢ ĐỊNH: kết quả mô phỏng hợp đồng; không phải số đo của trang demo hay Studio thật.",
+  "pages": [
+    {
+      "url": "http://127.0.0.1:4173/snapshot-render-demo.html",
+      "vitals": {"lcpMs": 1600, "cls": 0.02, "lcpElement": "main > h1", "shifts": []},
+      "issues": []
+    },
+    {
+      "url": "http://127.0.0.1:4173/snapshot-render-demo.html?fixture=contrast",
+      "vitals": {"lcpMs": 2600, "cls": 0.12, "lcpElement": "main > h1", "shifts": []},
+      "issues": [{"id": "color-contrast", "impact": "serious", "target": ["#status"], "message": "GIẢ ĐỊNH: lỗi tương phản để kiểm chứng cổng chặn."}]
+    }
+  ]
+}

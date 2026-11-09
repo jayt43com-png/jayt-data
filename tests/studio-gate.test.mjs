@@ -1,0 +1,135 @@
+import test from 'node:test';
+import assert from 'node:assert/strict';
+import {readFile} from 'node:fs/promises';
+import {runInNewContext} from 'node:vm';
+import {assessPage, auditPage, observeVitals, pageUrls, runGate, printReport, validateConfig} from '../qa/studio-gate.mjs';
+import {main} from '../qa/smoke.mjs';
+import {lintWorkflow} from '../scripts/lint-workflows.mjs';
+
+const config = JSON.parse(await readFile(new URL('../config/studio-gate.json', import.meta.url), 'utf8'));
+const fixture = JSON.parse(await readFile(new URL('../fixtures/studio-gate.sample.json', import.meta.url), 'utf8'));
+const pass = fixture.pages[0];
+
+test('policy enforces strict budgets including their exact boundaries', () => {
+ validateConfig(config);
+ assert.equal(config.viewport.width, 375);
+ assert.equal(config.thresholds.touchPx, 44);
+ for (const [key, limit] of [['lcpMs', 2500], ['cls', 0.1]]) {
+  assert.equal(assessPage({...pass, vitals: {...pass.vitals, [key]: limit}}, config, true).status, 'FAIL');
+ }
+ assert.equal(assessPage(pass, config).status, 'PASS');
+ assert.equal(assessPage(fixture.pages[1], config, true).status, 'FAIL');
+ assert.throws(() => validateConfig({...config, observeMs: 0}), /INVALID_GATE_CONFIG/);
+ assert.throws(() => validateConfig({...config, blockImpacts: []}), /INVALID_GATE_CONFIG/);
+});
+
+test('allow-minor cannot waive critical, serious, unknown, or missing metrics', () => {
+ for (const impact of ['critical', 'serious', null, 'unknown']) {
+  assert.equal(assessPage({...pass, issues: [{id: 'test', impact}]}, config, true).status, 'FAIL');
+ }
+ for (const impact of ['minor', 'moderate']) {
+  const sample = {...pass, issues: [{id: 'test', impact}]};
+  assert.equal(assessPage(sample, config).status, 'FAIL');
+  assert.equal(assessPage(sample, config, true).status, 'WARN');
+ }
+ for (const vitals of [null, {lcpMs: NaN, cls: null}]) {
+  assert.equal(assessPage({...pass, vitals}, config, true).status, 'FAIL');
+ }
+});
+
+test('preview URL contract rejects missing URLs, credentials and external page lists', async () => {
+ assert.deepEqual(pageUrls('https://preview.example', ['/']), ['https://preview.example/']);
+ for (const url of ['file:///tmp/index.html', 'https://user:secret@preview.example']) {
+  assert.throws(() => pageUrls(url, ['/']), /INVALID_PREVIEW_URL/);
+ }
+ assert.throws(() => pageUrls('https://preview.example', ['https://elsewhere.example/']), /PAGE_OUTSIDE_PREVIEW/);
+ await assert.rejects(() => main([], {}), /NEEDS_DATA/);
+ await assert.rejects(() => main(['--fake'], {}), /Cách chạy/);
+});
+
+test('each page reports separately, continues after errors, closes browser and cannot false-pass', async () => {
+ let closed = false, calls = 0;
+ const report = await runGate({baseUrl: 'https://preview.example', config,
+  tools: {chromium: {launch: async () => ({close: async () => { closed = true; }})}},
+  audit: async (_browser, url) => {
+   if (++calls === 1) throw Error('HTTP_404');
+   return {...fixture.pages[1], url};
+  }});
+ assert.equal(calls, 2);
+ assert.equal(closed, true);
+ assert.equal(report.status, 'FAIL');
+ const lines = [];
+ printReport(report, line => lines.push(line));
+ assert.ok(lines.some(line => line.includes('HTTP_404')));
+ assert.ok(lines.some(line => line.includes('#status')));
+ assert.ok(lines.some(line => line.includes('lcp-budget')));
+ assert.ok(lines.some(line => line.includes('cls-budget')));
+ assert.equal(lines.at(-1), 'STUDIO_GATE FAIL');
+});
+
+test('browser adapter applies cold 4G and CPU before navigation, measures before axe, closes context', async () => {
+ const events = [];
+ const page = {
+  addInitScript: async () => events.push(['observer']),
+  goto: async () => { events.push(['navigate']); return {ok: () => true}; },
+  url: () => pass.url,
+  waitForTimeout: async ms => events.push(['observe', ms]),
+  evaluate: async (fn) => {
+   if (typeof fn === 'string') { events.push(['axe']); return; }
+   if (fn.name === 'smallTargets') return [];
+   if (fn.toString().includes('window.axe.run')) return {violations: [], incomplete: []};
+   events.push(['vitals']);
+   return {...pass.vitals, supported: ['largest-contentful-paint', 'layout-shift']};
+  }
+ };
+ const browser = {newContext: async options => {
+  events.push(['context', options]);
+  return {newPage: async () => page, newCDPSession: async () => ({send: async (...args) => events.push(args)}),
+   close: async () => events.push(['close'])};
+ }};
+ await auditPage(browser, pass.url, config, '/* fixture axe source */');
+ const index = name => events.findIndex(event => event[0] === name);
+ assert.ok(index('Network.setCacheDisabled') < index('navigate'));
+ assert.ok(index('Network.emulateNetworkConditions') < index('navigate'));
+ assert.ok(index('Emulation.setCPUThrottlingRate') < index('navigate'));
+ assert.ok(index('observer') < index('navigate'));
+ assert.ok(index('vitals') < index('axe'));
+ assert.equal(events[index('Network.emulateNetworkConditions')][1].downloadThroughput, 200000);
+ assert.equal(events.at(-1)[0], 'close');
+});
+
+test('CI and deploy-preview contracts use the smoke gate without installing dependencies', async () => {
+ const ci = await readFile('.github/workflows/ci-v2-272.yml', 'utf8');
+ const deploy = await readFile('.github/workflows/deploy-preview.yml', 'utf8');
+ assert.deepEqual(lintWorkflow('ci-v2-272.yml', ci), []);
+ assert.deepEqual(lintWorkflow('deploy-preview.yml', deploy), []);
+ assert.match(ci, /node --test tests\/studio-gate.test.mjs/);
+ assert.match(deploy, /deployment_status:/);
+ assert.match(deploy, /workflow_call:/);
+ assert.match(deploy, /node qa\/smoke.mjs/);
+ assert.doesNotMatch(deploy, /continue-on-error|npm install|npx/);
+ assert.equal(fixture.fixtureOnly, true);
+});
+
+test('vitals use the largest CLS session, ignore user input and retain latest LCP', () => {
+ const callbacks = {}, window = {};
+ class Observer {
+  static supportedEntryTypes = ['largest-contentful-paint', 'layout-shift'];
+  constructor(callback) { this.callback = callback; }
+  observe({type, buffered}) { assert.equal(buffered, true); callbacks[type] = this.callback; }
+ }
+ runInNewContext('(' + observeVitals.toString() + ')()', {
+  PerformanceObserver: Observer, window, CSS: {escape: text => text}
+ });
+ const deliver = (type, entries) => callbacks[type]({getEntries: () => entries});
+ deliver('largest-contentful-paint', [{startTime: 800}, {startTime: 1700, element: {id: 'hero'}}]);
+ deliver('layout-shift', [
+  {startTime: 100, value: 0.03}, {startTime: 600, value: 0.04},
+  {startTime: 700, value: 0.9, hadRecentInput: true},
+  {startTime: 2100, value: 0.05}, {startTime: 2600, value: 0.01}
+ ]);
+ assert.equal(window.__jaytVitals.cls, 0.07);
+ assert.equal(window.__jaytVitals.shifts.length, 4);
+ assert.equal(window.__jaytVitals.lcpMs, 1700);
+ assert.equal(window.__jaytVitals.lcpElement, '#hero');
+});
