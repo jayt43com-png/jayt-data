@@ -6,6 +6,7 @@ import {sourceTime} from '../lib/data-window.mjs';
 const json = (body, status = 200) => new Response(JSON.stringify(body), {status, headers: {
  'Content-Type': 'application/json; charset=utf-8', 'Cache-Control': 'no-store', 'X-Content-Type-Options': 'nosniff'}});
 export const RESOLVER_READ = 'SELECT payload FROM resolver_links WHERE id = ? AND expires_at > ? LIMIT 1';
+const RESOLVER_WRITE = 'INSERT INTO resolver_links (id, expires_at, payload) VALUES (?, ?, ?) ON CONFLICT(id) DO UPDATE SET expires_at = excluded.expires_at, payload = excluded.payload WHERE excluded.expires_at >= resolver_links.expires_at';
 
 export async function resolverFetch(request, env = {}, {now = Date.now(), fetchImpl = fetch, fixtureOnly = false, linkCache = globalThis.caches?.default} = {}) {
  const url = new URL(request.url), go = /^\/go\/resolve-([a-f0-9]{40})$/.exec(url.pathname);
@@ -23,10 +24,10 @@ export async function resolverFetch(request, env = {}, {now = Date.now(), fetchI
   const db = env.JAYT_DATA_DB;
   if (go) {
    const cached = await linkCache?.match(new URL('/_resolver/' + go[1], url.origin).href);
-   const binding = cached ? await cached.json() : null;
-   // Keep previously issued D1 links working; customer requests never write D1.
+   const stored = cached ? await cached.json() : null;
+   const binding = stored && sourceTime(stored.expiresAt) > now ? stored : null;
+   // A shared binding survives edge eviction and requests from another region.
    const row = binding ? null : await db.prepare(RESOLVER_READ).bind(go[1], new Date(now).toISOString()).first();
-   if (binding && !(sourceTime(binding.expiresAt) > now)) return json({error: 'LINK_EXPIRED'}, 410);
    if (!binding && !row) return json({error: 'LINK_EXPIRED'}, 410);
    const entry = binding?.entry ?? JSON.parse(row.payload);
    if (!entertainmentAction(entry.destination_url, {links: [entry], now, fixtureOnly}).href) return json({error: 'LINK_UNVERIFIED'}, 410);
@@ -60,7 +61,10 @@ export async function resolverFetch(request, env = {}, {now = Date.now(), fetchI
   const goPath = '/go/resolve-' + id, entry = {...result.entry, goPath};
   const expiresAt = new Date(Math.min(now + 3600000, sourceTime(entry.redirect_report.checked_at) + 7 * 86400000)).toISOString();
   if (controller.signal.aborted) return json({error: 'RESOLVE_TIMEOUT'}, 504);
-  // Edge-only, short-lived bindings: no schema changes or writes on the serving path.
+  // Persist before returning the action; edge cache is only an acceleration.
+  const saved = await db.prepare(RESOLVER_WRITE).bind(id, expiresAt, JSON.stringify(entry)).run();
+  if (saved?.success === false) return json({error: 'LINK_STORE_UNAVAILABLE'}, 503);
+  if (controller.signal.aborted) return json({error: 'RESOLVE_TIMEOUT'}, 504);
   await linkCache.put(new URL('/_resolver/' + id, url.origin).href, new Response(JSON.stringify({entry, expiresAt}),
    {headers: {'Content-Type': 'application/json', 'Cache-Control': 'public, max-age=' + Math.max(1, Math.floor((sourceTime(expiresAt) - now) / 1000))}}));
   return json({schema: 'jayt-link-result-v1', status: result.status, platform: result.product.platform, itemId: result.product.itemId, shopId: result.product.shopId,

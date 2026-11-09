@@ -26,7 +26,7 @@ async function database(sample) {
  return {sql, prepare(query) {
   let params = []; const statement = sql.prepare(query);
   return {bind(...args) { params = args; return this; }, async first() { return statement.get(...params) ?? null; },
-   async run() { throw Error('CUSTOMER_D1_WRITE_FORBIDDEN'); }};
+   async run() { return statement.run(...params); }};
  }};
 }
 const request = value => new Request('https://jayt.local/studio-api/resolve?url=' + encodeURIComponent(value));
@@ -183,6 +183,7 @@ test('Lazada catalog prices and product-bound coupons require the exact variant'
 
 test('25 links / five platforms: tracked /go, one primary and two backups within 1500ms', async () => {
  const sample = resolverSample(), db = await database(sample);
+ const issued = new Set();
  try {
   assert.equal(sample.cases.length, 25);
   for (const row of sample.cases) {
@@ -193,6 +194,7 @@ test('25 links / five platforms: tracked /go, one primary and two backups within
    assert.ok(performance.now() - start <= 1500);
    assert.equal(result.platform, row.platform); assert.ok(result.itemId);
    assert.match(result.goPath, /^\/go\/resolve-[a-f0-9]{40}$/);
+   issued.add(result.goPath);
    assert.ok(result.primaryCoupon, row.input); assert.equal(result.backupCoupons.length, 2);
    assert.equal(result.couponStatus, 'READY'); assert.ok(copyGate(result.message));
    assert.equal(result.status, 'READY');
@@ -208,9 +210,13 @@ test('25 links / five platforms: tracked /go, one primary and two backups within
    const stored = (await (await sample.linkCache.match('https://jayt.local/_resolver/' + result.goPath.slice('/go/resolve-'.length))).json()).entry;
    assert.equal(go.headers.get('Location'), stored.aff_link);
    assert.ok(redirectResultPass(stored.redirect_report.results[0], row.platform));
+   const cold = await resolverFetch(new Request('https://jayt.local' + result.goPath),
+    {JAYT_DATA_DB: db}, {...options(sample), linkCache: null});
+   assert.equal(cold.status, 302);
+   assert.equal(cold.headers.get('Location'), stored.aff_link);
   }
   assert.equal(sample.calls.some(call => call.options.redirect !== 'manual' || call.options.credentials !== 'omit'), false);
-  assert.equal(db.sql.prepare('SELECT COUNT(*) n FROM resolver_links').get().n, 0);
+  assert.equal(db.sql.prepare('SELECT COUNT(*) n FROM resolver_links').get().n, issued.size);
  } finally { db.sql.close(); }
 });
 
@@ -422,10 +428,13 @@ test('links expire and tampered ownership never redirects', async () => {
   binding.entry.aff_link = 'https://evil.test';
   await sample.linkCache.put(key, new Response(JSON.stringify(binding)));
   assert.equal((await resolverFetch(go, {JAYT_DATA_DB: db}, options(sample))).status, 410);
+  sample.linkCache.entries.clear();
+  db.sql.prepare('UPDATE resolver_links SET payload = ?').run(JSON.stringify(binding.entry));
+  assert.equal((await resolverFetch(go, {JAYT_DATA_DB: db}, options(sample))).status, 410);
  } finally { db.sql.close(); }
 });
 
-test('cached GET/HEAD need zero D1 reads; evicted links retain legacy read-only support', async () => {
+test('cached GET/HEAD need zero D1 reads; shared bindings survive eviction and another region until expiry', async () => {
  const sample = resolverSample(), db = await database(sample);
  try {
   const result = await (await resolverFetch(request(sample.products.tiki), {JAYT_DATA_DB: db}, options(sample))).json();
@@ -441,11 +450,19 @@ test('cached GET/HEAD need zero D1 reads; evicted links retain legacy read-only 
   }
   sample.linkCache.entries.clear();
   const go = new Request('https://jayt.local' + result.goPath);
-  assert.equal((await resolverFetch(go, {JAYT_DATA_DB: db}, options(sample))).status, 410);
-  // Simulate a link issued by the previous deployment, not a customer-path write.
-  db.sql.prepare('INSERT INTO resolver_links VALUES (?, ?, ?)').run(result.goPath.slice('/go/resolve-'.length),
-   binding.expiresAt, JSON.stringify(binding.entry));
-  assert.equal((await resolverFetch(go, {JAYT_DATA_DB: db}, options(sample))).status, 302);
+  const stored = db.sql.prepare('SELECT * FROM resolver_links WHERE id = ?').get(result.goPath.slice('/go/resolve-'.length));
+  assert.equal(stored?.expires_at, result.expiresAt);
+  for (const linkCache of [sample.linkCache, {async match() { return undefined; }}, null]) {
+   for (const method of ['GET', 'HEAD']) {
+    const response = await resolverFetch(new Request(go, {method}), {JAYT_DATA_DB: db},
+     {...options(sample), linkCache, now: Date.parse(result.expiresAt) - 1});
+    assert.equal(response.status, 302);
+    assert.equal(response.headers.get('Location'), binding.entry.aff_link);
+    assert.equal(await response.text(), '');
+   }
+  }
+  assert.equal((await resolverFetch(go, {JAYT_DATA_DB: db},
+   {...options(sample), now: Date.parse(result.expiresAt)})).status, 410);
  } finally { db.sql.close(); }
 });
 
@@ -456,6 +473,24 @@ test('missing edge cache never fetches or writes a new binding', async () => {
   assert.equal(response.status, 503);
   assert.equal(sample.calls.length, 0);
   assert.equal(db.sql.prepare('SELECT COUNT(*) n FROM resolver_links').get().n, 0);
+ } finally { db.sql.close(); }
+});
+
+test('failed shared persistence never returns an edge-only purchase link', async () => {
+ const sample = resolverSample(), db = await database(sample);
+ try {
+  for (const fail of [() => { throw Error('LINK_STORE_UNAVAILABLE'); }, () => ({success: false})]) {
+   const unavailable = {prepare(query) {
+    const statement = db.prepare(query);
+    if (query.startsWith('INSERT INTO resolver_links')) statement.run = async () => fail();
+    return statement;
+   }};
+   const response = await resolverFetch(request(sample.products.tiki), {JAYT_DATA_DB: unavailable}, options(sample));
+   assert.notEqual(response.status, 200);
+   assert.equal((await response.json()).goPath, undefined);
+   assert.equal(sample.linkCache.entries.size, 0);
+   assert.equal(db.sql.prepare('SELECT COUNT(*) n FROM resolver_links').get().n, 0);
+  }
  } finally { db.sql.close(); }
 });
 
