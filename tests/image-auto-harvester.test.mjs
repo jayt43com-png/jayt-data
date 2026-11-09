@@ -90,6 +90,30 @@ test('fixture writes separate credits and inventory; live missing sources does n
  assert.equal(credits.fixtureOnly, true);
  await assert.rejects(readFile(join(root, 'IMAGE_REGISTRY.json')), {code: 'ENOENT'});
  assert.equal((await runImageHarvester({root, now})).status, 'NEEDS_DATA');
+ const status = JSON.parse(await readFile(join(root, 'state/V2-277.status.json')));
+ assert.equal(status.reason, 'IMAGE_SOURCE_LEDGER_MISSING');
+ assert.equal(status.checked, 0);
+ assert.ok(status.needs_data.length > 0);
+ assert.match(status.assumption, /GIẢ ĐỊNH/);
+}));
+test('empty source-ledger contract records NEEDS_DATA without touching accepted inventory or calling network', async () => temp(async root => {
+ await mkdir(join(root, 'state/inbox'), {recursive: true});
+ await mkdir(join(root, 'state/out'), {recursive: true});
+ const input = {schema: 'jayt-image-harvest-v1', fixtureOnly: false, items: []};
+ await writeFile(join(root, 'state/inbox/image-auto-harvester.json'), JSON.stringify(input));
+ await writeFile(join(root, 'IMAGE_REGISTRY.json'), JSON.stringify(registry));
+ await writeFile(join(root, 'state/out/photo-credits.json'), 'accepted credits');
+ const result = await runImageHarvester({root, now});
+ assert.equal(result.status, 'NEEDS_DATA');
+ assert.equal(result.reason, 'IMAGE_SOURCE_LEDGER_EMPTY');
+ assert.equal(await readFile(join(root, 'IMAGE_REGISTRY.json'), 'utf8'), JSON.stringify(registry));
+ assert.equal(await readFile(join(root, 'state/out/photo-credits.json'), 'utf8'), 'accepted credits');
+ const status = JSON.parse(await readFile(join(root, 'state/V2-277.status.json')));
+ assert.equal(status.status, 'NEEDS_DATA');
+ assert.equal(status.rollback, true);
+ await runImageHarvester({root, fixture: true, now});
+ assert.equal(await readFile(join(root, 'state/V2-277.status.json'), 'utf8'), JSON.stringify(status, null, 1) + '\n');
+ assert.equal(JSON.parse(await readFile(join(root, 'state/cloud-fixtures/images/V2-277.status.json'))).status, 'READY_OFFLINE');
 }));
 test('host-shaped mock writes state/out credits separately and the accepted inventory feeds snapshot only', async () => temp(async root => {
  const now = snapshotNow;
@@ -110,6 +134,19 @@ test('host-shaped mock writes state/out credits separately and the accepted inve
  const held = buildSnapshot({...sample, imageHarvest: input, imageRegistry: accepted}, {now, allowFixtures: true});
  assert.notEqual(held.shelves.find(s => s.id === 'danang-events').items[0].image, accepted.images[0].imageUrl);
 }));
+test('pending campaign review is recorded as a data dependency and cannot publish fixture rights', async () => temp(async root => {
+ const input = imageFixture(now);
+ input.items = [input.items[2]];
+ input.items[0].rights = {status: 'PENDING'};
+ const result = await harvestImages(input, options);
+ assert.equal(result.gate.status, 'HELD');
+ assert.ok(result.failures.some(failure => failure.reason === 'IMAGE_CAMPAIGN_RIGHTS_REQUIRED'));
+ await mkdir(join(root, 'state/inbox'), {recursive: true});
+ // An explicit fixture ledger must never enter the live inventory, even with valid pixels.
+ await writeFile(join(root, 'state/inbox/image-auto-harvester.json'), JSON.stringify(input));
+ await assert.rejects(runImageHarvester({root, now}), /IMAGE_FIXTURE_FORBIDDEN/);
+ await assert.rejects(readFile(join(root, 'IMAGE_REGISTRY.json')), {code: 'ENOENT'});
+}));
 test('Openverse exact identity and license metadata produce a bounded photograph candidate', async () => {
  const id = '12345678-1234-1234-1234-123456789abc';
  const candidates = await discoverImages({id: 'event', kind: 'event', openverseId: id, allowedImageHosts: ['images.example.org']},
@@ -128,6 +165,9 @@ test('HELD batch keeps both previous outputs; write failure restores both files'
  await mkdir(join(root, 'state/inbox'), {recursive: true});
  await writeFile(join(root, 'state/inbox/image-auto-harvester.json'), JSON.stringify({schema: 'jayt-image-harvest-v1', items: [{id: 'missing', kind: 'event'}]}));
  assert.equal((await runImageHarvester({root, now})).status, 'HELD');
+ const status = JSON.parse(await readFile(join(root, 'state/V2-277.status.json')));
+ assert.deepEqual(status.acquisitionFailures, []);
+ assert.equal(status.failures[0].reason, 'IMAGE_RECORD_MISSING_OR_DUPLICATE');
  assert.equal(await readFile(a, 'utf8'), JSON.stringify(registry));
  assert.equal(await readFile(b, 'utf8'), 'old credits');
  let count = 0;

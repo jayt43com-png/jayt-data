@@ -149,9 +149,27 @@ export async function writeImageBundle(entries, {write = writeFile, move = renam
  } finally { for (const file of staged) await rm(file, {force: true}); }
 }
 export async function runImageHarvester({root = '.', inputFile = 'state/inbox/image-auto-harvester.json', fixture = false, transport, discover, decoder, now = Date.now()} = {}) {
+ const finish = async result => {
+  // Operational state is separate from the accepted inventory and never grants rights.
+  const statusFile = join(root, fixture ? 'state/cloud-fixtures/images/V2-277.status.json' : 'state/V2-277.status.json');
+  await writeImageBundle([[statusFile, {
+   item: 'V2-277', implementation: 'DONE', ...result, checkedAt: new Date(now).toISOString(),
+   scope: fixture ? '120 diagnostic placements only; not real-photo or public-URL acceptance.' : 'Source-ledger acquisition, rights gate, atomic registry and separate credits; no UI changes.',
+   assumption: 'GIẢ ĐỊNH: nguồn thật được nạp theo config/image-auto-harvester.schema.json; quyền chiến dịch do người có thẩm quyền rà, không tự phê duyệt.',
+   needs_data: result.status === 'READY' ? [] : [
+    'Sổ nguồn ảnh thật đúng id snapshot: Commons File hoặc Openverse id đã đối chiếu chủ thể; sách/deal từ Product Feed chính thức.',
+    'Bằng chứng quyền ảnh từng chiến dịch: APPROVED, campaignId, reviewedBy, reviewedAt, expiresAt, evidenceUrl.',
+    'Kiểm trên host: HTTP 200, bytes ảnh ít nhất 300px, giấy phép và affiliate tới trang đích có tracking.'
+   ]
+  }]]);
+  return result;
+ };
  const input = fixture ? (await import('../fixtures/image-auto-harvester.sample.mjs')).imageFixture(now) : await optionalJson(join(root, inputFile));
- if (!input) return {status: 'NEEDS_DATA', reason: 'IMAGE_SOURCE_LEDGER_MISSING'};
+ if (!input) return finish({status: 'NEEDS_DATA', reason: 'IMAGE_SOURCE_LEDGER_MISSING', checked: 0, rollback: true});
  if (!fixture && input.fixtureOnly === true) throw Error('IMAGE_FIXTURE_FORBIDDEN');
+ if (input.schema === 'jayt-image-harvest-v1' && Array.isArray(input.items) && !input.items.length) {
+  return finish({status: 'NEEDS_DATA', reason: 'IMAGE_SOURCE_LEDGER_EMPTY', checked: 0, rollback: true});
+ }
  const registryFile = join(root, fixture ? 'state/cloud-fixtures/images/IMAGE_REGISTRY.json' : 'IMAGE_REGISTRY.json');
  const registry = (fixture ? null : await optionalJson(join(root, 'state/cloud/images/IMAGE_REGISTRY.json'))) ??
   await optionalJson(registryFile) ?? {schema: 'jayt-image-registry-v1', images: []};
@@ -161,13 +179,14 @@ export async function runImageHarvester({root = '.', inputFile = 'state/inbox/im
   discover = fixtureTools.fixtureDiscover;
  }
  const result = await harvestImages(input, {registry, transport, discover, decoder, now});
- if (result.gate.status !== 'PASS') return {status: 'HELD', checked: result.gate.checked, failures: result.gate.failures, rollback: true};
+ if (result.gate.status !== 'PASS') return finish({status: 'HELD', checked: result.gate.checked,
+  failures: result.gate.failures, acquisitionFailures: result.failures, rollback: true});
  const entries = [[registryFile, result.registry],
   [join(root, fixture ? 'state/cloud-fixtures/images/photo-credits.json' : 'state/out/photo-credits.json'), result.credits]];
  if (!fixture) entries.push([join(root, 'state/cloud/images/IMAGE_REGISTRY.json'), result.registry],
   [join(root, 'state/cloud/images/photo-credits.json'), result.credits]);
  await writeImageBundle(entries);
- return {status: fixture ? 'READY_OFFLINE' : 'READY', checked: result.gate.checked, fixtureOnly: fixture};
+ return finish({status: fixture ? 'READY_OFFLINE' : 'READY', checked: result.gate.checked, fixtureOnly: fixture});
 }
 if (process.argv[1] && import.meta.url === pathToFileURL(process.argv[1]).href) {
  try {

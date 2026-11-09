@@ -1,0 +1,16 @@
+{
+ "item": "V2-277",
+ "implementation": "DONE",
+ "status": "NEEDS_DATA",
+ "reason": "IMAGE_SOURCE_LEDGER_EMPTY",
+ "checked": 0,
+ "rollback": true,
+ "checkedAt": "2026-11-09T09:26:02.797Z",
+ "scope": "Source-ledger acquisition, rights gate, atomic registry and separate credits; no UI changes.",
+ "assumption": "GIẢ ĐỊNH: nguồn thật được nạp theo config/image-auto-harvester.schema.json; quyền chiến dịch do người có thẩm quyền rà, không tự phê duyệt.",
+ "needs_data": [
+  "Sổ nguồn ảnh thật đúng id snapshot: Commons File hoặc Openverse id đã đối chiếu chủ thể; sách/deal từ Product Feed chính thức.",
+  "Bằng chứng quyền ảnh từng chiến dịch: APPROVED, campaignId, reviewedBy, reviewedAt, expiresAt, evidenceUrl.",
+  "Kiểm trên host: HTTP 200, bytes ảnh ít nhất 300px, giấy phép và affiliate tới trang đích có tracking."
+ ]
+}

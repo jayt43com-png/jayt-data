@@ -106,6 +106,7 @@ jobs:
             state/cloud-fixtures/
             state/out/danang-live-feed.json
             state/V2-276.status.json
+            state/V2-277.status.json
             state/out/photo-credits.json
             IMAGE_REGISTRY.json
           if-no-files-found: warn

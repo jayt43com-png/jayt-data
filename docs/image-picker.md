@@ -115,6 +115,20 @@ ngoại tuyến; sổ và credits nằm riêng tại `state/cloud-fixtures/image
 120 ảnh chụp thật hay đã kiểm URL công khai. Cần sổ nguồn thật và quyền chiến
 dịch để nghiệm thu ảnh production; job không tạo các bằng chứng đó.
 
+Hợp đồng sổ nguồn nằm ở `config/image-auto-harvester.schema.json`; `product`
+tham chiếu schema Product Feed hiện có. GIẢ ĐỊNH: bên cung cấp nguồn nạp các
+id đúng snapshot vào `state/inbox/image-auto-harvester.json`. Sổ khởi tạo rỗng
+là trạng thái chờ dữ liệu thật, không phải 120 mục đã có ảnh. Quyền `PENDING`
+không qua cổng; chỉ khai `APPROVED` sau khi có bằng chứng rà điều khoản thật.
+Không tự sinh tác giả, giấy phép, nguồn hay tên người duyệt để lấp dữ liệu.
+
+Mỗi lần chạy live tự ghi `state/V2-277.status.json`: `NEEDS_DATA` khi thiếu/rỗng
+sổ, `HELD` kèm nguyên nhân thu thập/cổng kiểm khi batch chưa đạt, `READY` khi
+đã ghi bundle. `needs_data` liệt kê phần cần nguồn thật và quyền chiến dịch.
+GitHub Actions giữ tệp trạng thái trong artifact. Fixture ghi trạng thái riêng
+ở `state/cloud-fixtures/images/V2-277.status.json`, không đổi trạng thái live
+hoặc `state/out/photo-credits.json`. Không có kiểm mạng trong lần xây này.
+
 Phạm vi mã cục bộ M1..M4 đã kiểm; các phần nghiệm thu cần dữ liệu thật được ghi
 `NEEDS_DATA` trong `state/V2-261.status.json`, Tổng Điều Hành nạp sau. Fixture luôn
 giữ riêng khỏi `IMAGE_REGISTRY.json`; không biến các hình kiểm thử thành ảnh feed.

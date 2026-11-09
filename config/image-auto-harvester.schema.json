@@ -1,0 +1,214 @@
+{
+ "$schema": "https://json-schema.org/draft/2020-12/schema",
+ "title": "GI? ??NH: h?p ??ng s? ngu?n ?nh JayT, kh?ng ph?i b?ng ch?ng ?? c?p quy?n",
+ "type": "object",
+ "required": [
+  "schema",
+  "fixtureOnly",
+  "items"
+ ],
+ "properties": {
+  "schema": {
+   "const": "jayt-image-harvest-v1"
+  },
+  "fixtureOnly": {
+   "type": "boolean"
+  },
+  "items": {
+   "type": "array",
+   "maxItems": 2000,
+   "description": "M? id duy nh?t, tr?ng snapshot. M?ng r?ng tr? NEEDS_DATA v? gi? b?n ?? ch?p nh?n.",
+   "items": {
+    "$ref": "#/$defs/item"
+   }
+  }
+ },
+ "$defs": {
+  "https": {
+   "type": "string",
+   "format": "uri",
+   "pattern": "^https://"
+  },
+  "date": {
+   "type": "string",
+   "format": "date-time"
+  },
+  "rights": {
+   "type": "object",
+   "required": [
+    "status"
+   ],
+   "properties": {
+    "status": {
+     "enum": [
+      "PENDING",
+      "APPROVED"
+     ]
+    },
+    "campaignId": {
+     "type": "string",
+     "minLength": 1
+    },
+    "reviewedBy": {
+     "type": "string",
+     "minLength": 1
+    },
+    "reviewedAt": {
+     "$ref": "#/$defs/date"
+    },
+    "expiresAt": {
+     "$ref": "#/$defs/date"
+    },
+    "evidenceUrl": {
+     "$ref": "#/$defs/https",
+     "description": "B?ng ch?ng ?i?u kho?n ?nh ?? r?; kh?ng d?ng link ho?c ng??i duy?t gi?."
+    }
+   },
+   "allOf": [
+    {
+     "if": {
+      "properties": {
+       "status": {
+        "const": "APPROVED"
+       }
+      }
+     },
+     "then": {
+      "required": [
+       "campaignId",
+       "reviewedBy",
+       "reviewedAt",
+       "expiresAt",
+       "evidenceUrl"
+      ]
+     }
+    }
+   ]
+  },
+  "item": {
+   "type": "object",
+   "required": [
+    "id",
+    "kind"
+   ],
+   "properties": {
+    "id": {
+     "type": "string",
+     "pattern": "^[a-zA-Z0-9_:.-]{1,180}$"
+    },
+    "kind": {
+     "enum": [
+      "restaurant",
+      "cafe",
+      "book",
+      "event",
+      "deal"
+     ]
+    },
+    "commonsTitle": {
+     "type": "string",
+     "minLength": 1,
+     "description": "T?n File ?? ??i chi?u ??ng qu?n/s? ki?n; kh?ng t?m ?nh m?n ?n t??ng t?."
+    },
+    "openverseId": {
+     "type": "string",
+     "pattern": "^[a-fA-F0-9-]{36}$"
+    },
+    "allowedImageHosts": {
+     "type": "array",
+     "minItems": 1,
+     "uniqueItems": true,
+     "items": {
+      "type": "string",
+      "minLength": 1
+     }
+    },
+    "product": {
+     "$ref": "product-images.schema.json#/$defs/product"
+    },
+    "rights": {
+     "$ref": "#/$defs/rights"
+    }
+   },
+   "oneOf": [
+    {
+     "required": [
+      "product",
+      "rights"
+     ],
+     "not": {
+      "anyOf": [
+       {
+        "required": [
+         "commonsTitle"
+        ]
+       },
+       {
+        "required": [
+         "openverseId"
+        ]
+       }
+      ]
+     }
+    },
+    {
+     "required": [
+      "commonsTitle"
+     ],
+     "properties": {
+      "kind": {
+       "enum": [
+        "restaurant",
+        "cafe",
+        "event"
+       ]
+      }
+     },
+     "not": {
+      "anyOf": [
+       {
+        "required": [
+         "product"
+        ]
+       },
+       {
+        "required": [
+         "openverseId"
+        ]
+       }
+      ]
+     }
+    },
+    {
+     "required": [
+      "openverseId",
+      "allowedImageHosts"
+     ],
+     "properties": {
+      "kind": {
+       "enum": [
+        "restaurant",
+        "cafe",
+        "event"
+       ]
+      }
+     },
+     "not": {
+      "anyOf": [
+       {
+        "required": [
+         "product"
+        ]
+       },
+       {
+        "required": [
+         "commonsTitle"
+        ]
+       }
+      ]
+     }
+    }
+   ]
+  }
+ }
+}
