@@ -309,6 +309,47 @@ test('live selector with published reference rows and no eligible deals needs da
  } finally { sim.close(); }
 }));
 
+test('live feed uses optional Gemini and retains reproducible copy choices without persisting the key', async () => {
+ for (const apiKey of ['', 'offline-gemini-275']) await workspace(async root => {
+  const catalogSchema = await readFile(new URL('../migrations/v2-49-pdp-and-indexes.sql', import.meta.url), 'utf8');
+  const sim = new D1Sim({schema: schema + catalogSchema, limits: {restSingleEnvelope: false}});
+  let calls = 0;
+  try {
+   const updated = new Date().toISOString().slice(0, 10).split('-').reverse().join('-');
+   const rows = dealRows(10).map(row => ({...row, update_time: updated}));
+   const result = await runLive({root, env: {ACCESSTRADE_API_TOKEN: 'fixture-at', CLOUDFLARE_API_TOKEN: 'fixture-cf',
+    CLOUDFLARE_ACCOUNT_ID: env.CLOUDFLARE_ACCOUNT_ID, GEMINI_API_KEY: apiKey},
+    fetchImpl: async (url, request) => {
+     const parsed = new URL(url);
+     if (parsed.hostname === 'generativelanguage.googleapis.com') {
+      calls++;
+      assert.equal(request.headers['x-goog-api-key'], apiKey);
+      const prompt = JSON.parse(request.body).contents[0].parts[0].text;
+      const alternatives = JSON.parse(prompt.slice(prompt.indexOf('\n') + 1));
+      return new Response(JSON.stringify({candidates: [{content: {parts: [{text: alternatives[0]}]}}]}));
+     }
+     if (parsed.hostname === 'api.cloudflare.com') return sim.fetch(url, request);
+     if (parsed.hostname === 'api.accesstrade.vn' && parsed.searchParams.get('domain') === 'cellphones.com.vn') return new Response(JSON.stringify({data: rows}), {headers: {'content-type': 'application/json'}});
+     if (parsed.hostname === 'go.isclix.com') return new Response(null, {status: 302,
+      headers: {location: parsed.searchParams.get('url') + '?af_siteid=' + publisherId}});
+     if (parsed.hostname === 'cellphones.com.vn') return new Response('<title>Fixture product</title>', {headers: {'content-type': 'text/html'}});
+     return new Response('', {status: 403});
+    }});
+   assert.equal(result.jobs['deal-cellphones'].status, 'PUBLISHED', await readFile(join(root, 'results/deal-cellphones.json'), 'utf8'));
+   const stored = JSON.parse(sim.db.prepare(SNAPSHOT_READ).get().payload);
+   const entries = [...stored.snapshot.copy.tips, ...Object.values(stored.snapshot.copy.blockLeads)];
+   assert.ok(entries.length > 0);
+   assert.equal(calls > 0, Boolean(apiKey));
+   if (apiKey) assert.ok(entries.every(entry => entry.variant === 0));
+   const cached = JSON.parse(await readFile(join(root, 'snapshot-input.json'), 'utf8'));
+   assert.deepEqual(cached, stored.input);
+   assert.deepEqual(buildSnapshot(cached, {now: Date.parse(stored.snapshot.generatedAt)}), stored.snapshot);
+   assert.ok(!apiKey || !JSON.stringify(stored).includes(apiKey));
+   assert.ok(!apiKey || !(await readFile(join(root, 'jobs.log'), 'utf8')).includes(apiKey));
+  } finally { sim.close(); }
+ });
+});
+
 test('live wiring on simulated forbidden APIs runs seven jobs, holds safely and never leaks the three secrets', async () => workspace(async root => {
  const fakeEnv = {['ACCESSTRADE_API_TOKEN']: 'offline-at-268', CLOUDFLARE_API_TOKEN: 'offline-cf-268', CLOUDFLARE_ACCOUNT_ID: 'a'.repeat(32)};
  const before = (await readdir('.')).filter(name => name.startsWith('.tmp-cloud-private-'));
@@ -337,17 +378,17 @@ test('live wiring on simulated forbidden APIs runs seven jobs, holds safely and 
  }
 }));
 
-test('workflow keeps seven jobs on Ubuntu, dispatch, two-hour cron, secrets and always artifacts', async () => {
+test('workflow keeps seven jobs on Ubuntu, dispatch, hourly cron, optional Gemini secret and always artifacts', async () => {
  const yaml = await readFile(new URL('../.github/workflows/feed-jobs.yml', import.meta.url), 'utf8');
- assert.match(yaml, /cron: '17 \*\/2 \* \* \*'/);
+ assert.match(yaml, /cron: '0 \* \* \* \*'/);
  assert.match(yaml, /workflow_dispatch:/); assert.match(yaml, /runs-on: ubuntu-latest/);
  assert.match(yaml, /cancel-in-progress: false/); assert.match(yaml, /if: always\(\)/);
  assert.deepEqual([...yaml.matchAll(/secrets\.([A-Z_]+)/g)].map(match => match[1]).sort(),
-  ['ACCESSTRADE_API_TOKEN', 'CLOUDFLARE_ACCOUNT_ID', 'CLOUDFLARE_API_TOKEN']);
+  ['ACCESSTRADE_API_TOKEN', 'CLOUDFLARE_ACCOUNT_ID', 'CLOUDFLARE_API_TOKEN', 'GEMINI_API_KEY']);
  assert.match(yaml, /actions\/cache\/restore@v4/); assert.match(yaml, /actions\/cache\/save@v4/);
  assert.match(yaml, /actions\/upload-artifact@v4/);
  assert.ok(!yaml.includes('npm install') && !yaml.includes('git push'));
  assert.match(yaml, /--snapshot state\/cloud\/site-snapshot\.json --routes state\/cloud\/snapshot-routes\.json/);
  assert.ok(!yaml.includes('build-snapshot.mjs --input state/cloud/snapshot-input.json'));
- assert.ok(yaml.indexOf('node --test tests/site-snapshot.test.mjs tests/cloud-feed-jobs.test.mjs') < yaml.indexOf('run: node scripts/cloud-feed-jobs.mjs --live'));
+ assert.ok(yaml.indexOf('node --test tests/copy-engine.test.mjs tests/site-snapshot.test.mjs tests/cloud-feed-jobs.test.mjs') < yaml.indexOf('run: node scripts/cloud-feed-jobs.mjs --live'));
 });

@@ -1,7 +1,7 @@
 import {readFile, writeFile} from 'node:fs/promises';
 import {pathToFileURL} from 'node:url';
 import {templateBank, renderCopy, COPY_BANK_STATS} from '../lib/copy-bank.mjs';
-import {copyGate, honestyGate, validateCopy} from '../lib/copy-gate.mjs';
+import {copyGate, honestyGate, validateCopy, copyDeadline} from '../lib/copy-gate.mjs';
 import {sourceTime} from '../lib/data-window.mjs';
 import {platformKey} from '../lib/fair-ranking.mjs';
 import {selectorInput} from './deal-selector.mjs';
@@ -38,13 +38,12 @@ export function generateCopy(input, {snapshot, coupons = rows(input.feeds?.coupo
  const links = snapshotRegistry(input.links ?? []), contexts = situations(now);
  const all = snapshot.shelves.flatMap(shelf => shelf.items.map(item => ({shelfId: shelf.id, item})));
  const today = all.filter(({item}) => item.status === 'AVAILABLE' && sameDay(item.source.checkedAt, now));
- const endOfHour = Math.floor(now / HOUR) * HOUR + HOUR;
- const emit = (id, template, values, sources, expiresAt = endOfHour) => {
+ const emit = (id, template, values, sources, expiresAt = Infinity) => {
   const bank = templateBank(template), choice = input.copyVariants?.[id];
   const variant = Number.isInteger(choice) && choice >= 0 && choice < bank.length ? choice : copyVariant(now, id, bank.length);
   const entry = {id, template, variant, values, text: renderCopy(template, variant, values), sources,
    checkedAt: new Date(Math.min(...sources.map(source => sourceTime(source.checkedAt)))).toISOString(),
-   expiresAt: new Date(Math.min(endOfHour, expiresAt)).toISOString()};
+   expiresAt: new Date(Math.min(copyDeadline(template, now), expiresAt)).toISOString()};
   return honestyGate(entry, {snapshot, links, now}) ? entry : null;
  };
  const addTip = (...args) => { const tip = emit(...args); if (tip) result.tips.push(tip); };
@@ -96,8 +95,9 @@ export function generateCopy(input, {snapshot, coupons = rows(input.feeds?.coupo
    const coupon = price.steps.find(step => step.kind === 'COUPON'), payment = price.steps.find(step => step.kind === 'PAYMENT');
    const matched = coupon && today.find(({shelfId, item}) => shelfId === 'vouchers-' + row.item.platform && item.code === coupon.code &&
     item.id === row.item.platform + ':' + coupon.id);
-   if (!matched || !payment || !copyGate(paymentMethod)) continue;
-   addTip('stack:' + row.item.id + ':' + paymentMethod, 'stack', {basket: money(price.price), code: coupon.code, payment: paymentMethod,
+   if (!matched || !payment || !copyGate(paymentMethod) || !labels[row.item.platform] || !copyGate(row.item.title)) continue;
+   addTip('stack:' + row.item.id + ':' + paymentMethod, 'stack', {title: row.item.title, platform: labels[row.item.platform],
+    basket: money(price.price), code: coupon.code, payment: paymentMethod,
     saving: money(price.couponDiscount + price.paymentDiscount), remaining: money(price.finalPrice)},
     [ref(row.shelfId, row.item), ref(matched.shelfId, matched.item)],
     Math.min(sourceTime(row.item.expiresAt), sourceTime(matched.item.expiresAt), sourceTime(coupon.expiresAt), sourceTime(payment.expiresAt)));
@@ -132,7 +132,22 @@ export function generateCopy(input, {snapshot, coupons = rows(input.feeds?.coupo
  return result;
 }
 
-// Optional Gemini adapter, supplied by the caller. No built-in HTTP transport.
+// Transport is called only by the live feed with a key; fixtures inject a stub.
+export function geminiRewrite(fetchImpl) {
+ return async ({apiKey, alternatives}) => {
+  const response = await fetchImpl('https://generativelanguage.googleapis.com/v1beta/models/gemini-2.5-flash:generateContent', {
+   method: 'POST', redirect: 'error', credentials: 'omit', signal: AbortSignal.timeout(10000),
+   headers: {'content-type': 'application/json', 'x-goog-api-key': apiKey},
+   body: JSON.stringify({contents: [{parts: [{text: 'Chọn và trả nguyên văn đúng một câu trong danh sách JSON sau. Không thêm chữ, không sửa dữ kiện:\n' + JSON.stringify(alternatives)}]}],
+    generationConfig: {temperature: 0.7, maxOutputTokens: 512}})
+  });
+  if (!response.ok) throw Error('COPY_REWRITE_UNAVAILABLE');
+  const body = await response.json();
+  return body.candidates?.[0]?.content?.parts?.map(part => part.text ?? '').join('').trim();
+ };
+}
+
+// Optional Gemini adapter, supplied by the caller.
 // Rewrites may choose only reviewed variants with identical factual slots. Store
 // choices in the private input so the publication gate can reproduce the result.
 export async function prepareCopyVariants(input, copy, {rewrite, apiKey = process.env.GEMINI_API_KEY} = {}) {

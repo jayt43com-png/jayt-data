@@ -6,9 +6,9 @@ import {snapshotSample, now} from '../fixtures/site-snapshot.sample.mjs';
 import {sampleWallet} from '../fixtures/final-price.sample.mjs';
 import {buildSaleCalendar} from '../lib/sale-calendar.mjs';
 import {buildSnapshot, runBuildSnapshot} from '../scripts/build-snapshot.mjs';
-import {generateCopy, copyVariant, situations, prepareCopyVariants} from '../scripts/copy-engine.mjs';
+import {generateCopy, copyVariant, situations, prepareCopyVariants, geminiRewrite} from '../scripts/copy-engine.mjs';
 import {LEAD_BANK, TIP_BANK, renderCopy, COPY_BANK_STATS} from '../lib/copy-bank.mjs';
-import {copyGate, honestyGate, validateCopy} from '../lib/copy-gate.mjs';
+import {copyGate, honestyGate, validateCopy, copyDeadline} from '../lib/copy-gate.mjs';
 import {validateSnapshot, currentSnapshot} from '../lib/site-snapshot.mjs';
 import schema from '../config/site-snapshot-v1.schema.json' with {type: 'json'};
 
@@ -95,6 +95,15 @@ test('V2-255 stacks only a sourced coupon and explicitly compatible payment offe
  assert.ok(stack);
  assert.equal(stack.values.saving, '30.000đ');
  assert.equal(stack.values.remaining, '70.000đ');
+ for (let variant = 0; variant < TIP_BANK.stack.length; variant++) {
+  input.copyVariants = {[stack.id]: variant};
+  stack = build(input).copy.tips.find(tip => tip.template === 'stack');
+  assert.equal(stack.values.title, raw.title ?? raw.name);
+  assert.equal(stack.values.platform, 'Shopee');
+  assert.ok(stack.text.includes(stack.values.title) && stack.text.includes('Shopee'));
+  assert.equal(renderCopy('stack', variant, {...stack.values, title: ''}), null);
+  assert.equal(renderCopy('stack', variant, {...stack.values, platform: ''}), null);
+ }
  raw.sourceWalletOffers.offers[0].stackableWithCoupons = false;
  assert.equal(build(input).copy.tips.filter(tip => tip.template === 'stack').length, 0);
 });
@@ -120,7 +129,7 @@ test('copy-gate excludes forbidden speech; honesty-gate rejects text, source and
  const input = await fixture(), snapshot = build(input), entry = snapshot.copy.tips[0];
  assert.equal(honestyGate(entry, {snapshot, now}), true);
  for (const mutate of [tip => { tip.text += ' còn 1đ'; }, tip => { tip.sources[0].goPath = 'https://shopee.vn'; },
-  tip => { tip.checkedAt = iso(now + HOUR); }, tip => { tip.expiresAt = iso(now + 2 * HOUR); },
+  tip => { tip.checkedAt = iso(now + HOUR); }, tip => { tip.expiresAt = iso(now + 4 * HOUR); },
   tip => { tip.sourceUrl = 'https://shopee.vn'; }, tip => { tip.sources[0].sourceUrl = 'https://shopee.vn'; },
   tip => { tip.sources = [null]; },
   tip => { tip.sources = []; }, tip => { tip.values.code = 'hoa hồng'; tip.text = renderCopy(tip.template, tip.variant, tip.values); }]) {
@@ -135,11 +144,62 @@ test('copy-gate excludes forbidden speech; honesty-gate rejects text, source and
 
 test('read-time strips expired copy and fixtures', async () => {
  const input = await fixture(), snapshot = build(input);
- let current = currentSnapshot({...snapshot, fixtureOnly: false}, {links: input.links, now: now + HOUR});
+ let current = currentSnapshot({...snapshot, fixtureOnly: false}, {links: input.links, now: now + 3 * HOUR});
  assert.deepEqual(current.copy.tips, []);
  assert.deepEqual(current.copy.blockLeads, {});
  current = currentSnapshot(snapshot, {links: input.links, now});
  assert.deepEqual(current.copy.tips, []);
+});
+
+test('valid copy covers the two-hour feed interval and expires at source or context boundaries', async () => {
+ const input = await fixture();
+ for (const coupon of input.feeds.coupons.records) {
+  coupon.expires_at = iso(now + 4 * HOUR);
+  coupon.stop_display_at = coupon.expires_at;
+ }
+ const snapshot = build(input), later = now + 2 * HOUR + 17 * 60000;
+ // Simulated host evidence stays in memory, as in the snapshot read-path fixtures.
+ const links = input.links.map(link => ({...link, fixtureOnly: false,
+  redirect_report: {...link.redirect_report, fixtureOnly: false, mode: 'HOST'}}));
+ const current = currentSnapshot({...snapshot, fixtureOnly: false}, {links, now: later});
+ assert.ok(current.copy.tips.some(tip => tip.template === 'basket'));
+ assert.ok(Object.keys(current.copy.blockLeads).length);
+ assert.ok(snapshot.copy.tips.every(tip => Date.parse(tip.expiresAt) <= now + 3 * HOUR));
+ const tip = snapshot.copy.tips.find(tip => tip.template === 'basket');
+ assert.equal(honestyGate({...tip, expiresAt: iso(now + 3 * HOUR + 1)}, {snapshot, now}), false);
+ const at = local => Date.parse('2026-11-09T' + local + '+07:00');
+ for (const [context, start, end] of [['morning', '10:17:00', '11:00:00'], ['noon', '13:17:00', '14:00:00'],
+  ['afternoon', '17:17:00', '18:00:00'], ['evening', '21:17:00', '22:00:00'], ['lateNight', '04:17:00', '05:00:00'],
+  ['lateNight', '23:17:00', '24:00:00'], ['weekday', '23:17:00', '24:00:00']]) {
+  assert.equal(copyDeadline('lead:' + context, at(start)), at(end), context);
+ }
+ assert.equal(copyDeadline('basket', at('23:17:00')), at('24:00:00'));
+});
+
+test('Gemini transport is injected, authenticates via header and preserves gated variants', async () => {
+ const input = await fixture(), copy = build(input).copy;
+ let calls = 0;
+ const rewrite = geminiRewrite(async (url, request) => {
+  calls++;
+  assert.equal(new URL(url).hostname, 'generativelanguage.googleapis.com');
+  assert.equal(request.headers['x-goog-api-key'], 'TEST_ONLY');
+  assert.equal(request.redirect, 'error');
+  assert.ok(!url.includes('TEST_ONLY'));
+  const prompt = JSON.parse(request.body).contents[0].parts[0].text;
+  const alternatives = JSON.parse(prompt.slice(prompt.indexOf('\n') + 1));
+  return new Response(JSON.stringify({candidates: [{content: {parts: [{text: alternatives[0]}]}}]}));
+ });
+ assert.equal(await prepareCopyVariants(input, copy, {rewrite, apiKey: ''}), input);
+ assert.equal(calls, 0);
+ const prepared = await prepareCopyVariants(input, copy, {rewrite, apiKey: 'TEST_ONLY'});
+ assert.ok(calls > 0);
+ assert.ok(build(prepared).copy.tips.every(tip => tip.variant === 0));
+ assert.equal(validateCopy(build(prepared).copy, {snapshot: build(prepared), links: input.links, now}), true);
+ for (const transport of [async () => new Response('', {status: 429}),
+  async () => new Response(JSON.stringify({candidates: [{content: {parts: [{text: 'Hoa hồng 100%'}]}}]})),
+  async () => { throw Error('OFFLINE'); }]) {
+  assert.deepEqual(await prepareCopyVariants(input, copy, {rewrite: geminiRewrite(transport), apiKey: 'TEST_ONLY'}), {...input, copyVariants: {}});
+ }
 });
 
 test('optional Gemini adapter fails closed, preserves numbers, and needs a key', async () => {

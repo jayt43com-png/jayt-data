@@ -2,7 +2,7 @@ name: JayT feed jobs
 
 on:
   schedule:
-    - cron: '17 */2 * * *'
+    - cron: '0 * * * *'
   workflow_dispatch:
     inputs:
       fixtures:
@@ -47,6 +47,7 @@ jobs:
         if: env.FIXTURES != 'true'
         env:
           ACCESSTRADE_API_TOKEN: ${{ secrets.ACCESSTRADE_API_TOKEN }}
+          GEMINI_API_KEY: ${{ secrets.GEMINI_API_KEY }}
           CLOUDFLARE_API_TOKEN: ${{ secrets.CLOUDFLARE_API_TOKEN }}
           CLOUDFLARE_ACCOUNT_ID: ${{ secrets.CLOUDFLARE_ACCOUNT_ID }}
         run: node scripts/cloud-feed-jobs.mjs --live
