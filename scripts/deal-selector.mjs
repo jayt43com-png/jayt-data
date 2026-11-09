@@ -57,12 +57,14 @@ const compareDeals = (a, b) => b.score - a.score || b.discountBasisPoints - a.di
 // One best remaining item per available platform per round. A missing platform is
 // reported, never filled with an unproven product or a different platform's label.
 function balance(deals, topN) {
- const buckets = PLATFORMS.map(platform => catalogHygiene(deals.filter(row => row.platform === platform)).records.slice(0, topN));
+ const buckets = PLATFORMS.map(platform => deals.filter(row => row.platform === platform));
+ const limit = buckets.reduce((sum, bucket) => sum + Math.min(topN, bucket.length), 0);
  const selected = [];
- for (let round = 0; round < topN; round++) {
+ for (let round = 0; round < Math.max(...buckets.map(bucket => bucket.length)); round++) {
   selected.push(...buckets.map(bucket => bucket[round]).filter(Boolean).sort(compareDeals));
  }
- return selected.map((row, index) => ({...row, rank: index + 1,
+ // Keep reserve candidates until the shared shelf cap has been applied.
+ return catalogHygiene(selected).records.slice(0, limit).map((row, index) => ({...row, rank: index + 1,
   platformRank: buckets[PLATFORMS.indexOf(row.platform)].findIndex(item => item === row) + 1,
   placementReason: 'TOP_PER_PLATFORM_ROUND_ROBIN'}));
 }

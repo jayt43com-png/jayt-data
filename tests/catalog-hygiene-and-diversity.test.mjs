@@ -2,6 +2,7 @@ import {test} from 'node:test';
 import assert from 'node:assert/strict';
 import {catalogHygiene, catalogRejection, catalogSubType, semanticDuplicate, tokenJaccard} from '../lib/catalog-hygiene-and-diversity.mjs';
 import {catalogHygieneSample, now} from '../fixtures/catalog-hygiene.sample.mjs';
+import {dealSelectorSample, now as selectorNow} from '../fixtures/deal-selector.sample.mjs';
 import {selectDeals, honestyGate} from '../scripts/deal-selector.mjs';
 import {buildSnapshot} from '../scripts/build-snapshot.mjs';
 import {snapshotRegistry} from '../lib/site-snapshot.mjs';
@@ -60,6 +61,45 @@ test('category cap looks beyond first 12, preserves deferred actions and allows 
  assert.equal(result.records.length, 20);
  assert.equal(result.records.slice(0, 12).filter(row => row.subType === 'cáp sạc').length, 2);
  assert.equal(catalogHygiene(cables).records.length, 2);
+});
+
+test('connector subtypes still share the cable cap inferred from titles', async () => {
+ const input = await catalogHygieneSample();
+ const connectors = ['USB-C', 'Lightning', 'Micro USB'];
+ input.catalog.records = input.catalog.records.map(row => row.id.includes('cable-') ?
+  {...row, subType: connectors[Number(row.id.slice(-1)) % connectors.length]} : row);
+ for (const subType of connectors) {
+  assert.equal(catalogSubType({subType, name: 'Cáp sạc nhanh'}), 'cap sac');
+ }
+ assert.equal(catalogSubType({subType: 'USB-C', title: 'Cáp sạc nhanh'}), 'cap sac');
+ assert.equal(catalogSubType({subType: 'loại riêng', name: 'Sản phẩm chưa biết'}), 'loai rieng');
+ const result = selectDeals(input.catalog, options);
+ const byId = new Map(input.catalog.records.map(row => [row.id, row]));
+ assertShelf(result.ranking, row => byId.get(row.id));
+ assert.equal(result.ranking.slice(0, 12).filter(row => row.id.includes('cable-')).length, 2);
+ const snapshot = buildSnapshot(input, options);
+ const shelf = snapshot.shelves.find(row => row.id === 'deals').items;
+ assertShelf(shelf, row => byId.get(row.id.slice(row.id.indexOf(':') + 1)));
+ assert.equal(result.honestyGate.status, 'PASS');
+});
+
+test('balanced shelves refill from candidates beyond each platform top N', async () => {
+ const input = await dealSelectorSample();
+ input.coupons = [];
+ input.records = input.records.map(row => {
+  const index = Number(row.id.split('-').at(-1));
+  return {...row, subType: index < 3 ? `shared ${index}` : `distinct ${row.platform} ${index}`};
+ });
+ const opts = {now: selectorNow, allowFixtures: true, topN: 3};
+ const result = selectDeals(input, opts);
+ for (const shelf of [result.ranking, result.shelves.dealToday, result.shelves.dealOfDay]) {
+  assertShelf(shelf);
+  assert.equal(shelf.length, 15);
+  assert.ok(shelf.slice(0, 12).some(row => Number(row.id.split('-').at(-1)) >= 3));
+  assert.deepEqual(shelf.map(row => row.rank), shelf.map((_, index) => index + 1));
+ }
+ assert.deepEqual(selectDeals({...input, records: [...input.records].reverse()}, opts), result);
+ assert.equal(result.honestyGate.status, 'PASS');
 });
 test('snapshot book path filters unavailable and low rated rows independently of deal selector', async () => {
  const input = await catalogHygieneSample(), book = input.books.records[0];
