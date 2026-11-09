@@ -1,5 +1,6 @@
 import {legalAndBrandSafetyGate, gateSafetyInput, safetyAudit, writeSafetyAudit} from '../lib/legal-and-brand-safety-gate.mjs';
 import {snapshotRatingFields} from '../lib/product-ratings.mjs';
+import {catalogHygiene, catalogRejection} from '../lib/catalog-hygiene-and-diversity.mjs';
 import {readFile, writeFile, mkdir, rename} from 'node:fs/promises';
 import {dirname, resolve} from 'node:path';
 import {pathToFileURL} from 'node:url';
@@ -27,6 +28,7 @@ import {writeOptimizedCoupons} from './coupon-basket-optimizer.mjs';
 import {generateAssistant} from '../lib/assistant-and-combo-generator.mjs';
 import {runPartnerOffersJob} from './partner-offers-job.mjs';
 import {filterPartnerOffers, partnerOfferIdentity} from '../lib/partner-offer-filter.mjs';
+import {readShield, shieldInput, antiDropMerge, captureGolden, shieldStatus} from '../lib/peak-sale-shield.mjs';
 
 const HOUR = 3600000;
 const text = value => typeof value === 'string' && value.trim() && !/[<>]|https?:\/\/|javascript:|data:/i.test(value) ? value.trim() : null;
@@ -50,6 +52,7 @@ const affiliate = row => row.aff_link ?? row.affiliate_url ?? row.affiliateUrl;
 
 export function buildSnapshot(input = {}, {now = Date.now(), allowFixtures = false} = {}) {
  if (!Number.isFinite(now)) throw Error('SNAPSHOT_CLOCK_INVALID');
+ const shieldState = input.peakShield;
  input = gateSafetyInput(input, {now, brandPriceReferences: input.brandPriceReferences ?? []}).input;
  if (input.saleCalendar) input = {...input, saleCalendar: refreshSaleCalendar(input.saleCalendar, {now})};
  const fixtureOnly = Boolean(containsFixture(input));
@@ -59,7 +62,11 @@ export function buildSnapshot(input = {}, {now = Date.now(), allowFixtures = fal
  const links = snapshotRegistry(input.links ?? []), shelves = Object.entries(SHELVES).map(([id, title]) => ({id, title, status: 'EMPTY',
   emptyReason: id === 'my-cabinet' ? 'Chưa lưu mục nào; chỉ lưu mã mục từ snapshot trên thiết bị của bạn' : 'Chưa có dữ liệu nguồn còn hạn đã qua kiểm tra', items: []}));
  const shelf = id => shelves.find(s => s.id === id);
+ const productSources = new Map();
  const add = (id, row, {reason, trusted = false, price = null, checkedAt, expiresAt} = {}) => {
+  const productShelf = ['deals', 'books', 'quick-picks'].includes(id);
+  if (productShelf) productSources.set(String(row.platform ?? row.merchant ?? row.partner ?? id) + ':' + row.id, row);
+  if (productShelf && catalogRejection(row)) return;
   if (marked(row) && !allowFixtures || row.historical || row.stock === 0 || row.in_stock === false ||
    row.status && !['AVAILABLE', 'PUBLISHED', 'READY_OFFLINE', 'verified'].includes(row.status)) return;
   const observed = time(checkedAt ?? row.observed_at ?? row.observedAt ?? row.verified_at);
@@ -94,6 +101,10 @@ export function buildSnapshot(input = {}, {now = Date.now(), allowFixtures = fal
  if (catalog) {
   const selected = selectDeals(catalog, {now, allowFixtures, traffic: input.traffic, brandPriceReferences: input.brandPriceReferences ?? []});
   const normalized = selectorInput(catalog), original = normalized.records;
+  // Keep rejected latest observations too: fallback must not revive them.
+  for (const row of [...original].sort((a, b) => time(a.observed_at ?? a.observedAt) - time(b.observed_at ?? b.observedAt))) {
+   productSources.set(platformKey(row) + ':' + row.id, row);
+  }
   for (const deal of selected.ranking) {
    const raw = original.find(row => String(row.id) === String(deal.id) && platformKey(row) === deal.platform &&
     time(row.observed_at ?? row.observedAt) === time(deal.observedAt));
@@ -176,6 +187,14 @@ export function buildSnapshot(input = {}, {now = Date.now(), allowFixtures = fal
     checkedAt: row.verified_at, expiresAt: row.end, reason: `Lịch đã kiểm: ${row.start} – ${row.end}`});
   }
  }
+ antiDropMerge(shelves, input, {now, allowFixtures});
+ if (shieldState) shieldState.active = Boolean(input.peakShield?.active);
+ // Recheck after anti-drop restoration; retain source-only fields privately.
+ for (const id of ['deals', 'books', 'quick-picks']) {
+  const target = shelf(id);
+  target.items = catalogHygiene(target.items, {source: item => ({...item, ...productSources.get(item.id)})}).records
+   .map((item, index) => ({...item, rank: index + 1}));
+ }
  // Quick picks reuse validated items, preserving the source order and identifiers.
  if (!shelf('quick-picks').items.length) shelf('quick-picks').items = shelf('deals').items.slice(0, 3).map(item => ({...item}));
  for (const s of shelves) if (s.items.length) { s.status = 'READY'; s.emptyReason = null; }
@@ -248,9 +267,14 @@ export async function snapshotInputs({root = '.', feeds, now = Date.now(), toler
  }
  return input;
 }
-export async function runBuildSnapshot({input, inputFile, outputFile = 'src/site-snapshot.json', routesFile = 'src/snapshot-routes.json', now = Date.now(), allowFixtures = false, root = '.', publish, htmlFile, retainInput = false, rewrite, apiKey, optimizedOutputFile} = {}) {
+export async function runBuildSnapshot({input, inputFile, outputFile = 'src/site-snapshot.json', routesFile = 'src/snapshot-routes.json', now = Date.now(), allowFixtures = false, root = '.', publish, htmlFile, retainInput = false, rewrite, apiKey, optimizedOutputFile, failedPlatforms, light, inputOutputFile} = {}) {
  input ??= inputFile ? await optional(inputFile) : await snapshotInputs({root});
  if (!input) throw Error('SNAPSHOT_INPUT_MISSING');
+ if (!failedPlatforms) {
+  const status = await readShield(resolve(root, 'state/cloud/status.json'));
+  failedPlatforms = status?.checked_at && now - Date.parse(status.checked_at) >= 0 && now - Date.parse(status.checked_at) < 2 * HOUR ? status.failedPlatforms ?? [] : [];
+ }
+ input = shieldInput(input, await readShield(resolve(root, 'state/snapshots/golden-snapshot.json')), {now, failedPlatforms, allowFixtures});
  const safety = gateSafetyInput(input, {now, brandPriceReferences: input.brandPriceReferences ?? []});
  await writeSafetyAudit(safety.audit, resolve(root, 'state/out/brand-safety-audit.json'));
  input = safety.input;
@@ -297,6 +321,13 @@ export async function runBuildSnapshot({input, inputFile, outputFile = 'src/site
    issuedLinks: input.resolverConfig?.issuedLinks ?? input.issuedLinks ?? [], links: input.links ?? []};
   const hasResolver = resolver.coupons.length || resolver.products.length || resolver.links.length || Object.keys(resolver.templates).length || resolver.issuedLinks.length;
   await publish(SNAPSHOT_WRITE, [snapshot.generatedAt, JSON.stringify({snapshot, routes: links, ...(hasResolver ? {resolver} : {}), ...(retainInput ? {input} : {})})]);
+ }
+ await captureGolden(input, snapshot, {root, now, allowFixtures, failedPlatforms});
+ if (!allowFixtures || root !== '.') await shieldStatus(input, {root, now, light});
+ if (inputOutputFile) {
+  await mkdir(dirname(inputOutputFile), {recursive: true});
+  await writeFile(inputOutputFile + '.tmp', JSON.stringify(input, null, 1) + '\n');
+  await rename(inputOutputFile + '.tmp', inputOutputFile);
  }
  return snapshot;
 }
