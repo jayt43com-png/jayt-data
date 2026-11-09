@@ -49,6 +49,64 @@ test('all 25 policy floors match Vietnamese names and exact floor is allowed', (
  assert.equal(audit({...record, name: 'Nồi chiên', variant_name: 'Giấy lót nồi', observedPrice: 400000}).code, 'SUSPECTED_BAIT_VARIANT');
 });
 
+test('main product determines floor before bundled gifts or broad marketplace categories', () => {
+ for (const name of ['Điện thoại tặng tai nghe', 'Nồi chiên kèm bình giữ nhiệt', 'Máy tính bảng tặng bàn phím']) {
+  for (const category_name of [undefined, 'Tai nghe']) assert.equal(audit({...record, name, category_name, observedPrice: 250000}, []).code,
+   'SUSPECTED_BAIT_VARIANT', name);
+ }
+ for (const name of ['Giấy lót nồi chiên', 'Bao da máy tính bảng', 'Bàn di chuột']) {
+  const result = audit({...record, name, category_name: 'Nồi chiên', observedPrice: 25000}, []);
+  assert.equal(result.group, null, name);
+  assert.equal(result.eligible, true, name);
+ }
+ assert.equal(audit({...record, name: 'Balo đựng máy tính bảng', observedPrice: 99000}, []).group, 'backpack');
+});
+
+test('selected accessory variants cannot hide behind option labels or empty variant aliases', () => {
+ for (const patch of [
+  {variant_name: 'Loại 1: Giấy lót nồi'},
+  {variant_name: 'Phân loại: Giấy lót nồi'},
+  {variant_name: '', selectedVariant: {name: 'Giấy lót nồi'}},
+  {variantName: '', sku_name: 'Giấy lót nồi'},
+  {variant_name: 'Mặc định', selectedVariant: {name: 'Giấy lót nồi'}}
+ ]) {
+  const row = {...record, name: 'Nồi chiên không dầu', observedPrice: 400000, ...patch};
+  assert.equal(audit(row, []).code, 'SUSPECTED_BAIT_VARIANT', JSON.stringify(patch));
+  assert.equal(decide(row, {now}).label, 'Nên đợi');
+ }
+ assert.equal(audit({...record, name: 'Nồi chiên không dầu', observedPrice: 400000,
+  variant_name: 'Nồi 5L kèm giấy lót'}, []).eligible, true);
+});
+
+test('product title sets the floor even when feed group metadata names a cheaper product', async () => {
+ const patches = [
+  {name: 'Nồi chiên không dầu', productGroup: 'mouse'},
+  {name: 'Nồi chiên không dầu tặng chuột', productGroup: 'mouse', category_name: 'Chuột'},
+  {name: '', title: 'Nồi chiên không dầu', productGroup: 'mouse'},
+  {name: '   ', title: 'Nồi chiên không dầu', category_name: 'Chuột'},
+  {name: '', title: '   ', productGroup: 'air-fryer'}
+ ];
+ for (const patch of patches) {
+  const row = {...record, ...patch, observedPrice: 250000, salePrice: 250000,
+   discountEvidence: {...record.discountEvidence, observedPrice: 250000}};
+  const result = audit(row, []);
+  assert.equal(result.group, 'air-fryer', JSON.stringify(patch));
+  assert.equal(result.code, 'SUSPECTED_BAIT_VARIANT');
+  assert.equal(decide(row, {now}).label, 'Nên đợi');
+  const catalog = {...sample, records: [row]};
+  const selection = selectDeals(catalog, options);
+  assert.equal(selection.ranking.length, 0);
+  assert.equal(selection.exclusions[0].reason, row.name.trim() ? 'SUSPECTED_BAIT_VARIANT' : 'INVALID_OFFER');
+  assert.equal(selection.honestyGate.status, 'PASS');
+  const input = await snapshotSample();
+  input.catalog = catalog;
+  assert.equal(buildSnapshot(input, options).shelves.find(shelf => shelf.id === 'deals').items.length, 0);
+ }
+ for (const name of ['Giấy lót nồi chiên', 'Bàn di chuột', 'Balo đựng máy tính bảng']) {
+  assert.equal(audit({...record, name, productGroup: 'air-fryer', observedPrice: 99000}, []).eligible, true, name);
+ }
+});
+
 test('zero history badges below three distinct previous Vietnam days, including replay bursts', () => {
  for (let count = 0; count < 3; count++) assert.equal(audit(record, history.slice(0, count)).priceIntegrityBadge, undefined);
  const bursts = Array.from({length: 12}, (_, index) => ({...history[0],
@@ -95,6 +153,11 @@ test('snapshot exports both badges only with evidence and keeps blocked products
  const tampered = structuredClone(snapshot);
  tampered.shelves[0].items[0].decision.priceIntegrity.observationDays = 2;
  assert.equal(validateSnapshot(tampered, schema, {now, links: input.links, allowFixtures: true}).status, 'FAIL');
+ for (const days of [undefined, '3', 3.5]) {
+  const invalid = structuredClone(snapshot);
+  invalid.shelves[0].items[0].decision.priceIntegrity.observationDays = days;
+  assert.equal(validateSnapshot(invalid, schema, {now, links: input.links, allowFixtures: true}).status, 'FAIL');
+ }
  const sparse = buildSnapshot({...input, catalog: {...sample, priceObservations: sample.priceObservations.filter((_, index) => index % 3 < 2)}}, options);
  assert.ok(sparse.shelves[0].items.every(item => !Object.hasOwn(item, 'priceIntegrityBadge')));
 });

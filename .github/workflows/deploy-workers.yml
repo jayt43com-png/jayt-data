@@ -12,9 +12,16 @@ on:
       - 'wrangler.toml'
       - 'wrangler.health.toml'
       - 'schema.health.sql'
+      - 'migrations/0278_resolver_links.sql'
       - 'migrations/v2-292-traffic.sql'
+      - 'migrations/v2-278-resolver.sql'
+      - 'migrations/v2-279-coupon-votes.sql'
+      - 'tests/link-resolver.test.mjs'
+      - 'fixtures/link-resolver.sample.mjs'
       - 'scripts/deploy-check.mjs'
       - 'scripts/post-deploy-check.mjs'
+      - 'scripts/do-duong-mua.cjs'
+      - 'tests/purchase-latency.test.mjs'
       - '.github/workflows/deploy-workers.yml'
   workflow_dispatch:
     inputs:
@@ -48,7 +55,10 @@ jobs:
       - name: Truth and affiliate guard plus health tests
         run: |
           node --test tests/truth-and-affiliate-guard.test.mjs
+          node --test tests/link-resolver.test.mjs tests/site-snapshot.test.mjs
+          node --test tests/purchase-latency.test.mjs
           node test/health.mjs
+          node --test tests/coupon-votes.test.mjs tests/coupon-basket-optimizer.test.mjs
       - name: Workflow lint and offline deploy check
         run: |
           node scripts/lint-workflows.mjs
@@ -85,9 +95,20 @@ jobs:
           node-version: '24'
       - name: Apply health table (idempotent CREATE TABLE IF NOT EXISTS)
         run: npx --yes wrangler@${WRANGLER_VERSION} d1 execute jayt-data --remote --config wrangler.health.toml --file schema.health.sql
+      - name: Apply resolver link store
+        run: npx --yes wrangler@${WRANGLER_VERSION} d1 execute jayt-data --remote --config wrangler.toml --file migrations/0278_resolver_links.sql
       - name: Apply anonymous counters (idempotent, rollback by TRAFFIC_DISABLED=1 or traffic_control.enabled=0)
         run: npx --yes wrangler@${WRANGLER_VERSION} d1 execute jayt-data --remote --config wrangler.toml --file migrations/v2-292-traffic.sql
-      - name: Deploy jayt-data
+      - name: Apply short-lived affiliate resolver bindings (rollback with STUDIO_RESOLVER_ENABLED=false)
+        run: npx --yes wrangler@${WRANGLER_VERSION} d1 execute jayt-data --remote --config wrangler.toml --file migrations/v2-278-resolver.sql
+      - name: Apply anonymous coupon votes (idempotent, rollback writes with COUPON_VOTES_DISABLED=1)
+        # Vote table must exist before either the endpoint or feed reader goes live.
+        run: npx --yes wrangler@${WRANGLER_VERSION} d1 execute jayt-data --remote --config wrangler.toml --file migrations/v2-279-coupon-votes.sql
+      - name: Measure purchase baseline before deploy (missing live data stays visible)
+        continue-on-error: true
+        run: node scripts/do-duong-mua.cjs --live --before
+      - name: Deploy jayt-data worker
+        id: deploy_data
         run: npx --yes wrangler@${WRANGLER_VERSION} deploy --config wrangler.toml
       - name: Deploy jayt-health
         run: npx --yes wrangler@${WRANGLER_VERSION} deploy --config wrangler.health.toml
@@ -109,6 +130,9 @@ jobs:
           mkdir -p state/cloud-deploy/outbox
           printf '{"item":"V2-271","event":"DEPLOY_FAILED","run":"%s","at":"%s"}\n' "$GITHUB_RUN_ID" "$(date -u +%FT%TZ)" > state/cloud-deploy/outbox/deploy-failed.json
           node scripts/notify-telegram.mjs "JayT: triển khai Worker LỖI (lần chạy $GITHUB_RUN_ID). Bản Worker cũ vẫn chạy; xem Actions."
+      - name: Roll back data Worker after failed post-deploy gate
+        if: failure() && steps.deploy_data.outcome == 'success'
+        run: npx --yes wrangler@${WRANGLER_VERSION} rollback --config wrangler.toml --message "Post-deploy gate failed" --yes
       - uses: actions/upload-artifact@v4
         if: always()
         with:

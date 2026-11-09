@@ -1,3 +1,4 @@
+import {legalAndBrandSafetyGate, gateSafetyInput, safetyAudit, writeSafetyAudit} from '../lib/legal-and-brand-safety-gate.mjs';
 import {readFile, writeFile, mkdir} from 'node:fs/promises';
 import {dirname, resolve} from 'node:path';
 import {pathToFileURL} from 'node:url';
@@ -8,6 +9,7 @@ import {sourceTime} from '../lib/data-window.mjs';
 import {createHash} from 'node:crypto';
 import {currentTraffic} from '../lib/traffic.mjs';
 import {auditPriceIntegrity} from '../lib/price-integrity-auditor.mjs';
+import {catalogHygiene, catalogRejection} from '../lib/catalog-hygiene-and-diversity.mjs';
 import {readFeedPriceHistory} from '../lib/feed-price-history.mjs';
 
 export const PLATFORMS = Object.freeze(['shopee', 'tiktokshop', 'lazada', 'tiki', 'cellphones']);
@@ -45,6 +47,7 @@ export function selectorInput(input) {
  const coupons = couponBatch === undefined ? [] : mark(Array.isArray(couponBatch) ? couponBatch : couponBatch.records, couponBatch);
  need(root.priceObservations === undefined || Array.isArray(root.priceObservations), 'DEAL_OBSERVATIONS_INVALID');
  return {records, coupons, priceObservations: root.priceObservations ?? [], goRoutes: root.goRoutes ?? {},
+  brandPriceReferences: root.brandPriceReferences ?? [],
   fixtureOnly: fixture(root) || (root.batches ?? []).some(fixture) || records.some(fixture)};
 }
 
@@ -54,12 +57,14 @@ const compareDeals = (a, b) => b.score - a.score || b.discountBasisPoints - a.di
 // One best remaining item per available platform per round. A missing platform is
 // reported, never filled with an unproven product or a different platform's label.
 function balance(deals, topN) {
- const buckets = PLATFORMS.map(platform => deals.filter(row => row.platform === platform).slice(0, topN));
+ const buckets = PLATFORMS.map(platform => deals.filter(row => row.platform === platform));
+ const limit = buckets.reduce((sum, bucket) => sum + Math.min(topN, bucket.length), 0);
  const selected = [];
- for (let round = 0; round < topN; round++) {
+ for (let round = 0; round < Math.max(...buckets.map(bucket => bucket.length)); round++) {
   selected.push(...buckets.map(bucket => bucket[round]).filter(Boolean).sort(compareDeals));
  }
- return selected.map((row, index) => ({...row, rank: index + 1,
+ // Keep reserve candidates until the shared shelf cap has been applied.
+ return catalogHygiene(selected).records.slice(0, limit).map((row, index) => ({...row, rank: index + 1,
   platformRank: buckets[PLATFORMS.indexOf(row.platform)].findIndex(item => item === row) + 1,
   placementReason: 'TOP_PER_PLATFORM_ROUND_ROBIN'}));
 }
@@ -85,8 +90,10 @@ export function selectDeals(input, options = {}) {
  const measured = currentTraffic(options.traffic, now);
  need(Number.isFinite(now) && !Number.isNaN(new Date(now).getTime()), 'DEAL_CLOCK_INVALID');
  need(Number.isSafeInteger(topN) && topN > 0 && topN <= 500, 'DEAL_TOP_N_INVALID');
- const normalized = selectorInput(input), exclusions = [], deals = [];
- const opts = {...options, ...normalized, now};
+ const normalized = selectorInput(input), exclusions = [];
+ let deals = [];
+ const opts = {...options, ...normalized, now, brandPriceReferences: [...(options.brandPriceReferences ?? []), ...normalized.brandPriceReferences]};
+ normalized.coupons = gateSafetyInput(normalized.coupons, opts).input;
  const exclude = (row, reason) => exclusions.push({id: row.id ?? null, platform: platformKey(row), reason,
   ...(['SUSPECTED_BAIT_VARIANT', 'SALE_PRICE_ABOVE_30_DAY_MEDIAN'].includes(reason) ? {label: 'Nên đợi'} : {})});
  // Select the newest observation BEFORE eligibility checks: no revival of a stale
@@ -113,7 +120,11 @@ export function selectDeals(input, options = {}) {
   if (fixture(row) && options.allowFixtures !== true) { exclude(row, 'FIXTURE_NOT_REAL'); continue; }
   if (!PLATFORMS.includes(platformKey(row))) { exclude(row, 'UNSUPPORTED_PLATFORM'); continue; }
   if (!(captured <= now && now - captured <= 72 * HOUR)) { exclude(row, 'STALE_OR_FUTURE_OBSERVATION'); continue; }
-  const prepared = prepareOffer(row, opts);
+  const hygieneReason = catalogRejection(row);
+  if (hygieneReason) { exclude(row, hygieneReason); continue; }
+  const safety = legalAndBrandSafetyGate(row, opts);
+  if (!safety.eligible) { exclude(row, safety.reason); continue; }
+  const prepared = prepareOffer(safety.record, opts);
   if (!prepared.record) { exclude(row, prepared.reason); continue; }
   const record = prepared.record, proof = record.discountEvidence ?? record.listingPriceEvidence;
   if (proof && (proof.basis != null && proof.basis !== BASIS ||
@@ -139,7 +150,7 @@ export function selectDeals(input, options = {}) {
   const hours = Math.floor(ageHours), ageLabel = hours ? `${hours} giờ trước` : 'chưa đầy 1 giờ trước';
   const reason = `Giảm ${Math.floor(discountBasisPoints / 100)}% · tiết kiệm ${cash(savingVnd)} · kiểm ${ageLabel}`;
   // Project only validated outbound URLs. Private provenance stays out of Studio payloads.
-  deals.push({id: record.id, name: record.name, platform: prepared.platform, listingPrice, salePrice,
+  deals.push({id: record.id, name: record.name, subType: record.subType ?? record.sub_type, platform: prepared.platform, listingPrice, salePrice,
    discountBasisPoints, savingVnd, finalPrice: final.finalPrice, couponDiscount: final.couponDiscount,
    totalSavingVnd: listingPrice - final.finalPrice, priceScope: final.priceScope,
    couponConditions: final.applicableCoupons[0] ?? null, observedAt: new Date(captured).toISOString(),
@@ -150,11 +161,16 @@ export function selectDeals(input, options = {}) {
    ...(integrity.priceIntegrityBadge ? {priceIntegrityBadge: integrity.priceIntegrityBadge} : {}),
    aff_link: record.aff_link, publicLinks: {source: record.aff_link}, fixtureOnly: fixture(record)});
  }
- deals.sort(compareDeals);
- const ranking = balance(deals, topN), deepDeals = deals.filter(row => row.discountBasisPoints >= 3000);
+ const hygiene = catalogHygiene(deals, {compare: compareDeals, diversity: false});
+ for (const entry of hygiene.exclusions) exclude(entry.record, entry.reason);
+ deals = hygiene.records;
+ const diverse = rows => catalogHygiene(rows).records;
+ const ranking = diverse(balance(deals, topN)).map((row, index) => ({...row, rank: index + 1}));
+ const deepDeals = deals.filter(row => row.discountBasisPoints >= 3000);
+ const deepRanking = diverse(balance(deepDeals, topN)).map((row, index) => ({...row, rank: index + 1}));
  const perPlatform = Object.fromEntries(PLATFORMS.map(platform => [platform,
-  deals.filter(row => row.platform === platform).slice(0, topN).map((row, index) => ({...row, rank: index + 1}))]));
- const allExported = [...ranking, ...Object.values(perPlatform).flat(), ...balance(deepDeals, topN)];
+  diverse(deals.filter(row => row.platform === platform)).slice(0, topN).map((row, index) => ({...row, rank: index + 1}))]));
+ const allExported = [...ranking, ...Object.values(perPlatform).flat(), ...deepRanking];
  const result = {schema: 'jayt-deal-ranking-v1', mode: 'DRY_RUN', generatedAt: new Date(now).toISOString(),
   validUntil: allExported.length ? new Date(Math.min(...allExported.map(row => Math.min(sourceTime(row.observedAt) + 72 * HOUR,
    row.expiresAt ? sourceTime(row.expiresAt) : Infinity, row.couponConditions ? sourceTime(row.couponConditions.expiresAt) : Infinity)))).toISOString() : null,
@@ -162,8 +178,10 @@ export function selectDeals(input, options = {}) {
   publication: deals.some(row => row.fixtureOnly) || normalized.fixtureOnly ? 'HELD_FIXTURE' : 'HELD_REDIRECT_NOT_CHECKED',
   policy: {basis: BASIS, maxAgeHours: 72, topN, deepThresholdPercent: 30, targetDeepPerPlatform: 12,
    balance: 'EQUAL_PLATFORM_ROUNDS', score: 'discount basis points + min(saving VND / 1000, 1000) + min(coupon basis points / 2, 1000) + freshness 0..200 - 25 if source update absent'},
-  ranking, shelves: {dealToday: balance(deepDeals, topN), dealOfDay: balance(deepDeals, topN), byPlatform: perPlatform},
-  metrics: statistics(deals, exclusions, topN, normalized.records.length), exclusions: exclusions.sort((a, b) =>
+  ranking, shelves: {dealToday: deepRanking, dealOfDay: deepRanking, byPlatform: perPlatform},
+  metrics: {...statistics(deals, exclusions, topN, normalized.records.length), catalogHygiene: {
+   duplicates: hygiene.counts.duplicates, outOfStock: exclusions.filter(row => row.reason === 'SOURCE_OUT_OF_STOCK').length,
+   lowRating: exclusions.filter(row => row.reason === 'SOURCE_LOW_RATING').length}}, exclusions: exclusions.sort((a, b) =>
    compareText(JSON.stringify(a), JSON.stringify(b))),
   affiliateGate: {status: 'HELD', redirectVerification: 'NOT_CHECKED_OFFLINE'}};
  result.honestyGate = honestyGate(result, input, options);
@@ -175,16 +193,22 @@ export function selectDeals(input, options = {}) {
 // Missing input is handled separately and never claims a measured gate.
 export function honestyGate(result, input, options = {}) {
  const normalized = selectorInput(input), now = sourceTime(result.generatedAt), failures = [];
+ normalized.coupons = gateSafetyInput(normalized.coupons, {...normalized, now}).input;
  const rows = [...result.ranking, ...result.shelves.dealToday, ...result.shelves.dealOfDay,
   ...Object.values(result.shelves.byPlatform).flat()];
+ for (const shelf of [result.ranking, result.shelves.dealToday, result.shelves.dealOfDay, ...Object.values(result.shelves.byPlatform)]) {
+  const clean = catalogHygiene(shelf).records;
+  if (clean.length !== shelf.length || clean.some((row, index) => row !== shelf[index])) failures.push({reason: 'CATALOG_HYGIENE_FAILED'});
+ }
  for (const row of rows) {
   const original = normalized.records.find(item => identity(item) === identity(row) &&
    sourceTime(item.observed_at ?? item.observedAt) === sourceTime(row.observedAt));
-  const prepared = original && prepareOffer(original, {...options, ...normalized, now});
+  const safety = original && legalAndBrandSafetyGate(original, {...options, ...normalized, now});
+  const prepared = safety?.eligible && prepareOffer(safety.record, {...options, ...normalized, now});
   const record = prepared?.record, evidence = record && listPriceEvidence(record, {...normalized, now});
   const final = record && calculateFinalPrice(record, {...options, ...normalized, now});
   const integrity = record && auditPriceIntegrity(record, {...normalized, now});
-  if (!record || evidence.status !== 'AVAILABLE' || evidence.strikePrice !== row.listingPrice ||
+  if (!record || catalogRejection(original) || evidence.status !== 'AVAILABLE' || evidence.strikePrice !== row.listingPrice ||
       !integrity.eligible || integrity.priceIntegrityBadge !== row.priceIntegrityBadge ||
       observedPrice(record) !== row.salePrice || row.listingPrice - row.salePrice !== row.savingVnd ||
       basisPoints(row.savingVnd, row.listingPrice) !== row.discountBasisPoints ||
@@ -258,6 +282,8 @@ export async function runDealSelector({inputFile = 'preview-commerce-catalog.jso
     inputCount: checked.metrics.inputCount, honestyGate: checked.honestyGate}};
  }
  const normalized = input === undefined ? null : selectorInput(input);
+ const safety = gateSafetyInput(normalized ?? {}, {now, brandPriceReferences: normalized?.brandPriceReferences ?? []});
+ await writeSafetyAudit(safety.audit);
  if (normalized?.fixtureOnly) {
   result = {...result, status: 'NEEDS_DATA', publication: 'HELD_FIXTURE',
    ranking: [], validUntil: null,

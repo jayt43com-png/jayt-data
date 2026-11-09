@@ -16,7 +16,8 @@ import {D1Sim} from '../test/d1-sim.mjs';
 globalThis.fetch = () => { throw Error('REAL_NETWORK_FORBIDDEN'); };
 const now = Date.parse(observedAt) + 3600000;
 const env = {CLOUDFLARE_ACCOUNT_ID: 'a'.repeat(32), CLOUDFLARE_DATABASE_ID: '00000000-0000-4000-8000-000000000268', ['CLOUDFLARE_API_TOKEN_V3']: 'fixture-not-a-secret'};
-const schema = await readFile(new URL('../schema.sql', import.meta.url), 'utf8');
+const schema = await readFile(new URL('../schema.sql', import.meta.url), 'utf8') +
+ await readFile(new URL('../migrations/v2-279-coupon-votes.sql', import.meta.url), 'utf8');
 const pages = rows => [{rows, evidence: {observed_at: observedAt,
  endpoint: 'https://api.accesstrade.vn/v1/offers_informations/coupon?is_next_day_coupon=false'}}];
 async function workspace(run) {
@@ -437,6 +438,11 @@ test('live cloud schedule fetches configured sale pages, publishes through D1 ga
   assert.deepEqual(retained.input.saleCalendar, accepted.input.saleCalendar);
   assert.equal(retained.snapshot.rolling14DayJourney[0].verifiedExpiresAt, start);
   assert.equal(reads, 2);
+  assert.deepEqual(retained.input.couponVotes, {events: []}, 'cloud publication reads the real vote table');
+  const lastAccepted = sim.db.prepare(SNAPSHOT_READ).get().payload;
+  sim.db.exec('DROP TABLE coupon_votes');
+  await assert.rejects(run(), /D1_REQUEST_FAILED/);
+  assert.equal(sim.db.prepare(SNAPSHOT_READ).get().payload, lastAccepted, 'vote read failure preserves the accepted snapshot');
  } finally { sim.close(); }
 }));
 

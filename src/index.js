@@ -6,6 +6,9 @@ import {guardFeed} from '../lib/truth-and-affiliate-guard.mjs';
 import {discoveryFetch} from './discovery.js';
 import {snapshotFetch} from './snapshot.js';
 import {trafficFetch} from './traffic.js';
+import {resolverFetch} from './resolver.js';
+import {couponVotesFetch} from './coupon-votes.js';
+import {resolverFetch as legacyResolverFetch} from './resolve.js';
 
 export async function runAllScheduled(env, options = {}) {
  // Independent pipelines: a voucher failure cannot suppress Tiki collection.
@@ -45,9 +48,17 @@ export default {
  },
  async fetch(request, env, ctx) {
   if (request) {
+   if (new URL(request.url).pathname.startsWith('/go/resolve-')) {
+    const legacy = await legacyResolverFetch(request, env || {});
+    if (legacy) return legacy;
+   }
+   const couponVote = await couponVotesFetch(request, env);
+   if (couponVote) return couponVote;
+   const resolver = await resolverFetch(request, env || {}, {ctx});
+   if (resolver) return resolver;
    const traffic = await trafficFetch(request, env);
    if (traffic) return traffic;
-   const snapshot = await snapshotFetch(request, {db: env?.JAYT_DATA_DB, env, ctx});
+   const snapshot = await snapshotFetch(request, {db: env?.JAYT_DATA_DB, env, ctx, resolverEnabled: String(env?.STUDIO_RESOLVER_ENABLED ?? 'true') !== 'false'});
    if (snapshot) return snapshot;
    const discovery = await discoveryFetch(request, env || {}, {ctx});
    if (discovery) return discovery;
