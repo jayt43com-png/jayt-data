@@ -56,6 +56,23 @@ test('expired, future, missing locality, no tracking, wrong publisher and ambigu
  assert.ok(run([]).availability.every(row => row.reason === 'NO_VERIFIED_OFFER_IN_FEED'));
 });
 
+test('source exclusions and unconfirmed Da Nang applicability override city or nationwide mentions', () => {
+ const original = fixture.records[0];
+ for (const terms of [
+  'Toàn quốc, không áp dụng ở Đà Nẵng', 'Toàn quốc, ngoại trừ thành phố Đà Nẵng',
+  'Toàn quốc, loại trừ khu vực Đà Nẵng', 'Toàn quốc, trừ TP. Đà Nẵng',
+  'Chưa xác nhận áp dụng tại Đà Nẵng', 'Chưa hỗ trợ tại Đà Nẵng',
+  'Toàn quốc; Đà Nẵng: không áp dụng'
+ ]) {
+  const result = run([{...original, terms}]);
+  assert.equal(result.records.length, 0, terms);
+  assert.equal(result.held[0].reason, 'DANANG_APPLICABILITY_MISSING', terms);
+ }
+ for (const terms of ['Áp dụng tại Đà Nẵng', 'Áp dụng toàn quốc', 'Áp dụng tại thành phố Đà Nẵng']) {
+  assert.equal(run([{...original, terms}]).records.length, 1, terms);
+ }
+});
+
 test('snapshot projects approved offers into existing shelves; source and buy paths never expose external links', () => {
  const snapshot = buildSnapshot({fixtureOnly: true, feeds: {records: fixture.records}, links: fixture.links}, {now, allowFixtures: true});
  const items = snapshot.shelves.flatMap(shelf => shelf.items);
