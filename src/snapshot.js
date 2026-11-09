@@ -1,5 +1,5 @@
 import schema from '../config/site-snapshot-v1.schema.json' with {type: 'json'};
-import {currentSnapshot, validateSnapshot} from '../lib/site-snapshot.mjs';
+import {currentSnapshot, validateSnapshot, snapshotGoPath, snapshotRegistry} from '../lib/site-snapshot.mjs';
 import {entertainmentAction} from '../lib/entertainment-links.mjs';
 import {SNAPSHOT_READ} from '../lib/snapshot-store.mjs';
 
@@ -19,11 +19,14 @@ export async function snapshotFetch(request, {now = Date.now(), data, routes, db
  if (!data || !Array.isArray(routes)) return json({error: 'SNAPSHOT_HELD'}, 503);
  const url = new URL(request.url);
  if (routes.some(link => !link || typeof link !== 'object')) return json({error: 'SNAPSHOT_HELD'}, 503);
+ routes = snapshotRegistry(routes);
  const entry = routes.find(link => link.goPath === url.pathname);
  if (url.pathname !== '/studio-api/snapshot' && !entry) return null;
  if (request.method !== 'GET') return json({error: 'METHOD_NOT_ALLOWED'}, 405);
  let current;
  try {
+  data = {...data, shelves: data.shelves.map(shelf => ({...shelf, items: shelf.items.map(item => ({...item,
+   goPath: snapshotGoPath(item.goPath), source: {...item.source, goPath: snapshotGoPath(item.source.goPath)}}))}))};
   current = currentSnapshot(data, {now, links: routes});
   if (validateSnapshot(current, schema, {now, links: routes}).status !== 'PASS') return json({error: 'SNAPSHOT_HELD'}, 503);
  }

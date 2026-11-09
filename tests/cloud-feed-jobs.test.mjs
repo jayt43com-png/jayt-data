@@ -189,6 +189,50 @@ test('partial publication retains held feed records, timestamps and matching reg
  assert.ok(buildSnapshot(input, {now: snapshotNow + 80 * 3600000, allowFixtures: true}).shelves.every(s => !s.items.length));
 });
 
+test('every file-backed source refreshes after first publication while failed sources keep their own data', async () => {
+ const previous = await snapshotSample(), fresh = structuredClone(previous);
+ const jobs = Object.fromEntries(CLOUD_JOBS.map(job => [job, {status: 'HELD'}]));
+ fresh.books.publication = 'HELD_REDIRECT_NOT_CHECKED';
+ fresh.entertainment.publication = 'HELD_REDIRECT_NOT_CHECKED';
+ fresh.feeds.publication = 'HELD_REDIRECT_NOT_CHECKED';
+ for (const row of fresh.books.records) row.title = 'TESTONLY new book';
+ for (const row of fresh.entertainment.films) row.title = 'TESTONLY new film';
+ for (const row of fresh.entertainment.events) row.title = 'TESTONLY new event';
+ for (const row of fresh.venues.records) row.title = 'TESTONLY new place';
+ for (const row of fresh.quickPicks.records) row.title = 'TESTONLY new pick';
+ for (const row of fresh.feeds.records) row.title = 'TESTONLY new coffee';
+ for (const row of fresh.saleCalendar.records) row.title = 'TESTONLY new 11.11';
+ for (const row of fresh.saleCalendar.studio.events) row.title = 'TESTONLY new 11.11';
+ const next = mergeSnapshotFeeds(fresh, previous, {}, jobs, {now: snapshotNow});
+ const snapshot = buildSnapshot(next, {now: snapshotNow, allowFixtures: true});
+ for (const [id, title] of Object.entries({books: 'TESTONLY new book', 'danang-cinemas': 'TESTONLY new film',
+  'danang-events': 'TESTONLY new event', 'danang-places': 'TESTONLY new place', 'quick-picks': 'TESTONLY new pick',
+  'danang-coffee': 'TESTONLY new coffee', countdown11: 'TESTONLY new 11.11'})) {
+  assert.ok(snapshot.shelves.find(s => s.id === id).items.some(item => item.title === title), id);
+ }
+ const failed = structuredClone(fresh);
+ failed.books = {status: 'HELD', records: []};
+ failed.entertainment.events = {status: 'ERROR', records: []};
+ failed.venues = {records: 'broken'};
+ failed.saleCalendar = {records: []};
+ failed.quickPicks = null;
+ failed.links = fresh.links.map(link => ({...link, aff_link: 'https://invalid.test/TESTONLY'}));
+ const retained = mergeSnapshotFeeds(failed, previous, {}, jobs, {now: snapshotNow});
+ for (const key of ['books', 'venues', 'saleCalendar', 'quickPicks']) assert.deepEqual(retained[key], previous[key], key);
+ assert.deepEqual(retained.entertainment.events, previous.entertainment.events);
+ assert.deepEqual(retained.entertainment.films, fresh.entertainment.films);
+ assert.deepEqual(retained.links, previous.links);
+ const badSale = structuredClone(fresh);
+ badSale.saleCalendar.records.find(row => row.status === 'verified').evidence = null;
+ assert.deepEqual(mergeSnapshotFeeds(badSale, previous, {}, jobs, {now: snapshotNow}).saleCalendar, previous.saleCalendar);
+ assert.deepEqual(previous, await snapshotSample(), 'merge must not mutate the previous publication');
+ assert.ok(buildSnapshot(retained, {now: snapshotNow + 80 * 3600000, allowFixtures: true}).shelves.every(s => !s.items.length));
+ const cleared = mergeSnapshotFeeds({books: {records: []}, entertainment: {events: []}}, next, {}, jobs);
+ assert.deepEqual(cleared.books.records, []);
+ assert.deepEqual(cleared.entertainment.events, []);
+ assert.deepEqual(cleared.entertainment.films, fresh.entertainment.films);
+});
+
 test('live selector with published reference rows and no eligible deals needs data', async () => workspace(async root => {
  const catalogSchema = await readFile(new URL('../migrations/v2-49-pdp-and-indexes.sql', import.meta.url), 'utf8');
  const sim = new D1Sim({schema: schema + catalogSchema, limits: {restSingleEnvelope: false}});

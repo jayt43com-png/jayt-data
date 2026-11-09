@@ -75,7 +75,7 @@ Mỗi mục có cùng cấu trúc:
 | expiresAt | Hạn hiển thị bảo thủ: nhỏ nhất của hạn nguồn, hạn sự kiện và 72 giờ từ lần kiểm |
 | reason | Lý do hiển thị; deal lấy số giảm thật từ selector |
 | status, statusReason | AVAILABLE có nút; NEEDS_AFFILIATE giữ thông tin nguồn, không phát link chưa đạt |
-| goPath | `/go/<slug>` đã có bộ xử lý; null nếu chưa có bằng chứng affiliate |
+| goPath | `/go/snapshot-<slug>` đã có bộ xử lý; null nếu chưa có bằng chứng affiliate |
 | priceVnd | Số nguyên đồng đã kiểm ở selector/discovery; null khi không có giá chắc chắn |
 | terms, code | Điều kiện, mã có nguồn hoặc null |
 
@@ -101,7 +101,7 @@ Lịch 11.11 hiển thị khoảng ngày đã xác minh trong reason; hợp đ�
 | links | state/snapshot-links.json |
 | couponInput, couponSnapshot | state/inbox/coupon-multi.json hoặc coupons-accesstrade.json |
 
-Tệp chưa có được xem là thiếu nguồn; JSON hỏng làm lần xây thất bại. Catalog nhận
+Tệp chưa có được xem là thiếu nguồn; JSON hỏng làm lần xây độc lập thất bại. Khi chạy cloud, từng nguồn lỗi giữ bản cũ còn hạn; nguồn mới hợp lệ vẫn được gộp riêng, kể cả sách, phim, sự kiện và lịch 11.11. Catalog nhận
 records/items/catalog.items/batches như selector. Books nhận inventory candidates
 hoặc records chuẩn hóa. Venues nhận venues theo hợp đồng menu/giờ hiện có, hoặc
 records biên tập. Quick-picks nhận records biên tập theo evidenceValid: id, title,
@@ -133,7 +133,7 @@ HOST trong bảy ngày, đúng sàn, URL đích, link đã cấp và chuỗi chu
 nhập, URL cuối, mã theo dõi, trùng binding hoặc hết hạn đều không phát nút.
 
 Chỉ `/go/` chưa đủ để đạt. Builder dùng lại entertainmentAction, guardRecord và
-redirectResultPass; bộ xử lý GET `/go/<slug>` kiểm lại bằng chứng và hạn mục trước
+redirectResultPass; bộ xử lý GET `/go/snapshot-<slug>` kiểm lại bằng chứng và hạn mục trước
 khi trả 302 tới đúng aff_link. Registry thiếu giữ mục NEEDS_AFFILIATE và goPath=null.
 Nút nguồn cũng dùng đường này, không bao giờ dùng source_url thô. Raw URL chỉ ở
 đầu vào riêng của máy chủ; ngoại lệ media là image, không được dùng image làm href.

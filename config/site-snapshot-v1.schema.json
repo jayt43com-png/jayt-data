@@ -13,7 +13,7 @@
  "$defs": {
   "text": {"type": "string", "minLength": 1, "pattern": "^(?!.*(?:[<>]|https?://|javascript:|data:))[\\s\\S]+$"},
   "nullableText": {"anyOf": [{"type": "null"}, {"$ref": "#/$defs/text"}]},
-  "goPath": {"anyOf": [{"type": "null"}, {"type": "string", "pattern": "^/go/[A-Za-z0-9_-]+$"}]},
+  "goPath": {"anyOf": [{"type": "null"}, {"type": "string", "pattern": "^/go/snapshot-[A-Za-z0-9_-]+$"}]},
   "source": {
    "type": "object", "additionalProperties": false,
    "required": ["label", "checkedAt", "goPath"],

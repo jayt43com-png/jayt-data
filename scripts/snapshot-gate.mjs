@@ -2,7 +2,7 @@ import {readFile} from 'node:fs/promises';
 import {pathToFileURL} from 'node:url';
 import {dirname, resolve} from 'node:path';
 import {buildSnapshot, snapshotInputs} from './build-snapshot.mjs';
-import {validateSnapshot} from '../lib/site-snapshot.mjs';
+import {validateSnapshot, snapshotRegistry} from '../lib/site-snapshot.mjs';
 import schema from '../config/site-snapshot-v1.schema.json' with {type: 'json'};
 
 // A deliberately small, reviewed presentation vocabulary, not a product feed.
@@ -55,7 +55,7 @@ export async function runSnapshotGate({snapshotFile = 'src/site-snapshot.json', 
  const expected = buildSnapshot(input, {now: Date.parse(data.generatedAt)});
  if (JSON.stringify(expected) !== JSON.stringify(data)) errors.push('SNAPSHOT_SOURCE_MISMATCH');
  const used = new Set(expected.shelves.flatMap(s => s.items.map(item => item.goPath)).filter(Boolean));
- if (JSON.stringify((input.links ?? []).filter(link => used.has(link.goPath))) !== JSON.stringify(routes)) errors.push('SNAPSHOT_REGISTRY_MISMATCH');
+ if (JSON.stringify(snapshotRegistry(input.links ?? []).filter(link => used.has(link.goPath))) !== JSON.stringify(routes)) errors.push('SNAPSHOT_REGISTRY_MISMATCH');
  const script = html.match(/<script\b[^>]*\bsrc=["']([^"']+)["']/i)?.[1];
  if (!script || !/^[A-Za-z0-9_.-]+\.js$/.test(script)) errors.push('SCRIPT_INVALID');
  else errors.push(...interfaceErrors(html, await readFile(resolve(dirname(htmlFile), script), 'utf8')));

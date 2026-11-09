@@ -10,10 +10,11 @@ import {selectDeals, selectorInput} from './deal-selector.mjs';
 import {fetchVenueSources} from './venue-source-job.mjs';
 import {traceAffiliate} from './redirect-evidence.mjs';
 import {createHash} from 'node:crypto';
-import {snapshotInputs, runBuildSnapshot} from './build-snapshot.mjs';
+import {buildSnapshot, snapshotInputs, runBuildSnapshot} from './build-snapshot.mjs';
 import {normalizeDestination} from '../lib/deeplink-factory.mjs';
 import {SNAPSHOT_READ} from '../lib/snapshot-store.mjs';
 import {collectMultiCoupons, COUPON_JOBS} from './coupon-multi-job.mjs';
+import {entertainmentAction} from '../lib/entertainment-links.mjs';
 
 export const CLOUD_JOBS = ['coupon-shopee', 'deal-tiki', 'deal-cellphones', 'price-job', 'coupon-snapshot', 'deal-selector', 'venue-source'];
 const ROOT = 'state/cloud';
@@ -111,22 +112,79 @@ export async function runCloudJobs(handlers, {root = ROOT, now = Date.now()} = {
 
 // Replace only a feed that completed publication, never a beforePublish batch.
 // Keep the original timestamps and affiliate evidence on every retained record.
-export function mergeSnapshotFeeds(base, previous, staged, jobs) {
- const input = structuredClone(previous ?? base);
+export function mergeSnapshotFeeds(base, previous, staged, jobs, {now = Date.now()} = {}) {
+ const failed = source => !source || typeof source !== 'object' ||
+  [source.status, source.source_status, source.publication, source.truthGuard?.status, source.honestyGate?.status,
+   source.status?.publication, source.status?.truthGuard?.status].some(status => typeof status === 'string' &&
+   !['HELD_REDIRECT_NOT_CHECKED', 'HELD_FIXTURE'].includes(status) &&
+   /^(?:HELD|FAIL|ERROR|NEEDS_DATA|NO_DATA|MISSING|SOURCE_.*(?:MISSING|NOT_STAGED))/.test(status));
+ const list = value => Array.isArray(value) && value.every(row => row && typeof row === 'object' && !Array.isArray(row));
+ const recordSource = value => list(value) || list(value?.records);
+ const couponSource = value => {
+  const capture = collectMultiCoupons(value, {jobs: COUPON_JOBS, now});
+  return !capture.sourceErrors.length && !capture.held.length;
+ };
+ const take = (old, fresh, valid) => {
+  try { return !failed(fresh) && valid(fresh) ? structuredClone(fresh) : old; }
+  catch { return old; }
+ };
+ const input = structuredClone(previous ?? {});
+ if (base.fixtureOnly === true) input.fixtureOnly = true;
+ // File-backed sources refresh independently of the cloud writer jobs. Missing,
+ // malformed or held sources retain only their own last successful envelope.
+ for (const [key, valid] of Object.entries({
+  catalog: value => { try { selectorInput(value); return true; } catch { return false; } },
+  books: value => recordSource(value) || list(value.candidates),
+  bookCurated: value => typeof value === 'object', bookBlurbs: value => typeof value === 'object',
+  venues: value => recordSource(value) || list(value.venues), quickPicks: recordSource,
+  saleCalendar: value => list(value.records) && list(value.studio?.events),
+  couponInput: value => (list(value.snapshots) || Boolean(value.accessTrade) || typeof value.lazAffiliateCsv === 'string') && couponSource(value),
+  couponSnapshot: value => Array.isArray(value.data) && couponSource({snapshots: [value]})
+ })) input[key] = take(input[key], base[key], value => {
+  if (!valid(value)) return false;
+  buildSnapshot({[key]: value}, {now, allowFixtures: true});
+  return true;
+ });
+ for (const [key, fields] of Object.entries({feeds: ['records', 'partnerRecords', 'coupons', 'venueSources'],
+  entertainment: ['films', 'events', 'cinemaBlock']})) {
+  input[key] ??= {};
+  if (failed(base[key])) continue;
+  for (const field of fields) {
+   const valid = field === 'cinemaBlock' ? value => ['cheapDays', 'hotMovies', 'shortcuts'].every(name => list(value[name])) :
+    ['coupons', 'venueSources'].includes(field) ? recordSource : list;
+   input[key][field] = take(input[key][field], base[key][field], valid);
+  }
+ }
  const records = value => Array.isArray(value) ? value : value?.records ?? [];
  input.catalog = input.catalog ? {...input.catalog, ...selectorInput(input.catalog)} : {records: []};
  delete input.catalog.batches;
  input.feeds = {...input.feeds, coupons: {records: records(input.feeds?.coupons)}};
- let links = input.links ?? [];
+ // Cloud-owned partitions are replaced only by a completed publication below.
+ if (previous) for (const [target, old, platform] of [[input.catalog, previous.catalog, 'tiki'],
+  [input.catalog, previous.catalog, 'cellphones'], [input.feeds.coupons, previous.feeds?.coupons, 'shopee']]) {
+  const oldRows = old === previous.catalog && old ? selectorInput(old).records : records(old);
+  target.records = target.records.filter(row => (row.platform ?? row.merchant) !== platform)
+   .concat(oldRows.filter(row => (row.platform ?? row.merchant) === platform));
+ }
+ const affiliates = new Set();
+ const referenced = value => {
+  if (!value || typeof value !== 'object') return;
+  if (value.aff_link || value.affiliate_url || value.affiliateUrl) affiliates.add(value.aff_link ?? value.affiliate_url ?? value.affiliateUrl);
+  for (const child of Object.values(value)) referenced(child);
+ };
+ referenced({...input, links: undefined});
+ const incomingLinks = Array.isArray(base.links) ? base.links.filter(link => link && typeof link === 'object') : [];
+ const freshLinks = incomingLinks.filter(link =>
+  entertainmentAction(link.destination_url, {links: incomingLinks, now, fixtureOnly: input.fixtureOnly === true}).href);
+ let links = [...(previous?.links ?? []), ...freshLinks.filter(link =>
+  !(previous?.links ?? []).some(old => old.goPath === link.goPath && old.aff_link !== link.aff_link && affiliates.has(old.aff_link)))];
  for (const [job, platform] of [['deal-tiki', 'tiki'], ['deal-cellphones', 'cellphones'], ['coupon-shopee', 'shopee']]) {
   if (jobs[job]?.status !== 'PUBLISHED') continue;
   need(staged[job], 'CLOUD_SNAPSHOT_BATCH_MISSING');
   const target = job === 'coupon-shopee' ? input.feeds.coupons : input.catalog;
   const old = target.records.filter(row => (row.platform ?? row.merchant) === platform);
-  const oldAffiliates = new Set(old.map(row => row.aff_link ?? row.affiliate_url));
   target.records = target.records.filter(row => !old.includes(row)).concat(staged[job].records);
-  const retainedAffiliates = new Set([...input.catalog.records, ...input.feeds.coupons.records].map(row => row.aff_link ?? row.affiliate_url));
-  links = links.filter(link => !oldAffiliates.has(link.aff_link) || retainedAffiliates.has(link.aff_link)).concat(staged[job].links);
+  links = links.concat(staged[job].links);
  }
  if (jobs['coupon-snapshot']?.status === 'SNAPSHOT_WRITTEN' && staged['coupon-snapshot']) {
   // This source is independent of the directly published Shopee feed.
@@ -134,7 +192,7 @@ export function mergeSnapshotFeeds(base, previous, staged, jobs) {
   delete input.couponInput;
  }
  if (jobs['venue-source']?.status === 'READY_OFFLINE' && staged['venue-source']) input.feeds.venueSources = staged['venue-source'];
- input.links = [...new Map(links.map(link => [link.goPath, link])).values()];
+ input.links = [...new Map(links.map(link => [link.destination_url, link])).values()];
  return input;
 }
 
@@ -225,7 +283,7 @@ export async function runLive({env = process.env, fetchImpl = globalThis.fetch, 
    need(cached && JSON.stringify(buildSnapshot(cached, {now: Date.parse(previous.snapshot.generatedAt)})) === JSON.stringify(previous.snapshot), 'CLOUD_SNAPSHOT_PREVIOUS_INPUT_REQUIRED');
    previousInput = cached;
   }
-  const input = mergeSnapshotFeeds(await snapshotInputs(), previousInput, staged, cloudResult.jobs);
+  const input = mergeSnapshotFeeds(await snapshotInputs({tolerateSourceErrors: true}), previousInput, staged, cloudResult.jobs);
   await runBuildSnapshot({input, outputFile: join(root, 'site-snapshot.json'), routesFile: join(root, 'snapshot-routes.json'), publish: query, retainInput: true});
   await save(join(root, 'snapshot-input.json'), input);
   return cloudResult;

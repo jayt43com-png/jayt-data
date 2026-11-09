@@ -113,6 +113,56 @@ test('go handler resolves only the registered affiliate, then rejects expired or
  assert.equal((await snapshotFetch(request, {data, routes, now})).status, 410);
 });
 
+test('legacy registry paths migrate with every item and source to routable snapshot namespace', async () => {
+ const input = await snapshotSample();
+ for (const link of input.links) link.goPath = link.goPath.replace('/go/snapshot-', '/go/legacy-');
+ const original = copy(input), dir = await mkdtemp(join(tmpdir(), 'jayt-snapshot-namespace-'));
+ try {
+  const outputFile = join(dir, 'snapshot.json'), routesFile = join(dir, 'routes.json');
+  const data = await runBuildSnapshot({input, outputFile, routesFile, now, allowFixtures: true});
+  const routes = JSON.parse(await readFile(routesFile, 'utf8'));
+  const items = data.shelves.flatMap(s => s.items).filter(item => item.goPath);
+  assert.ok(items.length);
+  for (const item of items) {
+   assert.match(item.goPath, /^\/go\/snapshot-legacy-/);
+   assert.equal(item.source.goPath, item.goPath);
+   assert.ok(routes.some(link => link.goPath === item.goPath));
+  }
+  assert.deepEqual(input, original);
+  data.fixtureOnly = false;
+  for (const link of routes) { link.fixtureOnly = false; link.redirect_report.fixtureOnly = false; link.redirect_report.mode = 'HOST'; }
+  for (const item of items) {
+   const response = await snapshotFetch(new Request('https://jayt.local' + item.goPath), {data, routes, now});
+   assert.equal(response.status, 302);
+   assert.equal(response.headers.get('Location'), routes.find(link => link.goPath === item.goPath).aff_link);
+  }
+  // An existing stored pair is migrated on read too, without capturing legacy routes.
+  for (const shelf of data.shelves) for (const item of shelf.items) {
+   if (item.goPath) item.goPath = item.source.goPath = item.goPath.replace('/go/snapshot-', '/go/');
+  }
+  for (const link of routes) link.goPath = link.goPath.replace('/go/snapshot-', '/go/');
+  const response = await snapshotFetch(new Request('https://jayt.local/studio-api/snapshot'), {data, routes, now});
+  const current = await response.json();
+  const item = current.shelves.flatMap(s => s.items).find(item => item.goPath);
+  assert.match(item.goPath, /^\/go\/snapshot-legacy-/);
+  assert.equal((await snapshotFetch(new Request('https://jayt.local' + item.goPath), {data, routes, now})).status, 302);
+ } finally { await rm(dir, {recursive: true, force: true}); }
+});
+
+test('one malformed local source can be retained without discarding other fresh inputs', async () => {
+ const dir = await mkdtemp(join(tmpdir(), 'jayt-snapshot-inputs-'));
+ const {mkdir} = await import('node:fs/promises');
+ try {
+  await mkdir(join(dir, 'state/entertainment'), {recursive: true});
+  await writeFile(join(dir, 'state/books.status.json'), '{broken');
+  await writeFile(join(dir, 'state/entertainment/inventory.json'), '{"events":[]}');
+  await assert.rejects(snapshotInputs({root: dir}));
+  const input = await snapshotInputs({root: dir, tolerateSourceErrors: true});
+  assert.equal(input.books, undefined);
+  assert.deepEqual(input.entertainment, {events: []});
+ } finally { await rm(dir, {recursive: true, force: true}); }
+});
+
 test('build publications reach the worker and go registry without rebundling; storage failures stay held', async () => {
  const dir = await mkdtemp(join(tmpdir(), 'jayt-snapshot-store-'));
  let payload;

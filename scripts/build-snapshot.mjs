@@ -12,7 +12,7 @@ import {inventoryRecords} from '../lib/books-inventory.mjs';
 import {validateSaleHonesty} from '../lib/sale-calendar.mjs';
 import {evidenceValid} from '../lib/recurring-events.mjs';
 import {entertainmentAction} from '../lib/entertainment-links.mjs';
-import {SHELVES, safeImage, validateSnapshot} from '../lib/site-snapshot.mjs';
+import {SHELVES, safeImage, validateSnapshot, snapshotRegistry} from '../lib/site-snapshot.mjs';
 import schema from '../config/site-snapshot-v1.schema.json' with {type: 'json'};
 import {SNAPSHOT_TABLE, SNAPSHOT_WRITE} from '../lib/snapshot-store.mjs';
 
@@ -33,7 +33,7 @@ export function buildSnapshot(input = {}, {now = Date.now(), allowFixtures = fal
  if (!Number.isFinite(now)) throw Error('SNAPSHOT_CLOCK_INVALID');
  const fixtureOnly = Boolean(containsFixture(input));
  if (fixtureOnly && !allowFixtures) throw Error('SNAPSHOT_FIXTURE_FORBIDDEN');
- const links = input.links ?? [], shelves = Object.entries(SHELVES).map(([id, title]) => ({id, title, status: 'EMPTY',
+ const links = snapshotRegistry(input.links ?? []), shelves = Object.entries(SHELVES).map(([id, title]) => ({id, title, status: 'EMPTY',
   emptyReason: id === 'my-cabinet' ? 'Chưa lưu mục nào; chỉ lưu mã mục từ snapshot trên thiết bị của bạn' : 'Chưa có dữ liệu nguồn còn hạn đã qua kiểm tra', items: []}));
  const shelf = id => shelves.find(s => s.id === id);
  const add = (id, row, {reason, trusted = false, price = null, checkedAt, expiresAt} = {}) => {
@@ -136,14 +136,17 @@ async function optional(file) {
  try { return JSON.parse((await readFile(file, 'utf8')).replace(/^\uFEFF/, '')); }
  catch (error) { if (error.code === 'ENOENT') return undefined; throw error; }
 }
-export async function snapshotInputs({root = '.', feeds} = {}) {
+export async function snapshotInputs({root = '.', feeds, tolerateSourceErrors = false} = {}) {
  const paths = {catalog: 'preview-commerce-catalog.json', feeds: 'state/feed-jobs.status.json', entertainment: 'state/entertainment/inventory.json',
   venues: 'state/editorial/dn-venues.json', books: 'state/books.status.json', saleCalendar: 'state/sale-calendar.verification.json',
   bookCurated: 'state/editorial/books-curated.json', bookBlurbs: 'state/editorial/books-blurbs.json',
   quickPicks: 'state/quick-picks.json', links: 'state/snapshot-links.json'};
  paths.couponInput = 'state/inbox/coupon-multi.json';
  paths.couponSnapshot = 'state/inbox/coupons-accesstrade.json';
- const pairs = await Promise.all(Object.entries(paths).map(async ([key, file]) => [key, await optional(resolve(root, file))]));
+ const pairs = await Promise.all(Object.entries(paths).map(async ([key, file]) => {
+  try { return [key, await optional(resolve(root, file))]; }
+  catch (error) { if (!tolerateSourceErrors) throw error; return [key, undefined]; }
+ }));
  const input = Object.fromEntries(pairs);
  if (feeds) input.feeds = feeds;
  return input;
@@ -154,7 +157,7 @@ export async function runBuildSnapshot({input, inputFile, outputFile = 'src/site
  const snapshot = buildSnapshot(input, {now, allowFixtures});
  // Keep raw provenance and issued affiliate URLs in the server bundle only.
  const used = new Set(snapshot.shelves.flatMap(s => s.items.map(item => item.goPath)).filter(Boolean));
- const links = (input.links ?? []).filter(link => used.has(link.goPath));
+ const links = snapshotRegistry(input.links ?? []).filter(link => used.has(link.goPath));
  if (publish && (allowFixtures || snapshot.fixtureOnly)) throw Error('SNAPSHOT_FIXTURE_FORBIDDEN');
  for (const [file, data] of [[routesFile, links], [outputFile, snapshot]]) {
   await mkdir(dirname(file), {recursive: true});
