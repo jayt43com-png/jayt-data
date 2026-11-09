@@ -11,7 +11,8 @@ const {fixture} = require('../fixtures/client-personalization.sample.cjs');
 const rows = snapshot => snapshot.shelves.flatMap(shelf => shelf.items);
 const row = (snapshot, id) => rows(snapshot).find(item => item.id === id);
 const event = (data, id = 1, state) => ({now: data.now, occurredAt: data.now, type: 'coupon-copy', eventId: `click-${id}`,
- couponId: `coupon-${id}`, basketVnd: 300000, snapshot: data.current, state});
+ couponId: `coupon-${id}`, basketVnd: 400000, basketItems: [{itemId: 'product-3', quantity: 1}, {itemId: 'product-4', quantity: 1}],
+ snapshot: data.current, state});
 
 test('generated fixtures conform to site-snapshot-v1 with sourced optional facts', () => {
  const data = fixture();
@@ -32,7 +33,24 @@ test('five saved products, three saved coupons: two new codes and two price drop
  assert.equal(diff.text, 'Từ lần trước: 2 mã mới cho món bạn lưu, 2 món vừa giảm giá');
  assert.ok(copyGate(diff.text));
  assert.deepEqual(data, before);
- assert.equal(computeReturnDiff(diff.nextState, data.current, {now: data.now}).newCouponCount, 0);
+ let state = JSON.parse(JSON.stringify(diff.nextState));
+ for (let read = 0; read < 3; read++) {
+  const repeated = computeReturnDiff(state, data.current, {now: data.now});
+  assert.deepEqual(repeated.newCouponIds, diff.newCouponIds);
+  assert.deepEqual(repeated.priceDropIds, diff.priceDropIds);
+  assert.equal(repeated.text, diff.text);
+  state = JSON.parse(JSON.stringify(repeated.nextState));
+ }
+ const returned = computeReturnDiff(state, data.current, {now: data.now, newVisit: true});
+ assert.equal(returned.newCouponCount, 0);
+ assert.equal(returned.priceDropCount, 0);
+ assert.equal(computeReturnDiff(returned.nextState, data.current, {now: data.now}).priceDropCount, 0);
+ const newer = structuredClone(data.current);
+ newer.generatedAt = new Date(data.now + 1000).toISOString();
+ row(newer, 'product-1').priceVnd -= 10000;
+ const next = computeReturnDiff(state, newer, {now: data.now + 1000});
+ assert.equal(next.newCouponCount, 0);
+ assert.deepEqual(next.priceDropIds, ['product-1']);
 });
 
 test('diff never guesses applicability from platform, expiry, unpriced or held items', () => {
@@ -93,6 +111,34 @@ test('savings validate event, snapshot, ledger and eligibility with rollback on 
  assert.throws(() => recordPotentialSaving({...event(fixture()), state: {entries: [...state.entries, ...state.entries]}}));
 });
 
+test('savings require a verified basket and discount only applicable items', () => {
+ const data = fixture(), state = recordPotentialSaving(event(data)), before = structuredClone(state);
+ for (const change of [
+  {basketItems: undefined}, {basketItems: []}, {basketItems: [{itemId: 'missing', quantity: 2}]},
+  {basketItems: [{itemId: 'product-3', quantity: 0}]},
+  {basketItems: [{itemId: 'product-3', quantity: 1.5}]},
+  {basketItems: [{itemId: 'product-3', quantity: 1}, {itemId: 'product-3', quantity: 1}]},
+  {basketVnd: 999999}
+ ]) {
+  assert.throws(() => recordPotentialSaving({...event(data, 2, state), ...change}));
+  assert.deepEqual(state, before);
+ }
+ const coupon = row(data.current, 'coupon-2');
+ coupon.personalization.applicableItemIds = ['product-1'];
+ assert.throws(() => recordPotentialSaving(event(data, 2, state)), /SAVING_AMOUNT_UNVERIFIED/);
+ delete coupon.personalization.applicableItemIds;
+ assert.throws(() => recordPotentialSaving(event(data, 2, state)), /SAVING_AMOUNT_UNVERIFIED/);
+ coupon.personalization.applicableItemIds = ['product-3'];
+ coupon.personalization.voucher = {scope: 'item', kind: 'percent', value: 10, maxDiscountVnd: 100000, minSpendVnd: 100000, minPeople: 1};
+ assert.equal(recordPotentialSaving(event(data, 2)).totalPotentialVnd, 20000);
+ coupon.personalization.voucher.minSpendVnd = 300000;
+ assert.throws(() => recordPotentialSaving(event(data, 2)), /SAVING_AMOUNT_UNVERIFIED/);
+ coupon.personalization.voucher.minSpendVnd = 100000;
+ row(data.current, 'product-3').platform = 'tiki';
+ assert.throws(() => recordPotentialSaving(event(data, 2)), /SAVING_BASKET_INVALID/);
+ assert.deepEqual(state, before);
+});
+
 test('month uses Vietnam midnight and retains history without counting last month', () => {
  const data = fixture(), state = recordPotentialSaving(event(data));
  state.entries[0].occurredAt = '2026-10-31T16:59:59Z';
@@ -112,6 +158,7 @@ test('650K bill for five: automatic group voucher gives 110K each and open cafe 
  assert.equal(result.coffeeId, 'coffee');
  assert.match(result.shareText, /tiềm năng 100\.000đ/);
  assert.match(result.shareText, /Tăng 2: Cà phê mẫu thử, đang mở cùng quận/);
+ assert.match(result.shareText, /Tính nhanh trên jayt43\.com\./);
  assert.ok(copyGate(result.shareText));
  for (const action of result.actions) {
   assert.match(action.goPath, /^\/go\/snapshot-/);
@@ -167,6 +214,7 @@ test('missing metadata preserves bill with explicit reasons; stale or closed caf
   const result = calculateBillSplit(bill, current);
   assert.equal(result.coffeeId, null);
   assert.equal(result.coffeeReason, 'NO_VERIFIED_OPEN_SAME_DISTRICT_COFFEE');
+  assert.match(result.shareText, /Tính nhanh trên jayt43\.com\./);
   assert.ok(copyGate(result.shareText));
  }
  const {current, bill} = fixture();
@@ -195,6 +243,28 @@ test('explicit clock and snapshot guards reject future, wrong schema and duplica
  assert.throws(() => computeReturnDiff({}, {...current, generatedAt: new Date(now + 1).toISOString()}, {now}));
  current.shelves[0].items.push(structuredClone(current.shelves[0].items[0]));
  assert.throws(() => computeReturnDiff({}, current, {now}), /DUPLICATE/);
+});
+
+test('cross-shelf repeated IDs are valid in all four functions without inflating counts or ranking held copies', () => {
+ const data = fixture();
+ const first = computeReturnDiff({savedIds: data.savedIds}, data.initial, {now: data.now});
+ const quick = data.current.shelves.find(shelf => shelf.id === 'quick-picks');
+ quick.status = 'READY'; quick.emptyReason = null;
+ quick.items = ['product-1', 'coupon-4'].map((id, i) => ({...structuredClone(row(data.current, id)), rank: i + 1}));
+ assert.deepEqual(schemaErrors(data.current, schema), []);
+ const diff = computeReturnDiff(first.nextState, data.current, {now: data.now});
+ assert.deepEqual(diff.newCouponIds, ['coupon-4', 'coupon-5']);
+ assert.deepEqual(diff.priceDropIds, ['product-1', 'product-2']);
+ assert.equal(recordPotentialSaving(event(data)).totalPotentialVnd, 30000);
+ assert.equal(calculateBillSplit(data.bill, data.current).discountVnd, 100000);
+ for (const item of quick.items) { item.status = 'NEEDS_AFFILIATE'; item.personalization = {district: 'son-tra'}; }
+ const ranked = rankShelvesByLocalPrefs({districts: {'son-tra': 100}, platforms: {partner: 1}}, data.current, {now: data.now});
+ assert.equal(ranked[0].id, 'danang-places');
+ assert.deepEqual(ranked.find(shelf => shelf.id === quick.id), quick);
+ // A same-ID row in another shelf must not masquerade as the coffee record.
+ const impostor = {...structuredClone(row(data.current, 'coffee')), title: 'Quán ngoài kệ cà phê'};
+ data.current.shelves[0].items.push(impostor);
+ assert.doesNotMatch(calculateBillSplit(data.bill, data.current).shareText, /Quán ngoài kệ cà phê/);
 });
 
 test('CI gate runs on pushes and pull requests and has no publication step', async () => {
