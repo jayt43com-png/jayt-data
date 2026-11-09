@@ -10,6 +10,11 @@ import {guardRecord} from '../lib/truth-and-affiliate-guard.mjs';
 const json = (value, status = 200) => new Response(JSON.stringify(value), {status,
  headers: {'Content-Type': 'application/json; charset=utf-8', 'Cache-Control': 'no-store', 'X-Content-Type-Options': 'nosniff'}});
 const unavailable = (error, status = 422) => json({status: 'HELD', error, primaryCoupon: null, backupCoupons: [], message: 'Xem mã theo sàn'}, status);
+const sourceReadiness = (coupons, purchaseReady) => {
+ const needsData = [...(!purchaseReady ? ['PRODUCT_AFFILIATE_SOURCE'] : []),
+  ...(!coupons.primaryCoupon ? ['PRIMARY_COUPON_SOURCE'] : []), ...(!coupons.backupCoupons.length ? ['BACKUP_COUPON_SOURCE'] : [])];
+ return {dataStatus: needsData.length ? 'NEEDS_DATA' : 'READY', needsData};
+};
 export const RESOLVER_READ = 'SELECT payload, expires_at FROM resolver_links WHERE id = ? LIMIT 1';
 export const RESOLVER_WRITE = 'INSERT INTO resolver_links (id, expires_at, payload) VALUES (?, ?, ?)';
 
@@ -94,14 +99,9 @@ export async function resolverFetch(request, env = {}, {now = Date.now(), bundle
      const issued = witness ? {status: 'READY', aff_link: witness.aff_link, affiliateEvidence: witness.affiliateEvidence} :
       await factory.create(target.url, target.platform);
      if (issued.status !== 'READY') {
-      // A verified coupon route remains useful without authority for this exact product.
-      // Name its destination explicitly rather than claiming a product deep link.
-      if (['MISSING_LINK_TEMPLATE', 'CAMPAIGN_NOT_APPROVED'].includes(issued.reason) && coupons.primaryCoupon)
-       return json({status: 'COUPONS_ONLY', couponStatus: coupons.backupCoupons.length ? 'READY' : 'PRIMARY_ONLY',
-        platform: target.platform, itemId: target.itemId, shopId: target.shopId, priceVnd: null,
-        purchaseTarget: 'PLATFORM_OFFERS', goPath: coupons.primaryCoupon.goPath, ...coupons, message: 'Xem ưu đãi cùng sàn'});
+      // Coupon actions remain in their own fields; none can stand in for the pasted product.
       return json({status: 'HELD', error: issued.reason, ...target, url: undefined,
-       goPath: null, ...coupons, message: 'Xem mã theo sàn'}, 422);
+       goPath: null, purchaseTarget: null, priceVnd: null, ...coupons, ...sourceReadiness(coupons, false), message: 'Xem mã theo sàn'}, 422);
      }
      const report = await verifyAffiliate(target, issued.aff_link, {fetchImpl, signal: controller.signal, now, fixtureOnly, affiliateEvidence: issued.affiliateEvidence});
      entry = {platform: target.platform, destination_url: target.url, aff_link: issued.aff_link, affiliateEvidence: issued.affiliateEvidence,
@@ -117,7 +117,7 @@ export async function resolverFetch(request, env = {}, {now = Date.now(), bundle
    }
    return json({status: coupons.primaryCoupon && coupons.backupCoupons.length ? 'READY' : 'PURCHASE_ONLY',
     couponStatus: coupons.primaryCoupon ? coupons.backupCoupons.length ? 'READY' : 'PRIMARY_ONLY' : 'SOURCE_REFRESH_REQUIRED', platform: target.platform, itemId: target.itemId, shopId: target.shopId,
-    goPath, purchaseTarget: 'PRODUCT', priceVnd: product?.price_vnd ?? null, ...coupons, message: 'Mua tại sàn · Xem điều kiện mã'});
+    goPath, purchaseTarget: 'PRODUCT', priceVnd: product?.price_vnd ?? null, ...coupons, ...sourceReadiness(coupons, true), message: 'Mua tại sàn · Xem điều kiện mã'});
   } catch (error) {
    const code = /^[A-Z_]{3,60}$/.test(error?.message ?? '') ? error.message : 'RESOLVER_UNAVAILABLE';
    return unavailable(code, controller.signal.aborted ? 504 : 422);

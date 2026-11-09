@@ -113,7 +113,7 @@ test('snapshot feed issues only its exact supplied affiliate URL, without derivi
  }
 });
 
-test('missing issuance authority uses served verified same-platform offers without claiming a product link', async () => {
+test('missing issuance authority never substitutes a coupon route for the pasted product', async () => {
  const sample = hostSample(), dir = await mkdtemp(join(tmpdir(), 'jayt-resolver-fallback-'));
  const db = await database(sample), writes = [];
  try {
@@ -123,24 +123,28 @@ test('missing issuance authority uses served verified same-platform offers witho
   db.sql.prepare(SNAPSHOT_WRITE).run(new Date(now).toISOString(), JSON.stringify(payload));
   for (const [platform, url] of Object.entries(sample.products)) {
    const response = await productionResolverFetch(request(url), {JAYT_DATA_DB: db}, {now, fetchImpl: sample.fetchImpl});
-   assert.equal(response.status, 200, await response.clone().text());
+   assert.equal(response.status, 422, await response.clone().text());
    const result = await response.json();
    assert.equal(result.platform, platform);
-   assert.equal(result.status, 'COUPONS_ONLY');
-   assert.equal(result.purchaseTarget, 'PLATFORM_OFFERS');
+   assert.equal(result.status, 'HELD');
+   assert.equal(result.dataStatus, 'NEEDS_DATA');
+   assert.deepEqual(result.needsData, ['PRODUCT_AFFILIATE_SOURCE']);
+   assert.equal(result.purchaseTarget, null);
    assert.equal(result.priceVnd, null);
-   assert.equal(result.goPath, result.primaryCoupon.goPath);
+   assert.equal(result.goPath, null);
    assert.equal(result.backupCoupons.length, 2);
    assert.ok(copyGate(result.message));
-   const go = await snapshotFetch(new Request('https://jayt.local' + result.goPath), {db, now});
+   const go = await snapshotFetch(new Request('https://jayt.local' + result.primaryCoupon.goPath), {db, now});
    assert.equal(go.status, 302);
-   assert.equal(go.headers.get('location'), sample.bundle.links.find(link => link.goPath === result.goPath).aff_link);
+   assert.equal(go.headers.get('location'), sample.bundle.links.find(link => link.goPath === result.primaryCoupon.goPath).aff_link);
   }
   payload.resolver.coupons = [];
   db.sql.prepare(SNAPSHOT_WRITE).run(new Date(now).toISOString(), JSON.stringify(payload));
   const held = await productionResolverFetch(request(sample.products.shopee), {JAYT_DATA_DB: db}, {now, fetchImpl: sample.fetchImpl});
   assert.equal(held.status, 422);
-  assert.equal((await held.json()).goPath, null);
+  const missing = await held.json();
+  assert.equal(missing.goPath, null);
+  assert.deepEqual(missing.needsData, ['PRODUCT_AFFILIATE_SOURCE', 'PRIMARY_COUPON_SOURCE', 'BACKUP_COUPON_SOURCE']);
  } finally { db.sql.close(); await rm(dir, {recursive: true, force: true}); }
 });
 
@@ -592,6 +596,7 @@ const {snapshotFetch} = await import('../src/snapshot.js');
 const {expandLink, productIdentity, verifyIssuedAffiliate: verifyAffiliate} = await import('../lib/link-resolver.mjs');
 const {copyGate} = await import('../lib/copy-gate.mjs');
 const {resolverMainSample: resolverSample, mainNow: now} = await import('../fixtures/link-resolver.sample.mjs');
+const {redirectResultPass} = await import('../lib/truth-and-affiliate-guard.mjs');
 const {default: permissions} = await import('../config/campaign-permissions.json', {with: {type: 'json'}});
 
 globalThis.fetch = () => assert.fail('REAL_NETWORK_FORBIDDEN');
@@ -668,11 +673,9 @@ test('25 links outside public inventory mint verified purchase paths with live b
   sample.bundle.routes = sample.bundle.routes.filter(link => !products.includes(link));
   const shelf = sample.bundle.snapshot.shelves.find(row => row.id === 'deals');
   shelf.items = []; shelf.status = 'EMPTY'; shelf.emptyReason = 'Đang chọn món đáng tiền';
-  // LazAffiliate requires a native issued link; never infer permission from an AccessTrade template.
-  sample.bundle.resolver.links = products.filter(link => link.platform === 'lazada');
-  sample.bundle.resolver.templates = Object.fromEntries(['shopee', 'tiktokshop', 'tiki', 'cellphones'].map(platform => [platform, {
-   url: 'https://go.isclix.com/deep_link/{publisherId}/{campaignId}?url={url}', verified: true,
-   fixtureOnly: true, source: 'TESTONLY template, not production permission'}]));
+  // Exercise the issued-source contract for every exact product, without any template or catalog match.
+  sample.bundle.resolver.issuedLinks = products.map(link => ({url: link.destination_url, aff_link: link.aff_link,
+   affiliateEvidence: link.affiliateEvidence, verified: true, fixtureOnly: true, source: 'TESTONLY provider receipt'}));
   for (const link of products) {
    const final = link.destination_url + '?af_siteid=' + permissions.publisherId;
    sample.responses.set(link.aff_link, {status: 302, headers: {location: final}});
@@ -684,6 +687,8 @@ test('25 links outside public inventory mint verified purchase paths with live b
    assert.equal(response.status, 200, await response.clone().text());
    const result = await response.json();
    assert.equal(result.platform, row.platform); assert.ok(result.itemId);
+   assert.equal(result.status, 'READY'); assert.equal(result.dataStatus, 'READY');
+   assert.deepEqual(result.needsData, []); assert.equal(result.purchaseTarget, 'PRODUCT');
    assert.match(result.goPath, /^\/go\/resolver-[a-f0-9-]{36}$/);
    assert.equal(result.priceVnd, null); assert.equal(result.backupCoupons.length, 2);
    for (const coupon of [result.primaryCoupon, ...result.backupCoupons]) {
@@ -695,6 +700,9 @@ test('25 links outside public inventory mint verified purchase paths with live b
    assert.equal(purchase.status, 302);
    const entry = products.find(link => link.goPath === row.goPath);
    assert.equal(purchase.headers.get('location'), entry.aff_link);
+   const saved = JSON.parse(db.prepare('SELECT payload FROM resolver_links WHERE id = ?').get(result.goPath.slice('/go/resolver-'.length)).payload);
+   assert.equal(saved.destination_url, productIdentity(entry.destination_url).url);
+   assert.ok(redirectResultPass(saved.redirect_report.results[0], row.platform));
    assert.ok(performance.now() - at < 1500);
   }
   const elapsed = performance.now() - started;
@@ -759,14 +767,41 @@ test('no fixture leakage, expired codes, duplicate backups, or unverified tracki
  shelf.items = []; shelf.status = 'EMPTY'; shelf.emptyReason = 'Đang chọn món đáng tiền';
  broken.bundle.routes[0].redirect_report.results[0].final_url = broken.bundle.routes[0].destination_url;
  const held = await resolverFetch(req(broken.cases[0].input), {}, options(broken));
- assert.equal(held.status, 200);
+ assert.equal(held.status, 422);
  const fallback = await held.json();
- assert.equal(fallback.status, 'COUPONS_ONLY');
- assert.equal(fallback.purchaseTarget, 'PLATFORM_OFFERS');
- assert.equal(fallback.goPath, fallback.primaryCoupon.goPath);
+ assert.equal(fallback.status, 'HELD');
+ assert.equal(fallback.dataStatus, 'NEEDS_DATA');
+ assert.deepEqual(fallback.needsData, ['PRODUCT_AFFILIATE_SOURCE']);
+ assert.equal(fallback.purchaseTarget, null); assert.equal(fallback.goPath, null);
+ assert.ok(fallback.primaryCoupon.goPath);
  const absent = resolverSample(); absent.bundle.resolver.coupons = [];
  const empty = await (await resolverFetch(req(absent.cases[0].input), {}, options(absent))).json();
  assert.equal(empty.primaryCoupon, null); assert.deepEqual(empty.backupCoupons, []); assert.ok(empty.goPath);
+ assert.equal(empty.dataStatus, 'NEEDS_DATA');
+ assert.deepEqual(empty.needsData, ['PRIMARY_COUPON_SOURCE', 'BACKUP_COUPON_SOURCE']);
+});
+
+test('coupon source gaps across five platforms preserve product actions and never claim READY', async () => {
+ for (const platform of ['shopee', 'tiktokshop', 'lazada', 'tiki', 'cellphones']) {
+  for (const count of [0, 1, 2, 3]) {
+   const sample = resolverSample(), row = sample.cases.find(row => row.platform === platform);
+   const coupons = sample.bundle.resolver.coupons.filter(row => row.platform === platform);
+   sample.bundle.resolver.coupons = coupons.slice(0, count);
+   // Expired and aliased codes cannot fill the missing independent backup slot.
+   if (count === 1) sample.bundle.resolver.coupons.push({...coupons[1], code: coupons[0].code},
+    {...coupons[2], expires_at: new Date(now).toISOString()});
+   const response = await resolverFetch(req(row.input), {}, options(sample)), result = await response.json();
+   assert.equal(response.status, 200); assert.equal(result.goPath, row.goPath);
+   assert.equal(result.purchaseTarget, 'PRODUCT'); assert.ok(copyGate(result.message));
+   assert.equal(result.status, count >= 2 ? 'READY' : 'PURCHASE_ONLY');
+   assert.equal(result.dataStatus, count >= 2 ? 'READY' : 'NEEDS_DATA');
+   assert.deepEqual(result.needsData, count >= 2 ? [] : count ? ['BACKUP_COUPON_SOURCE'] : ['PRIMARY_COUPON_SOURCE', 'BACKUP_COUPON_SOURCE']);
+   const selected = [result.primaryCoupon, ...result.backupCoupons].filter(Boolean);
+   assert.equal(selected.length, count);
+   assert.equal(new Set(selected.map(coupon => coupon.code)).size, count);
+   assert.ok(selected.every(coupon => Date.parse(coupon.expiresAt) > now));
+  }
+ }
 });
 
 test('default enabled, explicit rollback, POST limit and shared worker dispatch', async () => {
