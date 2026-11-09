@@ -56,6 +56,31 @@ test('expired, future, missing locality, no tracking, wrong publisher and ambigu
  assert.ok(run([]).availability.every(row => row.reason === 'NO_VERIFIED_OFFER_IN_FEED'));
 });
 
+test('all source validity windows apply and the snapshot retains the earliest cutoff', () => {
+ const original = fixture.records[0];
+ const expired = new Date(now).toISOString(), future = new Date(now + 1).toISOString();
+ for (const field of ['expiresAt', 'provider_expires_at', 'provider_end_time', 'end_at', 'ends_at']) {
+  for (const value of [expired, 'invalid-date']) {
+   assert.equal(run([{...original, [field]: value}]).records.length, 0, field + ':' + value);
+  }
+ }
+ assert.equal(run([{...original, conservative_time_window: {stop_display_at: expired}}]).records.length, 0);
+ for (const patch of [
+  {not_before: future}, {provider_start_time: future},
+  {conservative_time_window: {not_before: future}},
+  {not_before: new Date(now - 1000).toISOString(), provider_start_time: future}
+ ]) assert.equal(run([{...original, ...patch}]).records.length, 0);
+ const cutoff = new Date(now + 60000).toISOString();
+ const records = [{...original, provider_end_time: cutoff}];
+ assert.equal(run(records).records[0].expires_at, cutoff);
+ const snapshot = buildSnapshot({fixtureOnly: true, feeds: {records}, links: fixture.links}, {now, allowFixtures: true});
+ const items = snapshot.shelves.find(shelf => shelf.id === 'danang-places').items;
+ assert.equal(items.length, 1);
+ assert.equal(items[0].expiresAt, cutoff);
+ assert.equal(buildSnapshot({fixtureOnly: true, feeds: {records}, links: fixture.links},
+  {now: Date.parse(cutoff), allowFixtures: true}).shelves.find(shelf => shelf.id === 'danang-places').items.length, 0);
+});
+
 test('source exclusions and unconfirmed Da Nang applicability override city or nationwide mentions', () => {
  const original = fixture.records[0];
  for (const terms of [
