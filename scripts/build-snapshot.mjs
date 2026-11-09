@@ -158,7 +158,7 @@ export function buildSnapshot(input = {}, {now = Date.now(), allowFixtures = fal
   const sale = input.saleCalendar;
   validateSaleHonesty({...sale, records: sale.records.filter(row => row.status !== 'verified' || time(row.end) > now),
    studio: {...sale.studio, events: sale.studio.events.filter(row => time(row.end) > now)}}, {now});
-  for (const row of input.saleCalendar.records) if (row.status === 'verified' && /11[./]11/.test(row.event + ' ' + row.title)) {
+  for (const row of input.saleCalendar.records) if (row.status === 'verified' && row.datePrecision !== 'day' && /11[./]11/.test(row.event + ' ' + row.title)) {
    add('countdown11', {...row, source_url: row.evidence.source_url, verified_at: row.verified_at}, {trusted: true,
     checkedAt: row.verified_at, expiresAt: row.end, reason: `Lịch đã kiểm: ${row.start} – ${row.end}`});
   }

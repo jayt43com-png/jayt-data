@@ -26,7 +26,7 @@ jobs:
     timeout-minutes: 90
     env:
       FIXTURES: ${{ github.event_name == 'workflow_dispatch' && inputs.fixtures && 'true' || 'false' }}
-      SALE_CALENDAR_SOURCES: ${{ vars.SALE_CALENDAR_SOURCES || '[]' }}
+      SALE_CALENDAR_SOURCES: ${{ vars.SALE_CALENDAR_SOURCES || '' }}
     steps:
       - uses: actions/checkout@v4
         with:

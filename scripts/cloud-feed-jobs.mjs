@@ -298,11 +298,12 @@ export async function runLive({env = process.env, fetchImpl = globalThis.fetch, 
    },
    'sale-source': async () => {
     const previous = (await optional(join(root, 'snapshot-input.json')))?.saleCalendar ?? await optional('state/sale-calendar.verification.json');
-    const configured = JSON.parse(env.SALE_CALENDAR_SOURCES ?? '[]');
+    const configured = env.SALE_CALENDAR_SOURCES ? JSON.parse(env.SALE_CALENDAR_SOURCES) :
+     await optional('config/sale-calendar-sources.json') ?? [];
     need(Array.isArray(configured), 'SALE_SOURCE_CONFIG_INVALID');
     const sources = [...configured];
     // Re-read existing official listing pages to discover the next campaign.
-    for (const row of previous?.records ?? []) if (row.evidence?.source_type === 'campaign_page' &&
+    for (const row of previous?.records ?? []) if (row.evidence?.source_type === 'campaign_page' && row.datePrecision !== 'day' &&
      !sources.some(source => source.url === row.evidence.source_url)) sources.push({platform: row.platform, url: row.evidence.source_url});
     const result = await fetchSaleSources({sources, previous}, {fetchImpl});
     if (result.status === 'READY_OFFLINE') staged['sale-source'] = result.calendar;

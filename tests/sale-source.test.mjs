@@ -1,6 +1,9 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import {fetchSaleSources} from '../scripts/sale-source-job.mjs';
+import {readFile} from 'node:fs/promises';
+import {fetchSaleSources, importLazadaCampaigns} from '../scripts/sale-source-job.mjs';
+import {decide} from '../lib/decide.mjs';
+import {refreshSaleCalendar, validateSaleHonesty} from '../lib/sale-calendar.mjs';
 import {mergeSnapshotFeeds} from '../scripts/cloud-feed-jobs.mjs';
 import {buildSnapshot} from '../scripts/build-snapshot.mjs';
 import {currentSnapshot, validateSnapshot} from '../lib/site-snapshot.mjs';
@@ -58,4 +61,76 @@ test('missing, blocked, malformed and unsourced dates cannot create a countdown;
  const cancelled = await fetchSaleSources({sources: [source], previous: first.calendar}, {now, fetchImpl: fetchRows([{...event, eventStatus: 'https://schema.org/EventCancelled'}])});
  assert.equal(cancelled.status, 'READY_OFFLINE');
  assert.equal(cancelled.calendar.studio.events.length, 0);
+});
+
+test('checked-in sources roll at five clocks without networking or invented midnight countdowns', async () => {
+ const sources = JSON.parse(await readFile(new URL('../config/sale-calendar-sources.json', import.meta.url), 'utf8'));
+ const input = JSON.parse(await readFile(new URL('../docs-argon/lazada-campaigns-0911.json', import.meta.url), 'utf8'));
+ const first = importLazadaCampaigns(input, {now});
+ for (const clock of ['2026-11-09T15:00:00', '2026-11-10T23:00:00', '2026-11-11T00:05:00', '2026-11-12T09:00:00', '2026-11-24T10:00:00']) {
+  const at = Date.parse(clock + '+07:00');
+  const result = await fetchSaleSources({sources}, {now: at, fetchImpl: () => { throw Error('NETWORK_FORBIDDEN'); }});
+  assert.equal(result.status, 'READY_OFFLINE');
+  assert.equal(validateSaleHonesty(result.calendar, {now: at}), true);
+  assert.deepEqual(result.calendar.studio, refreshSaleCalendar(first, {now: at}).studio);
+  const snapshot = buildSnapshot({saleCalendar: result.calendar}, {now: at});
+  const journey = snapshot.rolling14DayJourney;
+  assert.equal(journey.length, 14);
+  assert.equal(journey[0].date, clock.slice(0, 10));
+  assert.equal(journey.at(-1).date, new Date(Date.parse(clock.slice(0, 10)) + 13 * 86400000).toISOString().slice(0, 10));
+  assert.ok(journey.every(day => day.countdownSeconds === null && day.verifiedExpiresAt === null));
+  assert.ok(journey.every(day => day.timeSlots.length === 0), 'date-only source cannot claim a release hour');
+  assert.ok(journey.every(day => day.eventIds.length || day.theme === 'Chọn món đáng tiền'));
+  assert.ok(result.calendar.studio.events.every(row => row.datePrecision === 'day' && row.countdownSeconds === null));
+  for (const day of journey) for (const id of day.eventIds) {
+   const row = result.calendar.records.find(row => row.id === id);
+   assert.equal(row.status, 'verified');
+   assert.equal(row.evidence.source_url, 'https://adsense.lazada.vn/');
+  }
+  assert.equal(validateSnapshot(snapshot, schema, {now: at}).status, 'PASS');
+  const current = currentSnapshot(snapshot, {now: at + 3600000});
+  assert.ok(current.rolling14DayJourney.every(day => day.countdownSeconds === null));
+  assert.deepEqual(current.rolling14DayJourney[0].eventIds, journey[0].eventIds);
+  assert.equal(validateSnapshot(current, schema, {now: at + 3600000}).status, 'PASS');
+  assert.ok(!JSON.stringify(snapshot).includes('https://'));
+  assert.ok(!result.calendar.studio.events.some(row => /Recommend Bonus/.test(row.title)));
+  if (clock.startsWith('2026-11-24')) assert.ok(!result.calendar.studio.events.some(row => /11[.]11/.test(row.title)));
+ }
+});
+
+test('civil campaign dates never authorize WAIT_FOR_SALE; source failures retain dates and precision', async () => {
+ const input = JSON.parse(await readFile(new URL('../docs-argon/lazada-campaigns-0911.json', import.meta.url), 'utf8'));
+ const civil = structuredClone(input);
+ civil.chien_dich = [{ten: 'Sale 11.11', tu: '2026-11-11', den: '2026-11-13'}];
+ const calendar = importLazadaCampaigns(civil, {now});
+ const record = {id: 'civil', platform: 'lazada', observedAt: new Date(now).toISOString(), observedPrice: 90000, listingPrice: 100000,
+  product_url: 'https://lazada.vn/test', discountEvidence: {provider: 'ACCESSTRADE_DATAFEED', sourceUrl: 'https://lazada.vn/test',
+   observedAt: new Date(now).toISOString(), observedPrice: 90000, listingPrice: 100000}};
+ assert.notEqual(decide(record, {now, saleCalendar: calendar}).code, 'WAIT_FOR_SALE');
+ const failed = await fetchSaleSources({sources: [{format: 'lazada_campaigns', file: 'bad.json'}], previous: calendar},
+  {now: now + 3600000, readLocalImpl: async () => { throw Error('INVALID_JSON'); }});
+ assert.equal(failed.status, 'HELD');
+ assert.deepEqual(failed.calendar, refreshSaleCalendar(calendar, {now: now + 3600000}));
+ for (const patch of [{fixtureOnly: true}, {verified: false}, {tu: '2026-02-30'}, {den: '2026-11-01'}]) {
+  const bad = structuredClone(civil); Object.assign(bad.chien_dich[0], patch);
+  assert.throws(() => importLazadaCampaigns(bad, {now}));
+ }
+ const future = {...civil, doc_luc: '2026-11-10'};
+ assert.throws(() => importLazadaCampaigns(future, {now}));
+ const forged = structuredClone(calendar); delete forged.records[0].datePrecision;
+ assert.throws(() => validateSaleHonesty(forged, {now}), /EVIDENCE/);
+ const fixture = await fetchSaleSources({sources: [{format: 'sale_calendar', file: 'fixture.json'}]},
+  {now, readLocalImpl: async () => ({...calendar, studio: {...calendar.studio, publication: 'HELD_FIXTURE'}})});
+ assert.equal(fixture.status, 'HELD');
+});
+
+test('a civil campaign does not hide a separately verified exact sale milestone', async () => {
+ const input = JSON.parse(await readFile(new URL('../docs-argon/lazada-campaigns-0911.json', import.meta.url), 'utf8'));
+ const civil = importLazadaCampaigns(input, {now});
+ const result = await fetchSaleSources({sources: [source], previous: civil}, {now, fetchImpl: fetchRows([event])});
+ assert.equal(result.calendar.studio.rolling14DayJourney[0].verifiedExpiresAt, new Date(event.startDate).toISOString());
+ const snapshot = buildSnapshot({saleCalendar: result.calendar}, {now});
+ assert.equal(validateSnapshot(snapshot, schema, {now}).status, 'PASS');
+ assert.equal(currentSnapshot(snapshot, {now: now + 3600000}).rolling14DayJourney[0].countdownSeconds,
+  Math.floor((Date.parse(event.startDate) - now - 3600000) / 1000));
 });
