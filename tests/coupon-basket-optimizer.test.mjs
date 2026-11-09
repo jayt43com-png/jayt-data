@@ -134,6 +134,38 @@ test('atomic output and gate rollback preserve last accepted artifact on invalid
  } finally { await rm(root, {recursive: true, force: true}); }
 });
 
+test('publication gate rejects altered source records and invented main or payment savings without replacing output', async () => {
+ const root = await mkdtemp(join(tmpdir(), 'jayt-optimizer-source-gate-'));
+ try {
+  const outputFile = join(root, 'coupons-optimized.json'), accepted = optimize();
+  await writeOptimizedCoupons(accepted, outputFile);
+  const previous = await readFile(outputFile, 'utf8');
+  const mutations = [
+   result => {
+    const cell = result.bestCouponByBasket[100000].shopee;
+    cell.coupon = {...cell.coupon, affiliate_url: 'https://shopee.vn/unwrapped'};
+    cell.ranking[0].coupon = cell.coupon;
+   },
+   result => {
+    const cell = result.bestCouponByBasket[100000].shopee;
+    cell.ranking[0].discount_vnd++; cell.discount_vnd++;
+   },
+   result => {result.bestCouponByBasket[100000].shopee.paymentPromo.discount_vnd++;},
+   result => {
+    const cell = result.bestCouponByBasket[100000].shopee;
+    cell.paymentPromo = {coupon: structuredClone(cell.coupon), discount_vnd: cell.discount_vnd};
+   },
+   result => {result.coupons.push(structuredClone(result.coupons[0]));},
+   result => {result.generatedAt = new Date(now + 7 * 86400000).toISOString();}
+  ];
+  for (const mutate of mutations) {
+   const invalid = structuredClone(accepted); mutate(invalid);
+   await assert.rejects(writeOptimizedCoupons(invalid, outputFile));
+   assert.equal(await readFile(outputFile, 'utf8'), previous);
+  }
+ } finally { await rm(root, {recursive: true, force: true}); }
+});
+
 test('runtime removes expired main, promotes available backup and drops payment pairing', () => {
  const output = optimize(), rows = output.bestCouponByBasket[100000].shopee;
  const item = row => ({id: 'shopee:' + row.id, status: 'AVAILABLE'});
