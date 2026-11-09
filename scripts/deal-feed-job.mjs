@@ -230,6 +230,11 @@ export function parseDealRow(x, domain, approvedCategories, now, referenceOnly =
  return {
   record: {
    ...partnerOfferFields(x, dest.href),
+   // Keep source evidence for the selector's repeated brand-safety check.
+   ...Object.fromEntries(['is_mall', 'isMall', 'is_official', 'isOfficial', 'is_official_shop',
+    'brand', 'model', 'model_id', 'officialPriceEvidence'].filter(key => x[key] !== undefined).map(key => [key, x[key]])),
+   ...(x.shop && typeof x.shop === 'object' ? {shop: Object.fromEntries(['is_mall', 'is_official']
+    .filter(key => x.shop[key] !== undefined).map(key => [key, x.shop[key]]))} : {}),
    domain, product_id, merchant: typeof x.merchant === 'string' ? plain(decodeFeedText(x.merchant)) || null : null, name,
    category: plain(x.cate) || null, price_vnd, listing_price_vnd: referenceOnly ? price_vnd : listing_price_vnd, discount_rate: referenceOnly ? null : computed,
    campaign: typeof x.campaign === 'string' ? plain(x.campaign) || null : null, promotion: plain(x.promotion) || null,
