@@ -3,6 +3,8 @@ import {dirname} from 'node:path';
 import {randomUUID} from 'node:crypto';
 import {pathToFileURL} from 'node:url';
 import {optimizeCoupons, BASKETS, PLATFORMS} from '../lib/coupon-basket-optimizer.mjs';
+import {bestCouponForBasket} from '../lib/coupon-benefits.mjs';
+import {discountAmount} from '../lib/coupon-matcher.mjs';
 
 export function validateOptimizedCoupons(result) {
  const need = ok => { if (!ok) throw Error('OPTIMIZER_GATE_FAILED'); };
@@ -11,6 +13,19 @@ export function validateOptimizedCoupons(result) {
  const identity = row => JSON.stringify([row.platform, row.id, row.code]);
  const coupons = new Map(result.coupons.map(row => [identity(row), row]));
  const quarantined = new Set(result.recheckQueue.map(identity));
+ need(coupons.size === result.coupons.length);
+ const checkEntry = (entry, amount, platform) => {
+  const row = coupons.get(identity(entry.coupon));
+  need(row && JSON.stringify(entry.coupon) === JSON.stringify(row) && !quarantined.has(identity(row)) &&
+   row.optimizerStatus === 'CANDIDATE' && row.platform === platform && row.scope === 'toan_san' &&
+   row.classification?.all_categories === true && row.classification.new_customer_only === false &&
+   Number.isSafeInteger(row.classification.minimum_spend) && row.classification.minimum_spend >= 0 &&
+   (result.fixtureOnly || row.fixtureOnly !== true && row.publication !== 'HELD_FIXTURE'));
+  need(Number.isSafeInteger(entry.discount_vnd) && entry.discount_vnd > 0 &&
+   discountAmount(row.classification, amount) === entry.discount_vnd);
+  const expected = bestCouponForBasket({amount, coupons: [row], now: Date.parse(result.generatedAt)}, platform);
+  need(expected.coupon && expected.discount_vnd === entry.discount_vnd);
+ };
  for (const row of result.coupons) need(row.freeshipHighlight === (row.classification?.freeship === true || row.classification?.kind === 'FREESHIP'));
  need(Object.keys(result.bestCouponByBasket).length === BASKETS.length);
  for (const amount of BASKETS) {
@@ -20,6 +35,8 @@ export function validateOptimizedCoupons(result) {
    need(cell && Array.isArray(cell.ranking) && Array.isArray(cell.backupCoupons));
    const checked = new Set();
    for (const [index, entry] of cell.ranking.entries()) {
+    checkEntry(entry, amount, platform);
+    need(!entry.coupon.payment_method);
     const id = identity(entry.coupon);
     need(coupons.has(id) && !quarantined.has(id) && !checked.has(id) && entry.coupon.platform === platform &&
      Number.isSafeInteger(entry.discount_vnd) && entry.discount_vnd > 0 && entry.discount_vnd <= amount &&
@@ -28,10 +45,14 @@ export function validateOptimizedCoupons(result) {
    }
    need(JSON.stringify(cell.coupon) === JSON.stringify(cell.ranking[0]?.coupon ?? null) && cell.discount_vnd === (cell.ranking[0]?.discount_vnd ?? 0));
    need(JSON.stringify(cell.backupCoupons) === JSON.stringify(cell.ranking.slice(1, 4)));
-   if (cell.paymentPromo) need(cell.coupon && coupons.has(identity(cell.paymentPromo.coupon)) && !quarantined.has(identity(cell.paymentPromo.coupon)) &&
+   if (cell.paymentPromo) {
+    checkEntry(cell.paymentPromo, amount - cell.discount_vnd, platform);
+    need(['VNPAY', 'MOMO', 'ZALOPAY'].includes(String(cell.paymentPromo.coupon.payment_method).toUpperCase()));
+    need(cell.coupon && coupons.has(identity(cell.paymentPromo.coupon)) && !quarantined.has(identity(cell.paymentPromo.coupon)) &&
     cell.paymentPromo.coupon.platform === platform && cell.paymentPromo.coupon.stackable_with_platform_coupon === true &&
     cell.paymentPromo.coupon.stackability_source_url === cell.paymentPromo.coupon.source_url &&
     cell.paymentPromo.coupon.classification.minimum_spend <= amount - cell.discount_vnd);
+   }
   }
  }
  return true;

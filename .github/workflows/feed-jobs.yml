@@ -38,9 +38,20 @@ jobs:
         if: env.FIXTURES != 'true'
         uses: actions/cache/restore@v4
         with:
-          path: state/cloud
-          key: jayt-cloud-v1-${{ github.run_id }}-${{ github.run_attempt }}
-          restore-keys: jayt-cloud-v1-
+          path: |
+            state/cloud
+            state/price-history
+          key: jayt-cloud-v2-${{ github.run_id }}-${{ github.run_attempt }}
+          restore-keys: |
+            jayt-cloud-v2-
+            jayt-cloud-v1-
+      - name: Restore last accepted anonymous traffic (stale data is ignored by selector)
+        if: env.FIXTURES != 'true'
+        uses: actions/cache/restore@v4
+        with:
+          path: state/out/traffic-snapshot.json*
+          key: jayt-traffic-feed-${{ github.run_id }}
+          restore-keys: jayt-traffic-
       - name: Restore last accepted image inventory and credits
         if: env.FIXTURES != 'true'
         run: |
@@ -52,7 +63,9 @@ jobs:
             cp state/cloud/images/photo-credits.json state/out/photo-credits.json
           fi
       - name: Partner parsers, read-only sync and rollback gates (offline)
-        run: node --test tests/partner-sync.test.mjs tests/product-ratings.test.mjs
+        run: node --test tests/partner-sync.test.mjs tests/product-ratings.test.mjs tests/partner-offer-filter.test.mjs
+      - name: Inventory 24 partner brands without fetching unlicensed logos
+        run: node scripts/brand-logos-24.mjs
       - name: Sync permitted partner sources and export campaign image terms (C9, QD-05)
         if: always()
         env:
@@ -74,11 +87,13 @@ jobs:
       - name: Image acquisition and rollback regression gates (offline)
         run: node --test tests/image-auto-harvester.test.mjs tests/image-picker.test.mjs
       - name: Coupon basket optimizer gates (offline)
-        run: node --test tests/coupon-basket-optimizer.test.mjs
+        run: node --test tests/coupon-basket-optimizer.test.mjs tests/coupon-votes.test.mjs
       - name: Assistant and evening combos gates at four Vietnamese time slots (offline)
         run: node --test tests/assistant-and-combo-generator.test.mjs
       - name: Snapshot regression gates before publication
         run: node --test tests/copy-engine.test.mjs tests/site-snapshot.test.mjs tests/cloud-feed-jobs.test.mjs tests/danang-live.test.mjs tests/sale-calendar.test.mjs tests/price-decisions.test.mjs tests/rolling-sale-journey.test.mjs tests/sale-source.test.mjs
+      - name: Price integrity, bait variants and affiliate truth gates (offline)
+        run: node --test tests/price-integrity-auditor.test.mjs tests/deal-selector.test.mjs tests/truth-and-affiliate-guard.test.mjs
       - name: Da Nang V2-249 sources, V2-259 ledger and V2-260 showtimes (every 2 hours)
         run: |
           if [ "$FIXTURES" = "true" ]; then
@@ -110,8 +125,10 @@ jobs:
         if: always() && env.FIXTURES != 'true'
         uses: actions/cache/save@v4
         with:
-          path: state/cloud
-          key: jayt-cloud-v1-${{ github.run_id }}-${{ github.run_attempt }}
+          path: |
+            state/cloud
+            state/price-history
+          key: jayt-cloud-v2-${{ github.run_id }}-${{ github.run_attempt }}
       - name: Snapshot contract and interface gates (offline)
         if: always()
         run: |
@@ -136,6 +153,7 @@ jobs:
             state/V2-277.status.json
             state/out/campaign-image-terms.json
             state/out/partner-sync-status.json
+            state/out/brand-logos-24.json
             state/out/photo-credits.json
             IMAGE_REGISTRY.json
           if-no-files-found: warn

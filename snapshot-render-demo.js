@@ -1,4 +1,5 @@
 /* Only presentation: no catalog, affiliate URL construction, ranking or API joins. */
+import {signalPageView} from './traffic-client.js';
 const node = (tag, text) => {
  const element = document.createElement(tag);
  if (text != null) element.textContent = text;
@@ -38,6 +39,8 @@ export async function loadSnapshot() {
  let savedIds = [];
  try { const saved = JSON.parse(localStorage.getItem('jayt-saved-snapshot-ids') ?? '[]'); if (Array.isArray(saved)) savedIds = saved.filter(id => typeof id === 'string'); } catch {}
  renderSnapshot(snapshot, document.getElementById('shelves'), {savedIds});
+ signalPageView();
+ document.addEventListener('visibilitychange', signalPageView, {once: true});
  document.getElementById('status').textContent = 'Dữ liệu cập nhật ' + new Date(snapshot.generatedAt).toLocaleString('vi-VN');
  return snapshot;
 }

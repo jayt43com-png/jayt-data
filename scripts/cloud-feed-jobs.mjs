@@ -7,6 +7,8 @@ import {runDealJob} from './deal-feed-job.mjs';
 import {runFeedJob, d1Client} from './price-feed-job.mjs';
 import {runCouponSnapshotJob} from './coupon-snapshot-job.mjs';
 import {selectDeals, selectorInput} from './deal-selector.mjs';
+import {readFeedPriceHistory} from '../lib/feed-price-history.mjs';
+import {priceObservationsFor} from '../lib/list-price-evidence.mjs';
 import {fetchVenueSources} from './venue-source-job.mjs';
 import {traceAffiliate} from './redirect-evidence.mjs';
 import {createHash} from 'node:crypto';
@@ -17,6 +19,7 @@ import {collectMultiCoupons, COUPON_JOBS} from './coupon-multi-job.mjs';
 import {entertainmentAction} from '../lib/entertainment-links.mjs';
 import {geminiRewrite, prepareCopyVariants} from './copy-engine.mjs';
 import {fetchSaleSources} from './sale-source-job.mjs';
+import {readCouponVotes} from '../lib/coupon-votes.mjs';
 
 export const CLOUD_JOBS = ['coupon-shopee', 'deal-tiki', 'deal-cellphones', 'price-job', 'coupon-snapshot', 'deal-selector', 'venue-source', 'sale-source'];
 const ROOT = 'state/cloud';
@@ -291,7 +294,9 @@ export async function runLive({env = process.env, fetchImpl = globalThis.fetch, 
     const cellphones = (await optional(join(root, 'results', 'deal-cellphones.json')))?.status === 'PUBLISHED';
     const selected = batches.flatMap(batch => batch.records).filter(row => row.platform === 'tiki' ? published : cellphones);
     const couponPublished = (await optional(join(root, 'results', 'coupon-shopee.json')))?.status === 'PUBLISHED';
-    const result = selectDeals({records: selected, coupons: couponPublished ? coupons : []});
+    const priceObservations = await readFeedPriceHistory({minimumDays: 0, records: selected});
+    const result = selectDeals({records: selected, coupons: couponPublished ? coupons : [], priceObservations},
+     {traffic: await optional('state/out/traffic-snapshot.json')});
     await save(join(root, 'deal-ranking.json'), result);
     return {status: result.ranking.length > 0 && result.honestyGate.status === 'PASS' ? 'READY_OFFLINE' : 'NEEDS_DATA',
      publication: 'HELD_REDIRECT_AND_WEB_INTEGRATION_REQUIRED', honestyGate: result.honestyGate, metrics: result.metrics};
@@ -337,7 +342,14 @@ export async function runLive({env = process.env, fetchImpl = globalThis.fetch, 
    previousInput = cached;
   }
   const merged = mergeSnapshotFeeds(await snapshotInputs({tolerateSourceErrors: true}), previousInput, staged, cloudResult.jobs);
+  // D1 is authoritative. A read failure must retain the accepted publication.
+  merged.couponVotes = await readCouponVotes(query);
+  merged.traffic = await optional('state/out/traffic-snapshot.json');
+  const catalog = selectorInput(merged.catalog);
   const now = Date.now();
+  const history = [...catalog.priceObservations, ...await readFeedPriceHistory({now, minimumDays: 0, records: catalog.records})];
+  merged.catalog = {...catalog, priceObservations: catalog.records.flatMap(record =>
+   priceObservationsFor(record, {now, priceObservations: history}).filter(point => sourceTime(point.observed_at) >= now - 30 * 86400000))};
   const input = await prepareCopyVariants(merged, buildSnapshot(merged, {now}).copy, {rewrite, apiKey: env.GEMINI_API_KEY ?? ''});
   await runBuildSnapshot({input, now, outputFile: join(root, 'site-snapshot.json'), routesFile: join(root, 'snapshot-routes.json'), publish: query, retainInput: true, optimizedOutputFile: 'state/out/coupons-optimized.json'});
   await save(join(root, 'snapshot-input.json'), input);

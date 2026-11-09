@@ -12,6 +12,11 @@ on:
       - 'wrangler.toml'
       - 'wrangler.health.toml'
       - 'schema.health.sql'
+      - 'migrations/v2-292-traffic.sql'
+      - 'migrations/v2-278-resolver.sql'
+      - 'migrations/v2-279-coupon-votes.sql'
+      - 'tests/link-resolver.test.mjs'
+      - 'fixtures/link-resolver.sample.mjs'
       - 'scripts/deploy-check.mjs'
       - 'scripts/post-deploy-check.mjs'
       - '.github/workflows/deploy-workers.yml'
@@ -48,6 +53,8 @@ jobs:
         run: |
           node --test tests/truth-and-affiliate-guard.test.mjs
           node test/health.mjs
+          node --test tests/link-resolver.test.mjs
+          node --test tests/coupon-votes.test.mjs tests/coupon-basket-optimizer.test.mjs
       - name: Workflow lint and offline deploy check
         run: |
           node scripts/lint-workflows.mjs
@@ -84,7 +91,14 @@ jobs:
           node-version: '24'
       - name: Apply health table (idempotent CREATE TABLE IF NOT EXISTS)
         run: npx --yes wrangler@${WRANGLER_VERSION} d1 execute jayt-data --remote --config wrangler.health.toml --file schema.health.sql
-      - name: Deploy jayt-data
+      - name: Apply anonymous counters (idempotent, rollback by TRAFFIC_DISABLED=1 or traffic_control.enabled=0)
+        run: npx --yes wrangler@${WRANGLER_VERSION} d1 execute jayt-data --remote --config wrangler.toml --file migrations/v2-292-traffic.sql
+      - name: Apply short-lived affiliate resolver bindings (rollback with STUDIO_RESOLVER_ENABLED=false)
+        run: npx --yes wrangler@${WRANGLER_VERSION} d1 execute jayt-data --remote --config wrangler.toml --file migrations/v2-278-resolver.sql
+      - name: Apply anonymous coupon votes (idempotent, rollback writes with COUPON_VOTES_DISABLED=1)
+        # Vote table must exist before either the endpoint or feed reader goes live.
+        run: npx --yes wrangler@${WRANGLER_VERSION} d1 execute jayt-data --remote --config wrangler.toml --file migrations/v2-279-coupon-votes.sql
+      - name: Deploy jayt-data worker
         run: npx --yes wrangler@${WRANGLER_VERSION} deploy --config wrangler.toml
       - name: Deploy jayt-health
         run: npx --yes wrangler@${WRANGLER_VERSION} deploy --config wrangler.health.toml

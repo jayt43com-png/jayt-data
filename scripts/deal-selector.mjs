@@ -5,6 +5,10 @@ import {prepareOffer, platformKey} from '../lib/fair-ranking.mjs';
 import {listPriceEvidence, observedPrice} from '../lib/list-price-evidence.mjs';
 import {calculateFinalPrice} from '../lib/final-price.mjs';
 import {sourceTime} from '../lib/data-window.mjs';
+import {createHash} from 'node:crypto';
+import {currentTraffic} from '../lib/traffic.mjs';
+import {auditPriceIntegrity} from '../lib/price-integrity-auditor.mjs';
+import {readFeedPriceHistory} from '../lib/feed-price-history.mjs';
 
 export const PLATFORMS = Object.freeze(['shopee', 'tiktokshop', 'lazada', 'tiki', 'cellphones']);
 const HOUR = 3600000, BASIS = 'SAME_LISTING_SAME_OBSERVATION';
@@ -78,11 +82,13 @@ function statistics(deals, exclusions, topN, inputCount, missing = false) {
 
 export function selectDeals(input, options = {}) {
  const now = options.now ?? Date.now(), topN = options.topN ?? 12;
+ const measured = currentTraffic(options.traffic, now);
  need(Number.isFinite(now) && !Number.isNaN(new Date(now).getTime()), 'DEAL_CLOCK_INVALID');
  need(Number.isSafeInteger(topN) && topN > 0 && topN <= 500, 'DEAL_TOP_N_INVALID');
  const normalized = selectorInput(input), exclusions = [], deals = [];
  const opts = {...options, ...normalized, now};
- const exclude = (row, reason) => exclusions.push({id: row.id ?? null, platform: platformKey(row), reason});
+ const exclude = (row, reason) => exclusions.push({id: row.id ?? null, platform: platformKey(row), reason,
+  ...(['SUSPECTED_BAIT_VARIANT', 'SALE_PRICE_ABOVE_30_DAY_MEDIAN'].includes(reason) ? {label: 'Nên đợi'} : {})});
  // Select the newest observation BEFORE eligibility checks: no revival of a stale
  // discount when a newer observation has no discount, is held, or is sold out.
  const groups = new Map();
@@ -115,16 +121,21 @@ export function selectDeals(input, options = {}) {
        proof[key] != null && String(proof[key]) !== String(record[key])))) {
    exclude(row, 'DIFFERENT_LISTING_OR_OBSERVATION'); continue;
   }
+  const integrity = auditPriceIntegrity(record, opts);
+  if (!integrity.eligible) { exclude(row, integrity.code); continue; }
   const evidence = listPriceEvidence(record, opts);
   if (evidence.status !== 'AVAILABLE') { exclude(row, evidence.reason); continue; }
   const salePrice = observedPrice(record), listingPrice = evidence.strikePrice;
   const final = calculateFinalPrice(record, {...opts, coupons: normalized.coupons});
   const savingVnd = listingPrice - salePrice, discountBasisPoints = basisPoints(savingVnd, listingPrice);
   const ageHours = (now - captured) / HOUR;
+  const trafficKey = createHash('sha256').update(JSON.stringify([prepared.platform, String(record.id)])).digest('hex').slice(0, 32);
+  const clicks = measured?.byItem?.[trafficKey]?.clicks ?? 0;
   const scoreParts = {discount: discountBasisPoints, saving: Math.min(1000, Math.floor(savingVnd / 1000)),
    coupon: Math.min(1000, Math.floor(basisPoints(final.couponDiscount, listingPrice) / 2)),
    freshness: Math.floor((72 - ageHours) / 72 * 200),
    evidencePenalty: record.source_updated_at || record.sourceUpdatedAt || record.priceSource?.source_updated_at ? 0 : -25};
+  if (measured) scoreParts.behavior = Math.min(100, Math.floor(Math.log2(clicks + 1) * 10));
   const hours = Math.floor(ageHours), ageLabel = hours ? `${hours} giờ trước` : 'chưa đầy 1 giờ trước';
   const reason = `Giảm ${Math.floor(discountBasisPoints / 100)}% · tiết kiệm ${cash(savingVnd)} · kiểm ${ageLabel}`;
   // Project only validated outbound URLs. Private provenance stays out of Studio payloads.
@@ -136,6 +147,7 @@ export function selectDeals(input, options = {}) {
    score: Object.values(scoreParts).reduce((sum, value) => sum + value, 0), reason,
    couponReason: final.couponDiscount ? `Thêm mã giảm ${cash(final.couponDiscount)} · còn ${cash(final.finalPrice)}; xem điều kiện` : null,
    evidence: {...evidence, sourceUrl: record.aff_link, basis: BASIS},
+   ...(integrity.priceIntegrityBadge ? {priceIntegrityBadge: integrity.priceIntegrityBadge} : {}),
    aff_link: record.aff_link, publicLinks: {source: record.aff_link}, fixtureOnly: fixture(record)});
  }
  deals.sort(compareDeals);
@@ -171,7 +183,9 @@ export function honestyGate(result, input, options = {}) {
   const prepared = original && prepareOffer(original, {...options, ...normalized, now});
   const record = prepared?.record, evidence = record && listPriceEvidence(record, {...normalized, now});
   const final = record && calculateFinalPrice(record, {...options, ...normalized, now});
+  const integrity = record && auditPriceIntegrity(record, {...normalized, now});
   if (!record || evidence.status !== 'AVAILABLE' || evidence.strikePrice !== row.listingPrice ||
+      !integrity.eligible || integrity.priceIntegrityBadge !== row.priceIntegrityBadge ||
       observedPrice(record) !== row.salePrice || row.listingPrice - row.salePrice !== row.savingVnd ||
       basisPoints(row.savingVnd, row.listingPrice) !== row.discountBasisPoints ||
       final.finalPrice !== row.finalPrice || final.couponDiscount !== row.couponDiscount ||
@@ -215,7 +229,7 @@ export function rankingReport(result) {
 }
 
 export async function runDealSelector({inputFile = 'preview-commerce-catalog.json', outputFile = 'state/deal-ranking.json',
- reportFile = 'state/V2-267.report.md', statusFile = dirname(outputFile) + '/V2-267.status.json', now = Date.now(), topN = 12} = {}) {
+ reportFile = 'state/V2-267.report.md', statusFile = dirname(outputFile) + '/V2-267.status.json', now = Date.now(), topN = 12, historyDir} = {}) {
  need(new Set([inputFile, outputFile, reportFile, statusFile].map(file => resolve(file))).size === 4, 'DEAL_OUTPUT_PATH_COLLISION');
  need(Number.isFinite(now) && !Number.isNaN(new Date(now).getTime()), 'DEAL_CLOCK_INVALID');
  need(Number.isSafeInteger(topN) && topN > 0 && topN <= 500, 'DEAL_TOP_N_INVALID');
@@ -223,7 +237,10 @@ export async function runDealSelector({inputFile = 'preview-commerce-catalog.jso
  try { input = JSON.parse((await readFile(inputFile, 'utf8')).replace(/^\uFEFF/, '')); }
  catch (error) { if (error.code !== 'ENOENT') throw error; }
  let result;
- if (input !== undefined) result = selectDeals(input, {now, topN});
+ if (input !== undefined) {
+  const normalized = selectorInput(input), history = await readFeedPriceHistory({directory: historyDir, now, minimumDays: 0, records: normalized.records});
+  result = selectDeals({...normalized, priceObservations: [...normalized.priceObservations, ...history]}, {now, topN});
+ }
  else {
   // Explicit synthetic clock and held fixtures: never substitute for real catalog metrics.
   const {dealSelectorSample, now: fixtureNow} = await import('../fixtures/deal-selector.sample.mjs');
