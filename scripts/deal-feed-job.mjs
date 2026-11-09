@@ -214,8 +214,8 @@ export function parseDealRow(x, domain, approvedCategories, now, referenceOnly =
  if (!HOSTS[domain]?.includes(dest.hostname)) return {held: 'AFFILIATE_LINK_INVALID'};
  const campaign = aff.pathname.split('/')[3];
  if (campaign && campaign !== CAMPAIGN_IDS[domain]) return {held: 'AFFILIATE_CAMPAIGN_MISMATCH'};
- // Changing only pathname preserves the original encoded url query verbatim.
- aff.pathname = '/deep_link/' + permissions.publisherId + '/' + CAMPAIGN_IDS[domain];
+ // Add the campaign only to JayT-issued links; foreign ownership stays held by the guard.
+ if (aff.pathname.split('/')[2] === permissions.publisherId) aff.pathname = '/deep_link/' + permissions.publisherId + '/' + CAMPAIGN_IDS[domain];
  let image = null;
  if (typeof x.image === 'string') {
   try { const i = new URL(x.image); if (i.protocol === 'https:' && !i.username && !i.password && !i.port) image = i.href; } catch {}
