@@ -203,7 +203,7 @@ export async function auditCouponMerchants(options, {fetchImpl = (...args) => gl
  }
 }
 
-export async function runCouponJob(options, {fetchImpl = (...args) => globalThis.fetch(...args), now = Date.now, env = process.env, query: injectedQuery, stateDir, waitImpl = wait} = {}) {
+export async function runCouponJob(options, {fetchImpl = (...args) => globalThis.fetch(...args), now = Date.now, env = process.env, query: injectedQuery, stateDir, waitImpl = wait, beforePublish} = {}) {
  if (options.auditMerchants) return auditCouponMerchants(options, {fetchImpl, now, waitImpl});
  let delta;
  const requested_at = iso(now());
@@ -258,6 +258,7 @@ export async function runCouponJob(options, {fetchImpl = (...args) => globalThis
   delta = await openLocalDelta({jobName: 'coupon-shopee', scope: env.CLOUDFLARE_DATABASE_ID || '', records: feed.records, stateDir, dryRun: !options.execute, retainMissing: false,
    hashFor: record => contentHash({...record, expires_at: undefined, provider_end_time: raw.get(record.id)?.end_time, provider_end_date: raw.get(record.id)?.end_date})});
   if (!options.execute) return {status: 'DRY_RUN', total_rows: feed.total_rows, records: feed.records.length, held: feed.held.length, guard, duplicates: feed.duplicates.length, observed_at: feed.observed_at, writes: 0, changed_records: delta.changed.length};
+  await beforePublish?.({records: feed.records, guard, total_rows: feed.total_rows});
   const query = injectedQuery || d1Client(env, fetchImpl);
   // Comparing only to the single last run lets a creeping decline (each step
   // just under half of the one before it) pass every time; MAX of the last 7

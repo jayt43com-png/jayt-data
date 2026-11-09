@@ -1,0 +1,247 @@
+import {readFile, writeFile, mkdir} from 'node:fs/promises';
+import {dirname, resolve} from 'node:path';
+import {pathToFileURL} from 'node:url';
+import {prepareOffer, platformKey} from '../lib/fair-ranking.mjs';
+import {listPriceEvidence, observedPrice} from '../lib/list-price-evidence.mjs';
+import {calculateFinalPrice} from '../lib/final-price.mjs';
+import {sourceTime} from '../lib/data-window.mjs';
+
+export const PLATFORMS = Object.freeze(['shopee', 'tiktokshop', 'lazada', 'tiki', 'cellphones']);
+const HOUR = 3600000, BASIS = 'SAME_LISTING_SAME_OBSERVATION';
+const need = (ok, code) => { if (!ok) throw Error(code); };
+const fixture = value => value?.fixtureOnly === true || value?.publication === 'HELD_FIXTURE';
+const compareText = (a, b) => a < b ? -1 : a > b ? 1 : 0;
+const identity = row => JSON.stringify([platformKey(row), String(row.id)]);
+const median = values => {
+ if (!values.length) return null;
+ const sorted = [...values].sort((a, b) => a - b), middle = Math.floor(sorted.length / 2);
+ return sorted.length % 2 ? sorted[middle] : (sorted[middle - 1] + sorted[middle]) / 2;
+};
+const basisPoints = (saving, listing) => Number(BigInt(saving) * 10000n / BigInt(listing));
+const cash = amount => new Intl.NumberFormat('vi-VN').format(amount) + 'đ';
+
+// Local normalized job outputs only. Raw provider feeds must use their existing importers.
+// Never inherit a batch timestamp: it is not an observation of its individual listings.
+export function selectorInput(input) {
+ need(input && typeof input === 'object', 'DEAL_INPUT_INVALID');
+ const root = Array.isArray(input) ? {records: input} : input;
+ const mark = (rows, parent) => {
+  need(Array.isArray(rows), 'DEAL_RECORDS_INVALID');
+  return rows.map(row => {
+   need(row && typeof row === 'object' && !Array.isArray(row), 'DEAL_RECORD_INVALID');
+   return {...row, fixtureOnly: fixture(root) || fixture(parent) || fixture(row)};
+  });
+ };
+ let records;
+ if (root.batches !== undefined) {
+  need(Array.isArray(root.batches), 'DEAL_BATCHES_INVALID');
+  records = root.batches.flatMap(batch => mark(batch?.records, batch));
+ } else records = mark(root.records ?? root.items ?? root.catalog?.items, root);
+ const couponBatch = root.coupons;
+ const coupons = couponBatch === undefined ? [] : mark(Array.isArray(couponBatch) ? couponBatch : couponBatch.records, couponBatch);
+ need(root.priceObservations === undefined || Array.isArray(root.priceObservations), 'DEAL_OBSERVATIONS_INVALID');
+ return {records, coupons, priceObservations: root.priceObservations ?? [], goRoutes: root.goRoutes ?? {}, fixtureOnly: fixture(root)};
+}
+
+const compareDeals = (a, b) => b.score - a.score || b.discountBasisPoints - a.discountBasisPoints ||
+ b.savingVnd - a.savingVnd || a.ageHours - b.ageHours || compareText(a.platform, b.platform) || compareText(String(a.id), String(b.id));
+
+// One best remaining item per available platform per round. A missing platform is
+// reported, never filled with an unproven product or a different platform's label.
+function balance(deals, topN) {
+ const buckets = PLATFORMS.map(platform => deals.filter(row => row.platform === platform).slice(0, topN));
+ const selected = [];
+ for (let round = 0; round < topN; round++) {
+  selected.push(...buckets.map(bucket => bucket[round]).filter(Boolean).sort(compareDeals));
+ }
+ return selected.map((row, index) => ({...row, rank: index + 1,
+  platformRank: buckets[PLATFORMS.indexOf(row.platform)].findIndex(item => item === row) + 1,
+  placementReason: 'TOP_PER_PLATFORM_ROUND_ROBIN'}));
+}
+
+function statistics(deals, exclusions, topN, inputCount, missing = false) {
+ const byPlatform = Object.fromEntries(PLATFORMS.map(platform => {
+  const rows = deals.filter(row => row.platform === platform), deep = rows.filter(row => row.discountBasisPoints >= 3000).length;
+  return [platform, {eligible: missing ? null : rows.length, deep30: missing ? null : deep,
+   missingFor12Deep: missing ? null : Math.max(0, 12 - deep),
+   missingForTopN: missing ? null : Math.max(0, topN - rows.length), medianAgeHours: median(rows.map(row => row.ageHours))}];
+ }));
+ return {inputCount, eligibleCount: missing ? null : deals.length, byPlatform,
+  deep30Count: missing ? null : deals.filter(row => row.discountBasisPoints >= 3000).length,
+  medianAgeHours: median(deals.map(row => row.ageHours)),
+  missingPlatforms: PLATFORMS.filter(platform => !byPlatform[platform].eligible),
+  missingFor12DeepPerPlatform: missing ? null : Object.values(byPlatform).reduce((sum, row) => sum + row.missingFor12Deep, 0),
+  excludedByReason: Object.fromEntries([...new Set(exclusions.map(row => row.reason))].sort().map(reason =>
+   [reason, exclusions.filter(row => row.reason === reason).length]))};
+}
+
+export function selectDeals(input, options = {}) {
+ const now = options.now ?? Date.now(), topN = options.topN ?? 12;
+ need(Number.isFinite(now) && !Number.isNaN(new Date(now).getTime()), 'DEAL_CLOCK_INVALID');
+ need(Number.isSafeInteger(topN) && topN > 0 && topN <= 500, 'DEAL_TOP_N_INVALID');
+ const normalized = selectorInput(input), exclusions = [], deals = [];
+ const opts = {...options, ...normalized, now};
+ const exclude = (row, reason) => exclusions.push({id: row.id ?? null, platform: platformKey(row), reason});
+ // Select the newest observation BEFORE eligibility checks: no revival of a stale
+ // discount when a newer observation has no discount, is held, or is sold out.
+ const groups = new Map();
+ for (const row of normalized.records) {
+  const key = identity(row), group = groups.get(key) ?? [];
+  group.push(row); groups.set(key, group);
+ }
+ for (const group of groups.values()) {
+  group.sort((a, b) => (sourceTime(b.observed_at ?? b.observedAt) || 0) - (sourceTime(a.observed_at ?? a.observedAt) || 0));
+  const row = group[0], captured = sourceTime(row.observed_at ?? row.observedAt);
+  if (group.some(item => !Number.isFinite(sourceTime(item.observed_at ?? item.observedAt)))) {
+   for (const item of group) exclude(item, 'INVALID_OBSERVATION');
+   continue;
+  }
+  const latest = group.filter(item => sourceTime(item.observed_at ?? item.observedAt) === captured);
+  // Contradictory captures cannot be resolved by the order of input batches.
+  if (new Set(latest.map(item => JSON.stringify(item))).size > 1) {
+   for (const item of group) exclude(item, 'CONFLICTING_OBSERVATION');
+   continue;
+  }
+  for (const item of group.slice(1)) exclude(item, 'SUPERSEDED_OBSERVATION');
+  if (fixture(row) && options.allowFixtures !== true) { exclude(row, 'FIXTURE_NOT_REAL'); continue; }
+  if (!PLATFORMS.includes(platformKey(row))) { exclude(row, 'UNSUPPORTED_PLATFORM'); continue; }
+  if (!(captured <= now && now - captured <= 72 * HOUR)) { exclude(row, 'STALE_OR_FUTURE_OBSERVATION'); continue; }
+  const prepared = prepareOffer(row, opts);
+  if (!prepared.record) { exclude(row, prepared.reason); continue; }
+  const record = prepared.record, proof = record.discountEvidence ?? record.listingPriceEvidence;
+  if (proof && (proof.basis != null && proof.basis !== BASIS ||
+      ['id', 'item_id', 'product_id', 'seller_key', 'variant_key', 'spid'].some(key =>
+       proof[key] != null && String(proof[key]) !== String(record[key])))) {
+   exclude(row, 'DIFFERENT_LISTING_OR_OBSERVATION'); continue;
+  }
+  const evidence = listPriceEvidence(record, opts);
+  if (evidence.status !== 'AVAILABLE') { exclude(row, evidence.reason); continue; }
+  const salePrice = observedPrice(record), listingPrice = evidence.strikePrice;
+  const final = calculateFinalPrice(record, {...opts, coupons: normalized.coupons});
+  const savingVnd = listingPrice - salePrice, discountBasisPoints = basisPoints(savingVnd, listingPrice);
+  const ageHours = (now - captured) / HOUR;
+  const scoreParts = {discount: discountBasisPoints, saving: Math.min(1000, Math.floor(savingVnd / 1000)),
+   coupon: Math.min(1000, Math.floor(basisPoints(final.couponDiscount, listingPrice) / 2)),
+   freshness: Math.floor((72 - ageHours) / 72 * 200),
+   evidencePenalty: record.source_updated_at || record.sourceUpdatedAt || record.priceSource?.source_updated_at ? 0 : -25};
+  const hours = Math.floor(ageHours), ageLabel = hours ? `${hours} giờ trước` : 'chưa đầy 1 giờ trước';
+  const reason = `Giảm ${Math.floor(discountBasisPoints / 100)}% · tiết kiệm ${cash(savingVnd)} · kiểm ${ageLabel}`;
+  // Project only validated outbound URLs. Private provenance stays out of Studio payloads.
+  deals.push({id: record.id, name: record.name, platform: prepared.platform, listingPrice, salePrice,
+   discountBasisPoints, savingVnd, finalPrice: final.finalPrice, couponDiscount: final.couponDiscount,
+   totalSavingVnd: listingPrice - final.finalPrice, priceScope: final.priceScope,
+   couponConditions: final.applicableCoupons[0] ?? null, observedAt: new Date(captured).toISOString(),
+   expiresAt: record.expires_at ?? record.expiresAt ?? null, ageHours, scoreParts,
+   score: Object.values(scoreParts).reduce((sum, value) => sum + value, 0), reason,
+   couponReason: final.couponDiscount ? `Thêm mã giảm ${cash(final.couponDiscount)} · còn ${cash(final.finalPrice)}; xem điều kiện` : null,
+   evidence: {...evidence, sourceUrl: record.aff_link, basis: BASIS},
+   aff_link: record.aff_link, publicLinks: {source: record.aff_link}, fixtureOnly: fixture(record)});
+ }
+ deals.sort(compareDeals);
+ const ranking = balance(deals, topN), deepDeals = deals.filter(row => row.discountBasisPoints >= 3000);
+ const perPlatform = Object.fromEntries(PLATFORMS.map(platform => [platform,
+  deals.filter(row => row.platform === platform).slice(0, topN).map((row, index) => ({...row, rank: index + 1}))]));
+ const allExported = [...ranking, ...Object.values(perPlatform).flat(), ...balance(deepDeals, topN)];
+ const result = {schema: 'jayt-deal-ranking-v1', mode: 'DRY_RUN', generatedAt: new Date(now).toISOString(),
+  validUntil: allExported.length ? new Date(Math.min(...allExported.map(row => Math.min(sourceTime(row.observedAt) + 72 * HOUR,
+   row.expiresAt ? sourceTime(row.expiresAt) : Infinity, row.couponConditions ? sourceTime(row.couponConditions.expiresAt) : Infinity)))).toISOString() : null,
+  status: deals.length ? 'RANKED_OFFLINE' : 'NO_ELIGIBLE_DEALS',
+  publication: deals.some(row => row.fixtureOnly) || normalized.fixtureOnly ? 'HELD_FIXTURE' : 'HELD_REDIRECT_NOT_CHECKED',
+  policy: {basis: BASIS, maxAgeHours: 72, topN, deepThresholdPercent: 30, targetDeepPerPlatform: 12,
+   balance: 'EQUAL_PLATFORM_ROUNDS', score: 'discount basis points + min(saving VND / 1000, 1000) + min(coupon basis points / 2, 1000) + freshness 0..200 - 25 if source update absent'},
+  ranking, shelves: {dealToday: balance(deepDeals, topN), dealOfDay: balance(deepDeals, topN), byPlatform: perPlatform},
+  metrics: statistics(deals, exclusions, topN, normalized.records.length), exclusions: exclusions.sort((a, b) =>
+   compareText(JSON.stringify(a), JSON.stringify(b))),
+  affiliateGate: {status: 'HELD', redirectVerification: 'NOT_CHECKED_OFFLINE'}};
+ result.honestyGate = honestyGate(result, input, options);
+ need(result.honestyGate.status === 'PASS', 'DEAL_HONESTY_GATE_FAILED');
+ return result;
+}
+
+// Recompute source evidence and conditional coupon arithmetic for every exported row.
+// Missing input is handled separately and never claims a measured gate.
+export function honestyGate(result, input, options = {}) {
+ const normalized = selectorInput(input), now = sourceTime(result.generatedAt), failures = [];
+ const rows = [...result.ranking, ...result.shelves.dealToday, ...result.shelves.dealOfDay,
+  ...Object.values(result.shelves.byPlatform).flat()];
+ for (const row of rows) {
+  const original = normalized.records.find(item => identity(item) === identity(row) &&
+   sourceTime(item.observed_at ?? item.observedAt) === sourceTime(row.observedAt));
+  const prepared = original && prepareOffer(original, {...options, ...normalized, now});
+  const record = prepared?.record, evidence = record && listPriceEvidence(record, {...normalized, now});
+  const final = record && calculateFinalPrice(record, {...options, ...normalized, now});
+  if (!record || evidence.status !== 'AVAILABLE' || evidence.strikePrice !== row.listingPrice ||
+      observedPrice(record) !== row.salePrice || row.listingPrice - row.salePrice !== row.savingVnd ||
+      basisPoints(row.savingVnd, row.listingPrice) !== row.discountBasisPoints ||
+      final.finalPrice !== row.finalPrice || final.couponDiscount !== row.couponDiscount ||
+      row.totalSavingVnd !== row.listingPrice - row.finalPrice || row.aff_link !== record.aff_link ||
+      row.publicLinks.source !== row.aff_link || row.evidence.sourceUrl !== row.aff_link ||
+      row.evidence.basis !== BASIS || row.ageHours !== (now - sourceTime(row.observedAt)) / HOUR ||
+      row.ageHours < 0 || row.ageHours > 72 ||
+      JSON.stringify(row.couponConditions) !== JSON.stringify(final.applicableCoupons[0] ?? null) ||
+      fixture(record) && options.allowFixtures !== true) failures.push({id: row.id, platform: row.platform});
+ }
+ return {status: failures.length ? 'FAIL' : 'PASS', checked: rows.length, eligible: result.metrics.eligibleCount,
+  scope: 'OFFLINE_SAME_LISTING_PRICE_FRESHNESS_COUPON_AND_AFFILIATE_STRUCTURE', failures};
+}
+
+export function rankingReport(result) {
+ const missing = result.status === 'NEEDS_DATA', number = value => value === null ? 'chưa đo' : value;
+ const lines = ['# V2-267 · Bộ chọn deal sâu', '', `Trạng thái: ${result.status}. Kiểm lúc ${result.generatedAt}.`,
+  `Đầu vào: ${number(result.metrics.inputCount)} món; hợp lệ: ${number(result.metrics.eligibleCount)}; trung vị độ cũ: ${number(result.metrics.medianAgeHours)} giờ.`,
+  '', '| Sàn | Deal hợp lệ | Giảm ≥30% | Thiếu để đủ 12 | Trung vị độ cũ (giờ) |', '| --- | ---: | ---: | ---: | ---: |'];
+ for (const platform of PLATFORMS) {
+  const row = result.metrics.byPlatform[platform];
+  lines.push(`| ${platform} | ${number(row.eligible)} | ${number(row.deep30)} | ${number(row.missingFor12Deep)} | ${number(row.medianAgeHours)} |`);
+ }
+ lines.push('', `${missing ? 'Sàn chưa đo' : 'Sàn chưa có deal đủ chuẩn'}: ${result.metrics.missingPlatforms.join(', ') || 'không'}.`,
+  'Mỗi kệ Deal hôm nay và Deal của ngày dùng cùng kho deal giảm ≥30%; các cột thiếu áp dụng riêng cho từng sàn ở cả hai kệ, không cộng nhân đôi.',
+  `Thiếu tổng để mỗi sàn có 12 deal sâu: ${number(result.metrics.missingFor12DeepPerPlatform)}.`,
+  `Honesty gate: ${result.honestyGate.status}; ${result.honestyGate.checked} lượt kiểm đầu ra.`,
+  `Affiliate: ${result.affiliateGate.status}; chỉ kiểm cấu trúc cục bộ, chưa theo chuyển hướng tới sàn. Không xuất bản.`,
+  'Studio phải dùng observedAt/expiresAt và tuổi tối đa 72 giờ để ẩn dữ liệu quá hạn, đồng thời kiểm lại điều kiện mã tại thời điểm hiển thị.');
+ if (missing) lines.push('', 'Thiếu preview-commerce-catalog.json trong repo được phép đọc. Chưa chạy phép đo catalog thật; các số chưa đo không phải số 0. Không dùng dữ liệu mẫu hoặc số liệu trong đề bài thay dữ liệu thật.');
+ else lines.push('', `Loại theo lý do: ${JSON.stringify(result.metrics.excludedByReason)}.`,
+  'Món không có bằng chứng giảm bị ẩn khỏi đầu ra Deal; catalog nguồn không bị sửa. Mỗi vòng lấy một món tốt nhất còn lại của từng sàn có dữ liệu; chỉ bù lượt bằng các sàn thực sự có deal hợp lệ.');
+ lines.push('', 'Chạy lại khi có catalog: `node scripts/deal-selector.mjs --input preview-commerce-catalog.json --top-n 12`.',
+  'Đầu vào nhận mảng sản phẩm hoặc records/items/catalog.items; nhiều job dùng batches[].records, coupons (mảng hoặc records), priceObservations và goRoutes. Chỉ nhận đầu ra chuẩn hóa từ job, không tự đọc feed thô hay kéo mạng.',
+  'Điểm: phần trăm giảm thật (điểm cơ bản) + tiền tiết kiệm (tối đa 1.000 điểm) + mã hợp lệ (tối đa 1.000 điểm) + độ tươi (0–200 điểm); trừ 25 nếu thiếu giờ cập nhật nguồn phụ. Thiếu bằng chứng giảm chính bị loại hoàn toàn.');
+ return lines.join('\n') + '\n';
+}
+
+export async function runDealSelector({inputFile = 'preview-commerce-catalog.json', outputFile = 'state/deal-ranking.json',
+ reportFile = 'state/V2-267.report.md', now = Date.now(), topN = 12} = {}) {
+ let result;
+ try {
+  const input = JSON.parse((await readFile(inputFile, 'utf8')).replace(/^\uFEFF/, ''));
+  result = selectDeals(input, {now, topN});
+ } catch (error) {
+  if (error.code !== 'ENOENT') throw error;
+  result = {schema: 'jayt-deal-ranking-v1', mode: 'DRY_RUN', generatedAt: new Date(now).toISOString(),
+   status: 'NEEDS_DATA', publication: 'HELD', inputFile, ranking: [], validUntil: null,
+   shelves: {dealToday: [], dealOfDay: [], byPlatform: Object.fromEntries(PLATFORMS.map(key => [key, []]))},
+   metrics: statistics([], [], topN, null, true), exclusions: [],
+   honestyGate: {status: 'NOT_RUN_MISSING_INPUT', checked: 0},
+   affiliateGate: {status: 'HELD', redirectVerification: 'NOT_CHECKED_OFFLINE'}};
+ }
+ need(resolve(inputFile) !== resolve(outputFile) && resolve(inputFile) !== resolve(reportFile) &&
+  resolve(outputFile) !== resolve(reportFile), 'DEAL_OUTPUT_PATH_COLLISION');
+ for (const file of [outputFile, reportFile]) await mkdir(dirname(file), {recursive: true});
+ await writeFile(outputFile, JSON.stringify(result, null, 2) + '\n');
+ await writeFile(reportFile, rankingReport(result));
+ return result;
+}
+
+if (process.argv[1] && import.meta.url === pathToFileURL(process.argv[1]).href) {
+ try {
+  const args = process.argv.slice(2), options = {}, flags = {'--input': 'inputFile', '--output': 'outputFile', '--report': 'reportFile', '--now': 'now', '--top-n': 'topN'};
+  for (let i = 0; i < args.length; i++) {
+   const key = flags[args[i]], value = args[++i];
+   need(key && !Object.hasOwn(options, key) && value && !value.startsWith('--'), 'DEAL_ARGUMENT_INVALID');
+   options[key] = key === 'now' ? sourceTime(value) : key === 'topN' ? Number(value) : value;
+  }
+  const result = await runDealSelector(options);
+  process.stdout.write(JSON.stringify({status: result.status, honestyGate: result.honestyGate.status, metrics: result.metrics}) + '\n');
+  if (result.status === 'NEEDS_DATA') process.exitCode = 2;
+ } catch (error) { process.stderr.write(error.message + '\n'); process.exitCode = 1; }
+}

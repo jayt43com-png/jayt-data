@@ -333,3 +333,37 @@ Lọc: `has_inventory` đúng bằng `true`, `sale_region` là `VN` (không phâ
 Kết quả JSON có số dòng đã quét/đạt lọc/bị loại, lý do loại, đường dẫn nguồn và giờ ghi nhận; mẫu tối đa 10 món đạt lọc có giá bán, giá gốc nguồn nếu hợp lệ, số đã bán, shop và tồn kho. `price_comparison.lower_ratio = lower / eligible` trên toàn bộ dòng đạt lọc; `comparable` đếm dòng có giá gốc hợp lệ. Không có món đạt thì tỷ lệ là `null`. Giá bán thấp hơn giá gốc nguồn không chứng minh giảm giá lịch sử; job không gọi món là deal. Không xuất commission hay link đích chưa xác minh. Đây là chẩn đoán cho người vận hành; trước khi xuất bản cho khách phải xác minh link tới sàn có mã affiliate của JayT.
 
 Kiểm ngoại tuyến: `node test/run.mjs` chặn mạng toàn cục và dùng phản hồi giả. Bao gồm biên bộ lọc, biến thể tên dữ liệu thử, giá thiếu/bằng nhau, mẫu 10 món, mã hóa/token phân trang lặp, trần 20 trang, cờ sai, feed rỗng, lỗi HTTP/JSON và che thông tin bí mật. Repo này không có thư mục `qa/` của Studio để chạy commerce-guards, commerce-payload, d1-read-budget hay build-entry.
+
+## Chạy feed trên GitHub Actions · V2-268
+
+Workflow `.github/workflows/feed-jobs.yml` chạy trên Ubuntu, Node 24, phút 17 mỗi hai giờ UTC (`17 */2 * * *`), có nút chạy tay. Chỉ chạy nhánh mặc định, khóa chống chạy chồng, không hủy job đang ghi. Lịch GitHub có thể trễ; đây không phải cam kết đúng phút. Không cần máy Chủ tịch bật. Repo riêng tư cần còn hạn mức Actions và cho phép các action checkout, setup-node, cache, upload-artifact.
+
+Chủ tịch chỉ cần tạo repo **riêng tư** với bộ mã này trên nhánh mặc định và dán đúng **ba Repository secrets** tại Settings → Secrets and variables → Actions:
+
+| Tên secret | Giá trị cần dán |
+| --- | --- |
+| `ACCESSTRADE_API_TOKEN` | Token AccessTrade đang dùng, được phép đọc Coupon API và datafeeds |
+| `CLOUDFLARE_API_TOKEN` | Token Cloudflare có quyền D1 Edit trên tài khoản chứa jayt-data |
+| `CLOUDFLARE_ACCOUNT_ID` | Mã tài khoản Cloudflare, 32 ký tự hex |
+
+Không tạo secret thứ tư. Mã database lấy từ `wrangler.toml`; publisher giữ `7056405346456083290`. Bộ chạy chuyển tên token Cloudflare sang `CLOUDFLARE_API_TOKEN_V3` mà client hiện có yêu cầu. Token AccessTrade chỉ nằm trong biến môi trường và tệp tạm quyền 0600, xóa sau chạy; tệp này nằm ngoài vùng cache/artifact. Không dán token vào mã, log, commit hay tham số dòng lệnh. Bộ mã đưa lên repo phải loại `.dev.vars`, log máy bàn, thư mục tạm và các bản dữ liệu nội bộ không cần thiết; `.gitignore` đã loại state đám mây sinh tự động.
+
+Sau khi bộ mã được đưa lên nhánh mặc định và ba secret có mặt, cron tự hoạt động. Không cần triển khai Worker, đổi DNS hoặc bật máy bàn. Có thể kiểm trước ở Actions → JayT feed jobs → Run workflow, giữ `fixtures=true`: không đọc ba secret, không gọi feed/D1. Muốn chạy thật ngay thì bỏ chọn `fixtures`; cron luôn chạy thật. Bản thay đổi V2-268 chỉ chuẩn bị mã, chưa push, chưa kích hoạt lịch và chưa ghi D1 thật.
+
+| Job | Lệnh Node tương ứng và hành vi |
+| --- | --- |
+| coupon-shopee | `scripts/coupon-job.mjs --execute --publisher-id 7056405346456083290`; giữ nguyên ngưỡng khối lượng và bộ lọc mã |
+| deal-tiki | `scripts/deal-feed-job.mjs --execute --domain tiki.vn`; giữ kiểm giá Tiki API hiện có |
+| deal-cellphones | `scripts/deal-feed-job.mjs --execute --domain cellphones.com.vn`; giữ delta catalog/deal và giá tham chiếu |
+| price-job | `scripts/price-feed-job.mjs --execute --spids <tệp tạm>`; lấy tối đa 5.000 spid đang PUBLISHED từ D1, không lấy danh sách fixture |
+| coupon-snapshot | `scripts/coupon-snapshot-job.mjs --fetch --output state/cloud/coupons-accesstrade.json`; chỉ thu thập, giữ khóa xuất bản |
+| deal-selector | Dùng `selectDeals` của V2-267 với bản ghi chuẩn hóa vừa qua cổng và được ghi thành công; lưu `state/cloud/deal-ranking.json`, chưa tự xuất bản kệ web |
+| venue-source | Dùng `fetchVenueSources` của V2-249 với `state/inbox/venue-source.json`; thiếu nguồn ghi NEEDS_DATA, không tự tạo địa điểm/giá |
+
+Lệnh điều phối: `node scripts/cloud-feed-jobs.mjs --live`. Bộ chạy gọi trực tiếp các hàm Node tương ứng để gắn cổng kiểm trước khi ghi và không kéo PowerShell lên Ubuntu. `feed-jobs.ps1` trong bản mã hiện tại **chỉ chạy khô và cấm Execute**, không chứa sẵn lệnh deal/price chạy thật như mô tả đầu mục. Giữ nguyên tệp đó; không vô hiệu hóa khóa xuất bản snapshot/selector/venue. Bốn job đầu cập nhật bảng D1 mà web đang đọc; ba job sau tạo dữ liệu nội bộ cho bước tích hợp tiếp theo.
+
+Trước lần ghi đầu của mỗi feed: giữ truth-guard hiện có, kiểm honesty về nguồn/giờ/hạn và cấm fixture; mọi link deal/mã được theo tới trang sàn cùng mã theo dõi bằng bộ trace hiện có. HTTP 403, đăng nhập, CAPTCHA, thiếu tracking hoặc cổng HELD giữ nguyên dữ liệu đã xuất bản, không bắt đầu ghi feed đó. Các job độc lập vẫn được kiểm tiếp để một nguồn lỗi không làm dừng mọi nguồn. Giá quan sát nội bộ không có hành động mua; không yêu cầu tạo affiliate giả cho CSV giá. Lỗi giữa chừng khi đang ghi vẫn theo cơ chế stage/delta và khóa của job gốc; không có giao dịch chung cho bảy job.
+
+Mỗi lần chạy tải artifact `feed-jobs-<run_id>-<attempt>` giữ 14 ngày: log, kết quả từng job, kết quả cổng, snapshot, ranking, status và outbox. Cache `state/cloud` phục hồi delta và bộ đếm kể cả lần trước HELD. Lỗi hai lần liên tiếp của cùng job tạo `state/cloud/outbox/<job>.json`; chạy thành công đặt bộ đếm job đó về 0. Đây là outbox nội bộ trong artifact, chưa gửi email hay thông báo ngoài. Cache có thể bị GitHub thu hồi; mất cache thì mất lịch sử đếm, phải xem thêm các artifact trước. Không cho máy bàn và cloud cùng ghi khi chuyển vận hành; chỉ tắt lịch máy bàn sau khi đối chiếu lần chạy cloud đạt.
+
+Kiểm cục bộ không mạng: `node scripts/cloud-feed-jobs.mjs --fixtures`. Bộ test chặn `globalThis.fetch`, dùng fixture theo schema job sẵn có và SQLite trong bộ nhớ; có ca cố tình làm hỏng truth/honesty/redirect và ca hai lỗi qua hai lần chạy. Không dùng fixture làm bằng chứng giá hoặc bằng chứng IP thật. Khả năng chạy từ IP nước ngoài và phần thiếu nguồn nằm tại `state/V2-268.report.md`.

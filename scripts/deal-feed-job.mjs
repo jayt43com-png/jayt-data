@@ -397,7 +397,7 @@ export async function repairLinks(options, query) {
  return {status: 'DRY_RUN', domain: options.domain, would_change: count, sample_link, writes: 0};
 }
 
-export async function runDealJob(options, {fetchImpl = (...args) => globalThis.fetch(...args), now = Date.now, env = process.env, query: injectedQuery, stateDir, d1Options} = {}) {
+export async function runDealJob(options, {fetchImpl = (...args) => globalThis.fetch(...args), now = Date.now, env = process.env, query: injectedQuery, stateDir, d1Options, beforePublish} = {}) {
  let delta;
  const requested_at = iso(now());
  let price_check;
@@ -434,12 +434,16 @@ export async function runDealJob(options, {fetchImpl = (...args) => globalThis.f
    feed.held.push(...guard.held);
    if (!feed.records.length && !feed.references.length) return {status: 'HELD', reason: 'AFFILIATE_AND_TRUTH_GUARD', guard, records: 0, writes: 0};
   }
-  if (options.domain === 'cellphones.com.vn') return await publishCellphones(feed, options, {query: injectedQuery || (options.execute ? cellphonesD1(env, fetchImpl, {...d1Options, now}) : undefined), env, stateDir, now});
+  if (options.domain === 'cellphones.com.vn') {
+   if (options.execute) await beforePublish?.({records: [...feed.records, ...feed.references], guard, total_rows: feed.total_rows});
+   return await publishCellphones(feed, options, {query: injectedQuery || (options.execute ? cellphonesD1(env, fetchImpl, {...d1Options, now}) : undefined), env, stateDir, now});
+  }
   if (options.domain === 'tiki.vn') price_check = await verifyTikiDeals(feed, {fetchImpl, now});
   const verification = price_check ? {price_check} : {};
   need(feed.records.length > 0, 'DEAL_NO_SELECTION');
   delta = await openLocalDelta({jobName: 'deal-' + options.domain, scope: env.CLOUDFLARE_DATABASE_ID || '', records: feed.records, stateDir, dryRun: !options.execute, retainMissing: true});
   if (!options.execute) return {status: 'DRY_RUN', total_rows: feed.total_rows, records: feed.records.length, held: feed.held.length, duplicates: feed.duplicates.length, observed_at: feed.observed_at, writes: 0, changed_records: delta.changed.length, ...verification};
+  await beforePublish?.({records: feed.records, guard, total_rows: feed.total_rows});
   const query = injectedQuery || d1Client(env, fetchImpl);
   // Comparing only to the single last run per domain lets a creeping decline
   // pass every time; MAX of the last 7 runs for this domain catches that.

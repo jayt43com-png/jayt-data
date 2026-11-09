@@ -179,7 +179,7 @@ function* batches(items) {
  if (batch.length) yield batch;
 }
 
-export async function runFeedJob(options, {fetchImpl = (...args) => globalThis.fetch(...args), now = Date.now, env = process.env, query:injectedQuery} = {}) {
+export async function runFeedJob(options, {fetchImpl = (...args) => globalThis.fetch(...args), now = Date.now, env = process.env, query:injectedQuery, beforePublish} = {}) {
  let stream, timer, controller;
  const requested_at = iso(now());
  try {
@@ -209,6 +209,7 @@ export async function runFeedJob(options, {fetchImpl = (...args) => globalThis.f
    if (!feed.items.length) return {status: 'HELD', reason: 'AFFILIATE_AND_TRUTH_GUARD', guard, records: 0, writes: 0};
   }
   if (!options.execute) return {status:'DRY_RUN', total_rows:feed.total_rows, records:feed.items.length, held: feed.held.length, guard, observed_at:feed.observed_at, writes:0};
+  await beforePublish?.({records: feed.items.map(row => ({...row, observed_at: feed.observed_at, expires_at: feed.expires_at})), guard, total_rows: feed.total_rows, purpose: 'price-observation'});
   const query = injectedQuery || d1Client(env, fetchImpl);
   const previous = await query('SELECT total_rows FROM price_feed_runs ORDER BY rowid DESC LIMIT 1');
   need(feed.total_rows * 2 >= (previous.results[0]?.total_rows ?? options.previousRows ?? INITIAL_ROWS), 'FEED_ROWS_BELOW_HALF');

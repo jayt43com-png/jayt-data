@@ -365,3 +365,13 @@ Thêm một dòng vào bảng VIỆC MỞ: `| <NHÓM>-<số tiếp> | CHƯA CÓ 
 - MS-01 | ĐÃ GIAO | Chủ tịch: so sánh JayT với cellphones.com.vn và thegioididong.com, học điều hợp, chú ý MÀU để JayT có bản sắc riêng. Argon SS_A/SS_B: bản sắc màu 6,5/10, bỏ xanh dương #0A68FF, dùng rừng/rêu/ngà/ngọc/champagne. | Argon -> Chat thiết kế | Đã giao 08/11 03:30 | jobs\so-sanh-doi-thu-20261108T0310
 - PH-01 | ĐÃ GIAO | Chủ tịch ưu tiên: sau Argon, chat thiết kế làm PHƯƠNG ÁN CUỐI vừa đủ hạn mức để đưa jayt43 chính thức; thứ Hai bắt đầu vòng review mới. Deploy chỉ khi Argon >=85 và Chủ tịch nói chốt trong chat. | Chat thiết kế -> Argon -> Chủ tịch | Đã giao 08/11 03:30 |
 - AG-01 | ĐÃ LÀM | Antigravity có kho Claude/GPT riêng (Sonnet/Opus 5.5) chưa dùng: đã thử chạy qua agy, bảng PHAN_BO_VIEC_THEO_QUOTA.md. Tài khoản 2 (davidunder0304) đã đăng nhập, accounts.json current=2. | Tổng Điều Hành | Xong |
+- MS-02 | ĐÃ GIAO | Chủ tịch 08/11: giao diện sáng trang chủ nhạt nhẽo, chưa ấn tượng; cần màu có ấn tượng, vẫn thật. | Argon (an-tuong-sang-20261108T0700) -> Chat thiết kế | Đã giao 08/11 07:00 |
+
+- MS-03 | ĐÃ GIAO | Chủ tịch 08/11: giữ tông sáng Apple của web thật jayt43.com (rất ưng); phương án Argon mái hiên rừng bị bác; logo = lockup đang có trên web thật. | Chat thiết kế | Đã giao 08/11 08:50 |
+
+- PH-02 | ĐÃ GIAO | Chủ tịch 08/11: xem thử trước, chỉnh cuối, rồi đưa lên jayt43 chính thức toàn diện (D4 hoặc D5) sau; production chỉ khi chốt. | Chat thiết kế -> Tổng Điều Hành | Đã giao 08/11 |
+
+- QL-03 | ĐÃ GIAO | Chủ tịch 09/11: đồng ý cho đọc cổng đối tác AccessTrade/LazAffiliate nạp dữ liệu thật; mốc production chọn sau khi xem thử đạt; Flash cập nhật bảng OPC. | Tổng Điều Hành, Flash | 09/11 |
+
+- VH-01 | ƯU TIÊN CAO NHẤT | Chủ tịch (02/11 và nhiều lần, nhắc lại 09/11): bộ quét deal/mã/giá và bộ lọc phải TỰ CHẠY trên đám mây, tắt máy vẫn chạy; web phải tự cập nhật, deal voucher tự cập nhật. SỰ CỐ: sổ chỉ ghi HT-05 (chỉ bảng OPC, hoãn sau 09/11); bộ quét feed KHÔNG có mục nào nên chưa ai làm. | Codex V2-268 (GitHub Actions), V2-267 bộ chọn deal sâu | Giao 09/11 |
+- SC-Nhac-VH | SỰ CỐ BỊ NHẮC LẠI | Chủ tịch 09/11: 'trước đây tôi đã nói rất nhiều lần về vụ này mà không giải quyết'. Nguyên nhân: ý bị ghi lệch (chỉ bảng, không phải bộ quét) và bị hoãn sau 09/11. Sửa: VH-01 ưu tiên cao nhất. |

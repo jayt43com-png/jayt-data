@@ -1,0 +1,82 @@
+{
+  "schema": "jayt-deal-ranking-v1",
+  "mode": "DRY_RUN",
+  "generatedAt": "2026-11-09T06:32:48.834Z",
+  "status": "NEEDS_DATA",
+  "publication": "HELD",
+  "inputFile": "preview-commerce-catalog.json",
+  "ranking": [],
+  "validUntil": null,
+  "shelves": {
+    "dealToday": [],
+    "dealOfDay": [],
+    "byPlatform": {
+      "shopee": [],
+      "tiktokshop": [],
+      "lazada": [],
+      "tiki": [],
+      "cellphones": []
+    }
+  },
+  "metrics": {
+    "inputCount": null,
+    "eligibleCount": null,
+    "byPlatform": {
+      "shopee": {
+        "eligible": null,
+        "deep30": null,
+        "missingFor12Deep": null,
+        "missingForTopN": null,
+        "medianAgeHours": null
+      },
+      "tiktokshop": {
+        "eligible": null,
+        "deep30": null,
+        "missingFor12Deep": null,
+        "missingForTopN": null,
+        "medianAgeHours": null
+      },
+      "lazada": {
+        "eligible": null,
+        "deep30": null,
+        "missingFor12Deep": null,
+        "missingForTopN": null,
+        "medianAgeHours": null
+      },
+      "tiki": {
+        "eligible": null,
+        "deep30": null,
+        "missingFor12Deep": null,
+        "missingForTopN": null,
+        "medianAgeHours": null
+      },
+      "cellphones": {
+        "eligible": null,
+        "deep30": null,
+        "missingFor12Deep": null,
+        "missingForTopN": null,
+        "medianAgeHours": null
+      }
+    },
+    "deep30Count": null,
+    "medianAgeHours": null,
+    "missingPlatforms": [
+      "shopee",
+      "tiktokshop",
+      "lazada",
+      "tiki",
+      "cellphones"
+    ],
+    "missingFor12DeepPerPlatform": null,
+    "excludedByReason": {}
+  },
+  "exclusions": [],
+  "honestyGate": {
+    "status": "NOT_RUN_MISSING_INPUT",
+    "checked": 0
+  },
+  "affiliateGate": {
+    "status": "HELD",
+    "redirectVerification": "NOT_CHECKED_OFFLINE"
+  }
+}
