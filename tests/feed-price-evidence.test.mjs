@@ -108,6 +108,18 @@ test('sample counts are explicitly fixture-only and selector honesty-gate passes
  assert.equal(selectDeals({batches}, {now}).ranking.length, 0);
 });
 
+test('CellphoneS synthetic history sample cannot become a live observation', async () => {
+ const directory = await mkdtemp(new URL('../.tmp-v2-270-fixture-', import.meta.url));
+ try {
+  const text = await readFile(new URL('../fixtures/price-history/cellphones.sample.jsonl', import.meta.url), 'utf8');
+  const point = JSON.parse(text.trim());
+  assert.equal(point.fixtureOnly, true);
+  // Even a misplaced fixture in a live filename must be rejected.
+  await writeFile(join(directory, 'cellphones.jsonl'), text);
+  assert.deepEqual(await readFeedPriceHistory({directory, now: Date.parse(point.observed_at), minimumDays: 0}), []);
+ } finally { await rm(directory, {recursive: true, force: true}); }
+});
+
 test('unchanged prices append; replays, conflicts and fixtures cannot fake seven days', async () => {
  const directory = await mkdtemp(new URL('../.tmp-v2-270-history-', import.meta.url));
  try {

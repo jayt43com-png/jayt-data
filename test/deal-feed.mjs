@@ -67,7 +67,7 @@ export async function testDealFeed() {
  const runDealJob = (options, deps) => {
   const transport = deps.query || deps.fetchImpl;
   if (!cachePaths.has(transport)) cachePaths.set(transport, cacheDir + '/' + cacheNumber++);
-  return runDealJobImpl(options, {...deps, stateDir: cachePaths.get(transport), d1Options: {logFile: cacheDir + '/FEED_JOBS.log', sleep: async () => {}}});
+  return runDealJobImpl({historyDir: cacheDir + '/price-history', ...options}, {...deps, stateDir: cachePaths.get(transport), d1Options: {logFile: cacheDir + '/FEED_JOBS.log', sleep: async () => {}}});
  };
  const schema = await readFile(new URL('../schema.sql', import.meta.url), 'utf8');
 
