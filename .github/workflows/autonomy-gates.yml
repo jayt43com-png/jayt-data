@@ -1,0 +1,211 @@
+name: JayT autonomy gates
+
+on:
+  schedule:
+    - cron: '7,37 * * * *'
+  workflow_dispatch:
+  pull_request:
+    paths: ['scripts/*codex*', 'scripts/so-y-tuong-kiem.cjs', 'scripts/vong-thiet-ke.cjs', 'lib/autonomy-input.cjs', 'tests/autonomy-gates.test.cjs', '.github/workflows/autonomy-gates.yml']
+  push:
+    branches: [main]
+    paths: ['scripts/*codex*', 'scripts/so-y-tuong-kiem.cjs', 'scripts/vong-thiet-ke.cjs', 'lib/autonomy-input.cjs', 'tests/autonomy-gates.test.cjs', '.github/workflows/autonomy-gates.yml']
+
+permissions:
+  contents: read
+  actions: read
+
+# A second monitor must not allocate the same READY work while workers are running.
+concurrency:
+  group: jayt-autonomy-${{ github.event_name == 'pull_request' && github.ref || 'monitor' }}
+  cancel-in-progress: false
+
+jobs:
+  tests:
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '24'
+      - run: node --test tests/autonomy-gates.test.cjs
+      - name: Lint this workflow
+        run: |
+          node --input-type=module - <<'NODE'
+          import {readFileSync} from 'node:fs';
+          import {lintWorkflow} from './scripts/lint-workflows.mjs';
+          const errors = lintWorkflow('autonomy-gates.yml', readFileSync('.github/workflows/autonomy-gates.yml', 'utf8'));
+          if (errors.length) { console.error(errors.join('\n')); process.exitCode = 1; }
+          NODE
+
+  plan:
+    needs: tests
+    if: github.event_name == 'schedule' || github.event_name == 'workflow_dispatch'
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    outputs:
+      assignments: ${{ steps.dispatch.outputs.assignments }}
+      hasAssignments: ${{ steps.dispatch.outputs.hasAssignments }}
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '24'
+      - name: Read machine inputs (never substitute fixtures)
+        env:
+          GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+          INPUT_RUN: ${{ vars.AUTONOMY_INPUT_RUN_ID }}
+        run: |
+          if [ -n "$INPUT_RUN" ]; then
+            [[ "$INPUT_RUN" =~ ^[0-9]+$ ]]
+            gh run download "$INPUT_RUN" --name autonomy-inputs --dir state/autonomy
+          fi
+      - name: Enforce ideas, briefs and snapshot evidence
+        run: node scripts/so-y-tuong-kiem.cjs --ideas docs-argon/SO_Y_TUONG_CHU_TICH.md --snapshot src/site-snapshot.json
+      - name: Enforce Q10 (85 only permits another iteration)
+        run: node scripts/vong-thiet-ke.cjs
+      - uses: actions/cache/restore@v4
+        with:
+          path: |
+            state/codex-dispatch/claims.json
+            state/codex-dispatch/claims.json.previous
+          key: codex-claims-${{ github.run_id }}-${{ github.run_attempt }}
+          restore-keys: codex-claims-
+      - name: Allocate every available slot, alert on exhaustion
+        id: dispatch
+        continue-on-error: true
+        shell: bash
+        run: |
+          previous=()
+          if [ -f state/codex-dispatch/claims.json ]; then previous=(--previous state/codex-dispatch/claims.json); fi
+          set +e
+          node scripts/dispatch-ready-codex.cjs "${previous[@]}" --out state/codex-dispatch/plan.json
+          status=$?
+          set -e
+          node - <<'NODE'
+          const fs = require('node:fs');
+          const file = 'state/codex-dispatch/plan.json';
+          const assignments = fs.existsSync(file) ? JSON.parse(fs.readFileSync(file)).assignments : [];
+          fs.appendFileSync(process.env.GITHUB_OUTPUT, 'assignments=' + JSON.stringify(assignments) + '\nhasAssignments=' + Boolean(assignments.length) + '\n');
+          NODE
+          exit "$status"
+      - uses: actions/upload-artifact@v4
+        if: always() && steps.dispatch.outputs.hasAssignments == 'true'
+        with:
+          name: codex-dispatch-plan
+          path: |
+            state/autonomy/
+            state/codex-dispatch/
+          retention-days: 7
+      - name: Quota alert
+        if: steps.dispatch.outcome == 'failure'
+        run: |
+          echo '::error::READY còn chờ: kiểm tra tài khoản, hạn mức và độ mới dữ liệu; xem đầu ra bộ chia việc.'
+          exit 1
+
+  codex:
+    needs: plan
+    if: always() && needs.plan.outputs.hasAssignments == 'true'
+    runs-on: ubuntu-latest
+    timeout-minutes: 45
+    environment: ${{ matrix.environment }}
+    strategy:
+      fail-fast: false
+      matrix:
+        include: ${{ fromJSON(needs.plan.outputs.assignments) }}
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '24'
+      - uses: actions/download-artifact@v4
+        with:
+          name: codex-dispatch-plan
+          path: state
+      - name: Install configured Codex CLI and authenticate this account
+        id: bootstrap
+        env:
+          CODEX_VERSION: ${{ vars.CODEX_CLI_VERSION }}
+          CODEX_API_KEY: ${{ secrets.CODEX_API_KEY }}
+          CODEX_AUTH_JSON: ${{ secrets.CODEX_AUTH_JSON }}
+        run: |
+          [[ "$CODEX_VERSION" =~ ^[0-9]+\.[0-9]+\.[0-9]+$ ]]
+          test -n "$CODEX_AUTH_JSON$CODEX_API_KEY"
+          npm install --global "@openai/codex@$CODEX_VERSION"
+          if [ -n "$CODEX_AUTH_JSON" ]; then
+            node - <<'NODE'
+          const fs = require('node:fs'), path = require('node:path'), os = require('node:os');
+          const auth = JSON.parse(process.env.CODEX_AUTH_JSON);
+          const dir = path.join(os.homedir(), '.codex');
+          fs.mkdirSync(dir, {recursive: true, mode: 0o700});
+          fs.writeFileSync(path.join(dir, 'auth.json'), JSON.stringify(auth), {mode: 0o600});
+          NODE
+          else
+            printf '%s' "$CODEX_API_KEY" | codex login --with-api-key
+          fi
+      - name: Execute assigned item
+        id: execute
+        env:
+          ITEM_ID: ${{ matrix.itemId }}
+          ACCOUNT_ID: ${{ matrix.accountId }}
+        run: node scripts/dispatch-ready-codex.cjs --execute "$ITEM_ID" --account "$ACCOUNT_ID" --plan state/codex-dispatch/plan.json --backlog state/autonomy/BACKLOG.md --out state/task/result.json
+      - name: Release the slot if execution never started
+        if: always() && steps.execute.outcome == 'skipped'
+        env:
+          ITEM_ID: ${{ matrix.itemId }}
+          ACCOUNT_ID: ${{ matrix.accountId }}
+        run: |
+          node - <<'NODE'
+          const {atomicWrite} = require('./lib/autonomy-input.cjs');
+          atomicWrite('state/task/result.json', [{itemId: process.env.ITEM_ID, accountId: process.env.ACCOUNT_ID, success: false}]);
+          NODE
+      - name: Preserve proposed changes for the review gate
+        if: always()
+        run: |
+          mkdir -p state/task
+          git ls-files --others --exclude-standard -z -- . ':!state' | xargs -0 -r git add --intent-to-add --
+          git diff --binary > state/task/change.patch
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: codex-task-${{ matrix.itemId }}
+          path: state/task/
+          retention-days: 7
+
+  settle:
+    needs: [plan, codex]
+    if: always() && needs.plan.outputs.hasAssignments == 'true'
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '24'
+      - uses: actions/download-artifact@v4
+        with:
+          name: codex-dispatch-plan
+          path: state
+      - uses: actions/download-artifact@v4
+        continue-on-error: true
+        with:
+          pattern: codex-task-*
+          path: state/task-results
+      - name: Keep successful or interrupted claims; release explicit failures for retry
+        run: |
+          mkdir -p state/task-results
+          node scripts/dispatch-ready-codex.cjs --settle state/task-results --claims state/codex-dispatch/claims.json --plan state/codex-dispatch/plan.json
+      - uses: actions/cache/save@v4
+        with:
+          path: |
+            state/codex-dispatch/claims.json
+            state/codex-dispatch/claims.json.previous
+          key: codex-claims-${{ github.run_id }}-${{ github.run_attempt }}

@@ -5,7 +5,7 @@ import {pathToFileURL} from 'node:url';
 // not a full YAML parser; full parsing is checked separately in review.
 const ALLOWED_SECRETS = new Set(['CLOUDFLARE_API_TOKEN', 'CLOUDFLARE_ACCOUNT_ID', 'ACCESSTRADE_API_TOKEN',
  'LAZAFFILIATE_EXPORT_URL', 'LAZAFFILIATE_EXPORT_TOKEN', 'SHOPEE_AFFILIATE_EXPORT_URL', 'SHOPEE_AFFILIATE_EXPORT_TOKEN', 'SHOPEE_OPENAPI_STATUS_URL',
- 'TELEGRAM_BOT_TOKEN', 'TELEGRAM_CHAT_ID', 'GITHUB_TOKEN']);
+ 'TELEGRAM_BOT_TOKEN', 'TELEGRAM_CHAT_ID', 'GITHUB_TOKEN', 'CODEX_API_KEY', 'CODEX_AUTH_JSON']);
 const SECRET_LITERAL = [/\b\d{8,12}:[A-Za-z0-9_-]{30,}\b/, /\bcfut_[A-Za-z0-9]{20,}/, /\bghp_[A-Za-z0-9]{30,}/, /\bgithub_pat_[A-Za-z0-9_]{30,}/];
 
 export function lintWorkflow(name, text) {
