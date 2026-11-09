@@ -165,6 +165,8 @@ test('one malformed local source can be retained without discarding other fresh 
 
 test('build publications reach the worker and go registry without rebundling; storage failures stay held', async () => {
  const dir = await mkdtemp(join(tmpdir(), 'jayt-snapshot-store-'));
+ const realNow = Date.now, runtimeNow = Date.now();
+ Date.now = () => runtimeNow;
  let payload;
  const publish = async (sql, params) => {
   if (sql === SNAPSHOT_WRITE) payload = params[1];
@@ -199,7 +201,7 @@ test('build publications reach the worker and go registry without rebundling; st
   payload = '{broken';
   assert.equal((await snapshotFetch(req('/studio-api/snapshot'), {db, now})).status, 503);
   assert.equal((await snapshotFetch(req('/studio-api/snapshot'), {now})).status, 503);
- } finally { await rm(dir, {recursive: true, force: true}); }
+ } finally { Date.now = realNow; await rm(dir, {recursive: true, force: true}); }
 });
 
 test('D1 publication SQL preserves the latest pair on older builds and failed writes', async () => {

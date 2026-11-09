@@ -15,6 +15,9 @@ import {snapshotSample, now as sampleNow} from '../fixtures/site-snapshot.sample
 import {assistantSample, config} from '../fixtures/assistant-combos.sample.mjs';
 import {currentSnapshot, validateSnapshot} from '../lib/site-snapshot.mjs';
 import schema from '../config/site-snapshot-v1.schema.json' with {type: 'json'};
+import {snapshotFetch} from '../src/snapshot.js';
+import {loadSnapshot} from '../snapshot-render-demo.js';
+import {currentAssistant} from '../lib/assistant-and-combo-generator.mjs';
 
 globalThis.fetch = () => assert.fail('NETWORK_FORBIDDEN');
 const HOUR = 3600000, DAY = 24 * HOUR, iso = time => new Date(time).toISOString();
@@ -160,4 +163,100 @@ test('cloud merge carries current weather and clears failed captures; runtime ex
  assert.equal(current.danangLiveContext.weather.mode, 'OFFLINE');
  assert.doesNotMatch(current.danangLiveContext.lead, /mưa|nắng|nóng|lạnh/);
  assert.equal(validateSnapshot(current, schema, {now: later}).status, 'PASS');
+});
+
+test('saved browser IDs reach the live response and payday ranking without changing the shared snapshot', async () => {
+ const now = Date.parse('2026-11-25T12:00:00+07:00');
+ const input = shift(await snapshotSample(), now - sampleNow);
+ delete input.saleCalendar;
+ const data = buildSnapshot(input, {now, allowFixtures: true});
+ data.fixtureOnly = false; // Simulate a host snapshot; no transport or publication.
+ const deals = data.shelves.find(shelf => shelf.id === 'deals');
+ const savedId = deals.items.at(-1).id;
+ for (const item of deals.items) item.priceVnd = 500000;
+ const before = JSON.stringify(data);
+ const previous = {document: globalThis.document, localStorage: globalThis.localStorage, fetch: globalThis.fetch};
+ class Element {
+  constructor() { this.children = []; }
+  append(...children) { this.children.push(...children); }
+  replaceChildren(...children) { this.children = children; }
+ }
+ const target = new Element(), status = new Element();
+ globalThis.document = {createElement: () => new Element(), getElementById: id => id === 'shelves' ? target : status,
+  addEventListener() {}, visibilityState: 'hidden'};
+ globalThis.localStorage = {getItem(key) { assert.equal(key, 'jayt-saved-snapshot-ids'); return JSON.stringify([savedId]); }};
+ globalThis.fetch = async (url, options) => {
+  assert.equal(url, '/studio-api/snapshot');
+  assert.deepEqual(JSON.parse(decodeURIComponent(options.headers['X-Jayt-Saved-Ids'])), [savedId]);
+  return snapshotFetch(new Request('https://jayt.local' + url, options), {data, routes: [], now});
+ };
+ try {
+  const result = await loadSnapshot(), ranked = result.shelves.find(shelf => shelf.id === 'deals').items;
+  assert.equal(ranked[0].id, savedId);
+  assert.equal(ranked[0].contextTag, 'payday');
+  assert.equal(ranked[0].contextScore, 1400);
+  assert.equal(target.children[0].children[1].children[0].textContent, ranked[0].title);
+  const anonymous = await (await snapshotFetch(new Request('https://jayt.local/studio-api/snapshot'), {data, routes: [], now})).json();
+  assert.ok(anonymous.shelves.find(shelf => shelf.id === 'deals').items.every(item => item.contextScore === 0));
+  assert.equal(JSON.stringify(data), before);
+ } finally { Object.assign(globalThis, previous); }
+});
+
+test('live shelf results consume rainy and Friday group order, retaining every shelf and empty reason', async () => {
+ for (const [time, rain, expected] of [
+  ['2026-11-09T12:00:00+07:00', true, ['danang-places', 'danang-coffee', 'deals']],
+  ['2026-11-13T18:00:00+07:00', false, ['danang-places', 'danang-coffee', 'danang-cinemas']]
+ ]) {
+  const now = Date.parse(time), weather = rain ? {...weatherAt(now, 23, 12, 65), fixtureOnly: false} : null;
+  const snapshot = buildSnapshot({danangWeather: weather}, {now});
+  const response = await snapshotFetch(new Request('https://jayt.local/studio-api/snapshot'), {data: snapshot, routes: [], now});
+  assert.equal(response.status, 200);
+  const current = await response.json();
+  assert.deepEqual(current.shelves.slice(0, 3).map(shelf => shelf.id), expected);
+  assert.equal(current.shelves.length, snapshot.shelves.length);
+  for (const shelf of current.shelves) assert.equal(shelf.emptyReason, snapshot.shelves.find(row => row.id === shelf.id).emptyReason);
+  assert.equal(validateSnapshot(current, schema, {now}).status, 'PASS');
+ }
+});
+
+test('expired weather preserves and recomputes payday and Friday priorities at read time', () => {
+ const start = Date.parse('2026-12-25T13:30:00+07:00'), later = start + 2 * HOUR;
+ const snapshot = buildSnapshot({danangWeather: {...weatherAt(start, 23, 12, 65), fixtureOnly: false}}, {now: start});
+ const crossedSlot = currentSnapshot(snapshot, {now: start + HOUR});
+ assert.equal(crossedSlot.danangLiveContext.weather.mode, 'OBSERVED');
+ assert.equal(crossedSlot.danangLiveContext.friday, true);
+ const shelf = snapshot.shelves.find(shelf => shelf.id === 'deals');
+ const item = id => ({id, rank: 1, title: 'Món cần dùng', platform: 'shopee', image: null,
+  source: {label: 'shopee.vn', checkedAt: iso(start), goPath: null}, expiresAt: iso(start + 24 * HOUR),
+  reason: 'Thông tin nguồn kiểm thử', status: 'NEEDS_AFFILIATE', statusReason: 'Chưa có link affiliate được xác minh',
+  goPath: null, priceVnd: 500000, terms: null, code: null, contextTag: 'rain', contextScore: 1800});
+ shelf.items = [item('shopee:other'), {...item('shopee:saved'), rank: 2}]; shelf.status = 'READY'; shelf.emptyReason = null;
+ const current = currentSnapshot(snapshot, {now: later, savedItemIds: ['shopee:saved']});
+ assert.equal(current.danangLiveContext.weather.mode, 'OFFLINE');
+ assert.equal(current.danangLiveContext.friday, true);
+ assert.equal(current.danangLiveContext.payday, true);
+ assert.equal(current.danangLiveContext.updatedAt, iso(later));
+ assert.doesNotMatch(current.danangLiveContext.lead, /mưa|nắng|nóng|lạnh/);
+ assert.equal(current.shelves.find(row => row.id === 'deals').items[0].id, 'shopee:saved');
+ assert.equal(current.shelves.find(row => row.id === 'deals').items[0].contextTag, 'payday');
+ assert.equal(current.shelves[0].id, 'danang-places');
+ assert.equal(current.assistantCombos.recommendationOrder[0], 'tonight');
+ assert.equal(validateSnapshot(current, schema, {now: later}).status, 'PASS');
+ const afterFriday = currentSnapshot(snapshot, {now: Date.parse('2026-12-25T22:00:00+07:00'), savedItemIds: ['shopee:saved']});
+ assert.equal(afterFriday.danangLiveContext.friday, false);
+ assert.equal(afterFriday.shelves[0].id, 'deals');
+ assert.equal(afterFriday.shelves[0].items[0].contextTag, 'payday');
+});
+
+test('assistant context refresh keeps calendar tags while removing expired weather tags', async () => {
+ const now = Date.parse('2026-11-13T13:30:00+07:00'), later = now + 45 * 60000;
+ const monday = Date.parse('2026-11-09T08:00:00+07:00');
+ const input = shift(await assistantSample(monday), 4 * DAY);
+ input.danangWeather = weatherAt(now, 23, 12, 65);
+ const bundle = generateAssistant(input, {now, fixtureOnly: true, config});
+ const result = currentAssistant(bundle, {now: later, links: input.links, allowFixtures: true, config});
+ assert.equal(result.recommendationOrder[0], 'tonight');
+ assert.ok(result.tonight.length > 0);
+ assert.ok(result.tonight.every(combo => combo.contextTag === 'friday' && combo.food.contextTag === 'friday'));
+ assert.ok(Object.values(result.meals).filter(cell => cell.answer).every(cell => cell.answer.primary.contextTag !== 'rain'));
 });

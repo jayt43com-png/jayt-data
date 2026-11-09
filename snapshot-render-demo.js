@@ -33,11 +33,11 @@ export function renderSnapshot(snapshot, target, {savedIds = [], now = Date.now(
  }
 }
 export async function loadSnapshot() {
- const response = await fetch('/studio-api/snapshot', {cache: 'no-store'});
- if (!response.ok) throw Error('SNAPSHOT_UNAVAILABLE');
- const snapshot = await response.json();
  let savedIds = [];
  try { const saved = JSON.parse(localStorage.getItem('jayt-saved-snapshot-ids') ?? '[]'); if (Array.isArray(saved)) savedIds = saved.filter(id => typeof id === 'string'); } catch {}
+ const response = await fetch('/studio-api/snapshot', {cache: 'no-store', headers: {'X-Jayt-Saved-Ids': encodeURIComponent(JSON.stringify(savedIds.slice(0, 100)))}});
+ if (!response.ok) throw Error('SNAPSHOT_UNAVAILABLE');
+ const snapshot = await response.json();
  renderSnapshot(snapshot, document.getElementById('shelves'), {savedIds});
  signalPageView();
  document.addEventListener('visibilitychange', signalPageView, {once: true});
