@@ -98,6 +98,30 @@ test('two open venues are interleaved; closing hours are reevaluated on read wit
  assert.equal(currentSnapshot(snapshot, options(input)).swipeDecks.dailyQuickSwipe.length, 0);
 });
 
+test('swaps prefer two different marketplaces and comparisons keep every offer in the same price range', async () => {
+ const input = await fixture(), snapshot = build(input);
+ const shelf = snapshot.shelves.find(row => row.id === 'deals');
+ const seeds = ['shopee', 'lazada', 'tiki'].map(platform => structuredClone(shelf.items.find(row => row.platform === platform)));
+ for (const row of snapshot.shelves) if (['deals', 'books', 'quick-picks'].includes(row.id)) row.items = [];
+ shelf.items = [seeds[0], seeds[1], {...structuredClone(seeds[1]), id: seeds[1].id + '-second'}, seeds[2]];
+ shelf.items.forEach((row, i) => { row.priceVnd = 100000 + i * 1000; });
+ let deck = packageSwipeDecks(snapshot, options(input));
+ const cards = [...deck.dailyQuickSwipe, ...deck.swapCandidates];
+ const anchor = cards.find(row => row.id === seeds[0].id);
+ assert.deepEqual(anchor.swapCandidateIds.map(id => cards.find(row => row.id === id).platform), ['lazada', 'tiki']);
+ assert.ok(deck.headToHeadPairs.some(pair => pair.itemIds.length === 3));
+ // Both extremes fit the anchor's range, but do not fit each other's range.
+ shelf.items = seeds;
+ seeds.forEach((row, i) => { row.priceVnd = [100000, 80000, 125000][i]; });
+ deck = packageSwipeDecks(snapshot, options(input));
+ const compared = [...deck.dailyQuickSwipe, ...deck.swapCandidates];
+ assert.ok(deck.headToHeadPairs.length);
+ for (const pair of deck.headToHeadPairs) {
+  const prices = pair.itemIds.map(id => compared.find(row => row.id === id).priceVnd);
+  assert.ok(Math.max(...prices) <= Math.min(...prices) * 1.25);
+ }
+});
+
 test('missing feeds, images, category, comparable prices and tracked redirects never get invented', async () => {
  const input = await fixture();
  for (const row of input.catalog.records) {
