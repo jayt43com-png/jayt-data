@@ -9,6 +9,7 @@
   "generatedAt": {"type": "string", "format": "date-time"},
   "fixtureOnly": {"type": "boolean"},
   "assistantCombos": {"type": "object"},
+  "danangLiveContext": {"type": "object"},
   "copy": {"$ref": "#/$defs/copy"},
   "bestCouponByBasket": {"type":"object","additionalProperties":false,"required":["100000","300000","500000","1000000"],"properties":{"100000":{"type":"object","additionalProperties":false,"required":["shopee","tiktokshop","lazada","tiki","cellphones"],"properties":{"shopee":{"$ref":"#/$defs/basketCoupon"},"tiktokshop":{"$ref":"#/$defs/basketCoupon"},"lazada":{"$ref":"#/$defs/basketCoupon"},"tiki":{"$ref":"#/$defs/basketCoupon"},"cellphones":{"$ref":"#/$defs/basketCoupon"}}},"300000":{"type":"object","additionalProperties":false,"required":["shopee","tiktokshop","lazada","tiki","cellphones"],"properties":{"shopee":{"$ref":"#/$defs/basketCoupon"},"tiktokshop":{"$ref":"#/$defs/basketCoupon"},"lazada":{"$ref":"#/$defs/basketCoupon"},"tiki":{"$ref":"#/$defs/basketCoupon"},"cellphones":{"$ref":"#/$defs/basketCoupon"}}},"500000":{"type":"object","additionalProperties":false,"required":["shopee","tiktokshop","lazada","tiki","cellphones"],"properties":{"shopee":{"$ref":"#/$defs/basketCoupon"},"tiktokshop":{"$ref":"#/$defs/basketCoupon"},"lazada":{"$ref":"#/$defs/basketCoupon"},"tiki":{"$ref":"#/$defs/basketCoupon"},"cellphones":{"$ref":"#/$defs/basketCoupon"}}},"1000000":{"type":"object","additionalProperties":false,"required":["shopee","tiktokshop","lazada","tiki","cellphones"],"properties":{"shopee":{"$ref":"#/$defs/basketCoupon"},"tiktokshop":{"$ref":"#/$defs/basketCoupon"},"lazada":{"$ref":"#/$defs/basketCoupon"},"tiki":{"$ref":"#/$defs/basketCoupon"},"cellphones":{"$ref":"#/$defs/basketCoupon"}}}}},
   "rolling14DayJourney": {"type": "array", "items": {"type": "object"}},
@@ -70,6 +71,7 @@
     "ratingSource": {"type": "object", "additionalProperties": false, "required": ["checkedAt", "goPath"], "properties": {
      "checkedAt": {"type": "string", "format": "date-time"}, "goPath": {"$ref": "#/$defs/goPath"}}},
     "decision": {"type": ["object", "null"]},
+    "contextTag": {"type": ["string", "null"]}, "contextScore": {"type": "number", "minimum": 0},
      "priceIntegrityBadge": {"type": "string", "pattern": "^(?:Đúng giá đáy 30 ngày|Rẻ hơn trung bình tháng [0-9.]+đ)$"},
     "personalization": {"$ref": "#/$defs/personalization"},
     "freeshipHighlight": {"type": "boolean"},

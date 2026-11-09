@@ -26,8 +26,8 @@ async function fixture() {
 }
 const build = input => buildSnapshot(input, {now, allowFixtures: true});
 
-test('80 reviewed templates: every situation rotates through five distinct days', () => {
- assert.deepEqual(COPY_BANK_STATS, {leadSituations: 11, leadTemplates: 55, tipSituations: 5, tipTemplates: 25});
+test('100 reviewed templates: every situation rotates through five distinct days', () => {
+ assert.deepEqual(COPY_BANK_STATS, {leadSituations: 15, leadTemplates: 75, tipSituations: 5, tipTemplates: 25});
  for (const [group, bank] of Object.entries({...Object.fromEntries(Object.entries(LEAD_BANK).map(([k, v]) => ['lead:' + k, v])), ...TIP_BANK})) {
   assert.equal(bank.length, 5);
   const texts = Array.from({length: 5}, (_, i) => bank[copyVariant(now + i * 86400000, group)]);
