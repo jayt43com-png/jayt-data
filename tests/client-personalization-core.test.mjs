@@ -2,7 +2,9 @@ import test from 'node:test';
 import assert from 'node:assert/strict';
 import {createRequire} from 'node:module';
 import {readFile} from 'node:fs/promises';
-import {copyGate} from '../lib/copy-gate.mjs';
+import {copyGate, honestyGate} from '../lib/copy-gate.mjs';
+import {normalizeClickHistory, recordLocalClick, detectPostClickBetterDeal, recordLocalLookup,
+ buildMonthlySmartRecap, createLocalRetention} from '../lib/post-click-retention.mjs';
 import {schemaErrors} from '../lib/site-snapshot.mjs';
 import schema from '../config/site-snapshot-v1.schema.json' with {type: 'json'};
 const require = createRequire(import.meta.url);
@@ -383,4 +385,163 @@ test('CI gate runs on pushes and pull requests and has no publication step', asy
  assert.match(workflow, /push:/);
  assert.match(workflow, /node --test tests\/client-personalization-core\.test\.mjs/);
  assert.doesNotMatch(workflow, /wrangler|git push|secrets\./);
+});
+
+// Synthetic post-click facts only: no live feeds or redirects in these tests.
+function retentionFixture() {
+ const data = fixture(), clickedAt = data.now - 86400000;
+ const old = structuredClone(data.current);
+ old.generatedAt = new Date(clickedAt).toISOString();
+ for (const shelf of old.shelves) for (const item of shelf.items) {
+  item.source.checkedAt = old.generatedAt;
+  item.expiresAt = new Date(clickedAt + 3600000).toISOString();
+ }
+ old.shelves[1].items = [];
+ row(old, 'product-1').priceVnd = 400000;
+ row(data.current, 'product-1').priceVnd = 400000;
+ const coupon = row(data.current, 'coupon-4');
+ coupon.personalization.applicableItemIds = ['product-1'];
+ const history = recordLocalClick([], row(old, 'product-1').goPath, old, {now: clickedAt});
+ return {...data, history, old, clickedAt};
+}
+
+test('post-click: 400K yesterday, new 60K voucher today gives exactly 340K and 60K potential', () => {
+ const {current, history, now} = retentionFixture(), before = structuredClone({current, history});
+ const alerts = detectPostClickBetterDeal(history, current, {now});
+ assert.equal(alerts.length, 1);
+ assert.equal(alerts[0].finalPrice, 340000);
+ assert.equal(alerts[0].previousFinalPrice, 400000);
+ assert.equal(alerts[0].differenceVnd, 60000);
+ assert.equal(alerts[0].couponGoPath, row(current, 'coupon-4').goPath);
+ assert.equal(alerts[0].goPath, row(current, 'product-1').goPath);
+ assert.match(alerts[0].text, /60\.000đ/);
+ assert.match(alerts[0].text, /ước tính|tiềm năng/);
+ assert.ok(copyGate(alerts[0].text));
+ const entry = {...alerts[0], kind: 'post-click'}, options = {snapshot: current, localState: {localClickHistory: history}, now};
+ assert.ok(honestyGate(entry, options));
+ assert.ok(honestyGate({kind: 'post-click', ...alerts[0]}, options));
+ for (const patch of [{differenceVnd: 70000}, {text: 'Tiết kiệm tiềm năng 90.000đ'}, {goPath: '/go/snapshot-forged'}, {expiresAt: '2099-01-01T00:00:00Z'}])
+  assert.equal(honestyGate({...entry, ...patch}, options), false);
+ assert.deepEqual({current, history}, before);
+});
+
+test('post-click thresholds use OR, include 72h boundary and choose latest click', () => {
+ const {current, history, now} = retentionFixture();
+ current.shelves[1].items = [];
+ for (const [baseline, finalPrice, expected] of [[400000, 380000, 1], [100000, 92000, 1], [100000, 92001, 0], [400000, 380001, 0], [400000, 400000, 0]]) {
+  row(current, 'product-1').priceVnd = finalPrice;
+  const click = {...history[0], finalPrice: baseline};
+  assert.equal(detectPostClickBetterDeal([click], current, {now}).length, expected);
+ }
+ row(current, 'product-1').priceVnd = 340000;
+ const boundary = {...history[0], clickedAt: new Date(now - 3 * 86400000).toISOString(), checkedAt: new Date(now - 3 * 86400000).toISOString()};
+ assert.equal(detectPostClickBetterDeal([boundary], current, {now}).length, 1);
+ assert.equal(detectPostClickBetterDeal([boundary], current, {now: now + 1}).length, 0);
+ assert.equal(detectPostClickBetterDeal([history[0], {...history[0], finalPrice: 345000, clickedAt: new Date(now - 10000).toISOString()}], current, {now}).length, 0);
+});
+
+test('post-click honesty: stale, held, wrong identity, unwrapped sources and inapplicable coupons cannot alert', () => {
+ for (const mutate of [
+  data => { row(data.current, 'product-1').expiresAt = new Date(data.now).toISOString(); },
+  data => { row(data.current, 'product-1').status = 'NEEDS_AFFILIATE'; },
+  data => { row(data.current, 'product-1').source.goPath = 'https://shopee.vn/raw'; },
+  data => { row(data.current, 'product-1').platform = 'tiki'; },
+  data => { data.current.generatedAt = new Date(data.now + 1).toISOString(); },
+  data => { row(data.current, 'product-1').priceVnd = '340000'; },
+  data => { data.current.shelves[0].items.push({...row(data.current, 'product-1'), priceVnd: 1}); }
+ ]) {
+  const data = retentionFixture(); mutate(data);
+  assert.deepEqual(detectPostClickBetterDeal(data.history, data.current, {now: data.now}), []);
+ }
+ for (const patch of [{applicableItemIds: []}, {applicableItemIds: {}}, {voucher: {scope: 'group', kind: 'fixed', value: 60000, minSpendVnd: 0, minPeople: 1}}]) {
+  const {current, history, now} = retentionFixture();
+  current.shelves[1].items = [row(current, 'coupon-4')];
+  Object.assign(current.shelves[1].items[0].personalization, patch);
+  assert.deepEqual(detectPostClickBetterDeal(history, current, {now}), []);
+ }
+});
+
+test('history keeps only 50 clicks for 30 days and strips unexpected customer fields', () => {
+ const {history, now} = retentionFixture();
+ const clicks = Array.from({length: 60}, (_, i) => ({...history[0], clickedAt: new Date(now - i * 1000).toISOString(), email: 'must-not-persist'}));
+ const recent = normalizeClickHistory(clicks, {now});
+ assert.equal(recent.length, 50);
+ assert.equal('email' in recent[0], false);
+ assert.deepEqual(normalizeClickHistory([{...history[0], clickedAt: new Date(now - 30 * 86400000).toISOString()},
+  {...history[0], clickedAt: new Date(now + 1).toISOString()}], {now}), []);
+ for (const bad of [null, 'broken', {}, [null, {}, {clickedAt: 'bad'}]]) {
+  assert.deepEqual(normalizeClickHistory(bad, {now}), []);
+  assert.deepEqual(detectPostClickBetterDeal(bad, {}, {now}), []);
+ }
+});
+
+test('monthly recap uses local lookups and V2-284 potential ledger without inventing avoided purchases', () => {
+ const {current, now} = retentionFixture();
+ row(current, 'product-1').decision = {label: 'Nên đợi'};
+ let state = recordLocalLookup({}, 'product-1', current, {now});
+ state = recordLocalLookup(state, 'product-1', current, {now});
+ state = recordLocalLookup(state, 'product-2', current, {now});
+ state.entries = [{eventId: 'copy-1', couponId: 'coupon-4', potentialVnd: 60000, occurredAt: new Date(now).toISOString(), label: 'tiềm năng'}];
+ state.entries.push({...state.entries[0]}, {...state.entries[0], couponId: 'other', occurredAt: '2026-10-31T12:00:00+07:00'});
+ const recap = buildMonthlySmartRecap(state, current, {now});
+ assert.equal(recap.lookedUpCount, 2);
+ assert.equal(recap.waitAdviceCount, 1);
+ assert.equal(recap.totalPotentialVnd, 60000);
+ assert.equal(recap.equivalent, null);
+ assert.equal(recap.equivalentReason, 'NO_VERIFIED_SUITABLE_UNIT');
+ assert.match(recap.text, /chưa xác nhận giao dịch/);
+ assert.ok(copyGate(recap.text));
+ const entry = {...recap, kind: 'monthly-recap'}, options = {snapshot: current, localState: state, now};
+ assert.ok(honestyGate(entry, options));
+ assert.equal(honestyGate({...entry, waitAdviceCount: 100}, options), false);
+ const nextMonth = buildMonthlySmartRecap(state, current, {now: Date.parse('2026-11-30T17:00:00Z')});
+ assert.equal(nextMonth.lookedUpCount, 0);
+ assert.equal(nextMonth.waitAdviceCount, 0);
+ assert.equal(nextMonth.totalPotentialVnd, 0);
+});
+
+test('monthly conversion requires approved, fresh sourced V2-231 unit; all emitted phrases pass gates', () => {
+ const {current, now} = retentionFixture();
+ const state = {entries: [{eventId: 'copy', couponId: 'coupon-4', potentialVnd: 60000, occurredAt: new Date(now).toISOString(), label: 'tiềm năng'}]};
+ const unit = {approved: true, label: 'phần ăn mẫu thử Đà Nẵng', priceVnd: 20000, source_label: 'Nguồn thử nghiệm',
+  source_url: 'https://example.test/unit', observed_at: new Date(now - 3600000).toISOString(), expires_at: new Date(now + 3600000).toISOString()};
+ const recap = buildMonthlySmartRecap(state, current, {now, savingsUnits: [unit]});
+ assert.equal(recap.equivalent.count, 3);
+ assert.ok(copyGate(recap.equivalent.text));
+ assert.match(recap.equivalent.text, /Ước tính/);
+ assert.ok(honestyGate({...recap, kind: 'monthly-recap'}, {snapshot: current, localState: state, now, savingsUnits: [unit]}));
+ for (const patch of [{approved: false}, {priceVnd: 0}, {expires_at: new Date(now).toISOString()}, {observed_at: new Date(now - 7 * 86400000).toISOString()}])
+  assert.equal(buildMonthlySmartRecap(state, current, {now, savingsUnits: [{...unit, ...patch}]}).equivalent, null);
+ for (const broken of [null, {}, 'broken', {lookups: [null, {}], entries: [null, {}, {occurredAt: 'bad'}]}]) {
+  const result = buildMonthlySmartRecap(broken, null, {now});
+  assert.equal(result.totalPotentialVnd, 0);
+  assert.equal(result.lookedUpCount, 0);
+  assert.ok(copyGate(result.text));
+ }
+});
+
+test('browser adapter records /go clicks locally, refreshes automatically and survives blocked or corrupt storage', () => {
+ const {current, old, now, clickedAt} = retentionFixture(), listeners = new Map(), values = new Map();
+ let clock = clickedAt, updates = 0;
+ const target = {addEventListener: (type, callback) => listeners.set(type, callback), removeEventListener: type => listeners.delete(type)};
+ const storage = {getItem: key => values.get(key), setItem: (key, value) => values.set(key, value)};
+ const adapter = createLocalRetention({storage: () => storage, target, now: () => clock, onUpdate: () => updates++});
+ adapter.update(old);
+ const event = {target: {closest: () => ({getAttribute: () => row(old, 'product-1').goPath})}};
+ listeners.get('click')(event);
+ assert.equal(JSON.parse(values.get('localClickHistory'))[0].finalPrice, 400000);
+ clock = now;
+ assert.equal(adapter.update(current).alerts[0].differenceVnd, 60000);
+ assert.equal(adapter.result.recap.lookedUpCount, 1);
+ assert.equal(updates, 2);
+ adapter.dispose(); assert.equal(listeners.size, 0);
+ for (const storage of [() => { throw Error('SecurityError'); }, () => ({getItem: () => '{broken', setItem: () => { throw Error('QuotaExceededError'); }}),
+  () => ({getItem: () => 'null', setItem: () => {}}), () => ({getItem: () => '42', setItem: () => {}})]) {
+  const local = createLocalRetention({storage, now: () => now, target});
+  assert.doesNotThrow(() => local.update(current));
+  assert.doesNotThrow(() => listeners.get('click')(event));
+  assert.doesNotThrow(() => local.recordLookup('product-1'));
+  assert.doesNotThrow(() => local.update({shelves: [null]}));
+  local.dispose();
+ }
 });
