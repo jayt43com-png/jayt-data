@@ -21,7 +21,7 @@ import {geminiRewrite, prepareCopyVariants} from './copy-engine.mjs';
 import {fetchSaleSources} from './sale-source-job.mjs';
 import {readCouponVotes} from '../lib/coupon-votes.mjs';
 import {sourceTime} from '../lib/data-window.mjs';
-import {readShield, validGolden, peakLightEnabled, peakTransport, runPeakLight, failedFeedPlatforms} from '../lib/peak-sale-shield.mjs';
+import {readShield, validGolden, peakLightEnabled, peakTransport, runPeakLight, peakFailures} from '../lib/peak-sale-shield.mjs';
 import {collectTikiDealPrice} from '../src/tiki.js';
 
 export const CLOUD_JOBS = ['coupon-shopee', 'deal-tiki', 'deal-cellphones', 'price-job', 'coupon-snapshot', 'deal-selector', 'venue-source', 'sale-source'];
@@ -221,6 +221,8 @@ export function mergeSnapshotFeeds(base, previous, staged, jobs, {now = Date.now
   const target = job === 'coupon-shopee' ? input.feeds.coupons : input.catalog;
   const old = target.records.filter(row => (row.platform ?? row.merchant) === platform);
   target.records = target.records.filter(row => !old.includes(row)).concat(staged[job].records);
+  if (job !== 'coupon-shopee' && input.peakPriceRejections) input.peakPriceRejections = input.peakPriceRejections.filter(row =>
+   row.platform !== platform || !staged[job].records.some(fresh => String(fresh.id) === String(row.id)));
   links = links.concat(staged[job].links);
  }
  if (jobs['coupon-snapshot']?.status === 'SNAPSHOT_WRITTEN' && staged['coupon-snapshot']) {
@@ -264,6 +266,8 @@ export async function runLive({env = process.env, fetchImpl = globalThis.fetch, 
   const batches = [], coupons = [], staged = {};
   let light;
   if (lightMode) {
+   const scopedFetch = signal => (url, options = {}) => fetchImpl(url, {...options,
+    signal: options.signal ? AbortSignal.any([options.signal, signal]) : signal});
    const tables = await query("SELECT name FROM sqlite_master WHERE type = 'table' AND name = 'site_snapshot_current'");
    const currentRow = tables.results.length ? (await query(SNAPSHOT_READ)).results[0] : null;
    if (currentRow) cachedInput = JSON.parse(currentRow.payload).input ?? cachedInput;
@@ -274,9 +278,10 @@ export async function runLive({env = process.env, fetchImpl = globalThis.fetch, 
     const rank = row => { const index = order.indexOf((row.platform ?? row.merchant) + ':' + row.id); return index < 0 ? Infinity : index; };
     return rank(a) - rank(b);
    });
-   light = await runPeakLight({skus,
-    scanCoupons: async () => {
-     const fetched = await fetchCouponPages(env.ACCESSTRADE_API_TOKEN, {fetchImpl, now: Date.now, maxPages: 1});
+   light = await runPeakLight({skus, budgetMs: Math.max(1, transport.deadline - Date.now()),
+    scanCoupons: async ({signal}) => {
+     const lightFetch = scopedFetch(signal);
+     const fetched = await fetchCouponPages(env.ACCESSTRADE_API_TOKEN, {fetchImpl: lightFetch, now: Date.now, maxPages: 1});
      // This is an additive page of discoveries, never a complete replacement feed.
      const captures = fetched.pages.map(page => ({endpoint: ENDPOINT, observed_at: page.evidence.observed_at,
       success: true, data: page.rows}));
@@ -284,15 +289,15 @@ export async function runLive({env = process.env, fetchImpl = globalThis.fetch, 
      const accepted = [], links = [];
      await Promise.all(normalized.records.map(async row => {
       try {
-       const gates = await publicationGate({records: [row], guard: {status: 'AVAILABLE'}, total_rows: 1}, {http: redirectHttp(fetchImpl)});
+       const gates = await publicationGate({records: [row], guard: {status: 'AVAILABLE'}, total_rows: 1}, {http: redirectHttp(lightFetch)});
        accepted.push(row); links.push(...gates.snapshotLinks);
       } catch { /* A new coupon without redirect evidence remains private. */ }
      }));
      staged['peak-coupons'] = {records: accepted, links};
      return {status: 'READY_OFFLINE', discovered: normalized.records.length, accepted: accepted.length};
     },
-    checkPrice: async record => ({id: record.id, platform: record.platform ?? record.merchant,
-     ...((record.platform ?? record.merchant) === 'tiki' ? await collectTikiDealPrice({...record, affiliate_url: record.affiliate_url ?? record.aff_link}, {fetchImpl}) : {reason: 'PRICE_ADAPTER_MISSING'})})});
+    checkPrice: async (record, {signal}) => ({id: record.id, platform: record.platform ?? record.merchant,
+     ...((record.platform ?? record.merchant) === 'tiki' ? await collectTikiDealPrice({...record, affiliate_url: record.affiliate_url ?? record.aff_link}, {fetchImpl: scopedFetch(signal)}) : {reason: 'PRICE_ADAPTER_MISSING'})})});
    await save(join(root, 'partner-cooldowns.json'), transport.cooldowns);
   }
   const deferred = () => ({status: 'READY_OFFLINE', reason: 'PEAK_LIGHT_DEFERRED'});
@@ -373,8 +378,11 @@ export async function runLive({env = process.env, fetchImpl = globalThis.fetch, 
     return {...result, status: result.truthGuard.status === 'PASS' && result.honestyGate.status === 'PASS' ? 'READY_OFFLINE' : 'NEEDS_DATA'};
    }
   }, {root});
-  cloudResult.failedPlatforms = [...new Set([...failedFeedPlatforms(transport.failures),
-   ...(lightMode ? cachedInput?.peakShield?.failedPlatforms ?? [] : [])])];
+  // Headers alone do not prove recovery: a 200 response body may still time out.
+  const recovered = new Set(lightMode ? [] : transport.successes);
+  if (light?.coupons?.status === 'READY_OFFLINE') recovered.add('https://api.accesstrade.vn');
+  if (light?.prices.some(row => row?.platform === 'tiki' && [null, 'OUT_OF_STOCK', 'PRICE_MISSING_OR_INVALID', 'SELLER_PRICE_MISMATCH'].includes(row.reason))) recovered.add('https://tiki.vn');
+  cloudResult.failedPlatforms = peakFailures({...transport, successes: recovered}, lightMode ? cachedInput?.peakShield?.failedPlatforms ?? [] : []);
   await save(join(root, 'partner-cooldowns.json'), transport.cooldowns);
   await save(join(root, 'status.json'), cloudResult);
   const usable = ['coupon-shopee', 'deal-tiki', 'deal-cellphones', 'coupon-snapshot', 'venue-source', 'sale-source'].some(job =>
@@ -405,8 +413,10 @@ export async function runLive({env = process.env, fetchImpl = globalThis.fetch, 
    merged.links.push(...fresh.links.filter(link => !merged.links.some(old => old.goPath === link.goPath)));
   }
   if (light) {
-   merged.peakPriceRejections = light.prices.filter(row => row && (['OUT_OF_STOCK', 'PRICE_MISSING_OR_INVALID', 'SELLER_PRICE_MISMATCH'].includes(row.reason) ||
+   const rejections = light.prices.filter(row => row && (['OUT_OF_STOCK', 'PRICE_MISSING_OR_INVALID', 'SELLER_PRICE_MISMATCH'].includes(row.reason) ||
     !row.reason && merged.catalog.records.some(record => record.id === row.id && (record.platform ?? record.merchant) === row.platform && (record.price_vnd ?? record.salePrice) !== row.price_vnd)));
+   merged.peakPriceRejections = [...new Map([...(merged.peakPriceRejections ?? []), ...rejections].map(row =>
+    [JSON.stringify([row.platform, row.id]), row])).values()];
    merged.catalog.records = merged.catalog.records.filter(row => !merged.peakPriceRejections.some(value =>
     value.platform === (row.platform ?? row.merchant) && value.id === row.id));
   }

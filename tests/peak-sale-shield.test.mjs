@@ -6,10 +6,11 @@ import {snapshotSample, now as sampleNow} from '../fixtures/site-snapshot.sample
 import {buildSnapshot, runBuildSnapshot} from '../scripts/build-snapshot.mjs';
 import {validateSnapshot} from '../lib/site-snapshot.mjs';
 import schema from '../config/site-snapshot-v1.schema.json' with {type: 'json'};
-import {runLive} from '../scripts/cloud-feed-jobs.mjs';
+import {runLive, mergeSnapshotFeeds} from '../scripts/cloud-feed-jobs.mjs';
 import {D1Sim} from '../test/d1-sim.mjs';
+import {SNAPSHOT_TABLE, SNAPSHOT_WRITE} from '../lib/snapshot-store.mjs';
 import {peakWindow, peakLightEnabled, captureGolden, readShield, shieldInput, antiDropMerge,
- peakTransport, failedFeedPlatforms, runPeakLight} from '../lib/peak-sale-shield.mjs';
+ peakTransport, failedFeedPlatforms, peakFailures, runPeakLight} from '../lib/peak-sale-shield.mjs';
 
 globalThis.fetch = () => { throw Error('REAL_NETWORK_FORBIDDEN'); };
 const now = sampleNow + 4 * 86400000;
@@ -120,10 +121,15 @@ test('live peak-light wiring checks 100 actual Tiki fixture responses and never 
  let coupons = 0, products = 0;
  const records = Array.from({length: 2000}, (_, index) => ({id: String(index + 1000), platform: 'tiki',
   affiliate_url: 'https://go.isclix.com/deep_link/7056405346456083290/4348614231480407268?url=' + encodeURIComponent('https://tiki.vn/offline-fixture-p' + (index + 1000) + '.html')}));
- await writeFile(join(root, 'snapshot-input.json'), JSON.stringify({catalog: {records}}));
+ const rejected = {platform: 'tiki', id: '999', reason: 'OUT_OF_STOCK'};
+ const acceptedInput = {catalog: {records}, peakShield: {failedPlatforms: ['tiki']}, peakPriceRejections: [rejected]};
+ await writeFile(join(root, 'snapshot-input.json'), JSON.stringify(acceptedInput));
+ const previous = buildSnapshot();
+ sim.db.exec(SNAPSHOT_TABLE);
+ sim.db.prepare(SNAPSHOT_WRITE).run(previous.generatedAt, JSON.stringify({snapshot: previous, routes: [], input: acceptedInput}));
  try {
   const started = performance.now();
-  await runLive({root, peakLight: true, env: {ACCESSTRADE_API_TOKEN: 'fixture-at', CLOUDFLARE_API_TOKEN: 'fixture-cf',
+  const result = await runLive({root, peakLight: true, env: {ACCESSTRADE_API_TOKEN: 'fixture-at', CLOUDFLARE_API_TOKEN: 'fixture-cf',
    CLOUDFLARE_ACCOUNT_ID: 'a'.repeat(32)}, fetchImpl: async (url, options) => {
     const target = new URL(url);
     if (target.hostname === 'api.cloudflare.com') return sim.fetch(url, options);
@@ -139,6 +145,10 @@ test('live peak-light wiring checks 100 actual Tiki fixture responses and never 
      {headers: {'content-type': 'application/json', date: new Date().toUTCString()}});
    }});
   assert.equal(coupons, 1); assert.equal(products, 100);
+  assert.deepEqual(result.failedPlatforms, [], 'successful scans clear cached failures in the live pipeline');
+  const accepted = JSON.parse(await readFile(join(root, 'snapshot-input.json'), 'utf8'));
+  assert.ok(accepted.peakPriceRejections.some(row => row.id === rejected.id && row.reason === rejected.reason),
+   'a price rejection absent from this scan must still block golden restoration');
   assert.ok(coupons + products < records.length * .1);
   assert.ok(performance.now() - started < 45000);
  } finally { sim.close(); }
@@ -162,4 +172,53 @@ test('429 Retry-After seconds and dates survive restart and never trigger an ear
  const bodyBackoff = peakTransport(async () => new Response('{"retry_after":180}', {status: 429, headers: {'content-type': 'application/json'}}), {now: () => now});
  await bodyBackoff.fetch('https://api.accesstrade.vn/a');
  assert.equal(bodyBackoff.cooldowns['https://api.accesstrade.vn'], now + 180000);
+});
+
+test('peak-light releases old failure flags only on recovery; a current failure always wins', async () => {
+ const transport = peakTransport(async url => new Response(null, {status: new URL(url).hostname === 'tiki.vn' ? 503 : 200}));
+ const old = ['shopee', 'tiktokshop', 'lazada', 'tiki', 'cellphones'];
+ assert.deepEqual(peakFailures(transport, old), old, 'an unprobed feed is still held');
+ await transport.fetch('https://api.accesstrade.vn/v1/offers_informations/coupon');
+ assert.deepEqual(peakFailures(transport, old), [], 'a healthy partner clears inherited errors');
+ await transport.fetch('https://tiki.vn/api/v2/products/1');
+ assert.deepEqual(peakFailures(transport, old), ['tiki'], 'AccessTrade recovery cannot hide a current Tiki failure');
+ await transport.fetch('https://api.accesstrade.vn/v1/offers_informations/datafeeds');
+ assert.deepEqual(peakFailures(transport, old), ['tiki']);
+});
+
+test('a newly published product clears only its own previous price rejection', async () => {
+ const input = await sample(), fresh = input.catalog.records.find(row => row.platform === 'tiki');
+ input.peakPriceRejections = [{platform: 'tiki', id: fresh.id}, {platform: 'tiki', id: 'absent'}, {platform: 'shopee', id: fresh.id}];
+ const staged = {'deal-tiki': {records: [fresh], links: []}};
+ const held = mergeSnapshotFeeds({}, input, staged, {'deal-tiki': {status: 'HELD'}}, options);
+ assert.deepEqual(held.peakPriceRejections, input.peakPriceRejections);
+ const recovered = mergeSnapshotFeeds({}, held, staged, {'deal-tiki': {status: 'PUBLISHED'}}, options);
+ assert.deepEqual(recovered.peakPriceRejections, input.peakPriceRejections.slice(1));
+});
+
+test('peak-light bounds stalled coupons and price callbacks, aborts work and stops scheduling SKUs', async () => {
+ let started = 0, couponSignal;
+ const start = performance.now();
+ const result = await runPeakLight({budgetMs: 30, concurrency: 4, skus: Array.from({length: 2000}, (_, id) => ({id})),
+  scanCoupons: ({signal}) => { couponSignal = signal; return new Promise(() => {}); },
+  checkPrice: () => { started++; return new Promise(() => {}); }});
+ assert.equal(result.coupons.status, 'HELD');
+ assert.equal(started, 4);
+ assert.equal(result.prices.length, 4);
+ assert.equal(couponSignal.aborted, true);
+ assert.ok(performance.now() - start < 1000);
+});
+
+test('transport times out even if fetch ignores abort, and a stalled 429 body preserves backoff', async () => {
+ const stalled = peakTransport(() => new Promise(() => {}), {budgetMs: 30});
+ await assert.rejects(stalled.fetch('https://tiki.vn/api'), /SHIELD_TIMEOUT/);
+ assert.deepEqual(failedFeedPlatforms(stalled.failures), ['tiki']);
+ const body = new ReadableStream({start() {}});
+ const throttled = peakTransport(async () => new Response(body, {status: 429, headers: {'content-type': 'application/json'}}),
+  {budgetMs: 30, now: () => now});
+ const response = await throttled.fetch('https://api.accesstrade.vn/api');
+ assert.equal(response.status, 429);
+ assert.equal(throttled.cooldowns['https://api.accesstrade.vn'], now + 60000);
+ await assert.rejects(throttled.fetch('https://api.accesstrade.vn/api'), /SHIELD_DEFERRED/);
+ void response.body.cancel();
 });
