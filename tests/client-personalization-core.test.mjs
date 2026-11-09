@@ -149,6 +149,36 @@ test('month uses Vietnam midnight and retains history without counting last mont
  assert.throws(() => recordPotentialSaving({...event(data), occurredAt: '2026-10-31T16:59:59Z'}));
 });
 
+test('a later snapshot cannot supply evidence for an earlier personal copy', () => {
+ const data = fixture(), state = recordPotentialSaving(event(data)), before = structuredClone(state);
+ const occurredAt = data.now - 600000;
+ // coupon-4 only appears in current, which was generated after this click.
+ assert.throws(() => recordPotentialSaving({...event(data, 4, state), occurredAt}), /SAVING_EVENT_INVALID/);
+ assert.deepEqual(state, before);
+ // A delayed event may still use the snapshot actually available at click time.
+ const result = recordPotentialSaving({...event(data, 2, state), occurredAt, snapshot: data.initial});
+ assert.equal(result.totalPotentialVnd, 70000);
+ assert.ok(copyGate(result.text));
+ assert.deepEqual(state, before);
+});
+
+test('row evidence checked after snapshot generation is never used', () => {
+ const data = fixture();
+ const baseline = computeReturnDiff({savedIds: data.savedIds}, data.initial, {now: data.now}).nextState;
+ data.current.generatedAt = new Date(data.now - 1800000).toISOString();
+ baseline.baseline.generatedAt = new Date(data.now - 3600000).toISOString();
+ for (const item of rows(data.current)) item.source.checkedAt = new Date(data.now - 600000).toISOString();
+ const diff = computeReturnDiff({savedIds: data.savedIds, baseline: baseline.baseline}, data.current, {now: data.now});
+ assert.equal(diff.newCouponCount, 0);
+ assert.equal(diff.priceDropCount, 0);
+ assert.throws(() => recordPotentialSaving(event(data)), /SAVING_COUPON_INVALID/);
+ const split = calculateBillSplit(data.bill, data.current);
+ assert.equal(split.discountVnd, 0);
+ assert.equal(split.coffeeId, null);
+ assert.ok(copyGate(split.shareText));
+ assert.deepEqual(rankShelvesByLocalPrefs({platforms: {partner: 100}}, data.current, {now: data.now}), data.current.shelves);
+});
+
 test('650K bill for five: automatic group voucher gives 110K each and open cafe same district', () => {
  const {current, bill} = fixture(), before = structuredClone(current);
  const result = calculateBillSplit(bill, current);
