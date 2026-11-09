@@ -139,7 +139,8 @@ export function mergeSnapshotFeeds(base, previous, staged, jobs, {now = Date.now
  const rechecks = new Map();
  for (const row of [...(previous?.couponRechecks?.recheckQueue ?? []), ...(base.couponRechecks?.recheckQueue ?? [])]) {
   const id = JSON.stringify([row.platform, row.id, row.code]), old = rechecks.get(id);
-  if (!old || Date.parse(row.last_report_at) > Date.parse(old.last_report_at)) rechecks.set(id, row);
+  if (!old || Date.parse(row.last_report_at) > Date.parse(old.last_report_at) ||
+   Date.parse(row.last_report_at) === Date.parse(old.last_report_at) && !old.scope && ['toan_san', 'shop'].includes(row.scope)) rechecks.set(id, row);
  }
  if (rechecks.size) input.couponRechecks = {recheckQueue: [...rechecks.values()]};
  if (base.danang?.schema === 'jayt-danang-live-feed-v1' && base.danang.honestyGate === 'PASS' && !base.danang.fixtureOnly) input.danang = structuredClone(base.danang);

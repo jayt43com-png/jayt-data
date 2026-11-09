@@ -102,8 +102,7 @@ export function buildSnapshot(input = {}, {now = Date.now(), allowFixtures = fal
  const feeds = {...input.feeds};
  feeds.coupons = {records: couponRecords(input, now)};
  const optimized = optimizeInput(input, now);
- const recheckIds = new Set(optimized.recheckQueue.map(row => JSON.stringify([row.platform, row.id, row.code])));
- feeds.coupons = {records: rows(feeds.coupons).filter(row => !recheckIds.has(JSON.stringify([row.platform, row.id, row.code])))};
+ feeds.coupons = {records: optimized.coupons.filter(row => row.optimizerStatus !== 'RECHECK_REQUIRED')};
  for (const row of rows(feeds.coupons)) {
   const platform = platformKey(row);
   if (shelf('vouchers-' + platform)) add('vouchers-' + platform, row, {trusted: Boolean(text(row.code) && text(row.terms ?? row.description) &&
