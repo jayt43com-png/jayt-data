@@ -6,6 +6,8 @@ import {guardFeed} from '../lib/truth-and-affiliate-guard.mjs';
 import {discoveryFetch} from './discovery.js';
 import {snapshotFetch} from './snapshot.js';
 import {trafficFetch} from './traffic.js';
+import {resolverFetch} from './resolver.js';
+import {couponVotesFetch} from './coupon-votes.js';
 
 export async function runAllScheduled(env, options = {}) {
  // Independent pipelines: a voucher failure cannot suppress Tiki collection.
@@ -45,6 +47,10 @@ export default {
  },
  async fetch(request, env, ctx) {
   if (request) {
+   const couponVote = await couponVotesFetch(request, env);
+   if (couponVote) return couponVote;
+   const resolver = await resolverFetch(request, env || {}, {ctx});
+   if (resolver) return resolver;
    const traffic = await trafficFetch(request, env);
    if (traffic) return traffic;
    const snapshot = await snapshotFetch(request, {db: env?.JAYT_DATA_DB, env, ctx});

@@ -1,3 +1,4 @@
+import {legalAndBrandSafetyGate, gateSafetyInput, writeSafetyAudit} from '../lib/legal-and-brand-safety-gate.mjs';
 import {readFile} from 'node:fs/promises';
 import {pathToFileURL} from 'node:url';
 import {randomUUID} from 'node:crypto';
@@ -87,6 +88,9 @@ export async function fetchCouponPages(token, {merchantId, fetchImpl, now, waitI
 // unresolved or elapsed window is excluded, never shown with a guessed date.
 export function parseCouponRow(x, evidence, publisherId, now) {
  if (!x || typeof x !== 'object' || !APPROVED_COUPON_MERCHANTS.includes(x.merchant)) return {held: 'MERCHANT_MISMATCH'};
+ const safety = legalAndBrandSafetyGate(x, {now});
+ if (!safety.eligible) return {held: safety.reason};
+ x = safety.record;
  const codes = Array.isArray(x.coupons)
   ? x.coupons.map(c => c?.coupon_code).filter(v => typeof v === 'string' && /^[A-Za-z0-9_-]{2,100}$/.test(v))
   : [];
@@ -240,6 +244,8 @@ export async function runCouponJob(options, {fetchImpl = (...args) => globalThis
   need(stop === 'SHORT_PAGE' || stop === 'PROVIDER_COUNT_REACHED' || (countComplete && (stop === 'REPEATED_PAGE' || stop === 'MAX_PAGES_REACHED')), 'COUPON_FETCH_INCOMPLETE');
   need(progress.provider_count === null || countComplete, 'COUPON_FETCH_INCOMPLETE');
   const received_at = iso(now());
+  const safety = gateSafetyInput(pages.map(page => ({records: page.rows})), {now: now()});
+  await writeSafetyAudit(safety.audit);
   const feed = collectCoupons(pages, {publisherId: options.publisherId, previousRows, now: now()});
   const raw = new Map(), sources = new Map();
   for (const page of pages) for (const row of page.rows) if (!raw.has(String(row.id))) {

@@ -191,3 +191,39 @@ test('final-price runner consumes collected history only after a full week', asy
   assert.equal(after.honestyGate.status, 'PASS');
  } finally { await rm(directory, {recursive: true, force: true}); }
 });
+
+// Synthetic feed rows only: exercise the same normalization before selector ranking.
+test('deal feed keeps source Mall/Official evidence through selector and honesty-gate for configured brands', async () => {
+ const rules = await load('config/brand-safety-rules.json');
+ const flags = [{is_mall: true}, {isMall: '1'}, {is_official: 1}, {isOfficial: 'true'},
+  {is_official_shop: 'yes'}, {shop: {is_mall: true}}, {shop: {is_official: 1}}];
+ for (const brand of Object.keys(rules.brands)) for (const flag of flags) {
+  const raw = {...shopee.data[0], name: 'Tai nghe ' + brand, price: 500000, discount: 350000,
+   discount_rate: 0.3, ...flag};
+  const parsed = parseDealRow(raw, 'shopee.vn', [raw.cate], now);
+  assert.ok(parsed.record, brand + ': ' + parsed.held);
+  const row = {...parsed.record, id: 'shopee:' + raw.product_id, platform: 'shopee', merchant: undefined, fixtureOnly: true};
+  const result = selectDeals({fixtureOnly: true, records: [row]}, {now, allowFixtures: true});
+  assert.equal(result.ranking.length, 1, brand + ': ' + JSON.stringify(result.exclusions));
+  assert.equal(result.honestyGate.status, 'PASS');
+  for (const key of Object.keys(flag)) assert.deepEqual(row[key], flag[key]);
+  const unsupported = {...raw, ...Object.fromEntries(Object.keys(flag).map(key => [key, key === 'shop' ? {} : false]))};
+  assert.equal(parseDealRow(unsupported, 'shopee.vn', [raw.cate], now).held, 'BRAND_PRICE_REFERENCE_REQUIRED');
+ }
+});
+
+test('deal feed retains same-model official price evidence without assuming Mall status', () => {
+ const officialPriceEvidence = {brand: 'sony', model: 'offline-model', verified: true, is_official: true,
+  source_url: 'https://example.test/official-price', floorPriceVnd: 500000, checked_at: new Date(now).toISOString()};
+ const raw = {...shopee.data[0], name: 'Tai nghe Sony', model: 'offline-model', officialPriceEvidence,
+  price: 500000, discount: 350000, discount_rate: 0.3};
+ const parsed = parseDealRow(raw, 'shopee.vn', [raw.cate], now);
+ assert.ok(parsed.record, parsed.held);
+ const row = {...parsed.record, id: 'shopee:' + raw.product_id, platform: 'shopee', merchant: undefined, fixtureOnly: true};
+ const result = selectDeals({fixtureOnly: true, records: [row]}, {now, allowFixtures: true});
+ assert.equal(result.ranking.length, 1, JSON.stringify(result.exclusions));
+ assert.equal(result.honestyGate.status, 'PASS');
+ assert.equal(row.is_mall, undefined);
+ assert.equal(selectDeals({fixtureOnly: true, records: [{...row, model: 'different-model'}]},
+  {now, allowFixtures: true}).exclusions[0].reason, 'BRAND_PRICE_REFERENCE_REQUIRED');
+});
