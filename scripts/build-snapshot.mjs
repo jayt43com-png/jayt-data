@@ -24,6 +24,8 @@ import {AUTO_OWNER, gateAutoImages} from '../lib/image-auto-gate.mjs';
 import {optimizeCoupons, publicBasketTable} from '../lib/coupon-basket-optimizer.mjs';
 import {writeOptimizedCoupons} from './coupon-basket-optimizer.mjs';
 import {generateAssistant} from '../lib/assistant-and-combo-generator.mjs';
+import {runPartnerOffersJob} from './partner-offers-job.mjs';
+import {filterPartnerOffers, partnerOfferIdentity} from '../lib/partner-offer-filter.mjs';
 
 const HOUR = 3600000;
 const text = value => typeof value === 'string' && value.trim() && !/[<>]|https?:\/\/|javascript:|data:/i.test(value) ? value.trim() : null;
@@ -109,10 +111,18 @@ export function buildSnapshot(input = {}, {now = Date.now(), allowFixtures = fal
  }
  const books = input.books?.candidates ? inventoryRecords(input.books, {now, curated: input.bookCurated, blurbs: input.bookBlurbs}) : rows(input.books);
  for (const row of [...rows(feeds), ...(feeds.partnerRecords ?? []), ...books.map(row => ({...row, bucket: 'books'}))]) {
+  // New partner offers pass locality, validity and redirect gates below.
+  // Existing book inventory keeps its own trusted discovery path.
+  if (partnerOfferIdentity(row) && row.bucket !== 'books') continue;
   const id = row.bucket === 'books' ? 'books' : row.bucket === 'cinema_dn' ? 'danang-cinemas' : row.bucket === 'events_dn' ? 'danang-events' : row.partner || row.bucket === 'coffee_offers' ? 'danang-coffee' : null;
   if (id) add(id, row, {trusted: row.partner ? guardRecord(row, {now}).status === 'AVAILABLE' : !discoveryReason(row, now),
    reason: row.editorial?.blurb ?? row.terms ?? row.title, price: row.price_vnd});
  }
+ // Reuse accepted marketplace inputs and their redirect registry; no UI-side feed.
+ const partnerOffers = filterPartnerOffers([...(catalog ? selectorInput(catalog).records : []),
+  ...rows(feeds), ...(feeds.partnerRecords ?? []), ...rows(feeds.coupons), ...books], {links, now, fixtureOnly: fixtureOnly && allowFixtures});
+ for (const row of partnerOffers.records) add(row.shelf, row, {trusted: true, reason: row.terms ?? row.description,
+  price: row.price_vnd ?? row.salePrice, expiresAt: row.expires_at ?? row.expiresAt ?? row.conservative_time_window?.stop_display_at});
  const entertainment = input.entertainment ?? {};
  if (input.danang?.schema === 'jayt-danang-live-feed-v1' && input.danang.honestyGate === 'PASS') {
   const live = refreshDanangFeed(input.danang, {now});
@@ -187,7 +197,7 @@ async function optional(file) {
  try { return JSON.parse((await readFile(file, 'utf8')).replace(/^\uFEFF/, '')); }
  catch (error) { if (error.code === 'ENOENT') return undefined; throw error; }
 }
-export async function snapshotInputs({root = '.', feeds, tolerateSourceErrors = false} = {}) {
+export async function snapshotInputs({root = '.', feeds, now = Date.now(), tolerateSourceErrors = false} = {}) {
  const paths = {catalog: 'preview-commerce-catalog.json', feeds: 'state/feed-jobs.status.json', entertainment: 'state/entertainment/inventory.json',
   venues: 'state/editorial/dn-venues.json', books: 'state/books.status.json', saleCalendar: 'state/sale-calendar.verification.json',
   bookCurated: 'state/editorial/books-curated.json', bookBlurbs: 'state/editorial/books-blurbs.json',
@@ -223,6 +233,12 @@ export async function snapshotInputs({root = '.', feeds, tolerateSourceErrors = 
  if (input.couponRechecks) input.couponRechecks = {recheckQueue: input.couponRechecks.fixtureOnly ? [] : input.couponRechecks.recheckQueue};
  if (input.danang?.links) input.links = [...(input.links ?? []), ...input.danang.links.filter(link => !(input.links ?? []).some(old => old.destination_url === link.destination_url))];
  if (feeds) input.feeds = feeds;
+ const partnerOffers = await runPartnerOffersJob({records: [...(input.catalog ? selectorInput(input.catalog).records : []),
+  ...rows(input.feeds), ...(input.feeds?.partnerRecords ?? [])], links: input.links ?? [], now});
+ if (partnerOffers.records.length || partnerOffers.held.length) {
+  const retained = (input.feeds?.partnerRecords ?? []).filter(row => !partnerOfferIdentity(row));
+  input.feeds = {...input.feeds, partnerRecords: [...retained, ...partnerOffers.records]};
+ }
  if (input.catalog) {
   const catalog = selectorInput(input.catalog);
   const history = await readFeedPriceHistory({directory: resolve(root, 'state/price-history'), minimumDays: 0, records: catalog.records});

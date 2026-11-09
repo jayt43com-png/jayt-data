@@ -63,7 +63,9 @@ jobs:
             cp state/cloud/images/photo-credits.json state/out/photo-credits.json
           fi
       - name: Partner parsers, read-only sync and rollback gates (offline)
-        run: node --test tests/partner-sync.test.mjs tests/product-ratings.test.mjs
+        run: node --test tests/partner-sync.test.mjs tests/product-ratings.test.mjs tests/partner-offer-filter.test.mjs
+      - name: Inventory 24 partner brands without fetching unlicensed logos
+        run: node scripts/brand-logos-24.mjs
       - name: Sync permitted partner sources and export campaign image terms (C9, QD-05)
         if: always()
         env:
@@ -151,6 +153,7 @@ jobs:
             state/V2-277.status.json
             state/out/campaign-image-terms.json
             state/out/partner-sync-status.json
+            state/out/brand-logos-24.json
             state/out/photo-credits.json
             IMAGE_REGISTRY.json
           if-no-files-found: warn

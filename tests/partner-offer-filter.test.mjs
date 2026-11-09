@@ -1,0 +1,154 @@
+import assert from 'node:assert/strict';
+import {test} from 'node:test';
+import {readFile, mkdtemp, rm} from 'node:fs/promises';
+import {filterPartnerOffers, partnerOfferIdentity} from '../lib/partner-offer-filter.mjs';
+import {brandLogoManifest, BRANDS_24} from '../scripts/brand-logos-24.mjs';
+import {buildSnapshot, snapshotInputs} from '../scripts/build-snapshot.mjs';
+import {partnerMarketplaceSample, now} from '../fixtures/partner-marketplace.sample.mjs';
+import {runPartnerOffersJob} from '../scripts/partner-offers-job.mjs';
+import {runPartnerSync} from '../scripts/partner-sync-job.mjs';
+import {join} from 'node:path';
+import {lintWorkflow} from '../scripts/lint-workflows.mjs';
+
+globalThis.fetch = () => { throw Error('REAL_NETWORK_FORBIDDEN'); };
+const fixture = await partnerMarketplaceSample();
+const run = (records = fixture.records, links = fixture.links) => filterPartnerOffers(records, {links, now, fixtureOnly: true});
+
+test('five normalized feeds extract all eleven F&B chains, Golden Gate, books and travel with verified /go links', () => {
+ const result = run();
+ assert.deepEqual(result.held, []);
+ assert.equal(result.records.length, 75);
+ for (const platform of ['shopee', 'tiktokshop', 'lazada', 'tiki', 'cellphones']) {
+  assert.equal(result.records.filter(row => row.platform === platform).length, 15);
+ }
+ for (const row of result.records) {
+  assert.match(row.affiliateUrl, /^\/go\/snapshot-/);
+  assert.equal(row.sourceUrl, row.affiliateUrl);
+  assert.ok(Object.values(row.publicLinks).every(link => link === row.affiliateUrl));
+  assert.equal(row.terms, fixture.records.find(source => source.id === row.id).terms);
+ }
+ assert.ok(result.availability.every(row => row.status === 'AVAILABLE'));
+ assert.equal(filterPartnerOffers(fixture.records, {links: fixture.links, now}).records.length, 0);
+});
+
+test('unrelated products and brand names in terms do not masquerade as vouchers or book combos', () => {
+ for (const title of ['Ly giữ nhiệt Highlands', 'Cà phê Phê La đóng gói', 'Áo Starbucks', 'Sách Kim Đồng lẻ', 'Xe đồ chơi Vexere', 'Thẻ Agoda']) {
+  assert.equal(partnerOfferIdentity({title}), null, title);
+ }
+ assert.equal(partnerOfferIdentity({title: 'E-voucher ăn uống', terms: 'GoGi Đà Nẵng'}), null);
+ assert.equal(partnerOfferIdentity({title: 'E-voucher PHE LA'}).partner, 'phela');
+});
+
+test('expired, future, missing locality, no tracking, wrong publisher and ambiguous routes are held', () => {
+ const original = fixture.records[0];
+ for (const patch of [
+  {expires_at: new Date(now).toISOString()}, {observed_at: new Date(now + 1).toISOString()},
+  {not_before: new Date(now + 1).toISOString()}, {stock: 0}, {status: 'EXPIRED'},
+  {terms: ''}, {terms: 'Chỉ dùng tại Hà Nội'}, {terms: 'Toàn quốc, trừ Đà Nẵng'},
+  {aff_link: original.source_url}, {aff_link: original.aff_link.replace('7056405346456083290', '123')}
+ ]) assert.equal(run([{...original, ...patch}]).records.length, 0, JSON.stringify(patch));
+ assert.equal(run([original], []).records.length, 0);
+ const links = structuredClone(fixture.links);
+ links.forEach(link => {link.redirect_report.results[0].final_url = link.destination_url;});
+ assert.equal(run([original], links).records.length, 0);
+ assert.equal(run([original], [...fixture.links, fixture.links[0]]).records.length, 0);
+ assert.equal(run([original, original]).records.length, 1);
+ assert.ok(run([]).availability.every(row => row.reason === 'NO_VERIFIED_OFFER_IN_FEED'));
+});
+
+test('snapshot projects approved offers into existing shelves; source and buy paths never expose external links', () => {
+ const snapshot = buildSnapshot({fixtureOnly: true, feeds: {records: fixture.records}, links: fixture.links}, {now, allowFixtures: true});
+ const items = snapshot.shelves.flatMap(shelf => shelf.items);
+ for (const shelf of ['danang-places', 'danang-coffee', 'books', 'quick-picks']) {
+  assert.ok(snapshot.shelves.find(row => row.id === shelf).items.length, shelf);
+ }
+ const offerIds = new Set(items.filter(item => item.goPath).map(item => item.id));
+ assert.equal(offerIds.size, 75);
+ assert.ok(items.every(item => !item.goPath || item.source.goPath === item.goPath && /^\/go\/snapshot-/.test(item.goPath)));
+ assert.ok(!JSON.stringify(snapshot).includes('go.isclix.com'));
+ assert.ok(items.every(item => !JSON.stringify(item.source).includes('https://')));
+ const noLinks = buildSnapshot({fixtureOnly: true, feeds: {records: fixture.records}}, {now, allowFixtures: true});
+ assert.ok(noLinks.shelves.every(shelf => !shelf.items.length));
+});
+
+test('BS-04 inventory contains exactly the 24 named brands and honest missing source/license fields', async () => {
+ const manifest = brandLogoManifest();
+ assert.equal(manifest.total, 24); assert.equal(manifest.brands.length, 24);
+ assert.equal(new Set(manifest.brands.map(row => row.id)).size, 24);
+ assert.ok(!BRANDS_24.some(([id]) => ['agoda', 'thecoffeehouse'].includes(id)));
+ assert.equal(manifest.display.preserveAspectRatio, 'xMidYMid meet');
+ for (const row of manifest.brands) {
+  assert.equal(row.status, 'CHUA_CO');
+  for (const field of ['svgPath', 'sourceUrl', 'license', 'licenseSourceUrl', 'viewBox', 'aspectRatio']) assert.equal(row[field], null);
+ }
+ assert.deepEqual(JSON.parse(await readFile(new URL('../state/out/brand-logos-24.json', import.meta.url), 'utf8')), manifest);
+ const workflow = await readFile(new URL('../.github/workflows/feed-jobs.yml', import.meta.url), 'utf8');
+ assert.deepEqual(lintWorkflow('feed-jobs.yml', workflow), []);
+ assert.match(workflow, /node scripts\/brand-logos-24.mjs/);
+});
+
+test('adapter fixtures bind source identity, conditions and final tracking to each individual offer', async () => {
+ assert.equal(new Set(fixture.links.map(row => row.destination_url)).size, 75);
+ assert.equal(new Set(fixture.links.map(row => row.aff_link)).size, 75);
+ for (const row of fixture.records) {
+  const raw = fixture.raw.find(source => source.platform === row.platform && source.product_url === row.source_url);
+  assert.ok(raw, row.id);
+  assert.equal(row.name, raw.name);
+  assert.equal(row.terms, raw.terms);
+  assert.equal(row.expires_at, raw.expires_at);
+  assert.equal(fixture.links.find(link => link.destination_url === row.source_url).aff_link, row.aff_link);
+ }
+ const result = await runPartnerOffersJob({...fixture, now});
+ assert.equal(result.records.length, 75); assert.equal(result.publication, 'HELD_FIXTURE');
+ assert.equal(run(result.records).records.length, 75, 'validated /go actions survive a second gate');
+ const [row] = fixture.records;
+ const other = fixture.links[1];
+ assert.equal(run([{...row, aff_link: other.aff_link, publicLinks: {source: other.aff_link}}]).records.length, 0);
+ const links = structuredClone(fixture.links);
+ links[0].redirect_report.results[0].final_url = links[1].redirect_report.results[0].final_url;
+ assert.equal(run([row], links).records.length, 0);
+});
+
+test('scheduled permitted-source sync feeds the offer job and snapshot, retaining rollback and original expiry', async () => {
+ const root = await mkdtemp(new URL('../.tmp-partner-offers-', import.meta.url));
+ const source = JSON.parse(await readFile(new URL('../fixtures/partner-sync.sample.json', import.meta.url), 'utf8'));
+ const shopee = fixture.raw.find(row => row.platform === 'shopee' && /Highlands/.test(row.name));
+ const tiktok = fixture.raw.find(row => row.platform === 'tiktokshop' && /Vexere/.test(row.name));
+ let broken = false;
+ const fetchImpl = async value => {
+  const url = new URL(value);
+  if (url.hostname === 'api.accesstrade.vn') {
+   if (broken && url.pathname !== '/v1/campaigns') return new Response('', {status: 403});
+   const data = url.pathname === '/v1/campaigns' ? source.campaigns : url.pathname === '/v1/datafeeds' ? [shopee] : [tiktok];
+   return Response.json({data});
+  }
+  if (url.hostname === 'go.isclix.com') {
+   const final = new URL(url.searchParams.get('url')); final.searchParams.set('af_siteid', '7056405346456083290');
+   return new Response(null, {status: 302, headers: {location: final.href}});
+  }
+  return new Response('<title>TESTONLY offer</title>', {headers: {'content-type': 'text/html'}});
+ };
+ try {
+  const options = {root, env: {ACCESSTRADE_API_TOKEN: 'test-only'}, now, fetchImpl};
+  const report = await runPartnerSync(options);
+  assert.equal(report.sources['at-shopee'].status, 'READY');
+  const input = await snapshotInputs({root, now});
+  assert.equal(input.feeds.partnerRecords.length, 2);
+  assert.ok(input.feeds.partnerRecords.every(row => row.affiliateUrl.startsWith('/go/snapshot-')));
+  const snapshot = buildSnapshot(input, {now});
+  assert.equal(snapshot.shelves.find(shelf => shelf.id === 'danang-coffee').items.length, 1);
+  assert.equal(snapshot.shelves.find(shelf => shelf.id === 'quick-picks').items.length, 1);
+  assert.equal(snapshot.shelves.find(shelf => shelf.id === 'danang-coffee').items[0].expiresAt, shopee.expires_at);
+  const file = join(root, 'state/cloud/partners/accepted.json'), before = await readFile(file, 'utf8');
+  broken = true;
+  await runPartnerSync({...options, now: now + 60000});
+  assert.equal(await readFile(file, 'utf8'), before);
+  assert.equal((await snapshotInputs({root, now: now + 60000})).feeds.partnerRecords.length, 2);
+  const expired = buildSnapshot(input, {now: Date.parse(shopee.expires_at)});
+  assert.equal(expired.shelves.find(shelf => shelf.id === 'danang-coffee').items.length, 0);
+  broken = false; delete shopee.expires_at;
+  await runPartnerSync(options);
+  const noExpiry = await snapshotInputs({root, now});
+  assert.ok(!noExpiry.feeds.partnerRecords.some(row => row.platform === 'shopee'));
+ } finally { await rm(root, {recursive: true, force: true}); }
+});
