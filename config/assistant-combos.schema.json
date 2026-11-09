@@ -22,8 +22,8 @@
   "time": {"type": "string", "format": "date-time"},
   "go": {"type": "string", "pattern": "^/go/[A-Za-z0-9_-]+$"},
   "money": {"type": "number", "minimum": 0},
-  "point": {"type": "object", "additionalProperties": false, "required": ["id", "district", "lat", "lng"], "properties": {
-   "id": {"$ref": "#/$defs/text"}, "district": {"$ref": "#/$defs/text"}, "lat": {"type": "number"}, "lng": {"type": "number"}
+  "point": {"type": "object", "additionalProperties": false, "required": ["id", "district", "lat", "lng", "directions"], "properties": {
+   "id": {"$ref": "#/$defs/text"}, "district": {"$ref": "#/$defs/text"}, "lat": {"type": "number"}, "lng": {"type": "number"}, "directions": {"$ref": "#/$defs/place/properties/directions"}
   }},
   "place": {"type": "object", "additionalProperties": false, "required": ["id", "kind", "name", "district", "lat", "lng", "priceVnd", "directions", "hours", "checkedAt", "expiresAt"], "properties": {
    "id": {"$ref": "#/$defs/text"}, "kind": {"enum": ["restaurant", "cafe"]}, "name": {"$ref": "#/$defs/text"},

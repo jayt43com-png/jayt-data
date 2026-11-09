@@ -41,6 +41,9 @@ for (const [time, slot] of [['07:30', 'sang'], ['11:45', 'trua'], ['16:00', 'chi
    assert.ok(evaluateHours(combo.coffee.hours, Date.parse(combo.coffeeAt)).openNow);
    assert.ok(Date.parse(combo.showtime) > Date.parse(combo.coffeeAt) + 50 * 60000);
    assert.match(combo.shareText, /Phim:.*(?:20:00|22:00)/);
+   const cinema = input.assistantLocations.records.find(row => row.id === combo.cinema.id);
+   assert.equal(combo.cinema.directions, 'https://www.google.com/maps/dir/?api=1&destination=' + cinema.lat + ',' + cinema.lng);
+   assert.ok(combo.shareText.includes('Chỉ đường đến rạp: ' + combo.cinema.directions));
    assert.ok(decodeURIComponent(combo.shareUrl).includes(combo.shareText));
   }
  });
