@@ -187,6 +187,19 @@ test('snapshot preserves Vexere tickets with equal titles/prices but distinct ro
  assert.equal(items.filter(item => item.terms === first.terms).length, 3);
 });
 
+test('snapshot keeps both tickets when only descriptions distinguish their routes or conditions', () => {
+ const source = fixture.records.find(row => /Vexere/.test(row.name));
+ const first = {...source, description: 'Tuyến giả lập: Đà Nẵng → Huế.'};
+ for (const description of ['Tuyến giả lập: Đà Nẵng → Hội An.', 'Điều kiện giả lập: chỉ đi thứ ba.']) {
+  const second = {...first, id: first.id + '-description', description};
+  const snapshot = buildSnapshot({fixtureOnly: true, feeds: {records: [first, second,
+   {...first, id: first.id + '-duplicate'}]}, links: fixture.links}, {now, allowFixtures: true});
+  const items = snapshot.shelves.find(shelf => shelf.id === 'quick-picks').items;
+  assert.deepEqual(items.map(item => item.id).sort(), [first, second].map(row => row.platform + ':' + row.id).sort());
+  assert.ok(items.every(item => /^\/go\/snapshot-/.test(item.goPath) && item.source.goPath === item.goPath));
+ }
+});
+
 test('BS-04 inventory contains exactly the 24 named brands and honest missing source/license fields', async () => {
  const manifest = brandLogoManifest();
  assert.equal(manifest.total, 24); assert.equal(manifest.brands.length, 24);
