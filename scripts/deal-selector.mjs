@@ -40,7 +40,8 @@ export function selectorInput(input) {
  const couponBatch = root.coupons;
  const coupons = couponBatch === undefined ? [] : mark(Array.isArray(couponBatch) ? couponBatch : couponBatch.records, couponBatch);
  need(root.priceObservations === undefined || Array.isArray(root.priceObservations), 'DEAL_OBSERVATIONS_INVALID');
- return {records, coupons, priceObservations: root.priceObservations ?? [], goRoutes: root.goRoutes ?? {}, fixtureOnly: fixture(root)};
+ return {records, coupons, priceObservations: root.priceObservations ?? [], goRoutes: root.goRoutes ?? {},
+  fixtureOnly: fixture(root) || (root.batches ?? []).some(fixture) || records.some(fixture)};
 }
 
 const compareDeals = (a, b) => b.score - a.score || b.discountBasisPoints - a.discountBasisPoints ||
@@ -71,7 +72,7 @@ function statistics(deals, exclusions, topN, inputCount, missing = false) {
   medianAgeHours: median(deals.map(row => row.ageHours)),
   missingPlatforms: PLATFORMS.filter(platform => !byPlatform[platform].eligible),
   missingFor12DeepPerPlatform: missing ? null : Object.values(byPlatform).reduce((sum, row) => sum + row.missingFor12Deep, 0),
-  excludedByReason: Object.fromEntries([...new Set(exclusions.map(row => row.reason))].sort().map(reason =>
+  excludedByReason: missing ? null : Object.fromEntries([...new Set(exclusions.map(row => row.reason))].sort().map(reason =>
    [reason, exclusions.filter(row => row.reason === reason).length]))};
 }
 
@@ -197,10 +198,10 @@ export function rankingReport(result) {
  lines.push('', `${missing ? 'Sàn chưa đo' : 'Sàn chưa có deal đủ chuẩn'}: ${result.metrics.missingPlatforms.join(', ') || 'không'}.`,
   'Mỗi kệ Deal hôm nay và Deal của ngày dùng cùng kho deal giảm ≥30%; các cột thiếu áp dụng riêng cho từng sàn ở cả hai kệ, không cộng nhân đôi.',
   `Thiếu tổng để mỗi sàn có 12 deal sâu: ${number(result.metrics.missingFor12DeepPerPlatform)}.`,
-  `Honesty gate: ${result.honestyGate.status}; ${result.honestyGate.checked} lượt kiểm đầu ra.`,
+  `Honesty gate: ${result.honestyGate.status}; ${number(result.honestyGate.checked)} lượt kiểm đầu ra.`,
   `Affiliate: ${result.affiliateGate.status}; chỉ kiểm cấu trúc cục bộ, chưa theo chuyển hướng tới sàn. Không xuất bản.`,
   'Studio phải dùng observedAt/expiresAt và tuổi tối đa 72 giờ để ẩn dữ liệu quá hạn, đồng thời kiểm lại điều kiện mã tại thời điểm hiển thị.');
- if (missing) lines.push('', 'Thiếu preview-commerce-catalog.json trong repo được phép đọc. Chưa chạy phép đo catalog thật; các số chưa đo không phải số 0. Không dùng dữ liệu mẫu hoặc số liệu trong đề bài thay dữ liệu thật.');
+ if (missing) lines.push('', 'Chưa có đầu vào catalog thật để đo: tệp vắng mặt hoặc chứa fixture. Các số chưa đo không phải số 0. Không dùng dữ liệu mẫu hoặc số liệu trong đề bài thay dữ liệu thật.');
  else lines.push('', `Loại theo lý do: ${JSON.stringify(result.metrics.excludedByReason)}.`,
   'Món không có bằng chứng giảm bị ẩn khỏi đầu ra Deal; catalog nguồn không bị sửa. Mỗi vòng lấy một món tốt nhất còn lại của từng sàn có dữ liệu; chỉ bù lượt bằng các sàn thực sự có deal hợp lệ.');
  if (result.contractFixture) lines.push('',
@@ -240,6 +241,15 @@ export async function runDealSelector({inputFile = 'preview-commerce-catalog.jso
     inputCount: checked.metrics.inputCount, honestyGate: checked.honestyGate}};
  }
  const normalized = input === undefined ? null : selectorInput(input);
+ if (normalized?.fixtureOnly) {
+  result = {...result, status: 'NEEDS_DATA', publication: 'HELD_FIXTURE',
+   ranking: [], validUntil: null,
+   shelves: {dealToday: [], dealOfDay: [], byPlatform: Object.fromEntries(PLATFORMS.map(key => [key, []]))},
+   metrics: statistics([], [], topN, null, true), exclusions: [],
+   honestyGate: {status: 'NOT_RUN_FIXTURE_INPUT', checked: null},
+   contractFixture: {fixtureOnly: true, publication: 'HELD_FIXTURE', generatedAt: result.generatedAt,
+    inputCount: normalized.records.length, honestyGate: result.honestyGate}};
+ }
  const needsRealCatalog = result.status === 'NEEDS_DATA' || normalized?.fixtureOnly || normalized?.records.some(fixture);
  const status = {item: 'V2-267', status: 'DONE', scope: 'OFFLINE_SELECTOR_AND_CONTRACT', generatedAt: result.generatedAt,
   realCatalog: {status: needsRealCatalog ? 'NEEDS_DATA' : 'MEASURED_OFFLINE', inputFile,

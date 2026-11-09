@@ -178,23 +178,48 @@ test('CLI runner marks missing real catalog as unmeasured and never overwrites i
   await assert.rejects(runDealSelector({inputFile, outputFile, reportFile, now: NaN}), /DEAL_CLOCK_INVALID/);
   await writeFile(inputFile, JSON.stringify(sample));
   const actual = await runDealSelector({inputFile, outputFile, reportFile, now});
-  assert.equal(actual.metrics.deep30Count, 0);
+  assert.equal(actual.status, 'NEEDS_DATA');
+  assert.equal(actual.metrics.deep30Count, null);
   assert.equal(actual.ranking.length, 0);
   assert.equal(JSON.parse(await readFile(statusFile, 'utf8')).realCatalog.status, 'NEEDS_DATA');
-  assert.equal(JSON.parse(await readFile(statusFile, 'utf8')).contractFixture, null);
+  assert.equal(JSON.parse(await readFile(statusFile, 'utf8')).contractFixture.inputCount, 75);
   await assert.rejects(runDealSelector({inputFile, outputFile, reportFile, statusFile: inputFile, now}), /DEAL_OUTPUT_PATH_COLLISION/);
   await assert.rejects(runDealSelector({inputFile, outputFile: inputFile, reportFile, now}), /DEAL_OUTPUT_PATH_COLLISION/);
   assert.equal(JSON.parse(await readFile(inputFile, 'utf8')).records.length, 75);
   for (const fixtureInput of [
    {publication: 'HELD_FIXTURE', records: []},
+   {batches: [{fixtureOnly: true, records: []}]},
+   {batches: [{publication: 'HELD_FIXTURE', records: []}]},
    {batches: [{fixtureOnly: true, records: [{...seed, fixtureOnly: false}]}]},
+   {batches: [{records: [{...seed, fixtureOnly: false}]}, {fixtureOnly: true, records: []}]},
    [seed]
   ]) {
    await writeFile(inputFile, JSON.stringify(fixtureInput));
    const held = await runDealSelector({inputFile, outputFile, reportFile, now});
    assert.equal(held.ranking.length, 0);
-   assert.equal(held.honestyGate.status, 'PASS');
-   assert.equal(JSON.parse(await readFile(statusFile, 'utf8')).realCatalog.status, 'NEEDS_DATA');
+   assert.equal(held.status, 'NEEDS_DATA');
+   assert.equal(held.publication, 'HELD_FIXTURE');
+   assert.equal(held.honestyGate.status, 'NOT_RUN_FIXTURE_INPUT');
+   assert.equal(held.contractFixture.honestyGate.status, 'PASS');
+   assert.equal(held.metrics.inputCount, null);
+   assert.equal(held.metrics.eligibleCount, null);
+   assert.equal(held.metrics.deep30Count, null);
+   assert.equal(held.metrics.medianAgeHours, null);
+   assert.equal(held.metrics.missingFor12DeepPerPlatform, null);
+   assert.equal(held.metrics.excludedByReason, null);
+   for (const platform of PLATFORMS) {
+    assert.ok(Object.values(held.metrics.byPlatform[platform]).every(value => value === null));
+   }
+   const saved = JSON.parse(await readFile(statusFile, 'utf8'));
+   assert.equal(saved.realCatalog.status, 'NEEDS_DATA');
+   assert.deepEqual(saved.realCatalog.metrics, held.metrics);
+   assert.deepEqual(saved.realCatalog.honestyGate, held.honestyGate);
+   assert.deepEqual(JSON.parse(await readFile(outputFile, 'utf8')).metrics, held.metrics);
+   const report = await readFile(reportFile, 'utf8');
+   assert.match(report, /Trạng thái: NEEDS_DATA/);
+   assert.match(report, /Đầu vào: chưa đo món; hợp lệ: chưa đo/);
+   assert.match(report, /\| tiki \| chưa đo \| chưa đo \| chưa đo \| chưa đo \|/);
+   assert.match(report, /NOT_RUN_FIXTURE_INPUT; chưa đo lượt kiểm/);
   }
   await writeFile(inputFile, JSON.stringify({records: []}));
   await runDealSelector({inputFile, outputFile, reportFile, now});
