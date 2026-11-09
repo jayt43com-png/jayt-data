@@ -63,6 +63,26 @@ test('category cap looks beyond first 12, preserves deferred actions and allows 
  assert.equal(catalogHygiene(cables).records.length, 2);
 });
 
+test('travel duplicates require the same source listing, route and nonempty conditions', () => {
+ for (const name of ['Vé xe Vexere', 'Vé xe Ve Xe Re', 'Đặt phòng Agoda']) {
+  const ticket = {name, salePrice: 100000, product_url: 'https://example.invalid/TESTONLY-ticket',
+   route: 'Đà Nẵng → Huế', terms: 'Điều kiện giả lập: chỉ dùng thứ hai.'};
+  assert.equal(semanticDuplicate(ticket, {...ticket}), true);
+  for (const patch of [
+   {route: 'Đà Nẵng → Hội An'}, {route: undefined}, {terms: 'Điều kiện giả lập: chỉ dùng thứ ba.'},
+   {terms: ''}, {terms: undefined}, {conditions: 'Không hoàn vé'},
+   {name: name + ' tuyến khác'}, {product_url: 'https://example.invalid/TESTONLY-other'}, {product_url: undefined}
+  ]) {
+   const other = {...ticket, ...patch};
+   assert.equal(semanticDuplicate(ticket, other), false, JSON.stringify(patch));
+   assert.equal(semanticDuplicate(other, ticket), false, JSON.stringify(patch));
+   assert.equal(catalogHygiene([ticket, other], {diversity: false}).records.length, 2);
+  }
+  const unknown = {name, salePrice: 100000};
+  assert.equal(semanticDuplicate(unknown, {...unknown}), false);
+ }
+});
+
 test('connector subtypes still share the cable cap inferred from titles', async () => {
  const input = await catalogHygieneSample();
  const connectors = ['USB-C', 'Lightning', 'Micro USB'];

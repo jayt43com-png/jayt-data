@@ -157,19 +157,34 @@ test('snapshot projects approved offers into existing shelves; source and buy pa
   assert.ok(snapshot.shelves.find(row => row.id === shelf).items.length, shelf);
  }
  // Extraction keeps all 75 offers; the existing catalog policy then merges
- // equivalent book/travel listings across platforms before public display.
+ // equivalent book listings; travel offers need source identity and conditions.
  const offerIds = new Set(items.filter(item => item.goPath).map(item => item.id));
- assert.equal(offerIds.size, 63);
- for (const [id, count] of [['danang-places', 35], ['danang-coffee', 25], ['books', 1], ['quick-picks', 2]]) {
+ assert.equal(offerIds.size, 71);
+ for (const [id, count] of [['danang-places', 35], ['danang-coffee', 25], ['books', 1], ['quick-picks', 10]]) {
   assert.equal(snapshot.shelves.find(shelf => shelf.id === id).items.length, count, id);
  }
- const expected = fixture.records.filter(row => row.platform === 'shopee' || !/Kim Đồng|Vexere|Agoda/.test(row.name));
+ const expected = fixture.records.filter(row => row.platform === 'shopee' || !/Kim Đồng/.test(row.name));
  assert.deepEqual(offerIds, new Set(expected.map(row => row.platform + ':' + row.id)));
  assert.ok(items.every(item => !item.goPath || item.source.goPath === item.goPath && /^\/go\/snapshot-/.test(item.goPath)));
  assert.ok(!JSON.stringify(snapshot).includes('go.isclix.com'));
  assert.ok(items.every(item => !JSON.stringify(item.source).includes('https://')));
  const noLinks = buildSnapshot({fixtureOnly: true, feeds: {records: fixture.records}}, {now, allowFixtures: true});
  assert.ok(noLinks.shelves.every(shelf => !shelf.items.length));
+});
+
+test('snapshot preserves Vexere tickets with equal titles/prices but distinct routes or conditions', () => {
+ const tickets = fixture.records.filter(row => /Vexere/.test(row.name));
+ const first = {...tickets[0], route: 'Đà Nẵng → Huế', terms: 'Điều kiện giả lập: thứ hai.'};
+ const records = [first,
+  {...tickets[1], route: 'Đà Nẵng → Hội An', terms: first.terms},
+  {...tickets[2], route: first.route, terms: 'Điều kiện giả lập: thứ ba.'},
+  {...tickets[3], route: first.route, terms: first.terms},
+  {...first, id: first.id + '-duplicate'}];
+ const snapshot = buildSnapshot({fixtureOnly: true, feeds: {records}, links: fixture.links}, {now, allowFixtures: true});
+ const items = snapshot.shelves.find(shelf => shelf.id === 'quick-picks').items;
+ assert.deepEqual(new Set(items.map(item => item.id)), new Set(records.slice(0, 4).map(row => row.platform + ':' + row.id)));
+ assert.ok(items.every(item => /^\/go\/snapshot-/.test(item.goPath) && item.source.goPath === item.goPath));
+ assert.equal(items.filter(item => item.terms === first.terms).length, 3);
 });
 
 test('BS-04 inventory contains exactly the 24 named brands and honest missing source/license fields', async () => {
