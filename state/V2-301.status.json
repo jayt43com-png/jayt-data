@@ -1,0 +1,12 @@
+{
+  "status": "NEEDS_DATA",
+  "result": "DONE",
+  "scope": "Tính offline, tích hợp final-price, pdp_payload_json và site-snapshot-v1; không đổi giao diện.",
+  "assumption": "GIẢ ĐỊNH: dùng hợp đồng catalog, classification và registry /go hiện có; 30 ca toán học là fixture tự dựng, không phải giá hay mã đang bán.",
+  "needsData": [
+    "Catalog thật có giá theo biến thể, shop_id, danh mục thiết yếu và thời điểm ghi nhận; mã có điều kiện và hạn dùng đã xác minh.",
+    "Registry /go và bằng chứng theo link tới sàn có mã theo dõi; workspace chưa có preview-commerce-catalog.json và state/snapshot-links.json.",
+    "Phí vận chuyển thật theo giỏ để tính lợi ích Freeship; hiện giữ null cho mã chỉ giảm phí vận chuyển, không trừ phí giả."
+  ],
+  "productionCheck": "Kiểm snapshot kỳ dựng GitHub Actions và theo link /go tới sàn có tracking với dữ liệu thật."
+}

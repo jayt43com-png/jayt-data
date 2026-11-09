@@ -50,7 +50,7 @@ const cases = [
  [79000,100001,179001,120000,null], [79000,25000,79000,30000,null],
  [79000,25000,78000,30000,null], [79000,25000,99000,25001,78999],
  [79000,25000,99000,25000,null], [79000,25000,99000,24999,null],
- [79000,25000,99000,200000,0], [79000,25000,99000,0,null],
+ [79000,25000,99000,200000,null], [79000,25000,99000,0,null],
  [79000,25000,99000,-1,null], [79000,25000,99000,30000.5,null],
  [79000,25000,99000,30000,null,{max_value:20000}],
  [79000,25000,99000,30000,78000,{max_value:26000}],
@@ -93,6 +93,40 @@ test('group two exact split and higher tier, reviewed Zalo copy, no fictitious s
  assert.match(offer.share.goPath, /^\/go\//);
  options.coupons.push({...options.coupons[0], id:'lower', classification:{...options.coupons[0].classification, minimum_spend:0,discount_value:20000}});
  assert.equal(calculateBasketOffers(item, options).groupBuyOffer, null);
+});
+
+test('zero payable and unavailable quantities never become basket offers', () => {
+ const free = fixture(79000, 25000, 99000, 200000);
+ assert.deepEqual(calculateBasketOffers(free.item, free.options), {basketFiller:null, groupBuyOffer:null});
+ for (const patch of [{stock:0.5}, {max_quantity:0}]) {
+  const {item, filler, options} = fixture();
+  assert.equal(calculateBasketOffers({...item,...patch},options).basketFiller,null);
+  assert.equal(calculateBasketOffers(item,{...options,records:[{...filler,...patch}]}).basketFiller,null);
+ }
+ const {item, options} = fixture();
+ options.coupons[0].max_quantity = 1;
+ assert.equal(calculateBasketOffers(item,options).basketFiller,null);
+ const offer = calculateBasketOffers(item,fixture().options).basketFiller;
+ assert.equal(currentBasketOffer({...offer,netOutOfPocket:0,couponDiscount:offer.subtotal},options),null);
+ assert.equal(currentBasketOffer({...offer,coupon:{...offer.coupon,scope:'shop'}},options),null);
+});
+
+test('shop-only terms are explicit in both gated suggestions', () => {
+ const {item, options} = fixture();
+ options.coupons[0] = {...options.coupons[0],scope:'shop',shop_id:item.shop_id};
+ const offers = calculateBasketOffers(item,options);
+ for (const offer of [offers.basketFiller,offers.groupBuyOffer]) {
+  assert.ok(offer);
+  assert.match(offer.copy.text,/Chỉ áp cho shop này/);
+  assert.ok(copyGate(offer.copy.text));
+  assert.ok(honestyGate(offer.copy,{snapshot:offer.copyEvidence,now}));
+ }
+});
+
+test('equal-cost fillers have stable order independent of catalog input', () => {
+ const {item,filler,options} = fixture();
+ options.records.push({...filler,id:'aaa-filler'});
+ assert.deepEqual(calculateBasketOffers(item,options),calculateBasketOffers(item,{...options,records:options.records.toReversed()}));
 });
 
 test('same shop/platform, essential category, source clocks, exact variants and final tracking required', () => {
