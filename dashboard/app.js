@@ -81,6 +81,15 @@
   var us = d.unstick;
   root.appendChild(card('Tự gỡ kẹt hôm nay', us ? [['Đã mở lại', show(us.reopened, ' việc')], ['Đã xong sau khi gỡ', show(us.resolved, ' việc'), 'ok'], ['Hoãn (HOLD) cần người', show(us.held, ' việc'), us.held ? 'bad' : 'ok'], ['Cập nhật', when(us.updatedAt)]] : [['Chưa có dữ liệu', '']]));
   root.appendChild(card('Cổng G3 đến G8', d.gates.map(function (g) { return [g.id, label(g.status), tone(g.status)]; })));
+  var p = d.pages;
+  root.appendChild(card('Tự quay lại bản Pages', p ? [
+   ['Chế độ', p.mode === 'PREVIEW_DRILL' ? 'Diễn tập trên bản xem thử' : 'Production'],
+   ['Kết quả', show(p.status), p.status === 'ROLLED_BACK' || p.status === 'PASS' ? 'ok' : 'bad'],
+   ['Đường mua / smoke', show(p.purchase) + ' / ' + show(p.smoke)],
+   ['SHA trước', show(p.beforeSha)], ['SHA sau', show(p.afterSha)],
+   ['Thời gian', p.elapsedMs == null ? 'chưa có dữ liệu' : Math.ceil(p.elapsedMs / 1000) + ' giây'],
+   ['Telegram', show(p.telegram)], ['Lý do', show(p.reason)], ['Cập nhật', when(p.checkedAt)]
+  ] : [['Chưa có lần kiểm Pages', '']]));
  }
 
  function load() {

@@ -35,7 +35,7 @@ async function load(dir, name, accept = () => true) {
  return null;
 }
 
-export function buildDashboardData({status, snapshot, ranking, report, traffic, gates, unstick, now = Date.now(), fixtureOnly = false}) {
+export function buildDashboardData({status, snapshot, ranking, report, traffic, gates, unstick, pages, now = Date.now(), fixtureOnly = false}) {
  const measured = currentTraffic(traffic, now);
  const jobs = Object.entries(status?.jobs ?? {}).map(([job, value]) => ({job: text(job, 40), status: text(value?.status, 30),
   failures: num(value?.consecutiveFailures)}));
@@ -56,6 +56,11 @@ export function buildDashboardData({status, snapshot, ranking, report, traffic, 
   clicks: measured ? measured[group][key]?.clicks ?? 0 : null}]));
  return {
   schema: 'jayt-ops-dashboard-v1', generatedAt: new Date(now).toISOString(), fixtureOnly,
+  pages: pages?.schema === 'jayt-pages-rollback-v1' ? {
+   status: text(pages.status, 30), mode: text(pages.mode, 30), beforeSha: text(pages.beforeSha, 40), afterSha: text(pages.afterSha, 40),
+   previousSha: text(pages.previousSha, 40), elapsedMs: num(pages.elapsedMs), checkedAt: iso(pages.finishedAt),
+   telegram: text(pages.telegram, 20), reason: text(pages.reason), smoke: text(pages.checks?.smoke, 10), purchase: text(pages.checks?.purchase, 10)
+  } : null,
   runs: {status: text(status?.status, 20), jobs},
   shelves, byPlatform,
   freshness: {snapshotGeneratedAt: iso(snapshot?.generatedAt), oldestCheck: checked[0] ?? null, newestCheck: checked.at(-1) ?? null},
@@ -99,6 +104,7 @@ export async function buildDashboard({inputDir, stateDir = inputDir, outDir, sta
   ranking: await load(inputDir, 'deal-ranking.json', value => value?.metrics) ?? await load(inputDir, 'deal-selector.json', value => value?.metrics),
   report: await load(inputDir, 'daily-report.json', value => value?.schema === 'jayt-daily-report-v1'),
   traffic: await load(inputDir, 'traffic-snapshot.json', value => currentTraffic(value, now) !== null),
+  pages: await load(inputDir, 'pages-rollback.json', value => value?.schema === 'jayt-pages-rollback-v1'),
   unstick: await load(inputDir, 'unstick-stats.json', value => value?.schema === 'jayt-unstick-v1') ?? await load(stateDir, 'unstick-stats.json', value => value?.schema === 'jayt-unstick-v1'),
  gates: await collectGates(stateDir), now, fixtureOnly});
  const json = JSON.stringify(data, null, 1) + '\n';

@@ -49,6 +49,35 @@ test('all 25 policy floors match Vietnamese names and exact floor is allowed', (
  assert.equal(audit({...record, name: 'Nồi chiên', variant_name: 'Giấy lót nồi', observedPrice: 400000}).code, 'SUSPECTED_BAIT_VARIANT');
 });
 
+test('main product determines floor before bundled gifts or broad marketplace categories', () => {
+ for (const name of ['Điện thoại tặng tai nghe', 'Nồi chiên kèm bình giữ nhiệt', 'Máy tính bảng tặng bàn phím']) {
+  for (const category_name of [undefined, 'Tai nghe']) assert.equal(audit({...record, name, category_name, observedPrice: 250000}, []).code,
+   'SUSPECTED_BAIT_VARIANT', name);
+ }
+ for (const name of ['Giấy lót nồi chiên', 'Bao da máy tính bảng', 'Bàn di chuột']) {
+  const result = audit({...record, name, category_name: 'Nồi chiên', observedPrice: 25000}, []);
+  assert.equal(result.group, null, name);
+  assert.equal(result.eligible, true, name);
+ }
+ assert.equal(audit({...record, name: 'Balo đựng máy tính bảng', observedPrice: 99000}, []).group, 'backpack');
+});
+
+test('selected accessory variants cannot hide behind option labels or empty variant aliases', () => {
+ for (const patch of [
+  {variant_name: 'Loại 1: Giấy lót nồi'},
+  {variant_name: 'Phân loại: Giấy lót nồi'},
+  {variant_name: '', selectedVariant: {name: 'Giấy lót nồi'}},
+  {variantName: '', sku_name: 'Giấy lót nồi'},
+  {variant_name: 'Mặc định', selectedVariant: {name: 'Giấy lót nồi'}}
+ ]) {
+  const row = {...record, name: 'Nồi chiên không dầu', observedPrice: 400000, ...patch};
+  assert.equal(audit(row, []).code, 'SUSPECTED_BAIT_VARIANT', JSON.stringify(patch));
+  assert.equal(decide(row, {now}).label, 'Nên đợi');
+ }
+ assert.equal(audit({...record, name: 'Nồi chiên không dầu', observedPrice: 400000,
+  variant_name: 'Nồi 5L kèm giấy lót'}, []).eligible, true);
+});
+
 test('zero history badges below three distinct previous Vietnam days, including replay bursts', () => {
  for (let count = 0; count < 3; count++) assert.equal(audit(record, history.slice(0, count)).priceIntegrityBadge, undefined);
  const bursts = Array.from({length: 12}, (_, index) => ({...history[0],
