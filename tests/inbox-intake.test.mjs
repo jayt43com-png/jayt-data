@@ -8,6 +8,7 @@ import {runInboxIntake, reminderSlot, argumentsFor} from '../scripts/inbox-intak
 import {runShopeeProductJob} from '../scripts/shopee-product-job.mjs';
 import {runLazadaFeedJob} from '../scripts/lazada-feed-job.mjs';
 import {guardRecord} from '../lib/truth-and-affiliate-guard.mjs';
+import {snapshotRatingFields} from '../lib/product-ratings.mjs';
 import {createChannelAdapter} from '../lib/notification-outbox.mjs';
 
 // Invented structural fixtures only; no real portal CSV or redirect is claimed.
@@ -62,6 +63,26 @@ test('nine CSV fixtures: aliases, UTF-8/BOM, UTF-16 LE/BE, delimiters and source
  assert.equal(bare.held[0].status, 'HELD');
  assert.match(bare.held[0].reason, /AFFILIATE_OWNERSHIP_UNVERIFIED/);
  await assert.rejects(parse('missing-column.csv'), /CSV_HEADER_INVALID:image/);
+});
+
+test('missing or invalid CSV stars hide only the rating and preserve sourced review counts', async () => {
+ const lines = (await bytes('shopee-en.csv')).toString('utf8').trim().split('\n');
+ for (const value of ['0', '', '6', 'n/a']) {
+  const csv = lines[0] + ',rating,review_count\n' + lines[1] + ',' + value + ',42\n';
+  const result = parseInboxCsv(Buffer.from(csv), {platform: 'shopee', source: 'ratings.csv', now});
+  assert.equal(result.records.length, 1, value + ': ' + JSON.stringify(result.held));
+  assert.deepEqual(result.held, []);
+  const record = result.records[0];
+  for (const key of ['rating', 'rating_avg']) {
+   assert.ok(!(key in record));
+   assert.ok(!(key in record.marketplaceEvidence));
+   assert.ok(!(key in record.fieldEvidence));
+   assert.ok(!('marketplaceEvidence.' + key in record.fieldEvidence));
+  }
+  assert.equal(record.review_count, 42);
+  assert.equal(guardRecord(record, {now}).status, 'AVAILABLE');
+  assert.equal(snapshotRatingFields(record, '/go/fixture', {now}).review_count, 42);
+ }
 });
 
 test('number, encoding, header and row failures never manufacture missing values', async () => {
@@ -189,7 +210,7 @@ test('CSV enrichment preserves AccessTrade actions, prices and existing rejectio
  const root = await workspace(t);
  const source = await readFile(new URL('shopee-en.csv', fixtures), 'utf8');
  const lines = source.trim().split('\n');
- const withMetrics = lines[0] + ',rating,sold_count\n' + lines[1] + ',4.8,125\n';
+ const withMetrics = lines[0] + ',rating,sold_count,review_count\n' + lines[1] + ',4.8,125,42\n';
  await writeFile(join(root, 'shopee-affiliate', 'metrics.csv'), withMetrics);
  await runInboxIntake({root, now});
  const feedFile = new URL('../fixtures/at-datafeed-shopee.sample.json', import.meta.url);
@@ -198,6 +219,13 @@ test('CSV enrichment preserves AccessTrade actions, prices and existing rejectio
  const record = baseline.records.find(row => row.product_id === '900001');
  assert.equal(record.marketplaceEvidence.rating, 4.8);
  assert.equal(record.marketplaceEvidence.productSold, 125);
+ assert.equal(record.rating_avg, 4.8);
+ assert.equal(record.review_count, 42);
+ assert.equal(record.fieldEvidence.rating_avg.value, 4.8);
+ assert.equal(record.fieldEvidence.review_count.value, 42);
+ const visible = snapshotRatingFields(record, '/go/fixture', {now});
+ assert.equal(visible.rating_avg, 4.8);
+ assert.equal(visible.review_count, 42);
  assert.equal(record.observedPrice, 120000);
  assert.equal(new URL(record.aff_link).hostname, 'go.isclix.com');
  assert.equal(record.publicLinks.source, record.aff_link);

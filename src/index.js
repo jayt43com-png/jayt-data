@@ -5,7 +5,10 @@ import {runTikiPrices} from './tiki.js';
 import {guardFeed} from '../lib/truth-and-affiliate-guard.mjs';
 import {discoveryFetch} from './discovery.js';
 import {snapshotFetch} from './snapshot.js';
-import {resolverFetch} from './resolve.js';
+import {trafficFetch} from './traffic.js';
+import {resolverFetch} from './resolver.js';
+import {couponVotesFetch} from './coupon-votes.js';
+import {resolverFetch as legacyResolverFetch} from './resolve.js';
 
 export async function runAllScheduled(env, options = {}) {
  // Independent pipelines: a voucher failure cannot suppress Tiki collection.
@@ -43,13 +46,21 @@ export default {
  scheduled(_event, env, ctx) {
   ctx.waitUntil(runAllScheduled(env));
  },
- async fetch(request, env) {
+ async fetch(request, env, ctx) {
   if (request) {
-   const resolved = await resolverFetch(request, env || {});
-   if (resolved) return resolved;
-   const snapshot = await snapshotFetch(request, {db: env?.JAYT_DATA_DB, resolverEnabled: String(env?.STUDIO_RESOLVER_ENABLED ?? 'true') !== 'false'});
+   if (new URL(request.url).pathname.startsWith('/go/resolve-')) {
+    const legacy = await legacyResolverFetch(request, env || {});
+    if (legacy) return legacy;
+   }
+   const couponVote = await couponVotesFetch(request, env);
+   if (couponVote) return couponVote;
+   const resolver = await resolverFetch(request, env || {}, {ctx});
+   if (resolver) return resolver;
+   const traffic = await trafficFetch(request, env);
+   if (traffic) return traffic;
+   const snapshot = await snapshotFetch(request, {db: env?.JAYT_DATA_DB, env, ctx, resolverEnabled: String(env?.STUDIO_RESOLVER_ENABLED ?? 'true') !== 'false'});
    if (snapshot) return snapshot;
-   const discovery = await discoveryFetch(request, env || {});
+   const discovery = await discoveryFetch(request, env || {}, {ctx});
    if (discovery) return discovery;
   }
   return new Response('Not found', {status:404, headers:{'Cache-Control':'no-store', 'Content-Type':'text/plain; charset=utf-8'}});

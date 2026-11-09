@@ -1,0 +1,8 @@
+{
+  "item": "V2-284",
+  "status": "NEEDS_DATA",
+  "scope": "Logic thuần và fixture ngoại tuyến; không sửa giao diện hoặc xuất bản.",
+  "assumption": "GIẢ ĐỊNH: personalization.voucher, applicableItemIds, district và openingHours theo hợp đồng site-snapshot-v1 hiện có; không suy điều kiện từ tên hoặc sàn.",
+  "missing": "src/site-snapshot.json hiện có 0 món; cần snapshot thật với điều kiện mã, quận, giờ mở cửa và đường /go/snapshot- đã xác minh affiliate.",
+  "fallback": "Giữ nhánh rỗng và lý do riêng; không nạp fixture làm dữ liệu thật. Lỗi xác thực giữ nguyên state trước đó."
+}

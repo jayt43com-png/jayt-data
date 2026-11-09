@@ -1,3 +1,4 @@
+import {ratingFields} from '../lib/product-ratings.mjs';
 import {guardRecord} from '../lib/truth-and-affiliate-guard.mjs';
 import {https} from '../lib/importers/shopee-csv-importer.mjs';
 import {readFixtureJson, plain, offlineResult, fixtureCli} from '../lib/fixture-http.mjs';
@@ -67,7 +68,7 @@ export function parseTikiDetails(product, expected, observed_at) {
  const book = expected.isBook || author || publisher || pageCount || coverType ? {author, publisher, publicationYear, pageCount, coverType} : null;
  const missing = book ? Object.entries(book).filter(([, value]) => value === null).map(([key]) => 'book.' + key) : [];
  if (!images.length) missing.push('images');
- return {specifications, book, sellerName: plain(seller.name), seller: {id: seller.id ?? null, productId: seller.product_id ?? null, name: plain(seller.name)},
+ return {...ratingFields(product, 'tiki', {sourceUrl: expected.product_url, productUrl: expected.product_url, observedAt: observed_at, provider: 'TIKI_API_V2'}), specifications, book, sellerName: plain(seller.name), seller: {id: seller.id ?? null, productId: seller.product_id ?? null, name: plain(seller.name)},
   images, shortDescription: plain(product.short_description || product.description).slice(0, 500) || null,
   source: {provider: 'TIKI_API_V2', source_url: expected.api, observed_at},
   status: missing.length ? 'PARTIAL' : 'AVAILABLE', missing};
@@ -93,6 +94,7 @@ export async function enrichTikiPdp({items = [], csv, http, goRoutes = {}, limit
    for (const field of ['discountEvidence', 'marketplaceEvidence']) if (record[field]?.sourceUrl) record[field].sourceUrl = expected.aff_link;
    Object.assign(record, {id: 'tiki:' + expected.id + (expected.spid ? ':' + expected.spid : ''), product_id: expected.id, spid: expected.spid,
     platform: 'Tiki', product_url: expected.product_url, aff_link: expected.aff_link, publicLinks: expected.publicLinks,
+    ...ratingFields(data, 'tiki', {sourceUrl: expected.product_url, productUrl: expected.product_url, observedAt: observed_at, provider: 'TIKI_API_V2'}),
     pdp, sellerName: pdp.sellerName, images: pdp.images, specs: pdp.specifications,
     affiliateVerification: 'STRUCTURE_ONLY_REDIRECT_NOT_CHECKED'});
    records.push(record);

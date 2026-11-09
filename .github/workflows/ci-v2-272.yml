@@ -1,0 +1,30 @@
+name: JayT CI V2-272
+
+on:
+  push:
+    branches: [main]
+  pull_request:
+  workflow_call:
+
+permissions:
+  contents: read
+
+jobs:
+  studio-gate-contract:
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '24'
+      - name: Gate policy and preview integration fixtures (offline)
+        run: |
+          node --check qa/studio-gate.mjs
+          node --check qa/smoke.mjs
+          node --test tests/studio-gate.test.mjs
+
+  # The real browser check runs for the resulting preview deployment in
+  # deploy-preview.yml. This job alone never certifies a preview as passing.

@@ -1,3 +1,5 @@
+import {partnerOfferFields} from '../lib/partner-offer-fields.mjs';
+import {ratingFields} from '../lib/product-ratings.mjs';
 import {readFile, readdir} from 'node:fs/promises';
 import {basename, join} from 'node:path';
 import {pathToFileURL} from 'node:url';
@@ -78,8 +80,12 @@ export function collectShopeeProducts(feed, {csv = [], now = Date.now(), approve
   // Opaque Shopee short links cannot prove tritran7 ownership offline. Keep AT.
   const csvLink = match?.aff_link ? jaytLink(match.aff_link, row.url) : null;
   const hasDiscount = listing !== null && listing > observedPrice;
+  const csvRatings = match && (match.rating !== null || match.reviewCount !== null);
+  const ratings = ratingFields(csvRatings ? {rating_avg: match.rating, review_count: match.reviewCount} : row, 'shopee',
+   {sourceUrl: row.url, productUrl: row.url, observedAt: csvRatings ? match.observed_at : source_updated_at, provider: csvRatings ? 'SHOPEE_AFFILIATE_CSV' : 'ACCESSTRADE_DATAFEED'});
   const record = {
    id: 'shopee-' + identity.shop_id + '-' + identity.item_id, platform: 'shopee', merchant: 'shopee', domain: 'shopee.vn',
+   ...partnerOfferFields(row, row.url),
    product_id: identity.item_id, shop_id: identity.shop_id, name, category, image: image.href,
    observedPrice, salePrice: observedPrice, listingPrice: hasDiscount ? listing : null,
    priceScope: hasDiscount ? 'PARTNER_FEED_SALE_PRICE' : 'OBSERVED_NO_DISCOUNT',
@@ -89,7 +95,8 @@ export function collectShopeeProducts(feed, {csv = [], now = Date.now(), approve
    fixtureOnly: feed.fixtureOnly === true || /synthetic|not a live/i.test(feed.fixtureNote ?? ''),
    observedAt: observed_at, source_updated_at, aff_link: csvLink || aff_link,
    publicLinks: {source: csvLink || aff_link}, product_url: row.url,
-   marketplaceEvidence, fieldEvidence,
+   ...ratings,
+   marketplaceEvidence: marketplaceEvidence || ratings.marketplaceEvidence || null, fieldEvidence: {...ratings.fieldEvidence, ...fieldEvidence},
    csvAffiliateStatus: match?.aff_link ? (csvLink ? 'VALIDATED_AT_LINK' : 'HELD_OWNERSHIP_UNVERIFIED') : null,
    affiliateVerification: 'STRUCTURE_ONLY_REDIRECT_NOT_CHECKED', suggestedCoupons: []
   };

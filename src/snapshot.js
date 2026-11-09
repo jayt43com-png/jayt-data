@@ -3,11 +3,12 @@ import {currentSnapshot, validateSnapshot, snapshotGoPath, snapshotRegistry} fro
 import {entertainmentAction} from '../lib/entertainment-links.mjs';
 import {SNAPSHOT_READ} from '../lib/snapshot-store.mjs';
 import {resolverCouponAction} from '../lib/link-resolver.mjs';
+import {queueTraffic} from './traffic.js';
 
 const json = (value, status = 200) => new Response(JSON.stringify(value), {status,
  headers: {'Content-Type': 'application/json; charset=utf-8', 'Cache-Control': 'no-store', 'X-Content-Type-Options': 'nosniff'}});
 
-export async function snapshotFetch(request, {now = Date.now(), data, routes, resolver, db, resolverEnabled = true} = {}) {
+export async function snapshotFetch(request, {now = Date.now(), data, routes, resolver, db, resolverEnabled = true, env, ctx} = {}) {
  const pathname = new URL(request.url).pathname;
  if (pathname !== '/studio-api/snapshot' && !pathname.startsWith('/go/snapshot-')) return null;
  if (request.method !== 'GET') return json({error: 'METHOD_NOT_ALLOWED'}, 405);
@@ -49,5 +50,8 @@ export async function snapshotFetch(request, {now = Date.now(), data, routes, re
    [cell.answer.product.goPath, cell.answer.coupon.goPath].includes(entry.goPath)) ||
   (current.assistantCombos?.tonight ?? []).some(combo => combo.goPath === entry.goPath);
  if (!active || !entertainmentAction(entry.destination_url, {links: routes, now}).href) return json({error: 'EXPIRED_OR_UNVERIFIED'}, 410);
+ const item = current.shelves.flatMap(shelf => shelf.items).find(item => item.goPath === entry.goPath);
+ const id = item?.id.startsWith(item.platform + ':') ? item.id.slice(item.platform.length + 1) : item?.id ?? entry.goPath;
+ if (env) await queueTraffic(request, env, ctx, {kind: 'click', platform: entry.platform, id, now});
  return new Response(null, {status: 302, headers: {Location: entry.aff_link, 'Cache-Control': 'no-store', 'Referrer-Policy': 'no-referrer'}});
 }

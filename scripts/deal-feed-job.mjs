@@ -1,3 +1,6 @@
+import {legalAndBrandSafetyGate, gateSafetyInput, writeSafetyAudit} from '../lib/legal-and-brand-safety-gate.mjs';
+import {partnerOfferFields} from '../lib/partner-offer-fields.mjs';
+import {ratingFields} from '../lib/product-ratings.mjs';
 import {readFile} from 'node:fs/promises';
 import {pathToFileURL} from 'node:url';
 import {randomUUID} from 'node:crypto';
@@ -163,6 +166,9 @@ function money(value) {
 // all hold at once.
 export function parseDealRow(x, domain, approvedCategories, now, referenceOnly = false) {
  if (!x || typeof x !== 'object' || x.domain !== domain) return {held: 'DOMAIN_MISMATCH'};
+ const safety = legalAndBrandSafetyGate({...x, name: decodeFeedText(x.name), observedPrice: money(x.discount)}, {now});
+ if (!safety.eligible) return {held: safety.reason};
+ x = safety.record;
  const product_id = String(x.product_id ?? '');
  if (!product_id) return {held: 'PRODUCT_ID_REQUIRED'};
  const decodedName = decodeFeedText(x.name);
@@ -223,9 +229,17 @@ export function parseDealRow(x, domain, approvedCategories, now, referenceOnly =
  if (ALL_CATEGORY_DOMAINS.includes(domain) && !image) return {held: 'IMAGE_REQUIRED'};
  return {
   record: {
+   ...partnerOfferFields(x, dest.href),
+   // Keep source evidence for the selector's repeated brand-safety check.
+   ...Object.fromEntries(['is_mall', 'isMall', 'is_official', 'isOfficial', 'is_official_shop',
+    'brand', 'model', 'model_id', 'officialPriceEvidence'].filter(key => x[key] !== undefined).map(key => [key, x[key]])),
+   ...(x.shop && typeof x.shop === 'object' ? {shop: Object.fromEntries(['is_mall', 'is_official']
+    .filter(key => x.shop[key] !== undefined).map(key => [key, x.shop[key]]))} : {}),
    domain, product_id, merchant: typeof x.merchant === 'string' ? plain(decodeFeedText(x.merchant)) || null : null, name,
    category: plain(x.cate) || null, price_vnd, listing_price_vnd: referenceOnly ? price_vnd : listing_price_vnd, discount_rate: referenceOnly ? null : computed,
    campaign: typeof x.campaign === 'string' ? plain(x.campaign) || null : null, promotion: plain(x.promotion) || null,
+   ...ratingFields(x, domain === 'cellphones.com.vn' ? 'cellphones' : domain === 'tiki.vn' ? 'tiki' : domain === 'shopee.vn' ? 'shopee' : 'lazada',
+    {sourceUrl: dest.href, productUrl: dest.href, observedAt: new Date(updatedMs).toISOString(), provider: 'ACCESSTRADE_DATAFEED'}),
    image, affiliate_url: aff.href, source_updated_at: new Date(updatedMs).toISOString(),
    observed_at: new Date(now).toISOString(),
    ...feedPriceEvidence({listing: referenceOnly ? null : listing_price_vnd, sale: price_vnd,
@@ -298,7 +312,8 @@ async function publishCellphones(feed, options, {query, env, stateDir, now}) {
   for (const row of delta.changed) {
    phase = 'CATALOG_UPSERT';
    const id = 'cellphones:' + row.product_id, specs = row.specs ?? parseSpecs(row.name);
-   const payload = {id, name: row.name, priceVnd: row.price_vnd, observedAt: row.observed_at, sourceUpdatedAt: row.source_updated_at,
+   const payload = {...(row.rating_avg === undefined ? {} : {rating_avg: row.rating_avg, rating: row.rating_avg}),
+    ...(row.review_count === undefined ? {} : {review_count: row.review_count, reviewCount: row.review_count}), id, name: row.name, priceVnd: row.price_vnd, observedAt: row.observed_at, sourceUpdatedAt: row.source_updated_at,
     salePrice: row.salePrice, listingPrice: row.listingPrice, discountEvidence: row.discountEvidence,
     discountEvidenceState: row.discountEvidenceState,
     priceSource: {provider: 'ACCESSTRADE_DATAFEED', source_url: row.affiliate_url, source_updated_at: row.source_updated_at},
@@ -431,6 +446,9 @@ export async function runDealJob(options, {fetchImpl = (...args) => globalThis.f
   // PAGE_CAP_REACHED is the intended Lazada-sized partial crawl, not a fault.
   need(['SHORT_PAGE', 'PROVIDER_COUNT_REACHED', 'PAGE_CAP_REACHED'].includes(stop), 'DEAL_FETCH_INCOMPLETE');
   const received_at = iso(now());
+  const safety = gateSafetyInput(pages.map(page => ({records: page.rows.map(row => ({...row,
+   name: decodeFeedText(row.name), observedPrice: money(row.discount)}))})), {now: now()});
+  await writeSafetyAudit(safety.audit);
   const feed = collectDeals(pages, {domain: options.domain, approvedCategories, previousRows, now: now()});
   // In deal_feed, merchant is a display/shop name. The validated domain identifies
   // the channel; keep the original merchant in the records written below.

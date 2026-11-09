@@ -1,5 +1,15 @@
 # jayt-data
 
+## Tự quay lại Pages · V2-293
+
+`.github/workflows/pages-rollback.yml` là workflow dùng lại ngay sau deploy Pages. Trước deploy, chạy `node scripts/pages-rollback.mjs --capture` trong bước có `id: previous`; bước này đọc Pages và xuất `previous_deployment_id`, `previous_sha` qua `GITHUB_OUTPUT`. Sau deploy, gọi workflow với bốn input `deployment_id`, `expected_sha`, `previous_deployment_id`, `previous_sha` (ID/SHA mới từ kết quả deploy, ID/SHA trước từ bước chụp). Truyền bốn secret Cloudflare và Telegram đã dùng trong repo. Luồng deploy gọi phải tuần tự hóa toàn bộ bước chụp → deploy → kiểm tra, và không được bỏ qua bước kiểm tra khi deploy Pages đã thành công. Repo này hiện chưa có workflow deploy Pages của Studio để nối trực tiếp.
+
+Workflow cũng nhận `deployment_status` thành công, môi trường `production`/`Production`, nhánh mặc định. Bên deploy phải phát sự kiện kèm `deployment.payload.cloudflare_deployment_id`, `previous_deployment_id`, `previous_sha`; SHA mới lấy từ `deployment.sha`. Chỉ bật nhánh sự kiện hoặc nhánh gọi workflow dùng lại cho cùng một lần deploy để tránh báo trùng. Không coi việc thêm workflow là bằng chứng Cloudflare đã tự phát sự kiện này.
+
+Diễn tập bằng `workflow_dispatch`: nhập bốn ID/SHA thuộc hai bản thành công trong **cùng dự án `jayt-studio-preview`**. Máy kiểm baseline, cố tình đánh trượt cổng đường mua, gọi rollback trên alias của dự án xem thử, xác nhận SHA cũ và chạy lại hai cổng. Máy từ chối dùng dự án production trong chế độ này. Cổng kiểm HTTP của trang, tài nguyên JavaScript/CSS và snapshot; cổng đường mua theo từng đường `/go` và đường nguồn đang mở của các sàn/đối tác trong snapshot tới trang đích có theo dõi affiliate. Thiếu dữ liệu, trang chặn bot, thiếu theo dõi hoặc quá giới hạn 200 đường thì trượt; đây chưa thay thế kiểm thử trình duyệt `qa/smoke` của Studio khi repo đó được nối vào.
+
+Artifact `pages-rollback-<run_id>` lưu `pages-rollback.json` với SHA trước/sau, thời gian, kết quả cổng và trạng thái Telegram. Bảng OPC tự dựng lại từ artifact kể cả khi workflow báo lỗi; diễn tập có nhãn riêng. Rollback production giữ trạng thái Actions đỏ để lần deploy lỗi không bị coi là thành công. Chỉ xác nhận nghiệm thu khi có lần diễn tập Pages thật dưới 180 giây, hai cổng sau quay lui đạt và Telegram `SENT`; kiểm thử ngoại tuyến chỉ xác nhận thuật toán.
+
 Kiểm hồi quy feed ngoại tuyến trước khi đề nghị bật ghi: `node test/feed-regression.mjs` (Node có `node:sqlite`). Lệnh dùng **mẫu tự dựng**, không gọi mạng, không dùng D1 thật và không ghi trạng thái nguồn thật. Runner chạy cổng này trước nhánh `-Execute`; nhánh đó vẫn bị chặn bằng `FEED_JOBS_EXECUTE_FORBIDDEN`.
 
 Kết quả xanh chỉ xác nhận mã đã có trong checkout. Năm nhóm collector chưa có luồng ghi D1 được báo riêng; số đọc là ước tính kế hoạch truy vấn/trigger, không phải số tính phí Cloudflare. Không dùng kết quả này thay bằng chứng G3 thực tế. Chi tiết: `state/V2-251.report.md`.
@@ -346,7 +356,7 @@ Chủ tịch chỉ cần tạo repo **riêng tư** với bộ mã này trên nh�
 | `CLOUDFLARE_API_TOKEN` | Token Cloudflare có quyền D1 Edit trên tài khoản chứa jayt-data |
 | `CLOUDFLARE_ACCOUNT_ID` | Mã tài khoản Cloudflare, 32 ký tự hex |
 
-Không tạo secret thứ tư. Mã database lấy từ `wrangler.toml`; publisher giữ `7056405346456083290`. Bộ chạy chuyển tên token Cloudflare sang `CLOUDFLARE_API_TOKEN_V3` mà client hiện có yêu cầu. Token AccessTrade chỉ nằm trong biến môi trường và tệp tạm quyền 0600, xóa sau chạy; tệp này nằm ngoài vùng cache/artifact. Không dán token vào mã, log, commit hay tham số dòng lệnh. Bộ mã đưa lên repo phải loại `.dev.vars`, log máy bàn, thư mục tạm và các bản dữ liệu nội bộ không cần thiết; `.gitignore` đã loại state đám mây sinh tự động.
+Ba secret trên đủ cho các job gốc; V2-287 dùng thêm secret tùy chọn cho nguồn trực tiếp theo [hướng dẫn đồng bộ đối tác](docs/partner-sync.md). Mã database lấy từ `wrangler.toml`; publisher giữ `7056405346456083290`. Bộ chạy chuyển tên token Cloudflare sang `CLOUDFLARE_API_TOKEN_V3` mà client hiện có yêu cầu. Token AccessTrade chỉ nằm trong biến môi trường và tệp tạm quyền 0600, xóa sau chạy; tệp này nằm ngoài vùng cache/artifact. Không dán token vào mã, log, commit hay tham số dòng lệnh. Bộ mã đưa lên repo phải loại `.dev.vars`, log máy bàn, thư mục tạm và các bản dữ liệu nội bộ không cần thiết; `.gitignore` đã loại state đám mây sinh tự động.
 
 Sau khi bộ mã được đưa lên nhánh mặc định và ba secret có mặt, cron tự hoạt động. Không cần triển khai Worker, đổi DNS hoặc bật máy bàn. Có thể kiểm trước ở Actions → JayT feed jobs → Run workflow, giữ `fixtures=true`: không đọc ba secret, không gọi feed/D1. Muốn chạy thật ngay thì bỏ chọn `fixtures`; cron luôn chạy thật. Bản thay đổi V2-268 chỉ chuẩn bị mã, chưa push, chưa kích hoạt lịch và chưa ghi D1 thật.
 

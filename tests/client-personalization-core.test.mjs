@@ -81,6 +81,51 @@ test('local shelf ranking uses platform, basket, district and tastes; preserves 
  assert.deepEqual(current, fixture().current);
 });
 
+test('basket preference promotes eligible item vouchers without guessing applicability or group size', () => {
+ const {current, now} = fixture();
+ const coupons = current.shelves.find(shelf => shelf.id === 'vouchers-shopee');
+ row(current, 'coupon-1').personalization.voucher.minSpendVnd = 500000;
+ row(current, 'coupon-2').personalization.applicableItemIds = ['missing'];
+ row(current, 'coupon-3').personalization.voucher.scope = 'group';
+ row(current, 'coupon-5').personalization.voucher.minPeople = 2;
+ const original = structuredClone(current);
+ const ranked = rankShelvesByLocalPrefs({basketVnd: 300000}, current, {now});
+ const rankedCoupons = ranked.find(shelf => shelf.id === coupons.id);
+ assert.deepEqual(rankedCoupons.items.map(item => item.id), ['coupon-4', 'coupon-1', 'coupon-2', 'coupon-3', 'coupon-5']);
+ // Equally relevant shelves keep source order, including empty branches.
+ assert.equal(ranked[0].id, 'deals');
+ assert.deepEqual(current, original);
+ assert.deepEqual(rankShelvesByLocalPrefs({}, current, {now}), original.shelves);
+ row(current, 'coupon-4').personalization.applicableItemIds = ['product-1'];
+ row(current, 'product-1').status = 'NEEDS_AFFILIATE';
+ assert.deepEqual(rankShelvesByLocalPrefs({basketVnd: 300000}, current, {now})
+  .find(shelf => shelf.id === coupons.id), coupons);
+});
+
+test('voucher shelves rise above unaffordable products for the local basket', () => {
+ const {current, now} = fixture();
+ const coffee = row(current, 'coffee');
+ coffee.priceVnd = 100000;
+ for (const item of rows(current)) if (!item.code && item.id !== coffee.id) item.priceVnd = 500000;
+ const coupon = row(current, 'coupon-4');
+ coupon.platform = coffee.platform;
+ coupon.personalization.applicableItemIds = [coffee.id];
+ const ranked = rankShelvesByLocalPrefs({basketVnd: 300000}, current, {now});
+ assert.equal(ranked[0].id, 'vouchers-shopee');
+ assert.equal(ranked[1].id, 'danang-coffee');
+ assert.equal(ranked[2].id, 'deals');
+});
+
+test('unknown voucher scope never creates a return notification or personal saving', () => {
+ const data = fixture();
+ const baseline = computeReturnDiff({savedIds: data.savedIds}, data.initial, {now: data.now}).nextState;
+ for (const scope of [undefined, 'unknown']) {
+  for (const id of ['coupon-4', 'coupon-5']) row(data.current, id).personalization.voucher.scope = scope;
+  assert.equal(computeReturnDiff(baseline, data.current, {now: data.now}).newCouponCount, 0);
+  assert.throws(() => recordPotentialSaving(event(data, 4)), /SAVING_AMOUNT_UNVERIFIED/);
+ }
+});
+
 test('four personal copies total exactly 180K potential; repeated copies do not inflate', () => {
  const data = fixture();
  let state;
@@ -147,6 +192,36 @@ test('month uses Vietnam midnight and retains history without counting last mont
  assert.equal(result.totalPotentialVnd, 40000);
  assert.equal(result.entries.length, 2);
  assert.throws(() => recordPotentialSaving({...event(data), occurredAt: '2026-10-31T16:59:59Z'}));
+});
+
+test('a later snapshot cannot supply evidence for an earlier personal copy', () => {
+ const data = fixture(), state = recordPotentialSaving(event(data)), before = structuredClone(state);
+ const occurredAt = data.now - 600000;
+ // coupon-4 only appears in current, which was generated after this click.
+ assert.throws(() => recordPotentialSaving({...event(data, 4, state), occurredAt}), /SAVING_EVENT_INVALID/);
+ assert.deepEqual(state, before);
+ // A delayed event may still use the snapshot actually available at click time.
+ const result = recordPotentialSaving({...event(data, 2, state), occurredAt, snapshot: data.initial});
+ assert.equal(result.totalPotentialVnd, 70000);
+ assert.ok(copyGate(result.text));
+ assert.deepEqual(state, before);
+});
+
+test('row evidence checked after snapshot generation is never used', () => {
+ const data = fixture();
+ const baseline = computeReturnDiff({savedIds: data.savedIds}, data.initial, {now: data.now}).nextState;
+ data.current.generatedAt = new Date(data.now - 1800000).toISOString();
+ baseline.baseline.generatedAt = new Date(data.now - 3600000).toISOString();
+ for (const item of rows(data.current)) item.source.checkedAt = new Date(data.now - 600000).toISOString();
+ const diff = computeReturnDiff({savedIds: data.savedIds, baseline: baseline.baseline}, data.current, {now: data.now});
+ assert.equal(diff.newCouponCount, 0);
+ assert.equal(diff.priceDropCount, 0);
+ assert.throws(() => recordPotentialSaving(event(data)), /SAVING_COUPON_INVALID/);
+ const split = calculateBillSplit(data.bill, data.current);
+ assert.equal(split.discountVnd, 0);
+ assert.equal(split.coffeeId, null);
+ assert.ok(copyGate(split.shareText));
+ assert.deepEqual(rankShelvesByLocalPrefs({platforms: {partner: 100}}, data.current, {now: data.now}), data.current.shelves);
 });
 
 test('650K bill for five: automatic group voucher gives 110K each and open cafe same district', () => {
@@ -223,6 +298,41 @@ test('missing metadata preserves bill with explicit reasons; stale or closed caf
  assert.equal(result.discountVnd, 0);
  assert.equal(result.coffeeId, null);
  assert.equal(result.voucherReason, 'NO_VERIFIED_ELIGIBLE_GROUP_VOUCHER');
+ assert.ok(copyGate(result.shareText));
+});
+
+test('coffee hours must have been checked by snapshot generation, including the exact boundary', () => {
+ const {current, bill, now} = fixture();
+ current.generatedAt = new Date(now - 1800000).toISOString();
+ const coffee = row(current, 'coffee');
+ for (const checkedAt of [now - 600000, now + 1]) {
+  coffee.openingHours.checkedAt = new Date(checkedAt).toISOString();
+  const before = structuredClone(current), result = calculateBillSplit(bill, current);
+  assert.equal(result.coffeeId, null);
+  assert.equal(result.coffeeReason, 'NO_VERIFIED_OPEN_SAME_DISTRICT_COFFEE');
+  assert.equal(result.discountVnd, 100000);
+  assert.deepEqual(result.shares.map(person => person.payVnd), Array(5).fill(110000));
+  assert.deepEqual(result.actions.map(action => action.itemId), ['group']);
+  assert.ok(copyGate(result.shareText));
+  assert.deepEqual(current, before);
+ }
+ coffee.openingHours.checkedAt = current.generatedAt;
+ assert.equal(calculateBillSplit(bill, current).coffeeId, 'coffee');
+});
+
+test('coupon records cannot stand in for a bill venue or a second-stop cafe', () => {
+ const {current, bill} = fixture();
+ row(current, 'coffee').code = 'CAFE20';
+ let result = calculateBillSplit(bill, current);
+ assert.equal(result.coffeeId, null);
+ assert.equal(result.discountVnd, 100000);
+ assert.ok(copyGate(result.shareText));
+ row(current, 'restaurant').code = 'AN20';
+ result = calculateBillSplit(bill, current);
+ assert.equal(result.discountVnd, 0);
+ assert.equal(result.voucherReason, 'NO_VERIFIED_ELIGIBLE_GROUP_VOUCHER');
+ assert.equal(result.coffeeId, null);
+ assert.equal(result.shares.reduce((sum, person) => sum + person.payVnd, 0), bill.totalVnd);
  assert.ok(copyGate(result.shareText));
 });
 
