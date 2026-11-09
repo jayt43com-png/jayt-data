@@ -47,6 +47,11 @@ export function couponSnapshot(fetched, {fixtureOnly = false} = {}) {
 export async function runCouponSnapshotJob(options = {}, {fetchImpl, now = Date.now, env = process.env, waitImpl} = {}) {
  need(!options.execute && !(options.fetch && options.fixtureFile) && (!options.dryRun || options.fixtureFile), 'COUPON_SNAPSHOT_ARGUMENT_INVALID');
  need(options.merchantId === undefined || typeof options.merchantId === 'string' && /^[A-Za-z0-9_-]+$/.test(options.merchantId), 'COUPON_SNAPSHOT_ARGUMENT_INVALID');
+ const output = options.outputFile ? resolve(options.outputFile) : fileURLToPath(DEFAULT_OUTPUT);
+ // Filtered captures and simulated data must never replace the shared inbox.
+ if (options.fixtureFile || options.merchantId !== undefined) {
+  need(options.outputFile && output.toLowerCase() !== fileURLToPath(DEFAULT_OUTPUT).toLowerCase(), 'COUPON_SNAPSHOT_SEPARATE_OUTPUT_REQUIRED');
+ }
  let token, fixtureOnly = false;
  if (options.fixtureFile) {
   const fixture = JSON.parse((await readFile(options.fixtureFile, 'utf8')).replace(/^\uFEFF/, ''));
@@ -67,7 +72,6 @@ export async function runCouponSnapshotJob(options = {}, {fetchImpl, now = Date.
  const fetched = await fetchCouponPages(token, {merchantId: options.merchantId, fetchImpl, now, waitImpl, maxPages: options.maxPages});
  const snapshot = couponSnapshot(fetched, {fixtureOnly});
  // Never replace the last complete capture with a partial response or failed API call.
- const output = options.outputFile ? resolve(options.outputFile) : fileURLToPath(DEFAULT_OUTPUT);
  await mkdir(dirname(output), {recursive: true});
  const temporary = output + '.' + randomUUID() + '.tmp';
  try {

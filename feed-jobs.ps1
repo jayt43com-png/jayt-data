@@ -11,6 +11,7 @@ param(
  [switch]$CouponSnapshot,
  [string]$CouponSnapshotFixture,
  [string]$CouponSnapshotMerchant,
+ [string]$CouponSnapshotOutput,
  [switch]$CouponLazada,
  [switch]$CouponTikTokShop,
  [switch]$CouponTikiCellphones,
@@ -46,11 +47,13 @@ try {
  Push-Location $PSScriptRoot
  try {
   if ($CouponSnapshot) {
+   if (($CouponSnapshotFixture -or $CouponSnapshotMerchant) -and -not $CouponSnapshotOutput) { throw 'COUPON_SNAPSHOT_SEPARATE_OUTPUT_REQUIRED' }
    $snapshotArguments = @((Join-Path $PSScriptRoot 'scripts/coupon-snapshot-job.mjs'))
    if ($CouponSnapshotFixture) { $snapshotArguments += @('--fixture', $CouponSnapshotFixture) }
    elseif ($DryRun) { throw 'COUPON_SNAPSHOT_DRY_RUN_REQUIRES_FIXTURE' }
    else { $snapshotArguments += '--fetch' }
    if ($CouponSnapshotMerchant) { $snapshotArguments += @('--merchant', $CouponSnapshotMerchant) }
+   if ($CouponSnapshotOutput) { $snapshotArguments += @('--output', $CouponSnapshotOutput) }
    & node @snapshotArguments
    if ($LASTEXITCODE -ne 0) { throw 'COUPON_SNAPSHOT_FAILED' }
   }

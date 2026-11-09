@@ -1,7 +1,8 @@
 import assert from 'node:assert/strict';
 import {test} from 'node:test';
 import {mkdtemp, readFile, writeFile, rm, readdir} from 'node:fs/promises';
-import {join} from 'node:path';
+import {join, resolve} from 'node:path';
+import {fileURLToPath} from 'node:url';
 import {spawnSync} from 'node:child_process';
 import {randomUUID} from 'node:crypto';
 import {runCouponSnapshotJob} from '../scripts/coupon-snapshot-job.mjs';
@@ -133,6 +134,38 @@ test('failed, repeated, capped and count-incomplete fetches preserve the previou
  assert.deepEqual(JSON.parse(await readFile(outputFile, 'utf8')).data, []);
 }));
 
+test('fixture and merchant captures require separate output and leave the shared inbox untouched', async () => workspace(async dir => {
+ const inbox = fileURLToPath(new URL('../state/inbox/coupons-accesstrade.json', import.meta.url));
+ const readInbox = () => readFile(inbox, 'utf8').catch(error => {
+  if (error.code === 'ENOENT') return null;
+  throw error;
+ });
+ const before = await readInbox(), fixture = await fixtureFile(dir, [{data: rows}]);
+ for (const options of [{fixtureFile: fixture, dryRun: true}, {fetch: true, merchantId: 'tiktok_cps'}]) {
+  for (const outputFile of [undefined, inbox, resolve('state/inbox/../inbox/coupons-accesstrade.json')]) {
+   await assert.rejects(runCouponSnapshotJob({...options, outputFile}), /SEPARATE_OUTPUT_REQUIRED/);
+  }
+ }
+ // Separate merchant files keep their own capture times and do not overwrite each other.
+ const firstFile = join(dir, 'tiktok.json'), secondFile = join(dir, 'lazada.json');
+ await runCouponSnapshotJob({fixtureFile: await fixtureFile(dir, [{data: [rows[0]]}]), merchantId: 'tiktok_cps', outputFile: firstFile});
+ const first = await readFile(firstFile, 'utf8');
+ const later = new Date(now + 60000).toISOString();
+ await writeFile(fixture, JSON.stringify({fixtureOnly: true, now: later, pages: [{data: [rows[2]]}]}));
+ await runCouponSnapshotJob({fixtureFile: fixture, merchantId: 'lazada', outputFile: secondFile});
+ assert.equal(await readFile(firstFile, 'utf8'), first);
+ assert.equal(JSON.parse(first).observed_at, new Date(now).toISOString());
+ assert.equal(JSON.parse(await readFile(secondFile, 'utf8')).observed_at, later);
+ assert.equal(await readInbox(), before);
+ if (process.platform === 'win32') {
+  const result = spawnSync('powershell.exe', ['-NoProfile', '-File', 'feed-jobs.ps1',
+   '-CouponSnapshot', '-DryRun', '-CouponSnapshotFixture', fixture], {encoding: 'utf8'});
+  assert.equal(result.status, 1, result.error?.message);
+  assert.match(result.stderr, /COUPON_SNAPSHOT_SEPARATE_OUTPUT_REQUIRED/);
+  assert.equal(await readInbox(), before);
+ }
+}));
+
 test('invalid/expired/unwrapped neighbours remain held by the existing marketplace parser', async () => workspace(async dir => {
  const bad = [{...rows[0], id: 'EXPIRED', end_time: '2026/11/07 16:00'},
   {...rows[0], id: 'BADLINK', aff_link: rows[0].link}, {...rows[0], id: 'BADPERCENT', discount_percentage: 120}];
@@ -172,4 +205,5 @@ test('no network without opt-in; dry-run needs fixture; CLI rejects secret args 
  assert.ok(ps.indexOf('if ($Execute)') < ps.indexOf('if ($CouponSnapshot)'));
  assert.ok(ps.indexOf('if ($CouponSnapshot)') < ps.indexOf("'scripts/feed-jobs.mjs'"));
  assert.ok(ps.includes('COUPON_SNAPSHOT_DRY_RUN_REQUIRES_FIXTURE'));
+ assert.ok(ps.includes("$snapshotArguments += @('--output', $CouponSnapshotOutput)"));
 }));
