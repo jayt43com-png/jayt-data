@@ -121,7 +121,11 @@ export async function runCloudJobs(handlers, {root = ROOT, now = Date.now()} = {
 
 // Replace only a feed that completed publication, never a beforePublish batch.
 // Keep the original timestamps and affiliate evidence on every retained record.
-export function mergeSnapshotFeeds(base, previous, staged, jobs, {now = Date.now()} = {}) {
+export function mergeSnapshotFeeds(base, previous, staged, jobs, {now = Date.now(), resolverSources} = {}) {
+ // Invalid Actions JSON must not stop unrelated feeds or discard the last source.
+ try {
+  if (resolverSources?.trim()) base = {...base, deeplinks: JSON.parse(resolverSources)};
+ } catch { /* Keep the file-backed source or the previous validated envelope. */ }
  const failed = source => !source || typeof source !== 'object' ||
   [source.status, source.source_status, source.publication, source.truthGuard?.status, source.honestyGate?.status,
    source.status?.publication, source.status?.truthGuard?.status].some(status => typeof status === 'string' &&
@@ -157,6 +161,10 @@ export function mergeSnapshotFeeds(base, previous, staged, jobs, {now = Date.now
   venues: value => recordSource(value) || list(value.venues), quickPicks: recordSource,
   saleCalendar: value => list(value.records) && list(value.studio?.events),
   couponSnapshot: value => Array.isArray(value.data) && couponSource({snapshots: [value]}),
+  deeplinks: value => value.fixtureOnly !== true && (Object.hasOwn(value, 'templates') || Object.hasOwn(value, 'issuedLinks')) &&
+   (!Object.hasOwn(value, 'templates') || value.templates && typeof value.templates === 'object' && !Array.isArray(value.templates)) &&
+   (!Object.hasOwn(value, 'issuedLinks') || list(value.issuedLinks)) && [...Object.values(value.templates ?? {}), ...(value.issuedLinks ?? [])].every(proof =>
+    proof.verified === true && proof.fixtureOnly !== true && typeof proof.source === 'string' && proof.source.trim()),
   couponVotes: value => list(value.events)
  })) input[key] = take(input[key], base[key], value => {
   if (!valid(value)) return false;
@@ -408,7 +416,10 @@ export async function runLive({env = process.env, fetchImpl = globalThis.fetch, 
    need(cached && JSON.stringify(buildSnapshot(cached, {now: Date.parse(previous.snapshot.generatedAt)})) === JSON.stringify(previous.snapshot), 'CLOUD_SNAPSHOT_PREVIOUS_INPUT_REQUIRED');
    previousInput = cached;
   }
-  const merged = mergeSnapshotFeeds(await snapshotInputs({tolerateSourceErrors: true}), previousInput, staged, cloudResult.jobs);
+  const base = await snapshotInputs({tolerateSourceErrors: true});
+  // Provider-issued templates/receipts can be provisioned in Actions without a local machine.
+  // No default template: an example short link does not authorize arbitrary destinations.
+  const merged = mergeSnapshotFeeds(base, previousInput, staged, cloudResult.jobs, {resolverSources: env.JAYT_RESOLVER_SOURCES});
   if (staged['peak-coupons']) {
    const fresh = staged['peak-coupons'];
    const old = merged.feeds.coupons.records;
