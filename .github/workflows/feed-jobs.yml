@@ -2,7 +2,8 @@ name: JayT feed jobs
 
 on:
   schedule:
-    - cron: '0 * * * *'
+    - cron: '0 */2 * * *'
+    - cron: '0 1-23/2 * * *'
   workflow_dispatch:
     inputs:
       fixtures:
@@ -42,7 +43,19 @@ jobs:
         if: env.FIXTURES == 'true'
         run: node scripts/cloud-feed-jobs.mjs --fixtures
       - name: Snapshot regression gates before publication
-        run: node --test tests/copy-engine.test.mjs tests/site-snapshot.test.mjs tests/cloud-feed-jobs.test.mjs
+        run: node --test tests/copy-engine.test.mjs tests/site-snapshot.test.mjs tests/cloud-feed-jobs.test.mjs tests/danang-live.test.mjs
+      - name: Da Nang sources, ledger and 24h showtimes (every 2 hours)
+        run: |
+          if [ "$FIXTURES" = "true" ]; then
+            node scripts/danang-live-job.mjs --fixture
+          elif [ "${{ github.event_name }}" = "workflow_dispatch" ] || [ "${{ github.event.schedule }}" = "0 */2 * * *" ]; then
+            node scripts/danang-live-job.mjs
+          else
+            mkdir -p state/out
+            if [ -f state/cloud/danang/feed.json ]; then
+              cp state/cloud/danang/feed.json state/out/danang-live-feed.json
+            fi
+          fi
       - name: Collect, gate interface and sources, then publish atomic snapshot to D1
         if: env.FIXTURES != 'true'
         env:
@@ -74,5 +87,6 @@ jobs:
           path: |
             state/cloud/
             state/cloud-fixtures/
+            state/out/danang-live-feed.json
           if-no-files-found: warn
           retention-days: 14

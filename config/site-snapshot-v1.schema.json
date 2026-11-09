@@ -60,7 +60,11 @@
     "reason": {"$ref": "#/$defs/text"}, "status": {"enum": ["AVAILABLE", "NEEDS_AFFILIATE"]},
     "statusReason": {"$ref": "#/$defs/text"}, "goPath": {"$ref": "#/$defs/goPath"},
     "priceVnd": {"anyOf": [{"type": "null"}, {"type": "number", "minimum": 1}]},
-    "terms": {"$ref": "#/$defs/nullableText"}, "code": {"$ref": "#/$defs/nullableText"}
+    "terms": {"$ref": "#/$defs/nullableText"}, "code": {"$ref": "#/$defs/nullableText"},
+    "openingHours": {"type": "object", "additionalProperties": false, "required": ["schedule", "checkedAt", "expiresAt"],
+     "properties": {"schedule": {"type": "object"}, "checkedAt": {"type": "string", "format": "date-time"}, "expiresAt": {"type": "string", "format": "date-time"}}},
+    "isOpenNow": {"type": ["boolean", "null"]}, "closesAtLabel": {"$ref": "#/$defs/nullableText"},
+    "nextShowtimes": {"type": "array", "items": {"type": "string", "format": "date-time"}}
    }
   },
   "shelf": {

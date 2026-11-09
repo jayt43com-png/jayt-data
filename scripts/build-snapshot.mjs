@@ -4,6 +4,7 @@ import {pathToFileURL} from 'node:url';
 import {selectDeals, selectorInput} from './deal-selector.mjs';
 import {guardRecord, guardVenueFact} from '../lib/truth-and-affiliate-guard.mjs';
 import {projectDanangVenues} from '../lib/danang-venues.mjs';
+import {refreshDanangFeed} from './danang-live-job.mjs';
 import {platformKey} from '../lib/fair-ranking.mjs';
 import {collectMultiCoupons, COUPON_JOBS} from './coupon-multi-job.mjs';
 import {sourceTime} from '../lib/data-window.mjs';
@@ -59,7 +60,9 @@ export function buildSnapshot(input = {}, {now = Date.now(), allowFixtures = fal
    image: safeImage(image) ? image : null, source: {label: sourceLabel, checkedAt: new Date(observed).toISOString(), goPath},
    expiresAt: new Date(expiry).toISOString(), reason: why, status: goPath ? 'AVAILABLE' : 'NEEDS_AFFILIATE',
    statusReason: goPath ? 'AFFILIATE_CAPTURE_VERIFIED' : 'Chưa có link affiliate được xác minh', goPath,
-   priceVnd: Number.isSafeInteger(price) && price > 0 ? price : null, terms: text(row.terms ?? row.description), code: text(row.code ?? row.coupon_code)});
+   priceVnd: Number.isSafeInteger(price) && price > 0 ? price : null, terms: text(row.terms ?? row.description), code: text(row.code ?? row.coupon_code),
+   ...(row.openingHours ? {openingHours: row.openingHours, isOpenNow: row.isOpenNow, closesAtLabel: row.closesAtLabel} : {}),
+   ...(row.nextShowtimes ? {nextShowtimes: row.nextShowtimes} : {})});
  };
  const catalog = input.catalog;
  if (catalog) {
@@ -91,6 +94,24 @@ export function buildSnapshot(input = {}, {now = Date.now(), allowFixtures = fal
    reason: row.editorial?.blurb ?? row.terms ?? row.title, price: row.price_vnd});
  }
  const entertainment = input.entertainment ?? {};
+ if (input.danang?.schema === 'jayt-danang-live-feed-v1' && input.danang.honestyGate === 'PASS') {
+  const live = refreshDanangFeed(input.danang, {now});
+  for (const place of live.places) {
+   const hours = place.facts.find(row => row.type === 'venue_hours');
+   if (hours) add(place.kind === 'cafe' ? 'danang-coffee' : 'danang-places',
+    {...hours, id: `${place.id}:hours`, name: input.danang.places.find(row => row.id === place.id)?.name ?? place.id,
+     openingHours: {schedule: hours.value, checkedAt: hours.observed_at, expiresAt: hours.expires_at},
+     isOpenNow: place.isOpenNow, closesAtLabel: place.closesAtLabel},
+    {trusted: true, reason: 'Giờ mở cửa đã kiểm nguồn'});
+   for (const fact of place.facts.filter(row => row.type === 'venue_price')) add(place.kind === 'cafe' ? 'danang-coffee' : 'danang-places',
+    {...fact, id: `${place.id}:${fact.field}`, name: input.danang.places.find(row => row.id === place.id)?.name ?? place.id,
+     ...(hours ? {openingHours: {schedule: hours.value, checkedAt: hours.observed_at, expiresAt: hours.expires_at},
+      isOpenNow: place.isOpenNow, closesAtLabel: place.closesAtLabel} : {})},
+    {trusted: true, price: fact.value, reason: `Giá đã kiểm: ${fact.value} đồng`});
+  }
+  for (const film of live.entertainment.films) add('danang-cinemas', {...film, id: `${film.cinema_id}:${film.movie}:${film.show_date}`},
+   {trusted: true, reason: 'Suất chiếu hôm nay đã kiểm nguồn'});
+ }
  for (const row of [...(entertainment.films ?? []), ...(entertainment.cinemaBlock?.cheapDays ?? []), ...(entertainment.cinemaBlock?.hotMovies ?? []), ...(entertainment.cinemaBlock?.shortcuts ?? [])]) {
   add('danang-cinemas', {...row, id: row.id ?? `${row.cinema_id}:${row.movie}:${row.show_date}`},
    {trusted: evidenceValid(row, now, 72 * HOUR, fixtureOnly), reason: row.selection_reason ?? row.conditions ?? row.title ?? 'Suất chiếu đã kiểm nguồn'});
@@ -144,12 +165,14 @@ export async function snapshotInputs({root = '.', feeds, tolerateSourceErrors = 
   bookCurated: 'state/editorial/books-curated.json', bookBlurbs: 'state/editorial/books-blurbs.json',
   quickPicks: 'state/quick-picks.json', links: 'state/snapshot-links.json'};
  paths.couponInput = 'state/inbox/coupon-multi.json';
+ paths.danang = 'state/out/danang-live-feed.json';
  paths.couponSnapshot = 'state/inbox/coupons-accesstrade.json';
  const pairs = await Promise.all(Object.entries(paths).map(async ([key, file]) => {
   try { return [key, await optional(resolve(root, file))]; }
   catch (error) { if (!tolerateSourceErrors) throw error; return [key, undefined]; }
  }));
  const input = Object.fromEntries(pairs);
+ if (input.danang?.links) input.links = [...(input.links ?? []), ...input.danang.links.filter(link => !(input.links ?? []).some(old => old.destination_url === link.destination_url))];
  if (feeds) input.feeds = feeds;
  return input;
 }

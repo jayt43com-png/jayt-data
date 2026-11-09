@@ -130,6 +130,7 @@ export function mergeSnapshotFeeds(base, previous, staged, jobs, {now = Date.now
   catch { return old; }
  };
  const input = structuredClone(previous ?? {});
+ if (base.danang?.schema === 'jayt-danang-live-feed-v1' && base.danang.honestyGate === 'PASS' && !base.danang.fixtureOnly) input.danang = structuredClone(base.danang);
  if (base.fixtureOnly === true) input.fixtureOnly = true;
  // File-backed sources refresh independently of the cloud writer jobs. Missing,
  // malformed or held sources retain only their own last successful envelope.
@@ -295,7 +296,9 @@ export async function runLive({env = process.env, fetchImpl = globalThis.fetch, 
   const usable = ['coupon-shopee', 'deal-tiki', 'deal-cellphones', 'coupon-snapshot', 'venue-source'].some(job =>
    ['PUBLISHED', 'SNAPSHOT_WRITTEN', 'READY_OFFLINE'].includes(cloudResult.jobs[job].status));
   // Price observations and selector status alone never publish a public snapshot.
-  if (!usable) return cloudResult;
+  const danang = await optional('state/out/danang-live-feed.json');
+  if (!usable && !(danang?.honestyGate === 'PASS' && !danang.fixtureOnly &&
+   (danang.ledger?.records?.length || danang.entertainment?.films?.length))) return cloudResult;
   const tables = await query("SELECT name FROM sqlite_master WHERE type = 'table' AND name = 'site_snapshot_current'");
   const row = tables.results.length ? (await query(SNAPSHOT_READ)).results[0] : null;
   const previous = row ? JSON.parse(row.payload) : null;
