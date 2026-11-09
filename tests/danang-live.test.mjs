@@ -50,6 +50,22 @@ test('EXPIRING_SOON is strict <12h, excludes expired, never renews source time',
  assert.equal(after.ledger.records[0].verified_at, '2026-11-08T23:00:00.000Z');
 });
 
+test('expiry alerts retain verified cinema rows after their last show, without publishing past starts', () => {
+ const input = copy();
+ input.showtimes.forEach(row => { row.showtimes = '18:00'; });
+ const late = Date.parse('2026-11-09T20:00:00+07:00');
+ const feed = buildDanangFeed(input, {now:late});
+ assert.equal(feed.entertainment.films.length, 0);
+ const alerts = feed.outbox.filter(row => row.code === 'EXPIRING_SOON' && row.item === 'V2-260');
+ assert.equal(alerts.length, 3);
+ assert.ok(alerts.every(row => Date.parse(row.expires_at) > late && Date.parse(row.expires_at) - late < 12*3600000));
+ input.showtimes[0].status = 'draft_agy';
+ assert.equal(buildDanangFeed(input, {now:late}).outbox.filter(row => row.code === 'EXPIRING_SOON' && row.item === 'V2-260').length, 2);
+ const nextDay = buildDanangFeed(input, {now:Date.parse('2026-11-10T01:00:00+07:00')});
+ assert.equal(nextDay.entertainment.films.length, 0);
+ assert.equal(nextDay.outbox.filter(row => row.code === 'EXPIRING_SOON' && row.item === 'V2-260').length, 2);
+});
+
 test('hours use Vietnamese civil time: overnight, split shifts, exact close and exception', () => {
  const input = copy(), row = input.rows[0];
  const weekly = {week:Object.fromEntries(Array.from({length:7}, (_,day)=>[day,[['20:00','02:00']]]))};
@@ -87,6 +103,23 @@ test('refresh removes yesterday, expired attributes, and past showtimes on every
  const late = refreshDanangFeed(feed, {now:Date.parse('2026-11-09T20:00:00+07:00')});
  assert.deepEqual(late.entertainment.films[0].nextShowtimes, ['2026-11-09T15:00:00.000Z']);
  assert.equal(refreshDanangFeed(feed, {now:now+86400000}).ledger.records.length, 0);
+});
+
+test('refresh preserves names, affiliate registry and independently sourced recurring events', () => {
+ const input = copy();
+ input.entertainment.links = [{destination_url: input.showtimes[0].booking_url, goPath:'/go/cgv', status:'draft_agy'}];
+ input.entertainment.recurring = {rules:[{id:'sourced-event', title:'Fixture event', location:'Fixture location',
+  days:[0,1,2,3,4,5,6], start_time:'18:00', end_time:'22:00', ends_next_day:false,
+  season:{from:'2026-11-09',through:'2026-11-10'}, status:'verified', source_type:'official_site',
+  source_url:'https://fixture.example.invalid/event', verified_by:'Fixture verifier',
+  verified_at:'2026-11-09T06:00:00+07:00', expires_at:'2026-11-10T06:00:00+07:00'}], exceptions:[]};
+ const feed = buildDanangFeed(input, {now}), refreshed = refreshDanangFeed(feed, {now});
+ assert.equal(refreshed.places[0].name, input.preview.venues[0].name);
+ assert.deepEqual(refreshed.links, input.entertainment.links);
+ assert.deepEqual(refreshed.entertainment.actionsHeld, feed.entertainment.actionsHeld);
+ assert.deepEqual(refreshed.entertainment.events, feed.entertainment.events);
+ assert.ok(refreshed.entertainment.events.length);
+ assert.ok(feed.outbox.some(row => row.code === 'EXPIRING_SOON' && row.item === 'V2-260' && row.id === 'sourced-event-2026-11-09'));
 });
 
 test('site-snapshot includes cafe and movie data without exposing raw source or booking URLs', () => {
@@ -142,11 +175,38 @@ test('job exports, outbox and cache survive malformed source via rollback; fixtu
  } finally { await rm(root,{recursive:true,force:true}); }
 });
 
+test('odd-hour cache export revalidates expiry and writes outbox without rereading broken inbox', async () => {
+ const root = await mkdtemp(join(process.cwd(), '.tmp-danang-'));
+ try {
+  const input = copy(); input.fixtureOnly = false; input.preview.fixtureOnly = false; input.sources.fixtureOnly = false;
+  input.showtimes = [];
+  for (const row of input.rows) row.source_url = row.source_url.replace('fixture.example.invalid','verified.jayt43.com');
+  await mkdir(join(root,'state/cloud/danang'),{recursive:true});
+  await writeFile(join(root,'state/cloud/danang/input.json'),JSON.stringify(input));
+  await mkdir(join(root,'state/editorial'),{recursive:true});
+  await writeFile(join(root,'state/editorial/entertainment.json'),'{invalid');
+  const at = Date.parse('2026-11-09T21:00:00+07:00');
+  const feed = await runDanangJob({root,now:at,cached:true});
+  assert.equal(feed.places.length,100);
+  assert.ok(!feed.outbox.some(row => row.code === 'SOURCE_ROLLBACK'));
+  assert.ok(feed.outbox.some(row => row.code === 'EXPIRING_SOON'));
+  assert.deepEqual(JSON.parse(await readFile(join(root,'state/cloud/outbox/danang.json'),'utf8')),feed.outbox);
+  const expired = await runDanangJob({root,now:now+86400000,cached:true});
+  const output = JSON.parse(await readFile(join(root,'state/out/danang-live-feed.json'),'utf8'));
+  assert.equal(output.ledger.records.length,0);
+  assert.equal(expired.places.length,0);
+  assert.equal(output.outbox.filter(row => row.code === 'EXPIRING_SOON').length,0);
+  await assert.rejects(runDanangJob({root,now,cached:true,fixtureFile:'unused.json'}), /DANANG_MODE_INVALID/);
+ } finally { await rm(root,{recursive:true,force:true}); }
+});
+
 test('workflow keeps hourly feeds and selects Danang by even-hour cron, with persisted output/outbox', async () => {
  const workflow = await readFile(new URL('../.github/workflows/feed-jobs.yml',import.meta.url),'utf8');
  assert.match(workflow,/cron: '0 \*\/2 \* \* \*'/);
  assert.match(workflow,/cron: '0 1-23\/2 \* \* \*'/);
  assert.match(workflow,/node scripts\/danang-live-job.mjs/);
+ assert.match(workflow,/node scripts\/danang-live-job.mjs --cached/);
+ assert.doesNotMatch(workflow,/cp state\/cloud\/danang\/feed.json/);
  assert.match(workflow,/state\/out\/danang-live-feed.json/);
  assert.match(workflow,/path: state\/cloud/);
 });

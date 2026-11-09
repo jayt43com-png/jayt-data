@@ -409,7 +409,19 @@ test('live wiring on simulated forbidden APIs runs seven jobs, holds safely and 
 
 test('workflow keeps seven jobs on Ubuntu, dispatch, hourly cron, optional Gemini secret and always artifacts', async () => {
  const yaml = await readFile(new URL('../.github/workflows/feed-jobs.yml', import.meta.url), 'utf8');
- assert.match(yaml, /cron: '0 \* \* \* \*'/);
+ const schedules = [...yaml.matchAll(/cron: '([^']+)'/g)].map(match => match[1]);
+ assert.equal(schedules.length, 2);
+ const hours = schedules.flatMap(schedule => {
+  const [minute, hour, day, month, weekday] = schedule.split(' ');
+  assert.deepEqual([minute, day, month, weekday], ['0', '*', '*', '*']);
+  const range = /^(?:\*|(\d+)-(\d+))\/(\d+)$/.exec(hour);
+  assert.ok(range, 'hourly coverage must use even/odd hour ranges');
+  const start = Number(range[1] ?? 0), end = Number(range[2] ?? 23), step = Number(range[3]);
+  assert.equal(step, 2);
+  return Array.from({length: Math.floor((end - start) / step) + 1}, (_, i) => start + i * step);
+ });
+ assert.deepEqual(hours.sort((a, b) => a - b), Array.from({length: 24}, (_, hour) => hour),
+  'even and odd schedules must cover each UTC hour exactly once');
  assert.match(yaml, /workflow_dispatch:/); assert.match(yaml, /runs-on: ubuntu-latest/);
  assert.match(yaml, /cancel-in-progress: false/); assert.match(yaml, /if: always\(\)/);
  assert.deepEqual([...yaml.matchAll(/secrets\.([A-Z_]+)/g)].map(match => match[1]).sort(),

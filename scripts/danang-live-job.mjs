@@ -4,7 +4,7 @@ import {pathToFileURL} from 'node:url';
 import {collectVenueSources} from './venue-source-job.mjs';
 import {collectEditorialLedger} from '../lib/editorial-ledger.mjs';
 import {parseLedgerCsv} from '../lib/editorial-ledger-csv.mjs';
-import {parseShowtimesCsv} from '../lib/showtimes.mjs';
+import {parseShowtimesCsv, collectShowtimes} from '../lib/showtimes.mjs';
 import {buildEntertainmentInventory} from '../lib/entertainment-inventory.mjs';
 
 const HOUR = 3600000;
@@ -12,10 +12,10 @@ export function refreshDanangFeed(feed, {now = Date.now()} = {}) {
  const showtimes = (feed.entertainment?.films ?? []).map(row => ({...row,
   showtimes: row.showtimes.map(time => new Intl.DateTimeFormat('en-GB', {timeZone: 'Asia/Ho_Chi_Minh', hour: '2-digit', minute: '2-digit', hourCycle: 'h23'}).format(new Date(time))).join('|')}));
  return buildDanangFeed({fixtureOnly: feed.fixtureOnly, sources: {sources: []},
-  preview: {venues: feed.ledger.venues}, units: {units: feed.ledger.conversionUnits.map(row => ({id: row.id}))},
+  preview: {venues: feed.ledger.venues.map(row => ({...row, name: feed.places.find(place => place.id === row.id)?.name}))}, units: {units: feed.ledger.conversionUnits.map(row => ({id: row.id}))},
   rows: feed.ledger.records.map(row => ({...row, value: typeof row.value === 'object' ? JSON.stringify(row.value) : String(row.value)})),
   showtimes, entertainment: {fallback: [...feed.entertainment.cinemaBlock.cheapDays, ...feed.entertainment.cinemaBlock.hotMovies,
-   ...feed.entertainment.cinemaBlock.shortcuts], recurring: {rules: [], exceptions: []}, links: []}}, {now});
+   ...feed.entertainment.cinemaBlock.shortcuts], recurring: feed.recurring ?? {rules: [], exceptions: []}, links: feed.links ?? []}}, {now});
 }
 export function buildDanangFeed(input, {now = Date.now()} = {}) {
  if (!input || !Number.isFinite(now)) throw Error('DANANG_INPUT_INVALID');
@@ -37,15 +37,22 @@ export function buildDanangFeed(input, {now = Date.now()} = {}) {
   cinemas: cinemas.filter(id => films.some(row => row.cinema_id === id && row.nextShowtimes.length)).length};
  const facts = [...ledger.records, ...films, ...entertainment.events, ...entertainment.cinemaBlock.cheapDays,
   ...entertainment.cinemaBlock.hotMovies, ...entertainment.cinemaBlock.shortcuts, ...sources.records];
- const outbox = facts.filter(row => Date.parse(row.expires_at) - now < 12 * HOUR).map(row => ({
+ // A cinema row still needs renewal after its last show has started. Keep it
+ // out of customer output, but validate its evidence for expiry alerts.
+ const alertFilms = collectShowtimes(input.showtimes ?? [], {now, fixtureOnly: entertainment.fixtureOnly, evidenceOnly: true}).records;
+ const alertFacts = [...ledger.records.map(row => ({row, item: 'V2-259'})),
+  ...[...alertFilms, ...entertainment.events, ...entertainment.cinemaBlock.cheapDays,
+   ...entertainment.cinemaBlock.hotMovies, ...entertainment.cinemaBlock.shortcuts].map(row => ({row, item: 'V2-260'})),
+  ...sources.records.map(row => ({row, item: 'V2-249'}))];
+ const outbox = alertFacts.filter(({row}) => Date.parse(row.expires_at) > now && Date.parse(row.expires_at) - now < 12 * HOUR).map(({row, item}) => ({
   code: 'EXPIRING_SOON', id: row.venue_id ? `${row.venue_id}:${row.type}:${row.field}` : row.id ?? `${row.cinema_id}:${row.movie}:${row.show_date}`,
-  expires_at: row.expires_at, at: new Date(now).toISOString(), item: row.type ? 'V2-259' : row.cinema_id ? 'V2-260' : 'V2-249'}));
+  expires_at: row.expires_at, at: new Date(now).toISOString(), item}));
  const ready = coverage.restaurants >= 60 && coverage.cafes >= 40 && coverage.cinemas === 3;
  if (!ready) outbox.push({code: 'MISSING_VERIFIED_DATA', item: 'V2-276', at: new Date(now).toISOString(), coverage});
  if (entertainment.actionsHeld.length) outbox.push({code: 'MISSING_AFFILIATE', item: 'V2-260', at: new Date(now).toISOString(), count: entertainment.actionsHeld.length});
  return {schema: 'jayt-danang-live-feed-v1', generated_at: new Date(now).toISOString(), timeZone: 'Asia/Ho_Chi_Minh',
   fixtureOnly: sources.fixtureOnly || ledger.fixtureOnly || entertainment.fixtureOnly,
-  status: ready ? 'READY' : 'NEEDS_DATA', coverage, places, sources, ledger, links: input.entertainment?.links ?? [],
+  status: ready ? 'READY' : 'NEEDS_DATA', coverage, places, sources, ledger, links: input.entertainment?.links ?? [], recurring: input.entertainment?.recurring ?? {rules: [], exceptions: []},
   entertainment: {...entertainment, films}, outbox,
   honestyGate: facts.every(row => Date.parse(row.expires_at) > now && Date.parse(row.observed_at ?? row.verified_at) <= now) ? 'PASS' : 'FAIL'};
 }
@@ -92,12 +99,13 @@ async function atomic(file, value) {
  await writeFile(file + '.tmp', JSON.stringify(value, null, 1) + '\n');
  await rename(file + '.tmp', file);
 }
-export async function runDanangJob({root = '.', now = Date.now(), fixtureFile} = {}) {
+export async function runDanangJob({root = '.', now = Date.now(), fixtureFile, cached = false} = {}) {
+ if (cached && fixtureFile) throw Error('DANANG_MODE_INVALID');
  const cache = join(root, 'state/cloud/danang/input.json');
  const previous = await json(cache, null);
  let input, rollback = false;
  try {
-  input = fixtureFile ? {...await json(fixtureFile, null), fixtureOnly: true} : {
+  input = cached ? previous ?? {} : fixtureFile ? {...await json(fixtureFile, null), fixtureOnly: true} : {
    sources: await json(join(root, 'state/inbox/venue-source.json'), undefined),
    preview: await json(join(root, 'state/preview-local-discovery.json'), undefined),
    units: await json(join(root, 'state/editorial/conversion-units.json'), undefined),
@@ -125,8 +133,8 @@ export async function runDanangJob({root = '.', now = Date.now(), fixtureFile} =
 if (process.argv[1] && import.meta.url === pathToFileURL(process.argv[1]).href) {
  try {
   const args = process.argv.slice(2);
-  if (args.some(arg => !['--fixture'].includes(arg))) throw Error('DANANG_ARGUMENT_INVALID');
-  const result = await runDanangJob(args.includes('--fixture') ? {fixtureFile: 'tests/fixtures/danang-places-and-movies.json', now: Date.parse('2026-11-09T12:00:00+07:00')} : {});
+  if (args.some(arg => !['--fixture', '--cached'].includes(arg)) || args.includes('--fixture') && args.includes('--cached')) throw Error('DANANG_ARGUMENT_INVALID');
+  const result = await runDanangJob(args.includes('--fixture') ? {fixtureFile: 'tests/fixtures/danang-places-and-movies.json', now: Date.parse('2026-11-09T12:00:00+07:00')} : {cached: args.includes('--cached')});
   console.log(JSON.stringify({status: result.status, coverage: result.coverage, honestyGate: result.honestyGate, fixtureOnly: result.fixtureOnly}));
  } catch (error) { console.error('DANANG_JOB_FAILED:', error.message); process.exitCode = 1; }
 }

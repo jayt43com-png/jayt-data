@@ -2,6 +2,7 @@ name: JayT feed jobs
 
 on:
   schedule:
+    # Together these cover every hour; only the even-hour trigger refreshes Da Nang sources.
     - cron: '0 */2 * * *'
     - cron: '0 1-23/2 * * *'
   workflow_dispatch:
@@ -51,10 +52,7 @@ jobs:
           elif [ "${{ github.event_name }}" = "workflow_dispatch" ] || [ "${{ github.event.schedule }}" = "0 */2 * * *" ]; then
             node scripts/danang-live-job.mjs
           else
-            mkdir -p state/out
-            if [ -f state/cloud/danang/feed.json ]; then
-              cp state/cloud/danang/feed.json state/out/danang-live-feed.json
-            fi
+            node scripts/danang-live-job.mjs --cached
           fi
       - name: Collect, gate interface and sources, then publish atomic snapshot to D1
         if: env.FIXTURES != 'true'
