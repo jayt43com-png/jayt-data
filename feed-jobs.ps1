@@ -8,6 +8,9 @@ param(
  [switch]$Vexere,
  [switch]$BooksTiki,
  [switch]$CouponShopee,
+ [switch]$CouponSnapshot,
+ [string]$CouponSnapshotFixture,
+ [string]$CouponSnapshotMerchant,
  [switch]$CouponLazada,
  [switch]$CouponTikTokShop,
  [switch]$CouponTikiCellphones,
@@ -27,7 +30,7 @@ param(
 )
 $ErrorActionPreference = 'Stop'
 # Invoke every four hours (00, 04, 08, 12, 16, 20 Asia/Ho_Chi_Minh).
-# This repository runner accepts captured API files only, never live execution.
+# Publication stays offline; CouponSnapshot explicitly opts into host acquisition.
 if ($Execute) {
  & node (Join-Path $PSScriptRoot 'test/feed-regression.mjs')
  if ($LASTEXITCODE -ne 0) { throw 'FEED_REGRESSION_FAILED' }
@@ -42,6 +45,15 @@ try {
  if (-not $locked) { throw 'FEED_JOBS_ALREADY_RUNNING' }
  Push-Location $PSScriptRoot
  try {
+  if ($CouponSnapshot) {
+   $snapshotArguments = @((Join-Path $PSScriptRoot 'scripts/coupon-snapshot-job.mjs'))
+   if ($CouponSnapshotFixture) { $snapshotArguments += @('--fixture', $CouponSnapshotFixture) }
+   elseif ($DryRun) { throw 'COUPON_SNAPSHOT_DRY_RUN_REQUIRES_FIXTURE' }
+   else { $snapshotArguments += '--fetch' }
+   if ($CouponSnapshotMerchant) { $snapshotArguments += @('--merchant', $CouponSnapshotMerchant) }
+   & node @snapshotArguments
+   if ($LASTEXITCODE -ne 0) { throw 'COUPON_SNAPSHOT_FAILED' }
+  }
   $arguments = @((Join-Path $PSScriptRoot 'scripts/feed-jobs.mjs'), '--dry-run', '--status-file', $StatusFile, '--log-file', $LogFile)
   $partners = @('highlands', 'thecoffeehouse', 'phela', 'kimdong', 'samsungstudent', 'vexere')
   $enabled = @($Highlands, $TheCoffeeHouse, $PheLa, $KimDong, $SamsungStudent, $Vexere)

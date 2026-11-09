@@ -9,6 +9,7 @@ import {guardFeed} from '../lib/truth-and-affiliate-guard.mjs';
 import {contentHash, openLocalDelta, publishFeedDelta, priceObservationStatements} from '../lib/local-delta-sync.mjs';
 
 export const ORIGIN = 'https://api.accesstrade.vn';
+export const ENDPOINT = ORIGIN + '/v1/offers_informations/coupon';
 export const DEFAULT_MERCHANT_ID = '4742147753565840242'; // Shopee, per V2-47 brief
 // Only Shopee is approved for the existing coupon D1 publication path.
 // Audit discovers all merchants; discovery never grants publication approval.
@@ -55,7 +56,7 @@ export async function fetchCouponPages(token, {merchantId, fetchImpl, now, waitI
  Object.assign(progress, {stop: 'FETCH_FAILED', page: 0, pages_fetched: 0, unique_rows: 0, provider_count: null});
  for (let page = 1; page <= maxPages; page++) {
   progress.page = page;
-  const url = ORIGIN + '/v1/offers_informations/coupon?limit=' + LIMIT + '&page=' + page + '&is_next_day_coupon=false' + (merchantId === undefined ? '' : '&merchant=' + encodeURIComponent(merchantId));
+  const url = ENDPOINT + '?limit=' + LIMIT + '&page=' + page + '&is_next_day_coupon=false' + (merchantId === undefined ? '' : '&merchant=' + encodeURIComponent(merchantId));
   let x, e, signature;
   for (let retry = 0; retry <= 2; retry++) {
    progress.stop = 'FETCH_FAILED';

@@ -1,0 +1,96 @@
+import {mkdir, readFile, writeFile, rename, rm} from 'node:fs/promises';
+import {dirname, resolve} from 'node:path';
+import {randomUUID} from 'node:crypto';
+import {fileURLToPath, pathToFileURL} from 'node:url';
+import {readToken, ENDPOINT, fetchCouponPages} from './coupon-job.mjs';
+import permissions from '../config/campaign-permissions.json' with {type: 'json'};
+
+const DEFAULT_OUTPUT = new URL('../state/inbox/coupons-accesstrade.json', import.meta.url);
+const merchantFor = value => ({tiktok_cps: 'tiktokshop', 'tiktok-shop': 'tiktokshop', tikivn: 'tiki'})[value] ?? value;
+const fields = ['id', 'merchant', 'campaign_id', 'status', 'time_left', 'name', 'content', 'link', 'aff_link',
+ 'start_time', 'end_time', 'discount_value', 'discount_percentage', 'max_value', 'minimum_spend', 'shop_id', 'observed_at'];
+const couponFields = ['coupon_code', 'coupon_desc', 'start_time', 'end_time', 'discount_value', 'discount_percentage', 'max_value', 'minimum_spend'];
+const pick = (row, keys) => Object.fromEntries(keys.filter(key => Object.hasOwn(row, key)).map(key => [key, row[key]]));
+const need = (ok, code) => { if (!ok) throw Error(code); };
+
+// Acquisition only: publication eligibility remains in marketplace-coupon-job.
+// Keep Lazada candidates even while its campaign publication is held.
+export function couponSnapshot(fetched, {fixtureOnly = false} = {}) {
+ need(['SHORT_PAGE', 'PROVIDER_COUNT_REACHED'].includes(fetched.stop) &&
+  (fetched.provider_count === null || fetched.unique_rows >= fetched.provider_count), 'COUPON_FETCH_INCOMPLETE');
+ const data = [], seen = new Set();
+ for (const page of fetched.pages) for (const row of page.rows) {
+  if (!row || typeof row !== 'object') continue;
+  const merchant = merchantFor(row.merchant), channel = permissions.channels[merchant];
+  if (!['lazada', 'tiktokshop', 'shopee', 'tiki'].includes(merchant) || String(row.campaign_id) !== channel?.campaignId) continue;
+  const coupons = Array.isArray(row.coupons) ? row.coupons.filter(c => c && typeof c === 'object') : [];
+  if (!coupons.some(c => typeof c.coupon_code === 'string' && c.coupon_code.trim())) continue;
+  const freeship = /(?:\bfreeship\b|miễn phí (?:vận chuyển|giao hàng))/iu.test([row.name, ...coupons.map(c => c.coupon_desc)].join(' '));
+  if (!['lazada', 'tiktokshop'].includes(merchant) && !freeship) continue;
+  const id = String(row.id ?? '');
+  need(id.length > 0, 'COUPON_ROW_ID_REQUIRED');
+  const key = merchant + ':' + id;
+  if (seen.has(key)) continue;
+  seen.add(key);
+  data.push({...pick(row, fields), observed_at: row.observed_at ?? page.evidence.observed_at,
+   coupons: coupons.map(c => pick(c, couponFields))});
+ }
+ const times = fetched.pages.map(page => Date.parse(page.evidence.observed_at));
+ need(times.length > 0 && times.every(Number.isFinite), 'COUPON_CAPTURE_TIME_INVALID');
+ return {schema: 'jayt-coupon-snapshot-v1', endpoint: ENDPOINT + '?is_next_day_coupon=false',
+  observed_at: new Date(Math.max(...times)).toISOString(), success: true, fixtureOnly,
+  publication: fixtureOnly ? 'HELD_FIXTURE' : 'HELD_REDIRECT_NOT_CHECKED', data,
+  acquisition: {stop: fetched.stop, pages_fetched: fetched.pages_fetched, unique_rows: fetched.unique_rows,
+   provider_count: fetched.provider_count, selected_rows: data.length}};
+}
+
+export async function runCouponSnapshotJob(options = {}, {fetchImpl, now = Date.now, env = process.env, waitImpl} = {}) {
+ need(!options.execute && !(options.fetch && options.fixtureFile) && (!options.dryRun || options.fixtureFile), 'COUPON_SNAPSHOT_ARGUMENT_INVALID');
+ need(options.merchantId === undefined || typeof options.merchantId === 'string' && /^[A-Za-z0-9_-]+$/.test(options.merchantId), 'COUPON_SNAPSHOT_ARGUMENT_INVALID');
+ let token, fixtureOnly = false;
+ if (options.fixtureFile) {
+  const fixture = JSON.parse((await readFile(options.fixtureFile, 'utf8')).replace(/^\uFEFF/, ''));
+  need(fixture.fixtureOnly === true && Array.isArray(fixture.pages) && Number.isFinite(Date.parse(fixture.now)), 'COUPON_FIXTURE_INVALID');
+  fixtureOnly = true;
+  now = () => Date.parse(fixture.now);
+  token = 'offline-fixture';
+  fetchImpl = async url => {
+   const page = Number(new URL(url).searchParams.get('page'));
+   need(page > 0 && page <= fixture.pages.length, 'COUPON_FIXTURE_PAGE_MISSING');
+   return new Response(JSON.stringify(fixture.pages[page - 1]), {headers: {'content-type': 'application/json'}});
+  };
+  waitImpl = async () => {};
+ } else {
+  need(options.fetch === true, 'COUPON_SNAPSHOT_FETCH_OPT_IN_REQUIRED');
+  token = await readToken(env.ACCESSTRADE_ENV_FILE);
+ }
+ const fetched = await fetchCouponPages(token, {merchantId: options.merchantId, fetchImpl, now, waitImpl, maxPages: options.maxPages});
+ const snapshot = couponSnapshot(fetched, {fixtureOnly});
+ // Never replace the last complete capture with a partial response or failed API call.
+ const output = options.outputFile ? resolve(options.outputFile) : fileURLToPath(DEFAULT_OUTPUT);
+ await mkdir(dirname(output), {recursive: true});
+ const temporary = output + '.' + randomUUID() + '.tmp';
+ try {
+  await writeFile(temporary, JSON.stringify(snapshot, null, 1) + '\n', {flag: 'wx'});
+  await rename(temporary, output);
+ } finally { await rm(temporary, {force: true}); }
+ return {status: 'SNAPSHOT_WRITTEN', fixtureOnly, rows: snapshot.data.length,
+  observed_at: snapshot.observed_at, publication: snapshot.publication, d1Writes: 0};
+}
+
+if (process.argv[1] && import.meta.url === pathToFileURL(process.argv[1]).href) {
+ try {
+  const args = process.argv.slice(2), options = {}, flags = {'--fetch': 'fetch', '--dry-run': 'dryRun'},
+   keys = {'--fixture': 'fixtureFile', '--output': 'outputFile', '--merchant': 'merchantId'};
+  for (let i = 0; i < args.length; i++) {
+   const key = flags[args[i]] ?? keys[args[i]];
+   need(key && !Object.hasOwn(options, key), 'COUPON_SNAPSHOT_ARGUMENT_INVALID');
+   if (flags[args[i]]) options[key] = true;
+   else { const value = args[++i]; need(value && !value.startsWith('--'), 'COUPON_SNAPSHOT_ARGUMENT_INVALID'); options[key] = value; }
+  }
+  process.stdout.write(JSON.stringify(await runCouponSnapshotJob(options)) + '\n');
+ } catch {
+  // Transport/file errors can contain credentials. Emit no raw exception or API body.
+  process.stderr.write('COUPON_SNAPSHOT_JOB_FAILED\n'); process.exitCode = 1;
+ }
+}
