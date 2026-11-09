@@ -155,6 +155,8 @@ test('CLI runner marks missing real catalog as unmeasured and never overwrites i
   assert.equal(result.status, 'NEEDS_DATA');
   assert.equal(result.metrics.byPlatform.tiki.deep30, null);
   assert.equal(result.honestyGate.status, 'NOT_RUN_MISSING_INPUT');
+  assert.equal(result.honestyGate.checked, null);
+  assert.equal(result.metrics.excludedByReason, null);
   assert.equal(result.contractFixture.honestyGate.status, 'PASS');
   assert.equal(result.contractFixture.inputCount, 75);
   assert.equal(result.contractFixture.publication, 'HELD_FIXTURE');
@@ -166,9 +168,15 @@ test('CLI runner marks missing real catalog as unmeasured and never overwrites i
   assert.equal(status.realCatalog.status, 'NEEDS_DATA');
   assert.match(status.assumption, /GIẢ ĐỊNH/);
   assert.equal(status.realCatalog.metrics.deep30Count, null);
+  assert.deepEqual(status.realCatalog.metrics, result.metrics);
+  assert.deepEqual(status.realCatalog.honestyGate, result.honestyGate);
+  const savedRanking = JSON.parse(await readFile(outputFile, 'utf8'));
+  assert.deepEqual(savedRanking.metrics, result.metrics);
+  assert.deepEqual(savedRanking.honestyGate, result.honestyGate);
   assert.equal(status.contractFixture.honestyGate.status, 'PASS');
   assert.match(await readFile(reportFile, 'utf8'), /chưa đo/);
   assert.match(await readFile(reportFile, 'utf8'), /honesty-gate PASS/);
+  assert.match(await readFile(reportFile, 'utf8'), /NOT_RUN_MISSING_INPUT; chưa đo lượt kiểm/);
   const summary = JSON.parse(execFileSync(process.execPath, [fileURLToPath(new URL('../scripts/deal-selector.mjs', import.meta.url)),
    '--input', inputFile, '--output', outputFile, '--report', reportFile, '--now', new Date(now).toISOString()], {encoding: 'utf8'}));
   assert.equal(summary.status, 'DONE');

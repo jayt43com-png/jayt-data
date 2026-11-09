@@ -2,7 +2,7 @@
   "item": "V2-267",
   "status": "DONE",
   "scope": "OFFLINE_SELECTOR_AND_CONTRACT",
-  "generatedAt": "2026-11-09T07:26:46.445Z",
+  "generatedAt": "2026-11-09T08:30:23.478Z",
   "realCatalog": {
     "status": "NEEDS_DATA",
     "inputFile": "preview-commerce-catalog.json",
@@ -56,11 +56,11 @@
         "cellphones"
       ],
       "missingFor12DeepPerPlatform": null,
-      "excludedByReason": {}
+      "excludedByReason": null
     },
     "honestyGate": {
       "status": "NOT_RUN_MISSING_INPUT",
-      "checked": 0
+      "checked": null
     }
   },
   "contract": "config/deal-selector-input.schema.json",

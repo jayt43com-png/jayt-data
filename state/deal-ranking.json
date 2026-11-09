@@ -1,7 +1,7 @@
 {
   "schema": "jayt-deal-ranking-v1",
   "mode": "DRY_RUN",
-  "generatedAt": "2026-11-09T07:26:46.445Z",
+  "generatedAt": "2026-11-09T08:30:23.478Z",
   "status": "NEEDS_DATA",
   "publication": "HELD",
   "inputFile": "preview-commerce-catalog.json",
@@ -68,12 +68,12 @@
       "cellphones"
     ],
     "missingFor12DeepPerPlatform": null,
-    "excludedByReason": {}
+    "excludedByReason": null
   },
   "exclusions": [],
   "honestyGate": {
     "status": "NOT_RUN_MISSING_INPUT",
-    "checked": 0
+    "checked": null
   },
   "affiliateGate": {
     "status": "HELD",

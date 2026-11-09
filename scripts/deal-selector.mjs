@@ -235,7 +235,7 @@ export async function runDealSelector({inputFile = 'preview-commerce-catalog.jso
    status: 'NEEDS_DATA', publication: 'HELD', inputFile, ranking: [], validUntil: null,
    shelves: {dealToday: [], dealOfDay: [], byPlatform: Object.fromEntries(PLATFORMS.map(key => [key, []]))},
    metrics: statistics([], [], topN, null, true), exclusions: [],
-   honestyGate: {status: 'NOT_RUN_MISSING_INPUT', checked: 0},
+   honestyGate: {status: 'NOT_RUN_MISSING_INPUT', checked: null},
    affiliateGate: {status: 'HELD', redirectVerification: 'NOT_CHECKED_OFFLINE'},
    contractFixture: {fixtureOnly: true, publication: checked.publication, generatedAt: checked.generatedAt,
     inputCount: checked.metrics.inputCount, honestyGate: checked.honestyGate}};
