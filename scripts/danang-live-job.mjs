@@ -108,7 +108,9 @@ export function validateDanangInput(input) {
  return input;
 }
 export function danangDataStatus(result, {rollback = false} = {}) {
- const needs = [];
+ // Static coverage cannot prove that tomorrow's showtimes will be refreshed.
+ // Keep this requirement until a real refresh source is connected and verified.
+ const needs = ['V2-260: nguồn tự làm mới lịch chiếu CGV, Metiz, Galaxy phải được nối và xác minh'];
  if (result.coverage.restaurants < 60) needs.push('V2-259: nguồn thật còn hạn cho ít nhất 60 quán ăn');
  if (result.coverage.cafes < 40) needs.push('V2-259: nguồn thật còn hạn cho ít nhất 40 cà phê, mỗi quán có ít nhất 3 thuộc tính');
  if (result.coverage.cinemas < 3) needs.push('V2-260: lịch chiếu hôm nay từ CGV, Metiz và Galaxy, kiểm lại trong 24 giờ');

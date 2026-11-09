@@ -210,6 +210,21 @@ test('workflow keeps hourly feeds and selects Danang by even-hour cron, with per
  assert.match(workflow,/state\/out\/danang-live-feed.json/);
  assert.match(workflow,/path: state\/cloud/);
  assert.match(workflow,/state\/V2-276.status.json/);
+ const danangStep = workflow.indexOf('      - name: Da Nang V2-249');
+ const harvestStep = workflow.indexOf('      - name: Harvest licensed photos');
+ assert.ok(danangStep >= 0 && harvestStep > danangStep, 'photo harvesting must not block the Danang export');
+});
+
+test('full static coverage never claims a verified automatic showtime refresh source', () => {
+ const feed = buildDanangFeed(copy(), {now});
+ // Isolate the missing refresh source from coverage, source and affiliate gaps.
+ feed.fixtureOnly = false;
+ feed.sources.records = [{id:'synthetic-source'}];
+ feed.entertainment.actionsHeld = [];
+ assert.deepEqual(feed.coverage, {restaurants:60,cafes:40,cinemas:3});
+ const status = danangDataStatus(feed);
+ assert.equal(status.status, 'NEEDS_DATA');
+ assert.deepEqual(status.needs_data, ['V2-260: nguồn tự làm mới lịch chiếu CGV, Metiz, Galaxy phải được nối và xác minh']);
 });
 
 test('machine handoff rejects unknown versions, fixtures and malformed required collections', async () => {
