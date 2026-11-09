@@ -154,3 +154,42 @@ test('raw D1 feed parsers reject hidden private flags and encoded counterfeit be
  assert.equal(parseDealRow({domain: 'cellphones.com.vn', product_id: 'TEST', name: 'Loa', is_private: true}, 'cellphones.com.vn', [], now).held, 'PUBLICATION_PROHIBITED');
  assert.equal(parseCouponRow({merchant: 'shopee', name: 'Mã', coupons: [{coupon_code: 'SECRET', is_private: true}]}, {}, '', now).held, 'PUBLICATION_PROHIBITED');
 });
+
+test('direct gate cleans nested source and coupon copy without changing issued links or codes', () => {
+ const row = {...base, name: 'Bình nước', source: {description: 'Rẻ nhất Việt Nam · Nguồn kiểm thử', url: base.product_url},
+  coupons: [null, {coupon_code: 'TESTONLY', coupon_desc: 'Cam kết 100% · Điều kiện tại nguồn', aff_link: base.aff_link}]};
+ const before = structuredClone(row), result = gate(row, {now});
+ assert.equal(result.eligible, true);
+ assert.equal(result.record.source.description, 'Nguồn kiểm thử');
+ assert.equal(result.record.coupons[1].coupon_desc, 'Điều kiện tại nguồn');
+ assert.ok(copyGate(result.record.source.description));
+ assert.ok(copyGate(result.record.coupons[1].coupon_desc));
+ assert.deepEqual(result.changes, ['source.description', 'coupons.1.coupon_desc']);
+ assert.equal(result.record.source.url, row.source.url);
+ assert.equal(result.record.coupons[1].aff_link, row.coupons[1].aff_link);
+ assert.equal(result.record.coupons[1].coupon_code, 'TESTONLY');
+ assert.deepEqual(row, before);
+ const {audit} = gateSafetyInput({records: [row]}, {now});
+ assert.equal(audit.cleaned, 1);
+ assert.equal(audit.checkedAt, new Date(now).toISOString());
+ assert.deepEqual(audit.events[0].fields, result.changes);
+});
+
+test('coupon descriptions cannot bypass counterfeit, restricted or public posting rules', () => {
+ for (const [coupon_desc, reason] of [['Tai nghe rep 1:1', 'COUNTERFEIT_SIGNAL'],
+  ['Thuốc kê đơn', 'RESTRICTED_PRODUCT'], ['Không được đăng công khai', 'PUBLICATION_PROHIBITED']]) {
+  const row = {...base, merchant: 'shopee', name: 'Mã giảm giá', coupons: [{coupon_code: 'TESTONLY', coupon_desc}]};
+  assert.equal(gate(row, {now}).reason, reason);
+  assert.equal(parseCouponRow(row, {}, '', now).held, reason);
+  const {input, audit} = gateSafetyInput({records: [row]}, {now});
+  assert.equal(input.records.length, 0);
+  assert.equal(audit.events[0].reason, reason);
+ }
+ assert.equal(gate({...base, name: 'Bình nước', coupons: [null]}, {now}).eligible, true);
+});
+
+test('advertising phrases split across lines are removed while Vietnamese copy is preserved', () => {
+ assert.equal(cleanSafetyCopy('Bình nước · Cam\nkết 100%'), 'Bình nước');
+ assert.equal(cleanSafetyCopy('Rẻ\nnhất Việt Nam · Bình nước'), 'Bình nước');
+ assert.equal(cleanSafetyCopy('Sách toán học'), 'Sách toán học');
+});
