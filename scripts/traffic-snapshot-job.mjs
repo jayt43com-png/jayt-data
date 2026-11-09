@@ -6,7 +6,7 @@ import {trafficDay, trafficSnapshot} from '../lib/traffic.mjs';
 
 export async function runTrafficSnapshot({query, now = Date.now(), outputFile = 'state/out/traffic-snapshot.json'} = {}) {
  const control = (await query('SELECT enabled, started_at, rows_used FROM traffic_control WHERE id = 1')).results[0];
- if (control?.enabled !== 1 || control.rows_used > 1000000) throw Error('TRAFFIC_NOT_COLLECTING');
+ if (control?.enabled !== 1 || !Number.isSafeInteger(control.rows_used) || control.rows_used < 0 || control.rows_used > 1000000) throw Error('TRAFFIC_NOT_COLLECTING');
  const oldest = trafficDay(now - 34 * 86400000);
  await query('DELETE FROM traffic_daily WHERE day < ?', [oldest]);
  // Bound all D1 rows, not only this feature. Never delete another pipeline's data.
@@ -14,7 +14,9 @@ export async function runTrafficSnapshot({query, now = Date.now(), outputFile = 
  let total = 0;
  for (const {name} of tables) {
   if (!/^[a-zA-Z0-9_]+$/.test(name)) throw Error('TRAFFIC_TABLE_NAME_INVALID');
-  total += (await query(`SELECT COUNT(*) AS n FROM "${name}"`)).results[0].n;
+  const count = (await query(`SELECT COUNT(*) AS n FROM "${name}"`)).results[0]?.n;
+  if (!Number.isSafeInteger(count) || count < 0) throw Error('D1_ROW_COUNT_INVALID');
+  total += count;
  }
  if (total >= 3500000) throw Error('D1_ROW_BUDGET_EXCEEDED');
  const rows = [];

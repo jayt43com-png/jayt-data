@@ -128,10 +128,45 @@ test('real counter snapshot reaches OPC; stale, tampered and fixture snapshots d
   const data = buildDashboardData({traffic, now});
   assert.equal(data.go.todayClicks, 1); assert.equal(data.go.views, 1); assert.equal(data.go.byPlatform.shopee, 1);
   assert.equal(data.go.clicksPerView, 1);
+  assert.deepEqual(data.go.bySource.direct, {views: 1, clicks: 1});
+  assert.deepEqual(data.go.bySource.search, {views: 0, clicks: 0});
+  assert.deepEqual(data.go.byDevice.mobile, {views: 1, clicks: 1});
+  assert.deepEqual(buildDashboardData({now}).go.byDevice.mobile, {views: null, clicks: null});
   for (const invalid of [{...traffic, fixtureOnly: true}, {...traffic, generatedAt: 'invalid'}, {...traffic, generatedAt: new Date(now - 27 * 3600000).toISOString()},
    {...traffic, days: {...traffic.days, [trafficDay(now)]: {...traffic.days[trafficDay(now)], clicks: 500}}}])
    assert.equal(buildDashboardData({traffic: invalid, now}).go.todayClicks, null);
   assert.throws(() => trafficSnapshot([{...rows(sqlite)[0], item: 'private@example.com'}], {now, startedAt}), /HONESTY/);
+ } finally { sqlite.close(); await rm(dir, {recursive: true, force: true}); }
+});
+
+test('honesty rejects invalid dates, impossible dimensions, unsafe totals and pre-measurement rows', () => {
+ const row = {day: trafficDay(now), kind: 'view', platform: 'site', item: 'page', source: 'direct', device: 'mobile', total: 1};
+ for (const changed of [{day: '2026-02-31'}, {day: '2026-11-07'}, {platform: 'shopee'}, {kind: 'click'},
+  {item: 'a'.repeat(32)}]) {
+  assert.throws(() => trafficSnapshot([{...row, ...changed}], {now, startedAt}), /HONESTY/);
+ }
+ assert.throws(() => trafficSnapshot([{...row, total: Number.MAX_SAFE_INTEGER}, row], {now, startedAt}), /HONESTY/);
+ const snapshot = trafficSnapshot([row], {now, startedAt});
+ const day = snapshot.days[row.day];
+ assert.equal(currentTraffic({...snapshot, days: {...snapshot.days, '2026-11-11': day}}, now), null);
+ assert.equal(currentTraffic({...snapshot, days: {...snapshot.days, '2026-02-31': day}}, now), null);
+ assert.equal(currentTraffic({...snapshot, days: {[row.day]: {...day, byPlatform: {shopee: {views: 1, clicks: 0}}}}}, now), null);
+ assert.equal(currentTraffic({...snapshot, days: {[row.day]: {...day, byDevice: []}}}, now), null);
+ assert.equal(currentTraffic(snapshot, now + 86400000), null, 'yesterday cannot invent today counters');
+});
+
+test('invalid database counts hold publication and preserve the accepted snapshot', async () => {
+ const {sqlite, env, query} = setup(), dir = await mkdtemp(join(tmpdir(), 'traffic-budget-'));
+ try {
+  await recordTraffic(request(), env, {kind: 'view', now});
+  const outputFile = join(dir, 'traffic-snapshot.json');
+  await runTrafficSnapshot({query, now, outputFile});
+  const original = await readFile(outputFile, 'utf8');
+  for (const n of [undefined, null, -1, '100', Number.MAX_SAFE_INTEGER + 1]) {
+   const invalid = async (sql, args) => sql.startsWith('SELECT COUNT') ? {results: [{n}]} : query(sql, args);
+   await assert.rejects(runTrafficSnapshot({query: invalid, now, outputFile}), /D1_ROW_COUNT_INVALID/);
+   assert.equal(await readFile(outputFile, 'utf8'), original);
+  }
  } finally { sqlite.close(); await rm(dir, {recursive: true, force: true}); }
 });
 
