@@ -120,6 +120,7 @@ jobs:
         run: node scripts/assistant-and-combo-generator.mjs
       # The even-hour schedule rebuilds swipeDecks with every accepted snapshot (Q11).
       - name: Collect, gate interface and sources, then publish atomic snapshot to D1
+        id: collect
         if: env.FIXTURES != 'true'
         env:
           ACCESSTRADE_API_TOKEN: ${{ secrets.ACCESSTRADE_API_TOKEN }}
@@ -137,8 +138,10 @@ jobs:
             state/price-history
             state/snapshots
           key: jayt-cloud-v2-${{ github.run_id }}-${{ github.run_attempt }}
+      # In live mode the gate reads state/cloud/* produced by the collect step (git-ignored, so absent otherwise). When an earlier gate failed and collect was SKIPPED there is nothing to
+      # check: running anyway only added a second, misleading failure. The earlier failure still fails the job; the gate is NOT relaxed when collect ran.
       - name: Snapshot contract and interface gates (offline)
-        if: always()
+        if: always() && (env.FIXTURES == 'true' || steps.collect.outcome != 'skipped')
         run: |
           if [ "$FIXTURES" = "true" ]; then
             node scripts/build-snapshot.mjs

@@ -156,14 +156,14 @@ test('snapshot projects approved offers into existing shelves; source and buy pa
  for (const shelf of ['danang-places', 'danang-coffee', 'books', 'quick-picks']) {
   assert.ok(snapshot.shelves.find(row => row.id === shelf).items.length, shelf);
  }
- // Extraction keeps all 75 offers; the existing catalog policy then merges
- // equivalent book listings; travel offers need source identity and conditions.
+ // Keep all 75 offers: each platform has its own buying action and tracking link.
+ // Travel offers also need source identity and conditions before merging.
  const offerIds = new Set(items.filter(item => item.goPath).map(item => item.id));
- assert.equal(offerIds.size, 71);
- for (const [id, count] of [['danang-places', 35], ['danang-coffee', 25], ['books', 1], ['quick-picks', 10]]) {
+ assert.equal(offerIds.size, 75);
+ for (const [id, count] of [['danang-places', 35], ['danang-coffee', 25], ['books', 5], ['quick-picks', 10]]) {
   assert.equal(snapshot.shelves.find(shelf => shelf.id === id).items.length, count, id);
  }
- const expected = fixture.records.filter(row => row.platform === 'shopee' || !/Kim Đồng/.test(row.name));
+ const expected = fixture.records;
  assert.deepEqual(offerIds, new Set(expected.map(row => row.platform + ':' + row.id)));
  assert.ok(items.every(item => !item.goPath || item.source.goPath === item.goPath && /^\/go\/snapshot-/.test(item.goPath)));
  assert.ok(!JSON.stringify(snapshot).includes('go.isclix.com'));
