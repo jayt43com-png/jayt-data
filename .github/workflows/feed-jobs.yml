@@ -54,6 +54,17 @@ jobs:
         with:
           path: state/cloud
           key: jayt-cloud-v1-${{ github.run_id }}-${{ github.run_attempt }}
+      - name: Snapshot contract and interface gates (offline)
+        if: always()
+        run: |
+          node --test tests/site-snapshot.test.mjs
+          if [ "$FIXTURES" = "true" ]; then
+            node scripts/build-snapshot.mjs
+            node scripts/snapshot-gate.mjs
+          else
+            node scripts/build-snapshot.mjs --input state/cloud/snapshot-input.json
+            node scripts/snapshot-gate.mjs --input state/cloud/snapshot-input.json
+          fi
       - name: Keep logs, state and outbox for every run
         if: always()
         uses: actions/upload-artifact@v4

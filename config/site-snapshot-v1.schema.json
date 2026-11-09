@@ -1,0 +1,46 @@
+{
+ "$schema": "https://json-schema.org/draft/2020-12/schema",
+ "$id": "urn:jayt:site-snapshot-v1",
+ "type": "object",
+ "additionalProperties": false,
+ "required": ["schema", "generatedAt", "fixtureOnly", "shelves"],
+ "properties": {
+  "schema": {"const": "site-snapshot-v1"},
+  "generatedAt": {"type": "string", "format": "date-time"},
+  "fixtureOnly": {"type": "boolean"},
+  "shelves": {"type": "array", "minItems": 14, "items": {"$ref": "#/$defs/shelf"}}
+ },
+ "$defs": {
+  "text": {"type": "string", "minLength": 1, "pattern": "^(?!.*(?:[<>]|https?://|javascript:|data:))[\\s\\S]+$"},
+  "nullableText": {"anyOf": [{"type": "null"}, {"$ref": "#/$defs/text"}]},
+  "goPath": {"anyOf": [{"type": "null"}, {"type": "string", "pattern": "^/go/[A-Za-z0-9_-]+$"}]},
+  "source": {
+   "type": "object", "additionalProperties": false,
+   "required": ["label", "checkedAt", "goPath"],
+   "properties": {"label": {"$ref": "#/$defs/text"}, "checkedAt": {"type": "string", "format": "date-time"}, "goPath": {"$ref": "#/$defs/goPath"}}
+  },
+  "item": {
+   "type": "object", "additionalProperties": false,
+   "required": ["id", "rank", "title", "platform", "image", "source", "expiresAt", "reason", "status", "statusReason", "goPath", "priceVnd", "terms", "code"],
+   "properties": {
+    "id": {"$ref": "#/$defs/text"}, "rank": {"type": "number", "minimum": 1},
+    "title": {"$ref": "#/$defs/text"}, "platform": {"$ref": "#/$defs/text"},
+    "image": {"anyOf": [{"type": "null"}, {"type": "string", "pattern": "^(?:/(?!/)[A-Za-z0-9_./-]+|https://[^\\s<>\"'\\\\]+)$"}]},
+    "source": {"$ref": "#/$defs/source"}, "expiresAt": {"type": "string", "format": "date-time"},
+    "reason": {"$ref": "#/$defs/text"}, "status": {"enum": ["AVAILABLE", "NEEDS_AFFILIATE"]},
+    "statusReason": {"$ref": "#/$defs/text"}, "goPath": {"$ref": "#/$defs/goPath"},
+    "priceVnd": {"anyOf": [{"type": "null"}, {"type": "number", "minimum": 1}]},
+    "terms": {"$ref": "#/$defs/nullableText"}, "code": {"$ref": "#/$defs/nullableText"}
+   }
+  },
+  "shelf": {
+   "type": "object", "additionalProperties": false,
+   "required": ["id", "title", "status", "emptyReason", "items"],
+   "properties": {
+    "id": {"enum": ["deals", "vouchers-shopee", "vouchers-tiktokshop", "vouchers-lazada", "vouchers-tiki", "vouchers-cellphones", "danang-places", "danang-cinemas", "danang-events", "danang-coffee", "books", "countdown11", "quick-picks", "my-cabinet"]},
+    "title": {"$ref": "#/$defs/text"}, "status": {"enum": ["READY", "EMPTY"]},
+    "emptyReason": {"$ref": "#/$defs/nullableText"}, "items": {"type": "array", "items": {"$ref": "#/$defs/item"}}
+   }
+  }
+ }
+}

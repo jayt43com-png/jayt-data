@@ -4,6 +4,7 @@ import {saveFailure, saveSnapshot} from './fuse.js';
 import {runTikiPrices} from './tiki.js';
 import {guardFeed} from '../lib/truth-and-affiliate-guard.mjs';
 import {discoveryFetch} from './discovery.js';
+import {snapshotFetch} from './snapshot.js';
 
 export async function runAllScheduled(env, options = {}) {
  // Independent pipelines: a voucher failure cannot suppress Tiki collection.
@@ -43,6 +44,8 @@ export default {
  },
  async fetch(request, env) {
   if (request) {
+   const snapshot = snapshotFetch(request);
+   if (snapshot) return snapshot;
    const discovery = await discoveryFetch(request, env || {});
    if (discovery) return discovery;
   }

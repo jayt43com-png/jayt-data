@@ -15,6 +15,7 @@ import {collectMultiCoupons, COUPON_JOBS} from './coupon-multi-job.mjs';
 import permissions from '../config/campaign-permissions.json' with {type: 'json'};
 import {collectVenueSources} from './venue-source-job.mjs';
 import {TRANSACTIONS_JOB, runTransactionsJob, transactionDay} from './at-transactions-job.mjs';
+import {snapshotInputs, runBuildSnapshot} from './build-snapshot.mjs';
 
 export const JOBS = [...PARTNERS.map(p => 'partner-offers-' + p.key), 'books-tiki'];
 const BUCKETS = {coffee_offers: 'Ưu đãi cà phê', cinema_dn: 'Phim', books: 'Sách', events_dn: 'Sự kiện'};
@@ -205,6 +206,9 @@ export async function runFeedJobs({inputFile, statusFile = 'state/feed-jobs.stat
   ...result.buckets.map(bucket => ({at, event: 'FEED_BUCKET_STATUS', mode: result.mode, fixtureOnly: result.fixtureOnly, ...bucket})),
   {at, event: 'FEED_CLEANUP', removed_count: result.cleanup.removed.length, writes: 0}];
  await appendFile(logFile, events.map(event => JSON.stringify(event)).join('\n') + '\n');
+ // Fixture/custom runs stay beside their status, never overwrite the server bundle.
+ await runBuildSnapshot({input: {...await snapshotInputs(), feeds: result}, now, allowFixtures: result.fixtureOnly,
+  outputFile: dirname(statusFile) + '/site-snapshot.json', routesFile: dirname(statusFile) + '/snapshot-routes.json'});
  return result;
 }
 if (process.argv[1] && import.meta.url === pathToFileURL(process.argv[1]).href) {

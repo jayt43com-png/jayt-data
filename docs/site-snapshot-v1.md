@@ -1,0 +1,133 @@
+# Hợp đồng site-snapshot-v1
+
+Một giao diện mới chỉ đọc `GET /studio-api/snapshot`. Schema máy đọc nằm tại
+`config/site-snapshot-v1.schema.json` (JSON Schema draft 2020-12). Không nối lại
+API deal, voucher, phim hoặc sách tại giao diện. Không nhập catalog trong HTML,
+JavaScript, JSON trong thẻ script, thuộc tính data hay mã JSX. Không nhúng sản phẩm,
+giá, mã, lịch hoặc link mua để làm bản dự phòng khi API lỗi.
+
+## Dữ liệu công khai
+
+Gốc có `schema`, `generatedAt`, `fixtureOnly`, `shelves`. Kệ giữ thứ tự từ máy xây:
+
+| Mã kệ | Nguồn và thứ tự |
+| --- | --- |
+| deals | Catalog chuẩn hóa qua `selectDeals` V2-267, giữ nguyên ranking |
+| vouchers-shopee, vouchers-tiktokshop, vouchers-lazada, vouchers-tiki, vouchers-cellphones | `feeds.coupons.records` V2-253/266, giữ thứ tự nguồn trong mỗi sàn |
+| danang-places | Fact từ venue-source và menu/giờ mở cửa qua bộ chiếu Đà Nẵng; hoặc bản ghi biên tập có bằng chứng |
+| danang-cinemas | films và cheapDays/hotMovies/shortcuts trong inventory giải trí, hoặc discovery đã chuẩn hóa |
+| danang-events | events trong inventory giải trí và discovery đã chuẩn hóa |
+| danang-coffee | Discovery coffee_offers và partnerRecords |
+| books | Books inventory qua inventoryRecords hoặc discovery books đã kiểm |
+| countdown11 | Verification của sale-calendar, chỉ lịch 11.11 đã xác minh |
+| quick-picks | Bản ghi biên tập có bằng chứng; nếu thiếu thì dùng ba deal đầu đã qua cùng cổng |
+| my-cabinet | Kệ cá nhân rỗng trên máy chủ; trình bày các id đã lưu còn có trong snapshot |
+
+Mỗi kệ có `id`, `title`, `status` READY/EMPTY, `emptyReason`, `items`. Không bỏ kệ
+rỗng và không thay bằng khẳng định có ưu đãi. `emptyReason` đến từ dữ liệu máy chủ.
+Thứ tự mảng là thứ tự hiển thị; `rank` bắt đầu từ 1 trong từng kệ. Ngoài deal,
+thứ tự biên tập/nguồn là thứ tự đã chọn, không tự gán điểm ưu đãi tưởng tượng.
+
+Mỗi mục có cùng cấu trúc:
+
+| Trường | Cách dùng |
+| --- | --- |
+| id | Danh tính có tiền tố sàn/nhóm; giữ nguyên để lưu Tủ của tôi |
+| rank, title, platform | Thứ tự, chữ chính và nhãn sàn |
+| image | URL ảnh nguồn hoặc null khi thiếu; không bịa ảnh hay bắt buộc tải font |
+| source.label, source.checkedAt, source.goPath | Nhãn nguồn, giờ kiểm có múi giờ, nút nguồn qua affiliate |
+| expiresAt | Hạn hiển thị bảo thủ: nhỏ nhất của hạn nguồn, hạn sự kiện và 72 giờ từ lần kiểm |
+| reason | Lý do hiển thị; deal lấy số giảm thật từ selector |
+| status, statusReason | AVAILABLE có nút; NEEDS_AFFILIATE giữ thông tin nguồn, không phát link chưa đạt |
+| goPath | `/go/<slug>` đã có bộ xử lý; null nếu chưa có bằng chứng affiliate |
+| priceVnd | Số nguyên đồng đã kiểm ở selector/discovery; null khi không có giá chắc chắn |
+| terms, code | Điều kiện, mã có nguồn hoặc null |
+
+`generatedAt` là giờ xây, **không** thay giờ kiểm của từng mục. Không dùng nó để
+gia hạn feed. Không suy giá gốc, tồn kho, đánh giá hay đếm ngược từ dữ liệu thiếu.
+Lịch 11.11 hiển thị khoảng ngày đã xác minh trong reason; hợp đồng này không phát
+đồng hồ đếm ngược hoặc khẳng định khan hiếm. `image: null` chỉ ẩn ảnh.
+
+## Đầu vào và lệnh xây, hoàn toàn cục bộ
+
+`node scripts/build-snapshot.mjs` đọc các tệp tùy chọn dưới repo:
+
+| Khóa đầu vào | Tệp mặc định |
+| --- | --- |
+| catalog | preview-commerce-catalog.json |
+| feeds | state/feed-jobs.status.json |
+| entertainment | state/entertainment/inventory.json |
+| venues | state/editorial/dn-venues.json |
+| books | state/books.status.json |
+| bookCurated, bookBlurbs | state/editorial/books-curated.json, books-blurbs.json |
+| saleCalendar | state/sale-calendar.verification.json |
+| quickPicks | state/quick-picks.json |
+| links | state/snapshot-links.json |
+| couponInput, couponSnapshot | state/inbox/coupon-multi.json hoặc coupons-accesstrade.json |
+
+Tệp chưa có được xem là thiếu nguồn; JSON hỏng làm lần xây thất bại. Catalog nhận
+records/items/catalog.items/batches như selector. Books nhận inventory candidates
+hoặc records chuẩn hóa. Venues nhận venues theo hợp đồng menu/giờ hiện có, hoặc
+records biên tập. Quick-picks nhận records biên tập theo evidenceValid: id, title,
+selection_reason, source_url, status=verified, source_type, verified_by,
+verified_at, expires_at. Đây là hợp đồng biên tập nội bộ, không giả định schema API sàn.
+
+Chỉ nhận đầu ra chuẩn hóa, không gọi mạng, không đọc token, không nạp fixture khi
+nguồn thật vắng. `--input <tệp>` thay toàn bộ đầu vào bằng một envelope có các khóa
+trên. `--now <ISO>`, `--output <tệp>`, `--routes <tệp>`, `--root <thư-mục>` phục vụ
+kiểm tra và đóng gói. Kết quả mặc định là `src/site-snapshot.json` và registry riêng
+`src/snapshot-routes.json`. Registry **không** được đưa vào trang hay thư mục tĩnh.
+Coupon inbox V2-253 hoặc snapshot API V2-266 được chuẩn hóa lại bằng
+collectMultiCoupons với cùng giờ xây; không đọc dữ liệu API thô ở trình duyệt.
+
+`runFeedJobs` gọi builder sau lần gom feed, ghi cạnh status của lần chạy. Dữ liệu
+mẫu nằm riêng tại thư mục đầu ra thử nghiệm và luôn mang fixtureOnly. V2-268 dùng
+các bản ghi đã PUBLISHED, lưu đầu vào vào `state/cloud/snapshot-input.json`, rồi xây
+snapshot và registry cạnh đó. GitHub Actions gọi lại builder và gate với chính đầu
+vào này. Không có bước deploy mới. Chỉ artifact được tạo, không commit từ workflow.
+
+## Affiliate và cổng kiểm
+
+`links` dùng hợp đồng registry đã có trong `lib/entertainment-links.mjs`:
+goPath, platform, destination_url, aff_link, status=verified, fixtureOnly=false,
+affiliateEvidence khi nhà cung cấp cần, redirect_report. Report phải là bản chụp
+HOST trong bảy ngày, đúng sàn, URL đích, link đã cấp và chuỗi chuyển hướng liên tục
+đến HTTP thành công có mã theo dõi tại sàn. Sai chủ affiliate, campaign, trang đăng
+nhập, URL cuối, mã theo dõi, trùng binding hoặc hết hạn đều không phát nút.
+
+Chỉ `/go/` chưa đủ để đạt. Builder dùng lại entertainmentAction, guardRecord và
+redirectResultPass; bộ xử lý GET `/go/<slug>` kiểm lại bằng chứng và hạn mục trước
+khi trả 302 tới đúng aff_link. Registry thiếu giữ mục NEEDS_AFFILIATE và goPath=null.
+Nút nguồn cũng dùng đường này, không bao giờ dùng source_url thô. Raw URL chỉ ở
+đầu vào riêng của máy chủ; ngoại lệ media là image, không được dùng image làm href.
+
+`node scripts/snapshot-gate.mjs` chạy JSON Schema, cửa sổ thời gian, rank, binding
+affiliate và **xây lại từ đầu vào để đối chiếu toàn bộ snapshot**. Khi dùng đầu vào
+riêng phải truyền cùng `--input`. Thay giá, tiêu đề, lý do hay giờ trong kết quả
+sẽ không khớp. Gate giao diện mặc định kiểm demo; `--html <tệp>` dành cho trang mới
+với một script module cùng thư mục. Gate chặn dữ liệu mục nhúng, anchor tĩnh, href
+khác goPath, script inline, API phụ, remote script/style và HTML động. Đây là quy
+ước cho các entrypoint mới; không tuyên bố đã chuyển các giao diện cũ sang snapshot.
+
+Endpoint `/studio-api/snapshot` chỉ nhận GET, luôn no-store, bỏ mục hết hạn tại lúc
+đọc, bỏ hành động nếu bằng chứng affiliate quá hạn. Bundle fixture bị từ chối 503;
+link đã hết điều kiện trả 410. Không tự lấy dữ liệu khác khi API lỗi.
+
+## Dựng trang tham chiếu
+
+`snapshot-render-demo.html` + `.js` + `.css` là ví dụ nhỏ, dùng font hệ thống và
+CSP chỉ cho script/style/connect cùng nguồn. Đặt ba tệp trên cùng origin có endpoint
+snapshot. Không cần API key, thư viện, CSP cho nhà cung cấp hay nối từng feed.
+Tại repo dữ liệu này các tệp chỉ là tham chiếu; không thay giao diện chính thức và
+không tự công bố trang mới. Worker hiện có phục vụ endpoint dữ liệu và go registry.
+
+Trình bày shelf.title, emptyReason, item.title/reason bằng textContent. Nút chỉ có
+khi status=AVAILABLE và goPath hợp lệ; điều kiện đặt trong details. Không nối aff_link
+ở trình duyệt. Tủ của tôi chỉ lưu mảng id trong `jayt-saved-snapshot-ids`, rồi tìm
+trong snapshot mới nhất; không giữ bản sao giá hay link trong localStorage. Demo
+chỉ minh họa đọc các id này. Trang tải lại dữ liệu theo chu kỳ, máy chủ tiếp tục
+chặn hành động hết hạn. Mọi id mà script dùng đều có trong HTML.
+
+Kiểm tra không mạng: `node --test tests/site-snapshot.test.mjs`, rồi chạy builder
+và gate. Fixture trong `fixtures/site-snapshot.sample.mjs` chỉ chứng minh hợp đồng,
+không được đổi nhãn thành dữ liệu thật. Không dùng fixture làm fallback sản phẩm.

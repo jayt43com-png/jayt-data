@@ -9,6 +9,9 @@ import {runCouponSnapshotJob} from './coupon-snapshot-job.mjs';
 import {selectDeals} from './deal-selector.mjs';
 import {fetchVenueSources} from './venue-source-job.mjs';
 import {traceAffiliate} from './redirect-evidence.mjs';
+import {createHash} from 'node:crypto';
+import {snapshotInputs, runBuildSnapshot} from './build-snapshot.mjs';
+import {normalizeDestination} from '../lib/deeplink-factory.mjs';
 
 export const CLOUD_JOBS = ['coupon-shopee', 'deal-tiki', 'deal-cellphones', 'price-job', 'coupon-snapshot', 'deal-selector', 'venue-source'];
 const ROOT = 'state/cloud';
@@ -27,6 +30,7 @@ export async function publicationGate({records, guard, total_rows, purpose}, {ht
   now - Date.parse(row.observed_at) <= 72 * 3600000 &&
   (row.expires_at == null || Date.parse(row.expires_at) > now)), 'CLOUD_HONESTY_GATE_HELD');
  let checked = 0;
+ const snapshotLinks = [];
  if (purpose !== 'price-observation') for (const row of records) {
   const aff_link = row.aff_link ?? row.affiliate_url;
   let product_url = row.product_url ?? row.source_url;
@@ -34,10 +38,17 @@ export async function publicationGate({records, guard, total_rows, purpose}, {ht
   // deal_feed merchant is a shop display name, not a channel identifier.
   const result = await traceAffiliate({product_url, aff_link}, {http});
   need(result.status === 'PASS', 'CLOUD_AFFILIATE_REDIRECT_HELD');
+  const platform = normalizeDestination(product_url).channel;
+  snapshotLinks.push({platform,
+   destination_url: product_url, aff_link, status: 'verified', fixtureOnly: false, affiliateEvidence: row.affiliateEvidence,
+   goPath: '/go/snapshot-' + createHash('sha256').update(aff_link).digest('hex').slice(0, 24),
+   redirect_report: {schema: 'jayt-redirect-evidence-v1', mode: 'HOST', fixtureOnly: false,
+    channel: platform,
+    checked_at: new Date(now).toISOString(), results: [result]}});
   checked++;
  }
  return {truthGuard: 'PASS', honestyGate: 'PASS', redirectChecked: checked,
-  scope: purpose === 'price-observation' ? 'PRIVATE_PRICE_OBSERVATIONS' : 'ALL_PUBLIC_LINKS'};
+  scope: purpose === 'price-observation' ? 'PRIVATE_PRICE_OBSERVATIONS' : 'ALL_PUBLIC_LINKS', snapshotLinks};
 }
 
 // Copy the established bounded HTML check; redirects remain under traceAffiliate's allowlist.
@@ -109,11 +120,12 @@ export async function runLive({env = process.env, fetchImpl = globalThis.fetch, 
   const tokenKey = ['ACCESSTRADE', 'API', 'TOKEN'].join('_');
   await writeFile(envFile, tokenKey + '=' + env.ACCESSTRADE_API_TOKEN + '\n', {mode: 0o600});
   cloudEnv.ACCESSTRADE_ENV_FILE = envFile;
-  const batches = [], coupons = [];
+  const batches = [], coupons = [], snapshotLinks = [];
   const deps = job => ({env: cloudEnv, fetchImpl, stateDir: join(root, 'hash-cache'),
    d1Options: {logFile: join(root, 'd1.log')},
    async beforePublish(feed) {
     const gates = await publicationGate(feed, {http: redirectHttp(fetchImpl)});
+    snapshotLinks.push(...gates.snapshotLinks);
     await save(join(root, 'results', job + '-gates.json'), gates);
     if (job === 'coupon-shopee') coupons.push(...feed.records);
     else if (job !== 'price-job') batches.push({records: feed.records.map(row => ({...row,
@@ -123,7 +135,7 @@ export async function runLive({env = process.env, fetchImpl = globalThis.fetch, 
       observed_at: row.observed_at, source_updated_at: row.source_updated_at,
       price_vnd: row.price_vnd, listing_price_vnd: row.listing_price_vnd}}))});
    }});
-  return await runCloudJobs({
+  const cloudResult = await runCloudJobs({
    'coupon-shopee': () => runCouponJob({execute: true, publisherId: '7056405346456083290', envFile}, deps('coupon-shopee')),
    'deal-tiki': () => runDealJob({execute: true, domain: 'tiki.vn', envFile}, deps('deal-tiki')),
    'deal-cellphones': () => runDealJob({execute: true, domain: 'cellphones.com.vn', envFile}, deps('deal-cellphones')),
@@ -152,6 +164,17 @@ export async function runLive({env = process.env, fetchImpl = globalThis.fetch, 
     return {...result, status: result.truthGuard.status === 'PASS' && result.honestyGate.status === 'PASS' ? 'READY_OFFLINE' : 'NEEDS_DATA'};
    }
   }, {root});
+  const publishedPlatforms = [];
+  for (const [job, platform] of [['deal-tiki', 'tiki'], ['deal-cellphones', 'cellphones']]) {
+   if ((await optional(join(root, 'results', job + '.json')))?.status === 'PUBLISHED') publishedPlatforms.push(platform);
+  }
+  const couponPublished = (await optional(join(root, 'results', 'coupon-shopee.json')))?.status === 'PUBLISHED';
+  const input = {...await snapshotInputs(), catalog: {records: batches.flatMap(batch => batch.records).filter(row => publishedPlatforms.includes(row.platform))},
+   couponSnapshot: await optional(join(root, 'coupons-accesstrade.json')),
+   feeds: {coupons: {records: couponPublished ? coupons : []}}, links: [...new Map(snapshotLinks.map(link => [link.goPath, link])).values()]};
+  await save(join(root, 'snapshot-input.json'), input);
+  await runBuildSnapshot({input, outputFile: join(root, 'site-snapshot.json'), routesFile: join(root, 'snapshot-routes.json')});
+  return cloudResult;
  } finally { await rm(privateDir, {recursive: true, force: true}); }
 }
 

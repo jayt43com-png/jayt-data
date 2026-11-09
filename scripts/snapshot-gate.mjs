@@ -1,0 +1,45 @@
+import {readFile} from 'node:fs/promises';
+import {pathToFileURL} from 'node:url';
+import {dirname, resolve} from 'node:path';
+import {buildSnapshot, snapshotInputs} from './build-snapshot.mjs';
+import {validateSnapshot} from '../lib/site-snapshot.mjs';
+import schema from '../config/site-snapshot-v1.schema.json' with {type: 'json'};
+
+// Gate new snapshot entrypoints explicitly. Legacy UI is outside this migration.
+export function interfaceErrors(html, js) {
+ const errors = [];
+ if (/<a\b|\bhref\s*=\s*["'](?:https?:|\/\/|#)|<script\b(?![^>]*\bsrc=)|application\/(?:ld\+)?json/i.test(html)) errors.push('EMBEDDED_ACTION_OR_DATA');
+ if (/\b(?:priceVnd|salePrice|listingPrice|coupon_code|aff_link|title|name|code)\s*:\s*(?:\d|["'`])/i.test(js) || /=\s*\[\s*\{/.test(js) || /innerHTML|insertAdjacentHTML|document\.write|eval\s*\(/.test(js)) errors.push('EMBEDDED_DATA_OR_HTML');
+ const requests = [...js.matchAll(/\bfetch\s*\(([^,)]+)/g)];
+ if (requests.length !== 1 || requests[0][1].trim() !== "'/studio-api/snapshot'" || /XMLHttpRequest|WebSocket|import\s*\(|https?:\/\//i.test(js)) errors.push('SNAPSHOT_ONLY_FETCH');
+ for (const match of js.matchAll(/\.href\s*=\s*([^;\n]+)/g)) if (!['item.goPath', 'item.source.goPath'].includes(match[1].trim())) errors.push('BARE_HREF');
+ // No inline handlers, extra scripts or external styles can smuggle another feed.
+ const scripts = [...html.matchAll(/<script\b([^>]*)>/gi)];
+ if (scripts.length !== 1 || !/\bsrc=["'][A-Za-z0-9_.-]+\.js["']/.test(scripts[0][1]) || /\bon\w+\s*=|(?:src|href)=["'](?:https?:|\/\/)/i.test(html)) errors.push('UNREVIEWED_SCRIPT_OR_REMOTE_ASSET');
+ return [...new Set(errors)];
+}
+export async function runSnapshotGate({snapshotFile = 'src/site-snapshot.json', routesFile = 'src/snapshot-routes.json', htmlFile = 'snapshot-render-demo.html', inputFile, input, now = Date.now()} = {}) {
+ const [snapshot, links, html] = await Promise.all([snapshotFile, routesFile, htmlFile].map(file => readFile(file, 'utf8')));
+ const data = JSON.parse(snapshot), routes = JSON.parse(links);
+ const errors = validateSnapshot(data, schema, {now, links: routes}).errors;
+ input ??= inputFile ? JSON.parse(await readFile(inputFile, 'utf8')) : await snapshotInputs();
+ const expected = buildSnapshot(input, {now: Date.parse(data.generatedAt)});
+ if (JSON.stringify(expected) !== JSON.stringify(data)) errors.push('SNAPSHOT_SOURCE_MISMATCH');
+ const script = html.match(/<script\b[^>]*\bsrc=["']([^"']+)["']/i)?.[1];
+ if (!script || !/^[A-Za-z0-9_.-]+\.js$/.test(script)) errors.push('SCRIPT_INVALID');
+ else errors.push(...interfaceErrors(html, await readFile(resolve(dirname(htmlFile), script), 'utf8')));
+ if (errors.length) throw Error('SNAPSHOT_GATE_FAILED:' + errors.join(','));
+ return {schema: 'PASS', honesty: 'PASS', affiliate: 'PASS', interface: 'PASS'};
+}
+if (process.argv[1] && import.meta.url === pathToFileURL(process.argv[1]).href) {
+ try {
+  const options = {}, keys = {'--snapshot': 'snapshotFile', '--routes': 'routesFile', '--html': 'htmlFile', '--input': 'inputFile'};
+  const args = process.argv.slice(2);
+  for (let i = 0; i < args.length; i++) {
+   const key = keys[args[i]], value = args[++i];
+   if (!key || !value || value.startsWith('--')) throw Error('SNAPSHOT_ARGUMENT_INVALID');
+   options[key] = value;
+  }
+  console.log(await runSnapshotGate(options));
+ } catch (error) { console.error(error.message.startsWith('SNAPSHOT_') ? error.message : 'SNAPSHOT_GATE_FAILED'); process.exitCode = 1; }
+}
