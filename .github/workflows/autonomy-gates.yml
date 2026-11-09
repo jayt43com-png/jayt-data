@@ -5,14 +5,15 @@ on:
     - cron: '7,37 * * * *'
   workflow_dispatch:
   pull_request:
-    paths: ['scripts/*codex*', 'scripts/so-y-tuong-kiem.cjs', 'scripts/vong-thiet-ke.cjs', 'lib/autonomy-input.cjs', 'tests/autonomy-gates.test.cjs', '.github/workflows/autonomy-gates.yml']
+    paths: ['scripts/*codex*', 'scripts/*autonomy*', 'scripts/so-y-tuong-kiem.cjs', 'scripts/vong-thiet-ke.cjs', 'lib/autonomy-input.cjs', 'tests/autonomy*.test.cjs', '.github/workflows/autonomy-gates.yml']
   push:
     branches: [main]
-    paths: ['scripts/*codex*', 'scripts/so-y-tuong-kiem.cjs', 'scripts/vong-thiet-ke.cjs', 'lib/autonomy-input.cjs', 'tests/autonomy-gates.test.cjs', '.github/workflows/autonomy-gates.yml']
+    paths: ['scripts/*codex*', 'scripts/*autonomy*', 'scripts/so-y-tuong-kiem.cjs', 'scripts/vong-thiet-ke.cjs', 'lib/autonomy-input.cjs', 'tests/autonomy*.test.cjs', '.github/workflows/autonomy-gates.yml']
 
 permissions:
   contents: read
   actions: read
+  issues: read
 
 # A second monitor must not allocate the same READY work while workers are running.
 concurrency:
@@ -30,7 +31,7 @@ jobs:
       - uses: actions/setup-node@v4
         with:
           node-version: '24'
-      - run: node --test tests/autonomy-gates.test.cjs
+      - run: node --test tests/autonomy-gates.test.cjs tests/autonomy-producer.test.cjs
       - name: Lint this workflow
         run: |
           node --input-type=module - <<'NODE'
@@ -40,9 +41,89 @@ jobs:
           if (errors.length) { console.error(errors.join('\n')); process.exitCode = 1; }
           NODE
 
-  plan:
+  sources:
     needs: tests
-    if: github.event_name == 'schedule' || github.event_name == 'workflow_dispatch'
+    if: (github.event_name == 'schedule' || github.event_name == 'workflow_dispatch') && github.ref == format('refs/heads/{0}', github.event.repository.default_branch)
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    outputs:
+      accounts: ${{ steps.registry.outputs.accounts }}
+      hasAccounts: ${{ steps.registry.outputs.hasAccounts }}
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '24'
+      - name: Read repository issues and configured account identities
+        id: registry
+        env:
+          GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+          CODEX_ACCOUNTS: ${{ vars.CODEX_ACCOUNTS }}
+        run: |
+          mkdir -p state/autonomy-source
+          gh api --paginate --slurp "repos/$GITHUB_REPOSITORY/issues?state=all&per_page=100" > state/autonomy-source/issues.json
+          node scripts/produce-autonomy-inputs.cjs --registry --out state/autonomy-source/accounts.json
+          node - <<'NODE'
+          const fs = require('node:fs');
+          const accounts = JSON.parse(fs.readFileSync('state/autonomy-source/accounts.json'));
+          fs.appendFileSync(process.env.GITHUB_OUTPUT, 'accounts=' + JSON.stringify(accounts) + '\nhasAccounts=' + Boolean(accounts.length) + '\n');
+          NODE
+      - uses: actions/upload-artifact@v4
+        with:
+          name: autonomy-source
+          path: state/autonomy-source/
+          retention-days: 7
+
+  quota:
+    needs: sources
+    if: needs.sources.outputs.hasAccounts == 'true'
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    environment: ${{ matrix.environment }}
+    strategy:
+      fail-fast: false
+      matrix:
+        include: ${{ fromJSON(needs.sources.outputs.accounts) }}
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '24'
+      - name: Authenticate and measure provider quota for this account
+        env:
+          CODEX_VERSION: ${{ vars.CODEX_CLI_VERSION }}
+          CODEX_API_KEY: ${{ secrets.CODEX_API_KEY }}
+          CODEX_AUTH_JSON: ${{ secrets.CODEX_AUTH_JSON }}
+          ACCOUNT_CONFIG: ${{ toJSON(matrix) }}
+        run: |
+          [[ "$CODEX_VERSION" =~ ^[0-9]+\.[0-9]+\.[0-9]+$ ]]
+          test -n "$CODEX_AUTH_JSON$CODEX_API_KEY"
+          npm install --global "@openai/codex@$CODEX_VERSION"
+          if [ -n "$CODEX_AUTH_JSON" ]; then
+            node - <<'NODE'
+          const fs = require('node:fs'), path = require('node:path'), os = require('node:os');
+          const auth = JSON.parse(process.env.CODEX_AUTH_JSON);
+          const dir = path.join(os.homedir(), '.codex');
+          fs.mkdirSync(dir, {recursive: true, mode: 0o700});
+          fs.writeFileSync(path.join(dir, 'auth.json'), JSON.stringify(auth), {mode: 0o600});
+          NODE
+          else
+            printf '%s' "$CODEX_API_KEY" | codex login --with-api-key
+          fi
+          node scripts/produce-autonomy-inputs.cjs --quota --out state/quota/account.json
+      - uses: actions/upload-artifact@v4
+        with:
+          name: autonomy-quota-${{ matrix.id }}
+          path: state/quota/account.json
+          retention-days: 1
+
+  plan:
+    needs: [tests, sources, quota]
+    if: always() && needs.sources.result == 'success' && !cancelled()
     runs-on: ubuntu-latest
     timeout-minutes: 5
     outputs:
@@ -55,28 +136,23 @@ jobs:
       - uses: actions/setup-node@v4
         with:
           node-version: '24'
-      - name: Read machine inputs (never substitute fixtures)
-        env:
-          GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
-          DEFAULT_BRANCH: ${{ github.event.repository.default_branch }}
-        run: |
-          # Resolve the newest producer on every tick; never pin an old quota run.
-          candidates=$(gh api --paginate --slurp "repos/$GITHUB_REPOSITORY/actions/artifacts?per_page=100" \
-            --jq '[.[].artifacts[] | select(.name == "autonomy-inputs" and .expired == false)] | sort_by(.created_at) | reverse | .[].workflow_run.id')
-          INPUT_RUN=''
-          while read -r candidate; do
-            [[ "$candidate" =~ ^[0-9]+$ ]] || continue
-            metadata=$(gh api "repos/$GITHUB_REPOSITORY/actions/runs/$candidate")
-            if jq -e --arg branch "$DEFAULT_BRANCH" '.head_branch == $branch and .conclusion == "success" and (.event == "schedule" or .event == "workflow_dispatch" or .event == "push")' <<< "$metadata" > /dev/null; then
-              INPUT_RUN="$candidate"
-              break
-            fi
-          done <<< "$candidates"
-          if [ -z "$INPUT_RUN" ]; then
-            echo '::error::MISSING_AUTONOMY_PRODUCER: chưa có artifact autonomy-inputs từ nguồn máy sinh đáng tin cậy.'
-            exit 1
-          fi
-          gh run download "$INPUT_RUN" --name autonomy-inputs --dir state/autonomy
+      - uses: actions/download-artifact@v4
+        with:
+          name: autonomy-source
+          path: state/autonomy-source
+      - uses: actions/download-artifact@v4
+        if: needs.sources.outputs.hasAccounts == 'true'
+        continue-on-error: true
+        with:
+          pattern: autonomy-quota-*
+          path: state/autonomy-quota
+      - name: Produce machine inputs for this tick (never substitute fixtures)
+        run: node scripts/produce-autonomy-inputs.cjs --issues state/autonomy-source/issues.json --accounts state/autonomy-source/accounts.json --quotas state/autonomy-quota --out state/autonomy
+      - uses: actions/upload-artifact@v4
+        with:
+          name: autonomy-inputs
+          path: state/autonomy/
+          retention-days: 7
       - name: Enforce ideas, briefs and snapshot evidence
         id: ideas
         continue-on-error: true

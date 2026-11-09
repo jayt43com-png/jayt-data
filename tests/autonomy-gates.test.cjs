@@ -272,7 +272,8 @@ test('ledger/Q10 gaps do not stop valid READY tasks; each invalid brief is withh
  for (const id of ['ideas', 'q10']) assert.match(workflow, new RegExp('id: ' + id + '\\s+continue-on-error: true'));
  assert.match(workflow, /if: always\(\) && needs\.plan\.outputs\.hasAssignments == 'true'/);
  assert.ok(!workflow.includes('AUTONOMY_INPUT_RUN_ID'));
- assert.match(workflow, /MISSING_AUTONOMY_PRODUCER/);
+ assert.match(workflow, /name: autonomy-inputs/);
+ assert.match(workflow, /node scripts\/produce-autonomy-inputs\.cjs --issues/);
 });
 
 test('finished workers free parallel slots; old quota cannot be spent again before refresh', () => {
