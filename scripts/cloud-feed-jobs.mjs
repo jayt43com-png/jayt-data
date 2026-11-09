@@ -139,13 +139,30 @@ export function mergeSnapshotFeeds(base, previous, staged, jobs, {now = Date.now
   bookCurated: value => typeof value === 'object', bookBlurbs: value => typeof value === 'object',
   venues: value => recordSource(value) || list(value.venues), quickPicks: recordSource,
   saleCalendar: value => list(value.records) && list(value.studio?.events),
-  couponInput: value => (list(value.snapshots) || Boolean(value.accessTrade) || typeof value.lazAffiliateCsv === 'string') && couponSource(value),
   couponSnapshot: value => Array.isArray(value.data) && couponSource({snapshots: [value]})
  })) input[key] = take(input[key], base[key], value => {
   if (!valid(value)) return false;
   buildSnapshot({[key]: value}, {now, allowFixtures: true});
   return true;
  });
+ // Refresh each captured source independently, retaining captures absent from
+ // the inbox (including the last successful cloud job) or rejected this run.
+ const sourceKey = capture => JSON.stringify([capture.endpoint, capture.merchant ?? null, capture.merchant_id ?? null]);
+ if (!failed(base.couponInput)) {
+  const fresh = base.couponInput, old = input.couponInput ?? {};
+  const captures = [...(old.snapshots ?? (old.accessTrade ? [old.accessTrade] : []))];
+  for (const capture of list(fresh.snapshots) ? fresh.snapshots : fresh.accessTrade ? [fresh.accessTrade] : []) {
+   const accepted = take(undefined, capture, value => couponSource({snapshots: [value]}));
+   if (!accepted) continue;
+   const index = captures.findIndex(value => sourceKey(value) === sourceKey(accepted));
+   if (index < 0) captures.push(accepted);
+   else if (!(Date.parse(captures[index].observed_at) > Date.parse(accepted.observed_at))) captures[index] = accepted;
+  }
+  input.couponInput = {...old, ...structuredClone(fresh), snapshots: captures};
+  input.couponInput.lazAffiliateCsv = take({lazAffiliateCsv: old.lazAffiliateCsv}, {lazAffiliateCsv: fresh.lazAffiliateCsv},
+   value => typeof value.lazAffiliateCsv === 'string' && couponSource(value)).lazAffiliateCsv;
+  delete input.couponInput.accessTrade;
+ }
  for (const [key, fields] of Object.entries({feeds: ['records', 'partnerRecords', 'coupons', 'venueSources'],
   entertainment: ['films', 'events', 'cinemaBlock']})) {
   input[key] ??= {};
@@ -193,7 +210,6 @@ export function mergeSnapshotFeeds(base, previous, staged, jobs, {now = Date.now
   const multi = input.couponInput ?? {};
   const captures = [...(multi.snapshots ?? (multi.accessTrade ? [multi.accessTrade] : [])),
    ...(input.couponSnapshot ? [input.couponSnapshot] : [])];
-  const sourceKey = capture => JSON.stringify([capture.endpoint, capture.merchant ?? null, capture.merchant_id ?? null]);
   input.couponInput = {...multi, snapshots: captures.filter(capture => sourceKey(capture) !== sourceKey(fresh)).concat(fresh)};
   delete input.couponInput.accessTrade;
   delete input.couponSnapshot;
