@@ -16,6 +16,9 @@ import {mergeSnapshotFeeds} from '../scripts/cloud-feed-jobs.mjs';
 import worker from '../src/index.js';
 
 async function database(sample) {
+ const entries = new Map();
+ sample.linkCache = {entries, async match(key) { return entries.get(key)?.clone(); },
+  async put(key, response) { entries.set(key, response.clone()); }};
  const sql = new DatabaseSync(':memory:');
  sql.exec(SNAPSHOT_TABLE);
  sql.exec(await readFile(new URL('../migrations/0278_resolver_links.sql', import.meta.url), 'utf8'));
@@ -23,11 +26,11 @@ async function database(sample) {
  return {sql, prepare(query) {
   let params = []; const statement = sql.prepare(query);
   return {bind(...args) { params = args; return this; }, async first() { return statement.get(...params) ?? null; },
-   async run() { statement.run(...params); return {success: true}; }};
+   async run() { throw Error('CUSTOMER_D1_WRITE_FORBIDDEN'); }};
  }};
 }
 const request = value => new Request('https://jayt.local/studio-api/resolve?url=' + encodeURIComponent(value));
-const options = sample => ({now, fetchImpl: sample.fetchImpl, fixtureOnly: true});
+const options = sample => ({now, fetchImpl: sample.fetchImpl, fixtureOnly: true, linkCache: sample.linkCache});
 
 // Synthetic HOST-shaped evidence is confined to this test's in-memory database.
 function hostSample() {
@@ -55,7 +58,7 @@ test('off-shelf live coupons keep their private registry and every returned coup
   try {
    db.sql.prepare(SNAPSHOT_WRITE).run(new Date(now).toISOString(), JSON.stringify(payload));
    for (const [platform, url] of Object.entries(sample.products)) {
-    const response = await resolverFetch(request(url), {JAYT_DATA_DB: db}, {now, fetchImpl: sample.fetchImpl});
+    const response = await resolverFetch(request(url), {JAYT_DATA_DB: db}, {...options(sample), fixtureOnly: false});
     assert.equal(response.status, 200, platform);
     const result = await response.json(), selected = [result.primaryCoupon, ...result.backupCoupons];
     assert.equal(selected.length, 3, platform);
@@ -96,6 +99,39 @@ test('unknown price uses verified conditions without assuming a different basket
  const priced = selectResolverCoupons({...product, observedPrice: 100000}, {coupons: rows, links: sample.bundle.links, ...options(sample)});
  assert.equal(priced[0].id, rows[1].id);
  assert.equal(priced[0].discountVnd, 20000);
+});
+
+test('unknown price ranks fixed savings at the same threshold independently of IDs and input order', () => {
+ const sample = resolverSample();
+ for (const [platform, url] of Object.entries(sample.products)) {
+  const rows = sample.bundle.coupons.filter(row => row.platform === platform);
+  // IDs favor the weakest offer, while the feed arrives in a different order.
+  for (let i = 0; i < rows.length; i++) rows[i].classification.discount_value = (i + 1) * 10000;
+  const select = coupons => selectResolverCoupons(identifyProduct(url), {coupons, links: sample.bundle.links, ...options(sample)});
+  const expected = [rows[2].id, rows[1].id, rows[0].id];
+  for (const input of [rows, [...rows].reverse(), [rows[1], rows[2], rows[0]]]) {
+   const ranked = select(input);
+   assert.deepEqual(ranked.map(row => row.id), expected, platform);
+   assert.ok(ranked.every(row => row.conditional && row.discountVnd === null && row.rankingBasis === 'CONDITIONS_ONLY'));
+   assert.ok(ranked.every(row => !Object.hasOwn(row, 'rankValue')));
+  }
+  // A larger headline discount can be weaker after its cap.
+  rows[2].classification.max_value = 5000;
+  assert.deepEqual(select(rows).map(row => row.id), [rows[1].id, rows[0].id, rows[2].id]);
+  // A lower threshold still wins; no basket amount is assumed.
+  rows[2].classification.minimum_spend = 0;
+  assert.equal(select(rows)[0].id, rows[2].id);
+ }
+});
+
+test('unknown price leaves incomparable percentages stable while ordering fixed savings', () => {
+ const sample = resolverSample(), rows = sample.bundle.coupons.filter(row => row.platform === 'shopee');
+ rows[0].classification.discount_value = 10000;
+ rows[1].classification = {...rows[1].classification, kind: 'PERCENT', discount_value: null, discount_percentage: 50, max_value: 100000};
+ rows[2].classification.discount_value = 30000;
+ const ranked = selectResolverCoupons(identifyProduct(sample.products.shopee), {coupons: rows, links: sample.bundle.links, ...options(sample)});
+ assert.deepEqual(ranked.map(row => row.id), [rows[2].id, rows[1].id, rows[0].id]);
+ assert.ok(ranked.every(row => row.discountVnd === null));
 });
 
 test('cloud refresh retains and provisions real issued-source configuration without minting defaults', () => {
@@ -169,11 +205,12 @@ test('25 links / five platforms: tracked /go, one primary and two backups within
    assert.ok(!JSON.stringify(result).includes('https:'));
    const go = await resolverFetch(new Request('https://jayt.local' + result.goPath), {JAYT_DATA_DB: db}, options(sample));
    assert.equal(go.status, 302);
-   const stored = JSON.parse(db.sql.prepare('SELECT payload FROM resolver_links WHERE id = ?').get(result.goPath.slice('/go/resolve-'.length)).payload);
+   const stored = (await (await sample.linkCache.match('https://jayt.local/_resolver/' + result.goPath.slice('/go/resolve-'.length))).json()).entry;
    assert.equal(go.headers.get('Location'), stored.aff_link);
    assert.ok(redirectResultPass(stored.redirect_report.results[0], row.platform));
   }
   assert.equal(sample.calls.some(call => call.options.redirect !== 'manual' || call.options.credentials !== 'omit'), false);
+  assert.equal(db.sql.prepare('SELECT COUNT(*) n FROM resolver_links').get().n, 0);
  } finally { db.sql.close(); }
 });
 
@@ -354,7 +391,7 @@ test('outside-catalog destinations require their own issuance authority on every
 test('fixtures cannot escape to production; missing issued templates do not mint links', async () => {
  const sample = resolverSample(), db = await database(sample);
  try {
-  assert.equal((await resolverFetch(request(sample.products.tiki), {JAYT_DATA_DB: db}, {now, fetchImpl: sample.fetchImpl})).status, 503);
+  assert.equal((await resolverFetch(request(sample.products.tiki), {JAYT_DATA_DB: db}, {...options(sample), fixtureOnly: false})).status, 503);
   sample.bundle.templates = {};
   await assert.rejects(resolveProduct(sample.products.tiki, {bundle: sample.bundle, ...options(sample)}), /MISSING_LINK_TEMPLATE/);
  } finally { db.sql.close(); }
@@ -380,8 +417,45 @@ test('links expire and tampered ownership never redirects', async () => {
   const result = await (await resolverFetch(request(sample.products.tiki), {JAYT_DATA_DB: db}, options(sample))).json();
   const go = new Request('https://jayt.local' + result.goPath);
   assert.equal((await resolverFetch(go, {JAYT_DATA_DB: db}, {...options(sample), now: now + 3600001})).status, 410);
-  db.sql.exec("UPDATE resolver_links SET payload = json_set(payload, '$.aff_link', 'https://evil.test')");
+  const key = 'https://jayt.local/_resolver/' + result.goPath.slice('/go/resolve-'.length);
+  const binding = await (await sample.linkCache.match(key)).json();
+  binding.entry.aff_link = 'https://evil.test';
+  await sample.linkCache.put(key, new Response(JSON.stringify(binding)));
   assert.equal((await resolverFetch(go, {JAYT_DATA_DB: db}, options(sample))).status, 410);
+ } finally { db.sql.close(); }
+});
+
+test('cached GET/HEAD need zero D1 reads; evicted links retain legacy read-only support', async () => {
+ const sample = resolverSample(), db = await database(sample);
+ try {
+  const result = await (await resolverFetch(request(sample.products.tiki), {JAYT_DATA_DB: db}, options(sample))).json();
+  const key = 'https://jayt.local/_resolver/' + result.goPath.slice('/go/resolve-'.length);
+  const binding = await (await sample.linkCache.match(key)).json();
+  const readForbidden = {prepare() { throw Error('D1_READ_FORBIDDEN'); }};
+  for (const method of ['GET', 'HEAD']) {
+   const response = await resolverFetch(new Request('https://jayt.local' + result.goPath, {method}),
+    {JAYT_DATA_DB: readForbidden}, options(sample));
+   assert.equal(response.status, 302);
+   assert.equal(response.headers.get('Location'), binding.entry.aff_link);
+   assert.equal(await response.text(), '');
+  }
+  sample.linkCache.entries.clear();
+  const go = new Request('https://jayt.local' + result.goPath);
+  assert.equal((await resolverFetch(go, {JAYT_DATA_DB: db}, options(sample))).status, 410);
+  // Simulate a link issued by the previous deployment, not a customer-path write.
+  db.sql.prepare('INSERT INTO resolver_links VALUES (?, ?, ?)').run(result.goPath.slice('/go/resolve-'.length),
+   binding.expiresAt, JSON.stringify(binding.entry));
+  assert.equal((await resolverFetch(go, {JAYT_DATA_DB: db}, options(sample))).status, 302);
+ } finally { db.sql.close(); }
+});
+
+test('missing edge cache never fetches or writes a new binding', async () => {
+ const sample = resolverSample(), db = await database(sample);
+ try {
+  const response = await resolverFetch(request(sample.products.tiki), {JAYT_DATA_DB: db}, {...options(sample), linkCache: null});
+  assert.equal(response.status, 503);
+  assert.equal(sample.calls.length, 0);
+  assert.equal(db.sql.prepare('SELECT COUNT(*) n FROM resolver_links').get().n, 0);
  } finally { db.sql.close(); }
 });
 

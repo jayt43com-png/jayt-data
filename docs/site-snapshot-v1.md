@@ -211,7 +211,9 @@ Registry của resolver giữ riêng các link đã kiểm, kể cả mã không
 `/go/snapshot-…` cho mã này kiểm lại thời gian nguồn (dưới 72 giờ), hạn mã, hàng chờ
 kiểm lại và bằng chứng affiliate lúc bấm. Không đưa registry hoặc URL nguồn thô vào
 snapshot công khai. Khi không có giá, `rankingBasis: CONDITIONS_ONLY` ưu tiên mức
-đơn tối thiểu thấp hơn rồi id ổn định; không so mức giảm trên các giỏ tự giả định.
+đơn tối thiểu thấp hơn; các mã giảm tiền cùng ngưỡng được xếp theo mức giảm sau
+giới hạn giảm, rồi id ổn định. Mã phần trăm giữ thứ tự ổn định khi chưa biết giá;
+không so mức giảm trên các giỏ tự giả định.
 Khi có giá đã kiểm, `rankingBasis: VERIFIED_PRICE` xếp theo số tiền giảm thực tế.
 
 GitHub Actions có thể nhận cấu hình cấp link từ biến kho `JAYT_RESOLVER_SOURCES`
