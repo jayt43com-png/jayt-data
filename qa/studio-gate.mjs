@@ -69,6 +69,7 @@ export function observeVitals() {
 }
 
 // The project requires 44px, stricter than the WCAG 2.2 AA 24px minimum.
+// Focusability alone (tabindex) does not make an element a touch action.
 export function smallTargets(touchPx) {
  const selector = element => {
   if (element.id) return '#' + CSS.escape(element.id);
@@ -79,7 +80,7 @@ export function smallTargets(touchPx) {
   }
   return parts.join(' > ');
  };
- return [...document.querySelectorAll('a[href],button,input:not([type="hidden"]),select,textarea,[role="button"],[role="link"],[tabindex]')]
+ return [...document.querySelectorAll('a[href],button,input:not([type="hidden"]),select,textarea,[role="button"],[role="link"]')]
   .filter(element => !element.disabled && !element.closest('[inert]') && element.getAttribute('aria-disabled') !== 'true')
   .flatMap(element => {
    const rect = element.getBoundingClientRect(), style = getComputedStyle(element);

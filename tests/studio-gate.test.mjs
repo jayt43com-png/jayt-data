@@ -2,7 +2,7 @@ import test from 'node:test';
 import assert from 'node:assert/strict';
 import {readFile} from 'node:fs/promises';
 import {runInNewContext} from 'node:vm';
-import {assessPage, auditPage, observeVitals, pageUrls, runGate, printReport, validateConfig} from '../qa/studio-gate.mjs';
+import {assessPage, auditPage, smallTargets, observeVitals, pageUrls, runGate, printReport, validateConfig} from '../qa/studio-gate.mjs';
 import {main} from '../qa/smoke.mjs';
 import {lintWorkflow} from '../scripts/lint-workflows.mjs';
 
@@ -132,4 +132,36 @@ test('vitals use the largest CLS session, ignore user input and retain latest LC
  assert.equal(window.__jaytVitals.shifts.length, 4);
  assert.equal(window.__jaytVitals.lcpMs, 1700);
  assert.equal(window.__jaytVitals.lcpElement, '#hero');
+});
+
+test('touch gate ignores focus-only headings but still blocks small touch actions', () => {
+ const element = (id, selectors, attributes = {}, width = 44, height = 30) => ({
+  id, selectors, outerHTML: '<' + id + '>',
+  getAttribute: name => attributes[name] ?? null,
+  closest: () => null,
+  getBoundingClientRect: () => ({width, height})
+ });
+ const elements = [
+  element('heading', ['[tabindex]'], {tabindex: '-1'}),
+  element('focus-region', ['[tabindex]'], {tabindex: '0'}),
+  element('button', ['button', '[tabindex]'], {tabindex: '-1'}),
+  element('link', ['a[href]', '[tabindex]'], {tabindex: '-1'}),
+  element('custom-button', ['[role="button"]']),
+  element('custom-link', ['[role="link"]']),
+  element('input', ['input:not([type="hidden"])']),
+  element('select', ['select']),
+  element('textarea', ['textarea']),
+  element('large-button', ['button'], {}, 44, 44)
+ ];
+ const issues = runInNewContext('(' + smallTargets.toString() + ')(44)', {
+  document: {querySelectorAll: selector => elements.filter(element =>
+   element.selectors.some(value => selector.split(',').includes(value)))},
+  CSS: {escape: value => value},
+  getComputedStyle: () => ({visibility: 'visible', display: 'block'})
+ });
+ assert.deepEqual(Array.from(issues, issue => issue.target), [
+  '#button', '#link', '#custom-button', '#custom-link', '#input', '#select', '#textarea'
+ ]);
+ assert.equal(assessPage({...pass, issues: []}, config).status, 'PASS');
+ assert.equal(assessPage({...pass, issues: Array.from(issues)}, config, true).status, 'FAIL');
 });
