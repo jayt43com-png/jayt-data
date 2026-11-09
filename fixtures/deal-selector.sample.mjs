@@ -13,7 +13,7 @@ export async function dealSelectorSample() {
    const observedAt = new Date(now - (index + 1) * 3600000).toISOString();
    const source = seed.product_url || new URL(seed.aff_link).searchParams.get('url');
    const salePrice = 100000 + index * 1000, listingPrice = 200000;
-   return {...structuredClone(seed), id: `TESTONLY-${platform}-${index}`, name: 'Món mẫu kiểm thử',
+   return {...structuredClone(seed), id: `TESTONLY-${platform}-${index}`, name: `Món mẫu kiểm thử ${platform}${index}`,
     fixtureOnly: true, observed_at: observedAt, observedAt, source_updated_at: observedAt, sourceUpdatedAt: null,
     observedPrice: salePrice, salePrice, listingPrice,
     priceSource: {provider: 'TEST_API', source_url: source, observed_at: observedAt, source_updated_at: observedAt},

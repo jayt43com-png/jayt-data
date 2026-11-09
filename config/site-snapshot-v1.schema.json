@@ -9,12 +9,52 @@
   "generatedAt": {"type": "string", "format": "date-time"},
   "fixtureOnly": {"type": "boolean"},
   "assistantCombos": {"type": "object"},
+  "swipeDecks": {"$ref": "#/$defs/swipeDecks"},
   "copy": {"$ref": "#/$defs/copy"},
   "bestCouponByBasket": {"type":"object","additionalProperties":false,"required":["100000","300000","500000","1000000"],"properties":{"100000":{"type":"object","additionalProperties":false,"required":["shopee","tiktokshop","lazada","tiki","cellphones"],"properties":{"shopee":{"$ref":"#/$defs/basketCoupon"},"tiktokshop":{"$ref":"#/$defs/basketCoupon"},"lazada":{"$ref":"#/$defs/basketCoupon"},"tiki":{"$ref":"#/$defs/basketCoupon"},"cellphones":{"$ref":"#/$defs/basketCoupon"}}},"300000":{"type":"object","additionalProperties":false,"required":["shopee","tiktokshop","lazada","tiki","cellphones"],"properties":{"shopee":{"$ref":"#/$defs/basketCoupon"},"tiktokshop":{"$ref":"#/$defs/basketCoupon"},"lazada":{"$ref":"#/$defs/basketCoupon"},"tiki":{"$ref":"#/$defs/basketCoupon"},"cellphones":{"$ref":"#/$defs/basketCoupon"}}},"500000":{"type":"object","additionalProperties":false,"required":["shopee","tiktokshop","lazada","tiki","cellphones"],"properties":{"shopee":{"$ref":"#/$defs/basketCoupon"},"tiktokshop":{"$ref":"#/$defs/basketCoupon"},"lazada":{"$ref":"#/$defs/basketCoupon"},"tiki":{"$ref":"#/$defs/basketCoupon"},"cellphones":{"$ref":"#/$defs/basketCoupon"}}},"1000000":{"type":"object","additionalProperties":false,"required":["shopee","tiktokshop","lazada","tiki","cellphones"],"properties":{"shopee":{"$ref":"#/$defs/basketCoupon"},"tiktokshop":{"$ref":"#/$defs/basketCoupon"},"lazada":{"$ref":"#/$defs/basketCoupon"},"tiki":{"$ref":"#/$defs/basketCoupon"},"cellphones":{"$ref":"#/$defs/basketCoupon"}}}}},
   "rolling14DayJourney": {"type": "array", "items": {"type": "object"}},
   "shelves": {"type": "array", "minItems": 14, "items": {"$ref": "#/$defs/shelf"}}
  },
  "$defs": {
+  "swipeDecks": {
+   "type": "object", "additionalProperties": false, "required": ["dailyQuickSwipe", "swapCandidates", "headToHeadPairs", "coverage"],
+   "properties": {
+    "dailyQuickSwipe": {"type": "array", "maxItems": 12, "items": {"$ref": "#/$defs/swipeCard"}},
+    "swapCandidates": {"type": "array", "items": {"$ref": "#/$defs/swipeCard"}},
+    "headToHeadPairs": {"type": "array", "items": {"type": "object", "additionalProperties": false,
+     "required": ["id", "groupKey", "budgetVnd", "itemIds"], "properties": {
+      "id": {"$ref": "#/$defs/text"}, "groupKey": {"$ref": "#/$defs/text"},
+      "budgetVnd": {"enum": [100000, 300000, 500000]}, "itemIds": {"type": "array", "minItems": 2, "maxItems": 3, "items": {"$ref": "#/$defs/text"}}
+     }}},
+    "coverage": {"type": "object", "additionalProperties": false, "required": ["status", "missingReasons"], "properties": {
+     "status": {"enum": ["READY", "PARTIAL", "EMPTY"]}, "missingReasons": {"type": "array", "items": {"$ref": "#/$defs/text"}}
+    }}
+   }
+  },
+  "swipeCard": {
+   "type": "object", "additionalProperties": false,
+   "required": ["id", "shelfId", "title", "platform", "groupKey", "kind", "priceVnd", "image", "source", "expiresAt", "goPath", "threeSecondSummary", "bestCouponInline", "swapCandidateIds"],
+   "properties": {
+    "id": {"$ref": "#/$defs/text"}, "shelfId": {"$ref": "#/$defs/text"}, "title": {"$ref": "#/$defs/text"},
+    "platform": {"$ref": "#/$defs/text"}, "groupKey": {"$ref": "#/$defs/text"}, "kind": {"enum": ["product", "venue"]},
+    "venueId": {"$ref": "#/$defs/text"},
+    "priceVnd": {"type": "integer", "minimum": 1}, "image": {"type": "string", "minLength": 1},
+    "source": {"$ref": "#/$defs/source"}, "expiresAt": {"type": "string", "format": "date-time"},
+    "goPath": {"type": "string", "pattern": "^/go/snapshot-[A-Za-z0-9_-]+$"},
+    "threeSecondSummary": {"type": "array", "minItems": 3, "maxItems": 3, "items": {"$ref": "#/$defs/copyEntry"}},
+    "bestCouponInline": {"anyOf": [{"type": "null"}, {"$ref": "#/$defs/inlineCoupon"}]},
+    "swapCandidateIds": {"type": "array", "minItems": 1, "maxItems": 2, "items": {"$ref": "#/$defs/text"}}
+   }
+  },
+  "inlineCoupon": {
+   "type": "object", "additionalProperties": false,
+   "required": ["couponId", "code", "discountVnd", "remainingVnd", "terms", "source", "expiresAt"],
+   "properties": {
+    "couponId": {"$ref": "#/$defs/text"}, "code": {"$ref": "#/$defs/text"},
+    "discountVnd": {"type": "integer", "minimum": 1}, "remainingVnd": {"type": "integer", "minimum": 0},
+    "terms": {"$ref": "#/$defs/text"}, "source": {"$ref": "#/$defs/source"}, "expiresAt": {"type": "string", "format": "date-time"}
+   }
+  },
   "basketCoupon": {"type":"object","additionalProperties":false,"required":["couponId","discount_vnd","backupCoupons","paymentPromo","reason"],"properties":{"couponId":{"$ref":"#/$defs/nullableText"},"discount_vnd":{"type":"number","minimum":0},"backupCoupons":{"type":"array","items":{"type":"object","additionalProperties":false,"required":["couponId","discount_vnd"],"properties":{"couponId":{"$ref":"#/$defs/text"},"discount_vnd":{"type":"number","minimum":1}}}},"paymentPromo":{"anyOf":[{"type":"null"},{"type":"object","additionalProperties":false,"required":["couponId","discount_vnd","method"],"properties":{"couponId":{"$ref":"#/$defs/text"},"discount_vnd":{"type":"number","minimum":1},"method":{"type":"string","enum":["VNPAY","MoMo","ZaloPay","MOMO","ZALOPAY"]}}}]},"reason":{"$ref":"#/$defs/text"}}},
   "copy": {
    "type": "object", "additionalProperties": false, "required": ["tips", "blockLeads", "generatedAt"],
@@ -70,6 +110,10 @@
     "ratingSource": {"type": "object", "additionalProperties": false, "required": ["checkedAt", "goPath"], "properties": {
      "checkedAt": {"type": "string", "format": "date-time"}, "goPath": {"$ref": "#/$defs/goPath"}}},
     "decision": {"type": ["object", "null"]},
+    "swipeGroup": {"$ref": "#/$defs/text"},
+    "venueId": {"$ref": "#/$defs/text"},
+    "bestCouponInline": {"$ref": "#/$defs/inlineCoupon"},
+     "priceIntegrityBadge": {"type": "string", "pattern": "^(?:Đúng giá đáy 30 ngày|Rẻ hơn trung bình tháng [0-9.]+đ)$"},
     "personalization": {"$ref": "#/$defs/personalization"},
     "freeshipHighlight": {"type": "boolean"},
     "openingHours": {"type": "object", "additionalProperties": false, "required": ["schedule", "checkedAt", "expiresAt"],

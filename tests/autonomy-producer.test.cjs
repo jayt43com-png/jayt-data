@@ -59,6 +59,11 @@ test('only completed closures unlock dependencies, regardless of READY labels or
   assert.deepEqual(plan.waiting, []);
   assert.deepEqual(plan.assignments.map(row => row.itemId), reason === 'completed' ? ['V2-2'] : []);
   assert.deepEqual(plan.blocked, reason === 'completed' ? [] : [{itemId: 'V2-2', errors: ['DEPENDENCY_NOT_DONE']}]);
+  const batch = planDispatch({backlog, accounts: [{id: 'one', status: 'idle', remainingTasks: 2,
+   checkedAt: observedAt, quotaExpiresAt: new Date(now + 3600000).toISOString()}], now});
+  assert.equal(batch.ok, reason === 'completed');
+  assert.deepEqual(batch.batches.flatMap(row => row.tasks.map(task => task.id)), reason === 'completed' ? ['V2-2'] : []);
+  assert.equal(batch.reason, reason === 'completed' ? null : 'DEPENDENCY_NOT_DONE');
  }
  const reopened = produceInputs([issue('V2-1', brief, {state_reason: 'completed'})], now);
  assert.equal(reopened.backlog[0].status, 'READY', 'open issue must not inherit an old completion reason');
