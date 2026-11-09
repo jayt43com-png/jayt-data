@@ -56,7 +56,7 @@ export function redirectHttp(fetchImpl) {
      }
     } finally { await reader.cancel(); }
     const html = Buffer.concat(chunks).toString('utf8');
-    result.page_check = /captcha|access denied|verify you are human|<title[^>]*>[^<]*(?:login|đăng nhập)/i.test(html) ? 'BLOCKED_OR_LOGIN' : 'URL_REACHED';
+    result.page_check = /cf-chl-|captcha|access denied|verify you are human|sign in to continue|log in to continue|đăng nhập để tiếp tục|<title[^>]*>[^<]*(?:login|đăng nhập)/i.test(html) ? 'BLOCKED_OR_LOGIN' : 'URL_REACHED';
    }
   }
   await response.body?.cancel().catch(() => {});
@@ -75,7 +75,8 @@ export async function runCloudJobs(handlers, {root = ROOT, now = Date.now()} = {
   let result;
   try { result = await handlers[job](); }
   catch { result = {status: 'HELD', reason: 'CLOUD_JOB_FAILED'}; }
-  const failed = !['PUBLISHED', 'SNAPSHOT_WRITTEN', 'READY_OFFLINE'].includes(result?.status);
+  const missingVenueSource = job === 'venue-source' && result?.status === 'NEEDS_DATA' && result.reason === 'VENUE_SOURCE_MISSING';
+  const failed = !missingVenueSource && !['PUBLISHED', 'SNAPSHOT_WRITTEN', 'READY_OFFLINE'].includes(result?.status);
   const consecutiveFailures = failed ? (previous?.jobs?.[job]?.consecutiveFailures ?? 0) + 1 : 0;
   // Persist only fixed status/counters in logs; never raw exceptions, tokens or API bodies.
   jobs[job] = {status: failed ? 'HELD' : result.status, consecutiveFailures, failed};
@@ -127,7 +128,7 @@ export async function runLive({env = process.env, fetchImpl = globalThis.fetch, 
    'deal-tiki': () => runDealJob({execute: true, domain: 'tiki.vn', envFile}, deps('deal-tiki')),
    'deal-cellphones': () => runDealJob({execute: true, domain: 'cellphones.com.vn', envFile}, deps('deal-cellphones')),
    'price-job': async () => {
-    const spids = await query('SELECT DISTINCT spid FROM prices WHERE status = ? LIMIT 5000', ['PUBLISHED']);
+    const spids = await query('SELECT DISTINCT spid FROM tiki_products WHERE enabled = ? LIMIT 5000', [1]);
     const spidsFile = join(privateDir, 'spids.json');
     await save(spidsFile, spids.results.map(row => row.spid));
     return runFeedJob({execute: true, spidsFile}, deps('price-job'));
@@ -141,12 +142,12 @@ export async function runLive({env = process.env, fetchImpl = globalThis.fetch, 
     const couponPublished = (await optional(join(root, 'results', 'coupon-shopee.json')))?.status === 'PUBLISHED';
     const result = selectDeals({records: selected, coupons: couponPublished ? coupons : []});
     await save(join(root, 'deal-ranking.json'), result);
-    return {status: selected.length && result.honestyGate.status === 'PASS' ? 'READY_OFFLINE' : 'NEEDS_DATA',
+    return {status: result.ranking.length > 0 && result.honestyGate.status === 'PASS' ? 'READY_OFFLINE' : 'NEEDS_DATA',
      publication: 'HELD_REDIRECT_AND_WEB_INTEGRATION_REQUIRED', honestyGate: result.honestyGate, metrics: result.metrics};
    },
    'venue-source': async () => {
     const input = await optional('state/inbox/venue-source.json');
-    if (!input || input.fixtureOnly === true) return {status: 'NEEDS_DATA', publication: 'HELD', writes: 0};
+    if (!input || input.fixtureOnly === true) return {status: 'NEEDS_DATA', reason: 'VENUE_SOURCE_MISSING', publication: 'HELD', writes: 0};
     const result = await fetchVenueSources(input, {http: fetchImpl});
     return {...result, status: result.truthGuard.status === 'PASS' && result.honestyGate.status === 'PASS' ? 'READY_OFFLINE' : 'NEEDS_DATA'};
    }

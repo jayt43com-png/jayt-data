@@ -45,10 +45,14 @@ test('HTML challenge and non-HTML responses are held rather than counted as arri
  const input = {records: [{product_url: 'https://cellphones.com.vn/fixture.html',
   aff_link: 'https://go.isclix.com/deep_link/' + publisherId + '/6259155740535091857?url=https%3A%2F%2Fcellphones.com.vn%2Ffixture.html', observed_at: observedAt}],
   guard: {status: 'AVAILABLE'}, total_rows: 1};
- for (const contentType of ['application/json', 'text/html']) {
+ for (const [contentType, body] of [
+  ['application/json', '{}'], ...['captcha', 'cf-chl-', 'verify you are human', 'access denied',
+   'sign in to continue', 'log in to continue', 'đăng nhập để tiếp tục', '<title>login</title>',
+   '<title>đăng nhập</title>'].map(body => ['text/html', body])
+ ]) {
   const transport = async url => new URL(url).hostname === 'go.isclix.com'
    ? new Response(null, {status: 302, headers: {location: 'https://cellphones.com.vn/fixture.html?af_siteid=' + publisherId}})
-   : new Response('captcha', {headers: {'content-type': contentType}});
+   : new Response(body, {headers: {'content-type': contentType}});
   await assert.rejects(publicationGate(input, {http: redirectHttp(transport), now}), /REDIRECT_HELD/);
  }
 });
@@ -107,6 +111,77 @@ test('restart restores failure streak, second failure creates outbox, success re
  assert.ok(!(await readFile(join(root, 'jobs.log'), 'utf8')).includes('fixture secret'));
 }));
 
+test('known missing venue source resets failure streak without hiding real venue errors', async () => workspace(async root => {
+ let venue = {status: 'HELD'};
+ const handlers = Object.fromEntries(CLOUD_JOBS.map(job => [job, async () => job === 'venue-source' ? venue : {status: 'READY_OFFLINE'}]));
+ await runCloudJobs(handlers, {root, now});
+ venue = {status: 'NEEDS_DATA', reason: 'VENUE_SOURCE_MISSING', publication: 'HELD', writes: 0};
+ for (let i = 0; i < 2; i++) {
+  const result = await runCloudJobs(handlers, {root, now});
+  assert.equal(result.status, 'READY');
+  assert.deepEqual(result.jobs['venue-source'], {status: 'NEEDS_DATA', consecutiveFailures: 0, failed: false});
+  assert.deepEqual(await readdir(join(root, 'outbox')), []);
+ }
+ venue = {status: 'NEEDS_DATA', reason: 'INVALID_SOURCE'};
+ await runCloudJobs(handlers, {root, now});
+ const failed = await runCloudJobs(handlers, {root, now});
+ assert.equal(failed.status, 'HELD');
+ assert.equal(failed.jobs['venue-source'].consecutiveFailures, 2);
+ assert.deepEqual(await readdir(join(root, 'outbox')), ['venue-source.json']);
+}));
+
+test('live price discovery includes new and HELD enabled products and excludes disabled ones', async () => workspace(async root => {
+ const sim = new D1Sim({schema});
+ try {
+  const spidsFile = join(root, 'seed-spids.json');
+  await writeFile(spidsFile, '["202"]');
+  const seeded = await runFeedJob({execute: true, spidsFile,
+   feedFile: new URL('../test/fixtures/price-feed.csv', import.meta.url), lastModified: observedAt, previousRows: 6},
+  {env, now: () => now, query: d1Client(env, sim.fetch)});
+  assert.equal(seeded.status, 'PUBLISHED');
+  sim.db.exec("UPDATE prices SET status = 'HELD', reason = 'FIXTURE_REFRESH_FAILED', price_vnd = NULL, listing_price_vnd = NULL");
+  for (const [id, spid, enabled] of [['101', '201', 1], ['102', '202', 1], ['104', '204', 0]]) {
+   sim.db.prepare('INSERT INTO tiki_products (product_id, spid, baseline, enabled) VALUES (?, ?, ?, ?)').run(id, spid, '{}', enabled);
+  }
+  const csv = await readFile(new URL('../test/fixtures/price-feed.csv', import.meta.url), 'utf8');
+  const result = await runLive({root, env: {ACCESSTRADE_API_TOKEN: 'fixture-at', CLOUDFLARE_API_TOKEN: 'fixture-cf', CLOUDFLARE_ACCOUNT_ID: env.CLOUDFLARE_ACCOUNT_ID},
+   fetchImpl: async (url, request) => {
+    const parsed = new URL(url);
+    if (parsed.hostname === 'api.cloudflare.com') return sim.fetch(url, request);
+    if (parsed.hostname === 'datafeed.accesstrade.me') return new Response(csv, {headers: {'last-modified': new Date().toUTCString()}});
+    return new Response('', {status: 403});
+   }});
+  assert.equal(result.jobs['price-job'].status, 'PUBLISHED', await readFile(join(root, 'results/price-job.json'), 'utf8'));
+  assert.deepEqual(sim.db.prepare("SELECT spid, status FROM prices ORDER BY spid").all().map(row => ({...row})),
+   ['201', '202', '203', '206'].map(spid => ({spid, status: 'PUBLISHED'})));
+ } finally { sim.close(); }
+}));
+
+test('live selector with published reference rows and no eligible deals needs data', async () => workspace(async root => {
+ const catalogSchema = await readFile(new URL('../migrations/v2-49-pdp-and-indexes.sql', import.meta.url), 'utf8');
+ const sim = new D1Sim({schema: schema + catalogSchema, limits: {restSingleEnvelope: false}});
+ try {
+  const updated = new Date().toISOString().slice(0, 10).split('-').reverse().join('-');
+  const rows = dealRows(10).map(row => ({...row, discount: row.price, update_time: updated}));
+  const result = await runLive({root, env: {ACCESSTRADE_API_TOKEN: 'fixture-at', CLOUDFLARE_API_TOKEN: 'fixture-cf', CLOUDFLARE_ACCOUNT_ID: env.CLOUDFLARE_ACCOUNT_ID},
+   fetchImpl: async (url, request) => {
+    const parsed = new URL(url);
+    if (parsed.hostname === 'api.cloudflare.com') return sim.fetch(url, request);
+    if (parsed.hostname === 'api.accesstrade.vn' && parsed.searchParams.get('domain') === 'cellphones.com.vn') return new Response(JSON.stringify({data: rows}), {headers: {'content-type': 'application/json'}});
+    if (parsed.hostname === 'go.isclix.com') return new Response(null, {status: 302,
+     headers: {location: parsed.searchParams.get('url') + '?af_siteid=' + publisherId}});
+    if (parsed.hostname === 'cellphones.com.vn') return new Response('<title>Fixture product</title>', {headers: {'content-type': 'text/html'}});
+    return new Response('', {status: 403});
+   }});
+  assert.equal(result.jobs['deal-cellphones'].status, 'PUBLISHED', await readFile(join(root, 'results/deal-cellphones.json'), 'utf8'));
+  const ranking = JSON.parse(await readFile(join(root, 'deal-ranking.json'), 'utf8'));
+  assert.equal(ranking.metrics.inputCount, 10);
+  assert.equal(ranking.ranking.length, 0);
+  assert.equal(result.jobs['deal-selector'].status, 'HELD');
+  assert.equal(JSON.parse(await readFile(join(root, 'results/deal-selector.json'), 'utf8')).status, 'NEEDS_DATA');
+ } finally { sim.close(); }
+}));
+
 test('live wiring on simulated forbidden APIs runs seven jobs, holds safely and never leaks the three secrets', async () => workspace(async root => {
  const fakeEnv = {['ACCESSTRADE_API_TOKEN']: 'offline-at-268', CLOUDFLARE_API_TOKEN: 'offline-cf-268', CLOUDFLARE_ACCOUNT_ID: 'a'.repeat(32)};
  const before = (await readdir('.')).filter(name => name.startsWith('.tmp-cloud-private-'));
@@ -123,10 +198,11 @@ test('live wiring on simulated forbidden APIs runs seven jobs, holds safely and 
  for (let attempt = 1; attempt <= 2; attempt++) {
   const result = await runLive({env: fakeEnv, fetchImpl, root});
   assert.deepEqual(Object.keys(result.jobs), CLOUD_JOBS);
-  assert.ok(Object.values(result.jobs).every(job => job.failed && job.consecutiveFailures === attempt));
+  assert.ok(Object.entries(result.jobs).filter(([name]) => name !== 'venue-source').every(([, job]) => job.failed && job.consecutiveFailures === attempt));
+  assert.deepEqual(result.jobs['venue-source'], {status: 'NEEDS_DATA', consecutiveFailures: 0, failed: false});
  }
  assert.equal(selects, 2);
- assert.equal((await readdir(join(root, 'outbox'))).length, 7);
+ assert.equal((await readdir(join(root, 'outbox'))).length, 6);
  assert.deepEqual((await readdir('.')).filter(name => name.startsWith('.tmp-cloud-private-')), before);
  for (const file of await readdir(join(root, 'results'))) {
   const text = await readFile(join(root, 'results', file), 'utf8');
