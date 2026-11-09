@@ -22,6 +22,7 @@ import {AUTO_OWNER, gateAutoImages} from '../lib/image-auto-gate.mjs';
 import {optimizeCoupons, publicBasketTable} from '../lib/coupon-basket-optimizer.mjs';
 import {writeOptimizedCoupons} from './coupon-basket-optimizer.mjs';
 import {generateAssistant} from '../lib/assistant-and-combo-generator.mjs';
+import {resolverCouponAction} from '../lib/link-resolver.mjs';
 
 const HOUR = 3600000;
 const text = value => typeof value === 'string' && value.trim() && !/[<>]|https?:\/\/|javascript:|data:/i.test(value) ? value.trim() : null;
@@ -42,6 +43,16 @@ const destination = row => {
  try { return new URL(affiliate(row)).searchParams.get('url'); } catch { return null; }
 };
 const affiliate = row => row.aff_link ?? row.affiliate_url ?? row.affiliateUrl;
+
+export function buildResolverBundle(input, optimized, {now, fixtureOnly = false} = {}) {
+ const registry = snapshotRegistry(input.links ?? []);
+ const coupons = optimized.coupons.filter(row => resolverCouponAction(row, {links: registry, now, fixtureOnly}));
+ // Keep verified product bindings too, independently of editorial shelf selection.
+ const links = registry.filter(link =>
+  entertainmentAction(link.destination_url, {links: registry, now, fixtureOnly}).href === link.goPath);
+ return {fixtureOnly, catalog: input.catalog ? selectorInput(input.catalog).records : [], coupons, links,
+  templates: input.deeplinks?.templates ?? {}, issuedLinks: input.deeplinks?.issuedLinks ?? []};
+}
 
 export function buildSnapshot(input = {}, {now = Date.now(), allowFixtures = false} = {}) {
  if (!Number.isFinite(now)) throw Error('SNAPSHOT_CLOCK_INVALID');
@@ -244,9 +255,7 @@ export async function runBuildSnapshot({input, inputFile, outputFile = 'src/site
  if (publish) {
   // A single row prevents readers from mixing a new snapshot with old routes.
   await publish(SNAPSHOT_TABLE);
-  const resolver = {fixtureOnly: snapshot.fixtureOnly, catalog: input.catalog ? selectorInput(input.catalog).records : [],
-   coupons: optimized.coupons.filter(row => row.optimizerStatus !== 'RECHECK_REQUIRED'), links,
-   templates: input.deeplinks?.templates ?? {}, issuedLinks: input.deeplinks?.issuedLinks ?? []};
+  const resolver = buildResolverBundle(input, optimized, {now, fixtureOnly: snapshot.fixtureOnly});
   await publish(SNAPSHOT_WRITE, [snapshot.generatedAt, JSON.stringify({snapshot, routes: links, resolver, ...(retainInput ? {input} : {})})]);
  }
  return snapshot;

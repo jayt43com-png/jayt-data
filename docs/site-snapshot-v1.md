@@ -207,6 +207,24 @@ Thiếu nguồn cấp link thì giữ lỗi máy; không tạo đường mua gi�
 đường mua đã xác minh, trả `SOURCE_REFRESH_REQUIRED` hoặc `PRIMARY_ONLY`, không bịa
 mã dự phòng. Khi chưa có giá đã kiểm, mã ghi `conditional: true`, `discountVnd: null`.
 
+Registry của resolver giữ riêng các link đã kiểm, kể cả mã không được chọn lên kệ.
+`/go/snapshot-…` cho mã này kiểm lại thời gian nguồn (dưới 72 giờ), hạn mã, hàng chờ
+kiểm lại và bằng chứng affiliate lúc bấm. Không đưa registry hoặc URL nguồn thô vào
+snapshot công khai. Khi không có giá, `rankingBasis: CONDITIONS_ONLY` ưu tiên mức
+đơn tối thiểu thấp hơn rồi id ổn định; không so mức giảm trên các giỏ tự giả định.
+Khi có giá đã kiểm, `rankingBasis: VERIFIED_PRICE` xếp theo số tiền giảm thực tế.
+
+GitHub Actions có thể nhận cấu hình cấp link từ biến kho `JAYT_RESOLVER_SOURCES`
+(JSON cùng cấu trúc `templates`/`issuedLinks` của inbox). Luồng cloud giữ cấu hình
+đã nhận khi inbox vắng hoặc không hợp lệ. Mỗi template hoặc biên nhận phải có
+`verified: true`, `source` là nguồn cấp thật không rỗng, không mang nhãn fixture.
+Template dùng các biến `{url}`, `{publisherId}`, `{campaignId}` đã được bộ backfill
+hỗ trợ; biên nhận giữ `url`, `aff_link` và `affiliateEvidence` cho đúng đích được cấp.
+Không có template mặc định, không suy từ ví dụ, không tự mở chiến dịch Lazada AT.
+LazAffiliate vẫn cần biên nhận link riêng cho đúng sản phẩm. Kho hiện không kèm
+nguồn cấp thật cho mọi sản phẩm của cả năm sàn; cấu hình/inbox phải do nguồn cấp
+được xác minh cung cấp. Kiểm thử giả lập không thay thế bằng chứng này.
+
 `/go/resolve-<id>` đọc `resolver_links` (migration `0278_resolver_links.sql`),
 kiểm lại bằng chứng và hết hiệu lực sau tối đa một giờ. Dữ liệu giả lập không được
 phục vụ ở chế độ thật. Snapshot công khai có `resolverEnabled`, mặc định bật;

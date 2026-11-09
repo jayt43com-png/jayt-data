@@ -11,7 +11,8 @@ import {snapshotFetch} from '../src/snapshot.js';
 import {copyGate} from '../lib/copy-gate.mjs';
 import {redirectResultPass} from '../lib/truth-and-affiliate-guard.mjs';
 import {SNAPSHOT_TABLE, SNAPSHOT_WRITE, SNAPSHOT_READ} from '../lib/snapshot-store.mjs';
-import {runBuildSnapshot, buildSnapshot} from '../scripts/build-snapshot.mjs';
+import {runBuildSnapshot, buildSnapshot, buildResolverBundle} from '../scripts/build-snapshot.mjs';
+import {mergeSnapshotFeeds} from '../scripts/cloud-feed-jobs.mjs';
 import worker from '../src/index.js';
 
 async function database(sample) {
@@ -27,6 +28,86 @@ async function database(sample) {
 }
 const request = value => new Request('https://jayt.local/studio-api/resolve?url=' + encodeURIComponent(value));
 const options = sample => ({now, fetchImpl: sample.fetchImpl, fixtureOnly: true});
+
+// Synthetic HOST-shaped evidence is confined to this test's in-memory database.
+function hostSample() {
+ const sample = resolverSample();
+ sample.bundle = JSON.parse(JSON.stringify(sample.bundle), (key, value) => key === 'fixtureOnly' ? false : key === 'mode' && value === 'FIXTURE' ? 'HOST' : value);
+ return sample;
+}
+
+test('off-shelf live coupons keep their private registry and every returned coupon /go works', async () => {
+ const sample = hostSample();
+ // No title means these are valid resolver codes, independently of shelf copy.
+ const input = {feeds: {coupons: sample.bundle.coupons}, links: sample.bundle.links,
+  deeplinks: {templates: sample.bundle.templates, issuedLinks: sample.bundle.issuedLinks}};
+ const dir = await mkdtemp(join(tmpdir(), 'jayt-private-coupons-')), writes = [];
+ try {
+  await runBuildSnapshot({input, now, outputFile: join(dir, 'snapshot.json'), routesFile: join(dir, 'routes.json'),
+   publish: async (...values) => writes.push(values)});
+  const payload = JSON.parse(writes.find(([sql]) => sql === SNAPSHOT_WRITE)[1][1]);
+  assert.equal(payload.snapshot.shelves.flatMap(shelf => shelf.items).length, 0);
+  assert.equal(payload.routes.length, 0);
+  assert.equal(payload.resolver.coupons.length, 15);
+  assert.equal(payload.resolver.links.length, 15);
+  assert.equal(payload.snapshot.resolver, undefined);
+  const db = await database(sample);
+  try {
+   db.sql.prepare(SNAPSHOT_WRITE).run(new Date(now).toISOString(), JSON.stringify(payload));
+   for (const [platform, url] of Object.entries(sample.products)) {
+    const response = await resolverFetch(request(url), {JAYT_DATA_DB: db}, {now, fetchImpl: sample.fetchImpl});
+    assert.equal(response.status, 200, platform);
+    const result = await response.json(), selected = [result.primaryCoupon, ...result.backupCoupons];
+    assert.equal(selected.length, 3, platform);
+    assert.equal(result.couponStatus, 'READY');
+    for (const coupon of selected) {
+     const request = new Request('https://jayt.local' + coupon.goPath);
+     const go = await snapshotFetch(request, {db, now});
+     assert.equal(go.status, 302, platform);
+     assert.equal(go.headers.get('Location'), payload.resolver.links.find(link => link.goPath === coupon.goPath).aff_link);
+     assert.equal((await snapshotFetch(request, {db, now: now + 3600000})).status, 410);
+    }
+   }
+   payload.resolver.links[0].aff_link = 'https://evil.test/';
+   db.sql.prepare(SNAPSHOT_WRITE).run(new Date(now).toISOString(), JSON.stringify(payload));
+   assert.equal((await snapshotFetch(new Request('https://jayt.local' + payload.resolver.links[0].goPath), {db, now})).status, 410);
+  } finally { db.sql.close(); }
+ } finally { await rm(dir, {recursive: true, force: true}); }
+});
+
+test('private registry excludes expired, dead and mismatched coupon receipts', () => {
+ const sample = resolverSample(), seed = sample.bundle.coupons[0];
+ const invalid = [{expires_at: new Date(now).toISOString()}, {optimizerStatus: 'RECHECK_REQUIRED'},
+  {aff_link: sample.bundle.links[1].aff_link}];
+ for (const change of invalid) {
+  const bundle = buildResolverBundle({links: sample.bundle.links}, {coupons: [{...seed, ...change}]}, {now, fixtureOnly: true});
+  assert.equal(bundle.coupons.length, 0);
+ }
+});
+
+test('unknown price uses verified conditions without assuming a different basket per code', () => {
+ const sample = resolverSample(), product = identifyProduct(sample.products.shopee);
+ const rows = sample.bundle.coupons.filter(row => row.platform === 'shopee');
+ rows[0].classification = {...rows[0].classification, kind: 'PERCENT', discount_value: null, discount_percentage: 1, max_value: 1000000};
+ rows[1].classification.minimum_spend = 0;
+ const ranked = selectResolverCoupons(product, {coupons: rows, links: sample.bundle.links, ...options(sample)});
+ assert.equal(ranked[0].id, rows[1].id);
+ assert.ok(ranked.every(row => row.rankingBasis === 'CONDITIONS_ONLY' && row.discountVnd === null && row.conditional));
+ const priced = selectResolverCoupons({...product, observedPrice: 100000}, {coupons: rows, links: sample.bundle.links, ...options(sample)});
+ assert.equal(priced[0].id, rows[1].id);
+ assert.equal(priced[0].discountVnd, 20000);
+});
+
+test('cloud refresh retains and provisions real issued-source configuration without minting defaults', () => {
+ const source = {templates: {shopee: {verified: true, source: 'provider-issued template receipt',
+  url: 'https://go.isclix.com/deep_link/{publisherId}/{campaignId}?url={url}'}}, issuedLinks: []};
+ const previous = {deeplinks: source};
+ assert.deepEqual(mergeSnapshotFeeds({}, previous, {}, {}, {now}).deeplinks, source);
+ assert.deepEqual(mergeSnapshotFeeds({deeplinks: source}, {}, {}, {}, {now}).deeplinks, source);
+ const bad = structuredClone(source); bad.templates.shopee.fixtureOnly = true;
+ assert.deepEqual(mergeSnapshotFeeds({deeplinks: bad}, previous, {}, {}, {now}).deeplinks, source);
+ assert.deepEqual(buildResolverBundle({}, {coupons: []}, {now}).templates, {});
+});
 
 test('25 links / five platforms: tracked /go, one primary and two backups within 1500ms', async () => {
  const sample = resolverSample(), db = await database(sample);
@@ -108,6 +189,37 @@ test('verified catalog price ranks actual discounts and rejects a minimum above 
  sample.bundle.catalog = [record];
  const result = await resolveProduct(product.url, {bundle: sample.bundle, ...options(sample)});
  assert.equal(result.primaryCoupon.discountVnd, 20000);
+});
+
+test('short-link title URLs match catalog IDs and bound category codes without crossing shops or variants', async () => {
+ const sample = resolverSample(), canonical = sample.products.shopee;
+ const title = 'https://shopee.vn/TESTONLY-book-i.123456789.987654321';
+ sample.redirects.set('https://shope.ee/TESTONLY', title);
+ const affiliate = [...sample.redirects.keys()].find(key => key.startsWith('https://go.isclix.com') && sample.redirects.get(key).startsWith(canonical));
+ sample.bundle.catalog = [{platform: 'shopee', product_url: canonical, aff_link: affiliate, category: 'Sách',
+  observed_at: new Date(now - 1000).toISOString(), expires_at: new Date(now + 1000).toISOString(), price_vnd: 150000}];
+ const coupon = sample.bundle.coupons.find(row => row.platform === 'shopee');
+ coupon.product_url = canonical; coupon.source_url = canonical; coupon.aff_link = affiliate;
+ const link = sample.bundle.links.find(row => row.platform === 'shopee');
+ link.destination_url = canonical; link.aff_link = affiliate;
+ const tracked = sample.redirects.get(affiliate);
+ link.redirect_report.results = [{source_url: canonical, start_url: affiliate, final_url: tracked, status: 'PASS', http_status: 200,
+  steps: [{url: affiliate, status: 302, location: tracked}, {url: tracked, status: 200, location: null}]}];
+ coupon.classification = {...coupon.classification, all_categories: false, categories: ['Sách']};
+ const final = title + '?af_siteid=7056405346456083290';
+ const titleAffiliate = affiliate.replace(encodeURIComponent(canonical), encodeURIComponent(title));
+ sample.redirects.set(titleAffiliate, final); sample.finals.set(final, '<html>TESTONLY book</html>');
+ const result = await resolveProduct('https://s.shopee.vn/TESTONLY', {bundle: sample.bundle, ...options(sample)});
+ assert.equal(result.primaryCoupon.id, coupon.id);
+ assert.equal(result.primaryCoupon.discountVnd, 30000);
+ assert.equal(result.primaryCoupon.rankingBasis, 'VERIFIED_PRICE');
+ assert.equal(result.backupCoupons.length, 2);
+ const selection = product => selectResolverCoupons(product, {coupons: [coupon], links: sample.bundle.links, ...options(sample)});
+ assert.equal(selection({...identifyProduct(title), category: 'Sách'}).length, 1);
+ for (const url of [title.replace('123456789.', '111111111.'), title.replace('.987654321', '.999999999'), title + '?variation=2'])
+  assert.equal(selection({...identifyProduct(url), category: 'Sách'}).length, 0, url);
+ coupon.product_url = 'https://evil.test/book';
+ assert.equal(selection({...identifyProduct(title), category: 'Sách'}).length, 0);
 });
 
 test('missing codes preserve the tracked purchase action without fabricating backups', async () => {
