@@ -381,7 +381,7 @@ export async function runLive({env = process.env, fetchImpl = globalThis.fetch, 
    'venue-source': async () => {
     if (lightMode) return deferred();
     const input = await optional('state/inbox/venue-source.json');
-    if (!input || input.fixtureOnly === true) return {status: 'NEEDS_DATA', reason: 'VENUE_SOURCE_MISSING', publication: 'HELD', writes: 0};
+    if (!input || input.fixtureOnly === true) return {status: 'NEEDS_DATA', reason: 'VENUE_SOURCE_MISSING', publication: 'HELD', writes: 0, waiting_for: 'V2-308', needs: 'state/inbox venue source (cafe and weekly events, at least 8 verified cards per block) produced by V2-308'};
     const result = await fetchVenueSources(input, {http: fetchImpl});
     staged['venue-source'] = result;
     return {...result, status: result.truthGuard.status === 'PASS' && result.honestyGate.status === 'PASS' ? 'READY_OFFLINE' : 'NEEDS_DATA'};

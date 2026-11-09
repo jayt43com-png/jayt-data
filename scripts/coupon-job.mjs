@@ -1,4 +1,5 @@
 import {legalAndBrandSafetyGate, gateSafetyInput, writeSafetyAudit} from '../lib/legal-and-brand-safety-gate.mjs';
+import {diagnose} from '../lib/safe-diagnostic.mjs';
 import {readFile} from 'node:fs/promises';
 import {pathToFileURL} from 'node:url';
 import {randomUUID} from 'node:crypto';
@@ -55,13 +56,27 @@ export async function fetchCouponPages(token, {merchantId, fetchImpl, now, waitI
  need(Number.isSafeInteger(maxPages) && maxPages > 0 && maxPages <= MAX_PAGES, 'ARGUMENTS_INVALID');
  const pages = [], seen = new Set(), ids = new Set();
  Object.assign(progress, {stop: 'FETCH_FAILED', page: 0, pages_fetched: 0, unique_rows: 0, provider_count: null});
+ // Pages are independent offsets, so each wave of WAVE pages is requested at once (a cloud runner needs ~5 s per page: 125 sequential pages took 11 minutes).
+ // Results are consumed strictly in page order with the unchanged end/duplicate/count rules; a repeated page falls back to the sequential retry below.
+ const pageUrl = page => ENDPOINT + '?limit=' + LIMIT + '&page=' + page + '&is_next_day_coupon=false' + (merchantId === undefined ? '' : '&merchant=' + encodeURIComponent(merchantId));
+ const WAVE = 4, ahead = new Map();
+ // Never beyond the pages the provider's own count announces (before the count is known only the current page is requested): no speculative extra requests.
+ const prefetch = from => {
+  const last = progress.provider_count === null ? from : Math.max(from, Math.ceil(progress.provider_count / LIMIT));
+  for (let p = from; p < from + WAVE && p <= maxPages && p <= last; p++) if (!ahead.has(p)) ahead.set(p, get(pageUrl(p), token, fetchImpl, now).then(value => ({value}), error => ({error})));
+ };
  for (let page = 1; page <= maxPages; page++) {
   progress.page = page;
-  const url = ENDPOINT + '?limit=' + LIMIT + '&page=' + page + '&is_next_day_coupon=false' + (merchantId === undefined ? '' : '&merchant=' + encodeURIComponent(merchantId));
+  if (!ahead.has(page)) prefetch(page);
+  const url = pageUrl(page);
   let x, e, signature;
   for (let retry = 0; retry <= 2; retry++) {
    progress.stop = 'FETCH_FAILED';
-   x = await get(url, token, fetchImpl, now);
+   if (retry === 0) {
+    const got = await ahead.get(page); ahead.delete(page);
+    if (got.error) throw got.error;
+    x = got.value;
+   } else x = await get(url, token, fetchImpl, now);
    e = envelope(JSON.parse(x.text));
    need(e.rows.length <= LIMIT, 'PROVIDER_PAGE_LIMIT_VIOLATION');
    if (Number.isSafeInteger(e.count) && e.count >= 0) {
@@ -293,7 +308,8 @@ export async function runCouponJob(options, {fetchImpl = (...args) => globalThis
  } catch (error) {
   // Only locally defined codes survive; transport errors can echo the token.
   const codes = /^(?:DELTA_[A-Z_]+|COUPON_(?:EMPTY|ROWS_BELOW_HALF|SELECTED_ROWS_BELOW_HALF|BELOW_BASELINE|FIRST_RUN_TOO_SMALL|STAGE_INCOMPLETE|NO_SELECTION|SELECTION_OVERFLOW|ITEM_TOO_LARGE|FETCH_INCOMPLETE)|PREVIOUS_ROWS_INVALID|PUBLISHER_ID_REQUIRED|ACCESSTRADE_ENV_FILE_REQUIRED|ACCESSTRADE_API_TOKEN_MISSING|D1_CONFIG_REQUIRED|D1_REQUEST_FAILED|API_ORIGIN_REJECTED|API_HTTP_OR_CONTENT_TYPE|MAX_BYTES|ENVELOPE_REJECTED|PROVIDER_PAGE_LIMIT_VIOLATION)$/;
-  return {status: 'HELD', reason: codes.test(error?.message || '') ? error.message : 'COUPON_JOB_FAILED', records: 0, ...progress};
+  const known = codes.test(error?.message || '');
+  return {status: 'HELD', reason: known ? error.message : 'COUPON_JOB_FAILED', records: 0, ...progress, ...(known ? {} : diagnose(error))};
  }
  finally { await delta?.close(); }
 }
