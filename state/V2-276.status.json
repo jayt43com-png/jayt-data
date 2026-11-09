@@ -1,0 +1,13 @@
+{
+ "item": "V2-276",
+ "implementation": "DONE",
+ "status": "NEEDS_DATA",
+ "scope": "Đã nối GitHub Actions mỗi 2 giờ, hợp đồng đầu vào, giờ mở cửa, lịch chiếu, outbox dưới 12 giờ và rollback dữ kiện còn hạn. Fixture kiểm 60 quán ăn, 40 cà phê và 3 rạp; chưa chứng minh nguồn thật tự làm mới.",
+ "assumption": "GIẢ ĐỊNH: bên cung cấp nguồn ghi state/inbox/danang-input.json theo config/danang-input.schema.json trước lượt chạy. Không có tệp thì đọc các CSV và bản chụp hiện có. Không gọi mạng, không dùng fixture cho khách, không gia hạn nguồn cũ.",
+ "needs_data": [
+  "V2-249: bản chụp nguồn chính thức rạp/quán còn hạn",
+  "V2-259: nguồn thật cho 60 quán ăn và 40 cà phê với ít nhất 3 thuộc tính mỗi quán",
+  "V2-260: nguồn tự làm mới lịch chiếu CGV, Metiz, Galaxy trong 24 giờ; không thể bảo đảm lịch luôn có dữ liệu khi chưa nối nguồn",
+  "Registry affiliate có bằng chứng theo tới trang đối tác kèm tracking cho các hành động sang đối tác"
+ ]
+}

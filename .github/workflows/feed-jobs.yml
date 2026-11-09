@@ -40,12 +40,31 @@ jobs:
           path: state/cloud
           key: jayt-cloud-v1-${{ github.run_id }}-${{ github.run_attempt }}
           restore-keys: jayt-cloud-v1-
+      - name: Restore last accepted image inventory and credits
+        if: env.FIXTURES != 'true'
+        run: |
+          if [ -f state/cloud/images/IMAGE_REGISTRY.json ]; then
+            cp state/cloud/images/IMAGE_REGISTRY.json IMAGE_REGISTRY.json
+          fi
+          if [ -f state/cloud/images/photo-credits.json ]; then
+            mkdir -p state/out
+            cp state/cloud/images/photo-credits.json state/out/photo-credits.json
+          fi
       - name: Offline fixture checks
         if: env.FIXTURES == 'true'
         run: node scripts/cloud-feed-jobs.mjs --fixtures
+      - name: Image acquisition and rollback regression gates (offline)
+        run: node --test tests/image-auto-harvester.test.mjs tests/image-picker.test.mjs
+      - name: Harvest licensed photos and export credits (HA-01 to HA-04)
+        run: |
+          if [ "$FIXTURES" = "true" ]; then
+            node scripts/image-auto-harvester.mjs --fixture
+          else
+            node scripts/image-auto-harvester.mjs --live
+          fi
       - name: Snapshot regression gates before publication
         run: node --test tests/copy-engine.test.mjs tests/site-snapshot.test.mjs tests/cloud-feed-jobs.test.mjs tests/danang-live.test.mjs
-      - name: Da Nang sources, ledger and 24h showtimes (every 2 hours)
+      - name: Da Nang V2-249 sources, V2-259 ledger and V2-260 showtimes (every 2 hours)
         run: |
           if [ "$FIXTURES" = "true" ]; then
             node scripts/danang-live-job.mjs --fixture
@@ -86,5 +105,8 @@ jobs:
             state/cloud/
             state/cloud-fixtures/
             state/out/danang-live-feed.json
+            state/V2-276.status.json
+            state/out/photo-credits.json
+            IMAGE_REGISTRY.json
           if-no-files-found: warn
           retention-days: 14

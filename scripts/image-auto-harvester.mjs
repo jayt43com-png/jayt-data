@@ -1,0 +1,180 @@
+import {readFile, writeFile, mkdir, rename, rm} from 'node:fs/promises';
+import {dirname, join} from 'node:path';
+import {pathToFileURL} from 'node:url';
+import {createHash, randomUUID} from 'node:crypto';
+import {decodeImage, MAX_IMAGE_BYTES} from '../lib/image-raster.mjs';
+import {analyzeRaster} from '../lib/image-picker.mjs';
+import {AUTO_OWNER, aiName, safeHttps, ccLicense, candidateRights, gateAutoImages, photoCredits} from '../lib/image-auto-gate.mjs';
+import {traceAffiliate} from './redirect-evidence.mjs';
+import {redirectHttp} from './cloud-feed-jobs.mjs';
+
+const plain = value => String(value ?? '').replace(/<[^>]*>/g, '').replace(/&amp;/g, '&').trim();
+async function responseBytes(response, max) {
+ if (Number(response.headers.get('content-length')) > max || !response.body) throw Error('IMAGE_RESPONSE_LIMIT');
+ const reader = response.body.getReader(), chunks = []; let size = 0;
+ try {
+  while (true) {
+   const {value, done} = await reader.read(); if (done) break;
+   size += value.length;
+   if (size > max) throw Error('IMAGE_RESPONSE_LIMIT');
+   chunks.push(value);
+  }
+ } finally { await reader.cancel(); }
+ return Buffer.concat(chunks);
+}
+async function api(url, transport) {
+ const response = await transport(url, {redirect: 'error', credentials: 'omit', signal: AbortSignal.timeout(15000)});
+ if (response.status !== 200) throw Error('IMAGE_SOURCE_HTTP_FAILED');
+ return JSON.parse((await responseBytes(response, 2 * 1024 * 1024)).toString('utf8'));
+}
+// Exact asset identity comes from the source ledger, never an arbitrary search
+// result for a dish, city or venue with a similar name.
+export async function discoverImages(item, {transport = globalThis.fetch, now = Date.now()} = {}) {
+ const observedAt = new Date(now).toISOString();
+ if (item.product) return (item.product.images ?? []).slice(0, 20).map(image => ({
+  url: typeof image === 'string' ? image : image.url, provider: 'official-feed',
+  sourceUrl: item.product.feed?.source_url, observedAt: item.product.feed?.observed_at, aiGenerated: image.aiGenerated ?? false
+ }));
+ if (item.commonsTitle) {
+  const url = new URL('https://commons.wikimedia.org/w/api.php');
+  url.search = new URLSearchParams({action: 'query', format: 'json', prop: 'imageinfo', iiprop: 'url|extmetadata',
+   titles: 'File:' + item.commonsTitle.replace(/^File:/, '')}).toString();
+  const result = await api(url.href, transport), candidates = [];
+  for (const page of Object.values(result.query?.pages ?? {})) {
+   const info = page.imageinfo?.[0], meta = info?.extmetadata;
+   if (!info || !meta || aiName(JSON.stringify(page)) || !/photograph/i.test(meta.Categories?.value ?? '')) continue;
+   candidates.push({url: info.url, provider: 'commons', sourceUrl: info.descriptionurl, observedAt,
+    aiGenerated: false, mediaType: 'photograph', subjectId: item.id, title: plain(meta.ObjectName?.value || page.title),
+    creator: plain(meta.Artist?.value), licenseUrl: meta.LicenseUrl?.value,
+    creatorUrl: safeHttps(meta.Artist?.value?.match(/href=["'](https:[^"']+)["']/i)?.[1])?.href ?? null,
+    credit: plain(meta.Credit?.value),
+    allowedHosts: ['upload.wikimedia.org']});
+  }
+  return candidates;
+ }
+ if (item.openverseId) {
+  if (!/^[a-f0-9-]{36}$/i.test(item.openverseId)) throw Error('IMAGE_OPENVERSE_ID_INVALID');
+  const result = await api('https://api.openverse.org/v1/images/' + item.openverseId + '/', transport);
+  if (result.id !== item.openverseId || !ccLicense(result.license_url) || aiName(JSON.stringify(result)) ||
+      result.category !== 'photograph') return [];
+  return [{url: result.url, sourceUrl: result.foreign_landing_url, provider: 'openverse', observedAt,
+   aiGenerated: false, mediaType: 'photograph', subjectId: item.id, title: plain(result.title), creator: plain(result.creator),
+   creatorUrl: safeHttps(result.creator_url)?.href ?? null, credit: plain(result.attribution),
+   licenseUrl: result.license_url, allowedHosts: item.allowedImageHosts ?? []}];
+ }
+ return [];
+}
+async function imageBytes(candidate, transport) {
+ let url = candidate.url;
+ for (let hop = 0; hop < 4; hop++) {
+  const parsed = safeHttps(url), original = safeHttps(candidate.url);
+  if (!parsed || parsed.hostname !== original?.hostname) throw Error('IMAGE_REDIRECT_HOST_INVALID');
+  const response = await transport(url, {redirect: 'manual', credentials: 'omit', signal: AbortSignal.timeout(15000)});
+  if ([301, 302, 303, 307, 308].includes(response.status)) {
+   const location = response.headers.get('location'); await response.body?.cancel();
+   if (!location) throw Error('IMAGE_REDIRECT_INVALID');
+   url = new URL(location, url).href; continue;
+  }
+  if (response.status !== 200 || !/^image\/(jpeg|png|webp)(;|$)/i.test(response.headers.get('content-type') ?? '')) {
+   await response.body?.cancel(); throw Error('IMAGE_HTTP_OR_TYPE_INVALID');
+  }
+  return responseBytes(response, MAX_IMAGE_BYTES);
+ }
+ throw Error('IMAGE_REDIRECT_LIMIT');
+}
+export async function harvestImages(input, {registry, transport = globalThis.fetch, discover = discoverImages, decoder, now = Date.now()} = {}) {
+ if (input?.schema !== 'jayt-image-harvest-v1' || !Array.isArray(input.items) || !input.items.length || input.items.length > 2000 ||
+     input.items.some(item => !item || !/^[a-zA-Z0-9_:.-]{1,180}$/.test(item.id) || !['restaurant', 'cafe', 'book', 'event', 'deal'].includes(item.kind)) ||
+     new Set(input.items.map(item => item.id)).size !== input.items.length || registry?.schema !== 'jayt-image-registry-v1' || !Array.isArray(registry.images)) throw Error('IMAGE_HARVEST_INPUT_INVALID');
+ const records = [], failures = [], cache = new Map();
+ for (const item of input.items) {
+  let selected = null;
+  try {
+   const candidates = await discover(item, {transport, now});
+   // Refresh the full redirect chain on the host; ledger PASS flags alone are
+   // insufficient. Fixture reports never escape into a live inventory.
+   let redirectReport;
+   if (item.product && input.fixtureOnly !== true) redirectReport = {
+    schema: 'jayt-redirect-evidence-v1', channel: item.product.platform, mode: 'HOST', fixtureOnly: false,
+    checked_at: new Date(now).toISOString(), results: [await traceAffiliate(item.product, {http: redirectHttp(transport)})]
+   };
+   for (const candidate of candidates.slice(0, 20)) {
+    if (redirectReport) candidate.redirectReport = redirectReport;
+    const reason = candidateRights(item, candidate, {now, fixtureOnly: input.fixtureOnly === true});
+    if (reason) { failures.push({id: item.id, reason}); continue; }
+    try {
+     if (!cache.has(candidate.url)) {
+      const bytes = await imageBytes(candidate, transport), raster = await decodeImage(bytes, {decoder});
+      cache.set(candidate.url, {...analyzeRaster(raster, {byteLength: bytes.length,
+       contentHash: createHash('sha256').update(bytes).digest('hex')}), httpStatus: 200});
+     }
+     const quality = cache.get(candidate.url);
+     if (quality.width < 300 || quality.height < 300 || quality.topBandRatio >= .035 || quality.whiteRatio >= .98) throw Error('IMAGE_QUALITY_REJECTED');
+     selected = {id: AUTO_OWNER + ':' + item.id, owner: AUTO_OWNER, itemId: item.id, kind: item.kind,
+      imageUrl: candidate.url, url: candidate.url, aiGenerated: false, candidate, quality,
+      fixtureOnly: input.fixtureOnly === true, publication: input.fixtureOnly ? 'HELD_FIXTURE' : 'READY',
+      attributionDisplay: ccLicense(candidate.licenseUrl)?.attribution ? 'info-icon' : 'none'};
+     break;
+    } catch { failures.push({id: item.id, reason: 'IMAGE_DOWNLOAD_OR_QUALITY_FAILED'}); }
+   }
+  } catch { failures.push({id: item.id, reason: 'IMAGE_SOURCE_UNAVAILABLE'}); }
+  if (selected) records.push(selected);
+ }
+ const ids = new Set(input.items.map(item => item.id));
+ const next = {...registry, images: [...registry.images.filter(image => image.owner !== AUTO_OWNER || !ids.has(image.itemId)), ...records]};
+ const gate = gateAutoImages(next, input, {now});
+ return {registry: next, credits: photoCredits(next, input), gate, failures};
+}
+async function optionalJson(file) {
+ try { return JSON.parse(await readFile(file, 'utf8')); } catch (error) { if (error.code === 'ENOENT') return null; throw error; }
+}
+// Roll back both files if any write/rename fails. CI concurrency serializes writers.
+export async function writeImageBundle(entries, {write = writeFile, move = rename} = {}) {
+ const previous = await Promise.all(entries.map(async ([file]) => {
+  try { return await readFile(file); } catch (error) { if (error.code === 'ENOENT') return null; throw error; }
+ }));
+ const staged = entries.map(([file]) => file + '.' + randomUUID() + '.tmp');
+ try {
+  for (let i = 0; i < entries.length; i++) {
+   await mkdir(dirname(entries[i][0]), {recursive: true});
+   await write(staged[i], JSON.stringify(entries[i][1], null, 1) + '\n');
+  }
+  for (let i = 0; i < entries.length; i++) await move(staged[i], entries[i][0]);
+ } catch (error) {
+  for (let i = 0; i < entries.length; i++) {
+   if (previous[i] === null) await rm(entries[i][0], {force: true});
+   else await writeFile(entries[i][0], previous[i]);
+  }
+  throw error;
+ } finally { for (const file of staged) await rm(file, {force: true}); }
+}
+export async function runImageHarvester({root = '.', inputFile = 'state/inbox/image-auto-harvester.json', fixture = false, transport, discover, decoder, now = Date.now()} = {}) {
+ const input = fixture ? (await import('../fixtures/image-auto-harvester.sample.mjs')).imageFixture(now) : await optionalJson(join(root, inputFile));
+ if (!input) return {status: 'NEEDS_DATA', reason: 'IMAGE_SOURCE_LEDGER_MISSING'};
+ if (!fixture && input.fixtureOnly === true) throw Error('IMAGE_FIXTURE_FORBIDDEN');
+ const registryFile = join(root, fixture ? 'state/cloud-fixtures/images/IMAGE_REGISTRY.json' : 'IMAGE_REGISTRY.json');
+ const registry = (fixture ? null : await optionalJson(join(root, 'state/cloud/images/IMAGE_REGISTRY.json'))) ??
+  await optionalJson(registryFile) ?? {schema: 'jayt-image-registry-v1', images: []};
+ if (fixture) {
+  const fixtureTools = await import('../fixtures/image-auto-harvester.sample.mjs');
+  transport = fixtureTools.fixtureTransport;
+  discover = fixtureTools.fixtureDiscover;
+ }
+ const result = await harvestImages(input, {registry, transport, discover, decoder, now});
+ if (result.gate.status !== 'PASS') return {status: 'HELD', checked: result.gate.checked, failures: result.gate.failures, rollback: true};
+ const entries = [[registryFile, result.registry],
+  [join(root, fixture ? 'state/cloud-fixtures/images/photo-credits.json' : 'state/out/photo-credits.json'), result.credits]];
+ if (!fixture) entries.push([join(root, 'state/cloud/images/IMAGE_REGISTRY.json'), result.registry],
+  [join(root, 'state/cloud/images/photo-credits.json'), result.credits]);
+ await writeImageBundle(entries);
+ return {status: fixture ? 'READY_OFFLINE' : 'READY', checked: result.gate.checked, fixtureOnly: fixture};
+}
+if (process.argv[1] && import.meta.url === pathToFileURL(process.argv[1]).href) {
+ try {
+  const args = process.argv.slice(2);
+  if (args.length > 1 || args.length && !['--fixture', '--live'].includes(args[0])) throw Error('IMAGE_ARGUMENT_INVALID');
+  const result = await runImageHarvester({fixture: args[0] === '--fixture', decoder: process.env.JAYT_IMAGE_DECODER ?? (process.platform === 'linux' ? 'convert' : 'magick')});
+  console.log(JSON.stringify(result));
+  if (result.status === 'HELD') process.exitCode = 2;
+ } catch { console.error('IMAGE_AUTO_HARVEST_FAILED'); process.exitCode = 1; }
+}

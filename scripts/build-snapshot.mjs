@@ -17,6 +17,7 @@ import {SHELVES, safeImage, validateSnapshot, snapshotRegistry} from '../lib/sit
 import schema from '../config/site-snapshot-v1.schema.json' with {type: 'json'};
 import {SNAPSHOT_TABLE, SNAPSHOT_WRITE} from '../lib/snapshot-store.mjs';
 import {generateCopy, prepareCopyVariants} from './copy-engine.mjs';
+import {AUTO_OWNER, gateAutoImages} from '../lib/image-auto-gate.mjs';
 
 const HOUR = 3600000;
 const text = value => typeof value === 'string' && value.trim() && !/[<>]|https?:\/\/|javascript:|data:/i.test(value) ? value.trim() : null;
@@ -35,6 +36,8 @@ export function buildSnapshot(input = {}, {now = Date.now(), allowFixtures = fal
  if (!Number.isFinite(now)) throw Error('SNAPSHOT_CLOCK_INVALID');
  const fixtureOnly = Boolean(containsFixture(input));
  if (fixtureOnly && !allowFixtures) throw Error('SNAPSHOT_FIXTURE_FORBIDDEN');
+ const harvested = input.imageHarvest && gateAutoImages(input.imageRegistry, input.imageHarvest, {now}).status === 'PASS'
+  ? input.imageRegistry.images.filter(image => image.owner === AUTO_OWNER) : [];
  const links = snapshotRegistry(input.links ?? []), shelves = Object.entries(SHELVES).map(([id, title]) => ({id, title, status: 'EMPTY',
   emptyReason: id === 'my-cabinet' ? 'Chưa lưu mục nào; chỉ lưu mã mục từ snapshot trên thiết bị của bạn' : 'Chưa có dữ liệu nguồn còn hạn đã qua kiểm tra', items: []}));
  const shelf = id => shelves.find(s => s.id === id);
@@ -53,7 +56,9 @@ export function buildSnapshot(input = {}, {now = Date.now(), allowFixtures = fal
   // Bind the registry to the exact affiliate URL captured with the record.
   const entry = links.find(link => link.goPath === action.href);
   const goPath = action.href && (!affiliate(row) || affiliate(row) === entry.aff_link) ? action.href : null;
-  const image = row.image_url ?? row.imageUrl ?? row.image;
+  const kinds = {'deals': ['deal'], 'books': ['book'], 'danang-places': ['restaurant', 'cafe'], 'danang-coffee': ['cafe'], 'danang-events': ['event']};
+  const photo = harvested.find(image => image.itemId === String(row.id) && kinds[id]?.includes(image.kind));
+  const image = photo?.imageUrl ?? row.image_url ?? row.imageUrl ?? row.image;
   const target = shelf(id), itemId = String(row.platform ?? row.merchant ?? row.partner ?? id) + ':' + row.id;
   if (target.items.some(item => item.id === itemId)) return;
   target.items.push({id: itemId, rank: target.items.length + 1, title, platform: text(row.platform ?? row.merchant ?? row.partner) ?? 'local',
@@ -166,6 +171,8 @@ export async function snapshotInputs({root = '.', feeds, tolerateSourceErrors = 
   quickPicks: 'state/quick-picks.json', links: 'state/snapshot-links.json'};
  paths.couponInput = 'state/inbox/coupon-multi.json';
  paths.danang = 'state/out/danang-live-feed.json';
+ paths.imageHarvest = 'state/inbox/image-auto-harvester.json';
+ paths.imageRegistry = 'IMAGE_REGISTRY.json';
  paths.couponSnapshot = 'state/inbox/coupons-accesstrade.json';
  const pairs = await Promise.all(Object.entries(paths).map(async ([key, file]) => {
   try { return [key, await optional(resolve(root, file))]; }

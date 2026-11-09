@@ -99,13 +99,35 @@ async function atomic(file, value) {
  await writeFile(file + '.tmp', JSON.stringify(value, null, 1) + '\n');
  await rename(file + '.tmp', file);
 }
+// Machine handoff only: evidence timestamps belong to the source producer.
+// The existing V2-249/259/260 collectors still gate every submitted fact.
+export function validateDanangInput(input) {
+ if (input?.schema !== 'jayt-danang-input-v1' || input.fixtureOnly !== false ||
+  !Array.isArray(input.sources?.sources) || !Array.isArray(input.preview?.venues) ||
+  !Array.isArray(input.rows) || !Array.isArray(input.showtimes)) throw Error('DANANG_HANDOFF_INVALID');
+ return input;
+}
+export function danangDataStatus(result, {rollback = false} = {}) {
+ const needs = [];
+ if (result.coverage.restaurants < 60) needs.push('V2-259: nguồn thật còn hạn cho ít nhất 60 quán ăn');
+ if (result.coverage.cafes < 40) needs.push('V2-259: nguồn thật còn hạn cho ít nhất 40 cà phê, mỗi quán có ít nhất 3 thuộc tính');
+ if (result.coverage.cinemas < 3) needs.push('V2-260: lịch chiếu hôm nay từ CGV, Metiz và Galaxy, kiểm lại trong 24 giờ');
+ if (!result.sources.records.length) needs.push('V2-249: bản chụp nguồn chính thức rạp/quán còn hạn');
+ if (result.entertainment.actionsHeld.length) needs.push('V2-260: link affiliate và bằng chứng theo tới sàn có tracking');
+ return {item: 'V2-276', implementation: 'DONE', status: needs.length ? 'NEEDS_DATA' : 'READY',
+  checked_at: result.generated_at, coverage: result.coverage, rollback, fixtureOnly: result.fixtureOnly,
+  scope: 'Pipeline tự động, hợp đồng đầu vào và cổng kiểm; chưa chứng minh nguồn thật tự làm mới.',
+  assumption: 'GIẢ ĐỊNH: bên cung cấp nguồn ghi state/inbox/danang-input.json theo config/danang-input.schema.json trước lượt chạy; job không gọi mạng và không gia hạn bằng chứng.',
+  needs_data: needs};
+}
 export async function runDanangJob({root = '.', now = Date.now(), fixtureFile, cached = false} = {}) {
  if (cached && fixtureFile) throw Error('DANANG_MODE_INVALID');
  const cache = join(root, 'state/cloud/danang/input.json');
  const previous = await json(cache, null);
  let input, rollback = false;
  try {
-  input = cached ? previous ?? {} : fixtureFile ? {...await json(fixtureFile, null), fixtureOnly: true} : {
+  const handoff = !cached && !fixtureFile ? await json(join(root, 'state/inbox/danang-input.json'), null) : null;
+  input = cached ? previous ?? {} : fixtureFile ? {...await json(fixtureFile, null), fixtureOnly: true} : handoff !== null ? validateDanangInput(handoff) : {
    sources: await json(join(root, 'state/inbox/venue-source.json'), undefined),
    preview: await json(join(root, 'state/preview-local-discovery.json'), undefined),
    units: await json(join(root, 'state/editorial/conversion-units.json'), undefined),
@@ -127,6 +149,7 @@ export async function runDanangJob({root = '.', now = Date.now(), fixtureFile, c
  if (!fixtureFile) {
   await atomic(cache, input);
   await atomic(join(root, 'state/cloud/danang/feed.json'), result);
+  await atomic(join(root, 'state/V2-276.status.json'), danangDataStatus(result, {rollback}));
  }
  return result;
 }

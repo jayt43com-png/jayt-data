@@ -77,6 +77,44 @@ khẳng định tương thích hay PASS V2-233. Cần cổng gốc và bộ ản
 để chốt hai điều kiện nghiệm thu đó. Quyền ảnh từng chiến dịch và chuyển hướng
 affiliate có mã theo dõi vẫn cần bằng chứng host trước khi lên production.
 
+### Thu ảnh tự động HA-01..04 (V2-277)
+
+`node scripts/image-auto-harvester.mjs --live` đọc sổ nguồn
+`state/inbox/image-auto-harvester.json`, dạng `{schema: "jayt-image-harvest-v1",
+fixtureOnly: false, items: [...]}`. Mỗi mục có `id` trùng mã bản ghi nguồn của
+snapshot, `kind` là `restaurant`, `cafe`, `book`, `event` hoặc `deal`.
+Quán/sự kiện có `commonsTitle` (tên File chính xác đã đối chiếu đúng chủ thể),
+hoặc `openverseId` cùng `allowedImageHosts` đã duyệt. Không tự thay ảnh một quán
+bằng ảnh món ăn hay địa điểm khác từ kết quả tìm kiếm. Thiếu sổ trả `NEEDS_DATA`.
+
+Sách/deal chỉ lấy `product.images` trong feed chính thức theo QD-05, không dùng
+Commons thay ảnh sản phẩm. `product` theo hợp đồng `jayt-product-images-v1`;
+`rights` cần `status: APPROVED`, `campaignId`, `reviewedBy`, `reviewedAt`,
+`expiresAt`, `evidenceUrl` từ lần rà điều khoản thực tế. Job tự kiểm lại toàn bộ
+chuỗi affiliate bằng `traceAffiliate`, tới sản phẩm có mã theo dõi. Không tự
+nâng quyền của sổ ảnh V2-261 đang chờ duyệt.
+
+Commons/Openverse chỉ nhận ảnh chụp với tác giả, nguồn, CC BY/BY-SA phiên bản
+2.0/2.5/3.0/4.0 hoặc CC0 1.0; chặn tên/metadata AI, giấy phép NC/ND và thiếu
+nguồn. Kiểm HTTP 200, giải mã bytes thật, hai chiều ít nhất 300px; chặn ô trắng
+và dải chữ trên ảnh bằng bộ đo pixels hiện có. Không có bộ giải mã JPEG/WebP
+trên host thì giữ batch, không tin kích thước khai trong metadata. Linux dùng
+`convert`, có thể đặt `JAYT_IMAGE_DECODER` tới ImageMagick có sẵn.
+
+Batch phải qua `gateAutoImages` (cũng gọi được bằng `scripts/image-gate.mjs`)
+mới ghi `IMAGE_REGISTRY.json` và `state/out/photo-credits.json`. Credits chứa
+tên ảnh, tác giả, nguồn, link giấy phép, `modifications: none`; ảnh cần ghi công
+đặt `attributionDisplay: info-icon`, feed/CC0 đặt `none`. Không chèn chữ lên ảnh.
+Giữ nguyên bản ghi ngoài batch; lỗi kiểm hoặc lỗi ghi khôi phục các tệp cũ.
+GitHub Actions giữ bản được chấp nhận trong cache `state/cloud/images`.
+Snapshot chỉ nhận URL ảnh qua cổng này; giao diện vẫn chỉ đọc site-snapshot.
+
+`--fixture` chạy 120 vị trí thuộc năm nhóm với bytes kiểm thử sẵn có, hoàn toàn
+ngoại tuyến; sổ và credits nằm riêng tại `state/cloud-fixtures/images`, luôn
+`HELD_FIXTURE`. Đây là pixels chẩn đoán tổng hợp, không phải bằng chứng đã thu
+120 ảnh chụp thật hay đã kiểm URL công khai. Cần sổ nguồn thật và quyền chiến
+dịch để nghiệm thu ảnh production; job không tạo các bằng chứng đó.
+
 Phạm vi mã cục bộ M1..M4 đã kiểm; các phần nghiệm thu cần dữ liệu thật được ghi
 `NEEDS_DATA` trong `state/V2-261.status.json`, Tổng Điều Hành nạp sau. Fixture luôn
 giữ riêng khỏi `IMAGE_REGISTRY.json`; không biến các hình kiểm thử thành ảnh feed.

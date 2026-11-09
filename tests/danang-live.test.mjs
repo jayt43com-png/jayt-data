@@ -2,7 +2,7 @@
 import {test} from 'node:test';
 import {readFile, mkdtemp, mkdir, writeFile, rm} from 'node:fs/promises';
 import {join} from 'node:path';
-import {buildDanangFeed, refreshDanangFeed, recoverDanangInput, runDanangJob} from '../scripts/danang-live-job.mjs';
+import {buildDanangFeed, refreshDanangFeed, recoverDanangInput, runDanangJob, validateDanangInput, danangDataStatus} from '../scripts/danang-live-job.mjs';
 import {buildSnapshot} from '../scripts/build-snapshot.mjs';
 import {currentSnapshot} from '../lib/site-snapshot.mjs';
 import {mergeSnapshotFeeds} from '../scripts/cloud-feed-jobs.mjs';
@@ -209,4 +209,64 @@ test('workflow keeps hourly feeds and selects Danang by even-hour cron, with per
  assert.doesNotMatch(workflow,/cp state\/cloud\/danang\/feed.json/);
  assert.match(workflow,/state\/out\/danang-live-feed.json/);
  assert.match(workflow,/path: state\/cloud/);
+ assert.match(workflow,/state\/V2-276.status.json/);
+});
+
+test('machine handoff rejects unknown versions, fixtures and malformed required collections', async () => {
+ const schema = JSON.parse(await readFile(new URL('../config/danang-input.schema.json', import.meta.url), 'utf8'));
+ const input = {...copy(), schema:'jayt-danang-input-v1', fixtureOnly:false};
+ assert.equal(validateDanangInput(input), input);
+ assert.equal(schema.properties.schema.const, input.schema);
+ for (const bad of [null, false, {...input,schema:'unknown'}, {...input,fixtureOnly:true},
+  {...input,rows:{}}, {...input,showtimes:null}, {...input,sources:{}}, {...input,preview:{}}]) {
+  assert.throws(() => validateDanangInput(bad), /DANANG_HANDOFF_INVALID/);
+ }
+ const status = danangDataStatus(buildDanangFeed({rows:[],showtimes:[]}, {now}));
+ assert.equal(status.status,'NEEDS_DATA');
+ assert.equal(status.implementation,'DONE');
+ assert.match(status.assumption,/GIẢ ĐỊNH/);
+ assert.ok(['V2-249','V2-259','V2-260'].every(item => status.needs_data.some(need => need.includes(item))));
+});
+
+test('machine handoff renews only with new evidence across 24h; invalid handoff rolls back without extending expiry', async () => {
+ const root = await mkdtemp(join(process.cwd(), '.tmp-danang-'));
+ try {
+  // Synthetic source responses exercise the live adapter without claiming live verification.
+  const input = {...copy(), schema:'jayt-danang-input-v1', fixtureOnly:false};
+  input.preview.fixtureOnly = false; input.sources = {sources:[]};
+  for (const row of input.rows) row.source_url = 'https://verified.jayt43.com/menu';
+  const hosts = {cgv:'cgv.vn',metiz:'metiz.vn',galaxy:'galaxycine.vn'};
+  for (const row of input.showtimes) {
+   row.source_url = row.booking_url = `https://${hosts[row.cinema_id]}/`;
+  }
+  const file = join(root,'state/inbox/danang-input.json');
+  await mkdir(join(root,'state/inbox'),{recursive:true});
+  await writeFile(file,JSON.stringify(input));
+  const first = await runDanangJob({root,now});
+  assert.deepEqual(first.coverage,{restaurants:60,cafes:40,cinemas:3});
+  assert.equal(first.fixtureOnly,false);
+  const tomorrow = now+86400000;
+  assert.equal((await runDanangJob({root,now:tomorrow})).coverage.cinemas,0);
+  for (const row of input.rows) {
+   row.verified_at = new Date(Date.parse(row.verified_at)+86400000).toISOString();
+   row.expires_at = new Date(Date.parse(row.expires_at)+86400000).toISOString();
+  }
+  for (const row of input.showtimes) {
+   row.verified_at = new Date(Date.parse(row.verified_at)+86400000).toISOString();
+   row.show_date = '2026-11-10';
+  }
+  await writeFile(file,JSON.stringify(input));
+  const fresh = await runDanangJob({root,now:tomorrow});
+  assert.deepEqual(fresh.coverage,{restaurants:60,cafes:40,cinemas:3});
+  assert.ok(fresh.entertainment.films.every(row => row.nextShowtimes.every(time => Date.parse(time)>tomorrow)));
+  await writeFile(file,JSON.stringify({...input,schema:'broken'}));
+  const recovered = await runDanangJob({root,now:tomorrow+1});
+  assert.deepEqual(recovered.coverage,fresh.coverage);
+  assert.equal(recovered.ledger.records[0].expires_at,fresh.ledger.records[0].expires_at);
+  assert.ok(recovered.outbox.some(row => row.code==='SOURCE_ROLLBACK'));
+  const status = JSON.parse(await readFile(join(root,'state/V2-276.status.json'),'utf8'));
+  assert.equal(status.rollback,true);
+  assert.equal(status.status,'NEEDS_DATA','missing V2-249 evidence stays explicit despite full venue coverage');
+  assert.ok(status.needs_data.some(row => row.includes('V2-249')));
+ } finally { await rm(root,{recursive:true,force:true}); }
 });

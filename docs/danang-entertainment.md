@@ -134,3 +134,21 @@ luôn `HELD_FIXTURE`, kể cả gate PASS. Nguồn thật thiếu affiliate bị
 `HELD_MISSING_AFFILIATE`; không có nguồn thật là `HELD_MISSING_DATA`. Đầu ra
 có dữ kiện chỉ dùng được sau khi bên đọc áp hạn hiện tại; không phải chấp
 thuận triển khai hay bảo đảm tracking tương lai.
+
+## Đầu vào máy cho lịch chạy Đà Nẵng (V2-276)
+
+GIẢ ĐỊNH: bên cung cấp nguồn ghi `state/inbox/danang-input.json` trong checkout
+trước lượt chạy, theo `config/danang-input.schema.json`. Đây là hợp đồng chờ
+nguồn thật, chưa có bộ thu tự làm mới được xác minh. Job không gọi mạng.
+`schema:jayt-danang-input-v1`, `fixtureOnly:false`; `sources` theo V2-249,
+`preview,units,rows` theo V2-259, `showtimes,entertainment` theo V2-260.
+Mỗi dòng lịch chiếu thêm `show_date`; `value` của sổ quán vẫn là chuỗi CSV.
+Thiếu tệp thì giữ đường đọc bản chụp/CSV cũ. Tệp lỗi thì phục hồi cache còn hạn;
+không đổi giờ kiểm, không chép suất chiếu sang ngày mới. Muốn qua ngày phải có
+bằng chứng mới từ nguồn, không dùng fixture bù. Fixture chỉ ở nhánh `--fixture`.
+
+GitHub Actions chạy kiểm nguồn mỗi 2 giờ, lượt xen kẽ tính lại cache; cả hai
+xuất `state/out/danang-live-feed.json`, outbox `state/cloud/outbox/danang.json`
+và cập nhật `state/V2-276.status.json`. Trạng thái `NEEDS_DATA` liệt kê nguồn
+và affiliate còn thiếu. Cache được lưu giữa các lượt; đầu ra và trạng thái được
+giữ trong artifact. Giao diện tiếp tục chỉ đọc site-snapshot qua cổng đang có.

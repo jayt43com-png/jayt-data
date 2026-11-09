@@ -1,0 +1,29 @@
+{
+ "$schema": "https://json-schema.org/draft/2020-12/schema",
+ "title": "JayT Đà Nẵng machine handoff v1",
+ "description": "GIẢ ĐỊNH: bên cung cấp nguồn tạo tệp trong checkout trước job. Schema chỉ kiểm cấu trúc; V2-249/259/260 kiểm từng bằng chứng, thời hạn và affiliate. Không tự tăng verified_at hoặc expires_at.",
+ "type": "object",
+ "required": ["schema", "fixtureOnly", "sources", "preview", "rows", "showtimes"],
+ "properties": {
+  "schema": {"const": "jayt-danang-input-v1"},
+  "fixtureOnly": {"const": false},
+  "sources": {
+   "type": "object", "required": ["sources"],
+   "properties": {"sources": {"type": "array", "items": {"type": "object", "required": ["id", "kind", "source_url", "snapshot"]}}}
+  },
+  "preview": {
+   "type": "object", "required": ["venues"],
+   "properties": {"venues": {"type": "array", "items": {"type": "object", "required": ["id", "kind", "name"]}}}
+  },
+  "units": {"type": "object", "required": ["units"], "properties": {"units": {"type": "array"}}},
+  "rows": {
+   "description": "Cùng hợp đồng 11 cột CSV V2-259; value là chuỗi, kể cả giờ tuần dạng JSON.",
+   "type": "array", "items": {"type": "object", "required": ["venue_id", "type", "field", "value", "unit", "source_url", "source_type", "verified_by", "verified_at", "expires_at", "status"]}
+  },
+  "showtimes": {
+   "description": "Cùng hợp đồng CSV V2-260, thêm show_date YYYY-MM-DD. Hạn tối đa verified_at +24h, không lặp lịch hôm qua.",
+   "type": "array", "items": {"type": "object", "required": ["cinema_id", "movie", "age_rating", "showtimes", "booking_url", "source_url", "source_type", "verified_by", "verified_at", "status", "show_date"]}
+  },
+  "entertainment": {"type": "object", "description": "Giữ hợp đồng fallback, recurring và registry affiliate của V2-260; không tự cấp link."}
+ }
+}
