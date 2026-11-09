@@ -40,7 +40,28 @@ test('untrusted issues and pull requests cannot inject READY work; duplicate IDs
  assert.equal(produceInputs([{...source, author_association: 'CONTRIBUTOR'}, {...source, pull_request: {}}], now).backlog.length, 0);
  assert.throws(() => produceInputs([source, source], now), /DUPLICATE_BACKLOG_ISSUE/);
  assert.equal(produceInputs([{...source, labels: []}], now).backlog[0].status, 'OPEN');
- assert.equal(produceInputs([{...source, state: 'closed'}], now).backlog[0].status, 'DONE');
+ assert.equal(produceInputs([{...source, state: 'closed', state_reason: 'completed'}], now).backlog[0].status, 'DONE');
+});
+
+test('only completed closures unlock dependencies, regardless of READY labels or brief claims', () => {
+ const ideas = [{id: 'KH-1'}];
+ const brief = 'Tuân thủ SO_Y_TUONG_CHU_TICH.md, mục: KH-1\nCHAN_DUNG_KHACH_JAYT.md\nLuật cứng: nguồn thật, affiliate JayT.\nTự động: dữ liệu máy sinh, kiểm và quay lui.';
+ const accounts = [quotaAccount({id: 'one', environment: 'codex-one', maxParallel: 2}, quota(25), now)];
+ for (const reason of ['completed', 'not_planned', null, undefined, 'duplicate', 'reopened']) {
+  const inputs = produceInputs([
+   issue('V2-1', brief + '\nTrạng thái: DONE\nBằng chứng: claimed complete', {state: 'closed', state_reason: reason}),
+   issue('V2-2', brief + '\nPhụ thuộc: V2-1'),
+  ], now);
+  // Exercise the published backlog contract consumed by dispatch as well.
+  const backlog = parseBacklog(JSON.stringify(inputs.backlog));
+  assert.equal(backlog[0].status, reason === 'completed' ? 'DONE' : 'CLOSED');
+  const plan = planDispatch({backlog, accounts, ideas, now});
+  assert.deepEqual(plan.waiting, []);
+  assert.deepEqual(plan.assignments.map(row => row.itemId), reason === 'completed' ? ['V2-2'] : []);
+  assert.deepEqual(plan.blocked, reason === 'completed' ? [] : [{itemId: 'V2-2', errors: ['DEPENDENCY_NOT_DONE']}]);
+ }
+ const reopened = produceInputs([issue('V2-1', brief, {state_reason: 'completed'})], now);
+ assert.equal(reopened.backlog[0].status, 'READY', 'open issue must not inherit an old completion reason');
 });
 
 test('Q10 machine result preserves evidence times and rejects missing distances or dimensions', () => {

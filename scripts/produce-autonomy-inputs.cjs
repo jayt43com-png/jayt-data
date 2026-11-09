@@ -29,7 +29,8 @@ function produceInputs(issues, now = Date.now()) {
   if (!id) continue;
   if (seen.has(id)) throw Error('DUPLICATE_BACKLOG_ISSUE:' + id);
   seen.add(id);
-  const status = issue.state === 'closed' ? 'DONE' : labels(issue).includes('READY') ? 'READY' : 'OPEN';
+  // Closing an issue without completing it must not unlock dependent work.
+  const status = issue.state === 'closed' ? (issue.state_reason === 'completed' ? 'DONE' : 'CLOSED') : labels(issue).includes('READY') ? 'READY' : 'OPEN';
   const brief = `## [${status}] ${id}\n${issue.body || ''}`;
   const task = parseBacklog(brief)[0];
   if (!task) throw Error('UNPARSEABLE_BACKLOG_ISSUE:' + id);
