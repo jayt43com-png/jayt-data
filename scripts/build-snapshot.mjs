@@ -23,6 +23,7 @@ import {AUTO_OWNER, gateAutoImages} from '../lib/image-auto-gate.mjs';
 import {optimizeCoupons, publicBasketTable} from '../lib/coupon-basket-optimizer.mjs';
 import {writeOptimizedCoupons} from './coupon-basket-optimizer.mjs';
 import {generateAssistant} from '../lib/assistant-and-combo-generator.mjs';
+import {GOLDEN_FILE, readShield, saveShield, peakWindow, antiDropMerge, captureGolden, validGolden} from '../lib/peak-sale-shield.mjs';
 
 const HOUR = 3600000;
 const text = value => typeof value === 'string' && value.trim() && !/[<>]|https?:\/\/|javascript:|data:/i.test(value) ? value.trim() : null;
@@ -223,9 +224,21 @@ export async function snapshotInputs({root = '.', feeds, tolerateSourceErrors = 
  if (feeds) input.feeds = feeds;
  return input;
 }
-export async function runBuildSnapshot({input, inputFile, outputFile = 'src/site-snapshot.json', routesFile = 'src/snapshot-routes.json', now = Date.now(), allowFixtures = false, root = '.', publish, htmlFile, retainInput = false, rewrite, apiKey, optimizedOutputFile} = {}) {
+export async function runBuildSnapshot({input, inputFile, outputFile = 'src/site-snapshot.json', routesFile = 'src/snapshot-routes.json', now = Date.now(), allowFixtures = false, root = '.', publish, htmlFile, retainInput = false, rewrite, apiKey, optimizedOutputFile,
+ goldenFile = resolve(root, GOLDEN_FILE), shieldFailures, shieldStatusFile = resolve(root, 'state/cloud/peak-shield.json'), onShieldInput} = {}) {
  input ??= inputFile ? await optional(inputFile) : await snapshotInputs({root});
  if (!input) throw Error('SNAPSHOT_INPUT_MISSING');
+ const savedGolden = await readShield(goldenFile);
+ const golden = validGolden(savedGolden, {allowFixtures}) ? savedGolden : null;
+ const window = peakWindow(input.saleCalendar ?? golden?.input.saleCalendar, {now, allowFixtures});
+ const failures = shieldFailures ?? (await readShield(shieldStatusFile))?.failures ?? [];
+ const canonical = value => ({...value,
+  ...(value.catalog ? {catalog: {...value.catalog, ...selectorInput(value.catalog), records: selectorInput(value.catalog).records.map(row => ({...row,
+   expires_at: row.expires_at ?? row.expiresAt ?? new Date(time(row.observed_at ?? row.observedAt) + 72 * HOUR).toISOString()}))}} : {}),
+  feeds: {...value.feeds, coupons: {records: couponRecords(value, now)}}});
+ const protectedInput = antiDropMerge(canonical(input), golden, {now, window, failures,
+  build: value => buildSnapshot(value, {now, allowFixtures})});
+ if (protectedInput.platforms.length) input = protectedInput.input;
  const optimized = optimizeInput(input, now);
  if (optimized.recheckQueue.length || input.couponRechecks) input.couponRechecks = {recheckQueue: optimized.recheckQueue};
  let snapshot = buildSnapshot(input, {now, allowFixtures});
@@ -262,6 +275,12 @@ export async function runBuildSnapshot({input, inputFile, outputFile = 'src/site
   await publish(SNAPSHOT_TABLE);
   await publish(SNAPSHOT_WRITE, [snapshot.generatedAt, JSON.stringify({snapshot, routes: links, ...(retainInput ? {input} : {})})]);
  }
+ await captureGolden({file: goldenFile, input: canonical(input), snapshot, window, now, failures,
+  fallback: protectedInput.platforms, allowFixtures: allowFixtures && goldenFile !== resolve(root, GOLDEN_FILE)});
+ if (window || golden || shieldFailures) await saveShield(shieldStatusFile, {
+  checked_at: new Date(now).toISOString(), flag: protectedInput.platforms.length ? 'SHIELD_FALLBACK_ACTIVE' : 'SHIELD_READY',
+  platforms: protectedInput.platforms, failures, window});
+ await onShieldInput?.(input);
  return snapshot;
 }
 if (process.argv[1] && import.meta.url === pathToFileURL(process.argv[1]).href) {

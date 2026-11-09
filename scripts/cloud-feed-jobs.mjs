@@ -17,6 +17,8 @@ import {collectMultiCoupons, COUPON_JOBS} from './coupon-multi-job.mjs';
 import {entertainmentAction} from '../lib/entertainment-links.mjs';
 import {geminiRewrite, prepareCopyVariants} from './copy-engine.mjs';
 import {fetchSaleSources} from './sale-source-job.mjs';
+import {platformKey} from '../lib/fair-ranking.mjs';
+import {GOLDEN_FILE, readShield, saveShield, peakLightEnabled, peakTransport, peakPriceSkus, validGolden} from '../lib/peak-sale-shield.mjs';
 
 export const CLOUD_JOBS = ['coupon-shopee', 'deal-tiki', 'deal-cellphones', 'price-job', 'coupon-snapshot', 'deal-selector', 'venue-source', 'sale-source'];
 const ROOT = 'state/cloud';
@@ -80,20 +82,22 @@ export function redirectHttp(fetchImpl) {
  }};
 }
 
-export async function runCloudJobs(handlers, {root = ROOT, now = Date.now()} = {}) {
+export async function runCloudJobs(handlers, {root = ROOT, now = Date.now(), peakLight = false} = {}) {
  await mkdir(join(root, 'results'), {recursive: true});
  await mkdir(join(root, 'outbox'), {recursive: true});
  const previous = await optional(join(root, 'status.json'));
  await writeFile(join(root, 'jobs.log'), '');
  const jobs = {};
- for (const job of CLOUD_JOBS) {
+ const order = peakLight ? ['coupon-snapshot', 'coupon-shopee', 'price-job', ...CLOUD_JOBS.filter(job => !['coupon-snapshot', 'coupon-shopee', 'price-job'].includes(job))] : CLOUD_JOBS;
+ for (const job of order) {
   await rm(join(root, 'results', job + '-gates.json'), {force: true});
   let result;
-  try { result = await handlers[job](); }
+  try { result = peakLight && ['deal-tiki', 'deal-cellphones', 'deal-selector', 'venue-source', 'sale-source'].includes(job)
+   ? {status: 'DEFERRED', reason: 'PEAK_LIGHT_SCAN'} : await handlers[job](); }
   catch { result = {status: 'HELD', reason: 'CLOUD_JOB_FAILED'}; }
   const missingSource = result?.status === 'NEEDS_DATA' &&
    (job === 'venue-source' && result.reason === 'VENUE_SOURCE_MISSING' || job === 'sale-source' && result.reason === 'SALE_SOURCE_MISSING');
-  const failed = !missingSource && !['PUBLISHED', 'SNAPSHOT_WRITTEN', 'READY_OFFLINE'].includes(result?.status);
+  const failed = !missingSource && !['PUBLISHED', 'SNAPSHOT_WRITTEN', 'READY_OFFLINE', 'DEFERRED'].includes(result?.status);
   const consecutiveFailures = failed ? (previous?.jobs?.[job]?.consecutiveFailures ?? 0) + 1 : 0;
   // Persist only fixed status/counters in logs; never raw exceptions, tokens or API bodies.
   jobs[job] = {status: failed ? 'HELD' : result.status, consecutiveFailures, failed};
@@ -232,7 +236,13 @@ export function mergeSnapshotFeeds(base, previous, staged, jobs, {now = Date.now
  return input;
 }
 
-export async function runLive({env = process.env, fetchImpl = globalThis.fetch, root = ROOT, rewrite = geminiRewrite(fetchImpl)} = {}) {
+export async function runLive({env = process.env, fetchImpl = globalThis.fetch, root = ROOT, rewrite, peakLight = false} = {}) {
+ peakLight = peakLightEnabled(Date.now(), peakLight);
+ const savedGolden = await readShield(GOLDEN_FILE);
+ const golden = validGolden(savedGolden) ? savedGolden : null;
+ const transport = peakTransport(fetchImpl, {light: peakLight, cooldowns: await optional(join(root, 'peak-cooldowns.json')) ?? {}});
+ fetchImpl = transport.fetch;
+ rewrite ??= peakLight ? async () => { throw Error('PEAK_COPY_DEFERRED'); } : geminiRewrite(fetchImpl);
  for (const key of ['ACCESSTRADE_API_TOKEN', 'CLOUDFLARE_API_TOKEN', 'CLOUDFLARE_ACCOUNT_ID']) need(env[key]?.trim(), 'CLOUD_SECRET_MISSING');
  need(!/[\r\n]/.test(env.ACCESSTRADE_API_TOKEN), 'CLOUD_SECRET_INVALID');
  const config = await readFile('wrangler.toml', 'utf8');
@@ -268,13 +278,22 @@ export async function runLive({env = process.env, fetchImpl = globalThis.fetch, 
    'deal-tiki': () => runDealJob({execute: true, domain: 'tiki.vn', envFile}, deps('deal-tiki')),
    'deal-cellphones': () => runDealJob({execute: true, domain: 'cellphones.com.vn', envFile}, deps('deal-cellphones')),
    'price-job': async () => {
-    const spids = await query('SELECT DISTINCT spid FROM tiki_products WHERE enabled = ? LIMIT 5000', [1]);
+    const spids = await query('SELECT DISTINCT ' + (peakLight ? 'product_id, spid' : 'spid') + ' FROM tiki_products WHERE enabled = ? LIMIT 5000', [1]);
+    const accepted = peakLight ? await optional(join(root, 'snapshot-input.json')) ?? golden?.input : null;
+    const records = accepted?.catalog ? selectorInput(accepted.catalog).records : [];
+    const preferred = accepted?.catalog ? buildSnapshot(accepted).shelves.find(shelf => shelf.id === 'deals').items
+     .filter(item => item.platform === 'tiki').flatMap(item => {
+      const source = records.find(row => platformKey(row) === 'tiki' && 'tiki:' + row.id === item.id);
+      return source?.spid ? [source.spid] : spids.results.filter(row => source?.product_id != null &&
+       String(row.product_id) === String(source.product_id)).map(row => row.spid);
+     }) : [];
     const spidsFile = join(privateDir, 'spids.json');
-    await save(spidsFile, spids.results.map(row => row.spid));
-    return runFeedJob({execute: true, spidsFile}, deps('price-job'));
+    await save(spidsFile, peakPriceSkus(spids.results, peakLight, preferred).map(row => row.spid));
+    return runFeedJob({execute: true, spidsFile, peakLight}, deps('price-job'));
    },
    'coupon-snapshot': async () => {
-    const result = await runCouponSnapshotJob({fetch: true, outputFile: join(root, 'coupons-accesstrade.json')}, {env: cloudEnv, fetchImpl});
+    const result = await runCouponSnapshotJob({fetch: true, outputFile: join(root, 'coupons-accesstrade.json')}, {env: cloudEnv, fetchImpl,
+     ...(peakLight ? {waitImpl: async () => { throw Error('PEAK_RETRY_DEFERRED'); }} : {})});
     if (result.status === 'SNAPSHOT_WRITTEN') {
      const capture = await optional(join(root, 'coupons-accesstrade.json'));
      const normalized = collectMultiCoupons({snapshots: [capture]}, {jobs: COUPON_JOBS});
@@ -316,7 +335,9 @@ export async function runLive({env = process.env, fetchImpl = globalThis.fetch, 
     staged['venue-source'] = result;
     return {...result, status: result.truthGuard.status === 'PASS' && result.honestyGate.status === 'PASS' ? 'READY_OFFLINE' : 'NEEDS_DATA'};
    }
-  }, {root});
+  }, {root, peakLight});
+  await saveShield(join(root, 'peak-cooldowns.json'), transport.cooldowns);
+  const shieldFailures = [...transport.failures];
   const usable = ['coupon-shopee', 'deal-tiki', 'deal-cellphones', 'coupon-snapshot', 'venue-source', 'sale-source'].some(job =>
    ['PUBLISHED', 'SNAPSHOT_WRITTEN', 'READY_OFFLINE'].includes(cloudResult.jobs[job].status));
   // Price observations and selector status alone never publish a public snapshot.
@@ -327,7 +348,7 @@ export async function runLive({env = process.env, fetchImpl = globalThis.fetch, 
   const row = tables.results.length ? (await query(SNAPSHOT_READ)).results[0] : null;
   const previous = row ? JSON.parse(row.payload) : null;
   // A retained accepted input can refresh the journey even while feeds are held.
-  if (!usable && !liveDanang && !previous?.input) return cloudResult;
+  if (!usable && !liveDanang && !previous?.input && !golden?.input) return cloudResult;
   let previousInput = previous?.input;
   if (previous && !previousInput) {
    // Upgrade older publications only with a cache proven to produce that pair.
@@ -339,24 +360,28 @@ export async function runLive({env = process.env, fetchImpl = globalThis.fetch, 
   const merged = mergeSnapshotFeeds(await snapshotInputs({tolerateSourceErrors: true}), previousInput, staged, cloudResult.jobs);
   const now = Date.now();
   const input = await prepareCopyVariants(merged, buildSnapshot(merged, {now}).copy, {rewrite, apiKey: env.GEMINI_API_KEY ?? ''});
-  await runBuildSnapshot({input, now, outputFile: join(root, 'site-snapshot.json'), routesFile: join(root, 'snapshot-routes.json'), publish: query, retainInput: true, optimizedOutputFile: 'state/out/coupons-optimized.json'});
-  await save(join(root, 'snapshot-input.json'), input);
+  await runBuildSnapshot({input, now, outputFile: join(root, 'site-snapshot.json'), routesFile: join(root, 'snapshot-routes.json'), publish: query, retainInput: true, optimizedOutputFile: 'state/out/coupons-optimized.json',
+   shieldFailures, shieldStatusFile: join(root, 'peak-shield.json'),
+   onShieldInput: accepted => save(join(root, 'snapshot-input.json'), accepted)});
+  cloudResult.shield = await readShield(join(root, 'peak-shield.json'));
+  cloudResult.peakLight = peakLight;
+  await save(join(root, 'status.json'), cloudResult);
   return cloudResult;
  } finally { await rm(privateDir, {recursive: true, force: true}); }
 }
 
 if (process.argv[1] && import.meta.url === pathToFileURL(process.argv[1]).href) {
  try {
-  need(process.argv.length === 3 && ['--live', '--fixtures'].includes(process.argv[2]), 'CLOUD_MODE_REQUIRED');
+  need(['--live', '--fixtures'].includes(process.argv[2]) && process.argv.slice(3).every(arg => arg === '--peak-light'), 'CLOUD_MODE_REQUIRED');
   if (process.argv[2] === '--fixtures') {
    const root = 'state/cloud-fixtures'; await mkdir(root, {recursive: true});
    const result = spawnSync(process.execPath, ['--test', 'tests/cloud-feed-jobs.test.mjs', 'tests/coupon-snapshot.test.mjs',
-    'tests/deal-selector.test.mjs', 'tests/venue-source-job.test.mjs'], {encoding: 'utf8'});
+    'tests/deal-selector.test.mjs', 'tests/venue-source-job.test.mjs', 'tests/peak-sale-shield.test.mjs'], {encoding: 'utf8'});
    await writeFile(join(root, 'jobs.log'), (result.stdout ?? '') + (result.stderr ?? ''));
    await save(join(root, 'status.json'), {fixtureOnly: true, network: 'FORBIDDEN', exitCode: result.status, writes: 0});
    console.log('Fixture exit:', result.status); process.exitCode = result.status === 0 ? 0 : 1;
   } else {
-   const result = await runLive(); console.log('Cloud feed status:', result.status);
+   const result = await runLive({peakLight: process.argv.includes('--peak-light')}); console.log('Cloud feed status:', result.status);
    if (result.status === 'HELD') process.exitCode = 1;
   }
  } catch {
