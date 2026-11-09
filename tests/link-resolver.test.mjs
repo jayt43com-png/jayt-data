@@ -7,6 +7,7 @@ import {resolverFetch} from '../src/resolver.js';
 import {expandLink, productIdentity, verifyAffiliate} from '../lib/link-resolver.mjs';
 import {copyGate} from '../lib/copy-gate.mjs';
 import {resolverSample, now} from '../fixtures/link-resolver.sample.mjs';
+import permissions from '../config/campaign-permissions.json' with {type: 'json'};
 
 globalThis.fetch = () => assert.fail('REAL_NETWORK_FORBIDDEN');
 const req = value => new Request('https://jayt.local/studio-api/resolve?url=' + encodeURIComponent(value));
@@ -41,10 +42,57 @@ test('identity preserves product and shop; validates short-link hosts before fet
  }
 });
 
+test('25 links outside public inventory mint verified purchase paths with live backups, including native LazAffiliate', async () => {
+ const sample = resolverSample(), db = new DatabaseSync(':memory:');
+ try {
+  db.exec(await readFile(new URL('../migrations/v2-278-resolver.sql', import.meta.url), 'utf8'));
+  const env = {TRAFFIC_DISABLED: '1', JAYT_DATA_DB: {prepare(sql) { return {bind(...args) { const stmt = db.prepare(sql); return {
+   first: async () => stmt.get(...args), run: async () => stmt.run(...args)}; }}; }}};
+  const products = sample.bundle.routes.filter(link => sample.cases.some(row => row.goPath === link.goPath));
+  sample.bundle.routes = sample.bundle.routes.filter(link => !products.includes(link));
+  // LazAffiliate requires a native issued link; never infer permission from an AccessTrade template.
+  sample.bundle.resolver.links = products.filter(link => link.platform === 'lazada');
+  sample.bundle.resolver.templates = Object.fromEntries(['shopee', 'tiktokshop', 'tiki', 'cellphones'].map(platform => [platform, {
+   url: 'https://go.isclix.com/deep_link/{publisherId}/{campaignId}?url={url}', verified: true,
+   fixtureOnly: true, source: 'TESTONLY template, not production permission'}]));
+  for (const link of products) {
+   // No direct product request is needed to expand an input; only affiliate verification loads the tracked final page.
+   sample.responses.delete(link.destination_url);
+   const final = link.destination_url + '?af_siteid=' + permissions.publisherId;
+   sample.responses.set(link.aff_link, {status: 302, headers: {location: final}});
+   sample.responses.set(final, {status: 200, headers: {'content-type': 'text/html'}});
+  }
+  const started = performance.now();
+  for (const row of sample.cases) {
+   const at = performance.now(), response = await resolverFetch(req(row.input), env, options(sample));
+   assert.equal(response.status, 200, await response.clone().text());
+   const result = await response.json();
+   assert.equal(result.platform, row.platform); assert.ok(result.itemId);
+   assert.match(result.goPath, /^\/go\/resolver-[a-f0-9-]{36}$/);
+   assert.equal(result.priceVnd, null); assert.equal(result.backupCoupons.length, 2);
+   for (const coupon of [result.primaryCoupon, ...result.backupCoupons]) {
+    assert.ok(Date.parse(coupon.expiresAt) > now); assert.match(coupon.goPath, /^\/go\//);
+    assert.ok(copyGate(coupon.title) && copyGate(coupon.terms) && copyGate(coupon.code));
+   }
+   assert.ok(copyGate(result.message));
+   const purchase = await resolverFetch(new Request('https://jayt.local' + result.goPath), env, options(sample));
+   assert.equal(purchase.status, 302);
+   const entry = products.find(link => link.goPath === row.goPath);
+   assert.equal(purchase.headers.get('location'), entry.aff_link);
+   assert.ok(performance.now() - at < 1500);
+  }
+  assert.ok(performance.now() - started < 1500);
+ } finally { db.close(); }
+});
+
 test('multi-hop redirects terminate at product; loops, cross-platform and private redirects fail closed', async () => {
  const {fetchImpl, responses} = resolverSample(), start = 'https://s.shopee.vn/TESTONLY1';
  responses.set(start, {status: 302, headers: {location: '/SECOND'}});
  responses.set('https://s.shopee.vn/SECOND', {status: 302, headers: {location: 'https://shopee.vn/product/123/1'}});
+ assert.equal((await expandLink(start, {fetchImpl})).itemId, '1');
+ responses.set('https://s.shopee.vn/SECOND', {status: 302, headers: {location: 'https://shopee.vn/share/SECOND'}});
+ responses.set('https://shopee.vn/share/SECOND', {status: 302, headers: {location: '/product/123/1'}});
+ responses.delete('https://shopee.vn/product/123/1');
  assert.equal((await expandLink(start, {fetchImpl})).itemId, '1');
  for (const location of ['http://127.0.0.1/', 'https://tiki.vn/x-p1.html', start]) {
   responses.set(start, {status: 302, headers: {location}});
