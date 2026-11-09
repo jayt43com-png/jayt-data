@@ -16,7 +16,9 @@ export function lintWorkflow(name, text) {
  if (SECRET_LITERAL.some(pattern => pattern.test(text))) errors.push('SECRET_LITERAL');
  if (/\bgit\s+push\b/.test(text)) errors.push('GIT_PUSH_FORBIDDEN');
  if (/pages deploy[^\n]*--project-name[=\s]+jayt-studio(?!-preview)/.test(text)) errors.push('PRODUCTION_BRANCH_FORBIDDEN');
- if (/uses:\s*[^\s@]+\s*$/m.test(text)) errors.push('UNPINNED_ACTION');
+ for (const match of text.matchAll(/uses:\s*([^\s@]+)\s*$/gm)) {
+  if (!/^\.\/\.github\/workflows\/[A-Za-z0-9_-]+\.ya?ml$/.test(match[1])) errors.push('UNPINNED_ACTION');
+ }
  if (/^\s*pull_request_target:/m.test(text)) errors.push('PULL_REQUEST_TARGET_FORBIDDEN');
  return errors.map(code => name + ':' + code);
 }

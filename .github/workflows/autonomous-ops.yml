@@ -9,12 +9,20 @@ on:
       - 'scripts/so-y-tuong-kiem.cjs'
       - 'scripts/vong-thiet-ke.cjs'
       - 'scripts/dispatch-ready-codex.cjs'
+      - 'scripts/produce-autonomy-inputs.cjs'
+      - 'scripts/lint-workflows.mjs'
+      - 'lib/autonomy-input.cjs'
       - 'fixtures/autonomous-ops.sample.cjs'
       - 'tests/autonomous-ops.test.cjs'
+      - 'tests/autonomy-producer.test.cjs'
+      - 'tests/autonomy-gates.test.cjs'
       - '.github/workflows/autonomous-ops.yml'
+      - '.github/workflows/autonomy-gates.yml'
 
 permissions:
   contents: read
+  actions: read
+  issues: read
 
 concurrency:
   group: jayt-autonomous-ops-${{ github.event_name }}
@@ -42,58 +50,10 @@ jobs:
       - name: Check workflow rules
         run: node scripts/lint-workflows.mjs
 
-  plan:
+  operate:
     if: github.event_name != 'pull_request'
     needs: verify
-    runs-on: ubuntu-latest
-    timeout-minutes: 5
-    outputs:
-      matrix: ${{ steps.plan.outputs.matrix }}
-      has-work: ${{ steps.plan.outputs.has-work }}
-    steps:
-      - uses: actions/checkout@v4
-        with:
-          persist-credentials: false
-      - uses: actions/setup-node@v4
-        with:
-          node-version: '24'
-      - name: Enforce idea, Q10 and quota gates before dispatch
-        id: plan
-        run: |
-          node scripts/so-y-tuong-kiem.cjs .
-          node scripts/vong-thiet-ke.cjs state/operations/design-round.json
-          node - <<'NODE'
-          const {appendFileSync} = require('node:fs');
-          const {prepare} = require('./scripts/dispatch-ready-codex.cjs');
-          const plan = prepare();
-          appendFileSync(process.env.GITHUB_OUTPUT,
-            'matrix=' + JSON.stringify({include: plan.batches.map(batch => ({account: batch.accountId, batch}))}) + '\n' +
-            'has-work=' + (plan.batches.length > 0) + '\n');
-          NODE
-
-  dispatch:
-    needs: plan
-    if: needs.plan.outputs.has-work == 'true'
-    strategy:
-      fail-fast: false
-      matrix: ${{ fromJSON(needs.plan.outputs.matrix) }}
-    # Each label belongs to an isolated cloud runner with its own Codex session.
-    # Pull requests can run fixtures only, never these authenticated runners.
-    runs-on: [self-hosted, linux, codex, '${{ matrix.account }}']
-    concurrency:
-      group: jayt-codex-account-${{ matrix.account }}
-      cancel-in-progress: false
-    timeout-minutes: 45
-    steps:
-      - uses: actions/checkout@v4
-        with:
-          persist-credentials: false
-      - uses: actions/setup-node@v4
-        with:
-          node-version: '24'
-      - name: Dispatch through durable account adapter
-        env:
-          CODEX_BATCH: ${{ toJSON(matrix.batch) }}
-        run: node scripts/dispatch-ready-codex.cjs --run-batch
-      # A failed gate publishes no allocation and changes no serving snapshot.
-      # The adapter must release failed leases and preserve prior accepted work.
+    # Reuse the existing producer, current-run quota artifacts and durable claims.
+    # Both gates and workers consume state/autonomy; no local-machine inputs.
+    uses: ./.github/workflows/autonomy-gates.yml
+    secrets: inherit

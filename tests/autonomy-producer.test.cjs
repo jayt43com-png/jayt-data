@@ -141,3 +141,43 @@ test('workflow creates current-run inputs before gates, including when quota pro
  assert.ok(workflow.indexOf('--issues state/autonomy-source/issues.json') < workflow.indexOf('id: ideas'));
  assert.ok(!workflow.includes('gh run download'), 'never read a previous successful quota run');
 });
+
+test('published producer contract reaches both CLI gates and dispatch without legacy checkout inputs', () => {
+ const {spawnSync} = require('node:child_process');
+ const dir = fs.mkdtempSync(path.join(os.tmpdir(), 'jayt-tick-'));
+ const repository = path.resolve(__dirname, '..');
+ const run = (script, args = []) => spawnSync(process.execPath, [path.join(repository, 'scripts', script), ...args],
+  {cwd: dir, encoding: 'utf8'});
+ try {
+  fs.mkdirSync(path.join(dir, 'docs-argon'));
+  fs.mkdirSync(path.join(dir, 'src'));
+  const ideas = Array.from({length: 5}, (_, i) => 'KH-' + (i + 1));
+  fs.writeFileSync(path.join(dir, 'docs-argon/SO_Y_TUONG_CHU_TICH.md'),
+   '| ID | Trạng thái | Nội dung | Phòng chủ trì | Đã giao | Ghi chú |\n|---|---|---|---|---|---|\n' +
+   ideas.map((id, i) => `| ${id} | CHƯA CÓ | Cổng vận hành | Dữ liệu | Codex V2-${i + 1} | ARGON: kiểm chân dung khách |`).join('\n'));
+  fs.writeFileSync(path.join(dir, 'src/site-snapshot.json'), JSON.stringify({schema: 'site-snapshot-v1',
+   fixtureOnly: false, generatedAt: observedAt, shelves: [{id: 'deals', items: []}]}));
+  const issues = ideas.map((id, i) => issue(`V2-${i + 1}`,
+   `Tuân thủ SO_Y_TUONG_CHU_TICH.md, mục: ${id}\nCHAN_DUNG_KHACH_JAYT.md\nLuật cứng: nguồn thật, affiliate JayT.\nTự động: máy sinh, cổng kiểm, quay lui.\nNgười làm: Codex\nMốc: 2026-11-11T08:00:00Z\nGiao lúc: ${observedAt}\nTiến triển lúc: ${observedAt}\nSnapshot không áp dụng: Công cụ điều hành, không sửa giao diện.`));
+  const round = prepareRound({status: 'DONE', selfReview: {reference: 'BO_LOC_TINH_TE_JAYT.md', evidence: 'fixture Argon'},
+   dimensions: DIMENSIONS.map(dimension => ({dimension, ...Object.fromEntries(['jayt', ...PLATFORMS].map(platform =>
+    [platform, {score: 100, evidence: `fixture ${platform}/${dimension}`, checkedAt: observedAt}]))}))});
+  issues.push(issue('Argon Q10', '```json\n' + JSON.stringify({round, proposals: []}) + '\n```', {labels: ['autonomy-q10']}));
+  const accounts = [2, 2, 1].map((maxParallel, i) => quotaAccount({id: `acct-${i}`, environment: `codex-${i}`, maxParallel}, quota(25), now));
+  publishInputs(path.join(dir, 'state/autonomy'), produceInputs(issues, now), accounts);
+  for (const script of ['so-y-tuong-kiem.cjs', 'vong-thiet-ke.cjs', 'dispatch-ready-codex.cjs']) {
+   const result = run(script, ['--now', observedAt]);
+   assert.equal(result.status, 0, script + ': ' + result.stderr + result.stdout);
+   const output = JSON.parse(result.stdout);
+   assert.equal(output.ok, true);
+   if (script === 'dispatch-ready-codex.cjs') {
+    assert.equal(output.assignments.length, 5);
+    assert.equal(new Set(output.assignments.map(row => row.accountId)).size, 3);
+    assert.deepEqual(output.waiting, []);
+   }
+  }
+  assert.equal(fs.existsSync(path.join(dir, 'SO_Y_TUONG.md')), false);
+  assert.equal(fs.existsSync(path.join(dir, 'BACKLOG.md')), false);
+  assert.equal(fs.existsSync(path.join(dir, 'state/operations')), false);
+ } finally { fs.rmSync(dir, {recursive: true, force: true}); }
+});
