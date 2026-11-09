@@ -5,6 +5,7 @@ import {join} from 'node:path';
 import {CLOUD_JOBS, runCloudJobs, runLive, publicationGate, redirectHttp, mergeSnapshotFeeds} from '../scripts/cloud-feed-jobs.mjs';
 import {buildSnapshot} from '../scripts/build-snapshot.mjs';
 import {snapshotSample, now as snapshotNow} from '../fixtures/site-snapshot.sample.mjs';
+import {couponMultiSample, sampleNow as couponNow} from '../fixtures/coupon-multi.sample.mjs';
 import {SNAPSHOT_TABLE, SNAPSHOT_READ, SNAPSHOT_WRITE} from '../lib/snapshot-store.mjs';
 import {runCouponJob} from '../scripts/coupon-job.mjs';
 import {runDealJob} from '../scripts/deal-feed-job.mjs';
@@ -187,6 +188,53 @@ test('partial publication retains held feed records, timestamps and matching reg
  assert.deepEqual(next.shelves[0].items.filter(item => item.platform === 'tiki').map(({rank, ...item}) => item), tiki.map(({rank, ...item}) => item));
  for (const item of tiki) assert.deepEqual(input.links.find(link => link.goPath === item.goPath), JSON.parse(JSON.stringify(previous.links.find(link => link.goPath === item.goPath))));
  assert.ok(buildSnapshot(input, {now: snapshotNow + 80 * 3600000, allowFixtures: true}).shelves.every(s => !s.items.length));
+});
+
+test('coupon snapshot publication replaces only its source and retains multi-platform vouchers across restart', async () => {
+ const sample = couponMultiSample();
+ const captures = sample.snapshots.map(capture => ({...capture, data: capture.data.slice(0, 1)}));
+ const old = {...captures[0], endpoint: 'https://api.accesstrade.vn/v1/offers_informations/coupon?is_next_day_coupon=false'};
+ delete old.merchant;
+ const fresh = structuredClone(old);
+ fresh.data[0].id = 'TESTONLY_fresh';
+ fresh.data[0].coupons[0].coupon_code = 'TESTONLY_FRESH';
+ const jobs = {'coupon-snapshot': {status: 'SNAPSHOT_WRITTEN'}};
+ for (const shape of ['snapshots', 'accessTrade', 'couponSnapshot']) {
+  const previous = {fixtureOnly: true, links: [], couponInput: {fixtureOnly: true,
+   snapshots: captures.slice(1), lazAffiliateCsv: sample.lazAffiliateCsv}};
+  if (shape === 'snapshots') previous.couponInput.snapshots.push(old);
+  if (shape === 'accessTrade') {
+   previous.couponInput.accessTrade = old;
+   delete previous.couponInput.snapshots;
+  }
+  if (shape === 'couponSnapshot') previous.couponSnapshot = old;
+  const original = structuredClone(previous), staged = {'coupon-snapshot': fresh};
+  const next = mergeSnapshotFeeds({}, previous, staged, jobs, {now: couponNow});
+  assert.deepEqual(previous, original, shape + ': previous input is immutable');
+  assert.deepEqual(staged['coupon-snapshot'], fresh);
+  assert.equal(next.couponInput.lazAffiliateCsv, sample.lazAffiliateCsv);
+  assert.equal(next.couponInput.snapshots.filter(capture => capture.endpoint === fresh.endpoint).length, 1);
+  assert.deepEqual(next.couponInput.snapshots.at(-1), fresh);
+  assert.equal(next.couponInput.accessTrade, undefined);
+  assert.equal(next.couponSnapshot, undefined);
+  const rendered = buildSnapshot(next, {now: couponNow, allowFixtures: true});
+  const shopee = rendered.shelves.find(shelf => shelf.id === 'vouchers-shopee').items;
+  assert.ok(shopee.some(item => item.code === 'TESTONLY_FRESH'));
+  assert.ok(!shopee.some(item => item.code === old.data[0].coupons[0].coupon_code));
+  for (const capture of shape === 'accessTrade' ? [] : captures.slice(1)) {
+   assert.ok(rendered.shelves.find(shelf => shelf.id === 'vouchers-' + capture.merchant).items
+    .some(item => item.code === capture.data[0].coupons[0].coupon_code), capture.merchant);
+   assert.deepEqual(next.couponInput.snapshots.find(item => item.endpoint === capture.endpoint), capture);
+  }
+  const restart = JSON.parse(JSON.stringify(next));
+  const held = mergeSnapshotFeeds({}, restart, {'coupon-snapshot': {...fresh, data: []}},
+   {'coupon-snapshot': {status: 'HELD'}}, {now: couponNow});
+  assert.deepEqual(held.couponInput, next.couponInput);
+  const cleared = mergeSnapshotFeeds({}, restart, {'coupon-snapshot': {...fresh, data: []}}, jobs, {now: couponNow});
+  assert.equal(cleared.couponInput.snapshots.at(-1).data.length, 0);
+  assert.deepEqual(cleared.couponInput.snapshots.slice(0, -1), next.couponInput.snapshots.slice(0, -1));
+  assert.equal(cleared.couponInput.lazAffiliateCsv, sample.lazAffiliateCsv);
+ }
 });
 
 test('every file-backed source refreshes after first publication while failed sources keep their own data', async () => {

@@ -187,9 +187,15 @@ export function mergeSnapshotFeeds(base, previous, staged, jobs, {now = Date.now
   links = links.concat(staged[job].links);
  }
  if (jobs['coupon-snapshot']?.status === 'SNAPSHOT_WRITTEN' && staged['coupon-snapshot']) {
-  // This source is independent of the directly published Shopee feed.
-  input.couponSnapshot = staged['coupon-snapshot'];
-  delete input.couponInput;
+  // Replace only this captured source; other merchant captures and CSV survive.
+  const fresh = structuredClone(staged['coupon-snapshot']);
+  const multi = input.couponInput ?? {};
+  const captures = [...(multi.snapshots ?? (multi.accessTrade ? [multi.accessTrade] : [])),
+   ...(input.couponSnapshot ? [input.couponSnapshot] : [])];
+  const sourceKey = capture => JSON.stringify([capture.endpoint, capture.merchant ?? null, capture.merchant_id ?? null]);
+  input.couponInput = {...multi, snapshots: captures.filter(capture => sourceKey(capture) !== sourceKey(fresh)).concat(fresh)};
+  delete input.couponInput.accessTrade;
+  delete input.couponSnapshot;
  }
  if (jobs['venue-source']?.status === 'READY_OFFLINE' && staged['venue-source']) input.feeds.venueSources = staged['venue-source'];
  input.links = [...new Map(links.map(link => [link.destination_url, link])).values()];
