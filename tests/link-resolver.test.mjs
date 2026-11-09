@@ -617,8 +617,6 @@ test('25 links outside public inventory mint verified purchase paths with live b
    url: 'https://go.isclix.com/deep_link/{publisherId}/{campaignId}?url={url}', verified: true,
    fixtureOnly: true, source: 'TESTONLY template, not production permission'}]));
   for (const link of products) {
-   // No direct product request is needed to expand an input; only affiliate verification loads the tracked final page.
-   sample.responses.delete(link.destination_url);
    const final = link.destination_url + '?af_siteid=' + permissions.publisherId;
    sample.responses.set(link.aff_link, {status: 302, headers: {location: final}});
    sample.responses.set(final, {status: 200, headers: {'content-type': 'text/html'}});
@@ -655,12 +653,40 @@ test('multi-hop redirects terminate at product; loops, cross-platform and privat
  assert.equal((await expandLink(start, {fetchImpl})).itemId, '1');
  responses.set('https://s.shopee.vn/SECOND', {status: 302, headers: {location: 'https://shopee.vn/share/SECOND'}});
  responses.set('https://shopee.vn/share/SECOND', {status: 302, headers: {location: '/product/123/1'}});
- responses.delete('https://shopee.vn/product/123/1');
  assert.equal((await expandLink(start, {fetchImpl})).itemId, '1');
  for (const location of ['http://127.0.0.1/', 'https://tiki.vn/x-p1.html', start]) {
   responses.set(start, {status: 302, headers: {location}});
   await assert.rejects(expandLink(start, {fetchImpl}), /INVALID_LINK|MISMATCH|LOOP/);
  }
+});
+
+test('production API follows product-shaped redirects before matching purchase links and coupons', async () => {
+ const sample = resolverSample(), first = 'https://shopee.vn/product/123/1', final = 'https://shopee.vn/product/123/2';
+ const calls = [], fetchImpl = async (url, options) => {
+  calls.push(url);
+  return sample.fetchImpl(url, options);
+ };
+ sample.responses.set(first, {status: 302, headers: {location: final}});
+ for (const input of ['https://s.shopee.vn/TESTONLY1', first]) {
+  calls.length = 0;
+  const response = await resolverFetch(req(input), {}, {...options(sample), fetchImpl});
+  assert.equal(response.status, 200, await response.clone().text());
+  const result = await response.json();
+  assert.equal(result.itemId, '2');
+  assert.equal(result.goPath, sample.cases.find(row => row.input === final).goPath);
+  assert.equal(result.backupCoupons.length, 2);
+  assert.ok(calls.includes(first) && calls.includes(final));
+ }
+ for (const destination of ['https://127.0.0.1/product/123/2', 'https://tiki.vn/testonly-p2.html', first]) {
+  sample.responses.set(final, {status: 302, headers: {location: destination}});
+  calls.length = 0;
+  const response = await resolverFetch(req(first), {}, {...options(sample), fetchImpl});
+  assert.equal(response.status, 422);
+  assert.equal((await response.json()).goPath, undefined);
+  assert.ok(calls.every(url => url === first || url === final));
+ }
+ sample.responses.set(final, {status: 403});
+ assert.equal((await resolverFetch(req(first), {}, {...options(sample), fetchImpl})).status, 422);
 });
 
 test('no fixture leakage, expired codes, duplicate backups, or unverified tracking; missing inventory is explicit', async () => {
