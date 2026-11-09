@@ -49,13 +49,14 @@ test('off-shelf live coupons keep their private registry and every returned coup
   deeplinks: {templates: sample.bundle.templates, issuedLinks: sample.bundle.issuedLinks}};
  const dir = await mkdtemp(join(tmpdir(), 'jayt-private-coupons-')), writes = [];
  try {
-  await runBuildSnapshot({input, now, outputFile: join(dir, 'snapshot.json'), routesFile: join(dir, 'routes.json'),
+  await runBuildSnapshot({input, now, root: dir, outputFile: join(dir, 'snapshot.json'), routesFile: join(dir, 'routes.json'),
    publish: async (...values) => writes.push(values)});
   const payload = JSON.parse(writes.find(([sql]) => sql === SNAPSHOT_WRITE)[1][1]);
   assert.equal(payload.snapshot.shelves.flatMap(shelf => shelf.items).length, 0);
   assert.equal(payload.routes.length, 0);
   assert.equal(payload.resolver.coupons.length, 15);
   assert.equal(payload.resolver.links.length, 15);
+  assert.equal(JSON.parse(await readFile(join(dir, 'state/out/brand-safety-audit.json'), 'utf8')).checked, 15);
   assert.equal(payload.snapshot.resolver, undefined);
   const db = await database(sample);
   try {
@@ -511,9 +512,10 @@ test('snapshot publication atomically includes private resolver sources; failed 
  const dir = await mkdtemp(join(tmpdir(), 'jayt-resolver-'));
  const writes = [];
  try {
-  const input = {}, args = {input, now, outputFile: join(dir, 'snapshot.json'), routesFile: join(dir, 'routes.json'),
+  const input = {}, args = {input, now, root: dir, outputFile: join(dir, 'snapshot.json'), routesFile: join(dir, 'routes.json'),
    publish: async (...values) => writes.push(values)};
   await runBuildSnapshot(args);
+  assert.equal(JSON.parse(await readFile(join(dir, 'state/out/brand-safety-audit.json'), 'utf8')).checked, 0);
   const payload = JSON.parse(writes.find(([sql]) => sql === SNAPSHOT_WRITE)[1][1]);
   assert.deepEqual(payload.resolver.coupons, []); assert.deepEqual(payload.resolver.templates, {});
   assert.equal(payload.snapshot.resolver, undefined); assert.ok(!('input' in payload));
