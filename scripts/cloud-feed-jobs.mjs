@@ -48,7 +48,13 @@ export async function publicationGate({records, guard, total_rows, purpose}, {ht
   if (!product_url) product_url = new URL(aff_link).searchParams.get('url');
   // deal_feed merchant is a shop display name, not a channel identifier.
   const result = await traceAffiliate({product_url, aff_link}, {http});
-  need(result.status === 'PASS', 'CLOUD_AFFILIATE_REDIRECT_HELD');
+  if (result.status !== 'PASS') {
+   // Say WHY (fixed reason codes such as HTTP_403 / REDIRECT_TRANSPORT_ERROR, public destination host, how many links passed first): the cloud log is the only diagnosis.
+   const error = Error('CLOUD_AFFILIATE_REDIRECT_HELD');
+   let host = null; try { host = new URL(product_url).hostname; } catch { /* keep null */ }
+   error.detail = {reason: result.reason ?? null, host, http_status: result.http_status ?? null, passed_before: checked, of: records.length, last_step_host: (() => { try { return new URL(result.steps?.at(-1)?.url).hostname; } catch { return null; } })()};
+   throw error;
+  }
   const platform = normalizeDestination(product_url).channel;
   snapshotLinks.push({platform,
    destination_url: product_url, aff_link, status: 'verified', fixtureOnly: false, affiliateEvidence: row.affiliateEvidence,

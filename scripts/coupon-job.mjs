@@ -59,11 +59,19 @@ export async function fetchCouponPages(token, {merchantId, fetchImpl, now, waitI
  // Pages are independent offsets, so each wave of WAVE pages is requested at once (a cloud runner needs ~5 s per page: 125 sequential pages took 11 minutes).
  // Results are consumed strictly in page order with the unchanged end/duplicate/count rules; a repeated page falls back to the sequential retry below.
  const pageUrl = page => ENDPOINT + '?limit=' + LIMIT + '&page=' + page + '&is_next_day_coupon=false' + (merchantId === undefined ? '' : '&merchant=' + encodeURIComponent(merchantId));
- const WAVE = 4, ahead = new Map();
+ // A runner request can time out or reset (AbortError / network TypeError): retry the same page with a growing pause before giving the job up (run 42686900573 died at page 38).
+ const transient = error => ['AbortError', 'TimeoutError', 'TypeError'].includes(error?.name);
+ const getRetry = async url => {
+  for (let attempt = 1; ; attempt++) {
+   try { return await get(url, token, fetchImpl, now); }
+   catch (error) { if (!transient(error) || attempt >= 4) throw error; await waitImpl(1000 * attempt); }
+  }
+ };
+ const WAVE = 3, ahead = new Map();
  // Never beyond the pages the provider's own count announces (before the count is known only the current page is requested): no speculative extra requests.
  const prefetch = from => {
   const last = progress.provider_count === null ? from : Math.max(from, Math.ceil(progress.provider_count / LIMIT));
-  for (let p = from; p < from + WAVE && p <= maxPages && p <= last; p++) if (!ahead.has(p)) ahead.set(p, get(pageUrl(p), token, fetchImpl, now).then(value => ({value}), error => ({error})));
+  for (let p = from; p < from + WAVE && p <= maxPages && p <= last; p++) if (!ahead.has(p)) ahead.set(p, getRetry(pageUrl(p)).then(value => ({value}), error => ({error})));
  };
  for (let page = 1; page <= maxPages; page++) {
   progress.page = page;
@@ -76,7 +84,7 @@ export async function fetchCouponPages(token, {merchantId, fetchImpl, now, waitI
     const got = await ahead.get(page); ahead.delete(page);
     if (got.error) throw got.error;
     x = got.value;
-   } else x = await get(url, token, fetchImpl, now);
+   } else x = await getRetry(url);
    e = envelope(JSON.parse(x.text));
    need(e.rows.length <= LIMIT, 'PROVIDER_PAGE_LIMIT_VIOLATION');
    if (Number.isSafeInteger(e.count) && e.count >= 0) {
