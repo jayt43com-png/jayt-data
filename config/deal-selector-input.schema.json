@@ -1,0 +1,50 @@
+{
+ "$schema": "https://json-schema.org/draft/2020-12/schema",
+ "title": "JayT V2-267: đầu vào bộ chọn deal sâu",
+ "description": "GIẢ ĐỊNH: đầu ra job đã chuẩn hóa từ deal-tiki, coupon-shopee, price-job, CellphoneS, Shopee/Lazada/TikTok và mã V2-253/266. Không nhận feed thô. Schema mô tả cấu trúc, selectDeals kiểm bằng chứng cùng niêm yết/cùng lần quan sát, giá, hạn, affiliate và điều kiện mã. Thiếu bằng chứng được nhận để ghi lý do loại, không vào kệ Deal. Không kế thừa giờ chạy batch làm giờ quan sát.",
+ "oneOf": [
+  {"type": "array", "items": {"$ref": "#/$defs/record"}},
+  {"type": "object", "anyOf": [{"required": ["records"]}, {"required": ["items"]}, {"required": ["catalog"]}, {"required": ["batches"]}], "properties": {
+   "schema": {"const": "jayt-deal-selector-input-v1"},
+   "fixtureOnly": {"type": "boolean"},
+   "fixtureNote": {"type": "string"},
+   "publication": {"type": "string"},
+   "records": {"type": "array", "items": {"$ref": "#/$defs/record"}},
+   "items": {"type": "array", "items": {"$ref": "#/$defs/record"}},
+   "catalog": {"type": "object", "required": ["items"], "properties": {
+    "items": {"type": "array", "items": {"$ref": "#/$defs/record"}}
+   }},
+   "batches": {"type": "array", "items": {"type": "object", "required": ["records"], "properties": {
+    "job": {"type": "string"}, "fixtureOnly": {"type": "boolean"}, "publication": {"type": "string"},
+    "records": {"type": "array", "items": {"$ref": "#/$defs/record"}}
+   }}},
+   "coupons": {"$ref": "final-price-input.schema.json#/properties/coupons"},
+   "goRoutes": {"type": "object", "additionalProperties": {"type": "string"}, "description": "Ánh xạ đường dẫn nội bộ sang link affiliate JayT; kiểm cấu trúc cục bộ chưa chứng minh chuyển hướng tới sàn."},
+   "priceObservations": {"type": "array", "items": {"type": "object", "required": ["item_id", "variant_key", "price_vnd", "source_kind", "source_url", "observed_at"], "properties": {
+    "item_id": {"type": ["string", "integer"]}, "variant_key": {"type": "string"},
+    "platform": {"type": "string"}, "seller_key": {"type": "string"}, "fixtureOnly": {"type": "boolean"},
+    "price_vnd": {"type": "integer", "minimum": 1}, "listing_price_vnd": {"type": "integer", "minimum": 1},
+    "source_kind": {"type": "string"}, "source_url": {"type": "string", "format": "uri"},
+    "observed_at": {"type": "string", "format": "date-time"}
+   }}}
+  }}
+ ],
+ "$defs": {
+  "record": {"allOf": [
+   {"$ref": "final-price-input.schema.json#/$defs/record"},
+   {"type": "object", "properties": {
+    "salePrice": {"type": "integer", "minimum": 1}, "listingPrice": {"type": ["integer", "null"], "minimum": 1},
+    "source_updated_at": {"type": ["string", "null"], "format": "date-time"},
+    "discountEvidence": {"$ref": "#/$defs/proof"}, "listingPriceEvidence": {"$ref": "#/$defs/proof"},
+    "expires_at": {"type": ["string", "null"], "format": "date-time"},
+    "expiresAt": {"type": ["string", "null"], "format": "date-time"}
+   }}
+  ]},
+  "proof": {"type": ["object", "null"], "description": "Giá niêm yết và giá bán phải khớp đúng bản ghi, nguồn và giờ quan sát. Khác món, biến thể hoặc seller sẽ bị loại. Không dùng giá lịch sử làm giá gốc.", "properties": {
+   "basis": {"const": "SAME_LISTING_SAME_OBSERVATION"},
+   "sourceKind": {"type": "string"}, "sourceUrl": {"type": "string", "format": "uri"},
+   "observedAt": {"type": "string", "format": "date-time"},
+   "observedPrice": {"type": "integer", "minimum": 1}, "listingPrice": {"type": "integer", "minimum": 1}
+  }}
+ }
+}

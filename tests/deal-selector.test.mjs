@@ -2,6 +2,8 @@ import assert from 'node:assert/strict';
 import {test} from 'node:test';
 import {readFile, mkdtemp, writeFile, rm} from 'node:fs/promises';
 import {join} from 'node:path';
+import {fileURLToPath} from 'node:url';
+import {execFileSync} from 'node:child_process';
 import {dealSelectorSample, now} from '../fixtures/deal-selector.sample.mjs';
 import {selectDeals, honestyGate, runDealSelector, PLATFORMS} from '../scripts/deal-selector.mjs';
 
@@ -153,12 +155,37 @@ test('CLI runner marks missing real catalog as unmeasured and never overwrites i
   assert.equal(result.status, 'NEEDS_DATA');
   assert.equal(result.metrics.byPlatform.tiki.deep30, null);
   assert.equal(result.honestyGate.status, 'NOT_RUN_MISSING_INPUT');
+  assert.equal(result.contractFixture.honestyGate.status, 'PASS');
+  assert.equal(result.contractFixture.inputCount, 75);
+  assert.equal(result.contractFixture.publication, 'HELD_FIXTURE');
+  assert.equal(result.ranking.length, 0);
+  assert.equal(result.metrics.inputCount, null);
+  const statusFile = join(folder, 'V2-267.status.json');
+  const status = JSON.parse(await readFile(statusFile, 'utf8'));
+  assert.equal(status.status, 'DONE');
+  assert.equal(status.realCatalog.status, 'NEEDS_DATA');
+  assert.match(status.assumption, /GIẢ ĐỊNH/);
+  assert.equal(status.realCatalog.metrics.deep30Count, null);
+  assert.equal(status.contractFixture.honestyGate.status, 'PASS');
   assert.match(await readFile(reportFile, 'utf8'), /chưa đo/);
+  assert.match(await readFile(reportFile, 'utf8'), /honesty-gate PASS/);
+  const summary = JSON.parse(execFileSync(process.execPath, [fileURLToPath(new URL('../scripts/deal-selector.mjs', import.meta.url)),
+   '--input', inputFile, '--output', outputFile, '--report', reportFile, '--now', new Date(now).toISOString()], {encoding: 'utf8'}));
+  assert.equal(summary.status, 'DONE');
+  assert.equal(summary.realCatalog, 'NEEDS_DATA');
+  assert.equal(summary.fixtureHonestyGate, 'PASS');
+  await assert.rejects(runDealSelector({inputFile, outputFile, reportFile, now, topN: 0}), /DEAL_TOP_N_INVALID/);
+  await assert.rejects(runDealSelector({inputFile, outputFile, reportFile, now: NaN}), /DEAL_CLOCK_INVALID/);
   await writeFile(inputFile, JSON.stringify(sample));
   const actual = await runDealSelector({inputFile, outputFile, reportFile, now});
   assert.equal(actual.metrics.deep30Count, 0);
   assert.equal(actual.ranking.length, 0);
+  assert.equal(JSON.parse(await readFile(statusFile, 'utf8')).realCatalog.status, 'MEASURED_OFFLINE');
+  assert.equal(JSON.parse(await readFile(statusFile, 'utf8')).contractFixture, null);
+  await assert.rejects(runDealSelector({inputFile, outputFile, reportFile, statusFile: inputFile, now}), /DEAL_OUTPUT_PATH_COLLISION/);
   await assert.rejects(runDealSelector({inputFile, outputFile: inputFile, reportFile, now}), /DEAL_OUTPUT_PATH_COLLISION/);
   assert.equal(JSON.parse(await readFile(inputFile, 'utf8')).records.length, 75);
+  await writeFile(inputFile, '{invalid');
+  await assert.rejects(runDealSelector({inputFile, outputFile, reportFile, now}), SyntaxError);
  } finally { await rm(folder, {recursive: true, force: true}); }
 });

@@ -1,12 +1,13 @@
 // Synthetic prices and clocks for offline tests only; never captured catalog data.
 import {multiplatform105} from '../tests/fixtures/multiplatform-105.mjs';
 import {sampleCoupon} from './final-price.sample.mjs';
-import {PLATFORMS} from '../scripts/deal-selector.mjs';
+// Keep the fixture independent of the CLI that loads it on missing real input.
+const platforms = ['shopee', 'tiktokshop', 'lazada', 'tiki', 'cellphones'];
 
 export const now = Date.parse('2026-11-07T04:00:00Z');
 export async function dealSelectorSample() {
  const seeds = await multiplatform105();
- const records = PLATFORMS.flatMap(platform => {
+ const records = platforms.flatMap(platform => {
   const seed = seeds.find(row => row.platform === platform);
   return Array.from({length: 15}, (_, index) => {
    const observedAt = new Date(now - (index + 1) * 3600000).toISOString();
@@ -21,5 +22,7 @@ export async function dealSelectorSample() {
   });
  });
  const item = records.find(row => row.platform === 'shopee');
- return {fixtureOnly: true, records, coupons: [sampleCoupon(item)]};
+ return {schema: 'jayt-deal-selector-input-v1', fixtureOnly: true,
+  fixtureNote: 'GIẢ ĐỊNH: 75 món tổng hợp để kiểm hợp đồng; không phải catalog thật, không xuất bản.',
+  records, coupons: [sampleCoupon(item)]};
 }

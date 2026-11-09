@@ -1,7 +1,7 @@
 {
   "schema": "jayt-deal-ranking-v1",
   "mode": "DRY_RUN",
-  "generatedAt": "2026-11-09T06:32:48.834Z",
+  "generatedAt": "2026-11-09T07:26:46.445Z",
   "status": "NEEDS_DATA",
   "publication": "HELD",
   "inputFile": "preview-commerce-catalog.json",
@@ -78,5 +78,18 @@
   "affiliateGate": {
     "status": "HELD",
     "redirectVerification": "NOT_CHECKED_OFFLINE"
+  },
+  "contractFixture": {
+    "fixtureOnly": true,
+    "publication": "HELD_FIXTURE",
+    "generatedAt": "2026-11-07T04:00:00.000Z",
+    "inputCount": 75,
+    "honestyGate": {
+      "status": "PASS",
+      "checked": 240,
+      "eligible": 75,
+      "scope": "OFFLINE_SAME_LISTING_PRICE_FRESHNESS_COUPON_AND_AFFILIATE_STRUCTURE",
+      "failures": []
+    }
   }
 }

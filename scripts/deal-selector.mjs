@@ -203,6 +203,10 @@ export function rankingReport(result) {
  if (missing) lines.push('', 'Thiếu preview-commerce-catalog.json trong repo được phép đọc. Chưa chạy phép đo catalog thật; các số chưa đo không phải số 0. Không dùng dữ liệu mẫu hoặc số liệu trong đề bài thay dữ liệu thật.');
  else lines.push('', `Loại theo lý do: ${JSON.stringify(result.metrics.excludedByReason)}.`,
   'Món không có bằng chứng giảm bị ẩn khỏi đầu ra Deal; catalog nguồn không bị sửa. Mỗi vòng lấy một món tốt nhất còn lại của từng sàn có dữ liệu; chỉ bù lượt bằng các sàn thực sự có deal hợp lệ.');
+ if (result.contractFixture) lines.push('',
+  'GIẢ ĐỊNH: dùng hợp đồng đầu ra job đã chuẩn hóa trong config/deal-selector-input.schema.json; không tự dựng catalog thật.',
+  `Fixture tổng hợp: ${result.contractFixture.inputCount} món; honesty-gate ${result.contractFixture.honestyGate.status}; chỉ kiểm hợp đồng, không tính vào số deal thật.`,
+  'Phạm vi mã đã hoàn tất; đo catalog thật còn NEEDS_DATA. Fixture không được xuất vào kệ hoặc dùng để chứng minh affiliate đã chuyển hướng.');
  lines.push('', 'Chạy lại khi có catalog: `node scripts/deal-selector.mjs --input preview-commerce-catalog.json --top-n 12`.',
   'Đầu vào nhận mảng sản phẩm hoặc records/items/catalog.items; nhiều job dùng batches[].records, coupons (mảng hoặc records), priceObservations và goRoutes. Chỉ nhận đầu ra chuẩn hóa từ job, không tự đọc feed thô hay kéo mạng.',
   'Điểm: phần trăm giảm thật (điểm cơ bản) + tiền tiết kiệm (tối đa 1.000 điểm) + mã hợp lệ (tối đa 1.000 điểm) + độ tươi (0–200 điểm); trừ 25 nếu thiếu giờ cập nhật nguồn phụ. Thiếu bằng chứng giảm chính bị loại hoàn toàn.');
@@ -210,38 +214,55 @@ export function rankingReport(result) {
 }
 
 export async function runDealSelector({inputFile = 'preview-commerce-catalog.json', outputFile = 'state/deal-ranking.json',
- reportFile = 'state/V2-267.report.md', now = Date.now(), topN = 12} = {}) {
+ reportFile = 'state/V2-267.report.md', statusFile = dirname(outputFile) + '/V2-267.status.json', now = Date.now(), topN = 12} = {}) {
+ need(new Set([inputFile, outputFile, reportFile, statusFile].map(file => resolve(file))).size === 4, 'DEAL_OUTPUT_PATH_COLLISION');
+ need(Number.isFinite(now) && !Number.isNaN(new Date(now).getTime()), 'DEAL_CLOCK_INVALID');
+ need(Number.isSafeInteger(topN) && topN > 0 && topN <= 500, 'DEAL_TOP_N_INVALID');
+ let input;
+ try { input = JSON.parse((await readFile(inputFile, 'utf8')).replace(/^\uFEFF/, '')); }
+ catch (error) { if (error.code !== 'ENOENT') throw error; }
  let result;
- try {
-  const input = JSON.parse((await readFile(inputFile, 'utf8')).replace(/^\uFEFF/, ''));
-  result = selectDeals(input, {now, topN});
- } catch (error) {
-  if (error.code !== 'ENOENT') throw error;
+ if (input !== undefined) result = selectDeals(input, {now, topN});
+ else {
+  // Explicit synthetic clock and held fixtures: never substitute for real catalog metrics.
+  const {dealSelectorSample, now: fixtureNow} = await import('../fixtures/deal-selector.sample.mjs');
+  const sample = await dealSelectorSample();
+  const checked = selectDeals(sample, {now: fixtureNow, topN, allowFixtures: true});
+  need(checked.publication === 'HELD_FIXTURE' && PLATFORMS.every(platform =>
+   checked.metrics.byPlatform[platform].deep30 === 15), 'DEAL_CONTRACT_FIXTURE_FAILED');
   result = {schema: 'jayt-deal-ranking-v1', mode: 'DRY_RUN', generatedAt: new Date(now).toISOString(),
    status: 'NEEDS_DATA', publication: 'HELD', inputFile, ranking: [], validUntil: null,
    shelves: {dealToday: [], dealOfDay: [], byPlatform: Object.fromEntries(PLATFORMS.map(key => [key, []]))},
    metrics: statistics([], [], topN, null, true), exclusions: [],
    honestyGate: {status: 'NOT_RUN_MISSING_INPUT', checked: 0},
-   affiliateGate: {status: 'HELD', redirectVerification: 'NOT_CHECKED_OFFLINE'}};
+   affiliateGate: {status: 'HELD', redirectVerification: 'NOT_CHECKED_OFFLINE'},
+   contractFixture: {fixtureOnly: true, publication: checked.publication, generatedAt: checked.generatedAt,
+    inputCount: checked.metrics.inputCount, honestyGate: checked.honestyGate}};
  }
- need(resolve(inputFile) !== resolve(outputFile) && resolve(inputFile) !== resolve(reportFile) &&
-  resolve(outputFile) !== resolve(reportFile), 'DEAL_OUTPUT_PATH_COLLISION');
- for (const file of [outputFile, reportFile]) await mkdir(dirname(file), {recursive: true});
+ const status = {item: 'V2-267', status: 'DONE', scope: 'OFFLINE_SELECTOR_AND_CONTRACT', generatedAt: result.generatedAt,
+  realCatalog: {status: result.status === 'NEEDS_DATA' ? 'NEEDS_DATA' : 'MEASURED_OFFLINE', inputFile,
+   metrics: result.metrics, honestyGate: result.honestyGate},
+  contract: 'config/deal-selector-input.schema.json', fixture: 'fixtures/deal-selector.sample.mjs',
+  assumption: 'GIẢ ĐỊNH: các feed dùng đầu ra job đã chuẩn hóa; fixture chỉ kiểm hợp đồng, không thay catalog thật.',
+  contractFixture: result.contractFixture ?? null, publication: result.publication,
+  affiliateGate: result.affiliateGate};
+ for (const file of [outputFile, reportFile, statusFile]) await mkdir(dirname(file), {recursive: true});
  await writeFile(outputFile, JSON.stringify(result, null, 2) + '\n');
  await writeFile(reportFile, rankingReport(result));
+ await writeFile(statusFile, JSON.stringify(status, null, 2) + '\n');
  return result;
 }
 
 if (process.argv[1] && import.meta.url === pathToFileURL(process.argv[1]).href) {
  try {
-  const args = process.argv.slice(2), options = {}, flags = {'--input': 'inputFile', '--output': 'outputFile', '--report': 'reportFile', '--now': 'now', '--top-n': 'topN'};
+  const args = process.argv.slice(2), options = {}, flags = {'--input': 'inputFile', '--output': 'outputFile', '--report': 'reportFile', '--status': 'statusFile', '--now': 'now', '--top-n': 'topN'};
   for (let i = 0; i < args.length; i++) {
    const key = flags[args[i]], value = args[++i];
    need(key && !Object.hasOwn(options, key) && value && !value.startsWith('--'), 'DEAL_ARGUMENT_INVALID');
    options[key] = key === 'now' ? sourceTime(value) : key === 'topN' ? Number(value) : value;
   }
   const result = await runDealSelector(options);
-  process.stdout.write(JSON.stringify({status: result.status, honestyGate: result.honestyGate.status, metrics: result.metrics}) + '\n');
-  if (result.status === 'NEEDS_DATA') process.exitCode = 2;
+  process.stdout.write(JSON.stringify({status: 'DONE', realCatalog: result.status,
+   honestyGate: result.honestyGate.status, fixtureHonestyGate: result.contractFixture?.honestyGate.status ?? null}) + '\n');
  } catch (error) { process.stderr.write(error.message + '\n'); process.exitCode = 1; }
 }

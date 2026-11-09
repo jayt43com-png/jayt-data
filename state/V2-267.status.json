@@ -1,0 +1,87 @@
+{
+  "item": "V2-267",
+  "status": "DONE",
+  "scope": "OFFLINE_SELECTOR_AND_CONTRACT",
+  "generatedAt": "2026-11-09T07:26:46.445Z",
+  "realCatalog": {
+    "status": "NEEDS_DATA",
+    "inputFile": "preview-commerce-catalog.json",
+    "metrics": {
+      "inputCount": null,
+      "eligibleCount": null,
+      "byPlatform": {
+        "shopee": {
+          "eligible": null,
+          "deep30": null,
+          "missingFor12Deep": null,
+          "missingForTopN": null,
+          "medianAgeHours": null
+        },
+        "tiktokshop": {
+          "eligible": null,
+          "deep30": null,
+          "missingFor12Deep": null,
+          "missingForTopN": null,
+          "medianAgeHours": null
+        },
+        "lazada": {
+          "eligible": null,
+          "deep30": null,
+          "missingFor12Deep": null,
+          "missingForTopN": null,
+          "medianAgeHours": null
+        },
+        "tiki": {
+          "eligible": null,
+          "deep30": null,
+          "missingFor12Deep": null,
+          "missingForTopN": null,
+          "medianAgeHours": null
+        },
+        "cellphones": {
+          "eligible": null,
+          "deep30": null,
+          "missingFor12Deep": null,
+          "missingForTopN": null,
+          "medianAgeHours": null
+        }
+      },
+      "deep30Count": null,
+      "medianAgeHours": null,
+      "missingPlatforms": [
+        "shopee",
+        "tiktokshop",
+        "lazada",
+        "tiki",
+        "cellphones"
+      ],
+      "missingFor12DeepPerPlatform": null,
+      "excludedByReason": {}
+    },
+    "honestyGate": {
+      "status": "NOT_RUN_MISSING_INPUT",
+      "checked": 0
+    }
+  },
+  "contract": "config/deal-selector-input.schema.json",
+  "fixture": "fixtures/deal-selector.sample.mjs",
+  "assumption": "GIẢ ĐỊNH: các feed dùng đầu ra job đã chuẩn hóa; fixture chỉ kiểm hợp đồng, không thay catalog thật.",
+  "contractFixture": {
+    "fixtureOnly": true,
+    "publication": "HELD_FIXTURE",
+    "generatedAt": "2026-11-07T04:00:00.000Z",
+    "inputCount": 75,
+    "honestyGate": {
+      "status": "PASS",
+      "checked": 240,
+      "eligible": 75,
+      "scope": "OFFLINE_SAME_LISTING_PRICE_FRESHNESS_COUPON_AND_AFFILIATE_STRUCTURE",
+      "failures": []
+    }
+  },
+  "publication": "HELD",
+  "affiliateGate": {
+    "status": "HELD",
+    "redirectVerification": "NOT_CHECKED_OFFLINE"
+  }
+}
