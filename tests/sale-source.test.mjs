@@ -3,7 +3,7 @@ import assert from 'node:assert/strict';
 import {readFile} from 'node:fs/promises';
 import {fetchSaleSources, importLazadaCampaigns} from '../scripts/sale-source-job.mjs';
 import {decide} from '../lib/decide.mjs';
-import {refreshSaleCalendar, validateSaleHonesty} from '../lib/sale-calendar.mjs';
+import {buildSaleCalendar, refreshSaleCalendar, validateSaleHonesty} from '../lib/sale-calendar.mjs';
 import {mergeSnapshotFeeds} from '../scripts/cloud-feed-jobs.mjs';
 import {buildSnapshot} from '../scripts/build-snapshot.mjs';
 import {currentSnapshot, validateSnapshot} from '../lib/site-snapshot.mjs';
@@ -133,4 +133,52 @@ test('a civil campaign does not hide a separately verified exact sale milestone'
  assert.equal(validateSnapshot(snapshot, schema, {now}).status, 'PASS');
  assert.equal(currentSnapshot(snapshot, {now: now + 3600000}).rolling14DayJourney[0].countdownSeconds,
   Math.floor((Date.parse(event.startDate) - now - 3600000) / 1000));
+ for (const [clock, action] of [['2026-11-09T15:00:00', 'SAVE_CODES'], ['2026-11-10T23:00:00', 'ADD_TO_CART'],
+  ['2026-11-11T00:05:00', 'CHECK_PRICE'], ['2026-11-12T09:00:00', 'CHECK_PRICE'], ['2026-11-24T10:00:00', 'CHECK_PRICE']]) {
+  const at = Date.parse(clock + '+07:00');
+  const calendar = refreshSaleCalendar(result.calendar, {now: at});
+  const journey = calendar.studio.rolling14DayJourney;
+  assert.equal(journey[0].action, action, clock);
+  assert.equal(journey.length, 14);
+  assert.ok(journey[0].dateRanges.length, 'civil campaign information remains available');
+  const projected = buildSnapshot({saleCalendar: calendar}, {now: at});
+  const reading = currentSnapshot(projected, {now: at + 60000});
+  assert.equal(reading.rolling14DayJourney[0].action, action, 'snapshot read keeps sourced preparation');
+  assert.equal(validateSnapshot(reading, schema, {now: at + 60000}).status, 'PASS');
+ }
+});
+
+test('overlapping local campaign and V2-236 sources retain one event and every evidence check', async () => {
+ const input = JSON.parse(await readFile(new URL('../docs-argon/lazada-campaigns-0911.json', import.meta.url), 'utf8'));
+ const civil = importLazadaCampaigns(input, {now});
+ const accepted = (await fetchSaleSources({sources: [source], previous: civil}, {now, fetchImpl: fetchRows([event])})).calendar;
+ const sources = [{format: 'lazada_campaigns', file: 'campaigns.json'}, {format: 'sale_calendar', file: 'calendar.json'}];
+ const options = {now, readLocalImpl: async file => file === 'campaigns.json' ? input : accepted,
+  fetchImpl: () => { throw Error('NETWORK_FORBIDDEN'); }};
+ const result = await fetchSaleSources({sources, previous: accepted}, options);
+ assert.equal(result.status, 'READY_OFFLINE');
+ assert.equal(result.calendar.records.length, accepted.records.length);
+ assert.equal(new Set(result.calendar.records.map(row => row.id)).size, accepted.records.length);
+ assert.deepEqual(result.calendar.studio, accepted.studio);
+ assert.equal(validateSaleHonesty(result.calendar, {now}), true);
+ const projected = buildSnapshot({saleCalendar: result.calendar}, {now});
+ assert.equal(validateSnapshot(projected, schema, {now}).status, 'PASS');
+ assert.equal(projected.rolling14DayJourney[0].verifiedExpiresAt, new Date(event.startDate).toISOString());
+ const reread = await fetchSaleSources({sources: [...sources, source], previous: accepted},
+  {...options, fetchImpl: fetchRows([event])});
+ assert.equal(reread.status, 'READY_OFFLINE');
+ assert.deepEqual(reread.calendar.studio, accepted.studio);
+
+ // A second valid envelope with conflicting source dates must still stop publication.
+ const notices = accepted.records.map(row => ({...row.evidence}));
+ notices[0].start = new Date(Date.parse(notices[0].start) + 86400000).toISOString();
+ const conflict = buildSaleCalendar({events: accepted.records, notices}, {now});
+ await assert.rejects(fetchSaleSources({sources}, {...options,
+  readLocalImpl: async file => file === 'campaigns.json' ? input : conflict}), /SALE_SOURCE_GATE_HELD/);
+ // Sources also cannot reuse an id for another title.
+ const renamed = structuredClone(accepted);
+ renamed.records[0].title += ' khác';
+ renamed.studio.events.find(item => item.id === renamed.records[0].id).title = renamed.records[0].title;
+ await assert.rejects(fetchSaleSources({sources}, {...options,
+  readLocalImpl: async file => file === 'campaigns.json' ? input : renamed}), /SALE_SOURCE_ID_CONFLICT/);
 });

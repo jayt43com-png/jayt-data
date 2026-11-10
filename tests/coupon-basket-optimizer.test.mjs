@@ -42,6 +42,48 @@ test('deduplicates events, requires same platform and inclusive two-hour window,
  assert.equal(optimize(input).recheckQueue.length, 1);
 });
 
+test('dead reports combine across source ids by platform, code and scope without double counting', () => {
+ const input = optimizerSample(), main = input.records.find(row => row.id === 'TESTONLY_shopee_37');
+ const aliases = [main, {...structuredClone(main), id: 'second-feed'}, {...structuredClone(main), id: 'third-feed'}];
+ input.records.push(...aliases.slice(1));
+ input.events = aliases.slice(0, 2).map((row, index) => ({id: 'split-' + index, coupon_id: row.id,
+  platform: row.platform, type: 'report_dead', created_at: new Date(now - 60000).toISOString()}));
+ input.events.push({...input.events[0]});
+ assert.equal(optimize(input).recheckQueue.length, 0);
+ input.events.push({...input.events[0], id: 'split-2', coupon_id: aliases[2].id});
+ const output = optimize(input);
+ assert.equal(output.recheckQueue.length, 3);
+ assert.ok(output.recheckQueue.every(row => row.reportCount === 3 && row.code === main.code));
+ assert.ok(output.coupons.filter(row => row.code === main.code).every(row => row.optimizerStatus === 'RECHECK_REQUIRED'));
+ for (const amount of BASKETS) {
+  const cell = output.bestCouponByBasket[amount].shopee;
+  assert.ok(cell.ranking.every(entry => entry.coupon.code !== main.code));
+  assert.ok(cell.coupon && cell.backupCoupons.length > 0);
+ }
+ const snapshot = buildSnapshot({fixtureOnly: true, feeds: {coupons: {records: input.records}},
+  couponVotes: {events: input.events}}, {now, allowFixtures: true});
+ assert.ok(snapshot.shelves.find(shelf => shelf.id === 'vouchers-shopee').items.every(item => item.code !== main.code));
+});
+
+test('dead reports never combine across platforms, platform-wide scope or different shops', () => {
+ const input = optimizerSample(), main = input.records.find(row => row.id === 'TESTONLY_shopee_37');
+ const rows = [main, {...structuredClone(main), id: 'shop-a', scope: 'shop', shop_id: 'a'},
+  {...structuredClone(main), id: 'shop-b', scope: 'shop', shop_id: 'b'},
+  {...structuredClone(main), id: 'other-platform', platform: 'tiki'}];
+ input.records.push(...rows.slice(1));
+ input.events = rows.map((row, index) => ({id: 'separate-' + index, coupon_id: row.id,
+  platform: row.platform, type: 'report_dead', created_at: new Date(now - 60000).toISOString()}));
+ assert.equal(optimize(input).recheckQueue.length, 0);
+ const shopAlias = {...structuredClone(rows[1]), id: 'shop-a-alias'};
+ input.records.push(shopAlias);
+ input.events.push({...input.events[1], id: 'shop-a-2', coupon_id: shopAlias.id}, {...input.events[1], id: 'shop-a-3'});
+ const output = optimize(input);
+ assert.equal(output.recheckQueue.length, 2);
+ assert.ok(output.recheckQueue.every(row => row.scope === 'shop' && row.shop_id === 'a' && row.reportCount === 3));
+ for (const row of rows.filter(row => row.id !== 'shop-a'))
+  assert.equal(output.coupons.find(coupon => coupon.id === row.id).optimizerStatus, 'CANDIDATE');
+});
+
 test('quarantine survives aged-out votes and clears only after explicit newer source recheck', () => {
  const input = optimizerSample(), previous = optimize(input);
  input.events = []; input.recheckQueue = previous.recheckQueue;
@@ -49,6 +91,71 @@ test('quarantine survives aged-out votes and clears only after explicit newer so
  const row = input.records.find(row => row.id === previous.recheckQueue[0].id);
  row.recheck_status = 'VALID'; row.rechecked_at = new Date(now).toISOString();
  assert.equal(optimize(input).recheckQueue.length, 4);
+});
+
+test('quarantine follows a reissued code into the optimizer and snapshot without hiding another shop or platform', () => {
+ const input = optimizerSample(), previous = optimize(input);
+ input.events = []; input.recheckQueue = previous.recheckQueue;
+ const row = input.records.find(row => row.id === 'TESTONLY_shopee_38');
+ row.id = 'reissued-shopee-record';
+ const shop = {...structuredClone(row), id: 'other-shop', scope: 'shop', shop_id: '123',
+  recheck_status: 'VALID', rechecked_at: new Date(now).toISOString()};
+ const otherPlatform = {...structuredClone(input.records.find(row => row.platform === 'tiki')), code: row.code};
+ input.records.push(shop); input.records = input.records.filter(row => row.id !== otherPlatform.id).concat(otherPlatform);
+ const output = optimize(input);
+ assert.equal(output.coupons.find(coupon => coupon.id === row.id).optimizerStatus, 'RECHECK_REQUIRED');
+ assert.equal(output.coupons.find(coupon => coupon.id === shop.id).optimizerStatus, 'CANDIDATE');
+ assert.equal(output.coupons.find(coupon => coupon.id === otherPlatform.id).optimizerStatus, 'CANDIDATE');
+ for (const amount of BASKETS) assert.ok(output.bestCouponByBasket[amount].shopee.ranking.every(entry => entry.coupon.code !== row.code));
+ const snapshot = buildSnapshot({fixtureOnly: true, feeds: {coupons: {records: input.records}},
+  couponRechecks: {recheckQueue: output.recheckQueue}}, {now, allowFixtures: true});
+ const items = snapshot.shelves.find(shelf => shelf.id === 'vouchers-shopee').items;
+ assert.ok(items.every(item => item.id !== 'shopee:' + row.id));
+ assert.ok(items.some(item => item.id === 'shopee:' + shop.id));
+ row.recheck_status = 'VALID'; row.rechecked_at = new Date(now + 1).toISOString();
+ assert.equal(optimize(input).coupons.find(coupon => coupon.id === row.id).optimizerStatus, 'RECHECK_REQUIRED');
+ row.rechecked_at = new Date(now).toISOString();
+ assert.equal(optimize(input).coupons.find(coupon => coupon.id === row.id).optimizerStatus, 'CANDIDATE');
+ assert.equal(optimize(input).recheckQueue.length, 4);
+});
+
+test('backups are distinct usable codes even when two feeds expose the same main under different ids', async () => {
+ const input = optimizerSample(), main = input.records.find(row => row.id === 'TESTONLY_shopee_37');
+ input.records.push({...structuredClone(main), id: 'another-feed-main'});
+ const output = optimize(input);
+ for (const amount of BASKETS) {
+  const cell = output.bestCouponByBasket[amount].shopee;
+  assert.equal(cell.coupon.code, main.code);
+  assert.ok(cell.backupCoupons.length > 0);
+  assert.ok(cell.backupCoupons.every(entry => entry.coupon.code !== main.code));
+  assert.equal(new Set(cell.ranking.map(entry => entry.coupon.code)).size, cell.ranking.length);
+ }
+ const root = await mkdtemp(join(tmpdir(), 'jayt-distinct-backups-'));
+ try { await writeOptimizedCoupons(output, join(root, 'coupons-optimized.json')); }
+ finally { await rm(root, {recursive: true, force: true}); }
+});
+
+test('200-code fixture selects different best codes at all four basket minimums on every platform', () => {
+ const input = optimizerSample(), minimums = new Map([[37, 1000000], [36, 500000], [34, 300000]]);
+ for (const row of input.records) {
+  const minimum = minimums.get(Number(row.id.split('_').at(-1)));
+  if (minimum) row.classification.minimum_spend = minimum;
+ }
+ const output = optimize(input), expected = new Map([[100000, 33], [300000, 34], [500000, 36], [1000000, 37]]);
+ for (const amount of BASKETS) for (const platform of PLATFORMS) {
+  const cell = output.bestCouponByBasket[amount][platform];
+  assert.equal(cell.coupon.id, `TESTONLY_${platform}_${expected.get(amount)}`);
+  assert.ok(cell.backupCoupons.length > 0);
+  assert.ok(cell.ranking.every(entry => entry.coupon.classification.minimum_spend <= amount));
+ }
+});
+
+test('the same code cannot be stacked with itself through an alias payment record', () => {
+ const input = optimizerSample(), main = input.records.find(row => row.id === 'TESTONLY_shopee_37');
+ input.records = input.records.filter(row => row.platform !== 'shopee' || !row.payment_method);
+ input.records.push({...structuredClone(main), id: 'payment-alias', payment_method: 'VNPAY',
+  stackable_with_platform_coupon: true, stackability_source_url: main.source_url});
+ for (const cell of Object.values(optimize(input).bestCouponByBasket)) assert.equal(cell.shopee.paymentPromo, null);
 });
 
 test('never invents shipping savings or stacks unproven payment discounts; evaluates payment minimum after main discount', () => {
@@ -134,6 +241,49 @@ test('atomic output and gate rollback preserve last accepted artifact on invalid
  } finally { await rm(root, {recursive: true, force: true}); }
 });
 
+test('publication gate rejects altered source records and invented main or payment savings without replacing output', async () => {
+ const root = await mkdtemp(join(tmpdir(), 'jayt-optimizer-source-gate-'));
+ try {
+  const outputFile = join(root, 'coupons-optimized.json'), accepted = optimize();
+  await writeOptimizedCoupons(accepted, outputFile);
+  const previous = await readFile(outputFile, 'utf8');
+  const mutations = [
+   result => {
+    const cell = result.bestCouponByBasket[100000].shopee;
+    cell.coupon = {...cell.coupon, affiliate_url: 'https://shopee.vn/unwrapped'};
+    cell.ranking[0].coupon = cell.coupon;
+   },
+   result => {
+    const cell = result.bestCouponByBasket[100000].shopee;
+    cell.ranking[0].discount_vnd++; cell.discount_vnd++;
+   },
+   result => {result.bestCouponByBasket[100000].shopee.paymentPromo.discount_vnd++;},
+   result => {
+    const cell = result.bestCouponByBasket[100000].shopee;
+    cell.paymentPromo = {coupon: structuredClone(cell.coupon), discount_vnd: cell.discount_vnd};
+   },
+   result => {result.coupons.push(structuredClone(result.coupons[0]));},
+   result => {
+    const row = result.bestCouponByBasket[100000].shopee.coupon;
+    result.recheckQueue.push({id: 'previous-feed-id', code: row.code, platform: row.platform, scope: row.scope,
+     shop_id: row.shop_id, reason: 'COMMUNITY_REPORT_DEAD', reportCount: 3, last_report_at: new Date(now - 60000).toISOString()});
+   },
+   result => {
+    const cell = result.bestCouponByBasket[100000].shopee, alias = {...cell.coupon, id: 'duplicate-code-backup'};
+    result.coupons.push(alias);
+    cell.ranking.splice(1, 0, {coupon: alias, discount_vnd: cell.discount_vnd});
+    cell.backupCoupons = cell.ranking.slice(1, 4);
+   },
+   result => {result.generatedAt = new Date(now + 7 * 86400000).toISOString();}
+  ];
+  for (const mutate of mutations) {
+   const invalid = structuredClone(accepted); mutate(invalid);
+   await assert.rejects(writeOptimizedCoupons(invalid, outputFile));
+   assert.equal(await readFile(outputFile, 'utf8'), previous);
+  }
+ } finally { await rm(root, {recursive: true, force: true}); }
+});
+
 test('runtime removes expired main, promotes available backup and drops payment pairing', () => {
  const output = optimize(), rows = output.bestCouponByBasket[100000].shopee;
  const item = row => ({id: 'shopee:' + row.id, status: 'AVAILABLE'});
@@ -154,6 +304,10 @@ test('cloud merge retains quarantine across missing or empty local artifact and 
  }
  const input = optimizerSample(), merged = mergeSnapshotFeeds({couponVotes: {events: input.events}}, previous, {}, {}, {now});
  assert.deepEqual(merged.couponVotes.events, input.events);
+ const legacy = structuredClone(previous);
+ for (const row of legacy.couponRechecks.recheckQueue) { delete row.scope; delete row.shop_id; }
+ const upgraded = mergeSnapshotFeeds(previous, legacy, {}, {}, {now});
+ assert.deepEqual(upgraded.couponRechecks, previous.couponRechecks);
 });
 
 test('optimizer artifact must pass and be written before D1; write failure preserves the publication', async () => {

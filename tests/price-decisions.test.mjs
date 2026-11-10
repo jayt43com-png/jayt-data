@@ -175,7 +175,8 @@ test('catalog shelves and local job share decisions, zero writes and an enforced
  noProof.strikePrice = noProof.listingPrice = 300000;
  assert.throws(() => validatePriceHonesty(noProof), /UNSOURCED_STRIKE/);
  const missing = packageCatalog([row.item], {...settings(row), minObservations: 4});
- assert.equal(missing.ranked[0].decision.label, 'Chưa đủ căn cứ');
+ assert.equal(missing.ranked[0].decision.label, 'Nên đợi');
+ assert.equal(missing.ranked[0].decision.code, 'SALE_PRICE_ABOVE_30_DAY_MEDIAN');
 });
 
 test('daily shelf keeps buy action, hides unsupported savings and uses only affiliate source URLs', () => {

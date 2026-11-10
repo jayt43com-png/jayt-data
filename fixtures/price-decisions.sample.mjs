@@ -18,8 +18,8 @@ export async function priceDecisionSamples() {
     price: 100000, listing: 250000, label: 'Nên đợi', strike: null},
    {name: 'one-point', prices: [90000], price: 100000, listing: 125000, label: 'Chưa đủ căn cứ', strike: 125000},
    {name: 'no-listing', prices: [60000, 70000, 90000], price: 100000, label: 'Nên đợi'},
-   {name: 'proven-20-percent', prices: [70000, 80000, 90000], price: 100000, listing: 125000, label: 'Nên mua', strike: 125000},
-   {name: 'applicable-coupon', prices: [70000, 80000, 90000], price: 100000, coupon: true, label: 'Mua được, có mã'},
+   {name: 'proven-20-percent', prices: [90000, 98000, 99000], price: 100000, listing: 125000, label: 'Nên mua', strike: 125000},
+   {name: 'applicable-coupon', prices: [90000, 98000, 99000], price: 100000, coupon: true, label: 'Mua được, có mã'},
    {name: 'unsourced-listing', prices: [70000, 80000, 90000], price: 100000, listing: 300000, noProof: true, label: 'Nên đợi'},
    {name: 'old-listing-proof', prices: [70000, 80000, 90000], price: 100000, listing: 300000, oldProof: true, label: 'Nên đợi'}
   ];

@@ -1,6 +1,7 @@
 import permissions from '../config/campaign-permissions.json' with {type: 'json'};
 import {guardRecord} from '../lib/truth-and-affiliate-guard.mjs';
 import {sourceTime, freshWindow} from '../lib/data-window.mjs';
+import {queueTraffic} from './traffic.js';
 
 const HOUR = 3600000;
 export const DISCOVERY_BUCKETS = {books: 35, coffee_offers: 5, cinema_dn: 5, events_dn: 5};
@@ -78,7 +79,7 @@ export function inventoryHealth(records, {now = Date.now(), fixtureOnly = false,
 }
 
 const json = (data, status = 200) => new Response(JSON.stringify(data), {status, headers: {'Content-Type': 'application/json; charset=utf-8', 'Cache-Control': 'no-store'}});
-export async function discoveryFetch(request, env, {now = Date.now()} = {}) {
+export async function discoveryFetch(request, env, {now = Date.now(), ctx} = {}) {
  const url = new URL(request.url);
  if (!['/v1/discovery', '/v1/inventory-health', '/go/discovery'].includes(url.pathname)) return null;
  if (request.method !== 'GET') return json({error: 'METHOD_NOT_ALLOWED'}, 405);
@@ -99,6 +100,7 @@ export async function discoveryFetch(request, env, {now = Date.now()} = {}) {
  }
  if (url.pathname === '/go/discovery') {
   const record = records.find(row => row.id === url.searchParams.get('id'));
+  if (record) await queueTraffic(request, env, ctx, {kind: 'click', platform: record.merchant, id: record.id, now});
   return record ? new Response(null, {status: 302, headers: {Location: record.affiliate_url, 'Cache-Control': 'no-store', 'Referrer-Policy': 'no-referrer'}}) : json({error: 'EXPIRED_OR_UNVERIFIED'}, 410);
  }
  return json({records: records.map(record => {

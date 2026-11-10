@@ -56,12 +56,40 @@
   root.appendChild(card('Bấm /go và hoa hồng ước tính', [
    ['Ngày báo cáo', show(d.go.day)],
    ['Lượt bấm /go', show(d.go.clicks)],
+   ['Bấm hôm nay', show(d.go.todayClicks)],
+   ['Lượt xem hôm nay', show(d.go.views)],
+   ['Bấm trên lượt xem', d.go.clicksPerView == null ? 'chưa có dữ liệu' : (d.go.clicksPerView * 100).toFixed(1) + '%'],
+   ['Số đo cập nhật', when(d.go.checkedAt)],
+   ['Bắt đầu đo', when(d.go.startedAt)],
+   ['Cách đo', 'Lượt đã lọc bot cơ bản; không phải số người duy nhất'],
    ['Chờ duyệt', o ? group(o.pending) : 'chưa có dữ liệu'],
    ['Đã duyệt', o ? group(o.approved) : 'chưa có dữ liệu'],
    ['Đã hủy', o ? group(o.cancelled) : 'chưa có dữ liệu'],
    ['Lưu ý', 'Hoa hồng ước tính, chưa phải tiền đã nhận']]));
+  root.appendChild(card('Bấm hôm nay theo sàn', Object.keys(d.go.byPlatform || {}).map(function (k) { return [NAMES[k] || k, show(d.go.byPlatform[k])]; })));
+  var trafficNames = {direct: 'Trực tiếp', internal: 'Trong JayT', search: 'Tìm kiếm', social: 'Mạng xã hội', other: 'Nguồn khác',
+   mobile: 'Điện thoại', tablet: 'Máy tính bảng', desktop: 'Máy tính'};
+  [['Nguồn vào hôm nay', d.go.bySource], ['Thiết bị hôm nay', d.go.byDevice]].forEach(function (group) {
+   root.appendChild(card(group[0], Object.keys(group[1] || {}).map(function (key) {
+    var value = group[1][key];
+    return [trafficNames[key] || key, show(value.views, ' lượt xem') +
+     (group[0] === 'Thiết bị hôm nay' ? ' · ' + show(value.clicks, ' lượt bấm') : '')];
+   })));
+  });
+  root.appendChild(card('Món được bấm hôm nay', (d.topClicks || []).length ? d.topClicks.map(function (item) { return [item.title, show(item.clicks)]; }) : [['Chưa có món được ghi nhận trong bản chụp hiện tại', '']]));
 
+  var us = d.unstick;
+  root.appendChild(card('Tự gỡ kẹt hôm nay', us ? [['Đã mở lại', show(us.reopened, ' việc')], ['Đã xong sau khi gỡ', show(us.resolved, ' việc'), 'ok'], ['Hoãn (HOLD) cần người', show(us.held, ' việc'), us.held ? 'bad' : 'ok'], ['Cập nhật', when(us.updatedAt)]] : [['Chưa có dữ liệu', '']]));
   root.appendChild(card('Cổng G3 đến G8', d.gates.map(function (g) { return [g.id, label(g.status), tone(g.status)]; })));
+  var p = d.pages;
+  root.appendChild(card('Tự quay lại bản Pages', p ? [
+   ['Chế độ', p.mode === 'PREVIEW_DRILL' ? 'Diễn tập trên bản xem thử' : 'Production'],
+   ['Kết quả', show(p.status), p.status === 'ROLLED_BACK' || p.status === 'PASS' ? 'ok' : 'bad'],
+   ['Đường mua / smoke', show(p.purchase) + ' / ' + show(p.smoke)],
+   ['SHA trước', show(p.beforeSha)], ['SHA sau', show(p.afterSha)],
+   ['Thời gian', p.elapsedMs == null ? 'chưa có dữ liệu' : Math.ceil(p.elapsedMs / 1000) + ' giây'],
+   ['Telegram', show(p.telegram)], ['Lý do', show(p.reason)], ['Cập nhật', when(p.checkedAt)]
+  ] : [['Chưa có lần kiểm Pages', '']]));
  }
 
  function load() {

@@ -1,3 +1,4 @@
+import {partnerOfferFields} from '../lib/partner-offer-fields.mjs';
 import {ratingFields} from '../lib/product-ratings.mjs';
 import {readFile} from 'node:fs/promises';
 import {feedPriceEvidence} from '../lib/feed-price-evidence.mjs';
@@ -113,6 +114,7 @@ function parseRow(row, {provider, observedAt, now, config}) {
  const affiliateEvidence = provider === 'LAZAFFILIATE' ? {provider, memberId: row.member_id, issuedLink: aff_link} : undefined;
  const record = {
   id: 'lazada:' + identity[1] + ':' + identity[2], product_id: identity[1], platform: 'lazada', merchant: 'lazada', domain: 'lazada.vn',
+  ...partnerOfferFields(row, product.href),
   name, category: category || null, sellerName: text(row.seller_name) || null, image: image.href, currency: 'VND',
   observedPrice, salePrice: observedPrice, priceScope: 'PARTNER_FEED_NOT_WALLET_PRICE', observedAt: observed_at, source_updated_at,
   ...feedPriceEvidence({listing: row.original_price ?? row.list_price ?? row.listing_price ??

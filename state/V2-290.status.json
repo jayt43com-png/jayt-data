@@ -1,0 +1,13 @@
+{
+  "item": "V2-290",
+  "status": "NEEDS_DATA",
+  "scope": "Đã nối lịch 30 phút vào bộ sinh và bộ chia việc hiện có, dùng chung hợp đồng state/autonomy; kiểm ngoại tuyến, không sửa giao diện.",
+  "assumptions": [
+    "GIẢ ĐỊNH: GitHub Issues là nguồn BACKLOG và đánh giá Argon theo produce-autonomy-inputs.cjs hiện có.",
+    "GIẢ ĐỊNH: CODEX_ACCOUNTS, CODEX_CLI_VERSION và thông tin đăng nhập từng environment được cấu hình trên GitHub. Không tự tạo tài khoản, hạn mức hoặc điểm chấm."
+  ],
+  "needsData": [
+    "Xác minh lượt Actions thật đọc Issues và sinh đủ artifact state/autonomy trước các cổng.",
+    "Xác minh cấu hình tài khoản, phép đo hạn mức và thực thi đồng thời trên các environment thật."
+  ]
+}

@@ -1,0 +1,59 @@
+name: JayT autonomous operations gates
+
+on:
+  schedule:
+    - cron: '*/30 * * * *'
+  workflow_dispatch:
+  pull_request:
+    paths:
+      - 'scripts/so-y-tuong-kiem.cjs'
+      - 'scripts/vong-thiet-ke.cjs'
+      - 'scripts/dispatch-ready-codex.cjs'
+      - 'scripts/produce-autonomy-inputs.cjs'
+      - 'scripts/lint-workflows.mjs'
+      - 'lib/autonomy-input.cjs'
+      - 'fixtures/autonomous-ops.sample.cjs'
+      - 'tests/autonomous-ops.test.cjs'
+      - 'tests/autonomy-producer.test.cjs'
+      - 'tests/autonomy-gates.test.cjs'
+      - '.github/workflows/autonomous-ops.yml'
+      - '.github/workflows/autonomy-gates.yml'
+
+permissions:
+  contents: read
+  actions: read
+  issues: read
+
+concurrency:
+  group: jayt-autonomous-ops-${{ github.event_name }}
+  cancel-in-progress: false
+
+jobs:
+  verify:
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '24'
+      - name: Check syntax and operational fixtures
+        run: |
+          node --check scripts/so-y-tuong-kiem.cjs
+          node --check scripts/vong-thiet-ke.cjs
+          node --check scripts/dispatch-ready-codex.cjs
+          node --check fixtures/autonomous-ops.sample.cjs
+          node --check tests/autonomous-ops.test.cjs
+          node --test tests/autonomous-ops.test.cjs
+      - name: Check workflow rules
+        run: node scripts/lint-workflows.mjs
+
+  operate:
+    if: github.event_name != 'pull_request'
+    needs: verify
+    # Reuse the existing producer, current-run quota artifacts and durable claims.
+    # Both gates and workers consume state/autonomy; no local-machine inputs.
+    uses: ./.github/workflows/autonomy-gates.yml
+    secrets: inherit

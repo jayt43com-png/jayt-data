@@ -196,3 +196,17 @@ test('artifact keeps affiliate routes used only by basket evidence', async () =>
   assert.equal(validateSnapshot(snapshot,schema,{now,links:routes,allowFixtures:true}).status,'PASS');
  } finally { await rm(dir,{recursive:true,force:true}); }
 });
+
+
+test('snapshot excludes quarantined basket and group coupons, including a replacement id for the same code', () => {
+ const {item, options} = fixture();
+ for (const id of [options.coupons[0].id, 'replacement-id']) {
+  const coupon = {...options.coupons[0], id};
+  const input = {fixtureOnly:true, catalog:{records:[{...item,suggestedCoupons:[coupon]},options.records[1]],coupons:[coupon]},
+   feeds:{coupons:{records:options.coupons}},links:options.links,
+   couponRechecks:{recheckQueue:[{...options.coupons[0],reason:'COMMUNITY_REPORT_DEAD',last_report_at:new Date(now-1000).toISOString()}]}};
+  const snapshot = buildSnapshot(input,{now,allowFixtures:true});
+  assert.equal(snapshot.basketFiller['tiki:'+item.id],null);
+  assert.equal(snapshot.groupBuyOffer['tiki:'+item.id],null);
+ }
+});

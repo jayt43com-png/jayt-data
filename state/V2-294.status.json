@@ -1,0 +1,20 @@
+{
+  "item": "V2-294",
+  "result": "DONE",
+  "status": "NEEDS_DATA",
+  "scope": "Cổng smoke, ngưỡng cấu hình, fixture offline, hợp đồng CI V2-272 và deploy-preview; không sửa giao diện.",
+  "assumptions": [
+    "GIẢ ĐỊNH: hai trang Studio mặc định lấy từ yêu cầu đồng bộ HTML trong đề bài, chưa xác nhận trên bản xem thử.",
+    "GIẢ ĐỊNH: bên phát hành cung cấp URL staging và gọi workflow cổng trước bước công bố.",
+    "GIẢ ĐỊNH: runner jayt-studio-qa có sẵn Chromium, Playwright và axe-core; không thêm thư viện vào repo."
+  ],
+  "needs_data": [
+    "URL bản xem thử hiện tại và danh sách trang Studio thực tế.",
+    "Pipeline Studio và CI V2-272 gốc để nối điều kiện chặn công bố.",
+    "Runner có công cụ kiểm trình duyệt và đường dẫn JAYT_PLAYWRIGHT_MODULE, JAYT_AXE_PATH."
+  ],
+  "live_verified": false,
+  "fixture": "fixtures/studio-gate.sample.json",
+  "skill_used": "docs-argon/BO_LOC_TINH_TE_JAYT.md",
+  "skill_unavailable": ["jayt-qa: môi trường từ chối đọc SKILL.md", "jayt-code-gon: môi trường từ chối đọc SKILL.md"]
+}
