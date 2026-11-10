@@ -226,6 +226,12 @@ for (const [label, shelf, kind, merchant, patch, rejected] of [
  result.registry.rejections[0].platform = row.platform;
  if (merchant) { row.merchant = typeof merchant === 'string' ? merchant : row.platform; delete row.platform; }
  row.image_url = image(fixture.bad[0]).url;
+ // An independently valid registry entry must not revive a rejected feed image.
+ const registered = {url: row.image_url, sourceUrl: row.source_url ?? row.product_url,
+  observedAt: new Date(snapshotNow).toISOString(), aiGenerated: false,
+  license: 'OFFICIAL_PRODUCT_FEED_AFFILIATE_ONLY', quality: {...pixels, sharpness: 100}};
+ sample.imageRegistry = {schema: 'jayt-image-registry-v1', images: [registered]};
+ result.registry.images.push(registered);
  const find = snapshot => snapshot.shelves.find(entry => entry.id === shelf).items.find(item => item.id.endsWith(':' + row.id));
  const baseline = find(buildSnapshot(sample, {now: snapshotNow, allowFixtures: true}));
  assert.ok(baseline);
@@ -265,6 +271,10 @@ for (const approved of [true, false]) for (const kind of ['deal', 'book']) {
   if (mismatch === 'missing kind') delete row.kind;
   row.platform = mismatch === 'platform' ? 'tiki' : 'shopee';
   row.image_url = 'https://salt.tikicdn.com/TESTONLY.jpg';
+  // Unrelated harvest decisions preserve an image only with valid registry proof.
+  result.registry.images.push({url: row.image_url, sourceUrl: row.source_url ?? row.product_url,
+   observedAt: new Date(snapshotNow).toISOString(), aiGenerated: false,
+   license: 'OFFICIAL_PRODUCT_FEED_AFFILIATE_ONLY', quality: {...pixels, sharpness: 100}});
   const snapshot = buildSnapshot({...sample, imageHarvest: input, imageRegistry: result.registry}, {now: snapshotNow, allowFixtures: true});
   const item = snapshot.shelves.find(entry => entry.id === 'quick-picks').items.find(item => item.id === row.platform + ':' + row.id);
   assert.ok(item);

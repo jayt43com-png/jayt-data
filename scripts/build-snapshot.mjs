@@ -24,6 +24,7 @@ import {decide} from '../lib/decide.mjs';
 import {readFeedPriceHistory} from '../lib/feed-price-history.mjs';
 import {AUTO_OWNER} from '../lib/image-auto-gate.mjs';
 import {gateHarvestImages} from './image-auto-harvester.mjs';
+import {validateRegistryEntry, creditsFor} from '../lib/image-registry.mjs';
 import {optimizeCoupons, publicBasketTable} from '../lib/coupon-basket-optimizer.mjs';
 import {writeOptimizedCoupons} from './coupon-basket-optimizer.mjs';
 import {generateAssistant} from '../lib/assistant-and-combo-generator.mjs';
@@ -32,6 +33,7 @@ import {runPartnerOffersJob} from './partner-offers-job.mjs';
 import {filterPartnerOffers, partnerOfferIdentity} from '../lib/partner-offer-filter.mjs';
 import {readShield, shieldInput, antiDropMerge, captureGolden, shieldStatus} from '../lib/peak-sale-shield.mjs';
 import {prepareSwipeItems, packageSwipeDecks} from '../lib/swipe-deck-packager.mjs';
+import {buildProductDetails} from '../lib/product-details.mjs';
 import {communityForSnapshot} from '../lib/community.mjs';
 import communityThreshold from '../config/community-threshold.json' with {type: 'json'};
 import {selectUnder50k, under50Ids, writeUnder50Report} from '../lib/under50k.mjs';
@@ -112,10 +114,15 @@ export function buildSnapshot(input = {}, {now = Date.now(), allowFixtures = fal
   const rejected = input.imageRegistry?.rejections?.some(record => record.itemId === String(row.id) &&
    platformKey(record) === platformKey(row) && kinds[id]?.includes(record.kind) && record.media?.rejected?.length);
   const image = rejected ? null : photo?.imageUrl ?? row.image_url ?? row.imageUrl ?? row.image;
+  // Existing poster/harvester paths already prove rights for this exact image.
+  // All other images require a registry match satisfying the flat V2-360 contract.
+  const registered = Array.isArray(input.imageRegistry?.images) ? input.imageRegistry.images.find(entry =>
+   entry?.url === image) : null;
+  const registryValid = photo?.imageUrl === image || filmFields.poster === image || validateRegistryEntry(registered, {now}).valid;
   const target = shelf(id), itemId = String(row.platform ?? row.merchant ?? row.partner ?? id) + ':' + row.id;
   if (target.items.some(item => item.id === itemId)) return;
   target.items.push({id: itemId, rank: target.items.length + 1, title, platform: text(row.platform ?? row.merchant ?? row.partner) ?? 'local',
-   image: safeImage(image) ? image : null, source: {label: sourceLabel, checkedAt: new Date(observed).toISOString(), goPath},
+   image: registryValid && safeImage(image) ? image : null, source: {label: sourceLabel, checkedAt: new Date(observed).toISOString(), goPath},
    expiresAt: new Date(expiry).toISOString(), reason: why, status: goPath ? 'AVAILABLE' : 'NEEDS_AFFILIATE',
    statusReason: goPath ? 'AFFILIATE_CAPTURE_VERIFIED' : 'Chưa có link affiliate được xác minh', goPath,
    priceVnd: Number.isSafeInteger(price) && price > 0 ? price : null, terms: text(row.terms ?? row.description), code: text(row.code ?? row.coupon_code),
@@ -255,6 +262,8 @@ export function buildSnapshot(input = {}, {now = Date.now(), allowFixtures = fal
   if (item) item.freeshipHighlight = row.freeshipHighlight;
  }
  snapshot.copy = generateCopy(input, {snapshot, coupons: rows(feeds.coupons), now});
+ snapshot.productDetails = buildProductDetails(snapshot, {records: [...productSources.values()],
+  priceObservations: catalog ? selectorInput(catalog).priceObservations : [], links, now});
  prepareSwipeItems(snapshot, {sources: productSources, coupons: rows(feeds.coupons), now});
  snapshot.swipeDecks = packageSwipeDecks(snapshot, {links, now});
  const gate = validateSnapshot(snapshot, schema, {now, links, allowFixtures, communityMinimum});
@@ -342,6 +351,7 @@ export async function runBuildSnapshot({input, inputFile, outputFile = 'src/site
  }
  // Keep raw provenance and issued affiliate URLs in the server bundle only.
  const used = new Set(snapshot.shelves.flatMap(s => s.items.map(item => item.goPath)).filter(Boolean));
+ for (const detail of snapshot.productDetails) for (const row of [...detail.platform_prices, ...detail.similar]) used.add(row.goPath);
  for (const cell of Object.values(snapshot.assistantCombos.budgets)) if (cell.answer) {
   used.add(cell.answer.product.goPath); used.add(cell.answer.coupon.goPath);
  }
@@ -364,6 +374,11 @@ export async function runBuildSnapshot({input, inputFile, outputFile = 'src/site
  await mkdir(dirname(assistantFile), {recursive: true});
  await writeFile(assistantFile + '.tmp', JSON.stringify(snapshot.assistantCombos, null, 1) + '\n');
  await rename(assistantFile + '.tmp', assistantFile);
+ // Server-side credit data; source URLs are never inserted as public anchors.
+ const creditsFile = resolve(dirname(outputFile), 'image-credits.json');
+ const credits = creditsFor(input.imageRegistry?.images, {now});
+ await writeFile(creditsFile + '.tmp', JSON.stringify({fixtureOnly: snapshot.fixtureOnly, images: credits}, null, 1) + '\n');
+ await rename(creditsFile + '.tmp', creditsFile);
  if (publish) {
   // A single row prevents readers from mixing a new snapshot with old routes.
   await publish(SNAPSHOT_TABLE);
