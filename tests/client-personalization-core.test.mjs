@@ -425,6 +425,22 @@ test('post-click: 400K yesterday, new 60K voucher today gives exactly 340K and 6
  assert.deepEqual({current, history}, before);
 });
 
+test('post-click aggregate check time uses the older price or coupon evidence', () => {
+ for (const olderId of ['product-1', 'coupon-4']) {
+  const {current, history, now, clickedAt} = retentionFixture();
+  const older = new Date(clickedAt).toISOString(), newer = new Date(now - 60000).toISOString();
+  for (const id of ['product-1', 'coupon-4']) row(current, id).source.checkedAt = id === olderId ? older : newer;
+  const [alert] = detectPostClickBetterDeal(history, current, {now});
+  assert.equal(alert.differenceVnd, 60000);
+  assert.equal(alert.checkedAt, older);
+  assert.equal(alert.sourceLabel, row(current, 'product-1').source.label);
+  assert.ok(copyGate(alert.text));
+  const options = {snapshot: current, localState: {localClickHistory: history}, now};
+  assert.ok(honestyGate({...alert, kind: 'post-click'}, options));
+  assert.equal(honestyGate({...alert, kind: 'post-click', checkedAt: newer}, options), false);
+ }
+});
+
 test('post-click thresholds use OR, include 72h boundary and choose latest click', () => {
  const {current, history, now} = retentionFixture();
  current.shelves[1].items = [];
@@ -609,7 +625,7 @@ test('full-price vouchers never produce a zero final price or a false saving', (
  assert.equal(recordLocalClick([], row(old, 'product-1').goPath, old, {now: clickedAt})[0].finalPrice, 400000);
 });
 
-test('alert time includes a newly checked voucher and history survives a device reload', () => {
+test('newly checked voucher alerts retain older price time and history survives a device reload', () => {
  const {current, old, now, clickedAt} = retentionFixture(), values = new Map(), listeners = new Map();
  const storage = () => ({getItem: key => values.get(key), setItem: (key, value) => values.set(key, value)});
  const target = {addEventListener: (type, fn) => listeners.set(type, fn), removeEventListener: type => listeners.delete(type)};
@@ -621,7 +637,7 @@ test('alert time includes a newly checked voucher and history survives a device 
  const second = createLocalRetention({storage, now: () => now});
  const alert = second.update(current).alerts[0];
  assert.equal(alert.differenceVnd, 60000);
- assert.equal(alert.checkedAt, row(current, 'coupon-4').source.checkedAt);
+ assert.equal(alert.checkedAt, row(current, 'product-1').source.checkedAt);
  assert.ok(copyGate(alert.text));
  assert.ok(honestyGate({...alert, kind: 'post-click'}, {snapshot: current,
   localState: {localClickHistory: JSON.parse(values.get('localClickHistory'))}, now}));
