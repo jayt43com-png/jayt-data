@@ -2,14 +2,20 @@ import {SNAPSHOT_READ} from '../lib/snapshot-store.mjs';
 import {snapshotRegistry, currentSnapshot, validateSnapshot} from '../lib/site-snapshot.mjs';
 import schema from '../config/site-snapshot-v1.schema.json' with {type: 'json'};
 import {createDeeplinkFactory} from '../lib/deeplink-factory.mjs';
-import {expandLink, productIdentity, registeredProduct, resolveCoupons, verifyAffiliate} from '../lib/link-resolver.mjs';
+import {expandLink, productIdentity, registeredProduct, resolveCoupons, verifyIssuedAffiliate as verifyAffiliate} from '../lib/link-resolver.mjs';
 import {entertainmentAction} from '../lib/entertainment-links.mjs';
 import {queueTraffic} from './traffic.js';
+import {guardRecord} from '../lib/truth-and-affiliate-guard.mjs';
 
 const json = (value, status = 200) => new Response(JSON.stringify(value), {status,
  headers: {'Content-Type': 'application/json; charset=utf-8', 'Cache-Control': 'no-store', 'X-Content-Type-Options': 'nosniff'}});
 const unavailable = (error, status = 422) => json({status: 'HELD', error, primaryCoupon: null, backupCoupons: [], message: 'Xem mã theo sàn'}, status);
-export const RESOLVER_READ = 'SELECT payload, expires_at FROM resolver_links WHERE id = ?';
+const sourceReadiness = (coupons, purchaseReady) => {
+ const needsData = [...(!purchaseReady ? ['PRODUCT_AFFILIATE_SOURCE'] : []),
+  ...(!coupons.primaryCoupon ? ['PRIMARY_COUPON_SOURCE'] : []), ...(!coupons.backupCoupons.length ? ['BACKUP_COUPON_SOURCE'] : [])];
+ return {dataStatus: needsData.length ? 'NEEDS_DATA' : 'READY', needsData};
+};
+export const RESOLVER_READ = 'SELECT payload, expires_at FROM resolver_links WHERE id = ? LIMIT 1';
 export const RESOLVER_WRITE = 'INSERT INTO resolver_links (id, expires_at, payload) VALUES (?, ?, ?)';
 
 export async function resolverFetch(request, env = {}, {now = Date.now(), bundle, fetchImpl = globalThis.fetch, fixtureOnly = false, ctx} = {}) {
@@ -20,7 +26,7 @@ export async function resolverFetch(request, env = {}, {now = Date.now(), bundle
   if (request.method !== 'GET') return unavailable('METHOD_NOT_ALLOWED', 405);
   try {
    const row = await env.JAYT_DATA_DB.prepare(RESOLVER_READ).bind(go[1]).first();
-   if (!row || !(row.expires_at > now)) return unavailable('LINK_EXPIRED', 410);
+   if (!row || !((/^\d+$/.test(String(row.expires_at)) ? Number(row.expires_at) : Date.parse(row.expires_at)) > now)) return unavailable('LINK_EXPIRED', 410);
    const entry = JSON.parse(row.payload);
    if (entry.goPath !== url.pathname || !entertainmentAction(entry.destination_url, {links: [entry], now, fixtureOnly}).href) return unavailable('LINK_EXPIRED', 410);
    await queueTraffic(request, env, ctx, {kind: 'click', platform: entry.platform, id: go[1], now});
@@ -56,11 +62,11 @@ export async function resolverFetch(request, env = {}, {now = Date.now(), bundle
    const [target, stored] = await Promise.all([targetPromise, load]);
    if (controller.signal.aborted) return unavailable('RESOLVER_TIMEOUT', 504);
    if (stored.snapshot.fixtureOnly && !fixtureOnly) return unavailable('SNAPSHOT_HELD', 503);
-   const links = snapshotRegistry(stored.routes ?? []);
+   const resolver = stored.resolver ?? {};
+   const links = snapshotRegistry([...new Map([...(stored.routes ?? []), ...(resolver.links ?? [])].map(link => [link.goPath, link])).values()]);
    const snapshot = fixtureOnly && stored.snapshot.fixtureOnly ? stored.snapshot : currentSnapshot(stored.snapshot, {now, links});
    if (validateSnapshot(snapshot, schema, {now, links, allowFixtures: fixtureOnly}).status !== 'PASS') return unavailable('SNAPSHOT_HELD', 503);
-   const resolver = stored.resolver ?? {};
-   const product = (resolver.products ?? []).find(row => {
+   const product = (resolver.products ?? resolver.catalog ?? []).find(row => {
     try { return productIdentity(row.product_url).url === target.url && row.platform === target.platform &&
      (fixtureOnly || row.fixtureOnly !== true && row.publication !== 'HELD_FIXTURE') &&
      Number.isSafeInteger(row.price_vnd) && row.price_vnd > 0 &&
@@ -70,31 +76,48 @@ export async function resolverFetch(request, env = {}, {now = Date.now(), bundle
      Date.parse(row.observed_at) <= now && now - Date.parse(row.observed_at) < 72 * 3600000; } catch { return false; }
    });
    const coupons = resolveCoupons(target, {snapshot, links, coupons: resolver.coupons, product, now, fixtureOnly});
-   const existing = registeredProduct(target, links, {now, fixtureOnly});
+   // Only reuse snapshot routes that its handler can still serve.
+   const activePaths = new Set(snapshot.shelves.flatMap(shelf => shelf.items.map(item => item.goPath)));
+   for (const cell of Object.values(snapshot.assistantCombos?.budgets ?? {})) if (cell.answer)
+    for (const row of [cell.answer.product, cell.answer.coupon]) activePaths.add(row.goPath);
+   for (const combo of snapshot.assistantCombos?.tonight ?? []) activePaths.add(combo.goPath);
+   const existing = registeredProduct(target, snapshotRegistry(stored.routes ?? []).filter(link => activePaths.has(link.goPath)), {now, fixtureOnly});
    let goPath = existing?.goPath;
    if (!goPath) {
-    const privateLinks = snapshotRegistry(resolver.links ?? []);
-    const registered = registeredProduct(target, privateLinks, {now, fixtureOnly});
+    const registered = registeredProduct(target, links, {now, fixtureOnly});
     let entry;
     if (registered) entry = {...registered};
     else {
      const factory = createDeeplinkFactory({templates: resolver.templates, issuedLinks: resolver.issuedLinks, fixtureOnly,
       intervalMs: 0, maxRetries: 0});
-     const issued = await factory.create(target.url, target.platform);
-     if (issued.status !== 'READY') return json({status: 'HELD', error: issued.reason, ...target, url: undefined,
-      goPath: null, ...coupons, message: 'Xem mã theo sàn'}, 422);
-     const report = await verifyAffiliate(target, issued.aff_link, {fetchImpl, signal: controller.signal, now, fixtureOnly});
-     entry = {platform: target.platform, destination_url: target.url, aff_link: issued.aff_link,
+     const witness = (resolver.issuedLinks ?? []).find(row => {
+      try { return row.verified === true && typeof row.source === 'string' && row.source.trim() &&
+       (fixtureOnly || row.fixtureOnly !== true) && productIdentity(row.url).url === target.url &&
+       guardRecord({platform: target.platform, product_url: target.url, aff_link: row.aff_link,
+        affiliateEvidence: row.affiliateEvidence}, {now}).status === 'AVAILABLE'; } catch { return false; }
+     });
+     const issued = witness ? {status: 'READY', aff_link: witness.aff_link, affiliateEvidence: witness.affiliateEvidence} :
+      await factory.create(target.url, target.platform);
+     if (issued.status !== 'READY') {
+      // Coupon actions remain in their own fields; none can stand in for the pasted product.
+      return json({status: 'HELD', error: issued.reason, ...target, url: undefined,
+       goPath: null, purchaseTarget: null, priceVnd: null, ...coupons, ...sourceReadiness(coupons, false), message: 'Xem mã theo sàn'}, 422);
+     }
+     const report = await verifyAffiliate(target, issued.aff_link, {fetchImpl, signal: controller.signal, now, fixtureOnly, affiliateEvidence: issued.affiliateEvidence});
+     entry = {platform: target.platform, destination_url: target.url, aff_link: issued.aff_link, affiliateEvidence: issued.affiliateEvidence,
       status: 'verified', fixtureOnly, redirect_report: report};
     }
     if (controller.signal.aborted) return unavailable('RESOLVER_TIMEOUT', 504);
     const id = crypto.randomUUID(); goPath = '/go/resolver-' + id;
     entry.goPath = goPath;
     if (!entertainmentAction(target.url, {links: [entry], now, fixtureOnly}).href) return unavailable('AFFILIATE_NOT_VERIFIED');
-    await env.JAYT_DATA_DB.prepare(RESOLVER_WRITE).bind(id, now + 3600000, JSON.stringify(entry)).run();
+    const saved = await env.JAYT_DATA_DB.prepare(RESOLVER_WRITE).bind(id, new Date(now + 3600000).toISOString(), JSON.stringify(entry)).run();
+    if (saved?.success === false) return unavailable('LINK_STORE_UNAVAILABLE', 503);
+    if (controller.signal.aborted) return unavailable('RESOLVER_TIMEOUT', 504);
    }
-   return json({status: 'READY', platform: target.platform, itemId: target.itemId, shopId: target.shopId,
-    goPath, priceVnd: product?.price_vnd ?? null, ...coupons, message: 'Mua tại sàn · Xem điều kiện mã'});
+   return json({status: coupons.primaryCoupon && coupons.backupCoupons.length ? 'READY' : 'PURCHASE_ONLY',
+    couponStatus: coupons.primaryCoupon ? coupons.backupCoupons.length ? 'READY' : 'PRIMARY_ONLY' : 'SOURCE_REFRESH_REQUIRED', platform: target.platform, itemId: target.itemId, shopId: target.shopId,
+    goPath, purchaseTarget: 'PRODUCT', priceVnd: product?.price_vnd ?? null, ...coupons, ...sourceReadiness(coupons, true), message: 'Mua tại sàn · Xem điều kiện mã'});
   } catch (error) {
    const code = /^[A-Z_]{3,60}$/.test(error?.message ?? '') ? error.message : 'RESOLVER_UNAVAILABLE';
    return unavailable(code, controller.signal.aborted ? 504 : 422);

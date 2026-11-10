@@ -26,6 +26,7 @@ import {AUTO_OWNER, gateAutoImages} from '../lib/image-auto-gate.mjs';
 import {optimizeCoupons, publicBasketTable} from '../lib/coupon-basket-optimizer.mjs';
 import {writeOptimizedCoupons} from './coupon-basket-optimizer.mjs';
 import {generateAssistant} from '../lib/assistant-and-combo-generator.mjs';
+import {resolverCouponAction} from '../lib/link-resolver.mjs';
 import {runPartnerOffersJob} from './partner-offers-job.mjs';
 import {filterPartnerOffers, partnerOfferIdentity} from '../lib/partner-offer-filter.mjs';
 import {readShield, shieldInput, antiDropMerge, captureGolden, shieldStatus} from '../lib/peak-sale-shield.mjs';
@@ -50,6 +51,24 @@ const destination = row => {
  try { return new URL(affiliate(row)).searchParams.get('url'); } catch { return null; }
 };
 const affiliate = row => row.aff_link ?? row.affiliate_url ?? row.affiliateUrl;
+
+export function buildResolverBundle(input, optimized, {now, fixtureOnly = false} = {}) {
+ const registry = snapshotRegistry(input.links ?? []);
+ const coupons = optimized.coupons.filter(row => resolverCouponAction(row, {links: registry, now, fixtureOnly}));
+ // Keep verified product bindings too, independently of editorial shelf selection.
+ const links = registry.filter(link =>
+  entertainmentAction(link.destination_url, {links: registry, now, fixtureOnly}).href === link.goPath);
+ const catalog = input.catalog ? selectorInput(input.catalog).records : [];
+ // A published feed can supply an exact issued URL, never a template for other products.
+ const issued = [...catalog, ...coupons].filter(row => !marked(row) || fixtureOnly).filter(row =>
+  guardRecord(row, {now}).status === 'AVAILABLE' && time(row.observed_at) <= now &&
+  now - time(row.observed_at) < 72 * HOUR && time(row.expires_at) > now).map(row => ({
+   url: destination(row), aff_link: affiliate(row), affiliateEvidence: row.affiliateEvidence,
+   verified: true, source: row.source_url ?? destination(row), fixtureOnly: marked(row)}));
+ return {fixtureOnly, catalog, coupons, links,
+  templates: input.deeplinks?.templates ?? input.resolverConfig?.templates ?? input.templates ?? {},
+  issuedLinks: [...(input.deeplinks?.issuedLinks ?? input.resolverConfig?.issuedLinks ?? input.issuedLinks ?? []), ...issued]};
+}
 
 export function buildSnapshot(input = {}, {now = Date.now(), allowFixtures = false} = {}) {
  if (!Number.isFinite(now)) throw Error('SNAPSHOT_CLOCK_INVALID');
@@ -202,7 +221,7 @@ export function buildSnapshot(input = {}, {now = Date.now(), allowFixtures = fal
  // Quick picks reuse validated items, preserving the source order and identifiers.
  if (!shelf('quick-picks').items.length) shelf('quick-picks').items = shelf('deals').items.slice(0, 3).map(item => ({...item}));
  for (const s of shelves) if (s.items.length) { s.status = 'READY'; s.emptyReason = null; }
- const snapshot = {schema: 'site-snapshot-v1', generatedAt: new Date(now).toISOString(), fixtureOnly, shelves,
+ const snapshot = {schema: 'site-snapshot-v1', generatedAt: new Date(now).toISOString(), fixtureOnly, resolverEnabled: true, shelves,
   rolling14DayJourney: input.saleCalendar?.studio.rolling14DayJourney ?? rollingJourney([], {now})};
  snapshot.assistantCombos = generateAssistant({...input, links, coupons: rows(feeds.coupons),
   products: input.catalog ? selectorInput(input.catalog).records.filter(row => shelf('deals').items.some(item => item.id === platformKey(row) + ':' + row.id)) : []}, {now, fixtureOnly});
@@ -236,6 +255,7 @@ export async function snapshotInputs({root = '.', feeds, now = Date.now(), toler
  paths.assistantLocations = 'state/inbox/assistant-locations.json';
  paths.imageHarvest = 'state/inbox/image-auto-harvester.json';
  paths.imageRegistry = 'IMAGE_REGISTRY.json';
+ paths.deeplinks = 'state/inbox/deeplink-backfill.json';
  paths.couponSnapshot = 'state/inbox/coupons-accesstrade.json';
  const pairs = await Promise.all(Object.entries(paths).map(async ([key, file]) => {
   try { return [key, await optional(resolve(root, file))]; }
@@ -321,12 +341,8 @@ export async function runBuildSnapshot({input, inputFile, outputFile = 'src/site
  if (publish) {
   // A single row prevents readers from mixing a new snapshot with old routes.
   await publish(SNAPSHOT_TABLE);
-  // Private resolver inputs travel atomically with the public snapshot, never to the UI.
-  const resolver = {coupons: optimized.coupons.filter(row => row.optimizerStatus !== 'RECHECK_REQUIRED'),
-   products: input.catalog?.records ?? [], templates: input.resolverConfig?.templates ?? input.templates ?? {},
-   issuedLinks: input.resolverConfig?.issuedLinks ?? input.issuedLinks ?? [], links: input.links ?? []};
-  const hasResolver = resolver.coupons.length || resolver.products.length || resolver.links.length || Object.keys(resolver.templates).length || resolver.issuedLinks.length;
-  await publish(SNAPSHOT_WRITE, [snapshot.generatedAt, JSON.stringify({snapshot, routes: links, ...(hasResolver ? {resolver} : {}), ...(retainInput ? {input} : {})})]);
+  const resolver = buildResolverBundle(input, optimized, {now, fixtureOnly: snapshot.fixtureOnly});
+  await publish(SNAPSHOT_WRITE, [snapshot.generatedAt, JSON.stringify({snapshot, routes: links, resolver, ...(retainInput ? {input} : {})})]);
  }
  await captureGolden(input, snapshot, {root, now, allowFixtures, failedPlatforms});
  if (!allowFixtures || root !== '.') await shieldStatus(input, {root, now, light});
