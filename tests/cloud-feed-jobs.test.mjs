@@ -4,6 +4,7 @@ import {mkdtemp, readFile, writeFile, rm, readdir} from 'node:fs/promises';
 import {join} from 'node:path';
 import {CLOUD_JOBS, runCloudJobs, runLive, publicationGate, redirectHttp, mergeSnapshotFeeds} from '../scripts/cloud-feed-jobs.mjs';
 import {buildSnapshot} from '../scripts/build-snapshot.mjs';
+import {runSnapshotGate} from '../scripts/snapshot-gate.mjs';
 import {snapshotSample, now as snapshotNow} from '../fixtures/site-snapshot.sample.mjs';
 import {couponMultiSample, sampleNow as couponNow} from '../fixtures/coupon-multi.sample.mjs';
 import {SNAPSHOT_TABLE, SNAPSHOT_READ, SNAPSHOT_WRITE} from '../lib/snapshot-store.mjs';
@@ -298,6 +299,21 @@ test('four existing writers reach the gate; failure makes zero mutations; passin
    assert.equal(sim.metrics.rows_written > 0, pass, job + ': real local SQLite writes');
   } finally { sim.close(); }
  }
+}));
+
+test('job log retains removed counts and fixed reasons without exposing raw source errors', async () => workspace(async root => {
+ const handlers = Object.fromEntries(CLOUD_JOBS.map(job => [job, async () =>
+  job === 'coupon-shopee' ? {status: 'PUBLISHED', guard: {removed: 3}} :
+  job === 'deal-tiki' ? {status: 'PUBLISHED', price_check: {held: 4}} :
+  job === 'deal-cellphones' ? {status: 'LOCAL_ONLY', reason: 'DESTINATION_OR_TRACKING_UNCONFIRMED'} :
+  {status: 'HELD', reason: 'raw source error with fixture secret'}]));
+ await runCloudJobs(handlers, {root, now});
+ const log = await readFile(join(root, 'jobs.log'), 'utf8');
+ const rows = log.trim().split('\n').map(JSON.parse);
+ assert.equal(rows.find(row => row.job === 'coupon-shopee').removed, 3);
+ assert.equal(rows.find(row => row.job === 'deal-tiki').removed, 4);
+ assert.equal(rows.find(row => row.job === 'deal-cellphones').reason, 'DESTINATION_OR_TRACKING_UNCONFIRMED');
+ assert.ok(!log.includes('fixture secret'));
 }));
 
 test('restart restores failure streak, second failure creates outbox, success resets only that job', async () => workspace(async root => {
@@ -599,6 +615,13 @@ test('live wiring on simulated forbidden APIs runs all jobs, holds safely and ne
  };
  for (let attempt = 1; attempt <= 2; attempt++) {
   const result = await runLive({env: {...fakeEnv, SALE_CALENDAR_SOURCES: '[]'}, fetchImpl, root});
+  assert.equal(result.status, 'HELD');
+  assert.equal(result.reason, 'CLOUD_NO_ACCEPTED_SNAPSHOT_INPUT');
+  const gateOptions = {inputFile: join(root, 'snapshot-input.json'), snapshotFile: join(root, 'site-snapshot.json'), routesFile: join(root, 'snapshot-routes.json')};
+  assert.equal((await runSnapshotGate(gateOptions)).schema, 'PASS');
+  assert.ok(JSON.parse(await readFile(gateOptions.snapshotFile, 'utf8')).shelves.every(shelf => !shelf.items.length));
+  await writeFile(gateOptions.routesFile, '[{}]');
+  await assert.rejects(runSnapshotGate(gateOptions), /SNAPSHOT_GATE_FAILED/);
   assert.deepEqual(Object.keys(result.jobs), CLOUD_JOBS);
   assert.ok(Object.entries(result.jobs).filter(([name]) => !['venue-source', 'sale-source'].includes(name)).every(([, job]) => job.failed && job.consecutiveFailures === attempt));
   assert.deepEqual(result.jobs['venue-source'], {status: 'NEEDS_DATA', consecutiveFailures: 0, failed: false});
@@ -611,6 +634,29 @@ test('live wiring on simulated forbidden APIs runs all jobs, holds safely and ne
   const text = await readFile(join(root, 'results', file), 'utf8');
   assert.ok(!text.includes(fakeEnv.ACCESSTRADE_API_TOKEN) && !text.includes(fakeEnv.CLOUDFLARE_API_TOKEN));
  }
+}));
+
+test('live dispatch with FIXTURES=false and empty sale sources uses checked-in Lazada campaigns and passes the artifact gate', async t => workspace(async root => {
+ t.mock.timers.enable({apis: ['Date'], now: Date.parse('2026-11-10T09:00:00+07:00')});
+ const sim = new D1Sim({schema});
+ try {
+  const result = await runLive({root, env: {FIXTURES: 'false', SALE_CALENDAR_SOURCES: '',
+   ACCESSTRADE_API_TOKEN: 'fixture-at', CLOUDFLARE_API_TOKEN: 'fixture-cf', CLOUDFLARE_ACCOUNT_ID: env.CLOUDFLARE_ACCOUNT_ID},
+   fetchImpl: (url, request) => new URL(url).hostname === 'api.cloudflare.com' ? sim.fetch(url, request) : new Response('', {status: 403})});
+  assert.equal(result.jobs['sale-source'].status, 'READY_OFFLINE');
+  assert.equal(result.publication, 'PUBLISHED');
+  const inputFile = join(root, 'snapshot-input.json'), snapshotFile = join(root, 'site-snapshot.json'), routesFile = join(root, 'snapshot-routes.json');
+  assert.equal((await runSnapshotGate({inputFile, snapshotFile, routesFile})).schema, 'PASS');
+  const stored = JSON.parse(sim.db.prepare(SNAPSHOT_READ).get().payload);
+  assert.deepEqual(stored.snapshot, JSON.parse(await readFile(snapshotFile, 'utf8')));
+  const calendar = JSON.parse(await readFile(inputFile, 'utf8')).saleCalendar;
+  assert.ok(calendar.records.some(row => row.status === 'verified' && /11[.]11/.test(row.title)));
+  assert.ok(calendar.records.every(row => row.evidence.source_url === 'https://adsense.lazada.vn/' && row.datePrecision === 'day'));
+  assert.equal(stored.snapshot.rolling14DayJourney.length, 14);
+  const log = (await readFile(join(root, 'jobs.log'), 'utf8')).trim().split('\n').map(JSON.parse);
+  assert.deepEqual(log.map(row => row.job), CLOUD_JOBS);
+  assert.ok(log.every(row => typeof row.status === 'string'));
+ } finally { sim.close(); }
 }));
 
 test('live cloud schedule fetches configured sale pages, publishes through D1 gates and retains dates on source failure', async () => workspace(async root => {
@@ -666,7 +712,10 @@ test('workflow keeps cloud jobs on Ubuntu, dispatch, hourly cron, optional Gemin
  assert.deepEqual(hours.sort((a, b) => a - b), Array.from({length: 24}, (_, hour) => hour),
   'even and odd schedules must cover each UTC hour exactly once');
  assert.match(yaml, /workflow_dispatch:/); assert.match(yaml, /runs-on: ubuntu-latest/);
- assert.match(yaml, /SALE_CALENDAR_SOURCES: \$\{\{ vars\.SALE_CALENDAR_SOURCES \|\| '' \}\}/);
+ const sourceDefault = yaml.match(/vars\.SALE_CALENDAR_SOURCES \|\| '([^']+)'/);
+ assert.deepEqual(JSON.parse(sourceDefault[1]), JSON.parse(await readFile('config/sale-calendar-sources.json', 'utf8')));
+ assert.match(yaml, /FEED_EVENT: \$\{\{ github.event_name \}\}/);
+ assert.match(yaml, /FEED_SCHEDULE: \$\{\{ github.event.schedule \}\}/);
  assert.match(yaml, /cancel-in-progress: false/); assert.match(yaml, /if: always\(\)/);
  assert.deepEqual([...yaml.matchAll(/secrets\.([A-Z_]+)/g)].map(match => match[1]).sort(),
   // The same three secret NAMES, now also read by the first-step manifest check (no new secret name).
