@@ -64,7 +64,9 @@
       "price_vnd": {"type": "integer", "minimum": 1}, "observed_at": {"type": "string", "format": "date-time"},
       "source": {"$ref": "#/$defs/text"}, "goPath": {"type": "string", "pattern": "^/go/snapshot-[A-Za-z0-9_-]+$"}
      }
-    }},
+    }}
+   }
+  },
   "platformLead": {
    "type": "object", "additionalProperties": false, "required": ["platform", "median_gap_vnd", "pairs", "as_of"],
    "properties": {
