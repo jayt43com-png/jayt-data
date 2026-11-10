@@ -26,7 +26,8 @@ jobs:
     timeout-minutes: 90
     env:
       FIXTURES: ${{ github.event_name == 'workflow_dispatch' && inputs.fixtures && 'true' || 'false' }}
-      SALE_CALENDAR_SOURCES: ${{ vars.SALE_CALENDAR_SOURCES || '' }}
+      SALE_CALENDAR_SOURCES: >-
+        ${{ vars.SALE_CALENDAR_SOURCES || '[{"format":"lazada_campaigns","file":"docs-argon/lazada-campaigns-0911.json"},{"format":"sale_calendar","file":"state/sale-calendar.verification.json"}]' }}
     steps:
       - uses: actions/checkout@v4
         with:
@@ -34,12 +35,27 @@ jobs:
       - uses: actions/setup-node@v4
         with:
           node-version: '24'
+      - name: Log dispatch or cron trigger
+        env:
+          FEED_EVENT: ${{ github.event_name }}
+          FEED_SCHEDULE: ${{ github.event.schedule }}
+        run: echo "Feed trigger=$FEED_EVENT schedule=$FEED_SCHEDULE fixtures=$FIXTURES run=$GITHUB_RUN_ID"
+      # FABLE_E #5: a live run needs its secrets; say which one is empty at the FIRST step instead of failing deep inside a job.
+      - name: Required variables present (names only)
+        if: env.FIXTURES != 'true'
+        env:
+          ACCESSTRADE_API_TOKEN: ${{ secrets.ACCESSTRADE_API_TOKEN }}
+          CLOUDFLARE_API_TOKEN: ${{ secrets.CLOUDFLARE_API_TOKEN }}
+          CLOUDFLARE_ACCOUNT_ID: ${{ secrets.CLOUDFLARE_ACCOUNT_ID }}
+        run: node scripts/check-env-manifest.mjs feed-jobs
       - name: Restore counters and delta state
         if: env.FIXTURES != 'true'
         uses: actions/cache/restore@v4
         with:
           path: |
             state/cloud
+            state/redirect-verified.json
+            state/redirect-verified-local.json
             state/price-history
             state/snapshots
           key: jayt-cloud-v2-${{ github.run_id }}-${{ github.run_attempt }}
@@ -135,6 +151,8 @@ jobs:
         with:
           path: |
             state/cloud
+            state/redirect-verified.json
+            state/redirect-verified-local.json
             state/price-history
             state/snapshots
           key: jayt-cloud-v2-${{ github.run_id }}-${{ github.run_attempt }}
@@ -158,6 +176,8 @@ jobs:
             state/cloud/
             state/snapshots/
             state/V2-300.status.json
+            state/V2-313.report.md
+            state/NEEDS_COVAN.md
             state/cloud-fixtures/
             state/out/brand-safety-audit.json
             state/out/coupons-optimized.json
