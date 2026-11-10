@@ -1,0 +1,90 @@
+{
+  "version": "1.0",
+  "description": "Câu trạng thái rỗng, lỗi và skeleton thân thiện cho từng kệ trong SHELVES",
+  "shelves": {
+    "deals": {
+      "name": "Deal đáng tiền",
+      "empty": "Các deal hôm nay đã kết thúc phiên. Mời bạn quay lại ở đợt cập nhật tiếp theo.",
+      "error": "Kết nối dữ liệu deal bị gián đoạn. Xin vui lòng thử lại sau ít phút.",
+      "skeleton": "Tải danh sách deal đã đối soát giá..."
+    },
+    "vouchers-shopee": {
+      "name": "Voucher Shopee",
+      "empty": "Phiên mã sàn này đã hoàn tất. Hệ thống sẽ cập nhật khi có lượt phát hành mới.",
+      "error": "Kết nối tới luồng mã sàn bị gián đoạn. Mời bạn tải lại trang sau ít phút.",
+      "skeleton": "Tải thông tin mã ưu đãi và điều kiện sử dụng..."
+    },
+    "vouchers-tiktokshop": {
+      "name": "Voucher TikTok Shop",
+      "empty": "Mã ưu đãi của kênh này vừa kết thúc lượt phát. Vui lòng trở lại trong phiên tới.",
+      "error": "Kênh mã ưu đãi tạm thời gián đoạn. Mời bạn thử lại sau giây lát.",
+      "skeleton": "Tải dữ liệu mã ưu đãi cho kênh mua sắm..."
+    },
+    "vouchers-lazada": {
+      "name": "Voucher Lazada",
+      "empty": "Lượt mã ưu đãi vừa hết hạn dùng. Danh sách mới sẽ hiển thị ở phiên kế tiếp.",
+      "error": "Kết nối thông tin mã bị chậm. Bạn vui lòng làm mới trang sau giây lát.",
+      "skeleton": "Cập nhật danh sách mã cùng mức giảm tương ứng..."
+    },
+    "vouchers-tiki": {
+      "name": "Voucher Tiki",
+      "empty": "Danh sách mã đợt này đã được sử dụng hết. Đợt kiểm tra mới sẽ diễn ra sớm.",
+      "error": "Tín hiệu từ danh mục mã tạm gián đoạn. Mời bạn tải lại mục này sau.",
+      "skeleton": "Kiểm tra tính hợp lệ của các mã ưu đãi..."
+    },
+    "vouchers-cellphones": {
+      "name": "Voucher CellphoneS",
+      "empty": "Ưu đãi thiết bị công nghệ vừa kết thúc phiên. Đợt mới sẽ xuất hiện trong ngày.",
+      "error": "Mục ưu đãi công nghệ tạm thời gián đoạn. Xin bạn vui lòng quay lại sau.",
+      "skeleton": "Cập nhật ưu đãi thiết bị công nghệ chính hãng..."
+    },
+    "danang-places": {
+      "name": "Địa điểm Đà Nẵng",
+      "empty": "Các địa điểm hôm nay tạm dừng đón khách hoặc đã qua giờ mở cửa.",
+      "error": "Thông tin địa điểm tạm thời chưa kết nối được. Mời bạn thử lại sau.",
+      "skeleton": "Tải thông tin địa điểm và thời gian hoạt động..."
+    },
+    "danang-cinemas": {
+      "name": "Phim và rạp",
+      "empty": "Các suất chiếu trong ngày đã hoàn tất. Lịch chiếu mới sẽ cập nhật vào sáng mai.",
+      "error": "Lịch chiếu phim tạm thời gián đoạn kết nối. Xin bạn vui lòng tải lại.",
+      "skeleton": "Cập nhật lịch chiếu phim và khung giờ tại các rạp..."
+    },
+    "danang-events": {
+      "name": "Sự kiện",
+      "empty": "Lịch sự kiện trong tuần đã khép lại. Hoạt động mới sẽ sớm được thông báo.",
+      "error": "Kênh sự kiện tạm thời gián đoạn. Mời bạn làm mới trang sau ít phút.",
+      "skeleton": "Kiểm tra thời gian và địa điểm tổ chức sự kiện..."
+    },
+    "danang-coffee": {
+      "name": "Cà phê",
+      "empty": "Các quán cà phê danh sách này hiện đã tới giờ nghỉ. Hẹn gặp bạn ngày mai.",
+      "error": "Thông tin quán cà phê tạm thời gián đoạn. Mời bạn kiểm tra lại sau.",
+      "skeleton": "Tải danh sách quán cà phê cùng khung giờ mở cửa..."
+    },
+    "books": {
+      "name": "Sách",
+      "empty": "Tựa sách gợi ý đợt này đã chuyển phiên. Danh mục mới sẽ xuất hiện sớm.",
+      "error": "Mục tựa sách hay tạm gián đoạn hiển thị. Mời bạn tải lại trang sau.",
+      "skeleton": "Tải gợi ý sách hay và mức giá tham khảo..."
+    },
+    "countdown11": {
+      "name": "Lịch 11.11",
+      "empty": "Lịch hội săn khuyến mại hiện đã qua khung giờ chính. Chờ đón phiên tiếp theo.",
+      "error": "Dòng thời gian sự kiện tạm gián đoạn. Vui lòng tải lại trong giây lát.",
+      "skeleton": "Tải mốc thời gian và sự kiện đáng chú ý..."
+    },
+    "quick-picks": {
+      "name": "Chọn nhanh",
+      "empty": "Mục lựa chọn nhanh vừa khép lại phiên lọc. Đợt đề xuất mới sẽ sớm mở lại.",
+      "error": "Dịch vụ chọn nhanh tạm gián đoạn. Xin bạn vui lòng thử lại sau giây lát.",
+      "skeleton": "Lọc các mục đáng cân nhắc theo ngân sách..."
+    },
+    "my-cabinet": {
+      "name": "Tủ của tôi",
+      "empty": "Tủ đồ của bạn hiện còn trống. Hãy bấm lưu các mục ưa thích để xem lại tại đây.",
+      "error": "Dữ liệu tủ đồ cá nhân tạm gián đoạn. Mời bạn làm mới lại mục này.",
+      "skeleton": "Tải danh sách các mục bạn đã lưu trong tủ đồ..."
+    }
+  }
+}
