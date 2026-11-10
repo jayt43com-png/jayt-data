@@ -2,7 +2,10 @@ import assert from 'node:assert/strict';
 import {test} from 'node:test';
 import {mkdtemp, readFile, writeFile, mkdir, rm} from 'node:fs/promises';
 import {join} from 'node:path';
-import {CLOUD_JOBS, runCloudJobs, recordCloudFailure, publicationGate as strictPublicationGate} from '../scripts/cloud-feed-jobs.mjs';
+import {fileURLToPath} from 'node:url';
+import {spawnSync} from 'node:child_process';
+import {CLOUD_JOBS, runCloudJobs, recordCloudFailure, runLive, publicationGate as strictPublicationGate} from '../scripts/cloud-feed-jobs.mjs';
+import {runLiveCommand} from '../scripts/cloud-feed-live-command.mjs';
 // Existing small writer fixtures isolate their own baseline rules from the cloud feed floor.
 const publicationGate = (feed, options) => strictPublicationGate(feed, {minimumRecords: 1, wait: async () => {}, ...options});
 import {runDealJob, verifyTikiDeals} from '../scripts/deal-feed-job.mjs';
@@ -25,14 +28,69 @@ test('nối runLive: workflow -> CLI -> nơi gọi ngoài tệp định nghĩa',
  const command = await readFile(new URL('../scripts/cloud-feed-live-command.mjs', import.meta.url), 'utf8');
  const workflow = await readFile(new URL('../.github/workflows/feed-jobs.yml', import.meta.url), 'utf8');
  assert.ok(workflow.includes('node scripts/cloud-feed-jobs.mjs --live'));
- assert.ok(entry.includes("await import('./cloud-feed-live-command.mjs')"));
- assert.ok(entry.includes("await runLiveCommand({peakLight: process.argv.includes('--peak-light'), local: process.argv.includes('--local')})"));
- assert.ok(command.includes("import {runLive} from './cloud-feed-jobs.mjs'"));
+ assert.ok(entry.includes("import {runLiveCommand} from './cloud-feed-live-command.mjs'"));
+ assert.ok(entry.includes("await runLiveCommand({peakLight: process.argv.includes('--peak-light'), local: process.argv.includes('--local')}, runLive)"));
+ assert.ok(!command.includes("from './cloud-feed-jobs.mjs'"));
  assert.ok(command.includes('await runLive(options)'));
  assert.ok(!command.includes('function runLive('));
  const {runLiveCommand} = await import('../scripts/cloud-feed-live-command.mjs');
- await assert.rejects(runLiveCommand({env: {}}), /CLOUD_SECRET_MISSING/);
+ await assert.rejects(runLiveCommand({env: {}}, runLive), /CLOUD_SECRET_MISSING/);
 });
+
+test('lệnh live: đủ runner -> giữ nguyên tùy chọn và kết quả công bố', async () => {
+ const options = {peakLight: true, local: false};
+ const expected = {status: 'READY', publication: 'PUBLISHED'};
+ let calls = 0;
+ assert.equal(await runLiveCommand(options, async received => {
+  calls++; assert.equal(received, options); return expected;
+ }), expected);
+ assert.equal(calls, 1);
+});
+
+test('lệnh live: cổng giữ -> không đổi HELD thành thành công', async () => {
+ const expected = {status: 'HELD', publication: 'HELD', reason: 'CLOUD_TRUTH_GUARD_HELD'};
+ assert.equal(await runLiveCommand({}, async () => expected), expected);
+ assert.equal(expected.status, 'HELD');
+ assert.equal(expected.reason, 'CLOUD_TRUTH_GUARD_HELD');
+});
+
+test('lệnh live: lỗi runner và thiếu runner -> lỗi truyền tới CLI', async () => {
+ const error = Error('FIXTURE_SOURCE_DOWN');
+ await assert.rejects(runLiveCommand({}, async () => { throw error; }), value => value === error);
+ await assert.rejects(runLiveCommand({}), TypeError);
+});
+
+test('CLI: fixture không mạng -> thoát 0, không unsettled top-level await', {timeout: 20000}, () => workspace(async root => {
+ const env = {...process.env, V2_371_FIXTURE_ROOT: join(root, 'state/cloud-fixtures'),
+  NODE_OPTIONS: '--import=' + new URL('./fixtures/v2-371/no-network.mjs', import.meta.url).href};
+ delete env.NODE_TEST_CONTEXT;
+ const result = spawnSync(process.execPath, [fileURLToPath(new URL('../scripts/cloud-feed-jobs.mjs', import.meta.url)), '--fixtures'], {
+  encoding: 'utf8', timeout: 15000,
+  env
+ });
+ assert.ifError(result.error);
+ const log = await readFile(join(root, 'state/cloud-fixtures/jobs.log'), 'utf8');
+ assert.equal(result.status, 0, (result.stdout + result.stderr + log).slice(-6500));
+ assert.doesNotMatch(result.stdout + result.stderr + log, /unsettled top-level await/i);
+ assert.doesNotMatch(log, /REAL_NETWORK_FORBIDDEN/);
+ assert.match(log, /(?:#|ℹ) tests [1-9]\d*/);
+ assert.match(log, /^ok \d+ - four existing writers reach the gate(?![^\n]*# SKIP)[^\n]*$/m);
+ assert.match(log, /^ok \d+ - restart restores failure streak(?![^\n]*# SKIP)[^\n]*$/m);
+ assert.equal((await read(root, 'state/cloud-fixtures/status.json')).exitCode, 0);
+}));
+
+test('CLI: live thiếu bí mật -> thoát 1, ghi lỗi thay vì exit 13', () => workspace(async root => {
+ const result = spawnSync(process.execPath, [fileURLToPath(new URL('../scripts/cloud-feed-jobs.mjs', import.meta.url)), '--live'], {
+  cwd: root, encoding: 'utf8', timeout: 15000,
+  env: {...process.env, ACCESSTRADE_API_TOKEN: '', CLOUDFLARE_API_TOKEN: '', CLOUDFLARE_ACCOUNT_ID: '',
+   NODE_OPTIONS: '--import=' + new URL('./fixtures/v2-371/no-network.mjs', import.meta.url).href}
+ });
+ assert.ifError(result.error);
+ assert.equal(result.status, 1, result.stderr);
+ assert.match(result.stderr, /CLOUD_FEED_JOBS_HELD/);
+ assert.doesNotMatch(result.stderr, /unsettled top-level await/i);
+ assert.equal((await read(root, 'state/cloud/status.json')).reason, 'CLOUD_SETUP_FAILED');
+}));
 const now = Date.parse(observedAt) + 3600000;
 async function workspace(run) {
  const root = await mkdtemp(new URL('../.tmp-runtime-', import.meta.url));

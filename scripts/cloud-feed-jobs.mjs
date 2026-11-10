@@ -26,6 +26,7 @@ import communityThreshold from '../config/community-threshold.json' with {type: 
 import {sourceTime} from '../lib/data-window.mjs';
 import {readShield, validGolden, peakLightEnabled, peakTransport, runPeakLight, peakFailures, peakFailedSources} from '../lib/peak-sale-shield.mjs';
 import {collectTikiDealPrice} from '../src/tiki.js';
+import {runLiveCommand} from './cloud-feed-live-command.mjs';
 
 import {CLOUD_JOBS, runCloudJobs, recordCloudFailure} from '../lib/cloud-job-runtime.mjs';
 export {CLOUD_JOBS, runCloudJobs, recordCloudFailure};
@@ -561,8 +562,7 @@ if (process.argv[1] && import.meta.url === pathToFileURL(process.argv[1]).href) 
    await save(join(root, 'status.json'), {fixtureOnly: true, network: 'FORBIDDEN', exitCode: result.status, writes: 0});
    console.log('Fixture exit:', result.status); process.exitCode = result.status === 0 ? 0 : 1;
   } else {
-   const {runLiveCommand} = await import('./cloud-feed-live-command.mjs');
-   const result = await runLiveCommand({peakLight: process.argv.includes('--peak-light'), local: process.argv.includes('--local')});
+   const result = await runLiveCommand({peakLight: process.argv.includes('--peak-light'), local: process.argv.includes('--local')}, runLive);
    if (result.status === 'HELD') process.exitCode = 1;
   }
  } catch (error) {
