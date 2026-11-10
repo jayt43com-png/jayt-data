@@ -135,7 +135,7 @@ export async function runPartnerSync({root = '.', env = process.env, fetchImpl =
   } else result = parseInboxCsv(Buffer.from(source.text), {platform, source: 'automatic-partner-export.csv', now});
   result.records = result.records.map(row => {
    const metrics = row.marketplaceEvidence;
-   const ratings = ratingFields({rating_avg: metrics?.rating, review_count: metrics?.reviewCount}, platform,
+   const ratings = ratingFields({rating_avg: metrics?.rating, review_count: metrics?.reviewCount, sold: metrics?.sold ?? metrics?.productSold, freeship: metrics?.freeship}, platform,
     {sourceUrl: row.product_url, productUrl: row.product_url, observedAt: metrics?.observedAt, provider: metrics?.provider});
    return {...row, ...ratings, marketplaceEvidence: {...metrics, ...ratings.marketplaceEvidence}, fieldEvidence: {...row.fieldEvidence, ...ratings.fieldEvidence}};
   });

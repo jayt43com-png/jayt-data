@@ -15,6 +15,42 @@ const detail = snapshot => snapshot.productDetails.find(row => row.itemId === 's
 const project = (input, snapshot, clock = now) => buildProductDetails(snapshot, {
  records: input.catalog.records, priceObservations: input.catalog.priceObservations, links: input.links, now: clock});
 
+test('affiliate proof reuse: scoped to one invocation and never skips invalid bindings', async t => {
+ const input = await detailSample(), snapshot = build(input);
+ await t.test('repeated routes -> same output with one proof read per route', () => {
+  let reads = 0;
+  const links = input.links.map(link => ({...link, get redirect_report() { reads++; return link.redirect_report; }}));
+  const output = buildProductDetails(snapshot, {...input.catalog, links, now});
+  assert.deepEqual(output, project(input, snapshot));
+  assert.equal(reads, new Set(output.flatMap(row => [...row.platform_prices, ...row.similar]).map(row => row.goPath)).size);
+  reads = 0;
+  assert.deepEqual(productDetailErrors(snapshot, {links, now}), []);
+  assert.equal(reads, new Set(output.flatMap(row => [...row.platform_prices, ...row.similar]).map(row => row.goPath)).size);
+ });
+ await t.test('proof changed between calls -> next invocation rejects the route', () => {
+  const links = structuredClone(input.links), options = {links, now};
+  assert.deepEqual(productDetailErrors(snapshot, options), []);
+  links.forEach(link => { link.status = 'unverified'; });
+  assert.ok(productDetailErrors(snapshot, options).includes('PRODUCT_DETAIL_PLATFORM'));
+  assert.deepEqual(buildProductDetails(snapshot, {...input.catalog, ...options}), []);
+ });
+ await t.test('duplicate destination or route -> ambiguous proof remains rejected', () => {
+  for (const duplicate of [{...input.links[0], goPath: '/go/snapshot-duplicate'},
+   {...input.links[0], destination_url: 'https://shopee.vn/different'}]) {
+   const links = [...input.links, duplicate];
+   assert.ok(productDetailErrors(snapshot, {links, now}).includes('PRODUCT_DETAIL_PLATFORM'));
+   const output = buildProductDetails(snapshot, {...input.catalog, links, now});
+   assert.ok(output.every(row => [...row.platform_prices, ...row.similar].every(point => point.goPath !== input.links[0].goPath)));
+  }
+ });
+ await t.test('all repeated proofs expire at seven days -> next call rejects every route', () => {
+  const links = structuredClone(input.links);
+  links.forEach(link => { link.redirect_report.checked_at = new Date(now - 7 * 86400000 + 1).toISOString(); });
+  assert.deepEqual(productDetailErrors(snapshot, {links, now}), []);
+  assert.ok(productDetailErrors(snapshot, {links, now: now + 1}).includes('PRODUCT_DETAIL_PLATFORM'));
+ });
+});
+
 test('price_series: đủ 7 điểm -> khớp từng quan sát giá và giờ nguồn', async () => {
  const input = await detailSample(), snapshot = build(input), row = detail(snapshot);
  assert.deepEqual(row.price_series, input.catalog.priceObservations.map(point => ({price_vnd: point.price_vnd,
