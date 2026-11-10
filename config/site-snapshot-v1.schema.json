@@ -9,6 +9,8 @@
   "generatedAt": {"type": "string", "format": "date-time"},
   "fixtureOnly": {"type": "boolean"},
   "resolverEnabled": {"type": "boolean"},
+  "community": {"type": "object", "additionalProperties": {"type": "object", "additionalProperties": false, "required": ["copies_24h", "as_of"], "properties": {"copies_24h": {"type": "integer", "minimum": 1}, "as_of": {"type": "string", "format": "date-time"}}}},
+  "under50k": {"type": "array", "items": {"$ref": "#/$defs/text"}},
   "assistantCombos": {"type": "object"},
   "swipeDecks": {"$ref": "#/$defs/swipeDecks"},
   "copy": {"$ref": "#/$defs/copy"},
@@ -52,7 +54,7 @@
    "required": ["couponId", "code", "discountVnd", "remainingVnd", "terms", "source", "expiresAt"],
    "properties": {
     "couponId": {"$ref": "#/$defs/text"}, "code": {"$ref": "#/$defs/text"},
-    "discountVnd": {"type": "integer", "minimum": 1}, "remainingVnd": {"type": "integer", "minimum": 0},
+    "discountVnd": {"type": "integer", "minimum": 1}, "remainingVnd": {"type": "integer", "minimum": 1},
     "terms": {"$ref": "#/$defs/text"}, "source": {"$ref": "#/$defs/source"}, "expiresAt": {"type": "string", "format": "date-time"}
    }
   },
@@ -107,6 +109,11 @@
     "priceVnd": {"anyOf": [{"type": "null"}, {"type": "number", "minimum": 1}]},
     "terms": {"$ref": "#/$defs/nullableText"}, "code": {"$ref": "#/$defs/nullableText"},
     "rating_avg": {"type": "number", "minimum": 0, "maximum": 5},
+    "rating": {"type": "number", "minimum": 0, "maximum": 5},
+    "rating_count": {"type": "integer", "minimum": 0},
+    "sold": {"type": "integer", "minimum": 0},
+    "freeship": {"type": "boolean"},
+    "meta_fetched_at": {"type": "string", "format": "date-time"},
     "review_count": {"type": "integer", "minimum": 0},
     "ratingSource": {"type": "object", "additionalProperties": false, "required": ["checkedAt", "goPath"], "properties": {
      "checkedAt": {"type": "string", "format": "date-time"}, "goPath": {"$ref": "#/$defs/goPath"}}},
@@ -120,7 +127,17 @@
     "openingHours": {"type": "object", "additionalProperties": false, "required": ["schedule", "checkedAt", "expiresAt"],
      "properties": {"schedule": {"type": "object"}, "checkedAt": {"type": "string", "format": "date-time"}, "expiresAt": {"type": "string", "format": "date-time"}}},
     "isOpenNow": {"type": ["boolean", "null"]}, "closesAtLabel": {"$ref": "#/$defs/nullableText"},
-    "nextShowtimes": {"type": "array", "items": {"type": "string", "format": "date-time"}}
+    "nextShowtimes": {"type": "array", "items": {"type": "string", "format": "date-time"}},
+    "rating_age": {"enum": ["P", "K", "T13", "T16", "T18", "C"]},
+    "next_showtime": {"type": "string", "format": "date-time"},
+    "spotlight": {"type": "boolean"},
+    "poster": {"type": "string", "pattern": "^https://[^\\s<>\"'\\\\]+$"},
+    "posterSource": {"type": "object", "additionalProperties": false, "required": ["registryId", "checkedAt", "expiresAt"], "properties": {
+     "registryId": {"$ref": "#/$defs/text"}, "checkedAt": {"type": "string", "format": "date-time"}, "expiresAt": {"type": "string", "format": "date-time"}}},
+    "ticket_price": {"type": "integer", "minimum": 10000, "maximum": 1000000},
+    "ticketPriceSource": {"type": "object", "additionalProperties": false, "required": ["label", "ticketField", "checkedAt", "expiresAt"], "properties": {
+     "label": {"$ref": "#/$defs/text"}, "ticketField": {"type": "string", "pattern": "^ticket:[a-z0-9_-]+$"},
+     "checkedAt": {"type": "string", "format": "date-time"}, "expiresAt": {"type": "string", "format": "date-time"}}}
    }
   },
   "personalization": {
