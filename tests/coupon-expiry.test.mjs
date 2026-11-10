@@ -91,7 +91,10 @@ test('mixed 5000-row feed publishes all 4900 valid coupons and excludes 100 inva
   assert.equal(result.status, 'PUBLISHED'); assert.equal(result.records, 4900); assert.equal(result.held, 100);
   assert.equal(result.guard.removed, 50);
   assert.equal(result.guard.status, 'AVAILABLE');
-  assert.deepEqual(result.guard.held, []);
+  // The publication guard is rechecked after filtering; rejected-row diagnostics stay available.
+  assert.deepEqual(result.guard.held.map(({id, status, reasons, details}) => ({id, status, reasons, details})),
+   rows.filter(item => item.end_time === '2042/03/31 00:00').map(({id}) => ({id, status: 'HELD',
+    reasons: ['SUSPICIOUS_EXPIRY'], details: [{code: 'SUSPICIOUS_EXPIRY', field: 'end_time'}]})));
   assert.equal(db.prepare('SELECT COUNT(*) n FROM coupon_feed_shopee').get().n, 4900);
   assert.equal(db.prepare("SELECT COUNT(*) n FROM coupon_feed_shopee WHERE id GLOB 'far-*' OR id GLOB 'past-*' OR id GLOB 'bad-*'").get().n, 0);
  });

@@ -10,6 +10,7 @@ import schema from '../config/site-snapshot-v1.schema.json' with {type: 'json'};
 // arbitrary templates are rejected instead of attempting to evaluate JavaScript.
 const rendererLiterals = new Set([
  './traffic-client.js', 'visibilitychange',
+ './lib/post-click-retention.mjs', 'jayt-local-retention',
  'string', 'vi-VN', 'currency', 'VND', 'site-snapshot-v1', 'SNAPSHOT_INVALID',
  'section', 'h2', 'my-cabinet', 'p', 'article', 'h3', 'img', 'lazy', 'small',
  'Mã: ', 'details', 'summary', 'Xem điều kiện', 'AVAILABLE', 'a', 'Xem ưu đãi',

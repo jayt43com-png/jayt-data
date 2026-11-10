@@ -282,7 +282,8 @@ export async function runCouponJob(options, {fetchImpl = (...args) => globalThis
    feed.records = feed.records.filter((_row, index) => !held.has(index));
    feed.held.push(...guard.held);
    if (!feed.records.length) return {status: 'HELD', reason: 'AFFILIATE_AND_TRUTH_GUARD', guard, records: 0, writes: 0};
-   guard = {...checkGuard(), removed: held.size};
+   // Recheck survivors, retaining the original rejection reasons for diagnostics.
+   guard = {...checkGuard(), held: guard.held, removed: held.size};
   }
   // The 48h display cutoff moves with collection time. Hash the provider's
   // own expiry instead; refresh the stored cutoff only after it has elapsed.
