@@ -157,6 +157,50 @@ test('shop-only terms are explicit in both gated suggestions', () => {
  }
 });
 
+test('empty or sentinel shop identities cannot establish a shared shop', () => {
+ for (const shop_id of ['', ' ', 0, '0', '000', null, undefined]) {
+  const {item, filler, options} = fixture();
+  item.shop_id = shop_id; filler.shop_id = shop_id;
+  assert.equal(calculateBasketOffers(item, options).basketFiller, null, String(shop_id));
+ }
+ const {item, filler, options} = fixture();
+ item.shop_id = 12345; filler.shop_id = '12345';
+ assert.equal(calculateBasketOffers(item, options).basketFiller.netOutOfPocket, 74000);
+});
+
+test('cached offers must retain positive savings and an equal two-person split', () => {
+ const {item, options} = fixture();
+ const offers = calculateBasketOffers(item, options), currentOptions = {...options, fixtureOnly: true};
+ for (const field of ['basketFiller', 'groupBuyOffer']) {
+  const offer = offers[field];
+  assert.ok(currentBasketOffer(offer, currentOptions));
+  for (const baseline of [0, -1, 79000.5, 80000, '79000']) {
+   assert.equal(currentBasketOffer({...offer, buyingOneAfterCoupon: baseline}, currentOptions), null);
+  }
+ }
+ const group = offers.groupBuyOffer;
+ for (const patch of [{buyingOne: 80000}, {buyingOneAfterCoupon: 60000}, {savingVsBuyingSeparately: 1}]) {
+  assert.equal(currentBasketOffer({...group, ...patch}, currentOptions), null);
+ }
+ // Keep the displayed total and both copy amounts consistent: an unequal split
+ // must still be rejected, rather than passing because only the sum is checked.
+ const unequal = structuredClone(group);
+ unequal.shares = [1, group.netOutOfPocket - 1];
+ unequal.copy.values.first = '1đ';
+ unequal.copy.values.second = new Intl.NumberFormat('vi-VN').format(unequal.shares[1]) + 'đ';
+ unequal.copy.text = unequal.copy.text.replace(group.copy.values.first, unequal.copy.values.first)
+  .replace(group.copy.values.second, unequal.copy.values.second);
+ unequal.zaloText = unequal.share.text = unequal.copy.text;
+ unequal.share.url = 'https://zalo.me/share?url=' + encodeURIComponent('https://jayt43.com' + unequal.product.goPath) +
+  '&text=' + encodeURIComponent(unequal.copy.text);
+ assert.ok(honestyGate(unequal.copy, {snapshot: unequal.copyEvidence, now}));
+ assert.equal(currentBasketOffer(unequal, currentOptions), null);
+ const snapshot = buildSnapshot({fixtureOnly: true, catalog: {records: options.records},
+  feeds: {coupons: {records: options.coupons}}, links: options.links}, {now, allowFixtures: true});
+ snapshot.groupBuyOffer['tiki:' + item.id] = unequal;
+ assert.equal(validateSnapshot(snapshot, schema, {...currentOptions, allowFixtures: true}).status, 'FAIL');
+});
+
 test('equal-cost fillers have stable order independent of catalog input', () => {
  const {item,filler,options} = fixture();
  options.records.push({...filler,id:'aaa-filler'});
@@ -225,7 +269,7 @@ test('artifact keeps affiliate routes used only by basket evidence', async () =>
   const routesFile = join(dir,'routes.json');
   const snapshot = await runBuildSnapshot({input:{fixtureOnly:true,catalog:{records:options.records},
    feeds:{coupons:{records:options.coupons}},links:options.links}, now, allowFixtures:true,
-   outputFile:join(dir,'snapshot.json'),routesFile});
+    root:dir,outputFile:join(dir,'snapshot.json'),routesFile});
   const routes = JSON.parse(await readFile(routesFile,'utf8'));
   const offer = snapshot.basketFiller['tiki:'+item.id];
   assert.ok(offer.copy.sources.every(source=>routes.some(route=>route.goPath===source.goPath)));
