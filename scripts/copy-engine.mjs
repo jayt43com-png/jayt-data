@@ -1,7 +1,7 @@
 import {readFile, writeFile} from 'node:fs/promises';
 import {pathToFileURL} from 'node:url';
 import {templateBank, renderCopy, COPY_BANK_STATS} from '../lib/copy-bank.mjs';
-import {copyGate, honestyGate, validateCopy, copyDeadline, rewriteGate, rewriteGroups} from '../lib/copy-gate.mjs';
+import {copyGate, lengthGate, viGate, toneGate, honestyGate, validateCopy, copyDeadline, rewriteGate, rewriteGroups} from '../lib/copy-gate.mjs';
 import {sourceTime} from '../lib/data-window.mjs';
 import {platformKey} from '../lib/fair-ranking.mjs';
 import {selectorInput} from './deal-selector.mjs';
@@ -23,18 +23,16 @@ const sameDay = (value, now) => Number.isFinite(sourceTime(value)) && sourceTime
 
 // V2 banks live here until the separately authored banks arrive. Every tone
 // deliberately shares these reviewed sentences; no invented factual fallback.
-export const CARD_BANK = Object.freeze({price: 'Giá {platform} đang treo: {price}.', source: 'Nguồn: {label}.'});
+export const CARD_BANK = Object.freeze({price: '{platform} đang treo: {price}.', source: 'Nguồn: {label}.'});
 export const STATE_BANK = Object.freeze({empty: '{block} hôm nay chưa đủ món đáng chọn.', exit: ' Xem {next} ({count} món).', error: 'JayT không tải được {block}. Thử lại.'});
 export const BUTTON_BANK = Object.freeze({open: 'Mở sàn', save: 'Lưu món', copy: 'Chép mã', retry: 'Thử lại', conditions: 'Xem điều kiện'});
-export const LEAD_BANK_V2 = Object.freeze({hero: 'Mỗi ngày chọn đáng tiền.', lead: 'Xem {block}.'});
+export const LEAD_BANK_V2 = Object.freeze({hero: 'Mỗi ngày chọn đáng tiền.', lead: 'Chọn {block}.'});
 const fill = (pattern, values) => pattern.replace(/\{(\w+)\}/g, (_, key) => values[key]);
 const words = value => value.trim().split(/\s+/u).length;
 export function copyGateV2(value, limit = 22) {
- // The v1 "đang chờ" matcher also matches "đáng chọn" in the approved empty state.
- if (typeof value !== 'string' || !copyGate(value.replace(/chưa đủ món đáng chọn/gu, 'ít món phù hợp')) || words(value) > limit) return false;
- const plain = value.normalize('NFD').replace(/\p{M}/gu, '').replace(/đ/gi, 'd').toLowerCase();
- return !/tiep thi|doi tac|niem yet nguon|tien hang|phan loai|cap nhat|du lieu|he thong|snapshot|chua xac dinh|chua the|soc|\bhot\b|sieu|khung|co hoi cuoi|dung bo lo|[!]|\p{Extended_Pictographic}/iu.test(plain);
+ return toneGate(value) && words(value) <= limit;
 }
+const publicCopyGate = (value, kind) => copyGateV2(value, 650) && lengthGate(value, kind) && viGate(value);
 export function deriveFields(item, {now}) {
  const checked = sourceTime(item.source?.checkedAt), end = sourceTime(item.expiresAt);
  const label = typeof item.source?.label === 'string' ? item.source.label.replace(/^www\./iu, '') : null;
@@ -42,24 +40,24 @@ export function deriveFields(item, {now}) {
  const values = {platform: labels[item.platform] ?? item.platform, price: money(item.priceVnd), label};
  const evidence = item.priceVnd > 0 && Number.isSafeInteger(item.priceVnd)
   ? fill(CARD_BANK.price, values) : fill(CARD_BANK.source, values);
- if (!copyGateV2(evidence)) return null;
+ if (!publicCopyGate(evidence, 'card.evidence')) return null;
  // Selection reasons are retained only when they pass the same wording gate.
- const reason = copyGateV2(item.reason) ? item.reason : evidence;
+ const reason = publicCopyGate(item.reason, 'tip') ? item.reason : evidence;
  return {evidence, reason};
 }
 export function coverageGate(copy, snapshot) {
  const errors = [];
  for (const shelf of snapshot.shelves) {
-  if (!copyGateV2(copy?.leads?.[shelf.id], 14)) errors.push('lead:' + shelf.id);
+  if (!publicCopyGate(copy?.leads?.[shelf.id], 'lead')) errors.push('lead:' + shelf.id);
   const state = copy?.states?.[shelf.id];
-  if (!copyGateV2(state?.empty, 50) || !copyGateV2(state?.error, 50)) errors.push('state:' + shelf.id);
+  if (!publicCopyGate(state?.empty, 'state') || !publicCopyGate(state?.error, 'state')) errors.push('state:' + shelf.id);
   for (const item of shelf.items) {
    const card = Object.hasOwn(copy?.cards ?? {}, item.id) ? copy.cards[item.id] : null;
-   if (!copyGateV2(card?.evidence) || !copyGateV2(card?.reason)) errors.push('card:' + item.id);
+   if (!publicCopyGate(card?.evidence, 'card.evidence') || !publicCopyGate(card?.reason, 'tip')) errors.push('card:' + item.id);
   }
  }
- if (!copyGateV2(copy?.hero)) errors.push('hero');
- if (Object.keys(BUTTON_BANK).some(key => !copyGateV2(copy?.buttons?.[key], 3))) errors.push('buttons');
+ if (!publicCopyGate(copy?.hero, 'hero.line')) errors.push('hero');
+ if (Object.keys(BUTTON_BANK).some(key => !publicCopyGate(copy?.buttons?.[key], 'button'))) errors.push('buttons');
  if (['neutral', 'warm', 'concise'].some(tone => JSON.stringify(copy?.tones?.[tone]) !== JSON.stringify({common: true}))) errors.push('tones');
  return {status: errors.length ? 'FAIL' : 'PASS', errors, shelves: snapshot.shelves.length,
   cards: snapshot.shelves.reduce((sum, shelf) => sum + shelf.items.length, 0)};

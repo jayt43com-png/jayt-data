@@ -44,7 +44,7 @@
  {
   "id": "price-standard-01",
   "category": "price-standard",
-  "template": "Khung giá tham chiếu {min}–{max} · mức giá này {nhãn}.",
+  "template": "Khoảng giá tham chiếu {min}–{max} · mức giá này {nhãn}.",
   "fields": ["min", "max", "nhãn"],
   "requiredFields": ["min", "max", "nhãn"]
  },
