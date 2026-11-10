@@ -35,6 +35,7 @@ import {communityForSnapshot} from '../lib/community.mjs';
 import communityThreshold from '../config/community-threshold.json' with {type: 'json'};
 import {selectUnder50k, under50Ids, writeUnder50Report} from '../lib/under50k.mjs';
 import {cinemaFields, orderCinemaFilms} from '../lib/cinema-films.mjs';
+import {deriveMedia} from '../lib/media-derive.mjs';
 
 const HOUR = 3600000;
 const text = value => typeof value === 'string' && value.trim() && !/[<>]|https?:\/\/|javascript:|data:/i.test(value) ? value.trim() : null;
@@ -87,6 +88,7 @@ export function buildSnapshot(input = {}, {now = Date.now(), allowFixtures = fal
   emptyReason: id === 'my-cabinet' ? 'Chưa lưu mục nào; chỉ lưu mã mục từ snapshot trên thiết bị của bạn' : 'Chưa có dữ liệu nguồn còn hạn đã qua kiểm tra', items: []}));
  const shelf = id => shelves.find(s => s.id === id);
  const productSources = new Map();
+ const mediaImages = new Map();
  const add = (id, row, {reason, trusted = false, price = null, checkedAt, expiresAt, cinemaFields: filmFields = {}} = {}) => {
   const productShelf = ['deals', 'books', 'quick-picks'].includes(id);
   if (productShelf) productSources.set(String(row.platform ?? row.merchant ?? row.partner ?? id) + ':' + row.id, row);
@@ -110,6 +112,7 @@ export function buildSnapshot(input = {}, {now = Date.now(), allowFixtures = fal
   const image = photo?.imageUrl ?? row.image_url ?? row.imageUrl ?? row.image;
   const target = shelf(id), itemId = String(row.platform ?? row.merchant ?? row.partner ?? id) + ':' + row.id;
   if (target.items.some(item => item.id === itemId)) return;
+  if (photo) mediaImages.set(itemId, photo);
   target.items.push({id: itemId, rank: target.items.length + 1, title, platform: text(row.platform ?? row.merchant ?? row.partner) ?? 'local',
    image: safeImage(image) ? image : null, source: {label: sourceLabel, checkedAt: new Date(observed).toISOString(), goPath},
    expiresAt: new Date(expiry).toISOString(), reason: why, status: goPath ? 'AVAILABLE' : 'NEEDS_AFFILIATE',
@@ -236,6 +239,13 @@ export function buildSnapshot(input = {}, {now = Date.now(), allowFixtures = fal
  }
  // Quick picks reuse validated items, preserving the source order and identifiers.
  if (!shelf('quick-picks').items.length) shelf('quick-picks').items = shelf('deals').items.slice(0, 3).map(item => ({...item}));
+ // Derive every published item, including shield restorations and quick picks.
+ // Only registry images that passed the existing rights/quality gate reach media.
+ for (const s of shelves) for (const item of s.items) {
+  const kind = ['danang-places', 'danang-coffee'].includes(s.id) ? 'venue' :
+   ['books', 'danang-cinemas', 'danang-events'].includes(s.id) ? 'poster' : 'product';
+  item.media = deriveMedia({...item, kind, image: mediaImages.get(item.id)});
+ }
  for (const s of shelves) if (s.items.length) { s.status = 'READY'; s.emptyReason = null; }
  if (under50Diagnostics) under50Diagnostics.candidateIds = under50Ids(under50Candidates, shelves, 0);
  const snapshot = {schema: 'site-snapshot-v1', generatedAt: new Date(now).toISOString(), fixtureOnly, resolverEnabled: true, shelves,
