@@ -321,7 +321,9 @@ export async function runLive({env = process.env, fetchImpl = globalThis.fetch, 
  const golden = validGolden(storedGolden) ? storedGolden : null;
  let cachedInput = await optional(join(root, 'snapshot-input.json')) ?? golden?.input;
  const calendar = cachedInput?.saleCalendar ?? await optional('state/sale-calendar.verification.json');
- const lightMode = peakLightEnabled(calendar, {explicit: peakLight});
+ // Cold starts need full collectors; an explicit light run may recheck coupons only.
+ const lightMode = Boolean(cachedInput?.catalog && (peakLight || selectorInput(cachedInput.catalog).records.length)) &&
+  peakLightEnabled(calendar, {explicit: peakLight});
  const previousShield = await optional(join(root, 'status.json'));
  const transport = peakTransport(fetchImpl, {budgetMs: lightMode ? 44000 : 5 * 60000,
   timeoutMs: lightMode ? 4000 : 30000, cooldowns: await optional(join(root, 'partner-cooldowns.json')) ?? {}});

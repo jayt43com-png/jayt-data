@@ -37,6 +37,29 @@ const http = pass => ({async get(url) {
  return {status: 200, page_check: 'URL_REACHED'};
 }});
 
+for (const [name, cached, peakLight] of [['absent', undefined, true], ['empty', {}, true], ['null catalog', {catalog: null}, true],
+ ['empty catalog', {catalog: {records: []}}, false]]) test(`cold peak start: ${name} -> full collectors, no invented catalog`, async () => workspace(async root => {
+ if (cached !== undefined) await writeFile(join(root, 'snapshot-input.json'), JSON.stringify(cached));
+ const sim = new D1Sim({schema});
+ const domains = new Set();
+ try {
+  const result = await runLive({root, peakLight,
+   env: {ACCESSTRADE_API_TOKEN: 'fixture-at', CLOUDFLARE_API_TOKEN: 'fixture-cf', CLOUDFLARE_ACCOUNT_ID: env.CLOUDFLARE_ACCOUNT_ID,
+    SALE_CALENDAR_SOURCES: '[]'},
+   fetchImpl: async (url, request) => {
+    const parsed = new URL(url);
+    if (parsed.hostname === 'api.cloudflare.com') return sim.fetch(url, request);
+    domains.add(parsed.hostname);
+    return new Response('', {status: 403});
+   }});
+  assert.equal(result.status, 'HELD');
+  assert.equal(result.reason, 'CLOUD_NO_ACCEPTED_SNAPSHOT_INPUT');
+  assert.ok(domains.has('api.accesstrade.vn'));
+  const snapshot = JSON.parse(await readFile(join(root, 'site-snapshot.json'), 'utf8'));
+  assert.ok(snapshot.shelves.every(shelf => shelf.items.length === 0));
+ } finally { sim.close(); }
+}));
+
 test('truth, honesty and every redirect can independently hold publication', async () => {
  const row = {observed_at: observedAt, product_url: 'https://cellphones.com.vn/fixture.html',
   aff_link: 'https://go.isclix.com/deep_link/' + publisherId + '/6259155740535091857?url=https%3A%2F%2Fcellphones.com.vn%2Ffixture.html'};
