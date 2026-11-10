@@ -1,9 +1,10 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import {createRequire} from 'node:module';
+import {readFile} from 'node:fs/promises';
 import permissions from '../config/campaign-permissions.json' with {type: 'json'};
 import {affiliateHopAllowed} from '../lib/truth-and-affiliate-guard.mjs';
-const {measurePurchase, summarize} = createRequire(import.meta.url)('../scripts/do-duong-mua.cjs');
+const {measurePurchase, summarize, loadPurchasePaths, main} = createRequire(import.meta.url)('../scripts/do-duong-mua.cjs');
 globalThis.fetch = () => { throw Error('REAL_NETWORK_FORBIDDEN'); };
 
 function fixture(channel, {partner = 0.1, tracking = true, interstitial = false, publisher = permissions.publisherId, merchant = 0.1} = {}) {
@@ -68,4 +69,80 @@ test('off-origin and non-go inputs are rejected before any request', async () =>
  for (const path of ['https://evil.invalid/go/x', '/studio-api/snapshot']) {
   await assert.rejects(measurePurchase('https://jayt43.com', path, 'tiki', {get() { throw Error('MUST_NOT_FETCH'); }}), /GO_PATH_REQUIRED/);
  }
+});
+
+const storedSnapshot = JSON.parse(await readFile(new URL('./fixtures/V2-310/snapshot.json', import.meta.url), 'utf8'));
+const snapshotNow = Date.parse(storedSnapshot.generatedAt);
+// Exercise the available branch on the stored snapshot shape, without publishing test paths.
+const availableSnapshot = () => ({...structuredClone(storedSnapshot), shelves: [{items: ['cellphones', 'tiki'].map(platform =>
+ ({platform, status: 'AVAILABLE', expiresAt: new Date(snapshotNow + 1000).toISOString(), goPath: '/go/snapshot-TESTONLY-' + platform}))}]});
+const snapshotGet = snapshot => async () => ({status: 200, body: JSON.stringify(snapshot)});
+
+test('snapshot loader uses the real endpoint and accepts available same-origin purchase paths', async () => {
+ const result = await loadPurchasePaths('https://jayt43.com', {now: snapshotNow, get: async url => {
+  assert.equal(url, 'https://jayt43.com/studio-api/snapshot');
+  return snapshotGet(availableSnapshot())();
+ }});
+ assert.equal(result.status, 'READY');
+ assert.deepEqual(Object.keys(result.paths), ['cellphones', 'tiki']);
+});
+
+test('unavailable HTTP, transport, invalid JSON and non-live data skip with fixed reasons', async () => {
+ for (const status of [301, 400, 404, 503]) {
+  const result = await loadPurchasePaths('https://jayt43.com', {get: async () => ({status})});
+  assert.equal(result.status, 'SKIPPED'); assert.equal(result.reason, 'SNAPSHOT_HTTP'); assert.equal(result.httpStatus, status);
+ }
+ for (const [get, reason] of [
+  [async () => { throw Error('private transport detail'); }, 'SNAPSHOT_TRANSPORT_OR_TIMEOUT'],
+  [async () => ({status: 200, body: '<html>'}), 'SNAPSHOT_INVALID_JSON'],
+  ...[null, {}, {...availableSnapshot(), fixtureOnly: true}, {...availableSnapshot(), fixtureOnly: undefined},
+   {...availableSnapshot(), shelves: {}}, {...availableSnapshot(), schema: 'other'}].map(value => [snapshotGet(value), 'REAL_SNAPSHOT_REQUIRED'])
+ ]) {
+  const result = await loadPurchasePaths('https://jayt43.com', {get});
+  assert.equal(result.status, 'SKIPPED'); assert.equal(result.reason, reason);
+  assert.doesNotMatch(JSON.stringify(result), /private/);
+ }
+});
+
+test('stored empty snapshot and expired, missing or unsafe paths cannot start measurements', async () => {
+ const empty = await loadPurchasePaths('https://jayt43.com', {get: snapshotGet(storedSnapshot), now: snapshotNow});
+ assert.equal(empty.reason, 'MISSING_LIVE_PURCHASE_PATH');
+ assert.deepEqual(empty.missingChannels, ['cellphones', 'tiki']);
+ for (const patch of [{expiresAt: new Date(snapshotNow).toISOString()}, {expiresAt: 'invalid'}, {status: 'HELD'},
+  {goPath: undefined}, {goPath: 'https://evil.invalid/go/x'}, {goPath: '//evil.invalid/go/x'},
+  {goPath: 'https://user:pass@jayt43.com/go/x'}, {goPath: 'http://jayt43.com/go/x'}, {goPath: '/snapshot'}]) {
+  const snapshot = availableSnapshot(); Object.assign(snapshot.shelves[0].items[0], patch);
+  const result = await loadPurchasePaths('https://jayt43.com', {get: snapshotGet(snapshot), now: snapshotNow});
+  assert.equal(result.status, 'SKIPPED'); assert.deepEqual(result.missingChannels, ['cellphones']);
+ }
+ const boundary = availableSnapshot(); boundary.shelves.unshift(null, {items: null});
+ assert.equal((await loadPurchasePaths('https://jayt43.com', {get: snapshotGet(boundary), now: snapshotNow + 999})).status, 'READY');
+});
+
+test('live entrypoint logs skip without measuring; explicit live remains required', async () => {
+ const logs = [];
+ const options = {get: async () => ({status: 503}), measure() { assert.fail('MUST_NOT_MEASURE'); }, write: line => logs.push(JSON.parse(line))};
+ await main(['--live', '--before'], options);
+ assert.deepEqual(logs, [{phase: 'before', status: 'SKIPPED', reason: 'SNAPSHOT_HTTP', source: 'https://jayt43.com/studio-api/snapshot', httpStatus: 503}]);
+ await assert.rejects(main([], options), /EXPLICIT_LIVE_REQUIRED/);
+});
+
+test('live entrypoint still takes forty measurements and holds failed affiliate proof', async () => {
+ const snapshot = availableSnapshot();
+ for (const item of snapshot.shelves[0].items) item.expiresAt = new Date(Date.now() + 60000).toISOString();
+ const previous = process.exitCode;
+ try {
+  for (const verified of [true, false]) {
+   process.exitCode = 0;
+   const logs = [], calls = [];
+   await main(['--live'], {get: snapshotGet(snapshot), write: line => logs.push(JSON.parse(line)), measure: async (base, path, channel) => {
+    calls.push({base, path, channel});
+    return {channel, status: verified ? 'PASS' : 'HELD', affiliateVerified: verified, jaytSeconds: 0.1, partnerSeconds: 0.1, totalSeconds: 0.3};
+   }});
+   assert.equal(calls.length, 40); assert.equal(logs.length, 41);
+   assert.ok(calls.every(call => call.path === '/go/snapshot-TESTONLY-' + call.channel));
+   assert.ok(logs[40].summary.every(row => row.status === (verified ? 'PASS' : 'HELD')));
+   assert.equal(process.exitCode, verified ? 0 : 2);
+  }
+ } finally { process.exitCode = previous; }
 });

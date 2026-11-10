@@ -34,7 +34,7 @@ function csvFor(identity, rows) {
  if (!matches.length) return null;
  const newest = matches.reduce((a, b) => a.observed_at > b.observed_at ? a : b);
  const peers = matches.filter(row => row.observed_at === newest.observed_at);
- const signature = row => JSON.stringify([row.rating, row.productSold, row.reviewCount, row.aff_link]);
+ const signature = row => JSON.stringify([row.rating, row.productSold, row.reviewCount, row.freeship, row.aff_link]);
  return peers.some(row => signature(row) !== signature(newest)) ? null : newest;
 }
 
@@ -80,9 +80,11 @@ export function collectShopeeProducts(feed, {csv = [], now = Date.now(), approve
   // Opaque Shopee short links cannot prove tritran7 ownership offline. Keep AT.
   const csvLink = match?.aff_link ? jaytLink(match.aff_link, row.url) : null;
   const hasDiscount = listing !== null && listing > observedPrice;
-  const csvRatings = match && (match.rating !== null || match.reviewCount !== null);
-  const ratings = ratingFields(csvRatings ? {rating_avg: match.rating, review_count: match.reviewCount} : row, 'shopee',
-   {sourceUrl: row.url, productUrl: row.url, observedAt: csvRatings ? match.observed_at : source_updated_at, provider: csvRatings ? 'SHOPEE_AFFILIATE_CSV' : 'ACCESSTRADE_DATAFEED'});
+  const feedRatings = ratingFields(row, 'shopee',
+   {sourceUrl: row.url, productUrl: row.url, observedAt: source_updated_at, provider: 'ACCESSTRADE_DATAFEED'});
+  const csvRatings = match ? ratingFields({rating_avg: match.rating, review_count: match.reviewCount, sold: match.productSold, freeship: match.freeship}, 'shopee',
+   {sourceUrl: row.url, productUrl: row.url, observedAt: match.observed_at, provider: 'SHOPEE_AFFILIATE_CSV'}) : {};
+  const ratings = {...feedRatings, ...csvRatings, fieldEvidence: {...feedRatings.fieldEvidence, ...csvRatings.fieldEvidence}};
   const record = {
    id: 'shopee-' + identity.shop_id + '-' + identity.item_id, platform: 'shopee', merchant: 'shopee', domain: 'shopee.vn',
    ...partnerOfferFields(row, row.url),
@@ -96,7 +98,9 @@ export function collectShopeeProducts(feed, {csv = [], now = Date.now(), approve
    observedAt: observed_at, source_updated_at, aff_link: csvLink || aff_link,
    publicLinks: {source: csvLink || aff_link}, product_url: row.url,
    ...ratings,
-   marketplaceEvidence: marketplaceEvidence || ratings.marketplaceEvidence || null, fieldEvidence: {...ratings.fieldEvidence, ...fieldEvidence},
+   marketplaceEvidence: marketplaceEvidence || feedRatings.marketplaceEvidence || csvRatings.marketplaceEvidence ?
+    {...marketplaceEvidence, ...feedRatings.marketplaceEvidence, ...csvRatings.marketplaceEvidence} : null,
+   fieldEvidence: {...ratings.fieldEvidence, ...fieldEvidence},
    csvAffiliateStatus: match?.aff_link ? (csvLink ? 'VALIDATED_AT_LINK' : 'HELD_OWNERSHIP_UNVERIFIED') : null,
    affiliateVerification: 'STRUCTURE_ONLY_REDIRECT_NOT_CHECKED', suggestedCoupons: []
   };
