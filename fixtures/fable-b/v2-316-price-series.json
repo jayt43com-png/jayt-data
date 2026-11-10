@@ -1,47 +1,395 @@
 {
+ "fixtureOnly": true,
+ "source": "fixture",
+ "observed_at": "2026-11-07T04:00:00.000Z",
+ "taskId": "V2-316",
+ "fields": [
+  "price_series"
+ ],
+ "now": 1794024000000,
+ "target": "detail",
+ "full_data": {
   "fixtureOnly": true,
-  "taskId": "V2-316",
-  "name": "Chuỗi lịch sử giá thật",
-  "targetFields": ["price_series"],
-  "full_data": {
-    "fixtureOnly": true,
-    "id": "TESTONLY-V2-316-FULL",
-    "platform": "cellphones",
-    "title": "Củ sạc nhanh Anker 20W PowerPort III Nano",
-    "priceVnd": 240000,
-    "price_series": [
-      {
-        "observed_at": "2026-10-10T08:00:00Z",
-        "price_vnd": 280000,
-        "source_url": "https://cellphones.com.vn/fixture-anker-20w"
-      },
-      {
-        "observed_at": "2026-10-25T08:00:00Z",
-        "price_vnd": 260000,
-        "source_url": "https://cellphones.com.vn/fixture-anker-20w"
-      },
-      {
-        "observed_at": "2026-11-09T08:00:00Z",
-        "price_vnd": 240000,
-        "source_url": "https://cellphones.com.vn/fixture-anker-20w"
-      }
-    ],
-    "source": {
-      "label": "cellphones.com.vn",
-      "checkedAt": "2026-11-10T02:00:00Z",
-      "goPath": "/go/snapshot-TESTONLY-316-FULL"
+  "catalog": {
+   "schema": "jayt-deal-selector-input-v1",
+   "fixtureOnly": true,
+   "records": [
+    {
+     "id": "TESTONLY-shopee-0",
+     "platform": "shopee",
+     "merchant": "shopee",
+     "domain": "shopee.vn",
+     "product_id": "900001",
+     "shop_id": "800001",
+     "name": "Món mẫu kiểm thử shopee0",
+     "category": "Phụ kiện",
+     "image": "https://cf.shopee.vn/file/synthetic-900001.jpg",
+     "observedPrice": 100000,
+     "salePrice": 100000,
+     "listingPrice": 200000,
+     "priceScope": "PARTNER_FEED_SALE_PRICE",
+     "priceSource": {
+      "provider": "TEST_API",
+      "source_url": "https://shopee.vn/product/800001/900001",
+      "observed_at": "2026-11-07T03:00:00.000Z",
+      "source_updated_at": "2026-11-07T03:00:00.000Z"
+     },
+     "discountEvidence": {
+      "basis": "SAME_LISTING_SAME_OBSERVATION",
+      "sourceKind": "TEST_API",
+      "sourceUrl": "https://shopee.vn/product/800001/900001",
+      "observedAt": "2026-11-07T03:00:00.000Z",
+      "observedPrice": 100000,
+      "listingPrice": 200000
+     },
+     "discountEvidenceState": {
+      "status": "AVAILABLE",
+      "reason": null
+     },
+     "fixtureOnly": true,
+     "observedAt": "2026-11-07T03:00:00.000Z",
+     "source_updated_at": "2026-11-07T03:00:00.000Z",
+     "aff_link": "https://go.isclix.com/deep_link/7056405346456083290/4751584435713464237?url=https%3A%2F%2Fshopee.vn%2Fproduct%2F800001%2F900001",
+     "publicLinks": {
+      "source": "https://go.isclix.com/deep_link/7056405346456083290/4751584435713464237?url=https%3A%2F%2Fshopee.vn%2Fproduct%2F800001%2F900001"
+     },
+     "product_url": "https://shopee.vn/product/800001/900001",
+     "fieldEvidence": {},
+     "marketplaceEvidence": null,
+     "csvAffiliateStatus": null,
+     "affiliateVerification": "STRUCTURE_ONLY_REDIRECT_NOT_CHECKED",
+     "suggestedCoupons": [],
+     "observed_at": "2026-11-07T03:00:00.000Z",
+     "sourceUpdatedAt": null,
+     "source": "fixture",
+     "brand": "TESTONLY",
+     "model": "TESTONLY-A"
     }
+   ],
+   "coupons": [
+    {
+     "id": "TESTONLY-COUPON",
+     "code": "TESTONLY20",
+     "platform": "shopee",
+     "merchant": "shopee",
+     "fixtureOnly": true,
+     "validation": "PUBLISHED",
+     "scope": "toan_san",
+     "shop_id": null,
+     "source_url": "https://shopee.vn/product/800001/900001",
+     "affiliate_url": "https://go.isclix.com/deep_link/7056405346456083290/4751584435713464237?url=https%3A%2F%2Fshopee.vn%2Fproduct%2F800001%2F900001",
+     "observed_at": "2026-11-07T03:00:00.000Z",
+     "not_before": "2026-11-06T00:00:00Z",
+     "expires_at": "2026-11-08T00:00:00Z",
+     "stop_display_at": "2026-11-08T00:00:00Z",
+     "description": "Mã tự dựng chỉ để kiểm thử, không xuất bản.",
+     "classification": {
+      "kind": "AMOUNT",
+      "discount_value": 20000,
+      "discount_percentage": null,
+      "max_value": null,
+      "minimum_spend": 0,
+      "all_categories": true,
+      "categories": null,
+      "new_customer_only": false
+     },
+     "source": "fixture"
+    }
+   ],
+   "priceObservations": [
+    {
+     "item_id": "TESTONLY-shopee-0",
+     "platform": "shopee",
+     "variant_key": "{\"capacity\":[],\"plug\":[],\"edition\":[],\"cover\":[],\"language\":[],\"color\":[],\"power\":[],\"variant\":[]}",
+     "price_vnd": 130000,
+     "observed_at": "2026-11-03T16:00:00.000Z",
+     "source": "fixture",
+     "source_kind": "FIXTURE_API",
+     "source_url": "https://shopee.vn/product/800001/900001",
+     "fixtureOnly": true
+    },
+    {
+     "item_id": "TESTONLY-shopee-0",
+     "platform": "shopee",
+     "variant_key": "{\"capacity\":[],\"plug\":[],\"edition\":[],\"cover\":[],\"language\":[],\"color\":[],\"power\":[],\"variant\":[]}",
+     "price_vnd": 129900,
+     "observed_at": "2026-11-04T04:00:00.000Z",
+     "source": "fixture",
+     "source_kind": "FIXTURE_API",
+     "source_url": "https://shopee.vn/product/800001/900001",
+     "fixtureOnly": true
+    },
+    {
+     "item_id": "TESTONLY-shopee-0",
+     "platform": "shopee",
+     "variant_key": "{\"capacity\":[],\"plug\":[],\"edition\":[],\"cover\":[],\"language\":[],\"color\":[],\"power\":[],\"variant\":[]}",
+     "price_vnd": 129800,
+     "observed_at": "2026-11-04T16:00:00.000Z",
+     "source": "fixture",
+     "source_kind": "FIXTURE_API",
+     "source_url": "https://shopee.vn/product/800001/900001",
+     "fixtureOnly": true
+    },
+    {
+     "item_id": "TESTONLY-shopee-0",
+     "platform": "shopee",
+     "variant_key": "{\"capacity\":[],\"plug\":[],\"edition\":[],\"cover\":[],\"language\":[],\"color\":[],\"power\":[],\"variant\":[]}",
+     "price_vnd": 129700,
+     "observed_at": "2026-11-05T04:00:00.000Z",
+     "source": "fixture",
+     "source_kind": "FIXTURE_API",
+     "source_url": "https://shopee.vn/product/800001/900001",
+     "fixtureOnly": true
+    },
+    {
+     "item_id": "TESTONLY-shopee-0",
+     "platform": "shopee",
+     "variant_key": "{\"capacity\":[],\"plug\":[],\"edition\":[],\"cover\":[],\"language\":[],\"color\":[],\"power\":[],\"variant\":[]}",
+     "price_vnd": 129600,
+     "observed_at": "2026-11-05T16:00:00.000Z",
+     "source": "fixture",
+     "source_kind": "FIXTURE_API",
+     "source_url": "https://shopee.vn/product/800001/900001",
+     "fixtureOnly": true
+    },
+    {
+     "item_id": "TESTONLY-shopee-0",
+     "platform": "shopee",
+     "variant_key": "{\"capacity\":[],\"plug\":[],\"edition\":[],\"cover\":[],\"language\":[],\"color\":[],\"power\":[],\"variant\":[]}",
+     "price_vnd": 129500,
+     "observed_at": "2026-11-06T04:00:00.000Z",
+     "source": "fixture",
+     "source_kind": "FIXTURE_API",
+     "source_url": "https://shopee.vn/product/800001/900001",
+     "fixtureOnly": true
+    },
+    {
+     "item_id": "TESTONLY-shopee-0",
+     "platform": "shopee",
+     "variant_key": "{\"capacity\":[],\"plug\":[],\"edition\":[],\"cover\":[],\"language\":[],\"color\":[],\"power\":[],\"variant\":[]}",
+     "price_vnd": 129400,
+     "observed_at": "2026-11-06T16:00:00.000Z",
+     "source": "fixture",
+     "source_kind": "FIXTURE_API",
+     "source_url": "https://shopee.vn/product/800001/900001",
+     "fixtureOnly": true
+    }
+   ]
   },
-  "missing_data": {
+  "links": [
+   {
+    "platform": "shopee",
+    "destination_url": "https://shopee.vn/product/800001/900001",
+    "aff_link": "https://go.isclix.com/deep_link/7056405346456083290/4751584435713464237?url=https%3A%2F%2Fshopee.vn%2Fproduct%2F800001%2F900001",
+    "status": "verified",
+    "goPath": "/go/snapshot-TESTONLY-14",
     "fixtureOnly": true,
-    "id": "TESTONLY-V2-316-MISSING",
-    "platform": "cellphones",
-    "title": "Củ sạc mới nhập chỉ có 1 lần quan sát duy nhất",
-    "priceVnd": 240000,
-    "source": {
-      "label": "cellphones.com.vn",
-      "checkedAt": "2026-11-10T02:00:00Z",
-      "goPath": "/go/snapshot-TESTONLY-316-MISSING"
+    "redirect_report": {
+     "schema": "jayt-redirect-evidence-v1",
+     "mode": "FIXTURE",
+     "fixtureOnly": true,
+     "channel": "shopee",
+     "checked_at": "2026-11-07T03:00:00.000Z",
+     "results": [
+      {
+       "source_url": "https://shopee.vn/product/800001/900001",
+       "start_url": "https://go.isclix.com/deep_link/7056405346456083290/4751584435713464237?url=https%3A%2F%2Fshopee.vn%2Fproduct%2F800001%2F900001",
+       "final_url": "https://shopee.vn/product/800001/900001?af_siteid=7056405346456083290",
+       "status": "PASS",
+       "http_status": 200,
+       "steps": [
+        {
+         "url": "https://go.isclix.com/deep_link/7056405346456083290/4751584435713464237?url=https%3A%2F%2Fshopee.vn%2Fproduct%2F800001%2F900001",
+         "status": 302,
+         "location": "https://shopee.vn/product/800001/900001?af_siteid=7056405346456083290"
+        },
+        {
+         "url": "https://shopee.vn/product/800001/900001?af_siteid=7056405346456083290",
+         "status": 200,
+         "location": null
+        }
+       ]
+      }
+     ]
     }
+   }
+  ]
+ },
+ "expected": {
+  "price_series": [
+   {
+    "price_vnd": 130000,
+    "observed_at": "2026-11-03T16:00:00.000Z",
+    "source": "FIXTURE_API",
+    "goPath": "/go/snapshot-TESTONLY-14"
+   },
+   {
+    "price_vnd": 129900,
+    "observed_at": "2026-11-04T04:00:00.000Z",
+    "source": "FIXTURE_API",
+    "goPath": "/go/snapshot-TESTONLY-14"
+   },
+   {
+    "price_vnd": 129800,
+    "observed_at": "2026-11-04T16:00:00.000Z",
+    "source": "FIXTURE_API",
+    "goPath": "/go/snapshot-TESTONLY-14"
+   },
+   {
+    "price_vnd": 129700,
+    "observed_at": "2026-11-05T04:00:00.000Z",
+    "source": "FIXTURE_API",
+    "goPath": "/go/snapshot-TESTONLY-14"
+   },
+   {
+    "price_vnd": 129600,
+    "observed_at": "2026-11-05T16:00:00.000Z",
+    "source": "FIXTURE_API",
+    "goPath": "/go/snapshot-TESTONLY-14"
+   },
+   {
+    "price_vnd": 129500,
+    "observed_at": "2026-11-06T04:00:00.000Z",
+    "source": "FIXTURE_API",
+    "goPath": "/go/snapshot-TESTONLY-14"
+   },
+   {
+    "price_vnd": 129400,
+    "observed_at": "2026-11-06T16:00:00.000Z",
+    "source": "FIXTURE_API",
+    "goPath": "/go/snapshot-TESTONLY-14"
+   }
+  ]
+ },
+ "missing_data": {
+  "price_series": {
+   "fixtureOnly": true,
+   "catalog": {
+    "schema": "jayt-deal-selector-input-v1",
+    "fixtureOnly": true,
+    "records": [
+     {
+      "id": "TESTONLY-shopee-0",
+      "platform": "shopee",
+      "merchant": "shopee",
+      "domain": "shopee.vn",
+      "product_id": "900001",
+      "shop_id": "800001",
+      "name": "Món mẫu kiểm thử shopee0",
+      "category": "Phụ kiện",
+      "image": "https://cf.shopee.vn/file/synthetic-900001.jpg",
+      "observedPrice": 100000,
+      "salePrice": 100000,
+      "listingPrice": 200000,
+      "priceScope": "PARTNER_FEED_SALE_PRICE",
+      "priceSource": {
+       "provider": "TEST_API",
+       "source_url": "https://shopee.vn/product/800001/900001",
+       "observed_at": "2026-11-07T03:00:00.000Z",
+       "source_updated_at": "2026-11-07T03:00:00.000Z"
+      },
+      "discountEvidence": {
+       "basis": "SAME_LISTING_SAME_OBSERVATION",
+       "sourceKind": "TEST_API",
+       "sourceUrl": "https://shopee.vn/product/800001/900001",
+       "observedAt": "2026-11-07T03:00:00.000Z",
+       "observedPrice": 100000,
+       "listingPrice": 200000
+      },
+      "discountEvidenceState": {
+       "status": "AVAILABLE",
+       "reason": null
+      },
+      "fixtureOnly": true,
+      "observedAt": "2026-11-07T03:00:00.000Z",
+      "source_updated_at": "2026-11-07T03:00:00.000Z",
+      "aff_link": "https://go.isclix.com/deep_link/7056405346456083290/4751584435713464237?url=https%3A%2F%2Fshopee.vn%2Fproduct%2F800001%2F900001",
+      "publicLinks": {
+       "source": "https://go.isclix.com/deep_link/7056405346456083290/4751584435713464237?url=https%3A%2F%2Fshopee.vn%2Fproduct%2F800001%2F900001"
+      },
+      "product_url": "https://shopee.vn/product/800001/900001",
+      "fieldEvidence": {},
+      "marketplaceEvidence": null,
+      "csvAffiliateStatus": null,
+      "affiliateVerification": "STRUCTURE_ONLY_REDIRECT_NOT_CHECKED",
+      "suggestedCoupons": [],
+      "observed_at": "2026-11-07T03:00:00.000Z",
+      "sourceUpdatedAt": null,
+      "source": "fixture",
+      "brand": "TESTONLY",
+      "model": "TESTONLY-A"
+     }
+    ],
+    "coupons": [
+     {
+      "id": "TESTONLY-COUPON",
+      "code": "TESTONLY20",
+      "platform": "shopee",
+      "merchant": "shopee",
+      "fixtureOnly": true,
+      "validation": "PUBLISHED",
+      "scope": "toan_san",
+      "shop_id": null,
+      "source_url": "https://shopee.vn/product/800001/900001",
+      "affiliate_url": "https://go.isclix.com/deep_link/7056405346456083290/4751584435713464237?url=https%3A%2F%2Fshopee.vn%2Fproduct%2F800001%2F900001",
+      "observed_at": "2026-11-07T03:00:00.000Z",
+      "not_before": "2026-11-06T00:00:00Z",
+      "expires_at": "2026-11-08T00:00:00Z",
+      "stop_display_at": "2026-11-08T00:00:00Z",
+      "description": "Mã tự dựng chỉ để kiểm thử, không xuất bản.",
+      "classification": {
+       "kind": "AMOUNT",
+       "discount_value": 20000,
+       "discount_percentage": null,
+       "max_value": null,
+       "minimum_spend": 0,
+       "all_categories": true,
+       "categories": null,
+       "new_customer_only": false
+      },
+      "source": "fixture"
+     }
+    ],
+    "priceObservations": []
+   },
+   "links": [
+    {
+     "platform": "shopee",
+     "destination_url": "https://shopee.vn/product/800001/900001",
+     "aff_link": "https://go.isclix.com/deep_link/7056405346456083290/4751584435713464237?url=https%3A%2F%2Fshopee.vn%2Fproduct%2F800001%2F900001",
+     "status": "verified",
+     "goPath": "/go/snapshot-TESTONLY-14",
+     "fixtureOnly": true,
+     "redirect_report": {
+      "schema": "jayt-redirect-evidence-v1",
+      "mode": "FIXTURE",
+      "fixtureOnly": true,
+      "channel": "shopee",
+      "checked_at": "2026-11-07T03:00:00.000Z",
+      "results": [
+       {
+        "source_url": "https://shopee.vn/product/800001/900001",
+        "start_url": "https://go.isclix.com/deep_link/7056405346456083290/4751584435713464237?url=https%3A%2F%2Fshopee.vn%2Fproduct%2F800001%2F900001",
+        "final_url": "https://shopee.vn/product/800001/900001?af_siteid=7056405346456083290",
+        "status": "PASS",
+        "http_status": 200,
+        "steps": [
+         {
+          "url": "https://go.isclix.com/deep_link/7056405346456083290/4751584435713464237?url=https%3A%2F%2Fshopee.vn%2Fproduct%2F800001%2F900001",
+          "status": 302,
+          "location": "https://shopee.vn/product/800001/900001?af_siteid=7056405346456083290"
+         },
+         {
+          "url": "https://shopee.vn/product/800001/900001?af_siteid=7056405346456083290",
+          "status": 200,
+          "location": null
+         }
+        ]
+       }
+      ]
+     }
+    }
+   ]
   }
+ }
 }

@@ -1,108 +1,43 @@
-# Hợp đồng Dữ liệu FABLE_B · Nâng cấp Snapshot (V2-311 đến V2-318)
+# Hợp đồng dữ liệu FABLE_B — V2-320
 
-> **Mã công việc:** V2-320  
-> **Áp dụng cho:** Kho dữ liệu `jayt-data` và các luồng xuất bản snapshot `site-snapshot-v1`  
-> **Bộ nâng cấp:** FABLE_B (V2-311 đến V2-318)  
-> **Nguyên tắc tối cao:** **"Thiếu thì vắng mặt, không bịa"** (Zero Hallucination / Sourced Truth)
+Bộ số tổng hợp phục vụ kiểm thử ngoại tuyến, không chứng minh dữ liệu ngoài đời. Mọi JSON trong `fixtures/fable-b/` có `fixtureOnly: true`. Các bộ đầu vào mới có `source: "fixture"`, `observed_at` và đồng hồ cố định. Test không gọi mạng, D1 hay xuất snapshot ra ổ đĩa.
 
----
+`full_data` là đầu vào của `buildSnapshot`, không phải item đầu ra tự viết. `missing_data` chứa đầu vào độc lập cho từng trường bị thiếu. `expected` chỉ là giá trị đối chiếu. Mọi phép khẳng định nghiệp vụ chạy trên snapshot do mã sản phẩm dựng; không lấy trường đầu vào làm bằng chứng đầu ra.
 
-## 1. Triết lý Dữ liệu và Luật Cứng JayT
+| Việc phụ trách | Trường và vị trí thực tế | Đủ dữ liệu | Thiếu thì vắng mặt; biên kiểm |
+| --- | --- | --- | --- |
+| V2-311 | item.evidence_level, item.label | Minh chứng giá cùng món, nguồn và giờ kiểm | Thiếu minh chứng tương ứng thì không có khóa. Hiện chưa có trong schema: 8 ca skip ghi rõ tên trường. |
+| V2-312 | item.best_coupon, item.price_after_coupon | Mã định danh riêng, phạm vi, điều kiện và nguồn; giá sau mã đúng | Thiếu mã/điều kiện thì không xuất hai trường; không mặc định giá hoặc mã. Hiện chưa có trong schema: 8 ca skip. |
+| V2-313 | snapshot.under50k | Danh sách id món có bằng chứng, giá dương dưới 50.000 và affiliate, tối thiểu 8 món | Thiếu minh chứng không có id trong danh sách; biên 7/8 món. Hợp đồng v1 hiện giữ khóa với `[]`, không phải boolean trên item. Không sửa mã sản phẩm để đổi hợp đồng này. |
+| V2-314 | item.rating, item.sold, item.freeship | Đúng 4,89 sao, 1.101 lượt, miễn phí ship có bằng chứng riêng | Bỏ từng trường nguồn và bằng chứng thì khóa tương ứng vắng mặt; biên 5 sao, sold=0 và freeship=false có nguồn vẫn được giữ. |
+| V2-315 | item.slots, item.expiring | Suất và giờ kết thúc từ nguồn | Thiếu nguồn thì không xuất trường, không suy từ hạn làm mới. Hiện chưa có trong schema: 8 ca skip. |
+| V2-316 | snapshot.productDetails[].price_series | Đúng từng giá, giờ, nguồn và goPath của 7 quan sát cùng món/biến thể | Không quan sát hoặc chỉ 6 điểm thì không có khóa; không nội suy. Bộ hiện có còn yêu cầu ít nhất hai ngày. |
+| V2-317 | snapshot.community | Map theo mã, copies_24h và as_of, đếm hành động copy_code | Thiếu counts thì không có khóa; 19 dưới ngưỡng fixture 20 không xuất. Ngưỡng 20 CHỈ thuộc fixture; cấu hình production hiện null, không bật cộng đồng thật bằng test. |
+| V2-318 | item.poster, item.next_showtime, item.rating_age | Poster có sổ quyền đúng phim, suất gần nhất dạng chuỗi thời gian, mức tuổi có nguồn | Thiếu sổ ảnh/lịch/mức tuổi thì từng khóa vắng mặt; quyền hết đúng giờ bị loại; suất đúng giờ được giữ; tuổi không hợp lệ bị bỏ. |
 
-Tuân thủ nguyên văn chỉ thị của Chủ tịch tại `docs-argon/DA_CHOT_THIET_KE_JAYT.md` và tôn chỉ "Mỗi ngày chọn đáng tiền":
+Mỗi trường có bốn ca: đủ nguồn, thiếu nguồn, biên dữ liệu, nhiều dữ liệu lỗi. Skip kiểm từng trường tại đúng nhánh schema, không skip cả việc khi một trường khác chưa xong. Trường đã có schema mà không tới được snapshot sẽ FAIL. Với các trường chưa triển khai, fixture giữ giá trị hợp đồng tổng hợp; khi nối mã cần giữ đúng hợp đồng hoặc cập nhật adapter fixture theo giao diện đầu vào được chốt, không đổi test để bỏ qua lỗi.
 
-1. **Không bịa số:** Mọi con số, giá bán, phần trăm giảm giá, đánh giá sao, số lượt bán, thời gian kết thúc, suất chiếu phim và mã giảm giá phải bắt nguồn từ dữ liệu nguồn xác minh (API sàn đối tác, feed chính thức, lịch rạp chính thức đã kiểm trong vòng 24–72 giờ).
-2. **Quy tắc "Thiếu thì vắng mặt":** Khi dữ liệu nguồn thiếu, chưa kiểm hoặc quá hạn, trường dữ liệu tương ứng **hoàn toàn vắng mặt** (`undefined`, không nằm trong JSON output của item), tuyệt đối không gán giá trị mặc định (như 0, false, "5.0 sao", "còn 3 suất", hay nhãn rỗng).
-3. **Cách ly mẫu thử tuyệt đối (`fixtureOnly: true`):** Mọi tệp mẫu thử dùng cho phát triển và kiểm thử ngoại tuyến đều phải mang cờ `fixtureOnly: true`. Bộ sinh snapshot `buildSnapshot` và bộ đọc `currentSnapshot` tự động từ chối và loại bỏ 100% dữ liệu có gắn cờ này khi chạy ở chế độ thật.
+Kiểm cách ly gồm: tất cả JSON được builder thật từ chối; đầu vào thực tế với cờ gốc hoặc cờ lồng sâu đều bị từ chối khi không bật allowFixtures; bản mẫu được cổng thật từ chối và currentSnapshot xóa mọi item, chỉ mục under50k, productDetails và community. Bản không có fixture dựng được với fixtureOnly=false. Phép thử cố ý tăng sold đầu ra một đơn vị phải bị bộ so chính xác bắt bằng AssertionError.
 
----
+`contracts-manifest.json` là tệp có sẵn, không dùng để quyết định skip hay làm hợp đồng thực thi; bảng này và phép kiểm snapshot mới phản ánh đúng vị trí trường hiện tại. `FABLE_B.md` không có trong checkout; dùng phạm vi FABLE_B được nhúng trong đề bài, DATA_CONTRACT.md, schema và chốt Q11 hiện có.
 
-## 2. Bảng Tổng hợp Hợp đồng 8 Việc FABLE_B (V2-311 đến V2-318)
+## Tự động và quay lui
 
-| Việc | Tên nâng cấp | Các trường snapshot mới | Kiểu dữ liệu | Quy tắc "Thiếu thì vắng mặt" |
-| :--- | :--- | :--- | :--- | :--- |
-| **V2-311** | Mức minh chứng & nhãn căn cứ | `evidence_level`, `label` | `string`, `string` | Không có bằng chứng kiểm nguồn còn hạn thì cả 2 trường vắng mặt; cấm bịa nhãn "Đã kiểm nguồn". |
-| **V2-312** | Mã tốt nhất & giá sau mã | `best_coupon`, `price_after_coupon` | `object`, `integer` | Không có mã hợp lệ hoặc chưa đạt mức đơn tối thiểu thì cả 2 trường vắng mặt; cấm gán mã giả hoặc tự tính giá ảo. |
-| **V2-313** | Món sinh viên dưới 50K | `under50k` | `boolean` (`true`) | Giá > 50.000đ hoặc chưa xác minh giá thực đơn thì trường vắng mặt; không để `false` hay gán bừa. |
-| **V2-314** | Đánh giá, lượt bán & freeship | `rating`, `sold`, `freeship` | `number`, `integer`, `boolean` | Không có số liệu từ sàn có kèm `fieldEvidence` thì trường vắng mặt; cấm bịa sao 5.0 hay số bán giả. |
-| **V2-315** | Suất còn & thời hạn kết thúc | `slots`, `expiring` | `integer`, `object` | Không có số tồn kho thật hoặc thiếu mốc giờ chính xác thì trường vắng mặt; cấm đồng hồ đếm lùi giả. |
-| **V2-316** | Chuỗi lịch sử giá thật | `price_series` | `array<object>` | Dưới 2 mốc quan sát giá ở các thời điểm khác nhau thì trường vắng mặt; cấm vẽ chuỗi giá phẳng giả. |
-| **V2-317** | Tín hiệu cộng đồng thật | `community` | `object` | Chưa có lượt bình chọn hoặc tương tác từ người dùng thật thì trường vắng mặt; cấm sinh số ảo. |
-| **V2-318** | Poster, suất chiếu & độ tuổi rạp | `poster`, `next_showtime`, `rating_age` | `string`, `array<string>`, `string` | Lịch chiếu quá 24h hoặc thiếu poster/độ tuổi chính thức thì trường vắng mặt; cấm giữ suất cũ hôm trước. |
+1. `tests/site-snapshot.test.mjs:2` import bộ hợp đồng mới; đây là nơi gọi thật trong cùng thay đổi, chỉ thêm một dòng trong test có sẵn.
+2. Bước `Snapshot regression gates before publication` của `.github/workflows/feed-jobs.yml` đã gọi test snapshot trong kỳ cron và workflow_dispatch. Không sửa workflow; toàn bộ test cũng được scripts/test-offline.mjs thu thập tự động.
+3. Đầu ra là kết quả test của cổng, không ghi dữ liệu sản phẩm. Giao diện tiếp tục chỉ đọc snapshot đã qua kiểm (Q11).
+4. Runner quay lui bằng git revert commit chứa các fixture, test và tài liệu này.
 
----
+## Lệnh chạy từ gốc repo
 
-## 3. Đặc tả Chi tiết Từng Hợp đồng
+```sh
+node --test tests/fable-b-contract.test.mjs
+node --test tests/site-snapshot.test.mjs
+node --check tests/fable-b-contract.test.mjs
+node --check tests/site-snapshot.test.mjs
+node scripts/test-offline.mjs
+```
 
-### 3.1. V2-311 · Mức minh chứng và nhãn căn cứ (`evidence_level`, `label`)
-- **Mục đích:** Khách hàng cần biết vì sao món này đáng tin và được kiểm chứng ở cấp độ nào (TL-01 Nấc 2: Tin).
-- **Trường dữ liệu:**
-  - `evidence_level`: Enum phân cấp minh chứng (`VERIFIED_OFFICIAL`, `VERIFIED_FEED`, `PRICE_OBSERVATION`, `EDITORIAL_FACT`).
-  - `label`: Chuỗi tiếng Việt ngắn gọn mô tả căn cứ (ví dụ: `"Đã kiểm giá sàn và nguồn gốc"`, `"Đúng giá đáy 30 ngày"`).
-- **Ca đủ dữ liệu:** Có liên kết nguồn sản phẩm, có `source.checkedAt` trong 72 giờ và qua truth-guard.
-- **Ca thiếu dữ liệu:** Không có nguồn kiểm tra -> cả 2 trường vắng mặt (`undefined`).
+Trên Node 24.18.0/Windows ở checkout này, `node --test tests/` báo MODULE_NOT_FOUND vì nhận thư mục như module. Lệnh toàn bộ thay thế đã có của repo là `node scripts/test-offline.mjs`: chạy `node --test --test-concurrency=1 --test-reporter=tap tests/**/*.test.*` trong bản sao tạm rồi xóa bản sao, tránh các test cũ ghi cache vào checkout. Mục này không sửa giao diện nên không chạy smoke trình duyệt.
 
-### 3.2. V2-312 · Mã tốt nhất và giá sau mã (`best_coupon`, `price_after_coupon`)
-- **Mục đích:** Tự động chọn 1 mã lợi nhất theo mức giỏ hàng (UX-03, CT-03) để khách thấy ngay số tiền tiết kiệm.
-- **Trường dữ liệu:**
-  - `best_coupon`: Đối tượng `{couponId, code, discount_vnd, min_spend_vnd, terms, expiresAt}`.
-  - `price_after_coupon`: Số nguyên dương VND = `priceVnd - discount_vnd`.
-- **Ca đủ dữ liệu:** Có deal còn hạn và có coupon cùng sàn/ngành thỏa mãn `priceVnd >= min_spend_vnd`.
-- **Ca thiếu dữ liệu:** Không có coupon áp dụng được -> `best_coupon` và `price_after_coupon` vắng mặt.
-
-### 3.3. V2-313 · Món giá rẻ sinh viên dưới 50K (`under50k`)
-- **Mục đích:** Phục vụ trọng tâm tệp Sinh viên Đà Nẵng (KH-02, KH-03) tìm món ăn trưa, cà phê giá mềm.
-- **Trường dữ liệu:**
-  - `under50k`: Boolean `true` duy nhất.
-- **Ca đủ dữ liệu:** Món ăn/uống tại Đà Nẵng có giá kiểm chứng `priceVnd <= 50000` -> `under50k: true`.
-- **Ca thiếu dữ liệu:** Giá > 50.000đ hoặc chưa có giá niêm yết -> trường `under50k` vắng mặt.
-
-### 3.4. V2-314 · Đánh giá thật, số đã bán và freeship (`rating`, `sold`, `freeship`)
-- **Mục đích:** Bằng chứng thương mại từ sàn chính thức (CT-02, TL-04).
-- **Trường dữ liệu:**
-  - `rating`: Số thực từ 1.0 đến 5.0 (ví dụ `4.8`).
-  - `sold`: Số nguyên dương lượt bán đã xác nhận (ví dụ `1250`).
-  - `freeship`: Boolean `true` khi có chính sách hoặc mã miễn phí vận chuyển đi kèm.
-- **Ca đủ dữ liệu:** Sàn cung cấp đầy đủ các chỉ số có kèm `fieldEvidence` và giờ quan sát còn hạn.
-- **Ca thiếu dữ liệu:** Sàn không cung cấp hoặc chưa cào được -> từng trường tương ứng vắng mặt.
-
-### 3.5. V2-315 · Suất còn và thời hạn kết thúc thật (`slots`, `expiring`)
-- **Mục đích:** Tạo nhịp thúc đẩy quyết định mua bằng sự thật, tuân thủ nghiêm ngặt KC-04 (cấm đồng hồ giả).
-- **Trường dữ liệu:**
-  - `slots`: Số nguyên không âm chỉ số suất/tồn kho còn lại thật từ API đối tác.
-  - `expiring`: Đối tượng `{expiring_at, countdown_seconds, exact: true}` với mốc kết thúc thật.
-- **Ca đủ dữ liệu:** API đối tác báo rõ số lượng tồn kho và thời gian hết hạn chính xác.
-- **Ca thiếu dữ liệu:** Không có số lượng tồn kho hoặc hạn không cố định -> cả 2 trường vắng mặt.
-
-### 3.6. V2-316 · Chuỗi lịch sử giá thật (`price_series`)
-- **Mục đích:** Minh bạch biến động giá quá khứ để chứng minh món đang ở giá đáy hoặc giảm thật (CT-01, UT-01).
-- **Trường dữ liệu:**
-  - `price_series`: Mảng tối thiểu 2 phần tử `[{observed_at, price_vnd, source_url}]` ở các thời điểm khác nhau.
-- **Ca đủ dữ liệu:** Đã ghi nhận lịch sử quan sát giá qua ít nhất 2 lần quét feed hợp lệ.
-- **Ca thiếu dữ liệu:** Món mới xuất hiện hoặc chỉ có 1 lần quan sát -> trường `price_series` vắng mặt.
-
-### 3.7. V2-317 · Tín hiệu tương tác cộng đồng thật (`community`)
-- **Mục đích:** Cảm giác web sống và có người khác tương tác thật (KC-03, TL-07).
-- **Trường dữ liệu:**
-  - `community`: Đối tượng `{verified_votes, helpful_count, unhelpful_count, last_voted_at}`.
-- **Ca đủ dữ liệu:** Có dữ liệu bình chọn thực tế từ người dùng được ghi nhận trong inbox.
-- **Ca thiếu dữ liệu:** Chưa có người dùng nào tương tác -> trường `community` vắng mặt.
-
-### 3.8. V2-318 · Poster, suất chiếu tiếp theo và độ tuổi rạp phim (`poster`, `next_showtime`, `rating_age`)
-- **Mục đích:** Cung cấp thông tin rạp phim Đà Nẵng đầy đủ và chính xác trong ngày (DN-03, DN-05).
-- **Trường dữ liệu:**
-  - `poster`: URL ảnh HTTPS chính thức của phim.
-  - `next_showtime`: Mảng các mốc giờ chiếu hôm nay dạng ISO datetime có múi giờ.
-  - `rating_age`: Nhãn phân loại độ tuổi theo quy chuẩn điện ảnh (`P`, `K`, `T13`, `T16`, `T18`, `C`).
-- **Ca đủ dữ liệu:** Có lịch chiếu chính thức hôm nay còn hạn, có ảnh poster và nhãn độ tuổi.
-- **Ca thiếu dữ liệu:** Không có lịch chiếu hôm nay hoặc thiếu poster/độ tuổi -> các trường tương ứng vắng mặt.
-
----
-
-## 4. Kiểm thử Hợp đồng Tự động
-
-1. **Bộ test chính:** `tests/fable-b-contract.test.mjs`
-2. **Cơ chế tự động bỏ qua (Skip):**
-   - Khi việc tương ứng trong V2-311..V2-318 chưa hoàn thành trong mã nguồn sản phẩm (`buildSnapshot`), bộ test tự động skip ca kiểm đó với lý do rõ ràng.
-   - Khi một việc được hoàn thành và tích hợp vào snapshot builder, ca test tương ứng sẽ tự động chuyển sang trạng thái kích hoạt và kiểm chứng hợp đồng nghiêm ngặt.
-3. **Cổng kiểm CI:** Test được tích hợp chạy trong workflow `feed-jobs.yml` để chặn mọi trường hợp vi phạm nguyên tắc "thiếu thì vắng mặt".
+Cần kiểm thật: runner xác nhận cổng feed-jobs thực thi bộ hợp đồng sau khi gộp và kiểm dữ liệu nguồn của V2-311..318 ở pha có mạng; số fixture không được dùng làm số thật.

@@ -1,39 +1,971 @@
 {
+ "fixtureOnly": true,
+ "source": "fixture",
+ "observed_at": "2026-12-30T10:00:00.000Z",
+ "taskId": "V2-318",
+ "fields": [
+  "poster",
+  "next_showtime",
+  "rating_age"
+ ],
+ "now": 1798624800000,
+ "target": "cinema",
+ "full_data": {
   "fixtureOnly": true,
-  "taskId": "V2-318",
-  "name": "Poster, suất chiếu tiếp theo và độ tuổi rạp phim",
-  "targetFields": ["poster", "next_showtime", "rating_age"],
-  "full_data": {
-    "fixtureOnly": true,
-    "id": "TESTONLY-V2-318-FULL",
-    "shelfId": "danang-cinemas",
-    "platform": "cgv",
-    "cinema_id": "cgv-vinh-trung",
-    "movie": "Godzilla x Kong: The New Empire",
-    "poster": "https://images.cgv.vn/poster/godzilla-kong-fixture.jpg",
-    "rating_age": "T16",
-    "next_showtime": [
-      "2026-11-10T10:00:00+07:00",
-      "2026-11-10T14:30:00+07:00",
-      "2026-11-10T19:15:00+07:00"
-    ],
-    "source": {
-      "label": "cgv.vn",
-      "checkedAt": "2026-11-10T02:00:00Z",
-      "goPath": "/go/snapshot-TESTONLY-318-FULL"
+  "entertainment": {
+   "schema": "jayt-dn-entertainment-v1",
+   "item": "V2-260",
+   "mode": "DRY_RUN",
+   "writes": 0,
+   "fixtureOnly": true,
+   "prepared_at": "2026-12-30T10:00:00.000Z",
+   "publication": "HELD_FIXTURE",
+   "films": [
+    {
+     "cinema_id": "cgv",
+     "movie": "Phim mẫu 0, P",
+     "age_rating": "P",
+     "show_date": "2026-12-30",
+     "showtimes": [
+      "2026-12-30T12:30:00.000Z",
+      "2026-12-30T15:00:00.000Z"
+     ],
+     "booking_url": "https://cgv.example.invalid/TEST_ONLY",
+     "status": "verified",
+     "source_type": "official_site",
+     "source_url": "https://calendar.example.invalid/TEST_ONLY",
+     "verified_by": "TEST_ONLY",
+     "verified_at": "2026-12-30T00:30:00.000Z",
+     "expires_at": "2026-12-31T00:30:00.000Z",
+     "movie_id": "cgv-P",
+     "source": "fixture",
+     "observed_at": "2026-12-30T00:30:00Z",
+     "publicLinks": {},
+     "needs_affiliate": true,
+     "affiliate_status": "MISSING_AFFILIATE",
+     "rating_age": "P",
+     "nextShowtimes": [
+      "2026-12-30T12:30:00.000Z",
+      "2026-12-30T15:00:00.000Z"
+     ],
+     "next_showtime": "2026-12-30T12:30:00.000Z",
+     "spotlight": true,
+     "ticket_price": 65000,
+     "ticketPriceSource": {
+      "label": "calendar.example.invalid",
+      "ticketField": "ticket:2d",
+      "checkedAt": "2026-12-30T00:30:00Z",
+      "expiresAt": "2027-01-20T00:30:00Z"
+     }
     }
+   ],
+   "events": [],
+   "ledger": {
+    "records": [
+     {
+      "status": "verified",
+      "source_type": "official_site",
+      "source_url": "https://calendar.example.invalid/TEST_ONLY",
+      "verified_by": "TEST_ONLY",
+      "verified_at": "2026-12-30T00:30:00Z",
+      "expires_at": "2027-01-20T00:30:00Z",
+      "source": "fixture",
+      "observed_at": "2026-12-30T00:30:00Z",
+      "type": "cinema_price",
+      "venue_id": "cgv",
+      "field": "ticket:2d",
+      "unit": "VND/ticket",
+      "value": 65000
+     },
+     {
+      "status": "verified",
+      "source_type": "official_site",
+      "source_url": "https://calendar.example.invalid/TEST_ONLY",
+      "verified_by": "TEST_ONLY",
+      "verified_at": "2026-12-30T00:30:00Z",
+      "expires_at": "2027-01-20T00:30:00Z",
+      "source": "fixture",
+      "observed_at": "2026-12-30T00:30:00Z",
+      "type": "cinema_price",
+      "venue_id": "galaxy",
+      "field": "ticket:2d",
+      "unit": "VND/ticket",
+      "value": 65000
+     },
+     {
+      "status": "verified",
+      "source_type": "official_site",
+      "source_url": "https://calendar.example.invalid/TEST_ONLY",
+      "verified_by": "TEST_ONLY",
+      "verified_at": "2026-12-30T00:30:00Z",
+      "expires_at": "2027-01-20T00:30:00Z",
+      "source": "fixture",
+      "observed_at": "2026-12-30T00:30:00Z",
+      "type": "cinema_price",
+      "venue_id": "metiz",
+      "field": "ticket:2d",
+      "unit": "VND/ticket",
+      "value": 65000
+     },
+     {
+      "status": "verified",
+      "source_type": "official_site",
+      "source_url": "https://calendar.example.invalid/TEST_ONLY",
+      "verified_by": "TEST_ONLY",
+      "verified_at": "2026-12-30T00:30:00Z",
+      "expires_at": "2027-01-20T00:30:00Z",
+      "source": "fixture",
+      "observed_at": "2026-12-30T00:30:00Z",
+      "type": "cinema_price",
+      "venue_id": "lotte",
+      "field": "ticket:2d",
+      "unit": "VND/ticket",
+      "value": 65000
+     },
+     {
+      "status": "verified",
+      "source_type": "official_site",
+      "source_url": "https://calendar.example.invalid/TEST_ONLY",
+      "verified_by": "TEST_ONLY",
+      "verified_at": "2026-12-30T00:30:00Z",
+      "expires_at": "2027-01-20T00:30:00Z",
+      "source": "fixture",
+      "observed_at": "2026-12-30T00:30:00Z",
+      "type": "cinema_price",
+      "venue_id": "starlight",
+      "field": "ticket:2d",
+      "unit": "VND/ticket",
+      "value": 65000
+     }
+    ]
+   },
+   "cinemaBlock": {
+    "title": "Ngày vé rẻ + phim hot tuần + lối tắt 5 rạp",
+    "visible": true,
+    "mode": "SHOWTIMES",
+    "status": "MISSING_VERIFIED_DATA",
+    "cheapDays": [],
+    "hotMovies": [],
+    "shortcuts": [],
+    "missing": [
+     "cheap_day",
+     "hot_movie",
+     "cinema_shortcut:cgv",
+     "cinema_shortcut:galaxy",
+     "cinema_shortcut:metiz",
+     "cinema_shortcut:lotte",
+     "cinema_shortcut:starlight"
+    ]
+   },
+   "window": {
+    "from": "2026-12-30",
+    "through": "2027-01-12",
+    "timezone": "Asia/Ho_Chi_Minh"
+   },
+   "goRoutes": {},
+   "held": [],
+   "actionsHeld": [
+    {
+     "id": "cgv",
+     "destination_url": "https://cgv.example.invalid/TEST_ONLY",
+     "reason": "MISSING_AFFILIATE"
+    }
+   ],
+   "status": {
+    "films": {
+     "fresh": 1,
+     "fallback": 0,
+     "cinemas": [
+      {
+       "id": "cgv",
+       "showtimes": 1,
+       "shortcut": false,
+       "needs_affiliate": true
+      },
+      {
+       "id": "galaxy",
+       "showtimes": 0,
+       "shortcut": false,
+       "needs_affiliate": true
+      },
+      {
+       "id": "metiz",
+       "showtimes": 0,
+       "shortcut": false,
+       "needs_affiliate": true
+      },
+      {
+       "id": "lotte",
+       "showtimes": 0,
+       "shortcut": false,
+       "needs_affiliate": true
+      },
+      {
+       "id": "starlight",
+       "showtimes": 0,
+       "shortcut": false,
+       "needs_affiliate": true
+      }
+     ]
+    },
+    "events": {
+     "fresh": 0,
+     "recurring": 0,
+     "one_off": 0
+    },
+    "honestyGate": {
+     "status": "PASS",
+     "checked": 1,
+     "scope": "VERIFIED_SOURCE_AND_CURRENT_WINDOW"
+    },
+    "affiliateGate": {
+     "status": "PASS",
+     "checked": 0,
+     "held": 1,
+     "scope": "EMITTED_GO_LINKS_ONLY",
+     "redirectVerification": "NO_PUBLIC_LINKS"
+    }
+   }
   },
-  "missing_data": {
-    "fixtureOnly": true,
-    "id": "TESTONLY-V2-318-MISSING",
-    "shelfId": "danang-cinemas",
-    "platform": "cgv",
-    "cinema_id": "cgv-vinh-trung",
-    "movie": "Phim tài liệu sắp khởi chiếu chưa có lịch và poster",
-    "source": {
-      "label": "cgv.vn",
-      "checkedAt": "2026-11-10T02:00:00Z",
-      "goPath": "/go/snapshot-TESTONLY-318-MISSING"
+  "imageRegistry": {
+   "schema": "jayt-image-registry-v1",
+   "images": [
+    {
+     "id": "poster-1",
+     "kind": "movie-poster",
+     "subjectId": "cgv-P",
+     "url": "https://images.example.invalid/poster-1.jpg",
+     "sourceUrl": "https://calendar.example.invalid/TEST_ONLY",
+     "source": "fixture",
+     "observed_at": "2026-12-30T00:30:00Z",
+     "observedAt": "2026-12-30T00:30:00Z",
+     "aiGenerated": false,
+     "permission": "WRITTEN_PERMISSION",
+     "publication": "HELD_FIXTURE",
+     "fixtureOnly": true,
+     "width": 600,
+     "height": 900,
+     "rights": {
+      "status": "APPROVED",
+      "subjectId": "cgv-P",
+      "reviewedBy": "fixture",
+      "reviewedAt": "2026-12-30T00:30:00Z",
+      "expiresAt": "2027-01-02T00:00:00Z",
+      "evidenceUrl": "https://rights.example.invalid/TEST_ONLY"
+     }
     }
+   ]
   }
+ },
+ "expected": {
+  "poster": "https://images.example.invalid/poster-1.jpg",
+  "next_showtime": "2026-12-30T12:30:00.000Z",
+  "rating_age": "P"
+ },
+ "missing_data": {
+  "poster": {
+   "fixtureOnly": true,
+   "entertainment": {
+    "schema": "jayt-dn-entertainment-v1",
+    "item": "V2-260",
+    "mode": "DRY_RUN",
+    "writes": 0,
+    "fixtureOnly": true,
+    "prepared_at": "2026-12-30T10:00:00.000Z",
+    "publication": "HELD_FIXTURE",
+    "films": [
+     {
+      "cinema_id": "cgv",
+      "movie": "Phim mẫu 0, P",
+      "age_rating": "P",
+      "show_date": "2026-12-30",
+      "showtimes": [
+       "2026-12-30T12:30:00.000Z",
+       "2026-12-30T15:00:00.000Z"
+      ],
+      "booking_url": "https://cgv.example.invalid/TEST_ONLY",
+      "status": "verified",
+      "source_type": "official_site",
+      "source_url": "https://calendar.example.invalid/TEST_ONLY",
+      "verified_by": "TEST_ONLY",
+      "verified_at": "2026-12-30T00:30:00.000Z",
+      "expires_at": "2026-12-31T00:30:00.000Z",
+      "movie_id": "cgv-P",
+      "source": "fixture",
+      "observed_at": "2026-12-30T00:30:00Z",
+      "publicLinks": {},
+      "needs_affiliate": true,
+      "affiliate_status": "MISSING_AFFILIATE",
+      "rating_age": "P",
+      "nextShowtimes": [
+       "2026-12-30T12:30:00.000Z",
+       "2026-12-30T15:00:00.000Z"
+      ],
+      "next_showtime": "2026-12-30T12:30:00.000Z",
+      "spotlight": true,
+      "ticket_price": 65000,
+      "ticketPriceSource": {
+       "label": "calendar.example.invalid",
+       "ticketField": "ticket:2d",
+       "checkedAt": "2026-12-30T00:30:00Z",
+       "expiresAt": "2027-01-20T00:30:00Z"
+      }
+     }
+    ],
+    "events": [],
+    "ledger": {
+     "records": [
+      {
+       "status": "verified",
+       "source_type": "official_site",
+       "source_url": "https://calendar.example.invalid/TEST_ONLY",
+       "verified_by": "TEST_ONLY",
+       "verified_at": "2026-12-30T00:30:00Z",
+       "expires_at": "2027-01-20T00:30:00Z",
+       "source": "fixture",
+       "observed_at": "2026-12-30T00:30:00Z",
+       "type": "cinema_price",
+       "venue_id": "cgv",
+       "field": "ticket:2d",
+       "unit": "VND/ticket",
+       "value": 65000
+      },
+      {
+       "status": "verified",
+       "source_type": "official_site",
+       "source_url": "https://calendar.example.invalid/TEST_ONLY",
+       "verified_by": "TEST_ONLY",
+       "verified_at": "2026-12-30T00:30:00Z",
+       "expires_at": "2027-01-20T00:30:00Z",
+       "source": "fixture",
+       "observed_at": "2026-12-30T00:30:00Z",
+       "type": "cinema_price",
+       "venue_id": "galaxy",
+       "field": "ticket:2d",
+       "unit": "VND/ticket",
+       "value": 65000
+      },
+      {
+       "status": "verified",
+       "source_type": "official_site",
+       "source_url": "https://calendar.example.invalid/TEST_ONLY",
+       "verified_by": "TEST_ONLY",
+       "verified_at": "2026-12-30T00:30:00Z",
+       "expires_at": "2027-01-20T00:30:00Z",
+       "source": "fixture",
+       "observed_at": "2026-12-30T00:30:00Z",
+       "type": "cinema_price",
+       "venue_id": "metiz",
+       "field": "ticket:2d",
+       "unit": "VND/ticket",
+       "value": 65000
+      },
+      {
+       "status": "verified",
+       "source_type": "official_site",
+       "source_url": "https://calendar.example.invalid/TEST_ONLY",
+       "verified_by": "TEST_ONLY",
+       "verified_at": "2026-12-30T00:30:00Z",
+       "expires_at": "2027-01-20T00:30:00Z",
+       "source": "fixture",
+       "observed_at": "2026-12-30T00:30:00Z",
+       "type": "cinema_price",
+       "venue_id": "lotte",
+       "field": "ticket:2d",
+       "unit": "VND/ticket",
+       "value": 65000
+      },
+      {
+       "status": "verified",
+       "source_type": "official_site",
+       "source_url": "https://calendar.example.invalid/TEST_ONLY",
+       "verified_by": "TEST_ONLY",
+       "verified_at": "2026-12-30T00:30:00Z",
+       "expires_at": "2027-01-20T00:30:00Z",
+       "source": "fixture",
+       "observed_at": "2026-12-30T00:30:00Z",
+       "type": "cinema_price",
+       "venue_id": "starlight",
+       "field": "ticket:2d",
+       "unit": "VND/ticket",
+       "value": 65000
+      }
+     ]
+    },
+    "cinemaBlock": {
+     "title": "Ngày vé rẻ + phim hot tuần + lối tắt 5 rạp",
+     "visible": true,
+     "mode": "SHOWTIMES",
+     "status": "MISSING_VERIFIED_DATA",
+     "cheapDays": [],
+     "hotMovies": [],
+     "shortcuts": [],
+     "missing": [
+      "cheap_day",
+      "hot_movie",
+      "cinema_shortcut:cgv",
+      "cinema_shortcut:galaxy",
+      "cinema_shortcut:metiz",
+      "cinema_shortcut:lotte",
+      "cinema_shortcut:starlight"
+     ]
+    },
+    "window": {
+     "from": "2026-12-30",
+     "through": "2027-01-12",
+     "timezone": "Asia/Ho_Chi_Minh"
+    },
+    "goRoutes": {},
+    "held": [],
+    "actionsHeld": [
+     {
+      "id": "cgv",
+      "destination_url": "https://cgv.example.invalid/TEST_ONLY",
+      "reason": "MISSING_AFFILIATE"
+     }
+    ],
+    "status": {
+     "films": {
+      "fresh": 1,
+      "fallback": 0,
+      "cinemas": [
+       {
+        "id": "cgv",
+        "showtimes": 1,
+        "shortcut": false,
+        "needs_affiliate": true
+       },
+       {
+        "id": "galaxy",
+        "showtimes": 0,
+        "shortcut": false,
+        "needs_affiliate": true
+       },
+       {
+        "id": "metiz",
+        "showtimes": 0,
+        "shortcut": false,
+        "needs_affiliate": true
+       },
+       {
+        "id": "lotte",
+        "showtimes": 0,
+        "shortcut": false,
+        "needs_affiliate": true
+       },
+       {
+        "id": "starlight",
+        "showtimes": 0,
+        "shortcut": false,
+        "needs_affiliate": true
+       }
+      ]
+     },
+     "events": {
+      "fresh": 0,
+      "recurring": 0,
+      "one_off": 0
+     },
+     "honestyGate": {
+      "status": "PASS",
+      "checked": 1,
+      "scope": "VERIFIED_SOURCE_AND_CURRENT_WINDOW"
+     },
+     "affiliateGate": {
+      "status": "PASS",
+      "checked": 0,
+      "held": 1,
+      "scope": "EMITTED_GO_LINKS_ONLY",
+      "redirectVerification": "NO_PUBLIC_LINKS"
+     }
+    }
+   }
+  },
+  "next_showtime": {
+   "fixtureOnly": true,
+   "entertainment": {
+    "schema": "jayt-dn-entertainment-v1",
+    "item": "V2-260",
+    "mode": "DRY_RUN",
+    "writes": 0,
+    "fixtureOnly": true,
+    "prepared_at": "2026-12-30T10:00:00.000Z",
+    "publication": "HELD_FIXTURE",
+    "films": [
+     {
+      "cinema_id": "cgv",
+      "movie": "Phim mẫu 0, P",
+      "age_rating": "P",
+      "show_date": "2026-12-30",
+      "showtimes": [],
+      "booking_url": "https://cgv.example.invalid/TEST_ONLY",
+      "status": "verified",
+      "source_type": "official_site",
+      "source_url": "https://calendar.example.invalid/TEST_ONLY",
+      "verified_by": "TEST_ONLY",
+      "verified_at": "2026-12-30T00:30:00.000Z",
+      "expires_at": "2026-12-31T00:30:00.000Z",
+      "movie_id": "cgv-P",
+      "source": "fixture",
+      "observed_at": "2026-12-30T00:30:00Z",
+      "publicLinks": {},
+      "needs_affiliate": true,
+      "affiliate_status": "MISSING_AFFILIATE",
+      "rating_age": "P",
+      "nextShowtimes": [],
+      "next_showtime": "2026-12-30T12:30:00.000Z",
+      "spotlight": true,
+      "ticket_price": 65000,
+      "ticketPriceSource": {
+       "label": "calendar.example.invalid",
+       "ticketField": "ticket:2d",
+       "checkedAt": "2026-12-30T00:30:00Z",
+       "expiresAt": "2027-01-20T00:30:00Z"
+      }
+     }
+    ],
+    "events": [],
+    "ledger": {
+     "records": [
+      {
+       "status": "verified",
+       "source_type": "official_site",
+       "source_url": "https://calendar.example.invalid/TEST_ONLY",
+       "verified_by": "TEST_ONLY",
+       "verified_at": "2026-12-30T00:30:00Z",
+       "expires_at": "2027-01-20T00:30:00Z",
+       "source": "fixture",
+       "observed_at": "2026-12-30T00:30:00Z",
+       "type": "cinema_price",
+       "venue_id": "cgv",
+       "field": "ticket:2d",
+       "unit": "VND/ticket",
+       "value": 65000
+      },
+      {
+       "status": "verified",
+       "source_type": "official_site",
+       "source_url": "https://calendar.example.invalid/TEST_ONLY",
+       "verified_by": "TEST_ONLY",
+       "verified_at": "2026-12-30T00:30:00Z",
+       "expires_at": "2027-01-20T00:30:00Z",
+       "source": "fixture",
+       "observed_at": "2026-12-30T00:30:00Z",
+       "type": "cinema_price",
+       "venue_id": "galaxy",
+       "field": "ticket:2d",
+       "unit": "VND/ticket",
+       "value": 65000
+      },
+      {
+       "status": "verified",
+       "source_type": "official_site",
+       "source_url": "https://calendar.example.invalid/TEST_ONLY",
+       "verified_by": "TEST_ONLY",
+       "verified_at": "2026-12-30T00:30:00Z",
+       "expires_at": "2027-01-20T00:30:00Z",
+       "source": "fixture",
+       "observed_at": "2026-12-30T00:30:00Z",
+       "type": "cinema_price",
+       "venue_id": "metiz",
+       "field": "ticket:2d",
+       "unit": "VND/ticket",
+       "value": 65000
+      },
+      {
+       "status": "verified",
+       "source_type": "official_site",
+       "source_url": "https://calendar.example.invalid/TEST_ONLY",
+       "verified_by": "TEST_ONLY",
+       "verified_at": "2026-12-30T00:30:00Z",
+       "expires_at": "2027-01-20T00:30:00Z",
+       "source": "fixture",
+       "observed_at": "2026-12-30T00:30:00Z",
+       "type": "cinema_price",
+       "venue_id": "lotte",
+       "field": "ticket:2d",
+       "unit": "VND/ticket",
+       "value": 65000
+      },
+      {
+       "status": "verified",
+       "source_type": "official_site",
+       "source_url": "https://calendar.example.invalid/TEST_ONLY",
+       "verified_by": "TEST_ONLY",
+       "verified_at": "2026-12-30T00:30:00Z",
+       "expires_at": "2027-01-20T00:30:00Z",
+       "source": "fixture",
+       "observed_at": "2026-12-30T00:30:00Z",
+       "type": "cinema_price",
+       "venue_id": "starlight",
+       "field": "ticket:2d",
+       "unit": "VND/ticket",
+       "value": 65000
+      }
+     ]
+    },
+    "cinemaBlock": {
+     "title": "Ngày vé rẻ + phim hot tuần + lối tắt 5 rạp",
+     "visible": true,
+     "mode": "SHOWTIMES",
+     "status": "MISSING_VERIFIED_DATA",
+     "cheapDays": [],
+     "hotMovies": [],
+     "shortcuts": [],
+     "missing": [
+      "cheap_day",
+      "hot_movie",
+      "cinema_shortcut:cgv",
+      "cinema_shortcut:galaxy",
+      "cinema_shortcut:metiz",
+      "cinema_shortcut:lotte",
+      "cinema_shortcut:starlight"
+     ]
+    },
+    "window": {
+     "from": "2026-12-30",
+     "through": "2027-01-12",
+     "timezone": "Asia/Ho_Chi_Minh"
+    },
+    "goRoutes": {},
+    "held": [],
+    "actionsHeld": [
+     {
+      "id": "cgv",
+      "destination_url": "https://cgv.example.invalid/TEST_ONLY",
+      "reason": "MISSING_AFFILIATE"
+     }
+    ],
+    "status": {
+     "films": {
+      "fresh": 1,
+      "fallback": 0,
+      "cinemas": [
+       {
+        "id": "cgv",
+        "showtimes": 1,
+        "shortcut": false,
+        "needs_affiliate": true
+       },
+       {
+        "id": "galaxy",
+        "showtimes": 0,
+        "shortcut": false,
+        "needs_affiliate": true
+       },
+       {
+        "id": "metiz",
+        "showtimes": 0,
+        "shortcut": false,
+        "needs_affiliate": true
+       },
+       {
+        "id": "lotte",
+        "showtimes": 0,
+        "shortcut": false,
+        "needs_affiliate": true
+       },
+       {
+        "id": "starlight",
+        "showtimes": 0,
+        "shortcut": false,
+        "needs_affiliate": true
+       }
+      ]
+     },
+     "events": {
+      "fresh": 0,
+      "recurring": 0,
+      "one_off": 0
+     },
+     "honestyGate": {
+      "status": "PASS",
+      "checked": 1,
+      "scope": "VERIFIED_SOURCE_AND_CURRENT_WINDOW"
+     },
+     "affiliateGate": {
+      "status": "PASS",
+      "checked": 0,
+      "held": 1,
+      "scope": "EMITTED_GO_LINKS_ONLY",
+      "redirectVerification": "NO_PUBLIC_LINKS"
+     }
+    }
+   },
+   "imageRegistry": {
+    "schema": "jayt-image-registry-v1",
+    "images": [
+     {
+      "id": "poster-1",
+      "kind": "movie-poster",
+      "subjectId": "cgv-P",
+      "url": "https://images.example.invalid/poster-1.jpg",
+      "sourceUrl": "https://calendar.example.invalid/TEST_ONLY",
+      "source": "fixture",
+      "observed_at": "2026-12-30T00:30:00Z",
+      "observedAt": "2026-12-30T00:30:00Z",
+      "aiGenerated": false,
+      "permission": "WRITTEN_PERMISSION",
+      "publication": "HELD_FIXTURE",
+      "fixtureOnly": true,
+      "width": 600,
+      "height": 900,
+      "rights": {
+       "status": "APPROVED",
+       "subjectId": "cgv-P",
+       "reviewedBy": "fixture",
+       "reviewedAt": "2026-12-30T00:30:00Z",
+       "expiresAt": "2027-01-02T00:00:00Z",
+       "evidenceUrl": "https://rights.example.invalid/TEST_ONLY"
+      }
+     }
+    ]
+   }
+  },
+  "rating_age": {
+   "fixtureOnly": true,
+   "entertainment": {
+    "schema": "jayt-dn-entertainment-v1",
+    "item": "V2-260",
+    "mode": "DRY_RUN",
+    "writes": 0,
+    "fixtureOnly": true,
+    "prepared_at": "2026-12-30T10:00:00.000Z",
+    "publication": "HELD_FIXTURE",
+    "films": [
+     {
+      "cinema_id": "cgv",
+      "movie": "Phim mẫu 0, P",
+      "show_date": "2026-12-30",
+      "showtimes": [
+       "2026-12-30T12:30:00.000Z",
+       "2026-12-30T15:00:00.000Z"
+      ],
+      "booking_url": "https://cgv.example.invalid/TEST_ONLY",
+      "status": "verified",
+      "source_type": "official_site",
+      "source_url": "https://calendar.example.invalid/TEST_ONLY",
+      "verified_by": "TEST_ONLY",
+      "verified_at": "2026-12-30T00:30:00.000Z",
+      "expires_at": "2026-12-31T00:30:00.000Z",
+      "movie_id": "cgv-P",
+      "source": "fixture",
+      "observed_at": "2026-12-30T00:30:00Z",
+      "publicLinks": {},
+      "needs_affiliate": true,
+      "affiliate_status": "MISSING_AFFILIATE",
+      "nextShowtimes": [
+       "2026-12-30T12:30:00.000Z",
+       "2026-12-30T15:00:00.000Z"
+      ],
+      "next_showtime": "2026-12-30T12:30:00.000Z",
+      "spotlight": true,
+      "ticket_price": 65000,
+      "ticketPriceSource": {
+       "label": "calendar.example.invalid",
+       "ticketField": "ticket:2d",
+       "checkedAt": "2026-12-30T00:30:00Z",
+       "expiresAt": "2027-01-20T00:30:00Z"
+      }
+     }
+    ],
+    "events": [],
+    "ledger": {
+     "records": [
+      {
+       "status": "verified",
+       "source_type": "official_site",
+       "source_url": "https://calendar.example.invalid/TEST_ONLY",
+       "verified_by": "TEST_ONLY",
+       "verified_at": "2026-12-30T00:30:00Z",
+       "expires_at": "2027-01-20T00:30:00Z",
+       "source": "fixture",
+       "observed_at": "2026-12-30T00:30:00Z",
+       "type": "cinema_price",
+       "venue_id": "cgv",
+       "field": "ticket:2d",
+       "unit": "VND/ticket",
+       "value": 65000
+      },
+      {
+       "status": "verified",
+       "source_type": "official_site",
+       "source_url": "https://calendar.example.invalid/TEST_ONLY",
+       "verified_by": "TEST_ONLY",
+       "verified_at": "2026-12-30T00:30:00Z",
+       "expires_at": "2027-01-20T00:30:00Z",
+       "source": "fixture",
+       "observed_at": "2026-12-30T00:30:00Z",
+       "type": "cinema_price",
+       "venue_id": "galaxy",
+       "field": "ticket:2d",
+       "unit": "VND/ticket",
+       "value": 65000
+      },
+      {
+       "status": "verified",
+       "source_type": "official_site",
+       "source_url": "https://calendar.example.invalid/TEST_ONLY",
+       "verified_by": "TEST_ONLY",
+       "verified_at": "2026-12-30T00:30:00Z",
+       "expires_at": "2027-01-20T00:30:00Z",
+       "source": "fixture",
+       "observed_at": "2026-12-30T00:30:00Z",
+       "type": "cinema_price",
+       "venue_id": "metiz",
+       "field": "ticket:2d",
+       "unit": "VND/ticket",
+       "value": 65000
+      },
+      {
+       "status": "verified",
+       "source_type": "official_site",
+       "source_url": "https://calendar.example.invalid/TEST_ONLY",
+       "verified_by": "TEST_ONLY",
+       "verified_at": "2026-12-30T00:30:00Z",
+       "expires_at": "2027-01-20T00:30:00Z",
+       "source": "fixture",
+       "observed_at": "2026-12-30T00:30:00Z",
+       "type": "cinema_price",
+       "venue_id": "lotte",
+       "field": "ticket:2d",
+       "unit": "VND/ticket",
+       "value": 65000
+      },
+      {
+       "status": "verified",
+       "source_type": "official_site",
+       "source_url": "https://calendar.example.invalid/TEST_ONLY",
+       "verified_by": "TEST_ONLY",
+       "verified_at": "2026-12-30T00:30:00Z",
+       "expires_at": "2027-01-20T00:30:00Z",
+       "source": "fixture",
+       "observed_at": "2026-12-30T00:30:00Z",
+       "type": "cinema_price",
+       "venue_id": "starlight",
+       "field": "ticket:2d",
+       "unit": "VND/ticket",
+       "value": 65000
+      }
+     ]
+    },
+    "cinemaBlock": {
+     "title": "Ngày vé rẻ + phim hot tuần + lối tắt 5 rạp",
+     "visible": true,
+     "mode": "SHOWTIMES",
+     "status": "MISSING_VERIFIED_DATA",
+     "cheapDays": [],
+     "hotMovies": [],
+     "shortcuts": [],
+     "missing": [
+      "cheap_day",
+      "hot_movie",
+      "cinema_shortcut:cgv",
+      "cinema_shortcut:galaxy",
+      "cinema_shortcut:metiz",
+      "cinema_shortcut:lotte",
+      "cinema_shortcut:starlight"
+     ]
+    },
+    "window": {
+     "from": "2026-12-30",
+     "through": "2027-01-12",
+     "timezone": "Asia/Ho_Chi_Minh"
+    },
+    "goRoutes": {},
+    "held": [],
+    "actionsHeld": [
+     {
+      "id": "cgv",
+      "destination_url": "https://cgv.example.invalid/TEST_ONLY",
+      "reason": "MISSING_AFFILIATE"
+     }
+    ],
+    "status": {
+     "films": {
+      "fresh": 1,
+      "fallback": 0,
+      "cinemas": [
+       {
+        "id": "cgv",
+        "showtimes": 1,
+        "shortcut": false,
+        "needs_affiliate": true
+       },
+       {
+        "id": "galaxy",
+        "showtimes": 0,
+        "shortcut": false,
+        "needs_affiliate": true
+       },
+       {
+        "id": "metiz",
+        "showtimes": 0,
+        "shortcut": false,
+        "needs_affiliate": true
+       },
+       {
+        "id": "lotte",
+        "showtimes": 0,
+        "shortcut": false,
+        "needs_affiliate": true
+       },
+       {
+        "id": "starlight",
+        "showtimes": 0,
+        "shortcut": false,
+        "needs_affiliate": true
+       }
+      ]
+     },
+     "events": {
+      "fresh": 0,
+      "recurring": 0,
+      "one_off": 0
+     },
+     "honestyGate": {
+      "status": "PASS",
+      "checked": 1,
+      "scope": "VERIFIED_SOURCE_AND_CURRENT_WINDOW"
+     },
+     "affiliateGate": {
+      "status": "PASS",
+      "checked": 0,
+      "held": 1,
+      "scope": "EMITTED_GO_LINKS_ONLY",
+      "redirectVerification": "NO_PUBLIC_LINKS"
+     }
+    }
+   },
+   "imageRegistry": {
+    "schema": "jayt-image-registry-v1",
+    "images": [
+     {
+      "id": "poster-1",
+      "kind": "movie-poster",
+      "subjectId": "cgv-P",
+      "url": "https://images.example.invalid/poster-1.jpg",
+      "sourceUrl": "https://calendar.example.invalid/TEST_ONLY",
+      "source": "fixture",
+      "observed_at": "2026-12-30T00:30:00Z",
+      "observedAt": "2026-12-30T00:30:00Z",
+      "aiGenerated": false,
+      "permission": "WRITTEN_PERMISSION",
+      "publication": "HELD_FIXTURE",
+      "fixtureOnly": true,
+      "width": 600,
+      "height": 900,
+      "rights": {
+       "status": "APPROVED",
+       "subjectId": "cgv-P",
+       "reviewedBy": "fixture",
+       "reviewedAt": "2026-12-30T00:30:00Z",
+       "expiresAt": "2027-01-02T00:00:00Z",
+       "evidenceUrl": "https://rights.example.invalid/TEST_ONLY"
+      }
+     }
+    ]
+   }
+  }
+ }
 }

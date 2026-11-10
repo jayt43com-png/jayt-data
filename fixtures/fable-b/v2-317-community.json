@@ -1,36 +1,233 @@
 {
+ "fixtureOnly": true,
+ "source": "fixture",
+ "observed_at": "2026-11-07T04:00:00.000Z",
+ "taskId": "V2-317",
+ "fields": [
+  "community"
+ ],
+ "now": 1794024000000,
+ "target": "snapshot",
+ "full_data": {
   "fixtureOnly": true,
-  "taskId": "V2-317",
-  "name": "Tín hiệu tương tác cộng đồng thật",
-  "targetFields": ["community"],
-  "full_data": {
+  "links": [
+   {
+    "platform": "shopee",
+    "destination_url": "https://shopee.vn/product/800001/900001",
+    "aff_link": "https://go.isclix.com/deep_link/7056405346456083290/4751584435713464237?url=https%3A%2F%2Fshopee.vn%2Fproduct%2F800001%2F900001",
+    "status": "verified",
+    "goPath": "/go/snapshot-TESTONLY-14",
     "fixtureOnly": true,
-    "id": "TESTONLY-V2-317-FULL",
-    "platform": "tiktokshop",
-    "title": "Mã giảm 25K đơn 150K TikTok Shop",
-    "code": "TIKTOK25K",
-    "community": {
-      "verified_votes": 24,
-      "helpful_count": 21,
-      "unhelpful_count": 3,
-      "last_voted_at": "2026-11-10T02:45:00Z"
-    },
-    "source": {
-      "label": "tiktok.com",
-      "checkedAt": "2026-11-10T02:00:00Z",
-      "goPath": "/go/snapshot-TESTONLY-317-FULL"
+    "redirect_report": {
+     "schema": "jayt-redirect-evidence-v1",
+     "mode": "FIXTURE",
+     "fixtureOnly": true,
+     "channel": "shopee",
+     "checked_at": "2026-11-07T03:00:00.000Z",
+     "results": [
+      {
+       "source_url": "https://shopee.vn/product/800001/900001",
+       "start_url": "https://go.isclix.com/deep_link/7056405346456083290/4751584435713464237?url=https%3A%2F%2Fshopee.vn%2Fproduct%2F800001%2F900001",
+       "final_url": "https://shopee.vn/product/800001/900001?af_siteid=7056405346456083290",
+       "status": "PASS",
+       "http_status": 200,
+       "steps": [
+        {
+         "url": "https://go.isclix.com/deep_link/7056405346456083290/4751584435713464237?url=https%3A%2F%2Fshopee.vn%2Fproduct%2F800001%2F900001",
+         "status": 302,
+         "location": "https://shopee.vn/product/800001/900001?af_siteid=7056405346456083290"
+        },
+        {
+         "url": "https://shopee.vn/product/800001/900001?af_siteid=7056405346456083290",
+         "status": 200,
+         "location": null
+        }
+       ]
+      }
+     ]
     }
+   }
+  ],
+  "feeds": {
+   "coupons": {
+    "records": [
+     {
+      "id": "TESTONLY-shopee-14",
+      "platform": "shopee",
+      "merchant": "shopee",
+      "domain": "shopee.vn",
+      "product_id": "900001",
+      "shop_id": "800001",
+      "name": "Món mẫu kiểm thử shopee14",
+      "category": "Phụ kiện",
+      "image": "https://cf.shopee.vn/file/synthetic-900001.jpg",
+      "observedPrice": 114000,
+      "salePrice": 114000,
+      "listingPrice": 200000,
+      "priceScope": "PARTNER_FEED_SALE_PRICE",
+      "priceSource": {
+       "provider": "TEST_API",
+       "source_url": "https://shopee.vn/product/800001/900001",
+       "observed_at": "2026-11-06T13:00:00.000Z",
+       "source_updated_at": "2026-11-06T13:00:00.000Z"
+      },
+      "discountEvidence": {
+       "basis": "SAME_LISTING_SAME_OBSERVATION",
+       "sourceKind": "TEST_API",
+       "sourceUrl": "https://shopee.vn/product/800001/900001",
+       "observedAt": "2026-11-06T13:00:00.000Z",
+       "observedPrice": 114000,
+       "listingPrice": 200000
+      },
+      "discountEvidenceState": {
+       "status": "AVAILABLE",
+       "reason": null
+      },
+      "fixtureOnly": true,
+      "observedAt": "2026-11-06T13:00:00.000Z",
+      "source_updated_at": "2026-11-06T13:00:00.000Z",
+      "aff_link": "https://go.isclix.com/deep_link/7056405346456083290/4751584435713464237?url=https%3A%2F%2Fshopee.vn%2Fproduct%2F800001%2F900001",
+      "publicLinks": {
+       "source": "https://go.isclix.com/deep_link/7056405346456083290/4751584435713464237?url=https%3A%2F%2Fshopee.vn%2Fproduct%2F800001%2F900001"
+      },
+      "product_url": "https://shopee.vn/product/800001/900001",
+      "fieldEvidence": {},
+      "marketplaceEvidence": null,
+      "csvAffiliateStatus": null,
+      "affiliateVerification": "STRUCTURE_ONLY_REDIRECT_NOT_CHECKED",
+      "suggestedCoupons": [],
+      "observed_at": "2026-11-07T03:00:00.000Z",
+      "sourceUpdatedAt": null,
+      "title": "Mã mẫu kiểm thử",
+      "code": "TESTONLY-FABLE-COMMUNITY",
+      "terms": "Điều kiện mẫu kiểm thử",
+      "expires_at": "2026-11-07T05:00:00.000Z",
+      "source_url": "https://shopee.vn/product/800001/900001"
+     }
+    ]
+   }
   },
-  "missing_data": {
-    "fixtureOnly": true,
-    "id": "TESTONLY-V2-317-MISSING",
-    "platform": "tiktokshop",
-    "title": "Mã mới tinh chưa có lượt bình chọn",
-    "code": "TIKTOKNEW",
-    "source": {
-      "label": "tiktok.com",
-      "checkedAt": "2026-11-10T02:00:00Z",
-      "goPath": "/go/snapshot-TESTONLY-317-MISSING"
+  "communityCounts": {
+   "as_of": "2026-11-07T04:00:00.000Z",
+   "rows": [
+    {
+     "coupon_id": "shopee:TESTONLY-shopee-14",
+     "type": "copy_code",
+     "day": "2026-11-07",
+     "total": 20
     }
+   ]
   }
+ },
+ "expected": {
+  "community": {
+   "TESTONLY-FABLE-COMMUNITY": {
+    "copies_24h": 20,
+    "as_of": "2026-11-07T04:00:00.000Z"
+   }
+  }
+ },
+ "missing_data": {
+  "community": {
+   "fixtureOnly": true,
+   "links": [
+    {
+     "platform": "shopee",
+     "destination_url": "https://shopee.vn/product/800001/900001",
+     "aff_link": "https://go.isclix.com/deep_link/7056405346456083290/4751584435713464237?url=https%3A%2F%2Fshopee.vn%2Fproduct%2F800001%2F900001",
+     "status": "verified",
+     "goPath": "/go/snapshot-TESTONLY-14",
+     "fixtureOnly": true,
+     "redirect_report": {
+      "schema": "jayt-redirect-evidence-v1",
+      "mode": "FIXTURE",
+      "fixtureOnly": true,
+      "channel": "shopee",
+      "checked_at": "2026-11-07T03:00:00.000Z",
+      "results": [
+       {
+        "source_url": "https://shopee.vn/product/800001/900001",
+        "start_url": "https://go.isclix.com/deep_link/7056405346456083290/4751584435713464237?url=https%3A%2F%2Fshopee.vn%2Fproduct%2F800001%2F900001",
+        "final_url": "https://shopee.vn/product/800001/900001?af_siteid=7056405346456083290",
+        "status": "PASS",
+        "http_status": 200,
+        "steps": [
+         {
+          "url": "https://go.isclix.com/deep_link/7056405346456083290/4751584435713464237?url=https%3A%2F%2Fshopee.vn%2Fproduct%2F800001%2F900001",
+          "status": 302,
+          "location": "https://shopee.vn/product/800001/900001?af_siteid=7056405346456083290"
+         },
+         {
+          "url": "https://shopee.vn/product/800001/900001?af_siteid=7056405346456083290",
+          "status": 200,
+          "location": null
+         }
+        ]
+       }
+      ]
+     }
+    }
+   ],
+   "feeds": {
+    "coupons": {
+     "records": [
+      {
+       "id": "TESTONLY-shopee-14",
+       "platform": "shopee",
+       "merchant": "shopee",
+       "domain": "shopee.vn",
+       "product_id": "900001",
+       "shop_id": "800001",
+       "name": "Món mẫu kiểm thử shopee14",
+       "category": "Phụ kiện",
+       "image": "https://cf.shopee.vn/file/synthetic-900001.jpg",
+       "observedPrice": 114000,
+       "salePrice": 114000,
+       "listingPrice": 200000,
+       "priceScope": "PARTNER_FEED_SALE_PRICE",
+       "priceSource": {
+        "provider": "TEST_API",
+        "source_url": "https://shopee.vn/product/800001/900001",
+        "observed_at": "2026-11-06T13:00:00.000Z",
+        "source_updated_at": "2026-11-06T13:00:00.000Z"
+       },
+       "discountEvidence": {
+        "basis": "SAME_LISTING_SAME_OBSERVATION",
+        "sourceKind": "TEST_API",
+        "sourceUrl": "https://shopee.vn/product/800001/900001",
+        "observedAt": "2026-11-06T13:00:00.000Z",
+        "observedPrice": 114000,
+        "listingPrice": 200000
+       },
+       "discountEvidenceState": {
+        "status": "AVAILABLE",
+        "reason": null
+       },
+       "fixtureOnly": true,
+       "observedAt": "2026-11-06T13:00:00.000Z",
+       "source_updated_at": "2026-11-06T13:00:00.000Z",
+       "aff_link": "https://go.isclix.com/deep_link/7056405346456083290/4751584435713464237?url=https%3A%2F%2Fshopee.vn%2Fproduct%2F800001%2F900001",
+       "publicLinks": {
+        "source": "https://go.isclix.com/deep_link/7056405346456083290/4751584435713464237?url=https%3A%2F%2Fshopee.vn%2Fproduct%2F800001%2F900001"
+       },
+       "product_url": "https://shopee.vn/product/800001/900001",
+       "fieldEvidence": {},
+       "marketplaceEvidence": null,
+       "csvAffiliateStatus": null,
+       "affiliateVerification": "STRUCTURE_ONLY_REDIRECT_NOT_CHECKED",
+       "suggestedCoupons": [],
+       "observed_at": "2026-11-07T03:00:00.000Z",
+       "sourceUpdatedAt": null,
+       "title": "Mã mẫu kiểm thử",
+       "code": "TESTONLY-FABLE-COMMUNITY",
+       "terms": "Điều kiện mẫu kiểm thử",
+       "expires_at": "2026-11-07T05:00:00.000Z",
+       "source_url": "https://shopee.vn/product/800001/900001"
+      }
+     ]
+    }
+   }
+  }
+ },
+ "communityMinimum": 20
 }
