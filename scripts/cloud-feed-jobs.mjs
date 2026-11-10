@@ -4,7 +4,7 @@ import {pathToFileURL} from 'node:url';
 import {spawnSync} from 'node:child_process';
 import {runCouponJob, fetchCouponPages, ENDPOINT} from './coupon-job.mjs';
 import {runDealJob} from './deal-feed-job.mjs';
-import {runFeedJob, d1Client} from './price-feed-job.mjs';
+import {runFeedJob, d1Client, priceFeedSnapshotBatch} from './price-feed-job.mjs';
 import {runCouponSnapshotJob} from './coupon-snapshot-job.mjs';
 import {selectDeals, selectorInput} from './deal-selector.mjs';
 import {readFeedPriceHistory} from '../lib/feed-price-history.mjs';
@@ -227,6 +227,15 @@ export function mergeSnapshotFeeds(base, previous, staged, jobs, {now = Date.now
    row.platform !== platform || !staged[job].records.some(fresh => String(fresh.id) === String(row.id)));
   links = links.concat(staged[job].links);
  }
+ if (jobs['price-job']?.status === 'PUBLISHED' && staged['price-job']) {
+  const fresh = staged['price-job'];
+  for (const row of fresh.records) {
+   const index = input.catalog.records.findIndex(old => (old.platform ?? old.merchant) === 'tiki' && String(old.id) === String(row.id));
+   if (index < 0) input.catalog.records.push(row);
+   else if (Date.parse(row.observed_at) > Date.parse(input.catalog.records[index].observed_at)) input.catalog.records[index] = row;
+  }
+  links.push(...fresh.links);
+ }
  if (jobs['coupon-snapshot']?.status === 'SNAPSHOT_WRITTEN' && staged['coupon-snapshot']) {
   // Replace only this captured source; other merchant captures and CSV survive.
   const fresh = structuredClone(staged['coupon-snapshot']);
@@ -313,7 +322,12 @@ export async function runLive({env = process.env, fetchImpl = globalThis.fetch, 
     staged[job] = {records: [], links: gates.snapshotLinks};
     await save(join(root, 'results', job + '-gates.json'), gates);
     if (job === 'coupon-shopee') { coupons.push(...feed.records); staged[job].records = feed.records; }
-    else if (job !== 'price-job') {
+    else if (job === 'price-job') {
+     const base = await snapshotInputs({tolerateSourceErrors: true});
+     let deeplinks = base.deeplinks ?? base.resolverConfig ?? {};
+     try { if (env.JAYT_RESOLVER_SOURCES?.trim()) deeplinks = JSON.parse(env.JAYT_RESOLVER_SOURCES); } catch { /* Retain file-backed sources. */ }
+     staged[job] = await priceFeedSnapshotBatch(feed, {deeplinks, links: base.links, http: redirectHttp(fetchImpl), publicationGate});
+    } else {
      const batch = {records: feed.records.map(row => ({...row,
      id: row.domain + ':' + row.product_id, merchant: undefined,
      platform: row.domain === 'tiki.vn' ? 'tiki' : 'cellphones',
@@ -399,7 +413,7 @@ export async function runLive({env = process.env, fetchImpl = globalThis.fetch, 
   cloudResult.failedPlatforms = peakFailures(recovery, previousFailures, previousShield?.failedSources);
   await save(join(root, 'partner-cooldowns.json'), transport.cooldowns);
   await save(join(root, 'status.json'), cloudResult);
-  const usable = ['coupon-shopee', 'deal-tiki', 'deal-cellphones', 'coupon-snapshot', 'venue-source', 'sale-source'].some(job =>
+  const usable = (cloudResult.jobs['price-job']?.status === 'PUBLISHED' && staged['price-job']?.records.length > 0) || ['coupon-shopee', 'deal-tiki', 'deal-cellphones', 'coupon-snapshot', 'venue-source', 'sale-source'].some(job =>
    ['PUBLISHED', 'SNAPSHOT_WRITTEN', 'READY_OFFLINE'].includes(cloudResult.jobs[job].status));
   // Price observations and selector status alone never publish a public snapshot.
   const danang = await optional('state/out/danang-live-feed.json');
