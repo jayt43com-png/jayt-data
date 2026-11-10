@@ -46,12 +46,14 @@ export function visitor48hSample() {
  return {
   fixtureOnly: true,
   generatedAt: '2026-11-10T00:00:00.000Z',
-  shelves: [ // no-source-ok: synthetic visitor regression fixture, never production evidence.
+   // no-source-ok: synthetic itinerary fixture, never a production observation.
+   shelves: [
    {
     id: 'danang-places',
     title: 'Địa điểm Đà Nẵng',
     status: 'READY',
-    items: [ // no-source-ok: synthetic itinerary prices and coordinates, fixtureOnly above.
+    // no-source-ok: synthetic itinerary examples with deliberately varied prices and coordinates.
+    items: [
      // Day 1 - Sáng
      {
       id: 'd1-food-sang',
@@ -175,7 +177,8 @@ export function visitor48hSample() {
     id: 'danang-coffee',
     title: 'Cà phê',
     status: 'READY',
-    items: [ // no-source-ok: synthetic coffee prices and coordinates, fixtureOnly above.
+    // no-source-ok: synthetic itinerary examples with deliberately varied prices and coordinates.
+    items: [
      // Day 1 - Sáng cafe
      {
       id: 'd1-cafe-sang',
