@@ -42,36 +42,48 @@ export async function publicationGate({records, guard, total_rows, purpose}, {ht
   (row.expires_at == null || Date.parse(row.expires_at) > now)), 'CLOUD_HONESTY_GATE_HELD');
  let checked = 0;
  const snapshotLinks = [];
- if (purpose !== 'price-observation') for (const row of records) {
+ let cursor = 0, failure;
+ const verify = async () => { while (cursor < records.length && !failure) {
+  const index = cursor++, row = records[index];
   const aff_link = row.aff_link ?? row.affiliate_url;
   let product_url = row.product_url ?? row.source_url;
   if (!product_url) product_url = new URL(aff_link).searchParams.get('url');
   // deal_feed merchant is a shop display name, not a channel identifier.
-  const result = await traceAffiliate({product_url, aff_link}, {http});
+  const platform = normalizeDestination(product_url).channel;
+  let result, attempts = 0;
+  do {
+   result = await traceAffiliate({product_url, aff_link, affiliateEvidence: row.affiliateEvidence}, {http});
+   attempts++;
+  } while (platform === 'cellphones' && result.status !== 'PASS' && attempts < 3);
   if (result.status !== 'PASS') {
    // Say WHY (fixed reason codes such as HTTP_403 / REDIRECT_TRANSPORT_ERROR, public destination host, how many links passed first): the cloud log is the only diagnosis.
    const error = Error('CLOUD_AFFILIATE_REDIRECT_HELD');
    let host = null; try { host = new URL(product_url).hostname; } catch { /* keep null */ }
-   error.detail = {reason: result.reason ?? null, host, http_status: result.http_status ?? null, passed_before: checked, of: records.length, last_step_host: (() => { try { return new URL(result.steps?.at(-1)?.url).hostname; } catch { return null; } })()};
-   throw error;
+   error.detail = {reason: result.reason ?? null, host, http_status: result.http_status ?? null, passed_before: checked, of: records.length, attempts, last_step_host: (() => { try { return new URL(result.steps?.at(-1)?.url).hostname; } catch { return null; } })()};
+   failure ??= error;
+   return;
   }
-  const platform = normalizeDestination(product_url).channel;
-  snapshotLinks.push({platform,
+  snapshotLinks[index] = {platform,
    destination_url: product_url, aff_link, status: 'verified', fixtureOnly: false, affiliateEvidence: row.affiliateEvidence,
    goPath: '/go/snapshot-' + createHash('sha256').update(aff_link).digest('hex').slice(0, 24),
    redirect_report: {schema: 'jayt-redirect-evidence-v1', mode: 'HOST', fixtureOnly: false,
     channel: platform,
-    checked_at: new Date(now).toISOString(), results: [result]}});
+    checked_at: new Date(now).toISOString(), results: [result]}};
   checked++;
- }
+ }};
+ if (purpose !== 'price-observation') await Promise.all(Array.from({length: Math.min(8, records.length)}, verify));
+ if (failure) throw failure;
  return {truthGuard: 'PASS', honestyGate: 'PASS', redirectChecked: checked,
+  removed: guard.removed ?? 0,
   scope: purpose === 'price-observation' ? 'PRIVATE_PRICE_OBSERVATIONS' : 'ALL_PUBLIC_LINKS', snapshotLinks};
 }
 
 // Copy the established bounded HTML check; redirects remain under traceAffiliate's allowlist.
 export function redirectHttp(fetchImpl) {
- return {async get(url) {
-  const response = await fetchImpl(url, {redirect: 'manual', credentials: 'omit', signal: AbortSignal.timeout(10000)});
+ return {async get(url, {referer = 'https://jayt43.com/'} = {}) {
+  const response = await fetchImpl(url, {redirect: 'manual', credentials: 'omit', signal: AbortSignal.timeout(10000),
+   headers: {'user-agent': 'Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/131.0.0.0 Safari/537.36',
+    accept: 'text/html,application/xhtml+xml,application/xml;q=0.9,*/*;q=0.8', 'accept-language': 'vi-VN,vi;q=0.9,en;q=0.8', referer}});
   const result = {status: response.status, headers: {location: response.headers.get('location')}};
   if (response.status >= 200 && response.status < 300) {
    result.page_check = 'UNCONFIRMED_CONTENT_TYPE';
@@ -108,9 +120,10 @@ export async function runCloudJobs(handlers, {root = ROOT, now = Date.now()} = {
   const failed = !missingSource && !['PUBLISHED', 'SNAPSHOT_WRITTEN', 'READY_OFFLINE'].includes(result?.status);
   const consecutiveFailures = failed ? (previous?.jobs?.[job]?.consecutiveFailures ?? 0) + 1 : 0;
   // Persist only fixed status/counters in logs; never raw exceptions, tokens or API bodies.
-  jobs[job] = {status: failed ? 'HELD' : result.status, consecutiveFailures, failed};
+  jobs[job] = {status: result?.status === 'LOCAL_ONLY' ? 'LOCAL_ONLY' : failed ? 'HELD' : result.status, consecutiveFailures, failed};
   await save(join(root, 'results', job + '.json'), result);
   const log = {at: new Date(now).toISOString(), job, ...jobs[job],
+   removed: result.guard?.removed ?? result.price_check?.held ?? 0,
    ...(/^[A-Z0-9_]{1,100}$/.test(result?.reason ?? '') ? {reason: result.reason} : {})};
   await appendFile(join(root, 'jobs.log'), JSON.stringify(log) + '\n');
   console.log(JSON.stringify(log));

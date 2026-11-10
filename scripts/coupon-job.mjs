@@ -274,13 +274,15 @@ export async function runCouponJob(options, {fetchImpl = (...args) => globalThis
   for (const page of pages) for (const row of page.rows) if (!raw.has(String(row.id))) {
    raw.set(String(row.id), row); sources.set(String(row.id), page.evidence.endpoint);
   }
-  const guard = guardFeed(feed.records.map(r => ({...r, end_time: raw.get(r.id)?.end_time,
+  const checkGuard = () => guardFeed(feed.records.map(r => ({...r, end_time: raw.get(r.id)?.end_time,
    source_endpoint: sources.get(r.id), current_feed: true, is_next_day_coupon: false, provider_status: raw.get(r.id)?.status})), {now: now()});
+  let guard = checkGuard();
   if (guard.status === 'HELD') {
    const held = new Set(guard.held.map(row => row.index));
    feed.records = feed.records.filter((_row, index) => !held.has(index));
    feed.held.push(...guard.held);
    if (!feed.records.length) return {status: 'HELD', reason: 'AFFILIATE_AND_TRUTH_GUARD', guard, records: 0, writes: 0};
+   guard = {...checkGuard(), removed: held.size};
   }
   // The 48h display cutoff moves with collection time. Hash the provider's
   // own expiry instead; refresh the stored cutoff only after it has elapsed.
