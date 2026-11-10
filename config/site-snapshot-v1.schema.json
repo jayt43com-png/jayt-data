@@ -176,6 +176,15 @@
     "reason": {"$ref": "#/$defs/text"}, "status": {"enum": ["AVAILABLE", "NEEDS_AFFILIATE"]},
     "statusReason": {"$ref": "#/$defs/text"}, "goPath": {"$ref": "#/$defs/goPath"},
     "priceVnd": {"anyOf": [{"type": "null"}, {"type": "number", "minimum": 1}]},
+    "evidence_level": {"enum": ["original", "min30", "cross_platform", "drop_week", "none"]},
+    "evidence_label": {"$ref": "#/$defs/text"},
+    "price_original": {"type": "integer", "minimum": 1},
+    "price_min_30d": {"type": "integer", "minimum": 1},
+    "price_by_platform": {"type": "array", "minItems": 2, "maxItems": 5, "items": {
+     "type": "object", "additionalProperties": false, "required": ["platform", "price_vnd", "source"],
+     "properties": {"platform": {"enum": ["shopee", "tiktokshop", "lazada", "tiki", "cellphones"]},
+      "price_vnd": {"type": "integer", "minimum": 1}, "source": {"$ref": "#/$defs/source"}}
+    }},
     "terms": {"$ref": "#/$defs/nullableText"}, "code": {"$ref": "#/$defs/nullableText"},
     "rating_avg": {"type": "number", "minimum": 0, "maximum": 5},
     "rating": {"type": "number", "minimum": 0, "maximum": 5},
