@@ -11,6 +11,7 @@ import {calculateFinalPrice} from '../lib/final-price.mjs';
 import {validateSaleHonesty} from '../lib/sale-calendar.mjs';
 import {entertainmentAction} from '../lib/entertainment-links.mjs';
 import {snapshotRegistry} from '../lib/site-snapshot.mjs';
+import tipBankV2 from '../data/copy/tip-bank-v2.json' with {type: 'json'};
 
 const HOUR = 3600000, DAY = 24 * HOUR;
 const day = now => new Date(now + 7 * HOUR).toISOString().slice(0, 10);
@@ -28,6 +29,31 @@ export function situations(now) {
 export function copyVariant(now, key, count = 5) {
  const offset = [...key].reduce((sum, char) => sum + char.codePointAt(0), 0);
  return (Math.floor((now + 7 * HOUR) / DAY) + offset) % count;
+}
+
+// The caller supplies only coupon rows matched to today's public snapshot.
+// Deduplicate by identity, never by code: two shops may share the same code.
+export function deriveFields(usable, platform) {
+ const unique = new Map();
+ for (const row of usable) {
+  const coupon = row.coupon, c = coupon?.classification;
+  if (!coupon?.id || platformKey(coupon) !== platform || coupon.validation !== 'PUBLISHED') continue;
+  const maximum = c?.kind === 'AMOUNT' ? c.discount_value : c?.kind === 'PERCENT' &&
+   integer(c.discount_percentage) && c.discount_percentage > 0 && c.discount_percentage <= 100 ? c.max_value : null;
+  if (!integer(maximum) || maximum <= 0) continue;
+  const previous = unique.get(coupon.id);
+  // Conflicting captures cannot make a stronger claim; keep the smaller saving.
+  if (!previous || maximum < previous.maximum) unique.set(coupon.id, {...row, maximum});
+ }
+ const selected = [...unique.values()];
+ return {values: {platform: labels[platform], n: selected.length,
+  ...(selected.length ? {max: Math.max(...selected.map(row => row.maximum))} : {})}, selected};
+}
+
+function triggered(rule, values) {
+ return rule.fields.every(field => values[field] !== undefined && values[field] !== null && values[field] !== '') &&
+  Object.entries(rule.trigger).every(([field, condition]) =>
+   Number.isFinite(values[field]) && Number.isFinite(condition.gt) && values[field] > condition.gt);
 }
 
 // Source URLs stay in the private input/registry. Public copy references only
@@ -61,6 +87,15 @@ export function generateCopy(input, {snapshot, coupons = rows(input.feeds?.coupo
       !(sourceTime(coupon.not_before ?? coupon.starts_at) <= now && sourceTime(coupon.expires_at) > now && sourceTime(coupon.stop_display_at) > now)) return [];
   return [{coupon, source: ref(match.shelfId, match.item), end: Math.min(sourceTime(match.item.expiresAt), sourceTime(coupon.stop_display_at), sourceTime(coupon.expires_at))}];
  });
+ for (const platform of Object.keys(labels)) {
+  const {values, selected} = deriveFields(usable, platform);
+  for (const [id, rule] of Object.entries(tipBankV2)) {
+   if (!triggered(rule, values)) continue;
+   addTip('tip-v2:' + id + ':' + platform, 'tip-v2:' + id,
+    Object.fromEntries(rule.fields.map(field => [field, field === 'max' ? money(values[field]) : String(values[field])])),
+    selected.map(row => row.source), Math.min(...selected.map(row => row.end)));
+  }
+ }
  for (const platform of Object.keys(labels)) for (const amount of [100000, 300000, 500000]) {
   const candidates = usable.filter(row => platformKey(row.coupon) === platform && ['AMOUNT', 'PERCENT'].includes(row.coupon.classification.kind) &&
    (row.coupon.classification.kind === 'AMOUNT' ? integer(row.coupon.classification.discount_value) :

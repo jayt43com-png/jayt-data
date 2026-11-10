@@ -108,7 +108,7 @@
    "type": "object", "additionalProperties": false, "required": ["tips", "blockLeads", "generatedAt"],
    "properties": {
     "generatedAt": {"type": "string", "format": "date-time"},
-    "tips": {"type": "array", "items": {"$ref": "#/$defs/copyEntry"}},
+    "tips": {"type": "array", "description": "Source-backed tips emitted only when all required fields and bank triggers pass the copy gate.", "items": {"$ref": "#/$defs/copyEntry"}},
     "blockLeads": {"type": "object"}
    }
   },
