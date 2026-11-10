@@ -31,6 +31,7 @@ import {runPartnerOffersJob} from './partner-offers-job.mjs';
 import {filterPartnerOffers, partnerOfferIdentity} from '../lib/partner-offer-filter.mjs';
 import {readShield, shieldInput, antiDropMerge, captureGolden, shieldStatus} from '../lib/peak-sale-shield.mjs';
 import {prepareSwipeItems, packageSwipeDecks} from '../lib/swipe-deck-packager.mjs';
+import {buildWeekTimeline} from '../lib/week-timeline.mjs';
 
 const HOUR = 3600000;
 const text = value => typeof value === 'string' && value.trim() && !/[<>]|https?:\/\/|javascript:|data:/i.test(value) ? value.trim() : null;
@@ -74,7 +75,15 @@ export function buildSnapshot(input = {}, {now = Date.now(), allowFixtures = fal
  if (!Number.isFinite(now)) throw Error('SNAPSHOT_CLOCK_INVALID');
  const shieldState = input.peakShield;
  input = gateSafetyInput(input, {now, brandPriceReferences: input.brandPriceReferences ?? []}).input;
- if (input.saleCalendar) input = {...input, saleCalendar: refreshSaleCalendar(input.saleCalendar, {now})};
+ if (input.saleCalendar && Array.isArray(input.saleCalendar.records) && input.saleCalendar.studio) {
+  try {
+   if (Array.isArray(input.saleCalendar.records) && Array.isArray(input.saleCalendar.studio?.events)) {
+    input = {...input, saleCalendar: refreshSaleCalendar(input.saleCalendar, {now})};
+   }
+  } catch (error) {
+   if (error.message !== 'SALE_HONESTY_INPUT_INVALID') throw error;
+  }
+ }
  const fixtureOnly = Boolean(containsFixture(input));
  if (fixtureOnly && !allowFixtures) throw Error('SNAPSHOT_FIXTURE_FORBIDDEN');
  const harvested = input.imageHarvest && gateAutoImages(input.imageRegistry, input.imageHarvest, {now}).status === 'PASS'
@@ -199,7 +208,7 @@ export function buildSnapshot(input = {}, {now = Date.now(), allowFixtures = fal
   for (const row of rows(input[key])) add(id, row, {trusted: evidenceValid(row, now, 72 * HOUR, fixtureOnly),
    reason: row.selection_reason ?? row.reason});
  }
- if (input.saleCalendar) {
+ if (input.saleCalendar && Array.isArray(input.saleCalendar.records) && input.saleCalendar.studio) {
   const sale = input.saleCalendar;
   validateSaleHonesty({...sale, records: sale.records.filter(row => row.status !== 'verified' || time(row.end) > now),
    studio: {...sale.studio, events: sale.studio.events.filter(row => time(row.end) > now)}}, {now});
@@ -220,7 +229,8 @@ export function buildSnapshot(input = {}, {now = Date.now(), allowFixtures = fal
  if (!shelf('quick-picks').items.length) shelf('quick-picks').items = shelf('deals').items.slice(0, 3).map(item => ({...item}));
  for (const s of shelves) if (s.items.length) { s.status = 'READY'; s.emptyReason = null; }
  const snapshot = {schema: 'site-snapshot-v1', generatedAt: new Date(now).toISOString(), fixtureOnly, resolverEnabled: true, shelves,
-  rolling14DayJourney: input.saleCalendar?.studio.rolling14DayJourney ?? rollingJourney([], {now})};
+  rolling14DayJourney: input.saleCalendar?.studio.rolling14DayJourney ?? rollingJourney([], {now}),
+  week_timeline: buildWeekTimeline(input, {now, allowFixtures})};
  snapshot.assistantCombos = generateAssistant({...input, links, coupons: rows(feeds.coupons),
   products: input.catalog ? selectorInput(input.catalog).records.filter(row => shelf('deals').items.some(item => item.id === platformKey(row) + ':' + row.id)) : []}, {now, fixtureOnly});
  snapshot.bestCouponByBasket = publicBasketTable(optimized, shelves);
