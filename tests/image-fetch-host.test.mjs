@@ -220,6 +220,7 @@ for (const [label, shelf, kind, merchant, patch, rejected] of [
  assert.equal(result.gate.status, 'PASS');
  const sample = await snapshotSample();
  const row = shelf === 'books' ? sample.books.records[0] : sample.quickPicks.records[0];
+ row.kind = kind;
  row.id = input.items[0].id;
  row.platform = shelf === 'books' ? 'tiki' : 'shopee';
  result.registry.rejections[0].platform = row.platform;
@@ -243,6 +244,7 @@ for (const kind of ['deal', 'book']) test('snapshot quality: good ' + kind + ' -
  const result = await harvestImages(input, scheduledOptions(snapshotNow));
  assert.equal(result.gate.status, 'PASS');
  const sample = await snapshotSample(), row = sample.quickPicks.records[0];
+ row.kind = kind;
  row.id = input.items[0].id; row.platform = 'shopee';
  row.image_url = image(fixture.bad[0]).url;
  const snapshot = buildSnapshot({...sample, imageHarvest: input, imageRegistry: result.registry}, {now: snapshotNow, allowFixtures: true});
@@ -250,3 +252,22 @@ for (const kind of ['deal', 'book']) test('snapshot quality: good ' + kind + ' -
  assert.ok(item);
  assert.equal(item.image, image(fixture.good).url);
 });
+
+for (const approved of [true, false]) for (const kind of ['deal', 'book']) {
+ for (const mismatch of ['platform', 'kind', 'missing kind']) test(`snapshot identity: ${approved ? 'approved' : 'rejected'} ${kind}, different ${mismatch} -> raw image retained`, async () => {
+  const input = scheduledInput([approved ? fixture.good : fixture.bad[0]], snapshotNow);
+  input.items[0].kind = kind;
+  const result = await harvestImages(input, scheduledOptions(snapshotNow));
+  assert.equal(result.gate.status, 'PASS');
+  const sample = await snapshotSample(), row = sample.quickPicks.records[0];
+  row.id = input.items[0].id;
+  row.kind = mismatch === 'kind' ? (kind === 'book' ? 'deal' : 'book') : kind;
+  if (mismatch === 'missing kind') delete row.kind;
+  row.platform = mismatch === 'platform' ? 'tiki' : 'shopee';
+  row.image_url = 'https://salt.tikicdn.com/TESTONLY.jpg';
+  const snapshot = buildSnapshot({...sample, imageHarvest: input, imageRegistry: result.registry}, {now: snapshotNow, allowFixtures: true});
+  const item = snapshot.shelves.find(entry => entry.id === 'quick-picks').items.find(item => item.id === row.platform + ':' + row.id);
+  assert.ok(item);
+  assert.equal(item.image, row.image_url);
+ });
+}

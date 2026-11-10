@@ -106,8 +106,9 @@ export function buildSnapshot(input = {}, {now = Date.now(), allowFixtures = fal
   // Bind the registry to the exact affiliate URL captured with the record.
   const entry = links.find(link => link.goPath === action.href);
   const goPath = action.href && (!affiliate(row) || affiliate(row) === entry.aff_link) ? action.href : null;
-  const kinds = {'deals': ['deal'], 'books': ['book'], 'quick-picks': ['deal', 'book'], 'danang-places': ['restaurant', 'cafe'], 'danang-coffee': ['cafe'], 'danang-events': ['event']};
-  const photo = harvested.find(image => image.itemId === String(row.id) && kinds[id]?.includes(image.kind));
+  const kinds = {'deals': ['deal'], 'books': ['book'], 'quick-picks': [row.kind], 'danang-places': ['restaurant', 'cafe'], 'danang-coffee': ['cafe'], 'danang-events': ['event']};
+  const photo = harvested.find(image => image.itemId === String(row.id) && kinds[id]?.includes(image.kind) &&
+   (!productShelf || platformKey(input.imageHarvest.items.find(item => item.id === image.itemId && item.kind === image.kind)?.product ?? {}) === platformKey(row)));
   const rejected = input.imageRegistry?.rejections?.some(record => record.itemId === String(row.id) &&
    platformKey(record) === platformKey(row) && kinds[id]?.includes(record.kind) && record.media?.rejected?.length);
   const image = rejected ? null : photo?.imageUrl ?? row.image_url ?? row.imageUrl ?? row.image;
