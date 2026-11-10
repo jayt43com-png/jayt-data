@@ -153,6 +153,53 @@ test('peak-light checks the first 100 fixture SKUs using fewer than ten percent 
   normalMedianMs: median('normal'), lightMedianMs: median('light')}));
 });
 
+test('peak-light keeps shelf priority and rotates more than 100 retained rejections through repeated 503s and recovery', async () => workspace(async root => {
+ const sim = new D1Sim({schema: await readFile(new URL('../schema.sql', import.meta.url), 'utf8') +
+  await readFile(new URL('../migrations/v2-279-coupon-votes.sql', import.meta.url), 'utf8')});
+ const record = id => ({id: String(id), platform: 'tiki', price_vnd: 100000,
+  affiliate_url: 'https://go.isclix.com/deep_link/7056405346456083290/4348614231480407268?url=' + encodeURIComponent('https://tiki.vn/offline-fixture-p' + id + '.html')});
+ const records = Array.from({length: 2000}, (_, index) => record(1000 + index));
+ const holds = Array.from({length: 125}, (_, index) => ({platform: 'tiki', id: String(9000 + index),
+  reason: 'OUT_OF_STOCK', record: record(9000 + index)}));
+ const input = {catalog: {records}, peakPriceRejections: holds};
+ await writeFile(join(root, 'snapshot-input.json'), JSON.stringify(input));
+ const previous = buildSnapshot();
+ previous.shelves.find(shelf => shelf.id === 'deals').items = records.slice(0, 100).reverse().map(row => ({id: 'tiki:' + row.id}));
+ await writeFile(join(root, 'site-snapshot.json'), JSON.stringify(previous));
+ sim.db.exec(SNAPSHOT_TABLE);
+ sim.db.prepare(SNAPSHOT_WRITE).run(previous.generatedAt, JSON.stringify({snapshot: previous, routes: [], input}));
+ const retried = new Set();
+ try {
+  for (let run = 0; run < 7; run++) {
+   const checked = [];
+   await runLive({root, peakLight: true, env: {ACCESSTRADE_API_TOKEN: 'fixture-at', CLOUDFLARE_API_TOKEN: 'fixture-cf',
+    CLOUDFLARE_ACCOUNT_ID: 'a'.repeat(32)}, fetchImpl: async (url, options) => {
+     const target = new URL(url);
+     if (target.hostname === 'api.cloudflare.com') return sim.fetch(url, options);
+     if (target.hostname === 'api.accesstrade.vn') return Response.json({data: []});
+     assert.equal(target.hostname, 'tiki.vn');
+     const id = target.pathname.split('/').at(-1); checked.push(id);
+     if (Number(id) >= 9000) {
+      retried.add(id);
+      if (run < 6 || id !== '9124') return new Response(null, {status: 503});
+     }
+     return Response.json({id: Number(id), price: 100000, current_seller: {price: 100000}, inventory_status: 'available'},
+      {headers: {date: new Date().toUTCString()}});
+    }});
+   assert.equal(checked.length, 100, 'head and retry checks share the same 100-request budget');
+   assert.equal(checked.filter(id => Number(id) < 9000).length, 80, 'repeated failures cannot consume shelf slots');
+   if (run === 0) assert.deepEqual(checked.slice(0, 80), records.slice(0, 100).reverse().slice(0, 80).map(row => row.id),
+    'current shelf order takes precedence over catalog order');
+   const accepted = await readShield(join(root, 'snapshot-input.json'));
+   assert.equal(accepted.peakPriceRejections.length, run < 6 ? 125 : 124);
+   assert.equal(accepted.catalog.records.some(row => row.id === '9124'), run === 6,
+    'a later rejection returns only after a confirmed matching price');
+   assert.ok(accepted.peakPriceRejections.every(row => row.record), 'failed probes keep their original SKU sources');
+  }
+  assert.equal(retried.size, 125, 'persisted queue reaches holds beyond the first 100 across restarts');
+ } finally { sim.close(); }
+}));
+
 test('live peak-light wiring checks 100 actual Tiki fixture responses and never downloads the full product feed', async () => workspace(async root => {
  const sim = new D1Sim({schema: await readFile(new URL('../schema.sql', import.meta.url), 'utf8') +
   await readFile(new URL('../migrations/v2-279-coupon-votes.sql', import.meta.url), 'utf8')});

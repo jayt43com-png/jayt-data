@@ -286,7 +286,7 @@ export async function runLive({env = process.env, fetchImpl = globalThis.fetch, 
   await writeFile(envFile, tokenKey + '=' + env.ACCESSTRADE_API_TOKEN + '\n', {mode: 0o600});
   cloudEnv.ACCESSTRADE_ENV_FILE = envFile;
   const batches = [], coupons = [], staged = {};
-  let light, lightRecords = [];
+  let light, lightRecords = [], lightSkus = [];
   const recoveredFeeds = new Set();
   if (lightMode) {
    const scopedFetch = signal => (url, options = {}) => fetchImpl(url, {...options,
@@ -305,11 +305,15 @@ export async function runLive({env = process.env, fetchImpl = globalThis.fetch, 
    lightRecords = records;
    const current = await optional(join(root, 'site-snapshot.json'));
    const order = (current ?? golden?.snapshot)?.shelves.find(shelf => shelf.id === 'deals')?.items.map(item => item.id) ?? [];
-   const skus = [...lightRecords].sort((a, b) => {
-    const rank = row => { if (rejected.has(skuKey(row))) return -1; const index = order.indexOf((row.platform ?? row.merchant) + ':' + row.id); return index < 0 ? Infinity : index; };
+   const head = lightRecords.filter(row => !rejected.has(skuKey(row))).sort((a, b) => {
+    const rank = row => { const index = order.indexOf((row.platform ?? row.merchant) + ':' + row.id); return index < 0 ? Infinity : index; };
     return rank(a) - rank(b);
    });
-   light = await runPeakLight({skus, budgetMs: Math.max(1, transport.deadline - Date.now()),
+   const retry = (cachedInput?.peakPriceRejections ?? []).map(row => lightRecords.find(record => skuKey(record) === skuKey(row))).filter(Boolean);
+   // Reserve at most 20 retries while the shelf has enough SKUs; use spare slots otherwise.
+   const retryCount = Math.min(retry.length, Math.max(20, 100 - head.length));
+   lightSkus = [...head.slice(0, 100 - retryCount), ...retry.slice(0, retryCount)];
+   light = await runPeakLight({skus: lightSkus, budgetMs: Math.max(1, transport.deadline - Date.now()),
     scanCoupons: async ({signal}) => {
      const lightFetch = scopedFetch(signal);
      const fetched = await fetchCouponPages(env.ACCESSTRADE_API_TOKEN, {fetchImpl: lightFetch, now: Date.now, maxPages: 1});
@@ -487,8 +491,10 @@ export async function runLive({env = process.env, fetchImpl = globalThis.fetch, 
    const confirmed = light.prices.filter(row => row && !row.reason && row.observed_at && row.price_vnd > 0);
    const previousRejections = (merged.peakPriceRejections ?? []).filter(row => !confirmed.some(value =>
     skuKey(value) === skuKey(row)));
+   // Persist a round-robin queue, including failed probes, so 503s cannot starve later holds.
+   const attempted = new Set(light.prices.flatMap((row, index) => row ? [skuKey(lightSkus[index])] : []));
    merged.peakPriceRejections = [...new Map([...previousRejections, ...rejections].map(row =>
-    [skuKey(row), row])).values()];
+    [skuKey(row), row])).values()].sort((a, b) => Number(attempted.has(skuKey(a))) - Number(attempted.has(skuKey(b))));
    merged.catalog.records = merged.catalog.records.filter(row => !merged.peakPriceRejections.some(value =>
     skuKey(value) === skuKey(row)));
   }
