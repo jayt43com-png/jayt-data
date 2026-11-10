@@ -7,6 +7,53 @@ const node = (tag, text) => {
 };
 const go = value => typeof value === 'string' && /^\/go\/[A-Za-z0-9_-]+$/.test(value);
 const money = value => new Intl.NumberFormat('vi-VN', {style: 'currency', currency: 'VND'}).format(value);
+
+export function saveSnapshotItem(id) {
+ if (typeof id !== 'string' || !id) return [];
+ try {
+  const current = JSON.parse(localStorage.getItem('jayt-saved-snapshot-ids') ?? '[]');
+  const list = Array.isArray(current) ? current.filter(x => typeof x === 'string') : [];
+  if (!list.includes(id)) {
+   list.push(id);
+   localStorage.setItem('jayt-saved-snapshot-ids', JSON.stringify(list));
+  }
+  return list;
+ } catch { return []; }
+}
+
+export function collectSavedIds(options = {}) {
+ const ids = new Set();
+ const add = id => { if (typeof id === 'string' && id) ids.add(id); };
+ const addAll = list => { if (Array.isArray(list)) list.forEach(add); };
+
+ if (options?.savedIds) addAll(options.savedIds);
+ if (options?.savedItemIds) addAll(options.savedItemIds);
+
+ if (typeof window !== 'undefined') {
+  addAll(window.__JAYT_SAVED_IDS__);
+  addAll(window.jaytSavedIds);
+  addAll(window.__JAYT_SAVED_SNAPSHOT_IDS__);
+  addAll(window.savedItemIds);
+ }
+
+ try {
+  const raw = localStorage.getItem('jayt-saved-snapshot-ids');
+  if (raw) addAll(JSON.parse(raw));
+ } catch {}
+
+ if (!ids.size) {
+  for (const alt of ['jayt-saved-ids', 'jayt_saved_ids', 'jayt-saved-items', 'jayt-cabinet']) {
+   try {
+    const raw = localStorage.getItem(alt);
+    if (raw) addAll(JSON.parse(raw));
+    if (ids.size) break;
+   } catch {}
+  }
+ }
+
+ return [...ids].slice(0, 100);
+}
+
 export function renderSnapshot(snapshot, target, {savedIds = [], now = Date.now()} = {}) {
  if (snapshot.schema !== 'site-snapshot-v1' || snapshot.fixtureOnly) throw Error('SNAPSHOT_INVALID');
  target.replaceChildren();
@@ -27,15 +74,23 @@ export function renderSnapshot(snapshot, target, {savedIds = [], now = Date.now(
     const action = node('a', 'Xem ưu đãi'); action.href = item.goPath; action.rel = 'sponsored noopener'; card.append(action);
     if (go(item.source.goPath)) { const source = node('a', 'Nguồn'); source.href = item.source.goPath; source.rel = 'sponsored noopener'; card.append(source); }
    } else card.append(node('small', item.statusReason));
+   const saveBtn = node('button', savedIds.includes(item.id) ? 'Đã lưu' : 'Lưu');
+   saveBtn.type = 'button';
+   if (typeof saveBtn.addEventListener === 'function') {
+    saveBtn.addEventListener('click', () => {
+     saveSnapshotItem(item.id);
+     saveBtn.textContent = 'Đã lưu';
+    });
+   }
+   card.append(saveBtn);
    section.append(card);
   }
   target.append(section);
  }
 }
-export async function loadSnapshot() {
- let savedIds = [];
- try { const saved = JSON.parse(localStorage.getItem('jayt-saved-snapshot-ids') ?? '[]'); if (Array.isArray(saved)) savedIds = saved.filter(id => typeof id === 'string'); } catch {}
- const response = await fetch('/studio-api/snapshot', {cache: 'no-store', headers: {'X-Jayt-Saved-Ids': encodeURIComponent(JSON.stringify(savedIds.slice(0, 100)))}});
+export async function loadSnapshot(options = {}) {
+ const savedIds = collectSavedIds(options);
+ const response = await fetch('/studio-api/snapshot', {cache: 'no-store', headers: {'X-Jayt-Saved-Ids': encodeURIComponent(JSON.stringify(savedIds))}});
  if (!response.ok) throw Error('SNAPSHOT_UNAVAILABLE');
  const snapshot = await response.json();
  renderSnapshot(snapshot, document.getElementById('shelves'), {savedIds});

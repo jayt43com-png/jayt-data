@@ -1,0 +1,18 @@
+{
+  "task": "V2-305",
+  "status": "NEEDS_DATA",
+  "scope": {
+    "danangContextTrigger": "lib/danang-context-trigger.mjs",
+    "siteSnapshot": "lib/site-snapshot.mjs",
+    "snapshotRenderDemo": "snapshot-render-demo.js"
+  },
+  "assumptions": [
+    "GIẢ ĐỊNH: Nguồn món đã lưu (saved items) được nối từ options.savedIds / options.savedItemIds, window.__JAYT_SAVED_IDS__ / window.jaytSavedIds, và localStorage['jayt-saved-snapshot-ids']. Đã cung cấp hàm saveSnapshotItem() và nút Lưu trong snapshot-render-demo.js.",
+    "GIẢ ĐỊNH: Khi ngữ cảnh Đà Nẵng chuyển sang chiều Thứ Sáu (14h–22h) hoặc ngày lương (05, 10, 15, 25–30) tại thời điểm đọc (read time trong currentSnapshot), dòng dẫn cũ nếu hết hạn hoặc là dòng dẫn trung tính sẽ được tái tạo tự động theo ngữ cảnh lịch ('lead:friday' hoặc 'lead:payday') và nguồn dữ liệu còn hợp lệ đã qua kiểm duyệt.",
+    "GIẢ ĐỊNH: Khi chạy offline hoặc thiếu dữ liệu thời tiết xác minh từ Open-Meteo, ngữ cảnh Đà Nẵng chuyển về OFFLINE và không bao giờ khẳng định thời tiết, bảo đảm copy-gate và honesty-gate luôn PASS."
+  ],
+  "needsData": [
+    "Cần tích hợp nguồn đồng bộ danh sách món đã lưu thực tế từ tài khoản người dùng hoặc UI client chính thức vào header X-Jayt-Saved-Ids trong môi trường production."
+  ],
+  "updatedAt": "2026-11-10T00:51:00+07:00"
+}
