@@ -157,10 +157,12 @@ test('live peak-light wiring checks 100 actual Tiki fixture responses and never 
  const sim = new D1Sim({schema: await readFile(new URL('../schema.sql', import.meta.url), 'utf8') +
   await readFile(new URL('../migrations/v2-279-coupon-votes.sql', import.meta.url), 'utf8')});
  let coupons = 0, products = 0;
- const records = Array.from({length: 2000}, (_, index) => ({id: String(index + 1000), platform: 'tiki',
+ const records = Array.from({length: 2000}, (_, index) => ({id: String(index + 1000), platform: 'tiki', price_vnd: index === 2 ? 90000 : 100000,
   affiliate_url: 'https://go.isclix.com/deep_link/7056405346456083290/4348614231480407268?url=' + encodeURIComponent('https://tiki.vn/offline-fixture-p' + (index + 1000) + '.html')}));
  const rejected = {platform: 'tiki', id: '999', reason: 'OUT_OF_STOCK'};
- const acceptedInput = {catalog: {records}, peakShield: {failedPlatforms: ['tiki']}, peakPriceRejections: [rejected]};
+ const acceptedInput = {catalog: {records}, peakShield: {failedPlatforms: ['tiki']}, peakPriceRejections: [rejected,
+  {platform: 'tiki', id: '1000', reason: 'OUT_OF_STOCK'}, {platform: 'tiki', id: '1001', reason: 'SELLER_PRICE_MISMATCH'},
+  {platform: 'shopee', id: '1000', reason: 'OUT_OF_STOCK'}]};
  await writeFile(join(root, 'snapshot-input.json'), JSON.stringify(acceptedInput));
  const previous = buildSnapshot();
  sim.db.exec(SNAPSHOT_TABLE);
@@ -187,6 +189,13 @@ test('live peak-light wiring checks 100 actual Tiki fixture responses and never 
   const accepted = JSON.parse(await readFile(join(root, 'snapshot-input.json'), 'utf8'));
   assert.ok(accepted.peakPriceRejections.some(row => row.id === rejected.id && row.reason === rejected.reason),
    'a price rejection absent from this scan must still block golden restoration');
+  assert.ok(!accepted.peakPriceRejections.some(row => row.platform === 'tiki' && ['1000', '1001'].includes(row.id)),
+   'confirmed matching prices clear old stock and price holds');
+  assert.ok(accepted.catalog.records.some(row => row.id === '1000'));
+  assert.ok(accepted.catalog.records.some(row => row.id === '1001'));
+  assert.ok(accepted.peakPriceRejections.some(row => row.platform === 'shopee' && row.id === '1000'));
+  assert.ok(accepted.peakPriceRejections.some(row => row.platform === 'tiki' && row.id === '1002'));
+  assert.ok(!accepted.catalog.records.some(row => row.id === '1002'), 'a new price mismatch still blocks the SKU');
   assert.ok(coupons + products < records.length * .1);
   assert.ok(performance.now() - started < 45000);
  } finally { sim.close(); }
@@ -285,39 +294,59 @@ test('public price checks respect persisted 429 cooldowns and unavailable checks
  }
 });
 
-test('live light mode probes Shopee outside the first 100, retains 503/invalid holds, then accepts recovery without leaving sale mode', async () => workspace(async root => {
+test('live light mode probes the Shopee feed despite healthy product pages and accepts only validated recovery data', async () => workspace(async root => {
  const sim = new D1Sim({schema: await readFile(new URL('../schema.sql', import.meta.url), 'utf8') +
   await readFile(new URL('../migrations/v2-279-coupon-votes.sql', import.meta.url), 'utf8')});
  const shopee = (await publicPriceRecords())[0];
  const tiki = {id: '1000', platform: 'tiki', aff_link: 'https://go.isclix.com/deep_link/7056405346456083290/4348614231480407268?url=' +
   encodeURIComponent('https://tiki.vn/offline-fixture-p1000.html')};
- const acceptedInput = {catalog: {records: [...Array.from({length: 100}, () => tiki), shopee]}};
+ const acceptedInput = {catalog: {records: [shopee, ...Array.from({length: 100}, () => tiki)]}};
+ const feedRow = JSON.parse(await readFile(new URL('../fixtures/partner-sync.sample.json', import.meta.url), 'utf8')).shopee[0];
+ // GIẢ ĐỊNH: the existing captured feed contract with a fresh provider timestamp.
+ feedRow.update_time = new Date(Date.now() + 7 * 3600000 - 60000).toISOString().replace(/^(\d{4})-(\d{2})-(\d{2})T(.{8}).*$/, '$3-$2-$1T$4');
  await writeFile(join(root, 'snapshot-input.json'), JSON.stringify(acceptedInput));
  sim.db.exec(SNAPSHOT_TABLE);
  const snapshot = buildSnapshot();
  sim.db.prepare(SNAPSHOT_WRITE).run(snapshot.generatedAt, JSON.stringify({snapshot, routes: [], input: acceptedInput}));
- await writeFile(join(root, 'status.json'), JSON.stringify({jobs: {}, failedSources: ['https://shopee.vn'], failedPlatforms: ['shopee']}));
+ const feedSource = 'https://api.accesstrade.vn?domain=shopee.vn';
+ await writeFile(join(root, 'status.json'), JSON.stringify({jobs: {}, failedSources: [feedSource, 'https://shopee.vn'], failedPlatforms: ['shopee']}));
  try {
-  for (const mode of ['503', 'invalid', 'recovered']) {
-   let probes = 0;
+  for (const mode of ['503', 'invalid', 'empty', 'redirect-held', 'recovered']) {
+   let probes = 0, productChecks = 0;
    const result = await runLive({root, peakLight: true, env: {ACCESSTRADE_API_TOKEN: 'fixture-at', CLOUDFLARE_API_TOKEN: 'fixture-cf',
     CLOUDFLARE_ACCOUNT_ID: 'a'.repeat(32)}, fetchImpl: async (url, options) => {
     const target = new URL(url);
     if (target.hostname === 'api.cloudflare.com') return sim.fetch(url, options);
-    if (target.hostname === 'api.accesstrade.vn') return new Response('{"data":[]}', {headers: {'content-type': 'application/json'}});
-    if (target.hostname === 'shopee.vn') {
-     probes++;
+    if (target.hostname === 'api.accesstrade.vn') {
+     if (target.pathname.endsWith('/coupon')) return Response.json({data: []});
+     assert.equal(target.pathname, '/v1/datafeeds');
+     assert.equal(target.searchParams.get('domain'), 'shopee.vn');
+     assert.equal(target.searchParams.get('limit'), '50'); probes++;
      if (mode === '503') return new Response(null, {status: 503});
-     return productPage(shopee, value => mode === 'invalid' ? {...value, offers: undefined} : value);
+     return Response.json({data: mode === 'empty' ? [] : [mode === 'invalid' ? {...feedRow, aff_link: 'https://shopee.vn/'} : feedRow]});
+    }
+    if (target.hostname === 'go.isclix.com') {
+     const destination = new URL(target.searchParams.get('url'));
+     destination.searchParams.set('af_siteid', '7056405346456083290');
+     return new Response(null, {status: mode === 'redirect-held' ? 403 : 302, headers: {location: destination.href}});
+    }
+    if (target.hostname === 'shopee.vn') {
+     productChecks++;
+     return productPage(shopee);
     }
     assert.equal(target.hostname, 'tiki.vn');
     return new Response(JSON.stringify({id: 1000, price: 100000, current_seller: {price: 100000}, inventory_status: 'available'}),
      {headers: {'content-type': 'application/json', date: new Date().toUTCString()}});
    }});
    assert.equal(probes, 1, mode);
+   assert.ok(productChecks > 0, 'healthy product pages cannot clear a failed feed');
    assert.deepEqual(result.failedPlatforms, mode === 'recovered' ? [] : ['shopee']);
+   assert.deepEqual(result.failedSources, mode === 'recovered' ? [] : [feedSource, 'https://shopee.vn']);
    const accepted = await readShield(join(root, 'snapshot-input.json'));
    assert.ok(accepted.catalog.records.some(row => row.platform === 'shopee'), 'the feed remains accepted after recovery');
+   assert.equal(accepted.catalog.records.some(row => row.id === 'shopee-' + feedRow.shop_id + '-' + feedRow.product_id), mode === 'recovered',
+    'only normalized, truth-checked and affiliate-checked feed records enter the next snapshot');
+   if (mode === 'recovered') assert.ok(accepted.links.some(link => link.platform === 'shopee' && link.redirect_report));
   }
  } finally { sim.close(); }
 }));
@@ -372,7 +401,7 @@ test('source holds survive restart and clear only when the same feed recovers', 
  assert.deepEqual(peakFailures(transport, [], sources), []);
 });
 
-test('live coupon recovery preserves persisted unprobed Shopee/Tiki failures', async () => workspace(async root => {
+test('live coupon recovery and an empty Shopee feed preserve persisted Shopee/Tiki failures', async () => workspace(async root => {
  const sim = new D1Sim({schema: await readFile(new URL('../schema.sql', import.meta.url), 'utf8') +
   await readFile(new URL('../migrations/v2-279-coupon-votes.sql', import.meta.url), 'utf8')});
  const failedSources = ['https://api.accesstrade.vn', 'https://shopee.vn', 'https://tiki.vn'];
@@ -385,7 +414,7 @@ test('live coupon recovery preserves persisted unprobed Shopee/Tiki failures', a
      const target = new URL(url);
      if (target.hostname === 'api.cloudflare.com') return sim.fetch(url, options);
      assert.equal(target.hostname, 'api.accesstrade.vn');
-     assert.match(target.pathname, /coupon$/);
+     assert.ok(target.pathname.endsWith('/coupon') || target.pathname === '/v1/datafeeds');
      return new Response('{"data":[]}', {headers: {'content-type': 'application/json'}});
     }});
    assert.deepEqual(result.failedPlatforms.sort(), ['shopee', 'tiki']);

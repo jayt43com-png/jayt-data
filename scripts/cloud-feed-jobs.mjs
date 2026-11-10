@@ -23,6 +23,9 @@ import {readCouponVotes} from '../lib/coupon-votes.mjs';
 import {sourceTime} from '../lib/data-window.mjs';
 import {mergePeakCoupons, retainedSnapshotPlatforms, GOLDEN_FILE, readShield, validGolden, peakLightEnabled, peakTransport, runPeakLight, peakFailures, peakFailedSources} from '../lib/peak-sale-shield.mjs';
 import {checkPeakPrice} from '../lib/peak-price-check.mjs';
+import {get, envelope} from '../src/accesstrade.js';
+import {collectShopeeProducts} from './shopee-product-job.mjs';
+import {guardFeed} from '../lib/truth-and-affiliate-guard.mjs';
 
 export const CLOUD_JOBS = ['coupon-shopee', 'deal-tiki', 'deal-cellphones', 'price-job', 'coupon-snapshot', 'deal-selector', 'venue-source', 'sale-source'];
 const ROOT = 'state/cloud';
@@ -283,7 +286,7 @@ export async function runLive({env = process.env, fetchImpl = globalThis.fetch, 
   cloudEnv.ACCESSTRADE_ENV_FILE = envFile;
   const batches = [], coupons = [], staged = {};
   let light;
-  const recoveryPrices = [];
+  const recoveredFeeds = new Set();
   if (lightMode) {
    const scopedFetch = signal => (url, options = {}) => fetchImpl(url, {...options,
     signal: options.signal ? AbortSignal.any([options.signal, signal]) : signal});
@@ -316,14 +319,25 @@ export async function runLive({env = process.env, fetchImpl = globalThis.fetch, 
      return {status: 'READY_OFFLINE', discovered: normalized.records.length, accepted: accepted.length};
     },
     checkPrice: (record, {signal}) => checkPeakPrice(record, {fetchImpl: scopedFetch(signal), signal})});
-   // A held Shopee source must still get a bounded recovery probe even when
-   // ranking puts all its products outside the first 100. Never reset on a 200 alone.
+   // Probe the product feed itself, even when Shopee is outside the first 100.
+   // A bounded page is additive; it cannot replace the complete accepted feed.
    const held = previousShield?.failedPlatforms ?? cachedInput?.peakShield?.failedPlatforms ?? [];
-   if (held.includes('shopee') && !skus.slice(0, 100).some(row => (row.platform ?? row.merchant) === 'shopee')) {
-    const probe = skus.find(row => (row.platform ?? row.merchant) === 'shopee');
-    if (probe && Date.now() < transport.deadline) {
+   if (held.includes('shopee') && Date.now() < transport.deadline) {
+    try {
      const signal = AbortSignal.timeout(Math.max(1, transport.deadline - Date.now()));
-     recoveryPrices.push(await checkPeakPrice(probe, {fetchImpl: scopedFetch(signal), signal}));
+     const lightFetch = scopedFetch(signal), endpoint = 'https://api.accesstrade.vn/v1/datafeeds?domain=shopee.vn';
+     const capture = await get(endpoint + '&limit=50&page=1', env.ACCESSTRADE_API_TOKEN, lightFetch);
+     const feed = {success: true, observed_at: capture.observed_at, data: envelope(JSON.parse(capture.text)).rows};
+     need(feed.data.length > 0 && feed.data.length <= 50, 'CLOUD_SHOPEE_RECOVERY_HELD');
+     const normalized = collectShopeeProducts(feed);
+     need(normalized.records.length > 0 && !normalized.held.length, 'CLOUD_SHOPEE_RECOVERY_HELD');
+     const records = normalized.records.map(row => ({...row, observed_at: row.observed_at ?? row.observedAt}));
+     const gates = await publicationGate({records, guard: guardFeed(records), total_rows: feed.data.length},
+      {http: redirectHttp(lightFetch)});
+     staged['peak-shopee'] = {records, links: gates.snapshotLinks};
+     recoveredFeeds.add('https://api.accesstrade.vn?domain=shopee.vn');
+     recoveredFeeds.add('https://shopee.vn'); // Upgrade legacy platform-only holds only after feed acceptance.
+    } catch { /* Keep the last accepted feed and its hold until a valid page is accepted. */
     }
    }
    await save(join(root, 'partner-cooldowns.json'), transport.cooldowns);
@@ -409,7 +423,8 @@ export async function runLive({env = process.env, fetchImpl = globalThis.fetch, 
   // Headers alone do not prove recovery: a 200 response body may still time out.
   const recovered = new Set(lightMode ? [] : transport.successes);
   if (light?.coupons?.status === 'READY_OFFLINE') recovered.add('https://api.accesstrade.vn');
-  for (const row of [...(light?.prices ?? []), ...recoveryPrices]) if (row?.source_url && row.observed_at &&
+  for (const source of recoveredFeeds) recovered.add(source);
+  for (const row of light?.prices ?? []) if (row.platform !== 'shopee' && row?.source_url && row.observed_at &&
    [null, 'OUT_OF_STOCK', 'SELLER_PRICE_MISMATCH'].includes(row.reason)) recovered.add(new URL(row.source_url).origin);
   const recovery = {...transport, successes: recovered};
   const previousFailures = previousShield?.failedPlatforms ?? cachedInput?.peakShield?.failedPlatforms ?? [];
@@ -447,10 +462,19 @@ export async function runLive({env = process.env, fetchImpl = globalThis.fetch, 
     (value.platform ?? value.merchant) === (row.platform ?? row.merchant) && value.id === row.id)).concat(fresh.records);
    merged.links.push(...fresh.links.filter(link => !merged.links.some(old => old.goPath === link.goPath)));
   }
+  if (staged['peak-shopee']) {
+   const fresh = staged['peak-shopee'];
+   merged.catalog.records = merged.catalog.records.filter(row => !fresh.records.some(value =>
+    (row.platform ?? row.merchant) === 'shopee' && String(value.id) === String(row.id))).concat(fresh.records);
+   merged.links.push(...fresh.links.filter(link => !merged.links.some(old => old.goPath === link.goPath)));
+  }
   if (light) {
-   const rejections = [...light.prices, ...recoveryPrices].filter(row => row && (['OUT_OF_STOCK', 'PRICE_MISSING_OR_INVALID', 'SELLER_PRICE_MISMATCH'].includes(row.reason) ||
+   const rejections = light.prices.filter(row => row && (['OUT_OF_STOCK', 'PRICE_MISSING_OR_INVALID', 'SELLER_PRICE_MISMATCH'].includes(row.reason) ||
     !row.reason && merged.catalog.records.some(record => record.id === row.id && (record.platform ?? record.merchant) === row.platform && (record.price_vnd ?? record.salePrice) !== row.price_vnd)));
-   merged.peakPriceRejections = [...new Map([...(merged.peakPriceRejections ?? []), ...rejections].map(row =>
+   const confirmed = light.prices.filter(row => row && !row.reason && row.observed_at && row.price_vnd > 0);
+   const previousRejections = (merged.peakPriceRejections ?? []).filter(row => !confirmed.some(value =>
+    value.platform === row.platform && String(value.id) === String(row.id)));
+   merged.peakPriceRejections = [...new Map([...previousRejections, ...rejections].map(row =>
     [JSON.stringify([row.platform, row.id]), row])).values()];
    merged.catalog.records = merged.catalog.records.filter(row => !merged.peakPriceRejections.some(value =>
     value.platform === (row.platform ?? row.merchant) && value.id === row.id));
