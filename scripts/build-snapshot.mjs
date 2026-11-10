@@ -31,6 +31,7 @@ import {runPartnerOffersJob} from './partner-offers-job.mjs';
 import {filterPartnerOffers, partnerOfferIdentity} from '../lib/partner-offer-filter.mjs';
 import {readShield, shieldInput, antiDropMerge, captureGolden, shieldStatus} from '../lib/peak-sale-shield.mjs';
 import {prepareSwipeItems, packageSwipeDecks} from '../lib/swipe-deck-packager.mjs';
+import {currentPlatformLeads} from '../lib/platform-lead-by-category.mjs';
 
 const HOUR = 3600000;
 const text = value => typeof value === 'string' && value.trim() && !/[<>]|https?:\/\/|javascript:|data:/i.test(value) ? value.trim() : null;
@@ -221,6 +222,7 @@ export function buildSnapshot(input = {}, {now = Date.now(), allowFixtures = fal
  for (const s of shelves) if (s.items.length) { s.status = 'READY'; s.emptyReason = null; }
  const snapshot = {schema: 'site-snapshot-v1', generatedAt: new Date(now).toISOString(), fixtureOnly, resolverEnabled: true, shelves,
   rolling14DayJourney: input.saleCalendar?.studio.rolling14DayJourney ?? rollingJourney([], {now})};
+ if (input.platformLeadWeek) snapshot.platform_lead_by_category = currentPlatformLeads(input.platformLeadWeek.entries, {now});
  snapshot.assistantCombos = generateAssistant({...input, links, coupons: rows(feeds.coupons),
   products: input.catalog ? selectorInput(input.catalog).records.filter(row => shelf('deals').items.some(item => item.id === platformKey(row) + ':' + row.id)) : []}, {now, fixtureOnly});
  snapshot.bestCouponByBasket = publicBasketTable(optimized, shelves);

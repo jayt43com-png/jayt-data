@@ -13,6 +13,7 @@ import {fetchVenueSources} from './venue-source-job.mjs';
 import {traceAffiliate} from './redirect-evidence.mjs';
 import {createHash} from 'node:crypto';
 import {buildSnapshot, snapshotInputs, runBuildSnapshot} from './build-snapshot.mjs';
+import {captureLeadWeek} from '../lib/platform-lead-week.mjs';
 import {normalizeDestination} from '../lib/deeplink-factory.mjs';
 import {SNAPSHOT_READ} from '../lib/snapshot-store.mjs';
 import {collectMultiCoupons, COUPON_JOBS} from './coupon-multi-job.mjs';
@@ -449,6 +450,8 @@ export async function runLive({env = process.env, fetchImpl = globalThis.fetch, 
   const history = [...catalog.priceObservations, ...await readFeedPriceHistory({now, minimumDays: 0, records: catalog.records})];
   merged.catalog = {...catalog, priceObservations: catalog.records.flatMap(record =>
    priceObservationsFor(record, {now, priceObservations: history}).filter(point => sourceTime(point.observed_at) >= now - 30 * 86400000))};
+  // The accepted D1 input is the weekly latch, also retained through cache loss.
+  merged.platformLeadWeek = captureLeadWeek(catalog.records, previousInput?.platformLeadWeek, {now});
   const input = lightMode ? merged : await prepareCopyVariants(merged, buildSnapshot(merged, {now}).copy, {rewrite, apiKey: env.GEMINI_API_KEY ?? ''});
   await runBuildSnapshot({input, now, outputFile: join(root, 'site-snapshot.json'), routesFile: join(root, 'snapshot-routes.json'), publish: query, retainInput: true, optimizedOutputFile: 'state/out/coupons-optimized.json', failedPlatforms: cloudResult.failedPlatforms,
    inputOutputFile: join(root, 'snapshot-input.json'), light: light ? {selected: light.selected, checked: light.checked, elapsedMs: light.elapsedMs,

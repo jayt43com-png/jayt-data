@@ -7,7 +7,7 @@ import {spawnSync} from 'node:child_process';
 import permissions from '../config/campaign-permissions.json' with {type: 'json'};
 import {classifyCoupon, bestCouponForBasket} from '../lib/coupon-benefits.mjs';
 import {collectMultiCoupons, runCouponMultiJob, COUPON_JOBS, PLATFORMS} from '../scripts/coupon-multi-job.mjs';
-import {collectFeedJobs, runFeedJobs} from '../scripts/feed-jobs.mjs';
+import {collectFeedJobs, runFeedJobs, JOBS} from '../scripts/feed-jobs.mjs';
 import {guardRecord} from '../lib/truth-and-affiliate-guard.mjs';
 import {couponMultiSample, sampleNow as now} from '../fixtures/coupon-multi.sample.mjs';
 
@@ -198,19 +198,23 @@ test('basket never treats coins as cash or assumes shipping, caps, shops or cust
  assert.throws(() => bestCouponForBasket({amount: -1, coupons: pool}, 'tiki'), /BASKET_INVALID/);
 });
 
-test('feed-jobs opt-in coupons populate OPC counts without altering seven existing job statuses', async () => {
+test('feed-jobs opt-in coupons populate OPC counts without altering existing job statuses', async () => {
  const result = await collectFeedJobs({coupons: couponMultiSample()}, {jobs: COUPON_JOBS, now});
- assert.equal(result.sources.length, 12);
+ assert.deepEqual(result.sources.filter(source => !source.enabled).map(source => source.job), JOBS);
+ assert.ok(result.sources.filter(source => !source.enabled).every(source => source.status === 'DISABLED'));
+ assert.deepEqual(result.sources.filter(source => source.enabled).map(source => source.platform).sort(), [...PLATFORMS].sort());
  assert.ok(result.sources.filter(source => source.platform).every(source => source.fresh_count > 0));
  assert.equal(result.coupons.platforms.length, 5);
  assert.equal(result.publication, 'HELD_FIXTURE'); assert.equal(result.writes, 0);
  assert.equal(result.honestyGate.status, 'PASS'); assert.equal(result.affiliateGate.status, 'PASS');
  const disabled = await collectFeedJobs({coupons: couponMultiSample()}, {now});
- assert.equal(disabled.coupons, null); assert.equal(disabled.sources.length, 7);
+ assert.equal(disabled.coupons, null);
+ assert.deepEqual(disabled.sources.map(source => [source.job, source.status]), JOBS.map(job => [job, 'DISABLED']));
  const missing = collectMultiCoupons({}, {now});
  assert.ok(missing.platforms.every(platform => platform.fresh_count === null && platform.status === 'MISSING_SOURCE'));
  const malformed = await collectFeedJobs({coupons: {snapshots: {}}}, {jobs: ['coupon-tiki'], now});
- assert.equal(malformed.sources.length, 8);
+ assert.deepEqual(malformed.sources.filter(source => source.enabled).map(source => [source.job, source.status]), [['coupon-tiki', 'SOURCE_ERROR']]);
+ assert.deepEqual(malformed.sources.filter(source => !source.enabled).map(source => [source.job, source.status]), JOBS.map(job => [job, 'DISABLED']));
  assert.equal(malformed.coupons.platforms.find(platform => platform.platform === 'tiki').status, 'SOURCE_ERROR');
  for (const job of COUPON_JOBS) {
   const one = await collectFeedJobs({coupons: couponMultiSample()}, {jobs: [job], now});
