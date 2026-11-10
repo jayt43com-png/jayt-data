@@ -11,7 +11,7 @@ test('V2-325: week-timeline drops expired milestones and milestones past 7 days'
   entertainment: {
    events: [
     {id: 'e1', title: 'Sự kiện quá giờ', starts_at: iso(NOW - HOUR), source_url: 'https://danang.gov.vn/e1', status: 'verified'},
-    {id: 'e2', title: 'Sự kiện đúng hạn', starts_at: iso(NOW + 2 * HOUR), source_url: 'https://danang.gov.vn/e2', status: 'verified'},
+    {id: 'e2', title: 'Sự kiện đúng hạn', starts_at: iso(NOW + 2 * HOUR), source_url: 'danang.gov.vn/e2', status: 'verified'},
     {id: 'e3', title: 'Sự kiện quá 7 ngày', starts_at: iso(NOW + 8 * DAY), source_url: 'https://danang.gov.vn/e3', status: 'verified'}
    ]
   }
@@ -19,7 +19,7 @@ test('V2-325: week-timeline drops expired milestones and milestones past 7 days'
  const timeline = buildWeekTimeline(input, {now: NOW});
  assert.equal(timeline.length, 1);
  assert.equal(timeline[0].label, 'Sự kiện đúng hạn');
- assert.equal(timeline[0].source_ref, 'https://danang.gov.vn/e2');
+ assert.equal(timeline[0].source_ref, 'danang.gov.vn/e2');
  assert.equal(timeline[0].kind, 'event');
 });
 
@@ -49,7 +49,7 @@ test('V2-325: đúng thứ tự thời gian tăng dần', () => {
   entertainment: {
    events: [
     {id: 'e1', title: 'Sự kiện trưa', starts_at: iso(NOW + 2 * HOUR), source_url: 'https://danang.gov.vn/e1', status: 'verified'},
-    {id: 'e2', title: 'Sự kiện tối', starts_at: iso(NOW + 9 * HOUR), source_url: 'https://danang.gov.vn/e2', status: 'verified'}
+    {id: 'e2', title: 'Sự kiện tối', starts_at: iso(NOW + 9 * HOUR), source_url: 'danang.gov.vn/e2', status: 'verified'}
    ],
    films: [
     {id: 'f1', movie: 'Phim Chiều', showtimes: [iso(NOW + 4 * HOUR)], source_url: 'https://cgv.vn/f1', status: 'verified'}
