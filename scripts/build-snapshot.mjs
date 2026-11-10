@@ -31,13 +31,14 @@ import {generateAssistant} from '../lib/assistant-and-combo-generator.mjs';
 import {resolverCouponAction} from '../lib/link-resolver.mjs';
 import {runPartnerOffersJob} from './partner-offers-job.mjs';
 import {filterPartnerOffers, partnerOfferIdentity} from '../lib/partner-offer-filter.mjs';
-import {readShield, shieldInput, antiDropMerge, captureGolden, shieldStatus} from '../lib/peak-sale-shield.mjs';
+import {GOLDEN_FILE, readShield, shieldInput, antiDropMerge, captureGolden, shieldStatus, peakWindow} from '../lib/peak-sale-shield.mjs';
 import {prepareSwipeItems, packageSwipeDecks} from '../lib/swipe-deck-packager.mjs';
 import {buildProductDetails} from '../lib/product-details.mjs';
 import {communityForSnapshot} from '../lib/community.mjs';
 import communityThreshold from '../config/community-threshold.json' with {type: 'json'};
 import {selectUnder50k, under50Ids, writeUnder50Report} from '../lib/under50k.mjs';
 import {cinemaFields, orderCinemaFilms} from '../lib/cinema-films.mjs';
+import {deriveMedia} from '../lib/media-derive.mjs';
 
 const HOUR = 3600000;
 const text = value => typeof value === 'string' && value.trim() && !/[<>]|https?:\/\/|javascript:|data:/i.test(value) ? value.trim() : null;
@@ -90,6 +91,7 @@ export function buildSnapshot(input = {}, {now = Date.now(), allowFixtures = fal
   emptyReason: id === 'my-cabinet' ? 'Chưa lưu mục nào; chỉ lưu mã mục từ snapshot trên thiết bị của bạn' : 'Chưa có dữ liệu nguồn còn hạn đã qua kiểm tra', items: []}));
  const shelf = id => shelves.find(s => s.id === id);
  const productSources = new Map();
+ const mediaImages = new Map();
  const add = (id, row, {reason, trusted = false, price = null, checkedAt, expiresAt, cinemaFields: filmFields = {}} = {}) => {
   const productShelf = ['deals', 'books', 'quick-picks'].includes(id);
   if (productShelf) productSources.set(String(row.platform ?? row.merchant ?? row.partner ?? id) + ':' + row.id, row);
@@ -121,6 +123,7 @@ export function buildSnapshot(input = {}, {now = Date.now(), allowFixtures = fal
   const registryValid = photo?.imageUrl === image || filmFields.poster === image || validateRegistryEntry(registered, {now}).valid;
   const target = shelf(id), itemId = String(row.platform ?? row.merchant ?? row.partner ?? id) + ':' + row.id;
   if (target.items.some(item => item.id === itemId)) return;
+  if (photo) mediaImages.set(itemId, photo);
   target.items.push({id: itemId, rank: target.items.length + 1, title, platform: text(row.platform ?? row.merchant ?? row.partner) ?? 'local',
    image: registryValid && safeImage(image) ? image : null, source: {label: sourceLabel, checkedAt: new Date(observed).toISOString(), goPath},
    expiresAt: new Date(expiry).toISOString(), reason: why, status: goPath ? 'AVAILABLE' : 'NEEDS_AFFILIATE',
@@ -247,6 +250,13 @@ export function buildSnapshot(input = {}, {now = Date.now(), allowFixtures = fal
  }
  // Quick picks reuse validated items, preserving the source order and identifiers.
  if (!shelf('quick-picks').items.length) shelf('quick-picks').items = shelf('deals').items.slice(0, 3).map(item => ({...item}));
+ // Derive every published item, including shield restorations and quick picks.
+ // Only registry images that passed the existing rights/quality gate reach media.
+ for (const s of shelves) for (const item of s.items) {
+  const kind = ['danang-places', 'danang-coffee'].includes(s.id) ? 'venue' :
+   ['books', 'danang-cinemas', 'danang-events'].includes(s.id) ? 'poster' : 'product';
+  item.media = deriveMedia({...item, kind, image: mediaImages.get(item.id)});
+ }
  for (const s of shelves) if (s.items.length) { s.status = 'READY'; s.emptyReason = null; }
  if (under50Diagnostics) under50Diagnostics.candidateIds = under50Ids(under50Candidates, shelves, 0);
  const snapshot = {schema: 'site-snapshot-v1', generatedAt: new Date(now).toISOString(), fixtureOnly, resolverEnabled: true, shelves,
@@ -326,14 +336,14 @@ export async function snapshotInputs({root = '.', feeds, now = Date.now(), toler
  }
  return input;
 }
-export async function runBuildSnapshot({input, inputFile, outputFile = 'src/site-snapshot.json', routesFile = 'src/snapshot-routes.json', now = Date.now(), allowFixtures = false, root = '.', publish, htmlFile, retainInput = false, rewrite, apiKey, optimizedOutputFile, failedPlatforms, light, inputOutputFile} = {}) {
+export async function runBuildSnapshot({input, inputFile, outputFile = 'src/site-snapshot.json', routesFile = 'src/snapshot-routes.json', now = Date.now(), allowFixtures = false, root = '.', publish, htmlFile, retainInput = false, rewrite, apiKey, optimizedOutputFile, failedPlatforms, light, inputOutputFile, retainedPlatforms = []} = {}) {
  input ??= inputFile ? await optional(inputFile) : await snapshotInputs({root});
  if (!input) throw Error('SNAPSHOT_INPUT_MISSING');
  if (!failedPlatforms) {
   const status = await readShield(resolve(root, 'state/cloud/status.json'));
   failedPlatforms = status?.checked_at && now - Date.parse(status.checked_at) >= 0 && now - Date.parse(status.checked_at) < 2 * HOUR ? status.failedPlatforms ?? [] : [];
  }
- input = shieldInput(input, await readShield(resolve(root, 'state/snapshots/golden-snapshot.json')), {now, failedPlatforms, allowFixtures});
+ input = shieldInput(input, await readShield(resolve(root, GOLDEN_FILE)), {now, failedPlatforms, allowFixtures});
  const safety = gateSafetyInput(input, {now, brandPriceReferences: input.brandPriceReferences ?? []});
  await writeSafetyAudit(safety.audit, resolve(root, 'state/out/brand-safety-audit.json'));
  input = safety.input;
@@ -386,7 +396,8 @@ export async function runBuildSnapshot({input, inputFile, outputFile = 'src/site
   await publish(SNAPSHOT_WRITE, [snapshot.generatedAt, JSON.stringify({snapshot, routes: links, resolver, ...(retainInput ? {input} : {})})]);
  }
  await captureGolden(input, snapshot, {root, now, allowFixtures, failedPlatforms});
- if (!allowFixtures || root !== '.') await shieldStatus(input, {root, now, light});
+ if (!allowFixtures || root !== '.') await shieldStatus(input, {root, now, light, retainedPlatforms: peakWindow(input.saleCalendar, {now, allowFixtures}) ? retainedPlatforms.filter(key => failedPlatforms.includes(key) && snapshot.shelves.some(shelf =>
+  (shelf.id === 'deals' || shelf.id === 'vouchers-' + key) && shelf.items.some(row => row.platform === key))) : []});
  if (inputOutputFile) {
   await mkdir(dirname(inputOutputFile), {recursive: true});
   await writeFile(inputOutputFile + '.tmp', JSON.stringify(input, null, 1) + '\n');

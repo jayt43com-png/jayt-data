@@ -111,7 +111,7 @@ export function isBook(category, approved = []) {
  return approved.includes(category) || category.replace(/&gt;/g, '>').split(/[>|/]/).some(part => /^(?:sách(?:\s|$)|books?$)/iu.test(part.trim()));
 }
 
-export async function collectFeed(stream, {spids, lastModified, previousRows = INITIAL_ROWS, bookCategories = [], now = Date.now}) {
+export async function collectFeed(stream, {spids, lastModified, previousRows = INITIAL_ROWS, bookCategories = [], peakLight = false, now = Date.now}) {
  const observed = Date.parse(lastModified), started = now();
  need(Number.isFinite(observed) && observed <= started, 'FEED_CLOCK_INVALID');
  need(started - observed < MAX_AGE_MS, 'FEED_STALE');
@@ -139,7 +139,7 @@ export async function collectFeed(stream, {spids, lastModified, previousRows = I
   if (wanted.has(item.spid)) {
    need(!jayt.has(item.spid), 'FEED_DUPLICATE_SPID');
    jayt.set(item.spid, item);
-  } else if ((isBook(row[7], bookCategories) && BigInt(item.price_vnd) * 100n <= BigInt(item.listing_price_vnd) * 80n) ||
+  } else if ((!peakLight && isBook(row[7], bookCategories) && BigInt(item.price_vnd) * 100n <= BigInt(item.listing_price_vnd) * 80n) ||
     item.price_vnd < 50000 && smallDealCategory(row[7])) {
    if (books.has(item.spid)) need(JSON.stringify(books.get(item.spid)) === JSON.stringify(item), 'FEED_DUPLICATE_SPID');
    else if (books.size < MAX_SELECTED - spids.length) books.set(item.spid, item);
@@ -231,7 +231,7 @@ export async function runFeedJob(options, {fetchImpl = (...args) => globalThis.f
    lastModified = response.headers.get('last-modified');
   }
   // Offline dry-run never instantiates the D1 client or needs a credential.
-  const feed = await collectFeed(stream, {spids, lastModified, bookCategories, previousRows:options.execute ? 1 : options.previousRows ?? INITIAL_ROWS, now});
+  const feed = await collectFeed(stream, {spids, lastModified, bookCategories, peakLight: options.peakLight, previousRows:options.execute ? 1 : options.previousRows ?? INITIAL_ROWS, now});
   // Private price observations have no buy action; the public offer layer owns tracking.
   // Validate any supplied links without requiring them in the source price CSV.
   const links = options.affiliateLinksFile ? JSON.parse(await readFile(options.affiliateLinksFile, 'utf8')) : options.affiliateLinks || {};

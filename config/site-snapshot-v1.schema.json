@@ -127,12 +127,36 @@
    "required": ["label", "checkedAt", "goPath"],
    "properties": {"label": {"$ref": "#/$defs/text"}, "checkedAt": {"type": "string", "format": "date-time"}, "goPath": {"$ref": "#/$defs/goPath"}}
   },
+  "media": {
+   "type": "object", "additionalProperties": false,
+   "required": ["ratio", "width", "height", "fit", "padding", "src", "srcset", "sizes", "placeholderColor", "focal", "fallback"],
+   "properties": {
+    "ratio": {"enum": ["1:1", "3:2", "2:3", "3:1"]},
+    "width": {"type": "integer", "enum": [480, 720, 360, 96]},
+    "height": {"type": "integer", "enum": [480, 540, 32]},
+    "fit": {"enum": ["contain", "cover"]}, "padding": {"enum": [0, 0.08]},
+    "background": {"const": "#FFFFFF"},
+    "src": {"anyOf": [{"type": "null"}, {"type": "string", "minLength": 1, "pattern": "^(?:/(?!/)|https://)"}]},
+    "srcset": {"type": "string"}, "sizes": {"type": "string", "minLength": 1},
+    "placeholderColor": {"type": "string", "pattern": "^#[0-9a-fA-F]{6}$"},
+    "focal": {"type": "object", "additionalProperties": false, "required": ["x", "y"], "properties": {
+     "x": {"type": "number", "minimum": 0, "maximum": 1}, "y": {"type": "number", "minimum": 0, "maximum": 1}
+    }},
+    "fallback": {"type": "object", "additionalProperties": false,
+     "required": ["type", "text", "background", "color", "platform", "excludeFromImageRow", "active"], "properties": {
+      "type": {"enum": ["initial", "text"]}, "text": {"$ref": "#/$defs/text"},
+      "background": {"type": "string", "pattern": "^#[0-9a-fA-F]{6}$"}, "color": {"type": "string", "pattern": "^#[0-9a-fA-F]{6}$"},
+      "platform": {"$ref": "#/$defs/text"}, "excludeFromImageRow": {"type": "boolean"}, "active": {"type": "boolean"}
+     }}
+   }
+  },
   "item": {
    "type": "object", "additionalProperties": false,
    "required": ["id", "rank", "title", "platform", "image", "source", "expiresAt", "reason", "status", "statusReason", "goPath", "priceVnd", "terms", "code"],
    "properties": {
     "id": {"$ref": "#/$defs/text"}, "rank": {"type": "number", "minimum": 1},
     "title": {"$ref": "#/$defs/text"}, "platform": {"$ref": "#/$defs/text"},
+    "media": {"$ref": "#/$defs/media"},
     "image": {"anyOf": [{"type": "null"}, {"type": "string", "pattern": "^(?:/(?!/)[A-Za-z0-9_./-]+|https://[^\\s<>\"'\\\\]+)$"}]},
     "source": {"$ref": "#/$defs/source"}, "expiresAt": {"type": "string", "format": "date-time"},
     "reason": {"$ref": "#/$defs/text"}, "status": {"enum": ["AVAILABLE", "NEEDS_AFFILIATE"]},
