@@ -193,6 +193,70 @@ test('buildSnapshot integration: 7 items have no band; 8 items have band and val
  }
 });
 
+for (const {name, prices, expected} of [
+ {name: 'equal quartiles', prices: Array(8).fill(70000)},
+ {name: 'different extremes but equal quartiles', prices: [50000, ...Array(6).fill(70000), 100000]},
+ {name: 'seven observations', prices: [50000, 60000, 60000, 70000, 80000, 90000, 90000]},
+ {name: 'one dong between quartiles', prices: [59999, 60000, 60000, 60000, 60001, 60001, 60001, 60002], expected: {min: 60000, max: 60001}}
+]) {
+ test(`category band snapshot: ${name} -> ${expected ? 'exact band' : 'fields absent'}`, async () => {
+  const input = await snapshotSample();
+  const platforms = ['shopee', 'tiktokshop', 'lazada', 'tiki'];
+  input.catalog.records = prices.map((price, index) => {
+   const seed = input.catalog.records.find(row => row.platform === platforms[index % platforms.length]);
+   const observedAt = new Date(now - 3600000).toISOString();
+   return {
+    ...structuredClone(seed),
+    id: `TESTONLY-band-${index}`,
+    category_id: 'v2-376-cable',
+    observed_at: observedAt,
+    observedAt,
+    observedPrice: price,
+    salePrice: price,
+    listingPrice: price * 2,
+    discountEvidence: {
+     basis: 'SAME_LISTING_SAME_OBSERVATION', sourceKind: 'TEST_API',
+     sourceUrl: seed.product_url || seed.priceSource?.source_url,
+     observedAt, observedPrice: price, listingPrice: price * 2
+    },
+    fixtureOnly: true
+   };
+  });
+  const snapshot = buildSnapshot(input, {now, allowFixtures: true});
+  const validation = validateSnapshot(snapshot, schema, {now, links: input.links, allowFixtures: true});
+  assert.equal(validation.status, 'PASS', validation.errors?.join(','));
+  const items = snapshot.shelves.flatMap(shelf => shelf.items).filter(item => item.id.includes('TESTONLY-band-'));
+  assert.ok(items.length > 0, 'must exercise selected snapshot items');
+  for (const item of items) {
+   if (expected) {
+    assert.deepEqual(item.category_price_band, {...expected, n: 8, as_of: new Date(now).toISOString()});
+    assert.equal(item.price_position, pricePosition(item.priceVnd, item.category_price_band));
+   } else {
+    assert.equal(Object.hasOwn(item, 'category_price_band'), false);
+    assert.equal(Object.hasOwn(item, 'price_position'), false);
+   }
+  }
+ });
+}
+
+test('category band attachment: 200 invalid bands -> stale fields removed and valid neighbor retained', () => {
+ const valid = {min: 60000, max: 90000, n: 8, as_of: new Date(now).toISOString()};
+ const bands = new Map([['valid', valid]]);
+ const items = Array.from({length: 200}, (_, index) => {
+  const category_id = `invalid-${index}`;
+  bands.set(category_id, {...valid, min: index % 2 ? 90001 : 90000});
+  return {id: category_id, category_id, priceVnd: 70000, category_price_band: valid, price_position: 'vừa'};
+ });
+ items.push({id: 'valid', category_id: 'valid', priceVnd: 70000});
+ const output = attachCategoryPriceBands([{items}], bands, {now})[0].items;
+ for (const item of output.filter(item => item.id !== 'valid')) {
+  assert.equal(Object.hasOwn(item, 'category_price_band'), false);
+  assert.equal(Object.hasOwn(item, 'price_position'), false);
+ }
+ assert.deepEqual(output.find(item => item.id === 'valid').category_price_band, valid);
+ assert.equal(output.find(item => item.id === 'valid').price_position, 'vừa');
+});
+
 test('validateSnapshot rejects mutated category_price_band or price_position', async () => {
  const input = await snapshotSample();
  const makeDeal = (id, cat, price, platform, index) => {
