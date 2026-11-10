@@ -18,6 +18,28 @@ globalThis.fetch = () => { throw Error('NETWORK_FORBIDDEN'); };
 const banned374 = ['đối tác', 'nhà tài trợ', 'niêm yết nguồn', 'tiền hàng', 'phân loại', 'cập nhật', 'dữ liệu',
  'hệ thống', 'snapshot', 'kiểm toán', 'chưa xác định', 'chưa thể', 'sốc', 'hot', 'siêu', 'khủng', 'đừng bỏ lỡ', 'cơ hội cuối', 'nhé', 'ạ', 'nha'];
 const fold374 = text => text.normalize('NFD').replace(/\p{M}/gu, '').replace(/đ/gu, 'd');
+
+test('original evidence copy: prices supplied -> exact text passes copy gate', () => {
+ const label = renderCopy('evidence:original', 0, {price: '60.000đ', original: '90.000đ'});
+ assert.equal(label, 'Giá 60.000đ, so với giá niêm yết 90.000đ.');
+ assert.equal(copyGate(label), true);
+});
+
+test('original evidence copy: missing listing price -> no rendered claim', () => {
+ assert.equal(renderCopy('evidence:original', 0, {price: '60.000đ'}), null);
+});
+
+test('original evidence copy: one dong -> factual text passes copy gate', () => {
+ const label = renderCopy('evidence:original', 0, {price: '1đ', original: '2đ'});
+ assert.equal(label, 'Giá 1đ, so với giá niêm yết 2đ.');
+ assert.equal(copyGate(label), true);
+});
+
+test('original evidence copy: many forbidden values -> valid neighbor still passes', () => {
+ const labels = [...Array(200).fill('niêm yết nguồn'), '60.000đ'].map(price =>
+  renderCopy('evidence:original', 0, {price, original: '90.000đ'}));
+ assert.deepEqual(labels.filter(label => copyGate(label)), ['Giá 60.000đ, so với giá niêm yết 90.000đ.']);
+});
 test('copyGate v2: đủ bằng chứng và nguyên từ -> kết quả đúng', () => {
  assert.equal(copyGate('Rẻ nhất trong 2 sàn', {price_by_platform: {shopee: 100000, tiki: 120000}}), true);
  for (const text of ['Chọn đáng tiền', 'Món đáng chọn', 'Photoshop', 'Nhẹ nhàng', 'Nhà sách', 'Chọn khác']) assert.equal(copyGate(text), true, text);
