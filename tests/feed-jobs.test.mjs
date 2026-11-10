@@ -47,6 +47,32 @@ test('dry-run creates correct records, seven job statuses and four truthful buck
  assert.deepEqual(result.schedule.hours, [0, 4, 8, 12, 16, 20]);
 });
 
+test('partner job opt-in: selected extra partner without source -> explicit missing source', async () => {
+ const result = await collectFeedJobs({}, {jobs: ['partner-offers-gogi'], now});
+ assert.deepEqual(result.sources.filter(row => row.enabled).map(row => [row.job, row.status, row.fresh_count]),
+  [['partner-offers-gogi', 'MISSING_SOURCE', null]]);
+ assert.ok(JOBS.every(job => result.sources.some(row => row.job === job && row.status === 'DISABLED')));
+});
+
+test('partner job opt-in: unknown partner -> rejected', async () => {
+ await assert.rejects(collectFeedJobs({}, {jobs: ['partner-offers-unknown'], now}), /FEED_JOBS_ARGUMENT_INVALID/);
+});
+
+test('partner job opt-in: duplicate selection -> one status per job', async () => {
+ const result = await collectFeedJobs({}, {jobs: ['partner-offers-agoda', 'partner-offers-agoda'], now});
+ assert.deepEqual(result.sources.filter(row => row.enabled).map(row => row.job), ['partner-offers-agoda']);
+ assert.equal(new Set(result.sources.map(row => row.job)).size, result.sources.length);
+});
+
+test('partner job opt-in: all extra sources missing -> every selected job retained and held', async () => {
+ const jobs = ['gogi', 'kichi', 'manwah', 'poseidon', 'isushi', 'sumo', 'goldengate', 'starbucks', 'everyhalf', 'agoda'].map(key => 'partner-offers-' + key);
+ const result = await collectFeedJobs({}, {jobs, now});
+ assert.deepEqual(result.sources.filter(row => row.enabled).map(row => row.job).sort(), [...jobs].sort());
+ assert.ok(result.sources.filter(row => row.enabled).every(row => row.status === 'MISSING_SOURCE' && row.fresh_count === null));
+ assert.deepEqual(result.partnerRecords, []);
+ assert.equal(result.writes, 0);
+});
+
 test('honesty-gate: expired end_time removed individually, 72-hour book boundary, cleanup even with jobs disabled', async () => {
  const bundle = input();
  const row = bundle.partnerOffers.responses[PARTNER_OFFERS_ENDPOINT].body.data[1];

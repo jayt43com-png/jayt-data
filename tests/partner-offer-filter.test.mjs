@@ -2,6 +2,7 @@ import assert from 'node:assert/strict';
 import {test} from 'node:test';
 import {readFile, mkdtemp, rm} from 'node:fs/promises';
 import {filterPartnerOffers, partnerOfferIdentity} from '../lib/partner-offer-filter.mjs';
+import {semanticDuplicate} from '../lib/catalog-hygiene-and-diversity.mjs';
 import {brandLogoManifest, BRANDS_24} from '../scripts/brand-logos-24.mjs';
 import {buildSnapshot, snapshotInputs} from '../scripts/build-snapshot.mjs';
 import {partnerMarketplaceSample, now} from '../fixtures/partner-marketplace.sample.mjs';
@@ -63,7 +64,15 @@ test('snapshot projects approved offers into existing shelves; source and buy pa
   assert.ok(snapshot.shelves.find(row => row.id === shelf).items.length, shelf);
  }
  const offerIds = new Set(items.filter(item => item.goPath).map(item => item.id));
- assert.equal(offerIds.size, 75);
+ const approved = run().records;
+ // Catalog hygiene merges equivalent books/travel offers across marketplaces.
+ // Every approved offer must still have a representative in its intended shelf.
+ assert.ok([...offerIds].every(id => approved.some(row => row.platform + ':' + row.id === id)));
+ for (const row of approved) {
+  const projected = snapshot.shelves.find(shelf => shelf.id === row.shelf).items;
+  assert.ok(projected.some(item => item.goPath && (item.id === row.platform + ':' + row.id ||
+   !row.shelf.startsWith('danang-') && semanticDuplicate(row, item))), row.platform + ':' + row.id);
+ }
  assert.ok(items.every(item => !item.goPath || item.source.goPath === item.goPath && /^\/go\/snapshot-/.test(item.goPath)));
  assert.ok(!JSON.stringify(snapshot).includes('go.isclix.com'));
  assert.ok(items.every(item => !JSON.stringify(item.source).includes('https://')));
