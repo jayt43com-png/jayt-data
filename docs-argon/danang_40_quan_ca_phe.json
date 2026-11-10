@@ -1,0 +1,599 @@
+[
+  {
+    "id": "dn-cf-01",
+    "name": "The Coffee House - Nguyễn Văn Linh",
+    "district": "Hải Châu",
+    "address_approx": "Số 80 Nguyễn Văn Linh, Phường Nam Dương",
+    "price_range_per_cup": "39.000đ - 65.000đ",
+    "attributes": [
+      "o_cam",
+      "wifi_manh",
+      "may_lanh",
+      "yen_tinh"
+    ],
+    "target_persona": "dan_van_phong_lam_viec, sinh_vien_hoc_bai",
+    "can_xac_minh": true
+  },
+  {
+    "id": "dn-cf-02",
+    "name": "Highlands Coffee - Bạch Đằng",
+    "district": "Hải Châu",
+    "address_approx": "Số 74 Bạch Đằng, Phường Hải Châu 1",
+    "price_range_per_cup": "29.000đ - 65.000đ",
+    "attributes": [
+      "may_lanh",
+      "wifi_manh",
+      "view_dep",
+      "o_cam"
+    ],
+    "target_persona": "dan_van_phong_tiep_khach, dan_van_phong_lam_viec",
+    "can_xac_minh": true
+  },
+  {
+    "id": "dn-cf-03",
+    "name": "Phê La - Nguyễn Văn Linh",
+    "district": "Hải Châu",
+    "address_approx": "Số 35-41 Nguyễn Văn Linh, Phường Bình Hiên",
+    "price_range_per_cup": "45.000đ - 65.000đ",
+    "attributes": [
+      "may_lanh",
+      "wifi_manh",
+      "view_dep",
+      "o_cam"
+    ],
+    "target_persona": "sinh_vien_hoc_bai, dan_van_phong_tiep_khach",
+    "can_xac_minh": true
+  },
+  {
+    "id": "dn-cf-04",
+    "name": "43 Factory Coffee Roaster",
+    "district": "Sơn Trà",
+    "address_approx": "Lô 422 Ngô Thì Sĩ, Phường Mỹ An",
+    "price_range_per_cup": "60.000đ - 120.000đ",
+    "attributes": [
+      "may_lanh",
+      "wifi_manh",
+      "yen_tinh",
+      "view_dep",
+      "o_cam"
+    ],
+    "target_persona": "dan_van_phong_tiep_khach, dan_van_phong_lam_viec",
+    "can_xac_minh": true
+  },
+  {
+    "id": "dn-cf-05",
+    "name": "The Local Beans - Trần Hưng Đạo",
+    "district": "Sơn Trà",
+    "address_approx": "Số 84 Trần Hưng Đạo, Phường An Hải Tây",
+    "price_range_per_cup": "30.000đ - 55.000đ",
+    "attributes": [
+      "o_cam",
+      "wifi_manh",
+      "may_lanh",
+      "yen_tinh"
+    ],
+    "target_persona": "sinh_vien_hoc_bai, dan_van_phong_lam_viec",
+    "can_xac_minh": true
+  },
+  {
+    "id": "dn-cf-06",
+    "name": "Reply 1988 Cafe",
+    "district": "Hải Châu",
+    "address_approx": "Số 20 Lê Hồng Phong, Phường Phước Ninh",
+    "price_range_per_cup": "35.000đ - 55.000đ",
+    "attributes": [
+      "may_lanh",
+      "wifi_manh",
+      "view_dep",
+      "o_cam"
+    ],
+    "target_persona": "sinh_vien_hoc_bai, dan_van_phong_lam_viec",
+    "can_xac_minh": true
+  },
+  {
+    "id": "dn-cf-07",
+    "name": "Wonderlust Danang",
+    "district": "Hải Châu",
+    "address_approx": "Số 96 Trần Phú, Phường Hải Châu 1",
+    "price_range_per_cup": "35.000đ - 60.000đ",
+    "attributes": [
+      "may_lanh",
+      "wifi_manh",
+      "view_dep",
+      "o_cam"
+    ],
+    "target_persona": "sinh_vien_hoc_bai, dan_van_phong_tiep_khach",
+    "can_xac_minh": true
+  },
+  {
+    "id": "dn-cf-08",
+    "name": "Trình Cà Phê - Nguyễn Tri Phương",
+    "district": "Thanh Khê",
+    "address_approx": "Số 22/4 Nguyễn Tri Phương, Phường Chính Gián",
+    "price_range_per_cup": "22.000đ - 45.000đ",
+    "attributes": [
+      "o_cam",
+      "wifi_manh",
+      "yen_tinh",
+      "may_lanh"
+    ],
+    "target_persona": "sinh_vien_hoc_bai, dan_van_phong_lam_viec",
+    "can_xac_minh": true
+  },
+  {
+    "id": "dn-cf-09",
+    "name": "Trình Cà Phê - Lê Đình Dương",
+    "district": "Hải Châu",
+    "address_approx": "Số 34/4 Lê Đình Dương, Phường Phước Ninh",
+    "price_range_per_cup": "22.000đ - 45.000đ",
+    "attributes": [
+      "o_cam",
+      "wifi_manh",
+      "yen_tinh",
+      "view_dep"
+    ],
+    "target_persona": "sinh_vien_hoc_bai, dan_van_phong_lam_viec",
+    "can_xac_minh": true
+  },
+  {
+    "id": "dn-cf-10",
+    "name": "Ikigai Garden Coffee",
+    "district": "Hải Châu",
+    "address_approx": "Số 60 Nguyễn Chí Thanh, Phường Hải Châu 1",
+    "price_range_per_cup": "28.000đ - 48.000đ",
+    "attributes": [
+      "yen_tinh",
+      "view_dep",
+      "wifi_manh",
+      "o_cam"
+    ],
+    "target_persona": "sinh_vien_hoc_bai, dan_van_phong_lam_viec",
+    "can_xac_minh": true
+  },
+  {
+    "id": "dn-cf-11",
+    "name": "Lu Coffee",
+    "district": "Hải Châu",
+    "address_approx": "Số 79 Hoàng Văn Thụ, Phường Phước Ninh",
+    "price_range_per_cup": "28.000đ - 50.000đ",
+    "attributes": [
+      "o_cam",
+      "wifi_manh",
+      "may_lanh",
+      "yen_tinh"
+    ],
+    "target_persona": "sinh_vien_hoc_bai, dan_van_phong_lam_viec",
+    "can_xac_minh": true
+  },
+  {
+    "id": "dn-cf-12",
+    "name": "Gé Cafe",
+    "district": "Hải Châu",
+    "address_approx": "Số 24 Lê Hồng Phong, Phường Phước Ninh",
+    "price_range_per_cup": "30.000đ - 55.000đ",
+    "attributes": [
+      "may_lanh",
+      "wifi_manh",
+      "o_cam",
+      "mo_khuya"
+    ],
+    "target_persona": "sinh_vien_hoc_bai, dan_van_phong_lam_viec",
+    "can_xac_minh": true
+  },
+  {
+    "id": "dn-cf-13",
+    "name": "Nối Cafe",
+    "district": "Hải Châu",
+    "address_approx": "K113/18 Nguyễn Chí Thanh, Phường Hải Châu 1",
+    "price_range_per_cup": "20.000đ - 40.000đ",
+    "attributes": [
+      "yen_tinh",
+      "wifi_manh",
+      "view_dep",
+      "o_cam"
+    ],
+    "target_persona": "sinh_vien_hoc_bai, dan_van_phong_lam_viec",
+    "can_xac_minh": true
+  },
+  {
+    "id": "dn-cf-14",
+    "name": "Nam House Cafe",
+    "district": "Hải Châu",
+    "address_approx": "Số 15/1 Lê Hồng Phong, Phường Phước Ninh",
+    "price_range_per_cup": "22.000đ - 42.000đ",
+    "attributes": [
+      "yen_tinh",
+      "wifi_manh",
+      "view_dep",
+      "o_cam"
+    ],
+    "target_persona": "sinh_vien_hoc_bai, dan_van_phong_lam_viec",
+    "can_xac_minh": true
+  },
+  {
+    "id": "dn-cf-15",
+    "name": "Boulevard Gelato & Coffee",
+    "district": "Hải Châu",
+    "address_approx": "Số 77 Trần Phú, Phường Hải Châu 1",
+    "price_range_per_cup": "35.000đ - 65.000đ",
+    "attributes": [
+      "may_lanh",
+      "wifi_manh",
+      "view_dep",
+      "o_cam"
+    ],
+    "target_persona": "dan_van_phong_tiep_khach, sinh_vien_hoc_bai",
+    "can_xac_minh": true
+  },
+  {
+    "id": "dn-cf-16",
+    "name": "Danang Souvenirs & Cafe",
+    "district": "Hải Châu",
+    "address_approx": "Số 34 Bạch Đằng, Phường Thạch Thang",
+    "price_range_per_cup": "35.000đ - 65.000đ",
+    "attributes": [
+      "may_lanh",
+      "wifi_manh",
+      "view_dep",
+      "o_cam"
+    ],
+    "target_persona": "dan_van_phong_tiep_khach, dan_van_phong_lam_viec",
+    "can_xac_minh": true
+  },
+  {
+    "id": "dn-cf-17",
+    "name": "Bread & Salt Cafe",
+    "district": "Hải Châu",
+    "address_approx": "Số 84 Trần Quốc Toản, Phường Hải Châu 1",
+    "price_range_per_cup": "30.000đ - 55.000đ",
+    "attributes": [
+      "may_lanh",
+      "wifi_manh",
+      "yen_tinh",
+      "o_cam"
+    ],
+    "target_persona": "dan_van_phong_lam_viec, sinh_vien_hoc_bai",
+    "can_xac_minh": true
+  },
+  {
+    "id": "dn-cf-18",
+    "name": "Đen Đá Coffee & Dessert - Hải Châu",
+    "district": "Hải Châu",
+    "address_approx": "Số 6 Trần Quốc Toản, Phường Hải Châu 1",
+    "price_range_per_cup": "28.000đ - 52.000đ",
+    "attributes": [
+      "may_lanh",
+      "wifi_manh",
+      "o_cam",
+      "mo_khuya"
+    ],
+    "target_persona": "sinh_vien_hoc_bai, dan_van_phong_lam_viec",
+    "can_xac_minh": true
+  },
+  {
+    "id": "dn-cf-19",
+    "name": "Goblin Coffee & Dessert",
+    "district": "Hải Châu",
+    "address_approx": "Số 18–20 Lê Hồng Phong, Phường Phước Ninh",
+    "price_range_per_cup": "35.000đ - 60.000đ",
+    "attributes": [
+      "may_lanh",
+      "wifi_manh",
+      "view_dep",
+      "o_cam"
+    ],
+    "target_persona": "sinh_vien_hoc_bai, dan_van_phong_lam_viec",
+    "can_xac_minh": true
+  },
+  {
+    "id": "dn-cf-20",
+    "name": "BonPas Bakery & Coffee - Lê Duẩn",
+    "district": "Hải Châu",
+    "address_approx": "Số 112 Lê Duẩn, Phường Thạch Thang",
+    "price_range_per_cup": "28.000đ - 55.000đ",
+    "attributes": [
+      "may_lanh",
+      "wifi_manh",
+      "o_cam",
+      "yen_tinh"
+    ],
+    "target_persona": "dan_van_phong_lam_viec, sinh_vien_hoc_bai",
+    "can_xac_minh": true
+  },
+  {
+    "id": "dn-cf-21",
+    "name": "Mor Coffee",
+    "district": "Hải Châu",
+    "address_approx": "Kiệt 42 Nguyễn Thành Hãn, Phường Hòa Thuận Nam",
+    "price_range_per_cup": "25.000đ - 45.000đ",
+    "attributes": [
+      "yen_tinh",
+      "wifi_manh",
+      "o_cam",
+      "may_lanh"
+    ],
+    "target_persona": "sinh_vien_hoc_bai, dan_van_phong_lam_viec",
+    "can_xac_minh": true
+  },
+  {
+    "id": "dn-cf-22",
+    "name": "The Coffee House - Điện Biên Phủ",
+    "district": "Thanh Khê",
+    "address_approx": "Số 461 Điện Biên Phủ, Phường Thanh Khê Đông",
+    "price_range_per_cup": "39.000đ - 65.000đ",
+    "attributes": [
+      "o_cam",
+      "wifi_manh",
+      "may_lanh",
+      "yen_tinh"
+    ],
+    "target_persona": "dan_van_phong_lam_viec, sinh_vien_hoc_bai",
+    "can_xac_minh": true
+  },
+  {
+    "id": "dn-cf-23",
+    "name": "Highlands Coffee - Điện Biên Phủ",
+    "district": "Thanh Khê",
+    "address_approx": "Số 239 Điện Biên Phủ, Phường Chính Gián",
+    "price_range_per_cup": "29.000đ - 65.000đ",
+    "attributes": [
+      "may_lanh",
+      "wifi_manh",
+      "o_cam",
+      "view_dep"
+    ],
+    "target_persona": "dan_van_phong_tiep_khach, dan_van_phong_lam_viec",
+    "can_xac_minh": true
+  },
+  {
+    "id": "dn-cf-24",
+    "name": "Sencha Tea & Coffee - Hà Huy Tập",
+    "district": "Thanh Khê",
+    "address_approx": "Số 63 Hà Huy Tập, Phường Chính Gián",
+    "price_range_per_cup": "25.000đ - 45.000đ",
+    "attributes": [
+      "may_lanh",
+      "wifi_manh",
+      "o_cam",
+      "yen_tinh"
+    ],
+    "target_persona": "sinh_vien_hoc_bai, dan_van_phong_lam_viec",
+    "can_xac_minh": true
+  },
+  {
+    "id": "dn-cf-25",
+    "name": "Hub Cafe - Huỳnh Thúc Kháng",
+    "district": "Hải Châu",
+    "address_approx": "Số 72 Huỳnh Thúc Kháng, Phường Nam Dương",
+    "price_range_per_cup": "25.000đ - 45.000đ",
+    "attributes": [
+      "o_cam",
+      "wifi_manh",
+      "may_lanh",
+      "yen_tinh"
+    ],
+    "target_persona": "sinh_vien_hoc_bai, dan_van_phong_lam_viec",
+    "can_xac_minh": true
+  },
+  {
+    "id": "dn-cf-26",
+    "name": "Golem Coffee",
+    "district": "Hải Châu",
+    "address_approx": "Số 27 Trần Quốc Toản, Phường Hải Châu 1",
+    "price_range_per_cup": "28.000đ - 50.000đ",
+    "attributes": [
+      "yen_tinh",
+      "view_dep",
+      "wifi_manh",
+      "o_cam"
+    ],
+    "target_persona": "sinh_vien_hoc_bai, dan_van_phong_lam_viec",
+    "can_xac_minh": true
+  },
+  {
+    "id": "dn-cf-27",
+    "name": "Cà phê Long - Lê Duẩn",
+    "district": "Hải Châu",
+    "address_approx": "Số 123 Lê Duẩn, Phường Hải Châu 2",
+    "price_range_per_cup": "18.000đ - 35.000đ",
+    "attributes": [
+      "wifi_manh",
+      "o_cam",
+      "yen_tinh"
+    ],
+    "target_persona": "dan_van_phong_lam_viec, sinh_vien_hoc_bai",
+    "can_xac_minh": true
+  },
+  {
+    "id": "dn-cf-28",
+    "name": "Milano Coffee - Nguyễn Tri Phương",
+    "district": "Thanh Khê",
+    "address_approx": "Số 182 Nguyễn Tri Phương, Phường Thạc Gián",
+    "price_range_per_cup": "18.000đ - 32.000đ",
+    "attributes": [
+      "o_cam",
+      "wifi_manh",
+      "may_lanh"
+    ],
+    "target_persona": "sinh_vien_hoc_bai, dan_van_phong_lam_viec",
+    "can_xac_minh": true
+  },
+  {
+    "id": "dn-cf-29",
+    "name": "Zone Cafe - Dũng Sĩ Thanh Khê",
+    "district": "Thanh Khê",
+    "address_approx": "Số 28 Dũng Sĩ Thanh Khê, Phường Thanh Khê Tây",
+    "price_range_per_cup": "20.000đ - 40.000đ",
+    "attributes": [
+      "o_cam",
+      "wifi_manh",
+      "may_lanh",
+      "yen_tinh"
+    ],
+    "target_persona": "sinh_vien_hoc_bai, dan_van_phong_lam_viec",
+    "can_xac_minh": true
+  },
+  {
+    "id": "dn-cf-30",
+    "name": "Dreamer Coffee",
+    "district": "Sơn Trà",
+    "address_approx": "Số 230 Nguyễn Công Trứ, Phường An Hải Bắc",
+    "price_range_per_cup": "32.000đ - 55.000đ",
+    "attributes": [
+      "view_dep",
+      "yen_tinh",
+      "wifi_manh",
+      "o_cam"
+    ],
+    "target_persona": "sinh_vien_hoc_bai, dan_van_phong_lam_viec",
+    "can_xac_minh": true
+  },
+  {
+    "id": "dn-cf-31",
+    "name": "P Coffee",
+    "district": "Sơn Trà",
+    "address_approx": "Số 53–55 Nguyễn Văn Thoại, Phường An Hải Đông",
+    "price_range_per_cup": "35.000đ - 65.000đ",
+    "attributes": [
+      "may_lanh",
+      "wifi_manh",
+      "view_dep",
+      "o_cam"
+    ],
+    "target_persona": "dan_van_phong_tiep_khach, sinh_vien_hoc_bai",
+    "can_xac_minh": true
+  },
+  {
+    "id": "dn-cf-32",
+    "name": "Dng.coffee",
+    "district": "Sơn Trà",
+    "address_approx": "Số 05 Lê Hữu Trác, Phường An Hải Đông",
+    "price_range_per_cup": "30.000đ - 50.000đ",
+    "attributes": [
+      "may_lanh",
+      "wifi_manh",
+      "yen_tinh",
+      "o_cam"
+    ],
+    "target_persona": "sinh_vien_hoc_bai, dan_van_phong_lam_viec",
+    "can_xac_minh": true
+  },
+  {
+    "id": "dn-cf-33",
+    "name": "Son Tra Marina",
+    "district": "Sơn Trà",
+    "address_approx": "Đường Hồ Xanh, Bán đảo Sơn Trà, Phường Thọ Quang",
+    "price_range_per_cup": "45.000đ - 85.000đ",
+    "attributes": [
+      "view_dep",
+      "wifi_manh",
+      "o_cam"
+    ],
+    "target_persona": "dan_van_phong_tiep_khach",
+    "can_xac_minh": true
+  },
+  {
+    "id": "dn-cf-34",
+    "name": "Kafe House - Ngô Quyền",
+    "district": "Sơn Trà",
+    "address_approx": "Số 328 Ngô Quyền, Phường Mân Thái",
+    "price_range_per_cup": "25.000đ - 45.000đ",
+    "attributes": [
+      "may_lanh",
+      "wifi_manh",
+      "o_cam",
+      "yen_tinh"
+    ],
+    "target_persona": "sinh_vien_hoc_bai, dan_van_phong_lam_viec",
+    "can_xac_minh": true
+  },
+  {
+    "id": "dn-cf-35",
+    "name": "Trình Cà Phê - Châu Thị Vĩnh Tế",
+    "district": "Ngũ Hành Sơn",
+    "address_approx": "Số 25 Châu Thị Vĩnh Tế, Phường Mỹ An",
+    "price_range_per_cup": "22.000đ - 45.000đ",
+    "attributes": [
+      "o_cam",
+      "wifi_manh",
+      "may_lanh",
+      "yen_tinh"
+    ],
+    "target_persona": "sinh_vien_hoc_bai, dan_van_phong_lam_viec",
+    "can_xac_minh": true
+  },
+  {
+    "id": "dn-cf-36",
+    "name": "The Alley Tea & Coffee - Ngũ Hành Sơn",
+    "district": "Ngũ Hành Sơn",
+    "address_approx": "Số 298 Ngũ Hành Sơn, Phường Mỹ An",
+    "price_range_per_cup": "35.000đ - 65.000đ",
+    "attributes": [
+      "may_lanh",
+      "wifi_manh",
+      "o_cam"
+    ],
+    "target_persona": "sinh_vien_hoc_bai, dan_van_phong_lam_viec",
+    "can_xac_minh": true
+  },
+  {
+    "id": "dn-cf-37",
+    "name": "Rooftop Coffee - An Thượng",
+    "district": "Ngũ Hành Sơn",
+    "address_approx": "Số 12 An Thượng 2, Phường Mỹ An",
+    "price_range_per_cup": "35.000đ - 65.000đ",
+    "attributes": [
+      "view_dep",
+      "wifi_manh",
+      "may_lanh",
+      "o_cam"
+    ],
+    "target_persona": "dan_van_phong_tiep_khach, dan_van_phong_lam_viec",
+    "can_xac_minh": true
+  },
+  {
+    "id": "dn-cf-38",
+    "name": "Roots Plant-based Cafe",
+    "district": "Ngũ Hành Sơn",
+    "address_approx": "Số 43 An Thượng 30, Phường Mỹ An",
+    "price_range_per_cup": "40.000đ - 75.000đ",
+    "attributes": [
+      "wifi_manh",
+      "may_lanh",
+      "yen_tinh",
+      "o_cam"
+    ],
+    "target_persona": "dan_van_phong_lam_viec, dan_van_phong_tiep_khach",
+    "can_xac_minh": true
+  },
+  {
+    "id": "dn-cf-39",
+    "name": "Highlands Coffee - Tôn Đức Thắng",
+    "district": "Liên Chiểu",
+    "address_approx": "Số 486 Tôn Đức Thắng, Phường Hòa Khánh Nam",
+    "price_range_per_cup": "29.000đ - 65.000đ",
+    "attributes": [
+      "may_lanh",
+      "wifi_manh",
+      "o_cam",
+      "yen_tinh"
+    ],
+    "target_persona": "sinh_vien_hoc_bai, dan_van_phong_lam_viec",
+    "can_xac_minh": true
+  },
+  {
+    "id": "dn-cf-40",
+    "name": "The Coffee House - Cách Mạng Tháng 8",
+    "district": "Cẩm Lệ",
+    "address_approx": "Số 01 Cách Mạng Tháng 8, Phường Khuê Trung",
+    "price_range_per_cup": "39.000đ - 65.000đ",
+    "attributes": [
+      "may_lanh",
+      "wifi_manh",
+      "o_cam",
+      "yen_tinh"
+    ],
+    "target_persona": "dan_van_phong_lam_viec, sinh_vien_hoc_bai",
+    "can_xac_minh": true
+  }
+]
