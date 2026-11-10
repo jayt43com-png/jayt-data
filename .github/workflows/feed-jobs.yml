@@ -112,6 +112,8 @@ jobs:
       # Hourly publication calls captureLeadWeek; accepted D1 input limits aggregation to once per Vietnamese week.
       - name: Weekly platform comparison and honesty gates (offline)
         run: node --test tests/platform-lead-by-category.test.mjs
+      - name: Da Nang coffee and weekly event evidence, coverage and rollback (offline)
+        run: node --test tests/danang-card-inventory.test.mjs
       - name: Mandatory brand safety, private publication and advertising copy gates (offline)
         run: node --test tests/legal-and-brand-safety-gate.test.mjs
       - name: Price integrity, bait variants and affiliate truth gates (offline)

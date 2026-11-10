@@ -8,6 +8,7 @@ import {selectDeals, selectorInput} from './deal-selector.mjs';
 import {guardRecord, guardVenueFact} from '../lib/truth-and-affiliate-guard.mjs';
 import {projectDanangVenues} from '../lib/danang-venues.mjs';
 import {refreshDanangFeed} from './danang-live-job.mjs';
+import {collectDanangCards} from '../lib/danang-card-inventory.mjs';
 import {platformKey} from '../lib/fair-ranking.mjs';
 import {collectMultiCoupons, COUPON_JOBS} from './coupon-multi-job.mjs';
 import {sourceTime} from '../lib/data-window.mjs';
@@ -247,6 +248,10 @@ export function buildSnapshot(input = {}, {now = Date.now(), allowFixtures = fal
  for (const row of partnerOffers.records) add(row.shelf, row, {trusted: true, reason: row.terms ?? row.description,
   price: row.price_vnd ?? row.salePrice, expiresAt: row.expires_at ?? row.expiresAt ?? row.conservative_time_window?.stop_display_at});
  const entertainment = input.entertainment ?? {};
+ for (const [key, kind, id] of [['danangCoffeeCandidates', 'cafe', 'danang-coffee'], ['danangEventCandidates', 'event', 'danang-events']]) {
+  for (const row of collectDanangCards(input[key], {kind, now, fixtureOnly: fixtureOnly && allowFixtures}).records)
+   add(id, row, {trusted: true, price: row.price_vnd});
+ }
  if (input.danang?.schema === 'jayt-danang-live-feed-v1' && input.danang.honestyGate === 'PASS') {
   const live = refreshDanangFeed(input.danang, {now});
   for (const place of live.places) {
@@ -402,6 +407,8 @@ export async function snapshotInputs({root = '.', feeds, now = Date.now(), toler
  paths.couponRechecks = 'state/out/coupons-optimized.json';
  paths.resolverConfig = 'state/inbox/link-resolver.json';
  paths.danang = 'state/out/danang-live-feed.json';
+ paths.danangCoffeeCandidates = 'docs-argon/danang_40_quan_ca_phe.json';
+ paths.danangEventCandidates = 'docs-argon/danang_su_kien_tuan.json';
  paths.assistantLocations = 'state/inbox/assistant-locations.json';
  paths.imageHarvest = 'state/inbox/image-auto-harvester.json';
  paths.imageRegistry = 'IMAGE_REGISTRY.json';
