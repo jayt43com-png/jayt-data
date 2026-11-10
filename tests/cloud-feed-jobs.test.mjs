@@ -2,8 +2,11 @@ import assert from 'node:assert/strict';
 import {test} from 'node:test';
 import {mkdtemp, readFile, writeFile, rm, readdir} from 'node:fs/promises';
 import {join} from 'node:path';
-import {CLOUD_JOBS, runCloudJobs, runLive, publicationGate, redirectHttp, mergeSnapshotFeeds} from '../scripts/cloud-feed-jobs.mjs';
+import {CLOUD_JOBS, runCloudJobs, runLive, publicationGate as strictPublicationGate, redirectHttp, mergeSnapshotFeeds} from '../scripts/cloud-feed-jobs.mjs';
+// Existing small writer fixtures isolate their own baseline rules from the cloud feed floor.
+const publicationGate = (feed, options) => strictPublicationGate(feed, {minimumRecords: 1, wait: async () => {}, ...options});
 import {buildSnapshot} from '../scripts/build-snapshot.mjs';
+import {runSnapshotGate} from '../scripts/snapshot-gate.mjs';
 import {snapshotSample, now as snapshotNow} from '../fixtures/site-snapshot.sample.mjs';
 import {couponMultiSample, sampleNow as couponNow} from '../fixtures/coupon-multi.sample.mjs';
 import {SNAPSHOT_TABLE, SNAPSHOT_READ, SNAPSHOT_WRITE} from '../lib/snapshot-store.mjs';
@@ -41,6 +44,7 @@ test('truth, honesty and every redirect can independently hold publication', asy
  const pass = await publicationGate(feed, {http: http(true), now});
  assert.equal(pass.redirectChecked, 2);
  await assert.rejects(publicationGate(feed, {http: http(false), now}), /REDIRECT_HELD/);
+ await assert.rejects(publicationGate(feed, {http: {async get() { return {status: 404}; }}, now}), /REDIRECT_HELD/);
  await assert.rejects(publicationGate({...feed, guard: {status: 'HELD'}}, {http: http(true), now}), /TRUTH_GUARD_HELD/);
  await assert.rejects(publicationGate({...feed, records: [{...row, fixtureOnly: true}]}, {http: http(true), now}), /HONESTY_GATE_HELD/);
  await assert.rejects(publicationGate(feed, {http: http(true), now: now + 73 * 3600000}), /HONESTY_GATE_HELD/);
@@ -61,6 +65,209 @@ test('HTML challenge and non-HTML responses are held rather than counted as arri
   await assert.rejects(publicationGate(input, {http: redirectHttp(transport), now}), /REDIRECT_HELD/);
  }
 });
+
+test('redirect verification is bounded at eight and verifies every link in feed order', async () => {
+ let active = 0, peak = 0, calls = 0;
+ const records = dealRows(25).map(row => ({...row, observed_at: observedAt}));
+ const transport = http(true);
+ const gates = await publicationGate({records, guard: {status: 'AVAILABLE'}, total_rows: 25}, {now, http: {async get(...args) {
+  active++; peak = Math.max(peak, active); calls++;
+  try { await new Promise(resolve => setTimeout(resolve, 1)); return await transport.get(...args); }
+  finally { active--; }
+ }}});
+ assert.equal(peak, 8); assert.equal(active, 0); assert.equal(calls, 50);
+ assert.equal(gates.redirectChecked, 25);
+ assert.deepEqual(gates.snapshotLinks.map(row => row.aff_link), records.map(row => row.aff_link));
+});
+
+test('browser headers and previous-hop Referer reach transport; tracker HTTP 200 stays unverified after three retries', async () => {
+ const record = {...dealRows(1)[0], observed_at: observedAt};
+ let attempts = 0;
+ const tracker = 'https://click.accesstrade.vn/fixture';
+ const transport = redirectHttp(async (url, options) => {
+  assert.match(options.headers['user-agent'], /Mozilla\/5/);
+  assert.match(options.headers.accept, /text\/html/);
+  if (new URL(url).hostname === 'go.isclix.com') {
+   attempts++; assert.equal(options.headers.referer, 'https://jayt43.com/');
+   return new Response(null, {status: 302, headers: {location: tracker}});
+  }
+  assert.equal(options.headers.referer, record.aff_link);
+  return new Response('<html>tracker interstitial</html>', {headers: {'content-type': 'text/html'}});
+ });
+ const feed = {records: [record], guard: {status: 'AVAILABLE'}, total_rows: 1};
+ await assert.rejects(publicationGate(feed, {now, http: transport}), error => {
+  assert.equal(error.detail.reason, 'DESTINATION_OR_TRACKING_UNCONFIRMED');
+  assert.equal(error.detail.last_step_host, 'click.accesstrade.vn');
+  assert.equal(error.detail.attempts, 4); return true;
+ });
+ assert.equal(attempts, 4);
+ let tries = 0;
+ const recovered = await publicationGate(feed, {now, http: {async get(url) {
+  if (new URL(url).hostname === 'go.isclix.com' && ++tries < 3) return {status: 503};
+  return http(true).get(url);
+ }}});
+ assert.equal(tries, 3); assert.equal(recovered.redirectChecked, 1);
+});
+
+test('Shopee rechecks retained rows and still holds empty or below-floor feeds', async () => workspace(async dir => {
+ for (const mode of ['partial', 'empty', 'below-floor']) {
+  const rows = couponRows(1000);
+  for (const row of mode === 'empty' ? rows : rows.slice(0, 1)) row.end_time = '2099/11/10 00:00';
+  const sim = new D1Sim({schema}); let gate;
+  try {
+   const result = await runCouponJob({execute: true, publisherId, previousRows: 1000,
+    minFirstRun: mode === 'below-floor' ? 1000 : 1, pagesOverride: pages(rows)}, {
+    env, now: () => now, stateDir: join(dir, mode), query: d1Client(env, sim.fetch),
+    async beforePublish(feed) { gate = feed; await publicationGate(feed, {now, http: http(true)}); }
+   });
+   if (mode === 'partial') {
+    assert.equal(result.status, 'PUBLISHED'); assert.equal(result.records, 999);
+    assert.equal(gate.guard.status, 'AVAILABLE'); assert.equal(gate.guard.removed, 1);
+    assert.equal(gate.records.some(row => row.id === '0'), false);
+   } else {
+    assert.equal(result.status, 'HELD');
+    assert.equal(result.reason, mode === 'empty' ? 'AFFILIATE_AND_TRUTH_GUARD' : 'COUPON_FIRST_RUN_TOO_SMALL');
+   }
+  } finally { sim.close(); }
+ }
+}));
+
+test('Tiki drops four price mismatches, rechecks the retained guard and enforces the unchanged minimum', async () => workspace(async dir => {
+ for (const count of [104, 100]) {
+  const rows = dealRows(count).map((row, i) => ({...row, domain: 'tiki.vn', product_id: String(100000 + i),
+   aff_link: row.aff_link.replace('6259155740535091857', '4348614231480407268')
+    .replace(/cellphones\.com\.vn%2Foffline-fixture-\d+\.html/, 'tiki.vn%2Ffixture-p' + (100000 + i) + '.html%3Fspid%3D201')}));
+  const sim = new D1Sim({schema}); let gate;
+  try {
+   const result = await runDealJob({execute: true, domain: 'tiki.vn', pagesOverride: pages(rows), historyDir: join(dir, 'history')}, {
+    env, now: () => now, stateDir: join(dir, String(count)), query: d1Client(env, sim.fetch),
+    fetchImpl: async url => {
+     const id = Number(new URL(url).pathname.split('/').pop()), price = id < 100004 ? 500000 : 350000;
+     return new Response(JSON.stringify({id, price, current_seller: {product_id: '201', price}, inventory_status: 'available'}),
+      {headers: {'content-type': 'application/json', date: new Date(now).toUTCString()}});
+    },
+    async beforePublish(feed) { gate = feed; await publicationGate(feed, {now, http: http(true)}); }
+   });
+   assert.equal(result.price_check.held, 4); assert.equal(result.price_check.matched, 26);
+   assert.equal(gate.guard.status, 'AVAILABLE'); assert.equal(gate.guard.checked, count - 4);
+   assert.equal(gate.guard.removed, 4);
+   assert.equal(gate.records.some(row => Number(row.product_id) < 100004), false);
+   if (count === 104) {
+    assert.equal(result.status, 'PUBLISHED'); assert.equal(result.records, 100);
+    assert.equal(sim.db.prepare('SELECT count(*) AS n FROM deal_feed').get().n, 100);
+   } else {
+    assert.equal(result.status, 'HELD'); assert.equal(result.reason, 'DEAL_FIRST_RUN_TOO_SMALL');
+    assert.equal(sim.db.prepare('SELECT count(*) AS n FROM deal_feed').get().n, 0);
+   }
+  } finally { sim.close(); }
+ }
+}));
+
+test('Tiki removes a previously published mismatch, retains unseen deals and republishes a revalidated deal', async () => workspace(async dir => {
+ const rows = dealRows(4).map((row, i) => ({...row, domain: 'tiki.vn', product_id: String(100000 + i),
+  aff_link: row.aff_link.replace('6259155740535091857', '4348614231480407268')
+   .replace(/cellphones\.com\.vn%2Foffline-fixture-\d+\.html/, 'tiki.vn%2Ffixture-p' + (100000 + i) + '.html%3Fspid%3D201')}));
+ const sim = new D1Sim({schema}); let mismatch = false, block = false;
+ const cachePath = join(dir, 'deal-tiki.vn.json');
+ const publish = (selected, execute = true) => runDealJob({execute, domain: 'tiki.vn', minFirstRun: 1,
+  pagesOverride: pages(selected), historyDir: join(dir, 'history')}, {
+  env, now: () => now, stateDir: dir, query: d1Client(env, sim.fetch),
+  fetchImpl: async url => {
+   const id = Number(new URL(url).pathname.split('/').pop()), price = mismatch && id === 100002 ? 500000 : 350000;
+   return new Response(JSON.stringify({id, price, current_seller: {product_id: '201', price}, inventory_status: 'available'}),
+    {headers: {'content-type': 'application/json', date: new Date(now).toUTCString()}});
+  },
+  async beforePublish(feed) { await publicationGate(feed, {now, http: http(!block)}); }
+ });
+ const ids = () => sim.db.prepare("SELECT product_id FROM deal_feed WHERE domain = 'tiki.vn' ORDER BY product_id").all().map(row => row.product_id);
+ try {
+  assert.equal((await publish(rows)).status, 'PUBLISHED');
+  const originalCache = await readFile(cachePath, 'utf8');
+  sim.db.exec("INSERT INTO deal_feed SELECT 'cellphones.com.vn', product_id, merchant, name, category, price_vnd, listing_price_vnd, discount_rate, campaign, promotion, image, affiliate_url, source_updated_at, observed_at, run_id FROM deal_feed WHERE product_id = '100002'");
+  const otherDomain = sim.db.prepare("SELECT * FROM deal_feed WHERE domain = 'cellphones.com.vn'").all();
+  mismatch = true;
+  assert.equal((await publish(rows.slice(0, 3), false)).status, 'DRY_RUN');
+  block = true;
+  assert.equal((await publish(rows.slice(0, 3))).status, 'HELD');
+  assert.deepEqual(ids(), ['100000', '100001', '100002', '100003']);
+  assert.equal(await readFile(cachePath, 'utf8'), originalCache, 'dry and held runs preserve cache');
+  block = false;
+  const second = await publish(rows.slice(0, 3));
+  assert.equal(second.status, 'PUBLISHED'); assert.equal(second.price_check.reasons.TIKI_PRICE_MISMATCH, 1);
+  assert.equal(second.removed_records, 1);
+  assert.deepEqual(ids(), ['100000', '100001', '100003']);
+  assert.deepEqual(sim.db.prepare("SELECT * FROM deal_feed WHERE domain = 'cellphones.com.vn'").all(), otherDomain);
+  const cache = JSON.parse(await readFile(cachePath, 'utf8'));
+  assert.equal(Object.hasOwn(cache.entries, '100002'), false);
+  assert.equal(Object.hasOwn(cache.entries, '100003'), true);
+  assert.equal((await publish(rows.slice(0, 3))).status, 'PUBLISHED', 'repeat deletion is safe');
+  mismatch = false;
+  const restored = await publish(rows.slice(0, 3));
+  assert.equal(restored.status, 'PUBLISHED'); assert.equal(restored.changed_records, 1, 'unchanged revalidated deal is republished');
+  assert.deepEqual(ids(), ['100000', '100001', '100002', '100003']);
+ } finally { sim.close(); }
+}));
+
+test('Tiki delete followed by a failed write cannot suppress revalidation on retry', async () => workspace(async dir => {
+ const rows = dealRows(4).map((row, i) => ({...row, domain: 'tiki.vn', product_id: String(100000 + i),
+  aff_link: row.aff_link.replace('6259155740535091857', '4348614231480407268')
+   .replace(/cellphones\.com\.vn%2Foffline-fixture-\d+\.html/, 'tiki.vn%2Ffixture-p' + (100000 + i) + '.html%3Fspid%3D201')}));
+ const sim = new D1Sim({schema}); let mismatch = false, fail = false, deletes = 0;
+ const cachePath = join(dir, 'deal-tiki.vn.json'), query = d1Client(env, sim.fetch);
+ const publish = selected => runDealJob({execute: true, domain: 'tiki.vn', minFirstRun: 1,
+  pagesOverride: pages(selected), historyDir: join(dir, 'history')}, {
+  env, now: () => now, stateDir: dir,
+  query: async (sql, params) => {
+   if (fail && deletes && sql.startsWith('INSERT INTO deal_feed (')) throw Error('D1_REQUEST_FAILED');
+   if (sql.startsWith('DELETE FROM deal_feed ')) {
+    const cache = JSON.parse(await readFile(cachePath, 'utf8'));
+    assert.equal(Object.hasOwn(cache.entries, String(params[1])), false, 'invalidate cache before sending DELETE');
+   }
+   const result = await query(sql, params);
+   if (sql.startsWith('DELETE FROM deal_feed ')) deletes++;
+   return result;
+  },
+  fetchImpl: async url => {
+   const id = Number(new URL(url).pathname.split('/').pop()), price = mismatch && id === 100002 ? 500000 : 350000;
+   return new Response(JSON.stringify({id, price, current_seller: {product_id: '201', price}, inventory_status: 'available'}),
+    {headers: {'content-type': 'application/json', date: new Date(now).toUTCString()}});
+  },
+  async beforePublish(feed) { await publicationGate(feed, {now, http: http(true)}); }
+ });
+ try {
+  assert.equal((await publish(rows)).status, 'PUBLISHED');
+  const original = JSON.parse(await readFile(cachePath, 'utf8'));
+  const changed = structuredClone(rows.slice(0, 3)); changed[0].name += ' updated';
+  mismatch = true; fail = true;
+  const held = await publish(changed);
+  assert.equal(held.reason, 'D1_REQUEST_FAILED'); assert.equal(deletes, 1);
+  assert.equal(sim.db.prepare("SELECT count(*) n FROM deal_feed WHERE product_id = '100002'").get().n, 0);
+  const invalidated = JSON.parse(await readFile(cachePath, 'utf8'));
+  assert.equal(Object.hasOwn(invalidated.entries, '100002'), false, 'deleted deal must leave cache even if a later query fails');
+  const expected = structuredClone(original); delete expected.entries['100002'];
+  assert.deepEqual(invalidated, expected, 'failed publication must not advance other hashes or baselines');
+  mismatch = false; fail = false;
+  const restored = await publish(rows.slice(0, 3));
+  assert.equal(restored.status, 'PUBLISHED'); assert.equal(restored.changed_records, 1);
+  assert.equal(sim.db.prepare("SELECT count(*) n FROM deal_feed WHERE product_id = '100002'").get().n, 1);
+  assert.equal(sim.db.prepare("SELECT count(*) n FROM deal_feed WHERE product_id = '100003'").get().n, 1, 'unseen deal remains');
+ } finally { sim.close(); }
+}));
+
+test('CellphoneS cloud redirect failure is LOCAL_ONLY with no database writes and still alerts', async () => workspace(async dir => {
+ let queries = 0;
+ const result = await runDealJob({execute: true, domain: 'cellphones.com.vn', pagesOverride: pages(dealRows(10)), historyDir: join(dir, 'history')}, {
+  now: () => now, env, query: async () => { queries++; throw Error('MUST_NOT_WRITE'); },
+  async beforePublish(feed) { await publicationGate(feed, {now, http: http(false)}); }
+ });
+ assert.equal(result.status, 'LOCAL_ONLY'); assert.equal(result.writes, 0); assert.equal(queries, 0);
+ assert.equal(result.detail.attempts, 4);
+ const handlers = Object.fromEntries(CLOUD_JOBS.map(job => [job, async () => job === 'deal-cellphones' ? result : {status: 'READY_OFFLINE'}]));
+ await runCloudJobs(handlers, {root: dir, now});
+ const second = await runCloudJobs(handlers, {root: dir, now});
+ assert.deepEqual(second.jobs['deal-cellphones'], {status: 'LOCAL_ONLY', consecutiveFailures: 2, failed: true});
+ assert.deepEqual(await readdir(join(dir, 'outbox')), ['deal-cellphones.json']);
+}));
 
 test('four existing writers reach the gate; failure makes zero mutations; passing fixtures use SQLite', async () => workspace(async dir => {
  const spidsFile = join(dir, 'spids.json');
@@ -94,6 +301,21 @@ test('four existing writers reach the gate; failure makes zero mutations; passin
    assert.equal(sim.metrics.rows_written > 0, pass, job + ': real local SQLite writes');
   } finally { sim.close(); }
  }
+}));
+
+test('job log retains removed counts and fixed reasons without exposing raw source errors', async () => workspace(async root => {
+ const handlers = Object.fromEntries(CLOUD_JOBS.map(job => [job, async () =>
+  job === 'coupon-shopee' ? {status: 'PUBLISHED', guard: {removed: 3}} :
+  job === 'deal-tiki' ? {status: 'PUBLISHED', price_check: {held: 4}} :
+  job === 'deal-cellphones' ? {status: 'LOCAL_ONLY', reason: 'DESTINATION_OR_TRACKING_UNCONFIRMED'} :
+  {status: 'HELD', reason: 'raw source error with fixture secret'}]));
+ await runCloudJobs(handlers, {root, now});
+ const log = await readFile(join(root, 'jobs.log'), 'utf8');
+ const rows = log.trim().split('\n').map(JSON.parse);
+ assert.equal(rows.find(row => row.job === 'coupon-shopee').removed, 3);
+ assert.equal(rows.find(row => row.job === 'deal-tiki').removed, 4);
+ assert.equal(rows.find(row => row.job === 'deal-cellphones').reason, 'DESTINATION_OR_TRACKING_UNCONFIRMED');
+ assert.ok(!log.includes('fixture secret'));
 }));
 
 test('restart restores failure streak, second failure creates outbox, success resets only that job', async () => workspace(async root => {
@@ -316,7 +538,7 @@ test('live selector with published reference rows and no eligible deals needs da
  const sim = new D1Sim({schema: schema + catalogSchema, limits: {restSingleEnvelope: false}});
  try {
   const updated = new Date().toISOString().slice(0, 10).split('-').reverse().join('-');
-  const rows = dealRows(10).map(row => ({...row, discount: row.price, update_time: updated}));
+  const rows = dealRows(20).map(row => ({...row, discount: row.price, update_time: updated}));
   const result = await runLive({root, env: {ACCESSTRADE_API_TOKEN: 'fixture-at', CLOUDFLARE_API_TOKEN: 'fixture-cf', CLOUDFLARE_ACCOUNT_ID: env.CLOUDFLARE_ACCOUNT_ID},
    fetchImpl: async (url, request) => {
     const parsed = new URL(url);
@@ -332,7 +554,7 @@ test('live selector with published reference rows and no eligible deals needs da
   assert.deepEqual(stored.snapshot, JSON.parse(await readFile(join(root, 'site-snapshot.json'), 'utf8')));
   assert.deepEqual(stored.routes, JSON.parse(await readFile(join(root, 'snapshot-routes.json'), 'utf8')));
   const ranking = JSON.parse(await readFile(join(root, 'deal-ranking.json'), 'utf8'));
-  assert.equal(ranking.metrics.inputCount, 10);
+  assert.equal(ranking.metrics.inputCount, rows.length);
   assert.equal(ranking.ranking.length, 0);
   assert.equal(result.jobs['deal-selector'].status, 'HELD');
   assert.equal(JSON.parse(await readFile(join(root, 'results/deal-selector.json'), 'utf8')).status, 'NEEDS_DATA');
@@ -346,8 +568,8 @@ test('live feed uses optional Gemini and retains reproducible copy choices witho
   let calls = 0;
   try {
    const updated = new Date().toISOString().slice(0, 10).split('-').reverse().join('-');
-   const rows = dealRows(10).map(row => ({...row, update_time: updated}));
-   const result = await runLive({root, env: {ACCESSTRADE_API_TOKEN: 'fixture-at', CLOUDFLARE_API_TOKEN: 'fixture-cf',
+   const rows = dealRows(20).map(row => ({...row, update_time: updated}));
+   const result = await runLive({root, local: Boolean(apiKey), env: {ACCESSTRADE_API_TOKEN: 'fixture-at', CLOUDFLARE_API_TOKEN: 'fixture-cf',
     CLOUDFLARE_ACCOUNT_ID: env.CLOUDFLARE_ACCOUNT_ID, GEMINI_API_KEY: apiKey},
     fetchImpl: async (url, request) => {
      const parsed = new URL(url);
@@ -366,6 +588,8 @@ test('live feed uses optional Gemini and retains reproducible copy choices witho
      return new Response('', {status: 403});
     }});
    assert.equal(result.jobs['deal-cellphones'].status, 'PUBLISHED', await readFile(join(root, 'results/deal-cellphones.json'), 'utf8'));
+   const redirectCache = JSON.parse(await readFile(join(root, apiKey ? 'redirect-verified-local.json' : 'redirect-verified.json'), 'utf8'));
+   assert.equal(Object.keys(redirectCache).length, rows.length);
    const stored = JSON.parse(sim.db.prepare(SNAPSHOT_READ).get().payload);
    const entries = [...stored.snapshot.copy.tips, ...Object.values(stored.snapshot.copy.blockLeads)];
    assert.ok(entries.length > 0);
@@ -395,6 +619,13 @@ test('live wiring on simulated forbidden APIs runs all jobs, holds safely and ne
  };
  for (let attempt = 1; attempt <= 2; attempt++) {
   const result = await runLive({env: {...fakeEnv, SALE_CALENDAR_SOURCES: '[]'}, fetchImpl, root});
+  assert.equal(result.status, 'HELD');
+  assert.equal(result.reason, 'CLOUD_NO_ACCEPTED_SNAPSHOT_INPUT');
+  const gateOptions = {inputFile: join(root, 'snapshot-input.json'), snapshotFile: join(root, 'site-snapshot.json'), routesFile: join(root, 'snapshot-routes.json')};
+  assert.equal((await runSnapshotGate(gateOptions)).schema, 'PASS');
+  assert.ok(JSON.parse(await readFile(gateOptions.snapshotFile, 'utf8')).shelves.every(shelf => !shelf.items.length));
+  await writeFile(gateOptions.routesFile, '[{}]');
+  await assert.rejects(runSnapshotGate(gateOptions), /SNAPSHOT_GATE_FAILED/);
   assert.deepEqual(Object.keys(result.jobs), CLOUD_JOBS);
   assert.ok(Object.entries(result.jobs).filter(([name]) => !['venue-source', 'sale-source'].includes(name)).every(([, job]) => job.failed && job.consecutiveFailures === attempt));
   assert.deepEqual(result.jobs['venue-source'], {status: 'NEEDS_DATA', consecutiveFailures: 0, failed: false});
@@ -402,11 +633,43 @@ test('live wiring on simulated forbidden APIs runs all jobs, holds safely and ne
  }
  assert.equal(selects, 4);
  assert.equal((await readdir(join(root, 'outbox'))).length, 6);
- assert.deepEqual((await readdir('.')).filter(name => name.startsWith('.tmp-cloud-private-')), before);
+ // Other test files run in parallel in the same cwd and create their own transient private dirs: wait until the ones that were not there at the
+ // start are gone (a dir left behind by THIS run would never disappear and still fails after the wait).
+ let left = [];
+ for (let attempt = 0; attempt < 40; attempt++) {
+  left = (await readdir('.')).filter(name => name.startsWith('.tmp-cloud-private-') && !before.includes(name));
+  if (!left.length) break;
+  await new Promise(done => setTimeout(done, 250));
+ }
+ assert.deepEqual(left, []);
  for (const file of await readdir(join(root, 'results'))) {
   const text = await readFile(join(root, 'results', file), 'utf8');
   assert.ok(!text.includes(fakeEnv.ACCESSTRADE_API_TOKEN) && !text.includes(fakeEnv.CLOUDFLARE_API_TOKEN));
  }
+}));
+
+test('live dispatch with FIXTURES=false and empty sale sources uses checked-in Lazada campaigns and passes the artifact gate', async t => workspace(async root => {
+ t.mock.timers.enable({apis: ['Date'], now: Date.parse('2026-11-10T09:00:00+07:00')});
+ const sim = new D1Sim({schema});
+ try {
+  const result = await runLive({root, env: {FIXTURES: 'false', SALE_CALENDAR_SOURCES: '',
+   ACCESSTRADE_API_TOKEN: 'fixture-at', CLOUDFLARE_API_TOKEN: 'fixture-cf', CLOUDFLARE_ACCOUNT_ID: env.CLOUDFLARE_ACCOUNT_ID},
+   fetchImpl: (url, request) => new URL(url).hostname === 'api.cloudflare.com' ? sim.fetch(url, request) : new Response('', {status: 403})});
+  assert.equal(result.jobs['sale-source'].status, 'READY_OFFLINE');
+  assert.equal(result.publication, 'PUBLISHED');
+  const inputFile = join(root, 'snapshot-input.json'), snapshotFile = join(root, 'site-snapshot.json'), routesFile = join(root, 'snapshot-routes.json');
+  assert.equal((await runSnapshotGate({inputFile, snapshotFile, routesFile})).schema, 'PASS');
+  const stored = JSON.parse(sim.db.prepare(SNAPSHOT_READ).get().payload);
+  assert.deepEqual(stored.snapshot, JSON.parse(await readFile(snapshotFile, 'utf8')));
+  const calendar = JSON.parse(await readFile(inputFile, 'utf8')).saleCalendar;
+  assert.ok(calendar.records.some(row => row.status === 'verified' && /11[.]11/.test(row.title)));
+  assert.ok(calendar.records.every(row => row.evidence.source_url === 'https://adsense.lazada.vn/' && row.datePrecision === 'day'));
+  assert.equal(stored.snapshot.rolling14DayJourney.length, 14);
+  const log = (await readFile(join(root, 'jobs.log'), 'utf8')).trim().split('\n').map(JSON.parse);
+  // Jobs now finish concurrently; all jobs must still appear exactly once.
+  assert.deepEqual(log.map(row => row.job).sort(), [...CLOUD_JOBS].sort());
+  assert.ok(log.every(row => typeof row.status === 'string'));
+ } finally { sim.close(); }
 }));
 
 test('live cloud schedule fetches configured sale pages, publishes through D1 gates and retains dates on source failure', async () => workspace(async root => {
@@ -462,7 +725,10 @@ test('workflow keeps cloud jobs on Ubuntu, dispatch, hourly cron, optional Gemin
  assert.deepEqual(hours.sort((a, b) => a - b), Array.from({length: 24}, (_, hour) => hour),
   'even and odd schedules must cover each UTC hour exactly once');
  assert.match(yaml, /workflow_dispatch:/); assert.match(yaml, /runs-on: ubuntu-latest/);
- assert.match(yaml, /SALE_CALENDAR_SOURCES: \$\{\{ vars\.SALE_CALENDAR_SOURCES \|\| '' \}\}/);
+ const sourceDefault = yaml.match(/vars\.SALE_CALENDAR_SOURCES \|\| '([^']+)'/);
+ assert.deepEqual(JSON.parse(sourceDefault[1]), JSON.parse(await readFile('config/sale-calendar-sources.json', 'utf8')));
+ assert.match(yaml, /FEED_EVENT: \$\{\{ github.event_name \}\}/);
+ assert.match(yaml, /FEED_SCHEDULE: \$\{\{ github.event.schedule \}\}/);
  assert.match(yaml, /cancel-in-progress: false/); assert.match(yaml, /if: always\(\)/);
  assert.deepEqual([...yaml.matchAll(/secrets\.([A-Z_]+)/g)].map(match => match[1]).sort(),
   // The same three secret NAMES, now also read by the first-step manifest check (no new secret name).

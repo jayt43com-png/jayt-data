@@ -15,6 +15,7 @@ import {couponMultiSample, sampleNow} from '../fixtures/coupon-multi.sample.mjs'
 import {SNAPSHOT_READ, SNAPSHOT_WRITE} from '../lib/snapshot-store.mjs';
 import worker from '../src/index.js';
 import {D1Sim} from '../test/d1-sim.mjs';
+import {fixture as retentionFixture} from '../fixtures/client-personalization.sample.cjs';
 import {d1Client} from '../scripts/price-feed-job.mjs';
 import {buildSaleCalendar} from '../lib/sale-calendar.mjs';
 
@@ -273,6 +274,55 @@ class Element {
  constructor(tag) { this.tag = tag; this.children = []; this.textContent = ''; }
  append(...children) { this.children.push(...children); }
  replaceChildren(...children) { this.children = children; }
+}
+
+for (const scenario of ['fresh', 'missing-history', 'expired', 'refresh-empty']) {
+ test(`demo retention: ${scenario} -> snapshot callback reaches visible output`, async () => {
+  const previous = {document: globalThis.document, fetch: globalThis.fetch, localStorage: globalThis.localStorage, now: Date.now};
+  const data = retentionFixture(), snapshot = data.current;
+  snapshot.fixtureOnly = false; // Only exercise the production renderer with the existing offline fixture.
+  const product = snapshot.shelves[0].items[0];
+  const history = [{itemId: product.id, platform: product.platform, goPath: product.goPath,
+   sourceLabel: product.source.label, finalPrice: 200000,
+   clickedAt: new Date(data.now - 2 * 3600000).toISOString(), checkedAt: new Date(data.now - 3 * 3600000).toISOString()}];
+  const values = new Map(scenario === 'missing-history' ? [] : [['localClickHistory', JSON.stringify(history)]]);
+  if (scenario === 'expired') for (const shelf of snapshot.shelves) for (const item of shelf.items) item.expiresAt = new Date(data.now).toISOString();
+  const shelves = new Element('div'), status = new Element('p');
+  globalThis.document = {createElement: tag => new Element(tag), addEventListener() {},
+   getElementById: id => id === 'shelves' ? shelves : status};
+  globalThis.localStorage = {getItem: key => values.get(key), setItem: (key, value) => values.set(key, value)};
+  globalThis.fetch = async url => { assert.equal(url, '/studio-api/snapshot'); return {ok: true, json: async () => snapshot}; };
+  Date.now = () => data.now;
+  const flatten = element => [element, ...element.children.flatMap(flatten)];
+  try {
+   const {loadSnapshot} = await import(`../snapshot-render-demo.js?retention-test=${scenario}`);
+   await loadSnapshot();
+   let output = shelves.children.at(-1);
+   assert.equal(output.children[0].textContent, 'Mua Khôn trên thiết bị này');
+   assert.match(output.children.at(-1).textContent, /tiềm năng 0đ/);
+   const alerts = output.children.filter(child => child.tag === 'article');
+   assert.equal(alerts.length, ['fresh', 'refresh-empty'].includes(scenario) ? 1 : 0);
+   if (alerts.length) {
+    assert.match(alerts[0].children[0].textContent, /90\.000đ/);
+    assert.match(alerts[0].children[1].textContent, /Nguồn thử nghiệm · Kiểm/);
+    assert.deepEqual(alerts[0].children.filter(child => child.tag === 'a').map(child => child.textContent), ['Xem ưu đãi', 'Xem điều kiện mã', 'Nguồn']);
+   }
+   for (const link of flatten(output).filter(child => child.tag === 'a')) {
+    assert.match(link.href, /^\/go\/snapshot-[A-Za-z0-9_-]+$/);
+    assert.equal(link.rel, 'sponsored noopener');
+   }
+   if (scenario === 'refresh-empty') {
+    for (const shelf of snapshot.shelves) shelf.items = [];
+    await loadSnapshot();
+    output = shelves.children.at(-1);
+    assert.equal(output.children.filter(child => child.tag === 'article').length, 0);
+    assert.equal(shelves.children.filter(section => section.children[0]?.textContent === 'Mua Khôn trên thiết bị này').length, 1);
+   }
+  } finally {
+   Object.assign(globalThis, {document: previous.document, fetch: previous.fetch, localStorage: previous.localStorage});
+   Date.now = previous.now;
+  }
+ });
 }
 test('same renderer renders every shelf, new snapshot content and cabinet ids', async () => {
  const previous = globalThis.document; globalThis.document = {createElement: tag => new Element(tag)};

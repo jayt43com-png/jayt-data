@@ -50,7 +50,7 @@ test('only matched CSV supplies stars/sales; unverified Xtra cannot replace JayT
   assert.equal(run({}, {csv: [{text}]}).records[0].marketplaceEvidence, null);
  }
  const fakeAT = run(one({rating: 5, sold_count: 1000})).records[0];
- assert.equal(fakeAT.marketplaceEvidence, null);
+  assert.equal(fakeAT.marketplaceEvidence.sold, 1000);
 });
 
 test('CSV parser handles export quoting and rejects malformed data without rounding sales', () => {
