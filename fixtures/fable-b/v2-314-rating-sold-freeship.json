@@ -1,0 +1,52 @@
+{
+  "fixtureOnly": true,
+  "taskId": "V2-314",
+  "name": "Đánh giá thật, số đã bán và freeship",
+  "targetFields": ["rating", "sold", "freeship"],
+  "full_data": {
+    "fixtureOnly": true,
+    "id": "TESTONLY-V2-314-FULL",
+    "platform": "tiki",
+    "title": "Sách Tư Duy Nhanh Và Chậm",
+    "priceVnd": 150000,
+    "rating_avg": 4.8,
+    "review_count": 320,
+    "sold": 1250,
+    "freeship": true,
+    "freeshipHighlight": true,
+    "source": {
+      "label": "tiki.vn",
+      "checkedAt": "2026-11-10T02:00:00Z",
+      "goPath": "/go/snapshot-TESTONLY-314-FULL"
+    },
+    "fieldEvidence": {
+      "rating_avg": {
+        "value": 4.8,
+        "source_url": "https://tiki.vn/fixture-sach-tu-duy",
+        "observed_at": "2026-11-10T02:00:00Z"
+      },
+      "review_count": {
+        "value": 320,
+        "source_url": "https://tiki.vn/fixture-sach-tu-duy",
+        "observed_at": "2026-11-10T02:00:00Z"
+      },
+      "sold": {
+        "value": 1250,
+        "source_url": "https://tiki.vn/fixture-sach-tu-duy",
+        "observed_at": "2026-11-10T02:00:00Z"
+      }
+    }
+  },
+  "missing_data": {
+    "fixtureOnly": true,
+    "id": "TESTONLY-V2-314-MISSING",
+    "platform": "tiki",
+    "title": "Sách phát hành thử nghiệm chưa có đánh giá và chưa freeship",
+    "priceVnd": 150000,
+    "source": {
+      "label": "tiki.vn",
+      "checkedAt": "2026-11-10T02:00:00Z",
+      "goPath": "/go/snapshot-TESTONLY-314-MISSING"
+    }
+  }
+}

@@ -1,0 +1,36 @@
+{
+  "fixtureOnly": true,
+  "taskId": "V2-317",
+  "name": "Tín hiệu tương tác cộng đồng thật",
+  "targetFields": ["community"],
+  "full_data": {
+    "fixtureOnly": true,
+    "id": "TESTONLY-V2-317-FULL",
+    "platform": "tiktokshop",
+    "title": "Mã giảm 25K đơn 150K TikTok Shop",
+    "code": "TIKTOK25K",
+    "community": {
+      "verified_votes": 24,
+      "helpful_count": 21,
+      "unhelpful_count": 3,
+      "last_voted_at": "2026-11-10T02:45:00Z"
+    },
+    "source": {
+      "label": "tiktok.com",
+      "checkedAt": "2026-11-10T02:00:00Z",
+      "goPath": "/go/snapshot-TESTONLY-317-FULL"
+    }
+  },
+  "missing_data": {
+    "fixtureOnly": true,
+    "id": "TESTONLY-V2-317-MISSING",
+    "platform": "tiktokshop",
+    "title": "Mã mới tinh chưa có lượt bình chọn",
+    "code": "TIKTOKNEW",
+    "source": {
+      "label": "tiktok.com",
+      "checkedAt": "2026-11-10T02:00:00Z",
+      "goPath": "/go/snapshot-TESTONLY-317-MISSING"
+    }
+  }
+}

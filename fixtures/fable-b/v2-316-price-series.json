@@ -1,0 +1,47 @@
+{
+  "fixtureOnly": true,
+  "taskId": "V2-316",
+  "name": "Chuỗi lịch sử giá thật",
+  "targetFields": ["price_series"],
+  "full_data": {
+    "fixtureOnly": true,
+    "id": "TESTONLY-V2-316-FULL",
+    "platform": "cellphones",
+    "title": "Củ sạc nhanh Anker 20W PowerPort III Nano",
+    "priceVnd": 240000,
+    "price_series": [
+      {
+        "observed_at": "2026-10-10T08:00:00Z",
+        "price_vnd": 280000,
+        "source_url": "https://cellphones.com.vn/fixture-anker-20w"
+      },
+      {
+        "observed_at": "2026-10-25T08:00:00Z",
+        "price_vnd": 260000,
+        "source_url": "https://cellphones.com.vn/fixture-anker-20w"
+      },
+      {
+        "observed_at": "2026-11-09T08:00:00Z",
+        "price_vnd": 240000,
+        "source_url": "https://cellphones.com.vn/fixture-anker-20w"
+      }
+    ],
+    "source": {
+      "label": "cellphones.com.vn",
+      "checkedAt": "2026-11-10T02:00:00Z",
+      "goPath": "/go/snapshot-TESTONLY-316-FULL"
+    }
+  },
+  "missing_data": {
+    "fixtureOnly": true,
+    "id": "TESTONLY-V2-316-MISSING",
+    "platform": "cellphones",
+    "title": "Củ sạc mới nhập chỉ có 1 lần quan sát duy nhất",
+    "priceVnd": 240000,
+    "source": {
+      "label": "cellphones.com.vn",
+      "checkedAt": "2026-11-10T02:00:00Z",
+      "goPath": "/go/snapshot-TESTONLY-316-MISSING"
+    }
+  }
+}

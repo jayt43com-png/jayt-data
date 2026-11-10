@@ -1,0 +1,39 @@
+{
+  "fixtureOnly": true,
+  "taskId": "V2-312",
+  "name": "Mã tốt nhất và giá sau mã",
+  "targetFields": ["best_coupon", "price_after_coupon"],
+  "full_data": {
+    "fixtureOnly": true,
+    "id": "TESTONLY-V2-312-FULL",
+    "platform": "shopee",
+    "title": "Chuột không dây Logitech M331 Silent",
+    "priceVnd": 300000,
+    "best_coupon": {
+      "couponId": "TESTONLY-CP-LOGI30",
+      "code": "LOGI30K",
+      "discount_vnd": 30000,
+      "min_spend_vnd": 250000,
+      "terms": "Giảm 30K cho đơn công nghệ từ 250K",
+      "expiresAt": "2026-11-12T17:00:00Z"
+    },
+    "price_after_coupon": 270000,
+    "source": {
+      "label": "shopee.vn",
+      "checkedAt": "2026-11-10T02:00:00Z",
+      "goPath": "/go/snapshot-TESTONLY-312-FULL"
+    }
+  },
+  "missing_data": {
+    "fixtureOnly": true,
+    "id": "TESTONLY-V2-312-MISSING",
+    "platform": "shopee",
+    "title": "Chuột không dây Logitech M331 Silent",
+    "priceVnd": 300000,
+    "source": {
+      "label": "shopee.vn",
+      "checkedAt": "2026-11-10T02:00:00Z",
+      "goPath": "/go/snapshot-TESTONLY-312-MISSING"
+    }
+  }
+}

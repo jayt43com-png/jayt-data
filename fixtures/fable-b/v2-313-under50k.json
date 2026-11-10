@@ -1,0 +1,46 @@
+{
+  "fixtureOnly": true,
+  "taskId": "V2-313",
+  "name": "Món giá rẻ sinh viên dưới 50K",
+  "targetFields": ["under50k"],
+  "full_data": {
+    "fixtureOnly": true,
+    "id": "TESTONLY-V2-313-FULL",
+    "shelfId": "danang-places",
+    "platform": "local",
+    "title": "Mì Quảng Bà Mua - Tô sinh viên",
+    "priceVnd": 35000,
+    "under50k": true,
+    "source": {
+      "label": "danang.gov.vn",
+      "checkedAt": "2026-11-10T02:00:00Z",
+      "goPath": "/go/snapshot-TESTONLY-313-FULL"
+    }
+  },
+  "missing_data_expensive": {
+    "fixtureOnly": true,
+    "id": "TESTONLY-V2-313-EXPENSIVE",
+    "shelfId": "danang-places",
+    "platform": "local",
+    "title": "Lẩu Hải Sản Đà Nẵng 4 người",
+    "priceVnd": 280000,
+    "source": {
+      "label": "danang.gov.vn",
+      "checkedAt": "2026-11-10T02:00:00Z",
+      "goPath": "/go/snapshot-TESTONLY-313-EXPENSIVE"
+    }
+  },
+  "missing_data_unknown_price": {
+    "fixtureOnly": true,
+    "id": "TESTONLY-V2-313-UNKNOWN",
+    "shelfId": "danang-places",
+    "platform": "local",
+    "title": "Quán Cà Phê Mới Chưa Có Thực Đơn Giá",
+    "priceVnd": null,
+    "source": {
+      "label": "danang.gov.vn",
+      "checkedAt": "2026-11-10T02:00:00Z",
+      "goPath": "/go/snapshot-TESTONLY-313-UNKNOWN"
+    }
+  }
+}

@@ -1,0 +1,135 @@
+{
+  "fixtureOnly": true,
+  "fixtureNote": "Bộ fixture tổng hợp FABLE_B tách bạch hoàn toàn với số thật. Cấm đưa vào snapshot production.",
+  "schema": "jayt-fable-b-all-v1",
+  "asOf": "2026-11-10T03:00:00Z",
+  "cases": {
+    "V2-311": {
+      "task": "V2-311",
+      "fields": ["evidence_level", "label"],
+      "full_data": {
+        "id": "TESTONLY-V2-311-FULL",
+        "evidence_level": "VERIFIED_OFFICIAL",
+        "label": "Đã kiểm giá sàn và nguồn gốc",
+        "fixtureOnly": true
+      },
+      "missing_data": {
+        "id": "TESTONLY-V2-311-MISSING",
+        "fixtureOnly": true
+      }
+    },
+    "V2-312": {
+      "task": "V2-312",
+      "fields": ["best_coupon", "price_after_coupon"],
+      "full_data": {
+        "id": "TESTONLY-V2-312-FULL",
+        "priceVnd": 300000,
+        "best_coupon": {
+          "code": "LOGI30K",
+          "discount_vnd": 30000
+        },
+        "price_after_coupon": 270000,
+        "fixtureOnly": true
+      },
+      "missing_data": {
+        "id": "TESTONLY-V2-312-MISSING",
+        "priceVnd": 300000,
+        "fixtureOnly": true
+      }
+    },
+    "V2-313": {
+      "task": "V2-313",
+      "fields": ["under50k"],
+      "full_data": {
+        "id": "TESTONLY-V2-313-FULL",
+        "priceVnd": 35000,
+        "under50k": true,
+        "fixtureOnly": true
+      },
+      "missing_data": {
+        "id": "TESTONLY-V2-313-EXPENSIVE",
+        "priceVnd": 280000,
+        "fixtureOnly": true
+      }
+    },
+    "V2-314": {
+      "task": "V2-314",
+      "fields": ["rating", "sold", "freeship"],
+      "full_data": {
+        "id": "TESTONLY-V2-314-FULL",
+        "rating_avg": 4.8,
+        "sold": 1250,
+        "freeshipHighlight": true,
+        "fixtureOnly": true
+      },
+      "missing_data": {
+        "id": "TESTONLY-V2-314-MISSING",
+        "fixtureOnly": true
+      }
+    },
+    "V2-315": {
+      "task": "V2-315",
+      "fields": ["slots", "expiring"],
+      "full_data": {
+        "id": "TESTONLY-V2-315-FULL",
+        "slots": 15,
+        "expiring": {
+          "expiring_at": "2026-11-10T16:00:00Z",
+          "countdown_seconds": 50400
+        },
+        "fixtureOnly": true
+      },
+      "missing_data": {
+        "id": "TESTONLY-V2-315-MISSING",
+        "fixtureOnly": true
+      }
+    },
+    "V2-316": {
+      "task": "V2-316",
+      "fields": ["price_series"],
+      "full_data": {
+        "id": "TESTONLY-V2-316-FULL",
+        "price_series": [
+          {"observed_at": "2026-10-10T08:00:00Z", "price_vnd": 280000},
+          {"observed_at": "2026-11-09T08:00:00Z", "price_vnd": 240000}
+        ],
+        "fixtureOnly": true
+      },
+      "missing_data": {
+        "id": "TESTONLY-V2-316-MISSING",
+        "fixtureOnly": true
+      }
+    },
+    "V2-317": {
+      "task": "V2-317",
+      "fields": ["community"],
+      "full_data": {
+        "id": "TESTONLY-V2-317-FULL",
+        "community": {
+          "verified_votes": 24,
+          "helpful_count": 21
+        },
+        "fixtureOnly": true
+      },
+      "missing_data": {
+        "id": "TESTONLY-V2-317-MISSING",
+        "fixtureOnly": true
+      }
+    },
+    "V2-318": {
+      "task": "V2-318",
+      "fields": ["poster", "next_showtime", "rating_age"],
+      "full_data": {
+        "id": "TESTONLY-V2-318-FULL",
+        "poster": "https://images.cgv.vn/poster/godzilla-kong-fixture.jpg",
+        "rating_age": "T16",
+        "next_showtime": ["2026-11-10T10:00:00+07:00"],
+        "fixtureOnly": true
+      },
+      "missing_data": {
+        "id": "TESTONLY-V2-318-MISSING",
+        "fixtureOnly": true
+      }
+    }
+  }
+}

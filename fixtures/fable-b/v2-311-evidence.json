@@ -1,0 +1,39 @@
+{
+  "fixtureOnly": true,
+  "taskId": "V2-311",
+  "name": "Mức minh chứng và nhãn căn cứ",
+  "targetFields": ["evidence_level", "label"],
+  "full_data": {
+    "fixtureOnly": true,
+    "id": "TESTONLY-V2-311-FULL",
+    "platform": "shopee",
+    "title": "Tai nghe Havit H100D chính hãng",
+    "priceVnd": 120000,
+    "evidence_level": "VERIFIED_OFFICIAL",
+    "label": "Đã kiểm giá sàn và nguồn gốc",
+    "source": {
+      "label": "shopee.vn",
+      "checkedAt": "2026-11-10T02:00:00Z",
+      "goPath": "/go/snapshot-TESTONLY-311-FULL"
+    },
+    "fieldEvidence": {
+      "evidence_level": {
+        "value": "VERIFIED_OFFICIAL",
+        "source_url": "https://shopee.vn/fixture-havit-h100d",
+        "observed_at": "2026-11-10T02:00:00Z"
+      }
+    }
+  },
+  "missing_data": {
+    "fixtureOnly": true,
+    "id": "TESTONLY-V2-311-MISSING",
+    "platform": "shopee",
+    "title": "Tai nghe trôi nổi không nguồn gốc",
+    "priceVnd": 120000,
+    "source": {
+      "label": "shopee.vn",
+      "checkedAt": "2026-11-10T02:00:00Z",
+      "goPath": "/go/snapshot-TESTONLY-311-MISSING"
+    }
+  }
+}
