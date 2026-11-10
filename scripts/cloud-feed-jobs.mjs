@@ -1,4 +1,4 @@
-import {readFile, writeFile, appendFile, mkdir, mkdtemp, rm} from 'node:fs/promises';
+import {readFile, writeFile, appendFile, mkdir, mkdtemp, rm, rename} from 'node:fs/promises';
 import {join, resolve} from 'node:path';
 import {pathToFileURL} from 'node:url';
 import {spawnSync} from 'node:child_process';
@@ -11,6 +11,7 @@ import {readFeedPriceHistory} from '../lib/feed-price-history.mjs';
 import {priceObservationsFor} from '../lib/list-price-evidence.mjs';
 import {fetchVenueSources} from './venue-source-job.mjs';
 import {traceAffiliate} from './redirect-evidence.mjs';
+import {redirectResultPass} from '../lib/truth-and-affiliate-guard.mjs';
 import {createHash} from 'node:crypto';
 import {buildSnapshot, snapshotInputs, runBuildSnapshot} from './build-snapshot.mjs';
 import {normalizeDestination} from '../lib/deeplink-factory.mjs';
@@ -37,56 +38,101 @@ async function optional(file) {
 }
 
 // Called inside each existing writer after normalization, before its first D1 write.
-// A rejected redirect holds the entire feed; no sample-based affiliate approval.
-export async function publicationGate({records, guard, total_rows, purpose}, {http, now = Date.now(), clock = Date.now, budgetMs = 90000} = {}) {
+// Share eight trace slots across concurrent feed jobs, including their retries.
+let redirectActive = 0;
+const redirectWaiting = [];
+async function boundedTrace(record, options) {
+ if (redirectActive >= 8) await new Promise(resolve => redirectWaiting.push(resolve));
+ else redirectActive++;
+ try { return await traceAffiliate(record, options); }
+ finally { const next = redirectWaiting.shift(); if (next) next(); else redirectActive--; }
+}
+let cacheWrites = Promise.resolve();
+async function rememberRedirects(file, entries, now) {
+ cacheWrites = cacheWrites.catch(() => {}).then(async () => {
+  const stored = await optional(file) ?? {};
+  const fresh = Object.fromEntries(Object.entries({...stored, ...entries}).filter(([, value]) =>
+   Date.parse(value.checked_at) <= now && now - Date.parse(value.checked_at) < 86400000 && value.result?.status === 'PASS'));
+  await save(file + '.tmp', fresh);
+  await rename(file + '.tmp', file);
+ });
+ await cacheWrites;
+}
+export async function publicationGate({records, guard, total_rows, purpose}, {http, now = Date.now(), clock = Date.now, budgetMs = 6 * 60000,
+ cache = {}, localCache = {}, cacheFile, local = false, minimumRecords = 20,
+ wait = ms => new Promise(resolve => setTimeout(resolve, ms))} = {}) {
  need(guard?.status === 'AVAILABLE' && records?.length > 0 && total_rows >= records.length, 'CLOUD_TRUTH_GUARD_HELD');
  need(records.every(row => row.fixtureOnly !== true && Date.parse(row.observed_at) <= now &&
   now - Date.parse(row.observed_at) <= 72 * 3600000 &&
   (row.expires_at == null || Date.parse(row.expires_at) > now)), 'CLOUD_HONESTY_GATE_HELD');
- let checked = 0;
+ let checked = 0, cacheHits = 0;
  const deadline = clock() + budgetMs;
  const snapshotLinks = [];
  const checks = new Map();
- let cursor = 0, failure;
- const verify = async () => { while (cursor < records.length && !failure) {
+ const accepted = [], rejected = [], updates = {};
+ let cursor = 0;
+ const valid = (entry, row, platform) => Date.parse(entry?.checked_at) <= now && now - Date.parse(entry?.checked_at) < 86400000 &&
+  entry.result?.source_url === row.product_url && entry.result?.start_url === row.aff_link &&
+  JSON.stringify(entry.result?.affiliateEvidence) === JSON.stringify(row.affiliateEvidence) && redirectResultPass(entry.result, platform);
+ const verify = async () => { while (cursor < records.length) {
   const index = cursor++, row = records[index];
-  if (clock() >= deadline) { failure ??= Error('CLOUD_AFFILIATE_CHECK_BUDGET_HELD'); return; }
   const aff_link = row.aff_link ?? row.affiliate_url;
   let product_url = row.product_url ?? row.source_url;
-  if (!product_url) product_url = new URL(aff_link).searchParams.get('url');
+  try { if (!product_url) product_url = new URL(aff_link).searchParams.get('url'); } catch { /* Invalid links are rejected individually below. */ }
   // deal_feed merchant is a shop display name, not a channel identifier.
-  const platform = normalizeDestination(product_url).channel;
+  let platform;
+  try { platform = normalizeDestination(product_url).channel; } catch {
+   rejected.push({index, reason: 'INVALID_SOURCE_URL', attempts: 0}); continue;
+  }
+  const record = {product_url, aff_link, affiliateEvidence: row.affiliateEvidence};
+  const hash = createHash('sha256').update(String(aff_link)).digest('hex');
   const key = JSON.stringify([product_url, aff_link, row.affiliateEvidence]);
   if (!checks.has(key)) checks.set(key, (async () => {
+   if (valid(cache[hash], record, platform)) { cacheHits++; return {result: cache[hash].result, attempts: 0, checked_at: cache[hash].checked_at}; }
    let result, attempts = 0;
    do {
-    result = await traceAffiliate({product_url, aff_link, affiliateEvidence: row.affiliateEvidence}, {http});
+    if (clock() >= deadline) { result = {status: 'HELD', reason: 'CLOUD_AFFILIATE_CHECK_BUDGET_HELD'}; break; }
+    result = await boundedTrace(record, {http});
     attempts++;
-   } while (platform === 'cellphones' && result.status !== 'PASS' && attempts < 3 && clock() < deadline);
-   return {result, attempts};
+    const retry = result.reason === 'REDIRECT_TRANSPORT_ERROR' || /TIMEOUT/i.test(result.reason ?? '') || result.http_status === 429 || result.http_status >= 500 ||
+     platform === 'cellphones' && result.reason === 'DESTINATION_OR_TRACKING_UNCONFIRMED';
+    if (result.status === 'PASS' || !retry || attempts >= 4 || clock() >= deadline) break;
+    await wait(250 * 2 ** (attempts - 1));
+   } while (clock() < deadline);
+   const checked_at = new Date(now).toISOString();
+   if (result.status === 'PASS') updates[hash] = {checked_at, result};
+   return {result, attempts, checked_at};
   })());
-  const {result, attempts} = await checks.get(key);
+  const {result, attempts, checked_at} = await checks.get(key);
   if (result.status !== 'PASS') {
    // Say WHY (fixed reason codes such as HTTP_403 / REDIRECT_TRANSPORT_ERROR, public destination host, how many links passed first): the cloud log is the only diagnosis.
-   const error = Error('CLOUD_AFFILIATE_REDIRECT_HELD');
    let host = null; try { host = new URL(product_url).hostname; } catch { /* keep null */ }
-   error.detail = {reason: result.reason ?? null, host, http_status: result.http_status ?? null, passed_before: checked, of: records.length, attempts, last_step_host: (() => { try { return new URL(result.steps?.at(-1)?.url).hostname; } catch { return null; } })()};
-   failure ??= error;
-   return;
+   rejected.push({index, reason: result.reason ?? null, host, http_status: result.http_status ?? null, attempts,
+    ip_sensitive: !local && ['tiki', 'cellphones'].includes(platform) && ['UNSAFE_REDIRECT', 'DESTINATION_OR_TRACKING_UNCONFIRMED'].includes(result.reason) && valid(localCache[hash], record, platform),
+    last_step_host: (() => { try { return new URL(result.steps?.at(-1)?.url).hostname; } catch { return null; } })()});
+   continue;
   }
   snapshotLinks[index] = {platform,
    destination_url: product_url, aff_link, status: 'verified', fixtureOnly: false, affiliateEvidence: row.affiliateEvidence,
    goPath: '/go/snapshot-' + createHash('sha256').update(aff_link).digest('hex').slice(0, 24),
    redirect_report: {schema: 'jayt-redirect-evidence-v1', mode: 'HOST', fixtureOnly: false,
     channel: platform,
-    checked_at: new Date(now).toISOString(), results: [result]}};
+    checked_at, results: [result]}};
+  accepted[index] = row;
   checked++;
  }};
  if (purpose !== 'price-observation') await Promise.all(Array.from({length: Math.min(8, records.length)}, verify));
- if (failure) throw failure;
- return {truthGuard: 'PASS', honestyGate: 'PASS', redirectChecked: checked,
+ if (cacheFile) await rememberRedirects(cacheFile, updates, now);
+ rejected.sort((a, b) => a.index - b.index);
+ const detail = {redirectChecked: checked, rejected: rejected.length, reasons: {}, ip_sensitive: rejected.some(row => row.ip_sensitive), results: rejected};
+ for (const row of rejected) detail.reasons[row.reason] = (detail.reasons[row.reason] ?? 0) + 1;
+ if (purpose !== 'price-observation' && (checked < minimumRecords || checked / records.length < 0.6)) {
+  const error = Error(checked === 0 && detail.reasons.CLOUD_AFFILIATE_CHECK_BUDGET_HELD ? 'CLOUD_AFFILIATE_CHECK_BUDGET_HELD' : 'CLOUD_AFFILIATE_REDIRECT_HELD');
+  error.detail = {...rejected[0], ...detail, minimum_records: minimumRecords, minimum_ratio: 0.6}; throw error;
+ }
+ return {truthGuard: 'PASS', honestyGate: 'PASS', ...detail, cacheHits, acceptedRecords: accepted.filter(Boolean),
   removed: guard.removed ?? 0,
-  scope: purpose === 'price-observation' ? 'PRIVATE_PRICE_OBSERVATIONS' : 'ALL_PUBLIC_LINKS', snapshotLinks};
+  scope: purpose === 'price-observation' ? 'PRIVATE_PRICE_OBSERVATIONS' : 'ALL_PUBLIC_LINKS', snapshotLinks: snapshotLinks.filter(Boolean)};
 }
 
 // Copy the established bounded HTML check; redirects remain under traceAffiliate's allowlist.
@@ -255,7 +301,7 @@ export function mergeSnapshotFeeds(base, previous, staged, jobs, {now = Date.now
  return input;
 }
 
-export async function runLive({env = process.env, fetchImpl = globalThis.fetch, root = ROOT, rewrite = geminiRewrite(fetchImpl), peakLight = false} = {}) {
+export async function runLive({env = process.env, fetchImpl = globalThis.fetch, root = ROOT, rewrite = geminiRewrite(fetchImpl), peakLight = false, local = false} = {}) {
  for (const key of ['ACCESSTRADE_API_TOKEN', 'CLOUDFLARE_API_TOKEN', 'CLOUDFLARE_ACCOUNT_ID']) need(env[key]?.trim(), 'CLOUD_SECRET_MISSING');
  need(!/[\r\n]/.test(env.ACCESSTRADE_API_TOKEN), 'CLOUD_SECRET_INVALID');
  const config = await readFile('wrangler.toml', 'utf8');
@@ -281,6 +327,11 @@ export async function runLive({env = process.env, fetchImpl = globalThis.fetch, 
   await writeFile(envFile, tokenKey + '=' + env.ACCESSTRADE_API_TOKEN + '\n', {mode: 0o600});
   cloudEnv.ACCESSTRADE_ENV_FILE = envFile;
   const batches = [], coupons = [], staged = {};
+  const cacheRoot = root === ROOT ? 'state' : root;
+  const localFile = join(cacheRoot, 'redirect-verified-local.json');
+  const cacheFile = local ? localFile : join(cacheRoot, 'redirect-verified.json');
+  const cache = await optional(cacheFile) ?? {}, localCache = await optional(localFile) ?? {};
+  const gateOptions = {cache, localCache, cacheFile, local};
   let light;
   if (lightMode) {
    const scopedFetch = signal => (url, options = {}) => fetchImpl(url, {...options,
@@ -306,7 +357,7 @@ export async function runLive({env = process.env, fetchImpl = globalThis.fetch, 
      const accepted = [], links = [];
      await Promise.all(normalized.records.map(async row => {
       try {
-       const gates = await publicationGate({records: [row], guard: {status: 'AVAILABLE'}, total_rows: 1}, {http: redirectHttp(lightFetch)});
+       const gates = await publicationGate({records: [row], guard: {status: 'AVAILABLE'}, total_rows: 1}, {...gateOptions, minimumRecords: 1, http: redirectHttp(lightFetch)});
        accepted.push(row); links.push(...gates.snapshotLinks);
       } catch { /* A new coupon without redirect evidence remains private. */ }
      }));
@@ -321,7 +372,10 @@ export async function runLive({env = process.env, fetchImpl = globalThis.fetch, 
   const deps = job => ({env: cloudEnv, fetchImpl, stateDir: join(root, 'hash-cache'),
    d1Options: {logFile: join(root, 'd1.log')},
    async beforePublish(feed) {
-    const gates = await publicationGate(feed, {http: redirectHttp(fetchImpl)});
+    let gates;
+    try { gates = await publicationGate(feed, {...gateOptions, http: redirectHttp(fetchImpl)}); }
+    catch (error) { await save(join(root, 'results', job + '-gates.json'), {status: 'HELD', ...error.detail}); throw error; }
+    if (feed.purpose !== 'price-observation') feed = {...feed, records: gates.acceptedRecords};
     staged[job] = {records: [], links: gates.snapshotLinks};
     await save(join(root, 'results', job + '-gates.json'), gates);
     if (job === 'coupon-shopee') { coupons.push(...feed.records); staged[job].records = feed.records; }
@@ -329,7 +383,8 @@ export async function runLive({env = process.env, fetchImpl = globalThis.fetch, 
      const base = await snapshotInputs({tolerateSourceErrors: true});
      let deeplinks = base.deeplinks ?? base.resolverConfig ?? {};
      try { if (env.JAYT_RESOLVER_SOURCES?.trim()) deeplinks = JSON.parse(env.JAYT_RESOLVER_SOURCES); } catch { /* Retain file-backed sources. */ }
-     staged[job] = await priceFeedSnapshotBatch(feed, {deeplinks, links: base.links, http: redirectHttp(fetchImpl), publicationGate});
+     staged[job] = await priceFeedSnapshotBatch(feed, {deeplinks, links: base.links, http: redirectHttp(fetchImpl),
+      publicationGate: (input, options) => publicationGate(input, {...gateOptions, ...options, minimumRecords: 1})});
     } else {
      const batch = {records: feed.records.map(row => ({...row,
      id: row.domain + ':' + row.product_id, merchant: undefined,
@@ -339,6 +394,7 @@ export async function runLive({env = process.env, fetchImpl = globalThis.fetch, 
       price_vnd: row.price_vnd, listing_price_vnd: row.listing_price_vnd}}))};
      batches.push(batch); staged[job].records = batch.records;
     }
+    return gates;
    }});
   cloudPhase = 'collection';
   const cloudResult = await runCloudJobs({
@@ -496,7 +552,7 @@ export async function runLive({env = process.env, fetchImpl = globalThis.fetch, 
 
 if (process.argv[1] && import.meta.url === pathToFileURL(process.argv[1]).href) {
  try {
-  need(['--live', '--fixtures'].includes(process.argv[2]) && (process.argv.length === 3 || process.argv.length === 4 && process.argv[3] === '--peak-light'), 'CLOUD_MODE_REQUIRED');
+  need(['--live', '--fixtures'].includes(process.argv[2]) && process.argv.slice(3).every(flag => ['--peak-light', '--local'].includes(flag)), 'CLOUD_MODE_REQUIRED');
   if (process.argv[2] === '--fixtures') {
    const root = 'state/cloud-fixtures'; await mkdir(root, {recursive: true});
    const result = spawnSync(process.execPath, ['--test', 'scripts/resolver-wiring-gate.mjs', 'tests/cloud-feed-jobs.test.mjs', 'tests/coupon-snapshot.test.mjs',
@@ -505,7 +561,8 @@ if (process.argv[1] && import.meta.url === pathToFileURL(process.argv[1]).href) 
    await save(join(root, 'status.json'), {fixtureOnly: true, network: 'FORBIDDEN', exitCode: result.status, writes: 0});
    console.log('Fixture exit:', result.status); process.exitCode = result.status === 0 ? 0 : 1;
   } else {
-   const result = await runLive({peakLight: process.argv.includes('--peak-light')}); console.log('Cloud feed status:', result.status, 'snapshot:', result.publication, result.reason ?? '');
+   const {runLiveCommand} = await import('./cloud-feed-live-command.mjs');
+   const result = await runLiveCommand({peakLight: process.argv.includes('--peak-light'), local: process.argv.includes('--local')});
    if (result.status === 'HELD') process.exitCode = 1;
   }
  } catch (error) {

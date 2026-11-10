@@ -499,7 +499,14 @@ export async function runDealJob(options, {fetchImpl = (...args) => globalThis.f
    if (options.execute) await appendFeedPriceHistory([...feed.records, ...feed.references].map(row => ({...row,
     id: 'cellphones:' + row.product_id, platform: 'cellphones', source_url: row.affiliate_url, source_kind: 'ACCESSTRADE_DATAFEED'})),
     {directory: options.historyDir, fixtureOnly: !!options.pagesOverride});
-   if (options.execute) await beforePublish?.({records: [...feed.records, ...feed.references], guard, total_rows: feed.total_rows});
+   if (options.execute) {
+    const gates = await beforePublish?.({records: [...feed.records, ...feed.references], guard, total_rows: feed.total_rows});
+    if (gates?.acceptedRecords) {
+     const accepted = new Set(gates.acceptedRecords);
+     feed.records = feed.records.filter(row => accepted.has(row));
+     feed.references = feed.references.filter(row => accepted.has(row));
+    }
+   }
    return await publishCellphones(feed, options, {query: injectedQuery || (options.execute ? cellphonesD1(env, fetchImpl, {...d1Options, now}) : undefined), env, stateDir, now});
   }
   if (options.domain === 'tiki.vn') {
@@ -512,9 +519,16 @@ export async function runDealJob(options, {fetchImpl = (...args) => globalThis.f
   const verification = price_check ? {price_check} : {};
   need(feed.records.length > 0, 'DEAL_NO_SELECTION');
   const removedIds = price_check?.results.filter(row => row.reason === 'TIKI_PRICE_MISMATCH').map(row => String(row.id)) ?? [];
+  if (options.execute) {
+   const gates = await beforePublish?.({records: feed.records, guard, total_rows: feed.total_rows});
+   if (gates?.acceptedRecords) {
+    const accepted = new Set(gates.acceptedRecords);
+    removedIds.push(...feed.records.filter(row => !accepted.has(row)).map(row => String(row.product_id)));
+    feed.records = gates.acceptedRecords;
+   }
+  }
   delta = await openLocalDelta({jobName: 'deal-' + options.domain, scope: env.CLOUDFLARE_DATABASE_ID || '', records: feed.records, stateDir, dryRun: !options.execute, retainMissing: true, removedIds});
   if (!options.execute) return {status: 'DRY_RUN', total_rows: feed.total_rows, records: feed.records.length, held: feed.held.length, duplicates: feed.duplicates.length, observed_at: feed.observed_at, writes: 0, changed_records: delta.changed.length, ...verification};
-  await beforePublish?.({records: feed.records, guard, total_rows: feed.total_rows});
   const query = injectedQuery || d1Client(env, fetchImpl);
   // Comparing only to the single last run per domain lets a creeping decline
   // pass every time; MAX of the last 7 runs for this domain catches that.

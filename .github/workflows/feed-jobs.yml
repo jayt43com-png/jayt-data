@@ -54,6 +54,8 @@ jobs:
         with:
           path: |
             state/cloud
+            state/redirect-verified.json
+            state/redirect-verified-local.json
             state/price-history
             state/snapshots
           key: jayt-cloud-v2-${{ github.run_id }}-${{ github.run_attempt }}
@@ -149,6 +151,8 @@ jobs:
         with:
           path: |
             state/cloud
+            state/redirect-verified.json
+            state/redirect-verified-local.json
             state/price-history
             state/snapshots
           key: jayt-cloud-v2-${{ github.run_id }}-${{ github.run_attempt }}

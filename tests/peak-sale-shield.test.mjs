@@ -38,6 +38,26 @@ test('shield status: concurrent unequal writes -> complete JSON for every reader
  assert.deepEqual(stored.peakLight, lights[stored.peakLight.selected]);
 }));
 
+test('shield status: 128 concurrent writers with readers -> complete JSON without Windows rename contention', async () => workspace(async root => {
+ for (let round = 0; round < 5; round++) {
+  const lights = Array.from({length: 128}, (_, selected) => ({selected, detail: 'x'.repeat(selected * 127)}));
+  await Promise.all(lights.map(async light => {
+   await shieldStatus({}, {root, now, light});
+   const stored = await readShield(join(root, 'state/V2-300.status.json'));
+   assert.equal(stored.status, 'READY');
+   assert.deepEqual(stored.peakLight, lights[stored.peakLight.selected]);
+  }));
+ }
+}));
+
+test('shield status: failed write -> rejects caller and permits the next write after recovery', async () => workspace(async root => {
+ await writeFile(join(root, 'state'), 'not a directory');
+ await assert.rejects(shieldStatus({}, {root, now}), {code: 'EEXIST'});
+ await rm(join(root, 'state'));
+ await shieldStatus({}, {root, now});
+ assert.equal((await readShield(join(root, 'state/V2-300.status.json'))).status, 'READY');
+}));
+
 test('verified calendar enables the shield exactly 12 hours before sale and closes at its real end', async () => {
  const input = await sample(), calendar = input.saleCalendar;
  const start = Date.parse(calendar.studio.events[0].start), end = Date.parse(calendar.studio.events[0].end);
