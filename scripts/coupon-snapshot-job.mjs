@@ -17,8 +17,9 @@ const need = (ok, code) => { if (!ok) throw Error(code); };
 
 // Acquisition only: publication eligibility remains in marketplace-coupon-job.
 // Keep Lazada candidates even while its campaign publication is held.
-export function couponSnapshot(fetched, {fixtureOnly = false} = {}) {
- need(['SHORT_PAGE', 'PROVIDER_COUNT_REACHED'].includes(fetched.stop) &&
+export function couponSnapshot(fetched, {fixtureOnly = false, peakLight = false} = {}) {
+ const partial = peakLight && fetched.stop === 'MAX_PAGES_REACHED';
+ need(partial || ['SHORT_PAGE', 'PROVIDER_COUNT_REACHED'].includes(fetched.stop) &&
   (fetched.provider_count === null || fetched.unique_rows >= fetched.provider_count), 'COUPON_FETCH_INCOMPLETE');
  const data = [], seen = new Set();
  for (const page of fetched.pages) for (const row of page.rows) {
@@ -28,7 +29,7 @@ export function couponSnapshot(fetched, {fixtureOnly = false} = {}) {
   const coupons = Array.isArray(row.coupons) ? row.coupons.filter(c => c && typeof c === 'object') : [];
   if (!coupons.some(c => typeof c.coupon_code === 'string' && c.coupon_code.trim())) continue;
   const freeship = /(?:\bfreeship\b|miễn phí (?:vận chuyển|giao hàng))/iu.test([row.name, ...coupons.map(c => c.coupon_desc)].join(' '));
-  if (!['lazada', 'tiktokshop'].includes(merchant) && !freeship) continue;
+  if (!peakLight && !['lazada', 'tiktokshop'].includes(merchant) && !freeship) continue;
   const id = String(row.id ?? '');
   need(id.length > 0, 'COUPON_ROW_ID_REQUIRED');
   const key = merchant + ':' + id;
@@ -42,7 +43,7 @@ export function couponSnapshot(fetched, {fixtureOnly = false} = {}) {
  return {schema: 'jayt-coupon-snapshot-v1', endpoint: ENDPOINT + '?is_next_day_coupon=false',
   observed_at: new Date(Math.max(...times)).toISOString(), success: true, fixtureOnly,
   publication: fixtureOnly ? 'HELD_FIXTURE' : 'HELD_REDIRECT_NOT_CHECKED', data,
-  acquisition: {stop: fetched.stop, pages_fetched: fetched.pages_fetched, unique_rows: fetched.unique_rows,
+  acquisition: {stop: fetched.stop, ...(partial ? {partial: true} : {}), pages_fetched: fetched.pages_fetched, unique_rows: fetched.unique_rows,
    provider_count: fetched.provider_count, selected_rows: data.length}};
 }
 
@@ -51,7 +52,7 @@ export async function runCouponSnapshotJob(options = {}, {fetchImpl, now = Date.
  need(options.merchantId === undefined || typeof options.merchantId === 'string' && /^[A-Za-z0-9_-]+$/.test(options.merchantId), 'COUPON_SNAPSHOT_ARGUMENT_INVALID');
  const output = options.outputFile ? resolve(options.outputFile) : fileURLToPath(DEFAULT_OUTPUT);
  // Filtered captures and simulated data must never replace the shared inbox.
- if (options.fixtureFile || options.merchantId !== undefined) {
+ if (options.fixtureFile || options.merchantId !== undefined || options.peakLight) {
   need(options.outputFile && output.toLowerCase() !== fileURLToPath(DEFAULT_OUTPUT).toLowerCase(), 'COUPON_SNAPSHOT_SEPARATE_OUTPUT_REQUIRED');
  }
  let token, fixtureOnly = false;
@@ -71,8 +72,8 @@ export async function runCouponSnapshotJob(options = {}, {fetchImpl, now = Date.
   need(options.fetch === true, 'COUPON_SNAPSHOT_FETCH_OPT_IN_REQUIRED');
   token = await readToken(env.ACCESSTRADE_ENV_FILE);
  }
- const fetched = await fetchCouponPages(token, {merchantId: options.merchantId, fetchImpl, now, waitImpl, maxPages: options.maxPages});
- const snapshot = couponSnapshot(fetched, {fixtureOnly});
+ const fetched = await fetchCouponPages(token, {merchantId: options.merchantId, fetchImpl, now, waitImpl, maxPages: options.peakLight ? 1 : options.maxPages});
+ const snapshot = couponSnapshot(fetched, {fixtureOnly, peakLight: options.peakLight});
  // Never replace the last complete capture with a partial response or failed API call.
  await mkdir(dirname(output), {recursive: true});
  const temporary = output + '.' + randomUUID() + '.tmp';
