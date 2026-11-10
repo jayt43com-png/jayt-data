@@ -1,7 +1,7 @@
 import {readFile, writeFile} from 'node:fs/promises';
 import {pathToFileURL} from 'node:url';
 import {templateBank, renderCopy, COPY_BANK_STATS} from '../lib/copy-bank.mjs';
-import {copyGate, honestyGate, validateCopy, copyDeadline, rewriteGate, rewriteGroups} from '../lib/copy-gate.mjs';
+import {copyGate, honestyGate, validateCopy, copyDeadline, rewriteGate, rewriteGroups, lengthGate} from '../lib/copy-gate.mjs';
 import {sourceTime} from '../lib/data-window.mjs';
 import {platformKey} from '../lib/fair-ranking.mjs';
 import {selectorInput} from './deal-selector.mjs';
@@ -46,6 +46,7 @@ export function generateCopy(input, {snapshot, coupons = rows(input.feeds?.coupo
    expiresAt: new Date(Math.min(copyDeadline(template, now), expiresAt)).toISOString()};
   const rewritten = {...entry, text: input.copyRewrites?.[id]};
   if (honestyGate(rewritten, {snapshot, links, now})) return rewritten;
+  if (template.startsWith('lead:') && !lengthGate(entry.text, 'lead')) return null;
   return honestyGate(entry, {snapshot, links, now}) ? entry : null;
  };
  const addTip = (...args) => { const tip = emit(...args); if (tip) result.tips.push(tip); };
