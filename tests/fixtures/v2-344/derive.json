@@ -1,0 +1,19 @@
+{
+ "source": "fixture",
+ "observed_at": "2026-11-10T01:00:00.000Z",
+ "snapshot": {
+  "generatedAt": "2026-11-10T02:00:00.000Z",
+  "shelves": [
+   {"id": "deals", "items": [{"id": "shopee:fixture", "platform": "shopee", "status": "AVAILABLE", "priceVnd": 120000, "observed_at": "2026-11-10T01:00:00.000Z", "source": {"label": "fixture", "checkedAt": "2026-11-10T01:00:00.000Z", "goPath": "/go/snapshot-fixture"}, "expiresAt": "2026-11-11T02:00:00.000Z"}]},
+   {"id": "empty", "items": []},
+   {"id": "books", "items": [{"id": "tiki:fixture", "platform": "tiki", "status": "AVAILABLE", "priceVnd": 135000, "observed_at": "2026-11-10T01:00:00.000Z", "source": {"label": "fixture", "checkedAt": "2026-11-10T01:00:00.000Z", "goPath": "/go/snapshot-fixture-book"}, "expiresAt": "2026-11-11T02:00:00.000Z"}]}
+  ],
+  "productDetails": [{"itemId": "shopee:fixture", "canonical_group_key": "fixture-model", "platform_prices": [{"itemId": "lazada:fixture", "platform": "lazada", "canonical_group_key": "fixture-model", "price_vnd": 150000, "source": "fixture", "observed_at": "2026-11-10T01:00:00.000Z", "expiresAt": "2026-11-11T02:00:00.000Z", "goPath": "/go/snapshot-fixture-other"}]}]
+ },
+ "raw": {
+  "id": "fixture", "platform": "shopee", "source": "fixture", "observed_at": "2026-11-10T01:00:00.000Z",
+  "expires_at": "2026-11-10T03:15:00.000Z", "price_vnd": 120000, "listing_price_vnd": 180000,
+  "source_url": "https://shopee.vn/fixture", "min_spend": 200000, "basket_total": 120000, "quantity": 3, "unit": "chai",
+  "discountEvidence": {"source": "fixture", "source_kind": "API", "source_url": "https://shopee.vn/fixture", "observed_at": "2026-11-10T01:00:00.000Z", "price_vnd": 120000, "listing_price_vnd": 180000}
+ }
+}
