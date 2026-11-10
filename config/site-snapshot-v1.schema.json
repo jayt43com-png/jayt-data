@@ -37,14 +37,6 @@
   "shelves": {"type": "array", "minItems": 14, "items": {"$ref": "#/$defs/shelf"}}
  },
  "$defs": {
-<<<<<<< HEAD
-  "platformLead": {
-   "type": "object", "additionalProperties": false, "required": ["platform", "median_gap_vnd", "pairs", "as_of"],
-   "properties": {
-    "platform": {"enum": ["shopee", "tiktokshop", "lazada", "tiki", "cellphones"]},
-    "median_gap_vnd": {"type": "number", "minimum": 0.5}, "pairs": {"type": "integer", "minimum": 5},
-    "as_of": {"type": "string", "format": "date-time"}
-=======
   "detailPrice": {
    "type": "object", "additionalProperties": false,
    "required": ["itemId", "platform", "canonical_group_key", "category", "price_vnd", "source", "observed_at", "expiresAt", "goPath"],
@@ -72,8 +64,13 @@
       "price_vnd": {"type": "integer", "minimum": 1}, "observed_at": {"type": "string", "format": "date-time"},
       "source": {"$ref": "#/$defs/text"}, "goPath": {"type": "string", "pattern": "^/go/snapshot-[A-Za-z0-9_-]+$"}
      }
-    }}
->>>>>>> main
+    }},
+  "platformLead": {
+   "type": "object", "additionalProperties": false, "required": ["platform", "median_gap_vnd", "pairs", "as_of"],
+   "properties": {
+    "platform": {"enum": ["shopee", "tiktokshop", "lazada", "tiki", "cellphones"]},
+    "median_gap_vnd": {"type": "number", "minimum": 0.5}, "pairs": {"type": "integer", "minimum": 5},
+    "as_of": {"type": "string", "format": "date-time"}
    }
   },
   "swipeDecks": {
