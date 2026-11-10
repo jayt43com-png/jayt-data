@@ -188,6 +188,26 @@ test('coupon matching rejects wrong shop, minimum, customer, payment, dead repor
  assert.ok(pool(build(input)).every(card => card.bestCouponInline === null));
 });
 
+test('inline coupons keep a positive payable price and label shop-only conditions', async () => {
+ const input = await fixture(), seed = input.catalog.records.find(row => row.platform === 'shopee');
+ const coupon = input.feeds.coupons.records[0];
+ coupon.classification = {...coupon.classification, kind: 'PERCENT', discount_value: null, discount_percentage: 100, max_value: 10000000};
+ const free = build(input);
+ assert.ok(pool(free).every(card => card.bestCouponInline === null));
+ // A lower-ranked valid code must survive rejection of a zero-payable match.
+ input.feeds.coupons.records.push(sampleCoupon(seed, {id: 'TESTONLY-BACKUP', code: 'TESTBACKUP',
+  title: 'Mã dự phòng kiểm thử', terms: 'Áp dụng mọi ngành hàng cho đơn từ 0 đồng.'}));
+ const backup = pool(build(input)).find(card => card.bestCouponInline)?.bestCouponInline;
+ assert.equal(backup?.code, 'TESTBACKUP');
+ assert.ok(backup.remainingVnd > 0);
+ input.feeds.coupons.records = [sampleCoupon(seed, {scope: 'shop', shop_id: 'TESTSHOP',
+  title: 'Mã shop kiểm thử', terms: 'Đơn từ 0 đồng.'})];
+ for (const row of input.catalog.records.filter(row => row.platform === 'shopee')) row.shop_id = 'TESTSHOP';
+ const shop = build(input), inline = pool(shop).find(card => card.bestCouponInline)?.bestCouponInline;
+ assert.ok(inline?.terms.includes('Chỉ áp cho shop này'));
+ assert.deepEqual(validateSnapshot(shop, schema, options(input)).errors, []);
+});
+
 test('schema and snapshot gates reject changed copy, images, swaps, coupon amounts and pair references', async () => {
  const input = await fixture(), snapshot = build(input);
  for (const mutate of [
