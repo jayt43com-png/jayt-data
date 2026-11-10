@@ -132,13 +132,34 @@
    }
   },
   "copy": {
-   "type": "object", "additionalProperties": false, "required": ["tips", "blockLeads", "generatedAt"],
+   "type": "object", "additionalProperties": false, "required": ["tips", "blockLeads", "generatedAt", "hero", "leads", "cards", "states", "buttons", "tones"],
    "properties": {
     "generatedAt": {"type": "string", "format": "date-time"},
     "tips": {"type": "array", "items": {"$ref": "#/$defs/copyEntry"}},
-    "blockLeads": {"type": "object"}
+    "blockLeads": {"type": "object"},
+    "hero": {"$ref": "#/$defs/text"},
+    "leads": {"type": "object", "additionalProperties": {"$ref": "#/$defs/text"}},
+    "cards": {"type": "object", "additionalProperties": {"$ref": "#/$defs/copyCard"}},
+    "states": {"type": "object", "additionalProperties": {"$ref": "#/$defs/copyState"}},
+    "buttons": {"$ref": "#/$defs/copyButtons"},
+    "tones": {"type": "object", "additionalProperties": false, "required": ["neutral", "warm", "concise"], "properties": {
+     "neutral": {"$ref": "#/$defs/copyTone"}, "warm": {"$ref": "#/$defs/copyTone"}, "concise": {"$ref": "#/$defs/copyTone"}
+    }}
    }
   },
+  "copyCard": {"type": "object", "additionalProperties": false, "required": ["evidence", "reason"], "properties": {
+   "evidence": {"$ref": "#/$defs/text"}, "reason": {"$ref": "#/$defs/text"}
+  }},
+  "copyState": {"type": "object", "additionalProperties": false, "required": ["empty", "error"], "properties": {
+   "empty": {"$ref": "#/$defs/text"}, "error": {"$ref": "#/$defs/text"}
+  }},
+  "copyButtons": {"type": "object", "additionalProperties": false, "required": ["open", "save", "copy", "retry", "conditions"], "properties": {
+   "open": {"$ref": "#/$defs/text"}, "save": {"$ref": "#/$defs/text"}, "copy": {"$ref": "#/$defs/text"},
+   "retry": {"$ref": "#/$defs/text"}, "conditions": {"$ref": "#/$defs/text"}
+  }},
+  "copyTone": {"type": "object", "additionalProperties": false, "required": ["common"], "properties": {
+   "common": {"const": true}
+  }},
   "copyEntry": {
    "type": "object", "additionalProperties": false,
    "required": ["id", "template", "variant", "values", "text", "sources", "checkedAt", "expiresAt"],
@@ -204,6 +225,15 @@
     "reason": {"$ref": "#/$defs/text"}, "status": {"enum": ["AVAILABLE", "NEEDS_AFFILIATE"]},
     "statusReason": {"$ref": "#/$defs/text"}, "goPath": {"$ref": "#/$defs/goPath"},
     "priceVnd": {"anyOf": [{"type": "null"}, {"type": "number", "minimum": 1}]},
+    "evidence_level": {"enum": ["original", "min30", "cross_platform", "drop_week", "none"]},
+    "evidence_label": {"$ref": "#/$defs/text"},
+    "price_original": {"type": "integer", "minimum": 1},
+    "price_min_30d": {"type": "integer", "minimum": 1},
+    "price_by_platform": {"type": "array", "minItems": 2, "maxItems": 5, "items": {
+     "type": "object", "additionalProperties": false, "required": ["platform", "price_vnd", "source"],
+     "properties": {"platform": {"enum": ["shopee", "tiktokshop", "lazada", "tiki", "cellphones"]},
+      "price_vnd": {"type": "integer", "minimum": 1}, "source": {"$ref": "#/$defs/source"}}
+    }},
     "terms": {"$ref": "#/$defs/nullableText"}, "code": {"$ref": "#/$defs/nullableText"},
     "rating_avg": {"type": "number", "minimum": 0, "maximum": 5},
     "rating": {"type": "number", "minimum": 0, "maximum": 5},
