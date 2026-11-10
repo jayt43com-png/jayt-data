@@ -1,3 +1,4 @@
+import {CABINET_STATES} from '../lib/copy-bank.mjs';
 import {legalAndBrandSafetyGate, gateSafetyInput, safetyAudit, writeSafetyAudit} from '../lib/legal-and-brand-safety-gate.mjs';
 import {snapshotRatingFields} from '../lib/product-ratings.mjs';
 import {catalogHygiene, catalogRejection} from '../lib/catalog-hygiene-and-diversity.mjs';
@@ -282,6 +283,7 @@ export function buildSnapshot(input = {}, {now = Date.now(), allowFixtures = fal
   if (item) item.freeshipHighlight = row.freeshipHighlight;
  }
  snapshot.copy = generateCopy(input, {snapshot, coupons: rows(feeds.coupons), now});
+ snapshot.copy.states = {...CABINET_STATES};
  snapshot.productDetails = buildProductDetails(snapshot, {records: [...productSources.values()],
   priceObservations: catalog ? selectorInput(catalog).priceObservations : [], links, now});
  prepareSwipeItems(snapshot, {sources: productSources, coupons: rows(feeds.coupons), now});

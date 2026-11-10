@@ -5,6 +5,7 @@ import {SNAPSHOT_READ} from '../lib/snapshot-store.mjs';
 import {resolverCouponAction} from '../lib/link-resolver.mjs';
 import {queueTraffic} from './traffic.js';
 import {recordCommunity} from './community.js';
+import {cabinetResponse} from '../lib/live-cabinet.mjs';
 
 function queueCommunity(request, env, ctx, event) {
  const task = recordCommunity(request, env, event).catch(() => console.warn('COMMUNITY_WRITE_UNAVAILABLE'));
@@ -17,7 +18,8 @@ const json = (value, status = 200) => new Response(JSON.stringify(value), {statu
 
 export async function snapshotFetch(request, {now = Date.now(), data, routes, resolver, db, resolverEnabled = true, env, ctx} = {}) {
  const pathname = new URL(request.url).pathname;
- if (pathname !== '/studio-api/snapshot' && !pathname.startsWith('/go/snapshot-')) return null;
+ const cabinet = ['/tu', '/tu/og', '/tu/og.svg'].includes(pathname);
+ if (!cabinet && pathname !== '/studio-api/snapshot' && !pathname.startsWith('/go/snapshot-')) return null;
  if (request.method !== 'GET') return json({error: 'METHOD_NOT_ALLOWED'}, 405);
  if (!data) {
   try {
@@ -42,7 +44,7 @@ export async function snapshotFetch(request, {now = Date.now(), data, routes, re
    return json({error: 'EXPIRED_OR_UNVERIFIED'}, 410);
  }
  const entry = routes.find(link => link.goPath === url.pathname);
- if (url.pathname !== '/studio-api/snapshot' && !entry) return null;
+ if (!cabinet && url.pathname !== '/studio-api/snapshot' && !entry) return null;
  if (request.method !== 'GET') return json({error: 'METHOD_NOT_ALLOWED'}, 405);
  let current;
  try {
@@ -52,6 +54,7 @@ export async function snapshotFetch(request, {now = Date.now(), data, routes, re
   if (validateSnapshot(current, schema, {now, links: routes}).status !== 'PASS') return json({error: 'SNAPSHOT_HELD'}, 503);
  }
  catch { return json({error: 'SNAPSHOT_HELD'}, 503); }
+ if (cabinet) return cabinetResponse(request, {snapshot: data, current, now});
  if (!entry) return json({...current, resolverEnabled});
  const active = current.shelves.some(shelf => shelf.items.some(item => item.goPath === entry.goPath)) ||
   Object.values(current.assistantCombos?.budgets ?? {}).some(cell => cell.answer &&

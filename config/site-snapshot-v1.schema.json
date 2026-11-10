@@ -107,6 +107,7 @@
   "copy": {
    "type": "object", "additionalProperties": false, "required": ["tips", "blockLeads", "generatedAt"],
    "properties": {
+    "states": {"type": "object", "additionalProperties": false, "required": ["expiredDeal"], "properties": {"expiredDeal": {"const": "Hết deal · món tương tự"}}},
     "generatedAt": {"type": "string", "format": "date-time"},
     "tips": {"type": "array", "items": {"$ref": "#/$defs/copyEntry"}},
     "blockLeads": {"type": "object"}

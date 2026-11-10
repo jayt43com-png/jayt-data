@@ -59,10 +59,10 @@ test('snapshot produces sourced 100/300/500K tips with exact item savings and no
 });
 
 test('missing, expired, future, prior-day or unverified data produces no public copy', async () => {
- assert.deepEqual(buildSnapshot({}, {now}).copy, {tips: [], blockLeads: {}, generatedAt: iso(now)});
+ assert.deepEqual(buildSnapshot({}, {now}).copy, {tips: [], blockLeads: {}, generatedAt: iso(now), states: {expiredDeal: 'Hết deal · món tương tự'}});
  const input = await fixture();
  input.links = [];
- assert.deepEqual(build(input).copy, {tips: [], blockLeads: {}, generatedAt: iso(now)});
+ assert.deepEqual(build(input).copy, {tips: [], blockLeads: {}, generatedAt: iso(now), states: {expiredDeal: 'Hết deal · món tương tự'}});
  for (const patch of [{classification: null}, {not_before: iso(now + HOUR)}, {expires_at: iso(now)},
   {classification: {kind: 'AMOUNT'}}, {payment_method: 'UNKNOWN'}, {scope: 'shop'}, {item_id: 'OTHER'}]) {
   const changed = await fixture();
