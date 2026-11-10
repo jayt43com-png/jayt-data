@@ -78,6 +78,8 @@
   });
   root.appendChild(card('Món được bấm hôm nay', (d.topClicks || []).length ? d.topClicks.map(function (item) { return [item.title, show(item.clicks)]; }) : [['Chưa có món được ghi nhận trong bản chụp hiện tại', '']]));
 
+  var fl = d.flash;
+  root.appendChild(card('Flash xây, Codex kiểm', fl ? [['Việc Flash đã xây', show(fl.built, ' việc')], ['Codex PASS ngay lần đầu', show(fl.passFirst, ' việc'), 'ok'], ['Flash lỗi, Codex xây lại', show(fl.fallback, ' việc'), fl.fallback ? 'warn' : 'ok'], ['Việc xong mỗi giờ (hôm nay)', show(fl.donePerHour), 'ok'], ['Việc xong trong 60 phút qua', show(fl.doneLastHour, ' việc')], ['Việc xong hôm nay', show(fl.doneToday, ' việc')], ['Cập nhật', when(fl.updatedAt)]] : [['Chưa có dữ liệu', '']]));
   var us = d.unstick;
   root.appendChild(card('Tự gỡ kẹt hôm nay', us ? [['Đã mở lại', show(us.reopened, ' việc')], ['Đã xong sau khi gỡ', show(us.resolved, ' việc'), 'ok'], ['Hoãn (HOLD) cần người', show(us.held, ' việc'), us.held ? 'bad' : 'ok'], ['Cập nhật', when(us.updatedAt)]] : [['Chưa có dữ liệu', '']]));
   root.appendChild(card('Cổng G3 đến G8', d.gates.map(function (g) { return [g.id, label(g.status), tone(g.status)]; })));
