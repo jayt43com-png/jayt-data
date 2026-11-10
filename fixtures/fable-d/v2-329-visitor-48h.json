@@ -1,0 +1,112 @@
+{
+  "fixtureOnly": true,
+  "fixtureNote": "Mẫu kiểm thử hợp đồng V2-329: Lịch trình Du khách 48 giờ (visitor48h)",
+  "taskId": "V2-329",
+  "full_data": {
+    "fixtureOnly": true,
+    "itinerary_id": "danang-2day-smart-tour",
+    "visitor48h": {
+      "day_1": [
+        {
+          "slot": "morning",
+          "time": "08:00",
+          "name": "Cà phê Góc Phố",
+          "district": "Hải Châu",
+          "open_hour": "07:00",
+          "close_hour": "22:00",
+          "estimated_cost_vnd": 30000,
+          "source_ref": "docs/so-quan-an-da-nang.md#L15"
+        },
+        {
+          "slot": "lunch",
+          "time": "11:30",
+          "name": "Cơm gà Tam Kỳ Hải Châu",
+          "district": "Hải Châu",
+          "open_hour": "10:30",
+          "close_hour": "14:30",
+          "estimated_cost_vnd": 45000,
+          "source_ref": "docs/so-quan-an-da-nang.md#L32"
+        },
+        {
+          "slot": "afternoon",
+          "time": "15:00",
+          "name": "Bảo tàng Điêu khắc Chăm",
+          "district": "Hải Châu",
+          "open_hour": "07:30",
+          "close_hour": "17:00",
+          "estimated_cost_vnd": 60000,
+          "source_ref": "state/editorial/dn-venues.json#L40"
+        },
+        {
+          "slot": "evening",
+          "time": "19:00",
+          "name": "Hải sản Năm Đảnh",
+          "district": "Sơn Trà",
+          "open_hour": "16:30",
+          "close_hour": "22:00",
+          "estimated_cost_vnd": 150000,
+          "source_ref": "docs/so-quan-an-da-nang.md#L75"
+        }
+      ],
+      "day_2": [
+        {
+          "slot": "morning",
+          "time": "08:30",
+          "name": "Mì Quảng Bà Mua",
+          "district": "Thanh Khê",
+          "open_hour": "06:30",
+          "close_hour": "13:00",
+          "estimated_cost_vnd": 35000,
+          "source_ref": "docs/so-quan-an-da-nang.md#L90"
+        },
+        {
+          "slot": "lunch",
+          "time": "12:00",
+          "name": "Bánh xèo Bà Dưỡng",
+          "district": "Hải Châu",
+          "open_hour": "09:30",
+          "close_hour": "21:30",
+          "estimated_cost_vnd": 55000,
+          "source_ref": "docs/so-quan-an-da-nang.md#L102"
+        },
+        {
+          "slot": "afternoon",
+          "time": "15:30",
+          "name": "Bán đảo Sơn Trà & Chùa Linh Ứng",
+          "district": "Sơn Trà",
+          "open_hour": "06:00",
+          "close_hour": "18:00",
+          "estimated_cost_vnd": 0,
+          "source_ref": "state/editorial/dn-venues.json#L85"
+        },
+        {
+          "slot": "evening",
+          "time": "19:30",
+          "name": "Phim rạp CGV Vĩnh Trung",
+          "district": "Thanh Khê",
+          "open_hour": "08:00",
+          "close_hour": "23:30",
+          "estimated_cost_vnd": 85000,
+          "source_ref": "state/editorial/dn-cinemas.json#L12"
+        }
+      ]
+    }
+  },
+  "missing_data": {
+    "fixtureOnly": true,
+    "itinerary_id": "danang-missing-schedule",
+    "dropped_slot": {
+      "slot": "lunch",
+      "scheduled_time": "11:30",
+      "venue_name": "Quán nướng chỉ mở tối",
+      "open_hour": "17:30",
+      "close_hour": "23:00",
+      "reason": "Quán đóng cửa trong khung giờ trưa (11:30); khung giờ này bị loại bỏ, không tạo ô trống giả"
+    },
+    "dropped_unsourced_slot": {
+      "slot": "afternoon",
+      "venue_name": "Địa điểm thiếu giá và nguồn",
+      "reason": "Thiếu thông tin giá hoặc nguồn xác minh; khung giờ này vắng mặt (undefined)"
+    }
+  }
+}

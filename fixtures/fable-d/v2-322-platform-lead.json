@@ -1,0 +1,46 @@
+{
+  "fixtureOnly": true,
+  "fixtureNote": "Mẫu kiểm thử hợp đồng V2-322: Sàn nào rẻ tuần này (platform_lead_by_category)",
+  "taskId": "V2-322",
+  "full_data": {
+    "fixtureOnly": true,
+    "category": "tai-nghe-khong-day",
+    "categoryName": "Tai nghe không dây",
+    "pairs_count": 5,
+    "pairs": [
+      {"productId": "item-headphone-1", "shopeePrice": 189000, "lazadaPrice": 210000, "gapVnd": 21000, "freshHours": 4},
+      {"productId": "item-headphone-2", "shopeePrice": 250000, "tikiPrice": 275000, "gapVnd": 25000, "freshHours": 12},
+      {"productId": "item-headphone-3", "shopeePrice": 320000, "lazadaPrice": 340000, "gapVnd": 20000, "freshHours": 18},
+      {"productId": "item-headphone-4", "shopeePrice": 410000, "cellphonesPrice": 440000, "gapVnd": 30000, "freshHours": 24},
+      {"productId": "item-headphone-5", "shopeePrice": 155000, "tikiPrice": 177000, "gapVnd": 22000, "freshHours": 30}
+    ],
+    "platform_lead_by_category": {
+      "platform": "shopee",
+      "median_gap_vnd": 22000,
+      "pairs": 5,
+      "as_of": "2026-11-10T03:00:00Z"
+    }
+  },
+  "missing_data": {
+    "fixtureOnly": true,
+    "category": "may-say-toc-ion",
+    "categoryName": "Máy sấy tóc ion",
+    "pairs_count": 4,
+    "pairs": [
+      {"productId": "dryer-1", "shopeePrice": 180000, "lazadaPrice": 195000, "gapVnd": 15000, "freshHours": 6},
+      {"productId": "dryer-2", "shopeePrice": 250000, "tikiPrice": 270000, "gapVnd": 20000, "freshHours": 12},
+      {"productId": "dryer-3", "shopeePrice": 310000, "lazadaPrice": 330000, "gapVnd": 20000, "freshHours": 15},
+      {"productId": "dryer-4", "shopeePrice": 420000, "cellphonesPrice": 450000, "gapVnd": 30000, "freshHours": 20}
+    ],
+    "reason": "Dưới ngưỡng 5 cặp so sánh thật (chỉ có 4 cặp) nên trường platform_lead_by_category vắng mặt"
+  },
+  "missing_data_stale": {
+    "fixtureOnly": true,
+    "category": "loa-bluetooth-mini",
+    "categoryName": "Loa Bluetooth mini",
+    "pairs_count": 5,
+    "fresh_pairs_count": 3,
+    "stale_pairs_count": 2,
+    "reason": "Có 2 cặp quá 72 giờ nên số cặp tươi còn 3 (dưới ngưỡng 5); platform_lead_by_category vắng mặt"
+  }
+}

@@ -1,0 +1,44 @@
+{
+  "fixtureOnly": true,
+  "fixtureNote": "Mẫu kiểm thử hợp đồng V2-323: Dữ liệu địa điểm Gần tôi (geo-index)",
+  "taskId": "V2-323",
+  "full_data": {
+    "fixtureOnly": true,
+    "id": "venue-com-tam-ba-lang",
+    "name": "Cơm tấm Bà Lang",
+    "lat": 16.0612,
+    "lng": 108.2185,
+    "district": "Hải Châu",
+    "open_hour": "06:30",
+    "close_hour": "21:00",
+    "price_level": 35000,
+    "source_ref": "docs/so-quan-an-da-nang.md#L45",
+    "verified_at": "2026-11-10T03:00:00Z"
+  },
+  "missing_data": {
+    "fixtureOnly": true,
+    "id": "venue-mi-quang-que",
+    "name": "Mì Quảng Quê",
+    "district": "Thanh Khê",
+    "open_hour": "06:00",
+    "close_hour": "13:00",
+    "price_level": 30000,
+    "source_ref": "docs/so-quan-an-da-nang.md#L88",
+    "verified_at": "2026-11-10T03:00:00Z",
+    "reason": "Sổ nguồn không có tọa độ GPS; trường lat và lng vắng mặt (undefined), không gán null hoặc 0"
+  },
+  "valid_districts": [
+    "Hải Châu",
+    "Thanh Khê",
+    "Ngũ Hành Sơn",
+    "Liên Chiểu",
+    "Sơn Trà",
+    "Cẩm Lệ"
+  ],
+  "danang_bounding_box": {
+    "min_lat": 15.9,
+    "max_lat": 16.2,
+    "min_lng": 108.1,
+    "max_lng": 108.3
+  }
+}

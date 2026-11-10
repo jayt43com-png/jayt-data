@@ -1,0 +1,55 @@
+{
+  "fixtureOnly": true,
+  "fixtureNote": "Mẫu kiểm thử hợp đồng V2-325: Dòng thời gian Tuần này ở Đà Nẵng (week_timeline)",
+  "taskId": "V2-325",
+  "full_data": {
+    "fixtureOnly": true,
+    "as_of": "2026-11-10T03:00:00Z",
+    "week_timeline": [
+      {
+        "at": "2026-11-10T12:00:00Z",
+        "kind": "sale",
+        "label": "Khung giờ vàng 12:00 săn deal 11.11 Shopee",
+        "source_ref": "docs-argon/lazada-campaigns-0911.json"
+      },
+      {
+        "at": "2026-11-11T00:00:00Z",
+        "kind": "sale",
+        "label": "Đại tiệc siêu sale 11.11 mở toàn sàn",
+        "source_ref": "docs/sale-calendar-1111.json"
+      },
+      {
+        "at": "2026-11-13T19:30:00Z",
+        "kind": "movie",
+        "label": "Suất chiếu sớm phim mới tại CGV Vĩnh Trung",
+        "source_ref": "state/editorial/dn-cinemas.json#L32"
+      },
+      {
+        "at": "2026-11-15T08:00:00Z",
+        "kind": "payday",
+        "label": "Mốc lương giữa tháng văn phòng Đà Nẵng",
+        "source_ref": "lib/danang-context-trigger.mjs"
+      }
+    ]
+  },
+  "missing_data": {
+    "fixtureOnly": true,
+    "as_of": "2026-11-10T03:00:00Z",
+    "dropped_past_milestones": [
+      {
+        "at": "2026-11-09T18:00:00Z",
+        "kind": "sale",
+        "label": "Mốc quá giờ ngày hôm qua",
+        "source_ref": "docs/past-campaigns.json"
+      }
+    ],
+    "dropped_unsourced_milestones": [
+      {
+        "at": "2026-11-12T10:00:00Z",
+        "kind": "event",
+        "label": "Sự kiện thiếu nguồn xác minh"
+      }
+    ],
+    "reason": "Mốc quá giờ tự rơi và mốc thiếu source_ref không được xuất vào week_timeline (vắng mặt hoàn toàn)"
+  }
+}
