@@ -5,6 +5,7 @@ import {guardFeed} from '../lib/truth-and-affiliate-guard.mjs';
 import {randomUUID} from 'node:crypto';
 import {feedPriceEvidence} from '../lib/feed-price-evidence.mjs';
 import {appendFeedPriceHistory} from '../lib/feed-price-history.mjs';
+import {smallDealCategory} from '../lib/under50k.mjs';
 
 export const FEED_URL = 'http://datafeed.accesstrade.me/tiki.vn.csv';
 export const MAX_AGE_MS = 36 * 3600000;
@@ -113,7 +114,8 @@ export async function collectFeed(stream, {spids, lastModified, previousRows = I
   if (wanted.has(item.spid)) {
    need(!jayt.has(item.spid), 'FEED_DUPLICATE_SPID');
    jayt.set(item.spid, item);
-  } else if (isBook(row[7], bookCategories) && BigInt(item.price_vnd) * 100n <= BigInt(item.listing_price_vnd) * 80n) {
+  } else if ((isBook(row[7], bookCategories) && BigInt(item.price_vnd) * 100n <= BigInt(item.listing_price_vnd) * 80n) ||
+    item.price_vnd < 50000 && smallDealCategory(row[7])) {
    if (books.has(item.spid)) need(JSON.stringify(books.get(item.spid)) === JSON.stringify(item), 'FEED_DUPLICATE_SPID');
    else if (books.size < MAX_SELECTED - spids.length) books.set(item.spid, item);
   }

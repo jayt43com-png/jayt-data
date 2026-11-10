@@ -9,6 +9,7 @@
   "generatedAt": {"type": "string", "format": "date-time"},
   "fixtureOnly": {"type": "boolean"},
   "resolverEnabled": {"type": "boolean"},
+  "under50k": {"type": "array", "items": {"$ref": "#/$defs/text"}},
   "assistantCombos": {"type": "object"},
   "swipeDecks": {"$ref": "#/$defs/swipeDecks"},
   "copy": {"$ref": "#/$defs/copy"},
