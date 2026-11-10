@@ -1,7 +1,7 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import {readFile} from 'node:fs/promises';
-import {deriveFields} from '../scripts/copy-engine.mjs';
+import {deriveSnapshotFields} from '../scripts/copy-engine.mjs';
 import {buildSnapshot} from '../scripts/build-snapshot.mjs';
 import {schemaErrors} from '../lib/site-snapshot.mjs';
 import {snapshotSample, now} from '../fixtures/site-snapshot.sample.mjs';
@@ -9,7 +9,7 @@ import schema from '../config/site-snapshot-v1.schema.json' with {type: 'json'};
 
 const seed = JSON.parse(await readFile(new URL('./fixtures/v2-344/derive.json', import.meta.url), 'utf8'));
 const fixture = () => structuredClone(seed);
-const output = ({snapshot, raw}) => deriveFields(snapshot, {sources: new Map([['deals:shopee:fixture', raw]])});
+const output = ({snapshot, raw}) => deriveSnapshotFields(snapshot, {sources: new Map([['deals:shopee:fixture', raw]])});
 const first = value => output(value).items.find(row => row.itemId === value.snapshot.shelves[0].items[0].id);
 const comparison = value => value.snapshot.productDetails[0].platform_prices[0];
 const clock = value => Date.parse(value.snapshot.generatedAt);
@@ -76,7 +76,7 @@ test('nearest_alternative: nhiều kệ không mua được -> giữ lối ra c�
  assert.equal(actual.count, value.snapshot.shelves.at(-1).items.length);
 });
 
-test('deriveFields: nguồn sai giờ, tương lai, quá cũ hoặc hết hạn -> bỏ số', () => {
+test('deriveSnapshotFields: nguồn sai giờ, tương lai, quá cũ hoặc hết hạn -> bỏ số', () => {
  const mismatched = fixture(); mismatched.raw.observed_at = mismatched.snapshot.generatedAt;
  for (const field of ['saving', 'gap', 'diff', 'unit_price', 'minutes_left']) absent(mismatched, field);
  for (const patch of [{source: null}, {expiresAt: seed.snapshot.generatedAt},

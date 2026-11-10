@@ -104,7 +104,7 @@ function homepageCopy(snapshot, now) {
 }
 // Numeric copy inputs only. Never infer source expiry from display expiry,
 // shipping savings from item savings, or product identity from a similar title.
-export function deriveFields(snapshot, {sources = new Map(), catalog = {}} = {}) {
+export function deriveSnapshotFields(snapshot, {sources = new Map(), catalog = {}} = {}) {
  const now = sourceTime(snapshot.generatedAt), shelves = snapshot.shelves ?? [];
  const valid = item => item.status === 'AVAILABLE' && item.source?.label &&
   /^\/go\/snapshot-[A-Za-z0-9_-]+$/.test(item.source.goPath) &&

@@ -19,7 +19,7 @@ import {entertainmentAction} from '../lib/entertainment-links.mjs';
 import {SHELVES, safeImage, validateSnapshot, snapshotRegistry, expiringIds} from '../lib/site-snapshot.mjs';
 import schema from '../config/site-snapshot-v1.schema.json' with {type: 'json'};
 import {SNAPSHOT_TABLE, SNAPSHOT_WRITE} from '../lib/snapshot-store.mjs';
-import {deriveFields, generateCopy, prepareCopyVariants} from './copy-engine.mjs';
+import {deriveSnapshotFields, generateCopy, prepareCopyVariants} from './copy-engine.mjs';
 import {decide} from '../lib/decide.mjs';
 import {readFeedPriceHistory} from '../lib/feed-price-history.mjs';
 import {AUTO_OWNER} from '../lib/image-auto-gate.mjs';
@@ -357,7 +357,7 @@ export function buildSnapshot(input = {}, {now = Date.now(), allowFixtures = fal
  }
  snapshot.productDetails = buildProductDetails(snapshot, {records: [...productSources.values()],
   priceObservations: catalog ? selectorInput(catalog).priceObservations : [], links, now});
- snapshot.copyFields = deriveFields(snapshot, {sources: copySources, catalog: catalog ? selectorInput(catalog) : {}});
+ snapshot.copyFields = deriveSnapshotFields(snapshot, {sources: copySources, catalog: catalog ? selectorInput(catalog) : {}});
  snapshot.copy = generateCopy(input, {snapshot, coupons: rows(feeds.coupons), now});
  prepareSwipeItems(snapshot, {sources: productSources, coupons: rows(feeds.coupons), now});
  snapshot.swipeDecks = packageSwipeDecks(snapshot, {links, now});
