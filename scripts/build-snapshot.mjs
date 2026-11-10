@@ -32,7 +32,10 @@ import {filterPartnerOffers, partnerOfferIdentity} from '../lib/partner-offer-fi
 import {readShield, shieldInput, antiDropMerge, captureGolden, shieldStatus} from '../lib/peak-sale-shield.mjs';
 import {prepareSwipeItems, packageSwipeDecks} from '../lib/swipe-deck-packager.mjs';
 import {buildProductDetails} from '../lib/product-details.mjs';
+import {communityForSnapshot} from '../lib/community.mjs';
+import communityThreshold from '../config/community-threshold.json' with {type: 'json'};
 import {selectUnder50k, under50Ids, writeUnder50Report} from '../lib/under50k.mjs';
+import {cinemaFields, orderCinemaFilms} from '../lib/cinema-films.mjs';
 
 const HOUR = 3600000;
 const text = value => typeof value === 'string' && value.trim() && !/[<>]|https?:\/\/|javascript:|data:/i.test(value) ? value.trim() : null;
@@ -72,7 +75,7 @@ export function buildResolverBundle(input, optimized, {now, fixtureOnly = false}
   issuedLinks: [...(input.deeplinks?.issuedLinks ?? input.resolverConfig?.issuedLinks ?? input.issuedLinks ?? []), ...issued]};
 }
 
-export function buildSnapshot(input = {}, {now = Date.now(), allowFixtures = false, under50Diagnostics} = {}) {
+export function buildSnapshot(input = {}, {now = Date.now(), allowFixtures = false, communityMinimum = communityThreshold.copies_24h, under50Diagnostics} = {}) {
  if (!Number.isFinite(now)) throw Error('SNAPSHOT_CLOCK_INVALID');
  const shieldState = input.peakShield;
  input = gateSafetyInput(input, {now, brandPriceReferences: input.brandPriceReferences ?? []}).input;
@@ -85,7 +88,7 @@ export function buildSnapshot(input = {}, {now = Date.now(), allowFixtures = fal
   emptyReason: id === 'my-cabinet' ? 'Chưa lưu mục nào; chỉ lưu mã mục từ snapshot trên thiết bị của bạn' : 'Chưa có dữ liệu nguồn còn hạn đã qua kiểm tra', items: []}));
  const shelf = id => shelves.find(s => s.id === id);
  const productSources = new Map();
- const add = (id, row, {reason, trusted = false, price = null, checkedAt, expiresAt} = {}) => {
+ const add = (id, row, {reason, trusted = false, price = null, checkedAt, expiresAt, cinemaFields: filmFields = {}} = {}) => {
   const productShelf = ['deals', 'books', 'quick-picks'].includes(id);
   if (productShelf) productSources.set(String(row.platform ?? row.merchant ?? row.partner ?? id) + ':' + row.id, row);
   if (productShelf && catalogRejection(row)) return;
@@ -118,7 +121,8 @@ export function buildSnapshot(input = {}, {now = Date.now(), allowFixtures = fal
    ...(row.priceIntegrityBadge ? {priceIntegrityBadge: row.priceIntegrityBadge} : {}),
    ...(text(row.venueId ?? row.venue_id) ? {venueId: text(row.venueId ?? row.venue_id)} : {}),
    ...(row.openingHours ? {openingHours: row.openingHours, isOpenNow: row.isOpenNow, closesAtLabel: row.closesAtLabel} : {}),
-   ...(row.nextShowtimes ? {nextShowtimes: row.nextShowtimes} : {})});
+   ...(row.nextShowtimes ? {nextShowtimes: row.nextShowtimes} : {}),
+   ...filmFields});
  };
  const catalog = input.catalog;
  const under50Input = catalog ? selectorInput(catalog) : {records: [], priceObservations: []};
@@ -179,12 +183,17 @@ export function buildSnapshot(input = {}, {now = Date.now(), allowFixtures = fal
       isOpenNow: place.isOpenNow, closesAtLabel: place.closesAtLabel} : {})},
     {trusted: true, price: fact.value, reason: `Giá đã kiểm: ${fact.value} đồng`});
   }
-  for (const film of live.entertainment.films) add('danang-cinemas', {...film, id: `${film.cinema_id}:${film.movie}:${film.show_date}`},
-   {trusted: true, reason: 'Suất chiếu hôm nay đã kiểm nguồn'});
+  for (const film of live.entertainment.films) {
+   const fields = cinemaFields(film, {now, imageRegistry: input.imageRegistry, ledger: live.ledger, fixtureOnly});
+   add('danang-cinemas', {...film, image: fields.poster, image_url: null, imageUrl: null, id: `${film.cinema_id}:${film.movie}:${film.show_date}`},
+    {trusted: true, cinemaFields: fields, price: fields.ticket_price, reason: 'Suất chiếu hôm nay đã kiểm nguồn'});
+  }
  }
  for (const row of [...(entertainment.films ?? []), ...(entertainment.cinemaBlock?.cheapDays ?? []), ...(entertainment.cinemaBlock?.hotMovies ?? []), ...(entertainment.cinemaBlock?.shortcuts ?? [])]) {
-  add('danang-cinemas', {...row, id: row.id ?? `${row.cinema_id}:${row.movie}:${row.show_date}`},
-   {trusted: evidenceValid(row, now, 72 * HOUR, fixtureOnly), reason: row.selection_reason ?? row.conditions ?? row.title ?? 'Suất chiếu đã kiểm nguồn'});
+  const fields = row.movie ? cinemaFields(row, {now, imageRegistry: input.imageRegistry, ledger: entertainment.ledger, fixtureOnly}) : {};
+  add('danang-cinemas', {...row, ...(row.movie ? {image: fields.poster, image_url: null, imageUrl: null} : {}), id: row.id ?? `${row.cinema_id}:${row.movie}:${row.show_date}`},
+   {trusted: evidenceValid(row, now, row.movie ? 24 * HOUR : 72 * HOUR, fixtureOnly), cinemaFields: fields, price: fields.ticket_price,
+    reason: row.selection_reason ?? row.conditions ?? row.title ?? 'Suất chiếu đã kiểm nguồn'});
  }
  for (const row of entertainment.events ?? []) add('danang-events', row, {trusted: evidenceValid(row, now, 72 * HOUR, fixtureOnly), reason: row.selection_reason ?? row.title});
  for (const row of feeds.venueSources?.records ?? []) add('danang-places', row, {
@@ -218,6 +227,7 @@ export function buildSnapshot(input = {}, {now = Date.now(), allowFixtures = fal
  for (const candidate of under50Candidates) add('deals', candidate.record, {trusted: true, reason: candidate.reason, price: candidate.price,
   expiresAt: candidate.record.expires_at ?? candidate.record.expiresAt ?? new Date(time(candidate.record.observed_at) + 72 * HOUR).toISOString()});
  antiDropMerge(shelves, input, {now, allowFixtures});
+ shelf('danang-cinemas').items = orderCinemaFilms(shelf('danang-cinemas').items).map((item, index) => ({...item, rank: index + 1}));
  if (shieldState) shieldState.active = Boolean(input.peakShield?.active);
  // Recheck after anti-drop restoration; retain source-only fields privately.
  for (const id of ['deals', 'books', 'quick-picks']) {
@@ -232,6 +242,8 @@ export function buildSnapshot(input = {}, {now = Date.now(), allowFixtures = fal
  const snapshot = {schema: 'site-snapshot-v1', generatedAt: new Date(now).toISOString(), fixtureOnly, resolverEnabled: true, shelves,
   under50k: under50Ids(under50Candidates, shelves),
   rolling14DayJourney: input.saleCalendar?.studio.rolling14DayJourney ?? rollingJourney([], {now})};
+ const community = communityForSnapshot(snapshot, input.communityCounts, communityMinimum, {now});
+ if (community) snapshot.community = community;
  snapshot.assistantCombos = generateAssistant({...input, links, coupons: rows(feeds.coupons),
   products: input.catalog ? selectorInput(input.catalog).records.filter(row => shelf('deals').items.some(item => item.id === platformKey(row) + ':' + row.id)) : []}, {now, fixtureOnly});
  snapshot.bestCouponByBasket = publicBasketTable(optimized, shelves);
@@ -244,7 +256,7 @@ export function buildSnapshot(input = {}, {now = Date.now(), allowFixtures = fal
   priceObservations: catalog ? selectorInput(catalog).priceObservations : [], links, now});
  prepareSwipeItems(snapshot, {sources: productSources, coupons: rows(feeds.coupons), now});
  snapshot.swipeDecks = packageSwipeDecks(snapshot, {links, now});
- const gate = validateSnapshot(snapshot, schema, {now, links, allowFixtures});
+ const gate = validateSnapshot(snapshot, schema, {now, links, allowFixtures, communityMinimum});
  if (gate.status !== 'PASS') throw Error('SNAPSHOT_GATE_FAILED:' + gate.errors.join(','));
  return snapshot;
 }

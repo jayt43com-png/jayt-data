@@ -1,1 +1,2 @@
+- V2-318: Xin Chủ tịch xác nhận thứ tự phim T18; mặc định P, K, T13, T16, T18, C; chỉ đổi thứ tự, giữ đủ phim, T18 không làm tiêu điểm.
 - V2-313: thiếu nguồn deal nhỏ; chưa đủ 8 món có bằng chứng và affiliate đã kiểm.
