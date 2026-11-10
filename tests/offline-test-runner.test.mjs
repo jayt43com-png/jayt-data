@@ -49,3 +49,20 @@ test('offline runner: twenty failing cases -> failure propagates without changin
  assert.equal(await readFile(join(root, 'state/cache.json'), 'utf8'), 'original');
  assert.deepEqual((await readdir(root)).sort(), ['state', 'tests']);
 });
+
+test('offline runner: parallel workers keep independent caches', async t => {
+ const body = "import {readFileSync, writeFileSync} from 'node:fs'; import assert from 'node:assert/strict'; assert.equal(readFileSync('state/cache.json', 'utf8'), 'original'); writeFileSync('state/cache.json', 'changed');";
+ const root = await fixture(t, body);
+ await writeFile(join(root, 'tests/second.test.mjs'), body);
+ await writeFile(join(root, 'tests/third.test.mjs'), body);
+ assert.equal(await testOffline({root, stdio: 'ignore'}), 0);
+ assert.equal(await readFile(join(root, 'state/cache.json'), 'utf8'), 'original');
+ assert.deepEqual((await readdir(root)).sort(), ['state', 'tests']);
+});
+
+test('offline runner: PowerShell mutex users remain in one serial worker', async t => {
+ const root = await fixture(t, "// powershell.exe\nimport {writeFileSync} from 'node:fs'; writeFileSync('state/cache.json', 'first');");
+ await writeFile(join(root, 'tests/second.test.mjs'), "// powershell.exe\nimport {readFileSync} from 'node:fs'; import assert from 'node:assert/strict'; assert.equal(readFileSync('state/cache.json', 'utf8'), 'first');");
+ assert.equal(await testOffline({root, stdio: 'ignore'}), 0);
+ assert.equal(await readFile(join(root, 'state/cache.json'), 'utf8'), 'original');
+});
