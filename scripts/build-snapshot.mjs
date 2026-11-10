@@ -31,6 +31,7 @@ import {runPartnerOffersJob} from './partner-offers-job.mjs';
 import {filterPartnerOffers, partnerOfferIdentity} from '../lib/partner-offer-filter.mjs';
 import {readShield, shieldInput, antiDropMerge, captureGolden, shieldStatus} from '../lib/peak-sale-shield.mjs';
 import {prepareSwipeItems, packageSwipeDecks} from '../lib/swipe-deck-packager.mjs';
+import {selectUnder50k, under50Ids, writeUnder50Report} from '../lib/under50k.mjs';
 
 const HOUR = 3600000;
 const text = value => typeof value === 'string' && value.trim() && !/[<>]|https?:\/\/|javascript:|data:/i.test(value) ? value.trim() : null;
@@ -70,7 +71,7 @@ export function buildResolverBundle(input, optimized, {now, fixtureOnly = false}
   issuedLinks: [...(input.deeplinks?.issuedLinks ?? input.resolverConfig?.issuedLinks ?? input.issuedLinks ?? []), ...issued]};
 }
 
-export function buildSnapshot(input = {}, {now = Date.now(), allowFixtures = false} = {}) {
+export function buildSnapshot(input = {}, {now = Date.now(), allowFixtures = false, under50Diagnostics} = {}) {
  if (!Number.isFinite(now)) throw Error('SNAPSHOT_CLOCK_INVALID');
  const shieldState = input.peakShield;
  input = gateSafetyInput(input, {now, brandPriceReferences: input.brandPriceReferences ?? []}).input;
@@ -119,6 +120,9 @@ export function buildSnapshot(input = {}, {now = Date.now(), allowFixtures = fal
    ...(row.nextShowtimes ? {nextShowtimes: row.nextShowtimes} : {})});
  };
  const catalog = input.catalog;
+ const under50Input = catalog ? selectorInput(catalog) : {records: [], priceObservations: []};
+ const under50Candidates = selectUnder50k([...under50Input.records, ...rows(input.books), ...rows(input.feeds), ...(input.feeds?.partnerRecords ?? [])],
+  {...under50Input, now, allowFixtures});
  if (catalog) {
   const selected = selectDeals(catalog, {now, allowFixtures, traffic: input.traffic, brandPriceReferences: input.brandPriceReferences ?? []});
   const normalized = selectorInput(catalog), original = normalized.records;
@@ -210,6 +214,8 @@ export function buildSnapshot(input = {}, {now = Date.now(), allowFixtures = fal
     checkedAt: row.verified_at, expiresAt: row.end, reason: `Lịch đã kiểm: ${row.start} – ${row.end}`});
   }
  }
+ for (const candidate of under50Candidates) add('deals', candidate.record, {trusted: true, reason: candidate.reason, price: candidate.price,
+  expiresAt: candidate.record.expires_at ?? candidate.record.expiresAt ?? new Date(time(candidate.record.observed_at) + 72 * HOUR).toISOString()});
  antiDropMerge(shelves, input, {now, allowFixtures});
  if (shieldState) shieldState.active = Boolean(input.peakShield?.active);
  // Recheck after anti-drop restoration; retain source-only fields privately.
@@ -221,7 +227,9 @@ export function buildSnapshot(input = {}, {now = Date.now(), allowFixtures = fal
  // Quick picks reuse validated items, preserving the source order and identifiers.
  if (!shelf('quick-picks').items.length) shelf('quick-picks').items = shelf('deals').items.slice(0, 3).map(item => ({...item}));
  for (const s of shelves) if (s.items.length) { s.status = 'READY'; s.emptyReason = null; }
+ if (under50Diagnostics) under50Diagnostics.candidateIds = under50Ids(under50Candidates, shelves, 0);
  const snapshot = {schema: 'site-snapshot-v1', generatedAt: new Date(now).toISOString(), fixtureOnly, resolverEnabled: true, shelves,
+  under50k: under50Ids(under50Candidates, shelves),
   rolling14DayJourney: input.saleCalendar?.studio.rolling14DayJourney ?? rollingJourney([], {now})};
  snapshot.assistantCombos = generateAssistant({...input, links, coupons: rows(feeds.coupons),
   products: input.catalog ? selectorInput(input.catalog).records.filter(row => shelf('deals').items.some(item => item.id === platformKey(row) + ':' + row.id)) : []}, {now, fixtureOnly});
@@ -306,7 +314,9 @@ export async function runBuildSnapshot({input, inputFile, outputFile = 'src/site
  input = safety.input;
  const optimized = optimizeInput(input, now);
  if (optimized.recheckQueue.length || input.couponRechecks) input.couponRechecks = {recheckQueue: optimized.recheckQueue};
- let snapshot = buildSnapshot(input, {now, allowFixtures});
+ const under50Diagnostics = {};
+ let snapshot = buildSnapshot(input, {now, allowFixtures, under50Diagnostics});
+ await writeUnder50Report(snapshot, {root, ...under50Diagnostics});
  if (rewrite) {
   input = await prepareCopyVariants(input, snapshot.copy, {rewrite, apiKey});
   const rewritten = gateSafetyInput(input, {now, audit: safety.audit, brandPriceReferences: input.brandPriceReferences ?? []});
