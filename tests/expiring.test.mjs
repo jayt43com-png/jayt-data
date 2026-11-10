@@ -21,10 +21,11 @@ const items = snapshot => snapshot.shelves.flatMap(s => s.items);
 test('expiring: real expiry within 24 hours -> published ids sorted by expiry', async () => {
  const sample = await snapshotSample();
  const seed = sample.quickPicks.records[0];
+ // Distinct fixture titles survive semantic deduplication; IDs use the source platform.
  const records = [5, 1, 24].map((hours, index) => ({...seed, source: fixture.source, observed_at: fixture.observed_at,
-  id: 'expiry-' + index, expires_at: at(hours)}));
+  id: 'expiry-' + index, title: 'Mẫu' + index, expires_at: at(hours)}));
  const snapshot = buildSnapshot({fixtureOnly: true, quickPicks: {records}}, {now, allowFixtures: true});
- assert.deepEqual(snapshot.expiring, [1, 0, 2].map(index => 'quick-picks:expiry-' + index));
+ assert.deepEqual(snapshot.expiring, [1, 0, 2].map(index => seed.platform + ':expiry-' + index));
  assert.deepEqual(schemaErrors(snapshot, schema), []);
 });
 
@@ -64,9 +65,9 @@ test('expiry separation: true deadline beyond refresh -> preserve both and old d
 test('expiring: over 12 and duplicate shelf ids -> earliest 12 unique ids', async () => {
  const sample = await snapshotSample(), seed = sample.quickPicks.records[0];
  const records = Array.from({length: 20}, (_, index) => ({...seed, source: fixture.source,
-  observed_at: fixture.observed_at, id: 'load-' + index, expires_at: at(20 - index)}));
+  observed_at: fixture.observed_at, id: 'load-' + index, title: 'Mẫu' + index, expires_at: at(20 - index)}));
  const snapshot = buildSnapshot({fixtureOnly: true, quickPicks: {records: [...records, records[0]]}}, {now, allowFixtures: true});
- assert.deepEqual(snapshot.expiring, Array.from({length: 12}, (_, index) => 'quick-picks:load-' + (19 - index)));
+ assert.deepEqual(snapshot.expiring, Array.from({length: 12}, (_, index) => seed.platform + ':load-' + (19 - index)));
  assert.deepEqual(buildSnapshot({}, {now}).expiring, []);
 });
 

@@ -61,6 +61,36 @@ test('geo: giờ quan sát lỗi và chuỗi trống -> không cấp bằng ch�
  }
 });
 
+test('geo: ngày quan sát thật -> giữ nguyên múi giờ và giây lẻ từ nguồn', () => {
+ for (const observed_at of ['2026-11-10T08:00:00+07:00', '2026-11-10T01:00:00.125Z', '2026-11-10T23:00:00-07:00']) {
+  assert.deepEqual(build([{...good(), observed_at}]).venues.map(row => row.observed_at), [observed_at]);
+ }
+});
+
+test('geo: ngày quan sát không tồn tại -> loại bằng chứng thay vì chuẩn hóa ngày', () => {
+ for (const observed_at of ['2026-02-29T08:00:00+07:00', '2026-02-30T08:00:00Z', '2026-04-31T08:00:00Z']) {
+  const result = build([{...good(), observed_at}]);
+  assert.deepEqual(result.venues, []);
+  assert.deepEqual(result.missing.map(row => row.reason), ['EVIDENCE_MISSING']);
+ }
+});
+
+test('geo: biên năm nhuận và cuối tháng -> nhận đúng ngày có thật', () => {
+ for (const observed_at of ['2024-02-29T00:00:00Z', '2026-02-28T23:59:59+07:00', '2026-04-30T23:59:59Z']) {
+  const result = build([{...good(), observed_at}]);
+  assert.deepEqual(result.venues.map(row => row.observed_at), [observed_at]);
+  assert.deepEqual(schemaErrors(result, schema), []);
+ }
+});
+
+test('geo: tải lớn ngày sai -> báo đủ dòng thiếu và giữ dòng tốt cuối', () => {
+ const rows = Array.from({length: 2000}, (_, i) => ({...good(), id: `bad-date-${i}`, observed_at: '2026-02-30T08:00:00Z'}));
+ const result = build([...rows, good()]);
+ assert.equal(result.missing.length, rows.length);
+ assert.ok(result.missing.every(row => row.reason === 'EVIDENCE_MISSING' && !('lat' in row) && !('lng' in row)));
+ assert.deepEqual(result.venues.map(row => row.observed_at), [good().observed_at]);
+});
+
 test('geo: rỗng và tải lớn toàn bộ lỗi -> không xuất tọa độ hoặc giá/giờ', () => {
  assert.deepEqual(build([]).venues, []);
  const rows = Array.from({length: 2000}, (_, i) => ({...good(), id: `bad-${i}`, lng: null}));
