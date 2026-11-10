@@ -1,15 +1,16 @@
 import {readFile, mkdir, writeFile, rename} from 'node:fs/promises';
 import {dirname, resolve} from 'node:path';
 import {pathToFileURL} from 'node:url';
+import {venueDetailRows} from './venue-source-job.mjs';
 
 const text = value => typeof value === 'string' && value.trim().length > 0;
 
 // Internal evidence index only: never copy prices, hours or outbound URLs.
 export function buildVenueGeoIndex(documents) {
  const venues = [], missing = [], seen = new Set();
- for (const {file, key = 'venues', rows} of documents) for (const [index, row] of rows.entries()) {
+ for (const {file, key = 'venues', rows, offset = 0} of documents) for (const [index, row] of rows.entries()) {
   const id = row?.id ?? row?.place_id ?? row?.cinema_id;
-  const source = `${file}:${key}[${index}]`;
+  const source = `${file}:${key}[${index + offset}]`;
   let reason;
   if (!text(id)) reason = 'IDENTITY_MISSING';
   else if (!Number.isFinite(row.lat) || !Number.isFinite(row.lng)) reason = 'COORDINATES_MISSING';
@@ -27,7 +28,7 @@ export function buildVenueGeoIndex(documents) {
  return {schema: 'jayt-venue-geo-index-v1', venues, missing};
 }
 
-export async function readVenueGeoIndex({root = '.'} = {}) {
+export async function readVenueGeoIndex({root = '.', now = Date.now()} = {}) {
  const documents = [];
  // Explicit source adapters; fixtures and previously generated outputs are never inputs.
  const sources = [
@@ -45,7 +46,18 @@ export async function readVenueGeoIndex({root = '.'} = {}) {
   if (data.fixtureOnly === true || owner?.fixtureOnly === true) continue;
   const rows = key.split('.').reduce((value, part) => value?.[part], data);
   if (!Array.isArray(rows)) throw Error(`GEO_SOURCE_INVALID: ${file}`);
-  documents.push({file, key, rows});
+  if (!key.endsWith('sources')) documents.push({file, key, rows});
+  if (key.endsWith('sources')) for (const [index, source] of rows.entries()) {
+   const accepted = venueDetailRows(source, {now});
+   if (!accepted.length || typeof source?.snapshot?.body !== 'object') documents.push({file, key, rows: [source], offset: index});
+   // A JSON string is handled by the venue job but cannot provide a JSON-path reference here.
+   if (typeof source?.snapshot?.body !== 'object') continue;
+   const original = source.snapshot.body?.venues;
+   if (!Array.isArray(original)) continue;
+   for (const [rowIndex, row] of original.entries()) if (accepted.includes(row)) {
+    documents.push({file, key: `${key}[${index}].snapshot.body.venues`, rows: [row], offset: rowIndex});
+   }
+  }
  }
  return buildVenueGeoIndex(documents);
 }

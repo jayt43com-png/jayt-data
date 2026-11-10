@@ -2,6 +2,7 @@ import {readFile, writeFile} from 'node:fs/promises';
 import {pathToFileURL} from 'node:url';
 import {guardVenueFact} from '../lib/truth-and-affiliate-guard.mjs';
 import {sourceTime} from '../lib/data-window.mjs';
+import {projectDanangVenues} from '../lib/danang-venues.mjs';
 
 const TTL = 7 * 86400000;
 const cinemaHosts = new Set(['cgv.vn', 'galaxycine.vn', 'metiz.vn', 'starlight.vn']);
@@ -33,6 +34,44 @@ function extract(snapshot) {
   valid_until: range ? range[2] + 'T23:59:59+07:00' : null}];
 }
 
+// Structured branch evidence only. Never infer coordinates from an address or a brand.
+export function venueDetailRows(source, {now = Date.now()} = {}) {
+ const snapshot = source?.snapshot;
+ if (!allowed(source) || snapshot?.status !== 200 || source.fixtureOnly === true || snapshot.fixtureOnly === true ||
+  typeof source.id !== 'string' || !source.id.trim() || typeof source.name !== 'string' || !source.name.trim()) return [];
+ let body;
+ try { body = typeof snapshot.body === 'string' ? JSON.parse(snapshot.body) : snapshot.body; } catch { return []; }
+ if (!Array.isArray(body?.venues) || body.fixtureOnly === true) return [];
+ const observed = sourceTime(snapshot.observed_at);
+ if (!(observed <= now && now - observed < 72 * 3600000)) return [];
+ return body.venues.filter(row => row?.id === source.id && row.fixtureOnly !== true &&
+  (row.source ?? row.source_url) === source.source_url && sourceTime(row.observed_at) <= observed &&
+  now - sourceTime(row.observed_at) < 72 * 3600000);
+}
+
+export function collectVenueDetails(input = {}, {now = Date.now()} = {}) {
+ const venues = [], missing = [], seen = new Set();
+ for (const source of input.sources ?? []) {
+  const rows = venueDetailRows(source, {now});
+  const row = rows.find(row => !seen.has(row.id));
+  if (!row) { missing.push({id: source.id ?? null, name: source.name ?? null, fields: ['coordinates', 'district', 'hours', 'price']}); continue; }
+  seen.add(row.id);
+  const projected = projectDanangVenues({venues: [{...row, name: source.name}]}, {now}).venues[0];
+  const fields = [];
+  const geo = Number.isFinite(row.lat) && Number.isFinite(row.lng) && row.lat >= 15.8 && row.lat <= 16.3 && row.lng >= 107.8 && row.lng <= 108.4;
+  const district = typeof row.district === 'string' && row.district.trim();
+  if (!geo) fields.push('coordinates');
+  if (!district) fields.push('district');
+  if (!projected?.hours) fields.push('hours');
+  if (!projected?.dishes.some(dish => dish.price_per_person)) fields.push('price');
+  venues.push({id: row.id, name: source.name, source: source.source_url, observed_at: row.observed_at,
+   ...(geo && district ? {lat: row.lat, lng: row.lng, district: row.district.trim()} : {}),
+   hours: projected?.hours ?? null, dishes: projected?.dishes ?? []});
+  if (fields.length) missing.push({id: row.id, name: source.name, fields});
+ }
+ return {venues, missing, located: venues.filter(row => Number.isFinite(row.lat)).length};
+}
+
 export function collectVenueSources(input = {}, {now = Date.now()} = {}) {
  if (!Number.isFinite(now)) throw Error('VENUE_CLOCK_INVALID');
  const venues = [], records = [], fixtureOnly = input.fixtureOnly === true;
@@ -60,7 +99,7 @@ export function collectVenueSources(input = {}, {now = Date.now()} = {}) {
    facts.every(f => f.status === 'STALE') ? 'STALE' : 'NEEDS_MANUAL', facts});
  }
  return {item: 'V2-249', mode: 'DRY_RUN', writes: 0, fixtureOnly, checked_at: new Date(now).toISOString(),
-  venues, records, truthGuard: {status: records.every(record => guardVenueFact(record, {now}).status === 'PUBLISHED') ? 'PASS' : 'FAIL'},
+  venues, records, details: collectVenueDetails(input, {now}), truthGuard: {status: records.every(record => guardVenueFact(record, {now}).status === 'PUBLISHED') ? 'PASS' : 'FAIL'},
   honestyGate: {status: records.length ? 'PASS' : 'NO_DATA', scope: 'VENUE_SOURCE_FACTS_ONLY'},
   publication: fixtureOnly ? 'HELD_FIXTURE' : 'HELD_NO_CUSTOMER_LINKS'};
 }
