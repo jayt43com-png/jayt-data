@@ -633,7 +633,15 @@ test('live wiring on simulated forbidden APIs runs all jobs, holds safely and ne
  }
  assert.equal(selects, 4);
  assert.equal((await readdir(join(root, 'outbox'))).length, 6);
- assert.deepEqual((await readdir('.')).filter(name => name.startsWith('.tmp-cloud-private-')), before);
+ // Other test files run in parallel in the same cwd and create their own transient private dirs: wait until the ones that were not there at the
+ // start are gone (a dir left behind by THIS run would never disappear and still fails after the wait).
+ let left = [];
+ for (let attempt = 0; attempt < 40; attempt++) {
+  left = (await readdir('.')).filter(name => name.startsWith('.tmp-cloud-private-') && !before.includes(name));
+  if (!left.length) break;
+  await new Promise(done => setTimeout(done, 250));
+ }
+ assert.deepEqual(left, []);
  for (const file of await readdir(join(root, 'results'))) {
   const text = await readFile(join(root, 'results', file), 'utf8');
   assert.ok(!text.includes(fakeEnv.ACCESSTRADE_API_TOKEN) && !text.includes(fakeEnv.CLOUDFLARE_API_TOKEN));

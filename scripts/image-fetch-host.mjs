@@ -2,7 +2,7 @@ import {readFile, writeFile, mkdir, rename, rm, realpath} from 'node:fs/promises
 import {createHash, randomUUID} from 'node:crypto';
 import {resolve, relative, isAbsolute, dirname, join} from 'node:path';
 import {pathToFileURL} from 'node:url';
-import {analyzeRaster, pickFeedImages} from '../lib/image-picker.mjs';
+import {analyzeRaster, pickFeedImages, scoreImage, duplicateImages} from '../lib/image-picker.mjs';
 import {decodeImage, MAX_IMAGE_BYTES} from '../lib/image-raster.mjs';
 
 const hosts = {
@@ -11,6 +11,17 @@ const hosts = {
  concung: ['concung.com'], klookvn: ['klook.com', 'klook.cn']
 };
 const hash = bytes => createHash('sha256').update(bytes).digest('hex');
+// Feed hints can rank downloads, but only decoded pixels can pass this gate.
+export function assessFeedImage(image, measurement, previous = []) {
+ const quality = scoreImage(image, measurement), reasons = [...quality.reasons];
+ if (quality.measurement !== 'LOCAL_PIXELS') reasons.push('IMAGE_PIXELS_REQUIRED');
+ if (quality.width === null || quality.height === null || Math.min(quality.width, quality.height) < 480) reasons.push('LOW_RESOLUTION');
+ if (quality.whiteRatio === null || quality.whiteRatio >= .98) reasons.push('WHITE_BACKGROUND');
+ if (quality.topBandRatio === null || quality.topBandRatio >= .035) reasons.push('TOP_BAND_SUSPECT');
+ if (previous.some(prior => duplicateImages(quality, prior))) reasons.push('DUPLICATE_IMAGE');
+ const rejected = [...new Set(reasons.filter(reason => reason !== 'VERY_SMALL_FILE'))];
+ return {...quality, eligible: quality.eligible && rejected.length === 0, reasons: rejected};
+}
 export function allowedImageUrl(value, platform) {
  try {
   const u = new URL(value);
@@ -67,6 +78,13 @@ export async function processImageFeed(input, {host = false, fixtureRoot, cacheD
  if (input?.schema !== 'jayt-product-images-v1' || !Array.isArray(input.products) || input.products.length > 200) throw Error('IMAGE_FEED_INPUT_INVALID');
  if (host ? input.fixtureOnly === true : input.fixtureOnly !== true || !fixtureRoot) throw Error('EXPLICIT_HOST_OR_FIXTURE_REQUIRED');
  const products = structuredClone(input.products), measurements = new Map(), failures = [], attempted = new Set();
+ const rejected = products.map(() => []);
+ const reject = (product, image, reasons) => {
+  const index = products.indexOf(product);
+  if (!rejected[index].some(entry => entry.url === image.url)) rejected[index].push({url: image.url, reasons});
+  product.images = product.images.map(candidate => (typeof candidate === 'string' ? candidate : candidate.url) === image.url
+   ? {...(typeof candidate === 'string' ? {url: candidate} : candidate), error: reasons[0]} : candidate);
+ };
  const options = {registry, measurements, now, fixtureOnly: !host};
  const measure = async (product, image) => {
   if (!allowedImageUrl(image.url, product.platform)) throw Error('IMAGE_HOST_NOT_ALLOWED');
@@ -79,6 +97,8 @@ export async function processImageFeed(input, {host = false, fixtureRoot, cacheD
   const raster = await decodeImage(bytes, {decoder});
   const result = analyzeRaster(raster, {byteLength: bytes.length, contentHash: hash(bytes)});
   measurements.set(image.url, result);
+  const quality = assessFeedImage(image, result);
+  if (!quality.eligible) reject(product, image, quality.reasons);
   if (host && !cached) {
    await mkdir(cacheDir, {recursive: true});
    const temporary = cacheFile + '.' + randomUUID() + '.tmp';
@@ -107,11 +127,32 @@ export async function processImageFeed(input, {host = false, fixtureRoot, cacheD
    catch (error) {
     const reason = /^IMAGE_[A-Z_]+$/.test(error.message) ? error.message : 'IMAGE_READ_OR_DECODE_FAILED';
     failures.push({productId: product.id, url: image.url, reason});
+    reject(product, image, [reason]);
     for (const p of products) p.images = p.images.map(candidate => (typeof candidate === 'string' ? candidate : candidate.url) === image.url ? {...(typeof candidate === 'string' ? {url: candidate} : candidate), error: reason} : candidate);
    }
   }
   result = pickFeedImages(products, options);
+  let changed;
+  do {
+   changed = false;
+   const used = new Map();
+   for (const selection of result.selections) {
+    const product = products[selection.productIndex], image = selection.selected;
+    if (!image || !measurements.has(image.url)) continue;
+    const shelf = product.block ?? null, previous = used.get(shelf) ?? [];
+    for (const candidate of selection.candidates) {
+     if (!candidate.eligible || !measurements.has(candidate.url)) continue;
+     const quality = assessFeedImage(candidate, measurements.get(candidate.url), previous);
+     if (!quality.eligible) { reject(product, candidate, quality.reasons); changed = true; }
+    }
+    if (!product.images.some(candidate => (typeof candidate === 'string' ? candidate : candidate.url) === image.url && candidate.error)) {
+     previous.push({...measurements.get(image.url), url: image.url}); used.set(shelf, previous);
+    }
+   }
+   result = pickFeedImages(products, options);
+  } while (changed);
  }
+ for (const selection of result.selections) selection.media = {rejected: rejected[selection.productIndex]};
  return {...result, mode: host ? 'HOST' : 'FIXTURE', failures, measuredImages: measurements.size};
 }
 
