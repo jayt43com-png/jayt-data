@@ -18,8 +18,129 @@ import {D1Sim} from '../test/d1-sim.mjs';
 import {fixture as retentionFixture} from '../fixtures/client-personalization.sample.cjs';
 import {d1Client} from '../scripts/price-feed-job.mjs';
 import {buildSaleCalendar} from '../lib/sale-calendar.mjs';
+import {evidenceSample, historyFor, quickRow} from './fixtures/V2-335/evidence.mjs';
+import {renderCopy} from '../lib/copy-bank.mjs';
+import {copyGate} from '../lib/copy-gate.mjs';
 
 const copy = value => structuredClone(value);
+const evidenceBuild = (input, evidenceDiagnostics = {}) => buildSnapshot(input, {now, allowFixtures: true, evidenceDiagnostics});
+const quickItems = snapshot => snapshot.shelves.find(shelf => shelf.id === 'quick-picks').items;
+const cash = value => new Intl.NumberFormat('vi-VN').format(value) + 'đ';
+
+test('evidence: fixture trên 40 deal -> một nhãn đúng giá niêm yết cho mỗi món', async () => {
+ const input = await evidenceSample(), snapshot = evidenceBuild(input);
+ const deals = snapshot.shelves.find(shelf => shelf.id === 'deals').items;
+ assert.ok(deals.length >= 40);
+ for (const item of [...deals, ...quickItems(snapshot)]) {
+  const raw = [...input.catalog.records, ...input.quickPicks.records].find(row => item.id === row.platform + ':' + row.id);
+  assert.equal(item.evidence_level, 'original');
+  assert.equal(item.price_original, raw.listingPrice);
+  assert.equal(item.evidence_label, `Giá ${cash(item.priceVnd)}, so với giá niêm yết nguồn ${cash(raw.listingPrice)}.`);
+  assert.ok(copyGate(item.evidence_label));
+  assert.equal(Object.hasOwn(item, 'price_min_30d'), false);
+ }
+ assert.deepEqual(schemaErrors(snapshot, schema), []);
+});
+
+for (const count of [0, 2, 6, 7]) test(`evidence min30: ${count} điểm cùng nguồn -> chỉ đủ 7 mới chiếu min30`, async () => {
+ const input = await evidenceSample(), row = input.catalog.records[0];
+ row.listingPrice = null; row.discountEvidence = null;
+ input.quickPicks.records = [quickRow(input, row)];
+ input.catalog.priceObservations = historyFor(row, count);
+ const snapshot = evidenceBuild(input), item = quickItems(snapshot).find(item => item.id === row.platform + ':' + row.id);
+ if (count < 7) {
+  assert.equal(item, undefined);
+  assert.ok(snapshot.shelves.flatMap(shelf => shelf.items).every(item => !Object.hasOwn(item, 'price_min_30d')));
+ } else {
+  assert.equal(item.evidence_level, 'min30');
+  assert.equal(item.price_min_30d, 90000);
+  assert.equal(item.evidence_label, 'Giá thấp nhất đã ghi nhận trong 30 ngày: 90.000đ.');
+ }
+});
+
+for (const corruption of ['source', 'variant', 'duplicate', 'stale', 'future']) test(`evidence min30: 7 điểm ${corruption} -> không nâng bậc`, async () => {
+ const input = await evidenceSample(), row = input.catalog.records[0];
+ row.listingPrice = null; row.discountEvidence = null;
+ input.quickPicks.records = [quickRow(input, row)];
+ const points = historyFor(row, 7);
+ if (corruption === 'source') points[0].source_url = 'https://example.com/other';
+ if (corruption === 'variant') points[0].variant_key = 'other';
+ if (corruption === 'duplicate') points[0] = {...points[1]};
+ if (corruption === 'stale') points[0].observed_at = new Date(now - 31 * 86400000).toISOString();
+ if (corruption === 'future') points[0].observed_at = new Date(now + 1000).toISOString();
+ input.catalog.priceObservations = points;
+ assert.equal(quickItems(evidenceBuild(input)).some(item => item.id === row.platform + ':' + row.id), false);
+});
+
+test('evidence: có cả niêm yết và 7 điểm -> ưu tiên original, vẫn giữ min30 đúng số', async () => {
+ const input = await evidenceSample(), row = input.catalog.records[0];
+ input.catalog.priceObservations = historyFor(row, 7, {price: 110000});
+ const item = evidenceBuild(input).shelves[0].items.find(item => item.id === row.platform + ':' + row.id);
+ assert.equal(item.evidence_level, 'original');
+ assert.equal(item.price_min_30d, 110000);
+ assert.equal(item.price_original, 200000);
+});
+
+for (const condition of ['valid', 'variant', 'stale', 'same-platform']) test(`evidence cross_platform: ${condition} -> chỉ cùng mẫu và hai sàn mới có bằng chứng`, async () => {
+ const input = await evidenceSample(), row = input.catalog.records[0];
+ const other = input.catalog.records.find(other => other.platform !== row.platform);
+ row.brand = other.brand = 'Fixture'; row.model = other.model = 'V2-335';
+ row.listingPrice = null; row.discountEvidence = null;
+ if (condition === 'variant') other.color = 'đỏ';
+ if (condition === 'stale') other.observed_at = new Date(now - 73 * 3600000).toISOString();
+ if (condition === 'same-platform') other.platform = row.platform;
+ input.quickPicks.records = [quickRow(input, row)];
+ const item = quickItems(evidenceBuild(input)).find(item => item.id === row.platform + ':' + row.id);
+ if (condition !== 'valid') { assert.equal(item, undefined); return; }
+ assert.equal(item.evidence_level, 'cross_platform');
+ assert.equal(item.price_by_platform.length, 2);
+ assert.equal(item.evidence_label, 'Giá đã kiểm cùng mẫu: shopee: 100.000đ; tiktokshop: 100.000đ.');
+ for (const price of item.price_by_platform) {
+  assert.equal(price.price_vnd, 100000);
+  assert.ok(price.source.goPath.startsWith('/go/snapshot-'));
+  assert.ok(price.source.checkedAt);
+ }
+});
+
+for (const condition of ['valid', 'equal', 'too-old', 'too-recent']) test(`evidence drop_week: ${condition} -> chỉ giảm so với mốc tuần trước`, async () => {
+ const input = await evidenceSample(), row = input.catalog.records[0];
+ row.listingPrice = null; row.discountEvidence = null;
+ input.quickPicks.records = [quickRow(input, row)];
+ const point = historyFor(row, 1, {price: condition === 'equal' ? row.salePrice : 150000})[0];
+ point.observed_at = new Date(Date.parse(row.observed_at) - (condition === 'too-old' ? 9 : condition === 'too-recent' ? 6 : 7) * 86400000).toISOString();
+ input.catalog.priceObservations = [point];
+ const item = quickItems(evidenceBuild(input)).find(item => item.id === row.platform + ':' + row.id);
+ if (condition !== 'valid') { assert.equal(item, undefined); return; }
+ assert.equal(item.evidence_level, 'drop_week');
+ assert.equal(item.evidence_label, 'Giảm 50.000đ so với giá đã kiểm tuần trước.');
+ assert.equal(Object.hasOwn(item, 'price_min_30d'), false);
+});
+
+test('evidence none: mọi món lỗi và nhãn đầu vào giả -> loại hết, báo đúng số, không mất lý do rỗng', async () => {
+ const input = await evidenceSample(), row = input.catalog.records[0], diagnostics = {};
+ input.catalog.records = []; input.books.records = []; input.feeds.records = [];
+ input.quickPicks.records = Array.from({length: 45}, (_, index) => ({...quickRow(input, row), id: 'none-' + index,
+  name: 'Món lỗi ' + index, title: 'Món lỗi ' + index,
+  listingPrice: null, discountEvidence: null, evidence_level: 'original', evidence_label: 'Giá 1đ', price_min_30d: 1}));
+ const snapshot = evidenceBuild(input, diagnostics), shelf = snapshot.shelves.find(s => s.id === 'quick-picks');
+ assert.equal(diagnostics.excluded['quick-picks'], input.quickPicks.records.length);
+ assert.equal(shelf.status, 'EMPTY'); assert.ok(shelf.emptyReason); assert.deepEqual(shelf.items, []);
+});
+
+test('evidence schema: sửa hỏng từng trường -> cổng bắt được; copy-bank qua copy-gate', async () => {
+ const snapshot = evidenceBuild(await evidenceSample());
+ for (const [key, value] of Object.entries({evidence_level: 'fake', evidence_label: '', price_original: 0,
+  price_min_30d: -1, price_by_platform: [{platform: 'shopee', price_vnd: 100000}]})) {
+  const changed = copy(snapshot); changed.shelves[0].items[0][key] = value;
+  assert.ok(schemaErrors(changed, schema).length, key);
+ }
+ for (const [level, values] of [['original', {price: '100.000đ', original: '200.000đ'}], ['min30', {minimum: '90.000đ'}],
+  ['cross_platform', {prices: 'shopee: 100.000đ; tiki: 120.000đ'}], ['drop_week', {saving: '50.000đ'}]]) {
+  assert.ok(copyGate(renderCopy('evidence:' + level, 0, values)));
+  assert.equal(renderCopy('evidence:' + level, 0, {}), null);
+ }
+});
+
 test('current repo builds offline; all shelves exist and missing data stays explicit', async () => {
  const snapshot = buildSnapshot(await snapshotInputs());
  assert.deepEqual(snapshot.shelves.map(s => s.id), Object.keys(SHELVES));
