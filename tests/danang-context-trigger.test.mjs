@@ -149,6 +149,35 @@ test('scheduled weather adapter and cached job use injected transport; timeout/e
  } finally { await rm(root, {recursive: true, force: true}); }
 });
 
+test('weather accepts only WMO codes, including both boundaries; unknown codes cannot trigger weather copy', async () => {
+ const now = Date.parse(cases[0].time);
+ const codes = [0, 1, 2, 3, 45, 48, 51, 53, 55, 56, 57, 61, 63, 65, 66, 67, 71, 73, 75, 77, 80, 81, 82, 85, 86, 95, 96, 99];
+ for (let code = -1; code <= 100; code++) {
+  const context = danangContext({now, weather: weatherAt(now, 36, 12, code), allowFixtures: true});
+  assert.equal(context.weather.mode, codes.includes(code) ? 'OBSERVED' : 'OFFLINE', `WMO ${code}`);
+  assert.equal(validDanangContext(context, {now, allowFixtures: true}), true);
+  if (!codes.includes(code)) {
+   assert.equal(context.source.weather, null);
+   assert.deepEqual(context.tags, []);
+   assert.doesNotMatch(context.lead, /mưa|nắng|nóng|lạnh/);
+  }
+ }
+ for (const code of [null, undefined, '65', 65.5, NaN, Infinity]) {
+  assert.equal(danangContext({now, weather: {...weatherAt(now, 36, 12), weatherCode: code}, allowFixtures: true}).weather.mode, 'OFFLINE');
+ }
+ const fetchImpl = async () => ({ok: true, json: async () => ({latitude: 16.05, longitude: 108.2, utc_offset_seconds: 0,
+  current_units: {temperature_2m: '°C', precipitation: 'mm'},
+  current: {time: iso(now).slice(0, 16), temperature_2m: 36, precipitation: 12, weather_code: 42}})});
+ assert.equal(await captureDanangWeather({now, fetchImpl}), null);
+ const input = shift(await snapshotSample(), now - sampleNow);
+ input.danangWeather = weatherAt(now, 36, 12, 42);
+ const snapshot = buildSnapshot(input, {now, allowFixtures: true});
+ assert.equal(snapshot.danangLiveContext.weather.mode, 'OFFLINE');
+ assert.equal(validateCopy(snapshot.copy, {snapshot, links: input.links, now}), true);
+ assert.ok(Object.values(snapshot.copy.blockLeads).every(entry =>
+  !['lead:rain', 'lead:hot'].includes(entry.template) && copyGate(entry.text) && honestyGate(entry, {snapshot, links: input.links, now})));
+});
+
 test('cloud merge carries current weather and clears failed captures; runtime expiry keeps snapshot usable', () => {
  const now = Date.parse(cases[0].time), weather = {...weatherAt(now, 23, 12, 65), fixtureOnly: false};
  const merged = mergeSnapshotFeeds({danangWeather: weather}, {}, {}, {}, {now});
