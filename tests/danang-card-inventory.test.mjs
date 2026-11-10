@@ -25,7 +25,8 @@ test('snapshot: đủ bằng chứng -> ít nhất 8 cà phê và 6 sự kiện,
    assert.equal(item.priceVnd, key === 'danangCoffeeCandidates' ? fixture[key][index].verified_price_vnd : null);
    assert.equal(item.source.label, new URL(fixture[key][index].source_url).hostname);
    assert.equal(item.source.checkedAt, new Date(fixture[key][index].verified_at).toISOString());
-   assert.equal(item.image, fixture[key][index].image_url);
+   // Images reach a card only through a sourced registry entry (jayt-anh); a bare fixture URL never does.
+   assert.equal(item.image, null);
    assert.ok(item.reason.includes(fixture[key][index].district));
    assert.ok(item.reason.includes(fixture[key][index].verified_hours ?? fixture[key][index].schedule_info));
    assert.equal(item.goPath, null); // Never invent an affiliate binding for a source URL.
@@ -166,7 +167,8 @@ test('renderer: snapshot 8/6 -> hiển thị từng thẻ, giá, ảnh và giữ
    const index = data.shelves.findIndex(row => row.id === id);
    const rendered = target.children[index].children.filter(row => row.tag === 'article');
    assert.equal(rendered.length, data.shelves[index].items.length);
-   assert.ok(rendered.every(row => row.children.some(child => child.tag === 'img')));
+   // No sourced registry image in this fixture: a card shows its text, never an img with a bare fixture URL (jayt-anh).
+   assert.ok(rendered.every(row => row.children.length > 0 && !row.children.some(child => child.tag === 'img')));
    assert.ok(rendered.every(row => !row.children.some(child => child.tag === 'a')));
   }
  } finally { globalThis.document = previous; }
