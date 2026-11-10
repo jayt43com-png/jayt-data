@@ -1,4 +1,5 @@
 import {eligibleTraffic, trafficDay, trafficSource, trafficDevice, trafficPlatform} from '../lib/traffic.mjs';
+import {communityFetch} from './community.js';
 
 export async function trafficItem(id, platform = 'partner') {
  const hash = await crypto.subtle.digest('SHA-256', new TextEncoder().encode(JSON.stringify([trafficPlatform(platform), String(id)])));
@@ -24,6 +25,8 @@ export function queueTraffic(request, env, ctx, event) {
  return task;
 }
 export async function trafficFetch(request, env) {
+ const community = await communityFetch(request, env);
+ if (community) return community;
  if (new URL(request.url).pathname !== '/studio-api/view') return null;
  const headers = {'Cache-Control': 'no-store'};
  if (request.method !== 'POST') return new Response(null, {status: 405, headers});

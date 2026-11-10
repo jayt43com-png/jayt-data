@@ -28,7 +28,7 @@ function offer(platform = 'shopee', kind = 'deal', now = NOW, suffix = '') {
   redirectEvidence: {affiliate_url: aff, final_url: source + '?test_tracking=synthetic-only', observed_at: iso(now - HOUR / 2),
    ...(platform === 'lazada' ? {member_id: config.memberId} : {publisher_id: permissions.publisherId}),
    tracking: {parameter: 'test_tracking', value: 'synthetic-only'}},
-  ...(kind === 'deal' ? {price_vnd: 60000, variant_key: 'same-variant', seller_key: 'same-seller', listing_price_vnd: 100000,
+  ...(kind === 'deal' ? {price_vnd: 60000, evidence_label: 'Giá đáy đã kiểm', price_min_30d: 100000, variant_key: 'same-variant', seller_key: 'same-seller', listing_price_vnd: 100000,
    discountEvidence: {source_kind: 'API', listingPrice: 100000, observedPrice: 60000, source_url: source, observed_at: iso(now - HOUR)}} :
    {code: 'TEST_ONLY' + suffix, description: 'Mẫu: đơn từ 100.000đ, xem điều kiện nguồn.', minimum_spend: 100000, discount_value: 20000})};
 }
@@ -66,8 +66,8 @@ test('rejects stale/future/expired/held/unsupported offers without refreshing th
  ]) assert.equal(eligibleDailyOffers({deals: [{...offer(), ...patch}]}, {now: NOW}).deals.length, 0, JSON.stringify(patch));
  const row = offer(); row.expires_at = null;
  const page = buildDailyPicks({deals: [row]}, {now: NOW}).page;
- assert.equal(page.deal.observedAt, row.observed_at);
- assert.equal(page.deal.validUntil, iso(NOW + 46 * HOUR));
+ assert.equal(page.deal, null); // Daily picks require a real expiry; reminders retain the offer.
+ assert.equal(eligibleDailyOffers({deals: [row]}, {now: NOW}).deals[0].validUntil, iso(NOW + 46 * HOUR));
  assert.equal(page.validUntil, '2026-11-08T17:00:00.000Z');
 });
 
@@ -169,7 +169,7 @@ test('coupon benefits use one basket, caps and terms; never treat max discount o
  const fullTerms = 'Điều kiện nguồn. '.repeat(30) + 'Không áp cho shop khác.';
  assert.equal(buildDailyPicks({coupons: [{...shop, terms: fullTerms}]}, {now: NOW}).page.coupons[0].terms, fullTerms);
  const noProof = {...offer(), discountEvidence: null};
- assert.equal(buildDailyPicks({deals: [noProof]}, {now: NOW}).page.deal.savingVnd, null);
+ assert.equal(buildDailyPicks({deals: [noProof]}, {now: NOW}).page.deal.savingVnd, 40000); // The daily reason uses the separate low-price evidence.
 });
 
 test('savings units vary and require approved fresh sources; tips require bound offer evidence', () => {

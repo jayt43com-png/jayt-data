@@ -1,0 +1,208 @@
+{
+ "schema": "jayt-visitor-48h-v1",
+ "generatedAt": "2026-11-10T02:00:00.000Z",
+ "dayStart": "2026-11-10",
+ "timeZone": "Asia/Ho_Chi_Minh",
+ "totalSlotsPossible": 8,
+ "totalSlotsFilled": 6,
+ "estimatedCostVnd": 465000,
+ "estimatedCostLabel": "ước tính",
+ "costNote": "ước tính",
+ "days": [
+  {
+   "date": "2026-11-10",
+   "dayNumber": 1,
+   "slotsFilled": 4,
+   "estimatedCostVnd": 375000,
+   "estimatedCostLabel": "ước tính",
+   "costNote": "ước tính",
+   "slots": [
+    {
+     "slot": "sang",
+     "label": "Sáng",
+     "timeRange": "07:00 - 09:30",
+     "district": "hai-chau",
+     "estimatedCostVnd": 70000,
+     "estimatedCostLabel": "ước tính",
+     "costNote": "ước tính",
+     "items": [
+      {
+       "id": "d1-food-sang",
+       "title": "Bún chả cá 109 Nguyễn Chí Thanh",
+       "kind": "restaurant",
+       "priceVnd": 45000,
+       "estimatedCostLabel": "ước tính",
+       "costNote": "ước tính",
+       "source_ref": "https://danang.gov.vn/am-thuc/bun-cha-ca-109",
+       "directions": "https://www.google.com/maps/dir/?api=1&destination=16.068,108.221",
+       "district": "hai-chau",
+       "goPath": "/go/snapshot-food-1"
+      },
+      {
+       "id": "d1-cafe-sang",
+       "title": "Cà phê Long",
+       "kind": "cafe",
+       "priceVnd": 25000,
+       "estimatedCostLabel": "ước tính",
+       "costNote": "ước tính",
+       "source_ref": "https://danang.gov.vn/ca-phe/long",
+       "directions": "https://www.google.com/maps/dir/?api=1&destination=16.069,108.222",
+       "district": "hai-chau",
+       "goPath": "/go/snapshot-cafe-1"
+      }
+     ]
+    },
+    {
+     "slot": "trua",
+     "label": "Trưa",
+     "timeRange": "11:30 - 13:30",
+     "district": "hai-chau",
+     "estimatedCostVnd": 110000,
+     "estimatedCostLabel": "ước tính",
+     "costNote": "ước tính",
+     "items": [
+      {
+       "id": "d1-food-trua",
+       "title": "Cơm gà A Hải",
+       "kind": "restaurant",
+       "priceVnd": 65000,
+       "estimatedCostLabel": "ước tính",
+       "costNote": "ước tính",
+       "source_ref": "https://danang.gov.vn/am-thuc/com-ga-a-hai",
+       "directions": "https://www.google.com/maps/dir/?api=1&destination=16.065,108.219",
+       "district": "hai-chau",
+       "goPath": "/go/snapshot-food-2"
+      },
+      {
+       "id": "d1-cafe-trua",
+       "title": "Cộng Cà Phê Bạch Đằng",
+       "kind": "cafe",
+       "priceVnd": 45000,
+       "estimatedCostLabel": "ước tính",
+       "costNote": "ước tính",
+       "source_ref": "https://danang.gov.vn/ca-phe/cong",
+       "directions": "https://www.google.com/maps/dir/?api=1&destination=16.067,108.224",
+       "district": "hai-chau",
+       "goPath": "/go/snapshot-cafe-2"
+      }
+     ]
+    },
+    {
+     "slot": "chieu",
+     "label": "Chiều",
+     "timeRange": "14:30 - 17:00",
+     "district": "hai-chau",
+     "estimatedCostVnd": 40000,
+     "estimatedCostLabel": "ước tính",
+     "costNote": "ước tính",
+     "items": [
+      {
+       "id": "d1-cafe-chieu",
+       "title": "Út Tịch Cafe Bạch Đằng",
+       "kind": "cafe",
+       "priceVnd": 40000,
+       "estimatedCostLabel": "ước tính",
+       "costNote": "ước tính",
+       "source_ref": "https://danang.gov.vn/ca-phe/ut-tich",
+       "directions": "https://www.google.com/maps/dir/?api=1&destination=16.063,108.223",
+       "district": "hai-chau",
+       "goPath": "/go/snapshot-cafe-3"
+      }
+     ]
+    },
+    {
+     "slot": "toi",
+     "label": "Tối",
+     "timeRange": "18:30 - 21:30",
+     "district": "hai-chau",
+     "estimatedCostVnd": 155000,
+     "estimatedCostLabel": "ước tính",
+     "costNote": "ước tính",
+     "items": [
+      {
+       "id": "d1-food-toi",
+       "title": "Bánh xèo Bà Dưỡng",
+       "kind": "restaurant",
+       "priceVnd": 70000,
+       "estimatedCostLabel": "ước tính",
+       "costNote": "ước tính",
+       "source_ref": "https://danang.gov.vn/am-thuc/banh-xeo-ba-duong",
+       "directions": "https://www.google.com/maps/dir/?api=1&destination=16.059,108.217",
+       "district": "hai-chau",
+       "goPath": "/go/snapshot-food-3"
+      },
+      {
+       "id": "d1-cinema-toi",
+       "title": "Mưa Đỏ",
+       "kind": "cinema",
+       "priceVnd": 85000,
+       "estimatedCostLabel": "ước tính",
+       "costNote": "ước tính",
+       "source_ref": "https://www.cgv.vn/showtimes/mua-do",
+       "directions": "https://www.google.com/maps/dir/?api=1&destination=16.062,108.215",
+       "district": "hai-chau",
+       "goPath": "/go/snapshot-cinema-1",
+       "showtime": "2026-11-10T19:45:00+07:00"
+      }
+     ]
+    }
+   ]
+  },
+  {
+   "date": "2026-11-11",
+   "dayNumber": 2,
+   "slotsFilled": 2,
+   "estimatedCostVnd": 90000,
+   "estimatedCostLabel": "ước tính",
+   "costNote": "ước tính",
+   "slots": [
+    {
+     "slot": "sang",
+     "label": "Sáng",
+     "timeRange": "07:00 - 09:30",
+     "district": "hai-chau",
+     "estimatedCostVnd": 50000,
+     "estimatedCostLabel": "ước tính",
+     "costNote": "ước tính",
+     "items": [
+      {
+       "id": "d2-food-sang",
+       "title": "Mì Quảng Bà Mua",
+       "kind": "restaurant",
+       "priceVnd": 50000,
+       "estimatedCostLabel": "ước tính",
+       "costNote": "ước tính",
+       "source_ref": "https://danang.gov.vn/am-thuc/mi-quang-ba-mua",
+       "directions": "https://www.google.com/maps/dir/?api=1&destination=16.066,108.223",
+       "district": "hai-chau",
+       "goPath": "/go/snapshot-food-4"
+      }
+     ]
+    },
+    {
+     "slot": "trua",
+     "label": "Trưa",
+     "timeRange": "11:30 - 13:30",
+     "district": "hai-chau",
+     "estimatedCostVnd": 40000,
+     "estimatedCostLabel": "ước tính",
+     "costNote": "ước tính",
+     "items": [
+      {
+       "id": "d2-food-trua",
+       "title": "Bún mắm nêm Bé Uyên",
+       "kind": "restaurant",
+       "priceVnd": 40000,
+       "estimatedCostLabel": "ước tính",
+       "costNote": "ước tính",
+       "source_ref": "https://danang.gov.vn/am-thuc/bun-mam-nem",
+       "directions": "https://www.google.com/maps/dir/?api=1&destination=16.064,108.220",
+       "district": "hai-chau",
+       "goPath": "/go/snapshot-food-5"
+      }
+     ]
+    }
+   ]
+  }
+ ]
+}
