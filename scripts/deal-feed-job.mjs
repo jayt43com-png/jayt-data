@@ -470,7 +470,8 @@ export async function runDealJob(options, {fetchImpl = (...args) => globalThis.f
   const feed = collectDeals(pages, {domain: options.domain, approvedCategories, previousRows, now: now()});
   // In deal_feed, merchant is a display/shop name. The validated domain identifies
   // the channel; keep the original merchant in the records written below.
-  const guard = guardFeed([...feed.records, ...feed.references].map(r => ({...r, merchant: undefined})), {now: now()});
+  const checkGuard = () => guardFeed([...feed.records, ...feed.references].map(r => ({...r, merchant: undefined})), {now: now()});
+  let guard = checkGuard();
   if (guard.status === 'HELD') {
    const rejected = new Set(guard.held.map(row => row.index));
    const referenceOffset = feed.records.length;
@@ -478,6 +479,7 @@ export async function runDealJob(options, {fetchImpl = (...args) => globalThis.f
    feed.references = feed.references.filter((_row, index) => !rejected.has(referenceOffset + index));
    feed.held.push(...guard.held);
    if (!feed.records.length && !feed.references.length) return {status: 'HELD', reason: 'AFFILIATE_AND_TRUTH_GUARD', guard, records: 0, writes: 0};
+   guard = {...checkGuard(), removed: rejected.size};
   }
   if (options.domain === 'cellphones.com.vn') {
    if (options.execute) await appendFeedPriceHistory([...feed.records, ...feed.references].map(row => ({...row,
@@ -486,7 +488,10 @@ export async function runDealJob(options, {fetchImpl = (...args) => globalThis.f
    if (options.execute) await beforePublish?.({records: [...feed.records, ...feed.references], guard, total_rows: feed.total_rows});
    return await publishCellphones(feed, options, {query: injectedQuery || (options.execute ? cellphonesD1(env, fetchImpl, {...d1Options, now}) : undefined), env, stateDir, now});
   }
-  if (options.domain === 'tiki.vn') price_check = await verifyTikiDeals(feed, {fetchImpl, now});
+  if (options.domain === 'tiki.vn') {
+   price_check = await verifyTikiDeals(feed, {fetchImpl, now});
+   guard = {...checkGuard(), removed: (guard.removed ?? 0) + price_check.held};
+  }
   if (options.execute) await appendFeedPriceHistory(feed.records.map(row => ({...row,
    id: row.domain.replace(/\..*$/, '') + ':' + row.product_id, platform: row.domain.replace(/\..*$/, ''),
    source_url: row.affiliate_url, source_kind: 'ACCESSTRADE_DATAFEED'})), {directory: options.historyDir, fixtureOnly: !!options.pagesOverride});
@@ -521,6 +526,8 @@ export async function runDealJob(options, {fetchImpl = (...args) => globalThis.f
   await delta.commit([{total_rows: feed.total_rows, selected_rows: feed.records.length}, ...recent.results], runId);
   return {status: 'PUBLISHED', changed_records: delta.changed.length, removed_records: delta.removed.length, total_rows: feed.total_rows, records: feed.records.length, held: feed.held.length, duplicates: feed.duplicates.length, observed_at: feed.observed_at, ...verification};
  } catch (error) {
+  if (options.domain === 'cellphones.com.vn' && error.message === 'CLOUD_AFFILIATE_REDIRECT_HELD') return {
+   status: 'LOCAL_ONLY', reason: 'CLOUD_AFFILIATE_REDIRECT_HELD', detail: error.detail, records: 0, writes: 0};
   // Only locally defined codes survive; transport errors can echo the token.
   const codes = /^(?:DELTA_[A-Z_]+|DEAL_(?:EMPTY|ROWS_BELOW_HALF|SELECTED_ROWS_BELOW_HALF|BELOW_BASELINE|FIRST_RUN_TOO_SMALL|STAGE_INCOMPLETE|NO_SELECTION|SELECTION_OVERFLOW|ITEM_TOO_LARGE|FETCH_INCOMPLETE|STATUS_INACTIVE|SOURCE_STRUCTURE_BELOW_TENTH|SOURCE_FORBIDDEN_403|SOURCE_HTTP_FAILED|SOURCE_CONTENT_TYPE_INVALID|SOURCE_MAX_BYTES|SOURCE_ORIGIN_REJECTED)|DOMAIN_NOT_ALLOWED|PREVIOUS_ROWS_INVALID|ACCESSTRADE_ENV_FILE_REQUIRED|ACCESSTRADE_API_TOKEN_MISSING|D1_CONFIG_REQUIRED|D1_REQUEST_FAILED|ENVELOPE_REJECTED|PROVIDER_PAGE_LIMIT_VIOLATION)$/;
   const known = codes.test(error?.message || '');

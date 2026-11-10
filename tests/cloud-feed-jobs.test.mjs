@@ -41,6 +41,7 @@ test('truth, honesty and every redirect can independently hold publication', asy
  const pass = await publicationGate(feed, {http: http(true), now});
  assert.equal(pass.redirectChecked, 2);
  await assert.rejects(publicationGate(feed, {http: http(false), now}), /REDIRECT_HELD/);
+ await assert.rejects(publicationGate(feed, {http: {async get() { return {status: 404}; }}, now}), /REDIRECT_HELD/);
  await assert.rejects(publicationGate({...feed, guard: {status: 'HELD'}}, {http: http(true), now}), /TRUTH_GUARD_HELD/);
  await assert.rejects(publicationGate({...feed, records: [{...row, fixtureOnly: true}]}, {http: http(true), now}), /HONESTY_GATE_HELD/);
  await assert.rejects(publicationGate(feed, {http: http(true), now: now + 73 * 3600000}), /HONESTY_GATE_HELD/);
@@ -61,6 +62,118 @@ test('HTML challenge and non-HTML responses are held rather than counted as arri
   await assert.rejects(publicationGate(input, {http: redirectHttp(transport), now}), /REDIRECT_HELD/);
  }
 });
+
+test('redirect verification is bounded at eight and verifies every link in feed order', async () => {
+ let active = 0, peak = 0, calls = 0;
+ const records = dealRows(25).map(row => ({...row, observed_at: observedAt}));
+ const transport = http(true);
+ const gates = await publicationGate({records, guard: {status: 'AVAILABLE'}, total_rows: 25}, {now, http: {async get(...args) {
+  active++; peak = Math.max(peak, active); calls++;
+  try { await new Promise(resolve => setTimeout(resolve, 1)); return await transport.get(...args); }
+  finally { active--; }
+ }}});
+ assert.equal(peak, 8); assert.equal(active, 0); assert.equal(calls, 50);
+ assert.equal(gates.redirectChecked, 25);
+ assert.deepEqual(gates.snapshotLinks.map(row => row.aff_link), records.map(row => row.aff_link));
+});
+
+test('browser headers and previous-hop Referer reach transport; tracker HTTP 200 stays unverified after two retries', async () => {
+ const record = {...dealRows(1)[0], observed_at: observedAt};
+ let attempts = 0;
+ const tracker = 'https://click.accesstrade.vn/fixture';
+ const transport = redirectHttp(async (url, options) => {
+  assert.match(options.headers['user-agent'], /Mozilla\/5/);
+  assert.match(options.headers.accept, /text\/html/);
+  if (new URL(url).hostname === 'go.isclix.com') {
+   attempts++; assert.equal(options.headers.referer, 'https://jayt43.com/');
+   return new Response(null, {status: 302, headers: {location: tracker}});
+  }
+  assert.equal(options.headers.referer, record.aff_link);
+  return new Response('<html>tracker interstitial</html>', {headers: {'content-type': 'text/html'}});
+ });
+ const feed = {records: [record], guard: {status: 'AVAILABLE'}, total_rows: 1};
+ await assert.rejects(publicationGate(feed, {now, http: transport}), error => {
+  assert.equal(error.detail.reason, 'DESTINATION_OR_TRACKING_UNCONFIRMED');
+  assert.equal(error.detail.last_step_host, 'click.accesstrade.vn');
+  assert.equal(error.detail.attempts, 3); return true;
+ });
+ assert.equal(attempts, 3);
+ let tries = 0;
+ const recovered = await publicationGate(feed, {now, http: {async get(url) {
+  if (new URL(url).hostname === 'go.isclix.com' && ++tries < 3) return {status: 503};
+  return http(true).get(url);
+ }}});
+ assert.equal(tries, 3); assert.equal(recovered.redirectChecked, 1);
+});
+
+test('Shopee rechecks retained rows and still holds empty or below-floor feeds', async () => workspace(async dir => {
+ for (const mode of ['partial', 'empty', 'below-floor']) {
+  const rows = couponRows(1000);
+  for (const row of mode === 'empty' ? rows : rows.slice(0, 1)) row.end_time = '2099/11/10 00:00';
+  const sim = new D1Sim({schema}); let gate;
+  try {
+   const result = await runCouponJob({execute: true, publisherId, previousRows: 1000,
+    minFirstRun: mode === 'below-floor' ? 1000 : 1, pagesOverride: pages(rows)}, {
+    env, now: () => now, stateDir: join(dir, mode), query: d1Client(env, sim.fetch),
+    async beforePublish(feed) { gate = feed; await publicationGate(feed, {now, http: http(true)}); }
+   });
+   if (mode === 'partial') {
+    assert.equal(result.status, 'PUBLISHED'); assert.equal(result.records, 999);
+    assert.equal(gate.guard.status, 'AVAILABLE'); assert.equal(gate.guard.removed, 1);
+    assert.equal(gate.records.some(row => row.id === '0'), false);
+   } else {
+    assert.equal(result.status, 'HELD');
+    assert.equal(result.reason, mode === 'empty' ? 'AFFILIATE_AND_TRUTH_GUARD' : 'COUPON_FIRST_RUN_TOO_SMALL');
+   }
+  } finally { sim.close(); }
+ }
+}));
+
+test('Tiki drops four price mismatches, rechecks the retained guard and enforces the unchanged minimum', async () => workspace(async dir => {
+ for (const count of [104, 100]) {
+  const rows = dealRows(count).map((row, i) => ({...row, domain: 'tiki.vn', product_id: String(100000 + i),
+   aff_link: row.aff_link.replace('6259155740535091857', '4348614231480407268')
+    .replace(/cellphones\.com\.vn%2Foffline-fixture-\d+\.html/, 'tiki.vn%2Ffixture-p' + (100000 + i) + '.html%3Fspid%3D201')}));
+  const sim = new D1Sim({schema}); let gate;
+  try {
+   const result = await runDealJob({execute: true, domain: 'tiki.vn', pagesOverride: pages(rows), historyDir: join(dir, 'history')}, {
+    env, now: () => now, stateDir: join(dir, String(count)), query: d1Client(env, sim.fetch),
+    fetchImpl: async url => {
+     const id = Number(new URL(url).pathname.split('/').pop()), price = id < 100004 ? 500000 : 350000;
+     return new Response(JSON.stringify({id, price, current_seller: {product_id: '201', price}, inventory_status: 'available'}),
+      {headers: {'content-type': 'application/json', date: new Date(now).toUTCString()}});
+    },
+    async beforePublish(feed) { gate = feed; await publicationGate(feed, {now, http: http(true)}); }
+   });
+   assert.equal(result.price_check.held, 4); assert.equal(result.price_check.matched, 26);
+   assert.equal(gate.guard.status, 'AVAILABLE'); assert.equal(gate.guard.checked, count - 4);
+   assert.equal(gate.guard.removed, 4);
+   assert.equal(gate.records.some(row => Number(row.product_id) < 100004), false);
+   if (count === 104) {
+    assert.equal(result.status, 'PUBLISHED'); assert.equal(result.records, 100);
+    assert.equal(sim.db.prepare('SELECT count(*) AS n FROM deal_feed').get().n, 100);
+   } else {
+    assert.equal(result.status, 'HELD'); assert.equal(result.reason, 'DEAL_FIRST_RUN_TOO_SMALL');
+    assert.equal(sim.db.prepare('SELECT count(*) AS n FROM deal_feed').get().n, 0);
+   }
+  } finally { sim.close(); }
+ }
+}));
+
+test('CellphoneS cloud redirect failure is LOCAL_ONLY with no database writes and still alerts', async () => workspace(async dir => {
+ let queries = 0;
+ const result = await runDealJob({execute: true, domain: 'cellphones.com.vn', pagesOverride: pages(dealRows(10)), historyDir: join(dir, 'history')}, {
+  now: () => now, env, query: async () => { queries++; throw Error('MUST_NOT_WRITE'); },
+  async beforePublish(feed) { await publicationGate(feed, {now, http: http(false)}); }
+ });
+ assert.equal(result.status, 'LOCAL_ONLY'); assert.equal(result.writes, 0); assert.equal(queries, 0);
+ assert.equal(result.detail.attempts, 3);
+ const handlers = Object.fromEntries(CLOUD_JOBS.map(job => [job, async () => job === 'deal-cellphones' ? result : {status: 'READY_OFFLINE'}]));
+ await runCloudJobs(handlers, {root: dir, now});
+ const second = await runCloudJobs(handlers, {root: dir, now});
+ assert.deepEqual(second.jobs['deal-cellphones'], {status: 'LOCAL_ONLY', consecutiveFailures: 2, failed: true});
+ assert.deepEqual(await readdir(join(dir, 'outbox')), ['deal-cellphones.json']);
+}));
 
 test('four existing writers reach the gate; failure makes zero mutations; passing fixtures use SQLite', async () => workspace(async dir => {
  const spidsFile = join(dir, 'spids.json');
