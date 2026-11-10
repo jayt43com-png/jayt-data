@@ -10,7 +10,7 @@ import {runLive, mergeSnapshotFeeds} from '../scripts/cloud-feed-jobs.mjs';
 import {D1Sim} from '../test/d1-sim.mjs';
 import {SNAPSHOT_TABLE, SNAPSHOT_WRITE} from '../lib/snapshot-store.mjs';
 import {peakWindow, peakLightEnabled, captureGolden, readShield, shieldInput, antiDropMerge,
- peakTransport, failedFeedPlatforms, peakFailures, peakFailedSources, runPeakLight} from '../lib/peak-sale-shield.mjs';
+ peakTransport, failedFeedPlatforms, peakFailures, peakFailedSources, runPeakLight, shieldStatus} from '../lib/peak-sale-shield.mjs';
 
 globalThis.fetch = () => { throw Error('REAL_NETWORK_FORBIDDEN'); };
 const now = sampleNow + 4 * 86400000;
@@ -24,6 +24,19 @@ async function workspace(run) {
  const root = await mkdtemp(new URL('../.tmp-peak-shield-', import.meta.url));
  try { await run(root); } finally { await rm(root, {recursive: true, force: true}); }
 }
+
+test('shield status: concurrent unequal writes -> complete JSON for every reader', async () => workspace(async root => {
+ const lights = Array.from({length: 32}, (_, index) => ({selected: index, detail: 'x'.repeat(index * 127)}));
+ const results = await Promise.allSettled(lights.map(async light => {
+  await shieldStatus({}, {root, now, light});
+  const stored = await readShield(join(root, 'state/V2-300.status.json'));
+  assert.equal(stored.status, 'READY');
+  assert.deepEqual(stored.peakLight, lights[stored.peakLight.selected]);
+ }));
+ for (const result of results) assert.equal(result.status, 'fulfilled', result.reason?.stack);
+ const stored = await readShield(join(root, 'state/V2-300.status.json'));
+ assert.deepEqual(stored.peakLight, lights[stored.peakLight.selected]);
+}));
 
 test('verified calendar enables the shield exactly 12 hours before sale and closes at its real end', async () => {
  const input = await sample(), calendar = input.saleCalendar;
