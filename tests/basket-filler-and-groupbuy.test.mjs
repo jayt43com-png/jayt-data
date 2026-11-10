@@ -82,17 +82,51 @@ for (const [index, [price, extra, min, value, expected, classification]] of case
 });
 
 test('group two exact split and higher tier, reviewed Zalo copy, no fictitious shipping', () => {
- const {item, options} = fixture(79001, 25000, 150000, 30001);
+ const {item, coupon, options} = fixture(79001, 25000, 150000, 30001);
  const offer = calculateBasketOffers(item, options).groupBuyOffer;
  assert.equal(offer.kind, 'groupBuy2x'); assert.equal(offer.netOutOfPocket, 128001);
  assert.deepEqual(offer.shares, [64000,64001]);
  assert.equal(offer.shares.reduce((a,b) => a+b), offer.netOutOfPocket);
- assert.equal(offer.zaloText, offer.copy.text); assert.ok(copyGate(offer.zaloText));
+ assert.equal(offer.zaloText, offer.copy.text);
+ assert.ok(copyGate(offer.zaloText, {goPaths: offer.copy.sources.map(source => source.goPath)}));
+ assert.ok(offer.zaloText.includes(coupon.code));
+ assert.ok(offer.zaloText.includes('https://jayt43.com' + offer.product.goPath));
+ assert.ok(offer.zaloText.includes('https://jayt43.com' + offer.coupon.goPath));
+ const share = new URL(offer.share.url);
+ assert.equal(share.origin + share.pathname, 'https://zalo.me/share');
+ assert.equal(share.searchParams.get('url'), 'https://jayt43.com' + offer.product.goPath);
+ assert.equal(share.searchParams.get('text'), offer.zaloText);
  assert.match(offer.zaloText, /Đà Nẵng/); assert.match(offer.zaloText, /Chưa gồm phí vận chuyển/);
  assert.ok(honestyGate(offer.copy, {snapshot: offer.copyEvidence, now}));
  assert.match(offer.share.goPath, /^\/go\//);
+ assert.ok(currentBasketOffer(offer, {...options, fixtureOnly:true}));
  options.coupons.push({...options.coupons[0], id:'lower', classification:{...options.coupons[0].classification, minimum_spend:0,discount_value:20000}});
  assert.equal(calculateBasketOffers(item, options).groupBuyOffer, null);
+});
+
+test('Zalo round-trips code punctuation and rejects changed links, code or share action', () => {
+ const {item, coupon, options} = fixture();
+ coupon.code = 'TESTONLY-ĐN&30+K';
+ coupon.source_url = options.links[1].destination_url;
+ coupon.affiliate_url = options.links[1].aff_link;
+ const offer = calculateBasketOffers(item,options).groupBuyOffer;
+ assert.notEqual(offer.product.goPath,offer.coupon.goPath);
+ assert.ok(offer.zaloText.includes(coupon.code));
+ assert.ok(offer.zaloText.includes('https://jayt43.com' + offer.coupon.goPath));
+ assert.equal(new URL(offer.share.url).searchParams.get('text'),offer.zaloText);
+ assert.equal(copyGate(offer.zaloText),false); // Link permission is scoped to evidenced group copy.
+ for (const mutate of [row => { row.share.url = 'https://zalo.me/share?url=https://shopee.vn'; },
+  row => { row.share.url += '&text=khac'; }, row => { delete row.share.url; },
+  row => { row.coupon.code = 'OTHER'; }, row => { row.share.goPath = '/go/other'; },
+  row => { row.zaloText += ' https://shopee.vn'; }, row => { row.copy.values.productUrl = 'https://jayt43.com/go/other'; },
+  row => { row.copy.values.couponUrl += '?redirect=https://shopee.vn'; }]) {
+  const changed = structuredClone(offer); mutate(changed);
+  assert.equal(currentBasketOffer(changed,{...options,fixtureOnly:true}),null);
+ }
+ const changed = structuredClone(offer.copy);
+ changed.text = changed.text.replace(offer.copy.values.productUrl,'https://jayt43.com/go/other');
+ changed.values.productUrl = 'https://jayt43.com/go/other';
+ assert.equal(honestyGate(changed,{snapshot:offer.copyEvidence,now}),false);
 });
 
 test('zero payable and unavailable quantities never become basket offers', () => {
@@ -118,7 +152,7 @@ test('shop-only terms are explicit in both gated suggestions', () => {
  for (const offer of [offers.basketFiller,offers.groupBuyOffer]) {
   assert.ok(offer);
   assert.match(offer.copy.text,/Chỉ áp cho shop này/);
-  assert.ok(copyGate(offer.copy.text));
+  assert.ok(copyGate(offer.copy.text, {goPaths: offer.copy.sources.map(source => source.goPath)}));
   assert.ok(honestyGate(offer.copy,{snapshot:offer.copyEvidence,now}));
  }
 });
@@ -163,7 +197,8 @@ test('final-price, PDP and final-price job expose both offers from local registr
  const {item,options} = fixture();
  assert.equal(calculateFinalPrice(item,options).basketFiller.netOutOfPocket,74000);
  const payload = JSON.parse(packagePdp(item,options).pdp_payload_json);
- assert.equal(payload.basketFiller.netOutOfPocket,74000); assert.ok(payload.groupBuyOffer);
+ assert.equal(payload.basketFiller.netOutOfPocket,74000);
+ assert.equal(new URL(payload.groupBuyOffer.share.url).searchParams.get('text'),payload.groupBuyOffer.zaloText);
  const result = collectFinalPrices({records:options.records,coupons:options.coupons,links:options.links,fixtureOnly:true},{now});
  assert.equal(JSON.parse(result.records.find(row=>row.id===item.id).pdp_payload_json).basketFiller.netOutOfPocket,74000);
 });
@@ -173,6 +208,7 @@ test('snapshot publishes gated offers; expiry and withdrawn affiliate evidence r
  const input = {fixtureOnly:true,catalog:{records:options.records},feeds:{coupons:{records:options.coupons}},links:options.links};
  const snapshot = buildSnapshot(input,{now,allowFixtures:true}), id = 'tiki:'+item.id;
  assert.equal(snapshot.basketFiller[id].netOutOfPocket,74000); assert.ok(snapshot.groupBuyOffer[id]);
+ assert.deepEqual(snapshot.groupBuyOffer[id],JSON.parse(packagePdp(item,options).pdp_payload_json).groupBuyOffer);
  assert.equal(validateSnapshot(snapshot,schema,{now,links:options.links,allowFixtures:true}).status,'PASS');
  assert.equal(currentBasketOffer(snapshot.basketFiller[id],{now:now+3600000,links:options.links,fixtureOnly:true}),null);
  assert.equal(currentBasketOffer(snapshot.basketFiller[id],{now,links:[],fixtureOnly:true}),null);
