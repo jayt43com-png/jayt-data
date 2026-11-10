@@ -1,0 +1,46 @@
+name: JayT anonymous traffic
+on:
+  schedule:
+    # Hourly snapshot keeps today's OPC counter fresh; each snapshot includes
+    # 35 Vietnamese calendar days and acts as the daily selector input too.
+    - cron: '15 * * * *'
+  workflow_dispatch:
+permissions:
+  contents: read
+concurrency:
+  group: jayt-traffic
+  cancel-in-progress: false
+jobs:
+  aggregate:
+    if: github.ref == format('refs/heads/{0}', github.event.repository.default_branch)
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '24'
+      - name: Anonymous traffic honesty, retention and rollback gates (offline)
+        run: node --test tests/traffic.test.mjs tests/ops-dashboard.test.mjs
+      - uses: actions/cache/restore@v4
+        with:
+          path: state/out/traffic-snapshot.json*
+          key: jayt-traffic-${{ github.run_id }}
+          restore-keys: jayt-traffic-
+      - name: Read real D1 counters and publish accepted snapshot
+        env:
+          CLOUDFLARE_API_TOKEN: ${{ secrets.CLOUDFLARE_API_TOKEN }}
+          CLOUDFLARE_ACCOUNT_ID: ${{ secrets.CLOUDFLARE_ACCOUNT_ID }}
+        run: node scripts/traffic-snapshot-job.mjs
+      - uses: actions/cache/save@v4
+        with:
+          path: state/out/traffic-snapshot.json*
+          key: jayt-traffic-${{ github.run_id }}
+      - uses: actions/upload-artifact@v4
+        with:
+          name: traffic-snapshot
+          path: state/out/traffic-snapshot.json
+          if-no-files-found: error
+          retention-days: 7

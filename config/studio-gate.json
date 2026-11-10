@@ -1,0 +1,11 @@
+{
+  "viewport": {"width": 375, "height": 812},
+  "network": {"latencyMs": 150, "downloadKbps": 1600, "uploadKbps": 750},
+  "cpuSlowdown": 4,
+  "navigationTimeoutMs": 30000,
+  "observeMs": 10000,
+  "thresholds": {"cls": 0.1, "lcpMs": 2500, "touchPx": 44},
+  "blockImpacts": ["critical", "serious"],
+  "axeTags": ["wcag2a", "wcag2aa", "wcag21a", "wcag21aa", "wcag22aa"],
+  "pages": ["/", "/studio-jayt-ver1-day-du.html"]
+}

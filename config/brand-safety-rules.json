@@ -1,0 +1,21 @@
+{
+ "version": "jayt-brand-safety-v1",
+ "policy": "Quy tắc xuất bản nội bộ JayT; không phải chứng nhận chất lượng hay kết luận pháp lý.",
+ "counterfeit": ["rep(?:lica)?\\s*(?:1\\s*[:/]\\s*1)?", "ho\\s+van", "super\\s*fake", "like\\s*auth", "ban\\s+dung", "fake", "nhai", "gia\\s+mao", "sieu\\s+cap", "ban\\s+sao\\s+thuong\\s+hieu"],
+ "restricted": ["ma\\s+tuy", "can\\s+sa", "heroin", "cocaine", "thuoc\\s+la(?:\\s+dien\\s+tu)?", "vape", "pod\\s+system", "shisha", "bong\\s+cuoi", "khi\\s+n2o", "sung(?:\\s+dan)?", "dan\\s+duoc", "vu\\s+khi", "dao\\s+gam", "roi\\s+dien", "binh\\s+xit\\s+hoi\\s+cay", "phao\\s+no", "thuoc\\s+no", "chat\\s+no", "thuoc(?:\\s+ke\\s+don)?", "khang\\s+sinh", "thuc\\s+pham\\s+chuc\\s+nang", "tpcn", "tang\\s+cuong\\s+sinh\\s+ly", "kich\\s+duc", "ca\\s+cuoc", "danh\\s+bac", "xo\\s+so", "dong\\s+vat\\s+hoang\\s+da", "nga\\s+voi", "sung\\s+te\\s+giac"],
+ "exaggerated": ["re\\s+nhat(?:\\s+viet\\s+nam|\\s+thi\\s+truong|\\s+the\\s+gioi)?", "cam\\s+ket\\s+100\\s*%", "tri\\s+dut\\s+diem", "chua\\s+khoi\\s+hoan\\s+toan", "dam\\s+bao\\s+100\\s*%", "tot\\s+nhat\\s+viet\\s+nam"],
+ "brands": {
+  "apple": ["apple", "airpods", "iphone", "ipad", "macbook", "apple watch"],
+  "samsung": ["samsung"],
+  "marshall": ["marshall"],
+  "sony": ["sony"],
+  "anker": ["anker"],
+  "ugreen": ["ugreen"],
+  "baseus": ["baseus"]
+ },
+ "brandPriceRatio": 0.35,
+ "referenceMaxAgeHours": 72,
+ "officialPriceReferences": [],
+ "referencePolicy": "Không gán giá sàn theo tên hãng. Cần bằng chứng giá chính hãng cùng model, có nguồn HTTPS, giờ kiểm và cờ xác minh; thiếu thì giữ chờ xác minh.",
+ "officialRetailerDomains": ["cellphones.com.vn"]
+}

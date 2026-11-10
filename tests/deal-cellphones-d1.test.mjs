@@ -3,15 +3,17 @@ import {mkdtemp, readFile, readdir, rm} from 'node:fs/promises';
 import {DatabaseSync} from 'node:sqlite';
 import {join} from 'node:path';
 import {test} from 'node:test';
+import {D1Sim} from '../test/d1-sim.mjs';
 import {runDealJob} from '../scripts/deal-feed-job.mjs';
 import {cellphonesD1, cellphonesD1Diagnostics} from '../lib/cellphones-d1.mjs';
 import {dealRows, observedAt} from './fixtures/local-delta-sync.mjs';
 
 globalThis.fetch = () => { throw Error('REAL_NETWORK_FORBIDDEN'); };
 const schema = await readFile(new URL('../schema.sql', import.meta.url), 'utf8');
+const legacySchema = await readFile(new URL('./fixtures/cellphones-production.sql', import.meta.url), 'utf8');
 const token = 'private-offline-token';
-async function harness(count = 12, deals = 8) {
- const db = new DatabaseSync(':memory:'); db.exec(schema);
+async function harness(count = 12, deals = 8, schemaOverride = schema) {
+ const db = new DatabaseSync(':memory:'); db.exec(schemaOverride);
  const stateDir = await mkdtemp(new URL('../.tmp-cellphones-d1-', import.meta.url));
  const env = {CLOUDFLARE_ACCOUNT_ID: 'a'.repeat(32), CLOUDFLARE_DATABASE_ID: '00000000-0000-4000-8000-000000000000', CLOUDFLARE_API_TOKEN_V3: token};
  const rows = dealRows(count).map((r, i) => i < deals ? r : {...r, discount: r.price, discount_rate: 0, status_discount: 0});
@@ -27,10 +29,13 @@ async function harness(count = 12, deals = 8) {
   if (batch.some(q => q.params.length > limits.statementParams) || batch.reduce((n, q) => n + q.params.length, 0) > limits.requestParams) return bad(400, 'too many SQL variables', 7400);
   const failed = batch.find(q => fault?.(q.sql));
   if (failed) return {status: failureStatus, json: async () => ({success: false, errors: [{code: 7500, message: token + failed.sql + JSON.stringify(failed.params)}]})};
-  const result = batch.map(({sql, params}) => {
-   const stmt = db.prepare(sql);
-   return stmt.columns().length ? {success: true, results: stmt.all(...params)} : {success: true, results: [], meta: stmt.run(...params)};
-  });
+  let result;
+  try {
+   result = batch.map(({sql, params}) => {
+    const stmt = db.prepare(sql);
+    return stmt.columns().length ? {success: true, results: stmt.all(...params)} : {success: true, results: [], meta: stmt.run(...params)};
+   });
+  } catch (error) { return bad(400, error.message, 7500); }
   if (afterCommitFault?.(batch)) return {status: 503, json: async () => ({success: false, errors: [{code: 7500, message: token}]})};
   return {status: 200, json: async () => ({success: true, result})};
  };
@@ -48,22 +53,23 @@ test('1000 synthetic CellphoneS rows use bounded batches; warm delta writes zero
   const result = await h.run();
   assert.equal(result.status, 'PUBLISHED', JSON.stringify(result));
   assert.equal(result.records, 320); assert.equal(result.reference_records, 680);
-  assert.equal(h.calls.length, 3321, '1 baseline + 1000 catalog + 680 removals + 640 deal/history + 1000 observations');
+  assert.equal(h.calls.length, 3322, '1 schema probe + 1 baseline + 1000 catalog + 680 removals + 640 deal/history + 1000 observations');
   assert.ok(h.calls.every(c => c.params.length <= 15 && c.bytes < 10000));
   assert.ok(h.requests.every(r => r.batch.length <= 20 && r.bytes <= 48000));
   assert.equal(h.requests.length, h.calls.length, 'one supported REST object per SQL');
   h.calls.length = 0; h.advance();
   const warm = await h.run();
-  assert.equal(warm.status, 'PUBLISHED'); assert.equal(warm.changed_records, 0); assert.equal(h.calls.length, 0);
+  assert.equal(warm.status, 'PUBLISHED'); assert.equal(warm.changed_records, 0); assert.equal(h.calls.length, 1, 'only the schema probe; no writes');
+  h.calls.length = 0;
   h.rows[0].discount = 300000; h.rows[0].discount_rate = 0.4;
   h.rows[1].name += ' tên mới';
   assert.equal((await h.run()).changed_records, 2);
-  assert.equal(h.calls.length, 6, 'two catalog/deal upserts, one history and one price observation');
+  assert.equal(h.calls.length, 7, 'schema probe, two catalog/deal upserts, one history and one price observation');
  } finally { await h.close(); }
 });
 
 for (const [phase, prefix] of [
- ['BASELINE_READ', 'SELECT total_rows'], ['CATALOG_UPSERT', 'INSERT INTO catalog_items'],
+ ['SCHEMA_READ', 'SELECT name FROM sqlite_master'], ['BASELINE_READ', 'SELECT total_rows'], ['CATALOG_UPSERT', 'INSERT INTO catalog_items'],
  ['DEAL_REMOVE', 'DELETE FROM deal_feed'], ['DEAL_DELTA', 'INSERT INTO deal_feed ('],
  ['PRICE_OBSERVATION', 'INSERT INTO price_observations']
 ]) test('CellphoneS D1 failure at ' + phase + ' keeps safe diagnostics and retries from uncommitted cache', async () => {
@@ -87,7 +93,7 @@ for (const [phase, prefix] of [
    assert.equal(h.db.prepare(`SELECT COUNT(*) n FROM ${table}`).get().n, count, 'recovery has no duplicates in ' + table);
   }
   h.calls.length = 0; h.advance();
-  assert.equal((await h.run()).changed_records, 0); assert.equal(h.calls.length, 0);
+  assert.equal((await h.run()).changed_records, 0); assert.equal(h.calls.length, 1, 'only the schema probe; no writes');
  } finally { await h.close(); }
 });
 
@@ -135,7 +141,7 @@ test('CellphoneS safely replays smaller batches when D1 committed but the respon
   assert.equal((await h.run()).status, 'PUBLISHED'); assert.equal(failed.size, 3);
   for (const [table, count] of [['catalog_items', 12], ['deal_feed', 8], ['deal_history', 8], ['price_observations', 12]]) assert.equal(h.db.prepare(`SELECT COUNT(*) n FROM ${table}`).get().n, count);
   h.calls.length = 0; h.advance();
-  assert.equal((await h.run()).changed_records, 0); assert.equal(h.calls.length, 0);
+  assert.equal((await h.run()).changed_records, 0); assert.equal(h.calls.length, 1, 'only the schema probe; no writes');
  } finally { await h.close(); }
 });
 
@@ -160,15 +166,15 @@ for (const count of [359, 543]) test(`${count} offline CellphoneS rows publish u
   for (const table of ['catalog_items', 'deal_feed', 'deal_history', 'price_observations']) assert.equal(h.db.prepare(`SELECT COUNT(*) n FROM ${table}`).get().n, count);
   assert.ok(h.requests.every(r => r.batch.length <= 8 && r.batch.reduce((n, q) => n + q.params.length, 0) <= 100));
   h.calls.length = 0; h.advance();
-  assert.equal((await h.run()).changed_records, 0); assert.equal(h.calls.length, 0);
+  assert.equal((await h.run()).changed_records, 0); assert.equal(h.calls.length, 1, 'only the schema probe; no writes');
  } finally { await h.close(); }
 });
 
-test('captured CellphoneS prices and affiliate links survive bounded D1 publication', async () => {
+for (const legacy of [false, true]) test('captured CellphoneS prices and affiliate links survive ' + (legacy ? 'legacy' : 'catalog') + ' D1 publication twice', async () => {
  const {liveDeals} = JSON.parse(await readFile(new URL('../test/fixtures/commerce-sample.json', import.meta.url), 'utf8'));
  const source = liveDeals.filter(r => r.domain === 'cellphones.com.vn');
  assert.ok(source.length > 0);
- const h = await harness(0, 0);
+ const h = await harness(0, 0, legacy ? legacySchema : schema);
  h.setNow(Date.parse(source[0].observedAt)); h.limits.requestParams = 100; h.limits.singleEnvelope = true;
  h.rows.push(...source.map(r => {
   const vn = new Date(Date.parse(r.sourceUpdatedAt) + 7 * 3600000).toISOString();
@@ -177,8 +183,13 @@ test('captured CellphoneS prices and affiliate links survive bounded D1 publicat
    aff_link: r.affiliateUrl, image: r.image, update_time: `${vn.slice(8, 10)}-${vn.slice(5, 7)}-${vn.slice(0, 4)}${vn.slice(10, 19)}`};
  }));
  try {
-  const result = await h.run();
-  assert.equal(result.status, 'PUBLISHED', JSON.stringify(result)); assert.equal(result.records, source.length);
+  for (let attempt = 0; attempt < 2; attempt++) {
+   const result = await h.run();
+   assert.equal(result.status, 'PUBLISHED', JSON.stringify(result)); assert.equal(result.records, source.length);
+   assert.equal(h.db.prepare('SELECT COUNT(*) n FROM deal_feed').get().n, source.length);
+   await assert.rejects(readFile(join(h.stateDir, 'FEED_JOBS.log')), {code: 'ENOENT'});
+   h.advance();
+  }
   for (const r of source) {
    const row = h.db.prepare('SELECT price_vnd, listing_price_vnd, affiliate_url, source_updated_at FROM deal_feed WHERE product_id = ?').get(r.id.slice(r.domain.length + 1));
    assert.equal(row.price_vnd, r.priceVnd); assert.equal(row.listing_price_vnd, r.listingPriceVnd);
@@ -319,5 +330,62 @@ test('CellphoneS respects UTF-8 byte bounds and rejects a single oversized state
   await assert.rejects(enqueue(h.query, 1, 'đ'.repeat(25000)), error => cellphonesD1Diagnostics(error).d1_message === 'D1_REQUEST_TOO_LARGE');
   assert.equal(h.requests.length, before, 'oversized item never reaches D1');
   assert.equal((await h.log())[0].d1_batch_size, 1);
+ } finally { await h.close(); }
+});
+
+test('assumed legacy contract reproduces 12-bind catalog failure; writer publishes twice without D1 failure', async () => {
+ const catalog = await harness(24, 24), legacy = await harness(26, 24, legacySchema);
+ try {
+  assert.equal((await catalog.run()).status, 'PUBLISHED');
+  const oldUpsert = catalog.calls.find(q => q.sql.startsWith('INSERT INTO catalog_items'));
+  assert.equal(oldUpsert.params.length, 12);
+  const sim = new D1Sim({schema: legacySchema});
+  try {
+   const failure = await sim.fetch('', {body: JSON.stringify({sql: oldUpsert.sql, params: oldUpsert.params})});
+   assert.equal(failure.status, 400);
+   const body = await failure.json();
+   assert.equal(body.errors[0].code, 7500);
+   assert.match(body.errors[0].message, /no such table: catalog_items/);
+  } finally { sim.close(); }
+  for (let attempt = 0; attempt < 2; attempt++) {
+   const result = await legacy.run();
+   assert.equal(result.status, 'PUBLISHED', JSON.stringify(result));
+   assert.equal(result.records, 24); assert.equal(result.reference_records, 0);
+   assert.equal(result.storage, 'LEGACY_DEAL_FEED');
+   assert.equal(legacy.db.prepare('SELECT COUNT(*) n FROM deal_feed').get().n, 24);
+   assert.equal(legacy.db.prepare('SELECT COUNT(*) n FROM deal_history').get().n, 24);
+   assert.ok(legacy.calls.every(q => !/INSERT INTO (catalog_items|price_observations)/.test(q.sql)));
+   assert.deepEqual(await readdir(legacy.stateDir), ['catalog-cellphones.com.vn.json'], 'no failure log');
+   legacy.calls.length = 0; legacy.advance();
+  }
+  // A former deal becoming a reference must remove that deal, not publish a fake discount.
+  legacy.rows[0].discount = legacy.rows[0].price;
+  legacy.rows[0].discount_rate = 0; legacy.rows[0].status_discount = 0;
+  assert.equal((await legacy.run()).records, 23);
+  assert.equal(legacy.db.prepare("SELECT COUNT(*) n FROM deal_feed WHERE product_id = '0'").get().n, 0);
+  // Adding the catalog later must replay unchanged rows, including references.
+  legacy.db.exec(schema);
+  const upgraded = await legacy.run();
+  assert.equal(upgraded.status, 'PUBLISHED'); assert.equal(upgraded.changed_records, 26);
+  assert.equal(legacy.db.prepare('SELECT COUNT(*) n FROM catalog_items').get().n, 26);
+  assert.equal(legacy.db.prepare('SELECT COUNT(*) n FROM price_observations').get().n, 26);
+ } finally { await catalog.close(); await legacy.close(); }
+});
+
+// Existing but incompatible catalogs must remain HELD; never hide a schema error.
+test('missing catalog column returns HTTP 400/7500 with 12 binds and no legacy fallback', async () => {
+ const h = await harness(24, 24);
+ try {
+  h.db.exec('ALTER TABLE catalog_items RENAME COLUMN specs_json TO unavailable_specs_json');
+  const result = await h.run();
+  assert.equal(result.status, 'HELD');
+  assert.equal(result.d1_phase, 'CATALOG_UPSERT');
+  assert.equal(result.d1_message, 'D1_SCHEMA_OR_SQL');
+  assert.equal(result.d1_http_status, 400);
+  assert.deepEqual(result.d1_error_codes, [7500]);
+  assert.equal(result.d1_parameter_count, 12);
+  assert.equal(result.d1_attempts, 1);
+  assert.equal(h.db.prepare('SELECT COUNT(*) n FROM deal_feed').get().n, 0);
+  assert.deepEqual(await readdir(h.stateDir), ['FEED_JOBS.log']);
  } finally { await h.close(); }
 });

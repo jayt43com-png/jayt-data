@@ -107,7 +107,16 @@ export async function fetchSaleSources({sources = [], previous} = {}, {fetchImpl
  // Failed sources retain their original dates/check time; successful pages
  // replace their own prior events, including cancellations and removals.
  const old = (retained?.records ?? []).filter(row => row.status === 'verified' && !refreshed.has(row.evidence.source_url));
- const calendar = buildSaleCalendar({events: [...old, ...events], notices: [...old.map(row => row.evidence), ...notices]}, {now});
+ // A retained V2-236 calendar may include the same campaigns as a local source.
+ // Deduplicate identities only; keep every notice so conflicting dates still hold.
+ const unique = new Map();
+ for (const row of [...old, ...events]) {
+  const previous = unique.get(row.id);
+  need(!previous || ['platform', 'event', 'title'].every(key => previous[key] === row[key]) &&
+   (previous.fixtureOnly === true) === (row.fixtureOnly === true), 'SALE_SOURCE_ID_CONFLICT');
+  unique.set(row.id, row);
+ }
+ const calendar = buildSaleCalendar({events: [...unique.values()], notices: [...old.map(row => row.evidence), ...notices]}, {now});
  need(!calendar.held.length && calendar.studio.publication === 'READY_OFFLINE', 'SALE_SOURCE_GATE_HELD');
  return {status: 'READY_OFFLINE', calendar, held};
 }

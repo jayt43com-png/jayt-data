@@ -1,3 +1,4 @@
+import {partnerOfferFields} from '../lib/partner-offer-fields.mjs';
 import {ratingFields} from '../lib/product-ratings.mjs';
 import {readFile} from 'node:fs/promises';
 import {pathToFileURL} from 'node:url';
@@ -64,6 +65,7 @@ export function parseTikTokShopRow(row, {observedAt, now = Date.now()} = {}) {
  const ratings = ratingFields(row, 'tiktokshop', {sourceUrl: ENDPOINT, productUrl: product.href, observedAt: source_updated_at, provider: 'ACCESSTRADE_TIKTOKSHOP_PRODUCT_FEEDS'});
  const record = {
   id: 'tiktokshop-' + id, product_id: id, platform: 'tiktokshop', merchant: 'tiktokshop', domain: 'tiktok.com',
+  ...partnerOfferFields(row, product.href),
   name, shop, sellerName: shop, image: image.href, category, currency: 'VND',
   // A range minimum is not a guaranteed price for the customer's chosen variant.
   observedPrice: hasRange ? null : fixed, priceMin, priceMax,

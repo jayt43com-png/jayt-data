@@ -1,3 +1,4 @@
+import {filterPartnerOffers} from '../lib/partner-offer-filter.mjs';
 import permissions from '../config/campaign-permissions.json' with {type: 'json'};
 import {guardRecord} from '../lib/truth-and-affiliate-guard.mjs';
 import {https, freshTime} from '../lib/importers/shopee-csv-importer.mjs';
@@ -8,12 +9,22 @@ import {readCampaignStatus, campaignStatusReason} from '../lib/partner-campaign-
 export const PARTNER_OFFERS_ENDPOINT = 'https://api.accesstrade.vn/v1/offers_informations/coupon?limit=50&page=1&is_next_day_coupon=false';
 // Names identify approved campaign witnesses; never guess campaign IDs or deeplinks.
 export const PARTNERS = [
+ {key: 'gogi', name: 'GoGi', match: /\bgogi(?:\s*house)?\b/i, category: 'Quán/Địa điểm'},
+ {key: 'kichi', name: 'Kichi', match: /\bkichi(?:\s*kichi)?\b/i, category: 'Quán/Địa điểm'},
+ {key: 'manwah', name: 'Manwah', match: /\bmanwah\b/i, category: 'Quán/Địa điểm'},
+ {key: 'poseidon', name: 'Poseidon', match: /\bposeidon\b/i, category: 'Quán/Địa điểm'},
+ {key: 'isushi', name: 'iSushi', match: /\bi\s*sushi\b/i, category: 'Quán/Địa điểm'},
+ {key: 'sumo', name: 'Sumo', match: /\bsumo(?:\s*yakiniku)?\b/i, category: 'Quán/Địa điểm'},
+ {key: 'goldengate', name: 'Golden Gate', match: /\bgolden\s*gate\b/i, category: 'Quán/Địa điểm'},
+ {key: 'starbucks', name: 'Starbucks', match: /\bstarbucks\b/i, category: 'Quán/Địa điểm'},
+ {key: 'everyhalf', name: 'Every Half', match: /\bevery\s*half\b/i, category: 'Quán/Địa điểm'},
  {key: 'highlands', name: 'Highlands Coffee', match: /highlands/i, category: 'Quán/Địa điểm'},
  {key: 'thecoffeehouse', name: 'The Coffee House', match: /the\s*coffee\s*house/i, category: 'Quán/Địa điểm'},
  {key: 'phela', name: 'Phê La', match: /ph[êe]\s*la/iu, category: 'Quán/Địa điểm'},
  {key: 'kimdong', name: 'NXB Kim Đồng', match: /kim\s*(?:đồng|dong)/iu, category: 'Sách'},
  {key: 'samsungstudent', name: 'Samsung Student', match: /samsung.*student/i, category: 'Điện tử'},
- {key: 'vexere', name: 'Vexere', match: /vexere/i, category: 'Đi lại'}
+ {key: 'vexere', name: 'Vexere', match: /vexere/i, category: 'Đi lại'},
+ {key: 'agoda', name: 'Agoda', match: /\bagoda\b/i, category: 'Du lịch'}
 ];
 
 function parseOffer(row, campaigns, observed_at, now, campaignStatus) {
@@ -40,7 +51,7 @@ function parseOffer(row, campaigns, observed_at, now, campaignStatus) {
   locations: row.applicability?.locations || terms.match(/(?:áp dụng tại|cửa hàng áp dụng|địa điểm áp dụng)[:\s]+[^.;]+/iu)?.[0]};
  if (partner.category === 'Quán/Địa điểm' && (!plain(applicability?.hours) || !plain(applicability?.locations) ||
      !terms.includes(plain(applicability.hours)) || !terms.includes(plain(applicability.locations)))) throw Error('CAFE_HOURS_OR_LOCATIONS_MISSING');
- return {id: String(row.id), partner: partner.key, name: title, category: partner.category,
+ return {id: String(row.id), platform: partner.key, source_url: source.href, partner: partner.key, name: title, category: partner.category,
   kind: codes.length ? 'COPY_CODE' : 'PARTNER_OFFER', codes, terms,
   applicability: applicability ? {hours: plain(applicability.hours) || null, locations: plain(applicability.locations) || null} : null,
   provider_start_time: row.start_date || row.start_time || null, provider_end_time: row.end_date || row.end_time || null, conservative_time_window: timeWindow,
@@ -50,8 +61,17 @@ function parseOffer(row, campaigns, observed_at, now, campaignStatus) {
   affiliateVerification: 'STRUCTURE_ONLY_REDIRECT_NOT_CHECKED'};
 }
 
-export async function runPartnerOffersJob({http, campaigns, campaignStatus, now = Date.now()} = {}) {
+export async function runPartnerOffersJob({http, campaigns, campaignStatus, records: feedRecords, links = [], fixtureOnly = false, now = Date.now()} = {}) {
  if (!Number.isFinite(now)) throw Error('PARTNER_CLOCK_INVALID');
+ // Permitted adapters are collected by the scheduled partner/cloud jobs. Recheck
+ // their original clocks, terms and exact final-tracking bindings before snapshot.
+ if (feedRecords !== undefined) {
+  if (!Array.isArray(feedRecords) || !Array.isArray(links)) throw Error('PARTNER_FEED_INVALID');
+  const result = filterPartnerOffers(feedRecords, {links, now, fixtureOnly});
+  return {...result, job: 'partner-offers', fixtureOnly, writes: 0,
+   status: result.records.length ? 'READY' : 'HELD',
+   publication: fixtureOnly ? 'HELD_FIXTURE' : 'SNAPSHOT_INPUT_ONLY'};
+ }
  if (http?.fixtureOnly !== true) throw Error('MOCK_HTTP_REQUIRED');
  const gate = campaignStatus === undefined ? await readCampaignStatus() : campaignStatus;
  const {data, observed_at} = await readFixtureJson(http, PARTNER_OFFERS_ENDPOINT, now);

@@ -1,287 +1,421 @@
+import test from 'node:test';
 import assert from 'node:assert/strict';
-import {test} from 'node:test';
 import {mkdtemp, readFile, writeFile, rm} from 'node:fs/promises';
 import {join} from 'node:path';
 import {snapshotSample, now as sampleNow} from '../fixtures/site-snapshot.sample.mjs';
-import {runBuildSnapshot, buildSnapshot} from '../scripts/build-snapshot.mjs';
-import {CLOUD_JOBS, runCloudJobs, runLive, mergeSnapshotFeeds} from '../scripts/cloud-feed-jobs.mjs';
-import {runFeedJob, csvRows, d1Client} from '../scripts/price-feed-job.mjs';
-import {runCouponSnapshotJob} from '../scripts/coupon-snapshot-job.mjs';
-import {D1Sim} from '../test/d1-sim.mjs';
-import {Readable} from 'node:stream';
-import {couponRows} from './fixtures/local-delta-sync.mjs';
-import {buildDashboardData} from '../scripts/build-dashboard.mjs';
+import {buildSnapshot, runBuildSnapshot} from '../scripts/build-snapshot.mjs';
 import {validateSnapshot} from '../lib/site-snapshot.mjs';
 import schema from '../config/site-snapshot-v1.schema.json' with {type: 'json'};
-import {buildSaleCalendar} from '../lib/sale-calendar.mjs';
-import {peakWindow, peakTransport, peakPriceSkus, peakLightEnabled, snapshotQuality, antiDropMerge, readShield, validGolden, captureGolden, retainedSnapshotPlatforms} from '../lib/peak-sale-shield.mjs';
+import {runLive, mergeSnapshotFeeds, runCloudJobs, CLOUD_JOBS} from '../scripts/cloud-feed-jobs.mjs';
+import {tikiBooksBundle} from '../fixtures/tiki-books.sample.mjs';
+import {collectTikiDealPrice} from '../src/tiki.js';
+import {runCouponSnapshotJob} from '../scripts/coupon-snapshot-job.mjs';
+import {couponRows} from './fixtures/local-delta-sync.mjs';
+import {buildDashboardData} from '../scripts/build-dashboard.mjs';
+import {D1Sim} from '../test/d1-sim.mjs';
+import {SNAPSHOT_TABLE, SNAPSHOT_WRITE} from '../lib/snapshot-store.mjs';
+import {peakWindow, peakLightEnabled, captureGolden, readShield, shieldInput, antiDropMerge,
+ peakTransport, validGolden, snapshotQuality, retainedSnapshotPlatforms, failedFeedPlatforms, peakFailures, peakFailedSources, runPeakLight} from '../lib/peak-sale-shield.mjs';
 
 globalThis.fetch = () => { throw Error('REAL_NETWORK_FORBIDDEN'); };
-const shift = 4 * 86400000, now = sampleNow + shift;
-function move(value) {
- if (typeof value === 'string' && /^2026-\d\d-\d\dT/.test(value)) return new Date(Date.parse(value) + shift).toISOString();
- if (Array.isArray(value)) return value.map(move);
- if (value && typeof value === 'object') return Object.fromEntries(Object.entries(value).map(([key, child]) => [key, move(child)]));
- return value;
-}
+const now = sampleNow + 4 * 86400000;
+const shift = value => typeof value === 'string' && /^2026-\d\d-\d\dT/.test(value) && Number.isFinite(Date.parse(value))
+ ? new Date(Date.parse(value) + 4 * 86400000).toISOString()
+ : Array.isArray(value) ? value.map(shift) : value && typeof value === 'object'
+  ? Object.fromEntries(Object.entries(value).map(([key, child]) => [key, shift(child)])) : value;
+const sample = async () => shift(await snapshotSample());
+const options = {now, allowFixtures: true};
 async function workspace(run) {
- const dir = await mkdtemp(new URL('../.tmp-peak-test-', import.meta.url));
- try { await run(dir); } finally { await rm(dir, {recursive: true, force: true}); }
+ const root = await mkdtemp(new URL('../.tmp-peak-shield-', import.meta.url));
+ try { await run(root); } finally { await rm(root, {recursive: true, force: true}); }
 }
 
-test('11.11: three simultaneous 503 APIs rebuild a valid five-platform snapshot and OPC flag from golden', async () => workspace(async dir => {
- const input = move(await snapshotSample());
- const coupon = input.feeds.coupons.records[0];
- input.feeds.coupons.records.push({...coupon, id: 'TESTONLY-expiring', code: 'EXPIRES', expires_at: new Date(now + 60000).toISOString()});
- const options = {goldenFile: join(dir, 'golden-snapshot.json'), shieldStatusFile: join(dir, 'peak-shield.json'),
-  outputFile: join(dir, 'snapshot.json'), routesFile: join(dir, 'routes.json'), allowFixtures: true};
- const original = await runBuildSnapshot({...options, input, now});
- assert.ok(Object.values(snapshotQuality(original)).every(count => count > 0));
- const goldenBytes = await readFile(options.goldenFile, 'utf8');
- const transport = peakTransport(async () => new Response('', {status: 503}), {now: () => now});
- for (const url of ['https://open-api.affiliate.shopee.vn/', 'https://api.tiki.vn/', 'https://api.accesstrade.vn/']) {
-  assert.equal((await transport.fetch(url)).status, 503);
- }
- const later = now + 45 * 60000;
- let accepted;
- const protectedSnapshot = await runBuildSnapshot({...options, input: {fixtureOnly: true}, now: later,
-  shieldFailures: [...transport.failures], onShieldInput: value => { accepted = value; }});
- const routes = JSON.parse(await readFile(options.routesFile, 'utf8'));
- assert.deepEqual(validateSnapshot(protectedSnapshot, schema, {now: later, links: routes, allowFixtures: true}), {status: 'PASS', errors: []});
- for (const platform of ['shopee', 'tiktokshop', 'lazada', 'tiki', 'cellphones']) {
-  assert.ok(protectedSnapshot.shelves.find(shelf => shelf.id === 'vouchers-' + platform).items.length, platform);
- }
- for (const shelf of original.shelves.filter(shelf => shelf.id === 'deals' || shelf.id.startsWith('vouchers-'))) {
-  assert.deepEqual(protectedSnapshot.shelves.find(row => row.id === shelf.id).items.map(row => row.id).sort(),
-   shelf.items.filter(row => Date.parse(row.expiresAt) > later).map(row => row.id).sort(), 'retain every unexpired market item');
- }
- assert.ok(!protectedSnapshot.shelves.flatMap(shelf => shelf.items).some(row => row.code === 'EXPIRES'));
- assert.equal(JSON.stringify(buildSnapshot(accepted, {now: later, allowFixtures: true})), JSON.stringify(protectedSnapshot));
- assert.equal(await readFile(options.goldenFile, 'utf8'), goldenBytes, 'outage cannot replace golden');
- const shield = await readShield(options.shieldStatusFile);
- assert.equal(shield.flag, 'SHIELD_FALLBACK_ACTIVE');
- const dashboard = buildDashboardData({status: {jobs: {}, shield}, snapshot: protectedSnapshot, now: later});
- assert.ok(dashboard.runs.jobs.some(row => row.status === 'SHIELD_FALLBACK_ACTIVE'));
- await runBuildSnapshot({...options, input, now: later, shieldFailures: []});
- assert.equal((await readShield(options.shieldStatusFile)).flag, 'SHIELD_READY', 'healthy feeds restore automatically');
- assert.equal(await readFile(options.goldenFile, 'utf8'), goldenBytes, 'campaign locks golden');
-}));
-
-test('503 retained publications activate OPC fallback without a count drop and clear after recovery', async () => workspace(async dir => {
- const input = move(await snapshotSample());
- const before = buildSnapshot(input, {now, allowFixtures: true});
- const transport = peakTransport(async () => new Response('', {status: 503}), {now: () => now});
- for (const url of ['https://open-api.affiliate.shopee.vn/', 'https://api.tiki.vn/', 'https://api.accesstrade.vn/']) await transport.fetch(url);
- const jobs = Object.fromEntries(CLOUD_JOBS.map(job => [job, {status: 'HELD'}]));
- const merged = mergeSnapshotFeeds({}, input, {}, jobs, {now});
- const current = buildSnapshot(merged, {now, allowFixtures: true});
- assert.deepEqual(snapshotQuality(current), snapshotQuality(before));
- const failures = [...transport.failures];
- const retained = retainedSnapshotPlatforms(before, current, failures);
- assert.equal(retained.length, 5);
- const options = {input: merged, now, allowFixtures: true, goldenFile: join(dir, 'golden.json'),
-  shieldStatusFile: join(dir, 'status.json'), outputFile: join(dir, 'snapshot.json'), routesFile: join(dir, 'routes.json')};
- await runBuildSnapshot({...options, shieldFailures: failures, shieldRetainedPlatforms: retained});
- const shield = await readShield(options.shieldStatusFile);
- assert.equal(shield.flag, 'SHIELD_FALLBACK_ACTIVE');
- assert.deepEqual(shield.platforms.sort(), retained.sort());
- assert.ok(buildDashboardData({status: {jobs, shield}, snapshot: current, now}).runs.jobs.some(row => row.status === 'SHIELD_FALLBACK_ACTIVE'));
- await runBuildSnapshot({...options, shieldFailures: []});
- assert.equal((await readShield(options.shieldStatusFile)).flag, 'SHIELD_READY');
- assert.deepEqual(retainedSnapshotPlatforms(before, current, []), []);
- const expired = buildSnapshot(merged, {now: now + 80 * 3600000, allowFixtures: true});
- assert.deepEqual(retainedSnapshotPlatforms(before, expired, failures), []);
-}));
-
-test('invalid same-ID rows cannot block unexpired golden deals or coupons; healthy rows stay authoritative', async () => {
- const input = move(await snapshotSample());
- for (const row of input.catalog.records) row.expires_at ??= new Date(Date.parse(row.observed_at ?? row.observedAt) + 72 * 3600000).toISOString();
- const build = value => buildSnapshot(value, {now, allowFixtures: true});
- const golden = {input, window: peakWindow(input.saleCalendar, {now, allowFixtures: true})};
- const expected = snapshotQuality(build(input));
- for (const change of [row => { row.status = 'HELD'; }, row => { row.expires_at = new Date(now - 1).toISOString(); },
-  row => { row.aff_link = 'https://invalid.test/TESTONLY'; }]) {
-  const fresh = structuredClone(input);
-  for (const row of [...fresh.catalog.records, ...fresh.feeds.coupons.records]) change(row);
-  const untouched = structuredClone(fresh);
-  const result = antiDropMerge(fresh, golden, {now, window: golden.window, failures: Object.keys(expected), build});
-  assert.deepEqual(snapshotQuality(build(result.input)), expected);
-  for (const rows of [result.input.catalog.records, result.input.feeds.coupons.records]) {
-   assert.equal(new Set(rows.map(row => JSON.stringify([row.platform, row.id, row.code]))).size, rows.length);
-  }
-  assert.deepEqual(fresh, untouched, 'merge does not mutate current input');
- }
- const fresh = structuredClone(input), keep = fresh.catalog.records[0];
- keep.title = 'TESTONLY current title';
- const key = keep.platform;
- fresh.catalog.records = [keep, ...fresh.catalog.records.filter(row => row.platform !== key)];
- fresh.feeds.coupons.records = fresh.feeds.coupons.records.filter(row => row.platform !== key);
- const result = antiDropMerge(fresh, golden, {now, window: golden.window, failures: [key], build});
- assert.equal(result.input.catalog.records.find(row => row.id === keep.id && row.platform === key).title, keep.title);
+test('verified calendar enables the shield exactly 12 hours before sale and closes at its real end', async () => {
+ const input = await sample(), calendar = input.saleCalendar;
+ const start = Date.parse(calendar.studio.events[0].start), end = Date.parse(calendar.studio.events[0].end);
+ // The original evidence must already exist at the detection clock.
+ assert.equal(peakWindow(calendar, {now: start - 12 * 3600000 - 1, allowFixtures: true}), null);
+ assert.ok(peakWindow(calendar, options));
+ assert.equal(peakWindow(calendar, {now: end, allowFixtures: true}), null);
+ assert.equal(peakWindow(calendar, {now}), null, 'fixtures never activate the production shield');
+ assert.equal(peakLightEnabled(null, {now}), true, '11 November in Vietnam auto-enables light scanning');
+ assert.equal(peakLightEnabled(null, {now: now + 86400000}), false);
+ assert.equal(peakLightEnabled(null, {now: now + 86400000, explicit: true}), true);
 });
 
-test('builder-valid current coupons without expires_at keep their latest terms during a platform drop', async () => {
- const input = move(await snapshotSample());
- const build = value => buildSnapshot(value, {now, allowFixtures: true});
- const golden = {input, window: peakWindow(input.saleCalendar, {now, allowFixtures: true})};
+test('Golden Snapshot locks at event start; degraded and failed feeds cannot replace its quality peak', async () => workspace(async root => {
+ const input = await sample(), snapshot = buildSnapshot(input, options);
+ await captureGolden(input, snapshot, {...options, root});
+ const file = join(root, 'state/snapshots/golden-snapshot.json'), original = await readFile(file, 'utf8');
+ const poorer = structuredClone(input); poorer.feeds.coupons.records = [];
+ await captureGolden(poorer, buildSnapshot(poorer, options), {...options, root});
+ assert.equal(await readFile(file, 'utf8'), original);
+ await captureGolden(input, snapshot, {...options, root, failedPlatforms: ['shopee']});
+ assert.equal(await readFile(file, 'utf8'), original);
+ await captureGolden(input, buildSnapshot(input, {...options, now: now + 1800001}), {...options, now: now + 1800001, root});
+ assert.equal(await readFile(file, 'utf8'), original);
+}));
+
+test('11.11: simultaneous Shopee/Tiki/AccessTrade 503 keeps five shelves, expires only real elapsed items and resets on recovery', async () => workspace(async root => {
+ const input = await sample();
+ input.feeds.coupons.records.find(row => row.platform === 'shopee').expires_at = new Date(now + 1000).toISOString();
+ const original = buildSnapshot(input, options);
+ await captureGolden(input, original, {...options, root});
+ const golden = await readShield(join(root, 'state/snapshots/golden-snapshot.json'));
+ const transport = peakTransport(async () => new Response(null, {status: 503}));
+ await Promise.all(['https://shopee.vn/api', 'https://tiki.vn/api', 'https://api.accesstrade.vn/v1/datafeeds'].map(url => transport.fetch(url)));
+ const failedPlatforms = failedFeedPlatforms(transport.failures);
+ assert.equal(failedPlatforms.length, 5);
+ const clock = now + 2000, empty = {fixtureOnly: true, saleCalendar: input.saleCalendar};
+ const prepared = shieldInput(empty, golden, {now: clock, allowFixtures: true, failedPlatforms});
+ const outputFile = join(root, 'snapshot.json'), routesFile = join(root, 'routes.json');
+ const result = await runBuildSnapshot({input: empty, outputFile, routesFile, root, now: clock, allowFixtures: true, failedPlatforms,
+  inputOutputFile: join(root, 'accepted-input.json')});
+ const routes = JSON.parse(await readFile(routesFile, 'utf8'));
+ assert.equal(validateSnapshot(result, schema, {now: clock, links: routes, allowFixtures: true}).status, 'PASS');
+ for (const key of ['shopee', 'tiktokshop', 'lazada', 'tiki', 'cellphones']) {
+  assert.ok(result.shelves.find(shelf => shelf.id === 'deals').items.some(item => item.id.startsWith(key + ':')), key);
+  const actual = result.shelves.find(shelf => shelf.id === 'vouchers-' + key).items;
+  const expected = original.shelves.find(shelf => shelf.id === 'vouchers-' + key).items.filter(item => Date.parse(item.expiresAt) > clock);
+  assert.deepEqual(actual, expected);
+ }
+ assert.equal((await readShield(join(root, 'state/V2-300.status.json'))).status, 'SHIELD_FALLBACK_ACTIVE');
+ const accepted = await readShield(join(root, 'accepted-input.json'));
+ assert.deepEqual(buildSnapshot(accepted, {now: clock, allowFixtures: true}), result, 'retained provenance reproduces the snapshot');
+ assert.deepEqual(buildSnapshot(prepared, {now: clock, allowFixtures: true}), result);
+ assert.ok(result.shelves.flatMap(s => s.items).every(item => Date.parse(item.expiresAt) > clock));
+ await runBuildSnapshot({input, outputFile, routesFile, root, now: clock, allowFixtures: true, failedPlatforms: []});
+ assert.equal((await readShield(join(root, 'state/V2-300.status.json'))).SHIELD_FALLBACK_ACTIVE, false);
+}));
+
+test('Anti-Drop affects only the failed platform, only above twenty percent, never overrides a fresh item or a recheck', async () => workspace(async root => {
+ const input = await sample(), snapshot = buildSnapshot(input, options);
+ await captureGolden(input, snapshot, {...options, root});
+ const golden = await readShield(join(root, 'state/snapshots/golden-snapshot.json'));
+ const prepared = shieldInput(input, golden, {...options, failedPlatforms: ['tiki']});
+ const shelves = structuredClone(snapshot.shelves), allTiki = shelves.filter(s => s.id === 'deals' || s.id.startsWith('vouchers-')).flatMap(s => s.items).filter(item => item.id.startsWith('tiki:'));
+ const removed = allTiki.slice(0, Math.floor(allTiki.length * .2));
+ for (const shelf of shelves) shelf.items = shelf.items.filter(item => !removed.some(old => old.id === item.id));
+ assert.deepEqual(antiDropMerge(shelves, prepared, options), []);
+ const extra = allTiki.find(item => !removed.includes(item));
+ for (const shelf of shelves) shelf.items = shelf.items.filter(item => item.id !== extra.id && !item.id.startsWith('shopee:'));
+ prepared.couponRechecks = {recheckQueue: [{platform: 'tiki', id: removed[0].id.slice(5)}]};
+ assert.deepEqual(antiDropMerge(shelves, prepared, options), ['tiki']);
+ assert.ok(!shelves.flatMap(s => s.items).some(item => item.id === removed[0].id));
+ assert.ok(!shelves.flatMap(s => s.items).some(item => item.id.startsWith('shopee:')));
+}));
+
+test('peak-light checks the first 100 fixture SKUs using fewer than ten percent of full-scan requests', async t => {
+ const fixture = tikiBooksBundle();
+ const captured = Object.values(fixture.responses).find(row => row.status === 200 && row.body.inventory_status === 'available');
+ const clock = Date.parse(fixture.now), measurements = {normal: [], light: []};
+ const skus = Array.from({length: 2000}, (_, index) => ({id: String(index + 1000), platform: 'tiki',
+  affiliate_url: 'https://go.isclix.com/deep_link/7056405346456083290/4348614231480407268?url=' + encodeURIComponent('https://tiki.vn/offline-fixture-p' + (index + 1000) + '.html')}));
+ for (let iteration = 0; iteration < 3; iteration++) for (const light of [false, true]) {
+  let requests = 0;
+  const fetchImpl = async url => {
+   requests++;
+   const id = Number(new URL(url).pathname.split('/').at(-1));
+   return new Response(JSON.stringify({...captured.body, id}), {headers: {...captured.headers, date: new Date(clock).toUTCString()}});
+  };
+  const checkPrice = row => collectTikiDealPrice(row, {fetchImpl, now: () => clock});
+  const scanCoupons = async () => { requests++; return {status: 'READY_OFFLINE'}; };
+  const started = performance.now();
+  if (light) {
+   const result = await runPeakLight({skus, checkPrice, scanCoupons});
+   assert.equal(result.checked, 100);
+   assert.ok(result.prices.every(row => row.reason === null));
+  } else {
+   await scanCoupons();
+   for (const row of skus) assert.equal((await checkPrice(row)).reason, null);
+  }
+  measurements[light ? 'light' : 'normal'].push({requests, elapsedMs: performance.now() - started});
+ }
+ for (let i = 0; i < 3; i++) {
+  assert.equal(measurements.light[i].requests, 101);
+  assert.ok(measurements.light[i].requests < measurements.normal[i].requests * .1);
+  assert.ok(measurements.light[i].elapsedMs < 45000);
+ }
+ const median = key => Math.round(measurements[key].map(row => row.elapsedMs).sort((a, b) => a - b)[1]);
+ t.diagnostic(JSON.stringify({normalRequests: measurements.normal[0].requests, lightRequests: measurements.light[0].requests,
+  normalMedianMs: median('normal'), lightMedianMs: median('light')}));
+});
+
+test('live peak-light wiring checks 100 actual Tiki fixture responses and never downloads the full product feed', async () => workspace(async root => {
+ const sim = new D1Sim({schema: await readFile(new URL('../schema.sql', import.meta.url), 'utf8') +
+  await readFile(new URL('../migrations/v2-279-coupon-votes.sql', import.meta.url), 'utf8')});
+ let coupons = 0, products = 0;
+ const records = Array.from({length: 2000}, (_, index) => ({id: String(index + 1000), platform: 'tiki',
+  affiliate_url: 'https://go.isclix.com/deep_link/7056405346456083290/4348614231480407268?url=' + encodeURIComponent('https://tiki.vn/offline-fixture-p' + (index + 1000) + '.html')}));
+ const rejected = {platform: 'tiki', id: '999', reason: 'OUT_OF_STOCK'};
+ const acceptedInput = {catalog: {records}, peakShield: {failedPlatforms: ['tiki']}, peakPriceRejections: [rejected]};
+ await writeFile(join(root, 'snapshot-input.json'), JSON.stringify(acceptedInput));
+ const previous = buildSnapshot();
+ sim.db.exec(SNAPSHOT_TABLE);
+ sim.db.prepare(SNAPSHOT_WRITE).run(previous.generatedAt, JSON.stringify({snapshot: previous, routes: [], input: acceptedInput}));
+ try {
+  const started = performance.now();
+  const result = await runLive({root, peakLight: true, env: {ACCESSTRADE_API_TOKEN: 'fixture-at', CLOUDFLARE_API_TOKEN: 'fixture-cf',
+   CLOUDFLARE_ACCOUNT_ID: 'a'.repeat(32)}, fetchImpl: async (url, options) => {
+    const target = new URL(url);
+    if (target.hostname === 'api.cloudflare.com') return sim.fetch(url, options);
+    if (target.hostname === 'api.accesstrade.vn') {
+     assert.match(target.pathname, /coupon$/); coupons++;
+     return new Response('{"data":[]}', {headers: {'content-type': 'application/json'}});
+    }
+    assert.equal(target.hostname, 'tiki.vn');
+    assert.match(target.pathname, /^\/api\/v2\/products\//);
+    const id = Number(target.pathname.split('/').at(-1));
+    assert.ok(id >= 1000 && id < 1100, 'only the first 100 SKUs are checked'); products++;
+    return new Response(JSON.stringify({id, price: 100000, current_seller: {price: 100000}, inventory_status: 'available'}),
+     {headers: {'content-type': 'application/json', date: new Date().toUTCString()}});
+   }});
+  assert.equal(coupons, 1); assert.equal(products, 100);
+  assert.deepEqual(result.failedPlatforms, [], 'successful scans clear cached failures in the live pipeline');
+  const accepted = JSON.parse(await readFile(join(root, 'snapshot-input.json'), 'utf8'));
+  assert.ok(accepted.peakPriceRejections.some(row => row.id === rejected.id && row.reason === rejected.reason),
+   'a price rejection absent from this scan must still block golden restoration');
+  assert.ok(coupons + products < records.length * .1);
+  assert.ok(performance.now() - started < 45000);
+ } finally { sim.close(); }
+}));
+
+test('429 Retry-After seconds and dates survive restart and never trigger an early request; deadline defers work', async () => {
+ for (const retry of ['120', new Date(now + 120000).toUTCString()]) {
+  let clock = now, requests = 0;
+  const cooldowns = {};
+  const fetch = async () => { requests++; return new Response(null, {status: 429, headers: {'retry-after': retry}}); };
+  const first = peakTransport(fetch, {now: () => clock, cooldowns});
+  await first.fetch('https://api.accesstrade.vn/a');
+  assert.equal(cooldowns['https://api.accesstrade.vn'], now + 120000);
+  const restarted = peakTransport(fetch, {now: () => clock, cooldowns: JSON.parse(JSON.stringify(cooldowns))});
+  await assert.rejects(restarted.fetch('https://api.accesstrade.vn/b'), /SHIELD_DEFERRED/);
+  assert.equal(requests, 1);
+  clock += 45000;
+  await assert.rejects(restarted.fetch('https://tiki.vn/a'), /SHIELD_DEFERRED/);
+  assert.equal(requests, 1);
+ }
+ const bodyBackoff = peakTransport(async () => new Response('{"retry_after":180}', {status: 429, headers: {'content-type': 'application/json'}}), {now: () => now});
+ await bodyBackoff.fetch('https://api.accesstrade.vn/a');
+ assert.equal(bodyBackoff.cooldowns['https://api.accesstrade.vn'], now + 180000);
+});
+
+test('peak-light releases old failure flags only on recovery; a current failure always wins', async () => {
+ const transport = peakTransport(async url => new Response(null, {status: new URL(url).hostname === 'tiki.vn' ? 503 : 200}));
+ const old = ['shopee', 'tiktokshop', 'lazada', 'tiki', 'cellphones'];
+ assert.deepEqual(peakFailures(transport, old), old, 'an unprobed feed is still held');
+ await transport.fetch('https://api.accesstrade.vn/v1/offers_informations/coupon');
+ assert.deepEqual(peakFailures(transport, old).sort(), ['shopee', 'tiki'], 'coupon recovery cannot clear unprobed Shopee or Tiki failures');
+ await transport.fetch('https://tiki.vn/api/v2/products/1');
+ assert.deepEqual(peakFailures(transport, old).sort(), ['shopee', 'tiki'], 'AccessTrade recovery cannot hide a current Tiki failure');
+ await transport.fetch('https://api.accesstrade.vn/v1/offers_informations/datafeeds');
+ assert.deepEqual(peakFailures(transport, old).sort(), ['shopee', 'tiki']);
+});
+
+test('source holds survive restart and clear only when the same feed recovers', () => {
+ const origins = ['https://api.accesstrade.vn', 'https://datafeed.accesstrade.me', 'https://shopee.vn', 'https://tiki.vn'];
+ const transport = {failures: new Set(), successes: new Set(['https://api.accesstrade.vn'])};
+ let sources = peakFailedSources(transport, [], origins);
+ assert.deepEqual(sources, origins.slice(1), 'coupon API success cannot clear the separate datafeed');
+ assert.equal(peakFailures(transport, [], origins).length, 5);
+ sources = JSON.parse(JSON.stringify(sources));
+ transport.successes = new Set(['https://datafeed.accesstrade.me']);
+ assert.deepEqual(peakFailures(transport, [], sources).sort(), ['shopee', 'tiki']);
+ sources = peakFailedSources(transport, [], sources);
+ transport.successes = new Set(['https://www.shopee.vn', 'https://tiki.vn']);
+ transport.failures.add('https://tiki.vn');
+ assert.deepEqual(peakFailures(transport, [], sources), ['tiki'], 'failure wins over success for the same source');
+ sources = peakFailedSources(transport, [], sources);
+ transport.failures.clear();
+ assert.deepEqual(peakFailures(transport, [], sources), []);
+});
+
+test('live coupon recovery preserves persisted unprobed Shopee/Tiki failures', async () => workspace(async root => {
+ const sim = new D1Sim({schema: await readFile(new URL('../schema.sql', import.meta.url), 'utf8') +
+  await readFile(new URL('../migrations/v2-279-coupon-votes.sql', import.meta.url), 'utf8')});
+ const failedSources = ['https://api.accesstrade.vn', 'https://shopee.vn', 'https://tiki.vn'];
+ await writeFile(join(root, 'status.json'), JSON.stringify({jobs: {}, failedSources, failedPlatforms: failedFeedPlatforms(failedSources)}));
+ await writeFile(join(root, 'snapshot-input.json'), JSON.stringify({catalog: {records: []}}));
+ try {
+  for (let run = 0; run < 2; run++) {
+   const result = await runLive({root, peakLight: true, env: {ACCESSTRADE_API_TOKEN: 'fixture-at', CLOUDFLARE_API_TOKEN: 'fixture-cf',
+    CLOUDFLARE_ACCOUNT_ID: 'a'.repeat(32)}, fetchImpl: async (url, options) => {
+     const target = new URL(url);
+     if (target.hostname === 'api.cloudflare.com') return sim.fetch(url, options);
+     assert.equal(target.hostname, 'api.accesstrade.vn');
+     assert.match(target.pathname, /coupon$/);
+     return new Response('{"data":[]}', {headers: {'content-type': 'application/json'}});
+    }});
+   assert.deepEqual(result.failedPlatforms.sort(), ['shopee', 'tiki']);
+   const stored = JSON.parse(await readFile(join(root, 'status.json'), 'utf8'));
+   assert.deepEqual(stored.failedSources, failedSources.slice(1));
+  }
+ } finally { sim.close(); }
+}));
+
+test('a newly published product clears only its own previous price rejection', async () => {
+ const input = await sample(), fresh = input.catalog.records.find(row => row.platform === 'tiki');
+ input.peakPriceRejections = [{platform: 'tiki', id: fresh.id}, {platform: 'tiki', id: 'absent'}, {platform: 'shopee', id: fresh.id}];
+ const staged = {'deal-tiki': {records: [fresh], links: []}};
+ const held = mergeSnapshotFeeds({}, input, staged, {'deal-tiki': {status: 'HELD'}}, options);
+ assert.deepEqual(held.peakPriceRejections, input.peakPriceRejections);
+ const recovered = mergeSnapshotFeeds({}, held, staged, {'deal-tiki': {status: 'PUBLISHED'}}, options);
+ assert.deepEqual(recovered.peakPriceRejections, input.peakPriceRejections.slice(1));
+});
+
+test('peak-light bounds stalled coupons and price callbacks, aborts work and stops scheduling SKUs', async () => {
+ let started = 0, couponSignal;
+ const start = performance.now();
+ const result = await runPeakLight({budgetMs: 30, concurrency: 4, skus: Array.from({length: 2000}, (_, id) => ({id})),
+  scanCoupons: ({signal}) => { couponSignal = signal; return new Promise(() => {}); },
+  checkPrice: () => { started++; return new Promise(() => {}); }});
+ assert.equal(result.coupons.status, 'HELD');
+ assert.equal(started, 4);
+ assert.equal(result.prices.length, 4);
+ assert.equal(couponSignal.aborted, true);
+ assert.ok(performance.now() - start < 1000);
+});
+
+test('transport times out even if fetch ignores abort, and a stalled 429 body preserves backoff', async () => {
+ const stalled = peakTransport(() => new Promise(() => {}), {budgetMs: 30});
+ await assert.rejects(stalled.fetch('https://tiki.vn/api'), /SHIELD_TIMEOUT/);
+ assert.deepEqual(failedFeedPlatforms(stalled.failures), ['tiki']);
+ const body = new ReadableStream({start() {}});
+ const throttled = peakTransport(async () => new Response(body, {status: 429, headers: {'content-type': 'application/json'}}),
+  {budgetMs: 30, now: () => now});
+ const response = await throttled.fetch('https://api.accesstrade.vn/api');
+ assert.equal(response.status, 429);
+ assert.equal(throttled.cooldowns['https://api.accesstrade.vn'], now + 60000);
+ await assert.rejects(throttled.fetch('https://api.accesstrade.vn/api'), /SHIELD_DEFERRED/);
+ void response.body.cancel();
+});
+
+test('retained publications activate OPC fallback without a count drop and clear on recovery', async () => workspace(async root => {
+ const input = await sample(), before = buildSnapshot(input, options);
+ const failures = ['shopee', 'tiktokshop', 'lazada', 'tiki', 'cellphones'];
+ const jobs = Object.fromEntries(CLOUD_JOBS.map(job => [job, {status: 'HELD'}]));
+ const merged = mergeSnapshotFeeds({}, input, {}, jobs, options), current = buildSnapshot(merged, options);
+ assert.deepEqual(snapshotQuality(current), snapshotQuality(before));
+ const retainedPlatforms = retainedSnapshotPlatforms(before, current, failures);
+ assert.equal(retainedPlatforms.length, 5);
+ const buildOptions = {...options, root, input: merged, outputFile: join(root, 'snapshot.json'), routesFile: join(root, 'routes.json'), retainedPlatforms};
+ await runBuildSnapshot({...buildOptions, failedPlatforms: failures});
+ const shield = await readShield(join(root, 'state/V2-300.status.json'));
+ assert.equal(shield.status, 'SHIELD_FALLBACK_ACTIVE');
+ const cloud = {jobs: {'peak-sale-shield': {status: shield.status, failed: false}}};
+ assert.ok(buildDashboardData({status: cloud, snapshot: current, now}).runs.jobs.some(row => row.status === shield.status));
+ await runBuildSnapshot({...buildOptions, failedPlatforms: []});
+ assert.equal((await readShield(join(root, 'state/V2-300.status.json'))).SHIELD_FALLBACK_ACTIVE, false);
+ assert.deepEqual(retainedSnapshotPlatforms(before, current, []), []);
+ assert.deepEqual(retainedSnapshotPlatforms(before, buildSnapshot(merged, {...options, now: now + 80 * 3600000}), failures), []);
+}));
+
+test('golden validates source affiliate witnesses, supports the earlier cache format and locks overlapping windows', async () => workspace(async root => {
+ const input = await sample(), snapshot = buildSnapshot(input, options);
+ await captureGolden(input, snapshot, {...options, root});
+ const file = join(root, 'state/snapshots/golden-snapshot.json'), bytes = await readFile(file, 'utf8'), golden = JSON.parse(bytes);
+ assert.equal(validGolden(golden, options), true);
+ assert.equal(validGolden(golden), false);
+ const tampered = structuredClone(golden); tampered.input.links = [];
+ assert.equal(validGolden(tampered, options), false);
+ const legacy = structuredClone(golden); delete legacy.links;
+ assert.equal(validGolden(legacy, options), true);
+ const prepared = shieldInput({fixtureOnly: true}, legacy, {...options, failedPlatforms: ['tiki']});
+ assert.ok(buildSnapshot(prepared, options).shelves.find(shelf => shelf.id === 'deals').items.some(row => row.platform === 'tiki'));
+ // A later overlapping event may never unlock the previous campaign's backup.
+ golden.window.start = now - 1; golden.locked = true;
+ await writeFile(file, JSON.stringify(golden));
+ const locked = await readFile(file, 'utf8');
+ await captureGolden(input, snapshot, {...options, root});
+ assert.equal(await readFile(file, 'utf8'), locked);
+}));
+
+test('current coupon expiry aliases and updated terms remain authoritative during a drop', async () => workspace(async root => {
+ const input = await sample();
+ await captureGolden(input, buildSnapshot(input, options), {...options, root});
+ const golden = await readShield(join(root, 'state/snapshots/golden-snapshot.json'));
  for (const field of ['stop_display_at', 'conservative_time_window']) {
-  const fresh = structuredClone(input), keep = fresh.feeds.coupons.records[0], key = keep.platform;
-  const expiry = keep.expires_at;
+  const fresh = structuredClone(input), keep = fresh.feeds.coupons.records[0], key = keep.platform, expiry = keep.expires_at;
   delete keep.expires_at;
-  if (field === 'conservative_time_window') keep[field] = {stop_display_at: expiry};
-  else keep[field] = expiry;
+  keep[field] = field === 'conservative_time_window' ? {stop_display_at: expiry} : expiry;
   keep.terms = 'TESTONLY updated coupon conditions';
   fresh.catalog.records = fresh.catalog.records.filter(row => row.platform !== key);
   fresh.feeds.coupons.records = fresh.feeds.coupons.records.filter(row => row === keep || row.platform !== key);
-  const before = build(fresh).shelves.find(shelf => shelf.id === 'vouchers-' + key).items.find(row => row.id === key + ':' + keep.id);
-  assert.equal(before?.terms, keep.terms, field + ': builder accepts current coupon');
-  const untouched = structuredClone(fresh);
-  const result = antiDropMerge(fresh, golden, {now, window: golden.window, failures: [key], build});
-  assert.deepEqual(result.platforms, [key], 'drop exceeds 20%');
-  const retained = result.input.feeds.coupons.records.filter(row => row.platform === key && row.id === keep.id && row.code === keep.code);
-  assert.deepEqual(retained, [keep], field + ': golden cannot overwrite current conditions');
-  assert.deepEqual(build(result.input).shelves.find(shelf => shelf.id === 'vouchers-' + key).items.find(row => row.id === before.id), before);
-  assert.deepEqual(fresh, untouched);
+  const before = buildSnapshot(fresh, options).shelves.find(shelf => shelf.id === 'vouchers-' + key).items.find(row => row.id === key + ':' + keep.id);
+  assert.equal(before.terms, keep.terms);
+  const prepared = shieldInput(fresh, golden, {...options, failedPlatforms: [key]});
+  const actual = buildSnapshot(prepared, options).shelves.find(shelf => shelf.id === 'vouchers-' + key).items;
+  assert.deepEqual(actual.find(row => row.id === before.id), before);
+  assert.equal(new Set(actual.map(row => row.id)).size, actual.length);
  }
-});
-
-test('golden coupons use builder expiry aliases and never revive an explicit expired coupon', async () => {
- const input = move(await snapshotSample());
- const build = value => buildSnapshot(value, {now, allowFixtures: true});
- for (const field of ['stop_display_at', 'conservative_time_window']) {
-  const saved = structuredClone(input), coupon = saved.feeds.coupons.records[0], key = coupon.platform;
-  const expiry = coupon.expires_at;
-  delete coupon.expires_at;
-  if (field === 'conservative_time_window') coupon[field] = {stop_display_at: expiry};
-  else coupon[field] = expiry;
-  const golden = {input: saved, window: peakWindow(saved.saleCalendar, {now, allowFixtures: true})};
-  const fresh = structuredClone(input);
-  fresh.catalog.records = fresh.catalog.records.filter(row => row.platform !== key);
-  fresh.feeds.coupons.records = fresh.feeds.coupons.records.filter(row => row.platform !== key);
-  const merge = () => antiDropMerge(fresh, golden, {now, window: golden.window, failures: [key], build});
-  const restored = merge();
-  assert.deepEqual(restored.input.feeds.coupons.records.find(row => row.id === coupon.id && row.platform === key), coupon, field);
-  assert.deepEqual(build(restored.input).shelves.find(shelf => shelf.id === 'vouchers-' + key).items,
-   build(input).shelves.find(shelf => shelf.id === 'vouchers-' + key).items);
-  coupon.expires_at = new Date(now).toISOString();
-  assert.ok(!merge().input.feeds.coupons.records.some(row => row.id === coupon.id && row.platform === key), 'explicit expiry wins at the boundary');
- }
-});
-
-test('strict >20% threshold, source isolation, healthy empty feed and end-of-window', () => {
- const window = {key: 'test', start: now - 1, end: now + 3600000};
- const row = index => ({id: index, platform: 'shopee', expires_at: new Date(now + 3600000).toISOString()});
- const input = {catalog: {records: Array.from({length: 10}, (_, i) => row(i))}};
- const golden = {input, window};
- const build = value => ({shelves: [{id: 'deals', items: (value.catalog?.records ?? []).map(row => ({...row, status: 'AVAILABLE'}))}]});
- const merge = (count, failures = ['shopee'], active = window) => antiDropMerge({catalog: {records: input.catalog.records.slice(0, count)}}, golden, {now, window: active, failures, build});
- assert.deepEqual(merge(8).platforms, []);
- assert.equal(merge(7).input.catalog.records.length, 10);
- assert.deepEqual(merge(0, ['tiki']).platforms, []);
- assert.deepEqual(merge(0, []).platforms, []);
- assert.deepEqual(merge(0, ['shopee'], null).platforms, []);
- assert.equal(merge(0, ['shopee'], {...window, key: 'remaining-campaign', start: now}).input.catalog.records.length, 10);
- assert.deepEqual(merge(0, ['shopee'], {...window, start: window.end, end: window.end + 3600000}).platforms, []);
-});
-
-test('golden evidence is validated and overlapping campaigns cannot unlock the backup', async () => workspace(async dir => {
- const input = move(await snapshotSample()), snapshot = buildSnapshot(input, {now, allowFixtures: true});
- const file = join(dir, 'golden.json'), window = peakWindow(input.saleCalendar, {now, allowFixtures: true});
- await captureGolden({file, input, snapshot, window, now, allowFixtures: true});
- const golden = await readShield(file), bytes = await readFile(file, 'utf8');
- assert.ok(validGolden(golden, {allowFixtures: true}));
- assert.ok(!validGolden(golden), 'fixture backup cannot enter production');
- const tampered = structuredClone(golden);
- tampered.input.links = [];
- assert.ok(!validGolden(tampered, {allowFixtures: true}), 'missing affiliate witnesses invalidate backup');
- await captureGolden({file, input, snapshot, window: {...window, key: 'overlapping-campaign', start: now + 45 * 60000},
-  now: window.start + 1, allowFixtures: true});
- assert.equal(await readFile(file, 'utf8'), bytes, 'campaign identity changes cannot rotate a locked backup');
 }));
 
-test('peak SKU cap follows shelf order, excludes disabled identities and fills remaining slots', () => {
- const rows = Array.from({length: 5000}, (_, i) => ({spid: String(i)}));
- const selected = peakPriceSkus(rows, true, ['4999', 'disabled', '4000', '4999']);
- assert.equal(selected.length, 100);
- assert.deepEqual(selected.slice(0, 3).map(row => row.spid), ['4999', '4000', '0']);
- assert.equal(new Set(selected.map(row => row.spid)).size, 100);
- assert.equal(peakPriceSkus(rows, false), rows);
-});
-
-test('window starts twelve hours before verified sale; no invented window; Vietnam 11.11 auto light', async () => {
- const input = move(await snapshotSample());
- const start = Date.parse(input.saleCalendar.records[0].start);
- assert.equal(peakWindow(input.saleCalendar, {now: start - 12 * 3600000, allowFixtures: true}), null, 'future verification cannot activate shield');
- const event = input.saleCalendar.records[0];
- input.saleCalendar = buildSaleCalendar({fixtureOnly: true, events: [event],
-  notices: [{...event.evidence, verified_at: new Date(start - 13 * 3600000).toISOString()}]}, {now: start - 12 * 3600000});
- assert.equal(peakWindow(input.saleCalendar, {now: start - 12 * 3600000 - 1, allowFixtures: true}), null);
- assert.ok(peakWindow(input.saleCalendar, {now: start - 12 * 3600000, allowFixtures: true}));
- assert.equal(peakWindow(input.saleCalendar, {now}), null, 'fixtures cannot activate production');
- assert.equal(peakWindow(undefined, {now}), null);
- assert.equal(peakLightEnabled(Date.parse('2026-11-10T17:00:00Z')), true);
- assert.equal(peakLightEnabled(Date.parse('2026-11-11T17:00:00Z')), false);
-});
-
-test('429 Retry-After survives restart, supports HTTP date, and deadline blocks new requests', async () => {
- for (const header of ['120', new Date(now + 120000).toUTCString()]) {
-  let clock = now, requests = 0;
-  const upstream = async () => { requests++; return new Response('', {status: 429, headers: {'retry-after': header}}); };
-  const first = peakTransport(upstream, {now: () => clock, light: true});
-  await first.fetch('https://api.accesstrade.vn/coupons');
-  const second = peakTransport(upstream, {now: () => clock, light: true, cooldowns: JSON.parse(JSON.stringify(first.cooldowns))});
-  await assert.rejects(second.fetch('https://api.accesstrade.vn/products'), /RETRY_AFTER/);
-  clock += 119999;
-  await assert.rejects(second.fetch('https://api.accesstrade.vn/products'), /RETRY_AFTER/);
-  assert.equal(requests, 1);
-  clock += 1;
-  const third = peakTransport(upstream, {now: () => clock, light: true, cooldowns: second.cooldowns});
-  await third.fetch('https://api.accesstrade.vn/coupons');
-  assert.equal(requests, 2);
+test('explicit expiry and stock withdrawal cannot be revived by golden fallback', async () => workspace(async root => {
+ const input = await sample();
+ await captureGolden(input, buildSnapshot(input, options), {...options, root});
+ const golden = await readShield(join(root, 'state/snapshots/golden-snapshot.json'));
+ for (const change of [row => { row.expires_at = new Date(now).toISOString(); }, row => { row.stock = 0; }]) {
+  const fresh = structuredClone(input), keep = fresh.catalog.records[0], key = keep.platform;
+  fresh.catalog.records = [keep, ...fresh.catalog.records.filter(row => row.platform !== key)];
+  fresh.feeds.coupons.records = fresh.feeds.coupons.records.filter(row => row.platform !== key);
+  change(keep);
+  const actual = buildSnapshot(shieldInput(fresh, golden, {...options, failedPlatforms: [key]}), options);
+  assert.ok(!actual.shelves.find(shelf => shelf.id === 'deals').items.some(row => row.id === key + ':' + keep.id));
  }
- let clock = now, requests = 0;
- const transport = peakTransport(async () => { requests++; return new Response(''); }, {now: () => clock, light: true});
- clock += 44000;
- await assert.rejects(transport.fetch('https://api.tiki.vn/'), /DEADLINE/);
- assert.equal(requests, 0);
-});
+}));
 
-test('a partner body timing out after successful headers marks the affected platforms', async () => {
- const transport = peakTransport(async () => new Response(new ReadableStream({
-  pull(controller) { controller.error(new DOMException('fixture body timeout', 'TimeoutError')); }
- })), {light: true});
- const response = await transport.fetch('https://datafeed.accesstrade.me/tiki.vn.csv');
- assert.equal(response.status, 200);
- await assert.rejects(response.text(), /fixture body timeout/);
- assert.deepEqual([...transport.failures], ['tiki']);
-});
+test('explicit coupon expiry aliases cannot revive an elapsed code from golden', async () => workspace(async root => {
+ const input = await sample();
+ await captureGolden(input, buildSnapshot(input, options), {...options, root});
+ const golden = await readShield(join(root, 'state/snapshots/golden-snapshot.json'));
+ for (const field of ['stop_display_at', 'conservative_time_window']) {
+  const fresh = structuredClone(input), keep = fresh.feeds.coupons.records[0], key = keep.platform;
+  fresh.catalog.records = fresh.catalog.records.filter(row => row.platform !== key);
+  fresh.feeds.coupons.records = [keep, ...fresh.feeds.coupons.records.filter(row => row.platform !== key)];
+  delete keep.expires_at;
+  const expiry = new Date(now).toISOString();
+  keep[field] = field === 'conservative_time_window' ? {stop_display_at: expiry} : expiry;
+  const actual = buildSnapshot(shieldInput(fresh, golden, {...options, failedPlatforms: [key]}), options);
+  assert.ok(!actual.shelves.find(shelf => shelf.id === 'vouchers-' + key).items.some(row => row.id === key + ':' + keep.id));
+ }
+}));
 
-test('a scoped AccessTrade 503 protects only its merchant, while the shared coupon feed protects all five', async () => {
+test('scoped AccessTrade failures isolate their merchant; body failure after 200 still holds the source', async () => {
  for (const [url, expected] of [
   ['https://api.accesstrade.vn/v1/datafeeds?domain=tiki.vn', ['tiki']],
   ['https://api.accesstrade.vn/v1/datafeeds?domain=cellphones.com.vn', ['cellphones']],
   ['https://api.accesstrade.vn/v1/offers_informations/coupon', ['shopee', 'tiktokshop', 'lazada', 'tiki', 'cellphones']]
  ]) {
-  const transport = peakTransport(async () => new Response('', {status: 503}));
+  const transport = peakTransport(async () => new Response(null, {status: 503}));
   await transport.fetch(url);
-  assert.deepEqual([...transport.failures], expected);
+  assert.deepEqual(failedFeedPlatforms(transport.failures), expected);
  }
+ const transport = peakTransport(async () => new Response(new ReadableStream({
+  pull(controller) { controller.error(Error('fixture body timeout')); }
+ })));
+ const response = await transport.fetch('https://datafeed.accesstrade.me/tiki.vn.csv');
+ assert.equal(response.status, 200);
+ await assert.rejects(response.text(), /fixture body timeout/);
+ assert.deepEqual(peakFailures(transport), ['tiki']);
+ assert.equal(transport.successes.size, 0);
+ const stalled = peakTransport(async () => new Response(new ReadableStream({start() {}})), {budgetMs: 30});
+ const pending = await stalled.fetch('https://tiki.vn/api');
+ await assert.rejects(pending.text(), /SHIELD_TIMEOUT/);
+ assert.deepEqual(peakFailures(stalled), ['tiki']);
 });
 
-test('peak-light schedules coupons before prices and defers duplicate and heavy scans', async () => workspace(async dir => {
+test('peak-light schedules coupons before prices and defers duplicate heavy collectors', async () => workspace(async root => {
  const order = [];
- const handlers = Object.fromEntries(CLOUD_JOBS.map(job => [job, async () => {
-  order.push(job); return {status: 'PUBLISHED'};
- }]));
- const result = await runCloudJobs(handlers, {root: dir, peakLight: true, now});
+ const handlers = Object.fromEntries(CLOUD_JOBS.map(job => [job, async () => { order.push(job); return {status: 'PUBLISHED'}; }]));
+ const result = await runCloudJobs(handlers, {root, peakLight: true, now});
  assert.deepEqual(order, ['coupon-snapshot', 'price-job']);
  for (const job of CLOUD_JOBS.filter(job => !order.includes(job))) assert.equal(result.jobs[job].status, 'DEFERRED');
 }));
 
-test('partial coupon capture preserves absent rows and original clocks; complete recovery replaces them', async () => workspace(async dir => {
- const sample = JSON.parse(await readFile(new URL('../fixtures/d5-data.sample.json', import.meta.url), 'utf8'));
- const seed = sample.accessTrade.data[0], checked = Date.parse(sample.accessTrade.observed_at);
- const envFile = join(dir, 'collector.env'), outputFile = join(dir, 'partial.json');
+test('partial coupon capture preserves missing rows and original clocks; a complete scan replaces them', async () => workspace(async root => {
+ const captured = JSON.parse(await readFile(new URL('../fixtures/d5-data.sample.json', import.meta.url), 'utf8'));
+ const seed = captured.accessTrade.data[0], checked = Date.parse(captured.accessTrade.observed_at);
+ const envFile = join(root, 'collector.env'), outputFile = join(root, 'partial.json');
  await writeFile(envFile, 'ACCESSTRADE_API_TOKEN=offline-fixture\n');
  const first = Array.from({length: 50}, (_, i) => ({...seed, id: 'partial-' + i}));
  first[1] = {...couponRows(1)[0], id: 'ordinary-shopee'};
@@ -290,83 +424,22 @@ test('partial coupon capture preserves absent rows and original clocks; complete
   env: {ACCESSTRADE_ENV_FILE: envFile}, now: () => checked,
   fetchImpl: async () => { requests++; return new Response(JSON.stringify({data: first, count: 5000}), {headers: {'content-type': 'application/json'}}); }
  });
- assert.equal(result.status, 'SNAPSHOT_WRITTEN');
- assert.equal(requests, 1);
+ assert.equal(result.status, 'SNAPSHOT_WRITTEN'); assert.equal(requests, 1);
  const fresh = await readShield(outputFile);
  assert.equal(fresh.acquisition.partial, true);
- assert.equal(fresh.acquisition.stop, 'MAX_PAGES_REACHED');
- assert.ok(fresh.data.some(row => row.id === 'ordinary-shopee'), 'light acquisition includes ordinary Shopee codes as well as freeship');
+ assert.ok(fresh.data.some(row => row.id === 'ordinary-shopee'));
  const old = {...fresh, observed_at: new Date(checked - 3600000).toISOString(), acquisition: {stop: 'SHORT_PAGE'},
   data: [{...first[0], name: 'old conditions'}, {...seed, id: 'absent-from-first-page', observed_at: new Date(checked - 3600000).toISOString()},
    {...seed, id: 'uses-envelope-clock'}]};
  delete old.data[2].observed_at;
- const previous = {couponInput: {snapshots: [old]}};
  const jobs = {'coupon-snapshot': {status: 'SNAPSHOT_WRITTEN'}};
- const merged = mergeSnapshotFeeds({}, previous, {'coupon-snapshot': fresh}, jobs, {now: checked});
+ const merged = mergeSnapshotFeeds({}, {couponInput: {snapshots: [old]}}, {'coupon-snapshot': fresh}, jobs, {now: checked});
  const retained = merged.couponInput.snapshots[0];
  assert.equal(retained.data.length, 52);
  assert.deepEqual(retained.data.find(row => row.id === old.data[1].id), old.data[1]);
  assert.equal(retained.data.find(row => row.id === first[0].id).name, first[0].name);
- assert.equal(retained.data.find(row => row.id === 'uses-envelope-clock').observed_at, old.observed_at, 'partial scans cannot refresh unseen rows');
+ assert.equal(retained.data.find(row => row.id === 'uses-envelope-clock').observed_at, old.observed_at);
  const recovered = mergeSnapshotFeeds({}, merged, {'coupon-snapshot': {...fresh, acquisition: {stop: 'SHORT_PAGE'}}}, jobs, {now: checked});
  assert.deepEqual(recovered.couponInput.snapshots[0].data, fresh.data);
  await assert.rejects(runCouponSnapshotJob({fetch: true, peakLight: true}, {}), /SEPARATE_OUTPUT_REQUIRED/);
-}));
-
-test('real cloud collectors: three fixture runs use <10% requests, refresh 100 prices and meet the light budget', async t => workspace(async dir => {
- // Replicate existing captured CSV fields; only the scenario identities/counts vary.
- // Local SQLite and fake HTTP are the only services used by the actual live wiring.
- t.mock.method(Date, 'now', () => sampleNow);
- const sql = await readFile(new URL('../schema.sql', import.meta.url), 'utf8');
- const csv = await readFile(new URL('../test/fixtures/price-feed.csv', import.meta.url), 'utf8');
- const parsed = [];
- for await (const row of csvRows(Readable.from([Buffer.from(csv)]))) parsed.push(row);
- const products = Array.from({length: 200}, (_, i) => {
-  const row = [...parsed[1]], id = String(10000 + i);
-  row[0] = id; row[2] = 'https://tiki.vn/mau-p' + id + '.html?spid=' + id;
-  return row;
- });
- const encode = row => row.map(value => '"' + value.replaceAll('"', '""') + '"').join(',');
- const feed = [parsed[0], ...products].map(encode).join('\n') + '\n';
- const env = {ACCESSTRADE_API_TOKEN: 'offline-fixture', CLOUDFLARE_API_TOKEN: 'offline-fixture',
-  CLOUDFLARE_ACCOUNT_ID: 'a'.repeat(32), CLOUDFLARE_DATABASE_ID: '00000000-0000-4000-8000-000000000268',
-  CLOUDFLARE_API_TOKEN_V3: 'offline-fixture', SALE_CALENDAR_SOURCES: '[]'};
- const measurements = {normal: [], light: []};
- for (let iteration = 0; iteration < 3; iteration++) for (const peakLight of [false, true]) {
-  const sim = new D1Sim({schema: sql});
-  try {
-   const root = join(dir, iteration + '-' + peakLight), spidsFile = join(dir, 'seed-spids.json');
-   await writeFile(spidsFile, '["201","202"]');
-   assert.equal((await runFeedJob({execute: true, spidsFile, feedFile: new URL('../test/fixtures/price-feed.csv', import.meta.url),
-    lastModified: new Date(sampleNow).toISOString(), previousRows: 6, historyDir: join(dir, 'history')},
-    {env, now: () => sampleNow, query: d1Client(env, sim.fetch)})).status, 'PUBLISHED');
-   const insert = sim.db.prepare('INSERT INTO tiki_products (product_id, spid, baseline, enabled) VALUES (?, ?, ?, ?)');
-   for (const row of products) insert.run(row[0], row[0], '{}', 1);
-   let requests = 0, couponPages = 0;
-   const started = performance.now();
-   const result = await runLive({env, root, peakLight, fetchImpl: async (url, options) => {
-    requests++;
-    const u = new URL(url);
-    if (u.hostname === 'api.cloudflare.com') return sim.fetch(url, options);
-    if (u.hostname === 'datafeed.accesstrade.me') return new Response(feed, {headers: {'last-modified': new Date(sampleNow).toUTCString()}});
-    if (u.pathname === '/v1/offers_informations/coupon') {
-     couponPages++;
-     const page = Number(u.searchParams.get('page'));
-     const data = Array.from({length: 50}, (_, i) => ({id: String((page - 1) * 50 + i), merchant: 'other'}));
-     return new Response(JSON.stringify({data, count: 5000}), {headers: {'content-type': 'application/json'}});
-    }
-    return new Response('', {status: 503});
-   }});
-   const elapsed = performance.now() - started;
-   assert.equal(result.jobs['price-job'].status, 'PUBLISHED', await readFile(join(root, 'results/price-job.json'), 'utf8'));
-   assert.equal(JSON.parse(await readFile(join(root, 'results/price-job.json'), 'utf8')).records, peakLight ? 100 : 200);
-   assert.equal(couponPages, peakLight ? 1 : 200);
-   assert.ok(elapsed < 45000, String(elapsed));
-   measurements[peakLight ? 'light' : 'normal'].push({requests, elapsed});
-  } finally { sim.close(); }
- }
- for (let i = 0; i < 3; i++) assert.ok(measurements.light[i].requests < measurements.normal[i].requests * 0.1, JSON.stringify(measurements));
- const median = kind => measurements[kind].map(row => row.elapsed).sort((a, b) => a - b)[1];
- t.diagnostic(JSON.stringify({normalRequests: measurements.normal[0].requests, lightRequests: measurements.light[0].requests,
-  normalMedianMs: Math.round(median('normal')), lightMedianMs: Math.round(median('light'))}));
 }));

@@ -1,0 +1,56 @@
+name: JayT deploy-preview gate
+
+on:
+  deployment_status:
+  workflow_call:
+    inputs:
+      preview_url:
+        description: URL of the staged Studio preview; caller must require this job before promotion
+        required: true
+        type: string
+      allow_minor:
+        type: boolean
+        default: false
+  workflow_dispatch:
+    inputs:
+      preview_url:
+        description: URL of the staged Studio preview
+        required: true
+        type: string
+      allow_minor:
+        description: Allow minor and moderate issues, still report each one
+        type: boolean
+        default: false
+
+permissions:
+  contents: read
+
+jobs:
+  studio-gate:
+    if: >-
+      github.event_name != 'deployment_status' ||
+      (github.event.deployment_status.state == 'success' &&
+       github.event.deployment.production_environment == false &&
+       github.event.deployment.transient_environment == true)
+    # Contract: this runner already provides Chromium, Playwright and axe-core.
+    # No dependency is added to the site or downloaded by this workflow.
+    runs-on: [self-hosted, jayt-studio-qa]
+    timeout-minutes: 10
+    env:
+      JAYT_PREVIEW_URL: ${{ inputs.preview_url || github.event.deployment_status.environment_url }}
+      JAYT_PLAYWRIGHT_MODULE: ${{ vars.JAYT_PLAYWRIGHT_MODULE }}
+      JAYT_AXE_PATH: ${{ vars.JAYT_AXE_PATH }}
+      ALLOW_MINOR: ${{ inputs.allow_minor && 'true' || 'false' }}
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '24'
+      - name: Studio smoke - accessibility and cold 4G performance
+        shell: bash
+        run: |
+          options=()
+          if [ "$ALLOW_MINOR" = 'true' ]; then options+=(--allow-minor); fi
+          node qa/smoke.mjs "${options[@]}"
