@@ -1,0 +1,44 @@
+[
+ {
+  "id": "location-ask-01",
+  "category": "ask_permission",
+  "template": "Bật vị trí để JayT gợi ý quán ăn, cà phê gần bạn tại {city}.",
+  "fields": ["city"],
+  "requiredFields": ["city"]
+ },
+ {
+  "id": "location-ask-02",
+  "category": "ask_permission",
+  "template": "Chia sẻ vị trí để JayT tìm điểm hẹn quanh bạn ở {city}.",
+  "fields": ["city"],
+  "requiredFields": ["city"]
+ },
+ {
+  "id": "location-ask-03",
+  "category": "ask_permission",
+  "template": "Cho JayT biết vị trí để gợi ý quán mở cửa quanh bạn tại {city}.",
+  "fields": ["city"],
+  "requiredFields": ["city"]
+ },
+ {
+  "id": "location-decline-01",
+  "category": "decline_fallback",
+  "template": "Bạn chưa bật vị trí; chọn quận {district} để xem danh sách quán phù hợp nhé.",
+  "fields": ["district"],
+  "requiredFields": ["district"]
+ },
+ {
+  "id": "location-decline-02",
+  "category": "decline_fallback",
+  "template": "Không cần bật vị trí; bạn chọn quận {district} để JayT sắp xếp điểm hẹn quanh đó nhé.",
+  "fields": ["district"],
+  "requiredFields": ["district"]
+ },
+ {
+  "id": "location-decline-03",
+  "category": "decline_fallback",
+  "template": "Bạn có thể tự chọn quận {district} để xem các quán đáng tiền quanh khu vực nhé.",
+  "fields": ["district"],
+  "requiredFields": ["district"]
+ }
+]

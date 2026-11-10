@@ -1,0 +1,86 @@
+[
+ {
+  "id": "visitor-48h-01",
+  "category": "visitor48h",
+  "template": "Lịch trình {duration} tại Đà Nẵng: {meal} ghé {district} thử món {dish}.",
+  "fields": ["duration", "meal", "district", "dish"],
+  "requiredFields": ["duration", "meal", "district", "dish"]
+ },
+ {
+  "id": "visitor-48h-02",
+  "category": "visitor48h",
+  "template": "Ghé Đà Nẵng {duration}: {time} thong thả uống cà phê tại {district}.",
+  "fields": ["duration", "time", "district"],
+  "requiredFields": ["duration", "time", "district"]
+ },
+ {
+  "id": "visitor-48h-03",
+  "category": "visitor48h",
+  "template": "Chuyến đi {duration}: {meal} dùng bữa tại {venue}, {district}.",
+  "fields": ["duration", "meal", "venue", "district"],
+  "requiredFields": ["duration", "meal", "venue", "district"]
+ },
+ {
+  "id": "visitor-48h-04",
+  "category": "visitor48h",
+  "template": "Gợi ý {duration}: {time} ngắm cảnh ở {district}, sau đó ghé {venue}.",
+  "fields": ["duration", "time", "district", "venue"],
+  "requiredFields": ["duration", "time", "district", "venue"]
+ },
+ {
+  "id": "visitor-48h-05",
+  "category": "visitor48h",
+  "template": "Lịch trình {duration}: buổi tối dạo quanh {district}, ghé {venue} thưởng thức {dish}.",
+  "fields": ["duration", "district", "venue", "dish"],
+  "requiredFields": ["duration", "district", "venue", "dish"]
+ },
+ {
+  "id": "visitor-48h-06",
+  "category": "visitor48h",
+  "template": "Dành cho chuyến {duration}: {time} ghé {venue} tại {district} đúng giờ mở cửa.",
+  "fields": ["duration", "time", "venue", "district"],
+  "requiredFields": ["duration", "time", "venue", "district"]
+ },
+ {
+  "id": "visitor-48h-07",
+  "category": "visitor48h",
+  "template": "Ghé thăm Đà Nẵng {duration}: {meal} chọn quán {venue} tại {district} vừa ngân sách.",
+  "fields": ["duration", "meal", "venue", "district"],
+  "requiredFields": ["duration", "meal", "venue", "district"]
+ },
+ {
+  "id": "visitor-48h-08",
+  "category": "visitor48h",
+  "template": "Hành trình {duration}: chiều mát ngồi cà phê {venue} ở {district}.",
+  "fields": ["duration", "venue", "district"],
+  "requiredFields": ["duration", "venue", "district"]
+ },
+ {
+  "id": "visitor-48h-09",
+  "category": "visitor48h",
+  "template": "Khám phá Đà Nẵng {duration}: {time} ghé {district} thử món {dish}.",
+  "fields": ["duration", "time", "district", "dish"],
+  "requiredFields": ["duration", "time", "district", "dish"]
+ },
+ {
+  "id": "visitor-48h-10",
+  "category": "visitor48h",
+  "template": "Lịch {duration} gọn nhẹ: {meal} ghé {venue} tại {district}.",
+  "fields": ["duration", "meal", "venue", "district"],
+  "requiredFields": ["duration", "meal", "venue", "district"]
+ },
+ {
+  "id": "visitor-48h-11",
+  "category": "visitor48h",
+  "template": "Lựa chọn cho chuyến {duration}: {time} ăn {dish} tại {district}.",
+  "fields": ["duration", "time", "dish", "district"],
+  "requiredFields": ["duration", "time", "dish", "district"]
+ },
+ {
+  "id": "visitor-48h-12",
+  "category": "visitor48h",
+  "template": "Thong thả {duration} ở Đà Nẵng: buổi sáng thưởng thức {dish} tại {district}.",
+  "fields": ["duration", "dish", "district"],
+  "requiredFields": ["duration", "dish", "district"]
+ }
+]
