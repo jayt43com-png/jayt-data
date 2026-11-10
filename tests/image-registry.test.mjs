@@ -107,8 +107,14 @@ test('creditsFor: duplicates -> one credit; distinct creators and licenses -> re
  const entries = [good, {...good, creator: 'Bình'}, {...good, license: 'CC BY 4.0'}];
  assert.deepEqual(creditsFor(entries, {now}).map(row => row.creator), [good.creator, 'Bình', good.creator]);
  assert.deepEqual(creditsFor([], {now}), []);
- for (const entries of [undefined, null, {}, Array(2001).fill(good)]) assert.deepEqual(creditsFor(entries, {now}), []);
+ for (const entries of [undefined, null, {}]) assert.deepEqual(creditsFor(entries, {now}), []);
  assert.equal(creditsFor(Array(2000).fill(good), {now}).length, 1);
+});
+
+test('creditsFor: 2001 valid CC creators -> all retained; invalid entries still omitted', () => {
+ const entries = Array.from({length: 2001}, (_, index) => ({...good, creator: `Creator ${index}`}));
+ assert.deepEqual(creditsFor([...entries, {...good, creator: ''}], {now}).map(credit => credit.creator),
+  entries.map(entry => entry.creator));
 });
 
 test('snapshot: valid flat registry image -> retained; invalid evidence -> image removed, action retained', async () => {
@@ -122,6 +128,13 @@ test('snapshot: valid flat registry image -> retained; invalid evidence -> image
  const accepted = item();
  assert.equal(accepted.image, good.url);
  assert.ok(accepted.goPath?.startsWith('/go/'));
+ for (const registry of [undefined, {images: []}, {images: [{...entry, url: 'https://upload.wikimedia.org/other.jpg'}]}]) {
+  input.imageRegistry = registry;
+  assert.equal(item().image, null);
+  assert.equal(item().goPath, accepted.goPath);
+  assert.equal(item().status, accepted.status);
+ }
+ input.imageRegistry = {schema: 'jayt-image-registry-v1', images: [entry]};
  for (const patch of [{aiGenerated: true}, {creator: ''}, {license: ''},
   {aiGenerated: true, permission: 'WRITTEN_PERMISSION', candidate: {}},
   {observedAt: new Date(snapshotNow - 30 * 86400000 - 1).toISOString()}]) {
@@ -145,7 +158,7 @@ test('build: CC credits -> written with creator; invalid or empty registry -> no
     outputFile: join(root, 'site-snapshot.json'), routesFile: join(root, 'routes.json')});
    const credits = JSON.parse(await readFile(join(root, 'image-credits.json'), 'utf8'));
    assert.equal(credits.fixtureOnly, true);
-   assert.deepEqual(credits.images, entries.length === 1 && entries[0].creator ? creditsFor([entry], {now: snapshotNow}) : []);
+   assert.deepEqual(credits.images, entries.length && entries[0].creator ? creditsFor([entry], {now: snapshotNow}) : []);
   }
  } finally { await rm(root, {recursive: true, force: true}); }
 });

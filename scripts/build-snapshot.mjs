@@ -110,10 +110,10 @@ export function buildSnapshot(input = {}, {now = Date.now(), allowFixtures = fal
   const photo = harvested.find(image => image.itemId === String(row.id) && kinds[id]?.includes(image.kind));
   const image = photo?.imageUrl ?? row.image_url ?? row.imageUrl ?? row.image;
   // Existing poster/harvester paths already prove rights for this exact image.
-  // Other registry matches must satisfy the flat V2-360 contract.
+  // All other images require a registry match satisfying the flat V2-360 contract.
   const registered = Array.isArray(input.imageRegistry?.images) ? input.imageRegistry.images.find(entry =>
    entry?.url === image) : null;
-  const registryValid = !registered || photo?.imageUrl === image || filmFields.poster === image || validateRegistryEntry(registered, {now}).valid;
+  const registryValid = photo?.imageUrl === image || filmFields.poster === image || validateRegistryEntry(registered, {now}).valid;
   const target = shelf(id), itemId = String(row.platform ?? row.merchant ?? row.partner ?? id) + ':' + row.id;
   if (target.items.some(item => item.id === itemId)) return;
   target.items.push({id: itemId, rank: target.items.length + 1, title, platform: text(row.platform ?? row.merchant ?? row.partner) ?? 'local',
