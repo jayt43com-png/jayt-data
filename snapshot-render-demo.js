@@ -2,7 +2,7 @@
 import {signalPageView} from './traffic-client.js';
 import {createLocalRetention} from './lib/post-click-retention.mjs';
 const retention = typeof document === 'undefined' ? null : createLocalRetention({target: document,
- onUpdate: detail => document.dispatchEvent(new CustomEvent('jayt-local-retention', {detail}))});
+ onUpdate: result => renderLocalRetention(result, document.getElementById('shelves'))});
 const node = (tag, text) => {
  const element = document.createElement(tag);
  if (text != null) element.textContent = text;
@@ -10,6 +10,19 @@ const node = (tag, text) => {
 };
 const go = value => typeof value === 'string' && /^\/go\/[A-Za-z0-9_-]+$/.test(value);
 const money = value => new Intl.NumberFormat('vi-VN', {style: 'currency', currency: 'VND'}).format(value);
+function renderLocalRetention(result, target) {
+ const section = node('section'); section.append(node('h2', 'Mua Khôn trên thiết bị này'));
+ for (const alert of result.alerts) {
+  const card = node('article');
+  card.append(node('p', alert.text), node('small', `${alert.sourceLabel} · Kiểm ${new Date(alert.checkedAt).toLocaleString('vi-VN')}`));
+  if (go(alert.goPath)) { const action = node('a', 'Xem ưu đãi'); action.href = alert.goPath; action.rel = 'sponsored noopener'; card.append(action); }
+  if (go(alert.couponGoPath)) { const action = node('a', 'Xem điều kiện mã'); action.href = alert.couponGoPath; action.rel = 'sponsored noopener'; card.append(action); }
+  if (go(alert.sourceGoPath)) { const source = node('a', 'Nguồn'); source.href = alert.sourceGoPath; source.rel = 'sponsored noopener'; card.append(source); }
+  section.append(card);
+ }
+ section.append(node('p', result.recap.text));
+ target.append(section);
+}
 export function renderSnapshot(snapshot, target, {savedIds = [], now = Date.now()} = {}) {
  if (snapshot.schema !== 'site-snapshot-v1' || snapshot.fixtureOnly) throw Error('SNAPSHOT_INVALID');
  target.replaceChildren();

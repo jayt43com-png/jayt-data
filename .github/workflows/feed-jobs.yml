@@ -54,6 +54,8 @@ jobs:
         with:
           path: |
             state/cloud
+            state/redirect-verified.json
+            state/redirect-verified-local.json
             state/price-history
             state/snapshots
           key: jayt-cloud-v2-${{ github.run_id }}-${{ github.run_attempt }}
@@ -151,6 +153,8 @@ jobs:
         with:
           path: |
             state/cloud
+            state/redirect-verified.json
+            state/redirect-verified-local.json
             state/price-history
             state/snapshots
           key: jayt-cloud-v2-${{ github.run_id }}-${{ github.run_attempt }}
@@ -174,6 +178,8 @@ jobs:
             state/cloud/
             state/snapshots/
             state/V2-300.status.json
+            state/V2-313.report.md
+            state/NEEDS_COVAN.md
             state/cloud-fixtures/
             state/out/brand-safety-audit.json
             state/out/coupons-optimized.json

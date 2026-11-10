@@ -9,14 +9,62 @@
   "generatedAt": {"type": "string", "format": "date-time"},
   "fixtureOnly": {"type": "boolean"},
   "resolverEnabled": {"type": "boolean"},
+  "community": {"type": "object", "additionalProperties": {"type": "object", "additionalProperties": false, "required": ["copies_24h", "as_of"], "properties": {"copies_24h": {"type": "integer", "minimum": 1}, "as_of": {"type": "string", "format": "date-time"}}}},
+  "under50k": {"type": "array", "items": {"$ref": "#/$defs/text"}},
+  "expiring": {"type": "array", "maxItems": 12, "items": {"$ref": "#/$defs/text"}},
   "assistantCombos": {"type": "object"},
   "swipeDecks": {"$ref": "#/$defs/swipeDecks"},
   "copy": {"$ref": "#/$defs/copy"},
+  "productDetails": {"type": "array", "items": {"$ref": "#/$defs/productDetail"}},
   "bestCouponByBasket": {"type":"object","additionalProperties":false,"required":["100000","300000","500000","1000000"],"properties":{"100000":{"type":"object","additionalProperties":false,"required":["shopee","tiktokshop","lazada","tiki","cellphones"],"properties":{"shopee":{"$ref":"#/$defs/basketCoupon"},"tiktokshop":{"$ref":"#/$defs/basketCoupon"},"lazada":{"$ref":"#/$defs/basketCoupon"},"tiki":{"$ref":"#/$defs/basketCoupon"},"cellphones":{"$ref":"#/$defs/basketCoupon"}}},"300000":{"type":"object","additionalProperties":false,"required":["shopee","tiktokshop","lazada","tiki","cellphones"],"properties":{"shopee":{"$ref":"#/$defs/basketCoupon"},"tiktokshop":{"$ref":"#/$defs/basketCoupon"},"lazada":{"$ref":"#/$defs/basketCoupon"},"tiki":{"$ref":"#/$defs/basketCoupon"},"cellphones":{"$ref":"#/$defs/basketCoupon"}}},"500000":{"type":"object","additionalProperties":false,"required":["shopee","tiktokshop","lazada","tiki","cellphones"],"properties":{"shopee":{"$ref":"#/$defs/basketCoupon"},"tiktokshop":{"$ref":"#/$defs/basketCoupon"},"lazada":{"$ref":"#/$defs/basketCoupon"},"tiki":{"$ref":"#/$defs/basketCoupon"},"cellphones":{"$ref":"#/$defs/basketCoupon"}}},"1000000":{"type":"object","additionalProperties":false,"required":["shopee","tiktokshop","lazada","tiki","cellphones"],"properties":{"shopee":{"$ref":"#/$defs/basketCoupon"},"tiktokshop":{"$ref":"#/$defs/basketCoupon"},"lazada":{"$ref":"#/$defs/basketCoupon"},"tiki":{"$ref":"#/$defs/basketCoupon"},"cellphones":{"$ref":"#/$defs/basketCoupon"}}}}},
   "rolling14DayJourney": {"type": "array", "items": {"type": "object"}},
+  "week_timeline": {
+   "type": "array",
+   "items": {
+    "type": "object",
+    "additionalProperties": false,
+    "required": ["at", "kind", "label", "source_ref"],
+    "properties": {
+     "at": {"type": "string", "format": "date-time"},
+     "kind": {"type": "string", "enum": ["sale", "event", "movie", "payday"]},
+     "label": {"$ref": "#/$defs/text"},
+     "source_ref": {"type": "string", "minLength": 1}
+    }
+   }
+  },
   "shelves": {"type": "array", "minItems": 14, "items": {"$ref": "#/$defs/shelf"}}
  },
  "$defs": {
+  "detailPrice": {
+   "type": "object", "additionalProperties": false,
+   "required": ["itemId", "platform", "canonical_group_key", "category", "price_vnd", "source", "observed_at", "expiresAt", "goPath"],
+   "properties": {
+    "itemId": {"$ref": "#/$defs/text"}, "platform": {"enum": ["shopee", "tiktokshop", "lazada", "tiki", "cellphones"]},
+    "canonical_group_key": {"$ref": "#/$defs/text"}, "category": {"$ref": "#/$defs/text"},
+    "price_vnd": {"type": "integer", "minimum": 1}, "source": {"$ref": "#/$defs/text"},
+    "observed_at": {"type": "string", "format": "date-time"}, "expiresAt": {"type": "string", "format": "date-time"},
+    "goPath": {"type": "string", "pattern": "^/go/snapshot-[A-Za-z0-9_-]+$"}
+   }
+  },
+  "productDetail": {
+   "type": "object", "additionalProperties": false,
+   "required": ["itemId", "canonical_group_key", "category", "source", "observed_at", "expiresAt", "platform_prices", "similar"],
+   "properties": {
+    "itemId": {"$ref": "#/$defs/text"}, "canonical_group_key": {"$ref": "#/$defs/text"}, "category": {"$ref": "#/$defs/text"},
+    "source": {"$ref": "#/$defs/source"}, "observed_at": {"type": "string", "format": "date-time"},
+    "expiresAt": {"type": "string", "format": "date-time"},
+    "platform_prices": {"type": "array", "maxItems": 5, "items": {"$ref": "#/$defs/detailPrice"}},
+    "similar": {"type": "array", "maxItems": 4, "items": {"$ref": "#/$defs/detailPrice"}},
+    "jayt_note": {"$ref": "#/$defs/text"}, "noteEvidence": {"$ref": "#/$defs/copyEntry"},
+    "price_series": {"type": "array", "minItems": 7, "maxItems": 30, "items": {
+     "type": "object", "additionalProperties": false, "required": ["price_vnd", "observed_at", "source", "goPath"],
+     "properties": {
+      "price_vnd": {"type": "integer", "minimum": 1}, "observed_at": {"type": "string", "format": "date-time"},
+      "source": {"$ref": "#/$defs/text"}, "goPath": {"type": "string", "pattern": "^/go/snapshot-[A-Za-z0-9_-]+$"}
+     }
+    }}
+   }
+  },
   "swipeDecks": {
    "type": "object", "additionalProperties": false, "required": ["dailyQuickSwipe", "swapCandidates", "headToHeadPairs", "coverage"],
    "properties": {
@@ -94,19 +142,49 @@
    "required": ["label", "checkedAt", "goPath"],
    "properties": {"label": {"$ref": "#/$defs/text"}, "checkedAt": {"type": "string", "format": "date-time"}, "goPath": {"$ref": "#/$defs/goPath"}}
   },
+  "media": {
+   "type": "object", "additionalProperties": false,
+   "required": ["ratio", "width", "height", "fit", "padding", "src", "srcset", "sizes", "placeholderColor", "focal", "fallback"],
+   "properties": {
+    "ratio": {"enum": ["1:1", "3:2", "2:3", "3:1"]},
+    "width": {"type": "integer", "enum": [480, 720, 360, 96]},
+    "height": {"type": "integer", "enum": [480, 540, 32]},
+    "fit": {"enum": ["contain", "cover"]}, "padding": {"enum": [0, 0.08]},
+    "background": {"const": "#FFFFFF"},
+    "src": {"anyOf": [{"type": "null"}, {"type": "string", "minLength": 1, "pattern": "^(?:/(?!/)|https://)"}]},
+    "srcset": {"type": "string"}, "sizes": {"type": "string", "minLength": 1},
+    "placeholderColor": {"type": "string", "pattern": "^#[0-9a-fA-F]{6}$"},
+    "focal": {"type": "object", "additionalProperties": false, "required": ["x", "y"], "properties": {
+     "x": {"type": "number", "minimum": 0, "maximum": 1}, "y": {"type": "number", "minimum": 0, "maximum": 1}
+    }},
+    "fallback": {"type": "object", "additionalProperties": false,
+     "required": ["type", "text", "background", "color", "platform", "excludeFromImageRow", "active"], "properties": {
+      "type": {"enum": ["initial", "text"]}, "text": {"$ref": "#/$defs/text"},
+      "background": {"type": "string", "pattern": "^#[0-9a-fA-F]{6}$"}, "color": {"type": "string", "pattern": "^#[0-9a-fA-F]{6}$"},
+      "platform": {"$ref": "#/$defs/text"}, "excludeFromImageRow": {"type": "boolean"}, "active": {"type": "boolean"}
+     }}
+   }
+  },
   "item": {
    "type": "object", "additionalProperties": false,
    "required": ["id", "rank", "title", "platform", "image", "source", "expiresAt", "reason", "status", "statusReason", "goPath", "priceVnd", "terms", "code"],
    "properties": {
     "id": {"$ref": "#/$defs/text"}, "rank": {"type": "number", "minimum": 1},
     "title": {"$ref": "#/$defs/text"}, "platform": {"$ref": "#/$defs/text"},
+    "media": {"$ref": "#/$defs/media"},
     "image": {"anyOf": [{"type": "null"}, {"type": "string", "pattern": "^(?:/(?!/)[A-Za-z0-9_./-]+|https://[^\\s<>\"'\\\\]+)$"}]},
     "source": {"$ref": "#/$defs/source"}, "expiresAt": {"type": "string", "format": "date-time"},
+    "expires_at": {"type": "string", "format": "date-time"}, "refresh_by": {"type": "string", "format": "date-time"},
     "reason": {"$ref": "#/$defs/text"}, "status": {"enum": ["AVAILABLE", "NEEDS_AFFILIATE"]},
     "statusReason": {"$ref": "#/$defs/text"}, "goPath": {"$ref": "#/$defs/goPath"},
     "priceVnd": {"anyOf": [{"type": "null"}, {"type": "number", "minimum": 1}]},
     "terms": {"$ref": "#/$defs/nullableText"}, "code": {"$ref": "#/$defs/nullableText"},
     "rating_avg": {"type": "number", "minimum": 0, "maximum": 5},
+    "rating": {"type": "number", "minimum": 0, "maximum": 5},
+    "rating_count": {"type": "integer", "minimum": 0},
+    "sold": {"type": "integer", "minimum": 0},
+    "freeship": {"type": "boolean"},
+    "meta_fetched_at": {"type": "string", "format": "date-time"},
     "review_count": {"type": "integer", "minimum": 0},
     "ratingSource": {"type": "object", "additionalProperties": false, "required": ["checkedAt", "goPath"], "properties": {
      "checkedAt": {"type": "string", "format": "date-time"}, "goPath": {"$ref": "#/$defs/goPath"}}},
@@ -120,7 +198,17 @@
     "openingHours": {"type": "object", "additionalProperties": false, "required": ["schedule", "checkedAt", "expiresAt"],
      "properties": {"schedule": {"type": "object"}, "checkedAt": {"type": "string", "format": "date-time"}, "expiresAt": {"type": "string", "format": "date-time"}}},
     "isOpenNow": {"type": ["boolean", "null"]}, "closesAtLabel": {"$ref": "#/$defs/nullableText"},
-    "nextShowtimes": {"type": "array", "items": {"type": "string", "format": "date-time"}}
+    "nextShowtimes": {"type": "array", "items": {"type": "string", "format": "date-time"}},
+    "rating_age": {"enum": ["P", "K", "T13", "T16", "T18", "C"]},
+    "next_showtime": {"type": "string", "format": "date-time"},
+    "spotlight": {"type": "boolean"},
+    "poster": {"type": "string", "pattern": "^https://[^\\s<>\"'\\\\]+$"},
+    "posterSource": {"type": "object", "additionalProperties": false, "required": ["registryId", "checkedAt", "expiresAt"], "properties": {
+     "registryId": {"$ref": "#/$defs/text"}, "checkedAt": {"type": "string", "format": "date-time"}, "expiresAt": {"type": "string", "format": "date-time"}}},
+    "ticket_price": {"type": "integer", "minimum": 10000, "maximum": 1000000},
+    "ticketPriceSource": {"type": "object", "additionalProperties": false, "required": ["label", "ticketField", "checkedAt", "expiresAt"], "properties": {
+     "label": {"$ref": "#/$defs/text"}, "ticketField": {"type": "string", "pattern": "^ticket:[a-z0-9_-]+$"},
+     "checkedAt": {"type": "string", "format": "date-time"}, "expiresAt": {"type": "string", "format": "date-time"}}}
    }
   },
   "personalization": {

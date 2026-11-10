@@ -1,8 +1,10 @@
 import assert from 'node:assert/strict';
-import {test} from 'node:test';
+import {test, beforeEach} from 'node:test';
 import {mkdtemp, readFile, writeFile, rm, readdir} from 'node:fs/promises';
 import {join} from 'node:path';
-import {CLOUD_JOBS, runCloudJobs, runLive, publicationGate, redirectHttp, mergeSnapshotFeeds} from '../scripts/cloud-feed-jobs.mjs';
+import {CLOUD_JOBS, runCloudJobs, runLive, publicationGate as strictPublicationGate, redirectHttp, mergeSnapshotFeeds} from '../scripts/cloud-feed-jobs.mjs';
+// Existing small writer fixtures isolate their own baseline rules from the cloud feed floor.
+const publicationGate = (feed, options) => strictPublicationGate(feed, {minimumRecords: 1, wait: async () => {}, ...options});
 import {buildSnapshot} from '../scripts/build-snapshot.mjs';
 import {runSnapshotGate} from '../scripts/snapshot-gate.mjs';
 import {snapshotSample, now as snapshotNow} from '../fixtures/site-snapshot.sample.mjs';
@@ -16,6 +18,8 @@ import {D1Sim} from '../test/d1-sim.mjs';
 
 globalThis.fetch = () => { throw Error('REAL_NETWORK_FORBIDDEN'); };
 const now = Date.parse(observedAt) + 3600000;
+// Keep baseline live tests on their fixture day, independently of real sale days.
+beforeEach(t => t.mock.timers.enable({apis: ['Date'], now}));
 const env = {CLOUDFLARE_ACCOUNT_ID: 'a'.repeat(32), CLOUDFLARE_DATABASE_ID: '00000000-0000-4000-8000-000000000268', ['CLOUDFLARE_API_TOKEN_V3']: 'fixture-not-a-secret'};
 const schema = await readFile(new URL('../schema.sql', import.meta.url), 'utf8') +
  await readFile(new URL('../migrations/v2-279-coupon-votes.sql', import.meta.url), 'utf8');
@@ -78,7 +82,7 @@ test('redirect verification is bounded at eight and verifies every link in feed 
  assert.deepEqual(gates.snapshotLinks.map(row => row.aff_link), records.map(row => row.aff_link));
 });
 
-test('browser headers and previous-hop Referer reach transport; tracker HTTP 200 stays unverified after two retries', async () => {
+test('browser headers and previous-hop Referer reach transport; tracker HTTP 200 stays unverified after three retries', async () => {
  const record = {...dealRows(1)[0], observed_at: observedAt};
  let attempts = 0;
  const tracker = 'https://click.accesstrade.vn/fixture';
@@ -96,9 +100,9 @@ test('browser headers and previous-hop Referer reach transport; tracker HTTP 200
  await assert.rejects(publicationGate(feed, {now, http: transport}), error => {
   assert.equal(error.detail.reason, 'DESTINATION_OR_TRACKING_UNCONFIRMED');
   assert.equal(error.detail.last_step_host, 'click.accesstrade.vn');
-  assert.equal(error.detail.attempts, 3); return true;
+  assert.equal(error.detail.attempts, 4); return true;
  });
- assert.equal(attempts, 3);
+ assert.equal(attempts, 4);
  let tries = 0;
  const recovered = await publicationGate(feed, {now, http: {async get(url) {
   if (new URL(url).hostname === 'go.isclix.com' && ++tries < 3) return {status: 503};
@@ -259,7 +263,7 @@ test('CellphoneS cloud redirect failure is LOCAL_ONLY with no database writes an
   async beforePublish(feed) { await publicationGate(feed, {now, http: http(false)}); }
  });
  assert.equal(result.status, 'LOCAL_ONLY'); assert.equal(result.writes, 0); assert.equal(queries, 0);
- assert.equal(result.detail.attempts, 3);
+ assert.equal(result.detail.attempts, 4);
  const handlers = Object.fromEntries(CLOUD_JOBS.map(job => [job, async () => job === 'deal-cellphones' ? result : {status: 'READY_OFFLINE'}]));
  await runCloudJobs(handlers, {root: dir, now});
  const second = await runCloudJobs(handlers, {root: dir, now});
@@ -536,7 +540,7 @@ test('live selector with published reference rows and no eligible deals needs da
  const sim = new D1Sim({schema: schema + catalogSchema, limits: {restSingleEnvelope: false}});
  try {
   const updated = new Date().toISOString().slice(0, 10).split('-').reverse().join('-');
-  const rows = dealRows(10).map(row => ({...row, discount: row.price, update_time: updated}));
+  const rows = dealRows(20).map(row => ({...row, discount: row.price, update_time: updated}));
   const result = await runLive({root, env: {ACCESSTRADE_API_TOKEN: 'fixture-at', CLOUDFLARE_API_TOKEN: 'fixture-cf', CLOUDFLARE_ACCOUNT_ID: env.CLOUDFLARE_ACCOUNT_ID},
    fetchImpl: async (url, request) => {
     const parsed = new URL(url);
@@ -552,7 +556,7 @@ test('live selector with published reference rows and no eligible deals needs da
   assert.deepEqual(stored.snapshot, JSON.parse(await readFile(join(root, 'site-snapshot.json'), 'utf8')));
   assert.deepEqual(stored.routes, JSON.parse(await readFile(join(root, 'snapshot-routes.json'), 'utf8')));
   const ranking = JSON.parse(await readFile(join(root, 'deal-ranking.json'), 'utf8'));
-  assert.equal(ranking.metrics.inputCount, 10);
+  assert.equal(ranking.metrics.inputCount, rows.length);
   assert.equal(ranking.ranking.length, 0);
   assert.equal(result.jobs['deal-selector'].status, 'HELD');
   assert.equal(JSON.parse(await readFile(join(root, 'results/deal-selector.json'), 'utf8')).status, 'NEEDS_DATA');
@@ -566,8 +570,8 @@ test('live feed uses optional Gemini and retains reproducible copy choices witho
   let calls = 0;
   try {
    const updated = new Date().toISOString().slice(0, 10).split('-').reverse().join('-');
-   const rows = dealRows(10).map(row => ({...row, update_time: updated}));
-   const result = await runLive({root, env: {ACCESSTRADE_API_TOKEN: 'fixture-at', CLOUDFLARE_API_TOKEN: 'fixture-cf',
+   const rows = dealRows(20).map(row => ({...row, update_time: updated}));
+   const result = await runLive({root, local: Boolean(apiKey), env: {ACCESSTRADE_API_TOKEN: 'fixture-at', CLOUDFLARE_API_TOKEN: 'fixture-cf',
     CLOUDFLARE_ACCOUNT_ID: env.CLOUDFLARE_ACCOUNT_ID, GEMINI_API_KEY: apiKey},
     fetchImpl: async (url, request) => {
      const parsed = new URL(url);
@@ -586,6 +590,8 @@ test('live feed uses optional Gemini and retains reproducible copy choices witho
      return new Response('', {status: 403});
     }});
    assert.equal(result.jobs['deal-cellphones'].status, 'PUBLISHED', await readFile(join(root, 'results/deal-cellphones.json'), 'utf8'));
+   const redirectCache = JSON.parse(await readFile(join(root, apiKey ? 'redirect-verified-local.json' : 'redirect-verified.json'), 'utf8'));
+   assert.equal(Object.keys(redirectCache).length, rows.length);
    const stored = JSON.parse(sim.db.prepare(SNAPSHOT_READ).get().payload);
    const entries = [...stored.snapshot.copy.tips, ...Object.values(stored.snapshot.copy.blockLeads)];
    assert.ok(entries.length > 0);
@@ -629,7 +635,15 @@ test('live wiring on simulated forbidden APIs runs all jobs, holds safely and ne
  }
  assert.equal(selects, 4);
  assert.equal((await readdir(join(root, 'outbox'))).length, 6);
- assert.deepEqual((await readdir('.')).filter(name => name.startsWith('.tmp-cloud-private-')), before);
+ // Other test files run in parallel in the same cwd and create their own transient private dirs: wait until the ones that were not there at the
+ // start are gone (a dir left behind by THIS run would never disappear and still fails after the wait).
+ let left = [];
+ for (let attempt = 0; attempt < 40; attempt++) {
+  left = (await readdir('.')).filter(name => name.startsWith('.tmp-cloud-private-') && !before.includes(name));
+  if (!left.length) break;
+  await new Promise(done => setTimeout(done, 250));
+ }
+ assert.deepEqual(left, []);
  for (const file of await readdir(join(root, 'results'))) {
   const text = await readFile(join(root, 'results', file), 'utf8');
   assert.ok(!text.includes(fakeEnv.ACCESSTRADE_API_TOKEN) && !text.includes(fakeEnv.CLOUDFLARE_API_TOKEN));
@@ -637,7 +651,7 @@ test('live wiring on simulated forbidden APIs runs all jobs, holds safely and ne
 }));
 
 test('live dispatch with FIXTURES=false and empty sale sources uses checked-in Lazada campaigns and passes the artifact gate', async t => workspace(async root => {
- t.mock.timers.enable({apis: ['Date'], now: Date.parse('2026-11-10T09:00:00+07:00')});
+  t.mock.timers.setTime(Date.parse('2026-11-10T09:00:00+07:00'));
  const sim = new D1Sim({schema});
  try {
   const result = await runLive({root, env: {FIXTURES: 'false', SALE_CALENDAR_SOURCES: '',

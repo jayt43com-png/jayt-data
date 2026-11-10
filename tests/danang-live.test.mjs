@@ -55,7 +55,9 @@ test('expiry alerts retain verified cinema rows after their last show, without p
  input.showtimes.forEach(row => { row.showtimes = '18:00'; });
  const late = Date.parse('2026-11-09T20:00:00+07:00');
  const feed = buildDanangFeed(input, {now:late});
- assert.equal(feed.entertainment.films.length, 0);
+ // V2-318 C7: elapsed films stay in the full list; only their spotlight expires.
+ assert.deepEqual(new Set(feed.entertainment.films.map(row => row.cinema_id)), new Set(input.showtimes.map(row => row.cinema_id)));
+ assert.ok(feed.entertainment.films.every(row => !row.spotlight && !row.nextShowtimes.length && !row.next_showtime));
  const alerts = feed.outbox.filter(row => row.code === 'EXPIRING_SOON' && row.item === 'V2-260');
  assert.equal(alerts.length, 3);
  assert.ok(alerts.every(row => Date.parse(row.expires_at) > late && Date.parse(row.expires_at) - late < 12*3600000));
@@ -136,9 +138,12 @@ test('snapshot read recomputes closing state, filters past shows, and independen
  const feed = buildDanangFeed(copy(), {now});
  const snapshot = buildSnapshot({danang:feed}, {now,allowFixtures:true});
  snapshot.fixtureOnly = false; // exercise production reader with synthetic values only
- const closed = currentSnapshot(snapshot, {now:Date.parse('2026-11-09T22:00:00+07:00')});
+ const closed = currentSnapshot(snapshot, {now:Date.parse('2026-11-09T22:00:00+07:00') + 1});
  assert.equal(closed.shelves.find(row => row.id === 'danang-places').items[0].isOpenNow, false);
- assert.equal(closed.shelves.find(row => row.id === 'danang-cinemas').items.length, 0);
+ // V2-318 C7 keeps the full film list after the last start.
+ const cinemaItems = closed.shelves.find(row => row.id === 'danang-cinemas').items;
+ assert.deepEqual(cinemaItems.map(row => row.id), snapshot.shelves.find(row => row.id === 'danang-cinemas').items.map(row => row.id));
+ assert.ok(cinemaItems.every(row => !row.spotlight && !row.nextShowtimes.length && !row.next_showtime));
  const first = snapshot.shelves.find(row => row.id === 'danang-places').items[0];
  first.openingHours.expiresAt = new Date(now+1000).toISOString();
  const current = currentSnapshot(snapshot, {now:now+1000});

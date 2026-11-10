@@ -193,3 +193,13 @@ test('advertising phrases split across lines are removed while Vietnamese copy i
  assert.equal(cleanSafetyCopy('Rẻ\nnhất Việt Nam · Bình nước'), 'Bình nước');
  assert.equal(cleanSafetyCopy('Sách toán học'), 'Sách toán học');
 });
+
+test('a book about using medicine correctly is allowed, but a medicine offer, dose or companion still blocks', () => {
+ const book = description => gate({name: 'Sách bán chạy nhất', title: 'Sách hướng dẫn sử dụng thuốc đúng cách', category: 'Sách', description,
+  platform: 'tiki', observedPrice: 90000, shop: {is_mall: true}}, {now: Date.parse('2026-11-10T12:00:00Z')});
+ assert.equal(book('Sách hướng dẫn sử dụng thuốc đúng cách. Sách bán chạy, được nhiều độc giả yêu thích.').eligible, true);
+ for (const offer of ['Sách bán chạy, tặng kèm Amoxiclav', 'Sách bán chạy, bán Amoxiclav', 'Hướng dẫn dùng thuốc. Tặng thuốc ho', 'Sách hướng dẫn. Liều 500 mg mỗi ngày'])
+  assert.equal(book(offer).eligible, false, offer);
+ const medicine = gate({name: 'Thuốc ho', category: 'Sức khỏe', description: 'Hướng dẫn sử dụng thuốc đúng cách', platform: 'tiki', observedPrice: 90000}, {now: Date.parse('2026-11-10T12:00:00Z')});
+ assert.equal(medicine.eligible, false, 'only the Sách category gets the educational allowance');
+});
