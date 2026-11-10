@@ -110,7 +110,10 @@ export async function runCloudJobs(handlers, {root = ROOT, now = Date.now()} = {
   // Persist only fixed status/counters in logs; never raw exceptions, tokens or API bodies.
   jobs[job] = {status: failed ? 'HELD' : result.status, consecutiveFailures, failed};
   await save(join(root, 'results', job + '.json'), result);
-  await appendFile(join(root, 'jobs.log'), JSON.stringify({at: new Date(now).toISOString(), job, ...jobs[job]}) + '\n');
+  const log = {at: new Date(now).toISOString(), job, ...jobs[job],
+   ...(/^[A-Z0-9_]{1,100}$/.test(result?.reason ?? '') ? {reason: result.reason} : {})};
+  await appendFile(join(root, 'jobs.log'), JSON.stringify(log) + '\n');
+  console.log(JSON.stringify(log));
   if (consecutiveFailures === 2) await save(join(root, 'outbox', job + '.json'), {
    item: 'V2-268', job, at: new Date(now).toISOString(), consecutiveFailures,
    message: 'Job lỗi hai lần liên tiếp. Xem artifact, kiểm nguồn và quyền API; không bỏ khóa HELD.'
@@ -413,7 +416,17 @@ export async function runLive({env = process.env, fetchImpl = globalThis.fetch, 
   const row = tables.results.length ? (await query(SNAPSHOT_READ)).results[0] : null;
   const previous = row ? JSON.parse(row.payload) : null;
   // A retained accepted input can refresh the journey even while feeds are held.
-  if (!usable && !liveDanang && !previous?.input && !golden?.input) return cloudResult;
+  if (!usable && !liveDanang && !previous?.input && !golden?.input) {
+   // No accepted data exists: export an honest empty contract for the offline
+   // gate, without creating a public D1 publication or reusing stale artifacts.
+   await runBuildSnapshot({input: {}, outputFile: join(root, 'site-snapshot.json'),
+    routesFile: join(root, 'snapshot-routes.json'), inputOutputFile: join(root, 'snapshot-input.json')});
+   cloudResult.status = 'HELD';
+   cloudResult.publication = 'HELD';
+   cloudResult.reason = 'CLOUD_NO_ACCEPTED_SNAPSHOT_INPUT';
+   await save(join(root, 'status.json'), cloudResult);
+   return cloudResult;
+  }
   let previousInput = previous?.input ?? golden?.input;
   if (previous && !previousInput) {
    // Upgrade older publications only with a cache proven to produce that pair.
@@ -454,6 +467,7 @@ export async function runLive({env = process.env, fetchImpl = globalThis.fetch, 
    inputOutputFile: join(root, 'snapshot-input.json'), light: light ? {selected: light.selected, checked: light.checked, elapsedMs: light.elapsedMs,
     missingAdapters: light.prices.filter(row => row?.reason === 'PRICE_ADAPTER_MISSING').length} : undefined});
   const shield = await readShield('state/V2-300.status.json');
+  cloudResult.publication = 'PUBLISHED';
   if (shield?.SHIELD_FALLBACK_ACTIVE) {
    cloudResult.SHIELD_FALLBACK_ACTIVE = true;
    cloudResult.jobs['peak-sale-shield'] = {status: 'SHIELD_FALLBACK_ACTIVE', failed: false, consecutiveFailures: 0};
@@ -474,7 +488,7 @@ if (process.argv[1] && import.meta.url === pathToFileURL(process.argv[1]).href) 
    await save(join(root, 'status.json'), {fixtureOnly: true, network: 'FORBIDDEN', exitCode: result.status, writes: 0});
    console.log('Fixture exit:', result.status); process.exitCode = result.status === 0 ? 0 : 1;
   } else {
-   const result = await runLive({peakLight: process.argv.includes('--peak-light')}); console.log('Cloud feed status:', result.status);
+   const result = await runLive({peakLight: process.argv.includes('--peak-light')}); console.log('Cloud feed status:', result.status, 'snapshot:', result.publication, result.reason ?? '');
    if (result.status === 'HELD') process.exitCode = 1;
   }
  } catch {
