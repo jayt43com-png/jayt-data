@@ -44,7 +44,7 @@
  {
   "id": "price-standard-01",
   "category": "price-standard",
-  "template": "Khung giá tham chiếu {min}–{max} · mức giá này {nhãn}.",
+  "template": "Khoảng giá tham chiếu {min}–{max} · mức giá này {nhãn}.",
   "fields": ["min", "max", "nhãn"],
   "requiredFields": ["min", "max", "nhãn"]
  },
@@ -93,7 +93,7 @@
  {
   "id": "price-recheck-04",
   "category": "rechecked",
-  "template": "Đã kiểm lại giá lúc {time} · dữ liệu nguồn còn hiệu lực.",
+  "template": "Đã kiểm lại giá lúc {time} · giá từ nguồn còn hiệu lực.",
   "fields": ["time"],
   "requiredFields": ["time"]
  },
