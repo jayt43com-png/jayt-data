@@ -145,9 +145,16 @@ test('schema: sửa sai tuổi, suất, tiêu điểm, poster hoặc giá -> c�
  }
 });
 
-test('xác nhận T18: NEEDS_COVAN ghi câu hỏi Chủ tịch và mặc định C7', async () => {
- const text = await readFile(new URL('../state/NEEDS_COVAN.md', import.meta.url), 'utf8');
- assert.match(text, /V2-318:.*Chủ tịch.*T18.*P, K, T13, T16, T18, C/);
+// Verify emitted C7 defaults instead of a mutable operational note absent from clean checkouts.
+test('xác nhận T18: mặc định C7 giữ đủ mức tuổi và không làm tiêu điểm T18/C', () => {
+ assert.deepEqual(AGE_ORDER, ['P', 'K', 'T13', 'T16', 'T18', 'C']);
+ const rows = films(build());
+ assert.deepEqual(new Set(rows.map(row => row.rating_age)), new Set(AGE_ORDER));
+ for (const rating of ['T18', 'C']) {
+  const matching = rows.filter(row => row.rating_age === rating);
+  assert.ok(matching.length > 0);
+  assert.ok(matching.every(row => row.spotlight === false));
+ }
 });
 
 for (const [label, at] of [['before', now], ['last show', Date.parse('2026-12-30T15:00:00Z')],

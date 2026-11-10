@@ -1,0 +1,19 @@
+{
+ "item": "V2-282",
+ "status": "NEEDS_DATA",
+ "implementation": "DONE",
+ "scope": "Bộ lọc ưu đãi qua 5 adapter, cổng hạn và điều kiện Đà Nẵng, affiliate tới trang đích có mã theo dõi, snapshot và kiểm kê 24 thương hiệu; không sửa giao diện.",
+ "assumptions": [
+  "GIẢ ĐỊNH: fixture tích chéo 15 nhóm ưu đãi với 5 sàn chỉ kiểm hợp đồng adapter, không chứng minh sàn có bán hay có chiến dịch thật.",
+  "GIẢ ĐỊNH: brand/publisher, điều kiện và hạn dùng do feed cung cấp; không suy thương hiệu từ mô tả, không dùng thời gian cache làm hạn voucher.",
+  "Theo ghi chú 09/11: không tải SVG; đủ 24 tên BS-04, trường nguồn và giấy phép để null, logo chưa có ghi CHUA_CO."
+ ],
+ "missing": [
+  "Feed ưu đãi thật còn hạn và điều kiện dùng tại Đà Nẵng cho F&B, combo Kim Đồng, Vexere và Agoda.",
+  "Bằng chứng redirect HOST của từng link affiliate JayT tới đúng sản phẩm trên sàn kèm mã theo dõi; fixture không thay thế bằng chứng thật.",
+  "24 SVG gốc kèm nguồn, quyền sử dụng đã xác minh, viewBox và tỉ lệ thật; thu logo giao riêng."
+ ],
+ "fallback": "Không xuất bản fixture; thiếu dữ liệu giữ nhánh rỗng có lý do, nguồn lỗi giữ bản đã nhận và giờ nguồn ban đầu tới khi hết hạn.",
+ "verification": "node --test tests/partner-offer-filter.test.mjs tests/partner-sync.test.mjs",
+ "automation": ".github/workflows/feed-jobs.yml"
+}
