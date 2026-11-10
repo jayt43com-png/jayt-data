@@ -7,7 +7,7 @@ import {runDealJob} from './deal-feed-job.mjs';
 import {runFeedJob, d1Client, priceFeedSnapshotBatch} from './price-feed-job.mjs';
 import {runCouponSnapshotJob} from './coupon-snapshot-job.mjs';
 import {selectDeals, selectorInput} from './deal-selector.mjs';
-import {readFeedPriceHistory} from '../lib/feed-price-history.mjs';
+import {readFeedPriceHistory, price_min_30d} from '../lib/feed-price-history.mjs';
 import {priceObservationsFor} from '../lib/list-price-evidence.mjs';
 import {fetchVenueSources} from './venue-source-job.mjs';
 import {traceAffiliate} from './redirect-evidence.mjs';
@@ -475,12 +475,19 @@ export async function runLive({env = process.env, fetchImpl = globalThis.fetch, 
     const selected = batches.flatMap(batch => batch.records).filter(row => row.platform === 'tiki' ? published : cellphones);
     const couponPublished = (await optional(join(root, 'results', 'coupon-shopee.json')))?.status === 'PUBLISHED';
     const priceObservations = await readFeedPriceHistory({minimumDays: 0, records: selected});
+    const historyById = new Map();
+    for (const point of priceObservations) {
+     if (!historyById.has(point.item_id)) historyById.set(point.item_id, []);
+     historyById.get(point.item_id).push(point);
+    }
+    const priceHistory = await Promise.all(selected.map(async record => ({id: record.id,
+     ...await price_min_30d(record.id, {priceObservations: historyById.get(record.id) ?? []})})));
     const result = selectDeals({records: selected, coupons: couponPublished ? coupons : [], priceObservations},
      {traffic: await optional('state/out/traffic-snapshot.json')});
     await save(join(root, 'deal-ranking.json'), result);
     return {status: result.ranking.length > 0 && result.honestyGate.status === 'PASS' ? 'READY_OFFLINE' : 'NEEDS_DATA',
      reason: !selected.length ? 'DEAL_SELECTOR_NO_PUBLISHED_INPUT' : result.ranking.length === 0 ? 'DEAL_SELECTOR_NO_ELIGIBLE_DEALS' : result.honestyGate.status !== 'PASS' ? 'DEAL_SELECTOR_HONESTY_HELD' : 'DEAL_SELECTOR_READY',
-     publication: 'HELD_REDIRECT_AND_WEB_INTEGRATION_REQUIRED', honestyGate: result.honestyGate, metrics: result.metrics};
+     publication: 'HELD_REDIRECT_AND_WEB_INTEGRATION_REQUIRED', honestyGate: result.honestyGate, metrics: result.metrics, priceHistory};
    },
    'sale-source': async () => {
     if (lightMode) return deferred();
