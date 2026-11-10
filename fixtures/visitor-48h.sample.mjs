@@ -46,11 +46,13 @@ export function visitor48hSample() {
  return {
   fixtureOnly: true,
   generatedAt: '2026-11-10T00:00:00.000Z',
+  // no-source-ok: synthetic visitor regression shelves, never production observations.
   shelves: [
    {
     id: 'danang-places',
     title: 'Địa điểm Đà Nẵng',
     status: 'READY',
+    // no-source-ok: synthetic food cases include deliberately missing source/price.
     items: [
      // Day 1 - Sáng
      {
@@ -175,6 +177,7 @@ export function visitor48hSample() {
     id: 'danang-coffee',
     title: 'Cà phê',
     status: 'READY',
+    // no-source-ok: synthetic cafe cases for itinerary slot selection.
     items: [
      // Day 1 - Sáng cafe
      {

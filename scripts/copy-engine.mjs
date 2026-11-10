@@ -20,6 +20,59 @@ const rows = value => Array.isArray(value) ? value : value?.records ?? [];
 const integer = value => Number.isSafeInteger(value) && value >= 0;
 const ref = (shelfId, item) => ({shelfId, itemId: item.id, ...item.source});
 const sameDay = (value, now) => Number.isFinite(sourceTime(value)) && sourceTime(value) <= now && day(sourceTime(value)) === day(now);
+
+// Numeric copy inputs only. Never infer source expiry from display expiry,
+// shipping savings from item savings, or product identity from a similar title.
+export function deriveFields(snapshot, {sources = new Map(), catalog = {}} = {}) {
+ const now = sourceTime(snapshot.generatedAt), shelves = snapshot.shelves ?? [];
+ const valid = item => item.status === 'AVAILABLE' && item.source?.label &&
+  /^\/go\/snapshot-[A-Za-z0-9_-]+$/.test(item.source.goPath) &&
+  sourceTime(item.source.checkedAt) <= now && now - sourceTime(item.source.checkedAt) <= 3 * DAY &&
+  sourceTime(item.expiresAt) > now;
+ const available = shelves.map(shelf => [...new Map((shelf.items ?? []).filter(valid).map(item => [item.id, item])).values()]);
+ const items = [], alternatives = [];
+ for (const [index, shelf] of shelves.entries()) {
+  for (let offset = 1; offset < shelves.length; offset++) {
+   const next = (index + offset) % shelves.length;
+   if (!available[next].length) continue;
+   alternatives.push({shelfId: shelf.id, nearest_alternative: {shelfId: shelves[next].id,
+    count: available[next].length, sources: available[next].map(item => ref(shelves[next].id, item))}});
+   break;
+  }
+  for (const item of available[index]) {
+   const fields = {shelfId: shelf.id, itemId: item.id, sources: [ref(shelf.id, item)]};
+   const raw = sources.get(shelf.id + ':' + item.id) ?? item;
+   const captured = sourceTime(raw.observed_at ?? raw.observedAt ?? raw.source?.checkedAt);
+   if (captured !== sourceTime(item.source.checkedAt)) { items.push(fields); continue; }
+   const price = observedPrice(raw), matchesPrice = price === item.priceVnd && price > 0;
+   const listing = matchesPrice ? listPriceEvidence(raw, {...catalog, now}).strikePrice : null;
+   if (listing) fields.saving = listing - price;
+   // A basket total must be explicit; unknown conditions never mean zero.
+   const minimum = Object.hasOwn(raw, 'min_spend') ? raw.min_spend : raw.classification?.minimum_spend;
+   if (integer(minimum) && integer(raw.basket_total)) fields.gap = Math.max(0, minimum - raw.basket_total);
+   if (matchesPrice && Number.isFinite(raw.quantity) && raw.quantity > 0 && typeof raw.unit === 'string' && raw.unit.trim()) {
+    const unitPrice = price / raw.quantity;
+    if (Number.isFinite(unitPrice) && unitPrice > 0) fields.unit_price = unitPrice;
+   }
+   const expiry = sourceTime(raw.expires_at);
+   if (expiry > now) fields.minutes_left = Math.floor((expiry - now) / 60000);
+   const detail = snapshot.productDetails?.find(row => row.itemId === item.id);
+   const comparisons = detail?.platform_prices?.filter(row => typeof detail.canonical_group_key === 'string' &&
+    detail.canonical_group_key.trim() && Object.hasOwn(labels, item.platform) && Object.hasOwn(labels, row.platform) && row.platform !== item.platform &&
+    row.canonical_group_key === detail.canonical_group_key && integer(row.price_vnd) && row.price_vnd > 0 &&
+    typeof row.source === 'string' && row.source.trim() && sourceTime(row.observed_at) <= now && now - sourceTime(row.observed_at) <= 3 * DAY &&
+    sourceTime(row.expiresAt) > now && /^\/go\/snapshot-[A-Za-z0-9_-]+$/.test(row.goPath)) ?? [];
+   if (matchesPrice && comparisons.length) {
+    const other = comparisons.reduce((best, row) => row.price_vnd < best.price_vnd ? row : best);
+    fields.diff = other.price_vnd - price;
+    fields.sources.push({shelfId: shelf.id, itemId: other.itemId, label: other.source, checkedAt: other.observed_at, goPath: other.goPath});
+   }
+   items.push(fields);
+  }
+ }
+ return {items, shelves: alternatives};
+}
+
 export function situations(now) {
  const local = new Date(now + 7 * HOUR), hour = local.getUTCHours();
  return [hour < 5 || hour >= 22 ? 'lateNight' : hour < 11 ? 'morning' : hour < 14 ? 'noon' : hour < 18 ? 'afternoon' : 'evening',

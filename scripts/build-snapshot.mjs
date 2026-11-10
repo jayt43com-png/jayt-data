@@ -19,7 +19,7 @@ import {entertainmentAction} from '../lib/entertainment-links.mjs';
 import {SHELVES, safeImage, validateSnapshot, snapshotRegistry} from '../lib/site-snapshot.mjs';
 import schema from '../config/site-snapshot-v1.schema.json' with {type: 'json'};
 import {SNAPSHOT_TABLE, SNAPSHOT_WRITE} from '../lib/snapshot-store.mjs';
-import {generateCopy, prepareCopyVariants} from './copy-engine.mjs';
+import {deriveFields, generateCopy, prepareCopyVariants} from './copy-engine.mjs';
 import {decide} from '../lib/decide.mjs';
 import {readFeedPriceHistory} from '../lib/feed-price-history.mjs';
 import {AUTO_OWNER} from '../lib/image-auto-gate.mjs';
@@ -90,7 +90,7 @@ export function buildSnapshot(input = {}, {now = Date.now(), allowFixtures = fal
  const links = snapshotRegistry(input.links ?? []), shelves = Object.entries(SHELVES).map(([id, title]) => ({id, title, status: 'EMPTY',
   emptyReason: id === 'my-cabinet' ? 'Chưa lưu mục nào; chỉ lưu mã mục từ snapshot trên thiết bị của bạn' : 'Chưa có dữ liệu nguồn còn hạn đã qua kiểm tra', items: []}));
  const shelf = id => shelves.find(s => s.id === id);
- const productSources = new Map();
+ const productSources = new Map(), copySources = new Map();
  const mediaImages = new Map();
  const add = (id, row, {reason, trusted = false, price = null, checkedAt, expiresAt, cinemaFields: filmFields = {}} = {}) => {
   const productShelf = ['deals', 'books', 'quick-picks'].includes(id);
@@ -124,6 +124,7 @@ export function buildSnapshot(input = {}, {now = Date.now(), allowFixtures = fal
   const target = shelf(id), itemId = String(row.platform ?? row.merchant ?? row.partner ?? id) + ':' + row.id;
   if (target.items.some(item => item.id === itemId)) return;
   if (photo) mediaImages.set(itemId, photo);
+  copySources.set(id + ':' + itemId, row);
   target.items.push({id: itemId, rank: target.items.length + 1, title, platform: text(row.platform ?? row.merchant ?? row.partner) ?? 'local',
    image: registryValid && safeImage(image) ? image : null, source: {label: sourceLabel, checkedAt: new Date(observed).toISOString(), goPath},
    expiresAt: new Date(expiry).toISOString(), reason: why, status: goPath ? 'AVAILABLE' : 'NEEDS_AFFILIATE',
@@ -271,9 +272,10 @@ export function buildSnapshot(input = {}, {now = Date.now(), allowFixtures = fal
   const item = shelf('vouchers-' + row.platform)?.items.find(item => item.id === row.platform + ':' + row.id);
   if (item) item.freeshipHighlight = row.freeshipHighlight;
  }
- snapshot.copy = generateCopy(input, {snapshot, coupons: rows(feeds.coupons), now});
  snapshot.productDetails = buildProductDetails(snapshot, {records: [...productSources.values()],
   priceObservations: catalog ? selectorInput(catalog).priceObservations : [], links, now});
+ snapshot.copyFields = deriveFields(snapshot, {sources: copySources, catalog: catalog ? selectorInput(catalog) : {}});
+ snapshot.copy = generateCopy(input, {snapshot, coupons: rows(feeds.coupons), now});
  prepareSwipeItems(snapshot, {sources: productSources, coupons: rows(feeds.coupons), now});
  snapshot.swipeDecks = packageSwipeDecks(snapshot, {links, now});
  const gate = validateSnapshot(snapshot, schema, {now, links, allowFixtures, communityMinimum});
