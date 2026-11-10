@@ -1,6 +1,13 @@
 {
  "item": "V2-300",
- "checked_at": "2026-11-09T08:00:00.000Z",
- "status": "READY",
- "SHIELD_FALLBACK_ACTIVE": false
+ "checked_at": "2026-11-10T00:34:22.859Z",
+ "status": "NEEDS_DATA",
+ "SHIELD_FALLBACK_ACTIVE": false,
+ "scope": "OFFLINE_PRICE_ADAPTERS_AND_SHOPEE_RECOVERY_VALIDATED",
+ "assumptions": [
+  "GIẢ ĐỊNH: trang sản phẩm Shopee, Lazada, TikTok Shop và CellphoneS cung cấp Product/Offer JSON-LD như bộ đọc source-audit hiện có; HTML trong test là hợp đồng, không phải bằng chứng production."
+ ],
+ "needs_data": [
+  "Xác minh JSON-LD, giá đúng SKU và phản hồi sau 429 trên trang sản phẩm thật; khi thiếu bằng chứng giữ trạng thái chưa kiểm được giá và không xóa lỗi nguồn."
+ ]
 }

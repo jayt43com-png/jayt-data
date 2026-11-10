@@ -22,7 +22,7 @@ import {fetchSaleSources} from './sale-source-job.mjs';
 import {readCouponVotes} from '../lib/coupon-votes.mjs';
 import {sourceTime} from '../lib/data-window.mjs';
 import {mergePeakCoupons, retainedSnapshotPlatforms, GOLDEN_FILE, readShield, validGolden, peakLightEnabled, peakTransport, runPeakLight, peakFailures, peakFailedSources} from '../lib/peak-sale-shield.mjs';
-import {collectTikiDealPrice} from '../src/tiki.js';
+import {checkPeakPrice} from '../lib/peak-price-check.mjs';
 
 export const CLOUD_JOBS = ['coupon-shopee', 'deal-tiki', 'deal-cellphones', 'price-job', 'coupon-snapshot', 'deal-selector', 'venue-source', 'sale-source'];
 const ROOT = 'state/cloud';
@@ -283,6 +283,7 @@ export async function runLive({env = process.env, fetchImpl = globalThis.fetch, 
   cloudEnv.ACCESSTRADE_ENV_FILE = envFile;
   const batches = [], coupons = [], staged = {};
   let light;
+  const recoveryPrices = [];
   if (lightMode) {
    const scopedFetch = signal => (url, options = {}) => fetchImpl(url, {...options,
     signal: options.signal ? AbortSignal.any([options.signal, signal]) : signal});
@@ -314,8 +315,17 @@ export async function runLive({env = process.env, fetchImpl = globalThis.fetch, 
      staged['peak-coupons'] = {records: accepted, links};
      return {status: 'READY_OFFLINE', discovered: normalized.records.length, accepted: accepted.length};
     },
-    checkPrice: async (record, {signal}) => ({id: record.id, platform: record.platform ?? record.merchant,
-     ...((record.platform ?? record.merchant) === 'tiki' ? await collectTikiDealPrice({...record, affiliate_url: record.affiliate_url ?? record.aff_link}, {fetchImpl: scopedFetch(signal)}) : {reason: 'PRICE_ADAPTER_MISSING'})})});
+    checkPrice: (record, {signal}) => checkPeakPrice(record, {fetchImpl: scopedFetch(signal), signal})});
+   // A held Shopee source must still get a bounded recovery probe even when
+   // ranking puts all its products outside the first 100. Never reset on a 200 alone.
+   const held = previousShield?.failedPlatforms ?? cachedInput?.peakShield?.failedPlatforms ?? [];
+   if (held.includes('shopee') && !skus.slice(0, 100).some(row => (row.platform ?? row.merchant) === 'shopee')) {
+    const probe = skus.find(row => (row.platform ?? row.merchant) === 'shopee');
+    if (probe && Date.now() < transport.deadline) {
+     const signal = AbortSignal.timeout(Math.max(1, transport.deadline - Date.now()));
+     recoveryPrices.push(await checkPeakPrice(probe, {fetchImpl: scopedFetch(signal), signal}));
+    }
+   }
    await save(join(root, 'partner-cooldowns.json'), transport.cooldowns);
   }
   const deferred = () => ({status: 'READY_OFFLINE', reason: 'PEAK_LIGHT_DEFERRED'});
@@ -399,7 +409,8 @@ export async function runLive({env = process.env, fetchImpl = globalThis.fetch, 
   // Headers alone do not prove recovery: a 200 response body may still time out.
   const recovered = new Set(lightMode ? [] : transport.successes);
   if (light?.coupons?.status === 'READY_OFFLINE') recovered.add('https://api.accesstrade.vn');
-  if (light?.prices.some(row => row?.platform === 'tiki' && [null, 'OUT_OF_STOCK', 'PRICE_MISSING_OR_INVALID', 'SELLER_PRICE_MISMATCH'].includes(row.reason))) recovered.add('https://tiki.vn');
+  for (const row of [...(light?.prices ?? []), ...recoveryPrices]) if (row?.source_url && row.observed_at &&
+   [null, 'OUT_OF_STOCK', 'SELLER_PRICE_MISMATCH'].includes(row.reason)) recovered.add(new URL(row.source_url).origin);
   const recovery = {...transport, successes: recovered};
   const previousFailures = previousShield?.failedPlatforms ?? cachedInput?.peakShield?.failedPlatforms ?? [];
   cloudResult.failedSources = peakFailedSources(recovery, previousFailures, previousShield?.failedSources);
@@ -437,7 +448,7 @@ export async function runLive({env = process.env, fetchImpl = globalThis.fetch, 
    merged.links.push(...fresh.links.filter(link => !merged.links.some(old => old.goPath === link.goPath)));
   }
   if (light) {
-   const rejections = light.prices.filter(row => row && (['OUT_OF_STOCK', 'PRICE_MISSING_OR_INVALID', 'SELLER_PRICE_MISMATCH'].includes(row.reason) ||
+   const rejections = [...light.prices, ...recoveryPrices].filter(row => row && (['OUT_OF_STOCK', 'PRICE_MISSING_OR_INVALID', 'SELLER_PRICE_MISMATCH'].includes(row.reason) ||
     !row.reason && merged.catalog.records.some(record => record.id === row.id && (record.platform ?? record.merchant) === row.platform && (record.price_vnd ?? record.salePrice) !== row.price_vnd)));
    merged.peakPriceRejections = [...new Map([...(merged.peakPriceRejections ?? []), ...rejections].map(row =>
     [JSON.stringify([row.platform, row.id]), row])).values()];
@@ -456,7 +467,9 @@ export async function runLive({env = process.env, fetchImpl = globalThis.fetch, 
   await runBuildSnapshot({input, now, outputFile: join(root, 'site-snapshot.json'), routesFile: join(root, 'snapshot-routes.json'), publish: query, retainInput: true, optimizedOutputFile: 'state/out/coupons-optimized.json', failedPlatforms: cloudResult.failedPlatforms,
    retainedPlatforms: retainedSnapshotPlatforms(buildSnapshot(previousInput ?? {}, {now}), buildSnapshot(merged, {now}), cloudResult.failedPlatforms),
    inputOutputFile: join(root, 'snapshot-input.json'), light: light ? {selected: light.selected, checked: light.checked, elapsedMs: light.elapsedMs,
-    missingAdapters: light.prices.filter(row => row?.reason === 'PRICE_ADAPTER_MISSING').length} : undefined});
+    missingAdapters: light.prices.filter(row => row?.reason === 'PRICE_ADAPTER_MISSING').length,
+    unconfirmedPrices: light.selected - light.checked,
+    priceSourceContract: {status: 'NEEDS_DATA', assumption: 'GIẢ ĐỊNH: Product/Offer JSON-LD theo source-audit; cần xác minh trang sản phẩm thật của Shopee, Lazada, TikTok Shop và CellphoneS.'}} : undefined});
   const shield = await readShield('state/V2-300.status.json');
   if (shield?.SHIELD_FALLBACK_ACTIVE) {
    cloudResult.SHIELD_FALLBACK_ACTIVE = true;

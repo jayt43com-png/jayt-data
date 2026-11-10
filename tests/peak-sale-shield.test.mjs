@@ -9,6 +9,7 @@ import schema from '../config/site-snapshot-v1.schema.json' with {type: 'json'};
 import {runLive, mergeSnapshotFeeds, runCloudJobs, CLOUD_JOBS} from '../scripts/cloud-feed-jobs.mjs';
 import {tikiBooksBundle} from '../fixtures/tiki-books.sample.mjs';
 import {collectTikiDealPrice} from '../src/tiki.js';
+import {checkPeakPrice} from '../lib/peak-price-check.mjs';
 import {runCouponSnapshotJob} from '../scripts/coupon-snapshot-job.mjs';
 import {couponRows} from './fixtures/local-delta-sync.mjs';
 import {buildDashboardData} from '../scripts/build-dashboard.mjs';
@@ -27,7 +28,18 @@ const sample = async () => shift(await snapshotSample());
 const options = {now, allowFixtures: true};
 async function workspace(run) {
  const root = await mkdtemp(new URL('../.tmp-peak-shield-', import.meta.url));
- try { await run(root); } finally { await rm(root, {recursive: true, force: true}); }
+ // runLive has repository-scoped status/derived outputs as well as its private root.
+ const outputs = ['state/V2-300.status.json', 'state/out/assistant-combos.json', 'state/out/coupons-optimized.json', 'state/out/brand-safety-audit.json'];
+ const originals = await Promise.all(outputs.map(async file => {
+  try { return await readFile(file); } catch (error) { if (error.code === 'ENOENT') return null; throw error; }
+ }));
+ try { await run(root); } finally {
+  for (let index = 0; index < outputs.length; index++) {
+   if (originals[index] === null) await rm(outputs[index], {force: true});
+   else await writeFile(outputs[index], originals[index]);
+  }
+  await rm(root, {recursive: true, force: true});
+ }
 }
 
 test('verified calendar enables the shield exactly 12 hours before sale and closes at its real end', async () => {
@@ -177,6 +189,136 @@ test('live peak-light wiring checks 100 actual Tiki fixture responses and never 
    'a price rejection absent from this scan must still block golden restoration');
   assert.ok(coupons + products < records.length * .1);
   assert.ok(performance.now() - started < 45000);
+ } finally { sim.close(); }
+}));
+
+// GIẢ ĐỊNH: the public page exposes the Product/Offer shape already read by
+// source-audit. Identities/prices below come from repository feed captures;
+// the HTML envelope is a contract fixture, not evidence of live availability.
+async function publicPriceRecords() {
+ const records = [];
+ for (const [file, platform] of [['at-datafeed-shopee.sample.json', 'shopee'], ['at-datafeed-lazada.sample.json', 'lazada'],
+  ['tiktokshop-product-feeds.sample.json', 'tiktokshop']]) {
+  const feed = JSON.parse(await readFile(new URL('../fixtures/' + file, import.meta.url), 'utf8')), row = feed.data[0];
+  records.push({id: row.product_id, platform, aff_link: row.aff_link, product_url: row.url ?? row.product_url,
+   price_vnd: row.discount ?? row.sales_price});
+ }
+ const input = await sample();
+ records.push(input.catalog.records.find(row => row.platform === 'cellphones'));
+ return records;
+}
+function productPage(record, change = value => value) {
+ const url = record.product_url ?? new URL(record.aff_link ?? record.affiliate_url).searchParams.get('url');
+ const product = change({'@type': 'Product', url, offers: {'@type': 'Offer', priceCurrency: 'VND',
+  price: record.price_vnd ?? record.salePrice, availability: 'https://schema.org/InStock'}});
+ return new Response('<script type="application/ld+json">' + JSON.stringify(product) + '</script>',
+  {headers: {'content-type': 'text/html', date: new Date().toUTCString()}});
+}
+
+test('public price adapters verify all non-Tiki platforms and reject a different SKU, range, stale page or missing price', async () => {
+ for (const record of await publicPriceRecords()) {
+  assert.ok(record);
+  const result = await checkPeakPrice(record, {fetchImpl: async url => {
+   assert.equal(url, record.product_url ?? new URL(record.aff_link ?? record.affiliate_url).searchParams.get('url'));
+   return productPage(record);
+  }});
+  assert.equal(result.reason, null, record.platform);
+  assert.equal(result.price_vnd, record.price_vnd ?? record.salePrice);
+  assert.ok(result.observed_at);
+  for (const change of [value => ({...value, url: value.url + '/wrong-sku'}), value => ({...value, offers: undefined}),
+   value => ({...value, offers: {...value.offers, '@type': 'AggregateOffer'}})]) {
+   assert.equal((await checkPeakPrice(record, {fetchImpl: async () => productPage(record, change)})).reason, 'PRODUCT_PRICE_UNCONFIRMED');
+  }
+  const stale = productPage(record); stale.headers.set('age', '7200');
+  assert.equal((await checkPeakPrice(record, {fetchImpl: async () => stale})).reason, 'SOURCE_CLOCK_STALE_OR_INVALID');
+ }
+});
+
+test('live mixed shelves check 100 SKUs across all five platforms with no missing adapter', async () => workspace(async root => {
+ const sim = new D1Sim({schema: await readFile(new URL('../schema.sql', import.meta.url), 'utf8') +
+  await readFile(new URL('../migrations/v2-279-coupon-votes.sql', import.meta.url), 'utf8')});
+ const products = await publicPriceRecords();
+ products.push({id: '1000', platform: 'tiki', price_vnd: 100000,
+  aff_link: 'https://go.isclix.com/deep_link/7056405346456083290/4348614231480407268?url=' + encodeURIComponent('https://tiki.vn/offline-fixture-p1000.html')});
+ const records = Array.from({length: 2000}, (_, index) => ({...products[index % products.length], id: String(index)}));
+ await writeFile(join(root, 'snapshot-input.json'), JSON.stringify({catalog: {records}}));
+ let requests = 0;
+ try {
+  await runLive({root, peakLight: true, env: {ACCESSTRADE_API_TOKEN: 'fixture-at', CLOUDFLARE_API_TOKEN: 'fixture-cf',
+   CLOUDFLARE_ACCOUNT_ID: 'a'.repeat(32)}, fetchImpl: async (url, options) => {
+   const target = new URL(url);
+   if (target.hostname === 'api.cloudflare.com') return sim.fetch(url, options);
+   requests++;
+   if (target.hostname === 'api.accesstrade.vn') return new Response('{"data":[]}', {headers: {'content-type': 'application/json'}});
+   if (target.hostname === 'tiki.vn') return new Response(JSON.stringify({id: 1000, price: 100000,
+    current_seller: {price: 100000}, inventory_status: 'available'}), {headers: {'content-type': 'application/json', date: new Date().toUTCString()}});
+   const record = products.find(row => (row.product_url ?? new URL(row.aff_link ?? row.affiliate_url).searchParams.get('url')) === url);
+   assert.ok(record, url); return productPage(record);
+  }});
+  const status = await readShield('state/V2-300.status.json');
+  assert.equal(status.peakLight.checked, 100);
+  assert.equal(status.peakLight.missingAdapters, 0);
+  assert.equal(requests, 101);
+  assert.ok(requests < records.length * .1);
+ } finally { sim.close(); }
+}));
+
+test('public price checks respect persisted 429 cooldowns and unavailable checks do not count as verified prices', async () => {
+ const record = (await publicPriceRecords())[0], cooldowns = {};
+ let requests = 0;
+ const transport = peakTransport(async () => {
+  requests++;
+  return new Response('{"retry_after":180}', {status: 429, headers: {'content-type': 'application/json'}});
+ }, {now: () => now, cooldowns});
+ assert.equal((await checkPeakPrice(record, {fetchImpl: transport.fetch})).reason, 'PRODUCT_HTTP');
+ assert.equal(cooldowns['https://shopee.vn'], now + 180000);
+ const restarted = peakTransport(async () => { requests++; return productPage(record); }, {now: () => now,
+  cooldowns: JSON.parse(JSON.stringify(cooldowns))});
+ const light = await runPeakLight({skus: [record], scanCoupons: async () => ({status: 'READY_OFFLINE'}),
+  checkPrice: row => checkPeakPrice(row, {fetchImpl: restarted.fetch})});
+ assert.equal(requests, 1);
+ assert.equal(light.checked, 0);
+ assert.equal(light.selected, 1);
+ for (const [source, platform] of [['https://www.lazada.vn', 'lazada'], ['https://www.tiktok.com', 'tiktokshop'], ['https://cellphones.com.vn', 'cellphones']]) {
+  assert.deepEqual(failedFeedPlatforms([source]), [platform]);
+  assert.deepEqual(peakFailures({successes: new Set([source]), failures: new Set()}, [], [source]), []);
+ }
+});
+
+test('live light mode probes Shopee outside the first 100, retains 503/invalid holds, then accepts recovery without leaving sale mode', async () => workspace(async root => {
+ const sim = new D1Sim({schema: await readFile(new URL('../schema.sql', import.meta.url), 'utf8') +
+  await readFile(new URL('../migrations/v2-279-coupon-votes.sql', import.meta.url), 'utf8')});
+ const shopee = (await publicPriceRecords())[0];
+ const tiki = {id: '1000', platform: 'tiki', aff_link: 'https://go.isclix.com/deep_link/7056405346456083290/4348614231480407268?url=' +
+  encodeURIComponent('https://tiki.vn/offline-fixture-p1000.html')};
+ const acceptedInput = {catalog: {records: [...Array.from({length: 100}, () => tiki), shopee]}};
+ await writeFile(join(root, 'snapshot-input.json'), JSON.stringify(acceptedInput));
+ sim.db.exec(SNAPSHOT_TABLE);
+ const snapshot = buildSnapshot();
+ sim.db.prepare(SNAPSHOT_WRITE).run(snapshot.generatedAt, JSON.stringify({snapshot, routes: [], input: acceptedInput}));
+ await writeFile(join(root, 'status.json'), JSON.stringify({jobs: {}, failedSources: ['https://shopee.vn'], failedPlatforms: ['shopee']}));
+ try {
+  for (const mode of ['503', 'invalid', 'recovered']) {
+   let probes = 0;
+   const result = await runLive({root, peakLight: true, env: {ACCESSTRADE_API_TOKEN: 'fixture-at', CLOUDFLARE_API_TOKEN: 'fixture-cf',
+    CLOUDFLARE_ACCOUNT_ID: 'a'.repeat(32)}, fetchImpl: async (url, options) => {
+    const target = new URL(url);
+    if (target.hostname === 'api.cloudflare.com') return sim.fetch(url, options);
+    if (target.hostname === 'api.accesstrade.vn') return new Response('{"data":[]}', {headers: {'content-type': 'application/json'}});
+    if (target.hostname === 'shopee.vn') {
+     probes++;
+     if (mode === '503') return new Response(null, {status: 503});
+     return productPage(shopee, value => mode === 'invalid' ? {...value, offers: undefined} : value);
+    }
+    assert.equal(target.hostname, 'tiki.vn');
+    return new Response(JSON.stringify({id: 1000, price: 100000, current_seller: {price: 100000}, inventory_status: 'available'}),
+     {headers: {'content-type': 'application/json', date: new Date().toUTCString()}});
+   }});
+   assert.equal(probes, 1, mode);
+   assert.deepEqual(result.failedPlatforms, mode === 'recovered' ? [] : ['shopee']);
+   const accepted = await readShield(join(root, 'snapshot-input.json'));
+   assert.ok(accepted.catalog.records.some(row => row.platform === 'shopee'), 'the feed remains accepted after recovery');
+  }
  } finally { sim.close(); }
 }));
 
