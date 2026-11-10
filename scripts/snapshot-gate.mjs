@@ -10,6 +10,9 @@ import schema from '../config/site-snapshot-v1.schema.json' with {type: 'json'};
 // arbitrary templates are rejected instead of attempting to evaluate JavaScript.
 const rendererLiterals = new Set([
  './traffic-client.js', 'visibilitychange',
+ './lib/post-click-retention.mjs', 'jayt-local-retention',
+ 'Mua Khôn trên thiết bị này', 'Xem điều kiện mã',
+ '${alert.sourceLabel} · Kiểm ${new Date(alert.checkedAt).toLocaleString(\'vi-VN\')}',
  'string', 'vi-VN', 'currency', 'VND', 'site-snapshot-v1', 'SNAPSHOT_INVALID',
  'section', 'h2', 'my-cabinet', 'p', 'article', 'h3', 'img', 'lazy', 'small',
  'Mã: ', 'details', 'summary', 'Xem điều kiện', 'AVAILABLE', 'a', 'Xem ưu đãi',
@@ -39,7 +42,7 @@ export function interfaceErrors(html, js) {
  if (literals.some(literal => !rendererLiterals.has(literal.slice(1, -1)))) errors.push('EMBEDDED_DATA_OR_HTML');
  const requests = [...js.matchAll(/\bfetch\s*\(([^,)]+)/g)];
  if (requests.length !== 1 || requests[0][1].trim() !== "'/studio-api/snapshot'" || /XMLHttpRequest|WebSocket|import\s*\(|https?:\/\//i.test(js)) errors.push('SNAPSHOT_ONLY_FETCH');
- for (const match of js.matchAll(/\.href\s*=\s*([^;\n]+)/g)) if (!['item.goPath', 'item.source.goPath'].includes(match[1].trim())) errors.push('BARE_HREF');
+ for (const match of js.matchAll(/\.href\s*=\s*([^;\n]+)/g)) if (!['item.goPath', 'item.source.goPath', 'alert.goPath', 'alert.couponGoPath', 'alert.sourceGoPath'].includes(match[1].trim())) errors.push('BARE_HREF');
  // Attribute mutation is deliberately outside this small renderer contract.
  // This also rejects computed attribute names and namespace variants.
  if (/\bsetAttribute(?:NS|Node)?\s*\(|\]\s*(?:=(?!=)|\+=|\?\?=|\|\|=|&&=)|\.attributes\b|\.location\s*=|window\.open\s*\(|Object\.(?:assign|defineProperty|defineProperties)|Reflect\.(?:set|defineProperty)/i.test(js)) errors.push('BARE_HREF');
@@ -59,6 +62,7 @@ export async function runSnapshotGate({snapshotFile = 'src/site-snapshot.json', 
  const expected = buildSnapshot(input, {now: Date.parse(data.generatedAt)});
  if (JSON.stringify(expected) !== JSON.stringify(data)) errors.push('SNAPSHOT_SOURCE_MISMATCH');
  const used = new Set(expected.shelves.flatMap(s => s.items.map(item => item.goPath)).filter(Boolean));
+ for (const detail of expected.productDetails ?? []) for (const row of [...detail.platform_prices, ...detail.similar]) used.add(row.goPath);
  for (const cell of Object.values(expected.assistantCombos?.budgets ?? {})) if (cell.answer) {
   used.add(cell.answer.product.goPath); used.add(cell.answer.coupon.goPath);
  }

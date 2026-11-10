@@ -1,0 +1,28 @@
+{
+  "item": "V2-321",
+  "status": "DONE",
+  "scope": "CATEGORY_PRICE_BAND_AND_POSITION",
+  "generatedAt": "2026-11-10T08:30:00.000Z",
+  "realCatalog": {
+    "status": "NEEDS_DATA",
+    "inputFile": "preview-commerce-catalog.json",
+    "byPlatform": {
+      "shopee": { "categoryBands": null, "eligible": null },
+      "tiktokshop": { "categoryBands": null, "eligible": null },
+      "lazada": { "categoryBands": null, "eligible": null },
+      "tiki": { "categoryBands": null, "eligible": null },
+      "cellphones": { "categoryBands": null, "eligible": null }
+    }
+  },
+  "rules": {
+    "minItemsThreshold": 8,
+    "percentiles": [0.25, 0.75],
+    "invalidationOnMinGeMax": true,
+    "labels": ["rẻ", "vừa", "đắt"]
+  },
+  "gates": {
+    "honestyGate": "PASS",
+    "snapshotGate": "PASS",
+    "priceIntegrity": "PASS"
+  }
+}

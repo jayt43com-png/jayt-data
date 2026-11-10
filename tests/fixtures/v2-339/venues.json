@@ -1,0 +1,6 @@
+{
+ "venues": [
+  {"id":"cafe-fixture","name":"Cà phê, thử nghiệm","district":"hai-chau","lat":16.05,"lng":108.2,"source":"fixture","observed_at":"2026-11-10T08:00:00+07:00","price":25000,"open_hour":7},
+  {"id":"missing-fixture","name":"Quán thiếu tọa độ","source":"fixture","observed_at":"2026-11-10T08:00:00+07:00"}
+ ]
+}

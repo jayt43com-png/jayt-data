@@ -9,6 +9,10 @@ import {runPartnerOffersJob} from '../scripts/partner-offers-job.mjs';
 import {runPartnerSync} from '../scripts/partner-sync-job.mjs';
 import {join} from 'node:path';
 import {lintWorkflow} from '../scripts/lint-workflows.mjs';
+import {collectShopeeProducts} from '../scripts/shopee-product-job.mjs';
+import {collectTikTokShopProducts} from '../scripts/tiktokshop-feed-job.mjs';
+import {collectLazadaProducts} from '../scripts/lazada-feed-job.mjs';
+import {parseDealRow} from '../scripts/deal-feed-job.mjs';
 
 globalThis.fetch = () => { throw Error('REAL_NETWORK_FORBIDDEN'); };
 const fixture = await partnerMarketplaceSample();
@@ -32,11 +36,14 @@ test('five normalized feeds extract all eleven F&B chains, Golden Gate, books an
 });
 
 test('unrelated products and brand names in terms do not masquerade as vouchers or book combos', () => {
- for (const title of ['Ly giữ nhiệt Highlands', 'Cà phê Phê La đóng gói', 'Áo Starbucks', 'Sách Kim Đồng lẻ', 'Xe đồ chơi Vexere', 'Thẻ Agoda']) {
+ for (const title of ['Ly giữ nhiệt Highlands', 'Cà phê Phê La đóng gói', 'Áo Starbucks', 'Sách Kim Đồng lẻ', 'Combo đồ chơi Kim Đồng', 'Xe đồ chơi Vexere', 'Thẻ Agoda']) {
   assert.equal(partnerOfferIdentity({title}), null, title);
  }
  assert.equal(partnerOfferIdentity({title: 'E-voucher ăn uống', terms: 'GoGi Đà Nẵng'}), null);
  assert.equal(partnerOfferIdentity({title: 'E-voucher PHE LA'}).partner, 'phela');
+ assert.equal(partnerOfferIdentity({title: 'Combo thiếu nhi', publisher: 'NXB Kim Đồng', category: 'Sách'}).partner, 'kimdong');
+ assert.deepEqual(partnerOfferIdentity({title: 'Combo bộ sách thiếu nhi', brand: 'Nhà sách', publisher: 'NXB Kim Đồng'}),
+  {partner: 'kimdong', shelf: 'books'});
 });
 
 test('expired, future, missing locality, no tracking, wrong publisher and ambiguous routes are held', () => {
@@ -56,19 +63,141 @@ test('expired, future, missing locality, no tracking, wrong publisher and ambigu
  assert.ok(run([]).availability.every(row => row.reason === 'NO_VERIFIED_OFFER_IN_FEED'));
 });
 
+test('all source validity windows apply and the snapshot retains the earliest cutoff', () => {
+ const original = fixture.records[0];
+ const expired = new Date(now).toISOString(), future = new Date(now + 1).toISOString();
+ for (const field of ['expiresAt', 'provider_expires_at', 'provider_end_time', 'end_at', 'ends_at']) {
+  for (const value of [expired, 'invalid-date']) {
+   assert.equal(run([{...original, [field]: value}]).records.length, 0, field + ':' + value);
+  }
+ }
+ assert.equal(run([{...original, conservative_time_window: {stop_display_at: expired}}]).records.length, 0);
+ for (const patch of [
+  {not_before: future}, {provider_start_time: future},
+  {conservative_time_window: {not_before: future}},
+  {not_before: new Date(now - 1000).toISOString(), provider_start_time: future}
+ ]) assert.equal(run([{...original, ...patch}]).records.length, 0);
+ const cutoff = new Date(now + 60000).toISOString();
+ const records = [{...original, provider_end_time: cutoff}];
+ assert.equal(run(records).records[0].expires_at, cutoff);
+ const snapshot = buildSnapshot({fixtureOnly: true, feeds: {records}, links: fixture.links}, {now, allowFixtures: true});
+ const items = snapshot.shelves.find(shelf => shelf.id === 'danang-places').items;
+ assert.equal(items.length, 1);
+ assert.equal(items[0].expiresAt, cutoff);
+ assert.equal(buildSnapshot({fixtureOnly: true, feeds: {records}, links: fixture.links},
+  {now: Date.parse(cutoff), allowFixtures: true}).shelves.find(shelf => shelf.id === 'danang-places').items.length, 0);
+});
+
+const normalize = raw => {
+  const feed = {fixtureOnly: true, observed_at: raw.observed_at, data: [raw]};
+  if (raw.platform === 'shopee') return collectShopeeProducts(feed, {now}).records;
+  if (raw.platform === 'tiktokshop') return collectTikTokShopProducts(feed, {now}).records;
+  if (raw.platform === 'lazada') return collectLazadaProducts({lazaffiliate: feed}, {now}).records;
+  const {record} = parseDealRow(raw, raw.domain, [], now);
+  return record ? [{...record, id: raw.platform + '-' + raw.product_id, platform: raw.platform,
+   product_url: raw.product_url, aff_link: record.affiliate_url, fixtureOnly: true}] : [];
+};
+
+test('all five adapters retain source brand and publisher for generic voucher and book titles', () => {
+ for (const platform of ['shopee', 'tiktokshop', 'lazada', 'tiki', 'cellphones']) {
+  const raw = fixture.raw.find(row => row.platform === platform);
+  for (const patch of [
+   {name: 'E-voucher ăn uống', title: 'E-voucher ăn uống', brand: 'GoGi', expected: 'gogi'},
+   {name: 'Combo bộ sách thiếu nhi', title: 'Combo bộ sách thiếu nhi', brand: 'Nhà sách', publisher: 'NXB Kim Đồng', expected: 'kimdong'}
+  ]) {
+   const {expected, ...identity} = patch;
+   const result = run(normalize({...raw, ...identity}));
+   assert.equal(result.records.length, 1, platform + ':' + expected);
+   assert.equal(result.records[0].partner, expected);
+   assert.match(result.records[0].affiliateUrl, /^\/go\/snapshot-/);
+  }
+ }
+});
+
+test('all five adapters retain provider cutoffs and starts before the offer publication gate', () => {
+ for (const platform of ['shopee', 'tiktokshop', 'lazada', 'tiki', 'cellphones']) {
+  const raw = fixture.raw.find(row => row.platform === platform);
+  assert.equal(run(normalize(raw)).records.length, 1, platform);
+  for (const field of ['expires_at', 'expiresAt', 'provider_expires_at', 'provider_end_time', 'end_at', 'ends_at']) {
+   for (const value of [new Date(now).toISOString(), 'invalid-date', '']) {
+    assert.equal(run(normalize({...raw, [field]: value})).records.length, 0, platform + ':' + field + ':' + value);
+   }
+   const cutoff = new Date(now + 60000).toISOString();
+   assert.equal(run(normalize({...raw, [field]: cutoff})).records[0].expires_at, cutoff, platform + ':' + field);
+  }
+  for (const patch of [
+   {provider_start_time: new Date(now + 1).toISOString()},
+   {conservative_time_window: {not_before: new Date(now + 1).toISOString()}},
+   {conservative_time_window: {stop_display_at: new Date(now).toISOString()}}
+  ]) assert.equal(run(normalize({...raw, ...patch})).records.length, 0, platform + ':' + JSON.stringify(patch));
+ }
+});
+
+test('source exclusions and unconfirmed Da Nang applicability override city or nationwide mentions', () => {
+ const original = fixture.records[0];
+ for (const terms of [
+  'Toàn quốc, không áp dụng ở Đà Nẵng', 'Toàn quốc, ngoại trừ thành phố Đà Nẵng',
+  'Toàn quốc, loại trừ khu vực Đà Nẵng', 'Toàn quốc, trừ TP. Đà Nẵng',
+  'Chưa xác nhận áp dụng tại Đà Nẵng', 'Chưa hỗ trợ tại Đà Nẵng',
+  'Toàn quốc; Đà Nẵng: không áp dụng'
+ ]) {
+  const result = run([{...original, terms}]);
+  assert.equal(result.records.length, 0, terms);
+  assert.equal(result.held[0].reason, 'DANANG_APPLICABILITY_MISSING', terms);
+ }
+ for (const terms of ['Áp dụng tại Đà Nẵng', 'Áp dụng toàn quốc', 'Áp dụng tại thành phố Đà Nẵng']) {
+  assert.equal(run([{...original, terms}]).records.length, 1, terms);
+ }
+});
+
 test('snapshot projects approved offers into existing shelves; source and buy paths never expose external links', () => {
  const snapshot = buildSnapshot({fixtureOnly: true, feeds: {records: fixture.records}, links: fixture.links}, {now, allowFixtures: true});
  const items = snapshot.shelves.flatMap(shelf => shelf.items);
  for (const shelf of ['danang-places', 'danang-coffee', 'books', 'quick-picks']) {
   assert.ok(snapshot.shelves.find(row => row.id === shelf).items.length, shelf);
  }
+ // Keep all 75 offers: each platform has its own buying action and tracking link.
+ // Travel offers also need source identity and conditions before merging.
  const offerIds = new Set(items.filter(item => item.goPath).map(item => item.id));
  assert.equal(offerIds.size, 75);
+ for (const [id, count] of [['danang-places', 35], ['danang-coffee', 25], ['books', 5], ['quick-picks', 10]]) {
+  assert.equal(snapshot.shelves.find(shelf => shelf.id === id).items.length, count, id);
+ }
+ const expected = fixture.records;
+ assert.deepEqual(offerIds, new Set(expected.map(row => row.platform + ':' + row.id)));
  assert.ok(items.every(item => !item.goPath || item.source.goPath === item.goPath && /^\/go\/snapshot-/.test(item.goPath)));
  assert.ok(!JSON.stringify(snapshot).includes('go.isclix.com'));
  assert.ok(items.every(item => !JSON.stringify(item.source).includes('https://')));
  const noLinks = buildSnapshot({fixtureOnly: true, feeds: {records: fixture.records}}, {now, allowFixtures: true});
  assert.ok(noLinks.shelves.every(shelf => !shelf.items.length));
+});
+
+test('snapshot preserves Vexere tickets with equal titles/prices but distinct routes or conditions', () => {
+ const tickets = fixture.records.filter(row => /Vexere/.test(row.name));
+ const first = {...tickets[0], route: 'Đà Nẵng → Huế', terms: 'Điều kiện giả lập: thứ hai.'};
+ const records = [first,
+  {...tickets[1], route: 'Đà Nẵng → Hội An', terms: first.terms},
+  {...tickets[2], route: first.route, terms: 'Điều kiện giả lập: thứ ba.'},
+  {...tickets[3], route: first.route, terms: first.terms},
+  {...first, id: first.id + '-duplicate'}];
+ const snapshot = buildSnapshot({fixtureOnly: true, feeds: {records}, links: fixture.links}, {now, allowFixtures: true});
+ const items = snapshot.shelves.find(shelf => shelf.id === 'quick-picks').items;
+ assert.deepEqual(new Set(items.map(item => item.id)), new Set(records.slice(0, 4).map(row => row.platform + ':' + row.id)));
+ assert.ok(items.every(item => /^\/go\/snapshot-/.test(item.goPath) && item.source.goPath === item.goPath));
+ assert.equal(items.filter(item => item.terms === first.terms).length, 3);
+});
+
+test('snapshot keeps both tickets when only descriptions distinguish their routes or conditions', () => {
+ const source = fixture.records.find(row => /Vexere/.test(row.name));
+ const first = {...source, description: 'Tuyến giả lập: Đà Nẵng → Huế.'};
+ for (const description of ['Tuyến giả lập: Đà Nẵng → Hội An.', 'Điều kiện giả lập: chỉ đi thứ ba.']) {
+  const second = {...first, id: first.id + '-description', description};
+  const snapshot = buildSnapshot({fixtureOnly: true, feeds: {records: [first, second,
+   {...first, id: first.id + '-duplicate'}]}, links: fixture.links}, {now, allowFixtures: true});
+  const items = snapshot.shelves.find(shelf => shelf.id === 'quick-picks').items;
+  assert.deepEqual(items.map(item => item.id).sort(), [first, second].map(row => row.platform + ':' + row.id).sort());
+  assert.ok(items.every(item => /^\/go\/snapshot-/.test(item.goPath) && item.source.goPath === item.goPath));
+ }
 });
 
 test('BS-04 inventory contains exactly the 24 named brands and honest missing source/license fields', async () => {

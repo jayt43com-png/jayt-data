@@ -274,20 +274,26 @@ export async function runCouponJob(options, {fetchImpl = (...args) => globalThis
   for (const page of pages) for (const row of page.rows) if (!raw.has(String(row.id))) {
    raw.set(String(row.id), row); sources.set(String(row.id), page.evidence.endpoint);
   }
-  const guard = guardFeed(feed.records.map(r => ({...r, end_time: raw.get(r.id)?.end_time,
+  const checkGuard = () => guardFeed(feed.records.map(r => ({...r, end_time: raw.get(r.id)?.end_time,
    source_endpoint: sources.get(r.id), current_feed: true, is_next_day_coupon: false, provider_status: raw.get(r.id)?.status})), {now: now()});
+  let guard = checkGuard();
   if (guard.status === 'HELD') {
    const held = new Set(guard.held.map(row => row.index));
    feed.records = feed.records.filter((_row, index) => !held.has(index));
    feed.held.push(...guard.held);
    if (!feed.records.length) return {status: 'HELD', reason: 'AFFILIATE_AND_TRUTH_GUARD', guard, records: 0, writes: 0};
+   // Recheck survivors, retaining the original rejection reasons for diagnostics.
+   guard = {...checkGuard(), held: guard.held, removed: held.size};
+  }
+  if (options.execute) {
+   const gates = await beforePublish?.({records: feed.records, guard, total_rows: feed.total_rows});
+   if (gates?.acceptedRecords) feed.records = gates.acceptedRecords;
   }
   // The 48h display cutoff moves with collection time. Hash the provider's
   // own expiry instead; refresh the stored cutoff only after it has elapsed.
   delta = await openLocalDelta({jobName: 'coupon-shopee', scope: env.CLOUDFLARE_DATABASE_ID || '', records: feed.records, stateDir, dryRun: !options.execute, retainMissing: false,
    hashFor: record => contentHash({...record, expires_at: undefined, provider_end_time: raw.get(record.id)?.end_time, provider_end_date: raw.get(record.id)?.end_date})});
   if (!options.execute) return {status: 'DRY_RUN', total_rows: feed.total_rows, records: feed.records.length, held: feed.held.length, guard, duplicates: feed.duplicates.length, observed_at: feed.observed_at, writes: 0, changed_records: delta.changed.length};
-  await beforePublish?.({records: feed.records, guard, total_rows: feed.total_rows});
   const query = injectedQuery || d1Client(env, fetchImpl);
   // Comparing only to the single last run lets a creeping decline (each step
   // just under half of the one before it) pass every time; MAX of the last 7

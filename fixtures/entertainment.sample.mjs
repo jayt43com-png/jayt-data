@@ -9,7 +9,7 @@ export const showtimes = Object.keys(CINEMAS).map(cinema_id => ({cinema_id, movi
 export const fallback = [
  ...Object.keys(CINEMAS).map(cinema_id => ({id: `shortcut-${cinema_id}`, kind: 'cinema_shortcut', cinema_id,
   title: `Lối tắt mẫu ${cinema_id}`, destination_url: `https://${cinema_id}.example.invalid/TEST_ONLY`, ...evidence})),
- {id: 'cheap-day', kind: 'cheap_day', cinema_id: 'metiz', title: 'Ngày vé rẻ mẫu', days: [3], price_vnd: 50000,
+ {id: 'cheap-day', kind: 'cheap_day', cinema_id: 'metiz', title: 'Ngày vé rẻ mẫu', days: [3], price_vnd: 50000, // no-source-ok: synthetic offline price, never published.
   conditions: 'CHỈ KIỂM THỬ: vé mẫu 2D, không áp dụng thực tế', destination_url: 'https://metiz.example.invalid/TEST_ONLY', ...evidence},
  {id: 'hot-movie', kind: 'hot_movie', cinema_id: 'cgv', title: 'Phim hot mẫu', movie: 'Phim mẫu kiểm thử', age_rating: 'T16',
   selection_reason: 'Danh sách biên tập giả lập, không phải doanh thu', destination_url: 'https://cgv.example.invalid/TEST_ONLY', ...evidence}
