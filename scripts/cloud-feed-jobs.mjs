@@ -312,7 +312,11 @@ export async function runLive({env = process.env, fetchImpl = globalThis.fetch, 
    const retry = (cachedInput?.peakPriceRejections ?? []).map(row => lightRecords.find(record => skuKey(record) === skuKey(row))).filter(Boolean);
    // Reserve at most 20 retries while the shelf has enough SKUs; use spare slots otherwise.
    const retryCount = Math.min(retry.length, Math.max(20, 100 - head.length));
-   lightSkus = [...head.slice(0, 100 - retryCount), ...retry.slice(0, retryCount)];
+   // The head window favours the least recently checked SKUs among the first 100 on the shelf, so SKUs 81-100 are checked too when 20 slots go to retries.
+   const headCount = 100 - retryCount, checkedAt = cachedInput?.peakChecked ?? {};
+   const headWindow = head.slice(0, 100).map((row, rank) => ({row, rank, at: Date.parse(checkedAt[skuKey(row)]) || 0}))
+    .sort((a, b) => a.at - b.at || a.rank - b.rank).slice(0, headCount).sort((a, b) => a.rank - b.rank).map(item => item.row);
+   lightSkus = [...headWindow, ...retry.slice(0, retryCount)];
    light = await runPeakLight({skus: lightSkus, budgetMs: Math.max(1, transport.deadline - Date.now()),
     scanCoupons: async ({signal}) => {
      const lightFetch = scopedFetch(signal);
@@ -491,6 +495,8 @@ export async function runLive({env = process.env, fetchImpl = globalThis.fetch, 
    const confirmed = light.prices.filter(row => row && !row.reason && row.observed_at && row.price_vnd > 0);
    const previousRejections = (merged.peakPriceRejections ?? []).filter(row => !confirmed.some(value =>
     skuKey(value) === skuKey(row)));
+   merged.peakChecked = Object.fromEntries(Object.entries({...(cachedInput?.peakChecked ?? {}), ...Object.fromEntries(light.prices.flatMap((row, index) => row ? [[skuKey(lightSkus[index]), new Date().toISOString()]] : []))})
+    .sort((a, b) => Date.parse(b[1]) - Date.parse(a[1])).slice(0, 400));
    // Persist a round-robin queue, including failed probes, so 503s cannot starve later holds.
    const attempted = new Set(light.prices.flatMap((row, index) => row ? [skuKey(lightSkus[index])] : []));
    merged.peakPriceRejections = [...new Map([...previousRejections, ...rejections].map(row =>

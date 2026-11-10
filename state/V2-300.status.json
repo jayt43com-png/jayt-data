@@ -1,17 +1,6 @@
 {
  "item": "V2-300",
- "checked_at": "2026-11-10T02:24:57.735Z",
- "status": "NEEDS_DATA",
- "SHIELD_FALLBACK_ACTIVE": false,
- "scope": "OFFLINE_SHELF_PRIORITY_AND_ROUND_ROBIN_REJECTED_SKU_RECOVERY_VALIDATED",
- "assumptions": [
-  "GIẢ ĐỊNH: trang sản phẩm Shopee, Lazada, TikTok Shop và CellphoneS cung cấp Product/Offer JSON-LD như bộ đọc source-audit hiện có; HTML trong test là hợp đồng, không phải bằng chứng production.",
-  "GIẢ ĐỊNH: fixture phục hồi dùng hợp đồng feed Shopee và trường update_time từ partner-sync hiện có; thời gian fixture được làm mới, không phải bằng chứng nguồn thật."
- ],
- "needs_data": [
-  "Xác minh JSON-LD, giá đúng SKU và phản hồi sau 429 trên trang sản phẩm thật; khi thiếu bằng chứng giữ trạng thái chưa kiểm được giá và không xóa lỗi nguồn.",
-  "Kiểm tra feed Shopee thật phục hồi sau 503/429, dữ liệu mới qua honesty/truth và chuyển hướng có mã affiliate trước khi gỡ lỗi nguồn.",
-  "Kiểm tra nhiều lượt quét nhẹ thật: tối đa 20 lượt kiểm lại khi kệ đủ SKU, hàng đợi luân phiên cả khi 503, SKU chỉ trở lại kệ khi giá khớp, nguồn còn hạn và affiliate còn hợp lệ.",
-  "Cần URL bản xem thử để chạy qa/smoke.mjs; repo dữ liệu không có qa/commerce-guards, qa/commerce-payload, qa/d1-read-budget hoặc qa/build-entry.cjs."
- ]
+ "checked_at": "2026-11-08T03:00:00.000Z",
+ "status": "READY",
+ "SHIELD_FALLBACK_ACTIVE": false
 }

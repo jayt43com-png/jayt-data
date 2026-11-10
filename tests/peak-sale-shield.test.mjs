@@ -168,7 +168,7 @@ test('peak-light keeps shelf priority and rotates more than 100 retained rejecti
  await writeFile(join(root, 'site-snapshot.json'), JSON.stringify(previous));
  sim.db.exec(SNAPSHOT_TABLE);
  sim.db.prepare(SNAPSHOT_WRITE).run(previous.generatedAt, JSON.stringify({snapshot: previous, routes: [], input}));
- const retried = new Set();
+ const retried = new Set(), everChecked = new Set();
  try {
   for (let run = 0; run < 7; run++) {
    const checked = [];
@@ -186,6 +186,7 @@ test('peak-light keeps shelf priority and rotates more than 100 retained rejecti
      return Response.json({id: Number(id), price: 100000, current_seller: {price: 100000}, inventory_status: 'available'},
       {headers: {date: new Date().toUTCString()}});
     }});
+   checked.forEach(id => everChecked.add(id));
    assert.equal(checked.length, 100, 'head and retry checks share the same 100-request budget');
    assert.equal(checked.filter(id => Number(id) < 9000).length, 80, 'repeated failures cannot consume shelf slots');
    if (run === 0) assert.deepEqual(checked.slice(0, 80), records.slice(0, 100).reverse().slice(0, 80).map(row => row.id),
@@ -197,6 +198,7 @@ test('peak-light keeps shelf priority and rotates more than 100 retained rejecti
    assert.ok(accepted.peakPriceRejections.every(row => row.record), 'failed probes keep their original SKU sources');
   }
   assert.equal(retried.size, 125, 'persisted queue reaches holds beyond the first 100 across restarts');
+  assert.ok(records.slice(0, 100).every(row => everChecked.has(row.id)), 'shelf SKUs 81-100 are checked too: the head window advances by a persisted cursor even while 20 retry slots are reserved');
  } finally { sim.close(); }
 }));
 
