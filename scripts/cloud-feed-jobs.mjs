@@ -20,6 +20,8 @@ import {entertainmentAction} from '../lib/entertainment-links.mjs';
 import {geminiRewrite, prepareCopyVariants} from './copy-engine.mjs';
 import {fetchSaleSources} from './sale-source-job.mjs';
 import {readCouponVotes} from '../lib/coupon-votes.mjs';
+import {readCommunity} from '../lib/community.mjs';
+import communityThreshold from '../config/community-threshold.json' with {type: 'json'};
 import {sourceTime} from '../lib/data-window.mjs';
 import {readShield, validGolden, peakLightEnabled, peakTransport, runPeakLight, peakFailures, peakFailedSources} from '../lib/peak-sale-shield.mjs';
 import {collectTikiDealPrice} from '../src/tiki.js';
@@ -467,6 +469,10 @@ export async function runLive({env = process.env, fetchImpl = globalThis.fetch, 
   merged.traffic = await optional('state/out/traffic-snapshot.json');
   const catalog = selectorInput(merged.catalog);
   const now = Date.now();
+  // Null keeps publication independent of an unapproved community source.
+  delete merged.communityCounts;
+  if (Number.isSafeInteger(communityThreshold.copies_24h) && communityThreshold.copies_24h > 0)
+   merged.communityCounts = await readCommunity(query, {now});
   const history = [...catalog.priceObservations, ...await readFeedPriceHistory({now, minimumDays: 0, records: catalog.records})];
   merged.catalog = {...catalog, priceObservations: catalog.records.flatMap(record =>
    priceObservationsFor(record, {now, priceObservations: history}).filter(point => sourceTime(point.observed_at) >= now - 30 * 86400000))};

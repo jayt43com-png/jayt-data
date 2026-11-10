@@ -31,6 +31,8 @@ import {runPartnerOffersJob} from './partner-offers-job.mjs';
 import {filterPartnerOffers, partnerOfferIdentity} from '../lib/partner-offer-filter.mjs';
 import {readShield, shieldInput, antiDropMerge, captureGolden, shieldStatus} from '../lib/peak-sale-shield.mjs';
 import {prepareSwipeItems, packageSwipeDecks} from '../lib/swipe-deck-packager.mjs';
+import {communityForSnapshot} from '../lib/community.mjs';
+import communityThreshold from '../config/community-threshold.json' with {type: 'json'};
 import {selectUnder50k, under50Ids, writeUnder50Report} from '../lib/under50k.mjs';
 import {cinemaFields, orderCinemaFilms} from '../lib/cinema-films.mjs';
 
@@ -72,7 +74,7 @@ export function buildResolverBundle(input, optimized, {now, fixtureOnly = false}
   issuedLinks: [...(input.deeplinks?.issuedLinks ?? input.resolverConfig?.issuedLinks ?? input.issuedLinks ?? []), ...issued]};
 }
 
-export function buildSnapshot(input = {}, {now = Date.now(), allowFixtures = false, under50Diagnostics} = {}) {
+export function buildSnapshot(input = {}, {now = Date.now(), allowFixtures = false, communityMinimum = communityThreshold.copies_24h, under50Diagnostics} = {}) {
  if (!Number.isFinite(now)) throw Error('SNAPSHOT_CLOCK_INVALID');
  const shieldState = input.peakShield;
  input = gateSafetyInput(input, {now, brandPriceReferences: input.brandPriceReferences ?? []}).input;
@@ -239,6 +241,8 @@ export function buildSnapshot(input = {}, {now = Date.now(), allowFixtures = fal
  const snapshot = {schema: 'site-snapshot-v1', generatedAt: new Date(now).toISOString(), fixtureOnly, resolverEnabled: true, shelves,
   under50k: under50Ids(under50Candidates, shelves),
   rolling14DayJourney: input.saleCalendar?.studio.rolling14DayJourney ?? rollingJourney([], {now})};
+ const community = communityForSnapshot(snapshot, input.communityCounts, communityMinimum, {now});
+ if (community) snapshot.community = community;
  snapshot.assistantCombos = generateAssistant({...input, links, coupons: rows(feeds.coupons),
   products: input.catalog ? selectorInput(input.catalog).records.filter(row => shelf('deals').items.some(item => item.id === platformKey(row) + ':' + row.id)) : []}, {now, fixtureOnly});
  snapshot.bestCouponByBasket = publicBasketTable(optimized, shelves);
@@ -249,7 +253,7 @@ export function buildSnapshot(input = {}, {now = Date.now(), allowFixtures = fal
  snapshot.copy = generateCopy(input, {snapshot, coupons: rows(feeds.coupons), now});
  prepareSwipeItems(snapshot, {sources: productSources, coupons: rows(feeds.coupons), now});
  snapshot.swipeDecks = packageSwipeDecks(snapshot, {links, now});
- const gate = validateSnapshot(snapshot, schema, {now, links, allowFixtures});
+ const gate = validateSnapshot(snapshot, schema, {now, links, allowFixtures, communityMinimum});
  if (gate.status !== 'PASS') throw Error('SNAPSHOT_GATE_FAILED:' + gate.errors.join(','));
  return snapshot;
 }
