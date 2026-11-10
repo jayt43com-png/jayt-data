@@ -39,6 +39,7 @@ export function buildDashboardData({status, snapshot, ranking, report, traffic, 
  const measured = currentTraffic(traffic, now);
  const jobs = Object.entries(status?.jobs ?? {}).map(([job, value]) => ({job: text(job, 40), status: text(value?.status, 30),
   failures: num(value?.consecutiveFailures)}));
+ if (status?.shield?.flag === 'SHIELD_FALLBACK_ACTIVE') jobs.push({job: 'peak-sale-shield', status: 'SHIELD_FALLBACK_ACTIVE', failures: 0});
  const shelves = (snapshot?.shelves ?? []).map(shelf => ({id: text(shelf.id, 40), title: text(shelf.title, 60), status: text(shelf.status, 10),
   count: Array.isArray(shelf.items) ? shelf.items.length : 0}));
  const byPlatform = {};
