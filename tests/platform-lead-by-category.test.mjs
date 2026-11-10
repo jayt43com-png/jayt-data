@@ -67,6 +67,41 @@ test('biên tải: nhiều listing trùng và toàn bộ lỗi hoặc mảng r�
  assert.deepEqual(build(rows.map(row => ({...row, source: ''}))), {});
  assert.deepEqual(build([]), {});
 });
+
+test('quan sát trùng: cùng giờ cùng giá -> giữ đúng 5 cặp và trung vị', () => {
+ const rows = categoryRows('sách', 5);
+ assert.deepEqual(build([...rows, ...structuredClone(rows)])['sách'],
+  {platform: 'tiki', median_gap_vnd: 5000, pairs: 5, as_of: new Date(now).toISOString()});
+});
+
+test('quan sát trùng: cùng giờ khác giá -> loại món mâu thuẫn trong cả hai thứ tự', () => {
+ const rows = categoryRows('sách', 5), row = rows.find(row => row.platform === 'tiki');
+ const conflict = {...row, salePrice: row.salePrice - 1};
+ assert.deepEqual(build([...rows, conflict]), {});
+ assert.deepEqual(build([conflict, ...rows]), {});
+});
+
+test('quan sát trùng: thiếu giờ không xác định được bản mới -> không hồi sinh giá trong cả hai thứ tự', () => {
+ const rows = categoryRows('sách', 5), row = rows.find(row => row.platform === 'tiki');
+ const invalid = {...row}; delete invalid.observed_at;
+ assert.deepEqual(build([...rows, invalid]), {});
+ assert.deepEqual(build([invalid, ...rows]), {});
+});
+
+test('quan sát trùng: bản mới hơn giải quyết xung đột cũ -> giữ đúng 5 cặp', () => {
+ const rows = categoryRows('sách', 5), row = rows.find(row => row.platform === 'tiki');
+ const conflict = {...row, salePrice: row.salePrice - 1};
+ const newer = {...row, observed_at: new Date(now + 1).toISOString()};
+ assert.deepEqual(build([...rows, conflict, newer], now + 1)['sách'], build(rows)['sách']);
+ assert.deepEqual(build([newer, conflict, ...rows], now + 1)['sách'], build(rows)['sách']);
+});
+
+test('quan sát trùng: 200 bản mâu thuẫn cùng giờ -> không tăng cặp hay phụ thuộc thứ tự', () => {
+ const rows = categoryRows('sách', 5);
+ const conflicts = Array.from({length: 200}, (_, i) => ({...rows.find(row => row.platform === 'tiki'), salePrice: 90000 + i}));
+ assert.deepEqual(build([...rows, ...conflicts]), {});
+ assert.deepEqual(build([...conflicts.reverse(), ...rows]), {});
+});
 test('hòa giá: mọi sàn bằng nhau -> ẩn vì không có tiết kiệm', () => {
  assert.deepEqual(build(categoryRows('sách', 5).map(row => ({...row, salePrice: 100000}))), {});
 });
@@ -99,6 +134,16 @@ test('thử làm hỏng ngưỡng: cho 4 cặp qua -> phép kiểm bắt lỗi',
   .replace(/from '(\.\/[^']+)'/g, (_, path) => `from '${new URL(path, file).href}'`);
  const mutant = await import('data:text/javascript;base64,' + Buffer.from(source).toString('base64'));
  assert.throws(() => assert.deepEqual(mutant.platformLeadByCategory(categoryRows('phụ kiện', 4),
+  {now, allowFixtures: true}), {}), assert.AssertionError);
+});
+
+test('thử làm hỏng quan sát trùng: bỏ chặn giá mâu thuẫn -> phép kiểm bắt lỗi', async () => {
+ const file = new URL('../lib/platform-lead-by-category.mjs', import.meta.url);
+ const source = (await readFile(file, 'utf8')).replace('&& !entry.conflict', '&& true')
+  .replace(/from '(\.\/[^']+)'/g, (_, path) => `from '${new URL(path, file).href}'`);
+ const mutant = await import('data:text/javascript;base64,' + Buffer.from(source).toString('base64'));
+ const rows = categoryRows('sách', 5), row = rows.find(row => row.platform === 'tiki');
+ assert.throws(() => assert.deepEqual(mutant.platformLeadByCategory([...rows, {...row, salePrice: 90000}],
   {now, allowFixtures: true}), {}), assert.AssertionError);
 });
 test('schema: thiếu trường, 4 cặp, giá âm, sàn lạ hoặc ngày giả -> bắt lỗi', () => {
