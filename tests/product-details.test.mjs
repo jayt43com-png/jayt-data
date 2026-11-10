@@ -77,6 +77,34 @@ test('platform_prices: biên 72 giờ, hết hạn và khác model -> không gh�
  assert.equal(row.platform_prices.some(row => row.platform === 'tiki'), false);
  assert.equal(row.platform_prices.some(row => row.platform === 'cellphones'), false);
 });
+test('platform_prices: tuổi và hạn nguồn độc lập -> nhận đúng biên 72 giờ', async () => {
+ for (const [age, remaining, accepted] of [
+  [72 * 3600000 - 1, 3600000, true],
+  [72 * 3600000, 1, true],
+  [72 * 3600000 + 1, 3600000, false],
+  [72 * 3600000, 0, false],
+  [72 * 3600000 - 1, -1, false]
+ ]) {
+  const input = await detailSample(), snapshot = build(input);
+  input.catalog.records = input.catalog.records.filter(row => row.platform !== 'tiki' || row.id.endsWith('-0'));
+  const raw = input.catalog.records.find(row => row.platform === 'tiki');
+  raw.observed_at = new Date(now - age).toISOString();
+  raw.expires_at = new Date(now + remaining).toISOString();
+  const projected = {...snapshot, productDetails: project(input, snapshot)};
+  const comparison = detail(projected).platform_prices.find(row => row.platform === 'tiki');
+  assert.equal(Boolean(comparison), accepted, 'age=' + age + ', remaining=' + remaining);
+  assert.deepEqual(productDetailErrors(projected, {links: input.links, now}), []);
+  const retained = {productDetails: currentProductDetails(projected, {links: input.links, now})};
+  assert.equal(detail(retained).platform_prices.some(row => row.platform === 'tiki'), accepted);
+  if (accepted) {
+   assert.equal(comparison.price_vnd, raw.observedPrice);
+   assert.equal(comparison.expiresAt, raw.expires_at);
+   const later = {productDetails: currentProductDetails(projected, {links: input.links, now: now + 2})};
+   assert.equal(detail(later).platform_prices.some(row => row.platform === 'tiki'), false);
+  }
+ }
+});
+
 test('platform_prices: tất cả giá lỗi và nhiều trùng sàn -> đầu ra rỗng hoặc một giá mỗi sàn', async () => {
  const input = await detailSample(), snapshot = build(input);
  const row = detail({productDetails: project(input, snapshot)});
