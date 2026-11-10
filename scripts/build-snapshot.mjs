@@ -16,7 +16,7 @@ import {inventoryRecords} from '../lib/books-inventory.mjs';
 import {validateSaleHonesty, refreshSaleCalendar, rollingJourney} from '../lib/sale-calendar.mjs';
 import {evidenceValid} from '../lib/recurring-events.mjs';
 import {entertainmentAction} from '../lib/entertainment-links.mjs';
-import {SHELVES, safeImage, validateSnapshot, snapshotRegistry} from '../lib/site-snapshot.mjs';
+import {SHELVES, safeImage, validateSnapshot, snapshotRegistry, expiringIds} from '../lib/site-snapshot.mjs';
 import schema from '../config/site-snapshot-v1.schema.json' with {type: 'json'};
 import {SNAPSHOT_TABLE, SNAPSHOT_WRITE} from '../lib/snapshot-store.mjs';
 import {generateCopy, prepareCopyVariants} from './copy-engine.mjs';
@@ -156,7 +156,10 @@ export function buildSnapshot(input = {}, {now = Date.now(), allowFixtures = fal
   if (marked(row) && !allowFixtures || row.historical || row.stock === 0 || row.in_stock === false ||
    row.status && !['AVAILABLE', 'PUBLISHED', 'READY_OFFLINE', 'verified'].includes(row.status)) return;
   const observed = time(checkedAt ?? row.observed_at ?? row.observedAt ?? row.verified_at);
-  const expiry = Math.min(observed + 72 * HOUR, time(expiresAt ?? row.expires_at ?? row.expiresAt ?? row.stop_display_at ?? row.conservative_time_window?.stop_display_at),
+  const refreshBy = Math.min(observed + 72 * HOUR, row.refresh_by == null ? Infinity : time(row.refresh_by));
+  const realExpiry = time(row.expires_at);
+  const displayExpiry = expiresAt ?? row.expires_at ?? row.expiresAt ?? row.stop_display_at ?? row.conservative_time_window?.stop_display_at;
+  const expiry = Math.min(refreshBy, displayExpiry == null ? Infinity : time(displayExpiry),
    row.ends_at || row.end_at ? time(row.ends_at ?? row.end_at) : Infinity);
   const title = text(row.title ?? row.name ?? row.movie), why = text(reason ?? row.selection_reason ?? row.reason ?? row.terms);
   const sourceUrl = destination(row);
@@ -183,7 +186,9 @@ export function buildSnapshot(input = {}, {now = Date.now(), allowFixtures = fal
   if (photo) mediaImages.set(itemId, photo);
   target.items.push({id: itemId, rank: target.items.length + 1, title, platform: text(row.platform ?? row.merchant ?? row.partner) ?? 'local',
    image: registryValid && safeImage(image) ? image : null, source: {label: sourceLabel, checkedAt: new Date(observed).toISOString(), goPath},
-   expiresAt: new Date(expiry).toISOString(), reason: why, status: goPath ? 'AVAILABLE' : 'NEEDS_AFFILIATE',
+   expiresAt: new Date(expiry).toISOString(), refresh_by: new Date(refreshBy).toISOString(),
+   ...(Number.isFinite(realExpiry) ? {expires_at: new Date(realExpiry).toISOString()} : {}),
+   reason: why, status: goPath ? 'AVAILABLE' : 'NEEDS_AFFILIATE',
    statusReason: goPath ? 'AFFILIATE_CAPTURE_VERIFIED' : 'Chưa có link affiliate được xác minh', goPath,
    priceVnd: Number.isSafeInteger(price) && price > 0 ? price : null, terms: text(row.terms ?? row.description), code: text(row.code ?? row.coupon_code),
    ...(productShelf ? snapshotRatingFields(row, goPath, {now}) : {}),
@@ -337,6 +342,7 @@ export function buildSnapshot(input = {}, {now = Date.now(), allowFixtures = fal
  if (under50Diagnostics) under50Diagnostics.candidateIds = under50Ids(under50Candidates, shelves, 0);
  const snapshot = {schema: 'site-snapshot-v1', generatedAt: new Date(now).toISOString(), fixtureOnly, resolverEnabled: true, shelves,
   under50k: under50Ids(under50Candidates, shelves),
+  expiring: expiringIds(shelves, {now}),
   rolling14DayJourney: input.saleCalendar?.studio.rolling14DayJourney ?? rollingJourney([], {now}),
   week_timeline: buildWeekTimeline(input, {now, allowFixtures})};
  const community = communityForSnapshot(snapshot, input.communityCounts, communityMinimum, {now});

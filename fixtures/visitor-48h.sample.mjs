@@ -46,13 +46,22 @@ export function visitor48hSample() {
  return {
   fixtureOnly: true,
   generatedAt: '2026-11-10T00:00:00.000Z',
+<<<<<<< HEAD
   // no-source-ok: synthetic Visitor 48h shelf envelopes for offline regression, never published.
   shelves: [
+=======
+   // no-source-ok: synthetic itinerary fixture, never a production observation.
+   shelves: [
+>>>>>>> main
    {
     id: 'danang-places',
     title: 'Địa điểm Đà Nẵng',
     status: 'READY',
+<<<<<<< HEAD
     // no-source-ok: synthetic venue prices and coordinates exercise the offline itinerary.
+=======
+    // no-source-ok: synthetic itinerary examples with deliberately varied prices and coordinates.
+>>>>>>> main
     items: [
      // Day 1 - Sáng
      {
@@ -177,7 +186,11 @@ export function visitor48hSample() {
     id: 'danang-coffee',
     title: 'Cà phê',
     status: 'READY',
+<<<<<<< HEAD
     // no-source-ok: synthetic cafe prices and coordinates exercise the offline itinerary.
+=======
+    // no-source-ok: synthetic itinerary examples with deliberately varied prices and coordinates.
+>>>>>>> main
     items: [
      // Day 1 - Sáng cafe
      {

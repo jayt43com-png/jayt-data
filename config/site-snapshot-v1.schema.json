@@ -11,6 +11,7 @@
   "resolverEnabled": {"type": "boolean"},
   "community": {"type": "object", "additionalProperties": {"type": "object", "additionalProperties": false, "required": ["copies_24h", "as_of"], "properties": {"copies_24h": {"type": "integer", "minimum": 1}, "as_of": {"type": "string", "format": "date-time"}}}},
   "under50k": {"type": "array", "items": {"$ref": "#/$defs/text"}},
+  "expiring": {"type": "array", "maxItems": 12, "items": {"$ref": "#/$defs/text"}},
   "assistantCombos": {"type": "object"},
   "swipeDecks": {"$ref": "#/$defs/swipeDecks"},
   "copy": {"$ref": "#/$defs/copy"},
@@ -105,13 +106,34 @@
   },
   "basketCoupon": {"type":"object","additionalProperties":false,"required":["couponId","discount_vnd","backupCoupons","paymentPromo","reason"],"properties":{"couponId":{"$ref":"#/$defs/nullableText"},"discount_vnd":{"type":"number","minimum":0},"backupCoupons":{"type":"array","items":{"type":"object","additionalProperties":false,"required":["couponId","discount_vnd"],"properties":{"couponId":{"$ref":"#/$defs/text"},"discount_vnd":{"type":"number","minimum":1}}}},"paymentPromo":{"anyOf":[{"type":"null"},{"type":"object","additionalProperties":false,"required":["couponId","discount_vnd","method"],"properties":{"couponId":{"$ref":"#/$defs/text"},"discount_vnd":{"type":"number","minimum":1},"method":{"type":"string","enum":["VNPAY","MoMo","ZaloPay","MOMO","ZALOPAY"]}}}]},"reason":{"$ref":"#/$defs/text"}}},
   "copy": {
-   "type": "object", "additionalProperties": false, "required": ["tips", "blockLeads", "generatedAt"],
+   "type": "object", "additionalProperties": false, "required": ["tips", "blockLeads", "generatedAt", "hero", "leads", "cards", "states", "buttons", "tones"],
    "properties": {
     "generatedAt": {"type": "string", "format": "date-time"},
     "tips": {"type": "array", "items": {"$ref": "#/$defs/copyEntry"}},
-    "blockLeads": {"type": "object"}
+    "blockLeads": {"type": "object"},
+    "hero": {"$ref": "#/$defs/text"},
+    "leads": {"type": "object", "additionalProperties": {"$ref": "#/$defs/text"}},
+    "cards": {"type": "object", "additionalProperties": {"$ref": "#/$defs/copyCard"}},
+    "states": {"type": "object", "additionalProperties": {"$ref": "#/$defs/copyState"}},
+    "buttons": {"$ref": "#/$defs/copyButtons"},
+    "tones": {"type": "object", "additionalProperties": false, "required": ["neutral", "warm", "concise"], "properties": {
+     "neutral": {"$ref": "#/$defs/copyTone"}, "warm": {"$ref": "#/$defs/copyTone"}, "concise": {"$ref": "#/$defs/copyTone"}
+    }}
    }
   },
+  "copyCard": {"type": "object", "additionalProperties": false, "required": ["evidence", "reason"], "properties": {
+   "evidence": {"$ref": "#/$defs/text"}, "reason": {"$ref": "#/$defs/text"}
+  }},
+  "copyState": {"type": "object", "additionalProperties": false, "required": ["empty", "error"], "properties": {
+   "empty": {"$ref": "#/$defs/text"}, "error": {"$ref": "#/$defs/text"}
+  }},
+  "copyButtons": {"type": "object", "additionalProperties": false, "required": ["open", "save", "copy", "retry", "conditions"], "properties": {
+   "open": {"$ref": "#/$defs/text"}, "save": {"$ref": "#/$defs/text"}, "copy": {"$ref": "#/$defs/text"},
+   "retry": {"$ref": "#/$defs/text"}, "conditions": {"$ref": "#/$defs/text"}
+  }},
+  "copyTone": {"type": "object", "additionalProperties": false, "required": ["common"], "properties": {
+   "common": {"const": true}
+  }},
   "copyEntry": {
    "type": "object", "additionalProperties": false,
    "required": ["id", "template", "variant", "values", "text", "sources", "checkedAt", "expiresAt"],
@@ -173,6 +195,7 @@
     "media": {"$ref": "#/$defs/media"},
     "image": {"anyOf": [{"type": "null"}, {"type": "string", "pattern": "^(?:/(?!/)[A-Za-z0-9_./-]+|https://[^\\s<>\"'\\\\]+)$"}]},
     "source": {"$ref": "#/$defs/source"}, "expiresAt": {"type": "string", "format": "date-time"},
+    "expires_at": {"type": "string", "format": "date-time"}, "refresh_by": {"type": "string", "format": "date-time"},
     "reason": {"$ref": "#/$defs/text"}, "status": {"enum": ["AVAILABLE", "NEEDS_AFFILIATE"]},
     "statusReason": {"$ref": "#/$defs/text"}, "goPath": {"$ref": "#/$defs/goPath"},
     "priceVnd": {"anyOf": [{"type": "null"}, {"type": "number", "minimum": 1}]},
