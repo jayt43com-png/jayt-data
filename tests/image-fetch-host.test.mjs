@@ -203,3 +203,50 @@ test('scheduled writer: duplicate-only items persist rejection metadata instead 
   assert.ok(registry.rejections.every(record => !registry.images.some(image => image.itemId === record.itemId)));
  } finally { await rm(directory, {recursive: true, force: true}); }
 });
+
+for (const [label, shelf, kind, merchant, patch, rejected] of [
+ ['quick deal', 'quick-picks', 'deal', false, {}, true],
+ ['quick book via merchant', 'quick-picks', 'book', true, {}, true],
+ ['book via merchant', 'books', 'book', true, {}, true],
+ ['different SKU', 'quick-picks', 'deal', true, {itemId: 'another-sku'}, false],
+ ['different platform', 'quick-picks', 'deal', true, {platform: 'tiki'}, false],
+ ['different kind', 'quick-picks', 'deal', true, {kind: 'event'}, false],
+ ['no rejection evidence', 'quick-picks', 'deal', true, {media: {rejected: []}}, false],
+ ['normalized merchant', 'quick-picks', 'book', ' Shopee ', {}, true]
+]) test('snapshot rejection: ' + label + ' -> only matching product loses its image', async () => {
+ const input = scheduledInput([fixture.bad[0]], snapshotNow);
+ input.items[0].kind = kind;
+ const result = await harvestImages(input, scheduledOptions(snapshotNow));
+ assert.equal(result.gate.status, 'PASS');
+ const sample = await snapshotSample();
+ const row = shelf === 'books' ? sample.books.records[0] : sample.quickPicks.records[0];
+ row.id = input.items[0].id;
+ row.platform = shelf === 'books' ? 'tiki' : 'shopee';
+ result.registry.rejections[0].platform = row.platform;
+ if (merchant) { row.merchant = typeof merchant === 'string' ? merchant : row.platform; delete row.platform; }
+ row.image_url = image(fixture.bad[0]).url;
+ const find = snapshot => snapshot.shelves.find(entry => entry.id === shelf).items.find(item => item.id.endsWith(':' + row.id));
+ const baseline = find(buildSnapshot(sample, {now: snapshotNow, allowFixtures: true}));
+ assert.ok(baseline);
+ assert.equal(baseline.image, row.image_url);
+ Object.assign(result.registry.rejections[0], patch);
+ const item = find(buildSnapshot({...sample, imageHarvest: input, imageRegistry: result.registry}, {now: snapshotNow, allowFixtures: true}));
+ assert.ok(item);
+ assert.equal(item.image, rejected ? null : row.image_url);
+ assert.equal(item.goPath, baseline.goPath);
+ assert.equal(item.statusReason, baseline.statusReason);
+});
+
+for (const kind of ['deal', 'book']) test('snapshot quality: good ' + kind + ' -> quick pick retains selected image', async () => {
+ const input = scheduledInput([fixture.bad[0], fixture.good], snapshotNow);
+ input.items[0].kind = kind;
+ const result = await harvestImages(input, scheduledOptions(snapshotNow));
+ assert.equal(result.gate.status, 'PASS');
+ const sample = await snapshotSample(), row = sample.quickPicks.records[0];
+ row.id = input.items[0].id; row.platform = 'shopee';
+ row.image_url = image(fixture.bad[0]).url;
+ const snapshot = buildSnapshot({...sample, imageHarvest: input, imageRegistry: result.registry}, {now: snapshotNow, allowFixtures: true});
+ const item = snapshot.shelves.find(entry => entry.id === 'quick-picks').items.find(item => item.id === 'shopee:' + row.id);
+ assert.ok(item);
+ assert.equal(item.image, image(fixture.good).url);
+});
