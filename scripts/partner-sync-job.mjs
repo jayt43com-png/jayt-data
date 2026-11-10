@@ -113,7 +113,9 @@ export async function runPartnerSync({root = '.', env = process.env, fetchImpl =
   safe(guardFeed(result.records, {now}).status === 'AVAILABLE', 'PARTNER_TRUTH_GATE_HELD');
   safe(fixtureOnly || !result.records.some(row => row.fixtureOnly), 'PARTNER_FIXTURE_FORBIDDEN');
   const records = result.records.map(row => ({...row, observed_at: row.observed_at ?? row.observedAt, expires_at: row.expires_at ?? (partnerOfferIdentity(row) ? null : new Date(Date.parse(row.observedAt ?? row.observed_at) + 72 * 3600000).toISOString())}));
-  const gates = fixtureOnly ? {snapshotLinks: [], fixtureOnly: true} : await publicationGate({records, guard: {status: 'AVAILABLE'}, total_rows: records.length}, {http: redirectHttp(fetchImpl), now});
+  // Partner sources can contain a single offer; retain their existing whole-source rollback.
+  const gates = fixtureOnly ? {snapshotLinks: [], fixtureOnly: true} : await publicationGate({records, guard: {status: 'AVAILABLE'}, total_rows: records.length}, {http: redirectHttp(fetchImpl), now, minimumRecords: 1});
+  safe(fixtureOnly || gates.acceptedRecords.length === records.length, 'PARTNER_REDIRECT_HELD');
   safe(!previous?.sources?.[key]?.records?.length || records.length * 2 >= previous.sources[key].records.length, 'PARTNER_ROWS_BELOW_HALF');
   accepted[key] = {records, links: gates.snapshotLinks, checked_at: new Date(now).toISOString(), fixtureOnly};
   return {records: records.length, publication: fixtureOnly ? 'HELD_FIXTURE' : 'SNAPSHOT_INPUT_ONLY'};

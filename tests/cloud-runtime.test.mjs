@@ -2,7 +2,9 @@ import assert from 'node:assert/strict';
 import {test} from 'node:test';
 import {mkdtemp, readFile, writeFile, mkdir, rm} from 'node:fs/promises';
 import {join} from 'node:path';
-import {CLOUD_JOBS, runCloudJobs, recordCloudFailure, publicationGate} from '../scripts/cloud-feed-jobs.mjs';
+import {CLOUD_JOBS, runCloudJobs, recordCloudFailure, publicationGate as strictPublicationGate} from '../scripts/cloud-feed-jobs.mjs';
+// Existing small writer fixtures isolate their own baseline rules from the cloud feed floor.
+const publicationGate = (feed, options) => strictPublicationGate(feed, {minimumRecords: 1, wait: async () => {}, ...options});
 import {runDealJob, verifyTikiDeals} from '../scripts/deal-feed-job.mjs';
 import {dealRows, observedAt, publisherId} from './fixtures/local-delta-sync.mjs';
 
@@ -18,6 +20,19 @@ for (const name of ['runCloudJobs', 'recordCloudFailure']) test(`nối runtime: 
 });
 
 globalThis.fetch = () => { throw Error('REAL_NETWORK_FORBIDDEN'); };
+test('nối runLive: workflow -> CLI -> nơi gọi ngoài tệp định nghĩa', async () => {
+ const entry = await readFile(new URL('../scripts/cloud-feed-jobs.mjs', import.meta.url), 'utf8');
+ const command = await readFile(new URL('../scripts/cloud-feed-live-command.mjs', import.meta.url), 'utf8');
+ const workflow = await readFile(new URL('../.github/workflows/feed-jobs.yml', import.meta.url), 'utf8');
+ assert.ok(workflow.includes('node scripts/cloud-feed-jobs.mjs --live'));
+ assert.ok(entry.includes("await import('./cloud-feed-live-command.mjs')"));
+ assert.ok(entry.includes("await runLiveCommand({peakLight: process.argv.includes('--peak-light'), local: process.argv.includes('--local')})"));
+ assert.ok(command.includes("import {runLive} from './cloud-feed-jobs.mjs'"));
+ assert.ok(command.includes('await runLive(options)'));
+ assert.ok(!command.includes('function runLive('));
+ const {runLiveCommand} = await import('../scripts/cloud-feed-live-command.mjs');
+ await assert.rejects(runLiveCommand({env: {}}), /CLOUD_SECRET_MISSING/);
+});
 const now = Date.parse(observedAt) + 3600000;
 async function workspace(run) {
  const root = await mkdtemp(new URL('../.tmp-runtime-', import.meta.url));

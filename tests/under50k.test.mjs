@@ -125,7 +125,8 @@ const publicOptions = feed => ({now, publicationGate, links: feed.records.map(ro
 test('price-job: feed có bằng chứng và affiliate -> catalog rồi under50k đủ 12 món', async () => {
  const cloud = await readFile(new URL('../scripts/cloud-feed-jobs.mjs', import.meta.url), 'utf8');
  assert.match(cloud, /import \{[^}]*priceFeedSnapshotBatch[^}]*\} from '\.\/price-feed-job\.mjs'/);
- assert.match(cloud, /staged\[job\] = await priceFeedSnapshotBatch\(feed, \{[^\n]*publicationGate\}\)/);
+ // The cloud caller wraps the gate so singleton promotions share the redirect cache.
+ assert.match(cloud, /staged\[job\] = await priceFeedSnapshotBatch\(feed, \{[^;]*publicationGate: \(input, options\) => publicationGate\(input,/);
  const feed = await priceFeed(), batch = await priceFeedSnapshotBatch(feed, publicOptions(feed));
  assert.equal(batch.records.length, feed.records.length);
  assert.equal(batch.links.length, batch.records.length);
