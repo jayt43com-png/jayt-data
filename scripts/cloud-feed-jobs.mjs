@@ -16,6 +16,7 @@ import {traceAffiliate} from './redirect-evidence.mjs';
 import {redirectResultPass} from '../lib/truth-and-affiliate-guard.mjs';
 import {createHash} from 'node:crypto';
 import {buildSnapshot, snapshotInputs, runBuildSnapshot} from './build-snapshot.mjs';
+import {captureLeadWeek} from '../lib/platform-lead-week.mjs';
 import {normalizeDestination} from '../lib/deeplink-factory.mjs';
 import {SNAPSHOT_READ} from '../lib/snapshot-store.mjs';
 import {collectMultiCoupons, COUPON_JOBS} from './coupon-multi-job.mjs';
@@ -336,7 +337,9 @@ export async function runLive({env = process.env, fetchImpl = globalThis.fetch, 
  const golden = validGolden(storedGolden) ? storedGolden : null;
  let cachedInput = await optional(join(root, 'snapshot-input.json')) ?? golden?.input;
  const calendar = cachedInput?.saleCalendar ?? await optional('state/sale-calendar.verification.json');
- const lightMode = peakLightEnabled(calendar, {explicit: peakLight});
+ // Cold starts need full collectors; an explicit light run may recheck coupons only.
+ const lightMode = Boolean(cachedInput?.catalog && (peakLight || selectorInput(cachedInput.catalog).records.length)) &&
+  peakLightEnabled(calendar, {explicit: peakLight});
  const previousShield = await optional(join(root, 'status.json'));
  const transport = peakTransport(fetchImpl, {budgetMs: lightMode ? 44000 : 5 * 60000,
   timeoutMs: lightMode ? 4000 : 30000, cooldowns: await optional(join(root, 'partner-cooldowns.json')) ?? {}});
@@ -617,6 +620,8 @@ export async function runLive({env = process.env, fetchImpl = globalThis.fetch, 
   const history = [...catalog.priceObservations, ...await readFeedPriceHistory({now, minimumDays: 0, records: catalog.records})];
   merged.catalog = {...catalog, priceObservations: catalog.records.flatMap(record =>
    priceObservationsFor(record, {now, priceObservations: history}).filter(point => sourceTime(point.observed_at) >= now - 30 * 86400000))};
+  // The accepted D1 input is the weekly latch, also retained through cache loss.
+  merged.platformLeadWeek = captureLeadWeek(catalog.records, previousInput?.platformLeadWeek, {now});
   const copyDeadline = Date.now() + 15000;
   const input = lightMode ? merged : await prepareCopyVariants(merged, buildSnapshot(merged, {now}).copy, {
    rewrite: args => { need(Date.now() < copyDeadline, 'CLOUD_COPY_BUDGET_HELD'); return rewrite(args); }, apiKey: env.GEMINI_API_KEY ?? ''});
