@@ -4,6 +4,7 @@ import {pathToFileURL} from 'node:url';
 import {createHash, randomUUID} from 'node:crypto';
 import {decodeImage, MAX_IMAGE_BYTES} from '../lib/image-raster.mjs';
 import {analyzeRaster} from '../lib/image-picker.mjs';
+import {assessFeedImage} from './image-fetch-host.mjs';
 import {AUTO_OWNER, aiName, safeHttps, ccLicense, campaignRights, candidateRights, gateAutoImages, photoCredits} from '../lib/image-auto-gate.mjs';
 import {traceAffiliate} from './redirect-evidence.mjs';
 import {redirectHttp} from './cloud-feed-jobs.mjs';
@@ -82,13 +83,27 @@ async function imageBytes(candidate, transport) {
  }
  throw Error('IMAGE_REDIRECT_LIMIT');
 }
+// Rejections suppress images only; they never grant image publication rights.
+export function gateHarvestImages(registry, input, {now = Date.now()} = {}) {
+ const gate = gateAutoImages(registry, input, {now});
+ const rejected = new Set((registry?.rejections ?? []).filter(record => {
+  const item = input?.items?.find(item => item.id === record.itemId && item.kind === record.kind);
+  return item?.product && record.platform === item.product.platform && record.media?.rejected?.length > 0 &&
+   record.media.rejected.every(entry => Array.isArray(entry.reasons) && entry.reasons.length > 0 &&
+    item.product.images.some(image => (typeof image === 'string' ? image : image.url) === entry.url)) &&
+   !registry.images.some(image => image.owner === AUTO_OWNER && image.itemId === item.id);
+ }).map(record => record.itemId));
+ const failures = gate.failures.filter(failure => failure.reason !== 'IMAGE_RECORD_MISSING_OR_DUPLICATE' || !rejected.has(failure.id));
+ return {...gate, failures, status: failures.length ? 'HELD' : 'PASS'};
+}
 export async function harvestImages(input, {registry, transport = globalThis.fetch, discover = discoverImages, decoder, now = Date.now()} = {}) {
  if (input?.schema !== 'jayt-image-harvest-v1' || !Array.isArray(input.items) || !input.items.length || input.items.length > 2000 ||
      input.items.some(item => !item || !/^[a-zA-Z0-9_:.-]{1,180}$/.test(item.id) || !['restaurant', 'cafe', 'book', 'event', 'deal'].includes(item.kind)) ||
      new Set(input.items.map(item => item.id)).size !== input.items.length || registry?.schema !== 'jayt-image-registry-v1' || !Array.isArray(registry.images)) throw Error('IMAGE_HARVEST_INPUT_INVALID');
- const records = [], failures = [], cache = new Map();
+ const records = [], rejections = [], failures = [], cache = new Map();
  for (const item of input.items) {
   let selected = null;
+  const rejected = [];
   try {
    if (item.product && campaignRights(item, {now})) {
     failures.push({id: item.id, reason: 'IMAGE_CAMPAIGN_RIGHTS_REQUIRED'}); continue;
@@ -113,20 +128,38 @@ export async function harvestImages(input, {registry, transport = globalThis.fet
        contentHash: createHash('sha256').update(bytes).digest('hex')}), httpStatus: 200});
      }
      const quality = cache.get(candidate.url);
+     if (item.product) {
+      const previous = records.filter(record => record.kind === item.kind &&
+       (input.items.find(other => other.id === record.itemId)?.product?.block ?? null) === (item.product.block ?? null))
+       .map(record => ({...record.quality, url: record.url}));
+      const scored = assessFeedImage(candidate, quality, previous);
+      if (!scored.eligible) {
+       rejected.push({url: candidate.url, reasons: scored.reasons});
+       failures.push({id: item.id, reason: 'IMAGE_DOWNLOAD_OR_QUALITY_FAILED'}); continue;
+      }
+      if (selected && selected.quality.score >= scored.score) continue;
+      quality.score = scored.score;
+     }
      if (quality.width < 300 || quality.height < 300 || quality.topBandRatio >= .035 || quality.whiteRatio >= .98) throw Error('IMAGE_QUALITY_REJECTED');
      selected = {id: AUTO_OWNER + ':' + item.id, owner: AUTO_OWNER, itemId: item.id, kind: item.kind,
       imageUrl: candidate.url, url: candidate.url, aiGenerated: false, candidate, quality,
       fixtureOnly: input.fixtureOnly === true, publication: input.fixtureOnly ? 'HELD_FIXTURE' : 'READY',
       attributionDisplay: ccLicense(candidate.licenseUrl)?.attribution ? 'info-icon' : 'none'};
-     break;
+     if (!item.product) break;
     } catch { failures.push({id: item.id, reason: 'IMAGE_DOWNLOAD_OR_QUALITY_FAILED'}); }
    }
   } catch { failures.push({id: item.id, reason: 'IMAGE_SOURCE_UNAVAILABLE'}); }
-  if (selected) records.push(selected);
+  if (selected) {
+   if (item.product) selected.media = {rejected};
+   records.push(selected);
+  } else if (item.product && rejected.length) {
+   rejections.push({itemId: item.id, kind: item.kind, platform: item.product.platform, media: {rejected}});
+  }
  }
  const ids = new Set(input.items.map(item => item.id));
- const next = {...registry, images: [...registry.images.filter(image => image.owner !== AUTO_OWNER || !ids.has(image.itemId)), ...records]};
- const gate = gateAutoImages(next, input, {now});
+ const next = {...registry, images: [...registry.images.filter(image => image.owner !== AUTO_OWNER || !ids.has(image.itemId)), ...records],
+  rejections: [...(registry.rejections ?? []).filter(record => !ids.has(record.itemId)), ...rejections]};
+ const gate = gateHarvestImages(next, input, {now});
  return {registry: next, credits: photoCredits(next, input), gate, failures};
 }
 async function optionalJson(file) {
