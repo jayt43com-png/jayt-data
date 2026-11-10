@@ -1,5 +1,5 @@
 import assert from 'node:assert/strict';
-import {test} from 'node:test';
+import {test, beforeEach} from 'node:test';
 import {mkdtemp, readFile, writeFile, rm, readdir} from 'node:fs/promises';
 import {join} from 'node:path';
 import {CLOUD_JOBS, runCloudJobs, runLive, publicationGate as strictPublicationGate, redirectHttp, mergeSnapshotFeeds} from '../scripts/cloud-feed-jobs.mjs';
@@ -18,6 +18,8 @@ import {D1Sim} from '../test/d1-sim.mjs';
 
 globalThis.fetch = () => { throw Error('REAL_NETWORK_FORBIDDEN'); };
 const now = Date.parse(observedAt) + 3600000;
+// Keep baseline live tests on their fixture day, independently of real sale days.
+beforeEach(t => t.mock.timers.enable({apis: ['Date'], now}));
 const env = {CLOUDFLARE_ACCOUNT_ID: 'a'.repeat(32), CLOUDFLARE_DATABASE_ID: '00000000-0000-4000-8000-000000000268', ['CLOUDFLARE_API_TOKEN_V3']: 'fixture-not-a-secret'};
 const schema = await readFile(new URL('../schema.sql', import.meta.url), 'utf8') +
  await readFile(new URL('../migrations/v2-279-coupon-votes.sql', import.meta.url), 'utf8');
@@ -649,7 +651,7 @@ test('live wiring on simulated forbidden APIs runs all jobs, holds safely and ne
 }));
 
 test('live dispatch with FIXTURES=false and empty sale sources uses checked-in Lazada campaigns and passes the artifact gate', async t => workspace(async root => {
- t.mock.timers.enable({apis: ['Date'], now: Date.parse('2026-11-10T09:00:00+07:00')});
+  t.mock.timers.setTime(Date.parse('2026-11-10T09:00:00+07:00'));
  const sim = new D1Sim({schema});
  try {
   const result = await runLive({root, env: {FIXTURES: 'false', SALE_CALENDAR_SOURCES: '',
