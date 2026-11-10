@@ -6,6 +6,7 @@ import {buildEntertainmentInventory} from '../lib/entertainment-inventory.mjs';
 import {cinemaFields, orderCinemaFilms, AGE_ORDER} from '../lib/cinema-films.mjs';
 import {pickCinemaPoster} from '../lib/image-picker.mjs';
 import {buildSnapshot} from '../scripts/build-snapshot.mjs';
+import {mergeSnapshotFeeds} from '../scripts/cloud-feed-jobs.mjs';
 import {currentSnapshot, validateSnapshot} from '../lib/site-snapshot.mjs';
 import schema from '../config/site-snapshot-v1.schema.json' with {type: 'json'};
 
@@ -148,3 +149,54 @@ test('xác nhận T18: NEEDS_COVAN ghi câu hỏi Chủ tịch và mặc định
  const text = await readFile(new URL('../state/NEEDS_COVAN.md', import.meta.url), 'utf8');
  assert.match(text, /V2-318:.*Chủ tịch.*T18.*P, K, T13, T16, T18, C/);
 });
+
+for (const [label, at] of [['before', now], ['last show', Date.parse('2026-12-30T15:00:00Z')],
+ ['after last show', Date.parse('2026-12-30T15:00:00Z') + 1], ['end of day', Date.parse('2026-12-30T16:59:59Z')]]) {
+ test('C7 missing age: ' + label + ' -> retain all films and refresh showtimes', () => {
+  const input = inventory(); input.films.forEach(row => { delete row.age_rating; delete row.rating_age; });
+  const snapshot = build({entertainment: input}); snapshot.fixtureOnly = false;
+  assert.deepEqual(new Set(films(snapshot).map(row => row.title)), new Set(showtimes.map(row => row.movie)));
+  const result = films(currentSnapshot(snapshot, {now: at}));
+  assert.deepEqual(result.map(row => row.id).sort(), films(snapshot).map(row => row.id).sort());
+  for (const row of result) {
+   assert.equal(row.rating_age, undefined);
+   assert.equal(row.spotlight, false);
+   const expected = films(snapshot).find(old => old.id === row.id).nextShowtimes.filter(time => Date.parse(time) >= at);
+   assert.deepEqual(row.nextShowtimes, expected);
+   assert.equal(row.next_showtime, expected[0]);
+  }
+ });
+}
+
+const cloudBuild = (fresh, previous = {}) => buildSnapshot(mergeSnapshotFeeds(
+ {fixtureOnly: true, entertainment: inventory(), ...fresh}, previous, {}, {}, {now}), {now, allowFixtures: true});
+for (const [label, value, expected] of [
+ ['fresh', registry, true], ['missing', undefined, true], ['malformed', {schema: registry.schema, images: {}}, true],
+ ['empty', {schema: registry.schema, images: []}, false], ['held', {...registry, status: 'HELD'}, true],
+ ['unlicensed', {...registry, images: registry.images.map(row => ({...row, permission: ''}))}, false]
+]) {
+ test('cloud poster: ' + label + ' registry -> refresh or retain source and gate rights', () => {
+  const old = clone(registry); old.images.forEach(row => { row.url += '?previous'; });
+  const result = films(cloudBuild({imageRegistry: value}, {imageRegistry: old}));
+  for (const row of result) {
+   const image = (label === 'fresh' ? registry : old).images.find(image => image.subjectId === showtimes.find(film => film.movie === row.title).movie_id);
+   assert.equal(row.poster, expected ? image.url : undefined);
+   assert.equal(row.image, expected ? image.url : null);
+  }
+ });
+}
+for (const [label, value, expected] of [
+ ['fresh', ledger, 65000], ['missing', undefined, 75000], ['malformed', {records: {}}, 75000],
+ ['empty', {records: []}, undefined], ['held', {...ledger, status: 'HELD'}, 75000],
+ ['invalid', {...ledger, records: ledger.records.map(row => ({...row, value: 0}))}, undefined]
+]) {
+ test('cloud ticket price: ' + label + ' ledger -> refresh or retain and gate evidence', () => {
+  const old = clone(ledger); old.records.forEach(row => { row.value = 75000; });
+  const result = films(cloudBuild({entertainment: {...inventory(), ledger: value}}, {entertainment: {ledger: old}}));
+  for (const row of result) {
+   assert.equal(row.ticket_price, expected);
+   assert.equal(row.priceVnd, expected ?? null);
+   assert.equal(row.ticketPriceSource?.checkedAt, expected ? ledger.records[0].verified_at : undefined);
+  }
+ });
+}

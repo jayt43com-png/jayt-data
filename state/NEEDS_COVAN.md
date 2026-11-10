@@ -1,2 +1,2 @@
-- V2-318: Cần Chủ tịch xác nhận thứ tự phim T18. Mặc định P, K, T13, T16, T18, C; cùng mức tuổi thì suất gần nhất trước. Giữ mọi phim trong danh sách đầy đủ; T18 và C không làm tiêu điểm; hết suất hôm nay chỉ ra khỏi tiêu điểm.
+- V2-318: Xin Chủ tịch xác nhận thứ tự phim T18; mặc định P, K, T13, T16, T18, C; chỉ đổi thứ tự, giữ đủ phim, T18 không làm tiêu điểm.
 - V2-313: thiếu nguồn deal nhỏ; chưa đủ 8 món có bằng chứng và affiliate đã kiểm.

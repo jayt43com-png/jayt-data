@@ -159,6 +159,7 @@ export function mergeSnapshotFeeds(base, previous, staged, jobs, {now = Date.now
    (!Object.hasOwn(value, 'templates') || value.templates && typeof value.templates === 'object' && !Array.isArray(value.templates)) &&
    (!Object.hasOwn(value, 'issuedLinks') || list(value.issuedLinks)) && [...Object.values(value.templates ?? {}), ...(value.issuedLinks ?? [])].every(proof =>
     proof.verified === true && proof.fixtureOnly !== true && typeof proof.source === 'string' && proof.source.trim()),
+  imageRegistry: value => value.schema === 'jayt-image-registry-v1' && list(value.images),
   couponVotes: value => list(value.events)
  })) input[key] = take(input[key], base[key], value => {
   if (!valid(value)) return false;
@@ -185,12 +186,12 @@ export function mergeSnapshotFeeds(base, previous, staged, jobs, {now = Date.now
   delete input.couponInput.accessTrade;
  }
  for (const [key, fields] of Object.entries({feeds: ['records', 'partnerRecords', 'coupons', 'venueSources'],
-  entertainment: ['films', 'events', 'cinemaBlock']})) {
+  entertainment: ['films', 'events', 'cinemaBlock', 'ledger']})) {
   input[key] ??= {};
   if (failed(base[key])) continue;
   for (const field of fields) {
    const valid = field === 'cinemaBlock' ? value => ['cheapDays', 'hotMovies', 'shortcuts'].every(name => list(value[name])) :
-    ['coupons', 'venueSources'].includes(field) ? recordSource : list;
+    ['coupons', 'venueSources'].includes(field) ? recordSource : field === 'ledger' ? value => list(value.records) : list;
    input[key][field] = take(input[key][field], base[key][field], valid);
   }
  }
