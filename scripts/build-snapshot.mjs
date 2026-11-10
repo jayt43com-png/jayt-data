@@ -39,6 +39,7 @@ import communityThreshold from '../config/community-threshold.json' with {type: 
 import {selectUnder50k, under50Ids, writeUnder50Report} from '../lib/under50k.mjs';
 import {cinemaFields, orderCinemaFilms} from '../lib/cinema-films.mjs';
 import {deriveMedia} from '../lib/media-derive.mjs';
+import {buildWeekTimeline} from '../lib/week-timeline.mjs';
 
 const HOUR = 3600000;
 const text = value => typeof value === 'string' && value.trim() && !/[<>]|https?:\/\/|javascript:|data:/i.test(value) ? value.trim() : null;
@@ -82,7 +83,15 @@ export function buildSnapshot(input = {}, {now = Date.now(), allowFixtures = fal
  if (!Number.isFinite(now)) throw Error('SNAPSHOT_CLOCK_INVALID');
  const shieldState = input.peakShield;
  input = gateSafetyInput(input, {now, brandPriceReferences: input.brandPriceReferences ?? []}).input;
- if (input.saleCalendar) input = {...input, saleCalendar: refreshSaleCalendar(input.saleCalendar, {now})};
+ if (input.saleCalendar && Array.isArray(input.saleCalendar.records) && input.saleCalendar.studio) {
+  try {
+   if (Array.isArray(input.saleCalendar.records) && Array.isArray(input.saleCalendar.studio?.events)) {
+    input = {...input, saleCalendar: refreshSaleCalendar(input.saleCalendar, {now})};
+   }
+  } catch (error) {
+   if (error.message !== 'SALE_HONESTY_INPUT_INVALID') throw error;
+  }
+ }
  const fixtureOnly = Boolean(containsFixture(input));
  if (fixtureOnly && !allowFixtures) throw Error('SNAPSHOT_FIXTURE_FORBIDDEN');
  const harvested = input.imageHarvest && gateHarvestImages(input.imageRegistry, input.imageHarvest, {now}).status === 'PASS'
@@ -229,7 +238,7 @@ export function buildSnapshot(input = {}, {now = Date.now(), allowFixtures = fal
   for (const row of rows(input[key])) add(id, row, {trusted: evidenceValid(row, now, 72 * HOUR, fixtureOnly),
    reason: row.selection_reason ?? row.reason});
  }
- if (input.saleCalendar) {
+ if (input.saleCalendar && Array.isArray(input.saleCalendar.records) && input.saleCalendar.studio) {
   const sale = input.saleCalendar;
   validateSaleHonesty({...sale, records: sale.records.filter(row => row.status !== 'verified' || time(row.end) > now),
    studio: {...sale.studio, events: sale.studio.events.filter(row => time(row.end) > now)}}, {now});
@@ -262,7 +271,8 @@ export function buildSnapshot(input = {}, {now = Date.now(), allowFixtures = fal
  if (under50Diagnostics) under50Diagnostics.candidateIds = under50Ids(under50Candidates, shelves, 0);
  const snapshot = {schema: 'site-snapshot-v1', generatedAt: new Date(now).toISOString(), fixtureOnly, resolverEnabled: true, shelves,
   under50k: under50Ids(under50Candidates, shelves),
-  rolling14DayJourney: input.saleCalendar?.studio.rolling14DayJourney ?? rollingJourney([], {now})};
+  rolling14DayJourney: input.saleCalendar?.studio.rolling14DayJourney ?? rollingJourney([], {now}),
+  week_timeline: buildWeekTimeline(input, {now, allowFixtures})};
  const community = communityForSnapshot(snapshot, input.communityCounts, communityMinimum, {now});
  if (community) snapshot.community = community;
  snapshot.assistantCombos = generateAssistant({...input, links, coupons: rows(feeds.coupons),

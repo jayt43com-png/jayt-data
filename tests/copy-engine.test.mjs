@@ -298,3 +298,42 @@ test('feed workflow regenerates copy inside atomic snapshot and tests it before 
   assert.deepEqual(snapshot.copy, build(input).copy);
  } finally { await rm(directory, {recursive: true, force: true}); }
 });
+
+test('V2-330 FABLE_D copy banks: price-band, week-timeline, visitor48h and location-ask pass copy-gate and declare fields', async () => {
+ const banks = [
+  {path: 'data/copy/price-band-lines.json', minCount: 12, label: 'price-band'},
+  {path: 'data/copy/week-timeline-lines.json', minCount: 10, label: 'week-timeline'},
+  {path: 'data/copy/visitor48h-lines.json', minCount: 10, label: 'visitor48h'},
+  {path: 'data/copy/location-ask.json', minCount: 4, label: 'location-ask'}
+ ];
+ for (const {path, minCount, label} of banks) {
+  const content = await readFile(path, 'utf8');
+  const records = JSON.parse(content);
+  assert.ok(Array.isArray(records), `${path} must be a JSON array`);
+  assert.ok(records.length >= minCount, `${label} must have at least ${minCount} templates, got ${records.length}`);
+  const ids = new Set();
+  for (const entry of records) {
+   assert.ok(entry.id && typeof entry.id === 'string', `${path} entry must have string id`);
+   assert.ok(!ids.has(entry.id), `Duplicate template id ${entry.id} in ${path}`);
+   ids.add(entry.id);
+   assert.ok(entry.template && typeof entry.template === 'string', `${entry.id} must have template string`);
+   assert.equal(copyGate(entry.template), true, `${entry.id} template must pass copyGate`);
+   assert.match(entry.template, /[àáảãạăằắẳẵặâầấẩẫậèéẻẽẹêềếểễệìíỉĩịòóỏõọôồốổỗộơờớởỡợùúủũụưừứửữựỳýỷỹỵđ]/i,
+    `${entry.id} template must have Vietnamese diacritics`);
+   const placeholders = [...entry.template.matchAll(/\{([^}]+)\}/g)].map(m => m[1]);
+   assert.ok(Array.isArray(entry.fields), `${entry.id} must declare fields array`);
+   assert.deepEqual([...new Set(placeholders)].sort(), [...new Set(entry.fields)].sort(),
+    `${entry.id} placeholders must strictly match declared fields`);
+   if (entry.requiredFields) {
+    assert.deepEqual([...new Set(placeholders)].sort(), [...new Set(entry.requiredFields)].sort(),
+     `${entry.id} placeholders must strictly match declared requiredFields`);
+   }
+   const literal = entry.template.replace(/\{[^}]+\}/g, '');
+   assert.doesNotMatch(literal, /shopee|lazada|tiki|tiktok/i,
+    `${entry.id} must not hardcode platform names outside placeholders`);
+   assert.doesNotMatch(literal, /\d/,
+    `${entry.id} must not hardcode numbers outside placeholders`);
+  }
+ }
+});
+
