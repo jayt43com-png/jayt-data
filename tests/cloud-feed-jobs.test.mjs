@@ -160,6 +160,51 @@ test('Tiki drops four price mismatches, rechecks the retained guard and enforces
  }
 }));
 
+test('Tiki removes a previously published mismatch, retains unseen deals and republishes a revalidated deal', async () => workspace(async dir => {
+ const rows = dealRows(4).map((row, i) => ({...row, domain: 'tiki.vn', product_id: String(100000 + i),
+  aff_link: row.aff_link.replace('6259155740535091857', '4348614231480407268')
+   .replace(/cellphones\.com\.vn%2Foffline-fixture-\d+\.html/, 'tiki.vn%2Ffixture-p' + (100000 + i) + '.html%3Fspid%3D201')}));
+ const sim = new D1Sim({schema}); let mismatch = false, block = false;
+ const cachePath = join(dir, 'deal-tiki.vn.json');
+ const publish = (selected, execute = true) => runDealJob({execute, domain: 'tiki.vn', minFirstRun: 1,
+  pagesOverride: pages(selected), historyDir: join(dir, 'history')}, {
+  env, now: () => now, stateDir: dir, query: d1Client(env, sim.fetch),
+  fetchImpl: async url => {
+   const id = Number(new URL(url).pathname.split('/').pop()), price = mismatch && id === 100002 ? 500000 : 350000;
+   return new Response(JSON.stringify({id, price, current_seller: {product_id: '201', price}, inventory_status: 'available'}),
+    {headers: {'content-type': 'application/json', date: new Date(now).toUTCString()}});
+  },
+  async beforePublish(feed) { await publicationGate(feed, {now, http: http(!block)}); }
+ });
+ const ids = () => sim.db.prepare("SELECT product_id FROM deal_feed WHERE domain = 'tiki.vn' ORDER BY product_id").all().map(row => row.product_id);
+ try {
+  assert.equal((await publish(rows)).status, 'PUBLISHED');
+  const originalCache = await readFile(cachePath, 'utf8');
+  sim.db.exec("INSERT INTO deal_feed SELECT 'cellphones.com.vn', product_id, merchant, name, category, price_vnd, listing_price_vnd, discount_rate, campaign, promotion, image, affiliate_url, source_updated_at, observed_at, run_id FROM deal_feed WHERE product_id = '100002'");
+  const otherDomain = sim.db.prepare("SELECT * FROM deal_feed WHERE domain = 'cellphones.com.vn'").all();
+  mismatch = true;
+  assert.equal((await publish(rows.slice(0, 3), false)).status, 'DRY_RUN');
+  block = true;
+  assert.equal((await publish(rows.slice(0, 3))).status, 'HELD');
+  assert.deepEqual(ids(), ['100000', '100001', '100002', '100003']);
+  assert.equal(await readFile(cachePath, 'utf8'), originalCache, 'dry and held runs preserve cache');
+  block = false;
+  const second = await publish(rows.slice(0, 3));
+  assert.equal(second.status, 'PUBLISHED'); assert.equal(second.price_check.reasons.TIKI_PRICE_MISMATCH, 1);
+  assert.equal(second.removed_records, 1);
+  assert.deepEqual(ids(), ['100000', '100001', '100003']);
+  assert.deepEqual(sim.db.prepare("SELECT * FROM deal_feed WHERE domain = 'cellphones.com.vn'").all(), otherDomain);
+  const cache = JSON.parse(await readFile(cachePath, 'utf8'));
+  assert.equal(Object.hasOwn(cache.entries, '100002'), false);
+  assert.equal(Object.hasOwn(cache.entries, '100003'), true);
+  assert.equal((await publish(rows.slice(0, 3))).status, 'PUBLISHED', 'repeat deletion is safe');
+  mismatch = false;
+  const restored = await publish(rows.slice(0, 3));
+  assert.equal(restored.status, 'PUBLISHED'); assert.equal(restored.changed_records, 1, 'unchanged revalidated deal is republished');
+  assert.deepEqual(ids(), ['100000', '100001', '100002', '100003']);
+ } finally { sim.close(); }
+}));
+
 test('CellphoneS cloud redirect failure is LOCAL_ONLY with no database writes and still alerts', async () => workspace(async dir => {
  let queries = 0;
  const result = await runDealJob({execute: true, domain: 'cellphones.com.vn', pagesOverride: pages(dealRows(10)), historyDir: join(dir, 'history')}, {

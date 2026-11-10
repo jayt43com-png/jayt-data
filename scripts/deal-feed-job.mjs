@@ -497,7 +497,8 @@ export async function runDealJob(options, {fetchImpl = (...args) => globalThis.f
    source_url: row.affiliate_url, source_kind: 'ACCESSTRADE_DATAFEED'})), {directory: options.historyDir, fixtureOnly: !!options.pagesOverride});
   const verification = price_check ? {price_check} : {};
   need(feed.records.length > 0, 'DEAL_NO_SELECTION');
-  delta = await openLocalDelta({jobName: 'deal-' + options.domain, scope: env.CLOUDFLARE_DATABASE_ID || '', records: feed.records, stateDir, dryRun: !options.execute, retainMissing: true});
+  const removedIds = price_check?.results.filter(row => row.reason === 'TIKI_PRICE_MISMATCH').map(row => String(row.id)) ?? [];
+  delta = await openLocalDelta({jobName: 'deal-' + options.domain, scope: env.CLOUDFLARE_DATABASE_ID || '', records: feed.records, stateDir, dryRun: !options.execute, retainMissing: true, removedIds});
   if (!options.execute) return {status: 'DRY_RUN', total_rows: feed.total_rows, records: feed.records.length, held: feed.held.length, duplicates: feed.duplicates.length, observed_at: feed.observed_at, writes: 0, changed_records: delta.changed.length, ...verification};
   await beforePublish?.({records: feed.records, guard, total_rows: feed.total_rows});
   const query = injectedQuery || d1Client(env, fetchImpl);
@@ -514,6 +515,7 @@ export async function runDealJob(options, {fetchImpl = (...args) => globalThis.f
    need(feed.records.length * 2 >= maxSelected, 'DEAL_SELECTED_ROWS_BELOW_HALF');
   }
   const runId = delta.runId || randomUUID();
+  for (const id of removedIds) await query('DELETE FROM deal_feed WHERE domain = ? AND product_id = ?', [options.domain, id]);
   let batchCount = 0;
   if (delta.initial) {
    for (const batch of batches(feed.records)) {
