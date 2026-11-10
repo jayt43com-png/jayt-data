@@ -1,0 +1,297 @@
+{
+  "fixtureOnly": true,
+  "fixtureNote": "Bộ fixture tổng hợp FABLE_D (V2-321 đến V2-329) tách bạch hoàn toàn với số thật. Cấm đưa vào snapshot production.",
+  "schema": "jayt-fable-d-all-v1",
+  "asOf": "2026-11-10T03:30:00Z",
+  "cases": {
+    "V2-321": {
+      "task": "V2-321",
+      "fields": [
+        "category_price_band",
+        "price_position"
+      ],
+      "full_data": {
+        "id": "TESTONLY-V2-321-FULL",
+        "category_id": "cap-sac-20w",
+        "category_price_band": {
+          "min": 65000,
+          "max": 90000,
+          "n": 8,
+          "as_of": "2026-11-10T03:00:00Z",
+          "source": "fixture",
+          "observed_at": "2026-11-10T03:00:00Z"
+        },
+        "price_position": "vừa",
+        "fixtureOnly": true,
+        "source": "fixture",
+        "observed_at": "2026-11-10T03:00:00Z"
+      },
+      "missing_data": {
+        "id": "TESTONLY-V2-321-MISSING",
+        "category_id": "ban-phim-co-custom",
+        "itemCount": 7,
+        "fixtureOnly": true,
+        "source": "fixture",
+        "observed_at": "2026-11-10T03:00:00Z"
+      },
+      "source": "fixture",
+      "observed_at": "2026-11-10T03:00:00Z"
+    },
+    "V2-322": {
+      "task": "V2-322",
+      "fields": [
+        "platform_lead_by_category"
+      ],
+      "full_data": {
+        "id": "TESTONLY-V2-322-FULL",
+        "category": "tai-nghe-bluetooth",
+        "platform_lead_by_category": {
+          "platform": "shopee",
+          "median_gap_vnd": 22000,
+          "pairs": 5,
+          "as_of": "2026-11-10T03:00:00Z",
+          "source": "fixture",
+          "observed_at": "2026-11-10T03:00:00Z"
+        },
+        "fixtureOnly": true,
+        "source": "fixture",
+        "observed_at": "2026-11-10T03:00:00Z"
+      },
+      "missing_data": {
+        "id": "TESTONLY-V2-322-MISSING",
+        "category": "may-say-toc-ion",
+        "pairs_count": 4,
+        "fixtureOnly": true,
+        "source": "fixture",
+        "observed_at": "2026-11-10T03:00:00Z"
+      },
+      "source": "fixture",
+      "observed_at": "2026-11-10T03:00:00Z"
+    },
+    "V2-323": {
+      "task": "V2-323",
+      "fields": [
+        "lat",
+        "lng"
+      ],
+      "full_data": {
+        "id": "TESTONLY-V2-323-FULL",
+        "name": "Mẫu thử: Cơm tấm Bà Lang",
+        "lat": 16.0612,
+        "lng": 108.2185,
+        "district": "Hải Châu",
+        "source_ref": "fixture",
+        "fixtureOnly": true,
+        "source": "fixture",
+        "observed_at": "2026-11-10T03:00:00Z"
+      },
+      "missing_data": {
+        "id": "TESTONLY-V2-323-MISSING",
+        "name": "Mẫu thử: Mì Quảng Quê",
+        "district": "Thanh Khê",
+        "source_ref": "fixture",
+        "fixtureOnly": true,
+        "source": "fixture",
+        "observed_at": "2026-11-10T03:00:00Z"
+      },
+      "source": "fixture",
+      "observed_at": "2026-11-10T03:00:00Z"
+    },
+    "V2-324": {
+      "task": "V2-324",
+      "fields": [
+        "push_notification"
+      ],
+      "full_data": {
+        "id": "TESTONLY-V2-324-FULL",
+        "user_id": "user-dn-101",
+        "push_notification": {
+          "status": "SENT",
+          "title": "Món đã lưu chạm đáy 30 ngày",
+          "sent_at": "2026-11-10T03:00:00Z",
+          "source": "fixture",
+          "observed_at": "2026-11-10T03:00:00Z"
+        },
+        "fixtureOnly": true,
+        "source": "fixture",
+        "observed_at": "2026-11-10T03:00:00Z"
+      },
+      "missing_data": {
+        "id": "TESTONLY-V2-324-MISSING",
+        "user_id": "user-dn-101",
+        "reason": "Vượt trần 1 tin/món/ngày hoặc 3 tin/người/ngày",
+        "fixtureOnly": true,
+        "source": "fixture",
+        "observed_at": "2026-11-10T03:00:00Z"
+      },
+      "source": "fixture",
+      "observed_at": "2026-11-10T03:00:00Z"
+    },
+    "V2-325": {
+      "task": "V2-325",
+      "fields": [
+        "week_timeline"
+      ],
+      "full_data": {
+        "id": "TESTONLY-V2-325-FULL",
+        "week_timeline": [
+          {
+            "at": "2026-11-10T12:00:00Z",
+            "kind": "sale",
+            "label": "Giờ vàng 11.11",
+            "source_ref": "fixture",
+            "source": "fixture",
+            "observed_at": "2026-11-10T03:00:00Z"
+          }
+        ],
+        "fixtureOnly": true,
+        "source": "fixture",
+        "observed_at": "2026-11-10T03:00:00Z"
+      },
+      "missing_data": {
+        "id": "TESTONLY-V2-325-MISSING",
+        "reason": "Mốc quá giờ hoặc thiếu source_ref bị loại bỏ hoàn toàn",
+        "fixtureOnly": true,
+        "source": "fixture",
+        "observed_at": "2026-11-10T03:00:00Z"
+      },
+      "source": "fixture",
+      "observed_at": "2026-11-10T03:00:00Z"
+    },
+    "V2-326": {
+      "task": "V2-326",
+      "fields": [
+        "best_hours"
+      ],
+      "full_data": {
+        "id": "TESTONLY-V2-326-FULL",
+        "category": "phu-kien-cong-nghe",
+        "platform": "shopee",
+        "best_hours": {
+          "hours": "00:00–02:00",
+          "median_gap_pct": 6.5,
+          "n": 25,
+          "as_of": "2026-11-10T03:00:00Z",
+          "source": "fixture",
+          "observed_at": "2026-11-10T03:00:00Z"
+        },
+        "fixtureOnly": true,
+        "source": "fixture",
+        "observed_at": "2026-11-10T03:00:00Z"
+      },
+      "missing_data": {
+        "id": "TESTONLY-V2-326-MISSING",
+        "category": "gia-dung-thong-minh",
+        "reason": "Dưới 20 quan sát hoặc chênh lệch < 5%",
+        "fixtureOnly": true,
+        "source": "fixture",
+        "observed_at": "2026-11-10T03:00:00Z"
+      },
+      "source": "fixture",
+      "observed_at": "2026-11-10T03:00:00Z"
+    },
+    "V2-327": {
+      "task": "V2-327",
+      "fields": [
+        "resolved_items"
+      ],
+      "full_data": {
+        "id": "TESTONLY-V2-327-FULL",
+        "query": "i=deals:item-1,deals:item-2",
+        "resolved_items": [
+          {
+            "id": "deals:item-1",
+            "priceVnd": 65000,
+            "status": "AVAILABLE",
+            "source": "fixture",
+            "observed_at": "2026-11-10T03:00:00Z"
+          },
+          {
+            "id": "deals:item-2",
+            "priceVnd": 195000,
+            "status": "AVAILABLE",
+            "source": "fixture",
+            "observed_at": "2026-11-10T03:00:00Z"
+          }
+        ],
+        "fixtureOnly": true,
+        "source": "fixture",
+        "observed_at": "2026-11-10T03:00:00Z"
+      },
+      "missing_data": {
+        "id": "TESTONLY-V2-327-MISSING",
+        "query": "i=UNKNOWN_ID_A",
+        "reason": "ID lạ không tồn tại trong snapshot bị bỏ qua",
+        "fixtureOnly": true,
+        "source": "fixture",
+        "observed_at": "2026-11-10T03:00:00Z"
+      },
+      "source": "fixture",
+      "observed_at": "2026-11-10T03:00:00Z"
+    },
+    "V2-328": {
+      "task": "V2-328",
+      "fields": [
+        "ships_free_to_danang"
+      ],
+      "full_data": {
+        "id": "TESTONLY-V2-328-FULL",
+        "item_id": "tiki:book-kinh-te-dn",
+        "ships_free_to_danang": true,
+        "fixtureOnly": true,
+        "source": "fixture",
+        "observed_at": "2026-11-10T03:00:00Z"
+      },
+      "missing_data": {
+        "id": "TESTONLY-V2-328-MISSING",
+        "item_id": "shopee:phu-kien-freeship-chung",
+        "reason": "Nguồn không nêu rõ điều kiện miễn phí vận chuyển về Đà Nẵng",
+        "fixtureOnly": true,
+        "source": "fixture",
+        "observed_at": "2026-11-10T03:00:00Z"
+      },
+      "source": "fixture",
+      "observed_at": "2026-11-10T03:00:00Z"
+    },
+    "V2-329": {
+      "task": "V2-329",
+      "fields": [
+        "visitor48h"
+      ],
+      "full_data": {
+        "id": "TESTONLY-V2-329-FULL",
+        "visitor48h": {
+          "day_1": [
+            {
+              "slot": "morning",
+              "time": "08:00",
+              "name": "Mẫu thử: Cà phê Góc Phố",
+              "district": "Hải Châu",
+              "source_ref": "fixture",
+              "source": "fixture",
+              "observed_at": "2026-11-10T03:00:00Z"
+            }
+          ],
+          "source": "fixture",
+          "observed_at": "2026-11-10T03:00:00Z"
+        },
+        "fixtureOnly": true,
+        "source": "fixture",
+        "observed_at": "2026-11-10T03:00:00Z"
+      },
+      "missing_data": {
+        "id": "TESTONLY-V2-329-MISSING",
+        "reason": "Quán đóng cửa ngoài giờ mở hoặc thiếu giá/nguồn",
+        "fixtureOnly": true,
+        "source": "fixture",
+        "observed_at": "2026-11-10T03:00:00Z"
+      },
+      "source": "fixture",
+      "observed_at": "2026-11-10T03:00:00Z"
+    },
+    "source": "fixture",
+    "observed_at": "2026-11-10T03:00:00Z"
+  },
+  "source": "fixture",
+  "observed_at": "2026-11-10T03:00:00Z"
+}
