@@ -1,0 +1,94 @@
+[
+ {
+  "id": "evidence-original",
+  "category": "evidence",
+  "evidence_level": "original",
+  "template": "Bớt {saving} so giá {platform}",
+  "fields": ["saving", "platform"]
+ },
+ {
+  "id": "evidence-min30",
+  "category": "evidence",
+  "evidence_level": "min30",
+  "template": "Thấp nhất {days} ngày",
+  "fields": ["days"]
+ },
+ {
+  "id": "evidence-cross-platform",
+  "category": "evidence",
+  "evidence_level": "cross_platform",
+  "template": "Bớt {saving} so {platform}",
+  "fields": ["saving", "platform"]
+ },
+ {
+  "id": "evidence-drop-week",
+  "category": "evidence",
+  "evidence_level": "drop_week",
+  "template": "Bớt {saving} so tuần trước",
+  "fields": ["saving"]
+ },
+ {
+  "id": "reason-original-gap",
+  "category": "reason",
+  "evidence_level": "original",
+  "tone": "gap",
+  "template": "Bớt {saving} so giá {platform}, JayT chốt món này.",
+  "fields": ["saving", "platform"]
+ },
+ {
+  "id": "reason-original-ranh",
+  "category": "reason",
+  "evidence_level": "original",
+  "tone": "ranh",
+  "template": "Bớt {saving} so giá {platform} đang treo, đáng để bạn cân nhắc.",
+  "fields": ["saving", "platform"]
+ },
+ {
+  "id": "reason-min30-gap",
+  "category": "reason",
+  "evidence_level": "min30",
+  "tone": "gap",
+  "template": "Giá thấp nhất {days} ngày, JayT chốt món này.",
+  "fields": ["days"]
+ },
+ {
+  "id": "reason-min30-ranh",
+  "category": "reason",
+  "evidence_level": "min30",
+  "tone": "ranh",
+  "template": "Giá thấp nhất {days} ngày, bạn thong thả so rồi chọn.",
+  "fields": ["days"]
+ },
+ {
+  "id": "reason-cross-platform-gap",
+  "category": "reason",
+  "evidence_level": "cross_platform",
+  "tone": "gap",
+  "template": "Bớt {saving} so {platform}, JayT chọn bên này.",
+  "fields": ["saving", "platform"]
+ },
+ {
+  "id": "reason-cross-platform-ranh",
+  "category": "reason",
+  "evidence_level": "cross_platform",
+  "tone": "ranh",
+  "template": "Bớt {saving} so {platform} cho cùng mẫu, bạn so rồi chọn.",
+  "fields": ["saving", "platform"]
+ },
+ {
+  "id": "reason-drop-week-gap",
+  "category": "reason",
+  "evidence_level": "drop_week",
+  "tone": "gap",
+  "template": "Bớt {saving} so tuần trước, JayT chốt giá này.",
+  "fields": ["saving"]
+ },
+ {
+  "id": "reason-drop-week-ranh",
+  "category": "reason",
+  "evidence_level": "drop_week",
+  "tone": "ranh",
+  "template": "Bớt {saving} so tuần trước, đáng để bạn xem lại món này.",
+  "fields": ["saving"]
+ }
+]

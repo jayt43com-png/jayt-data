@@ -1,0 +1,80 @@
+{
+  "fixtureOnly": true,
+  "fixtureNote": "Bản kê hợp đồng dữ liệu FABLE_D (V2-321 đến V2-329) dùng cho kiểm thử hợp đồng ngoại tuyến; cấm đưa vào snapshot thật.",
+  "schema": "jayt-fable-d-contracts-manifest-v1",
+  "asOf": "2026-11-10T03:30:00Z",
+  "contracts": [
+    {
+      "taskId": "V2-321",
+      "name": "Chuẩn giá theo ngành (category_price_band và price_position)",
+      "fields": ["category_price_band", "price_position"],
+      "threshold": "Ngưỡng >= 8 món thật có bằng chứng; dải min < max",
+      "rule": "Tiểu mục dưới 8 món có bằng chứng hoặc dải min >= max thì cả hai trường vắng mặt (undefined); cấm bịa dải giá hoặc đoán mốc.",
+      "fixtureFile": "v2-321-category-price-band.json"
+    },
+    {
+      "taskId": "V2-322",
+      "name": "Sàn nào rẻ tuần này (platform_lead_by_category)",
+      "fields": ["platform_lead_by_category"],
+      "threshold": "Ngưỡng >= 5 cặp so sánh thật tươi <= 72 giờ ở >= 2 sàn",
+      "rule": "Tiểu mục dưới 5 cặp so sánh hoặc giá quá 72 giờ thì trường vắng mặt; cấm thiên vị sàn cấu hình.",
+      "fixtureFile": "v2-322-platform-lead.json"
+    },
+    {
+      "taskId": "V2-323",
+      "name": "Dữ liệu địa điểm Gần tôi (geo-index)",
+      "fields": ["lat", "lng"],
+      "threshold": "Tọa độ nằm trong khung Đà Nẵng, có source_ref, quận hợp lệ",
+      "rule": "Nguồn không có tọa độ thì lat/lng vắng mặt (cấm null giả, cấm 0, cấm đoán tọa độ từ tên); district chỉ thuộc danh sách quận Đà Nẵng.",
+      "fixtureFile": "v2-323-geo-index.json"
+    },
+    {
+      "taskId": "V2-324",
+      "name": "Nền nhắc chạm đáy và đẩy thông báo (push gating)",
+      "fields": ["push_notification"],
+      "threshold": "Tối đa 1 tin/món/ngày và 3 tin/ngày/người; chạm đáy 30 ngày hoặc có mã",
+      "rule": "Vượt trần 1 tin/món/ngày hoặc 3 tin/người/ngày thì bị chặn (undefined); chưa chạm đáy hoặc thiếu kênh/khóa VAPID thì tự im lặng.",
+      "fixtureFile": "v2-324-push-gating.json"
+    },
+    {
+      "taskId": "V2-325",
+      "name": "Dòng thời gian Tuần này ở Đà Nẵng (week_timeline)",
+      "fields": ["week_timeline"],
+      "threshold": "Mốc trong 7 ngày tới, có source_ref xác minh, mốc quá giờ tự rơi",
+      "rule": "Mốc quá giờ hoặc thiếu source_ref bị loại bỏ/vắng mặt; không tạo mốc tùy chọn; sắp xếp đúng thứ tự thời gian.",
+      "fixtureFile": "v2-325-week-timeline.json"
+    },
+    {
+      "taskId": "V2-326",
+      "name": "Dữ liệu Giờ vàng thật (best_hours)",
+      "fields": ["best_hours"],
+      "threshold": "Ngưỡng >= 20 quan sát, chênh lệch rẻ hơn >= 5%, lịch sử >= 30 ngày",
+      "rule": "Dưới 20 quan sát, chênh lệch < 5% hoặc lịch sử < 30 ngày thì trường vắng mặt; cấm bịa giờ vàng.",
+      "fixtureFile": "v2-326-best-hours.json"
+    },
+    {
+      "taskId": "V2-327",
+      "name": "Nền Gửi Tủ qua link sống (/tu)",
+      "fields": ["resolved_items"],
+      "threshold": "Tối đa 12 ID, ID lạ bị bỏ, món hết deal có gợi ý tương tự",
+      "rule": "ID không tồn tại trong snapshot bị bỏ; vượt quá 12 ID bị cắt về 12; món hết deal trả trạng thái EXPIRED kèm 1 món tương đương.",
+      "fixtureFile": "v2-327-cabinet-tu-link.json"
+    },
+    {
+      "taskId": "V2-328",
+      "name": "Kiểm nguồn Freeship về Đà Nẵng (ships_free_to_danang)",
+      "fields": ["ships_free_to_danang"],
+      "threshold": "Chỉ khi datafeed đối tác/nguồn chính thức nêu rõ phạm vi Đà Nẵng",
+      "rule": "Nguồn không nêu rõ freeship về Đà Nẵng thì trường vắng mặt (undefined, cấm false/null); cấm đoán từ tên shop.",
+      "fixtureFile": "v2-328-ships-free-danang.json"
+    },
+    {
+      "taskId": "V2-329",
+      "name": "Lịch trình Du khách 48 giờ (visitor48h)",
+      "fields": ["visitor48h"],
+      "threshold": "Không có mục ngoài giờ mở cửa, mọi mục có source_ref và giá",
+      "rule": "Quán đóng cửa trong khung giờ hoặc thiếu giá/nguồn thì khung giờ đó vắng mặt; không tạo ô trống giả.",
+      "fixtureFile": "v2-329-visitor-48h.json"
+    }
+  ]
+}
