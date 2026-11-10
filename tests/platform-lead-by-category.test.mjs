@@ -146,6 +146,17 @@ test('thử làm hỏng quan sát trùng: bỏ chặn giá mâu thuẫn -> phép
  assert.throws(() => assert.deepEqual(mutant.platformLeadByCategory([...rows, {...row, salePrice: 90000}],
   {now, allowFixtures: true}), {}), assert.AssertionError);
 });
+test('same-time duplicates with conflicting eligibility are excluded in either order', () => {
+ for (const change of [{stock: 0}, {in_stock: false}, {has_inventory: false}, {status: 'UNAVAILABLE'},
+  {source: ''}, {fixtureOnly: true}, {historical: true}, {expires_at: new Date(now).toISOString()},
+  {priceKind: 'VARIANT_RANGE'}, {category: ''}, {model: ''}]) {
+  const rows = categoryRows('books', 5).map(row => ({...row, source: 'live', fixtureOnly: false}));
+  const row = rows.find(row => row.platform === 'tiki'), conflict = {...row, ...change};
+  assert.deepEqual(platformLeadByCategory([...rows, conflict], {now}), {}, JSON.stringify(change));
+  assert.deepEqual(platformLeadByCategory([conflict, ...rows], {now}), {}, JSON.stringify(change));
+ }
+});
+
 test('schema: thiếu trường, 4 cặp, giá âm, sàn lạ hoặc ngày giả -> bắt lỗi', () => {
  const snapshot = buildSnapshot({platformLeadWeek: captureLeadWeek(catalog(), null, {now, allowFixtures: true})}, {now, allowFixtures: true});
  for (const key of ['platform', 'median_gap_vnd', 'pairs', 'as_of']) {
