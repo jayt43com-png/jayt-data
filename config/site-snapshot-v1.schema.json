@@ -115,6 +115,22 @@
     "venueId": {"$ref": "#/$defs/text"},
     "bestCouponInline": {"$ref": "#/$defs/inlineCoupon"},
      "priceIntegrityBadge": {"type": "string", "pattern": "^(?:Đúng giá đáy 30 ngày|Rẻ hơn trung bình tháng [0-9.]+đ)$"},
+     "category_id": {"$ref": "#/$defs/text"},
+     "category_price_band": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["min", "max", "n", "as_of"],
+      "properties": {
+       "min": {"type": "number", "minimum": 1},
+       "max": {"type": "number", "minimum": 1},
+       "n": {"type": "integer", "minimum": 8},
+       "as_of": {"type": "string", "format": "date-time"}
+      }
+     },
+     "price_position": {
+      "type": "string",
+      "enum": ["rẻ", "vừa", "đắt"]
+     },
     "personalization": {"$ref": "#/$defs/personalization"},
     "freeshipHighlight": {"type": "boolean"},
     "openingHours": {"type": "object", "additionalProperties": false, "required": ["schedule", "checkedAt", "expiresAt"],
