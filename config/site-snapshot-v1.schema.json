@@ -52,7 +52,7 @@
    "required": ["couponId", "code", "discountVnd", "remainingVnd", "terms", "source", "expiresAt"],
    "properties": {
     "couponId": {"$ref": "#/$defs/text"}, "code": {"$ref": "#/$defs/text"},
-    "discountVnd": {"type": "integer", "minimum": 1}, "remainingVnd": {"type": "integer", "minimum": 0},
+    "discountVnd": {"type": "integer", "minimum": 1}, "remainingVnd": {"type": "integer", "minimum": 1},
     "terms": {"$ref": "#/$defs/text"}, "source": {"$ref": "#/$defs/source"}, "expiresAt": {"type": "string", "format": "date-time"}
    }
   },
