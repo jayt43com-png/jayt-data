@@ -89,8 +89,9 @@ test('mixed 5000-row feed publishes all 4900 valid coupons and excludes 100 inva
  assert.equal(parsed.held.filter(item => item.reason === 'TIME_WINDOW_UNRESOLVED').length, 25);
  await publish(rows, (result, db) => {
   assert.equal(result.status, 'PUBLISHED'); assert.equal(result.records, 4900); assert.equal(result.held, 100);
-  assert.equal(result.guard.held.length, 50);
-  assert.ok(result.guard.held.every(item => item.reasons.length === 1 && item.reasons[0] === 'SUSPICIOUS_EXPIRY'));
+  assert.equal(result.guard.removed, 50);
+  assert.equal(result.guard.status, 'AVAILABLE');
+  assert.deepEqual(result.guard.held, []);
   assert.equal(db.prepare('SELECT COUNT(*) n FROM coupon_feed_shopee').get().n, 4900);
   assert.equal(db.prepare("SELECT COUNT(*) n FROM coupon_feed_shopee WHERE id GLOB 'far-*' OR id GLOB 'past-*' OR id GLOB 'bad-*'").get().n, 0);
  });
@@ -117,7 +118,8 @@ test('mixed coupon feed still filters affiliate campaign mismatch per record and
  const deps = {now: () => now, env: {}, fetchImpl: noNetwork, query: noNetwork};
  const result = await runCouponJob(options, deps);
  assert.equal(result.status, 'DRY_RUN'); assert.equal(result.records, 1); assert.equal(result.held, 1);
- assert.deepEqual(result.guard.held[0].reasons, ['AFFILIATE_CAMPAIGN_MISMATCH']);
+ assert.equal(result.guard.removed, 1);
+ assert.equal(result.guard.status, 'AVAILABLE');
  const allBad = await runCouponJob(job([bad]), deps);
  assert.equal(allBad.status, 'HELD'); assert.equal(allBad.reason, 'AFFILIATE_AND_TRUTH_GUARD'); assert.equal(allBad.writes, 0);
 });

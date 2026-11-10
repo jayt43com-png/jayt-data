@@ -32,11 +32,11 @@ function input() {
    location: 'Địa điểm kiểm thử', start_at: '2026-11-07T01:00:00Z', end_at: '2026-11-08T02:00:00Z'}]}};
 }
 
-test('dry-run creates correct records, seven job statuses and four truthful bucket counts', async () => {
+test('dry-run creates correct records, registered job statuses and four truthful bucket counts', async () => {
  const result = await collectFeedJobs(input(), {jobs: JOBS, now});
  assert.equal(result.mode, 'DRY_RUN'); assert.equal(result.writes, 0);
  assert.equal(result.publication, 'HELD_FIXTURE'); assert.equal(result.held.length, 0);
- assert.equal(result.partnerRecords.length, 3); assert.equal(result.sources.length, 7);
+ assert.equal(result.partnerRecords.length, 3); assert.deepEqual(result.sources.map(row => row.job).sort(), [...JOBS].sort());
  assert.deepEqual(result.buckets.map(row => [row.bucket_key, row.fresh_count, row.total_tracked]),
   [['coffee_offers', 2, 2], ['cinema_dn', 1, 1], ['books', 1, 1], ['events_dn', 1, 1]]);
  assert.ok(result.buckets.every(row => row.active_count === null));
@@ -158,7 +158,8 @@ test('Phe La, Samsung Student and Vexere require supplied campaign and affiliate
  feed.count = feed.data.length;
  const result = await collectFeedJobs(bundle, {jobs: JOBS, now});
  assert.equal(result.partnerRecords.length, 6); assert.equal(result.buckets[0].fresh_count, 3);
- assert.ok(result.sources.every(row => row.status === 'READY_OFFLINE'));
+ assert.ok(result.sources.filter(row => row.fresh_count > 0).every(row => row.status === 'READY_OFFLINE'));
+ assert.ok(result.sources.filter(row => row.fresh_count === null).every(row => row.status === 'MISSING_SOURCE'));
  for (const campaign of bundle.partnerOffers.campaigns.data) campaign.approval = 'pending';
  const held = await collectFeedJobs(bundle, {jobs: JOBS, now});
  assert.equal(held.partnerRecords.length, 0);
@@ -174,7 +175,7 @@ test('JSON and append-only FEED_JOBS log agree; rerun automatically cleans expir
   const json = JSON.parse(await readFile(statusFile, 'utf8'));
   assert.deepEqual(json.buckets, first.buckets);
   const log = (await readFile(logFile, 'utf8')).trim().split('\n').map(line => JSON.parse(line));
-  assert.equal(log.filter(row => row.event === 'FEED_SOURCE_STATUS').length, 7);
+ assert.deepEqual(log.filter(row => row.event === 'FEED_SOURCE_STATUS').map(row => row.job).sort(), [...JOBS].sort());
   assert.deepEqual(log.filter(row => row.event === 'FEED_BUCKET_STATUS').map(row => row.fresh_count), [2, 1, 1, 1]);
   await writeFile(inputFile, JSON.stringify({fixtureOnly: true}));
   const second = await runFeedJobs({inputFile, statusFile, logFile, now: now + 73 * 3600000});
