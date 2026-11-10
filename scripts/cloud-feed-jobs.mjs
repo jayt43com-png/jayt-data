@@ -9,6 +9,8 @@ import {runCouponSnapshotJob} from './coupon-snapshot-job.mjs';
 import {selectDeals, selectorInput} from './deal-selector.mjs';
 import {readFeedPriceHistory} from '../lib/feed-price-history.mjs';
 import {priceObservationsFor} from '../lib/list-price-evidence.mjs';
+import {buildDailyPicks} from '../lib/daily-picks.mjs';
+import {dailyPicksInsert} from '../lib/notification-outbox.mjs';
 import {fetchVenueSources} from './venue-source-job.mjs';
 import {traceAffiliate} from './redirect-evidence.mjs';
 import {redirectResultPass} from '../lib/truth-and-affiliate-guard.mjs';
@@ -38,6 +40,19 @@ const ROOT = 'state/cloud';
 const skuKey = row => JSON.stringify([row.platform ?? row.merchant, String(row.id)]);
 const need = (ok, code) => { if (!ok) throw Error(code); };
 const save = (file, value) => writeFile(file, JSON.stringify(value, null, 1) + '\n');
+// The hourly feed schedule includes 06:00 Vietnam. Missing evidence must never
+// replace a previously accepted daily selection with an empty publication.
+export async function publishMorningPicks(input, query, {now = Date.now()} = {}) {
+ if (new Date(now + 7 * 3600000).getUTCHours() !== 6) return {status: 'OUTSIDE_MORNING'};
+ const result = buildDailyPicks({fixtureOnly: input.fixtureOnly, deals: input.catalog?.records ?? [],
+  coupons: input.feeds?.coupons?.records ?? [], priceObservations: input.catalog?.priceObservations ?? []}, {now});
+ if (!result.page.deal || result.page.publication !== 'READY_OFFLINE') return {status: 'HELD_EVIDENCE'};
+ const plan = dailyPicksInsert(result);
+ try {
+  await query(plan.sql, plan.params);
+  return {status: 'PUBLISHED', day: result.page.day};
+ } catch { return {status: 'HELD_STORAGE'}; }
+}
 async function optional(file) {
  try { return JSON.parse(await readFile(file, 'utf8')); }
  catch (error) { if (error.code === 'ENOENT') return null; throw Error('CLOUD_STATE_INVALID'); }
@@ -604,6 +619,7 @@ export async function runLive({env = process.env, fetchImpl = globalThis.fetch, 
     missingAdapters: light.prices.filter(row => row?.reason === 'PRICE_ADAPTER_MISSING').length,
     unconfirmedPrices: light.selected - light.checked,
     priceSourceContract: {status: 'NEEDS_DATA', assumption: 'GIẢ ĐỊNH: Product/Offer JSON-LD theo source-audit; cần xác minh trang sản phẩm thật của Shopee, Lazada, TikTok Shop và CellphoneS.'}} : undefined});
+  cloudResult.dailyPicks = await publishMorningPicks(merged, query, {now});
   const shield = await readShield('state/V2-300.status.json');
   cloudResult.publication = 'PUBLISHED';
   if (shield?.SHIELD_FALLBACK_ACTIVE) {
