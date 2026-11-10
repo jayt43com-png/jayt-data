@@ -42,30 +42,48 @@ export async function publicationGate({records, guard, total_rows, purpose}, {ht
   (row.expires_at == null || Date.parse(row.expires_at) > now)), 'CLOUD_HONESTY_GATE_HELD');
  let checked = 0;
  const snapshotLinks = [];
- if (purpose !== 'price-observation') for (const row of records) {
+ let cursor = 0, failure;
+ const verify = async () => { while (cursor < records.length && !failure) {
+  const index = cursor++, row = records[index];
   const aff_link = row.aff_link ?? row.affiliate_url;
   let product_url = row.product_url ?? row.source_url;
   if (!product_url) product_url = new URL(aff_link).searchParams.get('url');
   // deal_feed merchant is a shop display name, not a channel identifier.
-  const result = await traceAffiliate({product_url, aff_link}, {http});
-  need(result.status === 'PASS', 'CLOUD_AFFILIATE_REDIRECT_HELD');
   const platform = normalizeDestination(product_url).channel;
-  snapshotLinks.push({platform,
+  let result, attempts = 0;
+  do {
+   result = await traceAffiliate({product_url, aff_link, affiliateEvidence: row.affiliateEvidence}, {http});
+   attempts++;
+  } while (platform === 'cellphones' && result.status !== 'PASS' && attempts < 3);
+  if (result.status !== 'PASS') {
+   // Say WHY (fixed reason codes such as HTTP_403 / REDIRECT_TRANSPORT_ERROR, public destination host, how many links passed first): the cloud log is the only diagnosis.
+   const error = Error('CLOUD_AFFILIATE_REDIRECT_HELD');
+   let host = null; try { host = new URL(product_url).hostname; } catch { /* keep null */ }
+   error.detail = {reason: result.reason ?? null, host, http_status: result.http_status ?? null, passed_before: checked, of: records.length, attempts, last_step_host: (() => { try { return new URL(result.steps?.at(-1)?.url).hostname; } catch { return null; } })()};
+   failure ??= error;
+   return;
+  }
+  snapshotLinks[index] = {platform,
    destination_url: product_url, aff_link, status: 'verified', fixtureOnly: false, affiliateEvidence: row.affiliateEvidence,
    goPath: '/go/snapshot-' + createHash('sha256').update(aff_link).digest('hex').slice(0, 24),
    redirect_report: {schema: 'jayt-redirect-evidence-v1', mode: 'HOST', fixtureOnly: false,
     channel: platform,
-    checked_at: new Date(now).toISOString(), results: [result]}});
+    checked_at: new Date(now).toISOString(), results: [result]}};
   checked++;
- }
+ }};
+ if (purpose !== 'price-observation') await Promise.all(Array.from({length: Math.min(8, records.length)}, verify));
+ if (failure) throw failure;
  return {truthGuard: 'PASS', honestyGate: 'PASS', redirectChecked: checked,
+  removed: guard.removed ?? 0,
   scope: purpose === 'price-observation' ? 'PRIVATE_PRICE_OBSERVATIONS' : 'ALL_PUBLIC_LINKS', snapshotLinks};
 }
 
 // Copy the established bounded HTML check; redirects remain under traceAffiliate's allowlist.
 export function redirectHttp(fetchImpl) {
- return {async get(url) {
-  const response = await fetchImpl(url, {redirect: 'manual', credentials: 'omit', signal: AbortSignal.timeout(10000)});
+ return {async get(url, {referer = 'https://jayt43.com/'} = {}) {
+  const response = await fetchImpl(url, {redirect: 'manual', credentials: 'omit', signal: AbortSignal.timeout(10000),
+   headers: {'user-agent': 'Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/131.0.0.0 Safari/537.36',
+    accept: 'text/html,application/xhtml+xml,application/xml;q=0.9,*/*;q=0.8', 'accept-language': 'vi-VN,vi;q=0.9,en;q=0.8', referer}});
   const result = {status: response.status, headers: {location: response.headers.get('location')}};
   if (response.status >= 200 && response.status < 300) {
    result.page_check = 'UNCONFIRMED_CONTENT_TYPE';
@@ -102,9 +120,13 @@ export async function runCloudJobs(handlers, {root = ROOT, now = Date.now()} = {
   const failed = !missingSource && !['PUBLISHED', 'SNAPSHOT_WRITTEN', 'READY_OFFLINE'].includes(result?.status);
   const consecutiveFailures = failed ? (previous?.jobs?.[job]?.consecutiveFailures ?? 0) + 1 : 0;
   // Persist only fixed status/counters in logs; never raw exceptions, tokens or API bodies.
-  jobs[job] = {status: failed ? 'HELD' : result.status, consecutiveFailures, failed};
+  jobs[job] = {status: result?.status === 'LOCAL_ONLY' ? 'LOCAL_ONLY' : failed ? 'HELD' : result.status, consecutiveFailures, failed};
   await save(join(root, 'results', job + '.json'), result);
-  await appendFile(join(root, 'jobs.log'), JSON.stringify({at: new Date(now).toISOString(), job, ...jobs[job]}) + '\n');
+  const log = {at: new Date(now).toISOString(), job, ...jobs[job],
+   removed: result.guard?.removed ?? result.price_check?.held ?? 0,
+   ...(/^[A-Z0-9_]{1,100}$/.test(result?.reason ?? '') ? {reason: result.reason} : {})};
+  await appendFile(join(root, 'jobs.log'), JSON.stringify(log) + '\n');
+  console.log(JSON.stringify(log));
   if (consecutiveFailures === 2) await save(join(root, 'outbox', job + '.json'), {
    item: 'V2-268', job, at: new Date(now).toISOString(), consecutiveFailures,
    message: 'Job lỗi hai lần liên tiếp. Xem artifact, kiểm nguồn và quyền API; không bỏ khóa HELD.'
@@ -121,7 +143,11 @@ export async function runCloudJobs(handlers, {root = ROOT, now = Date.now()} = {
 
 // Replace only a feed that completed publication, never a beforePublish batch.
 // Keep the original timestamps and affiliate evidence on every retained record.
-export function mergeSnapshotFeeds(base, previous, staged, jobs, {now = Date.now()} = {}) {
+export function mergeSnapshotFeeds(base, previous, staged, jobs, {now = Date.now(), resolverSources} = {}) {
+ // Invalid Actions JSON must not stop unrelated feeds or discard the last source.
+ try {
+  if (resolverSources?.trim()) base = {...base, deeplinks: JSON.parse(resolverSources)};
+ } catch { /* Keep the file-backed source or the previous validated envelope. */ }
  const failed = source => !source || typeof source !== 'object' ||
   [source.status, source.source_status, source.publication, source.truthGuard?.status, source.honestyGate?.status,
    source.status?.publication, source.status?.truthGuard?.status].some(status => typeof status === 'string' &&
@@ -157,6 +183,10 @@ export function mergeSnapshotFeeds(base, previous, staged, jobs, {now = Date.now
   venues: value => recordSource(value) || list(value.venues), quickPicks: recordSource,
   saleCalendar: value => list(value.records) && list(value.studio?.events),
   couponSnapshot: value => Array.isArray(value.data) && couponSource({snapshots: [value]}),
+  deeplinks: value => value.fixtureOnly !== true && (Object.hasOwn(value, 'templates') || Object.hasOwn(value, 'issuedLinks')) &&
+   (!Object.hasOwn(value, 'templates') || value.templates && typeof value.templates === 'object' && !Array.isArray(value.templates)) &&
+   (!Object.hasOwn(value, 'issuedLinks') || list(value.issuedLinks)) && [...Object.values(value.templates ?? {}), ...(value.issuedLinks ?? [])].every(proof =>
+    proof.verified === true && proof.fixtureOnly !== true && typeof proof.source === 'string' && proof.source.trim()),
   couponVotes: value => list(value.events)
  })) input[key] = take(input[key], base[key], value => {
   if (!valid(value)) return false;
@@ -373,7 +403,7 @@ export async function runLive({env = process.env, fetchImpl = globalThis.fetch, 
    'venue-source': async () => {
     if (lightMode) return deferred();
     const input = await optional('state/inbox/venue-source.json');
-    if (!input || input.fixtureOnly === true) return {status: 'NEEDS_DATA', reason: 'VENUE_SOURCE_MISSING', publication: 'HELD', writes: 0};
+    if (!input || input.fixtureOnly === true) return {status: 'NEEDS_DATA', reason: 'VENUE_SOURCE_MISSING', publication: 'HELD', writes: 0, waiting_for: 'V2-308', needs: 'state/inbox venue source (cafe and weekly events, at least 8 verified cards per block) produced by V2-308'};
     const result = await fetchVenueSources(input, {http: fetchImpl});
     staged['venue-source'] = result;
     return {...result, status: result.truthGuard.status === 'PASS' && result.honestyGate.status === 'PASS' ? 'READY_OFFLINE' : 'NEEDS_DATA'};
@@ -399,7 +429,17 @@ export async function runLive({env = process.env, fetchImpl = globalThis.fetch, 
   const row = tables.results.length ? (await query(SNAPSHOT_READ)).results[0] : null;
   const previous = row ? JSON.parse(row.payload) : null;
   // A retained accepted input can refresh the journey even while feeds are held.
-  if (!usable && !liveDanang && !previous?.input && !golden?.input) return cloudResult;
+  if (!usable && !liveDanang && !previous?.input && !golden?.input) {
+   // No accepted data exists: export an honest empty contract for the offline
+   // gate, without creating a public D1 publication or reusing stale artifacts.
+   await runBuildSnapshot({input: {}, outputFile: join(root, 'site-snapshot.json'),
+    routesFile: join(root, 'snapshot-routes.json'), inputOutputFile: join(root, 'snapshot-input.json')});
+   cloudResult.status = 'HELD';
+   cloudResult.publication = 'HELD';
+   cloudResult.reason = 'CLOUD_NO_ACCEPTED_SNAPSHOT_INPUT';
+   await save(join(root, 'status.json'), cloudResult);
+   return cloudResult;
+  }
   let previousInput = previous?.input ?? golden?.input;
   if (previous && !previousInput) {
    // Upgrade older publications only with a cache proven to produce that pair.
@@ -408,7 +448,10 @@ export async function runLive({env = process.env, fetchImpl = globalThis.fetch, 
    need(cached && JSON.stringify(buildSnapshot(cached, {now: Date.parse(previous.snapshot.generatedAt)})) === JSON.stringify(previous.snapshot), 'CLOUD_SNAPSHOT_PREVIOUS_INPUT_REQUIRED');
    previousInput = cached;
   }
-  const merged = mergeSnapshotFeeds(await snapshotInputs({tolerateSourceErrors: true}), previousInput, staged, cloudResult.jobs);
+  const base = await snapshotInputs({tolerateSourceErrors: true});
+  // Provider-issued templates/receipts can be provisioned in Actions without a local machine.
+  // No default template: an example short link does not authorize arbitrary destinations.
+  const merged = mergeSnapshotFeeds(base, previousInput, staged, cloudResult.jobs, {resolverSources: env.JAYT_RESOLVER_SOURCES});
   if (staged['peak-coupons']) {
    const fresh = staged['peak-coupons'];
    const old = merged.feeds.coupons.records;
@@ -437,6 +480,7 @@ export async function runLive({env = process.env, fetchImpl = globalThis.fetch, 
    inputOutputFile: join(root, 'snapshot-input.json'), light: light ? {selected: light.selected, checked: light.checked, elapsedMs: light.elapsedMs,
     missingAdapters: light.prices.filter(row => row?.reason === 'PRICE_ADAPTER_MISSING').length} : undefined});
   const shield = await readShield('state/V2-300.status.json');
+  cloudResult.publication = 'PUBLISHED';
   if (shield?.SHIELD_FALLBACK_ACTIVE) {
    cloudResult.SHIELD_FALLBACK_ACTIVE = true;
    cloudResult.jobs['peak-sale-shield'] = {status: 'SHIELD_FALLBACK_ACTIVE', failed: false, consecutiveFailures: 0};
@@ -451,13 +495,13 @@ if (process.argv[1] && import.meta.url === pathToFileURL(process.argv[1]).href) 
   need(['--live', '--fixtures'].includes(process.argv[2]) && (process.argv.length === 3 || process.argv.length === 4 && process.argv[3] === '--peak-light'), 'CLOUD_MODE_REQUIRED');
   if (process.argv[2] === '--fixtures') {
    const root = 'state/cloud-fixtures'; await mkdir(root, {recursive: true});
-   const result = spawnSync(process.execPath, ['--test', 'tests/cloud-feed-jobs.test.mjs', 'tests/coupon-snapshot.test.mjs',
+   const result = spawnSync(process.execPath, ['--test', 'scripts/resolver-wiring-gate.mjs', 'tests/cloud-feed-jobs.test.mjs', 'tests/coupon-snapshot.test.mjs',
     'tests/deal-selector.test.mjs', 'tests/venue-source-job.test.mjs', 'tests/peak-sale-shield.test.mjs'], {encoding: 'utf8'});
    await writeFile(join(root, 'jobs.log'), (result.stdout ?? '') + (result.stderr ?? ''));
    await save(join(root, 'status.json'), {fixtureOnly: true, network: 'FORBIDDEN', exitCode: result.status, writes: 0});
    console.log('Fixture exit:', result.status); process.exitCode = result.status === 0 ? 0 : 1;
   } else {
-   const result = await runLive({peakLight: process.argv.includes('--peak-light')}); console.log('Cloud feed status:', result.status);
+   const result = await runLive({peakLight: process.argv.includes('--peak-light')}); console.log('Cloud feed status:', result.status, 'snapshot:', result.publication, result.reason ?? '');
    if (result.status === 'HELD') process.exitCode = 1;
   }
  } catch {

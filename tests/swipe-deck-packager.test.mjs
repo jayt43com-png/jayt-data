@@ -2,7 +2,7 @@ import test from 'node:test';
 import assert from 'node:assert/strict';
 import {readFile} from 'node:fs/promises';
 import {buildSnapshot} from '../scripts/build-snapshot.mjs';
-import {packageSwipeDecks} from '../lib/swipe-deck-packager.mjs';
+import {prepareSwipeItems, packageSwipeDecks} from '../lib/swipe-deck-packager.mjs';
 import {currentSnapshot, validateSnapshot, schemaErrors} from '../lib/site-snapshot.mjs';
 import {copyGate, honestyGate} from '../lib/copy-gate.mjs';
 import {snapshotSample, now} from '../fixtures/site-snapshot.sample.mjs';
@@ -14,6 +14,8 @@ async function fixture() {
  const input = await snapshotSample();
  for (const row of input.catalog.records) {
   row.category = 'Đồ dùng kiểm thử';
+  row.brand = 'TEST';
+  row.model = 'TESTMODEL-' + row.id.split('-').at(-1);
   row.image_url = 'https://images.example.org/TESTONLY.jpg';
  }
  const seed = input.catalog.records.find(row => row.platform === 'shopee');
@@ -72,6 +74,58 @@ test('builder packages five platforms, preloaded equivalent swaps, exact coupons
  }
 });
 
+test('broad categories and nearby prices never substitute for sourced equivalent needs', async () => {
+ const input = await fixture();
+ for (const row of input.catalog.records) {
+  row.subType = ['shopee', 'lazada'].includes(row.platform) ? 'Cáp sạc' : 'Bình giữ nhiệt';
+ }
+ const snapshot = build(input), cards = pool(snapshot);
+ assert.ok(cards.length);
+ assert.equal(new Set(cards.map(card => card.groupKey)).size, 2);
+ for (const card of cards) for (const id of card.swapCandidateIds) {
+  const other = cards.find(row => row.id === id);
+  assert.equal(['shopee', 'lazada'].includes(card.platform), ['shopee', 'lazada'].includes(other.platform));
+ }
+ assert.ok(snapshot.swipeDecks.headToHeadPairs.length);
+ for (const pair of snapshot.swipeDecks.headToHeadPairs) {
+  const offers = pair.itemIds.map(id => cards.find(row => row.id === id));
+  assert.ok(offers.every(row => row.groupKey === pair.groupKey));
+ }
+ // Reprepare from category-only source records, clearing previously trusted groups.
+ const sources = new Map(snapshot.shelves.flatMap(shelf => shelf.items.map(item => [item.id, {category: 'Đồ dùng kiểm thử'}])));
+ prepareSwipeItems(snapshot, {sources, now});
+ const unproven = packageSwipeDecks(snapshot, {now, links: input.links});
+ assert.equal(unproven.dailyQuickSwipe.length, 0);
+ assert.equal(unproven.swapCandidates.length, 0);
+ assert.equal(unproven.headToHeadPairs.length, 0);
+ for (const shelf of snapshot.shelves) for (const item of shelf.items) item.swipeGroup = 'category:legacy';
+ const legacy = packageSwipeDecks(snapshot, {now, links: input.links});
+ assert.equal(legacy.dailyQuickSwipe.length, 0);
+ assert.equal(legacy.headToHeadPairs.length, 0);
+});
+
+test('source subtypes or exact product variants provide grouping evidence, never generic category aliases', () => {
+ const records = [
+  {category: 'Điện tử'},
+  {category: 'Điện tử', subType: 'Điện tử'},
+  {category: 'Điện tử', subType: '  Cáp sạc  '},
+  {category: 'Điện tử', sub_type: 'cáp sạc'},
+  {category: 'Điện tử', brand: 'TEST', model: 'MODEL-1', capacity: '10000mAh'},
+  {category: 'Điện tử', brand: 'TEST', model: 'MODEL-1', capacity: '10000mAh'},
+  {category: 'Điện tử', brand: 'TEST', model: 'MODEL-1', capacity: '20000mAh'},
+  {category: 'Điện tử', brand: 'TEST'},
+  {category: 'Điện tử', subType: 'Rẻ nhất'}
+ ];
+ const items = records.map((_, i) => ({id: String(i), swipeGroup: 'category:stale'}));
+ prepareSwipeItems({shelves: [{id: 'deals', items}]}, {sources: new Map(records.map((row, i) => [String(i), row])), now});
+ for (const i of [0, 1, 7, 8]) assert.equal(items[i].swipeGroup, undefined);
+ assert.ok(items[2].swipeGroup.startsWith('subtype:'));
+ assert.equal(items[2].swipeGroup, items[3].swipeGroup);
+ assert.ok(items[4].swipeGroup.startsWith('identity:'));
+ assert.equal(items[4].swipeGroup, items[5].swipeGroup);
+ assert.notEqual(items[4].swipeGroup, items[6].swipeGroup);
+});
+
 test('two open venues are interleaved; closing hours are reevaluated on read without stale deck cards', async () => {
  const input = await fixture(), snapshot = build(input);
  addVenues(snapshot, input.links);
@@ -79,6 +133,16 @@ test('two open venues are interleaved; closing hours are reevaluated on read wit
  assert.equal(snapshot.swipeDecks.coverage.status, 'READY');
  assert.equal(snapshot.swipeDecks.dailyQuickSwipe.filter(row => row.kind === 'venue').length, 2);
  assert.deepEqual(validateSnapshot(snapshot, schema, options(input)).errors, []);
+ for (const card of pool(snapshot)) {
+  assert.ok(card.threeSecondSummary.every(entry => Date.parse(card.expiresAt) <= Date.parse(entry.expiresAt)));
+  if (card.kind === 'venue') assert.equal(card.expiresAt, '2026-11-07T05:00:00.000Z');
+ }
+ const shortHours = structuredClone(snapshot);
+ const hoursExpiry = new Date(now + 600000).toISOString();
+ for (const shelf of shortHours.shelves) for (const item of shelf.items)
+  if (item.openingHours) item.openingHours.expiresAt = hoursExpiry;
+ const shortDeck = packageSwipeDecks(shortHours, options(input));
+ assert.ok(shortDeck.dailyQuickSwipe.filter(card => card.kind === 'venue').every(card => card.expiresAt === hoursExpiry));
  const afterClosing = packageSwipeDecks(snapshot, {links: input.links, now: now + 3600000});
  assert.ok(afterClosing.dailyQuickSwipe.every(row => row.kind === 'product'));
  assert.ok(afterClosing.coverage.missingReasons.includes('OPEN_VENUES_BELOW_2'));
@@ -156,6 +220,26 @@ test('coupon matching rejects wrong shop, minimum, customer, payment, dead repor
  input.couponVotes = {events: Array.from({length: 3}, (_, i) => ({id: 'report-' + i, platform: coupon.platform,
   coupon_id: coupon.id, type: 'report_dead', created_at: new Date(now - 1000).toISOString()}))};
  assert.ok(pool(build(input)).every(card => card.bestCouponInline === null));
+});
+
+test('inline coupons keep a positive payable price and label shop-only conditions', async () => {
+ const input = await fixture(), seed = input.catalog.records.find(row => row.platform === 'shopee');
+ const coupon = input.feeds.coupons.records[0];
+ coupon.classification = {...coupon.classification, kind: 'PERCENT', discount_value: null, discount_percentage: 100, max_value: 10000000};
+ const free = build(input);
+ assert.ok(pool(free).every(card => card.bestCouponInline === null));
+ // A lower-ranked valid code must survive rejection of a zero-payable match.
+ input.feeds.coupons.records.push(sampleCoupon(seed, {id: 'TESTONLY-BACKUP', code: 'TESTBACKUP',
+  title: 'Mã dự phòng kiểm thử', terms: 'Áp dụng mọi ngành hàng cho đơn từ 0 đồng.'}));
+ const backup = pool(build(input)).find(card => card.bestCouponInline)?.bestCouponInline;
+ assert.equal(backup?.code, 'TESTBACKUP');
+ assert.ok(backup.remainingVnd > 0);
+ input.feeds.coupons.records = [sampleCoupon(seed, {scope: 'shop', shop_id: 'TESTSHOP',
+  title: 'Mã shop kiểm thử', terms: 'Đơn từ 0 đồng.'})];
+ for (const row of input.catalog.records.filter(row => row.platform === 'shopee')) row.shop_id = 'TESTSHOP';
+ const shop = build(input), inline = pool(shop).find(card => card.bestCouponInline)?.bestCouponInline;
+ assert.ok(inline?.terms.includes('Chỉ áp cho shop này'));
+ assert.deepEqual(validateSnapshot(shop, schema, options(input)).errors, []);
 });
 
 test('schema and snapshot gates reject changed copy, images, swaps, coupon amounts and pair references', async () => {

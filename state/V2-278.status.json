@@ -1,0 +1,36 @@
+{
+ "item": "V2-278",
+ "status": "NEEDS_DATA",
+ "implementation": "DONE_OFFLINE",
+ "scope": "Không dùng link coupon thay món khách dán; khai báo nguồn còn thiếu và kiểm hợp đồng affiliate đúng sản phẩm cùng mã chính, mã dự phòng.",
+ "assumptions": [
+  "GIẢ ĐỊNH: nguồn được cấp sẽ dùng hợp đồng templates/issuedLinks hiện có; fixture TESTONLY mô phỏng nguồn này, không chứng nhận quyền tạo link hay mã giảm giá thật.",
+  "Giữ PURCHASE_ONLY khi đã có link mua đúng món nhưng thiếu mã; dataStatus=NEEDS_DATA và needsData chỉ rõ phần chưa đủ. Không tạo mã giả để đạt READY."
+ ],
+ "sourceContract": {
+  "affiliateInput": "GitHub Actions vars.JAYT_RESOLVER_SOURCES (JSON) hoặc state/inbox/deeplink-backfill.json; cấu trúc {templates: {}, issuedLinks: []}.",
+  "templateFields": ["templates.<platform>.url có {url}", "verified=true", "source có chứng từ", "fixtureOnly khác true"],
+  "issuedLinkFields": ["url đúng món và biến thể", "aff_link được cấp", "verified=true", "source có chứng từ", "affiliateEvidence nếu nhà cung cấp yêu cầu", "fixtureOnly khác true"],
+  "lazada": "Dùng issuedLinks LazAffiliate đúng sản phẩm kèm affiliateEvidence; không suy diễn mẫu AccessTrade khi chiến dịch chưa được duyệt.",
+  "couponInput": "state/inbox/coupon-multi.json hoặc state/inbox/coupons-accesstrade.json qua job coupon và snapshot hiện có.",
+  "couponEligibility": "Mỗi sàn có ít nhất 2 mã khác nhau (ưu tiên 3), còn hạn, phù hợp shop/ngành hàng/điều kiện và có /go đã xác minh. Dùng bộ lọc hiện có.",
+  "publication": "Cloud feed merge giữ nguồn đã kiểm, buildResolverBundle đưa nguồn riêng vào cùng snapshot; không công bố fixture vào production.",
+  "response": {
+   "READY": "goPath tới đúng món; primaryCoupon và ít nhất một backupCoupons; dataStatus=READY; needsData=[].",
+   "missingAffiliate": "HTTP 422, status=HELD, goPath=null, purchaseTarget=null; các mã hợp lệ giữ /go riêng; needsData có PRODUCT_AFFILIATE_SOURCE.",
+   "missingCoupons": "Giữ goPath mua món đã kiểm, status=PURCHASE_ONLY, dataStatus=NEEDS_DATA; needsData có PRIMARY_COUPON_SOURCE hoặc BACKUP_COUPON_SOURCE."
+  }
+ },
+ "phaseTwo": [
+  "Cấp và kiểm nguồn affiliate thật cho đúng sản phẩm ngoài kho trên cả 5 sàn; theo tới trang sàn có mã theo dõi.",
+  "Cấp nguồn coupon thật đủ mã chính và dự phòng còn hạn cho từng sàn; kiểm điều kiện áp dụng và độ trễ production."
+ ],
+ "offlineGate": "node --test tests/link-resolver.test.mjs; 25 link ngoài kho, 5 sàn, nguồn issuedLinks TESTONLY, /go đúng món, mã chính và 2 mã dự phòng; chặn thiếu nguồn, mã trùng và hết hạn.",
+ "validation": {
+  "resolver": "41/41 đạt; cổng bắt được khi cố tình thay link mua bằng link coupon; node --check đạt, giữ LF.",
+  "related": "Bộ 6 file: 161/163 đạt. Bài deeplink CLI vướng khóa chạy đồng thời đã đạt khi chạy riêng; bài coupon-multi kỳ vọng 12 nguồn nhưng nhận 22 vẫn thất bại khi chạy riêng, không sửa ngoài phạm vi.",
+  "offlineTiming": "25 link và /go: trung vị trước 151,06 ms; sau 156,43 ms (3 lượt). Sau sửa kiểm nguồn issuedLinks riêng cho cả 5 sàn. Đây là số đo fixture, không phải mạng production.",
+  "unavailableChecks": "Repo jayt-data không có qa/commerce-guards, qa/commerce-payload, qa/d1-read-budget, qa/build-entry.cjs hoặc hai bản HTML Studio; không đổi giao diện."
+ },
+ "rollback": "STUDIO_RESOLVER_ENABLED=false; giữ cổng kiểm snapshot và job GitHub Actions hiện có."
+}

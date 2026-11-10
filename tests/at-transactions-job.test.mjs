@@ -7,7 +7,7 @@ import {spawnSync} from 'node:child_process';
 import {collectTransactions, dayWindow, ENDPOINT} from '../lib/at-transactions.mjs';
 import {buildTransactionsReport, runTransactionsJob, transactionsMarkdown} from '../scripts/at-transactions-job.mjs';
 import {dailyFunnel} from '../scripts/daily-funnel.mjs';
-import {runFeedJobs} from '../scripts/feed-jobs.mjs';
+import {JOBS, runFeedJobs} from '../scripts/feed-jobs.mjs';
 
 globalThis.fetch = () => assert.fail('REAL_NETWORK_FORBIDDEN');
 const fixture = JSON.parse(await readFile(new URL('../fixtures/at-transactions.sample.json', import.meta.url), 'utf8'));
@@ -178,8 +178,10 @@ test('feed-jobs opt-in retains other jobs and runs transactions only once per VN
   logFile: join(directory, 'feed.log'), evidenceDir: join(directory, 'evidence')};
  const first = await runFeedJobs(options);
  assert.equal(first.internal_jobs.at_transactions.day, day);
- assert.equal(first.sources.length, 8);
- assert.ok(first.sources.slice(0, 7).every(row => row.status === 'DISABLED'));
+ // Partner jobs can grow; opt-in must preserve every configured base job.
+ assert.deepEqual(first.sources.filter(row => row.job !== 'at-transactions').map(row => row.job), JOBS);
+ assert.ok(first.sources.filter(row => JOBS.includes(row.job)).every(row => row.status === 'DISABLED'));
+ assert.equal(first.sources.filter(row => row.job === 'at-transactions').length, 1);
  assert.equal((await runFeedJobs(options)).internal_jobs.at_transactions.skipped, 'ALREADY_RAN_TODAY');
  assert.doesNotMatch(await readFile(options.logFile, 'utf8'), /commission|aff_sid|order_hash|TEST_/);
  const nextDay = await runFeedJobs({...options, now: now + 86400000});
