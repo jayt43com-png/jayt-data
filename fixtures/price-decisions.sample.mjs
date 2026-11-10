@@ -10,7 +10,7 @@ export async function priceDecisionSamples() {
  const seed = (await multiplatform105()).find(row => row.platform === 'shopee');
  const samples = [];
  for (let scale = 1; scale <= 5; scale++) {
-  const families = [
+  const families = [ // no-source-ok: synthetic algorithm scenarios, never captured offers.
    {name: 'falling', prices: [130000, 120000, 110000], price: 100000, label: 'Nên mua'},
    {name: 'rising', prices: [70000, 80000, 90000], price: 100000, label: 'Nên đợi'},
    {name: 'flat', prices: [100000, 100000, 100000], price: 100000, label: 'Nên mua'},
