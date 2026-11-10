@@ -17,7 +17,10 @@ async function temp(fn) {
  try { return await fn(root); } finally { await rm(root, {recursive: true, force: true}); }
 }
 test('120 placements across five kinds pass byte decoding and rights gate, fixture held', async () => {
- const input = imageFixture(now), result = await harvestImages(input, options);
+ const input = imageFixture(now);
+ // This decoding/rights test places each repeated diagnostic asset on its own shelf.
+ for (const item of input.items) if (item.product) item.product.block = item.id;
+ const result = await harvestImages(input, options);
  assert.deepEqual(result.gate.failures, []);
  assert.equal(result.gate.checked, 120);
  assert.equal(result.gate.status, 'PASS');

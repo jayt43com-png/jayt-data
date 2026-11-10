@@ -1,0 +1,14 @@
+{
+ "platformCoupons": {
+  "template": [
+   "Hôm nay {platform} có {n} mã; lời nhất bớt {max}. Xem điều kiện.",
+   "{platform} hôm nay có {n} mã; bớt nhiều nhất {max}. Xem điều kiện.",
+   "Xem {n} mã {platform} hôm nay; lời nhất bớt {max}.",
+   "Ghé {platform}: {n} mã hôm nay, bớt nhiều nhất {max}.",
+   "Chọn trong {n} mã {platform} hôm nay; lời nhất bớt {max}."
+  ],
+  "fields": ["platform", "n", "max"],
+  "trigger": {"n": {"gt": 0}, "max": {"gt": 0}},
+  "tone": "Lợi trước, xem điều kiện; chỉ đếm mã bớt tiền có mức giảm rõ ràng."
+ }
+}

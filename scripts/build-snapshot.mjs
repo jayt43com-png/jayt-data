@@ -16,22 +16,35 @@ import {inventoryRecords} from '../lib/books-inventory.mjs';
 import {validateSaleHonesty, refreshSaleCalendar, rollingJourney} from '../lib/sale-calendar.mjs';
 import {evidenceValid} from '../lib/recurring-events.mjs';
 import {entertainmentAction} from '../lib/entertainment-links.mjs';
-import {SHELVES, safeImage, validateSnapshot, snapshotRegistry} from '../lib/site-snapshot.mjs';
+import {SHELVES, safeImage, validateSnapshot, snapshotRegistry, expiringIds} from '../lib/site-snapshot.mjs';
 import schema from '../config/site-snapshot-v1.schema.json' with {type: 'json'};
 import {SNAPSHOT_TABLE, SNAPSHOT_WRITE} from '../lib/snapshot-store.mjs';
-import {generateCopy, prepareCopyVariants} from './copy-engine.mjs';
+import {deriveSnapshotFields, generateCopy, prepareCopyVariants} from './copy-engine.mjs';
+import {currentPlatformLeads} from '../lib/platform-lead-by-category.mjs';
 import {decide} from '../lib/decide.mjs';
 import {readFeedPriceHistory} from '../lib/feed-price-history.mjs';
-import {AUTO_OWNER, gateAutoImages} from '../lib/image-auto-gate.mjs';
+import {AUTO_OWNER} from '../lib/image-auto-gate.mjs';
+import {gateHarvestImages} from './image-auto-harvester.mjs';
+import {validateRegistryEntry, creditsFor} from '../lib/image-registry.mjs';
 import {optimizeCoupons, publicBasketTable} from '../lib/coupon-basket-optimizer.mjs';
 import {writeOptimizedCoupons} from './coupon-basket-optimizer.mjs';
 import {generateAssistant} from '../lib/assistant-and-combo-generator.mjs';
 import {resolverCouponAction} from '../lib/link-resolver.mjs';
 import {runPartnerOffersJob} from './partner-offers-job.mjs';
 import {filterPartnerOffers, partnerOfferIdentity} from '../lib/partner-offer-filter.mjs';
-import {readShield, shieldInput, antiDropMerge, captureGolden, shieldStatus} from '../lib/peak-sale-shield.mjs';
+import {GOLDEN_FILE, readShield, shieldInput, antiDropMerge, captureGolden, shieldStatus, peakWindow} from '../lib/peak-sale-shield.mjs';
 import {prepareSwipeItems, packageSwipeDecks} from '../lib/swipe-deck-packager.mjs';
-import {currentPlatformLeads} from '../lib/platform-lead-by-category.mjs';
+import {buildProductDetails} from '../lib/product-details.mjs';
+import {communityForSnapshot} from '../lib/community.mjs';
+import communityThreshold from '../config/community-threshold.json' with {type: 'json'};
+import {selectUnder50k, under50Ids, writeUnder50Report} from '../lib/under50k.mjs';
+import {cinemaFields, orderCinemaFilms} from '../lib/cinema-films.mjs';
+import {deriveMedia} from '../lib/media-derive.mjs';
+import {buildWeekTimeline} from '../lib/week-timeline.mjs';
+import {listPriceEvidence, observedPrice, priceObservationsFor} from '../lib/list-price-evidence.mjs';
+import {canonicalIdentity} from '../lib/canonical-matcher.mjs';
+import {renderCopy} from '../lib/copy-bank.mjs';
+import {copyGate} from '../lib/copy-gate.mjs';
 
 const HOUR = 3600000;
 const text = value => typeof value === 'string' && value.trim() && !/[<>]|https?:\/\/|javascript:|data:/i.test(value) ? value.trim() : null;
@@ -53,6 +66,50 @@ const destination = row => {
 };
 const affiliate = row => row.aff_link ?? row.affiliate_url ?? row.affiliateUrl;
 
+// Only source observations may establish evidence; input evidence labels and
+// precomputed minima are deliberately ignored. Raw URLs stay on the server.
+function snapshotPriceEvidence(row, item, input, {now, links, allowFixtures}) {
+ const none = {evidence_level: 'none'}, price = observedPrice(row), captured = time(row.observed_at ?? row.observedAt);
+ if (price !== item.priceVnd || captured !== time(item.source.checkedAt) ||
+  !(captured <= now && now - captured <= 72 * HOUR)) return none;
+ const url = destination(row), options = {now, priceObservations: input.priceObservations};
+ const listing = listPriceEvidence(row, options);
+ const points = priceObservationsFor(row, options).filter(point => point.platform === platformKey(row) &&
+  point.source_url === url && time(point.observed_at) >= now - 30 * 24 * HOUR && time(point.observed_at) <= captured);
+ const minimum = points.length >= 7 ? Math.min(...points.map(point => point.price_vnd)) : null;
+ const key = canonicalIdentity(row).key, platforms = new Map();
+ if (key) for (const other of input.records) {
+  const amount = observedPrice(other), observed = time(other.observed_at ?? other.observedAt);
+  if (!amount || canonicalIdentity(other).key !== key || other.historical || other.stock === 0 || other.in_stock === false ||
+   marked(other) && !allowFixtures || !(observed <= now && now - observed <= 72 * HOUR) ||
+   [other.source_updated_at, other.sourceUpdatedAt, other.priceSource?.observed_at, other.priceSource?.source_updated_at]
+    .some(updated => updated != null && !(time(updated) <= observed && now - time(updated) <= 72 * HOUR)) ||
+   [other.expires_at, other.expiresAt].some(expiry => expiry != null && !(time(expiry) > now))) continue;
+  const action = entertainmentAction(destination(other), {links, now, fixtureOnly: allowFixtures});
+  const link = links.find(link => link.goPath === action.href);
+  if (!link || affiliate(other) !== link.aff_link || guardRecord(other, {now}).status !== 'AVAILABLE') continue;
+  const platform = platformKey(other), previous = platforms.get(platform);
+  if (!previous || amount < previous.price_vnd) platforms.set(platform, {platform, price_vnd: amount,
+   source: {label: new URL(destination(other)).hostname, checkedAt: new Date(observed).toISOString(), goPath: action.href}});
+ }
+ const comparisons = [...platforms.values()].sort((a, b) => a.platform.localeCompare(b.platform));
+ const week = points.filter(point => time(point.observed_at) >= captured - 8 * 24 * HOUR &&
+  time(point.observed_at) <= captured - 7 * 24 * HOUR).at(-1);
+ const level = listing.strikePrice ? 'original' : minimum !== null ? 'min30' :
+  comparisons.length >= 2 && platforms.has(platformKey(row)) ? 'cross_platform' : week?.price_vnd > price ? 'drop_week' : 'none';
+ if (level === 'none') return none;
+ const cash = amount => new Intl.NumberFormat('vi-VN').format(amount) + 'đ';
+ const values = level === 'original' ? {price: cash(price), original: cash(listing.strikePrice)} :
+  level === 'min30' ? {minimum: cash(minimum)} : level === 'cross_platform' ?
+   {prices: comparisons.map(point => point.platform + ': ' + cash(point.price_vnd)).join('; ')} : {saving: cash(week.price_vnd - price)};
+ const label = renderCopy('evidence:' + level, 0, values);
+ if (!copyGate(label)) throw Error('SNAPSHOT_EVIDENCE_COPY_INVALID');
+ return {evidence_level: level, evidence_label: label,
+  ...(listing.strikePrice ? {price_original: listing.strikePrice} : {}),
+  ...(minimum !== null ? {price_min_30d: minimum} : {}),
+  ...(comparisons.length >= 2 ? {price_by_platform: comparisons} : {})};
+}
+
 export function buildResolverBundle(input, optimized, {now, fixtureOnly = false} = {}) {
  const registry = snapshotRegistry(input.links ?? []);
  const coupons = optimized.coupons.filter(row => resolverCouponAction(row, {links: registry, now, fixtureOnly}));
@@ -71,27 +128,39 @@ export function buildResolverBundle(input, optimized, {now, fixtureOnly = false}
   issuedLinks: [...(input.deeplinks?.issuedLinks ?? input.resolverConfig?.issuedLinks ?? input.issuedLinks ?? []), ...issued]};
 }
 
-export function buildSnapshot(input = {}, {now = Date.now(), allowFixtures = false} = {}) {
+export function buildSnapshot(input = {}, {now = Date.now(), allowFixtures = false, communityMinimum = communityThreshold.copies_24h, under50Diagnostics, evidenceDiagnostics} = {}) {
  if (!Number.isFinite(now)) throw Error('SNAPSHOT_CLOCK_INVALID');
  const shieldState = input.peakShield;
  input = gateSafetyInput(input, {now, brandPriceReferences: input.brandPriceReferences ?? []}).input;
- if (input.saleCalendar) input = {...input, saleCalendar: refreshSaleCalendar(input.saleCalendar, {now})};
+ if (input.saleCalendar && Array.isArray(input.saleCalendar.records) && input.saleCalendar.studio) {
+  try {
+   if (Array.isArray(input.saleCalendar.records) && Array.isArray(input.saleCalendar.studio?.events)) {
+    input = {...input, saleCalendar: refreshSaleCalendar(input.saleCalendar, {now})};
+   }
+  } catch (error) {
+   if (error.message !== 'SALE_HONESTY_INPUT_INVALID') throw error;
+  }
+ }
  const fixtureOnly = Boolean(containsFixture(input));
  if (fixtureOnly && !allowFixtures) throw Error('SNAPSHOT_FIXTURE_FORBIDDEN');
- const harvested = input.imageHarvest && gateAutoImages(input.imageRegistry, input.imageHarvest, {now}).status === 'PASS'
+ const harvested = input.imageHarvest && gateHarvestImages(input.imageRegistry, input.imageHarvest, {now}).status === 'PASS'
   ? input.imageRegistry.images.filter(image => image.owner === AUTO_OWNER) : [];
  const links = snapshotRegistry(input.links ?? []), shelves = Object.entries(SHELVES).map(([id, title]) => ({id, title, status: 'EMPTY',
   emptyReason: id === 'my-cabinet' ? 'Chưa lưu mục nào; chỉ lưu mã mục từ snapshot trên thiết bị của bạn' : 'Chưa có dữ liệu nguồn còn hạn đã qua kiểm tra', items: []}));
  const shelf = id => shelves.find(s => s.id === id);
- const productSources = new Map();
- const add = (id, row, {reason, trusted = false, price = null, checkedAt, expiresAt} = {}) => {
+ const productSources = new Map(), copySources = new Map();
+ const mediaImages = new Map();
+ const add = (id, row, {reason, trusted = false, price = null, checkedAt, expiresAt, cinemaFields: filmFields = {}} = {}) => {
   const productShelf = ['deals', 'books', 'quick-picks'].includes(id);
   if (productShelf) productSources.set(String(row.platform ?? row.merchant ?? row.partner ?? id) + ':' + row.id, row);
   if (productShelf && catalogRejection(row)) return;
   if (marked(row) && !allowFixtures || row.historical || row.stock === 0 || row.in_stock === false ||
    row.status && !['AVAILABLE', 'PUBLISHED', 'READY_OFFLINE', 'verified'].includes(row.status)) return;
   const observed = time(checkedAt ?? row.observed_at ?? row.observedAt ?? row.verified_at);
-  const expiry = Math.min(observed + 72 * HOUR, time(expiresAt ?? row.expires_at ?? row.expiresAt ?? row.stop_display_at ?? row.conservative_time_window?.stop_display_at),
+  const refreshBy = Math.min(observed + 72 * HOUR, row.refresh_by == null ? Infinity : time(row.refresh_by));
+  const realExpiry = time(row.expires_at);
+  const displayExpiry = expiresAt ?? row.expires_at ?? row.expiresAt ?? row.stop_display_at ?? row.conservative_time_window?.stop_display_at;
+  const expiry = Math.min(refreshBy, displayExpiry == null ? Infinity : time(displayExpiry),
    row.ends_at || row.end_at ? time(row.ends_at ?? row.end_at) : Infinity);
   const title = text(row.title ?? row.name ?? row.movie), why = text(reason ?? row.selection_reason ?? row.reason ?? row.terms);
   const sourceUrl = destination(row);
@@ -102,24 +171,40 @@ export function buildSnapshot(input = {}, {now = Date.now(), allowFixtures = fal
   // Bind the registry to the exact affiliate URL captured with the record.
   const entry = links.find(link => link.goPath === action.href);
   const goPath = action.href && (!affiliate(row) || affiliate(row) === entry.aff_link) ? action.href : null;
-  const kinds = {'deals': ['deal'], 'books': ['book'], 'danang-places': ['restaurant', 'cafe'], 'danang-coffee': ['cafe'], 'danang-events': ['event']};
-  const photo = harvested.find(image => image.itemId === String(row.id) && kinds[id]?.includes(image.kind));
-  const image = photo?.imageUrl ?? row.image_url ?? row.imageUrl ?? row.image;
+  const kinds = {'deals': ['deal'], 'books': ['book'], 'quick-picks': [row.kind], 'danang-places': ['restaurant', 'cafe'], 'danang-coffee': ['cafe'], 'danang-events': ['event']};
+  const photo = harvested.find(image => image.itemId === String(row.id) && kinds[id]?.includes(image.kind) &&
+   (!productShelf || platformKey(input.imageHarvest.items.find(item => item.id === image.itemId && item.kind === image.kind)?.product ?? {}) === platformKey(row)));
+  const rejected = input.imageRegistry?.rejections?.some(record => record.itemId === String(row.id) &&
+   platformKey(record) === platformKey(row) && kinds[id]?.includes(record.kind) && record.media?.rejected?.length);
+  const image = rejected ? null : photo?.imageUrl ?? row.image_url ?? row.imageUrl ?? row.image;
+  // Existing poster/harvester paths already prove rights for this exact image.
+  // All other images require a registry match satisfying the flat V2-360 contract.
+  const registered = Array.isArray(input.imageRegistry?.images) ? input.imageRegistry.images.find(entry =>
+   entry?.url === image) : null;
+  const registryValid = photo?.imageUrl === image || filmFields.poster === image || validateRegistryEntry(registered, {now}).valid;
   const target = shelf(id), itemId = String(row.platform ?? row.merchant ?? row.partner ?? id) + ':' + row.id;
   if (target.items.some(item => item.id === itemId)) return;
+  if (photo) mediaImages.set(itemId, photo);
+  copySources.set(id + ':' + itemId, row);
   target.items.push({id: itemId, rank: target.items.length + 1, title, platform: text(row.platform ?? row.merchant ?? row.partner) ?? 'local',
-   image: safeImage(image) ? image : null, source: {label: sourceLabel, checkedAt: new Date(observed).toISOString(), goPath},
-   expiresAt: new Date(expiry).toISOString(), reason: why, status: goPath ? 'AVAILABLE' : 'NEEDS_AFFILIATE',
+   image: registryValid && safeImage(image) ? image : null, source: {label: sourceLabel, checkedAt: new Date(observed).toISOString(), goPath},
+   expiresAt: new Date(expiry).toISOString(), refresh_by: new Date(refreshBy).toISOString(),
+   ...(Number.isFinite(realExpiry) ? {expires_at: new Date(realExpiry).toISOString()} : {}),
+   reason: why, status: goPath ? 'AVAILABLE' : 'NEEDS_AFFILIATE',
    statusReason: goPath ? 'AFFILIATE_CAPTURE_VERIFIED' : 'Chưa có link affiliate được xác minh', goPath,
    priceVnd: Number.isSafeInteger(price) && price > 0 ? price : null, terms: text(row.terms ?? row.description), code: text(row.code ?? row.coupon_code),
-   ...snapshotRatingFields(row, goPath, {now}),
+   ...(productShelf ? snapshotRatingFields(row, goPath, {now}) : {}),
    ...(row.decision ? {decision: row.decision} : {}),
    ...(row.priceIntegrityBadge ? {priceIntegrityBadge: row.priceIntegrityBadge} : {}),
    ...(text(row.venueId ?? row.venue_id) ? {venueId: text(row.venueId ?? row.venue_id)} : {}),
    ...(row.openingHours ? {openingHours: row.openingHours, isOpenNow: row.isOpenNow, closesAtLabel: row.closesAtLabel} : {}),
-   ...(row.nextShowtimes ? {nextShowtimes: row.nextShowtimes} : {})});
+   ...(row.nextShowtimes ? {nextShowtimes: row.nextShowtimes} : {}),
+   ...filmFields});
  };
  const catalog = input.catalog;
+ const under50Input = catalog ? selectorInput(catalog) : {records: [], priceObservations: []};
+ const under50Candidates = selectUnder50k([...under50Input.records, ...rows(input.books), ...rows(input.feeds), ...(input.feeds?.partnerRecords ?? [])],
+  {...under50Input, now, allowFixtures});
  if (catalog) {
   const selected = selectDeals(catalog, {now, allowFixtures, traffic: input.traffic, brandPriceReferences: input.brandPriceReferences ?? []});
   const normalized = selectorInput(catalog), original = normalized.records;
@@ -140,7 +225,9 @@ export function buildSnapshot(input = {}, {now = Date.now(), allowFixtures = fal
  feeds.coupons = {records: optimized.coupons.filter(row => row.optimizerStatus !== 'RECHECK_REQUIRED')};
  for (const row of rows(feeds.coupons)) {
   const platform = platformKey(row);
-  if (shelf('vouchers-' + platform)) add('vouchers-' + platform, row, {trusted: Boolean(text(row.code) && text(row.terms ?? row.description) &&
+  const terms = text(row.terms ?? row.description);
+  const voucher = row.scope === 'shop' && terms ? {...row, terms: 'Chỉ áp cho shop này. ' + terms} : row;
+  if (shelf('vouchers-' + platform)) add('vouchers-' + platform, voucher, {trusted: Boolean(text(row.code) && terms &&
    (!row.not_before || time(row.not_before) <= now)) && guardRecord(row, {now}).status === 'AVAILABLE', reason: row.title ?? row.terms});
  }
  const books = input.books?.candidates ? inventoryRecords(input.books, {now, curated: input.bookCurated, blurbs: input.bookBlurbs}) : rows(input.books);
@@ -173,12 +260,17 @@ export function buildSnapshot(input = {}, {now = Date.now(), allowFixtures = fal
       isOpenNow: place.isOpenNow, closesAtLabel: place.closesAtLabel} : {})},
     {trusted: true, price: fact.value, reason: `Giá đã kiểm: ${fact.value} đồng`});
   }
-  for (const film of live.entertainment.films) add('danang-cinemas', {...film, id: `${film.cinema_id}:${film.movie}:${film.show_date}`},
-   {trusted: true, reason: 'Suất chiếu hôm nay đã kiểm nguồn'});
+  for (const film of live.entertainment.films) {
+   const fields = cinemaFields(film, {now, imageRegistry: input.imageRegistry, ledger: live.ledger, fixtureOnly});
+   add('danang-cinemas', {...film, image: fields.poster, image_url: null, imageUrl: null, id: `${film.cinema_id}:${film.movie}:${film.show_date}`},
+    {trusted: true, cinemaFields: fields, price: fields.ticket_price, reason: 'Suất chiếu hôm nay đã kiểm nguồn'});
+  }
  }
  for (const row of [...(entertainment.films ?? []), ...(entertainment.cinemaBlock?.cheapDays ?? []), ...(entertainment.cinemaBlock?.hotMovies ?? []), ...(entertainment.cinemaBlock?.shortcuts ?? [])]) {
-  add('danang-cinemas', {...row, id: row.id ?? `${row.cinema_id}:${row.movie}:${row.show_date}`},
-   {trusted: evidenceValid(row, now, 72 * HOUR, fixtureOnly), reason: row.selection_reason ?? row.conditions ?? row.title ?? 'Suất chiếu đã kiểm nguồn'});
+  const fields = row.movie ? cinemaFields(row, {now, imageRegistry: input.imageRegistry, ledger: entertainment.ledger, fixtureOnly}) : {};
+  add('danang-cinemas', {...row, ...(row.movie ? {image: fields.poster, image_url: null, imageUrl: null} : {}), id: row.id ?? `${row.cinema_id}:${row.movie}:${row.show_date}`},
+   {trusted: evidenceValid(row, now, row.movie ? 24 * HOUR : 72 * HOUR, fixtureOnly), cinemaFields: fields, price: fields.ticket_price,
+    reason: row.selection_reason ?? row.conditions ?? row.title ?? 'Suất chiếu đã kiểm nguồn'});
  }
  for (const row of entertainment.events ?? []) add('danang-events', row, {trusted: evidenceValid(row, now, 72 * HOUR, fixtureOnly), reason: row.selection_reason ?? row.title});
  for (const row of feeds.venueSources?.records ?? []) add('danang-places', row, {
@@ -198,9 +290,9 @@ export function buildSnapshot(input = {}, {now = Date.now(), allowFixtures = fal
  // Other feeds use an explicit verified editorial envelope. Missing proof is held.
  for (const [key, id] of [['venues', 'danang-places'], ['quickPicks', 'quick-picks']]) {
   for (const row of rows(input[key])) add(id, row, {trusted: evidenceValid(row, now, 72 * HOUR, fixtureOnly),
-   reason: row.selection_reason ?? row.reason});
+   reason: row.selection_reason ?? row.reason, price: id === 'quick-picks' ? observedPrice(row) : null});
  }
- if (input.saleCalendar) {
+ if (input.saleCalendar && Array.isArray(input.saleCalendar.records) && input.saleCalendar.studio) {
   const sale = input.saleCalendar;
   validateSaleHonesty({...sale, records: sale.records.filter(row => row.status !== 'verified' || time(row.end) > now),
    studio: {...sale.studio, events: sale.studio.events.filter(row => time(row.end) > now)}}, {now});
@@ -209,7 +301,10 @@ export function buildSnapshot(input = {}, {now = Date.now(), allowFixtures = fal
     checkedAt: row.verified_at, expiresAt: row.end, reason: `Lịch đã kiểm: ${row.start} – ${row.end}`});
   }
  }
+ for (const candidate of under50Candidates) add('deals', candidate.record, {trusted: true, reason: candidate.reason, price: candidate.price,
+  expiresAt: candidate.record.expires_at ?? candidate.record.expiresAt ?? new Date(time(candidate.record.observed_at) + 72 * HOUR).toISOString()});
  antiDropMerge(shelves, input, {now, allowFixtures});
+ shelf('danang-cinemas').items = orderCinemaFilms(shelf('danang-cinemas').items).map((item, index) => ({...item, rank: index + 1}));
  if (shieldState) shieldState.active = Boolean(input.peakShield?.active);
  // Recheck after anti-drop restoration; retain source-only fields privately.
  for (const id of ['deals', 'books', 'quick-picks']) {
@@ -218,11 +313,43 @@ export function buildSnapshot(input = {}, {now = Date.now(), allowFixtures = fal
    .map((item, index) => ({...item, rank: index + 1}));
  }
  // Quick picks reuse validated items, preserving the source order and identifiers.
+ // Apply after shield restoration too: retained items cannot bypass evidence.
+ const evidenceInput = input.catalog ? selectorInput(input.catalog) : {records: [], priceObservations: []};
+ const retainedInput = input.peakShield?.golden?.input?.catalog ? selectorInput(input.peakShield.golden.input.catalog) :
+  {records: [], priceObservations: []};
+ const excluded = {deals: 0, 'quick-picks': 0};
+ for (const id of ['deals', 'quick-picks']) {
+  const target = shelf(id);
+  target.items = target.items.filter(item => {
+   const current = productSources.get(item.id);
+   const row = current ?? retainedInput.records.find(row => platformKey(row) + ':' + row.id === item.id);
+   const evidence = row && snapshotPriceEvidence(row, item, current ? evidenceInput : retainedInput, {now, links, allowFixtures});
+   if (!evidence || evidence.evidence_level === 'none') { excluded[id]++; return false; }
+   for (const field of ['evidence_level', 'evidence_label', 'price_original', 'price_min_30d', 'price_by_platform']) delete item[field];
+   Object.assign(item, evidence);
+   return true;
+  }).map((item, index) => ({...item, rank: index + 1}));
+  if (!target.items.length) { target.status = 'EMPTY'; target.emptyReason ??= 'Chưa có bằng chứng giá còn hạn đã qua kiểm tra'; }
+ }
+ if (evidenceDiagnostics) Object.assign(evidenceDiagnostics, {excluded});
  if (!shelf('quick-picks').items.length) shelf('quick-picks').items = shelf('deals').items.slice(0, 3).map(item => ({...item}));
+ // Derive every published item, including shield restorations and quick picks.
+ // Only registry images that passed the existing rights/quality gate reach media.
+ for (const s of shelves) for (const item of s.items) {
+  const kind = ['danang-places', 'danang-coffee'].includes(s.id) ? 'venue' :
+   ['books', 'danang-cinemas', 'danang-events'].includes(s.id) ? 'poster' : 'product';
+  item.media = deriveMedia({...item, kind, image: mediaImages.get(item.id)});
+ }
  for (const s of shelves) if (s.items.length) { s.status = 'READY'; s.emptyReason = null; }
+ if (under50Diagnostics) under50Diagnostics.candidateIds = under50Ids(under50Candidates, shelves, 0);
  const snapshot = {schema: 'site-snapshot-v1', generatedAt: new Date(now).toISOString(), fixtureOnly, resolverEnabled: true, shelves,
-  rolling14DayJourney: input.saleCalendar?.studio.rolling14DayJourney ?? rollingJourney([], {now})};
+  under50k: under50Ids(under50Candidates, shelves),
+  expiring: expiringIds(shelves, {now}),
+  rolling14DayJourney: input.saleCalendar?.studio.rolling14DayJourney ?? rollingJourney([], {now}),
+  week_timeline: buildWeekTimeline(input, {now, allowFixtures})};
  if (input.platformLeadWeek) snapshot.platform_lead_by_category = currentPlatformLeads(input.platformLeadWeek.entries, {now});
+ const community = communityForSnapshot(snapshot, input.communityCounts, communityMinimum, {now});
+ if (community) snapshot.community = community;
  snapshot.assistantCombos = generateAssistant({...input, links, coupons: rows(feeds.coupons),
   products: input.catalog ? selectorInput(input.catalog).records.filter(row => shelf('deals').items.some(item => item.id === platformKey(row) + ':' + row.id)) : []}, {now, fixtureOnly});
  snapshot.bestCouponByBasket = publicBasketTable(optimized, shelves);
@@ -230,10 +357,13 @@ export function buildSnapshot(input = {}, {now = Date.now(), allowFixtures = fal
   const item = shelf('vouchers-' + row.platform)?.items.find(item => item.id === row.platform + ':' + row.id);
   if (item) item.freeshipHighlight = row.freeshipHighlight;
  }
+ snapshot.productDetails = buildProductDetails(snapshot, {records: [...productSources.values()],
+  priceObservations: catalog ? selectorInput(catalog).priceObservations : [], links, now});
+ snapshot.copyFields = deriveSnapshotFields(snapshot, {sources: copySources, catalog: catalog ? selectorInput(catalog) : {}});
  snapshot.copy = generateCopy(input, {snapshot, coupons: rows(feeds.coupons), now});
  prepareSwipeItems(snapshot, {sources: productSources, coupons: rows(feeds.coupons), now});
  snapshot.swipeDecks = packageSwipeDecks(snapshot, {links, now});
- const gate = validateSnapshot(snapshot, schema, {now, links, allowFixtures});
+ const gate = validateSnapshot(snapshot, schema, {now, links, allowFixtures, communityMinimum});
  if (gate.status !== 'PASS') throw Error('SNAPSHOT_GATE_FAILED:' + gate.errors.join(','));
  return snapshot;
 }
@@ -293,20 +423,23 @@ export async function snapshotInputs({root = '.', feeds, now = Date.now(), toler
  }
  return input;
 }
-export async function runBuildSnapshot({input, inputFile, outputFile = 'src/site-snapshot.json', routesFile = 'src/snapshot-routes.json', now = Date.now(), allowFixtures = false, root = '.', publish, htmlFile, retainInput = false, rewrite, apiKey, optimizedOutputFile, failedPlatforms, light, inputOutputFile} = {}) {
+export async function runBuildSnapshot({input, inputFile, outputFile = 'src/site-snapshot.json', routesFile = 'src/snapshot-routes.json', now = Date.now(), allowFixtures = false, root = '.', publish, htmlFile, retainInput = false, rewrite, apiKey, optimizedOutputFile, failedPlatforms, light, inputOutputFile, retainedPlatforms = []} = {}) {
  input ??= inputFile ? await optional(inputFile) : await snapshotInputs({root});
  if (!input) throw Error('SNAPSHOT_INPUT_MISSING');
  if (!failedPlatforms) {
   const status = await readShield(resolve(root, 'state/cloud/status.json'));
   failedPlatforms = status?.checked_at && now - Date.parse(status.checked_at) >= 0 && now - Date.parse(status.checked_at) < 2 * HOUR ? status.failedPlatforms ?? [] : [];
  }
- input = shieldInput(input, await readShield(resolve(root, 'state/snapshots/golden-snapshot.json')), {now, failedPlatforms, allowFixtures});
+ input = shieldInput(input, await readShield(resolve(root, GOLDEN_FILE)), {now, failedPlatforms, allowFixtures});
  const safety = gateSafetyInput(input, {now, brandPriceReferences: input.brandPriceReferences ?? []});
  await writeSafetyAudit(safety.audit, resolve(root, 'state/out/brand-safety-audit.json'));
  input = safety.input;
  const optimized = optimizeInput(input, now);
  if (optimized.recheckQueue.length || input.couponRechecks) input.couponRechecks = {recheckQueue: optimized.recheckQueue};
- let snapshot = buildSnapshot(input, {now, allowFixtures});
+ const under50Diagnostics = {}, evidenceDiagnostics = {};
+ let snapshot = buildSnapshot(input, {now, allowFixtures, under50Diagnostics, evidenceDiagnostics});
+ console.log('SNAPSHOT_EVIDENCE_GATE', JSON.stringify(evidenceDiagnostics));
+ await writeUnder50Report(snapshot, {root, ...under50Diagnostics});
  if (rewrite) {
   input = await prepareCopyVariants(input, snapshot.copy, {rewrite, apiKey});
   const rewritten = gateSafetyInput(input, {now, audit: safety.audit, brandPriceReferences: input.brandPriceReferences ?? []});
@@ -316,6 +449,7 @@ export async function runBuildSnapshot({input, inputFile, outputFile = 'src/site
  }
  // Keep raw provenance and issued affiliate URLs in the server bundle only.
  const used = new Set(snapshot.shelves.flatMap(s => s.items.map(item => item.goPath)).filter(Boolean));
+ for (const detail of snapshot.productDetails) for (const row of [...detail.platform_prices, ...detail.similar]) used.add(row.goPath);
  for (const cell of Object.values(snapshot.assistantCombos.budgets)) if (cell.answer) {
   used.add(cell.answer.product.goPath); used.add(cell.answer.coupon.goPath);
  }
@@ -338,6 +472,11 @@ export async function runBuildSnapshot({input, inputFile, outputFile = 'src/site
  await mkdir(dirname(assistantFile), {recursive: true});
  await writeFile(assistantFile + '.tmp', JSON.stringify(snapshot.assistantCombos, null, 1) + '\n');
  await rename(assistantFile + '.tmp', assistantFile);
+ // Server-side credit data; source URLs are never inserted as public anchors.
+ const creditsFile = resolve(dirname(outputFile), 'image-credits.json');
+ const credits = creditsFor(input.imageRegistry?.images, {now});
+ await writeFile(creditsFile + '.tmp', JSON.stringify({fixtureOnly: snapshot.fixtureOnly, images: credits}, null, 1) + '\n');
+ await rename(creditsFile + '.tmp', creditsFile);
  if (publish) {
   // A single row prevents readers from mixing a new snapshot with old routes.
   await publish(SNAPSHOT_TABLE);
@@ -345,7 +484,8 @@ export async function runBuildSnapshot({input, inputFile, outputFile = 'src/site
   await publish(SNAPSHOT_WRITE, [snapshot.generatedAt, JSON.stringify({snapshot, routes: links, resolver, ...(retainInput ? {input} : {})})]);
  }
  await captureGolden(input, snapshot, {root, now, allowFixtures, failedPlatforms});
- if (!allowFixtures || root !== '.') await shieldStatus(input, {root, now, light});
+ if (!allowFixtures || root !== '.') await shieldStatus(input, {root, now, light, retainedPlatforms: peakWindow(input.saleCalendar, {now, allowFixtures}) ? retainedPlatforms.filter(key => failedPlatforms.includes(key) && snapshot.shelves.some(shelf =>
+  (shelf.id === 'deals' || shelf.id === 'vouchers-' + key) && shelf.items.some(row => row.platform === key))) : []});
  if (inputOutputFile) {
   await mkdir(dirname(inputOutputFile), {recursive: true});
   await writeFile(inputOutputFile + '.tmp', JSON.stringify(input, null, 1) + '\n');

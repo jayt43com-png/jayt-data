@@ -15,9 +15,132 @@ import {couponMultiSample, sampleNow} from '../fixtures/coupon-multi.sample.mjs'
 import {SNAPSHOT_READ, SNAPSHOT_WRITE} from '../lib/snapshot-store.mjs';
 import worker from '../src/index.js';
 import {D1Sim} from '../test/d1-sim.mjs';
+import {fixture as retentionFixture} from '../fixtures/client-personalization.sample.cjs';
 import {d1Client} from '../scripts/price-feed-job.mjs';
+import {buildSaleCalendar} from '../lib/sale-calendar.mjs';
+import {evidenceSample, historyFor, quickRow} from './fixtures/V2-335/evidence.mjs';
+import {renderCopy} from '../lib/copy-bank.mjs';
+import {copyGate} from '../lib/copy-gate.mjs';
 
 const copy = value => structuredClone(value);
+const evidenceBuild = (input, evidenceDiagnostics = {}) => buildSnapshot(input, {now, allowFixtures: true, evidenceDiagnostics});
+const quickItems = snapshot => snapshot.shelves.find(shelf => shelf.id === 'quick-picks').items;
+const cash = value => new Intl.NumberFormat('vi-VN').format(value) + 'đ';
+
+test('evidence: fixture trên 40 deal -> một nhãn đúng giá niêm yết cho mỗi món', async () => {
+ const input = await evidenceSample(), snapshot = evidenceBuild(input);
+ const deals = snapshot.shelves.find(shelf => shelf.id === 'deals').items;
+ assert.ok(deals.length >= 40);
+ for (const item of [...deals, ...quickItems(snapshot)]) {
+  const raw = [...input.catalog.records, ...input.quickPicks.records].find(row => item.id === row.platform + ':' + row.id);
+  assert.equal(item.evidence_level, 'original');
+  assert.equal(item.price_original, raw.listingPrice);
+  assert.equal(item.evidence_label, `Giá ${cash(item.priceVnd)}, so với giá niêm yết nguồn ${cash(raw.listingPrice)}.`);
+  assert.ok(copyGate(item.evidence_label));
+  assert.equal(Object.hasOwn(item, 'price_min_30d'), false);
+ }
+ assert.deepEqual(schemaErrors(snapshot, schema), []);
+});
+
+for (const count of [0, 2, 6, 7]) test(`evidence min30: ${count} điểm cùng nguồn -> chỉ đủ 7 mới chiếu min30`, async () => {
+ const input = await evidenceSample(), row = input.catalog.records[0];
+ row.listingPrice = null; row.discountEvidence = null;
+ input.quickPicks.records = [quickRow(input, row)];
+ input.catalog.priceObservations = historyFor(row, count);
+ const snapshot = evidenceBuild(input), item = quickItems(snapshot).find(item => item.id === row.platform + ':' + row.id);
+ if (count < 7) {
+  assert.equal(item, undefined);
+  assert.ok(snapshot.shelves.flatMap(shelf => shelf.items).every(item => !Object.hasOwn(item, 'price_min_30d')));
+ } else {
+  assert.equal(item.evidence_level, 'min30');
+  assert.equal(item.price_min_30d, 90000);
+  assert.equal(item.evidence_label, 'Giá thấp nhất đã ghi nhận trong 30 ngày: 90.000đ.');
+ }
+});
+
+for (const corruption of ['source', 'variant', 'duplicate', 'stale', 'future']) test(`evidence min30: 7 điểm ${corruption} -> không nâng bậc`, async () => {
+ const input = await evidenceSample(), row = input.catalog.records[0];
+ row.listingPrice = null; row.discountEvidence = null;
+ input.quickPicks.records = [quickRow(input, row)];
+ const points = historyFor(row, 7);
+ if (corruption === 'source') points[0].source_url = 'https://example.com/other';
+ if (corruption === 'variant') points[0].variant_key = 'other';
+ if (corruption === 'duplicate') points[0] = {...points[1]};
+ if (corruption === 'stale') points[0].observed_at = new Date(now - 31 * 86400000).toISOString();
+ if (corruption === 'future') points[0].observed_at = new Date(now + 1000).toISOString();
+ input.catalog.priceObservations = points;
+ assert.equal(quickItems(evidenceBuild(input)).some(item => item.id === row.platform + ':' + row.id), false);
+});
+
+test('evidence: có cả niêm yết và 7 điểm -> ưu tiên original, vẫn giữ min30 đúng số', async () => {
+ const input = await evidenceSample(), row = input.catalog.records[0];
+ input.catalog.priceObservations = historyFor(row, 7, {price: 110000});
+ const item = evidenceBuild(input).shelves[0].items.find(item => item.id === row.platform + ':' + row.id);
+ assert.equal(item.evidence_level, 'original');
+ assert.equal(item.price_min_30d, 110000);
+ assert.equal(item.price_original, 200000);
+});
+
+for (const condition of ['valid', 'variant', 'stale', 'same-platform']) test(`evidence cross_platform: ${condition} -> chỉ cùng mẫu và hai sàn mới có bằng chứng`, async () => {
+ const input = await evidenceSample(), row = input.catalog.records[0];
+ const other = input.catalog.records.find(other => other.platform !== row.platform);
+ row.brand = other.brand = 'Fixture'; row.model = other.model = 'V2-335';
+ row.listingPrice = null; row.discountEvidence = null;
+ if (condition === 'variant') other.color = 'đỏ';
+ if (condition === 'stale') other.observed_at = new Date(now - 73 * 3600000).toISOString();
+ if (condition === 'same-platform') other.platform = row.platform;
+ input.quickPicks.records = [quickRow(input, row)];
+ const item = quickItems(evidenceBuild(input)).find(item => item.id === row.platform + ':' + row.id);
+ if (condition !== 'valid') { assert.equal(item, undefined); return; }
+ assert.equal(item.evidence_level, 'cross_platform');
+ assert.equal(item.price_by_platform.length, 2);
+ assert.equal(item.evidence_label, 'Giá đã kiểm cùng mẫu: shopee: 100.000đ; tiktokshop: 100.000đ.');
+ for (const price of item.price_by_platform) {
+  assert.equal(price.price_vnd, 100000);
+  assert.ok(price.source.goPath.startsWith('/go/snapshot-'));
+  assert.ok(price.source.checkedAt);
+ }
+});
+
+for (const condition of ['valid', 'equal', 'too-old', 'too-recent']) test(`evidence drop_week: ${condition} -> chỉ giảm so với mốc tuần trước`, async () => {
+ const input = await evidenceSample(), row = input.catalog.records[0];
+ row.listingPrice = null; row.discountEvidence = null;
+ input.quickPicks.records = [quickRow(input, row)];
+ const point = historyFor(row, 1, {price: condition === 'equal' ? row.salePrice : 150000})[0];
+ point.observed_at = new Date(Date.parse(row.observed_at) - (condition === 'too-old' ? 9 : condition === 'too-recent' ? 6 : 7) * 86400000).toISOString();
+ input.catalog.priceObservations = [point];
+ const item = quickItems(evidenceBuild(input)).find(item => item.id === row.platform + ':' + row.id);
+ if (condition !== 'valid') { assert.equal(item, undefined); return; }
+ assert.equal(item.evidence_level, 'drop_week');
+ assert.equal(item.evidence_label, 'Giảm 50.000đ so với giá đã kiểm tuần trước.');
+ assert.equal(Object.hasOwn(item, 'price_min_30d'), false);
+});
+
+test('evidence none: mọi món lỗi và nhãn đầu vào giả -> loại hết, báo đúng số, không mất lý do rỗng', async () => {
+ const input = await evidenceSample(), row = input.catalog.records[0], diagnostics = {};
+ input.catalog.records = []; input.books.records = []; input.feeds.records = [];
+ input.quickPicks.records = Array.from({length: 45}, (_, index) => ({...quickRow(input, row), id: 'none-' + index,
+  name: 'Món lỗi ' + index, title: 'Món lỗi ' + index,
+  listingPrice: null, discountEvidence: null, evidence_level: 'original', evidence_label: 'Giá 1đ', price_min_30d: 1}));
+ const snapshot = evidenceBuild(input, diagnostics), shelf = snapshot.shelves.find(s => s.id === 'quick-picks');
+ assert.equal(diagnostics.excluded['quick-picks'], input.quickPicks.records.length);
+ assert.equal(shelf.status, 'EMPTY'); assert.ok(shelf.emptyReason); assert.deepEqual(shelf.items, []);
+});
+
+test('evidence schema: sửa hỏng từng trường -> cổng bắt được; copy-bank qua copy-gate', async () => {
+ const snapshot = evidenceBuild(await evidenceSample());
+ for (const [key, value] of Object.entries({evidence_level: 'fake', evidence_label: '', price_original: 0,
+  price_min_30d: -1, price_by_platform: [{platform: 'shopee', price_vnd: 100000}]})) {
+  const changed = copy(snapshot); changed.shelves[0].items[0][key] = value;
+  assert.ok(schemaErrors(changed, schema).length, key);
+ }
+ for (const [level, values] of [['original', {price: '100.000đ', original: '200.000đ'}], ['min30', {minimum: '90.000đ'}],
+  ['cross_platform', {prices: 'shopee: 100.000đ; tiki: 120.000đ'}], ['drop_week', {saving: '50.000đ'}]]) {
+  assert.ok(copyGate(renderCopy('evidence:' + level, 0, values)));
+  assert.equal(renderCopy('evidence:' + level, 0, {}), null);
+ }
+});
+
 test('current repo builds offline; all shelves exist and missing data stays explicit', async () => {
  const snapshot = buildSnapshot(await snapshotInputs());
  assert.deepEqual(snapshot.shelves.map(s => s.id), Object.keys(SHELVES));
@@ -273,6 +396,55 @@ class Element {
  append(...children) { this.children.push(...children); }
  replaceChildren(...children) { this.children = children; }
 }
+
+for (const scenario of ['fresh', 'missing-history', 'expired', 'refresh-empty']) {
+ test(`demo retention: ${scenario} -> snapshot callback reaches visible output`, async () => {
+  const previous = {document: globalThis.document, fetch: globalThis.fetch, localStorage: globalThis.localStorage, now: Date.now};
+  const data = retentionFixture(), snapshot = data.current;
+  snapshot.fixtureOnly = false; // Only exercise the production renderer with the existing offline fixture.
+  const product = snapshot.shelves[0].items[0];
+  const history = [{itemId: product.id, platform: product.platform, goPath: product.goPath,
+   sourceLabel: product.source.label, finalPrice: 200000,
+   clickedAt: new Date(data.now - 2 * 3600000).toISOString(), checkedAt: new Date(data.now - 3 * 3600000).toISOString()}];
+  const values = new Map(scenario === 'missing-history' ? [] : [['localClickHistory', JSON.stringify(history)]]);
+  if (scenario === 'expired') for (const shelf of snapshot.shelves) for (const item of shelf.items) item.expiresAt = new Date(data.now).toISOString();
+  const shelves = new Element('div'), status = new Element('p');
+  globalThis.document = {createElement: tag => new Element(tag), addEventListener() {},
+   getElementById: id => id === 'shelves' ? shelves : status};
+  globalThis.localStorage = {getItem: key => values.get(key), setItem: (key, value) => values.set(key, value)};
+  globalThis.fetch = async url => { assert.equal(url, '/studio-api/snapshot'); return {ok: true, json: async () => snapshot}; };
+  Date.now = () => data.now;
+  const flatten = element => [element, ...element.children.flatMap(flatten)];
+  try {
+   const {loadSnapshot} = await import(`../snapshot-render-demo.js?retention-test=${scenario}`);
+   await loadSnapshot();
+   let output = shelves.children.at(-1);
+   assert.equal(output.children[0].textContent, 'Mua Khôn trên thiết bị này');
+   assert.match(output.children.at(-1).textContent, /tiềm năng 0đ/);
+   const alerts = output.children.filter(child => child.tag === 'article');
+   assert.equal(alerts.length, ['fresh', 'refresh-empty'].includes(scenario) ? 1 : 0);
+   if (alerts.length) {
+    assert.match(alerts[0].children[0].textContent, /90\.000đ/);
+    assert.match(alerts[0].children[1].textContent, /Nguồn thử nghiệm · Kiểm/);
+    assert.deepEqual(alerts[0].children.filter(child => child.tag === 'a').map(child => child.textContent), ['Xem ưu đãi', 'Xem điều kiện mã', 'Nguồn']);
+   }
+   for (const link of flatten(output).filter(child => child.tag === 'a')) {
+    assert.match(link.href, /^\/go\/snapshot-[A-Za-z0-9_-]+$/);
+    assert.equal(link.rel, 'sponsored noopener');
+   }
+   if (scenario === 'refresh-empty') {
+    for (const shelf of snapshot.shelves) shelf.items = [];
+    await loadSnapshot();
+    output = shelves.children.at(-1);
+    assert.equal(output.children.filter(child => child.tag === 'article').length, 0);
+    assert.equal(shelves.children.filter(section => section.children[0]?.textContent === 'Mua Khôn trên thiết bị này').length, 1);
+   }
+  } finally {
+   Object.assign(globalThis, {document: previous.document, fetch: previous.fetch, localStorage: previous.localStorage});
+   Date.now = previous.now;
+  }
+ });
+}
 test('same renderer renders every shelf, new snapshot content and cabinet ids', async () => {
  const previous = globalThis.document; globalThis.document = {createElement: tag => new Element(tag)};
  try {
@@ -301,4 +473,84 @@ test('CLI artifact and source reconciliation gate pass', async () => {
   await writeFile(snapshotFile, JSON.stringify(edited));
   await assert.rejects(runSnapshotGate({snapshotFile, routesFile, input: {}}), /SOURCE_MISMATCH/);
  } finally { await rm(dir, {recursive: true, force: true}); }
+});
+
+test('V2-325: week_timeline has source_ref, drops expired, sorted chronologically', async () => {
+ const HOUR = 3600000;
+ const iso = time => new Date(time).toISOString();
+ const input = await snapshotSample();
+ const validProof = {
+  platform: 'shopee', event: '11.11-2026', start: iso(now + 2 * HOUR), end: iso(now + 24 * HOUR),
+  source_url: 'https://shopee.vn/fixture-sale-1111', verified_at: iso(now), fixtureOnly: true
+ };
+ input.saleCalendar = buildSaleCalendar({
+  fixtureOnly: true,
+  events: [
+   {id: 'shopee-1111', platform: 'shopee', event: '11.11-2026', title: 'Sale 11.11 Shopee'},
+   {id: 'shopee-payday', platform: 'shopee', event: 'payday-2026-11', title: 'Ngày lương Shopee'}
+  ],
+  editorial: [
+   validProof,
+   {platform: 'shopee', event: 'payday-2026-11', start: iso(now + 8 * HOUR), end: iso(now + 24 * HOUR),
+    source_url: 'https://shopee.vn/fixture-payday', verified_at: iso(now), fixtureOnly: true}
+  ]
+ }, {now});
+ input.entertainment = {
+  events: [
+   {id: 'ev-future', title: 'Cầu Rồng phun lửa', starts_at: iso(now + 5 * HOUR), ends_at: iso(now + 6 * HOUR),
+    source_url: 'https://danang.gov.vn/fixture-event', status: 'verified', fixtureOnly: true},
+   {id: 'ev-past', title: 'Sự kiện quá giờ', starts_at: iso(now - 3 * HOUR), ends_at: iso(now - 1 * HOUR),
+    source_url: 'https://danang.gov.vn/fixture-past', status: 'verified', fixtureOnly: true},
+   {id: 'ev-nosrc', title: 'Sự kiện không nguồn', starts_at: iso(now + 4 * HOUR), ends_at: iso(now + 5 * HOUR),
+    source_url: null, status: 'verified', fixtureOnly: true}
+  ],
+  films: [
+   {id: 'f-future', movie: 'Phim Mới Tuần Này', showtimes: [iso(now + 3 * HOUR)],
+    source_url: 'https://cgv.vn/fixture-movie', status: 'verified', fixtureOnly: true}
+  ]
+ };
+
+ const snapshot = buildSnapshot(input, {now, allowFixtures: true});
+ assert.ok(Array.isArray(snapshot.week_timeline));
+ assert.equal(snapshot.week_timeline.length, 4);
+
+ for (const m of snapshot.week_timeline) {
+  assert.ok(typeof m.source_ref === 'string' && m.source_ref.length > 0, 'mọi mốc phải có source_ref');
+  assert.ok(Date.parse(m.at) > now, 'không mốc quá giờ (mốc quá giờ tự rơi)');
+  assert.ok(Date.parse(m.at) <= now + 7 * 24 * HOUR, 'trong vòng 7 ngày tới');
+  assert.ok(['sale', 'event', 'movie', 'payday'].includes(m.kind));
+ }
+
+ assert.equal(snapshot.week_timeline.some(m => m.label === 'Sự kiện không nguồn'), false);
+
+ for (let i = 1; i < snapshot.week_timeline.length; i++) {
+  assert.ok(Date.parse(snapshot.week_timeline[i].at) >= Date.parse(snapshot.week_timeline[i - 1].at), 'đúng thứ tự thời gian');
+ }
+
+ assert.equal(snapshot.week_timeline[0].kind, 'sale');
+ assert.equal(snapshot.week_timeline[1].kind, 'movie');
+ assert.equal(snapshot.week_timeline[2].kind, 'event');
+ assert.equal(snapshot.week_timeline[3].kind, 'payday');
+});
+
+test('V2-325: kind không có dữ liệu thì vắng mặt (không mốc "tùy chọn")', async () => {
+ const HOUR = 3600000;
+ const iso = time => new Date(time).toISOString();
+ const eventOnly = {
+  entertainment: {
+   events: [
+    {id: 'ev-only', title: 'Lễ hội sông Hàn', starts_at: iso(now + 10 * HOUR), ends_at: iso(now + 12 * HOUR),
+     source_url: 'https://danang.gov.vn/fixture-festival', status: 'verified', fixtureOnly: true}
+   ]
+  }
+ };
+ const snapshot = buildSnapshot(eventOnly, {now, allowFixtures: true});
+ assert.equal(snapshot.week_timeline.length, 1);
+ assert.equal(snapshot.week_timeline[0].kind, 'event');
+ assert.equal(snapshot.week_timeline.some(m => m.kind === 'sale'), false);
+ assert.equal(snapshot.week_timeline.some(m => m.kind === 'movie'), false);
+ assert.equal(snapshot.week_timeline.some(m => m.kind === 'payday'), false);
+
+ const emptySnapshot = buildSnapshot({}, {now});
+ assert.deepEqual(emptySnapshot.week_timeline, []);
 });

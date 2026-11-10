@@ -39,7 +39,9 @@ test('scheduled source discovers a later campaign on the same official listing a
  assert.equal(next.calendar.studio.events.length, 1);
  assert.equal(next.calendar.studio.events[0].title, 'Sale 12.12');
  assert.equal(next.calendar.studio.rolling14DayJourney.length, 14);
- assert.ok(!JSON.stringify(buildSnapshot({saleCalendar: next.calendar}, {now: nextNow})).includes('https://'));
+ // week_timeline (V2-325) legitimately carries the public source_ref of each milestone; every other part must stay link-free.
+ const {week_timeline: timeline, ...rest} = buildSnapshot({saleCalendar: next.calendar}, {now: nextNow});
+ assert.ok(!JSON.stringify(rest).includes('https://'));
 });
 
 test('missing, blocked, malformed and unsourced dates cannot create a countdown; failure retains accepted evidence', async () => {

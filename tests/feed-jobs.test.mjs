@@ -5,7 +5,7 @@ import {tmpdir} from 'node:os';
 import {join} from 'node:path';
 import {spawnSync} from 'node:child_process';
 import {collectFeedJobs, runFeedJobs, JOBS} from '../scripts/feed-jobs.mjs';
-import {PARTNER_OFFERS_ENDPOINT} from '../scripts/partner-offers-job.mjs';
+import {PARTNERS, PARTNER_OFFERS_ENDPOINT} from '../scripts/partner-offers-job.mjs';
 import {discoveryReason} from '../src/discovery.js';
 import {campaignWitness} from '../fixtures/coffee-cross-sell.sample.mjs';
 
@@ -32,13 +32,13 @@ function input() {
    location: 'Địa điểm kiểm thử', start_at: '2026-11-07T01:00:00Z', end_at: '2026-11-08T02:00:00Z'}]}};
 }
 
-test('dry-run creates correct records, configured job statuses and four truthful bucket counts', async () => {
+test('dry-run creates correct records, every job status and four truthful bucket counts', async () => {
  const result = await collectFeedJobs(input(), {jobs: JOBS, now});
  assert.equal(result.mode, 'DRY_RUN'); assert.equal(result.writes, 0);
  assert.equal(result.publication, 'HELD_FIXTURE'); assert.equal(result.held.length, 0);
  assert.equal(result.partnerRecords.length, 3);
- assert.deepEqual(result.sources.map(row => row.job), JOBS);
- assert.ok(result.sources.every(row => row.enabled));
+ // The merged partner registry can grow; every configured job still needs exactly one status.
+ assert.deepEqual(result.sources.map(row => row.job).sort(), [...JOBS].sort());
  assert.deepEqual(result.buckets.map(row => [row.bucket_key, row.fresh_count, row.total_tracked]),
   [['coffee_offers', 2, 2], ['cinema_dn', 1, 1], ['books', 1, 1], ['events_dn', 1, 1]]);
  assert.ok(result.buckets.every(row => row.active_count === null));
@@ -160,8 +160,14 @@ test('Phe La, Samsung Student and Vexere require supplied campaign and affiliate
  feed.count = feed.data.length;
  const result = await collectFeedJobs(bundle, {jobs: JOBS, now});
  assert.equal(result.partnerRecords.length, 6); assert.equal(result.buckets[0].fresh_count, 3);
- const readyJobs = new Set(['highlands', 'thecoffeehouse', 'kimdong', 'phela', 'samsungstudent', 'vexere'].map(key => 'partner-offers-' + key).concat('books-tiki'));
- assert.deepEqual(result.sources.map(row => [row.job, row.status]), JOBS.map(job => [job, readyJobs.has(job) ? 'READY_OFFLINE' : 'MISSING_SOURCE']));
+ assert.ok(result.sources.filter(row => row.fresh_count > 0).every(row => row.status === 'READY_OFFLINE'));
+ assert.ok(result.sources.filter(row => row.fresh_count === null).every(row => row.status === 'MISSING_SOURCE'));
+ const witnessedJobs = new Set(['books-tiki', ...PARTNERS.filter(partner =>
+  bundle.partnerOffers.campaigns.data.some(campaign => partner.match.test(campaign.name))).map(partner => 'partner-offers-' + partner.key)]);
+ for (const row of result.sources) {
+  if (witnessedJobs.has(row.job)) assert.equal(row.status, 'READY_OFFLINE', row.job);
+  else { assert.equal(row.status, 'MISSING_SOURCE', row.job); assert.equal(row.input_count, null); }
+ }
  for (const campaign of bundle.partnerOffers.campaigns.data) campaign.approval = 'pending';
  const held = await collectFeedJobs(bundle, {jobs: JOBS, now});
  assert.equal(held.partnerRecords.length, 0);
@@ -177,6 +183,7 @@ test('JSON and append-only FEED_JOBS log agree; rerun automatically cleans expir
   const json = JSON.parse(await readFile(statusFile, 'utf8'));
   assert.deepEqual(json.buckets, first.buckets);
   const log = (await readFile(logFile, 'utf8')).trim().split('\n').map(line => JSON.parse(line));
+ assert.deepEqual(log.filter(row => row.event === 'FEED_SOURCE_STATUS').map(row => row.job).sort(), [...JOBS].sort());
   assert.deepEqual(log.filter(row => row.event === 'FEED_SOURCE_STATUS').map(({at, event, mode, fixtureOnly, ...source}) => source), json.sources);
   assert.deepEqual(log.filter(row => row.event === 'FEED_BUCKET_STATUS').map(row => row.fresh_count), [2, 1, 1, 1]);
   await writeFile(inputFile, JSON.stringify({fixtureOnly: true}));

@@ -149,7 +149,7 @@ test('unchanged prices append; replays, conflicts and fixtures cannot fake seven
   assert.equal(points.length, 8);
   assert.equal(priceObservationsFor(seed, {priceObservations: points, now: at + 7 * day}).length, 8);
   const lines = (await readFile(join(directory, 'shopee.jsonl'), 'utf8')).trim().split('\n');
-  assert.equal(lines.length, 9, 'every run appends even when price is unchanged');
+  assert.equal(lines.length, 8, 'V2-334 retains unchanged daily prices but deduplicates replayed item/day');
   await appendFeedPriceHistory([{...seed, observedPrice: seed.observedPrice + 1}], {directory});
   assert.deepEqual(await readFeedPriceHistory({directory, now: at + 7 * day}), [], 'conflicting first instant cannot establish a week');
  } finally { await rm(directory, {recursive: true, force: true}); }
