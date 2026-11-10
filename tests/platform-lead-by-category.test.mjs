@@ -12,6 +12,42 @@ const build = (records, clock = now) => platformLeadByCategory(records, {now: cl
 const hour = 3600000;
 const twoPlatforms = () => categoryRows('sách', 5).filter(row => ['tiki', 'shopee'].includes(row.platform));
 
+test('as_of uses the oldest source or observation and expires after 72 hours', () => {
+ for (const platform of ['tiki', 'shopee']) {
+  for (const path of [['source_updated_at'], ['sourceUpdatedAt'], ['priceSource', 'observed_at'], ['priceSource', 'source_updated_at']]) {
+   const rows = twoPlatforms(), category = rows[0].category;
+   const row = rows.find(row => row.platform === platform), oldest = new Date(now - 71 * hour).toISOString();
+   if (path.length === 2) row.priceSource = {[path[1]]: oldest};
+   else row[path[0]] = oldest;
+   const entries = build(rows);
+   assert.equal(entries[category].as_of, oldest);
+   assert.equal(currentPlatformLeads(entries, {now: now + hour})[category].pairs, 5);
+   assert.deepEqual(currentPlatformLeads(entries, {now: now + hour + 1}), {});
+  }
+ }
+ const rows = twoPlatforms();
+ rows[0].observed_at = new Date(now - 72 * hour).toISOString();
+ assert.equal(build(rows)[rows[0].category].as_of, rows[0].observed_at);
+});
+
+test('duplicate source metadata is combined consistently in either input order', () => {
+ for (const path of [['source_updated_at'], ['sourceUpdatedAt'], ['priceSource', 'observed_at'], ['priceSource', 'source_updated_at']]) {
+  for (const age of [71 * hour, 72 * hour, 72 * hour + 1, -1, 'invalid']) {
+   const rows = twoPlatforms(), duplicate = {...rows[0]};
+   const value = age === 'invalid' ? age : new Date(now - age).toISOString();
+   if (path.length === 2) duplicate.priceSource = {[path[1]]: value};
+   else duplicate[path[0]] = value;
+   for (const records of [[...rows, duplicate], [duplicate, ...rows]]) {
+    const entries = build(records);
+    if (age === 71 * hour || age === 72 * hour) {
+     assert.equal(entries[rows[0].category].as_of, value);
+     assert.equal(entries[rows[0].category].pairs, 5);
+    } else assert.deepEqual(entries, {});
+   }
+  }
+ }
+});
+
 test('hai sàn: năm cặp cùng món -> Tiki dẫn đúng trung vị 5000 đồng', () => {
  assert.deepEqual(build(twoPlatforms())['sách'], {
   platform: 'tiki', median_gap_vnd: 5000, pairs: 5, as_of: new Date(now).toISOString()
