@@ -515,6 +515,7 @@ export async function runDealJob(options, {fetchImpl = (...args) => globalThis.f
    need(feed.records.length * 2 >= maxSelected, 'DEAL_SELECTED_ROWS_BELOW_HALF');
   }
   const runId = delta.runId || randomUUID();
+  if (removedIds.length) await delta.invalidateRemoved();
   for (const id of removedIds) await query('DELETE FROM deal_feed WHERE domain = ? AND product_id = ?', [options.domain, id]);
   let batchCount = 0;
   if (delta.initial) {

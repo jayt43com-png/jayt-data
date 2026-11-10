@@ -1,0 +1,13 @@
+{
+ "item": "V2-332",
+ "status": "NEEDS_DATA",
+ "scope": "Đã sửa cache trước khi xóa deal Tiki; không nới cổng công bố.",
+ "assumption": "GIẢ ĐỊNH: mô phỏng DELETE thành công rồi truy vấn ghi kế tiếp lỗi bằng SQLite và hợp đồng fixture hiện có; đây không phải bằng chứng nguồn thật.",
+ "offline_checks": "138 test liên quan và kiểm cú pháp ba tệp mã đạt; test hồi quy mới thất bại trước sửa và đạt sau sửa.",
+ "existing_test_failure": "test/deal-feed.mjs:113: kỳ vọng giải mã Lock&amp;amp;Lock không khớp; đã xác nhận mã trước thay đổi cũng lỗi này.",
+ "needs_data": [
+  "Pha 2 chạy feed-jobs thật trên GitHub: ít nhất 4/6 nguồn đạt hoặc có lý do giữ do nguồn.",
+  "Xác nhận nguyên nhân CellphoneS dừng ở click.accesstrade.vn từ IP GitHub sau hai lần thử lại.",
+  "Đo thời gian chạy thật dưới 8 phút; test offline chỉ xác nhận trần 8 kiểm tra đồng thời."
+ ]
+}

@@ -205,6 +205,52 @@ test('Tiki removes a previously published mismatch, retains unseen deals and rep
  } finally { sim.close(); }
 }));
 
+test('Tiki delete followed by a failed write cannot suppress revalidation on retry', async () => workspace(async dir => {
+ const rows = dealRows(4).map((row, i) => ({...row, domain: 'tiki.vn', product_id: String(100000 + i),
+  aff_link: row.aff_link.replace('6259155740535091857', '4348614231480407268')
+   .replace(/cellphones\.com\.vn%2Foffline-fixture-\d+\.html/, 'tiki.vn%2Ffixture-p' + (100000 + i) + '.html%3Fspid%3D201')}));
+ const sim = new D1Sim({schema}); let mismatch = false, fail = false, deletes = 0;
+ const cachePath = join(dir, 'deal-tiki.vn.json'), query = d1Client(env, sim.fetch);
+ const publish = selected => runDealJob({execute: true, domain: 'tiki.vn', minFirstRun: 1,
+  pagesOverride: pages(selected), historyDir: join(dir, 'history')}, {
+  env, now: () => now, stateDir: dir,
+  query: async (sql, params) => {
+   if (fail && deletes && sql.startsWith('INSERT INTO deal_feed (')) throw Error('D1_REQUEST_FAILED');
+   if (sql.startsWith('DELETE FROM deal_feed ')) {
+    const cache = JSON.parse(await readFile(cachePath, 'utf8'));
+    assert.equal(Object.hasOwn(cache.entries, String(params[1])), false, 'invalidate cache before sending DELETE');
+   }
+   const result = await query(sql, params);
+   if (sql.startsWith('DELETE FROM deal_feed ')) deletes++;
+   return result;
+  },
+  fetchImpl: async url => {
+   const id = Number(new URL(url).pathname.split('/').pop()), price = mismatch && id === 100002 ? 500000 : 350000;
+   return new Response(JSON.stringify({id, price, current_seller: {product_id: '201', price}, inventory_status: 'available'}),
+    {headers: {'content-type': 'application/json', date: new Date(now).toUTCString()}});
+  },
+  async beforePublish(feed) { await publicationGate(feed, {now, http: http(true)}); }
+ });
+ try {
+  assert.equal((await publish(rows)).status, 'PUBLISHED');
+  const original = JSON.parse(await readFile(cachePath, 'utf8'));
+  const changed = structuredClone(rows.slice(0, 3)); changed[0].name += ' updated';
+  mismatch = true; fail = true;
+  const held = await publish(changed);
+  assert.equal(held.reason, 'D1_REQUEST_FAILED'); assert.equal(deletes, 1);
+  assert.equal(sim.db.prepare("SELECT count(*) n FROM deal_feed WHERE product_id = '100002'").get().n, 0);
+  const invalidated = JSON.parse(await readFile(cachePath, 'utf8'));
+  assert.equal(Object.hasOwn(invalidated.entries, '100002'), false, 'deleted deal must leave cache even if a later query fails');
+  const expected = structuredClone(original); delete expected.entries['100002'];
+  assert.deepEqual(invalidated, expected, 'failed publication must not advance other hashes or baselines');
+  mismatch = false; fail = false;
+  const restored = await publish(rows.slice(0, 3));
+  assert.equal(restored.status, 'PUBLISHED'); assert.equal(restored.changed_records, 1);
+  assert.equal(sim.db.prepare("SELECT count(*) n FROM deal_feed WHERE product_id = '100002'").get().n, 1);
+  assert.equal(sim.db.prepare("SELECT count(*) n FROM deal_feed WHERE product_id = '100003'").get().n, 1, 'unseen deal remains');
+ } finally { sim.close(); }
+}));
+
 test('CellphoneS cloud redirect failure is LOCAL_ONLY with no database writes and still alerts', async () => workspace(async dir => {
  let queries = 0;
  const result = await runDealJob({execute: true, domain: 'cellphones.com.vn', pagesOverride: pages(dealRows(10)), historyDir: join(dir, 'history')}, {
