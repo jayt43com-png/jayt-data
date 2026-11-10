@@ -4,6 +4,7 @@ import {pathToFileURL} from 'node:url';
 import {createHash, randomUUID} from 'node:crypto';
 import {decodeImage, MAX_IMAGE_BYTES} from '../lib/image-raster.mjs';
 import {analyzeRaster} from '../lib/image-picker.mjs';
+import {assessFeedImage} from './image-fetch-host.mjs';
 import {AUTO_OWNER, aiName, safeHttps, ccLicense, campaignRights, candidateRights, gateAutoImages, photoCredits} from '../lib/image-auto-gate.mjs';
 import {traceAffiliate} from './redirect-evidence.mjs';
 import {redirectHttp} from './cloud-feed-jobs.mjs';
@@ -89,6 +90,7 @@ export async function harvestImages(input, {registry, transport = globalThis.fet
  const records = [], failures = [], cache = new Map();
  for (const item of input.items) {
   let selected = null;
+  const rejected = [];
   try {
    if (item.product && campaignRights(item, {now})) {
     failures.push({id: item.id, reason: 'IMAGE_CAMPAIGN_RIGHTS_REQUIRED'}); continue;
@@ -113,16 +115,30 @@ export async function harvestImages(input, {registry, transport = globalThis.fet
        contentHash: createHash('sha256').update(bytes).digest('hex')}), httpStatus: 200});
      }
      const quality = cache.get(candidate.url);
+     if (item.product) {
+      const previous = item.product.block === undefined ? [] : records.filter(record =>
+       input.items.find(other => other.id === record.itemId)?.product?.block === item.product.block).map(record => ({...record.quality, url: record.url}));
+      const scored = assessFeedImage(candidate, quality, previous);
+      if (!scored.eligible) {
+       rejected.push({url: candidate.url, reasons: scored.reasons});
+       failures.push({id: item.id, reason: 'IMAGE_DOWNLOAD_OR_QUALITY_FAILED'}); continue;
+      }
+      if (selected && selected.quality.score >= scored.score) continue;
+      quality.score = scored.score;
+     }
      if (quality.width < 300 || quality.height < 300 || quality.topBandRatio >= .035 || quality.whiteRatio >= .98) throw Error('IMAGE_QUALITY_REJECTED');
      selected = {id: AUTO_OWNER + ':' + item.id, owner: AUTO_OWNER, itemId: item.id, kind: item.kind,
       imageUrl: candidate.url, url: candidate.url, aiGenerated: false, candidate, quality,
       fixtureOnly: input.fixtureOnly === true, publication: input.fixtureOnly ? 'HELD_FIXTURE' : 'READY',
       attributionDisplay: ccLicense(candidate.licenseUrl)?.attribution ? 'info-icon' : 'none'};
-     break;
+     if (!item.product) break;
     } catch { failures.push({id: item.id, reason: 'IMAGE_DOWNLOAD_OR_QUALITY_FAILED'}); }
    }
   } catch { failures.push({id: item.id, reason: 'IMAGE_SOURCE_UNAVAILABLE'}); }
-  if (selected) records.push(selected);
+  if (selected) {
+   if (item.product) selected.media = {rejected};
+   records.push(selected);
+  }
  }
  const ids = new Set(input.items.map(item => item.id));
  const next = {...registry, images: [...registry.images.filter(image => image.owner !== AUTO_OWNER || !ids.has(image.itemId)), ...records]};
