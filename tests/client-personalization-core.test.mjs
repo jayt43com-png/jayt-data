@@ -520,6 +520,39 @@ test('monthly conversion requires approved, fresh sourced V2-231 unit; all emitt
  }
 });
 
+test('out-of-range stored times cannot throw during monthly recap or browser refresh', () => {
+ const {current, history, now} = retentionFixture();
+ for (const occurredAt of [-1e100, 1e100, -8640000000000001, 8640000000000000, null, {}, {toString: 1}]) {
+  const state = {
+   lookups: [{...history[0], occurredAt, checkedAt: occurredAt, decision: 'Nên đợi'}],
+   entries: [{eventId: 'copy', couponId: 'coupon-4', potentialVnd: 60000, occurredAt, label: 'tiềm năng'}]
+  };
+  const recap = buildMonthlySmartRecap(state, current, {now});
+  assert.equal(recap.lookedUpCount, 0);
+  assert.equal(recap.waitAdviceCount, 0);
+  assert.equal(recap.totalPotentialVnd, 0);
+  assert.ok(honestyGate({...recap, kind: 'monthly-recap'}, {snapshot: current, localState: state, now}));
+  const values = new Map([
+   ['localClickHistory', JSON.stringify([{...history[0], clickedAt: occurredAt, checkedAt: occurredAt}])],
+   ['jayt-local-smart-state-v1', JSON.stringify(state)],
+   ['jayt-local-savings-v1', JSON.stringify(state)]
+  ]);
+  const adapter = createLocalRetention({now: () => now, storage: () => ({
+   getItem: key => values.get(key), setItem: (key, value) => values.set(key, value)
+  })});
+  assert.doesNotThrow(() => adapter.update(current));
+  assert.equal(adapter.result.recap.totalPotentialVnd, 0);
+  assert.equal(adapter.result.recap.lookedUpCount, 0);
+  assert.deepEqual(adapter.result.alerts, []);
+  adapter.dispose();
+ }
+ for (const now of [-1e100, 1e100, 8640000000000000]) {
+  assert.doesNotThrow(() => buildMonthlySmartRecap({}, current, {now}));
+  assert.deepEqual(normalizeClickHistory(history, {now}), []);
+  assert.deepEqual(recordLocalLookup({}, 'product-1', current, {now}), {lookups: []});
+ }
+});
+
 test('browser adapter records /go clicks locally, refreshes automatically and survives blocked or corrupt storage', () => {
  const {current, old, now, clickedAt} = retentionFixture(), listeners = new Map(), values = new Map();
  let clock = clickedAt, updates = 0;
@@ -544,4 +577,68 @@ test('browser adapter records /go clicks locally, refreshes automatically and su
   assert.doesNotThrow(() => local.update({shelves: [null]}));
   local.dispose();
  }
+});
+
+
+test('post-click comparisons require the same recorded source; legacy history stays silent', () => {
+ const {current, history, now} = retentionFixture();
+ assert.equal(history[0].sourceLabel, row(current, 'product-1').source.label);
+ const {sourceLabel, ...legacy} = history[0];
+ assert.deepEqual(detectPostClickBetterDeal([legacy], current, {now}), []);
+ row(current, 'product-1').source.label = 'Nguồn khác đã kiểm';
+ assert.deepEqual(detectPostClickBetterDeal(history, current, {now}), []);
+ assert.equal(honestyGate({...detectPostClickBetterDeal(history, retentionFixture().current, {now})[0], kind: 'post-click'},
+  {snapshot: current, localState: {localClickHistory: history}, now}), false);
+});
+
+test('full-price vouchers never produce a zero final price or a false saving', () => {
+ const {current, history, now, old, clickedAt} = retentionFixture();
+ const coupon = row(current, 'coupon-4');
+ current.shelves[1].items = [coupon];
+ for (const voucher of [
+  {kind: 'fixed', value: 400000}, {kind: 'fixed', value: 500000},
+  {kind: 'percent', value: 100, maxDiscountVnd: 400000}
+ ]) {
+  Object.assign(coupon.personalization.voucher, voucher);
+  assert.deepEqual(detectPostClickBetterDeal(history, current, {now}), []);
+ }
+ // Keep the actual product price as baseline when an invalid zero-price offer appears.
+ old.shelves[1].items = [structuredClone(coupon)];
+ old.shelves[1].items[0].source.checkedAt = old.generatedAt;
+ old.shelves[1].items[0].expiresAt = new Date(clickedAt + 3600000).toISOString();
+ assert.equal(recordLocalClick([], row(old, 'product-1').goPath, old, {now: clickedAt})[0].finalPrice, 400000);
+});
+
+test('alert time includes a newly checked voucher and history survives a device reload', () => {
+ const {current, old, now, clickedAt} = retentionFixture(), values = new Map(), listeners = new Map();
+ const storage = () => ({getItem: key => values.get(key), setItem: (key, value) => values.set(key, value)});
+ const target = {addEventListener: (type, fn) => listeners.set(type, fn), removeEventListener: type => listeners.delete(type)};
+ const first = createLocalRetention({storage, target, now: () => clickedAt});
+ first.update(old);
+ listeners.get('click')({target: {closest: () => ({getAttribute: () => row(old, 'product-1').goPath})}});
+ first.dispose();
+ row(current, 'product-1').source.checkedAt = old.generatedAt;
+ const second = createLocalRetention({storage, now: () => now});
+ const alert = second.update(current).alerts[0];
+ assert.equal(alert.differenceVnd, 60000);
+ assert.equal(alert.checkedAt, row(current, 'coupon-4').source.checkedAt);
+ assert.ok(copyGate(alert.text));
+ assert.ok(honestyGate({...alert, kind: 'post-click'}, {snapshot: current,
+  localState: {localClickHistory: JSON.parse(values.get('localClickHistory'))}, now}));
+ second.dispose();
+});
+
+test('the repository snapshot is consumed without filling empty shelves with fixture facts', async () => {
+ const snapshot = JSON.parse(await readFile(new URL('../src/site-snapshot.json', import.meta.url), 'utf8'));
+ assert.deepEqual(schemaErrors(snapshot, schema), []);
+ const before = JSON.stringify(snapshot), now = Date.parse(snapshot.generatedAt);
+ const adapter = createLocalRetention({storage: () => { throw Error('SecurityError'); }, now: () => now});
+ const result = adapter.update(snapshot);
+ assert.deepEqual(result.alerts, []);
+ assert.equal(result.recap.totalPotentialVnd, 0);
+ assert.equal(result.recap.equivalent, null);
+ assert.ok(copyGate(result.recap.text));
+ assert.ok(honestyGate({...result.recap, kind: 'monthly-recap'}, {snapshot, localState: {}, now}));
+ assert.equal(JSON.stringify(snapshot), before);
+ adapter.dispose();
 });
