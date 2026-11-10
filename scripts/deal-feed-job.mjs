@@ -382,14 +382,22 @@ export async function verifyTikiDeals(feed, {fetchImpl, now} = {}) {
  const stats = {limit: TIKI_PRICE_CHECK_LIMIT, calls: 0, checked: 0, matched: 0, held: 0,
   unchecked: Math.max(0, ranked.length - TIKI_PRICE_CHECK_LIMIT), reasons: {}, results: []};
  const rejected = new Set(), cache = new Map();
- for (const record of ranked.slice(0, TIKI_PRICE_CHECK_LIMIT)) {
+ const selected = ranked.slice(0, TIKI_PRICE_CHECK_LIMIT), prices = [];
+ let cursor = 0;
+ await Promise.all(Array.from({length: Math.min(6, selected.length)}, async () => {
+ while (cursor < selected.length) {
+  const index = cursor++, record = selected[index];
   let key;
   try { key = tikiDealProductApi(record).url; } catch { key = record.affiliate_url; }
-  if (!cache.has(key)) cache.set(key, await collectTikiDealPrice(record, {now, fetchImpl: (...args) => {
+  if (!cache.has(key)) cache.set(key, collectTikiDealPrice(record, {now, fetchImpl: (...args) => {
    stats.calls++;
    return (fetchImpl || globalThis.fetch)(...args);
   }}));
-  const price = cache.get(key);
+  prices[index] = await cache.get(key);
+ }
+ }));
+ for (const [index, record] of selected.entries()) {
+  const price = prices[index];
   const reason = price.reason || (Math.abs(record.price_vnd - price.price_vnd) / price.price_vnd > 0.05 ? 'TIKI_PRICE_MISMATCH' : null);
   stats.checked++;
   stats.results.push({id: record.product_id, ...price, reason});
@@ -529,8 +537,9 @@ export async function runDealJob(options, {fetchImpl = (...args) => globalThis.f
   await delta.commit([{total_rows: feed.total_rows, selected_rows: feed.records.length}, ...recent.results], runId);
   return {status: 'PUBLISHED', changed_records: delta.changed.length, removed_records: delta.removed.length, total_rows: feed.total_rows, records: feed.records.length, held: feed.held.length, duplicates: feed.duplicates.length, observed_at: feed.observed_at, ...verification};
  } catch (error) {
-  if (options.domain === 'cellphones.com.vn' && error.message === 'CLOUD_AFFILIATE_REDIRECT_HELD') return {
-   status: 'LOCAL_ONLY', reason: 'CLOUD_AFFILIATE_REDIRECT_HELD', detail: error.detail, records: 0, writes: 0};
+  if (/^CLOUD_(?:AFFILIATE_REDIRECT_HELD|AFFILIATE_CHECK_BUDGET_HELD|TRUTH_GUARD_HELD|HONESTY_GATE_HELD)$/.test(error.message ?? '')) return {
+   status: options.domain === 'cellphones.com.vn' && error.message === 'CLOUD_AFFILIATE_REDIRECT_HELD' ? 'LOCAL_ONLY' : 'HELD',
+   reason: error.message, records: 0, writes: 0, ...diagnose(error), ...(price_check ? {price_check} : {}), ...(error.detail ? {detail: error.detail} : {})};
   // Only locally defined codes survive; transport errors can echo the token.
   const codes = /^(?:DELTA_[A-Z_]+|DEAL_(?:EMPTY|ROWS_BELOW_HALF|SELECTED_ROWS_BELOW_HALF|BELOW_BASELINE|FIRST_RUN_TOO_SMALL|STAGE_INCOMPLETE|NO_SELECTION|SELECTION_OVERFLOW|ITEM_TOO_LARGE|FETCH_INCOMPLETE|STATUS_INACTIVE|SOURCE_STRUCTURE_BELOW_TENTH|SOURCE_FORBIDDEN_403|SOURCE_HTTP_FAILED|SOURCE_CONTENT_TYPE_INVALID|SOURCE_MAX_BYTES|SOURCE_ORIGIN_REJECTED)|DOMAIN_NOT_ALLOWED|PREVIOUS_ROWS_INVALID|ACCESSTRADE_ENV_FILE_REQUIRED|ACCESSTRADE_API_TOKEN_MISSING|D1_CONFIG_REQUIRED|D1_REQUEST_FAILED|ENVELOPE_REJECTED|PROVIDER_PAGE_LIMIT_VIOLATION)$/;
   const known = codes.test(error?.message || '');

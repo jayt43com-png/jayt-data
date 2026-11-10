@@ -654,7 +654,8 @@ test('live dispatch with FIXTURES=false and empty sale sources uses checked-in L
   assert.ok(calendar.records.every(row => row.evidence.source_url === 'https://adsense.lazada.vn/' && row.datePrecision === 'day'));
   assert.equal(stored.snapshot.rolling14DayJourney.length, 14);
   const log = (await readFile(join(root, 'jobs.log'), 'utf8')).trim().split('\n').map(JSON.parse);
-  assert.deepEqual(log.map(row => row.job), CLOUD_JOBS);
+  // Jobs now finish concurrently; all jobs must still appear exactly once.
+  assert.deepEqual(log.map(row => row.job).sort(), [...CLOUD_JOBS].sort());
   assert.ok(log.every(row => typeof row.status === 'string'));
  } finally { sim.close(); }
 }));
