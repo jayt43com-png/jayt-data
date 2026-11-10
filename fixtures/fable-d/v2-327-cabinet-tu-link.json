@@ -5,15 +5,26 @@
   "full_data": {
     "fixtureOnly": true,
     "query": "i=deals:item-1,deals:item-2,books:item-3",
-    "requested_ids": ["deals:item-1", "deals:item-2", "books:item-3"],
+    "requested_ids": [
+      "deals:item-1",
+      "deals:item-2",
+      "books:item-3"
+    ],
     "resolved_items": [
       {
         "id": "deals:item-1",
         "title": "Cáp sạc Type-C Baseus 66W",
         "priceVnd": 65000,
-        "best_coupon": {"code": "BASEUS10K", "discount_vnd": 10000},
+        "best_coupon": {
+          "code": "BASEUS10K",
+          "discount_vnd": 10000,
+          "source": "fixture",
+          "observed_at": "2026-11-10T03:00:00Z"
+        },
         "goPath": "/go/snapshot-cable-1",
-        "status": "AVAILABLE"
+        "status": "AVAILABLE",
+        "source": "fixture",
+        "observed_at": "2026-11-10T03:00:00Z"
       },
       {
         "id": "deals:item-2",
@@ -21,7 +32,9 @@
         "priceVnd": 195000,
         "best_coupon": null,
         "goPath": "/go/snapshot-charger-2",
-        "status": "AVAILABLE"
+        "status": "AVAILABLE",
+        "source": "fixture",
+        "observed_at": "2026-11-10T03:00:00Z"
       },
       {
         "id": "books:item-3",
@@ -29,22 +42,34 @@
         "priceVnd": 88000,
         "best_coupon": null,
         "goPath": "/go/snapshot-book-3",
-        "status": "AVAILABLE"
+        "status": "AVAILABLE",
+        "source": "fixture",
+        "observed_at": "2026-11-10T03:00:00Z"
       }
-    ]
+    ],
+    "source": "fixture",
+    "observed_at": "2026-11-10T03:00:00Z"
   },
   "missing_data": {
     "fixtureOnly": true,
     "query": "i=UNKNOWN_ID_A,UNKNOWN_ID_B,MALICIOUS_TAG",
-    "requested_ids": ["UNKNOWN_ID_A", "UNKNOWN_ID_B", "MALICIOUS_TAG"],
-    "reason": "Toàn bộ ID không tồn tại trong snapshot đều bị loại bỏ; resolved_items vắng mặt (undefined)"
+    "requested_ids": [
+      "UNKNOWN_ID_A",
+      "UNKNOWN_ID_B",
+      "MALICIOUS_TAG"
+    ],
+    "reason": "Toàn bộ ID không tồn tại trong snapshot đều bị loại bỏ; resolved_items vắng mặt (undefined)",
+    "source": "fixture",
+    "observed_at": "2026-11-10T03:00:00Z"
   },
   "missing_data_truncated": {
     "fixtureOnly": true,
     "requested_count": 16,
     "max_allowed_count": 12,
     "truncated_count": 12,
-    "reason": "Yêu cầu quá 12 ID tự động bị cắt còn đúng 12 ID hợp lệ đầu tiên"
+    "reason": "Yêu cầu quá 12 ID tự động bị cắt còn đúng 12 ID hợp lệ đầu tiên",
+    "source": "fixture",
+    "observed_at": "2026-11-10T03:00:00Z"
   },
   "expired_fallback": {
     "fixtureOnly": true,
@@ -55,7 +80,13 @@
       "id": "deals:item-similar-1",
       "title": "Món thay thế cùng tầm giá",
       "priceVnd": 70000,
-      "goPath": "/go/snapshot-similar-1"
-    }
-  }
+      "goPath": "/go/snapshot-similar-1",
+      "source": "fixture",
+      "observed_at": "2026-11-10T03:00:00Z"
+    },
+    "source": "fixture",
+    "observed_at": "2026-11-10T03:00:00Z"
+  },
+  "source": "fixture",
+  "observed_at": "2026-11-10T03:00:00Z"
 }

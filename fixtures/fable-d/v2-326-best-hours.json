@@ -11,11 +11,19 @@
     "median_gap_pct": 6.5,
     "best_hours": {
       "hours": "00:00–02:00",
-      "day_of_week": [2, 4, 6],
+      "day_of_week": [
+        2,
+        4,
+        6
+      ],
       "median_gap_pct": 6.5,
       "n": 25,
-      "as_of": "2026-11-10T03:00:00Z"
-    }
+      "as_of": "2026-11-10T03:00:00Z",
+      "source": "fixture",
+      "observed_at": "2026-11-10T03:00:00Z"
+    },
+    "source": "fixture",
+    "observed_at": "2026-11-10T03:00:00Z"
   },
   "missing_data": {
     "fixtureOnly": true,
@@ -24,7 +32,9 @@
     "history_days": 32,
     "observations_count": 19,
     "median_gap_pct": 7.2,
-    "reason": "Chưa đủ 20 quan sát (n = 19 < 20) nên trường best_hours vắng mặt"
+    "reason": "Chưa đủ 20 quan sát (n = 19 < 20) nên trường best_hours vắng mặt",
+    "source": "fixture",
+    "observed_at": "2026-11-10T03:00:00Z"
   },
   "missing_data_small_gap": {
     "fixtureOnly": true,
@@ -33,7 +43,9 @@
     "history_days": 40,
     "observations_count": 28,
     "median_gap_pct": 4.6,
-    "reason": "Mức chênh lệch trung vị dưới 5% (4.6% < 5%) nên trường best_hours vắng mặt"
+    "reason": "Mức chênh lệch trung vị dưới 5% (4.6% < 5%) nên trường best_hours vắng mặt",
+    "source": "fixture",
+    "observed_at": "2026-11-10T03:00:00Z"
   },
   "missing_data_short_history": {
     "fixtureOnly": true,
@@ -41,7 +53,11 @@
     "platform": "shopee",
     "history_days": 18,
     "observations_count": 22,
-    "median_gap_pct": 8.0,
-    "reason": "Lịch sử tích lũy chưa đủ 30 ngày (18 ngày < 30) nên trường best_hours vắng mặt"
-  }
+    "median_gap_pct": 8,
+    "reason": "Lịch sử tích lũy chưa đủ 30 ngày (18 ngày < 30) nên trường best_hours vắng mặt",
+    "source": "fixture",
+    "observed_at": "2026-11-10T03:00:00Z"
+  },
+  "source": "fixture",
+  "observed_at": "2026-11-10T03:00:00Z"
 }

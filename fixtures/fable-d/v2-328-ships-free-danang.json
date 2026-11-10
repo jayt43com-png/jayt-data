@@ -11,9 +11,13 @@
       "policy": "REGIONAL_FREE_SHIPPING",
       "region": "Đà Nẵng",
       "threshold_vnd": 0,
-      "source_url": "https://tiki.vn/chinh-sach-giao-hang-da-nang"
+      "source_url": "https://tiki.vn/chinh-sach-giao-hang-da-nang",
+      "source": "fixture",
+      "observed_at": "2026-11-10T03:00:00Z"
     },
-    "ships_free_to_danang": true
+    "ships_free_to_danang": true,
+    "source": "fixture",
+    "observed_at": "2026-11-10T03:00:00Z"
   },
   "missing_data": {
     "fixtureOnly": true,
@@ -22,8 +26,14 @@
     "priceVnd": 25000,
     "shipping_source_evidence": {
       "policy": "NATIONWIDE_GENERAL",
-      "region": null
+      "region": null,
+      "source": "fixture",
+      "observed_at": "2026-11-10T03:00:00Z"
     },
-    "reason": "Nguồn không nêu rõ điều kiện miễn phí vận chuyển về địa chỉ Đà Nẵng nên trường ships_free_to_danang vắng mặt (undefined, không gán false hoặc null)"
-  }
+    "reason": "Nguồn không nêu rõ điều kiện miễn phí vận chuyển về địa chỉ Đà Nẵng nên trường ships_free_to_danang vắng mặt (undefined, không gán false hoặc null)",
+    "source": "fixture",
+    "observed_at": "2026-11-10T03:00:00Z"
+  },
+  "source": "fixture",
+  "observed_at": "2026-11-10T03:00:00Z"
 }
