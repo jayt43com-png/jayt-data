@@ -17,6 +17,20 @@ function offer(patch = {}) {
 const build = rows => buildDailyPicks({deals: rows}, {now});
 const input = records => ({catalog: {records}});
 
+test('daily evidence: nhãn có số trong item -> giữ số đúng trên đầu ra', () => {
+ const item = build([offer({evidence_label: 'Mốc 100.000đ'})]).page.deal;
+ assert.equal(item.price_min_30d, 100000);
+ assert.equal(item.reason, 'Nguồn: Mốc 100.000đ · bớt 40.000đ so với 100.000đ.');
+});
+
+test('daily evidence: số ngoài item hoặc cách viết số sai -> bỏ món và chọn món khác', () => {
+ for (const label of ['Đáy 30 ngày', 'Mốc 100,000đ', 'Mốc 100.000,5đ', 'Mốc ١٢đ']) {
+  const item = build([offer({id: 'bad', evidence_label: label}), offer()]).page.deal;
+  assert.equal(item.id, 'fixture', label);
+  assert.equal(item.savingVnd, 40000);
+ }
+});
+
 test('daily evidence: đủ trường -> lý do và tiền tiết kiệm khớp đầu ra', () => {
  const result = build([offer()]), item = result.page.deal;
  assert.equal(item.savingVnd, 40000);
@@ -54,6 +68,16 @@ test('daily evidence: tiền tuyệt đối lớn hơn tỷ lệ giảm -> chọ
  const item = build([small, large]).page.deal;
  assert.equal(item.id, 'large'); assert.equal(item.savingVnd, 50000);
  assert.equal(item.reason, 'Nguồn: Giá đáy đã kiểm · bớt 50.000đ so với 150.000đ.');
+});
+
+test('daily evidence: sàn khác tiết kiệm nhiều hơn -> vượt ưu tiên luân phiên', () => {
+ const other = offer({id: 'other', platform: 'tiktokshop', price_min_30d: 160000});
+ other.source_url = 'https://tiktok.com/fixture-only';
+ other.affiliate_url = `https://go.isclix.com/deep_link/${permissions.publisherId}/${permissions.channels.tiktokshop.campaignId}?url=${encodeURIComponent(other.source_url)}`;
+ other.redirectEvidence = {...other.redirectEvidence, affiliate_url: other.affiliate_url,
+  final_url: other.source_url + '?test_tracking=fixture'};
+ const result = build([offer(), other]);
+ assert.equal(result.page.deal.id, 'other'); assert.equal(result.page.deal.savingVnd, 100000);
 });
 
 test('morning job: 06 giờ đủ bằng chứng -> ghi cùng lý do vào daily_picks', async () => {

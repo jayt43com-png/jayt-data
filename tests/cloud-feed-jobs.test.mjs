@@ -18,6 +18,11 @@ import {D1Sim} from '../test/d1-sim.mjs';
 
 globalThis.fetch = () => { throw Error('REAL_NETWORK_FORBIDDEN'); };
 const now = Date.parse(observedAt) + 3600000;
+// These normal-feed fixtures predate 11.11; keep the cloud clock at their
+// observation instead of entering peak-light mode on the machine's current day.
+test.beforeEach(t => {
+ if (!t.name.startsWith('live dispatch with FIXTURES=false')) t.mock.timers.enable({apis: ['Date'], now});
+});
 const env = {CLOUDFLARE_ACCOUNT_ID: 'a'.repeat(32), CLOUDFLARE_DATABASE_ID: '00000000-0000-4000-8000-000000000268', ['CLOUDFLARE_API_TOKEN_V3']: 'fixture-not-a-secret'};
 const schema = await readFile(new URL('../schema.sql', import.meta.url), 'utf8') +
  await readFile(new URL('../migrations/v2-279-coupon-votes.sql', import.meta.url), 'utf8');
