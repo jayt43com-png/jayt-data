@@ -1,19 +1,158 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
+import {spawnSync} from 'node:child_process';
 import {readFile, mkdtemp, rm} from 'node:fs/promises';
 import {join} from 'node:path';
 import {snapshotSample, now} from '../fixtures/site-snapshot.sample.mjs';
 import {sampleWallet} from '../fixtures/final-price.sample.mjs';
-import {buildSaleCalendar} from '../lib/sale-calendar.mjs';
+import {buildSaleCalendar, rollingJourney} from '../lib/sale-calendar.mjs';
 import {buildSnapshot, runBuildSnapshot} from '../scripts/build-snapshot.mjs';
 import {generateCopy, copyVariant, situations, prepareCopyVariants, geminiRewrite} from '../scripts/copy-engine.mjs';
 import {LEAD_BANK, TIP_BANK, renderCopy, COPY_BANK_STATS} from '../lib/copy-bank.mjs';
-import {copyGate, honestyGate, validateCopy, copyDeadline} from '../lib/copy-gate.mjs';
+import {copyGate, lengthGate, viGate, toneGate, honestyGate, validateCopy, copyDeadline} from '../lib/copy-gate.mjs';
+import {coverageGate} from '../scripts/copy-engine.mjs';
 import {validateSnapshot, currentSnapshot, SHELVES} from '../lib/site-snapshot.mjs';
 import schema from '../config/site-snapshot-v1.schema.json' with {type: 'json'};
 
 globalThis.fetch = () => { throw Error('NETWORK_FORBIDDEN'); };
+const banned374 = ['đối tác', 'nhà tài trợ', 'niêm yết nguồn', 'tiền hàng', 'phân loại', 'cập nhật', 'dữ liệu',
+ 'hệ thống', 'snapshot', 'kiểm toán', 'chưa xác định', 'chưa thể', 'sốc', 'hot', 'siêu', 'khủng', 'đừng bỏ lỡ', 'cơ hội cuối', 'nhé', 'ạ', 'nha'];
+const fold374 = text => text.normalize('NFD').replace(/\p{M}/gu, '').replace(/đ/gu, 'd');
+test('copyGate v2: đủ bằng chứng và nguyên từ -> kết quả đúng', () => {
+ assert.equal(copyGate('Rẻ nhất trong 2 sàn', {price_by_platform: {shopee: 100000, tiki: 120000}}), true);
+ for (const text of ['Chọn đáng tiền', 'Món đáng chọn', 'Photoshop', 'Nhẹ nhàng', 'Nhà sách', 'Chọn khác']) assert.equal(copyGate(text), true, text);
+});
+test('copyGate v2: từ cấm có dấu và không dấu -> chặn', () => {
+ for (const word of banned374) for (const text of [word, fold374(word), word.toUpperCase(), word.normalize('NFD')])
+  assert.equal(copyGate('Chọn ' + text + '.', {}), false, text);
+ assert.equal(copyGate('đối   tác'), false);
+ assert.equal(copyGate('Rẻ nhất trong 2 sàn'), false);
+});
+test('copyGate v2: giá thiếu, rỗng, không dương và số sàn sai -> chặn', () => {
+ for (const prices of [undefined, [], {}, {shopee: 100000}, {shopee: 0, tiki: 100000}, {shopee: '100000', tiki: 200000}])
+  assert.equal(copyGate('Rẻ nhất trong 2 sàn', {price_by_platform: prices}), false);
+ assert.equal(copyGate('Rẻ nhất trong 1 sàn', {price_by_platform: {shopee: 100000}}), false);
+ assert.equal(copyGate('Rẻ nhất trong 2 sàn nhưng rẻ nhất mọi nơi', {price_by_platform: {shopee: 1, tiki: 2}}), false);
+});
+test('copyGate v2: tải nhiều câu lỗi -> vẫn xét câu đúng phía sau', () => {
+ const values = [...Array.from({length: 1000}, (_, i) => banned374[i % banned374.length]), 'Chọn món'];
+ assert.deepEqual(values.filter(value => copyGate(value)), ['Chọn món']);
+});
+test('lengthGate: đúng trần từng loại -> đạt', () => {
+ for (const [kind, limit] of [['hero.line', 22], ['lead', 14], ['tip', 22], ['button', 3], ['card.evidence', 6]]) {
+  assert.equal(lengthGate('món '.repeat(limit).trim(), kind), true, kind);
+  assert.equal(lengthGate('món '.repeat(limit + 1).trim(), kind), false, kind);
+ }
+ assert.equal(lengthGate('Mua món giá 100.000đ', 'button'), true);
+ assert.equal(lengthGate('Mua món với giá 100.000đ', 'button'), false);
+ assert.equal(lengthGate('Mua món với giá', 'button'), false);
+});
+test('lengthGate: thiếu chữ hoặc loại không biết -> chặn', () => {
+ for (const text of [undefined, null, {}, '', '   ']) assert.equal(lengthGate(text, 'tip'), false);
+ assert.equal(lengthGate('Chọn món', 'unknown'), false);
+});
+test('lengthGate: hai câu và giá có dấu chấm -> đạt; ba câu -> chặn', () => {
+ assert.equal(lengthGate('Giá 1.234.000đ. Xem lịch 11.11.', 'state'), true);
+ assert.equal(lengthGate('Hết deal. Xem sách. Thử lại.', 'state'), false);
+ assert.equal(lengthGate('Hết deal? Xem sách!', 'state'), true);
+});
+test('lengthGate: tải nhiều câu quá dài -> không lọt câu lỗi', () => {
+ const values = [...Array(1000).fill('món '.repeat(23)), 'Chọn món'];
+ assert.deepEqual(values.filter(value => lengthGate(value, 'tip')), ['Chọn món']);
+});
+test('viGate: tiếng Việt NFC và NFD -> đạt', () => {
+ for (const text of ['Chọn món', 'Đơn', 'CHÉP MÃ', 'Mở sàn'.normalize('NFD')]) assert.equal(viGate(text), true, text);
+});
+test('viGate: không dấu hoặc thiếu câu -> chặn', () => {
+ for (const text of [undefined, null, {}, '', '  ', 'Chon mon', '123', 'Shopee', 'ё']) assert.equal(viGate(text), false);
+});
+test('viGate: một dấu tiếng Việt ở ranh giới -> đạt', () => {
+ assert.equal(viGate('đ'), true);
+ assert.equal(viGate('a'), false);
+ assert.equal(viGate('100.000đ'), true);
+});
+test('viGate: tải nhiều câu không dấu -> giữ câu có dấu cuối', () => {
+ assert.deepEqual([...Array(1000).fill('Chon mon'), 'Chọn món'].filter(viGate), ['Chọn món']);
+});
+test('toneGate: giọng bình thường -> đạt', () => {
+ assert.equal(toneGate('Bớt 20.000đ. Xem điều kiện.'), true);
+});
+test('toneGate: thiếu chữ, lời hứa, cảm thán và emoji -> chặn', () => {
+ for (const text of [undefined, '', 'Chọn món!', 'Chọn món 🔥', 'Đảm bảo', 'Chọn nhé']) assert.equal(toneGate(text), false);
+});
+test('toneGate: nguyên từ không chặn tên dài -> đạt', () => {
+ assert.equal(toneGate('Photoshop đáng chọn.'), true);
+ assert.equal(toneGate('HOT'), false);
+});
+test('toneGate: tải nhiều câu lỗi -> giữ câu hợp lệ cuối', () => {
+ assert.deepEqual([...Array(1000).fill('Chọn!'), 'Chọn món'].filter(value => toneGate(value)), ['Chọn món']);
+});
+test('cổng v2: tắt lần lượt bốn điều kiện -> phép thử bắt được lỗi', () => {
+ for (const [needle, replacement, check] of [
+  ['!forbidden.test(plain)', 'true', "copyGate('đối tác')"],
+  ["'hero.line': 22", "'hero.line': 23", "lengthGate('món '.repeat(23), 'hero.line')"],
+  ["export function viGate(value) {", "export function viGate(value) { return true;", "viGate('Chon mon')"],
+  ["&& !/[!]|\\p{Extended_Pictographic}/u.test(value)", '&& true', "toneGate('Chọn món!')"]
+ ]) {
+  const child = spawnSync(process.execPath, ['--input-type=module', '--eval', `
+   import assert from 'node:assert/strict';
+   import {registerHooks} from 'node:module';
+   registerHooks({load(url, context, next) {
+    const result = next(url, context);
+    if (!url.endsWith('/lib/copy-gate.mjs')) return result;
+    const source = String(result.source);
+    assert.ok(source.includes(${JSON.stringify(needle)}));
+    return {...result, source: source.replace(${JSON.stringify(needle)}, ${JSON.stringify(replacement)})};
+   }});
+   const {copyGate, lengthGate, viGate, toneGate} = await import('./lib/copy-gate.mjs');
+   assert.equal(${check}, false);
+  `], {encoding: 'utf8', timeout: 15000});
+  assert.equal(child.status, 1, child.stderr);
+  assert.match(child.stderr, /true !== false/u);
+ }
+});
+test('cổng v2: chữ sai trong đầu ra trang chủ -> chặn trước snapshot', async () => {
+ const snapshot = build(await fixture());
+ for (const mutate of [
+  copy => { copy.hero = 'món '.repeat(23); },
+  copy => { copy.leads.deals = 'Chon mon'; },
+  copy => { copy.states.deals.empty = 'Hết deal. Xem sách. Thử lại.'; },
+  copy => { copy.cards[snapshot.shelves[0].items[0].id].evidence = 'món '.repeat(7); },
+  copy => { copy.buttons.open = 'Mở sàn!'; }
+ ]) {
+  const copy = structuredClone(snapshot.copy); mutate(copy);
+  assert.equal(coverageGate(copy, snapshot).status, 'FAIL');
+ }
+ assert.equal(coverageGate(snapshot.copy, snapshot).status, 'PASS');
+});
 const HOUR = 3600000, iso = value => new Date(value).toISOString();
+const campaign374 = (title, extra = {}) => ({id: 'fixture-campaign', title, status: 'verified', verified: true,
+ verifiedAt: iso(now), start: iso(now - HOUR), end: iso(now + HOUR), source: 'fixture', observed_at: iso(now), ...extra});
+test('theme: tên chiến dịch hợp lệ -> giữ nguyên chữ và hành động', () => {
+ const day = rollingJourney([campaign374('Lịch mua sắm')], {now})[0];
+ assert.equal(day.theme, 'Lịch mua sắm');
+ assert.equal(day.action, 'CHECK_PRICE');
+ assert.deepEqual(day.eventIds, ['fixture-campaign']);
+});
+test('theme: tên nguồn có từ cấm -> chữ trung tính, giữ mốc và nguồn', () => {
+ const day = rollingJourney([campaign374('DEAL HOT')], {now})[0];
+ assert.equal(day.theme, 'Chọn món đáng tiền');
+ assert.equal(day.action, 'CHECK_PRICE');
+ assert.deepEqual(day.eventIds, ['fixture-campaign']);
+});
+test('theme: không có chiến dịch hoặc hết hạn đúng ranh giới -> chữ trung tính', () => {
+ for (const events of [[], [campaign374('DEAL HOT', {end: iso(now)})]]) {
+  const day = rollingJourney(events, {now})[0];
+  assert.equal(day.theme, 'Chọn món đáng tiền');
+  assert.deepEqual(day.eventIds, []);
+ }
+});
+test('theme: nhiều chiến dịch có từ cấm -> mọi chữ đạt và không mất mốc', () => {
+ const events = Array.from({length: 1000}, (_, i) => campaign374('DEAL HOT', {id: 'fixture-' + i}));
+ const days = rollingJourney(events, {now});
+ assert.ok(days.every(day => copyGate(day.theme)));
+ assert.equal(days[0].eventIds.length, events.length);
+});
 async function fixture() {
  const input = await snapshotSample();
  for (const coupon of input.feeds.coupons.records) {

@@ -23,21 +23,21 @@
  {
   "id": "location-decline-01",
   "category": "decline_fallback",
-  "template": "Bạn chưa bật vị trí; chọn quận {district} để xem danh sách quán phù hợp nhé.",
+  "template": "Bạn chưa bật vị trí; chọn quận {district} để xem danh sách quán phù hợp.",
   "fields": ["district"],
   "requiredFields": ["district"]
  },
  {
   "id": "location-decline-02",
   "category": "decline_fallback",
-  "template": "Không cần bật vị trí; bạn chọn quận {district} để JayT sắp xếp điểm hẹn quanh đó nhé.",
+  "template": "Không cần bật vị trí; bạn chọn quận {district} để JayT sắp xếp điểm hẹn quanh đó.",
   "fields": ["district"],
   "requiredFields": ["district"]
  },
  {
   "id": "location-decline-03",
   "category": "decline_fallback",
-  "template": "Bạn có thể tự chọn quận {district} để xem các quán đáng tiền quanh khu vực nhé.",
+  "template": "Bạn có thể tự chọn quận {district} để xem các quán đáng tiền quanh khu vực.",
   "fields": ["district"],
   "requiredFields": ["district"]
  }

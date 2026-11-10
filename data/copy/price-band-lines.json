@@ -93,7 +93,7 @@
  {
   "id": "price-recheck-04",
   "category": "rechecked",
-  "template": "Đã kiểm lại giá lúc {time} · dữ liệu nguồn còn hiệu lực.",
+  "template": "Đã kiểm lại giá lúc {time} · giá từ nguồn còn hiệu lực.",
   "fields": ["time"],
   "requiredFields": ["time"]
  },
