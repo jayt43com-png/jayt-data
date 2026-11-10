@@ -109,6 +109,11 @@
     "priceVnd": {"anyOf": [{"type": "null"}, {"type": "number", "minimum": 1}]},
     "terms": {"$ref": "#/$defs/nullableText"}, "code": {"$ref": "#/$defs/nullableText"},
     "rating_avg": {"type": "number", "minimum": 0, "maximum": 5},
+    "rating": {"type": "number", "minimum": 0, "maximum": 5},
+    "rating_count": {"type": "integer", "minimum": 0},
+    "sold": {"type": "integer", "minimum": 0},
+    "freeship": {"type": "boolean"},
+    "meta_fetched_at": {"type": "string", "format": "date-time"},
     "review_count": {"type": "integer", "minimum": 0},
     "ratingSource": {"type": "object", "additionalProperties": false, "required": ["checkedAt", "goPath"], "properties": {
      "checkedAt": {"type": "string", "format": "date-time"}, "goPath": {"$ref": "#/$defs/goPath"}}},

@@ -77,7 +77,7 @@ export function parseTikTokShopRow(row, {observedAt, now = Date.now()} = {}) {
   priceSource: {provider: 'ACCESSTRADE_TIKTOKSHOP_PRODUCT_FEEDS', source_kind: 'ACCESSTRADE_TIKTOKSHOP_PRODUCT_FEED', source_url: ENDPOINT, observed_at, source_updated_at},
   observedAt: observed_at, source_updated_at, product_url: product.href, aff_link, publicLinks: {source: aff_link},
   ...ratings,
-  marketplaceEvidence: ratings.marketplaceEvidence ? {...ratings.marketplaceEvidence, ...(productSold === null ? {} : {productSold})} :
+  marketplaceEvidence: ratings.marketplaceEvidence ? {rating: null, reviewCount: null, ...ratings.marketplaceEvidence, ...(productSold === null ? {} : {productSold})} :
    (productSold === null ? null : {productSold, rating: null, reviewCount: null, provider: 'ACCESSTRADE_TIKTOKSHOP_PRODUCT_FEEDS', observedAt: source_updated_at}),
   fieldEvidence: {...fieldEvidence, ...ratings.fieldEvidence}, affiliateVerification: 'STRUCTURE_ONLY_REDIRECT_NOT_CHECKED'
  };

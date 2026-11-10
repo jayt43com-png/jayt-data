@@ -1,0 +1,11 @@
+{
+ "source": "fixture",
+ "observed_at": "2026-11-07T03:00:00Z",
+ "cases": [
+  {"platform": "shopee", "raw": {"rating_star": "4.89", "rating_count": "42", "historical_sold": "1101", "freeship": "true"}, "rating": 4.89, "rating_count": 42, "sold": 1101, "freeship": true},
+  {"platform": "tiktokshop", "raw": {"product_rating": "4.79", "review_count_total": "41", "sold_count": "1100", "free_shipping": false}, "rating": 4.79, "rating_count": 41, "sold": 1100, "freeship": false},
+  {"platform": "lazada", "raw": {"ratingAverage": "4.69", "reviewCount": "40", "sold": "1099", "freeship": "true"}, "rating": 4.69, "rating_count": 40, "sold": 1099, "freeship": true},
+  {"platform": "tiki", "raw": {"rating_average": "4.59", "review_count": "39", "quantity_sold": {"value": 1098}, "is_freeship": true}, "rating": 4.59, "rating_count": 39, "sold": 1098, "freeship": true},
+  {"platform": "cellphones", "raw": {"aggregateRating": {"ratingValue": "4.59", "reviewCount": "38"}}, "rating": 4.59, "rating_count": 38}
+ ]
+}
