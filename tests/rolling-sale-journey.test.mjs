@@ -50,7 +50,10 @@ for (const clock of clocks) test('rolling fourteen local dates at ' + clock, () 
  const snapshot = buildSnapshot({saleCalendar: sale}, {now, allowFixtures: true});
  assert.deepEqual(snapshot.rolling14DayJourney, journey);
  assert.equal(validateSnapshot(snapshot, schema, {now, allowFixtures: true}).status, 'PASS');
- assert.ok(!JSON.stringify(snapshot).includes('https://'), 'public calendar has no unwrapped source links');
+ // V2-338 adds official source provenance to slots; action fields remain /go-only.
+ const {studio, ...actions} = snapshot;
+ assert.ok(studio.slots.every(slot => slot.source_url === 'https://' + hosts[slot.platform] + '/fixture-only'));
+ assert.ok(!JSON.stringify(actions).includes('https://'), 'public calendar actions have no unwrapped source links');
  if (now < START) {
   assert.equal(journey[0].verifiedExpiresAt, iso(START));
   assert.equal(journey[0].countdownSeconds, Math.floor((START - now) / 1000));

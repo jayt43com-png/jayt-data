@@ -9,6 +9,15 @@
   "generatedAt": {"type": "string", "format": "date-time"},
   "fixtureOnly": {"type": "boolean"},
   "resolverEnabled": {"type": "boolean"},
+  "studio": {"type": "object", "additionalProperties": false, "required": ["slots"], "properties": {
+   "slots": {"type": "array", "items": {"type": "object", "additionalProperties": false,
+    "required": ["start", "end", "platform", "label", "source_url", "verified_at"], "properties": {
+     "start": {"type": "string", "format": "date-time"}, "end": {"type": "string", "format": "date-time"},
+     "platform": {"enum": ["shopee", "tiktokshop", "lazada", "tiki"]}, "label": {"$ref": "#/$defs/text"},
+     "source_url": {"type": "string", "pattern": "^https://[^\\s<>\"'\\\\]+$"},
+     "verified_at": {"type": "string", "format": "date-time"}
+    }}}
+  }},
   "community": {"type": "object", "additionalProperties": {"type": "object", "additionalProperties": false, "required": ["copies_24h", "as_of"], "properties": {"copies_24h": {"type": "integer", "minimum": 1}, "as_of": {"type": "string", "format": "date-time"}}}},
   "under50k": {"type": "array", "items": {"$ref": "#/$defs/text"}},
   "assistantCombos": {"type": "object"},

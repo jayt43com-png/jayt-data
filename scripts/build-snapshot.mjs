@@ -16,7 +16,7 @@ import {inventoryRecords} from '../lib/books-inventory.mjs';
 import {validateSaleHonesty, refreshSaleCalendar, rollingJourney} from '../lib/sale-calendar.mjs';
 import {evidenceValid} from '../lib/recurring-events.mjs';
 import {entertainmentAction} from '../lib/entertainment-links.mjs';
-import {SHELVES, safeImage, validateSnapshot, snapshotRegistry} from '../lib/site-snapshot.mjs';
+import {SHELVES, safeImage, validateSnapshot, snapshotRegistry, saleSlotValid} from '../lib/site-snapshot.mjs';
 import schema from '../config/site-snapshot-v1.schema.json' with {type: 'json'};
 import {SNAPSHOT_TABLE, SNAPSHOT_WRITE} from '../lib/snapshot-store.mjs';
 import {generateCopy, prepareCopyVariants} from './copy-engine.mjs';
@@ -269,6 +269,10 @@ export function buildSnapshot(input = {}, {now = Date.now(), allowFixtures = fal
  for (const s of shelves) if (s.items.length) { s.status = 'READY'; s.emptyReason = null; }
  if (under50Diagnostics) under50Diagnostics.candidateIds = under50Ids(under50Candidates, shelves, 0);
  const snapshot = {schema: 'site-snapshot-v1', generatedAt: new Date(now).toISOString(), fixtureOnly, resolverEnabled: true, shelves,
+  studio: {slots: (input.saleCalendar?.records ?? []).filter(row => row.status === 'verified' && row.datePrecision !== 'day' &&
+   row.evidence?.datePrecision !== 'day' && [row.evidence?.start, row.evidence?.end].every(value => typeof value === 'string' && value.includes('T')))
+   .map(row => ({start: row.start, end: row.end, platform: row.platform, label: row.title,
+    source_url: row.evidence.source_url, verified_at: row.verified_at})).filter(slot => saleSlotValid(slot, now))},
   under50k: under50Ids(under50Candidates, shelves),
   rolling14DayJourney: input.saleCalendar?.studio.rolling14DayJourney ?? rollingJourney([], {now}),
   week_timeline: buildWeekTimeline(input, {now, allowFixtures})};

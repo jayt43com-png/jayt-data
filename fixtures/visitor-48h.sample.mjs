@@ -46,11 +46,13 @@ export function visitor48hSample() {
  return {
   fixtureOnly: true,
   generatedAt: '2026-11-10T00:00:00.000Z',
+  // no-source-ok: synthetic itinerary shelves, fixtureOnly and never a live source.
   shelves: [
    {
     id: 'danang-places',
     title: 'Địa điểm Đà Nẵng',
     status: 'READY',
+    // no-source-ok: synthetic coordinates and prices for visitor contract tests.
     items: [
      // Day 1 - Sáng
      {
@@ -175,6 +177,7 @@ export function visitor48hSample() {
     id: 'danang-coffee',
     title: 'Cà phê',
     status: 'READY',
+    // no-source-ok: synthetic coordinates and prices for visitor contract tests.
     items: [
      // Day 1 - Sáng cafe
      {

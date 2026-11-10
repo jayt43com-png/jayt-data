@@ -25,6 +25,9 @@ test('scheduled source discovers a later campaign on the same official listing a
  const jobs = {'sale-source': {status: 'READY_OFFLINE'}};
  const merged = mergeSnapshotFeeds({}, undefined, {'sale-source': first.calendar}, jobs, {now});
  const snapshot = buildSnapshot(merged, {now});
+ assert.deepEqual(snapshot.studio.slots, [{start: new Date(event.startDate).toISOString(),
+  end: new Date(event.endDate).toISOString(), platform: source.platform, label: event.name,
+  source_url: source.url, verified_at: new Date(now).toISOString()}]);
  assert.equal(snapshot.rolling14DayJourney[0].verified, true);
  const current = currentSnapshot(snapshot, {now: Date.parse('2026-11-10T23:00:00+07:00')});
  assert.equal(current.rolling14DayJourney.length, 14);
@@ -39,9 +42,91 @@ test('scheduled source discovers a later campaign on the same official listing a
  assert.equal(next.calendar.studio.events.length, 1);
  assert.equal(next.calendar.studio.events[0].title, 'Sale 12.12');
  assert.equal(next.calendar.studio.rolling14DayJourney.length, 14);
- // week_timeline (V2-325) legitimately carries the public source_ref of each milestone; every other part must stay link-free.
- const {week_timeline: timeline, ...rest} = buildSnapshot({saleCalendar: next.calendar}, {now: nextNow});
+ // Timeline and slots carry source provenance; all customer actions remain link-free.
+ const {week_timeline: timeline, studio, ...rest} = buildSnapshot({saleCalendar: next.calendar}, {now: nextNow});
+ assert.equal(studio.slots[0].source_url, source.url);
  assert.ok(!JSON.stringify(rest).includes('https://'));
+});
+
+const slotFixture = JSON.parse(await readFile(new URL('./fixtures/V2-338/slots.json', import.meta.url), 'utf8'));
+const slotNow = Date.parse(slotFixture.observed_at);
+const slotSnapshot = (input = slotFixture, clock = slotNow) => buildSnapshot({
+ saleCalendar: buildSaleCalendar({...input, fixtureOnly: true}, {now: slotNow})
+}, {now: clock, allowFixtures: true});
+
+test('studio.slots: nguồn sàn nêu giờ -> giữ đủ sáu trường và qua schema', () => {
+ const snapshot = slotSnapshot(), notice = slotFixture.notices[0];
+ assert.deepEqual(snapshot.studio.slots, [{start: new Date(notice.start).toISOString(), end: new Date(notice.end).toISOString(),
+  platform: 'shopee', label: 'Khung giờ 11.11', source_url: notice.source_url, verified_at: new Date(notice.verified_at).toISOString()}]);
+ assert.equal(validateSnapshot(snapshot, schema, {now: slotNow, allowFixtures: true}).status, 'PASS');
+ assert.deepEqual(currentSnapshot(snapshot, {now: slotNow}).studio.slots, [], 'fixture never reaches customers');
+});
+
+test('studio.slots: thiếu bằng chứng, giờ hoặc nguồn đúng sàn -> loại slot', () => {
+ for (const mutate of [
+  input => { input.notices = []; },
+  ...['source_url', 'start', 'end', 'verified_at'].map(key => input => { delete input.notices[0][key]; }),
+  input => { input.notices[0].datePrecision = 'day'; },
+  input => { input.notices[0].start = '2026/11/11'; },
+  input => { input.notices[0].source_url = 'https://accesstrade.vn/sale'; input.notices[0].source_type = 'accesstrade'; },
+  ...['https://shopee.vn.evil.test/sale', 'https://tiki.vn/sale', 'http://shopee.vn/sale',
+   'https://user@shopee.vn/sale', 'https://shopee.vn/sale#hour'].map(url => input => { input.notices[0].source_url = url; }),
+  input => { input.notices[0].verified_at = '2026-11-11T00:00:01+07:00'; }
+ ]) {
+  const input = structuredClone(slotFixture); mutate(input);
+  assert.deepEqual(slotSnapshot(input).studio.slots, []);
+ }
+});
+
+test('studio.slots: sát hạn và đúng hạn -> còn trước hạn, rơi khi hết hạn ở build và lúc đọc', () => {
+ const input = structuredClone(slotFixture), end = Date.parse(input.notices[0].end);
+ delete input.source; delete input.observed_at;
+ const calendar = buildSaleCalendar(input, {now: slotNow});
+ const before = buildSnapshot({saleCalendar: calendar}, {now: end - 1});
+ assert.equal(before.studio.slots[0].end, new Date(end).toISOString());
+ assert.deepEqual(buildSnapshot({saleCalendar: calendar}, {now: end}).studio.slots, []);
+ assert.deepEqual(currentSnapshot(before, {now: end - 1}).studio.slots, before.studio.slots);
+ const current = currentSnapshot(before, {now: end});
+ assert.deepEqual(current.studio.slots, []);
+ assert.equal(validateSnapshot(current, schema, {now: end}).status, 'PASS');
+});
+
+test('studio.slots: mọi sàn chính thức và nhãn có dấu -> giữ đúng nguồn và nhãn', () => {
+ for (const [platform, host] of [['shopee', 'shopee.vn'], ['tiktokshop', 'shop.tiktok.com'], ['tiktokshop', 'tiktokshop.com'], ['lazada', 'pages.lazada.vn'], ['tiki', 'tiki.vn']]) {
+  const input = structuredClone(slotFixture);
+  input.events[0].platform = platform; input.notices[0].platform = platform;
+  input.notices[0].source_url = `https://${host}/sale`;
+  const snapshot = slotSnapshot(input);
+  assert.equal(snapshot.studio.slots[0].platform, platform);
+  assert.equal(snapshot.studio.slots[0].source_url, input.notices[0].source_url);
+  assert.equal(snapshot.studio.slots[0].label, input.events[0].title);
+ }
+});
+
+test('studio.slots: mảng rỗng, trùng danh tính, nhiều bản ghi lỗi -> không tạo giờ và vẫn giữ bản hợp lệ', () => {
+ assert.deepEqual(buildSnapshot({}, {now: slotNow}).studio.slots, []);
+ const duplicate = structuredClone(slotFixture); duplicate.events.push({...duplicate.events[0]});
+ assert.deepEqual(slotSnapshot(duplicate).studio.slots, []);
+ const many = structuredClone(slotFixture);
+ for (let i = 0; i < 200; i++) many.events.push({...many.events[0], id: 'missing-' + i, event: 'Thiếu nguồn ' + i});
+ assert.deepEqual(slotSnapshot(many).studio.slots, slotSnapshot().studio.slots);
+ many.events.shift();
+ assert.deepEqual(slotSnapshot(many).studio.slots, []);
+});
+
+test('studio.slots: phá một trường trên đầu ra -> cổng schema và bằng chứng bắt lỗi', () => {
+ const snapshot = slotSnapshot();
+ for (const mutate of [
+  ...['start', 'end', 'platform', 'label', 'source_url', 'verified_at'].map(key => slot => { delete slot[key]; }),
+  slot => { slot.extra = true; }, slot => { slot.label = '<b>Sale</b>'; },
+  slot => { slot.platform = 'other'; }, slot => { slot.start = 'invalid'; },
+  slot => { slot.end = slot.start; }, slot => { slot.end = new Date(slotNow).toISOString(); },
+  slot => { slot.source_url = 'https://shopee.vn.evil.test/sale'; },
+  slot => { slot.verified_at = new Date(slotNow + 1).toISOString(); }
+ ]) {
+  const changed = structuredClone(snapshot); mutate(changed.studio.slots[0]);
+  assert.equal(validateSnapshot(changed, schema, {now: slotNow, allowFixtures: true}).status, 'FAIL');
+ }
 });
 
 test('missing, blocked, malformed and unsourced dates cannot create a countdown; failure retains accepted evidence', async () => {

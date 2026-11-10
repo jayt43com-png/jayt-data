@@ -357,7 +357,9 @@ test('known missing venue source resets failure streak without hiding real venue
  assert.deepEqual(await readdir(join(root, 'outbox')), ['venue-source.json']);
 }));
 
-test('live price discovery includes new and HELD enabled products and excludes disabled ones', async () => workspace(async root => {
+test('live price discovery includes new and HELD enabled products and excludes disabled ones', async t => workspace(async root => {
+ // Pin the normal feed contract before 11.11 auto-enables peak-light scanning.
+ t.mock.timers.enable({apis: ['Date'], now: Date.parse('2026-11-10T09:00:00+07:00')});
  const sim = new D1Sim({schema});
  try {
   const spidsFile = join(root, 'seed-spids.json');
@@ -533,7 +535,9 @@ test('every file-backed source refreshes after first publication while failed so
  assert.deepEqual(cleared.entertainment.films, fresh.entertainment.films);
 });
 
-test('live selector with published reference rows and no eligible deals needs data', async () => workspace(async root => {
+test('live selector with published reference rows and no eligible deals needs data', async t => workspace(async root => {
+ // Pin the normal feed contract before 11.11 auto-enables peak-light scanning.
+ t.mock.timers.enable({apis: ['Date'], now: Date.parse('2026-11-10T09:00:00+07:00')});
  const catalogSchema = await readFile(new URL('../migrations/v2-49-pdp-and-indexes.sql', import.meta.url), 'utf8');
  const sim = new D1Sim({schema: schema + catalogSchema, limits: {restSingleEnvelope: false}});
  try {
@@ -561,7 +565,9 @@ test('live selector with published reference rows and no eligible deals needs da
  } finally { sim.close(); }
 }));
 
-test('live feed uses optional Gemini and retains reproducible copy choices without persisting the key', async () => {
+test('live feed uses optional Gemini and retains reproducible copy choices without persisting the key', async t => {
+ // Keep the normal feed contract independent of the host date.
+ t.mock.timers.enable({apis: ['Date'], now: Date.parse('2026-11-10T09:00:00+07:00')});
  for (const apiKey of ['', 'offline-gemini-275']) await workspace(async root => {
   const catalogSchema = await readFile(new URL('../migrations/v2-49-pdp-and-indexes.sql', import.meta.url), 'utf8');
   const sim = new D1Sim({schema: schema + catalogSchema, limits: {restSingleEnvelope: false}});
@@ -604,7 +610,9 @@ test('live feed uses optional Gemini and retains reproducible copy choices witho
  });
 });
 
-test('live wiring on simulated forbidden APIs runs all jobs, holds safely and never leaks the three secrets', async () => workspace(async root => {
+test('live wiring on simulated forbidden APIs runs all jobs, holds safely and never leaks the three secrets', async t => workspace(async root => {
+ // Pin the normal feed contract before 11.11 auto-enables peak-light scanning.
+ t.mock.timers.enable({apis: ['Date'], now: Date.parse('2026-11-10T09:00:00+07:00')});
  const fakeEnv = {['ACCESSTRADE_API_TOKEN']: 'offline-at-268', CLOUDFLARE_API_TOKEN: 'offline-cf-268', CLOUDFLARE_ACCOUNT_ID: 'a'.repeat(32)};
  const before = (await readdir('.')).filter(name => name.startsWith('.tmp-cloud-private-'));
  let selects = 0;
@@ -672,7 +680,9 @@ test('live dispatch with FIXTURES=false and empty sale sources uses checked-in L
  } finally { sim.close(); }
 }));
 
-test('live cloud schedule fetches configured sale pages, publishes through D1 gates and retains dates on source failure', async () => workspace(async root => {
+test('live cloud schedule fetches configured sale pages, publishes through D1 gates and retains dates on source failure', async t => workspace(async root => {
+ // Pin the normal feed contract before 11.11 auto-enables peak-light scanning.
+ t.mock.timers.enable({apis: ['Date'], now: Date.parse('2026-11-10T09:00:00+07:00')});
  const sim = new D1Sim({schema}); let blocked = false, reads = 0;
  const start = new Date(Date.now() + 24 * 3600000).toISOString(), end = new Date(Date.now() + 48 * 3600000).toISOString();
  try {
