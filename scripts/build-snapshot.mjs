@@ -23,6 +23,7 @@ import {generateCopy, prepareCopyVariants} from './copy-engine.mjs';
 import {decide} from '../lib/decide.mjs';
 import {readFeedPriceHistory} from '../lib/feed-price-history.mjs';
 import {AUTO_OWNER, gateAutoImages} from '../lib/image-auto-gate.mjs';
+import {validateRegistryEntry, creditsFor} from '../lib/image-registry.mjs';
 import {optimizeCoupons, publicBasketTable} from '../lib/coupon-basket-optimizer.mjs';
 import {writeOptimizedCoupons} from './coupon-basket-optimizer.mjs';
 import {generateAssistant} from '../lib/assistant-and-combo-generator.mjs';
@@ -109,10 +110,15 @@ export function buildSnapshot(input = {}, {now = Date.now(), allowFixtures = fal
   const kinds = {'deals': ['deal'], 'books': ['book'], 'danang-places': ['restaurant', 'cafe'], 'danang-coffee': ['cafe'], 'danang-events': ['event']};
   const photo = harvested.find(image => image.itemId === String(row.id) && kinds[id]?.includes(image.kind));
   const image = photo?.imageUrl ?? row.image_url ?? row.imageUrl ?? row.image;
+  // Existing poster/harvester paths already prove rights for this exact image.
+  // All other images require a registry match satisfying the flat V2-360 contract.
+  const registered = Array.isArray(input.imageRegistry?.images) ? input.imageRegistry.images.find(entry =>
+   entry?.url === image) : null;
+  const registryValid = photo?.imageUrl === image || filmFields.poster === image || validateRegistryEntry(registered, {now}).valid;
   const target = shelf(id), itemId = String(row.platform ?? row.merchant ?? row.partner ?? id) + ':' + row.id;
   if (target.items.some(item => item.id === itemId)) return;
   target.items.push({id: itemId, rank: target.items.length + 1, title, platform: text(row.platform ?? row.merchant ?? row.partner) ?? 'local',
-   image: safeImage(image) ? image : null, source: {label: sourceLabel, checkedAt: new Date(observed).toISOString(), goPath},
+   image: registryValid && safeImage(image) ? image : null, source: {label: sourceLabel, checkedAt: new Date(observed).toISOString(), goPath},
    expiresAt: new Date(expiry).toISOString(), reason: why, status: goPath ? 'AVAILABLE' : 'NEEDS_AFFILIATE',
    statusReason: goPath ? 'AFFILIATE_CAPTURE_VERIFIED' : 'Chưa có link affiliate được xác minh', goPath,
    priceVnd: Number.isSafeInteger(price) && price > 0 ? price : null, terms: text(row.terms ?? row.description), code: text(row.code ?? row.coupon_code),
@@ -364,6 +370,11 @@ export async function runBuildSnapshot({input, inputFile, outputFile = 'src/site
  await mkdir(dirname(assistantFile), {recursive: true});
  await writeFile(assistantFile + '.tmp', JSON.stringify(snapshot.assistantCombos, null, 1) + '\n');
  await rename(assistantFile + '.tmp', assistantFile);
+ // Server-side credit data; source URLs are never inserted as public anchors.
+ const creditsFile = resolve(dirname(outputFile), 'image-credits.json');
+ const credits = creditsFor(input.imageRegistry?.images, {now});
+ await writeFile(creditsFile + '.tmp', JSON.stringify({fixtureOnly: snapshot.fixtureOnly, images: credits}, null, 1) + '\n');
+ await rename(creditsFile + '.tmp', creditsFile);
  if (publish) {
   // A single row prevents readers from mixing a new snapshot with old routes.
   await publish(SNAPSHOT_TABLE);

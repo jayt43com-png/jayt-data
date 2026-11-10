@@ -25,7 +25,7 @@ export async function priceFeedSnapshotBatch(feed, {deeplinks = {}, links = [], 
     aff_link: issued.aff_link, affiliateEvidence: issued.affiliateEvidence};
    if (!selectUnder50k([record], {now}).length) continue;
    const guard = guardFeed([record], {now});
-   const gates = await publicationGate({records: [record], guard, total_rows: 1}, {http, now});
+   const gates = await publicationGate({records: [record], guard, total_rows: 1}, {http, now, minimumRecords: 1});
    batch.records.push(record); batch.links.push(...gates.snapshotLinks);
   } catch { /* Unproven or blocked deals stay private; snapshot reports missing supply. */ }
  }
