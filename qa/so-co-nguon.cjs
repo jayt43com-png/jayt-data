@@ -115,7 +115,8 @@ function moduleIssues(code) {
   const token = tokens[i], prev = tokens[i - 1], next = tokens[i + 1];
   const top = stack.at(-1);
   if (top?.kind === '[' && (token.string || token.value !== ',' && token.value !== ']')) top.element = true;
-  if (literalKey.test(token.value) && next?.value === ':' &&
+  if (literalKey.test(token.value) && (next?.value === ':' ||
+      !token.string && top?.kind === '{' && [',', '}'].includes(next?.value)) &&
       (prev?.value === '{' || prev?.value === ',') && !markers.has(token.line)) {
    for (const frame of stack) if (frame.literal) frame.key = true;
   }

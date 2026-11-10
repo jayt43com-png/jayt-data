@@ -63,6 +63,24 @@ test('MJS literal arrays fail from three elements, with nested objects and trail
  assert.equal(gate.moduleIssues('export default [{price: 1}, 2, 3];').length, 1);
 });
 
+test('MJS shorthand properties fail like explicit keys and respect exemptions', t => {
+ const dir = temporary(t), file = join(dir, 'shorthand.mjs');
+ for (const key of ['lat', 'lng', 'price', 'price_vnd', 'open', 'close_hour']) {
+  writeFileSync(file, `export const rows = [{${key}}, {${key}}, {${key}},];`);
+  const result = run([file]);
+  assert.equal(result.status, 1, key);
+  assert.match(result.stderr, /du lieu viet cung trong ma/);
+  assert.match(result.stderr, /\$:line:1/);
+ }
+ assert.equal(gate.moduleIssues('const rows = [{id: 1, price}, 2, 3];').length, 1);
+ assert.equal(gate.moduleIssues('const rows = [{price}, {price}];').length, 0);
+ assert.equal(gate.moduleIssues('const rows = [price, price, price];').length, 0);
+ assert.equal(gate.moduleIssues('const rows = [{id: price}, 2, 3];').length, 0);
+ assert.equal(gate.moduleIssues('const rows = ["price", 2, 3];').length, 0);
+ assert.equal(gate.moduleIssues('// no-source-ok\nconst config = [{price}, {price}, {price}];').length, 0);
+ assert.equal(gate.moduleIssues('const config = [\n// no-source-ok\n{price}, 2, 3];').length, 0);
+});
+
 test('no-source-ok comments exempt only the annotated key or configuration array', () => {
  for (const code of [
   'const config = [{lat: 1}, 2, 3]; // no-source-ok',
