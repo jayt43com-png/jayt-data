@@ -24,13 +24,18 @@ import {readCouponVotes} from '../lib/coupon-votes.mjs';
 import {readCommunity} from '../lib/community.mjs';
 import communityThreshold from '../config/community-threshold.json' with {type: 'json'};
 import {sourceTime} from '../lib/data-window.mjs';
-import {readShield, validGolden, peakLightEnabled, peakTransport, runPeakLight, peakFailures, peakFailedSources} from '../lib/peak-sale-shield.mjs';
+import {mergePeakCoupons, retainedSnapshotPlatforms, GOLDEN_FILE, readShield, validGolden, peakLightEnabled, peakTransport, runPeakLight, peakFailures, peakFailedSources} from '../lib/peak-sale-shield.mjs';
+import {checkPeakPrice} from '../lib/peak-price-check.mjs';
+import {get, envelope} from '../src/accesstrade.js';
+import {collectShopeeProducts} from './shopee-product-job.mjs';
+import {guardFeed} from '../lib/truth-and-affiliate-guard.mjs';
 import {collectTikiDealPrice} from '../src/tiki.js';
 import {runLiveCommand} from './cloud-feed-live-command.mjs';
 
 import {CLOUD_JOBS, runCloudJobs, recordCloudFailure} from '../lib/cloud-job-runtime.mjs';
 export {CLOUD_JOBS, runCloudJobs, recordCloudFailure};
 const ROOT = 'state/cloud';
+const skuKey = row => JSON.stringify([row.platform ?? row.merchant, String(row.id)]);
 const need = (ok, code) => { if (!ok) throw Error(code); };
 const save = (file, value) => writeFile(file, JSON.stringify(value, null, 1) + '\n');
 async function optional(file) {
@@ -227,7 +232,7 @@ export function mergeSnapshotFeeds(base, previous, staged, jobs, {now = Date.now
    const index = captures.findIndex(value => sourceKey(value) === sourceKey(accepted));
    if (index < 0) captures.push(accepted);
    // An equal-time inbox may predate publication; keep the stored capture on ties.
-   else if (!(Date.parse(captures[index].observed_at) >= Date.parse(accepted.observed_at))) captures[index] = accepted;
+   else if (!(Date.parse(captures[index].observed_at) >= Date.parse(accepted.observed_at))) captures[index] = mergePeakCoupons(captures[index], accepted);
   }
   input.couponInput = {...old, ...structuredClone(fresh), snapshots: captures};
   input.couponInput.lazAffiliateCsv = take({lazAffiliateCsv: old.lazAffiliateCsv}, {lazAffiliateCsv: fresh.lazAffiliateCsv},
@@ -292,7 +297,8 @@ export function mergeSnapshotFeeds(base, previous, staged, jobs, {now = Date.now
   const multi = input.couponInput ?? {};
   const captures = [...(multi.snapshots ?? (multi.accessTrade ? [multi.accessTrade] : [])),
    ...(input.couponSnapshot ? [input.couponSnapshot] : [])];
-  input.couponInput = {...multi, snapshots: captures.filter(capture => sourceKey(capture) !== sourceKey(fresh)).concat(fresh)};
+  const retained = captures.find(capture => sourceKey(capture) === sourceKey(fresh));
+  input.couponInput = {...multi, snapshots: captures.filter(capture => sourceKey(capture) !== sourceKey(fresh)).concat(mergePeakCoupons(retained, fresh))};
   delete input.couponInput.accessTrade;
   delete input.couponSnapshot;
  }
@@ -311,7 +317,7 @@ export async function runLive({env = process.env, fetchImpl = globalThis.fetch, 
  // Resolve the transport at call time so final D1 reads/writes share the run budget.
  const query = d1Client(cloudEnv, (...args) => fetchImpl(...args));
  await mkdir(root, {recursive: true});
- const storedGolden = await readShield('state/snapshots/golden-snapshot.json');
+ const storedGolden = await readShield(GOLDEN_FILE);
  const golden = validGolden(storedGolden) ? storedGolden : null;
  let cachedInput = await optional(join(root, 'snapshot-input.json')) ?? golden?.input;
  const calendar = cachedInput?.saleCalendar ?? await optional('state/sale-calendar.verification.json');
@@ -333,7 +339,8 @@ export async function runLive({env = process.env, fetchImpl = globalThis.fetch, 
   const cacheFile = local ? localFile : join(cacheRoot, 'redirect-verified.json');
   const cache = await optional(cacheFile) ?? {}, localCache = await optional(localFile) ?? {};
   const gateOptions = {cache, localCache, cacheFile, local};
-  let light;
+  let light, lightRecords = [], lightSkus = [];
+  const recoveredFeeds = new Set();
   if (lightMode) {
    const scopedFetch = signal => (url, options = {}) => fetchImpl(url, {...options,
     signal: options.signal ? AbortSignal.any([options.signal, signal]) : signal});
@@ -341,13 +348,29 @@ export async function runLive({env = process.env, fetchImpl = globalThis.fetch, 
    const currentRow = tables.results.length ? (await query(SNAPSHOT_READ)).results[0] : null;
    if (currentRow) cachedInput = JSON.parse(currentRow.payload).input ?? cachedInput;
    const records = selectorInput(cachedInput?.catalog).records;
+   const rejected = new Set((cachedInput?.peakPriceRejections ?? []).map(skuKey));
+   const goldenRecords = golden?.input?.catalog ? selectorInput(golden.input.catalog).records : [];
+   for (const rejection of cachedInput?.peakPriceRejections ?? []) {
+    // Recover earlier holds from golden when they predate retained SKU sources.
+    const record = rejection.record ?? goldenRecords.find(row => skuKey(row) === skuKey(rejection));
+    if (record && !records.some(row => skuKey(row) === skuKey(record))) records.push(record);
+   }
+   lightRecords = records;
    const current = await optional(join(root, 'site-snapshot.json'));
    const order = (current ?? golden?.snapshot)?.shelves.find(shelf => shelf.id === 'deals')?.items.map(item => item.id) ?? [];
-   const skus = [...records].sort((a, b) => {
+   const head = lightRecords.filter(row => !rejected.has(skuKey(row))).sort((a, b) => {
     const rank = row => { const index = order.indexOf((row.platform ?? row.merchant) + ':' + row.id); return index < 0 ? Infinity : index; };
     return rank(a) - rank(b);
    });
-   light = await runPeakLight({skus, budgetMs: Math.max(1, transport.deadline - Date.now()),
+   const retry = (cachedInput?.peakPriceRejections ?? []).map(row => lightRecords.find(record => skuKey(record) === skuKey(row))).filter(Boolean);
+   // Reserve at most 20 retries while the shelf has enough SKUs; use spare slots otherwise.
+   const retryCount = Math.min(retry.length, Math.max(20, 100 - head.length));
+   // The head window favours the least recently checked SKUs among the first 100 on the shelf, so SKUs 81-100 are checked too when 20 slots go to retries.
+   const headCount = 100 - retryCount, checkedAt = cachedInput?.peakChecked ?? {};
+   const headWindow = head.slice(0, 100).map((row, rank) => ({row, rank, at: Date.parse(checkedAt[skuKey(row)]) || 0}))
+    .sort((a, b) => a.at - b.at || a.rank - b.rank).slice(0, headCount).sort((a, b) => a.rank - b.rank).map(item => item.row);
+   lightSkus = [...headWindow, ...retry.slice(0, retryCount)];
+   light = await runPeakLight({skus: lightSkus, budgetMs: Math.max(1, transport.deadline - Date.now()),
     scanCoupons: async ({signal}) => {
      const lightFetch = scopedFetch(signal);
      const fetched = await fetchCouponPages(env.ACCESSTRADE_API_TOKEN, {fetchImpl: lightFetch, now: Date.now, maxPages: 1});
@@ -365,8 +388,28 @@ export async function runLive({env = process.env, fetchImpl = globalThis.fetch, 
      staged['peak-coupons'] = {records: accepted, links};
      return {status: 'READY_OFFLINE', discovered: normalized.records.length, accepted: accepted.length};
     },
-    checkPrice: async (record, {signal}) => ({id: record.id, platform: record.platform ?? record.merchant,
-     ...((record.platform ?? record.merchant) === 'tiki' ? await collectTikiDealPrice({...record, affiliate_url: record.affiliate_url ?? record.aff_link}, {fetchImpl: scopedFetch(signal)}) : {reason: 'PRICE_ADAPTER_MISSING'})})});
+    checkPrice: (record, {signal}) => checkPeakPrice(record, {fetchImpl: scopedFetch(signal), signal})});
+   // Probe the product feed itself, even when Shopee is outside the first 100.
+   // A bounded page is additive; it cannot replace the complete accepted feed.
+   const held = previousShield?.failedPlatforms ?? cachedInput?.peakShield?.failedPlatforms ?? [];
+   if (held.includes('shopee') && Date.now() < transport.deadline) {
+    try {
+     const signal = AbortSignal.timeout(Math.max(1, transport.deadline - Date.now()));
+     const lightFetch = scopedFetch(signal), endpoint = 'https://api.accesstrade.vn/v1/datafeeds?domain=shopee.vn';
+     const capture = await get(endpoint + '&limit=50&page=1', env.ACCESSTRADE_API_TOKEN, lightFetch);
+     const feed = {success: true, observed_at: capture.observed_at, data: envelope(JSON.parse(capture.text)).rows};
+     need(feed.data.length > 0 && feed.data.length <= 50, 'CLOUD_SHOPEE_RECOVERY_HELD');
+     const normalized = collectShopeeProducts(feed);
+     need(normalized.records.length > 0 && !normalized.held.length, 'CLOUD_SHOPEE_RECOVERY_HELD');
+     const records = normalized.records.map(row => ({...row, observed_at: row.observed_at ?? row.observedAt}));
+     const gates = await publicationGate({records, guard: guardFeed(records), total_rows: feed.data.length},
+      {...gateOptions, http: redirectHttp(lightFetch), minimumRecords: 1});
+     staged['peak-shopee'] = {records, links: gates.snapshotLinks};
+     recoveredFeeds.add('https://api.accesstrade.vn?domain=shopee.vn');
+     recoveredFeeds.add('https://shopee.vn'); // Upgrade legacy platform-only holds only after feed acceptance.
+    } catch { /* Keep the last accepted feed and its hold until a valid page is accepted. */
+    }
+   }
    await save(join(root, 'partner-cooldowns.json'), transport.cooldowns);
   }
   const deferred = () => ({status: 'READY_OFFLINE', reason: 'PEAK_LIGHT_DEFERRED'});
@@ -466,7 +509,9 @@ export async function runLive({env = process.env, fetchImpl = globalThis.fetch, 
   // Headers alone do not prove recovery: a 200 response body may still time out.
   const recovered = new Set(lightMode ? [] : transport.successes);
   if (light?.coupons?.status === 'READY_OFFLINE') recovered.add('https://api.accesstrade.vn');
-  if (light?.prices.some(row => row?.platform === 'tiki' && [null, 'OUT_OF_STOCK', 'PRICE_MISSING_OR_INVALID', 'SELLER_PRICE_MISMATCH'].includes(row.reason))) recovered.add('https://tiki.vn');
+  for (const source of recoveredFeeds) recovered.add(source);
+  for (const row of light?.prices ?? []) if (row.platform !== 'shopee' && row?.source_url && row.observed_at &&
+   [null, 'OUT_OF_STOCK', 'SELLER_PRICE_MISMATCH'].includes(row.reason)) recovered.add(new URL(row.source_url).origin);
   const recovery = {...transport, successes: recovered};
   const previousFailures = previousShield?.failedPlatforms ?? cachedInput?.peakShield?.failedPlatforms ?? [];
   cloudResult.failedSources = peakFailedSources(recovery, previousFailures, previousShield?.failedSources);
@@ -513,13 +558,30 @@ export async function runLive({env = process.env, fetchImpl = globalThis.fetch, 
     (value.platform ?? value.merchant) === (row.platform ?? row.merchant) && value.id === row.id)).concat(fresh.records);
    merged.links.push(...fresh.links.filter(link => !merged.links.some(old => old.goPath === link.goPath)));
   }
+  if (staged['peak-shopee']) {
+   const fresh = staged['peak-shopee'];
+   merged.catalog.records = merged.catalog.records.filter(row => !fresh.records.some(value =>
+    (row.platform ?? row.merchant) === 'shopee' && String(value.id) === String(row.id))).concat(fresh.records);
+   merged.links.push(...fresh.links.filter(link => !merged.links.some(old => old.goPath === link.goPath)));
+  }
   if (light) {
+   // Reinsert retained sources only for evaluation; unresolved holds are removed below.
+   for (const record of lightRecords) if ((merged.peakPriceRejections ?? []).some(row => skuKey(row) === skuKey(record)) &&
+    !merged.catalog.records.some(row => skuKey(row) === skuKey(record))) merged.catalog.records.push(record);
    const rejections = light.prices.filter(row => row && (['OUT_OF_STOCK', 'PRICE_MISSING_OR_INVALID', 'SELLER_PRICE_MISMATCH'].includes(row.reason) ||
-    !row.reason && merged.catalog.records.some(record => record.id === row.id && (record.platform ?? record.merchant) === row.platform && (record.price_vnd ?? record.salePrice) !== row.price_vnd)));
-   merged.peakPriceRejections = [...new Map([...(merged.peakPriceRejections ?? []), ...rejections].map(row =>
-    [JSON.stringify([row.platform, row.id]), row])).values()];
+    !row.reason && merged.catalog.records.some(record => skuKey(record) === skuKey(row) && (record.price_vnd ?? record.salePrice) !== row.price_vnd)))
+    .map(row => ({...row, record: merged.catalog.records.find(record => skuKey(record) === skuKey(row))}));
+   const confirmed = light.prices.filter(row => row && !row.reason && row.observed_at && row.price_vnd > 0);
+   const previousRejections = (merged.peakPriceRejections ?? []).filter(row => !confirmed.some(value =>
+    skuKey(value) === skuKey(row)));
+   merged.peakChecked = Object.fromEntries(Object.entries({...(cachedInput?.peakChecked ?? {}), ...Object.fromEntries(light.prices.flatMap((row, index) => row ? [[skuKey(lightSkus[index]), new Date().toISOString()]] : []))})
+    .sort((a, b) => Date.parse(b[1]) - Date.parse(a[1])).slice(0, 400));
+   // Persist a round-robin queue, including failed probes, so 503s cannot starve later holds.
+   const attempted = new Set(light.prices.flatMap((row, index) => row ? [skuKey(lightSkus[index])] : []));
+   merged.peakPriceRejections = [...new Map([...previousRejections, ...rejections].map(row =>
+    [skuKey(row), row])).values()].sort((a, b) => Number(attempted.has(skuKey(a))) - Number(attempted.has(skuKey(b))));
    merged.catalog.records = merged.catalog.records.filter(row => !merged.peakPriceRejections.some(value =>
-    value.platform === (row.platform ?? row.merchant) && value.id === row.id));
+    skuKey(value) === skuKey(row)));
   }
   // D1 is authoritative. A read failure must retain the accepted publication.
   merged.couponVotes = await readCouponVotes(query);
@@ -537,8 +599,11 @@ export async function runLive({env = process.env, fetchImpl = globalThis.fetch, 
   const input = lightMode ? merged : await prepareCopyVariants(merged, buildSnapshot(merged, {now}).copy, {
    rewrite: args => { need(Date.now() < copyDeadline, 'CLOUD_COPY_BUDGET_HELD'); return rewrite(args); }, apiKey: env.GEMINI_API_KEY ?? ''});
   await runBuildSnapshot({input, now, outputFile: join(root, 'site-snapshot.json'), routesFile: join(root, 'snapshot-routes.json'), publish: query, retainInput: true, optimizedOutputFile: 'state/out/coupons-optimized.json', failedPlatforms: cloudResult.failedPlatforms,
+   retainedPlatforms: retainedSnapshotPlatforms(buildSnapshot(previousInput ?? {}, {now}), buildSnapshot(merged, {now}), cloudResult.failedPlatforms),
    inputOutputFile: join(root, 'snapshot-input.json'), light: light ? {selected: light.selected, checked: light.checked, elapsedMs: light.elapsedMs,
-    missingAdapters: light.prices.filter(row => row?.reason === 'PRICE_ADAPTER_MISSING').length} : undefined});
+    missingAdapters: light.prices.filter(row => row?.reason === 'PRICE_ADAPTER_MISSING').length,
+    unconfirmedPrices: light.selected - light.checked,
+    priceSourceContract: {status: 'NEEDS_DATA', assumption: 'GIẢ ĐỊNH: Product/Offer JSON-LD theo source-audit; cần xác minh trang sản phẩm thật của Shopee, Lazada, TikTok Shop và CellphoneS.'}} : undefined});
   const shield = await readShield('state/V2-300.status.json');
   cloudResult.publication = 'PUBLISHED';
   if (shield?.SHIELD_FALLBACK_ACTIVE) {

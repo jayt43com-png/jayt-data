@@ -30,7 +30,7 @@ import {generateAssistant} from '../lib/assistant-and-combo-generator.mjs';
 import {resolverCouponAction} from '../lib/link-resolver.mjs';
 import {runPartnerOffersJob} from './partner-offers-job.mjs';
 import {filterPartnerOffers, partnerOfferIdentity} from '../lib/partner-offer-filter.mjs';
-import {readShield, shieldInput, antiDropMerge, captureGolden, shieldStatus} from '../lib/peak-sale-shield.mjs';
+import {GOLDEN_FILE, readShield, shieldInput, antiDropMerge, captureGolden, shieldStatus, peakWindow} from '../lib/peak-sale-shield.mjs';
 import {prepareSwipeItems, packageSwipeDecks} from '../lib/swipe-deck-packager.mjs';
 import {buildProductDetails} from '../lib/product-details.mjs';
 import {communityForSnapshot} from '../lib/community.mjs';
@@ -322,14 +322,14 @@ export async function snapshotInputs({root = '.', feeds, now = Date.now(), toler
  }
  return input;
 }
-export async function runBuildSnapshot({input, inputFile, outputFile = 'src/site-snapshot.json', routesFile = 'src/snapshot-routes.json', now = Date.now(), allowFixtures = false, root = '.', publish, htmlFile, retainInput = false, rewrite, apiKey, optimizedOutputFile, failedPlatforms, light, inputOutputFile} = {}) {
+export async function runBuildSnapshot({input, inputFile, outputFile = 'src/site-snapshot.json', routesFile = 'src/snapshot-routes.json', now = Date.now(), allowFixtures = false, root = '.', publish, htmlFile, retainInput = false, rewrite, apiKey, optimizedOutputFile, failedPlatforms, light, inputOutputFile, retainedPlatforms = []} = {}) {
  input ??= inputFile ? await optional(inputFile) : await snapshotInputs({root});
  if (!input) throw Error('SNAPSHOT_INPUT_MISSING');
  if (!failedPlatforms) {
   const status = await readShield(resolve(root, 'state/cloud/status.json'));
   failedPlatforms = status?.checked_at && now - Date.parse(status.checked_at) >= 0 && now - Date.parse(status.checked_at) < 2 * HOUR ? status.failedPlatforms ?? [] : [];
  }
- input = shieldInput(input, await readShield(resolve(root, 'state/snapshots/golden-snapshot.json')), {now, failedPlatforms, allowFixtures});
+ input = shieldInput(input, await readShield(resolve(root, GOLDEN_FILE)), {now, failedPlatforms, allowFixtures});
  const safety = gateSafetyInput(input, {now, brandPriceReferences: input.brandPriceReferences ?? []});
  await writeSafetyAudit(safety.audit, resolve(root, 'state/out/brand-safety-audit.json'));
  input = safety.input;
@@ -382,7 +382,8 @@ export async function runBuildSnapshot({input, inputFile, outputFile = 'src/site
   await publish(SNAPSHOT_WRITE, [snapshot.generatedAt, JSON.stringify({snapshot, routes: links, resolver, ...(retainInput ? {input} : {})})]);
  }
  await captureGolden(input, snapshot, {root, now, allowFixtures, failedPlatforms});
- if (!allowFixtures || root !== '.') await shieldStatus(input, {root, now, light});
+ if (!allowFixtures || root !== '.') await shieldStatus(input, {root, now, light, retainedPlatforms: peakWindow(input.saleCalendar, {now, allowFixtures}) ? retainedPlatforms.filter(key => failedPlatforms.includes(key) && snapshot.shelves.some(shelf =>
+  (shelf.id === 'deals' || shelf.id === 'vouchers-' + key) && shelf.items.some(row => row.platform === key))) : []});
  if (inputOutputFile) {
   await mkdir(dirname(inputOutputFile), {recursive: true});
   await writeFile(inputOutputFile + '.tmp', JSON.stringify(input, null, 1) + '\n');
