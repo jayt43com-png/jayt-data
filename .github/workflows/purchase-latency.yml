@@ -28,7 +28,7 @@ jobs:
       - uses: actions/setup-node@v4
         with:
           node-version: '24'
-      - name: Offline measurement regression
-        run: node --test tests/purchase-latency.test.mjs
+      - name: Full offline regression (isolated caches and serial PowerShell jobs)
+        run: node --input-type=module -e "import {testOffline} from './scripts/test-offline.mjs'; process.exitCode = await testOffline();"
       - name: Twenty measurements per merchant (per-hop curl timings in run log)
         run: node scripts/do-duong-mua.cjs --live
