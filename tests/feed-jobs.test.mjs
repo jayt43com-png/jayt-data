@@ -160,6 +160,8 @@ test('Phe La, Samsung Student and Vexere require supplied campaign and affiliate
  feed.count = feed.data.length;
  const result = await collectFeedJobs(bundle, {jobs: JOBS, now});
  assert.equal(result.partnerRecords.length, 6); assert.equal(result.buckets[0].fresh_count, 3);
+ assert.ok(result.sources.filter(row => row.fresh_count > 0).every(row => row.status === 'READY_OFFLINE'));
+ assert.ok(result.sources.filter(row => row.fresh_count === null).every(row => row.status === 'MISSING_SOURCE'));
  const witnessedJobs = new Set(['books-tiki', ...PARTNERS.filter(partner =>
   bundle.partnerOffers.campaigns.data.some(campaign => partner.match.test(campaign.name))).map(partner => 'partner-offers-' + partner.key)]);
  for (const row of result.sources) {
@@ -181,6 +183,7 @@ test('JSON and append-only FEED_JOBS log agree; rerun automatically cleans expir
   const json = JSON.parse(await readFile(statusFile, 'utf8'));
   assert.deepEqual(json.buckets, first.buckets);
   const log = (await readFile(logFile, 'utf8')).trim().split('\n').map(line => JSON.parse(line));
+ assert.deepEqual(log.filter(row => row.event === 'FEED_SOURCE_STATUS').map(row => row.job).sort(), [...JOBS].sort());
   assert.deepEqual(log.filter(row => row.event === 'FEED_SOURCE_STATUS').map(({at, event, mode, fixtureOnly, ...source}) => source), json.sources);
   assert.deepEqual(log.filter(row => row.event === 'FEED_BUCKET_STATUS').map(row => row.fresh_count), [2, 1, 1, 1]);
   await writeFile(inputFile, JSON.stringify({fixtureOnly: true}));

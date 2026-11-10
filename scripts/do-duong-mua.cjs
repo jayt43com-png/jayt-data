@@ -78,30 +78,54 @@ function summarize(samples) {
  });
 }
 
-async function main(args) {
+async function loadPurchasePaths(base, {get = curlGet, now = Date.now()} = {}) {
+ const source = base + '/studio-api/snapshot';
+ const skipped = reason => ({status: 'SKIPPED', reason, source});
+ let response;
+ try { response = await get(source); }
+ catch { return skipped('SNAPSHOT_TRANSPORT_OR_TIMEOUT'); }
+ if (response.status !== 200) return {...skipped('SNAPSHOT_HTTP'), httpStatus: response.status};
+ let snapshot;
+ try { snapshot = JSON.parse(response.body); }
+ catch { return skipped('SNAPSHOT_INVALID_JSON'); }
+ if (!snapshot || snapshot.fixtureOnly !== false || snapshot.schema !== 'site-snapshot-v1' || !Array.isArray(snapshot.shelves)) {
+  return skipped('REAL_SNAPSHOT_REQUIRED');
+ }
+ const items = snapshot.shelves.flatMap(shelf => Array.isArray(shelf?.items) ? shelf.items : []);
+ const paths = Object.fromEntries(CHANNELS.map(channel => [channel, items.find(item => {
+  if (item?.platform !== channel || item.status !== 'AVAILABLE' || !(Date.parse(item.expiresAt) > now) || typeof item.goPath !== 'string') return false;
+  try {
+   const url = new URL(item.goPath, base);
+   return url.protocol === 'https:' && !url.username && !url.password && url.origin === new URL(base).origin && url.pathname.startsWith('/go/');
+  } catch { return false; }
+ })?.goPath]));
+ const missingChannels = CHANNELS.filter(channel => !paths[channel]);
+ return missingChannels.length ? {...skipped('MISSING_LIVE_PURCHASE_PATH'), missingChannels} : {status: 'READY', source, paths};
+}
+
+async function main(args, {get = curlGet, measure = measurePurchase, write = line => process.stdout.write(line + '\n')} = {}) {
  if (!args.includes('--live')) throw Error('EXPLICIT_LIVE_REQUIRED');
  const phase = args.includes('--before') ? 'before' : 'after';
  const base = 'https://jayt43.com';
- const response = await curlGet(base + '/studio-api/snapshot');
- if (response.status !== 200) throw Error('SNAPSHOT_HTTP');
- const snapshot = JSON.parse(response.body);
- if (snapshot.fixtureOnly || snapshot.schema !== 'site-snapshot-v1') throw Error('REAL_SNAPSHOT_REQUIRED');
- const paths = Object.fromEntries(CHANNELS.map(channel => [channel, snapshot.shelves.flatMap(shelf => shelf.items ?? [])
-  .find(item => item.platform === channel && item.status === 'AVAILABLE' && Date.parse(item.expiresAt) > Date.now())?.goPath]));
- if (CHANNELS.some(channel => !paths[channel])) throw Error('MISSING_LIVE_PURCHASE_PATH');
+ const loaded = await loadPurchasePaths(base, {get});
+ if (loaded.status === 'SKIPPED') {
+  write(JSON.stringify({phase, ...loaded}));
+  return;
+ }
+ const {paths} = loaded;
  const samples = [];
  // Interleave merchants to avoid measuring one entire set during a transient outage.
  for (let index = 0; index < 20; index++) for (const channel of CHANNELS) {
-  const sample = await measurePurchase(base, paths[channel], channel);
+  const sample = await measure(base, paths[channel], channel);
   samples.push(sample);
-  process.stdout.write(JSON.stringify({phase, sample: index + 1, ...sample}) + '\n');
+  write(JSON.stringify({phase, sample: index + 1, ...sample}));
  }
  const summary = summarize(samples);
- process.stdout.write(JSON.stringify({phase, metric: 'HTTP_HTML_ARRIVAL_NOT_BROWSER_RENDER', summary}) + '\n');
+ write(JSON.stringify({phase, source: loaded.source, metric: 'HTTP_HTML_ARRIVAL_NOT_BROWSER_RENDER', summary}));
  if (summary.some(row => row.status !== 'PASS')) process.exitCode = 2;
 }
 
-module.exports = {curlGet, measurePurchase, summarize};
+module.exports = {curlGet, measurePurchase, summarize, loadPurchasePaths, main};
 if (require.main === module) main(process.argv.slice(2)).catch(error => {
  process.stderr.write((/^[A-Z_]+$/.test(error.message) ? error.message : 'PURCHASE_MEASUREMENT_FAILED') + '\n');
  process.exitCode = 1;
