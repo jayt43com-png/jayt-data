@@ -9,6 +9,7 @@
   "generatedAt": {"type": "string", "format": "date-time"},
   "fixtureOnly": {"type": "boolean"},
   "resolverEnabled": {"type": "boolean"},
+  "community": {"type": "object", "additionalProperties": {"type": "object", "additionalProperties": false, "required": ["copies_24h", "as_of"], "properties": {"copies_24h": {"type": "integer", "minimum": 1}, "as_of": {"type": "string", "format": "date-time"}}}},
   "assistantCombos": {"type": "object"},
   "swipeDecks": {"$ref": "#/$defs/swipeDecks"},
   "copy": {"$ref": "#/$defs/copy"},

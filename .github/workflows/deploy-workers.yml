@@ -16,6 +16,7 @@ on:
       - 'migrations/v2-292-traffic.sql'
       - 'migrations/v2-278-resolver.sql'
       - 'migrations/v2-279-coupon-votes.sql'
+      - 'migrations/v2-317-community.sql'
       - 'tests/link-resolver.test.mjs'
       - 'fixtures/link-resolver.sample.mjs'
       - 'scripts/deploy-check.mjs'
@@ -104,6 +105,8 @@ jobs:
       - name: Apply anonymous coupon votes (idempotent, rollback writes with COUPON_VOTES_DISABLED=1)
         # Vote table must exist before either the endpoint or feed reader goes live.
         run: npx --yes wrangler@${WRANGLER_VERSION} d1 execute jayt-data --remote --config wrangler.toml --file migrations/v2-279-coupon-votes.sql
+      - name: Apply anonymous coupon actions (display remains gated by community threshold)
+        run: npx --yes wrangler@${WRANGLER_VERSION} d1 execute jayt-data --remote --config wrangler.toml --file migrations/v2-317-community.sql
       - name: Measure purchase baseline before deploy (missing live data stays visible)
         continue-on-error: true
         run: node scripts/do-duong-mua.cjs --live --before
