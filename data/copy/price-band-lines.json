@@ -1,0 +1,107 @@
+[
+ {
+  "id": "price-band-01",
+  "category": "price-band",
+  "template": "Thường {min}–{max} · món này {nhãn}.",
+  "fields": ["min", "max", "nhãn"],
+  "requiredFields": ["min", "max", "nhãn"]
+ },
+ {
+  "id": "price-band-02",
+  "category": "price-band",
+  "template": "Giá chuẩn thường {min}–{max} · mức này {nhãn}.",
+  "fields": ["min", "max", "nhãn"],
+  "requiredFields": ["min", "max", "nhãn"]
+ },
+ {
+  "id": "price-band-03",
+  "category": "price-band",
+  "template": "Khoảng giá quen thuộc {min}–{max} · món này đang {nhãn}.",
+  "fields": ["min", "max", "nhãn"],
+  "requiredFields": ["min", "max", "nhãn"]
+ },
+ {
+  "id": "price-band-04",
+  "category": "price-band",
+  "template": "Mặt bằng chung {min}–{max} · mức hiện tại {nhãn}.",
+  "fields": ["min", "max", "nhãn"],
+  "requiredFields": ["min", "max", "nhãn"]
+ },
+ {
+  "id": "price-band-05",
+  "category": "price-band",
+  "template": "Mức thường thấy từ {min} đến {max} · chọn món này là {nhãn}.",
+  "fields": ["min", "max", "nhãn"],
+  "requiredFields": ["min", "max", "nhãn"]
+ },
+ {
+  "id": "price-band-06",
+  "category": "price-band",
+  "template": "Nhịp giá phổ biến {min}–{max} · giá món này {nhãn}.",
+  "fields": ["min", "max", "nhãn"],
+  "requiredFields": ["min", "max", "nhãn"]
+ },
+ {
+  "id": "price-standard-01",
+  "category": "price-standard",
+  "template": "Khung giá tham chiếu {min}–{max} · mức giá này {nhãn}.",
+  "fields": ["min", "max", "nhãn"],
+  "requiredFields": ["min", "max", "nhãn"]
+ },
+ {
+  "id": "price-standard-02",
+  "category": "price-standard",
+  "template": "So với khoảng chuẩn {min}–{max}, món này thuộc nhóm {nhãn}.",
+  "fields": ["min", "max", "nhãn"],
+  "requiredFields": ["min", "max", "nhãn"]
+ },
+ {
+  "id": "price-standard-03",
+  "category": "price-standard",
+  "template": "Theo nhịp giá thị trường {min}–{max} · mức này {nhãn} cho bạn cân nhắc.",
+  "fields": ["min", "max", "nhãn"],
+  "requiredFields": ["min", "max", "nhãn"]
+ },
+ {
+  "id": "price-standard-04",
+  "category": "price-standard",
+  "template": "Khoảng giá ghi nhận từ nguồn {min}–{max} · món này {nhãn}.",
+  "fields": ["min", "max", "nhãn"],
+  "requiredFields": ["min", "max", "nhãn"]
+ },
+ {
+  "id": "price-recheck-01",
+  "category": "rechecked",
+  "template": "Đã kiểm lại lúc {time} · mức giá khớp nguồn niêm yết.",
+  "fields": ["time"],
+  "requiredFields": ["time"]
+ },
+ {
+  "id": "price-recheck-02",
+  "category": "rechecked",
+  "template": "JayT đã kiểm lại lúc {time} · giá niêm yết không đổi.",
+  "fields": ["time"],
+  "requiredFields": ["time"]
+ },
+ {
+  "id": "price-recheck-03",
+  "category": "rechecked",
+  "template": "Món này đã kiểm lại lúc {time} · điều kiện áp dụng đúng nguồn.",
+  "fields": ["time"],
+  "requiredFields": ["time"]
+ },
+ {
+  "id": "price-recheck-04",
+  "category": "rechecked",
+  "template": "Đã kiểm lại giá lúc {time} · dữ liệu nguồn còn hiệu lực.",
+  "fields": ["time"],
+  "requiredFields": ["time"]
+ },
+ {
+  "id": "price-recheck-05",
+  "category": "rechecked",
+  "template": "Đã kiểm lại lúc {time} · thông tin đúng với nguồn công bố.",
+  "fields": ["time"],
+  "requiredFields": ["time"]
+ }
+]
