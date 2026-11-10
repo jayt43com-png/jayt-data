@@ -1,0 +1,48 @@
+{
+  "item": "V2-291",
+  "result": "DONE",
+  "status": "NEEDS_DATA",
+  "scope": "OFFLINE_D1_COMPATIBILITY",
+  "assumption": "GIẢ ĐỊNH: fixture legacy được dựng từ schema.sql trong repo, không phải lược đồ production. Thiếu catalog_items là một nguyên nhân tái hiện được; chưa xác nhận nguyên nhân production.",
+  "implementation": {
+    "existingFix": "Giữ nhánh dò bảng và ghi deal_feed khi thiếu catalog_items; không đổi lược đồ D1.",
+    "changes": "Giới hạn dò bảng bằng LIMIT 2; sửa nguồn gốc fixture; kiểm lỗi SQLite qua HTTP 400/7500; kiểm giá và affiliate đã lưu trên cả hai nhánh hai lần.",
+    "sqlComparison": "CellphoneS catalog: 14 cột, 2 literal, 12 bind; Tiki: staging khi chạy đầu, sau đó dùng publishFeedDelta với 15 cột/15 bind vào deal_feed. Số bind khớp; thiếu bảng/cột tái hiện D1_SCHEMA_OR_SQL.",
+    "diff": {
+      "added": 42,
+      "removed": 15
+    }
+  },
+  "validation": {
+    "networkCalls": 0,
+    "productionWrites": 0,
+    "testsPassed": 46,
+    "dealFeedRegression": "PASS",
+    "syntax": "PASS: scripts/deal-feed-job.mjs, tests/deal-cellphones-d1.test.mjs",
+    "legacySynthetic": {
+      "records": 24,
+      "consecutivePublishedRuns": 2,
+      "failureLogCreated": false
+    },
+    "capturedSource": {
+      "file": "test/fixtures/commerce-sample.json",
+      "records": 3,
+      "schemas": [
+        "catalog",
+        "legacy"
+      ],
+      "consecutivePublishedRuns": 2,
+      "pricesAndAffiliatePreserved": true
+    },
+    "negativeCase": "Thiếu cột specs_json: HELD, CATALOG_UPSERT, HTTP 400, 7500, 12 tham số; không che lỗi bằng fallback.",
+    "unavailable": [
+      "AGENTS.md không có trong workspace; không đọc đường dẫn ngoài repo.",
+      "Repo không có qa/commerce-guards, qa/commerce-payload, qa/d1-read-budget, qa/build-entry.cjs hoặc qa/smoke."
+    ]
+  },
+  "needsData": [
+    "Pha 2: kiểm lược đồ production catalog_items/price_observations để xác nhận nguyên nhân thực tế.",
+    "Pha 2: chạy deal-cellphones --execute hai lần liên tiếp, mỗi lần PUBLISHED và records >= 20; xác nhận hai lần chạy mới trong FEED_JOBS.log không exit=1.",
+    "Pha 2: kiểm đích cuối link affiliate giữ mã theo dõi và deal CellphoneS hiện trên web."
+  ]
+}

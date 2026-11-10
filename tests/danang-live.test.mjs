@@ -1,4 +1,4 @@
-﻿import assert from 'node:assert/strict';
+import assert from 'node:assert/strict';
 import {test} from 'node:test';
 import {readFile, mkdtemp, mkdir, writeFile, rm} from 'node:fs/promises';
 import {join} from 'node:path';

@@ -10,6 +10,7 @@ import schema from '../config/site-snapshot-v1.schema.json' with {type: 'json'};
 // arbitrary templates are rejected instead of attempting to evaluate JavaScript.
 const rendererLiterals = new Set([
  './traffic-client.js', 'visibilitychange',
+ './lib/post-click-retention.mjs', 'jayt-local-retention',
  'string', 'vi-VN', 'currency', 'VND', 'site-snapshot-v1', 'SNAPSHOT_INVALID',
  'section', 'h2', 'my-cabinet', 'p', 'article', 'h3', 'img', 'lazy', 'small',
  'Mã: ', 'details', 'summary', 'Xem điều kiện', 'AVAILABLE', 'a', 'Xem ưu đãi',
@@ -49,10 +50,13 @@ export function interfaceErrors(html, js) {
  return [...new Set(errors)];
 }
 export async function runSnapshotGate({snapshotFile = 'src/site-snapshot.json', routesFile = 'src/snapshot-routes.json', htmlFile = 'snapshot-render-demo.html', inputFile, input, now = Date.now()} = {}) {
- const [snapshot, links, html] = await Promise.all([snapshotFile, routesFile, htmlFile].map(file => readFile(file, 'utf8')));
- const data = JSON.parse(snapshot), routes = JSON.parse(links);
+ // Every failure names its file, field or rule (no bare SNAPSHOT_GATE_FAILED): the cloud log is the only place a scheduled run can be diagnosed.
+ const read = async file => { try { return await readFile(file, 'utf8'); } catch (error) { throw Error('SNAPSHOT_FILE_' + (error?.code === 'ENOENT' ? 'MISSING' : 'UNREADABLE') + ':' + file); } };
+ const parse = (text, file) => { try { return JSON.parse(text); } catch { throw Error('SNAPSHOT_FILE_INVALID_JSON:' + file); } };
+ const [snapshot, links, html] = await Promise.all([snapshotFile, routesFile, htmlFile].map(read));
+ const data = parse(snapshot, snapshotFile), routes = parse(links, routesFile);
  const errors = validateSnapshot(data, schema, {now, links: routes}).errors;
- input ??= inputFile ? JSON.parse(await readFile(inputFile, 'utf8')) : await snapshotInputs();
+ input ??= inputFile ? parse(await read(inputFile), inputFile) : await snapshotInputs();
  const expected = buildSnapshot(input, {now: Date.parse(data.generatedAt)});
  if (JSON.stringify(expected) !== JSON.stringify(data)) errors.push('SNAPSHOT_SOURCE_MISMATCH');
  const used = new Set(expected.shelves.flatMap(s => s.items.map(item => item.goPath)).filter(Boolean));
@@ -64,7 +68,7 @@ export async function runSnapshotGate({snapshotFile = 'src/site-snapshot.json', 
  if (JSON.stringify(snapshotRegistry(input.links ?? []).filter(link => used.has(link.goPath))) !== JSON.stringify(routes)) errors.push('SNAPSHOT_REGISTRY_MISMATCH');
  const script = html.match(/<script\b[^>]*\bsrc=["']([^"']+)["']/i)?.[1];
  if (!script || !/^[A-Za-z0-9_.-]+\.js$/.test(script)) errors.push('SCRIPT_INVALID');
- else errors.push(...interfaceErrors(html, await readFile(resolve(dirname(htmlFile), script), 'utf8')));
+ else errors.push(...interfaceErrors(html, await read(resolve(dirname(htmlFile), script))));
  if (errors.length) throw Error('SNAPSHOT_GATE_FAILED:' + errors.join(','));
  return {schema: 'PASS', honesty: 'PASS', affiliate: 'PASS', interface: 'PASS'};
 }
@@ -78,5 +82,5 @@ if (process.argv[1] && import.meta.url === pathToFileURL(process.argv[1]).href) 
    options[key] = value;
   }
   console.log(await runSnapshotGate(options));
- } catch (error) { console.error(error.message.startsWith('SNAPSHOT_') ? error.message : 'SNAPSHOT_GATE_FAILED'); process.exitCode = 1; }
+ } catch (error) { console.error(String(error?.message ?? '').startsWith('SNAPSHOT_') ? error.message : 'SNAPSHOT_GATE_FAILED:UNEXPECTED:' + (error?.name ?? 'Error') + ':' + String(error?.message ?? '').split('\n')[0].slice(0, 200)); process.exitCode = 1; }
 }

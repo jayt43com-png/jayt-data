@@ -1,11 +1,11 @@
 name: JayT alert failures
 
-# V2-274. When feed jobs, weekly backup, daily report or the Worker deploy fail
+# V2-274. When feed jobs, weekly backup, daily report, the Worker deploy or the freshness check fail
 # twice in a row, open one Issue labelled "alert" (and message Telegram if a
 # channel exists). The Issue closes itself on the next success.
 on:
   workflow_run:
-    workflows: ['JayT feed jobs', 'JayT weekly backup', 'JayT daily report', 'JayT deploy workers']
+    workflows: ['JayT feed jobs', 'JayT weekly backup', 'JayT daily report', 'JayT deploy workers', 'JayT freshness check']
     types: [completed]
 
 permissions:
