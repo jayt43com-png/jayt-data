@@ -17,6 +17,7 @@ import worker from '../src/index.js';
 import {D1Sim} from '../test/d1-sim.mjs';
 import {fixture as retentionFixture} from '../fixtures/client-personalization.sample.cjs';
 import {d1Client} from '../scripts/price-feed-job.mjs';
+import {buildSaleCalendar} from '../lib/sale-calendar.mjs';
 
 const copy = value => structuredClone(value);
 test('current repo builds offline; all shelves exist and missing data stays explicit', async () => {
@@ -351,4 +352,84 @@ test('CLI artifact and source reconciliation gate pass', async () => {
   await writeFile(snapshotFile, JSON.stringify(edited));
   await assert.rejects(runSnapshotGate({snapshotFile, routesFile, input: {}}), /SOURCE_MISMATCH/);
  } finally { await rm(dir, {recursive: true, force: true}); }
+});
+
+test('V2-325: week_timeline has source_ref, drops expired, sorted chronologically', async () => {
+ const HOUR = 3600000;
+ const iso = time => new Date(time).toISOString();
+ const input = await snapshotSample();
+ const validProof = {
+  platform: 'shopee', event: '11.11-2026', start: iso(now + 2 * HOUR), end: iso(now + 24 * HOUR),
+  source_url: 'https://shopee.vn/fixture-sale-1111', verified_at: iso(now), fixtureOnly: true
+ };
+ input.saleCalendar = buildSaleCalendar({
+  fixtureOnly: true,
+  events: [
+   {id: 'shopee-1111', platform: 'shopee', event: '11.11-2026', title: 'Sale 11.11 Shopee'},
+   {id: 'shopee-payday', platform: 'shopee', event: 'payday-2026-11', title: 'Ngày lương Shopee'}
+  ],
+  editorial: [
+   validProof,
+   {platform: 'shopee', event: 'payday-2026-11', start: iso(now + 8 * HOUR), end: iso(now + 24 * HOUR),
+    source_url: 'https://shopee.vn/fixture-payday', verified_at: iso(now), fixtureOnly: true}
+  ]
+ }, {now});
+ input.entertainment = {
+  events: [
+   {id: 'ev-future', title: 'Cầu Rồng phun lửa', starts_at: iso(now + 5 * HOUR), ends_at: iso(now + 6 * HOUR),
+    source_url: 'https://danang.gov.vn/fixture-event', status: 'verified', fixtureOnly: true},
+   {id: 'ev-past', title: 'Sự kiện quá giờ', starts_at: iso(now - 3 * HOUR), ends_at: iso(now - 1 * HOUR),
+    source_url: 'https://danang.gov.vn/fixture-past', status: 'verified', fixtureOnly: true},
+   {id: 'ev-nosrc', title: 'Sự kiện không nguồn', starts_at: iso(now + 4 * HOUR), ends_at: iso(now + 5 * HOUR),
+    source_url: null, status: 'verified', fixtureOnly: true}
+  ],
+  films: [
+   {id: 'f-future', movie: 'Phim Mới Tuần Này', showtimes: [iso(now + 3 * HOUR)],
+    source_url: 'https://cgv.vn/fixture-movie', status: 'verified', fixtureOnly: true}
+  ]
+ };
+
+ const snapshot = buildSnapshot(input, {now, allowFixtures: true});
+ assert.ok(Array.isArray(snapshot.week_timeline));
+ assert.equal(snapshot.week_timeline.length, 4);
+
+ for (const m of snapshot.week_timeline) {
+  assert.ok(typeof m.source_ref === 'string' && m.source_ref.length > 0, 'mọi mốc phải có source_ref');
+  assert.ok(Date.parse(m.at) > now, 'không mốc quá giờ (mốc quá giờ tự rơi)');
+  assert.ok(Date.parse(m.at) <= now + 7 * 24 * HOUR, 'trong vòng 7 ngày tới');
+  assert.ok(['sale', 'event', 'movie', 'payday'].includes(m.kind));
+ }
+
+ assert.equal(snapshot.week_timeline.some(m => m.label === 'Sự kiện không nguồn'), false);
+
+ for (let i = 1; i < snapshot.week_timeline.length; i++) {
+  assert.ok(Date.parse(snapshot.week_timeline[i].at) >= Date.parse(snapshot.week_timeline[i - 1].at), 'đúng thứ tự thời gian');
+ }
+
+ assert.equal(snapshot.week_timeline[0].kind, 'sale');
+ assert.equal(snapshot.week_timeline[1].kind, 'movie');
+ assert.equal(snapshot.week_timeline[2].kind, 'event');
+ assert.equal(snapshot.week_timeline[3].kind, 'payday');
+});
+
+test('V2-325: kind không có dữ liệu thì vắng mặt (không mốc "tùy chọn")', async () => {
+ const HOUR = 3600000;
+ const iso = time => new Date(time).toISOString();
+ const eventOnly = {
+  entertainment: {
+   events: [
+    {id: 'ev-only', title: 'Lễ hội sông Hàn', starts_at: iso(now + 10 * HOUR), ends_at: iso(now + 12 * HOUR),
+     source_url: 'https://danang.gov.vn/fixture-festival', status: 'verified', fixtureOnly: true}
+   ]
+  }
+ };
+ const snapshot = buildSnapshot(eventOnly, {now, allowFixtures: true});
+ assert.equal(snapshot.week_timeline.length, 1);
+ assert.equal(snapshot.week_timeline[0].kind, 'event');
+ assert.equal(snapshot.week_timeline.some(m => m.kind === 'sale'), false);
+ assert.equal(snapshot.week_timeline.some(m => m.kind === 'movie'), false);
+ assert.equal(snapshot.week_timeline.some(m => m.kind === 'payday'), false);
+
+ const emptySnapshot = buildSnapshot({}, {now});
+ assert.deepEqual(emptySnapshot.week_timeline, []);
 });
