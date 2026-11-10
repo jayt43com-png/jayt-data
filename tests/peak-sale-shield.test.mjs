@@ -198,6 +198,29 @@ test('live peak-light wiring checks 100 actual Tiki fixture responses and never 
   assert.ok(!accepted.catalog.records.some(row => row.id === '1002'), 'a new price mismatch still blocks the SKU');
   assert.ok(coupons + products < records.length * .1);
   assert.ok(performance.now() - started < 45000);
+  // Restart from the accepted D1 input: the rejected SKU is no longer in catalog.
+  for (const healthy of [false, true]) {
+   const checked = [];
+   await runLive({root, peakLight: true, env: {ACCESSTRADE_API_TOKEN: 'fixture-at', CLOUDFLARE_API_TOKEN: 'fixture-cf',
+    CLOUDFLARE_ACCOUNT_ID: 'a'.repeat(32)}, fetchImpl: async (url, options) => {
+     const target = new URL(url);
+     if (target.hostname === 'api.cloudflare.com') return sim.fetch(url, options);
+     if (target.hostname === 'api.accesstrade.vn') return Response.json({data: []});
+     assert.equal(target.hostname, 'tiki.vn');
+     const id = target.pathname.split('/').at(-1); checked.push(id);
+     if (!healthy && id === '1002') return new Response(null, {status: 503});
+     const price = id === '1002' ? 90000 : 100000;
+     return Response.json({id: Number(id), price, current_seller: {price}, inventory_status: 'available'},
+      {headers: {date: new Date().toUTCString()}});
+    }});
+   const restarted = await readShield(join(root, 'snapshot-input.json'));
+   assert.ok(checked.includes('1002'), 'a removed SKU must remain available for the next price check');
+   assert.equal(checked.length, 100, 'rechecks stay inside the light request budget');
+   assert.equal(restarted.peakPriceRejections.some(row => row.platform === 'tiki' && row.id === '1002'), !healthy);
+   assert.equal(restarted.catalog.records.some(row => row.platform === 'tiki' && row.id === '1002'), healthy,
+    'only a confirmed matching price restores a rejected SKU to the catalog');
+   assert.ok(restarted.peakPriceRejections.some(row => row.platform === 'shopee' && row.id === '1000'));
+  }
  } finally { sim.close(); }
 }));
 

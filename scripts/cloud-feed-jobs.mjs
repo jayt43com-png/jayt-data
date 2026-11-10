@@ -29,6 +29,7 @@ import {guardFeed} from '../lib/truth-and-affiliate-guard.mjs';
 
 export const CLOUD_JOBS = ['coupon-shopee', 'deal-tiki', 'deal-cellphones', 'price-job', 'coupon-snapshot', 'deal-selector', 'venue-source', 'sale-source'];
 const ROOT = 'state/cloud';
+const skuKey = row => JSON.stringify([row.platform ?? row.merchant, String(row.id)]);
 const need = (ok, code) => { if (!ok) throw Error(code); };
 const save = (file, value) => writeFile(file, JSON.stringify(value, null, 1) + '\n');
 async function optional(file) {
@@ -285,7 +286,7 @@ export async function runLive({env = process.env, fetchImpl = globalThis.fetch, 
   await writeFile(envFile, tokenKey + '=' + env.ACCESSTRADE_API_TOKEN + '\n', {mode: 0o600});
   cloudEnv.ACCESSTRADE_ENV_FILE = envFile;
   const batches = [], coupons = [], staged = {};
-  let light;
+  let light, lightRecords = [];
   const recoveredFeeds = new Set();
   if (lightMode) {
    const scopedFetch = signal => (url, options = {}) => fetchImpl(url, {...options,
@@ -294,10 +295,18 @@ export async function runLive({env = process.env, fetchImpl = globalThis.fetch, 
    const currentRow = tables.results.length ? (await query(SNAPSHOT_READ)).results[0] : null;
    if (currentRow) cachedInput = JSON.parse(currentRow.payload).input ?? cachedInput;
    const records = selectorInput(cachedInput?.catalog).records;
+   const rejected = new Set((cachedInput?.peakPriceRejections ?? []).map(skuKey));
+   const goldenRecords = golden?.input?.catalog ? selectorInput(golden.input.catalog).records : [];
+   for (const rejection of cachedInput?.peakPriceRejections ?? []) {
+    // Recover earlier holds from golden when they predate retained SKU sources.
+    const record = rejection.record ?? goldenRecords.find(row => skuKey(row) === skuKey(rejection));
+    if (record && !records.some(row => skuKey(row) === skuKey(record))) records.push(record);
+   }
+   lightRecords = records;
    const current = await optional(join(root, 'site-snapshot.json'));
    const order = (current ?? golden?.snapshot)?.shelves.find(shelf => shelf.id === 'deals')?.items.map(item => item.id) ?? [];
-   const skus = [...records].sort((a, b) => {
-    const rank = row => { const index = order.indexOf((row.platform ?? row.merchant) + ':' + row.id); return index < 0 ? Infinity : index; };
+   const skus = [...lightRecords].sort((a, b) => {
+    const rank = row => { if (rejected.has(skuKey(row))) return -1; const index = order.indexOf((row.platform ?? row.merchant) + ':' + row.id); return index < 0 ? Infinity : index; };
     return rank(a) - rank(b);
    });
    light = await runPeakLight({skus, budgetMs: Math.max(1, transport.deadline - Date.now()),
@@ -469,15 +478,19 @@ export async function runLive({env = process.env, fetchImpl = globalThis.fetch, 
    merged.links.push(...fresh.links.filter(link => !merged.links.some(old => old.goPath === link.goPath)));
   }
   if (light) {
+   // Reinsert retained sources only for evaluation; unresolved holds are removed below.
+   for (const record of lightRecords) if ((merged.peakPriceRejections ?? []).some(row => skuKey(row) === skuKey(record)) &&
+    !merged.catalog.records.some(row => skuKey(row) === skuKey(record))) merged.catalog.records.push(record);
    const rejections = light.prices.filter(row => row && (['OUT_OF_STOCK', 'PRICE_MISSING_OR_INVALID', 'SELLER_PRICE_MISMATCH'].includes(row.reason) ||
-    !row.reason && merged.catalog.records.some(record => record.id === row.id && (record.platform ?? record.merchant) === row.platform && (record.price_vnd ?? record.salePrice) !== row.price_vnd)));
+    !row.reason && merged.catalog.records.some(record => skuKey(record) === skuKey(row) && (record.price_vnd ?? record.salePrice) !== row.price_vnd)))
+    .map(row => ({...row, record: merged.catalog.records.find(record => skuKey(record) === skuKey(row))}));
    const confirmed = light.prices.filter(row => row && !row.reason && row.observed_at && row.price_vnd > 0);
    const previousRejections = (merged.peakPriceRejections ?? []).filter(row => !confirmed.some(value =>
-    value.platform === row.platform && String(value.id) === String(row.id)));
+    skuKey(value) === skuKey(row)));
    merged.peakPriceRejections = [...new Map([...previousRejections, ...rejections].map(row =>
-    [JSON.stringify([row.platform, row.id]), row])).values()];
+    [skuKey(row), row])).values()];
    merged.catalog.records = merged.catalog.records.filter(row => !merged.peakPriceRejections.some(value =>
-    value.platform === (row.platform ?? row.merchant) && value.id === row.id));
+    skuKey(value) === skuKey(row)));
   }
   // D1 is authoritative. A read failure must retain the accepted publication.
   merged.couponVotes = await readCouponVotes(query);
