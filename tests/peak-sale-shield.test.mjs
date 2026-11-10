@@ -16,7 +16,7 @@ import {buildDashboardData} from '../scripts/build-dashboard.mjs';
 import {D1Sim} from '../test/d1-sim.mjs';
 import {SNAPSHOT_TABLE, SNAPSHOT_WRITE} from '../lib/snapshot-store.mjs';
 import {peakWindow, peakLightEnabled, captureGolden, readShield, shieldInput, antiDropMerge,
- peakTransport, validGolden, snapshotQuality, retainedSnapshotPlatforms, failedFeedPlatforms, peakFailures, peakFailedSources, runPeakLight} from '../lib/peak-sale-shield.mjs';
+ peakTransport, validGolden, snapshotQuality, retainedSnapshotPlatforms, failedFeedPlatforms, peakFailures, peakFailedSources, runPeakLight, shieldStatus} from '../lib/peak-sale-shield.mjs';
 
 globalThis.fetch = () => { throw Error('REAL_NETWORK_FORBIDDEN'); };
 const now = sampleNow + 4 * 86400000;
@@ -41,6 +41,39 @@ async function workspace(run) {
   await rm(root, {recursive: true, force: true});
  }
 }
+
+test('shield status: concurrent unequal writes -> complete JSON for every reader', async () => workspace(async root => {
+ const lights = Array.from({length: 32}, (_, index) => ({selected: index, detail: 'x'.repeat(index * 127)}));
+ const results = await Promise.allSettled(lights.map(async light => {
+  await shieldStatus({}, {root, now, light});
+  const stored = await readShield(join(root, 'state/V2-300.status.json'));
+  assert.equal(stored.status, 'READY');
+  assert.deepEqual(stored.peakLight, lights[stored.peakLight.selected]);
+ }));
+ for (const result of results) assert.equal(result.status, 'fulfilled', result.reason?.stack);
+ const stored = await readShield(join(root, 'state/V2-300.status.json'));
+ assert.deepEqual(stored.peakLight, lights[stored.peakLight.selected]);
+}));
+
+test('shield status: 128 concurrent writers with readers -> complete JSON without Windows rename contention', async () => workspace(async root => {
+ for (let round = 0; round < 5; round++) {
+  const lights = Array.from({length: 128}, (_, selected) => ({selected, detail: 'x'.repeat(selected * 127)}));
+  await Promise.all(lights.map(async light => {
+   await shieldStatus({}, {root, now, light});
+   const stored = await readShield(join(root, 'state/V2-300.status.json'));
+   assert.equal(stored.status, 'READY');
+   assert.deepEqual(stored.peakLight, lights[stored.peakLight.selected]);
+  }));
+ }
+}));
+
+test('shield status: failed write -> rejects caller and permits the next write after recovery', async () => workspace(async root => {
+ await writeFile(join(root, 'state'), 'not a directory');
+ await assert.rejects(shieldStatus({}, {root, now}), {code: 'EEXIST'});
+ await rm(join(root, 'state'));
+ await shieldStatus({}, {root, now});
+ assert.equal((await readShield(join(root, 'state/V2-300.status.json'))).status, 'READY');
+}));
 
 test('verified calendar enables the shield exactly 12 hours before sale and closes at its real end', async () => {
  const input = await sample(), calendar = input.saleCalendar;

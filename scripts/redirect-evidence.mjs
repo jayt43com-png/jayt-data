@@ -20,7 +20,8 @@ export async function traceAffiliate(record, {http, maxSteps = 8} = {}) {
   if (visited.has(current)) return {...base, reason: 'REDIRECT_LOOP'};
   visited.add(current);
   let response;
-  try { response = await http.get(current, {method: 'GET', redirect: 'manual', credentials: 'omit'}); }
+  try { response = await http.get(current, {method: 'GET', redirect: 'manual', credentials: 'omit',
+   ...(base.steps.length ? {referer: base.steps.at(-1).url} : {})}); }
   catch { return {...base, reason: 'REDIRECT_TRANSPORT_ERROR'}; }
   const status = response?.status;
   base.final_url = current;
