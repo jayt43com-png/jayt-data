@@ -7,7 +7,8 @@ import {buildSnapshot} from '../scripts/build-snapshot.mjs';
 import {currentSnapshot, validateSnapshot} from '../lib/site-snapshot.mjs';
 import schema from '../config/site-snapshot-v1.schema.json' with {type: 'json'};
 import {collectShopeeProducts} from '../scripts/shopee-product-job.mjs';
-import {parseInboxCsv} from '../lib/importers/inbox-csv.mjs';
+import {parseInboxCsv, mergeInboxRecords} from '../lib/importers/inbox-csv.mjs';
+import {verifyTikiDeals, TIKI_PRICE_CHECK_LIMIT} from '../scripts/deal-feed-job.mjs';
 
 globalThis.fetch = () => { throw Error('REAL_NETWORK_FORBIDDEN'); };
 const fixture = JSON.parse(await readFile(new URL('./fixtures/V2-314/meta.json', import.meta.url), 'utf8'));
@@ -121,4 +122,80 @@ test('meta CSV: thiếu sao và trùng khóa freeship mâu thuẫn -> giữ sao 
  const conflicting = project(header + line + line.replace(',true,', ',false,'));
  assert.equal(conflicting.rating_avg, 4.89);
  assert.equal(Object.hasOwn(conflicting, 'sold'), false); assert.equal(Object.hasOwn(conflicting, 'freeship'), false);
+});
+
+for (const platform of ['shopee', 'lazada']) for (const scenario of ['đủ trường', 'thiếu sold', 'mới cũ từng trường', '0 và false']) {
+ test(`merge CSV ${platform}: ${scenario} -> giữ giá và nguồn riêng từng trường`, async () => {
+  const text = await readFile(new URL('../fixtures/inbox/' + (platform === 'shopee' ? 'shopee-en.csv' : 'lazada-en.csv'), import.meta.url), 'utf8');
+  const lines = text.trim().split(/\r?\n/);
+  const parsed = parseInboxCsv(Buffer.from(lines[0] + ',freeship\n' + lines[1] + ',false\n'), {platform, source: 'fixture', now});
+  const csv = parsed.records[0];
+  assert.ok(csv, JSON.stringify(parsed.held));
+  const oldClock = new Date(now - 2 * 3600000).toISOString();
+  const currentMeta = ratingFields({rating_avg: 4.87, sold: 9000, freeship: true}, platform,
+   {sourceUrl: csv.product_url, productUrl: csv.product_url, observedAt: oldClock, provider: 'FEED_FIXTURE'});
+  const current = {...csv, ...currentMeta, fieldEvidence: {...csv.fieldEvidence, ...currentMeta.fieldEvidence}};
+  const raw = scenario === 'thiếu sold' ? {freeship: false} : {sold: scenario === '0 và false' ? 0 : 1101, freeship: false};
+  const csvMeta = ratingFields(raw, platform, {sourceUrl: csv.product_url, productUrl: csv.product_url,
+   observedAt: new Date(now - 3600000).toISOString(), provider: 'CSV_FIXTURE'});
+  for (const key of ['rating_avg', 'rating', 'review_count', 'reviewCount', 'sold', 'freeship']) delete csv[key];
+  csv.marketplaceEvidence = undefined; csv.fieldEvidence = {};
+  Object.assign(csv, csvMeta);
+  if (scenario === 'mới cũ từng trường') {
+   const newer = ratingFields({sold: 9000}, platform, {sourceUrl: csv.product_url, productUrl: csv.product_url,
+    observedAt: new Date(now - 1000).toISOString(), provider: 'NEW_FEED_FIXTURE'});
+   Object.assign(current.fieldEvidence, newer.fieldEvidence);
+  }
+  const result = mergeInboxRecords({records: [current], held: []}, [csv], {platform, now});
+  const row = result.records[0], meta = snapshotRatingFields(row, '/go/snapshot-fixture', {now});
+  assert.equal(meta.rating, 4.87);
+  assert.equal(meta.sold, ['thiếu sold', 'mới cũ từng trường'].includes(scenario) ? 9000 : raw.sold);
+  assert.equal(meta.freeship, false);
+  assert.equal(row.fieldEvidence.rating_avg.provider, 'FEED_FIXTURE');
+  assert.equal(row.fieldEvidence.freeship.provider, 'CSV_FIXTURE');
+  assert.equal(row.fieldEvidence.sold.provider, scenario === 'mới cũ từng trường' ? 'NEW_FEED_FIXTURE' : scenario === 'thiếu sold' ? 'FEED_FIXTURE' : 'CSV_FIXTURE');
+  assert.equal(row.observedPrice, current.observedPrice); assert.equal(row.aff_link, current.aff_link);
+  assert.equal(row.marketplaceEvidence.rating_avg, 4.87);
+ });
+}
+
+for (const scenario of ['đủ meta', 'thiếu meta', 'sai sản phẩm', 'nguồn cũ']) {
+ test(`Tiki tự động: ${scenario} -> chỉ meta API hợp lệ tới snapshot`, async () => {
+  const row = sourced({}, 'tiki');
+  row.affiliate_url = row.aff_link;
+  const target = new URL(new URL(row.aff_link).searchParams.get('url'));
+  const id = target.pathname.match(/-p(\d+)\.html/)[1];
+  row.product_id = id; row.price_vnd = 100000; row.listing_price_vnd = 200000;
+  const raw = scenario === 'thiếu meta' ? {} : {rating_average: 4.59, review_count: 39, quantity_sold: {value: 1098}, is_freeship: false};
+  const feed = {records: [row], held: []};
+  let calls = 0;
+  await verifyTikiDeals(feed, {now: () => now, fetchImpl: async () => {
+   calls++;
+   return new Response(JSON.stringify({...raw, id: scenario === 'sai sản phẩm' ? 0 : Number(id), price: 100000,
+    current_seller: {price: 100000, product_id: target.searchParams.get('spid')}, inventory_status: 'available'}),
+   {headers: {'content-type': 'application/json', date: new Date(scenario === 'nguồn cũ' ? now - 73 * 3600000 : now).toUTCString()}});
+  }});
+  assert.equal(calls, 1);
+  const snapshot = buildSnapshot({...input, catalog: {...input.catalog, records: feed.records}}, {now, allowFixtures: true});
+  const item = snapshot.shelves[0].items.find(item => item.id === 'tiki:' + row.id);
+  if (['sai sản phẩm', 'nguồn cũ'].includes(scenario)) { assert.equal(item, undefined); assert.ok(feed.held.length); }
+  else if (scenario === 'thiếu meta') { assert.ok(item); assert.equal(Object.hasOwn(item, 'meta_fetched_at'), false); }
+  else {
+   assert.ok(item); assert.equal(item.sold, 1098); assert.equal(item.rating, 4.59); assert.equal(item.rating_count, 39);
+   assert.equal(item.freeship, false); assert.equal(item.meta_fetched_at, new Date(now).toISOString());
+   assert.equal(row.fieldEvidence.sold.provider, 'TIKI_API_V2');
+   assert.equal(validateSnapshot(snapshot, schema, {now, links: input.links, allowFixtures: true}).status, 'PASS');
+  }
+ });
+}
+
+test('Tiki tự động: vượt trần và tất cả API lỗi -> giữ phần chưa gọi, không thêm meta', async () => {
+ const row = sourced({}, 'tiki');
+ const feed = {records: Array.from({length: TIKI_PRICE_CHECK_LIMIT + 1}, (_, index) =>
+  ({...row, product_id: String(index), affiliate_url: row.aff_link, price_vnd: 100000, listing_price_vnd: 200000})), held: []};
+ let calls = 0;
+ const stats = await verifyTikiDeals(feed, {now: () => now, fetchImpl: async () => { calls++; return new Response('', {status: 503}); }});
+ assert.equal(calls, 1); assert.equal(stats.checked, TIKI_PRICE_CHECK_LIMIT); assert.equal(stats.unchecked, 1);
+ assert.equal(feed.held.length, stats.checked);
+ assert.deepEqual(feed.records.map(record => snapshotRatingFields(record, '/go/snapshot-fixture', {now})), [{}]);
 });

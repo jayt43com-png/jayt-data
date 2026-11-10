@@ -400,13 +400,19 @@ export async function verifyTikiDeals(feed, {fetchImpl, now} = {}) {
   const price = prices[index];
   const reason = price.reason || (Math.abs(record.price_vnd - price.price_vnd) / price.price_vnd > 0.05 ? 'TIKI_PRICE_MISMATCH' : null);
   stats.checked++;
-  stats.results.push({id: record.product_id, ...price, reason});
+  const {meta, ...priceResult} = price;
+  stats.results.push({id: record.product_id, ...priceResult, reason});
   if (reason) {
    rejected.add(record.product_id);
    feed.held.push({id: record.product_id, reason});
    stats.held++;
    stats.reasons[reason] = (stats.reasons[reason] || 0) + 1;
-  } else stats.matched++;
+  } else {
+   stats.matched++;
+   if (meta && Object.keys(meta).length) Object.assign(record, {...meta,
+    marketplaceEvidence: {...record.marketplaceEvidence, ...meta.marketplaceEvidence},
+    fieldEvidence: {...record.fieldEvidence, ...meta.fieldEvidence}});
+  }
  }
  feed.records = feed.records.filter(record => !rejected.has(record.product_id));
  return stats;
