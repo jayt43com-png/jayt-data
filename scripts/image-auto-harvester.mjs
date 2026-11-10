@@ -83,11 +83,24 @@ async function imageBytes(candidate, transport) {
  }
  throw Error('IMAGE_REDIRECT_LIMIT');
 }
+// Rejections suppress images only; they never grant image publication rights.
+export function gateHarvestImages(registry, input, {now = Date.now()} = {}) {
+ const gate = gateAutoImages(registry, input, {now});
+ const rejected = new Set((registry?.rejections ?? []).filter(record => {
+  const item = input?.items?.find(item => item.id === record.itemId && item.kind === record.kind);
+  return item?.product && record.platform === item.product.platform && record.media?.rejected?.length > 0 &&
+   record.media.rejected.every(entry => Array.isArray(entry.reasons) && entry.reasons.length > 0 &&
+    item.product.images.some(image => (typeof image === 'string' ? image : image.url) === entry.url)) &&
+   !registry.images.some(image => image.owner === AUTO_OWNER && image.itemId === item.id);
+ }).map(record => record.itemId));
+ const failures = gate.failures.filter(failure => failure.reason !== 'IMAGE_RECORD_MISSING_OR_DUPLICATE' || !rejected.has(failure.id));
+ return {...gate, failures, status: failures.length ? 'HELD' : 'PASS'};
+}
 export async function harvestImages(input, {registry, transport = globalThis.fetch, discover = discoverImages, decoder, now = Date.now()} = {}) {
  if (input?.schema !== 'jayt-image-harvest-v1' || !Array.isArray(input.items) || !input.items.length || input.items.length > 2000 ||
      input.items.some(item => !item || !/^[a-zA-Z0-9_:.-]{1,180}$/.test(item.id) || !['restaurant', 'cafe', 'book', 'event', 'deal'].includes(item.kind)) ||
      new Set(input.items.map(item => item.id)).size !== input.items.length || registry?.schema !== 'jayt-image-registry-v1' || !Array.isArray(registry.images)) throw Error('IMAGE_HARVEST_INPUT_INVALID');
- const records = [], failures = [], cache = new Map();
+ const records = [], rejections = [], failures = [], cache = new Map();
  for (const item of input.items) {
   let selected = null;
   const rejected = [];
@@ -116,8 +129,9 @@ export async function harvestImages(input, {registry, transport = globalThis.fet
      }
      const quality = cache.get(candidate.url);
      if (item.product) {
-      const previous = item.product.block === undefined ? [] : records.filter(record =>
-       input.items.find(other => other.id === record.itemId)?.product?.block === item.product.block).map(record => ({...record.quality, url: record.url}));
+      const previous = records.filter(record => record.kind === item.kind &&
+       (input.items.find(other => other.id === record.itemId)?.product?.block ?? null) === (item.product.block ?? null))
+       .map(record => ({...record.quality, url: record.url}));
       const scored = assessFeedImage(candidate, quality, previous);
       if (!scored.eligible) {
        rejected.push({url: candidate.url, reasons: scored.reasons});
@@ -138,11 +152,14 @@ export async function harvestImages(input, {registry, transport = globalThis.fet
   if (selected) {
    if (item.product) selected.media = {rejected};
    records.push(selected);
+  } else if (item.product && rejected.length) {
+   rejections.push({itemId: item.id, kind: item.kind, platform: item.product.platform, media: {rejected}});
   }
  }
  const ids = new Set(input.items.map(item => item.id));
- const next = {...registry, images: [...registry.images.filter(image => image.owner !== AUTO_OWNER || !ids.has(image.itemId)), ...records]};
- const gate = gateAutoImages(next, input, {now});
+ const next = {...registry, images: [...registry.images.filter(image => image.owner !== AUTO_OWNER || !ids.has(image.itemId)), ...records],
+  rejections: [...(registry.rejections ?? []).filter(record => !ids.has(record.itemId)), ...rejections]};
+ const gate = gateHarvestImages(next, input, {now});
  return {registry: next, credits: photoCredits(next, input), gate, failures};
 }
 async function optionalJson(file) {

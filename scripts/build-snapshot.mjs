@@ -22,7 +22,8 @@ import {SNAPSHOT_TABLE, SNAPSHOT_WRITE} from '../lib/snapshot-store.mjs';
 import {generateCopy, prepareCopyVariants} from './copy-engine.mjs';
 import {decide} from '../lib/decide.mjs';
 import {readFeedPriceHistory} from '../lib/feed-price-history.mjs';
-import {AUTO_OWNER, gateAutoImages} from '../lib/image-auto-gate.mjs';
+import {AUTO_OWNER} from '../lib/image-auto-gate.mjs';
+import {gateHarvestImages} from './image-auto-harvester.mjs';
 import {optimizeCoupons, publicBasketTable} from '../lib/coupon-basket-optimizer.mjs';
 import {writeOptimizedCoupons} from './coupon-basket-optimizer.mjs';
 import {generateAssistant} from '../lib/assistant-and-combo-generator.mjs';
@@ -81,7 +82,7 @@ export function buildSnapshot(input = {}, {now = Date.now(), allowFixtures = fal
  if (input.saleCalendar) input = {...input, saleCalendar: refreshSaleCalendar(input.saleCalendar, {now})};
  const fixtureOnly = Boolean(containsFixture(input));
  if (fixtureOnly && !allowFixtures) throw Error('SNAPSHOT_FIXTURE_FORBIDDEN');
- const harvested = input.imageHarvest && gateAutoImages(input.imageRegistry, input.imageHarvest, {now}).status === 'PASS'
+ const harvested = input.imageHarvest && gateHarvestImages(input.imageRegistry, input.imageHarvest, {now}).status === 'PASS'
   ? input.imageRegistry.images.filter(image => image.owner === AUTO_OWNER) : [];
  const links = snapshotRegistry(input.links ?? []), shelves = Object.entries(SHELVES).map(([id, title]) => ({id, title, status: 'EMPTY',
   emptyReason: id === 'my-cabinet' ? 'Chưa lưu mục nào; chỉ lưu mã mục từ snapshot trên thiết bị của bạn' : 'Chưa có dữ liệu nguồn còn hạn đã qua kiểm tra', items: []}));
@@ -107,7 +108,9 @@ export function buildSnapshot(input = {}, {now = Date.now(), allowFixtures = fal
   const goPath = action.href && (!affiliate(row) || affiliate(row) === entry.aff_link) ? action.href : null;
   const kinds = {'deals': ['deal'], 'books': ['book'], 'danang-places': ['restaurant', 'cafe'], 'danang-coffee': ['cafe'], 'danang-events': ['event']};
   const photo = harvested.find(image => image.itemId === String(row.id) && kinds[id]?.includes(image.kind));
-  const image = photo?.imageUrl ?? row.image_url ?? row.imageUrl ?? row.image;
+  const rejected = input.imageRegistry?.rejections?.some(record => record.itemId === String(row.id) &&
+   record.platform === row.platform && kinds[id]?.includes(record.kind) && record.media?.rejected?.length);
+  const image = rejected ? null : photo?.imageUrl ?? row.image_url ?? row.imageUrl ?? row.image;
   const target = shelf(id), itemId = String(row.platform ?? row.merchant ?? row.partner ?? id) + ':' + row.id;
   if (target.items.some(item => item.id === itemId)) return;
   target.items.push({id: itemId, rank: target.items.length + 1, title, platform: text(row.platform ?? row.merchant ?? row.partner) ?? 'local',

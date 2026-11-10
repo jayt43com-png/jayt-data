@@ -5,7 +5,9 @@ import {tmpdir} from 'node:os';
 import {join} from 'node:path';
 import {fileURLToPath} from 'node:url';
 import {assessFeedImage, processImageFeed} from '../scripts/image-fetch-host.mjs';
-import {harvestImages} from '../scripts/image-auto-harvester.mjs';
+import {harvestImages, runImageHarvester, gateHarvestImages} from '../scripts/image-auto-harvester.mjs';
+import {buildSnapshot} from '../scripts/build-snapshot.mjs';
+import {snapshotSample, now as snapshotNow} from '../fixtures/site-snapshot.sample.mjs';
 import {imageFixture, fixtureDiscover} from '../fixtures/image-auto-harvester.sample.mjs';
 
 const fixture = JSON.parse(await readFile(new URL('./fixtures/v2-359/quality.json', import.meta.url)));
@@ -109,4 +111,95 @@ test('scheduled harvester: feed pixels use shared gate and retain rejected reaso
  assert.equal(result.registry.images[0].url, image(fixture.good).url);
  assert.deepEqual(result.registry.images[0].media.rejected[0].reasons, ['WHITE_BACKGROUND']);
  assert.equal(result.gate.status, 'PASS');
+});
+
+const scheduledInput = (names, at = now) => {
+ const item = imageFixture(at).items.find(entry => entry.kind === 'book');
+ item.product.images = names.map(name => ({...image(name), aiGenerated: false}));
+ return {schema: 'jayt-image-harvest-v1', fixtureOnly: true, items: [item]};
+};
+const scheduledOptions = at => ({registry: {schema: 'jayt-image-registry-v1', images: []}, now: at,
+ decoder: null, discover: fixtureDiscover, transport: async url => new Response(
+  await readFile(new URL(new URL(url).pathname.split('/').pop(), root)), {headers: {'content-type': 'image/png'}})});
+
+test('scheduled rejection: only bad pixels replace old registry image and suppress raw snapshot image', async () => {
+ const input = scheduledInput(fixture.bad, snapshotNow), options = scheduledOptions(snapshotNow);
+ const old = await harvestImages(scheduledInput([fixture.good], snapshotNow), options);
+ const result = await harvestImages(input, {...options, registry: old.registry});
+ assert.equal(result.gate.status, 'PASS');
+ assert.equal(result.registry.images.some(record => record.itemId === input.items[0].id), false);
+ assert.deepEqual(result.registry.rejections[0].media.rejected.map(entry => entry.reasons[0]),
+  ['WHITE_BACKGROUND', 'LOW_RESOLUTION', 'TOP_BAND_SUSPECT']);
+ const sample = await snapshotSample();
+ const row = sample.books.records[0];
+ row.id = input.items[0].id; row.platform = 'shopee';
+ row.image_url = image(fixture.bad[0]).url;
+ const snapshot = buildSnapshot({...sample, imageHarvest: input, imageRegistry: result.registry}, {now: snapshotNow, allowFixtures: true});
+ const item = snapshot.shelves.find(shelf => shelf.id === 'books').items.find(item => item.id === 'shopee:' + row.id);
+ assert.ok(item);
+ assert.equal(item.image, null);
+ assert.ok(item.goPath);
+ const recovered = await harvestImages(scheduledInput([fixture.good], snapshotNow), {...options, registry: result.registry});
+ assert.deepEqual(recovered.registry.rejections, []);
+ assert.equal(recovered.registry.images[0].url, image(fixture.good).url);
+});
+
+test('scheduled rejection: missing candidates or rights -> held without rejection exemption', async () => {
+ for (const patch of [{images: []}, {aff_link: null}]) {
+  const input = scheduledInput(fixture.bad);
+  Object.assign(input.items[0].product, patch);
+  const result = await harvestImages(input, scheduledOptions(now));
+  assert.equal(result.gate.status, 'HELD');
+  assert.deepEqual(result.registry.rejections, []);
+ }
+});
+
+test('scheduled rejection: missing or foreign rejection evidence -> held', async () => {
+ const input = scheduledInput([fixture.bad[0]]);
+ const result = await harvestImages(input, scheduledOptions(now));
+ for (const patch of [{media: {rejected: []}}, {platform: 'tiki'}, {media: {rejected: [{url: image('foreign').url, reasons: ['WHITE_BACKGROUND']}]}}]) {
+  const registry = structuredClone(result.registry);
+  Object.assign(registry.rejections[0], patch);
+  assert.equal(gateHarvestImages(registry, input, {now}).status, 'HELD');
+ }
+});
+
+test('scheduled rejection load: twenty bad candidates -> next distinct product retained', async () => {
+ const input = scheduledInput(Array(20).fill(fixture.bad[0]));
+ const second = imageFixture(now).items.filter(item => item.kind === 'book')[1];
+ second.product.images = [{...image(fixture.good), aiGenerated: false}];
+ input.items.push(second);
+ const result = await harvestImages(input, scheduledOptions(now));
+ assert.equal(result.gate.status, 'PASS');
+ assert.equal(result.registry.rejections[0].media.rejected.length, 20);
+ assert.equal(result.registry.images[0].itemId, second.id);
+});
+
+for (const [label, blocks, alternative, expected] of [
+ ['missing block', [undefined, undefined], false, null],
+ ['null default boundary', [undefined, null], false, null],
+ ['distinct shelf', ['one', 'two'], false, fixture.duplicate],
+ ['valid alternative', [undefined, undefined], true, fixture.alternative]
+]) test('scheduled duplicates: ' + label + ' -> correct selected image', async () => {
+ const input = scheduledInput([fixture.good]);
+ const second = imageFixture(now).items.filter(item => item.kind === 'book')[1];
+ second.product.images = [fixture.duplicate, ...(alternative ? [fixture.alternative] : [])]
+  .map(name => ({...image(name), aiGenerated: false}));
+ input.items[0].product.block = blocks[0]; second.product.block = blocks[1];
+ input.items.push(second);
+ const result = await harvestImages(input, scheduledOptions(now));
+ assert.equal(result.gate.status, 'PASS');
+ assert.equal(result.registry.images.find(record => record.itemId === second.id)?.url ?? null, expected ? image(expected).url : null);
+ if (!expected) assert.deepEqual(result.registry.rejections[0].media.rejected[0].reasons, ['DUPLICATE_IMAGE']);
+});
+
+test('scheduled writer: duplicate-only items persist rejection metadata instead of rolling back inventory', async () => {
+ const directory = await mkdtemp(join(tmpdir(), 'v2-359-writer-'));
+ try {
+  const result = await runImageHarvester({root: directory, fixture: true, now, decoder: null});
+  assert.equal(result.status, 'READY_OFFLINE');
+  const registry = JSON.parse(await readFile(join(directory, 'state/cloud-fixtures/images/IMAGE_REGISTRY.json')));
+  assert.ok(registry.rejections.length > 0);
+  assert.ok(registry.rejections.every(record => !registry.images.some(image => image.itemId === record.itemId)));
+ } finally { await rm(directory, {recursive: true, force: true}); }
 });
