@@ -31,6 +31,7 @@ import {runPartnerOffersJob} from './partner-offers-job.mjs';
 import {filterPartnerOffers, partnerOfferIdentity} from '../lib/partner-offer-filter.mjs';
 import {readShield, shieldInput, antiDropMerge, captureGolden, shieldStatus} from '../lib/peak-sale-shield.mjs';
 import {prepareSwipeItems, packageSwipeDecks} from '../lib/swipe-deck-packager.mjs';
+import {buildProductDetails} from '../lib/product-details.mjs';
 
 const HOUR = 3600000;
 const text = value => typeof value === 'string' && value.trim() && !/[<>]|https?:\/\/|javascript:|data:/i.test(value) ? value.trim() : null;
@@ -231,6 +232,8 @@ export function buildSnapshot(input = {}, {now = Date.now(), allowFixtures = fal
   if (item) item.freeshipHighlight = row.freeshipHighlight;
  }
  snapshot.copy = generateCopy(input, {snapshot, coupons: rows(feeds.coupons), now});
+ snapshot.productDetails = buildProductDetails(snapshot, {records: [...productSources.values()],
+  priceObservations: catalog ? selectorInput(catalog).priceObservations : [], links, now});
  prepareSwipeItems(snapshot, {sources: productSources, coupons: rows(feeds.coupons), now});
  snapshot.swipeDecks = packageSwipeDecks(snapshot, {links, now});
  const gate = validateSnapshot(snapshot, schema, {now, links, allowFixtures});
@@ -316,6 +319,7 @@ export async function runBuildSnapshot({input, inputFile, outputFile = 'src/site
  }
  // Keep raw provenance and issued affiliate URLs in the server bundle only.
  const used = new Set(snapshot.shelves.flatMap(s => s.items.map(item => item.goPath)).filter(Boolean));
+ for (const detail of snapshot.productDetails) for (const row of [...detail.platform_prices, ...detail.similar]) used.add(row.goPath);
  for (const cell of Object.values(snapshot.assistantCombos.budgets)) if (cell.answer) {
   used.add(cell.answer.product.goPath); used.add(cell.answer.coupon.goPath);
  }

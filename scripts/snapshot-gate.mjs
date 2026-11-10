@@ -62,6 +62,7 @@ export async function runSnapshotGate({snapshotFile = 'src/site-snapshot.json', 
  const expected = buildSnapshot(input, {now: Date.parse(data.generatedAt)});
  if (JSON.stringify(expected) !== JSON.stringify(data)) errors.push('SNAPSHOT_SOURCE_MISMATCH');
  const used = new Set(expected.shelves.flatMap(s => s.items.map(item => item.goPath)).filter(Boolean));
+ for (const detail of expected.productDetails ?? []) for (const row of [...detail.platform_prices, ...detail.similar]) used.add(row.goPath);
  for (const cell of Object.values(expected.assistantCombos?.budgets ?? {})) if (cell.answer) {
   used.add(cell.answer.product.goPath); used.add(cell.answer.coupon.goPath);
  }
