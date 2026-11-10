@@ -14,7 +14,9 @@
   "expiring": {"type": "array", "maxItems": 12, "items": {"$ref": "#/$defs/text"}},
   "assistantCombos": {"type": "object"},
   "swipeDecks": {"$ref": "#/$defs/swipeDecks"},
+  "platform_lead_by_category": {"type": "object", "additionalProperties": {"$ref": "#/$defs/platformLead"}},
   "copy": {"$ref": "#/$defs/copy"},
+  "copyFields": {"$ref": "#/$defs/copyFields"},
   "productDetails": {"type": "array", "items": {"$ref": "#/$defs/productDetail"}},
   "bestCouponByBasket": {"type":"object","additionalProperties":false,"required":["100000","300000","500000","1000000"],"properties":{"100000":{"type":"object","additionalProperties":false,"required":["shopee","tiktokshop","lazada","tiki","cellphones"],"properties":{"shopee":{"$ref":"#/$defs/basketCoupon"},"tiktokshop":{"$ref":"#/$defs/basketCoupon"},"lazada":{"$ref":"#/$defs/basketCoupon"},"tiki":{"$ref":"#/$defs/basketCoupon"},"cellphones":{"$ref":"#/$defs/basketCoupon"}}},"300000":{"type":"object","additionalProperties":false,"required":["shopee","tiktokshop","lazada","tiki","cellphones"],"properties":{"shopee":{"$ref":"#/$defs/basketCoupon"},"tiktokshop":{"$ref":"#/$defs/basketCoupon"},"lazada":{"$ref":"#/$defs/basketCoupon"},"tiki":{"$ref":"#/$defs/basketCoupon"},"cellphones":{"$ref":"#/$defs/basketCoupon"}}},"500000":{"type":"object","additionalProperties":false,"required":["shopee","tiktokshop","lazada","tiki","cellphones"],"properties":{"shopee":{"$ref":"#/$defs/basketCoupon"},"tiktokshop":{"$ref":"#/$defs/basketCoupon"},"lazada":{"$ref":"#/$defs/basketCoupon"},"tiki":{"$ref":"#/$defs/basketCoupon"},"cellphones":{"$ref":"#/$defs/basketCoupon"}}},"1000000":{"type":"object","additionalProperties":false,"required":["shopee","tiktokshop","lazada","tiki","cellphones"],"properties":{"shopee":{"$ref":"#/$defs/basketCoupon"},"tiktokshop":{"$ref":"#/$defs/basketCoupon"},"lazada":{"$ref":"#/$defs/basketCoupon"},"tiki":{"$ref":"#/$defs/basketCoupon"},"cellphones":{"$ref":"#/$defs/basketCoupon"}}}}},
   "rolling14DayJourney": {"type": "array", "items": {"type": "object"}},
@@ -65,6 +67,14 @@
     }}
    }
   },
+  "platformLead": {
+   "type": "object", "additionalProperties": false, "required": ["platform", "median_gap_vnd", "pairs", "as_of"],
+   "properties": {
+    "platform": {"enum": ["shopee", "tiktokshop", "lazada", "tiki", "cellphones"]},
+    "median_gap_vnd": {"type": "number", "minimum": 0.5}, "pairs": {"type": "integer", "minimum": 5},
+    "as_of": {"type": "string", "format": "date-time"}
+   }
+  },
   "swipeDecks": {
    "type": "object", "additionalProperties": false, "required": ["dailyQuickSwipe", "swapCandidates", "headToHeadPairs", "coverage"],
    "properties": {
@@ -105,11 +115,36 @@
    }
   },
   "basketCoupon": {"type":"object","additionalProperties":false,"required":["couponId","discount_vnd","backupCoupons","paymentPromo","reason"],"properties":{"couponId":{"$ref":"#/$defs/nullableText"},"discount_vnd":{"type":"number","minimum":0},"backupCoupons":{"type":"array","items":{"type":"object","additionalProperties":false,"required":["couponId","discount_vnd"],"properties":{"couponId":{"$ref":"#/$defs/text"},"discount_vnd":{"type":"number","minimum":1}}}},"paymentPromo":{"anyOf":[{"type":"null"},{"type":"object","additionalProperties":false,"required":["couponId","discount_vnd","method"],"properties":{"couponId":{"$ref":"#/$defs/text"},"discount_vnd":{"type":"number","minimum":1},"method":{"type":"string","enum":["VNPAY","MoMo","ZaloPay","MOMO","ZALOPAY"]}}}]},"reason":{"$ref":"#/$defs/text"}}},
+  "copyFields": {
+   "type": "object", "additionalProperties": false, "required": ["items", "shelves"],
+   "properties": {
+    "items": {"type": "array", "items": {
+     "type": "object", "additionalProperties": false, "required": ["shelfId", "itemId", "sources"],
+     "properties": {
+      "shelfId": {"$ref": "#/$defs/text"}, "itemId": {"$ref": "#/$defs/text"},
+      "sources": {"type": "array", "minItems": 1, "items": {"$ref": "#/$defs/copySource"}},
+      "saving": {"type": "integer", "minimum": 1}, "gap": {"type": "integer", "minimum": 0},
+      "diff": {"type": "integer"}, "unit_price": {"type": "number", "minimum": 0},
+      "minutes_left": {"type": "integer", "minimum": 0}
+     }
+    }},
+    "shelves": {"type": "array", "items": {
+     "type": "object", "additionalProperties": false, "required": ["shelfId", "nearest_alternative"],
+     "properties": {
+      "shelfId": {"$ref": "#/$defs/text"}, "nearest_alternative": {
+       "type": "object", "additionalProperties": false, "required": ["shelfId", "count", "sources"],
+       "properties": {"shelfId": {"$ref": "#/$defs/text"}, "count": {"type": "integer", "minimum": 1},
+        "sources": {"type": "array", "minItems": 1, "items": {"$ref": "#/$defs/copySource"}}}
+      }
+     }
+    }}
+   }
+  },
   "copy": {
    "type": "object", "additionalProperties": false, "required": ["tips", "blockLeads", "generatedAt", "hero", "leads", "cards", "states", "buttons", "tones"],
    "properties": {
     "generatedAt": {"type": "string", "format": "date-time"},
-    "tips": {"type": "array", "items": {"$ref": "#/$defs/copyEntry"}},
+    "tips": {"type": "array", "description": "Source-backed tips emitted only when all required fields and bank triggers pass the copy gate.", "items": {"$ref": "#/$defs/copyEntry"}},
     "blockLeads": {"type": "object"},
     "hero": {"$ref": "#/$defs/text"},
     "leads": {"type": "object", "additionalProperties": {"$ref": "#/$defs/text"}},
@@ -199,6 +234,15 @@
     "reason": {"$ref": "#/$defs/text"}, "status": {"enum": ["AVAILABLE", "NEEDS_AFFILIATE"]},
     "statusReason": {"$ref": "#/$defs/text"}, "goPath": {"$ref": "#/$defs/goPath"},
     "priceVnd": {"anyOf": [{"type": "null"}, {"type": "number", "minimum": 1}]},
+    "evidence_level": {"enum": ["original", "min30", "cross_platform", "drop_week", "none"]},
+    "evidence_label": {"$ref": "#/$defs/text"},
+    "price_original": {"type": "integer", "minimum": 1},
+    "price_min_30d": {"type": "integer", "minimum": 1},
+    "price_by_platform": {"type": "array", "minItems": 2, "maxItems": 5, "items": {
+     "type": "object", "additionalProperties": false, "required": ["platform", "price_vnd", "source"],
+     "properties": {"platform": {"enum": ["shopee", "tiktokshop", "lazada", "tiki", "cellphones"]},
+      "price_vnd": {"type": "integer", "minimum": 1}, "source": {"$ref": "#/$defs/source"}}
+    }},
     "terms": {"$ref": "#/$defs/nullableText"}, "code": {"$ref": "#/$defs/nullableText"},
     "rating_avg": {"type": "number", "minimum": 0, "maximum": 5},
     "rating": {"type": "number", "minimum": 0, "maximum": 5},
@@ -214,6 +258,22 @@
     "venueId": {"$ref": "#/$defs/text"},
     "bestCouponInline": {"$ref": "#/$defs/inlineCoupon"},
      "priceIntegrityBadge": {"type": "string", "pattern": "^(?:Đúng giá đáy 30 ngày|Rẻ hơn trung bình tháng [0-9.]+đ)$"},
+     "category_id": {"$ref": "#/$defs/text"},
+     "category_price_band": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["min", "max", "n", "as_of"],
+      "properties": {
+       "min": {"type": "number", "minimum": 1},
+       "max": {"type": "number", "minimum": 1},
+       "n": {"type": "integer", "minimum": 8},
+       "as_of": {"type": "string", "format": "date-time"}
+      }
+     },
+     "price_position": {
+      "type": "string",
+      "enum": ["rẻ", "vừa", "đắt"]
+     },
     "personalization": {"$ref": "#/$defs/personalization"},
     "freeshipHighlight": {"type": "boolean"},
     "openingHours": {"type": "object", "additionalProperties": false, "required": ["schedule", "checkedAt", "expiresAt"],

@@ -3,6 +3,10 @@ import {dirname, resolve} from 'node:path';
 import {pathToFileURL} from 'node:url';
 
 const text = value => typeof value === 'string' && value.trim().length > 0;
+const observedTime = value => text(value) &&
+ /^\d{4}-\d{2}-\d{2}T\d{2}:\d{2}:\d{2}(?:\.\d+)?(?:Z|[+-]\d{2}:\d{2})$/.test(value) &&
+ Number.isFinite(Date.parse(value)) &&
+ new Date(`${value.slice(0, 10)}T00:00:00Z`).toISOString().slice(0, 10) === value.slice(0, 10);
 
 // Internal evidence index only: never copy prices, hours or outbound URLs.
 export function buildVenueGeoIndex(documents) {
@@ -15,9 +19,7 @@ export function buildVenueGeoIndex(documents) {
   else if (!Number.isFinite(row.lat) || !Number.isFinite(row.lng)) reason = 'COORDINATES_MISSING';
   else if (row.lat < 15.8 || row.lat > 16.3 || row.lng < 107.8 || row.lng > 108.4) reason = 'OUTSIDE_DANANG';
   else if (!text(row.district)) reason = 'DISTRICT_MISSING';
-  else if (!text(row.source ?? row.source_url) || !text(row.observed_at) ||
-   !/^\d{4}-\d{2}-\d{2}T\d{2}:\d{2}:\d{2}(?:\.\d+)?(?:Z|[+-]\d{2}:\d{2})$/.test(row.observed_at) ||
-   !Number.isFinite(Date.parse(row.observed_at))) reason = 'EVIDENCE_MISSING';
+  else if (!text(row.source ?? row.source_url) || !observedTime(row.observed_at)) reason = 'EVIDENCE_MISSING';
   else if (seen.has(id)) reason = 'DUPLICATE_ID';
   if (reason) { missing.push({id: text(id) ? id : null, source, reason}); continue; }
   seen.add(id);

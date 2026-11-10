@@ -602,3 +602,82 @@ test('V2-348 tải: nhiều câu lỗi -> kiểm từng câu, không che câu h�
  assert.equal(errors.length, 100);
 });
 
+test('V2-319 copy bank data: reason-lines, hours-labels, and shelf empty/error states meet copy-gate and contract', async () => {
+ const reasonLinesPath = join(process.cwd(), 'data/copy/reason-lines.json');
+ const hoursLabelsPath = join(process.cwd(), 'data/copy/hours-labels.json');
+ const emptyErrorPath = join(process.cwd(), 'data/copy/empty-error.json');
+
+ const reasonData = JSON.parse(await readFile(reasonLinesPath, 'utf8'));
+ const hoursData = JSON.parse(await readFile(hoursLabelsPath, 'utf8'));
+ const emptyData = JSON.parse(await readFile(emptyErrorPath, 'utf8'));
+
+ // (1) reason-lines: >= 30 mẫu, qua copy-gate, tiếng Việt có dấu, mỗi chỗ trống có trường khai báo, không từ cấm
+ const templates = reasonData.templates ?? reasonData;
+ assert.ok(Array.isArray(templates), 'reason-lines phải chứa mảng templates');
+ assert.ok(templates.length >= 30, `Cần >= 30 mẫu reason-lines, hiện có ${templates.length}`);
+
+ const forbiddenHardcoded = /\b(?:Shopee|Lazada|Tiki|TikTok(?:\s*Shop)?|CellphoneS)\b/i;
+
+ for (const item of templates) {
+  assert.ok(item.template && typeof item.template === 'string', 'Mỗi mục phải có template string');
+  assert.ok(copyGate(item.template), `Template "${item.template}" phải qua copyGate`);
+  assert.match(item.template, /[àáạảãâầấậẩẫăằắặẳẵèéẹẻẽêềếệểễìíịỉĩòóọỏõôồốộổỗơờớợởỡùúụủũưừứựửữỳýỵỷỹđ]/i, 'Phải có tiếng Việt có dấu');
+
+  // Extract placeholders
+  const placeholders = [...item.template.matchAll(/\{([^}]+)\}/g)].map(m => m[1]);
+  assert.ok(Array.isArray(item.requiredFields) || Array.isArray(item.fields), 'Phải khai báo requiredFields/fields');
+  const declared = item.requiredFields ?? item.fields;
+  for (const p of placeholders) {
+   assert.ok(declared.includes(p), `Chỗ trống {${p}} phải được khai báo trong fields của template "${item.template}"`);
+  }
+
+  // Check no hardcoded platforms outside placeholders
+  const stripped = item.template.replace(/\{[^}]+\}/g, '');
+  assert.ok(!forbiddenHardcoded.test(stripped), `Không được viết cứng tên sàn ngoài chỗ trống: "${item.template}"`);
+ }
+
+ // (2) hours-labels: >= 8 nhãn giờ, 3 khung giờ trong ngày, tiếng Việt có dấu, qua copyGate
+ const labels = hoursData.labels ?? hoursData.rules ?? [];
+ assert.ok(Array.isArray(labels), 'hours-labels phải chứa mảng labels');
+ assert.ok(labels.length >= 8, `Cần >= 8 nhãn giờ, hiện có ${labels.length}`);
+
+ for (const entry of labels) {
+  const text = typeof entry === 'string' ? entry : entry.label ?? entry.template;
+  assert.ok(text && typeof text === 'string', 'Nhãn giờ phải là chuỗi hợp lệ');
+  assert.ok(copyGate(text), `Nhãn giờ "${text}" phải qua copyGate`);
+  assert.match(text, /[àáạảãâầấậẩẫăằắặẳẵèéẹẻẽêềếệểễìíịỉĩòóọỏõôồốộổỗơờớợởỡùúụủũưừứựửữỳýỵỷỹđ]/i, 'Nhãn giờ phải có tiếng Việt có dấu');
+  if (entry.example) {
+   assert.ok(copyGate(entry.example), `Ví dụ nhãn giờ "${entry.example}" phải qua copyGate`);
+  }
+ }
+
+ const periods = hoursData.timePeriods ?? hoursData.periods ?? [];
+ const periodCount = Array.isArray(periods) ? periods.length : Object.keys(periods).length;
+ assert.ok(periodCount >= 3, `Cần >= 3 khung giờ trong ngày, hiện có ${periodCount}`);
+
+ // (3) empty-error: >= 14 câu cho từng kệ trong SHELVES, không từ kỹ thuật, không hoa hồng, không emoji, không tạo gấp giả
+ const shelfKeys = Object.keys(SHELVES);
+ assert.equal(shelfKeys.length, 14, 'Cần đủ 14 kệ trong SHELVES');
+
+ const shelvesData = emptyData.shelves ?? emptyData;
+ let stateCount = 0;
+ for (const shelfId of shelfKeys) {
+  const shelf = shelvesData[shelfId];
+  assert.ok(shelf, `Thiếu cấu hình cho kệ "${shelfId}"`);
+  assert.ok(shelf.empty && typeof shelf.empty === 'string', `Kệ "${shelfId}" thiếu câu empty`);
+  assert.ok(shelf.error && typeof shelf.error === 'string', `Kệ "${shelfId}" thiếu câu error`);
+  assert.ok(shelf.skeleton && typeof shelf.skeleton === 'string', `Kệ "${shelfId}" thiếu câu skeleton`);
+
+  assert.ok(copyGate(shelf.empty), `Câu empty của kệ ${shelfId} phải qua copyGate: "${shelf.empty}"`);
+  assert.ok(copyGate(shelf.error), `Câu error của kệ ${shelfId} phải qua copyGate: "${shelf.error}"`);
+  assert.ok(copyGate(shelf.skeleton), `Câu skeleton của kệ ${shelfId} phải qua copyGate: "${shelf.skeleton}"`);
+
+  for (const text of [shelf.empty, shelf.error, shelf.skeleton]) {
+   stateCount++;
+   assert.match(text, /[àáạảãâầấậẩẫăằắặẳẵèéẹẻẽêềếệểễìíịỉĩòóọỏõôồốộổỗơờớợởỡùúụủũưừứựửữỳýỵỷỹđ]/i, 'Phải có tiếng Việt có dấu');
+   assert.ok(!forbiddenHardcoded.test(text), `Không viết cứng tên sàn cụ thể trong câu kệ ${shelfId}: "${text}"`);
+   assert.ok(!/[^\x00-\x7F\p{L}\p{N}\p{P}\p{Z}]/u.test(text), `Không chứa emoji: "${text}"`);
+  }
+ }
+ assert.ok(stateCount >= 14, `Cần >= 14 câu trạng thái, hiện có ${stateCount}`);
+});
