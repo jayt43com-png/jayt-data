@@ -4,13 +4,13 @@
   "shelves": {
     "deals": {
       "name": "Deal đáng tiền",
-      "empty": "Các deal hôm nay đã kết thúc phiên. Mời bạn quay lại ở đợt cập nhật tiếp theo.",
-      "error": "Kết nối dữ liệu deal bị gián đoạn. Xin vui lòng thử lại sau ít phút.",
+      "empty": "Các deal hôm nay đã kết thúc phiên. Mời bạn quay lại ở đợt tiếp theo.",
+      "error": "Kết nối tới mục deal bị gián đoạn. Xin vui lòng thử lại sau ít phút.",
       "skeleton": "Tải danh sách deal đã đối soát giá..."
     },
     "vouchers-shopee": {
       "name": "Voucher Shopee",
-      "empty": "Phiên mã sàn này đã hoàn tất. Hệ thống sẽ cập nhật khi có lượt phát hành mới.",
+      "empty": "Phiên mã sàn này đã hoàn tất. Mời bạn quay lại ở lượt phát hành tiếp theo.",
       "error": "Kết nối tới luồng mã sàn bị gián đoạn. Mời bạn tải lại trang sau ít phút.",
       "skeleton": "Tải thông tin mã ưu đãi và điều kiện sử dụng..."
     },
@@ -18,13 +18,13 @@
       "name": "Voucher TikTok Shop",
       "empty": "Mã ưu đãi của kênh này vừa kết thúc lượt phát. Vui lòng trở lại trong phiên tới.",
       "error": "Kênh mã ưu đãi tạm thời gián đoạn. Mời bạn thử lại sau giây lát.",
-      "skeleton": "Tải dữ liệu mã ưu đãi cho kênh mua sắm..."
+      "skeleton": "Tải mã ưu đãi cho kênh mua sắm..."
     },
     "vouchers-lazada": {
       "name": "Voucher Lazada",
       "empty": "Lượt mã ưu đãi vừa hết hạn dùng. Danh sách mới sẽ hiển thị ở phiên kế tiếp.",
       "error": "Kết nối thông tin mã bị chậm. Bạn vui lòng làm mới trang sau giây lát.",
-      "skeleton": "Cập nhật danh sách mã cùng mức giảm tương ứng..."
+      "skeleton": "Tải danh sách mã cùng mức giảm tương ứng..."
     },
     "vouchers-tiki": {
       "name": "Voucher Tiki",
@@ -36,7 +36,7 @@
       "name": "Voucher CellphoneS",
       "empty": "Ưu đãi thiết bị công nghệ vừa kết thúc phiên. Đợt mới sẽ xuất hiện trong ngày.",
       "error": "Mục ưu đãi công nghệ tạm thời gián đoạn. Xin bạn vui lòng quay lại sau.",
-      "skeleton": "Cập nhật ưu đãi thiết bị công nghệ chính hãng..."
+      "skeleton": "Tải ưu đãi thiết bị công nghệ chính hãng..."
     },
     "danang-places": {
       "name": "Địa điểm Đà Nẵng",
@@ -46,9 +46,9 @@
     },
     "danang-cinemas": {
       "name": "Phim và rạp",
-      "empty": "Các suất chiếu trong ngày đã hoàn tất. Lịch chiếu mới sẽ cập nhật vào sáng mai.",
+      "empty": "Các suất chiếu trong ngày đã hoàn tất. Mời bạn xem lịch chiếu ở lần ghé sau.",
       "error": "Lịch chiếu phim tạm thời gián đoạn kết nối. Xin bạn vui lòng tải lại.",
-      "skeleton": "Cập nhật lịch chiếu phim và khung giờ tại các rạp..."
+      "skeleton": "Tải lịch chiếu phim và giờ chiếu tại các rạp..."
     },
     "danang-events": {
       "name": "Sự kiện",
@@ -60,7 +60,7 @@
       "name": "Cà phê",
       "empty": "Các quán cà phê danh sách này hiện đã tới giờ nghỉ. Hẹn gặp bạn ngày mai.",
       "error": "Thông tin quán cà phê tạm thời gián đoạn. Mời bạn kiểm tra lại sau.",
-      "skeleton": "Tải danh sách quán cà phê cùng khung giờ mở cửa..."
+      "skeleton": "Tải danh sách quán cà phê cùng giờ mở cửa..."
     },
     "books": {
       "name": "Sách",
@@ -70,7 +70,7 @@
     },
     "countdown11": {
       "name": "Lịch 11.11",
-      "empty": "Lịch hội săn khuyến mại hiện đã qua khung giờ chính. Chờ đón phiên tiếp theo.",
+      "empty": "Lịch hội săn khuyến mại hiện đã qua giờ chính. Chờ đón phiên tiếp theo.",
       "error": "Dòng thời gian sự kiện tạm gián đoạn. Vui lòng tải lại trong giây lát.",
       "skeleton": "Tải mốc thời gian và sự kiện đáng chú ý..."
     },
@@ -83,7 +83,7 @@
     "my-cabinet": {
       "name": "Tủ của tôi",
       "empty": "Tủ đồ của bạn hiện còn trống. Hãy bấm lưu các mục ưa thích để xem lại tại đây.",
-      "error": "Dữ liệu tủ đồ cá nhân tạm gián đoạn. Mời bạn làm mới lại mục này.",
+      "error": "Tủ đồ cá nhân tạm gián đoạn. Mời bạn làm mới lại mục này.",
       "skeleton": "Tải danh sách các mục bạn đã lưu trong tủ đồ..."
     }
   }
