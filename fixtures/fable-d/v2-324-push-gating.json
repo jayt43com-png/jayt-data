@@ -1,0 +1,73 @@
+{
+  "fixtureOnly": true,
+  "fixtureNote": "Mẫu kiểm thử hợp đồng V2-324: Nền nhắc chạm đáy và đẩy thông báo (push gating)",
+  "taskId": "V2-324",
+  "full_data": {
+    "fixtureOnly": true,
+    "user_id": "user-dn-101",
+    "item_id": "shopee:tai-nghe-baseus",
+    "event": "PRICE_MIN_30D",
+    "current_price": 179000,
+    "price_min_30d": 185000,
+    "today_item_pushes_count": 0,
+    "today_user_pushes_count": 1,
+    "vapid_configured": true,
+    "push_notification": {
+      "status": "SENT",
+      "title": "Món đã lưu chạm đáy 30 ngày",
+      "body": "Tai nghe Baseus vừa giảm về 179.000đ (thấp nhất trong 30 ngày qua).",
+      "sent_at": "2026-11-10T03:00:00Z",
+      "source": "fixture",
+      "observed_at": "2026-11-10T03:00:00Z"
+    },
+    "source": "fixture",
+    "observed_at": "2026-11-10T03:00:00Z"
+  },
+  "missing_data": {
+    "fixtureOnly": true,
+    "user_id": "user-dn-101",
+    "item_id": "shopee:tai-nghe-baseus",
+    "event": "PRICE_MIN_30D",
+    "today_item_pushes_count": 1,
+    "today_user_pushes_count": 2,
+    "gating_verdict": "SUPPRESSED_ITEM_DAILY_LIMIT",
+    "reason": "Món này đã gửi 1 tin thông báo hôm nay; chặn không gửi tin thứ hai cho cùng một món trong ngày (push_notification vắng mặt)",
+    "source": "fixture",
+    "observed_at": "2026-11-10T03:00:00Z"
+  },
+  "missing_data_user_limit": {
+    "fixtureOnly": true,
+    "user_id": "user-dn-202",
+    "item_id": "tiki:sach-kinh-te",
+    "event": "BEST_COUPON_AVAILABLE",
+    "today_item_pushes_count": 0,
+    "today_user_pushes_count": 3,
+    "gating_verdict": "SUPPRESSED_USER_DAILY_LIMIT",
+    "reason": "Người dùng đã nhận đủ 3 tin trong ngày hôm nay; chặn tin thứ tư (push_notification vắng mặt)",
+    "source": "fixture",
+    "observed_at": "2026-11-10T03:00:00Z"
+  },
+  "missing_data_not_reached": {
+    "fixtureOnly": true,
+    "user_id": "user-dn-303",
+    "item_id": "lazada:chuot-logitech",
+    "current_price": 250000,
+    "price_min_30d": 230000,
+    "has_coupon": false,
+    "gating_verdict": "NOT_TRIGGERED",
+    "reason": "Chưa chạm đáy 30 ngày và không có mã giảm giá mới; push_notification vắng mặt",
+    "source": "fixture",
+    "observed_at": "2026-11-10T03:00:00Z"
+  },
+  "missing_data_missing_channel": {
+    "fixtureOnly": true,
+    "user_id": "user-dn-404",
+    "vapid_configured": false,
+    "gating_verdict": "SILENT_NO_CHANNEL",
+    "reason": "Thiếu cấu hình VAPID; hệ thống tự im lặng, push_notification vắng mặt",
+    "source": "fixture",
+    "observed_at": "2026-11-10T03:00:00Z"
+  },
+  "source": "fixture",
+  "observed_at": "2026-11-10T03:00:00Z"
+}
