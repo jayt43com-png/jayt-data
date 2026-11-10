@@ -4,8 +4,10 @@ name: JayT dashboard publish
 # daily-report artifacts and publishes it to Cloudflare Pages project jayt-ops.
 # jayt-ops must sit behind Cloudflare Access (owner email only); see state/V2-273.report.md.
 on:
+  schedule:
+    - cron: '37 */6 * * *'
   workflow_run:
-    workflows: ['JayT feed jobs', 'JayT daily report', 'JayT anonymous traffic', 'JayT Pages rollback']
+    workflows: ['JayT feed jobs', 'JayT daily report', 'JayT anonymous traffic', 'JayT Pages rollback', 'JayT deploy workers']
     types: [completed]
   workflow_dispatch:
     inputs:
@@ -33,6 +35,8 @@ jobs:
     env:
       FIXTURES: ${{ github.event_name == 'workflow_dispatch' && inputs.fixtures && 'true' || 'false' }}
       GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+      CLOUDFLARE_API_TOKEN: ${{ secrets.CLOUDFLARE_API_TOKEN }}
+      CLOUDFLARE_ACCOUNT_ID: ${{ secrets.CLOUDFLARE_ACCOUNT_ID }}
     steps:
       - uses: actions/checkout@v4
         with:
@@ -41,6 +45,9 @@ jobs:
       - uses: actions/setup-node@v4
         with:
           node-version: '24'
+      - name: Required Cloudflare variables present (names only)
+        if: env.FIXTURES != 'true'
+        run: node scripts/check-env-manifest.mjs dashboard-publish
       - name: Dashboard tests
         run: node --test tests/ops-dashboard.test.mjs
       - name: Build from fixtures
@@ -68,8 +75,10 @@ jobs:
           CLOUDFLARE_API_TOKEN: ${{ secrets.CLOUDFLARE_API_TOKEN }}
           CLOUDFLARE_ACCOUNT_ID: ${{ secrets.CLOUDFLARE_ACCOUNT_ID }}
         run: |
-          npx --yes wrangler@${WRANGLER_VERSION} pages project create jayt-ops --production-branch main || echo "project exists"
-          npx --yes wrangler@${WRANGLER_VERSION} pages deploy state/ops/site --project-name jayt-ops --branch main --commit-dirty=true
+          if ! npx --yes wrangler@${WRANGLER_VERSION} pages deploy state/ops/site --project-name jayt-ops --branch main --commit-dirty=true; then
+            echo "::error::Cloudflare Pages deploy failed. For authentication code 9106, replace secret CLOUDFLARE_API_TOKEN and verify it grants Cloudflare Pages Edit on CLOUDFLARE_ACCOUNT_ID."
+            exit 1
+          fi
       - uses: actions/upload-artifact@v4
         if: always()
         with:
