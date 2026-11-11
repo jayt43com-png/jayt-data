@@ -1,9 +1,160 @@
 {
  "schema": "jayt-brand-safety-v1",
- "checkedAt": "2026-11-07T10:00:00.000Z",
+ "checkedAt": "2026-11-11T08:53:45.299Z",
  "scope": "LOCAL_RULES_AND_SOURCE_EVIDENCE",
- "checked": 5,
- "blocked": 0,
+ "checked": 1000,
+ "blocked": 25,
  "cleaned": 0,
- "events": []
+ "events": [
+  {
+   "id": "62_253150",
+   "platform": "tiki.vn",
+   "reason": "BRAND_PRICE_REFERENCE_REQUIRED",
+   "fields": []
+  },
+  {
+   "id": "62_717026",
+   "platform": "tiki.vn",
+   "reason": "RESTRICTED_PRODUCT",
+   "fields": []
+  },
+  {
+   "id": "62_878774",
+   "platform": "tiki.vn",
+   "reason": "RESTRICTED_PRODUCT",
+   "fields": []
+  },
+  {
+   "id": "62_978836",
+   "platform": "tiki.vn",
+   "reason": "COUNTERFEIT_SIGNAL",
+   "fields": []
+  },
+  {
+   "id": "62_2784287",
+   "platform": "tiki.vn",
+   "reason": "RESTRICTED_PRODUCT",
+   "fields": []
+  },
+  {
+   "id": "62_2784295",
+   "platform": "tiki.vn",
+   "reason": "RESTRICTED_PRODUCT",
+   "fields": []
+  },
+  {
+   "id": "62_2778163",
+   "platform": "tiki.vn",
+   "reason": "RESTRICTED_PRODUCT",
+   "fields": []
+  },
+  {
+   "id": "62_4430383",
+   "platform": "tiki.vn",
+   "reason": "COUNTERFEIT_SIGNAL",
+   "fields": []
+  },
+  {
+   "id": "62_5001935",
+   "platform": "tiki.vn",
+   "reason": "BRAND_PRICE_REFERENCE_REQUIRED",
+   "fields": []
+  },
+  {
+   "id": "62_6090157",
+   "platform": "tiki.vn",
+   "reason": "RESTRICTED_PRODUCT",
+   "fields": []
+  },
+  {
+   "id": "62_5866063",
+   "platform": "tiki.vn",
+   "reason": "COUNTERFEIT_SIGNAL",
+   "fields": []
+  },
+  {
+   "id": "62_7270325",
+   "platform": "tiki.vn",
+   "reason": "RESTRICTED_PRODUCT",
+   "fields": []
+  },
+  {
+   "id": "62_7270399",
+   "platform": "tiki.vn",
+   "reason": "RESTRICTED_PRODUCT",
+   "fields": []
+  },
+  {
+   "id": "62_8133642",
+   "platform": "tiki.vn",
+   "reason": "COUNTERFEIT_SIGNAL",
+   "fields": []
+  },
+  {
+   "id": "62_8855465",
+   "platform": "tiki.vn",
+   "reason": "RESTRICTED_PRODUCT",
+   "fields": []
+  },
+  {
+   "id": "62_8725227",
+   "platform": "tiki.vn",
+   "reason": "COUNTERFEIT_SIGNAL",
+   "fields": []
+  },
+  {
+   "id": "62_9882612",
+   "platform": "tiki.vn",
+   "reason": "COUNTERFEIT_SIGNAL",
+   "fields": []
+  },
+  {
+   "id": "62_10054359",
+   "platform": "tiki.vn",
+   "reason": "COUNTERFEIT_SIGNAL",
+   "fields": []
+  },
+  {
+   "id": "62_10244421",
+   "platform": "tiki.vn",
+   "reason": "RESTRICTED_PRODUCT",
+   "fields": []
+  },
+  {
+   "id": "62_10689081",
+   "platform": "tiki.vn",
+   "reason": "COUNTERFEIT_SIGNAL",
+   "fields": []
+  },
+  {
+   "id": "62_11371242",
+   "platform": "tiki.vn",
+   "reason": "COUNTERFEIT_SIGNAL",
+   "fields": []
+  },
+  {
+   "id": "62_11248531",
+   "platform": "tiki.vn",
+   "reason": "COUNTERFEIT_SIGNAL",
+   "fields": []
+  },
+  {
+   "id": "62_11755943",
+   "platform": "tiki.vn",
+   "reason": "COUNTERFEIT_SIGNAL",
+   "fields": []
+  },
+  {
+   "id": "62_11755946",
+   "platform": "tiki.vn",
+   "reason": "COUNTERFEIT_SIGNAL",
+   "fields": []
+  },
+  {
+   "id": "62_12121638",
+   "platform": "tiki.vn",
+   "reason": "COUNTERFEIT_SIGNAL",
+   "fields": []
+  }
+ ]
 }
