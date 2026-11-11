@@ -824,3 +824,17 @@ test('V2-354: Book lines group by book.tags, start with "Đọc khi bạn…", d
  const unapproved = {approved: false, text: matched.template};
  assert.equal(unapproved.approved === true, false);
 });
+
+test('V2-354 wired: build-snapshot copy carries 6 rhythm slots and book lines, every line gated, fields declared, and the snapshot stays schema-valid', async () => {
+ const copy = build(await fixture()).copy;
+ assert.deepEqual(Object.keys(copy.rhythm).sort(), ['chieu', 'cuoi_tuan', 'khuya', 'sang', 'toi', 'trua']);
+ for (const lines of Object.values(copy.rhythm)) assert.ok(lines.length >= 4);
+ assert.ok(Object.values(copy.bookLines).flat().length >= 15);
+ for (const line of [...Object.values(copy.rhythm), ...Object.values(copy.bookLines)].flat()) {
+  assert.ok(copyGate(line.text) && viGate(line.text) && line.text.trim().split(/\s+/u).length <= 14, line.text);
+  const slots = [...line.text.matchAll(/\{(\w+)\}/g)].map(match => match[1]);
+  assert.ok(slots.every(slot => line.fields.includes(slot)), line.text);
+  assert.doesNotMatch(line.text, /\d/u, 'no number written into a template: ' + line.text);
+ }
+ assert.ok(schema.$defs.copy.properties.rhythm && schema.$defs.copy.properties.bookLines && schema.$defs.copyLine);
+});

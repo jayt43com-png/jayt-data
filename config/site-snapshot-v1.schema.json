@@ -182,6 +182,7 @@
     "tips": {"type": "array", "description": "Source-backed tips emitted only when all required fields and bank triggers pass the copy gate.", "items": {"$ref": "#/$defs/copyEntry"}},
     "blockLeads": {"type": "object"},
     "meta": {"type": "object", "additionalProperties": false, "properties": {"checked_label": {"$ref": "#/$defs/text"}}},
+    "rhythm": {"type": "object", "additionalProperties": {"type": "array", "items": {"$ref": "#/$defs/copyLine"}}},     "bookLines": {"type": "object", "additionalProperties": {"type": "array", "items": {"$ref": "#/$defs/copyLine"}}},
     "hero": {"$ref": "#/$defs/text"},
     "leads": {"type": "object", "additionalProperties": {"$ref": "#/$defs/text"}},
     "cards": {"type": "object", "additionalProperties": {"$ref": "#/$defs/copyCard"}},
@@ -198,6 +199,7 @@
   "copyState": {"type": "object", "additionalProperties": false, "required": ["empty", "error"], "properties": {
    "empty": {"$ref": "#/$defs/text"}, "error": {"$ref": "#/$defs/text"}
   }},
+  "copyLine": {"type": "object", "additionalProperties": false, "required": ["id", "text", "fields"], "properties": {"id": {"type": "string"}, "text": {"$ref": "#/$defs/text"}, "fields": {"type": "array", "items": {"type": "string"}}}},
   "copyButtons": {"type": "object", "additionalProperties": false, "required": ["open", "save", "copy", "retry", "conditions"], "properties": {
    "open": {"$ref": "#/$defs/text"}, "save": {"$ref": "#/$defs/text"}, "copy": {"$ref": "#/$defs/text"},
    "retry": {"$ref": "#/$defs/text"}, "conditions": {"$ref": "#/$defs/text"}
@@ -278,6 +280,7 @@
     "price_min_30d": {"type": "integer", "minimum": 1},
     "sparkline": {"$ref": "#/$defs/productDetail/properties/price_series"},
     "expiresInHours": {"type": "integer", "minimum": 1, "maximum": 24},
+    "saving_vnd": {"type": "integer", "minimum": 1},
     "price_by_platform": {"type": "array", "minItems": 2, "maxItems": 5, "items": {
      "type": "object", "additionalProperties": false, "required": ["platform", "price_vnd", "source"],
      "properties": {"platform": {"enum": ["shopee", "tiktokshop", "lazada", "tiki", "cellphones"]},
