@@ -3,10 +3,13 @@ export const now = Date.parse('2026-11-11T05:00:00.000Z');
 const hours = n => new Date(now + n * 3600000).toISOString();
 const source = {label: 'fixture', checkedAt: hours(-1)};
 const media = (ratio, width, height) => ({src: '/img/fixture.webp', width, height, ratio, fallback: {active: false}});
+// no-source-ok: synthetic prices for offline pickVisual contract tests, never published.
 const base = {fixtureOnly: true, source, priceVnd: 200000, evidence_level: 'original', price_original: 250000, media: media('1:1', 480, 480)};
+// no-source-ok: synthetic cross-platform prices for offline contract tests, never published.
 const rows = [['shopee', 200000], ['lazada', 210000]].map(([platform, price_vnd]) => ({platform, price_vnd, source}));
 export const dailyMaxSavingsVnd = 50000;
 // expected: pickVisual result for each case (null = text/list fallback)
+// no-source-ok: synthetic card cases with made-up prices for offline contract tests, never published.
 export const cases = [
  {name: 'hero: saving lớn nhất ngày + ảnh ≥ 960', item: {...base, media: media('1:1', 1080, 1080)}, expected: 'hero'},
  {name: 'card-proof: ≥ 2 sàn', item: {...base, priceVnd: 220000, price_by_platform: rows}, expected: 'card-proof'},
