@@ -35,6 +35,28 @@ async function project(raw, rows = [seed()], fail = false) {
  return {feed, stats, requests, snapshot, item: snapshot.shelves[0].items.find(item => item.id === 'tiki:' + rows[0]?.id)};
 }
 const metrics = [['rating_average', 'rating_avg', 4.59], ['review_count', 'rating_count', 39], ['quantity_sold', 'sold', 1098]];
+test('Tiki missing API metrics clear existing feed values and evidence', async () => {
+ for (const missing of [...metrics.map(metric => [metric]), metrics]) {
+  const existing = (await project(fixture.product)).feed.records[0];
+  const raw = {...fixture.product};
+  for (const [apiKey] of missing) delete raw[apiKey];
+  const {feed, item, snapshot} = await project(raw, [existing]);
+  assert.ok(item);
+  for (const [, key] of missing) {
+   assert.equal(Object.hasOwn(item, key), false);
+   const aliases = key === 'rating_avg' ? ['rating_avg', 'rating'] : key === 'rating_count' ? ['review_count', 'reviewCount', 'rating_count'] : ['sold'];
+   for (const alias of aliases) {
+    assert.equal(Object.hasOwn(feed.records[0], alias), false);
+    assert.equal(Object.hasOwn(feed.records[0].marketplaceEvidence, alias), false);
+    for (const prefix of ['', 'marketplaceEvidence.']) assert.equal(Object.hasOwn(feed.records[0].fieldEvidence, prefix + alias), false);
+   }
+  }
+  for (const metric of metrics.filter(metric => !missing.includes(metric))) assert.equal(item[metric[1]], metric[2]);
+  assert.equal(validateSnapshot(snapshot, schema, {now, links: input.links, allowFixtures: true}).status, 'PASS');
+  const selection = selectDeals({...input.catalog, records: feed.records}, {now, allowFixtures: true});
+  assert.ok(selection.ranking.length > 0); assert.equal(selection.honestyGate.status, 'PASS');
+ }
+});
 for (const [apiKey, key, value] of metrics) {
  test(`Tiki ${key}: đủ trường API -> snapshot giữ đúng số và nguồn`, async () => {
   const result = await project(fixture.product);
