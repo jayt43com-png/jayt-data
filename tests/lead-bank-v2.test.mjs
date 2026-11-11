@@ -89,6 +89,15 @@ test('độ dài: đúng mười bốn từ -> nhận; thêm một từ -> loạ
   assert.equal(render({...entry, text: entry.text + ' nữa'}, {count: '8'}), null);
 });
 
+test('câu mở: mọi mẫu thật và câu đã thay biến không bắt đầu bằng Ghé, Cân nhắc, Dành chút', () => {
+  for (const entry of bank.entries) {
+    assert.doesNotMatch(entry.text, /^(?:Ghé|Cân nhắc|Dành chút)/iu, entry.id);
+    const output = render(entry, fixture.values);
+    assert.notEqual(output, null, entry.id);
+    assert.doesNotMatch(output, /^(?:Ghé|Cân nhắc|Dành chút)/iu, entry.id);
+  }
+});
+
 test('câu mở: Ghé, Cân nhắc, Dành chút -> đều bị bắt', () => {
   for (const opening of ['Ghé', 'Cân nhắc', 'Dành chút'])
     assert.ok(mutate(candidate => { candidate.entries[0].text = opening + ' ' + candidate.entries[0].text; })
