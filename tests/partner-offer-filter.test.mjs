@@ -2,6 +2,7 @@ import assert from 'node:assert/strict';
 import {test} from 'node:test';
 import {readFile, mkdtemp, rm} from 'node:fs/promises';
 import {filterPartnerOffers, partnerOfferIdentity} from '../lib/partner-offer-filter.mjs';
+import {semanticDuplicate} from '../lib/catalog-hygiene-and-diversity.mjs';
 import {brandLogoManifest, BRANDS_24} from '../scripts/brand-logos-24.mjs';
 import {buildSnapshot, snapshotInputs} from '../scripts/build-snapshot.mjs';
 import {partnerMarketplaceSample, now} from '../fixtures/partner-marketplace.sample.mjs';

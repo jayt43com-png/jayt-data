@@ -8,6 +8,7 @@ import {selectDeals, selectorInput} from './deal-selector.mjs';
 import {guardRecord, guardVenueFact} from '../lib/truth-and-affiliate-guard.mjs';
 import {projectDanangVenues} from '../lib/danang-venues.mjs';
 import {refreshDanangFeed} from './danang-live-job.mjs';
+import {collectDanangCards} from '../lib/danang-card-inventory.mjs';
 import {platformKey} from '../lib/fair-ranking.mjs';
 import {collectMultiCoupons, COUPON_JOBS} from './coupon-multi-job.mjs';
 import {sourceTime} from '../lib/data-window.mjs';
@@ -23,11 +24,12 @@ import {deriveSnapshotFields, generateCopy, prepareCopyVariants} from './copy-en
 import {currentPlatformLeads} from '../lib/platform-lead-by-category.mjs';
 import {decide} from '../lib/decide.mjs';
 import {readFeedPriceHistory} from '../lib/feed-price-history.mjs';
-import {AUTO_OWNER} from '../lib/image-auto-gate.mjs';
+import {AUTO_OWNER, gateAutoImages} from '../lib/image-auto-gate.mjs';
 import {gateHarvestImages} from './image-auto-harvester.mjs';
 import {validateRegistryEntry, creditsFor} from '../lib/image-registry.mjs';
-import {optimizeCoupons, publicBasketTable} from '../lib/coupon-basket-optimizer.mjs';
+import {optimizeCoupons, publicBasketTable, couponScopeKey} from '../lib/coupon-basket-optimizer.mjs';
 import {writeOptimizedCoupons} from './coupon-basket-optimizer.mjs';
+import {calculateBasketOffers} from '../lib/basket-filler-and-groupbuy.mjs';
 import {generateAssistant} from '../lib/assistant-and-combo-generator.mjs';
 import {resolverCouponAction} from '../lib/link-resolver.mjs';
 import {runPartnerOffersJob} from './partner-offers-job.mjs';
@@ -246,6 +248,10 @@ export function buildSnapshot(input = {}, {now = Date.now(), allowFixtures = fal
  for (const row of partnerOffers.records) add(row.shelf, row, {trusted: true, reason: row.terms ?? row.description,
   price: row.price_vnd ?? row.salePrice, expiresAt: row.expires_at ?? row.expiresAt ?? row.conservative_time_window?.stop_display_at});
  const entertainment = input.entertainment ?? {};
+ for (const [key, kind, id] of [['danangCoffeeCandidates', 'cafe', 'danang-coffee'], ['danangEventCandidates', 'event', 'danang-events']]) {
+  for (const row of collectDanangCards(input[key], {kind, now, fixtureOnly: fixtureOnly && allowFixtures}).records)
+   add(id, row, {trusted: true, price: row.price_vnd});
+ }
  if (input.danang?.schema === 'jayt-danang-live-feed-v1' && input.danang.honestyGate === 'PASS') {
   const live = refreshDanangFeed(input.danang, {now});
   for (const place of live.places) {
@@ -359,6 +365,18 @@ export function buildSnapshot(input = {}, {now = Date.now(), allowFixtures = fal
  if (community) snapshot.community = community;
  snapshot.assistantCombos = generateAssistant({...input, links, coupons: rows(feeds.coupons),
   products: input.catalog ? selectorInput(input.catalog).records.filter(row => shelf('deals').items.some(item => item.id === platformKey(row) + ':' + row.id)) : []}, {now, fixtureOnly});
+ const recheckIds = new Set(optimized.recheckQueue.map(c => JSON.stringify([c.platform, c.id, c.code])));
+ const recheckScopes = new Set(optimized.recheckQueue.map(couponScopeKey).filter(Boolean));
+ const basketCouponAllowed = c => !recheckIds.has(JSON.stringify([c.platform, c.id, c.code])) && !recheckScopes.has(couponScopeKey(c));
+ const basketCatalog = input.catalog ? selectorInput(input.catalog) : {records: [], coupons: []};
+ snapshot.basketFiller = {}; snapshot.groupBuyOffer = {};
+ for (const record of basketCatalog.records) {
+  const offers = calculateBasketOffers({...record, suggestedCoupons: (record.suggestedCoupons ?? []).filter(basketCouponAllowed)}, {now, records: basketCatalog.records,
+   coupons: [...basketCatalog.coupons, ...rows(feeds.coupons)].filter(basketCouponAllowed), links,
+   goRoutes: basketCatalog.goRoutes});
+  const id = platformKey(record) + ':' + record.id;
+  snapshot.basketFiller[id] = offers.basketFiller; snapshot.groupBuyOffer[id] = offers.groupBuyOffer;
+ }
  snapshot.bestCouponByBasket = publicBasketTable(optimized, shelves);
  for (const row of optimized.coupons) {
   const item = shelf('vouchers-' + row.platform)?.items.find(item => item.id === row.platform + ':' + row.id);
@@ -389,6 +407,8 @@ export async function snapshotInputs({root = '.', feeds, now = Date.now(), toler
  paths.couponRechecks = 'state/out/coupons-optimized.json';
  paths.resolverConfig = 'state/inbox/link-resolver.json';
  paths.danang = 'state/out/danang-live-feed.json';
+ paths.danangCoffeeCandidates = 'docs-argon/danang_40_quan_ca_phe.json';
+ paths.danangEventCandidates = 'docs-argon/danang_su_kien_tuan.json';
  paths.assistantLocations = 'state/inbox/assistant-locations.json';
  paths.imageHarvest = 'state/inbox/image-auto-harvester.json';
  paths.imageRegistry = 'IMAGE_REGISTRY.json';
@@ -462,6 +482,10 @@ export async function runBuildSnapshot({input, inputFile, outputFile = 'src/site
  }
  for (const combo of snapshot.assistantCombos.tonight) used.add(combo.goPath);
  for (const entry of [...snapshot.copy.tips, ...Object.values(snapshot.copy.blockLeads)]) for (const source of entry.sources) used.add(source.goPath);
+ for (const offer of [...Object.values(snapshot.basketFiller), ...Object.values(snapshot.groupBuyOffer)]) {
+  for (const candidate of offer?.fillerCandidates ?? (offer ? [offer] : []))
+   for (const source of candidate.copy.sources) used.add(source.goPath);
+ }
  const links = snapshotRegistry(input.links ?? []).filter(link => used.has(link.goPath));
  if (publish && (allowFixtures || snapshot.fixtureOnly)) throw Error('SNAPSHOT_FIXTURE_FORBIDDEN');
  for (const [file, data] of [[routesFile, links], [outputFile, snapshot]]) {

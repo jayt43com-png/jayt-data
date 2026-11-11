@@ -17,7 +17,9 @@ import {collectVenueSources} from './venue-source-job.mjs';
 import {TRANSACTIONS_JOB, runTransactionsJob, transactionDay} from './at-transactions-job.mjs';
 import {snapshotInputs, runBuildSnapshot} from './build-snapshot.mjs';
 
-export const JOBS = [...PARTNERS.map(p => 'partner-offers-' + p.key), 'books-tiki'];
+// Keep the offline runner's default jobs stable as the partner registry grows.
+export const JOBS = ['highlands', 'thecoffeehouse', 'phela', 'kimdong', 'samsungstudent', 'vexere'].map(key => 'partner-offers-' + key).concat('books-tiki');
+const PARTNER_JOBS = PARTNERS.map(p => 'partner-offers-' + p.key);
 const BUCKETS = {coffee_offers: 'Ưu đãi cà phê', cinema_dn: 'Phim', books: 'Sách', events_dn: 'Sự kiện'};
 const HOUR = 3600000;
 const need = (ok, reason) => { if (!ok) throw Error(reason); };
@@ -51,7 +53,7 @@ function merge(previous, incoming, now, expired) {
 
 // API snapshots are replayed locally; no HTTP transport, D1 client or publisher.
 export async function collectFeedJobs(input = {}, {jobs = [], previous = {}, now = Date.now(), evidence = []} = {}) {
- need(Number.isFinite(now) && Array.isArray(jobs) && jobs.every(job => [...JOBS, ...COUPON_JOBS, 'venue-source'].includes(job)), 'FEED_JOBS_ARGUMENT_INVALID');
+ need(Number.isFinite(now) && Array.isArray(jobs) && jobs.every(job => [...JOBS, ...PARTNER_JOBS, ...COUPON_JOBS, 'venue-source'].includes(job)), 'FEED_JOBS_ARGUMENT_INVALID');
  const enabled = new Set(jobs);
  const couponJobs = jobs.filter(job => COUPON_JOBS.includes(job));
  let coupons = null;
@@ -81,6 +83,7 @@ export async function collectFeedJobs(input = {}, {jobs = [], previous = {}, now
  const known = new Set(prior.map(row => row.bucket));
  for (const partner of PARTNERS) {
   const job = 'partner-offers-' + partner.key;
+  if (!JOBS.includes(job) && !enabled.has(job)) continue;
   const on = enabled.has(job), bundle = input.partnerOffers;
   const campaignTime = sourceTime(bundle?.campaigns?.observed_at);
   const campaigns = campaignTime <= now && now - campaignTime <= 72 * HOUR && Array.isArray(bundle?.campaigns?.data) ? bundle.campaigns.data.filter(c =>
