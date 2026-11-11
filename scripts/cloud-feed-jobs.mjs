@@ -345,7 +345,9 @@ export async function runLive({env = process.env, fetchImpl = globalThis.fetch, 
  const databaseId = config.match(/^database_id\s*=\s*"([a-f0-9-]{36})"/m)?.[1];
  const cloudEnv = {...env, CLOUDFLARE_DATABASE_ID: databaseId, CLOUDFLARE_API_TOKEN_V3: env.CLOUDFLARE_API_TOKEN};
  // Resolve the transport at call time so final D1 reads/writes share the run budget.
- const query = d1Client(cloudEnv, (...args) => fetchImpl(...args));
+ const rawFetch = fetchImpl;
+ // Local runs give the D1 reads/writes their own per-call timeout instead of the (possibly spent) feed-collection budget.
+ const query = d1Client(cloudEnv, (...args) => (local ? rawFetch : fetchImpl)(...args));
  await mkdir(root, {recursive: true});
  const storedGolden = await readShield(GOLDEN_FILE);
  const golden = validGolden(storedGolden) ? storedGolden : null;
@@ -353,9 +355,11 @@ export async function runLive({env = process.env, fetchImpl = globalThis.fetch, 
  const calendar = cachedInput?.saleCalendar ?? await optional('state/sale-calendar.verification.json');
  // Cold starts need full collectors; an explicit light run may recheck coupons only.
  const lightMode = Boolean(cachedInput?.catalog && (peakLight || selectorInput(cachedInput.catalog).records.length)) &&
-  peakLightEnabled(calendar, {explicit: peakLight});
+  peakLightEnabled(calendar, {explicit: peakLight}) &&
+  // One-off operator override for a single --local run (env of that process only); the peak default is unchanged.
+  !(local && env.JAYT_FORCE_FULL_RUN === '1' && !peakLight);
  const previousShield = await optional(join(root, 'status.json'));
- const transport = peakTransport(fetchImpl, {budgetMs: lightMode ? 44000 : local ? 25 * 60000 : 5 * 60000,
+ const transport = peakTransport(fetchImpl, {budgetMs: lightMode ? 44000 : local ? 40 * 60000 : 5 * 60000,
   timeoutMs: lightMode ? 4000 : 30000, cooldowns: await optional(join(root, 'partner-cooldowns.json')) ?? {}});
  fetchImpl = transport.fetch;
  const privateDir = await mkdtemp(resolve('.tmp-cloud-private-'));
