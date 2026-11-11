@@ -1,0 +1,20 @@
+{
+ "source": "fixture",
+ "observed_at": "2026-11-10T00:00:00Z",
+ "note": "Offline source excerpts, including documented product examples and the task model-list example; not live offers.",
+ "cases": [
+  {"title": "UGREEN Củ sạc nhanh 20W GaN Charger 1C1A Fast Charge 2 cổng Type C", "source_ref": "docs-argon/mau-Lazada.json:name"},
+  {"title": "Giá đỡ điện thoại để bàn gấp gọn chân xoay 360 độ bằng hợp kim nhôm", "source_ref": "test/fixtures/commerce-sample.json:catalog"},
+  {"title": "Essager PD30W USB-C charger", "source_ref": "test/fixtures/commerce-sample.json:catalog"},
+  {"title": "Tai nghe Bluetooth chụp tai Baseus Bowie H1i", "source_ref": "test/fixtures/commerce-sample.json"},
+  {"title": "Tai nghe Bluetooth True Wireless EarFun Air Pro 3", "source_ref": "test/fixtures/commerce-sample.json"},
+  {"title": "Tai nghe chụp tai Havit H100D", "source_ref": "test/fixtures/commerce-sample.json"},
+  {"title": "Ốp Lưng iPhone TPU Silicon Mềm 4 Góc Cao Cấp Chống Sốc, Bảo Vệ Camera", "source_ref": "docs-argon/mau-Shopee.json:name"},
+  {"title": "Sách Cánh Chim Kiêu Hãnh", "source_ref": "docs-argon/mau-Tiki.json:name"},
+  {"title": "[SÁCH TỒN KHO - RẺ NHƯ CHO]_The Big Four - 4 đại gia kiểm toán: Deloitte - PwC - EY - KPMG: Quá khứ kỳ lạ và tương lai hiểm trở của sự độc quyền kiểm toán toàn cầu", "source_ref": "docs-argon/mau-TikTok_Shop.json:name"},
+  {"title": "Củ sạc Anker 30W Nano 3 A2147", "source_ref": "docs-argon/DATA_A.md:110"},
+  {"title": "iPhone 16 Pro Max 256GB Chính hãng VN/A", "source_ref": "docs-argon/DATA_A.md:110"},
+  {"title": "UGREEN Củ sạc nhanh 20W GaN Charger 1C1A", "source_ref": "fixtures/at-datafeed-lazada.sample.json:data[0].name"},
+  {"title": "iPhone 18 Pro Max/17 Pro Max/16 Pro Max", "source_ref": "V2-353 task example"}
+ ]
+}
