@@ -1,7 +1,7 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import {readFile} from 'node:fs/promises';
-import {deriveSnapshotFields} from '../scripts/copy-engine.mjs';
+import {deriveFields, deriveSnapshotFields} from '../scripts/copy-engine.mjs';
 import {buildSnapshot} from '../scripts/build-snapshot.mjs';
 import {schemaErrors} from '../lib/site-snapshot.mjs';
 import {snapshotSample, now} from '../fixtures/site-snapshot.sample.mjs';
@@ -9,11 +9,37 @@ import schema from '../config/site-snapshot-v1.schema.json' with {type: 'json'};
 
 const seed = JSON.parse(await readFile(new URL('./fixtures/v2-344/derive.json', import.meta.url), 'utf8'));
 const fixture = () => structuredClone(seed);
-const output = ({snapshot, raw}) => deriveSnapshotFields(snapshot, {sources: new Map([['deals:shopee:fixture', raw]])});
+const output = ({snapshot, raw}) => deriveFields(snapshot, {sources: new Map([['deals:shopee:fixture', raw]])});
 const first = value => output(value).items.find(row => row.itemId === value.snapshot.shelves[0].items[0].id);
 const comparison = value => value.snapshot.productDetails[0].platform_prices[0];
 const clock = value => Date.parse(value.snapshot.generatedAt);
 const absent = (value, key) => assert.equal(Object.hasOwn(first(value), key), false);
+
+test('deriveFields: đủ bằng chứng -> sáu trường đúng số, không sinh câu hay sửa đầu vào', () => {
+ const value = fixture(), before = structuredClone(value), result = output(value);
+ assert.deepEqual(result.items[0], {shelfId: 'deals', itemId: 'shopee:fixture',
+  sources: [{shelfId: 'deals', itemId: 'shopee:fixture', ...value.snapshot.shelves[0].items[0].source},
+   {shelfId: 'deals', itemId: 'lazada:fixture', label: 'fixture', checkedAt: value.raw.observed_at,
+    goPath: '/go/snapshot-fixture-other'}],
+  saving: 60000, gap: 80000, diff: 30000, unit_price: 40000, minutes_left: 75});
+ assert.deepEqual(result.shelves[0].nearest_alternative, {shelfId: 'books', count: 1,
+  sources: [{shelfId: 'books', itemId: 'tiki:fixture', ...value.snapshot.shelves.at(-1).items[0].source}]});
+ assert.deepEqual(value, before);
+ assert.equal(deriveSnapshotFields, deriveFields);
+});
+
+test('deriveFields(snapshot): thiếu toán hạng gốc -> chỉ giữ số có bằng chứng trong snapshot', () => {
+ const value = fixture(), result = deriveFields(value.snapshot);
+ const item = result.items.find(row => row.itemId === 'shopee:fixture');
+ assert.equal(item.diff, 30000);
+ for (const key of ['saving', 'gap', 'unit_price', 'minutes_left']) assert.equal(Object.hasOwn(item, key), false);
+ assert.equal(result.shelves[0].nearest_alternative.shelfId, 'books');
+});
+
+test('nearest_alternative: chỉ còn chính kệ có món -> không tự trỏ lại chính nó', () => {
+ const value = fixture(); value.snapshot.shelves = [value.snapshot.shelves[0]];
+ assert.deepEqual(output(value).shelves, []);
+});
 
 for (const [field, expected, missing, boundary] of [
  ['saving', value => value.raw.listing_price_vnd - value.raw.price_vnd,
@@ -120,6 +146,79 @@ test('minutes_left: dưới một phút và hạn hiển thị -> dùng riêng h
  const value = fixture(); value.raw.expires_at = new Date(clock(value) + 30000).toISOString();
  assert.equal(first(value).minutes_left, Math.floor((Date.parse(value.raw.expires_at) - clock(value)) / 60000));
  delete value.raw.expires_at; absent(value, 'minutes_left');
+});
+
+test('deriveFields: nguồn gốc còn hạn -> giữ đúng các số dẫn xuất', () => {
+ const value = fixture();
+ value.raw.expires_at = new Date(clock(value) + 60000).toISOString();
+ const actual = first(value);
+ assert.equal(actual.saving, 60000);
+ assert.equal(actual.gap, 80000);
+ assert.equal(actual.diff, 30000);
+ assert.equal(actual.unit_price, 40000);
+ assert.equal(actual.minutes_left, 1);
+});
+
+test('deriveFields: hạn gốc lỗi, đã qua hoặc đúng lúc kiểm -> bỏ mọi số từ nguồn gốc', () => {
+ for (const expires_at of ['invalid', new Date(clock(seed) - 1).toISOString(), seed.snapshot.generatedAt]) {
+  const value = fixture(); value.raw.expires_at = expires_at;
+  const actual = first(value);
+  for (const field of ['saving', 'gap', 'diff', 'unit_price', 'minutes_left']) {
+   assert.equal(Object.hasOwn(actual, field), false, `${expires_at}: ${field}`);
+  }
+  assert.deepEqual(actual.sources, [{shelfId: 'deals', itemId: 'shopee:fixture', ...value.snapshot.shelves[0].items[0].source}]);
+ }
+});
+
+test('deriveFields: thiếu hạn thật -> giữ số có nguồn nhưng không đếm phút', () => {
+ const value = fixture(); delete value.raw.expires_at;
+ const actual = first(value);
+ assert.equal(actual.saving, 60000);
+ assert.equal(actual.gap, 80000);
+ assert.equal(actual.diff, 30000);
+ assert.equal(actual.unit_price, 40000);
+ assert.equal(Object.hasOwn(actual, 'minutes_left'), false);
+});
+
+test('deriveFields: nhiều nguồn gốc hết hạn -> không làm mất món và kệ còn hợp lệ', () => {
+ const value = fixture(), shelf = value.snapshot.shelves[0], sources = new Map();
+ for (let i = 0; i < 150; i++) {
+  const item = {...structuredClone(shelf.items[0]), id: `expired-${i}`};
+  shelf.items.push(item);
+  sources.set(`${shelf.id}:${item.id}`, {...value.raw, expires_at: value.snapshot.generatedAt});
+ }
+ sources.set('deals:shopee:fixture', value.raw);
+ const actual = deriveFields(value.snapshot, {sources});
+ assert.equal(actual.items.filter(row => Object.hasOwn(row, 'saving')).length, 1);
+ assert.equal(actual.items.find(row => row.itemId === 'shopee:fixture').saving, 60000);
+ assert.equal(actual.shelves.find(row => row.shelfId === 'deals').nearest_alternative.shelfId, 'books');
+});
+
+test('nearest_alternative: nhãn nguồn thiếu, rỗng hoặc sai kiểu -> bỏ kệ không có nguồn', () => {
+ for (const label of [undefined, null, '', ' \t', {}, 1]) {
+  const value = fixture(); value.snapshot.shelves.at(-1).items[0].source.label = label;
+  const actual = output(value);
+  assert.equal(actual.items.some(row => row.itemId === 'tiki:fixture'), false);
+  assert.equal(actual.shelves.some(row => row.shelfId === 'deals'), false);
+ }
+});
+
+test('nearest_alternative: nhãn tiếng Việt có dấu -> giữ nguồn và số món đúng', () => {
+ const value = fixture(), target = value.snapshot.shelves.at(-1);
+ target.items[0].source.label = 'Nguồn sách';
+ const actual = output(value).shelves.find(row => row.shelfId === 'deals').nearest_alternative;
+ assert.equal(actual.count, 1);
+ assert.equal(actual.sources[0].label, 'Nguồn sách');
+});
+
+test('nearest_alternative: nhiều kệ có nhãn trắng -> vẫn tới kệ có nguồn', () => {
+ const value = fixture();
+ value.snapshot.shelves.splice(1, 0, ...Array.from({length: 150}, (_, i) => ({id: `blank-${i}`,
+  items: [{...structuredClone(value.snapshot.shelves[0].items[0]), source: {label: ' ',
+   checkedAt: value.raw.observed_at, goPath: '/go/snapshot-fixture'}}]})));
+ const actual = output(value).shelves.find(row => row.shelfId === 'deals').nearest_alternative;
+ assert.equal(actual.shelfId, 'books');
+ assert.equal(actual.count, 1);
 });
 test('buildSnapshot: nối trước sinh câu và qua schema -> giữ trường dẫn xuất có nguồn', async () => {
  const input = await snapshotSample(), snapshot = buildSnapshot(input, {now, allowFixtures: true});

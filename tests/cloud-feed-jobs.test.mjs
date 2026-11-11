@@ -631,7 +631,6 @@ test('live feed uses optional Gemini and retains reproducible copy choices witho
 
 test('live wiring on simulated forbidden APIs runs all jobs, holds safely and never leaks the three secrets', async () => workspace(async root => {
  const fakeEnv = {['ACCESSTRADE_API_TOKEN']: 'offline-at-268', CLOUDFLARE_API_TOKEN: 'offline-cf-268', CLOUDFLARE_ACCOUNT_ID: 'a'.repeat(32)};
- const before = (await readdir('.')).filter(name => name.startsWith('.tmp-cloud-private-'));
  let selects = 0;
  const fetchImpl = async (url, request) => {
   if (new URL(url).hostname === 'api.cloudflare.com') {
@@ -658,14 +657,8 @@ test('live wiring on simulated forbidden APIs runs all jobs, holds safely and ne
  }
  assert.equal(selects, 4);
  assert.equal((await readdir(join(root, 'outbox'))).length, 6);
- // Other test files run in parallel in the same cwd and create their own transient private dirs: wait until the ones that were not there at the
- // start are gone (a dir left behind by THIS run would never disappear and still fails after the wait).
- let left = [];
- for (let attempt = 0; attempt < 40; attempt++) {
-  left = (await readdir('.')).filter(name => name.startsWith('.tmp-cloud-private-') && !before.includes(name));
-  if (!left.length) break;
-  await new Promise(done => setTimeout(done, 250));
- }
+ // Each run owns its private directories; parallel runs cannot affect cleanup.
+ const left = (await readdir(root)).filter(name => name.startsWith('.tmp-cloud-private-'));
  assert.deepEqual(left, []);
  for (const file of await readdir(join(root, 'results'))) {
   const text = await readFile(join(root, 'results', file), 'utf8');

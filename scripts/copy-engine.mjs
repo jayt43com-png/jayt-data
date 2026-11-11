@@ -1,7 +1,7 @@
 import {readFile, writeFile} from 'node:fs/promises';
 import {pathToFileURL} from 'node:url';
 import {templateBank, renderCopy, COPY_BANK_STATS} from '../lib/copy-bank.mjs';
-import {copyGate, lengthGate, viGate, toneGate, honestyGate, validateCopy, copyDeadline, rewriteGate, rewriteGroups} from '../lib/copy-gate.mjs';
+import {copyGate, lengthGate, viGate, toneGate, honestyGate, validateCopy, copyDeadline, rewriteGate, rewriteGroups, checkedLabel, newestCheck} from '../lib/copy-gate.mjs';
 import {sourceTime} from '../lib/data-window.mjs';
 import {platformKey} from '../lib/fair-ranking.mjs';
 import {selectorInput} from './deal-selector.mjs';
@@ -12,6 +12,7 @@ import {validateSaleHonesty} from '../lib/sale-calendar.mjs';
 import {entertainmentAction} from '../lib/entertainment-links.mjs';
 import {snapshotRegistry} from '../lib/site-snapshot.mjs';
 import tipBankV2 from '../data/copy/tip-bank-v2.json' with {type: 'json'};
+import {validDanangContext} from '../lib/danang-context-trigger.mjs';
 
 const HOUR = 3600000, DAY = 24 * HOUR;
 const day = now => new Date(now + 7 * HOUR).toISOString().slice(0, 10);
@@ -34,7 +35,7 @@ export function copyGateV2(value, limit = 22) {
  return toneGate(value) && words(value) <= limit;
 }
 const publicCopyGate = (value, kind) => copyGateV2(value, 650) && lengthGate(value, kind) && viGate(value);
-export function deriveFields(item, {now}) {
+function deriveCardCopy(item, {now}) {
  const checked = sourceTime(item.source?.checkedAt), end = sourceTime(item.expiresAt);
  const label = typeof item.source?.label === 'string' ? item.source.label.replace(/^www\./iu, '') : null;
  if (!(checked <= now && now - checked < 72 * HOUR && end > now) || !copyGateV2(label)) return null;
@@ -70,14 +71,14 @@ function homepageCopy(snapshot, now) {
  // can reuse that ID only with the same evidence, never with a conflicting price.
  const rejected = new Set();
  for (const shelf of snapshot.shelves) for (const item of shelf.items) {
-  const card = deriveFields(item, {now});
+  const card = deriveCardCopy(item, {now});
   if (!card) rejected.add(item.id);
   else if (!Object.hasOwn(cards, item.id)) cards[item.id] = card;
  }
  for (const id of Object.keys(cards)) rejected.delete(id);
  for (const shelf of snapshot.shelves) {
   shelf.items = shelf.items.filter(item => {
-   const card = deriveFields(item, {now});
+   const card = deriveCardCopy(item, {now});
    return card && card.evidence === cards[item.id]?.evidence;
   });
   shelf.items.forEach((item, index) => { item.rank = index + 1; });
@@ -103,9 +104,9 @@ function homepageCopy(snapshot, now) {
 }
 // Numeric copy inputs only. Never infer source expiry from display expiry,
 // shipping savings from item savings, or product identity from a similar title.
-export function deriveSnapshotFields(snapshot, {sources = new Map(), catalog = {}} = {}) {
+export function deriveFields(snapshot, {sources = new Map(), catalog = {}} = {}) {
  const now = sourceTime(snapshot.generatedAt), shelves = snapshot.shelves ?? [];
- const valid = item => item.status === 'AVAILABLE' && item.source?.label &&
+ const valid = item => item.status === 'AVAILABLE' && typeof item.source?.label === 'string' && item.source.label.trim() &&
   /^\/go\/snapshot-[A-Za-z0-9_-]+$/.test(item.source.goPath) &&
   sourceTime(item.source.checkedAt) <= now && now - sourceTime(item.source.checkedAt) <= 3 * DAY &&
   sourceTime(item.expiresAt) > now;
@@ -123,7 +124,10 @@ export function deriveSnapshotFields(snapshot, {sources = new Map(), catalog = {
    const fields = {shelfId: shelf.id, itemId: item.id, sources: [ref(shelf.id, item)]};
    const raw = sources.get(shelf.id + ':' + item.id) ?? item;
    const captured = sourceTime(raw.observed_at ?? raw.observedAt ?? raw.source?.checkedAt);
-   if (captured !== sourceTime(item.source.checkedAt)) { items.push(fields); continue; }
+   // A matching capture cannot revive raw evidence whose real expiry has passed.
+   // Missing real expiry still permits non-countdown fields backed by the capture.
+   if (captured !== sourceTime(item.source.checkedAt) ||
+    raw.expires_at != null && !(sourceTime(raw.expires_at) > now)) { items.push(fields); continue; }
    const price = observedPrice(raw), matchesPrice = price === item.priceVnd && price > 0;
    const listing = matchesPrice ? listPriceEvidence(raw, {...catalog, now}).strikePrice : null;
    if (listing) fields.saving = listing - price;
@@ -152,6 +156,8 @@ export function deriveSnapshotFields(snapshot, {sources = new Map(), catalog = {
  }
  return {items, shelves: alternatives};
 }
+// Retain the earlier numeric API for callers outside the snapshot builder.
+export {deriveFields as deriveSnapshotFields};
 
 export function situations(now) {
  const local = new Date(now + 7 * HOUR), hour = local.getUTCHours();
@@ -193,6 +199,9 @@ function triggered(rule, values) {
 export function generateCopy(input, {snapshot, coupons = rows(input.feeds?.coupons), now = Date.now()} = {}) {
  if (!snapshot || !Number.isFinite(now)) throw Error('COPY_INPUT_INVALID');
  const result = {tips: [], blockLeads: {}, generatedAt: snapshot.generatedAt, ...homepageCopy(snapshot, now)};
+ // V2-343: the check time label exists only while the newest check is at most 3 hours older than the snapshot.
+ const checkedText = checkedLabel(snapshot.generatedAt, newestCheck(snapshot));
+ if (checkedText) result.meta = {checked_label: checkedText};
  const links = snapshotRegistry(input.links ?? []), contexts = situations(now);
  const all = snapshot.shelves.flatMap(shelf => shelf.items.map(item => ({shelfId: shelf.id, item})));
  const today = all.filter(({item}) => item.status === 'AVAILABLE' && sameDay(item.source.checkedAt, now));
@@ -289,12 +298,18 @@ export function generateCopy(input, {snapshot, coupons = rows(input.feeds?.coupo
   }
  }
  for (const [index, shelf] of snapshot.shelves.entries()) {
-  const item = shelf.items.find(item => item.status === 'AVAILABLE' && sameDay(item.source.checkedAt, now));
+  const live = snapshot.danangLiveContext;
+  const relevant = validDanangContext(live, {now, allowFixtures: snapshot.fixtureOnly}) &&
+   shelf.items.find(item => live.tags.includes(item.contextTag) && ['rain', 'hot', 'payday', 'friday'].includes(item.contextTag) &&
+    item.status === 'AVAILABLE' && sameDay(item.source.checkedAt, now));
+  const item = relevant || shelf.items.find(item => item.status === 'AVAILABLE' && sameDay(item.source.checkedAt, now));
   if (!item) continue;
   const event = events.find(event => event.context && item.platform === event.row.platform);
-  const context = event?.context ?? contexts[index % contexts.length];
-  const entry = emit('lead:' + shelf.id, 'lead:' + context, {block: shelf.title, ...(event ? {event: event.row.event} : {})},
-   [ref(shelf.id, item), ...(event ? [event.source] : [])], Math.min(sourceTime(item.expiresAt), event ? sourceTime(event.row.end) : Infinity));
+  const context = relevant ? item.contextTag : event?.context ?? contexts[index % contexts.length];
+  const useEvent = !relevant && event;
+  const entry = emit('lead:' + shelf.id, 'lead:' + context, {block: shelf.title, ...(useEvent ? {event: event.row.event} : {})},
+   [ref(shelf.id, item), ...(useEvent ? [event.source] : [])], Math.min(sourceTime(item.expiresAt),
+    relevant ? sourceTime(live.expiresAt) : useEvent ? sourceTime(event.row.end) : Infinity));
   if (entry) result.blockLeads[shelf.id] = entry;
  }
  if (!validateCopy(result, {snapshot, links, now})) throw Error('COPY_GATE_FAILED');

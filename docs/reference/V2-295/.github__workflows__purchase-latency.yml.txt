@@ -1,0 +1,34 @@
+﻿name: JayT purchase latency
+
+on:
+  schedule:
+    - cron: '17 */6 * * *'
+  workflow_run:
+    workflows: ['JayT deploy workers', 'JayT Pages rollback']
+    types: [completed]
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: jayt-purchase-latency
+  cancel-in-progress: false
+
+jobs:
+  measure:
+    if: github.event_name != 'workflow_run' || github.event.workflow_run.head_branch == github.event.repository.default_branch
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+          ref: ${{ github.event.repository.default_branch }}
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '24'
+      - name: Offline measurement regression
+        run: node --test tests/purchase-latency.test.mjs
+      - name: Twenty measurements per merchant (per-hop curl timings in run log)
+        run: node scripts/do-duong-mua.cjs --live --http

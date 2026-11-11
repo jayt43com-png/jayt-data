@@ -1,5 +1,6 @@
 import {eligibleTraffic, trafficDay, trafficSource, trafficDevice, trafficPlatform} from '../lib/traffic.mjs';
 import {communityFetch} from './community.js';
+import {copyMetricsFetch} from './copy-metrics.js';
 
 export async function trafficItem(id, platform = 'partner') {
  const hash = await crypto.subtle.digest('SHA-256', new TextEncoder().encode(JSON.stringify([trafficPlatform(platform), String(id)])));
@@ -25,6 +26,8 @@ export function queueTraffic(request, env, ctx, event) {
  return task;
 }
 export async function trafficFetch(request, env) {
+ const copy = await copyMetricsFetch(request, env);
+ if (copy) return copy;
  const community = await communityFetch(request, env);
  if (community) return community;
  if (new URL(request.url).pathname !== '/studio-api/view') return null;
