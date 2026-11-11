@@ -26,7 +26,8 @@ import {decide} from '../lib/decide.mjs';
 import {readFeedPriceHistory} from '../lib/feed-price-history.mjs';
 import {AUTO_OWNER, gateAutoImages} from '../lib/image-auto-gate.mjs';
 import {gateHarvestImages} from './image-auto-harvester.mjs';
-import {validateRegistryEntry, creditsFor} from '../lib/image-registry.mjs';
+import {validateRegistryEntry} from '../lib/image-registry.mjs';
+import {runBuildCredits} from './build-credits.mjs';
 import {optimizeCoupons, publicBasketTable, couponScopeKey} from '../lib/coupon-basket-optimizer.mjs';
 import {writeOptimizedCoupons} from './coupon-basket-optimizer.mjs';
 import {calculateBasketOffers} from '../lib/basket-filler-and-groupbuy.mjs';
@@ -506,8 +507,8 @@ export async function runBuildSnapshot({input, inputFile, outputFile = 'src/site
  await rename(assistantFile + '.tmp', assistantFile);
  // Server-side credit data; source URLs are never inserted as public anchors.
  const creditsFile = resolve(dirname(outputFile), 'image-credits.json');
- const credits = creditsFor(input.imageRegistry?.images, {now});
- await writeFile(creditsFile + '.tmp', JSON.stringify({fixtureOnly: snapshot.fixtureOnly, images: credits}, null, 1) + '\n');
+ const credits = await runBuildCredits({root, registry: input.imageRegistry ?? {schema: 'jayt-image-registry-v1', images: []}, now, fixtureOnly: snapshot.fixtureOnly});
+ await writeFile(creditsFile + '.tmp', JSON.stringify(credits, null, 1) + '\n');
  await rename(creditsFile + '.tmp', creditsFile);
  if (publish) {
   // A single row prevents readers from mixing a new snapshot with old routes.
