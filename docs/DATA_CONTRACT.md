@@ -41,6 +41,22 @@ bổ sung cho [site-snapshot-v1](site-snapshot-v1.md) và
    `NEEDS_AFFILIATE` với `goPath=null` để giữ thông tin/lý do thiếu link;
    bản ghi đó chưa đạt điều kiện item hành động của Flash, không phát link thô.
 
+7. **Ảnh và thị giác (V2-362).** `item.media` và `item.visual` là hai trường tùy
+   chọn của snapshot v1; snapshot cũ không có chúng vẫn hợp lệ. Build mới luôn
+   sinh `media` qua `deriveMedia`: ảnh phải khớp URL trong `IMAGE_REGISTRY` và
+   qua cổng quyền, chất lượng, thời gian hiện có (hoặc cổng harvester/poster).
+   Chỉ dùng cặp WebP `derivatives['1x']`/`['2x']` đã có, không dựng URL ảnh.
+   `media` gồm ratio, width/height, fit/padding, src/srcset/sizes,
+   placeholderColor, focal và fallback. Không có ảnh đạt hoặc thiếu cặp phái
+   sinh thì `src=null`, `srcset=''`, `fallback.active=true`; địa điểm có
+   `fallback.excludeFromImageRow=true`, poster dùng nền tím, sản phẩm dùng chữ
+   cái đầu. Giao diện đọc media từ snapshot, không giữ bảng URL ảnh trong mã.
+   `visual` là object metadata tùy chọn từ bản ghi đầu vào do V2-363 sinh khi
+   có; build sao chép độc lập, bỏ qua null, mảng, kiểu nguyên thủy và object
+   rỗng. Chưa có bộ sinh V2-363 thì không tự suy ra visual. Schema chưa đóng
+   các khóa con của visual để bộ sinh đó bổ sung hợp đồng mà không phá v1.
+   Các URL hành động/nguồn vẫn theo `goPath` và cổng affiliate hiện có.
+
 Chạy ngoại tuyến: `node qa/so-co-nguon.cjs [tệp.json|tệp.mjs|thư_mục ...]`.
 Không đối số: quét đệ quy `data/`, `state/out/`, `fixtures/` hiện có. Lỗi in
 tệp và đường dẫn JSON, thoát 1. Mảng literal MJS từ 3 phần tử chứa khóa

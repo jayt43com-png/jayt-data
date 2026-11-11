@@ -231,6 +231,7 @@
     "id": {"$ref": "#/$defs/text"}, "rank": {"type": "number", "minimum": 1},
     "title": {"$ref": "#/$defs/text"}, "platform": {"$ref": "#/$defs/text"},
     "media": {"$ref": "#/$defs/media"},
+    "visual": {"type": "object", "description": "Optional visual metadata produced upstream (V2-363); omitted until available."},
     "image": {"anyOf": [{"type": "null"}, {"type": "string", "pattern": "^(?:/(?!/)[A-Za-z0-9_./-]+|https://[^\\s<>\"'\\\\]+)$"}]},
     "source": {"$ref": "#/$defs/source"}, "expiresAt": {"type": "string", "format": "date-time"},
     "expires_at": {"type": "string", "format": "date-time"}, "refresh_by": {"type": "string", "format": "date-time"},
