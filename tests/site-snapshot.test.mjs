@@ -37,6 +37,98 @@ test('sàn rẻ theo tuần: năm cặp thật trong fixture -> snapshot đúng 
  assert.deepEqual(currentSnapshot(snapshot, {now: leadNow}).platform_lead_by_category, {});
 });
 
+const mediaBuild = input => buildSnapshot(input, {now, allowFixtures: true});
+const mediaEvent = snapshot => snapshot.shelves.find(s => s.id === 'danang-events').items[0];
+const registryPhoto = () => ({url: 'https://upload.wikimedia.org/wikipedia/commons/a/ab/Photo.jpg',
+ sourceUrl: 'https://commons.wikimedia.org/wiki/File:Photo.jpg', source: 'fixture', observed_at: new Date(now).toISOString(),
+ observedAt: new Date(now).toISOString(), license: 'CC BY-SA 4.0', creator: 'Nguyễn Văn An', aiGenerated: false,
+ quality: {width: 720, height: 720, whiteRatio: .5, topBandRatio: 0, sharpness: 100,
+  contentHash: 'a'.repeat(64), perceptualHash: '0123456789abcdef'},
+ derivatives: {'1x': '/media/fixture-1.webp', '2x': '/media/fixture-2.webp'}});
+const mediaInput = async () => {
+ const input = await snapshotSample(), photo = registryPhoto();
+ input.entertainment.events[0].image = photo.url;
+ input.imageRegistry = {images: [photo]};
+ return input;
+};
+
+test('snapshot media: approved flat registry -> exact WebP output and valid old contract', async () => {
+ const input = await mediaInput(), snapshot = mediaBuild(input), item = mediaEvent(snapshot);
+ assert.equal(item.media.src, '/media/fixture-1.webp');
+ assert.equal(item.media.srcset, '/media/fixture-1.webp 1x, /media/fixture-2.webp 2x');
+ assert.equal(item.media.fallback.active, false);
+ assert.equal(validateSnapshot(snapshot, schema, {now, links: input.links, allowFixtures: true}).status, 'PASS');
+ for (const shelf of snapshot.shelves) for (const row of shelf.items) { delete row.media; delete row.visual; }
+ assert.equal(validateSnapshot(snapshot, schema, {now, links: input.links, allowFixtures: true}).status, 'PASS');
+});
+
+test('snapshot media: missing registry or derivative -> fallback without losing action', async () => {
+ for (const missing of ['registry', 'derivative', 'license']) {
+  const input = await mediaInput(), goPath = mediaEvent(mediaBuild(input)).goPath;
+  if (missing === 'registry') input.imageRegistry.images = [];
+  else if (missing === 'derivative') delete input.imageRegistry.images[0].derivatives['2x'];
+  else delete input.imageRegistry.images[0].license;
+  const item = mediaEvent(mediaBuild(input));
+  assert.equal(item.media.src, null); assert.equal(item.media.srcset, '');
+  assert.equal(item.media.fallback.active, true); assert.equal(item.goPath, goPath);
+ }
+});
+
+test('snapshot media: exactly 30 days and one millisecond older -> accept then fallback', async () => {
+ const input = await mediaInput(), photo = input.imageRegistry.images[0];
+ photo.observedAt = new Date(now - 30 * 86400000).toISOString();
+ assert.equal(mediaEvent(mediaBuild(input)).media.fallback.active, false);
+ photo.observedAt = new Date(now - 30 * 86400000 - 1).toISOString();
+ assert.equal(mediaEvent(mediaBuild(input)).media.fallback.active, true);
+});
+
+test('snapshot media: large rejected registry -> every published item retains fallback and schema', async () => {
+ const input = await mediaInput();
+ input.imageRegistry.images = Array.from({length: 2000}, () => ({...registryPhoto(), aiGenerated: true}));
+ const snapshot = mediaBuild(input);
+ for (const item of snapshot.shelves.flatMap(s => s.items)) {
+  assert.equal(item.media.src, null); assert.equal(item.media.fallback.active, true);
+ }
+ assert.deepEqual(schemaErrors(snapshot, schema), []);
+ const changed = structuredClone(snapshot); delete mediaEvent(changed).media.fallback;
+ assert.ok(schemaErrors(changed, schema).some(e => e.includes('required:fallback')));
+});
+
+test('snapshot visual: upstream metadata -> independent copy survives JSON and schema', async () => {
+ const input = await mediaInput(), visual = {variant: 'fixture', accents: {tone: 'fixture'}};
+ input.entertainment.events[0].visual = visual;
+ const snapshot = mediaBuild(input);
+ assert.deepEqual(mediaEvent(snapshot).visual, visual);
+ mediaEvent(snapshot).visual.accents.tone = 'changed';
+ assert.equal(visual.accents.tone, 'fixture');
+ assert.deepEqual(schemaErrors(JSON.parse(JSON.stringify(snapshot)), schema), []);
+});
+
+test('snapshot visual: absent, null and primitive values -> optional field omitted', async () => {
+ for (const visual of [undefined, null, false, 0, 'fixture']) {
+  const input = await mediaInput(); input.entertainment.events[0].visual = visual;
+  assert.equal(Object.hasOwn(mediaEvent(mediaBuild(input)), 'visual'), false);
+ }
+});
+
+test('snapshot visual: empty object and arrays -> omitted; schema mutation -> rejected', async () => {
+ for (const visual of [{}, [], ['fixture']]) {
+  const input = await mediaInput(); input.entertainment.events[0].visual = visual;
+  const snapshot = mediaBuild(input);
+  assert.equal(Object.hasOwn(mediaEvent(snapshot), 'visual'), false);
+  mediaEvent(snapshot).visual = [];
+  assert.ok(schemaErrors(snapshot, schema).some(e => e.includes('.visual:type')));
+ }
+});
+
+test('snapshot visual: large unavailable batch -> no invented metadata or input mutation', async () => {
+ const input = await mediaInput();
+ input.entertainment.events = Array.from({length: 1000}, (_, i) => ({...input.entertainment.events[0], id: 'fixture-' + i, visual: {}}));
+ const before = structuredClone(input), snapshot = mediaBuild(input);
+ for (const item of snapshot.shelves.flatMap(s => s.items)) assert.equal(Object.hasOwn(item, 'visual'), false);
+ assert.deepEqual(input, before); assert.deepEqual(schemaErrors(snapshot, schema), []);
+});
+
 test('sàn rẻ theo tuần: thiếu nguồn hoặc chỉ bốn cặp -> snapshot bỏ tiểu mục', () => {
  const records = categoryRows('sách', 5).filter(row => ['tiki', 'shopee'].includes(row.platform));
  delete records[0].source;
