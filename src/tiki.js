@@ -162,7 +162,12 @@ export async function collectTikiDealPrice(record, {fetchImpl = (...args) => glo
    // The automatic price job already fetched this API response. Reuse the PDP
    // enrichment parser without a second request or the fixture-only CLI.
    const productUrl = new URL(record.affiliate_url).searchParams.get('url');
-   result.meta = ratingFields(product, 'tiki', {sourceUrl: productUrl, productUrl,
+   // API v2 supplies these literal product metrics. Do not fall back to feed
+   // aliases or the abbreviated quantity_sold.text when a field is absent.
+   const metrics = {rating_average: product.rating_average, review_count: product.review_count,
+    quantity_sold: {value: product.quantity_sold?.value}, freeship: product.freeship,
+    is_freeship: product.is_freeship, free_shipping: product.free_shipping};
+   result.meta = ratingFields(metrics, 'tiki', {sourceUrl: productUrl, productUrl,
     observedAt: new Date(Math.min(sourceDate, observed - Number(age) * 1000)).toISOString(), provider: 'TIKI_API_V2'});
   };
   await Promise.race([work(), timeout]);

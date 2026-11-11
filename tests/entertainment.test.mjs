@@ -185,7 +185,11 @@ test('job: dated CSV + shared ledger + status JSON, broken daily file does not e
 });
 
 test('job: absent production sources are explicit, never replaced by test data; unsafe CLI flags fail', async () => {
- const result = await runEntertainmentJob({now});
+ // The repository now contains a real preview; test absence in an isolated directory.
+ const dir = await mkdtemp(path.join(process.env.TEMP || '/tmp', 'jayt-entertainment-missing-'));
+ try {
+ const result = await runEntertainmentJob({now, ledgerDir: dir, showtimesDir: path.join(dir, 'showtimes'),
+  inputFile: path.join(dir, 'entertainment.json'), previewFile: path.join(dir, 'preview.json')});
  assert.equal(result.fixtureOnly, false);
  assert.equal(result.films.length, 0);
  assert.equal(result.events.length, 0);
@@ -196,4 +200,5 @@ test('job: absent production sources are explicit, never replaced by test data; 
   const run = spawnSync(process.execPath, ['scripts/entertainment-job.mjs', ...args], {encoding: 'utf8'});
   assert.equal(run.status, 1); assert.match(run.stderr, /ENTERTAINMENT_/);
  }
+ } finally { await rm(dir, {recursive: true, force: true}); }
 });

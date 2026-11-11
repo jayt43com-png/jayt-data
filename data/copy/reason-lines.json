@@ -1,0 +1,294 @@
+{
+  "version": "1.0",
+  "description": "Ngân hàng câu lý do một dòng cho hero và thẻ sản phẩm, dịch vụ",
+  "templates": [
+    {
+      "id": "price-30d-cheaper-than-platform",
+      "category": "price_integrity",
+      "template": "Thấp nhất 30 ngày · rẻ hơn {sàn} {số}",
+      "requiredFields": ["sàn", "số"],
+      "fields": ["sàn", "số"],
+      "description": "So sánh mức giá thấp nhất 30 ngày với sàn khác"
+    },
+    {
+      "id": "price-30d-at-floor-platform",
+      "category": "price_integrity",
+      "template": "Đúng giá đáy 30 ngày qua tại {sàn}",
+      "requiredFields": ["sàn"],
+      "fields": ["sàn"],
+      "description": "Xác nhận đúng mức giá đáy 30 ngày tại sàn"
+    },
+    {
+      "id": "price-30d-save-compared-platform",
+      "category": "price_integrity",
+      "template": "Thấp nhất 30 ngày · tiết kiệm {số} so với {sàn}",
+      "requiredFields": ["số", "sàn"],
+      "fields": ["số", "sàn"],
+      "description": "Mức tiết kiệm cụ thể so với sàn khác trong 30 ngày"
+    },
+    {
+      "id": "price-30d-floor-cheaper",
+      "category": "price_integrity",
+      "template": "Đúng mức đáy 30 ngày · rẻ hơn {sàn} {số}",
+      "requiredFields": ["sàn", "số"],
+      "fields": ["sàn", "số"],
+      "description": "Mức đáy 30 ngày và độ chênh lệch giá"
+    },
+    {
+      "id": "price-cheaper-monthly-average",
+      "category": "price_integrity",
+      "template": "Rẻ hơn giá trung bình tháng {số} tại {sàn}",
+      "requiredFields": ["số", "sàn"],
+      "fields": ["số", "sàn"],
+      "description": "So sánh với giá trung bình tháng tại sàn"
+    },
+    {
+      "id": "price-30d-audit-floor",
+      "category": "price_integrity",
+      "template": "Mức giá đáy 30 ngày đã kiểm đối soát tại {sàn}",
+      "requiredFields": ["sàn"],
+      "fields": ["sàn"],
+      "description": "Giá đáy 30 ngày đã đối soát nguồn dữ liệu"
+    },
+    {
+      "id": "price-save-normal-level",
+      "category": "price_integrity",
+      "template": "Tiết kiệm {số} so với mức thông thường tại {sàn}",
+      "requiredFields": ["số", "sàn"],
+      "fields": ["số", "sàn"],
+      "description": "Mức tiết kiệm so với giá niêm yết thông thường"
+    },
+    {
+      "id": "price-30d-lowest-period",
+      "category": "price_integrity",
+      "template": "Thấp nhất trong 30 ngày qua tại {sàn}",
+      "requiredFields": ["sàn"],
+      "fields": ["sàn"],
+      "description": "Khẳng định mức thấp nhất chu kỳ 30 ngày"
+    },
+    {
+      "id": "price-30d-good-save",
+      "category": "price_integrity",
+      "template": "Giá tốt 30 ngày · tiết kiệm {số} so với {sàn}",
+      "requiredFields": ["số", "sàn"],
+      "fields": ["số", "sàn"],
+      "description": "Giá tốt 30 ngày kèm khoản tiết kiệm"
+    },
+    {
+      "id": "price-30d-discount-listed",
+      "category": "price_integrity",
+      "template": "Thấp nhất 30 ngày qua · giảm {số} so với niêm yết tại {sàn}",
+      "requiredFields": ["số", "sàn"],
+      "fields": ["số", "sàn"],
+      "description": "Mức giảm so với giá niêm yết trong 30 ngày"
+    },
+    {
+      "id": "coupon-valid-quantity-time",
+      "category": "coupons",
+      "template": "Mã còn {số} đến {giờ}",
+      "requiredFields": ["số", "giờ"],
+      "fields": ["số", "giờ"],
+      "description": "Số lượng mã còn hiệu lực đến mốc giờ cụ thể"
+    },
+    {
+      "id": "coupon-discount-until-hour",
+      "category": "coupons",
+      "template": "Mã bớt {số} có hiệu lực đến {giờ}",
+      "requiredFields": ["số", "giờ"],
+      "fields": ["số", "giờ"],
+      "description": "Mức giảm của mã và thời hạn có hiệu lực"
+    },
+    {
+      "id": "coupon-apply-platform-until",
+      "category": "coupons",
+      "template": "Áp dụng tại {sàn} bớt {số} đến {giờ}",
+      "requiredFields": ["sàn", "số", "giờ"],
+      "fields": ["sàn", "số", "giờ"],
+      "description": "Ưu đãi theo sàn và thời hạn áp dụng"
+    },
+    {
+      "id": "coupon-min-spend-platform",
+      "category": "coupons",
+      "template": "Mã bớt {số} cho đơn từ {đơn_tối_thiểu} tại {sàn}",
+      "requiredFields": ["số", "đơn_tối_thiểu", "sàn"],
+      "fields": ["số", "đơn_tối_thiểu", "sàn"],
+      "description": "Mã giảm giá kèm điều kiện đơn hàng tối thiểu"
+    },
+    {
+      "id": "coupon-freeship-until-hour",
+      "category": "coupons",
+      "template": "Hỗ trợ phí vận chuyển {số} đến {giờ}",
+      "requiredFields": ["số", "giờ"],
+      "fields": ["số", "giờ"],
+      "description": "Mức hỗ trợ vận chuyển và khung giờ hiệu lực"
+    },
+    {
+      "id": "coupon-promo-before-hour-platform",
+      "category": "coupons",
+      "template": "Mã ưu đãi {số} áp dụng trước {giờ} tại {sàn}",
+      "requiredFields": ["số", "giờ", "sàn"],
+      "fields": ["số", "giờ", "sàn"],
+      "description": "Thời hạn chót sử dụng mã tại sàn"
+    },
+    {
+      "id": "coupon-expiry-platform",
+      "category": "coupons",
+      "template": "Mã bớt {số} có hạn dùng tới {giờ} tại {sàn}",
+      "requiredFields": ["số", "giờ", "sàn"],
+      "fields": ["số", "giờ", "sàn"],
+      "description": "Hạn sử dụng cụ thể của mã giảm giá tại sàn"
+    },
+    {
+      "id": "coupon-valid-period",
+      "category": "coupons",
+      "template": "Mã giảm {số} còn hiệu lực đến {giờ}",
+      "requiredFields": ["số", "giờ"],
+      "fields": ["số", "giờ"],
+      "description": "Thời hạn hiệu lực của mã giảm giá"
+    },
+    {
+      "id": "coupon-platform-before-hour",
+      "category": "coupons",
+      "template": "Áp dụng mã tại {sàn} bớt {số} trước {giờ}",
+      "requiredFields": ["sàn", "số", "giờ"],
+      "fields": ["sàn", "số", "giờ"],
+      "description": "Khung giờ áp dụng mã tại sàn"
+    },
+    {
+      "id": "coupon-for-product-platform",
+      "category": "coupons",
+      "template": "Mã bớt {số} áp dụng cho đơn {sản_phẩm} tại {sàn}",
+      "requiredFields": ["số", "sản_phẩm", "sàn"],
+      "fields": ["số", "sản_phẩm", "sàn"],
+      "description": "Mã áp dụng cho danh mục hoặc sản phẩm cụ thể"
+    },
+    {
+      "id": "evidence-audit-time-platform",
+      "category": "evidence_label",
+      "template": "Đã đối soát giá tại {sàn} lúc {giờ}",
+      "requiredFields": ["sàn", "giờ"],
+      "fields": ["sàn", "giờ"],
+      "description": "Thời điểm đối soát dữ liệu giá với sàn"
+    },
+    {
+      "id": "evidence-source-verified-time",
+      "category": "evidence_label",
+      "template": "Nguồn {nguồn} đã kiểm chứng lúc {giờ}",
+      "requiredFields": ["nguồn", "giờ"],
+      "fields": ["nguồn", "giờ"],
+      "description": "Nguồn và mốc thời gian kiểm chứng dữ liệu"
+    },
+    {
+      "id": "evidence-listing-discount-price",
+      "category": "evidence_label",
+      "template": "Giá niêm yết tại {sàn} bớt {phần_trăm} còn {giá}",
+      "requiredFields": ["sàn", "phần_trăm", "giá"],
+      "fields": ["sàn", "phần_trăm", "giá"],
+      "description": "Mức giảm phần trăm và giá thực tế so với niêm yết"
+    },
+    {
+      "id": "evidence-location-checked-time",
+      "category": "evidence_label",
+      "template": "Kiểm tra thực tế tại {địa_điểm} lúc {giờ}",
+      "requiredFields": ["địa_điểm", "giờ"],
+      "fields": ["địa_điểm", "giờ"],
+      "description": "Kiểm tra địa điểm và thời gian thực tế"
+    },
+    {
+      "id": "evidence-cinema-showtime",
+      "category": "evidence_label",
+      "template": "Suất chiếu tiếp theo lúc {giờ} tại {rạp}",
+      "requiredFields": ["giờ", "rạp"],
+      "fields": ["giờ", "rạp"],
+      "description": "Suất chiếu phim kế tiếp tại cụm rạp"
+    },
+    {
+      "id": "evidence-event-location-date",
+      "category": "evidence_label",
+      "template": "Sự kiện diễn ra tại {địa_điểm} vào {ngày}",
+      "requiredFields": ["địa_điểm", "ngày"],
+      "fields": ["địa_điểm", "ngày"],
+      "description": "Địa điểm và ngày diễn ra sự kiện"
+    },
+    {
+      "id": "evidence-terms-verified-platform",
+      "category": "evidence_label",
+      "template": "Đã xác thực giá và điều kiện tại {sàn}",
+      "requiredFields": ["sàn"],
+      "fields": ["sàn"],
+      "description": "Xác nhận điều kiện và giá đã kiểm tra"
+    },
+    {
+      "id": "evidence-source-date",
+      "category": "evidence_label",
+      "template": "Thông tin đối soát từ {nguồn} ngày {ngày}",
+      "requiredFields": ["nguồn", "ngày"],
+      "fields": ["nguồn", "ngày"],
+      "description": "Đối soát nguồn theo ngày ghi nhận"
+    },
+    {
+      "id": "evidence-menu-updated-time",
+      "category": "evidence_label",
+      "template": "Thực đơn đã kiểm từ {quán} lúc {giờ}",
+      "requiredFields": ["quán", "giờ"],
+      "fields": ["quán", "giờ"],
+      "description": "Thời điểm cập nhật bảng giá và thực đơn quán"
+    },
+    {
+      "id": "evidence-hours-confirmed-place",
+      "category": "evidence_label",
+      "template": "Giờ phục vụ đã xác nhận tại {địa_điểm}",
+      "requiredFields": ["địa_điểm"],
+      "fields": ["địa_điểm"],
+      "description": "Xác nhận giờ phục vụ của địa điểm"
+    },
+    {
+      "id": "basket-order-discount-platform",
+      "category": "basket_combo",
+      "template": "Giỏ {giỏ_hàng} tại {sàn} bớt {số} khi thanh toán",
+      "requiredFields": ["giỏ_hàng", "sàn", "số"],
+      "fields": ["giỏ_hàng", "sàn", "số"],
+      "description": "Mức giảm theo giá trị giỏ hàng tại sàn"
+    },
+    {
+      "id": "combo-wallet-coupon-platform",
+      "category": "basket_combo",
+      "template": "Kết hợp ưu đãi {ví} và mã bớt {số} tại {sàn}",
+      "requiredFields": ["ví", "số", "sàn"],
+      "fields": ["ví", "số", "sàn"],
+      "description": "Xếp chồng mã giảm và phương thức thanh toán ví"
+    },
+    {
+      "id": "basket-save-platform",
+      "category": "basket_combo",
+      "template": "Tiết kiệm {số} khi chọn theo giỏ tại {sàn}",
+      "requiredFields": ["số", "sàn"],
+      "fields": ["số", "sàn"],
+      "description": "Khoản tiết kiệm khi mua theo giỏ tối ưu"
+    },
+    {
+      "id": "basket-min-spend-discount",
+      "category": "basket_combo",
+      "template": "Đơn từ {đơn_tối_thiểu} tại {sàn} bớt thêm {số}",
+      "requiredFields": ["đơn_tối_thiểu", "sàn", "số"],
+      "fields": ["đơn_tối_thiểu", "sàn", "số"],
+      "description": "Mức giảm thêm khi đạt ngưỡng chi tiêu tối thiểu"
+    },
+    {
+      "id": "combo-wallet-save-platform",
+      "category": "basket_combo",
+      "template": "Thanh toán qua {ví} tiết kiệm {số} tại {sàn}",
+      "requiredFields": ["ví", "số", "sàn"],
+      "fields": ["ví", "số", "sàn"],
+      "description": "Tiết kiệm từ cổng thanh toán ví điện tử"
+    },
+    {
+      "id": "quick-pick-budget-fit",
+      "category": "basket_combo",
+      "template": "Mục chọn nhanh phù hợp ngân sách {ngân_sách}",
+      "requiredFields": ["ngân_sách"],
+      "fields": ["ngân_sách"],
+      "description": "Đề xuất chọn nhanh theo mức ngân sách cá nhân"
+    }
+  ]
+}

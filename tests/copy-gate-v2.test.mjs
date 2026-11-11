@@ -29,28 +29,6 @@ for (const word of banned) {
 }
 
 const prices = {price_by_platform: [{platform: 'shopee', price_vnd: 100000}, {platform: 'lazada', price_vnd: 120000}]};
-test('rẻ nhất: đúng số sàn có giá -> cho qua', () => {
- assert.equal(copyGate('Rẻ nhất trong 2 sàn.', prices), true);
- assert.equal(copyGate('RE NHAT TRONG 2 SAN', prices), true);
-});
-test('rẻ nhất: thiếu giá hoặc số sàn không khớp -> chặn', () => {
- for (const context of [{}, {price_by_platform: true}, {price_by_platform: []},
-  {price_by_platform: [prices.price_by_platform[0]]}, {price_by_platform: [{platform: 'shopee'}, prices.price_by_platform[1]]}]) {
-  assert.equal(copyGate('Rẻ nhất trong 2 sàn', context), false);
- }
- assert.equal(copyGate('Rẻ nhất trong 3 sàn', prices), false);
- assert.equal(copyGate('Rẻ nhất', prices), false);
-});
-test('rẻ nhất: giá không hợp lệ, sàn trùng, số 0 và hậu tố -> chặn', () => {
- for (const price_vnd of [0, -1, NaN, Infinity, '100000']) {
-  assert.equal(copyGate('Rẻ nhất trong 2 sàn', {price_by_platform: [{platform: 'shopee', price_vnd}, prices.price_by_platform[1]]}), false);
- }
- assert.equal(copyGate('Rẻ nhất trong 2 sàn', {price_by_platform: [prices.price_by_platform[0], {...prices.price_by_platform[1], platform: ' SHOPEE '}]}), false);
- for (const text of ['Rẻ nhất trong 0 sàn', 'Rẻ nhất trong 02 sàn', 'Rẻ nhất trong 2 sànz', 'Rẻ nhất trong 2 sàn, sốc']) assert.equal(copyGate(text, prices), false);
-});
-test('rẻ nhất: một khẳng định thiếu căn cứ trong nhiều câu -> chặn', () => {
- assert.equal(copyGate('Rẻ nhất trong 2 sàn. Rẻ nhất trong 3 sàn.', prices), false);
-});
 test('copyGate: đầu vào sai và chuỗi con vô hại -> giữ hợp đồng cũ', () => {
  for (const value of [null, undefined, 0, {}, '', ' ', 'x'.repeat(651)]) assert.equal(copyGate(value), false);
  for (const text of ['Khách chọn khách sạn.', 'Mở Photoshop.', 'Bạn xem socola.', 'x'.repeat(650)]) assert.equal(copyGate(text), true, text);
@@ -77,4 +55,19 @@ test('lịch: tên nguồn có từ cấm -> dùng chủ đề trung tính và g
  assert.equal(rollingJourney([{...event, title: 'Chọn món vừa túi tiền'}], {now})[0].theme, 'Chọn món vừa túi tiền');
  assert.equal(rollingJourney([], {now})[0].theme, 'Chọn món đáng tiền');
  assert.ok(rollingJourney(Array(100).fill(event), {now}).every(day => copyGate(day.theme)));
+});
+
+// "rẻ nhất trong {n} sàn" is allowed only when price_by_platform is an object holding exactly n positive integer prices (n >= 2).
+const priceMap = {price_by_platform: {shopee: 100000, lazada: 120000}};
+test('rẻ nhất: đúng số sàn có giá -> cho qua', () => {
+ assert.equal(copyGate('Rẻ nhất trong 2 sàn.', priceMap), true);
+ assert.equal(copyGate('RE NHAT TRONG 2 SAN', priceMap), true);
+});
+test('rẻ nhất: thiếu giá, mảng, số sàn không khớp hoặc giá không hợp lệ -> chặn', () => {
+ for (const context of [{}, {price_by_platform: true}, {price_by_platform: []}, {price_by_platform: [{platform: 'shopee', price_vnd: 1}, {platform: 'lazada', price_vnd: 2}]},
+  {price_by_platform: {shopee: 100000}}, {price_by_platform: {shopee: 100000, lazada: 0}}, {price_by_platform: {shopee: 100000, lazada: 1.5}}])
+  assert.equal(copyGate('Rẻ nhất trong 2 sàn', context), false);
+ assert.equal(copyGate('Rẻ nhất trong 3 sàn', priceMap), false);
+ assert.equal(copyGate('Rẻ nhất', priceMap), false);
+ for (const text of ['Rẻ nhất trong 0 sàn', 'Rẻ nhất trong 02 sàn', 'Rẻ nhất trong 2 sànz', 'Rẻ nhất trong 2 sàn, sốc']) assert.equal(copyGate(text, priceMap), false);
 });

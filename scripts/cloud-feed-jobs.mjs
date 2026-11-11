@@ -10,12 +10,13 @@ import {selectDeals, selectorInput} from './deal-selector.mjs';
 import {readFeedPriceHistory, price_min_30d} from '../lib/feed-price-history.mjs';
 import {priceObservationsFor} from '../lib/list-price-evidence.mjs';
 import {buildDailyPicks} from '../lib/daily-picks.mjs';
-import {dailyPicksInsert} from '../lib/notification-outbox.mjs';
 import {fetchVenueSources} from './venue-source-job.mjs';
 import {traceAffiliate} from './redirect-evidence.mjs';
 import {redirectResultPass} from '../lib/truth-and-affiliate-guard.mjs';
 import {createHash} from 'node:crypto';
 import {buildSnapshot, snapshotInputs, runBuildSnapshot} from './build-snapshot.mjs';
+import {captureLeadWeek} from '../lib/platform-lead-week.mjs';
+import {collectDanangCards, recoverDanangCards} from '../lib/danang-card-inventory.mjs';
 import {normalizeDestination} from '../lib/deeplink-factory.mjs';
 import {SNAPSHOT_READ} from '../lib/snapshot-store.mjs';
 import {collectMultiCoupons, COUPON_JOBS} from './coupon-multi-job.mjs';
@@ -33,6 +34,8 @@ import {collectShopeeProducts} from './shopee-product-job.mjs';
 import {guardFeed} from '../lib/truth-and-affiliate-guard.mjs';
 import {collectTikiDealPrice} from '../src/tiki.js';
 import {runLiveCommand} from './cloud-feed-live-command.mjs';
+import {morningOutbox} from './daily-picks.mjs';
+import {dailyPicksInsert, outboxInsert} from '../lib/notification-outbox.mjs';
 
 import {CLOUD_JOBS, runCloudJobs, recordCloudFailure} from '../lib/cloud-job-runtime.mjs';
 export {CLOUD_JOBS, runCloudJobs, recordCloudFailure};
@@ -142,7 +145,7 @@ export async function publicationGate({records, guard, total_rows, purpose}, {ht
   accepted[index] = row;
   checked++;
  }};
- if (purpose !== 'price-observation') await Promise.all(Array.from({length: Math.min(8, records.length)}, verify));
+ if (purpose !== 'price-observation') await Promise.all(Array.from({length: Math.min(local ? 2 : 8, records.length)}, verify));
  if (cacheFile) await rememberRedirects(cacheFile, updates, now);
  rejected.sort((a, b) => a.index - b.index);
  const detail = {redirectChecked: checked, rejected: rejected.length, reasons: {}, ip_sensitive: rejected.some(row => row.ip_sensitive), results: rejected};
@@ -174,6 +177,16 @@ export function redirectHttp(fetchImpl) {
      }
     } finally { await reader.cancel(); }
     const html = Buffer.concat(chunks).toString('utf8');
+    if (new URL(url).hostname === 'click.accesstrade.vn') {
+     // AccessTrade's click page ends with a meta refresh to the merchant product; the gate checks that URL (host, path, utm pair).
+     const refresh = html.match(/<meta[^>]+http-equiv=["']?refresh["']?[^>]*content=["']?\s*\d+\s*;\s*url=([^"'>\s]+)/i)?.[1];
+     result.destination_url = refresh ? refresh.replace(/&amp;/g, '&') : null;
+    }
+    if (new URL(url).hostname === 'ti.ki') {
+     // Tiki's short page names the product it serves; the gate compares that tiki.vn URL with the source and needs the affiliate tracking.
+     const found = [...html.replace(/&amp;/g, '&').matchAll(/https:\/\/(?:www\.)?tiki\.vn\/[^"'\\<>\s]+/g)].map(match => match[0]);
+     result.destination_url = found.find(value => /[?&]utm_source=accesstrade(?:&|$)/.test(value) && /[?&]utm_medium=tiki-aff(?:&|$)/.test(value)) ?? found[0] ?? null;
+    }
     result.page_check = /cf-chl-|captcha|access denied|verify you are human|sign in to continue|log in to continue|đăng nhập để tiếp tục|<title[^>]*>[^<]*(?:login|đăng nhập)/i.test(html) ? 'BLOCKED_OR_LOGIN' : 'URL_REACHED';
    }
   }
@@ -205,6 +218,12 @@ export function mergeSnapshotFeeds(base, previous, staged, jobs, {now = Date.now
   catch { return old; }
  };
  const input = structuredClone(previous ?? {});
+ for (const [key, kind] of [['danangCoffeeCandidates', 'cafe'], ['danangEventCandidates', 'event']])
+  input[key] = recoverDanangCards(base[key], previous?.[key], {kind, now});
+ // A failed/missing weather refresh clears the capture; never revive an old
+ // weather assertion through the last-good commerce envelope.
+ if ('danangWeather' in base || 'danangWeather' in input) input.danangWeather =
+  base.danangWeather?.fixtureOnly === true ? null : structuredClone(base.danangWeather ?? null);
  if (base.assistantLocations?.fixtureOnly !== true && Array.isArray(base.assistantLocations?.records)) input.assistantLocations = structuredClone(base.assistantLocations);
  const rechecks = new Map();
  for (const row of [...(previous?.couponRechecks?.recheckQueue ?? []), ...(base.couponRechecks?.recheckQueue ?? [])]) {
@@ -292,7 +311,9 @@ export function mergeSnapshotFeeds(base, previous, staged, jobs, {now = Date.now
   need(staged[job], 'CLOUD_SNAPSHOT_BATCH_MISSING');
   const target = job === 'coupon-shopee' ? input.feeds.coupons : input.catalog;
   const old = target.records.filter(row => (row.platform ?? row.merchant) === platform);
-  target.records = target.records.filter(row => !old.includes(row)).concat(staged[job].records);
+  // The coupon job's raw rows name the shop in `merchant`; downstream consumers key coupons by `platform`.
+  const fresh = job === 'coupon-shopee' ? staged[job].records.map(row => ({...row, platform})) : staged[job].records;
+  target.records = target.records.filter(row => !old.includes(row)).concat(fresh);
   if (job !== 'coupon-shopee' && input.peakPriceRejections) input.peakPriceRejections = input.peakPriceRejections.filter(row =>
    row.platform !== platform || !staged[job].records.some(fresh => String(fresh.id) === String(row.id)));
   links = links.concat(staged[job].links);
@@ -330,7 +351,9 @@ export async function runLive({env = process.env, fetchImpl = globalThis.fetch, 
  const databaseId = config.match(/^database_id\s*=\s*"([a-f0-9-]{36})"/m)?.[1];
  const cloudEnv = {...env, CLOUDFLARE_DATABASE_ID: databaseId, CLOUDFLARE_API_TOKEN_V3: env.CLOUDFLARE_API_TOKEN};
  // Resolve the transport at call time so final D1 reads/writes share the run budget.
- const query = d1Client(cloudEnv, (...args) => fetchImpl(...args));
+ const rawFetch = fetchImpl;
+ // Local runs give the D1 reads/writes their own per-call timeout instead of the (possibly spent) feed-collection budget.
+ const query = d1Client(cloudEnv, (...args) => (local ? rawFetch : fetchImpl)(...args));
  await mkdir(root, {recursive: true});
  const storedGolden = await readShield(GOLDEN_FILE);
  const golden = validGolden(storedGolden) ? storedGolden : null;
@@ -338,12 +361,14 @@ export async function runLive({env = process.env, fetchImpl = globalThis.fetch, 
  const calendar = cachedInput?.saleCalendar ?? await optional('state/sale-calendar.verification.json');
  // Cold starts need full collectors; an explicit light run may recheck coupons only.
  const lightMode = Boolean(cachedInput?.catalog && (peakLight || selectorInput(cachedInput.catalog).records.length)) &&
-  peakLightEnabled(calendar, {explicit: peakLight});
+  peakLightEnabled(calendar, {explicit: peakLight}) &&
+  // One-off operator override for a single --local run (env of that process only); the peak default is unchanged.
+  !(local && env.JAYT_FORCE_FULL_RUN === '1' && !peakLight);
  const previousShield = await optional(join(root, 'status.json'));
- const transport = peakTransport(fetchImpl, {budgetMs: lightMode ? 44000 : 5 * 60000,
+ const transport = peakTransport(fetchImpl, {budgetMs: lightMode ? 44000 : local ? 40 * 60000 : 5 * 60000,
   timeoutMs: lightMode ? 4000 : 30000, cooldowns: await optional(join(root, 'partner-cooldowns.json')) ?? {}});
  fetchImpl = transport.fetch;
- const privateDir = await mkdtemp(resolve('.tmp-cloud-private-'));
+ const privateDir = await mkdtemp(resolve(root, '.tmp-cloud-private-'));
  let cloudPhase = 'setup';
  try {
   const envFile = join(privateDir, 'collector.env');
@@ -355,7 +380,7 @@ export async function runLive({env = process.env, fetchImpl = globalThis.fetch, 
   const localFile = join(cacheRoot, 'redirect-verified-local.json');
   const cacheFile = local ? localFile : join(cacheRoot, 'redirect-verified.json');
   const cache = await optional(cacheFile) ?? {}, localCache = await optional(localFile) ?? {};
-  const gateOptions = {cache, localCache, cacheFile, local};
+  const gateOptions = {cache, localCache, cacheFile, local, budgetMs: local ? 20 * 60000 : undefined};
   let light, lightRecords = [], lightSkus = [];
   const recoveredFeeds = new Set();
   if (lightMode) {
@@ -459,7 +484,7 @@ export async function runLive({env = process.env, fetchImpl = globalThis.fetch, 
    }});
   cloudPhase = 'collection';
   const cloudResult = await runCloudJobs({
-   'coupon-shopee': () => lightMode ? deferred() : runCouponJob({execute: true, publisherId: '7056405346456083290', envFile}, deps('coupon-shopee')),
+   'coupon-shopee': () => lightMode ? deferred() : runCouponJob({execute: true, publisherId: '7056405346456083290', envFile, ...(local ? {pageCacheFile: join(root, 'coupon-pages-cache.json')} : {})}, deps('coupon-shopee')),
    'deal-tiki': () => lightMode ? deferred() : runDealJob({execute: true, domain: 'tiki.vn', envFile}, deps('deal-tiki')),
    'deal-cellphones': () => lightMode ? deferred() : runDealJob({execute: true, domain: 'cellphones.com.vn', envFile}, deps('deal-cellphones')),
    'price-job': async () => {
@@ -552,7 +577,10 @@ export async function runLive({env = process.env, fetchImpl = globalThis.fetch, 
   const row = tables.results.length ? (await query(SNAPSHOT_READ)).results[0] : null;
   const previous = row ? JSON.parse(row.payload) : null;
   // A retained accepted input can refresh the journey even while feeds are held.
-  if (!usable && !liveDanang && !previous?.input && !golden?.input) {
+  const sourceInput = await snapshotInputs({tolerateSourceErrors: true});
+  const liveCards = [['danangCoffeeCandidates', 'cafe'], ['danangEventCandidates', 'event']].some(([key, kind]) =>
+   collectDanangCards(sourceInput[key], {kind}).records.length);
+  if (!usable && !liveDanang && !liveCards && !previous?.input && !golden?.input) {
    // No accepted data exists: export an honest empty contract for the offline
    // gate, without creating a public D1 publication or reusing stale artifacts.
    await runBuildSnapshot({input: {}, outputFile: join(root, 'site-snapshot.json'),
@@ -571,10 +599,9 @@ export async function runLive({env = process.env, fetchImpl = globalThis.fetch, 
    need(cached && JSON.stringify(buildSnapshot(cached, {now: Date.parse(previous.snapshot.generatedAt)})) === JSON.stringify(previous.snapshot), 'CLOUD_SNAPSHOT_PREVIOUS_INPUT_REQUIRED');
    previousInput = cached;
   }
-  const base = await snapshotInputs({tolerateSourceErrors: true});
   // Provider-issued templates/receipts can be provisioned in Actions without a local machine.
   // No default template: an example short link does not authorize arbitrary destinations.
-  const merged = mergeSnapshotFeeds(base, previousInput, staged, cloudResult.jobs, {resolverSources: env.JAYT_RESOLVER_SOURCES});
+  const merged = mergeSnapshotFeeds(sourceInput, previousInput, staged, cloudResult.jobs, {resolverSources: env.JAYT_RESOLVER_SOURCES});
   if (staged['peak-coupons']) {
    const fresh = staged['peak-coupons'];
    const old = merged.feeds.coupons.records;
@@ -619,16 +646,32 @@ export async function runLive({env = process.env, fetchImpl = globalThis.fetch, 
   const history = [...catalog.priceObservations, ...await readFeedPriceHistory({now, minimumDays: 0, records: catalog.records})];
   merged.catalog = {...catalog, priceObservations: catalog.records.flatMap(record =>
    priceObservationsFor(record, {now, priceObservations: history}).filter(point => sourceTime(point.observed_at) >= now - 30 * 86400000))};
+  // The accepted D1 input is the weekly latch, also retained through cache loss.
+  merged.platformLeadWeek = captureLeadWeek(catalog.records, previousInput?.platformLeadWeek, {now});
   const copyDeadline = Date.now() + 15000;
   const input = lightMode ? merged : await prepareCopyVariants(merged, buildSnapshot(merged, {now}).copy, {
    rewrite: args => { need(Date.now() < copyDeadline, 'CLOUD_COPY_BUDGET_HELD'); return rewrite(args); }, apiKey: env.GEMINI_API_KEY ?? ''});
-  await runBuildSnapshot({input, now, outputFile: join(root, 'site-snapshot.json'), routesFile: join(root, 'snapshot-routes.json'), publish: query, retainInput: true, optimizedOutputFile: 'state/out/coupons-optimized.json', failedPlatforms: cloudResult.failedPlatforms,
+  const publishedSnapshot = await runBuildSnapshot({input, now, outputFile: join(root, 'site-snapshot.json'), routesFile: join(root, 'snapshot-routes.json'), publish: query, retainInput: true, optimizedOutputFile: 'state/out/coupons-optimized.json', failedPlatforms: cloudResult.failedPlatforms,
    retainedPlatforms: retainedSnapshotPlatforms(buildSnapshot(previousInput ?? {}, {now}), buildSnapshot(merged, {now}), cloudResult.failedPlatforms),
    inputOutputFile: join(root, 'snapshot-input.json'), light: light ? {selected: light.selected, checked: light.checked, elapsedMs: light.elapsedMs,
     missingAdapters: light.prices.filter(row => row?.reason === 'PRICE_ADAPTER_MISSING').length,
     unconfirmedPrices: light.selected - light.checked,
     priceSourceContract: {status: 'NEEDS_DATA', assumption: 'GIẢ ĐỊNH: Product/Offer JSON-LD theo source-audit; cần xác minh trang sản phẩm thật của Shopee, Lazada, TikTok Shop và CellphoneS.'}} : undefined});
   cloudResult.dailyPicks = await publishMorningPicks(merged, query, {now});
+  // Hourly Actions feed: morning only; disable with JAYT_MORNING_BULLETIN=off.
+  if (env.JAYT_MORNING_BULLETIN !== 'off') {
+   const outbox = morningOutbox(input, publishedSnapshot, {now, channel: env.JAYT_NOTIFICATION_CHANNEL});
+   const rows = outbox.filter(row => row.type === 'daily_picks');
+   if (rows.length) {
+    try {
+    const daily = dailyPicksInsert({page: rows[0].content.page, markdown: rows[0].content.markdown});
+    await query(daily.sql, daily.params);
+    for (const row of rows) { const plan = outboxInsert(row); await query(plan.sql, plan.params); }
+    await save(join(root, 'outbox', 'daily-picks.json'), rows);
+    cloudResult.morningBulletin = {status: 'PENDING', pending: rows.length};
+    } catch { cloudResult.morningBulletin = {status: 'HELD_STORAGE'}; }
+   }
+  }
   const shield = await readShield('state/V2-300.status.json');
   cloudResult.publication = 'PUBLISHED';
   if (shield?.SHIELD_FALLBACK_ACTIVE) {
@@ -641,7 +684,9 @@ export async function runLive({env = process.env, fetchImpl = globalThis.fetch, 
  finally { await rm(privateDir, {recursive: true, force: true}); }
 }
 
-if (process.argv[1] && import.meta.url === pathToFileURL(process.argv[1]).href) {
+// Not a top-level await: build-snapshot -> image-auto-harvester imports this module, so awaiting the run during module
+// evaluation made the later dynamic import of snapshot-gate wait for this very evaluation (exit 13, unsettled await).
+async function cliMain() {
  try {
   need(['--live', '--fixtures'].includes(process.argv[2]) && process.argv.slice(3).every(flag => ['--peak-light', '--local'].includes(flag)), 'CLOUD_MODE_REQUIRED');
   if (process.argv[2] === '--fixtures') {
@@ -663,3 +708,4 @@ if (process.argv[1] && import.meta.url === pathToFileURL(process.argv[1]).href) 
   console.error('CLOUD_FEED_JOBS_HELD'); process.exitCode = 1;
  }
 }
+if (process.argv[1] && import.meta.url === pathToFileURL(process.argv[1]).href) cliMain();

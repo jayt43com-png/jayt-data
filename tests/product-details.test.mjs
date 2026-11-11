@@ -150,8 +150,7 @@ test('platform_prices: tất cả giá lỗi và nhiều trùng sàn -> đầu r
 });
 test('jayt_note: câu V2-275 -> copy-gate và honesty-gate đạt đúng giá nguồn', async () => {
  const input = await detailSample(), snapshot = build(input), row = detail(snapshot);
- // V2-372 blocks "tiền hàng"; the price and shipping qualification stay intact.
- assert.equal(row.jayt_note, 'Giá món 100.000đ, chưa gồm phí vận chuyển.');
+ assert.equal(row.jayt_note, 'Giá 100.000đ, chưa gồm phí vận chuyển.');
  assert.equal(copyGate(row.jayt_note), true);
  assert.equal(honestyGate(row.noteEvidence, {snapshot, links: input.links, now}), true);
 });
