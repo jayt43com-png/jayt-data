@@ -1,0 +1,92 @@
+﻿import {couponSurvivalFetch} from './coupon-survival.js';
+import {collect} from './accesstrade.js';
+import {normalize} from './normalize.js';
+import {saveFailure, saveSnapshot} from './fuse.js';
+import {runTikiPrices} from './tiki.js';
+import {guardFeed} from '../lib/truth-and-affiliate-guard.mjs';
+import {discoveryFetch} from './discovery.js';
+import {snapshotFetch} from './snapshot.js';
+import {trafficFetch} from './traffic.js';
+import {resolverFetch} from './resolver.js';
+import {couponVotesFetch} from './coupon-votes.js';
+import {resolverFetch as legacyResolverFetch} from './resolve.js';
+
+export async function runAllScheduled(env, options = {}) {
+ // Independent pipelines: a voucher failure cannot suppress Tiki collection.
+ const coupons = await Promise.allSettled([runScheduled(env, options)]);
+ const prices = await Promise.allSettled([runTikiPrices(env, options)]);
+ const failures = [...coupons, ...prices].filter(result => result.status === 'rejected');
+ if (failures.length) throw new AggregateError(failures.map(result => result.reason), 'SCHEDULED_STORAGE_FAILED');
+ return {coupons:coupons[0], prices:prices[0]};
+}
+
+export async function runScheduled(env, options = {}) {
+ const now = options.now || Date.now;
+ const startedAt = new Date(now()).toISOString();
+ let payload;
+ try {
+  const batch = await collect(env, options);
+  ({payload} = await normalize(batch, now()));
+  const guard = guardFeed(payload.records, {now: now()});
+  if (guard.status === 'HELD') {
+   const held = new Set(guard.held.map(row => row.index));
+   payload.records = payload.records.filter((_row, index) => !held.has(index));
+   payload.counts.COPY_CODE = payload.records.length;
+   payload.guard = guard;
+   if (!payload.records.length) return {status: 'HELD', reason: 'AFFILIATE_AND_TRUTH_GUARD', guard, records: 0, writes: 0};
+  }
+ } catch (error) {
+  // Only our own fixed codes are kept; anything else could echo provider text.
+  const code = /^[A-Z][A-Z0-9_]{2,59}$/.test(error?.message || '') ? error.message : 'UNEXPECTED';
+  return saveFailure(env.JAYT_DATA_DB, startedAt, new Date(now()).toISOString(), code);
+ }
+ return saveSnapshot(env.JAYT_DATA_DB, payload, startedAt, new Date(now()).toISOString());
+}
+
+export default {
+ scheduled(_event, env, ctx) {
+  ctx.waitUntil(runAllScheduled(env));
+ },
+ async fetch(request, env, ctx) {
+  if (request) {
+   const pathname = new URL(request.url).pathname;
+   const publicAssets = {
+    '/': ['/snapshot-render-demo.html', 'text/html'],
+    '/snapshot-render-demo.html': ['/snapshot-render-demo.html', 'text/html'],
+    '/snapshot-render-demo.js': ['/snapshot-render-demo.js', 'text/javascript'],
+    '/snapshot-render-demo.css': ['/snapshot-render-demo.css', 'text/css'],
+    '/traffic-client.js': ['/traffic-client.js', 'text/javascript'],
+    '/lib/traffic.mjs': ['/lib/traffic.mjs', 'text/javascript'],
+    '/reference/voucher-superhub-r24.js': ['/reference/voucher-superhub-r24.js', 'text/javascript'],
+    '/lib/coupon-copy-client.mjs': ['/lib/coupon-copy-client.mjs', 'text/javascript'],
+    '/lib/coupon-survival-engine.mjs': ['/lib/coupon-survival-engine.mjs', 'text/javascript'],
+    '/lib/data-window.mjs': ['/lib/data-window.mjs', 'text/javascript']
+   };
+   if (Object.hasOwn(publicAssets, pathname)) {
+    if (!['GET', 'HEAD'].includes(request.method)) return new Response(null, {status: 405, headers: {Allow: 'GET, HEAD'}});
+    if (!env?.COUPON_ASSETS) return new Response(null, {status: 503});
+    const assetURL = new URL(request.url); assetURL.pathname = publicAssets[pathname][0];
+    const asset = await env.COUPON_ASSETS.fetch(new Request(assetURL, {method: request.method}));
+    return new Response(request.method === 'HEAD' ? null : asset.body, {status: asset.status,
+     headers: {'Content-Type': publicAssets[pathname][1] + '; charset=utf-8', 'Cache-Control': 'no-store', 'X-Content-Type-Options': 'nosniff'}});
+   }
+   const signal = await couponSurvivalFetch(request, {db: env?.JAYT_DATA_DB});
+   if (signal) return signal;
+   if (new URL(request.url).pathname.startsWith('/go/resolve-')) {
+    const legacy = await legacyResolverFetch(request, env || {});
+    if (legacy) return legacy;
+   }
+   const couponVote = await couponVotesFetch(request, env);
+   if (couponVote) return couponVote;
+   const resolver = await resolverFetch(request, env || {}, {ctx});
+   if (resolver) return resolver;
+   const traffic = await trafficFetch(request, env);
+   if (traffic) return traffic;
+   const snapshot = await snapshotFetch(request, {db: env?.JAYT_DATA_DB, env, ctx, resolverEnabled: String(env?.STUDIO_RESOLVER_ENABLED ?? 'true') !== 'false'});
+   if (snapshot) return snapshot;
+   const discovery = await discoveryFetch(request, env || {}, {ctx});
+   if (discovery) return discovery;
+  }
+  return new Response('Not found', {status:404, headers:{'Cache-Control':'no-store', 'Content-Type':'text/plain; charset=utf-8'}});
+ }
+};

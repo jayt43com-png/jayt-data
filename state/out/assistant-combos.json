@@ -3,6 +3,12 @@
  "generatedAt": "2026-11-09T08:00:00.000Z",
  "expiresAt": "2026-11-09T10:00:00.000Z",
  "fixtureOnly": false,
+ "contextExpiresAt": "2026-11-09T10:00:00.000Z",
+ "recommendationOrder": [
+  "budgets",
+  "meals",
+  "tonight"
+ ],
  "timeZone": "Asia/Ho_Chi_Minh",
  "currentMealSlot": "chieu",
  "budgets": {

@@ -1,0 +1,59 @@
+﻿import {createRecopyTracker} from './coupon-survival-engine.mjs';
+
+// Provider IDs differ from snapshot IDs: match only unique, active verified codes.
+function snapshotCoupons(snapshot, platform, code, now) {
+ if (snapshot?.schema !== 'site-snapshot-v1' || snapshot.fixtureOnly || !(Date.parse(snapshot.generatedAt) <= now)) return [];
+ return snapshot.shelves?.find(shelf => shelf.id === 'vouchers-' + platform)?.items.filter(item =>
+  item.platform === platform && item.code === code && item.status === 'AVAILABLE' &&
+  item.id.startsWith(platform + ':') && /^\/go\/snapshot-[A-Za-z0-9_-]+$/.test(item.goPath) &&
+  item.source?.goPath === item.goPath && Date.parse(item.source.checkedAt) <= now &&
+  Date.parse(item.expiresAt) > now) ?? [];
+}
+const platformKey = record => String(record.platform).toLowerCase().replaceAll(' ', '_').replace('tiktok_shop', 'tiktokshop');
+
+export function orderCouponRecords(records, snapshot, now = Date.now()) {
+ const groups = new Map();
+ for (const record of records) {
+  if (record.kind !== 'COPY_CODE') continue;
+  const platform = platformKey(record), matches = snapshotCoupons(snapshot, platform, record.code, now);
+  const shelf = snapshot?.shelves?.find(shelf => shelf.id === 'vouchers-' + platform);
+  const rank = matches.length === 1 ? shelf.items.indexOf(matches[0]) : Infinity;
+  if (!groups.has(platform)) groups.set(platform, []);
+  groups.get(platform).push({record, rank});
+ }
+ for (const group of groups.values()) group.sort((a, b) => a.rank - b.rank);
+ // Keep other platforms and non-copy actions in their existing slots.
+ const positions = new Map();
+ return records.map(record => {
+  if (record.kind !== 'COPY_CODE') return record;
+  const platform = platformKey(record), index = positions.get(platform) ?? 0;
+  positions.set(platform, index + 1);
+  return groups.get(platform)[index].record;
+ });
+}
+
+// One reporter per mounted page. Copy history stays in this closure only.
+export function createCouponCopyReporter({fetch}) {
+ const track = createRecopyTracker();
+ let snapshot, loadedAt, pending = Promise.resolve();
+ return (record, occurredAt = Date.now()) => {
+  const platform = platformKey(record);
+  const code = record.code;
+  // Preserve copy order and copy time even if fetching the snapshot is slow.
+  pending = pending.then(async () => {
+   if (!snapshot || occurredAt - loadedAt >= 60000) {
+    const response = await fetch('/studio-api/snapshot', {cache: 'no-store', credentials: 'omit', redirect: 'error'});
+    if (!response.ok) throw Error('SNAPSHOT_UNAVAILABLE');
+    snapshot = await response.json(); loadedAt = occurredAt;
+   }
+   const matches = snapshotCoupons(snapshot, platform, code, occurredAt);
+   // Never guess a snapshot ID from the provider's separate voucher ID.
+   if (matches.length !== 1) return;
+   const signal = track({platform, coupon_id: matches[0].id.slice(platform.length + 1)}, occurredAt);
+   if (signal) await fetch('/studio-api/coupon-survival', {method: 'POST', credentials: 'omit',
+    redirect: 'error', referrerPolicy: 'no-referrer', keepalive: true,
+    headers: {'Content-Type': 'application/json'}, body: JSON.stringify(signal)});
+  }).catch(() => { snapshot = null; });
+  return pending;
+ };
+}

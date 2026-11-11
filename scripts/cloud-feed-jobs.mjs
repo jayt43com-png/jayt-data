@@ -209,6 +209,10 @@ export function mergeSnapshotFeeds(base, previous, staged, jobs, {now = Date.now
  const input = structuredClone(previous ?? {});
  for (const [key, kind] of [['danangCoffeeCandidates', 'cafe'], ['danangEventCandidates', 'event']])
   input[key] = recoverDanangCards(base[key], previous?.[key], {kind, now});
+ // A failed/missing weather refresh clears the capture; never revive an old
+ // weather assertion through the last-good commerce envelope.
+ if ('danangWeather' in base || 'danangWeather' in input) input.danangWeather =
+  base.danangWeather?.fixtureOnly === true ? null : structuredClone(base.danangWeather ?? null);
  if (base.assistantLocations?.fixtureOnly !== true && Array.isArray(base.assistantLocations?.records)) input.assistantLocations = structuredClone(base.assistantLocations);
  const rechecks = new Map();
  for (const row of [...(previous?.couponRechecks?.recheckQueue ?? []), ...(base.couponRechecks?.recheckQueue ?? [])]) {

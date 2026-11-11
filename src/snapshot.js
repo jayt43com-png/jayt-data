@@ -48,7 +48,14 @@ export async function snapshotFetch(request, {now = Date.now(), data, routes, re
  try {
   data = {...data, shelves: data.shelves.map(shelf => ({...shelf, items: shelf.items.map(item => ({...item,
    goPath: snapshotGoPath(item.goPath), source: {...item.source, goPath: snapshotGoPath(item.source.goPath)}}))}))};
-  current = currentSnapshot(data, {now, links: routes});
+  let savedItemIds = [];
+  // Saved IDs belong to this request only; never store them in the public feed.
+  try {
+   const raw = request.headers.get('X-Jayt-Saved-Ids');
+   const saved = raw && raw.length <= 12000 ? JSON.parse(decodeURIComponent(raw)) : [];
+   if (Array.isArray(saved)) savedItemIds = saved.filter(id => typeof id === 'string' && id.length <= 200).slice(0, 100);
+  } catch {}
+  current = currentSnapshot(data, {now, links: routes, savedItemIds});
   if (validateSnapshot(current, schema, {now, links: routes}).status !== 'PASS') return json({error: 'SNAPSHOT_HELD'}, 503);
  }
  catch { return json({error: 'SNAPSHOT_HELD'}, 503); }
