@@ -9,7 +9,7 @@ import {buildSaleCalendar, rollingJourney} from '../lib/sale-calendar.mjs';
 import {buildSnapshot, runBuildSnapshot} from '../scripts/build-snapshot.mjs';
 import {generateCopy, copyVariant, situations, prepareCopyVariants, geminiRewrite} from '../scripts/copy-engine.mjs';
 import {LEAD_BANK, TIP_BANK, renderCopy, COPY_BANK_STATS} from '../lib/copy-bank.mjs';
-import {copyGate, lengthGate, viGate, toneGate, honestyGate, validateCopy, copyDeadline} from '../lib/copy-gate.mjs';
+import {copyGate, lengthGate, viGate, toneGate, honestyGate, validateCopy, copyDeadline, checkedLabel, newestCheck} from '../lib/copy-gate.mjs';
 import {coverageGate} from '../scripts/copy-engine.mjs';
 import {validateSnapshot, currentSnapshot, SHELVES} from '../lib/site-snapshot.mjs';
 import schema from '../config/site-snapshot-v1.schema.json' with {type: 'json'};
@@ -702,4 +702,32 @@ test('V2-319 copy bank data: reason-lines, hours-labels, and shelf empty/error s
   }
  }
  assert.ok(stateCount >= 14, `Cần >= 14 câu trạng thái, hiện có ${stateCount}`);
+});
+
+test('V2-343: a check time is printed only when it is at most 3 hours older than the snapshot', async () => {
+ const generated = '2026-11-10T12:00:00.000Z';
+ assert.equal(checkedLabel(generated, '2026-11-10T09:01:00.000Z'), 'Kiểm lúc 16:01', '2h59 before: label with the Vietnam clock');
+ assert.equal(checkedLabel(generated, '2026-11-10T09:00:00.000Z'), 'Kiểm lúc 16:00', 'exactly 3h still prints');
+ assert.equal(checkedLabel(generated, '2026-11-10T08:59:00.000Z'), null, '3h01 before: no clock');
+ assert.equal(checkedLabel(generated, '2026-11-05T08:50:00.000Z'), null, 'five days old: no clock');
+ assert.equal(checkedLabel(generated, '2026-11-10T12:00:01.000Z'), null, 'a check after the snapshot is not a label');
+ assert.equal(checkedLabel(generated, 'not a date'), null);
+ const entry = (text, checkedAt) => ({text, checkedAt});
+ const stale = {id: 'x', template: 'lead:x', variant: 0, values: {}, text: 'Kiểm lúc 15:50 05/11, xem deal.', sources: [], checkedAt: '2026-11-05T08:50:00.000Z', expiresAt: '2026-11-11T00:00:00.000Z'};
+ assert.equal(honestyGate(stale, {snapshot: {generatedAt: generated, shelves: []}, now: Date.parse(generated)}), false, 'a stale sentence carrying a clock or a date is rejected');
+ void entry;
+});
+
+test('V2-343: the built copy carries a check label only for a fresh check and never a clock or date inside a sentence', async () => {
+ const snapshot = build(await fixture());
+ const label = checkedLabel(snapshot.generatedAt, newestCheck(snapshot));
+ assert.equal(snapshot.copy.meta?.checked_label, label ?? undefined);
+ const sentences = [snapshot.copy.hero, ...Object.values(snapshot.copy.leads), ...Object.values(snapshot.copy.buttons),
+  ...Object.values(snapshot.copy.states).flatMap(state => [state.empty, state.error]),
+  ...Object.values(snapshot.copy.cards).flatMap(card => [card.evidence, card.reason])];
+ for (const sentence of sentences) assert.doesNotMatch(sentence, /(?<!\d)\d{1,2}[:h]\d{2}(?!\d)|(?<!\d)\d{1,2}\/\d{1,2}(?:\/\d{2,4})?(?!\d)/u, sentence);
+ // Five days after the checks: no label can exist, whatever the snapshot says.
+ const old = structuredClone(snapshot);
+ old.generatedAt = new Date(Date.parse(snapshot.generatedAt) + 5 * 24 * HOUR).toISOString();
+ assert.equal(checkedLabel(old.generatedAt, newestCheck(old)), null);
 });

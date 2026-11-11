@@ -305,7 +305,8 @@ export function buildSnapshot(input = {}, {now = Date.now(), allowFixtures = fal
    studio: {...sale.studio, events: sale.studio.events.filter(row => time(row.end) > now)}}, {now});
   for (const row of input.saleCalendar.records) if (row.status === 'verified' && row.datePrecision !== 'day' && /11[./]11/.test(row.event + ' ' + row.title)) {
    add('countdown11', {...row, source_url: row.evidence.source_url, verified_at: row.verified_at}, {trusted: true,
-    checkedAt: row.verified_at, expiresAt: row.end, reason: `Lịch đã kiểm: ${row.start} – ${row.end}`});
+    checkedAt: row.verified_at, expiresAt: row.end, // V2-343: no raw ISO times in customer text; the event window stays in startsAt/expiresAt.
+  reason: 'Lịch đã kiểm, đang diễn ra.'});
   }
  }
  for (const candidate of under50Candidates) add('deals', candidate.record, {trusted: true, reason: candidate.reason, price: candidate.price,
