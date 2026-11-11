@@ -35,7 +35,8 @@ test('evidence: fixture trên 40 deal -> một nhãn đúng giá niêm yết cho
   const raw = [...input.catalog.records, ...input.quickPicks.records].find(row => item.id === row.platform + ':' + row.id);
   assert.equal(item.evidence_level, 'original');
   assert.equal(item.price_original, raw.listingPrice);
-  assert.equal(item.evidence_label, `Giá ${cash(item.priceVnd)}, so với giá niêm yết nguồn ${cash(raw.listingPrice)}.`);
+  // Keep the exact price evidence while removing wording forbidden by copy-gate.
+  assert.equal(item.evidence_label, `Giá ${cash(item.priceVnd)}, so với giá niêm yết ${cash(raw.listingPrice)}.`);
   assert.ok(copyGate(item.evidence_label));
   assert.equal(Object.hasOwn(item, 'price_min_30d'), false);
  }

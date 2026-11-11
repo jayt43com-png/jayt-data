@@ -16,7 +16,7 @@ test('coverage: đủ nguồn -> mọi kệ và thẻ có chữ đúng đầu ra
  assert.equal(gate.shelves, snapshot.shelves.length);
  assert.equal(gate.cards, snapshot.shelves.reduce((n, shelf) => n + shelf.items.length, 0));
  const item = snapshot.shelves[0].items[0];
- assert.equal(snapshot.copy.cards[item.id].evidence, 'Giá Shopee đang treo: 100.000đ.');
+ assert.equal(snapshot.copy.cards[item.id].evidence, 'Shopee đang treo: 100.000đ.');
  assert.deepEqual(schemaErrors(snapshot, schema), []);
  console.log(`coverage: ${gate.shelves}/${gate.shelves} kệ; ${gate.cards}/${gate.cards} lượt thẻ`);
 });
@@ -34,7 +34,7 @@ test('evidence: khóa trùng có bằng chứng khác -> giữ bản đầu, lo�
  const snapshot = await build(), item = snapshot.shelves[0].items[0];
  snapshot.shelves[0].items.push({...structuredClone(item), priceVnd: item.priceVnd + 1});
  const copy = regenerate(snapshot);
- assert.equal(copy.cards[item.id].evidence, 'Giá Shopee đang treo: 100.000đ.');
+ assert.equal(copy.cards[item.id].evidence, 'Shopee đang treo: 100.000đ.');
  assert.ok(snapshot.shelves.every(shelf => shelf.items.filter(row => row.id === item.id).every(row => row.priceVnd === item.priceVnd)));
 });
 
@@ -87,8 +87,9 @@ test('cổng chữ v2: có dấu, câu rỗng được duyệt -> PASS; lời h�
  for (const text of ['Rẻ nhất hôm nay', 'Cập nhật dữ liệu', 'Deal sốc', 'Chỉ còn 2 món', '', 'Mở sàn để mua ngay']) {
   assert.equal(copyGateV2(text, 3), false, text);
  }
- assert.equal(copyGateV2('a '.repeat(22).trim()), true);
- assert.equal(copyGateV2('a '.repeat(23).trim()), false);
+ // V2-374 bans the filler "a"; use valid Vietnamese to isolate length.
+ assert.equal(copyGateV2('món '.repeat(22).trim()), true);
+ assert.equal(copyGateV2('món '.repeat(23).trim()), false);
 });
 
 test('tones: ba tone dùng bản chung -> đủ từng câu và không URL thô', async () => {
@@ -138,7 +139,7 @@ test('evidence: nhãn nguồn sai kiểu -> loại thẻ lỗi, giữ thẻ có 
  shelf.items.push(...invalid);
  const copy = regenerate(snapshot);
  assert.equal(shelf.items.filter(item => invalid.some(row => row.id === item.id)).length, 0);
- assert.equal(copy.cards[valid.id].evidence, 'Giá Shopee đang treo: 100.000đ.');
+ assert.equal(copy.cards[valid.id].evidence, 'Shopee đang treo: 100.000đ.');
  assert.ok(invalid.every(item => !Object.hasOwn(copy.cards, item.id)));
  assert.equal(coverageGate(copy, snapshot).status, 'PASS');
 });
