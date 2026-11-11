@@ -372,6 +372,9 @@ export function buildSnapshot(input = {}, {now = Date.now(), allowFixtures = fal
  // Derive every published item, including shield restorations and quick picks.
  // Only registry images that passed the existing rights/quality gate reach media.
  for (const s of shelves) for (const item of s.items) {
+  // Q10-08: saving shown on the card = real list price minus current price; absent without sourced list-price evidence.
+  delete item.saving_vnd;
+  if (Number.isSafeInteger(item.price_original) && Number.isSafeInteger(item.priceVnd) && item.price_original > item.priceVnd) item.saving_vnd = item.price_original - item.priceVnd;
   delete item.expiresInHours;
   const remaining = time(item.expires_at) - now;
   if (remaining > 0 && remaining <= 24 * HOUR) item.expiresInHours = Math.ceil(remaining / HOUR);
