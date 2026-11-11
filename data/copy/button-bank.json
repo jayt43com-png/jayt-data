@@ -1,0 +1,10 @@
+[
+ {"id": "buy-price", "category": "button", "template": "Mua {price}", "fields": ["price"]},
+ {"id": "buy-platform", "category": "button", "template": "Mua ở {platform}", "fields": ["platform"]},
+ {"id": "copy-buy", "category": "button", "template": "Chép & mua", "fields": []},
+ {"id": "directions", "category": "button", "template": "Chỉ đường", "fields": []},
+ {"id": "save", "category": "button", "template": "Lưu", "fields": []},
+ {"id": "retry", "category": "button", "template": "Thử lại", "fields": []},
+ {"id": "copied", "category": "toast", "template": "Đã chép {code}", "fields": ["code"]},
+ {"id": "saved", "category": "toast", "template": "Đã lưu", "fields": []}
+]
