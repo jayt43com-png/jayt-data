@@ -83,6 +83,15 @@ function snapshotPriceEvidence(row, item, input, {now, links, allowFixtures}) {
  const listing = listPriceEvidence(row, options);
  const points = priceObservationsFor(row, options).filter(point => point.platform === platformKey(row) &&
   point.source_url === url && time(point.observed_at) >= now - 30 * 24 * HOUR && time(point.observed_at) <= captured);
+ // Keep the latest real capture per local calendar day; never fill missing days.
+ const daily = new Map();
+ for (const point of points) if (!point.conflicted && time(point.observed_at) > now - 30 * 24 * HOUR &&
+  (point.seller_key ?? null) === (row.seller_key ?? null)) {
+  daily.set(Math.floor((time(point.observed_at) + 7 * HOUR) / (24 * HOUR)), point);
+ }
+ const series = [...daily.values()].slice(-30);
+ const sparkline = item.goPath && series.length >= 7 ? series.map(point => ({price_vnd: point.price_vnd,
+  observed_at: point.observed_at, source: point.source_kind, goPath: item.goPath})) : null;
  const minimum = points.length >= 7 ? Math.min(...points.map(point => point.price_vnd)) : null;
  const key = canonicalIdentity(row).key, platforms = new Map();
  if (key) for (const other of input.records) {
@@ -112,6 +121,7 @@ function snapshotPriceEvidence(row, item, input, {now, links, allowFixtures}) {
  const label = renderCopy('evidence:' + level, 0, values);
  if (!copyGate(label)) throw Error('SNAPSHOT_EVIDENCE_COPY_INVALID');
  return {evidence_level: level, evidence_label: label,
+  ...(sparkline ? {sparkline} : {}),
   ...(listing.strikePrice ? {price_original: listing.strikePrice} : {}),
   ...(minimum !== null ? {price_min_30d: minimum} : {}),
   ...(comparisons.length >= 2 ? {price_by_platform: comparisons} : {})};
@@ -349,7 +359,7 @@ export function buildSnapshot(input = {}, {now = Date.now(), allowFixtures = fal
    const row = current ?? retainedInput.records.find(row => platformKey(row) + ':' + row.id === item.id);
    const evidence = row && snapshotPriceEvidence(row, item, current ? evidenceInput : retainedInput, {now, links, allowFixtures});
    if (!evidence || evidence.evidence_level === 'none') { excluded[id]++; return false; }
-   for (const field of ['evidence_level', 'evidence_label', 'price_original', 'price_min_30d', 'price_by_platform']) delete item[field];
+   for (const field of ['evidence_level', 'evidence_label', 'price_original', 'price_min_30d', 'price_by_platform', 'sparkline']) delete item[field];
    Object.assign(item, evidence);
    return true;
   }).map((item, index) => ({...item, rank: index + 1}));
@@ -360,6 +370,9 @@ export function buildSnapshot(input = {}, {now = Date.now(), allowFixtures = fal
  // Derive every published item, including shield restorations and quick picks.
  // Only registry images that passed the existing rights/quality gate reach media.
  for (const s of shelves) for (const item of s.items) {
+  delete item.expiresInHours;
+  const remaining = time(item.expires_at) - now;
+  if (remaining > 0 && remaining <= 24 * HOUR) item.expiresInHours = Math.ceil(remaining / HOUR);
   const short = shortenTitle(item.title);
   if (short !== undefined) item.title_short = short;
   else delete item.title_short;
