@@ -1,0 +1,220 @@
+﻿import {spawn} from 'node:child_process';
+import {access, mkdtemp, rm} from 'node:fs/promises';
+import {tmpdir} from 'node:os';
+import {join} from 'node:path';
+import permissions from '../config/campaign-permissions.json' with {type: 'json'};
+import {affiliateHopAllowed, affiliateTracking, guardRecord} from '../lib/truth-and-affiliate-guard.mjs';
+
+// Native CDP over a pipe: no npm install, external driver or listening port.
+export async function launchBrowser({executable = process.env.CHROME_PATH, intercept} = {}) {
+ const candidates = [executable, '/usr/bin/google-chrome', '/usr/bin/chromium',
+  'C:/Program Files/Google/Chrome/Application/chrome.exe'].filter(Boolean);
+ let binary;
+ for (const candidate of candidates) { try { await access(candidate); binary = candidate; break; } catch {} }
+ if (!binary) throw Error('CHROMIUM_MISSING');
+ const profile = await mkdtemp(join(tmpdir(), 'jayt-pages-'));
+ const child = spawn(binary, ['--headless=new', '--no-sandbox', '--disable-dev-shm-usage', '--no-first-run',
+  '--disable-background-networking', '--disable-component-update', '--remote-debugging-pipe', '--user-data-dir=' + profile],
+ {stdio: ['ignore', 'ignore', 'ignore', 'pipe', 'pipe'], windowsHide: true});
+ let sequence = 0, buffer = '';
+ const pending = new Map(), listeners = new Set();
+ const fail = () => { for (const {reject, timer} of pending.values()) { clearTimeout(timer); reject(Error('BROWSER_CLOSED')); } pending.clear(); };
+ child.on('error', fail); child.on('exit', fail);
+ child.stdio[3].on('error', fail);
+ child.stdio[4].setEncoding('utf8');
+ child.stdio[4].on('data', chunk => {
+  buffer += chunk.toString();
+  let end;
+  while ((end = buffer.indexOf('\0')) >= 0) {
+   const event = JSON.parse(buffer.slice(0, end)); buffer = buffer.slice(end + 1);
+   if (event.id) {
+    const call = pending.get(event.id);
+    if (call) { pending.delete(event.id); clearTimeout(call.timer); event.error ? call.reject(Error('CDP_FAILED')) : call.resolve(event.result); }
+   } else for (const listener of listeners) listener(event);
+  }
+ });
+ const send = (method, params = {}, sessionId) => new Promise((resolve, reject) => {
+  if (child.exitCode !== null || child.signalCode !== null) { reject(Error('BROWSER_CLOSED')); return; }
+  const id = ++sequence, timer = setTimeout(() => { pending.delete(id); reject(Error('CDP_TIMEOUT')); }, 5000);
+  pending.set(id, {resolve, reject, timer});
+  child.stdio[3].write(JSON.stringify({id, method, params, ...(sessionId ? {sessionId} : {})}) + '\0');
+ });
+ let closing;
+ const browser = {send, listeners, close() {
+  return closing ??= (async () => {
+   if (child.exitCode === null && child.signalCode === null) {
+    const exited = new Promise(resolve => child.once('exit', resolve));
+    child.kill(); await exited;
+   }
+   fail();
+   await rm(profile, {recursive: true, force: true, maxRetries: 5, retryDelay: 100});
+  })();
+ }};
+ // Test transport supplies responses to Chromium itself, including JS and redirects.
+ if (intercept) listeners.add(event => {
+  if (event.method === 'Fetch.requestPaused') void (async () => {
+   const response = await intercept(event.params.request.url);
+   await send('Fetch.fulfillRequest', {requestId: event.params.requestId, responseCode: response.status ?? 200,
+    responseHeaders: Object.entries(response.headers ?? {'content-type': 'text/html'}).map(([name, value]) => ({name, value})),
+    body: Buffer.from(response.body ?? '').toString('base64')}, event.sessionId);
+  })().catch(() => { void send('Fetch.failRequest', {requestId: event.params.requestId, errorReason: 'BlockedByClient'}, event.sessionId).catch(() => {}); });
+ });
+ browser.intercept = Boolean(intercept);
+ return browser;
+}
+
+const pause = () => new Promise(resolve => setTimeout(resolve, 50));
+const actionScript = `(() => {
+ const merchant = ${JSON.stringify([...new Set(Object.values(permissions.channels).map(c => c.domain)), 'go.isclix.com', 's.shopee.vn', 's.lazada.vn'])};
+ return [...document.querySelectorAll('a,button,[role="button"],input[type="button"],input[type="submit"]')].filter(el => {
+  if (!el.getClientRects().length || getComputedStyle(el).visibility === 'hidden' || getComputedStyle(el).opacity === '0') return false;
+  let u; try { u = new URL(el.getAttribute('href'), location.href); } catch {}
+  return (u && ((u.origin === location.origin && /^\\/go(?:\\/|$)/.test(u.pathname)) || merchant.some(d => u.hostname === d || u.hostname.endsWith('.' + d)))) ||
+   /mua|(?:đến|tới|sang|mở|xem)\\s+(?:sàn|shopee|tik\\s*tok(?:\\s+shop)?|lazada|tiki)|xem giá|xem ưu đãi|săn deal|nguồn/i.test([el.textContent, el.value, el.getAttribute('aria-label')].filter(Boolean).join(' '));
+ });
+})()`;
+const actionListScript = `JSON.stringify(${actionScript}.map(el =>
+ [el.tagName, el.getAttribute('href'), el.textContent, el.value, el.getAttribute('aria-label'), Boolean(el.disabled)]))`;
+
+// Install before application scripts: a quiet DOM alone cannot prove that a
+// scheduled render has finished. Keep cancelled and nested work accounted for.
+const renderWorkScript = `(() => {
+ const pending = new Set();
+ Object.defineProperty(window, '__jaytGateRenderPending', {get: () => pending.size});
+ for (const [schedule, cancel] of [['setTimeout', 'clearTimeout'], ['requestAnimationFrame', 'cancelAnimationFrame'], ['requestIdleCallback', 'cancelIdleCallback']]) {
+  if (!window[schedule]) continue;
+  const start = window[schedule].bind(window), stop = window[cancel].bind(window), tasks = new Map();
+  window[schedule] = (callback, ...args) => {
+   const token = {}; pending.add(token);
+   const id = start((...values) => {
+    try { return typeof callback === 'function' ? callback(...values) : (0, eval)(callback); }
+    finally { tasks.delete(id); pending.delete(token); }
+   }, ...args);
+   tasks.set(id, token); return id;
+  };
+  window[cancel] = id => { pending.delete(tasks.get(id)); tasks.delete(id); return stop(id); };
+ }
+})()`;
+
+function trackedJourney(trace, site) {
+ const go = trace.findIndex(url => new URL(url).origin === site.origin && /^\/go(?:\/|$)/.test(new URL(url).pathname));
+ if (go < 0 || go + 2 >= trace.length) return false;
+ const issued = new URL(trace[go + 1]);
+ let source;
+ try { source = new URL(issued.searchParams.get('url')); } catch { return false; }
+ const channel = Object.keys(permissions.channels).find(key => permissions.channels[key].domain === source.hostname.replace(/^www\./, ''));
+ if (!channel || guardRecord({platform: channel, product_url: source.href, aff_link: issued.href}).status !== 'AVAILABLE') return false;
+ if (!trace.slice(go + 1).every(url => affiliateHopAllowed(url, channel))) return false;
+ const final = new URL(trace.at(-1));
+ return final.hostname.replace(/^www\./, '') === source.hostname.replace(/^www\./, '') && final.pathname === source.pathname &&
+  affiliateTracking(final.href).found && [...source.searchParams].every(([key, value]) => final.searchParams.get(key) === value);
+}
+
+export async function browserPurchaseGate(url, {launch = launchBrowser, timeoutMs = 20000} = {}) {
+ let browser, expired = false;
+ const timer = setTimeout(() => { expired = true; void browser?.close().catch(() => {}); }, timeoutMs);
+ try {
+  browser = await launch();
+  const {send, listeners} = browser, site = new URL(url), actions = new Set();
+  const evaluate = async (session, expression) => {
+   const result = await send('Runtime.evaluate', {expression, returnByValue: true, awaitPromise: true}, session);
+   if (result.exceptionDetails) throw Error('PAGE_SCRIPT_FAILED');
+   return result.result.value;
+  };
+  for (const width of [375, 1280]) {
+   const context = await send('Target.createBrowserContext');
+   const {targetId} = await send('Target.createTarget', {url: 'about:blank', browserContextId: context.browserContextId});
+   const {sessionId} = await send('Target.attachToTarget', {targetId, flatten: true});
+   const sessions = new Set([sessionId]), chains = new Map(), responses = new Map(), loading = new Set();
+   let clicking = false, setupFailed = false;
+   const setup = async session => {
+    await send('Network.enable', {}, session);
+    if (browser.intercept) await send('Fetch.enable', {patterns: [{urlPattern: '*'}]}, session);
+   };
+   const listener = event => {
+    if (event.sessionId === sessionId) {
+     if (event.method === 'Network.requestWillBeSent') loading.add(event.params.requestId);
+     if (['Network.loadingFinished', 'Network.loadingFailed'].includes(event.method)) loading.delete(event.params.requestId);
+    }
+    if (event.method === 'Target.attachedToTarget' && (event.sessionId === sessionId || event.params.targetInfo.openerId === targetId)) {
+     sessions.add(event.params.sessionId);
+     void setup(event.params.sessionId).then(() => send('Runtime.runIfWaitingForDebugger', {}, event.params.sessionId)).catch(() => { setupFailed = true; });
+    }
+    if (!clicking || !sessions.has(event.sessionId)) return;
+    const p = event.params, key = event.sessionId + ':' + p.requestId;
+    if (event.method === 'Network.requestWillBeSent' && p.type === 'Document') {
+     const chain = chains.get(key) ?? [];
+     chain.push(p.request.url); chains.set(key, chain);
+    }
+    if (event.method === 'Network.responseReceived' && p.type === 'Document') responses.set(key, {session: event.sessionId, ...p.response});
+   };
+   listeners.add(listener);
+   try {
+    await setup(sessionId);
+    await send('Page.enable', {}, sessionId);
+    await send('Page.addScriptToEvaluateOnNewDocument', {source: renderWorkScript}, sessionId);
+    await send('Target.setAutoAttach', {autoAttach: true, waitForDebuggerOnStart: true, flatten: true});
+    await send('Emulation.setDeviceMetricsOverride', {width, height: width === 375 ? 812 : 800, deviceScaleFactor: 1, mobile: width === 375}, sessionId);
+    let actionList;
+    const load = async () => {
+     clicking = false;
+     loading.clear();
+     await send('Page.navigate', {url}, sessionId);
+     while (!expired) {
+      if (await evaluate(sessionId, `document.readyState === 'complete' && location.href === ${JSON.stringify(url)}`)) break;
+      await pause();
+     }
+     // Wait for actual scheduled work and requests, then a quiet action list.
+     // Poll from Node so the gate's own timer is not counted as page work.
+     let previous, changed = Date.now();
+     while (!expired) {
+      const {current, pending} = await evaluate(sessionId, `({current: ${actionListScript}, pending: window.__jaytGateRenderPending})`);
+      if (pending !== 0 || loading.size || current !== previous) changed = Date.now();
+      if (pending === 0 && !loading.size && (actionList ? current === actionList : Date.now() - changed >= 250)) {
+       actionList ??= current;
+       return;
+      }
+      previous = current;
+      await pause();
+     }
+     throw Error('RENDER_DEADLINE');
+    };
+    await load();
+    const count = JSON.parse(actionList).length;
+    if (!count || count > 100) return false;
+    for (let index = 0; index < count; index++) {
+     if (index) await load();
+     chains.clear(); responses.clear(); clicking = true;
+     const point = await evaluate(sessionId, `(() => { const el = ${actionScript}[${index}]; if (!el || el.disabled) return null;
+      el.scrollIntoView({block:'center'}); const r = el.getBoundingClientRect(); return {x:r.x+r.width/2,y:r.y+r.height/2}; })()`);
+     if (!point) return false;
+     await send('Input.dispatchMouseEvent', {type: 'mousePressed', button: 'left', clickCount: 1, ...point}, sessionId);
+     await send('Input.dispatchMouseEvent', {type: 'mouseReleased', button: 'left', clickCount: 1, ...point}, sessionId);
+     let passed = false;
+     const deadline = Date.now() + 3000;
+     while (!expired && Date.now() < deadline && !passed) {
+      for (const [key, trace] of chains) {
+       const response = responses.get(key);
+       if (!response || response.url !== trace.at(-1) || response.status < 200 || response.status >= 300 ||
+        !/text\/html/i.test(response.mimeType) || !trackedJourney(trace, site)) continue;
+       const valid = await evaluate(response.session, `document.readyState === 'complete' && !/cf-chl-|verify you are human|access denied|sign in to continue|log in to continue|đăng nhập để tiếp tục|<title[^>]*>[^<]*(?:captcha|login|đăng nhập)/i.test(document.documentElement.outerHTML)`);
+       if (valid) { passed = true; actions.add(trace.find(value => new URL(value).origin === site.origin && /^\/go(?:\/|$)/.test(new URL(value).pathname))); }
+      }
+      if (!passed) await pause();
+     }
+     if (!passed || setupFailed) return false;
+     for (const session of sessions) if (session !== sessionId) {
+      await send('Runtime.evaluate', {expression: 'window.close()'}, session).catch(() => {});
+      sessions.delete(session);
+     }
+    }
+   } finally {
+    listeners.delete(listener);
+    await send('Target.setAutoAttach', {autoAttach: false, waitForDebuggerOnStart: false, flatten: true});
+    await send('Target.disposeBrowserContext', context);
+   }
+  }
+  return {actions: [...actions]};
+ } catch { return false; }
+ finally { clearTimeout(timer); await browser?.close().catch(() => {}); }
+}

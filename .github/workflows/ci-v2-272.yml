@@ -25,6 +25,19 @@ jobs:
           node --check qa/studio-gate.mjs
           node --check qa/smoke.mjs
           node --test tests/studio-gate.test.mjs
+      - name: UI string lint contract (offline)
+        run: node --test tests/ui-string-lint.test.mjs
+      - name: Read-only Studio source for design chat gate
+        if: vars.JAYT_DESIGN_CHAT_ENABLED == 'true'
+        uses: actions/checkout@v4
+        with:
+          repository: ${{ vars.JAYT_STUDIO_REPOSITORY }}
+          ref: ${{ vars.JAYT_STUDIO_REF || 'main' }}
+          path: reference/studio
+          persist-credentials: false
+      - name: Block forbidden hardcoded Studio copy
+        if: vars.JAYT_DESIGN_CHAT_ENABLED == 'true'
+        run: node scripts/ui-string-lint.mjs
 
   # The real browser check runs for the resulting preview deployment in
   # deploy-preview.yml. This job alone never certifies a preview as passing.
