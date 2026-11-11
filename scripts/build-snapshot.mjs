@@ -40,6 +40,10 @@ import {selectUnder50k, under50Ids, writeUnder50Report} from '../lib/under50k.mj
 import {cinemaFields, orderCinemaFilms} from '../lib/cinema-films.mjs';
 import {deriveMedia} from '../lib/media-derive.mjs';
 import {buildWeekTimeline} from '../lib/week-timeline.mjs';
+import {listPriceEvidence, observedPrice, priceObservationsFor} from '../lib/list-price-evidence.mjs';
+import {canonicalIdentity} from '../lib/canonical-matcher.mjs';
+import {renderCopy} from '../lib/copy-bank.mjs';
+import {copyGate} from '../lib/copy-gate.mjs';
 
 const HOUR = 3600000;
 const text = value => typeof value === 'string' && value.trim() && !/[<>]|https?:\/\/|javascript:|data:/i.test(value) ? value.trim() : null;
@@ -61,6 +65,50 @@ const destination = row => {
 };
 const affiliate = row => row.aff_link ?? row.affiliate_url ?? row.affiliateUrl;
 
+// Only source observations may establish evidence; input evidence labels and
+// precomputed minima are deliberately ignored. Raw URLs stay on the server.
+function snapshotPriceEvidence(row, item, input, {now, links, allowFixtures}) {
+ const none = {evidence_level: 'none'}, price = observedPrice(row), captured = time(row.observed_at ?? row.observedAt);
+ if (price !== item.priceVnd || captured !== time(item.source.checkedAt) ||
+  !(captured <= now && now - captured <= 72 * HOUR)) return none;
+ const url = destination(row), options = {now, priceObservations: input.priceObservations};
+ const listing = listPriceEvidence(row, options);
+ const points = priceObservationsFor(row, options).filter(point => point.platform === platformKey(row) &&
+  point.source_url === url && time(point.observed_at) >= now - 30 * 24 * HOUR && time(point.observed_at) <= captured);
+ const minimum = points.length >= 7 ? Math.min(...points.map(point => point.price_vnd)) : null;
+ const key = canonicalIdentity(row).key, platforms = new Map();
+ if (key) for (const other of input.records) {
+  const amount = observedPrice(other), observed = time(other.observed_at ?? other.observedAt);
+  if (!amount || canonicalIdentity(other).key !== key || other.historical || other.stock === 0 || other.in_stock === false ||
+   marked(other) && !allowFixtures || !(observed <= now && now - observed <= 72 * HOUR) ||
+   [other.source_updated_at, other.sourceUpdatedAt, other.priceSource?.observed_at, other.priceSource?.source_updated_at]
+    .some(updated => updated != null && !(time(updated) <= observed && now - time(updated) <= 72 * HOUR)) ||
+   [other.expires_at, other.expiresAt].some(expiry => expiry != null && !(time(expiry) > now))) continue;
+  const action = entertainmentAction(destination(other), {links, now, fixtureOnly: allowFixtures});
+  const link = links.find(link => link.goPath === action.href);
+  if (!link || affiliate(other) !== link.aff_link || guardRecord(other, {now}).status !== 'AVAILABLE') continue;
+  const platform = platformKey(other), previous = platforms.get(platform);
+  if (!previous || amount < previous.price_vnd) platforms.set(platform, {platform, price_vnd: amount,
+   source: {label: new URL(destination(other)).hostname, checkedAt: new Date(observed).toISOString(), goPath: action.href}});
+ }
+ const comparisons = [...platforms.values()].sort((a, b) => a.platform.localeCompare(b.platform));
+ const week = points.filter(point => time(point.observed_at) >= captured - 8 * 24 * HOUR &&
+  time(point.observed_at) <= captured - 7 * 24 * HOUR).at(-1);
+ const level = listing.strikePrice ? 'original' : minimum !== null ? 'min30' :
+  comparisons.length >= 2 && platforms.has(platformKey(row)) ? 'cross_platform' : week?.price_vnd > price ? 'drop_week' : 'none';
+ if (level === 'none') return none;
+ const cash = amount => new Intl.NumberFormat('vi-VN').format(amount) + 'đ';
+ const values = level === 'original' ? {price: cash(price), original: cash(listing.strikePrice)} :
+  level === 'min30' ? {minimum: cash(minimum)} : level === 'cross_platform' ?
+   {prices: comparisons.map(point => point.platform + ': ' + cash(point.price_vnd)).join('; ')} : {saving: cash(week.price_vnd - price)};
+ const label = renderCopy('evidence:' + level, 0, values);
+ if (!copyGate(label)) throw Error('SNAPSHOT_EVIDENCE_COPY_INVALID');
+ return {evidence_level: level, evidence_label: label,
+  ...(listing.strikePrice ? {price_original: listing.strikePrice} : {}),
+  ...(minimum !== null ? {price_min_30d: minimum} : {}),
+  ...(comparisons.length >= 2 ? {price_by_platform: comparisons} : {})};
+}
+
 export function buildResolverBundle(input, optimized, {now, fixtureOnly = false} = {}) {
  const registry = snapshotRegistry(input.links ?? []);
  const coupons = optimized.coupons.filter(row => resolverCouponAction(row, {links: registry, now, fixtureOnly}));
@@ -79,7 +127,7 @@ export function buildResolverBundle(input, optimized, {now, fixtureOnly = false}
   issuedLinks: [...(input.deeplinks?.issuedLinks ?? input.resolverConfig?.issuedLinks ?? input.issuedLinks ?? []), ...issued]};
 }
 
-export function buildSnapshot(input = {}, {now = Date.now(), allowFixtures = false, communityMinimum = communityThreshold.copies_24h, under50Diagnostics} = {}) {
+export function buildSnapshot(input = {}, {now = Date.now(), allowFixtures = false, communityMinimum = communityThreshold.copies_24h, under50Diagnostics, evidenceDiagnostics} = {}) {
  if (!Number.isFinite(now)) throw Error('SNAPSHOT_CLOCK_INVALID');
  const shieldState = input.peakShield;
  input = gateSafetyInput(input, {now, brandPriceReferences: input.brandPriceReferences ?? []}).input;
@@ -240,7 +288,7 @@ export function buildSnapshot(input = {}, {now = Date.now(), allowFixtures = fal
  // Other feeds use an explicit verified editorial envelope. Missing proof is held.
  for (const [key, id] of [['venues', 'danang-places'], ['quickPicks', 'quick-picks']]) {
   for (const row of rows(input[key])) add(id, row, {trusted: evidenceValid(row, now, 72 * HOUR, fixtureOnly),
-   reason: row.selection_reason ?? row.reason});
+   reason: row.selection_reason ?? row.reason, price: id === 'quick-picks' ? observedPrice(row) : null});
  }
  if (input.saleCalendar && Array.isArray(input.saleCalendar.records) && input.saleCalendar.studio) {
   const sale = input.saleCalendar;
@@ -263,6 +311,25 @@ export function buildSnapshot(input = {}, {now = Date.now(), allowFixtures = fal
    .map((item, index) => ({...item, rank: index + 1}));
  }
  // Quick picks reuse validated items, preserving the source order and identifiers.
+ // Apply after shield restoration too: retained items cannot bypass evidence.
+ const evidenceInput = input.catalog ? selectorInput(input.catalog) : {records: [], priceObservations: []};
+ const retainedInput = input.peakShield?.golden?.input?.catalog ? selectorInput(input.peakShield.golden.input.catalog) :
+  {records: [], priceObservations: []};
+ const excluded = {deals: 0, 'quick-picks': 0};
+ for (const id of ['deals', 'quick-picks']) {
+  const target = shelf(id);
+  target.items = target.items.filter(item => {
+   const current = productSources.get(item.id);
+   const row = current ?? retainedInput.records.find(row => platformKey(row) + ':' + row.id === item.id);
+   const evidence = row && snapshotPriceEvidence(row, item, current ? evidenceInput : retainedInput, {now, links, allowFixtures});
+   if (!evidence || evidence.evidence_level === 'none') { excluded[id]++; return false; }
+   for (const field of ['evidence_level', 'evidence_label', 'price_original', 'price_min_30d', 'price_by_platform']) delete item[field];
+   Object.assign(item, evidence);
+   return true;
+  }).map((item, index) => ({...item, rank: index + 1}));
+  if (!target.items.length) { target.status = 'EMPTY'; target.emptyReason ??= 'Chưa có bằng chứng giá còn hạn đã qua kiểm tra'; }
+ }
+ if (evidenceDiagnostics) Object.assign(evidenceDiagnostics, {excluded});
  if (!shelf('quick-picks').items.length) shelf('quick-picks').items = shelf('deals').items.slice(0, 3).map(item => ({...item}));
  // Derive every published item, including shield restorations and quick picks.
  // Only registry images that passed the existing rights/quality gate reach media.
@@ -365,8 +432,9 @@ export async function runBuildSnapshot({input, inputFile, outputFile = 'src/site
  input = safety.input;
  const optimized = optimizeInput(input, now);
  if (optimized.recheckQueue.length || input.couponRechecks) input.couponRechecks = {recheckQueue: optimized.recheckQueue};
- const under50Diagnostics = {};
- let snapshot = buildSnapshot(input, {now, allowFixtures, under50Diagnostics});
+ const under50Diagnostics = {}, evidenceDiagnostics = {};
+ let snapshot = buildSnapshot(input, {now, allowFixtures, under50Diagnostics, evidenceDiagnostics});
+ console.log('SNAPSHOT_EVIDENCE_GATE', JSON.stringify(evidenceDiagnostics));
  await writeUnder50Report(snapshot, {root, ...under50Diagnostics});
  if (rewrite) {
   input = await prepareCopyVariants(input, snapshot.copy, {rewrite, apiKey});

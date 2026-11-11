@@ -20,6 +20,88 @@ const rows = value => Array.isArray(value) ? value : value?.records ?? [];
 const integer = value => Number.isSafeInteger(value) && value >= 0;
 const ref = (shelfId, item) => ({shelfId, itemId: item.id, ...item.source});
 const sameDay = (value, now) => Number.isFinite(sourceTime(value)) && sourceTime(value) <= now && day(sourceTime(value)) === day(now);
+
+// V2 banks live here until the separately authored banks arrive. Every tone
+// deliberately shares these reviewed sentences; no invented factual fallback.
+export const CARD_BANK = Object.freeze({price: 'Giá {platform} đang treo: {price}.', source: 'Nguồn: {label}.'});
+export const STATE_BANK = Object.freeze({empty: '{block} hôm nay chưa đủ món đáng chọn.', exit: ' Xem {next} ({count} món).', error: 'JayT không tải được {block}. Thử lại.'});
+export const BUTTON_BANK = Object.freeze({open: 'Mở sàn', save: 'Lưu món', copy: 'Chép mã', retry: 'Thử lại', conditions: 'Xem điều kiện'});
+export const LEAD_BANK_V2 = Object.freeze({hero: 'Mỗi ngày chọn đáng tiền.', lead: 'Xem {block}.'});
+const fill = (pattern, values) => pattern.replace(/\{(\w+)\}/g, (_, key) => values[key]);
+const words = value => value.trim().split(/\s+/u).length;
+export function copyGateV2(value, limit = 22) {
+ // The v1 "đang chờ" matcher also matches "đáng chọn" in the approved empty state.
+ if (typeof value !== 'string' || !copyGate(value.replace(/chưa đủ món đáng chọn/gu, 'ít món phù hợp')) || words(value) > limit) return false;
+ const plain = value.normalize('NFD').replace(/\p{M}/gu, '').replace(/đ/gi, 'd').toLowerCase();
+ return !/tiep thi|doi tac|niem yet nguon|tien hang|phan loai|cap nhat|du lieu|he thong|snapshot|chua xac dinh|chua the|soc|\bhot\b|sieu|khung|co hoi cuoi|dung bo lo|[!]|\p{Extended_Pictographic}/iu.test(plain);
+}
+export function deriveFields(item, {now}) {
+ const checked = sourceTime(item.source?.checkedAt), end = sourceTime(item.expiresAt);
+ const label = typeof item.source?.label === 'string' ? item.source.label.replace(/^www\./iu, '') : null;
+ if (!(checked <= now && now - checked < 72 * HOUR && end > now) || !copyGateV2(label)) return null;
+ const values = {platform: labels[item.platform] ?? item.platform, price: money(item.priceVnd), label};
+ const evidence = item.priceVnd > 0 && Number.isSafeInteger(item.priceVnd)
+  ? fill(CARD_BANK.price, values) : fill(CARD_BANK.source, values);
+ if (!copyGateV2(evidence)) return null;
+ // Selection reasons are retained only when they pass the same wording gate.
+ const reason = copyGateV2(item.reason) ? item.reason : evidence;
+ return {evidence, reason};
+}
+export function coverageGate(copy, snapshot) {
+ const errors = [];
+ for (const shelf of snapshot.shelves) {
+  if (!copyGateV2(copy?.leads?.[shelf.id], 14)) errors.push('lead:' + shelf.id);
+  const state = copy?.states?.[shelf.id];
+  if (!copyGateV2(state?.empty, 50) || !copyGateV2(state?.error, 50)) errors.push('state:' + shelf.id);
+  for (const item of shelf.items) {
+   const card = Object.hasOwn(copy?.cards ?? {}, item.id) ? copy.cards[item.id] : null;
+   if (!copyGateV2(card?.evidence) || !copyGateV2(card?.reason)) errors.push('card:' + item.id);
+  }
+ }
+ if (!copyGateV2(copy?.hero)) errors.push('hero');
+ if (Object.keys(BUTTON_BANK).some(key => !copyGateV2(copy?.buttons?.[key], 3))) errors.push('buttons');
+ if (['neutral', 'warm', 'concise'].some(tone => JSON.stringify(copy?.tones?.[tone]) !== JSON.stringify({common: true}))) errors.push('tones');
+ return {status: errors.length ? 'FAIL' : 'PASS', errors, shelves: snapshot.shelves.length,
+  cards: snapshot.shelves.reduce((sum, shelf) => sum + shelf.items.length, 0)};
+}
+function homepageCopy(snapshot, now) {
+ const cards = Object.create(null), leads = {}, states = {};
+ // This runs before tips, leads, product details and swipe decks are selected.
+ // Shelf order selects the first evidenced occurrence of an ID. Another shelf
+ // can reuse that ID only with the same evidence, never with a conflicting price.
+ const rejected = new Set();
+ for (const shelf of snapshot.shelves) for (const item of shelf.items) {
+  const card = deriveFields(item, {now});
+  if (!card) rejected.add(item.id);
+  else if (!Object.hasOwn(cards, item.id)) cards[item.id] = card;
+ }
+ for (const id of Object.keys(cards)) rejected.delete(id);
+ for (const shelf of snapshot.shelves) {
+  shelf.items = shelf.items.filter(item => {
+   const card = deriveFields(item, {now});
+   return card && card.evidence === cards[item.id]?.evidence;
+  });
+  shelf.items.forEach((item, index) => { item.rank = index + 1; });
+  shelf.status = shelf.items.length ? 'READY' : 'EMPTY';
+ }
+ for (const [index, shelf] of snapshot.shelves.entries()) {
+  const next = Array.from({length: snapshot.shelves.length - 1}, (_, offset) =>
+   snapshot.shelves[(index + offset + 1) % snapshot.shelves.length]).find(row => row.items.length);
+  leads[shelf.id] = fill(LEAD_BANK_V2.lead, {block: shelf.title});
+  states[shelf.id] = {empty: fill(STATE_BANK.empty, {block: shelf.title}) +
+   (next ? fill(STATE_BANK.exit, {next: next.title, count: next.items.length}) : ''),
+   error: fill(STATE_BANK.error, {block: shelf.title})};
+  if (!shelf.items.length) shelf.emptyReason ??= states[shelf.id].empty;
+ }
+ if (snapshot.under50k) snapshot.under50k = snapshot.under50k.filter(id => !rejected.has(id));
+ const shared = {hero: LEAD_BANK_V2.hero, leads, cards: {...cards}, states, buttons: {...BUTTON_BANK}};
+ // common:true resolves every sentence from copy itself, avoiding three copies
+ // of a large card bank in the atomic D1 publication payload.
+ const result = {...shared, tones: Object.fromEntries(['neutral', 'warm', 'concise'].map(tone => [tone, {common: true}]))};
+ const gate = coverageGate(result, snapshot);
+ if (gate.status !== 'PASS') throw Error('COPY_COVERAGE_FAILED:' + gate.errors.join(','));
+ return result;
+}
 export function situations(now) {
  const local = new Date(now + 7 * HOUR), hour = local.getUTCHours();
  return [hour < 5 || hour >= 22 ? 'lateNight' : hour < 11 ? 'morning' : hour < 14 ? 'noon' : hour < 18 ? 'afternoon' : 'evening',
@@ -34,7 +116,7 @@ export function copyVariant(now, key, count = 5) {
 // captured /go paths, and cannot promote a structurally wrapped link to verified.
 export function generateCopy(input, {snapshot, coupons = rows(input.feeds?.coupons), now = Date.now()} = {}) {
  if (!snapshot || !Number.isFinite(now)) throw Error('COPY_INPUT_INVALID');
- const result = {tips: [], blockLeads: {}, generatedAt: snapshot.generatedAt};
+ const result = {tips: [], blockLeads: {}, generatedAt: snapshot.generatedAt, ...homepageCopy(snapshot, now)};
  const links = snapshotRegistry(input.links ?? []), contexts = situations(now);
  const all = snapshot.shelves.flatMap(shelf => shelf.items.map(item => ({shelfId: shelf.id, item})));
  const today = all.filter(({item}) => item.status === 'AVAILABLE' && sameDay(item.source.checkedAt, now));
