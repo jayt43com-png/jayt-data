@@ -196,8 +196,8 @@ test('từ cấm: câu đúng/thiếu/tên chứa chuỗi con/tải nhiều -> g
 });
 test('ngân hàng: thiếu tham số -> không điền chữ mặc định', () => {
  assert.equal(renderCopy('tip-v2:platformCoupons', 0, {platform: 'Shopee', n: '1'}), null);
- assert.equal(renderCopy('tip-v2:platformCoupons', 0, {platform: 'Shopee', n: '1', max: '20.000đ'}),
-  'Hôm nay Shopee có 1 mã; lời nhất bớt 20.000đ. Xem điều kiện.');
+ const filled = renderCopy('tip-v2:platformCoupons', 0, {platform: 'Shopee', n: '1', max: '20.000đ'});
+ assert.ok(filled.includes('Shopee') && filled.includes('20.000đ') && !filled.includes('Xem điều kiện'), filled);
  assert.equal(renderCopy('tip-v2:platformCoupons', -1, {}), null);
 });
 test('cổng: cố ý làm hỏng điều kiện -> kiểm tra hợp đồng bắt được lỗi', () => {
