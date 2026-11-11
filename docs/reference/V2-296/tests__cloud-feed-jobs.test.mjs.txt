@@ -1,0 +1,483 @@
+﻿import assert from 'node:assert/strict';
+import {test} from 'node:test';
+import {mkdtemp, readFile, writeFile, rm, readdir} from 'node:fs/promises';
+import {join} from 'node:path';
+import {CLOUD_JOBS, runCloudJobs, runLive, publicationGate, redirectHttp, mergeSnapshotFeeds} from '../scripts/cloud-feed-jobs.mjs';
+import {buildSnapshot} from '../scripts/build-snapshot.mjs';
+import {snapshotSample, now as snapshotNow} from '../fixtures/site-snapshot.sample.mjs';
+import {couponMultiSample, sampleNow as couponNow} from '../fixtures/coupon-multi.sample.mjs';
+import {SNAPSHOT_TABLE, SNAPSHOT_READ, SNAPSHOT_WRITE} from '../lib/snapshot-store.mjs';
+import {runCouponJob} from '../scripts/coupon-job.mjs';
+import {runDealJob} from '../scripts/deal-feed-job.mjs';
+import {runFeedJob, d1Client} from '../scripts/price-feed-job.mjs';
+import {couponRows, dealRows, publisherId, observedAt} from './fixtures/local-delta-sync.mjs';
+import {D1Sim} from '../test/d1-sim.mjs';
+
+globalThis.fetch = () => { throw Error('REAL_NETWORK_FORBIDDEN'); };
+const now = Date.parse(observedAt) + 3600000;
+const env = {CLOUDFLARE_ACCOUNT_ID: 'a'.repeat(32), CLOUDFLARE_DATABASE_ID: '00000000-0000-4000-8000-000000000268', ['CLOUDFLARE_API_TOKEN_V3']: 'fixture-not-a-secret'};
+const schema = await readFile(new URL('../schema.sql', import.meta.url), 'utf8') +
+ await readFile(new URL('../migrations/v2-279-coupon-votes.sql', import.meta.url), 'utf8');
+const pages = rows => [{rows, evidence: {observed_at: observedAt,
+ endpoint: 'https://api.accesstrade.vn/v1/offers_informations/coupon?is_next_day_coupon=false'}}];
+async function workspace(run) {
+ const dir = await mkdtemp(new URL('../.tmp-cloud-test-', import.meta.url));
+ try { await run(dir); } finally { await rm(dir, {recursive: true, force: true}); }
+}
+const http = pass => ({async get(url) {
+ const parsed = new URL(url);
+ if (parsed.hostname === 'go.isclix.com') {
+  const target = new URL(parsed.searchParams.get('url'));
+  if (pass) target.searchParams.set('af_siteid', publisherId);
+  return {status: 302, headers: {location: target.href}};
+ }
+ return {status: 200, page_check: 'URL_REACHED'};
+}});
+
+test('truth, honesty and every redirect can independently hold publication', async () => {
+ const row = {observed_at: observedAt, product_url: 'https://cellphones.com.vn/fixture.html',
+  aff_link: 'https://go.isclix.com/deep_link/' + publisherId + '/6259155740535091857?url=https%3A%2F%2Fcellphones.com.vn%2Ffixture.html'};
+ const feed = {records: [row, {...row}], guard: {status: 'AVAILABLE'}, total_rows: 2};
+ const pass = await publicationGate(feed, {http: http(true), now});
+ assert.equal(pass.redirectChecked, 2);
+ await assert.rejects(publicationGate(feed, {http: http(false), now}), /REDIRECT_HELD/);
+ await assert.rejects(publicationGate(feed, {http: {get: async () => ({status: 403})}, now}), error => {
+  assert.equal(error.message, 'CLOUD_AFFILIATE_REDIRECT_HELD');
+  assert.deepEqual(error.detail, {reason: 'HTTP_403', host: 'cellphones.com.vn', http_status: 403,
+   passed_before: 0, of: 2, last_step_host: 'go.isclix.com'});
+  return true;
+ });
+ await assert.rejects(publicationGate({...feed, guard: {status: 'HELD'}}, {http: http(true), now}), /TRUTH_GUARD_HELD/);
+ await assert.rejects(publicationGate({...feed, records: [{...row, fixtureOnly: true}]}, {http: http(true), now}), /HONESTY_GATE_HELD/);
+ await assert.rejects(publicationGate(feed, {http: http(true), now: now + 73 * 3600000}), /HONESTY_GATE_HELD/);
+});
+
+test('HTML challenge and non-HTML responses are held rather than counted as arrival', async () => {
+ const input = {records: [{product_url: 'https://cellphones.com.vn/fixture.html',
+  aff_link: 'https://go.isclix.com/deep_link/' + publisherId + '/6259155740535091857?url=https%3A%2F%2Fcellphones.com.vn%2Ffixture.html', observed_at: observedAt}],
+  guard: {status: 'AVAILABLE'}, total_rows: 1};
+ for (const [contentType, body] of [
+  ['application/json', '{}'], ...['captcha', 'cf-chl-', 'verify you are human', 'access denied',
+   'sign in to continue', 'log in to continue', 'đăng nhập để tiếp tục', '<title>login</title>',
+   '<title>đăng nhập</title>'].map(body => ['text/html', body])
+ ]) {
+  const transport = async url => new URL(url).hostname === 'go.isclix.com'
+   ? new Response(null, {status: 302, headers: {location: 'https://cellphones.com.vn/fixture.html?af_siteid=' + publisherId}})
+   : new Response(body, {headers: {'content-type': contentType}});
+  await assert.rejects(publicationGate(input, {http: redirectHttp(transport), now}), /REDIRECT_HELD/);
+ }
+});
+
+test('four existing writers reach the gate; failure makes zero mutations; passing fixtures use SQLite', async () => workspace(async dir => {
+ const spidsFile = join(dir, 'spids.json');
+ await writeFile(spidsFile, '["201","202"]');
+ for (const pass of [false, true]) for (const job of CLOUD_JOBS.slice(0, 4)) {
+  const sim = new D1Sim({schema}); let gateCalls = 0;
+  const query = d1Client(env, sim.fetch, {sleep: async () => {}});
+  const deps = {env, now: () => now, query, stateDir: join(dir, job + pass),
+   async beforePublish(feed) {
+    gateCalls++;
+    if (!pass) throw Error('CLOUD_TRUTH_GUARD_HELD');
+    await publicationGate(feed, {now, http: http(true)});
+   }};
+  let result;
+  try {
+   if (job === 'coupon-shopee') result = await runCouponJob({execute: true, publisherId, previousRows: 1000, pagesOverride: pages(couponRows(1000))}, deps);
+   else if (job === 'price-job') result = await runFeedJob({execute: true, spidsFile,
+    feedFile: new URL('../test/fixtures/price-feed.csv', import.meta.url), lastModified: observedAt, previousRows: 6}, deps);
+   else {
+    const domain = job === 'deal-tiki' ? 'tiki.vn' : 'cellphones.com.vn';
+    const rows = dealRows(job === 'deal-tiki' ? 100 : 10).map((row, i) => ({...row, domain,
+     product_id: String(100000 + i), aff_link: row.aff_link.replace('6259155740535091857', domain === 'tiki.vn' ? '4348614231480407268' : '6259155740535091857')
+      .replace(/cellphones\.com\.vn%2Foffline-fixture-\d+\.html/, domain === 'tiki.vn' ? 'tiki.vn%2Ffixture-p' + (100000 + i) + '.html%3Fspid%3D201' : 'cellphones.com.vn%2Ffixture-' + i + '.html')}));
+    result = await runDealJob({execute: true, domain, pagesOverride: pages(rows)}, {...deps,
+     fetchImpl: async url => new Response(JSON.stringify({id: Number(new URL(url).pathname.split('/').pop()), price: 350000,
+      current_seller: {product_id: '201', price: 350000}, inventory_status: 'available'}),
+     {headers: {'content-type': 'application/json', date: new Date(now).toUTCString()}})});
+   }
+   assert.equal(gateCalls, 1, job + ': gate must actually run');
+   assert.equal(result.status, pass ? 'PUBLISHED' : 'HELD', job + ': ' + result.reason);
+   assert.equal(sim.metrics.rows_written > 0, pass, job + ': real local SQLite writes');
+  } finally { sim.close(); }
+ }
+}));
+
+test('restart restores failure streak, second failure creates outbox, success resets only that job', async () => workspace(async root => {
+ let healthy = false;
+ const handlers = Object.fromEntries(CLOUD_JOBS.map(job => [job, async () => {
+  if (job === 'coupon-shopee' && !healthy) throw Error('exception containing fixture secret');
+  return {status: job === 'coupon-snapshot' ? 'SNAPSHOT_WRITTEN' : 'READY_OFFLINE'};
+ }]));
+ const first = await runCloudJobs(handlers, {root, now});
+ assert.deepEqual(Object.keys(first.jobs), CLOUD_JOBS);
+ assert.equal(first.jobs['coupon-shopee'].consecutiveFailures, 1);
+ assert.deepEqual(await readdir(join(root, 'outbox')), []);
+ const second = await runCloudJobs(handlers, {root, now});
+ assert.equal(second.jobs['coupon-shopee'].consecutiveFailures, 2);
+ assert.deepEqual(await readdir(join(root, 'outbox')), ['coupon-shopee.json']);
+ healthy = true;
+ const third = await runCloudJobs(handlers, {root, now});
+ assert.equal(third.jobs['coupon-shopee'].consecutiveFailures, 0);
+ assert.equal(third.status, 'READY');
+ assert.ok(!(await readFile(join(root, 'jobs.log'), 'utf8')).includes('fixture secret'));
+}));
+
+test('known missing venue source resets failure streak without hiding real venue errors', async () => workspace(async root => {
+ let venue = {status: 'HELD'};
+ const handlers = Object.fromEntries(CLOUD_JOBS.map(job => [job, async () => job === 'venue-source' ? venue : {status: 'READY_OFFLINE'}]));
+ await runCloudJobs(handlers, {root, now});
+ venue = {status: 'NEEDS_DATA', reason: 'VENUE_SOURCE_MISSING', publication: 'HELD', writes: 0};
+ for (let i = 0; i < 2; i++) {
+  const result = await runCloudJobs(handlers, {root, now});
+  assert.equal(result.status, 'READY');
+  assert.deepEqual(result.jobs['venue-source'], {status: 'NEEDS_DATA', consecutiveFailures: 0, failed: false});
+  assert.deepEqual(await readdir(join(root, 'outbox')), []);
+ }
+ venue = {status: 'NEEDS_DATA', reason: 'INVALID_SOURCE'};
+ await runCloudJobs(handlers, {root, now});
+ const failed = await runCloudJobs(handlers, {root, now});
+ assert.equal(failed.status, 'HELD');
+ assert.equal(failed.jobs['venue-source'].consecutiveFailures, 2);
+ assert.deepEqual(await readdir(join(root, 'outbox')), ['venue-source.json']);
+}));
+
+test('live price discovery includes new and HELD enabled products and excludes disabled ones', async () => workspace(async root => {
+ const sim = new D1Sim({schema});
+ try {
+  const spidsFile = join(root, 'seed-spids.json');
+  await writeFile(spidsFile, '["202"]');
+  const seeded = await runFeedJob({execute: true, spidsFile,
+   feedFile: new URL('../test/fixtures/price-feed.csv', import.meta.url), lastModified: observedAt, previousRows: 6},
+  {env, now: () => now, query: d1Client(env, sim.fetch)});
+  assert.equal(seeded.status, 'PUBLISHED');
+  sim.db.exec("UPDATE prices SET status = 'HELD', reason = 'FIXTURE_REFRESH_FAILED', price_vnd = NULL, listing_price_vnd = NULL");
+  for (const [id, spid, enabled] of [['101', '201', 1], ['102', '202', 1], ['104', '204', 0]]) {
+   sim.db.prepare('INSERT INTO tiki_products (product_id, spid, baseline, enabled) VALUES (?, ?, ?, ?)').run(id, spid, '{}', enabled);
+  }
+  const csv = await readFile(new URL('../test/fixtures/price-feed.csv', import.meta.url), 'utf8');
+  const run = () => runLive({root, env: {ACCESSTRADE_API_TOKEN: 'fixture-at', CLOUDFLARE_API_TOKEN: 'fixture-cf', CLOUDFLARE_ACCOUNT_ID: env.CLOUDFLARE_ACCOUNT_ID, SALE_CALENDAR_SOURCES: '[]'},
+   fetchImpl: async (url, request) => {
+    const parsed = new URL(url);
+    if (parsed.hostname === 'api.cloudflare.com') return sim.fetch(url, request);
+    if (parsed.hostname === 'datafeed.accesstrade.me') return new Response(csv, {headers: {'last-modified': new Date().toUTCString()}});
+    return new Response('', {status: 403});
+   }});
+  const result = await run();
+  assert.equal(result.jobs['price-job'].status, 'PUBLISHED', await readFile(join(root, 'results/price-job.json'), 'utf8'));
+  assert.equal(sim.db.prepare("SELECT COUNT(*) AS count FROM sqlite_master WHERE name = 'site_snapshot_current'").get().count, 0,
+   'price-only success must never create or replace a public snapshot');
+  assert.deepEqual(sim.db.prepare("SELECT spid, status FROM prices ORDER BY spid").all().map(row => ({...row})),
+   ['201', '202', '203', '206'].map(spid => ({spid, status: 'PUBLISHED'})));
+  sim.db.exec(SNAPSHOT_TABLE);
+  const previous = JSON.stringify({fixtureOnly: true, snapshot: {shelves: [{items: [{id: 'TESTONLY-previous'}]}]}, routes: [{goPath: '/go/snapshot-TESTONLY-old'}]});
+  sim.db.prepare(SNAPSHOT_WRITE).run(new Date(now).toISOString(), previous);
+  await run();
+  assert.equal(sim.db.prepare(SNAPSHOT_READ).get().payload, previous, 'price-only retry must preserve the last publication byte for byte');
+ } finally { sim.close(); }
+}));
+
+test('partial publication retains held feed records, timestamps and matching registry across restart', async () => {
+ const previous = await snapshotSample(), before = buildSnapshot(previous, {now: snapshotNow, allowFixtures: true});
+ const jobs = Object.fromEntries(CLOUD_JOBS.map(job => [job, {status: 'HELD'}]));
+ jobs['price-job'].status = 'PUBLISHED';
+ const failedStage = {'deal-tiki': {records: [], links: []}, 'coupon-shopee': {records: [], links: []}};
+ let input = mergeSnapshotFeeds({}, previous, failedStage, jobs);
+ assert.deepEqual(buildSnapshot(input, {now: snapshotNow, allowFixtures: true}), before);
+ const fresh = previous.catalog.records.filter(row => row.platform === 'cellphones').slice(0, 1).map(row => ({...row, id: 'TESTONLY-new-cellphones'}));
+ const staged = {'deal-cellphones': {records: fresh, links: previous.links.filter(link => link.platform === 'cellphones')}};
+ jobs['deal-cellphones'].status = 'PUBLISHED';
+ input = mergeSnapshotFeeds({}, JSON.parse(JSON.stringify(input)), staged, jobs);
+ const next = buildSnapshot(input, {now: snapshotNow, allowFixtures: true});
+ assert.ok(next.shelves[0].items.some(item => item.id === 'cellphones:TESTONLY-new-cellphones'));
+ assert.deepEqual(next.shelves.find(s => s.id === 'vouchers-shopee'), before.shelves.find(s => s.id === 'vouchers-shopee'));
+ const tiki = before.shelves[0].items.filter(item => item.platform === 'tiki');
+ assert.ok(tiki.length);
+ assert.deepEqual(next.shelves[0].items.filter(item => item.platform === 'tiki').map(({rank, ...item}) => item), tiki.map(({rank, ...item}) => item));
+ for (const item of tiki) assert.deepEqual(input.links.find(link => link.goPath === item.goPath), JSON.parse(JSON.stringify(previous.links.find(link => link.goPath === item.goPath))));
+ assert.ok(buildSnapshot(input, {now: snapshotNow + 80 * 3600000, allowFixtures: true}).shelves.every(s => !s.items.length));
+});
+
+test('coupon snapshot publication replaces only its source and retains multi-platform vouchers across restart', async () => {
+ const sample = couponMultiSample();
+ const captures = sample.snapshots.map(capture => ({...capture, data: capture.data.slice(0, 1)}));
+ const old = {...captures[0], endpoint: 'https://api.accesstrade.vn/v1/offers_informations/coupon?is_next_day_coupon=false'};
+ delete old.merchant;
+ const fresh = structuredClone(old);
+ fresh.data[0].id = 'TESTONLY_fresh';
+ fresh.data[0].coupons[0].coupon_code = 'TESTONLY_FRESH';
+ const jobs = {'coupon-snapshot': {status: 'SNAPSHOT_WRITTEN'}};
+ for (const shape of ['snapshots', 'accessTrade', 'couponSnapshot']) {
+  const previous = {fixtureOnly: true, links: [], couponInput: {fixtureOnly: true,
+   snapshots: captures.slice(1), lazAffiliateCsv: sample.lazAffiliateCsv}};
+  if (shape === 'snapshots') previous.couponInput.snapshots.push(old);
+  if (shape === 'accessTrade') {
+   previous.couponInput.accessTrade = old;
+   delete previous.couponInput.snapshots;
+  }
+  if (shape === 'couponSnapshot') previous.couponSnapshot = old;
+  const original = structuredClone(previous), staged = {'coupon-snapshot': fresh};
+  const next = mergeSnapshotFeeds({}, previous, staged, jobs, {now: couponNow});
+  assert.deepEqual(previous, original, shape + ': previous input is immutable');
+  assert.deepEqual(staged['coupon-snapshot'], fresh);
+  assert.equal(next.couponInput.lazAffiliateCsv, sample.lazAffiliateCsv);
+  assert.equal(next.couponInput.snapshots.filter(capture => capture.endpoint === fresh.endpoint).length, 1);
+  assert.deepEqual(next.couponInput.snapshots.at(-1), fresh);
+  assert.equal(next.couponInput.accessTrade, undefined);
+  assert.equal(next.couponSnapshot, undefined);
+  const rendered = buildSnapshot(next, {now: couponNow, allowFixtures: true});
+  const shopee = rendered.shelves.find(shelf => shelf.id === 'vouchers-shopee').items;
+  assert.ok(shopee.some(item => item.code === 'TESTONLY_FRESH'));
+  assert.ok(!shopee.some(item => item.code === old.data[0].coupons[0].coupon_code));
+  for (const capture of shape === 'accessTrade' ? [] : captures.slice(1)) {
+   assert.ok(rendered.shelves.find(shelf => shelf.id === 'vouchers-' + capture.merchant).items
+    .some(item => item.code === capture.data[0].coupons[0].coupon_code), capture.merchant);
+   assert.deepEqual(next.couponInput.snapshots.find(item => item.endpoint === capture.endpoint), capture);
+  }
+  const restart = JSON.parse(JSON.stringify(next));
+  // The inbox still holds the pre-publication capture with the same timestamp.
+  const base = {couponInput: {fixtureOnly: true, snapshots: [...captures.slice(1), old], lazAffiliateCsv: sample.lazAffiliateCsv}};
+  const held = mergeSnapshotFeeds(base, restart, {'coupon-snapshot': {...fresh, data: []}},
+   {'coupon-snapshot': {status: 'HELD'}}, {now: couponNow});
+  assert.deepEqual(held.couponInput.snapshots.find(capture => capture.endpoint === fresh.endpoint), fresh);
+  assert.ok(buildSnapshot(held, {now: couponNow, allowFixtures: true}).shelves
+   .find(shelf => shelf.id === 'vouchers-shopee').items.some(item => item.code === 'TESTONLY_FRESH'));
+  assert.deepEqual(mergeSnapshotFeeds(base, JSON.parse(JSON.stringify(held)), {},
+   {'coupon-snapshot': {status: 'HELD'}}, {now: couponNow}).couponInput, held.couponInput);
+  const cleared = mergeSnapshotFeeds({}, restart, {'coupon-snapshot': {...fresh, data: []}}, jobs, {now: couponNow});
+  assert.equal(cleared.couponInput.snapshots.at(-1).data.length, 0);
+  assert.deepEqual(cleared.couponInput.snapshots.slice(0, -1), next.couponInput.snapshots.slice(0, -1));
+  assert.equal(cleared.couponInput.lazAffiliateCsv, sample.lazAffiliateCsv);
+ }
+});
+
+test('coupon inbox refreshes valid sources and retains absent, invalid and newer captures independently', () => {
+ const sample = couponMultiSample();
+ const captures = sample.snapshots.map(capture => ({...capture, data: capture.data.slice(0, 1)}));
+ const previous = {fixtureOnly: true, couponInput: {fixtureOnly: true, snapshots: captures, lazAffiliateCsv: sample.lazAffiliateCsv}};
+ const valid = structuredClone(captures[0]);
+ valid.observed_at = new Date(Date.parse(valid.observed_at) + 1).toISOString();
+ valid.data[0].coupons[0].coupon_code = 'TESTONLY_REFRESHED';
+ const invalid = {...captures[1], success: false, data: []};
+ const stale = {...captures[2], observed_at: '2026-11-08T08:00:00Z', data: []};
+ const base = {couponInput: {fixtureOnly: true, snapshots: [valid, invalid, stale], lazAffiliateCsv: 'invalid'}};
+ const original = structuredClone({base, previous});
+ const jobs = {'coupon-snapshot': {status: 'HELD'}};
+ const next = mergeSnapshotFeeds(base, previous, {}, jobs, {now: couponNow});
+ assert.deepEqual(next.couponInput.snapshots, [valid, ...captures.slice(1)]);
+ assert.equal(next.couponInput.lazAffiliateCsv, sample.lazAffiliateCsv);
+ const alias = mergeSnapshotFeeds({couponInput: {fixtureOnly: true, accessTrade: valid}}, previous, {}, jobs, {now: couponNow});
+ assert.deepEqual(alias.couponInput.snapshots, next.couponInput.snapshots);
+ assert.deepEqual({base, previous}, original);
+ const newerEmpty = {...valid, observed_at: new Date(Date.parse(valid.observed_at) + 1).toISOString(), data: []};
+ const empty = mergeSnapshotFeeds({couponInput: {snapshots: [newerEmpty]}}, next, {}, jobs, {now: couponNow});
+ assert.deepEqual(empty.couponInput.snapshots, [newerEmpty, ...captures.slice(1)]);
+});
+
+test('every file-backed source refreshes after first publication while failed sources keep their own data', async () => {
+ const previous = await snapshotSample(), fresh = structuredClone(previous);
+ const jobs = Object.fromEntries(CLOUD_JOBS.map(job => [job, {status: 'HELD'}]));
+ fresh.books.publication = 'HELD_REDIRECT_NOT_CHECKED';
+ fresh.entertainment.publication = 'HELD_REDIRECT_NOT_CHECKED';
+ fresh.feeds.publication = 'HELD_REDIRECT_NOT_CHECKED';
+ for (const row of fresh.books.records) row.title = 'TESTONLY new book';
+ for (const row of fresh.entertainment.films) row.title = 'TESTONLY new film';
+ for (const row of fresh.entertainment.events) row.title = 'TESTONLY new event';
+ for (const row of fresh.venues.records) row.title = 'TESTONLY new place';
+ for (const row of fresh.quickPicks.records) row.title = 'TESTONLY new pick';
+ for (const row of fresh.feeds.records) row.title = 'TESTONLY new coffee';
+ for (const row of fresh.saleCalendar.records) row.title = 'TESTONLY new 11.11';
+ for (const row of fresh.saleCalendar.studio.events) row.title = 'TESTONLY new 11.11';
+ const next = mergeSnapshotFeeds(fresh, previous, {}, jobs, {now: snapshotNow});
+ const snapshot = buildSnapshot(next, {now: snapshotNow, allowFixtures: true});
+ for (const [id, title] of Object.entries({books: 'TESTONLY new book', 'danang-cinemas': 'TESTONLY new film',
+  'danang-events': 'TESTONLY new event', 'danang-places': 'TESTONLY new place', 'quick-picks': 'TESTONLY new pick',
+  'danang-coffee': 'TESTONLY new coffee', countdown11: 'TESTONLY new 11.11'})) {
+  assert.ok(snapshot.shelves.find(s => s.id === id).items.some(item => item.title === title), id);
+ }
+ const failed = structuredClone(fresh);
+ failed.books = {status: 'HELD', records: []};
+ failed.entertainment.events = {status: 'ERROR', records: []};
+ failed.venues = {records: 'broken'};
+ failed.saleCalendar = {records: []};
+ failed.quickPicks = null;
+ failed.links = fresh.links.map(link => ({...link, aff_link: 'https://invalid.test/TESTONLY'}));
+ const retained = mergeSnapshotFeeds(failed, previous, {}, jobs, {now: snapshotNow});
+ for (const key of ['books', 'venues', 'saleCalendar', 'quickPicks']) assert.deepEqual(retained[key], previous[key], key);
+ assert.deepEqual(retained.entertainment.events, previous.entertainment.events);
+ assert.deepEqual(retained.entertainment.films, fresh.entertainment.films);
+ assert.deepEqual(retained.links, previous.links);
+ const badSale = structuredClone(fresh);
+ badSale.saleCalendar.records.find(row => row.status === 'verified').evidence = null;
+ assert.deepEqual(mergeSnapshotFeeds(badSale, previous, {}, jobs, {now: snapshotNow}).saleCalendar, previous.saleCalendar);
+ assert.deepEqual(previous, await snapshotSample(), 'merge must not mutate the previous publication');
+ assert.ok(buildSnapshot(retained, {now: snapshotNow + 80 * 3600000, allowFixtures: true}).shelves.every(s => !s.items.length));
+ const cleared = mergeSnapshotFeeds({books: {records: []}, entertainment: {events: []}}, next, {}, jobs);
+ assert.deepEqual(cleared.books.records, []);
+ assert.deepEqual(cleared.entertainment.events, []);
+ assert.deepEqual(cleared.entertainment.films, fresh.entertainment.films);
+});
+
+test('live selector with published reference rows and no eligible deals needs data', async () => workspace(async root => {
+ const catalogSchema = await readFile(new URL('../migrations/v2-49-pdp-and-indexes.sql', import.meta.url), 'utf8');
+ const sim = new D1Sim({schema: schema + catalogSchema, limits: {restSingleEnvelope: false}});
+ try {
+  const updated = new Date().toISOString().slice(0, 10).split('-').reverse().join('-');
+  const rows = dealRows(10).map(row => ({...row, discount: row.price, update_time: updated}));
+  const result = await runLive({root, env: {ACCESSTRADE_API_TOKEN: 'fixture-at', CLOUDFLARE_API_TOKEN: 'fixture-cf', CLOUDFLARE_ACCOUNT_ID: env.CLOUDFLARE_ACCOUNT_ID},
+   fetchImpl: async (url, request) => {
+    const parsed = new URL(url);
+    if (parsed.hostname === 'api.cloudflare.com') return sim.fetch(url, request);
+    if (parsed.hostname === 'api.accesstrade.vn' && parsed.searchParams.get('domain') === 'cellphones.com.vn') return new Response(JSON.stringify({data: rows}), {headers: {'content-type': 'application/json'}});
+    if (parsed.hostname === 'go.isclix.com') return new Response(null, {status: 302,
+     headers: {location: parsed.searchParams.get('url') + '?af_siteid=' + publisherId}});
+    if (parsed.hostname === 'cellphones.com.vn') return new Response('<title>Fixture product</title>', {headers: {'content-type': 'text/html'}});
+    return new Response('', {status: 403});
+   }});
+  assert.equal(result.jobs['deal-cellphones'].status, 'PUBLISHED', await readFile(join(root, 'results/deal-cellphones.json'), 'utf8'));
+  const stored = JSON.parse(sim.db.prepare('SELECT payload FROM site_snapshot_current WHERE id = 1').get().payload);
+  assert.deepEqual(stored.snapshot, JSON.parse(await readFile(join(root, 'site-snapshot.json'), 'utf8')));
+  assert.deepEqual(stored.routes, JSON.parse(await readFile(join(root, 'snapshot-routes.json'), 'utf8')));
+  const ranking = JSON.parse(await readFile(join(root, 'deal-ranking.json'), 'utf8'));
+  assert.equal(ranking.metrics.inputCount, 10);
+  assert.equal(ranking.ranking.length, 0);
+  assert.equal(result.jobs['deal-selector'].status, 'HELD');
+  assert.equal(JSON.parse(await readFile(join(root, 'results/deal-selector.json'), 'utf8')).status, 'NEEDS_DATA');
+ } finally { sim.close(); }
+}));
+
+test('live feed uses optional Gemini and retains reproducible copy choices without persisting the key', async () => {
+ for (const apiKey of ['', 'offline-gemini-275']) await workspace(async root => {
+  const catalogSchema = await readFile(new URL('../migrations/v2-49-pdp-and-indexes.sql', import.meta.url), 'utf8');
+  const sim = new D1Sim({schema: schema + catalogSchema, limits: {restSingleEnvelope: false}});
+  let calls = 0;
+  try {
+   const updated = new Date().toISOString().slice(0, 10).split('-').reverse().join('-');
+   const rows = dealRows(10).map(row => ({...row, update_time: updated}));
+   const result = await runLive({root, env: {ACCESSTRADE_API_TOKEN: 'fixture-at', CLOUDFLARE_API_TOKEN: 'fixture-cf',
+    CLOUDFLARE_ACCOUNT_ID: env.CLOUDFLARE_ACCOUNT_ID, GEMINI_API_KEY: apiKey},
+    fetchImpl: async (url, request) => {
+     const parsed = new URL(url);
+     if (parsed.hostname === 'generativelanguage.googleapis.com') {
+      calls++;
+      assert.equal(request.headers['x-goog-api-key'], apiKey);
+      const prompt = JSON.parse(request.body).contents[0].parts[0].text;
+      const alternatives = JSON.parse(prompt.slice(prompt.indexOf('\n') + 1));
+      return new Response(JSON.stringify({candidates: [{content: {parts: [{text: alternatives[0]}]}}]}));
+     }
+     if (parsed.hostname === 'api.cloudflare.com') return sim.fetch(url, request);
+     if (parsed.hostname === 'api.accesstrade.vn' && parsed.searchParams.get('domain') === 'cellphones.com.vn') return new Response(JSON.stringify({data: rows}), {headers: {'content-type': 'application/json'}});
+     if (parsed.hostname === 'go.isclix.com') return new Response(null, {status: 302,
+      headers: {location: parsed.searchParams.get('url') + '?af_siteid=' + publisherId}});
+     if (parsed.hostname === 'cellphones.com.vn') return new Response('<title>Fixture product</title>', {headers: {'content-type': 'text/html'}});
+     return new Response('', {status: 403});
+    }});
+   assert.equal(result.jobs['deal-cellphones'].status, 'PUBLISHED', await readFile(join(root, 'results/deal-cellphones.json'), 'utf8'));
+   const stored = JSON.parse(sim.db.prepare(SNAPSHOT_READ).get().payload);
+   const entries = [...stored.snapshot.copy.tips, ...Object.values(stored.snapshot.copy.blockLeads)];
+   assert.ok(entries.length > 0);
+   assert.equal(calls > 0, Boolean(apiKey));
+   if (apiKey) assert.ok(entries.every(entry => entry.variant === 0));
+   const cached = JSON.parse(await readFile(join(root, 'snapshot-input.json'), 'utf8'));
+   assert.deepEqual(cached, stored.input);
+   assert.deepEqual(buildSnapshot(cached, {now: Date.parse(stored.snapshot.generatedAt)}), stored.snapshot);
+   assert.ok(!apiKey || !JSON.stringify(stored).includes(apiKey));
+   assert.ok(!apiKey || !(await readFile(join(root, 'jobs.log'), 'utf8')).includes(apiKey));
+  } finally { sim.close(); }
+ });
+});
+
+test('live wiring on simulated forbidden APIs runs all jobs, holds safely and never leaks the three secrets', async () => workspace(async root => {
+ const fakeEnv = {['ACCESSTRADE_API_TOKEN']: 'offline-at-268', CLOUDFLARE_API_TOKEN: 'offline-cf-268', CLOUDFLARE_ACCOUNT_ID: 'a'.repeat(32)};
+ const before = (await readdir('.')).filter(name => name.startsWith('.tmp-cloud-private-'));
+ let selects = 0;
+ const fetchImpl = async (url, request) => {
+  if (new URL(url).hostname === 'api.cloudflare.com') {
+   assert.equal(request.headers.Authorization, 'Bearer ' + fakeEnv.CLOUDFLARE_API_TOKEN);
+   assert.match(JSON.parse(request.body).sql, /^SELECT /, 'HELD feed must not write real or simulated D1');
+   selects++;
+   return new Response(JSON.stringify({success: true, result: [{success: true, results: []}]}));
+  }
+  return new Response('', {status: 403});
+ };
+ for (let attempt = 1; attempt <= 2; attempt++) {
+  const result = await runLive({env: {...fakeEnv, SALE_CALENDAR_SOURCES: '[]'}, fetchImpl, root});
+  assert.deepEqual(Object.keys(result.jobs), CLOUD_JOBS);
+  assert.ok(Object.entries(result.jobs).filter(([name]) => !['venue-source', 'sale-source'].includes(name)).every(([, job]) => job.failed && job.consecutiveFailures === attempt));
+  assert.deepEqual(result.jobs['venue-source'], {status: 'NEEDS_DATA', consecutiveFailures: 0, failed: false});
+  assert.deepEqual(result.jobs['sale-source'], {status: 'NEEDS_DATA', consecutiveFailures: 0, failed: false});
+ }
+ assert.equal(selects, 4);
+ assert.equal((await readdir(join(root, 'outbox'))).length, 6);
+ assert.deepEqual((await readdir('.')).filter(name => name.startsWith('.tmp-cloud-private-')), before);
+ for (const file of await readdir(join(root, 'results'))) {
+  const text = await readFile(join(root, 'results', file), 'utf8');
+  assert.ok(!text.includes(fakeEnv.ACCESSTRADE_API_TOKEN) && !text.includes(fakeEnv.CLOUDFLARE_API_TOKEN));
+ }
+}));
+
+test('live cloud schedule fetches configured sale pages, publishes through D1 gates and retains dates on source failure', async () => workspace(async root => {
+ const sim = new D1Sim({schema}); let blocked = false, reads = 0;
+ const start = new Date(Date.now() + 24 * 3600000).toISOString(), end = new Date(Date.now() + 48 * 3600000).toISOString();
+ try {
+  const run = () => runLive({root, env: {ACCESSTRADE_API_TOKEN: 'fixture-at', CLOUDFLARE_API_TOKEN: 'fixture-cf',
+   CLOUDFLARE_ACCOUNT_ID: env.CLOUDFLARE_ACCOUNT_ID,
+   SALE_CALENDAR_SOURCES: JSON.stringify([{platform: 'shopee', url: 'https://shopee.vn/sale-listing'}])},
+   fetchImpl: async (url, request) => {
+    const host = new URL(url).hostname;
+    if (host === 'api.cloudflare.com') return sim.fetch(url, request);
+    if (host === 'shopee.vn') {
+     reads++;
+     return blocked ? new Response('', {status: 403}) : new Response('<script type="application/ld+json">' +
+      JSON.stringify({'@type': 'Event', name: 'Sale đã công bố', startDate: start, endDate: end}) + '</script>', {headers: {'content-type': 'text/html'}});
+    }
+    return new Response('', {status: 403});
+   }});
+  const first = await run();
+  assert.equal(first.jobs['sale-source'].status, 'READY_OFFLINE');
+  const accepted = JSON.parse(sim.db.prepare(SNAPSHOT_READ).get().payload);
+  assert.equal(accepted.snapshot.rolling14DayJourney[0].verifiedExpiresAt, start);
+  assert.equal(accepted.snapshot.rolling14DayJourney.length, 14);
+  blocked = true;
+  const failed = await run();
+  assert.equal(failed.jobs['sale-source'].status, 'HELD');
+  const retained = JSON.parse(sim.db.prepare(SNAPSHOT_READ).get().payload);
+  assert.deepEqual(retained.input.saleCalendar, accepted.input.saleCalendar);
+  assert.equal(retained.snapshot.rolling14DayJourney[0].verifiedExpiresAt, start);
+  assert.equal(reads, 2);
+  assert.deepEqual(retained.input.couponVotes, {events: []}, 'cloud publication reads the real vote table');
+  const lastAccepted = sim.db.prepare(SNAPSHOT_READ).get().payload;
+  sim.db.exec('DROP TABLE coupon_votes');
+  await assert.rejects(run(), /D1_REQUEST_FAILED/);
+  assert.equal(sim.db.prepare(SNAPSHOT_READ).get().payload, lastAccepted, 'vote read failure preserves the accepted snapshot');
+ } finally { sim.close(); }
+}));
+
+test('workflow keeps cloud jobs on Ubuntu, dispatch, hourly cron, optional Gemini secret and always artifacts', async () => {
+ const yaml = await readFile(new URL('../.github/workflows/feed-jobs.yml', import.meta.url), 'utf8');
+ const schedules = [...yaml.matchAll(/cron: '([^']+)'/g)].map(match => match[1]);
+ assert.equal(schedules.length, 2);
+ const hours = schedules.flatMap(schedule => {
+  const [minute, hour, day, month, weekday] = schedule.split(' ');
+  assert.deepEqual([minute, day, month, weekday], ['0', '*', '*', '*']);
+  const range = /^(?:\*|(\d+)-(\d+))\/(\d+)$/.exec(hour);
+  assert.ok(range, 'hourly coverage must use even/odd hour ranges');
+  const start = Number(range[1] ?? 0), end = Number(range[2] ?? 23), step = Number(range[3]);
+  assert.equal(step, 2);
+  return Array.from({length: Math.floor((end - start) / step) + 1}, (_, i) => start + i * step);
+ });
+ assert.deepEqual(hours.sort((a, b) => a - b), Array.from({length: 24}, (_, hour) => hour),
+  'even and odd schedules must cover each UTC hour exactly once');
+ assert.match(yaml, /workflow_dispatch:/); assert.match(yaml, /runs-on: ubuntu-latest/);
+ assert.match(yaml, /SALE_CALENDAR_SOURCES: \$\{\{ vars\.SALE_CALENDAR_SOURCES \|\| '' \}\}/);
+ assert.match(yaml, /cancel-in-progress: false/); assert.match(yaml, /if: always\(\)/);
+ assert.deepEqual([...yaml.matchAll(/secrets\.([A-Z_]+)/g)].map(match => match[1]).sort(),
+  // The same three secret NAMES, now also read by the first-step manifest check (no new secret name).
+  ['ACCESSTRADE_API_TOKEN', 'ACCESSTRADE_API_TOKEN', 'ACCESSTRADE_API_TOKEN', 'CLOUDFLARE_ACCOUNT_ID', 'CLOUDFLARE_ACCOUNT_ID', 'CLOUDFLARE_API_TOKEN', 'CLOUDFLARE_API_TOKEN', 'GEMINI_API_KEY',
+   'LAZAFFILIATE_EXPORT_TOKEN', 'LAZAFFILIATE_EXPORT_URL', 'SHOPEE_AFFILIATE_EXPORT_TOKEN', 'SHOPEE_AFFILIATE_EXPORT_URL', 'SHOPEE_OPENAPI_STATUS_URL']);
+ assert.match(yaml, /actions\/cache\/restore@v4/); assert.match(yaml, /actions\/cache\/save@v4/);
+ assert.match(yaml, /actions\/upload-artifact@v4/);
+ assert.ok(!yaml.includes('npm install') && !yaml.includes('git push'));
+ assert.match(yaml, /--snapshot state\/cloud\/site-snapshot\.json --routes state\/cloud\/snapshot-routes\.json/);
+ assert.ok(!yaml.includes('build-snapshot.mjs --input state/cloud/snapshot-input.json'));
+ assert.ok(yaml.indexOf('node --test tests/copy-engine.test.mjs tests/site-snapshot.test.mjs tests/cloud-feed-jobs.test.mjs') < yaml.indexOf('run: node scripts/cloud-feed-jobs.mjs --live'));
+});

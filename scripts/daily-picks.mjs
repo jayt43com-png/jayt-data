@@ -6,7 +6,7 @@ import {dailyPicksOutbox, reminderOutbox} from '../lib/notification-outbox.mjs';
 import {sourceTime} from '../lib/data-window.mjs';
 import {copyGate, honestyGate} from '../lib/copy-gate.mjs';
 import {renderCopy} from '../lib/copy-bank.mjs';
-import {generateCopy} from './copy-engine.mjs';
+import {generateCopy, copyGateV2} from './copy-engine.mjs';
 
 // Reuse web copy and its evidence, never a separate newsletter wording bank.
 export function morningOutbox(input, snapshot, {now = Date.now(), channel} = {}) {
@@ -14,10 +14,14 @@ export function morningOutbox(input, snapshot, {now = Date.now(), channel} = {})
  if (hour < 6 || hour >= 11 || !snapshot?.copy || !Array.isArray(snapshot.shelves)) return [];
  try {
   if (snapshot.copy.generatedAt !== snapshot.generatedAt) return [];
-  const generated = generateCopy(input, {snapshot, now: sourceTime(snapshot.generatedAt)});
+  const generated = generateCopy(input, {snapshot: structuredClone(snapshot), now: sourceTime(snapshot.generatedAt)});
   const tip = snapshot.copy.tips?.[0];
   if (!tip || JSON.stringify(tip) !== JSON.stringify(generated.tips[0])) return [];
-  const hero = snapshot.copy.hero ?? Object.values(snapshot.copy.blockLeads ?? {}).find(entry => entry.template === 'lead:morning');
+  const publicHero = snapshot.copy.hero;
+  if (typeof publicHero === 'string' && (publicHero !== generated.hero || !copyGateV2(publicHero))) return [];
+  const hero = typeof publicHero === 'string'
+   ? Object.values(generated.blockLeads).find(entry => entry.template === 'lead:morning')
+   : publicHero ?? Object.values(snapshot.copy.blockLeads ?? {}).find(entry => entry.template === 'lead:morning');
   if (!Object.values(generated.blockLeads).some(entry => entry.template === 'lead:morning' && JSON.stringify(entry) === JSON.stringify(hero))) return [];
   const options = {snapshot, links: input.links ?? [], now};
   if (!hero || !honestyGate(hero, options) || !honestyGate(tip, options)) return [];
@@ -31,8 +35,8 @@ export function morningOutbox(input, snapshot, {now = Date.now(), channel} = {})
   const title = entry('swipe:title', {title: item.title});
   const price = entry('swipe:price', {price: new Intl.NumberFormat('vi-VN').format(item.priceVnd) + 'đ'});
   if (![title, price].every(entry => honestyGate(entry, options))) return [];
-  const lines = [hero.text, tip.text, title.text + ' · ' + price.text];
-  if (!lines.every(line => copyGate(line) && !/[\u2028\u2029]/u.test(line))) return [];
+  const lines = [typeof publicHero === 'string' ? publicHero : hero.text, tip.text, title.text + ' · ' + price.text];
+  if (!lines.every(line => copyGate(line) && copyGateV2(line, 650) && !/[\u2028\u2029]/u.test(line))) return [];
   const page = {...buildDailyPicks(input, {now}).page, validUntil: expiresAt,
    publication: snapshot.fixtureOnly !== false || input.fixtureOnly === true ? 'HELD_FIXTURE' : 'READY_OFFLINE',
    deal: {id: item.id, kind: 'deal', platform: item.platform, title: item.title, priceVnd: item.priceVnd,

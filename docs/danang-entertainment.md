@@ -1,5 +1,37 @@
 # Phim và sự kiện Đà Nẵng — V2-260
 
+## Ứng viên cà phê và sự kiện tuần — V2-308
+
+`snapshotInputs` đọc `docs-argon/danang_40_quan_ca_phe.json` và
+`docs-argon/danang_su_kien_tuan.json`. `collectDanangCards` được builder gọi
+để xuất vào hai kệ `danang-coffee`, `danang-events` của site-snapshot; renderer
+hiện có đọc các kệ đó, không cần thêm API hay dữ liệu vào trang.
+
+Chỉ nhận `verification_status: DA_XAC_MINH` đồng thời `can_xac_minh: false`,
+nguồn HTTPS, loại nguồn theo evidenceValid, người kiểm, `verified_at`,
+`expires_at`, khu vực, địa chỉ/địa điểm và `image_url` từ nguồn đã kiểm.
+Cà phê cần giá nguyên đồng dương `verified_price_vnd` và `verified_hours`
+dạng `HH:mm - HH:mm`; sự kiện cần `schedule_info` cùng khung giờ và nhãn
+`hàng ngày` hoặc `hàng tuần`. Không suy ngày diễn ra cụ thể, giờ đang mở,
+giá vé hay miễn phí từ mô tả ứng viên. Giữ nguyên lịch nguồn trong reason,
+địa chỉ trong terms; thiếu bằng chứng trả về held với `CHUA_XAC_MINH`.
+Không sửa nhãn ứng viên để đạt số thẻ. Cờ `can_xac_minh: true` vẫn chặn
+theo hướng dẫn AGY, kể cả khi nhãn xác minh khác mâu thuẫn.
+
+Hạn hiển thị là nhỏ hơn giữa hạn nguồn và 72 giờ từ giờ kiểm. Actions
+`feed-jobs.yml` chạy builder cloud theo lịch hiện có, kiểm test V2-308 trước
+xuất bản. `recoverDanangCards` giữ nguồn cũ nếu nguồn mới rỗng/hỏng hoặc mất
+quá nửa số mục hợp lệ; builder vẫn loại mục cũ đúng hạn, không gia hạn giờ kiểm.
+Registry affiliate hiện có kiểm cả hành động và nút nguồn; chưa đủ bằng chứng
+tracking thì giữ thông tin, không phát link thẳng. Quay lui bằng revert phần
+nối hai khóa ứng viên trong builder/cloud, các nguồn Đà Nẵng cũ vẫn hoạt động.
+
+Fixture riêng `tests/fixtures/V2-308/candidates.json` chứng minh 8 cà phê,
+6 sự kiện qua snapshot và renderer, không phải dữ liệu xuất bản. Nguồn hiện
+cần giải quyết cờ xác minh mâu thuẫn và bổ sung ảnh có nguồn trước khi kiểm thật.
+Job chỉ đọc bằng chứng cục bộ; bên cấp nguồn phải kiểm lại và cập nhật dữ kiện,
+không dùng giờ chạy hằng ngày thay cho giờ kiểm nguồn.
+
 Chỉ nhập và phát lại nguồn cục bộ. Không mạng, không cào rạp, không ghi D1,
 không triển khai, không đổi giao diện. Các URL nguồn trong JSON là bằng chứng
 nội bộ. Bên hiển thị chỉ dùng `publicLinks`, ánh xạ `/go` từ `goRoutes`; không

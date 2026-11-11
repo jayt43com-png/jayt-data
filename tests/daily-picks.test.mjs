@@ -30,7 +30,7 @@ function offer(platform = 'shopee', kind = 'deal', now = NOW, suffix = '') {
   redirectEvidence: {affiliate_url: aff, final_url: source + '?test_tracking=synthetic-only', observed_at: iso(now - HOUR / 2),
    ...(platform === 'lazada' ? {member_id: config.memberId} : {publisher_id: permissions.publisherId}),
    tracking: {parameter: 'test_tracking', value: 'synthetic-only'}},
-  ...(kind === 'deal' ? {price_vnd: 60000, variant_key: 'same-variant', seller_key: 'same-seller', listing_price_vnd: 100000,
+  ...(kind === 'deal' ? {price_vnd: 60000, evidence_label: 'Giá đáy đã kiểm', price_min_30d: 100000, variant_key: 'same-variant', seller_key: 'same-seller', listing_price_vnd: 100000,
    discountEvidence: {source_kind: 'API', listingPrice: 100000, observedPrice: 60000, source_url: source, observed_at: iso(now - HOUR)}} :
    {code: 'TEST_ONLY' + suffix, description: 'Mẫu: đơn từ 100.000đ, xem điều kiện nguồn.', minimum_spend: 100000, discount_value: 20000})};
 }
@@ -68,8 +68,8 @@ test('rejects stale/future/expired/held/unsupported offers without refreshing th
  ]) assert.equal(eligibleDailyOffers({deals: [{...offer(), ...patch}]}, {now: NOW}).deals.length, 0, JSON.stringify(patch));
  const row = offer(); row.expires_at = null;
  const page = buildDailyPicks({deals: [row]}, {now: NOW}).page;
- assert.equal(page.deal.observedAt, row.observed_at);
- assert.equal(page.deal.validUntil, iso(NOW + 46 * HOUR));
+ assert.equal(page.deal, null); // Daily picks require a real expiry; reminders retain the offer.
+ assert.equal(eligibleDailyOffers({deals: [row]}, {now: NOW}).deals[0].validUntil, iso(NOW + 46 * HOUR));
  assert.equal(page.validUntil, '2026-11-08T17:00:00.000Z');
 });
 
@@ -171,7 +171,7 @@ test('coupon benefits use one basket, caps and terms; never treat max discount o
  const fullTerms = 'Điều kiện nguồn. '.repeat(30) + 'Không áp cho shop khác.';
  assert.equal(buildDailyPicks({coupons: [{...shop, terms: fullTerms}]}, {now: NOW}).page.coupons[0].terms, fullTerms);
  const noProof = {...offer(), discountEvidence: null};
- assert.equal(buildDailyPicks({deals: [noProof]}, {now: NOW}).page.deal.savingVnd, null);
+ assert.equal(buildDailyPicks({deals: [noProof]}, {now: NOW}).page.deal.savingVnd, 40000); // The daily reason uses the separate low-price evidence.
 });
 
 test('savings units vary and require approved fresh sources; tips require bound offer evidence', () => {
@@ -325,8 +325,8 @@ test('bản tin: copy web và số nguồn đầy đủ -> ba dòng qua copyGate
  assert.ok(lines.every(copyGate));
  assert.equal(lines[0], snapshot.copy.hero.text);
  assert.equal(lines[1], snapshot.copy.tips[0].text);
- assert.match(lines[1], /(?:bớt|giảm) 20\.000đ/);
- assert.equal(snapshot.copy.tips[0].values.saving, '20.000đ');
+ assert.match(lines[1], /(?:bớt|giảm)(?: nhiều nhất)? 20\.000đ/);
+ assert.equal(snapshot.copy.tips[0].values.max, '20.000đ');
  assert.match(lines[2], /60\.000đ/);
  assert.equal(rows[0].content.page.deal.priceVnd, snapshot.shelves[0].items[0].priceVnd);
  assert.equal(rows[0].content.page.deal.href, 'https://jayt43.com/go/snapshot-fixture-deal');
@@ -341,6 +341,52 @@ test('bản tin: thiếu copy bắt buộc -> không xếp bản tin rỗng', as
   const {input, snapshot} = await morningFixture(); change(snapshot);
   assert.deepEqual(morningOutbox(input, snapshot, {now: NOW}), []);
  }
+});
+
+test('hero v2: chữ web dạng chuỗi -> ba dòng dùng nguyên hero và số từ snapshot', async () => {
+ const {input, snapshot} = await morningFixture();
+ snapshot.copy = generateCopy(input, {snapshot, now: NOW});
+ const before = structuredClone(snapshot);
+ const rows = morningOutbox(input, snapshot, {now: NOW});
+ assert.equal(rows.length, 2);
+ const lines = rows[0].content.markdown.split('\n');
+ assert.equal(lines.length, 3);
+ assert.equal(lines[0], snapshot.copy.hero);
+ assert.equal(lines[1], snapshot.copy.tips[0].text);
+ assert.ok(lines.every(copyGate));
+ assert.equal(rows[0].content.page.deal.priceVnd, 60000);
+ assert.deepEqual(snapshot, before);
+});
+
+test('hero v2: sửa số hoặc chèn lời hứa vào hero -> giữ bản tin', async () => {
+ for (const text of ['Bớt 999.000đ sáng nay.', 'Đảm bảo rẻ nhất', '', 'Mỗi ngày chọn đáng tiền.\nMở sàn']) {
+  const {input, snapshot} = await morningFixture();
+  snapshot.copy = generateCopy(input, {snapshot, now: NOW});
+  snapshot.copy.hero = text;
+  assert.deepEqual(morningOutbox(input, snapshot, {now: NOW}), []);
+ }
+});
+
+test('hero v2: hết hạn đúng mốc hoặc sai buổi -> không xếp bản tin', async () => {
+ const {input, snapshot} = await morningFixture();
+ snapshot.copy = generateCopy(input, {snapshot, now: NOW});
+ assert.equal(morningOutbox(input, snapshot, {now: NOW + 2 * HOUR - 1}).length, 2);
+ for (const now of [NOW + 2 * HOUR, NOW + 3 * HOUR, NOW - 1])
+  assert.deepEqual(morningOutbox(input, snapshot, {now}), []);
+});
+
+test('hero v2: nhiều món và toàn bộ món lỗi -> giữ giới hạn, không đổi snapshot đầu vào', async () => {
+ const {input, snapshot} = await morningFixture();
+ snapshot.shelves[0].items.push(...Array.from({length: 200}, (_, i) => ({...snapshot.shelves[0].items[0], id: 'v2-' + i})));
+ snapshot.copy = generateCopy(input, {snapshot, now: NOW});
+ const rows = morningOutbox(input, snapshot, {now: NOW});
+ assert.equal(rows.length, 2);
+ assert.equal(rows[0].content.markdown.split('\n').length, 3);
+ assert.equal(rows[0].content.page.deal.id, 'fixture-deal');
+ snapshot.shelves[0].items.forEach(item => item.priceVnd = 0);
+ const before = structuredClone(snapshot);
+ assert.deepEqual(morningOutbox(input, snapshot, {now: NOW}), []);
+ assert.deepEqual(snapshot, before);
 });
 
 test('bản tin: sai số, chữ cấm hoặc xuống dòng -> giữ lại toàn bộ', async () => {

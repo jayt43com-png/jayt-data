@@ -1,0 +1,124 @@
+﻿import test from 'node:test';
+import assert from 'node:assert/strict';
+import {createServer} from 'node:http';
+import {spawn} from 'node:child_process';
+import {readFile, mkdtemp, rm} from 'node:fs/promises';
+import {tmpdir} from 'node:os';
+import {join} from 'node:path';
+import {once} from 'node:events';
+import {DatabaseSync} from 'node:sqlite';
+import worker from '../src/index.js';
+import {survivalSample, now} from '../fixtures/coupon-survival.sample.mjs';
+import {buildSnapshot} from '../scripts/build-snapshot.mjs';
+import {SNAPSHOT_TABLE, SNAPSHOT_WRITE} from '../lib/snapshot-store.mjs';
+import {SURVIVAL_TABLE, SURVIVAL_READ} from '../lib/coupon-survival-engine.mjs';
+
+// Offline browser contract: synthetic evidence is promoted only in memory.
+// Chrome is controlled through its built-in protocol; no added dependency.
+test('served customer page copies A then B, rolls up anonymously and shows B after snapshot publication', {timeout: 60000}, async t => {
+ const input = survivalSample(), snapshot = buildSnapshot({fixtureOnly: true,
+  feeds: {coupons: {records: input.records}}, links: input.links}, {now, allowFixtures: true});
+ snapshot.fixtureOnly = false;
+ const routes = input.links.map(link => ({...link, fixtureOnly: false,
+  redirect_report: {...link.redirect_report, fixtureOnly: false, mode: 'HOST'}}));
+ const sql = new DatabaseSync(':memory:');
+ sql.exec(SNAPSHOT_TABLE); sql.exec(SURVIVAL_TABLE);
+ sql.prepare(SNAPSHOT_WRITE).run(snapshot.generatedAt, JSON.stringify({snapshot, routes,
+  survival: {records: input.records, events: [], fixtureOnly: true}}));
+ const db = {prepare(query) { const stmt = sql.prepare(query); let args = [];
+  return {bind(...values) { args = values; return this; }, async first() { return stmt.get(...args); },
+   async all() { return {results: stmt.all(...args)}; }, async run() { return stmt.run(...args); }};
+ }, async batch(statements) { for (const statement of statements) await statement.run(); }};
+ const env = {TRAFFIC_DISABLED: '1', JAYT_DATA_DB: db, COUPON_ASSETS: {async fetch(request) {
+  return new Response(request.method === 'HEAD' ? null : await readFile(new URL('..' + new URL(request.url).pathname, import.meta.url)));
+ }}};
+ let at = now;
+ const originalNow = Date.now; Date.now = () => at;
+ const posts = [], failures = [];
+ const server = createServer(async (req, res) => {
+  try {
+   const chunks = []; for await (const part of req) chunks.push(part);
+   const body = Buffer.concat(chunks);
+   const request = new Request('http://' + req.headers.host + req.url, {method: req.method, headers: req.headers,
+    ...(body.length ? {body} : {})});
+   if (req.method === 'POST' && req.url === '/studio-api/coupon-survival') posts.push(JSON.parse(body));
+   const response = await worker.fetch(request, env);
+   if (response.status >= 400 && req.url !== '/favicon.ico') failures.push(req.url + ':' + response.status);
+   res.writeHead(response.status, Object.fromEntries(response.headers)); res.end(Buffer.from(await response.arrayBuffer()));
+  } catch (error) { failures.push(error.message); res.writeHead(500); res.end(); }
+ });
+ server.listen(0, '127.0.0.1'); await once(server, 'listening');
+ const origin = 'http://127.0.0.1:' + server.address().port;
+ const profile = await mkdtemp(join(tmpdir(), 'jayt-survival-chrome-'));
+ const chrome = spawn(process.env.CHROME_BIN || 'C:/Program Files/Google/Chrome/Application/chrome.exe',
+  ['--headless=new', '--no-sandbox', '--disable-gpu', '--no-first-run', '--disable-background-networking',
+   '--remote-debugging-port=0', '--user-data-dir=' + profile, 'about:blank'], {windowsHide: true});
+ let ws;
+ t.after(async () => {
+  ws?.close(); chrome.kill(); server.closeAllConnections(); server.close(); sql.close(); Date.now = originalNow;
+  await rm(profile, {recursive: true, force: true, maxRetries: 5, retryDelay: 100});
+ });
+ const endpoint = await new Promise((resolve, reject) => {
+  let stderr = ''; chrome.on('error', reject);
+  chrome.stderr.on('data', data => { stderr += data; const match = stderr.match(/DevTools listening on (ws:\/\/[^\s]+)/); if (match) resolve(match[1]); });
+  chrome.on('exit', code => reject(Error('CHROME_EXIT_' + code)));
+ });
+ ws = new WebSocket(endpoint); await once(ws, 'open');
+ let id = 0; const pending = new Map(), errors = [];
+ ws.addEventListener('message', ({data}) => {
+  const message = JSON.parse(data);
+  if (message.id) { const call = pending.get(message.id); pending.delete(message.id);
+   if (message.error) call.reject(Error(message.error.message)); else call.resolve(message.result); }
+  if (message.method === 'Runtime.exceptionThrown') errors.push(message.params.exceptionDetails.text);
+ });
+ const send = (method, params = {}, sessionId) => new Promise((resolve, reject) => {
+  const key = ++id; pending.set(key, {resolve, reject}); ws.send(JSON.stringify({id: key, method, params, sessionId}));
+ });
+ const {targetId} = await send('Target.createTarget', {url: 'about:blank'});
+ const {sessionId} = await send('Target.attachToTarget', {targetId, flatten: true});
+ const cdp = (method, params) => send(method, params, sessionId);
+ await cdp('Runtime.enable'); await cdp('Page.enable');
+ await send('Browser.grantPermissions', {origin, permissions: ['clipboardReadWrite', 'clipboardSanitizedWrite']});
+ await cdp('Page.addScriptToEvaluateOnNewDocument', {source: `window.testNow=${now};const NativeDate=Date;window.Date=class extends NativeDate{constructor(...args){super(...(args.length?args:[window.testNow]));}static now(){return window.testNow;}};`});
+ const evaluate = async expression => {
+  const result = await cdp('Runtime.evaluate', {expression, returnByValue: true, awaitPromise: true, userGesture: true});
+  assert.equal(result.exceptionDetails, undefined); return result.result.value;
+ };
+ const wait = async expression => { for (let n = 0; n < 100; n++) {
+  if (await evaluate(expression)) return;
+  await new Promise(resolve => setTimeout(resolve, 20));
+ } assert.fail('BROWSER_CONDITION: ' + expression + JSON.stringify({failures, errors, body: await evaluate('document.body.innerText')})); };
+ for (const width of [375, 1280]) {
+  await cdp('Emulation.setDeviceMetricsOverride', {width, height: width === 375 ? 812 : 800, deviceScaleFactor: 1, mobile: width === 375});
+  for (let i = 0; i < (width === 375 ? 5 : 1); i++) {
+   await cdp('Page.navigate', {url: origin + '/?run=' + width + '-' + i});
+   await wait('location.search===' + JSON.stringify('?run=' + width + '-' + i) + '&&document.readyState==="complete"');
+   await wait("document.querySelectorAll('[data-r24-copy]').length===2");
+   const first = await evaluate("document.querySelector('[data-r24-copy]').dataset.r24Copy");
+   assert.equal(first, i < 4 && width === 375 ? 'shopee:TESTONLY_FLASH' : 'shopee:TESTONLY_BACKUP', JSON.stringify({i,width,at,posts,rollups:sql.prepare('SELECT * FROM coupon_survival_rollup').all()}));
+   assert.equal(await evaluate('document.documentElement.scrollWidth<=innerWidth'), true);
+   if (width !== 375) break;
+   // Use the real DOM controls and Clipboard API; only elapsed time is advanced.
+   at = now + i * 30000; await evaluate('window.testNow=' + at);
+   await evaluate("document.querySelector('[data-r24-copy=\"shopee:TESTONLY_FLASH\"]').click()");
+   await wait("[...document.querySelectorAll('[data-r24-status]')].some(n=>n.textContent.includes('Đã chép mã'))");
+   at += 15000; await evaluate('window.testNow=' + at);
+   await evaluate("document.querySelector('[data-r24-copy=\"shopee:TESTONLY_BACKUP\"]').click()");
+   for (let n = 0; n < 100 && posts.length < i + 1; n++) await new Promise(resolve => setTimeout(resolve, 20));
+   assert.equal(posts.length, i + 1);
+   // Simulate a snapshot job between page loads, never inside a customer GET.
+   const updated = buildSnapshot({fixtureOnly: true, feeds: {coupons: {records: input.records}}, links: input.links,
+    couponSurvival: {rollups: sql.prepare(SURVIVAL_READ).all(at - 1800000, at)}}, {now: at, allowFixtures: true});
+   updated.fixtureOnly = false;
+   sql.prepare(SNAPSHOT_WRITE).run(updated.generatedAt, JSON.stringify({snapshot: updated, routes}));
+  }
+ }
+ assert.equal(sql.prepare('SELECT SUM(rapid_recopy_bounce) AS n FROM coupon_survival_rollup').get().n, 5);
+ for (const event of posts) assert.deepEqual(event, {type: 'rapid_recopy_bounce', platform: 'shopee',
+  coupon_id: 'TESTONLY_FLASH', next_coupon_id: 'TESTONLY_BACKUP', elapsed_ms: 15000});
+ assert.deepEqual(failures, []); assert.deepEqual(errors, []);
+ assert.equal(await evaluate('localStorage.length'), 0);
+ // Negative control: removing the served integration must break the copy signal.
+ await evaluate("window.testNow+=15000;document.querySelector('[data-r24-copy]').dataset.r24Copy='unknown';document.querySelector('[data-r24-copy]').click()");
+ assert.equal(posts.length, 5);
+});

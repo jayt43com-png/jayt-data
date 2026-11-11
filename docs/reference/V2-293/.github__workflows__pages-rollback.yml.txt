@@ -1,0 +1,90 @@
+﻿name: JayT Pages post-deploy rollback
+
+# Prefer workflow_call immediately after the successful production deploy job.
+# deployment_status also supports Pages' GitHub deployment integration.
+# Required repository vars: PAGES_PRODUCTION_PROJECT, PAGES_PRODUCTION_URL,
+# PAGES_PREVIEW_URL. Built-in Chromium clicks and HTTP smoke always run.
+# PAGES_PURCHASE_GATE and PAGES_SMOKE_GATE optionally add checks;
+# they cannot replace the built-in gates. Scripts accept --url and BASE_URL.
+# An unavailable configured gate fails closed and triggers rollback.
+# An offline test is not live proof; dispatch drills use only the preview project.
+on:
+  deployment_status:
+  workflow_call:
+    inputs:
+      deployment_id:
+        type: string
+        required: true
+      sha:
+        type: string
+        required: true
+    secrets:
+      CLOUDFLARE_API_TOKEN:
+        required: true
+      CLOUDFLARE_ACCOUNT_ID:
+        required: true
+      TELEGRAM_BOT_TOKEN:
+        required: true
+      TELEGRAM_CHAT_ID:
+        required: true
+  workflow_dispatch:
+    inputs:
+      deployment_id:
+        description: 'Để trống để tự lấy ID bản đang chạy trên dự án xem thử'
+        type: string
+        required: false
+      sha:
+        description: 'Để trống cùng ID để tự lấy SHA bản xem thử đang chạy'
+        type: string
+        required: false
+
+permissions:
+  contents: read
+
+concurrency:
+  group: jayt-pages-rollback-${{ github.event_name == 'workflow_dispatch' && 'drill' || 'production' }}
+  cancel-in-progress: false
+
+jobs:
+  guard:
+    if: >-
+      github.ref == format('refs/heads/{0}', github.event.repository.default_branch) &&
+      (github.event_name != 'deployment_status' ||
+      (github.event.deployment_status.state == 'success' && github.event.deployment.production_environment == true))
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    env:
+      CLOUDFLARE_API_TOKEN: ${{ secrets.CLOUDFLARE_API_TOKEN }}
+      CLOUDFLARE_ACCOUNT_ID: ${{ secrets.CLOUDFLARE_ACCOUNT_ID }}
+      TELEGRAM_BOT_TOKEN: ${{ secrets.TELEGRAM_BOT_TOKEN }}
+      TELEGRAM_CHAT_ID: ${{ secrets.TELEGRAM_CHAT_ID }}
+      PAGES_PRODUCTION_PROJECT: ${{ vars.PAGES_PRODUCTION_PROJECT }}
+      PAGES_PROJECT: ${{ github.event_name == 'workflow_dispatch' && format('{0}-preview', vars.PAGES_PRODUCTION_PROJECT) || vars.PAGES_PRODUCTION_PROJECT }}
+      PAGES_MODE: ${{ github.event_name == 'workflow_dispatch' && 'drill' || 'production' }}
+      PAGES_FORCE_FAILURE: ${{ github.event_name == 'workflow_dispatch' && 'true' || 'false' }}
+      PAGES_DEPLOYMENT_ID: ${{ inputs.deployment_id }}
+      PAGES_SHA: ${{ inputs.sha }}
+      PAGES_URL: ${{ github.event_name == 'workflow_dispatch' && vars.PAGES_PREVIEW_URL || vars.PAGES_PRODUCTION_URL }}
+      PAGES_PURCHASE_GATE: ${{ vars.PAGES_PURCHASE_GATE }}
+      PAGES_SMOKE_GATE: ${{ vars.PAGES_SMOKE_GATE }}
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          ref: ${{ github.event.repository.default_branch }}
+          persist-credentials: false
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '24'
+      - uses: browser-actions/setup-chrome@v1
+        id: chrome
+      - name: Configure built-in browser gate
+        run: echo "CHROME_PATH=${{ steps.chrome.outputs.chrome-path }}" >> "$GITHUB_ENV"
+      - name: Check purchase paths and smoke; restore previous Pages release on failure
+        run: node scripts/pages-rollback.mjs
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: pages-rollback-${{ github.run_id }}-${{ github.run_attempt }}
+          path: state/cloud-deploy/pages/pages-rollback.json
+          if-no-files-found: error
+          retention-days: 30

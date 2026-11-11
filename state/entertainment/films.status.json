@@ -1,41 +1,16 @@
 {
  "item": "V2-260",
- "prepared_at": "2026-11-08T06:35:07.000Z",
- "publication": "HELD_MISSING_DATA",
+ "prepared_at": "2026-11-10T03:02:11.000Z",
+ "publication": "READY_OFFLINE",
  "fixtureOnly": false,
  "fresh": 0,
  "fallback": 0,
  "cinemas": [
-  {
-   "id": "cgv",
-   "showtimes": 0,
-   "shortcut": false,
-   "needs_affiliate": true
-  },
-  {
-   "id": "galaxy",
-   "showtimes": 0,
-   "shortcut": false,
-   "needs_affiliate": true
-  },
-  {
-   "id": "metiz",
-   "showtimes": 0,
-   "shortcut": false,
-   "needs_affiliate": true
-  },
-  {
-   "id": "lotte",
-   "showtimes": 0,
-   "shortcut": false,
-   "needs_affiliate": true
-  },
-  {
-   "id": "starlight",
-   "showtimes": 0,
-   "shortcut": false,
-   "needs_affiliate": true
-  }
+  {"id": "cgv", "showtimes": 0, "shortcut": false, "needs_affiliate": true},
+  {"id": "galaxy", "showtimes": 0, "shortcut": false, "needs_affiliate": true},
+  {"id": "metiz", "showtimes": 0, "shortcut": false, "needs_affiliate": true},
+  {"id": "lotte", "showtimes": 0, "shortcut": false, "needs_affiliate": true},
+  {"id": "starlight", "showtimes": 0, "shortcut": false, "needs_affiliate": true}
  ],
  "cinema_block": "MISSING_VERIFIED_DATA",
  "missing": [
@@ -48,8 +23,8 @@
   "cinema_shortcut:starlight"
  ],
  "honestyGate": {
-  "status": "NO_DATA",
-  "checked": 0,
+  "status": "PASS",
+  "checked": 56,
   "scope": "VERIFIED_SOURCE_AND_CURRENT_WINDOW"
  },
  "affiliateGate": {

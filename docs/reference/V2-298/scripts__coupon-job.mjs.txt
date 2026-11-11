@@ -1,0 +1,364 @@
+﻿import {legalAndBrandSafetyGate, gateSafetyInput, writeSafetyAudit} from '../lib/legal-and-brand-safety-gate.mjs';
+import {diagnose} from '../lib/safe-diagnostic.mjs';
+import {readFile} from 'node:fs/promises';
+import {pathToFileURL} from 'node:url';
+import {randomUUID} from 'node:crypto';
+import {setTimeout as wait} from 'node:timers/promises';
+import {get, envelope} from '../src/accesstrade.js';
+import {currentFeedWindow, minimum, route, windowFor} from '../src/normalize.js';
+import {d1Client} from './price-feed-job.mjs';
+import {guardFeed} from '../lib/truth-and-affiliate-guard.mjs';
+import {contentHash, openLocalDelta, publishFeedDelta, priceObservationStatements} from '../lib/local-delta-sync.mjs';
+
+export const ORIGIN = 'https://api.accesstrade.vn';
+export const ENDPOINT = ORIGIN + '/v1/offers_informations/coupon';
+export const DEFAULT_MERCHANT_ID = '4742147753565840242'; // Shopee, per V2-47 brief
+// Only Shopee is approved for the existing coupon D1 publication path.
+// Audit discovers all merchants; discovery never grants publication approval.
+export const APPROVED_COUPON_MERCHANTS = Object.freeze(['shopee']);
+export const BASELINE_ROWS = 3716; // API count on 30-31/10
+export const MIN_FIRST_RUN_SELECTED_ROWS = 1000;
+export const MAX_SELECTED = 5000;
+const LIMIT = 50, MAX_PAGES = 140; // the feed reached 5,274 rows on 01/11
+function need(condition, code) { if (!condition) throw Error(code); }
+const iso = value => new Date(value).toISOString();
+// An unclosed "<tag" (no closing >) would otherwise survive the first pass.
+function plain(v) { return String(v ?? '').replace(/<[^>]*>/g, ' ').replace(/[<>]/g, ' ').replace(/\s+/g, ' ').trim().slice(0, 12000); }
+
+function titleDiscount(title) {
+ const empty = {value: null, percentage: null};
+ const matches = [...title.matchAll(/giảm\s+([\d.,]+)\s*(vnđ|vnd|đ|₫|k|nghìn|triệu|%)(?![\p{L}\d])/giu)];
+ if (matches.length !== 1) return empty;
+ const [, amount, unit] = matches[0];
+ // Only whole amounts and consistently grouped thousands are unambiguous.
+ if (!/^(?:\d+|\d{1,3}(?:,\d{3})+|\d{1,3}(?:\.\d{3})+)$/.test(amount)) return empty;
+ const n = Number(amount.replace(/[.,]/g, '')), u = unit.toLowerCase();
+ if (u === '%') return /^\d+$/.test(amount) && n > 0 && n <= 100 ? {...empty, percentage: n} : empty;
+ const value = n * (u === 'k' || u === 'nghìn' ? 1000 : u === 'triệu' ? 1000000 : 1);
+ return Number.isSafeInteger(value) && value > 0 ? {...empty, value} : empty;
+}
+
+// Token never touches argv, logs or the repo: it lives in a file named by the
+// ACCESSTRADE_ENV_FILE variable, one line "ACCESSTRADE_API_TOKEN=...".
+export async function readToken(envFile) {
+ need(typeof envFile === 'string' && envFile.length > 0, 'ACCESSTRADE_ENV_FILE_REQUIRED');
+ const text = await readFile(envFile, 'utf8');
+ const name = ['ACCESSTRADE', 'API', 'TOKEN'].join('_'), prefix = name + '=';
+ const line = text.split(/\r?\n/).find(l => l.startsWith(prefix));
+ const token = line ? line.slice(prefix.length).trim() : '';
+ need(token.length > 0, 'ACCESSTRADE_API_TOKEN_MISSING');
+ return token;
+}
+
+// Same pagination contract as src/accesstrade.js's Tiki collector. Publication
+// scopes by merchant id; the read-only audit omits that filter.
+export async function fetchCouponPages(token, {merchantId, fetchImpl, now, waitImpl = wait, progress = {}, maxPages = MAX_PAGES}) {
+ need(Number.isSafeInteger(maxPages) && maxPages > 0 && maxPages <= MAX_PAGES, 'ARGUMENTS_INVALID');
+ const pages = [], seen = new Set(), ids = new Set();
+ Object.assign(progress, {stop: 'FETCH_FAILED', page: 0, pages_fetched: 0, unique_rows: 0, provider_count: null});
+ // Pages are independent offsets, so each wave of WAVE pages is requested at once (a cloud runner needs ~5 s per page: 125 sequential pages took 11 minutes).
+ // Results are consumed strictly in page order with the unchanged end/duplicate/count rules; a repeated page falls back to the sequential retry below.
+ const pageUrl = page => ENDPOINT + '?limit=' + LIMIT + '&page=' + page + '&is_next_day_coupon=false' + (merchantId === undefined ? '' : '&merchant=' + encodeURIComponent(merchantId));
+ // A runner request can time out or reset (AbortError / network TypeError): retry the same page with a growing pause before giving the job up (run 42686900573 died at page 38).
+ const transient = error => ['AbortError', 'TimeoutError', 'TypeError'].includes(error?.name);
+ const getRetry = async url => {
+  for (let attempt = 1; ; attempt++) {
+   try { return await get(url, token, fetchImpl, now); }
+   catch (error) { if (!transient(error) || attempt >= 4) throw error; await waitImpl(1000 * attempt); }
+  }
+ };
+ const WAVE = 3, ahead = new Map();
+ // Never beyond the pages the provider's own count announces (before the count is known only the current page is requested): no speculative extra requests.
+ const prefetch = from => {
+  const last = progress.provider_count === null ? from : Math.max(from, Math.ceil(progress.provider_count / LIMIT));
+  for (let p = from; p < from + WAVE && p <= maxPages && p <= last; p++) if (!ahead.has(p)) ahead.set(p, getRetry(pageUrl(p)).then(value => ({value}), error => ({error})));
+ };
+ for (let page = 1; page <= maxPages; page++) {
+  progress.page = page;
+  if (!ahead.has(page)) prefetch(page);
+  const url = pageUrl(page);
+  let x, e, signature;
+  for (let retry = 0; retry <= 2; retry++) {
+   progress.stop = 'FETCH_FAILED';
+   if (retry === 0) {
+    const got = await ahead.get(page); ahead.delete(page);
+    if (got.error) throw got.error;
+    x = got.value;
+   } else x = await getRetry(url);
+   e = envelope(JSON.parse(x.text));
+   need(e.rows.length <= LIMIT, 'PROVIDER_PAGE_LIMIT_VIOLATION');
+   if (Number.isSafeInteger(e.count) && e.count >= 0) {
+    // Keep the largest count seen: a later smaller count must not hide a gap.
+    progress.provider_count = Math.max(progress.provider_count ?? 0, e.count);
+   }
+   signature = JSON.stringify(e.rows.map(r => String(r?.id ?? '')).sort());
+   if (!seen.has(signature)) break;
+   if (retry === 2) return {pages, ...progress, stop: 'REPEATED_PAGE'};
+   await waitImpl(250);
+  }
+  seen.add(signature);
+  pages.push({page, rows: e.rows, evidence: {endpoint: url, observed_at: x.observed_at}, provider_count: e.count});
+  for (const r of e.rows) { const id = String(r?.id ?? ''); if (id) ids.add(id); }
+  progress.pages_fetched = pages.length;
+  progress.unique_rows = ids.size;
+  if (e.rows.length < LIMIT) return {pages, ...progress, stop: 'SHORT_PAGE'};
+  if (progress.provider_count !== null && ids.size >= progress.provider_count) return {pages, ...progress, stop: 'PROVIDER_COUNT_REACHED'};
+ }
+ return {pages, ...progress, stop: 'MAX_PAGES_REACHED'};
+}
+
+// A code-bearing current offer only: no code is a link, not a coupon; an
+// unresolved or elapsed window is excluded, never shown with a guessed date.
+export function parseCouponRow(x, evidence, publisherId, now) {
+ if (!x || typeof x !== 'object' || !APPROVED_COUPON_MERCHANTS.includes(x.merchant)) return {held: 'MERCHANT_MISMATCH'};
+ const safety = legalAndBrandSafetyGate(x, {now});
+ if (!safety.eligible) return {held: safety.reason};
+ x = safety.record;
+ const codes = Array.isArray(x.coupons)
+  ? x.coupons.map(c => c?.coupon_code).filter(v => typeof v === 'string' && /^[A-Za-z0-9_-]{2,100}$/.test(v))
+  : [];
+ if (codes.length !== 1) return {held: 'MISSING_OR_AMBIGUOUS_CODE'};
+ const title = plain(x.name), terms = plain(x.content);
+ if (!title) return {held: 'TITLE_REQUIRED'};
+ if (!route(x, publisherId)) return {held: 'LINK_STRUCTURE_INVALID'};
+ // Real rows (31/10) carry start_time/end_time only, never start_date/end_date:
+ // currentFeedWindow()'s civil() branch is the one that actually fires here.
+ const window = currentFeedWindow(x, evidence);
+ if (!window) return {held: 'TIME_WINDOW_UNRESOLVED'};
+ // currentFeedWindow() overwrites not_before with evidence.observed_at (its own
+ // "active at capture" basis), which would hide a coupon that has not started
+ // yet; the real not_before only lives in windowFor(x)'s own, un-overwritten result.
+ const original = windowFor(x);
+ if (!original || now < Date.parse(original.not_before)) return {held: 'NOT_STARTED_YET'};
+ // end_time holding a placeholder far-future year (2038 seen on 31/10) is not a
+ // real expiry: publish with expiry_known=false. Missing or implausibly old
+ // (<=2000) years are never "unknown-so-skip" — they are held outright.
+ const endYear = Number(String(x.end_time ?? '').slice(0, 4));
+ if (!Number.isInteger(endYear) || endYear <= 2000) return {held: 'TIME_WINDOW_UNRESOLVED'};
+ const expiry_known = endYear < 2030;
+ if (expiry_known && now >= Date.parse(window.stop_display_at)) return {held: 'EXPIRED'};
+ const minimum_spend = minimum(title + ' ' + terms, x.merchant);
+ const num = v => Number.isSafeInteger(v) ? v : null;
+ const discount = titleDiscount(title);
+ // 45/50 real rows (31/10) carry a nonzero shop_id: the code only works for
+ // that one shop, never the whole platform (Quy chuẩn mục 2.5).
+ const shopId = Number(x.shop_id);
+ const scope = Number.isInteger(shopId) && shopId > 0 ? 'shop' : 'toan_san';
+ return {
+  record: {
+   id: String(x.id), code: codes[0], merchant: 'shopee', title,
+   description: plain(x.coupons[0]?.coupon_desc) || title,
+   minimum_spend, discount_value: num(x.discount_value) > 0 ? x.discount_value : discount.value,
+   discount_percentage: num(x.discount_percentage) > 0 ? x.discount_percentage : discount.percentage,
+   max_value: num(x.max_value), source_url: x.link, affiliate_url: x.aff_link,
+   scope, shop_id: scope === 'shop' ? String(shopId) : null,
+   observed_at: evidence.observed_at, expires_at: expiry_known ? window.stop_display_at : null, expiry_known
+  }
+ };
+}
+
+export function collectCoupons(pages, {publisherId, previousRows, now}) {
+ need(Array.isArray(pages) && pages.length > 0, 'COUPON_EMPTY');
+ need(Number.isSafeInteger(previousRows) && previousRows > 0, 'PREVIOUS_ROWS_INVALID');
+ const seen = new Set(), records = [], held = [], duplicates = [];
+ let total = 0;
+ for (const p of pages) {
+  for (const x of p.rows) {
+   total++;
+   const id = String(x?.id ?? '');
+   if (!id) { held.push({id: null, reason: 'MISSING_ID'}); continue; }
+   if (seen.has(id)) { duplicates.push({id, reason: 'DUPLICATE_ID'}); continue; }
+   seen.add(id);
+   const q = parseCouponRow(x, p.evidence, publisherId, now);
+   if (q.held) held.push({id, reason: q.held});
+   else records.push(q.record);
+  }
+ }
+ // coupon_feed_runs caps selected_rows at MAX_SELECTED: keep platform-wide codes, then the first rows.
+ if (records.length > MAX_SELECTED) {
+  records.sort((a, b) => Number(a.scope !== 'toan_san') - Number(b.scope !== 'toan_san'));
+  records.length = MAX_SELECTED;
+ }
+ need(total > 0, 'COUPON_EMPTY');
+ need(total * 2 >= previousRows, 'COUPON_ROWS_BELOW_HALF');
+ need(records.length > 0, 'COUPON_NO_SELECTION');
+ return {records, held, duplicates, total_rows: total, observed_at: pages[0].evidence.observed_at};
+}
+
+function* batches(items) {
+ let batch = [], bytes = 2;
+ for (const item of items) {
+  const size = Buffer.byteLength(JSON.stringify(item)) + 1;
+  need(size <= 48000, 'COUPON_ITEM_TOO_LARGE');
+  if (batch.length && (batch.length >= 100 || bytes + size > 48000)) { yield batch; batch = []; bytes = 2; }
+  batch.push(item); bytes += size;
+ }
+ if (batch.length) yield batch;
+}
+
+// Inventory only: raw source counts, not eligibility, campaign approval or expiry claims.
+export async function auditCouponMerchants(options, {fetchImpl = (...args) => globalThis.fetch(...args), now = Date.now, waitImpl = wait} = {}) {
+ const progress = {stop: 'NOT_STARTED', page: 0, pages_fetched: 0, unique_rows: 0, provider_count: null};
+ try {
+  need(!options.execute && options.merchantId === undefined && options.previousRows === undefined, 'ARGUMENTS_INVALID');
+  const token = await readToken(options.envFile);
+  const fetched = await fetchCouponPages(token, {fetchImpl, now, waitImpl, progress, maxPages: options.maxPages});
+  progress.stop = fetched.stop;
+  const seen = new Set(), merchants = new Map();
+  let unknown_merchant_rows = 0;
+  for (const p of fetched.pages) for (const row of p.rows) {
+   const id = String(row?.id ?? '');
+   if (!id || seen.has(id)) continue;
+   seen.add(id);
+   const merchant = typeof row.merchant === 'string' ? row.merchant.trim() : '';
+   if (!merchant) { unknown_merchant_rows++; continue; }
+   if (!merchants.has(merchant)) merchants.set(merchant, {rows: 0, codes: new Set()});
+   const group = merchants.get(merchant); group.rows++;
+   for (const coupon of Array.isArray(row.coupons) ? row.coupons : []) {
+    if (typeof coupon?.coupon_code === 'string' && /^[A-Za-z0-9_-]{2,100}$/.test(coupon.coupon_code)) group.codes.add(coupon.coupon_code);
+   }
+  }
+  const complete = ['SHORT_PAGE', 'PROVIDER_COUNT_REACHED'].includes(fetched.stop)
+   && (progress.provider_count === null || progress.unique_rows >= progress.provider_count);
+  return {status: complete ? 'DRY_RUN' : 'HELD', ...(complete ? {} : {reason: 'COUPON_FETCH_INCOMPLETE'}),
+   ...progress, complete, approved_merchants: APPROVED_COUPON_MERCHANTS,
+   merchants: Object.fromEntries([...merchants].sort(([a], [b]) => a.localeCompare(b)).map(([name, group]) => [name, {rows: group.rows, codes: group.codes.size}])),
+   unknown_merchant_rows, writes: 0};
+ } catch (error) {
+  const safe = /^(?:ARGUMENTS_INVALID|ACCESSTRADE_ENV_FILE_REQUIRED|ACCESSTRADE_API_TOKEN_MISSING|API_ORIGIN_REJECTED|API_HTTP_OR_CONTENT_TYPE|MAX_BYTES|ENVELOPE_REJECTED|PROVIDER_PAGE_LIMIT_VIOLATION)$/;
+  return {status: 'HELD', reason: safe.test(error?.message || '') ? error.message : 'COUPON_JOB_FAILED', ...progress, complete: false, writes: 0};
+ }
+}
+
+export async function runCouponJob(options, {fetchImpl = (...args) => globalThis.fetch(...args), now = Date.now, env = process.env, query: injectedQuery, stateDir, waitImpl = wait, beforePublish, safetyAuditFile} = {}) {
+ if (options.auditMerchants) return auditCouponMerchants(options, {fetchImpl, now, waitImpl});
+ let delta;
+ const requested_at = iso(now());
+ const progress = {stop: 'NOT_STARTED', page: 0, pages_fetched: 0, unique_rows: 0, provider_count: null};
+ try {
+  need(typeof options.publisherId === 'string' && /^\d+$/.test(options.publisherId), 'PUBLISHER_ID_REQUIRED');
+  const merchantId = options.merchantId || DEFAULT_MERCHANT_ID;
+  const previousRows = options.previousRows ?? BASELINE_ROWS;
+  let pages, stop;
+  if (options.pagesOverride) {
+   // offline test injection, like --feed-file in price-feed-job; a plain
+   // array stands in for a clean SHORT_PAGE finish.
+   const override = options.pagesOverride;
+   pages = Array.isArray(override) ? override : override.pages;
+   stop = Array.isArray(override) ? 'SHORT_PAGE' : override.stop;
+   progress.stop = ['SHORT_PAGE', 'PROVIDER_COUNT_REACHED', 'REPEATED_PAGE', 'MAX_PAGES_REACHED'].includes(stop) ? stop : 'UNKNOWN_STOP';
+   progress.pages_fetched = pages.length;
+   progress.page = Number.isSafeInteger(override.page) && override.page > 0 ? override.page : pages.length;
+   const ids = new Set();
+   for (const p of pages) {
+    for (const r of p.rows) { const id = String(r?.id ?? ''); if (id) ids.add(id); }
+    if (Number.isSafeInteger(p.provider_count) && p.provider_count >= 0) progress.provider_count = Math.max(progress.provider_count ?? 0, p.provider_count);
+   }
+   progress.unique_rows = ids.size;
+  } else {
+   const token = await readToken(options.envFile);
+   const fetched = await fetchCouponPages(token, {merchantId, fetchImpl, now, waitImpl, progress});
+   pages = fetched.pages; stop = fetched.stop;
+   progress.stop = stop;
+  }
+  // Overlapping pages must not inflate completeness. Without a count, only a
+  // clean end is safe; with one, at most 2% of unique ids may be missing.
+  const countComplete = progress.provider_count !== null && progress.unique_rows * 100 >= progress.provider_count * 98;
+  need(stop === 'SHORT_PAGE' || stop === 'PROVIDER_COUNT_REACHED' || (countComplete && (stop === 'REPEATED_PAGE' || stop === 'MAX_PAGES_REACHED')), 'COUPON_FETCH_INCOMPLETE');
+  need(progress.provider_count === null || countComplete, 'COUPON_FETCH_INCOMPLETE');
+  const received_at = iso(now());
+  const safety = gateSafetyInput(pages.map(page => ({records: page.rows})), {now: now()});
+  await writeSafetyAudit(safety.audit, safetyAuditFile);
+  const feed = collectCoupons(pages, {publisherId: options.publisherId, previousRows, now: now()});
+  const raw = new Map(), sources = new Map();
+  for (const page of pages) for (const row of page.rows) if (!raw.has(String(row.id))) {
+   raw.set(String(row.id), row); sources.set(String(row.id), page.evidence.endpoint);
+  }
+  const guard = guardFeed(feed.records.map(r => ({...r, end_time: raw.get(r.id)?.end_time,
+   source_endpoint: sources.get(r.id), current_feed: true, is_next_day_coupon: false, provider_status: raw.get(r.id)?.status})), {now: now()});
+  if (guard.status === 'HELD') {
+   const held = new Set(guard.held.map(row => row.index));
+   feed.records = feed.records.filter((_row, index) => !held.has(index));
+   feed.held.push(...guard.held);
+   if (!feed.records.length) return {status: 'HELD', reason: 'AFFILIATE_AND_TRUTH_GUARD', guard, records: 0, writes: 0};
+  }
+  // The 48h display cutoff moves with collection time. Hash the provider's
+  // own expiry instead; refresh the stored cutoff only after it has elapsed.
+  delta = await openLocalDelta({jobName: 'coupon-shopee', scope: env.CLOUDFLARE_DATABASE_ID || '', records: feed.records, stateDir, dryRun: !options.execute, retainMissing: false,
+   hashFor: record => contentHash({...record, expires_at: undefined, provider_end_time: raw.get(record.id)?.end_time, provider_end_date: raw.get(record.id)?.end_date})});
+  if (!options.execute) return {status: 'DRY_RUN', total_rows: feed.total_rows, records: feed.records.length, held: feed.held.length, guard, duplicates: feed.duplicates.length, observed_at: feed.observed_at, writes: 0, changed_records: delta.changed.length};
+  await beforePublish?.({records: feed.records, guard, total_rows: feed.total_rows});
+  const query = injectedQuery || d1Client(env, fetchImpl);
+  // Comparing only to the single last run lets a creeping decline (each step
+  // just under half of the one before it) pass every time; MAX of the last 7
+  // catches that. baseline_rows is an absolute floor no run may go below.
+  const recent = delta.recent ? {results: delta.recent} : await query('SELECT total_rows, selected_rows FROM coupon_feed_runs ORDER BY rowid DESC LIMIT 7');
+  need(feed.total_rows >= previousRows, 'COUPON_BELOW_BASELINE');
+  if (recent.results.length === 0) {
+   need(feed.records.length >= (options.minFirstRun ?? MIN_FIRST_RUN_SELECTED_ROWS), 'COUPON_FIRST_RUN_TOO_SMALL');
+  } else {
+   const maxTotal = Math.max(...recent.results.map(r => r.total_rows)), maxSelected = Math.max(...recent.results.map(r => r.selected_rows));
+   need(feed.total_rows * 2 >= maxTotal, 'COUPON_ROWS_BELOW_HALF');
+   need(feed.records.length * 2 >= maxSelected, 'COUPON_SELECTED_ROWS_BELOW_HALF');
+  }
+  const runId = delta.runId || randomUUID();
+  let batchCount = 0;
+  if (delta.initial) {
+   for (const batch of batches(feed.records)) {
+    await query('INSERT INTO coupon_feed_stage (run_id, batch_no, payload) VALUES (?, ?, ?) ON CONFLICT (run_id, batch_no) DO NOTHING', [runId, batchCount++, JSON.stringify(batch)]);
+   }
+   await query(`INSERT INTO coupon_feed_runs (run_id, requested_at, received_at, observed_at, published_at, total_rows, selected_rows, batches, baseline_rows, min_first_run)
+    VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?) ON CONFLICT (run_id) DO NOTHING`, [runId, requested_at, received_at, feed.observed_at, iso(now()), feed.total_rows, feed.records.length, batchCount, previousRows, options.minFirstRun ?? MIN_FIRST_RUN_SELECTED_ROWS]);
+  } else await publishFeedDelta(delta, query, {kind: 'coupon', runId});
+  for (const statement of priceObservationStatements(delta)) await query(statement.sql, statement.params);
+  await delta.commit([{total_rows: feed.total_rows, selected_rows: feed.records.length}, ...recent.results], runId);
+  return {status: 'PUBLISHED', changed_records: delta.changed.length, removed_records: delta.removed.length, total_rows: feed.total_rows, records: feed.records.length, held: feed.held.length, guard, duplicates: feed.duplicates.length, observed_at: feed.observed_at};
+ } catch (error) {
+  // Only locally defined codes survive; transport errors can echo the token.
+  const codes = /^(?:DELTA_[A-Z_]+|COUPON_(?:EMPTY|ROWS_BELOW_HALF|SELECTED_ROWS_BELOW_HALF|BELOW_BASELINE|FIRST_RUN_TOO_SMALL|STAGE_INCOMPLETE|NO_SELECTION|SELECTION_OVERFLOW|ITEM_TOO_LARGE|FETCH_INCOMPLETE)|PREVIOUS_ROWS_INVALID|PUBLISHER_ID_REQUIRED|ACCESSTRADE_ENV_FILE_REQUIRED|ACCESSTRADE_API_TOKEN_MISSING|D1_CONFIG_REQUIRED|D1_REQUEST_FAILED|API_ORIGIN_REJECTED|API_HTTP_OR_CONTENT_TYPE|MAX_BYTES|ENVELOPE_REJECTED|PROVIDER_PAGE_LIMIT_VIOLATION)$/;
+  const known = codes.test(error?.message || '');
+  return {status: 'HELD', reason: known ? error.message : 'COUPON_JOB_FAILED', records: 0, ...progress, ...(known ? {} : diagnose(error))};
+ }
+ finally { await delta?.close(); }
+}
+
+export function argumentsFor(args) {
+ const options = {};
+ const flags = {'--publisher-id': 'publisherId', '--merchant-id': 'merchantId', '--previous-rows': 'previousRows', '--max-pages': 'maxPages'};
+ let mode;
+ for (let i = 0; i < args.length; i++) {
+  const arg = args[i];
+  if (arg === '--audit-merchants') {
+   need(!options.auditMerchants, 'ARGUMENTS_INVALID'); options.auditMerchants = true;
+  } else if (arg === '--execute' || arg === '--dry-run') {
+   need(!mode, 'ARGUMENTS_INVALID'); mode = arg; options.execute = arg === '--execute';
+  } else {
+   const key = flags[arg];
+   need(key && options[key] === undefined && args[i + 1] && !args[i + 1].startsWith('--'), 'ARGUMENTS_INVALID');
+   options[key] = args[++i];
+  }
+ }
+ need(options.auditMerchants || options.publisherId, 'ARGUMENTS_INVALID');
+ if (options.auditMerchants) need(!options.execute && options.merchantId === undefined && options.previousRows === undefined, 'ARGUMENTS_INVALID');
+ if (options.maxPages !== undefined) {
+  need(options.auditMerchants && /^[1-9]\d*$/.test(options.maxPages) && Number(options.maxPages) <= MAX_PAGES, 'ARGUMENTS_INVALID');
+  options.maxPages = Number(options.maxPages);
+ }
+ if (options.merchantId !== undefined) need(/^\d+$/.test(options.merchantId), 'ARGUMENTS_INVALID');
+ if (options.previousRows !== undefined) {
+  need(/^[1-9]\d*$/.test(options.previousRows) && Number.isSafeInteger(Number(options.previousRows)), 'ARGUMENTS_INVALID');
+  options.previousRows = Number(options.previousRows);
+ }
+ return options;
+}
+
+if (process.argv[1] && import.meta.url === pathToFileURL(process.argv[1]).href) {
+ let result;
+ try {
+  const options = argumentsFor(process.argv.slice(2));
+  options.envFile = process.env.ACCESSTRADE_ENV_FILE; // never a CLI flag, never printed
+  result = await runCouponJob(options);
+ } catch { result = {status: 'HELD', reason: 'ARGUMENTS_INVALID', records: 0}; }
+ console.log(JSON.stringify(result));
+ if (result.status === 'HELD') process.exitCode = 1;
+}
