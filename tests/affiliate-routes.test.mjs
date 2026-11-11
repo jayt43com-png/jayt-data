@@ -66,6 +66,34 @@ test('selection: gate recovers after fallback -> primary and both captures retai
  assert.equal(switched.affiliateRoutes[0].status, 'held');
 });
 
+for (const [name, recoverGate, expectedPriority] of [
+ ['missing capture', route => {delete route.redirect_report;}, 2],
+ ['expired capture', route => {route.redirect_report.checked_at = new Date(now - 7 * DAY).toISOString();}, 2],
+ ['revoked campaign', route => {route.publication = 'HELD_CAMPAIGN_REVOKED';}, 2],
+ ['fresh verified capture', () => {}, 1]
+]) test(`recovery: primary marked verified with ${name} -> priority ${expectedPriority} without mutation`, async () => {
+ const {entry, primary, fallback} = await sample();
+ primary.status = 'held';
+ const switched = selectAffiliateRoutes([entry], options).links[0];
+ assertSelected(switched, entry, fallback, 'FALLBACK');
+ const recoveredInput = structuredClone(switched);
+ recoveredInput.affiliateRoutes[0].status = 'verified';
+ recoverGate(recoveredInput.affiliateRoutes[0]);
+ const before = structuredClone(recoveredInput);
+ const freeze = value => {
+  if (!value || typeof value !== 'object' || Object.isFrozen(value)) return;
+  Object.values(value).forEach(freeze);
+  Object.freeze(value);
+ };
+ freeze(recoveredInput);
+ const result = selectAffiliateRoutes([recoveredInput], options);
+ assertSelected(result.links[0], recoveredInput, recoveredInput.affiliateRoutes[expectedPriority - 1],
+  expectedPriority === 1 ? 'PRIMARY' : 'FALLBACK');
+ assert.equal(result.channels[0].primaryFailed, expectedPriority !== 1);
+ assert.deepEqual(recoveredInput, before);
+ assert.deepEqual(selectAffiliateRoutes([recoveredInput], options), result);
+});
+
 test('selection: one failure -> whole marketplace switches, other marketplace stays primary', async () => {
  const {input, entry, primary} = await sample();
  const second = JSON.parse(JSON.stringify(entry).replaceAll('900001', '900002').replaceAll('TESTONLY1', 'TESTONLY2'));

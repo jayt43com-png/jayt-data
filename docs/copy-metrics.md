@@ -57,3 +57,45 @@ khi áp migration. Quay lui bằng công tắc riêng hoặc bỏ nhánh gọi r
 
 Các tệp mới gồm route, migration, test và fixture để thực hiện hợp đồng này;
 không đổi snapshot schema vì không thêm trường snapshot hay giao diện.
+
+## Job tuần và chọn biến thể (V2-351)
+
+`scripts/copy-metrics.mjs --execute` chỉ chạy SELECT trên `sqlite_master` và
+`copy_daily`, phân trang 2.000 dòng, tối đa một triệu dòng; không đọc bảng phiên,
+không ghi D1. Mặc định hoặc `--dry-run` không đọc mạng và không ghi tệp.
+Workflow `copy-metrics-weekly.yml` gọi thứ Hai 09:10 giờ Việt Nam sau toàn bộ
+test offline. Máy sinh `state/copy-metrics.json`, tải artifact và cache cho
+`feed-jobs.yml`; báo cáo một trang nằm trong Actions Summary của kỳ tuần để OPC
+đọc, không thêm trang hay tệp báo cáo thủ công. Lỗi truy vấn/đầu vào giữ tệp cũ;
+thiếu bảng hoặc không có sự kiện xuất trạng thái EMPTY và ghi rõ thiếu sự kiện
+trong báo cáo, không tạo lượt xem giả. Không thay đổi schema snapshot.
+
+Kỳ gồm bảy ngày Việt Nam đã kết thúc, gộp theo `copy_id` và `tone` qua các
+context được phép. `rate = go / taps`; không có tap thì rate là null. Đây là
+tỉ lệ hành động được đếm, không phải số người hay kết luận nhân quả. Báo cáo
+liệt kê tối đa năm mã câu cao và thấp nhất, kèm giọng và ba số đếm; chỉ xét mẫu
+đủ 200 views và phễu `0 <= go <= taps <= views`. `copy_daily` không có giờ:
+báo cáo luôn nêu thiếu sự kiện theo giờ, tuyệt đối không suy diễn giọng thắng
+ở giờ nào. Cần bổ sung nguồn sự kiện theo giờ ở mục thu nhận riêng.
+
+Bước collect thật bật `COPY_METRICS_ENABLED=1`. Copy-engine đọc cache tối đa
+tám ngày, chụp bộ metrics vào input được giữ lại để cổng tái dựng cùng kết quả.
+Mỗi mẹo phát mã `${id}:m:${template}:v${variant}` để route hiện có nhận đúng mã
+trong snapshot; dữ liệu cũ không phân biệt biến thể không tham gia xếp hạng.
+Mã vượt 250 ký tự giữ hành vi cũ. Với mỗi khuôn, bắt đầu từ thứ tự xoay ngày
+UTC+7, rồi xếp giảm theo rate CHỈ khi mọi biến thể đều có một dòng hợp lệ,
+ít nhất 200 views và có tap. Hòa giữ thứ tự ngày. Thiếu bất kỳ biến thể nào,
+metrics cũ, trùng khóa hoặc phễu bất thường đều giữ xoay ngày.
+
+Các ngân hàng hiện dùng cùng câu đã duyệt cho mọi giọng; chọn khuôn chỉ dùng
+giọng neutral, không diễn giải nhãn friendly/concise thành câu mới. Không gọi
+bộ viết lại khi đang đo vì cùng mã phải đại diện cùng khuôn. Giữ nguyên ID
+blockLeads theo hợp đồng hiện có; chưa thể đo riêng biến thể lead bằng ID cũ,
+nên chúng tiếp tục xoay ngày. Không sửa nội dung câu, link hoặc nút mua.
+`FABLE_K_NGON_TU.md` không có trong repo; không tạo tài liệu thay thế.
+
+Quay lui: git revert thay đổi; tắt bước weekly và cờ collect sẽ trở về xoay
+ngày, không phải xóa hay sửa số đếm D1. Cần kiểm thật: migration copy_daily,
+quyền SELECT D1, bên gửi mang đúng copy_id của snapshot và tone neutral,
+cache tuần đến collect, và OPC đọc Actions Summary. Nếu bên gửi chưa phát
+sự kiện thì vẫn giữ xoay ngày, không tự tạo mẫu để đạt ngưỡng.
