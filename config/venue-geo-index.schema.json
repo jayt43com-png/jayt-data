@@ -1,0 +1,30 @@
+{
+ "$schema": "https://json-schema.org/draft/2020-12/schema",
+ "type": "object",
+ "additionalProperties": false,
+ "required": ["schema", "venues", "missing"],
+ "properties": {
+  "schema": {"const": "jayt-venue-geo-index-v1"},
+  "venues": {"type": "array", "items": {
+   "type": "object", "additionalProperties": false,
+   "required": ["id", "district", "lat", "lng", "source", "observed_at"],
+   "properties": {
+    "id": {"type": "string", "minLength": 1},
+    "name": {"type": "string", "minLength": 1},
+    "district": {"type": "string", "minLength": 1},
+    "lat": {"type": "number", "minimum": 15.8, "maximum": 16.3},
+    "lng": {"type": "number", "minimum": 107.8, "maximum": 108.4},
+    "source": {"type": "string", "minLength": 1},
+    "observed_at": {"type": "string", "format": "date-time"}
+   }
+  }},
+  "missing": {"type": "array", "items": {
+   "type": "object", "additionalProperties": false,
+   "required": ["id", "source", "reason"],
+   "properties": {
+    "id": {"type": ["string", "null"]}, "source": {"type": "string"},
+    "reason": {"enum": ["IDENTITY_MISSING", "COORDINATES_MISSING", "OUTSIDE_DANANG", "DISTRICT_MISSING", "EVIDENCE_MISSING", "DUPLICATE_ID"]}
+   }
+  }}
+ }
+}

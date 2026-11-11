@@ -86,6 +86,7 @@ export function collectFinalPrices(input = {}, options = {}) {
  const couponFixture = isFixture(couponBatch) || inputFixture;
  const normalizedCoupons = coupons.map(coupon => ({...coupon, fixtureOnly: isFixture(coupon) || couponFixture}));
  const result = packageCatalog(records, {...options, now, coupons: normalizedCoupons,
+  links: options.links ?? input.links ?? [], goRoutes: options.goRoutes ?? input.goRoutes ?? {},
   priceObservations: options.priceObservations ?? input.priceObservations ?? [],
   saleCalendar: options.saleCalendar ?? input.saleCalendar,
   minObservations: options.minObservations ?? input.minObservations});

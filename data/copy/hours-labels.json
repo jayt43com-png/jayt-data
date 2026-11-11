@@ -1,0 +1,112 @@
+{
+  "version": "1.0",
+  "description": "Quy tắc định dạng nhãn giờ mở/đóng và 3 khung giờ trong ngày",
+  "labels": [
+    {
+      "id": "open-interval",
+      "template": "Mở {open}–{close}",
+      "label": "Mở {open}–{close}",
+      "example": "Mở 07:00–22:00",
+      "status": "open",
+      "description": "Mở theo khung giờ liên tục"
+    },
+    {
+      "id": "reopen-at",
+      "template": "Mở lại {open}",
+      "label": "Mở lại {open}",
+      "example": "Mở lại 06:00",
+      "status": "reopening",
+      "description": "Tạm đóng và mở lại vào giờ tiếp theo"
+    },
+    {
+      "id": "open-now-close-at",
+      "template": "Đang mở cửa · Đóng {close}",
+      "label": "Đang mở cửa · Đóng {close}",
+      "example": "Đang mở cửa · Đóng 22:00",
+      "status": "open",
+      "description": "Đang mở cửa kèm giờ đóng"
+    },
+    {
+      "id": "open-now",
+      "template": "Đang mở cửa",
+      "label": "Đang mở cửa",
+      "example": "Đang mở cửa",
+      "status": "open",
+      "description": "Trạng thái đang phục vụ"
+    },
+    {
+      "id": "closed-temporary-reopen",
+      "template": "Tạm đóng · Mở lại {open}",
+      "label": "Tạm đóng · Mở lại {open}",
+      "example": "Tạm đóng · Mở lại 06:00",
+      "status": "closed",
+      "description": "Tạm đóng cửa và mở lại"
+    },
+    {
+      "id": "closed-today",
+      "template": "Đóng cửa hôm nay",
+      "label": "Đóng cửa hôm nay",
+      "example": "Đóng cửa hôm nay",
+      "status": "closed",
+      "description": "Đóng cửa cả ngày"
+    },
+    {
+      "id": "open-all-day",
+      "template": "Mở cả ngày",
+      "label": "Mở cả ngày",
+      "example": "Mở cả ngày",
+      "status": "all_day",
+      "description": "Phục vụ suốt ngày đêm"
+    },
+    {
+      "id": "open-from",
+      "template": "Mở cửa từ {open}",
+      "label": "Mở cửa từ {open}",
+      "example": "Mở cửa từ 07:00",
+      "status": "open",
+      "description": "Giờ bắt đầu đón khách"
+    },
+    {
+      "id": "close-at-hour",
+      "template": "Đóng cửa lúc {close}",
+      "label": "Đóng cửa lúc {close}",
+      "example": "Đóng cửa lúc 22:00",
+      "status": "closed",
+      "description": "Giờ kết thúc phục vụ"
+    },
+    {
+      "id": "open-until-hour",
+      "template": "Đang mở cửa · Mở đến {close}",
+      "label": "Đang mở cửa · Mở đến {close}",
+      "example": "Đang mở cửa · Mở đến 22:00",
+      "status": "open",
+      "description": "Đang mở cửa đến giờ kết thúc"
+    }
+  ],
+  "timePeriods": [
+    {
+      "id": "morning",
+      "name": "Buổi sáng",
+      "start": "06:00",
+      "end": "11:30",
+      "greeting": "Chào buổi sáng",
+      "description": "Khung giờ sáng bắt đầu ngày mới"
+    },
+    {
+      "id": "afternoon",
+      "name": "Buổi chiều",
+      "start": "11:30",
+      "end": "18:00",
+      "greeting": "Chào buổi chiều",
+      "description": "Khung giờ trưa và chiều"
+    },
+    {
+      "id": "evening",
+      "name": "Buổi tối",
+      "start": "18:00",
+      "end": "22:00",
+      "greeting": "Chào buổi tối",
+      "description": "Khung giờ tối thong thả mua sắm và giải trí"
+    }
+  ]
+}

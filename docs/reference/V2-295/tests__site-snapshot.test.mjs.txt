@@ -1,0 +1,331 @@
+﻿import test from 'node:test';
+import assert from 'node:assert/strict';
+import {readFile, writeFile, mkdtemp, rm} from 'node:fs/promises';
+import {tmpdir} from 'node:os';
+import {join} from 'node:path';
+import {buildSnapshot, runBuildSnapshot, snapshotInputs} from '../scripts/build-snapshot.mjs';
+import {schemaErrors, validateSnapshot, currentSnapshot, SHELVES} from '../lib/site-snapshot.mjs';
+import {interfaceErrors, runSnapshotGate} from '../scripts/snapshot-gate.mjs';
+import {snapshotFetch} from '../src/snapshot.js';
+import {renderSnapshot} from '../snapshot-render-demo.js';
+import {snapshotSample, now} from '../fixtures/site-snapshot.sample.mjs';
+import schema from '../config/site-snapshot-v1.schema.json' with {type: 'json'};
+import {selectDeals} from '../scripts/deal-selector.mjs';
+import {couponMultiSample, sampleNow} from '../fixtures/coupon-multi.sample.mjs';
+import {SNAPSHOT_READ, SNAPSHOT_WRITE} from '../lib/snapshot-store.mjs';
+import worker from '../src/index.js';
+import {D1Sim} from '../test/d1-sim.mjs';
+import {d1Client} from '../scripts/price-feed-job.mjs';
+
+const copy = value => structuredClone(value);
+test('current repo builds offline; all shelves exist and missing data stays explicit', async () => {
+ const snapshot = buildSnapshot(await snapshotInputs());
+ assert.deepEqual(snapshot.shelves.map(s => s.id), Object.keys(SHELVES));
+ assert.equal(validateSnapshot(snapshot, schema).status, 'PASS');
+ for (const shelf of snapshot.shelves.filter(s => !s.items.length)) assert.ok(shelf.emptyReason);
+ assert.equal(snapshot.shelves.at(-1).items.length, 0);
+});
+test('normalized catalog uses V2-267 order; feeds project without raw outbound links', async () => {
+ const input = await snapshotSample(), snapshot = buildSnapshot(input, {now, allowFixtures: true});
+ assert.equal(validateSnapshot(snapshot, schema, {now, links: input.links, allowFixtures: true}).status, 'PASS');
+ assert.ok(snapshot.shelves[0].items.length);
+ assert.deepEqual(snapshot.shelves[0].items.map(item => item.id), selectDeals(input.catalog, {now, allowFixtures: true}).ranking.map(row => row.platform + ':' + row.id));
+ for (const id of Object.keys(SHELVES).filter(id => id !== 'my-cabinet')) {
+  assert.ok(snapshot.shelves.find(s => s.id === id).items.length, id);
+ }
+ assert.ok(snapshot.shelves.some(s => s.items.some(item => item.goPath)));
+ assert.ok(!JSON.stringify(snapshot).includes('go.isclix.com'));
+ assert.throws(() => buildSnapshot(input, {now}), /FIXTURE_FORBIDDEN/);
+ const nested = copy(input); delete nested.fixtureOnly; delete nested.catalog.fixtureOnly;
+ assert.throws(() => buildSnapshot(nested, {now}), /FIXTURE_FORBIDDEN/);
+});
+test('schema, honesty and affiliate gates reject mutations', async () => {
+ const input = await snapshotSample(), snapshot = buildSnapshot(input, {now, allowFixtures: true});
+ const check = s => validateSnapshot(s, schema, {now, links: input.links, allowFixtures: true}).status;
+ for (const mutate of [
+  s => { s.shelves.pop(); }, s => { s.shelves[0].items[0].priceVnd = -1; },
+  s => { s.shelves[0].items[0].source.checkedAt = '2026-11-07T04:01:00Z'; },
+  s => { s.shelves[0].items[0].expiresAt = '2026-11-07T03:00:00Z'; },
+  s => { s.shelves[0].items[0].goPath = 'https://shopee.vn/TESTONLY'; },
+  s => { s.shelves[0].items[0].source.goPath = '/go/UNREGISTERED'; },
+  s => { s.shelves[0].items[0].href = 'https://tiki.vn/TESTONLY'; },
+  s => { s.shelves[0].items[0].rank = 1.5; },
+  s => { s.shelves[0].items[0].title = '<script>bad</script>'; }
+ ]) { const changed = copy(snapshot); mutate(changed); assert.equal(check(changed), 'FAIL'); }
+ assert.ok(schemaErrors({...snapshot, unexpected: true}, schema).length);
+ const badLinks = copy(input.links); for (const link of badLinks) link.redirect_report.results[0].final_url = link.destination_url;
+ const held = buildSnapshot({...input, links: badLinks}, {now, allowFixtures: true});
+ assert.ok(held.shelves.flatMap(s => s.items).every(item => item.goPath === null && item.status === 'NEEDS_AFFILIATE'));
+ const expired = buildSnapshot(input, {now: now + 80 * 3600000, allowFixtures: true});
+ assert.ok(expired.shelves.every(s => !s.items.length));
+});
+test('V2-253/266 local inbox normalizes all voucher platforms without emitting unverified links', () => {
+ const data = buildSnapshot({couponInput: couponMultiSample()}, {now: sampleNow, allowFixtures: true});
+ const shelves = data.shelves.filter(shelf => shelf.id.startsWith('vouchers-'));
+ assert.equal(shelves.length, 5);
+ for (const shelf of shelves) {
+  assert.ok(shelf.items.length);
+  assert.ok(shelf.items.every(item => item.code && item.terms && item.goPath === null && item.status === 'NEEDS_AFFILIATE'));
+ }
+});
+test('runtime endpoint rejects fixtures, unsupported methods and expires data without network', async () => {
+ const data = buildSnapshot({}), req = path => new Request('https://jayt.local' + path);
+ assert.equal((await snapshotFetch(req('/studio-api/snapshot'), {data, routes: []})).status, 200);
+ assert.equal((await snapshotFetch(new Request(req('/studio-api/snapshot'), {method: 'POST'}), {data, routes: []})).status, 405);
+ assert.equal(await snapshotFetch(req('/unrelated'), {data, routes: []}), null);
+ const fixture = buildSnapshot(await snapshotSample(), {now, allowFixtures: true});
+ assert.equal((await snapshotFetch(req('/studio-api/snapshot'), {data: fixture, routes: [], now})).status, 503);
+ assert.ok(currentSnapshot(fixture, {now}).shelves.every(s => !s.items.length));
+});
+
+test('snapshot namespace never reads storage or captures legacy discovery on D1 failure', async () => {
+ const req = (path, method = 'GET') => new Request('https://jayt.local' + path, {method});
+ const broken = {prepare() { assert.fail('legacy route must not read snapshot storage'); }};
+ for (const path of ['/go/discovery?id=TESTONLY', '/go/other', '/go/snapshot']) {
+  for (const method of ['GET', 'POST']) assert.equal(await snapshotFetch(req(path, method), {db: broken}), null);
+ }
+ for (const failure of ['no such table: site_snapshot_current', 'D1 unavailable']) {
+  let reads = 0;
+  const db = {prepare(sql) {
+   if (sql === SNAPSHOT_READ) throw Error(failure);
+   assert.match(sql, /FROM discovery_records/); reads++;
+   return {bind() { return {async all() { return {results: []}; }}; }};
+  }};
+  const response = await worker.fetch(req('/go/discovery?id=TESTONLY'), {JAYT_DATA_DB: db});
+  assert.equal(response.status, 410);
+  assert.equal(reads, 1);
+  assert.equal((await snapshotFetch(req('/go/snapshot-TESTONLY'), {db})).status, 503);
+ }
+});
+test('go handler resolves only the registered affiliate, then rejects expired or altered evidence', async () => {
+ const input = await snapshotSample(), data = buildSnapshot(input, {now, allowFixtures: true});
+ // Simulate host captures entirely in memory; never write these synthetic artifacts.
+ data.fixtureOnly = false;
+ const routes = copy(input.links).map(link => ({...link, fixtureOnly: false,
+  redirect_report: {...link.redirect_report, fixtureOnly: false, mode: 'HOST'}}));
+ const path = data.shelves.flatMap(s => s.items).find(item => item.goPath)?.goPath;
+ const request = new Request('https://jayt.local' + path);
+ const response = await snapshotFetch(request, {data, routes, now});
+ assert.equal(response.status, 302);
+ assert.equal(response.headers.get('Location'), routes.find(link => link.goPath === path).aff_link);
+ assert.equal((await snapshotFetch(request, {data, routes, now: now + 100 * 3600000})).status, 410);
+ for (const route of routes) route.redirect_report.results[0].final_url = route.destination_url;
+ assert.equal((await snapshotFetch(request, {data, routes, now})).status, 410);
+});
+
+for (const platform of ['cellphones', 'tiki']) test(platform + ': repeated shelf actions verify once per snapshot read, without retaining stale proof', async () => {
+ const input = await snapshotSample(), built = buildSnapshot(input, {now, allowFixtures: true});
+ const routes = copy(input.links).map(link => ({...link, fixtureOnly: false,
+  redirect_report: {...link.redirect_report, fixtureOnly: false, mode: 'HOST'}}));
+ const route = routes.find(link => link.platform === platform && built.shelves.some(s => s.items.some(i => i.goPath === link.goPath)));
+ assert.ok(route, 'merchant must have an existing registered action');
+ const item = built.shelves.flatMap(s => s.items).find(i => i.goPath === route.goPath);
+ const data = {generatedAt: built.generatedAt, fixtureOnly: false,
+  shelves: [{...built.shelves[0], items: Array.from({length: 10}, (_, index) => ({...item, id: item.id + '-' + index}))}]};
+ const report = route.redirect_report;
+ let checks = 0;
+ Object.defineProperty(route, 'redirect_report', {get() { checks++; return report; }});
+ const read = () => currentSnapshot(data, {now, links: routes}).shelves[0].items;
+ assert.ok(read().every(row => row.goPath === route.goPath));
+ assert.equal(checks, 1, 'the same affiliate evidence is checked once during this read');
+ report.results[0].final_url = route.destination_url;
+ assert.ok(read().every(row => row.goPath === null && row.source.goPath === null));
+ assert.equal(checks, 2, 'a later read must check the changed evidence again');
+ report.results[0].final_url = input.links.find(link => link.goPath === route.goPath).redirect_report.results[0].final_url;
+ assert.ok(read().every(row => row.goPath === route.goPath));
+ assert.ok(currentSnapshot(data, {now: now + 8 * 86400000, links: routes}).shelves[0].items.length === 0);
+ for (const extra of [{...route}, {...route, goPath: route.goPath + '-duplicate'}]) {
+  assert.ok(currentSnapshot(data, {now, links: [...routes, extra]}).shelves[0].items.every(row => row.goPath === null));
+ }
+ assert.deepEqual(data.shelves[0].items.map(row => row.goPath), Array(10).fill(route.goPath));
+});
+
+test('legacy registry paths migrate with every item and source to routable snapshot namespace', async () => {
+ const input = await snapshotSample();
+ for (const link of input.links) link.goPath = link.goPath.replace('/go/snapshot-', '/go/legacy-');
+ const original = copy(input), dir = await mkdtemp(join(tmpdir(), 'jayt-snapshot-namespace-'));
+ try {
+  const outputFile = join(dir, 'snapshot.json'), routesFile = join(dir, 'routes.json');
+  const data = await runBuildSnapshot({input, root: dir, outputFile, routesFile, now, allowFixtures: true});
+  const routes = JSON.parse(await readFile(routesFile, 'utf8'));
+  const items = data.shelves.flatMap(s => s.items).filter(item => item.goPath);
+  assert.ok(items.length);
+  for (const item of items) {
+   assert.match(item.goPath, /^\/go\/snapshot-legacy-/);
+   assert.equal(item.source.goPath, item.goPath);
+   assert.ok(routes.some(link => link.goPath === item.goPath));
+  }
+  assert.deepEqual(input, original);
+  data.fixtureOnly = false;
+  for (const link of routes) { link.fixtureOnly = false; link.redirect_report.fixtureOnly = false; link.redirect_report.mode = 'HOST'; }
+  for (const item of items) {
+   const response = await snapshotFetch(new Request('https://jayt.local' + item.goPath), {data, routes, now});
+   assert.equal(response.status, 302);
+   assert.equal(response.headers.get('Location'), routes.find(link => link.goPath === item.goPath).aff_link);
+  }
+  // An existing stored pair is migrated on read too, without capturing legacy routes.
+  for (const shelf of data.shelves) for (const item of shelf.items) {
+   if (item.goPath) item.goPath = item.source.goPath = item.goPath.replace('/go/snapshot-', '/go/');
+  }
+  for (const link of routes) link.goPath = link.goPath.replace('/go/snapshot-', '/go/');
+  const response = await snapshotFetch(new Request('https://jayt.local/studio-api/snapshot'), {data, routes, now});
+  const current = await response.json();
+  const item = current.shelves.flatMap(s => s.items).find(item => item.goPath);
+  assert.match(item.goPath, /^\/go\/snapshot-legacy-/);
+  assert.equal((await snapshotFetch(new Request('https://jayt.local' + item.goPath), {data, routes, now})).status, 302);
+ } finally { await rm(dir, {recursive: true, force: true}); }
+});
+
+test('one malformed local source can be retained without discarding other fresh inputs', async () => {
+ const dir = await mkdtemp(join(tmpdir(), 'jayt-snapshot-inputs-'));
+ const {mkdir} = await import('node:fs/promises');
+ try {
+  await mkdir(join(dir, 'state/entertainment'), {recursive: true});
+  await writeFile(join(dir, 'state/books.status.json'), '{broken');
+  await writeFile(join(dir, 'state/entertainment/inventory.json'), '{"events":[]}');
+  await assert.rejects(snapshotInputs({root: dir}));
+  const input = await snapshotInputs({root: dir, tolerateSourceErrors: true});
+  assert.equal(input.books, undefined);
+  assert.deepEqual(input.entertainment, {events: []});
+ } finally { await rm(dir, {recursive: true, force: true}); }
+});
+
+test('build publications reach the worker and go registry without rebundling; storage failures stay held', async () => {
+ const dir = await mkdtemp(join(tmpdir(), 'jayt-snapshot-store-'));
+ let payload;
+ const publish = async (sql, params) => {
+  if (sql === SNAPSHOT_WRITE) payload = params[1];
+ };
+ const db = {prepare(sql) {
+  assert.equal(sql, SNAPSHOT_READ);
+  return {async first() { return payload ? {payload} : null; }};
+ }};
+ const req = path => new Request('https://jayt.local' + path);
+ try {
+  assert.equal((await worker.fetch(req('/studio-api/snapshot'), {JAYT_DATA_DB: db})).status, 503);
+  const options = {root: dir, outputFile: join(dir, 'snapshot.json'), routesFile: join(dir, 'routes.json'), publish};
+  const first = await runBuildSnapshot({...options, input: {}, now});
+  assert.deepEqual(await (await worker.fetch(req('/studio-api/snapshot'), {JAYT_DATA_DB: db})).json(), currentSnapshot(first));
+  const second = await runBuildSnapshot({...options, input: {}, now: now + 1000});
+  assert.deepEqual(await (await worker.fetch(req('/studio-api/snapshot'), {JAYT_DATA_DB: db})).json(), currentSnapshot(second));
+  assert.notEqual(first.generatedAt, second.generatedAt);
+  await assert.rejects(runBuildSnapshot({...options, input: await snapshotSample(), now, allowFixtures: true}), /FIXTURE_FORBIDDEN/);
+  assert.deepEqual(JSON.parse(payload).snapshot, second);
+  // Registry is read from the very same row as the public data on every request.
+  const input = await snapshotSample(), snapshot = buildSnapshot(input, {now, allowFixtures: true});
+  snapshot.fixtureOnly = false;
+  const routes = copy(input.links).map(link => ({...link, fixtureOnly: false,
+   redirect_report: {...link.redirect_report, fixtureOnly: false, mode: 'HOST'}}));
+  const route = routes.find(link => snapshot.shelves.some(s => s.items.some(i => i.goPath === link.goPath)));
+  payload = JSON.stringify({snapshot, routes});
+  const response = await snapshotFetch(req(route.goPath), {db, now});
+  assert.equal(response.status, 302);
+  assert.equal(response.headers.get('Location'), route.aff_link);
+  payload = JSON.stringify({snapshot: second, routes: []});
+  assert.equal(await snapshotFetch(req(route.goPath), {db, now}), null);
+  payload = '{broken';
+  assert.equal((await snapshotFetch(req('/studio-api/snapshot'), {db, now})).status, 503);
+  assert.equal((await snapshotFetch(req('/studio-api/snapshot'), {now})).status, 503);
+ } finally { await rm(dir, {recursive: true, force: true}); }
+});
+
+test('D1 publication SQL preserves the latest pair on older builds and failed writes', async () => {
+ const sim = new D1Sim(), dir = await mkdtemp(join(tmpdir(), 'jayt-snapshot-sql-'));
+ const publish = d1Client({CLOUDFLARE_ACCOUNT_ID: 'a'.repeat(32),
+  CLOUDFLARE_DATABASE_ID: '00000000-0000-4000-8000-000000000269', CLOUDFLARE_API_TOKEN_V3: 'fixture-only'}, sim.fetch);
+ const options = {input: {}, root: dir, outputFile: join(dir, 'snapshot.json'), routesFile: join(dir, 'routes.json'), publish};
+ try {
+  const latest = await runBuildSnapshot({...options, now: now + 1000});
+  await runBuildSnapshot({...options, now});
+  const read = () => JSON.parse(sim.db.prepare(SNAPSHOT_READ).get().payload);
+  const expected = {snapshot: latest, routes: [], resolver: {fixtureOnly: false, catalog: [], coupons: [], links: [], templates: {}, issuedLinks: []}};
+  assert.deepEqual(read(), expected);
+  sim.inject({match: query => query.sql === SNAPSHOT_WRITE});
+  await assert.rejects(runBuildSnapshot({...options, now: now + 2000}));
+  assert.deepEqual(read(), expected);
+ } finally { sim.close(); await rm(dir, {recursive: true, force: true}); }
+});
+test('interface gate accepts demo and rejects embedded products and bare links', async () => {
+ const html = await readFile('snapshot-render-demo.html', 'utf8'), js = await readFile('snapshot-render-demo.js', 'utf8');
+ assert.deepEqual(interfaceErrors(html, js), []);
+ assert.ok(interfaceErrors(html + '<a href="https://shopee.vn/TESTONLY">Mua</a>', js).length);
+ assert.ok(interfaceErrors(html, js + '\nconst items = [{title: "Nhúng cứng", priceVnd: 1000}];').length);
+ assert.ok(interfaceErrors(html, js.replace('action.href = item.goPath', 'action.href = item.source.label')).length);
+ assert.ok(interfaceErrors(html, js.replace("'/studio-api/snapshot'", "'/another-api'")).length);
+});
+
+test('interface fixtures reject HTML catalog text, attributes, templates and attribute href setters', async () => {
+ const html = await readFile('snapshot-render-demo.html', 'utf8'), js = await readFile('snapshot-render-demo.js', 'utf8');
+ for (const embedded of [
+  '<article><h3>Sản phẩm nhúng</h3><p>99.000 đồng</p></article>',
+  '<p>Mã giảm giá TESTONLY</p>', '<div data-price="99000"></div>',
+  '<div data-items=\'[{"title":"Nhúng cứng"}]\'></div>',
+  '<template><p>Deal nhúng cứng</p></template>', '<!-- {"priceVnd":99000} -->'
+ ]) assert.ok(interfaceErrors(html.replace('</main>', embedded + '</main>'), js).includes('EMBEDDED_HTML_DATA'), embedded);
+ for (const setter of [
+  "action.setAttribute('href', item.source.label)", 'action.setAttribute("href", item.image)',
+  "action.setAttribute('href', '/go/unregistered')", "action.setAttribute(attr, value)",
+  "action.setAttributeNS(null, 'href', value)", "action['href'] = item.image",
+  "action['h'+'ref'] = item.image", 'action[`h${"ref"}`] = item.image',
+  'action[key] = item.image', "action['h' + 'ref'] ||= item.image"
+ ]) assert.ok(interfaceErrors(html, js + '\n' + setter).includes('BARE_HREF'), setter);
+});
+
+test('interface fixtures reject JavaScript product copy outside object literals', async () => {
+ const html = await readFile('snapshot-render-demo.html', 'utf8'), js = await readFile('snapshot-render-demo.js', 'utf8');
+ for (const embedded of [
+  "node('h3', 'Sản phẩm 99000 đồng')", 'node("p", "Mã giảm TESTONLY")',
+  'node(`h3`, `Sản phẩm 99000 đồng`)', "const label = 'Sản phẩm 99000 đồng'; node('h3', label)",
+  "card.textContent = 'Sản phẩm 99000 đồng'", "node('h3', 'Sản phẩm ' + '99000 đồng')"
+ ]) assert.ok(interfaceErrors(html, js + '\n' + embedded).includes('EMBEDDED_DATA_OR_HTML'), embedded);
+});
+
+test('interface gate failure makes zero D1 mutations and preserves the previous publication', async () => {
+ const dir = await mkdtemp(join(tmpdir(), 'jayt-snapshot-prepublish-'));
+ let payload, writes = 0;
+ const publish = async (sql, params) => { writes++; if (sql === SNAPSHOT_WRITE) payload = params[1]; };
+ const options = {input: {}, root: dir, outputFile: join(dir, 'snapshot.json'), routesFile: join(dir, 'routes.json'), now, publish};
+ try {
+  await runBuildSnapshot(options);
+  const previous = payload; writes = 0;
+  const htmlFile = join(dir, 'bad.html');
+  await writeFile(htmlFile, await readFile('snapshot-render-demo.html', 'utf8'));
+  await writeFile(join(dir, 'snapshot-render-demo.js'), (await readFile('snapshot-render-demo.js', 'utf8')) + "\nnode('h3', 'Sản phẩm 99000 đồng');");
+  await assert.rejects(runBuildSnapshot({...options, htmlFile, now: now + 1000}), /SNAPSHOT_GATE_FAILED/);
+  assert.equal(writes, 0); assert.equal(payload, previous);
+ } finally { await rm(dir, {recursive: true, force: true}); }
+});
+class Element {
+ constructor(tag) { this.tag = tag; this.children = []; this.textContent = ''; }
+ append(...children) { this.children.push(...children); }
+ replaceChildren(...children) { this.children = children; }
+}
+test('same renderer renders every shelf, new snapshot content and cabinet ids', async () => {
+ const previous = globalThis.document; globalThis.document = {createElement: tag => new Element(tag)};
+ try {
+  const target = new Element('div'), data = buildSnapshot({});
+  renderSnapshot(data, target); assert.equal(target.children.length, 14);
+  const fixture = buildSnapshot(await snapshotSample(), {now, allowFixtures: true});
+  assert.throws(() => renderSnapshot(fixture, target, {now}), /INVALID/);
+  const sample = fixture.shelves[0].items[0];
+  const next = copy(data);
+  for (const shelf of next.shelves) if (shelf.id !== 'my-cabinet') shelf.items = [{...sample, title: 'Nội dung đổi từ snapshot', goPath: null, status: 'NEEDS_AFFILIATE'}];
+  renderSnapshot(next, target, {now, savedIds: [sample.id]});
+  assert.equal(target.children.length, 14);
+  for (const section of target.children) assert.ok(section.children.some(child => child.tag === 'article'));
+  renderSnapshot(next, target, {now: now + 100 * 3600000});
+  assert.ok(target.children.every(section => !section.children.some(child => child.tag === 'article')));
+ } finally { globalThis.document = previous; }
+});
+test('CLI artifact and source reconciliation gate pass', async () => {
+ const dir = await mkdtemp(join(tmpdir(), 'jayt-snapshot-'));
+ try {
+  const snapshotFile = join(dir, 'snapshot.json'), routesFile = join(dir, 'routes.json');
+  await runBuildSnapshot({input: {}, root: dir, outputFile: snapshotFile, routesFile});
+  assert.equal((await runSnapshotGate({snapshotFile, routesFile, input: {}})).interface, 'PASS');
+  const edited = JSON.parse(await readFile(snapshotFile, 'utf8'));
+  edited.shelves[0].title = 'Nội dung sửa trực tiếp trong snapshot';
+  await writeFile(snapshotFile, JSON.stringify(edited));
+  await assert.rejects(runSnapshotGate({snapshotFile, routesFile, input: {}}), /SOURCE_MISMATCH/);
+ } finally { await rm(dir, {recursive: true, force: true}); }
+});
