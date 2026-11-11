@@ -1,0 +1,185 @@
+﻿name: JayT feed jobs
+
+on:
+  schedule:
+    # Together these cover every hour; only the even-hour trigger refreshes Da Nang sources.
+    - cron: '0 */2 * * *'
+    - cron: '0 1-23/2 * * *'
+  workflow_dispatch:
+    inputs:
+      fixtures:
+        description: 'Chỉ kiểm fixture, không gọi feed hoặc D1'
+        type: boolean
+        default: true
+
+permissions:
+  contents: read
+
+concurrency:
+  group: jayt-feed-jobs
+  cancel-in-progress: false
+
+jobs:
+  feeds:
+    if: github.ref == format('refs/heads/{0}', github.event.repository.default_branch)
+    runs-on: ubuntu-latest
+    timeout-minutes: 90
+    env:
+      FIXTURES: ${{ github.event_name == 'workflow_dispatch' && inputs.fixtures && 'true' || 'false' }}
+      SALE_CALENDAR_SOURCES: ${{ vars.SALE_CALENDAR_SOURCES || '' }}
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '24'
+      # FABLE_E #5: a live run needs its secrets; say which one is empty at the FIRST step instead of failing deep inside a job.
+      - name: Required variables present (names only)
+        if: env.FIXTURES != 'true'
+        env:
+          ACCESSTRADE_API_TOKEN: ${{ secrets.ACCESSTRADE_API_TOKEN }}
+          CLOUDFLARE_API_TOKEN: ${{ secrets.CLOUDFLARE_API_TOKEN }}
+          CLOUDFLARE_ACCOUNT_ID: ${{ secrets.CLOUDFLARE_ACCOUNT_ID }}
+        run: node scripts/check-env-manifest.mjs feed-jobs
+      - name: Restore counters and delta state
+        if: env.FIXTURES != 'true'
+        uses: actions/cache/restore@v4
+        with:
+          path: |
+            state/cloud
+            state/price-history
+            state/snapshots
+          key: jayt-cloud-v2-${{ github.run_id }}-${{ github.run_attempt }}
+          restore-keys: |
+            jayt-cloud-v2-
+            jayt-cloud-v1-
+      - name: Restore last accepted anonymous traffic (stale data is ignored by selector)
+        if: env.FIXTURES != 'true'
+        uses: actions/cache/restore@v4
+        with:
+          path: state/out/traffic-snapshot.json*
+          key: jayt-traffic-feed-${{ github.run_id }}
+          restore-keys: jayt-traffic-
+      - name: Restore last accepted image inventory and credits
+        if: env.FIXTURES != 'true'
+        run: |
+          if [ -f state/cloud/images/IMAGE_REGISTRY.json ]; then
+            cp state/cloud/images/IMAGE_REGISTRY.json IMAGE_REGISTRY.json
+          fi
+          if [ -f state/cloud/images/photo-credits.json ]; then
+            mkdir -p state/out
+            cp state/cloud/images/photo-credits.json state/out/photo-credits.json
+          fi
+      - name: Partner parsers, read-only sync and rollback gates (offline)
+        run: node --test tests/partner-sync.test.mjs tests/product-ratings.test.mjs tests/partner-offer-filter.test.mjs
+      - name: Inventory 24 partner brands without fetching unlicensed logos
+        run: node scripts/brand-logos-24.mjs
+      - name: Sync permitted partner sources and export campaign image terms (C9, QD-05)
+        if: always()
+        env:
+          ACCESSTRADE_API_TOKEN: ${{ secrets.ACCESSTRADE_API_TOKEN }}
+          LAZAFFILIATE_EXPORT_URL: ${{ secrets.LAZAFFILIATE_EXPORT_URL }}
+          LAZAFFILIATE_EXPORT_TOKEN: ${{ secrets.LAZAFFILIATE_EXPORT_TOKEN }}
+          SHOPEE_AFFILIATE_EXPORT_URL: ${{ secrets.SHOPEE_AFFILIATE_EXPORT_URL }}
+          SHOPEE_AFFILIATE_EXPORT_TOKEN: ${{ secrets.SHOPEE_AFFILIATE_EXPORT_TOKEN }}
+          SHOPEE_OPENAPI_STATUS_URL: ${{ secrets.SHOPEE_OPENAPI_STATUS_URL }}
+        run: |
+          if [ "$FIXTURES" = "true" ]; then
+            node scripts/partner-sync-job.mjs --fixtures
+          else
+            node scripts/partner-sync-job.mjs --live
+          fi
+      - name: Offline fixture checks
+        if: env.FIXTURES == 'true'
+        run: node scripts/cloud-feed-jobs.mjs --fixtures
+      - name: Image acquisition and rollback regression gates (offline)
+        run: node --test tests/image-auto-harvester.test.mjs tests/image-picker.test.mjs
+      - name: Coupon basket optimizer gates (offline)
+        run: node --test tests/coupon-basket-optimizer.test.mjs tests/coupon-votes.test.mjs
+      - name: Assistant and evening combos gates at four Vietnamese time slots (offline)
+        run: node --test tests/assistant-and-combo-generator.test.mjs
+      - name: Snapshot regression gates before publication
+        run: node --test tests/copy-engine.test.mjs tests/swipe-deck-packager.test.mjs tests/site-snapshot.test.mjs tests/cloud-feed-jobs.test.mjs tests/peak-sale-shield.test.mjs tests/danang-live.test.mjs tests/sale-calendar.test.mjs tests/price-decisions.test.mjs tests/rolling-sale-journey.test.mjs tests/sale-source.test.mjs
+      - name: Affiliate failover and embedded browser gates (every 2 hours)
+        if: github.event_name == 'workflow_dispatch' || github.event.schedule == '0 */2 * * *'
+        run: node --test tests/affiliate-routes.test.mjs
+      - name: Mandatory brand safety, private publication and advertising copy gates (offline)
+        run: node --test tests/legal-and-brand-safety-gate.test.mjs
+      - name: Price integrity, bait variants and affiliate truth gates (offline)
+        run: node --test tests/price-integrity-auditor.test.mjs tests/deal-selector.test.mjs tests/catalog-hygiene-and-diversity.test.mjs tests/truth-and-affiliate-guard.test.mjs
+      - name: Resolver redirect and coupon readiness gates (offline)
+        run: node --test tests/link-resolver.test.mjs
+      - name: Da Nang V2-249 sources, V2-259 ledger and V2-260 showtimes (every 2 hours)
+        run: |
+          if [ "$FIXTURES" = "true" ]; then
+            node scripts/danang-live-job.mjs --fixture
+          elif [ "${{ github.event_name }}" = "workflow_dispatch" ] || [ "${{ github.event.schedule }}" = "0 */2 * * *" ]; then
+            node scripts/danang-live-job.mjs
+          else
+            node scripts/danang-live-job.mjs --cached
+          fi
+      - name: Harvest licensed photos and export credits (HA-01 to HA-04)
+        run: |
+          if [ "$FIXTURES" = "true" ]; then
+            node scripts/image-auto-harvester.mjs --fixture
+          else
+            node scripts/image-auto-harvester.mjs --live
+          fi
+      - name: Generate assistant packages from accepted local feeds (every 2 hours)
+        if: env.FIXTURES != 'true' && (github.event_name == 'workflow_dispatch' || github.event.schedule == '0 */2 * * *')
+        run: node scripts/assistant-and-combo-generator.mjs
+      # The even-hour schedule rebuilds swipeDecks with every accepted snapshot (Q11).
+      - name: Collect, gate interface and sources, then publish atomic snapshot to D1
+        id: collect
+        if: env.FIXTURES != 'true'
+        env:
+          ACCESSTRADE_API_TOKEN: ${{ secrets.ACCESSTRADE_API_TOKEN }}
+          GEMINI_API_KEY: ${{ secrets.GEMINI_API_KEY }}
+          JAYT_RESOLVER_SOURCES: ${{ vars.JAYT_RESOLVER_SOURCES || '' }}
+          CLOUDFLARE_API_TOKEN: ${{ secrets.CLOUDFLARE_API_TOKEN }}
+          CLOUDFLARE_ACCOUNT_ID: ${{ secrets.CLOUDFLARE_ACCOUNT_ID }}
+        run: node scripts/cloud-feed-jobs.mjs --live
+      - name: Save counters even when a feed is HELD
+        if: always() && env.FIXTURES != 'true'
+        uses: actions/cache/save@v4
+        with:
+          path: |
+            state/cloud
+            state/price-history
+            state/snapshots
+          key: jayt-cloud-v2-${{ github.run_id }}-${{ github.run_attempt }}
+      # In live mode the gate reads state/cloud/* produced by the collect step (git-ignored, so absent otherwise). When an earlier gate failed and collect was SKIPPED there is nothing to
+      # check: running anyway only added a second, misleading failure. The earlier failure still fails the job; the gate is NOT relaxed when collect ran.
+      - name: Snapshot contract and interface gates (offline)
+        if: always() && (env.FIXTURES == 'true' || steps.collect.outcome != 'skipped')
+        run: |
+          if [ "$FIXTURES" = "true" ]; then
+            node scripts/build-snapshot.mjs
+            node scripts/snapshot-gate.mjs
+          else
+            node scripts/snapshot-gate.mjs --input state/cloud/snapshot-input.json --snapshot state/cloud/site-snapshot.json --routes state/cloud/snapshot-routes.json
+          fi
+      - name: Keep logs, state and outbox for every run
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: feed-jobs-${{ github.run_id }}-${{ github.run_attempt }}
+          path: |
+            state/cloud/
+            state/snapshots/
+            state/V2-300.status.json
+            state/cloud-fixtures/
+            state/out/brand-safety-audit.json
+            state/out/coupons-optimized.json
+            state/out/assistant-combos.json
+            state/out/danang-live-feed.json
+            state/V2-276.status.json
+            state/V2-277.status.json
+            state/out/campaign-image-terms.json
+            state/out/partner-sync-status.json
+            state/out/brand-logos-24.json
+            state/out/photo-credits.json
+            IMAGE_REGISTRY.json
+          if-no-files-found: warn
+          retention-days: 14

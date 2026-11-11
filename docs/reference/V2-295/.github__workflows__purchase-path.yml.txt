@@ -1,0 +1,52 @@
+﻿name: JayT purchase path browser gate
+
+on:
+  schedule:
+    - cron: '19 */6 * * *'
+  workflow_run:
+    workflows: ['JayT deploy workers']
+    types: [completed]
+    branches: [main]
+  workflow_dispatch:
+    inputs:
+      phase:
+        description: 'Nhãn phép đo trước/sau; không thay đổi đường mua'
+        type: choice
+        options: [before, after, periodic]
+        default: periodic
+
+permissions:
+  contents: read
+
+concurrency:
+  group: jayt-purchase-path
+  cancel-in-progress: false
+
+jobs:
+  measure:
+    if: github.event_name != 'workflow_run' || github.event.workflow_run.conclusion == 'success'
+    runs-on: ubuntu-latest
+    timeout-minutes: 60
+    env:
+      # JSON array: two verified records with platform, go_url, product_url.
+      # Missing data fails closed; never substitute generated merchant links.
+      JAYT_PURCHASE_PATHS: ${{ vars.JAYT_PURCHASE_PATHS }}
+      JAYT_PURCHASE_PHASE: ${{ github.event_name == 'workflow_dispatch' && inputs.phase || github.event_name == 'workflow_run' && 'after' || 'periodic' }}
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          ref: ${{ github.event.repository.default_branch }}
+          persist-credentials: false
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '24'
+      - uses: browser-actions/setup-chrome@v1
+        id: chrome
+      - name: Offline regression including real browser fixtures
+        env:
+          CHROME_PATH: ${{ steps.chrome.outputs.chrome-path }}
+        run: node --test tests/purchase-path.test.mjs
+      - name: Twenty HTTP and browser traces per merchant
+        env:
+          CHROME_PATH: ${{ steps.chrome.outputs.chrome-path }}
+        run: node scripts/do-duong-mua.cjs --live --browser

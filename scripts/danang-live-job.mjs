@@ -6,6 +6,7 @@ import {collectEditorialLedger} from '../lib/editorial-ledger.mjs';
 import {parseLedgerCsv} from '../lib/editorial-ledger-csv.mjs';
 import {parseShowtimesCsv, collectShowtimes} from '../lib/showtimes.mjs';
 import {buildEntertainmentInventory} from '../lib/entertainment-inventory.mjs';
+import {runVenueGeoIndex} from './venue-geo-index.mjs';
 
 const HOUR = 3600000;
 export function refreshDanangFeed(feed, {now = Date.now()} = {}) {
@@ -144,6 +145,7 @@ export async function runDanangJob({root = '.', now = Date.now(), fixtureFile, c
  }
  const result = buildDanangFeed(input, {now});
  if (result.honestyGate !== 'PASS' || result.fixtureOnly && !fixtureFile) throw Error('DANANG_PUBLICATION_GATE_HELD');
+ if (!fixtureFile) await runVenueGeoIndex({root});
  if (rollback) result.outbox.push({code: 'SOURCE_ROLLBACK', item: 'V2-276', at: new Date(now).toISOString()});
  const output = fixtureFile ? 'state/cloud-fixtures/danang' : 'state/out';
  await atomic(join(root, output, 'danang-live-feed.json'), result);

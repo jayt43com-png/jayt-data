@@ -1,0 +1,405 @@
+﻿import test from 'node:test';
+import assert from 'node:assert/strict';
+import {DatabaseSync} from 'node:sqlite';
+import {mkdtemp, rm, readFile} from 'node:fs/promises';
+import {tmpdir} from 'node:os';
+import {join} from 'node:path';
+import {createRequire} from 'node:module';
+import {setImmediate} from 'node:timers/promises';
+import {createCouponCopyReporter, orderCouponRecords} from '../lib/coupon-copy-client.mjs';
+import worker from '../src/index.js';
+import {survivalSample, now} from '../fixtures/coupon-survival.sample.mjs';
+import {survivalScore, createRecopyTracker, SURVIVAL_TABLE, SURVIVAL_READ} from '../lib/coupon-survival-engine.mjs';
+import {optimizeCoupons, publicBasketTable} from '../lib/coupon-basket-optimizer.mjs';
+import {validateOptimizedCoupons} from '../scripts/coupon-basket-optimizer.mjs';
+import {buildSnapshot, runBuildSnapshot} from '../scripts/build-snapshot.mjs';
+import {snapshotFetch} from '../src/snapshot.js';
+import {couponSurvivalFetch} from '../src/coupon-survival.js';
+import {SNAPSHOT_TABLE, SNAPSHOT_WRITE, SNAPSHOT_READ} from '../lib/snapshot-store.mjs';
+import {validateCopy} from '../lib/copy-gate.mjs';
+const {createCouponCopyTracker} = createRequire(import.meta.url)('../lib/client-personalization-core.cjs');
+
+globalThis.fetch = () => assert.fail('NETWORK_FORBIDDEN');
+const optimize = input => optimizeCoupons(input, {now});
+const build = (input, at = now) => buildSnapshot({fixtureOnly: true, feeds: {coupons: {records: input.records}},
+ couponVotes: {events: input.events}, couponSurvival: input.couponSurvival, links: input.links}, {now: at, allowFixtures: true});
+
+test('worker serves the browser copy module and its entire import graph without D1', async () => {
+ const config = await readFile(new URL('../wrangler.toml', import.meta.url), 'utf8');
+ assert.match(config, /\[assets\]\s+directory = "\."\s+binding = "COUPON_ASSETS"\s+run_worker_first = true/);
+ const assets = {async fetch(request) {
+  const path = new URL(request.url).pathname;
+  const source = await readFile(new URL('..' + path, import.meta.url), 'utf8');
+  return new Response(request.method === 'HEAD' ? null : source);
+ }};
+ const env = {COUPON_ASSETS: assets, JAYT_DATA_DB: {prepare() { assert.fail('ASSET_MUST_NOT_READ_D1'); }}};
+ for (const [path, type] of [['/', 'text/html'], ['/snapshot-render-demo.html', 'text/html'],
+  ['/snapshot-render-demo.js', 'text/javascript'], ['/snapshot-render-demo.css', 'text/css'],
+  ['/reference/voucher-superhub-r24.js', 'text/javascript']]) {
+  const page = await worker.fetch(new Request('https://jayt.local' + path), env);
+  assert.equal(page.status, 200); assert.ok(page.headers.get('Content-Type').startsWith(type));
+  const head = await worker.fetch(new Request('https://jayt.local' + path, {method: 'HEAD'}), env);
+  assert.equal(head.status, 200); assert.equal(await head.text(), '');
+  assert.equal((await worker.fetch(new Request('https://jayt.local' + path, {method: 'POST'}), env)).status, 405);
+ }
+ for (const path of ['/wrangler.toml', '/src/index.js', '/config/campaign-permissions.json', '/.git/config'])
+  assert.equal((await worker.fetch(new Request('https://jayt.local' + path), env)).status, 404);
+ const visited = new Set();
+ async function load(path) {
+  visited.add(path);
+  const response = await worker.fetch(new Request('https://jayt.local' + path), env);
+  assert.equal(response.status, 200);
+  assert.match(response.headers.get('Content-Type'), /^text\/javascript/);
+  assert.equal(response.headers.get('X-Content-Type-Options'), 'nosniff');
+  let source = await response.text();
+  for (const match of [...source.matchAll(/from '([^']+)'/g)]) {
+   const dependency = new URL(match[1], 'https://jayt.local' + path).pathname;
+   source = source.replace(match[0], "from '" + await load(dependency) + "'");
+  }
+  const head = await worker.fetch(new Request('https://jayt.local' + path, {method: 'HEAD'}), env);
+  assert.equal(head.status, 200); assert.equal(await head.text(), '');
+  assert.equal((await worker.fetch(new Request('https://jayt.local' + path, {method: 'POST'}), env)).status, 405);
+  return 'data:text/javascript;base64,' + Buffer.from(source).toString('base64');
+ }
+ const module = await import(await load('/lib/coupon-copy-client.mjs'));
+ assert.deepEqual([...visited].sort(), ['/lib/coupon-copy-client.mjs', '/lib/coupon-survival-engine.mjs', '/lib/data-window.mjs']);
+ await load('/traffic-client.js');
+ assert.ok(visited.has('/lib/traffic.mjs'));
+ const packaged = await readFile(new URL('../.assetsignore', import.meta.url), 'utf8');
+ for (const path of visited) assert.ok(packaged.split('\n').includes('!' + path.slice(1)), 'ASSET_NOT_PACKAGED: ' + path);
+ assert.equal(typeof module.createCouponCopyReporter, 'function');
+ assert.equal(typeof module.orderCouponRecords, 'function');
+ for (const path of ['/lib/unknown.mjs', '/coupon-copy-client.mjs', '/lib/copy-gate.mjs'])
+  assert.equal((await worker.fetch(new Request('https://jayt.local' + path), env)).status, 404);
+});
+
+test('provider ordering follows snapshot codes; invalid or missing data preserve every action', () => {
+ const snapshot = build(survivalSample({bounces: 5})); snapshot.fixtureOnly = false;
+ const records = survivalSample().records.map((row, i) => ({...row, id: 'provider-' + i, kind: 'COPY_CODE'}));
+ const hub = {id: 'collect', platform: 'shopee', kind: 'COLLECTIBLE_HUB'};
+ const other = {id: 'other', platform: 'tiki', kind: 'COPY_CODE', code: 'OTHER'};
+ const rows = [records[0], hub, other, records[1]], before = structuredClone(rows);
+ assert.deepEqual(orderCouponRecords(rows, snapshot, now), [records[1], hub, other, records[0]]);
+ assert.deepEqual(rows, before);
+ for (const data of [null, {...snapshot, fixtureOnly: true}, {...snapshot, generatedAt: new Date(now + 1).toISOString()}])
+  assert.deepEqual(orderCouponRecords(rows, data, now), rows);
+ const shelf = snapshot.shelves.find(s => s.id === 'vouchers-shopee');
+ for (const mutation of [{expiresAt: new Date(now).toISOString()}, {goPath: 'https://shopee.vn/raw'}, {status: 'EXPIRED'}]) {
+  const data = structuredClone(snapshot);
+  Object.assign(data.shelves.find(s => s.id === shelf.id).items[0], mutation);
+  assert.deepEqual(orderCouponRecords(rows, data, now), rows);
+ }
+});
+
+for (const [minutes, bounces, expected] of [[5, 0, 'TESTONLY_FLASH'], [90, 0, 'TESTONLY_BACKUP'], [5, 5, 'TESTONLY_BACKUP']]) {
+ test(`fixture: ${minutes} minutes after opening, ${bounces} bounces; optimizer and snapshot select ${expected}`, () => {
+  const input = survivalSample({minutes, bounces}), before = structuredClone(input), output = optimize(input);
+  assert.equal(output.bestCouponByBasket[300000].shopee.coupon.id, expected);
+  assert.ok(output.coupons.every(row => row.survivalScore >= 0 && row.survivalScore <= 100));
+  validateOptimizedCoupons(output);
+  const snapshot = build(input), cell = snapshot.bestCouponByBasket[300000].shopee;
+  assert.equal(cell.couponId, 'shopee:' + expected);
+  assert.equal(snapshot.shelves.find(s => s.id === 'vouchers-shopee').items[0].id, cell.couponId);
+  assert.ok(validateCopy(snapshot.copy, {snapshot, links: input.links, now}));
+  assert.deepEqual(input, before);
+ });
+}
+
+test('recopy requires different codes, same platform and inclusive 10–60 second window; keeps only memory state', () => {
+ for (const elapsed of [9999, 10000, 60000, 60001]) {
+  const track = createRecopyTracker();
+  assert.equal(track({platform: 'shopee', coupon_id: 'A'}, now), null);
+  const result = track({platform: 'shopee', coupon_id: 'B', device_id: 'discard'}, now + elapsed);
+  assert.equal(Boolean(result), elapsed >= 10000 && elapsed <= 60000);
+  if (result) assert.deepEqual(Object.keys(result), ['type', 'platform', 'coupon_id', 'next_coupon_id', 'elapsed_ms']);
+ }
+ const track = createRecopyTracker();
+ track({platform: 'shopee', coupon_id: 'A'}, now);
+ assert.equal(track({platform: 'shopee', coupon_id: 'A'}, now + 15000), null);
+ assert.equal(track({platform: 'tiki', coupon_id: 'B'}, now + 30000), null);
+});
+
+test('rollup window, exact four-bounce threshold, vote ratio and duplicate/invalid events', () => {
+ const {records} = survivalSample(), coupon = records[0];
+ const row = {platform: 'shopee', coupon_id: coupon.id, bucket_at: now - 1800000, rapid_recopy_bounce: 4};
+ assert.ok(survivalScore(coupon, {now, rollups: [row]}) < 40);
+ for (const changed of [{rapid_recopy_bounce: 3}, {bucket_at: now - 1800001}, {bucket_at: now + 1}, {platform: 'tiki'}, {rapid_recopy_bounce: -4}])
+  assert.ok(survivalScore(coupon, {now, rollups: [{...row, ...changed}]}) >= 40);
+ const dead = {id: 'dead', type: 'report_dead', platform: 'shopee', coupon_id: coupon.id, created_at: new Date(now).toISOString()};
+ assert.ok(survivalScore(coupon, {now, events: [dead]}) < 40);
+ assert.equal(survivalScore(coupon, {now, events: [dead, dead]}), survivalScore(coupon, {now, events: [dead]}));
+ assert.ok(survivalScore(coupon, {now, events: [dead, {...dead, id: 'live', type: 'report_alive'}]}) >= 40);
+ const invalid = survivalSample({bounces: 5}).events.map(event => ({...event, elapsed_ms: 9999}));
+ assert.ok(survivalScore(coupon, {now, events: invalid}) >= 40);
+});
+
+test('source day/week scope overrides short validity; unknown scope still uses duration', () => {
+ const coupon = survivalSample({minutes: 90}).records[0];
+ coupon.expires_at = new Date(now + 60000).toISOString();
+ assert.ok(survivalScore(coupon, {now}) < 40);
+ for (const window_scope of ['day', 'week']) {
+  assert.ok(survivalScore({...coupon, window_scope}, {now}) >= 40);
+  const input = survivalSample({minutes: 90});
+  input.records[1].window_scope = window_scope;
+  input.records[1].expires_at = coupon.expires_at;
+  assert.equal(optimize(input).bestCouponByBasket[300000].shopee.coupon.id, 'TESTONLY_BACKUP');
+ }
+ assert.ok(survivalScore({...coupon, window_scope: undefined}, {now}) < 40);
+ assert.equal(survivalScore({...coupon, expires_at: new Date(now).toISOString()}, {now}), 0);
+});
+
+test('interleaved copies retain only the latest code/time per platform, with no personal fields', () => {
+ const track = createRecopyTracker();
+ track({platform: 'shopee', coupon_id: 'A', device_id: 'private'}, now);
+ track({platform: 'tiki', coupon_id: 'C'}, now + 5000);
+ assert.deepEqual(track({platform: 'shopee', coupon_id: 'B'}, now + 15000), {
+  type: 'rapid_recopy_bounce', platform: 'shopee', coupon_id: 'A', next_coupon_id: 'B', elapsed_ms: 15000
+ });
+ assert.deepEqual(track({platform: 'tiki', coupon_id: 'D'}, now + 20000), {
+  type: 'rapid_recopy_bounce', platform: 'tiki', coupon_id: 'C', next_coupon_id: 'D', elapsed_ms: 15000
+ });
+ assert.equal(track({platform: 'shopee', coupon_id: 'E'}, now + 75001), null);
+ assert.equal(createRecopyTracker()({platform: 'shopee', coupon_id: 'B'}, now + 20000), null);
+});
+
+test('an unverified healthiest backup cannot hide the next verified healthy backup', () => {
+ const input = survivalSample({bounces: 5});
+ input.records.push({...structuredClone(input.records[1]), id: 'TESTONLY_THIRD', code: 'TESTONLY_THIRD',
+  classification: {...input.records[1].classification, discount_value: 10000}});
+ const optimized = optimize(input);
+ const table = publicBasketTable(optimized, [{id: 'vouchers-shopee', items: [
+  {id: 'shopee:TESTONLY_FLASH', status: 'AVAILABLE'}, {id: 'shopee:TESTONLY_THIRD', status: 'AVAILABLE'}]}]);
+ assert.equal(table[300000].shopee.couponId, 'shopee:TESTONLY_THIRD');
+});
+
+test('dead, expired, future and affiliate-ineligible backups are never promoted', () => {
+ for (const mutation of [{expires_at: new Date(now - 1).toISOString()}, {not_before: new Date(now + 1).toISOString()},
+  {affiliate_url: 'https://shopee.vn/unwrapped'}]) {
+  const input = survivalSample({bounces: 5}); Object.assign(input.records[1], mutation);
+  assert.ok(optimize(input).bestCouponByBasket[300000].shopee.ranking.every(entry => entry.coupon.id !== 'TESTONLY_BACKUP'));
+ }
+ const input = survivalSample(); input.events = Array.from({length: 3}, (_, i) => ({id: 'dead' + i,
+  type: 'report_dead', platform: 'shopee', coupon_id: 'TESTONLY_FLASH', created_at: new Date(now).toISOString()}));
+ assert.equal(optimize(input).bestCouponByBasket[300000].shopee.coupon.id, 'TESTONLY_BACKUP');
+});
+
+function database() {
+ const sql = new DatabaseSync(':memory:');
+ const db = {prepare(query) { const stmt = sql.prepare(query); let params = [];
+  return {bind(...args) { params = args; return this; }, async first() { return stmt.get(...params); },
+   async all() { return {results: stmt.all(...params)}; }, async run() { return stmt.run(...params); }};
+ }, async batch(statements) { for (const stmt of statements) await stmt.run(); }};
+ return {sql, db};
+}
+
+test('V2-292 copy actions produce only anonymous recopy fields without requiring a basket', () => {
+ const snapshot = build(survivalSample()), track = createCouponCopyTracker();
+ const action = (couponId, elapsed) => ({type: 'coupon-copy', couponId: 'shopee:' + couponId,
+  occurredAt: now + elapsed, now: now + elapsed, snapshot,
+  eventId: 'private-event', state: {deviceId: 'private-device'}, ip: '192.0.2.1'});
+ assert.equal(track(action('TESTONLY_FLASH', 0)), null);
+ assert.equal(track(action('unknown', 10000)), null);
+ assert.deepEqual(track(action('TESTONLY_BACKUP', 15000)), {
+  type: 'rapid_recopy_bounce', platform: 'shopee', coupon_id: 'TESTONLY_FLASH',
+  next_coupon_id: 'TESTONLY_BACKUP', elapsed_ms: 15000
+ });
+ assert.equal(createCouponCopyTracker()(action('TESTONLY_BACKUP', 20000)), null);
+ assert.equal(track({...action('TESTONLY_FLASH', 25000), type: 'coupon-open'}), null);
+});
+
+test('bounded rollup read aggregates busy codes before LIMIT and keeps the exact 30-minute window', () => {
+ const {sql} = database();
+ try {
+  sql.exec(SURVIVAL_TABLE);
+  const insert = sql.prepare('INSERT INTO coupon_survival_rollup VALUES (?, ?, ?, ?)');
+  for (let i = 0; i < 1100; i++) insert.run('shopee', 'A', now - i, 1);
+  insert.run('shopee', 'A', now - 1800001, 5000);
+  insert.run('shopee', 'A', now + 1, 5000);
+  const rows = sql.prepare(SURVIVAL_READ).all(now - 1800000, now);
+  assert.equal(rows.length, 1);
+  assert.equal(rows[0].rapid_recopy_bounce, 1100);
+  assert.equal(rows[0].bucket_at, now);
+  assert.match(SURVIVAL_READ, /LIMIT 1000/);
+ } finally { sql.close(); }
+});
+
+test('snapshot GET uses only the accepted publication even when rollup D1 is unavailable', async () => {
+ const input = survivalSample(), snapshot = build(input);
+ snapshot.fixtureOnly = false;
+ const routes = input.links.map(link => ({...link, fixtureOnly: false,
+  redirect_report: {...link.redirect_report, fixtureOnly: false, mode: 'HOST'}}));
+ const queries = [], db = {prepare(query) {
+  queries.push(query);
+  assert.equal(query, SNAPSHOT_READ, 'customer requests must not read survival rollups');
+  return {async first() { return {payload: JSON.stringify({snapshot, routes,
+   survival: {records: input.records, events: []}})}; }};
+ }};
+ const response = await snapshotFetch(new Request('https://jayt.local/studio-api/snapshot'), {db, now});
+ assert.equal(response.status, 200);
+ assert.equal((await response.json()).bestCouponByBasket[300000].shopee.couponId, 'shopee:TESTONLY_FLASH');
+ assert.deepEqual(queries, [SNAPSHOT_READ]);
+});
+
+test('anonymous intake -> D1 rollup -> next snapshot build promotes backup, exposes no signals, keeps affiliate redirect', async () => {
+ const input = survivalSample(), snapshot = build(input), {sql, db} = database();
+ // Test-only promotion of synthetic evidence, never written outside in-memory SQLite.
+ snapshot.fixtureOnly = false;
+ const routes = input.links.map(link => ({...link, fixtureOnly: false,
+  redirect_report: {...link.redirect_report, fixtureOnly: false, mode: 'HOST'}}));
+ const survival = {records: input.records, events: [], fixtureOnly: true};
+ sql.exec(SNAPSHOT_TABLE); sql.exec(SURVIVAL_TABLE);
+ sql.prepare(SNAPSHOT_WRITE).run(snapshot.generatedAt, JSON.stringify({snapshot, routes, survival}));
+ const track = createCouponCopyTracker();
+ track({type: 'coupon-copy', couponId: 'shopee:TESTONLY_FLASH', snapshot, occurredAt: now, now});
+ const event = track({type: 'coupon-copy', couponId: 'shopee:TESTONLY_BACKUP', snapshot,
+  occurredAt: now + 15000, now: now + 15000});
+ const queries = [], prepare = db.prepare;
+ db.prepare = query => { queries.push(query); return prepare(query); };
+ const post = body => new Request('https://jayt.local/studio-api/coupon-survival', {method: 'POST', body: JSON.stringify(body),
+  headers: {'Origin': 'https://jayt.local', 'Cookie': 'private', 'User-Agent': 'private', 'CF-Connecting-IP': '192.0.2.1'}});
+ try {
+  for (let i = 0; i < 5; i++) assert.equal((await couponSurvivalFetch(post({...event, device_id: 'private'}), {db, now: now + 15000 + i * 1000})).status, 204);
+  assert.ok(queries.every(query => !/CREATE|ALTER|DROP/i.test(query)));
+  const rows = sql.prepare(SURVIVAL_READ).all(now - 1800000, now + 20000);
+  assert.equal(rows.reduce((n, row) => n + row.rapid_recopy_bounce, 0), 5);
+  assert.doesNotMatch(JSON.stringify(rows), /private|192\.0\.2\.1|device|cookie/i);
+  const before = await (await snapshotFetch(new Request('https://jayt.local/studio-api/snapshot'), {db, now: now + 20000})).json();
+  assert.equal(before.bestCouponByBasket[300000].shopee.couponId, 'shopee:TESTONLY_FLASH');
+  const root = await mkdtemp(join(tmpdir(), 'jayt-survival-publication-'));
+  try {
+   const updated = await runBuildSnapshot({input: {fixtureOnly: true, feeds: {coupons: {records: input.records}}, links: input.links},
+    now: now + 20000, allowFixtures: true, root, outputFile: join(root, 'snapshot.json'), routesFile: join(root, 'routes.json'),
+    readSurvival: async (query, args = []) => ({results: sql.prepare(query).all(...args)})});
+   updated.fixtureOnly = false;
+   sql.prepare(SNAPSHOT_WRITE).run(updated.generatedAt, JSON.stringify({snapshot: updated, routes}));
+   const accepted = await readFile(join(root, 'snapshot.json'), 'utf8');
+   await assert.rejects(runBuildSnapshot({input: {feeds: {coupons: {records: input.records}}, links: input.links},
+    now: now + 30000, root, outputFile: join(root, 'snapshot.json'), routesFile: join(root, 'routes.json'),
+    readSurvival: async () => { throw Error('D1_ROLLUP_UNAVAILABLE'); },
+    publish: async () => assert.fail('failed rollup read must retain the publication')}), /D1_ROLLUP_UNAVAILABLE/);
+   assert.equal(await readFile(join(root, 'snapshot.json'), 'utf8'), accepted);
+  } finally { await rm(root, {recursive: true, force: true}); }
+  queries.length = 0;
+  const response = await snapshotFetch(new Request('https://jayt.local/studio-api/snapshot'), {db, now: now + 20000});
+  assert.equal(response.status, 200);
+  assert.deepEqual(queries, [SNAPSHOT_READ]);
+  const current = await response.json();
+  assert.equal(current.bestCouponByBasket[300000].shopee.couponId, 'shopee:TESTONLY_BACKUP');
+  assert.doesNotMatch(JSON.stringify(current), /survivalScore|rapid_recopy_bounce/);
+  const redirect = await snapshotFetch(new Request('https://jayt.local' + routes[0].goPath), {db, now: now + 20000});
+  assert.equal(redirect.status, 302); assert.equal(redirect.headers.get('Location'), routes[0].aff_link);
+  assert.equal((await couponSurvivalFetch(post({...event, elapsed_ms: 9999}), {db, now})).status, 400);
+  assert.equal((await couponSurvivalFetch(post({...event, next_coupon_id: 'unknown'}), {db, now})).status, 400);
+ } finally { sql.close(); }
+});
+
+test('mounted copy buttons send anonymous signals after clipboard success and promote the backup', async t => {
+ const input = survivalSample(), snapshot = build(input), {sql, db} = database();
+ snapshot.fixtureOnly = false;
+ const routes = input.links.map(link => ({...link, fixtureOnly: false,
+  redirect_report: {...link.redirect_report, fixtureOnly: false, mode: 'HOST'}}));
+ sql.exec(SNAPSHOT_TABLE); sql.exec(SURVIVAL_TABLE);
+ sql.prepare(SNAPSHOT_WRITE).run(snapshot.generatedAt, JSON.stringify({snapshot, routes,
+  survival: {records: input.records, events: [], fixtureOnly: true}}));
+ const hub = createRequire(import.meta.url)('../reference/voucher-superhub-r24.js');
+ let at = now, clipboardFails = false, latestSnapshot = snapshot;
+ const previousWindow = globalThis.window;
+ t.after(() => { if (previousWindow === undefined) delete globalThis.window; else globalThis.window = previousWindow; });
+ t.mock.method(Date, 'now', () => at);
+ const requests = [], copied = [], statuses = [];
+ let lastClick;
+ const records = input.records.map((row, i) => ({...row, id: 'provider-id-' + i}));
+ const button = (id, open = false) => ({dataset: open ? {r24CopyOpen: id} : {r24Copy: id},
+  hasAttribute: name => name === (open ? 'data-r24-copy-open' : 'data-r24-copy'),
+  closest: () => ({querySelector: () => ({set textContent(text) { statuses.push(text); }})})});
+ const clickPage = () => {
+  const listeners = []; let refresh;
+  const grid = {innerHTML: ''}, summary = {};
+  const host = {querySelector: selector => selector === '#r24-results' ? grid : selector === '[data-r24-summary]' ? summary : {}};
+  const win = {document: {body: {}, querySelector: selector => selector === '[data-r24-host]' ? host : null,
+   addEventListener: (type, callback) => { if (type === 'click') listeners.push(callback); }},
+   JAYT_SMART_R24: {ticket: record => record.code + ';'},
+   JAYT_PROVIDER_COUPONS: {project: () => records}, JAYT_REFRESH_CLOCK: {subscribe(callback) { refresh = callback; }},
+   navigator: {clipboard: {async writeText(code) { if (clipboardFails) throw Error('COPY_FAILED'); copied.push(code); }}},
+   MutationObserver: class { observe() {} }, queueMicrotask, addEventListener() {}, open() {},
+   async fetch(url, options) {
+    if (url.startsWith('data/')) return {ok: false};
+    if (url === '/studio-api/snapshot') return {ok: true, json: async () => latestSnapshot};
+    assert.equal(url, '/studio-api/coupon-survival');
+    assert.equal(options.credentials, 'omit'); assert.equal(options.keepalive, true);
+    assert.equal(options.referrerPolicy, 'no-referrer');
+    requests.push(JSON.parse(options.body));
+    const result = await couponSurvivalFetch(new Request('https://jayt.local' + url, options), {db, now: at});
+    assert.equal(result.status, 204); return result;
+   }};
+  globalThis.window = win; hub.mount(win);
+  const click = async (index, open = false) => {
+   const action = button(records[index].id, open);
+   await Promise.all(listeners.map(callback => callback({target: {closest: selector =>
+    selector === '[data-r24-copy],[data-r24-copy-open],[data-r24-open]' ? action : null}, preventDefault() {}})));
+   for (let i = 0; i < 20; i++) await setImmediate();
+   assert.equal(grid.innerHTML.split(';')[0], latestSnapshot.shelves.find(s => s.id === 'vouchers-shopee').items[0].code);
+  };
+  click.refresh = async () => { refresh(); for (let i = 0; i < 20; i++) await setImmediate(); return grid.innerHTML; };
+  return click;
+ };
+ try {
+  for (let i = 0; i < 5; i++) {
+   const click = clickPage(); lastClick = click; at = now + i * 150000;
+   await click(0); at += 15000; await click(1, i === 0);
+  }
+  assert.equal(requests.length, 5);
+  assert.equal(copied.length, 10);
+  assert.ok(statuses.some(text => text.includes('Đã chép mã')));
+  for (const event of requests) assert.deepEqual(event, {type: 'rapid_recopy_bounce', platform: 'shopee',
+   coupon_id: 'TESTONLY_FLASH', next_coupon_id: 'TESTONLY_BACKUP', elapsed_ms: 15000});
+  assert.equal(sql.prepare('SELECT SUM(rapid_recopy_bounce) AS total FROM coupon_survival_rollup').get().total, 5);
+  // Simulate the scheduled publication boundary; GET itself never reranks.
+  const updated = build({...input, couponSurvival: {rollups: sql.prepare(SURVIVAL_READ).all(at - 1800000, at)}}, at);
+  updated.fixtureOnly = false;
+  sql.prepare(SNAPSHOT_WRITE).run(updated.generatedAt, JSON.stringify({snapshot: updated, routes}));
+  const current = await (await snapshotFetch(new Request('https://jayt.local/studio-api/snapshot'), {db, now: at})).json();
+  assert.equal(current.bestCouponByBasket[300000].shopee.couponId, 'shopee:TESTONLY_BACKUP');
+  latestSnapshot = current;
+  assert.equal((await lastClick.refresh()).split(';')[0], 'TESTONLY_BACKUP');
+  const click = clickPage();
+  at += 1000; await click(0); clipboardFails = true; at += 15000; await click(1);
+  assert.equal(requests.length, 5);
+  assert.ok(statuses.some(text => text.includes('Chưa chép được mã')));
+ } finally { sql.close(); }
+});
+
+test('copy reporter ignores ambiguous, expired, unwrapped, other-platform and failed snapshots', async () => {
+ for (const mutate of [
+  data => { data.fixtureOnly = true; },
+  data => { data.generatedAt = new Date(now + 1).toISOString(); },
+  data => { data.shelves.find(s => s.id === 'vouchers-shopee').items[1].expiresAt = new Date(now).toISOString(); },
+  data => { data.shelves.find(s => s.id === 'vouchers-shopee').items[1].goPath = 'https://shopee.vn/raw'; },
+  data => { data.shelves.find(s => s.id === 'vouchers-shopee').items[1].platform = 'tiki'; },
+  data => { const shelf = data.shelves.find(s => s.id === 'vouchers-shopee'); shelf.items.push({...shelf.items[1], id: 'shopee:duplicate'}); }
+ ]) {
+  const snapshot = build(survivalSample()); snapshot.fixtureOnly = false; mutate(snapshot);
+  const requests = [];
+  const report = createCouponCopyReporter({fetch: async url => {
+   requests.push(url); return {ok: true, json: async () => snapshot};
+  }});
+  await report({platform: 'shopee', code: 'TESTONLY_FLASH'}, now);
+  await report({platform: 'shopee', code: 'TESTONLY_BACKUP'}, now + 15000);
+  assert.deepEqual(requests, ['/studio-api/snapshot']);
+ }
+ let reads = 0;
+ const report = createCouponCopyReporter({fetch: async () => { reads++; throw Error('OFFLINE'); }});
+ await report({platform: 'shopee', code: 'A'}, now);
+ await report({platform: 'shopee', code: 'B'}, now + 15000);
+ assert.equal(reads, 2);
+});
+
+test('each build can read fresh D1 rollups without mutating D1 before publication gates', async () => {
+ const input = survivalSample(), root = await mkdtemp(join(tmpdir(), 'jayt-survival-'));
+ try {
+  const snapshot = await runBuildSnapshot({input: {fixtureOnly: true, feeds: {coupons: {records: input.records}}, links: input.links},
+   now, allowFixtures: true, root, outputFile: join(root, 'snapshot.json'), routesFile: join(root, 'routes.json'),
+   readSurvival: async query => ({results: query === SURVIVAL_READ ? [{platform: 'shopee', coupon_id: 'TESTONLY_FLASH', bucket_at: now, rapid_recopy_bounce: 4}] : [{name: 'coupon_survival_rollup'}]})});
+  assert.equal(snapshot.bestCouponByBasket[300000].shopee.couponId, 'shopee:TESTONLY_BACKUP');
+ } finally { await rm(root, {recursive: true, force: true}); }
+});

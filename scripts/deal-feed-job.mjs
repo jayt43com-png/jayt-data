@@ -409,6 +409,11 @@ export async function verifyTikiDeals(feed, {fetchImpl, now} = {}) {
    stats.reasons[reason] = (stats.reasons[reason] || 0) + 1;
   } else {
    stats.matched++;
+   for (const key of ['rating_avg', 'rating', 'review_count', 'reviewCount', 'rating_count', 'sold']) {
+    delete record[key];
+    if (record.marketplaceEvidence) delete record.marketplaceEvidence[key];
+    if (record.fieldEvidence) for (const prefix of ['', 'marketplaceEvidence.']) delete record.fieldEvidence[prefix + key];
+   }
    if (meta && Object.keys(meta).length) Object.assign(record, {...meta,
     marketplaceEvidence: {...record.marketplaceEvidence, ...meta.marketplaceEvidence},
     fieldEvidence: {...record.fieldEvidence, ...meta.fieldEvidence}});

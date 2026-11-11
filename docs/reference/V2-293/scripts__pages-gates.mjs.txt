@@ -1,0 +1,105 @@
+﻿import permissions from '../config/campaign-permissions.json' with {type: 'json'};
+import {affiliateHopAllowed, affiliateTracking, guardRecord} from '../lib/truth-and-affiliate-guard.mjs';
+import {browserPurchaseGate} from './pages-browser-gate.mjs';
+
+const need = (ok, code) => { if (!ok) throw Error(code); };
+const redirects = [301, 302, 303, 307, 308];
+const domains = [...new Set(Object.values(permissions.channels).map(channel => channel.domain))];
+const decode = value => value.replace(/&amp;|&#38;|&#x26;/gi, '&');
+
+// The abort deadline covers headers AND body. All redirects are inspected manually.
+async function request(url, fetchImpl, signal) {
+ const response = await fetchImpl(url, {redirect: 'manual', credentials: 'omit', cache: 'no-store', signal});
+ let bytes = 0, text = '';
+ const decoder = new TextDecoder('utf-8', {fatal: true});
+ const reader = response.body?.getReader();
+ const abort = () => { void reader?.cancel().catch(() => {}); };
+ signal.addEventListener('abort', abort, {once: true});
+ try {
+  if (reader) while (true) {
+   const chunk = await reader.read();
+   signal.throwIfAborted();
+   if (chunk.done) break;
+   bytes += chunk.value.length;
+   need(bytes <= 2 * 1024 * 1024, 'GATE_BODY_TOO_LARGE');
+   text += decoder.decode(chunk.value, {stream: true});
+  }
+  text += decoder.decode();
+ } finally { signal.removeEventListener('abort', abort); await reader?.cancel(); }
+ return {status: response.status, headers: response.headers, text};
+}
+
+function links(html, base) {
+ const rendered = html.replace(/<!--[\s\S]*?-->|<(script|style|template)\b[^>]*>[\s\S]*?<\/\1\s*>/gi, '');
+ return [...rendered.matchAll(/<a\b[^>]*\s+href\s*=\s*(?:"([^"]*)"|'([^']*)'|([^\s>]+))/gi)]
+  .map(match => new URL(decode(match[1] ?? match[2] ?? match[3]), base));
+}
+
+export async function smokeGate(url, {fetchImpl = fetch} = {}) {
+ const signal = AbortSignal.timeout(30000);
+ try {
+  const home = await request(url, fetchImpl, signal);
+  need(home.status === 200 && /text\/html/i.test(home.headers.get('content-type') ?? ''), 'HOME_FAILED');
+  need(/<html\b/i.test(home.text) && /<\/html\s*>/i.test(home.text) && /<body\b/i.test(home.text) &&
+   /<\/body\s*>/i.test(home.text) && !/cf-chl-|verify you are human|<title[^>]*>[^<]*(?:login|captcha)/i.test(home.text), 'HOME_INVALID');
+  const assets = [...home.text.matchAll(/<(?:script|link)\b[^>]*\s+(?:src|href)\s*=\s*["']([^"']+)["']/gi)]
+   .map(match => new URL(decode(match[1]), url))
+   .filter(asset => asset.origin === new URL(url).origin && /\.(?:m?js|css)$/.test(asset.pathname));
+  const unique = [...new Set(assets.map(asset => asset.href))];
+  need(unique.length <= 32, 'ASSET_LIMIT');
+  const checked = await Promise.all(unique.map(async asset => {
+   const response = await request(asset, fetchImpl, signal);
+   return response.status === 200 && response.text.trim() && !/text\/html/i.test(response.headers.get('content-type') ?? '');
+  }));
+  return checked.every(Boolean);
+ } catch { return false; }
+}
+
+// HTML checks alone cannot see JS-created actions or broken click handlers.
+// Require the browser gate (real clicks through to tracked merchant pages)
+// before accepting even a page that contains valid server-rendered /go links.
+export async function purchaseGate(url, {fetchImpl = fetch, browserGate = browserPurchaseGate} = {}) {
+ const signal = AbortSignal.timeout(30000), base = new URL(url);
+ try {
+  need(typeof browserGate === 'function', 'BROWSER_PURCHASE_GATE_REQUIRED');
+  const browser = await browserGate(url);
+  need(browser === true || (Array.isArray(browser?.actions) && browser.actions.length > 0), 'BROWSER_PURCHASE_GATE_REQUIRED');
+  const home = await request(url, fetchImpl, signal);
+  need(home.status === 200, 'HOME_FAILED');
+  const anchors = links(home.text, url);
+  const merchant = host => domains.some(domain => host === domain || host.endsWith('.' + domain)) ||
+   ['go.isclix.com', 's.shopee.vn', 's.lazada.vn'].includes(host);
+  need(!anchors.some(link => merchant(link.hostname) && link.origin !== base.origin), 'BYPASS_GO');
+  const actions = [...new Set([...anchors.filter(link => link.origin === base.origin && /^\/go(?:\/|$)/.test(link.pathname)).map(link => link.href), ...(browser.actions ?? [])])];
+  need(actions.every(action => new URL(action).origin === base.origin && /^\/go(?:\/|$)/.test(new URL(action).pathname)), 'BROWSER_ACTION_INVALID');
+  need(actions.length > 0 && actions.length <= 100, 'PURCHASE_ACTIONS_MISSING_OR_LIMIT');
+  const checks = await Promise.all(actions.map(async action => {
+   const go = await request(action, fetchImpl, signal);
+   need(redirects.includes(go.status) && go.headers.get('location'), 'GO_FAILED');
+   const issued = new URL(go.headers.get('location'), action);
+   const source = new URL(issued.searchParams.get('url'));
+   const channel = Object.keys(permissions.channels).find(key => permissions.channels[key].domain === source.hostname.replace(/^www\./, ''));
+   need(channel && guardRecord({platform: channel, product_url: source.href, aff_link: issued.href}).status === 'AVAILABLE', 'AFFILIATE_OWNER_UNCONFIRMED');
+   let current = issued.href;
+   const visited = new Set();
+   for (let hop = 0; hop < 8; hop++) {
+    need(affiliateHopAllowed(current, channel) && !visited.has(current), 'AFFILIATE_HOP_INVALID');
+    visited.add(current);
+    const response = await request(current, fetchImpl, signal);
+    if (redirects.includes(response.status)) {
+     need(response.headers.get('location'), 'REDIRECT_MISSING');
+     current = new URL(response.headers.get('location'), current).href;
+     continue;
+    }
+    const final = new URL(current);
+    need(response.status >= 200 && response.status < 300 && final.hostname.replace(/^www\./, '') === source.hostname.replace(/^www\./, '') &&
+     final.pathname === source.pathname && affiliateTracking(current).found && /text\/html/i.test(response.headers.get('content-type') ?? '') &&
+     !/cf-chl-|verify you are human|access denied|sign in to continue|log in to continue|đăng nhập để tiếp tục|<title[^>]*>[^<]*(?:captcha|login|đăng nhập)/i.test(response.text), 'MERCHANT_OR_TRACKING_FAILED');
+    for (const [key, value] of source.searchParams) need(final.searchParams.get(key) === value, 'DESTINATION_CHANGED');
+    return true;
+   }
+   return false;
+  }));
+  return checks.every(value => value === true);
+ } catch { return false; }
+}
