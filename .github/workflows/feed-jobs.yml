@@ -35,6 +35,19 @@ jobs:
       - uses: actions/setup-node@v4
         with:
           node-version: '24'
+      - name: UI string lint contract (offline)
+        run: node --test tests/ui-string-lint.test.mjs
+      - name: Read-only Studio source for design chat gate
+        if: vars.JAYT_DESIGN_CHAT_ENABLED == 'true'
+        uses: actions/checkout@v4
+        with:
+          repository: ${{ vars.JAYT_STUDIO_REPOSITORY }}
+          ref: ${{ vars.JAYT_STUDIO_REF || 'main' }}
+          path: reference/studio
+          persist-credentials: false
+      - name: Block forbidden hardcoded Studio copy
+        if: vars.JAYT_DESIGN_CHAT_ENABLED == 'true'
+        run: node scripts/ui-string-lint.mjs
       - name: Log dispatch or cron trigger
         env:
           FEED_EVENT: ${{ github.event_name }}
@@ -136,6 +149,17 @@ jobs:
           else
             node scripts/image-auto-harvester.mjs --live
           fi
+      - name: Capture Da Nang weather and context (every 2 hours)
+        # Weather is captured before both assistant generation and snapshot publication.
+        if: env.FIXTURES != 'true'
+        run: |
+          if [ "${{ github.event_name }}" = "workflow_dispatch" ] || [ "${{ github.event.schedule }}" = "0 */2 * * *" ]; then
+            node scripts/danang-context-job.mjs
+          else
+            node scripts/danang-context-job.mjs --cached
+          fi
+      - name: Da Nang context scenarios and offline honesty gates
+        run: node --test tests/danang-context-trigger.test.mjs
       - name: Generate assistant packages from accepted local feeds (every 2 hours)
         if: env.FIXTURES != 'true' && (github.event_name == 'workflow_dispatch' || github.event.schedule == '0 */2 * * *')
         run: node scripts/assistant-and-combo-generator.mjs
