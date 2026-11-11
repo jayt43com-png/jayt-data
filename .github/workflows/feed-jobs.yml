@@ -149,6 +149,17 @@ jobs:
           else
             node scripts/image-auto-harvester.mjs --live
           fi
+      - name: Capture Da Nang weather and context (every 2 hours)
+        # Weather is captured before both assistant generation and snapshot publication.
+        if: env.FIXTURES != 'true'
+        run: |
+          if [ "${{ github.event_name }}" = "workflow_dispatch" ] || [ "${{ github.event.schedule }}" = "0 */2 * * *" ]; then
+            node scripts/danang-context-job.mjs
+          else
+            node scripts/danang-context-job.mjs --cached
+          fi
+      - name: Da Nang context scenarios and offline honesty gates
+        run: node --test tests/danang-context-trigger.test.mjs
       - name: Generate assistant packages from accepted local feeds (every 2 hours)
         if: env.FIXTURES != 'true' && (github.event_name == 'workflow_dispatch' || github.event.schedule == '0 */2 * * *')
         run: node scripts/assistant-and-combo-generator.mjs

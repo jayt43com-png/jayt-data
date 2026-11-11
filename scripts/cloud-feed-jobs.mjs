@@ -145,7 +145,7 @@ export async function publicationGate({records, guard, total_rows, purpose}, {ht
   accepted[index] = row;
   checked++;
  }};
- if (purpose !== 'price-observation') await Promise.all(Array.from({length: Math.min(8, records.length)}, verify));
+ if (purpose !== 'price-observation') await Promise.all(Array.from({length: Math.min(local ? 2 : 8, records.length)}, verify));
  if (cacheFile) await rememberRedirects(cacheFile, updates, now);
  rejected.sort((a, b) => a.index - b.index);
  const detail = {redirectChecked: checked, rejected: rejected.length, reasons: {}, ip_sensitive: rejected.some(row => row.ip_sensitive), results: rejected};
@@ -177,6 +177,16 @@ export function redirectHttp(fetchImpl) {
      }
     } finally { await reader.cancel(); }
     const html = Buffer.concat(chunks).toString('utf8');
+    if (new URL(url).hostname === 'click.accesstrade.vn') {
+     // AccessTrade's click page ends with a meta refresh to the merchant product; the gate checks that URL (host, path, utm pair).
+     const refresh = html.match(/<meta[^>]+http-equiv=["']?refresh["']?[^>]*content=["']?\s*\d+\s*;\s*url=([^"'>\s]+)/i)?.[1];
+     result.destination_url = refresh ? refresh.replace(/&amp;/g, '&') : null;
+    }
+    if (new URL(url).hostname === 'ti.ki') {
+     // Tiki's short page names the product it serves; the gate compares that tiki.vn URL with the source and needs the affiliate tracking.
+     const found = [...html.replace(/&amp;/g, '&').matchAll(/https:\/\/(?:www\.)?tiki\.vn\/[^"'\\<>\s]+/g)].map(match => match[0]);
+     result.destination_url = found.find(value => /[?&]utm_source=accesstrade(?:&|$)/.test(value) && /[?&]utm_medium=tiki-aff(?:&|$)/.test(value)) ?? found[0] ?? null;
+    }
     result.page_check = /cf-chl-|captcha|access denied|verify you are human|sign in to continue|log in to continue|đăng nhập để tiếp tục|<title[^>]*>[^<]*(?:login|đăng nhập)/i.test(html) ? 'BLOCKED_OR_LOGIN' : 'URL_REACHED';
    }
   }
@@ -210,6 +220,10 @@ export function mergeSnapshotFeeds(base, previous, staged, jobs, {now = Date.now
  const input = structuredClone(previous ?? {});
  for (const [key, kind] of [['danangCoffeeCandidates', 'cafe'], ['danangEventCandidates', 'event']])
   input[key] = recoverDanangCards(base[key], previous?.[key], {kind, now});
+ // A failed/missing weather refresh clears the capture; never revive an old
+ // weather assertion through the last-good commerce envelope.
+ if ('danangWeather' in base || 'danangWeather' in input) input.danangWeather =
+  base.danangWeather?.fixtureOnly === true ? null : structuredClone(base.danangWeather ?? null);
  if (base.assistantLocations?.fixtureOnly !== true && Array.isArray(base.assistantLocations?.records)) input.assistantLocations = structuredClone(base.assistantLocations);
  const rechecks = new Map();
  for (const row of [...(previous?.couponRechecks?.recheckQueue ?? []), ...(base.couponRechecks?.recheckQueue ?? [])]) {
@@ -297,7 +311,9 @@ export function mergeSnapshotFeeds(base, previous, staged, jobs, {now = Date.now
   need(staged[job], 'CLOUD_SNAPSHOT_BATCH_MISSING');
   const target = job === 'coupon-shopee' ? input.feeds.coupons : input.catalog;
   const old = target.records.filter(row => (row.platform ?? row.merchant) === platform);
-  target.records = target.records.filter(row => !old.includes(row)).concat(staged[job].records);
+  // The coupon job's raw rows name the shop in `merchant`; downstream consumers key coupons by `platform`.
+  const fresh = job === 'coupon-shopee' ? staged[job].records.map(row => ({...row, platform})) : staged[job].records;
+  target.records = target.records.filter(row => !old.includes(row)).concat(fresh);
   if (job !== 'coupon-shopee' && input.peakPriceRejections) input.peakPriceRejections = input.peakPriceRejections.filter(row =>
    row.platform !== platform || !staged[job].records.some(fresh => String(fresh.id) === String(row.id)));
   links = links.concat(staged[job].links);
@@ -335,7 +351,9 @@ export async function runLive({env = process.env, fetchImpl = globalThis.fetch, 
  const databaseId = config.match(/^database_id\s*=\s*"([a-f0-9-]{36})"/m)?.[1];
  const cloudEnv = {...env, CLOUDFLARE_DATABASE_ID: databaseId, CLOUDFLARE_API_TOKEN_V3: env.CLOUDFLARE_API_TOKEN};
  // Resolve the transport at call time so final D1 reads/writes share the run budget.
- const query = d1Client(cloudEnv, (...args) => fetchImpl(...args));
+ const rawFetch = fetchImpl;
+ // Local runs give the D1 reads/writes their own per-call timeout instead of the (possibly spent) feed-collection budget.
+ const query = d1Client(cloudEnv, (...args) => (local ? rawFetch : fetchImpl)(...args));
  await mkdir(root, {recursive: true});
  const storedGolden = await readShield(GOLDEN_FILE);
  const golden = validGolden(storedGolden) ? storedGolden : null;
@@ -343,9 +361,11 @@ export async function runLive({env = process.env, fetchImpl = globalThis.fetch, 
  const calendar = cachedInput?.saleCalendar ?? await optional('state/sale-calendar.verification.json');
  // Cold starts need full collectors; an explicit light run may recheck coupons only.
  const lightMode = Boolean(cachedInput?.catalog && (peakLight || selectorInput(cachedInput.catalog).records.length)) &&
-  peakLightEnabled(calendar, {explicit: peakLight});
+  peakLightEnabled(calendar, {explicit: peakLight}) &&
+  // One-off operator override for a single --local run (env of that process only); the peak default is unchanged.
+  !(local && env.JAYT_FORCE_FULL_RUN === '1' && !peakLight);
  const previousShield = await optional(join(root, 'status.json'));
- const transport = peakTransport(fetchImpl, {budgetMs: lightMode ? 44000 : 5 * 60000,
+ const transport = peakTransport(fetchImpl, {budgetMs: lightMode ? 44000 : local ? 40 * 60000 : 5 * 60000,
   timeoutMs: lightMode ? 4000 : 30000, cooldowns: await optional(join(root, 'partner-cooldowns.json')) ?? {}});
  fetchImpl = transport.fetch;
  const privateDir = await mkdtemp(resolve(root, '.tmp-cloud-private-'));
@@ -360,7 +380,7 @@ export async function runLive({env = process.env, fetchImpl = globalThis.fetch, 
   const localFile = join(cacheRoot, 'redirect-verified-local.json');
   const cacheFile = local ? localFile : join(cacheRoot, 'redirect-verified.json');
   const cache = await optional(cacheFile) ?? {}, localCache = await optional(localFile) ?? {};
-  const gateOptions = {cache, localCache, cacheFile, local};
+  const gateOptions = {cache, localCache, cacheFile, local, budgetMs: local ? 20 * 60000 : undefined};
   let light, lightRecords = [], lightSkus = [];
   const recoveredFeeds = new Set();
   if (lightMode) {
@@ -464,7 +484,7 @@ export async function runLive({env = process.env, fetchImpl = globalThis.fetch, 
    }});
   cloudPhase = 'collection';
   const cloudResult = await runCloudJobs({
-   'coupon-shopee': () => lightMode ? deferred() : runCouponJob({execute: true, publisherId: '7056405346456083290', envFile}, deps('coupon-shopee')),
+   'coupon-shopee': () => lightMode ? deferred() : runCouponJob({execute: true, publisherId: '7056405346456083290', envFile, ...(local ? {pageCacheFile: join(root, 'coupon-pages-cache.json')} : {})}, deps('coupon-shopee')),
    'deal-tiki': () => lightMode ? deferred() : runDealJob({execute: true, domain: 'tiki.vn', envFile}, deps('deal-tiki')),
    'deal-cellphones': () => lightMode ? deferred() : runDealJob({execute: true, domain: 'cellphones.com.vn', envFile}, deps('deal-cellphones')),
    'price-job': async () => {
@@ -664,7 +684,9 @@ export async function runLive({env = process.env, fetchImpl = globalThis.fetch, 
  finally { await rm(privateDir, {recursive: true, force: true}); }
 }
 
-if (process.argv[1] && import.meta.url === pathToFileURL(process.argv[1]).href) {
+// Not a top-level await: build-snapshot -> image-auto-harvester imports this module, so awaiting the run during module
+// evaluation made the later dynamic import of snapshot-gate wait for this very evaluation (exit 13, unsettled await).
+async function cliMain() {
  try {
   need(['--live', '--fixtures'].includes(process.argv[2]) && process.argv.slice(3).every(flag => ['--peak-light', '--local'].includes(flag)), 'CLOUD_MODE_REQUIRED');
   if (process.argv[2] === '--fixtures') {
@@ -686,3 +708,4 @@ if (process.argv[1] && import.meta.url === pathToFileURL(process.argv[1]).href) 
   console.error('CLOUD_FEED_JOBS_HELD'); process.exitCode = 1;
  }
 }
+if (process.argv[1] && import.meta.url === pathToFileURL(process.argv[1]).href) cliMain();

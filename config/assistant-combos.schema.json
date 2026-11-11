@@ -7,6 +7,8 @@
   "schema": {"const": "jayt-assistant-combos-v1"},
   "generatedAt": {"type": "string", "format": "date-time"},
   "expiresAt": {"type": "string", "format": "date-time"},
+  "contextExpiresAt": {"type": "string", "format": "date-time"},
+  "recommendationOrder": {"type": "array", "minItems": 3, "maxItems": 3, "items": {"enum": ["budgets", "meals", "tonight"]}},
   "fixtureOnly": {"type": "boolean"}, "timeZone": {"const": "Asia/Ho_Chi_Minh"},
   "currentMealSlot": {"enum": ["sang", "trua", "chieu", "khuya"]},
   "budgets": {"type": "object", "additionalProperties": false, "required": ["100000", "200000", "300000", "500000"], "properties": {
@@ -26,6 +28,8 @@
    "id": {"$ref": "#/$defs/text"}, "district": {"$ref": "#/$defs/text"}, "lat": {"type": "number"}, "lng": {"type": "number"}, "directions": {"$ref": "#/$defs/place/properties/directions"}
   }},
   "place": {"type": "object", "additionalProperties": false, "required": ["id", "kind", "name", "district", "lat", "lng", "priceVnd", "directions", "hours", "checkedAt", "expiresAt"], "properties": {
+   "contextTag": {"type": ["string", "null"]}, "contextScore": {"type": "number", "minimum": 0},
+   "indoor": {"type": "boolean"}, "airConditioned": {"type": "boolean"},
    "id": {"$ref": "#/$defs/text"}, "kind": {"enum": ["restaurant", "cafe"]}, "name": {"$ref": "#/$defs/text"},
    "district": {"$ref": "#/$defs/text"}, "lat": {"type": "number"}, "lng": {"type": "number"}, "priceVnd": {"$ref": "#/$defs/money"},
    "directions": {"type": "string", "pattern": "^https://www[.]google[.]com/maps/dir/\\?api=1&destination=[0-9.,]+$"},
@@ -37,6 +41,7 @@
   "budget": {"anyOf": [{"$ref": "#/$defs/empty"}, {"type": "object", "additionalProperties": false, "required": ["status", "reason", "answer"], "properties": {
    "status": {"const": "READY"}, "reason": {"type": "null"}, "answer": {"type": "object", "additionalProperties": false, "required": ["product", "coupon", "discountVnd", "finalPriceVnd", "expiresAt"], "properties": {
     "product": {"type": "object", "additionalProperties": false, "required": ["id", "name", "platform", "priceVnd", "goPath"], "properties": {
+     "contextTag": {"type": ["string", "null"]}, "contextScore": {"type": "number", "minimum": 0},
      "id": {"$ref": "#/$defs/text"}, "name": {"$ref": "#/$defs/text"}, "platform": {"$ref": "#/$defs/text"}, "priceVnd": {"$ref": "#/$defs/money"}, "goPath": {"$ref": "#/$defs/go"}
     }},
     "coupon": {"type": "object", "additionalProperties": false, "required": ["id", "code", "terms", "goPath"], "properties": {
@@ -51,6 +56,7 @@
    }}
   }}]},
   "combo": {"type": "object", "additionalProperties": false, "required": ["food", "coffee", "cinema", "movie", "showtime", "goPath", "foodAt", "coffeeAt", "expiresAt", "shareText", "shareUrl"], "properties": {
+   "contextTag": {"type": ["string", "null"]}, "contextScore": {"type": "number", "minimum": 0},
    "food": {"$ref": "#/$defs/place"}, "coffee": {"$ref": "#/$defs/place"}, "cinema": {"$ref": "#/$defs/point"}, "movie": {"$ref": "#/$defs/text"},
    "showtime": {"$ref": "#/$defs/time"}, "foodAt": {"$ref": "#/$defs/time"}, "coffeeAt": {"$ref": "#/$defs/time"}, "expiresAt": {"$ref": "#/$defs/time"}, "goPath": {"$ref": "#/$defs/go"},
    "shareText": {"$ref": "#/$defs/text"}, "shareUrl": {"type": "string", "pattern": "^https://zalo[.]me/share\\?url="}
