@@ -176,6 +176,11 @@ export function redirectHttp(fetchImpl) {
      }
     } finally { await reader.cancel(); }
     const html = Buffer.concat(chunks).toString('utf8');
+    if (new URL(url).hostname === 'click.accesstrade.vn') {
+     // AccessTrade's click page ends with a meta refresh to the merchant product; the gate checks that URL (host, path, utm pair).
+     const refresh = html.match(/<meta[^>]+http-equiv=["']?refresh["']?[^>]*content=["']?\s*\d+\s*;\s*url=([^"'>\s]+)/i)?.[1];
+     result.destination_url = refresh ? refresh.replace(/&amp;/g, '&') : null;
+    }
     if (new URL(url).hostname === 'ti.ki') {
      // Tiki's short page names the product it serves; the gate compares that tiki.vn URL with the source and needs the affiliate tracking.
      const found = [...html.replace(/&amp;/g, '&').matchAll(/https:\/\/(?:www\.)?tiki\.vn\/[^"'\\<>\s]+/g)].map(match => match[0]);
@@ -345,7 +350,9 @@ export async function runLive({env = process.env, fetchImpl = globalThis.fetch, 
  const databaseId = config.match(/^database_id\s*=\s*"([a-f0-9-]{36})"/m)?.[1];
  const cloudEnv = {...env, CLOUDFLARE_DATABASE_ID: databaseId, CLOUDFLARE_API_TOKEN_V3: env.CLOUDFLARE_API_TOKEN};
  // Resolve the transport at call time so final D1 reads/writes share the run budget.
- const query = d1Client(cloudEnv, (...args) => fetchImpl(...args));
+ const rawFetch = fetchImpl;
+ // Local runs give the D1 reads/writes their own per-call timeout instead of the (possibly spent) feed-collection budget.
+ const query = d1Client(cloudEnv, (...args) => (local ? rawFetch : fetchImpl)(...args));
  await mkdir(root, {recursive: true});
  const storedGolden = await readShield(GOLDEN_FILE);
  const golden = validGolden(storedGolden) ? storedGolden : null;
@@ -353,9 +360,11 @@ export async function runLive({env = process.env, fetchImpl = globalThis.fetch, 
  const calendar = cachedInput?.saleCalendar ?? await optional('state/sale-calendar.verification.json');
  // Cold starts need full collectors; an explicit light run may recheck coupons only.
  const lightMode = Boolean(cachedInput?.catalog && (peakLight || selectorInput(cachedInput.catalog).records.length)) &&
-  peakLightEnabled(calendar, {explicit: peakLight});
+  peakLightEnabled(calendar, {explicit: peakLight}) &&
+  // One-off operator override for a single --local run (env of that process only); the peak default is unchanged.
+  !(local && env.JAYT_FORCE_FULL_RUN === '1' && !peakLight);
  const previousShield = await optional(join(root, 'status.json'));
- const transport = peakTransport(fetchImpl, {budgetMs: lightMode ? 44000 : local ? 25 * 60000 : 5 * 60000,
+ const transport = peakTransport(fetchImpl, {budgetMs: lightMode ? 44000 : local ? 40 * 60000 : 5 * 60000,
   timeoutMs: lightMode ? 4000 : 30000, cooldowns: await optional(join(root, 'partner-cooldowns.json')) ?? {}});
  fetchImpl = transport.fetch;
  const privateDir = await mkdtemp(resolve('.tmp-cloud-private-'));
@@ -474,7 +483,7 @@ export async function runLive({env = process.env, fetchImpl = globalThis.fetch, 
    }});
   cloudPhase = 'collection';
   const cloudResult = await runCloudJobs({
-   'coupon-shopee': () => lightMode ? deferred() : runCouponJob({execute: true, publisherId: '7056405346456083290', envFile}, deps('coupon-shopee')),
+   'coupon-shopee': () => lightMode ? deferred() : runCouponJob({execute: true, publisherId: '7056405346456083290', envFile, ...(local ? {pageCacheFile: join(root, 'coupon-pages-cache.json')} : {})}, deps('coupon-shopee')),
    'deal-tiki': () => lightMode ? deferred() : runDealJob({execute: true, domain: 'tiki.vn', envFile}, deps('deal-tiki')),
    'deal-cellphones': () => lightMode ? deferred() : runDealJob({execute: true, domain: 'cellphones.com.vn', envFile}, deps('deal-cellphones')),
    'price-job': async () => {
