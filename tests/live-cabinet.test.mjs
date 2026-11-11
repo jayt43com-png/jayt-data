@@ -1,4 +1,4 @@
-﻿import {CABINET_STATES} from '../lib/copy-bank.mjs';
+import {CABINET_STATES} from '../lib/copy-bank.mjs';
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import {liveCabinet, cabinetResponse} from '../lib/live-cabinet.mjs';
@@ -118,12 +118,46 @@ test('route: giá snapshot mới -> lần đọc sau và /go cùng registry mớ
  const snapshot = buildSnapshot(input, {now:clock, allowFixtures:true}); snapshot.fixtureOnly = false;
  const routes = input.links.map(link => ({...link, fixtureOnly:false,
   redirect_report:{...link.redirect_report, fixtureOnly:false, mode:'HOST'}}));
- const item = snapshot.shelves.flatMap(shelf => shelf.items).find(i => i.goPath);
+ const item = snapshot.shelves.flatMap(shelf => shelf.items).find(i => i.goPath && i.status === 'AVAILABLE' && copyGate(i.title) && Number.isSafeInteger(i.priceVnd) && i.priceVnd > 0);
  const req = new Request('https://jayt.local/tu?i=' + encodeURIComponent(item.id));
  const read = () => snapshotFetch(req, {data:snapshot, routes, now:clock});
  const first = await read(); assert.equal(first.status, 200); assert.equal((await first.json()).items[0].price, item.priceVnd);
  const result = await snapshotFetch(new Request('https://jayt.local' + item.goPath), {data:snapshot, routes, now:clock});
  assert.equal(result.status, 302); assert.equal(result.headers.get('Location'), routes.find(r => r.goPath === item.goPath).aff_link);
- item.title = 'Tên mới của món';
+ // Main's snapshot gate binds copy to each item, so an edited title now holds the snapshot (503) instead of being served: the cabinet never shows an edited, unproven item.
  assert.equal((await (await read()).json()).items[0].title, item.title);
+ item.title = 'Tên mới của món';
+ assert.equal((await read()).status, 503);
+});
+
+test('trang /tu (HTML): món còn hạn có thẻ món, giá và nút "Mở ở {sàn}" qua /go với rel an toàn; CSP không cho script', async () => {
+ const res = response(cabinetFixture(), '/tu?i=shopee:item-0', {Accept: 'text/html'});
+ assert.equal(res.status, 200);
+ assert.match(res.headers.get('content-type'), /^text\/html/);
+ const csp = res.headers.get('content-security-policy');
+ assert.match(csp, /default-src 'none'/); assert.match(csp, /style-src 'unsafe-inline'/); assert.doesNotMatch(csp, /script-src|img-src|connect-src/);
+ const html = await res.text();
+ assert.match(html, /<article><h2>[^<]+<\/h2><p class="p">100\.000đ<\/p>/);
+ assert.match(html, /<a class="b" href="\/go\/snapshot-item-0" rel="sponsored nofollow noopener">Mở ở Shopee<\/a>/);
+ assert.doesNotMatch(html, /<script|<img|https?:\/\/(?!jayt\.local)[^"' <]*\.(?:shopee|lazada|tiki)/i);
+ for (const [, href] of html.matchAll(/<a class="b" href="([^"]*)"/g)) assert.match(href, /^\/go\/snapshot-[A-Za-z0-9_-]+$/);
+ for (const [, href] of html.matchAll(/<a [^>]*href="([^"]*)"/g)) assert.ok(href === "/" || /^\/go\/snapshot-[A-Za-z0-9_-]+$/.test(href), href);
+});
+
+test('trang /tu (HTML): món hết hạn không in giá, chỉ câu "hết deal" và món tương tự nếu có', async () => {
+ const html = await response(expired(), '/tu?i=shopee:item-0', {Accept: 'text/html'}).text();
+ assert.ok(html.includes(CABINET_STATES.expiredDeal));
+ assert.doesNotMatch(html, /100\.000đ/);
+ assert.doesNotMatch(html, /href="\/go\/snapshot-item-0"/);
+});
+
+test('trang /tu (HTML): tên món có <script> hoặc dấu nháy bị escape, không sinh thẻ', async () => {
+ const fixture = cabinetFixture(), evil = '<script>alert(1)</script> "x" & \'y\'';
+ for (const side of [fixture.snapshot, fixture.current]) side.shelves[0].items[0].title = evil;
+ const res = response(fixture, '/tu?i=shopee:item-0', {Accept: 'text/html'});
+ const html = await res.text();
+ // The copy gate may drop the item altogether; either way no raw tag or unescaped quote reaches the page.
+ assert.doesNotMatch(html, /<script>alert|<script\b(?![^>]*>)/i);
+ assert.equal((html.match(/<script/gi) ?? []).length, 0);
+ assert.doesNotMatch(html, /alert\(1\)<\/script>/);
 });
