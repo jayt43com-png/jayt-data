@@ -1,0 +1,22 @@
+﻿import {traceAffiliate} from './redirect-evidence.mjs';
+import {routeCandidates, selectAffiliateRoutes} from '../lib/deeplink-factory.mjs';
+import {attachAffiliateRoutes} from '../lib/affiliate-routes.mjs';
+
+// Injected transport keeps fixtures offline. This runs in feed jobs, never on a click.
+export async function refreshAffiliateRoutes(links, {http, now = Date.now(), fixtureOnly = false, issuedLinks = []} = {}) {
+ const checked = [];
+ for (const entry of attachAffiliateRoutes(links, issuedLinks.filter(route => fixtureOnly || route?.fixtureOnly !== true))) {
+  // Keep revocations across refreshes so stale issued receipts cannot revive them.
+  const affiliateRoutes = entry.affiliateRoutes.filter(route => route.publication === 'HELD_CAMPAIGN_REVOKED');
+  for (const route of routeCandidates(entry)) {
+   if (!fixtureOnly && (route.fixtureOnly === true || route.redirect_report?.fixtureOnly === true)) continue;
+   const result = await traceAffiliate({platform: entry.platform, product_url: route.destination_url,
+    aff_link: route.aff_link, affiliateEvidence: route.affiliateEvidence}, {http});
+   affiliateRoutes.push({...route, fixtureOnly, status: result.status === 'PASS' ? 'verified' : 'held',
+    redirect_report: {schema: 'jayt-redirect-evidence-v1', channel: entry.platform,
+     mode: fixtureOnly ? 'FIXTURE' : 'HOST', fixtureOnly, checked_at: new Date(now).toISOString(), results: [result]}});
+  }
+  checked.push({...entry, affiliateRoutes});
+ }
+ return selectAffiliateRoutes(checked, {now, fixtureOnly});
+}

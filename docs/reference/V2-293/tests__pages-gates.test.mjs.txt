@@ -1,0 +1,79 @@
+﻿import test from 'node:test';
+import assert from 'node:assert/strict';
+import {purchaseGate, smokeGate} from '../scripts/pages-gates.mjs';
+import permissions from '../config/campaign-permissions.json' with {type: 'json'};
+
+globalThis.fetch = async () => { throw Error('NETWORK_FORBIDDEN'); };
+const site = 'https://preview.example/';
+const source = 'https://tiki.vn/book-p123.html?spid=123';
+const issued = `https://go.isclix.com/deep_link/${permissions.publisherId}/${permissions.channels.tiki.campaignId}?url=${encodeURIComponent(source)}`;
+const tracked = source + '&af_siteid=' + permissions.publisherId;
+const html = '<html><head><script src="/app.js"></script></head><body><a href="/go/book">Mua</a></body></html>';
+function fixture({page = html, destination = tracked, wrapper = issued, status = 200, merchantHtml = '<html>Book</html>', assetType = 'text/javascript'} = {}) {
+ const calls = [];
+ return {calls, browserGate: async () => true, fetchImpl: async (url, options) => {
+  calls.push(String(url));
+  assert.equal(options.redirect, 'manual');
+  assert.equal(options.credentials, 'omit');
+  assert.ok(options.signal);
+  if (url === site) return new Response(page, {headers: {'content-type': 'text/html'}});
+  if (url === site + 'app.js') return new Response('const app = true;', {headers: {'content-type': assetType}});
+  if (url === site + 'go/book') return new Response(null, {status: 302, headers: {location: wrapper}});
+  if (url === wrapper) return new Response(null, {status: 302, headers: {location: destination}});
+  if (url === destination) return new Response(merchantHtml, {status, headers: {'content-type': 'text/html'}});
+  throw Error('UNEXPECTED_FIXTURE_URL');
+ }};
+}
+
+test('purchase follows /go, the owned wrapper and the merchant with tracking', async () => {
+ const f = fixture();
+ assert.equal(await purchaseGate(site, f), true);
+ assert.deepEqual(f.calls, [site, site + 'go/book', issued, tracked]);
+});
+
+test('a valid static /go cannot bypass a missing or failing browser purchase gate', async () => {
+ const page = html.replace('</body>', '<script>const button = document.createElement("button"); button.textContent = "Mua ngay"; button.onclick = () => {}; document.body.append(button);</script></body>');
+ for (const browserGate of [null, async () => false, async () => { throw Error('broken JS action'); }]) {
+  const f = fixture({page});
+  assert.equal(await purchaseGate(site, {...f, browserGate}), false);
+  assert.deepEqual(f.calls, [], 'HTML-only evidence never substitutes for browser evidence');
+ }
+ let checked;
+ const f = fixture();
+ assert.equal(await purchaseGate(site, {...f, browserGate: async url => { checked = url; return true; }}), true);
+ assert.equal(checked, site);
+});
+
+test('missing tracking, changed item, login, HTTP error and unknown ownership fail closed', async () => {
+ for (const change of [{destination: source}, {destination: tracked.replace('p123', 'p456')},
+  {destination: tracked.replace('spid=123', 'spid=456')}, {status: 403},
+  {merchantHtml: '<title>Đăng nhập</title>'},
+  {wrapper: issued.replace(permissions.publisherId, '999999')}]) {
+  assert.equal(await purchaseGate(site, fixture(change)), false);
+ }
+});
+
+test('empty shell, direct merchant link and native short link without ownership receipt fail', async () => {
+ for (const page of ['<html><body></body></html>', html.replace('/go/book', source),
+  html.replace('/go/book', 'https://s.shopee.vn/fixture'), html.replace('href=', 'data-href='),
+  '<html><body><!-- <a href="/go/book">Mua</a> --></body></html>',
+  '<html><body><template><a href="/go/book">Mua</a></template></body></html>']) {
+  const f = fixture({page});
+  assert.equal(await purchaseGate(site, f), false);
+  assert.deepEqual(f.calls, [site]);
+ }
+});
+
+test('smoke verifies HTML plus same-origin script and rejects HTML fallback for assets', async () => {
+ const f = fixture();
+ assert.equal(await smokeGate(site, f), true);
+ assert.deepEqual(f.calls, [site, site + 'app.js']);
+ assert.equal(await smokeGate(site, fixture({assetType: 'text/html'})), false);
+ assert.equal(await smokeGate(site, fixture({page: '<html><body>broken'})), false);
+});
+
+test('transport failure fails both gates without leaking exceptions', async () => {
+ const deps = {fetchImpl: async () => { throw Error('private transport details'); }, browserGate: async () => false};
+ assert.equal(await smokeGate(site, deps), false);
+ assert.equal(await purchaseGate(site, deps), false);
+});

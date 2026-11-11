@@ -213,8 +213,8 @@ test('workflow keeps hourly feeds and selects Danang by even-hour cron, with per
  assert.match(workflow,/node scripts\/danang-live-job.mjs --cached/);
  assert.doesNotMatch(workflow,/cp state\/cloud\/danang\/feed.json/);
  assert.match(workflow,/state\/out\/danang-live-feed.json/);
- // state/cloud must still be persisted between runs; the cache path may be a one-line value or the first entry of a multi-line list (now also price-history and snapshots).
- assert.match(workflow,/path: (?:\|\s*\n\s*)?state\/cloud\b/);
+ // The persisted cloud state may share a YAML block with other cache paths.
+ assert.match(workflow,/path: (?:state\/cloud(?:\/|\r?$)|\|\r?\n\s+state\/cloud\/?\r?$)/m);
  assert.match(workflow,/state\/V2-276.status.json/);
  const danangStep = workflow.indexOf('      - name: Da Nang V2-249');
  const harvestStep = workflow.indexOf('      - name: Harvest licensed photos');

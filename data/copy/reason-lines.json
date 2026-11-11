@@ -229,7 +229,7 @@
     {
       "id": "evidence-menu-updated-time",
       "category": "evidence_label",
-      "template": "Thực đơn cập nhật từ {quán} lúc {giờ}",
+      "template": "Thực đơn đã kiểm từ {quán} lúc {giờ}",
       "requiredFields": ["quán", "giờ"],
       "fields": ["quán", "giờ"],
       "description": "Thời điểm cập nhật bảng giá và thực đơn quán"

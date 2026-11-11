@@ -121,7 +121,10 @@ test('tự động: lịch sáu giờ gọi runner quét tests -> có bộ hợp
  assert.match(workflow, /cron: '17 \*\/6 \* \* \*'/);
  assert.match(workflow, /import \{testOffline\} from '\.\/scripts\/test-offline\.mjs'; process\.exitCode = await testOffline\(\);/);
  assert.match(runner, /pattern = 'tests\/\*\*\/\*\.test\.\*'/);
- assert.match(runner, /spawn\(process\.execPath, \['--test', '--test-concurrency=1', '--test-reporter=tap', pattern\]/);
+ // The runner now expands the glob and sends each isolated worker its files.
+ assert.match(runner, /glob\(pattern, \{cwd: root\}\)/);
+ assert.match(runner, /groups\[.*\]\.push\(file\)/);
+ assert.match(runner, /spawn\(process\.execPath, \['--test', '--test-concurrency=1', '--test-reporter=tap', \.\.\.files\]/);
  assert.ok((await readdir(new URL('.', import.meta.url))).includes('fable-d-contract.test.mjs'));
 });
 
