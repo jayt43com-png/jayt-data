@@ -1,0 +1,15 @@
+﻿<!doctype html>
+<html lang="vi">
+<head>
+ <meta charset="utf-8">
+ <meta name="viewport" content="width=device-width, initial-scale=1">
+ <meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'self'; style-src 'self'; connect-src 'self'; img-src 'self' https:; base-uri 'none'; form-action 'none'">
+ <title>Mỗi ngày chọn đáng tiền · Snapshot demo</title>
+ <link rel="stylesheet" href="snapshot-render-demo.css">
+ <script src="snapshot-render-demo.js" type="module"></script>
+ <script src="/reference/voucher-superhub-r24.js" defer></script>
+</head>
+<body>
+ <main><h1>Mỗi ngày chọn đáng tiền.</h1><p>Trang tham chiếu dữ liệu JayT</p><p id="status" role="status">Đang tải dữ liệu…</p><div id="shelves"></div></main>
+</body>
+</html>
