@@ -121,12 +121,32 @@ test('default recursive scan checks all three directories; bad/missing input fai
 
 test('existing fixtures pass; exceptions do not exempt another file or new paths', t => {
  assert.equal(run(['fixtures']).status, 0, run(['fixtures']).stderr);
+ const visitor = readFileSync(join(root, 'fixtures/visitor-48h.sample.mjs'), 'utf8');
+ assert.deepEqual(gate.moduleIssues(visitor), []);
+ // Mutation: each fixture array needs its own reason; no file-wide exemption.
+ for (const marker of visitor.matchAll(/^\s*\/\/ no-source-ok:.*$/gm)) {
+  assert.ok(gate.moduleIssues(visitor.replace(marker[0], '')).length > 0);
+ }
  const dir = temporary(t);
  const original = join(root, 'fixtures/at-datafeed-lazada.sample.json');
  const data = JSON.parse(readFileSync(original, 'utf8'));
  writeFileSync(join(dir, 'at-datafeed-lazada.sample.json'), JSON.stringify(data));
  assert.equal(run([join(dir, 'at-datafeed-lazada.sample.json')]).status, 1);
  assert.ok(gate.jsonIssues({...data, price_new: 1}).some(issue => issue.path === '$.price_new'));
+});
+
+test('visitor fixture: scoped synthetic arrays pass but missing exemptions and new arrays fail', () => {
+ const code = readFileSync(join(root, 'fixtures/visitor-48h.sample.mjs'), 'utf8');
+ assert.deepEqual(gate.moduleIssues(code), []);
+ const annotations = [...code.matchAll(/^.*\/\/ no-source-ok:.*\n/gm)].map(match => match[0]);
+ assert.ok(annotations.length > 0);
+ for (const annotation of annotations) {
+  assert.ok(gate.moduleIssues(code.replace(annotation, '')).length > gate.moduleIssues(code).length);
+ }
+ const extra = '\nexport const unmarked = [{price: 1}, {price: 2}, {price: 3}];';
+ const issues = gate.moduleIssues(code + extra);
+ assert.equal(issues.length, gate.moduleIssues(extra).length);
+ assert.ok(issues.length > gate.moduleIssues(code).length);
 });
 
 test('data contract retains all six requirements and explains snapshot v1 compatibility', () => {

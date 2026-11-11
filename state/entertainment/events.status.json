@@ -1,22 +1,20 @@
 {
  "item": "V2-260",
- "prepared_at": "2026-11-08T06:35:07.000Z",
- "publication": "HELD_MISSING_DATA",
+ "prepared_at": "2026-11-10T03:02:11.000Z",
+ "publication": "READY_OFFLINE",
  "fixtureOnly": false,
- "fresh": 0,
- "recurring": 0,
+ "fresh": 56,
+ "recurring": 56,
  "one_off": 0,
  "window": {
-  "from": "2026-11-08",
-  "through": "2026-11-21",
+  "from": "2026-11-10",
+  "through": "2026-11-23",
   "timezone": "Asia/Ho_Chi_Minh"
  },
- "missing_inputs": [
-  "preview-local-discovery.json"
- ],
+ "missing_inputs": [],
  "honestyGate": {
-  "status": "NO_DATA",
-  "checked": 0,
+  "status": "PASS",
+  "checked": 56,
   "scope": "VERIFIED_SOURCE_AND_CURRENT_WINDOW"
  },
  "affiliateGate": {
