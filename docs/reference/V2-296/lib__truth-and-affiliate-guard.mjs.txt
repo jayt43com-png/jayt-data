@@ -1,0 +1,258 @@
+﻿import permissions from '../config/campaign-permissions.json' with {type: 'json'};
+import {civil} from '../src/normalize.js';
+import {sourceTime, freshWindow} from './data-window.mjs';
+
+// Venue provenance is private evidence, never a customer-facing outbound link.
+export function guardVenueFact(fact, {now = Date.now()} = {}) {
+ const url = https(fact?.source_url), ttl = 7 * 86400000;
+ if (!url || typeof fact?.name !== 'string' || !fact.name.trim() || fact.currency !== 'VND' || typeof fact.unit !== 'string' || !fact.unit.trim() ||
+     !Number.isSafeInteger(fact.price) || fact.price <= 0) return {status: 'NEEDS_MANUAL', reason: 'PRICE_NAME_OR_SOURCE_MISSING'};
+ const from = sourceTime(fact.valid_from), until = sourceTime(fact.valid_until);
+ if (!Number.isFinite(from) || !Number.isFinite(until) || until <= from) return {status: 'NEEDS_MANUAL', reason: 'APPLICABILITY_UNKNOWN'};
+ if (!freshWindow(fact.observed_at, fact.expires_at, now, ttl) || until <= now) return {status: 'STALE', reason: 'SOURCE_OR_PRICE_EXPIRED'};
+ if (from > now) return {status: 'NEEDS_MANUAL', reason: 'PRICE_NOT_STARTED'};
+ return {status: 'PUBLISHED', reason: null};
+}
+
+const aliases = {tikivn: 'tiki', tiktok: 'tiktokshop', 'tiktok-shop': 'tiktokshop', 'tiktok shop': 'tiktokshop'};
+const own = (value, key) => Object.prototype.hasOwnProperty.call(value, key);
+const present = value => value !== null && value !== undefined;
+function https(value) {
+ try {
+  const url = new URL(value);
+  return url.protocol === 'https:' && !url.username && !url.password && !url.port && !url.hash ? url : null;
+ } catch { return null; }
+}
+function channelFor(record, config) {
+ const keys = ['platform', 'merchant'].filter(key => present(record[key]) && record[key] !== '')
+  .map(key => typeof record[key] === 'string' ? record[key].toLowerCase() : record[key])
+  .map(key => own(aliases, key) ? aliases[key] : key);
+ if (record.affiliateEvidence?.provider === 'LAZAFFILIATE') {
+  for (let i = 0; i < keys.length; i++) if (keys[i] === 'lazada') keys[i] = 'lazaffiliate';
+  if (!keys.length && record.domain === 'lazada.vn') keys.push('lazaffiliate');
+ }
+ if (keys.some(key => !own(config.channels, key))) return {reason: 'UNKNOWN_CHANNEL'};
+ if (new Set(keys).size > 1) return {reason: 'CHANNEL_DECLARATION_MISMATCH'};
+ const channel = keys.length ? config.channels[keys[0]] : Object.values(config.channels).find(c => c.domain === record.domain);
+ if (channel && present(record.domain) && record.domain !== channel.domain) return {channel, reason: 'CHANNEL_DOMAIN_MISMATCH'};
+ return {channel};
+}
+function affiliateReason(value, channel, record, config) {
+ const link = https(value);
+ if (!link) return 'INVALID_AFF_LINK';
+ if (record.affiliateEvidence?.provider === 'SHOPEE_AFFILIATE') {
+  const proof = record.affiliateEvidence;
+  // CSV receipt only; the publication hold still requires a real redirect check.
+  if (channel.domain !== 'shopee.vn' || proof.account !== channel.affiliateAccount || !channel.affiliateAccount ||
+      proof.issuedLink !== value || link.hostname !== 's.shopee.vn' || !/^\/[A-Za-z0-9]+$/.test(link.pathname) || link.search) return 'AFFILIATE_OWNERSHIP_UNVERIFIED';
+  return null;
+ }
+ if (channel.memberId) {
+  const proof = record.affiliateEvidence;
+  // A short URL cannot reveal its owner offline. Require the exact issued-link receipt.
+  if (link.hostname !== 's.lazada.vn' || !/^\/s\.[A-Za-z0-9]+$/.test(link.pathname) || link.search ||
+      proof?.memberId !== channel.memberId || proof?.issuedLink !== value || proof?.provider !== 'LAZAFFILIATE') return 'AFFILIATE_OWNERSHIP_UNVERIFIED';
+  return null;
+ }
+ if (link.hostname !== 'go.isclix.com') return 'UNWRAPPED_AFF_LINK';
+ const match = link.pathname.match(/^\/deep_link\/([0-9]+)(?:\/([0-9]+))?$/);
+ if (!match || match[1] !== config.publisherId) return 'AFFILIATE_OWNERSHIP_UNVERIFIED';
+ if (match[2] && match[2] !== channel.campaignId) return 'AFFILIATE_CAMPAIGN_MISMATCH';
+ if (link.searchParams.getAll('url').length !== 1 || [...link.searchParams.keys()].some(key => !['url', 'aff_sid', 'sub_id'].includes(key)) ||
+     ['aff_sid', 'sub_id'].some(key => link.searchParams.has(key) && !link.searchParams.get(key)?.trim())) return 'INVALID_AFF_LINK';
+ const destination = https(link.searchParams.get('url'));
+ if (!destination || ![channel.domain, 'www.' + channel.domain].includes(destination.hostname)) return 'AFFILIATE_DESTINATION_MISMATCH';
+ const source = https(record.product_url ?? record.source_url);
+ if (source && !source.pathname.startsWith('/api/') && [channel.domain, 'www.' + channel.domain].includes(source.hostname) && source.href !== destination.href) return 'AFFILIATE_DESTINATION_MISMATCH';
+ if (channel.domain === 'tiki.vn' && record.product_id && /^\d+$/.test(String(record.product_id))) {
+  if (destination.pathname.match(/-p([1-9]\d*)\.html$/)?.[1] !== String(record.product_id) ||
+      (record.spid && destination.searchParams.get('spid') !== String(record.spid))) return 'AFFILIATE_DESTINATION_MISMATCH';
+ }
+ return null;
+}
+
+const metrics = {
+ rating: 'rating', rating_avg: 'rating', ratingAverage: 'rating', rating_average: 'rating', stars: 'rating',
+ reviewCount: 'reviews', review_count: 'reviews', ratingCount: 'reviews', rating_count: 'reviews', review_count_total: 'reviews',
+ sold: 'sales', sold_count: 'sales', soldCount: 'sales', units_sold: 'sales', productSold: 'sales',
+ stock: 'stock', stock_count: 'stock', stockCount: 'stock', inventory: 'stock', has_inventory: 'inventory',
+ countdown: 'countdown', countdownSeconds: 'countdown', countdown_seconds: 'countdown', time_left: 'countdown'
+};
+// Evidence clocks must carry a timezone; the host's local timezone is not provenance.
+function evidenceTime(value) {
+ return typeof value === 'string' && /^\d{4}-\d{2}-\d{2}T\d{2}:\d{2}:\d{2}(?:\.\d+)?(?:Z|[+-]\d{2}:\d{2})$/.test(value) ? Date.parse(value) : NaN;
+}
+function expiryTime(value) {
+ if (typeof value !== 'string') return NaN;
+ // Feed civil dates have no timezone. Use the same conservative cutoff as windowFor().
+ const local = civil(value);
+ if (local !== null) return local - 14 * 3600000;
+ const date = value.match(/^(\d{4})-(\d{2})-(\d{2})T/);
+ return date && civil(date.slice(1).join('/')) !== null ? evidenceTime(value) : NaN;
+}
+function shopeeUnknownExpiry(record, key, channel, now) {
+ // The captured Shopee placeholder is not a customer expiry or a countdown.
+ if (!['end_time', 'provider_end_time'].includes(key) || record[key] !== '2038/01/18 00:00' ||
+     channel?.domain !== 'shopee.vn' || record.expiry_known !== false || record.expires_at !== null ||
+     present(record.expiresAt) || record.current_feed !== true || record.provider_status !== 1 ||
+     record.is_next_day_coupon !== false) return false;
+ const observed = evidenceTime(record.observed_at), source = https(record.source_endpoint);
+ return Number.isFinite(observed) && observed <= now && now - observed < 48 * 3600000 &&
+  source?.origin === 'https://api.accesstrade.vn' && source.pathname === '/v1/offers_informations/coupon' &&
+  source.searchParams.get('is_next_day_coupon') === 'false';
+}
+function validProof(proof, value, now, record, channel, goRoutes) {
+ const observed = evidenceTime(proof?.observed_at);
+ if (!proof || !channel || !Object.is(proof.value, value) || !Number.isFinite(observed) ||
+     observed > now || now - observed > 3 * 86400000) return false;
+ const source = https(proof.source_url);
+ if (!source) return false;
+ // Bind provenance to the product, never just to a feed endpoint or merchant.
+ const action = record.aff_link || record.affiliate_url || record.goPath;
+ const affiliate = https(goRoutes[action] || action);
+ const product = https(record.product_url) || https(record.source_url) || https(affiliate?.searchParams.get('url'));
+ if (!product || ![channel.domain, 'www.' + channel.domain].includes(product.hostname) || product.pathname === '/') return false;
+ if (source.href === product.href) return true;
+ const endpoint = channel.domain === 'tiktok.com' ? '/v1/tiktokshop_product_feeds' : '/v1/datafeeds';
+ if (channel.api !== 'AVAILABLE' || source.origin !== 'https://api.accesstrade.vn' || source.pathname !== endpoint ||
+     (source.searchParams.has('domain') && source.searchParams.get('domain') !== channel.domain)) return false;
+ return https(proof.product_url)?.href === product.href;
+}
+
+// Pure/offline gate. Structural validation never claims a live redirect or a commission.
+// source_url is private provenance, not a customer href; public secondary links belong
+// in publicLinks and must pass the same gate as the primary action.
+export function guardRecord(record, {now = Date.now(), config = permissions, goRoutes = {}, purpose} = {}) {
+ const reasons = [], details = [];
+ const add = (code, field) => { if (!reasons.includes(code)) reasons.push(code); if (field) details.push({code, field}); };
+ if (!record || typeof record !== 'object' || Array.isArray(record)) return {status: 'HELD', reasons: ['INVALID_RECORD'], details: []};
+ if (!Number.isFinite(now)) return {status: 'HELD', reasons: ['INVALID_GUARD_CLOCK'], details: []};
+ if (record.status === 'HELD' || record.state === 'HELD') add('UPSTREAM_HELD');
+ const {channel, reason: channelReason} = channelFor(record, config);
+ if (channelReason) add(channelReason);
+ if (!channel && !channelReason) add('UNKNOWN_CHANNEL');
+ else if (channel && (channel.campaign !== 'APPROVED' || channel.publication !== 'ALLOWED_WITH_GUARD')) add('CAMPAIGN_NOT_APPROVED');
+ else if (channel && channel.link !== 'ISSUED_LINK_REQUIRED') add('LINK_NOT_PERMITTED');
+ const candidates = ['aff_link', 'affiliate_url', 'goPath'].filter(key => present(record[key]) && record[key] !== '');
+ // Only source price observations opt out; the context alone cannot exempt an offer.
+ const privatePrice = purpose === 'price-observation' && channel?.domain === 'tiki.vn' &&
+  /^[1-9]\d{0,19}$/.test(record.product_id) && /^[1-9]\d{0,19}$/.test(record.spid) &&
+  Number.isSafeInteger(record.price_vnd) && record.price_vnd > 0 &&
+  Number.isSafeInteger(record.listing_price_vnd) && record.listing_price_vnd >= record.price_vnd &&
+  !Object.keys(record.publicLinks || {}).length;
+ if (!candidates.length && !privatePrice) add('MISSING_AFF_LINK');
+ const checkLink = (value, field) => {
+  let link = value;
+  if (typeof link === 'string' && link.startsWith('/go/')) {
+   if (!/^\/go\/[A-Za-z0-9_-]+\/?$/.test(link) || !own(goRoutes, link)) { add('UNVERIFIED_GO_PATH', field); return; }
+   link = goRoutes[link];
+  }
+  if (channel) { const reason = affiliateReason(link, channel, record, config); if (reason) add(reason, field); }
+ };
+ for (const key of candidates) checkLink(record[key], key);
+ for (const [key, value] of Object.entries(record.publicLinks || {})) checkLink(value, 'publicLinks.' + key);
+ const inspect = (object, prefix = '') => {
+  for (const [field, kind] of Object.entries(metrics)) {
+   const value = object[field];
+   if (!present(value)) continue; // Missing evidence stays null, including stock.
+   const path = prefix + field, proof = record.fieldEvidence?.[path];
+   if (!validProof(proof, value, now, record, channel, goRoutes)) { add('UNSOURCED_' + kind.toUpperCase(), path); continue; }
+   if (kind === 'rating' && (typeof value !== 'number' || value <= 0 || value > 5)) add('INVALID_RATING', path);
+   else if (kind === 'inventory' && typeof value !== 'boolean') add('INVALID_STOCK', path);
+   else if (!['rating', 'inventory', 'countdown'].includes(kind) && (!Number.isSafeInteger(value) || value < 0)) add('INVALID_' + kind.toUpperCase(), path);
+   if (kind === 'countdown') {
+    const expiry = evidenceTime(proof.expires_at);
+    if (!Number.isFinite(expiry) || expiry <= now || expiry - now >= 48 * 3600000 || proof.exact !== true ||
+        !Number.isSafeInteger(value) || Math.abs(value - Math.floor((expiry - now) / 1000)) > 1) add('UNSOURCED_COUNTDOWN', path);
+   }
+  }
+ };
+ inspect(record);
+ if (record.marketplaceEvidence && typeof record.marketplaceEvidence === 'object') inspect(record.marketplaceEvidence, 'marketplaceEvidence.');
+ const listing = record.listingPrice ?? record.listing_price_vnd ?? record.original_price;
+ const sale = record.salePrice ?? record.price_vnd ?? record.sales_price;
+ const discount = record.discount_rate ?? record.discountRate ?? record.discount_percentage;
+ if (present(listing) && present(sale) && Number(listing) <= Number(sale) &&
+     (Number(discount) > 0 || record.source_price_lower === true || record.isDiscounted === true)) add('FAKE_DISCOUNT_STRIPPED');
+ for (const key of ['expires_at', 'expiresAt', 'end_time', 'provider_end_time']) {
+  if (!present(record[key])) continue;
+  const expiry = expiryTime(record[key]);
+  if (!Number.isFinite(expiry)) add('SUSPICIOUS_EXPIRY', key);
+  else if (expiry <= now) add('EXPIRED', key);
+  else if (!shopeeUnknownExpiry(record, key, channel, now) &&
+      Number(record[key].slice(0, 4)) >= new Date(now).getUTCFullYear() + 5) add('SUSPICIOUS_EXPIRY', key);
+ }
+ return {status: reasons.length ? 'HELD' : 'AVAILABLE', reasons, details};
+}
+
+// Return record-level failures. Callers may filter them or retain a valid snapshot.
+export function guardFeed(records, options = {}) {
+ const held = [];
+ for (const [index, record] of records.entries()) {
+  const result = guardRecord(record, options);
+  if (result.status === 'HELD') held.push({index, id: record?.id ?? record?.product_id ?? record?.spid ?? index, ...result});
+ }
+ return {status: held.length ? 'HELD' : 'AVAILABLE', checked: records.length, held};
+}
+
+// These names are observed by scripts/source-audit.mjs. Do not count arbitrary
+// utm campaigns, a wrapper's publisher ID, or an intermediate hop as proof.
+export function affiliateTracking(value, config = permissions) {
+ const url = https(value), parameters = {};
+ if (!url) return {found: false, parameters};
+ for (const key of ['af_siteid', 'uls_trackid', 'utm_source', 'utm_medium']) {
+  if (url.searchParams.getAll(key).length > 1) return {found: false, parameters: {}};
+  if (url.searchParams.has(key)) parameters[key] = url.searchParams.get(key);
+ }
+ return {parameters, found: parameters.af_siteid === config.publisherId || Boolean(parameters.uls_trackid?.trim()) ||
+  (/^an_\S+/.test(parameters.utm_source ?? '') && /^affiliates?$/i.test(parameters.utm_medium ?? ''))};
+}
+
+export function affiliateHopAllowed(value, channel, config = permissions) {
+ const url = https(value), domain = config.channels[channel]?.domain;
+ const hosts = ['go.isclix.com', 'click.accesstrade.vn', domain, 'www.' + domain,
+  ...(channel === 'shopee' ? ['s.shopee.vn'] : channel === 'lazada' ? ['s.lazada.vn'] : [])];
+ return Boolean(url && hosts.includes(url.hostname) && !/\/(login|signin|checkout|cart|oauth)(?:\/|$)/i.test(url.pathname));
+}
+
+export function redirectResultPass(result, channel, config = permissions) {
+ const source = https(result?.source_url), final = https(result?.final_url);
+ if (!source || !final || ![config.channels[channel]?.domain, 'www.' + config.channels[channel]?.domain].includes(final.hostname) ||
+     ![config.channels[channel]?.domain, 'www.' + config.channels[channel]?.domain].includes(source.hostname) ||
+     source.pathname !== final.pathname || result?.status !== 'PASS' || !(result.http_status >= 200 && result.http_status < 300) ||
+     !affiliateTracking(final.href, config).found || result.page_check === 'BLOCKED_OR_LOGIN' || result.page_check === 'UNCONFIRMED_CONTENT_TYPE' ||
+     !affiliateHopAllowed(final.href, channel, config)) return false;
+ for (const key of new Set(source.searchParams.keys())) if (!/^utm_/i.test(key) &&
+  JSON.stringify(final.searchParams.getAll(key)) !== JSON.stringify(source.searchParams.getAll(key))) return false;
+ const start = https(result.start_url);
+ if (!start) return false;
+ for (const key of ['aff_sid', 'sub_id']) if (start.searchParams.has(key) &&
+  JSON.stringify(start.searchParams.getAll(key)) !== JSON.stringify(final.searchParams.getAll(key))) return false;
+ const steps = result.steps;
+ if (!Array.isArray(steps) || !steps.length || steps.length > 8 ||
+     steps.some(step => !step || typeof step !== 'object' || Array.isArray(step) || !affiliateHopAllowed(step.url, channel, config)) ||
+     steps[0].url !== result.start_url ||
+     steps.at(-1).url !== result.final_url || steps.at(-1).status !== result.http_status || steps.at(-1).location != null) return false;
+ for (let i = 0; i < steps.length - 1; i++) {
+  if (![301, 302, 303, 307, 308].includes(steps[i].status) || steps[i].location !== steps[i + 1].url) return false;
+ }
+ return guardRecord({platform: channel, product_url: result.source_url, aff_link: result.start_url,
+  affiliateEvidence: result.affiliateEvidence}, {config}).status === 'AVAILABLE';
+}
+
+// Advisory only: the existing publication decision is deliberately unchanged.
+export function redirectEvidenceWarnings(reports = [], {now = Date.now(), config = permissions} = {}) {
+ const channels = ['shopee', 'tiktokshop', 'tiki', 'cellphones', 'lazada'];
+ const statuses = channels.map(channel => {
+  const recent = reports.filter(report => {
+   const at = evidenceTime(report?.checked_at);
+   return report?.schema === 'jayt-redirect-evidence-v1' && report.channel === channel && report.mode === 'HOST' &&
+    report.fixtureOnly === false && Number.isFinite(at) && at <= now && now - at <= 7 * 86400000 &&
+    Array.isArray(report.results) && report.results.length > 0 && report.results.length <= 3 &&
+    report.results.every(result => redirectResultPass(result, channel, config));
+  }).sort((a, b) => Date.parse(b.checked_at) - Date.parse(a.checked_at));
+  return {channel, warning: !recent.length, reason: recent.length ? null : 'NO_PASSING_REDIRECT_EVIDENCE_WITHIN_7_DAYS',
+   checked_at: recent[0]?.checked_at ?? null};
+ });
+ return {status: statuses.some(row => row.warning) ? 'WARNING' : 'PASS', blocksPublication: false, channels: statuses};
+}
