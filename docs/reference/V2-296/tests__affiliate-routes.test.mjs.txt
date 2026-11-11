@@ -1,0 +1,508 @@
+﻿import test from 'node:test';
+import assert from 'node:assert/strict';
+import {snapshotSample, now} from '../fixtures/site-snapshot.sample.mjs';
+import {resolverSample, now as resolverNow} from '../fixtures/link-resolver.sample.mjs';
+import {buildSnapshot} from '../scripts/build-snapshot.mjs';
+import {refreshAffiliateRoutes} from '../scripts/affiliate-route-refresh.mjs';
+import {applyAffiliateRoutes, affiliateRedirect, selectAffiliateRoutes} from '../lib/deeplink-factory.mjs';
+import {validateSnapshot} from '../lib/site-snapshot.mjs';
+import {guardRecord} from '../lib/truth-and-affiliate-guard.mjs';
+import schema from '../config/site-snapshot-v1.schema.json' with {type: 'json'};
+import {snapshotFetch} from '../src/snapshot.js';
+import {buildDashboardData} from '../scripts/build-dashboard.mjs';
+import {traceAffiliate} from '../scripts/redirect-evidence.mjs';
+import {publicationGate, runLive} from '../scripts/cloud-feed-jobs.mjs';
+import {mkdtemp, readFile, writeFile, rm} from 'node:fs/promises';
+import {join} from 'node:path';
+import {D1Sim} from '../test/d1-sim.mjs';
+import {SNAPSHOT_TABLE, SNAPSHOT_READ, SNAPSHOT_WRITE} from '../lib/snapshot-store.mjs';
+
+async function sample() {
+ const input = await snapshotSample();
+ const second = JSON.parse(JSON.stringify(input.links.find(link => link.platform === 'shopee')).replaceAll('900001', '900002'));
+ second.goPath += '-second'; input.links.push(second);
+ const coupon = JSON.parse(JSON.stringify(input.feeds.coupons.records.find(row => row.platform === 'shopee')).replaceAll('900001', '900002'));
+ coupon.id += '-second'; coupon.code += '2'; input.feeds.coupons.records.push(coupon);
+ let id = 0;
+ for (const link of input.links.filter(link => link.platform === 'shopee')) {
+  const direct = 'https://s.shopee.vn/TESTONLY' + ++id;
+  const proof = {provider: 'SHOPEE_AFFILIATE', account: 'tritran7', issuedLink: direct};
+  link.affiliateRoutes = [{...structuredClone(link), priority: 1, provider: 'ACCESSTRADE'},
+   {...structuredClone(link), priority: 2, provider: 'SHOPEE_AFFILIATE', aff_link: direct, affiliateEvidence: proof}];
+ }
+ return input;
+}
+const options = {now, fixtureOnly: true};
+
+for (const failure of [500, 403, 'changed-url']) test(`legacy records join issued receipts and switch the whole marketplace on ${failure}`, async () => {
+ const input = await sample(), issuedLinks = [], starts = new Map();
+ for (const entry of input.links) {
+  starts.set(entry.aff_link, entry.destination_url);
+  if (!entry.affiliateRoutes) continue;
+  const direct = entry.affiliateRoutes[1];
+  issuedLinks.push({platform: entry.platform, product_url: entry.destination_url, aff_link: direct.aff_link,
+   affiliateEvidence: direct.affiliateEvidence, fixtureOnly: true});
+  starts.set(direct.aff_link, entry.destination_url);
+  delete entry.affiliateRoutes;
+ }
+ const first = input.links.find(entry => entry.platform === 'shopee').aff_link;
+ const http = {async get(url) {
+  if (url === first) return failure === 'changed-url' ? {status: 302, headers: {location: starts.get(url)}} : {status: failure};
+  return starts.has(url) ? {status: 302, headers: {location: starts.get(url) + '?af_siteid=7056405346456083290'}} : {status: 200};
+ }};
+ const refreshed = await refreshAffiliateRoutes(input.links, {...options, http, issuedLinks});
+ assert.ok(refreshed.links.filter(entry => entry.platform === 'shopee').every(entry => entry.selectedPriority === 2));
+ const applied = applyAffiliateRoutes({...input, links: refreshed.links}, options);
+ assert.equal(validateSnapshot(buildSnapshot(applied, {now, allowFixtures: true}), schema,
+  {now, links: applied.links, allowFixtures: true}).status, 'PASS');
+ for (const row of applied.feeds.coupons.records) assert.equal(guardRecord(row, {now}).status, 'AVAILABLE');
+});
+
+test('a missing receipt never holds another healthy primary and every legacy link is checked', async () => {
+ const input = await sample(), entries = input.links.filter(entry => entry.platform === 'shopee');
+ const broken = entries[0]; broken.affiliateRoutes[0].status = 'held';
+ const healthy = entries[1]; assert.ok(healthy); delete healthy.affiliateRoutes;
+ const selected = selectAffiliateRoutes(input.links, options);
+ const retained = selected.links.find(entry => entry.goPath === healthy.goPath);
+ assert.equal(retained.aff_link, healthy.aff_link);
+ assert.equal(retained.status, 'verified');
+ assert.equal(retained.routeReason, 'MISSING_VERIFIED_FALLBACK');
+ const checked = new Set();
+ const refreshed = await refreshAffiliateRoutes([healthy], {...options, http: {async get(url) {
+  checked.add(url); return {status: 500};
+ }}});
+ assert.ok(checked.has(healthy.aff_link));
+ assert.equal(refreshed.links[0].routeReason, 'NO_VERIFIED_ROUTE');
+ assert.equal(refreshed.channels[0].held, 1);
+});
+
+test('a receipt for another product, fixture, or owner cannot become a live fallback', async () => {
+ const input = await sample(), entry = input.links.find(entry => entry.affiliateRoutes);
+ const direct = entry.affiliateRoutes[1]; delete entry.affiliateRoutes;
+ for (const receipt of [
+  {...direct, product_url: entry.destination_url + '/wrong'},
+  {...direct, product_url: entry.destination_url, fixtureOnly: true},
+  {...direct, fixtureOnly: false, product_url: entry.destination_url,
+   affiliateEvidence: {...direct.affiliateEvidence, account: 'wrong'}}
+ ]) {
+  const result = await refreshAffiliateRoutes([entry], {now, issuedLinks: [receipt], http: {get: async () => ({status: 500})}});
+  assert.equal(result.links[0].selectedPriority, null);
+ }
+});
+
+for (const failure of [500, 403, 'changed-url']) test(`all Shopee links fail over on ${failure}; shelves and other channels survive`, async () => {
+ const input = await sample();
+ const byStart = new Map(input.links.flatMap(entry => (entry.affiliateRoutes ?? []).map(route => [route.aff_link, route])));
+ const http = {async get(url) {
+  const route = byStart.get(url);
+  if (route?.priority === 1) {
+   // One failure is enough to switch the marketplace, including healthy primaries.
+   if (url === [...byStart.keys()][0]) return failure === 'changed-url' ? {status: 302, headers: {location: route.destination_url}} : {status: failure};
+  }
+  if (route) return {status: 302, headers: {location: route.destination_url + '?af_siteid=7056405346456083290&aff_sid=TESTONLY&sub_id=TESTONLY'}};
+  return {status: 200};
+ }};
+ const refreshed = await refreshAffiliateRoutes(input.links, {...options, http});
+ const switched = refreshed.links.filter(link => link.platform === 'shopee');
+ assert.ok(switched.length);
+ assert.ok(switched.every(link => link.selectedPriority === 2 && link.aff_link.startsWith('https://s.shopee.vn/')));
+ const applied = applyAffiliateRoutes({...input, links: refreshed.links}, options);
+ const snapshot = buildSnapshot(applied, {now, allowFixtures: true});
+ assert.equal(validateSnapshot(snapshot, schema, {now, links: applied.links, allowFixtures: true}).status, 'PASS');
+ const vouchers = snapshot.shelves.find(s => s.id === 'vouchers-shopee');
+ assert.equal(vouchers.status, 'READY');
+ assert.ok(vouchers.items.every(item => item.status === 'AVAILABLE' && item.affiliateRoutes.some(route => route.priority === 2 && route.selected)));
+ assert.ok(snapshot.shelves.find(s => s.id === 'vouchers-tiki').items.length);
+ for (const row of applied.feeds.coupons.records) assert.equal(guardRecord(row, {now}).status, 'AVAILABLE');
+ assert.deepEqual(refreshed.channels[0], {channel: 'shopee', primaryFailed: true, primary: 0, fallback: switched.length, held: 0});
+ assert.deepEqual(applyAffiliateRoutes(applied, options), applied);
+});
+
+test('unsafe, stale, fixture and wrong-owner fallbacks cannot publish', async () => {
+ for (const mutation of [route => {route.affiliateEvidence.account = 'wrong';},
+  route => {route.redirect_report.checked_at = '2020-01-01T00:00:00Z';},
+  route => {route.aff_link = 'https://shopee.vn/unwrapped';}]) {
+  const input = await sample(), entry = input.links.find(link => link.affiliateRoutes);
+  entry.affiliateRoutes[0].status = 'held';
+  mutation(entry.affiliateRoutes[1]);
+  const result = selectAffiliateRoutes(input.links, options).links.find(link => link.goPath === entry.goPath);
+  assert.equal(result.selectedPriority, null);
+ }
+ const input = await sample();
+ assert.ok(selectAffiliateRoutes(input.links, {now}).links.filter(link => link.affiliateRoutes).every(link => link.selectedPriority === null));
+});
+
+test('product routes cannot send a customer to another product on the same marketplace', async () => {
+ for (const priority of [1, 2]) {
+  const input = await sample(), entry = input.links.find(link => link.affiliateRoutes);
+  for (const route of entry.affiliateRoutes) if (route.priority !== priority) route.status = 'held';
+  const route = entry.affiliateRoutes.find(route => route.priority === priority);
+  const wrong = entry.destination_url + '-another-product';
+  // Even a complete, passing capture for another product is not this product's route.
+  Object.assign(route, JSON.parse(JSON.stringify(route).replaceAll(encodeURIComponent(entry.destination_url),
+   encodeURIComponent(wrong)).replaceAll(entry.destination_url, wrong)));
+  assert.equal(selectAffiliateRoutes([entry], options).links[0].selectedPriority, null);
+ }
+});
+
+test('an explicitly revoked route cannot recover merely because its HTTP response passes', async () => {
+ const input = await sample(), entry = input.links.find(link => link.affiliateRoutes);
+ const http = {async get(url) {
+  const route = entry.affiliateRoutes.find(route => route.aff_link === url);
+  return route ? {status: 302, headers: {location: route.destination_url + '?af_siteid=7056405346456083290'}} : {status: 200};
+ }};
+ entry.affiliateRoutes[0].publication = 'HELD_CAMPAIGN_REVOKED';
+ let refreshed = await refreshAffiliateRoutes([entry], {...options, http});
+ assert.equal(refreshed.links[0].selectedPriority, 2);
+ entry.affiliateRoutes[1].publication = 'HELD_CAMPAIGN_REVOKED';
+ refreshed = await refreshAffiliateRoutes([entry], {...options, http});
+ assert.equal(refreshed.links[0].selectedPriority, null);
+});
+
+for (const priority of [1, 2]) for (const source of ['entry', 'issued'])
+ test(`revoked priority ${priority} from ${source} survives stale receipts and repeated refreshes`, async () => {
+  const input = await sample(), entry = input.links.find(link => link.affiliateRoutes);
+  const revoked = entry.affiliateRoutes.find(route => route.priority === priority);
+  const stale = structuredClone(revoked);
+  const issuedLinks = [stale];
+  if (source === 'entry') revoked.publication = 'HELD_CAMPAIGN_REVOKED';
+  else issuedLinks.push({...structuredClone(revoked), publication: 'HELD_CAMPAIGN_REVOKED'});
+  const requests = [];
+  const http = {async get(url) {
+   requests.push(url);
+   return url === entry.destination_url + '?af_siteid=7056405346456083290' ? {status: 200} :
+    {status: 302, headers: {location: entry.destination_url + '?af_siteid=7056405346456083290'}};
+  }};
+  let links = [entry];
+  for (let refresh = 0; refresh < 2; refresh++) {
+   const applied = applyAffiliateRoutes({...input, links, issuedLinks}, options);
+   assert.notEqual(applied.links[0].selectedPriority, priority);
+   const result = await refreshAffiliateRoutes(links, {...options, http, issuedLinks});
+   const selected = result.links[0];
+   assert.equal(selected.selectedPriority, priority === 1 ? 2 : 1);
+   assert.notEqual(selected.aff_link, stale.aff_link);
+   assert.ok(selected.affiliateRoutes.some(route => route.aff_link === stale.aff_link &&
+    route.publication === 'HELD_CAMPAIGN_REVOKED'));
+   assert.ok(!requests.includes(stale.aff_link));
+   links = result.links;
+  }
+ });
+
+for (const priority of [1, 2]) test(`a revoked issued receipt frees priority ${priority} for its verified replacement`, async () => {
+ const input = await sample(), entry = input.links.find(link => link.affiliateRoutes);
+ const stale = structuredClone(entry.affiliateRoutes.find(route => route.priority === priority));
+ entry.affiliateRoutes = priority === 1 ? [structuredClone(stale)] : entry.affiliateRoutes.map(route => ({...route, status: 'held'}));
+ const replacement = {...structuredClone(stale), aff_link: stale.aff_link + (priority === 1 ? '&sub_id=TESTONLY-reissued' : 'REISSUED')};
+ if (replacement.affiliateEvidence) replacement.affiliateEvidence.issuedLink = replacement.aff_link;
+ const issuedLinks = [stale, {...structuredClone(stale), publication: 'HELD_CAMPAIGN_REVOKED'}, replacement];
+ const requests = [];
+ const http = {async get(url) {
+  requests.push(url);
+  return url === replacement.aff_link ? {status: 302, headers: {location: entry.destination_url + '?af_siteid=7056405346456083290&sub_id=TESTONLY-reissued'}} : {status: 200};
+ }};
+ let links = input.links;
+ for (let refresh = 0; refresh < 2; refresh++) {
+  const applied = applyAffiliateRoutes({...input, links, issuedLinks}, options);
+  assert.ok(applied.links.find(link => link.goPath === entry.goPath).affiliateRoutes.some(route => route.aff_link === replacement.aff_link));
+  const refreshed = await refreshAffiliateRoutes([links.find(link => link.goPath === entry.goPath)], {...options, http, issuedLinks});
+  const selected = refreshed.links[0];
+  assert.equal(selected.selectedPriority, priority);
+  assert.equal(selected.aff_link, replacement.aff_link);
+  assert.ok(selected.affiliateRoutes.some(route => route.aff_link === stale.aff_link && route.publication === 'HELD_CAMPAIGN_REVOKED'));
+  assert.ok(!requests.includes(stale.aff_link));
+  links = links.map(link => link.goPath === entry.goPath ? selected : link);
+  const routed = applyAffiliateRoutes({...input, links, issuedLinks}, options);
+  const snapshot = buildSnapshot(routed, {now, allowFixtures: true});
+  assert.equal(snapshot.shelves.find(shelf => shelf.id === 'vouchers-shopee').status, 'READY');
+  assert.ok(snapshot.shelves.find(shelf => shelf.id === 'vouchers-shopee').items.some(item => item.goPath === entry.goPath &&
+   item.affiliateRoutes.filter(route => route.priority === priority).length === 1 && item.affiliateRoutes.some(route => route.priority === priority && route.selected)));
+  assert.equal(validateSnapshot(snapshot, schema, {now, links: routed.links, allowFixtures: true}).status, 'PASS');
+  for (const row of routed.feeds.coupons.records) assert.equal(guardRecord(row, {now}).status, 'AVAILABLE');
+ }
+});
+
+const agents = [
+ ['Mozilla/5.0 (iPhone; CPU iPhone OS 17_6 like Mac OS X) AppleWebKit/605.1.15 Mobile/15E148 Zalo/24.10.01', true],
+ ['Mozilla/5.0 (Linux; Android 14; SM-S918B) AppleWebKit/537.36 Chrome/130.0.0.0 Mobile Safari/537.36 Zalo/24.10.02', true],
+ ['Mozilla/5.0 (iPhone; CPU iPhone OS 18_0 like Mac OS X) Mobile/15E148 [FBAN/FBIOS;FBAV/485.0.0.55.102]', true],
+ ['Mozilla/5.0 (Linux; Android 14; Pixel 8) Mobile Safari/537.36 [FB_IAB/FB4A;FBAV/487.0.0.55.106;]', true],
+ ['Mozilla/5.0 (iPhone; CPU iPhone OS 17_6 like Mac OS X) Mobile/15E148 [FBAN/MessengerForiOS;FBAV/482.0.0.47.109]', true],
+ ['Mozilla/5.0 (Linux; Android 14; SM-A546B) Chrome/130.0.0.0 [FBAN/Orca-Android;FBAV/482.0.0.47.109]', true],
+ ['Mozilla/5.0 (iPhone; CPU iPhone OS 18_0 like Mac OS X) AppleWebKit/605.1.15 Telegram/11.2', true],
+ ['Mozilla/5.0 (Linux; Android 14; Pixel 8) AppleWebKit/537.36 Chrome/130.0.0.0 Mobile Safari/537.36', false],
+ ['Mozilla/5.0 (iPhone; CPU iPhone OS 18_0 like Mac OS X) AppleWebKit/605.1.15 Version/18.0 Mobile/15E148 Safari/604.1', false],
+ ['Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 Chrome/130.0.0.0 Safari/537.36', false]
+];
+test('10 representative User-Agents require evidence before changing the issued link', () => {
+ const link = 'https://go.isclix.com/deep_link/7056405346456083290?url=' + encodeURIComponent('https://shopee.vn/TESTONLY?aff_sid=a%2Fb&sub_id=x%2By&sub_id=z');
+ for (const [ua, embedded] of agents) {
+  const result = affiliateRedirect(link, ua);
+  assert.equal(result.method, 'HTTPS_REDIRECT');
+  assert.equal(result.status, 302);
+  assert.equal(result.headers.Location, link);
+  assert.equal(result.headers['Cache-Control'], 'no-store');
+ }
+ assert.throws(() => affiliateRedirect('javascript:alert(1)'), /INVALID/);
+});
+
+test('campaign fallback stays on the same marketplace and primary recovers on a fresh check', async () => {
+ const input = await sample();
+ for (const entry of input.links.filter(link => link.affiliateRoutes)) {
+  const campaign = 'https://shopee.vn/TESTONLY-campaign';
+  const primary = entry.affiliateRoutes[0];
+  entry.affiliateRoutes.push({...structuredClone(primary), priority: 3, provider: 'ACCESSTRADE', destination_url: campaign,
+   aff_link: primary.aff_link.replace(encodeURIComponent(entry.destination_url), encodeURIComponent(campaign))});
+ }
+ const all = input.links.flatMap(entry => entry.affiliateRoutes ?? []);
+ const http = {async get(url) {
+  const route = all.find(route => route.aff_link === url);
+  if (route && route.priority !== 3) return {status: 500};
+  return route ? {status: 302, headers: {location: route.destination_url + '?af_siteid=7056405346456083290'}} : {status: 200};
+ }};
+ const refreshed = await refreshAffiliateRoutes(input.links, {...options, http});
+ assert.ok(refreshed.links.filter(entry => entry.platform === 'shopee').every(entry => entry.selectedPriority === 3));
+ const snapshot = buildSnapshot({...input, links: refreshed.links}, {now, allowFixtures: true});
+ assert.ok(snapshot.shelves.find(s => s.id === 'vouchers-shopee').items.every(item => item.goPath && item.affiliateRoutes[2].selected));
+ assert.equal(validateSnapshot(snapshot, schema, {now, links: refreshed.links, allowFixtures: true}).status, 'PASS');
+ const recovered = await refreshAffiliateRoutes(refreshed.links, {...options, http: {async get(url) {
+  const route = all.find(route => route.aff_link === url);
+  return route ? {status: 302, headers: {location: route.destination_url + '?af_siteid=7056405346456083290'}} : {status: 200};
+ }}});
+ assert.ok(recovered.links.filter(entry => entry.platform === 'shopee').every(entry => entry.selectedPriority === 1));
+ const data = buildDashboardData({snapshot});
+ assert.ok(data.runs.jobs.some(job => /dự phòng/.test(job.job) && job.status === 'READY'));
+});
+
+test('actual snapshot go response handles all 10 agents without stripping attribution', async () => {
+ const input = await snapshotSample();
+ const data = buildSnapshot(input, {now, allowFixtures: true});
+ // Simulated HOST metadata exists only in memory, never as publication evidence.
+ data.fixtureOnly = false;
+ const routes = structuredClone(input.links).map(link => ({...link, fixtureOnly: false,
+  redirect_report: {...link.redirect_report, fixtureOnly: false, mode: 'HOST'}}));
+ const path = data.shelves.flatMap(s => s.items).find(item => item.goPath).goPath;
+ const route = routes.find(route => route.goPath === path);
+ for (const [userAgent, embedded] of agents) {
+  const response = await snapshotFetch(new Request('https://jayt.local' + path, {headers: {'user-agent': userAgent}}), {data, routes, now});
+  assert.equal(response.status, 302);
+  const location = response.headers.get('Location');
+  if (embedded && /Android/i.test(userAgent)) {
+   assert.ok(location.startsWith('intent://' + route.aff_link.slice('https://'.length) + '#Intent;'));
+   assert.ok(location.includes('S.browser_fallback_url=' + encodeURIComponent(route.aff_link) + ';end'));
+  } else assert.equal(location, route.aff_link);
+ }
+});
+
+test('off-shelf resolver coupon redirects preserve attribution for all 10 agents', async () => {
+ // HOST-shaped metadata is simulated in memory only, never publication evidence.
+ const resolver = JSON.parse(JSON.stringify(resolverSample().bundle), (key, value) =>
+  key === 'fixtureOnly' ? false : key === 'mode' && value === 'FIXTURE' ? 'HOST' : value);
+ const coupon = resolver.coupons.find(row => row.platform === 'shopee');
+ const entry = resolver.links.find(link => link.aff_link === coupon.aff_link);
+ const attribution = '&aff_sid=a%2Fb&sub_id=x%2By&sub_id=z';
+ coupon.aff_link += attribution;
+ entry.aff_link = coupon.aff_link;
+ const result = entry.redirect_report.results[0];
+ result.start_url = entry.aff_link; result.final_url += attribution;
+ result.steps = [{url: entry.aff_link, status: 302, location: result.final_url},
+  {url: result.final_url, status: 200, location: null}];
+ const data = buildSnapshot({}, {now: resolverNow});
+ assert.equal(data.shelves.flatMap(shelf => shelf.items).length, 0);
+ const request = userAgent => new Request('https://jayt.local' + entry.goPath, {headers: {'user-agent': userAgent}});
+ for (const [userAgent, embedded] of agents) {
+  const response = await snapshotFetch(request(userAgent), {data, routes: [], resolver, now: resolverNow});
+  assert.equal(response.status, 302, userAgent);
+  assert.equal(response.headers.get('Cache-Control'), 'no-store');
+  assert.equal(response.headers.get('Referrer-Policy'), 'no-referrer');
+  let target = response.headers.get('Location');
+  if (embedded && /Android/i.test(userAgent)) {
+   assert.ok(target.startsWith('intent://' + entry.aff_link.slice('https://'.length) + '#Intent;'), userAgent);
+   assert.ok(target.endsWith('S.browser_fallback_url=' + encodeURIComponent(entry.aff_link) + ';end'));
+   target = target.split('#Intent;')[0].replace(/^intent:/, 'https:');
+  }
+  assert.equal(target, entry.aff_link, userAgent);
+  for (const key of ['aff_sid', 'sub_id'])
+   assert.deepEqual(new URL(target).searchParams.getAll(key), new URL(entry.aff_link).searchParams.getAll(key));
+ }
+ const android = agents[1][0];
+ assert.equal((await snapshotFetch(request(android), {data, routes: [], resolver, now: resolverNow + 3600000})).status, 410);
+ result.final_url = result.final_url.replace('&sub_id=z', '');
+ assert.equal((await snapshotFetch(request(android), {data, routes: [], resolver, now: resolverNow})).status, 410);
+});
+
+test('all 10 agents restart at the issued affiliate URL and trace this click with duplicate attribution intact', async () => {
+ const input = await snapshotSample(), entry = input.links.find(link => link.platform === 'shopee');
+ entry.aff_link += '&aff_sid=a%2Fb&sub_id=x%2By&sub_id=z';
+ const final = entry.destination_url + '?af_siteid=7056405346456083290&aff_sid=a%2Fb&sub_id=x%2By&sub_id=z';
+ const result = await traceAffiliate({platform: entry.platform, product_url: entry.destination_url, aff_link: entry.aff_link},
+  {http: {get: async url => url === entry.aff_link ? {status: 302, headers: {location: final}} : {status: 200}}});
+ assert.equal(result.status, 'PASS');
+ entry.redirect_report = {...entry.redirect_report, results: [result]};
+ for (const [ua, embedded] of agents) {
+  const response = affiliateRedirect(entry.aff_link, ua, {...options, entry});
+  let target = response.headers.Location;
+  if (embedded && /Android/i.test(ua)) {
+   assert.equal(response.method, 'ANDROID_INTENT');
+   const [intent, directives] = target.split('#Intent;');
+   target = intent.replace(/^intent:/, 'https:');
+   const encodedFallback = directives.match(/S.browser_fallback_url=([^;]+);end$/)[1];
+   assert.equal(decodeURIComponent(encodedFallback), entry.aff_link);
+  } else assert.equal(response.method, 'HTTPS_REDIRECT');
+  assert.equal(target, entry.aff_link);
+  for (const key of ['aff_sid', 'sub_id']) assert.deepEqual(new URL(target).searchParams.getAll(key), new URL(entry.aff_link).searchParams.getAll(key));
+  // Each simulated visit must request the affiliate gateway before reaching the shop.
+  // The new response deliberately differs from the stored capture.
+  const clickedFinal = final + '&click_id=TESTONLY-' + agents.findIndex(agent => agent[0] === ua);
+  const visits = [];
+  const click = await traceAffiliate({platform: entry.platform, product_url: entry.destination_url, aff_link: target},
+   {http: {async get(url) {
+    visits.push(url);
+    return url === entry.aff_link ? {status: 302, headers: {location: clickedFinal}} : {status: 200};
+   }}});
+  assert.deepEqual(visits, [entry.aff_link, clickedFinal]);
+  assert.equal(click.status, 'PASS');
+  assert.equal(click.final_url, clickedFinal);
+  for (const key of ['aff_sid', 'sub_id']) assert.deepEqual(new URL(click.final_url).searchParams.getAll(key), new URL(entry.aff_link).searchParams.getAll(key));
+ }
+ // Negative control: losing one duplicate must disable the handoff, even for Zalo.
+ entry.redirect_report.results[0].final_url = final.replace('&sub_id=z', '');
+ assert.equal(affiliateRedirect(entry.aff_link, agents[0][0], {...options, entry}).method, 'HTTPS_REDIRECT');
+});
+
+test('WebView fallbacks also visit their issued provider URL and fragments cannot inject Intent directives', async () => {
+ const input = await sample(), entry = input.links.find(link => link.affiliateRoutes);
+ entry.affiliateRoutes[0].status = 'held';
+ const direct = entry.affiliateRoutes[1];
+ const final = entry.destination_url + '?af_siteid=7056405346456083290';
+ const refreshed = await refreshAffiliateRoutes([entry], {...options, http: {get: async url =>
+  url === direct.aff_link ? {status: 302, headers: {location: final}} : {status: 200}}});
+ const selected = refreshed.links[0];
+ assert.equal(selected.selectedPriority, 2);
+ for (const [ua, embedded] of agents) {
+  const response = affiliateRedirect(selected.aff_link, ua, {...options, entry: selected});
+  const location = response.headers.Location;
+  if (embedded && /Android/i.test(ua)) {
+   assert.ok(location.startsWith('intent://' + direct.aff_link.slice('https://'.length) + '#Intent;'));
+   assert.ok(location.includes('S.browser_fallback_url=' + encodeURIComponent(direct.aff_link) + ';end'));
+  } else assert.equal(location, direct.aff_link);
+ }
+ const fragmentLink = selected.aff_link + '#Intent;scheme=evil;end';
+ assert.equal(affiliateRedirect(fragmentLink, agents[1][0], {...options,
+  entry: {...selected, aff_link: fragmentLink}}).headers.Location, fragmentLink);
+});
+
+test('redirect evidence rejects losing any aff_sid/sub_id, including duplicate values', async () => {
+ const input = await snapshotSample(), entry = input.links.find(link => link.platform === 'shopee');
+ const start = entry.aff_link + '&aff_sid=a%2Fb&sub_id=x%2By&sub_id=z';
+ const final = entry.destination_url + '?af_siteid=7056405346456083290&aff_sid=a%2Fb&sub_id=x%2By&sub_id=z';
+ for (const destination of [final, final.replace('&sub_id=z', ''), final.replace('&aff_sid=a%2Fb', '')]) {
+  const result = await traceAffiliate({platform: 'shopee', product_url: entry.destination_url, aff_link: start},
+   {http: {get: async url => url === start ? {status: 302, headers: {location: destination}} : {status: 200}}});
+  assert.equal(result.status, destination === final ? 'PASS' : 'HELD');
+ }
+});
+
+test('publication gate switches before rejecting the feed, including the source action', async () => {
+ const input = await sample(), entry = input.links.find(link => link.affiliateRoutes);
+ const record = structuredClone(input.feeds.coupons.records.find(row => row.platform === 'shopee'));
+ record.fixtureOnly = false;
+ record.affiliateRoutes = entry.affiliateRoutes.map(route => {
+  const clean = {...route, fixtureOnly: false}; delete clean.redirect_report; return clean;
+ });
+ const direct = record.affiliateRoutes[1];
+ const final = entry.destination_url + '?af_siteid=7056405346456083290';
+ const http = {get: async url => url === entry.aff_link ? {status: 403} : url === direct.aff_link ?
+  {status: 302, headers: {location: final}} : {status: 200}};
+ // HOST metadata is simulated in memory only. No requests, database or artifacts.
+ const result = await publicationGate({records: [record], guard: {status: 'AVAILABLE'}, total_rows: 1}, {http, now});
+ assert.equal(result.truthGuard, 'PASS');
+ assert.equal(record.aff_link, direct.aff_link);
+ assert.equal(record.publicLinks.source, direct.aff_link);
+ assert.equal(result.snapshotLinks[0].selectedPriority, 2);
+ assert.equal(result.snapshotLinks[0].aff_link, direct.aff_link);
+ assert.equal(record.affiliateRoutes[0].aff_link, entry.aff_link);
+});
+
+test('publication gate joins real-shaped issued inputs for all records without route arrays', async () => {
+ const input = await sample(), entries = input.links.filter(link => link.platform === 'shopee');
+ const records = structuredClone(input.feeds.coupons.records.filter(row => row.platform === 'shopee'));
+ records.forEach(row => { row.fixtureOnly = false; delete row.affiliateRoutes; });
+ const issuedLinks = entries.map(entry => ({platform: entry.platform, product_url: entry.destination_url,
+  aff_link: entry.affiliateRoutes[1].aff_link, affiliateEvidence: entry.affiliateRoutes[1].affiliateEvidence, fixtureOnly: false}));
+ const starts = new Map([...entries.map(entry => [entry.aff_link, entry.destination_url]),
+  ...issuedLinks.map(entry => [entry.aff_link, entry.product_url])]);
+ const http = {async get(url) {
+  if (url === entries[0].aff_link) return {status: 500};
+  return starts.has(url) ? {status: 302, headers: {location: starts.get(url) + '?af_siteid=7056405346456083290'}} : {status: 200};
+ }};
+ const result = await publicationGate({records, guard: {status: 'AVAILABLE'}, total_rows: records.length}, {http, now, issuedLinks});
+ assert.equal(result.truthGuard, 'PASS');
+ assert.equal(result.snapshotLinks.length, 2);
+ assert.ok(result.snapshotLinks.every(link => link.selectedPriority === 2));
+ for (const row of records) {
+  const receipt = issuedLinks.find(link => link.product_url === row.product_url);
+  assert.equal(row.aff_link, receipt.aff_link);
+  assert.equal(row.publicLinks.source, receipt.aff_link);
+ }
+});
+
+test('approved LazAffiliate fallback remains usable while Lazada AccessTrade is pending', async () => {
+ const destination_url = 'https://lazada.vn/TESTONLY-product';
+ const direct = 'https://s.lazada.vn/s.TESTONLY';
+ const entry = {platform: 'lazada', destination_url, goPath: '/go/snapshot-TESTONLY-lazada',
+  affiliateRoutes: [{priority: 1, provider: 'ACCESSTRADE', aff_link: 'https://go.isclix.com/deep_link/7056405346456083290/5087153089503673507?url=' + encodeURIComponent(destination_url)},
+   {priority: 2, provider: 'LAZAFFILIATE', aff_link: direct,
+    affiliateEvidence: {provider: 'LAZAFFILIATE', memberId: '262501305', issuedLink: direct}}]};
+ const final = destination_url + '?af_siteid=7056405346456083290';
+ const result = await refreshAffiliateRoutes([entry], {...options, http: {get: async url => url === direct ?
+  {status: 302, headers: {location: final}} : {status: 200}}});
+ assert.equal(result.links[0].selectedPriority, 2);
+ assert.equal(result.links[0].aff_link, direct);
+ assert.equal(result.channels[0].held, 0);
+});
+
+test('scheduled publication retains the switched catalog after price history and across restart', async () => {
+ const root = await mkdtemp(new URL('../.tmp-affiliate-cloud-', import.meta.url));
+ const originalCwd = process.cwd();
+ const dbSchema = await readFile(new URL('../schema.sql', import.meta.url), 'utf8') +
+  await readFile(new URL('../migrations/v2-279-coupon-votes.sql', import.meta.url), 'utf8');
+ const sim = new D1Sim({schema: dbSchema});
+ try {
+  for (const file of ['wrangler.toml', 'snapshot-render-demo.html', 'snapshot-render-demo.js'])
+   await writeFile(join(root, file), await readFile(new URL('../' + file, import.meta.url)));
+  process.chdir(root);
+  const input = await sample(), clock = Date.now();
+  const original = input.links.find(link => link.affiliateRoutes);
+  // Simulate a retained HOST bundle in local SQLite only; no live publication.
+  const rebase = value => JSON.parse(JSON.stringify(value, (key, child) => key === 'fixtureOnly' ? false :
+   typeof child === 'string' && /^\d{4}-\d{2}-\d{2}T/.test(child) && Number.isFinite(Date.parse(child)) ?
+    new Date(Date.parse(child) + clock - now).toISOString() : child));
+  const entry = rebase(original);
+  const row = rebase(input.catalog.records.find(row => row.platform === 'shopee'));
+  const retained = {catalog: {records: [row]}, links: [entry]};
+  sim.db.exec(SNAPSHOT_TABLE);
+  sim.db.prepare(SNAPSHOT_WRITE).run(new Date(clock).toISOString(), JSON.stringify({input: retained}));
+  const direct = entry.affiliateRoutes[1];
+  const run = () => runLive({root, rewrite: null,
+   env: {ACCESSTRADE_API_TOKEN: 'fixture-at', CLOUDFLARE_API_TOKEN: 'fixture-cf',
+    CLOUDFLARE_ACCOUNT_ID: 'a'.repeat(32), SALE_CALENDAR_SOURCES: '[]'},
+   fetchImpl: async (url, request) => {
+    if (new URL(url).hostname === 'api.cloudflare.com') return sim.fetch(url, request);
+    if (url === direct.aff_link) return new Response(null, {status: 302,
+     headers: {location: entry.destination_url + '?af_siteid=7056405346456083290'}});
+    if (new URL(url).hostname === 'shopee.vn') return new Response('<title>TESTONLY product</title>',
+     {headers: {'content-type': 'text/html'}});
+    return new Response('', {status: 500});
+   }});
+  for (let restart = 0; restart < 2; restart++) {
+   await run();
+   const accepted = JSON.parse(sim.db.prepare(SNAPSHOT_READ).get().payload);
+   assert.equal(accepted.input.catalog.records[0].aff_link, direct.aff_link);
+   assert.equal(accepted.resolver.catalog[0].aff_link, direct.aff_link);
+   assert.equal(accepted.input.links[0].selectedPriority, 2);
+   assert.ok(accepted.snapshot.shelves.find(shelf => shelf.id === 'deals').items.some(item => item.goPath));
+   assert.equal(validateSnapshot(accepted.snapshot, schema, {links: accepted.routes}).status, 'PASS');
+   assert.equal(guardRecord(accepted.input.catalog.records[0]).status, 'AVAILABLE');
+  }
+ } finally { process.chdir(originalCwd); sim.close(); await rm(root, {recursive: true, force: true}); }
+});
