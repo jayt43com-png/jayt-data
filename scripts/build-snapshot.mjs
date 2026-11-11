@@ -311,7 +311,8 @@ export function buildSnapshot(input = {}, {now = Date.now(), allowFixtures = fal
   const sale = input.saleCalendar;
   validateSaleHonesty({...sale, records: sale.records.filter(row => row.status !== 'verified' || time(row.end) > now),
    studio: {...sale.studio, events: sale.studio.events.filter(row => time(row.end) > now)}}, {now});
-  for (const row of input.saleCalendar.records) if (row.status === 'verified' && row.datePrecision !== 'day' && /11[./]11/.test(row.event + ' ' + row.title)) {
+  // A day-precision 11.11 campaign is shown only while it is running (start <= now < end): the shelf then says it is on, never a time of day.
+  for (const row of input.saleCalendar.records) if (row.status === 'verified' && (row.datePrecision !== 'day' || time(row.start) <= now) && /11[./]11/.test(row.event + ' ' + row.title)) {
    add('countdown11', {...row, source_url: row.evidence.source_url, verified_at: row.verified_at}, {trusted: true,
     checkedAt: row.verified_at, expiresAt: row.end, // V2-343: no raw ISO times in customer text; the event window stays in startsAt/expiresAt.
   reason: 'Lịch đã kiểm, đang diễn ra.'});

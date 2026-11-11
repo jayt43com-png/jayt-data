@@ -1,6 +1,21 @@
 {
  "item": "V2-300",
+<<<<<<< HEAD
  "checked_at": "2026-11-09T08:00:00.000Z",
+=======
+ "checked_at": "2026-11-11T04:30:09.833Z",
+>>>>>>> main
  "status": "READY",
- "SHIELD_FALLBACK_ACTIVE": false
+ "SHIELD_FALLBACK_ACTIVE": false,
+ "peakLight": {
+  "selected": 100,
+  "checked": 18,
+  "elapsedMs": 4014,
+  "missingAdapters": 0,
+  "unconfirmedPrices": 82,
+  "priceSourceContract": {
+   "status": "NEEDS_DATA",
+   "assumption": "GIẢ ĐỊNH: Product/Offer JSON-LD theo source-audit; cần xác minh trang sản phẩm thật của Shopee, Lazada, TikTok Shop và CellphoneS."
+  }
+ }
 }
