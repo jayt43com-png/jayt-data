@@ -225,6 +225,14 @@ test('JSON and append-only FEED_JOBS log agree; rerun automatically cleans expir
     "$mutex = New-Object System.Threading.Mutex($false, 'Local\\JayTFeedJobs'); $null = $mutex.WaitOne(); try { & powershell.exe -NoProfile -File feed-jobs.ps1; exit $LASTEXITCODE } finally { $mutex.ReleaseMutex(); $mutex.Dispose() }"], {encoding: 'utf8'});
    assert.equal(locked.status, 1);
    assert.match(locked.stderr, /FEED_JOBS_ALREADY_RUNNING/);
-  }
+   // 11/11: parallel lanes ran this suite at once and collided on the ONE global mutex. JAYT_FEED_JOBS_MUTEX gives each run its own name; a holder of the default name must not block a run with another name.
+   const run = (hold, use) => spawnSync('powershell.exe', ['-NoProfile', '-Command',
+    `$mutex = New-Object System.Threading.Mutex($false, '${hold}'); $null = $mutex.WaitOne(); try { $env:JAYT_FEED_JOBS_MUTEX = '${use}'; & powershell.exe -NoProfile -File feed-jobs.ps1 -InputFile '${inputFile}' -StatusFile '${statusFile}' -LogFile '${logFile}' -Highlands -Now '${partners.now}'; exit $LASTEXITCODE } finally { $mutex.ReleaseMutex(); $mutex.Dispose() }`], {encoding: 'utf8'});
+   const sameName = run('Local\\JayTFeedJobs-lane-a', 'Local\\JayTFeedJobs-lane-a');
+   assert.equal(sameName.status, 1); assert.match(sameName.stderr, /FEED_JOBS_ALREADY_RUNNING/);
+   const otherName = run('Local\\JayTFeedJobs', 'Local\\JayTFeedJobs-lane-b');
+   assert.equal(otherName.status, 0, otherName.stderr);
+   const badName = run('Local\\JayTFeedJobs', 'Global\\Somebody-else');   // names outside the Local\JayTFeedJobs* family are ignored: the default name stays, so the held default blocks
+   assert.equal(badName.status, 1); assert.match(badName.stderr, /FEED_JOBS_ALREADY_RUNNING/);  }
  } finally { await rm(dir, {recursive: true, force: true}); }
 });

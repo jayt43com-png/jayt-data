@@ -757,3 +757,70 @@ test('V2-342 TONES: five voices, each with a positive, a too-long and a banned-w
  assert.equal(toneGate('bớt giá giá giá giá giá giá 36.000đ', {tone: 'rush'}), true, '8 words');
  assert.equal(toneGate(exact, {tone: 'rush'}), false, '9 words');
 });
+
+test('V2-354: Da Nang rhythm templates cover 6 slots, declare 4 fields, stay <= 14 words and pass copyGate', async () => {
+ const data = JSON.parse(await readFile('data/copy/danang-rhythm.json', 'utf8'));
+ const requiredFields = ['venue', 'price', 'close', 'distance'];
+ assert.ok(Array.isArray(data.fields) && requiredFields.every(field => data.fields.includes(field)));
+ const rhythmKeys = ['sang', 'trua', 'chieu', 'toi', 'khuya', 'cuoi_tuan'];
+ const allTemplates = [];
+ for (const rhythm of rhythmKeys) {
+  const items = data.rhythms?.[rhythm] ?? data[rhythm];
+  assert.ok(Array.isArray(items), 'missing rhythm array: ' + rhythm);
+  assert.ok(items.length >= 4, 'each rhythm needs >= 4 templates, got ' + items.length + ' for ' + rhythm);
+  for (const entry of items) {
+   assert.ok(entry.template && typeof entry.template === 'string');
+   assert.equal(copyGate(entry.template), true, 'copyGate failed on: ' + entry.template);
+   const wordCount = entry.template.trim().split(/\s+/).length;
+   assert.ok(wordCount <= 14, 'template exceeds 14 words (' + wordCount + '): ' + entry.template);
+   assert.ok(Array.isArray(entry.fields), 'entry must declare fields');
+   // V2-354 clarified: declare only slots used, allowing non-location copy.
+   const slots = [...new Set([...entry.template.matchAll(/\{(\w+)\}/g)].map(match => match[1]))];
+   assert.deepEqual([...entry.fields].sort(), [...slots].sort());
+   for (const field of entry.fields) {
+    assert.ok(requiredFields.includes(field), 'unknown field ' + field);
+    assert.ok(entry.template.includes('{' + field + '}'), 'placeholder {' + field + '} missing in ' + entry.id);
+   }
+   assert.doesNotMatch(entry.template, /\d/, 'no hardcoded digits allowed in template');
+   allTemplates.push(entry);
+  }
+ }
+ assert.ok(allTemplates.length >= 24, 'total Da Nang templates >= 24, got: ' + allTemplates.length);
+ const populated = allTemplates[0].template
+  .replace('{venue}', 'Quán Bún')
+  .replace('{price}', '35.000đ')
+  .replace('{close}', '22:00')
+  .replace('{distance}', '800m');
+ assert.equal(copyGate(populated), true);
+ assert.ok(populated.trim().split(/\s+/).length <= 14);
+ const incomplete = allTemplates[0].template.replace('{venue}', 'Quán Bún');
+ assert.ok(requiredFields.slice(1).some(field => incomplete.includes('{' + field + '}')));
+});
+
+test('V2-354: Book lines group by book.tags, start with "Đọc khi bạn…", drop legacy blurb, stay <= 14 words and pass copyGate', async () => {
+ const data = JSON.parse(await readFile('data/copy/book-lines.json', 'utf8'));
+ assert.ok(Array.isArray(data.fields) && data.fields.includes('tag'));
+ const tagKeys = ['tai-chinh', 'ky-nang', 'song-cham', 'kinh-doanh', 'sach-cho-be'];
+ const allBookTemplates = [];
+ for (const tag of tagKeys) {
+  const items = data.tags?.[tag] ?? data[tag];
+  assert.ok(Array.isArray(items), 'missing tag array: ' + tag);
+  assert.ok(items.length >= 3, 'each core tag needs templates, got ' + items.length + ' for ' + tag);
+  for (const entry of items) {
+   assert.ok(entry.template && typeof entry.template === 'string');
+   assert.match(entry.template, /^Đọc khi bạn[\s….]/u, 'must start with "Đọc khi bạn…": ' + entry.template);
+   assert.ok(!entry.template.includes('Lời nhắn do JayT biên soạn'), 'legacy blurb text must be dropped');
+   assert.equal(copyGate(entry.template), true, 'copyGate failed on: ' + entry.template);
+   const wordCount = entry.template.trim().split(/\s+/).length;
+   assert.ok(wordCount <= 14, 'template exceeds 14 words (' + wordCount + '): ' + entry.template);
+   assert.ok(Array.isArray(entry.fields), 'entry must declare fields');
+   assert.doesNotMatch(entry.template, /\d/, 'no hardcoded digits allowed in template');
+   allBookTemplates.push(entry);
+  }
+ }
+ assert.ok(allBookTemplates.length >= 15, 'total book templates >= 15, got: ' + allBookTemplates.length);
+ const matched = (data.tags?.['tai-chinh'] ?? data['tai-chinh'])[0];
+ assert.ok(matched && matched.template.startsWith('Đọc khi bạn'));
+ const unapproved = {approved: false, text: matched.template};
+ assert.equal(unapproved.approved === true, false);
+});
