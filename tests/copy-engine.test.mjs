@@ -9,7 +9,7 @@ import {buildSaleCalendar, rollingJourney} from '../lib/sale-calendar.mjs';
 import {buildSnapshot, runBuildSnapshot} from '../scripts/build-snapshot.mjs';
 import {generateCopy, copyVariant, situations, prepareCopyVariants, geminiRewrite} from '../scripts/copy-engine.mjs';
 import {LEAD_BANK, TIP_BANK, renderCopy, COPY_BANK_STATS} from '../lib/copy-bank.mjs';
-import {copyGate, lengthGate, viGate, toneGate, honestyGate, validateCopy, copyDeadline, checkedLabel, newestCheck} from '../lib/copy-gate.mjs';
+import {copyGate, lengthGate, viGate, toneGate, honestyGate, validateCopy, copyDeadline, checkedLabel, newestCheck, TONES} from '../lib/copy-gate.mjs';
 import {coverageGate} from '../scripts/copy-engine.mjs';
 import {validateSnapshot, currentSnapshot, SHELVES} from '../lib/site-snapshot.mjs';
 import schema from '../config/site-snapshot-v1.schema.json' with {type: 'json'};
@@ -730,4 +730,30 @@ test('V2-343: the built copy carries a check label only for a fresh check and ne
  const old = structuredClone(snapshot);
  old.generatedAt = new Date(Date.parse(snapshot.generatedAt) + 5 * 24 * HOUR).toISOString();
  assert.equal(checkedLabel(old.generatedAt, newestCheck(old)), null);
+});
+
+test('V2-342 TONES: five voices, each with a positive, a too-long and a banned-word case; no tone keeps the base rules', () => {
+ assert.deepEqual(Object.keys(TONES), ['first', 'return', 'rush', 'compare', 'browse']);
+ for (const [key, tone] of Object.entries(TONES)) assert.ok(tone.name && tone.maxWords > 0 && Array.isArray(tone.use) && tone.banned.length > 0, key);
+ const cases = {
+  first: ['201.000đ là khoản bạn bớt được hôm nay.', 'Hôm nay bạn bớt 201.000đ nếu chọn đúng chỗ JayT chỉ cho bạn xem ngay nhé bạn thân', 'Mua ngay 201.000đ'],
+  return: ['Từ hôm qua, 2 món trong Tủ giảm thêm 36.000đ.', 'món '.repeat(19).trim(), 'Bạn đã mua chưa'],
+  rush: ['Rẻ nhất trong 2 sàn: Shopee 239.000đ.', 'Rẻ nhất trong 2 sàn: Shopee 239.000đ mã giảm 15.000đ còn 224.000đ', 'Xem thêm 239.000đ'],
+  compare: ['Shopee 239.000đ cộng ship 16.500đ, Tiki 249.000đ ship 0đ.', 'món '.repeat(23).trim(), 'Rẻ nhất là Tiki'],
+  browse: ['Tối thứ sáu, tô Mì Quảng 35.000đ rồi rẽ qua rạp.', 'món '.repeat(23).trim(), 'Mua ngay tô Mì Quảng']
+ };
+ for (const [tone, [good, long, banned]] of Object.entries(cases)) {
+  const context = {tone, price_by_platform: {shopee: 239000, tiki: 249000}};
+  assert.equal(toneGate(good, context), true, tone + ' good');
+  assert.equal(toneGate(long, context), false, tone + ' too long');
+  assert.equal(toneGate(banned, context), false, tone + ' banned word');
+ }
+ assert.equal(toneGate('Rẻ nhất: Shopee 239.000đ.'), false, 'the base copyGate already refuses "rẻ nhất" without evidence');
+ assert.equal(toneGate('Hôm nay bạn bớt 201.000đ nếu chọn đúng chỗ JayT chỉ cho bạn xem ngay thôi bạn', {}), true, 'no tone: only the base rules');
+ assert.equal(toneGate('Bớt 36.000đ', {tone: 'unknown'}), false, 'unknown tone is refused');
+ // Boundary: exactly the maximum passes, one word more fails.
+ const exact = 'bớt ' + 'giá '.repeat(7) + '36.000đ';
+ assert.equal(exact.split(' ').length, 9);
+ assert.equal(toneGate('bớt giá giá giá giá giá giá 36.000đ', {tone: 'rush'}), true, '8 words');
+ assert.equal(toneGate(exact, {tone: 'rush'}), false, '9 words');
 });
