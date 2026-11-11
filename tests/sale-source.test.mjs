@@ -57,7 +57,7 @@ const slotSnapshot = (input = slotFixture, clock = slotNow) => buildSnapshot({
 test('studio.slots: nguồn sàn nêu giờ -> giữ đủ sáu trường và qua schema', () => {
  const snapshot = slotSnapshot(), notice = slotFixture.notices[0];
  assert.deepEqual(snapshot.studio.slots, [{start: new Date(notice.start).toISOString(), end: new Date(notice.end).toISOString(),
-  platform: 'shopee', label: 'Khung giờ 11.11', source_url: notice.source_url, verified_at: new Date(notice.verified_at).toISOString()}]);
+  platform: 'shopee', label: 'Mốc giờ 11.11', source_url: notice.source_url, verified_at: new Date(notice.verified_at).toISOString()}]);
  assert.equal(validateSnapshot(snapshot, schema, {now: slotNow, allowFixtures: true}).status, 'PASS');
  assert.deepEqual(currentSnapshot(snapshot, {now: slotNow}).studio.slots, [], 'fixture never reaches customers');
 });
