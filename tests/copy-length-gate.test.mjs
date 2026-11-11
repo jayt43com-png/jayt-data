@@ -1,7 +1,7 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import {spawnSync} from 'node:child_process';
-import {copyGate, lengthGate, honestyGate} from '../lib/copy-gate.mjs';
+import {copyGate, lengthGate, honestyGate, validateCopy} from '../lib/copy-gate.mjs';
 import {renderCopy} from '../lib/copy-bank.mjs';
 
 const words = count => Array(count).fill('chọn').join(' ');
@@ -44,6 +44,30 @@ test('copyGate so giá: số sàn sai hoặc thêm khẳng định không chứn
 test('copyGate so giá: nhiều câu thiếu bằng chứng -> không ảnh hưởng câu có bằng chứng', () => {
  const values = [...Array(1000).fill('Rẻ nhất trong 3 sàn'), 'Rẻ nhất trong 2 sàn'];
  assert.deepEqual(values.filter(value => copyGate(value, {price_by_platform: {shopee: 1, tiki: 2}})), ['Rẻ nhất trong 2 sàn']);
+});
+
+test('honestyGate so giá: bằng chứng của món đi qua mọi cổng tới copy snapshot', () => {
+ const now = Date.parse('2026-11-11T03:00:00Z'), checkedAt = new Date(now).toISOString();
+ const expiresAt = new Date(now + 3600000).toISOString();
+ const source = {label: 'fixture', checkedAt, goPath: '/go/snapshot-fixture'};
+ const item = {id: 'fixture', status: 'AVAILABLE', source, goPath: source.goPath, expiresAt};
+ const snapshot = {generatedAt: checkedAt, shelves: [{id: 'deals', items: [item]}]};
+ const values = {block: 'Rẻ nhất trong 2 sàn'};
+ const entry = {id: 'lead:deals', template: 'lead:neutral', variant: 4, values,
+  text: renderCopy('lead:neutral', 4, values), sources: [{shelfId: 'deals', itemId: item.id, ...source}], checkedAt, expiresAt};
+ const copy = {generatedAt: checkedAt, tips: [], blockLeads: {deals: entry}};
+ for (const [prices, expected] of [
+  [{shopee: 100000, tiki: 120000}, true],
+  [undefined, false], [{shopee: 100000}, false], [{shopee: 100000, tiki: 0}, false],
+  [{shopee: 100000, tiki: 120000, lazada: 110000}, false]
+ ]) {
+  item.price_by_platform = prices;
+  assert.equal(honestyGate(entry, {snapshot, now}), expected);
+  assert.equal(validateCopy(copy, {snapshot, now}), expected);
+ }
+ item.price_by_platform = {shopee: 100000, tiki: 120000};
+ entry.sources[0].itemId = 'unrelated';
+ assert.equal(validateCopy(copy, {snapshot, now}), false);
 });
 test('copyGate tiểu từ: tắt điều kiện -> test bắt được lỗi', () => {
  const child = spawnSync(process.execPath, ['--input-type=module', '--eval', `
