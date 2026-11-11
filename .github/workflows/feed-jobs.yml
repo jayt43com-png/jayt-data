@@ -82,6 +82,13 @@ jobs:
           path: state/out/traffic-snapshot.json*
           key: jayt-traffic-feed-${{ github.run_id }}
           restore-keys: jayt-traffic-
+      - name: Restore weekly copy metrics (missing or stale keeps daily rotation)
+        if: env.FIXTURES != 'true'
+        uses: actions/cache/restore@v4
+        with:
+          path: state/copy-metrics.json
+          key: jayt-copy-metrics-feed-${{ github.run_id }}
+          restore-keys: jayt-copy-metrics-
       - name: Restore last accepted image inventory and credits
         if: env.FIXTURES != 'true'
         run: |
@@ -164,10 +171,23 @@ jobs:
         if: env.FIXTURES != 'true' && (github.event_name == 'workflow_dispatch' || github.event.schedule == '0 */2 * * *')
         run: node scripts/assistant-and-combo-generator.mjs
       # The even-hour schedule rebuilds swipeDecks with every accepted snapshot (Q11).
-      - name: Collect, gate interface and sources, then publish atomic snapshot to D1
-        id: collect
+      # FABLE_E (cloud run while the desk machine is off, free tools only): kill switch + D1 budget <= 3M rows/day. A refused run is a clean skip (exit 0), the next hour tries again.
+      # Off by default: set the repository variable JAYT_CLOUD_FEED_ENABLED=true to allow live runs. No figure for today's rows = no D1 spend.
+      - name: D1 budget guard (kill switch and 3M rows/day)
+        id: budget
         if: env.FIXTURES != 'true'
         env:
+          JAYT_CLOUD_FEED_ENABLED: ${{ vars.JAYT_CLOUD_FEED_ENABLED }}
+          D1_DAILY_BUDGET: ${{ vars.D1_DAILY_BUDGET || '3000000' }}
+          D1_RUN_ESTIMATE: ${{ vars.D1_RUN_ESTIMATE || '120000' }}
+          CLOUDFLARE_API_TOKEN: ${{ secrets.CLOUDFLARE_API_TOKEN }}
+          CLOUDFLARE_ACCOUNT_ID: ${{ secrets.CLOUDFLARE_ACCOUNT_ID }}
+        run: node scripts/d1-budget-guard.mjs
+      - name: Collect, gate interface and sources, then publish atomic snapshot to D1
+        id: collect
+        if: env.FIXTURES != 'true' && steps.budget.outputs.run_live == 'true'
+        env:
+          COPY_METRICS_ENABLED: '1'
           ACCESSTRADE_API_TOKEN: ${{ secrets.ACCESSTRADE_API_TOKEN }}
           GEMINI_API_KEY: ${{ secrets.GEMINI_API_KEY }}
           JAYT_RESOLVER_SOURCES: ${{ vars.JAYT_RESOLVER_SOURCES || '' }}

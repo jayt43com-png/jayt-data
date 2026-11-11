@@ -1,14 +1,231 @@
 {
  "platformCoupons": {
   "template": [
-   "Hôm nay {platform} có {n} mã; lời nhất bớt {max}. Xem điều kiện.",
-   "{platform} hôm nay có {n} mã; bớt nhiều nhất {max}. Xem điều kiện.",
+   "Hôm nay {platform} có {n} mã; chọn mã bớt {max}.",
+   "{platform} hôm nay có {n} mã; chọn mức bớt {max}.",
    "Xem {n} mã {platform} hôm nay; lời nhất bớt {max}.",
-   "Ghé {platform}: {n} mã hôm nay, bớt nhiều nhất {max}.",
+   "Mở {n} mã {platform} hôm nay; bớt nhiều nhất {max}.",
    "Chọn trong {n} mã {platform} hôm nay; lời nhất bớt {max}."
   ],
   "fields": ["platform", "n", "max"],
   "trigger": {"n": {"gt": 0}, "max": {"gt": 0}},
-  "tone": "Lợi trước, xem điều kiện; chỉ đếm mã bớt tiền có mức giảm rõ ràng."
+  "tones": ["tiet-kiem", "chot-nhanh"],
+  "numberFields": ["n", "max"]
+ },
+ "tip-01": {
+  "template": ["Giỏ {basket} dùng {code} bớt {saving}, còn {remaining}.", "Dùng {code}: giỏ {basket} bớt {saving}, còn {remaining}.", "Chọn {code} cho giỏ {basket}: còn {remaining}, bớt {saving}."],
+  "fields": ["basket", "code", "saving", "remaining"],
+  "numberFields": ["basket", "saving", "remaining"],
+  "trigger": "best_coupon_for_basket[basket] != null && saving > 0 && remaining > 0 && remaining == basket - saving && coupon_eligible == true",
+  "tones": ["tiet-kiem", "chot-nhanh"]
+ },
+ "tip-02": {
+  "template": ["Thêm {gap} chạm mốc {min_spend}, dùng {code} bớt {saving}.", "Dùng {code} bớt {saving}: thêm {gap} để đủ mốc {min_spend}.", "Đủ {min_spend} mới dùng {code} bớt {saving}; thêm {gap}."],
+  "fields": ["gap", "min_spend", "code", "saving"],
+  "numberFields": ["gap", "min_spend", "saving"],
+  "trigger": "vouchers[].min_spend > basket && gap == min_spend - basket && gap > 0 && gap <= basket * 0.2 && saving > current_saving && coupon_eligible_at_min_spend == true",
+  "tones": ["tiet-kiem"]
+ },
+ "tip-03": {
+  "template": ["{title} chạm đáy {days} ngày đã ghi nhận; xem lịch giá.", "Xem lịch giá {title}: đang bằng đáy {days} ngày đã ghi nhận.", "So lịch {days} ngày: {title} đang chạm đáy đã ghi nhận."],
+  "fields": ["title", "days"],
+  "numberFields": ["days"],
+  "trigger": "price_min_30d.point_count >= 7 && days == 30 && price_now > 0 && price_now <= price_min_30d.min && same_item_variant_source == true",
+  "tones": ["tiet-kiem"]
+ },
+ "tip-04": {
+  "template": ["{title}: tuần trước {price_week_ago}, nay {price_now}, bớt {diff}; xem lịch giá.", "So {title}: nay {price_now}, bớt {diff} từ mức {price_week_ago} tuần trước.", "Xem {title} bớt {diff}: tuần trước {price_week_ago}, nay {price_now}."],
+  "fields": ["title", "price_week_ago", "price_now", "diff"],
+  "numberFields": ["price_week_ago", "price_now", "diff"],
+  "trigger": "price_history.span_days >= 7 && same_item_variant_source == true && price_week_ago > price_now && price_now > 0 && diff == price_week_ago - price_now",
+  "tones": ["tiet-kiem"]
+ },
+ "tip-05": {
+  "template": ["{platform_a} {price_a}, {platform_b} {price_b}: chọn {platform_a} bớt {diff}.", "Bớt {diff} ở {platform_a}: {price_a} so với {platform_b} {price_b}.", "So {platform_b} {price_b} với {platform_a} {price_a}; chọn {platform_a} bớt {diff}."],
+  "fields": ["platform_a", "price_a", "platform_b", "price_b", "diff"],
+  "numberFields": ["price_a", "price_b", "diff"],
+  "trigger": "price_by_platform.count >= 2 && same_item_variant == true && platform_a != platform_b && price_b > price_a && price_a > 0 && diff == price_b - price_a",
+  "tones": ["tiet-kiem"]
+ },
+ "tip-06": {
+  "template": ["Sau ship, {platform_b} rẻ hơn {diff} dù giá món cao hơn; so tổng tiền.", "So tổng tiền: {platform_b} bớt {diff} sau ship dù giá món cao hơn.", "Chọn theo tổng tiền: {platform_b} rẻ hơn {diff} sau ship dù giá món cao hơn."],
+  "fields": ["platform_b", "diff"],
+  "numberFields": ["diff"],
+  "trigger": "ship_fee.a != null && ship_fee.b != null && same_item_variant_destination == true && price_b > price_a && total_a > total_b && diff == total_a - total_b",
+  "tones": ["tiet-kiem"]
+ },
+ "tip-07": {
+  "template": ["Mã {code} dành cho {shop_name}, đơn từ {min_spend}; chọn món đúng shop.", "Chọn món {shop_name} từ {min_spend} để dùng {code}, chỉ áp cho shop này.", "Dùng {code} tại {shop_name}: đơn từ {min_spend}, chỉ áp cho shop này."],
+  "fields": ["code", "shop_name", "min_spend"],
+  "numberFields": ["min_spend"],
+  "trigger": "scope == 'shop' && shop_id != null && item.shop_id == shop_id && min_spend != null && min_spend >= 0 && coupon_eligible == true",
+  "tones": ["tiet-kiem"]
+ },
+ "tip-08": {
+  "template": ["Mã {code} hết lúc {expires_time} hôm nay; chép trước giờ đó.", "Chép {code} trước {expires_time} hôm nay, giờ hết hạn của mã.", "{expires_time} hôm nay mã {code} hết hạn; chép mã trước giờ đó."],
+  "fields": ["code", "expires_time"],
+  "numberFields": ["expires_time"],
+  "trigger": "expires_at != null && expires_at > now && expires_at - now < 6h && local_date(expires_at) == local_date(now) && expires_time == local_time(expires_at)",
+  "tones": ["chot-nhanh"]
+ },
+ "tip-09": {
+  "template": ["Giỏ 300K có {n} mã Shopee hôm nay; chọn mã bớt {max_saving}.", "Chọn trong {n} mã Shopee cho giỏ 300K hôm nay, bớt nhiều nhất {max_saving}.", "Bớt tới {max_saving} với giỏ 300K; xem {n} mã Shopee hôm nay."],
+  "fields": ["n", "max_saving"],
+  "numberFields": ["n", "max_saving"],
+  "trigger": "vouchers.active.platform == 'shopee' && basket == 300000 && n == count_distinct_eligible(voucher_id) && n > 0 && max_saving == max(actual_discount) && max_saving > 0",
+  "tones": ["tiet-kiem", "chot-nhanh"]
+ },
+ "tip-10": {
+  "template": ["Cáp {size_a} {price_a}, {size_b} {price_b}: chọn {winner} để rẻ hơn mỗi mét.", "So mỗi mét: chọn {winner}, giữa cáp {size_a} {price_a} và {size_b} {price_b}.", "Chọn cáp {winner} rẻ hơn mỗi mét: {size_a} {price_a}, {size_b} {price_b}."],
+  "fields": ["size_a", "price_a", "size_b", "price_b", "winner"],
+  "numberFields": ["size_a", "price_a", "size_b", "price_b"],
+  "trigger": "unit_size.a > 0 && unit_size.b > 0 && same_subcategory_unit == true && price_a > 0 && price_b > 0 && price_a / unit_size.a != price_b / unit_size.b && winner == argmin_unit_price",
+  "tones": ["tiet-kiem"]
+ },
+ "tip-11": {
+  "template": ["Gói 1,2L {price}, tính {unit_price}/L; chọn thay gói 500ml bớt {diff}/L.", "Chọn gói 1,2L {price}: {unit_price}/L, rẻ hơn gói 500ml {diff}/L.", "So theo lít: gói 1,2L {price} tính {unit_price}/L, bớt {diff}/L so gói 500ml."],
+  "fields": ["price", "unit_price", "diff"],
+  "numberFields": ["price", "unit_price", "diff"],
+  "trigger": "unit_size.a == 1.2L && unit_size.b == 0.5L && same_product_unit == true && price > 0 && unit_price == price / 1.2 && diff == unit_price_b - unit_price && diff > 0",
+  "tones": ["tiet-kiem"]
+ },
+ "tip-12": {
+  "template": ["4 bạn ăn Mì Quảng 1A: {total}, chia {per_person} mỗi bạn; làm tròn {rounded}.", "Chia bill Mì Quảng 1A cho 4 bạn: tổng {total}, mỗi bạn {per_person}, tròn {rounded}.", "Mì Quảng 1A tổng {total}: 4 bạn chia {per_person} mỗi người, làm tròn {rounded}."],
+  "fields": ["total", "per_person", "rounded"],
+  "numberFields": ["total", "per_person", "rounded"],
+  "trigger": "venue.name == 'Mì Quảng 1A' && venue.price_ref > 0 && people == 4 && total == venue.price_ref * 4 && per_person == total / 4 && rounded == round_bill(per_person)",
+  "tones": ["tiet-kiem"]
+ },
+ "tip-13": {
+  "template": ["{venue} mở {open}–{close}, đang mở, cách bạn {distance} km; mở đường đi.", "Mở đường tới {venue}, cách {distance} km; đang mở từ {open}–{close}.", "Cách bạn {distance} km, {venue} đang mở {open}–{close}; xem đường đi."],
+  "fields": ["venue", "open", "close", "distance"],
+  "numberFields": ["open", "close", "distance"],
+  "trigger": "near_me_clicked == true && user_location != null && venue.lat != null && venue.lng != null && open_hour != null && close_hour != null && is_open(now) == true && distance >= 0",
+  "tones": ["chot-nhanh"]
+ },
+ "tip-14": {
+  "template": ["{venue} đóng lúc {close}; còn {minutes} phút, xem đường trước khi đi.", "Xem đường tới {venue}: còn {minutes} phút trước giờ đóng {close}.", "{minutes} phút nữa {venue} đóng lúc {close}; tính đường đi trước."],
+  "fields": ["venue", "close", "minutes"],
+  "numberFields": ["close", "minutes"],
+  "trigger": "close_hour != null && is_open(now) == true && minutes == minutes_until(close_hour, now) && minutes > 0 && minutes <= 60",
+  "tones": ["chot-nhanh"]
+ },
+ "tip-15": {
+  "template": ["2 người, {budget}: chọn {venue_a} {price_a} và {venue_b} {price_b}, cách nhau {distance} m.", "Chọn kèo 2 người {budget}: {venue_a} {price_a}, {venue_b} {price_b}; đi thêm {distance} m.", "Đi {distance} m nối {venue_a} {price_a} với {venue_b} {price_b}: 2 người, {budget}."],
+  "fields": ["budget", "venue_a", "price_a", "venue_b", "price_b", "distance"],
+  "numberFields": ["budget", "price_a", "price_b", "distance"],
+  "trigger": "combo_planner != null && local_period == 'evening' && people == 2 && price_a > 0 && price_b > 0 && budget == price_a + price_b && distance >= 0",
+  "tones": ["tiet-kiem"]
+ },
+ "tip-16": {
+  "template": ["Suất {time} tại {cinema} sau {minutes} phút; từ Vincom đi bộ {walk} phút, tính giờ đi.", "Tính giờ tới {cinema}: suất {time} sau {minutes} phút, đi bộ từ Vincom {walk} phút.", "Từ Vincom đi bộ {walk} phút tới {cinema}; suất {time} sau {minutes} phút, xem đường đi."],
+  "fields": ["time", "cinema", "minutes", "walk"],
+  "numberFields": ["time", "minutes", "walk"],
+  "trigger": "showtimes.source != null && showtime_at > now && minutes == minutes_until(showtime_at, now) && walk > 0 && walking_route.origin == 'Vincom' && walking_route.observed_at != null",
+  "tones": ["chot-nhanh"]
+ },
+ "tip-17": {
+  "template": ["Phin sữa đá {price} ở {venue}; {n} lần khách báo wifi, ổ cắm, xem để chọn chỗ.", "Chọn chỗ làm tại {venue}: phin sữa đá {price}, wifi và ổ cắm được khách báo {n} lần.", "Xem {venue}: phin sữa đá {price}, khách báo wifi và ổ cắm {n} lần."],
+  "fields": ["price", "venue", "n"],
+  "numberFields": ["price", "n"],
+  "trigger": "check_in.verified == true && check_in.wifi == true && check_in.power_socket == true && check_in.threshold > 0 && n >= check_in.threshold && price > 0",
+  "tones": ["tiet-kiem"],
+  "requiresFieldNotYetInSnapshot": true
+ },
+ "tip-18": {
+  "template": ["{title} tùy màu: {variant_min}–{variant_max}; chọn đúng màu trước khi áp mã.", "Chọn màu {title} trước khi áp mã: giá trải từ {variant_min} tới {variant_max}.", "So màu {title}: {variant_min}–{variant_max}; chọn màu rồi mới áp mã."],
+  "fields": ["title", "variant_min", "variant_max"],
+  "numberFields": ["variant_min", "variant_max"],
+  "trigger": "variant_prices.count >= 2 && same_product == true && variant_axis == 'color' && variant_min > 0 && variant_max > variant_min",
+  "tones": ["tiet-kiem", "chot-nhanh"]
+ },
+ "tip-19": {
+  "template": ["Chép freeship {code}: bù phí ship tối đa {cap}, đơn từ {min}.", "Đơn từ {min}: dùng freeship {code} bù phí ship tối đa {cap}.", "Dùng {code} cho đơn từ {min}, bù tối đa {cap} phí ship."],
+  "fields": ["code", "cap", "min"],
+  "numberFields": ["cap", "min"],
+  "trigger": "coupon.kind == 'FREESHIP' && freeship_cap > 0 && min_spend != null && min_spend >= 0 && cap == freeship_cap && min == min_spend && coupon_eligible == true",
+  "tones": ["tiet-kiem", "chot-nhanh"]
+ },
+ "tip-20": {
+  "template": ["Giao từ {warehouse_city}, về Đà Nẵng dự kiến {days} ngày; so ngày nhận trước khi chọn.", "So ngày nhận: từ {warehouse_city} về Đà Nẵng dự kiến {days} ngày.", "Tính ngày nhận ở Đà Nẵng: giao từ {warehouse_city}, dự kiến {days} ngày."],
+  "fields": ["warehouse_city", "days"],
+  "numberFields": ["days"],
+  "trigger": "warehouse.city != null && eta.destination == 'Đà Nẵng' && eta.source != null && eta.observed_at != null && days == eta.days && days > 0",
+  "tones": ["chot-nhanh"],
+  "requiresFieldNotYetInSnapshot": true
+ },
+ "tip-21": {
+  "template": ["{title}: {rating} điểm, {sold} lượt mua ở {platform}; mở đánh giá để chọn.", "Mở đánh giá {title} ở {platform}: {sold} lượt mua, {rating} điểm.", "Xem {title} trên {platform}: {sold} lượt mua, {rating} điểm; đọc đánh giá trước khi chọn."],
+  "fields": ["title", "rating", "sold", "platform"],
+  "numberFields": ["rating", "sold"],
+  "trigger": "rating > 0 && rating <= 5 && sold > 0 && rating.source != null && sold.source != null && same_item_variant_platform == true",
+  "tones": ["tiet-kiem"]
+ },
+ "tip-22": {
+  "template": ["Hôm nay {n} bạn chép mã này; mở mã để xem có hợp giỏ bạn.", "Xem mã có hợp giỏ bạn: hôm nay {n} bạn đã chép.", "Mã được {n} bạn chép hôm nay; xem giỏ bạn trước khi dùng."],
+  "fields": ["n"],
+  "numberFields": ["n"],
+  "trigger": "chairman_approval == true && copy_log.day == local_date(now) && copy_log.threshold > 0 && n == copy_log.distinct_count && n >= copy_log.threshold",
+  "tones": ["tiet-kiem"],
+  "requiresFieldNotYetInSnapshot": true,
+  "needsChairmanApproval": true
+ },
+ "tip-23": {
+  "template": ["Món lưu hôm {saved_date} nay bớt thêm {diff}; mở Tủ xem lại.", "Mở Tủ: món bạn lưu hôm {saved_date} đang bớt thêm {diff}.", "Bớt thêm {diff} từ hôm lưu {saved_date}; xem lại món trong Tủ."],
+  "fields": ["saved_date", "diff"],
+  "numberFields": ["saved_date", "diff"],
+  "trigger": "localStorage.saved_item != null && saved_price > price_now && price_now > 0 && same_item_variant_source == true && diff == saved_price - price_now && saved_date == local_date(saved_at)",
+  "tones": ["tiet-kiem"]
+ },
+ "tip-24": {
+  "template": ["Ước tính bớt {sum} với {n} món mở mua qua JayT tháng này; xem lại từng món.", "Xem lại {n} món mở mua qua JayT tháng này: ước tính bớt {sum}.", "Tháng này mở mua {n} món qua JayT, ước tính bớt {sum}; xem lại từng món."],
+  "fields": ["sum", "n"],
+  "numberFields": ["sum", "n"],
+  "trigger": "go_log.month == local_month(now) && baseline_price.verified == true && go_log.deduplicated == true && n == go_log.item_count && n > 0 && sum == sum_verified_price_differences && sum > 0",
+  "tones": ["tiet-kiem"],
+  "requiresFieldNotYetInSnapshot": true
+ },
+ "tip-25": {
+  "template": ["Theo lịch Shopee, 0h {date} mở mã mới; bỏ sẵn món vào giỏ.", "Bỏ sẵn món vào giỏ: lịch Shopee mở mã mới lúc 0h {date}.", "Chuẩn bị giỏ trước 0h {date}, giờ Shopee mở mã mới theo lịch."],
+  "fields": ["date"],
+  "numberFields": ["date"],
+  "trigger": "sale_calendar.slots.source != null && sale_calendar.platform == 'shopee' && sale_calendar.granularity == 'time' && slot.local_hour == 0 && slot.starts_at > now && local_period == 'lateNight' && date == local_date(slot.starts_at)",
+  "tones": ["chot-nhanh"]
+ },
+ "tip-26": {
+  "template": ["Lịch Lazada ngày {date} chỉ ghi ngày; mở lịch trước khi chọn mã.", "Mở lịch Lazada {date}: chỉ ghi ngày, không ghi giờ mở mã.", "Chọn mã theo lịch Lazada {date}; lịch chỉ ghi ngày, không ghi giờ."],
+  "fields": ["date"],
+  "numberFields": ["date"],
+  "trigger": "sale_calendar.source != null && sale_calendar.platform == 'lazada' && sale_calendar.granularity == 'day' && date == sale_calendar.date && date >= local_date(now)",
+  "tones": ["chot-nhanh"]
+ },
+ "tip-27": {
+  "template": ["{title} tuần trước {price_week_ago}; so lịch giá trước khi chọn ngày sale.", "So giá ngày sale với {price_week_ago} tuần trước của {title}.", "Mở lịch giá {title}: tuần trước {price_week_ago}, so trước khi chọn ngày sale."],
+  "fields": ["title", "price_week_ago"],
+  "numberFields": ["price_week_ago"],
+  "trigger": "price_history.span_days >= 7 && price_week_ago > 0 && same_item_variant_source == true && sale_calendar.source != null && sale_calendar.is_active == true",
+  "tones": ["tiet-kiem"]
+ },
+ "tip-28": {
+  "template": ["Sách {title} {price} ở Tiki, bớt {diff} so TikTok Shop; so để chọn.", "Chọn sách {title} ở Tiki {price}, rẻ hơn TikTok Shop {diff}.", "So sách {title}: Tiki {price}, bớt {diff} so TikTok Shop; mở xem."],
+  "fields": ["title", "price", "diff"],
+  "numberFields": ["price", "diff"],
+  "trigger": "category == 'books' && price_by_platform.tiki > 0 && price_by_platform.tiktokshop > price_by_platform.tiki && same_book_edition == true && price == price_by_platform.tiki && diff == price_by_platform.tiktokshop - price",
+  "tones": ["tiet-kiem"]
+ },
+ "tip-29": {
+  "template": ["Dán link Shopee, TikTok Shop, Lazada hoặc Tiki để JayT so giá và tìm mã.", "JayT so giá và tìm mã: dán link Shopee, TikTok Shop, Lazada hoặc Tiki.", "So giá, tìm mã cùng JayT bằng link Shopee, TikTok Shop, Lazada hoặc Tiki bạn dán."],
+  "fields": [],
+  "numberFields": [],
+  "trigger": "visitor.is_new == true && context in ['hero', 'paste_link'] && link_resolver.available == true",
+  "tones": ["chot-nhanh"],
+  "noNumberReason": "Ngoại lệ duy nhất theo FABLE_K mục 3: lời dẫn ô dán link, không phải mẹo giá; bỏ lời hứa tốc độ 1 giây."
+ },
+ "tip-30": {
+  "template": ["Giá và mã JayT xem lại mỗi 2 giờ; lần gần nhất {checked_time}.", "JayT xem lại giá và mã mỗi 2 giờ; gần nhất lúc {checked_time}.", "Lần gần nhất {checked_time}; JayT xem lại giá và mã mỗi 2 giờ."],
+  "fields": ["checked_time"],
+  "numberFields": ["checked_time"],
+  "trigger": "snapshot_meta.generated_at <= now && now - snapshot_meta.generated_at <= 3h && checked_time == local_time(snapshot_meta.generated_at) && scan_interval_hours == 2 && page.check_label_count == 0",
+  "tones": ["chot-nhanh"]
  }
 }

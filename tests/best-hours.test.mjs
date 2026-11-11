@@ -76,3 +76,47 @@ test('mutation check: lowering the minimum observations would let 19 through', (
  const loose = bestHours([...history(40), ...night(19, 80000)], {now, rules: {...BEST_HOURS_RULES, minObservations: 10}});
  assert.deepEqual(Object.keys(loose.best_hours), ['phụ kiện']);
 });
+
+// --- snapshot slice (currentBestHours) and build wiring ---
+import {currentBestHours} from '../lib/best-hours.mjs';
+import {snapshotSample, now as sampleNow} from '../fixtures/site-snapshot.sample.mjs';
+import {buildSnapshot} from '../scripts/build-snapshot.mjs';
+import {schemaErrors} from '../lib/site-snapshot.mjs';
+import schemaJson from '../config/site-snapshot-v1.schema.json' with {type: 'json'};
+
+const report = (extra = {}) => ({schema: 'jayt-best-hours-v1', as_of: new Date(now - 3600000).toISOString(), points: 900, history_days: 31,
+ eligible_from: new Date(now - 40 * DAY).toISOString(), subsections: 1,
+ best_hours: {'phụ kiện': {shopee: {hours: [0, 1], day_of_week: null, median_gap_pct: 6.5, n: 24}}}, ...extra});
+test('currentBestHours: đủ 30 ngày -> có tuyên bố và trạng thái ready kèm ngày đủ', () => {
+ const out = currentBestHours(report(), {now});
+ assert.equal(out.best_hours_status.ready, true);
+ assert.deepEqual(out.best_hours['phụ kiện'].shopee.hours, [0, 1]);
+});
+test('currentBestHours: chưa đủ 30 ngày -> không tuyên bố, ghi rõ ngày đủ', () => {
+ const out = currentBestHours(report({history_days: 12, eligible_from: new Date(now + 18 * DAY).toISOString()}), {now});
+ assert.equal(out.best_hours_status.ready, false);
+ assert.equal(out.best_hours_status.eligible_from, new Date(now + 18 * DAY).toISOString());
+ assert.equal(Object.hasOwn(out, 'best_hours'), false);
+});
+test('currentBestHours: báo cáo cũ > 8 ngày, sai schema, tuyên bố dưới ngưỡng -> bỏ', () => {
+ assert.deepEqual(currentBestHours(report({as_of: new Date(now - 9 * DAY).toISOString()}), {now}), {});
+ assert.deepEqual(currentBestHours({...report(), schema: 'x'}, {now}), {});
+ assert.deepEqual(currentBestHours(null, {now}), {});
+ const weak = report({best_hours: {'phụ kiện': {shopee: {hours: [0], day_of_week: null, median_gap_pct: 4.9, n: 24},
+  lazada: {hours: [0], day_of_week: null, median_gap_pct: 8, n: 19}, tiki: {hours: [24], day_of_week: null, median_gap_pct: 8, n: 30}}}});
+ assert.equal(Object.hasOwn(currentBestHours(weak, {now}), 'best_hours'), false);
+});
+test('build-snapshot nối best_hours: đủ lịch sử -> snapshot có khối, đúng schema; thiếu -> chỉ có trạng thái', async () => {
+ const input = await snapshotSample();
+ input.bestHours = report({as_of: new Date(sampleNow - 3600000).toISOString(), eligible_from: new Date(sampleNow - 40 * DAY).toISOString()});
+ const ready = buildSnapshot(input, {now: sampleNow, allowFixtures: true});
+ assert.equal(ready.best_hours_status.ready, true);
+ assert.ok(ready.best_hours['phụ kiện'].shopee);
+ assert.deepEqual(schemaErrors(ready, schemaJson), []);
+ input.bestHours = report({as_of: new Date(sampleNow - 3600000).toISOString(), history_days: 3, eligible_from: new Date(sampleNow + 27 * DAY).toISOString()});
+ const early = buildSnapshot(input, {now: sampleNow, allowFixtures: true});
+ assert.equal(early.best_hours_status.ready, false);
+ assert.equal(Object.hasOwn(early, 'best_hours'), false);
+ delete input.bestHours;
+ assert.equal(Object.hasOwn(buildSnapshot(input, {now: sampleNow, allowFixtures: true}), 'best_hours_status'), false);
+});

@@ -13,6 +13,7 @@ import {entertainmentAction} from '../lib/entertainment-links.mjs';
 import {snapshotRegistry} from '../lib/site-snapshot.mjs';
 import tipBankV2 from '../data/copy/tip-bank-v2.json' with {type: 'json'};
 import {validDanangContext} from '../lib/danang-context-trigger.mjs';
+import {metricId, rankCopyVariants, readCopyMetrics} from './copy-metrics.mjs';
 
 const HOUR = 3600000, DAY = 24 * HOUR;
 const day = now => new Date(now + 7 * HOUR).toISOString().slice(0, 10);
@@ -198,6 +199,10 @@ function triggered(rule, values) {
 // captured /go paths, and cannot promote a structurally wrapped link to verified.
 export function generateCopy(input, {snapshot, coupons = rows(input.feeds?.coupons), now = Date.now()} = {}) {
  if (!snapshot || !Number.isFinite(now)) throw Error('COPY_INPUT_INVALID');
+ const measured = input.copyMetricsEnabled === true || process.env.COPY_METRICS_ENABLED === '1';
+ const metrics = measured ? input.copyMetrics ?? readCopyMetrics(undefined, now) : [];
+ // Retained snapshot input pins the exact measurement used by source reconciliation.
+ if (measured) { input.copyMetricsEnabled = true; input.copyMetrics = metrics; }
  const result = {tips: [], blockLeads: {}, generatedAt: snapshot.generatedAt, ...homepageCopy(snapshot, now)};
  // V2-343: the check time label exists only while the newest check is at most 3 hours older than the snapshot.
  const checkedText = checkedLabel(snapshot.generatedAt, newestCheck(snapshot));
@@ -207,12 +212,18 @@ export function generateCopy(input, {snapshot, coupons = rows(input.feeds?.coupo
  const today = all.filter(({item}) => item.status === 'AVAILABLE' && sameDay(item.source.checkedAt, now));
  const emit = (id, template, values, sources, expiresAt = Infinity) => {
   const bank = templateBank(template), choice = input.copyVariants?.[id];
-  const variant = Number.isInteger(choice) && choice >= 0 && choice < bank.length ? choice : copyVariant(now, id, bank.length);
-  const entry = {id, template, variant, values, text: renderCopy(template, variant, values), sources,
+  const daily = copyVariant(now, id, bank.length);
+  const variants = Array.from({length: bank.length}, (_, i) => (daily + i) % bank.length);
+  const ids = variants.map(variant => metricId(id, template, variant));
+  // Lead IDs are a public contract; their legacy counters cannot identify variants.
+  const instrumented = measured && !id.startsWith('lead:') && ids.every(value => value.length <= 250);
+  const ranked = instrumented ? rankCopyVariants(ids, metrics) : ids;
+  const variant = Number.isInteger(choice) && choice >= 0 && choice < bank.length ? choice : variants[ids.indexOf(ranked[0])];
+  const entry = {id: instrumented ? metricId(id, template, variant) : id, template, variant, values, text: renderCopy(template, variant, values), sources,
    checkedAt: new Date(Math.min(...sources.map(source => sourceTime(source.checkedAt)))).toISOString(),
    expiresAt: new Date(Math.min(copyDeadline(template, now), expiresAt)).toISOString()};
   const rewritten = {...entry, text: input.copyRewrites?.[id]};
-  if (honestyGate(rewritten, {snapshot, links, now})) return rewritten;
+  if (!instrumented && honestyGate(rewritten, {snapshot, links, now})) return rewritten;
   return honestyGate(entry, {snapshot, links, now}) ? entry : null;
  };
  const addTip = (...args) => { const tip = emit(...args); if (tip) result.tips.push(tip); };
@@ -335,6 +346,7 @@ export function geminiRewrite(fetchImpl) {
 // Keep accepted rewrites in private input so the publication gate can reproduce
 // them. Generation then checks both gates again with the full source snapshot.
 export async function prepareCopyVariants(input, copy, {rewrite, apiKey = process.env.GEMINI_API_KEY} = {}) {
+ if (input.copyMetricsEnabled === true || process.env.COPY_METRICS_ENABLED === '1') return input;
  if (!apiKey || typeof rewrite !== 'function') return input;
  const choices = {...input.copyVariants};
  const rewrites = {...input.copyRewrites};

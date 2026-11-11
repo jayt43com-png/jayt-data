@@ -37,6 +37,7 @@ function addVenues(snapshot, links) {
  const target = snapshot.shelves.find(s => s.id === 'danang-coffee');
  target.items.push(...[0, 1, 2].map(i => ({...structuredClone(original), id: 'TESTONLY-venue-' + i, rank: target.items.length + i + 1,
   title: 'Điểm hẹn kiểm thử ' + i, title_short: 'Điểm hẹn kiểm thử ' + i, priceVnd: 100000 + i * 1000,
+  ...(original.best_coupon ? {price_after_coupon: 100000 + i * 1000 - original.best_coupon.discount_vnd} : {}),
   openingHours: {schedule: {week: Object.fromEntries(Array.from({length: 7}, (_, d) => [d, [['08:00', '12:00']]]))},
    checkedAt: original.source.checkedAt, expiresAt: original.expiresAt}, isOpenNow: true})));
  target.status = 'READY'; target.emptyReason = null;

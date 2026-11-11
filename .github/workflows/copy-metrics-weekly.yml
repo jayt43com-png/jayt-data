@@ -1,0 +1,42 @@
+name: JayT weekly copy metrics
+on:
+  schedule:
+    - cron: '10 2 * * 1'
+  workflow_dispatch:
+permissions:
+  contents: read
+concurrency:
+  group: jayt-copy-metrics
+  cancel-in-progress: false
+jobs:
+  aggregate:
+    if: github.ref == format('refs/heads/{0}', github.event.repository.default_branch)
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '24'
+      - name: Offline contracts
+        run: |
+          node --check scripts/copy-metrics.mjs
+          node --check scripts/copy-engine.mjs
+          node scripts/test-offline.mjs
+      - name: Read anonymous D1 counters and write weekly OPC summary
+        env:
+          CLOUDFLARE_API_TOKEN: ${{ secrets.CLOUDFLARE_API_TOKEN }}
+          CLOUDFLARE_ACCOUNT_ID: ${{ secrets.CLOUDFLARE_ACCOUNT_ID }}
+        run: node scripts/copy-metrics.mjs --execute
+      - uses: actions/cache/save@v4
+        with:
+          path: state/copy-metrics.json
+          key: jayt-copy-metrics-${{ github.run_id }}-${{ github.run_attempt }}
+      - uses: actions/upload-artifact@v4
+        with:
+          name: copy-metrics
+          path: state/copy-metrics.json
+          if-no-files-found: error
+          retention-days: 14
