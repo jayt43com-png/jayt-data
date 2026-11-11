@@ -615,3 +615,59 @@ test('V2-325: kind không có dữ liệu thì vắng mặt (không mốc "tùy 
  const emptySnapshot = buildSnapshot({}, {now});
  assert.deepEqual(emptySnapshot.week_timeline, []);
 });
+
+// V2-441: consume the channel summary produced upstream without changing /go.
+const channelSummary = {channel: 'shopee', primaryFailed: true, primary: 0, fallback: 2, held: 1};
+const channelSnapshot = affiliateChannels => buildSnapshot(affiliateChannels === undefined ? {} : {affiliateChannels}, {now});
+
+test('affiliateChannels: kết quả chọn kênh đầy đủ -> snapshot giữ đúng số và qua schema', () => {
+ const snapshot = channelSnapshot([channelSummary]);
+ assert.deepEqual(snapshot.affiliateChannels, [channelSummary]);
+ assert.deepEqual(schemaErrors(snapshot, schema), []);
+});
+
+test('affiliateChannels: snapshot cũ hoặc thiếu trường bắt buộc -> vắng trường hoặc bị chặn', () => {
+ assert.equal(Object.hasOwn(channelSnapshot(), 'affiliateChannels'), false);
+ for (const field of Object.keys(channelSummary)) {
+  const invalid = {...channelSummary}; delete invalid[field];
+  assert.throws(() => channelSnapshot([invalid]), /SNAPSHOT_GATE_FAILED/);
+ }
+});
+
+test('affiliateChannels: mảng rỗng và bộ đếm bằng không -> vẫn hợp lệ', () => {
+ assert.deepEqual(channelSnapshot([]).affiliateChannels, []);
+ const zero = {...channelSummary, primaryFailed: false, primary: 0, fallback: 0, held: 0};
+ assert.deepEqual(channelSnapshot([zero]).affiliateChannels, [zero]);
+ for (const field of ['primary', 'fallback', 'held']) for (const invalid of [-1, 0.5, '1']) {
+  assert.throws(() => channelSnapshot([{...zero, [field]: invalid}]), /SNAPSHOT_GATE_FAILED/);
+ }
+ assert.throws(() => channelSnapshot([{...zero, aff_link: 'https://example.com'}]), /SNAPSHOT_GATE_FAILED/);
+});
+
+test('affiliateChannels: nhiều kênh bị giữ và sửa hỏng đầu ra -> giữ số thật và schema bắt lỗi', () => {
+ const channels = Array.from({length: 200}, () => ({...channelSummary, fallback: 0, held: 20}));
+ const snapshot = channelSnapshot(channels);
+ assert.deepEqual(snapshot.affiliateChannels, channels);
+ snapshot.affiliateChannels[0] = {...snapshot.affiliateChannels[0], held: -1};
+ assert.ok(schemaErrors(snapshot, schema).some(error => error.includes('affiliateChannels[0].held:minimum')));
+});
+
+// V2-458/468: build-snapshot derives affiliateChannels from links carrying affiliateRoutes (read-only, /go untouched).
+test('affiliateChannels: links có affiliateRoutes -> snapshot tự tính kênh chính/dự phòng, links không đổi', async () => {
+ const {snapshotSample} = await import('../fixtures/site-snapshot.sample.mjs');
+ const input = await snapshotSample();
+ const entry = input.links.find(link => link.platform === 'shopee');
+ const aff_link = 'https://s.shopee.vn/TESTONLY1';
+ const affiliateEvidence = {provider: 'SHOPEE_AFFILIATE', account: 'tritran7', issuedLink: aff_link};
+ const primary = {...structuredClone(entry), priority: 1, provider: 'ACCESSTRADE', status: 'held'};
+ const fallback = {...structuredClone(entry), priority: 2, provider: 'SHOPEE_AFFILIATE', aff_link, affiliateEvidence};
+ Object.assign(fallback.redirect_report.results[0], {start_url: aff_link, affiliateEvidence});
+ fallback.redirect_report.results[0].steps[0].url = aff_link;
+ entry.affiliateRoutes = [primary, fallback];
+ const before = structuredClone(input.links);
+ const snap = buildSnapshot(input, {now, allowFixtures: true});
+ const shopee = snap.affiliateChannels.find(channel => channel.channel === 'shopee');
+ assert.deepEqual(shopee, {channel: 'shopee', primaryFailed: true, primary: 0, fallback: 1, held: 0});
+ assert.deepEqual(input.links, before);
+ assert.equal(Object.hasOwn(buildSnapshot({}, {now}), 'affiliateChannels'), false);
+});

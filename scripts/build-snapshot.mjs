@@ -22,6 +22,7 @@ import schema from '../config/site-snapshot-v1.schema.json' with {type: 'json'};
 import {SNAPSHOT_TABLE, SNAPSHOT_WRITE} from '../lib/snapshot-store.mjs';
 import {deriveFields, generateCopy, prepareCopyVariants} from './copy-engine.mjs';
 import {currentPlatformLeads} from '../lib/platform-lead-by-category.mjs';
+import {selectAffiliateRoutes} from '../lib/affiliate-routes.mjs';
 import {decide} from '../lib/decide.mjs';
 import {readFeedPriceHistory} from '../lib/feed-price-history.mjs';
 import {AUTO_OWNER, gateAutoImages} from '../lib/image-auto-gate.mjs';
@@ -136,6 +137,8 @@ export function buildResolverBundle(input, optimized, {now, fixtureOnly = false}
 export function buildSnapshot(input = {}, {now = Date.now(), allowFixtures = false, communityMinimum = communityThreshold.copies_24h, under50Diagnostics, evidenceDiagnostics} = {}) {
  if (!Number.isFinite(now)) throw Error('SNAPSHOT_CLOCK_INVALID');
  const shieldState = input.peakShield;
+ const affiliateChannels = input.affiliateChannels ?? (Array.isArray(input.links) && input.links.some(entry => Array.isArray(entry?.affiliateRoutes))
+  ? selectAffiliateRoutes(input.links, {now, fixtureOnly: allowFixtures}).channels : undefined);
  input = gateSafetyInput(input, {now, brandPriceReferences: input.brandPriceReferences ?? []}).input;
  if (input.saleCalendar && Array.isArray(input.saleCalendar.records) && input.saleCalendar.studio) {
   try {
@@ -370,6 +373,7 @@ export function buildSnapshot(input = {}, {now = Date.now(), allowFixtures = fal
    row.evidence?.datePrecision !== 'day' && [row.evidence?.start, row.evidence?.end].every(value => typeof value === 'string' && value.includes('T')))
    .map(row => ({start: row.start, end: row.end, platform: row.platform, label: row.title,
     source_url: row.evidence.source_url, verified_at: row.verified_at})).filter(slot => saleSlotValid(slot, now))},
+  ...(affiliateChannels !== undefined ? {affiliateChannels} : {}),
   under50k: under50Ids(under50Candidates, shelves),
   expiring: expiringIds(shelves, {now}),
   rolling14DayJourney: input.saleCalendar?.studio.rolling14DayJourney ?? rollingJourney([], {now}),
