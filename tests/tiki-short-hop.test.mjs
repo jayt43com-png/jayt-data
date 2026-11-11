@@ -1,4 +1,4 @@
-import test from 'node:test';
+﻿import test from 'node:test';
 import assert from 'node:assert/strict';
 import {redirectResultPass, affiliateHopAllowed} from '../lib/truth-and-affiliate-guard.mjs';
 import {traceAffiliate} from '../scripts/redirect-evidence.mjs';
@@ -75,3 +75,43 @@ test('ti.ki is not accepted for other channels', () => {
   assert.equal(redirectResultPass(result(), 'cellphones'), false);
   assert.equal(redirectResultPass(result(), 'shopee'), false);
 });
+
+// ---- CellphoneS: AccessTrade click page with meta-refresh destination ----
+const cSource = 'https://cellphones.com.vn/fujifilm-instax-mini-single-pack-10.html';
+const cDest = cSource + '?utm_medium=aff&utm_source=accesstrade&aff_sid=ABC&atnct1=x';
+const cStart = 'https://go.isclix.com/deep_link/7056405346456083290/6259155740535091857?url=' + encodeURIComponent(cSource);
+const cChain = [cStart, 'https://go.isclix.com/deep_link/v2/3049/7056405346456083290?url=x', 'https://click.accesstrade.vn/internal_cl.php?at_source=deep_link'];
+const cRecord = {platform: 'cellphones', product_url: cSource, aff_link: cStart};
+
+test('cellphones click page passes when its meta refresh names the same product with the aff utm pair', async () => {
+  const traced = await traceAffiliate(cRecord, {http: http(cChain, {destination_url: cDest})});
+  assert.equal(traced.status, 'PASS', traced.reason);
+  assert.equal(redirectResultPass(traced, 'cellphones'), true);
+});
+
+test('cellphones click page is blocked for another product, fake host, missing tracking or no destination', async () => {
+  const bad = [
+    'https://cellphones.com.vn/khac.html?utm_medium=aff&utm_source=accesstrade',
+    'https://cellphones.com.vn.evil.com/fujifilm-instax-mini-single-pack-10.html?utm_medium=aff&utm_source=accesstrade',
+    cSource,
+    cSource + '?utm_medium=aff',
+    cSource + '?utm_medium=affiliates&utm_source=accesstrade',
+    null];
+  for (const destination_url of bad) assert.notEqual((await traceAffiliate(cRecord, {http: http(cChain, {destination_url})})).status, 'PASS', String(destination_url));
+});
+
+test('cellphones click page needs go.isclix.com first, a single click hop and the exact internal_cl.php path', () => {
+  const make = (urls, fields = {}) => result({urls, fields: {source_url: cSource, destination_url: cDest, start_url: urls[0], ...fields}});
+  assert.equal(redirectResultPass(make(cChain), 'cellphones'), true);
+  assert.equal(redirectResultPass(make(['https://click.accesstrade.vn/internal_cl.php?a'], {}), 'cellphones'), false);
+  assert.equal(redirectResultPass(make([cChain[0], cChain[2], cChain[2] + '&b=1']), 'cellphones'), false);
+  assert.equal(redirectResultPass(make([cChain[0], cChain[1], 'https://click.accesstrade.vn/adv.php']), 'cellphones'), true);
+  assert.equal(redirectResultPass(make([cChain[0], cChain[1], 'https://click.accesstrade.vn/other.php']), 'cellphones'), false);
+  assert.equal(redirectResultPass(make(cChain), 'tiki'), false);
+});
+
+test('a repeated redirect never passes', async () => {
+  const loop = {async get() { return {status: 302, headers: {location: cStart}}; }};
+  assert.equal((await traceAffiliate(cRecord, {http: loop})).reason, 'REDIRECT_LOOP');
+});
+

@@ -176,6 +176,11 @@ export function redirectHttp(fetchImpl) {
      }
     } finally { await reader.cancel(); }
     const html = Buffer.concat(chunks).toString('utf8');
+    if (new URL(url).hostname === 'click.accesstrade.vn') {
+     // AccessTrade's click page ends with a meta refresh to the merchant product; the gate checks that URL (host, path, utm pair).
+     const refresh = html.match(/<meta[^>]+http-equiv=["']?refresh["']?[^>]*content=["']?\s*\d+\s*;\s*url=([^"'>\s]+)/i)?.[1];
+     result.destination_url = refresh ? refresh.replace(/&amp;/g, '&') : null;
+    }
     if (new URL(url).hostname === 'ti.ki') {
      // Tiki's short page names the product it serves; the gate compares that tiki.vn URL with the source and needs the affiliate tracking.
      const found = [...html.replace(/&amp;/g, '&').matchAll(/https:\/\/(?:www\.)?tiki\.vn\/[^"'\\<>\s]+/g)].map(match => match[0]);
