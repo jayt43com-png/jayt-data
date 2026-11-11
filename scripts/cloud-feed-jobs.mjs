@@ -650,6 +650,8 @@ export async function runLive({env = process.env, fetchImpl = globalThis.fetch, 
    priceObservationsFor(record, {now, priceObservations: history}).filter(point => sourceTime(point.observed_at) >= now - 30 * 86400000))};
   // The accepted D1 input is the weekly latch, also retained through cache loss.
   merged.platformLeadWeek = captureLeadWeek(catalog.records, previousInput?.platformLeadWeek, {now});
+  // Weekly best-hours report (scripts/best-hours-job.mjs); absent report keeps the last accepted one.
+  merged.bestHours = await optional('state/out/best-hours.json') ?? previousInput?.bestHours;
   const copyDeadline = Date.now() + 15000;
   const input = lightMode ? merged : await prepareCopyVariants(merged, buildSnapshot(merged, {now}).copy, {
    rewrite: args => { need(Date.now() < copyDeadline, 'CLOUD_COPY_BUDGET_HELD'); return rewrite(args); }, apiKey: env.GEMINI_API_KEY ?? ''});

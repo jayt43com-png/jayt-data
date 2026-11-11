@@ -22,6 +22,7 @@ import schema from '../config/site-snapshot-v1.schema.json' with {type: 'json'};
 import {SNAPSHOT_TABLE, SNAPSHOT_WRITE} from '../lib/snapshot-store.mjs';
 import {deriveFields, generateCopy, prepareCopyVariants} from './copy-engine.mjs';
 import {currentPlatformLeads} from '../lib/platform-lead-by-category.mjs';
+import {currentBestHours} from '../lib/best-hours.mjs';
 import {selectAffiliateRoutes, attachFallbackRoutes} from '../lib/affiliate-routes.mjs';
 import {decide} from '../lib/decide.mjs';
 import {readFeedPriceHistory} from '../lib/feed-price-history.mjs';
@@ -39,6 +40,7 @@ import {runPartnerOffersJob} from './partner-offers-job.mjs';
 import {filterPartnerOffers, partnerOfferIdentity} from '../lib/partner-offer-filter.mjs';
 import {GOLDEN_FILE, readShield, shieldInput, antiDropMerge, captureGolden, shieldStatus, peakWindow} from '../lib/peak-sale-shield.mjs';
 import {prepareSwipeItems, packageSwipeDecks} from '../lib/swipe-deck-packager.mjs';
+import {attachDealCoupons} from '../lib/deal-coupon-matcher.mjs';
 import {buildProductDetails} from '../lib/product-details.mjs';
 import {communityForSnapshot} from '../lib/community.mjs';
 import communityThreshold from '../config/community-threshold.json' with {type: 'json'};
@@ -83,6 +85,15 @@ function snapshotPriceEvidence(row, item, input, {now, links, allowFixtures}) {
  const listing = listPriceEvidence(row, options);
  const points = priceObservationsFor(row, options).filter(point => point.platform === platformKey(row) &&
   point.source_url === url && time(point.observed_at) >= now - 30 * 24 * HOUR && time(point.observed_at) <= captured);
+ // Keep the latest real capture per local calendar day; never fill missing days.
+ const daily = new Map();
+ for (const point of points) if (!point.conflicted && time(point.observed_at) > now - 30 * 24 * HOUR &&
+  (point.seller_key ?? null) === (row.seller_key ?? null)) {
+  daily.set(Math.floor((time(point.observed_at) + 7 * HOUR) / (24 * HOUR)), point);
+ }
+ const series = [...daily.values()].slice(-30);
+ const sparkline = item.goPath && series.length >= 7 ? series.map(point => ({price_vnd: point.price_vnd,
+  observed_at: point.observed_at, source: point.source_kind, goPath: item.goPath})) : null;
  const minimum = points.length >= 7 ? Math.min(...points.map(point => point.price_vnd)) : null;
  const key = canonicalIdentity(row).key, platforms = new Map();
  if (key) for (const other of input.records) {
@@ -112,6 +123,7 @@ function snapshotPriceEvidence(row, item, input, {now, links, allowFixtures}) {
  const label = renderCopy('evidence:' + level, 0, values);
  if (!copyGate(label)) throw Error('SNAPSHOT_EVIDENCE_COPY_INVALID');
  return {evidence_level: level, evidence_label: label,
+  ...(sparkline ? {sparkline} : {}),
   ...(listing.strikePrice ? {price_original: listing.strikePrice} : {}),
   ...(minimum !== null ? {price_min_30d: minimum} : {}),
   ...(comparisons.length >= 2 ? {price_by_platform: comparisons} : {})};
@@ -135,7 +147,7 @@ export function buildResolverBundle(input, optimized, {now, fixtureOnly = false}
   issuedLinks: [...(input.deeplinks?.issuedLinks ?? input.resolverConfig?.issuedLinks ?? input.issuedLinks ?? []), ...issued]};
 }
 
-export function buildSnapshot(input = {}, {now = Date.now(), allowFixtures = false, communityMinimum = communityThreshold.copies_24h, under50Diagnostics, evidenceDiagnostics} = {}) {
+export function buildSnapshot(input = {}, {now = Date.now(), allowFixtures = false, communityMinimum = communityThreshold.copies_24h, under50Diagnostics, evidenceDiagnostics, dealCoupons = true} = {}) {
  if (!Number.isFinite(now)) throw Error('SNAPSHOT_CLOCK_INVALID');
  const shieldState = input.peakShield;
  const affiliateChannels = input.affiliateChannels ?? (Array.isArray(input.links) && input.links.some(entry => Array.isArray(entry?.affiliateRoutes))
@@ -349,7 +361,7 @@ export function buildSnapshot(input = {}, {now = Date.now(), allowFixtures = fal
    const row = current ?? retainedInput.records.find(row => platformKey(row) + ':' + row.id === item.id);
    const evidence = row && snapshotPriceEvidence(row, item, current ? evidenceInput : retainedInput, {now, links, allowFixtures});
    if (!evidence || evidence.evidence_level === 'none') { excluded[id]++; return false; }
-   for (const field of ['evidence_level', 'evidence_label', 'price_original', 'price_min_30d', 'price_by_platform']) delete item[field];
+   for (const field of ['evidence_level', 'evidence_label', 'price_original', 'price_min_30d', 'price_by_platform', 'sparkline']) delete item[field];
    Object.assign(item, evidence);
    return true;
   }).map((item, index) => ({...item, rank: index + 1}));
@@ -360,6 +372,9 @@ export function buildSnapshot(input = {}, {now = Date.now(), allowFixtures = fal
  // Derive every published item, including shield restorations and quick picks.
  // Only registry images that passed the existing rights/quality gate reach media.
  for (const s of shelves) for (const item of s.items) {
+  delete item.expiresInHours;
+  const remaining = time(item.expires_at) - now;
+  if (remaining > 0 && remaining <= 24 * HOUR) item.expiresInHours = Math.ceil(remaining / HOUR);
   const short = shortenTitle(item.title);
   if (short !== undefined) item.title_short = short;
   else delete item.title_short;
@@ -386,6 +401,7 @@ export function buildSnapshot(input = {}, {now = Date.now(), allowFixtures = fal
   rolling14DayJourney: input.saleCalendar?.studio.rolling14DayJourney ?? rollingJourney([], {now}),
   week_timeline: buildWeekTimeline(input, {now, allowFixtures})};
  if (input.platformLeadWeek) snapshot.platform_lead_by_category = currentPlatformLeads(input.platformLeadWeek.entries, {now});
+ if (input.bestHours) Object.assign(snapshot, currentBestHours(input.bestHours, {now}));
  const community = communityForSnapshot(snapshot, input.communityCounts, communityMinimum, {now});
  if (community) snapshot.community = community;
  for (const id of ['danang-places', 'danang-coffee', 'danang-cinemas']) {
@@ -417,6 +433,7 @@ export function buildSnapshot(input = {}, {now = Date.now(), allowFixtures = fal
  snapshot.copy = generateCopy(input, {snapshot, coupons: rows(feeds.coupons), now});
  prepareSwipeItems(snapshot, {sources: productSources, coupons: rows(feeds.coupons), now});
  snapshot.swipeDecks = packageSwipeDecks(snapshot, {links, now});
+ attachDealCoupons(snapshot, {coupons: dealCoupons ? rows(feeds.coupons) : [], sources: productSources, now});
  const gate = validateSnapshot(snapshot, schema, {now, links, allowFixtures, communityMinimum});
  if (!titleShortenerGate(snapshot)) throw Error('SNAPSHOT_TITLE_SHORT_GATE_FAILED');
  if (gate.status !== 'PASS') throw Error('SNAPSHOT_GATE_FAILED:' + gate.errors.join(','));
@@ -519,6 +536,7 @@ export async function runBuildSnapshot({input, inputFile, outputFile = 'src/site
   for (const candidate of offer?.fillerCandidates ?? (offer ? [offer] : []))
    for (const source of candidate.copy.sources) used.add(source.goPath);
  }
+ for (const shelf of snapshot.shelves) for (const item of shelf.items) if (item.best_coupon?.source?.goPath) used.add(item.best_coupon.source.goPath);
  const links = snapshotRegistry(input.links ?? []).filter(link => used.has(link.goPath));
  if (publish && (allowFixtures || snapshot.fixtureOnly)) throw Error('SNAPSHOT_FIXTURE_FORBIDDEN');
  for (const [file, data] of [[routesFile, links], [outputFile, snapshot]]) {
