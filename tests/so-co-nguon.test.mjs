@@ -121,6 +121,12 @@ test('default recursive scan checks all three directories; bad/missing input fai
 
 test('existing fixtures pass; exceptions do not exempt another file or new paths', t => {
  assert.equal(run(['fixtures']).status, 0, run(['fixtures']).stderr);
+ const visitor = readFileSync(join(root, 'fixtures/visitor-48h.sample.mjs'), 'utf8');
+ assert.deepEqual(gate.moduleIssues(visitor), []);
+ // Mutation: each fixture array needs its own reason; no file-wide exemption.
+ for (const marker of visitor.matchAll(/^\s*\/\/ no-source-ok:.*$/gm)) {
+  assert.ok(gate.moduleIssues(visitor.replace(marker[0], '')).length > 0);
+ }
  const dir = temporary(t);
  const original = join(root, 'fixtures/at-datafeed-lazada.sample.json');
  const data = JSON.parse(readFileSync(original, 'utf8'));

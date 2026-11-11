@@ -9,14 +9,16 @@ import {trafficFetch} from './traffic.js';
 import {resolverFetch} from './resolver.js';
 import {couponVotesFetch} from './coupon-votes.js';
 import {resolverFetch as legacyResolverFetch} from './resolve.js';
+import {runSavedPriceAlerts, savedPushFetch} from './saved-price-alerts.js';
 
 export async function runAllScheduled(env, options = {}) {
  // Independent pipelines: a voucher failure cannot suppress Tiki collection.
  const coupons = await Promise.allSettled([runScheduled(env, options)]);
  const prices = await Promise.allSettled([runTikiPrices(env, options)]);
+ const alerts = await runSavedPriceAlerts(env, {now: (options.now ?? Date.now)()});
  const failures = [...coupons, ...prices].filter(result => result.status === 'rejected');
  if (failures.length) throw new AggregateError(failures.map(result => result.reason), 'SCHEDULED_STORAGE_FAILED');
- return {coupons:coupons[0], prices:prices[0]};
+ return {coupons:coupons[0], prices:prices[0], alerts};
 }
 
 export async function runScheduled(env, options = {}) {
@@ -44,10 +46,13 @@ export async function runScheduled(env, options = {}) {
 
 export default {
  scheduled(_event, env, ctx) {
+  // Constitution (11/11): no extra cron: alerts run inside the existing two daily runs, which keeps D1 reads inside the daily budget.
   ctx.waitUntil(runAllScheduled(env));
  },
  async fetch(request, env, ctx) {
   if (request) {
+   const savedPush = await savedPushFetch(request, env);
+   if (savedPush) return savedPush;
    if (new URL(request.url).pathname.startsWith('/go/resolve-')) {
     const legacy = await legacyResolverFetch(request, env || {});
     if (legacy) return legacy;
