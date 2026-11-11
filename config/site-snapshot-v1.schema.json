@@ -244,6 +244,7 @@
    "properties": {
     "id": {"$ref": "#/$defs/text"}, "rank": {"type": "number", "minimum": 1},
     "title": {"$ref": "#/$defs/text"}, "platform": {"$ref": "#/$defs/text"},
+    "title_short": {"type": "string", "minLength": 1, "maxLength": 60, "pattern": "^(?=[\\s\\S]{1,60}$)(?!.*(?:[<>…]|\\.{3}|https?://|javascript:|data:))[^\\r\\n]+$"},
     "media": {"$ref": "#/$defs/media"},
     "visual": {"type": "object", "description": "Optional visual metadata produced upstream (V2-363); omitted until available."},
     "image": {"anyOf": [{"type": "null"}, {"type": "string", "pattern": "^(?:/(?!/)[A-Za-z0-9_./-]+|https://[^\\s<>\"'\\\\]+)$"}]},

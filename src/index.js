@@ -8,6 +8,7 @@ import {snapshotFetch} from './snapshot.js';
 import {trafficFetch} from './traffic.js';
 import {resolverFetch} from './resolver.js';
 import {couponVotesFetch} from './coupon-votes.js';
+import {couponSurvivalFetch} from './coupon-survival.js';
 import {resolverFetch as legacyResolverFetch} from './resolve.js';
 import {runSavedPriceAlerts, savedPushFetch} from './saved-price-alerts.js';
 
@@ -59,6 +60,8 @@ export default {
    }
    const couponVote = await couponVotesFetch(request, env);
    if (couponVote) return couponVote;
+   const survival = await couponSurvivalFetch(request, {db: env?.JAYT_DATA_DB});
+   if (survival) return survival;
    const resolver = await resolverFetch(request, env || {}, {ctx});
    if (resolver) return resolver;
    const traffic = await trafficFetch(request, env);
