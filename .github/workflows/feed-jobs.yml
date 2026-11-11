@@ -82,6 +82,13 @@ jobs:
           path: state/out/traffic-snapshot.json*
           key: jayt-traffic-feed-${{ github.run_id }}
           restore-keys: jayt-traffic-
+      - name: Restore weekly copy metrics (missing or stale keeps daily rotation)
+        if: env.FIXTURES != 'true'
+        uses: actions/cache/restore@v4
+        with:
+          path: state/copy-metrics.json
+          key: jayt-copy-metrics-feed-${{ github.run_id }}
+          restore-keys: jayt-copy-metrics-
       - name: Restore last accepted image inventory and credits
         if: env.FIXTURES != 'true'
         run: |
@@ -168,6 +175,7 @@ jobs:
         id: collect
         if: env.FIXTURES != 'true'
         env:
+          COPY_METRICS_ENABLED: '1'
           ACCESSTRADE_API_TOKEN: ${{ secrets.ACCESSTRADE_API_TOKEN }}
           GEMINI_API_KEY: ${{ secrets.GEMINI_API_KEY }}
           JAYT_RESOLVER_SOURCES: ${{ vars.JAYT_RESOLVER_SOURCES || '' }}
