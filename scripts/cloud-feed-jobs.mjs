@@ -478,7 +478,7 @@ export async function runLive({env = process.env, fetchImpl = globalThis.fetch, 
    }});
   cloudPhase = 'collection';
   const cloudResult = await runCloudJobs({
-   'coupon-shopee': () => lightMode ? deferred() : runCouponJob({execute: true, publisherId: '7056405346456083290', envFile}, deps('coupon-shopee')),
+   'coupon-shopee': () => lightMode ? deferred() : runCouponJob({execute: true, publisherId: '7056405346456083290', envFile, ...(local ? {pageCacheFile: join(root, 'coupon-pages-cache.json')} : {})}, deps('coupon-shopee')),
    'deal-tiki': () => lightMode ? deferred() : runDealJob({execute: true, domain: 'tiki.vn', envFile}, deps('deal-tiki')),
    'deal-cellphones': () => lightMode ? deferred() : runDealJob({execute: true, domain: 'cellphones.com.vn', envFile}, deps('deal-cellphones')),
    'price-job': async () => {
