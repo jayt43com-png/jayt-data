@@ -21,6 +21,64 @@ import {buildSaleCalendar} from '../lib/sale-calendar.mjs';
 import {evidenceSample, historyFor, quickRow} from './fixtures/V2-335/evidence.mjs';
 import {renderCopy} from '../lib/copy-bank.mjs';
 import {copyGate} from '../lib/copy-gate.mjs';
+import {captureLeadWeek} from '../lib/platform-lead-week.mjs';
+import {categoryRows, now as leadNow} from './fixtures/V2-322/catalog.mjs';
+
+const weeklySnapshot = records => buildSnapshot({
+ fixtureOnly: true, platformLeadWeek: captureLeadWeek(records, null, {now: leadNow, allowFixtures: true})
+}, {now: leadNow, allowFixtures: true});
+
+test('sàn rẻ theo tuần: năm cặp thật trong fixture -> snapshot đúng trung vị và qua cổng trung thực', () => {
+ const snapshot = weeklySnapshot([...categoryRows('sách', 5), ...categoryRows('phụ kiện', 4)]);
+ assert.deepEqual(snapshot.platform_lead_by_category, {
+  'sách': {platform: 'tiki', median_gap_vnd: 5000, pairs: 5, as_of: new Date(leadNow).toISOString()}
+ });
+ assert.equal(validateSnapshot(snapshot, schema, {now: leadNow, allowFixtures: true}).status, 'PASS');
+ assert.deepEqual(currentSnapshot(snapshot, {now: leadNow}).platform_lead_by_category, {});
+});
+
+test('sàn rẻ theo tuần: thiếu nguồn hoặc chỉ bốn cặp -> snapshot bỏ tiểu mục', () => {
+ const records = categoryRows('sách', 5).filter(row => ['tiki', 'shopee'].includes(row.platform));
+ delete records[0].source;
+ for (const rows of [records, categoryRows('sách', 4)]) {
+  const snapshot = weeklySnapshot(rows);
+  assert.deepEqual(snapshot.platform_lead_by_category, {});
+  assert.equal(validateSnapshot(snapshot, schema, {now: leadNow, allowFixtures: true}).status, 'PASS');
+ }
+});
+
+test('sàn rẻ theo tuần: đúng 72 giờ và quá một mili giây -> cổng giữ rồi chặn', () => {
+ const rows = categoryRows('sách', 5).map(row => ({...row,
+  observed_at: new Date(leadNow - 72 * 3600000).toISOString()}));
+ const snapshot = weeklySnapshot(rows);
+ assert.equal(snapshot.platform_lead_by_category['sách'].pairs, 5);
+ assert.equal(validateSnapshot(snapshot, schema, {now: leadNow, allowFixtures: true}).status, 'PASS');
+ const expired = validateSnapshot(snapshot, schema, {now: leadNow + 1, allowFixtures: true});
+ assert.equal(expired.status, 'FAIL');
+ assert.ok(expired.errors.includes('PLATFORM_LEAD_HONESTY_WINDOW'));
+ assert.deepEqual(weeklySnapshot(rows.map(row => ({...row,
+  observed_at: new Date(leadNow - 72 * 3600000 - 1).toISOString()}))).platform_lead_by_category, {});
+});
+
+test('sàn rẻ theo tuần: tải lớn toàn nguồn lỗi -> snapshot không bịa tiểu mục', () => {
+ const snapshot = weeklySnapshot(categoryRows('sách', 200).map(row => ({...row, source: ''})));
+ assert.deepEqual(snapshot.platform_lead_by_category, {});
+ assert.equal(validateSnapshot(snapshot, schema, {now: leadNow, allowFixtures: true}).status, 'PASS');
+});
+
+test('sàn rẻ theo tuần: sửa số cặp hoặc đồng hồ trên đầu ra -> schema và honesty chặn', () => {
+ const snapshot = weeklySnapshot(categoryRows('sách', 5));
+ const belowThreshold = structuredClone(snapshot);
+ belowThreshold.platform_lead_by_category['sách'].pairs = 4;
+ assert.equal(validateSnapshot(belowThreshold, schema, {now: leadNow, allowFixtures: true}).status, 'FAIL');
+ for (const clock of [leadNow + 1, leadNow - 72 * 3600000 - 1]) {
+  const changed = structuredClone(snapshot);
+  changed.platform_lead_by_category['sách'].as_of = new Date(clock).toISOString();
+  const gate = validateSnapshot(changed, schema, {now: leadNow, allowFixtures: true});
+  assert.equal(gate.status, 'FAIL');
+  assert.ok(gate.errors.includes('PLATFORM_LEAD_HONESTY_WINDOW'));
+ }
+});
 
 const copy = value => structuredClone(value);
 const evidenceBuild = (input, evidenceDiagnostics = {}) => buildSnapshot(input, {now, allowFixtures: true, evidenceDiagnostics});

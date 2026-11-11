@@ -1,7 +1,7 @@
 import {readFile, writeFile} from 'node:fs/promises';
 import {pathToFileURL} from 'node:url';
 import {templateBank, renderCopy, COPY_BANK_STATS} from '../lib/copy-bank.mjs';
-import {copyGate, lengthGate, viGate, toneGate, honestyGate, validateCopy, copyDeadline, rewriteGate, rewriteGroups} from '../lib/copy-gate.mjs';
+import {copyGate, lengthGate, viGate, toneGate, honestyGate, validateCopy, copyDeadline, rewriteGate, rewriteGroups, checkedLabel, newestCheck} from '../lib/copy-gate.mjs';
 import {sourceTime} from '../lib/data-window.mjs';
 import {platformKey} from '../lib/fair-ranking.mjs';
 import {selectorInput} from './deal-selector.mjs';
@@ -198,6 +198,9 @@ function triggered(rule, values) {
 export function generateCopy(input, {snapshot, coupons = rows(input.feeds?.coupons), now = Date.now()} = {}) {
  if (!snapshot || !Number.isFinite(now)) throw Error('COPY_INPUT_INVALID');
  const result = {tips: [], blockLeads: {}, generatedAt: snapshot.generatedAt, ...homepageCopy(snapshot, now)};
+ // V2-343: the check time label exists only while the newest check is at most 3 hours older than the snapshot.
+ const checkedText = checkedLabel(snapshot.generatedAt, newestCheck(snapshot));
+ if (checkedText) result.meta = {checked_label: checkedText};
  const links = snapshotRegistry(input.links ?? []), contexts = situations(now);
  const all = snapshot.shelves.flatMap(shelf => shelf.items.map(item => ({shelfId: shelf.id, item})));
  const today = all.filter(({item}) => item.status === 'AVAILABLE' && sameDay(item.source.checkedAt, now));
