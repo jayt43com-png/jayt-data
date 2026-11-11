@@ -135,6 +135,7 @@ export function buildResolverBundle(input, optimized, {now, fixtureOnly = false}
 export function buildSnapshot(input = {}, {now = Date.now(), allowFixtures = false, communityMinimum = communityThreshold.copies_24h, under50Diagnostics, evidenceDiagnostics} = {}) {
  if (!Number.isFinite(now)) throw Error('SNAPSHOT_CLOCK_INVALID');
  const shieldState = input.peakShield;
+ const affiliateChannels = input.affiliateChannels;
  input = gateSafetyInput(input, {now, brandPriceReferences: input.brandPriceReferences ?? []}).input;
  if (input.saleCalendar && Array.isArray(input.saleCalendar.records) && input.saleCalendar.studio) {
   try {
@@ -364,6 +365,7 @@ export function buildSnapshot(input = {}, {now = Date.now(), allowFixtures = fal
  for (const s of shelves) if (s.items.length) { s.status = 'READY'; s.emptyReason = null; }
  if (under50Diagnostics) under50Diagnostics.candidateIds = under50Ids(under50Candidates, shelves, 0);
  const snapshot = {schema: 'site-snapshot-v1', generatedAt: new Date(now).toISOString(), fixtureOnly, resolverEnabled: true, shelves, danangLiveContext,
+  ...(affiliateChannels !== undefined ? {affiliateChannels} : {}),
   under50k: under50Ids(under50Candidates, shelves),
   expiring: expiringIds(shelves, {now}),
   rolling14DayJourney: input.saleCalendar?.studio.rolling14DayJourney ?? rollingJourney([], {now}),

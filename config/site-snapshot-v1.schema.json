@@ -10,6 +10,10 @@
   "fixtureOnly": {"type": "boolean"},
   "basketFiller": {"type": "object"},
   "groupBuyOffer": {"type": "object"},
+  "affiliateChannels": {"type": "array", "items": {"type": "object", "additionalProperties": false,
+   "required": ["channel", "primaryFailed", "primary", "fallback", "held"], "properties": {
+    "channel": {"$ref": "#/$defs/text"}, "primaryFailed": {"type": "boolean"},
+    "primary": {"type": "integer", "minimum": 0}, "fallback": {"type": "integer", "minimum": 0}, "held": {"type": "integer", "minimum": 0}}}},
   "resolverEnabled": {"type": "boolean"},
   "community": {"type": "object", "additionalProperties": {"type": "object", "additionalProperties": false, "required": ["copies_24h", "as_of"], "properties": {"copies_24h": {"type": "integer", "minimum": 1}, "as_of": {"type": "string", "format": "date-time"}}}},
   "under50k": {"type": "array", "items": {"$ref": "#/$defs/text"}},

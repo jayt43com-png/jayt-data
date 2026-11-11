@@ -615,3 +615,39 @@ test('V2-325: kind không có dữ liệu thì vắng mặt (không mốc "tùy 
  const emptySnapshot = buildSnapshot({}, {now});
  assert.deepEqual(emptySnapshot.week_timeline, []);
 });
+
+// V2-441: consume the channel summary produced upstream without changing /go.
+const channelSummary = {channel: 'shopee', primaryFailed: true, primary: 0, fallback: 2, held: 1};
+const channelSnapshot = affiliateChannels => buildSnapshot(affiliateChannels === undefined ? {} : {affiliateChannels}, {now});
+
+test('affiliateChannels: kết quả chọn kênh đầy đủ -> snapshot giữ đúng số và qua schema', () => {
+ const snapshot = channelSnapshot([channelSummary]);
+ assert.deepEqual(snapshot.affiliateChannels, [channelSummary]);
+ assert.deepEqual(schemaErrors(snapshot, schema), []);
+});
+
+test('affiliateChannels: snapshot cũ hoặc thiếu trường bắt buộc -> vắng trường hoặc bị chặn', () => {
+ assert.equal(Object.hasOwn(channelSnapshot(), 'affiliateChannels'), false);
+ for (const field of Object.keys(channelSummary)) {
+  const invalid = {...channelSummary}; delete invalid[field];
+  assert.throws(() => channelSnapshot([invalid]), /SNAPSHOT_GATE_FAILED/);
+ }
+});
+
+test('affiliateChannels: mảng rỗng và bộ đếm bằng không -> vẫn hợp lệ', () => {
+ assert.deepEqual(channelSnapshot([]).affiliateChannels, []);
+ const zero = {...channelSummary, primaryFailed: false, primary: 0, fallback: 0, held: 0};
+ assert.deepEqual(channelSnapshot([zero]).affiliateChannels, [zero]);
+ for (const field of ['primary', 'fallback', 'held']) for (const invalid of [-1, 0.5, '1']) {
+  assert.throws(() => channelSnapshot([{...zero, [field]: invalid}]), /SNAPSHOT_GATE_FAILED/);
+ }
+ assert.throws(() => channelSnapshot([{...zero, aff_link: 'https://example.com'}]), /SNAPSHOT_GATE_FAILED/);
+});
+
+test('affiliateChannels: nhiều kênh bị giữ và sửa hỏng đầu ra -> giữ số thật và schema bắt lỗi', () => {
+ const channels = Array.from({length: 200}, () => ({...channelSummary, fallback: 0, held: 20}));
+ const snapshot = channelSnapshot(channels);
+ assert.deepEqual(snapshot.affiliateChannels, channels);
+ snapshot.affiliateChannels[0] = {...snapshot.affiliateChannels[0], held: -1};
+ assert.ok(schemaErrors(snapshot, schema).some(error => error.includes('affiliateChannels[0].held:minimum')));
+});
