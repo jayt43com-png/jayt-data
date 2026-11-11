@@ -1,0 +1,64 @@
+{
+  "fixtureOnly": true,
+  "fixtureNote": "Bản kê hợp đồng dữ liệu FABLE_B (V2-311 đến V2-318) dùng cho kiểm thử hợp đồng ngoại tuyến; cấm đưa vào snapshot thật.",
+  "schema": "jayt-fable-b-contracts-manifest-v1",
+  "asOf": "2026-11-10T03:00:00Z",
+  "contracts": [
+    {
+      "taskId": "V2-311",
+      "name": "Mức minh chứng và nhãn căn cứ",
+      "fields": ["evidence_level", "label"],
+      "rule": "Thiếu dữ liệu căn cứ nguồn hoặc giờ kiểm thì trường vắng mặt; cấm bịa nhãn 'Đã kiểm nguồn'.",
+      "fixtureFile": "v2-311-evidence.json"
+    },
+    {
+      "taskId": "V2-312",
+      "name": "Mã tốt nhất và giá sau mã",
+      "fields": ["best_coupon", "price_after_coupon"],
+      "rule": "Không có mã hợp lệ hoặc đơn chưa đạt mức tối thiểu thì cả hai trường vắng mặt; cấm gán mã giả hoặc tự tính giá sau mã.",
+      "fixtureFile": "v2-312-best-coupon.json"
+    },
+    {
+      "taskId": "V2-313",
+      "name": "Món giá rẻ sinh viên dưới 50K",
+      "fields": ["under50k"],
+      "rule": "Giá trên 50K hoặc chưa xác minh giá thì trường vắng mặt; không để false hoặc gán bừa true.",
+      "fixtureFile": "v2-313-under50k.json"
+    },
+    {
+      "taskId": "V2-314",
+      "name": "Đánh giá thật, số đã bán và freeship",
+      "fields": ["rating", "sold", "freeship"],
+      "rule": "Thiếu bằng chứng từ sàn thì trường vắng mặt; cấm bịa 5 sao, cấm bịa lượt bán, cấm tự gắn freeship.",
+      "fixtureFile": "v2-314-rating-sold-freeship.json"
+    },
+    {
+      "taskId": "V2-315",
+      "name": "Suất còn và thời hạn kết thúc thật",
+      "fields": ["slots", "expiring"],
+      "rule": "Thiếu số lượng tồn kho thật hoặc thiếu mốc giờ chính xác thì trường vắng mặt; cấm đồng hồ đếm lùi giả hoặc bịa số suất.",
+      "fixtureFile": "v2-315-slots-expiring.json"
+    },
+    {
+      "taskId": "V2-316",
+      "name": "Chuỗi lịch sử giá thật",
+      "fields": ["price_series"],
+      "rule": "Chưa đủ 2 mốc quan sát thật ở các thời điểm khác nhau thì trường vắng mặt; cấm vẽ biểu đồ giá phẳng hoặc bịa mốc giá.",
+      "fixtureFile": "v2-316-price-series.json"
+    },
+    {
+      "taskId": "V2-317",
+      "name": "Tín hiệu tương tác cộng đồng thật",
+      "fields": ["community"],
+      "rule": "Chưa có lượt bình chọn hoặc tương tác người dùng thật thì trường vắng mặt; cấm sinh số ảo '12 người vừa mua'.",
+      "fixtureFile": "v2-317-community.json"
+    },
+    {
+      "taskId": "V2-318",
+      "name": "Poster, suất chiếu tiếp theo và độ tuổi rạp phim",
+      "fields": ["poster", "next_showtime", "rating_age"],
+      "rule": "Lịch chiếu quá 24h hoặc thiếu ảnh poster/nhãn độ tuổi chính thức thì trường vắng mặt; cấm giữ suất chiếu cũ của ngày hôm trước.",
+      "fixtureFile": "v2-318-cinema.json"
+    }
+  ]
+}
