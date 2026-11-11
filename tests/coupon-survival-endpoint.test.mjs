@@ -1,9 +1,10 @@
-﻿import test from 'node:test';
+import test, {beforeEach} from 'node:test';
 import assert from 'node:assert/strict';
 import {readFile} from 'node:fs/promises';
-import {couponSurvivalFetch, SURVIVAL_WRITE} from '../src/coupon-survival.js';
+import {couponSurvivalFetch, SURVIVAL_WRITE, resetSurvivalLimits, IP_LIMIT, WRITE_CAP} from '../src/coupon-survival.js';
 import worker from '../src/index.js';
 
+beforeEach(() => resetSurvivalLimits());
 const NOW = Date.parse('2026-11-11T10:00:00Z');
 const url = 'https://jayt43.com/studio-api/coupon-survival';
 const snapshot = ({fixtureOnly = false, expiresAt = '2026-11-12T00:00:00Z', status = 'AVAILABLE'} = {}) => ({
@@ -66,4 +67,26 @@ test('other paths are ignored; worker routes the endpoint', async () => {
  assert.equal(await couponSurvivalFetch(new Request('https://jayt43.com/other', {method: 'POST'}), {db: fakeDb()}), null);
  const res = await worker.fetch(post(event()), {JAYT_DATA_DB: fakeDb()}, {waitUntil() {}});
  assert.ok([204, 400].includes(res.status), 'routed (not the 404 fallback): ' + res.status);
+});
+
+test('per-IP limit: 20 requests/minute pass, the 21st gets 429 with no D1 access; other IPs and the next minute are unaffected', async () => {
+ const db = fakeDb(); let reads = 0; const prepare = db.prepare.bind(db); db.prepare = sql => { reads++; return prepare(sql); };
+ const ask = (ip, t) => couponSurvivalFetch(post(event(), {'CF-Connecting-IP': ip}), {db, now: t});
+ for (let i = 0; i < IP_LIMIT; i++) assert.equal((await ask('9.9.9.9', NOW + i)).status, 204);
+ const before = reads;
+ assert.equal((await ask('9.9.9.9', NOW + 100)).status, 429);
+ assert.equal(reads, before, 'limited request must not read or write D1');
+ assert.equal((await ask('8.8.8.8', NOW + 100)).status, 204);
+ assert.equal((await ask('9.9.9.9', NOW + 61000)).status, 204);
+ assert.ok(!JSON.stringify(db.writes.map(w => w.args)).includes('9.9.9.9'), 'IP never reaches D1');
+});
+
+test('global write cap: after 300 writes in 5 minutes -> 204 without writing; window reopens afterwards', async () => {
+ const db = fakeDb();
+ for (let i = 0; i < WRITE_CAP; i++) assert.equal((await couponSurvivalFetch(post(event(), {'CF-Connecting-IP': '10.0.' + (i >> 8) + '.' + (i & 255)}), {db, now: NOW + i})).status, 204);
+ assert.equal(db.writes.length, WRITE_CAP * 2);
+ assert.equal((await couponSurvivalFetch(post(event(), {'CF-Connecting-IP': '10.1.0.1'}), {db, now: NOW + 1000})).status, 204);
+ assert.equal(db.writes.length, WRITE_CAP * 2, 'over the cap nothing is written');
+ assert.equal((await couponSurvivalFetch(post(event(), {'CF-Connecting-IP': '10.1.0.2'}), {db, now: NOW + 300001})).status, 204);
+ assert.equal(db.writes.length, WRITE_CAP * 2 + 2, 'next window writes again');
 });
