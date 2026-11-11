@@ -1,0 +1,17 @@
+{
+ "schema": "jayt-image-registry-v1",
+ "images": [{
+  "url": "https://upload.wikimedia.org/wikipedia/commons/a/ab/Photo.jpg",
+  "sourceUrl": "https://commons.wikimedia.org/wiki/File:Photo.jpg",
+  "source": "fixture",
+  "observed_at": "2026-11-10T00:00:00Z",
+  "observedAt": "2026-11-10T00:00:00Z",
+  "license": "CC BY-SA 4.0",
+  "creator": "Nguyễn Văn An",
+  "aiGenerated": false,
+  "title": "Quán cà phê Đà Nẵng",
+  "quality": {"width": 720, "height": 720, "whiteRatio": 0.5, "topBandRatio": 0, "sharpness": 100,
+   "contentHash": "aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa",
+   "perceptualHash": "0123456789abcdef"}
+ }]
+}
