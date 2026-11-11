@@ -4,6 +4,7 @@ import schema from '../config/site-snapshot-v1.schema.json' with {type: 'json'};
 import {createDeeplinkFactory} from '../lib/deeplink-factory.mjs';
 import {expandLink, productIdentity, registeredProduct, resolveCoupons, verifyIssuedAffiliate as verifyAffiliate} from '../lib/link-resolver.mjs';
 import {entertainmentAction} from '../lib/entertainment-links.mjs';
+import {goAffiliateLink} from '../lib/affiliate-routes.mjs';
 import {queueTraffic} from './traffic.js';
 import {guardRecord} from '../lib/truth-and-affiliate-guard.mjs';
 
@@ -28,9 +29,10 @@ export async function resolverFetch(request, env = {}, {now = Date.now(), bundle
    const row = await env.JAYT_DATA_DB.prepare(RESOLVER_READ).bind(go[1]).first();
    if (!row || !((/^\d+$/.test(String(row.expires_at)) ? Number(row.expires_at) : Date.parse(row.expires_at)) > now)) return unavailable('LINK_EXPIRED', 410);
    const entry = JSON.parse(row.payload);
-   if (entry.goPath !== url.pathname || !entertainmentAction(entry.destination_url, {links: [entry], now, fixtureOnly}).href) return unavailable('LINK_EXPIRED', 410);
+   const chosen = entry.goPath === url.pathname ? goAffiliateLink(entry, [entry], {now, fixtureOnly}) : null;
+   if (!chosen) return unavailable('LINK_EXPIRED', 410);
    await queueTraffic(request, env, ctx, {kind: 'click', platform: entry.platform, id: go[1], now});
-   return new Response(null, {status: 302, headers: {Location: entry.aff_link, 'Cache-Control': 'no-store', 'Referrer-Policy': 'no-referrer'}});
+   return new Response(null, {status: 302, headers: {Location: chosen.aff_link, 'Cache-Control': 'no-store', 'Referrer-Policy': 'no-referrer'}});
   } catch { return unavailable('LINK_UNAVAILABLE', 503); }
  }
  if (!['GET', 'POST'].includes(request.method)) return unavailable('METHOD_NOT_ALLOWED', 405);
