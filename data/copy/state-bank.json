@@ -1,0 +1,303 @@
+[
+ {
+  "id": "deals-empty",
+  "category": "empty",
+  "shelfId": "deals",
+  "template": "{kệ} hôm nay chưa đủ món để chọn. Xem {nearest_alternative} ({alt_count} món).",
+  "fields": [
+   "kệ",
+   "nearest_alternative",
+   "alt_count"
+  ]
+ },
+ {
+  "id": "deals-error",
+  "category": "error",
+  "shelfId": "deals",
+  "template": "JayT không tải được {kệ}. Thử lại.",
+  "fields": [
+   "kệ"
+  ],
+  "button": "retry"
+ },
+ {
+  "id": "vouchers-shopee-empty",
+  "category": "empty",
+  "shelfId": "vouchers-shopee",
+  "template": "{kệ} hôm nay chưa đủ món để chọn. Xem {nearest_alternative} ({alt_count} món).",
+  "fields": [
+   "kệ",
+   "nearest_alternative",
+   "alt_count"
+  ]
+ },
+ {
+  "id": "vouchers-shopee-error",
+  "category": "error",
+  "shelfId": "vouchers-shopee",
+  "template": "JayT không tải được {kệ}. Thử lại.",
+  "fields": [
+   "kệ"
+  ],
+  "button": "retry"
+ },
+ {
+  "id": "vouchers-tiktokshop-empty",
+  "category": "empty",
+  "shelfId": "vouchers-tiktokshop",
+  "template": "{kệ} hôm nay chưa đủ món để chọn. Xem {nearest_alternative} ({alt_count} món).",
+  "fields": [
+   "kệ",
+   "nearest_alternative",
+   "alt_count"
+  ]
+ },
+ {
+  "id": "vouchers-tiktokshop-error",
+  "category": "error",
+  "shelfId": "vouchers-tiktokshop",
+  "template": "JayT không tải được {kệ}. Thử lại.",
+  "fields": [
+   "kệ"
+  ],
+  "button": "retry"
+ },
+ {
+  "id": "vouchers-lazada-empty",
+  "category": "empty",
+  "shelfId": "vouchers-lazada",
+  "template": "{kệ} hôm nay chưa đủ món để chọn. Xem {nearest_alternative} ({alt_count} món).",
+  "fields": [
+   "kệ",
+   "nearest_alternative",
+   "alt_count"
+  ]
+ },
+ {
+  "id": "vouchers-lazada-error",
+  "category": "error",
+  "shelfId": "vouchers-lazada",
+  "template": "JayT không tải được {kệ}. Thử lại.",
+  "fields": [
+   "kệ"
+  ],
+  "button": "retry"
+ },
+ {
+  "id": "vouchers-tiki-empty",
+  "category": "empty",
+  "shelfId": "vouchers-tiki",
+  "template": "{kệ} hôm nay chưa đủ món để chọn. Xem {nearest_alternative} ({alt_count} món).",
+  "fields": [
+   "kệ",
+   "nearest_alternative",
+   "alt_count"
+  ]
+ },
+ {
+  "id": "vouchers-tiki-error",
+  "category": "error",
+  "shelfId": "vouchers-tiki",
+  "template": "JayT không tải được {kệ}. Thử lại.",
+  "fields": [
+   "kệ"
+  ],
+  "button": "retry"
+ },
+ {
+  "id": "vouchers-cellphones-empty",
+  "category": "empty",
+  "shelfId": "vouchers-cellphones",
+  "template": "{kệ} hôm nay chưa đủ món để chọn. Xem {nearest_alternative} ({alt_count} món).",
+  "fields": [
+   "kệ",
+   "nearest_alternative",
+   "alt_count"
+  ]
+ },
+ {
+  "id": "vouchers-cellphones-error",
+  "category": "error",
+  "shelfId": "vouchers-cellphones",
+  "template": "JayT không tải được {kệ}. Thử lại.",
+  "fields": [
+   "kệ"
+  ],
+  "button": "retry"
+ },
+ {
+  "id": "danang-places-empty",
+  "category": "empty",
+  "shelfId": "danang-places",
+  "template": "{kệ} hôm nay chưa đủ món để chọn. Xem {nearest_alternative} ({alt_count} món).",
+  "fields": [
+   "kệ",
+   "nearest_alternative",
+   "alt_count"
+  ]
+ },
+ {
+  "id": "danang-places-error",
+  "category": "error",
+  "shelfId": "danang-places",
+  "template": "JayT không tải được {kệ}. Thử lại.",
+  "fields": [
+   "kệ"
+  ],
+  "button": "retry"
+ },
+ {
+  "id": "danang-cinemas-empty",
+  "category": "empty",
+  "shelfId": "danang-cinemas",
+  "template": "{kệ} hôm nay chưa đủ món để chọn. Xem {nearest_alternative} ({alt_count} món).",
+  "fields": [
+   "kệ",
+   "nearest_alternative",
+   "alt_count"
+  ]
+ },
+ {
+  "id": "danang-cinemas-error",
+  "category": "error",
+  "shelfId": "danang-cinemas",
+  "template": "JayT không tải được {kệ}. Thử lại.",
+  "fields": [
+   "kệ"
+  ],
+  "button": "retry"
+ },
+ {
+  "id": "danang-events-empty",
+  "category": "empty",
+  "shelfId": "danang-events",
+  "template": "{kệ} hôm nay chưa đủ món để chọn. Xem {nearest_alternative} ({alt_count} món).",
+  "fields": [
+   "kệ",
+   "nearest_alternative",
+   "alt_count"
+  ]
+ },
+ {
+  "id": "danang-events-error",
+  "category": "error",
+  "shelfId": "danang-events",
+  "template": "JayT không tải được {kệ}. Thử lại.",
+  "fields": [
+   "kệ"
+  ],
+  "button": "retry"
+ },
+ {
+  "id": "danang-coffee-empty",
+  "category": "empty",
+  "shelfId": "danang-coffee",
+  "template": "{kệ} hôm nay chưa đủ món để chọn. Xem {nearest_alternative} ({alt_count} món).",
+  "fields": [
+   "kệ",
+   "nearest_alternative",
+   "alt_count"
+  ]
+ },
+ {
+  "id": "danang-coffee-error",
+  "category": "error",
+  "shelfId": "danang-coffee",
+  "template": "JayT không tải được {kệ}. Thử lại.",
+  "fields": [
+   "kệ"
+  ],
+  "button": "retry"
+ },
+ {
+  "id": "books-empty",
+  "category": "empty",
+  "shelfId": "books",
+  "template": "{kệ} hôm nay chưa đủ món để chọn. Xem {nearest_alternative} ({alt_count} món).",
+  "fields": [
+   "kệ",
+   "nearest_alternative",
+   "alt_count"
+  ]
+ },
+ {
+  "id": "books-error",
+  "category": "error",
+  "shelfId": "books",
+  "template": "JayT không tải được {kệ}. Thử lại.",
+  "fields": [
+   "kệ"
+  ],
+  "button": "retry"
+ },
+ {
+  "id": "countdown11-empty",
+  "category": "empty",
+  "shelfId": "countdown11",
+  "template": "{kệ} hôm nay chưa đủ món để chọn. Xem {nearest_alternative} ({alt_count} món).",
+  "fields": [
+   "kệ",
+   "nearest_alternative",
+   "alt_count"
+  ]
+ },
+ {
+  "id": "countdown11-error",
+  "category": "error",
+  "shelfId": "countdown11",
+  "template": "JayT không tải được {kệ}. Thử lại.",
+  "fields": [
+   "kệ"
+  ],
+  "button": "retry"
+ },
+ {
+  "id": "quick-picks-empty",
+  "category": "empty",
+  "shelfId": "quick-picks",
+  "template": "{kệ} hôm nay chưa đủ món để chọn. Xem {nearest_alternative} ({alt_count} món).",
+  "fields": [
+   "kệ",
+   "nearest_alternative",
+   "alt_count"
+  ]
+ },
+ {
+  "id": "quick-picks-error",
+  "category": "error",
+  "shelfId": "quick-picks",
+  "template": "JayT không tải được {kệ}. Thử lại.",
+  "fields": [
+   "kệ"
+  ],
+  "button": "retry"
+ },
+ {
+  "id": "my-cabinet-empty",
+  "category": "empty",
+  "shelfId": "my-cabinet",
+  "template": "{kệ} hôm nay chưa đủ món để chọn. Xem {nearest_alternative} ({alt_count} món).",
+  "fields": [
+   "kệ",
+   "nearest_alternative",
+   "alt_count"
+  ]
+ },
+ {
+  "id": "my-cabinet-error",
+  "category": "error",
+  "shelfId": "my-cabinet",
+  "template": "JayT không tải được {kệ}. Thử lại.",
+  "fields": [
+   "kệ"
+  ],
+  "button": "retry"
+ },
+ {
+  "id": "expired",
+  "category": "expired",
+  "template": "Hết deal · xem món tương tự",
+  "fields": [],
+  "action": "similar_item"
+ }
+]

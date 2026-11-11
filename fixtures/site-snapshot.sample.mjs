@@ -30,7 +30,8 @@ export async function snapshotSample() {
    source_url: seed.product_url ?? new URL(seed.aff_link).searchParams.get('url')}))},
    records: [{...row, id: 'TESTONLY-coffee', bucket: 'coffee_offers', kind: 'COFFEE_GOODS'}]},
   venues: {records: [fact]}, entertainment: {films: [{...fact, id: 'TESTONLY-cinema'}], events: [{...fact, id: 'TESTONLY-event'}]},
-  quickPicks: {records: [{...fact, id: 'TESTONLY-quick'}]},
+  // Quick picks now require price evidence too; preserve the editorial envelope.
+  quickPicks: {records: [{...catalog.records.find(item => item.platform === 'tiki'), ...fact, id: 'TESTONLY-quick'}]},
   saleCalendar: buildSaleCalendar({fixtureOnly: true,
    events: [{id: 'testonly-1111', platform: 'tiki', event: '11.11', title: 'Lịch 11.11 mẫu kiểm thử'}],
    editorial: [{platform: 'tiki', event: '11.11', start: new Date(now + 1800000).toISOString(), end: expires_at,

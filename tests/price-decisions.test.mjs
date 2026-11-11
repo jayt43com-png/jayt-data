@@ -5,7 +5,7 @@ import {listPriceEvidence, priceObservationsFor} from '../lib/list-price-evidenc
 import {decide, validatePriceHonesty} from '../lib/decide.mjs';
 import {packagePdp, packageCatalog} from '../lib/pdp-packager.mjs';
 import {collectFinalPrices, validatePricePayload} from '../scripts/final-price-job.mjs';
-import {buildDailyPicks} from '../lib/daily-picks.mjs';
+import {buildDailyPicks, eligibleDailyOffers} from '../lib/daily-picks.mjs';
 import permissions from '../config/campaign-permissions.json' with {type: 'json'};
 
 globalThis.fetch = () => { throw Error('REAL_NETWORK_FORBIDDEN'); };
@@ -185,9 +185,11 @@ test('daily shelf keeps buy action, hides unsupported savings and uses only affi
   publisher_id: permissions.publisherId, observed_at: item.observedAt,
   tracking: {parameter: 'test_tracking', value: 'synthetic-only'}};
  const result = buildDailyPicks({fixtureOnly: true, deals: [item], priceObservations: row.priceObservations}, {now});
- assert.equal(result.page.deal.href, item.aff_link); assert.equal(result.page.deal.savingVnd, null);
- assert.equal(result.page.deal.strikePrice, null); assert.equal(result.page.deal.decision.label, 'Nên đợi');
- assert.equal(result.page.deal.listPriceEvidence.sourceUrl, item.aff_link);
+ assert.equal(result.page.deal, null); // No daily evidence: retain the eligible action, skip hero.
+ const eligible = eligibleDailyOffers({deals: [item], priceObservations: row.priceObservations}, {now}).deals[0];
+ assert.equal(eligible.href, item.aff_link); assert.equal(eligible.savingVnd, null);
+ assert.equal(eligible.strikePrice, null); assert.equal(eligible.decision.label, 'Nên đợi');
+ assert.equal(eligible.listPriceEvidence.sourceUrl, item.aff_link);
 });
 
 test('daily shelf decisions merge every supported coupon source and container', () => {
@@ -200,11 +202,11 @@ test('daily shelf decisions merge every supported coupon source and container', 
   const input = {fixtureOnly: true, deals: [item], priceObservations: row.priceObservations,
    coupons: [{...coupon, expires_at: new Date(now).toISOString()}],
    [field]: container === 'array' ? [coupon] : {items: [coupon]}};
-  const deal = buildDailyPicks(input, {now}).page.deal;
+  const deal = eligibleDailyOffers(input, {now}).deals[0];
   assert.equal(deal.decision.label, 'Mua được, có mã', `${field}/${container}`);
   assert.equal(deal.decision.code, 'APPLICABLE_COUPON');
   assert.equal(deal.href, item.aff_link);
   input[field] = [{...coupon, expires_at: new Date(now).toISOString()}];
-  assert.equal(buildDailyPicks(input, {now}).page.deal.decision.label, 'Nên đợi');
+  assert.equal(eligibleDailyOffers(input, {now}).deals[0].decision.label, 'Nên đợi');
  }
 });
