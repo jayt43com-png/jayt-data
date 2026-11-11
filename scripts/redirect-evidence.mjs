@@ -40,6 +40,7 @@ export async function traceAffiliate(record, {http, maxSteps = 8} = {}) {
   }
   base.affiliate_parameters = affiliateTracking(current).parameters;
   if (response.page_check) base.page_check = response.page_check;
+  if (response.destination_url) base.destination_url = response.destination_url;
   if (['BLOCKED_OR_LOGIN', 'UNCONFIRMED_CONTENT_TYPE'].includes(base.page_check)) return {...base, reason: base.page_check};
   const candidate = {...base, status: 'PASS'};
   if (redirectResultPass(candidate, target.channel)) return candidate;
