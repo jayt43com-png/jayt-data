@@ -22,6 +22,7 @@ import schema from '../config/site-snapshot-v1.schema.json' with {type: 'json'};
 import {SNAPSHOT_TABLE, SNAPSHOT_WRITE} from '../lib/snapshot-store.mjs';
 import {deriveFields, generateCopy, prepareCopyVariants} from './copy-engine.mjs';
 import {currentPlatformLeads} from '../lib/platform-lead-by-category.mjs';
+import {currentBestHours} from '../lib/best-hours.mjs';
 import {selectAffiliateRoutes, attachFallbackRoutes} from '../lib/affiliate-routes.mjs';
 import {decide} from '../lib/decide.mjs';
 import {readFeedPriceHistory} from '../lib/feed-price-history.mjs';
@@ -400,6 +401,7 @@ export function buildSnapshot(input = {}, {now = Date.now(), allowFixtures = fal
   rolling14DayJourney: input.saleCalendar?.studio.rolling14DayJourney ?? rollingJourney([], {now}),
   week_timeline: buildWeekTimeline(input, {now, allowFixtures})};
  if (input.platformLeadWeek) snapshot.platform_lead_by_category = currentPlatformLeads(input.platformLeadWeek.entries, {now});
+ if (input.bestHours) Object.assign(snapshot, currentBestHours(input.bestHours, {now}));
  const community = communityForSnapshot(snapshot, input.communityCounts, communityMinimum, {now});
  if (community) snapshot.community = community;
  for (const id of ['danang-places', 'danang-coffee', 'danang-cinemas']) {
