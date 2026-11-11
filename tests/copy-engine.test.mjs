@@ -1,19 +1,180 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
+import {spawnSync} from 'node:child_process';
 import {readFile, mkdtemp, rm} from 'node:fs/promises';
 import {join} from 'node:path';
 import {snapshotSample, now} from '../fixtures/site-snapshot.sample.mjs';
 import {sampleWallet} from '../fixtures/final-price.sample.mjs';
-import {buildSaleCalendar} from '../lib/sale-calendar.mjs';
+import {buildSaleCalendar, rollingJourney} from '../lib/sale-calendar.mjs';
 import {buildSnapshot, runBuildSnapshot} from '../scripts/build-snapshot.mjs';
 import {generateCopy, copyVariant, situations, prepareCopyVariants, geminiRewrite} from '../scripts/copy-engine.mjs';
 import {LEAD_BANK, TIP_BANK, renderCopy, COPY_BANK_STATS} from '../lib/copy-bank.mjs';
-import {copyGate, honestyGate, validateCopy, copyDeadline} from '../lib/copy-gate.mjs';
-import {validateSnapshot, currentSnapshot} from '../lib/site-snapshot.mjs';
+import {copyGate, lengthGate, viGate, toneGate, honestyGate, validateCopy, copyDeadline, checkedLabel, newestCheck, TONES} from '../lib/copy-gate.mjs';
+import {coverageGate} from '../scripts/copy-engine.mjs';
+import {validateSnapshot, currentSnapshot, SHELVES} from '../lib/site-snapshot.mjs';
 import schema from '../config/site-snapshot-v1.schema.json' with {type: 'json'};
 
 globalThis.fetch = () => { throw Error('NETWORK_FORBIDDEN'); };
+const banned374 = ['đối tác', 'nhà tài trợ', 'niêm yết nguồn', 'tiền hàng', 'phân loại', 'cập nhật', 'dữ liệu',
+ 'hệ thống', 'snapshot', 'kiểm toán', 'chưa xác định', 'chưa thể', 'sốc', 'hot', 'siêu', 'khủng', 'đừng bỏ lỡ', 'cơ hội cuối', 'nhé', 'ạ', 'nha'];
+const fold374 = text => text.normalize('NFD').replace(/\p{M}/gu, '').replace(/đ/gu, 'd');
+
+test('original evidence copy: prices supplied -> exact text passes copy gate', () => {
+ const label = renderCopy('evidence:original', 0, {price: '60.000đ', original: '90.000đ'});
+ assert.equal(label, 'Giá 60.000đ, so với giá niêm yết 90.000đ.');
+ assert.equal(copyGate(label), true);
+});
+
+test('original evidence copy: missing listing price -> no rendered claim', () => {
+ assert.equal(renderCopy('evidence:original', 0, {price: '60.000đ'}), null);
+});
+
+test('original evidence copy: one dong -> factual text passes copy gate', () => {
+ const label = renderCopy('evidence:original', 0, {price: '1đ', original: '2đ'});
+ assert.equal(label, 'Giá 1đ, so với giá niêm yết 2đ.');
+ assert.equal(copyGate(label), true);
+});
+
+test('original evidence copy: many forbidden values -> valid neighbor still passes', () => {
+ const labels = [...Array(200).fill('niêm yết nguồn'), '60.000đ'].map(price =>
+  renderCopy('evidence:original', 0, {price, original: '90.000đ'}));
+ assert.deepEqual(labels.filter(label => copyGate(label)), ['Giá 60.000đ, so với giá niêm yết 90.000đ.']);
+});
+test('copyGate v2: đủ bằng chứng và nguyên từ -> kết quả đúng', () => {
+ assert.equal(copyGate('Rẻ nhất trong 2 sàn', {price_by_platform: {shopee: 100000, tiki: 120000}}), true);
+ for (const text of ['Chọn đáng tiền', 'Món đáng chọn', 'Photoshop', 'Nhẹ nhàng', 'Nhà sách', 'Chọn khác']) assert.equal(copyGate(text), true, text);
+});
+test('copyGate v2: từ cấm có dấu và không dấu -> chặn', () => {
+ for (const word of banned374) for (const text of [word, fold374(word), word.toUpperCase(), word.normalize('NFD')])
+  assert.equal(copyGate('Chọn ' + text + '.', {}), false, text);
+ assert.equal(copyGate('đối   tác'), false);
+ assert.equal(copyGate('Rẻ nhất trong 2 sàn'), false);
+});
+test('copyGate v2: giá thiếu, rỗng, không dương và số sàn sai -> chặn', () => {
+ for (const prices of [undefined, [], {}, {shopee: 100000}, {shopee: 0, tiki: 100000}, {shopee: '100000', tiki: 200000}])
+  assert.equal(copyGate('Rẻ nhất trong 2 sàn', {price_by_platform: prices}), false);
+ assert.equal(copyGate('Rẻ nhất trong 1 sàn', {price_by_platform: {shopee: 100000}}), false);
+ assert.equal(copyGate('Rẻ nhất trong 2 sàn nhưng rẻ nhất mọi nơi', {price_by_platform: {shopee: 1, tiki: 2}}), false);
+});
+test('copyGate v2: tải nhiều câu lỗi -> vẫn xét câu đúng phía sau', () => {
+ const values = [...Array.from({length: 1000}, (_, i) => banned374[i % banned374.length]), 'Chọn món'];
+ assert.deepEqual(values.filter(value => copyGate(value)), ['Chọn món']);
+});
+test('lengthGate: đúng trần từng loại -> đạt', () => {
+ for (const [kind, limit] of [['hero.line', 22], ['lead', 14], ['tip', 22], ['button', 3], ['card.evidence', 6]]) {
+  assert.equal(lengthGate('món '.repeat(limit).trim(), kind), true, kind);
+  assert.equal(lengthGate('món '.repeat(limit + 1).trim(), kind), false, kind);
+ }
+ assert.equal(lengthGate('Mua món giá 100.000đ', 'button'), true);
+ assert.equal(lengthGate('Mua món với giá 100.000đ', 'button'), false);
+ assert.equal(lengthGate('Mua món với giá', 'button'), false);
+});
+test('lengthGate: thiếu chữ hoặc loại không biết -> chặn', () => {
+ for (const text of [undefined, null, {}, '', '   ']) assert.equal(lengthGate(text, 'tip'), false);
+ assert.equal(lengthGate('Chọn món', 'unknown'), false);
+});
+test('lengthGate: hai câu và giá có dấu chấm -> đạt; ba câu -> chặn', () => {
+ assert.equal(lengthGate('Giá 1.234.000đ. Xem lịch 11.11.', 'state'), true);
+ assert.equal(lengthGate('Hết deal. Xem sách. Thử lại.', 'state'), false);
+ assert.equal(lengthGate('Hết deal? Xem sách!', 'state'), true);
+});
+test('lengthGate: tải nhiều câu quá dài -> không lọt câu lỗi', () => {
+ const values = [...Array(1000).fill('món '.repeat(23)), 'Chọn món'];
+ assert.deepEqual(values.filter(value => lengthGate(value, 'tip')), ['Chọn món']);
+});
+test('viGate: tiếng Việt NFC và NFD -> đạt', () => {
+ for (const text of ['Chọn món', 'Đơn', 'CHÉP MÃ', 'Mở sàn'.normalize('NFD')]) assert.equal(viGate(text), true, text);
+});
+test('viGate: không dấu hoặc thiếu câu -> chặn', () => {
+ for (const text of [undefined, null, {}, '', '  ', 'Chon mon', '123', 'Shopee', 'ё']) assert.equal(viGate(text), false);
+});
+test('viGate: một dấu tiếng Việt ở ranh giới -> đạt', () => {
+ assert.equal(viGate('đ'), true);
+ assert.equal(viGate('a'), false);
+ assert.equal(viGate('100.000đ'), true);
+});
+test('viGate: tải nhiều câu không dấu -> giữ câu có dấu cuối', () => {
+ assert.deepEqual([...Array(1000).fill('Chon mon'), 'Chọn món'].filter(viGate), ['Chọn món']);
+});
+test('toneGate: giọng bình thường -> đạt', () => {
+ assert.equal(toneGate('Bớt 20.000đ. Xem điều kiện.'), true);
+});
+test('toneGate: thiếu chữ, lời hứa, cảm thán và emoji -> chặn', () => {
+ for (const text of [undefined, '', 'Chọn món!', 'Chọn món 🔥', 'Đảm bảo', 'Chọn nhé']) assert.equal(toneGate(text), false);
+});
+test('toneGate: nguyên từ không chặn tên dài -> đạt', () => {
+ assert.equal(toneGate('Photoshop đáng chọn.'), true);
+ assert.equal(toneGate('HOT'), false);
+});
+test('toneGate: tải nhiều câu lỗi -> giữ câu hợp lệ cuối', () => {
+ assert.deepEqual([...Array(1000).fill('Chọn!'), 'Chọn món'].filter(value => toneGate(value)), ['Chọn món']);
+});
+test('cổng v2: tắt lần lượt bốn điều kiện -> phép thử bắt được lỗi', () => {
+ for (const [needle, replacement, check] of [
+  ['!forbidden.test(plain)', 'true', "copyGate('đối tác')"],
+  ["'hero.line': 22", "'hero.line': 23", "lengthGate('món '.repeat(23), 'hero.line')"],
+  ["export function viGate(value) {", "export function viGate(value) { return true;", "viGate('Chon mon')"],
+  ["&& !/[!]|\\p{Extended_Pictographic}/u.test(value)", '&& true', "toneGate('Chọn món!')"]
+ ]) {
+  const child = spawnSync(process.execPath, ['--input-type=module', '--eval', `
+   import assert from 'node:assert/strict';
+   import {registerHooks} from 'node:module';
+   registerHooks({load(url, context, next) {
+    const result = next(url, context);
+    if (!url.endsWith('/lib/copy-gate.mjs')) return result;
+    const source = String(result.source);
+    assert.ok(source.includes(${JSON.stringify(needle)}));
+    return {...result, source: source.replace(${JSON.stringify(needle)}, ${JSON.stringify(replacement)})};
+   }});
+   const {copyGate, lengthGate, viGate, toneGate} = await import('./lib/copy-gate.mjs');
+   assert.equal(${check}, false);
+  `], {encoding: 'utf8', timeout: 15000});
+  assert.equal(child.status, 1, child.stderr);
+  assert.match(child.stderr, /true !== false/u);
+ }
+});
+test('cổng v2: chữ sai trong đầu ra trang chủ -> chặn trước snapshot', async () => {
+ const snapshot = build(await fixture());
+ for (const mutate of [
+  copy => { copy.hero = 'món '.repeat(23); },
+  copy => { copy.leads.deals = 'Chon mon'; },
+  copy => { copy.states.deals.empty = 'Hết deal. Xem sách. Thử lại.'; },
+  copy => { copy.cards[snapshot.shelves[0].items[0].id].evidence = 'món '.repeat(7); },
+  copy => { copy.buttons.open = 'Mở sàn!'; }
+ ]) {
+  const copy = structuredClone(snapshot.copy); mutate(copy);
+  assert.equal(coverageGate(copy, snapshot).status, 'FAIL');
+ }
+ assert.equal(coverageGate(snapshot.copy, snapshot).status, 'PASS');
+});
 const HOUR = 3600000, iso = value => new Date(value).toISOString();
+const campaign374 = (title, extra = {}) => ({id: 'fixture-campaign', title, status: 'verified', verified: true,
+ verifiedAt: iso(now), start: iso(now - HOUR), end: iso(now + HOUR), source: 'fixture', observed_at: iso(now), ...extra});
+test('theme: tên chiến dịch hợp lệ -> giữ nguyên chữ và hành động', () => {
+ const day = rollingJourney([campaign374('Lịch mua sắm')], {now})[0];
+ assert.equal(day.theme, 'Lịch mua sắm');
+ assert.equal(day.action, 'CHECK_PRICE');
+ assert.deepEqual(day.eventIds, ['fixture-campaign']);
+});
+test('theme: tên nguồn có từ cấm -> chữ trung tính, giữ mốc và nguồn', () => {
+ const day = rollingJourney([campaign374('DEAL HOT')], {now})[0];
+ assert.equal(day.theme, 'Chọn món đáng tiền');
+ assert.equal(day.action, 'CHECK_PRICE');
+ assert.deepEqual(day.eventIds, ['fixture-campaign']);
+});
+test('theme: không có chiến dịch hoặc hết hạn đúng ranh giới -> chữ trung tính', () => {
+ for (const events of [[], [campaign374('DEAL HOT', {end: iso(now)})]]) {
+  const day = rollingJourney(events, {now})[0];
+  assert.equal(day.theme, 'Chọn món đáng tiền');
+  assert.deepEqual(day.eventIds, []);
+ }
+});
+test('theme: nhiều chiến dịch có từ cấm -> mọi chữ đạt và không mất mốc', () => {
+ const events = Array.from({length: 1000}, (_, i) => campaign374('DEAL HOT', {id: 'fixture-' + i}));
+ const days = rollingJourney(events, {now});
+ assert.ok(days.every(day => copyGate(day.theme)));
+ assert.equal(days[0].eventIds.length, events.length);
+});
 async function fixture() {
  const input = await snapshotSample();
  for (const coupon of input.feeds.coupons.records) {
@@ -59,10 +220,12 @@ test('snapshot produces sourced 100/300/500K tips with exact item savings and no
 });
 
 test('missing, expired, future, prior-day or unverified data produces no public copy', async () => {
- assert.deepEqual(buildSnapshot({}, {now}).copy, {tips: [], blockLeads: {}, generatedAt: iso(now)});
+ // V2-349 keeps non-factual UI states even when there are no sourced tips.
+ const legacy = ({tips, blockLeads, generatedAt}) => ({tips, blockLeads, generatedAt});
+ assert.deepEqual(legacy(buildSnapshot({}, {now}).copy), {tips: [], blockLeads: {}, generatedAt: iso(now)});
  const input = await fixture();
  input.links = [];
- assert.deepEqual(build(input).copy, {tips: [], blockLeads: {}, generatedAt: iso(now)});
+ assert.deepEqual(legacy(build(input).copy), {tips: [], blockLeads: {}, generatedAt: iso(now)});
  for (const patch of [{classification: null}, {not_before: iso(now + HOUR)}, {expires_at: iso(now)},
   {classification: {kind: 'AMOUNT'}}, {payment_method: 'UNKNOWN'}, {scope: 'shop'}, {item_id: 'OTHER'}]) {
   const changed = await fixture();
@@ -297,4 +460,300 @@ test('feed workflow regenerates copy inside atomic snapshot and tests it before 
   assert.equal(validateSnapshot(snapshot, schema, {now, links, allowFixtures: true}).status, 'PASS');
   assert.deepEqual(snapshot.copy, build(input).copy);
  } finally { await rm(directory, {recursive: true, force: true}); }
+});
+
+test('V2-330 FABLE_D copy banks: price-band, week-timeline, visitor48h and location-ask pass copy-gate and declare fields', async () => {
+ const banks = [
+  {path: 'data/copy/price-band-lines.json', minCount: 12, label: 'price-band'},
+  {path: 'data/copy/week-timeline-lines.json', minCount: 10, label: 'week-timeline'},
+  {path: 'data/copy/visitor48h-lines.json', minCount: 10, label: 'visitor48h'},
+  {path: 'data/copy/location-ask.json', minCount: 4, label: 'location-ask'}
+ ];
+ for (const {path, minCount, label} of banks) {
+  const content = await readFile(path, 'utf8');
+  const records = JSON.parse(content);
+  assert.ok(Array.isArray(records), `${path} must be a JSON array`);
+  assert.ok(records.length >= minCount, `${label} must have at least ${minCount} templates, got ${records.length}`);
+  const ids = new Set();
+  for (const entry of records) {
+   assert.ok(entry.id && typeof entry.id === 'string', `${path} entry must have string id`);
+   assert.ok(!ids.has(entry.id), `Duplicate template id ${entry.id} in ${path}`);
+   ids.add(entry.id);
+   assert.ok(entry.template && typeof entry.template === 'string', `${entry.id} must have template string`);
+   assert.equal(copyGate(entry.template), true, `${entry.id} template must pass copyGate`);
+   assert.match(entry.template, /[àáảãạăằắẳẵặâầấẩẫậèéẻẽẹêềếểễệìíỉĩịòóỏõọôồốổỗộơờớởỡợùúủũụưừứửữựỳýỷỹỵđ]/i,
+    `${entry.id} template must have Vietnamese diacritics`);
+   const placeholders = [...entry.template.matchAll(/\{([^}]+)\}/g)].map(m => m[1]);
+   assert.ok(Array.isArray(entry.fields), `${entry.id} must declare fields array`);
+   assert.deepEqual([...new Set(placeholders)].sort(), [...new Set(entry.fields)].sort(),
+    `${entry.id} placeholders must strictly match declared fields`);
+   if (entry.requiredFields) {
+    assert.deepEqual([...new Set(placeholders)].sort(), [...new Set(entry.requiredFields)].sort(),
+     `${entry.id} placeholders must strictly match declared requiredFields`);
+   }
+   const literal = entry.template.replace(/\{[^}]+\}/g, '');
+   assert.doesNotMatch(literal, /shopee|lazada|tiki|tiktok/i,
+    `${entry.id} must not hardcode platform names outside placeholders`);
+   assert.doesNotMatch(literal, /\d/,
+    `${entry.id} must not hardcode numbers outside placeholders`);
+  }
+ }
+});
+
+// V2-348 is a data contract. These checks run in the existing copy-engine CI
+// lane; publishing these banks into snapshot.copy still needs a consumer.
+const bankNames348 = ['card', 'state', 'button'];
+const levels348 = ['original', 'min30', 'cross_platform', 'drop_week'];
+const values348 = {saving: '142.000đ', price: '149.000đ', platform: 'TikTok Shop',
+ days: '30', 'kệ': 'Deal đáng tiền', nearest_alternative: 'Sách', alt_count: '1', code: 'RW171'};
+const words348 = text => text.trim().split(/\s+/u).length;
+const fold348 = text => text.normalize('NFD').replace(/\p{M}/gu, '').replace(/đ/gi, 'd').toLowerCase();
+const forbidden348 = /hoa hong|tiep thi|affiliate|doi tac|niem yet nguon|tien hang|phan loai|cap nhat|du lieu|he thong|snapshot|chua co|chua xac dinh|chua the|khong the|han che|chi con|sap het|re nhat|dam bao|chac chan|100\s*%|soc|\bhot\b|sieu|khung|co hoi cuoi|dung bo lo/;
+const loadBanks348 = async () => Object.fromEntries(await Promise.all(bankNames348.map(async name =>
+ [name, JSON.parse(await readFile(new URL(`../data/copy/${name}-bank.json`, import.meta.url), 'utf8'))])));
+function renderBank348(entry, values = values348) {
+ const fields = [...new Set([...entry.template.matchAll(/\{([^{}]+)\}/gu)].map(match => match[1]))];
+ assert.deepEqual([...entry.fields].sort(), [...fields].sort(), `${entry.id}: fields`);
+ for (const key of fields) {
+  assert.equal(typeof values[key], 'string', `${entry.id}: missing ${key}`);
+  assert.ok(values[key].trim(), `${entry.id}: empty ${key}`);
+ }
+ if (entry.category === 'empty') assert.match(values.alt_count, /^[1-9]\d*$/u, 'real positive alternative count required');
+ const text = entry.template.replace(/\{([^{}]+)\}/gu, (_, key) => values[key]);
+ for (const candidate of [entry.template, text]) {
+  assert.equal(copyGate(candidate), true, `${entry.id}: copyGate`);
+  assert.doesNotMatch(fold348(candidate), forbidden348, `${entry.id}: forbidden copy`);
+  assert.doesNotMatch(candidate, /[!→]|\p{Extended_Pictographic}/u, `${entry.id}: voice`);
+ }
+ if (entry.category === 'evidence') assert.ok(words348(text) <= 6, `${entry.id}: evidence length`);
+ if (entry.category === 'reason') assert.ok(words348(text) <= 14, `${entry.id}: reason length`);
+ // A platform name is one factual slot: the required "Mua ở TikTok Shop"
+ // has four whitespace tokens but the same three-part CTA as "Mua ở Shopee".
+ if (['button', 'toast'].includes(entry.category)) assert.ok(words348(entry.template) <= 3, `${entry.id}: button length`);
+ if (['empty', 'error', 'expired'].includes(entry.category))
+  assert.ok(text.split(/[.!?]+/u).filter(part => part.trim()).length <= 2, `${entry.id}: state sentences`);
+ return text;
+}
+function validateBanks348(banks) {
+ for (const name of bankNames348) {
+  assert.ok(Array.isArray(banks[name]) && banks[name].length > 0, `${name}: nonempty bank`);
+  const ids = new Set();
+  for (const entry of banks[name]) {
+   assert.equal(typeof entry.id, 'string');
+   assert.ok(entry.id && !ids.has(entry.id), `${name}: unique id`);
+   ids.add(entry.id);
+   renderBank348(entry);
+  }
+ }
+ assert.deepEqual(banks.card.filter(entry => entry.category === 'evidence').map(entry => entry.evidence_level), levels348);
+ for (const level of levels348) for (const tone of ['gap', 'ranh'])
+  assert.ok(banks.card.some(entry => entry.category === 'reason' && entry.evidence_level === level && entry.tone === tone));
+ for (const shelfId of Object.keys(SHELVES)) for (const category of ['empty', 'error']) {
+  const entry = banks.state.find(row => row.shelfId === shelfId && row.category === category);
+  assert.ok(entry, `${shelfId}: ${category}`);
+  if (category === 'empty') assert.deepEqual(entry.fields, ['kệ', 'nearest_alternative', 'alt_count']);
+  else {
+   assert.equal(entry.template, 'JayT không tải được {kệ}. Thử lại.');
+   assert.equal(entry.button, 'retry');
+  }
+ }
+ assert.equal(banks.state.find(entry => entry.category === 'expired')?.template, 'Hết deal · xem món tương tự');
+ for (const [id, template] of Object.entries({'buy-price': 'Mua {price}', 'buy-platform': 'Mua ở {platform}',
+  'copy-buy': 'Chép & mua', directions: 'Chỉ đường', save: 'Lưu', retry: 'Thử lại', copied: 'Đã chép {code}'}))
+  assert.equal(banks.button.find(entry => entry.id === id)?.template, template);
+}
+
+test('V2-348 banks: đủ mẫu và trường -> mọi đầu ra qua copyGate', async () => {
+ const banks = await loadBanks348();
+ validateBanks348(banks);
+ assert.equal(renderBank348(banks.button.find(entry => entry.id === 'buy-price')), 'Mua 149.000đ');
+ assert.equal(renderBank348(banks.state.find(entry => entry.category === 'empty')),
+  'Deal đáng tiền hôm nay chưa đủ món để chọn. Xem Sách (1 món).');
+});
+
+test('V2-348 fields: thiếu hoặc rỗng trường -> không dựng câu mặc định', async () => {
+ const banks = await loadBanks348();
+ for (const entry of Object.values(banks).flat()) for (const field of entry.fields) {
+  const missing = {...values348}; delete missing[field];
+  assert.throws(() => renderBank348(entry, missing));
+  assert.throws(() => renderBank348(entry, {...values348, [field]: ''}));
+  assert.throws(() => renderBank348({...entry, fields: entry.fields.filter(key => key !== field)}));
+ }
+});
+
+test('V2-348 giới hạn: sáu từ và một món -> đạt; bảy từ và không món -> loại', async () => {
+ const banks = await loadBanks348();
+ const evidence = banks.card.find(entry => entry.evidence_level === 'original');
+ assert.equal(words348(renderBank348(evidence)), 6);
+ assert.throws(() => renderBank348({...evidence, template: evidence.template + ' nữa'}));
+ const empty = banks.state.find(entry => entry.category === 'empty');
+ for (const alt_count of ['0', '-1', '1,2', '1.5']) assert.throws(() => renderBank348(empty, {...values348, alt_count}));
+ assert.ok(renderBank348(empty, {...values348, alt_count: '2'}).endsWith('(2 món).'));
+ assert.equal(renderBank348(banks.button.find(entry => entry.id === 'buy-platform')), 'Mua ở TikTok Shop');
+});
+
+test('V2-348 mutation: chữ cấm trong mẫu hoặc giá trị -> cổng bắt được lỗi', async () => {
+ const banks = await loadBanks348();
+ for (const text of ['chưa có', 'cập nhật', 'affiliate', 'CẬP NHẬT', 'chưa có'.normalize('NFD')]) {
+  assert.throws(() => renderBank348({id: 'mutation', category: 'button', template: text, fields: []}));
+  assert.throws(() => renderBank348(banks.button.find(entry => entry.id === 'buy-platform'), {...values348, platform: text}));
+ }
+});
+
+test('V2-348 coverage: mất kệ, bậc, giọng hoặc trùng khóa -> hợp đồng bắt lỗi', async () => {
+ const banks = await loadBanks348();
+ for (const name of bankNames348) {
+  const duplicate = structuredClone(banks); duplicate[name].push(duplicate[name][0]);
+  assert.throws(() => validateBanks348(duplicate));
+  assert.throws(() => validateBanks348({...banks, [name]: []}));
+ }
+ for (const entry of banks.state.filter(row => ['empty', 'error'].includes(row.category)))
+  assert.throws(() => validateBanks348({...banks, state: banks.state.filter(row => row.id !== entry.id)}));
+ for (const entry of banks.card)
+  assert.throws(() => validateBanks348({...banks, card: banks.card.filter(row => row.id !== entry.id)}));
+});
+
+test('V2-348 tải: nhiều câu lỗi -> kiểm từng câu, không che câu hợp lệ phía sau', async () => {
+ const banks = await loadBanks348(), valid = banks.button.find(entry => entry.id === 'save');
+ const bad = {...valid, template: 'cập nhật'};
+ const errors = [];
+ const output = [...Array.from({length: 100}, () => bad), valid].flatMap(entry => {
+  try { return [renderBank348(entry)]; } catch (error) { errors.push(error); return []; }
+ });
+ assert.deepEqual(output, ['Lưu']);
+ assert.equal(errors.length, 100);
+});
+
+test('V2-319 copy bank data: reason-lines, hours-labels, and shelf empty/error states meet copy-gate and contract', async () => {
+ const reasonLinesPath = join(process.cwd(), 'data/copy/reason-lines.json');
+ const hoursLabelsPath = join(process.cwd(), 'data/copy/hours-labels.json');
+ const emptyErrorPath = join(process.cwd(), 'data/copy/empty-error.json');
+
+ const reasonData = JSON.parse(await readFile(reasonLinesPath, 'utf8'));
+ const hoursData = JSON.parse(await readFile(hoursLabelsPath, 'utf8'));
+ const emptyData = JSON.parse(await readFile(emptyErrorPath, 'utf8'));
+
+ // (1) reason-lines: >= 30 mẫu, qua copy-gate, tiếng Việt có dấu, mỗi chỗ trống có trường khai báo, không từ cấm
+ const templates = reasonData.templates ?? reasonData;
+ assert.ok(Array.isArray(templates), 'reason-lines phải chứa mảng templates');
+ assert.ok(templates.length >= 30, `Cần >= 30 mẫu reason-lines, hiện có ${templates.length}`);
+
+ const forbiddenHardcoded = /\b(?:Shopee|Lazada|Tiki|TikTok(?:\s*Shop)?|CellphoneS)\b/i;
+
+ for (const item of templates) {
+  assert.ok(item.template && typeof item.template === 'string', 'Mỗi mục phải có template string');
+  assert.ok(copyGate(item.template), `Template "${item.template}" phải qua copyGate`);
+  assert.match(item.template, /[àáạảãâầấậẩẫăằắặẳẵèéẹẻẽêềếệểễìíịỉĩòóọỏõôồốộổỗơờớợởỡùúụủũưừứựửữỳýỵỷỹđ]/i, 'Phải có tiếng Việt có dấu');
+
+  // Extract placeholders
+  const placeholders = [...item.template.matchAll(/\{([^}]+)\}/g)].map(m => m[1]);
+  assert.ok(Array.isArray(item.requiredFields) || Array.isArray(item.fields), 'Phải khai báo requiredFields/fields');
+  const declared = item.requiredFields ?? item.fields;
+  for (const p of placeholders) {
+   assert.ok(declared.includes(p), `Chỗ trống {${p}} phải được khai báo trong fields của template "${item.template}"`);
+  }
+
+  // Check no hardcoded platforms outside placeholders
+  const stripped = item.template.replace(/\{[^}]+\}/g, '');
+  assert.ok(!forbiddenHardcoded.test(stripped), `Không được viết cứng tên sàn ngoài chỗ trống: "${item.template}"`);
+ }
+
+ // (2) hours-labels: >= 8 nhãn giờ, 3 khung giờ trong ngày, tiếng Việt có dấu, qua copyGate
+ const labels = hoursData.labels ?? hoursData.rules ?? [];
+ assert.ok(Array.isArray(labels), 'hours-labels phải chứa mảng labels');
+ assert.ok(labels.length >= 8, `Cần >= 8 nhãn giờ, hiện có ${labels.length}`);
+
+ for (const entry of labels) {
+  const text = typeof entry === 'string' ? entry : entry.label ?? entry.template;
+  assert.ok(text && typeof text === 'string', 'Nhãn giờ phải là chuỗi hợp lệ');
+  assert.ok(copyGate(text), `Nhãn giờ "${text}" phải qua copyGate`);
+  assert.match(text, /[àáạảãâầấậẩẫăằắặẳẵèéẹẻẽêềếệểễìíịỉĩòóọỏõôồốộổỗơờớợởỡùúụủũưừứựửữỳýỵỷỹđ]/i, 'Nhãn giờ phải có tiếng Việt có dấu');
+  if (entry.example) {
+   assert.ok(copyGate(entry.example), `Ví dụ nhãn giờ "${entry.example}" phải qua copyGate`);
+  }
+ }
+
+ const periods = hoursData.timePeriods ?? hoursData.periods ?? [];
+ const periodCount = Array.isArray(periods) ? periods.length : Object.keys(periods).length;
+ assert.ok(periodCount >= 3, `Cần >= 3 khung giờ trong ngày, hiện có ${periodCount}`);
+
+ // (3) empty-error: >= 14 câu cho từng kệ trong SHELVES, không từ kỹ thuật, không hoa hồng, không emoji, không tạo gấp giả
+ const shelfKeys = Object.keys(SHELVES);
+ assert.equal(shelfKeys.length, 14, 'Cần đủ 14 kệ trong SHELVES');
+
+ const shelvesData = emptyData.shelves ?? emptyData;
+ let stateCount = 0;
+ for (const shelfId of shelfKeys) {
+  const shelf = shelvesData[shelfId];
+  assert.ok(shelf, `Thiếu cấu hình cho kệ "${shelfId}"`);
+  assert.ok(shelf.empty && typeof shelf.empty === 'string', `Kệ "${shelfId}" thiếu câu empty`);
+  assert.ok(shelf.error && typeof shelf.error === 'string', `Kệ "${shelfId}" thiếu câu error`);
+  assert.ok(shelf.skeleton && typeof shelf.skeleton === 'string', `Kệ "${shelfId}" thiếu câu skeleton`);
+
+  assert.ok(copyGate(shelf.empty), `Câu empty của kệ ${shelfId} phải qua copyGate: "${shelf.empty}"`);
+  assert.ok(copyGate(shelf.error), `Câu error của kệ ${shelfId} phải qua copyGate: "${shelf.error}"`);
+  assert.ok(copyGate(shelf.skeleton), `Câu skeleton của kệ ${shelfId} phải qua copyGate: "${shelf.skeleton}"`);
+
+  for (const text of [shelf.empty, shelf.error, shelf.skeleton]) {
+   stateCount++;
+   assert.match(text, /[àáạảãâầấậẩẫăằắặẳẵèéẹẻẽêềếệểễìíịỉĩòóọỏõôồốộổỗơờớợởỡùúụủũưừứựửữỳýỵỷỹđ]/i, 'Phải có tiếng Việt có dấu');
+   assert.ok(!forbiddenHardcoded.test(text), `Không viết cứng tên sàn cụ thể trong câu kệ ${shelfId}: "${text}"`);
+   assert.ok(!/[^\x00-\x7F\p{L}\p{N}\p{P}\p{Z}]/u.test(text), `Không chứa emoji: "${text}"`);
+  }
+ }
+ assert.ok(stateCount >= 14, `Cần >= 14 câu trạng thái, hiện có ${stateCount}`);
+});
+
+test('V2-343: a check time is printed only when it is at most 3 hours older than the snapshot', async () => {
+ const generated = '2026-11-10T12:00:00.000Z';
+ assert.equal(checkedLabel(generated, '2026-11-10T09:01:00.000Z'), 'Kiểm lúc 16:01', '2h59 before: label with the Vietnam clock');
+ assert.equal(checkedLabel(generated, '2026-11-10T09:00:00.000Z'), 'Kiểm lúc 16:00', 'exactly 3h still prints');
+ assert.equal(checkedLabel(generated, '2026-11-10T08:59:00.000Z'), null, '3h01 before: no clock');
+ assert.equal(checkedLabel(generated, '2026-11-05T08:50:00.000Z'), null, 'five days old: no clock');
+ assert.equal(checkedLabel(generated, '2026-11-10T12:00:01.000Z'), null, 'a check after the snapshot is not a label');
+ assert.equal(checkedLabel(generated, 'not a date'), null);
+ const entry = (text, checkedAt) => ({text, checkedAt});
+ const stale = {id: 'x', template: 'lead:x', variant: 0, values: {}, text: 'Kiểm lúc 15:50 05/11, xem deal.', sources: [], checkedAt: '2026-11-05T08:50:00.000Z', expiresAt: '2026-11-11T00:00:00.000Z'};
+ assert.equal(honestyGate(stale, {snapshot: {generatedAt: generated, shelves: []}, now: Date.parse(generated)}), false, 'a stale sentence carrying a clock or a date is rejected');
+ void entry;
+});
+
+test('V2-343: the built copy carries a check label only for a fresh check and never a clock or date inside a sentence', async () => {
+ const snapshot = build(await fixture());
+ const label = checkedLabel(snapshot.generatedAt, newestCheck(snapshot));
+ assert.equal(snapshot.copy.meta?.checked_label, label ?? undefined);
+ const sentences = [snapshot.copy.hero, ...Object.values(snapshot.copy.leads), ...Object.values(snapshot.copy.buttons),
+  ...Object.values(snapshot.copy.states).flatMap(state => [state.empty, state.error]),
+  ...Object.values(snapshot.copy.cards).flatMap(card => [card.evidence, card.reason])];
+ for (const sentence of sentences) assert.doesNotMatch(sentence, /(?<!\d)\d{1,2}[:h]\d{2}(?!\d)|(?<!\d)\d{1,2}\/\d{1,2}(?:\/\d{2,4})?(?!\d)/u, sentence);
+ // Five days after the checks: no label can exist, whatever the snapshot says.
+ const old = structuredClone(snapshot);
+ old.generatedAt = new Date(Date.parse(snapshot.generatedAt) + 5 * 24 * HOUR).toISOString();
+ assert.equal(checkedLabel(old.generatedAt, newestCheck(old)), null);
+});
+
+test('V2-342 TONES: five voices, each with a positive, a too-long and a banned-word case; no tone keeps the base rules', () => {
+ assert.deepEqual(Object.keys(TONES), ['first', 'return', 'rush', 'compare', 'browse']);
+ for (const [key, tone] of Object.entries(TONES)) assert.ok(tone.name && tone.maxWords > 0 && Array.isArray(tone.use) && tone.banned.length > 0, key);
+ const cases = {
+  first: ['201.000đ là khoản bạn bớt được hôm nay.', 'Hôm nay bạn bớt 201.000đ nếu chọn đúng chỗ JayT chỉ cho bạn xem ngay nhé bạn thân', 'Mua ngay 201.000đ'],
+  return: ['Từ hôm qua, 2 món trong Tủ giảm thêm 36.000đ.', 'món '.repeat(19).trim(), 'Bạn đã mua chưa'],
+  rush: ['Rẻ nhất trong 2 sàn: Shopee 239.000đ.', 'Rẻ nhất trong 2 sàn: Shopee 239.000đ mã giảm 15.000đ còn 224.000đ', 'Xem thêm 239.000đ'],
+  compare: ['Shopee 239.000đ cộng ship 16.500đ, Tiki 249.000đ ship 0đ.', 'món '.repeat(23).trim(), 'Rẻ nhất là Tiki'],
+  browse: ['Tối thứ sáu, tô Mì Quảng 35.000đ rồi rẽ qua rạp.', 'món '.repeat(23).trim(), 'Mua ngay tô Mì Quảng']
+ };
+ for (const [tone, [good, long, banned]] of Object.entries(cases)) {
+  const context = {tone, price_by_platform: {shopee: 239000, tiki: 249000}};
+  assert.equal(toneGate(good, context), true, tone + ' good');
+  assert.equal(toneGate(long, context), false, tone + ' too long');
+  assert.equal(toneGate(banned, context), false, tone + ' banned word');
+ }
+ assert.equal(toneGate('Rẻ nhất: Shopee 239.000đ.'), false, 'the base copyGate already refuses "rẻ nhất" without evidence');
+ assert.equal(toneGate('Hôm nay bạn bớt 201.000đ nếu chọn đúng chỗ JayT chỉ cho bạn xem ngay thôi bạn', {}), true, 'no tone: only the base rules');
+ assert.equal(toneGate('Bớt 36.000đ', {tone: 'unknown'}), false, 'unknown tone is refused');
+ // Boundary: exactly the maximum passes, one word more fails.
+ const exact = 'bớt ' + 'giá '.repeat(7) + '36.000đ';
+ assert.equal(exact.split(' ').length, 9);
+ assert.equal(toneGate('bớt giá giá giá giá giá giá 36.000đ', {tone: 'rush'}), true, '8 words');
+ assert.equal(toneGate(exact, {tone: 'rush'}), false, '9 words');
 });

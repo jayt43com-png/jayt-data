@@ -1,6 +1,7 @@
 import assert from 'node:assert/strict';
 import {readFile, mkdtemp, rm} from 'node:fs/promises';
 import {join} from 'node:path';
+import {fileURLToPath} from 'node:url';
 import {test} from 'node:test';
 import {spawnSync} from 'node:child_process';
 import {collectMarketplaceCoupons} from '../scripts/marketplace-coupon-job.mjs';
@@ -276,10 +277,12 @@ test('OPC status persists DONE scope and actionable NEEDS_DATA independently of 
 });
 
 test('CLI rejects Execute and unrecognized flags; dry-run reads the fixture without network', () => {
- const script = new URL('../scripts/marketplace-coupon-job.mjs', import.meta.url);
- const result = spawnSync(process.execPath, [script.pathname.slice(1), '--job', 'coupon-tiktokshop', '--Execute'], {encoding: 'utf8'});
- assert.equal(result.status, 1);
- assert.equal(result.stderr.trim(), 'MARKETPLACE_COUPON_JOB_FAILED');
+ const script = fileURLToPath(new URL('../scripts/marketplace-coupon-job.mjs', import.meta.url));
+ for (const flags of [['--Execute'], ['--unknown'], ['--job'], ['--job', 'coupon-tiktokshop']]) {
+  const result = spawnSync(process.execPath, [script, '--job', 'coupon-tiktokshop', ...flags], {encoding: 'utf8'});
+  assert.equal(result.status, 1);
+  assert.equal(result.stderr.trim(), 'MARKETPLACE_COUPON_JOB_FAILED');
+ }
  const dry = spawnSync(process.execPath, ['scripts/d5-data-job.mjs', '--dry-run', '--input', 'fixtures/d5-data.sample.json', '--now', '2026-11-07T10:00:00Z'], {encoding: 'utf8'});
  assert.equal(dry.status, 0, dry.stderr);
  assert.equal(JSON.parse(dry.stdout).publication, 'HELD_FIXTURE');

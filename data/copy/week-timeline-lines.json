@@ -1,0 +1,86 @@
+[
+ {
+  "id": "week-timeline-01",
+  "category": "week-timeline",
+  "template": "Tuần này có mốc {event} vào {day} · bạn xem trước điều kiện.",
+  "fields": ["event", "day"],
+  "requiredFields": ["event", "day"]
+ },
+ {
+  "id": "week-timeline-02",
+  "category": "week-timeline",
+  "template": "Mốc tuần này: {event} bắt đầu lúc {time} {day}.",
+  "fields": ["event", "time", "day"],
+  "requiredFields": ["event", "time", "day"]
+ },
+ {
+  "id": "week-timeline-03",
+  "category": "week-timeline",
+  "template": "Tuần này từ {date_start} đến {date_end} · theo dõi mốc {event} cùng JayT.",
+  "fields": ["date_start", "date_end", "event"],
+  "requiredFields": ["date_start", "date_end", "event"]
+ },
+ {
+  "id": "week-timeline-04",
+  "category": "week-timeline",
+  "template": "Lịch tuần này có {event} diễn ra ngày {date} · bạn chuẩn bị trước danh sách.",
+  "fields": ["event", "date"],
+  "requiredFields": ["event", "date"]
+ },
+ {
+  "id": "week-timeline-05",
+  "category": "week-timeline",
+  "template": "Tuần này hẹn bạn mốc {event} vào {time} ngày {date}.",
+  "fields": ["event", "time", "date"],
+  "requiredFields": ["event", "time", "date"]
+ },
+ {
+  "id": "week-timeline-06",
+  "category": "week-timeline",
+  "template": "Điểm nhấn tuần này: {event} mở vào {day} lúc {time}.",
+  "fields": ["event", "day", "time"],
+  "requiredFields": ["event", "day", "time"]
+ },
+ {
+  "id": "week-timeline-07",
+  "category": "week-timeline",
+  "template": "Tuần này mốc {event} mở ngày {date} · ghé xem mức giá đã kiểm.",
+  "fields": ["event", "date"],
+  "requiredFields": ["event", "date"]
+ },
+ {
+  "id": "week-timeline-08",
+  "category": "week-timeline",
+  "template": "Nhịp tuần này hướng về {event} vào {day} · so lại giá trước giờ hẹn.",
+  "fields": ["event", "day"],
+  "requiredFields": ["event", "day"]
+ },
+ {
+  "id": "week-timeline-09",
+  "category": "week-timeline",
+  "template": "Tuần này có lịch {event} ngày {date} · bạn cân nhắc ngân sách trước.",
+  "fields": ["event", "date"],
+  "requiredFields": ["event", "date"]
+ },
+ {
+  "id": "week-timeline-10",
+  "category": "week-timeline",
+  "template": "Theo lịch tuần này, mốc {event} sẽ diễn ra vào {day}.",
+  "fields": ["event", "day"],
+  "requiredFields": ["event", "day"]
+ },
+ {
+  "id": "week-timeline-11",
+  "category": "week-timeline",
+  "template": "Lịch hẹn tuần này: {event} vào {time} ngày {date} đã kiểm nguồn.",
+  "fields": ["event", "time", "date"],
+  "requiredFields": ["event", "time", "date"]
+ },
+ {
+  "id": "week-timeline-12",
+  "category": "week-timeline",
+  "template": "Tuần này đón mốc {event} lúc {time} {day} · xem điều kiện chi tiết.",
+  "fields": ["event", "time", "day"],
+  "requiredFields": ["event", "time", "day"]
+ }
+]

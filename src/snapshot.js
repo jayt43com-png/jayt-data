@@ -4,6 +4,13 @@ import {entertainmentAction} from '../lib/entertainment-links.mjs';
 import {SNAPSHOT_READ} from '../lib/snapshot-store.mjs';
 import {resolverCouponAction} from '../lib/link-resolver.mjs';
 import {queueTraffic} from './traffic.js';
+import {recordCommunity} from './community.js';
+
+function queueCommunity(request, env, ctx, event) {
+ const task = recordCommunity(request, env, event).catch(() => console.warn('COMMUNITY_WRITE_UNAVAILABLE'));
+ if (ctx?.waitUntil) { ctx.waitUntil(task); return; }
+ return task;
+}
 
 const json = (value, status = 200) => new Response(JSON.stringify(value), {status,
  headers: {'Content-Type': 'application/json; charset=utf-8', 'Cache-Control': 'no-store', 'X-Content-Type-Options': 'nosniff'}});
@@ -28,6 +35,7 @@ export async function snapshotFetch(request, {now = Date.now(), data, routes, re
   const coupon = (resolver?.coupons ?? []).find(row => resolverCouponAction(row, {links, now}) === url.pathname);
   if (coupon) {
    const link = links.find(row => row.goPath === url.pathname);
+   if (env) await queueCommunity(request, env, ctx, {couponId: coupon.platform + ':' + coupon.id, type: 'go', now});
    return new Response(null, {status: 302, headers: {Location: link.aff_link, 'Cache-Control': 'no-store', 'Referrer-Policy': 'no-referrer'}});
   }
   if (links.some(link => link.goPath === url.pathname) && !routes.some(link => link.goPath === url.pathname))
@@ -60,5 +68,8 @@ export async function snapshotFetch(request, {now = Date.now(), data, routes, re
  const item = current.shelves.flatMap(shelf => shelf.items).find(item => item.goPath === entry.goPath);
  const id = item?.id.startsWith(item.platform + ':') ? item.id.slice(item.platform.length + 1) : item?.id ?? entry.goPath;
  if (env) await queueTraffic(request, env, ctx, {kind: 'click', platform: entry.platform, id, now});
+ const couponItem = current.shelves.filter(shelf => shelf.id.startsWith('vouchers-')).flatMap(shelf => shelf.items)
+  .filter(item => item.goPath === entry.goPath && item.code);
+ if (env && couponItem.length === 1) await queueCommunity(request, env, ctx, {couponId: couponItem[0].id, type: 'go', now});
  return new Response(null, {status: 302, headers: {Location: entry.aff_link, 'Cache-Control': 'no-store', 'Referrer-Policy': 'no-referrer'}});
 }

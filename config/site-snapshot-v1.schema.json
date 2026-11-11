@@ -59,6 +59,23 @@
     "source": {"$ref": "#/$defs/source"}, "observed_at": {"type": "string", "format": "date-time"},
     "expiresAt": {"type": "string", "format": "date-time"},
     "platform_prices": {"type": "array", "maxItems": 5, "items": {"$ref": "#/$defs/detailPrice"}},
+    "similar": {"type": "array", "maxItems": 4, "items": {"$ref": "#/$defs/detailPrice"}},
+    "jayt_note": {"$ref": "#/$defs/text"}, "noteEvidence": {"$ref": "#/$defs/copyEntry"},
+    "price_series": {"type": "array", "minItems": 7, "maxItems": 30, "items": {
+     "type": "object", "additionalProperties": false, "required": ["price_vnd", "observed_at", "source", "goPath"],
+     "properties": {
+      "price_vnd": {"type": "integer", "minimum": 1}, "observed_at": {"type": "string", "format": "date-time"},
+      "source": {"$ref": "#/$defs/text"}, "goPath": {"type": "string", "pattern": "^/go/snapshot-[A-Za-z0-9_-]+$"}
+     }
+    }}
+   }
+  },
+  "platformLead": {
+   "type": "object", "additionalProperties": false, "required": ["platform", "median_gap_vnd", "pairs", "as_of"],
+   "properties": {
+    "platform": {"enum": ["shopee", "tiktokshop", "lazada", "tiki", "cellphones"]},
+    "median_gap_vnd": {"type": "number", "minimum": 0.5}, "pairs": {"type": "integer", "minimum": 5},
+    "as_of": {"type": "string", "format": "date-time"}
     "similar": {"type": "array", "maxItems": 6, "items": {"$ref": "#/$defs/detailPrice"}}
    }
   },
@@ -116,6 +133,47 @@
   },
   "basketCoupon": {"type":"object","additionalProperties":false,"required":["couponId","discount_vnd","backupCoupons","paymentPromo","reason"],"properties":{"couponId":{"$ref":"#/$defs/nullableText"},"discount_vnd":{"type":"number","minimum":0},"backupCoupons":{"type":"array","items":{"type":"object","additionalProperties":false,"required":["couponId","discount_vnd"],"properties":{"couponId":{"$ref":"#/$defs/text"},"discount_vnd":{"type":"number","minimum":1}}}},"paymentPromo":{"anyOf":[{"type":"null"},{"type":"object","additionalProperties":false,"required":["couponId","discount_vnd","method"],"properties":{"couponId":{"$ref":"#/$defs/text"},"discount_vnd":{"type":"number","minimum":1},"method":{"type":"string","enum":["VNPAY","MoMo","ZaloPay","MOMO","ZALOPAY"]}}}]},"reason":{"$ref":"#/$defs/text"}}},
   "copyFields": {
+   "type": "object", "additionalProperties": false, "required": ["items", "shelves"],
+   "properties": {
+    "items": {"type": "array", "items": {
+     "type": "object", "additionalProperties": false, "required": ["shelfId", "itemId", "sources"],
+     "properties": {
+      "shelfId": {"$ref": "#/$defs/text"}, "itemId": {"$ref": "#/$defs/text"},
+      "sources": {"type": "array", "minItems": 1, "items": {"$ref": "#/$defs/copySource"}},
+      "saving": {"type": "integer", "minimum": 1}, "gap": {"type": "integer", "minimum": 0},
+      "diff": {"type": "integer"}, "unit_price": {"type": "number", "minimum": 0},
+      "minutes_left": {"type": "integer", "minimum": 0}
+     }
+    }},
+    "shelves": {"type": "array", "items": {
+     "type": "object", "additionalProperties": false, "required": ["shelfId", "nearest_alternative"],
+     "properties": {
+      "shelfId": {"$ref": "#/$defs/text"}, "nearest_alternative": {
+       "type": "object", "additionalProperties": false, "required": ["shelfId", "count", "sources"],
+       "properties": {"shelfId": {"$ref": "#/$defs/text"}, "count": {"type": "integer", "minimum": 1},
+        "sources": {"type": "array", "minItems": 1, "items": {"$ref": "#/$defs/copySource"}}}
+      }
+     }
+    }}
+   }
+  },
+  "copy": {
+   "type": "object", "additionalProperties": false, "required": ["tips", "blockLeads", "generatedAt", "hero", "leads", "cards", "states", "buttons", "tones"],
+   "properties": {
+    "generatedAt": {"type": "string", "format": "date-time"},
+    "tips": {"type": "array", "description": "Source-backed tips emitted only when all required fields and bank triggers pass the copy gate.", "items": {"$ref": "#/$defs/copyEntry"}},
+    "blockLeads": {"type": "object"},
+    "meta": {"type": "object", "additionalProperties": false, "properties": {"checked_label": {"$ref": "#/$defs/text"}}},
+    "hero": {"$ref": "#/$defs/text"},
+    "leads": {"type": "object", "additionalProperties": {"$ref": "#/$defs/text"}},
+    "cards": {"type": "object", "additionalProperties": {"$ref": "#/$defs/copyCard"}},
+    "states": {"type": "object", "additionalProperties": {"$ref": "#/$defs/copyState"}},
+    "buttons": {"$ref": "#/$defs/copyButtons"},
+    "tones": {"type": "object", "additionalProperties": false, "required": ["neutral", "warm", "concise"], "properties": {
+     "neutral": {"$ref": "#/$defs/copyTone"}, "warm": {"$ref": "#/$defs/copyTone"}, "concise": {"$ref": "#/$defs/copyTone"}
+    }}
+   }
+  },
    "type": "object", "additionalProperties": false,
    "required": ["hero", "leads", "cards", "states", "buttons", "tones"],
    "properties": {

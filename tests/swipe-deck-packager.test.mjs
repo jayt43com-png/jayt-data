@@ -16,8 +16,14 @@ async function fixture() {
   row.category = 'Đồ dùng kiểm thử';
   row.brand = 'TEST';
   row.model = 'TESTMODEL-' + row.id.split('-').at(-1);
-  row.image_url = 'https://images.example.org/TESTONLY.jpg';
+  row.image_url = 'https://salt.tikicdn.com/TESTONLY.jpg';
  }
+ input.imageRegistry = {schema: 'jayt-image-registry-v1', images: [{
+  url: input.catalog.records[0].image_url, sourceUrl: input.links[0].destination_url,
+  observedAt: new Date(now).toISOString(), license: 'OFFICIAL_PRODUCT_FEED_AFFILIATE_ONLY', aiGenerated: false,
+  quality: {width: 720, height: 720, whiteRatio: .5, topBandRatio: 0, sharpness: 100,
+   contentHash: 'a'.repeat(64), perceptualHash: '0123456789abcdef'}
+ }]};
  const seed = input.catalog.records.find(row => row.platform === 'shopee');
  input.feeds.coupons.records = [sampleCoupon(seed, {title: 'Mã kiểm thử', terms: 'Áp dụng mọi ngành hàng cho đơn từ 0 đồng.'})];
  return input;

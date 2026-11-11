@@ -382,23 +382,42 @@ export async function verifyTikiDeals(feed, {fetchImpl, now} = {}) {
  const stats = {limit: TIKI_PRICE_CHECK_LIMIT, calls: 0, checked: 0, matched: 0, held: 0,
   unchecked: Math.max(0, ranked.length - TIKI_PRICE_CHECK_LIMIT), reasons: {}, results: []};
  const rejected = new Set(), cache = new Map();
- for (const record of ranked.slice(0, TIKI_PRICE_CHECK_LIMIT)) {
+ const selected = ranked.slice(0, TIKI_PRICE_CHECK_LIMIT), prices = [];
+ let cursor = 0;
+ await Promise.all(Array.from({length: Math.min(6, selected.length)}, async () => {
+ while (cursor < selected.length) {
+  const index = cursor++, record = selected[index];
   let key;
   try { key = tikiDealProductApi(record).url; } catch { key = record.affiliate_url; }
-  if (!cache.has(key)) cache.set(key, await collectTikiDealPrice(record, {now, fetchImpl: (...args) => {
+  if (!cache.has(key)) cache.set(key, collectTikiDealPrice(record, {now, fetchImpl: (...args) => {
    stats.calls++;
    return (fetchImpl || globalThis.fetch)(...args);
   }}));
-  const price = cache.get(key);
+  prices[index] = await cache.get(key);
+ }
+ }));
+ for (const [index, record] of selected.entries()) {
+  const price = prices[index];
   const reason = price.reason || (Math.abs(record.price_vnd - price.price_vnd) / price.price_vnd > 0.05 ? 'TIKI_PRICE_MISMATCH' : null);
   stats.checked++;
-  stats.results.push({id: record.product_id, ...price, reason});
+  const {meta, ...priceResult} = price;
+  stats.results.push({id: record.product_id, ...priceResult, reason});
   if (reason) {
    rejected.add(record.product_id);
    feed.held.push({id: record.product_id, reason});
    stats.held++;
    stats.reasons[reason] = (stats.reasons[reason] || 0) + 1;
-  } else stats.matched++;
+  } else {
+   stats.matched++;
+   for (const key of ['rating_avg', 'rating', 'review_count', 'reviewCount', 'rating_count', 'sold']) {
+    delete record[key];
+    if (record.marketplaceEvidence) delete record.marketplaceEvidence[key];
+    if (record.fieldEvidence) for (const prefix of ['', 'marketplaceEvidence.']) delete record.fieldEvidence[prefix + key];
+   }
+   if (meta && Object.keys(meta).length) Object.assign(record, {...meta,
+    marketplaceEvidence: {...record.marketplaceEvidence, ...meta.marketplaceEvidence},
+    fieldEvidence: {...record.fieldEvidence, ...meta.fieldEvidence}});
+  }
  }
  feed.records = feed.records.filter(record => !rejected.has(record.product_id));
  return stats;
@@ -485,7 +504,14 @@ export async function runDealJob(options, {fetchImpl = (...args) => globalThis.f
    if (options.execute) await appendFeedPriceHistory([...feed.records, ...feed.references].map(row => ({...row,
     id: 'cellphones:' + row.product_id, platform: 'cellphones', source_url: row.affiliate_url, source_kind: 'ACCESSTRADE_DATAFEED'})),
     {directory: options.historyDir, fixtureOnly: !!options.pagesOverride});
-   if (options.execute) await beforePublish?.({records: [...feed.records, ...feed.references], guard, total_rows: feed.total_rows});
+   if (options.execute) {
+    const gates = await beforePublish?.({records: [...feed.records, ...feed.references], guard, total_rows: feed.total_rows});
+    if (gates?.acceptedRecords) {
+     const accepted = new Set(gates.acceptedRecords);
+     feed.records = feed.records.filter(row => accepted.has(row));
+     feed.references = feed.references.filter(row => accepted.has(row));
+    }
+   }
    return await publishCellphones(feed, options, {query: injectedQuery || (options.execute ? cellphonesD1(env, fetchImpl, {...d1Options, now}) : undefined), env, stateDir, now});
   }
   if (options.domain === 'tiki.vn') {
@@ -498,9 +524,16 @@ export async function runDealJob(options, {fetchImpl = (...args) => globalThis.f
   const verification = price_check ? {price_check} : {};
   need(feed.records.length > 0, 'DEAL_NO_SELECTION');
   const removedIds = price_check?.results.filter(row => row.reason === 'TIKI_PRICE_MISMATCH').map(row => String(row.id)) ?? [];
+  if (options.execute) {
+   const gates = await beforePublish?.({records: feed.records, guard, total_rows: feed.total_rows});
+   if (gates?.acceptedRecords) {
+    const accepted = new Set(gates.acceptedRecords);
+    removedIds.push(...feed.records.filter(row => !accepted.has(row)).map(row => String(row.product_id)));
+    feed.records = gates.acceptedRecords;
+   }
+  }
   delta = await openLocalDelta({jobName: 'deal-' + options.domain, scope: env.CLOUDFLARE_DATABASE_ID || '', records: feed.records, stateDir, dryRun: !options.execute, retainMissing: true, removedIds});
   if (!options.execute) return {status: 'DRY_RUN', total_rows: feed.total_rows, records: feed.records.length, held: feed.held.length, duplicates: feed.duplicates.length, observed_at: feed.observed_at, writes: 0, changed_records: delta.changed.length, ...verification};
-  await beforePublish?.({records: feed.records, guard, total_rows: feed.total_rows});
   const query = injectedQuery || d1Client(env, fetchImpl);
   // Comparing only to the single last run per domain lets a creeping decline
   // pass every time; MAX of the last 7 runs for this domain catches that.
@@ -529,8 +562,9 @@ export async function runDealJob(options, {fetchImpl = (...args) => globalThis.f
   await delta.commit([{total_rows: feed.total_rows, selected_rows: feed.records.length}, ...recent.results], runId);
   return {status: 'PUBLISHED', changed_records: delta.changed.length, removed_records: delta.removed.length, total_rows: feed.total_rows, records: feed.records.length, held: feed.held.length, duplicates: feed.duplicates.length, observed_at: feed.observed_at, ...verification};
  } catch (error) {
-  if (options.domain === 'cellphones.com.vn' && error.message === 'CLOUD_AFFILIATE_REDIRECT_HELD') return {
-   status: 'LOCAL_ONLY', reason: 'CLOUD_AFFILIATE_REDIRECT_HELD', detail: error.detail, records: 0, writes: 0};
+  if (/^CLOUD_(?:AFFILIATE_REDIRECT_HELD|AFFILIATE_CHECK_BUDGET_HELD|TRUTH_GUARD_HELD|HONESTY_GATE_HELD)$/.test(error.message ?? '')) return {
+   status: options.domain === 'cellphones.com.vn' && error.message === 'CLOUD_AFFILIATE_REDIRECT_HELD' ? 'LOCAL_ONLY' : 'HELD',
+   reason: error.message, records: 0, writes: 0, ...diagnose(error), ...(price_check ? {price_check} : {}), ...(error.detail ? {detail: error.detail} : {})};
   // Only locally defined codes survive; transport errors can echo the token.
   const codes = /^(?:DELTA_[A-Z_]+|DEAL_(?:EMPTY|ROWS_BELOW_HALF|SELECTED_ROWS_BELOW_HALF|BELOW_BASELINE|FIRST_RUN_TOO_SMALL|STAGE_INCOMPLETE|NO_SELECTION|SELECTION_OVERFLOW|ITEM_TOO_LARGE|FETCH_INCOMPLETE|STATUS_INACTIVE|SOURCE_STRUCTURE_BELOW_TENTH|SOURCE_FORBIDDEN_403|SOURCE_HTTP_FAILED|SOURCE_CONTENT_TYPE_INVALID|SOURCE_MAX_BYTES|SOURCE_ORIGIN_REJECTED)|DOMAIN_NOT_ALLOWED|PREVIOUS_ROWS_INVALID|ACCESSTRADE_ENV_FILE_REQUIRED|ACCESSTRADE_API_TOKEN_MISSING|D1_CONFIG_REQUIRED|D1_REQUEST_FAILED|ENVELOPE_REJECTED|PROVIDER_PAGE_LIMIT_VIOLATION)$/;
   const known = codes.test(error?.message || '');

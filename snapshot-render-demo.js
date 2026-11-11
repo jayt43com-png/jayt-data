@@ -1,5 +1,8 @@
 /* Only presentation: no catalog, affiliate URL construction, ranking or API joins. */
 import {signalPageView} from './traffic-client.js';
+import {createLocalRetention} from './lib/post-click-retention.mjs';
+const retention = typeof document === 'undefined' ? null : createLocalRetention({target: document,
+ onUpdate: result => renderLocalRetention(result, document.getElementById('shelves'))});
 const node = (tag, text) => {
  const element = document.createElement(tag);
  if (text != null) element.textContent = text;
@@ -7,6 +10,19 @@ const node = (tag, text) => {
 };
 const go = value => typeof value === 'string' && /^\/go\/[A-Za-z0-9_-]+$/.test(value);
 const money = value => new Intl.NumberFormat('vi-VN', {style: 'currency', currency: 'VND'}).format(value);
+function renderLocalRetention(result, target) {
+ const section = node('section'); section.append(node('h2', 'Mua Khôn trên thiết bị này'));
+ for (const alert of result.alerts) {
+  const card = node('article');
+  card.append(node('p', alert.text), node('small', `${alert.sourceLabel} · Kiểm ${new Date(alert.checkedAt).toLocaleString('vi-VN')}`));
+  if (go(alert.goPath)) { const action = node('a', 'Xem ưu đãi'); action.href = alert.goPath; action.rel = 'sponsored noopener'; card.append(action); }
+  if (go(alert.couponGoPath)) { const action = node('a', 'Xem điều kiện mã'); action.href = alert.couponGoPath; action.rel = 'sponsored noopener'; card.append(action); }
+  if (go(alert.sourceGoPath)) { const source = node('a', 'Nguồn'); source.href = alert.sourceGoPath; source.rel = 'sponsored noopener'; card.append(source); }
+  section.append(card);
+ }
+ section.append(node('p', result.recap.text));
+ target.append(section);
+}
 
 export function saveSnapshotItem(id) {
  if (typeof id !== 'string' || !id) return [];
@@ -94,6 +110,7 @@ export async function loadSnapshot(options = {}) {
  if (!response.ok) throw Error('SNAPSHOT_UNAVAILABLE');
  const snapshot = await response.json();
  renderSnapshot(snapshot, document.getElementById('shelves'), {savedIds});
+ retention?.update(snapshot);
  signalPageView();
  document.addEventListener('visibilitychange', signalPageView, {once: true});
  document.getElementById('status').textContent = 'Dữ liệu cập nhật ' + new Date(snapshot.generatedAt).toLocaleString('vi-VN');
