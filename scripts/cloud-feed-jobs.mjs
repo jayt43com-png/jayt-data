@@ -10,7 +10,6 @@ import {selectDeals, selectorInput} from './deal-selector.mjs';
 import {readFeedPriceHistory, price_min_30d} from '../lib/feed-price-history.mjs';
 import {priceObservationsFor} from '../lib/list-price-evidence.mjs';
 import {buildDailyPicks} from '../lib/daily-picks.mjs';
-import {dailyPicksInsert} from '../lib/notification-outbox.mjs';
 import {fetchVenueSources} from './venue-source-job.mjs';
 import {traceAffiliate} from './redirect-evidence.mjs';
 import {redirectResultPass} from '../lib/truth-and-affiliate-guard.mjs';
@@ -35,6 +34,8 @@ import {collectShopeeProducts} from './shopee-product-job.mjs';
 import {guardFeed} from '../lib/truth-and-affiliate-guard.mjs';
 import {collectTikiDealPrice} from '../src/tiki.js';
 import {runLiveCommand} from './cloud-feed-live-command.mjs';
+import {morningOutbox} from './daily-picks.mjs';
+import {dailyPicksInsert, outboxInsert} from '../lib/notification-outbox.mjs';
 
 import {CLOUD_JOBS, runCloudJobs, recordCloudFailure} from '../lib/cloud-job-runtime.mjs';
 export {CLOUD_JOBS, runCloudJobs, recordCloudFailure};
@@ -367,7 +368,7 @@ export async function runLive({env = process.env, fetchImpl = globalThis.fetch, 
  const transport = peakTransport(fetchImpl, {budgetMs: lightMode ? 44000 : local ? 40 * 60000 : 5 * 60000,
   timeoutMs: lightMode ? 4000 : 30000, cooldowns: await optional(join(root, 'partner-cooldowns.json')) ?? {}});
  fetchImpl = transport.fetch;
- const privateDir = await mkdtemp(resolve('.tmp-cloud-private-'));
+ const privateDir = await mkdtemp(resolve(root, '.tmp-cloud-private-'));
  let cloudPhase = 'setup';
  try {
   const envFile = join(privateDir, 'collector.env');
@@ -650,13 +651,27 @@ export async function runLive({env = process.env, fetchImpl = globalThis.fetch, 
   const copyDeadline = Date.now() + 15000;
   const input = lightMode ? merged : await prepareCopyVariants(merged, buildSnapshot(merged, {now}).copy, {
    rewrite: args => { need(Date.now() < copyDeadline, 'CLOUD_COPY_BUDGET_HELD'); return rewrite(args); }, apiKey: env.GEMINI_API_KEY ?? ''});
-  await runBuildSnapshot({input, now, outputFile: join(root, 'site-snapshot.json'), routesFile: join(root, 'snapshot-routes.json'), publish: query, retainInput: true, optimizedOutputFile: 'state/out/coupons-optimized.json', failedPlatforms: cloudResult.failedPlatforms,
+  const publishedSnapshot = await runBuildSnapshot({input, now, outputFile: join(root, 'site-snapshot.json'), routesFile: join(root, 'snapshot-routes.json'), publish: query, retainInput: true, optimizedOutputFile: 'state/out/coupons-optimized.json', failedPlatforms: cloudResult.failedPlatforms,
    retainedPlatforms: retainedSnapshotPlatforms(buildSnapshot(previousInput ?? {}, {now}), buildSnapshot(merged, {now}), cloudResult.failedPlatforms),
    inputOutputFile: join(root, 'snapshot-input.json'), light: light ? {selected: light.selected, checked: light.checked, elapsedMs: light.elapsedMs,
     missingAdapters: light.prices.filter(row => row?.reason === 'PRICE_ADAPTER_MISSING').length,
     unconfirmedPrices: light.selected - light.checked,
     priceSourceContract: {status: 'NEEDS_DATA', assumption: 'GIẢ ĐỊNH: Product/Offer JSON-LD theo source-audit; cần xác minh trang sản phẩm thật của Shopee, Lazada, TikTok Shop và CellphoneS.'}} : undefined});
   cloudResult.dailyPicks = await publishMorningPicks(merged, query, {now});
+  // Hourly Actions feed: morning only; disable with JAYT_MORNING_BULLETIN=off.
+  if (env.JAYT_MORNING_BULLETIN !== 'off') {
+   const outbox = morningOutbox(input, publishedSnapshot, {now, channel: env.JAYT_NOTIFICATION_CHANNEL});
+   const rows = outbox.filter(row => row.type === 'daily_picks');
+   if (rows.length) {
+    try {
+    const daily = dailyPicksInsert({page: rows[0].content.page, markdown: rows[0].content.markdown});
+    await query(daily.sql, daily.params);
+    for (const row of rows) { const plan = outboxInsert(row); await query(plan.sql, plan.params); }
+    await save(join(root, 'outbox', 'daily-picks.json'), rows);
+    cloudResult.morningBulletin = {status: 'PENDING', pending: rows.length};
+    } catch { cloudResult.morningBulletin = {status: 'HELD_STORAGE'}; }
+   }
+  }
   const shield = await readShield('state/V2-300.status.json');
   cloudResult.publication = 'PUBLISHED';
   if (shield?.SHIELD_FALLBACK_ACTIVE) {
