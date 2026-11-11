@@ -26,7 +26,8 @@ import {decide} from '../lib/decide.mjs';
 import {readFeedPriceHistory} from '../lib/feed-price-history.mjs';
 import {AUTO_OWNER, gateAutoImages} from '../lib/image-auto-gate.mjs';
 import {gateHarvestImages} from './image-auto-harvester.mjs';
-import {validateRegistryEntry, creditsFor} from '../lib/image-registry.mjs';
+import {validateRegistryEntry} from '../lib/image-registry.mjs';
+import {runBuildCredits} from './build-credits.mjs';
 import {optimizeCoupons, publicBasketTable, couponScopeKey} from '../lib/coupon-basket-optimizer.mjs';
 import {writeOptimizedCoupons} from './coupon-basket-optimizer.mjs';
 import {calculateBasketOffers} from '../lib/basket-filler-and-groupbuy.mjs';
@@ -310,7 +311,8 @@ export function buildSnapshot(input = {}, {now = Date.now(), allowFixtures = fal
   const sale = input.saleCalendar;
   validateSaleHonesty({...sale, records: sale.records.filter(row => row.status !== 'verified' || time(row.end) > now),
    studio: {...sale.studio, events: sale.studio.events.filter(row => time(row.end) > now)}}, {now});
-  for (const row of input.saleCalendar.records) if (row.status === 'verified' && row.datePrecision !== 'day' && /11[./]11/.test(row.event + ' ' + row.title)) {
+  // A day-precision 11.11 campaign is shown only while it is running (start <= now < end): the shelf then says it is on, never a time of day.
+  for (const row of input.saleCalendar.records) if (row.status === 'verified' && (row.datePrecision !== 'day' || time(row.start) <= now) && /11[./]11/.test(row.event + ' ' + row.title)) {
    add('countdown11', {...row, source_url: row.evidence.source_url, verified_at: row.verified_at}, {trusted: true,
     checkedAt: row.verified_at, expiresAt: row.end, // V2-343: no raw ISO times in customer text; the event window stays in startsAt/expiresAt.
   reason: 'Lịch đã kiểm, đang diễn ra.'});
@@ -518,8 +520,8 @@ export async function runBuildSnapshot({input, inputFile, outputFile = 'src/site
  await rename(assistantFile + '.tmp', assistantFile);
  // Server-side credit data; source URLs are never inserted as public anchors.
  const creditsFile = resolve(dirname(outputFile), 'image-credits.json');
- const credits = creditsFor(input.imageRegistry?.images, {now});
- await writeFile(creditsFile + '.tmp', JSON.stringify({fixtureOnly: snapshot.fixtureOnly, images: credits}, null, 1) + '\n');
+ const credits = await runBuildCredits({root, registry: input.imageRegistry ?? {schema: 'jayt-image-registry-v1', images: []}, now, fixtureOnly: snapshot.fixtureOnly});
+ await writeFile(creditsFile + '.tmp', JSON.stringify(credits, null, 1) + '\n');
  await rename(creditsFile + '.tmp', creditsFile);
  if (publish) {
   // A single row prevents readers from mixing a new snapshot with old routes.
