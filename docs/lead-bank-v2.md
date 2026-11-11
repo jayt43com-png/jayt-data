@@ -13,6 +13,11 @@ Ba biến đều phải lấy từ cùng kệ, cùng lần quét:
   quan sát; tiền định dạng `1.234.000đ`. Không suy từ giá gạch thiếu bằng chứng.
 - `block`: tên ngắn có dấu của kệ; kiểm lại câu sau khi thay biến, tối đa 14 từ.
 
+Các mẫu đã được rút gọn để tên kệ từ một đến bốn từ vẫn giữ giới hạn
+14 từ sau khi thay biến. Khoản bớt luôn là mức tối đa trong tập món,
+không phải lời hứa mọi món đều bớt bằng số đó. Test kiểm cả tên kệ
+`Đồ dùng nhà bếp`; tên dài hơn vẫn phải kiểm câu sau khi thay biến.
+
 Thiếu trường hoặc bằng chứng thì không chọn mẫu. Không điền số mặc định.
 Giờ dùng múi giờ Việt Nam và ranh giới của `situations()` hiện có: sáng từ
 05:00, trưa từ 11:00, chiều từ 14:00, tối từ 18:00, khuya từ 22:00 đến trước
@@ -23,6 +28,16 @@ Test ngoại tuyến dựng câu với giá trị fixture, chạy `copyGate` th�
 ma trận, trường, độ dài cả khuôn lẫn đầu ra; các ca sửa hỏng phải bị bắt.
 
 ## Điểm tích hợp
+
+V2-385 chỉ nghiệm thu tiêu chí nội dung (1) của V2-345: ngân hàng JSON và
+test ngoại tuyến. Không thêm hàm chạy thật, trường snapshot hay bộ chọn trong
+mục này. Test đọc trực tiếp ngân hàng và gọi `copyGate` hiện có qua
+`node --test tests/lead-bank-v2.test.mjs`; bộ test chung gọi lại bằng
+`node --test tests/`. Test kiểm cả tình huống trong câu và khai báo trường sai
+kiểu; ca cố ý đổi sáng thành trưa phải bị bắt.
+Nếu Node trên Windows không nhận đối số thư mục `tests/`, chạy hai lệnh
+`node --test "tests/**/*.test.mjs"` và `node --test "tests/**/*.test.cjs"`
+để quét đầy đủ các tệp test của repo, không chạy các mô-đun fixture độc lập.
 
 Repo hiện dùng `LEAD_BANK` trong `lib/copy-bank.mjs`; `generateCopy()` trong
 `scripts/copy-engine.mjs` chưa đọc tệp JSON mới. Luồng hiện tại là

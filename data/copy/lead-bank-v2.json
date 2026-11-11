@@ -5,7 +5,7 @@
       "id": "first-morning-1",
       "tone": "first",
       "situation": "morning",
-      "text": "Sáng nay, {count} món ở {block} bớt tới {top_saving}.",
+      "text": "Bớt tới {top_saving}: {count} món ở {block} sáng nay.",
       "fields": [
         "count",
         "top_saving",
@@ -16,7 +16,7 @@
       "id": "first-morning-2",
       "tone": "first",
       "situation": "morning",
-      "text": "{block} có {count} món sáng nay, bớt nhiều nhất {top_saving}.",
+      "text": "{count} món bớt ở {block} sáng nay, nhiều nhất {top_saving}.",
       "fields": [
         "count",
         "top_saving",
@@ -27,7 +27,7 @@
       "id": "first-morning-3",
       "tone": "first",
       "situation": "morning",
-      "text": "Bớt tới {top_saving} sáng nay, bạn chọn trong {count} món ở {block}.",
+      "text": "Bớt nhiều nhất {top_saving} sáng nay, {block} có {count} món.",
       "fields": [
         "count",
         "top_saving",
@@ -38,7 +38,7 @@
       "id": "first-noon-1",
       "tone": "first",
       "situation": "noon",
-      "text": "Trưa nay, {count} món ở {block} bớt tới {top_saving}.",
+      "text": "Bớt tới {top_saving}: {count} món ở {block} trưa nay.",
       "fields": [
         "count",
         "top_saving",
@@ -49,7 +49,7 @@
       "id": "first-noon-2",
       "tone": "first",
       "situation": "noon",
-      "text": "{block} có {count} món trưa nay, bớt nhiều nhất {top_saving}.",
+      "text": "{count} món bớt ở {block} trưa nay, nhiều nhất {top_saving}.",
       "fields": [
         "count",
         "top_saving",
@@ -60,7 +60,7 @@
       "id": "first-noon-3",
       "tone": "first",
       "situation": "noon",
-      "text": "Bớt tới {top_saving} trưa nay, bạn chọn trong {count} món ở {block}.",
+      "text": "Bớt nhiều nhất {top_saving} trưa nay, {block} có {count} món.",
       "fields": [
         "count",
         "top_saving",
@@ -71,7 +71,7 @@
       "id": "first-afternoon-1",
       "tone": "first",
       "situation": "afternoon",
-      "text": "Chiều nay, {count} món ở {block} bớt tới {top_saving}.",
+      "text": "Bớt tới {top_saving}: {count} món ở {block} chiều nay.",
       "fields": [
         "count",
         "top_saving",
@@ -82,7 +82,7 @@
       "id": "first-afternoon-2",
       "tone": "first",
       "situation": "afternoon",
-      "text": "{block} có {count} món chiều nay, bớt nhiều nhất {top_saving}.",
+      "text": "{count} món bớt ở {block} chiều nay, nhiều nhất {top_saving}.",
       "fields": [
         "count",
         "top_saving",
@@ -93,7 +93,7 @@
       "id": "first-afternoon-3",
       "tone": "first",
       "situation": "afternoon",
-      "text": "Bớt tới {top_saving} chiều nay, bạn chọn trong {count} món ở {block}.",
+      "text": "Bớt nhiều nhất {top_saving} chiều nay, {block} có {count} món.",
       "fields": [
         "count",
         "top_saving",
@@ -104,7 +104,7 @@
       "id": "first-evening-1",
       "tone": "first",
       "situation": "evening",
-      "text": "Tối nay, {count} món ở {block} bớt tới {top_saving}.",
+      "text": "Bớt tới {top_saving}: {count} món ở {block} tối nay.",
       "fields": [
         "count",
         "top_saving",
@@ -115,7 +115,7 @@
       "id": "first-evening-2",
       "tone": "first",
       "situation": "evening",
-      "text": "{block} có {count} món tối nay, bớt nhiều nhất {top_saving}.",
+      "text": "{count} món bớt ở {block} tối nay, nhiều nhất {top_saving}.",
       "fields": [
         "count",
         "top_saving",
@@ -126,7 +126,7 @@
       "id": "first-evening-3",
       "tone": "first",
       "situation": "evening",
-      "text": "Bớt tới {top_saving} tối nay, bạn chọn trong {count} món ở {block}.",
+      "text": "Bớt nhiều nhất {top_saving} tối nay, {block} có {count} món.",
       "fields": [
         "count",
         "top_saving",
@@ -137,7 +137,7 @@
       "id": "first-lateNight-1",
       "tone": "first",
       "situation": "lateNight",
-      "text": "Khuya nay, {count} món ở {block} bớt tới {top_saving}.",
+      "text": "Bớt tới {top_saving}: {count} món ở {block} khuya nay.",
       "fields": [
         "count",
         "top_saving",
@@ -148,7 +148,7 @@
       "id": "first-lateNight-2",
       "tone": "first",
       "situation": "lateNight",
-      "text": "{block} có {count} món khuya nay, bớt nhiều nhất {top_saving}.",
+      "text": "{count} món bớt ở {block} khuya nay, nhiều nhất {top_saving}.",
       "fields": [
         "count",
         "top_saving",
@@ -159,7 +159,7 @@
       "id": "first-lateNight-3",
       "tone": "first",
       "situation": "lateNight",
-      "text": "Bớt tới {top_saving} khuya nay, bạn chọn trong {count} món ở {block}.",
+      "text": "Bớt nhiều nhất {top_saving} khuya nay, {block} có {count} món.",
       "fields": [
         "count",
         "top_saving",
@@ -170,7 +170,7 @@
       "id": "first-weekday-1",
       "tone": "first",
       "situation": "weekday",
-      "text": "Ngày thường, {count} món ở {block} bớt tới {top_saving}.",
+      "text": "Bớt tới {top_saving}: {count} món ở {block} ngày thường.",
       "fields": [
         "count",
         "top_saving",
@@ -181,7 +181,7 @@
       "id": "first-weekday-2",
       "tone": "first",
       "situation": "weekday",
-      "text": "{block} có {count} món ngày thường, bớt nhiều nhất {top_saving}.",
+      "text": "{count} món bớt ở {block} ngày thường, nhiều nhất {top_saving}.",
       "fields": [
         "count",
         "top_saving",
@@ -192,7 +192,7 @@
       "id": "first-weekday-3",
       "tone": "first",
       "situation": "weekday",
-      "text": "Bớt tới {top_saving} ngày thường, bạn chọn trong {count} món ở {block}.",
+      "text": "Bớt nhiều nhất {top_saving} ngày thường, {block} có {count} món.",
       "fields": [
         "count",
         "top_saving",
@@ -203,7 +203,7 @@
       "id": "return-morning-1",
       "tone": "return",
       "situation": "morning",
-      "text": "Bớt tới {top_saving} sáng nay, {block} có {count} món bạn chọn tiếp.",
+      "text": "Bớt tới {top_saving} sáng nay, chọn tiếp {count} món ở {block}.",
       "fields": [
         "count",
         "top_saving",
@@ -214,7 +214,7 @@
       "id": "return-morning-2",
       "tone": "return",
       "situation": "morning",
-      "text": "{count} món ở {block} sáng nay, bạn chọn tiếp bớt tới {top_saving}.",
+      "text": "{count} món bớt tới {top_saving} ở {block} sáng nay, chọn tiếp.",
       "fields": [
         "count",
         "top_saving",
@@ -225,7 +225,7 @@
       "id": "return-morning-3",
       "tone": "return",
       "situation": "morning",
-      "text": "Sáng nay, chọn tiếp {count} món ở {block}, bớt nhiều nhất {top_saving}.",
+      "text": "Bớt tới {top_saving}: chọn tiếp ở {block}, {count} món sáng nay.",
       "fields": [
         "count",
         "top_saving",
@@ -236,7 +236,7 @@
       "id": "return-noon-1",
       "tone": "return",
       "situation": "noon",
-      "text": "Bớt tới {top_saving} trưa nay, {block} có {count} món bạn chọn tiếp.",
+      "text": "Bớt tới {top_saving} trưa nay, chọn tiếp {count} món ở {block}.",
       "fields": [
         "count",
         "top_saving",
@@ -247,7 +247,7 @@
       "id": "return-noon-2",
       "tone": "return",
       "situation": "noon",
-      "text": "{count} món ở {block} trưa nay, bạn chọn tiếp bớt tới {top_saving}.",
+      "text": "{count} món bớt tới {top_saving} ở {block} trưa nay, chọn tiếp.",
       "fields": [
         "count",
         "top_saving",
@@ -258,7 +258,7 @@
       "id": "return-noon-3",
       "tone": "return",
       "situation": "noon",
-      "text": "Trưa nay, chọn tiếp {count} món ở {block}, bớt nhiều nhất {top_saving}.",
+      "text": "Bớt tới {top_saving}: chọn tiếp ở {block}, {count} món trưa nay.",
       "fields": [
         "count",
         "top_saving",
@@ -269,7 +269,7 @@
       "id": "return-afternoon-1",
       "tone": "return",
       "situation": "afternoon",
-      "text": "Bớt tới {top_saving} chiều nay, {block} có {count} món bạn chọn tiếp.",
+      "text": "Bớt tới {top_saving} chiều nay, chọn tiếp {count} món ở {block}.",
       "fields": [
         "count",
         "top_saving",
@@ -280,7 +280,7 @@
       "id": "return-afternoon-2",
       "tone": "return",
       "situation": "afternoon",
-      "text": "{count} món ở {block} chiều nay, bạn chọn tiếp bớt tới {top_saving}.",
+      "text": "{count} món bớt tới {top_saving} ở {block} chiều nay, chọn tiếp.",
       "fields": [
         "count",
         "top_saving",
@@ -291,7 +291,7 @@
       "id": "return-afternoon-3",
       "tone": "return",
       "situation": "afternoon",
-      "text": "Chiều nay, chọn tiếp {count} món ở {block}, bớt nhiều nhất {top_saving}.",
+      "text": "Bớt tới {top_saving}: chọn tiếp ở {block}, {count} món chiều nay.",
       "fields": [
         "count",
         "top_saving",
@@ -302,7 +302,7 @@
       "id": "return-evening-1",
       "tone": "return",
       "situation": "evening",
-      "text": "Bớt tới {top_saving} tối nay, {block} có {count} món bạn chọn tiếp.",
+      "text": "Bớt tới {top_saving} tối nay, chọn tiếp {count} món ở {block}.",
       "fields": [
         "count",
         "top_saving",
@@ -313,7 +313,7 @@
       "id": "return-evening-2",
       "tone": "return",
       "situation": "evening",
-      "text": "{count} món ở {block} tối nay, bạn chọn tiếp bớt tới {top_saving}.",
+      "text": "{count} món bớt tới {top_saving} ở {block} tối nay, chọn tiếp.",
       "fields": [
         "count",
         "top_saving",
@@ -324,7 +324,7 @@
       "id": "return-evening-3",
       "tone": "return",
       "situation": "evening",
-      "text": "Tối nay, chọn tiếp {count} món ở {block}, bớt nhiều nhất {top_saving}.",
+      "text": "Bớt tới {top_saving}: chọn tiếp ở {block}, {count} món tối nay.",
       "fields": [
         "count",
         "top_saving",
@@ -335,7 +335,7 @@
       "id": "return-lateNight-1",
       "tone": "return",
       "situation": "lateNight",
-      "text": "Bớt tới {top_saving} khuya nay, {block} có {count} món bạn chọn tiếp.",
+      "text": "Bớt tới {top_saving} khuya nay, chọn tiếp {count} món ở {block}.",
       "fields": [
         "count",
         "top_saving",
@@ -346,7 +346,7 @@
       "id": "return-lateNight-2",
       "tone": "return",
       "situation": "lateNight",
-      "text": "{count} món ở {block} khuya nay, bạn chọn tiếp bớt tới {top_saving}.",
+      "text": "{count} món bớt tới {top_saving} ở {block} khuya nay, chọn tiếp.",
       "fields": [
         "count",
         "top_saving",
@@ -357,7 +357,7 @@
       "id": "return-lateNight-3",
       "tone": "return",
       "situation": "lateNight",
-      "text": "Khuya nay, chọn tiếp {count} món ở {block}, bớt nhiều nhất {top_saving}.",
+      "text": "Bớt tới {top_saving}: chọn tiếp ở {block}, {count} món khuya nay.",
       "fields": [
         "count",
         "top_saving",
@@ -368,7 +368,7 @@
       "id": "return-weekday-1",
       "tone": "return",
       "situation": "weekday",
-      "text": "Bớt tới {top_saving} ngày thường, {block} có {count} món bạn chọn tiếp.",
+      "text": "Bớt tới {top_saving} ngày thường, chọn tiếp {count} món ở {block}.",
       "fields": [
         "count",
         "top_saving",
@@ -379,7 +379,7 @@
       "id": "return-weekday-2",
       "tone": "return",
       "situation": "weekday",
-      "text": "{count} món ở {block} ngày thường, bạn chọn tiếp bớt tới {top_saving}.",
+      "text": "{count} món bớt tới {top_saving} ở {block} ngày thường, chọn tiếp.",
       "fields": [
         "count",
         "top_saving",
@@ -390,7 +390,7 @@
       "id": "return-weekday-3",
       "tone": "return",
       "situation": "weekday",
-      "text": "Ngày thường, chọn tiếp {count} món ở {block}, bớt nhiều nhất {top_saving}.",
+      "text": "Bớt tới {top_saving}: chọn tiếp ở {block}, {count} món ngày thường.",
       "fields": [
         "count",
         "top_saving",
@@ -401,7 +401,7 @@
       "id": "rush-morning-1",
       "tone": "rush",
       "situation": "morning",
-      "text": "Bớt tới {top_saving} sáng nay, chọn gọn trong {count} món ở {block}.",
+      "text": "Bớt tới {top_saving}: chọn nhanh {count} món ở {block} sáng nay.",
       "fields": [
         "count",
         "top_saving",
@@ -412,7 +412,7 @@
       "id": "rush-morning-2",
       "tone": "rush",
       "situation": "morning",
-      "text": "{count} món ở {block} sáng nay: chọn nhanh, bớt tới {top_saving}.",
+      "text": "{count} món ở {block} sáng nay: chọn gọn, bớt tới {top_saving}.",
       "fields": [
         "count",
         "top_saving",
@@ -423,7 +423,7 @@
       "id": "rush-morning-3",
       "tone": "rush",
       "situation": "morning",
-      "text": "Sáng nay, chọn nhanh {count} món ở {block}, bớt nhiều nhất {top_saving}.",
+      "text": "Bớt tới {top_saving} sáng nay, chọn gọn {count} món ở {block}.",
       "fields": [
         "count",
         "top_saving",
@@ -434,7 +434,7 @@
       "id": "rush-noon-1",
       "tone": "rush",
       "situation": "noon",
-      "text": "Bớt tới {top_saving} trưa nay, chọn gọn trong {count} món ở {block}.",
+      "text": "Bớt tới {top_saving}: chọn nhanh {count} món ở {block} trưa nay.",
       "fields": [
         "count",
         "top_saving",
@@ -445,7 +445,7 @@
       "id": "rush-noon-2",
       "tone": "rush",
       "situation": "noon",
-      "text": "{count} món ở {block} trưa nay: chọn nhanh, bớt tới {top_saving}.",
+      "text": "{count} món ở {block} trưa nay: chọn gọn, bớt tới {top_saving}.",
       "fields": [
         "count",
         "top_saving",
@@ -456,7 +456,7 @@
       "id": "rush-noon-3",
       "tone": "rush",
       "situation": "noon",
-      "text": "Trưa nay, chọn nhanh {count} món ở {block}, bớt nhiều nhất {top_saving}.",
+      "text": "Bớt tới {top_saving} trưa nay, chọn gọn {count} món ở {block}.",
       "fields": [
         "count",
         "top_saving",
@@ -467,7 +467,7 @@
       "id": "rush-afternoon-1",
       "tone": "rush",
       "situation": "afternoon",
-      "text": "Bớt tới {top_saving} chiều nay, chọn gọn trong {count} món ở {block}.",
+      "text": "Bớt tới {top_saving}: chọn nhanh {count} món ở {block} chiều nay.",
       "fields": [
         "count",
         "top_saving",
@@ -478,7 +478,7 @@
       "id": "rush-afternoon-2",
       "tone": "rush",
       "situation": "afternoon",
-      "text": "{count} món ở {block} chiều nay: chọn nhanh, bớt tới {top_saving}.",
+      "text": "{count} món ở {block} chiều nay: chọn gọn, bớt tới {top_saving}.",
       "fields": [
         "count",
         "top_saving",
@@ -489,7 +489,7 @@
       "id": "rush-afternoon-3",
       "tone": "rush",
       "situation": "afternoon",
-      "text": "Chiều nay, chọn nhanh {count} món ở {block}, bớt nhiều nhất {top_saving}.",
+      "text": "Bớt tới {top_saving} chiều nay, chọn gọn {count} món ở {block}.",
       "fields": [
         "count",
         "top_saving",
@@ -500,7 +500,7 @@
       "id": "rush-evening-1",
       "tone": "rush",
       "situation": "evening",
-      "text": "Bớt tới {top_saving} tối nay, chọn gọn trong {count} món ở {block}.",
+      "text": "Bớt tới {top_saving}: chọn nhanh {count} món ở {block} tối nay.",
       "fields": [
         "count",
         "top_saving",
@@ -511,7 +511,7 @@
       "id": "rush-evening-2",
       "tone": "rush",
       "situation": "evening",
-      "text": "{count} món ở {block} tối nay: chọn nhanh, bớt tới {top_saving}.",
+      "text": "{count} món ở {block} tối nay: chọn gọn, bớt tới {top_saving}.",
       "fields": [
         "count",
         "top_saving",
@@ -522,7 +522,7 @@
       "id": "rush-evening-3",
       "tone": "rush",
       "situation": "evening",
-      "text": "Tối nay, chọn nhanh {count} món ở {block}, bớt nhiều nhất {top_saving}.",
+      "text": "Bớt tới {top_saving} tối nay, chọn gọn {count} món ở {block}.",
       "fields": [
         "count",
         "top_saving",
@@ -533,7 +533,7 @@
       "id": "rush-lateNight-1",
       "tone": "rush",
       "situation": "lateNight",
-      "text": "Bớt tới {top_saving} khuya nay, chọn gọn trong {count} món ở {block}.",
+      "text": "Bớt tới {top_saving}: chọn nhanh {count} món ở {block} khuya nay.",
       "fields": [
         "count",
         "top_saving",
@@ -544,7 +544,7 @@
       "id": "rush-lateNight-2",
       "tone": "rush",
       "situation": "lateNight",
-      "text": "{count} món ở {block} khuya nay: chọn nhanh, bớt tới {top_saving}.",
+      "text": "{count} món ở {block} khuya nay: chọn gọn, bớt tới {top_saving}.",
       "fields": [
         "count",
         "top_saving",
@@ -555,7 +555,7 @@
       "id": "rush-lateNight-3",
       "tone": "rush",
       "situation": "lateNight",
-      "text": "Khuya nay, chọn nhanh {count} món ở {block}, bớt nhiều nhất {top_saving}.",
+      "text": "Bớt tới {top_saving} khuya nay, chọn gọn {count} món ở {block}.",
       "fields": [
         "count",
         "top_saving",
@@ -566,7 +566,7 @@
       "id": "rush-weekday-1",
       "tone": "rush",
       "situation": "weekday",
-      "text": "Bớt tới {top_saving} ngày thường, chọn gọn trong {count} món ở {block}.",
+      "text": "Bớt tới {top_saving}: chọn nhanh {count} món ở {block} ngày thường.",
       "fields": [
         "count",
         "top_saving",
@@ -577,7 +577,7 @@
       "id": "rush-weekday-2",
       "tone": "rush",
       "situation": "weekday",
-      "text": "{count} món ở {block} ngày thường: chọn nhanh, bớt tới {top_saving}.",
+      "text": "{count} món ở {block} ngày thường: chọn gọn, bớt tới {top_saving}.",
       "fields": [
         "count",
         "top_saving",
@@ -588,7 +588,7 @@
       "id": "rush-weekday-3",
       "tone": "rush",
       "situation": "weekday",
-      "text": "Ngày thường, chọn nhanh {count} món ở {block}, bớt nhiều nhất {top_saving}.",
+      "text": "Bớt tới {top_saving} ngày thường, chọn gọn {count} món ở {block}.",
       "fields": [
         "count",
         "top_saving",
@@ -599,7 +599,7 @@
       "id": "compare-morning-1",
       "tone": "compare",
       "situation": "morning",
-      "text": "{count} món ở {block} để bạn so sáng nay, bớt tới {top_saving}.",
+      "text": "Bớt tới {top_saving}: so {count} món ở {block} sáng nay.",
       "fields": [
         "count",
         "top_saving",
@@ -610,7 +610,7 @@
       "id": "compare-morning-2",
       "tone": "compare",
       "situation": "morning",
-      "text": "Bớt nhiều nhất {top_saving} sáng nay, bạn so {count} món ở {block}.",
+      "text": "{count} món ở {block} sáng nay: so mức bớt, tới {top_saving}.",
       "fields": [
         "count",
         "top_saving",
@@ -621,7 +621,7 @@
       "id": "compare-morning-3",
       "tone": "compare",
       "situation": "morning",
-      "text": "Sáng nay, so mức bớt của {count} món ở {block}, tới {top_saving}.",
+      "text": "Bớt tới {top_saving} sáng nay, so trong {count} món ở {block}.",
       "fields": [
         "count",
         "top_saving",
@@ -632,7 +632,7 @@
       "id": "compare-noon-1",
       "tone": "compare",
       "situation": "noon",
-      "text": "{count} món ở {block} để bạn so trưa nay, bớt tới {top_saving}.",
+      "text": "Bớt tới {top_saving}: so {count} món ở {block} trưa nay.",
       "fields": [
         "count",
         "top_saving",
@@ -643,7 +643,7 @@
       "id": "compare-noon-2",
       "tone": "compare",
       "situation": "noon",
-      "text": "Bớt nhiều nhất {top_saving} trưa nay, bạn so {count} món ở {block}.",
+      "text": "{count} món ở {block} trưa nay: so mức bớt, tới {top_saving}.",
       "fields": [
         "count",
         "top_saving",
@@ -654,7 +654,7 @@
       "id": "compare-noon-3",
       "tone": "compare",
       "situation": "noon",
-      "text": "Trưa nay, so mức bớt của {count} món ở {block}, tới {top_saving}.",
+      "text": "Bớt tới {top_saving} trưa nay, so trong {count} món ở {block}.",
       "fields": [
         "count",
         "top_saving",
@@ -665,7 +665,7 @@
       "id": "compare-afternoon-1",
       "tone": "compare",
       "situation": "afternoon",
-      "text": "{count} món ở {block} để bạn so chiều nay, bớt tới {top_saving}.",
+      "text": "Bớt tới {top_saving}: so {count} món ở {block} chiều nay.",
       "fields": [
         "count",
         "top_saving",
@@ -676,7 +676,7 @@
       "id": "compare-afternoon-2",
       "tone": "compare",
       "situation": "afternoon",
-      "text": "Bớt nhiều nhất {top_saving} chiều nay, bạn so {count} món ở {block}.",
+      "text": "{count} món ở {block} chiều nay: so mức bớt, tới {top_saving}.",
       "fields": [
         "count",
         "top_saving",
@@ -687,7 +687,7 @@
       "id": "compare-afternoon-3",
       "tone": "compare",
       "situation": "afternoon",
-      "text": "Chiều nay, so mức bớt của {count} món ở {block}, tới {top_saving}.",
+      "text": "Bớt tới {top_saving} chiều nay, so trong {count} món ở {block}.",
       "fields": [
         "count",
         "top_saving",
@@ -698,7 +698,7 @@
       "id": "compare-evening-1",
       "tone": "compare",
       "situation": "evening",
-      "text": "{count} món ở {block} để bạn so tối nay, bớt tới {top_saving}.",
+      "text": "Bớt tới {top_saving}: so {count} món ở {block} tối nay.",
       "fields": [
         "count",
         "top_saving",
@@ -709,7 +709,7 @@
       "id": "compare-evening-2",
       "tone": "compare",
       "situation": "evening",
-      "text": "Bớt nhiều nhất {top_saving} tối nay, bạn so {count} món ở {block}.",
+      "text": "{count} món ở {block} tối nay: so mức bớt, tới {top_saving}.",
       "fields": [
         "count",
         "top_saving",
@@ -720,7 +720,7 @@
       "id": "compare-evening-3",
       "tone": "compare",
       "situation": "evening",
-      "text": "Tối nay, so mức bớt của {count} món ở {block}, tới {top_saving}.",
+      "text": "Bớt tới {top_saving} tối nay, so trong {count} món ở {block}.",
       "fields": [
         "count",
         "top_saving",
@@ -731,7 +731,7 @@
       "id": "compare-lateNight-1",
       "tone": "compare",
       "situation": "lateNight",
-      "text": "{count} món ở {block} để bạn so khuya nay, bớt tới {top_saving}.",
+      "text": "Bớt tới {top_saving}: so {count} món ở {block} khuya nay.",
       "fields": [
         "count",
         "top_saving",
@@ -742,7 +742,7 @@
       "id": "compare-lateNight-2",
       "tone": "compare",
       "situation": "lateNight",
-      "text": "Bớt nhiều nhất {top_saving} khuya nay, bạn so {count} món ở {block}.",
+      "text": "{count} món ở {block} khuya nay: so mức bớt, tới {top_saving}.",
       "fields": [
         "count",
         "top_saving",
@@ -753,7 +753,7 @@
       "id": "compare-lateNight-3",
       "tone": "compare",
       "situation": "lateNight",
-      "text": "Khuya nay, so mức bớt của {count} món ở {block}, tới {top_saving}.",
+      "text": "Bớt tới {top_saving} khuya nay, so trong {count} món ở {block}.",
       "fields": [
         "count",
         "top_saving",
@@ -764,7 +764,7 @@
       "id": "compare-weekday-1",
       "tone": "compare",
       "situation": "weekday",
-      "text": "{count} món ở {block} để bạn so ngày thường, bớt tới {top_saving}.",
+      "text": "Bớt tới {top_saving}: so {count} món ở {block} ngày thường.",
       "fields": [
         "count",
         "top_saving",
@@ -775,7 +775,7 @@
       "id": "compare-weekday-2",
       "tone": "compare",
       "situation": "weekday",
-      "text": "Bớt nhiều nhất {top_saving} ngày thường, bạn so {count} món ở {block}.",
+      "text": "{count} món ở {block} ngày thường: so mức bớt, tới {top_saving}.",
       "fields": [
         "count",
         "top_saving",
@@ -786,7 +786,7 @@
       "id": "compare-weekday-3",
       "tone": "compare",
       "situation": "weekday",
-      "text": "Ngày thường, so mức bớt của {count} món ở {block}, tới {top_saving}.",
+      "text": "Bớt tới {top_saving} ngày thường, so trong {count} món ở {block}.",
       "fields": [
         "count",
         "top_saving",
@@ -797,7 +797,7 @@
       "id": "browse-morning-1",
       "tone": "browse",
       "situation": "morning",
-      "text": "{count} món ở {block} sáng nay, bạn lựa dần, bớt tới {top_saving}.",
+      "text": "Bớt tới {top_saving}: lựa dần {count} món ở {block} sáng nay.",
       "fields": [
         "count",
         "top_saving",
@@ -808,7 +808,7 @@
       "id": "browse-morning-2",
       "tone": "browse",
       "situation": "morning",
-      "text": "Bớt tới {top_saving} sáng nay, bạn lựa trong {count} món ở {block}.",
+      "text": "{count} món ở {block} sáng nay: lựa dần, bớt tới {top_saving}.",
       "fields": [
         "count",
         "top_saving",
@@ -819,7 +819,7 @@
       "id": "browse-morning-3",
       "tone": "browse",
       "situation": "morning",
-      "text": "Sáng nay, {block} có {count} món bạn lựa, bớt nhiều nhất {top_saving}.",
+      "text": "Bớt tới {top_saving} sáng nay, lựa trong {count} món ở {block}.",
       "fields": [
         "count",
         "top_saving",
@@ -830,7 +830,7 @@
       "id": "browse-noon-1",
       "tone": "browse",
       "situation": "noon",
-      "text": "{count} món ở {block} trưa nay, bạn lựa dần, bớt tới {top_saving}.",
+      "text": "Bớt tới {top_saving}: lựa dần {count} món ở {block} trưa nay.",
       "fields": [
         "count",
         "top_saving",
@@ -841,7 +841,7 @@
       "id": "browse-noon-2",
       "tone": "browse",
       "situation": "noon",
-      "text": "Bớt tới {top_saving} trưa nay, bạn lựa trong {count} món ở {block}.",
+      "text": "{count} món ở {block} trưa nay: lựa dần, bớt tới {top_saving}.",
       "fields": [
         "count",
         "top_saving",
@@ -852,7 +852,7 @@
       "id": "browse-noon-3",
       "tone": "browse",
       "situation": "noon",
-      "text": "Trưa nay, {block} có {count} món bạn lựa, bớt nhiều nhất {top_saving}.",
+      "text": "Bớt tới {top_saving} trưa nay, lựa trong {count} món ở {block}.",
       "fields": [
         "count",
         "top_saving",
@@ -863,7 +863,7 @@
       "id": "browse-afternoon-1",
       "tone": "browse",
       "situation": "afternoon",
-      "text": "{count} món ở {block} chiều nay, bạn lựa dần, bớt tới {top_saving}.",
+      "text": "Bớt tới {top_saving}: lựa dần {count} món ở {block} chiều nay.",
       "fields": [
         "count",
         "top_saving",
@@ -874,7 +874,7 @@
       "id": "browse-afternoon-2",
       "tone": "browse",
       "situation": "afternoon",
-      "text": "Bớt tới {top_saving} chiều nay, bạn lựa trong {count} món ở {block}.",
+      "text": "{count} món ở {block} chiều nay: lựa dần, bớt tới {top_saving}.",
       "fields": [
         "count",
         "top_saving",
@@ -885,7 +885,7 @@
       "id": "browse-afternoon-3",
       "tone": "browse",
       "situation": "afternoon",
-      "text": "Chiều nay, {block} có {count} món bạn lựa, bớt nhiều nhất {top_saving}.",
+      "text": "Bớt tới {top_saving} chiều nay, lựa trong {count} món ở {block}.",
       "fields": [
         "count",
         "top_saving",
@@ -896,7 +896,7 @@
       "id": "browse-evening-1",
       "tone": "browse",
       "situation": "evening",
-      "text": "{count} món ở {block} tối nay, bạn lựa dần, bớt tới {top_saving}.",
+      "text": "Bớt tới {top_saving}: lựa dần {count} món ở {block} tối nay.",
       "fields": [
         "count",
         "top_saving",
@@ -907,7 +907,7 @@
       "id": "browse-evening-2",
       "tone": "browse",
       "situation": "evening",
-      "text": "Bớt tới {top_saving} tối nay, bạn lựa trong {count} món ở {block}.",
+      "text": "{count} món ở {block} tối nay: lựa dần, bớt tới {top_saving}.",
       "fields": [
         "count",
         "top_saving",
@@ -918,7 +918,7 @@
       "id": "browse-evening-3",
       "tone": "browse",
       "situation": "evening",
-      "text": "Tối nay, {block} có {count} món bạn lựa, bớt nhiều nhất {top_saving}.",
+      "text": "Bớt tới {top_saving} tối nay, lựa trong {count} món ở {block}.",
       "fields": [
         "count",
         "top_saving",
@@ -929,7 +929,7 @@
       "id": "browse-lateNight-1",
       "tone": "browse",
       "situation": "lateNight",
-      "text": "{count} món ở {block} khuya nay, bạn lựa dần, bớt tới {top_saving}.",
+      "text": "Bớt tới {top_saving}: lựa dần {count} món ở {block} khuya nay.",
       "fields": [
         "count",
         "top_saving",
@@ -940,7 +940,7 @@
       "id": "browse-lateNight-2",
       "tone": "browse",
       "situation": "lateNight",
-      "text": "Bớt tới {top_saving} khuya nay, bạn lựa trong {count} món ở {block}.",
+      "text": "{count} món ở {block} khuya nay: lựa dần, bớt tới {top_saving}.",
       "fields": [
         "count",
         "top_saving",
@@ -951,7 +951,7 @@
       "id": "browse-lateNight-3",
       "tone": "browse",
       "situation": "lateNight",
-      "text": "Khuya nay, {block} có {count} món bạn lựa, bớt nhiều nhất {top_saving}.",
+      "text": "Bớt tới {top_saving} khuya nay, lựa trong {count} món ở {block}.",
       "fields": [
         "count",
         "top_saving",
@@ -962,7 +962,7 @@
       "id": "browse-weekday-1",
       "tone": "browse",
       "situation": "weekday",
-      "text": "{count} món ở {block} ngày thường, bạn lựa dần, bớt tới {top_saving}.",
+      "text": "Bớt tới {top_saving}: lựa dần {count} món ở {block} ngày thường.",
       "fields": [
         "count",
         "top_saving",
@@ -973,7 +973,7 @@
       "id": "browse-weekday-2",
       "tone": "browse",
       "situation": "weekday",
-      "text": "Bớt tới {top_saving} ngày thường, bạn lựa trong {count} món ở {block}.",
+      "text": "{count} món ở {block} ngày thường: lựa dần, bớt tới {top_saving}.",
       "fields": [
         "count",
         "top_saving",
@@ -984,7 +984,7 @@
       "id": "browse-weekday-3",
       "tone": "browse",
       "situation": "weekday",
-      "text": "Ngày thường, {block} có {count} món bạn lựa, bớt nhiều nhất {top_saving}.",
+      "text": "Bớt tới {top_saving} ngày thường, lựa trong {count} món ở {block}.",
       "fields": [
         "count",
         "top_saving",
