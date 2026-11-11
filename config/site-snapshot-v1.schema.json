@@ -10,7 +10,20 @@
   "fixtureOnly": {"type": "boolean"},
   "basketFiller": {"type": "object"},
   "groupBuyOffer": {"type": "object"},
+  "affiliateChannels": {"type": "array", "items": {"type": "object", "additionalProperties": false,
+   "required": ["channel", "primaryFailed", "primary", "fallback", "held"], "properties": {
+    "channel": {"$ref": "#/$defs/text"}, "primaryFailed": {"type": "boolean"},
+    "primary": {"type": "integer", "minimum": 0}, "fallback": {"type": "integer", "minimum": 0}, "held": {"type": "integer", "minimum": 0}}}},
   "resolverEnabled": {"type": "boolean"},
+  "studio": {"type": "object", "additionalProperties": false, "required": ["slots"], "properties": {
+   "slots": {"type": "array", "items": {"type": "object", "additionalProperties": false,
+    "required": ["start", "end", "platform", "label", "source_url", "verified_at"], "properties": {
+     "start": {"type": "string", "format": "date-time"}, "end": {"type": "string", "format": "date-time"},
+     "platform": {"enum": ["shopee", "tiktokshop", "lazada", "tiki"]}, "label": {"$ref": "#/$defs/text"},
+     "source_url": {"type": "string", "pattern": "^https://[^\\s<>\"'\\\\]+$"},
+     "verified_at": {"type": "string", "format": "date-time"}
+    }}}
+  }},
   "community": {"type": "object", "additionalProperties": {"type": "object", "additionalProperties": false, "required": ["copies_24h", "as_of"], "properties": {"copies_24h": {"type": "integer", "minimum": 1}, "as_of": {"type": "string", "format": "date-time"}}}},
   "under50k": {"type": "array", "items": {"$ref": "#/$defs/text"}},
   "expiring": {"type": "array", "maxItems": 12, "items": {"$ref": "#/$defs/text"}},
@@ -231,7 +244,9 @@
    "properties": {
     "id": {"$ref": "#/$defs/text"}, "rank": {"type": "number", "minimum": 1},
     "title": {"$ref": "#/$defs/text"}, "platform": {"$ref": "#/$defs/text"},
+    "title_short": {"type": "string", "minLength": 1, "maxLength": 60, "pattern": "^(?=[\\s\\S]{1,60}$)(?!.*(?:[<>…]|\\.{3}|https?://|javascript:|data:))[^\\r\\n]+$"},
     "media": {"$ref": "#/$defs/media"},
+    "visual": {"type": "object", "description": "Optional visual metadata produced upstream (V2-363); omitted until available."},
     "image": {"anyOf": [{"type": "null"}, {"type": "string", "pattern": "^(?:/(?!/)[A-Za-z0-9_./-]+|https://[^\\s<>\"'\\\\]+)$"}]},
     "source": {"$ref": "#/$defs/source"}, "expiresAt": {"type": "string", "format": "date-time"},
     "expires_at": {"type": "string", "format": "date-time"}, "refresh_by": {"type": "string", "format": "date-time"},

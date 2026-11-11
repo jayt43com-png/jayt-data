@@ -1,6 +1,7 @@
 import schema from '../config/site-snapshot-v1.schema.json' with {type: 'json'};
 import {currentSnapshot, validateSnapshot, snapshotGoPath, snapshotRegistry} from '../lib/site-snapshot.mjs';
-import {entertainmentAction} from '../lib/entertainment-links.mjs';
+import {goAffiliateLink} from '../lib/affiliate-routes.mjs';
+import {cabinetResponse} from '../lib/live-cabinet.mjs';
 import {SNAPSHOT_READ} from '../lib/snapshot-store.mjs';
 import {resolverCouponAction} from '../lib/link-resolver.mjs';
 import {queueTraffic} from './traffic.js';
@@ -17,7 +18,8 @@ const json = (value, status = 200) => new Response(JSON.stringify(value), {statu
 
 export async function snapshotFetch(request, {now = Date.now(), data, routes, resolver, db, resolverEnabled = true, env, ctx} = {}) {
  const pathname = new URL(request.url).pathname;
- if (pathname !== '/studio-api/snapshot' && !pathname.startsWith('/go/snapshot-')) return null;
+ const cabinet = ['/tu', '/tu/og', '/tu/og.svg'].includes(pathname);
+ if (!cabinet && pathname !== '/studio-api/snapshot' && !pathname.startsWith('/go/snapshot-')) return null;
  if (request.method !== 'GET') return json({error: 'METHOD_NOT_ALLOWED'}, 405);
  if (!data) {
   try {
@@ -36,13 +38,13 @@ export async function snapshotFetch(request, {now = Date.now(), data, routes, re
   if (coupon) {
    const link = links.find(row => row.goPath === url.pathname);
    if (env) await queueCommunity(request, env, ctx, {couponId: coupon.platform + ':' + coupon.id, type: 'go', now});
-   return new Response(null, {status: 302, headers: {Location: link.aff_link, 'Cache-Control': 'no-store', 'Referrer-Policy': 'no-referrer'}});
+   return new Response(null, {status: 302, headers: {Location: (goAffiliateLink(link, links, {now}) ?? link).aff_link, 'Cache-Control': 'no-store', 'Referrer-Policy': 'no-referrer'}});
   }
   if (links.some(link => link.goPath === url.pathname) && !routes.some(link => link.goPath === url.pathname))
    return json({error: 'EXPIRED_OR_UNVERIFIED'}, 410);
  }
  const entry = routes.find(link => link.goPath === url.pathname);
- if (url.pathname !== '/studio-api/snapshot' && !entry) return null;
+ if (!cabinet && url.pathname !== '/studio-api/snapshot' && !entry) return null;
  if (request.method !== 'GET') return json({error: 'METHOD_NOT_ALLOWED'}, 405);
  let current;
  try {
@@ -59,17 +61,19 @@ export async function snapshotFetch(request, {now = Date.now(), data, routes, re
   if (validateSnapshot(current, schema, {now, links: routes}).status !== 'PASS') return json({error: 'SNAPSHOT_HELD'}, 503);
  }
  catch { return json({error: 'SNAPSHOT_HELD'}, 503); }
+ if (cabinet) return cabinetResponse(request, {snapshot: data, current, now});
  if (!entry) return json({...current, resolverEnabled});
  const active = current.shelves.some(shelf => shelf.items.some(item => item.goPath === entry.goPath)) ||
   Object.values(current.assistantCombos?.budgets ?? {}).some(cell => cell.answer &&
    [cell.answer.product.goPath, cell.answer.coupon.goPath].includes(entry.goPath)) ||
   (current.assistantCombos?.tonight ?? []).some(combo => combo.goPath === entry.goPath);
- if (!active || !entertainmentAction(entry.destination_url, {links: routes, now}).href) return json({error: 'EXPIRED_OR_UNVERIFIED'}, 410);
+ const chosen = active ? goAffiliateLink(entry, routes, {now}) : null;
+ if (!chosen) return json({error: 'EXPIRED_OR_UNVERIFIED'}, 410);
  const item = current.shelves.flatMap(shelf => shelf.items).find(item => item.goPath === entry.goPath);
  const id = item?.id.startsWith(item.platform + ':') ? item.id.slice(item.platform.length + 1) : item?.id ?? entry.goPath;
  if (env) await queueTraffic(request, env, ctx, {kind: 'click', platform: entry.platform, id, now});
  const couponItem = current.shelves.filter(shelf => shelf.id.startsWith('vouchers-')).flatMap(shelf => shelf.items)
   .filter(item => item.goPath === entry.goPath && item.code);
  if (env && couponItem.length === 1) await queueCommunity(request, env, ctx, {couponId: couponItem[0].id, type: 'go', now});
- return new Response(null, {status: 302, headers: {Location: entry.aff_link, 'Cache-Control': 'no-store', 'Referrer-Policy': 'no-referrer'}});
+ return new Response(null, {status: 302, headers: {Location: chosen.aff_link, 'Cache-Control': 'no-store', 'Referrer-Policy': 'no-referrer'}});
 }

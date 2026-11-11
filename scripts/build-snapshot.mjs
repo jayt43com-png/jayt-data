@@ -17,16 +17,18 @@ import {inventoryRecords} from '../lib/books-inventory.mjs';
 import {validateSaleHonesty, refreshSaleCalendar, rollingJourney} from '../lib/sale-calendar.mjs';
 import {evidenceValid} from '../lib/recurring-events.mjs';
 import {entertainmentAction} from '../lib/entertainment-links.mjs';
-import {SHELVES, safeImage, validateSnapshot, snapshotRegistry, expiringIds} from '../lib/site-snapshot.mjs';
+import {SHELVES, safeImage, validateSnapshot, snapshotRegistry, expiringIds, saleSlotValid} from '../lib/site-snapshot.mjs';
 import schema from '../config/site-snapshot-v1.schema.json' with {type: 'json'};
 import {SNAPSHOT_TABLE, SNAPSHOT_WRITE} from '../lib/snapshot-store.mjs';
 import {deriveFields, generateCopy, prepareCopyVariants} from './copy-engine.mjs';
 import {currentPlatformLeads} from '../lib/platform-lead-by-category.mjs';
+import {selectAffiliateRoutes, attachFallbackRoutes} from '../lib/affiliate-routes.mjs';
 import {decide} from '../lib/decide.mjs';
 import {readFeedPriceHistory} from '../lib/feed-price-history.mjs';
 import {AUTO_OWNER, gateAutoImages} from '../lib/image-auto-gate.mjs';
 import {gateHarvestImages} from './image-auto-harvester.mjs';
-import {validateRegistryEntry, creditsFor} from '../lib/image-registry.mjs';
+import {validateRegistryEntry} from '../lib/image-registry.mjs';
+import {runBuildCredits} from './build-credits.mjs';
 import {optimizeCoupons, publicBasketTable, couponScopeKey} from '../lib/coupon-basket-optimizer.mjs';
 import {writeOptimizedCoupons} from './coupon-basket-optimizer.mjs';
 import {calculateBasketOffers} from '../lib/basket-filler-and-groupbuy.mjs';
@@ -44,6 +46,7 @@ import {selectUnder50k, under50Ids, writeUnder50Report} from '../lib/under50k.mj
 import {cinemaFields, orderCinemaFilms} from '../lib/cinema-films.mjs';
 import {deriveMedia} from '../lib/media-derive.mjs';
 import {buildWeekTimeline} from '../lib/week-timeline.mjs';
+import {shortenTitle, titleShortenerGate} from '../lib/title-shortener.mjs';
 import {listPriceEvidence, observedPrice, priceObservationsFor} from '../lib/list-price-evidence.mjs';
 import {canonicalIdentity} from '../lib/canonical-matcher.mjs';
 import {renderCopy} from '../lib/copy-bank.mjs';
@@ -135,6 +138,8 @@ export function buildResolverBundle(input, optimized, {now, fixtureOnly = false}
 export function buildSnapshot(input = {}, {now = Date.now(), allowFixtures = false, communityMinimum = communityThreshold.copies_24h, under50Diagnostics, evidenceDiagnostics} = {}) {
  if (!Number.isFinite(now)) throw Error('SNAPSHOT_CLOCK_INVALID');
  const shieldState = input.peakShield;
+ const affiliateChannels = input.affiliateChannels ?? (Array.isArray(input.links) && input.links.some(entry => Array.isArray(entry?.affiliateRoutes))
+  ? selectAffiliateRoutes(input.links, {now, fixtureOnly: allowFixtures}).channels : undefined);
  input = gateSafetyInput(input, {now, brandPriceReferences: input.brandPriceReferences ?? []}).input;
  if (input.saleCalendar && Array.isArray(input.saleCalendar.records) && input.saleCalendar.studio) {
   try {
@@ -189,10 +194,13 @@ export function buildSnapshot(input = {}, {now = Date.now(), allowFixtures = fal
   const registryValid = photo?.imageUrl === image || filmFields.poster === image || validateRegistryEntry(registered, {now}).valid;
   const target = shelf(id), itemId = String(row.platform ?? row.merchant ?? row.partner ?? id) + ':' + row.id;
   if (target.items.some(item => item.id === itemId)) return;
-  if (photo) mediaImages.set(itemId, photo);
+  if (!rejected && registryValid) mediaImages.set(itemId, photo ?? registered);
   copySources.set(id + ':' + itemId, row);
   target.items.push({id: itemId, rank: target.items.length + 1, title, platform: text(row.platform ?? row.merchant ?? row.partner) ?? 'local',
-   image: registryValid && safeImage(image) ? image : null, source: {label: sourceLabel, checkedAt: new Date(observed).toISOString(), goPath},
+   image: registryValid && safeImage(image) ? image : null,
+   ...(row.visual && typeof row.visual === 'object' && !Array.isArray(row.visual) && Object.keys(row.visual).length
+    ? {visual: structuredClone(row.visual)} : {}),
+   source: {label: sourceLabel, checkedAt: new Date(observed).toISOString(), goPath},
    expiresAt: new Date(expiry).toISOString(), refresh_by: new Date(refreshBy).toISOString(),
    ...(Number.isFinite(realExpiry) ? {expires_at: new Date(realExpiry).toISOString()} : {}),
    reason: why, status: goPath ? 'AVAILABLE' : 'NEEDS_AFFILIATE',
@@ -310,7 +318,8 @@ export function buildSnapshot(input = {}, {now = Date.now(), allowFixtures = fal
   const sale = input.saleCalendar;
   validateSaleHonesty({...sale, records: sale.records.filter(row => row.status !== 'verified' || time(row.end) > now),
    studio: {...sale.studio, events: sale.studio.events.filter(row => time(row.end) > now)}}, {now});
-  for (const row of input.saleCalendar.records) if (row.status === 'verified' && row.datePrecision !== 'day' && /11[./]11/.test(row.event + ' ' + row.title)) {
+  // A day-precision 11.11 campaign is shown only while it is running (start <= now < end): the shelf then says it is on, never a time of day.
+  for (const row of input.saleCalendar.records) if (row.status === 'verified' && (row.datePrecision !== 'day' || time(row.start) <= now) && /11[./]11/.test(row.event + ' ' + row.title)) {
    add('countdown11', {...row, source_url: row.evidence.source_url, verified_at: row.verified_at}, {trusted: true,
     checkedAt: row.verified_at, expiresAt: row.end, // V2-343: no raw ISO times in customer text; the event window stays in startsAt/expiresAt.
   reason: 'Lịch đã kiểm, đang diễn ra.'});
@@ -351,6 +360,9 @@ export function buildSnapshot(input = {}, {now = Date.now(), allowFixtures = fal
  // Derive every published item, including shield restorations and quick picks.
  // Only registry images that passed the existing rights/quality gate reach media.
  for (const s of shelves) for (const item of s.items) {
+  const short = shortenTitle(item.title);
+  if (short !== undefined) item.title_short = short;
+  else delete item.title_short;
   const kind = ['danang-places', 'danang-coffee'].includes(s.id) ? 'venue' :
    ['books', 'danang-cinemas', 'danang-events'].includes(s.id) ? 'poster' : 'product';
   item.media = deriveMedia({...item, kind, image: mediaImages.get(item.id)});
@@ -364,6 +376,11 @@ export function buildSnapshot(input = {}, {now = Date.now(), allowFixtures = fal
  for (const s of shelves) if (s.items.length) { s.status = 'READY'; s.emptyReason = null; }
  if (under50Diagnostics) under50Diagnostics.candidateIds = under50Ids(under50Candidates, shelves, 0);
  const snapshot = {schema: 'site-snapshot-v1', generatedAt: new Date(now).toISOString(), fixtureOnly, resolverEnabled: true, shelves, danangLiveContext,
+  studio: {slots: (input.saleCalendar?.records ?? []).filter(row => row.status === 'verified' && row.datePrecision !== 'day' &&
+   row.evidence?.datePrecision !== 'day' && [row.evidence?.start, row.evidence?.end].every(value => typeof value === 'string' && value.includes('T')))
+   .map(row => ({start: row.start, end: row.end, platform: row.platform, label: row.title,
+    source_url: row.evidence.source_url, verified_at: row.verified_at})).filter(slot => saleSlotValid(slot, now))},
+  ...(affiliateChannels !== undefined ? {affiliateChannels} : {}),
   under50k: under50Ids(under50Candidates, shelves),
   expiring: expiringIds(shelves, {now}),
   rolling14DayJourney: input.saleCalendar?.studio.rolling14DayJourney ?? rollingJourney([], {now}),
@@ -401,6 +418,7 @@ export function buildSnapshot(input = {}, {now = Date.now(), allowFixtures = fal
  prepareSwipeItems(snapshot, {sources: productSources, coupons: rows(feeds.coupons), now});
  snapshot.swipeDecks = packageSwipeDecks(snapshot, {links, now});
  const gate = validateSnapshot(snapshot, schema, {now, links, allowFixtures, communityMinimum});
+ if (!titleShortenerGate(snapshot)) throw Error('SNAPSHOT_TITLE_SHORT_GATE_FAILED');
  if (gate.status !== 'PASS') throw Error('SNAPSHOT_GATE_FAILED:' + gate.errors.join(','));
  return snapshot;
 }
@@ -466,6 +484,8 @@ export async function snapshotInputs({root = '.', feeds, now = Date.now(), toler
 export async function runBuildSnapshot({input, inputFile, outputFile = 'src/site-snapshot.json', routesFile = 'src/snapshot-routes.json', now = Date.now(), allowFixtures = false, root = '.', publish, htmlFile, retainInput = false, rewrite, apiKey, optimizedOutputFile, failedPlatforms, light, inputOutputFile, retainedPlatforms = []} = {}) {
  input ??= inputFile ? await optional(inputFile) : await snapshotInputs({root});
  if (!input) throw Error('SNAPSHOT_INPUT_MISSING');
+ // V2-442: verified direct-marketplace fallbacks (state/affiliate-route-sources.json or input.affiliateRouteSources) become affiliateRoutes on the registry.
+ input = attachFallbackRoutes(input, input.affiliateRouteSources ?? await optional(resolve(root, 'state/affiliate-route-sources.json')), {fixtureOnly: allowFixtures});
  if (!failedPlatforms) {
   const status = await readShield(resolve(root, 'state/cloud/status.json'));
   failedPlatforms = status?.checked_at && now - Date.parse(status.checked_at) >= 0 && now - Date.parse(status.checked_at) < 2 * HOUR ? status.failedPlatforms ?? [] : [];
@@ -518,8 +538,8 @@ export async function runBuildSnapshot({input, inputFile, outputFile = 'src/site
  await rename(assistantFile + '.tmp', assistantFile);
  // Server-side credit data; source URLs are never inserted as public anchors.
  const creditsFile = resolve(dirname(outputFile), 'image-credits.json');
- const credits = creditsFor(input.imageRegistry?.images, {now});
- await writeFile(creditsFile + '.tmp', JSON.stringify({fixtureOnly: snapshot.fixtureOnly, images: credits}, null, 1) + '\n');
+ const credits = await runBuildCredits({root, registry: input.imageRegistry ?? {schema: 'jayt-image-registry-v1', images: []}, now, fixtureOnly: snapshot.fixtureOnly});
+ await writeFile(creditsFile + '.tmp', JSON.stringify(credits, null, 1) + '\n');
  await rename(creditsFile + '.tmp', creditsFile);
  if (publish) {
   // A single row prevents readers from mixing a new snapshot with old routes.

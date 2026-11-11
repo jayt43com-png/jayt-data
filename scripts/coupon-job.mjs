@@ -1,6 +1,7 @@
 import {legalAndBrandSafetyGate, gateSafetyInput, writeSafetyAudit} from '../lib/legal-and-brand-safety-gate.mjs';
 import {diagnose} from '../lib/safe-diagnostic.mjs';
-import {readFile} from 'node:fs/promises';
+import {readFile, writeFile, mkdir, rename} from 'node:fs/promises';
+import {dirname} from 'node:path';
 import {pathToFileURL} from 'node:url';
 import {randomUUID} from 'node:crypto';
 import {setTimeout as wait} from 'node:timers/promises';
@@ -52,7 +53,26 @@ export async function readToken(envFile) {
 
 // Same pagination contract as src/accesstrade.js's Tiki collector. Publication
 // scopes by merchant id; the read-only audit omits that filter.
-export async function fetchCouponPages(token, {merchantId, fetchImpl, now, waitImpl = wait, progress = {}, maxPages = MAX_PAGES}) {
+// Resume support for long, flaky pagination: pages already fetched in the last PAGE_CACHE_HOURS are reused without a request,
+// so a run that dies at page N leaves pages 1..N-1 for the next run (no D1 involved, one JSON file).
+const PAGE_CACHE_HOURS = 6;
+export async function openPageCache(file, {now = Date.now} = {}) {
+ let stored = {};
+ try { stored = JSON.parse(await readFile(file, 'utf8')); } catch { /* A missing or corrupt cache just means a fresh start. */ }
+ const pages = new Map(), limit = now() - PAGE_CACHE_HOURS * 3600000;
+ for (const [page, entry] of Object.entries(stored.pages ?? {})) {
+  const at = Date.parse(entry?.observed_at);
+  if (/^[1-9]\d*$/.test(page) && typeof entry?.text === 'string' && Number.isFinite(at) && at >= limit && at <= now()) pages.set(Number(page), entry);
+ }
+ return {get: page => pages.get(page), set: (page, entry) => { pages.set(page, {text: entry.text, observed_at: entry.observed_at}); },
+  size: () => pages.size, clear: () => pages.clear(),
+  async flush() {
+   await mkdir(dirname(file), {recursive: true});
+   await writeFile(file + '.tmp', JSON.stringify({schema: 'jayt-coupon-page-cache-v1', pages: Object.fromEntries(pages)}));
+   await rename(file + '.tmp', file);
+  }};
+}
+export async function fetchCouponPages(token, {merchantId, fetchImpl, now, waitImpl = wait, progress = {}, maxPages = MAX_PAGES, pageCache = null}) {
  need(Number.isSafeInteger(maxPages) && maxPages > 0 && maxPages <= MAX_PAGES, 'ARGUMENTS_INVALID');
  const pages = [], seen = new Set(), ids = new Set();
  Object.assign(progress, {stop: 'FETCH_FAILED', page: 0, pages_fetched: 0, unique_rows: 0, provider_count: null});
@@ -71,17 +91,18 @@ export async function fetchCouponPages(token, {merchantId, fetchImpl, now, waitI
  // Never beyond the pages the provider's own count announces (before the count is known only the current page is requested): no speculative extra requests.
  const prefetch = from => {
   const last = progress.provider_count === null ? from : Math.max(from, Math.ceil(progress.provider_count / LIMIT));
-  for (let p = from; p < from + WAVE && p <= maxPages && p <= last; p++) if (!ahead.has(p)) ahead.set(p, getRetry(pageUrl(p)).then(value => ({value}), error => ({error})));
+  for (let p = from; p < from + WAVE && p <= maxPages && p <= last; p++) if (!ahead.has(p) && !pageCache?.get(p)) ahead.set(p, getRetry(pageUrl(p)).then(value => ({value}), error => ({error})));
  };
  for (let page = 1; page <= maxPages; page++) {
   progress.page = page;
-  if (!ahead.has(page)) prefetch(page);
+  const cached = pageCache?.get(page);
+  if (!ahead.has(page) && !cached) prefetch(page);
   const url = pageUrl(page);
   let x, e, signature;
   for (let retry = 0; retry <= 2; retry++) {
    progress.stop = 'FETCH_FAILED';
    if (retry === 0) {
-    const got = await ahead.get(page); ahead.delete(page);
+    const got = cached ? {value: cached} : await ahead.get(page); ahead.delete(page);
     if (got.error) throw got.error;
     x = got.value;
    } else x = await getRetry(url);
@@ -97,6 +118,7 @@ export async function fetchCouponPages(token, {merchantId, fetchImpl, now, waitI
    await waitImpl(250);
   }
   seen.add(signature);
+  pageCache?.set(page, x);
   pages.push({page, rows: e.rows, evidence: {endpoint: url, observed_at: x.observed_at}, provider_count: e.count});
   for (const r of e.rows) { const id = String(r?.id ?? ''); if (id) ids.add(id); }
   progress.pages_fetched = pages.length;
@@ -257,7 +279,12 @@ export async function runCouponJob(options, {fetchImpl = (...args) => globalThis
    progress.unique_rows = ids.size;
   } else {
    const token = await readToken(options.envFile);
-   const fetched = await fetchCouponPages(token, {merchantId, fetchImpl, now, waitImpl, progress});
+   const pageCache = options.pageCacheFile ? await openPageCache(options.pageCacheFile, {now}) : null;
+   let fetched;
+   try { fetched = await fetchCouponPages(token, {merchantId, fetchImpl, now, waitImpl, progress, pageCache}); }
+   finally { await pageCache?.flush().catch(() => {}); }
+   // A complete pass starts the next run from fresh pages; only an interrupted pass leaves pages for resuming.
+   if (pageCache && ['SHORT_PAGE', 'PROVIDER_COUNT_REACHED'].includes(fetched.stop)) { pageCache.clear(); await pageCache.flush().catch(() => {}); }
    pages = fetched.pages; stop = fetched.stop;
    progress.stop = stop;
   }
