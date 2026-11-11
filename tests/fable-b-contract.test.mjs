@@ -54,7 +54,29 @@ function boundary(f,key) {
  else return {input:missing(f,key)};
  return {input:i};
 }
+// V2-311 evidence is derived from sourced list-price evidence (never copied from a record field):
+// missing evidence means the deal is dropped from the shelf, not shown with level "none".
+const evidenceFixture=fixtures.find(r=>r.taskId==='V2-311');
+const noListPrice=input=>{const i=structuredClone(input);for(const r of i.catalog.records) {delete r.discountEvidence;delete r.listingPrice;delete r.discountEvidenceState;}return i;};
+const dealsOf=(f,input,diagnostics)=>buildSnapshot(input,{now:f.now,allowFixtures:true,evidenceDiagnostics:diagnostics}).shelves.find(r=>r.id==='deals').items;
+test('V2-311 evidence_level: đủ dữ liệu -> bậc original, nhãn khớp từng số',()=>{
+ const [item]=dealsOf(evidenceFixture,evidenceFixture.full_data);
+ assert.equal(item.evidence_level,evidenceFixture.expected.evidence_level);
+ assert.equal(item.price_original,200000);
+ assert.ok(item.evidence_label.includes('100.000') && item.evidence_label.includes('200.000'));
+ assert.notEqual(item.evidence_level,'none');
+});
+test('V2-311 evidence_level: thiếu giá niêm yết có nguồn -> món bị loại khỏi kệ deals',()=>{
+ assert.deepEqual(dealsOf(evidenceFixture,noListPrice(evidenceFixture.full_data)),[]);
+});
+test('V2-311 evidence_level: nhiều món lỗi -> không món nào lên kệ với bậc none',()=>{
+ const i=noListPrice(evidenceFixture.full_data);
+ i.catalog.records=Array.from({length:40},(_,n)=>({...structuredClone(i.catalog.records[0]),id:`TESTONLY-invalid-${n}`}));
+ for(const item of dealsOf(evidenceFixture,i)) assert.notEqual(item.evidence_level,'none');
+ assert.equal(dealsOf(evidenceFixture,i).length,0);
+});
 for(const f of fixtures) for(const key of f.fields) {
+ if(f.taskId==='V2-311' && key==='evidence_level') continue;
  const props=f.target==='snapshot'?schema.properties:f.target==='detail'?schema.$defs.productDetail.properties:schema.$defs.item.properties;
  const skip=Object.hasOwn(props,key)?false:`${f.taskId}: ${key} chưa được triển khai trong schema snapshot`;
  test(`${f.taskId} ${key}: đủ dữ liệu -> đúng giá trị snapshot`,{skip},()=>full(f,build(f),key));
