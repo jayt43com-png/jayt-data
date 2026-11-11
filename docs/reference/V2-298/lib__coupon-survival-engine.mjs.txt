@@ -1,0 +1,96 @@
+﻿import {sourceTime} from './data-window.mjs';
+
+const platforms = new Set(['shopee', 'tiktokshop', 'lazada', 'tiki', 'cellphones']);
+const idOK = value => typeof value === 'string' && /^[A-Za-z0-9_:-]{1,160}$/.test(value);
+const count = value => Number.isSafeInteger(value) && value > 0 ? value : 0;
+
+// Heuristic ranking only: this is not a measured probability or remaining quota.
+export function survivalScore(coupon, {now = Date.now(), events = [], rollups = []} = {}) {
+ const start = sourceTime(coupon.not_before ?? coupon.starts_at), end = sourceTime(coupon.expires_at);
+ if (!(start <= now && end > now)) return 0;
+ const minutes = (now - start) / 60000, duration = (end - start) / 60000;
+ const scope = ['flash', 'day', 'week'].includes(coupon.window_scope) ? coupon.window_scope : null;
+ // Source scope wins; short validity alone does not make a daily code a flash code.
+ const flash = scope ? scope === 'flash' : duration <= 120;
+ const horizon = flash ? 90 : scope === 'week' || !scope && duration > 1440 ? 10080 : 1440;
+ const c = coupon.classification ?? {};
+ const depth = c.kind === 'PERCENT' ? (c.discount_percentage ?? 0) / 100 :
+  c.minimum_spend > 0 ? (c.discount_value ?? 0) / c.minimum_spend : 0;
+ let alive = 0, dead = 0, bounces = 0;
+ const seen = new Set();
+ for (const event of events) {
+  const at = sourceTime(event.created_at ?? event.occurred_at), id = event.id ?? event.event_id;
+  if (!id || seen.has(id) || event.platform !== coupon.platform || String(event.coupon_id) !== String(coupon.id) ||
+   !(at <= now && at >= now - 7200000)) continue;
+  seen.add(id);
+  if (event.type === 'report_alive' || event.type === 'used_success') alive++;
+  if (event.type === 'report_dead') dead++;
+  if (validRecopy(event) && at >= now - 1800000) bounces++;
+ }
+ for (const row of rollups) {
+  if (row.platform !== coupon.platform || String(row.coupon_id) !== String(coupon.id) ||
+   !(row.bucket_at <= now && row.bucket_at >= now - 1800000)) continue;
+  // Rollups contain only implicit events; explicit votes remain in their own feed.
+  bounces += count(row.rapid_recopy_bounce);
+ }
+ let score = 95 - Math.min(75, minutes / horizon * (flash ? 75 : 35)) - Math.min(15, Math.max(0, depth) * 15);
+ if (alive + dead) score = Math.min(score, 100 * (alive + 1) / (alive + dead + 2));
+ if (bounces >= 4) score = Math.min(score, 39);
+ return Math.max(0, Math.min(100, Math.round(score)));
+}
+
+export function rankSurvivingCoupons(ranking) {
+ if (!ranking.length || ranking[0].coupon.survivalScore >= 40) return ranking;
+ const best = ranking.map((entry, index) => ({entry, index})).filter(({entry}) => entry.coupon.survivalScore >= 40)
+  .sort((a, b) => b.entry.coupon.survivalScore - a.entry.coupon.survivalScore || b.entry.discount_vnd - a.entry.discount_vnd)[0];
+ if (!best) return ranking;
+ const result = [...ranking];
+ [result[0], result[best.index]] = [result[best.index], result[0]];
+ return result;
+}
+
+// Caller keeps this closure in memory for the current page only. No storage or identifiers.
+export function createRecopyTracker() {
+ const copies = new Map();
+ return (copy, now = Date.now()) => {
+  if (!platforms.has(copy?.platform) || !idOK(copy?.coupon_id) || !Number.isFinite(now)) return null;
+  const previous = copies.get(copy.platform);
+  const elapsed = now - (previous?.at ?? now);
+  const event = previous && previous.coupon_id !== copy.coupon_id && elapsed >= 10000 && elapsed <= 60000 ?
+   {type: 'rapid_recopy_bounce', platform: copy.platform, coupon_id: previous.coupon_id,
+    next_coupon_id: copy.coupon_id, elapsed_ms: elapsed} : null;
+  copies.set(copy.platform, {coupon_id: copy.coupon_id, at: now});
+  return event;
+ };
+}
+
+export function validRecopy(event) {
+ return event?.type === 'rapid_recopy_bounce' && platforms.has(event.platform) && idOK(event.coupon_id) &&
+  idOK(event.next_coupon_id) && event.coupon_id !== event.next_coupon_id &&
+  Number.isFinite(event.elapsed_ms) && event.elapsed_ms >= 10000 && event.elapsed_ms <= 60000;
+}
+
+export const SURVIVAL_TABLE = `CREATE TABLE IF NOT EXISTS coupon_survival_rollup (
+ platform TEXT NOT NULL, coupon_id TEXT NOT NULL, bucket_at INTEGER NOT NULL,
+ rapid_recopy_bounce INTEGER NOT NULL DEFAULT 0 CHECK (rapid_recopy_bounce >= 0),
+ PRIMARY KEY(platform, coupon_id, bucket_at)
+)`;
+// Bound the returned rows, not the raw events: a busy code must not lose votes.
+export const SURVIVAL_READ = `SELECT platform, coupon_id, MAX(bucket_at) AS bucket_at,
+ SUM(rapid_recopy_bounce) AS rapid_recopy_bounce FROM coupon_survival_rollup
+ WHERE bucket_at >= ? AND bucket_at <= ? GROUP BY platform, coupon_id
+ ORDER BY rapid_recopy_bounce DESC, platform, coupon_id LIMIT 1000`;
+export const SURVIVAL_WRITE = `INSERT INTO coupon_survival_rollup (platform, coupon_id, bucket_at, rapid_recopy_bounce)
+ VALUES (?, ?, ?, 1) ON CONFLICT(platform, coupon_id, bucket_at)
+ DO UPDATE SET rapid_recopy_bounce = rapid_recopy_bounce + 1`;
+
+export function promoteVoucherShelves(snapshot) {
+ for (const shelf of snapshot.shelves) {
+  if (!shelf.id.startsWith('vouchers-')) continue;
+  const platform = shelf.id.slice(9), id = snapshot.bestCouponByBasket?.[300000]?.[platform]?.couponId;
+  const index = shelf.items.findIndex(item => item.id === id);
+  if (index > 0) [shelf.items[0], shelf.items[index]] = [shelf.items[index], shelf.items[0]];
+  shelf.items = shelf.items.map((item, i) => ({...item, rank: i + 1}));
+ }
+ return snapshot;
+}
