@@ -1,0 +1,401 @@
+﻿import test from 'node:test';
+import assert from 'node:assert/strict';
+import {readFile} from 'node:fs/promises';
+import {cloudflare, configuredGates, message, nodeGate, protectPages, relevantEvent, resolveDeploymentEvent, resolveDrill} from '../scripts/pages-rollback.mjs';
+import {purchaseGate, smokeGate} from '../scripts/pages-gates.mjs';
+import permissions from '../config/campaign-permissions.json' with {type: 'json'};
+import {notify} from '../scripts/notify-telegram.mjs';
+import {buildDashboardData} from '../scripts/build-dashboard.mjs';
+import {lintWorkflow} from '../scripts/lint-workflows.mjs';
+
+const id = '11111111-1111-1111-1111-111111111111';
+const oldId = '22222222-2222-2222-2222-222222222222';
+const newerId = '33333333-3333-3333-3333-333333333333';
+const makeDeployment = (deploymentId, revision, day) => ({id: deploymentId, environment: 'production',
+ created_on: `2026-11-${day}T00:00:00Z`, latest_stage: {name: 'deploy', status: 'success'},
+ aliases: ['https://jayt-studio.pages.dev', 'https://jayt-studio-preview.pages.dev'],
+ url: `https://${deploymentId.slice(0, 8)}.jayt-studio.pages.dev`,
+ deployment_trigger: {metadata: {commit_hash: revision.repeat(40)}}});
+const current = makeDeployment(id, 'a', '09');
+const previous = makeDeployment(oldId, 'b', '08');
+const newer = makeDeployment(newerId, 'c', '10');
+const options = {project: 'jayt-studio', productionProject: 'jayt-studio', mode: 'production',
+ deploymentId: id, expectedSha: 'a'.repeat(40), url: 'https://jayt-studio.pages.dev/'};
+
+globalThis.fetch = async () => { throw Error('NETWORK_FORBIDDEN'); };
+
+test('default gates run without configuration and configured scripts cannot bypass failures', async () => {
+ for (const configured of [false, true]) {
+  for (const requiredPass of [false, true]) {
+   const calls = [];
+   const gates = await configuredGates(configured ? {PAGES_PURCHASE_GATE: 'extra', PAGES_SMOKE_GATE: 'extra'} : {}, options.url, {
+    purchase: async url => { assert.equal(url, options.url); calls.push('purchase'); return requiredPass; },
+    smoke: async () => { calls.push('smoke'); return requiredPass; }, configure: async () => async () => true
+   });
+   assert.equal(await gates.purchase(options.url), requiredPass);
+   assert.equal(await gates.smoke(options.url), requiredPass);
+   assert.deepEqual(calls, ['purchase', 'smoke']);
+  }
+ }
+ const gates = await configuredGates({PAGES_PURCHASE_GATE: 'missing'}, options.url, {
+  purchase: async () => true, configure: async () => { throw Error('missing'); }
+ });
+ assert.equal(await gates.purchase(options.url), false);
+});
+
+function harness({purchase = false, smoke = true, list = [newer, current, previous], race = false, failRollback = false, stuck = false, unhealthy = false} = {}) {
+ let active = current, reads = 0, clock = 0;
+ const calls = [], journal = [], sent = [];
+ return {calls, journal, sent, deps: {
+  now: () => clock,
+  sleep: async ms => { clock += ms; },
+  purchase: async () => { clock += 500; return active === previous ? !unhealthy : purchase; },
+  smoke: async () => active === previous ? !unhealthy : smoke,
+  persist: async value => { journal.push(structuredClone(value)); },
+  send: async value => { sent.push(value); return {status: 'SENT'}; },
+  api: async (project, path = '', method = 'GET') => {
+   calls.push({project, path, method});
+   if (!path) { reads++; return {canonical_deployment: race && reads > 1 ? newer : active}; }
+   if (path.includes('/rollback')) {
+    assert.equal(journal.at(-1).status, 'ROLLBACK_PENDING', 'intent persisted before rollback');
+    assert.equal(method, 'POST');
+    assert.equal(path, `/deployments/${oldId}/rollback`);
+    if (failRollback) throw Error('PAGES_API_FAILED');
+    if (!stuck) active = previous;
+    return previous;
+   }
+   return list;
+  }
+ }};
+}
+
+test('failed purchase gate restores previous production SHA, journals and sends one line', async () => {
+ const h = harness();
+ const result = await protectPages(options, h.deps);
+ assert.equal(result.status, 'ROLLED_BACK');
+ assert.equal(result.beforeSha, 'a'.repeat(40));
+ assert.equal(result.afterSha, 'b'.repeat(40));
+ assert.ok(result.elapsedMs < 180000);
+ assert.equal(result.telegram, 'SENT');
+ assert.equal(h.journal.at(-1).afterSha, result.afterSha);
+ assert.deepEqual(h.sent, [message(result)]);
+ assert.equal(h.sent[0].split('\n').length, 1);
+ assert.equal(h.calls.filter(call => call.method === 'POST').length, 1);
+});
+
+test('a failed smoke or thrown gate also triggers rollback', async () => {
+ for (const throws of [false, true]) {
+  const h = harness({purchase: true, smoke: false});
+  if (throws) { let checks = 0; h.deps.smoke = async () => { if (++checks === 1) throw Error('private gate output'); return true; }; }
+  const result = await protectPages(options, h.deps);
+  assert.equal(result.status, 'ROLLED_BACK');
+  assert.doesNotMatch(JSON.stringify(result), /private gate/);
+ }
+});
+
+test('passing gates never mutate Pages', async () => {
+ const h = harness({purchase: true});
+ const result = await protectPages(options, h.deps);
+ assert.equal(result.status, 'PASS');
+ assert.equal(result.afterSha, result.beforeSha);
+ assert.ok(h.calls.every(call => call.method === 'GET'));
+});
+
+test('forced drill touches only the isolated preview project', async () => {
+ const h = harness({purchase: true});
+ const result = await protectPages({...options, mode: 'drill', project: 'jayt-studio-preview',
+  url: 'https://jayt-studio-preview.pages.dev/', forceFailure: true}, h.deps);
+ assert.equal(result.status, 'ROLLED_BACK');
+ assert.equal(result.reason, 'DRILL_FORCED_FAILURE');
+ assert.ok(h.calls.every(call => call.project === 'jayt-studio-preview'));
+ assert.match(h.sent[0], /^JayT DIỄN TẬP:/);
+ assert.ok(result.elapsedMs < 180000);
+});
+
+test('drill on production and production forced failure are rejected before API access', async () => {
+ for (const change of [{mode: 'drill'}, {forceFailure: true}, {mode: 'production', project: 'jayt-studio-preview'}]) {
+  const h = harness();
+  const result = await protectPages({...options, ...change}, h.deps);
+  assert.equal(result.status, 'BLOCKED');
+  assert.equal(h.calls.length, 0);
+ }
+});
+
+test('stale event, wrong SHA, unrelated URL and absent gates cannot mutate Pages', async () => {
+ for (const change of [{deploymentId: oldId}, {expectedSha: 'c'.repeat(40)}, {url: 'https://unrelated.example/'}]) {
+  const h = harness();
+  const result = await protectPages({...options, ...change}, h.deps);
+  assert.equal(result.status, 'BLOCKED');
+  assert.ok(h.calls.every(call => call.method === 'GET'));
+ }
+ const h = harness();
+ assert.equal((await protectPages(options, {...h.deps, purchase: undefined})).reason, 'GATES_MISSING');
+ assert.equal(h.calls.length, 0);
+});
+
+test('newer deploy between gate and rollback is preserved and recorded', async () => {
+ const h = harness({race: true});
+ const result = await protectPages(options, h.deps);
+ assert.equal(result.status, 'SUPERSEDED');
+ assert.equal(result.afterSha, 'c'.repeat(40));
+ assert.ok(h.calls.every(call => call.method === 'GET'));
+});
+
+test('preview, failed and newer deployments are never rollback targets', async () => {
+ const h = harness({list: [newer, {...previous, environment: 'preview'}, {...previous, latest_stage: {name: 'deploy', status: 'failure'}}]});
+ const result = await protectPages(options, h.deps);
+ assert.equal(result.status, 'BLOCKED');
+ assert.equal(result.reason, 'PREVIOUS_SUCCESSFUL_DEPLOYMENT_MISSING');
+ assert.ok(h.calls.every(call => call.method === 'GET'));
+});
+
+test('API error or unconfirmed rollback never claims recovery', async () => {
+ for (const config of [{failRollback: true}, {stuck: true}]) {
+  const h = harness(config);
+  const result = await protectPages(options, h.deps);
+  assert.equal(result.status, 'ROLLBACK_FAILED');
+  assert.equal(result.afterSha, null);
+  assert.equal(result.reason, 'ROLLBACK_NOT_CONFIRMED');
+  assert.match(h.sent[0], /quay lui lỗi/);
+ }
+});
+
+test('rollback applied before a POST timeout is confirmed without repeating the mutation', async () => {
+ const h = harness(), api = h.deps.api;
+ h.deps.api = async (...args) => {
+  const value = await api(...args);
+  if (args[2] === 'POST') throw Error('private provider timeout');
+  return value;
+ };
+ const result = await protectPages({...options, mode: 'drill', project: 'jayt-studio-preview',
+  url: 'https://jayt-studio-preview.pages.dev/', forceFailure: true}, h.deps);
+ assert.equal(result.status, 'ROLLED_BACK');
+ assert.equal(result.reason, 'DRILL_FORCED_FAILURE');
+ assert.equal(result.afterSha, 'b'.repeat(40));
+ assert.equal(h.calls.filter(call => call.method === 'POST').length, 1);
+ assert.ok(result.elapsedMs < 180000);
+ assert.deepEqual(h.sent, [message(result)]);
+ assert.doesNotMatch(JSON.stringify(h.journal), /private provider/);
+});
+
+test('temporary confirmation read failure is retried after rollback', async () => {
+ const h = harness(), api = h.deps.api;
+ let pending = false, failures = 0;
+ h.deps.api = async (...args) => {
+  if (pending && !args[1] && failures++ < 2) throw Error('private read error');
+  const value = await api(...args);
+  if (args[2] === 'POST') pending = true;
+  return value;
+ };
+ const result = await protectPages(options, h.deps);
+ assert.equal(result.status, 'ROLLED_BACK');
+ assert.equal(result.afterSha, 'b'.repeat(40));
+ assert.equal(result.elapsedMs, 5000);
+ assert.equal(h.calls.filter(call => call.method === 'POST').length, 1);
+});
+
+test('unavailable confirmation API is bounded and reports no unproven restored SHA', async () => {
+ const h = harness(), api = h.deps.api;
+ let pending = false, attempts = 0;
+ h.deps.api = async (...args) => {
+  if (pending && !args[1]) { attempts++; throw Error('private read error'); }
+  const value = await api(...args);
+  if (args[2] === 'POST') pending = true;
+  return value;
+ };
+ const result = await protectPages(options, h.deps);
+ assert.equal(attempts, 6);
+ assert.equal(result.status, 'ROLLBACK_FAILED');
+ assert.equal(result.reason, 'ROLLBACK_NOT_CONFIRMED');
+ assert.equal(result.afterSha, null);
+ assert.equal(result.elapsedMs, 10500);
+ assert.equal(h.sent.length, 1);
+ assert.equal(h.journal.at(-1).telegram, 'SENT');
+});
+
+test('Telegram payload contains the exact single line, no credentials in journal', async () => {
+ const h = harness();
+ let payload;
+ h.deps.send = text => notify(text, {TELEGRAM_BOT_TOKEN: '123:fixture', TELEGRAM_CHAT_ID: 'fixture-chat'}, async (_url, request) => {
+  payload = JSON.parse(request.body); return new Response('{"ok":true}', {status: 200});
+ });
+ const result = await protectPages(options, h.deps);
+ assert.equal(payload.text, message(result));
+ assert.equal(payload.disable_web_page_preview, true);
+ assert.doesNotMatch(JSON.stringify(h.journal), /fixture-chat|123:fixture/);
+});
+
+test('Telegram HTTP 200 without API confirmation is a delivery failure', async () => {
+ for (const body of ['{}', '{"ok":false}', 'invalid']) {
+  const response = await notify('fixture', {TELEGRAM_BOT_TOKEN: '123:fixture', TELEGRAM_CHAT_ID: 'fixture-chat'},
+   async () => new Response(body));
+  assert.equal(response.status, 'FAILED');
+ }
+});
+
+test('Cloudflare adapter uses only fixed API host and checks success', async () => {
+ const seen = [];
+ const api = cloudflare({CLOUDFLARE_ACCOUNT_ID: 'a'.repeat(32), CLOUDFLARE_API_TOKEN: 'fixture'}, async (url, request) => {
+  seen.push({url, request}); return new Response(JSON.stringify({success: true, result: {ok: true}}));
+ });
+ assert.deepEqual(await api('jayt-studio'), {ok: true});
+ assert.match(seen[0].url, /^https:\/\/api.cloudflare.com\/client\/v4\/accounts\/[a-f0-9]+\/pages\/projects\/jayt-studio$/);
+ assert.equal(seen[0].request.redirect, 'error');
+ const failed = cloudflare({CLOUDFLARE_ACCOUNT_ID: 'a'.repeat(32), CLOUDFLARE_API_TOKEN: 'fixture'}, async () => new Response('{"success":false}'));
+ await assert.rejects(failed('jayt-studio'), /PAGES_API_FAILED/);
+});
+
+test('gate adapter rejects commands and strips provider secrets from child environment', async () => {
+ await assert.rejects(nodeGate('qa/../evil.js', options.url), /GATE_PATH_INVALID/);
+ await assert.rejects(nodeGate('node qa/smoke.cjs', options.url), /GATE_PATH_INVALID/);
+ let seen;
+ const gate = await nodeGate('scripts/post-deploy-check.mjs', options.url, async (...args) => { seen = args; });
+ assert.equal(await gate(), true);
+ assert.deepEqual(seen[1], ['scripts/post-deploy-check.mjs', '--url', options.url]);
+ assert.equal(seen[2].timeout, 35000);
+ assert.equal(seen[2].env.BASE_URL, options.url);
+ assert.ok(Object.keys(seen[2].env).every(key => !/TOKEN|SECRET|PASSWORD|CLOUDFLARE|TELEGRAM/i.test(key)));
+});
+
+test('OPC allowlists production rollback data and excludes drills', () => {
+ const rollback = {schema: 'jayt-pages-rollback-v1', mode: 'production', status: 'ROLLED_BACK', beforeSha: 'a'.repeat(40), afterSha: 'b'.repeat(40), private: 'do not publish'};
+ const data = buildDashboardData({rollback, now: 0});
+ assert.equal(data.rollback.status, 'ROLLED_BACK');
+ assert.equal(data.rollback.beforeSha, rollback.beforeSha);
+ assert.doesNotMatch(JSON.stringify(data), /do not publish/);
+ assert.equal(buildDashboardData({rollback: {...rollback, mode: 'drill'}, now: 0}).rollback, null);
+ assert.equal(buildDashboardData({rollback: {...rollback, status: 'SKIPPED'}, now: 0}).rollback, null);
+});
+
+test('workflow is offline-lint clean, artifacts survive failure, drills are isolated', async () => {
+ const file = '.github/workflows/pages-rollback.yml';
+ const workflow = await readFile(file, 'utf8');
+ assert.deepEqual(lintWorkflow(file, workflow), []);
+ assert.match(workflow, /if: always\(\)/);
+ assert.match(workflow, /cancel-in-progress: false/);
+ assert.match(workflow, /workflow_call:/);
+ assert.match(workflow, /format\('\{0\}-preview'/);
+});
+
+test('rollback is not called recovered until both restored-site gates pass', async () => {
+ const h = harness({unhealthy: true});
+ const result = await protectPages(options, h.deps);
+ assert.equal(result.status, 'ROLLBACK_FAILED');
+ assert.equal(result.reason, 'RESTORED_GATES_FAILED');
+ assert.equal(result.afterSha, 'b'.repeat(40));
+ assert.deepEqual(result.recoveryChecks, {purchase: false, smoke: false});
+ assert.match(h.sent[0], /quay lui lỗi/);
+});
+
+test('immutable deployment URLs cannot stand in for the stable site alias', async () => {
+ const h = harness();
+ const result = await protectPages({...options, url: current.url + '/'}, h.deps);
+ assert.equal(result.status, 'BLOCKED');
+ assert.ok(h.calls.every(call => call.method === 'GET'));
+});
+
+test('deployment events accept the bound custom domain or exact immutable URL and pin SHA', async () => {
+ const event = {deployment_status: {state: 'success', environment_url: 'https://jayt43.com/'},
+  deployment: {production_environment: true, sha: 'a'.repeat(40)}};
+ const api = async () => ({canonical_deployment: current, domains: ['jayt43.com']});
+ assert.deepEqual(await resolveDeploymentEvent(event, options.project, api), {deploymentId: id, expectedSha: 'a'.repeat(40)});
+ event.deployment_status.environment_url = current.url;
+ assert.equal((await resolveDeploymentEvent(event, options.project, api)).deploymentId, id);
+ event.deployment_status.environment_url = 'https://unrelated.example/';
+ await assert.rejects(resolveDeploymentEvent(event, options.project, api), /EVENT_DEPLOYMENT_MISMATCH/);
+ event.deployment_status.environment_url = 'https://jayt43.com/';
+ event.deployment.sha = 'b'.repeat(40);
+ await assert.rejects(resolveDeploymentEvent(event, options.project, api), /EVENT_DEPLOYMENT_MISMATCH/);
+});
+
+test('elapsed time includes Telegram delivery for the three-minute drill condition', async () => {
+ const h = harness();
+ let clock = 0;
+ h.deps.now = () => clock;
+ h.deps.send = async () => { clock = 180001; return {status: 'SENT'}; };
+ const result = await protectPages(options, h.deps);
+ assert.equal(result.elapsedMs, 180001);
+});
+
+test('deployment scope excludes OPC and unrelated domains before provider access', () => {
+ const event = url => ({deployment_status: {environment_url: url}});
+ for (const url of ['https://jayt43.com/', 'https://jayt-studio.pages.dev/', current.url])
+  assert.equal(relevantEvent(event(url), options.project, 'https://jayt43.com/'), true);
+ for (const url of ['https://jayt-ops.pages.dev/', 'https://eviljayt-studio.pages.dev/',
+  'https://jayt-studio-preview.pages.dev/', 'http://jayt43.com/', 'https://jayt43.com.evil.test/', 'invalid'])
+  assert.equal(relevantEvent(event(url), options.project, 'https://jayt43.com/'), false);
+});
+
+test('drill automatically pins the active preview SHA and rejects production discovery', async () => {
+ const projects = [];
+ const api = async project => { projects.push(project); return {canonical_deployment: current}; };
+ assert.deepEqual(await resolveDrill('jayt-studio-preview', options.project, api), {deploymentId: id, expectedSha: options.expectedSha});
+ await assert.rejects(resolveDrill(options.project, options.project, api), /PROJECT_MODE_MISMATCH/);
+ assert.deepEqual(projects, ['jayt-studio-preview']);
+ await assert.rejects(resolveDrill('jayt-studio-preview', options.project, async () => ({})), /PREVIEW_DEPLOYMENT_MISSING/);
+});
+
+test('offline preview drill exercises HTTP gates with browser result fixture, rollback API, Telegram and SHA journal', async () => {
+ const h = harness({purchase: true}), started = Date.now(), site = 'https://jayt-studio-preview.pages.dev/';
+ const source = 'https://tiki.vn/book-p123.html?spid=123';
+ const issued = `https://go.isclix.com/deep_link/${permissions.publisherId}/${permissions.channels.tiki.campaignId}?url=${encodeURIComponent(source)}`;
+ const tracked = source + '&af_siteid=' + permissions.publisherId;
+ const visited = [], telegram = [];
+ const fetchImpl = async (url, request) => {
+  visited.push(String(url));
+  if (String(url).startsWith('https://api.cloudflare.com/')) {
+   const root = '/pages/projects/jayt-studio-preview';
+   const parsed = new URL(url), at = parsed.pathname.indexOf(root);
+   assert.ok(at >= 0, 'only the isolated preview project is accessed');
+   const path = parsed.pathname.slice(at + root.length) + parsed.search;
+   return Response.json({success: true, result: await h.deps.api('jayt-studio-preview', path, request.method)});
+  }
+  if (String(url).startsWith('https://api.telegram.org/')) {
+   telegram.push(JSON.parse(request.body)); return Response.json({ok: true});
+  }
+  if (url === site) return new Response('<html><body><a href="/go/book">Mua</a></body></html>', {headers: {'content-type': 'text/html'}});
+  if (url === site + 'go/book') return new Response(null, {status: 302, headers: {location: issued}});
+  if (url === issued) return new Response(null, {status: 302, headers: {location: tracked}});
+  if (url === tracked) return new Response('<html>Book</html>', {headers: {'content-type': 'text/html'}});
+  throw Error('UNEXPECTED_FIXTURE_URL');
+ };
+ const env = {CLOUDFLARE_ACCOUNT_ID: 'a'.repeat(32), CLOUDFLARE_API_TOKEN: 'fixture',
+  TELEGRAM_BOT_TOKEN: '123:fixture', TELEGRAM_CHAT_ID: 'fixture-chat'};
+ const result = await protectPages({...options, project: 'jayt-studio-preview', mode: 'drill', url: site, forceFailure: true},
+  {...h.deps, api: cloudflare(env, fetchImpl), purchase: url => purchaseGate(url, {fetchImpl, browserGate: async () => true}),
+   smoke: url => smokeGate(url, {fetchImpl}), send: line => notify(line, env, fetchImpl), now: Date.now});
+ assert.equal(result.status, 'ROLLED_BACK');
+ assert.deepEqual(result.recoveryChecks, {purchase: true, smoke: true});
+ assert.equal(result.beforeSha, options.expectedSha);
+ assert.equal(result.afterSha, 'b'.repeat(40));
+ assert.equal(h.journal.at(-1).telegram, 'SENT');
+ assert.equal(telegram[0].text, message(result));
+ assert.match(telegram[0].text, /^JayT DIỄN TẬP:.*DRILL_FORCED_FAILURE$/);
+ assert.ok(visited.includes(tracked));
+ assert.ok(Date.now() - started < 180000);
+});
+
+test('OPC consumes the triggering journal and suppresses skipped deployments and drills', async () => {
+ const workflow = await readFile('.github/workflows/dashboard-publish.yml', 'utf8');
+ assert.deepEqual(lintWorkflow('dashboard', workflow), []);
+ assert.match(workflow, /SOURCE_RUN_ID: \$\{\{ github.event.workflow_run.id \}\}/);
+ assert.match(workflow, /gh run download "\$SOURCE_RUN_ID"/);
+ assert.match(workflow, /value.mode==="production" && value.status!=="SKIPPED"/);
+ assert.equal((workflow.match(/steps.rollback.outputs.publish != 'false'/g) ?? []).length, 3);
+ assert.match(workflow, /node scripts\/latest-pages-journal.mjs/);
+});
+
+test('configured browser gate failure triggers rollback and rechecks the restored release', async () => {
+ const h = harness(), invocations = [];
+ const browser = await nodeGate('scripts/post-deploy-check.mjs', options.url, async (...args) => {
+  invocations.push(args);
+  if (!h.calls.some(call => call.method === 'POST')) throw Error('JS-created buy action is broken');
+ });
+ const result = await protectPages(options, {...h.deps, purchase: browser});
+ assert.equal(result.status, 'ROLLED_BACK');
+ assert.equal(result.checks.purchase, false);
+ assert.equal(result.recoveryChecks.purchase, true);
+ assert.equal(invocations.length, 2);
+ assert.deepEqual(invocations[0][1], ['scripts/post-deploy-check.mjs', '--url', options.url]);
+ assert.equal(h.sent.length, 1);
+});

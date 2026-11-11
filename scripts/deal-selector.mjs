@@ -11,6 +11,7 @@ import {currentTraffic} from '../lib/traffic.mjs';
 import {auditPriceIntegrity} from '../lib/price-integrity-auditor.mjs';
 import {catalogHygiene, catalogRejection} from '../lib/catalog-hygiene-and-diversity.mjs';
 import {readFeedPriceHistory} from '../lib/feed-price-history.mjs';
+import {danangContext, contextPriority} from '../lib/danang-context-trigger.mjs';
 
 export const PLATFORMS = Object.freeze(['shopee', 'tiktokshop', 'lazada', 'tiki', 'cellphones']);
 const HOUR = 3600000, BASIS = 'SAME_LISTING_SAME_OBSERVATION';
@@ -91,6 +92,7 @@ export function selectDeals(input, options = {}) {
  need(Number.isFinite(now) && !Number.isNaN(new Date(now).getTime()), 'DEAL_CLOCK_INVALID');
  need(Number.isSafeInteger(topN) && topN > 0 && topN <= 500, 'DEAL_TOP_N_INVALID');
  const normalized = selectorInput(input), exclusions = [];
+ const context = danangContext({now, weather: options.weather ?? input.danangWeather, allowFixtures: options.allowFixtures});
  let deals = [];
  const opts = {...options, ...normalized, now, brandPriceReferences: [...(options.brandPriceReferences ?? []), ...normalized.brandPriceReferences]};
  normalized.coupons = gateSafetyInput(normalized.coupons, opts).input;
@@ -147,6 +149,8 @@ export function selectDeals(input, options = {}) {
    freshness: Math.floor((72 - ageHours) / 72 * 200),
    evidencePenalty: record.source_updated_at || record.sourceUpdatedAt || record.priceSource?.source_updated_at ? 0 : -25};
   if (measured) scoreParts.behavior = Math.min(100, Math.floor(Math.log2(clicks + 1) * 10));
+  const priority = contextPriority({...record, finalPrice: final.finalPrice}, context, options);
+  scoreParts.context = priority.contextScore;
   const hours = Math.floor(ageHours), ageLabel = hours ? `${hours} giờ trước` : 'chưa đầy 1 giờ trước';
   const reason = `Giảm ${Math.floor(discountBasisPoints / 100)}% · tiết kiệm ${cash(savingVnd)} · kiểm ${ageLabel}`;
   // Project only validated outbound URLs. Private provenance stays out of Studio payloads.
@@ -154,7 +158,7 @@ export function selectDeals(input, options = {}) {
    discountBasisPoints, savingVnd, finalPrice: final.finalPrice, couponDiscount: final.couponDiscount,
    totalSavingVnd: listingPrice - final.finalPrice, priceScope: final.priceScope,
    couponConditions: final.applicableCoupons[0] ?? null, observedAt: new Date(captured).toISOString(),
-   expiresAt: record.expires_at ?? record.expiresAt ?? null, ageHours, scoreParts,
+   expiresAt: record.expires_at ?? record.expiresAt ?? null, ageHours, scoreParts, ...priority,
    score: Object.values(scoreParts).reduce((sum, value) => sum + value, 0), reason,
    couponReason: final.couponDiscount ? `Thêm mã giảm ${cash(final.couponDiscount)} · còn ${cash(final.finalPrice)}; xem điều kiện` : null,
    evidence: {...evidence, sourceUrl: record.aff_link, basis: BASIS},
@@ -172,12 +176,13 @@ export function selectDeals(input, options = {}) {
   diverse(deals.filter(row => row.platform === platform)).slice(0, topN).map((row, index) => ({...row, rank: index + 1}))]));
  const allExported = [...ranking, ...Object.values(perPlatform).flat(), ...deepRanking];
  const result = {schema: 'jayt-deal-ranking-v1', mode: 'DRY_RUN', generatedAt: new Date(now).toISOString(),
-  validUntil: allExported.length ? new Date(Math.min(...allExported.map(row => Math.min(sourceTime(row.observedAt) + 72 * HOUR,
+  contextExpiresAt: context.expiresAt,
+  validUntil: allExported.length ? new Date(Math.min(sourceTime(context.expiresAt), ...allExported.map(row => Math.min(sourceTime(row.observedAt) + 72 * HOUR,
    row.expiresAt ? sourceTime(row.expiresAt) : Infinity, row.couponConditions ? sourceTime(row.couponConditions.expiresAt) : Infinity)))).toISOString() : null,
   status: deals.length ? 'RANKED_OFFLINE' : 'NO_ELIGIBLE_DEALS',
   publication: deals.some(row => row.fixtureOnly) || normalized.fixtureOnly ? 'HELD_FIXTURE' : 'HELD_REDIRECT_NOT_CHECKED',
   policy: {basis: BASIS, maxAgeHours: 72, topN, deepThresholdPercent: 30, targetDeepPerPlatform: 12,
-   balance: 'EQUAL_PLATFORM_ROUNDS', score: 'discount basis points + min(saving VND / 1000, 1000) + min(coupon basis points / 2, 1000) + freshness 0..200 - 25 if source update absent'},
+   balance: 'EQUAL_PLATFORM_ROUNDS', score: 'discount basis points + min(saving VND / 1000, 1000) + min(coupon basis points / 2, 1000) + freshness 0..200 - 25 if source update absent + context priority 0..4200'},
   ranking, shelves: {dealToday: deepRanking, dealOfDay: deepRanking, byPlatform: perPlatform},
   metrics: {...statistics(deals, exclusions, topN, normalized.records.length), catalogHygiene: {
    duplicates: hygiene.counts.duplicates, outOfStock: exclusions.filter(row => row.reason === 'SOURCE_OUT_OF_STOCK').length,
@@ -193,6 +198,7 @@ export function selectDeals(input, options = {}) {
 // Missing input is handled separately and never claims a measured gate.
 export function honestyGate(result, input, options = {}) {
  const normalized = selectorInput(input), now = sourceTime(result.generatedAt), failures = [];
+ const context = danangContext({now, weather: options.weather ?? input.danangWeather, allowFixtures: options.allowFixtures});
  normalized.coupons = gateSafetyInput(normalized.coupons, {...normalized, now}).input;
  const rows = [...result.ranking, ...result.shelves.dealToday, ...result.shelves.dealOfDay,
   ...Object.values(result.shelves.byPlatform).flat()];
@@ -208,6 +214,7 @@ export function honestyGate(result, input, options = {}) {
   const record = prepared?.record, evidence = record && listPriceEvidence(record, {...normalized, now});
   const final = record && calculateFinalPrice(record, {...options, ...normalized, now});
   const integrity = record && auditPriceIntegrity(record, {...normalized, now});
+  const priority = record && contextPriority({...record, finalPrice: final.finalPrice}, context, options);
   if (!record || catalogRejection(original) || evidence.status !== 'AVAILABLE' || evidence.strikePrice !== row.listingPrice ||
       !integrity.eligible || integrity.priceIntegrityBadge !== row.priceIntegrityBadge ||
       observedPrice(record) !== row.salePrice || row.listingPrice - row.salePrice !== row.savingVnd ||
@@ -216,6 +223,8 @@ export function honestyGate(result, input, options = {}) {
       row.totalSavingVnd !== row.listingPrice - row.finalPrice || row.aff_link !== record.aff_link ||
       row.publicLinks.source !== row.aff_link || row.evidence.sourceUrl !== row.aff_link ||
       row.evidence.basis !== BASIS || row.ageHours !== (now - sourceTime(row.observedAt)) / HOUR ||
+      row.contextTag !== priority?.contextTag || row.contextScore !== priority?.contextScore || row.scoreParts.context !== priority?.contextScore ||
+      row.score !== Object.values(row.scoreParts).reduce((sum, value) => sum + value, 0) ||
       row.ageHours < 0 || row.ageHours > 72 ||
       JSON.stringify(row.couponConditions) !== JSON.stringify(final.applicableCoupons[0] ?? null) ||
       fixture(record) && options.allowFixtures !== true) failures.push({id: row.id, platform: row.platform});
