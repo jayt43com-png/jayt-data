@@ -21,6 +21,16 @@ giá đã giảm thêm so với lần trước; `compare` chỉ mời so trong k
 
 Test ngoại tuyến dựng câu với giá trị fixture, chạy `copyGate` thật và kiểm
 ma trận, trường, độ dài cả khuôn lẫn đầu ra; các ca sửa hỏng phải bị bắt.
+V2-386 kiểm thêm `toneGate` thật trên câu đã thay biến: giọng `first` tối đa
+12 từ, `rush` tối đa 8 từ, các giọng còn lại vẫn tối đa 14 từ cho dòng dẫn.
+Giọng vội dùng giờ ngắn; mẫu ngày thường lấy tình huống từ `situation`.
+Test thử thêm từ thứ chín vào giọng vội và thêm từng câu mở bị cấm vào mọi
+cặp giọng/giờ; cả hai loại sửa hỏng đều bị bắt. Chạy từ gốc repo:
+`node --test tests/lead-bank-v2.test.mjs` và
+`node --test --test-concurrency=1 "tests/*.test.*"`.
+Trên Node 24 hiện tại, `node --test tests/` báo `MODULE_NOT_FOUND`; mẫu đường
+dẫn trên chọn toàn bộ tệp test `.mjs` và `.cjs` ở thư mục `tests/`.
+Chạy tuần tự để tránh tranh chấp khóa feed và ghi lịch sử giá trên Windows.
 
 ## Điểm tích hợp
 

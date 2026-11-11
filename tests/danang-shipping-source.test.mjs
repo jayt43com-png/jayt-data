@@ -4,6 +4,7 @@ import {readFile} from 'node:fs/promises';
 import {buildSnapshot, snapshotInputs} from '../scripts/build-snapshot.mjs';
 import {schemaErrors} from '../lib/site-snapshot.mjs';
 import {ratingFields} from '../lib/product-ratings.mjs';
+import {decodeCsv} from '../lib/importers/inbox-csv.mjs';
 import {snapshotSample, now} from '../fixtures/site-snapshot.sample.mjs';
 import {couponMultiSample, sampleNow} from '../fixtures/coupon-multi.sample.mjs';
 import {collectMultiCoupons} from '../scripts/coupon-multi-job.mjs';
@@ -28,8 +29,13 @@ test('V2-328: checked feed samples -> no shipping destination or warehouse field
   }
  }
  for (const file of files) inspect(JSON.parse(await readFile(new URL('../fixtures/' + file, import.meta.url), 'utf8')));
- const header = (await readFile(new URL('../fixtures/lazaffiliate-export.sample.csv', import.meta.url), 'utf8')).split('\n')[0];
- assert.equal(geographicKey.test(header), false);
+ for (const file of ['lazaffiliate-export.sample.csv', 'inbox/lazada-en.csv',
+  'inbox/lazada-utf16le.csv', 'inbox/lazada-utf16be.csv']) {
+  const {text} = decodeCsv(await readFile(new URL('../fixtures/' + file, import.meta.url)));
+  const header = text.split('\n')[0];
+  assert.equal(geographicKey.test(header), false, file);
+ }
+ inspect(JSON.parse((await readFile(new URL('../docs-argon/mau-Lazada.json', import.meta.url), 'utf8')).replace(/^\uFEFF/, '')));
  inspect(couponMultiSample());
  // Also check adapter output, rather than treating fixture structure as live proof.
  const snapshot = buildSnapshot(await snapshotSample(), {now, allowFixtures: true});
