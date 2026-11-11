@@ -20,7 +20,7 @@ import {entertainmentAction} from '../lib/entertainment-links.mjs';
 import {SHELVES, safeImage, validateSnapshot, snapshotRegistry, expiringIds} from '../lib/site-snapshot.mjs';
 import schema from '../config/site-snapshot-v1.schema.json' with {type: 'json'};
 import {SNAPSHOT_TABLE, SNAPSHOT_WRITE} from '../lib/snapshot-store.mjs';
-import {deriveSnapshotFields, generateCopy, prepareCopyVariants} from './copy-engine.mjs';
+import {deriveFields, generateCopy, prepareCopyVariants} from './copy-engine.mjs';
 import {currentPlatformLeads} from '../lib/platform-lead-by-category.mjs';
 import {decide} from '../lib/decide.mjs';
 import {readFeedPriceHistory} from '../lib/feed-price-history.mjs';
@@ -305,7 +305,8 @@ export function buildSnapshot(input = {}, {now = Date.now(), allowFixtures = fal
    studio: {...sale.studio, events: sale.studio.events.filter(row => time(row.end) > now)}}, {now});
   for (const row of input.saleCalendar.records) if (row.status === 'verified' && row.datePrecision !== 'day' && /11[./]11/.test(row.event + ' ' + row.title)) {
    add('countdown11', {...row, source_url: row.evidence.source_url, verified_at: row.verified_at}, {trusted: true,
-    checkedAt: row.verified_at, expiresAt: row.end, reason: `Lịch đã kiểm: ${row.start} – ${row.end}`});
+    checkedAt: row.verified_at, expiresAt: row.end, // V2-343: no raw ISO times in customer text; the event window stays in startsAt/expiresAt.
+  reason: 'Lịch đã kiểm, đang diễn ra.'});
   }
  }
  for (const candidate of under50Candidates) add('deals', candidate.record, {trusted: true, reason: candidate.reason, price: candidate.price,
@@ -384,7 +385,7 @@ export function buildSnapshot(input = {}, {now = Date.now(), allowFixtures = fal
  }
  snapshot.productDetails = buildProductDetails(snapshot, {records: [...productSources.values()],
   priceObservations: catalog ? selectorInput(catalog).priceObservations : [], links, now});
- snapshot.copyFields = deriveSnapshotFields(snapshot, {sources: copySources, catalog: catalog ? selectorInput(catalog) : {}});
+ snapshot.copyFields = deriveFields(snapshot, {sources: copySources, catalog: catalog ? selectorInput(catalog) : {}});
  snapshot.copy = generateCopy(input, {snapshot, coupons: rows(feeds.coupons), now});
  prepareSwipeItems(snapshot, {sources: productSources, coupons: rows(feeds.coupons), now});
  snapshot.swipeDecks = packageSwipeDecks(snapshot, {links, now});
