@@ -27,9 +27,11 @@ import {optimizeCoupons, publicBasketTable} from '../lib/coupon-basket-optimizer
 import {writeOptimizedCoupons} from './coupon-basket-optimizer.mjs';
 import {generateAssistant} from '../lib/assistant-and-combo-generator.mjs';
 import {danangContext, contextPriority} from '../lib/danang-context-trigger.mjs';
+import {resolverCouponAction} from '../lib/link-resolver.mjs';
 import {runPartnerOffersJob} from './partner-offers-job.mjs';
 import {filterPartnerOffers, partnerOfferIdentity} from '../lib/partner-offer-filter.mjs';
 import {readShield, shieldInput, antiDropMerge, captureGolden, shieldStatus} from '../lib/peak-sale-shield.mjs';
+import {prepareSwipeItems, packageSwipeDecks} from '../lib/swipe-deck-packager.mjs';
 
 const HOUR = 3600000;
 const text = value => typeof value === 'string' && value.trim() && !/[<>]|https?:\/\/|javascript:|data:/i.test(value) ? value.trim() : null;
@@ -50,6 +52,24 @@ const destination = row => {
  try { return new URL(affiliate(row)).searchParams.get('url'); } catch { return null; }
 };
 const affiliate = row => row.aff_link ?? row.affiliate_url ?? row.affiliateUrl;
+
+export function buildResolverBundle(input, optimized, {now, fixtureOnly = false} = {}) {
+ const registry = snapshotRegistry(input.links ?? []);
+ const coupons = optimized.coupons.filter(row => resolverCouponAction(row, {links: registry, now, fixtureOnly}));
+ // Keep verified product bindings too, independently of editorial shelf selection.
+ const links = registry.filter(link =>
+  entertainmentAction(link.destination_url, {links: registry, now, fixtureOnly}).href === link.goPath);
+ const catalog = input.catalog ? selectorInput(input.catalog).records : [];
+ // A published feed can supply an exact issued URL, never a template for other products.
+ const issued = [...catalog, ...coupons].filter(row => !marked(row) || fixtureOnly).filter(row =>
+  guardRecord(row, {now}).status === 'AVAILABLE' && time(row.observed_at) <= now &&
+  now - time(row.observed_at) < 72 * HOUR && time(row.expires_at) > now).map(row => ({
+   url: destination(row), aff_link: affiliate(row), affiliateEvidence: row.affiliateEvidence,
+   verified: true, source: row.source_url ?? destination(row), fixtureOnly: marked(row)}));
+ return {fixtureOnly, catalog, coupons, links,
+  templates: input.deeplinks?.templates ?? input.resolverConfig?.templates ?? input.templates ?? {},
+  issuedLinks: [...(input.deeplinks?.issuedLinks ?? input.resolverConfig?.issuedLinks ?? input.issuedLinks ?? []), ...issued]};
+}
 
 export function buildSnapshot(input = {}, {now = Date.now(), allowFixtures = false} = {}) {
  if (!Number.isFinite(now)) throw Error('SNAPSHOT_CLOCK_INVALID');
@@ -97,6 +117,7 @@ export function buildSnapshot(input = {}, {now = Date.now(), allowFixtures = fal
    ...contextPriority({...row, priceVnd: price}, danangLiveContext, input),
    ...(row.decision ? {decision: row.decision} : {}),
    ...(row.priceIntegrityBadge ? {priceIntegrityBadge: row.priceIntegrityBadge} : {}),
+   ...(text(row.venueId ?? row.venue_id) ? {venueId: text(row.venueId ?? row.venue_id)} : {}),
    ...(row.openingHours ? {openingHours: row.openingHours, isOpenNow: row.isOpenNow, closesAtLabel: row.closesAtLabel} : {}),
    ...(row.nextShowtimes ? {nextShowtimes: row.nextShowtimes} : {})});
  };
@@ -121,7 +142,9 @@ export function buildSnapshot(input = {}, {now = Date.now(), allowFixtures = fal
  feeds.coupons = {records: optimized.coupons.filter(row => row.optimizerStatus !== 'RECHECK_REQUIRED')};
  for (const row of rows(feeds.coupons)) {
   const platform = platformKey(row);
-  if (shelf('vouchers-' + platform)) add('vouchers-' + platform, row, {trusted: Boolean(text(row.code) && text(row.terms ?? row.description) &&
+  const terms = text(row.terms ?? row.description);
+  const voucher = row.scope === 'shop' && terms ? {...row, terms: 'Chỉ áp cho shop này. ' + terms} : row;
+  if (shelf('vouchers-' + platform)) add('vouchers-' + platform, voucher, {trusted: Boolean(text(row.code) && terms &&
    (!row.not_before || time(row.not_before) <= now)) && guardRecord(row, {now}).status === 'AVAILABLE', reason: row.title ?? row.terms});
  }
  const books = input.books?.candidates ? inventoryRecords(input.books, {now, curated: input.bookCurated, blurbs: input.bookBlurbs}) : rows(input.books);
@@ -147,12 +170,12 @@ export function buildSnapshot(input = {}, {now = Date.now(), allowFixtures = fal
    const contextFields = place.isOpenNow ? {kind: place.kind,
     indoor: attributes.some(row => row.field === 'indoor'), airConditioned: attributes.some(row => row.field === 'air_conditioning')} : {};
    if (hours) add(place.kind === 'cafe' ? 'danang-coffee' : 'danang-places',
-    {...hours, ...contextFields, id: `${place.id}:hours`, name: input.danang.places.find(row => row.id === place.id)?.name ?? place.id,
+    {...hours, ...contextFields, venueId: place.id, id: `${place.id}:hours`, name: input.danang.places.find(row => row.id === place.id)?.name ?? place.id,
      openingHours: {schedule: hours.value, checkedAt: hours.observed_at, expiresAt: hours.expires_at},
      isOpenNow: place.isOpenNow, closesAtLabel: place.closesAtLabel},
     {trusted: true, reason: 'Giờ mở cửa đã kiểm nguồn'});
    for (const fact of place.facts.filter(row => row.type === 'venue_price')) add(place.kind === 'cafe' ? 'danang-coffee' : 'danang-places',
-    {...fact, ...contextFields, id: `${place.id}:${fact.field}`, name: input.danang.places.find(row => row.id === place.id)?.name ?? place.id,
+    {...fact, ...contextFields, venueId: place.id, id: `${place.id}:${fact.field}`, name: input.danang.places.find(row => row.id === place.id)?.name ?? place.id,
      ...(hours ? {openingHours: {schedule: hours.value, checkedAt: hours.observed_at, expiresAt: hours.expires_at},
       isOpenNow: place.isOpenNow, closesAtLabel: place.closesAtLabel} : {})},
     {trusted: true, price: fact.value, reason: `Giá đã kiểm: ${fact.value} đồng`});
@@ -208,7 +231,7 @@ export function buildSnapshot(input = {}, {now = Date.now(), allowFixtures = fal
   shelf(id).items.sort((a, b) => b.contextScore - a.contextScore);
   shelf(id).items.forEach((item, index) => { item.rank = index + 1; });
  }
- const snapshot = {schema: 'site-snapshot-v1', generatedAt: new Date(now).toISOString(), fixtureOnly, shelves, danangLiveContext,
+ const snapshot = {schema: 'site-snapshot-v1', generatedAt: new Date(now).toISOString(), fixtureOnly, resolverEnabled: true, shelves, danangLiveContext,
   rolling14DayJourney: input.saleCalendar?.studio.rolling14DayJourney ?? rollingJourney([], {now})};
  snapshot.assistantCombos = generateAssistant({...input, links, coupons: rows(feeds.coupons),
   products: input.catalog ? selectorInput(input.catalog).records.filter(row => shelf('deals').items.some(item => item.id === platformKey(row) + ':' + row.id)) : []}, {now, fixtureOnly});
@@ -218,6 +241,8 @@ export function buildSnapshot(input = {}, {now = Date.now(), allowFixtures = fal
   if (item) item.freeshipHighlight = row.freeshipHighlight;
  }
  snapshot.copy = generateCopy(input, {snapshot, coupons: rows(feeds.coupons), now});
+ prepareSwipeItems(snapshot, {sources: productSources, coupons: rows(feeds.coupons), now});
+ snapshot.swipeDecks = packageSwipeDecks(snapshot, {links, now});
  const gate = validateSnapshot(snapshot, schema, {now, links, allowFixtures});
  if (gate.status !== 'PASS') throw Error('SNAPSHOT_GATE_FAILED:' + gate.errors.join(','));
  return snapshot;
@@ -241,6 +266,7 @@ export async function snapshotInputs({root = '.', feeds, now = Date.now(), toler
  paths.danangWeather = 'state/cloud/danang-weather.json';
  paths.imageHarvest = 'state/inbox/image-auto-harvester.json';
  paths.imageRegistry = 'IMAGE_REGISTRY.json';
+ paths.deeplinks = 'state/inbox/deeplink-backfill.json';
  paths.couponSnapshot = 'state/inbox/coupons-accesstrade.json';
  const pairs = await Promise.all(Object.entries(paths).map(async ([key, file]) => {
   try { return [key, await optional(resolve(root, file))]; }
@@ -326,12 +352,8 @@ export async function runBuildSnapshot({input, inputFile, outputFile = 'src/site
  if (publish) {
   // A single row prevents readers from mixing a new snapshot with old routes.
   await publish(SNAPSHOT_TABLE);
-  // Private resolver inputs travel atomically with the public snapshot, never to the UI.
-  const resolver = {coupons: optimized.coupons.filter(row => row.optimizerStatus !== 'RECHECK_REQUIRED'),
-   products: input.catalog?.records ?? [], templates: input.resolverConfig?.templates ?? input.templates ?? {},
-   issuedLinks: input.resolverConfig?.issuedLinks ?? input.issuedLinks ?? [], links: input.links ?? []};
-  const hasResolver = resolver.coupons.length || resolver.products.length || resolver.links.length || Object.keys(resolver.templates).length || resolver.issuedLinks.length;
-  await publish(SNAPSHOT_WRITE, [snapshot.generatedAt, JSON.stringify({snapshot, routes: links, ...(hasResolver ? {resolver} : {}), ...(retainInput ? {input} : {})})]);
+  const resolver = buildResolverBundle(input, optimized, {now, fixtureOnly: snapshot.fixtureOnly});
+  await publish(SNAPSHOT_WRITE, [snapshot.generatedAt, JSON.stringify({snapshot, routes: links, resolver, ...(retainInput ? {input} : {})})]);
  }
  await captureGolden(input, snapshot, {root, now, allowFixtures, failedPlatforms});
  if (!allowFixtures || root !== '.') await shieldStatus(input, {root, now, light});

@@ -1,4 +1,5 @@
 import {legalAndBrandSafetyGate, gateSafetyInput, writeSafetyAudit} from '../lib/legal-and-brand-safety-gate.mjs';
+import {diagnose} from '../lib/safe-diagnostic.mjs';
 import {partnerOfferFields} from '../lib/partner-offer-fields.mjs';
 import {ratingFields} from '../lib/product-ratings.mjs';
 import {readFile} from 'node:fs/promises';
@@ -290,7 +291,7 @@ export function collectDeals(pages, {domain, approvedCategories = [], previousRo
 async function publishCellphones(feed, options, {query, env, stateDir, now}) {
  const rows = [...feed.records.map(r => ({...r, is_deal: true})), ...feed.references.map(r => ({...r, is_deal: false}))]
   .map(r => ({...r, source_kind: 'ACCESSTRADE_DATAFEED', source_url: r.affiliate_url}));
- const delta = await openLocalDelta({jobName: 'catalog-cellphones.com.vn', scope: env.CLOUDFLARE_DATABASE_ID || '', records: rows, stateDir, dryRun: !options.execute, retainMissing: true});
+ let delta;
  // Keep failure context local to CellphoneS; never log SQL, params or API bodies.
  let phase = 'BASELINE_READ', statements = 0, requestBytes = 0, parameterCount = 0;
  const executeQuery = query;
@@ -301,8 +302,23 @@ async function publishCellphones(feed, options, {query, env, stateDir, now}) {
   return executeQuery(sql, params, phase);
  };
  try {
+  // Production can still use the legacy deal schema. Never create or migrate
+  // tables from a feed job, and do not swallow errors in an existing catalog.
+  phase = 'SCHEMA_READ';
+  const tables = options.execute ? (await query("SELECT name FROM sqlite_master WHERE type = 'table' AND name IN ('catalog_items', 'price_observations') LIMIT 2")).results.map(r => r.name) : ['catalog_items', 'price_observations'];
+  const hasCatalog = tables.includes('catalog_items');
+  const hasObservations = hasCatalog && tables.includes('price_observations');
+  // Schema changes must replay rows even when the source content is unchanged.
+  const scope = (env.CLOUDFLARE_DATABASE_ID || '') + (hasObservations ? '' : hasCatalog ? ':catalog-only' : ':legacy-deals');
+  delta = await openLocalDelta({jobName: 'catalog-cellphones.com.vn', scope, records: rows, stateDir, dryRun: !options.execute, retainMissing: true});
+  phase = 'BASELINE_READ';
   const summary = {total_rows: feed.total_rows, structured_rows: feed.structured_rows, records: feed.records.length, reference_records: feed.references.length, held: feed.held.length, duplicates: feed.duplicates.length, observed_at: feed.observed_at, changed_records: delta.changed.length};
   if (!options.execute) return {status: 'DRY_RUN', ...summary, writes: 0};
+  if (!hasCatalog) {
+   summary.reference_records = 0;
+   summary.held += feed.references.length;
+   summary.storage = 'LEGACY_DEAL_FEED';
+  }
   const recent = delta.recent ?? (await query('SELECT total_rows, selected_rows FROM deal_feed_runs WHERE domain = ? ORDER BY rowid DESC LIMIT 7', [options.domain])).results;
   need(feed.total_rows >= (options.previousRows ?? 1), 'DEAL_BELOW_BASELINE');
   if (recent.length) need(feed.total_rows * 2 >= Math.max(...recent.map(r => r.total_rows)), 'DEAL_ROWS_BELOW_HALF');
@@ -310,6 +326,7 @@ async function publishCellphones(feed, options, {query, env, stateDir, now}) {
   const runId = randomUUID();
   const rejected = new Set();
   for (const row of delta.changed) {
+   if (hasCatalog) {
    phase = 'CATALOG_UPSERT';
    const id = 'cellphones:' + row.product_id, specs = row.specs ?? parseSpecs(row.name);
    const payload = {...(row.rating_avg === undefined ? {} : {rating_avg: row.rating_avg, rating: row.rating_avg}),
@@ -332,6 +349,7 @@ async function publishCellphones(feed, options, {query, env, stateDir, now}) {
     if (cellphonesD1Diagnostics(error).d1_message !== 'D1_RECORD_INVALID') throw error;
     rejected.add(row); delta.reject(row); summary.held++; continue;
    }
+   }
    if (!row.is_deal) {
     phase = 'DEAL_REMOVE';
     await query('DELETE FROM deal_feed WHERE domain = ? AND product_id = ?', [row.domain, row.product_id]);
@@ -343,11 +361,11 @@ async function publishCellphones(feed, options, {query, env, stateDir, now}) {
   summary.changed_records = delta.changed.length;
   summary.records -= [...rejected].filter(row => row.is_deal).length;
   summary.reference_records -= [...rejected].filter(row => !row.is_deal).length;
-  need(summary.records + summary.reference_records > 0, 'DEAL_NO_SELECTION');
+  need((hasCatalog ? summary.records + summary.reference_records : rows.length) > 0, 'DEAL_NO_SELECTION');
   phase = 'DEAL_DELTA';
   await publishFeedDelta({...delta, changed: delta.changed.filter(r => r.is_deal)}, query, {kind: 'deal', runId});
   phase = 'PRICE_OBSERVATION';
-  for (const statement of priceObservationStatements(delta, r => 'cellphones:' + r.product_id)) await query(statement.sql, statement.params);
+  if (hasObservations) for (const statement of priceObservationStatements(delta, r => 'cellphones:' + r.product_id)) await query(statement.sql, statement.params);
   await executeQuery.flush?.();
   await delta.commit([{total_rows: feed.total_rows, selected_rows: summary.records + summary.reference_records}, ...recent], runId);
   return {status: 'PUBLISHED', ...summary};
@@ -355,7 +373,7 @@ async function publishCellphones(feed, options, {query, env, stateDir, now}) {
   if (error?.message !== 'D1_REQUEST_FAILED') throw error;
   return {status: 'HELD', reason: 'D1_REQUEST_FAILED', records: 0, ...d1Diagnostics(error),
    d1_phase: phase, d1_statements: statements, d1_request_bytes: requestBytes, d1_parameter_count: parameterCount, ...cellphonesD1Diagnostics(error)};
- } finally { await delta.close(); }
+ } finally { await delta?.close(); }
 }
 
 export async function verifyTikiDeals(feed, {fetchImpl, now} = {}) {
@@ -452,7 +470,8 @@ export async function runDealJob(options, {fetchImpl = (...args) => globalThis.f
   const feed = collectDeals(pages, {domain: options.domain, approvedCategories, previousRows, now: now()});
   // In deal_feed, merchant is a display/shop name. The validated domain identifies
   // the channel; keep the original merchant in the records written below.
-  const guard = guardFeed([...feed.records, ...feed.references].map(r => ({...r, merchant: undefined})), {now: now()});
+  const checkGuard = () => guardFeed([...feed.records, ...feed.references].map(r => ({...r, merchant: undefined})), {now: now()});
+  let guard = checkGuard();
   if (guard.status === 'HELD') {
    const rejected = new Set(guard.held.map(row => row.index));
    const referenceOffset = feed.records.length;
@@ -460,6 +479,7 @@ export async function runDealJob(options, {fetchImpl = (...args) => globalThis.f
    feed.references = feed.references.filter((_row, index) => !rejected.has(referenceOffset + index));
    feed.held.push(...guard.held);
    if (!feed.records.length && !feed.references.length) return {status: 'HELD', reason: 'AFFILIATE_AND_TRUTH_GUARD', guard, records: 0, writes: 0};
+   guard = {...checkGuard(), removed: rejected.size};
   }
   if (options.domain === 'cellphones.com.vn') {
    if (options.execute) await appendFeedPriceHistory([...feed.records, ...feed.references].map(row => ({...row,
@@ -468,13 +488,17 @@ export async function runDealJob(options, {fetchImpl = (...args) => globalThis.f
    if (options.execute) await beforePublish?.({records: [...feed.records, ...feed.references], guard, total_rows: feed.total_rows});
    return await publishCellphones(feed, options, {query: injectedQuery || (options.execute ? cellphonesD1(env, fetchImpl, {...d1Options, now}) : undefined), env, stateDir, now});
   }
-  if (options.domain === 'tiki.vn') price_check = await verifyTikiDeals(feed, {fetchImpl, now});
+  if (options.domain === 'tiki.vn') {
+   price_check = await verifyTikiDeals(feed, {fetchImpl, now});
+   guard = {...checkGuard(), removed: (guard.removed ?? 0) + price_check.held};
+  }
   if (options.execute) await appendFeedPriceHistory(feed.records.map(row => ({...row,
    id: row.domain.replace(/\..*$/, '') + ':' + row.product_id, platform: row.domain.replace(/\..*$/, ''),
    source_url: row.affiliate_url, source_kind: 'ACCESSTRADE_DATAFEED'})), {directory: options.historyDir, fixtureOnly: !!options.pagesOverride});
   const verification = price_check ? {price_check} : {};
   need(feed.records.length > 0, 'DEAL_NO_SELECTION');
-  delta = await openLocalDelta({jobName: 'deal-' + options.domain, scope: env.CLOUDFLARE_DATABASE_ID || '', records: feed.records, stateDir, dryRun: !options.execute, retainMissing: true});
+  const removedIds = price_check?.results.filter(row => row.reason === 'TIKI_PRICE_MISMATCH').map(row => String(row.id)) ?? [];
+  delta = await openLocalDelta({jobName: 'deal-' + options.domain, scope: env.CLOUDFLARE_DATABASE_ID || '', records: feed.records, stateDir, dryRun: !options.execute, retainMissing: true, removedIds});
   if (!options.execute) return {status: 'DRY_RUN', total_rows: feed.total_rows, records: feed.records.length, held: feed.held.length, duplicates: feed.duplicates.length, observed_at: feed.observed_at, writes: 0, changed_records: delta.changed.length, ...verification};
   await beforePublish?.({records: feed.records, guard, total_rows: feed.total_rows});
   const query = injectedQuery || d1Client(env, fetchImpl);
@@ -491,6 +515,8 @@ export async function runDealJob(options, {fetchImpl = (...args) => globalThis.f
    need(feed.records.length * 2 >= maxSelected, 'DEAL_SELECTED_ROWS_BELOW_HALF');
   }
   const runId = delta.runId || randomUUID();
+  if (removedIds.length) await delta.invalidateRemoved();
+  for (const id of removedIds) await query('DELETE FROM deal_feed WHERE domain = ? AND product_id = ?', [options.domain, id]);
   let batchCount = 0;
   if (delta.initial) {
    for (const batch of batches(feed.records)) {
@@ -503,9 +529,12 @@ export async function runDealJob(options, {fetchImpl = (...args) => globalThis.f
   await delta.commit([{total_rows: feed.total_rows, selected_rows: feed.records.length}, ...recent.results], runId);
   return {status: 'PUBLISHED', changed_records: delta.changed.length, removed_records: delta.removed.length, total_rows: feed.total_rows, records: feed.records.length, held: feed.held.length, duplicates: feed.duplicates.length, observed_at: feed.observed_at, ...verification};
  } catch (error) {
+  if (options.domain === 'cellphones.com.vn' && error.message === 'CLOUD_AFFILIATE_REDIRECT_HELD') return {
+   status: 'LOCAL_ONLY', reason: 'CLOUD_AFFILIATE_REDIRECT_HELD', detail: error.detail, records: 0, writes: 0};
   // Only locally defined codes survive; transport errors can echo the token.
   const codes = /^(?:DELTA_[A-Z_]+|DEAL_(?:EMPTY|ROWS_BELOW_HALF|SELECTED_ROWS_BELOW_HALF|BELOW_BASELINE|FIRST_RUN_TOO_SMALL|STAGE_INCOMPLETE|NO_SELECTION|SELECTION_OVERFLOW|ITEM_TOO_LARGE|FETCH_INCOMPLETE|STATUS_INACTIVE|SOURCE_STRUCTURE_BELOW_TENTH|SOURCE_FORBIDDEN_403|SOURCE_HTTP_FAILED|SOURCE_CONTENT_TYPE_INVALID|SOURCE_MAX_BYTES|SOURCE_ORIGIN_REJECTED)|DOMAIN_NOT_ALLOWED|PREVIOUS_ROWS_INVALID|ACCESSTRADE_ENV_FILE_REQUIRED|ACCESSTRADE_API_TOKEN_MISSING|D1_CONFIG_REQUIRED|D1_REQUEST_FAILED|ENVELOPE_REJECTED|PROVIDER_PAGE_LIMIT_VIOLATION)$/;
-  return {status: 'HELD', reason: codes.test(error?.message || '') ? error.message : 'DEAL_JOB_FAILED', records: 0, ...(price_check ? {price_check} : {})};
+  const known = codes.test(error?.message || '');
+ return {status: 'HELD', reason: known ? error.message : 'DEAL_JOB_FAILED', records: 0, ...(price_check ? {price_check} : {}), ...(known ? {} : diagnose(error))};
  }
  finally { await delta?.close(); }
 }

@@ -1,0 +1,14 @@
+{
+ "item": "V2-332",
+ "status": "NEEDS_DATA",
+ "scope": "Đã gỡ xung đột giờ kiểm an toàn thương hiệu, giữ mốc mới hơn và toàn bộ kết quả chung của hai bên; mã vô hiệu hóa cache trước DELETE và test hồi quy đã có sẵn được giữ nguyên.",
+ "assumption": "GIẢ ĐỊNH: mô phỏng DELETE thành công rồi truy vấn ghi kế tiếp lỗi bằng SQLite và hợp đồng fixture hiện có; đây không phải bằng chứng nguồn thật.",
+ "offline_checks": "Đạt 129/132 test trong 8 tệp đã chạy; test hồi quy DELETE thành công rồi ghi lỗi, phục hồi giá và đăng lại đạt. Kiểm cú pháp scripts/deal-feed-job.mjs, lib/local-delta-sync.mjs, tests/cloud-feed-jobs.test.mjs đạt.",
+ "existing_test_failure": "Ba test tests/feed-jobs.test.mjs dòng 35, 148, 168 không đạt: cấu hình hiện có 17 nguồn, test kỳ vọng 7 nguồn hoặc mọi nguồn đều READY_OFFLINE. Không sửa mã hay cấu hình của phần này. Ghi nhận từ lượt trước: test/deal-feed.mjs:113 kỳ vọng giải mã Lock&amp;amp;Lock không khớp; lượt này không chạy lại bộ đó.",
+ "needs_data": [
+  "Pha 2 chạy feed-jobs thật trên GitHub: ít nhất 4/6 nguồn đạt hoặc có lý do giữ do nguồn.",
+  "Xác nhận nguyên nhân CellphoneS dừng ở click.accesstrade.vn từ IP GitHub sau hai lần thử lại.",
+  "Đo thời gian chạy thật dưới 8 phút; test offline chỉ xác nhận trần 8 kiểm tra đồng thời."
+ ],
+ "unavailable_checks": "qa/smoke.mjs đã chạy một lần: NEEDS_DATA vì thiếu URL bản xem thử. Repo không có qa/commerce-guards, qa/commerce-payload, qa/d1-read-budget hay qa/build-entry.cjs. Các skill debugging, github-actions, cloudflare không có trong danh sách skill phiên này hoặc trong repo."
+}

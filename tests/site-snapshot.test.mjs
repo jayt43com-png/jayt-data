@@ -119,7 +119,7 @@ test('legacy registry paths migrate with every item and source to routable snaps
  const original = copy(input), dir = await mkdtemp(join(tmpdir(), 'jayt-snapshot-namespace-'));
  try {
   const outputFile = join(dir, 'snapshot.json'), routesFile = join(dir, 'routes.json');
-  const data = await runBuildSnapshot({input, outputFile, routesFile, now, allowFixtures: true});
+  const data = await runBuildSnapshot({input, root: dir, outputFile, routesFile, now, allowFixtures: true});
   const routes = JSON.parse(await readFile(routesFile, 'utf8'));
   const items = data.shelves.flatMap(s => s.items).filter(item => item.goPath);
   assert.ok(items.length);
@@ -178,7 +178,7 @@ test('build publications reach the worker and go registry without rebundling; st
  const req = path => new Request('https://jayt.local' + path);
  try {
   assert.equal((await worker.fetch(req('/studio-api/snapshot'), {JAYT_DATA_DB: db})).status, 503);
-  const options = {outputFile: join(dir, 'snapshot.json'), routesFile: join(dir, 'routes.json'), publish};
+  const options = {root: dir, outputFile: join(dir, 'snapshot.json'), routesFile: join(dir, 'routes.json'), publish};
   const first = await runBuildSnapshot({...options, input: {}, now});
   assert.deepEqual(await (await worker.fetch(req('/studio-api/snapshot'), {JAYT_DATA_DB: db})).json(), currentSnapshot(first));
   const second = await runBuildSnapshot({...options, input: {}, now: now + 1000});
@@ -208,15 +208,16 @@ test('D1 publication SQL preserves the latest pair on older builds and failed wr
  const sim = new D1Sim(), dir = await mkdtemp(join(tmpdir(), 'jayt-snapshot-sql-'));
  const publish = d1Client({CLOUDFLARE_ACCOUNT_ID: 'a'.repeat(32),
   CLOUDFLARE_DATABASE_ID: '00000000-0000-4000-8000-000000000269', CLOUDFLARE_API_TOKEN_V3: 'fixture-only'}, sim.fetch);
- const options = {input: {}, outputFile: join(dir, 'snapshot.json'), routesFile: join(dir, 'routes.json'), publish};
+ const options = {input: {}, root: dir, outputFile: join(dir, 'snapshot.json'), routesFile: join(dir, 'routes.json'), publish};
  try {
   const latest = await runBuildSnapshot({...options, now: now + 1000});
   await runBuildSnapshot({...options, now});
   const read = () => JSON.parse(sim.db.prepare(SNAPSHOT_READ).get().payload);
-  assert.deepEqual(read(), {snapshot: latest, routes: []});
+  const expected = {snapshot: latest, routes: [], resolver: {fixtureOnly: false, catalog: [], coupons: [], links: [], templates: {}, issuedLinks: []}};
+  assert.deepEqual(read(), expected);
   sim.inject({match: query => query.sql === SNAPSHOT_WRITE});
   await assert.rejects(runBuildSnapshot({...options, now: now + 2000}));
-  assert.deepEqual(read(), {snapshot: latest, routes: []});
+  assert.deepEqual(read(), expected);
  } finally { sim.close(); await rm(dir, {recursive: true, force: true}); }
 });
 test('interface gate accepts demo and rejects embedded products and bare links', async () => {
@@ -258,7 +259,7 @@ test('interface gate failure makes zero D1 mutations and preserves the previous 
  const dir = await mkdtemp(join(tmpdir(), 'jayt-snapshot-prepublish-'));
  let payload, writes = 0;
  const publish = async (sql, params) => { writes++; if (sql === SNAPSHOT_WRITE) payload = params[1]; };
- const options = {input: {}, outputFile: join(dir, 'snapshot.json'), routesFile: join(dir, 'routes.json'), now, publish};
+ const options = {input: {}, root: dir, outputFile: join(dir, 'snapshot.json'), routesFile: join(dir, 'routes.json'), now, publish};
  try {
   await runBuildSnapshot(options);
   const previous = payload; writes = 0;
@@ -295,7 +296,7 @@ test('CLI artifact and source reconciliation gate pass', async () => {
  const dir = await mkdtemp(join(tmpdir(), 'jayt-snapshot-'));
  try {
   const snapshotFile = join(dir, 'snapshot.json'), routesFile = join(dir, 'routes.json');
-  await runBuildSnapshot({input: {}, outputFile: snapshotFile, routesFile});
+  await runBuildSnapshot({input: {}, root: dir, outputFile: snapshotFile, routesFile});
   assert.equal((await runSnapshotGate({snapshotFile, routesFile, input: {}})).interface, 'PASS');
   const edited = JSON.parse(await readFile(snapshotFile, 'utf8'));
   edited.shelves[0].title = 'Nội dung sửa trực tiếp trong snapshot';
