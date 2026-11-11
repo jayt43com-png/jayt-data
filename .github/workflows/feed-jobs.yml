@@ -104,11 +104,16 @@ jobs:
       - name: Image acquisition and rollback regression gates (offline)
         run: node --test tests/image-auto-harvester.test.mjs tests/image-picker.test.mjs
       - name: Coupon basket optimizer gates (offline)
-        run: node --test tests/coupon-basket-optimizer.test.mjs tests/coupon-votes.test.mjs
+        run: node --test tests/coupon-basket-optimizer.test.mjs tests/basket-filler-and-groupbuy.test.mjs tests/coupon-votes.test.mjs
       - name: Assistant and evening combos gates at four Vietnamese time slots (offline)
         run: node --test tests/assistant-and-combo-generator.test.mjs
       - name: Snapshot regression gates before publication
         run: node --test tests/copy-engine.test.mjs tests/swipe-deck-packager.test.mjs tests/site-snapshot.test.mjs tests/cloud-feed-jobs.test.mjs tests/peak-sale-shield.test.mjs tests/danang-live.test.mjs tests/sale-calendar.test.mjs tests/price-decisions.test.mjs tests/rolling-sale-journey.test.mjs tests/sale-source.test.mjs
+      # Hourly publication calls captureLeadWeek; accepted D1 input limits aggregation to once per Vietnamese week.
+      - name: Weekly platform comparison and honesty gates (offline)
+        run: node --test tests/platform-lead-by-category.test.mjs
+      - name: Da Nang coffee and weekly event evidence, coverage and rollback (offline)
+        run: node --test tests/danang-card-inventory.test.mjs
       - name: Mandatory brand safety, private publication and advertising copy gates (offline)
         run: node --test tests/legal-and-brand-safety-gate.test.mjs
       - name: Price integrity, bait variants and affiliate truth gates (offline)
@@ -188,6 +193,7 @@ jobs:
             state/out/campaign-image-terms.json
             state/out/partner-sync-status.json
             state/out/brand-logos-24.json
+            state/V2-282.status.json
             state/out/photo-credits.json
             IMAGE_REGISTRY.json
           if-no-files-found: warn

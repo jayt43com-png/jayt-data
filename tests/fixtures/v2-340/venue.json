@@ -1,0 +1,38 @@
+{
+ "source": "fixture",
+ "observed_at": "2026-11-11T03:00:00Z",
+ "fixtureOnly": true,
+ "sources": [{
+  "id": "cafe-fixture",
+  "name": "Quán mẫu kiểm hợp đồng",
+  "kind": "official-menu",
+  "official_host": "brand.example",
+  "reviewed_by": "fixture",
+  "source_url": "https://brand.example/branch",
+  "snapshot": {
+   "status": 200,
+   "observed_at": "2026-11-11T03:00:00Z",
+   "body": {"venues": [{
+    "id": "cafe-fixture",
+    "name": "Quán mẫu kiểm hợp đồng",
+    "lat": 16.05,
+    "lng": 108.2,
+    "district": "Hải Châu",
+    "source": "https://brand.example/branch",
+    "observed_at": "2026-11-11T03:00:00Z",
+    "hours": {
+     "intervals": [{"days": [0, 1, 2, 3, 4, 5, 6], "open": "07:00", "close": "22:00", "closes_next_day": false}],
+     "source_url": "https://brand.example/branch",
+     "observed_at": "2026-11-11T03:00:00Z",
+     "expires_at": "2026-11-12T03:00:00Z"
+    },
+    "dishes": [{"id": "coffee", "name": "Cà phê mẫu", "price_per_person": {
+     "min": 25000, "max": 35000, "currency": "VND", "unit": "person",
+     "source_url": "https://brand.example/branch",
+     "observed_at": "2026-11-11T03:00:00Z",
+     "expires_at": "2026-11-12T03:00:00Z"
+    }}]
+   }]}
+  }
+ }]
+}

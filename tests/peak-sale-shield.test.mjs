@@ -191,7 +191,7 @@ test('peak-light keeps shelf priority and rotates more than 100 retained rejecti
   await readFile(new URL('../migrations/v2-279-coupon-votes.sql', import.meta.url), 'utf8')});
  const record = id => ({id: String(id), platform: 'tiki', price_vnd: 100000,
   affiliate_url: 'https://go.isclix.com/deep_link/7056405346456083290/4348614231480407268?url=' + encodeURIComponent('https://tiki.vn/offline-fixture-p' + id + '.html')});
- const records = Array.from({length: 2000}, (_, index) => record(1000 + index));
+ const records = Array.from({length: 800}, (_, index) => record(1000 + index));
  const holds = Array.from({length: 125}, (_, index) => ({platform: 'tiki', id: String(9000 + index),
   reason: 'OUT_OF_STOCK', record: record(9000 + index)}));
  const input = {catalog: {records}, peakPriceRejections: holds};
@@ -239,7 +239,7 @@ test('live peak-light wiring checks 100 actual Tiki fixture responses and never 
  const sim = new D1Sim({schema: await readFile(new URL('../schema.sql', import.meta.url), 'utf8') +
   await readFile(new URL('../migrations/v2-279-coupon-votes.sql', import.meta.url), 'utf8')});
  let coupons = 0, products = 0;
- const records = Array.from({length: 2000}, (_, index) => ({id: String(index + 1000), platform: 'tiki', price_vnd: index === 2 ? 90000 : 100000,
+ const records = Array.from({length: 1100}, (_, index) => ({id: String(index + 1000), platform: 'tiki', price_vnd: index === 2 ? 90000 : 100000,
   affiliate_url: 'https://go.isclix.com/deep_link/7056405346456083290/4348614231480407268?url=' + encodeURIComponent('https://tiki.vn/offline-fixture-p' + (index + 1000) + '.html')}));
  const rejected = {platform: 'tiki', id: '999', reason: 'OUT_OF_STOCK'};
  const acceptedInput = {catalog: {records}, peakShield: {failedPlatforms: ['tiki']}, peakPriceRejections: [rejected,

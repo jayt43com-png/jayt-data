@@ -1,5 +1,5 @@
 import assert from 'node:assert/strict';
-import {test} from 'node:test';
+import {test, beforeEach} from 'node:test';
 import {mkdtemp, readFile, writeFile, rm, readdir} from 'node:fs/promises';
 import {join} from 'node:path';
 import {CLOUD_JOBS, runCloudJobs, runLive, publicationGate as strictPublicationGate, redirectHttp, mergeSnapshotFeeds} from '../scripts/cloud-feed-jobs.mjs';
@@ -18,6 +18,8 @@ import {D1Sim} from '../test/d1-sim.mjs';
 
 globalThis.fetch = () => { throw Error('REAL_NETWORK_FORBIDDEN'); };
 const now = Date.parse(observedAt) + 3600000;
+// Keep baseline live tests on their fixture day, independently of real sale days.
+beforeEach(t => t.mock.timers.enable({apis: ['Date'], now}));
 const env = {CLOUDFLARE_ACCOUNT_ID: 'a'.repeat(32), CLOUDFLARE_DATABASE_ID: '00000000-0000-4000-8000-000000000268', ['CLOUDFLARE_API_TOKEN_V3']: 'fixture-not-a-secret'};
 const schema = await readFile(new URL('../schema.sql', import.meta.url), 'utf8') +
  await readFile(new URL('../migrations/v2-279-coupon-votes.sql', import.meta.url), 'utf8');
@@ -36,6 +38,29 @@ const http = pass => ({async get(url) {
  }
  return {status: 200, page_check: 'URL_REACHED'};
 }});
+
+for (const [name, cached, peakLight] of [['absent', undefined, true], ['empty', {}, true], ['null catalog', {catalog: null}, true],
+ ['empty catalog', {catalog: {records: []}}, false]]) test(`cold peak start: ${name} -> full collectors, no invented catalog`, async () => workspace(async root => {
+ if (cached !== undefined) await writeFile(join(root, 'snapshot-input.json'), JSON.stringify(cached));
+ const sim = new D1Sim({schema});
+ const domains = new Set();
+ try {
+  const result = await runLive({root, peakLight,
+   env: {ACCESSTRADE_API_TOKEN: 'fixture-at', CLOUDFLARE_API_TOKEN: 'fixture-cf', CLOUDFLARE_ACCOUNT_ID: env.CLOUDFLARE_ACCOUNT_ID,
+    SALE_CALENDAR_SOURCES: '[]'},
+   fetchImpl: async (url, request) => {
+    const parsed = new URL(url);
+    if (parsed.hostname === 'api.cloudflare.com') return sim.fetch(url, request);
+    domains.add(parsed.hostname);
+    return new Response('', {status: 403});
+   }});
+  assert.equal(result.status, 'HELD');
+  assert.equal(result.reason, 'CLOUD_NO_ACCEPTED_SNAPSHOT_INPUT');
+  assert.ok(domains.has('api.accesstrade.vn'));
+  const snapshot = JSON.parse(await readFile(join(root, 'site-snapshot.json'), 'utf8'));
+  assert.ok(snapshot.shelves.every(shelf => shelf.items.length === 0));
+ } finally { sim.close(); }
+}));
 
 test('truth, honesty and every redirect can independently hold publication', async () => {
  const row = {observed_at: observedAt, product_url: 'https://cellphones.com.vn/fixture.html',
@@ -606,7 +631,6 @@ test('live feed uses optional Gemini and retains reproducible copy choices witho
 
 test('live wiring on simulated forbidden APIs runs all jobs, holds safely and never leaks the three secrets', async () => workspace(async root => {
  const fakeEnv = {['ACCESSTRADE_API_TOKEN']: 'offline-at-268', CLOUDFLARE_API_TOKEN: 'offline-cf-268', CLOUDFLARE_ACCOUNT_ID: 'a'.repeat(32)};
- const before = (await readdir('.')).filter(name => name.startsWith('.tmp-cloud-private-'));
  let selects = 0;
  const fetchImpl = async (url, request) => {
   if (new URL(url).hostname === 'api.cloudflare.com') {
@@ -633,14 +657,8 @@ test('live wiring on simulated forbidden APIs runs all jobs, holds safely and ne
  }
  assert.equal(selects, 4);
  assert.equal((await readdir(join(root, 'outbox'))).length, 6);
- // Other test files run in parallel in the same cwd and create their own transient private dirs: wait until the ones that were not there at the
- // start are gone (a dir left behind by THIS run would never disappear and still fails after the wait).
- let left = [];
- for (let attempt = 0; attempt < 40; attempt++) {
-  left = (await readdir('.')).filter(name => name.startsWith('.tmp-cloud-private-') && !before.includes(name));
-  if (!left.length) break;
-  await new Promise(done => setTimeout(done, 250));
- }
+ // Each run owns its private directories; parallel runs cannot affect cleanup.
+ const left = (await readdir(root)).filter(name => name.startsWith('.tmp-cloud-private-'));
  assert.deepEqual(left, []);
  for (const file of await readdir(join(root, 'results'))) {
   const text = await readFile(join(root, 'results', file), 'utf8');
@@ -649,7 +667,7 @@ test('live wiring on simulated forbidden APIs runs all jobs, holds safely and ne
 }));
 
 test('live dispatch with FIXTURES=false and empty sale sources uses checked-in Lazada campaigns and passes the artifact gate', async t => workspace(async root => {
- t.mock.timers.enable({apis: ['Date'], now: Date.parse('2026-11-10T09:00:00+07:00')});
+  t.mock.timers.setTime(Date.parse('2026-11-10T09:00:00+07:00'));
  const sim = new D1Sim({schema});
  try {
   const result = await runLive({root, env: {FIXTURES: 'false', SALE_CALENDAR_SOURCES: '',

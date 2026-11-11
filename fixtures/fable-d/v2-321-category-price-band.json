@@ -1,0 +1,157 @@
+{
+  "fixtureOnly": true,
+  "fixtureNote": "Mẫu kiểm thử hợp đồng V2-321: Chuẩn giá theo ngành (category_price_band và price_position)",
+  "taskId": "V2-321",
+  "full_data": {
+    "fixtureOnly": true,
+    "categoryId": "cap-sac-nhanh-type-c",
+    "categoryName": "Cáp sạc nhanh Type-C",
+    "itemCount": 8,
+    "items": [
+      {
+        "id": "shopee:cable-1",
+        "priceVnd": 55000,
+        "evidence": "SAME_LISTING_SAME_OBSERVATION",
+        "source": "fixture",
+        "observed_at": "2026-11-10T03:00:00Z"
+      },
+      {
+        "id": "lazada:cable-2",
+        "priceVnd": 60000,
+        "evidence": "SAME_LISTING_SAME_OBSERVATION",
+        "source": "fixture",
+        "observed_at": "2026-11-10T03:00:00Z"
+      },
+      {
+        "id": "tiki:cable-3",
+        "priceVnd": 65000,
+        "evidence": "SAME_LISTING_SAME_OBSERVATION",
+        "source": "fixture",
+        "observed_at": "2026-11-10T03:00:00Z"
+      },
+      {
+        "id": "shopee:cable-4",
+        "priceVnd": 75000,
+        "evidence": "SAME_LISTING_SAME_OBSERVATION",
+        "source": "fixture",
+        "observed_at": "2026-11-10T03:00:00Z"
+      },
+      {
+        "id": "cellphones:cable-5",
+        "priceVnd": 80000,
+        "evidence": "SAME_LISTING_SAME_OBSERVATION",
+        "source": "fixture",
+        "observed_at": "2026-11-10T03:00:00Z"
+      },
+      {
+        "id": "tiki:cable-6",
+        "priceVnd": 85000,
+        "evidence": "SAME_LISTING_SAME_OBSERVATION",
+        "source": "fixture",
+        "observed_at": "2026-11-10T03:00:00Z"
+      },
+      {
+        "id": "shopee:cable-7",
+        "priceVnd": 90000,
+        "evidence": "SAME_LISTING_SAME_OBSERVATION",
+        "source": "fixture",
+        "observed_at": "2026-11-10T03:00:00Z"
+      },
+      {
+        "id": "lazada:cable-8",
+        "priceVnd": 99000,
+        "evidence": "SAME_LISTING_SAME_OBSERVATION",
+        "source": "fixture",
+        "observed_at": "2026-11-10T03:00:00Z"
+      }
+    ],
+    "category_price_band": {
+      "min": 61250,
+      "max": 88750,
+      "n": 8,
+      "as_of": "2026-11-10T03:00:00Z",
+      "source": "fixture",
+      "observed_at": "2026-11-10T03:00:00Z"
+    },
+    "price_position": "vừa",
+    "source": "fixture",
+    "observed_at": "2026-11-10T03:00:00Z"
+  },
+  "missing_data": {
+    "fixtureOnly": true,
+    "categoryId": "ban-phim-co-custom",
+    "categoryName": "Bàn phím cơ Custom",
+    "itemCount": 7,
+    "items": [
+      {
+        "id": "shopee:kb-1",
+        "priceVnd": 450000,
+        "evidence": "SAME_LISTING_SAME_OBSERVATION",
+        "source": "fixture",
+        "observed_at": "2026-11-10T03:00:00Z"
+      },
+      {
+        "id": "shopee:kb-2",
+        "priceVnd": 520000,
+        "evidence": "SAME_LISTING_SAME_OBSERVATION",
+        "source": "fixture",
+        "observed_at": "2026-11-10T03:00:00Z"
+      },
+      {
+        "id": "tiki:kb-3",
+        "priceVnd": 590000,
+        "evidence": "SAME_LISTING_SAME_OBSERVATION",
+        "source": "fixture",
+        "observed_at": "2026-11-10T03:00:00Z"
+      },
+      {
+        "id": "lazada:kb-4",
+        "priceVnd": 650000,
+        "evidence": "SAME_LISTING_SAME_OBSERVATION",
+        "source": "fixture",
+        "observed_at": "2026-11-10T03:00:00Z"
+      },
+      {
+        "id": "cellphones:kb-5",
+        "priceVnd": 720000,
+        "evidence": "SAME_LISTING_SAME_OBSERVATION",
+        "source": "fixture",
+        "observed_at": "2026-11-10T03:00:00Z"
+      },
+      {
+        "id": "shopee:kb-6",
+        "priceVnd": 790000,
+        "evidence": "SAME_LISTING_SAME_OBSERVATION",
+        "source": "fixture",
+        "observed_at": "2026-11-10T03:00:00Z"
+      },
+      {
+        "id": "tiki:kb-7",
+        "priceVnd": 850000,
+        "evidence": "SAME_LISTING_SAME_OBSERVATION",
+        "source": "fixture",
+        "observed_at": "2026-11-10T03:00:00Z"
+      }
+    ],
+    "reason": "Dưới ngưỡng 8 món có bằng chứng (n = 7) nên trường category_price_band và price_position vắng mặt",
+    "source": "fixture",
+    "observed_at": "2026-11-10T03:00:00Z"
+  },
+  "missing_data_invalid_band": {
+    "fixtureOnly": true,
+    "categoryId": "chuot-quang-van-phong",
+    "categoryName": "Chuột quang văn phòng",
+    "itemCount": 8,
+    "band_raw": {
+      "min": 90000,
+      "max": 70000,
+      "source": "fixture",
+      "observed_at": "2026-11-10T03:00:00Z"
+    },
+    "reason": "Dải phân vị bất thường min >= max nên trường category_price_band và price_position vắng mặt",
+    "source": "fixture",
+    "observed_at": "2026-11-10T03:00:00Z"
+  },
+  "source": "fixture",
+  "observed_at": "2026-11-10T03:00:00Z"
+}

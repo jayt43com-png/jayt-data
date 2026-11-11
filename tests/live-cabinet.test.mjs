@@ -1,3 +1,4 @@
+﻿import {CABINET_STATES} from '../lib/copy-bank.mjs';
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import {liveCabinet, cabinetResponse} from '../lib/live-cabinet.mjs';
@@ -95,10 +96,10 @@ test('OG: rỗng và hết hạn -> không tái dùng giá cũ', async () => {
  assert.equal((await response(cabinetFixture(), '/tu?i=bad').json()).og['og:title'], 'JayT');
  assert.doesNotMatch(await response(expired(), '/tu/og?i=shopee:item-0').text(), /100\.000đ/);
 });
-test('schema và copy: trạng thái từ build -> qua schema, cổng chữ; sửa sai -> bị bắt', () => {
- const data = buildSnapshot({}, {now});
- assert.ok(copyGate(data.copy.states.expiredDeal)); assert.deepEqual(schemaErrors(data, schema), []);
- data.copy.states.expiredDeal = 'sai'; assert.ok(schemaErrors(data, schema).length);
+test('câu "hết deal" của Tủ: một nguồn duy nhất, qua cổng chữ, snapshot build vẫn hợp lệ', () => {
+ assert.ok(copyGate(CABINET_STATES.expiredDeal));
+ assert.equal(CABINET_STATES.expiredDeal, 'Hết deal · món tương tự');
+ assert.deepEqual(schemaErrors(buildSnapshot({}, {now}), schema), []);
 });
 test('Worker: đọc mỗi lần, chặn fixture, lỗi kho và POST -> phản hồi đúng', async () => {
  let reads = 0, snapshot = buildSnapshot({}, {now});
@@ -117,12 +118,12 @@ test('route: giá snapshot mới -> lần đọc sau và /go cùng registry mớ
  const snapshot = buildSnapshot(input, {now:clock, allowFixtures:true}); snapshot.fixtureOnly = false;
  const routes = input.links.map(link => ({...link, fixtureOnly:false,
   redirect_report:{...link.redirect_report, fixtureOnly:false, mode:'HOST'}}));
- const item = snapshot.shelves[0].items.find(i => i.goPath);
+ const item = snapshot.shelves.flatMap(shelf => shelf.items).find(i => i.goPath);
  const req = new Request('https://jayt.local/tu?i=' + encodeURIComponent(item.id));
  const read = () => snapshotFetch(req, {data:snapshot, routes, now:clock});
  const first = await read(); assert.equal(first.status, 200); assert.equal((await first.json()).items[0].price, item.priceVnd);
  const result = await snapshotFetch(new Request('https://jayt.local' + item.goPath), {data:snapshot, routes, now:clock});
  assert.equal(result.status, 302); assert.equal(result.headers.get('Location'), routes.find(r => r.goPath === item.goPath).aff_link);
- item.title = 'Tên mới từ snapshot';
+ item.title = 'Tên mới của món';
  assert.equal((await (await read()).json()).items[0].title, item.title);
 });

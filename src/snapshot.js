@@ -1,11 +1,11 @@
 import schema from '../config/site-snapshot-v1.schema.json' with {type: 'json'};
 import {currentSnapshot, validateSnapshot, snapshotGoPath, snapshotRegistry} from '../lib/site-snapshot.mjs';
 import {entertainmentAction} from '../lib/entertainment-links.mjs';
+import {cabinetResponse} from '../lib/live-cabinet.mjs';
 import {SNAPSHOT_READ} from '../lib/snapshot-store.mjs';
 import {resolverCouponAction} from '../lib/link-resolver.mjs';
 import {queueTraffic} from './traffic.js';
 import {recordCommunity} from './community.js';
-import {cabinetResponse} from '../lib/live-cabinet.mjs';
 
 function queueCommunity(request, env, ctx, event) {
  const task = recordCommunity(request, env, event).catch(() => console.warn('COMMUNITY_WRITE_UNAVAILABLE'));
@@ -50,7 +50,14 @@ export async function snapshotFetch(request, {now = Date.now(), data, routes, re
  try {
   data = {...data, shelves: data.shelves.map(shelf => ({...shelf, items: shelf.items.map(item => ({...item,
    goPath: snapshotGoPath(item.goPath), source: {...item.source, goPath: snapshotGoPath(item.source.goPath)}}))}))};
-  current = currentSnapshot(data, {now, links: routes});
+  let savedItemIds = [];
+  // Saved IDs belong to this request only; never store them in the public feed.
+  try {
+   const raw = request.headers.get('X-Jayt-Saved-Ids');
+   const saved = raw && raw.length <= 12000 ? JSON.parse(decodeURIComponent(raw)) : [];
+   if (Array.isArray(saved)) savedItemIds = saved.filter(id => typeof id === 'string' && id.length <= 200).slice(0, 100);
+  } catch {}
+  current = currentSnapshot(data, {now, links: routes, savedItemIds});
   if (validateSnapshot(current, schema, {now, links: routes}).status !== 'PASS') return json({error: 'SNAPSHOT_HELD'}, 503);
  }
  catch { return json({error: 'SNAPSHOT_HELD'}, 503); }

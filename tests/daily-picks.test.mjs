@@ -6,7 +6,9 @@ import {resolve, join} from 'node:path';
 import permissions from '../config/campaign-permissions.json' with {type: 'json'};
 import {buildDailyPicks, eligibleDailyOffers, PICK_PLATFORMS, vietnamDay} from '../lib/daily-picks.mjs';
 import {dailyPicksOutbox, reminderOutbox, outboxInsert, dailyPicksInsert, createChannelAdapter, recipientDayKey} from '../lib/notification-outbox.mjs';
-import {runDailyPicks} from '../scripts/daily-picks.mjs';
+import {runDailyPicks, morningOutbox} from '../scripts/daily-picks.mjs';
+import {generateCopy} from '../scripts/copy-engine.mjs';
+import {copyGate} from '../lib/copy-gate.mjs';
 
 // Every offer, receipt, price and customer key below is synthetic test data.
 // These fixtures are never a source of production picks or redirect evidence.
@@ -28,7 +30,7 @@ function offer(platform = 'shopee', kind = 'deal', now = NOW, suffix = '') {
   redirectEvidence: {affiliate_url: aff, final_url: source + '?test_tracking=synthetic-only', observed_at: iso(now - HOUR / 2),
    ...(platform === 'lazada' ? {member_id: config.memberId} : {publisher_id: permissions.publisherId}),
    tracking: {parameter: 'test_tracking', value: 'synthetic-only'}},
-  ...(kind === 'deal' ? {price_vnd: 60000, variant_key: 'same-variant', seller_key: 'same-seller', listing_price_vnd: 100000,
+  ...(kind === 'deal' ? {price_vnd: 60000, evidence_label: 'Giá đáy đã kiểm', price_min_30d: 100000, variant_key: 'same-variant', seller_key: 'same-seller', listing_price_vnd: 100000,
    discountEvidence: {source_kind: 'API', listingPrice: 100000, observedPrice: 60000, source_url: source, observed_at: iso(now - HOUR)}} :
    {code: 'TEST_ONLY' + suffix, description: 'Mẫu: đơn từ 100.000đ, xem điều kiện nguồn.', minimum_spend: 100000, discount_value: 20000})};
 }
@@ -66,8 +68,8 @@ test('rejects stale/future/expired/held/unsupported offers without refreshing th
  ]) assert.equal(eligibleDailyOffers({deals: [{...offer(), ...patch}]}, {now: NOW}).deals.length, 0, JSON.stringify(patch));
  const row = offer(); row.expires_at = null;
  const page = buildDailyPicks({deals: [row]}, {now: NOW}).page;
- assert.equal(page.deal.observedAt, row.observed_at);
- assert.equal(page.deal.validUntil, iso(NOW + 46 * HOUR));
+ assert.equal(page.deal, null); // Daily picks require a real expiry; reminders retain the offer.
+ assert.equal(eligibleDailyOffers({deals: [row]}, {now: NOW}).deals[0].validUntil, iso(NOW + 46 * HOUR));
  assert.equal(page.validUntil, '2026-11-08T17:00:00.000Z');
 });
 
@@ -169,7 +171,7 @@ test('coupon benefits use one basket, caps and terms; never treat max discount o
  const fullTerms = 'Điều kiện nguồn. '.repeat(30) + 'Không áp cho shop khác.';
  assert.equal(buildDailyPicks({coupons: [{...shop, terms: fullTerms}]}, {now: NOW}).page.coupons[0].terms, fullTerms);
  const noProof = {...offer(), discountEvidence: null};
- assert.equal(buildDailyPicks({deals: [noProof]}, {now: NOW}).page.deal.savingVnd, null);
+ assert.equal(buildDailyPicks({deals: [noProof]}, {now: NOW}).page.deal.savingVnd, 40000); // The daily reason uses the separate low-price evidence.
 });
 
 test('savings units vary and require approved fresh sources; tips require bound offer evidence', () => {
@@ -278,16 +280,173 @@ test('local CLI exports identical JSON/Markdown selections and pending only; no 
  try {
   await writeFile(input, JSON.stringify({...snapshot(NOW), subscriptions: [sub()]}));
   const result = await runDailyPicks(input, prefix, {now: NOW, channel: 'telegram'});
-  assert.equal(result.sent, 0); assert.equal(result.databaseWrites, 0); assert.equal(result.pending, 2);
+  // Missing web copy holds only the newsletter; opted-in reminders still work.
+  assert.equal(result.sent, 0); assert.equal(result.databaseWrites, 0); assert.equal(result.pending, 1);
   const page = JSON.parse(await readFile(prefix + '.json', 'utf8'));
   const markdown = await readFile(prefix + '.md', 'utf8');
   assert.ok(markdown.includes(page.deal.title));
   page.coupons.forEach(row => assert.ok(markdown.includes(row.href)));
   const outbox = JSON.parse(await readFile(prefix + '.outbox.json', 'utf8'));
-  assert.equal(outbox[0].content.markdown, markdown);
+  assert.equal(outbox[0].type, 'saved_reminder');
   assert.ok(outbox.every(row => row.status === 'pending'));
  } finally {
   for (const file of [input, prefix + '.json', prefix + '.md', prefix + '.outbox.json']) await unlink(file).catch(e => { if (e.code !== 'ENOENT') throw e; });
   await rmdir(directory);
  }
+});
+
+async function morningFixture() {
+ const fact = JSON.parse(await readFile(new URL('./fixtures/v2-355/morning.json', import.meta.url), 'utf8'));
+ const source = {label: fact.source, checkedAt: fact.observed_at, goPath: '/go/snapshot-fixture-coupon'};
+ const item = {id: 'fixture-deal', title: 'Cốc cà phê, màu trắng', status: 'AVAILABLE', platform: 'shopee',
+  priceVnd: fact.priceVnd, source: {...source, goPath: '/go/snapshot-fixture-deal'},
+  expiresAt: fact.expiresAt, goPath: '/go/snapshot-fixture-deal'};
+ const snapshot = {generatedAt: fact.generatedAt, fixtureOnly: false, shelves: [
+  {id: 'deals', title: 'Món vừa túi tiền', items: [item]},
+  {id: 'vouchers-shopee', title: 'Mã Shopee', items: [{id: 'shopee:fixture-coupon', code: 'TESTONLY',
+   status: 'AVAILABLE', source, goPath: source.goPath, expiresAt: fact.expiresAt}]}
+ ]};
+ const coupon = {id: 'fixture-coupon', platform: 'shopee', code: 'TESTONLY', source: fact.source, observed_at: fact.observed_at,
+  scope: 'toan_san', validation: 'PUBLISHED', not_before: fact.observed_at, expires_at: fact.expiresAt, stop_display_at: fact.expiresAt,
+  classification: {kind: 'AMOUNT', minimum_spend: 0, new_customer_only: false, all_categories: true,
+   discount_value: fact.discountVnd, max_value: null}};
+ const input = {feeds: {coupons: {records: [coupon]}}};
+ snapshot.copy = generateCopy(input, {snapshot, now: NOW});
+ snapshot.copy.hero = snapshot.copy.blockLeads.deals;
+ return {input, snapshot};
+}
+
+test('bản tin: copy web và số nguồn đầy đủ -> ba dòng qua copyGate, giá và mức bớt đúng', async () => {
+ const {input, snapshot} = await morningFixture();
+ const rows = morningOutbox(input, snapshot, {now: NOW, channel: 'telegram'});
+ assert.equal(rows.length, 1);
+ const lines = rows[0].content.markdown.split('\n');
+ assert.equal(lines.length, 3);
+ assert.ok(lines.every(copyGate));
+ assert.equal(lines[0], snapshot.copy.hero.text);
+ assert.equal(lines[1], snapshot.copy.tips[0].text);
+ assert.match(lines[1], /(?:bớt|giảm)(?: nhiều nhất)? 20\.000đ/);
+ assert.equal(snapshot.copy.tips[0].values.max, '20.000đ');
+ assert.match(lines[2], /60\.000đ/);
+ assert.equal(rows[0].content.page.deal.priceVnd, snapshot.shelves[0].items[0].priceVnd);
+ assert.equal(rows[0].content.page.deal.href, 'https://jayt43.com/go/snapshot-fixture-deal');
+ assert.equal(rows[0].content.page.deal.sourceUrl, rows[0].content.page.deal.href);
+ assert.equal(rows[0].content.page.deal.observedAt, snapshot.shelves[0].items[0].source.checkedAt);
+ assert.equal(rows[0].expires_at, iso(NOW + 2 * HOUR));
+});
+
+test('bản tin: thiếu copy bắt buộc -> không xếp bản tin rỗng', async () => {
+ for (const change of [s => delete s.copy, s => delete s.copy.tips, s => s.copy.tips = [],
+  s => { delete s.copy.hero; s.copy.blockLeads = {}; }, s => s.copy.generatedAt = 'invalid']) {
+  const {input, snapshot} = await morningFixture(); change(snapshot);
+  assert.deepEqual(morningOutbox(input, snapshot, {now: NOW}), []);
+ }
+});
+
+test('hero v2: chữ web dạng chuỗi -> ba dòng dùng nguyên hero và số từ snapshot', async () => {
+ const {input, snapshot} = await morningFixture();
+ snapshot.copy = generateCopy(input, {snapshot, now: NOW});
+ const before = structuredClone(snapshot);
+ const rows = morningOutbox(input, snapshot, {now: NOW});
+ assert.equal(rows.length, 2);
+ const lines = rows[0].content.markdown.split('\n');
+ assert.equal(lines.length, 3);
+ assert.equal(lines[0], snapshot.copy.hero);
+ assert.equal(lines[1], snapshot.copy.tips[0].text);
+ assert.ok(lines.every(copyGate));
+ assert.equal(rows[0].content.page.deal.priceVnd, 60000);
+ assert.deepEqual(snapshot, before);
+});
+
+test('hero v2: sửa số hoặc chèn lời hứa vào hero -> giữ bản tin', async () => {
+ for (const text of ['Bớt 999.000đ sáng nay.', 'Đảm bảo rẻ nhất', '', 'Mỗi ngày chọn đáng tiền.\nMở sàn']) {
+  const {input, snapshot} = await morningFixture();
+  snapshot.copy = generateCopy(input, {snapshot, now: NOW});
+  snapshot.copy.hero = text;
+  assert.deepEqual(morningOutbox(input, snapshot, {now: NOW}), []);
+ }
+});
+
+test('hero v2: hết hạn đúng mốc hoặc sai buổi -> không xếp bản tin', async () => {
+ const {input, snapshot} = await morningFixture();
+ snapshot.copy = generateCopy(input, {snapshot, now: NOW});
+ assert.equal(morningOutbox(input, snapshot, {now: NOW + 2 * HOUR - 1}).length, 2);
+ for (const now of [NOW + 2 * HOUR, NOW + 3 * HOUR, NOW - 1])
+  assert.deepEqual(morningOutbox(input, snapshot, {now}), []);
+});
+
+test('hero v2: nhiều món và toàn bộ món lỗi -> giữ giới hạn, không đổi snapshot đầu vào', async () => {
+ const {input, snapshot} = await morningFixture();
+ snapshot.shelves[0].items.push(...Array.from({length: 200}, (_, i) => ({...snapshot.shelves[0].items[0], id: 'v2-' + i})));
+ snapshot.copy = generateCopy(input, {snapshot, now: NOW});
+ const rows = morningOutbox(input, snapshot, {now: NOW});
+ assert.equal(rows.length, 2);
+ assert.equal(rows[0].content.markdown.split('\n').length, 3);
+ assert.equal(rows[0].content.page.deal.id, 'fixture-deal');
+ snapshot.shelves[0].items.forEach(item => item.priceVnd = 0);
+ const before = structuredClone(snapshot);
+ assert.deepEqual(morningOutbox(input, snapshot, {now: NOW}), []);
+ assert.deepEqual(snapshot, before);
+});
+
+test('bản tin: sai số, chữ cấm hoặc xuống dòng -> giữ lại toàn bộ', async () => {
+ for (const change of [s => s.copy.tips[0].values.saving = '999.000đ',
+  s => s.copy.tips[0].text = s.copy.tips[0].text.replace('20.000đ', '999.000đ'),
+  s => s.copy.hero.text = 'Đảm bảo rẻ nhất', s => s.shelves[0].items[0].title = 'Cốc\ncà phê',
+  s => s.shelves[0].items[0].title = 'Cốc\u2028cà phê', s => s.shelves[0].items[0].title = 'Cốc\u2029cà phê',
+  s => s.shelves[0].items[0].priceVnd = 0, s => s.shelves[0].items[0].source.checkedAt = null,
+  s => s.shelves[0].items[0].goPath = 'https://shopee.vn/unwrapped']) {
+  const {input, snapshot} = await morningFixture(); change(snapshot);
+  assert.deepEqual(morningOutbox(input, snapshot, {now: NOW}), []);
+ }
+});
+
+test('bản tin: biên sáng và hạn nguồn -> chỉ xếp khi còn hiệu lực', async () => {
+ const {input, snapshot} = await morningFixture();
+ for (const now of [Date.parse('2026-11-07T22:59:59Z'), NOW + 2 * HOUR, NOW + 3 * HOUR])
+  assert.deepEqual(morningOutbox(input, snapshot, {now}), []);
+ assert.equal(morningOutbox(input, snapshot, {now: NOW + 2 * HOUR - 1}).length, 2);
+ snapshot.fixtureOnly = true;
+ assert.deepEqual(morningOutbox(input, snapshot, {now: NOW}), []);
+ snapshot.fixtureOnly = false; input.fixtureOnly = true;
+ assert.deepEqual(morningOutbox(input, snapshot, {now: NOW}), []);
+});
+
+test('outbox: thiếu kênh -> chờ cả Zalo và Telegram, khóa chống trùng giữ nguyên', async () => {
+ const {input, snapshot} = await morningFixture();
+ const rows = morningOutbox(input, snapshot, {now: NOW});
+ assert.deepEqual(rows.map(row => row.channel), ['telegram', 'zalo']);
+ assert.ok(rows.every(row => row.status === 'pending'));
+ assert.deepEqual(morningOutbox(input, snapshot, {now: NOW}), rows);
+ for (const row of rows) assert.equal(outboxInsert(row).params[4], 'pending');
+ assert.deepEqual(morningOutbox(input, snapshot, {now: NOW, channel: 'unknown'}), []);
+});
+
+test('bản tin: snapshot cũ dùng blockLeads và nhiều món -> đúng một món chốt', async () => {
+ const {input, snapshot} = await morningFixture();
+ delete snapshot.copy.hero;
+ snapshot.shelves[0].items.push(...Array.from({length: 200}, (_, i) => ({...snapshot.shelves[0].items[0], id: 'extra-' + i})));
+ const rows = morningOutbox(input, snapshot, {now: NOW});
+ assert.equal(rows.length, 2);
+ assert.equal(rows[0].content.markdown.split('\n').length, 3);
+ assert.equal(rows[0].content.page.deal.id, 'fixture-deal');
+ snapshot.shelves[0].items.forEach(item => item.status = 'HELD');
+ assert.deepEqual(morningOutbox(input, snapshot, {now: NOW}), []);
+});
+
+test('tự động: Actions gọi cloud job -> bản tin lưu daily_picks và outbox, có cờ tắt', async () => {
+ const cloud = await readFile(new URL('../scripts/cloud-feed-jobs.mjs', import.meta.url), 'utf8');
+ const workflow = await readFile(new URL('../.github/workflows/feed-jobs.yml', import.meta.url), 'utf8');
+ assert.match(workflow, /cron: '0 1-23\/2 \* \* \*'/);
+ assert.match(workflow, /node scripts\/cloud-feed-jobs.mjs --live/);
+ assert.match(cloud, /env.JAYT_MORNING_BULLETIN !== 'off'/);
+ assert.match(cloud, /morningOutbox\(input, publishedSnapshot, \{now, channel: env.JAYT_NOTIFICATION_CHANNEL\}\)/);
+ assert.match(cloud, /await query\(daily.sql, daily.params\)/);
+ assert.match(cloud, /await query\(plan.sql, plan.params\)/);
+ const {input, snapshot} = await morningFixture();
+ const result = await runDailyPicks(input, null, {now: NOW, snapshot});
+ assert.deepEqual(result.outbox, morningOutbox(input, snapshot, {now: NOW}));
+ assert.equal(result.pending, 2);
+ delete snapshot.copy;
+ assert.deepEqual((await runDailyPicks(input, null, {now: NOW, snapshot})).outbox, []);
 });
