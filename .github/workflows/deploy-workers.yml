@@ -14,6 +14,7 @@ on:
       - 'schema.health.sql'
       - 'migrations/0278_resolver_links.sql'
       - 'migrations/v2-292-traffic.sql'
+      - 'migrations/v2-352-copy-metrics.sql'
       - 'migrations/v2-278-resolver.sql'
       - 'migrations/v2-279-coupon-votes.sql'
       - 'migrations/v2-317-community.sql'
@@ -58,6 +59,7 @@ jobs:
           node --test tests/truth-and-affiliate-guard.test.mjs
           node --test tests/link-resolver.test.mjs tests/site-snapshot.test.mjs
           node --test tests/purchase-latency.test.mjs
+          node --test tests/copy-metrics.test.mjs tests/traffic.test.mjs
           node test/health.mjs
           node --test tests/coupon-votes.test.mjs tests/coupon-basket-optimizer.test.mjs
       - name: Workflow lint and offline deploy check
@@ -100,6 +102,8 @@ jobs:
         run: npx --yes wrangler@${WRANGLER_VERSION} d1 execute jayt-data --remote --config wrangler.toml --file migrations/0278_resolver_links.sql
       - name: Apply anonymous counters (idempotent, rollback by TRAFFIC_DISABLED=1 or traffic_control.enabled=0)
         run: npx --yes wrangler@${WRANGLER_VERSION} d1 execute jayt-data --remote --config wrangler.toml --file migrations/v2-292-traffic.sql
+      - name: Apply anonymous copy counters (rollback with COPY_METRICS_DISABLED=1)
+        run: npx --yes wrangler@${WRANGLER_VERSION} d1 execute jayt-data --remote --config wrangler.toml --file migrations/v2-352-copy-metrics.sql
       - name: Apply short-lived affiliate resolver bindings (rollback with STUDIO_RESOLVER_ENABLED=false)
         run: npx --yes wrangler@${WRANGLER_VERSION} d1 execute jayt-data --remote --config wrangler.toml --file migrations/v2-278-resolver.sql
       - name: Apply anonymous coupon votes (idempotent, rollback writes with COUPON_VOTES_DISABLED=1)
