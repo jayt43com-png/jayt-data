@@ -177,6 +177,37 @@ test('receipts: competing priority -> reject both rather than select arbitrary r
  assert.deepEqual(routeCandidates(attachAffiliateRoutes([entry], [fallback, duplicate])[0]).map(route => route.priority), [1]);
 });
 
+for (const priority of [1, 2]) test(`receipts: revoked issued priority ${priority} -> exact replacement keeps revocation evidence`, async () => {
+ const {entry} = await sample(), before = structuredClone(entry);
+ const stale = structuredClone(entry.affiliateRoutes[priority - 1]);
+ const revoked = {...structuredClone(stale), publication: 'HELD_CAMPAIGN_REVOKED'};
+ const replacement = {...structuredClone(stale), aff_link: stale.aff_link + (priority === 1 ? '&sub_id=TESTONLY-reissued' : 'REISSUED')};
+ const receipts = [stale, revoked, replacement], receiptBefore = structuredClone(receipts);
+ for (const issued of [receipts, [...receipts].reverse()]) {
+  const attached = attachAffiliateRoutes([entry], issued)[0];
+  assert.equal(routeCandidates(attached).find(route => route.priority === priority).aff_link, replacement.aff_link);
+  assert.ok(!routeCandidates(attached).some(route => route.aff_link === stale.aff_link));
+  assert.deepEqual(attached.affiliateRoutes.find(route => route.aff_link === stale.aff_link), revoked);
+ }
+ assert.deepEqual(entry, before);
+ assert.deepEqual(receipts, receiptBefore);
+});
+
+test('receipts: missing issued record -> no fabricated fallback', async () => {
+ const {entry} = await sample(); delete entry.affiliateRoutes;
+ const attached = attachAffiliateRoutes([entry], [null, undefined])[0];
+ assert.deepEqual(routeCandidates(attached).map(route => route.priority), [1]);
+ assert.equal(selectAffiliateRoutes([attached], options).links[0].aff_link, entry.aff_link);
+});
+
+test('receipts: twenty conflicting fallbacks -> primary retained without arbitrary receipt', async () => {
+ const {entry, fallback} = await sample(); delete entry.affiliateRoutes;
+ const receipts = Array.from({length: 20}, (_, i) => ({...structuredClone(fallback), aff_link: fallback.aff_link + i}));
+ const attached = attachAffiliateRoutes([entry], receipts)[0];
+ assert.deepEqual(routeCandidates(attached).map(route => route.priority), [1]);
+ assert.equal(selectAffiliateRoutes([attached], options).links[0].routeStatus, 'PRIMARY');
+});
+
 test('apply: fallback selected -> rewrite matching records, preserve source and be idempotent', async () => {
  const {input, entry, primary, fallback} = await sample(); primary.status = 'held';
  const row = {product_url: entry.destination_url, affiliate_url: primary.aff_link,
