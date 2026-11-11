@@ -1,0 +1,3 @@
+# FABLE_F G3 (11/11): generated audit output never produces a merge conflict (6 CONFLICTs in one morning, all state/out/brand-safety-audit.json).
+# Needs the one-time local driver:  git config merge.ours.driver true   (qa\setup-merge-driver in the OPC engine does it; CI clones do not merge these files).
+state/out/*.json merge=ours

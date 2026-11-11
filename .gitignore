@@ -9,3 +9,6 @@ state/cloud-fixtures/
 state/cloud-deploy/
 state/ops/
 dashboard/data.json
+
+# atomic-write leftovers of state/out generators (17 were committed by accident)
+state/out/*.tmp
