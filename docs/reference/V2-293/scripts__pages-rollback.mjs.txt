@@ -1,0 +1,212 @@
+﻿import {execFile} from 'node:child_process';
+import {promisify} from 'node:util';
+import {access, mkdir, readFile, writeFile} from 'node:fs/promises';
+import {pathToFileURL} from 'node:url';
+import {notify} from './notify-telegram.mjs';
+import {purchaseGate, smokeGate} from './pages-gates.mjs';
+
+const run = promisify(execFile);
+const requireValue = (ok, code) => { if (!ok) throw Error(code); };
+const sha = value => typeof value === 'string' && /^[a-f0-9]{40}$/i.test(value);
+const deploymentIdValid = value => typeof value === 'string' && /^[a-f0-9]{8}(?:-[a-f0-9]{4}){3}-[a-f0-9]{12}$/i.test(value);
+const commit = deployment => deployment?.deployment_trigger?.metadata?.commit_hash;
+const successful = deployment => deployment?.environment === 'production' && deployment?.latest_stage?.name === 'deploy' && deployment.latest_stage.status === 'success';
+const bound = (project, deployment, url) => (project.domains ?? []).includes(url.hostname) ||
+ (deployment.aliases ?? []).some(alias => new URL(alias).origin === url.origin);
+
+export function relevantEvent(event, project, site) {
+ try {
+  if (!/^[a-z0-9][a-z0-9-]{0,57}$/.test(project ?? '')) return false;
+  const target = new URL(event.deployment_status?.environment_url), configured = new URL(site);
+  return target.protocol === 'https:' && !target.username && !target.password && !target.port &&
+   (target.origin === configured.origin || target.hostname === `${project}.pages.dev` ||
+    new RegExp(`^[a-f0-9]{8}\\.${project}\\.pages\\.dev$`).test(target.hostname));
+ } catch { return false; }
+}
+
+export async function resolveDrill(project, productionProject, api) {
+ requireValue(project === productionProject + '-preview', 'PROJECT_MODE_MISMATCH');
+ const active = (await api(project)).canonical_deployment;
+ requireValue(successful(active) && deploymentIdValid(active.id) && sha(commit(active)), 'PREVIEW_DEPLOYMENT_MISSING');
+ return {deploymentId: active.id, expectedSha: commit(active)};
+}
+
+export async function resolveDeploymentEvent(event, project, api) {
+ requireValue(event.deployment_status?.state === 'success' && event.deployment?.production_environment === true, 'EVENT_NOT_PRODUCTION_SUCCESS');
+ const environmentUrl = new URL(event.deployment_status.environment_url);
+ const state = await api(project), active = state.canonical_deployment;
+ requireValue(successful(active) && sha(event.deployment.sha) && commit(active) === event.deployment.sha &&
+  (bound(state, active, environmentUrl) || new URL(active.url).origin === environmentUrl.origin), 'EVENT_DEPLOYMENT_MISMATCH');
+ return {deploymentId: active.id, expectedSha: event.deployment.sha};
+}
+
+// No token, response body, gate stdout or destination URL enters the journal.
+export function message(result) {
+ const prefix = result.mode === 'drill' ? 'JayT DIỄN TẬP' : 'JayT';
+ const labels = {PASS: 'cổng mua và smoke đạt', ROLLED_BACK: 'đã quay về bản trước', SUPERSEDED: 'đã có bản mới, giữ nguyên',
+  BLOCKED: 'chưa thể kiểm hoặc quay lui', ROLLBACK_FAILED: 'quay lui lỗi, cần xử lý ngay'};
+ return `${prefix}: ${labels[result.status] ?? 'kiểm tra lỗi'} · ${result.beforeSha ?? '?'} → ${result.afterSha ?? '?'} · ${result.reason ?? 'OK'}`;
+}
+
+export function cloudflare(env, fetchImpl = fetch) {
+ requireValue(/^[a-f0-9]{32}$/i.test(env.CLOUDFLARE_ACCOUNT_ID ?? '') && env.CLOUDFLARE_API_TOKEN, 'CLOUDFLARE_CONFIG_MISSING');
+ const root = `https://api.cloudflare.com/client/v4/accounts/${env.CLOUDFLARE_ACCOUNT_ID}/pages/projects/`;
+ return async (project, path = '', method = 'GET') => {
+  requireValue(/^[a-z0-9][a-z0-9-]{0,57}$/.test(project), 'PROJECT_INVALID');
+  const response = await fetchImpl(root + project + path, {method, redirect: 'error',
+   headers: {Authorization: 'Bearer ' + env.CLOUDFLARE_API_TOKEN}, signal: AbortSignal.timeout(6000)});
+  requireValue(response.ok, 'PAGES_API_FAILED');
+  const body = await response.json();
+  requireValue(body.success === true, 'PAGES_API_FAILED');
+  return body.result;
+ };
+}
+
+export async function nodeGate(file, url, execute = run) {
+ // Paths are trusted workflow configuration, never shell commands or event payloads.
+ requireValue(typeof file === 'string' && /^(?:qa|scripts)\/[A-Za-z0-9_./-]+\.(?:cjs|mjs|js)$/.test(file) && !file.includes('..'), 'GATE_PATH_INVALID');
+ await access(file);
+ return async () => {
+  try {
+   await execute(process.execPath, [file, '--url', url], {timeout: 35000, killSignal: 'SIGKILL', maxBuffer: 65536,
+    env: Object.fromEntries(Object.entries({...process.env, BASE_URL: url}).filter(([key]) => !/TOKEN|SECRET|PASSWORD|CLOUDFLARE|TELEGRAM/i.test(key)))});
+   return true;
+  } catch { return false; }
+ };
+}
+
+export async function protectPages({project, productionProject, mode = 'production', deploymentId, expectedSha, url, forceFailure = false},
+ {api, purchase, smoke, send = notify, persist = async () => {}, now = Date.now, sleep = ms => new Promise(resolve => setTimeout(resolve, ms))} = {}) {
+ const start = now();
+ const result = {schema: 'jayt-pages-rollback-v1', mode, project, status: 'BLOCKED', reason: null,
+  at: new Date(start).toISOString(), deploymentId, beforeSha: null, afterSha: null, targetId: null,
+  checks: {purchase: null, smoke: null}, recoveryChecks: null, elapsedMs: null, telegram: 'NOT_SENT'};
+ try {
+  requireValue(['production', 'drill'].includes(mode), 'MODE_INVALID');
+  requireValue(productionProject && /^[a-z0-9][a-z0-9-]{0,57}$/.test(productionProject), 'PRODUCTION_PROJECT_MISSING');
+  requireValue(mode === 'production' ? project === productionProject : project === productionProject + '-preview', 'PROJECT_MODE_MISMATCH');
+  requireValue(!forceFailure || mode === 'drill', 'FORCED_FAILURE_PRODUCTION_FORBIDDEN');
+  requireValue(deploymentIdValid(deploymentId) && sha(expectedSha), 'DEPLOYMENT_ID_OR_SHA_MISSING');
+  const targetUrl = new URL(url);
+  requireValue(targetUrl.protocol === 'https:' && !targetUrl.username && !targetUrl.password && !targetUrl.port &&
+   targetUrl.pathname === '/' && !targetUrl.search && !targetUrl.hash, 'SITE_URL_INVALID');
+  requireValue(typeof purchase === 'function' && typeof smoke === 'function', 'GATES_MISSING');
+  const projectState = await api(project), current = projectState.canonical_deployment;
+  requireValue(current?.id === deploymentId && commit(current) === expectedSha && successful(current), 'ACTIVE_DEPLOYMENT_MISMATCH');
+  // Immutable deployment URLs never switch after rollback. Check the stable alias.
+  requireValue(bound(projectState, current, targetUrl) && new URL(current.url).origin !== targetUrl.origin, 'SITE_NOT_BOUND_TO_DEPLOYMENT');
+  result.beforeSha = result.afterSha = commit(current);
+  const cutoff = Date.parse(current.created_on);
+  requireValue(Number.isFinite(cutoff), 'DEPLOYMENT_TIME_MISSING');
+  // Pages API is newest first. Never choose a preview, failed build, or a newer release.
+  let previous;
+  for (let page = 1; page <= 3 && !previous; page++) {
+   const deployments = await api(project, `/deployments?env=production&per_page=25&page=${page}`);
+   requireValue(Array.isArray(deployments), 'DEPLOYMENT_LIST_INVALID');
+   previous = deployments.filter(item => successful(item) && deploymentIdValid(item.id) && item.id !== deploymentId && sha(commit(item)) &&
+    Date.parse(item.created_on) < cutoff).sort((a, b) => Date.parse(b.created_on) - Date.parse(a.created_on))[0];
+   if (deployments.length < 25) break;
+  }
+  // Detect a missing rollback target before running gates, but still test the release.
+  const checks = await Promise.allSettled([purchase(url), smoke(url)]);
+  result.checks.purchase = checks[0].status === 'fulfilled' && checks[0].value === true;
+  result.checks.smoke = checks[1].status === 'fulfilled' && checks[1].value === true;
+  if (forceFailure) result.checks.purchase = false;
+  if (result.checks.purchase && result.checks.smoke) result.status = 'PASS';
+  else {
+   result.reason = forceFailure ? 'DRILL_FORCED_FAILURE' : 'POST_DEPLOY_GATE_FAILED';
+   requireValue(previous, 'PREVIOUS_SUCCESSFUL_DEPLOYMENT_MISSING');
+   result.targetId = previous.id;
+   // Journal intent before mutation. Retried events cannot roll back an already restored release.
+   await persist({...result, status: 'ROLLBACK_PENDING', elapsedMs: now() - start});
+   const active = (await api(project)).canonical_deployment;
+   if (active?.id !== deploymentId || commit(active) !== expectedSha) {
+    result.status = 'SUPERSEDED'; result.afterSha = commit(active) ?? null;
+   }
+   else {
+    result.status = 'ROLLBACK_FAILED';
+    result.afterSha = null;
+    // A timeout can arrive after Pages has applied the rollback. Never retry
+    // the mutation blindly, and never claim failure without checking Pages.
+    try { await api(project, `/deployments/${previous.id}/rollback`, 'POST'); }
+    catch { result.reason = 'ROLLBACK_REQUEST_UNCONFIRMED'; }
+    // Confirm the canonical deployment through the API; a 200 on POST alone is not proof.
+    for (let attempt = 0; attempt < 6; attempt++) {
+     let restored;
+     try { restored = (await api(project)).canonical_deployment; }
+     catch { if (attempt < 5) await sleep(2000); continue; }
+     if (restored?.id === previous.id && commit(restored) === commit(previous)) {
+      result.afterSha = commit(restored);
+      const recovery = await Promise.allSettled([purchase(url), smoke(url)]);
+      result.recoveryChecks = {purchase: recovery[0].status === 'fulfilled' && recovery[0].value === true,
+       smoke: recovery[1].status === 'fulfilled' && recovery[1].value === true};
+      if (result.recoveryChecks.purchase && result.recoveryChecks.smoke) {
+       result.status = 'ROLLED_BACK';
+       result.reason = forceFailure ? 'DRILL_FORCED_FAILURE' : 'POST_DEPLOY_GATE_FAILED';
+      }
+      else result.reason = 'RESTORED_GATES_FAILED';
+      break;
+     }
+     if (restored?.id && restored.id !== deploymentId) { result.status = 'SUPERSEDED'; result.afterSha = commit(restored) ?? null; break; }
+     if (attempt < 5) await sleep(2000);
+    }
+    if (result.status === 'ROLLBACK_FAILED' && !result.afterSha) result.reason = 'ROLLBACK_NOT_CONFIRMED';
+   }
+  }
+ } catch (error) {
+  result.reason = /^[A-Z_]+$/.test(error?.message ?? '') ? error.message : 'POST_DEPLOY_INTERNAL_ERROR';
+ }
+ result.elapsedMs = now() - start;
+ await persist(result);
+ // One line per incident/check; no notification before recovery has been attempted.
+ try { result.telegram = (await send(message(result))).status; } catch { result.telegram = 'FAILED'; }
+ result.elapsedMs = now() - start;
+ await persist(result);
+ return result;
+}
+
+// Repository scripts can add checks, but cannot replace either mandatory gate.
+export async function configuredGates(env, url, {purchase = purchaseGate, smoke = smokeGate, configure = nodeGate} = {}) {
+ const gate = async (file, required) => {
+  const extra = file ? await configure(file, url).catch(() => async () => false) : null;
+  return async target => (await required(target)) === true && (!extra || (await extra(target)) === true);
+ };
+ return {purchase: await gate(env.PAGES_PURCHASE_GATE, purchase), smoke: await gate(env.PAGES_SMOKE_GATE, smoke)};
+}
+
+export async function main(env = process.env) {
+ const dir = 'state/cloud-deploy/pages';
+ const persist = async value => { await mkdir(dir, {recursive: true}); await writeFile(dir + '/pages-rollback.json', JSON.stringify(value, null, 1) + '\n'); };
+ let options = {project: env.PAGES_PROJECT, productionProject: env.PAGES_PRODUCTION_PROJECT,
+  mode: env.PAGES_MODE, deploymentId: env.PAGES_DEPLOYMENT_ID, expectedSha: env.PAGES_SHA,
+  url: env.PAGES_URL, forceFailure: env.PAGES_FORCE_FAILURE === 'true'};
+ try {
+  if (env.GITHUB_EVENT_NAME === 'deployment_status') {
+   const event = JSON.parse(await readFile(env.GITHUB_EVENT_PATH, 'utf8'));
+   // Publishing jayt-ops can emit its own production deployment event. It must
+   // neither notify nor trigger another dashboard publication.
+   if (!relevantEvent(event, options.project, options.url)) {
+    await persist({schema: 'jayt-pages-rollback-v1', mode: options.mode, status: 'SKIPPED', reason: 'UNRELATED_DEPLOYMENT'});
+    return 0;
+   }
+   options = {...options, ...await resolveDeploymentEvent(event, options.project, cloudflare(env))};
+  }
+  if (env.GITHUB_EVENT_NAME === 'workflow_dispatch' && options.mode === 'drill' && !options.deploymentId && !options.expectedSha)
+   options = {...options, ...await resolveDrill(options.project, options.productionProject, cloudflare(env))};
+  const {purchase, smoke} = await configuredGates(env, options.url);
+  const result = await protectPages(options, {api: cloudflare(env), purchase, smoke, persist});
+  console.log(message(result));
+  return result.telegram === 'SENT' && (['PASS', 'SUPERSEDED'].includes(result.status) ||
+   (result.mode === 'drill' && result.status === 'ROLLED_BACK' && result.elapsedMs < 180000)) ? 0 : 1;
+ } catch {
+  const result = {schema: 'jayt-pages-rollback-v1', at: new Date().toISOString(), mode: options.mode,
+   status: 'BLOCKED', reason: 'GATE_OR_DEPLOYMENT_CONFIG_MISSING', beforeSha: null, afterSha: null};
+  await persist(result);
+  result.telegram = (await notify(message(result))).status;
+  await persist(result);
+  console.log(message(result));
+  return 1;
+ }
+}
+
+if (process.argv[1] && import.meta.url === pathToFileURL(process.argv[1]).href) process.exitCode = await main();
