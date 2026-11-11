@@ -280,6 +280,7 @@
     "price_min_30d": {"type": "integer", "minimum": 1},
     "sparkline": {"$ref": "#/$defs/productDetail/properties/price_series"},
     "expiresInHours": {"type": "integer", "minimum": 1, "maximum": 24},
+    "saving_vnd": {"type": "integer", "minimum": 1},
     "price_by_platform": {"type": "array", "minItems": 2, "maxItems": 5, "items": {
      "type": "object", "additionalProperties": false, "required": ["platform", "price_vnd", "source"],
      "properties": {"platform": {"enum": ["shopee", "tiktokshop", "lazada", "tiki", "cellphones"]},
