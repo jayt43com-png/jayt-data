@@ -1,4 +1,4 @@
-import {createReadStream} from 'node:fs';
+import {createReadStream, appendFileSync} from 'node:fs';
 import {readFile} from 'node:fs/promises';
 import {pathToFileURL} from 'node:url';
 import {guardFeed} from '../lib/truth-and-affiliate-guard.mjs';
@@ -172,6 +172,18 @@ export function d1Diagnostics(error) {
  return error instanceof D1RequestError ? error.diagnostics : {};
 }
 
+// 11/11: the free D1 allowance counts rows READ. With JAYT_D1_ROWS_LOG=<file> every statement appends one JSON line (time, first 90 characters of the
+// SQL with literals left out, bind count, rows_read, rows_written) so the next run shows exactly where reads go. Never logs binds, tokens or row data.
+function logRowsRead(env, sql, result) {
+ const file = env?.JAYT_D1_ROWS_LOG ?? process.env.JAYT_D1_ROWS_LOG;
+ if (!file) return;
+ try {
+  const meta = result?.meta ?? {};
+  appendFileSync(file, JSON.stringify({t: new Date().toISOString(), sql: String(sql).replace(/\s+/g, ' ').slice(0, 90),
+   rows_read: meta.rows_read ?? null, rows_written: meta.rows_written ?? null, ms: meta.duration ?? null}) + '\n');
+ } catch { /* Measuring must never break a feed. */ }
+}
+
 // Fixed endpoint, no redirects; retry transient failures at most twice.
 export function d1Client(env, fetchImpl = (...args) => globalThis.fetch(...args), {sleep = ms => new Promise(resolve => setTimeout(resolve, ms)), timeoutMs = 30000} = {}) {
  need(/^[a-f0-9]{32}$/i.test(env.CLOUDFLARE_ACCOUNT_ID || '') && /^[a-f0-9-]{36}$/i.test(env.CLOUDFLARE_DATABASE_ID || '') && env.CLOUDFLARE_API_TOKEN_V3, 'D1_CONFIG_REQUIRED');
@@ -188,7 +200,7 @@ export function d1Client(env, fetchImpl = (...args) => globalThis.fetch(...args)
     body = await response.json();
     if (status === 200) {
      failure = 'API';
-     if (body?.success === true && Array.isArray(body.result) && body.result.length === 1 && body.result[0]?.success === true && Array.isArray(body.result[0].results)) return body.result[0];
+     if (body?.success === true && Array.isArray(body.result) && body.result.length === 1 && body.result[0]?.success === true && Array.isArray(body.result[0].results)) { logRowsRead(env, sql, body.result[0]); return body.result[0]; }
     }
    } catch (error) {
     if (signal.aborted || error?.name === 'TimeoutError' || error?.name === 'AbortError') failure = 'TIMEOUT';
@@ -260,7 +272,9 @@ export async function runFeedJob(options, {fetchImpl = (...args) => globalThis.f
    const byId = new Map(stored.results.map(r => [r.product_id + ':' + r.spid, r]));
    for (const item of group) {
     const old = byId.get(item.product_id + ':' + item.spid);
-    if (!old || old.status !== 'PUBLISHED' || old.price_vnd !== item.price_vnd || old.listing_price_vnd !== item.listing_price_vnd || old.seller !== item.seller || old.observed_at !== feed.observed_at) changed.push(item);
+    if (!old || old.status !== 'PUBLISHED' || old.price_vnd !== item.price_vnd || old.listing_price_vnd !== item.listing_price_vnd || old.seller !== item.seller ||
+     // 11/11: rewriting all 5000 rows on every new download of an unchanged feed cost ~100k D1 reads a run. An unchanged row is refreshed at most every 12 hours (expires_at is 36 h).
+     !(Date.parse(old.observed_at) > Date.parse(feed.observed_at) - 12 * 3600000)) changed.push(item);
    }
   }
   if (!changed.length) return {status: 'PUBLISHED', total_rows: feed.total_rows, records: feed.items.length, held: feed.held.length, guard, changed_records: 0, writes: 0, observed_at: feed.observed_at};
