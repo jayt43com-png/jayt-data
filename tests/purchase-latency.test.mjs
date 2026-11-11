@@ -17,7 +17,7 @@ function fixture(channel, {partner = 0.1, tracking = true, interstitial = false,
   calls.push(url);
   const next = url.includes('/go/') ? affiliate : url === affiliate ? click : url === click && !interstitial ? final : null;
   return {status: next ? 302 : 200, headers: new Headers(next ? {location: next} : {'content-type': 'text/html'}),
-   page_check: 'URL_REACHED', timing: {time_total: url === click ? partner : url === final ? merchant : 0.05}};
+   body: '<title>Fixture product</title>', page_check: 'URL_REACHED', timing: {time_total: url === click ? partner : url === final ? merchant : 0.05}};
  };
  return {get, calls, final};
 }
@@ -145,4 +145,20 @@ test('live entrypoint still takes forty measurements and holds failed affiliate 
    assert.equal(process.exitCode, verified ? 0 : 2);
   }
  } finally { process.exitCode = previous; }
+});
+
+
+test('snapshot HTTP diagnostic: Tiki short hop -> separate timing and tracked arrival', async () => {
+ const f = fixture('tiki'), short = 'https://ti.ki/fixture', click = 'https://click.accesstrade.vn/fixture';
+ const result = await measurePurchase('https://jayt43.com', '/go/snapshot-fixture', 'tiki', {get: async url => {
+  if (url === short) return {status: 302, headers: new Headers({location: f.final}), timing: {time_total: 0.2}};
+  const response = await f.get(url);
+  if (url === click) response.headers.set('location', short);
+  return response;
+ }});
+ assert.equal(result.status, 'PASS');
+ assert.equal(result.affiliateVerified, true);
+ assert.equal(result.tikiPartnerSeconds, 0.2);
+ assert.equal(result.steps.length, 5);
+ assert.equal(result.finalUrl, f.final);
 });
