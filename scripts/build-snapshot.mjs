@@ -32,6 +32,7 @@ import {optimizeCoupons, publicBasketTable, couponScopeKey} from '../lib/coupon-
 import {writeOptimizedCoupons} from './coupon-basket-optimizer.mjs';
 import {calculateBasketOffers} from '../lib/basket-filler-and-groupbuy.mjs';
 import {generateAssistant} from '../lib/assistant-and-combo-generator.mjs';
+import {danangContext, contextPriority} from '../lib/danang-context-trigger.mjs';
 import {resolverCouponAction} from '../lib/link-resolver.mjs';
 import {runPartnerOffersJob} from './partner-offers-job.mjs';
 import {filterPartnerOffers, partnerOfferIdentity} from '../lib/partner-offer-filter.mjs';
@@ -149,6 +150,7 @@ export function buildSnapshot(input = {}, {now = Date.now(), allowFixtures = fal
  if (fixtureOnly && !allowFixtures) throw Error('SNAPSHOT_FIXTURE_FORBIDDEN');
  const harvested = input.imageHarvest && gateHarvestImages(input.imageRegistry, input.imageHarvest, {now}).status === 'PASS'
   ? input.imageRegistry.images.filter(image => image.owner === AUTO_OWNER) : [];
+ const danangLiveContext = danangContext({now, weather: input.danangWeather, allowFixtures});
  const links = snapshotRegistry(input.links ?? []), shelves = Object.entries(SHELVES).map(([id, title]) => ({id, title, status: 'EMPTY',
   emptyReason: id === 'my-cabinet' ? 'Chưa lưu mục nào; chỉ lưu mã mục từ snapshot trên thiết bị của bạn' : 'Chưa có dữ liệu nguồn còn hạn đã qua kiểm tra', items: []}));
  const shelf = id => shelves.find(s => s.id === id);
@@ -198,6 +200,8 @@ export function buildSnapshot(input = {}, {now = Date.now(), allowFixtures = fal
    statusReason: goPath ? 'AFFILIATE_CAPTURE_VERIFIED' : 'Chưa có link affiliate được xác minh', goPath,
    priceVnd: Number.isSafeInteger(price) && price > 0 ? price : null, terms: text(row.terms ?? row.description), code: text(row.code ?? row.coupon_code),
    ...(productShelf ? snapshotRatingFields(row, goPath, {now}) : {}),
+   ...snapshotRatingFields(row, goPath, {now}),
+   ...contextPriority({...row, priceVnd: price}, danangLiveContext, input),
    ...(row.decision ? {decision: row.decision} : {}),
    ...(row.priceIntegrityBadge ? {priceIntegrityBadge: row.priceIntegrityBadge} : {}),
    ...(text(row.venueId ?? row.venue_id) ? {venueId: text(row.venueId ?? row.venue_id)} : {}),
@@ -210,7 +214,7 @@ export function buildSnapshot(input = {}, {now = Date.now(), allowFixtures = fal
  const under50Candidates = selectUnder50k([...under50Input.records, ...rows(input.books), ...rows(input.feeds), ...(input.feeds?.partnerRecords ?? [])],
   {...under50Input, now, allowFixtures});
  if (catalog) {
-  const selected = selectDeals(catalog, {now, allowFixtures, traffic: input.traffic, brandPriceReferences: input.brandPriceReferences ?? []});
+  const selected = selectDeals(catalog, {now, allowFixtures, weather: input.danangWeather, savedItemIds: input.savedItemIds, traffic: input.traffic, brandPriceReferences: input.brandPriceReferences ?? []});
   const normalized = selectorInput(catalog), original = normalized.records;
   // Keep rejected latest observations too: fallback must not revive them.
   for (const row of [...original].sort((a, b) => time(a.observed_at ?? a.observedAt) - time(b.observed_at ?? b.observedAt))) {
@@ -219,7 +223,7 @@ export function buildSnapshot(input = {}, {now = Date.now(), allowFixtures = fal
   for (const deal of selected.ranking) {
    const raw = original.find(row => String(row.id) === String(deal.id) && platformKey(row) === deal.platform &&
     time(row.observed_at ?? row.observedAt) === time(deal.observedAt));
-   if (raw) add('deals', {...raw, platform: deal.platform, priceIntegrityBadge: deal.priceIntegrityBadge, decision: decide(raw, {now, priceObservations: normalized.priceObservations, coupons: normalized.coupons, saleCalendar: input.saleCalendar})}, {trusted: true, reason: deal.reason, price: deal.salePrice,
+   if (raw) add('deals', {...raw, finalPrice: deal.finalPrice, platform: deal.platform, priceIntegrityBadge: deal.priceIntegrityBadge, decision: decide(raw, {now, priceObservations: normalized.priceObservations, coupons: normalized.coupons, saleCalendar: input.saleCalendar})}, {trusted: true, reason: deal.reason, price: deal.salePrice,
     checkedAt: deal.observedAt, expiresAt: deal.expiresAt ?? new Date(time(deal.observedAt) + 72 * HOUR).toISOString()});
   }
  } else shelf('deals').emptyReason = 'Thiếu catalog chuẩn hóa; chưa đo được deal đủ điều kiện';
@@ -257,13 +261,16 @@ export function buildSnapshot(input = {}, {now = Date.now(), allowFixtures = fal
   const live = refreshDanangFeed(input.danang, {now});
   for (const place of live.places) {
    const hours = place.facts.find(row => row.type === 'venue_hours');
+   const attributes = place.facts.filter(row => row.value === true && time(row.expires_at) >= time(danangLiveContext.expiresAt));
+   const contextFields = place.isOpenNow ? {kind: place.kind,
+    indoor: attributes.some(row => row.field === 'indoor'), airConditioned: attributes.some(row => row.field === 'air_conditioning')} : {};
    if (hours) add(place.kind === 'cafe' ? 'danang-coffee' : 'danang-places',
-    {...hours, venueId: place.id, id: `${place.id}:hours`, name: input.danang.places.find(row => row.id === place.id)?.name ?? place.id,
+    {...hours, ...contextFields, venueId: place.id, id: `${place.id}:hours`, name: input.danang.places.find(row => row.id === place.id)?.name ?? place.id,
      openingHours: {schedule: hours.value, checkedAt: hours.observed_at, expiresAt: hours.expires_at},
      isOpenNow: place.isOpenNow, closesAtLabel: place.closesAtLabel},
     {trusted: true, reason: 'Giờ mở cửa đã kiểm nguồn'});
    for (const fact of place.facts.filter(row => row.type === 'venue_price')) add(place.kind === 'cafe' ? 'danang-coffee' : 'danang-places',
-    {...fact, venueId: place.id, id: `${place.id}:${fact.field}`, name: input.danang.places.find(row => row.id === place.id)?.name ?? place.id,
+    {...fact, ...contextFields, venueId: place.id, id: `${place.id}:${fact.field}`, name: input.danang.places.find(row => row.id === place.id)?.name ?? place.id,
      ...(hours ? {openingHours: {schedule: hours.value, checkedAt: hours.observed_at, expiresAt: hours.expires_at},
       isOpenNow: place.isOpenNow, closesAtLabel: place.closesAtLabel} : {})},
     {trusted: true, price: fact.value, reason: `Giá đã kiểm: ${fact.value} đồng`});
@@ -357,7 +364,7 @@ export function buildSnapshot(input = {}, {now = Date.now(), allowFixtures = fal
  attachCategoryPriceBands(shelves, categoryBands, {productSources, now});
  for (const s of shelves) if (s.items.length) { s.status = 'READY'; s.emptyReason = null; }
  if (under50Diagnostics) under50Diagnostics.candidateIds = under50Ids(under50Candidates, shelves, 0);
- const snapshot = {schema: 'site-snapshot-v1', generatedAt: new Date(now).toISOString(), fixtureOnly, resolverEnabled: true, shelves,
+ const snapshot = {schema: 'site-snapshot-v1', generatedAt: new Date(now).toISOString(), fixtureOnly, resolverEnabled: true, shelves, danangLiveContext,
   under50k: under50Ids(under50Candidates, shelves),
   expiring: expiringIds(shelves, {now}),
   rolling14DayJourney: input.saleCalendar?.studio.rolling14DayJourney ?? rollingJourney([], {now}),
@@ -365,6 +372,10 @@ export function buildSnapshot(input = {}, {now = Date.now(), allowFixtures = fal
  if (input.platformLeadWeek) snapshot.platform_lead_by_category = currentPlatformLeads(input.platformLeadWeek.entries, {now});
  const community = communityForSnapshot(snapshot, input.communityCounts, communityMinimum, {now});
  if (community) snapshot.community = community;
+ for (const id of ['danang-places', 'danang-coffee', 'danang-cinemas']) {
+  shelf(id).items.sort((a, b) => b.contextScore - a.contextScore);
+  shelf(id).items.forEach((item, index) => { item.rank = index + 1; });
+ }
  snapshot.assistantCombos = generateAssistant({...input, links, coupons: rows(feeds.coupons),
   products: input.catalog ? selectorInput(input.catalog).records.filter(row => shelf('deals').items.some(item => item.id === platformKey(row) + ':' + row.id)) : []}, {now, fixtureOnly});
  const recheckIds = new Set(optimized.recheckQueue.map(c => JSON.stringify([c.platform, c.id, c.code])));
@@ -412,13 +423,14 @@ export async function snapshotInputs({root = '.', feeds, now = Date.now(), toler
  paths.danangCoffeeCandidates = 'docs-argon/danang_40_quan_ca_phe.json';
  paths.danangEventCandidates = 'docs-argon/danang_su_kien_tuan.json';
  paths.assistantLocations = 'state/inbox/assistant-locations.json';
+ paths.danangWeather = 'state/cloud/danang-weather.json';
  paths.imageHarvest = 'state/inbox/image-auto-harvester.json';
  paths.imageRegistry = 'IMAGE_REGISTRY.json';
  paths.deeplinks = 'state/inbox/deeplink-backfill.json';
  paths.couponSnapshot = 'state/inbox/coupons-accesstrade.json';
  const pairs = await Promise.all(Object.entries(paths).map(async ([key, file]) => {
   try { return [key, await optional(resolve(root, file))]; }
-  catch (error) { if (!tolerateSourceErrors) throw error; return [key, undefined]; }
+  catch (error) { if (!tolerateSourceErrors && key !== 'danangWeather') throw error; return [key, undefined]; }
  }));
  const input = Object.fromEntries(pairs);
  let partners;
