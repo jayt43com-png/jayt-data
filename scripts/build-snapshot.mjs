@@ -46,6 +46,7 @@ import {selectUnder50k, under50Ids, writeUnder50Report} from '../lib/under50k.mj
 import {cinemaFields, orderCinemaFilms} from '../lib/cinema-films.mjs';
 import {deriveMedia} from '../lib/media-derive.mjs';
 import {buildWeekTimeline} from '../lib/week-timeline.mjs';
+import {shortenTitle, titleShortenerGate} from '../lib/title-shortener.mjs';
 import {listPriceEvidence, observedPrice, priceObservationsFor} from '../lib/list-price-evidence.mjs';
 import {canonicalIdentity} from '../lib/canonical-matcher.mjs';
 import {renderCopy} from '../lib/copy-bank.mjs';
@@ -193,10 +194,13 @@ export function buildSnapshot(input = {}, {now = Date.now(), allowFixtures = fal
   const registryValid = photo?.imageUrl === image || filmFields.poster === image || validateRegistryEntry(registered, {now}).valid;
   const target = shelf(id), itemId = String(row.platform ?? row.merchant ?? row.partner ?? id) + ':' + row.id;
   if (target.items.some(item => item.id === itemId)) return;
-  if (photo) mediaImages.set(itemId, photo);
+  if (!rejected && registryValid) mediaImages.set(itemId, photo ?? registered);
   copySources.set(id + ':' + itemId, row);
   target.items.push({id: itemId, rank: target.items.length + 1, title, platform: text(row.platform ?? row.merchant ?? row.partner) ?? 'local',
-   image: registryValid && safeImage(image) ? image : null, source: {label: sourceLabel, checkedAt: new Date(observed).toISOString(), goPath},
+   image: registryValid && safeImage(image) ? image : null,
+   ...(row.visual && typeof row.visual === 'object' && !Array.isArray(row.visual) && Object.keys(row.visual).length
+    ? {visual: structuredClone(row.visual)} : {}),
+   source: {label: sourceLabel, checkedAt: new Date(observed).toISOString(), goPath},
    expiresAt: new Date(expiry).toISOString(), refresh_by: new Date(refreshBy).toISOString(),
    ...(Number.isFinite(realExpiry) ? {expires_at: new Date(realExpiry).toISOString()} : {}),
    reason: why, status: goPath ? 'AVAILABLE' : 'NEEDS_AFFILIATE',
@@ -356,6 +360,9 @@ export function buildSnapshot(input = {}, {now = Date.now(), allowFixtures = fal
  // Derive every published item, including shield restorations and quick picks.
  // Only registry images that passed the existing rights/quality gate reach media.
  for (const s of shelves) for (const item of s.items) {
+  const short = shortenTitle(item.title);
+  if (short !== undefined) item.title_short = short;
+  else delete item.title_short;
   const kind = ['danang-places', 'danang-coffee'].includes(s.id) ? 'venue' :
    ['books', 'danang-cinemas', 'danang-events'].includes(s.id) ? 'poster' : 'product';
   item.media = deriveMedia({...item, kind, image: mediaImages.get(item.id)});
@@ -411,6 +418,7 @@ export function buildSnapshot(input = {}, {now = Date.now(), allowFixtures = fal
  prepareSwipeItems(snapshot, {sources: productSources, coupons: rows(feeds.coupons), now});
  snapshot.swipeDecks = packageSwipeDecks(snapshot, {links, now});
  const gate = validateSnapshot(snapshot, schema, {now, links, allowFixtures, communityMinimum});
+ if (!titleShortenerGate(snapshot)) throw Error('SNAPSHOT_TITLE_SHORT_GATE_FAILED');
  if (gate.status !== 'PASS') throw Error('SNAPSHOT_GATE_FAILED:' + gate.errors.join(','));
  return snapshot;
 }
