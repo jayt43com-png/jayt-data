@@ -5,6 +5,8 @@ import {secretFindings} from './deploy-check.mjs';
 import {currentTraffic, trafficDay} from '../lib/traffic.mjs';
 import {createHash} from 'node:crypto';
 import {trafficPlatform} from '../lib/traffic.mjs';
+import {schemaErrors} from '../lib/site-snapshot.mjs';
+import snapshotSchema from '../config/site-snapshot-v1.schema.json' with {type: 'json'};
 
 // V2-273: build the static OPC dashboard from run artifacts. Everything that
 // reaches data.json is copied through an allowlist; unknown fields never leak.
@@ -39,6 +41,11 @@ export function buildDashboardData({status, snapshot, ranking, report, traffic, 
  const measured = currentTraffic(traffic, now);
  const jobs = Object.entries(status?.jobs ?? {}).map(([job, value]) => ({job: text(job, 40), status: text(value?.status, 30),
   failures: num(value?.consecutiveFailures)}));
+ for (const channel of Array.isArray(snapshot?.affiliateChannels) ? snapshot.affiliateChannels : []) {
+  if (schemaErrors(channel, snapshotSchema.properties.affiliateChannels.items, snapshotSchema).length || !PLATFORMS.includes(channel.channel)) continue;
+  jobs.push({job: 'Link ' + channel.channel + (channel.fallback ? ': dự phòng' : ': cổng chính'),
+   status: channel.held ? 'HELD' : 'READY', failures: channel.held});
+ }
  if (status?.shield?.flag === 'SHIELD_FALLBACK_ACTIVE') jobs.push({job: 'peak-sale-shield', status: 'SHIELD_FALLBACK_ACTIVE', failures: 0});
  const shelves = (snapshot?.shelves ?? []).map(shelf => ({id: text(shelf.id, 40), title: text(shelf.title, 60), status: text(shelf.status, 10),
   count: Array.isArray(shelf.items) ? shelf.items.length : 0}));
