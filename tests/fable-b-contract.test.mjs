@@ -77,6 +77,8 @@ test('V2-311 evidence_level: nhiều món lỗi -> không món nào lên kệ v�
 });
 for(const f of fixtures) for(const key of f.fields) {
  if(f.taskId==='V2-311' && key==='evidence_level') continue;
+ // V2-312 is implemented: contract lives in tests/deal-coupon-matcher.test.mjs and the V2-312 cases of tests/site-snapshot.test.mjs (real coupon feed shape).
+ if(f.taskId==='V2-312') continue;
  const props=f.target==='snapshot'?schema.properties:f.target==='detail'?schema.$defs.productDetail.properties:schema.$defs.item.properties;
  const skip=Object.hasOwn(props,key)?false:`${f.taskId}: ${key} chưa được triển khai trong schema snapshot`;
  test(`${f.taskId} ${key}: đủ dữ liệu -> đúng giá trị snapshot`,{skip},()=>full(f,build(f),key));

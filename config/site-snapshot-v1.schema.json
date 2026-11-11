@@ -130,6 +130,17 @@
     "terms": {"$ref": "#/$defs/text"}, "source": {"$ref": "#/$defs/source"}, "expiresAt": {"type": "string", "format": "date-time"}
    }
   },
+  "bestCoupon": {
+   "type": "object", "additionalProperties": false,
+   "required": ["voucher_id", "code", "discount_vnd", "expires_at", "source"],
+   "properties": {
+    "voucher_id": {"$ref": "#/$defs/text"},
+    "code": {"$ref": "#/$defs/text"},
+    "discount_vnd": {"type": "integer", "minimum": 1},
+    "expires_at": {"type": "string", "format": "date-time"},
+    "source": {"$ref": "#/$defs/source"}
+   }
+  },
   "basketCoupon": {"type":"object","additionalProperties":false,"required":["couponId","discount_vnd","backupCoupons","paymentPromo","reason"],"properties":{"couponId":{"$ref":"#/$defs/nullableText"},"discount_vnd":{"type":"number","minimum":0},"backupCoupons":{"type":"array","items":{"type":"object","additionalProperties":false,"required":["couponId","discount_vnd"],"properties":{"couponId":{"$ref":"#/$defs/text"},"discount_vnd":{"type":"number","minimum":1}}}},"paymentPromo":{"anyOf":[{"type":"null"},{"type":"object","additionalProperties":false,"required":["couponId","discount_vnd","method"],"properties":{"couponId":{"$ref":"#/$defs/text"},"discount_vnd":{"type":"number","minimum":1},"method":{"type":"string","enum":["VNPAY","MoMo","ZaloPay","MOMO","ZALOPAY"]}}}]},"reason":{"$ref":"#/$defs/text"}}},
   "copyFields": {
    "type": "object", "additionalProperties": false, "required": ["items", "shelves"],
@@ -265,6 +276,9 @@
       "price_vnd": {"type": "integer", "minimum": 1}, "source": {"$ref": "#/$defs/source"}}
     }},
     "terms": {"$ref": "#/$defs/nullableText"}, "code": {"$ref": "#/$defs/nullableText"},
+    "best_coupon": {"$ref": "#/$defs/bestCoupon"},
+    "price_after_coupon": {"type": "integer", "minimum": 1},
+    "coupon_scope": {"type": "string", "enum": ["toàn sàn", "một shop", "ngành"]},
     "rating_avg": {"type": "number", "minimum": 0, "maximum": 5},
     "rating": {"type": "number", "minimum": 0, "maximum": 5},
     "rating_count": {"type": "integer", "minimum": 0},
