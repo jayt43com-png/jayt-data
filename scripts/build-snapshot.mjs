@@ -148,9 +148,8 @@ export function buildSnapshot(input = {}, {now = Date.now(), allowFixtures = fal
  const fixtureOnly = Boolean(containsFixture(input));
  if (fixtureOnly && !allowFixtures) throw Error('SNAPSHOT_FIXTURE_FORBIDDEN');
  const harvested = input.imageHarvest && gateHarvestImages(input.imageRegistry, input.imageHarvest, {now}).status === 'PASS'
- const danangLiveContext = danangContext({now, weather: input.danangWeather, allowFixtures});
- const harvested = input.imageHarvest && gateAutoImages(input.imageRegistry, input.imageHarvest, {now}).status === 'PASS'
   ? input.imageRegistry.images.filter(image => image.owner === AUTO_OWNER) : [];
+ const danangLiveContext = danangContext({now, weather: input.danangWeather, allowFixtures});
  const links = snapshotRegistry(input.links ?? []), shelves = Object.entries(SHELVES).map(([id, title]) => ({id, title, status: 'EMPTY',
   emptyReason: id === 'my-cabinet' ? 'Chưa lưu mục nào; chỉ lưu mã mục từ snapshot trên thiết bị của bạn' : 'Chưa có dữ liệu nguồn còn hạn đã qua kiểm tra', items: []}));
  const shelf = id => shelves.find(s => s.id === id);
@@ -364,7 +363,7 @@ export function buildSnapshot(input = {}, {now = Date.now(), allowFixtures = fal
  attachCategoryPriceBands(shelves, categoryBands, {productSources, now});
  for (const s of shelves) if (s.items.length) { s.status = 'READY'; s.emptyReason = null; }
  if (under50Diagnostics) under50Diagnostics.candidateIds = under50Ids(under50Candidates, shelves, 0);
- const snapshot = {schema: 'site-snapshot-v1', generatedAt: new Date(now).toISOString(), fixtureOnly, resolverEnabled: true, shelves,
+ const snapshot = {schema: 'site-snapshot-v1', generatedAt: new Date(now).toISOString(), fixtureOnly, resolverEnabled: true, shelves, danangLiveContext,
   under50k: under50Ids(under50Candidates, shelves),
   expiring: expiringIds(shelves, {now}),
   rolling14DayJourney: input.saleCalendar?.studio.rolling14DayJourney ?? rollingJourney([], {now}),
@@ -376,8 +375,6 @@ export function buildSnapshot(input = {}, {now = Date.now(), allowFixtures = fal
   shelf(id).items.sort((a, b) => b.contextScore - a.contextScore);
   shelf(id).items.forEach((item, index) => { item.rank = index + 1; });
  }
- const snapshot = {schema: 'site-snapshot-v1', generatedAt: new Date(now).toISOString(), fixtureOnly, resolverEnabled: true, shelves, danangLiveContext,
-  rolling14DayJourney: input.saleCalendar?.studio.rolling14DayJourney ?? rollingJourney([], {now})};
  snapshot.assistantCombos = generateAssistant({...input, links, coupons: rows(feeds.coupons),
   products: input.catalog ? selectorInput(input.catalog).records.filter(row => shelf('deals').items.some(item => item.id === platformKey(row) + ':' + row.id)) : []}, {now, fixtureOnly});
  const recheckIds = new Set(optimized.recheckQueue.map(c => JSON.stringify([c.platform, c.id, c.code])));

@@ -76,20 +76,6 @@
     "platform": {"enum": ["shopee", "tiktokshop", "lazada", "tiki", "cellphones"]},
     "median_gap_vnd": {"type": "number", "minimum": 0.5}, "pairs": {"type": "integer", "minimum": 5},
     "as_of": {"type": "string", "format": "date-time"}
-    "similar": {"type": "array", "maxItems": 6, "items": {"$ref": "#/$defs/detailPrice"}}
-   }
-  },
-  "platformLead": {
-   "type": "object",
-   "additionalProperties": false,
-   "required": ["platform", "category", "reason", "generatedAt", "expiresAt"],
-   "properties": {
-    "platform": {"$ref": "#/$defs/text"},
-    "category": {"$ref": "#/$defs/text"},
-    "reason": {"$ref": "#/$defs/text"},
-    "source_rule": {"$ref": "#/$defs/text"},
-    "generatedAt": {"type": "string", "format": "date-time"},
-    "expiresAt": {"type": "string", "format": "date-time"}
    }
   },
   "swipeDecks": {
@@ -164,35 +150,6 @@
     "tips": {"type": "array", "description": "Source-backed tips emitted only when all required fields and bank triggers pass the copy gate.", "items": {"$ref": "#/$defs/copyEntry"}},
     "blockLeads": {"type": "object"},
     "meta": {"type": "object", "additionalProperties": false, "properties": {"checked_label": {"$ref": "#/$defs/text"}}},
-    "hero": {"$ref": "#/$defs/text"},
-    "leads": {"type": "object", "additionalProperties": {"$ref": "#/$defs/text"}},
-    "cards": {"type": "object", "additionalProperties": {"$ref": "#/$defs/copyCard"}},
-    "states": {"type": "object", "additionalProperties": {"$ref": "#/$defs/copyState"}},
-    "buttons": {"$ref": "#/$defs/copyButtons"},
-    "tones": {"type": "object", "additionalProperties": false, "required": ["neutral", "warm", "concise"], "properties": {
-     "neutral": {"$ref": "#/$defs/copyTone"}, "warm": {"$ref": "#/$defs/copyTone"}, "concise": {"$ref": "#/$defs/copyTone"}
-    }}
-   }
-  },
-   "type": "object", "additionalProperties": false,
-   "required": ["hero", "leads", "cards", "states", "buttons", "tones"],
-   "properties": {
-    "hero": {"$ref": "#/$defs/text"},
-    "leads": {"type": "object", "additionalProperties": {"$ref": "#/$defs/text"}},
-    "cards": {"type": "object", "additionalProperties": {"$ref": "#/$defs/copyCard"}},
-    "states": {"type": "object", "additionalProperties": {"$ref": "#/$defs/copyState"}},
-    "buttons": {"$ref": "#/$defs/copyButtons"},
-    "tones": {"type": "object", "additionalProperties": false, "required": ["neutral", "warm", "concise"], "properties": {
-     "neutral": {"$ref": "#/$defs/copyTone"}, "warm": {"$ref": "#/$defs/copyTone"}, "concise": {"$ref": "#/$defs/copyTone"}
-    }}
-   }
-  },
-  "copy": {
-   "type": "object", "additionalProperties": false, "required": ["tips", "blockLeads", "generatedAt"],
-   "properties": {
-    "generatedAt": {"type": "string", "format": "date-time"},
-    "tips": {"type": "array", "items": {"$ref": "#/$defs/copyEntry"}},
-    "blockLeads": {"type": "object"},
     "hero": {"$ref": "#/$defs/text"},
     "leads": {"type": "object", "additionalProperties": {"$ref": "#/$defs/text"}},
     "cards": {"type": "object", "additionalProperties": {"$ref": "#/$defs/copyCard"}},
