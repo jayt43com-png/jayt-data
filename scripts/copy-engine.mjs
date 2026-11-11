@@ -12,6 +12,7 @@ import {validateSaleHonesty} from '../lib/sale-calendar.mjs';
 import {entertainmentAction} from '../lib/entertainment-links.mjs';
 import {snapshotRegistry} from '../lib/site-snapshot.mjs';
 import tipBankV2 from '../data/copy/tip-bank-v2.json' with {type: 'json'};
+import {validDanangContext} from '../lib/danang-context-trigger.mjs';
 
 const HOUR = 3600000, DAY = 24 * HOUR;
 const day = now => new Date(now + 7 * HOUR).toISOString().slice(0, 10);
@@ -297,12 +298,18 @@ export function generateCopy(input, {snapshot, coupons = rows(input.feeds?.coupo
   }
  }
  for (const [index, shelf] of snapshot.shelves.entries()) {
-  const item = shelf.items.find(item => item.status === 'AVAILABLE' && sameDay(item.source.checkedAt, now));
+  const live = snapshot.danangLiveContext;
+  const relevant = validDanangContext(live, {now, allowFixtures: snapshot.fixtureOnly}) &&
+   shelf.items.find(item => live.tags.includes(item.contextTag) && ['rain', 'hot', 'payday', 'friday'].includes(item.contextTag) &&
+    item.status === 'AVAILABLE' && sameDay(item.source.checkedAt, now));
+  const item = relevant || shelf.items.find(item => item.status === 'AVAILABLE' && sameDay(item.source.checkedAt, now));
   if (!item) continue;
   const event = events.find(event => event.context && item.platform === event.row.platform);
-  const context = event?.context ?? contexts[index % contexts.length];
-  const entry = emit('lead:' + shelf.id, 'lead:' + context, {block: shelf.title, ...(event ? {event: event.row.event} : {})},
-   [ref(shelf.id, item), ...(event ? [event.source] : [])], Math.min(sourceTime(item.expiresAt), event ? sourceTime(event.row.end) : Infinity));
+  const context = relevant ? item.contextTag : event?.context ?? contexts[index % contexts.length];
+  const useEvent = !relevant && event;
+  const entry = emit('lead:' + shelf.id, 'lead:' + context, {block: shelf.title, ...(useEvent ? {event: event.row.event} : {})},
+   [ref(shelf.id, item), ...(useEvent ? [event.source] : [])], Math.min(sourceTime(item.expiresAt),
+    relevant ? sourceTime(live.expiresAt) : useEvent ? sourceTime(event.row.end) : Infinity));
   if (entry) result.blockLeads[shelf.id] = entry;
  }
  if (!validateCopy(result, {snapshot, links, now})) throw Error('COPY_GATE_FAILED');
