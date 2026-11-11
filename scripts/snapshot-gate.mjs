@@ -17,7 +17,7 @@ const rendererLiterals = new Set([
  'section', 'h2', 'my-cabinet', 'p', 'article', 'h3', 'img', 'lazy', 'small',
  'Mã: ', 'details', 'summary', 'Xem điều kiện', 'AVAILABLE', 'a', 'Xem ưu đãi',
  'sponsored noopener', 'Nguồn', '/studio-api/snapshot', 'no-store', 'SNAPSHOT_UNAVAILABLE',
- 'jayt-saved-snapshot-ids', 'X-Jayt-Saved-Ids', '[]', 'shelves', 'status', 'undefined',
+ 'jayt-saved-snapshot-ids', '[]', 'shelves', 'status', 'undefined',
  'Dữ liệu đã hết hạn; đang chờ nguồn mới', 'Dữ liệu cập nhật ',
  'Chưa tải được dữ liệu; vui lòng thử lại sau.',
  '${item.source.label} · Kiểm ${new Date(item.source.checkedAt).toLocaleString(\'vi-VN\')}'
