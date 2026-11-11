@@ -382,9 +382,7 @@ test('known missing venue source resets failure streak without hiding real venue
  assert.deepEqual(await readdir(join(root, 'outbox')), ['venue-source.json']);
 }));
 
-test('live price discovery includes new and HELD enabled products and excludes disabled ones', async t => workspace(async root => {
- // Pin the normal feed contract before 11.11 auto-enables peak-light scanning.
- t.mock.timers.enable({apis: ['Date'], now: Date.parse('2026-11-10T09:00:00+07:00')});
+test('live price discovery includes new and HELD enabled products and excludes disabled ones', async () => workspace(async root => {
  const sim = new D1Sim({schema});
  try {
   const spidsFile = join(root, 'seed-spids.json');
@@ -560,9 +558,7 @@ test('every file-backed source refreshes after first publication while failed so
  assert.deepEqual(cleared.entertainment.films, fresh.entertainment.films);
 });
 
-test('live selector with published reference rows and no eligible deals needs data', async t => workspace(async root => {
- // Pin the normal feed contract before 11.11 auto-enables peak-light scanning.
- t.mock.timers.enable({apis: ['Date'], now: Date.parse('2026-11-10T09:00:00+07:00')});
+test('live selector with published reference rows and no eligible deals needs data', async () => workspace(async root => {
  const catalogSchema = await readFile(new URL('../migrations/v2-49-pdp-and-indexes.sql', import.meta.url), 'utf8');
  const sim = new D1Sim({schema: schema + catalogSchema, limits: {restSingleEnvelope: false}});
  try {
@@ -590,9 +586,7 @@ test('live selector with published reference rows and no eligible deals needs da
  } finally { sim.close(); }
 }));
 
-test('live feed uses optional Gemini and retains reproducible copy choices without persisting the key', async t => {
- // Keep the normal feed contract independent of the host date.
- t.mock.timers.enable({apis: ['Date'], now: Date.parse('2026-11-10T09:00:00+07:00')});
+test('live feed uses optional Gemini and retains reproducible copy choices without persisting the key', async () => {
  for (const apiKey of ['', 'offline-gemini-275']) await workspace(async root => {
   const catalogSchema = await readFile(new URL('../migrations/v2-49-pdp-and-indexes.sql', import.meta.url), 'utf8');
   const sim = new D1Sim({schema: schema + catalogSchema, limits: {restSingleEnvelope: false}});
@@ -635,11 +629,8 @@ test('live feed uses optional Gemini and retains reproducible copy choices witho
  });
 });
 
-test('live wiring on simulated forbidden APIs runs all jobs, holds safely and never leaks the three secrets', async t => workspace(async root => {
- // Pin the normal feed contract before 11.11 auto-enables peak-light scanning.
- t.mock.timers.enable({apis: ['Date'], now: Date.parse('2026-11-10T09:00:00+07:00')});
+test('live wiring on simulated forbidden APIs runs all jobs, holds safely and never leaks the three secrets', async () => workspace(async root => {
  const fakeEnv = {['ACCESSTRADE_API_TOKEN']: 'offline-at-268', CLOUDFLARE_API_TOKEN: 'offline-cf-268', CLOUDFLARE_ACCOUNT_ID: 'a'.repeat(32)};
- const before = (await readdir('.')).filter(name => name.startsWith('.tmp-cloud-private-'));
  let selects = 0;
  const fetchImpl = async (url, request) => {
   if (new URL(url).hostname === 'api.cloudflare.com') {
@@ -666,14 +657,8 @@ test('live wiring on simulated forbidden APIs runs all jobs, holds safely and ne
  }
  assert.equal(selects, 4);
  assert.equal((await readdir(join(root, 'outbox'))).length, 6);
- // Other test files run in parallel in the same cwd and create their own transient private dirs: wait until the ones that were not there at the
- // start are gone (a dir left behind by THIS run would never disappear and still fails after the wait).
- let left = [];
- for (let attempt = 0; attempt < 40; attempt++) {
-  left = (await readdir('.')).filter(name => name.startsWith('.tmp-cloud-private-') && !before.includes(name));
-  if (!left.length) break;
-  await new Promise(done => setTimeout(done, 250));
- }
+ // Each run owns its private directories; parallel runs cannot affect cleanup.
+ const left = (await readdir(root)).filter(name => name.startsWith('.tmp-cloud-private-'));
  assert.deepEqual(left, []);
  for (const file of await readdir(join(root, 'results'))) {
   const text = await readFile(join(root, 'results', file), 'utf8');
@@ -705,9 +690,7 @@ test('live dispatch with FIXTURES=false and empty sale sources uses checked-in L
  } finally { sim.close(); }
 }));
 
-test('live cloud schedule fetches configured sale pages, publishes through D1 gates and retains dates on source failure', async t => workspace(async root => {
- // Pin the normal feed contract before 11.11 auto-enables peak-light scanning.
- t.mock.timers.enable({apis: ['Date'], now: Date.parse('2026-11-10T09:00:00+07:00')});
+test('live cloud schedule fetches configured sale pages, publishes through D1 gates and retains dates on source failure', async () => workspace(async root => {
  const sim = new D1Sim({schema}); let blocked = false, reads = 0;
  const start = new Date(Date.now() + 24 * 3600000).toISOString(), end = new Date(Date.now() + 48 * 3600000).toISOString();
  try {
