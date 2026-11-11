@@ -77,3 +77,37 @@ test('dashboard binds current Cloudflare secrets at preflight and deploy and run
  assert.match(purchase, /schedule:/); assert.match(purchase, /'JayT deploy workers'/);
  assert.match(purchase, /node scripts\/do-duong-mua.cjs --live/);
 });
+
+const channelJob = affiliateChannels => buildDashboardData({snapshot: {affiliateChannels}, now: 0}).runs.jobs;
+const primaryChannel = {channel: 'shopee', primaryFailed: false, primary: 2, fallback: 0, held: 0};
+
+test("dashboard channels: primary and fallback -> correct labels and status", () => {
+ assert.deepEqual(channelJob([primaryChannel]), [{job: 'Link shopee: cổng chính', status: 'READY', failures: 0}]);
+ assert.deepEqual(channelJob([{...primaryChannel, primaryFailed: true, fallback: 2, held: 1}]),
+  [{job: 'Link shopee: dự phòng', status: 'HELD', failures: 1}]);
+ const data = buildDashboardData({snapshot: {affiliateChannels: [primaryChannel]}, status: {jobs: {feed: {status: 'HELD', consecutiveFailures: 3}}}, now: 0});
+ assert.deepEqual(data.runs.jobs[0], {job: 'feed', status: 'HELD', failures: 3});
+});
+
+test("dashboard channels: required fields or platform missing -> no fabricated row", () => {
+ for (const field of Object.keys(primaryChannel)) {
+  const invalid = {...primaryChannel}; delete invalid[field];
+  assert.deepEqual(channelJob([invalid]), []);
+ }
+ assert.deepEqual(channelJob([{...primaryChannel, channel: 'unknown'}]), []);
+ assert.deepEqual(channelJob(undefined), []);
+});
+
+test("dashboard channels: empty, malformed or invalid counts -> preserve valid rows", () => {
+ for (const value of [[], null, {}, 'shopee']) assert.deepEqual(channelJob(value), []);
+ for (const invalid of [null, {...primaryChannel, held: -1}, {...primaryChannel, fallback: '2'}, {...primaryChannel, secret: 'private'}]) {
+  assert.deepEqual(channelJob([invalid, primaryChannel]), [{job: 'Link shopee: cổng chính', status: 'READY', failures: 0}]);
+ }
+ assert.deepEqual(channelJob([{...primaryChannel, primary: 0}]), [{job: 'Link shopee: cổng chính', status: 'READY', failures: 0}]);
+});
+
+test("dashboard channels: many invalid records -> valid fallback survives", () => {
+ const invalid = Array.from({length: 200}, () => ({...primaryChannel, held: -1}));
+ assert.deepEqual(channelJob([...invalid, {...primaryChannel, primaryFailed: true, fallback: 1}]),
+  [{job: 'Link shopee: dự phòng', status: 'READY', failures: 0}]);
+});
