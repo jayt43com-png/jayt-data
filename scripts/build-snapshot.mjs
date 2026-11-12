@@ -604,12 +604,15 @@ export async function runBuildSnapshot({input, inputFile, outputFile = 'src/site
   const couponDestinations = new Set(couponRecords(input, now).map(destination).filter(Boolean));
   const resolverPaths = new Set(optimized.coupons.map(row => resolverCouponAction(row,
    {links: snapshotRegistry(input.links ?? []), now, fixtureOnly: snapshot.fixtureOnly})).filter(Boolean));
-  const publishInput = {...input, links: (input.links ?? []).filter(link => used.has(link.goPath) || resolverPaths.has(link.goPath) || !couponDestinations.has(link.destination_url))};
+  // D1 takes one value of < ~9 MB and each voucher link carries ~6 KB of redirect evidence: keep the first OFF_SHELF_RESOLVER_MAX resolver-reachable off-shelf vouchers (best first), drop the rest.
+  const OFF_SHELF_RESOLVER_MAX = 300, offShelf = new Set([...resolverPaths].slice(0, OFF_SHELF_RESOLVER_MAX));
+  const voucherShape = /[?&](?:voucherCode|promotionId|couponCode)=/;
+  const publishInput = {...input, links: (input.links ?? []).filter(link => used.has(link.goPath) || offShelf.has(link.goPath) || !(couponDestinations.has(link.destination_url) || voucherShape.test(String(link.destination_url ?? ''))))};
   if (Array.isArray(input.feeds?.coupons?.records)) {
    const reachable = new Set(publishInput.links.map(link => link.destination_url));
    publishInput.feeds = {...input.feeds, coupons: {...input.feeds.coupons, records: input.feeds.coupons.records.filter(row => reachable.has(destination(row)))}};
   }
-  const resolver = buildResolverBundle(input, optimized, {now, fixtureOnly: snapshot.fixtureOnly});
+  const resolver = buildResolverBundle(publishInput, optimized, {now, fixtureOnly: snapshot.fixtureOnly});
   // D1 accepts one bound value of < ~9 MB (8 MB ok, 10 MB HTTP 400 code 7500). The retained input drops what the row already carries (links = resolver.links; readers re-attach it)
   // and the 30-day observations that every run rebuilds from the price history, so the row stays under 8 MB.
   const slimInput = {...publishInput, links: undefined, linksFromResolver: true, ...(publishInput.catalog ? {catalog: {...publishInput.catalog, priceObservations: []}} : {})};
