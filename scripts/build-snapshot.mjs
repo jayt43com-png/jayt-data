@@ -258,7 +258,13 @@ export function capVoucherShelf(shelf, rowsByKey, keepKeys = new Set(), max = VO
   for (const row of [...original].sort((a, b) => time(a.observed_at ?? a.observedAt) - time(b.observed_at ?? b.observedAt))) {
    productSources.set(platformKey(row) + ':' + row.id, row);
   }
-  for (const deal of selected.ranking) {
+  // Reserve budget choices before the global ranking hides lower-scoring valid deals.
+  // Use observed prices, never a conditional coupon price; retain all existing gates.
+  const budgetDeals = [[50000, 12], [100000, 20]].flatMap(([maxPriceVnd, topN]) =>
+   selectDeals(catalog, {now, allowFixtures, maxPriceVnd, topN, weather: input.danangWeather,
+    savedItemIds: input.savedItemIds, traffic: input.traffic, brandPriceReferences: input.brandPriceReferences ?? []}).ranking);
+  const deals = new Map([...selected.ranking, ...budgetDeals].map(deal => [deal.platform + ':' + deal.id, deal]));
+  for (const deal of deals.values()) {
    const raw = original.find(row => String(row.id) === String(deal.id) && platformKey(row) === deal.platform &&
     time(row.observed_at ?? row.observedAt) === time(deal.observedAt));
    // The badge is shown only when the snapshot's own audit (the one the gate re-checks) reproduces the selector's badge; otherwise it is dropped, never forced.
@@ -594,9 +600,11 @@ export async function runBuildSnapshot({input, inputFile, outputFile = 'src/site
   // A single row prevents readers from mixing a new snapshot with old routes.
   await publish(SNAPSHOT_TABLE);
   // A voucher link with 5 KB of redirect evidence each, for all ~5,000 feed vouchers, made the row 71 MB (D1 HTTP 500). Shelves show at most
-  // VOUCHER_SHELF_MAX per merchant, so a voucher link nobody can reach (not shown, not basket-best) stays out of the D1 row; product and other links are untouched.
+  // VOUCHER_SHELF_MAX per merchant; retain off-shelf coupons reachable through the resolver too.
   const couponDestinations = new Set(couponRecords(input, now).map(destination).filter(Boolean));
-  const publishInput = {...input, links: (input.links ?? []).filter(link => used.has(link.goPath) || !couponDestinations.has(link.destination_url))};
+  const resolverPaths = new Set(optimized.coupons.map(row => resolverCouponAction(row,
+   {links: snapshotRegistry(input.links ?? []), now, fixtureOnly: snapshot.fixtureOnly})).filter(Boolean));
+  const publishInput = {...input, links: (input.links ?? []).filter(link => used.has(link.goPath) || resolverPaths.has(link.goPath) || !couponDestinations.has(link.destination_url))};
   if (Array.isArray(input.feeds?.coupons?.records)) {
    const reachable = new Set(publishInput.links.map(link => link.destination_url));
    publishInput.feeds = {...input.feeds, coupons: {...input.feeds.coupons, records: input.feeds.coupons.records.filter(row => reachable.has(destination(row)))}};
