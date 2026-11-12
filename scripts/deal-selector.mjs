@@ -89,6 +89,7 @@ function statistics(deals, exclusions, topN, inputCount, missing = false) {
 export function selectDeals(input, options = {}) {
  const now = options.now ?? Date.now(), topN = options.topN ?? 12;
  const measured = currentTraffic(options.traffic, now);
+ need(options.maxPriceVnd === undefined || Number.isSafeInteger(options.maxPriceVnd) && options.maxPriceVnd > 0, 'DEAL_PRICE_CEILING_INVALID');
  need(Number.isFinite(now) && !Number.isNaN(new Date(now).getTime()), 'DEAL_CLOCK_INVALID');
  need(Number.isSafeInteger(topN) && topN > 0 && topN <= 500, 'DEAL_TOP_N_INVALID');
  const normalized = selectorInput(input), exclusions = [];
@@ -129,6 +130,10 @@ export function selectDeals(input, options = {}) {
   const prepared = prepareOffer(safety.record, opts);
   if (!prepared.record) { exclude(row, prepared.reason); continue; }
   const record = prepared.record, proof = record.discountEvidence ?? record.listingPriceEvidence;
+  // Filter before ranking/capping, after newest-observation and source/affiliate gates.
+  if (options.maxPriceVnd !== undefined && !(observedPrice(record) < options.maxPriceVnd)) {
+   exclude(row, 'OUTSIDE_PRICE_BAND'); continue;
+  }
   if (proof && (proof.basis != null && proof.basis !== BASIS ||
       ['id', 'item_id', 'product_id', 'seller_key', 'variant_key', 'spid'].some(key =>
        proof[key] != null && String(proof[key]) !== String(record[key])))) {
