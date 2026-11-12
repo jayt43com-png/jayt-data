@@ -15,6 +15,7 @@ import {runDealJob} from '../scripts/deal-feed-job.mjs';
 import {runFeedJob, d1Client} from '../scripts/price-feed-job.mjs';
 import {couponRows, dealRows, publisherId, observedAt} from './fixtures/local-delta-sync.mjs';
 import {D1Sim} from '../test/d1-sim.mjs';
+process.env.JAYT_REPAIR_WAIT_SCALE = '0'; // offline tests: no real pauses between page-repair passes
 
 globalThis.fetch = () => { throw Error('REAL_NETWORK_FORBIDDEN'); };
 const now = Date.parse(observedAt) + 3600000;
