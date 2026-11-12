@@ -596,7 +596,11 @@ export async function runBuildSnapshot({input, inputFile, outputFile = 'src/site
   const resolver = buildResolverBundle(input, optimized, {now, fixtureOnly: snapshot.fixtureOnly});
   const payload = JSON.stringify({snapshot, routes: links, resolver, ...(retainInput ? {input} : {})});
   try { await publish(SNAPSHOT_WRITE, [snapshot.generatedAt, payload]); }
-  catch (error) { console.error('SNAPSHOT_D1_WRITE_FAILED payload_bytes=' + Buffer.byteLength(payload) + ' ' + JSON.stringify(error?.diagnostics ?? {})); throw error; }
+  catch (error) { console.error('SNAPSHOT_D1_WRITE_FAILED payload_bytes=' + Buffer.byteLength(payload) + ' ' + JSON.stringify(error?.diagnostics ?? {}));
+   const size = value => Buffer.byteLength(JSON.stringify(value ?? null));
+   const part = (name, value) => name + '=' + size(value) + (value && typeof value === 'object' && !Array.isArray(value) ? '{' + Object.entries(value).map(([key, inner]) => key + ':' + size(inner)).filter(row => Number(row.split(':')[1]) > 100000).join(',') + '}' : '');
+   console.error('SNAPSHOT_PAYLOAD_PARTS ' + [part('snapshot', snapshot), part('routes', links), part('resolver', resolver), part('input', input)].join(' ') + ' | catalog ' + part('catalog', input?.catalog).slice(0, 600));
+   throw error; }
  }
  await captureGolden(input, snapshot, {root, now, allowFixtures, failedPlatforms});
  if (!allowFixtures || root !== '.') await shieldStatus(input, {root, now, light, retainedPlatforms: peakWindow(input.saleCalendar, {now, allowFixtures}) ? retainedPlatforms.filter(key => failedPlatforms.includes(key) && snapshot.shelves.some(shelf =>
