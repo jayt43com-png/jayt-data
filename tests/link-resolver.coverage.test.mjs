@@ -32,6 +32,7 @@ test('marketplace URL: length boundary, fragment and hostile hosts', () => {
  const prefix = 'https://shopee.vn/?q=';
  assert.equal(marketplaceURL(prefix + 'a'.repeat(4096 - prefix.length)).platform, 'shopee');
  assert.throws(() => marketplaceURL(prefix + 'a'.repeat(4097 - prefix.length)), {message: 'INVALID_LINK'});
+ assert.throws(() => marketplaceURL(prefix + 'a'.repeat(1024 * 1024 - prefix.length)), {message: 'INVALID_LINK'});
  assert.equal(marketplaceURL(product + '#fragment').url.hash, '');
  for (const value of ['', 'https://shopee.vn.evil.test/', 'https://shopee.vn/login', new URL(product)])
   assert.throws(() => marketplaceURL(value), {message: 'INVALID_LINK'});
