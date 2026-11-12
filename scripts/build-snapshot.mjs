@@ -602,7 +602,10 @@ export async function runBuildSnapshot({input, inputFile, outputFile = 'src/site
    publishInput.feeds = {...input.feeds, coupons: {...input.feeds.coupons, records: input.feeds.coupons.records.filter(row => reachable.has(destination(row)))}};
   }
   const resolver = buildResolverBundle(publishInput, optimized, {now, fixtureOnly: snapshot.fixtureOnly});
-  const payload = JSON.stringify({snapshot, routes: links, resolver, ...(retainInput ? {input: publishInput} : {})});
+  // D1 accepts one bound value of < ~9 MB (8 MB ok, 10 MB HTTP 400 code 7500). The retained input drops what the row already carries (links = resolver.links; readers re-attach it)
+  // and the 30-day observations that every run rebuilds from the price history, so the row stays under 8 MB.
+  const slimInput = {...publishInput, links: undefined, linksFromResolver: true, ...(publishInput.catalog ? {catalog: {...publishInput.catalog, priceObservations: []}} : {})};
+  const payload = JSON.stringify({snapshot, routes: links, resolver, ...(retainInput ? {input: slimInput} : {})});
   try { await publish(SNAPSHOT_WRITE, [snapshot.generatedAt, payload]); }
   catch (error) { console.error('SNAPSHOT_D1_WRITE_FAILED payload_bytes=' + Buffer.byteLength(payload) + ' ' + JSON.stringify(error?.diagnostics ?? {}));
    const size = value => Buffer.byteLength(JSON.stringify(value ?? null));

@@ -622,7 +622,9 @@ test('live feed uses optional Gemini and retains reproducible copy choices witho
    assert.equal(calls > 0, Boolean(apiKey));
    if (apiKey) assert.ok(entries.every(entry => entry.variant === 0));
    const cached = JSON.parse(await readFile(join(root, 'snapshot-input.json'), 'utf8'));
-   assert.deepEqual(cached, stored.input);
+   // The D1 row keeps the registry once (resolver.links) and rebuilds observations from history, so the retained input omits both to stay under the D1 value limit.
+   assert.deepEqual(JSON.parse(JSON.stringify({...cached, links: undefined, linksFromResolver: true, catalog: {...cached.catalog, priceObservations: []}})), stored.input);
+   assert.ok(stored.resolver.links.every(link => cached.links.some(row => row.goPath === link.goPath)));
    assert.deepEqual(buildSnapshot(cached, {now: Date.parse(stored.snapshot.generatedAt)}), stored.snapshot);
    assert.ok(!apiKey || !JSON.stringify(stored).includes(apiKey));
    assert.ok(!apiKey || !(await readFile(join(root, 'jobs.log'), 'utf8')).includes(apiKey));
