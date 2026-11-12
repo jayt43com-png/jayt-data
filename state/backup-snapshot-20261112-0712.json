@@ -1,0 +1,6369 @@
+{
+ "schema": "site-snapshot-v1",
+ "generatedAt": "2026-11-11T05:16:17.716Z",
+ "fixtureOnly": false,
+ "resolverEnabled": true,
+ "shelves": [
+  {
+   "id": "deals",
+   "title": "Deal đáng tiền",
+   "status": "READY",
+   "emptyReason": null,
+   "items": [
+    {
+     "id": "tiki:tiki.vn:62_62673",
+     "rank": 1,
+     "title": "Sách Collins - Get Ready For IELTS - Writing",
+     "platform": "tiki",
+     "image": null,
+     "source": {
+      "label": "tiki.vn",
+      "checkedAt": "2026-11-11T04:56:15.586Z",
+      "goPath": "/go/snapshot-e95c409d24535850f512655f"
+     },
+     "expiresAt": "2026-11-14T04:56:15.586Z",
+     "refresh_by": "2026-11-14T04:56:15.586Z",
+     "reason": "Giảm 67% · tiết kiệm 133.400đ · kiểm chưa đầy 1 giờ trước",
+     "status": "AVAILABLE",
+     "statusReason": "AFFILIATE_CAPTURE_VERIFIED",
+     "goPath": "/go/snapshot-e95c409d24535850f512655f",
+     "priceVnd": 64600,
+     "terms": null,
+     "code": null,
+     "rating_avg": 4.8,
+     "review_count": 159,
+     "sold": 2819,
+     "rating": 4.8,
+     "rating_count": 159,
+     "meta_fetched_at": "2026-11-11T04:56:18.725Z",
+     "ratingSource": {
+      "checkedAt": "2026-11-11T04:56:18.725Z",
+      "goPath": "/go/snapshot-e95c409d24535850f512655f"
+     },
+     "contextTag": null,
+     "contextScore": 0,
+     "decision": {
+      "label": "Chưa đủ căn cứ",
+      "reason": "Bạn xem giá và điều kiện tại sàn trước khi chọn nhé.",
+      "code": "CURRENT_SOURCE_REQUIRED",
+      "pointCount": 2,
+      "minObservations": 3,
+      "low30d": 64600,
+      "canClaimLowest": false
+     },
+     "evidence_level": "original",
+     "evidence_label": "Giá 64.600đ, so với giá niêm yết 198.000đ.",
+     "price_original": 198000,
+     "media": {
+      "ratio": "1:1",
+      "width": 480,
+      "height": 480,
+      "fit": "contain",
+      "padding": 0.08,
+      "background": "#FFFFFF",
+      "src": null,
+      "srcset": "",
+      "sizes": "(max-width: 639px) calc((100vw - 48px) / 2), (max-width: 1023px) calc((100vw - 64px) / 3), 240px",
+      "placeholderColor": "#F5F5F7",
+      "focal": {
+       "x": 0.5,
+       "y": 0.5
+      },
+      "fallback": {
+       "type": "initial",
+       "text": "S",
+       "background": "#F5F5F7",
+       "color": "#1D1D1F",
+       "platform": "tiki",
+       "excludeFromImageRow": false,
+       "active": true
+      }
+     },
+     "category_price_band": {
+      "min": 51000,
+      "max": 107800,
+      "n": 118,
+      "as_of": "2026-11-11T05:16:17.716Z"
+     },
+     "price_position": "vừa"
+    },
+    {
+     "id": "tiki:tiki.vn:62_115063",
+     "rank": 2,
+     "title": "Sách Essential Test For TOEIC LC 1000 Vol 2 Kèm CD",
+     "platform": "tiki",
+     "image": null,
+     "source": {
+      "label": "tiki.vn",
+      "checkedAt": "2026-11-11T04:56:15.586Z",
+      "goPath": "/go/snapshot-b01a2d65129b1fd82f8731ff"
+     },
+     "expiresAt": "2026-11-14T04:56:15.586Z",
+     "refresh_by": "2026-11-14T04:56:15.586Z",
+     "reason": "Giảm 65% · tiết kiệm 161.200đ · kiểm chưa đầy 1 giờ trước",
+     "status": "AVAILABLE",
+     "statusReason": "AFFILIATE_CAPTURE_VERIFIED",
+     "goPath": "/go/snapshot-b01a2d65129b1fd82f8731ff",
+     "priceVnd": 86800,
+     "terms": null,
+     "code": null,
+     "rating_avg": 5,
+     "review_count": 4,
+     "sold": 41,
+     "rating": 5,
+     "rating_count": 4,
+     "meta_fetched_at": "2026-11-11T04:56:18.000Z",
+     "ratingSource": {
+      "checkedAt": "2026-11-11T04:56:18.000Z",
+      "goPath": "/go/snapshot-b01a2d65129b1fd82f8731ff"
+     },
+     "contextTag": null,
+     "contextScore": 0,
+     "decision": {
+      "label": "Chưa đủ căn cứ",
+      "reason": "Bạn xem giá và điều kiện tại sàn trước khi chọn nhé.",
+      "code": "CURRENT_SOURCE_REQUIRED",
+      "pointCount": 4,
+      "minObservations": 3,
+      "low30d": 86800,
+      "canClaimLowest": false
+     },
+     "evidence_level": "original",
+     "evidence_label": "Giá 86.800đ, so với giá niêm yết 248.000đ.",
+     "price_original": 248000,
+     "media": {
+      "ratio": "1:1",
+      "width": 480,
+      "height": 480,
+      "fit": "contain",
+      "padding": 0.08,
+      "background": "#FFFFFF",
+      "src": null,
+      "srcset": "",
+      "sizes": "(max-width: 639px) calc((100vw - 48px) / 2), (max-width: 1023px) calc((100vw - 64px) / 3), 240px",
+      "placeholderColor": "#F5F5F7",
+      "focal": {
+       "x": 0.5,
+       "y": 0.5
+      },
+      "fallback": {
+       "type": "initial",
+       "text": "S",
+       "background": "#F5F5F7",
+       "color": "#1D1D1F",
+       "platform": "tiki",
+       "excludeFromImageRow": false,
+       "active": true
+      }
+     },
+     "category_price_band": {
+      "min": 51000,
+      "max": 107800,
+      "n": 118,
+      "as_of": "2026-11-11T05:16:17.716Z"
+     },
+     "price_position": "vừa"
+    },
+    {
+     "id": "tiki:tiki.vn:62_10404961",
+     "rank": 3,
+     "title": "Combo 2 hộp hộp1gr saffron Kingdom Herb, nhụy hoa nghệ tây Iran chính hãng super negin thượng hạng tặng táo đỏ Tân Cương 10g, bình thủy tinh và nhíp gắp saffron",
+     "platform": "tiki",
+     "image": null,
+     "source": {
+      "label": "tiki.vn",
+      "checkedAt": "2026-11-11T04:56:15.586Z",
+      "goPath": "/go/snapshot-5219413fe19c5e3330224474"
+     },
+     "expiresAt": "2026-11-14T04:56:15.586Z",
+     "refresh_by": "2026-11-14T04:56:15.586Z",
+     "reason": "Giảm 48% · tiết kiệm 770.000đ · kiểm chưa đầy 1 giờ trước",
+     "status": "AVAILABLE",
+     "statusReason": "AFFILIATE_CAPTURE_VERIFIED",
+     "goPath": "/go/snapshot-5219413fe19c5e3330224474",
+     "priceVnd": 829000,
+     "terms": null,
+     "code": null,
+     "contextTag": null,
+     "contextScore": 0,
+     "decision": {
+      "label": "Chưa đủ căn cứ",
+      "reason": "Bạn xem giá và điều kiện tại sàn trước khi chọn nhé.",
+      "code": "CURRENT_SOURCE_REQUIRED",
+      "pointCount": 4,
+      "minObservations": 3,
+      "low30d": 829000,
+      "canClaimLowest": false
+     },
+     "evidence_level": "original",
+     "evidence_label": "Giá 829.000đ, so với giá niêm yết 1.599.000đ.",
+     "price_original": 1599000,
+     "media": {
+      "ratio": "1:1",
+      "width": 480,
+      "height": 480,
+      "fit": "contain",
+      "padding": 0.08,
+      "background": "#FFFFFF",
+      "src": null,
+      "srcset": "",
+      "sizes": "(max-width: 639px) calc((100vw - 48px) / 2), (max-width: 1023px) calc((100vw - 64px) / 3), 240px",
+      "placeholderColor": "#F5F5F7",
+      "focal": {
+       "x": 0.5,
+       "y": 0.5
+      },
+      "fallback": {
+       "type": "initial",
+       "text": "C",
+       "background": "#F5F5F7",
+       "color": "#1D1D1F",
+       "platform": "tiki",
+       "excludeFromImageRow": false,
+       "active": true
+      }
+     }
+    },
+    {
+     "id": "tiki:tiki.vn:62_10405274",
+     "rank": 4,
+     "title": "Combo 5 hộp hộp1gr nhụy hoa nghệ tây Kingdom Herb, saffron Iran chính hãng super negin thượng hạng Tặng trà tịnh nhan 30g, bình nước và nhíp gắp",
+     "platform": "tiki",
+     "image": null,
+     "source": {
+      "label": "tiki.vn",
+      "checkedAt": "2026-11-11T04:56:15.586Z",
+      "goPath": "/go/snapshot-bb8d12cd1192a0963c4086e9"
+     },
+     "expiresAt": "2026-11-14T04:56:15.586Z",
+     "refresh_by": "2026-11-14T04:56:15.586Z",
+     "reason": "Giảm 45% · tiết kiệm 1.511.000đ · kiểm chưa đầy 1 giờ trước",
+     "status": "AVAILABLE",
+     "statusReason": "AFFILIATE_CAPTURE_VERIFIED",
+     "goPath": "/go/snapshot-bb8d12cd1192a0963c4086e9",
+     "priceVnd": 1789000,
+     "terms": null,
+     "code": null,
+     "contextTag": null,
+     "contextScore": 0,
+     "decision": {
+      "label": "Chưa đủ căn cứ",
+      "reason": "Bạn xem giá và điều kiện tại sàn trước khi chọn nhé.",
+      "code": "CURRENT_SOURCE_REQUIRED",
+      "pointCount": 4,
+      "minObservations": 3,
+      "low30d": 1789000,
+      "canClaimLowest": false
+     },
+     "evidence_level": "original",
+     "evidence_label": "Giá 1.789.000đ, so với giá niêm yết 3.300.000đ.",
+     "price_original": 3300000,
+     "media": {
+      "ratio": "1:1",
+      "width": 480,
+      "height": 480,
+      "fit": "contain",
+      "padding": 0.08,
+      "background": "#FFFFFF",
+      "src": null,
+      "srcset": "",
+      "sizes": "(max-width: 639px) calc((100vw - 48px) / 2), (max-width: 1023px) calc((100vw - 64px) / 3), 240px",
+      "placeholderColor": "#F5F5F7",
+      "focal": {
+       "x": 0.5,
+       "y": 0.5
+      },
+      "fallback": {
+       "type": "initial",
+       "text": "C",
+       "background": "#F5F5F7",
+       "color": "#1D1D1F",
+       "platform": "tiki",
+       "excludeFromImageRow": false,
+       "active": true
+      }
+     }
+    },
+    {
+     "id": "tiki:tiki.vn:62_579434",
+     "rank": 5,
+     "title": "Chảo Đáy Từ Chống Dính Sunhouse SHM26 26cm",
+     "platform": "tiki",
+     "image": null,
+     "source": {
+      "label": "tiki.vn",
+      "checkedAt": "2026-11-11T04:56:15.586Z",
+      "goPath": "/go/snapshot-b9b56e0a8b30791167c1e642"
+     },
+     "expiresAt": "2026-11-14T04:56:15.586Z",
+     "refresh_by": "2026-11-14T04:56:15.586Z",
+     "reason": "Giảm 50% · tiết kiệm 214.000đ · kiểm chưa đầy 1 giờ trước",
+     "status": "AVAILABLE",
+     "statusReason": "AFFILIATE_CAPTURE_VERIFIED",
+     "goPath": "/go/snapshot-b9b56e0a8b30791167c1e642",
+     "priceVnd": 211000,
+     "terms": null,
+     "code": null,
+     "contextTag": null,
+     "contextScore": 0,
+     "decision": {
+      "label": "Chưa đủ căn cứ",
+      "reason": "Bạn xem giá và điều kiện tại sàn trước khi chọn nhé.",
+      "code": "CURRENT_SOURCE_REQUIRED",
+      "pointCount": 3,
+      "minObservations": 3,
+      "low30d": 170000,
+      "canClaimLowest": false
+     },
+     "evidence_level": "original",
+     "evidence_label": "Giá 211.000đ, so với giá niêm yết 425.000đ.",
+     "price_original": 425000,
+     "media": {
+      "ratio": "1:1",
+      "width": 480,
+      "height": 480,
+      "fit": "contain",
+      "padding": 0.08,
+      "background": "#FFFFFF",
+      "src": null,
+      "srcset": "",
+      "sizes": "(max-width: 639px) calc((100vw - 48px) / 2), (max-width: 1023px) calc((100vw - 64px) / 3), 240px",
+      "placeholderColor": "#F5F5F7",
+      "focal": {
+       "x": 0.5,
+       "y": 0.5
+      },
+      "fallback": {
+       "type": "initial",
+       "text": "C",
+       "background": "#F5F5F7",
+       "color": "#1D1D1F",
+       "platform": "tiki",
+       "excludeFromImageRow": false,
+       "active": true
+      }
+     }
+    },
+    {
+     "id": "tiki:tiki.vn:62_10298024",
+     "rank": 6,
+     "title": "Saffron nhụy hoa nghệ tây Kingdom Herb Iran super negin chính hãng loại thượng hạng hộp 1 gram",
+     "platform": "tiki",
+     "image": null,
+     "source": {
+      "label": "tiki.vn",
+      "checkedAt": "2026-11-11T04:56:15.586Z",
+      "goPath": "/go/snapshot-5a242a9e775dd56cd42ebb6b"
+     },
+     "expiresAt": "2026-11-14T04:56:15.586Z",
+     "refresh_by": "2026-11-14T04:56:15.586Z",
+     "reason": "Giảm 47% · tiết kiệm 380.000đ · kiểm chưa đầy 1 giờ trước",
+     "status": "AVAILABLE",
+     "statusReason": "AFFILIATE_CAPTURE_VERIFIED",
+     "goPath": "/go/snapshot-5a242a9e775dd56cd42ebb6b",
+     "priceVnd": 419000,
+     "terms": null,
+     "code": null,
+     "contextTag": null,
+     "contextScore": 0,
+     "decision": {
+      "label": "Chưa đủ căn cứ",
+      "reason": "Bạn xem giá và điều kiện tại sàn trước khi chọn nhé.",
+      "code": "CURRENT_SOURCE_REQUIRED",
+      "pointCount": 4,
+      "minObservations": 3,
+      "low30d": 419000,
+      "canClaimLowest": false
+     },
+     "evidence_level": "original",
+     "evidence_label": "Giá 419.000đ, so với giá niêm yết 799.000đ.",
+     "price_original": 799000,
+     "media": {
+      "ratio": "1:1",
+      "width": 480,
+      "height": 480,
+      "fit": "contain",
+      "padding": 0.08,
+      "background": "#FFFFFF",
+      "src": null,
+      "srcset": "",
+      "sizes": "(max-width: 639px) calc((100vw - 48px) / 2), (max-width: 1023px) calc((100vw - 64px) / 3), 240px",
+      "placeholderColor": "#F5F5F7",
+      "focal": {
+       "x": 0.5,
+       "y": 0.5
+      },
+      "fallback": {
+       "type": "initial",
+       "text": "S",
+       "background": "#F5F5F7",
+       "color": "#1D1D1F",
+       "platform": "tiki",
+       "excludeFromImageRow": false,
+       "active": true
+      }
+     }
+    },
+    {
+     "id": "tiki:tiki.vn:62_12188072",
+     "rank": 7,
+     "title": "Decal dán tường thước đo hươu cao cổ",
+     "platform": "tiki",
+     "image": null,
+     "source": {
+      "label": "tiki.vn",
+      "checkedAt": "2026-11-11T04:56:15.586Z",
+      "goPath": "/go/snapshot-dd2192c4233802d82c4f9518"
+     },
+     "expiresAt": "2026-11-14T04:56:15.586Z",
+     "refresh_by": "2026-11-14T04:56:15.586Z",
+     "reason": "Giảm 47% · tiết kiệm 45.000đ · kiểm chưa đầy 1 giờ trước",
+     "status": "AVAILABLE",
+     "statusReason": "AFFILIATE_CAPTURE_VERIFIED",
+     "goPath": "/go/snapshot-dd2192c4233802d82c4f9518",
+     "priceVnd": 49000,
+     "terms": null,
+     "code": null,
+     "contextTag": null,
+     "contextScore": 0,
+     "decision": {
+      "label": "Chưa đủ căn cứ",
+      "reason": "Bạn xem giá và điều kiện tại sàn trước khi chọn nhé.",
+      "code": "CURRENT_SOURCE_REQUIRED",
+      "pointCount": 4,
+      "minObservations": 3,
+      "low30d": 49000,
+      "canClaimLowest": false
+     },
+     "evidence_level": "original",
+     "evidence_label": "Giá 49.000đ, so với giá niêm yết 94.000đ.",
+     "price_original": 94000,
+     "media": {
+      "ratio": "1:1",
+      "width": 480,
+      "height": 480,
+      "fit": "contain",
+      "padding": 0.08,
+      "background": "#FFFFFF",
+      "src": null,
+      "srcset": "",
+      "sizes": "(max-width: 639px) calc((100vw - 48px) / 2), (max-width: 1023px) calc((100vw - 64px) / 3), 240px",
+      "placeholderColor": "#F5F5F7",
+      "focal": {
+       "x": 0.5,
+       "y": 0.5
+      },
+      "fallback": {
+       "type": "initial",
+       "text": "D",
+       "background": "#F5F5F7",
+       "color": "#1D1D1F",
+       "platform": "tiki",
+       "excludeFromImageRow": false,
+       "active": true
+      }
+     }
+    },
+    {
+     "id": "tiki:tiki.vn:62_3598845",
+     "rank": 8,
+     "title": "Bộ Cây Lau Nhà Xoay Tay Compact Spin Mop Lock&Lock ETM466 Thùng Giặt Cây Bông Lau",
+     "platform": "tiki",
+     "image": null,
+     "source": {
+      "label": "tiki.vn",
+      "checkedAt": "2026-11-11T04:56:15.586Z",
+      "goPath": "/go/snapshot-a6e421954195ce8903c7b763"
+     },
+     "expiresAt": "2026-11-14T04:56:15.586Z",
+     "refresh_by": "2026-11-14T04:56:15.586Z",
+     "reason": "Giảm 42% · tiết kiệm 469.140đ · kiểm chưa đầy 1 giờ trước",
+     "status": "AVAILABLE",
+     "statusReason": "AFFILIATE_CAPTURE_VERIFIED",
+     "goPath": "/go/snapshot-a6e421954195ce8903c7b763",
+     "priceVnd": 647860,
+     "terms": null,
+     "code": null,
+     "contextTag": null,
+     "contextScore": 0,
+     "decision": {
+      "label": "Chưa đủ căn cứ",
+      "reason": "Bạn xem giá và điều kiện tại sàn trước khi chọn nhé.",
+      "code": "CURRENT_SOURCE_REQUIRED",
+      "pointCount": 4,
+      "minObservations": 3,
+      "low30d": 647860,
+      "canClaimLowest": false
+     },
+     "evidence_level": "original",
+     "evidence_label": "Giá 647.860đ, so với giá niêm yết 1.117.000đ.",
+     "price_original": 1117000,
+     "media": {
+      "ratio": "1:1",
+      "width": 480,
+      "height": 480,
+      "fit": "contain",
+      "padding": 0.08,
+      "background": "#FFFFFF",
+      "src": null,
+      "srcset": "",
+      "sizes": "(max-width: 639px) calc((100vw - 48px) / 2), (max-width: 1023px) calc((100vw - 64px) / 3), 240px",
+      "placeholderColor": "#F5F5F7",
+      "focal": {
+       "x": 0.5,
+       "y": 0.5
+      },
+      "fallback": {
+       "type": "initial",
+       "text": "B",
+       "background": "#F5F5F7",
+       "color": "#1D1D1F",
+       "platform": "tiki",
+       "excludeFromImageRow": false,
+       "active": true
+      }
+     }
+    },
+    {
+     "id": "tiki:tiki.vn:62_782921",
+     "rank": 9,
+     "title": "Gối Memory Foam 50D Lock & Lock HLW114 61 x 34 x 10 cm",
+     "platform": "tiki",
+     "image": null,
+     "source": {
+      "label": "tiki.vn",
+      "checkedAt": "2026-11-11T04:56:15.586Z",
+      "goPath": "/go/snapshot-8d6b871f429b6c1f8a5f35a4"
+     },
+     "expiresAt": "2026-11-14T04:56:15.586Z",
+     "refresh_by": "2026-11-14T04:56:15.586Z",
+     "reason": "Giảm 42% · tiết kiệm 378.000đ · kiểm chưa đầy 1 giờ trước",
+     "status": "AVAILABLE",
+     "statusReason": "AFFILIATE_CAPTURE_VERIFIED",
+     "goPath": "/go/snapshot-8d6b871f429b6c1f8a5f35a4",
+     "priceVnd": 522000,
+     "terms": null,
+     "code": null,
+     "contextTag": null,
+     "contextScore": 0,
+     "decision": {
+      "label": "Chưa đủ căn cứ",
+      "reason": "Bạn xem giá và điều kiện tại sàn trước khi chọn nhé.",
+      "code": "CURRENT_SOURCE_REQUIRED",
+      "pointCount": 4,
+      "minObservations": 3,
+      "low30d": 522000,
+      "canClaimLowest": false
+     },
+     "evidence_level": "original",
+     "evidence_label": "Giá 522.000đ, so với giá niêm yết 900.000đ.",
+     "price_original": 900000,
+     "media": {
+      "ratio": "1:1",
+      "width": 480,
+      "height": 480,
+      "fit": "contain",
+      "padding": 0.08,
+      "background": "#FFFFFF",
+      "src": null,
+      "srcset": "",
+      "sizes": "(max-width: 639px) calc((100vw - 48px) / 2), (max-width: 1023px) calc((100vw - 64px) / 3), 240px",
+      "placeholderColor": "#F5F5F7",
+      "focal": {
+       "x": 0.5,
+       "y": 0.5
+      },
+      "fallback": {
+       "type": "initial",
+       "text": "G",
+       "background": "#F5F5F7",
+       "color": "#1D1D1F",
+       "platform": "tiki",
+       "excludeFromImageRow": false,
+       "active": true
+      }
+     }
+    },
+    {
+     "id": "tiki:tiki.vn:62_1734499",
+     "rank": 10,
+     "title": "Bình Giữ Nhiệt Bằng Thép Không Gỉ Lock&ampLock Vacuum Bottle LHC6180FU 800ML - Xanh Đậm",
+     "platform": "tiki",
+     "image": null,
+     "source": {
+      "label": "tiki.vn",
+      "checkedAt": "2026-11-11T04:56:15.586Z",
+      "goPath": "/go/snapshot-e51315845af908929a70d552"
+     },
+     "expiresAt": "2026-11-14T04:56:15.586Z",
+     "refresh_by": "2026-11-14T04:56:15.586Z",
+     "reason": "Giảm 42% · tiết kiệm 318.780đ · kiểm chưa đầy 1 giờ trước",
+     "status": "AVAILABLE",
+     "statusReason": "AFFILIATE_CAPTURE_VERIFIED",
+     "goPath": "/go/snapshot-e51315845af908929a70d552",
+     "priceVnd": 440220,
+     "terms": null,
+     "code": null,
+     "contextTag": null,
+     "contextScore": 0,
+     "decision": {
+      "label": "Chưa đủ căn cứ",
+      "reason": "Bạn xem giá và điều kiện tại sàn trước khi chọn nhé.",
+      "code": "CURRENT_SOURCE_REQUIRED",
+      "pointCount": 4,
+      "minObservations": 3,
+      "low30d": 440220,
+      "canClaimLowest": false
+     },
+     "evidence_level": "original",
+     "evidence_label": "Giá 440.220đ, so với giá niêm yết 759.000đ.",
+     "price_original": 759000,
+     "media": {
+      "ratio": "1:1",
+      "width": 480,
+      "height": 480,
+      "fit": "contain",
+      "padding": 0.08,
+      "background": "#FFFFFF",
+      "src": null,
+      "srcset": "",
+      "sizes": "(max-width: 639px) calc((100vw - 48px) / 2), (max-width: 1023px) calc((100vw - 64px) / 3), 240px",
+      "placeholderColor": "#F5F5F7",
+      "focal": {
+       "x": 0.5,
+       "y": 0.5
+      },
+      "fallback": {
+       "type": "initial",
+       "text": "B",
+       "background": "#F5F5F7",
+       "color": "#1D1D1F",
+       "platform": "tiki",
+       "excludeFromImageRow": false,
+       "active": true
+      }
+     }
+    },
+    {
+     "id": "tiki:tiki.vn:62_1338973",
+     "rank": 11,
+     "title": "Bình Giữ Nhiệt Lock&Lock Name Tumbler LHC4125W 500ml - Trắng",
+     "platform": "tiki",
+     "image": null,
+     "source": {
+      "label": "tiki.vn",
+      "checkedAt": "2026-11-11T04:56:15.586Z",
+      "goPath": "/go/snapshot-982edcf95f0fbbba3b5b8079"
+     },
+     "expiresAt": "2026-11-14T04:56:15.586Z",
+     "refresh_by": "2026-11-14T04:56:15.586Z",
+     "reason": "Giảm 42% · tiết kiệm 301.980đ · kiểm chưa đầy 1 giờ trước",
+     "status": "AVAILABLE",
+     "statusReason": "AFFILIATE_CAPTURE_VERIFIED",
+     "goPath": "/go/snapshot-982edcf95f0fbbba3b5b8079",
+     "priceVnd": 417020,
+     "terms": null,
+     "code": null,
+     "contextTag": null,
+     "contextScore": 0,
+     "decision": {
+      "label": "Chưa đủ căn cứ",
+      "reason": "Bạn xem giá và điều kiện tại sàn trước khi chọn nhé.",
+      "code": "CURRENT_SOURCE_REQUIRED",
+      "pointCount": 4,
+      "minObservations": 3,
+      "low30d": 417020,
+      "canClaimLowest": false
+     },
+     "evidence_level": "original",
+     "evidence_label": "Giá 417.020đ, so với giá niêm yết 719.000đ.",
+     "price_original": 719000,
+     "media": {
+      "ratio": "1:1",
+      "width": 480,
+      "height": 480,
+      "fit": "contain",
+      "padding": 0.08,
+      "background": "#FFFFFF",
+      "src": null,
+      "srcset": "",
+      "sizes": "(max-width: 639px) calc((100vw - 48px) / 2), (max-width: 1023px) calc((100vw - 64px) / 3), 240px",
+      "placeholderColor": "#F5F5F7",
+      "focal": {
+       "x": 0.5,
+       "y": 0.5
+      },
+      "fallback": {
+       "type": "initial",
+       "text": "B",
+       "background": "#F5F5F7",
+       "color": "#1D1D1F",
+       "platform": "tiki",
+       "excludeFromImageRow": false,
+       "active": true
+      }
+     }
+    },
+    {
+     "id": "tiki:tiki.vn:62_1454589",
+     "rank": 12,
+     "title": "Gối Mềm HR Foam Có Lõm Lock&Lock HLW115 51 x 32 cm - Trắng",
+     "platform": "tiki",
+     "image": null,
+     "source": {
+      "label": "tiki.vn",
+      "checkedAt": "2026-11-11T04:56:15.586Z",
+      "goPath": "/go/snapshot-8a68ad534e0e308bdd7beed6"
+     },
+     "expiresAt": "2026-11-14T04:56:15.586Z",
+     "refresh_by": "2026-11-14T04:56:15.586Z",
+     "reason": "Giảm 42% · tiết kiệm 288.120đ · kiểm chưa đầy 1 giờ trước",
+     "status": "AVAILABLE",
+     "statusReason": "AFFILIATE_CAPTURE_VERIFIED",
+     "goPath": "/go/snapshot-8a68ad534e0e308bdd7beed6",
+     "priceVnd": 397880,
+     "terms": null,
+     "code": null,
+     "contextTag": null,
+     "contextScore": 0,
+     "decision": {
+      "label": "Chưa đủ căn cứ",
+      "reason": "Bạn xem giá và điều kiện tại sàn trước khi chọn nhé.",
+      "code": "CURRENT_SOURCE_REQUIRED",
+      "pointCount": 4,
+      "minObservations": 3,
+      "low30d": 397880,
+      "canClaimLowest": false
+     },
+     "evidence_level": "original",
+     "evidence_label": "Giá 397.880đ, so với giá niêm yết 686.000đ.",
+     "price_original": 686000,
+     "media": {
+      "ratio": "1:1",
+      "width": 480,
+      "height": 480,
+      "fit": "contain",
+      "padding": 0.08,
+      "background": "#FFFFFF",
+      "src": null,
+      "srcset": "",
+      "sizes": "(max-width: 639px) calc((100vw - 48px) / 2), (max-width: 1023px) calc((100vw - 64px) / 3), 240px",
+      "placeholderColor": "#F5F5F7",
+      "focal": {
+       "x": 0.5,
+       "y": 0.5
+      },
+      "fallback": {
+       "type": "initial",
+       "text": "G",
+       "background": "#F5F5F7",
+       "color": "#1D1D1F",
+       "platform": "tiki",
+       "excludeFromImageRow": false,
+       "active": true
+      }
+     }
+    }
+   ]
+  },
+  {
+   "id": "vouchers-shopee",
+   "title": "Voucher Shopee",
+   "status": "EMPTY",
+   "emptyReason": "Chưa có dữ liệu nguồn còn hạn đã qua kiểm tra",
+   "items": []
+  },
+  {
+   "id": "vouchers-tiktokshop",
+   "title": "Voucher TikTok Shop",
+   "status": "EMPTY",
+   "emptyReason": "Chưa có dữ liệu nguồn còn hạn đã qua kiểm tra",
+   "items": []
+  },
+  {
+   "id": "vouchers-lazada",
+   "title": "Voucher Lazada",
+   "status": "EMPTY",
+   "emptyReason": "Chưa có dữ liệu nguồn còn hạn đã qua kiểm tra",
+   "items": []
+  },
+  {
+   "id": "vouchers-tiki",
+   "title": "Voucher Tiki",
+   "status": "EMPTY",
+   "emptyReason": "Chưa có dữ liệu nguồn còn hạn đã qua kiểm tra",
+   "items": []
+  },
+  {
+   "id": "vouchers-cellphones",
+   "title": "Voucher CellphoneS",
+   "status": "EMPTY",
+   "emptyReason": "Chưa có dữ liệu nguồn còn hạn đã qua kiểm tra",
+   "items": []
+  },
+  {
+   "id": "danang-places",
+   "title": "Địa điểm Đà Nẵng",
+   "status": "EMPTY",
+   "emptyReason": "Chưa có dữ liệu nguồn còn hạn đã qua kiểm tra",
+   "items": []
+  },
+  {
+   "id": "danang-cinemas",
+   "title": "Phim và rạp",
+   "status": "EMPTY",
+   "emptyReason": "Chưa có dữ liệu nguồn còn hạn đã qua kiểm tra",
+   "items": []
+  },
+  {
+   "id": "danang-events",
+   "title": "Sự kiện",
+   "status": "READY",
+   "emptyReason": null,
+   "items": [
+    {
+     "id": "danang-events:cho-dem-helio-2026-11-11",
+     "rank": 1,
+     "title": "Chợ đêm Helio & Tổ hợp Ẩm thực Âm nhạc Ngoài trời (Hải Châu)",
+     "platform": "local",
+     "image": null,
+     "source": {
+      "label": "helio.vn",
+      "checkedAt": "2026-11-09T17:00:00.000Z",
+      "goPath": null
+     },
+     "expiresAt": "2026-11-11T15:30:00.000Z",
+     "refresh_by": "2026-11-12T17:00:00.000Z",
+     "expires_at": "2026-11-11T15:30:00.000Z",
+     "reason": "Chợ đêm Helio & Tổ hợp Ẩm thực Âm nhạc Ngoài trời (Hải Châu)",
+     "status": "NEEDS_AFFILIATE",
+     "statusReason": "Chưa có link affiliate được xác minh",
+     "goPath": null,
+     "priceVnd": null,
+     "terms": null,
+     "code": null,
+     "contextTag": null,
+     "contextScore": 0,
+     "media": {
+      "ratio": "2:3",
+      "width": 360,
+      "height": 540,
+      "fit": "cover",
+      "padding": 0,
+      "src": null,
+      "srcset": "",
+      "sizes": "(max-width: 639px) calc((100vw - 48px) / 2), (max-width: 1023px) calc((100vw - 64px) / 3), 240px",
+      "placeholderColor": "#6E5AA6",
+      "focal": {
+       "x": 0.5,
+       "y": 0.5
+      },
+      "fallback": {
+       "type": "text",
+       "text": "Chợ đêm Helio & Tổ hợp Ẩm thực Âm nhạc Ngoài trời (Hải Châu)",
+       "background": "#6E5AA6",
+       "color": "#FFFFFF",
+       "platform": "local",
+       "excludeFromImageRow": false,
+       "active": true
+      }
+     }
+    },
+    {
+     "id": "danang-events:cho-dem-son-tra-2026-11-11",
+     "rank": 2,
+     "title": "Chợ đêm Sơn Trà ẩm thực và lưu niệm bờ Đông Cầu Rồng (Sơn Trà)",
+     "platform": "local",
+     "image": null,
+     "source": {
+      "label": "danangfantasticity.com",
+      "checkedAt": "2026-11-09T17:00:00.000Z",
+      "goPath": null
+     },
+     "expiresAt": "2026-11-11T16:59:00.000Z",
+     "refresh_by": "2026-11-12T17:00:00.000Z",
+     "expires_at": "2026-11-11T16:59:00.000Z",
+     "reason": "Chợ đêm Sơn Trà ẩm thực và lưu niệm bờ Đông Cầu Rồng (Sơn Trà)",
+     "status": "NEEDS_AFFILIATE",
+     "statusReason": "Chưa có link affiliate được xác minh",
+     "goPath": null,
+     "priceVnd": null,
+     "terms": null,
+     "code": null,
+     "contextTag": null,
+     "contextScore": 0,
+     "media": {
+      "ratio": "2:3",
+      "width": 360,
+      "height": 540,
+      "fit": "cover",
+      "padding": 0,
+      "src": null,
+      "srcset": "",
+      "sizes": "(max-width: 639px) calc((100vw - 48px) / 2), (max-width: 1023px) calc((100vw - 64px) / 3), 240px",
+      "placeholderColor": "#6E5AA6",
+      "focal": {
+       "x": 0.5,
+       "y": 0.5
+      },
+      "fallback": {
+       "type": "text",
+       "text": "Chợ đêm Sơn Trà ẩm thực và lưu niệm bờ Đông Cầu Rồng (Sơn Trà)",
+       "background": "#6E5AA6",
+       "color": "#FFFFFF",
+       "platform": "local",
+       "excludeFromImageRow": false,
+       "active": true
+      }
+     }
+    },
+    {
+     "id": "danang-events:cho-dem-helio-2026-11-12",
+     "rank": 3,
+     "title": "Chợ đêm Helio & Tổ hợp Ẩm thực Âm nhạc Ngoài trời (Hải Châu)",
+     "platform": "local",
+     "image": null,
+     "source": {
+      "label": "helio.vn",
+      "checkedAt": "2026-11-09T17:00:00.000Z",
+      "goPath": null
+     },
+     "expiresAt": "2026-11-12T15:30:00.000Z",
+     "refresh_by": "2026-11-12T17:00:00.000Z",
+     "expires_at": "2026-11-12T15:30:00.000Z",
+     "reason": "Chợ đêm Helio & Tổ hợp Ẩm thực Âm nhạc Ngoài trời (Hải Châu)",
+     "status": "NEEDS_AFFILIATE",
+     "statusReason": "Chưa có link affiliate được xác minh",
+     "goPath": null,
+     "priceVnd": null,
+     "terms": null,
+     "code": null,
+     "contextTag": null,
+     "contextScore": 0,
+     "media": {
+      "ratio": "2:3",
+      "width": 360,
+      "height": 540,
+      "fit": "cover",
+      "padding": 0,
+      "src": null,
+      "srcset": "",
+      "sizes": "(max-width: 639px) calc((100vw - 48px) / 2), (max-width: 1023px) calc((100vw - 64px) / 3), 240px",
+      "placeholderColor": "#6E5AA6",
+      "focal": {
+       "x": 0.5,
+       "y": 0.5
+      },
+      "fallback": {
+       "type": "text",
+       "text": "Chợ đêm Helio & Tổ hợp Ẩm thực Âm nhạc Ngoài trời (Hải Châu)",
+       "background": "#6E5AA6",
+       "color": "#FFFFFF",
+       "platform": "local",
+       "excludeFromImageRow": false,
+       "active": true
+      }
+     }
+    },
+    {
+     "id": "danang-events:cho-dem-son-tra-2026-11-12",
+     "rank": 4,
+     "title": "Chợ đêm Sơn Trà ẩm thực và lưu niệm bờ Đông Cầu Rồng (Sơn Trà)",
+     "platform": "local",
+     "image": null,
+     "source": {
+      "label": "danangfantasticity.com",
+      "checkedAt": "2026-11-09T17:00:00.000Z",
+      "goPath": null
+     },
+     "expiresAt": "2026-11-12T16:59:00.000Z",
+     "refresh_by": "2026-11-12T17:00:00.000Z",
+     "expires_at": "2026-11-12T16:59:00.000Z",
+     "reason": "Chợ đêm Sơn Trà ẩm thực và lưu niệm bờ Đông Cầu Rồng (Sơn Trà)",
+     "status": "NEEDS_AFFILIATE",
+     "statusReason": "Chưa có link affiliate được xác minh",
+     "goPath": null,
+     "priceVnd": null,
+     "terms": null,
+     "code": null,
+     "contextTag": null,
+     "contextScore": 0,
+     "media": {
+      "ratio": "2:3",
+      "width": 360,
+      "height": 540,
+      "fit": "cover",
+      "padding": 0,
+      "src": null,
+      "srcset": "",
+      "sizes": "(max-width: 639px) calc((100vw - 48px) / 2), (max-width: 1023px) calc((100vw - 64px) / 3), 240px",
+      "placeholderColor": "#6E5AA6",
+      "focal": {
+       "x": 0.5,
+       "y": 0.5
+      },
+      "fallback": {
+       "type": "text",
+       "text": "Chợ đêm Sơn Trà ẩm thực và lưu niệm bờ Đông Cầu Rồng (Sơn Trà)",
+       "background": "#6E5AA6",
+       "color": "#FFFFFF",
+       "platform": "local",
+       "excludeFromImageRow": false,
+       "active": true
+      }
+     }
+    },
+    {
+     "id": "danang-events:khong-gian-apec-2026-11-13",
+     "rank": 5,
+     "title": "Không gian Trưng bày Nghệ thuật Công viên APEC (Hải Châu)",
+     "platform": "local",
+     "image": null,
+     "source": {
+      "label": "danangfantasticity.com",
+      "checkedAt": "2026-11-09T17:00:00.000Z",
+      "goPath": null
+     },
+     "expiresAt": "2026-11-12T17:00:00.000Z",
+     "refresh_by": "2026-11-12T17:00:00.000Z",
+     "expires_at": "2026-11-13T14:30:00.000Z",
+     "reason": "Không gian Trưng bày Nghệ thuật Công viên APEC (Hải Châu)",
+     "status": "NEEDS_AFFILIATE",
+     "statusReason": "Chưa có link affiliate được xác minh",
+     "goPath": null,
+     "priceVnd": null,
+     "terms": null,
+     "code": null,
+     "contextTag": null,
+     "contextScore": 0,
+     "media": {
+      "ratio": "2:3",
+      "width": 360,
+      "height": 540,
+      "fit": "cover",
+      "padding": 0,
+      "src": null,
+      "srcset": "",
+      "sizes": "(max-width: 639px) calc((100vw - 48px) / 2), (max-width: 1023px) calc((100vw - 64px) / 3), 240px",
+      "placeholderColor": "#6E5AA6",
+      "focal": {
+       "x": 0.5,
+       "y": 0.5
+      },
+      "fallback": {
+       "type": "text",
+       "text": "Không gian Trưng bày Nghệ thuật Công viên APEC (Hải Châu)",
+       "background": "#6E5AA6",
+       "color": "#FFFFFF",
+       "platform": "local",
+       "excludeFromImageRow": false,
+       "active": true
+      }
+     }
+    },
+    {
+     "id": "danang-events:pho-di-bo-bach-dang-2026-11-13",
+     "rank": 6,
+     "title": "Tuyến phố đi bộ Bạch Đằng về đêm (Hải Châu)",
+     "platform": "local",
+     "image": null,
+     "source": {
+      "label": "haichau.danang.gov.vn",
+      "checkedAt": "2026-11-09T17:00:00.000Z",
+      "goPath": null
+     },
+     "expiresAt": "2026-11-12T17:00:00.000Z",
+     "refresh_by": "2026-11-12T17:00:00.000Z",
+     "expires_at": "2026-11-13T16:59:00.000Z",
+     "reason": "Tuyến phố đi bộ Bạch Đằng về đêm (Hải Châu)",
+     "status": "NEEDS_AFFILIATE",
+     "statusReason": "Chưa có link affiliate được xác minh",
+     "goPath": null,
+     "priceVnd": null,
+     "terms": null,
+     "code": null,
+     "contextTag": null,
+     "contextScore": 0,
+     "media": {
+      "ratio": "2:3",
+      "width": 360,
+      "height": 540,
+      "fit": "cover",
+      "padding": 0,
+      "src": null,
+      "srcset": "",
+      "sizes": "(max-width: 639px) calc((100vw - 48px) / 2), (max-width: 1023px) calc((100vw - 64px) / 3), 240px",
+      "placeholderColor": "#6E5AA6",
+      "focal": {
+       "x": 0.5,
+       "y": 0.5
+      },
+      "fallback": {
+       "type": "text",
+       "text": "Tuyến phố đi bộ Bạch Đằng về đêm (Hải Châu)",
+       "background": "#6E5AA6",
+       "color": "#FFFFFF",
+       "platform": "local",
+       "excludeFromImageRow": false,
+       "active": true
+      }
+     }
+    },
+    {
+     "id": "danang-events:cho-dem-helio-2026-11-13",
+     "rank": 7,
+     "title": "Chợ đêm Helio & Tổ hợp Ẩm thực Âm nhạc Ngoài trời (Hải Châu)",
+     "platform": "local",
+     "image": null,
+     "source": {
+      "label": "helio.vn",
+      "checkedAt": "2026-11-09T17:00:00.000Z",
+      "goPath": null
+     },
+     "expiresAt": "2026-11-12T17:00:00.000Z",
+     "refresh_by": "2026-11-12T17:00:00.000Z",
+     "expires_at": "2026-11-13T15:30:00.000Z",
+     "reason": "Chợ đêm Helio & Tổ hợp Ẩm thực Âm nhạc Ngoài trời (Hải Châu)",
+     "status": "NEEDS_AFFILIATE",
+     "statusReason": "Chưa có link affiliate được xác minh",
+     "goPath": null,
+     "priceVnd": null,
+     "terms": null,
+     "code": null,
+     "contextTag": null,
+     "contextScore": 0,
+     "media": {
+      "ratio": "2:3",
+      "width": 360,
+      "height": 540,
+      "fit": "cover",
+      "padding": 0,
+      "src": null,
+      "srcset": "",
+      "sizes": "(max-width: 639px) calc((100vw - 48px) / 2), (max-width: 1023px) calc((100vw - 64px) / 3), 240px",
+      "placeholderColor": "#6E5AA6",
+      "focal": {
+       "x": 0.5,
+       "y": 0.5
+      },
+      "fallback": {
+       "type": "text",
+       "text": "Chợ đêm Helio & Tổ hợp Ẩm thực Âm nhạc Ngoài trời (Hải Châu)",
+       "background": "#6E5AA6",
+       "color": "#FFFFFF",
+       "platform": "local",
+       "excludeFromImageRow": false,
+       "active": true
+      }
+     }
+    },
+    {
+     "id": "danang-events:cho-dem-son-tra-2026-11-13",
+     "rank": 8,
+     "title": "Chợ đêm Sơn Trà ẩm thực và lưu niệm bờ Đông Cầu Rồng (Sơn Trà)",
+     "platform": "local",
+     "image": null,
+     "source": {
+      "label": "danangfantasticity.com",
+      "checkedAt": "2026-11-09T17:00:00.000Z",
+      "goPath": null
+     },
+     "expiresAt": "2026-11-12T17:00:00.000Z",
+     "refresh_by": "2026-11-12T17:00:00.000Z",
+     "expires_at": "2026-11-13T16:59:00.000Z",
+     "reason": "Chợ đêm Sơn Trà ẩm thực và lưu niệm bờ Đông Cầu Rồng (Sơn Trà)",
+     "status": "NEEDS_AFFILIATE",
+     "statusReason": "Chưa có link affiliate được xác minh",
+     "goPath": null,
+     "priceVnd": null,
+     "terms": null,
+     "code": null,
+     "contextTag": null,
+     "contextScore": 0,
+     "media": {
+      "ratio": "2:3",
+      "width": 360,
+      "height": 540,
+      "fit": "cover",
+      "padding": 0,
+      "src": null,
+      "srcset": "",
+      "sizes": "(max-width: 639px) calc((100vw - 48px) / 2), (max-width: 1023px) calc((100vw - 64px) / 3), 240px",
+      "placeholderColor": "#6E5AA6",
+      "focal": {
+       "x": 0.5,
+       "y": 0.5
+      },
+      "fallback": {
+       "type": "text",
+       "text": "Chợ đêm Sơn Trà ẩm thực và lưu niệm bờ Đông Cầu Rồng (Sơn Trà)",
+       "background": "#6E5AA6",
+       "color": "#FFFFFF",
+       "platform": "local",
+       "excludeFromImageRow": false,
+       "active": true
+      }
+     }
+    },
+    {
+     "id": "danang-events:chay-bo-bien-dong-2026-11-14",
+     "rank": 9,
+     "title": "Giao lưu Chạy bộ cuối tuần Công viên Biển Đông (Sơn Trà)",
+     "platform": "local",
+     "image": null,
+     "source": {
+      "label": "danangfantasticity.com",
+      "checkedAt": "2026-11-09T17:00:00.000Z",
+      "goPath": null
+     },
+     "expiresAt": "2026-11-12T17:00:00.000Z",
+     "refresh_by": "2026-11-12T17:00:00.000Z",
+     "expires_at": "2026-11-14T00:00:00.000Z",
+     "reason": "Giao lưu Chạy bộ cuối tuần Công viên Biển Đông (Sơn Trà)",
+     "status": "NEEDS_AFFILIATE",
+     "statusReason": "Chưa có link affiliate được xác minh",
+     "goPath": null,
+     "priceVnd": null,
+     "terms": null,
+     "code": null,
+     "contextTag": null,
+     "contextScore": 0,
+     "media": {
+      "ratio": "2:3",
+      "width": 360,
+      "height": 540,
+      "fit": "cover",
+      "padding": 0,
+      "src": null,
+      "srcset": "",
+      "sizes": "(max-width: 639px) calc((100vw - 48px) / 2), (max-width: 1023px) calc((100vw - 64px) / 3), 240px",
+      "placeholderColor": "#6E5AA6",
+      "focal": {
+       "x": 0.5,
+       "y": 0.5
+      },
+      "fallback": {
+       "type": "text",
+       "text": "Giao lưu Chạy bộ cuối tuần Công viên Biển Đông (Sơn Trà)",
+       "background": "#6E5AA6",
+       "color": "#FFFFFF",
+       "platform": "local",
+       "excludeFromImageRow": false,
+       "active": true
+      }
+     }
+    },
+    {
+     "id": "danang-events:khong-gian-apec-2026-11-14",
+     "rank": 10,
+     "title": "Không gian Trưng bày Nghệ thuật Công viên APEC (Hải Châu)",
+     "platform": "local",
+     "image": null,
+     "source": {
+      "label": "danangfantasticity.com",
+      "checkedAt": "2026-11-09T17:00:00.000Z",
+      "goPath": null
+     },
+     "expiresAt": "2026-11-12T17:00:00.000Z",
+     "refresh_by": "2026-11-12T17:00:00.000Z",
+     "expires_at": "2026-11-14T14:30:00.000Z",
+     "reason": "Không gian Trưng bày Nghệ thuật Công viên APEC (Hải Châu)",
+     "status": "NEEDS_AFFILIATE",
+     "statusReason": "Chưa có link affiliate được xác minh",
+     "goPath": null,
+     "priceVnd": null,
+     "terms": null,
+     "code": null,
+     "contextTag": null,
+     "contextScore": 0,
+     "media": {
+      "ratio": "2:3",
+      "width": 360,
+      "height": 540,
+      "fit": "cover",
+      "padding": 0,
+      "src": null,
+      "srcset": "",
+      "sizes": "(max-width: 639px) calc((100vw - 48px) / 2), (max-width: 1023px) calc((100vw - 64px) / 3), 240px",
+      "placeholderColor": "#6E5AA6",
+      "focal": {
+       "x": 0.5,
+       "y": 0.5
+      },
+      "fallback": {
+       "type": "text",
+       "text": "Không gian Trưng bày Nghệ thuật Công viên APEC (Hải Châu)",
+       "background": "#6E5AA6",
+       "color": "#FFFFFF",
+       "platform": "local",
+       "excludeFromImageRow": false,
+       "active": true
+      }
+     }
+    },
+    {
+     "id": "danang-events:pho-di-bo-bach-dang-2026-11-14",
+     "rank": 11,
+     "title": "Tuyến phố đi bộ Bạch Đằng về đêm (Hải Châu)",
+     "platform": "local",
+     "image": null,
+     "source": {
+      "label": "haichau.danang.gov.vn",
+      "checkedAt": "2026-11-09T17:00:00.000Z",
+      "goPath": null
+     },
+     "expiresAt": "2026-11-12T17:00:00.000Z",
+     "refresh_by": "2026-11-12T17:00:00.000Z",
+     "expires_at": "2026-11-14T16:59:00.000Z",
+     "reason": "Tuyến phố đi bộ Bạch Đằng về đêm (Hải Châu)",
+     "status": "NEEDS_AFFILIATE",
+     "statusReason": "Chưa có link affiliate được xác minh",
+     "goPath": null,
+     "priceVnd": null,
+     "terms": null,
+     "code": null,
+     "contextTag": null,
+     "contextScore": 0,
+     "media": {
+      "ratio": "2:3",
+      "width": 360,
+      "height": 540,
+      "fit": "cover",
+      "padding": 0,
+      "src": null,
+      "srcset": "",
+      "sizes": "(max-width: 639px) calc((100vw - 48px) / 2), (max-width: 1023px) calc((100vw - 64px) / 3), 240px",
+      "placeholderColor": "#6E5AA6",
+      "focal": {
+       "x": 0.5,
+       "y": 0.5
+      },
+      "fallback": {
+       "type": "text",
+       "text": "Tuyến phố đi bộ Bạch Đằng về đêm (Hải Châu)",
+       "background": "#6E5AA6",
+       "color": "#FFFFFF",
+       "platform": "local",
+       "excludeFromImageRow": false,
+       "active": true
+      }
+     }
+    },
+    {
+     "id": "danang-events:cho-dem-helio-2026-11-14",
+     "rank": 12,
+     "title": "Chợ đêm Helio & Tổ hợp Ẩm thực Âm nhạc Ngoài trời (Hải Châu)",
+     "platform": "local",
+     "image": null,
+     "source": {
+      "label": "helio.vn",
+      "checkedAt": "2026-11-09T17:00:00.000Z",
+      "goPath": null
+     },
+     "expiresAt": "2026-11-12T17:00:00.000Z",
+     "refresh_by": "2026-11-12T17:00:00.000Z",
+     "expires_at": "2026-11-14T15:30:00.000Z",
+     "reason": "Chợ đêm Helio & Tổ hợp Ẩm thực Âm nhạc Ngoài trời (Hải Châu)",
+     "status": "NEEDS_AFFILIATE",
+     "statusReason": "Chưa có link affiliate được xác minh",
+     "goPath": null,
+     "priceVnd": null,
+     "terms": null,
+     "code": null,
+     "contextTag": null,
+     "contextScore": 0,
+     "media": {
+      "ratio": "2:3",
+      "width": 360,
+      "height": 540,
+      "fit": "cover",
+      "padding": 0,
+      "src": null,
+      "srcset": "",
+      "sizes": "(max-width: 639px) calc((100vw - 48px) / 2), (max-width: 1023px) calc((100vw - 64px) / 3), 240px",
+      "placeholderColor": "#6E5AA6",
+      "focal": {
+       "x": 0.5,
+       "y": 0.5
+      },
+      "fallback": {
+       "type": "text",
+       "text": "Chợ đêm Helio & Tổ hợp Ẩm thực Âm nhạc Ngoài trời (Hải Châu)",
+       "background": "#6E5AA6",
+       "color": "#FFFFFF",
+       "platform": "local",
+       "excludeFromImageRow": false,
+       "active": true
+      }
+     }
+    },
+    {
+     "id": "danang-events:cho-dem-son-tra-2026-11-14",
+     "rank": 13,
+     "title": "Chợ đêm Sơn Trà ẩm thực và lưu niệm bờ Đông Cầu Rồng (Sơn Trà)",
+     "platform": "local",
+     "image": null,
+     "source": {
+      "label": "danangfantasticity.com",
+      "checkedAt": "2026-11-09T17:00:00.000Z",
+      "goPath": null
+     },
+     "expiresAt": "2026-11-12T17:00:00.000Z",
+     "refresh_by": "2026-11-12T17:00:00.000Z",
+     "expires_at": "2026-11-14T16:59:00.000Z",
+     "reason": "Chợ đêm Sơn Trà ẩm thực và lưu niệm bờ Đông Cầu Rồng (Sơn Trà)",
+     "status": "NEEDS_AFFILIATE",
+     "statusReason": "Chưa có link affiliate được xác minh",
+     "goPath": null,
+     "priceVnd": null,
+     "terms": null,
+     "code": null,
+     "contextTag": null,
+     "contextScore": 0,
+     "media": {
+      "ratio": "2:3",
+      "width": 360,
+      "height": 540,
+      "fit": "cover",
+      "padding": 0,
+      "src": null,
+      "srcset": "",
+      "sizes": "(max-width: 639px) calc((100vw - 48px) / 2), (max-width: 1023px) calc((100vw - 64px) / 3), 240px",
+      "placeholderColor": "#6E5AA6",
+      "focal": {
+       "x": 0.5,
+       "y": 0.5
+      },
+      "fallback": {
+       "type": "text",
+       "text": "Chợ đêm Sơn Trà ẩm thực và lưu niệm bờ Đông Cầu Rồng (Sơn Trà)",
+       "background": "#6E5AA6",
+       "color": "#FFFFFF",
+       "platform": "local",
+       "excludeFromImageRow": false,
+       "active": true
+      }
+     }
+    },
+    {
+     "id": "danang-events:acoustic-song-han-2026-11-14",
+     "rank": 14,
+     "title": "Đêm nhạc Acoustic và Âm nhạc đường phố Bờ Đông Sông Hàn (Sơn Trà)",
+     "platform": "local",
+     "image": null,
+     "source": {
+      "label": "danangfantasticity.com",
+      "checkedAt": "2026-11-09T17:00:00.000Z",
+      "goPath": null
+     },
+     "expiresAt": "2026-11-12T17:00:00.000Z",
+     "refresh_by": "2026-11-12T17:00:00.000Z",
+     "expires_at": "2026-11-14T14:00:00.000Z",
+     "reason": "Đêm nhạc Acoustic và Âm nhạc đường phố Bờ Đông Sông Hàn (Sơn Trà)",
+     "status": "NEEDS_AFFILIATE",
+     "statusReason": "Chưa có link affiliate được xác minh",
+     "goPath": null,
+     "priceVnd": null,
+     "terms": null,
+     "code": null,
+     "contextTag": null,
+     "contextScore": 0,
+     "media": {
+      "ratio": "2:3",
+      "width": 360,
+      "height": 540,
+      "fit": "cover",
+      "padding": 0,
+      "src": null,
+      "srcset": "",
+      "sizes": "(max-width: 639px) calc((100vw - 48px) / 2), (max-width: 1023px) calc((100vw - 64px) / 3), 240px",
+      "placeholderColor": "#6E5AA6",
+      "focal": {
+       "x": 0.5,
+       "y": 0.5
+      },
+      "fallback": {
+       "type": "text",
+       "text": "Đêm nhạc Acoustic và Âm nhạc đường phố Bờ Đông Sông Hàn (Sơn Trà)",
+       "background": "#6E5AA6",
+       "color": "#FFFFFF",
+       "platform": "local",
+       "excludeFromImageRow": false,
+       "active": true
+      }
+     }
+    },
+    {
+     "id": "danang-events:cau-rong-phun-lua-2026-11-14",
+     "rank": 15,
+     "title": "Cầu Rồng phun lửa và phun nước cuối tuần (Hải Châu - Sơn Trà)",
+     "platform": "local",
+     "image": null,
+     "source": {
+      "label": "danangfantasticity.com",
+      "checkedAt": "2026-11-09T17:00:00.000Z",
+      "goPath": null
+     },
+     "expiresAt": "2026-11-12T17:00:00.000Z",
+     "refresh_by": "2026-11-12T17:00:00.000Z",
+     "expires_at": "2026-11-14T14:15:00.000Z",
+     "reason": "Cầu Rồng phun lửa và phun nước cuối tuần (Hải Châu - Sơn Trà)",
+     "status": "NEEDS_AFFILIATE",
+     "statusReason": "Chưa có link affiliate được xác minh",
+     "goPath": null,
+     "priceVnd": null,
+     "terms": null,
+     "code": null,
+     "contextTag": null,
+     "contextScore": 0,
+     "media": {
+      "ratio": "2:3",
+      "width": 360,
+      "height": 540,
+      "fit": "cover",
+      "padding": 0,
+      "src": null,
+      "srcset": "",
+      "sizes": "(max-width: 639px) calc((100vw - 48px) / 2), (max-width: 1023px) calc((100vw - 64px) / 3), 240px",
+      "placeholderColor": "#6E5AA6",
+      "focal": {
+       "x": 0.5,
+       "y": 0.5
+      },
+      "fallback": {
+       "type": "text",
+       "text": "Cầu Rồng phun lửa và phun nước cuối tuần (Hải Châu - Sơn Trà)",
+       "background": "#6E5AA6",
+       "color": "#FFFFFF",
+       "platform": "local",
+       "excludeFromImageRow": false,
+       "active": true
+      }
+     }
+    },
+    {
+     "id": "danang-events:cau-song-han-quay-2026-11-14",
+     "rank": 16,
+     "title": "Cầu Sông Hàn quay nhịp giữa phục vụ du khách (Hải Châu - Sơn Trà)",
+     "platform": "local",
+     "image": null,
+     "source": {
+      "label": "danangfantasticity.com",
+      "checkedAt": "2026-11-09T17:00:00.000Z",
+      "goPath": null
+     },
+     "expiresAt": "2026-11-12T17:00:00.000Z",
+     "refresh_by": "2026-11-12T17:00:00.000Z",
+     "expires_at": "2026-11-14T16:59:00.000Z",
+     "reason": "Cầu Sông Hàn quay nhịp giữa phục vụ du khách (Hải Châu - Sơn Trà)",
+     "status": "NEEDS_AFFILIATE",
+     "statusReason": "Chưa có link affiliate được xác minh",
+     "goPath": null,
+     "priceVnd": null,
+     "terms": null,
+     "code": null,
+     "contextTag": null,
+     "contextScore": 0,
+     "media": {
+      "ratio": "2:3",
+      "width": 360,
+      "height": 540,
+      "fit": "cover",
+      "padding": 0,
+      "src": null,
+      "srcset": "",
+      "sizes": "(max-width: 639px) calc((100vw - 48px) / 2), (max-width: 1023px) calc((100vw - 64px) / 3), 240px",
+      "placeholderColor": "#6E5AA6",
+      "focal": {
+       "x": 0.5,
+       "y": 0.5
+      },
+      "fallback": {
+       "type": "text",
+       "text": "Cầu Sông Hàn quay nhịp giữa phục vụ du khách (Hải Châu - Sơn Trà)",
+       "background": "#6E5AA6",
+       "color": "#FFFFFF",
+       "platform": "local",
+       "excludeFromImageRow": false,
+       "active": true
+      }
+     }
+    },
+    {
+     "id": "danang-events:chay-bo-bien-dong-2026-11-15",
+     "rank": 17,
+     "title": "Giao lưu Chạy bộ cuối tuần Công viên Biển Đông (Sơn Trà)",
+     "platform": "local",
+     "image": null,
+     "source": {
+      "label": "danangfantasticity.com",
+      "checkedAt": "2026-11-09T17:00:00.000Z",
+      "goPath": null
+     },
+     "expiresAt": "2026-11-12T17:00:00.000Z",
+     "refresh_by": "2026-11-12T17:00:00.000Z",
+     "expires_at": "2026-11-15T00:00:00.000Z",
+     "reason": "Giao lưu Chạy bộ cuối tuần Công viên Biển Đông (Sơn Trà)",
+     "status": "NEEDS_AFFILIATE",
+     "statusReason": "Chưa có link affiliate được xác minh",
+     "goPath": null,
+     "priceVnd": null,
+     "terms": null,
+     "code": null,
+     "contextTag": null,
+     "contextScore": 0,
+     "media": {
+      "ratio": "2:3",
+      "width": 360,
+      "height": 540,
+      "fit": "cover",
+      "padding": 0,
+      "src": null,
+      "srcset": "",
+      "sizes": "(max-width: 639px) calc((100vw - 48px) / 2), (max-width: 1023px) calc((100vw - 64px) / 3), 240px",
+      "placeholderColor": "#6E5AA6",
+      "focal": {
+       "x": 0.5,
+       "y": 0.5
+      },
+      "fallback": {
+       "type": "text",
+       "text": "Giao lưu Chạy bộ cuối tuần Công viên Biển Đông (Sơn Trà)",
+       "background": "#6E5AA6",
+       "color": "#FFFFFF",
+       "platform": "local",
+       "excludeFromImageRow": false,
+       "active": true
+      }
+     }
+    },
+    {
+     "id": "danang-events:khong-gian-apec-2026-11-15",
+     "rank": 18,
+     "title": "Không gian Trưng bày Nghệ thuật Công viên APEC (Hải Châu)",
+     "platform": "local",
+     "image": null,
+     "source": {
+      "label": "danangfantasticity.com",
+      "checkedAt": "2026-11-09T17:00:00.000Z",
+      "goPath": null
+     },
+     "expiresAt": "2026-11-12T17:00:00.000Z",
+     "refresh_by": "2026-11-12T17:00:00.000Z",
+     "expires_at": "2026-11-15T14:30:00.000Z",
+     "reason": "Không gian Trưng bày Nghệ thuật Công viên APEC (Hải Châu)",
+     "status": "NEEDS_AFFILIATE",
+     "statusReason": "Chưa có link affiliate được xác minh",
+     "goPath": null,
+     "priceVnd": null,
+     "terms": null,
+     "code": null,
+     "contextTag": null,
+     "contextScore": 0,
+     "media": {
+      "ratio": "2:3",
+      "width": 360,
+      "height": 540,
+      "fit": "cover",
+      "padding": 0,
+      "src": null,
+      "srcset": "",
+      "sizes": "(max-width: 639px) calc((100vw - 48px) / 2), (max-width: 1023px) calc((100vw - 64px) / 3), 240px",
+      "placeholderColor": "#6E5AA6",
+      "focal": {
+       "x": 0.5,
+       "y": 0.5
+      },
+      "fallback": {
+       "type": "text",
+       "text": "Không gian Trưng bày Nghệ thuật Công viên APEC (Hải Châu)",
+       "background": "#6E5AA6",
+       "color": "#FFFFFF",
+       "platform": "local",
+       "excludeFromImageRow": false,
+       "active": true
+      }
+     }
+    },
+    {
+     "id": "danang-events:pho-di-bo-bach-dang-2026-11-15",
+     "rank": 19,
+     "title": "Tuyến phố đi bộ Bạch Đằng về đêm (Hải Châu)",
+     "platform": "local",
+     "image": null,
+     "source": {
+      "label": "haichau.danang.gov.vn",
+      "checkedAt": "2026-11-09T17:00:00.000Z",
+      "goPath": null
+     },
+     "expiresAt": "2026-11-12T17:00:00.000Z",
+     "refresh_by": "2026-11-12T17:00:00.000Z",
+     "expires_at": "2026-11-15T16:59:00.000Z",
+     "reason": "Tuyến phố đi bộ Bạch Đằng về đêm (Hải Châu)",
+     "status": "NEEDS_AFFILIATE",
+     "statusReason": "Chưa có link affiliate được xác minh",
+     "goPath": null,
+     "priceVnd": null,
+     "terms": null,
+     "code": null,
+     "contextTag": null,
+     "contextScore": 0,
+     "media": {
+      "ratio": "2:3",
+      "width": 360,
+      "height": 540,
+      "fit": "cover",
+      "padding": 0,
+      "src": null,
+      "srcset": "",
+      "sizes": "(max-width: 639px) calc((100vw - 48px) / 2), (max-width: 1023px) calc((100vw - 64px) / 3), 240px",
+      "placeholderColor": "#6E5AA6",
+      "focal": {
+       "x": 0.5,
+       "y": 0.5
+      },
+      "fallback": {
+       "type": "text",
+       "text": "Tuyến phố đi bộ Bạch Đằng về đêm (Hải Châu)",
+       "background": "#6E5AA6",
+       "color": "#FFFFFF",
+       "platform": "local",
+       "excludeFromImageRow": false,
+       "active": true
+      }
+     }
+    },
+    {
+     "id": "danang-events:cho-dem-helio-2026-11-15",
+     "rank": 20,
+     "title": "Chợ đêm Helio & Tổ hợp Ẩm thực Âm nhạc Ngoài trời (Hải Châu)",
+     "platform": "local",
+     "image": null,
+     "source": {
+      "label": "helio.vn",
+      "checkedAt": "2026-11-09T17:00:00.000Z",
+      "goPath": null
+     },
+     "expiresAt": "2026-11-12T17:00:00.000Z",
+     "refresh_by": "2026-11-12T17:00:00.000Z",
+     "expires_at": "2026-11-15T15:30:00.000Z",
+     "reason": "Chợ đêm Helio & Tổ hợp Ẩm thực Âm nhạc Ngoài trời (Hải Châu)",
+     "status": "NEEDS_AFFILIATE",
+     "statusReason": "Chưa có link affiliate được xác minh",
+     "goPath": null,
+     "priceVnd": null,
+     "terms": null,
+     "code": null,
+     "contextTag": null,
+     "contextScore": 0,
+     "media": {
+      "ratio": "2:3",
+      "width": 360,
+      "height": 540,
+      "fit": "cover",
+      "padding": 0,
+      "src": null,
+      "srcset": "",
+      "sizes": "(max-width: 639px) calc((100vw - 48px) / 2), (max-width: 1023px) calc((100vw - 64px) / 3), 240px",
+      "placeholderColor": "#6E5AA6",
+      "focal": {
+       "x": 0.5,
+       "y": 0.5
+      },
+      "fallback": {
+       "type": "text",
+       "text": "Chợ đêm Helio & Tổ hợp Ẩm thực Âm nhạc Ngoài trời (Hải Châu)",
+       "background": "#6E5AA6",
+       "color": "#FFFFFF",
+       "platform": "local",
+       "excludeFromImageRow": false,
+       "active": true
+      }
+     }
+    },
+    {
+     "id": "danang-events:cho-dem-son-tra-2026-11-15",
+     "rank": 21,
+     "title": "Chợ đêm Sơn Trà ẩm thực và lưu niệm bờ Đông Cầu Rồng (Sơn Trà)",
+     "platform": "local",
+     "image": null,
+     "source": {
+      "label": "danangfantasticity.com",
+      "checkedAt": "2026-11-09T17:00:00.000Z",
+      "goPath": null
+     },
+     "expiresAt": "2026-11-12T17:00:00.000Z",
+     "refresh_by": "2026-11-12T17:00:00.000Z",
+     "expires_at": "2026-11-15T16:59:00.000Z",
+     "reason": "Chợ đêm Sơn Trà ẩm thực và lưu niệm bờ Đông Cầu Rồng (Sơn Trà)",
+     "status": "NEEDS_AFFILIATE",
+     "statusReason": "Chưa có link affiliate được xác minh",
+     "goPath": null,
+     "priceVnd": null,
+     "terms": null,
+     "code": null,
+     "contextTag": null,
+     "contextScore": 0,
+     "media": {
+      "ratio": "2:3",
+      "width": 360,
+      "height": 540,
+      "fit": "cover",
+      "padding": 0,
+      "src": null,
+      "srcset": "",
+      "sizes": "(max-width: 639px) calc((100vw - 48px) / 2), (max-width: 1023px) calc((100vw - 64px) / 3), 240px",
+      "placeholderColor": "#6E5AA6",
+      "focal": {
+       "x": 0.5,
+       "y": 0.5
+      },
+      "fallback": {
+       "type": "text",
+       "text": "Chợ đêm Sơn Trà ẩm thực và lưu niệm bờ Đông Cầu Rồng (Sơn Trà)",
+       "background": "#6E5AA6",
+       "color": "#FFFFFF",
+       "platform": "local",
+       "excludeFromImageRow": false,
+       "active": true
+      }
+     }
+    },
+    {
+     "id": "danang-events:acoustic-song-han-2026-11-15",
+     "rank": 22,
+     "title": "Đêm nhạc Acoustic và Âm nhạc đường phố Bờ Đông Sông Hàn (Sơn Trà)",
+     "platform": "local",
+     "image": null,
+     "source": {
+      "label": "danangfantasticity.com",
+      "checkedAt": "2026-11-09T17:00:00.000Z",
+      "goPath": null
+     },
+     "expiresAt": "2026-11-12T17:00:00.000Z",
+     "refresh_by": "2026-11-12T17:00:00.000Z",
+     "expires_at": "2026-11-15T14:00:00.000Z",
+     "reason": "Đêm nhạc Acoustic và Âm nhạc đường phố Bờ Đông Sông Hàn (Sơn Trà)",
+     "status": "NEEDS_AFFILIATE",
+     "statusReason": "Chưa có link affiliate được xác minh",
+     "goPath": null,
+     "priceVnd": null,
+     "terms": null,
+     "code": null,
+     "contextTag": null,
+     "contextScore": 0,
+     "media": {
+      "ratio": "2:3",
+      "width": 360,
+      "height": 540,
+      "fit": "cover",
+      "padding": 0,
+      "src": null,
+      "srcset": "",
+      "sizes": "(max-width: 639px) calc((100vw - 48px) / 2), (max-width: 1023px) calc((100vw - 64px) / 3), 240px",
+      "placeholderColor": "#6E5AA6",
+      "focal": {
+       "x": 0.5,
+       "y": 0.5
+      },
+      "fallback": {
+       "type": "text",
+       "text": "Đêm nhạc Acoustic và Âm nhạc đường phố Bờ Đông Sông Hàn (Sơn Trà)",
+       "background": "#6E5AA6",
+       "color": "#FFFFFF",
+       "platform": "local",
+       "excludeFromImageRow": false,
+       "active": true
+      }
+     }
+    },
+    {
+     "id": "danang-events:cau-rong-phun-lua-2026-11-15",
+     "rank": 23,
+     "title": "Cầu Rồng phun lửa và phun nước cuối tuần (Hải Châu - Sơn Trà)",
+     "platform": "local",
+     "image": null,
+     "source": {
+      "label": "danangfantasticity.com",
+      "checkedAt": "2026-11-09T17:00:00.000Z",
+      "goPath": null
+     },
+     "expiresAt": "2026-11-12T17:00:00.000Z",
+     "refresh_by": "2026-11-12T17:00:00.000Z",
+     "expires_at": "2026-11-15T14:15:00.000Z",
+     "reason": "Cầu Rồng phun lửa và phun nước cuối tuần (Hải Châu - Sơn Trà)",
+     "status": "NEEDS_AFFILIATE",
+     "statusReason": "Chưa có link affiliate được xác minh",
+     "goPath": null,
+     "priceVnd": null,
+     "terms": null,
+     "code": null,
+     "contextTag": null,
+     "contextScore": 0,
+     "media": {
+      "ratio": "2:3",
+      "width": 360,
+      "height": 540,
+      "fit": "cover",
+      "padding": 0,
+      "src": null,
+      "srcset": "",
+      "sizes": "(max-width: 639px) calc((100vw - 48px) / 2), (max-width: 1023px) calc((100vw - 64px) / 3), 240px",
+      "placeholderColor": "#6E5AA6",
+      "focal": {
+       "x": 0.5,
+       "y": 0.5
+      },
+      "fallback": {
+       "type": "text",
+       "text": "Cầu Rồng phun lửa và phun nước cuối tuần (Hải Châu - Sơn Trà)",
+       "background": "#6E5AA6",
+       "color": "#FFFFFF",
+       "platform": "local",
+       "excludeFromImageRow": false,
+       "active": true
+      }
+     }
+    },
+    {
+     "id": "danang-events:cau-song-han-quay-2026-11-15",
+     "rank": 24,
+     "title": "Cầu Sông Hàn quay nhịp giữa phục vụ du khách (Hải Châu - Sơn Trà)",
+     "platform": "local",
+     "image": null,
+     "source": {
+      "label": "danangfantasticity.com",
+      "checkedAt": "2026-11-09T17:00:00.000Z",
+      "goPath": null
+     },
+     "expiresAt": "2026-11-12T17:00:00.000Z",
+     "refresh_by": "2026-11-12T17:00:00.000Z",
+     "expires_at": "2026-11-15T16:59:00.000Z",
+     "reason": "Cầu Sông Hàn quay nhịp giữa phục vụ du khách (Hải Châu - Sơn Trà)",
+     "status": "NEEDS_AFFILIATE",
+     "statusReason": "Chưa có link affiliate được xác minh",
+     "goPath": null,
+     "priceVnd": null,
+     "terms": null,
+     "code": null,
+     "contextTag": null,
+     "contextScore": 0,
+     "media": {
+      "ratio": "2:3",
+      "width": 360,
+      "height": 540,
+      "fit": "cover",
+      "padding": 0,
+      "src": null,
+      "srcset": "",
+      "sizes": "(max-width: 639px) calc((100vw - 48px) / 2), (max-width: 1023px) calc((100vw - 64px) / 3), 240px",
+      "placeholderColor": "#6E5AA6",
+      "focal": {
+       "x": 0.5,
+       "y": 0.5
+      },
+      "fallback": {
+       "type": "text",
+       "text": "Cầu Sông Hàn quay nhịp giữa phục vụ du khách (Hải Châu - Sơn Trà)",
+       "background": "#6E5AA6",
+       "color": "#FFFFFF",
+       "platform": "local",
+       "excludeFromImageRow": false,
+       "active": true
+      }
+     }
+    },
+    {
+     "id": "danang-events:cho-dem-helio-2026-11-16",
+     "rank": 25,
+     "title": "Chợ đêm Helio & Tổ hợp Ẩm thực Âm nhạc Ngoài trời (Hải Châu)",
+     "platform": "local",
+     "image": null,
+     "source": {
+      "label": "helio.vn",
+      "checkedAt": "2026-11-09T17:00:00.000Z",
+      "goPath": null
+     },
+     "expiresAt": "2026-11-12T17:00:00.000Z",
+     "refresh_by": "2026-11-12T17:00:00.000Z",
+     "expires_at": "2026-11-16T15:30:00.000Z",
+     "reason": "Chợ đêm Helio & Tổ hợp Ẩm thực Âm nhạc Ngoài trời (Hải Châu)",
+     "status": "NEEDS_AFFILIATE",
+     "statusReason": "Chưa có link affiliate được xác minh",
+     "goPath": null,
+     "priceVnd": null,
+     "terms": null,
+     "code": null,
+     "contextTag": null,
+     "contextScore": 0,
+     "media": {
+      "ratio": "2:3",
+      "width": 360,
+      "height": 540,
+      "fit": "cover",
+      "padding": 0,
+      "src": null,
+      "srcset": "",
+      "sizes": "(max-width: 639px) calc((100vw - 48px) / 2), (max-width: 1023px) calc((100vw - 64px) / 3), 240px",
+      "placeholderColor": "#6E5AA6",
+      "focal": {
+       "x": 0.5,
+       "y": 0.5
+      },
+      "fallback": {
+       "type": "text",
+       "text": "Chợ đêm Helio & Tổ hợp Ẩm thực Âm nhạc Ngoài trời (Hải Châu)",
+       "background": "#6E5AA6",
+       "color": "#FFFFFF",
+       "platform": "local",
+       "excludeFromImageRow": false,
+       "active": true
+      }
+     }
+    },
+    {
+     "id": "danang-events:cho-dem-son-tra-2026-11-16",
+     "rank": 26,
+     "title": "Chợ đêm Sơn Trà ẩm thực và lưu niệm bờ Đông Cầu Rồng (Sơn Trà)",
+     "platform": "local",
+     "image": null,
+     "source": {
+      "label": "danangfantasticity.com",
+      "checkedAt": "2026-11-09T17:00:00.000Z",
+      "goPath": null
+     },
+     "expiresAt": "2026-11-12T17:00:00.000Z",
+     "refresh_by": "2026-11-12T17:00:00.000Z",
+     "expires_at": "2026-11-16T16:59:00.000Z",
+     "reason": "Chợ đêm Sơn Trà ẩm thực và lưu niệm bờ Đông Cầu Rồng (Sơn Trà)",
+     "status": "NEEDS_AFFILIATE",
+     "statusReason": "Chưa có link affiliate được xác minh",
+     "goPath": null,
+     "priceVnd": null,
+     "terms": null,
+     "code": null,
+     "contextTag": null,
+     "contextScore": 0,
+     "media": {
+      "ratio": "2:3",
+      "width": 360,
+      "height": 540,
+      "fit": "cover",
+      "padding": 0,
+      "src": null,
+      "srcset": "",
+      "sizes": "(max-width: 639px) calc((100vw - 48px) / 2), (max-width: 1023px) calc((100vw - 64px) / 3), 240px",
+      "placeholderColor": "#6E5AA6",
+      "focal": {
+       "x": 0.5,
+       "y": 0.5
+      },
+      "fallback": {
+       "type": "text",
+       "text": "Chợ đêm Sơn Trà ẩm thực và lưu niệm bờ Đông Cầu Rồng (Sơn Trà)",
+       "background": "#6E5AA6",
+       "color": "#FFFFFF",
+       "platform": "local",
+       "excludeFromImageRow": false,
+       "active": true
+      }
+     }
+    },
+    {
+     "id": "danang-events:cho-dem-helio-2026-11-17",
+     "rank": 27,
+     "title": "Chợ đêm Helio & Tổ hợp Ẩm thực Âm nhạc Ngoài trời (Hải Châu)",
+     "platform": "local",
+     "image": null,
+     "source": {
+      "label": "helio.vn",
+      "checkedAt": "2026-11-09T17:00:00.000Z",
+      "goPath": null
+     },
+     "expiresAt": "2026-11-12T17:00:00.000Z",
+     "refresh_by": "2026-11-12T17:00:00.000Z",
+     "expires_at": "2026-11-17T15:30:00.000Z",
+     "reason": "Chợ đêm Helio & Tổ hợp Ẩm thực Âm nhạc Ngoài trời (Hải Châu)",
+     "status": "NEEDS_AFFILIATE",
+     "statusReason": "Chưa có link affiliate được xác minh",
+     "goPath": null,
+     "priceVnd": null,
+     "terms": null,
+     "code": null,
+     "contextTag": null,
+     "contextScore": 0,
+     "media": {
+      "ratio": "2:3",
+      "width": 360,
+      "height": 540,
+      "fit": "cover",
+      "padding": 0,
+      "src": null,
+      "srcset": "",
+      "sizes": "(max-width: 639px) calc((100vw - 48px) / 2), (max-width: 1023px) calc((100vw - 64px) / 3), 240px",
+      "placeholderColor": "#6E5AA6",
+      "focal": {
+       "x": 0.5,
+       "y": 0.5
+      },
+      "fallback": {
+       "type": "text",
+       "text": "Chợ đêm Helio & Tổ hợp Ẩm thực Âm nhạc Ngoài trời (Hải Châu)",
+       "background": "#6E5AA6",
+       "color": "#FFFFFF",
+       "platform": "local",
+       "excludeFromImageRow": false,
+       "active": true
+      }
+     }
+    },
+    {
+     "id": "danang-events:cho-dem-son-tra-2026-11-17",
+     "rank": 28,
+     "title": "Chợ đêm Sơn Trà ẩm thực và lưu niệm bờ Đông Cầu Rồng (Sơn Trà)",
+     "platform": "local",
+     "image": null,
+     "source": {
+      "label": "danangfantasticity.com",
+      "checkedAt": "2026-11-09T17:00:00.000Z",
+      "goPath": null
+     },
+     "expiresAt": "2026-11-12T17:00:00.000Z",
+     "refresh_by": "2026-11-12T17:00:00.000Z",
+     "expires_at": "2026-11-17T16:59:00.000Z",
+     "reason": "Chợ đêm Sơn Trà ẩm thực và lưu niệm bờ Đông Cầu Rồng (Sơn Trà)",
+     "status": "NEEDS_AFFILIATE",
+     "statusReason": "Chưa có link affiliate được xác minh",
+     "goPath": null,
+     "priceVnd": null,
+     "terms": null,
+     "code": null,
+     "contextTag": null,
+     "contextScore": 0,
+     "media": {
+      "ratio": "2:3",
+      "width": 360,
+      "height": 540,
+      "fit": "cover",
+      "padding": 0,
+      "src": null,
+      "srcset": "",
+      "sizes": "(max-width: 639px) calc((100vw - 48px) / 2), (max-width: 1023px) calc((100vw - 64px) / 3), 240px",
+      "placeholderColor": "#6E5AA6",
+      "focal": {
+       "x": 0.5,
+       "y": 0.5
+      },
+      "fallback": {
+       "type": "text",
+       "text": "Chợ đêm Sơn Trà ẩm thực và lưu niệm bờ Đông Cầu Rồng (Sơn Trà)",
+       "background": "#6E5AA6",
+       "color": "#FFFFFF",
+       "platform": "local",
+       "excludeFromImageRow": false,
+       "active": true
+      }
+     }
+    },
+    {
+     "id": "danang-events:cho-dem-helio-2026-11-18",
+     "rank": 29,
+     "title": "Chợ đêm Helio & Tổ hợp Ẩm thực Âm nhạc Ngoài trời (Hải Châu)",
+     "platform": "local",
+     "image": null,
+     "source": {
+      "label": "helio.vn",
+      "checkedAt": "2026-11-09T17:00:00.000Z",
+      "goPath": null
+     },
+     "expiresAt": "2026-11-12T17:00:00.000Z",
+     "refresh_by": "2026-11-12T17:00:00.000Z",
+     "expires_at": "2026-11-18T15:30:00.000Z",
+     "reason": "Chợ đêm Helio & Tổ hợp Ẩm thực Âm nhạc Ngoài trời (Hải Châu)",
+     "status": "NEEDS_AFFILIATE",
+     "statusReason": "Chưa có link affiliate được xác minh",
+     "goPath": null,
+     "priceVnd": null,
+     "terms": null,
+     "code": null,
+     "contextTag": null,
+     "contextScore": 0,
+     "media": {
+      "ratio": "2:3",
+      "width": 360,
+      "height": 540,
+      "fit": "cover",
+      "padding": 0,
+      "src": null,
+      "srcset": "",
+      "sizes": "(max-width: 639px) calc((100vw - 48px) / 2), (max-width: 1023px) calc((100vw - 64px) / 3), 240px",
+      "placeholderColor": "#6E5AA6",
+      "focal": {
+       "x": 0.5,
+       "y": 0.5
+      },
+      "fallback": {
+       "type": "text",
+       "text": "Chợ đêm Helio & Tổ hợp Ẩm thực Âm nhạc Ngoài trời (Hải Châu)",
+       "background": "#6E5AA6",
+       "color": "#FFFFFF",
+       "platform": "local",
+       "excludeFromImageRow": false,
+       "active": true
+      }
+     }
+    },
+    {
+     "id": "danang-events:cho-dem-son-tra-2026-11-18",
+     "rank": 30,
+     "title": "Chợ đêm Sơn Trà ẩm thực và lưu niệm bờ Đông Cầu Rồng (Sơn Trà)",
+     "platform": "local",
+     "image": null,
+     "source": {
+      "label": "danangfantasticity.com",
+      "checkedAt": "2026-11-09T17:00:00.000Z",
+      "goPath": null
+     },
+     "expiresAt": "2026-11-12T17:00:00.000Z",
+     "refresh_by": "2026-11-12T17:00:00.000Z",
+     "expires_at": "2026-11-18T16:59:00.000Z",
+     "reason": "Chợ đêm Sơn Trà ẩm thực và lưu niệm bờ Đông Cầu Rồng (Sơn Trà)",
+     "status": "NEEDS_AFFILIATE",
+     "statusReason": "Chưa có link affiliate được xác minh",
+     "goPath": null,
+     "priceVnd": null,
+     "terms": null,
+     "code": null,
+     "contextTag": null,
+     "contextScore": 0,
+     "media": {
+      "ratio": "2:3",
+      "width": 360,
+      "height": 540,
+      "fit": "cover",
+      "padding": 0,
+      "src": null,
+      "srcset": "",
+      "sizes": "(max-width: 639px) calc((100vw - 48px) / 2), (max-width: 1023px) calc((100vw - 64px) / 3), 240px",
+      "placeholderColor": "#6E5AA6",
+      "focal": {
+       "x": 0.5,
+       "y": 0.5
+      },
+      "fallback": {
+       "type": "text",
+       "text": "Chợ đêm Sơn Trà ẩm thực và lưu niệm bờ Đông Cầu Rồng (Sơn Trà)",
+       "background": "#6E5AA6",
+       "color": "#FFFFFF",
+       "platform": "local",
+       "excludeFromImageRow": false,
+       "active": true
+      }
+     }
+    },
+    {
+     "id": "danang-events:cho-dem-helio-2026-11-19",
+     "rank": 31,
+     "title": "Chợ đêm Helio & Tổ hợp Ẩm thực Âm nhạc Ngoài trời (Hải Châu)",
+     "platform": "local",
+     "image": null,
+     "source": {
+      "label": "helio.vn",
+      "checkedAt": "2026-11-09T17:00:00.000Z",
+      "goPath": null
+     },
+     "expiresAt": "2026-11-12T17:00:00.000Z",
+     "refresh_by": "2026-11-12T17:00:00.000Z",
+     "expires_at": "2026-11-19T15:30:00.000Z",
+     "reason": "Chợ đêm Helio & Tổ hợp Ẩm thực Âm nhạc Ngoài trời (Hải Châu)",
+     "status": "NEEDS_AFFILIATE",
+     "statusReason": "Chưa có link affiliate được xác minh",
+     "goPath": null,
+     "priceVnd": null,
+     "terms": null,
+     "code": null,
+     "contextTag": null,
+     "contextScore": 0,
+     "media": {
+      "ratio": "2:3",
+      "width": 360,
+      "height": 540,
+      "fit": "cover",
+      "padding": 0,
+      "src": null,
+      "srcset": "",
+      "sizes": "(max-width: 639px) calc((100vw - 48px) / 2), (max-width: 1023px) calc((100vw - 64px) / 3), 240px",
+      "placeholderColor": "#6E5AA6",
+      "focal": {
+       "x": 0.5,
+       "y": 0.5
+      },
+      "fallback": {
+       "type": "text",
+       "text": "Chợ đêm Helio & Tổ hợp Ẩm thực Âm nhạc Ngoài trời (Hải Châu)",
+       "background": "#6E5AA6",
+       "color": "#FFFFFF",
+       "platform": "local",
+       "excludeFromImageRow": false,
+       "active": true
+      }
+     }
+    },
+    {
+     "id": "danang-events:cho-dem-son-tra-2026-11-19",
+     "rank": 32,
+     "title": "Chợ đêm Sơn Trà ẩm thực và lưu niệm bờ Đông Cầu Rồng (Sơn Trà)",
+     "platform": "local",
+     "image": null,
+     "source": {
+      "label": "danangfantasticity.com",
+      "checkedAt": "2026-11-09T17:00:00.000Z",
+      "goPath": null
+     },
+     "expiresAt": "2026-11-12T17:00:00.000Z",
+     "refresh_by": "2026-11-12T17:00:00.000Z",
+     "expires_at": "2026-11-19T16:59:00.000Z",
+     "reason": "Chợ đêm Sơn Trà ẩm thực và lưu niệm bờ Đông Cầu Rồng (Sơn Trà)",
+     "status": "NEEDS_AFFILIATE",
+     "statusReason": "Chưa có link affiliate được xác minh",
+     "goPath": null,
+     "priceVnd": null,
+     "terms": null,
+     "code": null,
+     "contextTag": null,
+     "contextScore": 0,
+     "media": {
+      "ratio": "2:3",
+      "width": 360,
+      "height": 540,
+      "fit": "cover",
+      "padding": 0,
+      "src": null,
+      "srcset": "",
+      "sizes": "(max-width: 639px) calc((100vw - 48px) / 2), (max-width: 1023px) calc((100vw - 64px) / 3), 240px",
+      "placeholderColor": "#6E5AA6",
+      "focal": {
+       "x": 0.5,
+       "y": 0.5
+      },
+      "fallback": {
+       "type": "text",
+       "text": "Chợ đêm Sơn Trà ẩm thực và lưu niệm bờ Đông Cầu Rồng (Sơn Trà)",
+       "background": "#6E5AA6",
+       "color": "#FFFFFF",
+       "platform": "local",
+       "excludeFromImageRow": false,
+       "active": true
+      }
+     }
+    },
+    {
+     "id": "danang-events:khong-gian-apec-2026-11-20",
+     "rank": 33,
+     "title": "Không gian Trưng bày Nghệ thuật Công viên APEC (Hải Châu)",
+     "platform": "local",
+     "image": null,
+     "source": {
+      "label": "danangfantasticity.com",
+      "checkedAt": "2026-11-09T17:00:00.000Z",
+      "goPath": null
+     },
+     "expiresAt": "2026-11-12T17:00:00.000Z",
+     "refresh_by": "2026-11-12T17:00:00.000Z",
+     "expires_at": "2026-11-20T14:30:00.000Z",
+     "reason": "Không gian Trưng bày Nghệ thuật Công viên APEC (Hải Châu)",
+     "status": "NEEDS_AFFILIATE",
+     "statusReason": "Chưa có link affiliate được xác minh",
+     "goPath": null,
+     "priceVnd": null,
+     "terms": null,
+     "code": null,
+     "contextTag": null,
+     "contextScore": 0,
+     "media": {
+      "ratio": "2:3",
+      "width": 360,
+      "height": 540,
+      "fit": "cover",
+      "padding": 0,
+      "src": null,
+      "srcset": "",
+      "sizes": "(max-width: 639px) calc((100vw - 48px) / 2), (max-width: 1023px) calc((100vw - 64px) / 3), 240px",
+      "placeholderColor": "#6E5AA6",
+      "focal": {
+       "x": 0.5,
+       "y": 0.5
+      },
+      "fallback": {
+       "type": "text",
+       "text": "Không gian Trưng bày Nghệ thuật Công viên APEC (Hải Châu)",
+       "background": "#6E5AA6",
+       "color": "#FFFFFF",
+       "platform": "local",
+       "excludeFromImageRow": false,
+       "active": true
+      }
+     }
+    },
+    {
+     "id": "danang-events:pho-di-bo-bach-dang-2026-11-20",
+     "rank": 34,
+     "title": "Tuyến phố đi bộ Bạch Đằng về đêm (Hải Châu)",
+     "platform": "local",
+     "image": null,
+     "source": {
+      "label": "haichau.danang.gov.vn",
+      "checkedAt": "2026-11-09T17:00:00.000Z",
+      "goPath": null
+     },
+     "expiresAt": "2026-11-12T17:00:00.000Z",
+     "refresh_by": "2026-11-12T17:00:00.000Z",
+     "expires_at": "2026-11-20T16:59:00.000Z",
+     "reason": "Tuyến phố đi bộ Bạch Đằng về đêm (Hải Châu)",
+     "status": "NEEDS_AFFILIATE",
+     "statusReason": "Chưa có link affiliate được xác minh",
+     "goPath": null,
+     "priceVnd": null,
+     "terms": null,
+     "code": null,
+     "contextTag": null,
+     "contextScore": 0,
+     "media": {
+      "ratio": "2:3",
+      "width": 360,
+      "height": 540,
+      "fit": "cover",
+      "padding": 0,
+      "src": null,
+      "srcset": "",
+      "sizes": "(max-width: 639px) calc((100vw - 48px) / 2), (max-width: 1023px) calc((100vw - 64px) / 3), 240px",
+      "placeholderColor": "#6E5AA6",
+      "focal": {
+       "x": 0.5,
+       "y": 0.5
+      },
+      "fallback": {
+       "type": "text",
+       "text": "Tuyến phố đi bộ Bạch Đằng về đêm (Hải Châu)",
+       "background": "#6E5AA6",
+       "color": "#FFFFFF",
+       "platform": "local",
+       "excludeFromImageRow": false,
+       "active": true
+      }
+     }
+    },
+    {
+     "id": "danang-events:cho-dem-helio-2026-11-20",
+     "rank": 35,
+     "title": "Chợ đêm Helio & Tổ hợp Ẩm thực Âm nhạc Ngoài trời (Hải Châu)",
+     "platform": "local",
+     "image": null,
+     "source": {
+      "label": "helio.vn",
+      "checkedAt": "2026-11-09T17:00:00.000Z",
+      "goPath": null
+     },
+     "expiresAt": "2026-11-12T17:00:00.000Z",
+     "refresh_by": "2026-11-12T17:00:00.000Z",
+     "expires_at": "2026-11-20T15:30:00.000Z",
+     "reason": "Chợ đêm Helio & Tổ hợp Ẩm thực Âm nhạc Ngoài trời (Hải Châu)",
+     "status": "NEEDS_AFFILIATE",
+     "statusReason": "Chưa có link affiliate được xác minh",
+     "goPath": null,
+     "priceVnd": null,
+     "terms": null,
+     "code": null,
+     "contextTag": null,
+     "contextScore": 0,
+     "media": {
+      "ratio": "2:3",
+      "width": 360,
+      "height": 540,
+      "fit": "cover",
+      "padding": 0,
+      "src": null,
+      "srcset": "",
+      "sizes": "(max-width: 639px) calc((100vw - 48px) / 2), (max-width: 1023px) calc((100vw - 64px) / 3), 240px",
+      "placeholderColor": "#6E5AA6",
+      "focal": {
+       "x": 0.5,
+       "y": 0.5
+      },
+      "fallback": {
+       "type": "text",
+       "text": "Chợ đêm Helio & Tổ hợp Ẩm thực Âm nhạc Ngoài trời (Hải Châu)",
+       "background": "#6E5AA6",
+       "color": "#FFFFFF",
+       "platform": "local",
+       "excludeFromImageRow": false,
+       "active": true
+      }
+     }
+    },
+    {
+     "id": "danang-events:cho-dem-son-tra-2026-11-20",
+     "rank": 36,
+     "title": "Chợ đêm Sơn Trà ẩm thực và lưu niệm bờ Đông Cầu Rồng (Sơn Trà)",
+     "platform": "local",
+     "image": null,
+     "source": {
+      "label": "danangfantasticity.com",
+      "checkedAt": "2026-11-09T17:00:00.000Z",
+      "goPath": null
+     },
+     "expiresAt": "2026-11-12T17:00:00.000Z",
+     "refresh_by": "2026-11-12T17:00:00.000Z",
+     "expires_at": "2026-11-20T16:59:00.000Z",
+     "reason": "Chợ đêm Sơn Trà ẩm thực và lưu niệm bờ Đông Cầu Rồng (Sơn Trà)",
+     "status": "NEEDS_AFFILIATE",
+     "statusReason": "Chưa có link affiliate được xác minh",
+     "goPath": null,
+     "priceVnd": null,
+     "terms": null,
+     "code": null,
+     "contextTag": null,
+     "contextScore": 0,
+     "media": {
+      "ratio": "2:3",
+      "width": 360,
+      "height": 540,
+      "fit": "cover",
+      "padding": 0,
+      "src": null,
+      "srcset": "",
+      "sizes": "(max-width: 639px) calc((100vw - 48px) / 2), (max-width: 1023px) calc((100vw - 64px) / 3), 240px",
+      "placeholderColor": "#6E5AA6",
+      "focal": {
+       "x": 0.5,
+       "y": 0.5
+      },
+      "fallback": {
+       "type": "text",
+       "text": "Chợ đêm Sơn Trà ẩm thực và lưu niệm bờ Đông Cầu Rồng (Sơn Trà)",
+       "background": "#6E5AA6",
+       "color": "#FFFFFF",
+       "platform": "local",
+       "excludeFromImageRow": false,
+       "active": true
+      }
+     }
+    },
+    {
+     "id": "danang-events:chay-bo-bien-dong-2026-11-21",
+     "rank": 37,
+     "title": "Giao lưu Chạy bộ cuối tuần Công viên Biển Đông (Sơn Trà)",
+     "platform": "local",
+     "image": null,
+     "source": {
+      "label": "danangfantasticity.com",
+      "checkedAt": "2026-11-09T17:00:00.000Z",
+      "goPath": null
+     },
+     "expiresAt": "2026-11-12T17:00:00.000Z",
+     "refresh_by": "2026-11-12T17:00:00.000Z",
+     "expires_at": "2026-11-21T00:00:00.000Z",
+     "reason": "Giao lưu Chạy bộ cuối tuần Công viên Biển Đông (Sơn Trà)",
+     "status": "NEEDS_AFFILIATE",
+     "statusReason": "Chưa có link affiliate được xác minh",
+     "goPath": null,
+     "priceVnd": null,
+     "terms": null,
+     "code": null,
+     "contextTag": null,
+     "contextScore": 0,
+     "media": {
+      "ratio": "2:3",
+      "width": 360,
+      "height": 540,
+      "fit": "cover",
+      "padding": 0,
+      "src": null,
+      "srcset": "",
+      "sizes": "(max-width: 639px) calc((100vw - 48px) / 2), (max-width: 1023px) calc((100vw - 64px) / 3), 240px",
+      "placeholderColor": "#6E5AA6",
+      "focal": {
+       "x": 0.5,
+       "y": 0.5
+      },
+      "fallback": {
+       "type": "text",
+       "text": "Giao lưu Chạy bộ cuối tuần Công viên Biển Đông (Sơn Trà)",
+       "background": "#6E5AA6",
+       "color": "#FFFFFF",
+       "platform": "local",
+       "excludeFromImageRow": false,
+       "active": true
+      }
+     }
+    },
+    {
+     "id": "danang-events:khong-gian-apec-2026-11-21",
+     "rank": 38,
+     "title": "Không gian Trưng bày Nghệ thuật Công viên APEC (Hải Châu)",
+     "platform": "local",
+     "image": null,
+     "source": {
+      "label": "danangfantasticity.com",
+      "checkedAt": "2026-11-09T17:00:00.000Z",
+      "goPath": null
+     },
+     "expiresAt": "2026-11-12T17:00:00.000Z",
+     "refresh_by": "2026-11-12T17:00:00.000Z",
+     "expires_at": "2026-11-21T14:30:00.000Z",
+     "reason": "Không gian Trưng bày Nghệ thuật Công viên APEC (Hải Châu)",
+     "status": "NEEDS_AFFILIATE",
+     "statusReason": "Chưa có link affiliate được xác minh",
+     "goPath": null,
+     "priceVnd": null,
+     "terms": null,
+     "code": null,
+     "contextTag": null,
+     "contextScore": 0,
+     "media": {
+      "ratio": "2:3",
+      "width": 360,
+      "height": 540,
+      "fit": "cover",
+      "padding": 0,
+      "src": null,
+      "srcset": "",
+      "sizes": "(max-width: 639px) calc((100vw - 48px) / 2), (max-width: 1023px) calc((100vw - 64px) / 3), 240px",
+      "placeholderColor": "#6E5AA6",
+      "focal": {
+       "x": 0.5,
+       "y": 0.5
+      },
+      "fallback": {
+       "type": "text",
+       "text": "Không gian Trưng bày Nghệ thuật Công viên APEC (Hải Châu)",
+       "background": "#6E5AA6",
+       "color": "#FFFFFF",
+       "platform": "local",
+       "excludeFromImageRow": false,
+       "active": true
+      }
+     }
+    },
+    {
+     "id": "danang-events:pho-di-bo-bach-dang-2026-11-21",
+     "rank": 39,
+     "title": "Tuyến phố đi bộ Bạch Đằng về đêm (Hải Châu)",
+     "platform": "local",
+     "image": null,
+     "source": {
+      "label": "haichau.danang.gov.vn",
+      "checkedAt": "2026-11-09T17:00:00.000Z",
+      "goPath": null
+     },
+     "expiresAt": "2026-11-12T17:00:00.000Z",
+     "refresh_by": "2026-11-12T17:00:00.000Z",
+     "expires_at": "2026-11-21T16:59:00.000Z",
+     "reason": "Tuyến phố đi bộ Bạch Đằng về đêm (Hải Châu)",
+     "status": "NEEDS_AFFILIATE",
+     "statusReason": "Chưa có link affiliate được xác minh",
+     "goPath": null,
+     "priceVnd": null,
+     "terms": null,
+     "code": null,
+     "contextTag": null,
+     "contextScore": 0,
+     "media": {
+      "ratio": "2:3",
+      "width": 360,
+      "height": 540,
+      "fit": "cover",
+      "padding": 0,
+      "src": null,
+      "srcset": "",
+      "sizes": "(max-width: 639px) calc((100vw - 48px) / 2), (max-width: 1023px) calc((100vw - 64px) / 3), 240px",
+      "placeholderColor": "#6E5AA6",
+      "focal": {
+       "x": 0.5,
+       "y": 0.5
+      },
+      "fallback": {
+       "type": "text",
+       "text": "Tuyến phố đi bộ Bạch Đằng về đêm (Hải Châu)",
+       "background": "#6E5AA6",
+       "color": "#FFFFFF",
+       "platform": "local",
+       "excludeFromImageRow": false,
+       "active": true
+      }
+     }
+    },
+    {
+     "id": "danang-events:cho-dem-helio-2026-11-21",
+     "rank": 40,
+     "title": "Chợ đêm Helio & Tổ hợp Ẩm thực Âm nhạc Ngoài trời (Hải Châu)",
+     "platform": "local",
+     "image": null,
+     "source": {
+      "label": "helio.vn",
+      "checkedAt": "2026-11-09T17:00:00.000Z",
+      "goPath": null
+     },
+     "expiresAt": "2026-11-12T17:00:00.000Z",
+     "refresh_by": "2026-11-12T17:00:00.000Z",
+     "expires_at": "2026-11-21T15:30:00.000Z",
+     "reason": "Chợ đêm Helio & Tổ hợp Ẩm thực Âm nhạc Ngoài trời (Hải Châu)",
+     "status": "NEEDS_AFFILIATE",
+     "statusReason": "Chưa có link affiliate được xác minh",
+     "goPath": null,
+     "priceVnd": null,
+     "terms": null,
+     "code": null,
+     "contextTag": null,
+     "contextScore": 0,
+     "media": {
+      "ratio": "2:3",
+      "width": 360,
+      "height": 540,
+      "fit": "cover",
+      "padding": 0,
+      "src": null,
+      "srcset": "",
+      "sizes": "(max-width: 639px) calc((100vw - 48px) / 2), (max-width: 1023px) calc((100vw - 64px) / 3), 240px",
+      "placeholderColor": "#6E5AA6",
+      "focal": {
+       "x": 0.5,
+       "y": 0.5
+      },
+      "fallback": {
+       "type": "text",
+       "text": "Chợ đêm Helio & Tổ hợp Ẩm thực Âm nhạc Ngoài trời (Hải Châu)",
+       "background": "#6E5AA6",
+       "color": "#FFFFFF",
+       "platform": "local",
+       "excludeFromImageRow": false,
+       "active": true
+      }
+     }
+    },
+    {
+     "id": "danang-events:cho-dem-son-tra-2026-11-21",
+     "rank": 41,
+     "title": "Chợ đêm Sơn Trà ẩm thực và lưu niệm bờ Đông Cầu Rồng (Sơn Trà)",
+     "platform": "local",
+     "image": null,
+     "source": {
+      "label": "danangfantasticity.com",
+      "checkedAt": "2026-11-09T17:00:00.000Z",
+      "goPath": null
+     },
+     "expiresAt": "2026-11-12T17:00:00.000Z",
+     "refresh_by": "2026-11-12T17:00:00.000Z",
+     "expires_at": "2026-11-21T16:59:00.000Z",
+     "reason": "Chợ đêm Sơn Trà ẩm thực và lưu niệm bờ Đông Cầu Rồng (Sơn Trà)",
+     "status": "NEEDS_AFFILIATE",
+     "statusReason": "Chưa có link affiliate được xác minh",
+     "goPath": null,
+     "priceVnd": null,
+     "terms": null,
+     "code": null,
+     "contextTag": null,
+     "contextScore": 0,
+     "media": {
+      "ratio": "2:3",
+      "width": 360,
+      "height": 540,
+      "fit": "cover",
+      "padding": 0,
+      "src": null,
+      "srcset": "",
+      "sizes": "(max-width: 639px) calc((100vw - 48px) / 2), (max-width: 1023px) calc((100vw - 64px) / 3), 240px",
+      "placeholderColor": "#6E5AA6",
+      "focal": {
+       "x": 0.5,
+       "y": 0.5
+      },
+      "fallback": {
+       "type": "text",
+       "text": "Chợ đêm Sơn Trà ẩm thực và lưu niệm bờ Đông Cầu Rồng (Sơn Trà)",
+       "background": "#6E5AA6",
+       "color": "#FFFFFF",
+       "platform": "local",
+       "excludeFromImageRow": false,
+       "active": true
+      }
+     }
+    },
+    {
+     "id": "danang-events:acoustic-song-han-2026-11-21",
+     "rank": 42,
+     "title": "Đêm nhạc Acoustic và Âm nhạc đường phố Bờ Đông Sông Hàn (Sơn Trà)",
+     "platform": "local",
+     "image": null,
+     "source": {
+      "label": "danangfantasticity.com",
+      "checkedAt": "2026-11-09T17:00:00.000Z",
+      "goPath": null
+     },
+     "expiresAt": "2026-11-12T17:00:00.000Z",
+     "refresh_by": "2026-11-12T17:00:00.000Z",
+     "expires_at": "2026-11-21T14:00:00.000Z",
+     "reason": "Đêm nhạc Acoustic và Âm nhạc đường phố Bờ Đông Sông Hàn (Sơn Trà)",
+     "status": "NEEDS_AFFILIATE",
+     "statusReason": "Chưa có link affiliate được xác minh",
+     "goPath": null,
+     "priceVnd": null,
+     "terms": null,
+     "code": null,
+     "contextTag": null,
+     "contextScore": 0,
+     "media": {
+      "ratio": "2:3",
+      "width": 360,
+      "height": 540,
+      "fit": "cover",
+      "padding": 0,
+      "src": null,
+      "srcset": "",
+      "sizes": "(max-width: 639px) calc((100vw - 48px) / 2), (max-width: 1023px) calc((100vw - 64px) / 3), 240px",
+      "placeholderColor": "#6E5AA6",
+      "focal": {
+       "x": 0.5,
+       "y": 0.5
+      },
+      "fallback": {
+       "type": "text",
+       "text": "Đêm nhạc Acoustic và Âm nhạc đường phố Bờ Đông Sông Hàn (Sơn Trà)",
+       "background": "#6E5AA6",
+       "color": "#FFFFFF",
+       "platform": "local",
+       "excludeFromImageRow": false,
+       "active": true
+      }
+     }
+    },
+    {
+     "id": "danang-events:cau-rong-phun-lua-2026-11-21",
+     "rank": 43,
+     "title": "Cầu Rồng phun lửa và phun nước cuối tuần (Hải Châu - Sơn Trà)",
+     "platform": "local",
+     "image": null,
+     "source": {
+      "label": "danangfantasticity.com",
+      "checkedAt": "2026-11-09T17:00:00.000Z",
+      "goPath": null
+     },
+     "expiresAt": "2026-11-12T17:00:00.000Z",
+     "refresh_by": "2026-11-12T17:00:00.000Z",
+     "expires_at": "2026-11-21T14:15:00.000Z",
+     "reason": "Cầu Rồng phun lửa và phun nước cuối tuần (Hải Châu - Sơn Trà)",
+     "status": "NEEDS_AFFILIATE",
+     "statusReason": "Chưa có link affiliate được xác minh",
+     "goPath": null,
+     "priceVnd": null,
+     "terms": null,
+     "code": null,
+     "contextTag": null,
+     "contextScore": 0,
+     "media": {
+      "ratio": "2:3",
+      "width": 360,
+      "height": 540,
+      "fit": "cover",
+      "padding": 0,
+      "src": null,
+      "srcset": "",
+      "sizes": "(max-width: 639px) calc((100vw - 48px) / 2), (max-width: 1023px) calc((100vw - 64px) / 3), 240px",
+      "placeholderColor": "#6E5AA6",
+      "focal": {
+       "x": 0.5,
+       "y": 0.5
+      },
+      "fallback": {
+       "type": "text",
+       "text": "Cầu Rồng phun lửa và phun nước cuối tuần (Hải Châu - Sơn Trà)",
+       "background": "#6E5AA6",
+       "color": "#FFFFFF",
+       "platform": "local",
+       "excludeFromImageRow": false,
+       "active": true
+      }
+     }
+    },
+    {
+     "id": "danang-events:cau-song-han-quay-2026-11-21",
+     "rank": 44,
+     "title": "Cầu Sông Hàn quay nhịp giữa phục vụ du khách (Hải Châu - Sơn Trà)",
+     "platform": "local",
+     "image": null,
+     "source": {
+      "label": "danangfantasticity.com",
+      "checkedAt": "2026-11-09T17:00:00.000Z",
+      "goPath": null
+     },
+     "expiresAt": "2026-11-12T17:00:00.000Z",
+     "refresh_by": "2026-11-12T17:00:00.000Z",
+     "expires_at": "2026-11-21T16:59:00.000Z",
+     "reason": "Cầu Sông Hàn quay nhịp giữa phục vụ du khách (Hải Châu - Sơn Trà)",
+     "status": "NEEDS_AFFILIATE",
+     "statusReason": "Chưa có link affiliate được xác minh",
+     "goPath": null,
+     "priceVnd": null,
+     "terms": null,
+     "code": null,
+     "contextTag": null,
+     "contextScore": 0,
+     "media": {
+      "ratio": "2:3",
+      "width": 360,
+      "height": 540,
+      "fit": "cover",
+      "padding": 0,
+      "src": null,
+      "srcset": "",
+      "sizes": "(max-width: 639px) calc((100vw - 48px) / 2), (max-width: 1023px) calc((100vw - 64px) / 3), 240px",
+      "placeholderColor": "#6E5AA6",
+      "focal": {
+       "x": 0.5,
+       "y": 0.5
+      },
+      "fallback": {
+       "type": "text",
+       "text": "Cầu Sông Hàn quay nhịp giữa phục vụ du khách (Hải Châu - Sơn Trà)",
+       "background": "#6E5AA6",
+       "color": "#FFFFFF",
+       "platform": "local",
+       "excludeFromImageRow": false,
+       "active": true
+      }
+     }
+    },
+    {
+     "id": "danang-events:chay-bo-bien-dong-2026-11-22",
+     "rank": 45,
+     "title": "Giao lưu Chạy bộ cuối tuần Công viên Biển Đông (Sơn Trà)",
+     "platform": "local",
+     "image": null,
+     "source": {
+      "label": "danangfantasticity.com",
+      "checkedAt": "2026-11-09T17:00:00.000Z",
+      "goPath": null
+     },
+     "expiresAt": "2026-11-12T17:00:00.000Z",
+     "refresh_by": "2026-11-12T17:00:00.000Z",
+     "expires_at": "2026-11-22T00:00:00.000Z",
+     "reason": "Giao lưu Chạy bộ cuối tuần Công viên Biển Đông (Sơn Trà)",
+     "status": "NEEDS_AFFILIATE",
+     "statusReason": "Chưa có link affiliate được xác minh",
+     "goPath": null,
+     "priceVnd": null,
+     "terms": null,
+     "code": null,
+     "contextTag": null,
+     "contextScore": 0,
+     "media": {
+      "ratio": "2:3",
+      "width": 360,
+      "height": 540,
+      "fit": "cover",
+      "padding": 0,
+      "src": null,
+      "srcset": "",
+      "sizes": "(max-width: 639px) calc((100vw - 48px) / 2), (max-width: 1023px) calc((100vw - 64px) / 3), 240px",
+      "placeholderColor": "#6E5AA6",
+      "focal": {
+       "x": 0.5,
+       "y": 0.5
+      },
+      "fallback": {
+       "type": "text",
+       "text": "Giao lưu Chạy bộ cuối tuần Công viên Biển Đông (Sơn Trà)",
+       "background": "#6E5AA6",
+       "color": "#FFFFFF",
+       "platform": "local",
+       "excludeFromImageRow": false,
+       "active": true
+      }
+     }
+    },
+    {
+     "id": "danang-events:khong-gian-apec-2026-11-22",
+     "rank": 46,
+     "title": "Không gian Trưng bày Nghệ thuật Công viên APEC (Hải Châu)",
+     "platform": "local",
+     "image": null,
+     "source": {
+      "label": "danangfantasticity.com",
+      "checkedAt": "2026-11-09T17:00:00.000Z",
+      "goPath": null
+     },
+     "expiresAt": "2026-11-12T17:00:00.000Z",
+     "refresh_by": "2026-11-12T17:00:00.000Z",
+     "expires_at": "2026-11-22T14:30:00.000Z",
+     "reason": "Không gian Trưng bày Nghệ thuật Công viên APEC (Hải Châu)",
+     "status": "NEEDS_AFFILIATE",
+     "statusReason": "Chưa có link affiliate được xác minh",
+     "goPath": null,
+     "priceVnd": null,
+     "terms": null,
+     "code": null,
+     "contextTag": null,
+     "contextScore": 0,
+     "media": {
+      "ratio": "2:3",
+      "width": 360,
+      "height": 540,
+      "fit": "cover",
+      "padding": 0,
+      "src": null,
+      "srcset": "",
+      "sizes": "(max-width: 639px) calc((100vw - 48px) / 2), (max-width: 1023px) calc((100vw - 64px) / 3), 240px",
+      "placeholderColor": "#6E5AA6",
+      "focal": {
+       "x": 0.5,
+       "y": 0.5
+      },
+      "fallback": {
+       "type": "text",
+       "text": "Không gian Trưng bày Nghệ thuật Công viên APEC (Hải Châu)",
+       "background": "#6E5AA6",
+       "color": "#FFFFFF",
+       "platform": "local",
+       "excludeFromImageRow": false,
+       "active": true
+      }
+     }
+    },
+    {
+     "id": "danang-events:pho-di-bo-bach-dang-2026-11-22",
+     "rank": 47,
+     "title": "Tuyến phố đi bộ Bạch Đằng về đêm (Hải Châu)",
+     "platform": "local",
+     "image": null,
+     "source": {
+      "label": "haichau.danang.gov.vn",
+      "checkedAt": "2026-11-09T17:00:00.000Z",
+      "goPath": null
+     },
+     "expiresAt": "2026-11-12T17:00:00.000Z",
+     "refresh_by": "2026-11-12T17:00:00.000Z",
+     "expires_at": "2026-11-22T16:59:00.000Z",
+     "reason": "Tuyến phố đi bộ Bạch Đằng về đêm (Hải Châu)",
+     "status": "NEEDS_AFFILIATE",
+     "statusReason": "Chưa có link affiliate được xác minh",
+     "goPath": null,
+     "priceVnd": null,
+     "terms": null,
+     "code": null,
+     "contextTag": null,
+     "contextScore": 0,
+     "media": {
+      "ratio": "2:3",
+      "width": 360,
+      "height": 540,
+      "fit": "cover",
+      "padding": 0,
+      "src": null,
+      "srcset": "",
+      "sizes": "(max-width: 639px) calc((100vw - 48px) / 2), (max-width: 1023px) calc((100vw - 64px) / 3), 240px",
+      "placeholderColor": "#6E5AA6",
+      "focal": {
+       "x": 0.5,
+       "y": 0.5
+      },
+      "fallback": {
+       "type": "text",
+       "text": "Tuyến phố đi bộ Bạch Đằng về đêm (Hải Châu)",
+       "background": "#6E5AA6",
+       "color": "#FFFFFF",
+       "platform": "local",
+       "excludeFromImageRow": false,
+       "active": true
+      }
+     }
+    },
+    {
+     "id": "danang-events:cho-dem-helio-2026-11-22",
+     "rank": 48,
+     "title": "Chợ đêm Helio & Tổ hợp Ẩm thực Âm nhạc Ngoài trời (Hải Châu)",
+     "platform": "local",
+     "image": null,
+     "source": {
+      "label": "helio.vn",
+      "checkedAt": "2026-11-09T17:00:00.000Z",
+      "goPath": null
+     },
+     "expiresAt": "2026-11-12T17:00:00.000Z",
+     "refresh_by": "2026-11-12T17:00:00.000Z",
+     "expires_at": "2026-11-22T15:30:00.000Z",
+     "reason": "Chợ đêm Helio & Tổ hợp Ẩm thực Âm nhạc Ngoài trời (Hải Châu)",
+     "status": "NEEDS_AFFILIATE",
+     "statusReason": "Chưa có link affiliate được xác minh",
+     "goPath": null,
+     "priceVnd": null,
+     "terms": null,
+     "code": null,
+     "contextTag": null,
+     "contextScore": 0,
+     "media": {
+      "ratio": "2:3",
+      "width": 360,
+      "height": 540,
+      "fit": "cover",
+      "padding": 0,
+      "src": null,
+      "srcset": "",
+      "sizes": "(max-width: 639px) calc((100vw - 48px) / 2), (max-width: 1023px) calc((100vw - 64px) / 3), 240px",
+      "placeholderColor": "#6E5AA6",
+      "focal": {
+       "x": 0.5,
+       "y": 0.5
+      },
+      "fallback": {
+       "type": "text",
+       "text": "Chợ đêm Helio & Tổ hợp Ẩm thực Âm nhạc Ngoài trời (Hải Châu)",
+       "background": "#6E5AA6",
+       "color": "#FFFFFF",
+       "platform": "local",
+       "excludeFromImageRow": false,
+       "active": true
+      }
+     }
+    },
+    {
+     "id": "danang-events:cho-dem-son-tra-2026-11-22",
+     "rank": 49,
+     "title": "Chợ đêm Sơn Trà ẩm thực và lưu niệm bờ Đông Cầu Rồng (Sơn Trà)",
+     "platform": "local",
+     "image": null,
+     "source": {
+      "label": "danangfantasticity.com",
+      "checkedAt": "2026-11-09T17:00:00.000Z",
+      "goPath": null
+     },
+     "expiresAt": "2026-11-12T17:00:00.000Z",
+     "refresh_by": "2026-11-12T17:00:00.000Z",
+     "expires_at": "2026-11-22T16:59:00.000Z",
+     "reason": "Chợ đêm Sơn Trà ẩm thực và lưu niệm bờ Đông Cầu Rồng (Sơn Trà)",
+     "status": "NEEDS_AFFILIATE",
+     "statusReason": "Chưa có link affiliate được xác minh",
+     "goPath": null,
+     "priceVnd": null,
+     "terms": null,
+     "code": null,
+     "contextTag": null,
+     "contextScore": 0,
+     "media": {
+      "ratio": "2:3",
+      "width": 360,
+      "height": 540,
+      "fit": "cover",
+      "padding": 0,
+      "src": null,
+      "srcset": "",
+      "sizes": "(max-width: 639px) calc((100vw - 48px) / 2), (max-width: 1023px) calc((100vw - 64px) / 3), 240px",
+      "placeholderColor": "#6E5AA6",
+      "focal": {
+       "x": 0.5,
+       "y": 0.5
+      },
+      "fallback": {
+       "type": "text",
+       "text": "Chợ đêm Sơn Trà ẩm thực và lưu niệm bờ Đông Cầu Rồng (Sơn Trà)",
+       "background": "#6E5AA6",
+       "color": "#FFFFFF",
+       "platform": "local",
+       "excludeFromImageRow": false,
+       "active": true
+      }
+     }
+    },
+    {
+     "id": "danang-events:acoustic-song-han-2026-11-22",
+     "rank": 50,
+     "title": "Đêm nhạc Acoustic và Âm nhạc đường phố Bờ Đông Sông Hàn (Sơn Trà)",
+     "platform": "local",
+     "image": null,
+     "source": {
+      "label": "danangfantasticity.com",
+      "checkedAt": "2026-11-09T17:00:00.000Z",
+      "goPath": null
+     },
+     "expiresAt": "2026-11-12T17:00:00.000Z",
+     "refresh_by": "2026-11-12T17:00:00.000Z",
+     "expires_at": "2026-11-22T14:00:00.000Z",
+     "reason": "Đêm nhạc Acoustic và Âm nhạc đường phố Bờ Đông Sông Hàn (Sơn Trà)",
+     "status": "NEEDS_AFFILIATE",
+     "statusReason": "Chưa có link affiliate được xác minh",
+     "goPath": null,
+     "priceVnd": null,
+     "terms": null,
+     "code": null,
+     "contextTag": null,
+     "contextScore": 0,
+     "media": {
+      "ratio": "2:3",
+      "width": 360,
+      "height": 540,
+      "fit": "cover",
+      "padding": 0,
+      "src": null,
+      "srcset": "",
+      "sizes": "(max-width: 639px) calc((100vw - 48px) / 2), (max-width: 1023px) calc((100vw - 64px) / 3), 240px",
+      "placeholderColor": "#6E5AA6",
+      "focal": {
+       "x": 0.5,
+       "y": 0.5
+      },
+      "fallback": {
+       "type": "text",
+       "text": "Đêm nhạc Acoustic và Âm nhạc đường phố Bờ Đông Sông Hàn (Sơn Trà)",
+       "background": "#6E5AA6",
+       "color": "#FFFFFF",
+       "platform": "local",
+       "excludeFromImageRow": false,
+       "active": true
+      }
+     }
+    },
+    {
+     "id": "danang-events:cau-rong-phun-lua-2026-11-22",
+     "rank": 51,
+     "title": "Cầu Rồng phun lửa và phun nước cuối tuần (Hải Châu - Sơn Trà)",
+     "platform": "local",
+     "image": null,
+     "source": {
+      "label": "danangfantasticity.com",
+      "checkedAt": "2026-11-09T17:00:00.000Z",
+      "goPath": null
+     },
+     "expiresAt": "2026-11-12T17:00:00.000Z",
+     "refresh_by": "2026-11-12T17:00:00.000Z",
+     "expires_at": "2026-11-22T14:15:00.000Z",
+     "reason": "Cầu Rồng phun lửa và phun nước cuối tuần (Hải Châu - Sơn Trà)",
+     "status": "NEEDS_AFFILIATE",
+     "statusReason": "Chưa có link affiliate được xác minh",
+     "goPath": null,
+     "priceVnd": null,
+     "terms": null,
+     "code": null,
+     "contextTag": null,
+     "contextScore": 0,
+     "media": {
+      "ratio": "2:3",
+      "width": 360,
+      "height": 540,
+      "fit": "cover",
+      "padding": 0,
+      "src": null,
+      "srcset": "",
+      "sizes": "(max-width: 639px) calc((100vw - 48px) / 2), (max-width: 1023px) calc((100vw - 64px) / 3), 240px",
+      "placeholderColor": "#6E5AA6",
+      "focal": {
+       "x": 0.5,
+       "y": 0.5
+      },
+      "fallback": {
+       "type": "text",
+       "text": "Cầu Rồng phun lửa và phun nước cuối tuần (Hải Châu - Sơn Trà)",
+       "background": "#6E5AA6",
+       "color": "#FFFFFF",
+       "platform": "local",
+       "excludeFromImageRow": false,
+       "active": true
+      }
+     }
+    },
+    {
+     "id": "danang-events:cau-song-han-quay-2026-11-22",
+     "rank": 52,
+     "title": "Cầu Sông Hàn quay nhịp giữa phục vụ du khách (Hải Châu - Sơn Trà)",
+     "platform": "local",
+     "image": null,
+     "source": {
+      "label": "danangfantasticity.com",
+      "checkedAt": "2026-11-09T17:00:00.000Z",
+      "goPath": null
+     },
+     "expiresAt": "2026-11-12T17:00:00.000Z",
+     "refresh_by": "2026-11-12T17:00:00.000Z",
+     "expires_at": "2026-11-22T16:59:00.000Z",
+     "reason": "Cầu Sông Hàn quay nhịp giữa phục vụ du khách (Hải Châu - Sơn Trà)",
+     "status": "NEEDS_AFFILIATE",
+     "statusReason": "Chưa có link affiliate được xác minh",
+     "goPath": null,
+     "priceVnd": null,
+     "terms": null,
+     "code": null,
+     "contextTag": null,
+     "contextScore": 0,
+     "media": {
+      "ratio": "2:3",
+      "width": 360,
+      "height": 540,
+      "fit": "cover",
+      "padding": 0,
+      "src": null,
+      "srcset": "",
+      "sizes": "(max-width: 639px) calc((100vw - 48px) / 2), (max-width: 1023px) calc((100vw - 64px) / 3), 240px",
+      "placeholderColor": "#6E5AA6",
+      "focal": {
+       "x": 0.5,
+       "y": 0.5
+      },
+      "fallback": {
+       "type": "text",
+       "text": "Cầu Sông Hàn quay nhịp giữa phục vụ du khách (Hải Châu - Sơn Trà)",
+       "background": "#6E5AA6",
+       "color": "#FFFFFF",
+       "platform": "local",
+       "excludeFromImageRow": false,
+       "active": true
+      }
+     }
+    },
+    {
+     "id": "danang-events:cho-dem-helio-2026-11-23",
+     "rank": 53,
+     "title": "Chợ đêm Helio & Tổ hợp Ẩm thực Âm nhạc Ngoài trời (Hải Châu)",
+     "platform": "local",
+     "image": null,
+     "source": {
+      "label": "helio.vn",
+      "checkedAt": "2026-11-09T17:00:00.000Z",
+      "goPath": null
+     },
+     "expiresAt": "2026-11-12T17:00:00.000Z",
+     "refresh_by": "2026-11-12T17:00:00.000Z",
+     "expires_at": "2026-11-23T15:30:00.000Z",
+     "reason": "Chợ đêm Helio & Tổ hợp Ẩm thực Âm nhạc Ngoài trời (Hải Châu)",
+     "status": "NEEDS_AFFILIATE",
+     "statusReason": "Chưa có link affiliate được xác minh",
+     "goPath": null,
+     "priceVnd": null,
+     "terms": null,
+     "code": null,
+     "contextTag": null,
+     "contextScore": 0,
+     "media": {
+      "ratio": "2:3",
+      "width": 360,
+      "height": 540,
+      "fit": "cover",
+      "padding": 0,
+      "src": null,
+      "srcset": "",
+      "sizes": "(max-width: 639px) calc((100vw - 48px) / 2), (max-width: 1023px) calc((100vw - 64px) / 3), 240px",
+      "placeholderColor": "#6E5AA6",
+      "focal": {
+       "x": 0.5,
+       "y": 0.5
+      },
+      "fallback": {
+       "type": "text",
+       "text": "Chợ đêm Helio & Tổ hợp Ẩm thực Âm nhạc Ngoài trời (Hải Châu)",
+       "background": "#6E5AA6",
+       "color": "#FFFFFF",
+       "platform": "local",
+       "excludeFromImageRow": false,
+       "active": true
+      }
+     }
+    },
+    {
+     "id": "danang-events:cho-dem-son-tra-2026-11-23",
+     "rank": 54,
+     "title": "Chợ đêm Sơn Trà ẩm thực và lưu niệm bờ Đông Cầu Rồng (Sơn Trà)",
+     "platform": "local",
+     "image": null,
+     "source": {
+      "label": "danangfantasticity.com",
+      "checkedAt": "2026-11-09T17:00:00.000Z",
+      "goPath": null
+     },
+     "expiresAt": "2026-11-12T17:00:00.000Z",
+     "refresh_by": "2026-11-12T17:00:00.000Z",
+     "expires_at": "2026-11-23T16:59:00.000Z",
+     "reason": "Chợ đêm Sơn Trà ẩm thực và lưu niệm bờ Đông Cầu Rồng (Sơn Trà)",
+     "status": "NEEDS_AFFILIATE",
+     "statusReason": "Chưa có link affiliate được xác minh",
+     "goPath": null,
+     "priceVnd": null,
+     "terms": null,
+     "code": null,
+     "contextTag": null,
+     "contextScore": 0,
+     "media": {
+      "ratio": "2:3",
+      "width": 360,
+      "height": 540,
+      "fit": "cover",
+      "padding": 0,
+      "src": null,
+      "srcset": "",
+      "sizes": "(max-width: 639px) calc((100vw - 48px) / 2), (max-width: 1023px) calc((100vw - 64px) / 3), 240px",
+      "placeholderColor": "#6E5AA6",
+      "focal": {
+       "x": 0.5,
+       "y": 0.5
+      },
+      "fallback": {
+       "type": "text",
+       "text": "Chợ đêm Sơn Trà ẩm thực và lưu niệm bờ Đông Cầu Rồng (Sơn Trà)",
+       "background": "#6E5AA6",
+       "color": "#FFFFFF",
+       "platform": "local",
+       "excludeFromImageRow": false,
+       "active": true
+      }
+     }
+    }
+   ]
+  },
+  {
+   "id": "danang-coffee",
+   "title": "Cà phê",
+   "status": "EMPTY",
+   "emptyReason": "Chưa có dữ liệu nguồn còn hạn đã qua kiểm tra",
+   "items": []
+  },
+  {
+   "id": "books",
+   "title": "Sách",
+   "status": "EMPTY",
+   "emptyReason": "Chưa có dữ liệu nguồn còn hạn đã qua kiểm tra",
+   "items": []
+  },
+  {
+   "id": "countdown11",
+   "title": "Lịch 11.11",
+   "status": "READY",
+   "emptyReason": null,
+   "items": [
+    {
+     "id": "lazada:lazada-2970e6ed50cc88558d85b367",
+     "rank": 1,
+     "title": "SIÊU SALE BOM TẤN 11.11",
+     "platform": "lazada",
+     "image": null,
+     "source": {
+      "label": "adsense.lazada.vn",
+      "checkedAt": "2026-11-08T17:00:00.000Z",
+      "goPath": null
+     },
+     "expiresAt": "2026-11-11T17:00:00.000Z",
+     "refresh_by": "2026-11-11T17:00:00.000Z",
+     "reason": "Lịch đã kiểm, đang diễn ra.",
+     "status": "NEEDS_AFFILIATE",
+     "statusReason": "Chưa có link affiliate được xác minh",
+     "goPath": null,
+     "priceVnd": null,
+     "terms": null,
+     "code": null,
+     "contextTag": null,
+     "contextScore": 0,
+     "media": {
+      "ratio": "1:1",
+      "width": 480,
+      "height": 480,
+      "fit": "contain",
+      "padding": 0.08,
+      "background": "#FFFFFF",
+      "src": null,
+      "srcset": "",
+      "sizes": "(max-width: 639px) calc((100vw - 48px) / 2), (max-width: 1023px) calc((100vw - 64px) / 3), 240px",
+      "placeholderColor": "#F5F5F7",
+      "focal": {
+       "x": 0.5,
+       "y": 0.5
+      },
+      "fallback": {
+       "type": "initial",
+       "text": "S",
+       "background": "#F5F5F7",
+       "color": "#1D1D1F",
+       "platform": "lazada",
+       "excludeFromImageRow": false,
+       "active": true
+      }
+     }
+    },
+    {
+     "id": "lazada:lazada-37e2339187fe29b566e1ab6c",
+     "rank": 2,
+     "title": "SIÊU SALE BOM TẤN 11.11 (đợt 2)",
+     "platform": "lazada",
+     "image": null,
+     "source": {
+      "label": "adsense.lazada.vn",
+      "checkedAt": "2026-11-08T17:00:00.000Z",
+      "goPath": null
+     },
+     "expiresAt": "2026-11-11T17:00:00.000Z",
+     "refresh_by": "2026-11-11T17:00:00.000Z",
+     "reason": "Lịch đã kiểm, đang diễn ra.",
+     "status": "NEEDS_AFFILIATE",
+     "statusReason": "Chưa có link affiliate được xác minh",
+     "goPath": null,
+     "priceVnd": null,
+     "terms": null,
+     "code": null,
+     "contextTag": null,
+     "contextScore": 0,
+     "media": {
+      "ratio": "1:1",
+      "width": 480,
+      "height": 480,
+      "fit": "contain",
+      "padding": 0.08,
+      "background": "#FFFFFF",
+      "src": null,
+      "srcset": "",
+      "sizes": "(max-width: 639px) calc((100vw - 48px) / 2), (max-width: 1023px) calc((100vw - 64px) / 3), 240px",
+      "placeholderColor": "#F5F5F7",
+      "focal": {
+       "x": 0.5,
+       "y": 0.5
+      },
+      "fallback": {
+       "type": "initial",
+       "text": "S",
+       "background": "#F5F5F7",
+       "color": "#1D1D1F",
+       "platform": "lazada",
+       "excludeFromImageRow": false,
+       "active": true
+      }
+     }
+    },
+    {
+     "id": "lazada:lazada-281eabdddf0aa3ccc6cfc425",
+     "rank": 3,
+     "title": "11.11 Coin Offer",
+     "platform": "lazada",
+     "image": null,
+     "source": {
+      "label": "adsense.lazada.vn",
+      "checkedAt": "2026-11-08T17:00:00.000Z",
+      "goPath": null
+     },
+     "expiresAt": "2026-11-11T17:00:00.000Z",
+     "refresh_by": "2026-11-11T17:00:00.000Z",
+     "reason": "Lịch đã kiểm, đang diễn ra.",
+     "status": "NEEDS_AFFILIATE",
+     "statusReason": "Chưa có link affiliate được xác minh",
+     "goPath": null,
+     "priceVnd": null,
+     "terms": null,
+     "code": null,
+     "contextTag": null,
+     "contextScore": 0,
+     "media": {
+      "ratio": "1:1",
+      "width": 480,
+      "height": 480,
+      "fit": "contain",
+      "padding": 0.08,
+      "background": "#FFFFFF",
+      "src": null,
+      "srcset": "",
+      "sizes": "(max-width: 639px) calc((100vw - 48px) / 2), (max-width: 1023px) calc((100vw - 64px) / 3), 240px",
+      "placeholderColor": "#F5F5F7",
+      "focal": {
+       "x": 0.5,
+       "y": 0.5
+      },
+      "fallback": {
+       "type": "initial",
+       "text": "1",
+       "background": "#F5F5F7",
+       "color": "#1D1D1F",
+       "platform": "lazada",
+       "excludeFromImageRow": false,
+       "active": true
+      }
+     }
+    }
+   ]
+  },
+  {
+   "id": "quick-picks",
+   "title": "Chọn nhanh",
+   "status": "READY",
+   "emptyReason": null,
+   "items": [
+    {
+     "id": "tiki:tiki.vn:62_62673",
+     "rank": 1,
+     "title": "Sách Collins - Get Ready For IELTS - Writing",
+     "platform": "tiki",
+     "image": null,
+     "source": {
+      "label": "tiki.vn",
+      "checkedAt": "2026-11-11T04:56:15.586Z",
+      "goPath": "/go/snapshot-e95c409d24535850f512655f"
+     },
+     "expiresAt": "2026-11-14T04:56:15.586Z",
+     "refresh_by": "2026-11-14T04:56:15.586Z",
+     "reason": "Giảm 67% · tiết kiệm 133.400đ · kiểm chưa đầy 1 giờ trước",
+     "status": "AVAILABLE",
+     "statusReason": "AFFILIATE_CAPTURE_VERIFIED",
+     "goPath": "/go/snapshot-e95c409d24535850f512655f",
+     "priceVnd": 64600,
+     "terms": null,
+     "code": null,
+     "rating_avg": 4.8,
+     "review_count": 159,
+     "sold": 2819,
+     "rating": 4.8,
+     "rating_count": 159,
+     "meta_fetched_at": "2026-11-11T04:56:18.725Z",
+     "ratingSource": {
+      "checkedAt": "2026-11-11T04:56:18.725Z",
+      "goPath": "/go/snapshot-e95c409d24535850f512655f"
+     },
+     "contextTag": null,
+     "contextScore": 0,
+     "decision": {
+      "label": "Chưa đủ căn cứ",
+      "reason": "Bạn xem giá và điều kiện tại sàn trước khi chọn nhé.",
+      "code": "CURRENT_SOURCE_REQUIRED",
+      "pointCount": 2,
+      "minObservations": 3,
+      "low30d": 64600,
+      "canClaimLowest": false
+     },
+     "evidence_level": "original",
+     "evidence_label": "Giá 64.600đ, so với giá niêm yết 198.000đ.",
+     "price_original": 198000,
+     "media": {
+      "ratio": "1:1",
+      "width": 480,
+      "height": 480,
+      "fit": "contain",
+      "padding": 0.08,
+      "background": "#FFFFFF",
+      "src": null,
+      "srcset": "",
+      "sizes": "(max-width: 639px) calc((100vw - 48px) / 2), (max-width: 1023px) calc((100vw - 64px) / 3), 240px",
+      "placeholderColor": "#F5F5F7",
+      "focal": {
+       "x": 0.5,
+       "y": 0.5
+      },
+      "fallback": {
+       "type": "initial",
+       "text": "S",
+       "background": "#F5F5F7",
+       "color": "#1D1D1F",
+       "platform": "tiki",
+       "excludeFromImageRow": false,
+       "active": true
+      }
+     },
+     "category_price_band": {
+      "min": 51000,
+      "max": 107800,
+      "n": 118,
+      "as_of": "2026-11-11T05:16:17.716Z"
+     },
+     "price_position": "vừa"
+    },
+    {
+     "id": "tiki:tiki.vn:62_115063",
+     "rank": 2,
+     "title": "Sách Essential Test For TOEIC LC 1000 Vol 2 Kèm CD",
+     "platform": "tiki",
+     "image": null,
+     "source": {
+      "label": "tiki.vn",
+      "checkedAt": "2026-11-11T04:56:15.586Z",
+      "goPath": "/go/snapshot-b01a2d65129b1fd82f8731ff"
+     },
+     "expiresAt": "2026-11-14T04:56:15.586Z",
+     "refresh_by": "2026-11-14T04:56:15.586Z",
+     "reason": "Giảm 65% · tiết kiệm 161.200đ · kiểm chưa đầy 1 giờ trước",
+     "status": "AVAILABLE",
+     "statusReason": "AFFILIATE_CAPTURE_VERIFIED",
+     "goPath": "/go/snapshot-b01a2d65129b1fd82f8731ff",
+     "priceVnd": 86800,
+     "terms": null,
+     "code": null,
+     "rating_avg": 5,
+     "review_count": 4,
+     "sold": 41,
+     "rating": 5,
+     "rating_count": 4,
+     "meta_fetched_at": "2026-11-11T04:56:18.000Z",
+     "ratingSource": {
+      "checkedAt": "2026-11-11T04:56:18.000Z",
+      "goPath": "/go/snapshot-b01a2d65129b1fd82f8731ff"
+     },
+     "contextTag": null,
+     "contextScore": 0,
+     "decision": {
+      "label": "Chưa đủ căn cứ",
+      "reason": "Bạn xem giá và điều kiện tại sàn trước khi chọn nhé.",
+      "code": "CURRENT_SOURCE_REQUIRED",
+      "pointCount": 4,
+      "minObservations": 3,
+      "low30d": 86800,
+      "canClaimLowest": false
+     },
+     "evidence_level": "original",
+     "evidence_label": "Giá 86.800đ, so với giá niêm yết 248.000đ.",
+     "price_original": 248000,
+     "media": {
+      "ratio": "1:1",
+      "width": 480,
+      "height": 480,
+      "fit": "contain",
+      "padding": 0.08,
+      "background": "#FFFFFF",
+      "src": null,
+      "srcset": "",
+      "sizes": "(max-width: 639px) calc((100vw - 48px) / 2), (max-width: 1023px) calc((100vw - 64px) / 3), 240px",
+      "placeholderColor": "#F5F5F7",
+      "focal": {
+       "x": 0.5,
+       "y": 0.5
+      },
+      "fallback": {
+       "type": "initial",
+       "text": "S",
+       "background": "#F5F5F7",
+       "color": "#1D1D1F",
+       "platform": "tiki",
+       "excludeFromImageRow": false,
+       "active": true
+      }
+     },
+     "category_price_band": {
+      "min": 51000,
+      "max": 107800,
+      "n": 118,
+      "as_of": "2026-11-11T05:16:17.716Z"
+     },
+     "price_position": "vừa"
+    },
+    {
+     "id": "tiki:tiki.vn:62_10404961",
+     "rank": 3,
+     "title": "Combo 2 hộp hộp1gr saffron Kingdom Herb, nhụy hoa nghệ tây Iran chính hãng super negin thượng hạng tặng táo đỏ Tân Cương 10g, bình thủy tinh và nhíp gắp saffron",
+     "platform": "tiki",
+     "image": null,
+     "source": {
+      "label": "tiki.vn",
+      "checkedAt": "2026-11-11T04:56:15.586Z",
+      "goPath": "/go/snapshot-5219413fe19c5e3330224474"
+     },
+     "expiresAt": "2026-11-14T04:56:15.586Z",
+     "refresh_by": "2026-11-14T04:56:15.586Z",
+     "reason": "Giảm 48% · tiết kiệm 770.000đ · kiểm chưa đầy 1 giờ trước",
+     "status": "AVAILABLE",
+     "statusReason": "AFFILIATE_CAPTURE_VERIFIED",
+     "goPath": "/go/snapshot-5219413fe19c5e3330224474",
+     "priceVnd": 829000,
+     "terms": null,
+     "code": null,
+     "contextTag": null,
+     "contextScore": 0,
+     "decision": {
+      "label": "Chưa đủ căn cứ",
+      "reason": "Bạn xem giá và điều kiện tại sàn trước khi chọn nhé.",
+      "code": "CURRENT_SOURCE_REQUIRED",
+      "pointCount": 4,
+      "minObservations": 3,
+      "low30d": 829000,
+      "canClaimLowest": false
+     },
+     "evidence_level": "original",
+     "evidence_label": "Giá 829.000đ, so với giá niêm yết 1.599.000đ.",
+     "price_original": 1599000,
+     "media": {
+      "ratio": "1:1",
+      "width": 480,
+      "height": 480,
+      "fit": "contain",
+      "padding": 0.08,
+      "background": "#FFFFFF",
+      "src": null,
+      "srcset": "",
+      "sizes": "(max-width: 639px) calc((100vw - 48px) / 2), (max-width: 1023px) calc((100vw - 64px) / 3), 240px",
+      "placeholderColor": "#F5F5F7",
+      "focal": {
+       "x": 0.5,
+       "y": 0.5
+      },
+      "fallback": {
+       "type": "initial",
+       "text": "C",
+       "background": "#F5F5F7",
+       "color": "#1D1D1F",
+       "platform": "tiki",
+       "excludeFromImageRow": false,
+       "active": true
+      }
+     }
+    }
+   ]
+  },
+  {
+   "id": "my-cabinet",
+   "title": "Tủ của tôi",
+   "status": "EMPTY",
+   "emptyReason": "Chưa lưu mục nào; chỉ lưu mã mục từ snapshot trên thiết bị của bạn",
+   "items": []
+  }
+ ],
+ "danangLiveContext": {
+  "schema": "jayt-danang-context-v1",
+  "city": "da-nang",
+  "timeZone": "Asia/Ho_Chi_Minh",
+  "localDate": "2026-11-11",
+  "hour": 12,
+  "weekday": 3,
+  "payday": false,
+  "friday": false,
+  "weekend": false,
+  "period": "noon",
+  "tags": [],
+  "contextTag": "noon",
+  "updatedAt": "2026-11-11T05:16:17.716Z",
+  "expiresAt": "2026-11-11T07:00:00.000Z",
+  "source": {
+   "calendar": "Asia/Ho_Chi_Minh; office-pay-cycle:05,10,15,25-30; Friday:14-22",
+   "weather": null
+  },
+  "weather": {
+   "mode": "OFFLINE",
+   "reason": "NO_CURRENT_VERIFIED_WEATHER"
+  },
+  "lead": "Nghỉ trưa, cân ngân sách."
+ },
+ "under50k": [],
+ "expiring": [
+  "danang-events:cho-dem-helio-2026-11-11",
+  "danang-events:cho-dem-son-tra-2026-11-11"
+ ],
+ "rolling14DayJourney": [
+  {
+   "date": "2026-11-11",
+   "theme": "Chọn món đáng tiền",
+   "occasion": "DOUBLE_DAY",
+   "action": "CHECK_PRICE",
+   "actionText": "So giá và điều kiện trước khi chốt",
+   "eventIds": [
+    "lazada-ca2e4b96c16069ef5c9b2a07",
+    "lazada-281eabdddf0aa3ccc6cfc425",
+    "lazada-46ff9dfa9d11c4ff91055dd6",
+    "lazada-2970e6ed50cc88558d85b367",
+    "lazada-dc228cf8cd9403b1790f389f",
+    "lazada-37e2339187fe29b566e1ab6c"
+   ],
+   "timeSlots": [],
+   "dateRanges": [
+    {
+     "eventId": "lazada-ca2e4b96c16069ef5c9b2a07",
+     "platform": "lazada",
+     "title": "GIÁ MÊ LY - DEAL HOT ĐƯỢC TRỢ GIÁ THÊM ĐẾN 1 TRIỆU",
+     "startsOn": "2026-10-30",
+     "endsOn": "2030-10-31"
+    },
+    {
+     "eventId": "lazada-281eabdddf0aa3ccc6cfc425",
+     "platform": "lazada",
+     "title": "11.11 Coin Offer",
+     "startsOn": "2026-11-02",
+     "endsOn": "2026-11-14"
+    },
+    {
+     "eventId": "lazada-46ff9dfa9d11c4ff91055dd6",
+     "platform": "lazada",
+     "title": "Lazada Flash Deals",
+     "startsOn": "2026-11-04",
+     "endsOn": "2028-11-30"
+    },
+    {
+     "eventId": "lazada-2970e6ed50cc88558d85b367",
+     "platform": "lazada",
+     "title": "SIÊU SALE BOM TẤN 11.11",
+     "startsOn": "2026-11-06",
+     "endsOn": "2026-11-13"
+    },
+    {
+     "eventId": "lazada-dc228cf8cd9403b1790f389f",
+     "platform": "lazada",
+     "title": "TRỢ GIÁ 30% TRANG MEGA LIÊN KẾT",
+     "startsOn": "2026-11-06",
+     "endsOn": "2026-11-13"
+    },
+    {
+     "eventId": "lazada-37e2339187fe29b566e1ab6c",
+     "platform": "lazada",
+     "title": "SIÊU SALE BOM TẤN 11.11 (đợt 2)",
+     "startsOn": "2026-11-08",
+     "endsOn": "2026-11-13"
+    }
+   ],
+   "verified": false,
+   "targetEventId": null,
+   "verifiedExpiresAt": null,
+   "countdownSeconds": null
+  },
+  {
+   "date": "2026-11-12",
+   "theme": "Chọn món đáng tiền",
+   "occasion": "DAILY",
+   "action": "CHECK_PRICE",
+   "actionText": "So giá và điều kiện trước khi chốt",
+   "eventIds": [
+    "lazada-ca2e4b96c16069ef5c9b2a07",
+    "lazada-281eabdddf0aa3ccc6cfc425",
+    "lazada-46ff9dfa9d11c4ff91055dd6",
+    "lazada-2970e6ed50cc88558d85b367",
+    "lazada-dc228cf8cd9403b1790f389f",
+    "lazada-37e2339187fe29b566e1ab6c"
+   ],
+   "timeSlots": [],
+   "dateRanges": [
+    {
+     "eventId": "lazada-ca2e4b96c16069ef5c9b2a07",
+     "platform": "lazada",
+     "title": "GIÁ MÊ LY - DEAL HOT ĐƯỢC TRỢ GIÁ THÊM ĐẾN 1 TRIỆU",
+     "startsOn": "2026-10-30",
+     "endsOn": "2030-10-31"
+    },
+    {
+     "eventId": "lazada-281eabdddf0aa3ccc6cfc425",
+     "platform": "lazada",
+     "title": "11.11 Coin Offer",
+     "startsOn": "2026-11-02",
+     "endsOn": "2026-11-14"
+    },
+    {
+     "eventId": "lazada-46ff9dfa9d11c4ff91055dd6",
+     "platform": "lazada",
+     "title": "Lazada Flash Deals",
+     "startsOn": "2026-11-04",
+     "endsOn": "2028-11-30"
+    },
+    {
+     "eventId": "lazada-2970e6ed50cc88558d85b367",
+     "platform": "lazada",
+     "title": "SIÊU SALE BOM TẤN 11.11",
+     "startsOn": "2026-11-06",
+     "endsOn": "2026-11-13"
+    },
+    {
+     "eventId": "lazada-dc228cf8cd9403b1790f389f",
+     "platform": "lazada",
+     "title": "TRỢ GIÁ 30% TRANG MEGA LIÊN KẾT",
+     "startsOn": "2026-11-06",
+     "endsOn": "2026-11-13"
+    },
+    {
+     "eventId": "lazada-37e2339187fe29b566e1ab6c",
+     "platform": "lazada",
+     "title": "SIÊU SALE BOM TẤN 11.11 (đợt 2)",
+     "startsOn": "2026-11-08",
+     "endsOn": "2026-11-13"
+    }
+   ],
+   "verified": false,
+   "targetEventId": null,
+   "verifiedExpiresAt": null,
+   "countdownSeconds": null
+  },
+  {
+   "date": "2026-11-13",
+   "theme": "Chọn món đáng tiền",
+   "occasion": "DAILY",
+   "action": "CHECK_PRICE",
+   "actionText": "So giá và điều kiện trước khi chốt",
+   "eventIds": [
+    "lazada-ca2e4b96c16069ef5c9b2a07",
+    "lazada-281eabdddf0aa3ccc6cfc425",
+    "lazada-46ff9dfa9d11c4ff91055dd6",
+    "lazada-2970e6ed50cc88558d85b367",
+    "lazada-dc228cf8cd9403b1790f389f",
+    "lazada-37e2339187fe29b566e1ab6c"
+   ],
+   "timeSlots": [],
+   "dateRanges": [
+    {
+     "eventId": "lazada-ca2e4b96c16069ef5c9b2a07",
+     "platform": "lazada",
+     "title": "GIÁ MÊ LY - DEAL HOT ĐƯỢC TRỢ GIÁ THÊM ĐẾN 1 TRIỆU",
+     "startsOn": "2026-10-30",
+     "endsOn": "2030-10-31"
+    },
+    {
+     "eventId": "lazada-281eabdddf0aa3ccc6cfc425",
+     "platform": "lazada",
+     "title": "11.11 Coin Offer",
+     "startsOn": "2026-11-02",
+     "endsOn": "2026-11-14"
+    },
+    {
+     "eventId": "lazada-46ff9dfa9d11c4ff91055dd6",
+     "platform": "lazada",
+     "title": "Lazada Flash Deals",
+     "startsOn": "2026-11-04",
+     "endsOn": "2028-11-30"
+    },
+    {
+     "eventId": "lazada-2970e6ed50cc88558d85b367",
+     "platform": "lazada",
+     "title": "SIÊU SALE BOM TẤN 11.11",
+     "startsOn": "2026-11-06",
+     "endsOn": "2026-11-13"
+    },
+    {
+     "eventId": "lazada-dc228cf8cd9403b1790f389f",
+     "platform": "lazada",
+     "title": "TRỢ GIÁ 30% TRANG MEGA LIÊN KẾT",
+     "startsOn": "2026-11-06",
+     "endsOn": "2026-11-13"
+    },
+    {
+     "eventId": "lazada-37e2339187fe29b566e1ab6c",
+     "platform": "lazada",
+     "title": "SIÊU SALE BOM TẤN 11.11 (đợt 2)",
+     "startsOn": "2026-11-08",
+     "endsOn": "2026-11-13"
+    }
+   ],
+   "verified": false,
+   "targetEventId": null,
+   "verifiedExpiresAt": null,
+   "countdownSeconds": null
+  },
+  {
+   "date": "2026-11-14",
+   "theme": "Chọn món đáng tiền",
+   "occasion": "DAILY",
+   "action": "CHECK_PRICE",
+   "actionText": "So giá và điều kiện trước khi chốt",
+   "eventIds": [
+    "lazada-ca2e4b96c16069ef5c9b2a07",
+    "lazada-281eabdddf0aa3ccc6cfc425",
+    "lazada-46ff9dfa9d11c4ff91055dd6"
+   ],
+   "timeSlots": [],
+   "dateRanges": [
+    {
+     "eventId": "lazada-ca2e4b96c16069ef5c9b2a07",
+     "platform": "lazada",
+     "title": "GIÁ MÊ LY - DEAL HOT ĐƯỢC TRỢ GIÁ THÊM ĐẾN 1 TRIỆU",
+     "startsOn": "2026-10-30",
+     "endsOn": "2030-10-31"
+    },
+    {
+     "eventId": "lazada-281eabdddf0aa3ccc6cfc425",
+     "platform": "lazada",
+     "title": "11.11 Coin Offer",
+     "startsOn": "2026-11-02",
+     "endsOn": "2026-11-14"
+    },
+    {
+     "eventId": "lazada-46ff9dfa9d11c4ff91055dd6",
+     "platform": "lazada",
+     "title": "Lazada Flash Deals",
+     "startsOn": "2026-11-04",
+     "endsOn": "2028-11-30"
+    }
+   ],
+   "verified": false,
+   "targetEventId": null,
+   "verifiedExpiresAt": null,
+   "countdownSeconds": null
+  },
+  {
+   "date": "2026-11-15",
+   "theme": "Chọn món đáng tiền",
+   "occasion": "PAYDAY",
+   "action": "CHECK_PRICE",
+   "actionText": "So giá và điều kiện trước khi chốt",
+   "eventIds": [
+    "lazada-ca2e4b96c16069ef5c9b2a07",
+    "lazada-46ff9dfa9d11c4ff91055dd6"
+   ],
+   "timeSlots": [],
+   "dateRanges": [
+    {
+     "eventId": "lazada-ca2e4b96c16069ef5c9b2a07",
+     "platform": "lazada",
+     "title": "GIÁ MÊ LY - DEAL HOT ĐƯỢC TRỢ GIÁ THÊM ĐẾN 1 TRIỆU",
+     "startsOn": "2026-10-30",
+     "endsOn": "2030-10-31"
+    },
+    {
+     "eventId": "lazada-46ff9dfa9d11c4ff91055dd6",
+     "platform": "lazada",
+     "title": "Lazada Flash Deals",
+     "startsOn": "2026-11-04",
+     "endsOn": "2028-11-30"
+    }
+   ],
+   "verified": false,
+   "targetEventId": null,
+   "verifiedExpiresAt": null,
+   "countdownSeconds": null
+  },
+  {
+   "date": "2026-11-16",
+   "theme": "Chọn món đáng tiền",
+   "occasion": "DAILY",
+   "action": "CHECK_PRICE",
+   "actionText": "So giá và điều kiện trước khi chốt",
+   "eventIds": [
+    "lazada-ca2e4b96c16069ef5c9b2a07",
+    "lazada-46ff9dfa9d11c4ff91055dd6"
+   ],
+   "timeSlots": [],
+   "dateRanges": [
+    {
+     "eventId": "lazada-ca2e4b96c16069ef5c9b2a07",
+     "platform": "lazada",
+     "title": "GIÁ MÊ LY - DEAL HOT ĐƯỢC TRỢ GIÁ THÊM ĐẾN 1 TRIỆU",
+     "startsOn": "2026-10-30",
+     "endsOn": "2030-10-31"
+    },
+    {
+     "eventId": "lazada-46ff9dfa9d11c4ff91055dd6",
+     "platform": "lazada",
+     "title": "Lazada Flash Deals",
+     "startsOn": "2026-11-04",
+     "endsOn": "2028-11-30"
+    }
+   ],
+   "verified": false,
+   "targetEventId": null,
+   "verifiedExpiresAt": null,
+   "countdownSeconds": null
+  },
+  {
+   "date": "2026-11-17",
+   "theme": "Chọn món đáng tiền",
+   "occasion": "DAILY",
+   "action": "CHECK_PRICE",
+   "actionText": "So giá và điều kiện trước khi chốt",
+   "eventIds": [
+    "lazada-ca2e4b96c16069ef5c9b2a07",
+    "lazada-46ff9dfa9d11c4ff91055dd6"
+   ],
+   "timeSlots": [],
+   "dateRanges": [
+    {
+     "eventId": "lazada-ca2e4b96c16069ef5c9b2a07",
+     "platform": "lazada",
+     "title": "GIÁ MÊ LY - DEAL HOT ĐƯỢC TRỢ GIÁ THÊM ĐẾN 1 TRIỆU",
+     "startsOn": "2026-10-30",
+     "endsOn": "2030-10-31"
+    },
+    {
+     "eventId": "lazada-46ff9dfa9d11c4ff91055dd6",
+     "platform": "lazada",
+     "title": "Lazada Flash Deals",
+     "startsOn": "2026-11-04",
+     "endsOn": "2028-11-30"
+    }
+   ],
+   "verified": false,
+   "targetEventId": null,
+   "verifiedExpiresAt": null,
+   "countdownSeconds": null
+  },
+  {
+   "date": "2026-11-18",
+   "theme": "Chọn món đáng tiền",
+   "occasion": "DAILY",
+   "action": "CHECK_PRICE",
+   "actionText": "So giá và điều kiện trước khi chốt",
+   "eventIds": [
+    "lazada-ca2e4b96c16069ef5c9b2a07",
+    "lazada-46ff9dfa9d11c4ff91055dd6"
+   ],
+   "timeSlots": [],
+   "dateRanges": [
+    {
+     "eventId": "lazada-ca2e4b96c16069ef5c9b2a07",
+     "platform": "lazada",
+     "title": "GIÁ MÊ LY - DEAL HOT ĐƯỢC TRỢ GIÁ THÊM ĐẾN 1 TRIỆU",
+     "startsOn": "2026-10-30",
+     "endsOn": "2030-10-31"
+    },
+    {
+     "eventId": "lazada-46ff9dfa9d11c4ff91055dd6",
+     "platform": "lazada",
+     "title": "Lazada Flash Deals",
+     "startsOn": "2026-11-04",
+     "endsOn": "2028-11-30"
+    }
+   ],
+   "verified": false,
+   "targetEventId": null,
+   "verifiedExpiresAt": null,
+   "countdownSeconds": null
+  },
+  {
+   "date": "2026-11-19",
+   "theme": "Chọn món đáng tiền",
+   "occasion": "DAILY",
+   "action": "CHECK_PRICE",
+   "actionText": "So giá và điều kiện trước khi chốt",
+   "eventIds": [
+    "lazada-ca2e4b96c16069ef5c9b2a07",
+    "lazada-46ff9dfa9d11c4ff91055dd6"
+   ],
+   "timeSlots": [],
+   "dateRanges": [
+    {
+     "eventId": "lazada-ca2e4b96c16069ef5c9b2a07",
+     "platform": "lazada",
+     "title": "GIÁ MÊ LY - DEAL HOT ĐƯỢC TRỢ GIÁ THÊM ĐẾN 1 TRIỆU",
+     "startsOn": "2026-10-30",
+     "endsOn": "2030-10-31"
+    },
+    {
+     "eventId": "lazada-46ff9dfa9d11c4ff91055dd6",
+     "platform": "lazada",
+     "title": "Lazada Flash Deals",
+     "startsOn": "2026-11-04",
+     "endsOn": "2028-11-30"
+    }
+   ],
+   "verified": false,
+   "targetEventId": null,
+   "verifiedExpiresAt": null,
+   "countdownSeconds": null
+  },
+  {
+   "date": "2026-11-20",
+   "theme": "Chọn món đáng tiền",
+   "occasion": "DAILY",
+   "action": "CHECK_PRICE",
+   "actionText": "So giá và điều kiện trước khi chốt",
+   "eventIds": [
+    "lazada-ca2e4b96c16069ef5c9b2a07",
+    "lazada-46ff9dfa9d11c4ff91055dd6"
+   ],
+   "timeSlots": [],
+   "dateRanges": [
+    {
+     "eventId": "lazada-ca2e4b96c16069ef5c9b2a07",
+     "platform": "lazada",
+     "title": "GIÁ MÊ LY - DEAL HOT ĐƯỢC TRỢ GIÁ THÊM ĐẾN 1 TRIỆU",
+     "startsOn": "2026-10-30",
+     "endsOn": "2030-10-31"
+    },
+    {
+     "eventId": "lazada-46ff9dfa9d11c4ff91055dd6",
+     "platform": "lazada",
+     "title": "Lazada Flash Deals",
+     "startsOn": "2026-11-04",
+     "endsOn": "2028-11-30"
+    }
+   ],
+   "verified": false,
+   "targetEventId": null,
+   "verifiedExpiresAt": null,
+   "countdownSeconds": null
+  },
+  {
+   "date": "2026-11-21",
+   "theme": "Chọn món đáng tiền",
+   "occasion": "DAILY",
+   "action": "CHECK_PRICE",
+   "actionText": "So giá và điều kiện trước khi chốt",
+   "eventIds": [
+    "lazada-ca2e4b96c16069ef5c9b2a07",
+    "lazada-46ff9dfa9d11c4ff91055dd6"
+   ],
+   "timeSlots": [],
+   "dateRanges": [
+    {
+     "eventId": "lazada-ca2e4b96c16069ef5c9b2a07",
+     "platform": "lazada",
+     "title": "GIÁ MÊ LY - DEAL HOT ĐƯỢC TRỢ GIÁ THÊM ĐẾN 1 TRIỆU",
+     "startsOn": "2026-10-30",
+     "endsOn": "2030-10-31"
+    },
+    {
+     "eventId": "lazada-46ff9dfa9d11c4ff91055dd6",
+     "platform": "lazada",
+     "title": "Lazada Flash Deals",
+     "startsOn": "2026-11-04",
+     "endsOn": "2028-11-30"
+    }
+   ],
+   "verified": false,
+   "targetEventId": null,
+   "verifiedExpiresAt": null,
+   "countdownSeconds": null
+  },
+  {
+   "date": "2026-11-22",
+   "theme": "Chọn món đáng tiền",
+   "occasion": "DAILY",
+   "action": "CHECK_PRICE",
+   "actionText": "So giá và điều kiện trước khi chốt",
+   "eventIds": [
+    "lazada-ca2e4b96c16069ef5c9b2a07",
+    "lazada-46ff9dfa9d11c4ff91055dd6"
+   ],
+   "timeSlots": [],
+   "dateRanges": [
+    {
+     "eventId": "lazada-ca2e4b96c16069ef5c9b2a07",
+     "platform": "lazada",
+     "title": "GIÁ MÊ LY - DEAL HOT ĐƯỢC TRỢ GIÁ THÊM ĐẾN 1 TRIỆU",
+     "startsOn": "2026-10-30",
+     "endsOn": "2030-10-31"
+    },
+    {
+     "eventId": "lazada-46ff9dfa9d11c4ff91055dd6",
+     "platform": "lazada",
+     "title": "Lazada Flash Deals",
+     "startsOn": "2026-11-04",
+     "endsOn": "2028-11-30"
+    }
+   ],
+   "verified": false,
+   "targetEventId": null,
+   "verifiedExpiresAt": null,
+   "countdownSeconds": null
+  },
+  {
+   "date": "2026-11-23",
+   "theme": "Chọn món đáng tiền",
+   "occasion": "DAILY",
+   "action": "CHECK_PRICE",
+   "actionText": "So giá và điều kiện trước khi chốt",
+   "eventIds": [
+    "lazada-ca2e4b96c16069ef5c9b2a07",
+    "lazada-46ff9dfa9d11c4ff91055dd6"
+   ],
+   "timeSlots": [],
+   "dateRanges": [
+    {
+     "eventId": "lazada-ca2e4b96c16069ef5c9b2a07",
+     "platform": "lazada",
+     "title": "GIÁ MÊ LY - DEAL HOT ĐƯỢC TRỢ GIÁ THÊM ĐẾN 1 TRIỆU",
+     "startsOn": "2026-10-30",
+     "endsOn": "2030-10-31"
+    },
+    {
+     "eventId": "lazada-46ff9dfa9d11c4ff91055dd6",
+     "platform": "lazada",
+     "title": "Lazada Flash Deals",
+     "startsOn": "2026-11-04",
+     "endsOn": "2028-11-30"
+    }
+   ],
+   "verified": false,
+   "targetEventId": null,
+   "verifiedExpiresAt": null,
+   "countdownSeconds": null
+  },
+  {
+   "date": "2026-11-24",
+   "theme": "Chọn món đáng tiền",
+   "occasion": "DAILY",
+   "action": "CHECK_PRICE",
+   "actionText": "So giá và điều kiện trước khi chốt",
+   "eventIds": [
+    "lazada-ca2e4b96c16069ef5c9b2a07",
+    "lazada-46ff9dfa9d11c4ff91055dd6"
+   ],
+   "timeSlots": [],
+   "dateRanges": [
+    {
+     "eventId": "lazada-ca2e4b96c16069ef5c9b2a07",
+     "platform": "lazada",
+     "title": "GIÁ MÊ LY - DEAL HOT ĐƯỢC TRỢ GIÁ THÊM ĐẾN 1 TRIỆU",
+     "startsOn": "2026-10-30",
+     "endsOn": "2030-10-31"
+    },
+    {
+     "eventId": "lazada-46ff9dfa9d11c4ff91055dd6",
+     "platform": "lazada",
+     "title": "Lazada Flash Deals",
+     "startsOn": "2026-11-04",
+     "endsOn": "2028-11-30"
+    }
+   ],
+   "verified": false,
+   "targetEventId": null,
+   "verifiedExpiresAt": null,
+   "countdownSeconds": null
+  }
+ ],
+ "week_timeline": [
+  {
+   "at": "2026-11-11T10:30:00.000Z",
+   "kind": "event",
+   "label": "Chợ đêm Helio & Tổ hợp Ẩm thực Âm nhạc Ngoài trời (Hải Châu)",
+   "source_ref": "helio.vn/vi/cho-dem-helio/"
+  },
+  {
+   "at": "2026-11-11T11:00:00.000Z",
+   "kind": "event",
+   "label": "Chợ đêm Sơn Trà ẩm thực và lưu niệm bờ Đông Cầu Rồng (Sơn Trà)",
+   "source_ref": "danangfantasticity.com/am-thuc/cho-dem-son-tra.html"
+  },
+  {
+   "at": "2026-11-12T10:30:00.000Z",
+   "kind": "event",
+   "label": "Chợ đêm Helio & Tổ hợp Ẩm thực Âm nhạc Ngoài trời (Hải Châu)",
+   "source_ref": "helio.vn/vi/cho-dem-helio/"
+  },
+  {
+   "at": "2026-11-12T11:00:00.000Z",
+   "kind": "event",
+   "label": "Chợ đêm Sơn Trà ẩm thực và lưu niệm bờ Đông Cầu Rồng (Sơn Trà)",
+   "source_ref": "danangfantasticity.com/am-thuc/cho-dem-son-tra.html"
+  },
+  {
+   "at": "2026-11-13T00:30:00.000Z",
+   "kind": "event",
+   "label": "Không gian Trưng bày Nghệ thuật Công viên APEC (Hải Châu)",
+   "source_ref": "danangfantasticity.com/tin-tuc/cong-vien-apec-da-nang.html"
+  },
+  {
+   "at": "2026-11-13T08:00:00.000Z",
+   "kind": "event",
+   "label": "Tuyến phố đi bộ Bạch Đằng về đêm (Hải Châu)",
+   "source_ref": "haichau.danang.gov.vn/"
+  },
+  {
+   "at": "2026-11-13T10:30:00.000Z",
+   "kind": "event",
+   "label": "Chợ đêm Helio & Tổ hợp Ẩm thực Âm nhạc Ngoài trời (Hải Châu)",
+   "source_ref": "helio.vn/vi/cho-dem-helio/"
+  },
+  {
+   "at": "2026-11-13T11:00:00.000Z",
+   "kind": "event",
+   "label": "Chợ đêm Sơn Trà ẩm thực và lưu niệm bờ Đông Cầu Rồng (Sơn Trà)",
+   "source_ref": "danangfantasticity.com/am-thuc/cho-dem-son-tra.html"
+  },
+  {
+   "at": "2026-11-13T22:00:00.000Z",
+   "kind": "event",
+   "label": "Giao lưu Chạy bộ cuối tuần Công viên Biển Đông (Sơn Trà)",
+   "source_ref": "danangfantasticity.com/cam-nang/cong-vien-bien-dong-da-nang.html"
+  },
+  {
+   "at": "2026-11-14T00:30:00.000Z",
+   "kind": "event",
+   "label": "Không gian Trưng bày Nghệ thuật Công viên APEC (Hải Châu)",
+   "source_ref": "danangfantasticity.com/tin-tuc/cong-vien-apec-da-nang.html"
+  },
+  {
+   "at": "2026-11-14T08:00:00.000Z",
+   "kind": "event",
+   "label": "Tuyến phố đi bộ Bạch Đằng về đêm (Hải Châu)",
+   "source_ref": "haichau.danang.gov.vn/"
+  },
+  {
+   "at": "2026-11-14T10:30:00.000Z",
+   "kind": "event",
+   "label": "Chợ đêm Helio & Tổ hợp Ẩm thực Âm nhạc Ngoài trời (Hải Châu)",
+   "source_ref": "helio.vn/vi/cho-dem-helio/"
+  },
+  {
+   "at": "2026-11-14T11:00:00.000Z",
+   "kind": "event",
+   "label": "Chợ đêm Sơn Trà ẩm thực và lưu niệm bờ Đông Cầu Rồng (Sơn Trà)",
+   "source_ref": "danangfantasticity.com/am-thuc/cho-dem-son-tra.html"
+  },
+  {
+   "at": "2026-11-14T12:30:00.000Z",
+   "kind": "event",
+   "label": "Đêm nhạc Acoustic và Âm nhạc đường phố Bờ Đông Sông Hàn (Sơn Trà)",
+   "source_ref": "danangfantasticity.com/su-kien/am-nhac-duong-pho-da-nang.html"
+  },
+  {
+   "at": "2026-11-14T14:00:00.000Z",
+   "kind": "event",
+   "label": "Cầu Rồng phun lửa và phun nước cuối tuần (Hải Châu - Sơn Trà)",
+   "source_ref": "danangfantasticity.com/tin-tuc/cau-rong-da-nang-phun-lua-phun-nuoc.html"
+  },
+  {
+   "at": "2026-11-14T16:00:00.000Z",
+   "kind": "event",
+   "label": "Cầu Sông Hàn quay nhịp giữa phục vụ du khách (Hải Châu - Sơn Trà)",
+   "source_ref": "danangfantasticity.com/tin-tuc/lich-quay-cau-song-han.html"
+  },
+  {
+   "at": "2026-11-14T22:00:00.000Z",
+   "kind": "event",
+   "label": "Giao lưu Chạy bộ cuối tuần Công viên Biển Đông (Sơn Trà)",
+   "source_ref": "danangfantasticity.com/cam-nang/cong-vien-bien-dong-da-nang.html"
+  },
+  {
+   "at": "2026-11-15T00:30:00.000Z",
+   "kind": "event",
+   "label": "Không gian Trưng bày Nghệ thuật Công viên APEC (Hải Châu)",
+   "source_ref": "danangfantasticity.com/tin-tuc/cong-vien-apec-da-nang.html"
+  },
+  {
+   "at": "2026-11-15T08:00:00.000Z",
+   "kind": "event",
+   "label": "Tuyến phố đi bộ Bạch Đằng về đêm (Hải Châu)",
+   "source_ref": "haichau.danang.gov.vn/"
+  },
+  {
+   "at": "2026-11-15T10:30:00.000Z",
+   "kind": "event",
+   "label": "Chợ đêm Helio & Tổ hợp Ẩm thực Âm nhạc Ngoài trời (Hải Châu)",
+   "source_ref": "helio.vn/vi/cho-dem-helio/"
+  },
+  {
+   "at": "2026-11-15T11:00:00.000Z",
+   "kind": "event",
+   "label": "Chợ đêm Sơn Trà ẩm thực và lưu niệm bờ Đông Cầu Rồng (Sơn Trà)",
+   "source_ref": "danangfantasticity.com/am-thuc/cho-dem-son-tra.html"
+  },
+  {
+   "at": "2026-11-15T12:30:00.000Z",
+   "kind": "event",
+   "label": "Đêm nhạc Acoustic và Âm nhạc đường phố Bờ Đông Sông Hàn (Sơn Trà)",
+   "source_ref": "danangfantasticity.com/su-kien/am-nhac-duong-pho-da-nang.html"
+  },
+  {
+   "at": "2026-11-15T14:00:00.000Z",
+   "kind": "event",
+   "label": "Cầu Rồng phun lửa và phun nước cuối tuần (Hải Châu - Sơn Trà)",
+   "source_ref": "danangfantasticity.com/tin-tuc/cau-rong-da-nang-phun-lua-phun-nuoc.html"
+  },
+  {
+   "at": "2026-11-15T16:00:00.000Z",
+   "kind": "event",
+   "label": "Cầu Sông Hàn quay nhịp giữa phục vụ du khách (Hải Châu - Sơn Trà)",
+   "source_ref": "danangfantasticity.com/tin-tuc/lich-quay-cau-song-han.html"
+  },
+  {
+   "at": "2026-11-16T10:30:00.000Z",
+   "kind": "event",
+   "label": "Chợ đêm Helio & Tổ hợp Ẩm thực Âm nhạc Ngoài trời (Hải Châu)",
+   "source_ref": "helio.vn/vi/cho-dem-helio/"
+  },
+  {
+   "at": "2026-11-16T11:00:00.000Z",
+   "kind": "event",
+   "label": "Chợ đêm Sơn Trà ẩm thực và lưu niệm bờ Đông Cầu Rồng (Sơn Trà)",
+   "source_ref": "danangfantasticity.com/am-thuc/cho-dem-son-tra.html"
+  },
+  {
+   "at": "2026-11-17T10:30:00.000Z",
+   "kind": "event",
+   "label": "Chợ đêm Helio & Tổ hợp Ẩm thực Âm nhạc Ngoài trời (Hải Châu)",
+   "source_ref": "helio.vn/vi/cho-dem-helio/"
+  },
+  {
+   "at": "2026-11-17T11:00:00.000Z",
+   "kind": "event",
+   "label": "Chợ đêm Sơn Trà ẩm thực và lưu niệm bờ Đông Cầu Rồng (Sơn Trà)",
+   "source_ref": "danangfantasticity.com/am-thuc/cho-dem-son-tra.html"
+  }
+ ],
+ "platform_lead_by_category": {},
+ "assistantCombos": {
+  "schema": "jayt-assistant-combos-v1",
+  "generatedAt": "2026-11-11T05:16:17.716Z",
+  "expiresAt": "2026-11-11T07:16:17.716Z",
+  "fixtureOnly": false,
+  "contextExpiresAt": "2026-11-11T07:00:00.000Z",
+  "recommendationOrder": [
+   "budgets",
+   "meals",
+   "tonight"
+  ],
+  "timeZone": "Asia/Ho_Chi_Minh",
+  "currentMealSlot": "trua",
+  "budgets": {
+   "100000": {
+    "status": "EMPTY",
+    "reason": "NO_VERIFIED_PRODUCT_COUPON_WITHIN_BUDGET",
+    "answer": null
+   },
+   "200000": {
+    "status": "EMPTY",
+    "reason": "NO_VERIFIED_PRODUCT_COUPON_WITHIN_BUDGET",
+    "answer": null
+   },
+   "300000": {
+    "status": "EMPTY",
+    "reason": "NO_VERIFIED_PRODUCT_COUPON_WITHIN_BUDGET",
+    "answer": null
+   },
+   "500000": {
+    "status": "EMPTY",
+    "reason": "NO_VERIFIED_PRODUCT_COUPON_WITHIN_BUDGET",
+    "answer": null
+   }
+  },
+  "meals": {
+   "sang": {
+    "status": "EMPTY",
+    "reason": "OUTSIDE_CURRENT_MEAL_SLOT",
+    "answer": null
+   },
+   "trua": {
+    "status": "EMPTY",
+    "reason": "NO_OPEN_SAME_DISTRICT_BACKUP",
+    "answer": null
+   },
+   "chieu": {
+    "status": "EMPTY",
+    "reason": "OUTSIDE_CURRENT_MEAL_SLOT",
+    "answer": null
+   },
+   "khuya": {
+    "status": "EMPTY",
+    "reason": "OUTSIDE_CURRENT_MEAL_SLOT",
+    "answer": null
+   }
+  },
+  "tonight": [],
+  "tonightReason": "INSUFFICIENT_VERIFIED_SAME_DISTRICT_ITINERARIES"
+ },
+ "basketFiller": {
+  "tiki:tiki.vn:62_115063": null,
+  "tiki:tiki.vn:62_93535": null,
+  "tiki:tiki.vn:62_93537": null,
+  "tiki:tiki.vn:62_93549": null,
+  "tiki:tiki.vn:62_37544": null,
+  "tiki:tiki.vn:62_105939": null,
+  "tiki:tiki.vn:62_62673": null,
+  "tiki:tiki.vn:62_192631": null,
+  "tiki:tiki.vn:62_123072": null,
+  "tiki:tiki.vn:62_123094": null,
+  "tiki:tiki.vn:62_142955": null,
+  "tiki:tiki.vn:62_142957": null,
+  "tiki:tiki.vn:62_143169": null,
+  "tiki:tiki.vn:62_143177": null,
+  "tiki:tiki.vn:62_129224": null,
+  "tiki:tiki.vn:62_176321": null,
+  "tiki:tiki.vn:62_177406": null,
+  "tiki:tiki.vn:62_177424": null,
+  "tiki:tiki.vn:62_138363": null,
+  "tiki:tiki.vn:62_158337": null,
+  "tiki:tiki.vn:62_274773": null,
+  "tiki:tiki.vn:62_249565": null,
+  "tiki:tiki.vn:62_262822": null,
+  "tiki:tiki.vn:62_262965": null,
+  "tiki:tiki.vn:62_230293": null,
+  "tiki:tiki.vn:62_238701": null,
+  "tiki:tiki.vn:62_239649": null,
+  "tiki:tiki.vn:62_256153": null,
+  "tiki:tiki.vn:62_256571": null,
+  "tiki:tiki.vn:62_200102": null,
+  "tiki:tiki.vn:62_201375": null,
+  "tiki:tiki.vn:62_301313": null,
+  "tiki:tiki.vn:62_595960": null,
+  "tiki:tiki.vn:62_595980": null,
+  "tiki:tiki.vn:62_692229": null,
+  "tiki:tiki.vn:62_694907": null,
+  "tiki:tiki.vn:62_694911": null,
+  "tiki:tiki.vn:62_716978": null,
+  "tiki:tiki.vn:62_717042": null,
+  "tiki:tiki.vn:62_579434": null,
+  "tiki:tiki.vn:62_825474": null,
+  "tiki:tiki.vn:62_827617": null,
+  "tiki:tiki.vn:62_833422": null,
+  "tiki:tiki.vn:62_773966": null,
+  "tiki:tiki.vn:62_779170": null,
+  "tiki:tiki.vn:62_782921": null,
+  "tiki:tiki.vn:62_794763": null,
+  "tiki:tiki.vn:62_1015742": null,
+  "tiki:tiki.vn:62_871712": null,
+  "tiki:tiki.vn:62_872751": null,
+  "tiki:tiki.vn:62_897036": null,
+  "tiki:tiki.vn:62_980854": null,
+  "tiki:tiki.vn:62_983675": null,
+  "tiki:tiki.vn:62_986341": null,
+  "tiki:tiki.vn:62_918054": null,
+  "tiki:tiki.vn:62_1476459": null,
+  "tiki:tiki.vn:62_1476461": null,
+  "tiki:tiki.vn:62_1374657": null,
+  "tiki:tiki.vn:62_1114590": null,
+  "tiki:tiki.vn:62_1338937": null,
+  "tiki:tiki.vn:62_1338973": null,
+  "tiki:tiki.vn:62_1338975": null,
+  "tiki:tiki.vn:62_1338991": null,
+  "tiki:tiki.vn:62_1629789": null,
+  "tiki:tiki.vn:62_1403385": null,
+  "tiki:tiki.vn:62_1408699": null,
+  "tiki:tiki.vn:62_1449791": null,
+  "tiki:tiki.vn:62_1454589": null,
+  "tiki:tiki.vn:62_1454601": null,
+  "tiki:tiki.vn:62_1661241": null,
+  "tiki:tiki.vn:62_1661247": null,
+  "tiki:tiki.vn:62_1667441": null,
+  "tiki:tiki.vn:62_1667625": null,
+  "tiki:tiki.vn:62_1734499": null,
+  "tiki:tiki.vn:62_1635865": null,
+  "tiki:tiki.vn:62_2186591": null,
+  "tiki:tiki.vn:62_2208147": null,
+  "tiki:tiki.vn:62_2226277": null,
+  "tiki:tiki.vn:62_2130489": null,
+  "tiki:tiki.vn:62_2287663": null,
+  "tiki:tiki.vn:62_2297023": null,
+  "tiki:tiki.vn:62_2297027": null,
+  "tiki:tiki.vn:62_2298307": null,
+  "tiki:tiki.vn:62_2298547": null,
+  "tiki:tiki.vn:62_2298711": null,
+  "tiki:tiki.vn:62_2298715": null,
+  "tiki:tiki.vn:62_2298719": null,
+  "tiki:tiki.vn:62_2344067": null,
+  "tiki:tiki.vn:62_2604361": null,
+  "tiki:tiki.vn:62_2617483": null,
+  "tiki:tiki.vn:62_2629569": null,
+  "tiki:tiki.vn:62_2069397": null,
+  "tiki:tiki.vn:62_1938631": null,
+  "tiki:tiki.vn:62_1938963": null,
+  "tiki:tiki.vn:62_1946471": null,
+  "tiki:tiki.vn:62_1954573": null,
+  "tiki:tiki.vn:62_2496329": null,
+  "tiki:tiki.vn:62_2432349": null,
+  "tiki:tiki.vn:62_2432369": null,
+  "tiki:tiki.vn:62_2432489": null,
+  "tiki:tiki.vn:62_2716249": null,
+  "tiki:tiki.vn:62_2736193": null,
+  "tiki:tiki.vn:62_3248869": null,
+  "tiki:tiki.vn:62_3304877": null,
+  "tiki:tiki.vn:62_3033099": null,
+  "tiki:tiki.vn:62_3033121": null,
+  "tiki:tiki.vn:62_3070291": null,
+  "tiki:tiki.vn:62_3075481": null,
+  "tiki:tiki.vn:62_3079009": null,
+  "tiki:tiki.vn:62_3142481": null,
+  "tiki:tiki.vn:62_3919883": null,
+  "tiki:tiki.vn:62_3919895": null,
+  "tiki:tiki.vn:62_3906211": null,
+  "tiki:tiki.vn:62_3908965": null,
+  "tiki:tiki.vn:62_3515587": null,
+  "tiki:tiki.vn:62_3515781": null,
+  "tiki:tiki.vn:62_3723863": null,
+  "tiki:tiki.vn:62_3734925": null,
+  "tiki:tiki.vn:62_3869873": null,
+  "tiki:tiki.vn:62_4071199": null,
+  "tiki:tiki.vn:62_3598845": null,
+  "tiki:tiki.vn:62_3717995": null,
+  "tiki:tiki.vn:62_3718033": null,
+  "tiki:tiki.vn:62_3718337": null,
+  "tiki:tiki.vn:62_4781791": null,
+  "tiki:tiki.vn:62_4299721": null,
+  "tiki:tiki.vn:62_4630785": null,
+  "tiki:tiki.vn:62_4486039": null,
+  "tiki:tiki.vn:62_4424197": null,
+  "tiki:tiki.vn:62_4719967": null,
+  "tiki:tiki.vn:62_5062199": null,
+  "tiki:tiki.vn:62_5146213": null,
+  "tiki:tiki.vn:62_5154513": null,
+  "tiki:tiki.vn:62_5411129": null,
+  "tiki:tiki.vn:62_5907395": null,
+  "tiki:tiki.vn:62_7175393": null,
+  "tiki:tiki.vn:62_7021471": null,
+  "tiki:tiki.vn:62_7069463": null,
+  "tiki:tiki.vn:62_6822833": null,
+  "tiki:tiki.vn:62_7719954": null,
+  "tiki:tiki.vn:62_7719964": null,
+  "tiki:tiki.vn:62_7459987": null,
+  "tiki:tiki.vn:62_7459991": null,
+  "tiki:tiki.vn:62_7462497": null,
+  "tiki:tiki.vn:62_7462501": null,
+  "tiki:tiki.vn:62_7462733": null,
+  "tiki:tiki.vn:62_7462737": null,
+  "tiki:tiki.vn:62_7462865": null,
+  "tiki:tiki.vn:62_7440757": null,
+  "tiki:tiki.vn:62_7493835": null,
+  "tiki:tiki.vn:62_7886651": null,
+  "tiki:tiki.vn:62_7966342": null,
+  "tiki:tiki.vn:62_8081896": null,
+  "tiki:tiki.vn:62_7978956": null,
+  "tiki:tiki.vn:62_8312015": null,
+  "tiki:tiki.vn:62_8293202": null,
+  "tiki:tiki.vn:62_10209970": null,
+  "tiki:tiki.vn:62_10124680": null,
+  "tiki:tiki.vn:62_10124704": null,
+  "tiki:tiki.vn:62_10638289": null,
+  "tiki:tiki.vn:62_10298024": null,
+  "tiki:tiki.vn:62_10325549": null,
+  "tiki:tiki.vn:62_10604231": null,
+  "tiki:tiki.vn:62_10404961": null,
+  "tiki:tiki.vn:62_10405274": null,
+  "tiki:tiki.vn:62_10424528": null,
+  "tiki:tiki.vn:62_10565346": null,
+  "tiki:tiki.vn:62_10568889": null,
+  "tiki:tiki.vn:62_10857701": null,
+  "tiki:tiki.vn:62_10745224": null,
+  "tiki:tiki.vn:62_10745326": null,
+  "tiki:tiki.vn:62_10806488": null,
+  "tiki:tiki.vn:62_10833207": null,
+  "tiki:tiki.vn:62_11253096": null,
+  "tiki:tiki.vn:62_11656092": null,
+  "tiki:tiki.vn:62_11885887": null,
+  "tiki:tiki.vn:62_12141173": null,
+  "tiki:tiki.vn:62_12188072": null,
+  "tiki:tiki.vn:62_12104071": null,
+  "tiki:tiki.vn:62_12104902": null,
+  "tiki:tiki.vn:62_12107380": null,
+  "tiki:tiki.vn:62_12107395": null,
+  "tiki:tiki.vn:62_12377499": null
+ },
+ "groupBuyOffer": {
+  "tiki:tiki.vn:62_115063": null,
+  "tiki:tiki.vn:62_93535": null,
+  "tiki:tiki.vn:62_93537": null,
+  "tiki:tiki.vn:62_93549": null,
+  "tiki:tiki.vn:62_37544": null,
+  "tiki:tiki.vn:62_105939": null,
+  "tiki:tiki.vn:62_62673": null,
+  "tiki:tiki.vn:62_192631": null,
+  "tiki:tiki.vn:62_123072": null,
+  "tiki:tiki.vn:62_123094": null,
+  "tiki:tiki.vn:62_142955": null,
+  "tiki:tiki.vn:62_142957": null,
+  "tiki:tiki.vn:62_143169": null,
+  "tiki:tiki.vn:62_143177": null,
+  "tiki:tiki.vn:62_129224": null,
+  "tiki:tiki.vn:62_176321": null,
+  "tiki:tiki.vn:62_177406": null,
+  "tiki:tiki.vn:62_177424": null,
+  "tiki:tiki.vn:62_138363": null,
+  "tiki:tiki.vn:62_158337": null,
+  "tiki:tiki.vn:62_274773": null,
+  "tiki:tiki.vn:62_249565": null,
+  "tiki:tiki.vn:62_262822": null,
+  "tiki:tiki.vn:62_262965": null,
+  "tiki:tiki.vn:62_230293": null,
+  "tiki:tiki.vn:62_238701": null,
+  "tiki:tiki.vn:62_239649": null,
+  "tiki:tiki.vn:62_256153": null,
+  "tiki:tiki.vn:62_256571": null,
+  "tiki:tiki.vn:62_200102": null,
+  "tiki:tiki.vn:62_201375": null,
+  "tiki:tiki.vn:62_301313": null,
+  "tiki:tiki.vn:62_595960": null,
+  "tiki:tiki.vn:62_595980": null,
+  "tiki:tiki.vn:62_692229": null,
+  "tiki:tiki.vn:62_694907": null,
+  "tiki:tiki.vn:62_694911": null,
+  "tiki:tiki.vn:62_716978": null,
+  "tiki:tiki.vn:62_717042": null,
+  "tiki:tiki.vn:62_579434": null,
+  "tiki:tiki.vn:62_825474": null,
+  "tiki:tiki.vn:62_827617": null,
+  "tiki:tiki.vn:62_833422": null,
+  "tiki:tiki.vn:62_773966": null,
+  "tiki:tiki.vn:62_779170": null,
+  "tiki:tiki.vn:62_782921": null,
+  "tiki:tiki.vn:62_794763": null,
+  "tiki:tiki.vn:62_1015742": null,
+  "tiki:tiki.vn:62_871712": null,
+  "tiki:tiki.vn:62_872751": null,
+  "tiki:tiki.vn:62_897036": null,
+  "tiki:tiki.vn:62_980854": null,
+  "tiki:tiki.vn:62_983675": null,
+  "tiki:tiki.vn:62_986341": null,
+  "tiki:tiki.vn:62_918054": null,
+  "tiki:tiki.vn:62_1476459": null,
+  "tiki:tiki.vn:62_1476461": null,
+  "tiki:tiki.vn:62_1374657": null,
+  "tiki:tiki.vn:62_1114590": null,
+  "tiki:tiki.vn:62_1338937": null,
+  "tiki:tiki.vn:62_1338973": null,
+  "tiki:tiki.vn:62_1338975": null,
+  "tiki:tiki.vn:62_1338991": null,
+  "tiki:tiki.vn:62_1629789": null,
+  "tiki:tiki.vn:62_1403385": null,
+  "tiki:tiki.vn:62_1408699": null,
+  "tiki:tiki.vn:62_1449791": null,
+  "tiki:tiki.vn:62_1454589": null,
+  "tiki:tiki.vn:62_1454601": null,
+  "tiki:tiki.vn:62_1661241": null,
+  "tiki:tiki.vn:62_1661247": null,
+  "tiki:tiki.vn:62_1667441": null,
+  "tiki:tiki.vn:62_1667625": null,
+  "tiki:tiki.vn:62_1734499": null,
+  "tiki:tiki.vn:62_1635865": null,
+  "tiki:tiki.vn:62_2186591": null,
+  "tiki:tiki.vn:62_2208147": null,
+  "tiki:tiki.vn:62_2226277": null,
+  "tiki:tiki.vn:62_2130489": null,
+  "tiki:tiki.vn:62_2287663": null,
+  "tiki:tiki.vn:62_2297023": null,
+  "tiki:tiki.vn:62_2297027": null,
+  "tiki:tiki.vn:62_2298307": null,
+  "tiki:tiki.vn:62_2298547": null,
+  "tiki:tiki.vn:62_2298711": null,
+  "tiki:tiki.vn:62_2298715": null,
+  "tiki:tiki.vn:62_2298719": null,
+  "tiki:tiki.vn:62_2344067": null,
+  "tiki:tiki.vn:62_2604361": null,
+  "tiki:tiki.vn:62_2617483": null,
+  "tiki:tiki.vn:62_2629569": null,
+  "tiki:tiki.vn:62_2069397": null,
+  "tiki:tiki.vn:62_1938631": null,
+  "tiki:tiki.vn:62_1938963": null,
+  "tiki:tiki.vn:62_1946471": null,
+  "tiki:tiki.vn:62_1954573": null,
+  "tiki:tiki.vn:62_2496329": null,
+  "tiki:tiki.vn:62_2432349": null,
+  "tiki:tiki.vn:62_2432369": null,
+  "tiki:tiki.vn:62_2432489": null,
+  "tiki:tiki.vn:62_2716249": null,
+  "tiki:tiki.vn:62_2736193": null,
+  "tiki:tiki.vn:62_3248869": null,
+  "tiki:tiki.vn:62_3304877": null,
+  "tiki:tiki.vn:62_3033099": null,
+  "tiki:tiki.vn:62_3033121": null,
+  "tiki:tiki.vn:62_3070291": null,
+  "tiki:tiki.vn:62_3075481": null,
+  "tiki:tiki.vn:62_3079009": null,
+  "tiki:tiki.vn:62_3142481": null,
+  "tiki:tiki.vn:62_3919883": null,
+  "tiki:tiki.vn:62_3919895": null,
+  "tiki:tiki.vn:62_3906211": null,
+  "tiki:tiki.vn:62_3908965": null,
+  "tiki:tiki.vn:62_3515587": null,
+  "tiki:tiki.vn:62_3515781": null,
+  "tiki:tiki.vn:62_3723863": null,
+  "tiki:tiki.vn:62_3734925": null,
+  "tiki:tiki.vn:62_3869873": null,
+  "tiki:tiki.vn:62_4071199": null,
+  "tiki:tiki.vn:62_3598845": null,
+  "tiki:tiki.vn:62_3717995": null,
+  "tiki:tiki.vn:62_3718033": null,
+  "tiki:tiki.vn:62_3718337": null,
+  "tiki:tiki.vn:62_4781791": null,
+  "tiki:tiki.vn:62_4299721": null,
+  "tiki:tiki.vn:62_4630785": null,
+  "tiki:tiki.vn:62_4486039": null,
+  "tiki:tiki.vn:62_4424197": null,
+  "tiki:tiki.vn:62_4719967": null,
+  "tiki:tiki.vn:62_5062199": null,
+  "tiki:tiki.vn:62_5146213": null,
+  "tiki:tiki.vn:62_5154513": null,
+  "tiki:tiki.vn:62_5411129": null,
+  "tiki:tiki.vn:62_5907395": null,
+  "tiki:tiki.vn:62_7175393": null,
+  "tiki:tiki.vn:62_7021471": null,
+  "tiki:tiki.vn:62_7069463": null,
+  "tiki:tiki.vn:62_6822833": null,
+  "tiki:tiki.vn:62_7719954": null,
+  "tiki:tiki.vn:62_7719964": null,
+  "tiki:tiki.vn:62_7459987": null,
+  "tiki:tiki.vn:62_7459991": null,
+  "tiki:tiki.vn:62_7462497": null,
+  "tiki:tiki.vn:62_7462501": null,
+  "tiki:tiki.vn:62_7462733": null,
+  "tiki:tiki.vn:62_7462737": null,
+  "tiki:tiki.vn:62_7462865": null,
+  "tiki:tiki.vn:62_7440757": null,
+  "tiki:tiki.vn:62_7493835": null,
+  "tiki:tiki.vn:62_7886651": null,
+  "tiki:tiki.vn:62_7966342": null,
+  "tiki:tiki.vn:62_8081896": null,
+  "tiki:tiki.vn:62_7978956": null,
+  "tiki:tiki.vn:62_8312015": null,
+  "tiki:tiki.vn:62_8293202": null,
+  "tiki:tiki.vn:62_10209970": null,
+  "tiki:tiki.vn:62_10124680": null,
+  "tiki:tiki.vn:62_10124704": null,
+  "tiki:tiki.vn:62_10638289": null,
+  "tiki:tiki.vn:62_10298024": null,
+  "tiki:tiki.vn:62_10325549": null,
+  "tiki:tiki.vn:62_10604231": null,
+  "tiki:tiki.vn:62_10404961": null,
+  "tiki:tiki.vn:62_10405274": null,
+  "tiki:tiki.vn:62_10424528": null,
+  "tiki:tiki.vn:62_10565346": null,
+  "tiki:tiki.vn:62_10568889": null,
+  "tiki:tiki.vn:62_10857701": null,
+  "tiki:tiki.vn:62_10745224": null,
+  "tiki:tiki.vn:62_10745326": null,
+  "tiki:tiki.vn:62_10806488": null,
+  "tiki:tiki.vn:62_10833207": null,
+  "tiki:tiki.vn:62_11253096": null,
+  "tiki:tiki.vn:62_11656092": null,
+  "tiki:tiki.vn:62_11885887": null,
+  "tiki:tiki.vn:62_12141173": null,
+  "tiki:tiki.vn:62_12188072": null,
+  "tiki:tiki.vn:62_12104071": null,
+  "tiki:tiki.vn:62_12104902": null,
+  "tiki:tiki.vn:62_12107380": null,
+  "tiki:tiki.vn:62_12107395": null,
+  "tiki:tiki.vn:62_12377499": null
+ },
+ "bestCouponByBasket": {
+  "100000": {
+   "shopee": {
+    "couponId": null,
+    "discount_vnd": 0,
+    "backupCoupons": [],
+    "paymentPromo": null,
+    "reason": "Chưa có mã đủ điều kiện đã xác minh cho giỏ này."
+   },
+   "tiktokshop": {
+    "couponId": null,
+    "discount_vnd": 0,
+    "backupCoupons": [],
+    "paymentPromo": null,
+    "reason": "Chưa có mã đủ điều kiện đã xác minh cho giỏ này."
+   },
+   "lazada": {
+    "couponId": null,
+    "discount_vnd": 0,
+    "backupCoupons": [],
+    "paymentPromo": null,
+    "reason": "Chưa có mã đủ điều kiện đã xác minh cho giỏ này."
+   },
+   "tiki": {
+    "couponId": null,
+    "discount_vnd": 0,
+    "backupCoupons": [],
+    "paymentPromo": null,
+    "reason": "Chưa có mã đủ điều kiện đã xác minh cho giỏ này."
+   },
+   "cellphones": {
+    "couponId": null,
+    "discount_vnd": 0,
+    "backupCoupons": [],
+    "paymentPromo": null,
+    "reason": "Chưa có mã đủ điều kiện đã xác minh cho giỏ này."
+   }
+  },
+  "300000": {
+   "shopee": {
+    "couponId": null,
+    "discount_vnd": 0,
+    "backupCoupons": [],
+    "paymentPromo": null,
+    "reason": "Chưa có mã đủ điều kiện đã xác minh cho giỏ này."
+   },
+   "tiktokshop": {
+    "couponId": null,
+    "discount_vnd": 0,
+    "backupCoupons": [],
+    "paymentPromo": null,
+    "reason": "Chưa có mã đủ điều kiện đã xác minh cho giỏ này."
+   },
+   "lazada": {
+    "couponId": null,
+    "discount_vnd": 0,
+    "backupCoupons": [],
+    "paymentPromo": null,
+    "reason": "Chưa có mã đủ điều kiện đã xác minh cho giỏ này."
+   },
+   "tiki": {
+    "couponId": null,
+    "discount_vnd": 0,
+    "backupCoupons": [],
+    "paymentPromo": null,
+    "reason": "Chưa có mã đủ điều kiện đã xác minh cho giỏ này."
+   },
+   "cellphones": {
+    "couponId": null,
+    "discount_vnd": 0,
+    "backupCoupons": [],
+    "paymentPromo": null,
+    "reason": "Chưa có mã đủ điều kiện đã xác minh cho giỏ này."
+   }
+  },
+  "500000": {
+   "shopee": {
+    "couponId": null,
+    "discount_vnd": 0,
+    "backupCoupons": [],
+    "paymentPromo": null,
+    "reason": "Chưa có mã đủ điều kiện đã xác minh cho giỏ này."
+   },
+   "tiktokshop": {
+    "couponId": null,
+    "discount_vnd": 0,
+    "backupCoupons": [],
+    "paymentPromo": null,
+    "reason": "Chưa có mã đủ điều kiện đã xác minh cho giỏ này."
+   },
+   "lazada": {
+    "couponId": null,
+    "discount_vnd": 0,
+    "backupCoupons": [],
+    "paymentPromo": null,
+    "reason": "Chưa có mã đủ điều kiện đã xác minh cho giỏ này."
+   },
+   "tiki": {
+    "couponId": null,
+    "discount_vnd": 0,
+    "backupCoupons": [],
+    "paymentPromo": null,
+    "reason": "Chưa có mã đủ điều kiện đã xác minh cho giỏ này."
+   },
+   "cellphones": {
+    "couponId": null,
+    "discount_vnd": 0,
+    "backupCoupons": [],
+    "paymentPromo": null,
+    "reason": "Chưa có mã đủ điều kiện đã xác minh cho giỏ này."
+   }
+  },
+  "1000000": {
+   "shopee": {
+    "couponId": null,
+    "discount_vnd": 0,
+    "backupCoupons": [],
+    "paymentPromo": null,
+    "reason": "Chưa có mã đủ điều kiện đã xác minh cho giỏ này."
+   },
+   "tiktokshop": {
+    "couponId": null,
+    "discount_vnd": 0,
+    "backupCoupons": [],
+    "paymentPromo": null,
+    "reason": "Chưa có mã đủ điều kiện đã xác minh cho giỏ này."
+   },
+   "lazada": {
+    "couponId": null,
+    "discount_vnd": 0,
+    "backupCoupons": [],
+    "paymentPromo": null,
+    "reason": "Chưa có mã đủ điều kiện đã xác minh cho giỏ này."
+   },
+   "tiki": {
+    "couponId": null,
+    "discount_vnd": 0,
+    "backupCoupons": [],
+    "paymentPromo": null,
+    "reason": "Chưa có mã đủ điều kiện đã xác minh cho giỏ này."
+   },
+   "cellphones": {
+    "couponId": null,
+    "discount_vnd": 0,
+    "backupCoupons": [],
+    "paymentPromo": null,
+    "reason": "Chưa có mã đủ điều kiện đã xác minh cho giỏ này."
+   }
+  }
+ },
+ "productDetails": [],
+ "copyFields": {
+  "items": [
+   {
+    "shelfId": "deals",
+    "itemId": "tiki:tiki.vn:62_62673",
+    "sources": [
+     {
+      "shelfId": "deals",
+      "itemId": "tiki:tiki.vn:62_62673",
+      "label": "tiki.vn",
+      "checkedAt": "2026-11-11T04:56:15.586Z",
+      "goPath": "/go/snapshot-e95c409d24535850f512655f"
+     }
+    ],
+    "saving": 133400
+   },
+   {
+    "shelfId": "deals",
+    "itemId": "tiki:tiki.vn:62_115063",
+    "sources": [
+     {
+      "shelfId": "deals",
+      "itemId": "tiki:tiki.vn:62_115063",
+      "label": "tiki.vn",
+      "checkedAt": "2026-11-11T04:56:15.586Z",
+      "goPath": "/go/snapshot-b01a2d65129b1fd82f8731ff"
+     }
+    ],
+    "saving": 161200
+   },
+   {
+    "shelfId": "deals",
+    "itemId": "tiki:tiki.vn:62_10404961",
+    "sources": [
+     {
+      "shelfId": "deals",
+      "itemId": "tiki:tiki.vn:62_10404961",
+      "label": "tiki.vn",
+      "checkedAt": "2026-11-11T04:56:15.586Z",
+      "goPath": "/go/snapshot-5219413fe19c5e3330224474"
+     }
+    ],
+    "saving": 770000
+   },
+   {
+    "shelfId": "deals",
+    "itemId": "tiki:tiki.vn:62_10405274",
+    "sources": [
+     {
+      "shelfId": "deals",
+      "itemId": "tiki:tiki.vn:62_10405274",
+      "label": "tiki.vn",
+      "checkedAt": "2026-11-11T04:56:15.586Z",
+      "goPath": "/go/snapshot-bb8d12cd1192a0963c4086e9"
+     }
+    ],
+    "saving": 1511000
+   },
+   {
+    "shelfId": "deals",
+    "itemId": "tiki:tiki.vn:62_579434",
+    "sources": [
+     {
+      "shelfId": "deals",
+      "itemId": "tiki:tiki.vn:62_579434",
+      "label": "tiki.vn",
+      "checkedAt": "2026-11-11T04:56:15.586Z",
+      "goPath": "/go/snapshot-b9b56e0a8b30791167c1e642"
+     }
+    ],
+    "saving": 214000
+   },
+   {
+    "shelfId": "deals",
+    "itemId": "tiki:tiki.vn:62_10298024",
+    "sources": [
+     {
+      "shelfId": "deals",
+      "itemId": "tiki:tiki.vn:62_10298024",
+      "label": "tiki.vn",
+      "checkedAt": "2026-11-11T04:56:15.586Z",
+      "goPath": "/go/snapshot-5a242a9e775dd56cd42ebb6b"
+     }
+    ],
+    "saving": 380000
+   },
+   {
+    "shelfId": "deals",
+    "itemId": "tiki:tiki.vn:62_12188072",
+    "sources": [
+     {
+      "shelfId": "deals",
+      "itemId": "tiki:tiki.vn:62_12188072",
+      "label": "tiki.vn",
+      "checkedAt": "2026-11-11T04:56:15.586Z",
+      "goPath": "/go/snapshot-dd2192c4233802d82c4f9518"
+     }
+    ],
+    "saving": 45000
+   },
+   {
+    "shelfId": "deals",
+    "itemId": "tiki:tiki.vn:62_3598845",
+    "sources": [
+     {
+      "shelfId": "deals",
+      "itemId": "tiki:tiki.vn:62_3598845",
+      "label": "tiki.vn",
+      "checkedAt": "2026-11-11T04:56:15.586Z",
+      "goPath": "/go/snapshot-a6e421954195ce8903c7b763"
+     }
+    ],
+    "saving": 469140
+   },
+   {
+    "shelfId": "deals",
+    "itemId": "tiki:tiki.vn:62_782921",
+    "sources": [
+     {
+      "shelfId": "deals",
+      "itemId": "tiki:tiki.vn:62_782921",
+      "label": "tiki.vn",
+      "checkedAt": "2026-11-11T04:56:15.586Z",
+      "goPath": "/go/snapshot-8d6b871f429b6c1f8a5f35a4"
+     }
+    ],
+    "saving": 378000
+   },
+   {
+    "shelfId": "deals",
+    "itemId": "tiki:tiki.vn:62_1734499",
+    "sources": [
+     {
+      "shelfId": "deals",
+      "itemId": "tiki:tiki.vn:62_1734499",
+      "label": "tiki.vn",
+      "checkedAt": "2026-11-11T04:56:15.586Z",
+      "goPath": "/go/snapshot-e51315845af908929a70d552"
+     }
+    ],
+    "saving": 318780
+   },
+   {
+    "shelfId": "deals",
+    "itemId": "tiki:tiki.vn:62_1338973",
+    "sources": [
+     {
+      "shelfId": "deals",
+      "itemId": "tiki:tiki.vn:62_1338973",
+      "label": "tiki.vn",
+      "checkedAt": "2026-11-11T04:56:15.586Z",
+      "goPath": "/go/snapshot-982edcf95f0fbbba3b5b8079"
+     }
+    ],
+    "saving": 301980
+   },
+   {
+    "shelfId": "deals",
+    "itemId": "tiki:tiki.vn:62_1454589",
+    "sources": [
+     {
+      "shelfId": "deals",
+      "itemId": "tiki:tiki.vn:62_1454589",
+      "label": "tiki.vn",
+      "checkedAt": "2026-11-11T04:56:15.586Z",
+      "goPath": "/go/snapshot-8a68ad534e0e308bdd7beed6"
+     }
+    ],
+    "saving": 288120
+   },
+   {
+    "shelfId": "quick-picks",
+    "itemId": "tiki:tiki.vn:62_62673",
+    "sources": [
+     {
+      "shelfId": "quick-picks",
+      "itemId": "tiki:tiki.vn:62_62673",
+      "label": "tiki.vn",
+      "checkedAt": "2026-11-11T04:56:15.586Z",
+      "goPath": "/go/snapshot-e95c409d24535850f512655f"
+     }
+    ]
+   },
+   {
+    "shelfId": "quick-picks",
+    "itemId": "tiki:tiki.vn:62_115063",
+    "sources": [
+     {
+      "shelfId": "quick-picks",
+      "itemId": "tiki:tiki.vn:62_115063",
+      "label": "tiki.vn",
+      "checkedAt": "2026-11-11T04:56:15.586Z",
+      "goPath": "/go/snapshot-b01a2d65129b1fd82f8731ff"
+     }
+    ]
+   },
+   {
+    "shelfId": "quick-picks",
+    "itemId": "tiki:tiki.vn:62_10404961",
+    "sources": [
+     {
+      "shelfId": "quick-picks",
+      "itemId": "tiki:tiki.vn:62_10404961",
+      "label": "tiki.vn",
+      "checkedAt": "2026-11-11T04:56:15.586Z",
+      "goPath": "/go/snapshot-5219413fe19c5e3330224474"
+     }
+    ]
+   }
+  ],
+  "shelves": [
+   {
+    "shelfId": "deals",
+    "nearest_alternative": {
+     "shelfId": "quick-picks",
+     "count": 3,
+     "sources": [
+      {
+       "shelfId": "quick-picks",
+       "itemId": "tiki:tiki.vn:62_62673",
+       "label": "tiki.vn",
+       "checkedAt": "2026-11-11T04:56:15.586Z",
+       "goPath": "/go/snapshot-e95c409d24535850f512655f"
+      },
+      {
+       "shelfId": "quick-picks",
+       "itemId": "tiki:tiki.vn:62_115063",
+       "label": "tiki.vn",
+       "checkedAt": "2026-11-11T04:56:15.586Z",
+       "goPath": "/go/snapshot-b01a2d65129b1fd82f8731ff"
+      },
+      {
+       "shelfId": "quick-picks",
+       "itemId": "tiki:tiki.vn:62_10404961",
+       "label": "tiki.vn",
+       "checkedAt": "2026-11-11T04:56:15.586Z",
+       "goPath": "/go/snapshot-5219413fe19c5e3330224474"
+      }
+     ]
+    }
+   },
+   {
+    "shelfId": "vouchers-shopee",
+    "nearest_alternative": {
+     "shelfId": "quick-picks",
+     "count": 3,
+     "sources": [
+      {
+       "shelfId": "quick-picks",
+       "itemId": "tiki:tiki.vn:62_62673",
+       "label": "tiki.vn",
+       "checkedAt": "2026-11-11T04:56:15.586Z",
+       "goPath": "/go/snapshot-e95c409d24535850f512655f"
+      },
+      {
+       "shelfId": "quick-picks",
+       "itemId": "tiki:tiki.vn:62_115063",
+       "label": "tiki.vn",
+       "checkedAt": "2026-11-11T04:56:15.586Z",
+       "goPath": "/go/snapshot-b01a2d65129b1fd82f8731ff"
+      },
+      {
+       "shelfId": "quick-picks",
+       "itemId": "tiki:tiki.vn:62_10404961",
+       "label": "tiki.vn",
+       "checkedAt": "2026-11-11T04:56:15.586Z",
+       "goPath": "/go/snapshot-5219413fe19c5e3330224474"
+      }
+     ]
+    }
+   },
+   {
+    "shelfId": "vouchers-tiktokshop",
+    "nearest_alternative": {
+     "shelfId": "quick-picks",
+     "count": 3,
+     "sources": [
+      {
+       "shelfId": "quick-picks",
+       "itemId": "tiki:tiki.vn:62_62673",
+       "label": "tiki.vn",
+       "checkedAt": "2026-11-11T04:56:15.586Z",
+       "goPath": "/go/snapshot-e95c409d24535850f512655f"
+      },
+      {
+       "shelfId": "quick-picks",
+       "itemId": "tiki:tiki.vn:62_115063",
+       "label": "tiki.vn",
+       "checkedAt": "2026-11-11T04:56:15.586Z",
+       "goPath": "/go/snapshot-b01a2d65129b1fd82f8731ff"
+      },
+      {
+       "shelfId": "quick-picks",
+       "itemId": "tiki:tiki.vn:62_10404961",
+       "label": "tiki.vn",
+       "checkedAt": "2026-11-11T04:56:15.586Z",
+       "goPath": "/go/snapshot-5219413fe19c5e3330224474"
+      }
+     ]
+    }
+   },
+   {
+    "shelfId": "vouchers-lazada",
+    "nearest_alternative": {
+     "shelfId": "quick-picks",
+     "count": 3,
+     "sources": [
+      {
+       "shelfId": "quick-picks",
+       "itemId": "tiki:tiki.vn:62_62673",
+       "label": "tiki.vn",
+       "checkedAt": "2026-11-11T04:56:15.586Z",
+       "goPath": "/go/snapshot-e95c409d24535850f512655f"
+      },
+      {
+       "shelfId": "quick-picks",
+       "itemId": "tiki:tiki.vn:62_115063",
+       "label": "tiki.vn",
+       "checkedAt": "2026-11-11T04:56:15.586Z",
+       "goPath": "/go/snapshot-b01a2d65129b1fd82f8731ff"
+      },
+      {
+       "shelfId": "quick-picks",
+       "itemId": "tiki:tiki.vn:62_10404961",
+       "label": "tiki.vn",
+       "checkedAt": "2026-11-11T04:56:15.586Z",
+       "goPath": "/go/snapshot-5219413fe19c5e3330224474"
+      }
+     ]
+    }
+   },
+   {
+    "shelfId": "vouchers-tiki",
+    "nearest_alternative": {
+     "shelfId": "quick-picks",
+     "count": 3,
+     "sources": [
+      {
+       "shelfId": "quick-picks",
+       "itemId": "tiki:tiki.vn:62_62673",
+       "label": "tiki.vn",
+       "checkedAt": "2026-11-11T04:56:15.586Z",
+       "goPath": "/go/snapshot-e95c409d24535850f512655f"
+      },
+      {
+       "shelfId": "quick-picks",
+       "itemId": "tiki:tiki.vn:62_115063",
+       "label": "tiki.vn",
+       "checkedAt": "2026-11-11T04:56:15.586Z",
+       "goPath": "/go/snapshot-b01a2d65129b1fd82f8731ff"
+      },
+      {
+       "shelfId": "quick-picks",
+       "itemId": "tiki:tiki.vn:62_10404961",
+       "label": "tiki.vn",
+       "checkedAt": "2026-11-11T04:56:15.586Z",
+       "goPath": "/go/snapshot-5219413fe19c5e3330224474"
+      }
+     ]
+    }
+   },
+   {
+    "shelfId": "vouchers-cellphones",
+    "nearest_alternative": {
+     "shelfId": "quick-picks",
+     "count": 3,
+     "sources": [
+      {
+       "shelfId": "quick-picks",
+       "itemId": "tiki:tiki.vn:62_62673",
+       "label": "tiki.vn",
+       "checkedAt": "2026-11-11T04:56:15.586Z",
+       "goPath": "/go/snapshot-e95c409d24535850f512655f"
+      },
+      {
+       "shelfId": "quick-picks",
+       "itemId": "tiki:tiki.vn:62_115063",
+       "label": "tiki.vn",
+       "checkedAt": "2026-11-11T04:56:15.586Z",
+       "goPath": "/go/snapshot-b01a2d65129b1fd82f8731ff"
+      },
+      {
+       "shelfId": "quick-picks",
+       "itemId": "tiki:tiki.vn:62_10404961",
+       "label": "tiki.vn",
+       "checkedAt": "2026-11-11T04:56:15.586Z",
+       "goPath": "/go/snapshot-5219413fe19c5e3330224474"
+      }
+     ]
+    }
+   },
+   {
+    "shelfId": "danang-places",
+    "nearest_alternative": {
+     "shelfId": "quick-picks",
+     "count": 3,
+     "sources": [
+      {
+       "shelfId": "quick-picks",
+       "itemId": "tiki:tiki.vn:62_62673",
+       "label": "tiki.vn",
+       "checkedAt": "2026-11-11T04:56:15.586Z",
+       "goPath": "/go/snapshot-e95c409d24535850f512655f"
+      },
+      {
+       "shelfId": "quick-picks",
+       "itemId": "tiki:tiki.vn:62_115063",
+       "label": "tiki.vn",
+       "checkedAt": "2026-11-11T04:56:15.586Z",
+       "goPath": "/go/snapshot-b01a2d65129b1fd82f8731ff"
+      },
+      {
+       "shelfId": "quick-picks",
+       "itemId": "tiki:tiki.vn:62_10404961",
+       "label": "tiki.vn",
+       "checkedAt": "2026-11-11T04:56:15.586Z",
+       "goPath": "/go/snapshot-5219413fe19c5e3330224474"
+      }
+     ]
+    }
+   },
+   {
+    "shelfId": "danang-cinemas",
+    "nearest_alternative": {
+     "shelfId": "quick-picks",
+     "count": 3,
+     "sources": [
+      {
+       "shelfId": "quick-picks",
+       "itemId": "tiki:tiki.vn:62_62673",
+       "label": "tiki.vn",
+       "checkedAt": "2026-11-11T04:56:15.586Z",
+       "goPath": "/go/snapshot-e95c409d24535850f512655f"
+      },
+      {
+       "shelfId": "quick-picks",
+       "itemId": "tiki:tiki.vn:62_115063",
+       "label": "tiki.vn",
+       "checkedAt": "2026-11-11T04:56:15.586Z",
+       "goPath": "/go/snapshot-b01a2d65129b1fd82f8731ff"
+      },
+      {
+       "shelfId": "quick-picks",
+       "itemId": "tiki:tiki.vn:62_10404961",
+       "label": "tiki.vn",
+       "checkedAt": "2026-11-11T04:56:15.586Z",
+       "goPath": "/go/snapshot-5219413fe19c5e3330224474"
+      }
+     ]
+    }
+   },
+   {
+    "shelfId": "danang-events",
+    "nearest_alternative": {
+     "shelfId": "quick-picks",
+     "count": 3,
+     "sources": [
+      {
+       "shelfId": "quick-picks",
+       "itemId": "tiki:tiki.vn:62_62673",
+       "label": "tiki.vn",
+       "checkedAt": "2026-11-11T04:56:15.586Z",
+       "goPath": "/go/snapshot-e95c409d24535850f512655f"
+      },
+      {
+       "shelfId": "quick-picks",
+       "itemId": "tiki:tiki.vn:62_115063",
+       "label": "tiki.vn",
+       "checkedAt": "2026-11-11T04:56:15.586Z",
+       "goPath": "/go/snapshot-b01a2d65129b1fd82f8731ff"
+      },
+      {
+       "shelfId": "quick-picks",
+       "itemId": "tiki:tiki.vn:62_10404961",
+       "label": "tiki.vn",
+       "checkedAt": "2026-11-11T04:56:15.586Z",
+       "goPath": "/go/snapshot-5219413fe19c5e3330224474"
+      }
+     ]
+    }
+   },
+   {
+    "shelfId": "danang-coffee",
+    "nearest_alternative": {
+     "shelfId": "quick-picks",
+     "count": 3,
+     "sources": [
+      {
+       "shelfId": "quick-picks",
+       "itemId": "tiki:tiki.vn:62_62673",
+       "label": "tiki.vn",
+       "checkedAt": "2026-11-11T04:56:15.586Z",
+       "goPath": "/go/snapshot-e95c409d24535850f512655f"
+      },
+      {
+       "shelfId": "quick-picks",
+       "itemId": "tiki:tiki.vn:62_115063",
+       "label": "tiki.vn",
+       "checkedAt": "2026-11-11T04:56:15.586Z",
+       "goPath": "/go/snapshot-b01a2d65129b1fd82f8731ff"
+      },
+      {
+       "shelfId": "quick-picks",
+       "itemId": "tiki:tiki.vn:62_10404961",
+       "label": "tiki.vn",
+       "checkedAt": "2026-11-11T04:56:15.586Z",
+       "goPath": "/go/snapshot-5219413fe19c5e3330224474"
+      }
+     ]
+    }
+   },
+   {
+    "shelfId": "books",
+    "nearest_alternative": {
+     "shelfId": "quick-picks",
+     "count": 3,
+     "sources": [
+      {
+       "shelfId": "quick-picks",
+       "itemId": "tiki:tiki.vn:62_62673",
+       "label": "tiki.vn",
+       "checkedAt": "2026-11-11T04:56:15.586Z",
+       "goPath": "/go/snapshot-e95c409d24535850f512655f"
+      },
+      {
+       "shelfId": "quick-picks",
+       "itemId": "tiki:tiki.vn:62_115063",
+       "label": "tiki.vn",
+       "checkedAt": "2026-11-11T04:56:15.586Z",
+       "goPath": "/go/snapshot-b01a2d65129b1fd82f8731ff"
+      },
+      {
+       "shelfId": "quick-picks",
+       "itemId": "tiki:tiki.vn:62_10404961",
+       "label": "tiki.vn",
+       "checkedAt": "2026-11-11T04:56:15.586Z",
+       "goPath": "/go/snapshot-5219413fe19c5e3330224474"
+      }
+     ]
+    }
+   },
+   {
+    "shelfId": "countdown11",
+    "nearest_alternative": {
+     "shelfId": "quick-picks",
+     "count": 3,
+     "sources": [
+      {
+       "shelfId": "quick-picks",
+       "itemId": "tiki:tiki.vn:62_62673",
+       "label": "tiki.vn",
+       "checkedAt": "2026-11-11T04:56:15.586Z",
+       "goPath": "/go/snapshot-e95c409d24535850f512655f"
+      },
+      {
+       "shelfId": "quick-picks",
+       "itemId": "tiki:tiki.vn:62_115063",
+       "label": "tiki.vn",
+       "checkedAt": "2026-11-11T04:56:15.586Z",
+       "goPath": "/go/snapshot-b01a2d65129b1fd82f8731ff"
+      },
+      {
+       "shelfId": "quick-picks",
+       "itemId": "tiki:tiki.vn:62_10404961",
+       "label": "tiki.vn",
+       "checkedAt": "2026-11-11T04:56:15.586Z",
+       "goPath": "/go/snapshot-5219413fe19c5e3330224474"
+      }
+     ]
+    }
+   },
+   {
+    "shelfId": "quick-picks",
+    "nearest_alternative": {
+     "shelfId": "deals",
+     "count": 12,
+     "sources": [
+      {
+       "shelfId": "deals",
+       "itemId": "tiki:tiki.vn:62_62673",
+       "label": "tiki.vn",
+       "checkedAt": "2026-11-11T04:56:15.586Z",
+       "goPath": "/go/snapshot-e95c409d24535850f512655f"
+      },
+      {
+       "shelfId": "deals",
+       "itemId": "tiki:tiki.vn:62_115063",
+       "label": "tiki.vn",
+       "checkedAt": "2026-11-11T04:56:15.586Z",
+       "goPath": "/go/snapshot-b01a2d65129b1fd82f8731ff"
+      },
+      {
+       "shelfId": "deals",
+       "itemId": "tiki:tiki.vn:62_10404961",
+       "label": "tiki.vn",
+       "checkedAt": "2026-11-11T04:56:15.586Z",
+       "goPath": "/go/snapshot-5219413fe19c5e3330224474"
+      },
+      {
+       "shelfId": "deals",
+       "itemId": "tiki:tiki.vn:62_10405274",
+       "label": "tiki.vn",
+       "checkedAt": "2026-11-11T04:56:15.586Z",
+       "goPath": "/go/snapshot-bb8d12cd1192a0963c4086e9"
+      },
+      {
+       "shelfId": "deals",
+       "itemId": "tiki:tiki.vn:62_579434",
+       "label": "tiki.vn",
+       "checkedAt": "2026-11-11T04:56:15.586Z",
+       "goPath": "/go/snapshot-b9b56e0a8b30791167c1e642"
+      },
+      {
+       "shelfId": "deals",
+       "itemId": "tiki:tiki.vn:62_10298024",
+       "label": "tiki.vn",
+       "checkedAt": "2026-11-11T04:56:15.586Z",
+       "goPath": "/go/snapshot-5a242a9e775dd56cd42ebb6b"
+      },
+      {
+       "shelfId": "deals",
+       "itemId": "tiki:tiki.vn:62_12188072",
+       "label": "tiki.vn",
+       "checkedAt": "2026-11-11T04:56:15.586Z",
+       "goPath": "/go/snapshot-dd2192c4233802d82c4f9518"
+      },
+      {
+       "shelfId": "deals",
+       "itemId": "tiki:tiki.vn:62_3598845",
+       "label": "tiki.vn",
+       "checkedAt": "2026-11-11T04:56:15.586Z",
+       "goPath": "/go/snapshot-a6e421954195ce8903c7b763"
+      },
+      {
+       "shelfId": "deals",
+       "itemId": "tiki:tiki.vn:62_782921",
+       "label": "tiki.vn",
+       "checkedAt": "2026-11-11T04:56:15.586Z",
+       "goPath": "/go/snapshot-8d6b871f429b6c1f8a5f35a4"
+      },
+      {
+       "shelfId": "deals",
+       "itemId": "tiki:tiki.vn:62_1734499",
+       "label": "tiki.vn",
+       "checkedAt": "2026-11-11T04:56:15.586Z",
+       "goPath": "/go/snapshot-e51315845af908929a70d552"
+      },
+      {
+       "shelfId": "deals",
+       "itemId": "tiki:tiki.vn:62_1338973",
+       "label": "tiki.vn",
+       "checkedAt": "2026-11-11T04:56:15.586Z",
+       "goPath": "/go/snapshot-982edcf95f0fbbba3b5b8079"
+      },
+      {
+       "shelfId": "deals",
+       "itemId": "tiki:tiki.vn:62_1454589",
+       "label": "tiki.vn",
+       "checkedAt": "2026-11-11T04:56:15.586Z",
+       "goPath": "/go/snapshot-8a68ad534e0e308bdd7beed6"
+      }
+     ]
+    }
+   },
+   {
+    "shelfId": "my-cabinet",
+    "nearest_alternative": {
+     "shelfId": "deals",
+     "count": 12,
+     "sources": [
+      {
+       "shelfId": "deals",
+       "itemId": "tiki:tiki.vn:62_62673",
+       "label": "tiki.vn",
+       "checkedAt": "2026-11-11T04:56:15.586Z",
+       "goPath": "/go/snapshot-e95c409d24535850f512655f"
+      },
+      {
+       "shelfId": "deals",
+       "itemId": "tiki:tiki.vn:62_115063",
+       "label": "tiki.vn",
+       "checkedAt": "2026-11-11T04:56:15.586Z",
+       "goPath": "/go/snapshot-b01a2d65129b1fd82f8731ff"
+      },
+      {
+       "shelfId": "deals",
+       "itemId": "tiki:tiki.vn:62_10404961",
+       "label": "tiki.vn",
+       "checkedAt": "2026-11-11T04:56:15.586Z",
+       "goPath": "/go/snapshot-5219413fe19c5e3330224474"
+      },
+      {
+       "shelfId": "deals",
+       "itemId": "tiki:tiki.vn:62_10405274",
+       "label": "tiki.vn",
+       "checkedAt": "2026-11-11T04:56:15.586Z",
+       "goPath": "/go/snapshot-bb8d12cd1192a0963c4086e9"
+      },
+      {
+       "shelfId": "deals",
+       "itemId": "tiki:tiki.vn:62_579434",
+       "label": "tiki.vn",
+       "checkedAt": "2026-11-11T04:56:15.586Z",
+       "goPath": "/go/snapshot-b9b56e0a8b30791167c1e642"
+      },
+      {
+       "shelfId": "deals",
+       "itemId": "tiki:tiki.vn:62_10298024",
+       "label": "tiki.vn",
+       "checkedAt": "2026-11-11T04:56:15.586Z",
+       "goPath": "/go/snapshot-5a242a9e775dd56cd42ebb6b"
+      },
+      {
+       "shelfId": "deals",
+       "itemId": "tiki:tiki.vn:62_12188072",
+       "label": "tiki.vn",
+       "checkedAt": "2026-11-11T04:56:15.586Z",
+       "goPath": "/go/snapshot-dd2192c4233802d82c4f9518"
+      },
+      {
+       "shelfId": "deals",
+       "itemId": "tiki:tiki.vn:62_3598845",
+       "label": "tiki.vn",
+       "checkedAt": "2026-11-11T04:56:15.586Z",
+       "goPath": "/go/snapshot-a6e421954195ce8903c7b763"
+      },
+      {
+       "shelfId": "deals",
+       "itemId": "tiki:tiki.vn:62_782921",
+       "label": "tiki.vn",
+       "checkedAt": "2026-11-11T04:56:15.586Z",
+       "goPath": "/go/snapshot-8d6b871f429b6c1f8a5f35a4"
+      },
+      {
+       "shelfId": "deals",
+       "itemId": "tiki:tiki.vn:62_1734499",
+       "label": "tiki.vn",
+       "checkedAt": "2026-11-11T04:56:15.586Z",
+       "goPath": "/go/snapshot-e51315845af908929a70d552"
+      },
+      {
+       "shelfId": "deals",
+       "itemId": "tiki:tiki.vn:62_1338973",
+       "label": "tiki.vn",
+       "checkedAt": "2026-11-11T04:56:15.586Z",
+       "goPath": "/go/snapshot-982edcf95f0fbbba3b5b8079"
+      },
+      {
+       "shelfId": "deals",
+       "itemId": "tiki:tiki.vn:62_1454589",
+       "label": "tiki.vn",
+       "checkedAt": "2026-11-11T04:56:15.586Z",
+       "goPath": "/go/snapshot-8a68ad534e0e308bdd7beed6"
+      }
+     ]
+    }
+   }
+  ]
+ },
+ "copy": {
+  "tips": [
+   {
+    "id": "deal:deepest",
+    "template": "deal",
+    "variant": 3,
+    "values": {
+     "title": "Sách Collins - Get Ready For IELTS - Writing",
+     "percent": "67.37",
+     "price": "64.600đ"
+    },
+    "text": "Còn 64.600đ: Sách Collins - Get Ready For IELTS - Writing bớt 67.37% so với giá sàn đang treo.",
+    "sources": [
+     {
+      "shelfId": "deals",
+      "itemId": "tiki:tiki.vn:62_62673",
+      "label": "tiki.vn",
+      "checkedAt": "2026-11-11T04:56:15.586Z",
+      "goPath": "/go/snapshot-e95c409d24535850f512655f"
+     }
+    ],
+    "checkedAt": "2026-11-11T04:56:15.586Z",
+    "expiresAt": "2026-11-11T08:16:17.716Z"
+   }
+  ],
+  "blockLeads": {
+   "deals": {
+    "id": "lead:deals",
+    "template": "lead:noon",
+    "variant": 3,
+    "values": {
+     "block": "Deal đáng tiền"
+    },
+    "text": "Giữa ngày, cân tiền cùng Deal đáng tiền.",
+    "sources": [
+     {
+      "shelfId": "deals",
+      "itemId": "tiki:tiki.vn:62_62673",
+      "label": "tiki.vn",
+      "checkedAt": "2026-11-11T04:56:15.586Z",
+      "goPath": "/go/snapshot-e95c409d24535850f512655f"
+     }
+    ],
+    "checkedAt": "2026-11-11T04:56:15.586Z",
+    "expiresAt": "2026-11-11T07:00:00.000Z"
+   },
+   "quick-picks": {
+    "id": "lead:quick-picks",
+    "template": "lead:noon",
+    "variant": 1,
+    "values": {
+     "block": "Chọn nhanh"
+    },
+    "text": "Buổi trưa, chọn nhanh từ Chọn nhanh.",
+    "sources": [
+     {
+      "shelfId": "quick-picks",
+      "itemId": "tiki:tiki.vn:62_62673",
+      "label": "tiki.vn",
+      "checkedAt": "2026-11-11T04:56:15.586Z",
+      "goPath": "/go/snapshot-e95c409d24535850f512655f"
+     }
+    ],
+    "checkedAt": "2026-11-11T04:56:15.586Z",
+    "expiresAt": "2026-11-11T07:00:00.000Z"
+   }
+  },
+  "generatedAt": "2026-11-11T05:16:17.716Z",
+  "hero": "Mỗi ngày chọn đáng tiền.",
+  "leads": {
+   "deals": "Chọn Deal đáng tiền.",
+   "vouchers-shopee": "Chọn Voucher Shopee.",
+   "vouchers-tiktokshop": "Chọn Voucher TikTok Shop.",
+   "vouchers-lazada": "Chọn Voucher Lazada.",
+   "vouchers-tiki": "Chọn Voucher Tiki.",
+   "vouchers-cellphones": "Chọn Voucher CellphoneS.",
+   "danang-places": "Chọn Địa điểm Đà Nẵng.",
+   "danang-cinemas": "Chọn Phim và rạp.",
+   "danang-events": "Chọn Sự kiện.",
+   "danang-coffee": "Chọn Cà phê.",
+   "books": "Chọn Sách.",
+   "countdown11": "Chọn Lịch 11.11.",
+   "quick-picks": "Chọn Chọn nhanh.",
+   "my-cabinet": "Chọn Tủ của tôi."
+  },
+  "cards": {
+   "tiki:tiki.vn:62_62673": {
+    "evidence": "Tiki đang treo: 64.600đ.",
+    "reason": "Giảm 67% · tiết kiệm 133.400đ · kiểm chưa đầy 1 giờ trước"
+   },
+   "tiki:tiki.vn:62_115063": {
+    "evidence": "Tiki đang treo: 86.800đ.",
+    "reason": "Giảm 65% · tiết kiệm 161.200đ · kiểm chưa đầy 1 giờ trước"
+   },
+   "tiki:tiki.vn:62_10404961": {
+    "evidence": "Tiki đang treo: 829.000đ.",
+    "reason": "Giảm 48% · tiết kiệm 770.000đ · kiểm chưa đầy 1 giờ trước"
+   },
+   "tiki:tiki.vn:62_10405274": {
+    "evidence": "Tiki đang treo: 1.789.000đ.",
+    "reason": "Giảm 45% · tiết kiệm 1.511.000đ · kiểm chưa đầy 1 giờ trước"
+   },
+   "tiki:tiki.vn:62_579434": {
+    "evidence": "Tiki đang treo: 211.000đ.",
+    "reason": "Giảm 50% · tiết kiệm 214.000đ · kiểm chưa đầy 1 giờ trước"
+   },
+   "tiki:tiki.vn:62_10298024": {
+    "evidence": "Tiki đang treo: 419.000đ.",
+    "reason": "Giảm 47% · tiết kiệm 380.000đ · kiểm chưa đầy 1 giờ trước"
+   },
+   "tiki:tiki.vn:62_12188072": {
+    "evidence": "Tiki đang treo: 49.000đ.",
+    "reason": "Giảm 47% · tiết kiệm 45.000đ · kiểm chưa đầy 1 giờ trước"
+   },
+   "tiki:tiki.vn:62_3598845": {
+    "evidence": "Tiki đang treo: 647.860đ.",
+    "reason": "Giảm 42% · tiết kiệm 469.140đ · kiểm chưa đầy 1 giờ trước"
+   },
+   "tiki:tiki.vn:62_782921": {
+    "evidence": "Tiki đang treo: 522.000đ.",
+    "reason": "Giảm 42% · tiết kiệm 378.000đ · kiểm chưa đầy 1 giờ trước"
+   },
+   "tiki:tiki.vn:62_1734499": {
+    "evidence": "Tiki đang treo: 440.220đ.",
+    "reason": "Giảm 42% · tiết kiệm 318.780đ · kiểm chưa đầy 1 giờ trước"
+   },
+   "tiki:tiki.vn:62_1338973": {
+    "evidence": "Tiki đang treo: 417.020đ.",
+    "reason": "Giảm 42% · tiết kiệm 301.980đ · kiểm chưa đầy 1 giờ trước"
+   },
+   "tiki:tiki.vn:62_1454589": {
+    "evidence": "Tiki đang treo: 397.880đ.",
+    "reason": "Giảm 42% · tiết kiệm 288.120đ · kiểm chưa đầy 1 giờ trước"
+   },
+   "danang-events:cho-dem-helio-2026-11-11": {
+    "evidence": "Nguồn: helio.vn.",
+    "reason": "Chợ đêm Helio & Tổ hợp Ẩm thực Âm nhạc Ngoài trời (Hải Châu)"
+   },
+   "danang-events:cho-dem-son-tra-2026-11-11": {
+    "evidence": "Nguồn: danangfantasticity.com.",
+    "reason": "Chợ đêm Sơn Trà ẩm thực và lưu niệm bờ Đông Cầu Rồng (Sơn Trà)"
+   },
+   "danang-events:cho-dem-helio-2026-11-12": {
+    "evidence": "Nguồn: helio.vn.",
+    "reason": "Chợ đêm Helio & Tổ hợp Ẩm thực Âm nhạc Ngoài trời (Hải Châu)"
+   },
+   "danang-events:cho-dem-son-tra-2026-11-12": {
+    "evidence": "Nguồn: danangfantasticity.com.",
+    "reason": "Chợ đêm Sơn Trà ẩm thực và lưu niệm bờ Đông Cầu Rồng (Sơn Trà)"
+   },
+   "danang-events:khong-gian-apec-2026-11-13": {
+    "evidence": "Nguồn: danangfantasticity.com.",
+    "reason": "Không gian Trưng bày Nghệ thuật Công viên APEC (Hải Châu)"
+   },
+   "danang-events:pho-di-bo-bach-dang-2026-11-13": {
+    "evidence": "Nguồn: haichau.danang.gov.vn.",
+    "reason": "Tuyến phố đi bộ Bạch Đằng về đêm (Hải Châu)"
+   },
+   "danang-events:cho-dem-helio-2026-11-13": {
+    "evidence": "Nguồn: helio.vn.",
+    "reason": "Chợ đêm Helio & Tổ hợp Ẩm thực Âm nhạc Ngoài trời (Hải Châu)"
+   },
+   "danang-events:cho-dem-son-tra-2026-11-13": {
+    "evidence": "Nguồn: danangfantasticity.com.",
+    "reason": "Chợ đêm Sơn Trà ẩm thực và lưu niệm bờ Đông Cầu Rồng (Sơn Trà)"
+   },
+   "danang-events:chay-bo-bien-dong-2026-11-14": {
+    "evidence": "Nguồn: danangfantasticity.com.",
+    "reason": "Giao lưu Chạy bộ cuối tuần Công viên Biển Đông (Sơn Trà)"
+   },
+   "danang-events:khong-gian-apec-2026-11-14": {
+    "evidence": "Nguồn: danangfantasticity.com.",
+    "reason": "Không gian Trưng bày Nghệ thuật Công viên APEC (Hải Châu)"
+   },
+   "danang-events:pho-di-bo-bach-dang-2026-11-14": {
+    "evidence": "Nguồn: haichau.danang.gov.vn.",
+    "reason": "Tuyến phố đi bộ Bạch Đằng về đêm (Hải Châu)"
+   },
+   "danang-events:cho-dem-helio-2026-11-14": {
+    "evidence": "Nguồn: helio.vn.",
+    "reason": "Chợ đêm Helio & Tổ hợp Ẩm thực Âm nhạc Ngoài trời (Hải Châu)"
+   },
+   "danang-events:cho-dem-son-tra-2026-11-14": {
+    "evidence": "Nguồn: danangfantasticity.com.",
+    "reason": "Chợ đêm Sơn Trà ẩm thực và lưu niệm bờ Đông Cầu Rồng (Sơn Trà)"
+   },
+   "danang-events:acoustic-song-han-2026-11-14": {
+    "evidence": "Nguồn: danangfantasticity.com.",
+    "reason": "Đêm nhạc Acoustic và Âm nhạc đường phố Bờ Đông Sông Hàn (Sơn Trà)"
+   },
+   "danang-events:cau-rong-phun-lua-2026-11-14": {
+    "evidence": "Nguồn: danangfantasticity.com.",
+    "reason": "Cầu Rồng phun lửa và phun nước cuối tuần (Hải Châu - Sơn Trà)"
+   },
+   "danang-events:cau-song-han-quay-2026-11-14": {
+    "evidence": "Nguồn: danangfantasticity.com.",
+    "reason": "Cầu Sông Hàn quay nhịp giữa phục vụ du khách (Hải Châu - Sơn Trà)"
+   },
+   "danang-events:chay-bo-bien-dong-2026-11-15": {
+    "evidence": "Nguồn: danangfantasticity.com.",
+    "reason": "Giao lưu Chạy bộ cuối tuần Công viên Biển Đông (Sơn Trà)"
+   },
+   "danang-events:khong-gian-apec-2026-11-15": {
+    "evidence": "Nguồn: danangfantasticity.com.",
+    "reason": "Không gian Trưng bày Nghệ thuật Công viên APEC (Hải Châu)"
+   },
+   "danang-events:pho-di-bo-bach-dang-2026-11-15": {
+    "evidence": "Nguồn: haichau.danang.gov.vn.",
+    "reason": "Tuyến phố đi bộ Bạch Đằng về đêm (Hải Châu)"
+   },
+   "danang-events:cho-dem-helio-2026-11-15": {
+    "evidence": "Nguồn: helio.vn.",
+    "reason": "Chợ đêm Helio & Tổ hợp Ẩm thực Âm nhạc Ngoài trời (Hải Châu)"
+   },
+   "danang-events:cho-dem-son-tra-2026-11-15": {
+    "evidence": "Nguồn: danangfantasticity.com.",
+    "reason": "Chợ đêm Sơn Trà ẩm thực và lưu niệm bờ Đông Cầu Rồng (Sơn Trà)"
+   },
+   "danang-events:acoustic-song-han-2026-11-15": {
+    "evidence": "Nguồn: danangfantasticity.com.",
+    "reason": "Đêm nhạc Acoustic và Âm nhạc đường phố Bờ Đông Sông Hàn (Sơn Trà)"
+   },
+   "danang-events:cau-rong-phun-lua-2026-11-15": {
+    "evidence": "Nguồn: danangfantasticity.com.",
+    "reason": "Cầu Rồng phun lửa và phun nước cuối tuần (Hải Châu - Sơn Trà)"
+   },
+   "danang-events:cau-song-han-quay-2026-11-15": {
+    "evidence": "Nguồn: danangfantasticity.com.",
+    "reason": "Cầu Sông Hàn quay nhịp giữa phục vụ du khách (Hải Châu - Sơn Trà)"
+   },
+   "danang-events:cho-dem-helio-2026-11-16": {
+    "evidence": "Nguồn: helio.vn.",
+    "reason": "Chợ đêm Helio & Tổ hợp Ẩm thực Âm nhạc Ngoài trời (Hải Châu)"
+   },
+   "danang-events:cho-dem-son-tra-2026-11-16": {
+    "evidence": "Nguồn: danangfantasticity.com.",
+    "reason": "Chợ đêm Sơn Trà ẩm thực và lưu niệm bờ Đông Cầu Rồng (Sơn Trà)"
+   },
+   "danang-events:cho-dem-helio-2026-11-17": {
+    "evidence": "Nguồn: helio.vn.",
+    "reason": "Chợ đêm Helio & Tổ hợp Ẩm thực Âm nhạc Ngoài trời (Hải Châu)"
+   },
+   "danang-events:cho-dem-son-tra-2026-11-17": {
+    "evidence": "Nguồn: danangfantasticity.com.",
+    "reason": "Chợ đêm Sơn Trà ẩm thực và lưu niệm bờ Đông Cầu Rồng (Sơn Trà)"
+   },
+   "danang-events:cho-dem-helio-2026-11-18": {
+    "evidence": "Nguồn: helio.vn.",
+    "reason": "Chợ đêm Helio & Tổ hợp Ẩm thực Âm nhạc Ngoài trời (Hải Châu)"
+   },
+   "danang-events:cho-dem-son-tra-2026-11-18": {
+    "evidence": "Nguồn: danangfantasticity.com.",
+    "reason": "Chợ đêm Sơn Trà ẩm thực và lưu niệm bờ Đông Cầu Rồng (Sơn Trà)"
+   },
+   "danang-events:cho-dem-helio-2026-11-19": {
+    "evidence": "Nguồn: helio.vn.",
+    "reason": "Chợ đêm Helio & Tổ hợp Ẩm thực Âm nhạc Ngoài trời (Hải Châu)"
+   },
+   "danang-events:cho-dem-son-tra-2026-11-19": {
+    "evidence": "Nguồn: danangfantasticity.com.",
+    "reason": "Chợ đêm Sơn Trà ẩm thực và lưu niệm bờ Đông Cầu Rồng (Sơn Trà)"
+   },
+   "danang-events:khong-gian-apec-2026-11-20": {
+    "evidence": "Nguồn: danangfantasticity.com.",
+    "reason": "Không gian Trưng bày Nghệ thuật Công viên APEC (Hải Châu)"
+   },
+   "danang-events:pho-di-bo-bach-dang-2026-11-20": {
+    "evidence": "Nguồn: haichau.danang.gov.vn.",
+    "reason": "Tuyến phố đi bộ Bạch Đằng về đêm (Hải Châu)"
+   },
+   "danang-events:cho-dem-helio-2026-11-20": {
+    "evidence": "Nguồn: helio.vn.",
+    "reason": "Chợ đêm Helio & Tổ hợp Ẩm thực Âm nhạc Ngoài trời (Hải Châu)"
+   },
+   "danang-events:cho-dem-son-tra-2026-11-20": {
+    "evidence": "Nguồn: danangfantasticity.com.",
+    "reason": "Chợ đêm Sơn Trà ẩm thực và lưu niệm bờ Đông Cầu Rồng (Sơn Trà)"
+   },
+   "danang-events:chay-bo-bien-dong-2026-11-21": {
+    "evidence": "Nguồn: danangfantasticity.com.",
+    "reason": "Giao lưu Chạy bộ cuối tuần Công viên Biển Đông (Sơn Trà)"
+   },
+   "danang-events:khong-gian-apec-2026-11-21": {
+    "evidence": "Nguồn: danangfantasticity.com.",
+    "reason": "Không gian Trưng bày Nghệ thuật Công viên APEC (Hải Châu)"
+   },
+   "danang-events:pho-di-bo-bach-dang-2026-11-21": {
+    "evidence": "Nguồn: haichau.danang.gov.vn.",
+    "reason": "Tuyến phố đi bộ Bạch Đằng về đêm (Hải Châu)"
+   },
+   "danang-events:cho-dem-helio-2026-11-21": {
+    "evidence": "Nguồn: helio.vn.",
+    "reason": "Chợ đêm Helio & Tổ hợp Ẩm thực Âm nhạc Ngoài trời (Hải Châu)"
+   },
+   "danang-events:cho-dem-son-tra-2026-11-21": {
+    "evidence": "Nguồn: danangfantasticity.com.",
+    "reason": "Chợ đêm Sơn Trà ẩm thực và lưu niệm bờ Đông Cầu Rồng (Sơn Trà)"
+   },
+   "danang-events:acoustic-song-han-2026-11-21": {
+    "evidence": "Nguồn: danangfantasticity.com.",
+    "reason": "Đêm nhạc Acoustic và Âm nhạc đường phố Bờ Đông Sông Hàn (Sơn Trà)"
+   },
+   "danang-events:cau-rong-phun-lua-2026-11-21": {
+    "evidence": "Nguồn: danangfantasticity.com.",
+    "reason": "Cầu Rồng phun lửa và phun nước cuối tuần (Hải Châu - Sơn Trà)"
+   },
+   "danang-events:cau-song-han-quay-2026-11-21": {
+    "evidence": "Nguồn: danangfantasticity.com.",
+    "reason": "Cầu Sông Hàn quay nhịp giữa phục vụ du khách (Hải Châu - Sơn Trà)"
+   },
+   "danang-events:chay-bo-bien-dong-2026-11-22": {
+    "evidence": "Nguồn: danangfantasticity.com.",
+    "reason": "Giao lưu Chạy bộ cuối tuần Công viên Biển Đông (Sơn Trà)"
+   },
+   "danang-events:khong-gian-apec-2026-11-22": {
+    "evidence": "Nguồn: danangfantasticity.com.",
+    "reason": "Không gian Trưng bày Nghệ thuật Công viên APEC (Hải Châu)"
+   },
+   "danang-events:pho-di-bo-bach-dang-2026-11-22": {
+    "evidence": "Nguồn: haichau.danang.gov.vn.",
+    "reason": "Tuyến phố đi bộ Bạch Đằng về đêm (Hải Châu)"
+   },
+   "danang-events:cho-dem-helio-2026-11-22": {
+    "evidence": "Nguồn: helio.vn.",
+    "reason": "Chợ đêm Helio & Tổ hợp Ẩm thực Âm nhạc Ngoài trời (Hải Châu)"
+   },
+   "danang-events:cho-dem-son-tra-2026-11-22": {
+    "evidence": "Nguồn: danangfantasticity.com.",
+    "reason": "Chợ đêm Sơn Trà ẩm thực và lưu niệm bờ Đông Cầu Rồng (Sơn Trà)"
+   },
+   "danang-events:acoustic-song-han-2026-11-22": {
+    "evidence": "Nguồn: danangfantasticity.com.",
+    "reason": "Đêm nhạc Acoustic và Âm nhạc đường phố Bờ Đông Sông Hàn (Sơn Trà)"
+   },
+   "danang-events:cau-rong-phun-lua-2026-11-22": {
+    "evidence": "Nguồn: danangfantasticity.com.",
+    "reason": "Cầu Rồng phun lửa và phun nước cuối tuần (Hải Châu - Sơn Trà)"
+   },
+   "danang-events:cau-song-han-quay-2026-11-22": {
+    "evidence": "Nguồn: danangfantasticity.com.",
+    "reason": "Cầu Sông Hàn quay nhịp giữa phục vụ du khách (Hải Châu - Sơn Trà)"
+   },
+   "danang-events:cho-dem-helio-2026-11-23": {
+    "evidence": "Nguồn: helio.vn.",
+    "reason": "Chợ đêm Helio & Tổ hợp Ẩm thực Âm nhạc Ngoài trời (Hải Châu)"
+   },
+   "danang-events:cho-dem-son-tra-2026-11-23": {
+    "evidence": "Nguồn: danangfantasticity.com.",
+    "reason": "Chợ đêm Sơn Trà ẩm thực và lưu niệm bờ Đông Cầu Rồng (Sơn Trà)"
+   },
+   "lazada:lazada-2970e6ed50cc88558d85b367": {
+    "evidence": "Nguồn: adsense.lazada.vn.",
+    "reason": "Lịch đã kiểm, đang diễn ra."
+   },
+   "lazada:lazada-37e2339187fe29b566e1ab6c": {
+    "evidence": "Nguồn: adsense.lazada.vn.",
+    "reason": "Lịch đã kiểm, đang diễn ra."
+   },
+   "lazada:lazada-281eabdddf0aa3ccc6cfc425": {
+    "evidence": "Nguồn: adsense.lazada.vn.",
+    "reason": "Lịch đã kiểm, đang diễn ra."
+   }
+  },
+  "states": {
+   "deals": {
+    "empty": "Deal đáng tiền hôm nay chưa đủ món đáng chọn. Xem Sự kiện (54 món).",
+    "error": "JayT không tải được Deal đáng tiền. Thử lại."
+   },
+   "vouchers-shopee": {
+    "empty": "Voucher Shopee hôm nay chưa đủ món đáng chọn. Xem Sự kiện (54 món).",
+    "error": "JayT không tải được Voucher Shopee. Thử lại."
+   },
+   "vouchers-tiktokshop": {
+    "empty": "Voucher TikTok Shop hôm nay chưa đủ món đáng chọn. Xem Sự kiện (54 món).",
+    "error": "JayT không tải được Voucher TikTok Shop. Thử lại."
+   },
+   "vouchers-lazada": {
+    "empty": "Voucher Lazada hôm nay chưa đủ món đáng chọn. Xem Sự kiện (54 món).",
+    "error": "JayT không tải được Voucher Lazada. Thử lại."
+   },
+   "vouchers-tiki": {
+    "empty": "Voucher Tiki hôm nay chưa đủ món đáng chọn. Xem Sự kiện (54 món).",
+    "error": "JayT không tải được Voucher Tiki. Thử lại."
+   },
+   "vouchers-cellphones": {
+    "empty": "Voucher CellphoneS hôm nay chưa đủ món đáng chọn. Xem Sự kiện (54 món).",
+    "error": "JayT không tải được Voucher CellphoneS. Thử lại."
+   },
+   "danang-places": {
+    "empty": "Địa điểm Đà Nẵng hôm nay chưa đủ món đáng chọn. Xem Sự kiện (54 món).",
+    "error": "JayT không tải được Địa điểm Đà Nẵng. Thử lại."
+   },
+   "danang-cinemas": {
+    "empty": "Phim và rạp hôm nay chưa đủ món đáng chọn. Xem Sự kiện (54 món).",
+    "error": "JayT không tải được Phim và rạp. Thử lại."
+   },
+   "danang-events": {
+    "empty": "Sự kiện hôm nay chưa đủ món đáng chọn. Xem Lịch 11.11 (3 món).",
+    "error": "JayT không tải được Sự kiện. Thử lại."
+   },
+   "danang-coffee": {
+    "empty": "Cà phê hôm nay chưa đủ món đáng chọn. Xem Lịch 11.11 (3 món).",
+    "error": "JayT không tải được Cà phê. Thử lại."
+   },
+   "books": {
+    "empty": "Sách hôm nay chưa đủ món đáng chọn. Xem Lịch 11.11 (3 món).",
+    "error": "JayT không tải được Sách. Thử lại."
+   },
+   "countdown11": {
+    "empty": "Lịch 11.11 hôm nay chưa đủ món đáng chọn. Xem Chọn nhanh (3 món).",
+    "error": "JayT không tải được Lịch 11.11. Thử lại."
+   },
+   "quick-picks": {
+    "empty": "Chọn nhanh hôm nay chưa đủ món đáng chọn. Xem Deal đáng tiền (12 món).",
+    "error": "JayT không tải được Chọn nhanh. Thử lại."
+   },
+   "my-cabinet": {
+    "empty": "Tủ của tôi hôm nay chưa đủ món đáng chọn. Xem Deal đáng tiền (12 món).",
+    "error": "JayT không tải được Tủ của tôi. Thử lại."
+   }
+  },
+  "buttons": {
+   "open": "Mở sàn",
+   "save": "Lưu món",
+   "copy": "Chép mã",
+   "retry": "Thử lại",
+   "conditions": "Xem điều kiện"
+  },
+  "tones": {
+   "neutral": {
+    "common": true
+   },
+   "warm": {
+    "common": true
+   },
+   "concise": {
+    "common": true
+   }
+  },
+  "meta": {
+   "checked_label": "Kiểm lúc 11:56"
+  }
+ },
+ "swipeDecks": {
+  "dailyQuickSwipe": [],
+  "swapCandidates": [],
+  "headToHeadPairs": [],
+  "coverage": {
+   "status": "EMPTY",
+   "missingReasons": [
+    "MISSING_PLATFORM:shopee",
+    "MISSING_PLATFORM:tiktokshop",
+    "MISSING_PLATFORM:lazada",
+    "MISSING_PLATFORM:tiki",
+    "MISSING_PLATFORM:cellphones",
+    "OPEN_VENUES_BELOW_2",
+    "CARDS_BELOW_10"
+   ]
+  }
+ }
+}
