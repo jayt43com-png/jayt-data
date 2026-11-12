@@ -154,3 +154,18 @@ test('hash cache: canonical content, price observations, locks, corrupt cache an
   assert.ok(!(await readdir(stateDir)).includes('unit.json.lock'));
  } finally { await rm(stateDir, {recursive: true, force: true}); }
 });
+
+test('hash cache: orphaned lock file older than 10 minutes -> reclaimed, fresh lock still refused', async () => {
+ const {utimes, writeFile: put} = await import('node:fs/promises');
+ const stateDir = await mkdtemp(new URL('../.tmp-delta-orphan-', import.meta.url));
+ const options = {stateDir, jobName: 'unit', scope: 'db-one', records: [sample]};
+ try {
+  const lock = stateDir.replace(/[\\/]$/, '') + '/unit.json.lock';
+  await put(lock, '');
+  await assert.rejects(openLocalDelta(options), /DELTA_JOB_LOCKED/);
+  const old = new Date(Date.now() - 20 * 60000); await utimes(lock, old, old);
+  const delta = await openLocalDelta(options);
+  await delta.close();
+  assert.deepEqual((await readdir(stateDir)).filter(name => name.endsWith('.lock')), []);
+ } finally { await rm(stateDir, {recursive: true, force: true}); }
+});
