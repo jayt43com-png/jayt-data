@@ -463,7 +463,8 @@ export function capVoucherShelf(shelf, rowsByKey, keepKeys = new Set(), max = VO
  attachDealCoupons(snapshot, {coupons: dealCoupons ? rows(feeds.coupons) : [], sources: productSources, now});
  const gate = validateSnapshot(snapshot, schema, {now, links, allowFixtures, communityMinimum});
  if (!titleShortenerGate(snapshot)) throw Error('SNAPSHOT_TITLE_SHORT_GATE_FAILED');
- if (gate.status !== 'PASS') throw Error('SNAPSHOT_GATE_FAILED:' + gate.errors.join(','));
+ // Gate codes are a fixed vocabulary; print them so a scheduled/local run is diagnosable (diagnose() keeps only the first code).
+ if (gate.status !== 'PASS') { console.error('SNAPSHOT_GATE_ERRORS ' + gate.errors.filter(code => /^[A-Z][A-Z0-9_]{3,59}$/.test(String(code))).slice(0, 40).join(',')); throw Error('SNAPSHOT_GATE_FAILED:' + gate.errors.join(',')); }
  return snapshot;
 }
 
