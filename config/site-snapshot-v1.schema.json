@@ -290,6 +290,16 @@
     "best_coupon": {"$ref": "#/$defs/bestCoupon"},
     "price_after_coupon": {"type": "integer", "minimum": 1},
     "coupon_scope": {"type": "string", "enum": ["toàn sàn", "một shop", "ngành"]},
+    "marketplaceEvidence": {"type": "object", "additionalProperties": false,
+     "required": ["productId", "sourceUrl", "observedAt"], "properties": {
+      "productId": {"$ref": "#/$defs/text"},
+      "sourceUrl": {"type": "string", "pattern": "^https://[^\\s<>\"'\\\\]+$"},
+      "observedAt": {"type": "string", "format": "date-time"},
+      "rating": {"type": "object", "additionalProperties": false, "required": ["value", "max"], "properties": {
+       "value": {"type": "number", "minimum": 0, "maximum": 5}, "max": {"const": 5},
+       "count": {"type": "integer", "minimum": 0}}},
+      "sold": {"type": "integer", "minimum": 0}
+     }},
     "rating_avg": {"type": "number", "minimum": 0, "maximum": 5},
     "rating": {"type": "number", "minimum": 0, "maximum": 5},
     "rating_count": {"type": "integer", "minimum": 0},
