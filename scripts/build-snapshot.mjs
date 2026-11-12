@@ -147,7 +147,26 @@ export function buildResolverBundle(input, optimized, {now, fixtureOnly = false}
   issuedLinks: [...(input.deeplinks?.issuedLinks ?? input.resolverConfig?.issuedLinks ?? input.issuedLinks ?? []), ...issued]};
 }
 
-export function buildSnapshot(input = {}, {now = Date.now(), allowFixtures = false, communityMinimum = communityThreshold.copies_24h, under50Diagnostics, evidenceDiagnostics, dealCoupons = true} = {}) {
+export const VOUCHER_SHELF_MAX = 60;
+const voucherValue = row => Math.max(0, Number(row?.max_value ?? row?.discount_value ?? 0) || 0);
+export function basketCouponKeys(table) {
+  const keys = new Set();
+  const walk = value => { if (!value || typeof value !== 'object') return;
+    if (value.coupon && typeof value.coupon === 'object' && value.coupon.id != null) keys.add(String(value.coupon.platform ?? value.coupon.merchant ?? value.coupon.partner) + ':' + value.coupon.id);
+    for (const child of Object.values(value)) walk(child); };
+  walk(table); return keys;
+}
+export function capVoucherShelf(shelf, rowsByKey, keepKeys = new Set(), max = VOUCHER_SHELF_MAX) {
+  if (shelf.items.length <= max) { shelf.items.forEach((item, index) => { item.rank = index + 1; }); return shelf; }
+  const meta = item => rowsByKey.get(item.id) ?? {};
+  const order = (a, b) => voucherValue(meta(b)) - voucherValue(meta(a)) || (Number(meta(a).minimum_spend) || 0) - (Number(meta(b).minimum_spend) || 0)
+    || (Date.parse(b.expiresAt) || 0) - (Date.parse(a.expiresAt) || 0) || String(a.id).localeCompare(String(b.id));
+  const kept = shelf.items.filter(item => keepKeys.has(item.id)).sort(order).slice(0, max);
+  const keptIds = new Set(kept.map(item => item.id));
+  for (const item of [...shelf.items].filter(item => !keptIds.has(item.id)).sort(order)) { if (kept.length >= max) break; kept.push(item); }
+  shelf.items = kept.sort(order).map((item, index) => ({...item, rank: index + 1}));
+  return shelf;
+}export function buildSnapshot(input = {}, {now = Date.now(), allowFixtures = false, communityMinimum = communityThreshold.copies_24h, under50Diagnostics, evidenceDiagnostics, dealCoupons = true} = {}) {
  if (!Number.isFinite(now)) throw Error('SNAPSHOT_CLOCK_INVALID');
  const shieldState = input.peakShield;
  const affiliateChannels = input.affiliateChannels ?? (Array.isArray(input.links) && input.links.some(entry => Array.isArray(entry?.affiliateRoutes))
@@ -257,7 +276,12 @@ export function buildSnapshot(input = {}, {now = Date.now(), allowFixtures = fal
   if (shelf('vouchers-' + platform)) add('vouchers-' + platform, voucher, {trusted: Boolean(text(row.code) && terms &&
    (!row.not_before || time(row.not_before) <= now)) && guardRecord(row, {now}).status === 'AVAILABLE', reason: row.title ?? row.terms});
  }
- const books = input.books?.candidates ? inventoryRecords(input.books, {now, curated: input.bookCurated, blurbs: input.bookBlurbs}) : rows(input.books);
+ // 12/11: with the whole Shopee feed published a voucher shelf held 4995 items: site-snapshot 12.7 MB + routes 28.9 MB, and the single D1 write failed (D1 accepts a 6 MB request, rejects 12.7 MB).
+ // A shopper sees a handful of vouchers, so each voucher shelf keeps VOUCHER_SHELF_MAX items. Every gate above (truth, affiliate, expiry, trusted) already ran in add(); only the surplus of valid items is dropped.
+ // Kept first: any coupon the basket optimizer names as best/backup/payment promo, then the highest face value (max_value / discount_value), lower minimum spend, later expiry, id.
+ const keepKeys = basketCouponKeys(optimized.bestCouponByBasket);
+ const voucherRows = new Map(rows(feeds.coupons).map(row => [String(row.platform ?? row.merchant ?? row.partner) + ':' + row.id, row]));
+ for (const voucherShelf of shelves.filter(s => s.id.startsWith('vouchers-'))) capVoucherShelf(voucherShelf, voucherRows, keepKeys); const books = input.books?.candidates ? inventoryRecords(input.books, {now, curated: input.bookCurated, blurbs: input.bookBlurbs}) : rows(input.books);
  for (const row of [...rows(feeds), ...(feeds.partnerRecords ?? []), ...books.map(row => ({...row, bucket: 'books'}))]) {
   // New partner offers pass locality, validity and redirect gates below.
   // Existing book inventory keeps its own trusted discovery path.
