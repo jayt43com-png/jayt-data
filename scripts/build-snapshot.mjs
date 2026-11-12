@@ -593,8 +593,16 @@ export async function runBuildSnapshot({input, inputFile, outputFile = 'src/site
  if (publish) {
   // A single row prevents readers from mixing a new snapshot with old routes.
   await publish(SNAPSHOT_TABLE);
-  const resolver = buildResolverBundle(input, optimized, {now, fixtureOnly: snapshot.fixtureOnly});
-  const payload = JSON.stringify({snapshot, routes: links, resolver, ...(retainInput ? {input} : {})});
+  // A voucher link with 5 KB of redirect evidence each, for all ~5,000 feed vouchers, made the row 71 MB (D1 HTTP 500). Shelves show at most
+  // VOUCHER_SHELF_MAX per merchant, so a voucher link nobody can reach (not shown, not basket-best) stays out of the D1 row; product and other links are untouched.
+  const couponDestinations = new Set(couponRecords(input, now).map(destination).filter(Boolean));
+  const publishInput = {...input, links: (input.links ?? []).filter(link => used.has(link.goPath) || !couponDestinations.has(link.destination_url))};
+  if (Array.isArray(input.feeds?.coupons?.records)) {
+   const reachable = new Set(publishInput.links.map(link => link.destination_url));
+   publishInput.feeds = {...input.feeds, coupons: {...input.feeds.coupons, records: input.feeds.coupons.records.filter(row => reachable.has(destination(row)))}};
+  }
+  const resolver = buildResolverBundle(publishInput, optimized, {now, fixtureOnly: snapshot.fixtureOnly});
+  const payload = JSON.stringify({snapshot, routes: links, resolver, ...(retainInput ? {input: publishInput} : {})});
   try { await publish(SNAPSHOT_WRITE, [snapshot.generatedAt, payload]); }
   catch (error) { console.error('SNAPSHOT_D1_WRITE_FAILED payload_bytes=' + Buffer.byteLength(payload) + ' ' + JSON.stringify(error?.diagnostics ?? {}));
    const size = value => Buffer.byteLength(JSON.stringify(value ?? null));
