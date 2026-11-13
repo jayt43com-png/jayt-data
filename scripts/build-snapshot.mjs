@@ -41,6 +41,7 @@ import {filterPartnerOffers, partnerOfferIdentity} from '../lib/partner-offer-fi
 import {GOLDEN_FILE, readShield, shieldInput, antiDropMerge, captureGolden, shieldStatus, peakWindow} from '../lib/peak-sale-shield.mjs';
 import {prepareSwipeItems, packageSwipeDecks} from '../lib/swipe-deck-packager.mjs';
 import {attachDealCoupons} from '../lib/deal-coupon-matcher.mjs';
+import {buildListingOffers} from '../lib/listing-offers.mjs';
 import {categoryTags, themeCombos, eventDates, attachVoucherItems} from '../lib/theme-combos.mjs';
 import {buildProductDetails} from '../lib/product-details.mjs';
 import {communityForSnapshot} from '../lib/community.mjs';
@@ -491,6 +492,12 @@ export function capVoucherShelf(shelf, rowsByKey, keepKeys = new Set(), max = VO
   if (['deals', 'books', 'quick-picks'].includes(shelf.id)) { const tags = categoryTags(item); if (tags.length) item.category_tags = tags; }
  }
  attachVoucherItems(snapshot.shelves);
+ // Shopee LISTING prices: separate block, estimated coupon price, registry-bound links only (never in shelves, ranking or saving).
+ {
+  const voucherItems = snapshot.shelves.filter(s => s.id === 'vouchers-shopee').flatMap(s => s.items);
+  const listed = buildListingOffers(input.listings?.listings ?? input.listings ?? [], {action: url => entertainmentAction(url, {links, now, fixtureOnly: allowFixtures}).href, voucherItems, coupons: dealCoupons ? rows(feeds.coupons) : [], now});
+  if (listed.offers.length) snapshot.listingOffers = listed.offers;
+ }
  { const combos = themeCombos(snapshot.shelves); if (combos.length) snapshot.themeCombos = combos; }
  const gate = validateSnapshot(snapshot, schema, {now, links, allowFixtures, communityMinimum});
  if (!titleShortenerGate(snapshot)) throw Error('SNAPSHOT_TITLE_SHORT_GATE_FAILED');
@@ -516,6 +523,7 @@ export async function snapshotInputs({root = '.', feeds, now = Date.now(), toler
  paths.danangCoffeeCandidates = 'docs-argon/danang_40_quan_ca_phe.json';
  paths.danangEventCandidates = 'docs-argon/danang_su_kien_tuan.json';
  paths.venueEvents = 'state/out/venue-events.json';
+ paths.listings = 'state/shopee-listings.json';
  paths.assistantLocations = 'state/inbox/assistant-locations.json';
  paths.danangWeather = 'state/cloud/danang-weather.json';
  paths.imageHarvest = 'state/inbox/image-auto-harvester.json';

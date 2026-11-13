@@ -35,6 +35,10 @@
    "total_vnd": {"type": "integer", "minimum": 1}, "saving_vnd": {"type": "integer", "minimum": 0},
    "items": {"type": "array", "minItems": 3, "maxItems": 3, "items": {"type": "object", "additionalProperties": false, "required": ["id", "title", "priceVnd", "goPath"], "properties": {
     "id": {"$ref": "#/$defs/text"}, "title": {"$ref": "#/$defs/text"}, "priceVnd": {"type": "integer", "minimum": 1}, "goPath": {"$ref": "#/$defs/goPath"}, "saving_vnd": {"type": "integer", "minimum": 1}}}}}}},
+  "listingOffers": {"type": "array", "maxItems": 200, "items": {"type": "object", "additionalProperties": false, "required": ["id", "title", "platform", "priceVnd", "price_kind", "price_label", "checked_at", "goPath", "source"], "properties": {
+   "id": {"$ref": "#/$defs/text"}, "title": {"$ref": "#/$defs/text"}, "platform": {"const": "shopee"}, "priceVnd": {"type": "integer", "minimum": 1},
+   "price_kind": {"const": "LISTING"}, "price_label": {"const": "Giá niêm yết, kiểm lại ở sàn"}, "checked_at": {"type": "string", "format": "date-time"}, "goPath": {"$ref": "#/$defs/goPath"}, "source": {"$ref": "#/$defs/source"},
+   "best_coupon": {"$ref": "#/$defs/bestCoupon"}, "price_after_coupon": {"type": "integer", "minimum": 1}, "price_after_coupon_estimated": {"const": true}, "coupon_scope": {"type": "string", "enum": ["toàn sàn", "một shop", "ngành"]}}}},
   "best_hours_status": {"type": "object", "additionalProperties": false, "required": ["ready", "history_days", "eligible_from"], "properties": {
    "ready": {"type": "boolean"}, "history_days": {"type": "integer", "minimum": 0},
    "eligible_from": {"anyOf": [{"type": "null"}, {"type": "string", "format": "date-time"}]}}},
