@@ -168,13 +168,15 @@ export function shopCouponKeys(coupons, products) {
   for (const c of coupons ?? []) if (c?.shop_id != null && shops.has(String(c.shop_id) + '|' + String(c.platform ?? c.merchant ?? ''))) keys.add(String(c.platform ?? c.merchant ?? c.partner) + ':' + c.id);
   return keys;
 }
-export function capVoucherShelf(shelf, rowsByKey, keepKeys = new Set(), max = VOUCHER_SHELF_MAX) {
+export function capVoucherShelf(shelf, rowsByKey, keepKeys = new Set(), max = VOUCHER_SHELF_MAX, shopKeys = new Set()) {
   if (shelf.items.length <= max) { shelf.items.forEach((item, index) => { item.rank = index + 1; }); return shelf; }
   const meta = item => rowsByKey.get(item.id) ?? {};
   const order = (a, b) => voucherValue(meta(b)) - voucherValue(meta(a)) || (Number(meta(a).minimum_spend) || 0) - (Number(meta(b).minimum_spend) || 0)
     || (Date.parse(b.expiresAt) || 0) - (Date.parse(a.expiresAt) || 0) || String(a.id).localeCompare(String(b.id));
   const kept = shelf.items.filter(item => keepKeys.has(item.id)).sort(order).slice(0, max);
   const keptIds = new Set(kept.map(item => item.id));
+  // Second priority (14/11): coupons of shops whose products are in the catalog, so deal<->voucher matching can see them; never ahead of basket-best coupons.
+  for (const item of shelf.items.filter(item => shopKeys.has(item.id) && !keptIds.has(item.id)).sort(order)) { if (kept.length >= max) break; kept.push(item); keptIds.add(item.id); }
   for (const item of [...shelf.items].filter(item => !keptIds.has(item.id)).sort(order)) { if (kept.length >= max) break; kept.push(item); }
   shelf.items = kept.sort(order).map((item, index) => ({...item, rank: index + 1}));
   return shelf;
@@ -296,9 +298,9 @@ export function capVoucherShelf(shelf, rowsByKey, keepKeys = new Set(), max = VO
  // Kept first: any coupon the basket optimizer names as best/backup/payment promo, then the highest face value (max_value / discount_value), lower minimum spend, later expiry, id.
  const keepKeys = basketCouponKeys(optimized.bestCouponByBasket);
  // 14/11: a coupon of a shop whose products are in the catalog must stay on the shelf, otherwise deal<->voucher matching (best_coupon, applies_to) can never see it.
- for (const key of shopCouponKeys(rows(feeds.coupons), rows(input.catalog ?? {records: []}))) keepKeys.add(key);
+ const shopKeys = shopCouponKeys(rows(feeds.coupons), rows(input.catalog ?? {records: []}));
  const voucherRows = new Map(rows(feeds.coupons).map(row => [String(row.platform ?? row.merchant ?? row.partner) + ':' + row.id, row]));
- for (const voucherShelf of shelves.filter(s => s.id.startsWith('vouchers-'))) capVoucherShelf(voucherShelf, voucherRows, keepKeys); const books = input.books?.candidates ? inventoryRecords(input.books, {now, curated: input.bookCurated, blurbs: input.bookBlurbs}) : rows(input.books);
+ for (const voucherShelf of shelves.filter(s => s.id.startsWith('vouchers-'))) capVoucherShelf(voucherShelf, voucherRows, keepKeys, VOUCHER_SHELF_MAX, shopKeys); const books = input.books?.candidates ? inventoryRecords(input.books, {now, curated: input.bookCurated, blurbs: input.bookBlurbs}) : rows(input.books);
  for (const row of [...rows(feeds), ...(feeds.partnerRecords ?? []), ...books.map(row => ({...row, bucket: 'books'}))]) {
   // New partner offers pass locality, validity and redirect gates below.
   // Existing book inventory keeps its own trusted discovery path.
