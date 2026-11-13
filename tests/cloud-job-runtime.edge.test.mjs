@@ -67,3 +67,45 @@ test('hàng đợi: giới hạn sai -> từ chối trước khi gọi handler',
  for (const concurrency of [0, 5, 1.5]) await assert.rejects(runCloudJobs(handlers(() => calls++), {root, now, concurrency}), /CLOUD_CONCURRENCY_INVALID/);
  assert.equal(calls, 0);
 });
+
+test('chuỗi lỗi: lần thứ hai -> tạo cảnh báo, lần thứ ba không ghi lại', async t => {
+ const root = await workspace(t);
+ const bad = handlers(() => ({status: 'HELD', reason: 'FIXTURE_FAILED'}));
+ await runCloudJobs(bad, {root, now});
+ const second = await runCloudJobs(bad, {root, now: now + 1000});
+ assert.equal(second.jobs['deal-tiki'].consecutiveFailures, 2);
+ const alert = await json(join(root, 'outbox', 'deal-tiki.json'));
+ assert.equal(alert.consecutiveFailures, 2);
+ const third = await runCloudJobs(bad, {root, now: now + 2000});
+ assert.equal(third.jobs['deal-tiki'].consecutiveFailures, 3);
+ assert.deepEqual(await json(join(root, 'outbox', 'deal-tiki.json')), alert);
+});
+
+test('chuỗi lỗi: thành công sau lỗi -> đặt lại bộ đếm', async t => {
+ const root = await workspace(t);
+ await runCloudJobs(handlers(() => ({status: 'HELD'})), {root, now});
+ const result = await runCloudJobs(handlers(() => ({status: 'PUBLISHED'})), {root, now});
+ assert.equal(result.status, 'READY');
+ for (const job of CLOUD_JOBS) assert.deepEqual(result.jobs[job], {status: 'PUBLISHED', consecutiveFailures: 0, failed: false});
+});
+
+test('nguồn thiếu: đúng nguồn và lý do -> không tính lỗi; sai lý do -> HELD', async t => {
+ const root = await workspace(t);
+ const result = await runCloudJobs(handlers(job => job === 'venue-source'
+  ? {status: 'NEEDS_DATA', reason: 'VENUE_SOURCE_MISSING'}
+  : job === 'sale-source' ? {status: 'NEEDS_DATA', reason: 'VENUE_SOURCE_MISSING'} : {status: 'PUBLISHED'}), {root, now});
+ assert.deepEqual(result.jobs['venue-source'], {status: 'NEEDS_DATA', consecutiveFailures: 0, failed: false});
+ assert.deepEqual(result.jobs['sale-source'], {status: 'HELD', consecutiveFailures: 1, failed: true});
+ assert.equal(result.status, 'HELD');
+});
+
+test('phục hồi: kết quả lỗi có sẵn -> giữ dữ liệu và đánh dấu lỗi', async t => {
+ const root = await workspace(t);
+ await mkdir(join(root, 'results'));
+ const existing = {status: 'HELD', reason: 'FIXTURE_FAILED'};
+ await writeFile(join(root, 'results', 'deal-tiki.json'), JSON.stringify(existing));
+ const result = await recordCloudFailure(new Error('fixture'), {root, now});
+ assert.deepEqual(result.jobs['deal-tiki'], {status: 'HELD', failed: true, consecutiveFailures: 0});
+ assert.deepEqual(await json(join(root, 'results', 'deal-tiki.json')), existing);
+ assert.equal(result.reason, 'CLOUD_SETUP_FAILED');
+});
