@@ -17,9 +17,9 @@ const options = {now, allowFixtures: true};
 const input = await under50Sample();
 const select = records => selectUnder50k(records, options);
 
-test('under50k: đủ nguồn -> ít nhất 12 id có bằng chứng, đúng thứ tự', () => {
+test('under50k: đủ nguồn -> giữ từng món có bằng chứng, đúng thứ tự', () => {
  const selected = select(input.catalog.records), snapshot = buildSnapshot(input, options);
- assert.ok(snapshot.under50k.length >= 12);
+ assert.deepEqual(selected.map(row => row.record.id).sort(), input.catalog.records.map(row => row.id).sort());
  assert.deepEqual(snapshot.under50k, selected.map(row => row.id));
  for (const [i, row] of selected.entries()) {
   assert.equal(row.savingVnd, row.record.listingPrice - row.price);
@@ -144,7 +144,7 @@ test('price-job: thiếu link, bằng chứng, hoặc redirect mất tracking ->
  assert.deepEqual(await priceFeedSnapshotBatch(feed, {...opts, publicationGate: undefined}), {records: [], links: []});
  assert.deepEqual(await priceFeedSnapshotBatch({records: feed.records.map(row => ({...row, discountEvidence: null}))}, opts), {records: [], links: []});
  assert.deepEqual(await priceFeedSnapshotBatch(feed, {...opts, http: {async get() { return {status: 403}; }}}), {records: [], links: []});
- assert.equal(feed.records.length, 12);
+ assert.equal(feed.records.length, input.catalog.records.slice(0, 12).length);
  const held = mergeSnapshotFeeds({}, null, {'price-job': {records: feed.records, links: opts.links}}, {'price-job': {status: 'HELD'}}, {now});
  assert.deepEqual(held.catalog.records, []);
 });
