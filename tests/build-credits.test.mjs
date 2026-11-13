@@ -111,6 +111,22 @@ test('writer: đọc sổ -> state/credits.json; sổ hỏng -> giữ tệp trư
  } finally { await rm(root, {recursive: true, force: true}); }
 });
 
+test('writer fixtureOnly: đổi chế độ và dữ liệu -> tệp ghi đúng chế độ thực tế', async () => {
+ const root = await mkdtemp(join(tmpdir(), 'jayt-credits-mode-'));
+ try {
+  const file = join(root, 'state/credits.json');
+  for (const [images, fixtureOnly, expectedImages] of [
+   [[good], true, [expected]],
+   [[good], false, [expected]],
+   [[], true, []],
+   [Array(100).fill({...good, creator: undefined}), false, []]
+  ]) {
+   await runBuildCredits({root, registry: {...registry, images}, now, fixtureOnly});
+   assert.deepEqual(JSON.parse(await readFile(file, 'utf8')), {fixtureOnly, images: expectedImages});
+  }
+ } finally { await rm(root, {recursive: true, force: true}); }
+});
+
 test('snapshot: kỳ build -> state credits và đầu ra cũ cùng dữ liệu', async () => {
  const root = await mkdtemp(join(tmpdir(), 'jayt-credits-snapshot-'));
  try {
