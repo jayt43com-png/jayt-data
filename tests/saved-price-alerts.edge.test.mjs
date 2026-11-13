@@ -3,9 +3,10 @@ import assert from 'node:assert/strict';
 import {readFile} from 'node:fs/promises';
 import {pathToFileURL} from 'node:url';
 import {resolve} from 'node:path';
+import {DatabaseSync} from 'node:sqlite';
 import {buildSnapshot} from '../scripts/build-snapshot.mjs';
 import {snapshotSample, now} from '../fixtures/site-snapshot.sample.mjs';
-import {savedPriceCandidates} from '../lib/saved-price-alerts.mjs';
+import {savedPriceCandidates, savedAlertInsert, alertDay, ALERT_TABLES} from '../lib/saved-price-alerts.mjs';
 
 const DAY = 86400000;
 const input = await snapshotSample();
@@ -25,6 +26,41 @@ function fixture() {
   series: bundle.snapshot.productDetails[0].price_series};
 }
 const selected = bundle => savedPriceCandidates(bundle, {now}).find(row => row.item_id === item.id);
+
+test('ngày Việt Nam: trước nửa đêm -> giữ ngày cũ', () => {
+ assert.equal(alertDay(Date.parse('2026-01-01T16:59:59.999Z')), '2026-01-01');
+});
+
+test('ngày Việt Nam: đúng nửa đêm -> sang ngày mới', () => {
+ assert.equal(alertDay(Date.parse('2026-01-01T17:00:00.000Z')), '2026-01-02');
+});
+
+test('ghi hàng đợi: món đã lưu -> ghi đúng người, nội dung và hạn', () => {
+ const db = new DatabaseSync(':memory:');
+ try {
+  db.exec(ALERT_TABLES);
+  db.prepare('INSERT INTO saved_push_channels VALUES (?,?)').run('token', '{}');
+  db.prepare('INSERT INTO saved_push_items VALUES (?,?,?)').run('token', item.id, 1);
+  const candidate = selected(fixture().bundle), plan = savedAlertInsert(candidate, '2026-01-02');
+  db.prepare(plan.sql).run(...plan.params);
+  const row = db.prepare('SELECT * FROM saved_push_outbox').get();
+  assert.deepEqual({...row}, {token: 'token', item_id: item.id, day: '2026-01-02',
+   payload: JSON.stringify(candidate.payload), expires_at: candidate.expires_at, status: 'pending'});
+ } finally {db.close();}
+});
+
+test('ghi hàng đợi: món chưa lưu hoặc ghi trùng -> không thêm bản ghi', () => {
+ const db = new DatabaseSync(':memory:');
+ try {
+  db.exec(ALERT_TABLES);
+  db.prepare('INSERT INTO saved_push_channels VALUES (?,?)').run('token', '{}');
+  const candidate = selected(fixture().bundle), plan = savedAlertInsert(candidate, '2026-01-02');
+  assert.equal(Number(db.prepare(plan.sql).run(...plan.params).changes), 0);
+  db.prepare('INSERT INTO saved_push_items VALUES (?,?,?)').run('token', item.id, 1);
+  assert.equal(Number(db.prepare(plan.sql).run(...plan.params).changes), 1);
+  assert.equal(Number(db.prepare(plan.sql).run(...plan.params).changes), 0);
+ } finally {db.close();}
+});
 
 test('giá thấp nhất: đủ lịch sử -> giá và nguồn đúng', () => {
  const {bundle, item: row} = fixture(), result = selected(bundle);
