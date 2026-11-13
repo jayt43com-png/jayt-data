@@ -41,7 +41,7 @@ import {filterPartnerOffers, partnerOfferIdentity} from '../lib/partner-offer-fi
 import {GOLDEN_FILE, readShield, shieldInput, antiDropMerge, captureGolden, shieldStatus, peakWindow} from '../lib/peak-sale-shield.mjs';
 import {prepareSwipeItems, packageSwipeDecks} from '../lib/swipe-deck-packager.mjs';
 import {attachDealCoupons} from '../lib/deal-coupon-matcher.mjs';
-import {categoryTags, themeCombos} from '../lib/theme-combos.mjs';
+import {categoryTags, themeCombos, eventDates} from '../lib/theme-combos.mjs';
 import {buildProductDetails} from '../lib/product-details.mjs';
 import {communityForSnapshot} from '../lib/community.mjs';
 import communityThreshold from '../config/community-threshold.json' with {type: 'json'};
@@ -471,7 +471,8 @@ export function capVoucherShelf(shelf, rowsByKey, keepKeys = new Set(), max = VO
  snapshot.swipeDecks = packageSwipeDecks(snapshot, {links, now});
  attachDealCoupons(snapshot, {coupons: dealCoupons ? rows(feeds.coupons) : [], sources: productSources, now});
  for (const shelf of snapshot.shelves) for (const item of shelf.items) {
-  delete item.category_tags;
+  delete item.category_tags; delete item.start_date; delete item.end_date;
+  if (shelf.id === 'danang-events') Object.assign(item, eventDates(copySources.get('danang-events:' + item.id)));
   if (['deals', 'books', 'quick-picks'].includes(shelf.id)) { const tags = categoryTags(item); if (tags.length) item.category_tags = tags; }
  }
  { const combos = themeCombos(snapshot.shelves); if (combos.length) snapshot.themeCombos = combos; }
