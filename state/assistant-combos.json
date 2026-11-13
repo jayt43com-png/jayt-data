@@ -1,27 +1,16 @@
 {
  "schema": "jayt-assistant-combos-v1",
-<<<<<<< HEAD
- "generatedAt": "2026-11-11T19:09:25.833Z",
- "expiresAt": "2026-11-11T21:09:25.833Z",
+ "generatedAt": "2026-11-12T14:30:45.188Z",
+ "expiresAt": "2026-11-12T16:30:45.188Z",
  "fixtureOnly": false,
- "contextExpiresAt": "2026-11-11T21:09:25.833Z",
-=======
- "generatedAt": "2026-11-12T07:42:06.707Z",
- "expiresAt": "2026-11-12T09:42:06.707Z",
- "fixtureOnly": false,
- "contextExpiresAt": "2026-11-12T09:42:06.707Z",
->>>>>>> opc/voucher-shelf-cap
+ "contextExpiresAt": "2026-11-12T15:00:00.000Z",
  "recommendationOrder": [
   "budgets",
   "meals",
   "tonight"
  ],
  "timeZone": "Asia/Ho_Chi_Minh",
-<<<<<<< HEAD
  "currentMealSlot": "khuya",
-=======
- "currentMealSlot": "chieu",
->>>>>>> opc/voucher-shelf-cap
  "budgets": {
   "100000": {
    "status": "EMPTY",
@@ -57,20 +46,12 @@
   },
   "chieu": {
    "status": "EMPTY",
-<<<<<<< HEAD
    "reason": "OUTSIDE_CURRENT_MEAL_SLOT",
-=======
-   "reason": "NO_OPEN_SAME_DISTRICT_BACKUP",
->>>>>>> opc/voucher-shelf-cap
    "answer": null
   },
   "khuya": {
    "status": "EMPTY",
-<<<<<<< HEAD
    "reason": "NO_OPEN_SAME_DISTRICT_BACKUP",
-=======
-   "reason": "OUTSIDE_CURRENT_MEAL_SLOT",
->>>>>>> opc/voucher-shelf-cap
    "answer": null
   }
  },
