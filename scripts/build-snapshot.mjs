@@ -157,6 +157,17 @@ export function basketCouponKeys(table) {
     for (const child of Object.values(value)) walk(child); };
   walk(table); return keys;
 }
+// Shop-scoped coupons whose shop_id equals the shop of a catalog product (shop id from the record or from /product/<shop>/<item>).
+export function shopCouponKeys(coupons, products) {
+  const shops = new Set();
+  for (const row of products ?? []) {
+    const id = row?.shop_id ?? String(row?.product_url ?? row?.url ?? '').match(/\/product\/(\d+)\//)?.[1];
+    if (id != null && String(id) && String(id) !== '0') shops.add(String(id) + '|' + String(row.platform ?? row.merchant ?? ''));
+  }
+  const keys = new Set();
+  for (const c of coupons ?? []) if (c?.shop_id != null && shops.has(String(c.shop_id) + '|' + String(c.platform ?? c.merchant ?? ''))) keys.add(String(c.platform ?? c.merchant ?? c.partner) + ':' + c.id);
+  return keys;
+}
 export function capVoucherShelf(shelf, rowsByKey, keepKeys = new Set(), max = VOUCHER_SHELF_MAX) {
   if (shelf.items.length <= max) { shelf.items.forEach((item, index) => { item.rank = index + 1; }); return shelf; }
   const meta = item => rowsByKey.get(item.id) ?? {};
@@ -284,6 +295,8 @@ export function capVoucherShelf(shelf, rowsByKey, keepKeys = new Set(), max = VO
  // A shopper sees a handful of vouchers, so each voucher shelf keeps VOUCHER_SHELF_MAX items. Every gate above (truth, affiliate, expiry, trusted) already ran in add(); only the surplus of valid items is dropped.
  // Kept first: any coupon the basket optimizer names as best/backup/payment promo, then the highest face value (max_value / discount_value), lower minimum spend, later expiry, id.
  const keepKeys = basketCouponKeys(optimized.bestCouponByBasket);
+ // 14/11: a coupon of a shop whose products are in the catalog must stay on the shelf, otherwise deal<->voucher matching (best_coupon, applies_to) can never see it.
+ for (const key of shopCouponKeys(rows(feeds.coupons), rows(input.catalog ?? {records: []}))) keepKeys.add(key);
  const voucherRows = new Map(rows(feeds.coupons).map(row => [String(row.platform ?? row.merchant ?? row.partner) + ':' + row.id, row]));
  for (const voucherShelf of shelves.filter(s => s.id.startsWith('vouchers-'))) capVoucherShelf(voucherShelf, voucherRows, keepKeys); const books = input.books?.candidates ? inventoryRecords(input.books, {now, curated: input.bookCurated, blurbs: input.bookBlurbs}) : rows(input.books);
  for (const row of [...rows(feeds), ...(feeds.partnerRecords ?? []), ...books.map(row => ({...row, bucket: 'books'}))]) {

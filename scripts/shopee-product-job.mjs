@@ -59,6 +59,8 @@ export function collectShopeeProducts(feed, {csv = [], now = Date.now(), approve
   const observedPrice = positiveMoney(row.discount), listing = positiveMoney(row.price);
   // discount=0 means no sale price supplied, never a free item or a guessed price.
   if (!observedPrice) { reject('NO_SALE_PRICE'); continue; }
+  // 14/11: the feed sometimes carries a placeholder sale price (14 VND for a 100,000 VND remote). A real discount rarely exceeds 90%; below that it is feed noise, never a deal.
+  if (listing !== null && observedPrice * 10 < listing) { reject('IMPLAUSIBLE_SALE_PRICE'); continue; }
   const image = https(row.image);
   if (!image) { reject('IMAGE_REQUIRED'); continue; }
   const updated = parseSourceUpdatedAt(row.update_time);
