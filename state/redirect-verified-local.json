@@ -252073,5 +252073,49 @@
    "reason": null,
    "page_check": "URL_REACHED"
   }
+ },
+ "f5afd495593b7e6a12d5c56565b48c894e4b0ba0ee649fd3ce4fde2fb6f57ba9": {
+  "checked_at": "2026-11-12T08:49:40.364Z",
+  "result": {
+   "source_url": "https://shopee.vn/search?promotionId=1551582417686528&signature=ea577c80c1c0747e1b2ace481f37e0add4d5a98ede2bae8a2b1f3c46ce9718e4&voucherCode=DELIGTM&ref=sansandeals",
+   "start_url": "https://go.isclix.com/deep_link/7056405346456083290/4751584435713464237?url=https%3A%2F%2Fshopee.vn%2Fsearch%3FpromotionId%3D1551582417686528%26signature%3Dea577c80c1c0747e1b2ace481f37e0add4d5a98ede2bae8a2b1f3c46ce9718e4%26voucherCode%3DDELIGTM%26ref%3Dsansandeals",
+   "steps": [
+    {
+     "url": "https://go.isclix.com/deep_link/7056405346456083290/4751584435713464237?url=https%3A%2F%2Fshopee.vn%2Fsearch%3FpromotionId%3D1551582417686528%26signature%3Dea577c80c1c0747e1b2ace481f37e0add4d5a98ede2bae8a2b1f3c46ce9718e4%26voucherCode%3DDELIGTM%26ref%3Dsansandeals",
+     "status": 302,
+     "location": "https://go.isclix.com/deep_link/v2/322/7056405346456083290?url=https%3A%2F%2Fshopee.vn%2Fsearch%3FpromotionId%3D1551582417686528%26signature%3Dea577c80c1c0747e1b2ace481f37e0add4d5a98ede2bae8a2b1f3c46ce9718e4%26voucherCode%3DDELIGTM%26ref%3Dsansandeals"
+    },
+    {
+     "url": "https://go.isclix.com/deep_link/v2/322/7056405346456083290?url=https%3A%2F%2Fshopee.vn%2Fsearch%3FpromotionId%3D1551582417686528%26signature%3Dea577c80c1c0747e1b2ace481f37e0add4d5a98ede2bae8a2b1f3c46ce9718e4%26voucherCode%3DDELIGTM%26ref%3Dsansandeals",
+     "status": 302,
+     "location": "https://click.accesstrade.vn/adv.php?url=https%3A%2F%2Fs.shopee.vn%2Fan_redir%3Fsub_id%3D%7Bpsn%7D-%7Bclickid%7D-go.isclix.com--%26origin_link%3Dhttps%253A%252F%252Fshopee.vn%252Fsearch%253FvoucherCode%253DDELIGTM%2526promotionId%253D1551582417686528%2526ref%253Dsansandeals%2526signature%253Dea577c80c1c0747e1b2ace481f37e0add4d5a98ede2bae8a2b1f3c46ce9718e4%26affiliate_id%3D17104620000&utm_tool=deeplink&at_unique_id=CxRGDv%7Ew0VqDfxbWMd5Zzznxat&rk=00063d01ca86&at_source=deep_link"
+    },
+    {
+     "url": "https://click.accesstrade.vn/adv.php?url=https%3A%2F%2Fs.shopee.vn%2Fan_redir%3Fsub_id%3D%7Bpsn%7D-%7Bclickid%7D-go.isclix.com--%26origin_link%3Dhttps%253A%252F%252Fshopee.vn%252Fsearch%253FvoucherCode%253DDELIGTM%2526promotionId%253D1551582417686528%2526ref%253Dsansandeals%2526signature%253Dea577c80c1c0747e1b2ace481f37e0add4d5a98ede2bae8a2b1f3c46ce9718e4%26affiliate_id%3D17104620000&utm_tool=deeplink&at_unique_id=CxRGDv%7Ew0VqDfxbWMd5Zzznxat&rk=00063d01ca86&at_source=deep_link",
+     "status": 302,
+     "location": "https://s.shopee.vn/an_redir?sub_id=2252742-DdK2qzJ7AGQTMAkUbAYLuQVC0OMlX2GLTYYbwL1794473383-go.isclix.com--&origin_link=https%3A%2F%2Fshopee.vn%2Fsearch%3FvoucherCode%3DDELIGTM%26promotionId%3D1551582417686528%26ref%3Dsansandeals%26signature%3Dea577c80c1c0747e1b2ace481f37e0add4d5a98ede2bae8a2b1f3c46ce9718e4&affiliate_id=17104620000&atnct1=5737c6ec2e0716f3d8a7a5c4e0de0d9a&atnct2=DdK2qzJ7AGQTMAkUbAYLuQVC0OMlX2GLTYYbwL1794473383&atnct3=vvcfx00063d01ca86"
+    },
+    {
+     "url": "https://s.shopee.vn/an_redir?sub_id=2252742-DdK2qzJ7AGQTMAkUbAYLuQVC0OMlX2GLTYYbwL1794473383-go.isclix.com--&origin_link=https%3A%2F%2Fshopee.vn%2Fsearch%3FvoucherCode%3DDELIGTM%26promotionId%3D1551582417686528%26ref%3Dsansandeals%26signature%3Dea577c80c1c0747e1b2ace481f37e0add4d5a98ede2bae8a2b1f3c46ce9718e4&affiliate_id=17104620000&atnct1=5737c6ec2e0716f3d8a7a5c4e0de0d9a&atnct2=DdK2qzJ7AGQTMAkUbAYLuQVC0OMlX2GLTYYbwL1794473383&atnct3=vvcfx00063d01ca86",
+     "status": 301,
+     "location": "https://shopee.vn/search?mmp_pid=an_17104620000&promotionId=1551582417686528&ref=sansandeals&signature=ea577c80c1c0747e1b2ace481f37e0add4d5a98ede2bae8a2b1f3c46ce9718e4&uls_trackid=573ua5bd01k1&utm_campaign=-&utm_content=2252742-DdK2qzJ7AGQTMAkUbAYLuQVC0OMlX2GLTYYbwL1794473383-go.isclix.com--&utm_medium=affiliates&utm_source=an_17104620000&utm_term=fu8obrumm3yr&voucherCode=DELIGTM"
+    },
+    {
+     "url": "https://shopee.vn/search?mmp_pid=an_17104620000&promotionId=1551582417686528&ref=sansandeals&signature=ea577c80c1c0747e1b2ace481f37e0add4d5a98ede2bae8a2b1f3c46ce9718e4&uls_trackid=573ua5bd01k1&utm_campaign=-&utm_content=2252742-DdK2qzJ7AGQTMAkUbAYLuQVC0OMlX2GLTYYbwL1794473383-go.isclix.com--&utm_medium=affiliates&utm_source=an_17104620000&utm_term=fu8obrumm3yr&voucherCode=DELIGTM",
+     "status": 200,
+     "location": null
+    }
+   ],
+   "final_url": "https://shopee.vn/search?mmp_pid=an_17104620000&promotionId=1551582417686528&ref=sansandeals&signature=ea577c80c1c0747e1b2ace481f37e0add4d5a98ede2bae8a2b1f3c46ce9718e4&uls_trackid=573ua5bd01k1&utm_campaign=-&utm_content=2252742-DdK2qzJ7AGQTMAkUbAYLuQVC0OMlX2GLTYYbwL1794473383-go.isclix.com--&utm_medium=affiliates&utm_source=an_17104620000&utm_term=fu8obrumm3yr&voucherCode=DELIGTM",
+   "affiliate_parameters": {
+    "uls_trackid": "573ua5bd01k1",
+    "utm_source": "an_17104620000",
+    "utm_medium": "affiliates"
+   },
+   "http_status": 200,
+   "status": "PASS",
+   "reason": null,
+   "page_check": "URL_REACHED"
+  }
  }
 }
