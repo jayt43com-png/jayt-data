@@ -1,7 +1,7 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import {readFile} from 'node:fs/promises';
-import {SHELVES, contextShelfOrder, saleSlotValid, schemaErrors, expiringIds, validateSnapshot, currentSnapshot} from '../lib/site-snapshot.mjs';
+import {safeGo, snapshotGoPath, snapshotRegistry, safeImage, SHELVES, contextShelfOrder, saleSlotValid, schemaErrors, expiringIds, validateSnapshot, currentSnapshot} from '../lib/site-snapshot.mjs';
 
 const now = Date.parse('2026-11-12T00:00:00Z');
 const iso = n => new Date(now + n).toISOString();
@@ -14,6 +14,36 @@ const checkSchema = fn => assert.deepEqual(fn(0, {type: 'number', minimum: 0}), 
 const checkExpiry = fn => assert.deepEqual(fn(expiry(86400000), {now}), ['x']);
 const checkValidate = fn => assert.equal(fn({...snapshot(), generatedAt: iso(1)}, {}, {now}).status, 'FAIL');
 const checkCurrent = fn => assert.deepEqual(fn({...snapshot(), studio: {slots: [slot]}}, {now: now + 1000}).studio.slots, []);
+
+test('safeGo: đường hợp lệ -> nhận', () => {
+ assert.equal(safeGo('/go/snapshot-a_1-2'), true);
+ assert.equal(safeGo('/go/snapshot-a'), true);
+});
+test('safeGo: thiếu mã hoặc có truy vấn -> loại', () => {
+ for (const value of ['/go/snapshot-', '/go/snapshot-a?x=1', null]) assert.equal(safeGo(value), false);
+});
+test('snapshotGoPath: đường cũ -> chuyển sang snapshot', () => {
+ assert.equal(snapshotGoPath('/go/a_1-2'), '/go/snapshot-a_1-2');
+ assert.equal(snapshotGoPath('/go/a'), '/go/snapshot-a');
+});
+test('snapshotGoPath: đường đã chuyển hoặc không hợp lệ -> giữ nguyên', () => {
+ for (const value of ['/go/snapshot-a', '/go/', '/go/a?x=1', null]) assert.equal(snapshotGoPath(value), value);
+});
+test('snapshotRegistry: nhiều đường và trường phụ -> chuyển và giữ dữ liệu', () => {
+ const links = [{id: 'a', goPath: '/go/a'}, {id: 'b', goPath: '/go/snapshot-b'}];
+ assert.deepEqual(snapshotRegistry(links), [{id: 'a', goPath: '/go/snapshot-a'}, {id: 'b', goPath: '/go/snapshot-b'}]);
+ assert.equal(links[0].goPath, '/go/a');
+});
+test('snapshotRegistry: rỗng và thiếu đường -> giữ dữ liệu', () => {
+ assert.deepEqual(snapshotRegistry([]), []);
+ assert.deepEqual(snapshotRegistry([{id: 'a'}]), [{id: 'a', goPath: undefined}]);
+});
+test('safeImage: đường nội bộ và HTTPS -> nhận', () => {
+ for (const value of ['/a.webp', 'https://example.com/a.webp']) assert.equal(safeImage(value), true);
+});
+test('safeImage: đường giả, cổng riêng hoặc đầu vào rỗng -> loại', () => {
+ for (const value of ['//example.com/a', 'https://example.com:444/a', '', null]) assert.equal(safeImage(value), false);
+});
 
 test('thứ tự: nhóm hợp lệ và rỗng -> giữ thứ tự', () => {
  checkOrder(contextShelfOrder);
@@ -82,6 +112,10 @@ async function mutant(before, after) {
  return import('data:text/javascript;base64,' + Buffer.from(changed).toString('base64'));
 }
 for (const [name, before, after, check] of [
+ ['safeGo', "snapshot-[A-Za-z0-9_-]+$", "snapshoT-[A-Za-z0-9_-]+$", fn => assert.equal(fn('/go/snapshot-a'), true)],
+ ['snapshotGoPath', "'/go/snapshot-' + value.slice", "'/go/changed-' + value.slice", fn => assert.equal(fn('/go/a'), '/go/snapshot-a')],
+ ['snapshotRegistry', 'goPath: snapshotGoPath(link.goPath)', 'goPath: link.goPath', fn => assert.deepEqual(fn([{goPath: '/go/a'}]), [{goPath: '/go/snapshot-a'}])],
+ ['safeImage', '!u.username && !u.password && !u.port', '!u.username && !u.password', fn => assert.equal(fn('https://example.com:444/a'), false)],
  ['contextShelfOrder', "meals: ['danang-places', 'danang-coffee']", "meals: ['danang-coffee', 'danang-places']", checkOrder],
  ['saleSlotValid', 'end > now && checked <= now', 'end >= now && checked <= now', checkSlot],
  ['schemaErrors', 'value < schema.minimum', 'value <= schema.minimum', checkSchema],
