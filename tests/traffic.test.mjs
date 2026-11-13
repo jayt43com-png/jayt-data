@@ -39,24 +39,27 @@ const rows = sqlite => sqlite.prepare('SELECT * FROM traffic_daily').all();
 test('200 synthetic requests: exact VN days, platforms, items, sources, devices and funnel', async () => {
  const {sqlite, env} = setup();
  try {
-  for (let i = 0; i < 200; i++) {
+  const requests = Array.from({length: 200}, (_, i) => i);
+  for (const i of requests) {
    await recordTraffic(request({Referer: i % 2 ? 'https://google.com/search?q=private' : 'https://facebook.com/private'}), env,
     {kind: i < 120 ? 'view' : 'click', platform: ['Shopee', 'TikTok Shop', 'Lazada', 'Tiki'][i % 4], id: 'TESTONLY-' + i % 4,
      now: i % 2 ? now : now - 86400000});
   }
   const snapshot = trafficSnapshot(rows(sqlite), {now, startedAt, fixtureOnly: true});
   assert.deepEqual(Object.keys(snapshot.days).sort(), ['2026-11-09', '2026-11-10']);
-  for (const day of Object.values(snapshot.days)) {
-   assert.equal(day.views, 60); assert.equal(day.clicks, 40); assert.equal(day.clicksPerView, 2 / 3);
-   assert.equal(day.byDevice.mobile.clicks, 40);
+  const count = predicate => requests.filter(predicate).length;
+  for (const [date, day] of Object.entries(snapshot.days)) {
+   const onDay = i => trafficDay(i % 2 ? now : now - 86400000) === date;
+   const views = count(i => onDay(i) && i < 120), clicks = count(i => onDay(i) && i >= 120);
+   assert.equal(day.views, views); assert.equal(day.clicks, clicks); assert.equal(day.clicksPerView, clicks / views);
+   assert.equal(day.byDevice.mobile.clicks, clicks);
   }
-  assert.equal(snapshot.days['2026-11-10'].byPlatform.tiktokshop.clicks, 20);
-  assert.equal(snapshot.days['2026-11-10'].byPlatform.tiki.clicks, 20);
-  assert.equal(snapshot.days['2026-11-09'].byPlatform.shopee.clicks, 20);
-  assert.equal(snapshot.days['2026-11-09'].byPlatform.lazada.clicks, 20);
-  assert.equal(snapshot.days['2026-11-10'].byItem[await trafficItem('TESTONLY-3', 'Tiki')].clicks, 20);
-  assert.equal(snapshot.days['2026-11-10'].bySource.search.clicks, 40);
-  assert.equal(snapshot.days['2026-11-09'].bySource.social.clicks, 40);
+  for (const [date, platform, remainder] of [['2026-11-10', 'tiktokshop', 1], ['2026-11-10', 'tiki', 3],
+   ['2026-11-09', 'shopee', 0], ['2026-11-09', 'lazada', 2]])
+   assert.equal(snapshot.days[date].byPlatform[platform].clicks, count(i => i >= 120 && i % 4 === remainder));
+  assert.equal(snapshot.days['2026-11-10'].byItem[await trafficItem('TESTONLY-3', 'Tiki')].clicks, count(i => i >= 120 && i % 4 === 3));
+  assert.equal(snapshot.days['2026-11-10'].bySource.search.clicks, count(i => i >= 120 && i % 2 === 1));
+  assert.equal(snapshot.days['2026-11-09'].bySource.social.clicks, count(i => i >= 120 && i % 2 === 0));
   assert.equal(currentTraffic(snapshot, now), null, 'fixtures cannot become real OPC counts');
  } finally { sqlite.close(); }
 });
