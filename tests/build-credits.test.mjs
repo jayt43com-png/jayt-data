@@ -3,6 +3,8 @@ import {test} from 'node:test';
 import {readFile, writeFile, mkdtemp, rm} from 'node:fs/promises';
 import {tmpdir} from 'node:os';
 import {join} from 'node:path';
+import {fileURLToPath} from 'node:url';
+import {spawnSync} from 'node:child_process';
 import {buildCredits, runBuildCredits} from '../scripts/build-credits.mjs';
 import {runBuildSnapshot} from '../scripts/build-snapshot.mjs';
 import {snapshotSample, now as snapshotNow} from '../fixtures/site-snapshot.sample.mjs';
@@ -73,5 +75,102 @@ test('snapshot: kỳ build -> state credits và đầu ra cũ cùng dữ liệu'
   const state = JSON.parse(await readFile(join(root, 'state/credits.json'), 'utf8'));
   assert.deepEqual(state, build([good]));
   assert.deepEqual(JSON.parse(await readFile(join(root, 'image-credits.json'), 'utf8')), state);
+ } finally { await rm(root, {recursive: true, force: true}); }
+});
+
+test('credits: CC BY và BY-SA mọi phiên bản hỗ trợ -> tên và URL giấy phép chuẩn', () => {
+ for (const type of ['BY', 'BY-SA']) for (const version of ['2.0', '2.5', '3.0', '4.0']) {
+  const license = `CC ${type} ${version}`;
+  const licenseUrl = `https://creativecommons.org/licenses/${type.toLowerCase()}/${version}/`;
+  for (const value of [license, licenseUrl]) {
+   assert.deepEqual(build([{...good, license: value}]).images, [{...expected, license, licenseUrl}]);
+  }
+ }
+});
+
+test('credits: giấy phép hạn chế, giả mạo hoặc thiếu creator -> không xuất ghi công', () => {
+ const invalid = ['CC BY-NC 4.0', 'CC BY-ND 4.0', 'CC BY 5.0',
+  'https://creativecommons.org.evil.test/licenses/by/4.0/',
+  'https://creativecommons.org/licenses/by/4.0/?fake=1'].map(license => ({...good, license}));
+ invalid.push(...[null, '', ' \t ', [], {}].map(creator => ({...good, creator})));
+ assert.deepEqual(build([...invalid, good]).images, [expected]);
+});
+
+test('credits: cùng creator -> sắp tiếp theo URL ảnh, nguồn rồi giấy phép', () => {
+ const entries = [
+  {...good, url: good.url.replace('Photo.jpg', 'Z.jpg')},
+  {...good, sourceUrl: good.sourceUrl.replace('Photo.jpg', 'Z.jpg')},
+  good,
+  {...good, license: 'CC BY 4.0'}
+ ];
+ const sorted = [
+  expected,
+  {...expected, license: 'CC BY 4.0', licenseUrl: 'https://creativecommons.org/licenses/by/4.0/'},
+  {...expected, sourceUrl: entries[1].sourceUrl},
+  {...expected, url: entries[0].url}
+ ];
+ assert.deepEqual(build(entries).images, sorted);
+ assert.deepEqual(build(entries.reverse()).images, sorted);
+});
+
+test('credits: khoảng trắng và giấy phép tương đương -> khử trùng, giữ tên nhiều tác giả', () => {
+ const multiple = {...good, creator: 'An, Bình'};
+ assert.deepEqual(build([good, {...good, creator: ` ${good.creator} `,
+  license: expected.licenseUrl}, multiple, {...multiple}]).images,
+ [{...expected, creator: 'An, Bình'}, expected]);
+});
+
+test('credits: đầu vào đóng băng -> không sửa sổ và mặc định không đánh dấu fixture', () => {
+ const images = Object.freeze([Object.freeze({...good, quality: Object.freeze({...good.quality})})]);
+ const input = Object.freeze({...registry, images});
+ assert.deepEqual(buildCredits(input, {now}), {fixtureOnly: false, images: [expected]});
+ assert.equal(input.images, images);
+ assert.equal(input.images[0].creator, good.creator);
+});
+
+test('writer: đường dẫn riêng chưa tồn tại -> tạo đúng đầu ra và dọn tệp tạm', async () => {
+ const root = await mkdtemp(join(tmpdir(), 'jayt-credits-output-'));
+ try {
+  const outputFile = join(root, 'nested', 'credits.json');
+  assert.deepEqual(await runBuildCredits({root, registry, now, outputFile}),
+   {fixtureOnly: false, images: [expected]});
+  const text = await readFile(outputFile, 'utf8');
+  assert.deepEqual(JSON.parse(text), {fixtureOnly: false, images: [expected]});
+  assert.equal(text.endsWith('\n'), true);
+  assert.equal(text.includes('\r'), false);
+  await assert.rejects(readFile(outputFile + '.tmp'), {code: 'ENOENT'});
+  await assert.rejects(readFile(join(root, 'state/credits.json')), {code: 'ENOENT'});
+ } finally { await rm(root, {recursive: true, force: true}); }
+});
+
+test('cli: sổ hợp lệ -> sinh state; JSON hỏng, sai schema, thiếu sổ -> thoát lỗi và giữ bản cũ', async () => {
+ const root = await mkdtemp(join(tmpdir(), 'jayt-credits-cli-'));
+ try {
+  const file = join(root, 'IMAGE_REGISTRY.json');
+  const outputFile = join(root, 'state/credits.json');
+  const fresh = {...registry, images: [{...good, observedAt: new Date().toISOString()}]};
+  await writeFile(file, JSON.stringify(fresh));
+  const run = () => spawnSync(process.execPath,
+   [fileURLToPath(new URL('../scripts/build-credits.mjs', import.meta.url))],
+   {cwd: root, encoding: 'utf8', timeout: 10000});
+  const success = run();
+  assert.equal(success.error, undefined);
+  assert.equal(success.status, 0, success.stderr);
+  const before = await readFile(outputFile, 'utf8');
+  assert.deepEqual(JSON.parse(before), {fixtureOnly: false, images: [expected]});
+  for (const invalid of ['{', JSON.stringify({...registry, schema: 'invalid'})]) {
+   await writeFile(file, invalid);
+   const failure = run();
+   assert.equal(failure.error, undefined);
+   assert.equal(failure.status, 1);
+   assert.ok(failure.stderr.trim());
+   assert.equal(await readFile(outputFile, 'utf8'), before);
+  }
+  await rm(file);
+  const missing = run();
+  assert.equal(missing.status, 1);
+  assert.match(missing.stderr, /ENOENT/);
+  assert.equal(await readFile(outputFile, 'utf8'), before);
+  await assert.rejects(readFile(outputFile + '.tmp'), {code: 'ENOENT'});
  } finally { await rm(root, {recursive: true, force: true}); }
 });
