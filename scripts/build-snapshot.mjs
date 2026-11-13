@@ -515,6 +515,7 @@ export async function snapshotInputs({root = '.', feeds, now = Date.now(), toler
  paths.danang = 'state/out/danang-live-feed.json';
  paths.danangCoffeeCandidates = 'docs-argon/danang_40_quan_ca_phe.json';
  paths.danangEventCandidates = 'docs-argon/danang_su_kien_tuan.json';
+ paths.venueEvents = 'state/out/venue-events.json';
  paths.assistantLocations = 'state/inbox/assistant-locations.json';
  paths.danangWeather = 'state/cloud/danang-weather.json';
  paths.imageHarvest = 'state/inbox/image-auto-harvester.json';
@@ -526,6 +527,9 @@ export async function snapshotInputs({root = '.', feeds, now = Date.now(), toler
   catch (error) { if (!tolerateSourceErrors && key !== 'danangWeather') throw error; return [key, undefined]; }
  }));
  const input = Object.fromEntries(pairs);
+ // 14/11: dated events extracted from the tourism portal posts (scripts/venue-events-job.mjs) join the evidence-checked event rows.
+ if (Array.isArray(input.venueEvents?.events) && input.venueEvents.events.length) input.entertainment = {...input.entertainment, events: [...(input.entertainment?.events ?? []), ...input.venueEvents.events]};
+ delete input.venueEvents;
  let partners;
  try { partners = await optional(resolve(root, 'state/cloud/partners/accepted.json')); }
  catch (error) { if (!tolerateSourceErrors) throw error; }
