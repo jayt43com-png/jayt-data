@@ -1,13 +1,38 @@
 ﻿import assert from 'node:assert/strict';
 import {test} from 'node:test';
 import {readFile} from 'node:fs/promises';
-import {filterPartnerOffers} from '../lib/partner-offer-filter.mjs';
+import {filterPartnerOffers, partnerOfferIdentity} from '../lib/partner-offer-filter.mjs';
 import {partnerMarketplaceSample, now} from '../fixtures/partner-marketplace.sample.mjs';
 
 const fixture = await partnerMarketplaceSample();
 const row = fixture.records[0];
 const run = (records, filter = filterPartnerOffers) => filter(records, {links: fixture.links, now, fixtureOnly: true});
 const time = offset => new Date(now + offset).toISOString();
+
+function assertVoucherIdentity(select) {
+ assert.deepEqual(select({title: 'E-voucher GoGi'}), {partner: 'gogi', shelf: 'danang-places'});
+ assert.equal(select({title: 'GoGi'}), null);
+}
+
+test('danh tính: voucher và thiếu voucher -> nhận đúng đối tác hoặc loại', () => {
+ assertVoucherIdentity(partnerOfferIdentity);
+ assert.equal(partnerOfferIdentity({title: 'E-voucher', terms: 'GoGi'}), null);
+});
+
+test('danh tính: tên sách, vé và khách sạn -> chỉ nhận đúng loại', () => {
+ for (const [title, partner] of [['Combo sách Kim Đồng', 'kimdong'], ['Vé xe Vexere', 'vexere'],
+  ['Khách sạn Agoda', 'agoda']]) assert.equal(partnerOfferIdentity({title}).partner, partner);
+ for (const title of ['Sách Kim Đồng', 'Vexere', 'Agoda', '']) assert.equal(partnerOfferIdentity({title}), null);
+});
+
+test('đột biến: bỏ điều kiện voucher -> test danh tính bắt lỗi', async () => {
+ let source = await readFile(new URL('../lib/partner-offer-filter.mjs', import.meta.url), 'utf8');
+ assert.ok(source.includes("shelf.startsWith('danang-') && !voucher"));
+ source = source.replace("shelf.startsWith('danang-') && !voucher", 'false');
+ source = source.replaceAll(/from '(\.\/[^']+)'/g, (_, path) => `from '${new URL(path, new URL('../lib/partner-offer-filter.mjs', import.meta.url)).href}'`);
+ const mutant = await import(`data:text/javascript;base64,${Buffer.from(source).toString('base64')}`);
+ assert.throws(() => assertVoucherIdentity(mutant.partnerOfferIdentity), {code: 'ERR_ASSERTION'});
+});
 
 test('thời gian: hợp lệ và hạn sớm nhất -> giữ đúng hạn và link affiliate', () => {
  const result = run([{...row, provider_end_time: time(60000)}]);
@@ -62,6 +87,28 @@ test('tải: nhiều bản ghi sai trước bản hợp lệ -> vẫn xử lý b
  assert.ok(result.held.every(item => item.reason === 'OFFER_WINDOW_OR_STATUS_INVALID'));
  assert.deepEqual(result.records.map(item => item.id), [row.id]);
  assert.deepEqual(run([]).records, []);
+});
+
+test('availability: accepted and rejected offers -> report only the accepted partner available', () => {
+ const accepted = run([row]);
+ const partner = partnerOfferIdentity(row).partner;
+ assert.deepEqual(accepted.availability.find(item => item.partner === partner),
+  {partner, status: 'AVAILABLE', reason: null});
+ assert.ok(accepted.availability.filter(item => item.partner !== partner)
+  .every(item => item.status === 'MISSING' && item.reason === 'NO_VERIFIED_OFFER_IN_FEED'));
+ const rejected = run([{...row, stock: 0}]);
+ assert.deepEqual(rejected.availability.find(item => item.partner === partner),
+  {partner, status: 'MISSING', reason: 'NO_VERIFIED_OFFER_IN_FEED'});
+ assert.ok(run([]).availability.every(item => item.status === 'MISSING'));
+});
+
+test('tracking: missing or mismatched issued affiliate link -> hold the offer', () => {
+ assert.equal(run([row]).records[0].affiliateUrl, run([row]).records[0].publicLinks.buy);
+ for (const aff_link of [undefined, fixture.links[1].aff_link]) {
+  const result = run([{...row, aff_link, affiliate_url: undefined}]);
+  assert.deepEqual(result.records, []);
+  assert.ok(['AFFILIATE_INVALID', 'FINAL_TRACKING_NOT_WITNESSED'].includes(result.held[0].reason));
+ }
 });
 
 test('đột biến: cho phép hết hạn đúng thời điểm -> test biên bắt lỗi', async () => {
