@@ -56,7 +56,10 @@ export function collectShopeeProducts(feed, {csv = [], now = Date.now(), approve
   if (!name) { reject('TITLE_REQUIRED'); continue; }
   if (!approvedCategories.includes(category)) { reject('NOT_A_JAYT_VERTICAL'); continue; }
   if (/(?:thực phẩm chức năng|thuốc|cá cược|crypto|tiền mã hóa|cho vay)/iu.test(name)) { reject('EXCLUDED_PRODUCT'); continue; }
-  const observedPrice = positiveMoney(row.discount), listing = positiveMoney(row.price);
+  let observedPrice = positiveMoney(row.discount), listing = positiveMoney(row.price), priceProvider = 'ACCESSTRADE_DATAFEED', priceObserved = observed_at;
+ // Shopee's own export (CSV) wins over the feed price when it carries a sale price (the AT feed's sale price is unreliable, 14/11).
+ const csvPrice = csvFor(identity, csvRows);
+ if (csvPrice?.sale_price && freshTime(csvPrice.observed_at, now)) { observedPrice = csvPrice.sale_price; listing = csvPrice.listing_price ?? listing; priceProvider = 'SHOPEE_AFFILIATE_CSV'; priceObserved = csvPrice.observed_at; }
   // discount=0 means no sale price supplied, never a free item or a guessed price.
   if (!observedPrice) { reject('NO_SALE_PRICE'); continue; }
   // 14/11: the feed sometimes carries a placeholder sale price (14 VND for a 100,000 VND remote). A real discount rarely exceeds 90%; below that it is feed noise, never a deal.
@@ -93,9 +96,9 @@ export function collectShopeeProducts(feed, {csv = [], now = Date.now(), approve
    product_id: identity.item_id, shop_id: identity.shop_id, name, category, image: image.href,
    observedPrice, salePrice: observedPrice, listingPrice: hasDiscount ? listing : null,
    priceScope: hasDiscount ? 'PARTNER_FEED_SALE_PRICE' : 'OBSERVED_NO_DISCOUNT',
-   priceSource: {provider: 'ACCESSTRADE_DATAFEED', source_url: ENDPOINT, observed_at, source_updated_at},
-   ...feedPriceEvidence({listing: row.price, sale: row.discount, observedAt: observed_at, sourceUpdatedAt: source_updated_at,
-    sourceUrl: ENDPOINT, sourceKind: 'ACCESSTRADE_DATAFEED'}),
+   priceSource: {provider: priceProvider, source_url: priceProvider === 'ACCESSTRADE_DATAFEED' ? ENDPOINT : row.url, observed_at: priceObserved, source_updated_at},
+   ...feedPriceEvidence({listing, sale: observedPrice, observedAt: priceObserved, sourceUpdatedAt: source_updated_at,
+    sourceUrl: priceProvider === 'ACCESSTRADE_DATAFEED' ? ENDPOINT : row.url, sourceKind: priceProvider}),
    fixtureOnly: feed.fixtureOnly === true || /synthetic|not a live/i.test(feed.fixtureNote ?? ''),
    observedAt: observed_at, source_updated_at, aff_link: csvLink || aff_link,
    publicLinks: {source: csvLink || aff_link}, product_url: row.url,
@@ -118,7 +121,10 @@ export function collectShopeeProducts(feed, {csv = [], now = Date.now(), approve
   if (guard.status !== 'AVAILABLE') { reject(guard.reasons.join(',')); continue; }
   seen.add(identity.key); records.push(record);
  }
- return {status: records.length ? 'READY_OFFLINE' : 'HELD', records, held};
+ // Per-run count of rows dropped by reason, so each intake reports how many items the gates removed (14/11).
+ const heldCounts = {};
+ for (const entry of held) heldCounts[entry.reason] = (heldCounts[entry.reason] ?? 0) + 1;
+ return {status: records.length ? 'READY_OFFLINE' : 'HELD', records, held, heldCounts};
 }
 
 // Example: node scripts/shopee-product-job.mjs --feed capture.json --csv export.csv
