@@ -45,3 +45,25 @@ test('lich su loi: nhieu ban ghi sai khong che duoc bang chung hop le', () => {
  assert.equal(result.medianSalePrice30d, 1200000);
  assert.equal(result.minSalePrice30d, 900000);
 });
+
+test('nhom du phong: ten khong nhan dien dung nhom san pham va gia san', () => {
+ const row = {...record, name: 'San pham', title: '', productGroup: 'air-fryer', category_name: ''};
+ assert.equal(audit({...row, observedPrice: 298999}, []).code, 'SUSPECTED_BAIT_VARIANT');
+ assert.equal(audit({...row, observedPrice: 299000}, []).eligible, true);
+ assert.equal(audit({...row, productGroup: '', category_name: ''}, []).group, null);
+});
+
+test('gio kiem: thieu, tuong lai hoac khong hop le khong tao bang chung lich su', () => {
+ assert.equal(audit().observationDays, 3);
+ for (const row of [
+  {...record, observed_at: undefined, observedAt: undefined},
+  {...record, observed_at: new Date(now + 1).toISOString()},
+  {...record, observed_at: 'invalid'}
+ ]) {
+  const result = audit(row);
+  assert.equal(result.code, 'INSUFFICIENT_PRICE_HISTORY');
+  assert.equal(result.observationDays, 0);
+  assert.equal(result.medianSalePrice30d, null);
+ }
+ assert.equal(audit(record, history, NaN).observationDays, 0);
+});
