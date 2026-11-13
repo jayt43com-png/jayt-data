@@ -20,11 +20,12 @@ function night(count, price, extra) {
 }
 
 test('20 observations and a 5% gap -> best_hours exists with the real hour', () => {
- const out = bestHours([...history(40), ...night(20, 95000)], {now});
+ const observations = night(20, 95000);
+ const out = bestHours([...history(40), ...observations], {now});
  assert.deepEqual(Object.keys(out.best_hours), ['phụ kiện']);
  const row = out.best_hours['phụ kiện'].shopee;
  assert.deepEqual(row.hours, [0]);
- assert.equal(row.n, 20);
+ assert.equal(row.n, observations.length);
  assert.equal(row.median_gap_pct, 5);
  assert.equal(out.subsections, 1);
 });
