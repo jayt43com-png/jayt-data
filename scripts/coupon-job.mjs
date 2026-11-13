@@ -72,7 +72,30 @@ export async function openPageCache(file, {now = Date.now} = {}) {
    await rename(file + '.tmp', file);
   }};
 }
-export async function fetchCouponPages(token, {merchantId, fetchImpl, now, waitImpl = wait, progress = {}, maxPages = MAX_PAGES, pageCache = null}) {
+// Root cause 12/11 (Shopee 137 pages, unique 6260-6369 of 6831-6854): the provider pages by OFFSET over a feed that changes while we read it (replicas answer with counts 6874 vs 6882,
+// 146 ms cached vs 3 s fresh), so concurrent waves overlap/skip rows: the pass ends on a legitimate short last page but ~7% of ids never arrived. Remedy: after a deficient pass, repair passes
+// one page at a time (WAVE 1, no cache, growing pause) merge only the NEW ids by union; publication still needs the unchanged completeness gate (98% of the provider count).
+export const REPAIR_PASSES = 3;
+export async function fetchCouponPagesComplete(token, opts) {
+ const progress = opts.progress ?? {}, waitImpl = opts.waitImpl ?? wait;
+ const first = await fetchCouponPages(token, {...opts, progress});
+ const pages = [], ids = new Set();
+ for (const p of first.pages) { const rows = p.rows.filter(r => { const id = String(r?.id ?? ''); if (!id || ids.has(id)) return false; ids.add(id); return true; }); pages.push({...p, rows}); }
+ let stop = first.stop, repairs = 0;
+ const deficient = () => progress.provider_count !== null && ids.size < progress.provider_count;
+ while (opts.repair !== false && deficient() && ['SHORT_PAGE', 'PROVIDER_COUNT_REACHED', 'REPEATED_PAGE', 'MAX_PAGES_REACHED'].includes(stop) && repairs < REPAIR_PASSES) {
+  repairs++; await waitImpl(Math.round(5000 * repairs * repairs * Number(process.env.JAYT_REPAIR_WAIT_SCALE ?? 1)));
+  const sub = {}, got = await fetchCouponPages(token, {...opts, progress: sub, pageCache: null, wave: 1});
+  let added = 0;
+  for (const p of got.pages) { const rows = p.rows.filter(r => { const id = String(r?.id ?? ''); return id && !ids.has(id); }); if (!rows.length) continue; for (const r of rows) ids.add(String(r.id)); added += rows.length; pages.push({...p, rows}); }
+  if (sub.provider_count !== null) progress.provider_count = Math.max(progress.provider_count ?? 0, sub.provider_count);
+  if (!['SHORT_PAGE', 'PROVIDER_COUNT_REACHED'].includes(got.stop)) break;
+  if (!added && repairs >= 2) break;
+ }
+ Object.assign(progress, {pages_fetched: pages.length, unique_rows: ids.size, repair_passes: repairs, stop});
+ return {pages, ...progress, stop};
+}
+export async function fetchCouponPages(token, {merchantId, fetchImpl, now, waitImpl = wait, progress = {}, maxPages = MAX_PAGES, pageCache = null, wave = 3}) {
  need(Number.isSafeInteger(maxPages) && maxPages > 0 && maxPages <= MAX_PAGES, 'ARGUMENTS_INVALID');
  const pages = [], seen = new Set(), ids = new Set();
  Object.assign(progress, {stop: 'FETCH_FAILED', page: 0, pages_fetched: 0, unique_rows: 0, provider_count: null});
@@ -87,7 +110,7 @@ export async function fetchCouponPages(token, {merchantId, fetchImpl, now, waitI
    catch (error) { if (!transient(error) || attempt >= 4) throw error; await waitImpl(1000 * attempt); }
   }
  };
- const WAVE = 3, ahead = new Map();
+ const WAVE = Math.max(1, Math.min(3, wave)), ahead = new Map();
  // Never beyond the pages the provider's own count announces (before the count is known only the current page is requested): no speculative extra requests.
  const prefetch = from => {
   const last = progress.provider_count === null ? from : Math.max(from, Math.ceil(progress.provider_count / LIMIT));
@@ -281,7 +304,7 @@ export async function runCouponJob(options, {fetchImpl = (...args) => globalThis
    const token = await readToken(options.envFile);
    const pageCache = options.pageCacheFile ? await openPageCache(options.pageCacheFile, {now}) : null;
    let fetched;
-   try { fetched = await fetchCouponPages(token, {merchantId, fetchImpl, now, waitImpl, progress, pageCache}); }
+   try { fetched = await fetchCouponPagesComplete(token, {merchantId, fetchImpl, now, waitImpl, progress, pageCache}); }
    finally { await pageCache?.flush().catch(() => {}); }
    // A complete pass starts the next run from fresh pages; only an interrupted pass leaves pages for resuming.
    if (pageCache && ['SHORT_PAGE', 'PROVIDER_COUNT_REACHED'].includes(fetched.stop)) { pageCache.clear(); await pageCache.flush().catch(() => {}); }

@@ -22,6 +22,7 @@ import {SNAPSHOT_READ} from '../lib/snapshot-store.mjs';
 import {collectMultiCoupons, COUPON_JOBS} from './coupon-multi-job.mjs';
 import {entertainmentAction} from '../lib/entertainment-links.mjs';
 import {geminiRewrite, prepareCopyVariants} from './copy-engine.mjs';
+import {refreshCopyMetrics} from './copy-metrics.mjs';
 import {fetchSaleSources} from './sale-source-job.mjs';
 import {readCouponVotes} from '../lib/coupon-votes.mjs';
 import {readCommunity} from '../lib/community.mjs';
@@ -344,6 +345,9 @@ export function mergeSnapshotFeeds(base, previous, staged, jobs, {now = Date.now
  return input;
 }
 
+// The D1 row keeps the registry once (resolver.links); re-attach it to the retained input, which omits it to stay under the row size limit.
+const retainedInput = payload => payload?.input?.linksFromResolver ? {...payload.input, links: payload.resolver?.links ?? [], linksFromResolver: undefined} : payload?.input;
+
 export async function runLive({env = process.env, fetchImpl = globalThis.fetch, root = ROOT, rewrite = geminiRewrite(fetchImpl), peakLight = false, local = false} = {}) {
  for (const key of ['ACCESSTRADE_API_TOKEN', 'CLOUDFLARE_API_TOKEN', 'CLOUDFLARE_ACCOUNT_ID']) need(env[key]?.trim(), 'CLOUD_SECRET_MISSING');
  need(!/[\r\n]/.test(env.ACCESSTRADE_API_TOKEN), 'CLOUD_SECRET_INVALID');
@@ -388,7 +392,7 @@ export async function runLive({env = process.env, fetchImpl = globalThis.fetch, 
     signal: options.signal ? AbortSignal.any([options.signal, signal]) : signal});
    const tables = await query("SELECT name FROM sqlite_master WHERE type = 'table' AND name = 'site_snapshot_current'");
    const currentRow = tables.results.length ? (await query(SNAPSHOT_READ)).results[0] : null;
-   if (currentRow) cachedInput = JSON.parse(currentRow.payload).input ?? cachedInput;
+   if (currentRow) cachedInput = retainedInput(JSON.parse(currentRow.payload)) ?? cachedInput;
    const records = selectorInput(cachedInput?.catalog).records;
    const rejected = new Set((cachedInput?.peakPriceRejections ?? []).map(skuKey));
    const goldenRecords = golden?.input?.catalog ? selectorInput(golden.input.catalog).records : [];
@@ -576,6 +580,7 @@ export async function runLive({env = process.env, fetchImpl = globalThis.fetch, 
   const tables = await query("SELECT name FROM sqlite_master WHERE type = 'table' AND name = 'site_snapshot_current'");
   const row = tables.results.length ? (await query(SNAPSHOT_READ)).results[0] : null;
   const previous = row ? JSON.parse(row.payload) : null;
+  if (previous?.input) previous.input = retainedInput(previous);
   // A retained accepted input can refresh the journey even while feeds are held.
   const sourceInput = await snapshotInputs({tolerateSourceErrors: true});
   const liveCards = [['danangCoffeeCandidates', 'cafe'], ['danangEventCandidates', 'event']].some(([key, kind]) =>
@@ -601,7 +606,7 @@ export async function runLive({env = process.env, fetchImpl = globalThis.fetch, 
   }
   // Provider-issued templates/receipts can be provisioned in Actions without a local machine.
   // No default template: an example short link does not authorize arbitrary destinations.
-  const merged = mergeSnapshotFeeds(sourceInput, previousInput, staged, cloudResult.jobs, {resolverSources: env.JAYT_RESOLVER_SOURCES});
+  let merged = mergeSnapshotFeeds(sourceInput, previousInput, staged, cloudResult.jobs, {resolverSources: env.JAYT_RESOLVER_SOURCES});
   if (staged['peak-coupons']) {
    const fresh = staged['peak-coupons'];
    const old = merged.feeds.coupons.records;
@@ -639,6 +644,7 @@ export async function runLive({env = process.env, fetchImpl = globalThis.fetch, 
   merged.traffic = await optional('state/out/traffic-snapshot.json');
   const catalog = selectorInput(merged.catalog);
   const now = Date.now();
+  if (env.COPY_METRICS_ENABLED === '1') merged = refreshCopyMetrics(merged, {now});
   // Null keeps publication independent of an unapproved community source.
   delete merged.communityCounts;
   if (Number.isSafeInteger(communityThreshold.copies_24h) && communityThreshold.copies_24h > 0)
@@ -648,6 +654,8 @@ export async function runLive({env = process.env, fetchImpl = globalThis.fetch, 
    priceObservationsFor(record, {now, priceObservations: history}).filter(point => sourceTime(point.observed_at) >= now - 30 * 86400000))};
   // The accepted D1 input is the weekly latch, also retained through cache loss.
   merged.platformLeadWeek = captureLeadWeek(catalog.records, previousInput?.platformLeadWeek, {now});
+  // Weekly best-hours report (scripts/best-hours-job.mjs); absent report keeps the last accepted one.
+  merged.bestHours = await optional('state/out/best-hours.json') ?? previousInput?.bestHours;
   const copyDeadline = Date.now() + 15000;
   const input = lightMode ? merged : await prepareCopyVariants(merged, buildSnapshot(merged, {now}).copy, {
    rewrite: args => { need(Date.now() < copyDeadline, 'CLOUD_COPY_BUDGET_HELD'); return rewrite(args); }, apiKey: env.GEMINI_API_KEY ?? ''});

@@ -129,3 +129,14 @@ test('history: concurrent collectors -> no lost daily points or leftover locks',
  assert.equal((await stored(directory)).length, 14);
  assert.deepEqual(await readdir(directory), ['shopee.jsonl']);
 }));
+
+test('history: orphaned lock directory from a killed writer -> cleared, append succeeds', () => temporary(async directory => {
+ const {mkdir, utimes} = await import('node:fs/promises');
+ await append(directory, [record(0)]);
+ const lock = join(directory, 'shopee.jsonl.lock');
+ await mkdir(lock);
+ const old = new Date(Date.now() - 600000); await utimes(lock, old, old);
+ await append(directory, [record(1, {price_vnd: 99000})]);
+ assert.equal((await stored(directory)).length, 2);
+ assert.ok(!(await readdir(directory)).includes('shopee.jsonl.lock'));
+}));

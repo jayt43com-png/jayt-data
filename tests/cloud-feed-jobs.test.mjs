@@ -15,6 +15,7 @@ import {runDealJob} from '../scripts/deal-feed-job.mjs';
 import {runFeedJob, d1Client} from '../scripts/price-feed-job.mjs';
 import {couponRows, dealRows, publisherId, observedAt} from './fixtures/local-delta-sync.mjs';
 import {D1Sim} from '../test/d1-sim.mjs';
+process.env.JAYT_REPAIR_WAIT_SCALE = '0'; // offline tests: no real pauses between page-repair passes
 
 globalThis.fetch = () => { throw Error('REAL_NETWORK_FORBIDDEN'); };
 const now = Date.parse(observedAt) + 3600000;
@@ -621,7 +622,9 @@ test('live feed uses optional Gemini and retains reproducible copy choices witho
    assert.equal(calls > 0, Boolean(apiKey));
    if (apiKey) assert.ok(entries.every(entry => entry.variant === 0));
    const cached = JSON.parse(await readFile(join(root, 'snapshot-input.json'), 'utf8'));
-   assert.deepEqual(cached, stored.input);
+   // The D1 row keeps the registry once (resolver.links) and rebuilds observations from history, so the retained input omits both to stay under the D1 value limit.
+   assert.deepEqual(JSON.parse(JSON.stringify({...cached, links: undefined, linksFromResolver: true, catalog: {...cached.catalog, priceObservations: []}})), stored.input);
+   assert.ok(stored.resolver.links.every(link => cached.links.some(row => row.goPath === link.goPath)));
    assert.deepEqual(buildSnapshot(cached, {now: Date.parse(stored.snapshot.generatedAt)}), stored.snapshot);
    assert.ok(!apiKey || !JSON.stringify(stored).includes(apiKey));
    assert.ok(!apiKey || !(await readFile(join(root, 'jobs.log'), 'utf8')).includes(apiKey));
@@ -749,8 +752,8 @@ test('workflow keeps cloud jobs on Ubuntu, dispatch, hourly cron, optional Gemin
  assert.match(yaml, /FEED_SCHEDULE: \$\{\{ github.event.schedule \}\}/);
  assert.match(yaml, /cancel-in-progress: false/); assert.match(yaml, /if: always\(\)/);
  assert.deepEqual([...yaml.matchAll(/secrets\.([A-Z_]+)/g)].map(match => match[1]).sort(),
-  // The same three secret NAMES, now also read by the first-step manifest check (no new secret name).
-  ['ACCESSTRADE_API_TOKEN', 'ACCESSTRADE_API_TOKEN', 'ACCESSTRADE_API_TOKEN', 'CLOUDFLARE_ACCOUNT_ID', 'CLOUDFLARE_ACCOUNT_ID', 'CLOUDFLARE_API_TOKEN', 'CLOUDFLARE_API_TOKEN', 'GEMINI_API_KEY',
+  // The same three secret NAMES, also read by the first-step manifest check and by the D1 budget guard step (no new secret name).
+  ['ACCESSTRADE_API_TOKEN', 'ACCESSTRADE_API_TOKEN', 'ACCESSTRADE_API_TOKEN', 'CLOUDFLARE_ACCOUNT_ID', 'CLOUDFLARE_ACCOUNT_ID', 'CLOUDFLARE_ACCOUNT_ID', 'CLOUDFLARE_API_TOKEN', 'CLOUDFLARE_API_TOKEN', 'CLOUDFLARE_API_TOKEN', 'GEMINI_API_KEY',
    'LAZAFFILIATE_EXPORT_TOKEN', 'LAZAFFILIATE_EXPORT_URL', 'SHOPEE_AFFILIATE_EXPORT_TOKEN', 'SHOPEE_AFFILIATE_EXPORT_URL', 'SHOPEE_OPENAPI_STATUS_URL']);
  assert.match(yaml, /actions\/cache\/restore@v4/); assert.match(yaml, /actions\/cache\/save@v4/);
  assert.match(yaml, /actions\/upload-artifact@v4/);

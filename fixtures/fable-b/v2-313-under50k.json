@@ -1,0 +1,907 @@
+{
+ "fixtureOnly": true,
+ "source": "fixture",
+ "observed_at": "2026-11-07T04:00:00.000Z",
+ "taskId": "V2-313",
+ "fields": [
+  "under50k"
+ ],
+ "now": 1794024000000,
+ "target": "snapshot",
+ "full_data": {
+  "fixtureOnly": true,
+  "catalog": {
+   "schema": "jayt-deal-selector-input-v1",
+   "fixtureOnly": true,
+   "records": [
+    {
+     "id": "TESTONLY-shopee-0",
+     "platform": "shopee",
+     "merchant": "shopee",
+     "domain": "shopee.vn",
+     "product_id": "900001",
+     "shop_id": "800001",
+     "name": "Bút mực xanh",
+     "category": "Văn phòng phẩm",
+     "image": "https://cf.shopee.vn/file/synthetic-900001.jpg",
+     "observedPrice": 10000,
+     "salePrice": 10000,
+     "listingPrice": 60000,
+     "priceScope": "PARTNER_FEED_SALE_PRICE",
+     "priceSource": {
+      "provider": "TEST_API",
+      "source_url": "https://shopee.vn/product/800001/900001",
+      "observed_at": "2026-11-07T03:00:00.000Z",
+      "source_updated_at": "2026-11-07T03:00:00.000Z"
+     },
+     "discountEvidence": {
+      "basis": "SAME_LISTING_SAME_OBSERVATION",
+      "sourceKind": "TEST_API",
+      "sourceUrl": "https://shopee.vn/product/800001/900001",
+      "observedAt": "2026-11-07T03:00:00.000Z",
+      "observedPrice": 10000,
+      "listingPrice": 60000,
+      "salePrice": 10000
+     },
+     "discountEvidenceState": {
+      "status": "AVAILABLE",
+      "reason": null
+     },
+     "fixtureOnly": true,
+     "observedAt": "2026-11-07T03:00:00.000Z",
+     "source_updated_at": "2026-11-07T03:00:00.000Z",
+     "aff_link": "https://go.isclix.com/deep_link/7056405346456083290/4751584435713464237?url=https%3A%2F%2Fshopee.vn%2Fproduct%2F800001%2F900001",
+     "publicLinks": {
+      "source": "https://go.isclix.com/deep_link/7056405346456083290/4751584435713464237?url=https%3A%2F%2Fshopee.vn%2Fproduct%2F800001%2F900001"
+     },
+     "product_url": "https://shopee.vn/product/800001/900001",
+     "fieldEvidence": {},
+     "marketplaceEvidence": null,
+     "csvAffiliateStatus": null,
+     "affiliateVerification": "STRUCTURE_ONLY_REDIRECT_NOT_CHECKED",
+     "suggestedCoupons": [],
+     "observed_at": "2026-11-07T03:00:00.000Z",
+     "sourceUpdatedAt": null,
+     "source": "fixture"
+    },
+    {
+     "id": "TESTONLY-shopee-1",
+     "platform": "shopee",
+     "merchant": "shopee",
+     "domain": "shopee.vn",
+     "product_id": "900001",
+     "shop_id": "800001",
+     "name": "Sổ ghi chép",
+     "category": "Sách",
+     "image": "https://cf.shopee.vn/file/synthetic-900001.jpg",
+     "observedPrice": 11000,
+     "salePrice": 11000,
+     "listingPrice": 62000,
+     "priceScope": "PARTNER_FEED_SALE_PRICE",
+     "priceSource": {
+      "provider": "TEST_API",
+      "source_url": "https://shopee.vn/product/800001/900001",
+      "observed_at": "2026-11-07T02:00:00.000Z",
+      "source_updated_at": "2026-11-07T02:00:00.000Z"
+     },
+     "discountEvidence": {
+      "basis": "SAME_LISTING_SAME_OBSERVATION",
+      "sourceKind": "TEST_API",
+      "sourceUrl": "https://shopee.vn/product/800001/900001",
+      "observedAt": "2026-11-07T02:00:00.000Z",
+      "observedPrice": 11000,
+      "listingPrice": 62000,
+      "salePrice": 11000
+     },
+     "discountEvidenceState": {
+      "status": "AVAILABLE",
+      "reason": null
+     },
+     "fixtureOnly": true,
+     "observedAt": "2026-11-07T02:00:00.000Z",
+     "source_updated_at": "2026-11-07T02:00:00.000Z",
+     "aff_link": "https://go.isclix.com/deep_link/7056405346456083290/4751584435713464237?url=https%3A%2F%2Fshopee.vn%2Fproduct%2F800001%2F900001",
+     "publicLinks": {
+      "source": "https://go.isclix.com/deep_link/7056405346456083290/4751584435713464237?url=https%3A%2F%2Fshopee.vn%2Fproduct%2F800001%2F900001"
+     },
+     "product_url": "https://shopee.vn/product/800001/900001",
+     "fieldEvidence": {},
+     "marketplaceEvidence": null,
+     "csvAffiliateStatus": null,
+     "affiliateVerification": "STRUCTURE_ONLY_REDIRECT_NOT_CHECKED",
+     "suggestedCoupons": [],
+     "observed_at": "2026-11-07T02:00:00.000Z",
+     "sourceUpdatedAt": null,
+     "source": "fixture"
+    },
+    {
+     "id": "TESTONLY-shopee-2",
+     "platform": "shopee",
+     "merchant": "shopee",
+     "domain": "shopee.vn",
+     "product_id": "900001",
+     "shop_id": "800001",
+     "name": "Kẹp giấy màu",
+     "category": "Đồ ăn vặt",
+     "image": "https://cf.shopee.vn/file/synthetic-900001.jpg",
+     "observedPrice": 12000,
+     "salePrice": 12000,
+     "listingPrice": 64000,
+     "priceScope": "PARTNER_FEED_SALE_PRICE",
+     "priceSource": {
+      "provider": "TEST_API",
+      "source_url": "https://shopee.vn/product/800001/900001",
+      "observed_at": "2026-11-07T01:00:00.000Z",
+      "source_updated_at": "2026-11-07T01:00:00.000Z"
+     },
+     "discountEvidence": {
+      "basis": "SAME_LISTING_SAME_OBSERVATION",
+      "sourceKind": "TEST_API",
+      "sourceUrl": "https://shopee.vn/product/800001/900001",
+      "observedAt": "2026-11-07T01:00:00.000Z",
+      "observedPrice": 12000,
+      "listingPrice": 64000,
+      "salePrice": 12000
+     },
+     "discountEvidenceState": {
+      "status": "AVAILABLE",
+      "reason": null
+     },
+     "fixtureOnly": true,
+     "observedAt": "2026-11-07T01:00:00.000Z",
+     "source_updated_at": "2026-11-07T01:00:00.000Z",
+     "aff_link": "https://go.isclix.com/deep_link/7056405346456083290/4751584435713464237?url=https%3A%2F%2Fshopee.vn%2Fproduct%2F800001%2F900001",
+     "publicLinks": {
+      "source": "https://go.isclix.com/deep_link/7056405346456083290/4751584435713464237?url=https%3A%2F%2Fshopee.vn%2Fproduct%2F800001%2F900001"
+     },
+     "product_url": "https://shopee.vn/product/800001/900001",
+     "fieldEvidence": {},
+     "marketplaceEvidence": null,
+     "csvAffiliateStatus": null,
+     "affiliateVerification": "STRUCTURE_ONLY_REDIRECT_NOT_CHECKED",
+     "suggestedCoupons": [],
+     "observed_at": "2026-11-07T01:00:00.000Z",
+     "sourceUpdatedAt": null,
+     "source": "fixture"
+    },
+    {
+     "id": "TESTONLY-shopee-3",
+     "platform": "shopee",
+     "merchant": "shopee",
+     "domain": "shopee.vn",
+     "product_id": "900001",
+     "shop_id": "800001",
+     "name": "Thước nhựa dẻo",
+     "category": "Phụ kiện",
+     "image": "https://cf.shopee.vn/file/synthetic-900001.jpg",
+     "observedPrice": 13000,
+     "salePrice": 13000,
+     "listingPrice": 60000,
+     "priceScope": "PARTNER_FEED_SALE_PRICE",
+     "priceSource": {
+      "provider": "TEST_API",
+      "source_url": "https://shopee.vn/product/800001/900001",
+      "observed_at": "2026-11-07T00:00:00.000Z",
+      "source_updated_at": "2026-11-07T00:00:00.000Z"
+     },
+     "discountEvidence": {
+      "basis": "SAME_LISTING_SAME_OBSERVATION",
+      "sourceKind": "TEST_API",
+      "sourceUrl": "https://shopee.vn/product/800001/900001",
+      "observedAt": "2026-11-07T00:00:00.000Z",
+      "observedPrice": 13000,
+      "listingPrice": 60000,
+      "salePrice": 13000
+     },
+     "discountEvidenceState": {
+      "status": "AVAILABLE",
+      "reason": null
+     },
+     "fixtureOnly": true,
+     "observedAt": "2026-11-07T00:00:00.000Z",
+     "source_updated_at": "2026-11-07T00:00:00.000Z",
+     "aff_link": "https://go.isclix.com/deep_link/7056405346456083290/4751584435713464237?url=https%3A%2F%2Fshopee.vn%2Fproduct%2F800001%2F900001",
+     "publicLinks": {
+      "source": "https://go.isclix.com/deep_link/7056405346456083290/4751584435713464237?url=https%3A%2F%2Fshopee.vn%2Fproduct%2F800001%2F900001"
+     },
+     "product_url": "https://shopee.vn/product/800001/900001",
+     "fieldEvidence": {},
+     "marketplaceEvidence": null,
+     "csvAffiliateStatus": null,
+     "affiliateVerification": "STRUCTURE_ONLY_REDIRECT_NOT_CHECKED",
+     "suggestedCoupons": [],
+     "observed_at": "2026-11-07T00:00:00.000Z",
+     "sourceUpdatedAt": null,
+     "source": "fixture"
+    },
+    {
+     "id": "TESTONLY-shopee-4",
+     "platform": "shopee",
+     "merchant": "shopee",
+     "domain": "shopee.vn",
+     "product_id": "900001",
+     "shop_id": "800001",
+     "name": "Tẩy chì trắng",
+     "category": "Văn phòng phẩm",
+     "image": "https://cf.shopee.vn/file/synthetic-900001.jpg",
+     "observedPrice": 14000,
+     "salePrice": 14000,
+     "listingPrice": 62000,
+     "priceScope": "PARTNER_FEED_SALE_PRICE",
+     "priceSource": {
+      "provider": "TEST_API",
+      "source_url": "https://shopee.vn/product/800001/900001",
+      "observed_at": "2026-11-06T23:00:00.000Z",
+      "source_updated_at": "2026-11-06T23:00:00.000Z"
+     },
+     "discountEvidence": {
+      "basis": "SAME_LISTING_SAME_OBSERVATION",
+      "sourceKind": "TEST_API",
+      "sourceUrl": "https://shopee.vn/product/800001/900001",
+      "observedAt": "2026-11-06T23:00:00.000Z",
+      "observedPrice": 14000,
+      "listingPrice": 62000,
+      "salePrice": 14000
+     },
+     "discountEvidenceState": {
+      "status": "AVAILABLE",
+      "reason": null
+     },
+     "fixtureOnly": true,
+     "observedAt": "2026-11-06T23:00:00.000Z",
+     "source_updated_at": "2026-11-06T23:00:00.000Z",
+     "aff_link": "https://go.isclix.com/deep_link/7056405346456083290/4751584435713464237?url=https%3A%2F%2Fshopee.vn%2Fproduct%2F800001%2F900001",
+     "publicLinks": {
+      "source": "https://go.isclix.com/deep_link/7056405346456083290/4751584435713464237?url=https%3A%2F%2Fshopee.vn%2Fproduct%2F800001%2F900001"
+     },
+     "product_url": "https://shopee.vn/product/800001/900001",
+     "fieldEvidence": {},
+     "marketplaceEvidence": null,
+     "csvAffiliateStatus": null,
+     "affiliateVerification": "STRUCTURE_ONLY_REDIRECT_NOT_CHECKED",
+     "suggestedCoupons": [],
+     "observed_at": "2026-11-06T23:00:00.000Z",
+     "sourceUpdatedAt": null,
+     "source": "fixture"
+    },
+    {
+     "id": "TESTONLY-shopee-5",
+     "platform": "shopee",
+     "merchant": "shopee",
+     "domain": "shopee.vn",
+     "product_id": "900001",
+     "shop_id": "800001",
+     "name": "Nhãn vở đẹp",
+     "category": "Sách",
+     "image": "https://cf.shopee.vn/file/synthetic-900001.jpg",
+     "observedPrice": 15000,
+     "salePrice": 15000,
+     "listingPrice": 64000,
+     "priceScope": "PARTNER_FEED_SALE_PRICE",
+     "priceSource": {
+      "provider": "TEST_API",
+      "source_url": "https://shopee.vn/product/800001/900001",
+      "observed_at": "2026-11-06T22:00:00.000Z",
+      "source_updated_at": "2026-11-06T22:00:00.000Z"
+     },
+     "discountEvidence": {
+      "basis": "SAME_LISTING_SAME_OBSERVATION",
+      "sourceKind": "TEST_API",
+      "sourceUrl": "https://shopee.vn/product/800001/900001",
+      "observedAt": "2026-11-06T22:00:00.000Z",
+      "observedPrice": 15000,
+      "listingPrice": 64000,
+      "salePrice": 15000
+     },
+     "discountEvidenceState": {
+      "status": "AVAILABLE",
+      "reason": null
+     },
+     "fixtureOnly": true,
+     "observedAt": "2026-11-06T22:00:00.000Z",
+     "source_updated_at": "2026-11-06T22:00:00.000Z",
+     "aff_link": "https://go.isclix.com/deep_link/7056405346456083290/4751584435713464237?url=https%3A%2F%2Fshopee.vn%2Fproduct%2F800001%2F900001",
+     "publicLinks": {
+      "source": "https://go.isclix.com/deep_link/7056405346456083290/4751584435713464237?url=https%3A%2F%2Fshopee.vn%2Fproduct%2F800001%2F900001"
+     },
+     "product_url": "https://shopee.vn/product/800001/900001",
+     "fieldEvidence": {},
+     "marketplaceEvidence": null,
+     "csvAffiliateStatus": null,
+     "affiliateVerification": "STRUCTURE_ONLY_REDIRECT_NOT_CHECKED",
+     "suggestedCoupons": [],
+     "observed_at": "2026-11-06T22:00:00.000Z",
+     "sourceUpdatedAt": null,
+     "source": "fixture"
+    },
+    {
+     "id": "TESTONLY-shopee-6",
+     "platform": "shopee",
+     "merchant": "shopee",
+     "domain": "shopee.vn",
+     "product_id": "900001",
+     "shop_id": "800001",
+     "name": "Bánh gạo rong biển",
+     "category": "Đồ ăn vặt",
+     "image": "https://cf.shopee.vn/file/synthetic-900001.jpg",
+     "observedPrice": 16000,
+     "salePrice": 16000,
+     "listingPrice": 60000,
+     "priceScope": "PARTNER_FEED_SALE_PRICE",
+     "priceSource": {
+      "provider": "TEST_API",
+      "source_url": "https://shopee.vn/product/800001/900001",
+      "observed_at": "2026-11-06T21:00:00.000Z",
+      "source_updated_at": "2026-11-06T21:00:00.000Z"
+     },
+     "discountEvidence": {
+      "basis": "SAME_LISTING_SAME_OBSERVATION",
+      "sourceKind": "TEST_API",
+      "sourceUrl": "https://shopee.vn/product/800001/900001",
+      "observedAt": "2026-11-06T21:00:00.000Z",
+      "observedPrice": 16000,
+      "listingPrice": 60000,
+      "salePrice": 16000
+     },
+     "discountEvidenceState": {
+      "status": "AVAILABLE",
+      "reason": null
+     },
+     "fixtureOnly": true,
+     "observedAt": "2026-11-06T21:00:00.000Z",
+     "source_updated_at": "2026-11-06T21:00:00.000Z",
+     "aff_link": "https://go.isclix.com/deep_link/7056405346456083290/4751584435713464237?url=https%3A%2F%2Fshopee.vn%2Fproduct%2F800001%2F900001",
+     "publicLinks": {
+      "source": "https://go.isclix.com/deep_link/7056405346456083290/4751584435713464237?url=https%3A%2F%2Fshopee.vn%2Fproduct%2F800001%2F900001"
+     },
+     "product_url": "https://shopee.vn/product/800001/900001",
+     "fieldEvidence": {},
+     "marketplaceEvidence": null,
+     "csvAffiliateStatus": null,
+     "affiliateVerification": "STRUCTURE_ONLY_REDIRECT_NOT_CHECKED",
+     "suggestedCoupons": [],
+     "observed_at": "2026-11-06T21:00:00.000Z",
+     "sourceUpdatedAt": null,
+     "source": "fixture"
+    },
+    {
+     "id": "TESTONLY-shopee-7",
+     "platform": "shopee",
+     "merchant": "shopee",
+     "domain": "shopee.vn",
+     "product_id": "900001",
+     "shop_id": "800001",
+     "name": "Hạt điều rang",
+     "category": "Phụ kiện",
+     "image": "https://cf.shopee.vn/file/synthetic-900001.jpg",
+     "observedPrice": 17000,
+     "salePrice": 17000,
+     "listingPrice": 62000,
+     "priceScope": "PARTNER_FEED_SALE_PRICE",
+     "priceSource": {
+      "provider": "TEST_API",
+      "source_url": "https://shopee.vn/product/800001/900001",
+      "observed_at": "2026-11-06T20:00:00.000Z",
+      "source_updated_at": "2026-11-06T20:00:00.000Z"
+     },
+     "discountEvidence": {
+      "basis": "SAME_LISTING_SAME_OBSERVATION",
+      "sourceKind": "TEST_API",
+      "sourceUrl": "https://shopee.vn/product/800001/900001",
+      "observedAt": "2026-11-06T20:00:00.000Z",
+      "observedPrice": 17000,
+      "listingPrice": 62000,
+      "salePrice": 17000
+     },
+     "discountEvidenceState": {
+      "status": "AVAILABLE",
+      "reason": null
+     },
+     "fixtureOnly": true,
+     "observedAt": "2026-11-06T20:00:00.000Z",
+     "source_updated_at": "2026-11-06T20:00:00.000Z",
+     "aff_link": "https://go.isclix.com/deep_link/7056405346456083290/4751584435713464237?url=https%3A%2F%2Fshopee.vn%2Fproduct%2F800001%2F900001",
+     "publicLinks": {
+      "source": "https://go.isclix.com/deep_link/7056405346456083290/4751584435713464237?url=https%3A%2F%2Fshopee.vn%2Fproduct%2F800001%2F900001"
+     },
+     "product_url": "https://shopee.vn/product/800001/900001",
+     "fieldEvidence": {},
+     "marketplaceEvidence": null,
+     "csvAffiliateStatus": null,
+     "affiliateVerification": "STRUCTURE_ONLY_REDIRECT_NOT_CHECKED",
+     "suggestedCoupons": [],
+     "observed_at": "2026-11-06T20:00:00.000Z",
+     "sourceUpdatedAt": null,
+     "source": "fixture"
+    }
+   ],
+   "coupons": [
+    {
+     "id": "TESTONLY-COUPON",
+     "code": "TESTONLY20",
+     "platform": "shopee",
+     "merchant": "shopee",
+     "fixtureOnly": true,
+     "validation": "PUBLISHED",
+     "scope": "toan_san",
+     "shop_id": null,
+     "source_url": "https://shopee.vn/product/800001/900001",
+     "affiliate_url": "https://go.isclix.com/deep_link/7056405346456083290/4751584435713464237?url=https%3A%2F%2Fshopee.vn%2Fproduct%2F800001%2F900001",
+     "observed_at": "2026-11-07T03:00:00.000Z",
+     "not_before": "2026-11-06T00:00:00Z",
+     "expires_at": "2026-11-08T00:00:00Z",
+     "stop_display_at": "2026-11-08T00:00:00Z",
+     "description": "Mã tự dựng chỉ để kiểm thử, không xuất bản.",
+     "classification": {
+      "kind": "AMOUNT",
+      "discount_value": 20000,
+      "discount_percentage": null,
+      "max_value": null,
+      "minimum_spend": 0,
+      "all_categories": true,
+      "categories": null,
+      "new_customer_only": false
+     },
+     "source": "fixture"
+    }
+   ]
+  },
+  "links": [
+   {
+    "platform": "shopee",
+    "destination_url": "https://shopee.vn/product/800001/900001",
+    "aff_link": "https://go.isclix.com/deep_link/7056405346456083290/4751584435713464237?url=https%3A%2F%2Fshopee.vn%2Fproduct%2F800001%2F900001",
+    "status": "verified",
+    "goPath": "/go/snapshot-TESTONLY-14",
+    "fixtureOnly": true,
+    "redirect_report": {
+     "schema": "jayt-redirect-evidence-v1",
+     "mode": "FIXTURE",
+     "fixtureOnly": true,
+     "channel": "shopee",
+     "checked_at": "2026-11-07T03:00:00.000Z",
+     "results": [
+      {
+       "source_url": "https://shopee.vn/product/800001/900001",
+       "start_url": "https://go.isclix.com/deep_link/7056405346456083290/4751584435713464237?url=https%3A%2F%2Fshopee.vn%2Fproduct%2F800001%2F900001",
+       "final_url": "https://shopee.vn/product/800001/900001?af_siteid=7056405346456083290",
+       "status": "PASS",
+       "http_status": 200,
+       "steps": [
+        {
+         "url": "https://go.isclix.com/deep_link/7056405346456083290/4751584435713464237?url=https%3A%2F%2Fshopee.vn%2Fproduct%2F800001%2F900001",
+         "status": 302,
+         "location": "https://shopee.vn/product/800001/900001?af_siteid=7056405346456083290"
+        },
+        {
+         "url": "https://shopee.vn/product/800001/900001?af_siteid=7056405346456083290",
+         "status": 200,
+         "location": null
+        }
+       ]
+      }
+     ]
+    }
+   }
+  ]
+ },
+ "expected": {
+  "under50k": [
+   "shopee:TESTONLY-shopee-2",
+   "shopee:TESTONLY-shopee-1",
+   "shopee:TESTONLY-shopee-0",
+   "shopee:TESTONLY-shopee-5",
+   "shopee:TESTONLY-shopee-4",
+   "shopee:TESTONLY-shopee-3",
+   "shopee:TESTONLY-shopee-7",
+   "shopee:TESTONLY-shopee-6"
+  ]
+ },
+ "missing_data": {
+  "under50k": {
+   "fixtureOnly": true,
+   "catalog": {
+    "schema": "jayt-deal-selector-input-v1",
+    "fixtureOnly": true,
+    "records": [
+     {
+      "id": "TESTONLY-shopee-0",
+      "platform": "shopee",
+      "merchant": "shopee",
+      "domain": "shopee.vn",
+      "product_id": "900001",
+      "shop_id": "800001",
+      "name": "Bút mực xanh",
+      "category": "Văn phòng phẩm",
+      "image": "https://cf.shopee.vn/file/synthetic-900001.jpg",
+      "observedPrice": 10000,
+      "salePrice": 10000,
+      "listingPrice": 60000,
+      "priceScope": "PARTNER_FEED_SALE_PRICE",
+      "priceSource": {
+       "provider": "TEST_API",
+       "source_url": "https://shopee.vn/product/800001/900001",
+       "observed_at": "2026-11-07T03:00:00.000Z",
+       "source_updated_at": "2026-11-07T03:00:00.000Z"
+      },
+      "discountEvidenceState": {
+       "status": "AVAILABLE",
+       "reason": null
+      },
+      "fixtureOnly": true,
+      "observedAt": "2026-11-07T03:00:00.000Z",
+      "source_updated_at": "2026-11-07T03:00:00.000Z",
+      "aff_link": "https://go.isclix.com/deep_link/7056405346456083290/4751584435713464237?url=https%3A%2F%2Fshopee.vn%2Fproduct%2F800001%2F900001",
+      "publicLinks": {
+       "source": "https://go.isclix.com/deep_link/7056405346456083290/4751584435713464237?url=https%3A%2F%2Fshopee.vn%2Fproduct%2F800001%2F900001"
+      },
+      "product_url": "https://shopee.vn/product/800001/900001",
+      "fieldEvidence": {},
+      "marketplaceEvidence": null,
+      "csvAffiliateStatus": null,
+      "affiliateVerification": "STRUCTURE_ONLY_REDIRECT_NOT_CHECKED",
+      "suggestedCoupons": [],
+      "observed_at": "2026-11-07T03:00:00.000Z",
+      "sourceUpdatedAt": null,
+      "source": "fixture"
+     },
+     {
+      "id": "TESTONLY-shopee-1",
+      "platform": "shopee",
+      "merchant": "shopee",
+      "domain": "shopee.vn",
+      "product_id": "900001",
+      "shop_id": "800001",
+      "name": "Sổ ghi chép",
+      "category": "Sách",
+      "image": "https://cf.shopee.vn/file/synthetic-900001.jpg",
+      "observedPrice": 11000,
+      "salePrice": 11000,
+      "listingPrice": 62000,
+      "priceScope": "PARTNER_FEED_SALE_PRICE",
+      "priceSource": {
+       "provider": "TEST_API",
+       "source_url": "https://shopee.vn/product/800001/900001",
+       "observed_at": "2026-11-07T02:00:00.000Z",
+       "source_updated_at": "2026-11-07T02:00:00.000Z"
+      },
+      "discountEvidenceState": {
+       "status": "AVAILABLE",
+       "reason": null
+      },
+      "fixtureOnly": true,
+      "observedAt": "2026-11-07T02:00:00.000Z",
+      "source_updated_at": "2026-11-07T02:00:00.000Z",
+      "aff_link": "https://go.isclix.com/deep_link/7056405346456083290/4751584435713464237?url=https%3A%2F%2Fshopee.vn%2Fproduct%2F800001%2F900001",
+      "publicLinks": {
+       "source": "https://go.isclix.com/deep_link/7056405346456083290/4751584435713464237?url=https%3A%2F%2Fshopee.vn%2Fproduct%2F800001%2F900001"
+      },
+      "product_url": "https://shopee.vn/product/800001/900001",
+      "fieldEvidence": {},
+      "marketplaceEvidence": null,
+      "csvAffiliateStatus": null,
+      "affiliateVerification": "STRUCTURE_ONLY_REDIRECT_NOT_CHECKED",
+      "suggestedCoupons": [],
+      "observed_at": "2026-11-07T02:00:00.000Z",
+      "sourceUpdatedAt": null,
+      "source": "fixture"
+     },
+     {
+      "id": "TESTONLY-shopee-2",
+      "platform": "shopee",
+      "merchant": "shopee",
+      "domain": "shopee.vn",
+      "product_id": "900001",
+      "shop_id": "800001",
+      "name": "Kẹp giấy màu",
+      "category": "Đồ ăn vặt",
+      "image": "https://cf.shopee.vn/file/synthetic-900001.jpg",
+      "observedPrice": 12000,
+      "salePrice": 12000,
+      "listingPrice": 64000,
+      "priceScope": "PARTNER_FEED_SALE_PRICE",
+      "priceSource": {
+       "provider": "TEST_API",
+       "source_url": "https://shopee.vn/product/800001/900001",
+       "observed_at": "2026-11-07T01:00:00.000Z",
+       "source_updated_at": "2026-11-07T01:00:00.000Z"
+      },
+      "discountEvidenceState": {
+       "status": "AVAILABLE",
+       "reason": null
+      },
+      "fixtureOnly": true,
+      "observedAt": "2026-11-07T01:00:00.000Z",
+      "source_updated_at": "2026-11-07T01:00:00.000Z",
+      "aff_link": "https://go.isclix.com/deep_link/7056405346456083290/4751584435713464237?url=https%3A%2F%2Fshopee.vn%2Fproduct%2F800001%2F900001",
+      "publicLinks": {
+       "source": "https://go.isclix.com/deep_link/7056405346456083290/4751584435713464237?url=https%3A%2F%2Fshopee.vn%2Fproduct%2F800001%2F900001"
+      },
+      "product_url": "https://shopee.vn/product/800001/900001",
+      "fieldEvidence": {},
+      "marketplaceEvidence": null,
+      "csvAffiliateStatus": null,
+      "affiliateVerification": "STRUCTURE_ONLY_REDIRECT_NOT_CHECKED",
+      "suggestedCoupons": [],
+      "observed_at": "2026-11-07T01:00:00.000Z",
+      "sourceUpdatedAt": null,
+      "source": "fixture"
+     },
+     {
+      "id": "TESTONLY-shopee-3",
+      "platform": "shopee",
+      "merchant": "shopee",
+      "domain": "shopee.vn",
+      "product_id": "900001",
+      "shop_id": "800001",
+      "name": "Thước nhựa dẻo",
+      "category": "Phụ kiện",
+      "image": "https://cf.shopee.vn/file/synthetic-900001.jpg",
+      "observedPrice": 13000,
+      "salePrice": 13000,
+      "listingPrice": 60000,
+      "priceScope": "PARTNER_FEED_SALE_PRICE",
+      "priceSource": {
+       "provider": "TEST_API",
+       "source_url": "https://shopee.vn/product/800001/900001",
+       "observed_at": "2026-11-07T00:00:00.000Z",
+       "source_updated_at": "2026-11-07T00:00:00.000Z"
+      },
+      "discountEvidenceState": {
+       "status": "AVAILABLE",
+       "reason": null
+      },
+      "fixtureOnly": true,
+      "observedAt": "2026-11-07T00:00:00.000Z",
+      "source_updated_at": "2026-11-07T00:00:00.000Z",
+      "aff_link": "https://go.isclix.com/deep_link/7056405346456083290/4751584435713464237?url=https%3A%2F%2Fshopee.vn%2Fproduct%2F800001%2F900001",
+      "publicLinks": {
+       "source": "https://go.isclix.com/deep_link/7056405346456083290/4751584435713464237?url=https%3A%2F%2Fshopee.vn%2Fproduct%2F800001%2F900001"
+      },
+      "product_url": "https://shopee.vn/product/800001/900001",
+      "fieldEvidence": {},
+      "marketplaceEvidence": null,
+      "csvAffiliateStatus": null,
+      "affiliateVerification": "STRUCTURE_ONLY_REDIRECT_NOT_CHECKED",
+      "suggestedCoupons": [],
+      "observed_at": "2026-11-07T00:00:00.000Z",
+      "sourceUpdatedAt": null,
+      "source": "fixture"
+     },
+     {
+      "id": "TESTONLY-shopee-4",
+      "platform": "shopee",
+      "merchant": "shopee",
+      "domain": "shopee.vn",
+      "product_id": "900001",
+      "shop_id": "800001",
+      "name": "Tẩy chì trắng",
+      "category": "Văn phòng phẩm",
+      "image": "https://cf.shopee.vn/file/synthetic-900001.jpg",
+      "observedPrice": 14000,
+      "salePrice": 14000,
+      "listingPrice": 62000,
+      "priceScope": "PARTNER_FEED_SALE_PRICE",
+      "priceSource": {
+       "provider": "TEST_API",
+       "source_url": "https://shopee.vn/product/800001/900001",
+       "observed_at": "2026-11-06T23:00:00.000Z",
+       "source_updated_at": "2026-11-06T23:00:00.000Z"
+      },
+      "discountEvidenceState": {
+       "status": "AVAILABLE",
+       "reason": null
+      },
+      "fixtureOnly": true,
+      "observedAt": "2026-11-06T23:00:00.000Z",
+      "source_updated_at": "2026-11-06T23:00:00.000Z",
+      "aff_link": "https://go.isclix.com/deep_link/7056405346456083290/4751584435713464237?url=https%3A%2F%2Fshopee.vn%2Fproduct%2F800001%2F900001",
+      "publicLinks": {
+       "source": "https://go.isclix.com/deep_link/7056405346456083290/4751584435713464237?url=https%3A%2F%2Fshopee.vn%2Fproduct%2F800001%2F900001"
+      },
+      "product_url": "https://shopee.vn/product/800001/900001",
+      "fieldEvidence": {},
+      "marketplaceEvidence": null,
+      "csvAffiliateStatus": null,
+      "affiliateVerification": "STRUCTURE_ONLY_REDIRECT_NOT_CHECKED",
+      "suggestedCoupons": [],
+      "observed_at": "2026-11-06T23:00:00.000Z",
+      "sourceUpdatedAt": null,
+      "source": "fixture"
+     },
+     {
+      "id": "TESTONLY-shopee-5",
+      "platform": "shopee",
+      "merchant": "shopee",
+      "domain": "shopee.vn",
+      "product_id": "900001",
+      "shop_id": "800001",
+      "name": "Nhãn vở đẹp",
+      "category": "Sách",
+      "image": "https://cf.shopee.vn/file/synthetic-900001.jpg",
+      "observedPrice": 15000,
+      "salePrice": 15000,
+      "listingPrice": 64000,
+      "priceScope": "PARTNER_FEED_SALE_PRICE",
+      "priceSource": {
+       "provider": "TEST_API",
+       "source_url": "https://shopee.vn/product/800001/900001",
+       "observed_at": "2026-11-06T22:00:00.000Z",
+       "source_updated_at": "2026-11-06T22:00:00.000Z"
+      },
+      "discountEvidenceState": {
+       "status": "AVAILABLE",
+       "reason": null
+      },
+      "fixtureOnly": true,
+      "observedAt": "2026-11-06T22:00:00.000Z",
+      "source_updated_at": "2026-11-06T22:00:00.000Z",
+      "aff_link": "https://go.isclix.com/deep_link/7056405346456083290/4751584435713464237?url=https%3A%2F%2Fshopee.vn%2Fproduct%2F800001%2F900001",
+      "publicLinks": {
+       "source": "https://go.isclix.com/deep_link/7056405346456083290/4751584435713464237?url=https%3A%2F%2Fshopee.vn%2Fproduct%2F800001%2F900001"
+      },
+      "product_url": "https://shopee.vn/product/800001/900001",
+      "fieldEvidence": {},
+      "marketplaceEvidence": null,
+      "csvAffiliateStatus": null,
+      "affiliateVerification": "STRUCTURE_ONLY_REDIRECT_NOT_CHECKED",
+      "suggestedCoupons": [],
+      "observed_at": "2026-11-06T22:00:00.000Z",
+      "sourceUpdatedAt": null,
+      "source": "fixture"
+     },
+     {
+      "id": "TESTONLY-shopee-6",
+      "platform": "shopee",
+      "merchant": "shopee",
+      "domain": "shopee.vn",
+      "product_id": "900001",
+      "shop_id": "800001",
+      "name": "Bánh gạo rong biển",
+      "category": "Đồ ăn vặt",
+      "image": "https://cf.shopee.vn/file/synthetic-900001.jpg",
+      "observedPrice": 16000,
+      "salePrice": 16000,
+      "listingPrice": 60000,
+      "priceScope": "PARTNER_FEED_SALE_PRICE",
+      "priceSource": {
+       "provider": "TEST_API",
+       "source_url": "https://shopee.vn/product/800001/900001",
+       "observed_at": "2026-11-06T21:00:00.000Z",
+       "source_updated_at": "2026-11-06T21:00:00.000Z"
+      },
+      "discountEvidenceState": {
+       "status": "AVAILABLE",
+       "reason": null
+      },
+      "fixtureOnly": true,
+      "observedAt": "2026-11-06T21:00:00.000Z",
+      "source_updated_at": "2026-11-06T21:00:00.000Z",
+      "aff_link": "https://go.isclix.com/deep_link/7056405346456083290/4751584435713464237?url=https%3A%2F%2Fshopee.vn%2Fproduct%2F800001%2F900001",
+      "publicLinks": {
+       "source": "https://go.isclix.com/deep_link/7056405346456083290/4751584435713464237?url=https%3A%2F%2Fshopee.vn%2Fproduct%2F800001%2F900001"
+      },
+      "product_url": "https://shopee.vn/product/800001/900001",
+      "fieldEvidence": {},
+      "marketplaceEvidence": null,
+      "csvAffiliateStatus": null,
+      "affiliateVerification": "STRUCTURE_ONLY_REDIRECT_NOT_CHECKED",
+      "suggestedCoupons": [],
+      "observed_at": "2026-11-06T21:00:00.000Z",
+      "sourceUpdatedAt": null,
+      "source": "fixture"
+     },
+     {
+      "id": "TESTONLY-shopee-7",
+      "platform": "shopee",
+      "merchant": "shopee",
+      "domain": "shopee.vn",
+      "product_id": "900001",
+      "shop_id": "800001",
+      "name": "Hạt điều rang",
+      "category": "Phụ kiện",
+      "image": "https://cf.shopee.vn/file/synthetic-900001.jpg",
+      "observedPrice": 17000,
+      "salePrice": 17000,
+      "listingPrice": 62000,
+      "priceScope": "PARTNER_FEED_SALE_PRICE",
+      "priceSource": {
+       "provider": "TEST_API",
+       "source_url": "https://shopee.vn/product/800001/900001",
+       "observed_at": "2026-11-06T20:00:00.000Z",
+       "source_updated_at": "2026-11-06T20:00:00.000Z"
+      },
+      "discountEvidenceState": {
+       "status": "AVAILABLE",
+       "reason": null
+      },
+      "fixtureOnly": true,
+      "observedAt": "2026-11-06T20:00:00.000Z",
+      "source_updated_at": "2026-11-06T20:00:00.000Z",
+      "aff_link": "https://go.isclix.com/deep_link/7056405346456083290/4751584435713464237?url=https%3A%2F%2Fshopee.vn%2Fproduct%2F800001%2F900001",
+      "publicLinks": {
+       "source": "https://go.isclix.com/deep_link/7056405346456083290/4751584435713464237?url=https%3A%2F%2Fshopee.vn%2Fproduct%2F800001%2F900001"
+      },
+      "product_url": "https://shopee.vn/product/800001/900001",
+      "fieldEvidence": {},
+      "marketplaceEvidence": null,
+      "csvAffiliateStatus": null,
+      "affiliateVerification": "STRUCTURE_ONLY_REDIRECT_NOT_CHECKED",
+      "suggestedCoupons": [],
+      "observed_at": "2026-11-06T20:00:00.000Z",
+      "sourceUpdatedAt": null,
+      "source": "fixture"
+     }
+    ],
+    "coupons": [
+     {
+      "id": "TESTONLY-COUPON",
+      "code": "TESTONLY20",
+      "platform": "shopee",
+      "merchant": "shopee",
+      "fixtureOnly": true,
+      "validation": "PUBLISHED",
+      "scope": "toan_san",
+      "shop_id": null,
+      "source_url": "https://shopee.vn/product/800001/900001",
+      "affiliate_url": "https://go.isclix.com/deep_link/7056405346456083290/4751584435713464237?url=https%3A%2F%2Fshopee.vn%2Fproduct%2F800001%2F900001",
+      "observed_at": "2026-11-07T03:00:00.000Z",
+      "not_before": "2026-11-06T00:00:00Z",
+      "expires_at": "2026-11-08T00:00:00Z",
+      "stop_display_at": "2026-11-08T00:00:00Z",
+      "description": "Mã tự dựng chỉ để kiểm thử, không xuất bản.",
+      "classification": {
+       "kind": "AMOUNT",
+       "discount_value": 20000,
+       "discount_percentage": null,
+       "max_value": null,
+       "minimum_spend": 0,
+       "all_categories": true,
+       "categories": null,
+       "new_customer_only": false
+      },
+      "source": "fixture"
+     }
+    ]
+   },
+   "links": [
+    {
+     "platform": "shopee",
+     "destination_url": "https://shopee.vn/product/800001/900001",
+     "aff_link": "https://go.isclix.com/deep_link/7056405346456083290/4751584435713464237?url=https%3A%2F%2Fshopee.vn%2Fproduct%2F800001%2F900001",
+     "status": "verified",
+     "goPath": "/go/snapshot-TESTONLY-14",
+     "fixtureOnly": true,
+     "redirect_report": {
+      "schema": "jayt-redirect-evidence-v1",
+      "mode": "FIXTURE",
+      "fixtureOnly": true,
+      "channel": "shopee",
+      "checked_at": "2026-11-07T03:00:00.000Z",
+      "results": [
+       {
+        "source_url": "https://shopee.vn/product/800001/900001",
+        "start_url": "https://go.isclix.com/deep_link/7056405346456083290/4751584435713464237?url=https%3A%2F%2Fshopee.vn%2Fproduct%2F800001%2F900001",
+        "final_url": "https://shopee.vn/product/800001/900001?af_siteid=7056405346456083290",
+        "status": "PASS",
+        "http_status": 200,
+        "steps": [
+         {
+          "url": "https://go.isclix.com/deep_link/7056405346456083290/4751584435713464237?url=https%3A%2F%2Fshopee.vn%2Fproduct%2F800001%2F900001",
+          "status": 302,
+          "location": "https://shopee.vn/product/800001/900001?af_siteid=7056405346456083290"
+         },
+         {
+          "url": "https://shopee.vn/product/800001/900001?af_siteid=7056405346456083290",
+          "status": 200,
+          "location": null
+         }
+        ]
+       }
+      ]
+     }
+    }
+   ]
+  }
+ }
+}
