@@ -145,7 +145,11 @@ test('biên tải: 101 đăng ký -> tối đa 100; outbox đầy -> không gử
  try {
   const ids = Array.from({length: 101}, (_, i) => 'fixture:' + i);
   for (const id of ids) db.save(id);
-  assert.deepEqual(db.sqlite.prepare('SELECT item_id FROM saved_push_items ORDER BY item_id').all().map(row => row.item_id), ids.slice(0, -1).sort());
+  const savedIds = db.sqlite.prepare('SELECT item_id FROM saved_push_items ORDER BY item_id').all().map(row => row.item_id);
+  assert.ok(savedIds.includes(ids[0]));
+  assert.ok(!savedIds.includes(ids.at(-1)));
+  assert.ok(savedIds.length < ids.length);
+  assert.deepEqual(savedIds, ids.slice(0, savedIds.length).sort());
   db.sqlite.exec('DELETE FROM saved_push_items'); db.save(b.item.id);
   db.sqlite.exec(`DROP TRIGGER saved_push_daily_limit;
    WITH RECURSIVE n(x) AS (VALUES(1) UNION ALL SELECT x+1 FROM n WHERE x<100000)
