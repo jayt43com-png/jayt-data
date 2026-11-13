@@ -375,6 +375,11 @@ export function capVoucherShelf(shelf, rowsByKey, keepKeys = new Set(), max = VO
   target.items = catalogHygiene(target.items, {source: item => ({...item, ...productSources.get(item.id)})}).records
    .map((item, index) => ({...item, rank: index + 1}));
  }
+ // One item appears on one shelf: quick picks drop what the deals shelf already shows (13/11 audit; the hero is chosen by the UI).
+ {
+  const dealIds = new Set(shelf('deals').items.map(item => item.id)), quick = shelf('quick-picks');
+  quick.items = quick.items.filter(item => !dealIds.has(item.id)).map((item, index) => ({...item, rank: index + 1}));
+ }
  // Quick picks reuse validated items, preserving the source order and identifiers.
  // Apply after shield restoration too: retained items cannot bypass evidence.
  const evidenceInput = input.catalog ? selectorInput(input.catalog) : {records: [], priceObservations: []};
@@ -395,7 +400,7 @@ export function capVoucherShelf(shelf, rowsByKey, keepKeys = new Set(), max = VO
   if (!target.items.length) { target.status = 'EMPTY'; target.emptyReason ??= 'Chưa có bằng chứng giá còn hạn đã qua kiểm tra'; }
  }
  if (evidenceDiagnostics) Object.assign(evidenceDiagnostics, {excluded});
- if (!shelf('quick-picks').items.length) shelf('quick-picks').items = shelf('deals').items.slice(0, 3).map(item => ({...item}));
+ // 13/11: no fallback copy of the top deals: one item_id lives on one shelf (an empty quick-picks shelf is honest).
  // Derive every published item, including shield restorations and quick picks.
  // Only registry images that passed the existing rights/quality gate reach media.
  for (const s of shelves) for (const item of s.items) {
