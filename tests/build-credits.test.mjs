@@ -32,6 +32,24 @@ test('credits: tiếng Việt, trùng và đảo thứ tự -> sắp theo creato
  assert.deepEqual(build(entries.reverse()), result);
 });
 
+test('credits: cùng tác giả, khác ảnh, nguồn hoặc giấy phép -> thứ tự không phụ thuộc đầu vào', () => {
+ const entries = [
+  {...good, url: good.url.replace('Photo.jpg', 'Z.jpg')},
+  {...good, sourceUrl: good.sourceUrl.replace('Photo.jpg', 'Z.jpg')},
+  good,
+  {...good, license: 'CC BY 4.0'},
+  {...good, license: 'https://creativecommons.org/licenses/by/4.0/'},
+ ];
+ const result = build(entries);
+ assert.deepEqual(result.images.map(({url, sourceUrl, license}) => ({url, sourceUrl, license})), [
+  {url: good.url, sourceUrl: good.sourceUrl, license: good.license},
+  {url: good.url, sourceUrl: good.sourceUrl, license: 'CC BY 4.0'},
+  {url: good.url, sourceUrl: entries[1].sourceUrl, license: good.license},
+  {url: entries[0].url, sourceUrl: good.sourceUrl, license: good.license},
+ ]);
+ assert.deepEqual(build(entries.reverse()), result);
+});
+
 test('credits: đúng 30 ngày, cũ hơn, tương lai và rỗng -> giữ đúng ranh giới', () => {
  const dated = offset => ({...good, observedAt: new Date(now - offset).toISOString()});
  assert.deepEqual(build([dated(30 * 86400000)]).images, [expected]);
