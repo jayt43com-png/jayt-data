@@ -1,6 +1,10 @@
 {
  "schema": "site-snapshot-v1",
+<<<<<<< HEAD
  "generatedAt": "2026-11-11T19:09:25.833Z",
+=======
+ "generatedAt": "2026-11-12T07:42:06.707Z",
+>>>>>>> opc/voucher-shelf-cap
  "fixtureOnly": false,
  "resolverEnabled": true,
  "shelves": [
@@ -89,7 +93,11 @@
      "code": null,
      "contextTag": null,
      "contextScore": 0,
+<<<<<<< HEAD
      "expiresInHours": 21,
+=======
+     "expiresInHours": 8,
+>>>>>>> opc/voucher-shelf-cap
      "title_short": "Chợ đêm Helio & Tổ hợp Ẩm thực Âm nhạc Ngoài trời (Hải Châu)",
      "media": {
       "ratio": "2:3",
@@ -139,7 +147,11 @@
      "code": null,
      "contextTag": null,
      "contextScore": 0,
+<<<<<<< HEAD
      "expiresInHours": 22,
+=======
+     "expiresInHours": 10,
+>>>>>>> opc/voucher-shelf-cap
      "title_short": "Chợ đêm Sơn Trà ẩm thực và lưu niệm bờ Đông Cầu Rồng (Sơn",
      "media": {
       "ratio": "2:3",
@@ -2659,16 +2671,28 @@
   "city": "da-nang",
   "timeZone": "Asia/Ho_Chi_Minh",
   "localDate": "2026-11-12",
+<<<<<<< HEAD
   "hour": 2,
+=======
+  "hour": 14,
+>>>>>>> opc/voucher-shelf-cap
   "weekday": 4,
   "payday": false,
   "friday": false,
   "weekend": false,
+<<<<<<< HEAD
   "period": "lateNight",
   "tags": [],
   "contextTag": "lateNight",
   "updatedAt": "2026-11-11T19:09:25.833Z",
   "expiresAt": "2026-11-11T21:09:25.833Z",
+=======
+  "period": "afternoon",
+  "tags": [],
+  "contextTag": "afternoon",
+  "updatedAt": "2026-11-12T07:42:06.707Z",
+  "expiresAt": "2026-11-12T09:42:06.707Z",
+>>>>>>> opc/voucher-shelf-cap
   "source": {
    "calendar": "Asia/Ho_Chi_Minh; office-pay-cycle:05,10,15,25-30; Friday:14-22",
    "weather": null
@@ -2677,7 +2701,11 @@
    "mode": "OFFLINE",
    "reason": "NO_CURRENT_VERIFIED_WEATHER"
   },
+<<<<<<< HEAD
   "lead": "Giờ khuya, cân nhắc món cần dùng."
+=======
+  "lead": "Buổi chiều, chọn vừa túi tiền."
+>>>>>>> opc/voucher-shelf-cap
  },
  "studio": {
   "slots": []
@@ -3043,17 +3071,28 @@
  ],
  "assistantCombos": {
   "schema": "jayt-assistant-combos-v1",
+<<<<<<< HEAD
   "generatedAt": "2026-11-11T19:09:25.833Z",
   "expiresAt": "2026-11-11T21:09:25.833Z",
   "fixtureOnly": false,
   "contextExpiresAt": "2026-11-11T21:09:25.833Z",
+=======
+  "generatedAt": "2026-11-12T07:42:06.707Z",
+  "expiresAt": "2026-11-12T09:42:06.707Z",
+  "fixtureOnly": false,
+  "contextExpiresAt": "2026-11-12T09:42:06.707Z",
+>>>>>>> opc/voucher-shelf-cap
   "recommendationOrder": [
    "budgets",
    "meals",
    "tonight"
   ],
   "timeZone": "Asia/Ho_Chi_Minh",
+<<<<<<< HEAD
   "currentMealSlot": "khuya",
+=======
+  "currentMealSlot": "chieu",
+>>>>>>> opc/voucher-shelf-cap
   "budgets": {
    "100000": {
     "status": "EMPTY",
@@ -3089,12 +3128,20 @@
    },
    "chieu": {
     "status": "EMPTY",
+<<<<<<< HEAD
     "reason": "OUTSIDE_CURRENT_MEAL_SLOT",
+=======
+    "reason": "NO_OPEN_SAME_DISTRICT_BACKUP",
+>>>>>>> opc/voucher-shelf-cap
     "answer": null
    },
    "khuya": {
     "status": "EMPTY",
+<<<<<<< HEAD
     "reason": "NO_OPEN_SAME_DISTRICT_BACKUP",
+=======
+    "reason": "OUTSIDE_CURRENT_MEAL_SLOT",
+>>>>>>> opc/voucher-shelf-cap
     "answer": null
    }
   },
@@ -3261,7 +3308,11 @@
  "copy": {
   "tips": [],
   "blockLeads": {},
+<<<<<<< HEAD
   "generatedAt": "2026-11-11T19:09:25.833Z",
+=======
+  "generatedAt": "2026-11-12T07:42:06.707Z",
+>>>>>>> opc/voucher-shelf-cap
   "hero": "Mỗi ngày chọn đáng tiền.",
   "leads": {
    "deals": "Chọn Deal đáng tiền.",
@@ -3564,6 +3615,531 @@
    "concise": {
     "common": true
    }
+<<<<<<< HEAD
+=======
+  },
+  "rhythm": {
+   "sang": [
+    {
+     "id": "dn-sang-1",
+     "text": "Sáng nay {venue} mở sẵn, {price} một suất, cách bạn {distance} km.",
+     "fields": [
+      "venue",
+      "price",
+      "distance"
+     ]
+    },
+    {
+     "id": "dn-sang-2",
+     "text": "{venue} đang mở, ăn sáng {price}, đóng lúc {close}.",
+     "fields": [
+      "venue",
+      "price",
+      "close"
+     ]
+    },
+    {
+     "id": "dn-sang-3",
+     "text": "Bạn dậy sớm? {venue} bán {price}, cách {distance} km.",
+     "fields": [
+      "venue",
+      "price",
+      "distance"
+     ]
+    },
+    {
+     "id": "dn-sang-4",
+     "text": "Ăn sáng gần bạn: {venue}, {price}, mở đến {close}.",
+     "fields": [
+      "venue",
+      "price",
+      "close"
+     ]
+    },
+    {
+     "id": "dn-sang-5",
+     "text": "Buổi sáng ở {venue}: {price}, cách {distance}, mở tới {close}.",
+     "fields": [
+      "venue",
+      "price",
+      "close",
+      "distance"
+     ]
+    }
+   ],
+   "trua": [
+    {
+     "id": "dn-trua-1",
+     "text": "Trưa nay {venue} {price} một suất, đóng lúc {close}.",
+     "fields": [
+      "venue",
+      "price",
+      "close"
+     ]
+    },
+    {
+     "id": "dn-trua-2",
+     "text": "Nghỉ trưa ngắn? {venue} cách {distance} km, {price}.",
+     "fields": [
+      "venue",
+      "distance",
+      "price"
+     ]
+    },
+    {
+     "id": "dn-trua-3",
+     "text": "{venue} đang mở, bữa trưa {price}, còn đến {close}.",
+     "fields": [
+      "venue",
+      "price",
+      "close"
+     ]
+    },
+    {
+     "id": "dn-trua-4",
+     "text": "Bữa trưa gần bạn: {venue}, {price}, cách {distance} km.",
+     "fields": [
+      "venue",
+      "price",
+      "distance"
+     ]
+    },
+    {
+     "id": "dn-trua-5",
+     "text": "Buổi trưa ở {venue}: {price}, cách {distance}, mở tới {close}.",
+     "fields": [
+      "venue",
+      "price",
+      "close",
+      "distance"
+     ]
+    }
+   ],
+   "chieu": [
+    {
+     "id": "dn-chieu-1",
+     "text": "Chiều nay {venue} mở đến {close}, đồ uống {price}.",
+     "fields": [
+      "venue",
+      "close",
+      "price"
+     ]
+    },
+    {
+     "id": "dn-chieu-2",
+     "text": "Ngồi chiều ở {venue}: {price}, đóng lúc {close}.",
+     "fields": [
+      "venue",
+      "price",
+      "close"
+     ]
+    },
+    {
+     "id": "dn-chieu-3",
+     "text": "Giờ này {venue} còn mở, {price}, cách bạn {distance} km.",
+     "fields": [
+      "venue",
+      "price",
+      "distance"
+     ]
+    },
+    {
+     "id": "dn-chieu-4",
+     "text": "Xế chiều ghé {venue}? Từ {price}, mở đến {close}.",
+     "fields": [
+      "venue",
+      "price",
+      "close"
+     ]
+    },
+    {
+     "id": "dn-chieu-5",
+     "text": "Buổi chiều ở {venue}: {price}, cách {distance}, mở tới {close}.",
+     "fields": [
+      "venue",
+      "price",
+      "close",
+      "distance"
+     ]
+    }
+   ],
+   "toi": [
+    {
+     "id": "dn-toi-1",
+     "text": "Tối nay {venue} mở đến {close}, {price} một suất.",
+     "fields": [
+      "venue",
+      "close",
+      "price"
+     ]
+    },
+    {
+     "id": "dn-toi-2",
+     "text": "Đi ăn tối: {venue}, {price}, cách bạn {distance} km.",
+     "fields": [
+      "venue",
+      "price",
+      "distance"
+     ]
+    },
+    {
+     "id": "dn-toi-3",
+     "text": "{venue} còn mở tới {close}; đi ngay là kịp bữa tối.",
+     "fields": [
+      "venue",
+      "close"
+     ]
+    },
+    {
+     "id": "dn-toi-4",
+     "text": "Bữa tối {price} ở {venue}, cách bạn {distance} km.",
+     "fields": [
+      "price",
+      "venue",
+      "distance"
+     ]
+    },
+    {
+     "id": "dn-toi-5",
+     "text": "Tối nay ở {venue}: {price}, cách {distance}, mở tới {close}.",
+     "fields": [
+      "venue",
+      "price",
+      "close",
+      "distance"
+     ]
+    }
+   ],
+   "khuya": [
+    {
+     "id": "dn-khuya-1",
+     "text": "Khuya rồi, {venue} vẫn mở đến {close}, {price}.",
+     "fields": [
+      "venue",
+      "close",
+      "price"
+     ]
+    },
+    {
+     "id": "dn-khuya-2",
+     "text": "{venue} mở khuya, {price}, cách bạn {distance} km.",
+     "fields": [
+      "venue",
+      "price",
+      "distance"
+     ]
+    },
+    {
+     "id": "dn-khuya-3",
+     "text": "Đói khuya? {venue} còn mở tới {close}.",
+     "fields": [
+      "venue",
+      "close"
+     ]
+    },
+    {
+     "id": "dn-khuya-4",
+     "text": "Gần bạn lúc khuya: {venue}, từ {price}, đóng {close}.",
+     "fields": [
+      "venue",
+      "price",
+      "close"
+     ]
+    },
+    {
+     "id": "dn-khuya-5",
+     "text": "Đêm khuya ở {venue}: {price}, cách {distance}, mở tới {close}.",
+     "fields": [
+      "venue",
+      "price",
+      "close",
+      "distance"
+     ]
+    }
+   ],
+   "cuoi_tuan": [
+    {
+     "id": "dn-cuoi-tuan-1",
+     "text": "Cuối tuần, {venue} mở đến {close}, {price} một suất.",
+     "fields": [
+      "venue",
+      "close",
+      "price"
+     ]
+    },
+    {
+     "id": "dn-cuoi-tuan-2",
+     "text": "Cuối tuần rảnh? {venue} cách bạn {distance} km, {price}.",
+     "fields": [
+      "venue",
+      "distance",
+      "price"
+     ]
+    },
+    {
+     "id": "dn-cuoi-tuan-3",
+     "text": "{venue} mở cả cuối tuần, từ {price}, đóng lúc {close}.",
+     "fields": [
+      "venue",
+      "price",
+      "close"
+     ]
+    },
+    {
+     "id": "dn-cuoi-tuan-4",
+     "text": "Sáng cuối tuần ghé {venue}: {price}, cách {distance} km.",
+     "fields": [
+      "venue",
+      "price",
+      "distance"
+     ]
+    },
+    {
+     "id": "dn-cuoi-tuan-5",
+     "text": "Ngày nghỉ ở {venue}: {price}, cách {distance}, mở tới {close}.",
+     "fields": [
+      "venue",
+      "price",
+      "close",
+      "distance"
+     ]
+    }
+   ]
+  },
+  "bookLines": {
+   "tai-chinh": [
+    {
+     "id": "book-tc-1",
+     "text": "Đọc khi bạn muốn quản lý chi tiêu và giữ vững ngân sách.",
+     "fields": []
+    },
+    {
+     "id": "book-tc-2",
+     "text": "Đọc khi bạn cần bắt đầu tiết kiệm từ những khoản nhỏ nhất.",
+     "fields": []
+    },
+    {
+     "id": "book-tc-3",
+     "text": "Đọc khi bạn muốn để dành một khoản phòng lúc cần.",
+     "fields": []
+    },
+    {
+     "id": "book-tc-4",
+     "text": "Đọc khi bạn muốn chi tiêu thông minh, tránh bẫy nợ nần.",
+     "fields": []
+    },
+    {
+     "id": "book-context-5",
+     "text": "Đọc khi bạn mới bắt đầu quản lý tiền, {price}.",
+     "fields": [
+      "price"
+     ]
+    }
+   ],
+   "ky-nang": [
+    {
+     "id": "book-kn-1",
+     "text": "Đọc khi bạn muốn giữ một thói quen mỗi ngày.",
+     "fields": []
+    },
+    {
+     "id": "book-kn-2",
+     "text": "Đọc khi bạn cần nâng cao kỹ năng giao tiếp và lắng nghe.",
+     "fields": []
+    },
+    {
+     "id": "book-kn-3",
+     "text": "Đọc khi bạn muốn giải quyết công việc nhanh và hiệu quả hơn.",
+     "fields": []
+    },
+    {
+     "id": "book-kn-4",
+     "text": "Đọc khi bạn muốn phát triển tư duy và mở rộng góc nhìn.",
+     "fields": []
+    },
+    {
+     "id": "book-context-1",
+     "text": "Đọc khi bạn đang ôn thi, {price} ở {platform}.",
+     "fields": [
+      "price",
+      "platform"
+     ]
+    },
+    {
+     "id": "book-context-2",
+     "text": "Đọc khi bạn học tiếng Anh mỗi ngày, {price} ở {platform}.",
+     "fields": [
+      "price",
+      "platform"
+     ]
+    },
+    {
+     "id": "book-context-3",
+     "text": "Đọc khi bạn cần ôn IELTS, {price}, giá cũ {price_original}.",
+     "fields": [
+      "price",
+      "price_original"
+     ]
+    },
+    {
+     "id": "book-context-4",
+     "text": "Đọc khi bạn luyện TOEIC, {price} ở {platform}.",
+     "fields": [
+      "price",
+      "platform"
+     ]
+    },
+    {
+     "id": "book-context-6",
+     "text": "Đọc khi bạn cần đổi cách làm việc, {price} ở {platform}.",
+     "fields": [
+      "price",
+      "platform"
+     ]
+    },
+    {
+     "id": "book-context-7",
+     "text": "Đọc khi bạn muốn học lập trình từ đầu, {price}.",
+     "fields": [
+      "price"
+     ]
+    },
+    {
+     "id": "book-context-10",
+     "text": "Đọc khi bạn cần kỹ năng giao tiếp, {price} ở {platform}.",
+     "fields": [
+      "price",
+      "platform"
+     ]
+    },
+    {
+     "id": "book-context-14",
+     "text": "Đọc khi bạn muốn học thêm một ngoại ngữ, {price}.",
+     "fields": [
+      "price"
+     ]
+    },
+    {
+     "id": "book-context-15",
+     "text": "Đọc khi bạn đang ôn thi cuối kỳ, {price} ở {platform}.",
+     "fields": [
+      "price",
+      "platform"
+     ]
+    }
+   ],
+   "song-cham": [
+    {
+     "id": "book-sc-1",
+     "text": "Đọc khi bạn cần tìm lại bình yên sau những ngày vội vã.",
+     "fields": []
+    },
+    {
+     "id": "book-sc-2",
+     "text": "Đọc khi bạn muốn sống chậm lại, lắng nghe chính mình.",
+     "fields": []
+    },
+    {
+     "id": "book-sc-3",
+     "text": "Đọc khi bạn muốn nghỉ một chút sau ngày dài.",
+     "fields": []
+    },
+    {
+     "id": "book-sc-4",
+     "text": "Đọc khi bạn cần một khoảng lặng dịu dàng giữa cuộc sống.",
+     "fields": []
+    },
+    {
+     "id": "book-context-8",
+     "text": "Đọc khi bạn cần một cuốn nhẹ đầu óc, {price} ở {platform}.",
+     "fields": [
+      "price",
+      "platform"
+     ]
+    },
+    {
+     "id": "book-context-9",
+     "text": "Đọc khi bạn muốn hiểu mình hơn, {price}.",
+     "fields": [
+      "price"
+     ]
+    },
+    {
+     "id": "book-context-12",
+     "text": "Đọc khi bạn muốn đọc truyện trước khi ngủ, {price}.",
+     "fields": [
+      "price"
+     ]
+    },
+    {
+     "id": "book-context-13",
+     "text": "Đọc khi bạn cần quà cho bạn thích sách, {price} ở {platform}.",
+     "fields": [
+      "price",
+      "platform"
+     ]
+    },
+    {
+     "id": "book-context-16",
+     "text": "Đọc khi bạn có {minutes} phút rảnh mỗi ngày, {price}.",
+     "fields": [
+      "minutes",
+      "price"
+     ]
+    }
+   ],
+   "kinh-doanh": [
+    {
+     "id": "book-kd-1",
+     "text": "Đọc khi bạn ấp ủ ý tưởng khởi sự kinh doanh nhỏ.",
+     "fields": []
+    },
+    {
+     "id": "book-kd-2",
+     "text": "Đọc khi bạn cần học cách quản trị cửa hàng và dòng tiền.",
+     "fields": []
+    },
+    {
+     "id": "book-kd-3",
+     "text": "Đọc khi bạn muốn tìm kiếm khách hàng đầu tiên cho mình.",
+     "fields": []
+    },
+    {
+     "id": "book-kd-4",
+     "text": "Đọc khi bạn muốn hiểu chi phí mở cửa hàng.",
+     "fields": []
+    },
+    {
+     "id": "book-context-11",
+     "text": "Đọc khi bạn bắt đầu kinh doanh nhỏ, {price}.",
+     "fields": [
+      "price"
+     ]
+    }
+   ],
+   "sach-cho-be": [
+    {
+     "id": "book-scb-1",
+     "text": "Đọc khi bạn muốn cùng bé khám phá thế giới xung quanh.",
+     "fields": []
+    },
+    {
+     "id": "book-scb-2",
+     "text": "Đọc khi bạn cần câu chuyện hay kể bé trước giờ ngủ.",
+     "fields": []
+    },
+    {
+     "id": "book-scb-3",
+     "text": "Đọc khi bạn muốn cùng bé làm quen với sách.",
+     "fields": []
+    },
+    {
+     "id": "book-scb-4",
+     "text": "Đọc khi bạn muốn rèn tính tò mò và sáng tạo cho bé.",
+     "fields": []
+    }
+   ]
+>>>>>>> opc/voucher-shelf-cap
   }
  },
  "swipeDecks": {
