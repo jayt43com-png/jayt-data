@@ -14,8 +14,12 @@ const sample = name => structuredClone(samples.find(row => row.name === name));
 const settings = row => ({now, priceObservations: row.priceObservations, coupons: row.coupons});
 const DAY = 86400000, HOUR = 3600000;
 
-assert.equal(samples.length, 50);
-for (const row of samples) test(`50 synthetic price series: ${row.name}`, () => {
+assert.deepEqual(new Set(samples.map(row => row.name.replace(/-\d+$/, ''))), new Set([
+ 'falling', 'rising', 'flat', 'raised-then-discounted', 'one-point', 'no-listing',
+ 'proven-20-percent', 'applicable-coupon', 'unsourced-listing', 'old-listing-proof'
+]));
+assert.equal(new Set(samples.map(row => row.name)).size, samples.length);
+for (const row of samples) test(`synthetic price series: ${row.name}`, () => {
  const options = settings(row), evidence = listPriceEvidence(row.item, options), decision = decide(row.item, options);
  assert.equal(evidence.strikePrice, row.expected.strikePrice);
  assert.equal(decision.label, row.expected.label);
