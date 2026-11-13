@@ -368,4 +368,13 @@ test('mutation verification: remove verified requirement -> unverified-proof con
  assert.throws(() => check(changed.legalAndBrandSafetyGate), {code: 'ERR_ASSERTION'});
  assert.equal(changed.legalAndBrandSafetyGate(input, {now}).eligible, true);
 });
+
+test('mutation supersession: equal timestamps must not revive an unsafe capture', async () => {
+ const safe = row({observed_at: iso(-1)});
+ const unsafe = row({observed_at: iso(-1), is_private: true});
+ const check = candidate => assert.deepEqual(candidate({records: [safe, unsafe]}, {now}).input.records, []);
+ check(gateSafetyInput);
+ const changed = await mutant('time(row) <= time(item)', 'time(row) < time(item)');
+ assert.throws(() => check(changed.gateSafetyInput), {code: 'ERR_ASSERTION'});
+});
 }
