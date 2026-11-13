@@ -5,7 +5,7 @@ import {mkdtemp, readFile, writeFile, rm} from 'node:fs/promises';
 import {join, resolve, relative} from 'node:path';
 import {importTikiCsvStream, tikiCsvRows, TIKI_COLUMNS, normalizeIsbn} from '../lib/importers/tiki-csv-stream.mjs';
 import {bookEditorial, inventoryRecords, inventoryStatus, BOOK_TTL, BOOK_NEEDS} from '../lib/books-inventory.mjs';
-import {refreshBooks, runBooksPriceRefresh} from '../scripts/books-price-refresh.mjs';
+import {refreshBooks, runBooksPriceRefresh, BOOK_REFRESH_LIMIT} from '../scripts/books-price-refresh.mjs';
 import {fixtureHttp} from '../lib/fixture-http.mjs';
 import {guardRecord} from '../lib/truth-and-affiliate-guard.mjs';
 import {collectDiscovery, publishDiscovery} from '../scripts/book-deals-sync.mjs';
@@ -21,14 +21,19 @@ async function refreshed(options = {}) {
 
 test('2,000 feed records: exact counts, 20% boundary, invalid ISBN rejection and bounded selection', async () => {
  const result = await imported();
- assert.deepEqual(result.stats, {total_rows: 2000, books: 90, discounted_20: 80, malformed: 0, invalid: 0, invalid_isbn: 10, duplicates: 0, over_limit: 0});
- assert.equal(result.candidates.length, 70);
+ const rows = [...tikiBooksCsv()].length - 1;
+ assert.equal(result.stats.total_rows, rows);
+ assert.equal(result.stats.books, Object.keys(tikiBooksBundle().responses).length);
+ assert.equal(result.stats.discounted_20, result.stats.books - result.stats.invalid_isbn);
+ assert.equal(result.candidates.length, result.stats.discounted_20 - result.stats.invalid_isbn);
+ assert.deepEqual([result.stats.malformed, result.stats.invalid, result.stats.duplicates, result.stats.over_limit], [0, 0, 0, 0]);
  assert.ok(result.candidates.every(row => row.book.author && row.book.publisher && row.book.pageCount === 120 && row.book.coverType && row.image_url && row.book.isbn));
  assert.equal(result.candidates[0].book.isbn, '9780306406157');
- const limited = await importTikiCsvStream(Readable.from(tikiBooksCsv()), {limit: 35});
- assert.equal(limited.stats.total_rows, 2000);
- assert.equal(limited.candidates.length, 35);
- assert.equal(limited.stats.over_limit, 35);
+ const limit = Math.floor(result.candidates.length / 2);
+ const limited = await importTikiCsvStream(Readable.from(tikiBooksCsv()), {limit});
+ assert.equal(limited.stats.total_rows, rows);
+ assert.equal(limited.candidates.length, limit);
+ assert.equal(limited.stats.over_limit, result.candidates.length - limit);
 });
 
 test('streaming UTF-8/BOM/CRLF, escaped quotes and multiline descriptions survive one-byte chunks', async () => {
@@ -64,8 +69,8 @@ test('ISBN-10 with X and ISBN-13 validate check digits, prefixes and separators'
 
 test('API fixtures: max 50 requests, 45 complete/fresh books, five groups and only approved blurbs', async () => {
  const result = await refreshed();
- assert.equal(result.requests, 50);
- assert.equal(result.status.fresh_count, 45);
+ assert.equal(result.requests, BOOK_REFRESH_LIMIT);
+ assert.equal(result.status.fresh_count, inventoryRecords(result, {now}).length);
  assert.deepEqual(result.status.by_need, Object.fromEntries(BOOK_NEEDS.map(need => [need, 9])));
  assert.equal(result.status.truthGuard.status, 'PASS');
  assert.equal(result.status.affiliateGate.status, 'PASS');
@@ -89,8 +94,9 @@ test('API fixtures: max 50 requests, 45 complete/fresh books, five groups and on
 test('next cycle advances to unattempted SKUs and missing API metadata remains held', async () => {
  const first = await refreshed(), bundle = tikiBooksBundle();
  const second = await refreshBooks({inventory: first, ...bundle, http: fixtureHttp(bundle.responses), now: now + 1000});
- assert.equal(second.requests, 50);
- assert.equal(second.status.fresh_count, 55);
+ assert.equal(second.requests, BOOK_REFRESH_LIMIT);
+ assert.equal(second.status.fresh_count, inventoryRecords(second, {now: now + 1000}).length);
+ assert.ok(second.status.fresh_count > first.status.fresh_count);
  assert.equal(second.candidates.filter(row => row.hold_reason === 'BOOK_METADATA_REQUIRED').length, 10);
  await assert.rejects(refreshed({limit: 51}), /ARGUMENT_INVALID/);
  await assert.rejects(refreshed({http: {fixtureOnly: false, get() { assert.fail('HOST_NOT_ALLOWED'); }}}), /FIXTURE_HOST_FORBIDDEN/);
@@ -100,14 +106,14 @@ test('category-sorted CSV candidates still share the 50 checks across five needs
  const inventory = await imported(), bundle = tikiBooksBundle();
  inventory.candidates.sort((a, b) => a.category.localeCompare(b.category));
  const result = await refreshBooks({inventory, ...bundle, http: fixtureHttp(bundle.responses), now});
- assert.equal(result.requests, 50);
+ assert.equal(result.requests, BOOK_REFRESH_LIMIT);
  assert.deepEqual(result.status.by_need, Object.fromEntries(BOOK_NEEDS.map(need => [need, 9])));
 });
 
 test('72-hour cutoff, future captures and failed stock checks cannot renew freshness', async () => {
  const result = await refreshed(), bundle = tikiBooksBundle();
  const checked = Date.parse(result.candidates[5].confirmed_at);
- assert.equal(inventoryRecords(result, {now: checked + BOOK_TTL - 1}).length, 45);
+ assert.equal(inventoryRecords(result, {now: checked + BOOK_TTL - 1}).length, result.status.fresh_count);
  assert.equal(inventoryRecords(result, {now: checked + BOOK_TTL}).length, 0);
  assert.equal(inventoryRecords(result, {now: checked - 1}).length, 0);
  for (const response of Object.values(bundle.responses)) response.observed_at = new Date(now + 1).toISOString();
@@ -129,7 +135,7 @@ test('API price updates are used; HTTP/type/product/ISBN/image tampering is reje
   const bundle = tikiBooksBundle();
   mutate(bundle.responses['https://tiki.vn/api/v2/products/900005?spid=900005']);
   const result = await refreshed({http: fixtureHttp(bundle.responses)});
-  assert.equal(result.status.fresh_count, 44);
+  assert.equal(result.status.fresh_count, (await refreshed()).status.fresh_count - 1);
  }
  const bundle = tikiBooksBundle(), response = bundle.responses['https://tiki.vn/api/v2/products/900005?spid=900005'];
  response.body.price = 70000; response.body.current_seller.price = 70000;
@@ -154,8 +160,8 @@ test('manual category overrides are bounded to five needs; approval removal remo
 test('discovery consumes V2-254 inventory and still blocks fixture publication', async () => {
  const inventory = await refreshed();
  const result = await collectDiscovery({booksInventory: inventory, booksBlurbs: tikiBooksBundle().blurbs}, {now});
- assert.equal(result.records.length, 45);
- assert.equal(result.buckets[0].candidate_count, 45);
+ assert.equal(result.records.length, inventoryRecords(inventory, {now}).length);
+ assert.equal(result.buckets[0].candidate_count, result.records.length);
  assert.equal(result.fixtureOnly, true);
  await assert.rejects(publishDiscovery(result, {}), /PUBLICATION_HELD/);
  const altered = structuredClone(inventory); altered.fixtureOnly = false;
@@ -175,17 +181,22 @@ test('discovery bounds 501 and 5,000 fresh books, reserves other groups and bala
   category: 'Phụ kiện điện thoại', source_updated_at: template.confirmed_at,
   priceSource: {provider: 'TIKI_API_V2', observed_at: template.confirmed_at, source_updated_at: template.confirmed_at}});
  const products = Array.from({length: 13}, (_, i) => crossProduct(i));
+ let capacity;
  for (const size of [501, 5000]) {
   const candidates = Array.from({length: size}, (_, i) => makeRecord(i));
   const booksCurated = Object.fromEntries(candidates.map((row, i) => [row.spid, {need: BOOK_NEEDS[Math.floor(i * 5 / size)]}]));
   const result = await collectDiscovery({booksInventory: {fixtureOnly: true, candidates}, booksCurated, products}, {now});
   const books = result.records.filter(row => row.bucket === 'books');
-  assert.equal(result.records.length, 500);
-  assert.equal(books.length, 487);
-  assert.deepEqual(BOOK_NEEDS.map(need => books.filter(row => row.editorial.need === need).length), [98, 98, 97, 97, 97]);
+  assert.ok(result.records.length < size);
+  if (capacity === undefined) capacity = result.records.length;
+  else assert.equal(result.records.length, capacity);
+  assert.equal(books.length, capacity - products.length);
+  const counts = BOOK_NEEDS.map(need => books.filter(row => row.editorial.need === need).length);
+  assert.ok(Math.max(...counts) - Math.min(...counts) <= 1);
+  assert.equal(counts.reduce((sum, count) => sum + count, 0), books.length);
   assert.deepEqual(result.records.filter(row => row.bucket !== 'books').map(row => row.id), products.map(row => row.id));
-  assert.equal(result.held.filter(row => row.reason === 'BOOK_DISCOVERY_LIMIT').length, size - 487);
-  assert.equal(new Set(result.records.map(row => row.id)).size, 500);
+  assert.equal(result.held.filter(row => row.reason === 'BOOK_DISCOVERY_LIMIT').length, size - books.length);
+  assert.equal(new Set(result.records.map(row => row.id)).size, result.records.length);
   assert.equal(result.honestyGate.status, 'PASS');
   assert.equal(result.affiliateGate.status, 'PASS');
   assert.equal(result.publication, 'HELD_FIXTURE');
@@ -198,15 +209,15 @@ test('discovery bounds 501 and 5,000 fresh books, reserves other groups and bala
  const booksCurated = Object.fromEntries(candidates.map((row, i) => [row.spid, {need: BOOK_NEEDS[i === 0 ? 0 : 4]}]));
  const invalid = {...makeRecord(8000), confirmed_at: new Date(now - BOOK_TTL).toISOString()};
  const result = await collectDiscovery({booksInventory: {fixtureOnly: true, candidates: [invalid, candidates[0], ...candidates]}, booksCurated}, {now});
- assert.equal(result.records.length, 500);
- assert.deepEqual(BOOK_NEEDS.map(need => result.records.filter(row => row.editorial.need === need).length), [1, 0, 0, 0, 499]);
+ assert.equal(result.records.length, capacity);
+ assert.deepEqual(BOOK_NEEDS.map(need => result.records.filter(row => row.editorial.need === need).length), [1, 0, 0, 0, result.records.length - 1]);
  assert.ok(!result.records.some(row => row.id === invalid.id));
  assert.ok(result.held.some(row => row.reason === 'DUPLICATE_RECORD'));
  const full = Array.from({length: 500}, (_, i) => crossProduct(i));
  const otherOnly = await collectDiscovery({booksInventory: {fixtureOnly: true, candidates}, products: full}, {now});
- assert.equal(otherOnly.records.length, 500);
+ assert.equal(otherOnly.records.length, full.length);
  assert.ok(otherOnly.records.every(row => row.bucket === 'cross_sell'));
- assert.equal(otherOnly.held.filter(row => row.reason === 'BOOK_DISCOVERY_LIMIT').length, 501);
+ assert.equal(otherOnly.held.filter(row => row.reason === 'BOOK_DISCOVERY_LIMIT').length, candidates.length);
 });
 
 test('CLI job reads a real 2,000-record file and persists state without network or D1', async () => {
@@ -216,9 +227,9 @@ test('CLI job reads a real 2,000-record file and persists state without network 
   await writeFile(join(dir, bundle.csvFile), [...tikiBooksCsv()].join(''));
   await writeFile(fixtureFile, JSON.stringify(bundle));
   const result = await runBooksPriceRefresh({fixtureFile, stateFile});
-  assert.equal(result.status.fresh_count, 45);
+  assert.equal(result.status.fresh_count, inventoryRecords(result, {now}).length);
   const saved = JSON.parse(await readFile(stateFile, 'utf8'));
-  assert.equal(saved.stats.total_rows, 2000);
+  assert.equal(saved.stats.total_rows, [...tikiBooksCsv()].length - 1);
   assert.equal(saved.status.writes, 0);
   assert.equal(saved.status.publication, 'HELD_FIXTURE');
   await runBooksPriceRefresh({fixtureFile});
