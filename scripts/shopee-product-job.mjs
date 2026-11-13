@@ -1,7 +1,7 @@
 import {partnerOfferFields} from '../lib/partner-offer-fields.mjs';
 import {ratingFields} from '../lib/product-ratings.mjs';
-import {readFile, readdir} from 'node:fs/promises';
-import {basename, join} from 'node:path';
+import {readFile, readdir, writeFile, mkdir} from 'node:fs/promises';
+import {basename, join, dirname} from 'node:path';
 import {pathToFileURL} from 'node:url';
 import permissions from '../config/campaign-permissions.json' with {type: 'json'};
 import {guardRecord} from '../lib/truth-and-affiliate-guard.mjs';
@@ -152,7 +152,7 @@ export function collectShopeeProducts(feed, {csv = [], now = Date.now(), approve
 
 // Example: node scripts/shopee-product-job.mjs --feed capture.json --csv export.csv
 // --csv-observed-at is required only when the portal export omits its capture time.
-export async function runShopeeProductJob({feedFile, csvFiles, inbox = 'state/inbox/shopee-affiliate', inboxState = 'state/inbox/status.json', csvObservedAt, approvedCategories, couponsFile, historyDir, now = Date.now()} = {}) {
+export async function runShopeeProductJob({feedFile, csvFiles, inbox = 'state/inbox/shopee-affiliate', inboxState = 'state/inbox/status.json', csvObservedAt, approvedCategories, couponsFile, historyDir, listingsOut, now = Date.now()} = {}) {
  const intake = await loadInboxRecords(inboxState, {optional: inboxState === 'state/inbox/status.json'});
  if (!feedFile) {
   if (!intake.some(row => row.platform === 'shopee')) throw Error('SHOPEE_FEED_FILE_REQUIRED');
@@ -167,13 +167,21 @@ export async function runShopeeProductJob({feedFile, csvFiles, inbox = 'state/in
  const feed = JSON.parse(await readFile(feedFile, 'utf8'));
  const csv = await Promise.all(csvFiles.map(async file => ({text: await readFile(file, 'utf8'), source: basename(file), observedAt: csvObservedAt})));
  const urlCoupons = couponsFile ? JSON.parse(await readFile(couponsFile, 'utf8')) : [];
- const result = mergeInboxRecords(collectShopeeProducts(feed, {csv, now, approvedCategories, urlCoupons}), intake, {platform: 'shopee', now});
+ const collected = collectShopeeProducts(feed, {csv, now, approvedCategories, urlCoupons});
+ // V2-731: listing-only rows go to their own file (input.listings of the snapshot build); written only when asked, atomically, never mixed into deal records.
+ if (listingsOut) {
+  await mkdir(dirname(listingsOut), {recursive: true});
+  const tmp = listingsOut + '.tmp' + process.pid;
+  await writeFile(tmp, JSON.stringify({schema: 'shopee-listings-v1', observed_at: feed.observed_at, report: collected.listingsReport, listings: collected.listings}));
+  const {rename} = await import('node:fs/promises'); await rename(tmp, listingsOut);
+ }
+ const result = {...mergeInboxRecords(collected, intake, {platform: 'shopee', now}), listingsReport: collected.listingsReport};
  await appendFeedPriceHistory(result.records, {directory: historyDir});
  return result;
 }
 export function argumentsFor(args) {
  const options = {};
- const fields = {'--feed': 'feedFile', '--inbox': 'inbox', '--inbox-state': 'inboxState', '--csv-observed-at': 'csvObservedAt', '--coupons': 'couponsFile'};
+ const fields = {'--feed': 'feedFile', '--inbox': 'inbox', '--inbox-state': 'inboxState', '--csv-observed-at': 'csvObservedAt', '--coupons': 'couponsFile', '--listings-out': 'listingsOut'};
  for (let i = 0; i < args.length; i++) {
   const flag = args[i], value = args[++i];
   if (!value || value.startsWith('--')) throw Error('SHOPEE_ARGUMENT_INVALID');
