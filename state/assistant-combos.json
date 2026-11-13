@@ -1,0 +1,60 @@
+{
+ "schema": "jayt-assistant-combos-v1",
+ "generatedAt": "2026-11-11T19:09:25.833Z",
+ "expiresAt": "2026-11-11T21:09:25.833Z",
+ "fixtureOnly": false,
+ "contextExpiresAt": "2026-11-11T21:09:25.833Z",
+ "recommendationOrder": [
+  "budgets",
+  "meals",
+  "tonight"
+ ],
+ "timeZone": "Asia/Ho_Chi_Minh",
+ "currentMealSlot": "khuya",
+ "budgets": {
+  "100000": {
+   "status": "EMPTY",
+   "reason": "NO_VERIFIED_PRODUCT_COUPON_WITHIN_BUDGET",
+   "answer": null
+  },
+  "200000": {
+   "status": "EMPTY",
+   "reason": "NO_VERIFIED_PRODUCT_COUPON_WITHIN_BUDGET",
+   "answer": null
+  },
+  "300000": {
+   "status": "EMPTY",
+   "reason": "NO_VERIFIED_PRODUCT_COUPON_WITHIN_BUDGET",
+   "answer": null
+  },
+  "500000": {
+   "status": "EMPTY",
+   "reason": "NO_VERIFIED_PRODUCT_COUPON_WITHIN_BUDGET",
+   "answer": null
+  }
+ },
+ "meals": {
+  "sang": {
+   "status": "EMPTY",
+   "reason": "OUTSIDE_CURRENT_MEAL_SLOT",
+   "answer": null
+  },
+  "trua": {
+   "status": "EMPTY",
+   "reason": "OUTSIDE_CURRENT_MEAL_SLOT",
+   "answer": null
+  },
+  "chieu": {
+   "status": "EMPTY",
+   "reason": "OUTSIDE_CURRENT_MEAL_SLOT",
+   "answer": null
+  },
+  "khuya": {
+   "status": "EMPTY",
+   "reason": "NO_OPEN_SAME_DISTRICT_BACKUP",
+   "answer": null
+  }
+ },
+ "tonight": [],
+ "tonightReason": "INSUFFICIENT_VERIFIED_SAME_DISTRICT_ITINERARIES"
+}
