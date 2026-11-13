@@ -38,6 +38,26 @@ function csvFor(identity, rows) {
  return peers.some(row => signature(row) !== signature(newest)) ? null : newest;
 }
 
+// A listing price is the shop's own list price when the feed carries no sale price. Bounds reject junk (placeholder 1 VND, absurd values).
+export const LISTING_MIN_VND = 1000, LISTING_MAX_VND = 200000000;
+function listingOnly(row, identity, name, observed_at, now, held, seen, category) {
+ const reject = reason => { held.push({reason}); return null; };
+ const listing = positiveMoney(row.price);
+ if (!listing) return reject('LISTING_PRICE_MISSING');
+ if (listing < LISTING_MIN_VND || listing > LISTING_MAX_VND) return reject('LISTING_PRICE_IMPLAUSIBLE');
+ const image = https(row.image); if (!image) return reject('IMAGE_REQUIRED');
+ const updated = parseSourceUpdatedAt(row.update_time), sourceAt = updated === null ? null : freshTime(new Date(updated).toISOString(), now);
+ if (!sourceAt || updated > Date.parse(observed_at)) return reject('SOURCE_TIME_INVALID');
+ const aff_link = jaytLink(row.aff_link, row.url); if (!aff_link) return reject('AFFILIATE_LINK_INVALID');
+ if (seen.has(identity.key)) return reject('DUPLICATE_PRODUCT'); seen.add(identity.key);
+ return {id: 'shopee-' + identity.shop_id + '-' + identity.item_id, platform: 'shopee', merchant: 'shopee', domain: 'shopee.vn', product_id: identity.item_id, shop_id: identity.shop_id,
+  name, category, image: image.href, product_url: row.url, aff_link, publicLinks: {source: aff_link},
+  priceKind: 'LISTING', listingPrice: listing, checked_at: observed_at, source_updated_at: sourceAt,
+  priceSource: {provider: 'ACCESSTRADE_DATAFEED', source_url: ENDPOINT, observed_at, source_updated_at: sourceAt},
+  // never a deal: no sale/original price pair, no saving, no deal evidence; comparable only with other LISTING prices
+  salePrice: null, observedPrice: null, saving_vnd: null, price_original: null, dealEligible: false, note: 'Gia niem yet can kiem lai o san'};
+}
+
 // Offline projection only: input files are captures, never a live fetch or a D1 write.
 export function collectShopeeProducts(feed, {csv = [], now = Date.now(), approvedCategories = FOCUS_CATEGORIES, urlCoupons = [], couponLimit = 10} = {}) {
  const rows = Array.isArray(feed?.data) ? feed.data : feed?.data?.data;
@@ -47,6 +67,7 @@ export function collectShopeeProducts(feed, {csv = [], now = Date.now(), approve
  if (!Number.isSafeInteger(couponLimit) || couponLimit < 0) throw Error('SHOPEE_COUPON_LIMIT_INVALID');
  const imported = csv.map(input => importShopeeCsv(input.text, {now, source: input.source, observedAt: input.observedAt}));
  const csvRows = imported.flatMap(result => result.records), records = [], held = imported.flatMap(result => result.held), seen = new Set();
+ const listings = [], listingHeld = [], listingSeen = new Set();
  for (const [index, row] of rows.entries()) {
   const reject = reason => held.push({row: index + 1, reason});
   if (!row || row.domain !== 'shopee.vn') { reject('DOMAIN_MISMATCH'); continue; }
@@ -61,7 +82,8 @@ export function collectShopeeProducts(feed, {csv = [], now = Date.now(), approve
  const csvPrice = csvFor(identity, csvRows);
  if (csvPrice?.sale_price && freshTime(csvPrice.observed_at, now)) { observedPrice = csvPrice.sale_price; listing = csvPrice.listing_price ?? listing; priceProvider = 'SHOPEE_AFFILIATE_CSV'; priceObserved = csvPrice.observed_at; }
   // discount=0 means no sale price supplied, never a free item or a guessed price.
-  if (!observedPrice) { reject('NO_SALE_PRICE'); continue; }
+  // V2-731: such a row can still be a real LISTING price (not a deal): kept apart in `listings`, never in `records` (no strike-through, no saving, no deal ranking).
+  if (!observedPrice) { reject('NO_SALE_PRICE'); const l = listingOnly(row, identity, name, observed_at, now, listingHeld, listingSeen, category); if (l) listings.push(l); continue; }
   // 14/11: the feed sometimes carries a placeholder sale price (14 VND for a 100,000 VND remote). A real discount rarely exceeds 90%; below that it is feed noise, never a deal.
   if (listing !== null && observedPrice * 10 < listing) { reject('IMPLAUSIBLE_SALE_PRICE'); continue; }
   const image = https(row.image);
@@ -124,7 +146,8 @@ export function collectShopeeProducts(feed, {csv = [], now = Date.now(), approve
  // Per-run count of rows dropped by reason, so each intake reports how many items the gates removed (14/11).
  const heldCounts = {};
  for (const entry of held) heldCounts[entry.reason] = (heldCounts[entry.reason] ?? 0) + 1;
- return {status: records.length ? 'READY_OFFLINE' : 'HELD', records, held, heldCounts};
+ const listingHeldCounts = {}; for (const h of listingHeld) listingHeldCounts[h.reason] = (listingHeldCounts[h.reason] || 0) + 1;
+ return {status: records.length ? 'READY_OFFLINE' : 'HELD', records, held, heldCounts, listings, listingsReport: {kept: listings.length, held: listingHeld.length, heldCounts: listingHeldCounts}};
 }
 
 // Example: node scripts/shopee-product-job.mjs --feed capture.json --csv export.csv

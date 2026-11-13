@@ -124,3 +124,24 @@ test('reads local feed + optional CSV inbox only, with no writes or network', as
   assert.equal(child.stderr, 'SHOPEE_PRODUCT_JOB_FAILED\n');
  } finally { await rm(dir, {recursive: true, force: true}); }
 });
+
+test('V2-731 listing-only rows (discount=0): LISTING records apart from deals, junk prices held with reasons, never a deal', () => {
+  const base = feed.data[0], withUrl = (row, url) => ({...row, url, aff_link: row.aff_link.replace(encodeURIComponent(row.url), encodeURIComponent(url)).replace(row.url, url), item_id: undefined, shop_id: undefined});
+  const mk = (over, i) => withUrl({...base, ...over}, base.url.replace(/(\d+)(?=\D*$)/, m => String(Number(m) + i + 1000)));
+  const rows = [mk({discount: '0', price: '250000'}, 1), mk({discount: '0', price: '1'}, 2), mk({discount: '0', price: '999999999'}, 3), mk({discount: '0', price: '0'}, 4), mk({discount: '0', price: '250000', image: 'javascript:1'}, 5)];
+  const out = collectShopeeProducts({...feed, data: [...feed.data, ...rows]}, {now: Date.parse(feed.observed_at) + 60000});
+  assert.ok(out.listings.filter(l => l.listingPrice === 250000).length >= 1, 'valid listing kept: ' + JSON.stringify(out.listingsReport));
+  for (const l of out.listings) { assert.equal(l.priceKind, 'LISTING'); assert.equal(l.dealEligible, false); assert.equal(l.salePrice, null); assert.equal(l.saving_vnd, null); assert.equal(l.price_original, null); assert.ok(l.checked_at); assert.ok(!out.records.some(r => r.id === l.id), 'a listing is never also a deal record'); }
+  assert.ok(out.listingsReport.heldCounts.LISTING_PRICE_IMPLAUSIBLE >= 2, JSON.stringify(out.listingsReport));
+  assert.equal(out.listingsReport.kept, out.listings.length);
+  assert.ok(out.records.every(r => r.priceKind === undefined), 'deal records unchanged');
+});
+
+test('V2-731 mutation: listing rows never change deal records; they still count as NO_SALE_PRICE for the deal path', () => {
+  const now = Date.parse(feed.observed_at) + 60000, before = collectShopeeProducts(feed, {now});
+  const b0 = feed.data[0], nu = b0.url.replace(/(\d+)(?=\D*$)/, m => String(Number(m) + 7777)), extra = {...b0, url: nu, aff_link: b0.aff_link.replace(encodeURIComponent(b0.url), encodeURIComponent(nu)).replace(b0.url, nu), discount: '0', price: '300000', item_id: undefined, shop_id: undefined};
+  const after = collectShopeeProducts({...feed, data: [...feed.data, extra]}, {now});
+  assert.equal(after.records.length, before.records.length);
+  assert.equal(after.listings.length, before.listings.length + 1);
+  assert.equal(after.heldCounts.NO_SALE_PRICE, (before.heldCounts.NO_SALE_PRICE || 0) + 1);
+});
