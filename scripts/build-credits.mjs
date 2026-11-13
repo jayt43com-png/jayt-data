@@ -5,6 +5,7 @@ import {creditsFor} from '../lib/image-registry.mjs';
 
 export function buildCredits(registry, {now = Date.now(), fixtureOnly = false} = {}) {
  if (registry?.schema !== 'jayt-image-registry-v1' || !Array.isArray(registry.images)) throw Error('IMAGE_REGISTRY_INVALID');
+ if (!Number.isFinite(now)) throw Error('IMAGE_CREDITS_TIME_INVALID');
  const images = creditsFor(registry.images, {now}).sort((a, b) =>
   a.creator.localeCompare(b.creator, 'vi') || a.url.localeCompare(b.url, 'en') ||
   a.sourceUrl.localeCompare(b.sourceUrl, 'en') || a.licenseUrl.localeCompare(b.licenseUrl, 'en'));
