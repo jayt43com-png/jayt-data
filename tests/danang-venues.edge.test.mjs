@@ -79,6 +79,7 @@ test('tải: toàn bộ bản ghi sai -> giữ lý do cho từng dòng', () => {
  const result = run(input);
  assert.equal(result.venues.length, 0);
  assert.equal(result.held.length, input.length);
+ assert.deepEqual(result.held.map(row => row.row), input.map((_, index) => index + 1));
  assert.ok(result.held.every(row => row.reason === 'VENUE_ID_OR_NAME_INVALID'));
  assert.throws(() => projectDanangVenues({venues: null}, {now}), /DN_VENUES_INPUT_INVALID/);
 });
