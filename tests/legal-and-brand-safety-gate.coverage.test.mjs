@@ -368,4 +368,30 @@ test('mutation verification: remove verified requirement -> unverified-proof con
  assert.throws(() => check(changed.legalAndBrandSafetyGate), {code: 'ERR_ASSERTION'});
  assert.equal(changed.legalAndBrandSafetyGate(input, {now}).eligible, true);
 });
+
+test('mutation supersession: equal timestamps must not revive an unsafe capture', async () => {
+ const safe = row({observed_at: iso(-1)});
+ const unsafe = row({observed_at: iso(-1), is_private: true});
+ const check = candidate => assert.deepEqual(candidate({records: [safe, unsafe]}, {now}).input.records, []);
+ check(gateSafetyInput);
+ const changed = await mutant('time(row) <= time(item)', 'time(row) < time(item)');
+ assert.throws(() => check(changed.gateSafetyInput), {code: 'ERR_ASSERTION'});
+});
+
+test('supersession: product_id and domain aliases -> same identity is suppressed only at its domain', () => {
+ const unsafe = {product_id: 'fixture', domain: 'one.test', title: 'fake', observed_at: iso(0)};
+ const same = {product_id: 'fixture', domain: 'one.test', title: 'Bình nước', observed_at: iso(-1)};
+ const other = {...same, domain: 'two.test'};
+ const result = gateSafetyInput({records: [same, other, unsafe]}, {now});
+ assert.deepEqual(result.input.records, [other]);
+ assert.deepEqual(result.audit.events.map(event => event.reason), ['COUNTERFEIT_SIGNAL', 'SUPERSEDED_BY_UNSAFE_OBSERVATION']);
+});
+
+test('publication text: nested private coupon phrase and ordinary text -> exact decisions', () => {
+ for (const restriction of ['do not publish', 'not for public', 'private coupon']) {
+  reject(gate(row({coupons: [{terms: restriction}]}), {now}), 'PUBLICATION_PROHIBITED');
+ }
+ const input = row({coupons: [{terms: 'public coupon'}]});
+ assert.deepEqual(gate(input, {now}).record, input);
+});
 }
