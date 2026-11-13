@@ -2,6 +2,7 @@ import assert from 'node:assert/strict';
 import {test} from 'node:test';
 import {readFile, writeFile, mkdtemp, rm} from 'node:fs/promises';
 import {join} from 'node:path';
+import {tmpdir} from 'node:os';
 import {spawnSync} from 'node:child_process';
 import {collectShopeeProducts, runShopeeProductJob, argumentsFor} from '../scripts/shopee-product-job.mjs';
 import {importShopeeCsv, shopeeIdentity} from '../lib/importers/shopee-csv-importer.mjs';
@@ -144,4 +145,21 @@ test('V2-731 mutation: listing rows never change deal records; they still count 
   assert.equal(after.records.length, before.records.length);
   assert.equal(after.listings.length, before.listings.length + 1);
   assert.equal(after.heldCounts.NO_SALE_PRICE, (before.heldCounts.NO_SALE_PRICE || 0) + 1);
+});
+
+test('V2-731 listings file: written atomically only with --listings-out, schema + report, no deal field, nothing written otherwise', async () => {
+  const dir = await mkdtemp(join(tmpdir(), 'lst-')), out = join(dir, 'state', 'shopee-listings.json');
+  try {
+    const b0 = feed.data[0], nu = b0.url.replace(/(\d+)(?=\D*$)/, m => String(Number(m) + 4242));
+    const f2 = {...feed, data: [...feed.data, {...b0, url: nu, aff_link: b0.aff_link.replace(encodeURIComponent(b0.url), encodeURIComponent(nu)).replace(b0.url, nu), discount: '0', price: '420000', item_id: undefined, shop_id: undefined}]};
+    const feedPath = join(dir, 'feed.json'); await writeFile(feedPath, JSON.stringify(f2)); await writeFile(join(dir, 'none.json'), JSON.stringify({schema: 'jayt-inbox-v1', records: [], processed: {}, latestExports: {}, outbox: []}));
+    const now = Date.parse(f2.observed_at) + 60000;
+    await runShopeeProductJob({feedFile: feedPath, csvFiles: [], inboxState: join(dir, 'none.json'), inbox: join(dir, 'x'), historyDir: join(dir, 'h'), now});
+    await assert.rejects(readFile(out), /ENOENT/, 'not written unless asked');
+    const r = await runShopeeProductJob({feedFile: feedPath, csvFiles: [], inboxState: join(dir, 'none.json'), inbox: join(dir, 'x'), historyDir: join(dir, 'h'), listingsOut: out, now});
+    const j = JSON.parse(await readFile(out, 'utf8'));
+    assert.equal(j.schema, 'shopee-listings-v1'); assert.ok(j.listings.some(l => l.listingPrice === 420000)); assert.ok(j.listings.every(l => l.priceKind === 'LISTING' && l.salePrice === null));
+    assert.equal(r.listingsReport.kept, j.listings.length);
+    assert.deepEqual(argumentsFor(['--feed', 'a.json', '--listings-out', 'l.json']), {feedFile: 'a.json', listingsOut: 'l.json'});
+  } finally { await rm(dir, {recursive: true, force: true}); }
 });
