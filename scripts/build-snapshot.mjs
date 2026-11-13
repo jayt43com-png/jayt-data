@@ -147,7 +147,26 @@ export function buildResolverBundle(input, optimized, {now, fixtureOnly = false}
   issuedLinks: [...(input.deeplinks?.issuedLinks ?? input.resolverConfig?.issuedLinks ?? input.issuedLinks ?? []), ...issued]};
 }
 
-export function buildSnapshot(input = {}, {now = Date.now(), allowFixtures = false, communityMinimum = communityThreshold.copies_24h, under50Diagnostics, evidenceDiagnostics, dealCoupons = true} = {}) {
+export const VOUCHER_SHELF_MAX = 60;
+const voucherValue = row => Math.max(0, Number(row?.max_value ?? row?.discount_value ?? 0) || 0);
+export function basketCouponKeys(table) {
+  const keys = new Set();
+  const walk = value => { if (!value || typeof value !== 'object') return;
+    if (value.coupon && typeof value.coupon === 'object' && value.coupon.id != null) keys.add(String(value.coupon.platform ?? value.coupon.merchant ?? value.coupon.partner) + ':' + value.coupon.id);
+    for (const child of Object.values(value)) walk(child); };
+  walk(table); return keys;
+}
+export function capVoucherShelf(shelf, rowsByKey, keepKeys = new Set(), max = VOUCHER_SHELF_MAX) {
+  if (shelf.items.length <= max) { shelf.items.forEach((item, index) => { item.rank = index + 1; }); return shelf; }
+  const meta = item => rowsByKey.get(item.id) ?? {};
+  const order = (a, b) => voucherValue(meta(b)) - voucherValue(meta(a)) || (Number(meta(a).minimum_spend) || 0) - (Number(meta(b).minimum_spend) || 0)
+    || (Date.parse(b.expiresAt) || 0) - (Date.parse(a.expiresAt) || 0) || String(a.id).localeCompare(String(b.id));
+  const kept = shelf.items.filter(item => keepKeys.has(item.id)).sort(order).slice(0, max);
+  const keptIds = new Set(kept.map(item => item.id));
+  for (const item of [...shelf.items].filter(item => !keptIds.has(item.id)).sort(order)) { if (kept.length >= max) break; kept.push(item); }
+  shelf.items = kept.sort(order).map((item, index) => ({...item, rank: index + 1}));
+  return shelf;
+}export function buildSnapshot(input = {}, {now = Date.now(), allowFixtures = false, communityMinimum = communityThreshold.copies_24h, under50Diagnostics, evidenceDiagnostics, dealCoupons = true} = {}) {
  if (!Number.isFinite(now)) throw Error('SNAPSHOT_CLOCK_INVALID');
  const shieldState = input.peakShield;
  const affiliateChannels = input.affiliateChannels ?? (Array.isArray(input.links) && input.links.some(entry => Array.isArray(entry?.affiliateRoutes))
@@ -239,10 +258,19 @@ export function buildSnapshot(input = {}, {now = Date.now(), allowFixtures = fal
   for (const row of [...original].sort((a, b) => time(a.observed_at ?? a.observedAt) - time(b.observed_at ?? b.observedAt))) {
    productSources.set(platformKey(row) + ':' + row.id, row);
   }
-  for (const deal of selected.ranking) {
+  // Reserve budget choices before the global ranking hides lower-scoring valid deals.
+  // Use observed prices, never a conditional coupon price; retain all existing gates.
+  const budgetDeals = [[50000, 12], [100000, 20]].flatMap(([maxPriceVnd, topN]) =>
+   selectDeals(catalog, {now, allowFixtures, maxPriceVnd, topN, weather: input.danangWeather,
+    savedItemIds: input.savedItemIds, traffic: input.traffic, brandPriceReferences: input.brandPriceReferences ?? []}).ranking);
+  const deals = new Map([...selected.ranking, ...budgetDeals].map(deal => [deal.platform + ':' + deal.id, deal]));
+  for (const deal of deals.values()) {
    const raw = original.find(row => String(row.id) === String(deal.id) && platformKey(row) === deal.platform &&
     time(row.observed_at ?? row.observedAt) === time(deal.observedAt));
-   if (raw) add('deals', {...raw, finalPrice: deal.finalPrice, platform: deal.platform, priceIntegrityBadge: deal.priceIntegrityBadge, decision: decide(raw, {now, priceObservations: normalized.priceObservations, coupons: normalized.coupons, saleCalendar: input.saleCalendar})}, {trusted: true, reason: deal.reason, price: deal.salePrice,
+   // The badge is shown only when the snapshot's own audit (the one the gate re-checks) reproduces the selector's badge; otherwise it is dropped, never forced.
+   const decision = raw ? decide(raw, {now, priceObservations: normalized.priceObservations, coupons: normalized.coupons, saleCalendar: input.saleCalendar}) : null;
+   const badge = decision?.priceIntegrity?.priceIntegrityBadge === deal.priceIntegrityBadge ? deal.priceIntegrityBadge : undefined;
+   if (raw) add('deals', {...raw, finalPrice: deal.finalPrice, platform: deal.platform, priceIntegrityBadge: badge, decision}, {trusted: true, reason: deal.reason, price: deal.salePrice,
     checkedAt: deal.observedAt, expiresAt: deal.expiresAt ?? new Date(time(deal.observedAt) + 72 * HOUR).toISOString()});
   }
  } else shelf('deals').emptyReason = 'Thiếu catalog chuẩn hóa; chưa đo được deal đủ điều kiện';
@@ -257,7 +285,12 @@ export function buildSnapshot(input = {}, {now = Date.now(), allowFixtures = fal
   if (shelf('vouchers-' + platform)) add('vouchers-' + platform, voucher, {trusted: Boolean(text(row.code) && terms &&
    (!row.not_before || time(row.not_before) <= now)) && guardRecord(row, {now}).status === 'AVAILABLE', reason: row.title ?? row.terms});
  }
- const books = input.books?.candidates ? inventoryRecords(input.books, {now, curated: input.bookCurated, blurbs: input.bookBlurbs}) : rows(input.books);
+ // 12/11: with the whole Shopee feed published a voucher shelf held 4995 items: site-snapshot 12.7 MB + routes 28.9 MB, and the single D1 write failed (D1 accepts a 6 MB request, rejects 12.7 MB).
+ // A shopper sees a handful of vouchers, so each voucher shelf keeps VOUCHER_SHELF_MAX items. Every gate above (truth, affiliate, expiry, trusted) already ran in add(); only the surplus of valid items is dropped.
+ // Kept first: any coupon the basket optimizer names as best/backup/payment promo, then the highest face value (max_value / discount_value), lower minimum spend, later expiry, id.
+ const keepKeys = basketCouponKeys(optimized.bestCouponByBasket);
+ const voucherRows = new Map(rows(feeds.coupons).map(row => [String(row.platform ?? row.merchant ?? row.partner) + ':' + row.id, row]));
+ for (const voucherShelf of shelves.filter(s => s.id.startsWith('vouchers-'))) capVoucherShelf(voucherShelf, voucherRows, keepKeys); const books = input.books?.candidates ? inventoryRecords(input.books, {now, curated: input.bookCurated, blurbs: input.bookBlurbs}) : rows(input.books);
  for (const row of [...rows(feeds), ...(feeds.partnerRecords ?? []), ...books.map(row => ({...row, bucket: 'books'}))]) {
   // New partner offers pass locality, validity and redirect gates below.
   // Existing book inventory keeps its own trusted discovery path.
@@ -372,6 +405,9 @@ export function buildSnapshot(input = {}, {now = Date.now(), allowFixtures = fal
  // Derive every published item, including shield restorations and quick picks.
  // Only registry images that passed the existing rights/quality gate reach media.
  for (const s of shelves) for (const item of s.items) {
+  // Q10-08: saving shown on the card = real list price minus current price; absent without sourced list-price evidence.
+  delete item.saving_vnd;
+  if (Number.isSafeInteger(item.price_original) && Number.isSafeInteger(item.priceVnd) && item.price_original > item.priceVnd) item.saving_vnd = item.price_original - item.priceVnd;
   delete item.expiresInHours;
   const remaining = time(item.expires_at) - now;
   if (remaining > 0 && remaining <= 24 * HOUR) item.expiresInHours = Math.ceil(remaining / HOUR);
@@ -436,7 +472,8 @@ export function buildSnapshot(input = {}, {now = Date.now(), allowFixtures = fal
  attachDealCoupons(snapshot, {coupons: dealCoupons ? rows(feeds.coupons) : [], sources: productSources, now});
  const gate = validateSnapshot(snapshot, schema, {now, links, allowFixtures, communityMinimum});
  if (!titleShortenerGate(snapshot)) throw Error('SNAPSHOT_TITLE_SHORT_GATE_FAILED');
- if (gate.status !== 'PASS') throw Error('SNAPSHOT_GATE_FAILED:' + gate.errors.join(','));
+ // Gate codes are a fixed vocabulary; print them so a scheduled/local run is diagnosable (diagnose() keeps only the first code).
+ if (gate.status !== 'PASS') { console.error('SNAPSHOT_GATE_ERRORS ' + gate.errors.filter(code => /^[A-Z][A-Z0-9_]{3,59}$/.test(String(code))).slice(0, 40).join(',')); throw Error('SNAPSHOT_GATE_FAILED:' + gate.errors.join(',')); }
  return snapshot;
 }
 
@@ -562,8 +599,30 @@ export async function runBuildSnapshot({input, inputFile, outputFile = 'src/site
  if (publish) {
   // A single row prevents readers from mixing a new snapshot with old routes.
   await publish(SNAPSHOT_TABLE);
-  const resolver = buildResolverBundle(input, optimized, {now, fixtureOnly: snapshot.fixtureOnly});
-  await publish(SNAPSHOT_WRITE, [snapshot.generatedAt, JSON.stringify({snapshot, routes: links, resolver, ...(retainInput ? {input} : {})})]);
+  // A voucher link with 5 KB of redirect evidence each, for all ~5,000 feed vouchers, made the row 71 MB (D1 HTTP 500). Shelves show at most
+  // VOUCHER_SHELF_MAX per merchant; retain off-shelf coupons reachable through the resolver too.
+  const couponDestinations = new Set(couponRecords(input, now).map(destination).filter(Boolean));
+  const resolverPaths = new Set(optimized.coupons.map(row => resolverCouponAction(row,
+   {links: snapshotRegistry(input.links ?? []), now, fixtureOnly: snapshot.fixtureOnly})).filter(Boolean));
+  // D1 takes one value of < ~9 MB and each voucher link carries ~6 KB of redirect evidence: keep the first OFF_SHELF_RESOLVER_MAX resolver-reachable off-shelf vouchers (best first), drop the rest.
+  const OFF_SHELF_RESOLVER_MAX = 300, offShelf = new Set([...resolverPaths].slice(0, OFF_SHELF_RESOLVER_MAX));
+  const voucherShape = /[?&](?:voucherCode|promotionId|couponCode)=/;
+  const publishInput = {...input, links: (input.links ?? []).filter(link => used.has(link.goPath) || offShelf.has(link.goPath) || !(couponDestinations.has(link.destination_url) || voucherShape.test(String(link.destination_url ?? ''))))};
+  if (Array.isArray(input.feeds?.coupons?.records)) {
+   const reachable = new Set(publishInput.links.map(link => link.destination_url));
+   publishInput.feeds = {...input.feeds, coupons: {...input.feeds.coupons, records: input.feeds.coupons.records.filter(row => reachable.has(destination(row)))}};
+  }
+  const resolver = buildResolverBundle(publishInput, optimized, {now, fixtureOnly: snapshot.fixtureOnly});
+  // D1 accepts one bound value of < ~9 MB (8 MB ok, 10 MB HTTP 400 code 7500). The retained input drops what the row already carries (links = resolver.links; readers re-attach it)
+  // and the 30-day observations that every run rebuilds from the price history, so the row stays under 8 MB.
+  const slimInput = {...publishInput, links: undefined, linksFromResolver: true, ...(publishInput.catalog ? {catalog: {...publishInput.catalog, priceObservations: []}} : {})};
+  const payload = JSON.stringify({snapshot, routes: links, resolver, ...(retainInput ? {input: slimInput} : {})});
+  try { await publish(SNAPSHOT_WRITE, [snapshot.generatedAt, payload]); }
+  catch (error) { console.error('SNAPSHOT_D1_WRITE_FAILED payload_bytes=' + Buffer.byteLength(payload) + ' ' + JSON.stringify(error?.diagnostics ?? {}));
+   const size = value => Buffer.byteLength(JSON.stringify(value ?? null));
+   const part = (name, value) => name + '=' + size(value) + (value && typeof value === 'object' && !Array.isArray(value) ? '{' + Object.entries(value).map(([key, inner]) => key + ':' + size(inner)).filter(row => Number(row.split(':')[1]) > 100000).join(',') + '}' : '');
+   console.error('SNAPSHOT_PAYLOAD_PARTS ' + [part('snapshot', snapshot), part('routes', links), part('resolver', resolver), part('input', input)].join(' ') + ' | catalog ' + part('catalog', input?.catalog).slice(0, 600));
+   throw error; }
  }
  await captureGolden(input, snapshot, {root, now, allowFixtures, failedPlatforms});
  if (!allowFixtures || root !== '.') await shieldStatus(input, {root, now, light, retainedPlatforms: peakWindow(input.saleCalendar, {now, allowFixtures}) ? retainedPlatforms.filter(key => failedPlatforms.includes(key) && snapshot.shelves.some(shelf =>

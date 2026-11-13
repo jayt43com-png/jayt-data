@@ -345,6 +345,9 @@ export function mergeSnapshotFeeds(base, previous, staged, jobs, {now = Date.now
  return input;
 }
 
+// The D1 row keeps the registry once (resolver.links); re-attach it to the retained input, which omits it to stay under the row size limit.
+const retainedInput = payload => payload?.input?.linksFromResolver ? {...payload.input, links: payload.resolver?.links ?? [], linksFromResolver: undefined} : payload?.input;
+
 export async function runLive({env = process.env, fetchImpl = globalThis.fetch, root = ROOT, rewrite = geminiRewrite(fetchImpl), peakLight = false, local = false} = {}) {
  for (const key of ['ACCESSTRADE_API_TOKEN', 'CLOUDFLARE_API_TOKEN', 'CLOUDFLARE_ACCOUNT_ID']) need(env[key]?.trim(), 'CLOUD_SECRET_MISSING');
  need(!/[\r\n]/.test(env.ACCESSTRADE_API_TOKEN), 'CLOUD_SECRET_INVALID');
@@ -389,7 +392,7 @@ export async function runLive({env = process.env, fetchImpl = globalThis.fetch, 
     signal: options.signal ? AbortSignal.any([options.signal, signal]) : signal});
    const tables = await query("SELECT name FROM sqlite_master WHERE type = 'table' AND name = 'site_snapshot_current'");
    const currentRow = tables.results.length ? (await query(SNAPSHOT_READ)).results[0] : null;
-   if (currentRow) cachedInput = JSON.parse(currentRow.payload).input ?? cachedInput;
+   if (currentRow) cachedInput = retainedInput(JSON.parse(currentRow.payload)) ?? cachedInput;
    const records = selectorInput(cachedInput?.catalog).records;
    const rejected = new Set((cachedInput?.peakPriceRejections ?? []).map(skuKey));
    const goldenRecords = golden?.input?.catalog ? selectorInput(golden.input.catalog).records : [];
@@ -577,6 +580,7 @@ export async function runLive({env = process.env, fetchImpl = globalThis.fetch, 
   const tables = await query("SELECT name FROM sqlite_master WHERE type = 'table' AND name = 'site_snapshot_current'");
   const row = tables.results.length ? (await query(SNAPSHOT_READ)).results[0] : null;
   const previous = row ? JSON.parse(row.payload) : null;
+  if (previous?.input) previous.input = retainedInput(previous);
   // A retained accepted input can refresh the journey even while feeds are held.
   const sourceInput = await snapshotInputs({tolerateSourceErrors: true});
   const liveCards = [['danangCoffeeCandidates', 'cafe'], ['danangEventCandidates', 'event']].some(([key, kind]) =>
