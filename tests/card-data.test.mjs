@@ -8,7 +8,7 @@ import {evidenceSample, historyFor, quickRow, now} from './fixtures/V2-335/evide
 
 const HOUR = 3600000, DAY = 24 * HOUR;
 const build = input => buildSnapshot(input, {now, allowFixtures: true});
-const itemFor = (snapshot, row) => snapshot.shelves.find(s => s.id === 'quick-picks').items.find(item => item.id === row.platform + ':' + row.id);
+const itemFor = (snapshot, row) => snapshot.shelves.flatMap(s => s.items).find(item => item.id === row.platform + ':' + row.id); // one item lives on one shelf (13/11): deals or quick-picks
 async function sample(count = 7) {
  const input = await evidenceSample(), row = input.catalog.records[0];
  input.catalog.priceObservations = historyFor(row, count);
