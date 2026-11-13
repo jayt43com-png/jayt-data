@@ -26,8 +26,11 @@ export async function snapshotSample() {
   source_type: 'official_site', source_url: row.source_url, verified_by: 'TEST_ONLY', verified_at: observed_at,
   expires_at, selection_reason: 'Thông tin nguồn giả lập để kiểm hợp đồng'};
  return {fixtureOnly: true, catalog, links: uniqueLinks, books: {records: [row]},
-  feeds: {coupons: {records: seeds.map(seed => ({...seed, title: 'Mã mẫu kiểm thử', code: 'TESTONLY', terms: 'Điều kiện mẫu kiểm thử', observed_at, expires_at,
-   source_url: seed.product_url ?? new URL(seed.aff_link).searchParams.get('url')}))},
+  feeds: {coupons: {records: seeds.map(seed => ({...seed, title: 'Mã mẫu kiểm thử', code: 'TESTONLY', terms: 'Điều kiện mẫu kiểm thử giảm 15k đơn từ 50k', observed_at, expires_at,
+   source_url: seed.product_url ?? new URL(seed.aff_link).searchParams.get('url'),
+   scope: 'toan_san',
+   classification: {kind: 'AMOUNT', discount_value: 15000, discount_percentage: null, max_value: null,
+    minimum_spend: 50000, all_categories: true, categories: null, new_customer_only: false}}))},
    records: [{...row, id: 'TESTONLY-coffee', bucket: 'coffee_offers', kind: 'COFFEE_GOODS'}]},
   venues: {records: [fact]}, entertainment: {films: [{...fact, id: 'TESTONLY-cinema'}], events: [{...fact, id: 'TESTONLY-event'}]},
   // Quick picks now require price evidence too; preserve the editorial envelope.

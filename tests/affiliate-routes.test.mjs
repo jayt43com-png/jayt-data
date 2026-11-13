@@ -1,6 +1,7 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import {snapshotSample, now} from '../fixtures/site-snapshot.sample.mjs';
+import {buildSnapshot} from '../scripts/build-snapshot.mjs';
 import {attachAffiliateRoutes, routeCandidates, selectAffiliateRoutes, applyAffiliateRoutes,
  affiliateRedirect} from '../lib/affiliate-routes.mjs';
 
@@ -64,6 +65,34 @@ test('selection: gate recovers after fallback -> primary and both captures retai
  const recovered = selectAffiliateRoutes([recoveredInput], options).links[0];
  assertSelected(recovered, recoveredInput, recoveredInput.affiliateRoutes[0], 'PRIMARY');
  assert.equal(switched.affiliateRoutes[0].status, 'held');
+});
+
+for (const [name, recoverGate, expectedPriority] of [
+ ['missing capture', route => {delete route.redirect_report;}, 2],
+ ['expired capture', route => {route.redirect_report.checked_at = new Date(now - 7 * DAY).toISOString();}, 2],
+ ['revoked campaign', route => {route.publication = 'HELD_CAMPAIGN_REVOKED';}, 2],
+ ['fresh verified capture', () => {}, 1]
+]) test(`recovery: primary marked verified with ${name} -> priority ${expectedPriority} without mutation`, async () => {
+ const {entry, primary, fallback} = await sample();
+ primary.status = 'held';
+ const switched = selectAffiliateRoutes([entry], options).links[0];
+ assertSelected(switched, entry, fallback, 'FALLBACK');
+ const recoveredInput = structuredClone(switched);
+ recoveredInput.affiliateRoutes[0].status = 'verified';
+ recoverGate(recoveredInput.affiliateRoutes[0]);
+ const before = structuredClone(recoveredInput);
+ const freeze = value => {
+  if (!value || typeof value !== 'object' || Object.isFrozen(value)) return;
+  Object.values(value).forEach(freeze);
+  Object.freeze(value);
+ };
+ freeze(recoveredInput);
+ const result = selectAffiliateRoutes([recoveredInput], options);
+ assertSelected(result.links[0], recoveredInput, recoveredInput.affiliateRoutes[expectedPriority - 1],
+  expectedPriority === 1 ? 'PRIMARY' : 'FALLBACK');
+ assert.equal(result.channels[0].primaryFailed, expectedPriority !== 1);
+ assert.deepEqual(recoveredInput, before);
+ assert.deepEqual(selectAffiliateRoutes([recoveredInput], options), result);
 });
 
 test('selection: one failure -> whole marketplace switches, other marketplace stays primary', async () => {
@@ -139,6 +168,36 @@ test('selection: twenty failed entries -> retain every held result and receipt',
  });
 });
 
+test('selection: twenty failures then healthy entry -> continue and account for every route', async () => {
+ const {entry} = await sample();
+ const failed = structuredClone(entry);
+ failed.affiliateRoutes.forEach(route => {route.status = 'held';});
+ const links = Array.from({length: 20}, (_, i) => ({...structuredClone(failed), goPath: entry.goPath + '-' + i}));
+ links.push(entry);
+ const before = structuredClone(links), result = selectAffiliateRoutes(links, options);
+ assertSelected(result.links.at(-1), entry, entry.affiliateRoutes[1], 'FALLBACK');
+ assert.deepEqual(result.channels, [{channel: 'shopee', primaryFailed: true, primary: 0, fallback: 1, held: links.length - 1}]);
+ assert.equal(result.links.length, links.length);
+ assert.deepEqual(links, before);
+});
+
+for (const [name, mutate, counts] of [
+ ['healthy primary', () => {}, [1, 0, 0]],
+ ['failed primary', primary => {primary.status = 'held';}, [0, 1, 0]],
+ ['missing fallback receipt', (primary, fallback) => {primary.status = 'held'; delete fallback.affiliateEvidence;}, [0, 0, 1]],
+ ['capture expiry boundary', (primary, fallback) => {
+  primary.status = 'held'; fallback.redirect_report.checked_at = new Date(now - 7 * DAY).toISOString();
+ }, [0, 0, 1]]
+]) test(`report: ${name} -> snapshot exposes exact channel counts without changing routes`, async () => {
+ const {input, entry, primary, fallback} = await sample(); mutate(primary, fallback);
+ const before = structuredClone(input);
+ const snapshot = buildSnapshot(input, {now, allowFixtures: true});
+ assert.deepEqual(snapshot.affiliateChannels.find(channel => channel.channel === entry.platform), {
+  channel: entry.platform, primaryFailed: counts[0] === 0, primary: counts[0], fallback: counts[1], held: counts[2]
+ });
+ assert.deepEqual(input, before);
+});
+
 test('candidates: unsorted priorities -> ordered routes bound to original go path', async () => {
  const {entry} = await sample(); entry.affiliateRoutes.reverse();
  const routes = routeCandidates(entry);
@@ -175,6 +234,37 @@ test('receipts: competing priority -> reject both rather than select arbitrary r
  const {entry, fallback} = await sample(); delete entry.affiliateRoutes;
  const duplicate = {...structuredClone(fallback), aff_link: 'https://s.shopee.vn/TESTONLY2'};
  assert.deepEqual(routeCandidates(attachAffiliateRoutes([entry], [fallback, duplicate])[0]).map(route => route.priority), [1]);
+});
+
+for (const priority of [1, 2]) test(`receipts: revoked issued priority ${priority} -> exact replacement keeps revocation evidence`, async () => {
+ const {entry} = await sample(), before = structuredClone(entry);
+ const stale = structuredClone(entry.affiliateRoutes[priority - 1]);
+ const revoked = {...structuredClone(stale), publication: 'HELD_CAMPAIGN_REVOKED'};
+ const replacement = {...structuredClone(stale), aff_link: stale.aff_link + (priority === 1 ? '&sub_id=TESTONLY-reissued' : 'REISSUED')};
+ const receipts = [stale, revoked, replacement], receiptBefore = structuredClone(receipts);
+ for (const issued of [receipts, [...receipts].reverse()]) {
+  const attached = attachAffiliateRoutes([entry], issued)[0];
+  assert.equal(routeCandidates(attached).find(route => route.priority === priority).aff_link, replacement.aff_link);
+  assert.ok(!routeCandidates(attached).some(route => route.aff_link === stale.aff_link));
+  assert.deepEqual(attached.affiliateRoutes.find(route => route.aff_link === stale.aff_link), revoked);
+ }
+ assert.deepEqual(entry, before);
+ assert.deepEqual(receipts, receiptBefore);
+});
+
+test('receipts: missing issued record -> no fabricated fallback', async () => {
+ const {entry} = await sample(); delete entry.affiliateRoutes;
+ const attached = attachAffiliateRoutes([entry], [null, undefined])[0];
+ assert.deepEqual(routeCandidates(attached).map(route => route.priority), [1]);
+ assert.equal(selectAffiliateRoutes([attached], options).links[0].aff_link, entry.aff_link);
+});
+
+test('receipts: twenty conflicting fallbacks -> primary retained without arbitrary receipt', async () => {
+ const {entry, fallback} = await sample(); delete entry.affiliateRoutes;
+ const receipts = Array.from({length: 20}, (_, i) => ({...structuredClone(fallback), aff_link: fallback.aff_link + i}));
+ const attached = attachAffiliateRoutes([entry], receipts)[0];
+ assert.deepEqual(routeCandidates(attached).map(route => route.priority), [1]);
+ assert.equal(selectAffiliateRoutes([attached], options).links[0].routeStatus, 'PRIMARY');
 });
 
 test('apply: fallback selected -> rewrite matching records, preserve source and be idempotent', async () => {
@@ -226,3 +316,52 @@ for (const url of ['http://example.com', 'javascript:alert(1)', 'https://user:pa
  test(`redirect helper: unsafe ${url} -> reject`, () => {
   assert.throws(() => affiliateRedirect(url), /INVALID_AFFILIATE_REDIRECT/);
  });
+
+test('selection: omitted provider -> use primary receipt provider', async () => {
+ const {entry, primary} = await sample(); delete primary.provider;
+ assertSelected(selectAffiliateRoutes([entry], options).links[0], entry, primary, 'PRIMARY');
+});
+
+for (const [name, change] of [
+ ['mismatched provider', route => {route.provider = 'SHOPEE_AFFILIATE';}],
+ ['direct evidence', (route, fallback) => {route.affiliateEvidence = fallback.affiliateEvidence;}],
+ ['unknown provider', route => {route.provider = 'UNKNOWN';}]
+]) test('selection: primary ' + name + ' -> verified fallback', async () => {
+ const {entry, primary, fallback} = await sample(); change(primary, fallback);
+ assertSelected(selectAffiliateRoutes([entry], options).links[0], entry, fallback, 'FALLBACK');
+});
+
+test('selection: null provider -> use primary receipt provider', async () => {
+ const {entry, primary} = await sample(); primary.provider = null;
+ assertSelected(selectAffiliateRoutes([entry], options).links[0], entry, primary, 'PRIMARY');
+});
+
+for (const [name, offset, status] of [
+ ['checked now', 0, 'PRIMARY'],
+ ['future capture', 1, 'FALLBACK'],
+ ['expiry boundary', -7 * DAY, 'FALLBACK'],
+ ['one millisecond before expiry', -7 * DAY + 1, 'PRIMARY']
+]) test(`selection: primary ${name} -> ${status} with original receipts`, async () => {
+ const {entry, primary, fallback} = await sample();
+ primary.redirect_report.checked_at = new Date(now + offset).toISOString();
+ const before = structuredClone(entry);
+ assertSelected(selectAffiliateRoutes([entry], options).links[0], entry, status === 'PRIMARY' ? primary : fallback, status);
+ assert.deepEqual(entry, before);
+});
+
+test('selection: twenty provider mismatches then healthy entry -> preserve every result and receipt', async () => {
+ const {entry} = await sample();
+ const failed = structuredClone(entry);
+ failed.affiliateRoutes.forEach(route => {route.provider = 'UNKNOWN';});
+ const links = Array.from({length: 20}, (_, i) => ({...structuredClone(failed), goPath: entry.goPath + '-' + i}));
+ links.push(entry);
+ const before = structuredClone(links), result = selectAffiliateRoutes(links, options);
+ assert.equal(result.links.length, links.length);
+ assert.equal(result.channels[0].held, links.length - 1);
+ result.links.slice(0, -1).forEach((link, i) => {
+  assert.equal(link.selectedPriority, null);
+  assert.deepEqual(link.affiliateRoutes, links[i].affiliateRoutes);
+ });
+ assertSelected(result.links.at(-1), entry, entry.affiliateRoutes[1], 'FALLBACK');
+ assert.deepEqual(links, before);
+});

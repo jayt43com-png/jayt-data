@@ -1,0 +1,77 @@
+import test from 'node:test';
+import assert from 'node:assert/strict';
+import {mkdtemp, readFile, rm} from 'node:fs/promises';
+import {tmpdir} from 'node:os';
+import {join} from 'node:path';
+import {allowedByHour, decideBudget, readRowsToday, runGuard} from '../scripts/d1-budget-guard.mjs';
+
+// FABLE_E: the free cloud feed run is gated by a kill switch and a D1 budget (<= 3M rows/day). Offline: injected fetch, no network, no D1.
+const gql = rows => async () => ({ok: true, json: async () => ({data: {viewer: {accounts: [{d1AnalyticsAdaptiveGroups: rows.map(rowsRead => ({sum: {rowsRead}}))}]}}})});
+const at = hour => new Date(Date.UTC(2026, 10, 12, hour, 5));
+
+test('kill switch: anything but "true" means no live run, and D1 is not even asked', async () => {
+ let asked = 0;
+ for (const value of [undefined, '', 'false', '1', 'TRUE']) {
+  const d = await runGuard({env: {JAYT_CLOUD_FEED_ENABLED: value, CLOUDFLARE_API_TOKEN: 't', CLOUDFLARE_ACCOUNT_ID: 'a'}, fetchImpl: async () => { asked++; return gql([1])(); }, now: at(12), write: () => {}});
+  assert.equal(d.run_live, false); assert.equal(d.reason, 'KILL_SWITCH_OFF');
+ }
+ assert.equal(asked, 0);
+});
+
+test('unknown rows: no figure means no D1 spend (missing token, HTTP error, bad payload, exception)', async () => {
+ const env = {JAYT_CLOUD_FEED_ENABLED: 'true', CLOUDFLARE_API_TOKEN: 't', CLOUDFLARE_ACCOUNT_ID: 'a'};
+ for (const fetchImpl of [async () => ({ok: false}), async () => ({ok: true, json: async () => ({errors: [{}]})}), async () => { throw new Error('net'); }]) {
+  const d = await runGuard({env, fetchImpl, now: at(12), write: () => {}});
+  assert.equal(d.run_live, false); assert.equal(d.reason, 'ROWS_UNKNOWN');
+ }
+ const noToken = await runGuard({env: {JAYT_CLOUD_FEED_ENABLED: 'true'}, fetchImpl: gql([1]), now: at(12), write: () => {}});
+ assert.equal(noToken.reason, 'ROWS_UNKNOWN');
+});
+
+test('budget: runs while rows_today + estimate fit in 3M, stops at the line', async () => {
+ const env = {JAYT_CLOUD_FEED_ENABLED: 'true', CLOUDFLARE_API_TOKEN: 't', CLOUDFLARE_ACCOUNT_ID: 'a'};
+ const run = async rows => runGuard({env, fetchImpl: gql(rows), now: at(23), write: () => {}});
+ assert.equal((await run([100000, 200000])).run_live, true);
+ assert.equal((await run([2880000])).run_live, true, '2.88M + 120k estimate = exactly 3M is allowed');
+ const over = await run([2880001]);
+ assert.equal(over.run_live, false); assert.equal(over.reason, 'DAILY_BUDGET');
+ assert.equal((await run([4999999])).run_live, false, 'near the free limit: never');
+});
+
+test('hour allowance: the morning cannot eat the whole day budget', () => {
+ assert.equal(allowedByHour(3000000, 0, 120000), 245000);
+ assert.equal(allowedByHour(3000000, 23, 120000), 3120000);
+ assert.equal(decideBudget({enabled: 'true', rowsToday: 600000, hourUtc: 1}).reason, 'HOURLY_ALLOWANCE');
+ assert.equal(decideBudget({enabled: 'true', rowsToday: 200000, hourUtc: 1}).run_live, true);
+ assert.equal(decideBudget({enabled: 'true', rowsToday: 1400000, hourUtc: 12}).run_live, true);
+});
+
+test('overrides: D1_DAILY_BUDGET and D1_RUN_ESTIMATE; invalid numbers fall back to the defaults', async () => {
+ const base = {JAYT_CLOUD_FEED_ENABLED: 'true', CLOUDFLARE_API_TOKEN: 't', CLOUDFLARE_ACCOUNT_ID: 'a'};
+ const lines = [];
+ const d = await runGuard({env: {...base, D1_DAILY_BUDGET: '1000000', D1_RUN_ESTIMATE: '50000'}, fetchImpl: gql([900000]), now: at(23), write: line => lines.push(line)});
+ assert.equal(d.budget, 1000000); assert.equal(d.estimate, 50000); assert.equal(d.run_live, true);
+ const bad = await runGuard({env: {...base, D1_DAILY_BUDGET: 'abc', D1_RUN_ESTIMATE: '-4'}, fetchImpl: gql([1]), now: at(23), write: () => {}});
+ assert.equal(bad.budget, 3000000); assert.equal(bad.estimate, 120000);
+ assert.match(lines[0], /^D1_BUDGET_GUARD \{/);
+ assert.ok(!lines.join('').includes('"t"'), 'the token is never printed');
+});
+
+test('GITHUB_OUTPUT gets run_live and reason; the query asks for today (UTC) and the account', async () => {
+ const dir = await mkdtemp(join(tmpdir(), 'd1-guard-'));
+ try {
+  const out = join(dir, 'out.txt'); let body;
+  const fetchImpl = async (url, init) => { body = JSON.parse(init.body); assert.match(url, /graphql/); assert.equal(init.headers.Authorization, 'Bearer tok'); return gql([10])(); };
+  await runGuard({env: {JAYT_CLOUD_FEED_ENABLED: 'true', CLOUDFLARE_API_TOKEN: 'tok', CLOUDFLARE_ACCOUNT_ID: 'acc', GITHUB_OUTPUT: out}, fetchImpl, now: at(9), write: () => {}});
+  assert.equal(await readFile(out, 'utf8'), 'run_live=true\nreason=OK\n');
+  assert.deepEqual(body.variables, {a: 'acc', s: '2026-11-12', e: '2026-11-12'});
+  assert.equal(await readRowsToday({token: '', accountId: 'a'}), null);
+ } finally { await rm(dir, {recursive: true, force: true}); }
+});
+
+test('workflow wiring: live collect step needs the guard; fixtures still run; manifest lists the guard variables', async () => {
+ const yml = await readFile(new URL('../.github/workflows/feed-jobs.yml', import.meta.url), 'utf8');
+ assert.match(yml, /id: budget[\s\S]{0,700}node scripts\/d1-budget-guard\.mjs/);
+ assert.match(yml, /id: collect\s+if: env\.FIXTURES != 'true' && steps\.budget\.outputs\.run_live == 'true'/);
+ assert.match(yml, /JAYT_CLOUD_FEED_ENABLED: \$\{\{ vars\.JAYT_CLOUD_FEED_ENABLED \}\}/);
+});
