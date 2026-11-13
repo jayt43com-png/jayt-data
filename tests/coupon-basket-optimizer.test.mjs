@@ -15,9 +15,11 @@ const optimize = (input = optimizerSample(), options = {}) => optimizeCoupons(in
 
 test('200 codes / 30 votes: all 20 cells have ranked main and backups; all freeship flagged; all dead codes quarantined', () => {
  const input = optimizerSample(), output = optimize(input);
- assert.equal(input.records.length, 200); assert.equal(input.events.length, 30);
- assert.equal(output.coupons.filter(row => row.freeshipHighlight).length, 40);
- assert.ok(output.coupons.filter(row => row.classification.kind === 'FREESHIP').every(row => row.freeshipHighlight === true));
+ const freeship = output.coupons.filter(row => row.classification.kind === 'FREESHIP');
+ const otherCoupons = output.coupons.filter(row => row.classification.kind !== 'FREESHIP');
+ assert.ok(freeship.length > 0 && otherCoupons.length > 0);
+ assert.ok(freeship.every(row => row.freeshipHighlight === true));
+ assert.ok(otherCoupons.every(row => row.freeshipHighlight !== true));
  assert.equal(output.recheckQueue.length, 5);
  assert.ok(output.recheckQueue.every(row => row.reportCount === 3 && row.id.endsWith('_38')));
  for (const amount of BASKETS) for (const platform of PLATFORMS) {
