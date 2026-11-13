@@ -2,7 +2,8 @@ import {readFile} from 'node:fs/promises';
 import {pathToFileURL} from 'node:url';
 import {dirname, resolve} from 'node:path';
 import {buildSnapshot, snapshotInputs} from './build-snapshot.mjs';
-import {validateSnapshot, snapshotRegistry} from '../lib/site-snapshot.mjs';
+import {selectorInput} from './deal-selector.mjs';
+import {validateSnapshot, snapshotRegistry, shelfDiversityErrors} from '../lib/site-snapshot.mjs';
 import schema from '../config/site-snapshot-v1.schema.json' with {type: 'json'};
 
 // A deliberately small, reviewed presentation vocabulary, not a product feed.
@@ -59,6 +60,9 @@ export async function runSnapshotGate({snapshotFile = 'src/site-snapshot.json', 
  const data = parse(snapshot, snapshotFile), routes = parse(links, routesFile);
  const errors = validateSnapshot(data, schema, {now, links: routes}).errors;
  input ??= inputFile ? parse(await read(inputFile), inputFile) : await snapshotInputs();
+ const sources = new Map((input.catalog ? selectorInput(input.catalog).records : []).map(row =>
+  [String(row.platform ?? row.merchant ?? row.partner ?? 'deals') + ':' + row.id, row]));
+ errors.push(...shelfDiversityErrors(data.shelves, sources));
  const expected = buildSnapshot(input, {now: Date.parse(data.generatedAt)});
  if (JSON.stringify(expected) !== JSON.stringify(data)) errors.push('SNAPSHOT_SOURCE_MISMATCH');
  const used = new Set(expected.shelves.flatMap(s => s.items.map(item => item.goPath)).filter(Boolean));
