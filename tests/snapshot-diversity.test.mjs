@@ -1,10 +1,28 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import {shelfDiversityErrors} from '../lib/site-snapshot.mjs';
+import {runSnapshotGate} from '../scripts/snapshot-gate.mjs';
+import {buildSnapshot} from '../scripts/build-snapshot.mjs';
+import {mkdtemp, writeFile, rm} from 'node:fs/promises';
+import {tmpdir} from 'node:os';
+import {join} from 'node:path';
 
 const item = (id, title = 'Món khác') => ({id, title, source: 'fixture', observed_at: '2026-11-13T00:00:00Z'});
 const shelf = (id, items) => ({id, items});
 const cap = rows => shelfDiversityErrors([shelf('deals', rows)]);
+
+test('gate matches tiktok source alias to tiktokshop snapshot ids', async () => {
+ const dir = await mkdtemp(join(tmpdir(), 'snapshot-diversity-'));
+ try {
+  const input = {catalog: {records: ['a', 'b', 'c'].map(id => ({id, platform: 'tiktok', sub_type: 'kitchen'}))}};
+  const snapshot = buildSnapshot(input);
+  snapshot.shelves.find(row => row.id === 'deals').items = ['a', 'b', 'c'].map(id => item('tiktokshop:' + id));
+  const snapshotFile = join(dir, 'snapshot.json'), routesFile = join(dir, 'routes.json');
+  await writeFile(snapshotFile, JSON.stringify(snapshot));
+  await writeFile(routesFile, '[]');
+  await assert.rejects(runSnapshotGate({snapshotFile, routesFile, input}), /DEAL_SUBTYPE_CAP:kitchen:tiktokshop:a\|tiktokshop:b\|tiktokshop:c/);
+ } finally { await rm(dir, {recursive: true, force: true}); }
+});
 
 test('tiểu mục: hai món cùng loại -> không vi phạm', () => {
  assert.deepEqual(cap([item('a', 'Tai nghe A'), item('b', 'Tai nghe B')]), []);

@@ -3,6 +3,7 @@ import {pathToFileURL} from 'node:url';
 import {dirname, resolve} from 'node:path';
 import {buildSnapshot, snapshotInputs} from './build-snapshot.mjs';
 import {selectorInput} from './deal-selector.mjs';
+import {platformKey} from '../lib/fair-ranking.mjs';
 import {validateSnapshot, snapshotRegistry, shelfDiversityErrors} from '../lib/site-snapshot.mjs';
 import schema from '../config/site-snapshot-v1.schema.json' with {type: 'json'};
 
@@ -61,7 +62,7 @@ export async function runSnapshotGate({snapshotFile = 'src/site-snapshot.json', 
  const errors = validateSnapshot(data, schema, {now, links: routes}).errors;
  input ??= inputFile ? parse(await read(inputFile), inputFile) : await snapshotInputs();
  const sources = new Map((input.catalog ? selectorInput(input.catalog).records : []).map(row =>
-  [String(row.platform ?? row.merchant ?? row.partner ?? 'deals') + ':' + row.id, row]));
+  [platformKey(row) + ':' + row.id, row]));
  errors.push(...shelfDiversityErrors(data.shelves, sources));
  const expected = buildSnapshot(input, {now: Date.parse(data.generatedAt)});
  if (JSON.stringify(expected) !== JSON.stringify(data)) errors.push('SNAPSHOT_SOURCE_MISMATCH');
