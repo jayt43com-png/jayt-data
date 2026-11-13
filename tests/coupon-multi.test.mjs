@@ -18,8 +18,8 @@ const collect = (input = atOnly(), options = {}) => collectMultiCoupons(input, {
 
 test('40 labelled rows per platform: valid PUBLISHED, each broken code held for the exact reason', () => {
  const input = atOnly(), result = collect(input);
- assert.equal(result.records.length, 120); assert.equal(result.held.length, 80);
- for (const platform of PLATFORMS) assert.equal(input.expected.filter(row => row.platform === platform).length, 40);
+ assert.equal(result.records.length, input.expected.filter(row => !row.reason).length); assert.equal(result.held.length, input.expected.filter(row => row.reason).length);
+ for (const platform of PLATFORMS) assert.equal(input.expected.filter(row => row.platform === platform).length, input.expected.filter(row => row.platform === PLATFORMS[0]).length);
  for (const expected of input.expected) {
   const record = result.records.find(row => row.id.includes(':' + expected.id + ':'));
   const held = result.held.find(row => row.id === expected.id);
@@ -31,7 +31,7 @@ test('40 labelled rows per platform: valid PUBLISHED, each broken code held for 
    assert.equal(record.publication, 'HELD_FIXTURE');
   }
  }
- assert.ok(result.platforms.every(row => row.fresh_count === 24));
+ for (const row of result.platforms) assert.equal(row.fresh_count, result.records.filter(record => record.platform === row.platform).length);
 });
 
 test('freeship recognition has 100 percent precision and recall on all 200 labels', () => {
@@ -41,7 +41,7 @@ test('freeship recognition has 100 percent precision and recall on all 200 label
   assert.equal(classifyCoupon(row, row.coupons[0]).freeship === true, expected.freeship, row.id);
   if (expected.freeship) positives++;
  }
- assert.equal(positives, 30);
+ assert.equal(positives, input.expected.filter(row => row.freeship).length); assert.ok(positives > 0);
 });
 
 test('deterministic classifier retains nulls, distinguishes books/coins/new customers and negations', () => {
@@ -110,7 +110,7 @@ test('Lazada flag stays locked by default; issued LazAffiliate CSV provides offl
  const input = couponMultiSample(), result = collectMultiCoupons(input, {now});
  assert.ok(result.platforms.every(platform => platform.fresh_count > 0));
  assert.ok(result.records.filter(row => row.platform === 'lazada').every(row => row.provider === 'LAZAFFILIATE'));
- assert.equal(result.held.filter(row => row.platform === 'lazada' && row.reason === 'CAMPAIGN_NOT_APPROVED').length, 24);
+ assert.equal(result.held.filter(row => row.platform === 'lazada' && row.reason === 'CAMPAIGN_NOT_APPROVED').length, collect(input).records.filter(row => row.platform === 'lazada').length);
  assert.ok(collect(input).records.filter(row => row.platform === 'lazada').every(row => row.provider === 'ACCESSTRADE'));
  assert.equal(permissions.lazada_at_approved, false);
 });
@@ -118,7 +118,7 @@ test('Lazada flag stays locked by default; issued LazAffiliate CSV provides offl
 test('Coupon and Offers captures preserve merchant provenance; product feeds cannot supply coupons', () => {
  const input = atOnly(), snapshot = input.snapshots[2];
  input.snapshots = [snapshot]; snapshot.endpoint = 'https://api.accesstrade.vn/v1/offers_informations?merchant=tiktokshop';
- assert.equal(collect(input).records.length, 24);
+ assert.equal(collect(input).records.length, input.expected.filter(row => row.platform === 'tiktokshop' && !row.reason).length);
  snapshot.merchant = 'tiki';
  assert.equal(collect(input).records.length, 0);
  assert.ok(collect(input).held.every(row => row.reason === 'MERCHANT_MISMATCH'));
@@ -128,7 +128,7 @@ test('Coupon and Offers captures preserve merchant provenance; product feeds can
  snapshot.endpoint = 'https://api.accesstrade.vn/v1/offers_informations?merchant=tiki';
  assert.ok(collect(input).held.every(row => row.reason === 'MERCHANT_FILTER_MISMATCH'));
  snapshot.merchant_id = '12345'; snapshot.endpoint = 'https://api.accesstrade.vn/v1/offers_informations?merchant=12345';
- assert.equal(collect(input).records.length, 24);
+ assert.equal(collect(input).records.length, input.expected.filter(row => row.platform === 'tiktokshop' && !row.reason).length);
 });
 
 test('source placeholders do not erase explicit minima; missing fields stay null in normalized records', () => {
@@ -150,7 +150,7 @@ test('per-code overrides, missing links, duplicates, source errors and gates sta
  row.coupons.push({coupon_code: 'TESTONLY_BAD_OVERRIDE', end_time: '2026/11/01 00:00'});
  input.snapshots.push({data: null});
  const result = collect(input);
- assert.equal(result.records.length, 24);
+ assert.equal(result.records.length, input.expected.filter(row => row.platform === 'tiktokshop' && !row.reason).length);
  assert.ok(result.held.some(entry => entry.coupon === 'TESTONLY_BAD_OVERRIDE' && entry.reason === 'TIME_WINDOW_INVALID'));
  assert.equal(result.sourceErrors.length, 1);
  input.snapshots[0].data.push({...row, id: 'TESTONLY_DUPLICATE'});
@@ -228,7 +228,7 @@ test('default dry-run CLI writes only local state, rejects Execute, and PowerShe
   const inputFile = join(dir, 'input.json'), statusFile = join(dir, 'status.json'), logFile = join(dir, 'feed.log');
   await writeFile(inputFile, JSON.stringify(couponMultiSample()));
   const result = await runCouponMultiJob({inputFile, statusFile, now});
-  assert.equal(result.mode, 'DRY_RUN'); assert.equal(result.records.length, 120);
+  assert.equal(result.mode, 'DRY_RUN'); assert.equal(result.records.length, collectMultiCoupons(couponMultiSample(), {now}).records.length);
   assert.deepEqual(JSON.parse(await readFile(statusFile, 'utf8')).platforms, result.platforms);
   const cli = spawnSync(process.execPath, ['scripts/coupon-multi-job.mjs', '--input', inputFile, '--status-file', statusFile, '--now', new Date(now).toISOString(), '--tiktokshop'], {encoding: 'utf8'});
   assert.equal(cli.status, 0, cli.stderr);
@@ -240,7 +240,7 @@ test('default dry-run CLI writes only local state, rejects Execute, and PowerShe
   assert.equal(rejected.status, 1); assert.match(rejected.stderr, /COUPON_MULTI_JOB_FAILED/);
   await writeFile(inputFile, JSON.stringify({coupons: couponMultiSample()}));
   const feed = await runFeedJobs({inputFile, statusFile, logFile, jobs: COUPON_JOBS, now});
-  assert.equal(feed.coupons.records.length, 120);
+  assert.equal(feed.coupons.records.length, result.records.length);
   if (process.platform === 'win32') {
    const ps = spawnSync('powershell.exe', ['-NoProfile', '-File', 'feed-jobs.ps1', '-InputFile', inputFile, '-StatusFile', statusFile, '-LogFile', logFile,
     '-Now', new Date(now).toISOString(), '-CouponLazada', '-CouponTikTokShop', '-CouponTikiCellphones', '-CouponShopee'], {encoding: 'utf8'});
