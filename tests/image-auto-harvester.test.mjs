@@ -22,11 +22,11 @@ test('120 placements across five kinds pass byte decoding and rights gate, fixtu
  for (const item of input.items) if (item.product) item.product.block = item.id;
  const result = await harvestImages(input, options);
  assert.deepEqual(result.gate.failures, []);
- assert.equal(result.gate.checked, 120);
+ assert.equal(result.gate.checked, input.items.length);
  assert.equal(result.gate.status, 'PASS');
  assert.equal(result.gate.publication, 'HELD_FIXTURE');
  assert.equal(result.failures.length, 0);
- assert.equal(result.registry.images.length, 121);
+ assert.equal(result.registry.images.length, registry.images.length + input.items.length);
  assert.deepEqual(result.registry.feeds, registry.feeds);
  for (const image of result.registry.images.slice(1)) {
   assert.ok(image.imageUrl.startsWith('https://'));
@@ -35,7 +35,7 @@ test('120 placements across five kinds pass byte decoding and rights gate, fixtu
   assert.equal(image.aiGenerated, false);
   assert.equal(image.fixtureOnly, true);
  }
- assert.equal(result.credits.images.length, 72);
+ assert.equal(result.credits.images.length, input.items.filter(item => !item.product).length);
  assert.ok(result.credits.images.every(image => image.attributionDisplay === 'info-icon' && image.modifications === 'none'));
 });
 test('reject AI names, noncommercial/unknown rights, wrong subject, stale evidence, tiny bytes, 404 and redirects to private hosts', async () => {
@@ -87,7 +87,7 @@ test('Commons metadata discovery uses exact ledger file and strips markup from c
 });
 test('fixture writes separate credits and inventory; live missing sources does not invent records', async () => temp(async root => {
  const result = await runImageHarvester({root, fixture: true, now});
- assert.equal(result.checked, 120);
+ assert.equal(result.checked, imageFixture(now).items.length);
  assert.equal(result.status, 'READY_OFFLINE');
  const credits = JSON.parse(await readFile(join(root, 'state/cloud-fixtures/images/photo-credits.json')));
  assert.equal(credits.fixtureOnly, true);

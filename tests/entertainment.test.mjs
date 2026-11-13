@@ -133,6 +133,19 @@ test('M4: thin block retains cheap day, weekly movie and all five shortcuts from
  assert.ok(empty.status.films.cinemas.every(cinema => cinema.needs_affiliate));
 });
 
+test('fallback inventory: input around 20, missing evidence and duplicate ids -> retain exactly valid facts', () => {
+ const base = fallback.find(row => row.kind === 'cheap_day');
+ for (const size of [19, 20, 21]) {
+  const rows = Array.from({length: size}, (_, i) => ({...base, id: `cheap-${i}`}));
+  rows[0] = {...rows[0], source_url: ''};
+  rows.push({...rows[1]});
+  const result = build({showtimes: [], fallback: rows, recurring: {}, ledger: null});
+  assert.deepEqual(result.cinemaBlock.cheapDays.map(row => row.id), rows.slice(2, size).map(row => row.id));
+  assert.deepEqual(result.held.map(row => row.reason).sort(),
+   ['FALLBACK_EVIDENCE_INVALID', 'FALLBACK_IDENTITY_INVALID', 'FALLBACK_IDENTITY_INVALID'].sort());
+ }
+});
+
 test('affiliate-gate: emitted links require issued affiliate ownership and captured final tracking', () => {
  const result = build({links});
  assert.equal(Object.keys(result.goRoutes).length, 5);
