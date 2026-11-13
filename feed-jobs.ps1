@@ -39,7 +39,9 @@ if ($Execute) {
 }
 # Offline preflight, also runnable directly: node test/feed-regression.mjs
 # Passing regression never authorizes Execute or publication of fixture data.
-$mutex = New-Object System.Threading.Mutex($false, 'Local\JayTFeedJobs')
+# Name overridable for parallel test runs (3 lanes testing at once all hit the one global name: FEED_JOBS_ALREADY_RUNNING 11/11). Default unchanged.
+$mutexName = if ($env:JAYT_FEED_JOBS_MUTEX -match '^Local\\JayTFeedJobs[-\w]*$') { $env:JAYT_FEED_JOBS_MUTEX } else { 'Local\JayTFeedJobs' }
+$mutex = New-Object System.Threading.Mutex($false, $mutexName)
 $locked = $false
 try {
  try { $locked = $mutex.WaitOne(0) } catch [System.Threading.AbandonedMutexException] { $locked = $true }

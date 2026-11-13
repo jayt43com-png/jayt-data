@@ -30,6 +30,14 @@
   "assistantCombos": {"type": "object"},
   "danangLiveContext": {"type": "object"},
   "swipeDecks": {"$ref": "#/$defs/swipeDecks"},
+  "best_hours_status": {"type": "object", "additionalProperties": false, "required": ["ready", "history_days", "eligible_from"], "properties": {
+   "ready": {"type": "boolean"}, "history_days": {"type": "integer", "minimum": 0},
+   "eligible_from": {"anyOf": [{"type": "null"}, {"type": "string", "format": "date-time"}]}}},
+  "best_hours": {"type": "object", "additionalProperties": {"type": "object", "additionalProperties": {"type": "object", "additionalProperties": false,
+   "required": ["hours", "day_of_week", "median_gap_pct", "n"], "properties": {
+    "hours": {"type": "array", "minItems": 1, "items": {"type": "integer", "minimum": 0, "maximum": 23}},
+    "day_of_week": {"anyOf": [{"type": "null"}, {"type": "integer", "minimum": 0, "maximum": 6}]},
+    "median_gap_pct": {"type": "number", "minimum": 5}, "n": {"type": "integer", "minimum": 20}}}}},
   "platform_lead_by_category": {"type": "object", "additionalProperties": {"$ref": "#/$defs/platformLead"}},
   "copy": {"$ref": "#/$defs/copy"},
   "copyFields": {"$ref": "#/$defs/copyFields"},
@@ -130,6 +138,17 @@
     "terms": {"$ref": "#/$defs/text"}, "source": {"$ref": "#/$defs/source"}, "expiresAt": {"type": "string", "format": "date-time"}
    }
   },
+  "bestCoupon": {
+   "type": "object", "additionalProperties": false,
+   "required": ["voucher_id", "code", "discount_vnd", "expires_at", "source"],
+   "properties": {
+    "voucher_id": {"$ref": "#/$defs/text"},
+    "code": {"$ref": "#/$defs/text"},
+    "discount_vnd": {"type": "integer", "minimum": 1},
+    "expires_at": {"type": "string", "format": "date-time"},
+    "source": {"$ref": "#/$defs/source"}
+   }
+  },
   "basketCoupon": {"type":"object","additionalProperties":false,"required":["couponId","discount_vnd","backupCoupons","paymentPromo","reason"],"properties":{"couponId":{"$ref":"#/$defs/nullableText"},"discount_vnd":{"type":"number","minimum":0},"backupCoupons":{"type":"array","items":{"type":"object","additionalProperties":false,"required":["couponId","discount_vnd"],"properties":{"couponId":{"$ref":"#/$defs/text"},"discount_vnd":{"type":"number","minimum":1}}}},"paymentPromo":{"anyOf":[{"type":"null"},{"type":"object","additionalProperties":false,"required":["couponId","discount_vnd","method"],"properties":{"couponId":{"$ref":"#/$defs/text"},"discount_vnd":{"type":"number","minimum":1},"method":{"type":"string","enum":["VNPAY","MoMo","ZaloPay","MOMO","ZALOPAY"]}}}]},"reason":{"$ref":"#/$defs/text"}}},
   "copyFields": {
    "type": "object", "additionalProperties": false, "required": ["items", "shelves"],
@@ -163,6 +182,7 @@
     "tips": {"type": "array", "description": "Source-backed tips emitted only when all required fields and bank triggers pass the copy gate.", "items": {"$ref": "#/$defs/copyEntry"}},
     "blockLeads": {"type": "object"},
     "meta": {"type": "object", "additionalProperties": false, "properties": {"checked_label": {"$ref": "#/$defs/text"}}},
+    "rhythm": {"type": "object", "additionalProperties": {"type": "array", "items": {"$ref": "#/$defs/copyLine"}}},     "bookLines": {"type": "object", "additionalProperties": {"type": "array", "items": {"$ref": "#/$defs/copyLine"}}},
     "hero": {"$ref": "#/$defs/text"},
     "leads": {"type": "object", "additionalProperties": {"$ref": "#/$defs/text"}},
     "cards": {"type": "object", "additionalProperties": {"$ref": "#/$defs/copyCard"}},
@@ -179,6 +199,7 @@
   "copyState": {"type": "object", "additionalProperties": false, "required": ["empty", "error"], "properties": {
    "empty": {"$ref": "#/$defs/text"}, "error": {"$ref": "#/$defs/text"}
   }},
+  "copyLine": {"type": "object", "additionalProperties": false, "required": ["id", "text", "fields"], "properties": {"id": {"type": "string"}, "text": {"$ref": "#/$defs/text"}, "fields": {"type": "array", "items": {"type": "string"}}}},
   "copyButtons": {"type": "object", "additionalProperties": false, "required": ["open", "save", "copy", "retry", "conditions"], "properties": {
    "open": {"$ref": "#/$defs/text"}, "save": {"$ref": "#/$defs/text"}, "copy": {"$ref": "#/$defs/text"},
    "retry": {"$ref": "#/$defs/text"}, "conditions": {"$ref": "#/$defs/text"}
@@ -257,12 +278,28 @@
     "evidence_label": {"$ref": "#/$defs/text"},
     "price_original": {"type": "integer", "minimum": 1},
     "price_min_30d": {"type": "integer", "minimum": 1},
+    "sparkline": {"$ref": "#/$defs/productDetail/properties/price_series"},
+    "expiresInHours": {"type": "integer", "minimum": 1, "maximum": 24},
+    "saving_vnd": {"type": "integer", "minimum": 1},
     "price_by_platform": {"type": "array", "minItems": 2, "maxItems": 5, "items": {
      "type": "object", "additionalProperties": false, "required": ["platform", "price_vnd", "source"],
      "properties": {"platform": {"enum": ["shopee", "tiktokshop", "lazada", "tiki", "cellphones"]},
       "price_vnd": {"type": "integer", "minimum": 1}, "source": {"$ref": "#/$defs/source"}}
     }},
     "terms": {"$ref": "#/$defs/nullableText"}, "code": {"$ref": "#/$defs/nullableText"},
+    "best_coupon": {"$ref": "#/$defs/bestCoupon"},
+    "price_after_coupon": {"type": "integer", "minimum": 1},
+    "coupon_scope": {"type": "string", "enum": ["toàn sàn", "một shop", "ngành"]},
+    "marketplaceEvidence": {"type": "object", "additionalProperties": false,
+     "required": ["productId", "sourceUrl", "observedAt"], "properties": {
+      "productId": {"$ref": "#/$defs/text"},
+      "sourceUrl": {"type": "string", "pattern": "^https://[^\\s<>\"'\\\\]+$"},
+      "observedAt": {"type": "string", "format": "date-time"},
+      "rating": {"type": "object", "additionalProperties": false, "required": ["value", "max"], "properties": {
+       "value": {"type": "number", "minimum": 0, "maximum": 5}, "max": {"const": 5},
+       "count": {"type": "integer", "minimum": 0}}},
+      "sold": {"type": "integer", "minimum": 0}
+     }},
     "rating_avg": {"type": "number", "minimum": 0, "maximum": 5},
     "rating": {"type": "number", "minimum": 0, "maximum": 5},
     "rating_count": {"type": "integer", "minimum": 0},

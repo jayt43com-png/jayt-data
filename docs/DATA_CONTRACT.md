@@ -57,6 +57,15 @@ bổ sung cho [site-snapshot-v1](site-snapshot-v1.md) và
    các khóa con của visual để bộ sinh đó bổ sung hợp đồng mà không phá v1.
    Các URL hành động/nguồn vẫn theo `goPath` và cổng affiliate hiện có.
 
+8. **Dữ liệu thẻ (V2-659).** Build sinh `item.sparkline` từ quan sát giá thật
+   cùng món, biến thể, sàn, người bán và URL nguồn trong 30 ngày vừa qua;
+   chỉ giữ lần quan sát cuối mỗi ngày Việt Nam, tối đa 30 điểm, không lấp ngày
+   thiếu. Dưới 7 điểm hợp lệ thì trường vắng mặt. Mỗi điểm giữ `price_vnd`,
+   `observed_at`, nhãn `source` và `goPath` affiliate đã kiểm của món.
+   `item.expiresInHours` chỉ có khi `0 < expires_at - generatedAt ≤ 24 giờ`,
+   làm tròn lên thành 1–24 giờ. Không suy hạn thật từ `expiresAt` hay `refresh_by`.
+   Snapshot cũ thiếu hai trường vẫn hợp lệ; giao diện chỉ đọc dữ liệu này.
+
 Chạy ngoại tuyến: `node qa/so-co-nguon.cjs [tệp.json|tệp.mjs|thư_mục ...]`.
 Không đối số: quét đệ quy `data/`, `state/out/`, `fixtures/` hiện có. Lỗi in
 tệp và đường dẫn JSON, thoát 1. Mảng literal MJS từ 3 phần tử chứa khóa

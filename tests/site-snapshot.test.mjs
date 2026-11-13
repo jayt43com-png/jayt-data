@@ -1,4 +1,5 @@
 import test from 'node:test';
+import './fable-b-contract.test.mjs';
 import assert from 'node:assert/strict';
 import {readFile, writeFile, mkdtemp, rm} from 'node:fs/promises';
 import {tmpdir} from 'node:os';
@@ -762,4 +763,69 @@ test('affiliateChannels: links có affiliateRoutes -> snapshot tự tính kênh 
  assert.deepEqual(shopee, {channel: 'shopee', primaryFailed: true, primary: 0, fallback: 1, held: 0});
  assert.deepEqual(input.links, before);
  assert.equal(Object.hasOwn(buildSnapshot({}, {now}), 'affiliateChannels'), false);
+});
+
+test('V2-312: price_after_coupon >= 0, đúng công thức, mọi best_coupon.code tồn tại trong kho mã của snapshot và còn hạn tại thời điểm dựng', async () => {
+ const input = await snapshotSample();
+ const snapshot = buildSnapshot(input, {now, allowFixtures: true});
+ const dealsShelf = snapshot.shelves.find(s => s.id === 'deals');
+ assert.ok(dealsShelf && dealsShelf.items.length > 0, 'Phải có deal trong snapshot');
+ const matchedDeals = dealsShelf.items.filter(deal => deal.best_coupon);
+ assert.ok(matchedDeals.length > 0, 'Phải có deal ghép được mã');
+ for (const deal of matchedDeals) {
+  assert.ok(Number.isSafeInteger(deal.price_after_coupon), 'price_after_coupon phải là số nguyên');
+  assert.ok(deal.price_after_coupon >= 0, 'price_after_coupon >= 0');
+  assert.equal(deal.price_after_coupon, deal.priceVnd - deal.best_coupon.discount_vnd, 'Đúng công thức price_after_coupon = priceVnd - discount_vnd');
+  assert.ok(['toàn sàn', 'một shop', 'ngành'].includes(deal.coupon_scope), 'coupon_scope thuộc toàn sàn | một shop | ngành');
+  assert.ok(deal.best_coupon.code, 'Phải có mã code');
+  assert.ok(Number.isSafeInteger(deal.best_coupon.discount_vnd) && deal.best_coupon.discount_vnd > 0, 'discount_vnd > 0');
+  assert.ok(deal.best_coupon.source && deal.best_coupon.source.label, 'source phải hợp lệ');
+  const voucherShelf = snapshot.shelves.find(s => s.id === 'vouchers-' + deal.platform);
+  assert.ok(voucherShelf, `Kho mã sàn ${deal.platform} phải tồn tại`);
+  const voucher = voucherShelf.items.find(v => v.code === deal.best_coupon.code);
+  assert.ok(voucher, `Mã ${deal.best_coupon.code} phải tồn tại trong kho mã của snapshot`);
+  assert.ok(Date.parse(deal.best_coupon.expires_at) > now, 'Mã phải còn hạn tại thời điểm dựng');
+ }
+});
+
+test('V2-312: mã quá 24 giờ chưa kiểm lại, mã hết hạn, mã min_spend cao hơn giá đều KHÔNG được ghép', async () => {
+ const input = await snapshotSample();
+ // Kiểm tra trước khi hết hạn thì có mã
+ const normalSnapshot = buildSnapshot(input, {now, allowFixtures: true});
+ const normalMatched = normalSnapshot.shelves.find(s => s.id === 'deals').items.filter(d => d.best_coupon);
+ assert.ok(normalMatched.length > 0, 'Trước khi hết hạn thì có mã');
+
+ // 1. Mã quá 24 giờ chưa kiểm lại (checked_at > 24h) đều KHÔNG được ghép
+ const staleInput = copy(input);
+ for (const coupon of staleInput.feeds.coupons.records) {
+  coupon.observed_at = new Date(now - 25 * 3600000).toISOString();
+ }
+ const staleSnapshot = buildSnapshot(staleInput, {now, allowFixtures: true});
+ const staleMatched = staleSnapshot.shelves.find(s => s.id === 'deals').items.filter(d => d.best_coupon);
+ assert.equal(staleMatched.length, 0, 'Mã quá 24 giờ chưa kiểm lại không được ghép');
+
+ // 2. Mã hết hạn đều KHÔNG được ghép
+ const expiredInput = copy(input);
+ for (const coupon of expiredInput.feeds.coupons.records) {
+  coupon.expires_at = new Date(now - 1000).toISOString();
+ }
+ const expiredSnapshot = buildSnapshot(expiredInput, {now, allowFixtures: true});
+ const expiredMatched = expiredSnapshot.shelves.find(s => s.id === 'deals').items.filter(d => d.best_coupon);
+ assert.equal(expiredMatched.length, 0, 'Mã hết hạn không được ghép');
+
+ // 3. Mã min_spend cao hơn giá deal đều KHÔNG được ghép
+ const highMinSpendInput = copy(input);
+ for (const coupon of highMinSpendInput.feeds.coupons.records) {
+  coupon.classification.minimum_spend = 10000000;
+ }
+ const highMinSpendSnapshot = buildSnapshot(highMinSpendInput, {now, allowFixtures: true});
+ const highMinSpendMatched = highMinSpendSnapshot.shelves.find(s => s.id === 'deals').items.filter(d => d.best_coupon);
+ assert.equal(highMinSpendMatched.length, 0, 'Mã min_spend cao hơn giá deal không được ghép');
+
+ // 4. Runtime: mã hết hạn tự biến mất khi thời gian trôi qua expiry
+ const nonFixture = copy(normalSnapshot);
+ nonFixture.fixtureOnly = false;
+ const expiredRuntime = currentSnapshot(nonFixture, {now: now + 7200000, links: input.links});
+ const runtimeMatched = expiredRuntime.shelves.find(s => s.id === 'deals').items.filter(d => d.best_coupon);
+ assert.equal(runtimeMatched.length, 0, 'Mã hết hạn tự biến mất ở runtime');
 });
