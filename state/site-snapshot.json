@@ -1,6 +1,10 @@
 {
  "schema": "site-snapshot-v1",
+<<<<<<< HEAD
+ "generatedAt": "2026-11-11T19:09:25.833Z",
+=======
  "generatedAt": "2026-11-12T07:42:06.707Z",
+>>>>>>> opc/voucher-shelf-cap
  "fixtureOnly": false,
  "resolverEnabled": true,
  "shelves": [
@@ -89,7 +93,11 @@
      "code": null,
      "contextTag": null,
      "contextScore": 0,
+<<<<<<< HEAD
+     "expiresInHours": 21,
+=======
      "expiresInHours": 8,
+>>>>>>> opc/voucher-shelf-cap
      "title_short": "Chợ đêm Helio & Tổ hợp Ẩm thực Âm nhạc Ngoài trời (Hải Châu)",
      "media": {
       "ratio": "2:3",
@@ -139,7 +147,11 @@
      "code": null,
      "contextTag": null,
      "contextScore": 0,
+<<<<<<< HEAD
+     "expiresInHours": 22,
+=======
      "expiresInHours": 10,
+>>>>>>> opc/voucher-shelf-cap
      "title_short": "Chợ đêm Sơn Trà ẩm thực và lưu niệm bờ Đông Cầu Rồng (Sơn",
      "media": {
       "ratio": "2:3",
@@ -2659,16 +2671,28 @@
   "city": "da-nang",
   "timeZone": "Asia/Ho_Chi_Minh",
   "localDate": "2026-11-12",
+<<<<<<< HEAD
+  "hour": 2,
+=======
   "hour": 14,
+>>>>>>> opc/voucher-shelf-cap
   "weekday": 4,
   "payday": false,
   "friday": false,
   "weekend": false,
+<<<<<<< HEAD
+  "period": "lateNight",
+  "tags": [],
+  "contextTag": "lateNight",
+  "updatedAt": "2026-11-11T19:09:25.833Z",
+  "expiresAt": "2026-11-11T21:09:25.833Z",
+=======
   "period": "afternoon",
   "tags": [],
   "contextTag": "afternoon",
   "updatedAt": "2026-11-12T07:42:06.707Z",
   "expiresAt": "2026-11-12T09:42:06.707Z",
+>>>>>>> opc/voucher-shelf-cap
   "source": {
    "calendar": "Asia/Ho_Chi_Minh; office-pay-cycle:05,10,15,25-30; Friday:14-22",
    "weather": null
@@ -2677,7 +2701,11 @@
    "mode": "OFFLINE",
    "reason": "NO_CURRENT_VERIFIED_WEATHER"
   },
+<<<<<<< HEAD
+  "lead": "Giờ khuya, cân nhắc món cần dùng."
+=======
   "lead": "Buổi chiều, chọn vừa túi tiền."
+>>>>>>> opc/voucher-shelf-cap
  },
  "studio": {
   "slots": []
@@ -3043,17 +3071,28 @@
  ],
  "assistantCombos": {
   "schema": "jayt-assistant-combos-v1",
+<<<<<<< HEAD
+  "generatedAt": "2026-11-11T19:09:25.833Z",
+  "expiresAt": "2026-11-11T21:09:25.833Z",
+  "fixtureOnly": false,
+  "contextExpiresAt": "2026-11-11T21:09:25.833Z",
+=======
   "generatedAt": "2026-11-12T07:42:06.707Z",
   "expiresAt": "2026-11-12T09:42:06.707Z",
   "fixtureOnly": false,
   "contextExpiresAt": "2026-11-12T09:42:06.707Z",
+>>>>>>> opc/voucher-shelf-cap
   "recommendationOrder": [
    "budgets",
    "meals",
    "tonight"
   ],
   "timeZone": "Asia/Ho_Chi_Minh",
+<<<<<<< HEAD
+  "currentMealSlot": "khuya",
+=======
   "currentMealSlot": "chieu",
+>>>>>>> opc/voucher-shelf-cap
   "budgets": {
    "100000": {
     "status": "EMPTY",
@@ -3089,12 +3128,20 @@
    },
    "chieu": {
     "status": "EMPTY",
+<<<<<<< HEAD
+    "reason": "OUTSIDE_CURRENT_MEAL_SLOT",
+=======
     "reason": "NO_OPEN_SAME_DISTRICT_BACKUP",
+>>>>>>> opc/voucher-shelf-cap
     "answer": null
    },
    "khuya": {
     "status": "EMPTY",
+<<<<<<< HEAD
+    "reason": "NO_OPEN_SAME_DISTRICT_BACKUP",
+=======
     "reason": "OUTSIDE_CURRENT_MEAL_SLOT",
+>>>>>>> opc/voucher-shelf-cap
     "answer": null
    }
   },
@@ -3261,7 +3308,11 @@
  "copy": {
   "tips": [],
   "blockLeads": {},
+<<<<<<< HEAD
+  "generatedAt": "2026-11-11T19:09:25.833Z",
+=======
   "generatedAt": "2026-11-12T07:42:06.707Z",
+>>>>>>> opc/voucher-shelf-cap
   "hero": "Mỗi ngày chọn đáng tiền.",
   "leads": {
    "deals": "Chọn Deal đáng tiền.",
@@ -3564,6 +3615,8 @@
    "concise": {
     "common": true
    }
+<<<<<<< HEAD
+=======
   },
   "rhythm": {
    "sang": [
@@ -4086,6 +4139,7 @@
      "fields": []
     }
    ]
+>>>>>>> opc/voucher-shelf-cap
   }
  },
  "swipeDecks": {
