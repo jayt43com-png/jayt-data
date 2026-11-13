@@ -55,7 +55,7 @@ test('hàng đợi: mọi job lỗi ở giới hạn bốn worker -> selector v�
  const root = await workspace(t);
  const seen = [];
  const result = await runCloudJobs(handlers(job => { seen.push(job); throw new Error('fixture'); }), {root, now, concurrency: 4});
- assert.equal(seen.length, CLOUD_JOBS.length);
+ assert.deepEqual([...seen].sort(), [...CLOUD_JOBS].sort());
  assert.equal(seen.at(-1), 'deal-selector');
  assert.equal(result.status, 'HELD');
  for (const job of CLOUD_JOBS) assert.deepEqual(result.jobs[job], {status: 'HELD', consecutiveFailures: 1, failed: true});
