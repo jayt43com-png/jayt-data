@@ -57,3 +57,11 @@ test('ngưỡng lịch sử: dưới hai hoặc không nguyên -> báo lỗi', (
  for (const minObservations of [0, 1, 2.5, NaN]) assert.throws(() => run(sample(), {minObservations}), /MIN_OBSERVATIONS_INVALID/);
  assert.equal(run(sample(), {minObservations: 2}).minObservations, 2);
 });
+
+test('lịch sử giá: nhiều điểm hợp lệ và thiếu nguồn -> chỉ đếm điểm hợp lệ', () => {
+ const row = sample(), point = row.priceObservations[0];
+ const valid = Array.from({length: 40}, (_, i) => ({...point, observed_at: new Date(Date.parse(point.observed_at) - i * 1000).toISOString()}));
+ const invalid = valid.map((entry, i) => ({...entry, source_url: '', observed_at: new Date(Date.parse(point.observed_at) - (i + valid.length) * 1000).toISOString()}));
+ row.priceObservations = [...valid, ...invalid];
+ assert.equal(run(row).pointCount, valid.length);
+});
