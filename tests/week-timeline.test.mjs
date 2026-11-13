@@ -119,3 +119,29 @@ test('V2-325: đồng hồ không hợp lệ ném lỗi TIMELINE_CLOCK_INVALID',
  assert.throws(() => buildWeekTimeline({}, {now: NaN}), /TIMELINE_CLOCK_INVALID/);
  assert.throws(() => buildWeekTimeline({}, {now: 'invalid'}), /TIMELINE_CLOCK_INVALID/);
 });
+
+ test('nạp dự phòng: trường chính vắng mặt -> dùng dữ liệu thay thế', () => {
+  const row = {at: iso(NOW + HOUR), name: 'Sự kiện', booking_url: 'https://example.test/event'};
+  const result = buildWeekTimeline({events: [row]}, {now: NOW});
+  assert.deepEqual(result, [{at: row.at, kind: 'event', label: row.name, source_ref: 'example.test/event'}]);
+ });
+
+ test('nạp dự phòng: thiếu nguồn -> không tạo mốc', () => {
+  const row = {at: iso(NOW + HOUR), name: 'Sự kiện'};
+  assert.deepEqual(buildWeekTimeline({events: [row]}, {now: NOW}), []);
+ });
+
+ test('nạp dự phòng: trùng mốc và đúng ranh giới -> chỉ giữ mốc hợp lệ', () => {
+  const row = {at: iso(NOW + 7 * DAY), name: 'Sự kiện', source_ref: 'fixture'};
+  const result = buildWeekTimeline({events: [row, row, {...row, at: iso(NOW)}, {...row, at: iso(NOW + 7 * DAY + 1)}]}, {now: NOW});
+  assert.deepEqual(result, [{at: row.at, kind: 'event', label: row.name, source_ref: row.source_ref}]);
+ });
+
+ test('nạp dự phòng: nhiều mốc lỗi trước mốc hợp lệ -> vẫn giữ mốc hợp lệ', () => {
+  const valid = {at: iso(NOW + HOUR), name: 'Sự kiện', source_ref: 'fixture'};
+  const invalid = Array.from({length: 100}, () => ({...valid, source_ref: ''}));
+  const result = buildWeekTimeline({events: [...invalid, valid]}, {now: NOW});
+  const expected = [{at: valid.at, kind: 'event', label: valid.name, source_ref: valid.source_ref}];
+  assert.deepEqual(result, expected);
+  assert.throws(() => assert.deepEqual(buildWeekTimeline({events: [...invalid, {...valid, source_ref: ''}]}, {now: NOW}), expected), assert.AssertionError);
+ });
