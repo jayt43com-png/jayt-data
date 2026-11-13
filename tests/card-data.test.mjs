@@ -83,6 +83,9 @@ for (const [delta, expected] of [[1, 1], [HOUR, 1], [HOUR + 1, 2], [24 * HOUR, 2
   else raw.expires_at = new Date(now + delta).toISOString();
   raw.expiresAt = new Date(now + 2 * HOUR).toISOString();
   raw.expiresInHours = 999;
+  // The item now lives on the deals shelf only (13/11), so the catalog row carries the same deadline.
+  if (delta === null) delete row.expires_at; else row.expires_at = raw.expires_at;
+  row.expiresAt = raw.expiresAt;
   const item = itemFor(build(input), row);
   assert.equal(item.expiresInHours, expected);
   assert.equal(Object.hasOwn(item, 'expiresInHours'), expected !== undefined);
