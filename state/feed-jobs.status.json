@@ -1,7 +1,7 @@
 {
  "schema": "jayt-feed-jobs-v1",
  "item": "V2-246",
- "prepared_at": "2026-11-07T17:29:55.881Z",
+ "prepared_at": "2026-11-12T07:42:06.707Z",
  "mode": "DRY_RUN",
  "writes": 0,
  "schedule": {
@@ -21,8 +21,8 @@
  "sources": [
   {
    "job": "partner-offers-highlands",
-   "enabled": true,
-   "status": "MISSING_SOURCE",
+   "enabled": false,
+   "status": "DISABLED",
    "source_status": "chưa có nguồn",
    "reason": null,
    "input_count": null,
@@ -30,8 +30,8 @@
   },
   {
    "job": "partner-offers-thecoffeehouse",
-   "enabled": true,
-   "status": "MISSING_SOURCE",
+   "enabled": false,
+   "status": "DISABLED",
    "source_status": "chưa có nguồn",
    "reason": null,
    "input_count": null,
@@ -39,8 +39,8 @@
   },
   {
    "job": "partner-offers-phela",
-   "enabled": true,
-   "status": "MISSING_SOURCE",
+   "enabled": false,
+   "status": "DISABLED",
    "source_status": "chưa có nguồn",
    "reason": null,
    "input_count": null,
@@ -48,8 +48,8 @@
   },
   {
    "job": "partner-offers-kimdong",
-   "enabled": true,
-   "status": "MISSING_SOURCE",
+   "enabled": false,
+   "status": "DISABLED",
    "source_status": "chưa có nguồn",
    "reason": null,
    "input_count": null,
@@ -57,8 +57,8 @@
   },
   {
    "job": "partner-offers-samsungstudent",
-   "enabled": true,
-   "status": "MISSING_SOURCE",
+   "enabled": false,
+   "status": "DISABLED",
    "source_status": "chưa có nguồn",
    "reason": null,
    "input_count": null,
@@ -66,8 +66,8 @@
   },
   {
    "job": "partner-offers-vexere",
-   "enabled": true,
-   "status": "MISSING_SOURCE",
+   "enabled": false,
+   "status": "DISABLED",
    "source_status": "chưa có nguồn",
    "reason": null,
    "input_count": null,
@@ -75,8 +75,8 @@
   },
   {
    "job": "books-tiki",
-   "enabled": true,
-   "status": "MISSING_SOURCE",
+   "enabled": false,
+   "status": "DISABLED",
    "source_status": "chưa có nguồn",
    "input_count": null,
    "fresh_count": null
@@ -127,6 +127,7 @@
  "records": [],
  "partnerRecords": [],
  "held": [],
+ "coupons": null,
  "cleanup": {
   "removed": []
  },
@@ -138,5 +139,43 @@
   "status": "NO_DATA",
   "scope": "STRUCTURE_ONLY",
   "redirectVerification": "NOT_CHECKED_OFFLINE"
+ },
+ "truthGuard": {
+  "redirectEvidence": {
+   "status": "WARNING",
+   "blocksPublication": false,
+   "channels": [
+    {
+     "channel": "shopee",
+     "warning": true,
+     "reason": "NO_PASSING_REDIRECT_EVIDENCE_WITHIN_7_DAYS",
+     "checked_at": null
+    },
+    {
+     "channel": "tiktokshop",
+     "warning": true,
+     "reason": "NO_PASSING_REDIRECT_EVIDENCE_WITHIN_7_DAYS",
+     "checked_at": null
+    },
+    {
+     "channel": "tiki",
+     "warning": true,
+     "reason": "NO_PASSING_REDIRECT_EVIDENCE_WITHIN_7_DAYS",
+     "checked_at": null
+    },
+    {
+     "channel": "cellphones",
+     "warning": true,
+     "reason": "NO_PASSING_REDIRECT_EVIDENCE_WITHIN_7_DAYS",
+     "checked_at": null
+    },
+    {
+     "channel": "lazada",
+     "warning": true,
+     "reason": "NO_PASSING_REDIRECT_EVIDENCE_WITHIN_7_DAYS",
+     "checked_at": null
+    }
+   ]
+  }
  }
 }

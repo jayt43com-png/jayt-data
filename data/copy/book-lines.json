@@ -1,0 +1,1032 @@
+{
+  "fields": [
+    "tag",
+    "price",
+    "platform",
+    "price_original",
+    "minutes"
+  ],
+  "tags": {
+    "tai-chinh": [
+      {
+        "id": "book-tc-1",
+        "tag": "tai-chinh",
+        "template": "Đọc khi bạn muốn quản lý chi tiêu và giữ vững ngân sách.",
+        "pattern": "Đọc khi bạn muốn quản lý chi tiêu và giữ vững ngân sách.",
+        "text": "Đọc khi bạn muốn quản lý chi tiêu và giữ vững ngân sách.",
+        "fields": []
+      },
+      {
+        "id": "book-tc-2",
+        "tag": "tai-chinh",
+        "template": "Đọc khi bạn cần bắt đầu tiết kiệm từ những khoản nhỏ nhất.",
+        "pattern": "Đọc khi bạn cần bắt đầu tiết kiệm từ những khoản nhỏ nhất.",
+        "text": "Đọc khi bạn cần bắt đầu tiết kiệm từ những khoản nhỏ nhất.",
+        "fields": []
+      },
+      {
+        "id": "book-tc-3",
+        "tag": "tai-chinh",
+        "template": "Đọc khi bạn muốn để dành một khoản phòng lúc cần.",
+        "pattern": "Đọc khi bạn muốn để dành một khoản phòng lúc cần.",
+        "text": "Đọc khi bạn muốn để dành một khoản phòng lúc cần.",
+        "fields": []
+      },
+      {
+        "id": "book-tc-4",
+        "tag": "tai-chinh",
+        "template": "Đọc khi bạn muốn chi tiêu thông minh, tránh bẫy nợ nần.",
+        "pattern": "Đọc khi bạn muốn chi tiêu thông minh, tránh bẫy nợ nần.",
+        "text": "Đọc khi bạn muốn chi tiêu thông minh, tránh bẫy nợ nần.",
+        "fields": []
+      },
+      {
+        "id": "book-context-5",
+        "tag": "tai-chinh",
+        "template": "Đọc khi bạn mới bắt đầu quản lý tiền, {price}.",
+        "pattern": "Đọc khi bạn mới bắt đầu quản lý tiền, {price}.",
+        "text": "Đọc khi bạn mới bắt đầu quản lý tiền, {price}.",
+        "fields": [
+          "price"
+        ]
+      }
+    ],
+    "ky-nang": [
+      {
+        "id": "book-kn-1",
+        "tag": "ky-nang",
+        "template": "Đọc khi bạn muốn giữ một thói quen mỗi ngày.",
+        "pattern": "Đọc khi bạn muốn giữ một thói quen mỗi ngày.",
+        "text": "Đọc khi bạn muốn giữ một thói quen mỗi ngày.",
+        "fields": []
+      },
+      {
+        "id": "book-kn-2",
+        "tag": "ky-nang",
+        "template": "Đọc khi bạn cần nâng cao kỹ năng giao tiếp và lắng nghe.",
+        "pattern": "Đọc khi bạn cần nâng cao kỹ năng giao tiếp và lắng nghe.",
+        "text": "Đọc khi bạn cần nâng cao kỹ năng giao tiếp và lắng nghe.",
+        "fields": []
+      },
+      {
+        "id": "book-kn-3",
+        "tag": "ky-nang",
+        "template": "Đọc khi bạn muốn giải quyết công việc nhanh và hiệu quả hơn.",
+        "pattern": "Đọc khi bạn muốn giải quyết công việc nhanh và hiệu quả hơn.",
+        "text": "Đọc khi bạn muốn giải quyết công việc nhanh và hiệu quả hơn.",
+        "fields": []
+      },
+      {
+        "id": "book-kn-4",
+        "tag": "ky-nang",
+        "template": "Đọc khi bạn muốn phát triển tư duy và mở rộng góc nhìn.",
+        "pattern": "Đọc khi bạn muốn phát triển tư duy và mở rộng góc nhìn.",
+        "text": "Đọc khi bạn muốn phát triển tư duy và mở rộng góc nhìn.",
+        "fields": []
+      },
+      {
+        "id": "book-context-1",
+        "tag": "ky-nang",
+        "template": "Đọc khi bạn đang ôn thi, {price} ở {platform}.",
+        "pattern": "Đọc khi bạn đang ôn thi, {price} ở {platform}.",
+        "text": "Đọc khi bạn đang ôn thi, {price} ở {platform}.",
+        "fields": [
+          "price",
+          "platform"
+        ]
+      },
+      {
+        "id": "book-context-2",
+        "tag": "ky-nang",
+        "template": "Đọc khi bạn học tiếng Anh mỗi ngày, {price} ở {platform}.",
+        "pattern": "Đọc khi bạn học tiếng Anh mỗi ngày, {price} ở {platform}.",
+        "text": "Đọc khi bạn học tiếng Anh mỗi ngày, {price} ở {platform}.",
+        "fields": [
+          "price",
+          "platform"
+        ]
+      },
+      {
+        "id": "book-context-3",
+        "tag": "ky-nang",
+        "template": "Đọc khi bạn cần ôn IELTS, {price}, giá cũ {price_original}.",
+        "pattern": "Đọc khi bạn cần ôn IELTS, {price}, giá cũ {price_original}.",
+        "text": "Đọc khi bạn cần ôn IELTS, {price}, giá cũ {price_original}.",
+        "fields": [
+          "price",
+          "price_original"
+        ],
+        "requires": {
+          "evidence_level": "original"
+        }
+      },
+      {
+        "id": "book-context-4",
+        "tag": "ky-nang",
+        "template": "Đọc khi bạn luyện TOEIC, {price} ở {platform}.",
+        "pattern": "Đọc khi bạn luyện TOEIC, {price} ở {platform}.",
+        "text": "Đọc khi bạn luyện TOEIC, {price} ở {platform}.",
+        "fields": [
+          "price",
+          "platform"
+        ]
+      },
+      {
+        "id": "book-context-6",
+        "tag": "ky-nang",
+        "template": "Đọc khi bạn cần đổi cách làm việc, {price} ở {platform}.",
+        "pattern": "Đọc khi bạn cần đổi cách làm việc, {price} ở {platform}.",
+        "text": "Đọc khi bạn cần đổi cách làm việc, {price} ở {platform}.",
+        "fields": [
+          "price",
+          "platform"
+        ]
+      },
+      {
+        "id": "book-context-7",
+        "tag": "ky-nang",
+        "template": "Đọc khi bạn muốn học lập trình từ đầu, {price}.",
+        "pattern": "Đọc khi bạn muốn học lập trình từ đầu, {price}.",
+        "text": "Đọc khi bạn muốn học lập trình từ đầu, {price}.",
+        "fields": [
+          "price"
+        ]
+      },
+      {
+        "id": "book-context-10",
+        "tag": "ky-nang",
+        "template": "Đọc khi bạn cần kỹ năng giao tiếp, {price} ở {platform}.",
+        "pattern": "Đọc khi bạn cần kỹ năng giao tiếp, {price} ở {platform}.",
+        "text": "Đọc khi bạn cần kỹ năng giao tiếp, {price} ở {platform}.",
+        "fields": [
+          "price",
+          "platform"
+        ]
+      },
+      {
+        "id": "book-context-14",
+        "tag": "ky-nang",
+        "template": "Đọc khi bạn muốn học thêm một ngoại ngữ, {price}.",
+        "pattern": "Đọc khi bạn muốn học thêm một ngoại ngữ, {price}.",
+        "text": "Đọc khi bạn muốn học thêm một ngoại ngữ, {price}.",
+        "fields": [
+          "price"
+        ]
+      },
+      {
+        "id": "book-context-15",
+        "tag": "ky-nang",
+        "template": "Đọc khi bạn đang ôn thi cuối kỳ, {price} ở {platform}.",
+        "pattern": "Đọc khi bạn đang ôn thi cuối kỳ, {price} ở {platform}.",
+        "text": "Đọc khi bạn đang ôn thi cuối kỳ, {price} ở {platform}.",
+        "fields": [
+          "price",
+          "platform"
+        ]
+      }
+    ],
+    "song-cham": [
+      {
+        "id": "book-sc-1",
+        "tag": "song-cham",
+        "template": "Đọc khi bạn cần tìm lại bình yên sau những ngày vội vã.",
+        "pattern": "Đọc khi bạn cần tìm lại bình yên sau những ngày vội vã.",
+        "text": "Đọc khi bạn cần tìm lại bình yên sau những ngày vội vã.",
+        "fields": []
+      },
+      {
+        "id": "book-sc-2",
+        "tag": "song-cham",
+        "template": "Đọc khi bạn muốn sống chậm lại, lắng nghe chính mình.",
+        "pattern": "Đọc khi bạn muốn sống chậm lại, lắng nghe chính mình.",
+        "text": "Đọc khi bạn muốn sống chậm lại, lắng nghe chính mình.",
+        "fields": []
+      },
+      {
+        "id": "book-sc-3",
+        "tag": "song-cham",
+        "template": "Đọc khi bạn muốn nghỉ một chút sau ngày dài.",
+        "pattern": "Đọc khi bạn muốn nghỉ một chút sau ngày dài.",
+        "text": "Đọc khi bạn muốn nghỉ một chút sau ngày dài.",
+        "fields": []
+      },
+      {
+        "id": "book-sc-4",
+        "tag": "song-cham",
+        "template": "Đọc khi bạn cần một khoảng lặng dịu dàng giữa cuộc sống.",
+        "pattern": "Đọc khi bạn cần một khoảng lặng dịu dàng giữa cuộc sống.",
+        "text": "Đọc khi bạn cần một khoảng lặng dịu dàng giữa cuộc sống.",
+        "fields": []
+      },
+      {
+        "id": "book-context-8",
+        "tag": "song-cham",
+        "template": "Đọc khi bạn cần một cuốn nhẹ đầu óc, {price} ở {platform}.",
+        "pattern": "Đọc khi bạn cần một cuốn nhẹ đầu óc, {price} ở {platform}.",
+        "text": "Đọc khi bạn cần một cuốn nhẹ đầu óc, {price} ở {platform}.",
+        "fields": [
+          "price",
+          "platform"
+        ]
+      },
+      {
+        "id": "book-context-9",
+        "tag": "song-cham",
+        "template": "Đọc khi bạn muốn hiểu mình hơn, {price}.",
+        "pattern": "Đọc khi bạn muốn hiểu mình hơn, {price}.",
+        "text": "Đọc khi bạn muốn hiểu mình hơn, {price}.",
+        "fields": [
+          "price"
+        ]
+      },
+      {
+        "id": "book-context-12",
+        "tag": "song-cham",
+        "template": "Đọc khi bạn muốn đọc truyện trước khi ngủ, {price}.",
+        "pattern": "Đọc khi bạn muốn đọc truyện trước khi ngủ, {price}.",
+        "text": "Đọc khi bạn muốn đọc truyện trước khi ngủ, {price}.",
+        "fields": [
+          "price"
+        ]
+      },
+      {
+        "id": "book-context-13",
+        "tag": "song-cham",
+        "template": "Đọc khi bạn cần quà cho bạn thích sách, {price} ở {platform}.",
+        "pattern": "Đọc khi bạn cần quà cho bạn thích sách, {price} ở {platform}.",
+        "text": "Đọc khi bạn cần quà cho bạn thích sách, {price} ở {platform}.",
+        "fields": [
+          "price",
+          "platform"
+        ]
+      },
+      {
+        "id": "book-context-16",
+        "tag": "song-cham",
+        "template": "Đọc khi bạn có {minutes} phút rảnh mỗi ngày, {price}.",
+        "pattern": "Đọc khi bạn có {minutes} phút rảnh mỗi ngày, {price}.",
+        "text": "Đọc khi bạn có {minutes} phút rảnh mỗi ngày, {price}.",
+        "fields": [
+          "minutes",
+          "price"
+        ]
+      }
+    ],
+    "kinh-doanh": [
+      {
+        "id": "book-kd-1",
+        "tag": "kinh-doanh",
+        "template": "Đọc khi bạn ấp ủ ý tưởng khởi sự kinh doanh nhỏ.",
+        "pattern": "Đọc khi bạn ấp ủ ý tưởng khởi sự kinh doanh nhỏ.",
+        "text": "Đọc khi bạn ấp ủ ý tưởng khởi sự kinh doanh nhỏ.",
+        "fields": []
+      },
+      {
+        "id": "book-kd-2",
+        "tag": "kinh-doanh",
+        "template": "Đọc khi bạn cần học cách quản trị cửa hàng và dòng tiền.",
+        "pattern": "Đọc khi bạn cần học cách quản trị cửa hàng và dòng tiền.",
+        "text": "Đọc khi bạn cần học cách quản trị cửa hàng và dòng tiền.",
+        "fields": []
+      },
+      {
+        "id": "book-kd-3",
+        "tag": "kinh-doanh",
+        "template": "Đọc khi bạn muốn tìm kiếm khách hàng đầu tiên cho mình.",
+        "pattern": "Đọc khi bạn muốn tìm kiếm khách hàng đầu tiên cho mình.",
+        "text": "Đọc khi bạn muốn tìm kiếm khách hàng đầu tiên cho mình.",
+        "fields": []
+      },
+      {
+        "id": "book-kd-4",
+        "tag": "kinh-doanh",
+        "template": "Đọc khi bạn muốn hiểu chi phí mở cửa hàng.",
+        "pattern": "Đọc khi bạn muốn hiểu chi phí mở cửa hàng.",
+        "text": "Đọc khi bạn muốn hiểu chi phí mở cửa hàng.",
+        "fields": []
+      },
+      {
+        "id": "book-context-11",
+        "tag": "kinh-doanh",
+        "template": "Đọc khi bạn bắt đầu kinh doanh nhỏ, {price}.",
+        "pattern": "Đọc khi bạn bắt đầu kinh doanh nhỏ, {price}.",
+        "text": "Đọc khi bạn bắt đầu kinh doanh nhỏ, {price}.",
+        "fields": [
+          "price"
+        ]
+      }
+    ],
+    "sach-cho-be": [
+      {
+        "id": "book-scb-1",
+        "tag": "sach-cho-be",
+        "template": "Đọc khi bạn muốn cùng bé khám phá thế giới xung quanh.",
+        "pattern": "Đọc khi bạn muốn cùng bé khám phá thế giới xung quanh.",
+        "text": "Đọc khi bạn muốn cùng bé khám phá thế giới xung quanh.",
+        "fields": []
+      },
+      {
+        "id": "book-scb-2",
+        "tag": "sach-cho-be",
+        "template": "Đọc khi bạn cần câu chuyện hay kể bé trước giờ ngủ.",
+        "pattern": "Đọc khi bạn cần câu chuyện hay kể bé trước giờ ngủ.",
+        "text": "Đọc khi bạn cần câu chuyện hay kể bé trước giờ ngủ.",
+        "fields": []
+      },
+      {
+        "id": "book-scb-3",
+        "tag": "sach-cho-be",
+        "template": "Đọc khi bạn muốn cùng bé làm quen với sách.",
+        "pattern": "Đọc khi bạn muốn cùng bé làm quen với sách.",
+        "text": "Đọc khi bạn muốn cùng bé làm quen với sách.",
+        "fields": []
+      },
+      {
+        "id": "book-scb-4",
+        "tag": "sach-cho-be",
+        "template": "Đọc khi bạn muốn rèn tính tò mò và sáng tạo cho bé.",
+        "pattern": "Đọc khi bạn muốn rèn tính tò mò và sáng tạo cho bé.",
+        "text": "Đọc khi bạn muốn rèn tính tò mò và sáng tạo cho bé.",
+        "fields": []
+      }
+    ]
+  },
+  "tai-chinh": [
+    {
+      "id": "book-tc-1",
+      "tag": "tai-chinh",
+      "template": "Đọc khi bạn muốn quản lý chi tiêu và giữ vững ngân sách.",
+      "pattern": "Đọc khi bạn muốn quản lý chi tiêu và giữ vững ngân sách.",
+      "text": "Đọc khi bạn muốn quản lý chi tiêu và giữ vững ngân sách.",
+      "fields": []
+    },
+    {
+      "id": "book-tc-2",
+      "tag": "tai-chinh",
+      "template": "Đọc khi bạn cần bắt đầu tiết kiệm từ những khoản nhỏ nhất.",
+      "pattern": "Đọc khi bạn cần bắt đầu tiết kiệm từ những khoản nhỏ nhất.",
+      "text": "Đọc khi bạn cần bắt đầu tiết kiệm từ những khoản nhỏ nhất.",
+      "fields": []
+    },
+    {
+      "id": "book-tc-3",
+      "tag": "tai-chinh",
+      "template": "Đọc khi bạn muốn để dành một khoản phòng lúc cần.",
+      "pattern": "Đọc khi bạn muốn để dành một khoản phòng lúc cần.",
+      "text": "Đọc khi bạn muốn để dành một khoản phòng lúc cần.",
+      "fields": []
+    },
+    {
+      "id": "book-tc-4",
+      "tag": "tai-chinh",
+      "template": "Đọc khi bạn muốn chi tiêu thông minh, tránh bẫy nợ nần.",
+      "pattern": "Đọc khi bạn muốn chi tiêu thông minh, tránh bẫy nợ nần.",
+      "text": "Đọc khi bạn muốn chi tiêu thông minh, tránh bẫy nợ nần.",
+      "fields": []
+    },
+    {
+      "id": "book-context-5",
+      "tag": "tai-chinh",
+      "template": "Đọc khi bạn mới bắt đầu quản lý tiền, {price}.",
+      "pattern": "Đọc khi bạn mới bắt đầu quản lý tiền, {price}.",
+      "text": "Đọc khi bạn mới bắt đầu quản lý tiền, {price}.",
+      "fields": [
+        "price"
+      ]
+    }
+  ],
+  "ky-nang": [
+    {
+      "id": "book-kn-1",
+      "tag": "ky-nang",
+      "template": "Đọc khi bạn muốn giữ một thói quen mỗi ngày.",
+      "pattern": "Đọc khi bạn muốn giữ một thói quen mỗi ngày.",
+      "text": "Đọc khi bạn muốn giữ một thói quen mỗi ngày.",
+      "fields": []
+    },
+    {
+      "id": "book-kn-2",
+      "tag": "ky-nang",
+      "template": "Đọc khi bạn cần nâng cao kỹ năng giao tiếp và lắng nghe.",
+      "pattern": "Đọc khi bạn cần nâng cao kỹ năng giao tiếp và lắng nghe.",
+      "text": "Đọc khi bạn cần nâng cao kỹ năng giao tiếp và lắng nghe.",
+      "fields": []
+    },
+    {
+      "id": "book-kn-3",
+      "tag": "ky-nang",
+      "template": "Đọc khi bạn muốn giải quyết công việc nhanh và hiệu quả hơn.",
+      "pattern": "Đọc khi bạn muốn giải quyết công việc nhanh và hiệu quả hơn.",
+      "text": "Đọc khi bạn muốn giải quyết công việc nhanh và hiệu quả hơn.",
+      "fields": []
+    },
+    {
+      "id": "book-kn-4",
+      "tag": "ky-nang",
+      "template": "Đọc khi bạn muốn phát triển tư duy và mở rộng góc nhìn.",
+      "pattern": "Đọc khi bạn muốn phát triển tư duy và mở rộng góc nhìn.",
+      "text": "Đọc khi bạn muốn phát triển tư duy và mở rộng góc nhìn.",
+      "fields": []
+    },
+    {
+      "id": "book-context-1",
+      "tag": "ky-nang",
+      "template": "Đọc khi bạn đang ôn thi, {price} ở {platform}.",
+      "pattern": "Đọc khi bạn đang ôn thi, {price} ở {platform}.",
+      "text": "Đọc khi bạn đang ôn thi, {price} ở {platform}.",
+      "fields": [
+        "price",
+        "platform"
+      ]
+    },
+    {
+      "id": "book-context-2",
+      "tag": "ky-nang",
+      "template": "Đọc khi bạn học tiếng Anh mỗi ngày, {price} ở {platform}.",
+      "pattern": "Đọc khi bạn học tiếng Anh mỗi ngày, {price} ở {platform}.",
+      "text": "Đọc khi bạn học tiếng Anh mỗi ngày, {price} ở {platform}.",
+      "fields": [
+        "price",
+        "platform"
+      ]
+    },
+    {
+      "id": "book-context-3",
+      "tag": "ky-nang",
+      "template": "Đọc khi bạn cần ôn IELTS, {price}, giá cũ {price_original}.",
+      "pattern": "Đọc khi bạn cần ôn IELTS, {price}, giá cũ {price_original}.",
+      "text": "Đọc khi bạn cần ôn IELTS, {price}, giá cũ {price_original}.",
+      "fields": [
+        "price",
+        "price_original"
+      ],
+      "requires": {
+        "evidence_level": "original"
+      }
+    },
+    {
+      "id": "book-context-4",
+      "tag": "ky-nang",
+      "template": "Đọc khi bạn luyện TOEIC, {price} ở {platform}.",
+      "pattern": "Đọc khi bạn luyện TOEIC, {price} ở {platform}.",
+      "text": "Đọc khi bạn luyện TOEIC, {price} ở {platform}.",
+      "fields": [
+        "price",
+        "platform"
+      ]
+    },
+    {
+      "id": "book-context-6",
+      "tag": "ky-nang",
+      "template": "Đọc khi bạn cần đổi cách làm việc, {price} ở {platform}.",
+      "pattern": "Đọc khi bạn cần đổi cách làm việc, {price} ở {platform}.",
+      "text": "Đọc khi bạn cần đổi cách làm việc, {price} ở {platform}.",
+      "fields": [
+        "price",
+        "platform"
+      ]
+    },
+    {
+      "id": "book-context-7",
+      "tag": "ky-nang",
+      "template": "Đọc khi bạn muốn học lập trình từ đầu, {price}.",
+      "pattern": "Đọc khi bạn muốn học lập trình từ đầu, {price}.",
+      "text": "Đọc khi bạn muốn học lập trình từ đầu, {price}.",
+      "fields": [
+        "price"
+      ]
+    },
+    {
+      "id": "book-context-10",
+      "tag": "ky-nang",
+      "template": "Đọc khi bạn cần kỹ năng giao tiếp, {price} ở {platform}.",
+      "pattern": "Đọc khi bạn cần kỹ năng giao tiếp, {price} ở {platform}.",
+      "text": "Đọc khi bạn cần kỹ năng giao tiếp, {price} ở {platform}.",
+      "fields": [
+        "price",
+        "platform"
+      ]
+    },
+    {
+      "id": "book-context-14",
+      "tag": "ky-nang",
+      "template": "Đọc khi bạn muốn học thêm một ngoại ngữ, {price}.",
+      "pattern": "Đọc khi bạn muốn học thêm một ngoại ngữ, {price}.",
+      "text": "Đọc khi bạn muốn học thêm một ngoại ngữ, {price}.",
+      "fields": [
+        "price"
+      ]
+    },
+    {
+      "id": "book-context-15",
+      "tag": "ky-nang",
+      "template": "Đọc khi bạn đang ôn thi cuối kỳ, {price} ở {platform}.",
+      "pattern": "Đọc khi bạn đang ôn thi cuối kỳ, {price} ở {platform}.",
+      "text": "Đọc khi bạn đang ôn thi cuối kỳ, {price} ở {platform}.",
+      "fields": [
+        "price",
+        "platform"
+      ]
+    }
+  ],
+  "song-cham": [
+    {
+      "id": "book-sc-1",
+      "tag": "song-cham",
+      "template": "Đọc khi bạn cần tìm lại bình yên sau những ngày vội vã.",
+      "pattern": "Đọc khi bạn cần tìm lại bình yên sau những ngày vội vã.",
+      "text": "Đọc khi bạn cần tìm lại bình yên sau những ngày vội vã.",
+      "fields": []
+    },
+    {
+      "id": "book-sc-2",
+      "tag": "song-cham",
+      "template": "Đọc khi bạn muốn sống chậm lại, lắng nghe chính mình.",
+      "pattern": "Đọc khi bạn muốn sống chậm lại, lắng nghe chính mình.",
+      "text": "Đọc khi bạn muốn sống chậm lại, lắng nghe chính mình.",
+      "fields": []
+    },
+    {
+      "id": "book-sc-3",
+      "tag": "song-cham",
+      "template": "Đọc khi bạn muốn nghỉ một chút sau ngày dài.",
+      "pattern": "Đọc khi bạn muốn nghỉ một chút sau ngày dài.",
+      "text": "Đọc khi bạn muốn nghỉ một chút sau ngày dài.",
+      "fields": []
+    },
+    {
+      "id": "book-sc-4",
+      "tag": "song-cham",
+      "template": "Đọc khi bạn cần một khoảng lặng dịu dàng giữa cuộc sống.",
+      "pattern": "Đọc khi bạn cần một khoảng lặng dịu dàng giữa cuộc sống.",
+      "text": "Đọc khi bạn cần một khoảng lặng dịu dàng giữa cuộc sống.",
+      "fields": []
+    },
+    {
+      "id": "book-context-8",
+      "tag": "song-cham",
+      "template": "Đọc khi bạn cần một cuốn nhẹ đầu óc, {price} ở {platform}.",
+      "pattern": "Đọc khi bạn cần một cuốn nhẹ đầu óc, {price} ở {platform}.",
+      "text": "Đọc khi bạn cần một cuốn nhẹ đầu óc, {price} ở {platform}.",
+      "fields": [
+        "price",
+        "platform"
+      ]
+    },
+    {
+      "id": "book-context-9",
+      "tag": "song-cham",
+      "template": "Đọc khi bạn muốn hiểu mình hơn, {price}.",
+      "pattern": "Đọc khi bạn muốn hiểu mình hơn, {price}.",
+      "text": "Đọc khi bạn muốn hiểu mình hơn, {price}.",
+      "fields": [
+        "price"
+      ]
+    },
+    {
+      "id": "book-context-12",
+      "tag": "song-cham",
+      "template": "Đọc khi bạn muốn đọc truyện trước khi ngủ, {price}.",
+      "pattern": "Đọc khi bạn muốn đọc truyện trước khi ngủ, {price}.",
+      "text": "Đọc khi bạn muốn đọc truyện trước khi ngủ, {price}.",
+      "fields": [
+        "price"
+      ]
+    },
+    {
+      "id": "book-context-13",
+      "tag": "song-cham",
+      "template": "Đọc khi bạn cần quà cho bạn thích sách, {price} ở {platform}.",
+      "pattern": "Đọc khi bạn cần quà cho bạn thích sách, {price} ở {platform}.",
+      "text": "Đọc khi bạn cần quà cho bạn thích sách, {price} ở {platform}.",
+      "fields": [
+        "price",
+        "platform"
+      ]
+    },
+    {
+      "id": "book-context-16",
+      "tag": "song-cham",
+      "template": "Đọc khi bạn có {minutes} phút rảnh mỗi ngày, {price}.",
+      "pattern": "Đọc khi bạn có {minutes} phút rảnh mỗi ngày, {price}.",
+      "text": "Đọc khi bạn có {minutes} phút rảnh mỗi ngày, {price}.",
+      "fields": [
+        "minutes",
+        "price"
+      ]
+    }
+  ],
+  "kinh-doanh": [
+    {
+      "id": "book-kd-1",
+      "tag": "kinh-doanh",
+      "template": "Đọc khi bạn ấp ủ ý tưởng khởi sự kinh doanh nhỏ.",
+      "pattern": "Đọc khi bạn ấp ủ ý tưởng khởi sự kinh doanh nhỏ.",
+      "text": "Đọc khi bạn ấp ủ ý tưởng khởi sự kinh doanh nhỏ.",
+      "fields": []
+    },
+    {
+      "id": "book-kd-2",
+      "tag": "kinh-doanh",
+      "template": "Đọc khi bạn cần học cách quản trị cửa hàng và dòng tiền.",
+      "pattern": "Đọc khi bạn cần học cách quản trị cửa hàng và dòng tiền.",
+      "text": "Đọc khi bạn cần học cách quản trị cửa hàng và dòng tiền.",
+      "fields": []
+    },
+    {
+      "id": "book-kd-3",
+      "tag": "kinh-doanh",
+      "template": "Đọc khi bạn muốn tìm kiếm khách hàng đầu tiên cho mình.",
+      "pattern": "Đọc khi bạn muốn tìm kiếm khách hàng đầu tiên cho mình.",
+      "text": "Đọc khi bạn muốn tìm kiếm khách hàng đầu tiên cho mình.",
+      "fields": []
+    },
+    {
+      "id": "book-kd-4",
+      "tag": "kinh-doanh",
+      "template": "Đọc khi bạn muốn hiểu chi phí mở cửa hàng.",
+      "pattern": "Đọc khi bạn muốn hiểu chi phí mở cửa hàng.",
+      "text": "Đọc khi bạn muốn hiểu chi phí mở cửa hàng.",
+      "fields": []
+    },
+    {
+      "id": "book-context-11",
+      "tag": "kinh-doanh",
+      "template": "Đọc khi bạn bắt đầu kinh doanh nhỏ, {price}.",
+      "pattern": "Đọc khi bạn bắt đầu kinh doanh nhỏ, {price}.",
+      "text": "Đọc khi bạn bắt đầu kinh doanh nhỏ, {price}.",
+      "fields": [
+        "price"
+      ]
+    }
+  ],
+  "sach-cho-be": [
+    {
+      "id": "book-scb-1",
+      "tag": "sach-cho-be",
+      "template": "Đọc khi bạn muốn cùng bé khám phá thế giới xung quanh.",
+      "pattern": "Đọc khi bạn muốn cùng bé khám phá thế giới xung quanh.",
+      "text": "Đọc khi bạn muốn cùng bé khám phá thế giới xung quanh.",
+      "fields": []
+    },
+    {
+      "id": "book-scb-2",
+      "tag": "sach-cho-be",
+      "template": "Đọc khi bạn cần câu chuyện hay kể bé trước giờ ngủ.",
+      "pattern": "Đọc khi bạn cần câu chuyện hay kể bé trước giờ ngủ.",
+      "text": "Đọc khi bạn cần câu chuyện hay kể bé trước giờ ngủ.",
+      "fields": []
+    },
+    {
+      "id": "book-scb-3",
+      "tag": "sach-cho-be",
+      "template": "Đọc khi bạn muốn cùng bé làm quen với sách.",
+      "pattern": "Đọc khi bạn muốn cùng bé làm quen với sách.",
+      "text": "Đọc khi bạn muốn cùng bé làm quen với sách.",
+      "fields": []
+    },
+    {
+      "id": "book-scb-4",
+      "tag": "sach-cho-be",
+      "template": "Đọc khi bạn muốn rèn tính tò mò và sáng tạo cho bé.",
+      "pattern": "Đọc khi bạn muốn rèn tính tò mò và sáng tạo cho bé.",
+      "text": "Đọc khi bạn muốn rèn tính tò mò và sáng tạo cho bé.",
+      "fields": []
+    }
+  ],
+  "lines": [
+    {
+      "id": "book-tc-1",
+      "tag": "tai-chinh",
+      "template": "Đọc khi bạn muốn quản lý chi tiêu và giữ vững ngân sách.",
+      "pattern": "Đọc khi bạn muốn quản lý chi tiêu và giữ vững ngân sách.",
+      "text": "Đọc khi bạn muốn quản lý chi tiêu và giữ vững ngân sách.",
+      "fields": []
+    },
+    {
+      "id": "book-tc-2",
+      "tag": "tai-chinh",
+      "template": "Đọc khi bạn cần bắt đầu tiết kiệm từ những khoản nhỏ nhất.",
+      "pattern": "Đọc khi bạn cần bắt đầu tiết kiệm từ những khoản nhỏ nhất.",
+      "text": "Đọc khi bạn cần bắt đầu tiết kiệm từ những khoản nhỏ nhất.",
+      "fields": []
+    },
+    {
+      "id": "book-tc-3",
+      "tag": "tai-chinh",
+      "template": "Đọc khi bạn muốn để dành một khoản phòng lúc cần.",
+      "pattern": "Đọc khi bạn muốn để dành một khoản phòng lúc cần.",
+      "text": "Đọc khi bạn muốn để dành một khoản phòng lúc cần.",
+      "fields": []
+    },
+    {
+      "id": "book-tc-4",
+      "tag": "tai-chinh",
+      "template": "Đọc khi bạn muốn chi tiêu thông minh, tránh bẫy nợ nần.",
+      "pattern": "Đọc khi bạn muốn chi tiêu thông minh, tránh bẫy nợ nần.",
+      "text": "Đọc khi bạn muốn chi tiêu thông minh, tránh bẫy nợ nần.",
+      "fields": []
+    },
+    {
+      "id": "book-context-5",
+      "tag": "tai-chinh",
+      "template": "Đọc khi bạn mới bắt đầu quản lý tiền, {price}.",
+      "pattern": "Đọc khi bạn mới bắt đầu quản lý tiền, {price}.",
+      "text": "Đọc khi bạn mới bắt đầu quản lý tiền, {price}.",
+      "fields": [
+        "price"
+      ]
+    },
+    {
+      "id": "book-kn-1",
+      "tag": "ky-nang",
+      "template": "Đọc khi bạn muốn giữ một thói quen mỗi ngày.",
+      "pattern": "Đọc khi bạn muốn giữ một thói quen mỗi ngày.",
+      "text": "Đọc khi bạn muốn giữ một thói quen mỗi ngày.",
+      "fields": []
+    },
+    {
+      "id": "book-kn-2",
+      "tag": "ky-nang",
+      "template": "Đọc khi bạn cần nâng cao kỹ năng giao tiếp và lắng nghe.",
+      "pattern": "Đọc khi bạn cần nâng cao kỹ năng giao tiếp và lắng nghe.",
+      "text": "Đọc khi bạn cần nâng cao kỹ năng giao tiếp và lắng nghe.",
+      "fields": []
+    },
+    {
+      "id": "book-kn-3",
+      "tag": "ky-nang",
+      "template": "Đọc khi bạn muốn giải quyết công việc nhanh và hiệu quả hơn.",
+      "pattern": "Đọc khi bạn muốn giải quyết công việc nhanh và hiệu quả hơn.",
+      "text": "Đọc khi bạn muốn giải quyết công việc nhanh và hiệu quả hơn.",
+      "fields": []
+    },
+    {
+      "id": "book-kn-4",
+      "tag": "ky-nang",
+      "template": "Đọc khi bạn muốn phát triển tư duy và mở rộng góc nhìn.",
+      "pattern": "Đọc khi bạn muốn phát triển tư duy và mở rộng góc nhìn.",
+      "text": "Đọc khi bạn muốn phát triển tư duy và mở rộng góc nhìn.",
+      "fields": []
+    },
+    {
+      "id": "book-context-1",
+      "tag": "ky-nang",
+      "template": "Đọc khi bạn đang ôn thi, {price} ở {platform}.",
+      "pattern": "Đọc khi bạn đang ôn thi, {price} ở {platform}.",
+      "text": "Đọc khi bạn đang ôn thi, {price} ở {platform}.",
+      "fields": [
+        "price",
+        "platform"
+      ]
+    },
+    {
+      "id": "book-context-2",
+      "tag": "ky-nang",
+      "template": "Đọc khi bạn học tiếng Anh mỗi ngày, {price} ở {platform}.",
+      "pattern": "Đọc khi bạn học tiếng Anh mỗi ngày, {price} ở {platform}.",
+      "text": "Đọc khi bạn học tiếng Anh mỗi ngày, {price} ở {platform}.",
+      "fields": [
+        "price",
+        "platform"
+      ]
+    },
+    {
+      "id": "book-context-3",
+      "tag": "ky-nang",
+      "template": "Đọc khi bạn cần ôn IELTS, {price}, giá cũ {price_original}.",
+      "pattern": "Đọc khi bạn cần ôn IELTS, {price}, giá cũ {price_original}.",
+      "text": "Đọc khi bạn cần ôn IELTS, {price}, giá cũ {price_original}.",
+      "fields": [
+        "price",
+        "price_original"
+      ],
+      "requires": {
+        "evidence_level": "original"
+      }
+    },
+    {
+      "id": "book-context-4",
+      "tag": "ky-nang",
+      "template": "Đọc khi bạn luyện TOEIC, {price} ở {platform}.",
+      "pattern": "Đọc khi bạn luyện TOEIC, {price} ở {platform}.",
+      "text": "Đọc khi bạn luyện TOEIC, {price} ở {platform}.",
+      "fields": [
+        "price",
+        "platform"
+      ]
+    },
+    {
+      "id": "book-context-6",
+      "tag": "ky-nang",
+      "template": "Đọc khi bạn cần đổi cách làm việc, {price} ở {platform}.",
+      "pattern": "Đọc khi bạn cần đổi cách làm việc, {price} ở {platform}.",
+      "text": "Đọc khi bạn cần đổi cách làm việc, {price} ở {platform}.",
+      "fields": [
+        "price",
+        "platform"
+      ]
+    },
+    {
+      "id": "book-context-7",
+      "tag": "ky-nang",
+      "template": "Đọc khi bạn muốn học lập trình từ đầu, {price}.",
+      "pattern": "Đọc khi bạn muốn học lập trình từ đầu, {price}.",
+      "text": "Đọc khi bạn muốn học lập trình từ đầu, {price}.",
+      "fields": [
+        "price"
+      ]
+    },
+    {
+      "id": "book-context-10",
+      "tag": "ky-nang",
+      "template": "Đọc khi bạn cần kỹ năng giao tiếp, {price} ở {platform}.",
+      "pattern": "Đọc khi bạn cần kỹ năng giao tiếp, {price} ở {platform}.",
+      "text": "Đọc khi bạn cần kỹ năng giao tiếp, {price} ở {platform}.",
+      "fields": [
+        "price",
+        "platform"
+      ]
+    },
+    {
+      "id": "book-context-14",
+      "tag": "ky-nang",
+      "template": "Đọc khi bạn muốn học thêm một ngoại ngữ, {price}.",
+      "pattern": "Đọc khi bạn muốn học thêm một ngoại ngữ, {price}.",
+      "text": "Đọc khi bạn muốn học thêm một ngoại ngữ, {price}.",
+      "fields": [
+        "price"
+      ]
+    },
+    {
+      "id": "book-context-15",
+      "tag": "ky-nang",
+      "template": "Đọc khi bạn đang ôn thi cuối kỳ, {price} ở {platform}.",
+      "pattern": "Đọc khi bạn đang ôn thi cuối kỳ, {price} ở {platform}.",
+      "text": "Đọc khi bạn đang ôn thi cuối kỳ, {price} ở {platform}.",
+      "fields": [
+        "price",
+        "platform"
+      ]
+    },
+    {
+      "id": "book-sc-1",
+      "tag": "song-cham",
+      "template": "Đọc khi bạn cần tìm lại bình yên sau những ngày vội vã.",
+      "pattern": "Đọc khi bạn cần tìm lại bình yên sau những ngày vội vã.",
+      "text": "Đọc khi bạn cần tìm lại bình yên sau những ngày vội vã.",
+      "fields": []
+    },
+    {
+      "id": "book-sc-2",
+      "tag": "song-cham",
+      "template": "Đọc khi bạn muốn sống chậm lại, lắng nghe chính mình.",
+      "pattern": "Đọc khi bạn muốn sống chậm lại, lắng nghe chính mình.",
+      "text": "Đọc khi bạn muốn sống chậm lại, lắng nghe chính mình.",
+      "fields": []
+    },
+    {
+      "id": "book-sc-3",
+      "tag": "song-cham",
+      "template": "Đọc khi bạn muốn nghỉ một chút sau ngày dài.",
+      "pattern": "Đọc khi bạn muốn nghỉ một chút sau ngày dài.",
+      "text": "Đọc khi bạn muốn nghỉ một chút sau ngày dài.",
+      "fields": []
+    },
+    {
+      "id": "book-sc-4",
+      "tag": "song-cham",
+      "template": "Đọc khi bạn cần một khoảng lặng dịu dàng giữa cuộc sống.",
+      "pattern": "Đọc khi bạn cần một khoảng lặng dịu dàng giữa cuộc sống.",
+      "text": "Đọc khi bạn cần một khoảng lặng dịu dàng giữa cuộc sống.",
+      "fields": []
+    },
+    {
+      "id": "book-context-8",
+      "tag": "song-cham",
+      "template": "Đọc khi bạn cần một cuốn nhẹ đầu óc, {price} ở {platform}.",
+      "pattern": "Đọc khi bạn cần một cuốn nhẹ đầu óc, {price} ở {platform}.",
+      "text": "Đọc khi bạn cần một cuốn nhẹ đầu óc, {price} ở {platform}.",
+      "fields": [
+        "price",
+        "platform"
+      ]
+    },
+    {
+      "id": "book-context-9",
+      "tag": "song-cham",
+      "template": "Đọc khi bạn muốn hiểu mình hơn, {price}.",
+      "pattern": "Đọc khi bạn muốn hiểu mình hơn, {price}.",
+      "text": "Đọc khi bạn muốn hiểu mình hơn, {price}.",
+      "fields": [
+        "price"
+      ]
+    },
+    {
+      "id": "book-context-12",
+      "tag": "song-cham",
+      "template": "Đọc khi bạn muốn đọc truyện trước khi ngủ, {price}.",
+      "pattern": "Đọc khi bạn muốn đọc truyện trước khi ngủ, {price}.",
+      "text": "Đọc khi bạn muốn đọc truyện trước khi ngủ, {price}.",
+      "fields": [
+        "price"
+      ]
+    },
+    {
+      "id": "book-context-13",
+      "tag": "song-cham",
+      "template": "Đọc khi bạn cần quà cho bạn thích sách, {price} ở {platform}.",
+      "pattern": "Đọc khi bạn cần quà cho bạn thích sách, {price} ở {platform}.",
+      "text": "Đọc khi bạn cần quà cho bạn thích sách, {price} ở {platform}.",
+      "fields": [
+        "price",
+        "platform"
+      ]
+    },
+    {
+      "id": "book-context-16",
+      "tag": "song-cham",
+      "template": "Đọc khi bạn có {minutes} phút rảnh mỗi ngày, {price}.",
+      "pattern": "Đọc khi bạn có {minutes} phút rảnh mỗi ngày, {price}.",
+      "text": "Đọc khi bạn có {minutes} phút rảnh mỗi ngày, {price}.",
+      "fields": [
+        "minutes",
+        "price"
+      ]
+    },
+    {
+      "id": "book-kd-1",
+      "tag": "kinh-doanh",
+      "template": "Đọc khi bạn ấp ủ ý tưởng khởi sự kinh doanh nhỏ.",
+      "pattern": "Đọc khi bạn ấp ủ ý tưởng khởi sự kinh doanh nhỏ.",
+      "text": "Đọc khi bạn ấp ủ ý tưởng khởi sự kinh doanh nhỏ.",
+      "fields": []
+    },
+    {
+      "id": "book-kd-2",
+      "tag": "kinh-doanh",
+      "template": "Đọc khi bạn cần học cách quản trị cửa hàng và dòng tiền.",
+      "pattern": "Đọc khi bạn cần học cách quản trị cửa hàng và dòng tiền.",
+      "text": "Đọc khi bạn cần học cách quản trị cửa hàng và dòng tiền.",
+      "fields": []
+    },
+    {
+      "id": "book-kd-3",
+      "tag": "kinh-doanh",
+      "template": "Đọc khi bạn muốn tìm kiếm khách hàng đầu tiên cho mình.",
+      "pattern": "Đọc khi bạn muốn tìm kiếm khách hàng đầu tiên cho mình.",
+      "text": "Đọc khi bạn muốn tìm kiếm khách hàng đầu tiên cho mình.",
+      "fields": []
+    },
+    {
+      "id": "book-kd-4",
+      "tag": "kinh-doanh",
+      "template": "Đọc khi bạn muốn hiểu chi phí mở cửa hàng.",
+      "pattern": "Đọc khi bạn muốn hiểu chi phí mở cửa hàng.",
+      "text": "Đọc khi bạn muốn hiểu chi phí mở cửa hàng.",
+      "fields": []
+    },
+    {
+      "id": "book-context-11",
+      "tag": "kinh-doanh",
+      "template": "Đọc khi bạn bắt đầu kinh doanh nhỏ, {price}.",
+      "pattern": "Đọc khi bạn bắt đầu kinh doanh nhỏ, {price}.",
+      "text": "Đọc khi bạn bắt đầu kinh doanh nhỏ, {price}.",
+      "fields": [
+        "price"
+      ]
+    },
+    {
+      "id": "book-scb-1",
+      "tag": "sach-cho-be",
+      "template": "Đọc khi bạn muốn cùng bé khám phá thế giới xung quanh.",
+      "pattern": "Đọc khi bạn muốn cùng bé khám phá thế giới xung quanh.",
+      "text": "Đọc khi bạn muốn cùng bé khám phá thế giới xung quanh.",
+      "fields": []
+    },
+    {
+      "id": "book-scb-2",
+      "tag": "sach-cho-be",
+      "template": "Đọc khi bạn cần câu chuyện hay kể bé trước giờ ngủ.",
+      "pattern": "Đọc khi bạn cần câu chuyện hay kể bé trước giờ ngủ.",
+      "text": "Đọc khi bạn cần câu chuyện hay kể bé trước giờ ngủ.",
+      "fields": []
+    },
+    {
+      "id": "book-scb-3",
+      "tag": "sach-cho-be",
+      "template": "Đọc khi bạn muốn cùng bé làm quen với sách.",
+      "pattern": "Đọc khi bạn muốn cùng bé làm quen với sách.",
+      "text": "Đọc khi bạn muốn cùng bé làm quen với sách.",
+      "fields": []
+    },
+    {
+      "id": "book-scb-4",
+      "tag": "sach-cho-be",
+      "template": "Đọc khi bạn muốn rèn tính tò mò và sáng tạo cho bé.",
+      "pattern": "Đọc khi bạn muốn rèn tính tò mò và sáng tạo cho bé.",
+      "text": "Đọc khi bạn muốn rèn tính tò mò và sáng tạo cho bé.",
+      "fields": []
+    }
+  ]
+}

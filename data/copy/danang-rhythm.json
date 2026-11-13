@@ -1,0 +1,702 @@
+{
+  "fields": [
+    "venue",
+    "price",
+    "close",
+    "distance"
+  ],
+  "rhythms": {
+    "sang": [
+      {
+        "id": "dn-sang-1",
+        "template": "Sáng nay {venue} mở sẵn, {price} một suất, cách bạn {distance} km.",
+        "pattern": "Sáng nay {venue} mở sẵn, {price} một suất, cách bạn {distance} km.",
+        "text": "Sáng nay {venue} mở sẵn, {price} một suất, cách bạn {distance} km.",
+        "fields": [
+          "venue",
+          "price",
+          "distance"
+        ]
+      },
+      {
+        "id": "dn-sang-2",
+        "template": "{venue} đang mở, ăn sáng {price}, đóng lúc {close}.",
+        "pattern": "{venue} đang mở, ăn sáng {price}, đóng lúc {close}.",
+        "text": "{venue} đang mở, ăn sáng {price}, đóng lúc {close}.",
+        "fields": [
+          "venue",
+          "price",
+          "close"
+        ]
+      },
+      {
+        "id": "dn-sang-3",
+        "template": "Bạn dậy sớm? {venue} bán {price}, cách {distance} km.",
+        "pattern": "Bạn dậy sớm? {venue} bán {price}, cách {distance} km.",
+        "text": "Bạn dậy sớm? {venue} bán {price}, cách {distance} km.",
+        "fields": [
+          "venue",
+          "price",
+          "distance"
+        ]
+      },
+      {
+        "id": "dn-sang-4",
+        "template": "Ăn sáng gần bạn: {venue}, {price}, mở đến {close}.",
+        "pattern": "Ăn sáng gần bạn: {venue}, {price}, mở đến {close}.",
+        "text": "Ăn sáng gần bạn: {venue}, {price}, mở đến {close}.",
+        "fields": [
+          "venue",
+          "price",
+          "close"
+        ]
+      },
+      {
+        "id": "dn-sang-5",
+        "template": "Buổi sáng ở {venue}: {price}, cách {distance}, mở tới {close}.",
+        "pattern": "Buổi sáng ở {venue}: {price}, cách {distance}, mở tới {close}.",
+        "text": "Buổi sáng ở {venue}: {price}, cách {distance}, mở tới {close}.",
+        "fields": [
+          "venue",
+          "price",
+          "close",
+          "distance"
+        ]
+      }
+    ],
+    "trua": [
+      {
+        "id": "dn-trua-1",
+        "template": "Trưa nay {venue} {price} một suất, đóng lúc {close}.",
+        "pattern": "Trưa nay {venue} {price} một suất, đóng lúc {close}.",
+        "text": "Trưa nay {venue} {price} một suất, đóng lúc {close}.",
+        "fields": [
+          "venue",
+          "price",
+          "close"
+        ]
+      },
+      {
+        "id": "dn-trua-2",
+        "template": "Nghỉ trưa ngắn? {venue} cách {distance} km, {price}.",
+        "pattern": "Nghỉ trưa ngắn? {venue} cách {distance} km, {price}.",
+        "text": "Nghỉ trưa ngắn? {venue} cách {distance} km, {price}.",
+        "fields": [
+          "venue",
+          "distance",
+          "price"
+        ]
+      },
+      {
+        "id": "dn-trua-3",
+        "template": "{venue} đang mở, bữa trưa {price}, còn đến {close}.",
+        "pattern": "{venue} đang mở, bữa trưa {price}, còn đến {close}.",
+        "text": "{venue} đang mở, bữa trưa {price}, còn đến {close}.",
+        "fields": [
+          "venue",
+          "price",
+          "close"
+        ]
+      },
+      {
+        "id": "dn-trua-4",
+        "template": "Bữa trưa gần bạn: {venue}, {price}, cách {distance} km.",
+        "pattern": "Bữa trưa gần bạn: {venue}, {price}, cách {distance} km.",
+        "text": "Bữa trưa gần bạn: {venue}, {price}, cách {distance} km.",
+        "fields": [
+          "venue",
+          "price",
+          "distance"
+        ]
+      },
+      {
+        "id": "dn-trua-5",
+        "template": "Buổi trưa ở {venue}: {price}, cách {distance}, mở tới {close}.",
+        "pattern": "Buổi trưa ở {venue}: {price}, cách {distance}, mở tới {close}.",
+        "text": "Buổi trưa ở {venue}: {price}, cách {distance}, mở tới {close}.",
+        "fields": [
+          "venue",
+          "price",
+          "close",
+          "distance"
+        ]
+      }
+    ],
+    "chieu": [
+      {
+        "id": "dn-chieu-1",
+        "template": "Chiều nay {venue} mở đến {close}, đồ uống {price}.",
+        "pattern": "Chiều nay {venue} mở đến {close}, đồ uống {price}.",
+        "text": "Chiều nay {venue} mở đến {close}, đồ uống {price}.",
+        "fields": [
+          "venue",
+          "close",
+          "price"
+        ]
+      },
+      {
+        "id": "dn-chieu-2",
+        "template": "Ngồi chiều ở {venue}: {price}, đóng lúc {close}.",
+        "pattern": "Ngồi chiều ở {venue}: {price}, đóng lúc {close}.",
+        "text": "Ngồi chiều ở {venue}: {price}, đóng lúc {close}.",
+        "fields": [
+          "venue",
+          "price",
+          "close"
+        ]
+      },
+      {
+        "id": "dn-chieu-3",
+        "template": "Giờ này {venue} còn mở, {price}, cách bạn {distance} km.",
+        "pattern": "Giờ này {venue} còn mở, {price}, cách bạn {distance} km.",
+        "text": "Giờ này {venue} còn mở, {price}, cách bạn {distance} km.",
+        "fields": [
+          "venue",
+          "price",
+          "distance"
+        ]
+      },
+      {
+        "id": "dn-chieu-4",
+        "template": "Xế chiều ghé {venue}? Từ {price}, mở đến {close}.",
+        "pattern": "Xế chiều ghé {venue}? Từ {price}, mở đến {close}.",
+        "text": "Xế chiều ghé {venue}? Từ {price}, mở đến {close}.",
+        "fields": [
+          "venue",
+          "price",
+          "close"
+        ]
+      },
+      {
+        "id": "dn-chieu-5",
+        "template": "Buổi chiều ở {venue}: {price}, cách {distance}, mở tới {close}.",
+        "pattern": "Buổi chiều ở {venue}: {price}, cách {distance}, mở tới {close}.",
+        "text": "Buổi chiều ở {venue}: {price}, cách {distance}, mở tới {close}.",
+        "fields": [
+          "venue",
+          "price",
+          "close",
+          "distance"
+        ]
+      }
+    ],
+    "toi": [
+      {
+        "id": "dn-toi-1",
+        "template": "Tối nay {venue} mở đến {close}, {price} một suất.",
+        "pattern": "Tối nay {venue} mở đến {close}, {price} một suất.",
+        "text": "Tối nay {venue} mở đến {close}, {price} một suất.",
+        "fields": [
+          "venue",
+          "close",
+          "price"
+        ]
+      },
+      {
+        "id": "dn-toi-2",
+        "template": "Đi ăn tối: {venue}, {price}, cách bạn {distance} km.",
+        "pattern": "Đi ăn tối: {venue}, {price}, cách bạn {distance} km.",
+        "text": "Đi ăn tối: {venue}, {price}, cách bạn {distance} km.",
+        "fields": [
+          "venue",
+          "price",
+          "distance"
+        ]
+      },
+      {
+        "id": "dn-toi-3",
+        "template": "{venue} còn mở tới {close}; đi ngay là kịp bữa tối.",
+        "pattern": "{venue} còn mở tới {close}; đi ngay là kịp bữa tối.",
+        "text": "{venue} còn mở tới {close}; đi ngay là kịp bữa tối.",
+        "fields": [
+          "venue",
+          "close"
+        ]
+      },
+      {
+        "id": "dn-toi-4",
+        "template": "Bữa tối {price} ở {venue}, cách bạn {distance} km.",
+        "pattern": "Bữa tối {price} ở {venue}, cách bạn {distance} km.",
+        "text": "Bữa tối {price} ở {venue}, cách bạn {distance} km.",
+        "fields": [
+          "price",
+          "venue",
+          "distance"
+        ]
+      },
+      {
+        "id": "dn-toi-5",
+        "template": "Tối nay ở {venue}: {price}, cách {distance}, mở tới {close}.",
+        "pattern": "Tối nay ở {venue}: {price}, cách {distance}, mở tới {close}.",
+        "text": "Tối nay ở {venue}: {price}, cách {distance}, mở tới {close}.",
+        "fields": [
+          "venue",
+          "price",
+          "close",
+          "distance"
+        ]
+      }
+    ],
+    "khuya": [
+      {
+        "id": "dn-khuya-1",
+        "template": "Khuya rồi, {venue} vẫn mở đến {close}, {price}.",
+        "pattern": "Khuya rồi, {venue} vẫn mở đến {close}, {price}.",
+        "text": "Khuya rồi, {venue} vẫn mở đến {close}, {price}.",
+        "fields": [
+          "venue",
+          "close",
+          "price"
+        ]
+      },
+      {
+        "id": "dn-khuya-2",
+        "template": "{venue} mở khuya, {price}, cách bạn {distance} km.",
+        "pattern": "{venue} mở khuya, {price}, cách bạn {distance} km.",
+        "text": "{venue} mở khuya, {price}, cách bạn {distance} km.",
+        "fields": [
+          "venue",
+          "price",
+          "distance"
+        ]
+      },
+      {
+        "id": "dn-khuya-3",
+        "template": "Đói khuya? {venue} còn mở tới {close}.",
+        "pattern": "Đói khuya? {venue} còn mở tới {close}.",
+        "text": "Đói khuya? {venue} còn mở tới {close}.",
+        "fields": [
+          "venue",
+          "close"
+        ]
+      },
+      {
+        "id": "dn-khuya-4",
+        "template": "Gần bạn lúc khuya: {venue}, từ {price}, đóng {close}.",
+        "pattern": "Gần bạn lúc khuya: {venue}, từ {price}, đóng {close}.",
+        "text": "Gần bạn lúc khuya: {venue}, từ {price}, đóng {close}.",
+        "fields": [
+          "venue",
+          "price",
+          "close"
+        ]
+      },
+      {
+        "id": "dn-khuya-5",
+        "template": "Đêm khuya ở {venue}: {price}, cách {distance}, mở tới {close}.",
+        "pattern": "Đêm khuya ở {venue}: {price}, cách {distance}, mở tới {close}.",
+        "text": "Đêm khuya ở {venue}: {price}, cách {distance}, mở tới {close}.",
+        "fields": [
+          "venue",
+          "price",
+          "close",
+          "distance"
+        ]
+      }
+    ],
+    "cuoi_tuan": [
+      {
+        "id": "dn-cuoi-tuan-1",
+        "template": "Cuối tuần, {venue} mở đến {close}, {price} một suất.",
+        "pattern": "Cuối tuần, {venue} mở đến {close}, {price} một suất.",
+        "text": "Cuối tuần, {venue} mở đến {close}, {price} một suất.",
+        "fields": [
+          "venue",
+          "close",
+          "price"
+        ]
+      },
+      {
+        "id": "dn-cuoi-tuan-2",
+        "template": "Cuối tuần rảnh? {venue} cách bạn {distance} km, {price}.",
+        "pattern": "Cuối tuần rảnh? {venue} cách bạn {distance} km, {price}.",
+        "text": "Cuối tuần rảnh? {venue} cách bạn {distance} km, {price}.",
+        "fields": [
+          "venue",
+          "distance",
+          "price"
+        ]
+      },
+      {
+        "id": "dn-cuoi-tuan-3",
+        "template": "{venue} mở cả cuối tuần, từ {price}, đóng lúc {close}.",
+        "pattern": "{venue} mở cả cuối tuần, từ {price}, đóng lúc {close}.",
+        "text": "{venue} mở cả cuối tuần, từ {price}, đóng lúc {close}.",
+        "fields": [
+          "venue",
+          "price",
+          "close"
+        ]
+      },
+      {
+        "id": "dn-cuoi-tuan-4",
+        "template": "Sáng cuối tuần ghé {venue}: {price}, cách {distance} km.",
+        "pattern": "Sáng cuối tuần ghé {venue}: {price}, cách {distance} km.",
+        "text": "Sáng cuối tuần ghé {venue}: {price}, cách {distance} km.",
+        "fields": [
+          "venue",
+          "price",
+          "distance"
+        ]
+      },
+      {
+        "id": "dn-cuoi-tuan-5",
+        "template": "Ngày nghỉ ở {venue}: {price}, cách {distance}, mở tới {close}.",
+        "pattern": "Ngày nghỉ ở {venue}: {price}, cách {distance}, mở tới {close}.",
+        "text": "Ngày nghỉ ở {venue}: {price}, cách {distance}, mở tới {close}.",
+        "fields": [
+          "venue",
+          "price",
+          "close",
+          "distance"
+        ]
+      }
+    ]
+  },
+  "sang": [
+    {
+      "id": "dn-sang-1",
+      "template": "Sáng nay {venue} mở sẵn, {price} một suất, cách bạn {distance} km.",
+      "pattern": "Sáng nay {venue} mở sẵn, {price} một suất, cách bạn {distance} km.",
+      "text": "Sáng nay {venue} mở sẵn, {price} một suất, cách bạn {distance} km.",
+      "fields": [
+        "venue",
+        "price",
+        "distance"
+      ]
+    },
+    {
+      "id": "dn-sang-2",
+      "template": "{venue} đang mở, ăn sáng {price}, đóng lúc {close}.",
+      "pattern": "{venue} đang mở, ăn sáng {price}, đóng lúc {close}.",
+      "text": "{venue} đang mở, ăn sáng {price}, đóng lúc {close}.",
+      "fields": [
+        "venue",
+        "price",
+        "close"
+      ]
+    },
+    {
+      "id": "dn-sang-3",
+      "template": "Bạn dậy sớm? {venue} bán {price}, cách {distance} km.",
+      "pattern": "Bạn dậy sớm? {venue} bán {price}, cách {distance} km.",
+      "text": "Bạn dậy sớm? {venue} bán {price}, cách {distance} km.",
+      "fields": [
+        "venue",
+        "price",
+        "distance"
+      ]
+    },
+    {
+      "id": "dn-sang-4",
+      "template": "Ăn sáng gần bạn: {venue}, {price}, mở đến {close}.",
+      "pattern": "Ăn sáng gần bạn: {venue}, {price}, mở đến {close}.",
+      "text": "Ăn sáng gần bạn: {venue}, {price}, mở đến {close}.",
+      "fields": [
+        "venue",
+        "price",
+        "close"
+      ]
+    },
+    {
+      "id": "dn-sang-5",
+      "template": "Buổi sáng ở {venue}: {price}, cách {distance}, mở tới {close}.",
+      "pattern": "Buổi sáng ở {venue}: {price}, cách {distance}, mở tới {close}.",
+      "text": "Buổi sáng ở {venue}: {price}, cách {distance}, mở tới {close}.",
+      "fields": [
+        "venue",
+        "price",
+        "close",
+        "distance"
+      ]
+    }
+  ],
+  "trua": [
+    {
+      "id": "dn-trua-1",
+      "template": "Trưa nay {venue} {price} một suất, đóng lúc {close}.",
+      "pattern": "Trưa nay {venue} {price} một suất, đóng lúc {close}.",
+      "text": "Trưa nay {venue} {price} một suất, đóng lúc {close}.",
+      "fields": [
+        "venue",
+        "price",
+        "close"
+      ]
+    },
+    {
+      "id": "dn-trua-2",
+      "template": "Nghỉ trưa ngắn? {venue} cách {distance} km, {price}.",
+      "pattern": "Nghỉ trưa ngắn? {venue} cách {distance} km, {price}.",
+      "text": "Nghỉ trưa ngắn? {venue} cách {distance} km, {price}.",
+      "fields": [
+        "venue",
+        "distance",
+        "price"
+      ]
+    },
+    {
+      "id": "dn-trua-3",
+      "template": "{venue} đang mở, bữa trưa {price}, còn đến {close}.",
+      "pattern": "{venue} đang mở, bữa trưa {price}, còn đến {close}.",
+      "text": "{venue} đang mở, bữa trưa {price}, còn đến {close}.",
+      "fields": [
+        "venue",
+        "price",
+        "close"
+      ]
+    },
+    {
+      "id": "dn-trua-4",
+      "template": "Bữa trưa gần bạn: {venue}, {price}, cách {distance} km.",
+      "pattern": "Bữa trưa gần bạn: {venue}, {price}, cách {distance} km.",
+      "text": "Bữa trưa gần bạn: {venue}, {price}, cách {distance} km.",
+      "fields": [
+        "venue",
+        "price",
+        "distance"
+      ]
+    },
+    {
+      "id": "dn-trua-5",
+      "template": "Buổi trưa ở {venue}: {price}, cách {distance}, mở tới {close}.",
+      "pattern": "Buổi trưa ở {venue}: {price}, cách {distance}, mở tới {close}.",
+      "text": "Buổi trưa ở {venue}: {price}, cách {distance}, mở tới {close}.",
+      "fields": [
+        "venue",
+        "price",
+        "close",
+        "distance"
+      ]
+    }
+  ],
+  "chieu": [
+    {
+      "id": "dn-chieu-1",
+      "template": "Chiều nay {venue} mở đến {close}, đồ uống {price}.",
+      "pattern": "Chiều nay {venue} mở đến {close}, đồ uống {price}.",
+      "text": "Chiều nay {venue} mở đến {close}, đồ uống {price}.",
+      "fields": [
+        "venue",
+        "close",
+        "price"
+      ]
+    },
+    {
+      "id": "dn-chieu-2",
+      "template": "Ngồi chiều ở {venue}: {price}, đóng lúc {close}.",
+      "pattern": "Ngồi chiều ở {venue}: {price}, đóng lúc {close}.",
+      "text": "Ngồi chiều ở {venue}: {price}, đóng lúc {close}.",
+      "fields": [
+        "venue",
+        "price",
+        "close"
+      ]
+    },
+    {
+      "id": "dn-chieu-3",
+      "template": "Giờ này {venue} còn mở, {price}, cách bạn {distance} km.",
+      "pattern": "Giờ này {venue} còn mở, {price}, cách bạn {distance} km.",
+      "text": "Giờ này {venue} còn mở, {price}, cách bạn {distance} km.",
+      "fields": [
+        "venue",
+        "price",
+        "distance"
+      ]
+    },
+    {
+      "id": "dn-chieu-4",
+      "template": "Xế chiều ghé {venue}? Từ {price}, mở đến {close}.",
+      "pattern": "Xế chiều ghé {venue}? Từ {price}, mở đến {close}.",
+      "text": "Xế chiều ghé {venue}? Từ {price}, mở đến {close}.",
+      "fields": [
+        "venue",
+        "price",
+        "close"
+      ]
+    },
+    {
+      "id": "dn-chieu-5",
+      "template": "Buổi chiều ở {venue}: {price}, cách {distance}, mở tới {close}.",
+      "pattern": "Buổi chiều ở {venue}: {price}, cách {distance}, mở tới {close}.",
+      "text": "Buổi chiều ở {venue}: {price}, cách {distance}, mở tới {close}.",
+      "fields": [
+        "venue",
+        "price",
+        "close",
+        "distance"
+      ]
+    }
+  ],
+  "toi": [
+    {
+      "id": "dn-toi-1",
+      "template": "Tối nay {venue} mở đến {close}, {price} một suất.",
+      "pattern": "Tối nay {venue} mở đến {close}, {price} một suất.",
+      "text": "Tối nay {venue} mở đến {close}, {price} một suất.",
+      "fields": [
+        "venue",
+        "close",
+        "price"
+      ]
+    },
+    {
+      "id": "dn-toi-2",
+      "template": "Đi ăn tối: {venue}, {price}, cách bạn {distance} km.",
+      "pattern": "Đi ăn tối: {venue}, {price}, cách bạn {distance} km.",
+      "text": "Đi ăn tối: {venue}, {price}, cách bạn {distance} km.",
+      "fields": [
+        "venue",
+        "price",
+        "distance"
+      ]
+    },
+    {
+      "id": "dn-toi-3",
+      "template": "{venue} còn mở tới {close}; đi ngay là kịp bữa tối.",
+      "pattern": "{venue} còn mở tới {close}; đi ngay là kịp bữa tối.",
+      "text": "{venue} còn mở tới {close}; đi ngay là kịp bữa tối.",
+      "fields": [
+        "venue",
+        "close"
+      ]
+    },
+    {
+      "id": "dn-toi-4",
+      "template": "Bữa tối {price} ở {venue}, cách bạn {distance} km.",
+      "pattern": "Bữa tối {price} ở {venue}, cách bạn {distance} km.",
+      "text": "Bữa tối {price} ở {venue}, cách bạn {distance} km.",
+      "fields": [
+        "price",
+        "venue",
+        "distance"
+      ]
+    },
+    {
+      "id": "dn-toi-5",
+      "template": "Tối nay ở {venue}: {price}, cách {distance}, mở tới {close}.",
+      "pattern": "Tối nay ở {venue}: {price}, cách {distance}, mở tới {close}.",
+      "text": "Tối nay ở {venue}: {price}, cách {distance}, mở tới {close}.",
+      "fields": [
+        "venue",
+        "price",
+        "close",
+        "distance"
+      ]
+    }
+  ],
+  "khuya": [
+    {
+      "id": "dn-khuya-1",
+      "template": "Khuya rồi, {venue} vẫn mở đến {close}, {price}.",
+      "pattern": "Khuya rồi, {venue} vẫn mở đến {close}, {price}.",
+      "text": "Khuya rồi, {venue} vẫn mở đến {close}, {price}.",
+      "fields": [
+        "venue",
+        "close",
+        "price"
+      ]
+    },
+    {
+      "id": "dn-khuya-2",
+      "template": "{venue} mở khuya, {price}, cách bạn {distance} km.",
+      "pattern": "{venue} mở khuya, {price}, cách bạn {distance} km.",
+      "text": "{venue} mở khuya, {price}, cách bạn {distance} km.",
+      "fields": [
+        "venue",
+        "price",
+        "distance"
+      ]
+    },
+    {
+      "id": "dn-khuya-3",
+      "template": "Đói khuya? {venue} còn mở tới {close}.",
+      "pattern": "Đói khuya? {venue} còn mở tới {close}.",
+      "text": "Đói khuya? {venue} còn mở tới {close}.",
+      "fields": [
+        "venue",
+        "close"
+      ]
+    },
+    {
+      "id": "dn-khuya-4",
+      "template": "Gần bạn lúc khuya: {venue}, từ {price}, đóng {close}.",
+      "pattern": "Gần bạn lúc khuya: {venue}, từ {price}, đóng {close}.",
+      "text": "Gần bạn lúc khuya: {venue}, từ {price}, đóng {close}.",
+      "fields": [
+        "venue",
+        "price",
+        "close"
+      ]
+    },
+    {
+      "id": "dn-khuya-5",
+      "template": "Đêm khuya ở {venue}: {price}, cách {distance}, mở tới {close}.",
+      "pattern": "Đêm khuya ở {venue}: {price}, cách {distance}, mở tới {close}.",
+      "text": "Đêm khuya ở {venue}: {price}, cách {distance}, mở tới {close}.",
+      "fields": [
+        "venue",
+        "price",
+        "close",
+        "distance"
+      ]
+    }
+  ],
+  "cuoi_tuan": [
+    {
+      "id": "dn-cuoi-tuan-1",
+      "template": "Cuối tuần, {venue} mở đến {close}, {price} một suất.",
+      "pattern": "Cuối tuần, {venue} mở đến {close}, {price} một suất.",
+      "text": "Cuối tuần, {venue} mở đến {close}, {price} một suất.",
+      "fields": [
+        "venue",
+        "close",
+        "price"
+      ]
+    },
+    {
+      "id": "dn-cuoi-tuan-2",
+      "template": "Cuối tuần rảnh? {venue} cách bạn {distance} km, {price}.",
+      "pattern": "Cuối tuần rảnh? {venue} cách bạn {distance} km, {price}.",
+      "text": "Cuối tuần rảnh? {venue} cách bạn {distance} km, {price}.",
+      "fields": [
+        "venue",
+        "distance",
+        "price"
+      ]
+    },
+    {
+      "id": "dn-cuoi-tuan-3",
+      "template": "{venue} mở cả cuối tuần, từ {price}, đóng lúc {close}.",
+      "pattern": "{venue} mở cả cuối tuần, từ {price}, đóng lúc {close}.",
+      "text": "{venue} mở cả cuối tuần, từ {price}, đóng lúc {close}.",
+      "fields": [
+        "venue",
+        "price",
+        "close"
+      ]
+    },
+    {
+      "id": "dn-cuoi-tuan-4",
+      "template": "Sáng cuối tuần ghé {venue}: {price}, cách {distance} km.",
+      "pattern": "Sáng cuối tuần ghé {venue}: {price}, cách {distance} km.",
+      "text": "Sáng cuối tuần ghé {venue}: {price}, cách {distance} km.",
+      "fields": [
+        "venue",
+        "price",
+        "distance"
+      ]
+    },
+    {
+      "id": "dn-cuoi-tuan-5",
+      "template": "Ngày nghỉ ở {venue}: {price}, cách {distance}, mở tới {close}.",
+      "pattern": "Ngày nghỉ ở {venue}: {price}, cách {distance}, mở tới {close}.",
+      "text": "Ngày nghỉ ở {venue}: {price}, cách {distance}, mở tới {close}.",
+      "fields": [
+        "venue",
+        "price",
+        "close",
+        "distance"
+      ]
+    }
+  ]
+}
