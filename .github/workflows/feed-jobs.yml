@@ -126,9 +126,9 @@ jobs:
       - name: Coupon basket optimizer gates (offline)
         run: node --test tests/coupon-basket-optimizer.test.mjs tests/basket-filler-and-groupbuy.test.mjs tests/coupon-votes.test.mjs
       - name: Assistant and evening combos gates at four Vietnamese time slots (offline)
-        run: node --test tests/assistant-and-combo-generator.test.mjs
+        run: node --test tests/assistant-and-combo-generator.test.mjs tests/assistant-and-combo-generator.coverage.test.mjs
       - name: Snapshot regression gates before publication
-        run: node --test tests/copy-engine.test.mjs tests/swipe-deck-packager.test.mjs tests/site-snapshot.test.mjs tests/cloud-feed-jobs.test.mjs tests/peak-sale-shield.test.mjs tests/danang-live.test.mjs tests/sale-calendar.test.mjs tests/price-decisions.test.mjs tests/rolling-sale-journey.test.mjs tests/sale-source.test.mjs tests/daily-picks.coverage.test.mjs
+        run: node --test tests/copy-engine.test.mjs tests/swipe-deck-packager.test.mjs tests/site-snapshot.test.mjs tests/site-snapshot.coverage.test.mjs tests/cloud-feed-jobs.test.mjs tests/peak-sale-shield.test.mjs tests/danang-live.test.mjs tests/sale-calendar.test.mjs tests/price-decisions.test.mjs tests/rolling-sale-journey.test.mjs tests/sale-source.test.mjs tests/daily-picks.coverage.test.mjs
       # Hourly publication calls captureLeadWeek; accepted D1 input limits aggregation to once per Vietnamese week.
       - name: Weekly platform comparison and honesty gates (offline)
         run: node --test tests/platform-lead-by-category.test.mjs
