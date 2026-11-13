@@ -88,6 +88,17 @@ test('M2: leap day, season bounds, overnight, evidence expiry and malformed exce
  assert.ok(schedule({rules: [short], exceptions: []}).records.every(row => row.date < '2027-01-02'));
 });
 
+test('M2: nhiều quy tắc và dữ liệu thiếu -> giữ đúng các lần xuất hiện hợp lệ', () => {
+ const rules = Array.from({length: 24}, (_, i) => ({...rule, id: `event-${i}`}));
+ const expected = rules.flatMap(item => schedule({rules: [item], exceptions: []}).records.map(row => row.id)).sort();
+ const invalid = {...rule, id: 'invalid', source_url: ''};
+ const result = schedule({rules: [...rules, invalid], exceptions: []});
+ assert.deepEqual(result.records.map(row => row.id).sort(), expected);
+ assert.deepEqual(result.held.map(row => row.id), [invalid.id]);
+ assert.equal(result.held[0].reason, 'RULE_OR_EVIDENCE_INVALID');
+ assert.deepEqual(schedule({rules: [], exceptions: []}).records, []);
+});
+
 test('M3: one-off events use V2-259 ledger and expire at the exact end, without a 30-day truncation', () => {
  const result = ledger();
  assert.equal(result.records.length, 1);
