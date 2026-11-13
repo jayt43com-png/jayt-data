@@ -1,0 +1,39 @@
+{
+ "measuredAt": "2026-11-13T21:07:20.639Z",
+ "calls": 18,
+ "platforms": {
+  "lazada.vn": {
+   "rows": 300,
+   "providerTotal": 1055719,
+   "withListingPrice": 300,
+   "discountZeroOrMissing": 0,
+   "saleNotBelowListingOrUnder1pct": 61,
+   "saleUnder10pctOfListing": 1,
+   "plausibleDeal": 238,
+   "plausiblePct": 79.3,
+   "fields": "aff_link,campaign,cate,desc,discount,discount_amount,discount_rate,domain,image,merchant,name,price,product_id,promotion,shop_id,shop_name,sku,status_discount,update_time,url"
+  },
+  "tiki.vn": {
+   "rows": 300,
+   "providerTotal": 45184,
+   "withListingPrice": 300,
+   "discountZeroOrMissing": 0,
+   "saleNotBelowListingOrUnder1pct": 26,
+   "saleUnder10pctOfListing": 0,
+   "plausibleDeal": 274,
+   "plausiblePct": 91.3,
+   "fields": "aff_link,campaign,cate,desc,discount,discount_amount,discount_rate,domain,image,merchant,name,price,product_id,promotion,shop_id,shop_name,sku,status_discount,update_time,url"
+  },
+  "cellphones.com.vn": {
+   "rows": 300,
+   "providerTotal": 10351,
+   "withListingPrice": 300,
+   "discountZeroOrMissing": 0,
+   "saleNotBelowListingOrUnder1pct": 28,
+   "saleUnder10pctOfListing": 0,
+   "plausibleDeal": 272,
+   "plausiblePct": 90.7,
+   "fields": "aff_link,campaign,cate,desc,discount,discount_amount,discount_rate,domain,image,merchant,name,price,product_id,promotion,shop_id,shop_name,sku,status_discount,update_time,url"
+  }
+ }
+}
