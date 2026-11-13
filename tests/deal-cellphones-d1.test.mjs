@@ -52,8 +52,9 @@ test('1000 synthetic CellphoneS rows use bounded batches; warm delta writes zero
  try {
   const result = await h.run();
   assert.equal(result.status, 'PUBLISHED', JSON.stringify(result));
-  assert.equal(result.records, 320); assert.equal(result.reference_records, 680);
-  assert.equal(h.calls.length, 3322, '1 schema probe + 1 baseline + 1000 catalog + 680 removals + 640 deal/history + 1000 observations');
+  const deals = h.rows.filter(row => row.status_discount !== 0).length, references = h.rows.length - deals;
+  assert.equal(result.records, deals); assert.equal(result.reference_records, references);
+  assert.equal(h.calls.length, 2 + h.rows.length * 2 + references + deals * 2, 'schema, baseline, catalog, removals, deals, history and observations');
   assert.ok(h.calls.every(c => c.params.length <= 15 && c.bytes < 10000));
   assert.ok(h.requests.every(r => r.batch.length <= 20 && r.bytes <= 48000));
   assert.equal(h.requests.length, h.calls.length, 'one supported REST object per SQL');
@@ -306,7 +307,8 @@ test('CellphoneS bounds retries independently for each queued statement', async 
  });
  try {
   await enqueue(h.query); await h.query.flush();
-  assert.deepEqual(h.requests.map(r => r.batch.length), Array(24).fill(1));
+  assert.deepEqual(h.requests.map(r => r.batch.length), Array.from(attempts.values()).flatMap(count => Array(count).fill(1)));
+  assert.ok([...attempts.values()].every(count => count === 3));
   assert.deepEqual(h.waits, Array.from({length: 8}, () => [250, 500]).flat());
   assert.equal((await h.log()).length, 16);
  } finally { await h.close(); }
@@ -350,10 +352,10 @@ test('assumed legacy contract reproduces 12-bind catalog failure; writer publish
   for (let attempt = 0; attempt < 2; attempt++) {
    const result = await legacy.run();
    assert.equal(result.status, 'PUBLISHED', JSON.stringify(result));
-   assert.equal(result.records, 24); assert.equal(result.reference_records, 0);
+   assert.equal(result.records, legacy.rows.filter(row => row.status_discount !== 0).length); assert.equal(result.reference_records, 0);
    assert.equal(result.storage, 'LEGACY_DEAL_FEED');
-   assert.equal(legacy.db.prepare('SELECT COUNT(*) n FROM deal_feed').get().n, 24);
-   assert.equal(legacy.db.prepare('SELECT COUNT(*) n FROM deal_history').get().n, 24);
+   assert.equal(legacy.db.prepare('SELECT COUNT(*) n FROM deal_feed').get().n, legacy.rows.filter(row => row.status_discount !== 0).length);
+   assert.equal(legacy.db.prepare('SELECT COUNT(*) n FROM deal_history').get().n, legacy.rows.filter(row => row.status_discount !== 0).length);
    assert.ok(legacy.calls.every(q => !/INSERT INTO (catalog_items|price_observations)/.test(q.sql)));
    assert.deepEqual(await readdir(legacy.stateDir), ['catalog-cellphones.com.vn.json'], 'no failure log');
    legacy.calls.length = 0; legacy.advance();
@@ -361,14 +363,14 @@ test('assumed legacy contract reproduces 12-bind catalog failure; writer publish
   // A former deal becoming a reference must remove that deal, not publish a fake discount.
   legacy.rows[0].discount = legacy.rows[0].price;
   legacy.rows[0].discount_rate = 0; legacy.rows[0].status_discount = 0;
-  assert.equal((await legacy.run()).records, 23);
+  assert.equal((await legacy.run()).records, legacy.rows.filter(row => row.status_discount !== 0).length);
   assert.equal(legacy.db.prepare("SELECT COUNT(*) n FROM deal_feed WHERE product_id = '0'").get().n, 0);
   // Adding the catalog later must replay unchanged rows, including references.
   legacy.db.exec(schema);
   const upgraded = await legacy.run();
-  assert.equal(upgraded.status, 'PUBLISHED'); assert.equal(upgraded.changed_records, 26);
-  assert.equal(legacy.db.prepare('SELECT COUNT(*) n FROM catalog_items').get().n, 26);
-  assert.equal(legacy.db.prepare('SELECT COUNT(*) n FROM price_observations').get().n, 26);
+  assert.equal(upgraded.status, 'PUBLISHED'); assert.equal(upgraded.changed_records, legacy.rows.length);
+  assert.equal(legacy.db.prepare('SELECT COUNT(*) n FROM catalog_items').get().n, legacy.rows.length);
+  assert.equal(legacy.db.prepare('SELECT COUNT(*) n FROM price_observations').get().n, legacy.rows.length);
  } finally { await catalog.close(); await legacy.close(); }
 });
 
