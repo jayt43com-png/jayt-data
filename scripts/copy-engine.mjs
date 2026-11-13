@@ -12,6 +12,8 @@ import {validateSaleHonesty} from '../lib/sale-calendar.mjs';
 import {entertainmentAction} from '../lib/entertainment-links.mjs';
 import {snapshotRegistry} from '../lib/site-snapshot.mjs';
 import tipBankV2 from '../data/copy/tip-bank-v2.json' with {type: 'json'};
+import danangRhythm from '../data/copy/danang-rhythm.json' with {type: 'json'};
+import bookLines from '../data/copy/book-lines.json' with {type: 'json'};
 import {validDanangContext} from '../lib/danang-context-trigger.mjs';
 import {metricId, rankCopyVariants, readCopyMetrics} from './copy-metrics.mjs';
 
@@ -32,7 +34,20 @@ export const BUTTON_BANK = Object.freeze({open: 'Mở sàn', save: 'Lưu món', 
 export const LEAD_BANK_V2 = Object.freeze({hero: 'Mỗi ngày chọn đáng tiền.', lead: 'Chọn {block}.'});
 const fill = (pattern, values) => pattern.replace(/\{(\w+)\}/g, (_, key) => values[key]);
 const words = value => value.trim().split(/\s+/u).length;
-export function copyGateV2(value, limit = 22) {
+
+// V2-354: static, field-slotted sentences for the client (hour of day, book.tags). They carry no venue, price or
+// time of their own: the client fills the declared fields from real snapshot data and skips a line when one is missing.
+export function sentenceBank(groups, declared, limit = 14) {
+ const out = {};
+ for (const [key, entries] of Object.entries(groups ?? {})) {
+  const kept = (Array.isArray(entries) ? entries : []).filter(entry => typeof entry?.text === 'string' && copyGate(entry.text) && viGate(entry.text) &&
+   words(entry.text) <= limit && Array.isArray(entry.fields) && entry.fields.every(field => declared.includes(field)) &&
+   [...entry.text.matchAll(/\{(\w+)\}/g)].every(match => entry.fields.includes(match[1])))
+   .map(entry => ({id: entry.id, text: entry.text, fields: [...entry.fields]}));
+  if (kept.length) out[key] = kept;
+ }
+ return out;
+}export function copyGateV2(value, limit = 22) {
  return toneGate(value) && words(value) <= limit;
 }
 const publicCopyGate = (value, kind) => copyGateV2(value, 650) && lengthGate(value, kind) && viGate(value);
@@ -323,6 +338,8 @@ export function generateCopy(input, {snapshot, coupons = rows(input.feeds?.coupo
     relevant ? sourceTime(live.expiresAt) : useEvent ? sourceTime(event.row.end) : Infinity));
   if (entry) result.blockLeads[shelf.id] = entry;
  }
+ result.rhythm = sentenceBank(danangRhythm.rhythms, danangRhythm.fields);
+ result.bookLines = sentenceBank(bookLines.tags, bookLines.fields);
  if (!validateCopy(result, {snapshot, links, now})) throw Error('COPY_GATE_FAILED');
  return result;
 }

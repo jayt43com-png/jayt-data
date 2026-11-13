@@ -2,7 +2,7 @@ import {mkdir, readFile, writeFile, rename, rm} from 'node:fs/promises';
 import {dirname, resolve} from 'node:path';
 import {randomUUID} from 'node:crypto';
 import {fileURLToPath, pathToFileURL} from 'node:url';
-import {readToken, ENDPOINT, fetchCouponPages} from './coupon-job.mjs';
+import {readToken, ENDPOINT, fetchCouponPages, fetchCouponPagesComplete} from './coupon-job.mjs';
 import permissions from '../config/campaign-permissions.json' with {type: 'json'};
 
 const DEFAULT_OUTPUT = new URL('../state/inbox/coupons-accesstrade.json', import.meta.url);
@@ -72,7 +72,8 @@ export async function runCouponSnapshotJob(options = {}, {fetchImpl, now = Date.
   need(options.fetch === true, 'COUPON_SNAPSHOT_FETCH_OPT_IN_REQUIRED');
   token = await readToken(env.ACCESSTRADE_ENV_FILE);
  }
- const fetched = await fetchCouponPages(token, {merchantId: options.merchantId, fetchImpl, now, waitImpl, maxPages: options.peakLight ? 1 : options.maxPages});
+ // A full pass repairs offset drift (see fetchCouponPagesComplete); the one-page peak-light read keeps the plain fetch.
+ const fetched = await (options.peakLight ? fetchCouponPages : fetchCouponPagesComplete)(token, {merchantId: options.merchantId, fetchImpl, now, waitImpl, maxPages: options.peakLight ? 1 : options.maxPages, repair: !options.fixtureFile});
  const snapshot = couponSnapshot(fetched, {fixtureOnly, peakLight: options.peakLight});
  // Never replace the last complete capture with a partial response or failed API call.
  await mkdir(dirname(output), {recursive: true});
