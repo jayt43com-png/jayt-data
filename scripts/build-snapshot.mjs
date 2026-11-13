@@ -258,10 +258,19 @@ export function capVoucherShelf(shelf, rowsByKey, keepKeys = new Set(), max = VO
   for (const row of [...original].sort((a, b) => time(a.observed_at ?? a.observedAt) - time(b.observed_at ?? b.observedAt))) {
    productSources.set(platformKey(row) + ':' + row.id, row);
   }
-  for (const deal of selected.ranking) {
+  // Reserve budget choices before the global ranking hides lower-scoring valid deals.
+  // Use observed prices, never a conditional coupon price; retain all existing gates.
+  const budgetDeals = [[50000, 12], [100000, 20]].flatMap(([maxPriceVnd, topN]) =>
+   selectDeals(catalog, {now, allowFixtures, maxPriceVnd, topN, weather: input.danangWeather,
+    savedItemIds: input.savedItemIds, traffic: input.traffic, brandPriceReferences: input.brandPriceReferences ?? []}).ranking);
+  const deals = new Map([...selected.ranking, ...budgetDeals].map(deal => [deal.platform + ':' + deal.id, deal]));
+  for (const deal of deals.values()) {
    const raw = original.find(row => String(row.id) === String(deal.id) && platformKey(row) === deal.platform &&
     time(row.observed_at ?? row.observedAt) === time(deal.observedAt));
-   if (raw) add('deals', {...raw, finalPrice: deal.finalPrice, platform: deal.platform, priceIntegrityBadge: deal.priceIntegrityBadge, decision: decide(raw, {now, priceObservations: normalized.priceObservations, coupons: normalized.coupons, saleCalendar: input.saleCalendar})}, {trusted: true, reason: deal.reason, price: deal.salePrice,
+   // The badge is shown only when the snapshot's own audit (the one the gate re-checks) reproduces the selector's badge; otherwise it is dropped, never forced.
+   const decision = raw ? decide(raw, {now, priceObservations: normalized.priceObservations, coupons: normalized.coupons, saleCalendar: input.saleCalendar}) : null;
+   const badge = decision?.priceIntegrity?.priceIntegrityBadge === deal.priceIntegrityBadge ? deal.priceIntegrityBadge : undefined;
+   if (raw) add('deals', {...raw, finalPrice: deal.finalPrice, platform: deal.platform, priceIntegrityBadge: badge, decision}, {trusted: true, reason: deal.reason, price: deal.salePrice,
     checkedAt: deal.observedAt, expiresAt: deal.expiresAt ?? new Date(time(deal.observedAt) + 72 * HOUR).toISOString()});
   }
  } else shelf('deals').emptyReason = 'Thiếu catalog chuẩn hóa; chưa đo được deal đủ điều kiện';
@@ -463,7 +472,8 @@ export function capVoucherShelf(shelf, rowsByKey, keepKeys = new Set(), max = VO
  attachDealCoupons(snapshot, {coupons: dealCoupons ? rows(feeds.coupons) : [], sources: productSources, now});
  const gate = validateSnapshot(snapshot, schema, {now, links, allowFixtures, communityMinimum});
  if (!titleShortenerGate(snapshot)) throw Error('SNAPSHOT_TITLE_SHORT_GATE_FAILED');
- if (gate.status !== 'PASS') throw Error('SNAPSHOT_GATE_FAILED:' + gate.errors.join(','));
+ // Gate codes are a fixed vocabulary; print them so a scheduled/local run is diagnosable (diagnose() keeps only the first code).
+ if (gate.status !== 'PASS') { console.error('SNAPSHOT_GATE_ERRORS ' + gate.errors.filter(code => /^[A-Z][A-Z0-9_]{3,59}$/.test(String(code))).slice(0, 40).join(',')); throw Error('SNAPSHOT_GATE_FAILED:' + gate.errors.join(',')); }
  return snapshot;
 }
 
@@ -589,8 +599,30 @@ export async function runBuildSnapshot({input, inputFile, outputFile = 'src/site
  if (publish) {
   // A single row prevents readers from mixing a new snapshot with old routes.
   await publish(SNAPSHOT_TABLE);
-  const resolver = buildResolverBundle(input, optimized, {now, fixtureOnly: snapshot.fixtureOnly});
-  await publish(SNAPSHOT_WRITE, [snapshot.generatedAt, JSON.stringify({snapshot, routes: links, resolver, ...(retainInput ? {input} : {})})]);
+  // A voucher link with 5 KB of redirect evidence each, for all ~5,000 feed vouchers, made the row 71 MB (D1 HTTP 500). Shelves show at most
+  // VOUCHER_SHELF_MAX per merchant; retain off-shelf coupons reachable through the resolver too.
+  const couponDestinations = new Set(couponRecords(input, now).map(destination).filter(Boolean));
+  const resolverPaths = new Set(optimized.coupons.map(row => resolverCouponAction(row,
+   {links: snapshotRegistry(input.links ?? []), now, fixtureOnly: snapshot.fixtureOnly})).filter(Boolean));
+  // D1 takes one value of < ~9 MB and each voucher link carries ~6 KB of redirect evidence: keep the first OFF_SHELF_RESOLVER_MAX resolver-reachable off-shelf vouchers (best first), drop the rest.
+  const OFF_SHELF_RESOLVER_MAX = 300, offShelf = new Set([...resolverPaths].slice(0, OFF_SHELF_RESOLVER_MAX));
+  const voucherShape = /[?&](?:voucherCode|promotionId|couponCode)=/;
+  const publishInput = {...input, links: (input.links ?? []).filter(link => used.has(link.goPath) || offShelf.has(link.goPath) || !(couponDestinations.has(link.destination_url) || voucherShape.test(String(link.destination_url ?? ''))))};
+  if (Array.isArray(input.feeds?.coupons?.records)) {
+   const reachable = new Set(publishInput.links.map(link => link.destination_url));
+   publishInput.feeds = {...input.feeds, coupons: {...input.feeds.coupons, records: input.feeds.coupons.records.filter(row => reachable.has(destination(row)))}};
+  }
+  const resolver = buildResolverBundle(publishInput, optimized, {now, fixtureOnly: snapshot.fixtureOnly});
+  // D1 accepts one bound value of < ~9 MB (8 MB ok, 10 MB HTTP 400 code 7500). The retained input drops what the row already carries (links = resolver.links; readers re-attach it)
+  // and the 30-day observations that every run rebuilds from the price history, so the row stays under 8 MB.
+  const slimInput = {...publishInput, links: undefined, linksFromResolver: true, ...(publishInput.catalog ? {catalog: {...publishInput.catalog, priceObservations: []}} : {})};
+  const payload = JSON.stringify({snapshot, routes: links, resolver, ...(retainInput ? {input: slimInput} : {})});
+  try { await publish(SNAPSHOT_WRITE, [snapshot.generatedAt, payload]); }
+  catch (error) { console.error('SNAPSHOT_D1_WRITE_FAILED payload_bytes=' + Buffer.byteLength(payload) + ' ' + JSON.stringify(error?.diagnostics ?? {}));
+   const size = value => Buffer.byteLength(JSON.stringify(value ?? null));
+   const part = (name, value) => name + '=' + size(value) + (value && typeof value === 'object' && !Array.isArray(value) ? '{' + Object.entries(value).map(([key, inner]) => key + ':' + size(inner)).filter(row => Number(row.split(':')[1]) > 100000).join(',') + '}' : '');
+   console.error('SNAPSHOT_PAYLOAD_PARTS ' + [part('snapshot', snapshot), part('routes', links), part('resolver', resolver), part('input', input)].join(' ') + ' | catalog ' + part('catalog', input?.catalog).slice(0, 600));
+   throw error; }
  }
  await captureGolden(input, snapshot, {root, now, allowFixtures, failedPlatforms});
  if (!allowFixtures || root !== '.') await shieldStatus(input, {root, now, light, retainedPlatforms: peakWindow(input.saleCalendar, {now, allowFixtures}) ? retainedPlatforms.filter(key => failedPlatforms.includes(key) && snapshot.shelves.some(shelf =>
