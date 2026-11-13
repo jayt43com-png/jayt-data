@@ -17,6 +17,34 @@ test('credits: CC có tác giả -> đầy đủ ghi công và nguồn', () => {
  assert.deepEqual(build([good]), {fixtureOnly: true, images: [expected]});
 });
 
+test('giờ kiểm: số hữu hạn -> ghi công đúng dữ liệu fixture', () => {
+ assert.deepEqual(buildCredits(registry, {now}), {fixtureOnly: false, images: [expected]});
+});
+
+test('giờ kiểm: NaN, vô cực và sai kiểu -> từ chối thay vì xuất rỗng', () => {
+ for (const clock of [NaN, Infinity, -Infinity, null, '2026-11-10T00:00:00Z', {}, []]) {
+  assert.throws(() => buildCredits(registry, {now: clock}), /IMAGE_CREDITS_TIME_INVALID/);
+ }
+});
+
+test('giờ kiểm: mốc 0 hợp lệ -> không nhầm với thiếu giờ', () => {
+ const image = {...good, observedAt: '1970-01-01T00:00:00.000Z'};
+ assert.deepEqual(buildCredits({...registry, images: [image]}, {now: 0}),
+  {fixtureOnly: false, images: [expected]});
+});
+
+test('giờ kiểm: lần ghi tiếp có đồng hồ lỗi -> giữ nguyên tệp trước', async () => {
+ const root = await mkdtemp(join(tmpdir(), 'jayt-credits-clock-'));
+ try {
+  await runBuildCredits({root, registry, now, fixtureOnly: true});
+  const file = join(root, 'state/credits.json');
+  const before = await readFile(file, 'utf8');
+  await assert.rejects(runBuildCredits({root, registry, now: NaN}), /IMAGE_CREDITS_TIME_INVALID/);
+  assert.equal(await readFile(file, 'utf8'), before);
+  await assert.rejects(readFile(file + '.tmp'), {code: 'ENOENT'});
+ } finally { await rm(root, {recursive: true, force: true}); }
+});
+
 test('credits: không CC hoặc thiếu trường bắt buộc -> loại', () => {
  const invalid = [null, ...['creator', 'sourceUrl', 'license', 'observedAt', 'quality'].map(key => ({...good, [key]: undefined})),
   {...good, creator: '  '}, {...good, aiGenerated: true},
