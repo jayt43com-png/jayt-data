@@ -131,6 +131,30 @@ function snapshotPriceEvidence(row, item, input, {now, links, allowFixtures}) {
   ...(comparisons.length >= 2 ? {price_by_platform: comparisons} : {})};
 }
 
+// 14/11: D1 refuses a payload over ~8.9 MB (HTTP 400, code 7500; 8,974,124 B on 14/11). redirect_report.results[].destination_url (the resolved landing URL with ~1.5 KB of
+// tracking parameters) is read only by the Tiki/CellphoneS short-chain checks, which use host, path, the source's own non-utm query, and af_siteid / uls_trackid / utm_source / utm_medium.
+// The persisted copy keeps exactly those parameters, so redirectResultPass answers identically (property-tested over the registry).
+const KEEP_QUERY = new Set(['af_siteid', 'uls_trackid', 'utm_source', 'utm_medium']);
+export function slimDestination(value, sourceUrl) {
+  let url, source;
+  try { url = new URL(value); source = new URL(sourceUrl); } catch { return value; }
+  const keep = new Set([...KEEP_QUERY, ...source.searchParams.keys()]), params = new URLSearchParams();
+  for (const [key, val] of url.searchParams) if (keep.has(key)) params.append(key, val);
+  url.search = params.toString(); url.hash = '';
+  return url.href;
+}
+export function slimLink(link) {
+  const report = link?.redirect_report;
+  if (!report || !Array.isArray(report.results)) return link;
+  return {...link, redirect_report: {...report, results: report.results.map(result => result?.destination_url ? {...result, destination_url: slimDestination(result.destination_url, result.source_url)} : result)}};
+}
+export const PAYLOAD_WARN_BYTES = 4.5 * 1024 * 1024, PAYLOAD_MAX_BYTES = 5.5 * 1024 * 1024;
+export function payloadSizes(payload) {
+  const size = value => Buffer.byteLength(JSON.stringify(value ?? null));
+  const parts = {snapshot: size(payload.snapshot), routes: size(payload.routes), resolver: size(payload.resolver), input: size(payload.input)};
+  const total = parts.snapshot + parts.routes + parts.resolver + parts.input;
+  return {total, parts, level: total > PAYLOAD_MAX_BYTES ? 'OVER_LIMIT' : total > PAYLOAD_WARN_BYTES ? 'WARN' : 'OK'};
+}
 export function buildResolverBundle(input, optimized, {now, fixtureOnly = false} = {}) {
  const registry = snapshotRegistry(input.links ?? []);
  const coupons = optimized.coupons.filter(row => resolverCouponAction(row, {links: registry, now, fixtureOnly}));
@@ -636,7 +660,7 @@ export async function runBuildSnapshot({input, inputFile, outputFile = 'src/site
   // A voucher link with 5 KB of redirect evidence each, for all ~5,000 feed vouchers, made the row 71 MB (D1 HTTP 500). Shelves show at most
   // VOUCHER_SHELF_MAX per merchant, so a voucher link nobody can reach (not shown, not basket-best) stays out of the D1 row; product and other links are untouched.
   const couponDestinations = new Set(couponRecords(input, now).map(destination).filter(Boolean));
-  const publishInput = {...input, links: (input.links ?? []).filter(link => used.has(link.goPath) || !couponDestinations.has(link.destination_url))};
+  const publishInput = {...input, links: (input.links ?? []).filter(link => used.has(link.goPath) || !couponDestinations.has(link.destination_url)).map(slimLink)};
   if (Array.isArray(input.feeds?.coupons?.records)) {
    const reachable = new Set(publishInput.links.map(link => link.destination_url));
    publishInput.feeds = {...input.feeds, coupons: {...input.feeds.coupons, records: input.feeds.coupons.records.filter(row => reachable.has(destination(row)))}};
@@ -644,8 +668,12 @@ export async function runBuildSnapshot({input, inputFile, outputFile = 'src/site
   const resolver = buildResolverBundle(publishInput, optimized, {now, fixtureOnly: snapshot.fixtureOnly});
   // D1 accepts one bound value of < ~9 MB (8 MB ok, 10 MB HTTP 400 code 7500). The retained input drops what the row already carries (links = resolver.links; readers re-attach it)
   // and the 30-day observations that every run rebuilds from the price history, so the row stays under 8 MB.
-  const slimInput = {...publishInput, links: undefined, linksFromResolver: true, ...(publishInput.catalog ? {catalog: {...publishInput.catalog, priceObservations: []}} : {})};
-  const payload = JSON.stringify({snapshot, routes: links, resolver, ...(retainInput ? {input: slimInput} : {})});
+  // 14/11: the catalog records already travel once in resolver.catalog (same rows, 1.4-1.7 MB); the retained input keeps only the catalog metadata and re-attaches them on read.
+  const slimInput = {...publishInput, links: undefined, linksFromResolver: true, ...(publishInput.catalog ? {catalog: {...publishInput.catalog, priceObservations: [], records: undefined, batches: undefined, recordsFromResolver: true}} : {})};
+  const body = {snapshot, routes: links.map(slimLink), resolver, ...(retainInput ? {input: slimInput} : {})};
+  const payload = JSON.stringify(body);
+  const sizes = payloadSizes(body);
+  console.error('SNAPSHOT_PAYLOAD_SIZE ' + sizes.level + ' total=' + Buffer.byteLength(payload) + ' ' + JSON.stringify(sizes.parts));
   try { await publish(SNAPSHOT_WRITE, [snapshot.generatedAt, payload]); }
   catch (error) { console.error('SNAPSHOT_D1_WRITE_FAILED payload_bytes=' + Buffer.byteLength(payload) + ' ' + JSON.stringify(error?.diagnostics ?? {}));
    const size = value => Buffer.byteLength(JSON.stringify(value ?? null));
