@@ -231,6 +231,7 @@ export function capVoucherShelf(shelf, rowsByKey, keepKeys = new Set(), max = VO
  const links = snapshotRegistry(input.links ?? []), shelves = Object.entries(SHELVES).map(([id, title]) => ({id, title, status: 'EMPTY',
   emptyReason: id === 'my-cabinet' ? 'Chưa lưu mục nào; chỉ lưu mã mục từ snapshot trên thiết bị của bạn' : 'Chưa có dữ liệu nguồn còn hạn đã qua kiểm tra', items: []}));
  const shelf = id => shelves.find(s => s.id === id);
+ let dealImageDrops = null; // 15/11: deal cards held back for lack of a proven picture (published as snapshot.imageDrops)
  const productSources = new Map(), copySources = new Map();
  const mediaImages = new Map();
  const add = (id, row, {reason, trusted = false, price = null, checkedAt, expiresAt, cinemaFields: filmFields = {}} = {}) => {
@@ -472,7 +473,8 @@ export function capVoucherShelf(shelf, rowsByKey, keepKeys = new Set(), max = VO
  if (!fixtureOnly && (process.env.JAYT_REQUIRE_DEAL_IMAGES === '1' && input.imageHarvest?.items?.some(item => item.kind === 'deal'))) {
   const dealShelf = shelf('deals'), before = dealShelf.items.length;
   dealShelf.items = dealShelf.items.filter(item => item.image && item.media?.src);
-  if (dealShelf.items.length !== before) console.error(`DEALS_WITHOUT_IMAGE_DROPPED ${before - dealShelf.items.length}`);
+  dealImageDrops = {deals: before - dealShelf.items.length, kept: dealShelf.items.length};
+  if (dealImageDrops.deals) console.error(`DEALS_WITHOUT_IMAGE_DROPPED ${dealImageDrops.deals}`);
  }
  for (const id of ['deals', 'quick-picks']) {
   const target = shelf(id);
@@ -511,6 +513,7 @@ export function capVoucherShelf(shelf, rowsByKey, keepKeys = new Set(), max = VO
   expiring: expiringIds(shelves, {now}),
   rolling14DayJourney: input.saleCalendar?.studio.rolling14DayJourney ?? rollingJourney([], {now}),
   week_timeline: buildWeekTimeline(input, {now, allowFixtures})};
+ if (dealImageDrops) snapshot.imageDrops = dealImageDrops;
  if (input.platformLeadWeek) snapshot.platform_lead_by_category = currentPlatformLeads(input.platformLeadWeek.entries, {now});
  if (input.bestHours) Object.assign(snapshot, currentBestHours(input.bestHours, {now}));
  const community = communityForSnapshot(snapshot, input.communityCounts, communityMinimum, {now});
