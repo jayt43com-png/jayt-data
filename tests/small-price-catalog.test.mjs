@@ -16,8 +16,8 @@ test('Dải giá: đủ bằng chứng ngoài top chung -> giữ đủ lựa ch�
  assert.ok(original.every(row => row.salePrice >= 100000));
  const snapshot = buildSnapshot(input, options), items = snapshot.shelves.find(s => s.id === 'deals').items;
  for (const row of [...original, ...input.catalog.records.filter(row => row.salePrice < 100000)]) assert.ok(items.some(item => item.id === 'shopee:' + row.id), row.id);
- assert.ok(items.filter(row => row.priceVnd < 50000).length >= 12);
- assert.ok(items.filter(row => row.priceVnd < 100000).length >= 20);
+ assert.equal(items.filter(row => row.priceVnd < 50000).length, input.catalog.records.filter(row => row.salePrice < 50000).length);
+ assert.equal(items.filter(row => row.priceVnd < 100000).length, input.catalog.records.filter(row => row.salePrice < 100000).length);
  assert.ok(items.every(row => row.evidence_level === 'original' && row.goPath && row.source.goPath === row.goPath));
  assert.equal(new Set(items.map(row => row.id)).size, items.length);
  assert.equal(validateSnapshot(snapshot, schema, {...options, links: input.links}).status, 'PASS');
