@@ -1,6 +1,6 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import {themeCombos, THEMES} from '../lib/theme-combos.mjs';
+import {categoryTags, themeCombos, themeComboErrors, eventDates, eventDateErrors, attachVoucherItems, voucherItemErrors, APPLIES_MAX, THEMES} from '../lib/theme-combos.mjs';
 
 const item = (id, priceVnd = 10, extra = {}) => ({id, title: 'Sach ' + id, priceVnd, status: 'AVAILABLE', goPath: '/go/snapshot-' + id, media: {src: '/images/' + id + '.webp'}, source: 'fixture', observed_at: '2026-01-01T00:00:00Z', ...extra});
 const shelf = (items, id = 'deals') => ({id, items});
@@ -51,4 +51,55 @@ test('mức sau: bỏ bộ ba trùng và giữ bộ ba khác', () => {
  const rows = select(input, {budgets: [30, 31, 40]});
  assert.deepEqual(rows.map(row => row.budget_vnd), [30, 40]);
  assert.deepEqual(ids(rows[1]), ['a', 'b', 'd']);
+});
+
+// Contract cases for every exported function, using only offline fixture data.
+test('categoryTags: tên có dấu -> đúng chủ đề', () => {
+ assert.deepEqual(categoryTags({title: 'Cà phê phin'}), ['sach-ca-phe']);
+});
+test('categoryTags: thiếu tên -> không có chủ đề', () => {
+ assert.deepEqual(categoryTags(null), []);
+});
+test('themeCombos: ba món đúng ngân sách -> tạo bộ ba', () => {
+ assert.equal(select([shelf([item('a'), item('b'), item('c')])])[0].total_vnd, 30);
+});
+test('themeCombos: hai món -> không tạo bộ ba', () => {
+ assert.deepEqual(select([shelf([item('a'), item('b')])]), []);
+});
+test('eventDates: qua nửa đêm Việt Nam -> đúng ngày bắt đầu và kết thúc', () => {
+ assert.deepEqual(eventDates({starts_at: '2026-01-01T17:00:00Z', ends_at: '2026-01-02T17:00:00Z'}), {start_date: '2026-01-02', end_date: '2026-01-03'});
+});
+test('eventDates: thiếu ngày đầu hoặc ngày cuối trước ngày đầu -> rỗng hoặc một ngày', () => {
+ assert.deepEqual(eventDates({ends_at: '2026-01-02'}), {});
+ assert.deepEqual(eventDates({starts_at: '2026-01-02', ends_at: '2026-01-01'}), {start_date: '2026-01-02', end_date: '2026-01-02'});
+});
+test('eventDateErrors: ngày hợp lệ và kệ khác -> không lỗi', () => {
+ assert.deepEqual(eventDateErrors([{id: 'danang-events', items: [{start_date: '2026-01-01', end_date: '2026-01-01'}]}, {id: 'other', items: [{start_date: 'bad'}]}]), []);
+});
+test('eventDateErrors: thiếu hoặc đảo ngày -> báo lỗi', () => {
+ for (const row of [{start_date: '2026-01-01'}, {start_date: '2026-01-02', end_date: '2026-01-01'}]) assert.deepEqual(eventDateErrors([{id: 'danang-events', items: [row]}]), ['EVENT_DATES_INVALID']);
+});
+test('attachVoucherItems: giới hạn và thứ tự giá sau mã -> giữ tổng và 20 món', () => {
+ const voucher = {id: 'v'}, products = Array.from({length: APPLIES_MAX + 1}, (_, n) => item(String(n).padStart(2, '0'), 10, {best_coupon: {voucher_id: 'v'}, price_after_coupon: APPLIES_MAX - n}));
+ attachVoucherItems([shelf(products), shelf([voucher], 'vouchers-shopee')]);
+ assert.equal(voucher.applies_count, APPLIES_MAX + 1); assert.equal(voucher.applies_to.length, APPLIES_MAX); assert.equal(voucher.applies_to[0], '20'); assert.equal(voucher.applies_to.at(-1), '01');
+});
+test('attachVoucherItems: không có món khớp -> xóa kết quả cũ', () => {
+ const voucher = {id: 'v', applies_to: ['old'], applies_count: 1};
+ attachVoucherItems([shelf([item('a')]), shelf([voucher], 'vouchers-shopee')]);
+ assert.equal(Object.hasOwn(voucher, 'applies_to'), false); assert.equal(Object.hasOwn(voucher, 'applies_count'), false);
+});
+test('voucherItemErrors: liên kết đúng hoặc không có liên kết -> không lỗi', () => {
+ assert.deepEqual(voucherItemErrors([shelf([item('a', 10, {best_coupon: {voucher_id: 'v'}})]), shelf([{id: 'v', applies_to: ['a'], applies_count: 1}, {id: 'empty'}], 'vouchers-shopee')]), []);
+});
+test('voucherItemErrors: mã sai hoặc số lượng thấp -> báo lỗi', () => {
+ for (const voucher of [{id: 'v', applies_to: ['a'], applies_count: 1}, {id: 'v', applies_to: ['a'], applies_count: 0}]) assert.deepEqual(voucherItemErrors([shelf([item('a', 10, {best_coupon: {voucher_id: 'other'}})]), shelf([voucher], 'vouchers-shopee')]), ['VOUCHER_ITEMS_INVALID']);
+});
+test('themeComboErrors: bộ ba được tạo từ kệ -> không lỗi', () => {
+ const input = [shelf([item('a'), item('b'), item('c')])]; assert.deepEqual(themeComboErrors(select(input), input), []);
+});
+test('themeComboErrors: đột biến giá hoặc thiếu món -> báo lỗi', () => {
+ const input = [shelf([item('a'), item('b'), item('c')])], [combo] = select(input);
+ assert.deepEqual(themeComboErrors([{...combo, total_vnd: 31}], input), ['THEME_COMBO_INVALID']);
+ assert.deepEqual(themeComboErrors([combo], [shelf([item('a'), item('b')])]), ['THEME_COMBO_INVALID']);
 });
