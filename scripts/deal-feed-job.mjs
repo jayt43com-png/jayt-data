@@ -118,7 +118,17 @@ export async function readToken(envFile) {
 // non-200 into one generic code. /v1/datafeeds is known to answer 403 with an
 // empty body (00_COMMAND_CENTER\QUY_CHUAN_NGUON_VA_AFFILIATE_JAYT43.md mục 00);
 // that must surface as its own held reason, never read as "no deals".
-export async function rawGet(url, token, fetchImpl, now) {
+// 14/11: AccessTrade answers 429 (Retry-After: 1) when pages arrive back to back; every rotating crawl since 13/11 23:45 died at page 2. Honour Retry-After, up to 5 tries.
+export async function rawGet(url, token, fetchImpl, now, {sleep = ms => new Promise(resolve => setTimeout(resolve, ms)), tries = 5} = {}) {
+ for (let attempt = 1; ; attempt++) {
+  try { return await rawGetOnce(url, token, fetchImpl, now); }
+  catch (error) {
+   if (error?.message !== 'DEAL_SOURCE_RATE_LIMITED' || attempt >= tries) throw Error(error?.message === 'DEAL_SOURCE_RATE_LIMITED' ? 'DEAL_SOURCE_HTTP_FAILED' : error?.message);
+   await sleep(Math.min(5000, (error.retryAfterMs ?? 1000) + 250));
+  }
+ }
+}
+async function rawGetOnce(url, token, fetchImpl, now) {
  const u = new URL(url);
  need(u.origin === ORIGIN && !u.username && !u.password, 'DEAL_SOURCE_ORIGIN_REJECTED');
  const controller = new AbortController();
@@ -126,6 +136,7 @@ export async function rawGet(url, token, fetchImpl, now) {
  try {
   const response = await fetchImpl(u.href, {method: 'GET', headers: {Authorization: 'token ' + token, Accept: 'application/json'}, redirect: 'manual', signal: controller.signal});
   if (response.status === 403) throw Error('DEAL_SOURCE_FORBIDDEN_403');
+  if (response.status === 429) { const wait = Number(response.headers.get('retry-after')); throw Object.assign(Error('DEAL_SOURCE_RATE_LIMITED'), {retryAfterMs: Number.isFinite(wait) && wait > 0 ? wait * 1000 : 1000}); }
   need(response.status === 200, 'DEAL_SOURCE_HTTP_FAILED');
   need(/^application\/json/i.test(response.headers.get('content-type') || ''), 'DEAL_SOURCE_CONTENT_TYPE_INVALID');
   need(!(Number(response.headers.get('content-length')) > MAX_BYTES), 'DEAL_SOURCE_MAX_BYTES');
