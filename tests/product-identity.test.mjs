@@ -17,6 +17,13 @@ test('nhận diện: rỗng, ISBN và mã sai -> an toàn', () => {
  assert.equal(matched(row(1,{model:undefined,isbn:'9780306406157'}),row(2,{model:undefined,isbn:'9780306406157'})),true);
  assert.equal(matched(row(1,{model:undefined,gtin:'123'}),row(2,{model:undefined,gtin:'123'})),false);
 });
+test('nhận diện: phích cắm và công suất khác nhau bị loại', () => {
+ for (const [a, b] of [[{name:'Anker A123 EU Plug'}, {name:'Anker A123 US Plug'}],
+  [{name:'Anker A123 20W'}, {name:'Anker A123 30W'}], [{plug:'EU'}, {plug:'US'}], [{power:'20W'}, {power:'30W'}]]) {
+  assert.equal(matched(row(1, a), row(2, b)), false);
+ }
+ assert.equal(matched(row(1, {name:'Anker A123 EU Plug 20W'}), row(2, {name:'Anker A123 EU Plug 20W'})), true);
+});
 test('nhận diện: 200 cặp fixture -> đúng và không ghép bắc cầu', () => {
  for(let i=0;i<200;i++) assert.equal(matched(row(2*i),row(2*i+1, i%2 ? {model:'other'} : {})),i%2===0);
  const groups = resolveProductIdentity([row(1),row(2),row(3,{model:'other'})]).groups;
