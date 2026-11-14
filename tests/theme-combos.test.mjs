@@ -53,3 +53,12 @@ test('đọc snapshot: combo còn khi cả ba món còn trên kệ, mất khi m�
  assert.equal(combos.filter(c => !themeComboErrors([c], shelves(pool)).length).length, combos.length);
  assert.equal(combos.filter(c => !themeComboErrors([c], gone).length).length, 0);
 });
+ test('pool lớn: chọn món tiết kiệm nhất mà không khóa số lượng combo', () => {
+  const pool = Array.from({length: 24}, (_, n) => item(`load-${String(n).padStart(2, '0')}`, `Sách ${n}`, 10000, {saving_vnd: n}));
+  const [combo] = themeCombos(shelves(pool), {budgets: [100000], poolLimit: pool.length});
+  assert.deepEqual(combo.items.map(i => i.id).sort(), pool.slice(-3).map(i => i.id).sort());
+  assert.equal(combo.total_vnd, combo.items.reduce((sum, i) => sum + i.priceVnd, 0));
+  const expanded = [...pool, item('extra', 'Sach extra', 10000, {saving_vnd: -1})];
+  const [expandedCombo] = themeCombos(shelves(expanded), {budgets: [100000], poolLimit: expanded.length});
+  assert.deepEqual(expandedCombo.items.map(i => i.id).sort(), combo.items.map(i => i.id).sort());
+ });
