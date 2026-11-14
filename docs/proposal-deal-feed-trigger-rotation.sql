@@ -1,0 +1,12 @@
+-- PROPOSAL 14/11 (NOT APPLIED; production D1 schema change needs approval).
+-- Root cause of Tiki rotating-crawl HELD (D1 error 7500, statement INSERT INTO deal_feed_runs): trigger publish_deal_feed (schema.sql:318) aborts with
+-- DEAL_SELECTED_ROWS_BELOW_HALF when NEW.selected_rows * 2 < MAX(selected_rows of the last 7 runs of the domain). A rotating window selects a different
+-- number of deals each time (35-150), so the SQL rule rejects healthy runs even though the job-side gate (scripts/deal-feed-job.mjs selectedRowsOk) accepts them.
+-- Fix: keep the job-side gate as the density check (median / rotating window / floor) and let the trigger enforce only an absolute floor.
+-- Apply (after approval) with: wrangler d1 execute jayt-data --remote --file <this file>, then mirror the change in schema.sql.
+DROP TRIGGER IF EXISTS publish_deal_feed;
+-- The new trigger body is schema.sql:318-end of that trigger with ONE change: the DEAL_SELECTED_ROWS_BELOW_HALF block
+--   SELECT CASE WHEN EXISTS (...) AND NEW.selected_rows * 2 < (SELECT MAX(selected_rows) FROM (...)) THEN RAISE(ABORT, 'DEAL_SELECTED_ROWS_BELOW_HALF') END;
+-- is replaced by
+--   SELECT CASE WHEN NEW.selected_rows < 10 THEN RAISE(ABORT, 'DEAL_SELECTED_ROWS_BELOW_FLOOR') END;
+-- Everything else (BELOW_BASELINE, FIRST_RUN_TOO_SMALL, ROWS_BELOW_HALF, STAGE_INCOMPLETE, history and deal_feed inserts) stays identical.

@@ -121,7 +121,9 @@ test('11.11: simultaneous Shopee/Tiki/AccessTrade 503 keeps five shelves, expire
  for (const key of ['shopee', 'tiktokshop', 'lazada', 'tiki', 'cellphones']) {
   assert.ok(result.shelves.find(shelf => shelf.id === 'deals').items.some(item => item.id.startsWith(key + ':')), key);
   const actual = result.shelves.find(shelf => shelf.id === 'vouchers-' + key).items;
-  const expected = original.shelves.find(shelf => shelf.id === 'vouchers-' + key).items.filter(item => Date.parse(item.expiresAt) > clock);
+  const expected = original.shelves.find(shelf => shelf.id === 'vouchers-' + key).items.filter(item => Date.parse(item.expiresAt) > clock)
+   // applies_to/applies_count are derived from the deals of the same build; a restored shelf has none (13/11).
+   .map(({applies_to, applies_count, ...rest}) => rest);
   assert.deepEqual(actual, expected);
  }
  assert.equal((await readShield(join(root, 'state/V2-300.status.json'))).status, 'SHIELD_FALLBACK_ACTIVE');

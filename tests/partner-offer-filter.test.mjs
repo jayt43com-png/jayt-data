@@ -267,7 +267,8 @@ test('scheduled permitted-source sync feeds the offer job and snapshot, retainin
   assert.ok(input.feeds.partnerRecords.every(row => row.affiliateUrl.startsWith('/go/snapshot-')));
   const snapshot = buildSnapshot(input, {now});
   assert.equal(snapshot.shelves.find(shelf => shelf.id === 'danang-coffee').items.length, 1);
-  assert.equal(snapshot.shelves.find(shelf => shelf.id === 'quick-picks').items.length, 1);
+  // 13/11: one item lives on one shelf; quick-picks no longer copies the deals shelf.
+  assert.equal(snapshot.shelves.find(shelf => shelf.id === 'quick-picks').items.length, 0);
   assert.equal(snapshot.shelves.find(shelf => shelf.id === 'danang-coffee').items[0].expiresAt, shopee.expires_at);
   const file = join(root, 'state/cloud/partners/accepted.json'), before = await readFile(file, 'utf8');
   broken = true;
