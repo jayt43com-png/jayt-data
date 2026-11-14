@@ -61,3 +61,10 @@ test('matchCoupons: đột biến ngưỡng tối thiểu -> test bắt lỗi', 
  oracle(matchCoupons);
  assert.throws(() => oracle(changed.matchCoupons), assert.AssertionError);
 });
+test('itemPrice: mutation of zero boundary is detected', async () => {
+ const changed = await mutant('price > 0', 'price >= 0');
+ const boundary = {...item, observedPrice: 0};
+ const oracle = fn => assert.equal(fn(boundary), null);
+ oracle(itemPrice);
+ assert.throws(() => oracle(changed.itemPrice), assert.AssertionError);
+});
