@@ -267,8 +267,10 @@ export function parseDealRow(x, domain, approvedCategories, now, referenceOnly =
 // 14/11: a crawl that rotates its start page sees a different density of deals each window (35 vs 150 selected), so "half of the best of the last 7 runs" held a healthy run.
 // With >= 3 earlier windows of the SAME job the check compares to their MEDIAN and enforces the absolute floor; with fewer it keeps the old rule (half of the best earlier run) unless the selection reaches the floor. 0 rows always fails.
 export const SELECTED_FLOOR = 10;
-export function selectedRowsOk(selected, recentSelected) {
-  if (!Number.isSafeInteger(selected) || selected < 1) return false;
+// rotating: the run reads a window other than the first pages (startPage > 1); its density cannot be compared with earlier windows, so only the absolute floor applies.
+export function selectedRowsOk(selected, recentSelected, {rotating = false} = {}) {
+ if (!Number.isSafeInteger(selected) || selected < 1) return false;
+ if (rotating) return selected >= SELECTED_FLOOR;
  const history = (recentSelected ?? []).filter(Number.isSafeInteger).sort((a, b) => a - b);
  // Fewer than 3 earlier windows: a real-size selection (>= floor) passes, small feeds keep the old half-of-best rule.
  if (history.length < 3) return history.length === 0 || selected >= SELECTED_FLOOR || selected * 2 >= history[history.length - 1];
@@ -571,7 +573,7 @@ export async function runDealJob(options, {fetchImpl = (...args) => globalThis.f
   } else {
    const maxTotal = Math.max(...recent.results.map(r => r.total_rows));
    need(feed.total_rows * 2 >= maxTotal, 'DEAL_ROWS_BELOW_HALF');
-   need(selectedRowsOk(feed.records.length, recent.results.map(r => r.selected_rows)), 'DEAL_SELECTED_ROWS_BELOW_HALF');
+   need(selectedRowsOk(feed.records.length, recent.results.map(r => r.selected_rows), {rotating: Number(options.startPage) > 1}), 'DEAL_SELECTED_ROWS_BELOW_HALF');
   }
   const runId = delta.runId || randomUUID();
   if (removedIds.length) await delta.invalidateRemoved();

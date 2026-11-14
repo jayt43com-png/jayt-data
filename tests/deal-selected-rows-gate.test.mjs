@@ -16,3 +16,8 @@ test('dưới 3 lượt lịch sử: đạt sàn tuyệt đối thì PASS, feed 
  assert.equal(selectedRowsOk(SELECTED_FLOOR - 1, [20, 20, 20]), false);
  assert.equal(selectedRowsOk(SELECTED_FLOOR, [20, 20, 20]), true);
 });
+test('cửa sổ xoay (startPage > 1): chỉ áp sàn tuyệt đối, không so với các cửa sổ khác; 0 hoặc dưới sàn vẫn FAIL', () => {
+ assert.equal(selectedRowsOk(35, [393, 138, 138, 157, 157, 157, 157], {rotating: true}), true);
+ assert.equal(selectedRowsOk(35, [393, 138, 138, 157, 157, 157, 157]), false);
+ assert.equal(selectedRowsOk(SELECTED_FLOOR - 1, [150], {rotating: true}), false); assert.equal(selectedRowsOk(0, [], {rotating: true}), false);
+});
