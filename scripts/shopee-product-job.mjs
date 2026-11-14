@@ -14,6 +14,16 @@ import {appendFeedPriceHistory} from '../lib/feed-price-history.mjs';
 
 const ENDPOINT = 'https://api.accesstrade.vn/v1/datafeeds?domain=shopee.vn';
 const FOCUS_CATEGORIES = ['Công nghệ', 'Phụ kiện', 'Gia dụng', 'Sách', 'Đời sống'];
+// 14/11: the Shopee feed leaves `cate` empty (2,250/2,250 rows). A vertical is inferred from the product NAME only when the name states it; otherwise the row stays outside the JayT verticals.
+const fold = value => String(value ?? '').normalize('NFD').replace(/\p{M}/gu, '').replace(/đ/giu, 'd').toLowerCase();
+export function inferShopeeCategory(name) {
+ const t = ' ' + fold(name) + ' ';
+ if (/\b(sach|truyen tranh|tieu thuyet)\b/.test(t)) return 'Sách';
+ if (/\b(tai nghe|cap sac|sac du phong|cu sac|chuot|ban phim|loa bluetooth|usb|the nho|router|webcam|man hinh|laptop|op lung|kinh cuong luc|gia do dien thoai)\b/.test(t)) return 'Công nghệ';
+ if (/\b(binh giu nhiet|noi chien|noi com|may xay|am dun|quat|den ban|khay|ke de|hop dung|gia treo|chao|dao|thot)\b/.test(t)) return 'Gia dụng';
+ if (/\b(balo|vi nam|vi nu|tui deo|day nit|kinh mat|dong ho)\b/.test(t)) return 'Phụ kiện';
+ return '';
+}
 const positiveMoney = value => /^(?:\d+)(?:\.0+)?$/.test(String(value)) && Number.isSafeInteger(Number(value)) && Number(value) > 0 ? Number(value) : null;
 const plain = value => typeof value === 'string' ? value.replace(/<[^>]*>/g, ' ').replace(/[<>]/g, '').replace(/\s+/g, ' ').trim() : '';
 
@@ -73,7 +83,7 @@ export function collectShopeeProducts(feed, {csv = [], now = Date.now(), approve
   if (!row || row.domain !== 'shopee.vn') { reject('DOMAIN_MISMATCH'); continue; }
   const identity = shopeeIdentity(row.url);
   if (!identity || row.item_id && String(row.item_id) !== identity.item_id || row.shop_id && String(row.shop_id) !== identity.shop_id) { reject('PRODUCT_IDENTITY_INVALID'); continue; }
-  const name = plain(row.name), category = plain(row.cate || row.category);
+  const name = plain(row.name), category = plain(row.cate || row.category) || inferShopeeCategory(name);
   if (!name) { reject('TITLE_REQUIRED'); continue; }
   if (!approvedCategories.includes(category)) { reject('NOT_A_JAYT_VERTICAL'); continue; }
   if (/(?:thực phẩm chức năng|thuốc|cá cược|crypto|tiền mã hóa|cho vay)/iu.test(name)) { reject('EXCLUDED_PRODUCT'); continue; }
