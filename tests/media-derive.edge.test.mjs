@@ -54,3 +54,14 @@ test('deriveMedia: boundary mutation -> contract detects changed operator', asyn
  const copy = await import(`data:text/javascript;base64,${Buffer.from(mutated).toString('base64')}`);
  assert.throws(() => checkBoundary(copy.deriveMedia), assert.AssertionError);
 });
+
+test('deriveMedia: logo URL valid or invalid -> exact source or fallback', () => {
+ const valid = deriveMedia({kind: 'logo', platform: 'JayT', image: {aiGenerated: false, url: '/logo.svg'}});
+ assert.equal(valid.src, '/logo.svg');
+ assert.equal(valid.fallback.active, false);
+ for (const url of ['', null, 0, -1, Number.MAX_VALUE, '//example.com/logo.svg', '/logo.webp']) {
+  const result = deriveMedia({kind: 'logo', image: {aiGenerated: false, url}});
+  assert.equal(result.src, null);
+  assert.equal(result.fallback.active, true);
+ }
+});
