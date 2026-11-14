@@ -455,8 +455,7 @@ test('outside-catalog destinations require their own issuance authority on every
    start.replace('987654321', '777777777');
   sample.finals.set(target, '<html>TESTONLY outside catalog</html>');
   await assert.rejects(resolveProduct(target, {bundle: sample.bundle, ...options(sample)}),
-   // 14/11: Lazada campaign approved (AccessTrade 143): every platform now needs its own link template.
-   /MISSING_LINK_TEMPLATE/, platform);
+   platform === 'lazada' ? /CAMPAIGN_NOT_APPROVED/ : /MISSING_LINK_TEMPLATE/, platform);
  }
 });
 

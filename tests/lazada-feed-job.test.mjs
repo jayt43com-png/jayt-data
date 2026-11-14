@@ -78,9 +78,7 @@ test('AccessTrade 143 is HELD by default; only boolean true unlocks the job-loca
  assert.equal(run(undefined, true).records.length, 1);
  assert.equal(run().held[0].reason, 'AT_CAMPAIGN_143_PENDING');
  assert.equal(JSON.stringify(permissions), original);
- // 14/11 policy: AccessTrade approved campaign 143 (lazada_kol); the job-local flag above still defaults to HELD and only boolean true unlocks it.
- assert.equal(permissions.channels.lazada.campaign, 'APPROVED');
- assert.equal(permissions.channels.lazada.publication, 'ALLOWED_WITH_GUARD');
+ assert.equal(permissions.channels.lazada.campaign, 'PENDING_APPROVAL');
 });
 
 test('direct LazAffiliate CSV works while AccessTrade stays held and duplicate fallback preserves direct action', () => {
