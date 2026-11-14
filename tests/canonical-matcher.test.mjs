@@ -33,6 +33,9 @@ test('matcher: nhiều bản ghi thiếu danh tính -> không tạo cặp', () =
 
 test('ISBN: ISBN-10 and ISBN-13 -> match', () => {
  assert.equal(together(row('a', 'shopee', {isbn: '0-306-40615-2'}), row('b', 'tiki', {isbn: '9780306406157'})), true);
+ assert.equal(together(row('a', 'shopee', {isbn: '0-306-40615-2'}), row('b', 'tiki', {gtin: '9780306406157'})), true);
+ assert.equal(together(row('a', 'shopee', {isbn: '9780306406157'}), row('b', 'tiki', {gtin14: '09780306406157'})), true);
+ assert.equal(together(row('a', 'shopee', {isbn: '9780306406157'}), row('b', 'tiki', {gtin: '9780131103627'})), false);
 });
 test('ISBN: invalid code with model -> reject', () => {
  const fields = {brand: 'A', model: 'B123'};
