@@ -3,68 +3,7 @@
  "fixtureOnly": false,
  "items": [
   {
-   "id": "tiki:tiki.vn:62_1599419",
-   "kind": "deal",
-   "rights": {
-    "status": "APPROVED",
-    "campaignId": "4348614231480407268",
-    "evidenceUrl": "https://api.accesstrade.vn/v1/campaigns",
-    "reviewedBy": "Tong Dieu Hanh JayT (QD-05, lenh chat dieu phoi 14/11/2026)",
-    "reviewedAt": "2026-11-14T12:13:44Z",
-    "expiresAt": "2026-11-28T12:13:44Z"
-   },
-   "product": {
-    "id": "tiki.vn:62_1599419",
-    "platform": "tiki",
-    "product_id": "62_1599419",
-    "spid": "1599419",
-    "product_url": "https://tiki.vn/bg-gian-xa-donxa-kep-chin-cu115-thiet-bi-tap-luyen-may-tap-tong-hop-tay-vai-bung-hang-nhap-khau-chin-black-p279563003.html?spid=1599419",
-    "aff_link": "https://go.isclix.com/deep_link/7056405346456083290/4348614231480407268?url=https%3A%2F%2Ftiki.vn%2Fbg-gian-xa-donxa-kep-chin-cu115-thiet-bi-tap-luyen-may-tap-tong-hop-tay-vai-bung-hang-nhap-khau-chin-black-p279563003.html%3Fspid%3D1599419",
-    "images": [
-     "https://salt.tikicdn.com/ts/product/9a/56/40/06c0171b71739b2a658828d57363ecdc.jpg"
-    ],
-    "feed": {
-     "type": "product-feed",
-     "official": true,
-     "provider": "ACCESSTRADE_DATAFEED",
-     "source_url": "https://api.accesstrade.vn/v1/datafeeds?domain=tiki.vn",
-     "observed_at": "2026-11-13T12:03:06.903Z",
-     "campaignId": "4348614231480407268"
-    }
-   }
-  },
-  {
-   "id": "cellphones:cellphones.com.vn:3049_101938",
-   "kind": "deal",
-   "rights": {
-    "status": "APPROVED",
-    "campaignId": "6259155740535091857",
-    "evidenceUrl": "https://api.accesstrade.vn/v1/campaigns",
-    "reviewedBy": "Tong Dieu Hanh JayT (QD-05, lenh chat dieu phoi 14/11/2026)",
-    "reviewedAt": "2026-11-14T12:13:44Z",
-    "expiresAt": "2026-11-28T12:13:44Z"
-   },
-   "product": {
-    "id": "cellphones.com.vn:3049_101938",
-    "platform": "cellphones",
-    "product_id": "3049_101938",
-    "product_url": "https://cellphones.com.vn/may-giat-lg-inverter-cua-ngang-14kg-fv1414s3ba.html",
-    "aff_link": "https://go.isclix.com/deep_link/7056405346456083290/6259155740535091857?url=https%3A%2F%2Fcellphones.com.vn%2Fmay-giat-lg-inverter-cua-ngang-14kg-fv1414s3ba.html",
-    "images": [
-     "https://cdn2.cellphones.com.vn/insecure/rs:fill:1028:1028/enlarge:1/q:100/plain/https://cellphones.com.vn/media/catalog/product/m/a/may-giat-lg-inverter-cua-ngang-14kg-fv1414s3ba_2_.png"
-    ],
-    "feed": {
-     "type": "product-feed",
-     "official": true,
-     "provider": "ACCESSTRADE_DATAFEED",
-     "source_url": "https://api.accesstrade.vn/v1/datafeeds?domain=cellphones.com.vn",
-     "observed_at": "2026-11-14T03:40:30.664Z",
-     "campaignId": "6259155740535091857"
-    }
-   }
-  },
-  {
-   "id": "tiki:tiki.vn:62_62673",
+   "id": "tiki.vn:62_62673",
    "kind": "deal",
    "rights": {
     "status": "APPROVED",
@@ -89,13 +28,43 @@
      "official": true,
      "provider": "ACCESSTRADE_DATAFEED",
      "source_url": "https://api.accesstrade.vn/v1/datafeeds?domain=tiki.vn",
-     "observed_at": "2026-11-13T12:03:06.903Z",
+     "observed_at": "2026-11-14T12:32:33.977Z",
      "campaignId": "4348614231480407268"
     }
    }
   },
   {
-   "id": "tiki:tiki.vn:62_580004",
+   "id": "cellphones.com.vn:3049_101938",
+   "kind": "deal",
+   "rights": {
+    "status": "APPROVED",
+    "campaignId": "6259155740535091857",
+    "evidenceUrl": "https://api.accesstrade.vn/v1/campaigns",
+    "reviewedBy": "Tong Dieu Hanh JayT (QD-05, lenh chat dieu phoi 14/11/2026)",
+    "reviewedAt": "2026-11-14T12:13:44Z",
+    "expiresAt": "2026-11-28T12:13:44Z"
+   },
+   "product": {
+    "id": "cellphones.com.vn:3049_101938",
+    "platform": "cellphones",
+    "product_id": "3049_101938",
+    "product_url": "https://cellphones.com.vn/may-giat-lg-inverter-cua-ngang-14kg-fv1414s3ba.html",
+    "aff_link": "https://go.isclix.com/deep_link/7056405346456083290/6259155740535091857?url=https%3A%2F%2Fcellphones.com.vn%2Fmay-giat-lg-inverter-cua-ngang-14kg-fv1414s3ba.html",
+    "images": [
+     "https://cdn2.cellphones.com.vn/insecure/rs:fill:1028:1028/enlarge:1/q:100/plain/https://cellphones.com.vn/media/catalog/product/m/a/may-giat-lg-inverter-cua-ngang-14kg-fv1414s3ba_2_.png"
+    ],
+    "feed": {
+     "type": "product-feed",
+     "official": true,
+     "provider": "ACCESSTRADE_DATAFEED",
+     "source_url": "https://api.accesstrade.vn/v1/datafeeds?domain=cellphones.com.vn",
+     "observed_at": "2026-11-14T12:48:49.002Z",
+     "campaignId": "6259155740535091857"
+    }
+   }
+  },
+  {
+   "id": "tiki.vn:62_580004",
    "kind": "deal",
    "rights": {
     "status": "APPROVED",
@@ -120,13 +89,13 @@
      "official": true,
      "provider": "ACCESSTRADE_DATAFEED",
      "source_url": "https://api.accesstrade.vn/v1/datafeeds?domain=tiki.vn",
-     "observed_at": "2026-11-13T12:03:06.903Z",
+     "observed_at": "2026-11-14T12:32:33.977Z",
      "campaignId": "4348614231480407268"
     }
    }
   },
   {
-   "id": "cellphones:cellphones.com.vn:3049_101008",
+   "id": "cellphones.com.vn:3049_101008",
    "kind": "deal",
    "rights": {
     "status": "APPROVED",
@@ -150,13 +119,13 @@
      "official": true,
      "provider": "ACCESSTRADE_DATAFEED",
      "source_url": "https://api.accesstrade.vn/v1/datafeeds?domain=cellphones.com.vn",
-     "observed_at": "2026-11-14T03:40:30.664Z",
+     "observed_at": "2026-11-14T12:48:49.002Z",
      "campaignId": "6259155740535091857"
     }
    }
   },
   {
-   "id": "tiki:tiki.vn:62_2130485",
+   "id": "tiki.vn:62_2130485",
    "kind": "deal",
    "rights": {
     "status": "APPROVED",
@@ -181,13 +150,13 @@
      "official": true,
      "provider": "ACCESSTRADE_DATAFEED",
      "source_url": "https://api.accesstrade.vn/v1/datafeeds?domain=tiki.vn",
-     "observed_at": "2026-11-13T12:03:06.903Z",
+     "observed_at": "2026-11-14T12:32:33.977Z",
      "campaignId": "4348614231480407268"
     }
    }
   },
   {
-   "id": "cellphones:cellphones.com.vn:3049_121113",
+   "id": "cellphones.com.vn:3049_121113",
    "kind": "deal",
    "rights": {
     "status": "APPROVED",
@@ -211,13 +180,13 @@
      "official": true,
      "provider": "ACCESSTRADE_DATAFEED",
      "source_url": "https://api.accesstrade.vn/v1/datafeeds?domain=cellphones.com.vn",
-     "observed_at": "2026-11-14T03:40:30.664Z",
+     "observed_at": "2026-11-14T12:48:49.002Z",
      "campaignId": "6259155740535091857"
     }
    }
   },
   {
-   "id": "tiki:tiki.vn:62_10405274",
+   "id": "tiki.vn:62_10405274",
    "kind": "deal",
    "rights": {
     "status": "APPROVED",
@@ -242,74 +211,13 @@
      "official": true,
      "provider": "ACCESSTRADE_DATAFEED",
      "source_url": "https://api.accesstrade.vn/v1/datafeeds?domain=tiki.vn",
-     "observed_at": "2026-11-13T12:03:06.903Z",
+     "observed_at": "2026-11-14T12:32:33.977Z",
      "campaignId": "4348614231480407268"
     }
    }
   },
   {
-   "id": "tiki:tiki.vn:62_2208147",
-   "kind": "deal",
-   "rights": {
-    "status": "APPROVED",
-    "campaignId": "4348614231480407268",
-    "evidenceUrl": "https://api.accesstrade.vn/v1/campaigns",
-    "reviewedBy": "Tong Dieu Hanh JayT (QD-05, lenh chat dieu phoi 14/11/2026)",
-    "reviewedAt": "2026-11-14T12:13:44Z",
-    "expiresAt": "2026-11-28T12:13:44Z"
-   },
-   "product": {
-    "id": "tiki.vn:62_2208147",
-    "platform": "tiki",
-    "product_id": "62_2208147",
-    "spid": "2208147",
-    "product_url": "https://tiki.vn/sach-su-that-ve-bebe-donge-p2202107.html?spid=2208147",
-    "aff_link": "https://go.isclix.com/deep_link/7056405346456083290/4348614231480407268?url=https%3A%2F%2Ftiki.vn%2Fsach-su-that-ve-bebe-donge-p2202107.html%3Fspid%3D2208147",
-    "images": [
-     "https://salt.tikicdn.com/ts/product/50/8d/78/8263e976050dfda106013e0f069de5d8.jpg"
-    ],
-    "feed": {
-     "type": "product-feed",
-     "official": true,
-     "provider": "ACCESSTRADE_DATAFEED",
-     "source_url": "https://api.accesstrade.vn/v1/datafeeds?domain=tiki.vn",
-     "observed_at": "2026-11-13T12:03:06.903Z",
-     "campaignId": "4348614231480407268"
-    }
-   }
-  },
-  {
-   "id": "cellphones:cellphones.com.vn:3049_101993",
-   "kind": "deal",
-   "rights": {
-    "status": "APPROVED",
-    "campaignId": "6259155740535091857",
-    "evidenceUrl": "https://api.accesstrade.vn/v1/campaigns",
-    "reviewedBy": "Tong Dieu Hanh JayT (QD-05, lenh chat dieu phoi 14/11/2026)",
-    "reviewedAt": "2026-11-14T12:13:44Z",
-    "expiresAt": "2026-11-28T12:13:44Z"
-   },
-   "product": {
-    "id": "cellphones.com.vn:3049_101993",
-    "platform": "cellphones",
-    "product_id": "3049_101993",
-    "product_url": "https://cellphones.com.vn/thap-giat-say-lg-bom-nhiet-giat-14kg-say-10kg-wt1410nhe.html",
-    "aff_link": "https://go.isclix.com/deep_link/7056405346456083290/6259155740535091857?url=https%3A%2F%2Fcellphones.com.vn%2Fthap-giat-say-lg-bom-nhiet-giat-14kg-say-10kg-wt1410nhe.html",
-    "images": [
-     "https://cdn2.cellphones.com.vn/insecure/rs:fill:1028:1028/enlarge:1/q:100/plain/https://cellphones.com.vn/media/catalog/product/t/h/thap-giat-say-lg-bom-nhiet-giat-14kg-say-10kg-wt1410nhe_2_.png"
-    ],
-    "feed": {
-     "type": "product-feed",
-     "official": true,
-     "provider": "ACCESSTRADE_DATAFEED",
-     "source_url": "https://api.accesstrade.vn/v1/datafeeds?domain=cellphones.com.vn",
-     "observed_at": "2026-11-14T03:40:30.664Z",
-     "campaignId": "6259155740535091857"
-    }
-   }
-  },
-  {
-   "id": "tiki:tiki.vn:62_12188072",
+   "id": "tiki.vn:62_12188072",
    "kind": "deal",
    "rights": {
     "status": "APPROVED",
@@ -334,43 +242,13 @@
      "official": true,
      "provider": "ACCESSTRADE_DATAFEED",
      "source_url": "https://api.accesstrade.vn/v1/datafeeds?domain=tiki.vn",
-     "observed_at": "2026-11-13T12:03:06.903Z",
+     "observed_at": "2026-11-14T12:32:33.977Z",
      "campaignId": "4348614231480407268"
     }
    }
   },
   {
-   "id": "cellphones:cellphones.com.vn:3049_100962",
-   "kind": "deal",
-   "rights": {
-    "status": "APPROVED",
-    "campaignId": "6259155740535091857",
-    "evidenceUrl": "https://api.accesstrade.vn/v1/campaigns",
-    "reviewedBy": "Tong Dieu Hanh JayT (QD-05, lenh chat dieu phoi 14/11/2026)",
-    "reviewedAt": "2026-11-14T12:13:44Z",
-    "expiresAt": "2026-11-28T12:13:44Z"
-   },
-   "product": {
-    "id": "cellphones.com.vn:3049_100962",
-    "platform": "cellphones",
-    "product_id": "3049_100962",
-    "product_url": "https://cellphones.com.vn/tu-lanh-lg-inverter-gv-b262ps-266-lit.html",
-    "aff_link": "https://go.isclix.com/deep_link/7056405346456083290/6259155740535091857?url=https%3A%2F%2Fcellphones.com.vn%2Ftu-lanh-lg-inverter-gv-b262ps-266-lit.html",
-    "images": [
-     "https://cdn2.cellphones.com.vn/insecure/rs:fill:1028:1028/enlarge:1/q:100/plain/https://cellphones.com.vn/media/catalog/product/m/_/m_y_c_o_r_u_11_-_2025-02-23t211025.032.png"
-    ],
-    "feed": {
-     "type": "product-feed",
-     "official": true,
-     "provider": "ACCESSTRADE_DATAFEED",
-     "source_url": "https://api.accesstrade.vn/v1/datafeeds?domain=cellphones.com.vn",
-     "observed_at": "2026-11-14T03:40:30.664Z",
-     "campaignId": "6259155740535091857"
-    }
-   }
-  },
-  {
-   "id": "tiki:tiki.vn:62_3598845",
+   "id": "tiki.vn:62_3598845",
    "kind": "deal",
    "rights": {
     "status": "APPROVED",
@@ -395,13 +273,13 @@
      "official": true,
      "provider": "ACCESSTRADE_DATAFEED",
      "source_url": "https://api.accesstrade.vn/v1/datafeeds?domain=tiki.vn",
-     "observed_at": "2026-11-13T12:03:06.903Z",
+     "observed_at": "2026-11-14T12:32:33.977Z",
      "campaignId": "4348614231480407268"
     }
    }
   },
   {
-   "id": "cellphones:cellphones.com.vn:3049_103185",
+   "id": "cellphones.com.vn:3049_101993",
    "kind": "deal",
    "rights": {
     "status": "APPROVED",
@@ -412,26 +290,26 @@
     "expiresAt": "2026-11-28T12:13:44Z"
    },
    "product": {
-    "id": "cellphones.com.vn:3049_103185",
+    "id": "cellphones.com.vn:3049_101993",
     "platform": "cellphones",
-    "product_id": "3049_103185",
-    "product_url": "https://cellphones.com.vn/apple-watch-ultra-2-2024-49mm-4g-vien-day-titan-size-s-ch-cu-dkh.html",
-    "aff_link": "https://go.isclix.com/deep_link/7056405346456083290/6259155740535091857?url=https%3A%2F%2Fcellphones.com.vn%2Fapple-watch-ultra-2-2024-49mm-4g-vien-day-titan-size-s-ch-cu-dkh.html",
+    "product_id": "3049_101993",
+    "product_url": "https://cellphones.com.vn/thap-giat-say-lg-bom-nhiet-giat-14kg-say-10kg-wt1410nhe.html",
+    "aff_link": "https://go.isclix.com/deep_link/7056405346456083290/6259155740535091857?url=https%3A%2F%2Fcellphones.com.vn%2Fthap-giat-say-lg-bom-nhiet-giat-14kg-say-10kg-wt1410nhe.html",
     "images": [
-     "https://cdn2.cellphones.com.vn/insecure/rs:fill:1028:1028/enlarge:1/q:100/plain/https://cellphones.com.vn/media/catalog/product/t/e/text_ng_n_26__2_33_3.png"
+     "https://cdn2.cellphones.com.vn/insecure/rs:fill:1028:1028/enlarge:1/q:100/plain/https://cellphones.com.vn/media/catalog/product/t/h/thap-giat-say-lg-bom-nhiet-giat-14kg-say-10kg-wt1410nhe_2_.png"
     ],
     "feed": {
      "type": "product-feed",
      "official": true,
      "provider": "ACCESSTRADE_DATAFEED",
      "source_url": "https://api.accesstrade.vn/v1/datafeeds?domain=cellphones.com.vn",
-     "observed_at": "2026-11-14T03:40:30.664Z",
+     "observed_at": "2026-11-14T12:48:49.002Z",
      "campaignId": "6259155740535091857"
     }
    }
   },
   {
-   "id": "tiki:tiki.vn:62_782921",
+   "id": "tiki.vn:62_782921",
    "kind": "deal",
    "rights": {
     "status": "APPROVED",
@@ -456,13 +334,13 @@
      "official": true,
      "provider": "ACCESSTRADE_DATAFEED",
      "source_url": "https://api.accesstrade.vn/v1/datafeeds?domain=tiki.vn",
-     "observed_at": "2026-11-13T12:03:06.903Z",
+     "observed_at": "2026-11-14T12:32:33.977Z",
      "campaignId": "4348614231480407268"
     }
    }
   },
   {
-   "id": "cellphones:cellphones.com.vn:3049_100929",
+   "id": "cellphones.com.vn:3049_100962",
    "kind": "deal",
    "rights": {
     "status": "APPROVED",
@@ -473,26 +351,26 @@
     "expiresAt": "2026-11-28T12:13:44Z"
    },
    "product": {
-    "id": "cellphones.com.vn:3049_100929",
+    "id": "cellphones.com.vn:3049_100962",
     "platform": "cellphones",
-    "product_id": "3049_100929",
-    "product_url": "https://cellphones.com.vn/tu-lanh-lg-inverter-multi-door-instaview-lfb66blmi-666-lit.html",
-    "aff_link": "https://go.isclix.com/deep_link/7056405346456083290/6259155740535091857?url=https%3A%2F%2Fcellphones.com.vn%2Ftu-lanh-lg-inverter-multi-door-instaview-lfb66blmi-666-lit.html",
+    "product_id": "3049_100962",
+    "product_url": "https://cellphones.com.vn/tu-lanh-lg-inverter-gv-b262ps-266-lit.html",
+    "aff_link": "https://go.isclix.com/deep_link/7056405346456083290/6259155740535091857?url=https%3A%2F%2Fcellphones.com.vn%2Ftu-lanh-lg-inverter-gv-b262ps-266-lit.html",
     "images": [
-     "https://cdn2.cellphones.com.vn/insecure/rs:fill:1028:1028/enlarge:1/q:100/plain/https://cellphones.com.vn/media/catalog/product/m/_/m_y_c_o_r_u_11_17_.png"
+     "https://cdn2.cellphones.com.vn/insecure/rs:fill:1028:1028/enlarge:1/q:100/plain/https://cellphones.com.vn/media/catalog/product/m/_/m_y_c_o_r_u_11_-_2025-02-23t211025.032.png"
     ],
     "feed": {
      "type": "product-feed",
      "official": true,
      "provider": "ACCESSTRADE_DATAFEED",
      "source_url": "https://api.accesstrade.vn/v1/datafeeds?domain=cellphones.com.vn",
-     "observed_at": "2026-11-14T03:40:30.664Z",
+     "observed_at": "2026-11-14T12:48:49.002Z",
      "campaignId": "6259155740535091857"
     }
    }
   },
   {
-   "id": "tiki:tiki.vn:62_1954573",
+   "id": "tiki.vn:62_1954573",
    "kind": "deal",
    "rights": {
     "status": "APPROVED",
@@ -517,13 +395,13 @@
      "official": true,
      "provider": "ACCESSTRADE_DATAFEED",
      "source_url": "https://api.accesstrade.vn/v1/datafeeds?domain=tiki.vn",
-     "observed_at": "2026-11-13T12:03:06.903Z",
+     "observed_at": "2026-11-14T12:32:33.977Z",
      "campaignId": "4348614231480407268"
     }
    }
   },
   {
-   "id": "cellphones:cellphones.com.vn:3049_121119",
+   "id": "cellphones.com.vn:3049_103185",
    "kind": "deal",
    "rights": {
     "status": "APPROVED",
@@ -534,26 +412,26 @@
     "expiresAt": "2026-11-28T12:13:44Z"
    },
    "product": {
-    "id": "cellphones.com.vn:3049_121119",
+    "id": "cellphones.com.vn:3049_103185",
     "platform": "cellphones",
-    "product_id": "3049_121119",
-    "product_url": "https://cellphones.com.vn/tu-cham-soc-quan-ao-thong-minh-lg-styler-5-moc-inverter-s5goc.html",
-    "aff_link": "https://go.isclix.com/deep_link/7056405346456083290/6259155740535091857?url=https%3A%2F%2Fcellphones.com.vn%2Ftu-cham-soc-quan-ao-thong-minh-lg-styler-5-moc-inverter-s5goc.html",
+    "product_id": "3049_103185",
+    "product_url": "https://cellphones.com.vn/apple-watch-ultra-2-2024-49mm-4g-vien-day-titan-size-s-ch-cu-dkh.html",
+    "aff_link": "https://go.isclix.com/deep_link/7056405346456083290/6259155740535091857?url=https%3A%2F%2Fcellphones.com.vn%2Fapple-watch-ultra-2-2024-49mm-4g-vien-day-titan-size-s-ch-cu-dkh.html",
     "images": [
-     "https://cdn2.cellphones.com.vn/insecure/rs:fill:1028:1028/enlarge:1/q:100/plain/https://cellphones.com.vn/media/catalog/product/t/u/tu-cham-soc-quan-ao-thong-minh-lg-styler-5-moc-inverter-s5goc_2_.png"
+     "https://cdn2.cellphones.com.vn/insecure/rs:fill:1028:1028/enlarge:1/q:100/plain/https://cellphones.com.vn/media/catalog/product/t/e/text_ng_n_26__2_33_3.png"
     ],
     "feed": {
      "type": "product-feed",
      "official": true,
      "provider": "ACCESSTRADE_DATAFEED",
      "source_url": "https://api.accesstrade.vn/v1/datafeeds?domain=cellphones.com.vn",
-     "observed_at": "2026-11-14T03:40:30.664Z",
+     "observed_at": "2026-11-14T12:48:49.002Z",
      "campaignId": "6259155740535091857"
     }
    }
   },
   {
-   "id": "tiki:tiki.vn:62_1734499",
+   "id": "tiki.vn:62_1734499",
    "kind": "deal",
    "rights": {
     "status": "APPROVED",
@@ -578,13 +456,13 @@
      "official": true,
      "provider": "ACCESSTRADE_DATAFEED",
      "source_url": "https://api.accesstrade.vn/v1/datafeeds?domain=tiki.vn",
-     "observed_at": "2026-11-13T12:03:06.903Z",
+     "observed_at": "2026-11-14T12:32:33.977Z",
      "campaignId": "4348614231480407268"
     }
    }
   },
   {
-   "id": "cellphones:cellphones.com.vn:3049_102033",
+   "id": "cellphones.com.vn:3049_100929",
    "kind": "deal",
    "rights": {
     "status": "APPROVED",
@@ -595,87 +473,26 @@
     "expiresAt": "2026-11-28T12:13:44Z"
    },
    "product": {
-    "id": "cellphones.com.vn:3049_102033",
+    "id": "cellphones.com.vn:3049_100929",
     "platform": "cellphones",
-    "product_id": "3049_102033",
-    "product_url": "https://cellphones.com.vn/may-giat-aqua-cua-tren-18kg-aqw-dr180uht-ps.html",
-    "aff_link": "https://go.isclix.com/deep_link/7056405346456083290/6259155740535091857?url=https%3A%2F%2Fcellphones.com.vn%2Fmay-giat-aqua-cua-tren-18kg-aqw-dr180uht-ps.html",
+    "product_id": "3049_100929",
+    "product_url": "https://cellphones.com.vn/tu-lanh-lg-inverter-multi-door-instaview-lfb66blmi-666-lit.html",
+    "aff_link": "https://go.isclix.com/deep_link/7056405346456083290/6259155740535091857?url=https%3A%2F%2Fcellphones.com.vn%2Ftu-lanh-lg-inverter-multi-door-instaview-lfb66blmi-666-lit.html",
     "images": [
-     "https://cdn2.cellphones.com.vn/insecure/rs:fill:1028:1028/enlarge:1/q:100/plain/https://cellphones.com.vn/media/catalog/product/m/a/may-giat-aqua-cua-tren-18kg-aqw-dr180uht-ps.png"
+     "https://cdn2.cellphones.com.vn/insecure/rs:fill:1028:1028/enlarge:1/q:100/plain/https://cellphones.com.vn/media/catalog/product/m/_/m_y_c_o_r_u_11_17_.png"
     ],
     "feed": {
      "type": "product-feed",
      "official": true,
      "provider": "ACCESSTRADE_DATAFEED",
      "source_url": "https://api.accesstrade.vn/v1/datafeeds?domain=cellphones.com.vn",
-     "observed_at": "2026-11-14T03:40:30.664Z",
+     "observed_at": "2026-11-14T12:48:49.002Z",
      "campaignId": "6259155740535091857"
     }
    }
   },
   {
-   "id": "tiki:tiki.vn:62_1338973",
-   "kind": "deal",
-   "rights": {
-    "status": "APPROVED",
-    "campaignId": "4348614231480407268",
-    "evidenceUrl": "https://api.accesstrade.vn/v1/campaigns",
-    "reviewedBy": "Tong Dieu Hanh JayT (QD-05, lenh chat dieu phoi 14/11/2026)",
-    "reviewedAt": "2026-11-14T12:13:44Z",
-    "expiresAt": "2026-11-28T12:13:44Z"
-   },
-   "product": {
-    "id": "tiki.vn:62_1338973",
-    "platform": "tiki",
-    "product_id": "62_1338973",
-    "spid": "1338973",
-    "product_url": "https://tiki.vn/binh-giu-nhiet-lockamplock-name-tumbler-lhc4125w-500ml-trang-p1303927.html?spid=1338973",
-    "aff_link": "https://go.isclix.com/deep_link/7056405346456083290/4348614231480407268?url=https%3A%2F%2Ftiki.vn%2Fbinh-giu-nhiet-lockamplock-name-tumbler-lhc4125w-500ml-trang-p1303927.html%3Fspid%3D1338973",
-    "images": [
-     "https://salt.tikicdn.com/ts/product/bc/32/23/f9f38599031ef538f66877b1850bc914.jpg"
-    ],
-    "feed": {
-     "type": "product-feed",
-     "official": true,
-     "provider": "ACCESSTRADE_DATAFEED",
-     "source_url": "https://api.accesstrade.vn/v1/datafeeds?domain=tiki.vn",
-     "observed_at": "2026-11-13T12:03:06.903Z",
-     "campaignId": "4348614231480407268"
-    }
-   }
-  },
-  {
-   "id": "cellphones:cellphones.com.vn:3049_102040",
-   "kind": "deal",
-   "rights": {
-    "status": "APPROVED",
-    "campaignId": "6259155740535091857",
-    "evidenceUrl": "https://api.accesstrade.vn/v1/campaigns",
-    "reviewedBy": "Tong Dieu Hanh JayT (QD-05, lenh chat dieu phoi 14/11/2026)",
-    "reviewedAt": "2026-11-14T12:13:44Z",
-    "expiresAt": "2026-11-28T12:13:44Z"
-   },
-   "product": {
-    "id": "cellphones.com.vn:3049_102040",
-    "platform": "cellphones",
-    "product_id": "3049_102040",
-    "product_url": "https://cellphones.com.vn/may-giat-aqua-inverter-11kg-aqd-dw1100j-bk.html",
-    "aff_link": "https://go.isclix.com/deep_link/7056405346456083290/6259155740535091857?url=https%3A%2F%2Fcellphones.com.vn%2Fmay-giat-aqua-inverter-11kg-aqd-dw1100j-bk.html",
-    "images": [
-     "https://cdn2.cellphones.com.vn/insecure/rs:fill:1028:1028/enlarge:1/q:100/plain/https://cellphones.com.vn/media/catalog/product/m/a/may-giat-aqua-inverter-11kg-aqd-dw1100j-bk_1_.png"
-    ],
-    "feed": {
-     "type": "product-feed",
-     "official": true,
-     "provider": "ACCESSTRADE_DATAFEED",
-     "source_url": "https://api.accesstrade.vn/v1/datafeeds?domain=cellphones.com.vn",
-     "observed_at": "2026-11-14T03:40:30.664Z",
-     "campaignId": "6259155740535091857"
-    }
-   }
-  },
-  {
-   "id": "tiki:tiki.vn:62_1338975",
+   "id": "tiki.vn:62_1338975",
    "kind": "deal",
    "rights": {
     "status": "APPROVED",
@@ -700,13 +517,13 @@
      "official": true,
      "provider": "ACCESSTRADE_DATAFEED",
      "source_url": "https://api.accesstrade.vn/v1/datafeeds?domain=tiki.vn",
-     "observed_at": "2026-11-13T12:03:06.903Z",
+     "observed_at": "2026-11-14T12:32:33.977Z",
      "campaignId": "4348614231480407268"
     }
    }
   },
   {
-   "id": "cellphones:cellphones.com.vn:3049_101998",
+   "id": "cellphones.com.vn:3049_121119",
    "kind": "deal",
    "rights": {
     "status": "APPROVED",
@@ -717,26 +534,26 @@
     "expiresAt": "2026-11-28T12:13:44Z"
    },
    "product": {
-    "id": "cellphones.com.vn:3049_101998",
+    "id": "cellphones.com.vn:3049_121119",
     "platform": "cellphones",
-    "product_id": "3049_101998",
-    "product_url": "https://cellphones.com.vn/tu-cham-soc-quan-ao-thong-minh-lg-styler-inverter-5-moc-sc5mbr80h.html",
-    "aff_link": "https://go.isclix.com/deep_link/7056405346456083290/6259155740535091857?url=https%3A%2F%2Fcellphones.com.vn%2Ftu-cham-soc-quan-ao-thong-minh-lg-styler-inverter-5-moc-sc5mbr80h.html",
+    "product_id": "3049_121119",
+    "product_url": "https://cellphones.com.vn/tu-cham-soc-quan-ao-thong-minh-lg-styler-5-moc-inverter-s5goc.html",
+    "aff_link": "https://go.isclix.com/deep_link/7056405346456083290/6259155740535091857?url=https%3A%2F%2Fcellphones.com.vn%2Ftu-cham-soc-quan-ao-thong-minh-lg-styler-5-moc-inverter-s5goc.html",
     "images": [
-     "https://cdn2.cellphones.com.vn/insecure/rs:fill:1028:1028/enlarge:1/q:100/plain/https://cellphones.com.vn/media/catalog/product/t/u/tu-cham-soc-quan-ao-thong-minh-lg-styler-inverter-5-moc-sc5mbr80h_2_.png"
+     "https://cdn2.cellphones.com.vn/insecure/rs:fill:1028:1028/enlarge:1/q:100/plain/https://cellphones.com.vn/media/catalog/product/t/u/tu-cham-soc-quan-ao-thong-minh-lg-styler-5-moc-inverter-s5goc_2_.png"
     ],
     "feed": {
      "type": "product-feed",
      "official": true,
      "provider": "ACCESSTRADE_DATAFEED",
      "source_url": "https://api.accesstrade.vn/v1/datafeeds?domain=cellphones.com.vn",
-     "observed_at": "2026-11-14T03:40:30.664Z",
+     "observed_at": "2026-11-14T12:48:49.002Z",
      "campaignId": "6259155740535091857"
     }
    }
   },
   {
-   "id": "tiki:tiki.vn:62_1015742",
+   "id": "tiki.vn:62_1015742",
    "kind": "deal",
    "rights": {
     "status": "APPROVED",
@@ -761,13 +578,13 @@
      "official": true,
      "provider": "ACCESSTRADE_DATAFEED",
      "source_url": "https://api.accesstrade.vn/v1/datafeeds?domain=tiki.vn",
-     "observed_at": "2026-11-13T12:03:06.903Z",
+     "observed_at": "2026-11-14T12:32:33.977Z",
      "campaignId": "4348614231480407268"
     }
    }
   },
   {
-   "id": "cellphones:cellphones.com.vn:3049_101779",
+   "id": "cellphones.com.vn:3049_102033",
    "kind": "deal",
    "rights": {
     "status": "APPROVED",
@@ -778,26 +595,26 @@
     "expiresAt": "2026-11-28T12:13:44Z"
    },
    "product": {
-    "id": "cellphones.com.vn:3049_101779",
+    "id": "cellphones.com.vn:3049_102033",
     "platform": "cellphones",
-    "product_id": "3049_101779",
-    "product_url": "https://cellphones.com.vn/may-giat-samsung-ecobubble-inverter-12kg-ww12cg604dlbsv.html",
-    "aff_link": "https://go.isclix.com/deep_link/7056405346456083290/6259155740535091857?url=https%3A%2F%2Fcellphones.com.vn%2Fmay-giat-samsung-ecobubble-inverter-12kg-ww12cg604dlbsv.html",
+    "product_id": "3049_102033",
+    "product_url": "https://cellphones.com.vn/may-giat-aqua-cua-tren-18kg-aqw-dr180uht-ps.html",
+    "aff_link": "https://go.isclix.com/deep_link/7056405346456083290/6259155740535091857?url=https%3A%2F%2Fcellphones.com.vn%2Fmay-giat-aqua-cua-tren-18kg-aqw-dr180uht-ps.html",
     "images": [
-     "https://cdn2.cellphones.com.vn/insecure/rs:fill:1028:1028/enlarge:1/q:100/plain/https://cellphones.com.vn/media/catalog/product/m/_/m_y_c_o_r_u_15_87_.png"
+     "https://cdn2.cellphones.com.vn/insecure/rs:fill:1028:1028/enlarge:1/q:100/plain/https://cellphones.com.vn/media/catalog/product/m/a/may-giat-aqua-cua-tren-18kg-aqw-dr180uht-ps.png"
     ],
     "feed": {
      "type": "product-feed",
      "official": true,
      "provider": "ACCESSTRADE_DATAFEED",
      "source_url": "https://api.accesstrade.vn/v1/datafeeds?domain=cellphones.com.vn",
-     "observed_at": "2026-11-14T03:40:30.664Z",
+     "observed_at": "2026-11-14T12:48:49.002Z",
      "campaignId": "6259155740535091857"
     }
    }
   },
   {
-   "id": "tiki:tiki.vn:62_2130489",
+   "id": "tiki.vn:62_2130489",
    "kind": "deal",
    "rights": {
     "status": "APPROVED",
@@ -822,13 +639,43 @@
      "official": true,
      "provider": "ACCESSTRADE_DATAFEED",
      "source_url": "https://api.accesstrade.vn/v1/datafeeds?domain=tiki.vn",
-     "observed_at": "2026-11-13T12:03:06.903Z",
+     "observed_at": "2026-11-14T12:32:33.977Z",
      "campaignId": "4348614231480407268"
     }
    }
   },
   {
-   "id": "tiki:tiki.vn:62_794763",
+   "id": "cellphones.com.vn:3049_102040",
+   "kind": "deal",
+   "rights": {
+    "status": "APPROVED",
+    "campaignId": "6259155740535091857",
+    "evidenceUrl": "https://api.accesstrade.vn/v1/campaigns",
+    "reviewedBy": "Tong Dieu Hanh JayT (QD-05, lenh chat dieu phoi 14/11/2026)",
+    "reviewedAt": "2026-11-14T12:13:44Z",
+    "expiresAt": "2026-11-28T12:13:44Z"
+   },
+   "product": {
+    "id": "cellphones.com.vn:3049_102040",
+    "platform": "cellphones",
+    "product_id": "3049_102040",
+    "product_url": "https://cellphones.com.vn/may-giat-aqua-inverter-11kg-aqd-dw1100j-bk.html",
+    "aff_link": "https://go.isclix.com/deep_link/7056405346456083290/6259155740535091857?url=https%3A%2F%2Fcellphones.com.vn%2Fmay-giat-aqua-inverter-11kg-aqd-dw1100j-bk.html",
+    "images": [
+     "https://cdn2.cellphones.com.vn/insecure/rs:fill:1028:1028/enlarge:1/q:100/plain/https://cellphones.com.vn/media/catalog/product/m/a/may-giat-aqua-inverter-11kg-aqd-dw1100j-bk_1_.png"
+    ],
+    "feed": {
+     "type": "product-feed",
+     "official": true,
+     "provider": "ACCESSTRADE_DATAFEED",
+     "source_url": "https://api.accesstrade.vn/v1/datafeeds?domain=cellphones.com.vn",
+     "observed_at": "2026-11-14T12:48:49.002Z",
+     "campaignId": "6259155740535091857"
+    }
+   }
+  },
+  {
+   "id": "tiki.vn:62_794763",
    "kind": "deal",
    "rights": {
     "status": "APPROVED",
@@ -853,13 +700,13 @@
      "official": true,
      "provider": "ACCESSTRADE_DATAFEED",
      "source_url": "https://api.accesstrade.vn/v1/datafeeds?domain=tiki.vn",
-     "observed_at": "2026-11-13T12:03:06.903Z",
+     "observed_at": "2026-11-14T12:32:33.977Z",
      "campaignId": "4348614231480407268"
     }
    }
   },
   {
-   "id": "cellphones:cellphones.com.vn:3049_127411",
+   "id": "cellphones.com.vn:3049_101998",
    "kind": "deal",
    "rights": {
     "status": "APPROVED",
@@ -870,26 +717,26 @@
     "expiresAt": "2026-11-28T12:13:44Z"
    },
    "product": {
-    "id": "cellphones.com.vn:3049_127411",
+    "id": "cellphones.com.vn:3049_101998",
     "platform": "cellphones",
-    "product_id": "3049_127411",
-    "product_url": "https://cellphones.com.vn/dien-thoai-honor-x7d-8gb-128gb-cu-da-kich-hoat.html",
-    "aff_link": "https://go.isclix.com/deep_link/7056405346456083290/6259155740535091857?url=https%3A%2F%2Fcellphones.com.vn%2Fdien-thoai-honor-x7d-8gb-128gb-cu-da-kich-hoat.html",
+    "product_id": "3049_101998",
+    "product_url": "https://cellphones.com.vn/tu-cham-soc-quan-ao-thong-minh-lg-styler-inverter-5-moc-sc5mbr80h.html",
+    "aff_link": "https://go.isclix.com/deep_link/7056405346456083290/6259155740535091857?url=https%3A%2F%2Fcellphones.com.vn%2Ftu-cham-soc-quan-ao-thong-minh-lg-styler-inverter-5-moc-sc5mbr80h.html",
     "images": [
-     "https://cdn2.cellphones.com.vn/insecure/rs:fill:1028:1028/enlarge:1/q:100/plain/https://cellphones.com.vn/media/catalog/product/d/i/dien-thoai-honor-x7d-12_3_2.jpg"
+     "https://cdn2.cellphones.com.vn/insecure/rs:fill:1028:1028/enlarge:1/q:100/plain/https://cellphones.com.vn/media/catalog/product/t/u/tu-cham-soc-quan-ao-thong-minh-lg-styler-inverter-5-moc-sc5mbr80h_2_.png"
     ],
     "feed": {
      "type": "product-feed",
      "official": true,
      "provider": "ACCESSTRADE_DATAFEED",
      "source_url": "https://api.accesstrade.vn/v1/datafeeds?domain=cellphones.com.vn",
-     "observed_at": "2026-11-14T03:40:30.664Z",
+     "observed_at": "2026-11-14T12:48:49.002Z",
      "campaignId": "6259155740535091857"
     }
    }
   },
   {
-   "id": "tiki:tiki.vn:62_1454601",
+   "id": "tiki.vn:62_1454601",
    "kind": "deal",
    "rights": {
     "status": "APPROVED",
@@ -914,13 +761,13 @@
      "official": true,
      "provider": "ACCESSTRADE_DATAFEED",
      "source_url": "https://api.accesstrade.vn/v1/datafeeds?domain=tiki.vn",
-     "observed_at": "2026-11-13T12:03:06.903Z",
+     "observed_at": "2026-11-14T12:32:33.977Z",
      "campaignId": "4348614231480407268"
     }
    }
   },
   {
-   "id": "cellphones:cellphones.com.vn:3049_101954",
+   "id": "cellphones.com.vn:3049_101779",
    "kind": "deal",
    "rights": {
     "status": "APPROVED",
@@ -931,26 +778,26 @@
     "expiresAt": "2026-11-28T12:13:44Z"
    },
    "product": {
-    "id": "cellphones.com.vn:3049_101954",
+    "id": "cellphones.com.vn:3049_101779",
     "platform": "cellphones",
-    "product_id": "3049_101954",
-    "product_url": "https://cellphones.com.vn/may-giat-lg-inverter-cua-ngang-9kg-fv1409s4m.html",
-    "aff_link": "https://go.isclix.com/deep_link/7056405346456083290/6259155740535091857?url=https%3A%2F%2Fcellphones.com.vn%2Fmay-giat-lg-inverter-cua-ngang-9kg-fv1409s4m.html",
+    "product_id": "3049_101779",
+    "product_url": "https://cellphones.com.vn/may-giat-samsung-ecobubble-inverter-12kg-ww12cg604dlbsv.html",
+    "aff_link": "https://go.isclix.com/deep_link/7056405346456083290/6259155740535091857?url=https%3A%2F%2Fcellphones.com.vn%2Fmay-giat-samsung-ecobubble-inverter-12kg-ww12cg604dlbsv.html",
     "images": [
-     "https://cdn2.cellphones.com.vn/insecure/rs:fill:1028:1028/enlarge:1/q:100/plain/https://cellphones.com.vn/media/catalog/product/m/a/may-giat-lg-inverter-cua-ngang-9kg-fv1409s4m_2_.png"
+     "https://cdn2.cellphones.com.vn/insecure/rs:fill:1028:1028/enlarge:1/q:100/plain/https://cellphones.com.vn/media/catalog/product/m/_/m_y_c_o_r_u_15_87_.png"
     ],
     "feed": {
      "type": "product-feed",
      "official": true,
      "provider": "ACCESSTRADE_DATAFEED",
      "source_url": "https://api.accesstrade.vn/v1/datafeeds?domain=cellphones.com.vn",
-     "observed_at": "2026-11-14T03:40:30.664Z",
+     "observed_at": "2026-11-14T12:48:49.002Z",
      "campaignId": "6259155740535091857"
     }
    }
   },
   {
-   "id": "tiki:tiki.vn:62_1408699",
+   "id": "tiki.vn:62_1408699",
    "kind": "deal",
    "rights": {
     "status": "APPROVED",
@@ -975,43 +822,13 @@
      "official": true,
      "provider": "ACCESSTRADE_DATAFEED",
      "source_url": "https://api.accesstrade.vn/v1/datafeeds?domain=tiki.vn",
-     "observed_at": "2026-11-13T12:03:06.903Z",
+     "observed_at": "2026-11-14T12:32:33.977Z",
      "campaignId": "4348614231480407268"
     }
    }
   },
   {
-   "id": "cellphones:cellphones.com.vn:3049_100926",
-   "kind": "deal",
-   "rights": {
-    "status": "APPROVED",
-    "campaignId": "6259155740535091857",
-    "evidenceUrl": "https://api.accesstrade.vn/v1/campaigns",
-    "reviewedBy": "Tong Dieu Hanh JayT (QD-05, lenh chat dieu phoi 14/11/2026)",
-    "reviewedAt": "2026-11-14T12:13:44Z",
-    "expiresAt": "2026-11-28T12:13:44Z"
-   },
-   "product": {
-    "id": "cellphones.com.vn:3049_100926",
-    "platform": "cellphones",
-    "product_id": "3049_100926",
-    "product_url": "https://cellphones.com.vn/tu-lanh-lg-inverter-multi-door-gr-b50bl-470-lit.html",
-    "aff_link": "https://go.isclix.com/deep_link/7056405346456083290/6259155740535091857?url=https%3A%2F%2Fcellphones.com.vn%2Ftu-lanh-lg-inverter-multi-door-gr-b50bl-470-lit.html",
-    "images": [
-     "https://cdn2.cellphones.com.vn/insecure/rs:fill:1028:1028/enlarge:1/q:100/plain/https://cellphones.com.vn/media/catalog/product/m/_/m_y_c_o_r_u_11_2.png"
-    ],
-    "feed": {
-     "type": "product-feed",
-     "official": true,
-     "provider": "ACCESSTRADE_DATAFEED",
-     "source_url": "https://api.accesstrade.vn/v1/datafeeds?domain=cellphones.com.vn",
-     "observed_at": "2026-11-14T03:40:30.664Z",
-     "campaignId": "6259155740535091857"
-    }
-   }
-  },
-  {
-   "id": "tiki:tiki.vn:62_2186591",
+   "id": "tiki.vn:62_2186591",
    "kind": "deal",
    "rights": {
     "status": "APPROVED",
@@ -1036,44 +853,13 @@
      "official": true,
      "provider": "ACCESSTRADE_DATAFEED",
      "source_url": "https://api.accesstrade.vn/v1/datafeeds?domain=tiki.vn",
-     "observed_at": "2026-11-13T12:03:06.903Z",
+     "observed_at": "2026-11-14T12:32:33.977Z",
      "campaignId": "4348614231480407268"
     }
    }
   },
   {
-   "id": "tiki:tiki.vn:62_2432349",
-   "kind": "deal",
-   "rights": {
-    "status": "APPROVED",
-    "campaignId": "4348614231480407268",
-    "evidenceUrl": "https://api.accesstrade.vn/v1/campaigns",
-    "reviewedBy": "Tong Dieu Hanh JayT (QD-05, lenh chat dieu phoi 14/11/2026)",
-    "reviewedAt": "2026-11-14T12:13:44Z",
-    "expiresAt": "2026-11-28T12:13:44Z"
-   },
-   "product": {
-    "id": "tiki.vn:62_2432349",
-    "platform": "tiki",
-    "product_id": "62_2432349",
-    "spid": "2432349",
-    "product_url": "https://tiki.vn/decal-dan-tuong-hoa-phu-quy-zooyoo-sk2020ab-p2432347.html?spid=2432349",
-    "aff_link": "https://go.isclix.com/deep_link/7056405346456083290/4348614231480407268?url=https%3A%2F%2Ftiki.vn%2Fdecal-dan-tuong-hoa-phu-quy-zooyoo-sk2020ab-p2432347.html%3Fspid%3D2432349",
-    "images": [
-     "https://salt.tikicdn.com/ts/product/0c/ac/aa/8be094794b1d01edeef23e355ad6ab4f.jpg"
-    ],
-    "feed": {
-     "type": "product-feed",
-     "official": true,
-     "provider": "ACCESSTRADE_DATAFEED",
-     "source_url": "https://api.accesstrade.vn/v1/datafeeds?domain=tiki.vn",
-     "observed_at": "2026-11-13T12:03:06.903Z",
-     "campaignId": "4348614231480407268"
-    }
-   }
-  },
-  {
-   "id": "cellphones:cellphones.com.vn:3049_116081",
+   "id": "cellphones.com.vn:3049_127411",
    "kind": "deal",
    "rights": {
     "status": "APPROVED",
@@ -1084,57 +870,26 @@
     "expiresAt": "2026-11-28T12:13:44Z"
    },
    "product": {
-    "id": "cellphones.com.vn:3049_116081",
+    "id": "cellphones.com.vn:3049_127411",
     "platform": "cellphones",
-    "product_id": "3049_116081",
-    "product_url": "https://cellphones.com.vn/dien-thoai-sony-xperia-1-vii-cu-da-kich-hoat.html",
-    "aff_link": "https://go.isclix.com/deep_link/7056405346456083290/6259155740535091857?url=https%3A%2F%2Fcellphones.com.vn%2Fdien-thoai-sony-xperia-1-vii-cu-da-kich-hoat.html",
+    "product_id": "3049_127411",
+    "product_url": "https://cellphones.com.vn/dien-thoai-honor-x7d-8gb-128gb-cu-da-kich-hoat.html",
+    "aff_link": "https://go.isclix.com/deep_link/7056405346456083290/6259155740535091857?url=https%3A%2F%2Fcellphones.com.vn%2Fdien-thoai-honor-x7d-8gb-128gb-cu-da-kich-hoat.html",
     "images": [
-     "https://cdn2.cellphones.com.vn/insecure/rs:fill:1028:1028/enlarge:1/q:100/plain/https://cellphones.com.vn/media/catalog/product/d/i/dien-thoai-sony-xperia-1-vii_1.png"
+     "https://cdn2.cellphones.com.vn/insecure/rs:fill:1028:1028/enlarge:1/q:100/plain/https://cellphones.com.vn/media/catalog/product/d/i/dien-thoai-honor-x7d-12_3_2.jpg"
     ],
     "feed": {
      "type": "product-feed",
      "official": true,
      "provider": "ACCESSTRADE_DATAFEED",
      "source_url": "https://api.accesstrade.vn/v1/datafeeds?domain=cellphones.com.vn",
-     "observed_at": "2026-11-14T03:40:30.664Z",
+     "observed_at": "2026-11-14T12:48:49.002Z",
      "campaignId": "6259155740535091857"
     }
    }
   },
   {
-   "id": "tiki:tiki.vn:62_10833207",
-   "kind": "deal",
-   "rights": {
-    "status": "APPROVED",
-    "campaignId": "4348614231480407268",
-    "evidenceUrl": "https://api.accesstrade.vn/v1/campaigns",
-    "reviewedBy": "Tong Dieu Hanh JayT (QD-05, lenh chat dieu phoi 14/11/2026)",
-    "reviewedAt": "2026-11-14T12:13:44Z",
-    "expiresAt": "2026-11-28T12:13:44Z"
-   },
-   "product": {
-    "id": "tiki.vn:62_10833207",
-    "platform": "tiki",
-    "product_id": "62_10833207",
-    "spid": "10833207",
-    "product_url": "https://tiki.vn/sach-how-to-master-skills-for-the-toefl-reading-basic-tai-ban-2019-p10833206.html?spid=10833207",
-    "aff_link": "https://go.isclix.com/deep_link/7056405346456083290/4348614231480407268?url=https%3A%2F%2Ftiki.vn%2Fsach-how-to-master-skills-for-the-toefl-reading-basic-tai-ban-2019-p10833206.html%3Fspid%3D10833207",
-    "images": [
-     "https://salt.tikicdn.com/ts/product/e7/e9/f3/6fe7ecb6bf2a8cfad53139dd23e70bc9.jpg"
-    ],
-    "feed": {
-     "type": "product-feed",
-     "official": true,
-     "provider": "ACCESSTRADE_DATAFEED",
-     "source_url": "https://api.accesstrade.vn/v1/datafeeds?domain=tiki.vn",
-     "observed_at": "2026-11-13T12:03:06.903Z",
-     "campaignId": "4348614231480407268"
-    }
-   }
-  },
-  {
-   "id": "cellphones:cellphones.com.vn:3049_120804",
+   "id": "cellphones.com.vn:3049_101954",
    "kind": "deal",
    "rights": {
     "status": "APPROVED",
@@ -1145,146 +900,26 @@
     "expiresAt": "2026-11-28T12:13:44Z"
    },
    "product": {
-    "id": "cellphones.com.vn:3049_120804",
+    "id": "cellphones.com.vn:3049_101954",
     "platform": "cellphones",
-    "product_id": "3049_120804",
-    "product_url": "https://cellphones.com.vn/may-lanh-samsung-inverter-1-5-hp-ar13cyfaawkxnsv.html",
-    "aff_link": "https://go.isclix.com/deep_link/7056405346456083290/6259155740535091857?url=https%3A%2F%2Fcellphones.com.vn%2Fmay-lanh-samsung-inverter-1-5-hp-ar13cyfaawkxnsv.html",
+    "product_id": "3049_101954",
+    "product_url": "https://cellphones.com.vn/may-giat-lg-inverter-cua-ngang-9kg-fv1409s4m.html",
+    "aff_link": "https://go.isclix.com/deep_link/7056405346456083290/6259155740535091857?url=https%3A%2F%2Fcellphones.com.vn%2Fmay-giat-lg-inverter-cua-ngang-9kg-fv1409s4m.html",
     "images": [
-     "https://cdn2.cellphones.com.vn/insecure/rs:fill:1028:1028/enlarge:1/q:100/plain/https://cellphones.com.vn/media/catalog/product/m/a/may-lanh-samsung-inverter-1-5-hp-ar13cyfaawkxnsv_2_.png"
+     "https://cdn2.cellphones.com.vn/insecure/rs:fill:1028:1028/enlarge:1/q:100/plain/https://cellphones.com.vn/media/catalog/product/m/a/may-giat-lg-inverter-cua-ngang-9kg-fv1409s4m_2_.png"
     ],
     "feed": {
      "type": "product-feed",
      "official": true,
      "provider": "ACCESSTRADE_DATAFEED",
      "source_url": "https://api.accesstrade.vn/v1/datafeeds?domain=cellphones.com.vn",
-     "observed_at": "2026-11-14T03:40:30.664Z",
+     "observed_at": "2026-11-14T12:48:49.002Z",
      "campaignId": "6259155740535091857"
     }
    }
   },
   {
-   "id": "cellphones:cellphones.com.vn:3049_121427",
-   "kind": "deal",
-   "rights": {
-    "status": "APPROVED",
-    "campaignId": "6259155740535091857",
-    "evidenceUrl": "https://api.accesstrade.vn/v1/campaigns",
-    "reviewedBy": "Tong Dieu Hanh JayT (QD-05, lenh chat dieu phoi 14/11/2026)",
-    "reviewedAt": "2026-11-14T12:13:44Z",
-    "expiresAt": "2026-11-28T12:13:44Z"
-   },
-   "product": {
-    "id": "cellphones.com.vn:3049_121427",
-    "platform": "cellphones",
-    "product_id": "3049_121427",
-    "product_url": "https://cellphones.com.vn/tu-lanh-lg-217-lit-ltb21svmd.html",
-    "aff_link": "https://go.isclix.com/deep_link/7056405346456083290/6259155740535091857?url=https%3A%2F%2Fcellphones.com.vn%2Ftu-lanh-lg-217-lit-ltb21svmd.html",
-    "images": [
-     "https://cdn2.cellphones.com.vn/insecure/rs:fill:1028:1028/enlarge:1/q:100/plain/https://cellphones.com.vn/media/catalog/product/m/_/m_y_c_o_r_u_12_40__4.png"
-    ],
-    "feed": {
-     "type": "product-feed",
-     "official": true,
-     "provider": "ACCESSTRADE_DATAFEED",
-     "source_url": "https://api.accesstrade.vn/v1/datafeeds?domain=cellphones.com.vn",
-     "observed_at": "2026-11-14T03:40:30.664Z",
-     "campaignId": "6259155740535091857"
-    }
-   }
-  },
-  {
-   "id": "cellphones:cellphones.com.vn:3049_100960",
-   "kind": "deal",
-   "rights": {
-    "status": "APPROVED",
-    "campaignId": "6259155740535091857",
-    "evidenceUrl": "https://api.accesstrade.vn/v1/campaigns",
-    "reviewedBy": "Tong Dieu Hanh JayT (QD-05, lenh chat dieu phoi 14/11/2026)",
-    "reviewedAt": "2026-11-14T12:13:44Z",
-    "expiresAt": "2026-11-28T12:13:44Z"
-   },
-   "product": {
-    "id": "cellphones.com.vn:3049_100960",
-    "platform": "cellphones",
-    "product_id": "3049_100960",
-    "product_url": "https://cellphones.com.vn/tu-lanh-lg-inverter-ltb31blm-315-lit.html",
-    "aff_link": "https://go.isclix.com/deep_link/7056405346456083290/6259155740535091857?url=https%3A%2F%2Fcellphones.com.vn%2Ftu-lanh-lg-inverter-ltb31blm-315-lit.html",
-    "images": [
-     "https://cdn2.cellphones.com.vn/insecure/rs:fill:1028:1028/enlarge:1/q:100/plain/https://cellphones.com.vn/media/catalog/product/m/_/m_y_c_o_r_u_11_-_2025-02-23t205402.065.png"
-    ],
-    "feed": {
-     "type": "product-feed",
-     "official": true,
-     "provider": "ACCESSTRADE_DATAFEED",
-     "source_url": "https://api.accesstrade.vn/v1/datafeeds?domain=cellphones.com.vn",
-     "observed_at": "2026-11-14T03:40:30.664Z",
-     "campaignId": "6259155740535091857"
-    }
-   }
-  },
-  {
-   "id": "cellphones:cellphones.com.vn:3049_100967",
-   "kind": "deal",
-   "rights": {
-    "status": "APPROVED",
-    "campaignId": "6259155740535091857",
-    "evidenceUrl": "https://api.accesstrade.vn/v1/campaigns",
-    "reviewedBy": "Tong Dieu Hanh JayT (QD-05, lenh chat dieu phoi 14/11/2026)",
-    "reviewedAt": "2026-11-14T12:13:44Z",
-    "expiresAt": "2026-11-28T12:13:44Z"
-   },
-   "product": {
-    "id": "cellphones.com.vn:3049_100967",
-    "platform": "cellphones",
-    "product_id": "3049_100967",
-    "product_url": "https://cellphones.com.vn/tu-lanh-lg-inverter-side-by-side-gr-b256bl-519-lit.html",
-    "aff_link": "https://go.isclix.com/deep_link/7056405346456083290/6259155740535091857?url=https%3A%2F%2Fcellphones.com.vn%2Ftu-lanh-lg-inverter-side-by-side-gr-b256bl-519-lit.html",
-    "images": [
-     "https://cdn2.cellphones.com.vn/insecure/rs:fill:1028:1028/enlarge:1/q:100/plain/https://cellphones.com.vn/media/catalog/product/m/_/m_y_c_o_r_u_11_-_2025-02-23t220645.235.png"
-    ],
-    "feed": {
-     "type": "product-feed",
-     "official": true,
-     "provider": "ACCESSTRADE_DATAFEED",
-     "source_url": "https://api.accesstrade.vn/v1/datafeeds?domain=cellphones.com.vn",
-     "observed_at": "2026-11-14T03:40:30.664Z",
-     "campaignId": "6259155740535091857"
-    }
-   }
-  },
-  {
-   "id": "cellphones:cellphones.com.vn:3049_102039",
-   "kind": "deal",
-   "rights": {
-    "status": "APPROVED",
-    "campaignId": "6259155740535091857",
-    "evidenceUrl": "https://api.accesstrade.vn/v1/campaigns",
-    "reviewedBy": "Tong Dieu Hanh JayT (QD-05, lenh chat dieu phoi 14/11/2026)",
-    "reviewedAt": "2026-11-14T12:13:44Z",
-    "expiresAt": "2026-11-28T12:13:44Z"
-   },
-   "product": {
-    "id": "cellphones.com.vn:3049_102039",
-    "platform": "cellphones",
-    "product_id": "3049_102039",
-    "product_url": "https://cellphones.com.vn/may-giat-aqua-inverter-10kg-aqd-dw1000j-bk.html",
-    "aff_link": "https://go.isclix.com/deep_link/7056405346456083290/6259155740535091857?url=https%3A%2F%2Fcellphones.com.vn%2Fmay-giat-aqua-inverter-10kg-aqd-dw1000j-bk.html",
-    "images": [
-     "https://cdn2.cellphones.com.vn/insecure/rs:fill:1028:1028/enlarge:1/q:100/plain/https://cellphones.com.vn/media/catalog/product/m/a/may-giat-aqua-inverter-10kg-aqd-dw1000j-bk.png"
-    ],
-    "feed": {
-     "type": "product-feed",
-     "official": true,
-     "provider": "ACCESSTRADE_DATAFEED",
-     "source_url": "https://api.accesstrade.vn/v1/datafeeds?domain=cellphones.com.vn",
-     "observed_at": "2026-11-14T03:40:30.664Z",
-     "campaignId": "6259155740535091857"
-    }
-   }
-  },
-  {
-   "id": "tiki:tiki.vn:62_158990",
+   "id": "tiki.vn:62_158990",
    "kind": "deal",
    "rights": {
     "status": "APPROVED",
@@ -1309,13 +944,13 @@
      "official": true,
      "provider": "ACCESSTRADE_DATAFEED",
      "source_url": "https://api.accesstrade.vn/v1/datafeeds?domain=tiki.vn",
-     "observed_at": "2026-11-13T12:03:06.903Z",
+     "observed_at": "2026-11-14T12:32:33.977Z",
      "campaignId": "4348614231480407268"
     }
    }
   },
   {
-   "id": "cellphones:cellphones.com.vn:3049_100971",
+   "id": "cellphones.com.vn:3049_100926",
    "kind": "deal",
    "rights": {
     "status": "APPROVED",
@@ -1326,86 +961,26 @@
     "expiresAt": "2026-11-28T12:13:44Z"
    },
    "product": {
-    "id": "cellphones.com.vn:3049_100971",
+    "id": "cellphones.com.vn:3049_100926",
     "platform": "cellphones",
-    "product_id": "3049_100971",
-    "product_url": "https://cellphones.com.vn/tu-lanh-samsung-inverter-multi-door-rf48a4000b4sv-488-lit.html",
-    "aff_link": "https://go.isclix.com/deep_link/7056405346456083290/6259155740535091857?url=https%3A%2F%2Fcellphones.com.vn%2Ftu-lanh-samsung-inverter-multi-door-rf48a4000b4sv-488-lit.html",
+    "product_id": "3049_100926",
+    "product_url": "https://cellphones.com.vn/tu-lanh-lg-inverter-multi-door-gr-b50bl-470-lit.html",
+    "aff_link": "https://go.isclix.com/deep_link/7056405346456083290/6259155740535091857?url=https%3A%2F%2Fcellphones.com.vn%2Ftu-lanh-lg-inverter-multi-door-gr-b50bl-470-lit.html",
     "images": [
-     "https://cdn2.cellphones.com.vn/insecure/rs:fill:1028:1028/enlarge:1/q:100/plain/https://cellphones.com.vn/media/catalog/product/m/_/m_y_c_o_r_u_11_-_2025-02-23t231408.181.png"
+     "https://cdn2.cellphones.com.vn/insecure/rs:fill:1028:1028/enlarge:1/q:100/plain/https://cellphones.com.vn/media/catalog/product/m/_/m_y_c_o_r_u_11_2.png"
     ],
     "feed": {
      "type": "product-feed",
      "official": true,
      "provider": "ACCESSTRADE_DATAFEED",
      "source_url": "https://api.accesstrade.vn/v1/datafeeds?domain=cellphones.com.vn",
-     "observed_at": "2026-11-14T03:40:30.664Z",
+     "observed_at": "2026-11-14T12:48:49.002Z",
      "campaignId": "6259155740535091857"
     }
    }
   },
   {
-   "id": "cellphones:cellphones.com.vn:3049_115835",
-   "kind": "deal",
-   "rights": {
-    "status": "APPROVED",
-    "campaignId": "6259155740535091857",
-    "evidenceUrl": "https://api.accesstrade.vn/v1/campaigns",
-    "reviewedBy": "Tong Dieu Hanh JayT (QD-05, lenh chat dieu phoi 14/11/2026)",
-    "reviewedAt": "2026-11-14T12:13:44Z",
-    "expiresAt": "2026-11-28T12:13:44Z"
-   },
-   "product": {
-    "id": "cellphones.com.vn:3049_115835",
-    "platform": "cellphones",
-    "product_id": "3049_115835",
-    "product_url": "https://cellphones.com.vn/tu-lanh-toshiba-inverter-711-lit-side-by-side-gr-rs910wi-pmv-06-mg.html",
-    "aff_link": "https://go.isclix.com/deep_link/7056405346456083290/6259155740535091857?url=https%3A%2F%2Fcellphones.com.vn%2Ftu-lanh-toshiba-inverter-711-lit-side-by-side-gr-rs910wi-pmv-06-mg.html",
-    "images": [
-     "https://cdn2.cellphones.com.vn/insecure/rs:fill:1028:1028/enlarge:1/q:100/plain/https://cellphones.com.vn/media/catalog/product/t/u/tu-lanh-toshiba-inverter-711-lit-side-by-side-gr-rs910wi-pmv-06-mg_2_.png"
-    ],
-    "feed": {
-     "type": "product-feed",
-     "official": true,
-     "provider": "ACCESSTRADE_DATAFEED",
-     "source_url": "https://api.accesstrade.vn/v1/datafeeds?domain=cellphones.com.vn",
-     "observed_at": "2026-11-14T03:40:30.664Z",
-     "campaignId": "6259155740535091857"
-    }
-   }
-  },
-  {
-   "id": "cellphones:cellphones.com.vn:3049_121109",
-   "kind": "deal",
-   "rights": {
-    "status": "APPROVED",
-    "campaignId": "6259155740535091857",
-    "evidenceUrl": "https://api.accesstrade.vn/v1/campaigns",
-    "reviewedBy": "Tong Dieu Hanh JayT (QD-05, lenh chat dieu phoi 14/11/2026)",
-    "reviewedAt": "2026-11-14T12:13:44Z",
-    "expiresAt": "2026-11-28T12:13:44Z"
-   },
-   "product": {
-    "id": "cellphones.com.vn:3049_121109",
-    "platform": "cellphones",
-    "product_id": "3049_121109",
-    "product_url": "https://cellphones.com.vn/may-giat-lg-inverter-9kg-fv1409s4m1.html",
-    "aff_link": "https://go.isclix.com/deep_link/7056405346456083290/6259155740535091857?url=https%3A%2F%2Fcellphones.com.vn%2Fmay-giat-lg-inverter-9kg-fv1409s4m1.html",
-    "images": [
-     "https://cdn2.cellphones.com.vn/insecure/rs:fill:1028:1028/enlarge:1/q:100/plain/https://cellphones.com.vn/media/catalog/product/m/a/may-giat-lg-inverter-9kg-fv1409s4m1_2_.png"
-    ],
-    "feed": {
-     "type": "product-feed",
-     "official": true,
-     "provider": "ACCESSTRADE_DATAFEED",
-     "source_url": "https://api.accesstrade.vn/v1/datafeeds?domain=cellphones.com.vn",
-     "observed_at": "2026-11-14T03:40:30.664Z",
-     "campaignId": "6259155740535091857"
-    }
-   }
-  },
-  {
-   "id": "tiki:tiki.vn:62_7069463",
+   "id": "tiki.vn:62_7069463",
    "kind": "deal",
    "rights": {
     "status": "APPROVED",
@@ -1430,13 +1005,13 @@
      "official": true,
      "provider": "ACCESSTRADE_DATAFEED",
      "source_url": "https://api.accesstrade.vn/v1/datafeeds?domain=tiki.vn",
-     "observed_at": "2026-11-13T12:03:06.903Z",
+     "observed_at": "2026-11-14T12:32:33.977Z",
      "campaignId": "4348614231480407268"
     }
    }
   },
   {
-   "id": "cellphones:cellphones.com.vn:3049_102001",
+   "id": "cellphones.com.vn:3049_116081",
    "kind": "deal",
    "rights": {
     "status": "APPROVED",
@@ -1447,87 +1022,26 @@
     "expiresAt": "2026-11-28T12:13:44Z"
    },
    "product": {
-    "id": "cellphones.com.vn:3049_102001",
+    "id": "cellphones.com.vn:3049_116081",
     "platform": "cellphones",
-    "product_id": "3049_102001",
-    "product_url": "https://cellphones.com.vn/may-giat-aqua-cua-tren-12kg-aqw-fr120ht-bk.html",
-    "aff_link": "https://go.isclix.com/deep_link/7056405346456083290/6259155740535091857?url=https%3A%2F%2Fcellphones.com.vn%2Fmay-giat-aqua-cua-tren-12kg-aqw-fr120ht-bk.html",
+    "product_id": "3049_116081",
+    "product_url": "https://cellphones.com.vn/dien-thoai-sony-xperia-1-vii-cu-da-kich-hoat.html",
+    "aff_link": "https://go.isclix.com/deep_link/7056405346456083290/6259155740535091857?url=https%3A%2F%2Fcellphones.com.vn%2Fdien-thoai-sony-xperia-1-vii-cu-da-kich-hoat.html",
     "images": [
-     "https://cdn2.cellphones.com.vn/insecure/rs:fill:1028:1028/enlarge:1/q:100/plain/https://cellphones.com.vn/media/catalog/product/m/a/may-giat-aqua-cua-tren-12kg-aqw-fr120ht-bk.png"
+     "https://cdn2.cellphones.com.vn/insecure/rs:fill:1028:1028/enlarge:1/q:100/plain/https://cellphones.com.vn/media/catalog/product/d/i/dien-thoai-sony-xperia-1-vii_1.png"
     ],
     "feed": {
      "type": "product-feed",
      "official": true,
      "provider": "ACCESSTRADE_DATAFEED",
      "source_url": "https://api.accesstrade.vn/v1/datafeeds?domain=cellphones.com.vn",
-     "observed_at": "2026-11-14T03:40:30.664Z",
+     "observed_at": "2026-11-14T12:48:49.002Z",
      "campaignId": "6259155740535091857"
     }
    }
   },
   {
-   "id": "tiki:tiki.vn:62_262965",
-   "kind": "deal",
-   "rights": {
-    "status": "APPROVED",
-    "campaignId": "4348614231480407268",
-    "evidenceUrl": "https://api.accesstrade.vn/v1/campaigns",
-    "reviewedBy": "Tong Dieu Hanh JayT (QD-05, lenh chat dieu phoi 14/11/2026)",
-    "reviewedAt": "2026-11-14T12:13:44Z",
-    "expiresAt": "2026-11-28T12:13:44Z"
-   },
-   "product": {
-    "id": "tiki.vn:62_262965",
-    "platform": "tiki",
-    "product_id": "62_262965",
-    "spid": "262965",
-    "product_url": "https://tiki.vn/sach-nam-mo-o-thi-tran-nam-nam-mo-di-choi-p540405.html?spid=262965",
-    "aff_link": "https://go.isclix.com/deep_link/7056405346456083290/4348614231480407268?url=https%3A%2F%2Ftiki.vn%2Fsach-nam-mo-o-thi-tran-nam-nam-mo-di-choi-p540405.html%3Fspid%3D262965",
-    "images": [
-     "https://salt.tikicdn.com/ts/product/82/26/49/75e00ae8c5d6b2d3f8e4200c4de87ebc.jpg"
-    ],
-    "feed": {
-     "type": "product-feed",
-     "official": true,
-     "provider": "ACCESSTRADE_DATAFEED",
-     "source_url": "https://api.accesstrade.vn/v1/datafeeds?domain=tiki.vn",
-     "observed_at": "2026-11-13T12:03:06.903Z",
-     "campaignId": "4348614231480407268"
-    }
-   }
-  },
-  {
-   "id": "cellphones:cellphones.com.vn:3049_118734",
-   "kind": "deal",
-   "rights": {
-    "status": "APPROVED",
-    "campaignId": "6259155740535091857",
-    "evidenceUrl": "https://api.accesstrade.vn/v1/campaigns",
-    "reviewedBy": "Tong Dieu Hanh JayT (QD-05, lenh chat dieu phoi 14/11/2026)",
-    "reviewedAt": "2026-11-14T12:13:44Z",
-    "expiresAt": "2026-11-28T12:13:44Z"
-   },
-   "product": {
-    "id": "cellphones.com.vn:3049_118734",
-    "platform": "cellphones",
-    "product_id": "3049_118734",
-    "product_url": "https://cellphones.com.vn/may-tinh-bang-huawei-matepad-papermate-11-5-inch-cu-da-kich-hoat.html",
-    "aff_link": "https://go.isclix.com/deep_link/7056405346456083290/6259155740535091857?url=https%3A%2F%2Fcellphones.com.vn%2Fmay-tinh-bang-huawei-matepad-papermate-11-5-inch-cu-da-kich-hoat.html",
-    "images": [
-     "https://cdn2.cellphones.com.vn/insecure/rs:fill:1028:1028/enlarge:1/q:100/plain/https://cellphones.com.vn/media/catalog/product/h/u/huawei-matepad-papermate-11-5-inch_1_6.jpg"
-    ],
-    "feed": {
-     "type": "product-feed",
-     "official": true,
-     "provider": "ACCESSTRADE_DATAFEED",
-     "source_url": "https://api.accesstrade.vn/v1/datafeeds?domain=cellphones.com.vn",
-     "observed_at": "2026-11-14T03:40:30.664Z",
-     "campaignId": "6259155740535091857"
-    }
-   }
-  },
-  {
-   "id": "tiki:tiki.vn:62_3075481",
+   "id": "tiki.vn:62_3075481",
    "kind": "deal",
    "rights": {
     "status": "APPROVED",
@@ -1552,13 +1066,13 @@
      "official": true,
      "provider": "ACCESSTRADE_DATAFEED",
      "source_url": "https://api.accesstrade.vn/v1/datafeeds?domain=tiki.vn",
-     "observed_at": "2026-11-13T12:03:06.903Z",
+     "observed_at": "2026-11-14T12:32:33.977Z",
      "campaignId": "4348614231480407268"
     }
    }
   },
   {
-   "id": "cellphones:cellphones.com.vn:3049_101407",
+   "id": "cellphones.com.vn:3049_120804",
    "kind": "deal",
    "rights": {
     "status": "APPROVED",
@@ -1569,26 +1083,26 @@
     "expiresAt": "2026-11-28T12:13:44Z"
    },
    "product": {
-    "id": "cellphones.com.vn:3049_101407",
+    "id": "cellphones.com.vn:3049_120804",
     "platform": "cellphones",
-    "product_id": "3049_101407",
-    "product_url": "https://cellphones.com.vn/may-giat-samsung-inverter-10kg-ww10t634dlx-sv.html",
-    "aff_link": "https://go.isclix.com/deep_link/7056405346456083290/6259155740535091857?url=https%3A%2F%2Fcellphones.com.vn%2Fmay-giat-samsung-inverter-10kg-ww10t634dlx-sv.html",
+    "product_id": "3049_120804",
+    "product_url": "https://cellphones.com.vn/may-lanh-samsung-inverter-1-5-hp-ar13cyfaawkxnsv.html",
+    "aff_link": "https://go.isclix.com/deep_link/7056405346456083290/6259155740535091857?url=https%3A%2F%2Fcellphones.com.vn%2Fmay-lanh-samsung-inverter-1-5-hp-ar13cyfaawkxnsv.html",
     "images": [
-     "https://cdn2.cellphones.com.vn/insecure/rs:fill:1028:1028/enlarge:1/q:100/plain/https://cellphones.com.vn/media/catalog/product/m/_/m_y_c_o_r_u_15_49_.png"
+     "https://cdn2.cellphones.com.vn/insecure/rs:fill:1028:1028/enlarge:1/q:100/plain/https://cellphones.com.vn/media/catalog/product/m/a/may-lanh-samsung-inverter-1-5-hp-ar13cyfaawkxnsv_2_.png"
     ],
     "feed": {
      "type": "product-feed",
      "official": true,
      "provider": "ACCESSTRADE_DATAFEED",
      "source_url": "https://api.accesstrade.vn/v1/datafeeds?domain=cellphones.com.vn",
-     "observed_at": "2026-11-14T03:40:30.664Z",
+     "observed_at": "2026-11-14T12:48:49.002Z",
      "campaignId": "6259155740535091857"
     }
    }
   },
   {
-   "id": "tiki:tiki.vn:62_2432489",
+   "id": "tiki.vn:62_2432489",
    "kind": "deal",
    "rights": {
     "status": "APPROVED",
@@ -1613,13 +1127,13 @@
      "official": true,
      "provider": "ACCESSTRADE_DATAFEED",
      "source_url": "https://api.accesstrade.vn/v1/datafeeds?domain=tiki.vn",
-     "observed_at": "2026-11-13T12:03:06.903Z",
+     "observed_at": "2026-11-14T12:32:33.977Z",
      "campaignId": "4348614231480407268"
     }
    }
   },
   {
-   "id": "cellphones:cellphones.com.vn:3049_121075",
+   "id": "cellphones.com.vn:3049_121427",
    "kind": "deal",
    "rights": {
     "status": "APPROVED",
@@ -1630,26 +1144,87 @@
     "expiresAt": "2026-11-28T12:13:44Z"
    },
    "product": {
-    "id": "cellphones.com.vn:3049_121075",
+    "id": "cellphones.com.vn:3049_121427",
     "platform": "cellphones",
-    "product_id": "3049_121075",
-    "product_url": "https://cellphones.com.vn/tu-lanh-hitachi-inverter-multidoor-540-lit-r-fw690pgv7-gbk.html",
-    "aff_link": "https://go.isclix.com/deep_link/7056405346456083290/6259155740535091857?url=https%3A%2F%2Fcellphones.com.vn%2Ftu-lanh-hitachi-inverter-multidoor-540-lit-r-fw690pgv7-gbk.html",
+    "product_id": "3049_121427",
+    "product_url": "https://cellphones.com.vn/tu-lanh-lg-217-lit-ltb21svmd.html",
+    "aff_link": "https://go.isclix.com/deep_link/7056405346456083290/6259155740535091857?url=https%3A%2F%2Fcellphones.com.vn%2Ftu-lanh-lg-217-lit-ltb21svmd.html",
     "images": [
-     "https://cdn2.cellphones.com.vn/insecure/rs:fill:1028:1028/enlarge:1/q:100/plain/https://cellphones.com.vn/media/catalog/product/m/_/m_y_c_o_r_u_18_-_2025-12-22t164159.547.png"
+     "https://cdn2.cellphones.com.vn/insecure/rs:fill:1028:1028/enlarge:1/q:100/plain/https://cellphones.com.vn/media/catalog/product/m/_/m_y_c_o_r_u_12_40__4.png"
     ],
     "feed": {
      "type": "product-feed",
      "official": true,
      "provider": "ACCESSTRADE_DATAFEED",
      "source_url": "https://api.accesstrade.vn/v1/datafeeds?domain=cellphones.com.vn",
-     "observed_at": "2026-11-14T03:40:30.664Z",
+     "observed_at": "2026-11-14T12:48:49.002Z",
      "campaignId": "6259155740535091857"
     }
    }
   },
   {
-   "id": "tiki:tiki.vn:62_3515781",
+   "id": "tiki.vn:62_3718337",
+   "kind": "deal",
+   "rights": {
+    "status": "APPROVED",
+    "campaignId": "4348614231480407268",
+    "evidenceUrl": "https://api.accesstrade.vn/v1/campaigns",
+    "reviewedBy": "Tong Dieu Hanh JayT (QD-05, lenh chat dieu phoi 14/11/2026)",
+    "reviewedAt": "2026-11-14T12:13:44Z",
+    "expiresAt": "2026-11-28T12:13:44Z"
+   },
+   "product": {
+    "id": "tiki.vn:62_3718337",
+    "platform": "tiki",
+    "product_id": "62_3718337",
+    "spid": "3718337",
+    "product_url": "https://tiki.vn/sach-buoc-cham-lai-giua-the-gian-voi-va-tai-ban-p3639597.html?spid=3718337",
+    "aff_link": "https://go.isclix.com/deep_link/7056405346456083290/4348614231480407268?url=https%3A%2F%2Ftiki.vn%2Fsach-buoc-cham-lai-giua-the-gian-voi-va-tai-ban-p3639597.html%3Fspid%3D3718337",
+    "images": [
+     "https://salt.tikicdn.com/ts/product/7a/18/8e/2f70de3ea7eec9c34f55e402254e27ed.jpg"
+    ],
+    "feed": {
+     "type": "product-feed",
+     "official": true,
+     "provider": "ACCESSTRADE_DATAFEED",
+     "source_url": "https://api.accesstrade.vn/v1/datafeeds?domain=tiki.vn",
+     "observed_at": "2026-11-14T12:32:33.977Z",
+     "campaignId": "4348614231480407268"
+    }
+   }
+  },
+  {
+   "id": "cellphones.com.vn:3049_100960",
+   "kind": "deal",
+   "rights": {
+    "status": "APPROVED",
+    "campaignId": "6259155740535091857",
+    "evidenceUrl": "https://api.accesstrade.vn/v1/campaigns",
+    "reviewedBy": "Tong Dieu Hanh JayT (QD-05, lenh chat dieu phoi 14/11/2026)",
+    "reviewedAt": "2026-11-14T12:13:44Z",
+    "expiresAt": "2026-11-28T12:13:44Z"
+   },
+   "product": {
+    "id": "cellphones.com.vn:3049_100960",
+    "platform": "cellphones",
+    "product_id": "3049_100960",
+    "product_url": "https://cellphones.com.vn/tu-lanh-lg-inverter-ltb31blm-315-lit.html",
+    "aff_link": "https://go.isclix.com/deep_link/7056405346456083290/6259155740535091857?url=https%3A%2F%2Fcellphones.com.vn%2Ftu-lanh-lg-inverter-ltb31blm-315-lit.html",
+    "images": [
+     "https://cdn2.cellphones.com.vn/insecure/rs:fill:1028:1028/enlarge:1/q:100/plain/https://cellphones.com.vn/media/catalog/product/m/_/m_y_c_o_r_u_11_-_2025-02-23t205402.065.png"
+    ],
+    "feed": {
+     "type": "product-feed",
+     "official": true,
+     "provider": "ACCESSTRADE_DATAFEED",
+     "source_url": "https://api.accesstrade.vn/v1/datafeeds?domain=cellphones.com.vn",
+     "observed_at": "2026-11-14T12:48:49.002Z",
+     "campaignId": "6259155740535091857"
+    }
+   }
+  },
+  {
+   "id": "tiki.vn:62_3515781",
    "kind": "deal",
    "rights": {
     "status": "APPROVED",
@@ -1674,13 +1249,13 @@
      "official": true,
      "provider": "ACCESSTRADE_DATAFEED",
      "source_url": "https://api.accesstrade.vn/v1/datafeeds?domain=tiki.vn",
-     "observed_at": "2026-11-13T12:03:06.903Z",
+     "observed_at": "2026-11-14T12:32:33.977Z",
      "campaignId": "4348614231480407268"
     }
    }
   },
   {
-   "id": "cellphones:cellphones.com.vn:3049_101988",
+   "id": "cellphones.com.vn:3049_100967",
    "kind": "deal",
    "rights": {
     "status": "APPROVED",
@@ -1691,88 +1266,26 @@
     "expiresAt": "2026-11-28T12:13:44Z"
    },
    "product": {
-    "id": "cellphones.com.vn:3049_101988",
+    "id": "cellphones.com.vn:3049_100967",
     "platform": "cellphones",
-    "product_id": "3049_101988",
-    "product_url": "https://cellphones.com.vn/may-say-lg-inverter-bom-nhiet-10-5kg-dvhp50p.html",
-    "aff_link": "https://go.isclix.com/deep_link/7056405346456083290/6259155740535091857?url=https%3A%2F%2Fcellphones.com.vn%2Fmay-say-lg-inverter-bom-nhiet-10-5kg-dvhp50p.html",
+    "product_id": "3049_100967",
+    "product_url": "https://cellphones.com.vn/tu-lanh-lg-inverter-side-by-side-gr-b256bl-519-lit.html",
+    "aff_link": "https://go.isclix.com/deep_link/7056405346456083290/6259155740535091857?url=https%3A%2F%2Fcellphones.com.vn%2Ftu-lanh-lg-inverter-side-by-side-gr-b256bl-519-lit.html",
     "images": [
-     "https://cdn2.cellphones.com.vn/insecure/rs:fill:1028:1028/enlarge:1/q:100/plain/https://cellphones.com.vn/media/catalog/product/m/a/may-say-lg-inverter-bom-nhiet-10-5kg-dvhp50p_2_.png"
+     "https://cdn2.cellphones.com.vn/insecure/rs:fill:1028:1028/enlarge:1/q:100/plain/https://cellphones.com.vn/media/catalog/product/m/_/m_y_c_o_r_u_11_-_2025-02-23t220645.235.png"
     ],
     "feed": {
      "type": "product-feed",
      "official": true,
      "provider": "ACCESSTRADE_DATAFEED",
      "source_url": "https://api.accesstrade.vn/v1/datafeeds?domain=cellphones.com.vn",
-     "observed_at": "2026-11-14T03:40:30.664Z",
+     "observed_at": "2026-11-14T12:48:49.002Z",
      "campaignId": "6259155740535091857"
     }
    }
   },
   {
-   "id": "tiki:tiki.vn:62_10857701",
-   "kind": "deal",
-   "rights": {
-    "status": "APPROVED",
-    "campaignId": "4348614231480407268",
-    "evidenceUrl": "https://api.accesstrade.vn/v1/campaigns",
-    "reviewedBy": "Tong Dieu Hanh JayT (QD-05, lenh chat dieu phoi 14/11/2026)",
-    "reviewedAt": "2026-11-14T12:13:44Z",
-    "expiresAt": "2026-11-28T12:13:44Z"
-   },
-   "product": {
-    "id": "tiki.vn:62_10857701",
-    "platform": "tiki",
-    "product_id": "62_10857701",
-    "spid": "10857701",
-    "product_url": "https://tiki.vn/sach-thang-khuc-p10857700.html?spid=10857701",
-    "aff_link": "https://go.isclix.com/deep_link/7056405346456083290/4348614231480407268?url=https%3A%2F%2Ftiki.vn%2Fsach-thang-khuc-p10857700.html%3Fspid%3D10857701",
-    "images": [
-     "https://salt.tikicdn.com/ts/product/34/a9/73/030d08562ecc582026f3f10b5adf7ba5.jpg"
-    ],
-    "feed": {
-     "type": "product-feed",
-     "official": true,
-     "provider": "ACCESSTRADE_DATAFEED",
-     "source_url": "https://api.accesstrade.vn/v1/datafeeds?domain=tiki.vn",
-     "observed_at": "2026-11-13T12:03:06.903Z",
-     "campaignId": "4348614231480407268"
-    }
-   }
-  },
-  {
-   "id": "tiki:tiki.vn:62_7966342",
-   "kind": "deal",
-   "rights": {
-    "status": "APPROVED",
-    "campaignId": "4348614231480407268",
-    "evidenceUrl": "https://api.accesstrade.vn/v1/campaigns",
-    "reviewedBy": "Tong Dieu Hanh JayT (QD-05, lenh chat dieu phoi 14/11/2026)",
-    "reviewedAt": "2026-11-14T12:13:44Z",
-    "expiresAt": "2026-11-28T12:13:44Z"
-   },
-   "product": {
-    "id": "tiki.vn:62_7966342",
-    "platform": "tiki",
-    "product_id": "62_7966342",
-    "spid": "7966342",
-    "product_url": "https://tiki.vn/sach-tuong-tac-sach-chuyen-dong-busy-holiday-ky-nghi-p7959221.html?spid=7966342",
-    "aff_link": "https://go.isclix.com/deep_link/7056405346456083290/4348614231480407268?url=https%3A%2F%2Ftiki.vn%2Fsach-tuong-tac-sach-chuyen-dong-busy-holiday-ky-nghi-p7959221.html%3Fspid%3D7966342",
-    "images": [
-     "https://salt.tikicdn.com/ts/product/ea/19/ed/d2cbaf7388c7fe17fea51c43f3318492.jpg"
-    ],
-    "feed": {
-     "type": "product-feed",
-     "official": true,
-     "provider": "ACCESSTRADE_DATAFEED",
-     "source_url": "https://api.accesstrade.vn/v1/datafeeds?domain=tiki.vn",
-     "observed_at": "2026-11-13T12:03:06.903Z",
-     "campaignId": "4348614231480407268"
-    }
-   }
-  },
-  {
-   "id": "tiki:tiki.vn:62_1938631",
+   "id": "tiki.vn:62_1938631",
    "kind": "deal",
    "rights": {
     "status": "APPROVED",
@@ -1797,13 +1310,13 @@
      "official": true,
      "provider": "ACCESSTRADE_DATAFEED",
      "source_url": "https://api.accesstrade.vn/v1/datafeeds?domain=tiki.vn",
-     "observed_at": "2026-11-13T12:03:06.903Z",
+     "observed_at": "2026-11-14T12:32:33.977Z",
      "campaignId": "4348614231480407268"
     }
    }
   },
   {
-   "id": "cellphones:cellphones.com.vn:3049_121125",
+   "id": "cellphones.com.vn:3049_102039",
    "kind": "deal",
    "rights": {
     "status": "APPROVED",
@@ -1814,26 +1327,26 @@
     "expiresAt": "2026-11-28T12:13:44Z"
    },
    "product": {
-    "id": "cellphones.com.vn:3049_121125",
+    "id": "cellphones.com.vn:3049_102039",
     "platform": "cellphones",
-    "product_id": "3049_121125",
-    "product_url": "https://cellphones.com.vn/thap-giat-say-lg-giat-14kg-say-10kg-inverter-wt1410nheg.html",
-    "aff_link": "https://go.isclix.com/deep_link/7056405346456083290/6259155740535091857?url=https%3A%2F%2Fcellphones.com.vn%2Fthap-giat-say-lg-giat-14kg-say-10kg-inverter-wt1410nheg.html",
+    "product_id": "3049_102039",
+    "product_url": "https://cellphones.com.vn/may-giat-aqua-inverter-10kg-aqd-dw1000j-bk.html",
+    "aff_link": "https://go.isclix.com/deep_link/7056405346456083290/6259155740535091857?url=https%3A%2F%2Fcellphones.com.vn%2Fmay-giat-aqua-inverter-10kg-aqd-dw1000j-bk.html",
     "images": [
-     "https://cdn2.cellphones.com.vn/insecure/rs:fill:1028:1028/enlarge:1/q:100/plain/https://cellphones.com.vn/media/catalog/product/t/h/thap-giat-say-lg-giat-14kg-say-10kg-inverter-wt1410nheg_2_.png"
+     "https://cdn2.cellphones.com.vn/insecure/rs:fill:1028:1028/enlarge:1/q:100/plain/https://cellphones.com.vn/media/catalog/product/m/a/may-giat-aqua-inverter-10kg-aqd-dw1000j-bk.png"
     ],
     "feed": {
      "type": "product-feed",
      "official": true,
      "provider": "ACCESSTRADE_DATAFEED",
      "source_url": "https://api.accesstrade.vn/v1/datafeeds?domain=cellphones.com.vn",
-     "observed_at": "2026-11-14T03:40:30.664Z",
+     "observed_at": "2026-11-14T12:48:49.002Z",
      "campaignId": "6259155740535091857"
     }
    }
   },
   {
-   "id": "tiki:tiki.vn:62_825474",
+   "id": "tiki.vn:62_825474",
    "kind": "deal",
    "rights": {
     "status": "APPROVED",
@@ -1858,13 +1371,13 @@
      "official": true,
      "provider": "ACCESSTRADE_DATAFEED",
      "source_url": "https://api.accesstrade.vn/v1/datafeeds?domain=tiki.vn",
-     "observed_at": "2026-11-13T12:03:06.903Z",
+     "observed_at": "2026-11-14T12:32:33.977Z",
      "campaignId": "4348614231480407268"
     }
    }
   },
   {
-   "id": "cellphones:cellphones.com.vn:3049_102038",
+   "id": "cellphones.com.vn:3049_100971",
    "kind": "deal",
    "rights": {
     "status": "APPROVED",
@@ -1875,147 +1388,26 @@
     "expiresAt": "2026-11-28T12:13:44Z"
    },
    "product": {
-    "id": "cellphones.com.vn:3049_102038",
+    "id": "cellphones.com.vn:3049_100971",
     "platform": "cellphones",
-    "product_id": "3049_102038",
-    "product_url": "https://cellphones.com.vn/may-giat-aqua-inverter-12kg-aqd-a1200h-ps.html",
-    "aff_link": "https://go.isclix.com/deep_link/7056405346456083290/6259155740535091857?url=https%3A%2F%2Fcellphones.com.vn%2Fmay-giat-aqua-inverter-12kg-aqd-a1200h-ps.html",
+    "product_id": "3049_100971",
+    "product_url": "https://cellphones.com.vn/tu-lanh-samsung-inverter-multi-door-rf48a4000b4sv-488-lit.html",
+    "aff_link": "https://go.isclix.com/deep_link/7056405346456083290/6259155740535091857?url=https%3A%2F%2Fcellphones.com.vn%2Ftu-lanh-samsung-inverter-multi-door-rf48a4000b4sv-488-lit.html",
     "images": [
-     "https://cdn2.cellphones.com.vn/insecure/rs:fill:1028:1028/enlarge:1/q:100/plain/https://cellphones.com.vn/media/catalog/product/m/a/may-giat-aqua-inverter-12kg-aqd-a1200h-ps.png"
+     "https://cdn2.cellphones.com.vn/insecure/rs:fill:1028:1028/enlarge:1/q:100/plain/https://cellphones.com.vn/media/catalog/product/m/_/m_y_c_o_r_u_11_-_2025-02-23t231408.181.png"
     ],
     "feed": {
      "type": "product-feed",
      "official": true,
      "provider": "ACCESSTRADE_DATAFEED",
      "source_url": "https://api.accesstrade.vn/v1/datafeeds?domain=cellphones.com.vn",
-     "observed_at": "2026-11-14T03:40:30.664Z",
+     "observed_at": "2026-11-14T12:48:49.002Z",
      "campaignId": "6259155740535091857"
     }
    }
   },
   {
-   "id": "cellphones:cellphones.com.vn:3049_102015",
-   "kind": "deal",
-   "rights": {
-    "status": "APPROVED",
-    "campaignId": "6259155740535091857",
-    "evidenceUrl": "https://api.accesstrade.vn/v1/campaigns",
-    "reviewedBy": "Tong Dieu Hanh JayT (QD-05, lenh chat dieu phoi 14/11/2026)",
-    "reviewedAt": "2026-11-14T12:13:44Z",
-    "expiresAt": "2026-11-28T12:13:44Z"
-   },
-   "product": {
-    "id": "cellphones.com.vn:3049_102015",
-    "platform": "cellphones",
-    "product_id": "3049_102015",
-    "product_url": "https://cellphones.com.vn/tu-cham-soc-quan-ao-thong-minh-panasonic-hcc-r340arxv.html",
-    "aff_link": "https://go.isclix.com/deep_link/7056405346456083290/6259155740535091857?url=https%3A%2F%2Fcellphones.com.vn%2Ftu-cham-soc-quan-ao-thong-minh-panasonic-hcc-r340arxv.html",
-    "images": [
-     "https://cdn2.cellphones.com.vn/insecure/rs:fill:1028:1028/enlarge:1/q:100/plain/https://cellphones.com.vn/media/catalog/product/m/_/m_y_c_o_r_u_15_-_2025-03-08t154508.793.png"
-    ],
-    "feed": {
-     "type": "product-feed",
-     "official": true,
-     "provider": "ACCESSTRADE_DATAFEED",
-     "source_url": "https://api.accesstrade.vn/v1/datafeeds?domain=cellphones.com.vn",
-     "observed_at": "2026-11-14T03:40:30.664Z",
-     "campaignId": "6259155740535091857"
-    }
-   }
-  },
-  {
-   "id": "cellphones:cellphones.com.vn:3049_100937",
-   "kind": "deal",
-   "rights": {
-    "status": "APPROVED",
-    "campaignId": "6259155740535091857",
-    "evidenceUrl": "https://api.accesstrade.vn/v1/campaigns",
-    "reviewedBy": "Tong Dieu Hanh JayT (QD-05, lenh chat dieu phoi 14/11/2026)",
-    "reviewedAt": "2026-11-14T12:13:44Z",
-    "expiresAt": "2026-11-28T12:13:44Z"
-   },
-   "product": {
-    "id": "cellphones.com.vn:3049_100937",
-    "platform": "cellphones",
-    "product_id": "3049_100937",
-    "product_url": "https://cellphones.com.vn/tu-lanh-lg-inverter-lbd33blma-332-lit.html",
-    "aff_link": "https://go.isclix.com/deep_link/7056405346456083290/6259155740535091857?url=https%3A%2F%2Fcellphones.com.vn%2Ftu-lanh-lg-inverter-lbd33blma-332-lit.html",
-    "images": [
-     "https://cdn2.cellphones.com.vn/insecure/rs:fill:1028:1028/enlarge:1/q:100/plain/https://cellphones.com.vn/media/catalog/product/m/_/m_y_c_o_r_u_11_65_.png"
-    ],
-    "feed": {
-     "type": "product-feed",
-     "official": true,
-     "provider": "ACCESSTRADE_DATAFEED",
-     "source_url": "https://api.accesstrade.vn/v1/datafeeds?domain=cellphones.com.vn",
-     "observed_at": "2026-11-14T03:40:30.664Z",
-     "campaignId": "6259155740535091857"
-    }
-   }
-  },
-  {
-   "id": "tiki:tiki.vn:62_5411129",
-   "kind": "deal",
-   "rights": {
-    "status": "APPROVED",
-    "campaignId": "4348614231480407268",
-    "evidenceUrl": "https://api.accesstrade.vn/v1/campaigns",
-    "reviewedBy": "Tong Dieu Hanh JayT (QD-05, lenh chat dieu phoi 14/11/2026)",
-    "reviewedAt": "2026-11-14T12:13:44Z",
-    "expiresAt": "2026-11-28T12:13:44Z"
-   },
-   "product": {
-    "id": "tiki.vn:62_5411129",
-    "platform": "tiki",
-    "product_id": "62_5411129",
-    "spid": "5411129",
-    "product_url": "https://tiki.vn/sach-nhat-ky-anne-frank-tai-ban-p5067155.html?spid=5411129",
-    "aff_link": "https://go.isclix.com/deep_link/7056405346456083290/4348614231480407268?url=https%3A%2F%2Ftiki.vn%2Fsach-nhat-ky-anne-frank-tai-ban-p5067155.html%3Fspid%3D5411129",
-    "images": [
-     "https://salt.tikicdn.com/ts/product/6b/de/78/40e98588509b49ade18d3d60c54c6a5d.jpg"
-    ],
-    "feed": {
-     "type": "product-feed",
-     "official": true,
-     "provider": "ACCESSTRADE_DATAFEED",
-     "source_url": "https://api.accesstrade.vn/v1/datafeeds?domain=tiki.vn",
-     "observed_at": "2026-11-13T12:03:06.903Z",
-     "campaignId": "4348614231480407268"
-    }
-   }
-  },
-  {
-   "id": "cellphones:cellphones.com.vn:3049_115863",
-   "kind": "deal",
-   "rights": {
-    "status": "APPROVED",
-    "campaignId": "6259155740535091857",
-    "evidenceUrl": "https://api.accesstrade.vn/v1/campaigns",
-    "reviewedBy": "Tong Dieu Hanh JayT (QD-05, lenh chat dieu phoi 14/11/2026)",
-    "reviewedAt": "2026-11-14T12:13:44Z",
-    "expiresAt": "2026-11-28T12:13:44Z"
-   },
-   "product": {
-    "id": "cellphones.com.vn:3049_115863",
-    "platform": "cellphones",
-    "product_id": "3049_115863",
-    "product_url": "https://cellphones.com.vn/may-giat-toshiba-inverter-15kg-aw-duhn1600lv-mg.html",
-    "aff_link": "https://go.isclix.com/deep_link/7056405346456083290/6259155740535091857?url=https%3A%2F%2Fcellphones.com.vn%2Fmay-giat-toshiba-inverter-15kg-aw-duhn1600lv-mg.html",
-    "images": [
-     "https://cdn2.cellphones.com.vn/insecure/rs:fill:1028:1028/enlarge:1/q:100/plain/https://cellphones.com.vn/media/catalog/product/m/_/m_y_c_o_r_u_18_98_.png"
-    ],
-    "feed": {
-     "type": "product-feed",
-     "official": true,
-     "provider": "ACCESSTRADE_DATAFEED",
-     "source_url": "https://api.accesstrade.vn/v1/datafeeds?domain=cellphones.com.vn",
-     "observed_at": "2026-11-14T03:40:30.664Z",
-     "campaignId": "6259155740535091857"
-    }
-   }
-  },
-  {
-   "id": "tiki:tiki.vn:62_2604361",
+   "id": "tiki.vn:62_2604361",
    "kind": "deal",
    "rights": {
     "status": "APPROVED",
@@ -2040,13 +1432,43 @@
      "official": true,
      "provider": "ACCESSTRADE_DATAFEED",
      "source_url": "https://api.accesstrade.vn/v1/datafeeds?domain=tiki.vn",
-     "observed_at": "2026-11-13T12:03:06.903Z",
+     "observed_at": "2026-11-14T12:32:33.977Z",
      "campaignId": "4348614231480407268"
     }
    }
   },
   {
-   "id": "tiki:tiki.vn:62_7719954",
+   "id": "cellphones.com.vn:3049_115835",
+   "kind": "deal",
+   "rights": {
+    "status": "APPROVED",
+    "campaignId": "6259155740535091857",
+    "evidenceUrl": "https://api.accesstrade.vn/v1/campaigns",
+    "reviewedBy": "Tong Dieu Hanh JayT (QD-05, lenh chat dieu phoi 14/11/2026)",
+    "reviewedAt": "2026-11-14T12:13:44Z",
+    "expiresAt": "2026-11-28T12:13:44Z"
+   },
+   "product": {
+    "id": "cellphones.com.vn:3049_115835",
+    "platform": "cellphones",
+    "product_id": "3049_115835",
+    "product_url": "https://cellphones.com.vn/tu-lanh-toshiba-inverter-711-lit-side-by-side-gr-rs910wi-pmv-06-mg.html",
+    "aff_link": "https://go.isclix.com/deep_link/7056405346456083290/6259155740535091857?url=https%3A%2F%2Fcellphones.com.vn%2Ftu-lanh-toshiba-inverter-711-lit-side-by-side-gr-rs910wi-pmv-06-mg.html",
+    "images": [
+     "https://cdn2.cellphones.com.vn/insecure/rs:fill:1028:1028/enlarge:1/q:100/plain/https://cellphones.com.vn/media/catalog/product/t/u/tu-lanh-toshiba-inverter-711-lit-side-by-side-gr-rs910wi-pmv-06-mg_2_.png"
+    ],
+    "feed": {
+     "type": "product-feed",
+     "official": true,
+     "provider": "ACCESSTRADE_DATAFEED",
+     "source_url": "https://api.accesstrade.vn/v1/datafeeds?domain=cellphones.com.vn",
+     "observed_at": "2026-11-14T12:48:49.002Z",
+     "campaignId": "6259155740535091857"
+    }
+   }
+  },
+  {
+   "id": "tiki.vn:62_7719954",
    "kind": "deal",
    "rights": {
     "status": "APPROVED",
@@ -2071,13 +1493,13 @@
      "official": true,
      "provider": "ACCESSTRADE_DATAFEED",
      "source_url": "https://api.accesstrade.vn/v1/datafeeds?domain=tiki.vn",
-     "observed_at": "2026-11-13T12:03:06.903Z",
+     "observed_at": "2026-11-14T12:32:33.977Z",
      "campaignId": "4348614231480407268"
     }
    }
   },
   {
-   "id": "cellphones:cellphones.com.vn:3049_124966",
+   "id": "cellphones.com.vn:3049_121109",
    "kind": "deal",
    "rights": {
     "status": "APPROVED",
@@ -2088,26 +1510,26 @@
     "expiresAt": "2026-11-28T12:13:44Z"
    },
    "product": {
-    "id": "cellphones.com.vn:3049_124966",
+    "id": "cellphones.com.vn:3049_121109",
     "platform": "cellphones",
-    "product_id": "3049_124966",
-    "product_url": "https://cellphones.com.vn/dien-thoai-huawei-mate-x7-cu-da-kich-hoat.html",
-    "aff_link": "https://go.isclix.com/deep_link/7056405346456083290/6259155740535091857?url=https%3A%2F%2Fcellphones.com.vn%2Fdien-thoai-huawei-mate-x7-cu-da-kich-hoat.html",
+    "product_id": "3049_121109",
+    "product_url": "https://cellphones.com.vn/may-giat-lg-inverter-9kg-fv1409s4m1.html",
+    "aff_link": "https://go.isclix.com/deep_link/7056405346456083290/6259155740535091857?url=https%3A%2F%2Fcellphones.com.vn%2Fmay-giat-lg-inverter-9kg-fv1409s4m1.html",
     "images": [
-     "https://cdn2.cellphones.com.vn/insecure/rs:fill:1028:1028/enlarge:1/q:100/plain/https://cellphones.com.vn/media/catalog/product/d/i/dien-thoai-huawei-mate-x7_2.jpg"
+     "https://cdn2.cellphones.com.vn/insecure/rs:fill:1028:1028/enlarge:1/q:100/plain/https://cellphones.com.vn/media/catalog/product/m/a/may-giat-lg-inverter-9kg-fv1409s4m1_2_.png"
     ],
     "feed": {
      "type": "product-feed",
      "official": true,
      "provider": "ACCESSTRADE_DATAFEED",
      "source_url": "https://api.accesstrade.vn/v1/datafeeds?domain=cellphones.com.vn",
-     "observed_at": "2026-11-14T03:40:30.664Z",
+     "observed_at": "2026-11-14T12:48:49.002Z",
      "campaignId": "6259155740535091857"
     }
    }
   },
   {
-   "id": "cellphones:cellphones.com.vn:3049_100976",
+   "id": "cellphones.com.vn:3049_102001",
    "kind": "deal",
    "rights": {
     "status": "APPROVED",
@@ -2118,26 +1540,56 @@
     "expiresAt": "2026-11-28T12:13:44Z"
    },
    "product": {
-    "id": "cellphones.com.vn:3049_100976",
+    "id": "cellphones.com.vn:3049_102001",
     "platform": "cellphones",
-    "product_id": "3049_100976",
-    "product_url": "https://cellphones.com.vn/tu-lanh-samsung-inverter-side-by-side-rs57dg400em9sv-583-lit.html",
-    "aff_link": "https://go.isclix.com/deep_link/7056405346456083290/6259155740535091857?url=https%3A%2F%2Fcellphones.com.vn%2Ftu-lanh-samsung-inverter-side-by-side-rs57dg400em9sv-583-lit.html",
+    "product_id": "3049_102001",
+    "product_url": "https://cellphones.com.vn/may-giat-aqua-cua-tren-12kg-aqw-fr120ht-bk.html",
+    "aff_link": "https://go.isclix.com/deep_link/7056405346456083290/6259155740535091857?url=https%3A%2F%2Fcellphones.com.vn%2Fmay-giat-aqua-cua-tren-12kg-aqw-fr120ht-bk.html",
     "images": [
-     "https://cdn2.cellphones.com.vn/insecure/rs:fill:1028:1028/enlarge:1/q:100/plain/https://cellphones.com.vn/media/catalog/product/t/u/tu-lanh-samsung-inverter-side-by-side-rs57_g400em9sv-583-lit.png"
+     "https://cdn2.cellphones.com.vn/insecure/rs:fill:1028:1028/enlarge:1/q:100/plain/https://cellphones.com.vn/media/catalog/product/m/a/may-giat-aqua-cua-tren-12kg-aqw-fr120ht-bk.png"
     ],
     "feed": {
      "type": "product-feed",
      "official": true,
      "provider": "ACCESSTRADE_DATAFEED",
      "source_url": "https://api.accesstrade.vn/v1/datafeeds?domain=cellphones.com.vn",
-     "observed_at": "2026-11-14T03:40:30.664Z",
+     "observed_at": "2026-11-14T12:48:49.002Z",
      "campaignId": "6259155740535091857"
     }
    }
   },
   {
-   "id": "tiki:tiki.vn:62_2226277",
+   "id": "cellphones.com.vn:3049_118734",
+   "kind": "deal",
+   "rights": {
+    "status": "APPROVED",
+    "campaignId": "6259155740535091857",
+    "evidenceUrl": "https://api.accesstrade.vn/v1/campaigns",
+    "reviewedBy": "Tong Dieu Hanh JayT (QD-05, lenh chat dieu phoi 14/11/2026)",
+    "reviewedAt": "2026-11-14T12:13:44Z",
+    "expiresAt": "2026-11-28T12:13:44Z"
+   },
+   "product": {
+    "id": "cellphones.com.vn:3049_118734",
+    "platform": "cellphones",
+    "product_id": "3049_118734",
+    "product_url": "https://cellphones.com.vn/may-tinh-bang-huawei-matepad-papermate-11-5-inch-cu-da-kich-hoat.html",
+    "aff_link": "https://go.isclix.com/deep_link/7056405346456083290/6259155740535091857?url=https%3A%2F%2Fcellphones.com.vn%2Fmay-tinh-bang-huawei-matepad-papermate-11-5-inch-cu-da-kich-hoat.html",
+    "images": [
+     "https://cdn2.cellphones.com.vn/insecure/rs:fill:1028:1028/enlarge:1/q:100/plain/https://cellphones.com.vn/media/catalog/product/h/u/huawei-matepad-papermate-11-5-inch_1_6.jpg"
+    ],
+    "feed": {
+     "type": "product-feed",
+     "official": true,
+     "provider": "ACCESSTRADE_DATAFEED",
+     "source_url": "https://api.accesstrade.vn/v1/datafeeds?domain=cellphones.com.vn",
+     "observed_at": "2026-11-14T12:48:49.002Z",
+     "campaignId": "6259155740535091857"
+    }
+   }
+  },
+  {
+   "id": "tiki.vn:62_2226277",
    "kind": "deal",
    "rights": {
     "status": "APPROVED",
@@ -2162,13 +1614,13 @@
      "official": true,
      "provider": "ACCESSTRADE_DATAFEED",
      "source_url": "https://api.accesstrade.vn/v1/datafeeds?domain=tiki.vn",
-     "observed_at": "2026-11-13T12:03:06.903Z",
+     "observed_at": "2026-11-14T12:32:33.977Z",
      "campaignId": "4348614231480407268"
     }
    }
   },
   {
-   "id": "cellphones:cellphones.com.vn:3049_119414",
+   "id": "cellphones.com.vn:3049_101407",
    "kind": "deal",
    "rights": {
     "status": "APPROVED",
@@ -2179,26 +1631,26 @@
     "expiresAt": "2026-11-28T12:13:44Z"
    },
    "product": {
-    "id": "cellphones.com.vn:3049_119414",
+    "id": "cellphones.com.vn:3049_101407",
     "platform": "cellphones",
-    "product_id": "3049_119414",
-    "product_url": "https://cellphones.com.vn/dien-thoai-sony-xperia-10-vii-8gb-128gb-cu-da-kich-hoat.html",
-    "aff_link": "https://go.isclix.com/deep_link/7056405346456083290/6259155740535091857?url=https%3A%2F%2Fcellphones.com.vn%2Fdien-thoai-sony-xperia-10-vii-8gb-128gb-cu-da-kich-hoat.html",
+    "product_id": "3049_101407",
+    "product_url": "https://cellphones.com.vn/may-giat-samsung-inverter-10kg-ww10t634dlx-sv.html",
+    "aff_link": "https://go.isclix.com/deep_link/7056405346456083290/6259155740535091857?url=https%3A%2F%2Fcellphones.com.vn%2Fmay-giat-samsung-inverter-10kg-ww10t634dlx-sv.html",
     "images": [
-     "https://cdn2.cellphones.com.vn/insecure/rs:fill:1028:1028/enlarge:1/q:100/plain/https://cellphones.com.vn/media/catalog/product/d/i/dien-thoai-sony-xperia-10-vii-7_1.jpg"
+     "https://cdn2.cellphones.com.vn/insecure/rs:fill:1028:1028/enlarge:1/q:100/plain/https://cellphones.com.vn/media/catalog/product/m/_/m_y_c_o_r_u_15_49_.png"
     ],
     "feed": {
      "type": "product-feed",
      "official": true,
      "provider": "ACCESSTRADE_DATAFEED",
      "source_url": "https://api.accesstrade.vn/v1/datafeeds?domain=cellphones.com.vn",
-     "observed_at": "2026-11-14T03:40:30.664Z",
+     "observed_at": "2026-11-14T12:48:49.002Z",
      "campaignId": "6259155740535091857"
     }
    }
   },
   {
-   "id": "cellphones:cellphones.com.vn:3049_120761",
+   "id": "cellphones.com.vn:3049_121075",
    "kind": "deal",
    "rights": {
     "status": "APPROVED",
@@ -2209,26 +1661,56 @@
     "expiresAt": "2026-11-28T12:13:44Z"
    },
    "product": {
-    "id": "cellphones.com.vn:3049_120761",
+    "id": "cellphones.com.vn:3049_121075",
     "platform": "cellphones",
-    "product_id": "3049_120761",
-    "product_url": "https://cellphones.com.vn/may-lanh-tcl-inverter-1-hp-tep-10csd-f1i.html",
-    "aff_link": "https://go.isclix.com/deep_link/7056405346456083290/6259155740535091857?url=https%3A%2F%2Fcellphones.com.vn%2Fmay-lanh-tcl-inverter-1-hp-tep-10csd-f1i.html",
+    "product_id": "3049_121075",
+    "product_url": "https://cellphones.com.vn/tu-lanh-hitachi-inverter-multidoor-540-lit-r-fw690pgv7-gbk.html",
+    "aff_link": "https://go.isclix.com/deep_link/7056405346456083290/6259155740535091857?url=https%3A%2F%2Fcellphones.com.vn%2Ftu-lanh-hitachi-inverter-multidoor-540-lit-r-fw690pgv7-gbk.html",
     "images": [
-     "https://cdn2.cellphones.com.vn/insecure/rs:fill:1028:1028/enlarge:1/q:100/plain/https://cellphones.com.vn/media/catalog/product/m/a/may-lanh-tcl-inverter-1-hp-tep-10csd-f1i_2_.png"
+     "https://cdn2.cellphones.com.vn/insecure/rs:fill:1028:1028/enlarge:1/q:100/plain/https://cellphones.com.vn/media/catalog/product/m/_/m_y_c_o_r_u_18_-_2025-12-22t164159.547.png"
     ],
     "feed": {
      "type": "product-feed",
      "official": true,
      "provider": "ACCESSTRADE_DATAFEED",
      "source_url": "https://api.accesstrade.vn/v1/datafeeds?domain=cellphones.com.vn",
-     "observed_at": "2026-11-14T03:40:30.664Z",
+     "observed_at": "2026-11-14T12:48:49.002Z",
      "campaignId": "6259155740535091857"
     }
    }
   },
   {
-   "id": "tiki:tiki.vn:62_176321",
+   "id": "cellphones.com.vn:3049_101988",
+   "kind": "deal",
+   "rights": {
+    "status": "APPROVED",
+    "campaignId": "6259155740535091857",
+    "evidenceUrl": "https://api.accesstrade.vn/v1/campaigns",
+    "reviewedBy": "Tong Dieu Hanh JayT (QD-05, lenh chat dieu phoi 14/11/2026)",
+    "reviewedAt": "2026-11-14T12:13:44Z",
+    "expiresAt": "2026-11-28T12:13:44Z"
+   },
+   "product": {
+    "id": "cellphones.com.vn:3049_101988",
+    "platform": "cellphones",
+    "product_id": "3049_101988",
+    "product_url": "https://cellphones.com.vn/may-say-lg-inverter-bom-nhiet-10-5kg-dvhp50p.html",
+    "aff_link": "https://go.isclix.com/deep_link/7056405346456083290/6259155740535091857?url=https%3A%2F%2Fcellphones.com.vn%2Fmay-say-lg-inverter-bom-nhiet-10-5kg-dvhp50p.html",
+    "images": [
+     "https://cdn2.cellphones.com.vn/insecure/rs:fill:1028:1028/enlarge:1/q:100/plain/https://cellphones.com.vn/media/catalog/product/m/a/may-say-lg-inverter-bom-nhiet-10-5kg-dvhp50p_2_.png"
+    ],
+    "feed": {
+     "type": "product-feed",
+     "official": true,
+     "provider": "ACCESSTRADE_DATAFEED",
+     "source_url": "https://api.accesstrade.vn/v1/datafeeds?domain=cellphones.com.vn",
+     "observed_at": "2026-11-14T12:48:49.002Z",
+     "campaignId": "6259155740535091857"
+    }
+   }
+  },
+  {
+   "id": "tiki.vn:62_176321",
    "kind": "deal",
    "rights": {
     "status": "APPROVED",
@@ -2253,104 +1735,13 @@
      "official": true,
      "provider": "ACCESSTRADE_DATAFEED",
      "source_url": "https://api.accesstrade.vn/v1/datafeeds?domain=tiki.vn",
-     "observed_at": "2026-11-13T12:03:06.903Z",
+     "observed_at": "2026-11-14T12:32:33.977Z",
      "campaignId": "4348614231480407268"
     }
    }
   },
   {
-   "id": "cellphones:cellphones.com.vn:3049_120391",
-   "kind": "deal",
-   "rights": {
-    "status": "APPROVED",
-    "campaignId": "6259155740535091857",
-    "evidenceUrl": "https://api.accesstrade.vn/v1/campaigns",
-    "reviewedBy": "Tong Dieu Hanh JayT (QD-05, lenh chat dieu phoi 14/11/2026)",
-    "reviewedAt": "2026-11-14T12:13:44Z",
-    "expiresAt": "2026-11-28T12:13:44Z"
-   },
-   "product": {
-    "id": "cellphones.com.vn:3049_120391",
-    "platform": "cellphones",
-    "product_id": "3049_120391",
-    "product_url": "https://cellphones.com.vn/apple-watch-series-11-42mm-chinh-hang-cu-da-kich-hoat.html",
-    "aff_link": "https://go.isclix.com/deep_link/7056405346456083290/6259155740535091857?url=https%3A%2F%2Fcellphones.com.vn%2Fapple-watch-series-11-42mm-chinh-hang-cu-da-kich-hoat.html",
-    "images": [
-     "https://cdn2.cellphones.com.vn/insecure/rs:fill:1028:1028/enlarge:1/q:100/plain/https://cellphones.com.vn/media/catalog/product/h/o/hong_3_11_1.png"
-    ],
-    "feed": {
-     "type": "product-feed",
-     "official": true,
-     "provider": "ACCESSTRADE_DATAFEED",
-     "source_url": "https://api.accesstrade.vn/v1/datafeeds?domain=cellphones.com.vn",
-     "observed_at": "2026-11-14T03:40:30.664Z",
-     "campaignId": "6259155740535091857"
-    }
-   }
-  },
-  {
-   "id": "tiki:tiki.vn:62_4781791",
-   "kind": "deal",
-   "rights": {
-    "status": "APPROVED",
-    "campaignId": "4348614231480407268",
-    "evidenceUrl": "https://api.accesstrade.vn/v1/campaigns",
-    "reviewedBy": "Tong Dieu Hanh JayT (QD-05, lenh chat dieu phoi 14/11/2026)",
-    "reviewedAt": "2026-11-14T12:13:44Z",
-    "expiresAt": "2026-11-28T12:13:44Z"
-   },
-   "product": {
-    "id": "tiki.vn:62_4781791",
-    "platform": "tiki",
-    "product_id": "62_4781791",
-    "spid": "4781791",
-    "product_url": "https://tiki.vn/sach-nguoi-dua-dieu-tai-ban-p4780917.html?spid=4781791",
-    "aff_link": "https://go.isclix.com/deep_link/7056405346456083290/4348614231480407268?url=https%3A%2F%2Ftiki.vn%2Fsach-nguoi-dua-dieu-tai-ban-p4780917.html%3Fspid%3D4781791",
-    "images": [
-     "https://salt.tikicdn.com/media/catalog/product/product/05/e1/5d/3e64a6f743bc5e0dcad906c58357a158.jpg"
-    ],
-    "feed": {
-     "type": "product-feed",
-     "official": true,
-     "provider": "ACCESSTRADE_DATAFEED",
-     "source_url": "https://api.accesstrade.vn/v1/datafeeds?domain=tiki.vn",
-     "observed_at": "2026-11-13T12:03:06.903Z",
-     "campaignId": "4348614231480407268"
-    }
-   }
-  },
-  {
-   "id": "cellphones:cellphones.com.vn:3049_101803",
-   "kind": "deal",
-   "rights": {
-    "status": "APPROVED",
-    "campaignId": "6259155740535091857",
-    "evidenceUrl": "https://api.accesstrade.vn/v1/campaigns",
-    "reviewedBy": "Tong Dieu Hanh JayT (QD-05, lenh chat dieu phoi 14/11/2026)",
-    "reviewedAt": "2026-11-14T12:13:44Z",
-    "expiresAt": "2026-11-28T12:13:44Z"
-   },
-   "product": {
-    "id": "cellphones.com.vn:3049_101803",
-    "platform": "cellphones",
-    "product_id": "3049_101803",
-    "product_url": "https://cellphones.com.vn/may-giat-samsung-bespoke-14kg-inverter-ww14bb944dgbsv.html",
-    "aff_link": "https://go.isclix.com/deep_link/7056405346456083290/6259155740535091857?url=https%3A%2F%2Fcellphones.com.vn%2Fmay-giat-samsung-bespoke-14kg-inverter-ww14bb944dgbsv.html",
-    "images": [
-     "https://cdn2.cellphones.com.vn/insecure/rs:fill:1028:1028/enlarge:1/q:100/plain/https://cellphones.com.vn/media/catalog/product/m/_/m_y_c_o_r_u_15_94_.png"
-    ],
-    "feed": {
-     "type": "product-feed",
-     "official": true,
-     "provider": "ACCESSTRADE_DATAFEED",
-     "source_url": "https://api.accesstrade.vn/v1/datafeeds?domain=cellphones.com.vn",
-     "observed_at": "2026-11-14T03:40:30.664Z",
-     "campaignId": "6259155740535091857"
-    }
-   }
-  },
-  {
-   "id": "tiki:tiki.vn:62_6822833",
+   "id": "tiki.vn:62_6822833",
    "kind": "deal",
    "rights": {
     "status": "APPROVED",
@@ -2375,73 +1766,13 @@
      "official": true,
      "provider": "ACCESSTRADE_DATAFEED",
      "source_url": "https://api.accesstrade.vn/v1/datafeeds?domain=tiki.vn",
-     "observed_at": "2026-11-13T12:03:06.903Z",
+     "observed_at": "2026-11-14T12:32:33.977Z",
      "campaignId": "4348614231480407268"
     }
    }
   },
   {
-   "id": "cellphones:cellphones.com.vn:3049_100974",
-   "kind": "deal",
-   "rights": {
-    "status": "APPROVED",
-    "campaignId": "6259155740535091857",
-    "evidenceUrl": "https://api.accesstrade.vn/v1/campaigns",
-    "reviewedBy": "Tong Dieu Hanh JayT (QD-05, lenh chat dieu phoi 14/11/2026)",
-    "reviewedAt": "2026-11-14T12:13:44Z",
-    "expiresAt": "2026-11-28T12:13:44Z"
-   },
-   "product": {
-    "id": "cellphones.com.vn:3049_100974",
-    "platform": "cellphones",
-    "product_id": "3049_100974",
-    "product_url": "https://cellphones.com.vn/tu-lanh-samsung-inverter-multi-door-rf48a4010b4-sv-488-lit.html",
-    "aff_link": "https://go.isclix.com/deep_link/7056405346456083290/6259155740535091857?url=https%3A%2F%2Fcellphones.com.vn%2Ftu-lanh-samsung-inverter-multi-door-rf48a4010b4-sv-488-lit.html",
-    "images": [
-     "https://cdn2.cellphones.com.vn/insecure/rs:fill:1028:1028/enlarge:1/q:100/plain/https://cellphones.com.vn/media/catalog/product/m/_/m_y_c_o_r_u_11_-_2025-02-23t233248.613.png"
-    ],
-    "feed": {
-     "type": "product-feed",
-     "official": true,
-     "provider": "ACCESSTRADE_DATAFEED",
-     "source_url": "https://api.accesstrade.vn/v1/datafeeds?domain=cellphones.com.vn",
-     "observed_at": "2026-11-14T03:40:30.664Z",
-     "campaignId": "6259155740535091857"
-    }
-   }
-  },
-  {
-   "id": "cellphones:cellphones.com.vn:3049_115903",
-   "kind": "deal",
-   "rights": {
-    "status": "APPROVED",
-    "campaignId": "6259155740535091857",
-    "evidenceUrl": "https://api.accesstrade.vn/v1/campaigns",
-    "reviewedBy": "Tong Dieu Hanh JayT (QD-05, lenh chat dieu phoi 14/11/2026)",
-    "reviewedAt": "2026-11-14T12:13:44Z",
-    "expiresAt": "2026-11-28T12:13:44Z"
-   },
-   "product": {
-    "id": "cellphones.com.vn:3049_115903",
-    "platform": "cellphones",
-    "product_id": "3049_115903",
-    "product_url": "https://cellphones.com.vn/may-giat-say-toshiba-inverter-giat-10-5kg-say-7kg-twd-t25bzu115mwv-mg.html",
-    "aff_link": "https://go.isclix.com/deep_link/7056405346456083290/6259155740535091857?url=https%3A%2F%2Fcellphones.com.vn%2Fmay-giat-say-toshiba-inverter-giat-10-5kg-say-7kg-twd-t25bzu115mwv-mg.html",
-    "images": [
-     "https://cdn2.cellphones.com.vn/insecure/rs:fill:1028:1028/enlarge:1/q:100/plain/https://cellphones.com.vn/media/catalog/product/m/_/m_y_c_o_r_u_18_78__2.png"
-    ],
-    "feed": {
-     "type": "product-feed",
-     "official": true,
-     "provider": "ACCESSTRADE_DATAFEED",
-     "source_url": "https://api.accesstrade.vn/v1/datafeeds?domain=cellphones.com.vn",
-     "observed_at": "2026-11-14T03:40:30.664Z",
-     "campaignId": "6259155740535091857"
-    }
-   }
-  },
-  {
-   "id": "tiki:tiki.vn:62_4486039",
+   "id": "tiki.vn:62_4486039",
    "kind": "deal",
    "rights": {
     "status": "APPROVED",
@@ -2466,13 +1797,13 @@
      "official": true,
      "provider": "ACCESSTRADE_DATAFEED",
      "source_url": "https://api.accesstrade.vn/v1/datafeeds?domain=tiki.vn",
-     "observed_at": "2026-11-13T12:03:06.903Z",
+     "observed_at": "2026-11-14T12:32:33.977Z",
      "campaignId": "4348614231480407268"
     }
    }
   },
   {
-   "id": "cellphones:cellphones.com.vn:3049_102029",
+   "id": "cellphones.com.vn:3049_121125",
    "kind": "deal",
    "rights": {
     "status": "APPROVED",
@@ -2483,26 +1814,26 @@
     "expiresAt": "2026-11-28T12:13:44Z"
    },
    "product": {
-    "id": "cellphones.com.vn:3049_102029",
+    "id": "cellphones.com.vn:3049_121125",
     "platform": "cellphones",
-    "product_id": "3049_102029",
-    "product_url": "https://cellphones.com.vn/may-giat-aqua-cua-tren-15kg-aqw-dr150ugt-ps.html",
-    "aff_link": "https://go.isclix.com/deep_link/7056405346456083290/6259155740535091857?url=https%3A%2F%2Fcellphones.com.vn%2Fmay-giat-aqua-cua-tren-15kg-aqw-dr150ugt-ps.html",
+    "product_id": "3049_121125",
+    "product_url": "https://cellphones.com.vn/thap-giat-say-lg-giat-14kg-say-10kg-inverter-wt1410nheg.html",
+    "aff_link": "https://go.isclix.com/deep_link/7056405346456083290/6259155740535091857?url=https%3A%2F%2Fcellphones.com.vn%2Fthap-giat-say-lg-giat-14kg-say-10kg-inverter-wt1410nheg.html",
     "images": [
-     "https://cdn2.cellphones.com.vn/insecure/rs:fill:1028:1028/enlarge:1/q:100/plain/https://cellphones.com.vn/media/catalog/product/m/a/may-giat-aqua-cua-tren-15kg-aqw-dr150ugt-ps.png"
+     "https://cdn2.cellphones.com.vn/insecure/rs:fill:1028:1028/enlarge:1/q:100/plain/https://cellphones.com.vn/media/catalog/product/t/h/thap-giat-say-lg-giat-14kg-say-10kg-inverter-wt1410nheg_2_.png"
     ],
     "feed": {
      "type": "product-feed",
      "official": true,
      "provider": "ACCESSTRADE_DATAFEED",
      "source_url": "https://api.accesstrade.vn/v1/datafeeds?domain=cellphones.com.vn",
-     "observed_at": "2026-11-14T03:40:30.664Z",
+     "observed_at": "2026-11-14T12:48:49.002Z",
      "campaignId": "6259155740535091857"
     }
    }
   },
   {
-   "id": "tiki:tiki.vn:62_2287663",
+   "id": "tiki.vn:62_2287663",
    "kind": "deal",
    "rights": {
     "status": "APPROVED",
@@ -2527,13 +1858,13 @@
      "official": true,
      "provider": "ACCESSTRADE_DATAFEED",
      "source_url": "https://api.accesstrade.vn/v1/datafeeds?domain=tiki.vn",
-     "observed_at": "2026-11-13T12:03:06.903Z",
+     "observed_at": "2026-11-14T12:32:33.977Z",
      "campaignId": "4348614231480407268"
     }
    }
   },
   {
-   "id": "cellphones:cellphones.com.vn:3049_120894",
+   "id": "cellphones.com.vn:3049_102038",
    "kind": "deal",
    "rights": {
     "status": "APPROVED",
@@ -2544,26 +1875,26 @@
     "expiresAt": "2026-11-28T12:13:44Z"
    },
    "product": {
-    "id": "cellphones.com.vn:3049_120894",
+    "id": "cellphones.com.vn:3049_102038",
     "platform": "cellphones",
-    "product_id": "3049_120894",
-    "product_url": "https://cellphones.com.vn/tu-lanh-sharp-inverter-247-lit-sj-x270v-dg.html",
-    "aff_link": "https://go.isclix.com/deep_link/7056405346456083290/6259155740535091857?url=https%3A%2F%2Fcellphones.com.vn%2Ftu-lanh-sharp-inverter-247-lit-sj-x270v-dg.html",
+    "product_id": "3049_102038",
+    "product_url": "https://cellphones.com.vn/may-giat-aqua-inverter-12kg-aqd-a1200h-ps.html",
+    "aff_link": "https://go.isclix.com/deep_link/7056405346456083290/6259155740535091857?url=https%3A%2F%2Fcellphones.com.vn%2Fmay-giat-aqua-inverter-12kg-aqd-a1200h-ps.html",
     "images": [
-     "https://cdn2.cellphones.com.vn/insecure/rs:fill:1028:1028/enlarge:1/q:100/plain/https://cellphones.com.vn/media/catalog/product/t/u/tu-lanh-sharp-inverter-247-lit-sj-x270v-dg_2_.png"
+     "https://cdn2.cellphones.com.vn/insecure/rs:fill:1028:1028/enlarge:1/q:100/plain/https://cellphones.com.vn/media/catalog/product/m/a/may-giat-aqua-inverter-12kg-aqd-a1200h-ps.png"
     ],
     "feed": {
      "type": "product-feed",
      "official": true,
      "provider": "ACCESSTRADE_DATAFEED",
      "source_url": "https://api.accesstrade.vn/v1/datafeeds?domain=cellphones.com.vn",
-     "observed_at": "2026-11-14T03:40:30.664Z",
+     "observed_at": "2026-11-14T12:48:49.002Z",
      "campaignId": "6259155740535091857"
     }
    }
   },
   {
-   "id": "cellphones:cellphones.com.vn:3049_100934",
+   "id": "cellphones.com.vn:3049_102015",
    "kind": "deal",
    "rights": {
     "status": "APPROVED",
@@ -2574,26 +1905,26 @@
     "expiresAt": "2026-11-28T12:13:44Z"
    },
    "product": {
-    "id": "cellphones.com.vn:3049_100934",
+    "id": "cellphones.com.vn:3049_102015",
     "platform": "cellphones",
-    "product_id": "3049_100934",
-    "product_url": "https://cellphones.com.vn/tu-lanh-lg-inverter-lbb33blm-335-lit.html",
-    "aff_link": "https://go.isclix.com/deep_link/7056405346456083290/6259155740535091857?url=https%3A%2F%2Fcellphones.com.vn%2Ftu-lanh-lg-inverter-lbb33blm-335-lit.html",
+    "product_id": "3049_102015",
+    "product_url": "https://cellphones.com.vn/tu-cham-soc-quan-ao-thong-minh-panasonic-hcc-r340arxv.html",
+    "aff_link": "https://go.isclix.com/deep_link/7056405346456083290/6259155740535091857?url=https%3A%2F%2Fcellphones.com.vn%2Ftu-cham-soc-quan-ao-thong-minh-panasonic-hcc-r340arxv.html",
     "images": [
-     "https://cdn2.cellphones.com.vn/insecure/rs:fill:1028:1028/enlarge:1/q:100/plain/https://cellphones.com.vn/media/catalog/product/m/_/m_y_c_o_r_u_11_45_.png"
+     "https://cdn2.cellphones.com.vn/insecure/rs:fill:1028:1028/enlarge:1/q:100/plain/https://cellphones.com.vn/media/catalog/product/m/_/m_y_c_o_r_u_15_-_2025-03-08t154508.793.png"
     ],
     "feed": {
      "type": "product-feed",
      "official": true,
      "provider": "ACCESSTRADE_DATAFEED",
      "source_url": "https://api.accesstrade.vn/v1/datafeeds?domain=cellphones.com.vn",
-     "observed_at": "2026-11-14T03:40:30.664Z",
+     "observed_at": "2026-11-14T12:48:49.002Z",
      "campaignId": "6259155740535091857"
     }
    }
   },
   {
-   "id": "cellphones:cellphones.com.vn:3049_130683",
+   "id": "cellphones.com.vn:3049_100937",
    "kind": "deal",
    "rights": {
     "status": "APPROVED",
@@ -2604,26 +1935,26 @@
     "expiresAt": "2026-11-28T12:13:44Z"
    },
    "product": {
-    "id": "cellphones.com.vn:3049_130683",
+    "id": "cellphones.com.vn:3049_100937",
     "platform": "cellphones",
-    "product_id": "3049_130683",
-    "product_url": "https://cellphones.com.vn/may-lanh-coocaa-2-0-hp-smcc18c-3f1a3nc-2026.html",
-    "aff_link": "https://go.isclix.com/deep_link/7056405346456083290/6259155740535091857?url=https%3A%2F%2Fcellphones.com.vn%2Fmay-lanh-coocaa-2-0-hp-smcc18c-3f1a3nc-2026.html",
+    "product_id": "3049_100937",
+    "product_url": "https://cellphones.com.vn/tu-lanh-lg-inverter-lbd33blma-332-lit.html",
+    "aff_link": "https://go.isclix.com/deep_link/7056405346456083290/6259155740535091857?url=https%3A%2F%2Fcellphones.com.vn%2Ftu-lanh-lg-inverter-lbd33blma-332-lit.html",
     "images": [
-     "https://cdn2.cellphones.com.vn/insecure/rs:fill:1028:1028/enlarge:1/q:100/plain/https://cellphones.com.vn/media/catalog/product/m/a/may-lanh-coocaa-2-0-hp-smcc18c-3f1a3nc-2026_3_.png"
+     "https://cdn2.cellphones.com.vn/insecure/rs:fill:1028:1028/enlarge:1/q:100/plain/https://cellphones.com.vn/media/catalog/product/m/_/m_y_c_o_r_u_11_65_.png"
     ],
     "feed": {
      "type": "product-feed",
      "official": true,
      "provider": "ACCESSTRADE_DATAFEED",
      "source_url": "https://api.accesstrade.vn/v1/datafeeds?domain=cellphones.com.vn",
-     "observed_at": "2026-11-14T03:40:30.664Z",
+     "observed_at": "2026-11-14T12:48:49.002Z",
      "campaignId": "6259155740535091857"
     }
    }
   },
   {
-   "id": "cellphones:cellphones.com.vn:3049_121445",
+   "id": "cellphones.com.vn:3049_115863",
    "kind": "deal",
    "rights": {
     "status": "APPROVED",
@@ -2634,56 +1965,26 @@
     "expiresAt": "2026-11-28T12:13:44Z"
    },
    "product": {
-    "id": "cellphones.com.vn:3049_121445",
+    "id": "cellphones.com.vn:3049_115863",
     "platform": "cellphones",
-    "product_id": "3049_121445",
-    "product_url": "https://cellphones.com.vn/may-lanh-hitachi-inverter-1-hp-rak-rac-ch10pcasv.html",
-    "aff_link": "https://go.isclix.com/deep_link/7056405346456083290/6259155740535091857?url=https%3A%2F%2Fcellphones.com.vn%2Fmay-lanh-hitachi-inverter-1-hp-rak-rac-ch10pcasv.html",
+    "product_id": "3049_115863",
+    "product_url": "https://cellphones.com.vn/may-giat-toshiba-inverter-15kg-aw-duhn1600lv-mg.html",
+    "aff_link": "https://go.isclix.com/deep_link/7056405346456083290/6259155740535091857?url=https%3A%2F%2Fcellphones.com.vn%2Fmay-giat-toshiba-inverter-15kg-aw-duhn1600lv-mg.html",
     "images": [
-     "https://cdn2.cellphones.com.vn/insecure/rs:fill:1028:1028/enlarge:1/q:100/plain/https://cellphones.com.vn/media/catalog/product/m/_/m_y_c_o_r_u_19_12__4.png"
+     "https://cdn2.cellphones.com.vn/insecure/rs:fill:1028:1028/enlarge:1/q:100/plain/https://cellphones.com.vn/media/catalog/product/m/_/m_y_c_o_r_u_18_98_.png"
     ],
     "feed": {
      "type": "product-feed",
      "official": true,
      "provider": "ACCESSTRADE_DATAFEED",
      "source_url": "https://api.accesstrade.vn/v1/datafeeds?domain=cellphones.com.vn",
-     "observed_at": "2026-11-14T03:40:30.664Z",
+     "observed_at": "2026-11-14T12:48:49.002Z",
      "campaignId": "6259155740535091857"
     }
    }
   },
   {
-   "id": "cellphones:cellphones.com.vn:3049_101346",
-   "kind": "deal",
-   "rights": {
-    "status": "APPROVED",
-    "campaignId": "6259155740535091857",
-    "evidenceUrl": "https://api.accesstrade.vn/v1/campaigns",
-    "reviewedBy": "Tong Dieu Hanh JayT (QD-05, lenh chat dieu phoi 14/11/2026)",
-    "reviewedAt": "2026-11-14T12:13:44Z",
-    "expiresAt": "2026-11-28T12:13:44Z"
-   },
-   "product": {
-    "id": "cellphones.com.vn:3049_101346",
-    "platform": "cellphones",
-    "product_id": "3049_101346",
-    "product_url": "https://cellphones.com.vn/tu-lanh-lg-inverter-side-by-side-instaview-gr-g257sv-635-lit.html",
-    "aff_link": "https://go.isclix.com/deep_link/7056405346456083290/6259155740535091857?url=https%3A%2F%2Fcellphones.com.vn%2Ftu-lanh-lg-inverter-side-by-side-instaview-gr-g257sv-635-lit.html",
-    "images": [
-     "https://cdn2.cellphones.com.vn/insecure/rs:fill:1028:1028/enlarge:1/q:100/plain/https://cellphones.com.vn/media/catalog/product/m/_/m_y_c_o_r_u_11_-_2025-03-01t142726.978.png"
-    ],
-    "feed": {
-     "type": "product-feed",
-     "official": true,
-     "provider": "ACCESSTRADE_DATAFEED",
-     "source_url": "https://api.accesstrade.vn/v1/datafeeds?domain=cellphones.com.vn",
-     "observed_at": "2026-11-14T03:40:30.664Z",
-     "campaignId": "6259155740535091857"
-    }
-   }
-  },
-  {
-   "id": "tiki:tiki.vn:62_1403385",
+   "id": "tiki.vn:62_1403385",
    "kind": "deal",
    "rights": {
     "status": "APPROVED",
@@ -2708,7 +2009,1634 @@
      "official": true,
      "provider": "ACCESSTRADE_DATAFEED",
      "source_url": "https://api.accesstrade.vn/v1/datafeeds?domain=tiki.vn",
-     "observed_at": "2026-11-13T12:03:06.903Z",
+     "observed_at": "2026-11-14T12:32:33.977Z",
+     "campaignId": "4348614231480407268"
+    }
+   }
+  },
+  {
+   "id": "tiki.vn:62_12104902",
+   "kind": "deal",
+   "rights": {
+    "status": "APPROVED",
+    "campaignId": "4348614231480407268",
+    "evidenceUrl": "https://api.accesstrade.vn/v1/campaigns",
+    "reviewedBy": "Tong Dieu Hanh JayT (QD-05, lenh chat dieu phoi 14/11/2026)",
+    "reviewedAt": "2026-11-14T12:13:44Z",
+    "expiresAt": "2026-11-28T12:13:44Z"
+   },
+   "product": {
+    "id": "tiki.vn:62_12104902",
+    "platform": "tiki",
+    "product_id": "62_12104902",
+    "spid": "12104902",
+    "product_url": "https://tiki.vn/tu-tuong-viet-nam-p12104901.html?spid=12104902",
+    "aff_link": "https://go.isclix.com/deep_link/7056405346456083290/4348614231480407268?url=https%3A%2F%2Ftiki.vn%2Ftu-tuong-viet-nam-p12104901.html%3Fspid%3D12104902",
+    "images": [
+     "https://salt.tikicdn.com/ts/product/6c/90/f4/5ec9db62e3e93ddc1d0908c928603ec4.jpg"
+    ],
+    "feed": {
+     "type": "product-feed",
+     "official": true,
+     "provider": "ACCESSTRADE_DATAFEED",
+     "source_url": "https://api.accesstrade.vn/v1/datafeeds?domain=tiki.vn",
+     "observed_at": "2026-11-14T12:32:33.977Z",
+     "campaignId": "4348614231480407268"
+    }
+   }
+  },
+  {
+   "id": "cellphones.com.vn:3049_124966",
+   "kind": "deal",
+   "rights": {
+    "status": "APPROVED",
+    "campaignId": "6259155740535091857",
+    "evidenceUrl": "https://api.accesstrade.vn/v1/campaigns",
+    "reviewedBy": "Tong Dieu Hanh JayT (QD-05, lenh chat dieu phoi 14/11/2026)",
+    "reviewedAt": "2026-11-14T12:13:44Z",
+    "expiresAt": "2026-11-28T12:13:44Z"
+   },
+   "product": {
+    "id": "cellphones.com.vn:3049_124966",
+    "platform": "cellphones",
+    "product_id": "3049_124966",
+    "product_url": "https://cellphones.com.vn/dien-thoai-huawei-mate-x7-cu-da-kich-hoat.html",
+    "aff_link": "https://go.isclix.com/deep_link/7056405346456083290/6259155740535091857?url=https%3A%2F%2Fcellphones.com.vn%2Fdien-thoai-huawei-mate-x7-cu-da-kich-hoat.html",
+    "images": [
+     "https://cdn2.cellphones.com.vn/insecure/rs:fill:1028:1028/enlarge:1/q:100/plain/https://cellphones.com.vn/media/catalog/product/d/i/dien-thoai-huawei-mate-x7_2.jpg"
+    ],
+    "feed": {
+     "type": "product-feed",
+     "official": true,
+     "provider": "ACCESSTRADE_DATAFEED",
+     "source_url": "https://api.accesstrade.vn/v1/datafeeds?domain=cellphones.com.vn",
+     "observed_at": "2026-11-14T12:48:49.002Z",
+     "campaignId": "6259155740535091857"
+    }
+   }
+  },
+  {
+   "id": "tiki.vn:62_1629789",
+   "kind": "deal",
+   "rights": {
+    "status": "APPROVED",
+    "campaignId": "4348614231480407268",
+    "evidenceUrl": "https://api.accesstrade.vn/v1/campaigns",
+    "reviewedBy": "Tong Dieu Hanh JayT (QD-05, lenh chat dieu phoi 14/11/2026)",
+    "reviewedAt": "2026-11-14T12:13:44Z",
+    "expiresAt": "2026-11-28T12:13:44Z"
+   },
+   "product": {
+    "id": "tiki.vn:62_1629789",
+    "platform": "tiki",
+    "product_id": "62_1629789",
+    "spid": "1629789",
+    "product_url": "https://tiki.vn/sach-trung-so-tai-ban-p1629787.html?spid=1629789",
+    "aff_link": "https://go.isclix.com/deep_link/7056405346456083290/4348614231480407268?url=https%3A%2F%2Ftiki.vn%2Fsach-trung-so-tai-ban-p1629787.html%3Fspid%3D1629789",
+    "images": [
+     "https://salt.tikicdn.com/ts/product/6e/3a/4b/2cca6bbeb003cf09c9953f8d1461e931.jpg"
+    ],
+    "feed": {
+     "type": "product-feed",
+     "official": true,
+     "provider": "ACCESSTRADE_DATAFEED",
+     "source_url": "https://api.accesstrade.vn/v1/datafeeds?domain=tiki.vn",
+     "observed_at": "2026-11-14T12:32:33.977Z",
+     "campaignId": "4348614231480407268"
+    }
+   }
+  },
+  {
+   "id": "cellphones.com.vn:3049_100976",
+   "kind": "deal",
+   "rights": {
+    "status": "APPROVED",
+    "campaignId": "6259155740535091857",
+    "evidenceUrl": "https://api.accesstrade.vn/v1/campaigns",
+    "reviewedBy": "Tong Dieu Hanh JayT (QD-05, lenh chat dieu phoi 14/11/2026)",
+    "reviewedAt": "2026-11-14T12:13:44Z",
+    "expiresAt": "2026-11-28T12:13:44Z"
+   },
+   "product": {
+    "id": "cellphones.com.vn:3049_100976",
+    "platform": "cellphones",
+    "product_id": "3049_100976",
+    "product_url": "https://cellphones.com.vn/tu-lanh-samsung-inverter-side-by-side-rs57dg400em9sv-583-lit.html",
+    "aff_link": "https://go.isclix.com/deep_link/7056405346456083290/6259155740535091857?url=https%3A%2F%2Fcellphones.com.vn%2Ftu-lanh-samsung-inverter-side-by-side-rs57dg400em9sv-583-lit.html",
+    "images": [
+     "https://cdn2.cellphones.com.vn/insecure/rs:fill:1028:1028/enlarge:1/q:100/plain/https://cellphones.com.vn/media/catalog/product/t/u/tu-lanh-samsung-inverter-side-by-side-rs57_g400em9sv-583-lit.png"
+    ],
+    "feed": {
+     "type": "product-feed",
+     "official": true,
+     "provider": "ACCESSTRADE_DATAFEED",
+     "source_url": "https://api.accesstrade.vn/v1/datafeeds?domain=cellphones.com.vn",
+     "observed_at": "2026-11-14T12:48:49.002Z",
+     "campaignId": "6259155740535091857"
+    }
+   }
+  },
+  {
+   "id": "tiki.vn:62_3070291",
+   "kind": "deal",
+   "rights": {
+    "status": "APPROVED",
+    "campaignId": "4348614231480407268",
+    "evidenceUrl": "https://api.accesstrade.vn/v1/campaigns",
+    "reviewedBy": "Tong Dieu Hanh JayT (QD-05, lenh chat dieu phoi 14/11/2026)",
+    "reviewedAt": "2026-11-14T12:13:44Z",
+    "expiresAt": "2026-11-28T12:13:44Z"
+   },
+   "product": {
+    "id": "tiki.vn:62_3070291",
+    "platform": "tiki",
+    "product_id": "62_3070291",
+    "spid": "3070291",
+    "product_url": "https://tiki.vn/sach-nha-tai-ban-p3048355.html?spid=3070291",
+    "aff_link": "https://go.isclix.com/deep_link/7056405346456083290/4348614231480407268?url=https%3A%2F%2Ftiki.vn%2Fsach-nha-tai-ban-p3048355.html%3Fspid%3D3070291",
+    "images": [
+     "https://salt.tikicdn.com/ts/product/1e/2b/4b/4993f294f321877fb0a5d6fdbc98b29e.jpg"
+    ],
+    "feed": {
+     "type": "product-feed",
+     "official": true,
+     "provider": "ACCESSTRADE_DATAFEED",
+     "source_url": "https://api.accesstrade.vn/v1/datafeeds?domain=tiki.vn",
+     "observed_at": "2026-11-14T12:32:33.977Z",
+     "campaignId": "4348614231480407268"
+    }
+   }
+  },
+  {
+   "id": "cellphones.com.vn:3049_119414",
+   "kind": "deal",
+   "rights": {
+    "status": "APPROVED",
+    "campaignId": "6259155740535091857",
+    "evidenceUrl": "https://api.accesstrade.vn/v1/campaigns",
+    "reviewedBy": "Tong Dieu Hanh JayT (QD-05, lenh chat dieu phoi 14/11/2026)",
+    "reviewedAt": "2026-11-14T12:13:44Z",
+    "expiresAt": "2026-11-28T12:13:44Z"
+   },
+   "product": {
+    "id": "cellphones.com.vn:3049_119414",
+    "platform": "cellphones",
+    "product_id": "3049_119414",
+    "product_url": "https://cellphones.com.vn/dien-thoai-sony-xperia-10-vii-8gb-128gb-cu-da-kich-hoat.html",
+    "aff_link": "https://go.isclix.com/deep_link/7056405346456083290/6259155740535091857?url=https%3A%2F%2Fcellphones.com.vn%2Fdien-thoai-sony-xperia-10-vii-8gb-128gb-cu-da-kich-hoat.html",
+    "images": [
+     "https://cdn2.cellphones.com.vn/insecure/rs:fill:1028:1028/enlarge:1/q:100/plain/https://cellphones.com.vn/media/catalog/product/d/i/dien-thoai-sony-xperia-10-vii-7_1.jpg"
+    ],
+    "feed": {
+     "type": "product-feed",
+     "official": true,
+     "provider": "ACCESSTRADE_DATAFEED",
+     "source_url": "https://api.accesstrade.vn/v1/datafeeds?domain=cellphones.com.vn",
+     "observed_at": "2026-11-14T12:48:49.002Z",
+     "campaignId": "6259155740535091857"
+    }
+   }
+  },
+  {
+   "id": "cellphones.com.vn:3049_120761",
+   "kind": "deal",
+   "rights": {
+    "status": "APPROVED",
+    "campaignId": "6259155740535091857",
+    "evidenceUrl": "https://api.accesstrade.vn/v1/campaigns",
+    "reviewedBy": "Tong Dieu Hanh JayT (QD-05, lenh chat dieu phoi 14/11/2026)",
+    "reviewedAt": "2026-11-14T12:13:44Z",
+    "expiresAt": "2026-11-28T12:13:44Z"
+   },
+   "product": {
+    "id": "cellphones.com.vn:3049_120761",
+    "platform": "cellphones",
+    "product_id": "3049_120761",
+    "product_url": "https://cellphones.com.vn/may-lanh-tcl-inverter-1-hp-tep-10csd-f1i.html",
+    "aff_link": "https://go.isclix.com/deep_link/7056405346456083290/6259155740535091857?url=https%3A%2F%2Fcellphones.com.vn%2Fmay-lanh-tcl-inverter-1-hp-tep-10csd-f1i.html",
+    "images": [
+     "https://cdn2.cellphones.com.vn/insecure/rs:fill:1028:1028/enlarge:1/q:100/plain/https://cellphones.com.vn/media/catalog/product/m/a/may-lanh-tcl-inverter-1-hp-tep-10csd-f1i_2_.png"
+    ],
+    "feed": {
+     "type": "product-feed",
+     "official": true,
+     "provider": "ACCESSTRADE_DATAFEED",
+     "source_url": "https://api.accesstrade.vn/v1/datafeeds?domain=cellphones.com.vn",
+     "observed_at": "2026-11-14T12:48:49.002Z",
+     "campaignId": "6259155740535091857"
+    }
+   }
+  },
+  {
+   "id": "cellphones.com.vn:3049_120391",
+   "kind": "deal",
+   "rights": {
+    "status": "APPROVED",
+    "campaignId": "6259155740535091857",
+    "evidenceUrl": "https://api.accesstrade.vn/v1/campaigns",
+    "reviewedBy": "Tong Dieu Hanh JayT (QD-05, lenh chat dieu phoi 14/11/2026)",
+    "reviewedAt": "2026-11-14T12:13:44Z",
+    "expiresAt": "2026-11-28T12:13:44Z"
+   },
+   "product": {
+    "id": "cellphones.com.vn:3049_120391",
+    "platform": "cellphones",
+    "product_id": "3049_120391",
+    "product_url": "https://cellphones.com.vn/apple-watch-series-11-42mm-chinh-hang-cu-da-kich-hoat.html",
+    "aff_link": "https://go.isclix.com/deep_link/7056405346456083290/6259155740535091857?url=https%3A%2F%2Fcellphones.com.vn%2Fapple-watch-series-11-42mm-chinh-hang-cu-da-kich-hoat.html",
+    "images": [
+     "https://cdn2.cellphones.com.vn/insecure/rs:fill:1028:1028/enlarge:1/q:100/plain/https://cellphones.com.vn/media/catalog/product/h/o/hong_3_11_1.png"
+    ],
+    "feed": {
+     "type": "product-feed",
+     "official": true,
+     "provider": "ACCESSTRADE_DATAFEED",
+     "source_url": "https://api.accesstrade.vn/v1/datafeeds?domain=cellphones.com.vn",
+     "observed_at": "2026-11-14T12:48:49.002Z",
+     "campaignId": "6259155740535091857"
+    }
+   }
+  },
+  {
+   "id": "tiki.vn:62_3919883",
+   "kind": "deal",
+   "rights": {
+    "status": "APPROVED",
+    "campaignId": "4348614231480407268",
+    "evidenceUrl": "https://api.accesstrade.vn/v1/campaigns",
+    "reviewedBy": "Tong Dieu Hanh JayT (QD-05, lenh chat dieu phoi 14/11/2026)",
+    "reviewedAt": "2026-11-14T12:13:44Z",
+    "expiresAt": "2026-11-28T12:13:44Z"
+   },
+   "product": {
+    "id": "tiki.vn:62_3919883",
+    "platform": "tiki",
+    "product_id": "62_3919883",
+    "spid": "3919883",
+    "product_url": "https://tiki.vn/pham-duy-va-toi-p3802147.html?spid=3919883",
+    "aff_link": "https://go.isclix.com/deep_link/7056405346456083290/4348614231480407268?url=https%3A%2F%2Ftiki.vn%2Fpham-duy-va-toi-p3802147.html%3Fspid%3D3919883",
+    "images": [
+     "https://salt.tikicdn.com/ts/product/f2/5b/78/563b9286fd09626cfb1a0f8e99817f16.jpg"
+    ],
+    "feed": {
+     "type": "product-feed",
+     "official": true,
+     "provider": "ACCESSTRADE_DATAFEED",
+     "source_url": "https://api.accesstrade.vn/v1/datafeeds?domain=tiki.vn",
+     "observed_at": "2026-11-14T12:32:33.977Z",
+     "campaignId": "4348614231480407268"
+    }
+   }
+  },
+  {
+   "id": "cellphones.com.vn:3049_101803",
+   "kind": "deal",
+   "rights": {
+    "status": "APPROVED",
+    "campaignId": "6259155740535091857",
+    "evidenceUrl": "https://api.accesstrade.vn/v1/campaigns",
+    "reviewedBy": "Tong Dieu Hanh JayT (QD-05, lenh chat dieu phoi 14/11/2026)",
+    "reviewedAt": "2026-11-14T12:13:44Z",
+    "expiresAt": "2026-11-28T12:13:44Z"
+   },
+   "product": {
+    "id": "cellphones.com.vn:3049_101803",
+    "platform": "cellphones",
+    "product_id": "3049_101803",
+    "product_url": "https://cellphones.com.vn/may-giat-samsung-bespoke-14kg-inverter-ww14bb944dgbsv.html",
+    "aff_link": "https://go.isclix.com/deep_link/7056405346456083290/6259155740535091857?url=https%3A%2F%2Fcellphones.com.vn%2Fmay-giat-samsung-bespoke-14kg-inverter-ww14bb944dgbsv.html",
+    "images": [
+     "https://cdn2.cellphones.com.vn/insecure/rs:fill:1028:1028/enlarge:1/q:100/plain/https://cellphones.com.vn/media/catalog/product/m/_/m_y_c_o_r_u_15_94_.png"
+    ],
+    "feed": {
+     "type": "product-feed",
+     "official": true,
+     "provider": "ACCESSTRADE_DATAFEED",
+     "source_url": "https://api.accesstrade.vn/v1/datafeeds?domain=cellphones.com.vn",
+     "observed_at": "2026-11-14T12:48:49.002Z",
+     "campaignId": "6259155740535091857"
+    }
+   }
+  },
+  {
+   "id": "tiki.vn:62_4071199",
+   "kind": "deal",
+   "rights": {
+    "status": "APPROVED",
+    "campaignId": "4348614231480407268",
+    "evidenceUrl": "https://api.accesstrade.vn/v1/campaigns",
+    "reviewedBy": "Tong Dieu Hanh JayT (QD-05, lenh chat dieu phoi 14/11/2026)",
+    "reviewedAt": "2026-11-14T12:13:44Z",
+    "expiresAt": "2026-11-28T12:13:44Z"
+   },
+   "product": {
+    "id": "tiki.vn:62_4071199",
+    "platform": "tiki",
+    "product_id": "62_4071199",
+    "spid": "4071199",
+    "product_url": "https://tiki.vn/sach-illustrated-classics-truyen-thuyet-vua-arthur-p4050665.html?spid=4071199",
+    "aff_link": "https://go.isclix.com/deep_link/7056405346456083290/4348614231480407268?url=https%3A%2F%2Ftiki.vn%2Fsach-illustrated-classics-truyen-thuyet-vua-arthur-p4050665.html%3Fspid%3D4071199",
+    "images": [
+     "https://salt.tikicdn.com/ts/product/b5/d3/15/ab4f501adb2a882e5afbe7a4ed1f4b6a.jpg"
+    ],
+    "feed": {
+     "type": "product-feed",
+     "official": true,
+     "provider": "ACCESSTRADE_DATAFEED",
+     "source_url": "https://api.accesstrade.vn/v1/datafeeds?domain=tiki.vn",
+     "observed_at": "2026-11-14T12:32:33.977Z",
+     "campaignId": "4348614231480407268"
+    }
+   }
+  },
+  {
+   "id": "cellphones.com.vn:3049_100974",
+   "kind": "deal",
+   "rights": {
+    "status": "APPROVED",
+    "campaignId": "6259155740535091857",
+    "evidenceUrl": "https://api.accesstrade.vn/v1/campaigns",
+    "reviewedBy": "Tong Dieu Hanh JayT (QD-05, lenh chat dieu phoi 14/11/2026)",
+    "reviewedAt": "2026-11-14T12:13:44Z",
+    "expiresAt": "2026-11-28T12:13:44Z"
+   },
+   "product": {
+    "id": "cellphones.com.vn:3049_100974",
+    "platform": "cellphones",
+    "product_id": "3049_100974",
+    "product_url": "https://cellphones.com.vn/tu-lanh-samsung-inverter-multi-door-rf48a4010b4-sv-488-lit.html",
+    "aff_link": "https://go.isclix.com/deep_link/7056405346456083290/6259155740535091857?url=https%3A%2F%2Fcellphones.com.vn%2Ftu-lanh-samsung-inverter-multi-door-rf48a4010b4-sv-488-lit.html",
+    "images": [
+     "https://cdn2.cellphones.com.vn/insecure/rs:fill:1028:1028/enlarge:1/q:100/plain/https://cellphones.com.vn/media/catalog/product/m/_/m_y_c_o_r_u_11_-_2025-02-23t233248.613.png"
+    ],
+    "feed": {
+     "type": "product-feed",
+     "official": true,
+     "provider": "ACCESSTRADE_DATAFEED",
+     "source_url": "https://api.accesstrade.vn/v1/datafeeds?domain=cellphones.com.vn",
+     "observed_at": "2026-11-14T12:48:49.002Z",
+     "campaignId": "6259155740535091857"
+    }
+   }
+  },
+  {
+   "id": "cellphones.com.vn:3049_115903",
+   "kind": "deal",
+   "rights": {
+    "status": "APPROVED",
+    "campaignId": "6259155740535091857",
+    "evidenceUrl": "https://api.accesstrade.vn/v1/campaigns",
+    "reviewedBy": "Tong Dieu Hanh JayT (QD-05, lenh chat dieu phoi 14/11/2026)",
+    "reviewedAt": "2026-11-14T12:13:44Z",
+    "expiresAt": "2026-11-28T12:13:44Z"
+   },
+   "product": {
+    "id": "cellphones.com.vn:3049_115903",
+    "platform": "cellphones",
+    "product_id": "3049_115903",
+    "product_url": "https://cellphones.com.vn/may-giat-say-toshiba-inverter-giat-10-5kg-say-7kg-twd-t25bzu115mwv-mg.html",
+    "aff_link": "https://go.isclix.com/deep_link/7056405346456083290/6259155740535091857?url=https%3A%2F%2Fcellphones.com.vn%2Fmay-giat-say-toshiba-inverter-giat-10-5kg-say-7kg-twd-t25bzu115mwv-mg.html",
+    "images": [
+     "https://cdn2.cellphones.com.vn/insecure/rs:fill:1028:1028/enlarge:1/q:100/plain/https://cellphones.com.vn/media/catalog/product/m/_/m_y_c_o_r_u_18_78__2.png"
+    ],
+    "feed": {
+     "type": "product-feed",
+     "official": true,
+     "provider": "ACCESSTRADE_DATAFEED",
+     "source_url": "https://api.accesstrade.vn/v1/datafeeds?domain=cellphones.com.vn",
+     "observed_at": "2026-11-14T12:48:49.002Z",
+     "campaignId": "6259155740535091857"
+    }
+   }
+  },
+  {
+   "id": "cellphones.com.vn:3049_102029",
+   "kind": "deal",
+   "rights": {
+    "status": "APPROVED",
+    "campaignId": "6259155740535091857",
+    "evidenceUrl": "https://api.accesstrade.vn/v1/campaigns",
+    "reviewedBy": "Tong Dieu Hanh JayT (QD-05, lenh chat dieu phoi 14/11/2026)",
+    "reviewedAt": "2026-11-14T12:13:44Z",
+    "expiresAt": "2026-11-28T12:13:44Z"
+   },
+   "product": {
+    "id": "cellphones.com.vn:3049_102029",
+    "platform": "cellphones",
+    "product_id": "3049_102029",
+    "product_url": "https://cellphones.com.vn/may-giat-aqua-cua-tren-15kg-aqw-dr150ugt-ps.html",
+    "aff_link": "https://go.isclix.com/deep_link/7056405346456083290/6259155740535091857?url=https%3A%2F%2Fcellphones.com.vn%2Fmay-giat-aqua-cua-tren-15kg-aqw-dr150ugt-ps.html",
+    "images": [
+     "https://cdn2.cellphones.com.vn/insecure/rs:fill:1028:1028/enlarge:1/q:100/plain/https://cellphones.com.vn/media/catalog/product/m/a/may-giat-aqua-cua-tren-15kg-aqw-dr150ugt-ps.png"
+    ],
+    "feed": {
+     "type": "product-feed",
+     "official": true,
+     "provider": "ACCESSTRADE_DATAFEED",
+     "source_url": "https://api.accesstrade.vn/v1/datafeeds?domain=cellphones.com.vn",
+     "observed_at": "2026-11-14T12:48:49.002Z",
+     "campaignId": "6259155740535091857"
+    }
+   }
+  },
+  {
+   "id": "tiki.vn:62_7966342",
+   "kind": "deal",
+   "rights": {
+    "status": "APPROVED",
+    "campaignId": "4348614231480407268",
+    "evidenceUrl": "https://api.accesstrade.vn/v1/campaigns",
+    "reviewedBy": "Tong Dieu Hanh JayT (QD-05, lenh chat dieu phoi 14/11/2026)",
+    "reviewedAt": "2026-11-14T12:13:44Z",
+    "expiresAt": "2026-11-28T12:13:44Z"
+   },
+   "product": {
+    "id": "tiki.vn:62_7966342",
+    "platform": "tiki",
+    "product_id": "62_7966342",
+    "spid": "7966342",
+    "product_url": "https://tiki.vn/sach-tuong-tac-sach-chuyen-dong-busy-holiday-ky-nghi-p7959221.html?spid=7966342",
+    "aff_link": "https://go.isclix.com/deep_link/7056405346456083290/4348614231480407268?url=https%3A%2F%2Ftiki.vn%2Fsach-tuong-tac-sach-chuyen-dong-busy-holiday-ky-nghi-p7959221.html%3Fspid%3D7966342",
+    "images": [
+     "https://salt.tikicdn.com/ts/product/ea/19/ed/d2cbaf7388c7fe17fea51c43f3318492.jpg"
+    ],
+    "feed": {
+     "type": "product-feed",
+     "official": true,
+     "provider": "ACCESSTRADE_DATAFEED",
+     "source_url": "https://api.accesstrade.vn/v1/datafeeds?domain=tiki.vn",
+     "observed_at": "2026-11-14T12:32:33.977Z",
+     "campaignId": "4348614231480407268"
+    }
+   }
+  },
+  {
+   "id": "cellphones.com.vn:3049_120894",
+   "kind": "deal",
+   "rights": {
+    "status": "APPROVED",
+    "campaignId": "6259155740535091857",
+    "evidenceUrl": "https://api.accesstrade.vn/v1/campaigns",
+    "reviewedBy": "Tong Dieu Hanh JayT (QD-05, lenh chat dieu phoi 14/11/2026)",
+    "reviewedAt": "2026-11-14T12:13:44Z",
+    "expiresAt": "2026-11-28T12:13:44Z"
+   },
+   "product": {
+    "id": "cellphones.com.vn:3049_120894",
+    "platform": "cellphones",
+    "product_id": "3049_120894",
+    "product_url": "https://cellphones.com.vn/tu-lanh-sharp-inverter-247-lit-sj-x270v-dg.html",
+    "aff_link": "https://go.isclix.com/deep_link/7056405346456083290/6259155740535091857?url=https%3A%2F%2Fcellphones.com.vn%2Ftu-lanh-sharp-inverter-247-lit-sj-x270v-dg.html",
+    "images": [
+     "https://cdn2.cellphones.com.vn/insecure/rs:fill:1028:1028/enlarge:1/q:100/plain/https://cellphones.com.vn/media/catalog/product/t/u/tu-lanh-sharp-inverter-247-lit-sj-x270v-dg_2_.png"
+    ],
+    "feed": {
+     "type": "product-feed",
+     "official": true,
+     "provider": "ACCESSTRADE_DATAFEED",
+     "source_url": "https://api.accesstrade.vn/v1/datafeeds?domain=cellphones.com.vn",
+     "observed_at": "2026-11-14T12:48:49.002Z",
+     "campaignId": "6259155740535091857"
+    }
+   }
+  },
+  {
+   "id": "tiki.vn:62_236187",
+   "kind": "deal",
+   "rights": {
+    "status": "APPROVED",
+    "campaignId": "4348614231480407268",
+    "evidenceUrl": "https://api.accesstrade.vn/v1/campaigns",
+    "reviewedBy": "Tong Dieu Hanh JayT (QD-05, lenh chat dieu phoi 14/11/2026)",
+    "reviewedAt": "2026-11-14T12:13:44Z",
+    "expiresAt": "2026-11-28T12:13:44Z"
+   },
+   "product": {
+    "id": "tiki.vn:62_236187",
+    "platform": "tiki",
+    "product_id": "62_236187",
+    "spid": "236187",
+    "product_url": "https://tiki.vn/sach-english-for-hotels-and-restaurants-kem-file-mp3-p518169.html?spid=236187",
+    "aff_link": "https://go.isclix.com/deep_link/7056405346456083290/4348614231480407268?url=https%3A%2F%2Ftiki.vn%2Fsach-english-for-hotels-and-restaurants-kem-file-mp3-p518169.html%3Fspid%3D236187",
+    "images": [
+     "https://salt.tikicdn.com/ts/product/58/e4/b9/32874017d54f677cb78a690719ca18e7.jpg"
+    ],
+    "feed": {
+     "type": "product-feed",
+     "official": true,
+     "provider": "ACCESSTRADE_DATAFEED",
+     "source_url": "https://api.accesstrade.vn/v1/datafeeds?domain=tiki.vn",
+     "observed_at": "2026-11-14T12:32:33.977Z",
+     "campaignId": "4348614231480407268"
+    }
+   }
+  },
+  {
+   "id": "cellphones.com.vn:3049_100934",
+   "kind": "deal",
+   "rights": {
+    "status": "APPROVED",
+    "campaignId": "6259155740535091857",
+    "evidenceUrl": "https://api.accesstrade.vn/v1/campaigns",
+    "reviewedBy": "Tong Dieu Hanh JayT (QD-05, lenh chat dieu phoi 14/11/2026)",
+    "reviewedAt": "2026-11-14T12:13:44Z",
+    "expiresAt": "2026-11-28T12:13:44Z"
+   },
+   "product": {
+    "id": "cellphones.com.vn:3049_100934",
+    "platform": "cellphones",
+    "product_id": "3049_100934",
+    "product_url": "https://cellphones.com.vn/tu-lanh-lg-inverter-lbb33blm-335-lit.html",
+    "aff_link": "https://go.isclix.com/deep_link/7056405346456083290/6259155740535091857?url=https%3A%2F%2Fcellphones.com.vn%2Ftu-lanh-lg-inverter-lbb33blm-335-lit.html",
+    "images": [
+     "https://cdn2.cellphones.com.vn/insecure/rs:fill:1028:1028/enlarge:1/q:100/plain/https://cellphones.com.vn/media/catalog/product/m/_/m_y_c_o_r_u_11_45_.png"
+    ],
+    "feed": {
+     "type": "product-feed",
+     "official": true,
+     "provider": "ACCESSTRADE_DATAFEED",
+     "source_url": "https://api.accesstrade.vn/v1/datafeeds?domain=cellphones.com.vn",
+     "observed_at": "2026-11-14T12:48:49.002Z",
+     "campaignId": "6259155740535091857"
+    }
+   }
+  },
+  {
+   "id": "cellphones.com.vn:3049_130683",
+   "kind": "deal",
+   "rights": {
+    "status": "APPROVED",
+    "campaignId": "6259155740535091857",
+    "evidenceUrl": "https://api.accesstrade.vn/v1/campaigns",
+    "reviewedBy": "Tong Dieu Hanh JayT (QD-05, lenh chat dieu phoi 14/11/2026)",
+    "reviewedAt": "2026-11-14T12:13:44Z",
+    "expiresAt": "2026-11-28T12:13:44Z"
+   },
+   "product": {
+    "id": "cellphones.com.vn:3049_130683",
+    "platform": "cellphones",
+    "product_id": "3049_130683",
+    "product_url": "https://cellphones.com.vn/may-lanh-coocaa-2-0-hp-smcc18c-3f1a3nc-2026.html",
+    "aff_link": "https://go.isclix.com/deep_link/7056405346456083290/6259155740535091857?url=https%3A%2F%2Fcellphones.com.vn%2Fmay-lanh-coocaa-2-0-hp-smcc18c-3f1a3nc-2026.html",
+    "images": [
+     "https://cdn2.cellphones.com.vn/insecure/rs:fill:1028:1028/enlarge:1/q:100/plain/https://cellphones.com.vn/media/catalog/product/m/a/may-lanh-coocaa-2-0-hp-smcc18c-3f1a3nc-2026_3_.png"
+    ],
+    "feed": {
+     "type": "product-feed",
+     "official": true,
+     "provider": "ACCESSTRADE_DATAFEED",
+     "source_url": "https://api.accesstrade.vn/v1/datafeeds?domain=cellphones.com.vn",
+     "observed_at": "2026-11-14T12:48:49.002Z",
+     "campaignId": "6259155740535091857"
+    }
+   }
+  },
+  {
+   "id": "tiki.vn:62_12141173",
+   "kind": "deal",
+   "rights": {
+    "status": "APPROVED",
+    "campaignId": "4348614231480407268",
+    "evidenceUrl": "https://api.accesstrade.vn/v1/campaigns",
+    "reviewedBy": "Tong Dieu Hanh JayT (QD-05, lenh chat dieu phoi 14/11/2026)",
+    "reviewedAt": "2026-11-14T12:13:44Z",
+    "expiresAt": "2026-11-28T12:13:44Z"
+   },
+   "product": {
+    "id": "tiki.vn:62_12141173",
+    "platform": "tiki",
+    "product_id": "62_12141173",
+    "spid": "12141173",
+    "product_url": "https://tiki.vn/sach-gioi-sieu-giau-chau-a-2-dai-tieu-thu-china-rich-girlfriend-p12141172.html?spid=12141173",
+    "aff_link": "https://go.isclix.com/deep_link/7056405346456083290/4348614231480407268?url=https%3A%2F%2Ftiki.vn%2Fsach-gioi-sieu-giau-chau-a-2-dai-tieu-thu-china-rich-girlfriend-p12141172.html%3Fspid%3D12141173",
+    "images": [
+     "https://salt.tikicdn.com/ts/product/22/81/16/a6ef6fbdc11a2a78e0b939914714c170.jpg"
+    ],
+    "feed": {
+     "type": "product-feed",
+     "official": true,
+     "provider": "ACCESSTRADE_DATAFEED",
+     "source_url": "https://api.accesstrade.vn/v1/datafeeds?domain=tiki.vn",
+     "observed_at": "2026-11-14T12:32:33.977Z",
+     "campaignId": "4348614231480407268"
+    }
+   }
+  },
+  {
+   "id": "cellphones.com.vn:3049_121445",
+   "kind": "deal",
+   "rights": {
+    "status": "APPROVED",
+    "campaignId": "6259155740535091857",
+    "evidenceUrl": "https://api.accesstrade.vn/v1/campaigns",
+    "reviewedBy": "Tong Dieu Hanh JayT (QD-05, lenh chat dieu phoi 14/11/2026)",
+    "reviewedAt": "2026-11-14T12:13:44Z",
+    "expiresAt": "2026-11-28T12:13:44Z"
+   },
+   "product": {
+    "id": "cellphones.com.vn:3049_121445",
+    "platform": "cellphones",
+    "product_id": "3049_121445",
+    "product_url": "https://cellphones.com.vn/may-lanh-hitachi-inverter-1-hp-rak-rac-ch10pcasv.html",
+    "aff_link": "https://go.isclix.com/deep_link/7056405346456083290/6259155740535091857?url=https%3A%2F%2Fcellphones.com.vn%2Fmay-lanh-hitachi-inverter-1-hp-rak-rac-ch10pcasv.html",
+    "images": [
+     "https://cdn2.cellphones.com.vn/insecure/rs:fill:1028:1028/enlarge:1/q:100/plain/https://cellphones.com.vn/media/catalog/product/m/_/m_y_c_o_r_u_19_12__4.png"
+    ],
+    "feed": {
+     "type": "product-feed",
+     "official": true,
+     "provider": "ACCESSTRADE_DATAFEED",
+     "source_url": "https://api.accesstrade.vn/v1/datafeeds?domain=cellphones.com.vn",
+     "observed_at": "2026-11-14T12:48:49.002Z",
+     "campaignId": "6259155740535091857"
+    }
+   }
+  },
+  {
+   "id": "tiki.vn:62_1946471",
+   "kind": "deal",
+   "rights": {
+    "status": "APPROVED",
+    "campaignId": "4348614231480407268",
+    "evidenceUrl": "https://api.accesstrade.vn/v1/campaigns",
+    "reviewedBy": "Tong Dieu Hanh JayT (QD-05, lenh chat dieu phoi 14/11/2026)",
+    "reviewedAt": "2026-11-14T12:13:44Z",
+    "expiresAt": "2026-11-28T12:13:44Z"
+   },
+   "product": {
+    "id": "tiki.vn:62_1946471",
+    "platform": "tiki",
+    "product_id": "62_1946471",
+    "spid": "1946471",
+    "product_url": "https://tiki.vn/decal-dan-chan-tuong-hang-rao-hoa-cuc-do-sk7002-p1946469.html?spid=1946471",
+    "aff_link": "https://go.isclix.com/deep_link/7056405346456083290/4348614231480407268?url=https%3A%2F%2Ftiki.vn%2Fdecal-dan-chan-tuong-hang-rao-hoa-cuc-do-sk7002-p1946469.html%3Fspid%3D1946471",
+    "images": [
+     "https://salt.tikicdn.com/ts/product/41/9e/76/587002aefd387ffcbc0d58fc81f930d4.jpg"
+    ],
+    "feed": {
+     "type": "product-feed",
+     "official": true,
+     "provider": "ACCESSTRADE_DATAFEED",
+     "source_url": "https://api.accesstrade.vn/v1/datafeeds?domain=tiki.vn",
+     "observed_at": "2026-11-14T12:32:33.977Z",
+     "campaignId": "4348614231480407268"
+    }
+   }
+  },
+  {
+   "id": "cellphones.com.vn:3049_101346",
+   "kind": "deal",
+   "rights": {
+    "status": "APPROVED",
+    "campaignId": "6259155740535091857",
+    "evidenceUrl": "https://api.accesstrade.vn/v1/campaigns",
+    "reviewedBy": "Tong Dieu Hanh JayT (QD-05, lenh chat dieu phoi 14/11/2026)",
+    "reviewedAt": "2026-11-14T12:13:44Z",
+    "expiresAt": "2026-11-28T12:13:44Z"
+   },
+   "product": {
+    "id": "cellphones.com.vn:3049_101346",
+    "platform": "cellphones",
+    "product_id": "3049_101346",
+    "product_url": "https://cellphones.com.vn/tu-lanh-lg-inverter-side-by-side-instaview-gr-g257sv-635-lit.html",
+    "aff_link": "https://go.isclix.com/deep_link/7056405346456083290/6259155740535091857?url=https%3A%2F%2Fcellphones.com.vn%2Ftu-lanh-lg-inverter-side-by-side-instaview-gr-g257sv-635-lit.html",
+    "images": [
+     "https://cdn2.cellphones.com.vn/insecure/rs:fill:1028:1028/enlarge:1/q:100/plain/https://cellphones.com.vn/media/catalog/product/m/_/m_y_c_o_r_u_11_-_2025-03-01t142726.978.png"
+    ],
+    "feed": {
+     "type": "product-feed",
+     "official": true,
+     "provider": "ACCESSTRADE_DATAFEED",
+     "source_url": "https://api.accesstrade.vn/v1/datafeeds?domain=cellphones.com.vn",
+     "observed_at": "2026-11-14T12:48:49.002Z",
+     "campaignId": "6259155740535091857"
+    }
+   }
+  },
+  {
+   "id": "tiki.vn:62_10124680",
+   "kind": "deal",
+   "rights": {
+    "status": "APPROVED",
+    "campaignId": "4348614231480407268",
+    "evidenceUrl": "https://api.accesstrade.vn/v1/campaigns",
+    "reviewedBy": "Tong Dieu Hanh JayT (QD-05, lenh chat dieu phoi 14/11/2026)",
+    "reviewedAt": "2026-11-14T12:13:44Z",
+    "expiresAt": "2026-11-28T12:13:44Z"
+   },
+   "product": {
+    "id": "tiki.vn:62_10124680",
+    "platform": "tiki",
+    "product_id": "62_10124680",
+    "spid": "10124680",
+    "product_url": "https://tiki.vn/may-tiep-can-ve-van-hoa-viet-nam-p10124679.html?spid=10124680",
+    "aff_link": "https://go.isclix.com/deep_link/7056405346456083290/4348614231480407268?url=https%3A%2F%2Ftiki.vn%2Fmay-tiep-can-ve-van-hoa-viet-nam-p10124679.html%3Fspid%3D10124680",
+    "images": [
+     "https://salt.tikicdn.com/ts/product/35/55/82/0044eb60212c9cda1a3f1867f1c1f470.jpg"
+    ],
+    "feed": {
+     "type": "product-feed",
+     "official": true,
+     "provider": "ACCESSTRADE_DATAFEED",
+     "source_url": "https://api.accesstrade.vn/v1/datafeeds?domain=tiki.vn",
+     "observed_at": "2026-11-14T12:32:33.977Z",
+     "campaignId": "4348614231480407268"
+    }
+   }
+  },
+  {
+   "id": "cellphones.com.vn:3049_131740",
+   "kind": "deal",
+   "rights": {
+    "status": "APPROVED",
+    "campaignId": "6259155740535091857",
+    "evidenceUrl": "https://api.accesstrade.vn/v1/campaigns",
+    "reviewedBy": "Tong Dieu Hanh JayT (QD-05, lenh chat dieu phoi 14/11/2026)",
+    "reviewedAt": "2026-11-14T12:13:44Z",
+    "expiresAt": "2026-11-28T12:13:44Z"
+   },
+   "product": {
+    "id": "cellphones.com.vn:3049_131740",
+    "platform": "cellphones",
+    "product_id": "3049_131740",
+    "product_url": "https://cellphones.com.vn/day-deo-c-tay-may-nh-pgytech-slim-xanh-olive.html",
+    "aff_link": "https://go.isclix.com/deep_link/7056405346456083290/6259155740535091857?url=https%3A%2F%2Fcellphones.com.vn%2Fday-deo-c-tay-may-nh-pgytech-slim-xanh-olive.html",
+    "images": [
+     "https://cdn2.cellphones.com.vn/insecure/rs:fill:1028:1028/enlarge:1/q:100/plain/https://cellphones.com.vn/media/catalog/product/f/u/fujii_2__26.png"
+    ],
+    "feed": {
+     "type": "product-feed",
+     "official": true,
+     "provider": "ACCESSTRADE_DATAFEED",
+     "source_url": "https://api.accesstrade.vn/v1/datafeeds?domain=cellphones.com.vn",
+     "observed_at": "2026-11-14T12:48:49.002Z",
+     "campaignId": "6259155740535091857"
+    }
+   }
+  },
+  {
+   "id": "cellphones.com.vn:3049_66825",
+   "kind": "deal",
+   "rights": {
+    "status": "APPROVED",
+    "campaignId": "6259155740535091857",
+    "evidenceUrl": "https://api.accesstrade.vn/v1/campaigns",
+    "reviewedBy": "Tong Dieu Hanh JayT (QD-05, lenh chat dieu phoi 14/11/2026)",
+    "reviewedAt": "2026-11-14T12:13:44Z",
+    "expiresAt": "2026-11-28T12:13:44Z"
+   },
+   "product": {
+    "id": "cellphones.com.vn:3049_66825",
+    "platform": "cellphones",
+    "product_id": "3049_66825",
+    "product_url": "https://cellphones.com.vn/fujifilm-instax-mini-single-pack-10.html",
+    "aff_link": "https://go.isclix.com/deep_link/7056405346456083290/6259155740535091857?url=https%3A%2F%2Fcellphones.com.vn%2Ffujifilm-instax-mini-single-pack-10.html",
+    "images": [
+     "https://cdn2.cellphones.com.vn/insecure/rs:fill:1028:1028/enlarge:1/q:100/plain/https://cellphones.com.vn/media/catalog/product/p/h/phim-fujifilm-instant-colorfilm-mini-10x2-pk_3__2.png"
+    ],
+    "feed": {
+     "type": "product-feed",
+     "official": true,
+     "provider": "ACCESSTRADE_DATAFEED",
+     "source_url": "https://api.accesstrade.vn/v1/datafeeds?domain=cellphones.com.vn",
+     "observed_at": "2026-11-14T12:48:49.002Z",
+     "campaignId": "6259155740535091857"
+    }
+   }
+  },
+  {
+   "id": "tiki.vn:62_3033121",
+   "kind": "deal",
+   "rights": {
+    "status": "APPROVED",
+    "campaignId": "4348614231480407268",
+    "evidenceUrl": "https://api.accesstrade.vn/v1/campaigns",
+    "reviewedBy": "Tong Dieu Hanh JayT (QD-05, lenh chat dieu phoi 14/11/2026)",
+    "reviewedAt": "2026-11-14T12:13:44Z",
+    "expiresAt": "2026-11-28T12:13:44Z"
+   },
+   "product": {
+    "id": "tiki.vn:62_3033121",
+    "platform": "tiki",
+    "product_id": "62_3033121",
+    "spid": "3033121",
+    "product_url": "https://tiki.vn/nguoi-me-p2884149.html?spid=3033121",
+    "aff_link": "https://go.isclix.com/deep_link/7056405346456083290/4348614231480407268?url=https%3A%2F%2Ftiki.vn%2Fnguoi-me-p2884149.html%3Fspid%3D3033121",
+    "images": [
+     "https://salt.tikicdn.com/ts/product/64/85/0c/b8aaec88cae70b6d19187bff9f3e24e4.jpg"
+    ],
+    "feed": {
+     "type": "product-feed",
+     "official": true,
+     "provider": "ACCESSTRADE_DATAFEED",
+     "source_url": "https://api.accesstrade.vn/v1/datafeeds?domain=tiki.vn",
+     "observed_at": "2026-11-14T12:32:33.977Z",
+     "campaignId": "4348614231480407268"
+    }
+   }
+  },
+  {
+   "id": "tiki.vn:62_10604231",
+   "kind": "deal",
+   "rights": {
+    "status": "APPROVED",
+    "campaignId": "4348614231480407268",
+    "evidenceUrl": "https://api.accesstrade.vn/v1/campaigns",
+    "reviewedBy": "Tong Dieu Hanh JayT (QD-05, lenh chat dieu phoi 14/11/2026)",
+    "reviewedAt": "2026-11-14T12:13:44Z",
+    "expiresAt": "2026-11-28T12:13:44Z"
+   },
+   "product": {
+    "id": "tiki.vn:62_10604231",
+    "platform": "tiki",
+    "product_id": "62_10604231",
+    "spid": "10604231",
+    "product_url": "https://tiki.vn/khong-gian-van-hoa-nguyen-thuy-p10604230.html?spid=10604231",
+    "aff_link": "https://go.isclix.com/deep_link/7056405346456083290/4348614231480407268?url=https%3A%2F%2Ftiki.vn%2Fkhong-gian-van-hoa-nguyen-thuy-p10604230.html%3Fspid%3D10604231",
+    "images": [
+     "https://salt.tikicdn.com/ts/product/a1/a6/e0/fe20485a60d3014b17ad3f6e4bc079b8.jpg"
+    ],
+    "feed": {
+     "type": "product-feed",
+     "official": true,
+     "provider": "ACCESSTRADE_DATAFEED",
+     "source_url": "https://api.accesstrade.vn/v1/datafeeds?domain=tiki.vn",
+     "observed_at": "2026-11-14T12:32:33.977Z",
+     "campaignId": "4348614231480407268"
+    }
+   }
+  },
+  {
+   "id": "tiki.vn:62_11253096",
+   "kind": "deal",
+   "rights": {
+    "status": "APPROVED",
+    "campaignId": "4348614231480407268",
+    "evidenceUrl": "https://api.accesstrade.vn/v1/campaigns",
+    "reviewedBy": "Tong Dieu Hanh JayT (QD-05, lenh chat dieu phoi 14/11/2026)",
+    "reviewedAt": "2026-11-14T12:13:44Z",
+    "expiresAt": "2026-11-28T12:13:44Z"
+   },
+   "product": {
+    "id": "tiki.vn:62_11253096",
+    "platform": "tiki",
+    "product_id": "62_11253096",
+    "spid": "11253096",
+    "product_url": "https://tiki.vn/sach-nuoc-duc-trong-long-ban-tay-tai-ban-2019-p11253095.html?spid=11253096",
+    "aff_link": "https://go.isclix.com/deep_link/7056405346456083290/4348614231480407268?url=https%3A%2F%2Ftiki.vn%2Fsach-nuoc-duc-trong-long-ban-tay-tai-ban-2019-p11253095.html%3Fspid%3D11253096",
+    "images": [
+     "https://salt.tikicdn.com/ts/product/c8/b5/83/67a18e4b58b7100fd8f2e844b03f5ca1.jpg"
+    ],
+    "feed": {
+     "type": "product-feed",
+     "official": true,
+     "provider": "ACCESSTRADE_DATAFEED",
+     "source_url": "https://api.accesstrade.vn/v1/datafeeds?domain=tiki.vn",
+     "observed_at": "2026-11-14T12:32:33.977Z",
+     "campaignId": "4348614231480407268"
+    }
+   }
+  },
+  {
+   "id": "tiki.vn:62_11656092",
+   "kind": "deal",
+   "rights": {
+    "status": "APPROVED",
+    "campaignId": "4348614231480407268",
+    "evidenceUrl": "https://api.accesstrade.vn/v1/campaigns",
+    "reviewedBy": "Tong Dieu Hanh JayT (QD-05, lenh chat dieu phoi 14/11/2026)",
+    "reviewedAt": "2026-11-14T12:13:44Z",
+    "expiresAt": "2026-11-28T12:13:44Z"
+   },
+   "product": {
+    "id": "tiki.vn:62_11656092",
+    "platform": "tiki",
+    "product_id": "62_11656092",
+    "spid": "11656092",
+    "product_url": "https://tiki.vn/mot-nam-o-thien-duong-p11656091.html?spid=11656092",
+    "aff_link": "https://go.isclix.com/deep_link/7056405346456083290/4348614231480407268?url=https%3A%2F%2Ftiki.vn%2Fmot-nam-o-thien-duong-p11656091.html%3Fspid%3D11656092",
+    "images": [
+     "https://salt.tikicdn.com/ts/product/00/46/bd/b431c924083fc901e4a05c4f32cf93f9.jpg"
+    ],
+    "feed": {
+     "type": "product-feed",
+     "official": true,
+     "provider": "ACCESSTRADE_DATAFEED",
+     "source_url": "https://api.accesstrade.vn/v1/datafeeds?domain=tiki.vn",
+     "observed_at": "2026-11-14T12:32:33.977Z",
+     "campaignId": "4348614231480407268"
+    }
+   }
+  },
+  {
+   "id": "tiki.vn:62_3919895",
+   "kind": "deal",
+   "rights": {
+    "status": "APPROVED",
+    "campaignId": "4348614231480407268",
+    "evidenceUrl": "https://api.accesstrade.vn/v1/campaigns",
+    "reviewedBy": "Tong Dieu Hanh JayT (QD-05, lenh chat dieu phoi 14/11/2026)",
+    "reviewedAt": "2026-11-14T12:13:44Z",
+    "expiresAt": "2026-11-28T12:13:44Z"
+   },
+   "product": {
+    "id": "tiki.vn:62_3919895",
+    "platform": "tiki",
+    "product_id": "62_3919895",
+    "spid": "3919895",
+    "product_url": "https://tiki.vn/tieu-thuyet-hemingway-p3802159.html?spid=3919895",
+    "aff_link": "https://go.isclix.com/deep_link/7056405346456083290/4348614231480407268?url=https%3A%2F%2Ftiki.vn%2Ftieu-thuyet-hemingway-p3802159.html%3Fspid%3D3919895",
+    "images": [
+     "https://salt.tikicdn.com/ts/product/9a/25/8a/f13b12492937158d1ad28eda9b171514.jpg"
+    ],
+    "feed": {
+     "type": "product-feed",
+     "official": true,
+     "provider": "ACCESSTRADE_DATAFEED",
+     "source_url": "https://api.accesstrade.vn/v1/datafeeds?domain=tiki.vn",
+     "observed_at": "2026-11-14T12:32:33.977Z",
+     "campaignId": "4348614231480407268"
+    }
+   }
+  },
+  {
+   "id": "tiki.vn:62_2344067",
+   "kind": "deal",
+   "rights": {
+    "status": "APPROVED",
+    "campaignId": "4348614231480407268",
+    "evidenceUrl": "https://api.accesstrade.vn/v1/campaigns",
+    "reviewedBy": "Tong Dieu Hanh JayT (QD-05, lenh chat dieu phoi 14/11/2026)",
+    "reviewedAt": "2026-11-14T12:13:44Z",
+    "expiresAt": "2026-11-28T12:13:44Z"
+   },
+   "product": {
+    "id": "tiki.vn:62_2344067",
+    "platform": "tiki",
+    "product_id": "62_2344067",
+    "spid": "2344067",
+    "product_url": "https://tiki.vn/sach-little-stories-to-help-you-relax-p2290001.html?spid=2344067",
+    "aff_link": "https://go.isclix.com/deep_link/7056405346456083290/4348614231480407268?url=https%3A%2F%2Ftiki.vn%2Fsach-little-stories-to-help-you-relax-p2290001.html%3Fspid%3D2344067",
+    "images": [
+     "https://salt.tikicdn.com/ts/product/1f/ae/08/b6ff1af922486aa650667ce46d87c4c0.jpg"
+    ],
+    "feed": {
+     "type": "product-feed",
+     "official": true,
+     "provider": "ACCESSTRADE_DATAFEED",
+     "source_url": "https://api.accesstrade.vn/v1/datafeeds?domain=tiki.vn",
+     "observed_at": "2026-11-14T12:32:33.977Z",
+     "campaignId": "4348614231480407268"
+    }
+   }
+  },
+  {
+   "id": "tiki.vn:62_10124704",
+   "kind": "deal",
+   "rights": {
+    "status": "APPROVED",
+    "campaignId": "4348614231480407268",
+    "evidenceUrl": "https://api.accesstrade.vn/v1/campaigns",
+    "reviewedBy": "Tong Dieu Hanh JayT (QD-05, lenh chat dieu phoi 14/11/2026)",
+    "reviewedAt": "2026-11-14T12:13:44Z",
+    "expiresAt": "2026-11-28T12:13:44Z"
+   },
+   "product": {
+    "id": "tiki.vn:62_10124704",
+    "platform": "tiki",
+    "product_id": "62_10124704",
+    "spid": "10124704",
+    "product_url": "https://tiki.vn/huong-uoc-co-lang-xa-dong-bang-bac-bo-p10124703.html?spid=10124704",
+    "aff_link": "https://go.isclix.com/deep_link/7056405346456083290/4348614231480407268?url=https%3A%2F%2Ftiki.vn%2Fhuong-uoc-co-lang-xa-dong-bang-bac-bo-p10124703.html%3Fspid%3D10124704",
+    "images": [
+     "https://salt.tikicdn.com/ts/product/f3/33/59/c1376088c5e7baab1164e76cdae530fc.jpg"
+    ],
+    "feed": {
+     "type": "product-feed",
+     "official": true,
+     "provider": "ACCESSTRADE_DATAFEED",
+     "source_url": "https://api.accesstrade.vn/v1/datafeeds?domain=tiki.vn",
+     "observed_at": "2026-11-14T12:32:33.977Z",
+     "campaignId": "4348614231480407268"
+    }
+   }
+  },
+  {
+   "id": "tiki.vn:62_1374657",
+   "kind": "deal",
+   "rights": {
+    "status": "APPROVED",
+    "campaignId": "4348614231480407268",
+    "evidenceUrl": "https://api.accesstrade.vn/v1/campaigns",
+    "reviewedBy": "Tong Dieu Hanh JayT (QD-05, lenh chat dieu phoi 14/11/2026)",
+    "reviewedAt": "2026-11-14T12:13:44Z",
+    "expiresAt": "2026-11-28T12:13:44Z"
+   },
+   "product": {
+    "id": "tiki.vn:62_1374657",
+    "platform": "tiki",
+    "product_id": "62_1374657",
+    "spid": "1374657",
+    "product_url": "https://tiki.vn/nhung-dieu-can-biet-ve-lu-quet-p1374401.html?spid=1374657",
+    "aff_link": "https://go.isclix.com/deep_link/7056405346456083290/4348614231480407268?url=https%3A%2F%2Ftiki.vn%2Fnhung-dieu-can-biet-ve-lu-quet-p1374401.html%3Fspid%3D1374657",
+    "images": [
+     "https://salt.tikicdn.com/ts/product/21/2d/84/392e12e3a2a2754b0c982e6fc036dc18.jpg"
+    ],
+    "feed": {
+     "type": "product-feed",
+     "official": true,
+     "provider": "ACCESSTRADE_DATAFEED",
+     "source_url": "https://api.accesstrade.vn/v1/datafeeds?domain=tiki.vn",
+     "observed_at": "2026-11-14T12:32:33.977Z",
+     "campaignId": "4348614231480407268"
+    }
+   }
+  },
+  {
+   "id": "tiki.vn:62_983675",
+   "kind": "deal",
+   "rights": {
+    "status": "APPROVED",
+    "campaignId": "4348614231480407268",
+    "evidenceUrl": "https://api.accesstrade.vn/v1/campaigns",
+    "reviewedBy": "Tong Dieu Hanh JayT (QD-05, lenh chat dieu phoi 14/11/2026)",
+    "reviewedAt": "2026-11-14T12:13:44Z",
+    "expiresAt": "2026-11-28T12:13:44Z"
+   },
+   "product": {
+    "id": "tiki.vn:62_983675",
+    "platform": "tiki",
+    "product_id": "62_983675",
+    "spid": "983675",
+    "product_url": "https://tiki.vn/sach-song-trong-trai-tim-p982669.html?spid=983675",
+    "aff_link": "https://go.isclix.com/deep_link/7056405346456083290/4348614231480407268?url=https%3A%2F%2Ftiki.vn%2Fsach-song-trong-trai-tim-p982669.html%3Fspid%3D983675",
+    "images": [
+     "https://salt.tikicdn.com/ts/product/5a/d2/12/d3fd5025d8d05b192a8ab55d99e110c3.jpg"
+    ],
+    "feed": {
+     "type": "product-feed",
+     "official": true,
+     "provider": "ACCESSTRADE_DATAFEED",
+     "source_url": "https://api.accesstrade.vn/v1/datafeeds?domain=tiki.vn",
+     "observed_at": "2026-11-14T12:32:33.977Z",
+     "campaignId": "4348614231480407268"
+    }
+   }
+  },
+  {
+   "id": "tiki.vn:62_3142481",
+   "kind": "deal",
+   "rights": {
+    "status": "APPROVED",
+    "campaignId": "4348614231480407268",
+    "evidenceUrl": "https://api.accesstrade.vn/v1/campaigns",
+    "reviewedBy": "Tong Dieu Hanh JayT (QD-05, lenh chat dieu phoi 14/11/2026)",
+    "reviewedAt": "2026-11-14T12:13:44Z",
+    "expiresAt": "2026-11-28T12:13:44Z"
+   },
+   "product": {
+    "id": "tiki.vn:62_3142481",
+    "platform": "tiki",
+    "product_id": "62_3142481",
+    "spid": "3142481",
+    "product_url": "https://tiki.vn/nguoi-ca-p3046029.html?spid=3142481",
+    "aff_link": "https://go.isclix.com/deep_link/7056405346456083290/4348614231480407268?url=https%3A%2F%2Ftiki.vn%2Fnguoi-ca-p3046029.html%3Fspid%3D3142481",
+    "images": [
+     "https://salt.tikicdn.com/ts/product/9e/40/44/83581615ff9400e8cf400c5f36d76499.jpg"
+    ],
+    "feed": {
+     "type": "product-feed",
+     "official": true,
+     "provider": "ACCESSTRADE_DATAFEED",
+     "source_url": "https://api.accesstrade.vn/v1/datafeeds?domain=tiki.vn",
+     "observed_at": "2026-11-14T12:32:33.977Z",
+     "campaignId": "4348614231480407268"
+    }
+   }
+  },
+  {
+   "id": "tiki.vn:62_3033099",
+   "kind": "deal",
+   "rights": {
+    "status": "APPROVED",
+    "campaignId": "4348614231480407268",
+    "evidenceUrl": "https://api.accesstrade.vn/v1/campaigns",
+    "reviewedBy": "Tong Dieu Hanh JayT (QD-05, lenh chat dieu phoi 14/11/2026)",
+    "reviewedAt": "2026-11-14T12:13:44Z",
+    "expiresAt": "2026-11-28T12:13:44Z"
+   },
+   "product": {
+    "id": "tiki.vn:62_3033099",
+    "platform": "tiki",
+    "product_id": "62_3033099",
+    "spid": "3033099",
+    "product_url": "https://tiki.vn/van-hoc-co-dien-tom-luoc-ba-tuoc-mongto-crixto-p2884127.html?spid=3033099",
+    "aff_link": "https://go.isclix.com/deep_link/7056405346456083290/4348614231480407268?url=https%3A%2F%2Ftiki.vn%2Fvan-hoc-co-dien-tom-luoc-ba-tuoc-mongto-crixto-p2884127.html%3Fspid%3D3033099",
+    "images": [
+     "https://salt.tikicdn.com/ts/product/be/44/79/33f1fbc0fd307635a9b64bed2e2fc1b8.jpg"
+    ],
+    "feed": {
+     "type": "product-feed",
+     "official": true,
+     "provider": "ACCESSTRADE_DATAFEED",
+     "source_url": "https://api.accesstrade.vn/v1/datafeeds?domain=tiki.vn",
+     "observed_at": "2026-11-14T12:32:33.977Z",
+     "campaignId": "4348614231480407268"
+    }
+   }
+  },
+  {
+   "id": "tiki.vn:62_7978956",
+   "kind": "deal",
+   "rights": {
+    "status": "APPROVED",
+    "campaignId": "4348614231480407268",
+    "evidenceUrl": "https://api.accesstrade.vn/v1/campaigns",
+    "reviewedBy": "Tong Dieu Hanh JayT (QD-05, lenh chat dieu phoi 14/11/2026)",
+    "reviewedAt": "2026-11-14T12:13:44Z",
+    "expiresAt": "2026-11-28T12:13:44Z"
+   },
+   "product": {
+    "id": "tiki.vn:62_7978956",
+    "platform": "tiki",
+    "product_id": "62_7978956",
+    "spid": "7978956",
+    "product_url": "https://tiki.vn/sach-tuong-tac-lifttheflaplat-mo-kham-pha-co-the-nguoi-danh-cho-tre-em-tu-512-tuoi-p7978955.html?spid=7978956",
+    "aff_link": "https://go.isclix.com/deep_link/7056405346456083290/4348614231480407268?url=https%3A%2F%2Ftiki.vn%2Fsach-tuong-tac-lifttheflaplat-mo-kham-pha-co-the-nguoi-danh-cho-tre-em-tu-512-tuoi-p7978955.html%3Fspid%3D7978956",
+    "images": [
+     "https://salt.tikicdn.com/ts/product/22/44/8a/c11dca5372c5a33a11d1b34924b6f11f.jpg"
+    ],
+    "feed": {
+     "type": "product-feed",
+     "official": true,
+     "provider": "ACCESSTRADE_DATAFEED",
+     "source_url": "https://api.accesstrade.vn/v1/datafeeds?domain=tiki.vn",
+     "observed_at": "2026-11-14T12:32:33.977Z",
+     "campaignId": "4348614231480407268"
+    }
+   }
+  },
+  {
+   "id": "tiki.vn:62_980854",
+   "kind": "deal",
+   "rights": {
+    "status": "APPROVED",
+    "campaignId": "4348614231480407268",
+    "evidenceUrl": "https://api.accesstrade.vn/v1/campaigns",
+    "reviewedBy": "Tong Dieu Hanh JayT (QD-05, lenh chat dieu phoi 14/11/2026)",
+    "reviewedAt": "2026-11-14T12:13:44Z",
+    "expiresAt": "2026-11-28T12:13:44Z"
+   },
+   "product": {
+    "id": "tiki.vn:62_980854",
+    "platform": "tiki",
+    "product_id": "62_980854",
+    "spid": "980854",
+    "product_url": "https://tiki.vn/sophie-quire-va-nguoi-gac-truyen-cuoi-cung-p980618.html?spid=980854",
+    "aff_link": "https://go.isclix.com/deep_link/7056405346456083290/4348614231480407268?url=https%3A%2F%2Ftiki.vn%2Fsophie-quire-va-nguoi-gac-truyen-cuoi-cung-p980618.html%3Fspid%3D980854",
+    "images": [
+     "https://salt.tikicdn.com/media/catalog/product/s/o/sophie-quire.u5465.d20170929.t174514.449940.jpg"
+    ],
+    "feed": {
+     "type": "product-feed",
+     "official": true,
+     "provider": "ACCESSTRADE_DATAFEED",
+     "source_url": "https://api.accesstrade.vn/v1/datafeeds?domain=tiki.vn",
+     "observed_at": "2026-11-14T12:32:33.977Z",
+     "campaignId": "4348614231480407268"
+    }
+   }
+  },
+  {
+   "id": "tiki.vn:62_2629569",
+   "kind": "deal",
+   "rights": {
+    "status": "APPROVED",
+    "campaignId": "4348614231480407268",
+    "evidenceUrl": "https://api.accesstrade.vn/v1/campaigns",
+    "reviewedBy": "Tong Dieu Hanh JayT (QD-05, lenh chat dieu phoi 14/11/2026)",
+    "reviewedAt": "2026-11-14T12:13:44Z",
+    "expiresAt": "2026-11-28T12:13:44Z"
+   },
+   "product": {
+    "id": "tiki.vn:62_2629569",
+    "platform": "tiki",
+    "product_id": "62_2629569",
+    "spid": "2629569",
+    "product_url": "https://tiki.vn/sach-day-con-kieu-nhat-giai-doan-tre-2-tuoi-tai-ban-p2619493.html?spid=2629569",
+    "aff_link": "https://go.isclix.com/deep_link/7056405346456083290/4348614231480407268?url=https%3A%2F%2Ftiki.vn%2Fsach-day-con-kieu-nhat-giai-doan-tre-2-tuoi-tai-ban-p2619493.html%3Fspid%3D2629569",
+    "images": [
+     "https://salt.tikicdn.com/ts/product/0b/c3/25/2ce3116737d28778dc70ac0c5f191526.jpg"
+    ],
+    "feed": {
+     "type": "product-feed",
+     "official": true,
+     "provider": "ACCESSTRADE_DATAFEED",
+     "source_url": "https://api.accesstrade.vn/v1/datafeeds?domain=tiki.vn",
+     "observed_at": "2026-11-14T12:32:33.977Z",
+     "campaignId": "4348614231480407268"
+    }
+   }
+  },
+  {
+   "id": "tiki.vn:62_7886651",
+   "kind": "deal",
+   "rights": {
+    "status": "APPROVED",
+    "campaignId": "4348614231480407268",
+    "evidenceUrl": "https://api.accesstrade.vn/v1/campaigns",
+    "reviewedBy": "Tong Dieu Hanh JayT (QD-05, lenh chat dieu phoi 14/11/2026)",
+    "reviewedAt": "2026-11-14T12:13:44Z",
+    "expiresAt": "2026-11-28T12:13:44Z"
+   },
+   "product": {
+    "id": "tiki.vn:62_7886651",
+    "platform": "tiki",
+    "product_id": "62_7886651",
+    "spid": "7886651",
+    "product_url": "https://tiki.vn/sach-yeu-thuong-sai-cach-con-trach-ca-doi-p7886650.html?spid=7886651",
+    "aff_link": "https://go.isclix.com/deep_link/7056405346456083290/4348614231480407268?url=https%3A%2F%2Ftiki.vn%2Fsach-yeu-thuong-sai-cach-con-trach-ca-doi-p7886650.html%3Fspid%3D7886651",
+    "images": [
+     "https://salt.tikicdn.com/ts/product/80/1c/bb/331afed60f291223d3e3673c760be1f5.jpg"
+    ],
+    "feed": {
+     "type": "product-feed",
+     "official": true,
+     "provider": "ACCESSTRADE_DATAFEED",
+     "source_url": "https://api.accesstrade.vn/v1/datafeeds?domain=tiki.vn",
+     "observed_at": "2026-11-14T12:32:33.977Z",
+     "campaignId": "4348614231480407268"
+    }
+   }
+  },
+  {
+   "id": "tiki.vn:62_4424197",
+   "kind": "deal",
+   "rights": {
+    "status": "APPROVED",
+    "campaignId": "4348614231480407268",
+    "evidenceUrl": "https://api.accesstrade.vn/v1/campaigns",
+    "reviewedBy": "Tong Dieu Hanh JayT (QD-05, lenh chat dieu phoi 14/11/2026)",
+    "reviewedAt": "2026-11-14T12:13:44Z",
+    "expiresAt": "2026-11-28T12:13:44Z"
+   },
+   "product": {
+    "id": "tiki.vn:62_4424197",
+    "platform": "tiki",
+    "product_id": "62_4424197",
+    "spid": "4424197",
+    "product_url": "https://tiki.vn/sach-nhe-tenh-giua-dong-doi-p4423943.html?spid=4424197",
+    "aff_link": "https://go.isclix.com/deep_link/7056405346456083290/4348614231480407268?url=https%3A%2F%2Ftiki.vn%2Fsach-nhe-tenh-giua-dong-doi-p4423943.html%3Fspid%3D4424197",
+    "images": [
+     "https://salt.tikicdn.com/ts/product/6e/db/ea/609dee5b21a1d292be4be51f2d9985cb.jpg"
+    ],
+    "feed": {
+     "type": "product-feed",
+     "official": true,
+     "provider": "ACCESSTRADE_DATAFEED",
+     "source_url": "https://api.accesstrade.vn/v1/datafeeds?domain=tiki.vn",
+     "observed_at": "2026-11-14T12:32:33.977Z",
+     "campaignId": "4348614231480407268"
+    }
+   }
+  },
+  {
+   "id": "tiki.vn:62_62667",
+   "kind": "deal",
+   "rights": {
+    "status": "APPROVED",
+    "campaignId": "4348614231480407268",
+    "evidenceUrl": "https://api.accesstrade.vn/v1/campaigns",
+    "reviewedBy": "Tong Dieu Hanh JayT (QD-05, lenh chat dieu phoi 14/11/2026)",
+    "reviewedAt": "2026-11-14T12:13:44Z",
+    "expiresAt": "2026-11-28T12:13:44Z"
+   },
+   "product": {
+    "id": "tiki.vn:62_62667",
+    "platform": "tiki",
+    "product_id": "62_62667",
+    "spid": "62667",
+    "product_url": "https://tiki.vn/sach-collins-get-ready-for-ielts-listening-p365794.html?spid=62667",
+    "aff_link": "https://go.isclix.com/deep_link/7056405346456083290/4348614231480407268?url=https%3A%2F%2Ftiki.vn%2Fsach-collins-get-ready-for-ielts-listening-p365794.html%3Fspid%3D62667",
+    "images": [
+     "https://salt.tikicdn.com/media/catalog/product/tmp/2e/e1/78/15ef53a23eaa303d8aba80d169f606d1.jpg"
+    ],
+    "feed": {
+     "type": "product-feed",
+     "official": true,
+     "provider": "ACCESSTRADE_DATAFEED",
+     "source_url": "https://api.accesstrade.vn/v1/datafeeds?domain=tiki.vn",
+     "observed_at": "2026-11-14T12:32:33.977Z",
+     "campaignId": "4348614231480407268"
+    }
+   }
+  },
+  {
+   "id": "tiki.vn:62_694911",
+   "kind": "deal",
+   "rights": {
+    "status": "APPROVED",
+    "campaignId": "4348614231480407268",
+    "evidenceUrl": "https://api.accesstrade.vn/v1/campaigns",
+    "reviewedBy": "Tong Dieu Hanh JayT (QD-05, lenh chat dieu phoi 14/11/2026)",
+    "reviewedAt": "2026-11-14T12:13:44Z",
+    "expiresAt": "2026-11-28T12:13:44Z"
+   },
+   "product": {
+    "id": "tiki.vn:62_694911",
+    "platform": "tiki",
+    "product_id": "62_694911",
+    "spid": "694911",
+    "product_url": "https://tiki.vn/sach-starters-p694903.html?spid=694911",
+    "aff_link": "https://go.isclix.com/deep_link/7056405346456083290/4348614231480407268?url=https%3A%2F%2Ftiki.vn%2Fsach-starters-p694903.html%3Fspid%3D694911",
+    "images": [
+     "https://salt.tikicdn.com/media/catalog/product/s/t/starter-1.u2751.d20170623.t114330.196031.jpg"
+    ],
+    "feed": {
+     "type": "product-feed",
+     "official": true,
+     "provider": "ACCESSTRADE_DATAFEED",
+     "source_url": "https://api.accesstrade.vn/v1/datafeeds?domain=tiki.vn",
+     "observed_at": "2026-11-14T12:32:33.977Z",
+     "campaignId": "4348614231480407268"
+    }
+   }
+  },
+  {
+   "id": "tiki.vn:62_3248869",
+   "kind": "deal",
+   "rights": {
+    "status": "APPROVED",
+    "campaignId": "4348614231480407268",
+    "evidenceUrl": "https://api.accesstrade.vn/v1/campaigns",
+    "reviewedBy": "Tong Dieu Hanh JayT (QD-05, lenh chat dieu phoi 14/11/2026)",
+    "reviewedAt": "2026-11-14T12:13:44Z",
+    "expiresAt": "2026-11-28T12:13:44Z"
+   },
+   "product": {
+    "id": "tiki.vn:62_3248869",
+    "platform": "tiki",
+    "product_id": "62_3248869",
+    "spid": "3248869",
+    "product_url": "https://tiki.vn/sach-70-thoi-quen-tot-trong-viec-nuoi-duong-con-theo-phuong-phap-shichida-p3236901.html?spid=3248869",
+    "aff_link": "https://go.isclix.com/deep_link/7056405346456083290/4348614231480407268?url=https%3A%2F%2Ftiki.vn%2Fsach-70-thoi-quen-tot-trong-viec-nuoi-duong-con-theo-phuong-phap-shichida-p3236901.html%3Fspid%3D3248869",
+    "images": [
+     "https://salt.tikicdn.com/ts/product/7e/f6/99/f16e59c93ced9cc230d24aa3fe26fdb4.jpg"
+    ],
+    "feed": {
+     "type": "product-feed",
+     "official": true,
+     "provider": "ACCESSTRADE_DATAFEED",
+     "source_url": "https://api.accesstrade.vn/v1/datafeeds?domain=tiki.vn",
+     "observed_at": "2026-11-14T12:32:33.977Z",
+     "campaignId": "4348614231480407268"
+    }
+   }
+  },
+  {
+   "id": "tiki.vn:62_814240",
+   "kind": "deal",
+   "rights": {
+    "status": "APPROVED",
+    "campaignId": "4348614231480407268",
+    "evidenceUrl": "https://api.accesstrade.vn/v1/campaigns",
+    "reviewedBy": "Tong Dieu Hanh JayT (QD-05, lenh chat dieu phoi 14/11/2026)",
+    "reviewedAt": "2026-11-14T12:13:44Z",
+    "expiresAt": "2026-11-28T12:13:44Z"
+   },
+   "product": {
+    "id": "tiki.vn:62_814240",
+    "platform": "tiki",
+    "product_id": "62_814240",
+    "spid": "814240",
+    "product_url": "https://tiki.vn/sach-mr-finney-va-the-gioi-dao-nguoc-p814208.html?spid=814240",
+    "aff_link": "https://go.isclix.com/deep_link/7056405346456083290/4348614231480407268?url=https%3A%2F%2Ftiki.vn%2Fsach-mr-finney-va-the-gioi-dao-nguoc-p814208.html%3Fspid%3D814240",
+    "images": [
+     "https://salt.tikicdn.com/media/catalog/product/9/-/9-mr-finney-va-the-gioi-dao-nguoc.u5567.d20170816.t124532.907956.jpg"
+    ],
+    "feed": {
+     "type": "product-feed",
+     "official": true,
+     "provider": "ACCESSTRADE_DATAFEED",
+     "source_url": "https://api.accesstrade.vn/v1/datafeeds?domain=tiki.vn",
+     "observed_at": "2026-11-14T12:32:33.977Z",
+     "campaignId": "4348614231480407268"
+    }
+   }
+  },
+  {
+   "id": "tiki.vn:62_10745224",
+   "kind": "deal",
+   "rights": {
+    "status": "APPROVED",
+    "campaignId": "4348614231480407268",
+    "evidenceUrl": "https://api.accesstrade.vn/v1/campaigns",
+    "reviewedBy": "Tong Dieu Hanh JayT (QD-05, lenh chat dieu phoi 14/11/2026)",
+    "reviewedAt": "2026-11-14T12:13:44Z",
+    "expiresAt": "2026-11-28T12:13:44Z"
+   },
+   "product": {
+    "id": "tiki.vn:62_10745224",
+    "platform": "tiki",
+    "product_id": "62_10745224",
+    "spid": "10745224",
+    "product_url": "https://tiki.vn/sach-ren-luyen-tu-duy-cho-hoc-sinh-100-cau-do-ren-luyen-tu-duy-kham-pha-cuoc-song-p10745223.html?spid=10745224",
+    "aff_link": "https://go.isclix.com/deep_link/7056405346456083290/4348614231480407268?url=https%3A%2F%2Ftiki.vn%2Fsach-ren-luyen-tu-duy-cho-hoc-sinh-100-cau-do-ren-luyen-tu-duy-kham-pha-cuoc-song-p10745223.html%3Fspid%3D10745224",
+    "images": [
+     "https://salt.tikicdn.com/ts/product/84/4b/ce/e26f20546ca434c157d040042bf8518a.jpg"
+    ],
+    "feed": {
+     "type": "product-feed",
+     "official": true,
+     "provider": "ACCESSTRADE_DATAFEED",
+     "source_url": "https://api.accesstrade.vn/v1/datafeeds?domain=tiki.vn",
+     "observed_at": "2026-11-14T12:32:33.977Z",
+     "campaignId": "4348614231480407268"
+    }
+   }
+  },
+  {
+   "id": "tiki.vn:62_5907395",
+   "kind": "deal",
+   "rights": {
+    "status": "APPROVED",
+    "campaignId": "4348614231480407268",
+    "evidenceUrl": "https://api.accesstrade.vn/v1/campaigns",
+    "reviewedBy": "Tong Dieu Hanh JayT (QD-05, lenh chat dieu phoi 14/11/2026)",
+    "reviewedAt": "2026-11-14T12:13:44Z",
+    "expiresAt": "2026-11-28T12:13:44Z"
+   },
+   "product": {
+    "id": "tiki.vn:62_5907395",
+    "platform": "tiki",
+    "product_id": "62_5907395",
+    "spid": "5907395",
+    "product_url": "https://tiki.vn/truyen-co-andersen-p5907393.html?spid=5907395",
+    "aff_link": "https://go.isclix.com/deep_link/7056405346456083290/4348614231480407268?url=https%3A%2F%2Ftiki.vn%2Ftruyen-co-andersen-p5907393.html%3Fspid%3D5907395",
+    "images": [
+     "https://salt.tikicdn.com/ts/product/09/36/a8/40e92e777746e50cf3683f4858d73789.jpg"
+    ],
+    "feed": {
+     "type": "product-feed",
+     "official": true,
+     "provider": "ACCESSTRADE_DATAFEED",
+     "source_url": "https://api.accesstrade.vn/v1/datafeeds?domain=tiki.vn",
+     "observed_at": "2026-11-14T12:32:33.977Z",
+     "campaignId": "4348614231480407268"
+    }
+   }
+  },
+  {
+   "id": "tiki.vn:62_3718033",
+   "kind": "deal",
+   "rights": {
+    "status": "APPROVED",
+    "campaignId": "4348614231480407268",
+    "evidenceUrl": "https://api.accesstrade.vn/v1/campaigns",
+    "reviewedBy": "Tong Dieu Hanh JayT (QD-05, lenh chat dieu phoi 14/11/2026)",
+    "reviewedAt": "2026-11-14T12:13:44Z",
+    "expiresAt": "2026-11-28T12:13:44Z"
+   },
+   "product": {
+    "id": "tiki.vn:62_3718033",
+    "platform": "tiki",
+    "product_id": "62_3718033",
+    "spid": "3718033",
+    "product_url": "https://tiki.vn/sach-ky-luat-tich-cuc-p3718031.html?spid=3718033",
+    "aff_link": "https://go.isclix.com/deep_link/7056405346456083290/4348614231480407268?url=https%3A%2F%2Ftiki.vn%2Fsach-ky-luat-tich-cuc-p3718031.html%3Fspid%3D3718033",
+    "images": [
+     "https://salt.tikicdn.com/ts/product/56/96/91/a7423a7d8ce64192661d168166a5017b.jpg"
+    ],
+    "feed": {
+     "type": "product-feed",
+     "official": true,
+     "provider": "ACCESSTRADE_DATAFEED",
+     "source_url": "https://api.accesstrade.vn/v1/datafeeds?domain=tiki.vn",
+     "observed_at": "2026-11-14T12:32:33.977Z",
+     "campaignId": "4348614231480407268"
+    }
+   }
+  },
+  {
+   "id": "tiki.vn:62_158337",
+   "kind": "deal",
+   "rights": {
+    "status": "APPROVED",
+    "campaignId": "4348614231480407268",
+    "evidenceUrl": "https://api.accesstrade.vn/v1/campaigns",
+    "reviewedBy": "Tong Dieu Hanh JayT (QD-05, lenh chat dieu phoi 14/11/2026)",
+    "reviewedAt": "2026-11-14T12:13:44Z",
+    "expiresAt": "2026-11-28T12:13:44Z"
+   },
+   "product": {
+    "id": "tiki.vn:62_158337",
+    "platform": "tiki",
+    "product_id": "62_158337",
+    "spid": "158337",
+    "product_url": "https://tiki.vn/sach-the-gioi-50-sac-thai-xam-qua-tu-su-cua-christian-grey-p451109.html?spid=158337",
+    "aff_link": "https://go.isclix.com/deep_link/7056405346456083290/4348614231480407268?url=https%3A%2F%2Ftiki.vn%2Fsach-the-gioi-50-sac-thai-xam-qua-tu-su-cua-christian-grey-p451109.html%3Fspid%3D158337",
+    "images": [
+     "https://salt.tikicdn.com/media/catalog/product/g/r/grey-1_1_1_1.jpg"
+    ],
+    "feed": {
+     "type": "product-feed",
+     "official": true,
+     "provider": "ACCESSTRADE_DATAFEED",
+     "source_url": "https://api.accesstrade.vn/v1/datafeeds?domain=tiki.vn",
+     "observed_at": "2026-11-14T12:32:33.977Z",
+     "campaignId": "4348614231480407268"
+    }
+   }
+  },
+  {
+   "id": "tiki.vn:62_3717995",
+   "kind": "deal",
+   "rights": {
+    "status": "APPROVED",
+    "campaignId": "4348614231480407268",
+    "evidenceUrl": "https://api.accesstrade.vn/v1/campaigns",
+    "reviewedBy": "Tong Dieu Hanh JayT (QD-05, lenh chat dieu phoi 14/11/2026)",
+    "reviewedAt": "2026-11-14T12:13:44Z",
+    "expiresAt": "2026-11-28T12:13:44Z"
+   },
+   "product": {
+    "id": "tiki.vn:62_3717995",
+    "platform": "tiki",
+    "product_id": "62_3717995",
+    "spid": "3717995",
+    "product_url": "https://tiki.vn/sach-ky-luat-tich-cuc-trong-lop-hoc-p3717993.html?spid=3717995",
+    "aff_link": "https://go.isclix.com/deep_link/7056405346456083290/4348614231480407268?url=https%3A%2F%2Ftiki.vn%2Fsach-ky-luat-tich-cuc-trong-lop-hoc-p3717993.html%3Fspid%3D3717995",
+    "images": [
+     "https://salt.tikicdn.com/ts/product/90/84/cd/eae84b1590283833796ad653a794292a.jpg"
+    ],
+    "feed": {
+     "type": "product-feed",
+     "official": true,
+     "provider": "ACCESSTRADE_DATAFEED",
+     "source_url": "https://api.accesstrade.vn/v1/datafeeds?domain=tiki.vn",
+     "observed_at": "2026-11-14T12:32:33.977Z",
+     "campaignId": "4348614231480407268"
+    }
+   }
+  },
+  {
+   "id": "tiki.vn:62_2617473",
+   "kind": "deal",
+   "rights": {
+    "status": "APPROVED",
+    "campaignId": "4348614231480407268",
+    "evidenceUrl": "https://api.accesstrade.vn/v1/campaigns",
+    "reviewedBy": "Tong Dieu Hanh JayT (QD-05, lenh chat dieu phoi 14/11/2026)",
+    "reviewedAt": "2026-11-14T12:13:44Z",
+    "expiresAt": "2026-11-28T12:13:44Z"
+   },
+   "product": {
+    "id": "tiki.vn:62_2617473",
+    "platform": "tiki",
+    "product_id": "62_2617473",
+    "spid": "2617473",
+    "product_url": "https://tiki.vn/sach-10-van-cau-hoi-vi-sao-khoa-hoc-quanh-ta-1-tai-ban-p2612567.html?spid=2617473",
+    "aff_link": "https://go.isclix.com/deep_link/7056405346456083290/4348614231480407268?url=https%3A%2F%2Ftiki.vn%2Fsach-10-van-cau-hoi-vi-sao-khoa-hoc-quanh-ta-1-tai-ban-p2612567.html%3Fspid%3D2617473",
+    "images": [
+     "https://salt.tikicdn.com/ts/product/8f/a8/d5/ae078945e8cd51337756e5f1e38f191c.jpg"
+    ],
+    "feed": {
+     "type": "product-feed",
+     "official": true,
+     "provider": "ACCESSTRADE_DATAFEED",
+     "source_url": "https://api.accesstrade.vn/v1/datafeeds?domain=tiki.vn",
+     "observed_at": "2026-11-14T12:32:33.977Z",
+     "campaignId": "4348614231480407268"
+    }
+   }
+  },
+  {
+   "id": "tiki.vn:62_897036",
+   "kind": "deal",
+   "rights": {
+    "status": "APPROVED",
+    "campaignId": "4348614231480407268",
+    "evidenceUrl": "https://api.accesstrade.vn/v1/campaigns",
+    "reviewedBy": "Tong Dieu Hanh JayT (QD-05, lenh chat dieu phoi 14/11/2026)",
+    "reviewedAt": "2026-11-14T12:13:44Z",
+    "expiresAt": "2026-11-28T12:13:44Z"
+   },
+   "product": {
+    "id": "tiki.vn:62_897036",
+    "platform": "tiki",
+    "product_id": "62_897036",
+    "spid": "897036",
+    "product_url": "https://tiki.vn/combo-san-choi-tri-tue-cua-chim-da-da-bo-6-cuon-p897016.html?spid=897036",
+    "aff_link": "https://go.isclix.com/deep_link/7056405346456083290/4348614231480407268?url=https%3A%2F%2Ftiki.vn%2Fcombo-san-choi-tri-tue-cua-chim-da-da-bo-6-cuon-p897016.html%3Fspid%3D897036",
+    "images": [
+     "https://salt.tikicdn.com/media/catalog/product/c/h/chimdada-1.u5465.d20170911.t163130.160238.jpg"
+    ],
+    "feed": {
+     "type": "product-feed",
+     "official": true,
+     "provider": "ACCESSTRADE_DATAFEED",
+     "source_url": "https://api.accesstrade.vn/v1/datafeeds?domain=tiki.vn",
+     "observed_at": "2026-11-14T12:32:33.977Z",
      "campaignId": "4348614231480407268"
     }
    }
