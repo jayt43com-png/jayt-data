@@ -15,7 +15,7 @@ import {collectMultiCoupons, COUPON_JOBS} from './coupon-multi-job.mjs';
 import {sourceTime} from '../lib/data-window.mjs';
 import {discoveryReason} from '../src/discovery.js';
 import {inventoryRecords} from '../lib/books-inventory.mjs';
-import {validateSaleHonesty, refreshSaleCalendar, rollingJourney} from '../lib/sale-calendar.mjs';
+import {validateSaleHonesty, refreshSaleCalendar, rollingJourney, nextSaleWindow} from '../lib/sale-calendar.mjs';
 import {evidenceValid} from '../lib/recurring-events.mjs';
 import {entertainmentAction} from '../lib/entertainment-links.mjs';
 import {SHELVES, safeImage, validateSnapshot, snapshotRegistry, expiringIds, saleSlotValid} from '../lib/site-snapshot.mjs';
@@ -432,11 +432,13 @@ export function capVoucherShelf(shelf, rowsByKey, keepKeys = new Set(), max = VO
  attachCategoryPriceBands(shelves, categoryBands, {productSources, now});
  for (const s of shelves) if (s.items.length) { s.status = 'READY'; s.emptyReason = null; }
  if (under50Diagnostics) under50Diagnostics.candidateIds = under50Ids(under50Candidates, shelves, 0);
+ const nextSale = nextSaleWindow(now);
  const snapshot = {schema: 'site-snapshot-v1', generatedAt: new Date(now).toISOString(), fixtureOnly, resolverEnabled: true, shelves, danangLiveContext,
   studio: {slots: (input.saleCalendar?.records ?? []).filter(row => row.status === 'verified' && row.datePrecision !== 'day' &&
    row.evidence?.datePrecision !== 'day' && [row.evidence?.start, row.evidence?.end].every(value => typeof value === 'string' && value.includes('T')))
    .map(row => ({start: row.start, end: row.end, platform: row.platform, label: row.title,
     source_url: row.evidence.source_url, verified_at: row.verified_at})).filter(slot => saleSlotValid(slot, now))},
+  ...(nextSale ? {nextSaleWindow: nextSale} : {}),
   ...(affiliateChannels !== undefined ? {affiliateChannels} : {}),
   under50k: under50Ids(under50Candidates, shelves),
   expiring: expiringIds(shelves, {now}),
