@@ -1,0 +1,5 @@
+﻿-- PROPOSAL 14/11 (NOT APPLIED): same issue as publish_deal_feed, for coupon_feed_runs (trigger publish_coupon_feed, schema.sql:204).
+-- The trigger aborts with COUPON_SELECTED_ROWS_BELOW_HALF when NEW.selected_rows * 2 < MAX(selected_rows of the last runs). coupon-shopee has not reached this
+-- statement yet (429 first), and its selection is not a rotating crawl, so no change is needed until a rotating coupon window exists.
+-- If it is needed: generate it the same way as scripts/gen-deal-feed-trigger-migration.mjs (one block replaced by an absolute-floor check, DROP + CREATE in one file,
+-- rollback file from schema.sql first, SQLite test with history seeded without the trigger).
