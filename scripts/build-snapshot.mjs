@@ -478,8 +478,12 @@ export function capVoucherShelf(shelf, rowsByKey, keepKeys = new Set(), max = VO
  }
  const dealShelf = shelf('deals');
  const affordable = selectAffordableDeals(dealShelf.items, {perPlatformMin: {shopee: 1, tiktokshop: 1, lazada: 1, tiki: 1}, source: item => productSources.get(item.id) ?? item});
- dealShelf.items = affordable.selected
-  .map((item, index) => ({...item, rank: index + 1}));
+ // 15/11: the diverse <=500k picks lead the shelf; every other proven deal stays behind them (V2-10377 first replaced the whole shelf: 57 -> 7 cards).
+ {
+  const lead = new Set(affordable.selected.map(item => item.id));
+  dealShelf.items = [...affordable.selected, ...dealShelf.items.filter(item => !lead.has(item.id))]
+   .map((item, index) => ({...item, rank: index + 1}));
+ }
  const candidates = [
   ...(catalog ? selectorInput(catalog).records : []),
   ...productSources.values()
