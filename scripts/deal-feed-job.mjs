@@ -146,10 +146,12 @@ async function rawGetOnce(url, token, fetchImpl, now) {
  } finally { clearTimeout(timer); }
 }
 
-export async function fetchDealPages(token, {domain, fetchImpl, now, maxPages = DEFAULT_MAX_PAGES, startPage = 1}) {
+// 14/11: AccessTrade rate-limits back-to-back paging (429, Retry-After 1). A real crawl (execute) spaces its pages by paceMs; tests with fake fetches pass 0.
+export async function fetchDealPages(token, {domain, fetchImpl, now, maxPages = DEFAULT_MAX_PAGES, startPage = 1, paceMs = 0, sleep = ms => new Promise(resolve => setTimeout(resolve, ms))}) {
  const pages = [], seen = new Set();
  let stop = 'PAGE_CAP_REACHED';
  for (let page = startPage; page < startPage + maxPages; page++) {
+  if (paceMs > 0 && page > startPage) await sleep(paceMs);
   const url = ORIGIN + '/v1/datafeeds?domain=' + domain + '&limit=' + LIMIT + '&page=' + page;
   const x = await rawGet(url, token, fetchImpl, now);
   // One malformed provider page must not cost a rotating crawl its other pages.
@@ -487,7 +489,7 @@ export async function runDealJob(options, {fetchImpl = (...args) => globalThis.f
    stop = Array.isArray(override) ? 'SHORT_PAGE' : override.stop;
   } else {
    const token = await readToken(options.envFile);
-   const fetched = await fetchDealPages(token, {domain: options.domain, fetchImpl, now, maxPages: options.maxPages, startPage: options.startPage});
+   const fetched = await fetchDealPages(token, {domain: options.domain, fetchImpl, now, maxPages: options.maxPages, startPage: options.startPage, paceMs: options.paceMs ?? (options.execute && !options.pagesOverride && !options.noPace ? 1100 : 0)});
    pages = fetched.pages; stop = fetched.stop;
   }
   // REPEATED_PAGE means the loop gave up before the provider's own end or the
