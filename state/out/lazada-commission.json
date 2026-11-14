@@ -1,26 +1,152 @@
 {
- "measured_at": "2026-11-14T05:00:00.000Z",
- "products": 3,
- "calls": 2,
+ "measured_at": "2026-11-14T18:42:34.873Z",
+ "products": 150,
+ "calls": 4,
  "categories": [
   {
    "category_l1": "4404",
-   "n": 2,
-   "avg_rate": 0.06,
-   "max_rate": 0.07
+   "n": 59,
+   "avg_rate": 0.0599,
+   "max_rate": 0.069
   },
   {
-   "category_l1": "9",
+   "category_l1": "2959",
+   "n": 16,
+   "avg_rate": 0,
+   "max_rate": 0
+  },
+  {
+   "category_l1": "12645",
+   "n": 15,
+   "avg_rate": 0.0507,
+   "max_rate": 0.06
+  },
+  {
+   "category_l1": "42062201",
+   "n": 15,
+   "avg_rate": 0.0586,
+   "max_rate": 0.069
+  },
+  {
+   "category_l1": "4401",
+   "n": 5,
+   "avg_rate": 0.058,
+   "max_rate": 0.06
+  },
+  {
+   "category_l1": "10216",
+   "n": 5,
+   "avg_rate": 0.072,
+   "max_rate": 0.08
+  },
+  {
+   "category_l1": "10100387",
+   "n": 5,
+   "avg_rate": 0.058,
+   "max_rate": 0.06
+  },
+  {
+   "category_l1": "1355",
+   "n": 4,
+   "avg_rate": 0.055,
+   "max_rate": 0.06
+  },
+  {
+   "category_l1": "4400",
+   "n": 4,
+   "avg_rate": 0.0575,
+   "max_rate": 0.06
+  },
+  {
+   "category_l1": "4405",
+   "n": 3,
+   "avg_rate": 0.1,
+   "max_rate": 0.1
+  },
+  {
+   "category_l1": "12649",
+   "n": 3,
+   "avg_rate": 0.06,
+   "max_rate": 0.06
+  },
+  {
+   "category_l1": "6524",
+   "n": 2,
+   "avg_rate": 0.07,
+   "max_rate": 0.08
+  },
+  {
+   "category_l1": "12646",
+   "n": 2,
+   "avg_rate": 0.08,
+   "max_rate": 0.08
+  },
+  {
+   "category_l1": "10100083",
+   "n": 2,
+   "avg_rate": 0.05,
+   "max_rate": 0.05
+  },
+  {
+   "category_l1": "10100245",
+   "n": 2,
+   "avg_rate": 0.065,
+   "max_rate": 0.08
+  },
+  {
+   "category_l1": "4303",
    "n": 1,
-   "avg_rate": 0.022,
-   "max_rate": 0.022
+   "avg_rate": 0.08,
+   "max_rate": 0.08
+  },
+  {
+   "category_l1": "4402",
+   "n": 1,
+   "avg_rate": 0.06,
+   "max_rate": 0.06
+  },
+  {
+   "category_l1": "8799",
+   "n": 1,
+   "avg_rate": 0.06,
+   "max_rate": 0.06
+  },
+  {
+   "category_l1": "8943",
+   "n": 1,
+   "avg_rate": 0.08,
+   "max_rate": 0.08
+  },
+  {
+   "category_l1": "10550",
+   "n": 1,
+   "avg_rate": 0.05,
+   "max_rate": 0.05
+  },
+  {
+   "category_l1": "12648",
+   "n": 1,
+   "avg_rate": 0.06,
+   "max_rate": 0.06
+  },
+  {
+   "category_l1": "10100539",
+   "n": 1,
+   "avg_rate": 0.1,
+   "max_rate": 0.1
+  },
+  {
+   "category_l1": "62540802",
+   "n": 1,
+   "avg_rate": 0.08,
+   "max_rate": 0.08
   }
  ],
  "getlink": {
   "tested": true,
-  "host": "c.lazada.vn",
-  "keeps_sub_id1": true,
-  "link_has_query": true
+  "host": null,
+  "keeps_sub_id1": false,
+  "link_has_query": false
  },
  "vs_accesstrade_lazada_kol": {
   "direct": "7% most categories, grocery 2.2%",
