@@ -18,5 +18,5 @@ test('lịch: nhiều bản ghi lỗi và mảng rỗng -> không có sự kiệ
 test('source: invalid host and valid source', () => {
  assert.equal(select({...base, source: 'https://example.com/fixture'}), null);
  assert.equal(select({...base, source_type: 'campaign_page'}), null);
- assert.equal(select(base).source, base.source);
+ assert.equal(Object.hasOwn(select(base), 'source'), false);
 });

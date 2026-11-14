@@ -16,6 +16,7 @@ import {sourceTime} from '../lib/data-window.mjs';
 import {discoveryReason} from '../src/discovery.js';
 import {inventoryRecords} from '../lib/books-inventory.mjs';
 import {validateSaleHonesty, refreshSaleCalendar, rollingJourney, nextSaleWindow} from '../lib/sale-calendar.mjs';
+import {vietnamDay} from '../lib/daily-picks.mjs';
 import {evidenceValid} from '../lib/recurring-events.mjs';
 import {entertainmentAction} from '../lib/entertainment-links.mjs';
 import {SHELVES, safeImage, validateSnapshot, snapshotRegistry, expiringIds, saleSlotValid} from '../lib/site-snapshot.mjs';
@@ -432,7 +433,11 @@ export function capVoucherShelf(shelf, rowsByKey, keepKeys = new Set(), max = VO
  attachCategoryPriceBands(shelves, categoryBands, {productSources, now});
  for (const s of shelves) if (s.items.length) { s.status = 'READY'; s.emptyReason = null; }
  if (under50Diagnostics) under50Diagnostics.candidateIds = under50Ids(under50Candidates, shelves, 0);
- const nextSale = nextSaleWindow(now);
+ const nextSale = nextSaleWindow(now, {events: (input.saleCalendar?.records ?? [])
+  .filter(row => row.status === 'verified' && !row.fixtureOnly)
+  .map(row => ({platform: row.platform, event: row.event, date: vietnamDay(row.datePrecision === 'day' ? Math.max(time(row.start), now) : time(row.start)),
+   ...(row.datePrecision === 'day' ? {} : {starts_at: row.start, ends_at: row.end}),
+   source: row.evidence.source_url, source_type: row.evidence.source_type, observed_at: row.verified_at}))});
  const snapshot = {schema: 'site-snapshot-v1', generatedAt: new Date(now).toISOString(), fixtureOnly, resolverEnabled: true, shelves, danangLiveContext,
   studio: {slots: (input.saleCalendar?.records ?? []).filter(row => row.status === 'verified' && row.datePrecision !== 'day' &&
    row.evidence?.datePrecision !== 'day' && [row.evidence?.start, row.evidence?.end].every(value => typeof value === 'string' && value.includes('T')))
