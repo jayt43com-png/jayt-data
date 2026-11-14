@@ -266,7 +266,7 @@ export function capVoucherShelf(shelf, rowsByKey, keepKeys = new Set(), max = VO
   const registryValid = photo?.imageUrl === image || filmFields.poster === image || validateRegistryEntry(registered, {now}).valid;
   const target = shelf(id), itemId = String(row.platform ?? row.merchant ?? row.partner ?? id) + ':' + row.id;
   if (target.items.some(item => item.id === itemId)) return;
-  if (!rejected && registryValid) mediaImages.set(itemId, photo ?? registered);
+  if (!rejected && registryValid) mediaImages.set(itemId, photo ? {...photo, ...(photo.candidate?.provider === 'official-feed' ? {feedUrl: photo.imageUrl} : {})} : registered);
   copySources.set(id + ':' + itemId, row);
   target.items.push({id: itemId, rank: target.items.length + 1, title, platform: text(row.platform ?? row.merchant ?? row.partner) ?? 'local',
    image: registryValid && safeImage(image) ? image : null,
@@ -301,7 +301,7 @@ export function capVoucherShelf(shelf, rowsByKey, keepKeys = new Set(), max = VO
   }
   // Reserve budget choices before the global ranking hides lower-scoring valid deals.
   // Use observed prices, never a conditional coupon price; retain all existing gates.
-  const budgetDeals = [[50000, 12], [100000, 20]].flatMap(([maxPriceVnd, topN]) =>
+  const budgetDeals = [[50000, 12], [100000, 20], ...((process.env.JAYT_REQUIRE_DEAL_IMAGES === '1' && input.imageHarvest?.items?.some(item => item.kind === 'deal')) ? [[500000, 60]] : [])].flatMap(([maxPriceVnd, topN]) =>
    selectDeals(catalog, {now, allowFixtures, maxPriceVnd, topN, weather: input.danangWeather,
     savedItemIds: input.savedItemIds, traffic: input.traffic, brandPriceReferences: input.brandPriceReferences ?? []}).ranking);
   const deals = new Map([...selected.ranking, ...budgetDeals].map(deal => [deal.platform + ':' + deal.id, deal]));
@@ -465,6 +465,12 @@ export function capVoucherShelf(shelf, rowsByKey, keepKeys = new Set(), max = VO
   const kind = ['danang-places', 'danang-coffee'].includes(s.id) ? 'venue' :
    ['books', 'danang-cinemas', 'danang-events'].includes(s.id) ? 'poster' : 'product';
   item.media = deriveMedia({...item, kind, image: mediaImages.get(item.id)});
+ }
+ // 14/11: a deep-discount card without a proven picture is not published (empty image/media.src broke the card layout).
+ if (!fixtureOnly && (process.env.JAYT_REQUIRE_DEAL_IMAGES === '1' && input.imageHarvest?.items?.some(item => item.kind === 'deal'))) {
+  const dealShelf = shelf('deals'), before = dealShelf.items.length;
+  dealShelf.items = dealShelf.items.filter(item => item.image && item.media?.src);
+  if (dealShelf.items.length !== before) console.error(`DEALS_WITHOUT_IMAGE_DROPPED ${before - dealShelf.items.length}`);
  }
  for (const id of ['deals', 'quick-picks']) {
   const target = shelf(id);
