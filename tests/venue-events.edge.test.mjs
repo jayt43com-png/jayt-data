@@ -43,5 +43,7 @@ test('lô đầu vào: rỗng và nhiều hàng lỗi -> không tạo sự kiệ
  const mixed = run([...bad, row()]);
  assert.equal(mixed.kept, 1);
  assert.equal(mixed.dropped.SOURCE_NOT_ALLOWED, bad.length);
+ assert.equal(mixed.input, mixed.kept + mixed.dropped.SOURCE_NOT_ALLOWED);
+ assert.equal(mixed.events[0].title, row().title);
  assert.deepEqual(eventsFromPosts(null, {now}), {events: [], dropped: {}, kept: 0, input: 0, per_week: {}});
 });
