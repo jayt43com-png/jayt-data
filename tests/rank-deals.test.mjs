@@ -34,6 +34,8 @@ test('commission: 100 searches never favor a higher price', () => {
  for (let i = 0; i < 100; i++) {
   const cheap = row('cheap', {priceVnd: 1000, commission: 0}), expensive = row('expensive', {priceVnd: 1001, commission: 100 + i});
   assert.deepEqual(rank([cheap, expensive]).map(x => x.id), ['cheap', 'expensive']);
+  const first = row('first', {priceVnd: 1000, commission: 0}), middle = row('middle', {priceVnd: 900, commission: 0}), last = row('last', {priceVnd: 1000, commission: 10 + i});
+  assert.deepEqual(rank([first, middle, last]).map(x => x.id), ['first', 'middle', 'last']);
  }
 });
 test('commission: equal price and saving -> higher commission wins', () => {
