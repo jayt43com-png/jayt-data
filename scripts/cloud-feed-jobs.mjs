@@ -249,6 +249,8 @@ export function mergeSnapshotFeeds(base, previous, staged, jobs, {now = Date.now
    (!Object.hasOwn(value, 'issuedLinks') || list(value.issuedLinks)) && [...Object.values(value.templates ?? {}), ...(value.issuedLinks ?? [])].every(proof =>
     proof.verified === true && proof.fixtureOnly !== true && typeof proof.source === 'string' && proof.source.trim()),
   imageRegistry: value => value.schema === 'jayt-image-registry-v1' && list(value.images),
+  // 14/11: the deal-image ledger travels with the registry; without it build-snapshot ignores every harvested picture.
+  imageHarvest: value => value.schema === 'jayt-image-harvest-v1' && list(value.items),
   couponVotes: value => list(value.events)
  })) input[key] = take(input[key], base[key], value => {
   if (!valid(value)) return false;

@@ -1,3 +1,4 @@
+import {dedupeAcrossShelves} from '../lib/shelf-dedupe.mjs';
 import {legalAndBrandSafetyGate, gateSafetyInput, safetyAudit, writeSafetyAudit} from '../lib/legal-and-brand-safety-gate.mjs';
 import {snapshotRatingFields} from '../lib/product-ratings.mjs';
 import {catalogHygiene, catalogRejection} from '../lib/catalog-hygiene-and-diversity.mjs';
@@ -267,7 +268,7 @@ export function capVoucherShelf(shelf, rowsByKey, keepKeys = new Set(), max = VO
   const registryValid = photo?.imageUrl === image || filmFields.poster === image || validateRegistryEntry(registered, {now}).valid;
   const target = shelf(id), itemId = String(row.platform ?? row.merchant ?? row.partner ?? id) + ':' + row.id;
   if (target.items.some(item => item.id === itemId)) return;
-  if (!rejected && registryValid) mediaImages.set(itemId, photo ?? registered);
+  if (!rejected && registryValid) mediaImages.set(itemId, photo ? {...photo, ...(photo.candidate?.provider === 'official-feed' ? {feedUrl: photo.imageUrl} : {})} : registered);
   copySources.set(id + ':' + itemId, row);
   target.items.push({id: itemId, rank: target.items.length + 1, title, platform: text(row.platform ?? row.merchant ?? row.partner) ?? 'local',
    image: registryValid && safeImage(image) ? image : null,
@@ -302,7 +303,7 @@ export function capVoucherShelf(shelf, rowsByKey, keepKeys = new Set(), max = VO
   }
   // Reserve budget choices before the global ranking hides lower-scoring valid deals.
   // Use observed prices, never a conditional coupon price; retain all existing gates.
-  const budgetDeals = [[50000, 12], [100000, 20]].flatMap(([maxPriceVnd, topN]) =>
+  const budgetDeals = [[50000, 12], [100000, 20], ...((process.env.JAYT_REQUIRE_DEAL_IMAGES === '1' && input.imageHarvest?.items?.some(item => item.kind === 'deal')) ? [[500000, 60]] : [])].flatMap(([maxPriceVnd, topN]) =>
    selectDeals(catalog, {now, allowFixtures, maxPriceVnd, topN, weather: input.danangWeather,
     savedItemIds: input.savedItemIds, traffic: input.traffic, brandPriceReferences: input.brandPriceReferences ?? []}).ranking);
   const deals = new Map([...selected.ranking, ...budgetDeals].map(deal => [deal.platform + ':' + deal.id, deal]));
@@ -425,11 +426,6 @@ export function capVoucherShelf(shelf, rowsByKey, keepKeys = new Set(), max = VO
   target.items = catalogHygiene(target.items, {source: item => ({...item, ...productSources.get(item.id)})}).records
    .map((item, index) => ({...item, rank: index + 1}));
  }
- // One item appears on one shelf: quick picks drop what the deals shelf already shows (13/11 audit; the hero is chosen by the UI).
- {
-  const dealIds = new Set(shelf('deals').items.map(item => item.id)), quick = shelf('quick-picks');
-  quick.items = quick.items.filter(item => !dealIds.has(item.id)).map((item, index) => ({...item, rank: index + 1}));
- }
  // Quick picks reuse validated items, preserving the source order and identifiers.
  // Apply after shield restoration too: retained items cannot bypass evidence.
  const evidenceInput = input.catalog ? selectorInput(input.catalog) : {records: [], priceObservations: []};
@@ -450,6 +446,8 @@ export function capVoucherShelf(shelf, rowsByKey, keepKeys = new Set(), max = VO
   if (!target.items.length) { target.status = 'EMPTY'; target.emptyReason ??= 'Chưa có bằng chứng giá còn hạn đã qua kiểm tra'; }
  }
  if (evidenceDiagnostics) Object.assign(evidenceDiagnostics, {excluded});
+ const deduped = dedupeAcrossShelves(shelves, ['deals', 'quick-picks']);
+ for (let i = 0; i < shelves.length; i++) shelves[i].items = deduped.shelves[i].items;
  // 13/11: no fallback copy of the top deals: one item_id lives on one shelf (an empty quick-picks shelf is honest).
  // Derive every published item, including shield restorations and quick picks.
  // Only registry images that passed the existing rights/quality gate reach media.
@@ -466,6 +464,12 @@ export function capVoucherShelf(shelf, rowsByKey, keepKeys = new Set(), max = VO
   const kind = ['danang-places', 'danang-coffee'].includes(s.id) ? 'venue' :
    ['books', 'danang-cinemas', 'danang-events'].includes(s.id) ? 'poster' : 'product';
   item.media = deriveMedia({...item, kind, image: mediaImages.get(item.id)});
+ }
+ // 14/11: a deep-discount card without a proven picture is not published (empty image/media.src broke the card layout).
+ if (!fixtureOnly && (process.env.JAYT_REQUIRE_DEAL_IMAGES === '1' && input.imageHarvest?.items?.some(item => item.kind === 'deal'))) {
+  const dealShelf = shelf('deals'), before = dealShelf.items.length;
+  dealShelf.items = dealShelf.items.filter(item => item.image && item.media?.src);
+  if (dealShelf.items.length !== before) console.error(`DEALS_WITHOUT_IMAGE_DROPPED ${before - dealShelf.items.length}`);
  }
  for (const id of ['deals', 'quick-picks']) {
   const target = shelf(id);
