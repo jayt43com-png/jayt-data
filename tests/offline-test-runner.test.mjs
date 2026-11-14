@@ -6,6 +6,9 @@ import {testOffline} from '../scripts/test-offline.mjs';
 
 test('offline runner: scheduled purchase workflow -> exported runner called before live measurement', async () => {
  const workflow = await readFile(new URL('../.github/workflows/purchase-latency.yml', import.meta.url), 'utf8');
+ for (const command of ['node --check qa/studio-gate.mjs', 'node --check qa/smoke.mjs', 'node --test tests/studio-gate.test.mjs', 'node --test tests/ui-string-lint.test.mjs']) {
+  assert.ok(workflow.indexOf(command) >= 0 && workflow.indexOf(command) < workflow.indexOf('await testOffline()'), command);
+ }
  assert.match(workflow, /import \{testOffline\} from '\.\/scripts\/test-offline\.mjs'; process\.exitCode = await testOffline\(\);/);
  assert.ok(workflow.indexOf('await testOffline()') < workflow.indexOf('node scripts/do-duong-mua.cjs --live'));
 });
