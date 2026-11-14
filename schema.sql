@@ -326,10 +326,9 @@ CREATE TRIGGER IF NOT EXISTS publish_deal_feed AFTER INSERT ON deal_feed_runs BE
   AND NEW.total_rows * 2 < (SELECT MAX(total_rows) FROM
    (SELECT total_rows FROM deal_feed_runs WHERE run_id != NEW.run_id AND domain = NEW.domain ORDER BY rowid DESC LIMIT 7))
   THEN RAISE(ABORT, 'DEAL_ROWS_BELOW_HALF') END;
- SELECT CASE WHEN EXISTS (SELECT 1 FROM deal_feed_runs WHERE run_id != NEW.run_id AND domain = NEW.domain)
-  AND NEW.selected_rows * 2 < (SELECT MAX(selected_rows) FROM
-   (SELECT selected_rows FROM deal_feed_runs WHERE run_id != NEW.run_id AND domain = NEW.domain ORDER BY rowid DESC LIMIT 7))
-  THEN RAISE(ABORT, 'DEAL_SELECTED_ROWS_BELOW_HALF') END;
+-- 14/11 migration (docs/migration-deal-feed-trigger-rotation.sql; rollback docs/rollback-deal-feed-trigger.sql): the SQL keeps only an absolute floor; the job-side gate checks density.
+ SELECT CASE WHEN NEW.selected_rows < 10 AND EXISTS (SELECT 1 FROM deal_feed_runs WHERE run_id != NEW.run_id AND domain = NEW.domain AND selected_rows >= 20)
+  THEN RAISE(ABORT, 'DEAL_SELECTED_ROWS_BELOW_FLOOR') END;
  SELECT CASE WHEN (SELECT COUNT(*) FROM deal_feed_stage WHERE run_id = NEW.run_id) != NEW.batches
   OR (SELECT COUNT(*) FROM deal_feed_candidates WHERE run_id = NEW.run_id) != NEW.selected_rows
   THEN RAISE(ABORT, 'DEAL_STAGE_INCOMPLETE') END;

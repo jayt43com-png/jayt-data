@@ -2,7 +2,7 @@ import assert from 'node:assert/strict';
 import {test, beforeEach} from 'node:test';
 import {mkdtemp, readFile, writeFile, rm, readdir} from 'node:fs/promises';
 import {join} from 'node:path';
-import {CLOUD_JOBS, runCloudJobs, runLive, publicationGate as strictPublicationGate, redirectHttp, mergeSnapshotFeeds} from '../scripts/cloud-feed-jobs.mjs';
+import {CLOUD_JOBS, runCloudJobs, runLive, publicationGate as strictPublicationGate, redirectHttp, mergeSnapshotFeeds, retainedInput} from '../scripts/cloud-feed-jobs.mjs';
 // Existing small writer fixtures isolate their own baseline rules from the cloud feed floor.
 const publicationGate = (feed, options) => strictPublicationGate(feed, {minimumRecords: 1, wait: async () => {}, ...options});
 import {buildSnapshot} from '../scripts/build-snapshot.mjs';
@@ -623,7 +623,9 @@ test('live feed uses optional Gemini and retains reproducible copy choices witho
    if (apiKey) assert.ok(entries.every(entry => entry.variant === 0));
    const cached = JSON.parse(await readFile(join(root, 'snapshot-input.json'), 'utf8'));
    // The D1 row keeps the registry once (resolver.links) and rebuilds observations from history, so the retained input omits both to stay under the D1 value limit.
-   assert.deepEqual(JSON.parse(JSON.stringify({...cached, links: undefined, linksFromResolver: true, catalog: {...cached.catalog, priceObservations: []}})), stored.input);
+   assert.deepEqual(JSON.parse(JSON.stringify({...cached, links: undefined, linksFromResolver: true, catalog: {...cached.catalog, priceObservations: [], records: undefined, batches: undefined, recordsFromResolver: true}})), stored.input);
+   // 14/11: the catalog rows are stored once, in resolver.catalog, and re-attached on read.
+   assert.equal(retainedInput(stored).catalog.records.length, stored.resolver.catalog.length);
    assert.ok(stored.resolver.links.every(link => cached.links.some(row => row.goPath === link.goPath)));
    assert.deepEqual(buildSnapshot(cached, {now: Date.parse(stored.snapshot.generatedAt)}), stored.snapshot);
    assert.ok(!apiKey || !JSON.stringify(stored).includes(apiKey));

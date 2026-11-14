@@ -43,6 +43,8 @@ import {filterPartnerOffers, partnerOfferIdentity} from '../lib/partner-offer-fi
 import {GOLDEN_FILE, readShield, shieldInput, antiDropMerge, captureGolden, shieldStatus, peakWindow} from '../lib/peak-sale-shield.mjs';
 import {prepareSwipeItems, packageSwipeDecks} from '../lib/swipe-deck-packager.mjs';
 import {attachDealCoupons} from '../lib/deal-coupon-matcher.mjs';
+import {buildListingOffers} from '../lib/listing-offers.mjs';
+import {categoryTags, themeCombos, eventDates, attachVoucherItems} from '../lib/theme-combos.mjs';
 import {buildProductDetails} from '../lib/product-details.mjs';
 import {communityForSnapshot} from '../lib/community.mjs';
 import communityThreshold from '../config/community-threshold.json' with {type: 'json'};
@@ -131,6 +133,30 @@ function snapshotPriceEvidence(row, item, input, {now, links, allowFixtures}) {
   ...(comparisons.length >= 2 ? {price_by_platform: comparisons} : {})};
 }
 
+// 14/11: D1 refuses a payload over ~8.9 MB (HTTP 400, code 7500; 8,974,124 B on 14/11). redirect_report.results[].destination_url (the resolved landing URL with ~1.5 KB of
+// tracking parameters) is read only by the Tiki/CellphoneS short-chain checks, which use host, path, the source's own non-utm query, and af_siteid / uls_trackid / utm_source / utm_medium.
+// The persisted copy keeps exactly those parameters, so redirectResultPass answers identically (property-tested over the registry).
+const KEEP_QUERY = new Set(['af_siteid', 'uls_trackid', 'utm_source', 'utm_medium']);
+export function slimDestination(value, sourceUrl) {
+  let url, source;
+  try { url = new URL(value); source = new URL(sourceUrl); } catch { return value; }
+  const keep = new Set([...KEEP_QUERY, ...source.searchParams.keys()]), params = new URLSearchParams();
+  for (const [key, val] of url.searchParams) if (keep.has(key)) params.append(key, val);
+  url.search = params.toString(); url.hash = '';
+  return url.href;
+}
+export function slimLink(link) {
+  const report = link?.redirect_report;
+  if (!report || !Array.isArray(report.results)) return link;
+  return {...link, redirect_report: {...report, results: report.results.map(result => result?.destination_url ? {...result, destination_url: slimDestination(result.destination_url, result.source_url)} : result)}};
+}
+export const PAYLOAD_WARN_BYTES = 4.5 * 1024 * 1024, PAYLOAD_MAX_BYTES = 5.5 * 1024 * 1024;
+export function payloadSizes(payload) {
+  const size = value => Buffer.byteLength(JSON.stringify(value ?? null));
+  const parts = {snapshot: size(payload.snapshot), routes: size(payload.routes), resolver: size(payload.resolver), input: size(payload.input)};
+  const total = parts.snapshot + parts.routes + parts.resolver + parts.input;
+  return {total, parts, level: total > PAYLOAD_MAX_BYTES ? 'OVER_LIMIT' : total > PAYLOAD_WARN_BYTES ? 'WARN' : 'OK'};
+}
 export function buildResolverBundle(input, optimized, {now, fixtureOnly = false} = {}) {
  const registry = snapshotRegistry(input.links ?? []);
  const coupons = optimized.coupons.filter(row => resolverCouponAction(row, {links: registry, now, fixtureOnly}));
@@ -158,13 +184,26 @@ export function basketCouponKeys(table) {
     for (const child of Object.values(value)) walk(child); };
   walk(table); return keys;
 }
-export function capVoucherShelf(shelf, rowsByKey, keepKeys = new Set(), max = VOUCHER_SHELF_MAX) {
+// Shop-scoped coupons whose shop_id equals the shop of a catalog product (shop id from the record or from /product/<shop>/<item>).
+export function shopCouponKeys(coupons, products) {
+  const shops = new Set();
+  for (const row of products ?? []) {
+    const id = row?.shop_id ?? String(row?.product_url ?? row?.url ?? '').match(/\/product\/(\d+)\//)?.[1];
+    if (id != null && String(id) && String(id) !== '0') shops.add(String(id) + '|' + String(row.platform ?? row.merchant ?? ''));
+  }
+  const keys = new Set();
+  for (const c of coupons ?? []) if (c?.shop_id != null && shops.has(String(c.shop_id) + '|' + String(c.platform ?? c.merchant ?? ''))) keys.add(String(c.platform ?? c.merchant ?? c.partner) + ':' + c.id);
+  return keys;
+}
+export function capVoucherShelf(shelf, rowsByKey, keepKeys = new Set(), max = VOUCHER_SHELF_MAX, shopKeys = new Set()) {
   if (shelf.items.length <= max) { shelf.items.forEach((item, index) => { item.rank = index + 1; }); return shelf; }
   const meta = item => rowsByKey.get(item.id) ?? {};
   const order = (a, b) => voucherValue(meta(b)) - voucherValue(meta(a)) || (Number(meta(a).minimum_spend) || 0) - (Number(meta(b).minimum_spend) || 0)
     || (Date.parse(b.expiresAt) || 0) - (Date.parse(a.expiresAt) || 0) || String(a.id).localeCompare(String(b.id));
   const kept = shelf.items.filter(item => keepKeys.has(item.id)).sort(order).slice(0, max);
   const keptIds = new Set(kept.map(item => item.id));
+  // Second priority (14/11): coupons of shops whose products are in the catalog, so deal<->voucher matching can see them; never ahead of basket-best coupons.
+  for (const item of shelf.items.filter(item => shopKeys.has(item.id) && !keptIds.has(item.id)).sort(order)) { if (kept.length >= max) break; kept.push(item); keptIds.add(item.id); }
   for (const item of [...shelf.items].filter(item => !keptIds.has(item.id)).sort(order)) { if (kept.length >= max) break; kept.push(item); }
   shelf.items = kept.sort(order).map((item, index) => ({...item, rank: index + 1}));
   return shelf;
@@ -291,8 +330,10 @@ export function capVoucherShelf(shelf, rowsByKey, keepKeys = new Set(), max = VO
  // A shopper sees a handful of vouchers, so each voucher shelf keeps VOUCHER_SHELF_MAX items. Every gate above (truth, affiliate, expiry, trusted) already ran in add(); only the surplus of valid items is dropped.
  // Kept first: any coupon the basket optimizer names as best/backup/payment promo, then the highest face value (max_value / discount_value), lower minimum spend, later expiry, id.
  const keepKeys = basketCouponKeys(optimized.bestCouponByBasket);
+ // 14/11: a coupon of a shop whose products are in the catalog must stay on the shelf, otherwise deal<->voucher matching (best_coupon, applies_to) can never see it.
+ const shopKeys = shopCouponKeys(rows(feeds.coupons), rows(input.catalog ?? {records: []}));
  const voucherRows = new Map(rows(feeds.coupons).map(row => [String(row.platform ?? row.merchant ?? row.partner) + ':' + row.id, row]));
- for (const voucherShelf of shelves.filter(s => s.id.startsWith('vouchers-'))) capVoucherShelf(voucherShelf, voucherRows, keepKeys); const books = input.books?.candidates ? inventoryRecords(input.books, {now, curated: input.bookCurated, blurbs: input.bookBlurbs}) : rows(input.books);
+ for (const voucherShelf of shelves.filter(s => s.id.startsWith('vouchers-'))) capVoucherShelf(voucherShelf, voucherRows, keepKeys, VOUCHER_SHELF_MAX, shopKeys); const books = input.books?.candidates ? inventoryRecords(input.books, {now, curated: input.bookCurated, blurbs: input.bookBlurbs}) : rows(input.books);
  for (const row of [...rows(feeds), ...(feeds.partnerRecords ?? []), ...books.map(row => ({...row, bucket: 'books'}))]) {
   // New partner offers pass locality, validity and redirect gates below.
   // Existing book inventory keeps its own trusted discovery path.
@@ -383,6 +424,11 @@ export function capVoucherShelf(shelf, rowsByKey, keepKeys = new Set(), max = VO
   target.items = catalogHygiene(target.items, {source: item => ({...item, ...productSources.get(item.id)})}).records
    .map((item, index) => ({...item, rank: index + 1}));
  }
+ // One item appears on one shelf: quick picks drop what the deals shelf already shows (13/11 audit; the hero is chosen by the UI).
+ {
+  const dealIds = new Set(shelf('deals').items.map(item => item.id)), quick = shelf('quick-picks');
+  quick.items = quick.items.filter(item => !dealIds.has(item.id)).map((item, index) => ({...item, rank: index + 1}));
+ }
  // Quick picks reuse validated items, preserving the source order and identifiers.
  // Apply after shield restoration too: retained items cannot bypass evidence.
  const evidenceInput = input.catalog ? selectorInput(input.catalog) : {records: [], priceObservations: []};
@@ -403,7 +449,7 @@ export function capVoucherShelf(shelf, rowsByKey, keepKeys = new Set(), max = VO
   if (!target.items.length) { target.status = 'EMPTY'; target.emptyReason ??= 'Chưa có bằng chứng giá còn hạn đã qua kiểm tra'; }
  }
  if (evidenceDiagnostics) Object.assign(evidenceDiagnostics, {excluded});
- if (!shelf('quick-picks').items.length) shelf('quick-picks').items = shelf('deals').items.slice(0, 3).map(item => ({...item}));
+ // 13/11: no fallback copy of the top deals: one item_id lives on one shelf (an empty quick-picks shelf is honest).
  // Derive every published item, including shield restorations and quick picks.
  // Only registry images that passed the existing rights/quality gate reach media.
  for (const s of shelves) for (const item of s.items) {
@@ -483,6 +529,19 @@ export function capVoucherShelf(shelf, rowsByKey, keepKeys = new Set(), max = VO
  prepareSwipeItems(snapshot, {sources: productSources, coupons: rows(feeds.coupons), now});
  snapshot.swipeDecks = packageSwipeDecks(snapshot, {links, now});
  attachDealCoupons(snapshot, {coupons: dealCoupons ? rows(feeds.coupons) : [], sources: productSources, now});
+ for (const shelf of snapshot.shelves) for (const item of shelf.items) {
+  delete item.category_tags; delete item.start_date; delete item.end_date;
+  if (shelf.id === 'danang-events') Object.assign(item, eventDates(copySources.get('danang-events:' + item.id)));
+  if (['deals', 'books', 'quick-picks'].includes(shelf.id)) { const tags = categoryTags(item); if (tags.length) item.category_tags = tags; }
+ }
+ attachVoucherItems(snapshot.shelves);
+ // Shopee LISTING prices: separate block, estimated coupon price, registry-bound links only (never in shelves, ranking or saving).
+ {
+  const voucherItems = snapshot.shelves.filter(s => s.id === 'vouchers-shopee').flatMap(s => s.items);
+  const listed = buildListingOffers(input.listings?.listings ?? input.listings ?? [], {action: url => entertainmentAction(url, {links, now, fixtureOnly: allowFixtures}).href, voucherItems, coupons: dealCoupons ? rows(feeds.coupons) : [], now});
+  if (listed.offers.length) snapshot.listingOffers = listed.offers;
+ }
+ { const combos = themeCombos(snapshot.shelves); if (combos.length) snapshot.themeCombos = combos; }
  const gate = validateSnapshot(snapshot, schema, {now, links, allowFixtures, communityMinimum});
  if (!titleShortenerGate(snapshot)) throw Error('SNAPSHOT_TITLE_SHORT_GATE_FAILED');
  // Gate codes are a fixed vocabulary; print them so a scheduled/local run is diagnosable (diagnose() keeps only the first code).
@@ -506,6 +565,8 @@ export async function snapshotInputs({root = '.', feeds, now = Date.now(), toler
  paths.danang = 'state/out/danang-live-feed.json';
  paths.danangCoffeeCandidates = 'docs-argon/danang_40_quan_ca_phe.json';
  paths.danangEventCandidates = 'docs-argon/danang_su_kien_tuan.json';
+ paths.venueEvents = 'state/out/venue-events.json';
+ paths.listings = 'state/shopee-listings.json';
  paths.assistantLocations = 'state/inbox/assistant-locations.json';
  paths.danangWeather = 'state/cloud/danang-weather.json';
  paths.imageHarvest = 'state/inbox/image-auto-harvester.json';
@@ -517,6 +578,9 @@ export async function snapshotInputs({root = '.', feeds, now = Date.now(), toler
   catch (error) { if (!tolerateSourceErrors && key !== 'danangWeather') throw error; return [key, undefined]; }
  }));
  const input = Object.fromEntries(pairs);
+ // 14/11: dated events extracted from the tourism portal posts (scripts/venue-events-job.mjs) join the evidence-checked event rows.
+ if (Array.isArray(input.venueEvents?.events) && input.venueEvents.events.length) input.entertainment = {...input.entertainment, events: [...(input.entertainment?.events ?? []), ...input.venueEvents.events]};
+ delete input.venueEvents;
  let partners;
  try { partners = await optional(resolve(root, 'state/cloud/partners/accepted.json')); }
  catch (error) { if (!tolerateSourceErrors) throw error; }
@@ -628,8 +692,12 @@ export async function runBuildSnapshot({input, inputFile, outputFile = 'src/site
   const resolver = buildResolverBundle(publishInput, optimized, {now, fixtureOnly: snapshot.fixtureOnly});
   // D1 accepts one bound value of < ~9 MB (8 MB ok, 10 MB HTTP 400 code 7500). The retained input drops what the row already carries (links = resolver.links; readers re-attach it)
   // and the 30-day observations that every run rebuilds from the price history, so the row stays under 8 MB.
-  const slimInput = {...publishInput, links: undefined, linksFromResolver: true, ...(publishInput.catalog ? {catalog: {...publishInput.catalog, priceObservations: []}} : {})};
-  const payload = JSON.stringify({snapshot, routes: links, resolver, ...(retainInput ? {input: slimInput} : {})});
+  // 14/11: the catalog records already travel once in resolver.catalog (same rows, 1.4-1.7 MB); the retained input keeps only the catalog metadata and re-attaches them on read.
+  const slimInput = {...publishInput, links: undefined, linksFromResolver: true, ...(publishInput.catalog ? {catalog: {...publishInput.catalog, priceObservations: [], records: undefined, batches: undefined, recordsFromResolver: true}} : {})};
+  const body = {snapshot, routes: links.map(slimLink), resolver, ...(retainInput ? {input: slimInput} : {})};
+  const payload = JSON.stringify(body);
+  const sizes = payloadSizes(body);
+  console.error('SNAPSHOT_PAYLOAD_SIZE ' + sizes.level + ' total=' + Buffer.byteLength(payload) + ' ' + JSON.stringify(sizes.parts));
   try { await publish(SNAPSHOT_WRITE, [snapshot.generatedAt, payload]); }
   catch (error) { console.error('SNAPSHOT_D1_WRITE_FAILED payload_bytes=' + Buffer.byteLength(payload) + ' ' + JSON.stringify(error?.diagnostics ?? {}));
    const size = value => Buffer.byteLength(JSON.stringify(value ?? null));
