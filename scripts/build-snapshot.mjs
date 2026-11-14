@@ -474,8 +474,7 @@ export function capVoucherShelf(shelf, rowsByKey, keepKeys = new Set(), max = VO
  }
  const dealShelf = shelf('deals');
  const affordable = selectAffordableDeals(dealShelf.items, {perPlatformMin: {shopee: 1, tiktokshop: 1, lazada: 1, tiki: 1}, source: item => productSources.get(item.id) ?? item});
- const affordableSet = new Set(affordable.selected);
- dealShelf.items = [...affordable.selected, ...dealShelf.items.filter(item => !affordableSet.has(item))]
+ dealShelf.items = affordable.selected
   .map((item, index) => ({...item, rank: index + 1}));
  const candidates = [
   ...(catalog ? selectorInput(catalog).records : []),
