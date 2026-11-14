@@ -1,0 +1,13 @@
+﻿import {test} from 'node:test';
+import assert from 'node:assert/strict';
+import {dedupeAcrossShelves as dedupe} from '../lib/shelf-dedupe.mjs';
+const item = (id, priceVnd = 10, checkedAt = '2026-11-01T00:00:00Z') => ({id, priceVnd, source: {label: 'fixture', checkedAt}});
+const shelf = (id, ...items) => ({id, items});
+test('ưu tiên: trùng giữa hai kệ -> giữ ở kệ ưu tiên', () => { const r = dedupe([shelf('a', item('x')), shelf('b', item('x'))], ['b', 'a']); assert.equal(r.shelves[1].items[0].id, 'x'); assert.equal(r.shelves[0].items.length, 0); assert.equal(r.removed, 1); });
+test('giá: nguồn mới ở kệ thấp hơn -> giữ giá và nguồn mới', () => { const r = dedupe([shelf('a', item('x')), shelf('b', item('x', 20, '2026-11-02T00:00:00Z'))]); assert.equal(r.shelves[0].items[0].priceVnd, 20); assert.equal(r.shelves[0].items[0].source.checkedAt, '2026-11-02T00:00:00Z'); });
+test('giá: nguồn mới ở kệ ưu tiên -> giữ giá mới', () => { const r = dedupe([shelf('a', item('x', 30, '2026-11-03T00:00:00Z')), shelf('b', item('x'))]); assert.equal(r.shelves[0].items[0].priceVnd, 30); });
+test('nguồn: thiếu giờ ở bản trùng -> không lấn át nguồn có giờ', () => { const r = dedupe([shelf('a', {id:'x', priceVnd: 99}), shelf('b', item('x', 20))]); assert.equal(r.shelves[0].items[0].priceVnd, 20); });
+test('hero: món trùng -> vẫn có trong hero và một kệ', () => { const r = dedupe([shelf('hero', item('x')), shelf('a', item('x')), shelf('b', item('x'))]); assert.equal(r.shelves[0].items.length, 1); assert.equal(r.shelves[1].items.length, 1); assert.equal(r.removed, 1); });
+test('khóa: thiếu id và id khác nhau -> không gộp', () => { const r = dedupe([shelf('a', {priceVnd:1}, item('x')), shelf('b', {priceVnd:2}, item('y'))]); assert.equal(r.removed, 0); assert.equal(r.shelves[1].items.length, 2); });
+test('trùng trong kệ: cùng giờ -> giữ bản đầu và đếm số bỏ', () => { const r = dedupe([shelf('a', item('x', 10), item('x', 20), item('y'))]); assert.equal(r.shelves[0].items[0].priceVnd, 10); assert.equal(r.shelves[0].items[1].rank, 2); assert.equal(r.removed, 1); });
+test('biên tải: nhiều kệ trống và trùng -> đếm đủ số bỏ', () => { const r = dedupe([shelf('empty'), ...Array.from({length: 30}, (_, i) => shelf(String(i), item('x')))]); assert.equal(r.removed, 29); assert.equal(r.shelves.flatMap(s => s.items).length, 1); assert.equal(dedupe([]).removed, 0); });
