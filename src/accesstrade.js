@@ -7,7 +7,18 @@ const MAX_BYTES = 4 * 1024 * 1024;
 // coupon pages stay at 4 MB.
 const MAX_CAMPAIGN_BYTES = 32 * 1024 * 1024;
 
-export async function get(url, token, fetchImpl = (...args) => globalThis.fetch(...args), now = Date.now, maxBytes = MAX_BYTES) {
+// 14/11: AccessTrade answers 429 + Retry-After when pages come back to back (feeds died at page 2 from 13/11 23:45). Only 429 is retried, up to 5 tries.
+export async function get(url, token, fetchImpl = (...args) => globalThis.fetch(...args), now = Date.now, maxBytes = MAX_BYTES, sleep = ms => new Promise(resolve => setTimeout(resolve, ms))) {
+ for (let attempt = 1; ; attempt++) {
+  try { return await getOnce(url, token, fetchImpl, now, maxBytes); }
+  catch (error) {
+   if (error?.message !== 'API_RATE_LIMITED') throw error;
+   if (attempt >= 5) throw Error('API_HTTP_OR_CONTENT_TYPE');
+   await sleep(Math.min(5000, (error.retryAfterMs ?? 1000) + 250));
+  }
+ }
+}
+async function getOnce(url, token, fetchImpl, now, maxBytes) {
  const u = new URL(url);
  if (u.origin !== ORIGIN || u.username || u.password) throw Error('API_ORIGIN_REJECTED');
  const controller = new AbortController();
@@ -15,6 +26,7 @@ export async function get(url, token, fetchImpl = (...args) => globalThis.fetch(
  try {
   // Workers reject redirect:'error' and credentials; manual keeps the token off any redirect because only status 200 passes.
   const response = await fetchImpl(u.href, {method:'GET', headers:{Authorization:'token ' + token, Accept:'application/json'}, redirect:'manual', signal:controller.signal});
+  if (response.status === 429) { const wait = Number(response.headers.get('retry-after')); throw Object.assign(Error('API_RATE_LIMITED'), {retryAfterMs: Number.isFinite(wait) && wait > 0 ? wait * 1000 : 1000}); }
   if (response.status !== 200 || !/^application\/json/i.test(response.headers.get('content-type') || '')) throw Error('API_HTTP_OR_CONTENT_TYPE');
   if (Number(response.headers.get('content-length')) > maxBytes) throw Error('MAX_BYTES');
   const text = await response.text();
