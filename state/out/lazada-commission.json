@@ -1,0 +1,30 @@
+{
+ "measured_at": "2026-11-14T05:00:00.000Z",
+ "products": 3,
+ "calls": 2,
+ "categories": [
+  {
+   "category_l1": "4404",
+   "n": 2,
+   "avg_rate": 0.06,
+   "max_rate": 0.07
+  },
+  {
+   "category_l1": "9",
+   "n": 1,
+   "avg_rate": 0.022,
+   "max_rate": 0.022
+  }
+ ],
+ "getlink": {
+  "tested": true,
+  "host": "c.lazada.vn",
+  "keeps_sub_id1": true,
+  "link_has_query": true
+ },
+ "vs_accesstrade_lazada_kol": {
+  "direct": "7% most categories, grocery 2.2%",
+  "indirect": "3.5%",
+  "max": "26.4%"
+ }
+}
