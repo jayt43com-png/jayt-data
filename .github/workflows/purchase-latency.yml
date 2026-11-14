@@ -28,6 +28,12 @@ jobs:
       - uses: actions/setup-node@v4
         with:
           node-version: '24'
+      - name: Legacy CI offline checks
+        run: |
+          node --check qa/studio-gate.mjs
+          node --check qa/smoke.mjs
+          node --test tests/studio-gate.test.mjs
+          node --test tests/ui-string-lint.test.mjs
       - name: Full offline regression (isolated caches and serial PowerShell jobs)
         run: node --input-type=module -e "import {testOffline} from './scripts/test-offline.mjs'; process.exitCode = await testOffline();"
       - name: Twenty measurements per merchant (per-hop curl timings in run log)
