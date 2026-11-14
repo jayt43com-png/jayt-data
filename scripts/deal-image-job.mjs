@@ -30,9 +30,9 @@ export async function runDealImageJob({root = '.', now = Date.now(), transport, 
  if (gate.status !== 'PASS') return {status: 'HELD', reason: 'IMAGE_GATE_HELD', failures: gate.failures.slice(0, 10), considered: items.length, kept: kept.length};
  const credits = photoCredits(result.registry, keptInput);
  await writeImageBundle([
-  [root + '/state/inbox/image-auto-harvester.json', keptInput],
-  [root + '/IMAGE_REGISTRY.json', result.registry], [root + '/state/cloud/images/IMAGE_REGISTRY.json', result.registry],
-  [root + '/state/out/photo-credits.json', credits], [root + '/state/cloud/images/photo-credits.json', credits]]);
+  [root + '/state/cloud/images/deal-image-ledger.json', keptInput],
+  [root + '/state/cloud/images/IMAGE_REGISTRY.json', result.registry],
+  [root + '/state/cloud/images/photo-credits.json', credits]]);
  const byPlatform = {};
  for (const item of kept) byPlatform[item.product.platform] = (byPlatform[item.product.platform] ?? 0) + 1;
  const reasons = {};
