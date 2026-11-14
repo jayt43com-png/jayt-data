@@ -190,6 +190,32 @@ test('credits: đầu vào đóng băng -> không sửa sổ và mặc định k
  assert.equal(input.images[0].creator, good.creator);
 });
 
+test('tiêu đề: có title và name -> giữ title trên đầu ra', () => {
+ assert.deepEqual(build([{...good, title: 'Ảnh gốc', name: 'Tên dự phòng'}]).images,
+  [{...expected, title: 'Ảnh gốc'}]);
+});
+
+test('tiêu đề: thiếu title -> dùng name, thiếu cả hai -> chuỗi rỗng', () => {
+ assert.deepEqual(build([{...good, title: undefined, name: 'Tên dự phòng'}]).images,
+  [{...expected, title: 'Tên dự phòng'}]);
+ assert.deepEqual(build([{...good, title: undefined, name: undefined}]).images,
+  [{...expected, title: ''}]);
+});
+
+test('tiêu đề: chuỗi rỗng và dấu tiếng Việt -> giữ nguyên giá trị', () => {
+ assert.deepEqual(build([{...good, title: '', name: 'Tên dự phòng'}]).images, [{...expected, title: ''}]);
+ assert.deepEqual(build([{...good, title: 'Cà phê, Đà Nẵng'}]).images,
+  [{...expected, title: 'Cà phê, Đà Nẵng'}]);
+});
+
+test('tiêu đề: nhiều ảnh thiếu title xen ảnh lỗi -> giữ tên của mọi ảnh hợp lệ', () => {
+ const entries = Array.from({length: 200}, (_, index) =>
+  ({...good, creator: `Creator ${index}`, title: undefined, name: `Ảnh ${index}`}));
+ const result = build([...Array(200).fill(null), ...entries]).images;
+ assert.deepEqual(new Map(result.map(row => [row.creator, row.title])),
+  new Map(entries.map(row => [row.creator, row.name])));
+});
+
 test('writer: đường dẫn riêng chưa tồn tại -> tạo đúng đầu ra và dọn tệp tạm', async () => {
  const root = await mkdtemp(join(tmpdir(), 'jayt-credits-output-'));
  try {
