@@ -264,6 +264,17 @@ export function parseDealRow(x, domain, approvedCategories, now, referenceOnly =
  };
 }
 
+// 14/11: a crawl that rotates its start page sees a different density of deals each window (35 vs 150 selected), so "half of the best of the last 7 runs" held a healthy run.
+// With >= 3 earlier windows of the SAME job the check compares to their MEDIAN and enforces the absolute floor; with fewer it keeps the old rule (half of the best earlier run). 0 rows always fails.
+export const SELECTED_FLOOR = 10;
+export function selectedRowsOk(selected, recentSelected) {
+  if (!Number.isSafeInteger(selected) || selected < 1) return false;
+ const history = (recentSelected ?? []).filter(Number.isSafeInteger).sort((a, b) => a - b);
+ if (history.length < 3) return history.length === 0 || selected * 2 >= history[history.length - 1];
+ const median = history.length % 2 ? history[(history.length - 1) / 2] : (history[history.length / 2 - 1] + history[history.length / 2]) / 2;
+ // The absolute floor guards real crawls (median >= 2 x floor); tiny feeds are covered by the half-of-median rule alone.
+ return selected * 2 >= median && !(selected < SELECTED_FLOOR && median >= 2 * SELECTED_FLOOR);
+}
 export function collectDeals(pages, {domain, approvedCategories = [], previousRows, now}) {
  need(Array.isArray(pages) && pages.length > 0, 'DEAL_EMPTY');
  need(Number.isSafeInteger(previousRows) && previousRows > 0, 'PREVIOUS_ROWS_INVALID');
@@ -557,9 +568,9 @@ export async function runDealJob(options, {fetchImpl = (...args) => globalThis.f
   if (recent.results.length === 0) {
    need(feed.records.length >= minFirstRun, 'DEAL_FIRST_RUN_TOO_SMALL');
   } else {
-   const maxTotal = Math.max(...recent.results.map(r => r.total_rows)), maxSelected = Math.max(...recent.results.map(r => r.selected_rows));
+   const maxTotal = Math.max(...recent.results.map(r => r.total_rows));
    need(feed.total_rows * 2 >= maxTotal, 'DEAL_ROWS_BELOW_HALF');
-   need(feed.records.length * 2 >= maxSelected, 'DEAL_SELECTED_ROWS_BELOW_HALF');
+   need(selectedRowsOk(feed.records.length, recent.results.map(r => r.selected_rows)), 'DEAL_SELECTED_ROWS_BELOW_HALF');
   }
   const runId = delta.runId || randomUUID();
   if (removedIds.length) await delta.invalidateRemoved();
