@@ -32,7 +32,8 @@ export const DOMAIN_POLICIES = {
  'shopee.vn': {minDiscountRate: MIN_DISCOUNT_RATE, maxSelected: MAX_SELECTED, minFirstRun: MIN_FIRST_RUN_SELECTED_ROWS},
  'cellphones.com.vn': {minDiscountRate: MIN_DISCOUNT_RATE, maxSelected: MAX_SELECTED, minFirstRun: MIN_FIRST_RUN_SELECTED_ROWS},
  'lazada.vn': {minDiscountRate: MIN_DISCOUNT_RATE, maxSelected: MAX_SELECTED, minFirstRun: MIN_FIRST_RUN_SELECTED_ROWS},
- 'tiki.vn': {minDiscountRate: 30, maxSelected: 1000, minFirstRun: 100},
+ // 14/11: Tiki feed has 45,184 rows; broaden to 20% and 3,000 selected, and the daily runner rotates the start page so the whole feed is covered over days.
+ 'tiki.vn': {minDiscountRate: 20, maxSelected: 3000, minFirstRun: 100},
  'concung.com': {minDiscountRate: 30, maxSelected: 200, minFirstRun: MIN_FIRST_RUN_SELECTED_ROWS},
  'klook.com': {minDiscountRate: 30, maxSelected: 200, minFirstRun: MIN_FIRST_RUN_SELECTED_ROWS}
 };
