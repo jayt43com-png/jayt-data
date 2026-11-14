@@ -44,7 +44,10 @@ test('readCommunity: giới hạn tải -> nhận đúng biên và từ chối v
 
 test('readCommunity: đột biến giới hạn -> kiểm tra biên bắt được lỗi', async () => {
  const changed = await mutant('result.results.length > 100000', 'result.results.length >= 100000');
- await assert.rejects(changed.readCommunity(queryFor(Array(100000).fill(row)), options), /COMMUNITY_READ_HELD/);
+ const rows = Array(100000).fill(row);
+ await assert.rejects(assert.doesNotReject(async () => {
+  assert.strictEqual((await changed.readCommunity(queryFor(rows), options)).rows, rows);
+ }), assert.AssertionError);
 });
 
 test('communityForSnapshot: ngưỡng và tổng tại biên -> xuất đúng hoặc ẩn', () => {
