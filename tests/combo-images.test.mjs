@@ -28,4 +28,6 @@ test('schema và cổng: đầu ra hợp lệ; ảnh hoặc tổng bị sửa ->
  assert.deepEqual(schemaErrors([c], schema.properties.themeCombos, schema), []); assert.deepEqual(themeComboErrors([c], shelves(pool)), []);
  assert.deepEqual(themeComboErrors([{...c, images: ['/wrong.webp', ...c.images.slice(1)]}], shelves(pool)), ['THEME_COMBO_INVALID']);
  assert.deepEqual(themeComboErrors([{...c, total_vnd: c.total_vnd + 1}], shelves(pool)), ['THEME_COMBO_INVALID']);
+ const duplicated = [...shelves(pool), {id: 'books', items: [item('a', {media: {src: '/images/other.webp'}})]}];
+ assert.deepEqual(themeComboErrors(themeCombos(duplicated, {budgets: [100000]}), duplicated), []);
 });
