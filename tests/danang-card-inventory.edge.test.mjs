@@ -26,6 +26,7 @@ for (const [kind, key] of [['cafe', 'danangCoffeeCandidates'], ['event', 'danang
  });
  test(`${kind}: nhiều bản ghi lỗi và một bản cuối hợp lệ -> vẫn giữ nguồn cũ`, () => {
   const previous = old(), incoming = [...Array.from({length: 200}, (_, i) => ({id: `bad-${i}`})), previous[0]];
+  assert.deepEqual(accepted(incoming), [previous[0].id]);
   assert.deepEqual(accepted(recoverDanangCards(incoming, previous, options)), previous.map(row => row.id));
   assert.deepEqual(accepted(recoverDanangCards(incoming.slice(0, -1), previous, options)), previous.map(row => row.id));
  });
