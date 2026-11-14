@@ -45,4 +45,25 @@ for (const [kind, key] of [['cafe', 'danangCoffeeCandidates'], ['event', 'danang
    assert.deepEqual(useFresh ? incoming : previous, original);
   }
  });
+ test(`${kind}: trùng id -> đưa bản trùng vào held và không tính thêm`, () => {
+  const row = old()[0], result = collectDanangCards([row, structuredClone(row)], options);
+  assert.deepEqual(result.records.map(item => item.id), [row.id]);
+  assert.deepEqual(result.held, [{id: row.id, status: 'CHUA_XAC_MINH'}]);
+ });
+ test(`${kind}: sát hạn và đúng hạn 72 giờ -> chỉ nhận trước hạn`, () => {
+  const row = old()[0];
+  row.observed_at = new Date(now - 72 * 3600000).toISOString();
+  assert.deepEqual(collectDanangCards([row], {...options, now: now - 1}).records.map(item => item.id), [row.id]);
+  assert.deepEqual(collectDanangCards([row], options).held, [{id: row.id, status: 'CHUA_XAC_MINH'}]);
+ });
+ test(`${kind}: dữ liệu lồng ở hai nhánh -> thay bản trả về không đổi nguồn`, () => {
+  for (const useFresh of [false, true]) {
+   const previous = old(), incoming = useFresh ? structuredClone(previous.slice(0, 2)) : [];
+   const source = useFresh ? incoming : previous;
+   source[0].extra = {nested: [{value: 'gốc'}]};
+   const result = recoverDanangCards(incoming, previous, options);
+   result[0].extra.nested[0].value = 'đổi';
+   assert.equal(source[0].extra.nested[0].value, 'gốc');
+  }
+ });
 }
