@@ -151,6 +151,13 @@ export function slimLink(link) {
   if (!report || !Array.isArray(report.results)) return link;
   return {...link, redirect_report: {...report, results: report.results.map(result => result?.destination_url ? {...result, destination_url: slimDestination(result.destination_url, result.source_url)} : result)}};
 }
+// 15/11: the resolver table keeps only the /go links the published snapshot references (plus the two previous generations, so a page cached
+// by a visitor a few hours ago still resolves). 1,335 verified links (4.7 MB, redirect chains included) were shipped for 123 referenced ones.
+export function pruneResolverLinks(links, snapshotText, state = {}) {
+  const referenced = new Set(String(snapshotText).match(/\/go\/[A-Za-z0-9_-]+/g) ?? []);
+  const keep = new Set([...referenced, ...(state.current ?? []), ...(state.previous ?? [])]);
+  return {links: links.filter(link => keep.has(link.goPath)), state: {current: [...referenced].sort(), previous: [...(state.current ?? [])].sort()}, referenced: referenced.size};
+}
 export const PAYLOAD_WARN_BYTES = 4.5 * 1024 * 1024, PAYLOAD_MAX_BYTES = 5.5 * 1024 * 1024;
 export function payloadSizes(payload) {
   const size = value => Buffer.byteLength(JSON.stringify(value ?? null));
@@ -723,6 +730,15 @@ export async function runBuildSnapshot({input, inputFile, outputFile = 'src/site
    publishInput.feeds = {...input.feeds, coupons: {...input.feeds.coupons, records: input.feeds.coupons.records.filter(row => reachable.has(destination(row)))}};
   }
   const resolver = buildResolverBundle(publishInput, optimized, {now, fixtureOnly: snapshot.fixtureOnly});
+  if (!snapshot.fixtureOnly && !allowFixtures) {
+   const keepFile = resolve(root, 'state/cloud/resolver-keep.json');
+   const pruned = pruneResolverLinks(resolver.links, JSON.stringify(snapshot), await optional(keepFile) ?? {});
+   if (pruned.referenced > 0) {
+    console.error(`RESOLVER_LINKS_PRUNED ${resolver.links.length} -> ${pruned.links.length} (referenced ${pruned.referenced})`);
+    resolver.links = pruned.links;
+    await mkdir(dirname(keepFile), {recursive: true}); await writeFile(keepFile, JSON.stringify(pruned.state) + '\n');
+   }
+  }
   // D1 accepts one bound value of < ~9 MB (8 MB ok, 10 MB HTTP 400 code 7500). The retained input drops what the row already carries (links = resolver.links; readers re-attach it)
   // and the 30-day observations that every run rebuilds from the price history, so the row stays under 8 MB.
   // 14/11: the catalog records already travel once in resolver.catalog (same rows, 1.4-1.7 MB); the retained input keeps only the catalog metadata and re-attaches them on read.
