@@ -18,3 +18,8 @@ for (const [input, expected] of cases) {
     assert.equal(moneyShort(input), expected);
   });
 }
+
+test('moneyShort: nhiều giá trị không hợp lệ -> vẫn xử lý giá hợp lệ cuối', () => {
+  const inputs = [...Array(1000).fill(null), 1500];
+  assert.deepEqual(inputs.map(moneyShort).filter(value => value !== null), ['1,5K']);
+});
