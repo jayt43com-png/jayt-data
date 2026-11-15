@@ -10,17 +10,23 @@ const cases = [
   ['khoảng cách: cùng mở xa hơn -> sau', place('A', true, 2), place('Z', true, 1), 1],
   ['khoảng cách: cùng đóng gần hơn -> trước', place('Z', false, 1), place('A', false, 2), -1],
   ['khoảng cách: số không -> gần hơn', place('Z', true, 0), place('A', true, 1), -1],
-  ['tên: thiếu khoảng cách bên trái -> theo tên', place('A', true), place('B', true, 1), -1],
-  ['tên: thiếu khoảng cách bên phải -> theo tên', place('B', true, 1), place('A', true), 1],
+  ['khoảng cách: thiếu bên trái -> sau', place('A', true), place('B', true, 1), 1],
+  ['khoảng cách: thiếu bên phải -> trước', place('B', true, 1), place('A', true), -1],
   ['tên: cả hai thiếu khoảng cách -> theo tên', place('A', false), place('B', false), -1],
   ['tên: khoảng cách bằng nhau -> theo tên', place('B', true, 1), place('A', true, 1), 1],
   ['tên: dấu tiếng Việt -> theo locale vi', place('Ăn', true), place('Ân', true), Math.sign('Ăn'.localeCompare('Ân', 'vi'))],
   ['ổn định: cùng tên và khoảng cách -> bằng nhau', place('An', true, 1), place('An', true, 1), 0],
-  ['tên: khoảng cách không hữu hạn -> theo tên', place('A', true, NaN), place('B', true, 1), -1],
+  ['khoảng cách: không hữu hạn -> sau', place('A', true, NaN), place('B', true, 1), 1],
 ];
 for (const [name, a, b, expected] of cases) {
   test(name, () => assert.equal(Math.sign(compareOpenFirst(a, b)), expected));
 }
+test('ba quán với khoảng cách thiếu: thứ tự không phụ thuộc đầu vào', () => {
+  const z = place('Z', true, 1), a = place('A', true, 2), m = place('M', true);
+  for (const items of [[z, a, m], [z, m, a], [a, z, m], [a, m, z], [m, z, a], [m, a, z]]) {
+    assert.deepEqual([...items].sort(compareOpenFirst), [z, a, m]);
+  }
+});
 test('thuần: đầu vào đóng băng -> không đổi', () => {
   const a = Object.freeze(place('B', true, 2));
   const b = Object.freeze(place('A', true, 1));
