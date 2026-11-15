@@ -30,7 +30,7 @@ async function fixtureFile(dir, pages) {
  return file;
 }
 
-test('paginated fixture produces the inbox contract; D5 sample and truth/honesty gates pass', async () => workspace(async dir => {
+test('paginated fixture: approved Lazada passes gates while fixture publication stays held', async () => workspace(async dir => {
  const irrelevant = Array.from({length: 50}, (_, i) => ({id: 'OTHER' + i, merchant: 'other'}));
  const fixture = await fixtureFile(dir, [{success: true, data: {data: irrelevant, count: 54}}, {success: true, data: rows, count: 54}]);
  const outputFile = join(dir, 'inbox', 'coupons-accesstrade.json');
@@ -47,14 +47,14 @@ test('paginated fixture produces the inbox contract; D5 sample and truth/honesty
  const inputFile = join(dir, 'd5-input.json');
  await writeFile(inputFile, JSON.stringify({...sample, accessTrade: snapshot}));
  const d5 = await runD5DataJob({inputFile, now});
- assert.deepEqual(d5.coupons.map(job => job.records.length), [1, 2, 2]);
+ assert.deepEqual(d5.coupons.map(job => job.records.length), [2, 2, 2]);
  assert.ok(d5.coupons.every(job => job.records.length > 0));
  assert.equal(d5.opc.honestyGate, 'PASS');
  assert.equal(d5.opc.affiliateGate, 'PASS');
  assert.equal(d5.publication, 'HELD_FIXTURE');
  assert.equal(d5.writes, 0);
- assert.ok(d5.coupons[0].held.some(row => row.reason === 'CAMPAIGN_NOT_APPROVED'));
- assert.ok(d5.coupons[0].records.every(row => row.provider === 'LAZAFFILIATE'));
+ assert.ok(d5.coupons[0].records.some(row => row.provider === 'ACCESSTRADE'));
+ assert.ok(d5.coupons[0].records.some(row => row.provider === 'LAZAFFILIATE'));
  for (const job of d5.coupons) for (const record of job.records) {
   assert.equal(guardRecord(record, {now}).status, 'AVAILABLE');
   assert.equal(record.publicLinks.source, record.affiliate_url);
@@ -64,7 +64,7 @@ test('paginated fixture produces the inbox contract; D5 sample and truth/honesty
   config: {...permissions, lazada_at_approved: true}});
  assert.equal(approved.records.length, 1);
  assert.equal(approved.affiliateGate.status, 'PASS');
- assert.equal(permissions.lazada_at_approved, false);
+ assert.equal(permissions.lazada_at_approved, true);
 }));
 
 test('host path reads token only from env file, supports merchant and per-page capture times', async () => workspace(async dir => {

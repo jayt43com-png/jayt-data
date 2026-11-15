@@ -106,13 +106,13 @@ test('explicit freeship without a keyword passes shared validation and retains p
  }
 });
 
-test('Lazada flag stays locked by default; issued LazAffiliate CSV provides offline fallback', () => {
- const input = couponMultiSample(), result = collectMultiCoupons(input, {now});
+test('approved Lazada uses AccessTrade; a disabled flag preserves LazAffiliate fallback', () => {
+ const input = couponMultiSample(), result = collectMultiCoupons(input, {now, config: {...permissions, lazada_at_approved: false, channels: {...permissions.channels, lazada: {...permissions.channels.lazada, campaign: 'PENDING_APPROVAL', publication: 'HELD'}}}});
  assert.ok(result.platforms.every(platform => platform.fresh_count > 0));
  assert.ok(result.records.filter(row => row.platform === 'lazada').every(row => row.provider === 'LAZAFFILIATE'));
  assert.equal(result.held.filter(row => row.platform === 'lazada' && row.reason === 'CAMPAIGN_NOT_APPROVED').length, collect(input).records.filter(row => row.platform === 'lazada').length);
  assert.ok(collect(input).records.filter(row => row.platform === 'lazada').every(row => row.provider === 'ACCESSTRADE'));
- assert.equal(permissions.lazada_at_approved, false);
+ assert.equal(permissions.lazada_at_approved, true);
 });
 
 test('Coupon and Offers captures preserve merchant provenance; product feeds cannot supply coupons', () => {

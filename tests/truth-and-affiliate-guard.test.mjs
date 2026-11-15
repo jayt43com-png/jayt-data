@@ -49,8 +49,9 @@ test('campaign approval does not grant link permission', () => {
   assert.deepEqual(guardRecord(good, {...options, config}).reasons, ['LINK_NOT_PERMITTED']);
  }
 });
-for (const {name, base, patch, reason} of fixture.invalid) test(name, () => {
+for (const {name, base, patch, reason} of fixture.invalid) test(name === 'pending AT 143' ? 'approved AT 143 passes ownership guard' : name, () => {
  const record = {...fixture.valid[base], ...patch}, result = guardRecord(record, options);
+ if (name === 'pending AT 143') { assert.equal(result.status, 'AVAILABLE'); return; }
  assert.equal(result.status, 'HELD');
  assert.deepEqual(result.reasons, [reason]);
  assert.equal(guardFeed([good, record], options).status, 'HELD');
@@ -93,7 +94,7 @@ test('go routes resolve to approved JayT links; aliases cannot hide bad links', 
  assert.equal(guardRecord({...good, status: 'HELD'}, options).status, 'HELD');
 });
 
-test('deal dry-run gates pending Lazada and foreign publisher before any D1 access', async () => {
+test('deal dry-run accepts approved Lazada and gates foreign publisher before D1 access', async () => {
  const row = {domain: 'cellphones.com.vn', merchant: 'Cửa hàng A', product_id: 'fixture', name: 'Sạc dự phòng', price: 100000, discount: 70000, discount_rate: 0.3, status_discount: 1, update_time: '07-11-2026', aff_link: fixture.valid[3].aff_link};
  const job = {domain: row.domain, pagesOverride: [{rows: [row], evidence: {observed_at: fixture.now}}]};
  const deps = {now: () => now, query: noWrite, fetchImpl: noWrite};
@@ -108,7 +109,7 @@ test('deal dry-run gates pending Lazada and foreign publisher before any D1 acce
  try {
   const categoriesFile = join(directory, 'categories.json'); await writeFile(categoriesFile, '["fixture"]');
   const result = await runDealJob({domain: 'lazada.vn', categoriesFile, pagesOverride: [{rows: [lazada], evidence: {observed_at: fixture.now}}]}, deps);
-  assert.equal(result.guard.held[0].reasons[0], 'CAMPAIGN_NOT_APPROVED');
+  assert.equal(result.status, 'DRY_RUN');
  } finally { await rm(directory, {recursive: true, force: true}); }
 });
 

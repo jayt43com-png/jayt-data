@@ -19,11 +19,10 @@ const httpFor = input => ({get: async url => {
  return structuredClone(input.responses[url]);
 }});
 
-test('all missing samples receive exact templates or explicit HELD; portal IDs are never API IDs', async () => {
+test('approved channels receive exact templates; portal IDs are never API IDs', async () => {
  const machine = factory();
  for (const channel of channels) {
   const result = await machine.create(source(channel), channel);
-  if (channel === 'lazada') { assert.equal(result.reason, 'CAMPAIGN_NOT_APPROVED'); continue; }
   assert.equal(result.status, 'READY'); assert.equal(result.aff_link, aff(channel));
   assert.equal(result.publication, 'HELD_FIXTURE');
   assert.equal(guardRecord({platform: channel, product_url: result.url, aff_link: result.aff_link}, {now}).status, 'AVAILABLE');
@@ -83,7 +82,7 @@ test('rate limiting serializes concurrent calls, retries transient errors only w
  assert.equal((await failed.create(source('shopee'))).reason, 'ISSUER_RETRY_LIMIT'); assert.equal(calls, 3);
 });
 
-test('1000 catalog rows: SQL UPSERT only for 500 missing links; SQLite validates and reruns safely', async () => {
+test('1000 catalog rows and approved Lazada: SQL UPSERT validates and reruns safely', async () => {
  const input = catalogSample(); input.coupons = [];
  const result = await collectDeeplinkBackfill(input, {factory: factory(), now});
  assert.equal(result.scanned, 1000); assert.equal(result.skipped, 500); assert.equal(result.records.length, 500);
@@ -98,7 +97,7 @@ test('1000 catalog rows: SQL UPSERT only for 500 missing links; SQLite validates
  } finally { db.close(); }
  const coupons = catalogSample(0);
  const both = await collectDeeplinkBackfill(coupons, {factory: factory(), now});
- assert.equal(both.records.length, 1); assert.equal(both.held[0].reason, 'CAMPAIGN_NOT_APPROVED');
+ assert.equal(both.records.length, 2); assert.equal(both.held.length, 0);
 });
 
 test('backfill retains existing aliases, rejects conflicting identity, and escapes SQL identifiers as values', async () => {
@@ -148,7 +147,7 @@ test('evidence detects missing/fake tracking, wrong item, wrong seller, login, e
  assert.equal(blocked.reason, 'BLOCKED_OR_LOGIN');
 });
 
-test('LazAffiliate issued links remain testable while pending AccessTrade Lazada stays HELD', async () => {
+test('LazAffiliate issued links and approved AccessTrade Lazada remain testable', async () => {
  const row = {platform: 'lazada', product_url: source('lazada'), aff_link: 'https://s.lazada.vn/s.Fixture',
   affiliateEvidence: {provider: 'LAZAFFILIATE', memberId: '262501305', issuedLink: 'https://s.lazada.vn/s.Fixture'}};
  const final = row.product_url + '?uls_trackid=fixture';
@@ -156,7 +155,7 @@ test('LazAffiliate issued links remain testable while pending AccessTrade Lazada
   [row.aff_link]: {status: 302, headers: {location: final}}, [final]: {status: 200}}};
  const reports = await collectRedirectEvidence(input, {http: httpFor(input), now});
  assert.equal(reports.find(report => report.channel === 'lazada').status, 'PASS');
- assert.equal((await factory().create(row.product_url)).reason, 'CAMPAIGN_NOT_APPROVED');
+ assert.equal((await factory().create(row.product_url)).status, 'READY');
 });
 
 test('evidence stops all channels on authentication failure; truth guard accepts only fresh complete host chains', async () => {
@@ -198,13 +197,13 @@ test('malformed redirect steps warn without interrupting feed collection', async
  }
 });
 
-test('offline CLIs, evidence files, feed status and opt-in PowerShell backfill', async () => {
+test('offline CLIs include approved Lazada and preserve fixture evidence', async () => {
  const dir = await mkdtemp(join(tmpdir(), 'jayt-deeplink-'));
  try {
   const inputFile = join(dir, 'input.json'), sqlFile = join(dir, 'patch.sql'), statusFile = join(dir, 'status.json');
   await writeFile(inputFile, JSON.stringify(catalogSample(10)));
   const result = await runDeeplinkBackfill({inputFile, sqlFile, statusFile, now, evidenceDir: join(dir, 'missing')});
-  assert.equal(result.records.length, 6); assert.equal(JSON.parse(await readFile(statusFile, 'utf8')).mode, 'DRY_RUN');
+  assert.equal(result.records.length, 7); assert.equal(JSON.parse(await readFile(statusFile, 'utf8')).mode, 'DRY_RUN');
   const fixtureFile = join(dir, 'redirect.json'), outputDir = join(dir, 'evidence');
   await writeFile(fixtureFile, JSON.stringify(redirectSample()));
   await runRedirectEvidence({fixtureFile, outputDir, now});
