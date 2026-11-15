@@ -399,6 +399,19 @@ export function capVoucherShelf(shelf, rowsByKey, keepKeys = new Set(), max = VO
     {trusted: true, reason: 'Đã có lịch mở cửa kiểm nguồn; xem điều kiện tại quán'});
   }
  }
+ // 15/11: OpenStreetMap places with parseable opening hours (scripts/danang-osm-job.mjs). Open-now first, 24 per shelf; no price is invented.
+ if (input.danangOsm?.venues?.length) {
+  const projected = projectDanangVenues(input.danangOsm, {now}).venues.filter(venue => venue.hours);
+  const category = new Map(input.danangOsm.venues.map(venue => [venue.id, venue.category]));
+  const taken = {'danang-coffee': 0, 'danang-places': 0};
+  for (const venue of [...projected].sort((a, b) => Number(Boolean(b.hours.closesAt)) - Number(Boolean(a.hours.closesAt)) || a.id.localeCompare(b.id))) {
+   const target = category.get(venue.id) === 'cafe' ? 'danang-coffee' : 'danang-places';
+   if (taken[target] >= 24) continue;
+   taken[target]++;
+   add(target, {...venue.hours, id: venue.id + ':hours', name: venue.name, isOpenNow: Boolean(venue.hours.closesAt), venueId: venue.id},
+    {trusted: true, reason: 'Giờ mở cửa theo OpenStreetMap (cộng đồng), nên hỏi lại quán trước khi đi · © OpenStreetMap contributors'});
+  }
+ }
  // Other feeds use an explicit verified editorial envelope. Missing proof is held.
  for (const [key, id] of [['venues', 'danang-places'], ['quickPicks', 'quick-picks']]) {
   for (const row of rows(input[key])) add(id, row, {trusted: evidenceValid(row, now, 72 * HOUR, fixtureOnly),
@@ -585,6 +598,7 @@ export async function snapshotInputs({root = '.', feeds, now = Date.now(), toler
  paths.danangCoffeeCandidates = 'docs-argon/danang_40_quan_ca_phe.json';
  paths.danangEventCandidates = 'docs-argon/danang_su_kien_tuan.json';
  paths.venueEvents = 'state/out/venue-events.json';
+  paths.danangOsm = 'state/out/danang-osm-venues.json';
  paths.listings = 'state/shopee-listings.json';
  paths.assistantLocations = 'state/inbox/assistant-locations.json';
  paths.danangWeather = 'state/cloud/danang-weather.json';

@@ -242,6 +242,7 @@ export function mergeSnapshotFeeds(base, previous, staged, jobs, {now = Date.now
   books: value => recordSource(value) || list(value.candidates),
   bookCurated: value => typeof value === 'object', bookBlurbs: value => typeof value === 'object',
   venues: value => recordSource(value) || list(value.venues), quickPicks: recordSource,
+  danangOsm: value => value.schema === 'jayt-dn-venues-v1' && list(value.venues),
   saleCalendar: value => list(value.records) && list(value.studio?.events),
   couponSnapshot: value => Array.isArray(value.data) && couponSource({snapshots: [value]}),
   deeplinks: value => value.fixtureOnly !== true && (Object.hasOwn(value, 'templates') || Object.hasOwn(value, 'issuedLinks')) &&
