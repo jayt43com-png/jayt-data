@@ -16,7 +16,7 @@ const clean = value => String(value).replace(/^﻿/, '');
 const json = async (file, fallback) => { try { return JSON.parse(clean(await readFile(file, 'utf8'))); } catch (error) { if (error.code === 'ENOENT') return fallback; throw error; } };
 const sleep = ms => new Promise(resolve => setTimeout(resolve, ms));
 
-export async function bookCandidates(catalog, {http, now = Date.now(), maxProbe = 150, paceMs = 250} = {}) {
+export async function bookCandidates(catalog, {http, now = Date.now(), maxProbe = 400, paceMs = 200} = {}) {
  const rows = selectorInput(catalog).records.filter(row => (row.platform ?? '') === 'tiki' && Number.isSafeInteger(row.price_vnd) && Number.isSafeInteger(row.listing_price_vnd) &&
   BigInt(row.price_vnd) * 100n <= BigInt(row.listing_price_vnd) * 80n);
  const candidates = [], affiliates = {}, stats = {probed: 0, books: 0, no_isbn: 0, failed: 0, total_rows: rows.length};
