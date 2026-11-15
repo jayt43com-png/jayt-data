@@ -55,6 +55,7 @@ import {cinemaFields, orderCinemaFilms} from '../lib/cinema-films.mjs';
 import {deriveMedia} from '../lib/media-derive.mjs';
 import {buildWeekTimeline} from '../lib/week-timeline.mjs';
 import {shortenTitle, titleShortenerGate} from '../lib/title-shortener.mjs';
+import {shortenEventTitle} from '../lib/event-title.mjs';
 import {listPriceEvidence, observedPrice, priceObservationsFor} from '../lib/list-price-evidence.mjs';
 import {canonicalIdentity} from '../lib/canonical-matcher.mjs';
 import {renderCopy} from '../lib/copy-bank.mjs';
@@ -294,6 +295,7 @@ export function capVoucherShelf(shelf, rowsByKey, keepKeys = new Set(), max = VO
    ...(row.decision ? {decision: row.decision} : {}),
    ...(row.priceIntegrityBadge ? {priceIntegrityBadge: row.priceIntegrityBadge} : {}),
    ...(text(row.venueId ?? row.venue_id) ? {venueId: text(row.venueId ?? row.venue_id)} : {}),
+   ...(typeof row.address === 'string' && row.address.trim() && row.address.length <= 140 ? {address: row.address.trim()} : {}),
    ...(row.openingHours ? {openingHours: row.openingHours, isOpenNow: row.isOpenNow, closesAtLabel: row.closesAtLabel} : {}),
    ...(row.nextShowtimes ? {nextShowtimes: row.nextShowtimes} : {}),
    ...filmFields});
@@ -410,19 +412,19 @@ export function capVoucherShelf(shelf, rowsByKey, keepKeys = new Set(), max = VO
  // 15/11: OpenStreetMap places with parseable opening hours (scripts/danang-osm-job.mjs). Open-now first, 24 per shelf; no price is invented.
  if (input.danangOsm?.venues?.length) {
   const projected = projectDanangVenues(input.danangOsm, {now}).venues.filter(venue => venue.hours);
-  const category = new Map(input.danangOsm.venues.map(venue => [venue.id, venue.category]));
+  const category = new Map(input.danangOsm.venues.map(venue => [venue.id, venue.category])), addressOf = new Map(input.danangOsm.venues.map(venue => [venue.id, venue.address]));
   const taken = {'danang-coffee': 0, 'danang-places': 0};
   for (const venue of [...projected].sort((a, b) => Number(Boolean(b.hours.closesAt)) - Number(Boolean(a.hours.closesAt)) || a.id.localeCompare(b.id))) {
    const target = category.get(venue.id) === 'cafe' ? 'danang-coffee' : 'danang-places';
    if (taken[target] >= 24) continue;
    taken[target]++;
-   add(target, {...venue.hours, id: venue.id + ':hours', name: venue.name, isOpenNow: Boolean(venue.hours.closesAt), venueId: venue.id},
+   add(target, {...venue.hours, id: venue.id + ':hours', name: venue.name, isOpenNow: Boolean(venue.hours.closesAt), venueId: venue.id, address: addressOf.get(venue.id)},
     {trusted: true, reason: 'Giờ mở cửa theo OpenStreetMap (cộng đồng), nên hỏi lại quán trước khi đi · © OpenStreetMap contributors'});
   }
  }
  // 15/11: cinemas from OpenStreetMap are listed (name, address) even without showtimes; the card says where to see the schedule.
  for (const cinema of input.danangOsm?.cinemas ?? []) {
-  add('danang-cinemas', {id: cinema.id + ':cinema', name: cinema.name, source_url: cinema.source_url, observed_at: cinema.observed_at, expires_at: cinema.expires_at, terms: cinema.address ?? undefined},
+  add('danang-cinemas', {id: cinema.id + ':cinema', name: cinema.name, source_url: cinema.source_url, observed_at: cinema.observed_at, expires_at: cinema.expires_at, address: cinema.address ?? undefined},
    {trusted: true, reason: 'Rạp chiếu phim ở Đà Nẵng theo OpenStreetMap (cộng đồng); xem lịch chiếu và giá vé trên trang của rạp · © OpenStreetMap contributors'});
  }
  // Other feeds use an explicit verified editorial envelope. Missing proof is held.
@@ -488,7 +490,7 @@ export function capVoucherShelf(shelf, rowsByKey, keepKeys = new Set(), max = VO
   delete item.expiresInHours;
   const remaining = time(item.expires_at) - now;
   if (remaining > 0 && remaining <= 24 * HOUR) item.expiresInHours = Math.ceil(remaining / HOUR);
-  const short = shortenTitle(item.title);
+  const short = s.id === 'danang-events' ? shortenEventTitle(item.title) ?? shortenTitle(item.title) : shortenTitle(item.title);
   if (short !== undefined) item.title_short = short;
   else delete item.title_short;
   const kind = ['danang-places', 'danang-coffee'].includes(s.id) ? 'venue' :
