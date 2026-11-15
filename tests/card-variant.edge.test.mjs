@@ -20,6 +20,12 @@ test('pickVisual: giá 0 và âm -> null', () => {
 test('pickVisual: giá rất lớn hữu hạn -> card-plain', () => {
  assert.equal(pick({...item, priceVnd: Number.MAX_VALUE}), 'card-plain');
 });
+test('pickVisual: đầu vào sai kiểu -> null', () => {
+ for (const value of [42, true, 'item']) assert.equal(pick(value), null);
+});
+test('pickVisual: giá sai kiểu hoặc không hữu hạn -> null', () => {
+ for (const priceVnd of ['100', NaN, Infinity, -Infinity]) assert.equal(pick({...item, priceVnd}), null);
+});
 test('pickVisual: nguồn sai hoặc giờ kiểm trong tương lai -> null', () => {
  for (const badSource of [{label: '', checkedAt: source.checkedAt}, {label: 'fixture', checkedAt: 'invalid'}, {...source, checkedAt: new Date(now + 1).toISOString()}]) {
   assert.equal(pick({...item, source: badSource}), null);
