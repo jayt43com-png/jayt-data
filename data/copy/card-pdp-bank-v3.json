@@ -1,0 +1,160 @@
+{
+ "version": "3.0",
+ "description": "Kho chữ thẻ deal v3 và trang chi tiết (PDP) v3. Mỗi câu khai báo trường và điều kiện requires; thiếu thì câu VẮNG MẶT, không chữ thay, không số điền tay. Năm sàn ngang nhau: mọi câu giá dùng {platform}. Không nói hoa hồng, không đồng hồ đếm ngược, không tồn kho, không số đã bán nếu nguồn không có.",
+ "fields": ["saving", "price", "price_original", "platform", "platform_a", "platform_b", "price_a", "price_b", "checked_time", "diff", "days", "code", "code_saving", "final_price", "rating", "review_count", "sold", "freeship_cap", "min", "max", "min_spend", "shop", "similar_n", "new_price", "old_price"],
+ "groups": {
+  "cardSaving": {
+   "limitWords": 6,
+   "description": "Tầng 2 của thẻ: số tiền bớt. Chỉ nói số tiền, không phần trăm.",
+   "lines": [
+    {"id": "cs-01", "text": "Bớt {saving}", "fields": ["saving"], "requires": ["item.savings_amount>0"]},
+    {"id": "cs-02", "text": "Bớt {saving} so giá cũ", "fields": ["saving"], "requires": ["item.evidence_level==original", "item.savings_amount>0"]},
+    {"id": "cs-03", "text": "Bớt {saving} so {platform_b}", "fields": ["saving", "platform_b"], "requires": ["item.price_by_platform.count>=2", "other platform price>item price"]},
+    {"id": "cs-04", "text": "Bớt {saving} so tuần trước", "fields": ["saving"], "requires": ["item.price_history.days>=7", "item.price_week_ago>item.price_vnd"]}
+   ]
+  },
+  "cardSource": {
+   "limitWords": 8,
+   "description": "Tầng bằng chứng: nguồn và giờ kiểm. Giờ kiểm chỉ in khi ≤ 3 giờ so với snapshot.",
+   "lines": [
+    {"id": "src-01", "text": "{platform} · kiểm lúc {checked_time}", "fields": ["platform", "checked_time"], "requires": ["snapshot.generated_at-item.source.checked_at<=3h"]},
+    {"id": "src-02", "text": "Giá lấy từ {platform}, kiểm lúc {checked_time}", "fields": ["platform", "checked_time"], "requires": ["snapshot.generated_at-item.source.checked_at<=3h"]},
+    {"id": "src-03", "text": "Nguồn: {platform}", "fields": ["platform"], "requires": ["item.source.label"]}
+   ]
+  },
+  "cardCouponChip": {
+   "limitWords": 5,
+   "description": "Chip mã trên thẻ. Chỉ khi mã ghép đúng món (phạm vi toàn sàn hoặc đúng shop) và còn hạn.",
+   "lines": [
+    {"id": "chip-01", "text": "Mã {code}: −{code_saving}", "fields": ["code", "code_saving"], "requires": ["voucher↔item match", "voucher.expires_at>now"]},
+    {"id": "chip-02", "text": "Có mã −{code_saving}", "fields": ["code_saving"], "requires": ["voucher↔item match", "voucher.expires_at>now"]},
+    {"id": "chip-03", "text": "Dùng mã, còn {final_price}", "fields": ["final_price"], "requires": ["voucher↔item match", "final_price computed by final-price.mjs"]},
+    {"id": "chip-04", "text": "Mã cho đơn từ {min_spend}", "fields": ["min_spend"], "requires": ["voucher.minimum_spend>0", "voucher↔item match"]}
+   ]
+  },
+  "cardMeta": {
+   "limitWords": 8,
+   "description": "Dòng phụ có thật từ nguồn; sàn nào không có trường thì không hiện, không điền số.",
+   "lines": [
+    {"id": "meta-01", "text": "{rating} sao từ {review_count} đánh giá", "fields": ["rating", "review_count"], "requires": ["item.rating_avg>0", "item.review_count>0", "ratingSource.checkedAt present"]},
+    {"id": "meta-02", "text": "{rating} sao ở {platform}", "fields": ["rating", "platform"], "requires": ["item.rating_avg>0", "ratingSource.checkedAt present"]},
+    {"id": "meta-03", "text": "Đã bán {sold} ở {platform}", "fields": ["sold", "platform"], "requires": ["item.sold>0", "source field is real, not estimated"]},
+    {"id": "meta-04", "text": "Freeship tối đa {freeship_cap}", "fields": ["freeship_cap"], "requires": ["voucher.kind==FREESHIP", "freeship_cap>0"]}
+   ]
+  },
+  "cardButtons": {
+   "limitWords": 4,
+   "description": "Chữ nút (động từ + đối tượng, ≤ 3 từ; 4 từ khi có giá).",
+   "lines": [
+    {"id": "btn-01", "text": "Mở {platform}", "fields": ["platform"], "requires": ["item.goPath"]},
+    {"id": "btn-02", "text": "Mua ở {platform}", "fields": ["platform"], "requires": ["item.goPath"]},
+    {"id": "btn-03", "text": "Mua {price} ở {platform}", "fields": ["price", "platform"], "requires": ["item.goPath", "item.price_vnd>0"]},
+    {"id": "btn-04", "text": "Xem chi tiết", "fields": [], "requires": ["item.detailPath"]},
+    {"id": "btn-05", "text": "Lưu món", "fields": [], "requires": ["client.saved available"]},
+    {"id": "btn-06", "text": "Chép mã", "fields": [], "requires": ["voucher.code"]}
+   ]
+  },
+  "cardChanged": {
+   "limitWords": 10,
+   "description": "Thẻ khi giá đã đổi so với lúc khách xem hoặc lưu (so sánh hai giá thật).",
+   "lines": [
+    {"id": "chg-01", "text": "Giá đổi từ {old_price} còn {new_price}", "fields": ["old_price", "new_price"], "requires": ["saved_price>current_price"]},
+    {"id": "chg-02", "text": "Món bạn lưu nay còn {new_price}, bớt {diff}", "fields": ["new_price", "diff"], "requires": ["saved_price>current_price", "diff==saved_price-current_price"]},
+    {"id": "chg-03", "text": "Giá mới {new_price}, cao hơn {diff} so với lúc lưu", "fields": ["new_price", "diff"], "requires": ["current_price>saved_price", "diff==current_price-saved_price"]}
+   ]
+  },
+  "pdpHeadings": {
+   "limitWords": 5,
+   "description": "Tiêu đề các khối trang chi tiết. Cố định, không số.",
+   "lines": [
+    {"id": "h-01", "text": "Giá ở các sàn", "fields": [], "requires": ["platform_prices.count>=1"]},
+    {"id": "h-02", "text": "JayT nghĩ gì", "fields": [], "requires": ["jayt_note with noteEvidence"]},
+    {"id": "h-03", "text": "Giá mấy ngày qua", "fields": [], "requires": ["price_series.count>=7"]},
+    {"id": "h-04", "text": "Mã cho món này", "fields": [], "requires": ["voucher↔item match>=1"]},
+    {"id": "h-05", "text": "Món cùng loại", "fields": [], "requires": ["similar.count>=1"]},
+    {"id": "h-06", "text": "Đánh giá", "fields": [], "requires": ["rating_avg>0"]}
+   ]
+  },
+  "pdpPriceCompare": {
+   "limitWords": 16,
+   "description": "Dòng tổng kết so giá giữa các sàn; chỉ khi có từ hai sàn có giá thật và còn hạn.",
+   "lines": [
+    {"id": "cmp-01", "text": "Thấp nhất trong {similar_n} sàn đã kiểm: {platform_a} {price_a}", "fields": ["similar_n", "platform_a", "price_a"], "requires": ["platform_prices.count>=2", "each price observed_at<=3h"]},
+    {"id": "cmp-02", "text": "{platform_a} {price_a}, {platform_b} {price_b}: chênh {diff}", "fields": ["platform_a", "price_a", "platform_b", "price_b", "diff"], "requires": ["platform_prices.count>=2", "diff==abs(price_a-price_b)"]},
+    {"id": "cmp-03", "text": "Mua ở {platform_a} rẻ hơn {platform_b} {diff}", "fields": ["platform_a", "platform_b", "diff"], "requires": ["platform_prices.count>=2", "price_a<price_b"]}
+   ]
+  },
+  "pdpSinglePrice": {
+   "limitWords": 16,
+   "description": "Khi chỉ có một sàn có giá: nói đúng điều đang có và việc khách làm tiếp, không hứa so thêm.",
+   "lines": [
+    {"id": "one-01", "text": "Giá hiện có ở {platform}: {price}. Mở sàn để xem phí ship.", "fields": ["platform", "price"], "requires": ["platform_prices.count==1"]},
+    {"id": "one-02", "text": "{platform} đang {price}. Phí ship xem khi mở sàn.", "fields": ["platform", "price"], "requires": ["platform_prices.count==1"]},
+    {"id": "one-03", "text": "Món này đang {price} ở {platform}, kiểm lúc {checked_time}.", "fields": ["price", "platform", "checked_time"], "requires": ["platform_prices.count==1", "snapshot.generated_at-observed_at<=3h"]}
+   ]
+  },
+  "pdpNote": {
+   "limitWords": 22,
+   "description": "JayT nghĩ gì: một nhận định, mỗi câu gắn một trường có thật (noteEvidence).",
+   "lines": [
+    {"id": "note-01", "text": "Giá nay {price}, thấp hơn tuần trước {diff}.", "fields": ["price", "diff"], "requires": ["price_history.days>=7", "price_week_ago>price"]},
+    {"id": "note-02", "text": "Giá cũ {price_original}, nay {price}: bớt {saving}.", "fields": ["price_original", "price", "saving"], "requires": ["evidence_level==original", "saving==price_original-price"]},
+    {"id": "note-03", "text": "Giá {days} ngày qua dao động {min} đến {max}; nay {price}.", "fields": ["days", "min", "max", "price"], "requires": ["price_series.count>=7", "min/max from price_series"]},
+    {"id": "note-04", "text": "Đang ở mức thấp nhất {days} ngày qua của món này.", "fields": ["days"], "requires": ["price_min.point_count>=7", "price<=price_min.value"]},
+    {"id": "note-05", "text": "Có mã {code} bớt {code_saving}, còn {final_price} cho món này.", "fields": ["code", "code_saving", "final_price"], "requires": ["voucher↔item match", "final_price computed by final-price.mjs"]},
+    {"id": "note-06", "text": "{platform_b} đang cao hơn {platform_a} {diff} cho cùng món.", "fields": ["platform_b", "platform_a", "diff"], "requires": ["platform_prices.count>=2", "same canonical_group_key"]}
+   ]
+  },
+  "pdpSeries": {
+   "limitWords": 14,
+   "description": "Chú thích biểu đồ giá; cần ≥ 7 điểm.",
+   "lines": [
+    {"id": "ser-01", "text": "Giá {days} ngày qua: từ {min} đến {max}.", "fields": ["days", "min", "max"], "requires": ["price_series.count>=7"]},
+    {"id": "ser-02", "text": "Thấp nhất {min}, cao nhất {max} trong {days} ngày qua.", "fields": ["min", "max", "days"], "requires": ["price_series.count>=7"]}
+   ]
+  },
+  "pdpSimilar": {
+   "limitWords": 12,
+   "description": "Món cùng loại: chỉ nêu chênh lệch thật so với món đang xem.",
+   "lines": [
+    {"id": "sim-01", "text": "Cùng loại ở {platform}: {price}", "fields": ["platform", "price"], "requires": ["similar.count>=1"]},
+    {"id": "sim-02", "text": "Cùng loại, rẻ hơn {diff} ở {platform}", "fields": ["diff", "platform"], "requires": ["similar price<item price", "same category"]},
+    {"id": "sim-03", "text": "Cùng loại, cao hơn {diff} nhưng {rating} sao", "fields": ["diff", "rating"], "requires": ["similar price>item price", "similar.rating_avg>item.rating_avg"]}
+   ]
+  },
+  "pdpRating": {
+   "limitWords": 12,
+   "description": "Khối đánh giá: chỉ khi nguồn có điểm; sàn không có thì ẩn khối, không điền.",
+   "lines": [
+    {"id": "rate-01", "text": "{rating} sao từ {review_count} đánh giá ở {platform}", "fields": ["rating", "review_count", "platform"], "requires": ["rating_avg>0", "review_count>0"]},
+    {"id": "rate-02", "text": "Điểm {rating} sao theo {platform}, kiểm lúc {checked_time}", "fields": ["rating", "platform", "checked_time"], "requires": ["rating_avg>0", "ratingSource.checkedAt<=3h"]}
+   ]
+  },
+  "pdpTrust": {
+   "limitWords": 12,
+   "description": "Dòng tin cậy cuối khối giá. Giờ kiểm chỉ khi ≤ 3 giờ.",
+   "lines": [
+    {"id": "trust-01", "text": "JayT xem lại giá lúc {checked_time}.", "fields": ["checked_time"], "requires": ["snapshot.generated_at-observed_at<=3h"]},
+    {"id": "trust-02", "text": "Giá lấy từ {platform}, kiểm lúc {checked_time}.", "fields": ["platform", "checked_time"], "requires": ["snapshot.generated_at-observed_at<=3h"]}
+   ]
+  },
+  "pdpBuyBar": {
+   "limitWords": 4,
+   "description": "Thanh mua dưới màn hình (tầm ngón cái). Một chạm sang sàn.",
+   "lines": [
+    {"id": "buy-01", "text": "Mua {price} ở {platform}", "fields": ["price", "platform"], "requires": ["goPath", "price>0"]},
+    {"id": "buy-02", "text": "Mở {platform}", "fields": ["platform"], "requires": ["goPath"]},
+    {"id": "buy-03", "text": "Lưu món", "fields": [], "requires": ["client.saved available"]}
+   ]
+  },
+  "pdpExpired": {
+   "limitWords": 14,
+   "description": "Khi deal hết hạn nguồn: nêu thật và đưa lối đi, không giữ giá cũ.",
+   "lines": [
+    {"id": "exp-01", "text": "Deal này đã hết hạn. Xem món cùng loại.", "fields": [], "requires": ["item.expiresAt<=now", "similar.count>=1"]},
+    {"id": "exp-02", "text": "Giá này đã qua hạn; mở {platform} xem giá hiện tại.", "fields": ["platform"], "requires": ["item.expiresAt<=now", "goPath"]}
+   ]
+  }
+ },
+ "banned": ["hoa hồng", "Xem điều kiện", "Mã tốt nhất mỗi sàn", "sắp hết", "chỉ còn", "đếm ngược", "Trong các deal đã kiểm"]
+}
