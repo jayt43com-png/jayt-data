@@ -1,0 +1,27 @@
+import assert from 'node:assert/strict';
+import {test} from 'node:test';
+import {parseOpeningHours, osmVenues} from '../scripts/danang-osm-job.mjs';
+import {projectDanangVenues} from '../lib/danang-venues.mjs';
+
+test('opening_hours: simple rules parse, anything else is rejected (never guessed)', () => {
+ assert.deepEqual(parseOpeningHours('Mo-Su 07:00-22:30'), [{open: '07:00', close: '22:30', days: [0, 1, 2, 3, 4, 5, 6].sort(), closes_next_day: false}].map(x => ({...x, days: [0, 1, 2, 3, 4, 5, 6]})));
+ assert.deepEqual(parseOpeningHours('Mo-Fr 8:00-17:00; Sa 08:00-12:00')?.map(x => [x.days.join(''), x.open, x.close]), [['12345', '08:00', '17:00'], ['6', '08:00', '12:00']]);
+ assert.equal(parseOpeningHours('18:00-02:00')[0].closes_next_day, true);
+ assert.equal(parseOpeningHours('24/7')[0].days.length, 7);
+ for (const bad of ['Mo-Fr sunrise-sunset', 'Mo-Fr 08:00-17:00 "by appointment"', 'PH off', '', null, 'Mo 09:00-09:00', 'Mo-Fr 25:00-26:00']) assert.equal(parseOpeningHours(bad), null);
+});
+
+test('osm venues: only places with parseable hours, each with an OSM source and 72h evidence window', () => {
+ const now = Date.parse('2026-11-15T03:00:00Z');
+ const json = {elements: [
+  {type: 'node', id: 1, lat: 16.05, lon: 108.2, tags: {amenity: 'cafe', name: 'A Cafe', opening_hours: 'Mo-Su 07:00-22:00'}},
+  {type: 'node', id: 2, lat: 16.05, lon: 108.2, tags: {amenity: 'cafe', name: 'B Cafe', opening_hours: 'by appointment'}},
+  {type: 'node', id: 3, lat: 16.05, lon: 108.2, tags: {amenity: 'cafe', name: 'C Cafe'}}]};
+ const out = osmVenues(json, {now});
+ assert.equal(out.venues.length, 1); assert.equal(out.held.bad_hours, 1);
+ assert.equal(out.venues[0].hours.source_url, 'https://www.openstreetmap.org/node/1');
+ const projected = projectDanangVenues(out, {now}).venues[0];
+ assert.equal(projected.hoursState, 'AVAILABLE');
+ assert.ok(projected.hours.closesAt, 'open at 10:00 Da Nang time');
+ assert.equal(projectDanangVenues(out, {now: now + 4 * 86400000}).venues[0].hoursState, 'MISSING');
+});
