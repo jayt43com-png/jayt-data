@@ -7,7 +7,10 @@
    "id": "osm-node-2988980334",
    "name": "Hương Cau",
    "category": "food",
-   "address": "Số thửa 3-A5.6, 2 Thang 9",
+   "address": "Số Số thửa 3-A5.6 2 Thang 9",
+   "type_label": "Quán ăn",
+   "lat": 16.0482352,
+   "lon": 108.2231394,
    "dishes": [],
    "hours": {
     "intervals": [
@@ -27,8 +30,8 @@
      }
     ],
     "source_url": "https://www.openstreetmap.org/node/2988980334",
-    "observed_at": "2026-11-15T01:05:35.523Z",
-    "expires_at": "2026-11-18T01:05:35.523Z"
+    "observed_at": "2026-11-15T06:38:53.222Z",
+    "expires_at": "2026-11-18T06:38:53.222Z"
    },
    "attribution": "© OpenStreetMap contributors (ODbL)"
   },
@@ -36,7 +39,10 @@
    "id": "osm-node-3628855206",
    "name": "HQ Thai Food",
    "category": "food",
-   "address": "9, Yên Bái, Đà Nẵng",
+   "address": "Số 9 Yên Bái, Đà Nẵng",
+   "type_label": "Quán ăn",
+   "lat": 16.0697702,
+   "lon": 108.2229678,
    "dishes": [],
    "hours": {
     "intervals": [
@@ -56,8 +62,8 @@
      }
     ],
     "source_url": "https://www.openstreetmap.org/node/3628855206",
-    "observed_at": "2026-11-15T01:05:35.523Z",
-    "expires_at": "2026-11-18T01:05:35.523Z"
+    "observed_at": "2026-11-15T06:38:53.222Z",
+    "expires_at": "2026-11-18T06:38:53.222Z"
    },
    "attribution": "© OpenStreetMap contributors (ODbL)"
   },
@@ -65,7 +71,10 @@
    "id": "osm-node-4260382168",
    "name": "The Amazing Taco | In Da Nang",
    "category": "food",
-   "address": "29, Mỹ An 5, Da Nang",
+   "address": "Số 29 Mỹ An 5, Ngũ Hành Sơn, Da Nang",
+   "type_label": "Quán ăn",
+   "lat": 16.0485168,
+   "lon": 108.2369175,
    "dishes": [],
    "hours": {
     "intervals": [
@@ -85,8 +94,8 @@
      }
     ],
     "source_url": "https://www.openstreetmap.org/node/4260382168",
-    "observed_at": "2026-11-15T01:05:35.523Z",
-    "expires_at": "2026-11-18T01:05:35.523Z"
+    "observed_at": "2026-11-15T06:38:53.222Z",
+    "expires_at": "2026-11-18T06:38:53.222Z"
    },
    "attribution": "© OpenStreetMap contributors (ODbL)"
   },
@@ -94,7 +103,10 @@
    "id": "osm-node-4301483689",
    "name": "Sơn",
    "category": "cafe",
-   "address": "12, Võ Văn Tần",
+   "address": "Số 12 Võ Văn Tần",
+   "type_label": "Quán cà phê",
+   "lat": 16.0672283,
+   "lon": 108.2047003,
    "dishes": [],
    "hours": {
     "intervals": [
@@ -114,8 +126,8 @@
      }
     ],
     "source_url": "https://www.openstreetmap.org/node/4301483689",
-    "observed_at": "2026-11-15T01:05:35.523Z",
-    "expires_at": "2026-11-18T01:05:35.523Z"
+    "observed_at": "2026-11-15T06:38:53.222Z",
+    "expires_at": "2026-11-18T06:38:53.222Z"
    },
    "attribution": "© OpenStreetMap contributors (ODbL)"
   },
@@ -123,7 +135,10 @@
    "id": "osm-node-4339674497",
    "name": "Cafe Việt Anh",
    "category": "cafe",
-   "address": "411, Hải Phòng",
+   "address": "Số 411 Hải Phòng",
+   "type_label": "Quán cà phê",
+   "lat": 16.0694212,
+   "lon": 108.2054387,
    "dishes": [],
    "hours": {
     "intervals": [
@@ -143,8 +158,8 @@
      }
     ],
     "source_url": "https://www.openstreetmap.org/node/4339674497",
-    "observed_at": "2026-11-15T01:05:35.523Z",
-    "expires_at": "2026-11-18T01:05:35.523Z"
+    "observed_at": "2026-11-15T06:38:53.222Z",
+    "expires_at": "2026-11-18T06:38:53.222Z"
    },
    "attribution": "© OpenStreetMap contributors (ODbL)"
   },
@@ -152,7 +167,10 @@
    "id": "osm-node-4339674598",
    "name": "Nhà hàng HanCook",
    "category": "food",
-   "address": "316 - 318, Hải Phòng",
+   "address": "Số 316 - 318 Hải Phòng",
+   "type_label": "Quán ăn",
+   "lat": 16.068911,
+   "lon": 108.2049831,
    "dishes": [],
    "hours": {
     "intervals": [
@@ -172,8 +190,8 @@
      }
     ],
     "source_url": "https://www.openstreetmap.org/node/4339674598",
-    "observed_at": "2026-11-15T01:05:35.523Z",
-    "expires_at": "2026-11-18T01:05:35.523Z"
+    "observed_at": "2026-11-15T06:38:53.222Z",
+    "expires_at": "2026-11-18T06:38:53.222Z"
    },
    "attribution": "© OpenStreetMap contributors (ODbL)"
   },
@@ -182,6 +200,9 @@
    "name": "Babylon Steakgarden",
    "category": "food",
    "address": null,
+   "type_label": "Quán ăn",
+   "lat": 16.0417737,
+   "lon": 108.2483585,
    "dishes": [],
    "hours": {
     "intervals": [
@@ -201,8 +222,8 @@
      }
     ],
     "source_url": "https://www.openstreetmap.org/node/4352266089",
-    "observed_at": "2026-11-15T01:05:35.523Z",
-    "expires_at": "2026-11-18T01:05:35.523Z"
+    "observed_at": "2026-11-15T06:38:53.222Z",
+    "expires_at": "2026-11-18T06:38:53.222Z"
    },
    "attribution": "© OpenStreetMap contributors (ODbL)"
   },
@@ -210,7 +231,10 @@
    "id": "osm-node-4352303490",
    "name": "Ông Minh",
    "category": "food",
-   "address": "92, Đường Võ Nguyên Giáp",
+   "address": "Số 92 Đường Võ Nguyên Giáp",
+   "type_label": "Quán ăn",
+   "lat": 16.0803548,
+   "lon": 108.2466261,
    "dishes": [],
    "hours": {
     "intervals": [
@@ -230,8 +254,8 @@
      }
     ],
     "source_url": "https://www.openstreetmap.org/node/4352303490",
-    "observed_at": "2026-11-15T01:05:35.523Z",
-    "expires_at": "2026-11-18T01:05:35.523Z"
+    "observed_at": "2026-11-15T06:38:53.222Z",
+    "expires_at": "2026-11-18T06:38:53.222Z"
    },
    "attribution": "© OpenStreetMap contributors (ODbL)"
   },
@@ -239,7 +263,10 @@
    "id": "osm-node-4378701501",
    "name": "quan pho hong",
    "category": "food",
-   "address": "19, Lý Tự Trọng",
+   "address": "Số 19 Lý Tự Trọng",
+   "type_label": "Quán mì",
+   "lat": 16.0775502,
+   "lon": 108.2217728,
    "dishes": [],
    "hours": {
     "intervals": [
@@ -259,8 +286,8 @@
      }
     ],
     "source_url": "https://www.openstreetmap.org/node/4378701501",
-    "observed_at": "2026-11-15T01:05:35.523Z",
-    "expires_at": "2026-11-18T01:05:35.523Z"
+    "observed_at": "2026-11-15T06:38:53.222Z",
+    "expires_at": "2026-11-18T06:38:53.222Z"
    },
    "attribution": "© OpenStreetMap contributors (ODbL)"
   },
@@ -269,6 +296,9 @@
    "name": "Sofia Restaurant",
    "category": "food",
    "address": "Phạm Văn Đồng",
+   "type_label": "Quán ăn Việt",
+   "lat": 16.0705038,
+   "lon": 108.2423861,
    "dishes": [],
    "hours": {
     "intervals": [
@@ -288,8 +318,8 @@
      }
     ],
     "source_url": "https://www.openstreetmap.org/node/4430043290",
-    "observed_at": "2026-11-15T01:05:35.523Z",
-    "expires_at": "2026-11-18T01:05:35.523Z"
+    "observed_at": "2026-11-15T06:38:53.222Z",
+    "expires_at": "2026-11-18T06:38:53.222Z"
    },
    "attribution": "© OpenStreetMap contributors (ODbL)"
   },
@@ -298,6 +328,9 @@
    "name": "Mi Quang 1A",
    "category": "food",
    "address": "Hải Phòng",
+   "type_label": "Quán ăn",
+   "lat": 16.0723814,
+   "lon": 108.2191279,
    "dishes": [],
    "hours": {
     "intervals": [
@@ -317,8 +350,8 @@
      }
     ],
     "source_url": "https://www.openstreetmap.org/node/4430077491",
-    "observed_at": "2026-11-15T01:05:35.523Z",
-    "expires_at": "2026-11-18T01:05:35.523Z"
+    "observed_at": "2026-11-15T06:38:53.222Z",
+    "expires_at": "2026-11-18T06:38:53.222Z"
    },
    "attribution": "© OpenStreetMap contributors (ODbL)"
   },
@@ -326,7 +359,10 @@
    "id": "osm-node-4449942994",
    "name": "Kua Coffee",
    "category": "cafe",
-   "address": "8, Kiệt 856 Tôn Đức Thắng",
+   "address": "Số 8 Kiệt 856 Tôn Đức Thắng",
+   "type_label": "Quán cà phê",
+   "lat": 16.0702633,
+   "lon": 108.1515847,
    "dishes": [],
    "hours": {
     "intervals": [
@@ -346,8 +382,8 @@
      }
     ],
     "source_url": "https://www.openstreetmap.org/node/4449942994",
-    "observed_at": "2026-11-15T01:05:35.523Z",
-    "expires_at": "2026-11-18T01:05:35.523Z"
+    "observed_at": "2026-11-15T06:38:53.222Z",
+    "expires_at": "2026-11-18T06:38:53.222Z"
    },
    "attribution": "© OpenStreetMap contributors (ODbL)"
   },
@@ -355,7 +391,10 @@
    "id": "osm-node-4464451389",
    "name": "Nhà Hàng HanCook",
    "category": "food",
-   "address": "1, Núi Thành",
+   "address": "Số 1 Núi Thành",
+   "type_label": "Quán ăn",
+   "lat": 16.0539957,
+   "lon": 108.2203024,
    "dishes": [],
    "hours": {
     "intervals": [
@@ -375,8 +414,8 @@
      }
     ],
     "source_url": "https://www.openstreetmap.org/node/4464451389",
-    "observed_at": "2026-11-15T01:05:35.523Z",
-    "expires_at": "2026-11-18T01:05:35.523Z"
+    "observed_at": "2026-11-15T06:38:53.222Z",
+    "expires_at": "2026-11-18T06:38:53.222Z"
    },
    "attribution": "© OpenStreetMap contributors (ODbL)"
   },
@@ -385,6 +424,9 @@
    "name": "Nhà hàng HanCook",
    "category": "food",
    "address": "Ngô Quyền",
+   "type_label": "Quán ăn",
+   "lat": 16.0716557,
+   "lon": 108.2300722,
    "dishes": [],
    "hours": {
     "intervals": [
@@ -404,8 +446,8 @@
      }
     ],
     "source_url": "https://www.openstreetmap.org/node/4464451390",
-    "observed_at": "2026-11-15T01:05:35.523Z",
-    "expires_at": "2026-11-18T01:05:35.523Z"
+    "observed_at": "2026-11-15T06:38:53.222Z",
+    "expires_at": "2026-11-18T06:38:53.222Z"
    },
    "attribution": "© OpenStreetMap contributors (ODbL)"
   },
@@ -413,7 +455,10 @@
    "id": "osm-node-4522677590",
    "name": "Quán Chay Vegetarian Restaurant Ngọc Chi",
    "category": "food",
-   "address": "32, Thái Phiên",
+   "address": "Số 32 Thái Phiên",
+   "type_label": "Quán ăn",
+   "lat": 16.0650511,
+   "lon": 108.2227097,
    "dishes": [],
    "hours": {
     "intervals": [
@@ -433,8 +478,8 @@
      }
     ],
     "source_url": "https://www.openstreetmap.org/node/4522677590",
-    "observed_at": "2026-11-15T01:05:35.523Z",
-    "expires_at": "2026-11-18T01:05:35.523Z"
+    "observed_at": "2026-11-15T06:38:53.222Z",
+    "expires_at": "2026-11-18T06:38:53.222Z"
    },
    "attribution": "© OpenStreetMap contributors (ODbL)"
   },
@@ -442,7 +487,10 @@
    "id": "osm-node-4541527689",
    "name": "Bà Dưỡng",
    "category": "food",
-   "address": "23, Kiệt 280 Hoàng Diệu",
+   "address": "Số 23 Kiệt 280 Hoàng Diệu",
+   "type_label": "Quán ăn",
+   "lat": 16.0588034,
+   "lon": 108.2160349,
    "dishes": [],
    "hours": {
     "intervals": [
@@ -462,8 +510,8 @@
      }
     ],
     "source_url": "https://www.openstreetmap.org/node/4541527689",
-    "observed_at": "2026-11-15T01:05:35.523Z",
-    "expires_at": "2026-11-18T01:05:35.523Z"
+    "observed_at": "2026-11-15T06:38:53.222Z",
+    "expires_at": "2026-11-18T06:38:53.222Z"
    },
    "attribution": "© OpenStreetMap contributors (ODbL)"
   },
@@ -471,7 +519,10 @@
    "id": "osm-node-4571159189",
    "name": "Café 68",
    "category": "cafe",
-   "address": "68, Võ Văn Tần",
+   "address": "Số 68 Võ Văn Tần",
+   "type_label": "Quán cà phê",
+   "lat": 16.0669707,
+   "lon": 108.2023984,
    "dishes": [],
    "hours": {
     "intervals": [
@@ -491,8 +542,8 @@
      }
     ],
     "source_url": "https://www.openstreetmap.org/node/4571159189",
-    "observed_at": "2026-11-15T01:05:35.523Z",
-    "expires_at": "2026-11-18T01:05:35.523Z"
+    "observed_at": "2026-11-15T06:38:53.222Z",
+    "expires_at": "2026-11-18T06:38:53.222Z"
    },
    "attribution": "© OpenStreetMap contributors (ODbL)"
   },
@@ -500,7 +551,10 @@
    "id": "osm-node-4652751790",
    "name": "Cà Phê Chim 606",
    "category": "cafe",
-   "address": "606, Đường Ông Ích Khiêm",
+   "address": "Số 606 Đường Ông Ích Khiêm",
+   "type_label": "Quán cà phê",
+   "lat": 16.0616284,
+   "lon": 108.2164509,
    "dishes": [],
    "hours": {
     "intervals": [
@@ -520,8 +574,8 @@
      }
     ],
     "source_url": "https://www.openstreetmap.org/node/4652751790",
-    "observed_at": "2026-11-15T01:05:35.523Z",
-    "expires_at": "2026-11-18T01:05:35.523Z"
+    "observed_at": "2026-11-15T06:38:53.222Z",
+    "expires_at": "2026-11-18T06:38:53.222Z"
    },
    "attribution": "© OpenStreetMap contributors (ODbL)"
   },
@@ -529,7 +583,10 @@
    "id": "osm-node-4676094289",
    "name": "cafe sạch",
    "category": "cafe",
-   "address": "97, Đường Thái Thị Bôi",
+   "address": "Số 97 Đường Thái Thị Bôi",
+   "type_label": "Quán cà phê",
+   "lat": 16.068142,
+   "lon": 108.1986979,
    "dishes": [],
    "hours": {
     "intervals": [
@@ -549,8 +606,8 @@
      }
     ],
     "source_url": "https://www.openstreetmap.org/node/4676094289",
-    "observed_at": "2026-11-15T01:05:35.523Z",
-    "expires_at": "2026-11-18T01:05:35.523Z"
+    "observed_at": "2026-11-15T06:38:53.222Z",
+    "expires_at": "2026-11-18T06:38:53.222Z"
    },
    "attribution": "© OpenStreetMap contributors (ODbL)"
   },
@@ -558,7 +615,10 @@
    "id": "osm-node-4778581323",
    "name": "My Casa",
    "category": "food",
-   "address": "53, Đường Morrison",
+   "address": "Số 53 Đường Morrison",
+   "type_label": "Quán ăn",
+   "lat": 16.0717885,
+   "lon": 108.2427211,
    "dishes": [],
    "hours": {
     "intervals": [
@@ -590,8 +650,8 @@
      }
     ],
     "source_url": "https://www.openstreetmap.org/node/4778581323",
-    "observed_at": "2026-11-15T01:05:35.523Z",
-    "expires_at": "2026-11-18T01:05:35.523Z"
+    "observed_at": "2026-11-15T06:38:53.222Z",
+    "expires_at": "2026-11-18T06:38:53.222Z"
    },
    "attribution": "© OpenStreetMap contributors (ODbL)"
   },
@@ -599,7 +659,10 @@
    "id": "osm-node-4854309123",
    "name": "Sàn giao dịch bất động sản ĐẤT LÀNH",
    "category": "cafe",
-   "address": "267, Dương Đình Nghệ",
+   "address": "Số 267 Dương Đình Nghệ",
+   "type_label": "Quán cà phê",
+   "lat": 16.0697237,
+   "lon": 108.2356103,
    "dishes": [],
    "hours": {
     "intervals": [
@@ -619,8 +682,8 @@
      }
     ],
     "source_url": "https://www.openstreetmap.org/node/4854309123",
-    "observed_at": "2026-11-15T01:05:35.523Z",
-    "expires_at": "2026-11-18T01:05:35.523Z"
+    "observed_at": "2026-11-15T06:38:53.222Z",
+    "expires_at": "2026-11-18T06:38:53.222Z"
    },
    "attribution": "© OpenStreetMap contributors (ODbL)"
   },
@@ -628,7 +691,10 @@
    "id": "osm-node-4854342521",
    "name": "Coffee TRÚC NGUYÊN",
    "category": "cafe",
-   "address": "103, Nguyễn Xuân Khoát",
+   "address": "Số 103 Nguyễn Xuân Khoát",
+   "type_label": "Quán cà phê",
+   "lat": 16.0701474,
+   "lon": 108.2358848,
    "dishes": [],
    "hours": {
     "intervals": [
@@ -648,8 +714,8 @@
      }
     ],
     "source_url": "https://www.openstreetmap.org/node/4854342521",
-    "observed_at": "2026-11-15T01:05:35.523Z",
-    "expires_at": "2026-11-18T01:05:35.523Z"
+    "observed_at": "2026-11-15T06:38:53.222Z",
+    "expires_at": "2026-11-18T06:38:53.222Z"
    },
    "attribution": "© OpenStreetMap contributors (ODbL)"
   },
@@ -658,6 +724,9 @@
    "name": "LeRio",
    "category": "cafe",
    "address": null,
+   "type_label": "Quán cà phê",
+   "lat": 16.0886185,
+   "lon": 108.2330326,
    "dishes": [],
    "hours": {
     "intervals": [
@@ -677,8 +746,8 @@
      }
     ],
     "source_url": "https://www.openstreetmap.org/node/4911301321",
-    "observed_at": "2026-11-15T01:05:35.523Z",
-    "expires_at": "2026-11-18T01:05:35.523Z"
+    "observed_at": "2026-11-15T06:38:53.222Z",
+    "expires_at": "2026-11-18T06:38:53.222Z"
    },
    "attribution": "© OpenStreetMap contributors (ODbL)"
   },
@@ -686,7 +755,10 @@
    "id": "osm-node-4931152321",
    "name": "Phú Hồng",
    "category": "food",
-   "address": "19, Yên Bái",
+   "address": "Số 19 Yên Bái",
+   "type_label": "Quán ăn",
+   "lat": 16.0695853,
+   "lon": 108.2229138,
    "dishes": [],
    "hours": {
     "intervals": [
@@ -720,8 +792,8 @@
      }
     ],
     "source_url": "https://www.openstreetmap.org/node/4931152321",
-    "observed_at": "2026-11-15T01:05:35.523Z",
-    "expires_at": "2026-11-18T01:05:35.523Z"
+    "observed_at": "2026-11-15T06:38:53.222Z",
+    "expires_at": "2026-11-18T06:38:53.222Z"
    },
    "attribution": "© OpenStreetMap contributors (ODbL)"
   },
@@ -729,7 +801,10 @@
    "id": "osm-node-5026609321",
    "name": "Diễm Hồng",
    "category": "cafe",
-   "address": "9, Đường Nguyễn Tường Phổ",
+   "address": "Số 9 Đường Nguyễn Tường Phổ",
+   "type_label": "Quán cà phê",
+   "lat": 16.063471,
+   "lon": 108.174643,
    "dishes": [],
    "hours": {
     "intervals": [
@@ -749,8 +824,8 @@
      }
     ],
     "source_url": "https://www.openstreetmap.org/node/5026609321",
-    "observed_at": "2026-11-15T01:05:35.523Z",
-    "expires_at": "2026-11-18T01:05:35.523Z"
+    "observed_at": "2026-11-15T06:38:53.222Z",
+    "expires_at": "2026-11-18T06:38:53.222Z"
    },
    "attribution": "© OpenStreetMap contributors (ODbL)"
   },
@@ -758,7 +833,10 @@
    "id": "osm-node-5038348824",
    "name": "Andy coffee",
    "category": "cafe",
-   "address": "6-7-8, Hoài Thanh",
+   "address": "Số 6-7-8 Hoài Thanh",
+   "type_label": "Quán cà phê",
+   "lat": 16.0469921,
+   "lon": 108.2374074,
    "dishes": [],
    "hours": {
     "intervals": [
@@ -778,8 +856,8 @@
      }
     ],
     "source_url": "https://www.openstreetmap.org/node/5038348824",
-    "observed_at": "2026-11-15T01:05:35.523Z",
-    "expires_at": "2026-11-18T01:05:35.523Z"
+    "observed_at": "2026-11-15T06:38:53.222Z",
+    "expires_at": "2026-11-18T06:38:53.222Z"
    },
    "attribution": "© OpenStreetMap contributors (ODbL)"
   },
@@ -787,7 +865,10 @@
    "id": "osm-node-5116302323",
    "name": "Mì Quảng Ếch",
    "category": "food",
-   "address": "441, Đường Ông Ích Khiêm",
+   "address": "Số 441 Đường Ông Ích Khiêm",
+   "type_label": "Quán ăn",
+   "lat": 16.0619829,
+   "lon": 108.2163479,
    "dishes": [],
    "hours": {
     "intervals": [
@@ -807,8 +888,8 @@
      }
     ],
     "source_url": "https://www.openstreetmap.org/node/5116302323",
-    "observed_at": "2026-11-15T01:05:35.523Z",
-    "expires_at": "2026-11-18T01:05:35.523Z"
+    "observed_at": "2026-11-15T06:38:53.222Z",
+    "expires_at": "2026-11-18T06:38:53.222Z"
    },
    "attribution": "© OpenStreetMap contributors (ODbL)"
   },
@@ -816,7 +897,10 @@
    "id": "osm-node-5123239421",
    "name": "Bún Chả Huệ Chi",
    "category": "food",
-   "address": "Số 6, Đường Hoàng Quốc Việt",
+   "address": "Số Số 6 Đường Hoàng Quốc Việt",
+   "type_label": "Quán ăn Việt",
+   "lat": 16.0848495,
+   "lon": 108.2296619,
    "dishes": [],
    "hours": {
     "intervals": [
@@ -836,8 +920,8 @@
      }
     ],
     "source_url": "https://www.openstreetmap.org/node/5123239421",
-    "observed_at": "2026-11-15T01:05:35.523Z",
-    "expires_at": "2026-11-18T01:05:35.523Z"
+    "observed_at": "2026-11-15T06:38:53.222Z",
+    "expires_at": "2026-11-18T06:38:53.222Z"
    },
    "attribution": "© OpenStreetMap contributors (ODbL)"
   },
@@ -845,7 +929,10 @@
    "id": "osm-node-5154435522",
    "name": "Café Caracoli",
    "category": "cafe",
-   "address": "2, 3 Tháng 2",
+   "address": "Số 2 3 Tháng 2",
+   "type_label": "Quán cà phê",
+   "lat": 16.0829842,
+   "lon": 108.222509,
    "dishes": [],
    "hours": {
     "intervals": [
@@ -865,8 +952,8 @@
      }
     ],
     "source_url": "https://www.openstreetmap.org/node/5154435522",
-    "observed_at": "2026-11-15T01:05:35.523Z",
-    "expires_at": "2026-11-18T01:05:35.523Z"
+    "observed_at": "2026-11-15T06:38:53.222Z",
+    "expires_at": "2026-11-18T06:38:53.222Z"
    },
    "attribution": "© OpenStreetMap contributors (ODbL)"
   },
@@ -874,7 +961,10 @@
    "id": "osm-node-5216150024",
    "name": "Bún Chả Huệ Chi",
    "category": "food",
-   "address": "6, Hoàng Quốc Việt",
+   "address": "Số 6 Hoàng Quốc Việt",
+   "type_label": "Quán ăn Việt",
+   "lat": 16.0848384,
+   "lon": 108.2296613,
    "dishes": [],
    "hours": {
     "intervals": [
@@ -894,8 +984,8 @@
      }
     ],
     "source_url": "https://www.openstreetmap.org/node/5216150024",
-    "observed_at": "2026-11-15T01:05:35.523Z",
-    "expires_at": "2026-11-18T01:05:35.523Z"
+    "observed_at": "2026-11-15T06:38:53.222Z",
+    "expires_at": "2026-11-18T06:38:53.222Z"
    },
    "attribution": "© OpenStreetMap contributors (ODbL)"
   },
@@ -903,7 +993,10 @@
    "id": "osm-node-5217312122",
    "name": "Cafe Caracoli",
    "category": "cafe",
-   "address": "2, Ba Tháng Hai",
+   "address": "Số 2 Ba Tháng Hai",
+   "type_label": "Quán cà phê",
+   "lat": 16.0830572,
+   "lon": 108.2224703,
    "dishes": [],
    "hours": {
     "intervals": [
@@ -923,8 +1016,8 @@
      }
     ],
     "source_url": "https://www.openstreetmap.org/node/5217312122",
-    "observed_at": "2026-11-15T01:05:35.523Z",
-    "expires_at": "2026-11-18T01:05:35.523Z"
+    "observed_at": "2026-11-15T06:38:53.222Z",
+    "expires_at": "2026-11-18T06:38:53.222Z"
    },
    "attribution": "© OpenStreetMap contributors (ODbL)"
   },
@@ -933,6 +1026,9 @@
    "name": "Xuân Tời",
    "category": "food",
    "address": null,
+   "type_label": "Quán ăn",
+   "lat": 16.0787176,
+   "lon": 108.2297231,
    "dishes": [],
    "hours": {
     "intervals": [
@@ -952,8 +1048,8 @@
      }
     ],
     "source_url": "https://www.openstreetmap.org/node/5271605921",
-    "observed_at": "2026-11-15T01:05:35.523Z",
-    "expires_at": "2026-11-18T01:05:35.523Z"
+    "observed_at": "2026-11-15T06:38:53.222Z",
+    "expires_at": "2026-11-18T06:38:53.222Z"
    },
    "attribution": "© OpenStreetMap contributors (ODbL)"
   },
@@ -961,7 +1057,10 @@
    "id": "osm-node-5293335937",
    "name": "Đổi gió",
    "category": "food",
-   "address": "258, Nguyễn Văn Linh, Đà Nẵng",
+   "address": "Số 258 Nguyễn Văn Linh, Thanh Khê, Đà Nẵng",
+   "type_label": "Quán ăn",
+   "lat": 16.0598008,
+   "lon": 108.2093536,
    "dishes": [],
    "hours": {
     "intervals": [
@@ -981,8 +1080,8 @@
      }
     ],
     "source_url": "https://www.openstreetmap.org/node/5293335937",
-    "observed_at": "2026-11-15T01:05:35.523Z",
-    "expires_at": "2026-11-18T01:05:35.523Z"
+    "observed_at": "2026-11-15T06:38:53.222Z",
+    "expires_at": "2026-11-18T06:38:53.222Z"
    },
    "attribution": "© OpenStreetMap contributors (ODbL)"
   },
@@ -991,6 +1090,9 @@
    "name": "Highlands Coffee",
    "category": "cafe",
    "address": null,
+   "type_label": "Quán cà phê",
+   "lat": 16.0606157,
+   "lon": 108.216872,
    "dishes": [],
    "hours": {
     "intervals": [
@@ -1010,8 +1112,8 @@
      }
     ],
     "source_url": "https://www.openstreetmap.org/node/5301723622",
-    "observed_at": "2026-11-15T01:05:35.523Z",
-    "expires_at": "2026-11-18T01:05:35.523Z"
+    "observed_at": "2026-11-15T06:38:53.222Z",
+    "expires_at": "2026-11-18T06:38:53.222Z"
    },
    "attribution": "© OpenStreetMap contributors (ODbL)"
   },
@@ -1019,7 +1121,10 @@
    "id": "osm-node-5327302782",
    "name": "Precious Plastic Da Nang Le café",
    "category": "cafe",
-   "address": "35, Dam Rong 1, Da Nang",
+   "address": "Số 35 Dam Rong 1, Hai Chau, Da Nang",
+   "type_label": "Quán cà phê",
+   "lat": 16.0798652,
+   "lon": 108.217161,
    "dishes": [],
    "hours": {
     "intervals": [
@@ -1039,8 +1144,8 @@
      }
     ],
     "source_url": "https://www.openstreetmap.org/node/5327302782",
-    "observed_at": "2026-11-15T01:05:35.523Z",
-    "expires_at": "2026-11-18T01:05:35.523Z"
+    "observed_at": "2026-11-15T06:38:53.222Z",
+    "expires_at": "2026-11-18T06:38:53.222Z"
    },
    "attribution": "© OpenStreetMap contributors (ODbL)"
   },
@@ -1049,6 +1154,9 @@
    "name": "Nam House",
    "category": "cafe",
    "address": null,
+   "type_label": "Quán cà phê",
+   "lat": 16.0633249,
+   "lon": 108.2222501,
    "dishes": [],
    "hours": {
     "intervals": [
@@ -1068,8 +1176,8 @@
      }
     ],
     "source_url": "https://www.openstreetmap.org/node/5382678421",
-    "observed_at": "2026-11-15T01:05:35.523Z",
-    "expires_at": "2026-11-18T01:05:35.523Z"
+    "observed_at": "2026-11-15T06:38:53.222Z",
+    "expires_at": "2026-11-18T06:38:53.222Z"
    },
    "attribution": "© OpenStreetMap contributors (ODbL)"
   },
@@ -1078,6 +1186,9 @@
    "name": "Am Thuc Chay Da Nang",
    "category": "food",
    "address": null,
+   "type_label": "Quán ăn",
+   "lat": 16.0651438,
+   "lon": 108.221835,
    "dishes": [],
    "hours": {
     "intervals": [
@@ -1097,8 +1208,8 @@
      }
     ],
     "source_url": "https://www.openstreetmap.org/node/5397903222",
-    "observed_at": "2026-11-15T01:05:35.523Z",
-    "expires_at": "2026-11-18T01:05:35.523Z"
+    "observed_at": "2026-11-15T06:38:53.222Z",
+    "expires_at": "2026-11-18T06:38:53.222Z"
    },
    "attribution": "© OpenStreetMap contributors (ODbL)"
   },
@@ -1106,7 +1217,10 @@
    "id": "osm-node-5414316021",
    "name": "L’italiano",
    "category": "food",
-   "address": "40, Đường An Thượng 30",
+   "address": "Số 40 Đường An Thượng 30",
+   "type_label": "Quán ăn",
+   "lat": 16.0511561,
+   "lon": 108.2456807,
    "dishes": [],
    "hours": {
     "intervals": [
@@ -1140,8 +1254,8 @@
      }
     ],
     "source_url": "https://www.openstreetmap.org/node/5414316021",
-    "observed_at": "2026-11-15T01:05:35.523Z",
-    "expires_at": "2026-11-18T01:05:35.523Z"
+    "observed_at": "2026-11-15T06:38:53.222Z",
+    "expires_at": "2026-11-18T06:38:53.222Z"
    },
    "attribution": "© OpenStreetMap contributors (ODbL)"
   },
@@ -1149,7 +1263,10 @@
    "id": "osm-node-5432960921",
    "name": "SIX ON SIX",
    "category": "cafe",
-   "address": "64, Đường Bà Huyện Thanh Quan",
+   "address": "Số 64 Đường Bà Huyện Thanh Quan",
+   "type_label": "Quán cà phê",
+   "lat": 16.0432955,
+   "lon": 108.2441897,
    "dishes": [],
    "hours": {
     "intervals": [
@@ -1169,8 +1286,8 @@
      }
     ],
     "source_url": "https://www.openstreetmap.org/node/5432960921",
-    "observed_at": "2026-11-15T01:05:35.523Z",
-    "expires_at": "2026-11-18T01:05:35.523Z"
+    "observed_at": "2026-11-15T06:38:53.222Z",
+    "expires_at": "2026-11-18T06:38:53.222Z"
    },
    "attribution": "© OpenStreetMap contributors (ODbL)"
   },
@@ -1179,6 +1296,9 @@
    "name": "Marina Coffee",
    "category": "cafe",
    "address": "Trần Hưng Đạo",
+   "type_label": "Quán cà phê",
+   "lat": 16.0631134,
+   "lon": 108.2300825,
    "dishes": [],
    "hours": {
     "intervals": [
@@ -1198,8 +1318,8 @@
      }
     ],
     "source_url": "https://www.openstreetmap.org/node/5454198622",
-    "observed_at": "2026-11-15T01:05:35.523Z",
-    "expires_at": "2026-11-18T01:05:35.523Z"
+    "observed_at": "2026-11-15T06:38:53.222Z",
+    "expires_at": "2026-11-18T06:38:53.222Z"
    },
    "attribution": "© OpenStreetMap contributors (ODbL)"
   },
@@ -1208,6 +1328,9 @@
    "name": "Lam Vien Restaurant",
    "category": "food",
    "address": null,
+   "type_label": "Quán ăn Việt",
+   "lat": 16.0422313,
+   "lon": 108.2466636,
    "dishes": [],
    "hours": {
     "intervals": [
@@ -1227,8 +1350,8 @@
      }
     ],
     "source_url": "https://www.openstreetmap.org/node/5485445021",
-    "observed_at": "2026-11-15T01:05:35.523Z",
-    "expires_at": "2026-11-18T01:05:35.523Z"
+    "observed_at": "2026-11-15T06:38:53.222Z",
+    "expires_at": "2026-11-18T06:38:53.222Z"
    },
    "attribution": "© OpenStreetMap contributors (ODbL)"
   },
@@ -1237,6 +1360,9 @@
    "name": "Nhà hàng hải sản Bé Anh",
    "category": "food",
    "address": "Lô 14-15 Hồ Nghinh, Phước Mỹ, Sơn Trà, Đà Nẵng, 베트남",
+   "type_label": "Hải sản",
+   "lat": 16.0692319,
+   "lon": 108.2429913,
    "dishes": [],
    "hours": {
     "intervals": [
@@ -1256,8 +1382,8 @@
      }
     ],
     "source_url": "https://www.openstreetmap.org/node/5485483822",
-    "observed_at": "2026-11-15T01:05:35.523Z",
-    "expires_at": "2026-11-18T01:05:35.523Z"
+    "observed_at": "2026-11-15T06:38:53.222Z",
+    "expires_at": "2026-11-18T06:38:53.222Z"
    },
    "attribution": "© OpenStreetMap contributors (ODbL)"
   },
@@ -1265,7 +1391,10 @@
    "id": "osm-node-5485709524",
    "name": "Cafe Đà Phố",
    "category": "cafe",
-   "address": "8, ngã tư cầu Nguyễn Tri Phương",
+   "address": "Số 8 ngã tư cầu Nguyễn Tri Phương",
+   "type_label": "Quán cà phê",
+   "lat": 16.0201659,
+   "lon": 108.2114815,
    "dishes": [],
    "hours": {
     "intervals": [
@@ -1285,8 +1414,8 @@
      }
     ],
     "source_url": "https://www.openstreetmap.org/node/5485709524",
-    "observed_at": "2026-11-15T01:05:35.523Z",
-    "expires_at": "2026-11-18T01:05:35.523Z"
+    "observed_at": "2026-11-15T06:38:53.222Z",
+    "expires_at": "2026-11-18T06:38:53.222Z"
    },
    "attribution": "© OpenStreetMap contributors (ODbL)"
   },
@@ -1295,6 +1424,9 @@
    "name": "Minh Quang",
    "category": "food",
    "address": null,
+   "type_label": "Quán ăn",
+   "lat": 16.0512864,
+   "lon": 108.2377222,
    "dishes": [],
    "hours": {
     "intervals": [
@@ -1314,8 +1446,8 @@
      }
     ],
     "source_url": "https://www.openstreetmap.org/node/5487860421",
-    "observed_at": "2026-11-15T01:05:35.523Z",
-    "expires_at": "2026-11-18T01:05:35.523Z"
+    "observed_at": "2026-11-15T06:38:53.222Z",
+    "expires_at": "2026-11-18T06:38:53.222Z"
    },
    "attribution": "© OpenStreetMap contributors (ODbL)"
   },
@@ -1323,7 +1455,10 @@
    "id": "osm-node-5495284627",
    "name": "Cafe Đà Phố",
    "category": "cafe",
-   "address": "Lô 8,9,10, Cách Mạng Tháng Tám",
+   "address": "Số Lô 8,9,10 Cách Mạng Tháng Tám",
+   "type_label": "Quán cà phê",
+   "lat": 16.0201986,
+   "lon": 108.2114943,
    "dishes": [],
    "hours": {
     "intervals": [
@@ -1343,8 +1478,8 @@
      }
     ],
     "source_url": "https://www.openstreetmap.org/node/5495284627",
-    "observed_at": "2026-11-15T01:05:35.523Z",
-    "expires_at": "2026-11-18T01:05:35.523Z"
+    "observed_at": "2026-11-15T06:38:53.222Z",
+    "expires_at": "2026-11-18T06:38:53.222Z"
    },
    "attribution": "© OpenStreetMap contributors (ODbL)"
   },
@@ -1352,7 +1487,10 @@
    "id": "osm-node-5541654969",
    "name": "Maison du Café",
    "category": "cafe",
-   "address": "216, Võ Nguyên Giáp, Đà Nẵng",
+   "address": "Số 216 Võ Nguyên Giáp, Sơn Trà, Đà Nẵng",
+   "type_label": "Quán cà phê",
+   "lat": 16.067526,
+   "lon": 108.245011,
    "dishes": [],
    "hours": {
     "intervals": [
@@ -1372,8 +1510,8 @@
      }
     ],
     "source_url": "https://www.openstreetmap.org/node/5541654969",
-    "observed_at": "2026-11-15T01:05:35.523Z",
-    "expires_at": "2026-11-18T01:05:35.523Z"
+    "observed_at": "2026-11-15T06:38:53.222Z",
+    "expires_at": "2026-11-18T06:38:53.222Z"
    },
    "attribution": "© OpenStreetMap contributors (ODbL)"
   },
@@ -1381,7 +1519,10 @@
    "id": "osm-node-5541654970",
    "name": "NEM Restaurant",
    "category": "food",
-   "address": "216, Võ Nguyên Giáp, Đà Nẵng",
+   "address": "Số 216 Võ Nguyên Giáp, Sơn Trà, Đà Nẵng",
+   "type_label": "Quán ăn",
+   "lat": 16.0675122,
+   "lon": 108.2449556,
    "dishes": [],
    "hours": {
     "intervals": [
@@ -1401,8 +1542,8 @@
      }
     ],
     "source_url": "https://www.openstreetmap.org/node/5541654970",
-    "observed_at": "2026-11-15T01:05:35.523Z",
-    "expires_at": "2026-11-18T01:05:35.523Z"
+    "observed_at": "2026-11-15T06:38:53.222Z",
+    "expires_at": "2026-11-18T06:38:53.222Z"
    },
    "attribution": "© OpenStreetMap contributors (ODbL)"
   },
@@ -1410,7 +1551,10 @@
    "id": "osm-node-5678663421",
    "name": "Mì Quảng Giao Thủy",
    "category": "food",
-   "address": "16, Đường Ba Đình",
+   "address": "Số 16 Đường Ba Đình",
+   "type_label": "Quán ăn",
+   "lat": 16.0762132,
+   "lon": 108.2193113,
    "dishes": [],
    "hours": {
     "intervals": [
@@ -1430,8 +1574,8 @@
      }
     ],
     "source_url": "https://www.openstreetmap.org/node/5678663421",
-    "observed_at": "2026-11-15T01:05:35.523Z",
-    "expires_at": "2026-11-18T01:05:35.523Z"
+    "observed_at": "2026-11-15T06:38:53.222Z",
+    "expires_at": "2026-11-18T06:38:53.222Z"
    },
    "attribution": "© OpenStreetMap contributors (ODbL)"
   },
@@ -1440,6 +1584,9 @@
    "name": "The Pizza Company",
    "category": "food",
    "address": "Tầng trệt, Coopmart, 478 Điện Biên Phủ, Q. Thanh Khê, TP, Thanh Khê Đông, Thanh Khê, Đà Nẵng, Vietnam",
+   "type_label": "Quán ăn",
+   "lat": 16.0667331,
+   "lon": 108.1870304,
    "dishes": [],
    "hours": {
     "intervals": [
@@ -1459,8 +1606,8 @@
      }
     ],
     "source_url": "https://www.openstreetmap.org/node/5699718559",
-    "observed_at": "2026-11-15T01:05:35.523Z",
-    "expires_at": "2026-11-18T01:05:35.523Z"
+    "observed_at": "2026-11-15T06:38:53.222Z",
+    "expires_at": "2026-11-18T06:38:53.222Z"
    },
    "attribution": "© OpenStreetMap contributors (ODbL)"
   },
@@ -1468,7 +1615,10 @@
    "id": "osm-node-5793917955",
    "name": "Goom Vegan",
    "category": "food",
-   "address": "144, Nguyễn Chí Thanh",
+   "address": "Số 144 Nguyễn Chí Thanh",
+   "type_label": "Quán ăn",
+   "lat": 16.067251,
+   "lon": 108.2209029,
    "dishes": [],
    "hours": {
     "intervals": [
@@ -1488,8 +1638,8 @@
      }
     ],
     "source_url": "https://www.openstreetmap.org/node/5793917955",
-    "observed_at": "2026-11-15T01:05:35.523Z",
-    "expires_at": "2026-11-18T01:05:35.523Z"
+    "observed_at": "2026-11-15T06:38:53.222Z",
+    "expires_at": "2026-11-18T06:38:53.222Z"
    },
    "attribution": "© OpenStreetMap contributors (ODbL)"
   },
@@ -1497,7 +1647,10 @@
    "id": "osm-node-5796473953",
    "name": "Nhà hàng Chay",
    "category": "food",
-   "address": "87, Đường Hoàng Văn Thụ",
+   "address": "Số 87 Đường Hoàng Văn Thụ",
+   "type_label": "Quán ăn",
+   "lat": 16.0629555,
+   "lon": 108.2195011,
    "dishes": [],
    "hours": {
     "intervals": [
@@ -1517,8 +1670,8 @@
      }
     ],
     "source_url": "https://www.openstreetmap.org/node/5796473953",
-    "observed_at": "2026-11-15T01:05:35.523Z",
-    "expires_at": "2026-11-18T01:05:35.523Z"
+    "observed_at": "2026-11-15T06:38:53.222Z",
+    "expires_at": "2026-11-18T06:38:53.222Z"
    },
    "attribution": "© OpenStreetMap contributors (ODbL)"
   },
@@ -1526,7 +1679,10 @@
    "id": "osm-node-5804107053",
    "name": "Ða Năng Com Chay 2",
    "category": "food",
-   "address": "329, Dương Đình Nghệ",
+   "address": "Số 329 Dương Đình Nghệ",
+   "type_label": "Quán ăn",
+   "lat": 16.0707582,
+   "lon": 108.2329541,
    "dishes": [],
    "hours": {
     "intervals": [
@@ -1546,8 +1702,8 @@
      }
     ],
     "source_url": "https://www.openstreetmap.org/node/5804107053",
-    "observed_at": "2026-11-15T01:05:35.523Z",
-    "expires_at": "2026-11-18T01:05:35.523Z"
+    "observed_at": "2026-11-15T06:38:53.222Z",
+    "expires_at": "2026-11-18T06:38:53.222Z"
    },
    "attribution": "© OpenStreetMap contributors (ODbL)"
   },
@@ -1556,6 +1712,9 @@
    "name": "Quán Chay Hang Ngay",
    "category": "food",
    "address": null,
+   "type_label": "Quán ăn Việt",
+   "lat": 16.0566224,
+   "lon": 108.1774621,
    "dishes": [],
    "hours": {
     "intervals": [
@@ -1575,8 +1734,8 @@
      }
     ],
     "source_url": "https://www.openstreetmap.org/node/5864570785",
-    "observed_at": "2026-11-15T01:05:35.523Z",
-    "expires_at": "2026-11-18T01:05:35.523Z"
+    "observed_at": "2026-11-15T06:38:53.222Z",
+    "expires_at": "2026-11-18T06:38:53.222Z"
    },
    "attribution": "© OpenStreetMap contributors (ODbL)"
   },
@@ -1584,7 +1743,10 @@
    "id": "osm-node-5865968590",
    "name": "Hachi Coffee",
    "category": "cafe",
-   "address": "59, Thái Phiên",
+   "address": "Số 59 Thái Phiên",
+   "type_label": "Quán cà phê",
+   "lat": 16.0650395,
+   "lon": 108.2219481,
    "dishes": [],
    "hours": {
     "intervals": [
@@ -1604,8 +1766,8 @@
      }
     ],
     "source_url": "https://www.openstreetmap.org/node/5865968590",
-    "observed_at": "2026-11-15T01:05:35.523Z",
-    "expires_at": "2026-11-18T01:05:35.523Z"
+    "observed_at": "2026-11-15T06:38:53.222Z",
+    "expires_at": "2026-11-18T06:38:53.222Z"
    },
    "attribution": "© OpenStreetMap contributors (ODbL)"
   },
@@ -1613,7 +1775,10 @@
    "id": "osm-node-5911447385",
    "name": "A tri",
    "category": "food",
-   "address": "145, Nguyễn Đăng Giai",
+   "address": "Số 145 Nguyễn Đăng Giai",
+   "type_label": "Quán ăn",
+   "lat": 16.1033816,
+   "lon": 108.2578211,
    "dishes": [],
    "hours": {
     "intervals": [
@@ -1633,8 +1798,8 @@
      }
     ],
     "source_url": "https://www.openstreetmap.org/node/5911447385",
-    "observed_at": "2026-11-15T01:05:35.523Z",
-    "expires_at": "2026-11-18T01:05:35.523Z"
+    "observed_at": "2026-11-15T06:38:53.222Z",
+    "expires_at": "2026-11-18T06:38:53.222Z"
    },
    "attribution": "© OpenStreetMap contributors (ODbL)"
   },
@@ -1642,7 +1807,10 @@
    "id": "osm-node-5913221638",
    "name": "Green Coffee 165",
    "category": "cafe",
-   "address": "165, Đường Hà Huy Tập, Da Nang",
+   "address": "Số 165 Đường Hà Huy Tập, Da Nang",
+   "type_label": "Quán cà phê",
+   "lat": 16.0638679,
+   "lon": 108.1920138,
    "dishes": [],
    "hours": {
     "intervals": [
@@ -1662,8 +1830,8 @@
      }
     ],
     "source_url": "https://www.openstreetmap.org/node/5913221638",
-    "observed_at": "2026-11-15T01:05:35.523Z",
-    "expires_at": "2026-11-18T01:05:35.523Z"
+    "observed_at": "2026-11-15T06:38:53.222Z",
+    "expires_at": "2026-11-18T06:38:53.222Z"
    },
    "attribution": "© OpenStreetMap contributors (ODbL)"
   },
@@ -1671,7 +1839,10 @@
    "id": "osm-node-5920056999",
    "name": "Cộng Cà Phê",
    "category": "cafe",
-   "address": "259/15, Nguyễn Chí Thanh, Đà Nẵng",
+   "address": "Số 259/15 Nguyễn Chí Thanh, Hải Châu, Đà Nẵng",
+   "type_label": "Quán cà phê",
+   "lat": 16.0657749,
+   "lon": 108.2211071,
    "dishes": [],
    "hours": {
     "intervals": [
@@ -1691,8 +1862,8 @@
      }
     ],
     "source_url": "https://www.openstreetmap.org/node/5920056999",
-    "observed_at": "2026-11-15T01:05:35.523Z",
-    "expires_at": "2026-11-18T01:05:35.523Z"
+    "observed_at": "2026-11-15T06:38:53.222Z",
+    "expires_at": "2026-11-18T06:38:53.222Z"
    },
    "attribution": "© OpenStreetMap contributors (ODbL)"
   },
@@ -1700,7 +1871,10 @@
    "id": "osm-node-5920089202",
    "name": "Brewman",
    "category": "cafe",
-   "address": "27/21, Thái Phiên, Đà Nẵng",
+   "address": "Số 27/21 Thái Phiên, Hải Châu, Đà Nẵng",
+   "type_label": "Quán cà phê",
+   "lat": 16.0643013,
+   "lon": 108.2229858,
    "dishes": [],
    "hours": {
     "intervals": [
@@ -1720,8 +1894,8 @@
      }
     ],
     "source_url": "https://www.openstreetmap.org/node/5920089202",
-    "observed_at": "2026-11-15T01:05:35.523Z",
-    "expires_at": "2026-11-18T01:05:35.523Z"
+    "observed_at": "2026-11-15T06:38:53.222Z",
+    "expires_at": "2026-11-18T06:38:53.222Z"
    },
    "attribution": "© OpenStreetMap contributors (ODbL)"
   },
@@ -1729,7 +1903,10 @@
    "id": "osm-node-5947469393",
    "name": "Bao An Macrobiotic",
    "category": "food",
-   "address": "56, Đường Hoàng Bích Sơn",
+   "address": "Số 56 Đường Hoàng Bích Sơn",
+   "type_label": "Quán ăn Việt",
+   "lat": 16.0753828,
+   "lon": 108.2409602,
    "dishes": [],
    "hours": {
     "intervals": [
@@ -1756,8 +1933,8 @@
      }
     ],
     "source_url": "https://www.openstreetmap.org/node/5947469393",
-    "observed_at": "2026-11-15T01:05:35.523Z",
-    "expires_at": "2026-11-18T01:05:35.523Z"
+    "observed_at": "2026-11-15T06:38:53.222Z",
+    "expires_at": "2026-11-18T06:38:53.222Z"
    },
    "attribution": "© OpenStreetMap contributors (ODbL)"
   },
@@ -1765,7 +1942,10 @@
    "id": "osm-node-5978084714",
    "name": "Nhà Hàng Chay Hoa Sen - Vegetarian Restaurant",
    "category": "food",
-   "address": "30/1, Đặng Thai Mai",
+   "address": "Số 30/1 Đặng Thai Mai",
+   "type_label": "Quán ăn",
+   "lat": 16.0609388,
+   "lon": 108.2099353,
    "dishes": [],
    "hours": {
     "intervals": [
@@ -1785,8 +1965,8 @@
      }
     ],
     "source_url": "https://www.openstreetmap.org/node/5978084714",
-    "observed_at": "2026-11-15T01:05:35.523Z",
-    "expires_at": "2026-11-18T01:05:35.523Z"
+    "observed_at": "2026-11-15T06:38:53.222Z",
+    "expires_at": "2026-11-18T06:38:53.222Z"
    },
    "attribution": "© OpenStreetMap contributors (ODbL)"
   },
@@ -1795,6 +1975,9 @@
    "name": "Bentley",
    "category": "cafe",
    "address": "Châu Thị Vĩnh Tế, Đà Nẵng",
+   "type_label": "Quán cà phê",
+   "lat": 16.0513235,
+   "lon": 108.2403147,
    "dishes": [],
    "hours": {
     "intervals": [
@@ -1814,8 +1997,8 @@
      }
     ],
     "source_url": "https://www.openstreetmap.org/node/6108930789",
-    "observed_at": "2026-11-15T01:05:35.523Z",
-    "expires_at": "2026-11-18T01:05:35.523Z"
+    "observed_at": "2026-11-15T06:38:53.222Z",
+    "expires_at": "2026-11-18T06:38:53.222Z"
    },
    "attribution": "© OpenStreetMap contributors (ODbL)"
   },
@@ -1823,7 +2006,10 @@
    "id": "osm-node-6108930790",
    "name": "Tokbokki Ly",
    "category": "food",
-   "address": "64, An Thượng 20, Đà Nẵng",
+   "address": "Số 64 An Thượng 20, Đà Nẵng",
+   "type_label": "Quán ăn",
+   "lat": 16.0514127,
+   "lon": 108.2405714,
    "dishes": [],
    "hours": {
     "intervals": [
@@ -1843,8 +2029,8 @@
      }
     ],
     "source_url": "https://www.openstreetmap.org/node/6108930790",
-    "observed_at": "2026-11-15T01:05:35.523Z",
-    "expires_at": "2026-11-18T01:05:35.523Z"
+    "observed_at": "2026-11-15T06:38:53.222Z",
+    "expires_at": "2026-11-18T06:38:53.222Z"
    },
    "attribution": "© OpenStreetMap contributors (ODbL)"
   },
@@ -1852,7 +2038,10 @@
    "id": "osm-node-6108958605",
    "name": "Detroit-style pizza",
    "category": "cafe",
-   "address": "Hoàng Kế Viêm",
+   "address": "Hoàng Kế Viêm, Ngu Hanh Son",
+   "type_label": "Quán cà phê",
+   "lat": 16.0489169,
+   "lon": 108.2434508,
    "dishes": [],
    "hours": {
     "intervals": [
@@ -1872,8 +2061,8 @@
      }
     ],
     "source_url": "https://www.openstreetmap.org/node/6108958605",
-    "observed_at": "2026-11-15T01:05:35.523Z",
-    "expires_at": "2026-11-18T01:05:35.523Z"
+    "observed_at": "2026-11-15T06:38:53.222Z",
+    "expires_at": "2026-11-18T06:38:53.222Z"
    },
    "attribution": "© OpenStreetMap contributors (ODbL)"
   },
@@ -1882,6 +2071,9 @@
    "name": "Venus Cafe",
    "category": "cafe",
    "address": null,
+   "type_label": "Quán cà phê",
+   "lat": 16.0481193,
+   "lon": 108.2463832,
    "dishes": [],
    "hours": {
     "intervals": [
@@ -1901,8 +2093,8 @@
      }
     ],
     "source_url": "https://www.openstreetmap.org/node/6108958606",
-    "observed_at": "2026-11-15T01:05:35.523Z",
-    "expires_at": "2026-11-18T01:05:35.523Z"
+    "observed_at": "2026-11-15T06:38:53.222Z",
+    "expires_at": "2026-11-18T06:38:53.222Z"
    },
    "attribution": "© OpenStreetMap contributors (ODbL)"
   },
@@ -1911,6 +2103,9 @@
    "name": "Thanh Tam",
    "category": "cafe",
    "address": "Ngô Thì Sĩ",
+   "type_label": "Quán cà phê",
+   "lat": 16.0478808,
+   "lon": 108.246362,
    "dishes": [],
    "hours": {
     "intervals": [
@@ -1929,8 +2124,8 @@
      }
     ],
     "source_url": "https://www.openstreetmap.org/node/6108965845",
-    "observed_at": "2026-11-15T01:05:35.523Z",
-    "expires_at": "2026-11-18T01:05:35.523Z"
+    "observed_at": "2026-11-15T06:38:53.222Z",
+    "expires_at": "2026-11-18T06:38:53.222Z"
    },
    "attribution": "© OpenStreetMap contributors (ODbL)"
   },
@@ -1939,6 +2134,9 @@
    "name": "Mini's Cafe & Breakfast",
    "category": "cafe",
    "address": "An Thượng 6",
+   "type_label": "Quán cà phê",
+   "lat": 16.0481205,
+   "lon": 108.24525,
    "dishes": [],
    "hours": {
     "intervals": [
@@ -1957,8 +2155,39 @@
      }
     ],
     "source_url": "https://www.openstreetmap.org/node/6109163975",
-    "observed_at": "2026-11-15T01:05:35.523Z",
-    "expires_at": "2026-11-18T01:05:35.523Z"
+    "observed_at": "2026-11-15T06:38:53.222Z",
+    "expires_at": "2026-11-18T06:38:53.222Z"
+   },
+   "attribution": "© OpenStreetMap contributors (ODbL)"
+  },
+  {
+   "id": "osm-node-6109275899",
+   "name": "BBQ Grill Roaster",
+   "category": "food",
+   "address": null,
+   "type_label": "Quán ăn",
+   "lat": 16.048356,
+   "lon": 108.2466278,
+   "dishes": [],
+   "hours": {
+    "intervals": [
+     {
+      "open": "14:00",
+      "close": "23:59",
+      "days": [
+       0,
+       1,
+       2,
+       4,
+       5,
+       6
+      ],
+      "closes_next_day": false
+     }
+    ],
+    "source_url": "https://www.openstreetmap.org/node/6109275899",
+    "observed_at": "2026-11-15T06:38:53.222Z",
+    "expires_at": "2026-11-18T06:38:53.222Z"
    },
    "attribution": "© OpenStreetMap contributors (ODbL)"
   },
@@ -1967,6 +2196,9 @@
    "name": "Issun Boshi",
    "category": "food",
    "address": null,
+   "type_label": "Quán ăn",
+   "lat": 16.0489959,
+   "lon": 108.2467271,
    "dishes": [],
    "hours": {
     "intervals": [
@@ -1986,8 +2218,8 @@
      }
     ],
     "source_url": "https://www.openstreetmap.org/node/6109480851",
-    "observed_at": "2026-11-15T01:05:35.523Z",
-    "expires_at": "2026-11-18T01:05:35.523Z"
+    "observed_at": "2026-11-15T06:38:53.222Z",
+    "expires_at": "2026-11-18T06:38:53.222Z"
    },
    "attribution": "© OpenStreetMap contributors (ODbL)"
   },
@@ -1996,6 +2228,9 @@
    "name": "Vallhalla GRILL",
    "category": "food",
    "address": null,
+   "type_label": "Quán ăn",
+   "lat": 16.0484563,
+   "lon": 108.2465774,
    "dishes": [],
    "hours": {
     "intervals": [
@@ -2015,8 +2250,8 @@
      }
     ],
     "source_url": "https://www.openstreetmap.org/node/6109480872",
-    "observed_at": "2026-11-15T01:05:35.523Z",
-    "expires_at": "2026-11-18T01:05:35.523Z"
+    "observed_at": "2026-11-15T06:38:53.222Z",
+    "expires_at": "2026-11-18T06:38:53.222Z"
    },
    "attribution": "© OpenStreetMap contributors (ODbL)"
   },
@@ -2024,7 +2259,10 @@
    "id": "osm-node-6120622785",
    "name": "Quán ăn ngon Thìa Gỗ Danang-style",
    "category": "food",
-   "address": "37, Đường Ba Đình, Hải Châu",
+   "address": "Số 37 Đường Ba Đình, Hải Châu",
+   "type_label": "Quán ăn Việt",
+   "lat": 16.0760522,
+   "lon": 108.2183879,
    "dishes": [],
    "hours": {
     "intervals": [
@@ -2044,8 +2282,8 @@
      }
     ],
     "source_url": "https://www.openstreetmap.org/node/6120622785",
-    "observed_at": "2026-11-15T01:05:35.523Z",
-    "expires_at": "2026-11-18T01:05:35.523Z"
+    "observed_at": "2026-11-15T06:38:53.222Z",
+    "expires_at": "2026-11-18T06:38:53.222Z"
    },
    "attribution": "© OpenStreetMap contributors (ODbL)"
   },
@@ -2053,7 +2291,10 @@
    "id": "osm-node-6152595285",
    "name": "Xôi gà Bà Bé",
    "category": "food",
-   "address": "27, Ngô Gia Tự",
+   "address": "Số 27 Ngô Gia Tự",
+   "type_label": "Quán ăn",
+   "lat": 16.0695779,
+   "lon": 108.2172394,
    "dishes": [],
    "hours": {
     "intervals": [
@@ -2073,8 +2314,8 @@
      }
     ],
     "source_url": "https://www.openstreetmap.org/node/6152595285",
-    "observed_at": "2026-11-15T01:05:35.523Z",
-    "expires_at": "2026-11-18T01:05:35.523Z"
+    "observed_at": "2026-11-15T06:38:53.222Z",
+    "expires_at": "2026-11-18T06:38:53.222Z"
    },
    "attribution": "© OpenStreetMap contributors (ODbL)"
   },
@@ -2082,7 +2323,10 @@
    "id": "osm-node-6152597685",
    "name": "Bánh mì chấm Pate",
    "category": "food",
-   "address": "26, Chu Văn An",
+   "address": "Số 26 Chu Văn An",
+   "type_label": "Quán ăn",
+   "lat": 16.0568993,
+   "lon": 108.2180885,
    "dishes": [],
    "hours": {
     "intervals": [
@@ -2102,8 +2346,8 @@
      }
     ],
     "source_url": "https://www.openstreetmap.org/node/6152597685",
-    "observed_at": "2026-11-15T01:05:35.523Z",
-    "expires_at": "2026-11-18T01:05:35.523Z"
+    "observed_at": "2026-11-15T06:38:53.222Z",
+    "expires_at": "2026-11-18T06:38:53.222Z"
    },
    "attribution": "© OpenStreetMap contributors (ODbL)"
   },
@@ -2111,7 +2355,10 @@
    "id": "osm-node-6152603585",
    "name": "Ốc bươu trộn Cô Hà",
    "category": "food",
-   "address": "348-352, Ông Ích Khiêm",
+   "address": "Số 348-352 Ông Ích Khiêm",
+   "type_label": "Quán ăn",
+   "lat": 16.0673375,
+   "lon": 108.2139836,
    "dishes": [],
    "hours": {
     "intervals": [
@@ -2131,8 +2378,8 @@
      }
     ],
     "source_url": "https://www.openstreetmap.org/node/6152603585",
-    "observed_at": "2026-11-15T01:05:35.523Z",
-    "expires_at": "2026-11-18T01:05:35.523Z"
+    "observed_at": "2026-11-15T06:38:53.222Z",
+    "expires_at": "2026-11-18T06:38:53.222Z"
    },
    "attribution": "© OpenStreetMap contributors (ODbL)"
   },
@@ -2140,7 +2387,10 @@
    "id": "osm-node-6152681085",
    "name": "Ram cuốn cải Dì Hoả",
    "category": "food",
-   "address": "K232/10, Lê Duẩn",
+   "address": "Số K232/10 Lê Duẩn",
+   "type_label": "Quán ăn",
+   "lat": 16.0686844,
+   "lon": 108.2091895,
    "dishes": [],
    "hours": {
     "intervals": [
@@ -2160,8 +2410,8 @@
      }
     ],
     "source_url": "https://www.openstreetmap.org/node/6152681085",
-    "observed_at": "2026-11-15T01:05:35.523Z",
-    "expires_at": "2026-11-18T01:05:35.523Z"
+    "observed_at": "2026-11-15T06:38:53.222Z",
+    "expires_at": "2026-11-18T06:38:53.222Z"
    },
    "attribution": "© OpenStreetMap contributors (ODbL)"
   },
@@ -2169,7 +2419,10 @@
    "id": "osm-node-6152685685",
    "name": "Bún Mắm Vân",
    "category": "food",
-   "address": "K23/14, Trần Kế Xương",
+   "address": "Số K23/14 Trần Kế Xương",
+   "type_label": "Quán ăn",
+   "lat": 16.0667015,
+   "lon": 108.2168708,
    "dishes": [],
    "hours": {
     "intervals": [
@@ -2189,8 +2442,8 @@
      }
     ],
     "source_url": "https://www.openstreetmap.org/node/6152685685",
-    "observed_at": "2026-11-15T01:05:35.523Z",
-    "expires_at": "2026-11-18T01:05:35.523Z"
+    "observed_at": "2026-11-15T06:38:53.222Z",
+    "expires_at": "2026-11-18T06:38:53.222Z"
    },
    "attribution": "© OpenStreetMap contributors (ODbL)"
   },
@@ -2198,7 +2451,10 @@
    "id": "osm-node-6152690985",
    "name": "Goblin Coffee & Play Fashion",
    "category": "cafe",
-   "address": "18-20, Lê Hồng Phong",
+   "address": "Số 18-20 Lê Hồng Phong",
+   "type_label": "Quán cà phê",
+   "lat": 16.0637608,
+   "lon": 108.2230417,
    "dishes": [],
    "hours": {
     "intervals": [
@@ -2218,8 +2474,8 @@
      }
     ],
     "source_url": "https://www.openstreetmap.org/node/6152690985",
-    "observed_at": "2026-11-15T01:05:35.523Z",
-    "expires_at": "2026-11-18T01:05:35.523Z"
+    "observed_at": "2026-11-15T06:38:53.222Z",
+    "expires_at": "2026-11-18T06:38:53.222Z"
    },
    "attribution": "© OpenStreetMap contributors (ODbL)"
   },
@@ -2227,7 +2483,10 @@
    "id": "osm-node-6310334885",
    "name": "Indochine Coffee & Food",
    "category": "cafe",
-   "address": "11, Hà Chương",
+   "address": "Số 11 Hà Chương",
+   "type_label": "Quán cà phê",
+   "lat": 16.0653876,
+   "lon": 108.2445632,
    "dishes": [],
    "hours": {
     "intervals": [
@@ -2247,8 +2506,8 @@
      }
     ],
     "source_url": "https://www.openstreetmap.org/node/6310334885",
-    "observed_at": "2026-11-15T01:05:35.523Z",
-    "expires_at": "2026-11-18T01:05:35.523Z"
+    "observed_at": "2026-11-15T06:38:53.222Z",
+    "expires_at": "2026-11-18T06:38:53.222Z"
    },
    "attribution": "© OpenStreetMap contributors (ODbL)"
   },
@@ -2256,7 +2515,10 @@
    "id": "osm-node-6378039485",
    "name": "Markets",
    "category": "food",
-   "address": "29, Đường Lưu Quang Thuận",
+   "address": "Số 29 Đường Lưu Quang Thuận",
+   "type_label": "Quán ăn Việt",
+   "lat": 16.0402369,
+   "lon": 108.2456682,
    "dishes": [],
    "hours": {
     "intervals": [
@@ -2276,8 +2538,8 @@
      }
     ],
     "source_url": "https://www.openstreetmap.org/node/6378039485",
-    "observed_at": "2026-11-15T01:05:35.523Z",
-    "expires_at": "2026-11-18T01:05:35.523Z"
+    "observed_at": "2026-11-15T06:38:53.222Z",
+    "expires_at": "2026-11-18T06:38:53.222Z"
    },
    "attribution": "© OpenStreetMap contributors (ODbL)"
   },
@@ -2285,7 +2547,10 @@
    "id": "osm-node-6517510885",
    "name": "Cafe 36",
    "category": "cafe",
-   "address": "Số nhà 16, Đường Tiên Sơn 18",
+   "address": "Số Số nhà 16 Đường Tiên Sơn 18",
+   "type_label": "Quán cà phê",
+   "lat": 16.0283484,
+   "lon": 108.2217163,
    "dishes": [],
    "hours": {
     "intervals": [
@@ -2305,8 +2570,8 @@
      }
     ],
     "source_url": "https://www.openstreetmap.org/node/6517510885",
-    "observed_at": "2026-11-15T01:05:35.523Z",
-    "expires_at": "2026-11-18T01:05:35.523Z"
+    "observed_at": "2026-11-15T06:38:53.222Z",
+    "expires_at": "2026-11-18T06:38:53.222Z"
    },
    "attribution": "© OpenStreetMap contributors (ODbL)"
   },
@@ -2314,7 +2579,10 @@
    "id": "osm-node-6594176685",
    "name": "Cơm Bà Thôi",
    "category": "food",
-   "address": "100, Đường Lê Đình Dương",
+   "address": "Số 100 Đường Lê Đình Dương",
+   "type_label": "Quán ăn",
+   "lat": 16.0613578,
+   "lon": 108.2227325,
    "dishes": [],
    "hours": {
     "intervals": [
@@ -2334,8 +2602,8 @@
      }
     ],
     "source_url": "https://www.openstreetmap.org/node/6594176685",
-    "observed_at": "2026-11-15T01:05:35.523Z",
-    "expires_at": "2026-11-18T01:05:35.523Z"
+    "observed_at": "2026-11-15T06:38:53.222Z",
+    "expires_at": "2026-11-18T06:38:53.222Z"
    },
    "attribution": "© OpenStreetMap contributors (ODbL)"
   },
@@ -2343,7 +2611,10 @@
    "id": "osm-node-6594185186",
    "name": "Cơm bà thôi",
    "category": "food",
-   "address": "100, Lê Đình Dương",
+   "address": "Số 100 Lê Đình Dương",
+   "type_label": "Quán ăn",
+   "lat": 16.0613662,
+   "lon": 108.2227782,
    "dishes": [],
    "hours": {
     "intervals": [
@@ -2363,8 +2634,8 @@
      }
     ],
     "source_url": "https://www.openstreetmap.org/node/6594185186",
-    "observed_at": "2026-11-15T01:05:35.523Z",
-    "expires_at": "2026-11-18T01:05:35.523Z"
+    "observed_at": "2026-11-15T06:38:53.222Z",
+    "expires_at": "2026-11-18T06:38:53.222Z"
    },
    "attribution": "© OpenStreetMap contributors (ODbL)"
   },
@@ -2373,6 +2644,9 @@
    "name": "Pho Trang",
    "category": "food",
    "address": null,
+   "type_label": "Quán ăn Việt",
+   "lat": 16.0672803,
+   "lon": 108.2397923,
    "dishes": [],
    "hours": {
     "intervals": [
@@ -2392,8 +2666,8 @@
      }
     ],
     "source_url": "https://www.openstreetmap.org/node/6882096586",
-    "observed_at": "2026-11-15T01:05:35.523Z",
-    "expires_at": "2026-11-18T01:05:35.523Z"
+    "observed_at": "2026-11-15T06:38:53.222Z",
+    "expires_at": "2026-11-18T06:38:53.222Z"
    },
    "attribution": "© OpenStreetMap contributors (ODbL)"
   },
@@ -2401,7 +2675,10 @@
    "id": "osm-node-6911218676",
    "name": "NEM NƯỚNG THANH HÀ",
    "category": "food",
-   "address": "K96/146, Kiệt 96 Điện Biên Phủ, Đà Nẵng",
+   "address": "Số K96/146 Kiệt 96 Điện Biên Phủ, Thanh Khê, Đà Nẵng",
+   "type_label": "Quán ăn",
+   "lat": 16.0675559,
+   "lon": 108.1964679,
    "dishes": [],
    "hours": {
     "intervals": [
@@ -2421,8 +2698,8 @@
      }
     ],
     "source_url": "https://www.openstreetmap.org/node/6911218676",
-    "observed_at": "2026-11-15T01:05:35.523Z",
-    "expires_at": "2026-11-18T01:05:35.523Z"
+    "observed_at": "2026-11-15T06:38:53.222Z",
+    "expires_at": "2026-11-18T06:38:53.222Z"
    },
    "attribution": "© OpenStreetMap contributors (ODbL)"
   },
@@ -2430,7 +2707,10 @@
    "id": "osm-node-6975514285",
    "name": "Doll coffee",
    "category": "cafe",
-   "address": "k1/151, Đường Nguyễn Văn Thoại",
+   "address": "Số k1/151 Đường Nguyễn Văn Thoại",
+   "type_label": "Quán cà phê",
+   "lat": 16.0549519,
+   "lon": 108.241287,
    "dishes": [],
    "hours": {
     "intervals": [
@@ -2450,8 +2730,8 @@
      }
     ],
     "source_url": "https://www.openstreetmap.org/node/6975514285",
-    "observed_at": "2026-11-15T01:05:35.523Z",
-    "expires_at": "2026-11-18T01:05:35.523Z"
+    "observed_at": "2026-11-15T06:38:53.222Z",
+    "expires_at": "2026-11-18T06:38:53.222Z"
    },
    "attribution": "© OpenStreetMap contributors (ODbL)"
   },
@@ -2459,7 +2739,10 @@
    "id": "osm-node-7020359049",
    "name": "Nhóp Nhép Lẩu Nướng",
    "category": "food",
-   "address": "45, Đường Hải Phòng, Đà Nẵng",
+   "address": "Số 45 Đường Hải Phòng, Hải Châu, Đà Nẵng",
+   "type_label": "Quán ăn",
+   "lat": 16.0722538,
+   "lon": 108.2178675,
    "dishes": [],
    "hours": {
     "intervals": [
@@ -2479,8 +2762,40 @@
      }
     ],
     "source_url": "https://www.openstreetmap.org/node/7020359049",
-    "observed_at": "2026-11-15T01:05:35.523Z",
-    "expires_at": "2026-11-18T01:05:35.523Z"
+    "observed_at": "2026-11-15T06:38:53.222Z",
+    "expires_at": "2026-11-18T06:38:53.222Z"
+   },
+   "attribution": "© OpenStreetMap contributors (ODbL)"
+  },
+  {
+   "id": "osm-node-7027674785",
+   "name": "Danang Tower Steakhouse",
+   "category": "food",
+   "address": "Đường Trần Hưng Đạo",
+   "type_label": "Quán ăn",
+   "lat": 16.0709643,
+   "lon": 108.2292556,
+   "dishes": [],
+   "hours": {
+    "intervals": [
+     {
+      "open": "11:00",
+      "close": "23:59",
+      "days": [
+       0,
+       1,
+       2,
+       3,
+       4,
+       5,
+       6
+      ],
+      "closes_next_day": false
+     }
+    ],
+    "source_url": "https://www.openstreetmap.org/node/7027674785",
+    "observed_at": "2026-11-15T06:38:53.222Z",
+    "expires_at": "2026-11-18T06:38:53.222Z"
    },
    "attribution": "© OpenStreetMap contributors (ODbL)"
   },
@@ -2488,7 +2803,10 @@
    "id": "osm-node-7090665544",
    "name": "Mưa Coffee",
    "category": "cafe",
-   "address": "28, Đường Châu Thị Vĩnh Tế",
+   "address": "Số 28 Đường Châu Thị Vĩnh Tế",
+   "type_label": "Quán cà phê",
+   "lat": 16.052533,
+   "lon": 108.2397481,
    "dishes": [],
    "hours": {
     "intervals": [
@@ -2508,8 +2826,8 @@
      }
     ],
     "source_url": "https://www.openstreetmap.org/node/7090665544",
-    "observed_at": "2026-11-15T01:05:35.523Z",
-    "expires_at": "2026-11-18T01:05:35.523Z"
+    "observed_at": "2026-11-15T06:38:53.222Z",
+    "expires_at": "2026-11-18T06:38:53.222Z"
    },
    "attribution": "© OpenStreetMap contributors (ODbL)"
   },
@@ -2517,7 +2835,10 @@
    "id": "osm-node-7253450586",
    "name": "Red window food and cafe",
    "category": "food",
-   "address": "46, Đường Mỹ Khê 4",
+   "address": "Số 46 Đường Mỹ Khê 4",
+   "type_label": "Quán ăn",
+   "lat": 16.0577425,
+   "lon": 108.2456116,
    "dishes": [],
    "hours": {
     "intervals": [
@@ -2537,8 +2858,8 @@
      }
     ],
     "source_url": "https://www.openstreetmap.org/node/7253450586",
-    "observed_at": "2026-11-15T01:05:35.523Z",
-    "expires_at": "2026-11-18T01:05:35.523Z"
+    "observed_at": "2026-11-15T06:38:53.222Z",
+    "expires_at": "2026-11-18T06:38:53.222Z"
    },
    "attribution": "© OpenStreetMap contributors (ODbL)"
   },
@@ -2546,7 +2867,10 @@
    "id": "osm-node-7253521885",
    "name": "Den long",
    "category": "cafe",
-   "address": "71, Đường Lý Thường Kiệt",
+   "address": "Số 71 Đường Lý Thường Kiệt",
+   "type_label": "Quán cà phê",
+   "lat": 16.0798246,
+   "lon": 108.2183286,
    "dishes": [],
    "hours": {
     "intervals": [
@@ -2580,8 +2904,8 @@
      }
     ],
     "source_url": "https://www.openstreetmap.org/node/7253521885",
-    "observed_at": "2026-11-15T01:05:35.523Z",
-    "expires_at": "2026-11-18T01:05:35.523Z"
+    "observed_at": "2026-11-15T06:38:53.222Z",
+    "expires_at": "2026-11-18T06:38:53.222Z"
    },
    "attribution": "© OpenStreetMap contributors (ODbL)"
   },
@@ -2590,6 +2914,9 @@
    "name": "Golden dragon",
    "category": "food",
    "address": "Đường Đảo Xanh 1",
+   "type_label": "Quán ăn",
+   "lat": 16.0483659,
+   "lon": 108.2268229,
    "dishes": [],
    "hours": {
     "intervals": [
@@ -2623,8 +2950,8 @@
      }
     ],
     "source_url": "https://www.openstreetmap.org/node/7253556386",
-    "observed_at": "2026-11-15T01:05:35.523Z",
-    "expires_at": "2026-11-18T01:05:35.523Z"
+    "observed_at": "2026-11-15T06:38:53.222Z",
+    "expires_at": "2026-11-18T06:38:53.222Z"
    },
    "attribution": "© OpenStreetMap contributors (ODbL)"
   },
@@ -2632,7 +2959,10 @@
    "id": "osm-node-7253559186",
    "name": "Cape Nao Beach Club",
    "category": "food",
-   "address": "19, Đường Trường Sa",
+   "address": "Số 19 Đường Trường Sa",
+   "type_label": "Quán ăn",
+   "lat": 15.9996189,
+   "lon": 108.2711653,
    "dishes": [],
    "hours": {
     "intervals": [
@@ -2652,8 +2982,8 @@
      }
     ],
     "source_url": "https://www.openstreetmap.org/node/7253559186",
-    "observed_at": "2026-11-15T01:05:35.523Z",
-    "expires_at": "2026-11-18T01:05:35.523Z"
+    "observed_at": "2026-11-15T06:38:53.222Z",
+    "expires_at": "2026-11-18T06:38:53.222Z"
    },
    "attribution": "© OpenStreetMap contributors (ODbL)"
   },
@@ -2661,7 +2991,10 @@
    "id": "osm-node-7253593585",
    "name": "Panorama",
    "category": "food",
-   "address": "120а, Đường Nguyễn Văn Thoại",
+   "address": "Số 120а Đường Nguyễn Văn Thoại",
+   "type_label": "Quán ăn",
+   "lat": 16.0547604,
+   "lon": 108.24349,
    "dishes": [],
    "hours": {
     "intervals": [
@@ -2681,8 +3014,8 @@
      }
     ],
     "source_url": "https://www.openstreetmap.org/node/7253593585",
-    "observed_at": "2026-11-15T01:05:35.523Z",
-    "expires_at": "2026-11-18T01:05:35.523Z"
+    "observed_at": "2026-11-15T06:38:53.222Z",
+    "expires_at": "2026-11-18T06:38:53.222Z"
    },
    "attribution": "© OpenStreetMap contributors (ODbL)"
   },
@@ -2690,7 +3023,10 @@
    "id": "osm-node-7265347998",
    "name": "Trạm Bơm Cafe",
    "category": "cafe",
-   "address": "1083, Đường Ngô Quyền, Đà Nẵng",
+   "address": "Số 1083 Đường Ngô Quyền, Sơn Trà, Đà Nẵng",
+   "type_label": "Quán cà phê",
+   "lat": 16.0574473,
+   "lon": 108.235798,
    "dishes": [],
    "hours": {
     "intervals": [
@@ -2710,8 +3046,8 @@
      }
     ],
     "source_url": "https://www.openstreetmap.org/node/7265347998",
-    "observed_at": "2026-11-15T01:05:35.523Z",
-    "expires_at": "2026-11-18T01:05:35.523Z"
+    "observed_at": "2026-11-15T06:38:53.222Z",
+    "expires_at": "2026-11-18T06:38:53.222Z"
    },
    "attribution": "© OpenStreetMap contributors (ODbL)"
   },
@@ -2719,7 +3055,10 @@
    "id": "osm-node-7271270243",
    "name": "Bodhicitta",
    "category": "food",
-   "address": "23b, K18 Nguyen Van Thoai, Đà Nẵng",
+   "address": "Số 23b K18 Nguyen Van Thoai, Đà Nẵng",
+   "type_label": "Quán ăn",
+   "lat": 16.0527091,
+   "lon": 108.238828,
    "dishes": [],
    "hours": {
     "intervals": [
@@ -2739,8 +3078,8 @@
      }
     ],
     "source_url": "https://www.openstreetmap.org/node/7271270243",
-    "observed_at": "2026-11-15T01:05:35.523Z",
-    "expires_at": "2026-11-18T01:05:35.523Z"
+    "observed_at": "2026-11-15T06:38:53.222Z",
+    "expires_at": "2026-11-18T06:38:53.222Z"
    },
    "attribution": "© OpenStreetMap contributors (ODbL)"
   },
@@ -2749,6 +3088,9 @@
    "name": "High quality Pho",
    "category": "food",
    "address": "Đường Ngô Quyền",
+   "type_label": "Quán ăn Việt",
+   "lat": 16.0607278,
+   "lon": 108.2343928,
    "dishes": [],
    "hours": {
     "intervals": [
@@ -2782,8 +3124,8 @@
      }
     ],
     "source_url": "https://www.openstreetmap.org/node/7284065585",
-    "observed_at": "2026-11-15T01:05:35.523Z",
-    "expires_at": "2026-11-18T01:05:35.523Z"
+    "observed_at": "2026-11-15T06:38:53.222Z",
+    "expires_at": "2026-11-18T06:38:53.222Z"
    },
    "attribution": "© OpenStreetMap contributors (ODbL)"
   },
@@ -2791,7 +3133,10 @@
    "id": "osm-node-7287589653",
    "name": "Son Tra Ocean View Cafe",
    "category": "cafe",
-   "address": "95, Đường Ngô Quyền, Đà Nẵng",
+   "address": "Số 95 Đường Ngô Quyền, Sơn Trà, Đà Nẵng",
+   "type_label": "Quán cà phê",
+   "lat": 16.0970047,
+   "lon": 108.2458775,
    "dishes": [],
    "hours": {
     "intervals": [
@@ -2811,8 +3156,8 @@
      }
     ],
     "source_url": "https://www.openstreetmap.org/node/7287589653",
-    "observed_at": "2026-11-15T01:05:35.523Z",
-    "expires_at": "2026-11-18T01:05:35.523Z"
+    "observed_at": "2026-11-15T06:38:53.222Z",
+    "expires_at": "2026-11-18T06:38:53.222Z"
    },
    "attribution": "© OpenStreetMap contributors (ODbL)"
   },
@@ -2820,7 +3165,10 @@
    "id": "osm-node-7370362779",
    "name": "Cơm trưa, lẫu nướng Rammus",
    "category": "food",
-   "address": "73, Đường Lê Đình Lý, Đà Nẵng",
+   "address": "Số 73 Đường Lê Đình Lý, Thanh Khê, Đà Nẵng",
+   "type_label": "Quán ăn",
+   "lat": 16.0574296,
+   "lon": 108.2115285,
    "dishes": [],
    "hours": {
     "intervals": [
@@ -2840,8 +3188,8 @@
      }
     ],
     "source_url": "https://www.openstreetmap.org/node/7370362779",
-    "observed_at": "2026-11-15T01:05:35.523Z",
-    "expires_at": "2026-11-18T01:05:35.523Z"
+    "observed_at": "2026-11-15T06:38:53.222Z",
+    "expires_at": "2026-11-18T06:38:53.222Z"
    },
    "attribution": "© OpenStreetMap contributors (ODbL)"
   },
@@ -2850,6 +3198,9 @@
    "name": "IT Ca phe",
    "category": "cafe",
    "address": "Đường Lỗ Giáng 5",
+   "type_label": "Quán cà phê",
+   "lat": 16.0013713,
+   "lon": 108.2137212,
    "dishes": [],
    "hours": {
     "intervals": [
@@ -2869,8 +3220,8 @@
      }
     ],
     "source_url": "https://www.openstreetmap.org/node/7705143488",
-    "observed_at": "2026-11-15T01:05:35.523Z",
-    "expires_at": "2026-11-18T01:05:35.523Z"
+    "observed_at": "2026-11-15T06:38:53.222Z",
+    "expires_at": "2026-11-18T06:38:53.222Z"
    },
    "attribution": "© OpenStreetMap contributors (ODbL)"
   },
@@ -2878,7 +3229,10 @@
    "id": "osm-node-7705143785",
    "name": "HT ca phe",
    "category": "cafe",
-   "address": "12, Đường Hoàng Xuân Nhị",
+   "address": "Số 12 Đường Hoàng Xuân Nhị",
+   "type_label": "Quán cà phê",
+   "lat": 16.0329206,
+   "lon": 108.2173323,
    "dishes": [],
    "hours": {
     "intervals": [
@@ -2898,8 +3252,8 @@
      }
     ],
     "source_url": "https://www.openstreetmap.org/node/7705143785",
-    "observed_at": "2026-11-15T01:05:35.523Z",
-    "expires_at": "2026-11-18T01:05:35.523Z"
+    "observed_at": "2026-11-15T06:38:53.222Z",
+    "expires_at": "2026-11-18T06:38:53.222Z"
    },
    "attribution": "© OpenStreetMap contributors (ODbL)"
   },
@@ -2907,7 +3261,10 @@
    "id": "osm-node-7705143786",
    "name": "BT ca phe",
    "category": "cafe",
-   "address": "12, Đường Phạm Trọng Tuệ",
+   "address": "Số 12 Đường Phạm Trọng Tuệ",
+   "type_label": "Quán cà phê",
+   "lat": 16.0325524,
+   "lon": 108.2173479,
    "dishes": [],
    "hours": {
     "intervals": [
@@ -2927,8 +3284,8 @@
      }
     ],
     "source_url": "https://www.openstreetmap.org/node/7705143786",
-    "observed_at": "2026-11-15T01:05:35.523Z",
-    "expires_at": "2026-11-18T01:05:35.523Z"
+    "observed_at": "2026-11-15T06:38:53.222Z",
+    "expires_at": "2026-11-18T06:38:53.222Z"
    },
    "attribution": "© OpenStreetMap contributors (ODbL)"
   },
@@ -2937,6 +3294,9 @@
    "name": "CT ca phe",
    "category": "cafe",
    "address": null,
+   "type_label": "Quán cà phê",
+   "lat": 16.0331092,
+   "lon": 108.2186139,
    "dishes": [],
    "hours": {
     "intervals": [
@@ -2956,8 +3316,8 @@
      }
     ],
     "source_url": "https://www.openstreetmap.org/node/7705143787",
-    "observed_at": "2026-11-15T01:05:35.523Z",
-    "expires_at": "2026-11-18T01:05:35.523Z"
+    "observed_at": "2026-11-15T06:38:53.222Z",
+    "expires_at": "2026-11-18T06:38:53.222Z"
    },
    "attribution": "© OpenStreetMap contributors (ODbL)"
   },
@@ -2966,6 +3326,9 @@
    "name": "DT ca phe",
    "category": "cafe",
    "address": null,
+   "type_label": "Quán cà phê",
+   "lat": 16.0334108,
+   "lon": 108.2185254,
    "dishes": [],
    "hours": {
     "intervals": [
@@ -2985,8 +3348,8 @@
      }
     ],
     "source_url": "https://www.openstreetmap.org/node/7705143788",
-    "observed_at": "2026-11-15T01:05:35.523Z",
-    "expires_at": "2026-11-18T01:05:35.523Z"
+    "observed_at": "2026-11-15T06:38:53.222Z",
+    "expires_at": "2026-11-18T06:38:53.222Z"
    },
    "attribution": "© OpenStreetMap contributors (ODbL)"
   },
@@ -2995,6 +3358,9 @@
    "name": "IT ca phe",
    "category": "cafe",
    "address": null,
+   "type_label": "Quán cà phê",
+   "lat": 16.0004347,
+   "lon": 108.2148832,
    "dishes": [],
    "hours": {
     "intervals": [
@@ -3014,8 +3380,8 @@
      }
     ],
     "source_url": "https://www.openstreetmap.org/node/7705143985",
-    "observed_at": "2026-11-15T01:05:35.523Z",
-    "expires_at": "2026-11-18T01:05:35.523Z"
+    "observed_at": "2026-11-15T06:38:53.222Z",
+    "expires_at": "2026-11-18T06:38:53.222Z"
    },
    "attribution": "© OpenStreetMap contributors (ODbL)"
   },
@@ -3024,6 +3390,9 @@
    "name": "JT ca phe",
    "category": "cafe",
    "address": "Đường Văn Tiến Dũng",
+   "type_label": "Quán cà phê",
+   "lat": 16.0007887,
+   "lon": 108.2131392,
    "dishes": [],
    "hours": {
     "intervals": [
@@ -3043,8 +3412,8 @@
      }
     ],
     "source_url": "https://www.openstreetmap.org/node/7705144085",
-    "observed_at": "2026-11-15T01:05:35.523Z",
-    "expires_at": "2026-11-18T01:05:35.523Z"
+    "observed_at": "2026-11-15T06:38:53.222Z",
+    "expires_at": "2026-11-18T06:38:53.222Z"
    },
    "attribution": "© OpenStreetMap contributors (ODbL)"
   },
@@ -3052,7 +3421,10 @@
    "id": "osm-node-8474743517",
    "name": "Ăn sáng 15k chị Út Cúc",
    "category": "food",
-   "address": "24, K69 Lý Thái tổ",
+   "address": "Số 24 K69 Lý Thái tổ",
+   "type_label": "Quán ăn",
+   "lat": 16.0654168,
+   "lon": 108.2085681,
    "dishes": [],
    "hours": {
     "intervals": [
@@ -3072,8 +3444,8 @@
      }
     ],
     "source_url": "https://www.openstreetmap.org/node/8474743517",
-    "observed_at": "2026-11-15T01:05:35.523Z",
-    "expires_at": "2026-11-18T01:05:35.523Z"
+    "observed_at": "2026-11-15T06:38:53.222Z",
+    "expires_at": "2026-11-18T06:38:53.222Z"
    },
    "attribution": "© OpenStreetMap contributors (ODbL)"
   },
@@ -3081,7 +3453,10 @@
    "id": "osm-node-8616526719",
    "name": "Cà phê chim  K69 chị Yến",
    "category": "cafe",
-   "address": "K69/16, Đường Lý Thái Tổ",
+   "address": "Số K69/16 Đường Lý Thái Tổ",
+   "type_label": "Quán cà phê",
+   "lat": 16.0656191,
+   "lon": 108.2085147,
    "dishes": [],
    "hours": {
     "intervals": [
@@ -3101,8 +3476,8 @@
      }
     ],
     "source_url": "https://www.openstreetmap.org/node/8616526719",
-    "observed_at": "2026-11-15T01:05:35.523Z",
-    "expires_at": "2026-11-18T01:05:35.523Z"
+    "observed_at": "2026-11-15T06:38:53.222Z",
+    "expires_at": "2026-11-18T06:38:53.222Z"
    },
    "attribution": "© OpenStreetMap contributors (ODbL)"
   },
@@ -3110,7 +3485,10 @@
    "id": "osm-node-8616536517",
    "name": "Điểm tâm chị Út",
    "category": "food",
-   "address": "k69/24, Đường Lý Thái Tổ",
+   "address": "Số k69/24 Đường Lý Thái Tổ",
+   "type_label": "Quán ăn",
+   "lat": 16.0653562,
+   "lon": 108.2085727,
    "dishes": [],
    "hours": {
     "intervals": [
@@ -3130,8 +3508,8 @@
      }
     ],
     "source_url": "https://www.openstreetmap.org/node/8616536517",
-    "observed_at": "2026-11-15T01:05:35.523Z",
-    "expires_at": "2026-11-18T01:05:35.523Z"
+    "observed_at": "2026-11-15T06:38:53.222Z",
+    "expires_at": "2026-11-18T06:38:53.222Z"
    },
    "attribution": "© OpenStreetMap contributors (ODbL)"
   },
@@ -3140,6 +3518,9 @@
    "name": "Cà phê 27",
    "category": "cafe",
    "address": "Đường Nguyễn Tri Phương",
+   "type_label": "Quán cà phê",
+   "lat": 16.0649681,
+   "lon": 108.2027737,
    "dishes": [],
    "hours": {
     "intervals": [
@@ -3159,8 +3540,8 @@
      }
     ],
     "source_url": "https://www.openstreetmap.org/node/8616537318",
-    "observed_at": "2026-11-15T01:05:35.523Z",
-    "expires_at": "2026-11-18T01:05:35.523Z"
+    "observed_at": "2026-11-15T06:38:53.222Z",
+    "expires_at": "2026-11-18T06:38:53.222Z"
    },
    "attribution": "© OpenStreetMap contributors (ODbL)"
   },
@@ -3168,7 +3549,10 @@
    "id": "osm-node-8624261430",
    "name": "cá sấu nướng Đà Thành 2",
    "category": "food",
-   "address": "29, Đường Doãn Uẩn, Đà Nẵng",
+   "address": "Số 29 Đường Doãn Uẩn, Ngũ Hành Sơn, Đà Nẵng",
+   "type_label": "Quán ăn Việt",
+   "lat": 16.0346103,
+   "lon": 108.2437554,
    "dishes": [],
    "hours": {
     "intervals": [
@@ -3188,8 +3572,8 @@
      }
     ],
     "source_url": "https://www.openstreetmap.org/node/8624261430",
-    "observed_at": "2026-11-15T01:05:35.523Z",
-    "expires_at": "2026-11-18T01:05:35.523Z"
+    "observed_at": "2026-11-15T06:38:53.222Z",
+    "expires_at": "2026-11-18T06:38:53.222Z"
    },
    "attribution": "© OpenStreetMap contributors (ODbL)"
   },
@@ -3197,7 +3581,10 @@
    "id": "osm-node-10111546117",
    "name": "Bếp Hên",
    "category": "food",
-   "address": "47, Lê Hồng Phong",
+   "address": "Số 47 Lê Hồng Phong",
+   "type_label": "Quán ăn",
+   "lat": 16.0639909,
+   "lon": 108.2210351,
    "dishes": [],
    "hours": {
     "intervals": [
@@ -3231,8 +3618,8 @@
      }
     ],
     "source_url": "https://www.openstreetmap.org/node/10111546117",
-    "observed_at": "2026-11-15T01:05:35.523Z",
-    "expires_at": "2026-11-18T01:05:35.523Z"
+    "observed_at": "2026-11-15T06:38:53.222Z",
+    "expires_at": "2026-11-18T06:38:53.222Z"
    },
    "attribution": "© OpenStreetMap contributors (ODbL)"
   },
@@ -3240,7 +3627,10 @@
    "id": "osm-node-10310109109",
    "name": "KURUMI - Healthy Vegan Food & Desserts",
    "category": "food",
-   "address": "17/22, Đường Mỹ Đa Đông 12, Da Nang",
+   "address": "Số 17/22 Đường Mỹ Đa Đông 12, Ngũ Hành Sơn, Da Nang",
+   "type_label": "Quán ăn",
+   "lat": 16.0457151,
+   "lon": 108.2478678,
    "dishes": [],
    "hours": {
     "intervals": [
@@ -3260,8 +3650,8 @@
      }
     ],
     "source_url": "https://www.openstreetmap.org/node/10310109109",
-    "observed_at": "2026-11-15T01:05:35.523Z",
-    "expires_at": "2026-11-18T01:05:35.523Z"
+    "observed_at": "2026-11-15T06:38:53.222Z",
+    "expires_at": "2026-11-18T06:38:53.222Z"
    },
    "attribution": "© OpenStreetMap contributors (ODbL)"
   },
@@ -3269,7 +3659,10 @@
    "id": "osm-node-10312895500",
    "name": "Cardi Pizzeria",
    "category": "food",
-   "address": "124, Bạch Đằng",
+   "address": "Số 124 Bạch Đằng",
+   "type_label": "Quán ăn",
+   "lat": 16.0677525,
+   "lon": 108.2248496,
    "dishes": [],
    "hours": {
     "intervals": [
@@ -3289,8 +3682,8 @@
      }
     ],
     "source_url": "https://www.openstreetmap.org/node/10312895500",
-    "observed_at": "2026-11-15T01:05:35.523Z",
-    "expires_at": "2026-11-18T01:05:35.523Z"
+    "observed_at": "2026-11-15T06:38:53.222Z",
+    "expires_at": "2026-11-18T06:38:53.222Z"
    },
    "attribution": "© OpenStreetMap contributors (ODbL)"
   },
@@ -3298,7 +3691,10 @@
    "id": "osm-node-10312969476",
    "name": "Mộc Nguyên Coffee",
    "category": "cafe",
-   "address": "60, Đường Mẹ Thứ, Thành Phố Đà Nẵng",
+   "address": "Số 60 Đường Mẹ Thứ, Quận Cẩm Lệ, Thành Phố Đà Nẵng",
+   "type_label": "Quán cà phê",
+   "lat": 16.0016692,
+   "lon": 108.2210803,
    "dishes": [],
    "hours": {
     "intervals": [
@@ -3318,8 +3714,8 @@
      }
     ],
     "source_url": "https://www.openstreetmap.org/node/10312969476",
-    "observed_at": "2026-11-15T01:05:35.523Z",
-    "expires_at": "2026-11-18T01:05:35.523Z"
+    "observed_at": "2026-11-15T06:38:53.222Z",
+    "expires_at": "2026-11-18T06:38:53.222Z"
    },
    "attribution": "© OpenStreetMap contributors (ODbL)"
   },
@@ -3327,7 +3723,10 @@
    "id": "osm-node-10537046604",
    "name": "Carol Lounge",
    "category": "food",
-   "address": "28d, Đường Đống Đa, Đà Nẵng",
+   "address": "Số 28d Đường Đống Đa, Quận Hải Châu, Đà Nẵng",
+   "type_label": "Quán ăn Việt",
+   "lat": 16.0823478,
+   "lon": 108.2203289,
    "dishes": [],
    "hours": {
     "intervals": [
@@ -3347,8 +3746,8 @@
      }
     ],
     "source_url": "https://www.openstreetmap.org/node/10537046604",
-    "observed_at": "2026-11-15T01:05:35.523Z",
-    "expires_at": "2026-11-18T01:05:35.523Z"
+    "observed_at": "2026-11-15T06:38:53.222Z",
+    "expires_at": "2026-11-18T06:38:53.222Z"
    },
    "attribution": "© OpenStreetMap contributors (ODbL)"
   },
@@ -3356,7 +3755,10 @@
    "id": "osm-node-10749874405",
    "name": "Roots Plant-Based Café",
    "category": "cafe",
-   "address": "27, Trần Bạch Đằng, Đà Nẵng",
+   "address": "Số 27 Trần Bạch Đằng, Ngũ Hành Sơn, Đà Nẵng",
+   "type_label": "Quán cà phê",
+   "lat": 16.0486599,
+   "lon": 108.2478755,
    "dishes": [],
    "hours": {
     "intervals": [
@@ -3376,8 +3778,8 @@
      }
     ],
     "source_url": "https://www.openstreetmap.org/node/10749874405",
-    "observed_at": "2026-11-15T01:05:35.523Z",
-    "expires_at": "2026-11-18T01:05:35.523Z"
+    "observed_at": "2026-11-15T06:38:53.222Z",
+    "expires_at": "2026-11-18T06:38:53.222Z"
    },
    "attribution": "© OpenStreetMap contributors (ODbL)"
   },
@@ -3385,7 +3787,10 @@
    "id": "osm-node-10768300006",
    "name": "Bua No Nhau",
    "category": "food",
-   "address": "58, Đường Hoàng Kế Viêm",
+   "address": "Số 58 Đường Hoàng Kế Viêm",
+   "type_label": "Quán ăn Việt",
+   "lat": 16.0484694,
+   "lon": 108.2427929,
    "dishes": [],
    "hours": {
     "intervals": [
@@ -3405,8 +3810,8 @@
      }
     ],
     "source_url": "https://www.openstreetmap.org/node/10768300006",
-    "observed_at": "2026-11-15T01:05:35.523Z",
-    "expires_at": "2026-11-18T01:05:35.523Z"
+    "observed_at": "2026-11-15T06:38:53.222Z",
+    "expires_at": "2026-11-18T06:38:53.222Z"
    },
    "attribution": "© OpenStreetMap contributors (ODbL)"
   },
@@ -3414,7 +3819,10 @@
    "id": "osm-node-10768346405",
    "name": "Bo De Tam;Bodhicitta",
    "category": "food",
-   "address": "117, Đường Ung Văn Khiêm",
+   "address": "Số 117 Đường Ung Văn Khiêm",
+   "type_label": "Quán ăn Việt",
+   "lat": 16.0512699,
+   "lon": 108.2407887,
    "dishes": [],
    "hours": {
     "intervals": [
@@ -3440,8 +3848,8 @@
      }
     ],
     "source_url": "https://www.openstreetmap.org/node/10768346405",
-    "observed_at": "2026-11-15T01:05:35.523Z",
-    "expires_at": "2026-11-18T01:05:35.523Z"
+    "observed_at": "2026-11-15T06:38:53.222Z",
+    "expires_at": "2026-11-18T06:38:53.222Z"
    },
    "attribution": "© OpenStreetMap contributors (ODbL)"
   },
@@ -3449,7 +3857,10 @@
    "id": "osm-node-10773540605",
    "name": "Art Coffee",
    "category": "cafe",
-   "address": "77, Đường Thạch Lam, ĐÀ NẴNG",
+   "address": "Số 77 Đường Thạch Lam, Ngũ Hành Sơn, ĐÀ NẴNG",
+   "type_label": "Quán cà phê",
+   "lat": 16.0565444,
+   "lon": 108.2446766,
    "dishes": [],
    "hours": {
     "intervals": [
@@ -3469,8 +3880,8 @@
      }
     ],
     "source_url": "https://www.openstreetmap.org/node/10773540605",
-    "observed_at": "2026-11-15T01:05:35.523Z",
-    "expires_at": "2026-11-18T01:05:35.523Z"
+    "observed_at": "2026-11-15T06:38:53.222Z",
+    "expires_at": "2026-11-18T06:38:53.222Z"
    },
    "attribution": "© OpenStreetMap contributors (ODbL)"
   },
@@ -3478,7 +3889,10 @@
    "id": "osm-node-10775822705",
    "name": "Dimsum Bà Thím",
    "category": "food",
-   "address": "71, Đường Châu Thị Vĩnh Tế",
+   "address": "Số 71 Đường Châu Thị Vĩnh Tế",
+   "type_label": "Quán ăn",
+   "lat": 16.0508224,
+   "lon": 108.2404799,
    "dishes": [],
    "hours": {
     "intervals": [
@@ -3498,8 +3912,8 @@
      }
     ],
     "source_url": "https://www.openstreetmap.org/node/10775822705",
-    "observed_at": "2026-11-15T01:05:35.523Z",
-    "expires_at": "2026-11-18T01:05:35.523Z"
+    "observed_at": "2026-11-15T06:38:53.222Z",
+    "expires_at": "2026-11-18T06:38:53.222Z"
    },
    "attribution": "© OpenStreetMap contributors (ODbL)"
   },
@@ -3508,6 +3922,9 @@
    "name": "Lẩu Thái",
    "category": "food",
    "address": "Đường Châu Thị Vĩnh Tế",
+   "type_label": "Quán ăn",
+   "lat": 16.0510302,
+   "lon": 108.2403276,
    "dishes": [],
    "hours": {
     "intervals": [
@@ -3527,8 +3944,8 @@
      }
     ],
     "source_url": "https://www.openstreetmap.org/node/10775883305",
-    "observed_at": "2026-11-15T01:05:35.523Z",
-    "expires_at": "2026-11-18T01:05:35.523Z"
+    "observed_at": "2026-11-15T06:38:53.222Z",
+    "expires_at": "2026-11-18T06:38:53.222Z"
    },
    "attribution": "© OpenStreetMap contributors (ODbL)"
   },
@@ -3536,7 +3953,10 @@
    "id": "osm-node-10777276806",
    "name": "Coffee Thanh Hà",
    "category": "cafe",
-   "address": "10, Đường Trần Bạch Đằng",
+   "address": "Số 10 Đường Trần Bạch Đằng",
+   "type_label": "Quán cà phê",
+   "lat": 16.0590473,
+   "lon": 108.2445472,
    "dishes": [],
    "hours": {
     "intervals": [
@@ -3556,8 +3976,8 @@
      }
     ],
     "source_url": "https://www.openstreetmap.org/node/10777276806",
-    "observed_at": "2026-11-15T01:05:35.523Z",
-    "expires_at": "2026-11-18T01:05:35.523Z"
+    "observed_at": "2026-11-15T06:38:53.222Z",
+    "expires_at": "2026-11-18T06:38:53.222Z"
    },
    "attribution": "© OpenStreetMap contributors (ODbL)"
   },
@@ -3565,7 +3985,10 @@
    "id": "osm-node-10777962706",
    "name": "Hanh Phuc BookCoffee",
    "category": "cafe",
-   "address": "126, Đường Châu Thị Vĩnh Tế",
+   "address": "Số 126 Đường Châu Thị Vĩnh Tế",
+   "type_label": "Quán cà phê",
+   "lat": 16.0496739,
+   "lon": 108.2406526,
    "dishes": [],
    "hours": {
     "intervals": [
@@ -3585,8 +4008,8 @@
      }
     ],
     "source_url": "https://www.openstreetmap.org/node/10777962706",
-    "observed_at": "2026-11-15T01:05:35.523Z",
-    "expires_at": "2026-11-18T01:05:35.523Z"
+    "observed_at": "2026-11-15T06:38:53.222Z",
+    "expires_at": "2026-11-18T06:38:53.222Z"
    },
    "attribution": "© OpenStreetMap contributors (ODbL)"
   },
@@ -3594,7 +4017,10 @@
    "id": "osm-node-10779745505",
    "name": "De Nhat Sui Cao Hoàn My - Hoàn My Dumplings King",
    "category": "food",
-   "address": "172, Đường Châu Thị Vĩnh Tế",
+   "address": "Số 172 Đường Châu Thị Vĩnh Tế",
+   "type_label": "Quán ăn",
+   "lat": 16.0484989,
+   "lon": 108.2410216,
    "dishes": [],
    "hours": {
     "intervals": [
@@ -3614,8 +4040,8 @@
      }
     ],
     "source_url": "https://www.openstreetmap.org/node/10779745505",
-    "observed_at": "2026-11-15T01:05:35.523Z",
-    "expires_at": "2026-11-18T01:05:35.523Z"
+    "observed_at": "2026-11-15T06:38:53.222Z",
+    "expires_at": "2026-11-18T06:38:53.222Z"
    },
    "attribution": "© OpenStreetMap contributors (ODbL)"
   },
@@ -3623,7 +4049,10 @@
    "id": "osm-node-10783641305",
    "name": "AROWANA 88",
    "category": "cafe",
-   "address": "88, Đường Lê Hữu Trác",
+   "address": "Số 88 Đường Lê Hữu Trác",
+   "type_label": "Quán cà phê",
+   "lat": 16.0582419,
+   "lon": 108.2399082,
    "dishes": [],
    "hours": {
     "intervals": [
@@ -3643,8 +4072,8 @@
      }
     ],
     "source_url": "https://www.openstreetmap.org/node/10783641305",
-    "observed_at": "2026-11-15T01:05:35.523Z",
-    "expires_at": "2026-11-18T01:05:35.523Z"
+    "observed_at": "2026-11-15T06:38:53.222Z",
+    "expires_at": "2026-11-18T06:38:53.222Z"
    },
    "attribution": "© OpenStreetMap contributors (ODbL)"
   },
@@ -3652,7 +4081,10 @@
    "id": "osm-node-10796872105",
    "name": "Haomi - Tiệm Mì Trộn",
    "category": "food",
-   "address": "17, Kiệt 126 Nguyễn Duy Hiệu",
+   "address": "Số 17 Kiệt 126 Nguyễn Duy Hiệu",
+   "type_label": "Quán ăn",
+   "lat": 16.0553774,
+   "lon": 108.2406379,
    "dishes": [],
    "hours": {
     "intervals": [
@@ -3686,8 +4118,8 @@
      }
     ],
     "source_url": "https://www.openstreetmap.org/node/10796872105",
-    "observed_at": "2026-11-15T01:05:35.523Z",
-    "expires_at": "2026-11-18T01:05:35.523Z"
+    "observed_at": "2026-11-15T06:38:53.222Z",
+    "expires_at": "2026-11-18T06:38:53.222Z"
    },
    "attribution": "© OpenStreetMap contributors (ODbL)"
   },
@@ -3695,7 +4127,10 @@
    "id": "osm-node-10798682806",
    "name": "Làng Tôi - Bánh Khoái Cá Kình Huế",
    "category": "food",
-   "address": "85, Kiệt 227 Đường Nguyễn Văn Thoại",
+   "address": "Số 85 Kiệt 227 Đường Nguyễn Văn Thoại",
+   "type_label": "Quán ăn Việt",
+   "lat": 16.0583075,
+   "lon": 108.2443933,
    "dishes": [],
    "hours": {
     "intervals": [
@@ -3715,8 +4150,8 @@
      }
     ],
     "source_url": "https://www.openstreetmap.org/node/10798682806",
-    "observed_at": "2026-11-15T01:05:35.523Z",
-    "expires_at": "2026-11-18T01:05:35.523Z"
+    "observed_at": "2026-11-15T06:38:53.222Z",
+    "expires_at": "2026-11-18T06:38:53.222Z"
    },
    "attribution": "© OpenStreetMap contributors (ODbL)"
   },
@@ -3724,7 +4159,10 @@
    "id": "osm-node-11074810731",
    "name": "Bro's Kafe",
    "category": "cafe",
-   "address": "39, Đường Ngô Thì Sĩ, Đà Nẵng",
+   "address": "Số 39 Đường Ngô Thì Sĩ, Ngu Hanh Son, Đà Nẵng",
+   "type_label": "Quán cà phê",
+   "lat": 16.0472109,
+   "lon": 108.2431257,
    "dishes": [],
    "hours": {
     "intervals": [
@@ -3744,8 +4182,8 @@
      }
     ],
     "source_url": "https://www.openstreetmap.org/node/11074810731",
-    "observed_at": "2026-11-15T01:05:35.523Z",
-    "expires_at": "2026-11-18T01:05:35.523Z"
+    "observed_at": "2026-11-15T06:38:53.222Z",
+    "expires_at": "2026-11-18T06:38:53.222Z"
    },
    "attribution": "© OpenStreetMap contributors (ODbL)"
   },
@@ -3753,7 +4191,10 @@
    "id": "osm-node-11276780187",
    "name": "La Cabana - House of BBQ",
    "category": "food",
-   "address": "505, Đường Trần Hưng Đạo, Đà Nẵng",
+   "address": "Số 505 Đường Trần Hưng Đạo, Đà Nẵng",
+   "type_label": "Quán ăn",
+   "lat": 16.0629394,
+   "lon": 108.2302972,
    "dishes": [],
    "hours": {
     "intervals": [
@@ -3773,8 +4214,8 @@
      }
     ],
     "source_url": "https://www.openstreetmap.org/node/11276780187",
-    "observed_at": "2026-11-15T01:05:35.523Z",
-    "expires_at": "2026-11-18T01:05:35.523Z"
+    "observed_at": "2026-11-15T06:38:53.222Z",
+    "expires_at": "2026-11-18T06:38:53.222Z"
    },
    "attribution": "© OpenStreetMap contributors (ODbL)"
   },
@@ -3782,7 +4223,10 @@
    "id": "osm-node-11361153194",
    "name": "Ngoi Café",
    "category": "cafe",
-   "address": "209/85, 209 Nguyễn Văn Thoạ",
+   "address": "Số 209/85 209 Nguyễn Văn Thoạ",
+   "type_label": "Quán cà phê",
+   "lat": 16.0581168,
+   "lon": 108.2431065,
    "dishes": [],
    "hours": {
     "intervals": [
@@ -3802,8 +4246,8 @@
      }
     ],
     "source_url": "https://www.openstreetmap.org/node/11361153194",
-    "observed_at": "2026-11-15T01:05:35.523Z",
-    "expires_at": "2026-11-18T01:05:35.523Z"
+    "observed_at": "2026-11-15T06:38:53.222Z",
+    "expires_at": "2026-11-18T06:38:53.222Z"
    },
    "attribution": "© OpenStreetMap contributors (ODbL)"
   },
@@ -3811,7 +4255,10 @@
    "id": "osm-node-11510069960",
    "name": "DREAMER",
    "category": "cafe",
-   "address": "230, Nguyễn Công Trứ",
+   "address": "Số 230 Nguyễn Công Trứ",
+   "type_label": "Quán cà phê",
+   "lat": 16.065937,
+   "lon": 108.2368088,
    "dishes": [],
    "hours": {
     "intervals": [
@@ -3831,8 +4278,8 @@
      }
     ],
     "source_url": "https://www.openstreetmap.org/node/11510069960",
-    "observed_at": "2026-11-15T01:05:35.523Z",
-    "expires_at": "2026-11-18T01:05:35.523Z"
+    "observed_at": "2026-11-15T06:38:53.222Z",
+    "expires_at": "2026-11-18T06:38:53.222Z"
    },
    "attribution": "© OpenStreetMap contributors (ODbL)"
   },
@@ -3841,6 +4288,9 @@
    "name": "Ùmm",
    "category": "cafe",
    "address": null,
+   "type_label": "Quán cà phê",
+   "lat": 16.0495679,
+   "lon": 108.2457786,
    "dishes": [],
    "hours": {
     "intervals": [
@@ -3860,8 +4310,8 @@
      }
     ],
     "source_url": "https://www.openstreetmap.org/node/11602260469",
-    "observed_at": "2026-11-15T01:05:35.523Z",
-    "expires_at": "2026-11-18T01:05:35.523Z"
+    "observed_at": "2026-11-15T06:38:53.222Z",
+    "expires_at": "2026-11-18T06:38:53.222Z"
    },
    "attribution": "© OpenStreetMap contributors (ODbL)"
   },
@@ -3870,6 +4320,9 @@
    "name": "Trình cà phê",
    "category": "cafe",
    "address": null,
+   "type_label": "Quán cà phê",
+   "lat": 16.0673434,
+   "lon": 108.2215887,
    "dishes": [],
    "hours": {
     "intervals": [
@@ -3889,8 +4342,8 @@
      }
     ],
     "source_url": "https://www.openstreetmap.org/node/11665246470",
-    "observed_at": "2026-11-15T01:05:35.523Z",
-    "expires_at": "2026-11-18T01:05:35.523Z"
+    "observed_at": "2026-11-15T06:38:53.222Z",
+    "expires_at": "2026-11-18T06:38:53.222Z"
    },
    "attribution": "© OpenStreetMap contributors (ODbL)"
   },
@@ -3898,7 +4351,10 @@
    "id": "osm-node-11684513272",
    "name": "Nu Đồ",
    "category": "food",
-   "address": "11/1, Đường Lưu Quang Thuận",
+   "address": "Số 11/1 Đường Lưu Quang Thuận",
+   "type_label": "Quán ăn Việt",
+   "lat": 16.0409912,
+   "lon": 108.245313,
    "dishes": [],
    "hours": {
     "intervals": [
@@ -3918,8 +4374,8 @@
      }
     ],
     "source_url": "https://www.openstreetmap.org/node/11684513272",
-    "observed_at": "2026-11-15T01:05:35.523Z",
-    "expires_at": "2026-11-18T01:05:35.523Z"
+    "observed_at": "2026-11-15T06:38:53.222Z",
+    "expires_at": "2026-11-18T06:38:53.222Z"
    },
    "attribution": "© OpenStreetMap contributors (ODbL)"
   },
@@ -3927,7 +4383,10 @@
    "id": "osm-node-11715206469",
    "name": "Cơm gà Trần Tống",
    "category": "food",
-   "address": "107, Đường Phạm Văn Nghị",
+   "address": "Số 107 Đường Phạm Văn Nghị",
+   "type_label": "Quán ăn",
+   "lat": 16.0564235,
+   "lon": 108.2089137,
    "dishes": [],
    "hours": {
     "intervals": [
@@ -3947,8 +4406,8 @@
      }
     ],
     "source_url": "https://www.openstreetmap.org/node/11715206469",
-    "observed_at": "2026-11-15T01:05:35.523Z",
-    "expires_at": "2026-11-18T01:05:35.523Z"
+    "observed_at": "2026-11-15T06:38:53.222Z",
+    "expires_at": "2026-11-18T06:38:53.222Z"
    },
    "attribution": "© OpenStreetMap contributors (ODbL)"
   },
@@ -3956,7 +4415,10 @@
    "id": "osm-node-11758839350",
    "name": "Bếp Của Mạ - Cơm niêu và món Huế",
    "category": "food",
-   "address": "346, Hai Tháng Chín, Đà Nẵng",
+   "address": "Số 346 Hai Tháng Chín, Hải Châu, Đà Nẵng",
+   "type_label": "Quán ăn Việt",
+   "lat": 16.0389193,
+   "lon": 108.2234461,
    "dishes": [],
    "hours": {
     "intervals": [
@@ -3976,8 +4438,8 @@
      }
     ],
     "source_url": "https://www.openstreetmap.org/node/11758839350",
-    "observed_at": "2026-11-15T01:05:35.523Z",
-    "expires_at": "2026-11-18T01:05:35.523Z"
+    "observed_at": "2026-11-15T06:38:53.222Z",
+    "expires_at": "2026-11-18T06:38:53.222Z"
    },
    "attribution": "© OpenStreetMap contributors (ODbL)"
   },
@@ -3985,7 +4447,10 @@
    "id": "osm-node-11888486669",
    "name": "M. Oi Bistro & Bar",
    "category": "cafe",
-   "address": "90-92, Đường Dương Tự Minh",
+   "address": "Số 90-92 Đường Dương Tự Minh",
+   "type_label": "Quán cà phê",
+   "lat": 16.0672036,
+   "lon": 108.242719,
    "dishes": [],
    "hours": {
     "intervals": [
@@ -4005,8 +4470,8 @@
      }
     ],
     "source_url": "https://www.openstreetmap.org/node/11888486669",
-    "observed_at": "2026-11-15T01:05:35.523Z",
-    "expires_at": "2026-11-18T01:05:35.523Z"
+    "observed_at": "2026-11-15T06:38:53.222Z",
+    "expires_at": "2026-11-18T06:38:53.222Z"
    },
    "attribution": "© OpenStreetMap contributors (ODbL)"
   },
@@ -4014,7 +4479,10 @@
    "id": "osm-node-11906556370",
    "name": "Mỳ quảng Ông Cảnh",
    "category": "food",
-   "address": "298, Đường Hồ Nghinh",
+   "address": "Số 298 Đường Hồ Nghinh",
+   "type_label": "Quán ăn",
+   "lat": 16.0614893,
+   "lon": 108.2438292,
    "dishes": [],
    "hours": {
     "intervals": [
@@ -4034,8 +4502,8 @@
      }
     ],
     "source_url": "https://www.openstreetmap.org/node/11906556370",
-    "observed_at": "2026-11-15T01:05:35.523Z",
-    "expires_at": "2026-11-18T01:05:35.523Z"
+    "observed_at": "2026-11-15T06:38:53.222Z",
+    "expires_at": "2026-11-18T06:38:53.222Z"
    },
    "attribution": "© OpenStreetMap contributors (ODbL)"
   },
@@ -4043,7 +4511,10 @@
    "id": "osm-node-11906566069",
    "name": "BaBaBa Japanese Restaurant",
    "category": "food",
-   "address": "333, Đường Hồ Nghinh",
+   "address": "Số 333 Đường Hồ Nghinh",
+   "type_label": "Quán ăn",
+   "lat": 16.0622398,
+   "lon": 108.2436944,
    "dishes": [],
    "hours": {
     "intervals": [
@@ -4063,8 +4534,8 @@
      }
     ],
     "source_url": "https://www.openstreetmap.org/node/11906566069",
-    "observed_at": "2026-11-15T01:05:35.523Z",
-    "expires_at": "2026-11-18T01:05:35.523Z"
+    "observed_at": "2026-11-15T06:38:53.222Z",
+    "expires_at": "2026-11-18T06:38:53.222Z"
    },
    "attribution": "© OpenStreetMap contributors (ODbL)"
   },
@@ -4072,7 +4543,10 @@
    "id": "osm-node-11906566169",
    "name": "Olivia Pizza",
    "category": "food",
-   "address": "309 Hồ nghinh, Đường Hồ Nghinh",
+   "address": "Số 309 Hồ nghinh Đường Hồ Nghinh",
+   "type_label": "Quán ăn",
+   "lat": 16.0627602,
+   "lon": 108.2436287,
    "dishes": [],
    "hours": {
     "intervals": [
@@ -4092,8 +4566,8 @@
      }
     ],
     "source_url": "https://www.openstreetmap.org/node/11906566169",
-    "observed_at": "2026-11-15T01:05:35.523Z",
-    "expires_at": "2026-11-18T01:05:35.523Z"
+    "observed_at": "2026-11-15T06:38:53.222Z",
+    "expires_at": "2026-11-18T06:38:53.222Z"
    },
    "attribution": "© OpenStreetMap contributors (ODbL)"
   },
@@ -4101,7 +4575,10 @@
    "id": "osm-node-11906566170",
    "name": "Olivia Pizza",
    "category": "food",
-   "address": "75, Đường Ngô Thì Sĩ",
+   "address": "Số 75 Đường Ngô Thì Sĩ",
+   "type_label": "Quán ăn",
+   "lat": 16.0477146,
+   "lon": 108.2450807,
    "dishes": [],
    "hours": {
     "intervals": [
@@ -4121,8 +4598,8 @@
      }
     ],
     "source_url": "https://www.openstreetmap.org/node/11906566170",
-    "observed_at": "2026-11-15T01:05:35.523Z",
-    "expires_at": "2026-11-18T01:05:35.523Z"
+    "observed_at": "2026-11-15T06:38:53.222Z",
+    "expires_at": "2026-11-18T06:38:53.222Z"
    },
    "attribution": "© OpenStreetMap contributors (ODbL)"
   },
@@ -4131,6 +4608,9 @@
    "name": "Shamballa",
    "category": "food",
    "address": null,
+   "type_label": "Quán ăn",
+   "lat": 16.0756165,
+   "lon": 108.2290387,
    "dishes": [],
    "hours": {
     "intervals": [
@@ -4150,8 +4630,8 @@
      }
     ],
     "source_url": "https://www.openstreetmap.org/node/11934061598",
-    "observed_at": "2026-11-15T01:05:35.523Z",
-    "expires_at": "2026-11-18T01:05:35.523Z"
+    "observed_at": "2026-11-15T06:38:53.222Z",
+    "expires_at": "2026-11-18T06:38:53.222Z"
    },
    "attribution": "© OpenStreetMap contributors (ODbL)"
   },
@@ -4159,7 +4639,10 @@
    "id": "osm-node-11951128766",
    "name": "Mì Cay SEOUL Hải Châu",
    "category": "food",
-   "address": "Lô B6-B7, Đường 2/9, Bình Thuận, Hải Châu, Đường 2 Tháng 9, Đà Nẵng",
+   "address": "Số Lô B6-B7, Đường 2/9, Bình Thuận, Hải Châu Đường 2 Tháng 9, Hải Châu, Đà Nẵng",
+   "type_label": "Quán ăn",
+   "lat": 16.0543706,
+   "lon": 108.2224112,
    "dishes": [],
    "hours": {
     "intervals": [
@@ -4179,8 +4662,8 @@
      }
     ],
     "source_url": "https://www.openstreetmap.org/node/11951128766",
-    "observed_at": "2026-11-15T01:05:35.523Z",
-    "expires_at": "2026-11-18T01:05:35.523Z"
+    "observed_at": "2026-11-15T06:38:53.222Z",
+    "expires_at": "2026-11-18T06:38:53.222Z"
    },
    "attribution": "© OpenStreetMap contributors (ODbL)"
   },
@@ -4188,7 +4671,10 @@
    "id": "osm-node-12002534969",
    "name": "GỐM Garden Coffee",
    "category": "cafe",
-   "address": "8a, Đường Mỹ Khê 5",
+   "address": "Số 8a Đường Mỹ Khê 5",
+   "type_label": "Quán cà phê",
+   "lat": 16.061519,
+   "lon": 108.2413131,
    "dishes": [],
    "hours": {
     "intervals": [
@@ -4208,8 +4694,8 @@
      }
     ],
     "source_url": "https://www.openstreetmap.org/node/12002534969",
-    "observed_at": "2026-11-15T01:05:35.523Z",
-    "expires_at": "2026-11-18T01:05:35.523Z"
+    "observed_at": "2026-11-15T06:38:53.222Z",
+    "expires_at": "2026-11-18T06:38:53.222Z"
    },
    "attribution": "© OpenStreetMap contributors (ODbL)"
   },
@@ -4217,7 +4703,10 @@
    "id": "osm-node-12019369169",
    "name": "Bếp Quê",
    "category": "food",
-   "address": "187, Đường Trần Phú",
+   "address": "Số 187 Đường Trần Phú",
+   "type_label": "Quán ăn Việt",
+   "lat": 16.065987,
+   "lon": 108.2237186,
    "dishes": [],
    "hours": {
     "intervals": [
@@ -4237,8 +4726,8 @@
      }
     ],
     "source_url": "https://www.openstreetmap.org/node/12019369169",
-    "observed_at": "2026-11-15T01:05:35.523Z",
-    "expires_at": "2026-11-18T01:05:35.523Z"
+    "observed_at": "2026-11-15T06:38:53.222Z",
+    "expires_at": "2026-11-18T06:38:53.222Z"
    },
    "attribution": "© OpenStreetMap contributors (ODbL)"
   },
@@ -4246,7 +4735,10 @@
    "id": "osm-node-12032859170",
    "name": "XÓM MỚI GARDEN ĐÀ NẴNG (씀모이가든 다낭)",
    "category": "food",
-   "address": "222, Đường Trần Phú",
+   "address": "Số 222 Đường Trần Phú",
+   "type_label": "Quán ăn Việt",
+   "lat": 16.0635146,
+   "lon": 108.2232424,
    "dishes": [],
    "hours": {
     "intervals": [
@@ -4266,8 +4758,8 @@
      }
     ],
     "source_url": "https://www.openstreetmap.org/node/12032859170",
-    "observed_at": "2026-11-15T01:05:35.523Z",
-    "expires_at": "2026-11-18T01:05:35.523Z"
+    "observed_at": "2026-11-15T06:38:53.222Z",
+    "expires_at": "2026-11-18T06:38:53.222Z"
    },
    "attribution": "© OpenStreetMap contributors (ODbL)"
   },
@@ -4276,6 +4768,9 @@
    "name": "THỰC DƯỠNG ÁNH MINH",
    "category": "food",
    "address": null,
+   "type_label": "Quán ăn",
+   "lat": 16.0902277,
+   "lon": 108.2181825,
    "dishes": [],
    "hours": {
     "intervals": [
@@ -4295,8 +4790,8 @@
      }
     ],
     "source_url": "https://www.openstreetmap.org/node/12109646801",
-    "observed_at": "2026-11-15T01:05:35.523Z",
-    "expires_at": "2026-11-18T01:05:35.523Z"
+    "observed_at": "2026-11-15T06:38:53.222Z",
+    "expires_at": "2026-11-18T06:38:53.222Z"
    },
    "attribution": "© OpenStreetMap contributors (ODbL)"
   },
@@ -4304,7 +4799,10 @@
    "id": "osm-node-12165826954",
    "name": "Highlands Coffee",
    "category": "cafe",
-   "address": "268, Đường Võ Nguyên Giáp, Da Nang",
+   "address": "Số 268 Đường Võ Nguyên Giáp, Da Nang",
+   "type_label": "Quán cà phê",
+   "lat": 16.0540151,
+   "lon": 108.2473481,
    "dishes": [],
    "hours": {
     "intervals": [
@@ -4324,8 +4822,8 @@
      }
     ],
     "source_url": "https://www.openstreetmap.org/node/12165826954",
-    "observed_at": "2026-11-15T01:05:35.523Z",
-    "expires_at": "2026-11-18T01:05:35.523Z"
+    "observed_at": "2026-11-15T06:38:53.222Z",
+    "expires_at": "2026-11-18T06:38:53.222Z"
    },
    "attribution": "© OpenStreetMap contributors (ODbL)"
   },
@@ -4333,7 +4831,10 @@
    "id": "osm-node-12171219561",
    "name": "TaHi Garden",
    "category": "cafe",
-   "address": "64, Đường Mỹ Khê 7, Đà Nẵng",
+   "address": "Số 64 Đường Mỹ Khê 7, Đà Nẵng",
+   "type_label": "Quán cà phê",
+   "lat": 16.0628735,
+   "lon": 108.2386512,
    "dishes": [],
    "hours": {
     "intervals": [
@@ -4353,8 +4854,8 @@
      }
     ],
     "source_url": "https://www.openstreetmap.org/node/12171219561",
-    "observed_at": "2026-11-15T01:05:35.523Z",
-    "expires_at": "2026-11-18T01:05:35.523Z"
+    "observed_at": "2026-11-15T06:38:53.222Z",
+    "expires_at": "2026-11-18T06:38:53.222Z"
    },
    "attribution": "© OpenStreetMap contributors (ODbL)"
   },
@@ -4362,7 +4863,10 @@
    "id": "osm-node-12337003901",
    "name": "Mỳ Quảng Cô Sáu",
    "category": "food",
-   "address": "389, Đường Trần Hưng Đạo",
+   "address": "Số 389 Đường Trần Hưng Đạo",
+   "type_label": "Quán ăn",
+   "lat": 16.0661233,
+   "lon": 108.229693,
    "dishes": [],
    "hours": {
     "intervals": [
@@ -4382,8 +4886,8 @@
      }
     ],
     "source_url": "https://www.openstreetmap.org/node/12337003901",
-    "observed_at": "2026-11-15T01:05:35.523Z",
-    "expires_at": "2026-11-18T01:05:35.523Z"
+    "observed_at": "2026-11-15T06:38:53.222Z",
+    "expires_at": "2026-11-18T06:38:53.222Z"
    },
    "attribution": "© OpenStreetMap contributors (ODbL)"
   },
@@ -4391,7 +4895,10 @@
    "id": "osm-node-12357498701",
    "name": "Danasol - Eatery Cafe Workspace",
    "category": "cafe",
-   "address": "117, Đường Đặng Vũ Hỷ",
+   "address": "Số 117 Đường Đặng Vũ Hỷ",
+   "type_label": "Quán cà phê",
+   "lat": 16.0576886,
+   "lon": 108.2404305,
    "dishes": [],
    "hours": {
     "intervals": [
@@ -4411,8 +4918,8 @@
      }
     ],
     "source_url": "https://www.openstreetmap.org/node/12357498701",
-    "observed_at": "2026-11-15T01:05:35.523Z",
-    "expires_at": "2026-11-18T01:05:35.523Z"
+    "observed_at": "2026-11-15T06:38:53.222Z",
+    "expires_at": "2026-11-18T06:38:53.222Z"
    },
    "attribution": "© OpenStreetMap contributors (ODbL)"
   },
@@ -4421,6 +4928,9 @@
    "name": "Bún Chả Cá Bà Hoa",
    "category": "food",
    "address": null,
+   "type_label": "Quán ăn",
+   "lat": 16.0639276,
+   "lon": 108.2214957,
    "dishes": [],
    "hours": {
     "intervals": [
@@ -4440,8 +4950,8 @@
      }
     ],
     "source_url": "https://www.openstreetmap.org/node/12372824403",
-    "observed_at": "2026-11-15T01:05:35.523Z",
-    "expires_at": "2026-11-18T01:05:35.523Z"
+    "observed_at": "2026-11-15T06:38:53.222Z",
+    "expires_at": "2026-11-18T06:38:53.222Z"
    },
    "attribution": "© OpenStreetMap contributors (ODbL)"
   },
@@ -4449,7 +4959,10 @@
    "id": "osm-node-12433230010",
    "name": "Luk Lak",
    "category": "food",
-   "address": "28, Bạch Đằng",
+   "address": "Số 28 Bạch Đằng",
+   "type_label": "Quán ăn Việt",
+   "lat": 16.0786668,
+   "lon": 108.2236675,
    "dishes": [],
    "hours": {
     "intervals": [
@@ -4469,8 +4982,8 @@
      }
     ],
     "source_url": "https://www.openstreetmap.org/node/12433230010",
-    "observed_at": "2026-11-15T01:05:35.523Z",
-    "expires_at": "2026-11-18T01:05:35.523Z"
+    "observed_at": "2026-11-15T06:38:53.222Z",
+    "expires_at": "2026-11-18T06:38:53.222Z"
    },
    "attribution": "© OpenStreetMap contributors (ODbL)"
   },
@@ -4478,7 +4991,10 @@
    "id": "osm-node-12603307807",
    "name": "Bacama",
    "category": "cafe",
-   "address": "6, Kiệt 154 Lý Tự Trọng",
+   "address": "Số 6 Kiệt 154 Lý Tự Trọng",
+   "type_label": "Quán cà phê",
+   "lat": 16.0779364,
+   "lon": 108.2150767,
    "dishes": [],
    "hours": {
     "intervals": [
@@ -4498,8 +5014,8 @@
      }
     ],
     "source_url": "https://www.openstreetmap.org/node/12603307807",
-    "observed_at": "2026-11-15T01:05:35.523Z",
-    "expires_at": "2026-11-18T01:05:35.523Z"
+    "observed_at": "2026-11-15T06:38:53.222Z",
+    "expires_at": "2026-11-18T06:38:53.222Z"
    },
    "attribution": "© OpenStreetMap contributors (ODbL)"
   },
@@ -4507,7 +5023,10 @@
    "id": "osm-node-12609115911",
    "name": "Àla Cafe",
    "category": "cafe",
-   "address": "27, Kiệt 113 Nguyễn Chí Thanh, Đà Nẵng",
+   "address": "Số 27 Kiệt 113 Nguyễn Chí Thanh, Hải Châu, Đà Nẵng",
+   "type_label": "Quán cà phê",
+   "lat": 16.0736742,
+   "lon": 108.2217151,
    "dishes": [],
    "hours": {
     "intervals": [
@@ -4527,8 +5046,8 @@
      }
     ],
     "source_url": "https://www.openstreetmap.org/node/12609115911",
-    "observed_at": "2026-11-15T01:05:35.523Z",
-    "expires_at": "2026-11-18T01:05:35.523Z"
+    "observed_at": "2026-11-15T06:38:53.222Z",
+    "expires_at": "2026-11-18T06:38:53.222Z"
    },
    "attribution": "© OpenStreetMap contributors (ODbL)"
   },
@@ -4536,7 +5055,10 @@
    "id": "osm-node-12612220720",
    "name": "Sơn Hải",
    "category": "cafe",
-   "address": "40b, Đường Nguyễn Hữu Thọ",
+   "address": "Số 40b Đường Nguyễn Hữu Thọ",
+   "type_label": "Quán cà phê",
+   "lat": 16.0484071,
+   "lon": 108.209222,
    "dishes": [],
    "hours": {
     "intervals": [
@@ -4563,8 +5085,8 @@
      }
     ],
     "source_url": "https://www.openstreetmap.org/node/12612220720",
-    "observed_at": "2026-11-15T01:05:35.523Z",
-    "expires_at": "2026-11-18T01:05:35.523Z"
+    "observed_at": "2026-11-15T06:38:53.222Z",
+    "expires_at": "2026-11-18T06:38:53.222Z"
    },
    "attribution": "© OpenStreetMap contributors (ODbL)"
   },
@@ -4573,6 +5095,9 @@
    "name": "Cha Cá Bà Phiên (bà thùa)",
    "category": "food",
    "address": null,
+   "type_label": "Quán ăn",
+   "lat": 16.0640678,
+   "lon": 108.2202493,
    "dishes": [],
    "hours": {
     "intervals": [
@@ -4592,8 +5117,8 @@
      }
     ],
     "source_url": "https://www.openstreetmap.org/node/12613011101",
-    "observed_at": "2026-11-15T01:05:35.523Z",
-    "expires_at": "2026-11-18T01:05:35.523Z"
+    "observed_at": "2026-11-15T06:38:53.222Z",
+    "expires_at": "2026-11-18T06:38:53.222Z"
    },
    "attribution": "© OpenStreetMap contributors (ODbL)"
   },
@@ -4602,6 +5127,9 @@
    "name": "Frog porridge Moppi do",
    "category": "food",
    "address": null,
+   "type_label": "Quán ăn",
+   "lat": 16.0652071,
+   "lon": 108.2201149,
    "dishes": [],
    "hours": {
     "intervals": [
@@ -4621,8 +5149,8 @@
      }
     ],
     "source_url": "https://www.openstreetmap.org/node/12615820501",
-    "observed_at": "2026-11-15T01:05:35.523Z",
-    "expires_at": "2026-11-18T01:05:35.523Z"
+    "observed_at": "2026-11-15T06:38:53.222Z",
+    "expires_at": "2026-11-18T06:38:53.222Z"
    },
    "attribution": "© OpenStreetMap contributors (ODbL)"
   },
@@ -4630,7 +5158,10 @@
    "id": "osm-node-12680165501",
    "name": "Hu tien Minh Hieu",
    "category": "food",
-   "address": "48, Đường Trịnh Công Sơn",
+   "address": "Số 48 Đường Trịnh Công Sơn",
+   "type_label": "Quán ăn Việt",
+   "lat": 16.0348067,
+   "lon": 108.2204927,
    "dishes": [],
    "hours": {
     "intervals": [
@@ -4650,8 +5181,8 @@
      }
     ],
     "source_url": "https://www.openstreetmap.org/node/12680165501",
-    "observed_at": "2026-11-15T01:05:35.523Z",
-    "expires_at": "2026-11-18T01:05:35.523Z"
+    "observed_at": "2026-11-15T06:38:53.222Z",
+    "expires_at": "2026-11-18T06:38:53.222Z"
    },
    "attribution": "© OpenStreetMap contributors (ODbL)"
   },
@@ -4660,6 +5191,9 @@
    "name": "Vê dây ân chay",
    "category": "food",
    "address": null,
+   "type_label": "Quán ăn Việt",
+   "lat": 16.0571767,
+   "lon": 108.2152403,
    "dishes": [],
    "hours": {
     "intervals": [
@@ -4693,8 +5227,8 @@
      }
     ],
     "source_url": "https://www.openstreetmap.org/node/12690043401",
-    "observed_at": "2026-11-15T01:05:35.523Z",
-    "expires_at": "2026-11-18T01:05:35.523Z"
+    "observed_at": "2026-11-15T06:38:53.222Z",
+    "expires_at": "2026-11-18T06:38:53.222Z"
    },
    "attribution": "© OpenStreetMap contributors (ODbL)"
   },
@@ -4702,7 +5236,10 @@
    "id": "osm-node-12811815201",
    "name": "Ken Sushi",
    "category": "food",
-   "address": "52, Đường Hoàng Văn Thụ",
+   "address": "Số 52 Đường Hoàng Văn Thụ",
+   "type_label": "Quán ăn",
+   "lat": 16.0629147,
+   "lon": 108.2207803,
    "dishes": [],
    "hours": {
     "intervals": [
@@ -4722,8 +5259,8 @@
      }
     ],
     "source_url": "https://www.openstreetmap.org/node/12811815201",
-    "observed_at": "2026-11-15T01:05:35.523Z",
-    "expires_at": "2026-11-18T01:05:35.523Z"
+    "observed_at": "2026-11-15T06:38:53.222Z",
+    "expires_at": "2026-11-18T06:38:53.222Z"
    },
    "attribution": "© OpenStreetMap contributors (ODbL)"
   },
@@ -4732,6 +5269,9 @@
    "name": "43 Town",
    "category": "food",
    "address": null,
+   "type_label": "Quán ăn",
+   "lat": 16.0561568,
+   "lon": 108.2467994,
    "dishes": [],
    "hours": {
     "intervals": [
@@ -4751,8 +5291,8 @@
      }
     ],
     "source_url": "https://www.openstreetmap.org/node/12830575020",
-    "observed_at": "2026-11-15T01:05:35.523Z",
-    "expires_at": "2026-11-18T01:05:35.523Z"
+    "observed_at": "2026-11-15T06:38:53.222Z",
+    "expires_at": "2026-11-18T06:38:53.222Z"
    },
    "attribution": "© OpenStreetMap contributors (ODbL)"
   },
@@ -4761,6 +5301,9 @@
    "name": "Ikra",
    "category": "food",
    "address": null,
+   "type_label": "Quán ăn",
+   "lat": 16.0474055,
+   "lon": 108.2439514,
    "dishes": [],
    "hours": {
     "intervals": [
@@ -4780,8 +5323,8 @@
      }
     ],
     "source_url": "https://www.openstreetmap.org/node/12846672201",
-    "observed_at": "2026-11-15T01:05:35.523Z",
-    "expires_at": "2026-11-18T01:05:35.523Z"
+    "observed_at": "2026-11-15T06:38:53.222Z",
+    "expires_at": "2026-11-18T06:38:53.222Z"
    },
    "attribution": "© OpenStreetMap contributors (ODbL)"
   },
@@ -4789,7 +5332,10 @@
    "id": "osm-node-12850675090",
    "name": "Roly Poly Fresh Spring Rolls & Coffee Da Nang",
    "category": "food",
-   "address": "05, Đường An Thượng 6, Đà Nẵng",
+   "address": "Số 05 Đường An Thượng 6, Ngũ Hành Sơn, Đà Nẵng",
+   "type_label": "Quán ăn",
+   "lat": 16.0487934,
+   "lon": 108.2450404,
    "dishes": [],
    "hours": {
     "intervals": [
@@ -4809,8 +5355,8 @@
      }
     ],
     "source_url": "https://www.openstreetmap.org/node/12850675090",
-    "observed_at": "2026-11-15T01:05:35.523Z",
-    "expires_at": "2026-11-18T01:05:35.523Z"
+    "observed_at": "2026-11-15T06:38:53.222Z",
+    "expires_at": "2026-11-18T06:38:53.222Z"
    },
    "attribution": "© OpenStreetMap contributors (ODbL)"
   },
@@ -4818,7 +5364,10 @@
    "id": "osm-node-12853200247",
    "name": "Hôm nay Cà phê",
    "category": "cafe",
-   "address": "31, Đường An Thượng 29",
+   "address": "Số 31 Đường An Thượng 29",
+   "type_label": "Quán cà phê",
+   "lat": 16.0520145,
+   "lon": 108.2457243,
    "dishes": [],
    "hours": {
     "intervals": [
@@ -4838,8 +5387,8 @@
      }
     ],
     "source_url": "https://www.openstreetmap.org/node/12853200247",
-    "observed_at": "2026-11-15T01:05:35.523Z",
-    "expires_at": "2026-11-18T01:05:35.523Z"
+    "observed_at": "2026-11-15T06:38:53.222Z",
+    "expires_at": "2026-11-18T06:38:53.222Z"
    },
    "attribution": "© OpenStreetMap contributors (ODbL)"
   },
@@ -4847,7 +5396,10 @@
    "id": "osm-node-12853200250",
    "name": "Vietnam Daily Group",
    "category": "cafe",
-   "address": "10, Đường An Thượng 29",
+   "address": "Số 10 Đường An Thượng 29",
+   "type_label": "Quán cà phê",
+   "lat": 16.0523354,
+   "lon": 108.2461038,
    "dishes": [],
    "hours": {
     "intervals": [
@@ -4867,8 +5419,8 @@
      }
     ],
     "source_url": "https://www.openstreetmap.org/node/12853200250",
-    "observed_at": "2026-11-15T01:05:35.523Z",
-    "expires_at": "2026-11-18T01:05:35.523Z"
+    "observed_at": "2026-11-15T06:38:53.222Z",
+    "expires_at": "2026-11-18T06:38:53.222Z"
    },
    "attribution": "© OpenStreetMap contributors (ODbL)"
   },
@@ -4877,6 +5429,9 @@
    "name": "Shala Nhà Chay",
    "category": "food",
    "address": null,
+   "type_label": "Quán ăn Việt",
+   "lat": 16.0782315,
+   "lon": 108.2191281,
    "dishes": [],
    "hours": {
     "intervals": [
@@ -4896,8 +5451,8 @@
      }
     ],
     "source_url": "https://www.openstreetmap.org/node/12912346694",
-    "observed_at": "2026-11-15T01:05:35.523Z",
-    "expires_at": "2026-11-18T01:05:35.523Z"
+    "observed_at": "2026-11-15T06:38:53.222Z",
+    "expires_at": "2026-11-18T06:38:53.222Z"
    },
    "attribution": "© OpenStreetMap contributors (ODbL)"
   },
@@ -4905,7 +5460,10 @@
    "id": "osm-node-12918575654",
    "name": "Westwood Da Nang",
    "category": "food",
-   "address": "68, Nguyễn Tư Giản, Ngũ Hành Sơn",
+   "address": "Số 68 Nguyễn Tư Giản, Ngũ Hành Sơn",
+   "type_label": "Quán ăn",
+   "lat": 16.0474663,
+   "lon": 108.2350925,
    "dishes": [],
    "hours": {
     "intervals": [
@@ -4924,8 +5482,8 @@
      }
     ],
     "source_url": "https://www.openstreetmap.org/node/12918575654",
-    "observed_at": "2026-11-15T01:05:35.523Z",
-    "expires_at": "2026-11-18T01:05:35.523Z"
+    "observed_at": "2026-11-15T06:38:53.222Z",
+    "expires_at": "2026-11-18T06:38:53.222Z"
    },
    "attribution": "© OpenStreetMap contributors (ODbL)"
   },
@@ -4933,7 +5491,10 @@
    "id": "osm-node-12976267223",
    "name": "Riverside Terrace Restaurant",
    "category": "food",
-   "address": "493, Đ. Trần Hưng Đạo, Đà Nẵng",
+   "address": "Số 493 Đ. Trần Hưng Đạo, Sơn Trà, Đà Nẵng",
+   "type_label": "Quán ăn",
+   "lat": 16.0631261,
+   "lon": 108.2302807,
    "dishes": [],
    "hours": {
     "intervals": [
@@ -4953,8 +5514,8 @@
      }
     ],
     "source_url": "https://www.openstreetmap.org/node/12976267223",
-    "observed_at": "2026-11-15T01:05:35.523Z",
-    "expires_at": "2026-11-18T01:05:35.523Z"
+    "observed_at": "2026-11-15T06:38:53.222Z",
+    "expires_at": "2026-11-18T06:38:53.222Z"
    },
    "attribution": "© OpenStreetMap contributors (ODbL)"
   },
@@ -4962,7 +5523,10 @@
    "id": "osm-node-13009347078",
    "name": "Le Comptoir",
    "category": "food",
-   "address": "16, Chế Lan Viên, Đà Nẵng",
+   "address": "Số 16 Chế Lan Viên, Ngũ Hành Sơn, Đà Nẵng",
+   "type_label": "Quán ăn",
+   "lat": 16.0426768,
+   "lon": 108.245455,
    "dishes": [],
    "hours": {
     "intervals": [
@@ -4982,8 +5546,8 @@
      }
     ],
     "source_url": "https://www.openstreetmap.org/node/13009347078",
-    "observed_at": "2026-11-15T01:05:35.523Z",
-    "expires_at": "2026-11-18T01:05:35.523Z"
+    "observed_at": "2026-11-15T06:38:53.222Z",
+    "expires_at": "2026-11-18T06:38:53.222Z"
    },
    "attribution": "© OpenStreetMap contributors (ODbL)"
   },
@@ -4991,7 +5555,10 @@
    "id": "osm-node-13022818102",
    "name": "Banh Canh Ca Loc Be Hue",
    "category": "food",
-   "address": "128, Đường Châu Thị Vĩnh Tế",
+   "address": "Số 128 Đường Châu Thị Vĩnh Tế",
+   "type_label": "Quán ăn",
+   "lat": 16.0496155,
+   "lon": 108.2406612,
    "dishes": [],
    "hours": {
     "intervals": [
@@ -5011,8 +5578,8 @@
      }
     ],
     "source_url": "https://www.openstreetmap.org/node/13022818102",
-    "observed_at": "2026-11-15T01:05:35.523Z",
-    "expires_at": "2026-11-18T01:05:35.523Z"
+    "observed_at": "2026-11-15T06:38:53.222Z",
+    "expires_at": "2026-11-18T06:38:53.222Z"
    },
    "attribution": "© OpenStreetMap contributors (ODbL)"
   },
@@ -5020,7 +5587,10 @@
    "id": "osm-node-13026042501",
    "name": "Kebab Nova",
    "category": "food",
-   "address": "41, Đường Nguyễn Xuân Nhĩ",
+   "address": "Số 41 Đường Nguyễn Xuân Nhĩ",
+   "type_label": "Quán ăn",
+   "lat": 16.031261,
+   "lon": 108.2266458,
    "dishes": [],
    "hours": {
     "intervals": [
@@ -5054,8 +5624,8 @@
      }
     ],
     "source_url": "https://www.openstreetmap.org/node/13026042501",
-    "observed_at": "2026-11-15T01:05:35.523Z",
-    "expires_at": "2026-11-18T01:05:35.523Z"
+    "observed_at": "2026-11-15T06:38:53.222Z",
+    "expires_at": "2026-11-18T06:38:53.222Z"
    },
    "attribution": "© OpenStreetMap contributors (ODbL)"
   },
@@ -5063,7 +5633,10 @@
    "id": "osm-node-13040636501",
    "name": "Bo Ne 3 Ngon",
    "category": "food",
-   "address": "15, Đường Trần Văn Thành, Da Nang",
+   "address": "Số 15 Đường Trần Văn Thành, Ngũ Hành Sơn, Da Nang",
+   "type_label": "Quán ăn Việt",
+   "lat": 16.0398611,
+   "lon": 108.2477994,
    "dishes": [],
    "hours": {
     "intervals": [
@@ -5083,8 +5656,8 @@
      }
     ],
     "source_url": "https://www.openstreetmap.org/node/13040636501",
-    "observed_at": "2026-11-15T01:05:35.523Z",
-    "expires_at": "2026-11-18T01:05:35.523Z"
+    "observed_at": "2026-11-15T06:38:53.222Z",
+    "expires_at": "2026-11-18T06:38:53.222Z"
    },
    "attribution": "© OpenStreetMap contributors (ODbL)"
   },
@@ -5092,7 +5665,10 @@
    "id": "osm-node-13165190395",
    "name": "Vietnom Local Eatery",
    "category": "food",
-   "address": "97, Mai Thuc Lan, Đà Nẵng",
+   "address": "Số 97 Mai Thuc Lan, Đà Nẵng",
+   "type_label": "Quán ăn Việt",
+   "lat": 16.047867,
+   "lon": 108.2438751,
    "dishes": [],
    "hours": {
     "intervals": [
@@ -5112,8 +5688,8 @@
      }
     ],
     "source_url": "https://www.openstreetmap.org/node/13165190395",
-    "observed_at": "2026-11-15T01:05:35.523Z",
-    "expires_at": "2026-11-18T01:05:35.523Z"
+    "observed_at": "2026-11-15T06:38:53.222Z",
+    "expires_at": "2026-11-18T06:38:53.222Z"
    },
    "attribution": "© OpenStreetMap contributors (ODbL)"
   },
@@ -5121,7 +5697,10 @@
    "id": "osm-node-13165204025",
    "name": "Missteak",
    "category": "food",
-   "address": "99, Mai Thuc Lan, Đà Nẵng",
+   "address": "Số 99 Mai Thuc Lan, Đà Nẵng",
+   "type_label": "Quán ăn",
+   "lat": 16.0478267,
+   "lon": 108.2438843,
    "dishes": [],
    "hours": {
     "intervals": [
@@ -5141,8 +5720,8 @@
      }
     ],
     "source_url": "https://www.openstreetmap.org/node/13165204025",
-    "observed_at": "2026-11-15T01:05:35.523Z",
-    "expires_at": "2026-11-18T01:05:35.523Z"
+    "observed_at": "2026-11-15T06:38:53.222Z",
+    "expires_at": "2026-11-18T06:38:53.222Z"
    },
    "attribution": "© OpenStreetMap contributors (ODbL)"
   },
@@ -5151,6 +5730,9 @@
    "name": "Yalla",
    "category": "food",
    "address": null,
+   "type_label": "Quán ăn",
+   "lat": 16.0661529,
+   "lon": 108.2296766,
    "dishes": [],
    "hours": {
     "intervals": [
@@ -5170,8 +5752,8 @@
      }
     ],
     "source_url": "https://www.openstreetmap.org/node/13286322242",
-    "observed_at": "2026-11-15T01:05:35.523Z",
-    "expires_at": "2026-11-18T01:05:35.523Z"
+    "observed_at": "2026-11-15T06:38:53.222Z",
+    "expires_at": "2026-11-18T06:38:53.222Z"
    },
    "attribution": "© OpenStreetMap contributors (ODbL)"
   },
@@ -5180,6 +5762,9 @@
    "name": "Minori",
    "category": "cafe",
    "address": "Đường Trần Hưng Đạo",
+   "type_label": "Quán cà phê",
+   "lat": 16.0660771,
+   "lon": 108.2296973,
    "dishes": [],
    "hours": {
     "intervals": [
@@ -5199,8 +5784,8 @@
      }
     ],
     "source_url": "https://www.openstreetmap.org/node/13286322244",
-    "observed_at": "2026-11-15T01:05:35.523Z",
-    "expires_at": "2026-11-18T01:05:35.523Z"
+    "observed_at": "2026-11-15T06:38:53.222Z",
+    "expires_at": "2026-11-18T06:38:53.222Z"
    },
    "attribution": "© OpenStreetMap contributors (ODbL)"
   },
@@ -5208,7 +5793,10 @@
    "id": "osm-node-13288511161",
    "name": "Nhà Hàng Chay Ngọc Chi",
    "category": "food",
-   "address": "202, Đường Hoàng Diệu",
+   "address": "Số 202 Đường Hoàng Diệu",
+   "type_label": "Quán ăn",
+   "lat": 16.0618991,
+   "lon": 108.2175015,
    "dishes": [],
    "hours": {
     "intervals": [
@@ -5228,8 +5816,8 @@
      }
     ],
     "source_url": "https://www.openstreetmap.org/node/13288511161",
-    "observed_at": "2026-11-15T01:05:35.523Z",
-    "expires_at": "2026-11-18T01:05:35.523Z"
+    "observed_at": "2026-11-15T06:38:53.222Z",
+    "expires_at": "2026-11-18T06:38:53.222Z"
    },
    "attribution": "© OpenStreetMap contributors (ODbL)"
   },
@@ -5238,6 +5826,9 @@
    "name": "Sushi Salmon_club",
    "category": "food",
    "address": null,
+   "type_label": "Quán ăn",
+   "lat": 16.063258,
+   "lon": 108.218767,
    "dishes": [],
    "hours": {
     "intervals": [
@@ -5271,8 +5862,8 @@
      }
     ],
     "source_url": "https://www.openstreetmap.org/node/13288674354",
-    "observed_at": "2026-11-15T01:05:35.523Z",
-    "expires_at": "2026-11-18T01:05:35.523Z"
+    "observed_at": "2026-11-15T06:38:53.222Z",
+    "expires_at": "2026-11-18T06:38:53.222Z"
    },
    "attribution": "© OpenStreetMap contributors (ODbL)"
   },
@@ -5281,6 +5872,9 @@
    "name": "Olivia's Prime",
    "category": "food",
    "address": null,
+   "type_label": "Quán ăn",
+   "lat": 16.0701323,
+   "lon": 108.2241747,
    "dishes": [],
    "hours": {
     "intervals": [
@@ -5300,8 +5894,8 @@
      }
     ],
     "source_url": "https://www.openstreetmap.org/node/13288700377",
-    "observed_at": "2026-11-15T01:05:35.523Z",
-    "expires_at": "2026-11-18T01:05:35.523Z"
+    "observed_at": "2026-11-15T06:38:53.222Z",
+    "expires_at": "2026-11-18T06:38:53.222Z"
    },
    "attribution": "© OpenStreetMap contributors (ODbL)"
   },
@@ -5310,6 +5904,9 @@
    "name": "Su Hào",
    "category": "cafe",
    "address": null,
+   "type_label": "Quán cà phê",
+   "lat": 16.0638067,
+   "lon": 108.2326673,
    "dishes": [],
    "hours": {
     "intervals": [
@@ -5329,8 +5926,8 @@
      }
     ],
     "source_url": "https://www.openstreetmap.org/node/13300747869",
-    "observed_at": "2026-11-15T01:05:35.523Z",
-    "expires_at": "2026-11-18T01:05:35.523Z"
+    "observed_at": "2026-11-15T06:38:53.222Z",
+    "expires_at": "2026-11-18T06:38:53.222Z"
    },
    "attribution": "© OpenStreetMap contributors (ODbL)"
   },
@@ -5338,7 +5935,10 @@
    "id": "osm-node-13340074016",
    "name": "Becoming Specialty Coffee",
    "category": "cafe",
-   "address": "74, Đường Thi Sách",
+   "address": "Số 74 Đường Thi Sách, Quận Hải Châu",
+   "type_label": "Quán cà phê",
+   "lat": 16.0537961,
+   "lon": 108.2055094,
    "dishes": [],
    "hours": {
     "intervals": [
@@ -5358,8 +5958,8 @@
      }
     ],
     "source_url": "https://www.openstreetmap.org/node/13340074016",
-    "observed_at": "2026-11-15T01:05:35.523Z",
-    "expires_at": "2026-11-18T01:05:35.523Z"
+    "observed_at": "2026-11-15T06:38:53.222Z",
+    "expires_at": "2026-11-18T06:38:53.222Z"
    },
    "attribution": "© OpenStreetMap contributors (ODbL)"
   },
@@ -5368,6 +5968,9 @@
    "name": "Kin Kin Thai Food",
    "category": "food",
    "address": "Đường Bà Huyện Thanh Quan",
+   "type_label": "Quán ăn",
+   "lat": 16.043404,
+   "lon": 108.24418,
    "dishes": [],
    "hours": {
     "intervals": [
@@ -5401,8 +6004,8 @@
      }
     ],
     "source_url": "https://www.openstreetmap.org/node/13373374201",
-    "observed_at": "2026-11-15T01:05:35.523Z",
-    "expires_at": "2026-11-18T01:05:35.523Z"
+    "observed_at": "2026-11-15T06:38:53.222Z",
+    "expires_at": "2026-11-18T06:38:53.222Z"
    },
    "attribution": "© OpenStreetMap contributors (ODbL)"
   },
@@ -5411,6 +6014,9 @@
    "name": "Tabiji Coffee",
    "category": "cafe",
    "address": "Kiệt 72 Nguyễn Văn Thoại",
+   "type_label": "Quán cà phê",
+   "lat": 16.0530294,
+   "lon": 108.2406141,
    "dishes": [],
    "hours": {
     "intervals": [
@@ -5430,8 +6036,8 @@
      }
     ],
     "source_url": "https://www.openstreetmap.org/node/13387865401",
-    "observed_at": "2026-11-15T01:05:35.523Z",
-    "expires_at": "2026-11-18T01:05:35.523Z"
+    "observed_at": "2026-11-15T06:38:53.222Z",
+    "expires_at": "2026-11-18T06:38:53.222Z"
    },
    "attribution": "© OpenStreetMap contributors (ODbL)"
   },
@@ -5439,7 +6045,10 @@
    "id": "osm-node-13394279401",
    "name": "Oslow",
    "category": "cafe",
-   "address": "89, Đường Sương Nguyệt Ánh",
+   "address": "Số 89 Đường Sương Nguyệt Ánh",
+   "type_label": "Quán cà phê",
+   "lat": 16.0683888,
+   "lon": 108.2425594,
    "dishes": [],
    "hours": {
     "intervals": [
@@ -5459,8 +6068,8 @@
      }
     ],
     "source_url": "https://www.openstreetmap.org/node/13394279401",
-    "observed_at": "2026-11-15T01:05:35.523Z",
-    "expires_at": "2026-11-18T01:05:35.523Z"
+    "observed_at": "2026-11-15T06:38:53.222Z",
+    "expires_at": "2026-11-18T06:38:53.222Z"
    },
    "attribution": "© OpenStreetMap contributors (ODbL)"
   },
@@ -5469,6 +6078,9 @@
    "name": "Pillar Coffee",
    "category": "cafe",
    "address": "Đường Trần Văn Trứ",
+   "type_label": "Quán cà phê",
+   "lat": 16.0562251,
+   "lon": 108.2227975,
    "dishes": [],
    "hours": {
     "intervals": [
@@ -5488,8 +6100,8 @@
      }
     ],
     "source_url": "https://www.openstreetmap.org/node/13407566501",
-    "observed_at": "2026-11-15T01:05:35.523Z",
-    "expires_at": "2026-11-18T01:05:35.523Z"
+    "observed_at": "2026-11-15T06:38:53.222Z",
+    "expires_at": "2026-11-18T06:38:53.222Z"
    },
    "attribution": "© OpenStreetMap contributors (ODbL)"
   },
@@ -5497,7 +6109,10 @@
    "id": "osm-node-13417588901",
    "name": "Quán Chay Hà",
    "category": "food",
-   "address": "16, Đường Đoàn Thị Điểm",
+   "address": "Số 16 Đường Đoàn Thị Điểm",
+   "type_label": "Quán ăn",
+   "lat": 16.0666438,
+   "lon": 108.2175163,
    "dishes": [],
    "hours": {
     "intervals": [
@@ -5517,8 +6132,8 @@
      }
     ],
     "source_url": "https://www.openstreetmap.org/node/13417588901",
-    "observed_at": "2026-11-15T01:05:35.523Z",
-    "expires_at": "2026-11-18T01:05:35.523Z"
+    "observed_at": "2026-11-15T06:38:53.222Z",
+    "expires_at": "2026-11-18T06:38:53.222Z"
    },
    "attribution": "© OpenStreetMap contributors (ODbL)"
   },
@@ -5526,7 +6141,10 @@
    "id": "osm-node-13420475801",
    "name": "Busan",
    "category": "food",
-   "address": "116, Đường Chính Hữu",
+   "address": "Số 116 Đường Chính Hữu",
+   "type_label": "Quán ăn",
+   "lat": 16.0679023,
+   "lon": 108.2399175,
    "dishes": [],
    "hours": {
     "intervals": [
@@ -5546,8 +6164,8 @@
      }
     ],
     "source_url": "https://www.openstreetmap.org/node/13420475801",
-    "observed_at": "2026-11-15T01:05:35.523Z",
-    "expires_at": "2026-11-18T01:05:35.523Z"
+    "observed_at": "2026-11-15T06:38:53.222Z",
+    "expires_at": "2026-11-18T06:38:53.222Z"
    },
    "attribution": "© OpenStreetMap contributors (ODbL)"
   },
@@ -5555,7 +6173,10 @@
    "id": "osm-node-13423167702",
    "name": "Tue Tam Quan Chay",
    "category": "food",
-   "address": "58, Đường Lý Văn Tố",
+   "address": "Số 58 Đường Lý Văn Tố",
+   "type_label": "Quán ăn Việt",
+   "lat": 16.0664379,
+   "lon": 108.2411695,
    "dishes": [],
    "hours": {
     "intervals": [
@@ -5575,8 +6196,8 @@
      }
     ],
     "source_url": "https://www.openstreetmap.org/node/13423167702",
-    "observed_at": "2026-11-15T01:05:35.523Z",
-    "expires_at": "2026-11-18T01:05:35.523Z"
+    "observed_at": "2026-11-15T06:38:53.222Z",
+    "expires_at": "2026-11-18T06:38:53.222Z"
    },
    "attribution": "© OpenStreetMap contributors (ODbL)"
   },
@@ -5585,6 +6206,9 @@
    "name": "Nhà An",
    "category": "food",
    "address": null,
+   "type_label": "Quán ăn Việt",
+   "lat": 16.0749438,
+   "lon": 108.2431372,
    "dishes": [],
    "hours": {
     "intervals": [
@@ -5604,8 +6228,8 @@
      }
     ],
     "source_url": "https://www.openstreetmap.org/node/13423558716",
-    "observed_at": "2026-11-15T01:05:35.523Z",
-    "expires_at": "2026-11-18T01:05:35.523Z"
+    "observed_at": "2026-11-15T06:38:53.222Z",
+    "expires_at": "2026-11-18T06:38:53.222Z"
    },
    "attribution": "© OpenStreetMap contributors (ODbL)"
   },
@@ -5614,6 +6238,9 @@
    "name": "Z! Coffee and Roastery",
    "category": "cafe",
    "address": "Đường Lê Quang Đạo",
+   "type_label": "Quán cà phê",
+   "lat": 16.0525641,
+   "lon": 108.2447206,
    "dishes": [],
    "hours": {
     "intervals": [
@@ -5633,8 +6260,8 @@
      }
     ],
     "source_url": "https://www.openstreetmap.org/node/13463805801",
-    "observed_at": "2026-11-15T01:05:35.523Z",
-    "expires_at": "2026-11-18T01:05:35.523Z"
+    "observed_at": "2026-11-15T06:38:53.222Z",
+    "expires_at": "2026-11-18T06:38:53.222Z"
    },
    "attribution": "© OpenStreetMap contributors (ODbL)"
   },
@@ -5643,6 +6270,9 @@
    "name": "Cafe Lavander",
    "category": "cafe",
    "address": null,
+   "type_label": "Quán cà phê",
+   "lat": 16.046653,
+   "lon": 108.2280702,
    "dishes": [],
    "hours": {
     "intervals": [
@@ -5662,8 +6292,8 @@
      }
     ],
     "source_url": "https://www.openstreetmap.org/node/13545998485",
-    "observed_at": "2026-11-15T01:05:35.523Z",
-    "expires_at": "2026-11-18T01:05:35.523Z"
+    "observed_at": "2026-11-15T06:38:53.222Z",
+    "expires_at": "2026-11-18T06:38:53.222Z"
    },
    "attribution": "© OpenStreetMap contributors (ODbL)"
   },
@@ -5671,7 +6301,10 @@
    "id": "osm-node-13563775401",
    "name": "Cross Coffee",
    "category": "cafe",
-   "address": "88, Đường Trần Văn Dư",
+   "address": "Số 88 Đường Trần Văn Dư",
+   "type_label": "Quán cà phê",
+   "lat": 16.04189,
+   "lon": 108.2460253,
    "dishes": [],
    "hours": {
     "intervals": [
@@ -5691,8 +6324,8 @@
      }
     ],
     "source_url": "https://www.openstreetmap.org/node/13563775401",
-    "observed_at": "2026-11-15T01:05:35.523Z",
-    "expires_at": "2026-11-18T01:05:35.523Z"
+    "observed_at": "2026-11-15T06:38:53.222Z",
+    "expires_at": "2026-11-18T06:38:53.222Z"
    },
    "attribution": "© OpenStreetMap contributors (ODbL)"
   },
@@ -5700,7 +6333,10 @@
    "id": "osm-node-13578387140",
    "name": "Oh La La!",
    "category": "cafe",
-   "address": "64a, Đường Mai Thúc Lân",
+   "address": "Số 64a Đường Mai Thúc Lân",
+   "type_label": "Quán cà phê",
+   "lat": 16.0527282,
+   "lon": 108.2420418,
    "dishes": [],
    "hours": {
     "intervals": [
@@ -5720,8 +6356,8 @@
      }
     ],
     "source_url": "https://www.openstreetmap.org/node/13578387140",
-    "observed_at": "2026-11-15T01:05:35.523Z",
-    "expires_at": "2026-11-18T01:05:35.523Z"
+    "observed_at": "2026-11-15T06:38:53.222Z",
+    "expires_at": "2026-11-18T06:38:53.222Z"
    },
    "attribution": "© OpenStreetMap contributors (ODbL)"
   },
@@ -5729,7 +6365,10 @@
    "id": "osm-node-13597097601",
    "name": "Restaurant Cabanon Palace",
    "category": "food",
-   "address": "27 - 29, Loseby street",
+   "address": "Số 27 - 29 Loseby street",
+   "type_label": "Quán ăn",
+   "lat": 16.0737327,
+   "lon": 108.240949,
    "dishes": [],
    "hours": {
     "intervals": [
@@ -5748,8 +6387,8 @@
      }
     ],
     "source_url": "https://www.openstreetmap.org/node/13597097601",
-    "observed_at": "2026-11-15T01:05:35.523Z",
-    "expires_at": "2026-11-18T01:05:35.523Z"
+    "observed_at": "2026-11-15T06:38:53.222Z",
+    "expires_at": "2026-11-18T06:38:53.222Z"
    },
    "attribution": "© OpenStreetMap contributors (ODbL)"
   },
@@ -5757,7 +6396,10 @@
    "id": "osm-node-13651242101",
    "name": "Normad Cafe",
    "category": "cafe",
-   "address": "106, Đường Phạm Văn Đồng",
+   "address": "Số 106 Đường Phạm Văn Đồng",
+   "type_label": "Quán cà phê",
+   "lat": 16.0711287,
+   "lon": 108.2362342,
    "dishes": [],
    "hours": {
     "intervals": [
@@ -5777,8 +6419,8 @@
      }
     ],
     "source_url": "https://www.openstreetmap.org/node/13651242101",
-    "observed_at": "2026-11-15T01:05:35.523Z",
-    "expires_at": "2026-11-18T01:05:35.523Z"
+    "observed_at": "2026-11-15T06:38:53.222Z",
+    "expires_at": "2026-11-18T06:38:53.222Z"
    },
    "attribution": "© OpenStreetMap contributors (ODbL)"
   },
@@ -5786,7 +6428,10 @@
    "id": "osm-node-13651634201",
    "name": "Nice coffee",
    "category": "cafe",
-   "address": "200, Đường Phạm Văn Đồng",
+   "address": "Số 200 Đường Phạm Văn Đồng",
+   "type_label": "Quán cà phê",
+   "lat": 16.0700864,
+   "lon": 108.2374396,
    "dishes": [],
    "hours": {
     "intervals": [
@@ -5806,8 +6451,8 @@
      }
     ],
     "source_url": "https://www.openstreetmap.org/node/13651634201",
-    "observed_at": "2026-11-15T01:05:35.523Z",
-    "expires_at": "2026-11-18T01:05:35.523Z"
+    "observed_at": "2026-11-15T06:38:53.222Z",
+    "expires_at": "2026-11-18T06:38:53.222Z"
    },
    "attribution": "© OpenStreetMap contributors (ODbL)"
   },
@@ -5815,7 +6460,10 @@
    "id": "osm-node-13653946401",
    "name": "BOSS cafe",
    "category": "cafe",
-   "address": "168, Đường Phạm Văn Đồng",
+   "address": "Số 168 Đường Phạm Văn Đồng",
+   "type_label": "Quán cà phê",
+   "lat": 16.070298,
+   "lon": 108.2365609,
    "dishes": [],
    "hours": {
     "intervals": [
@@ -5835,8 +6483,8 @@
      }
     ],
     "source_url": "https://www.openstreetmap.org/node/13653946401",
-    "observed_at": "2026-11-15T01:05:35.523Z",
-    "expires_at": "2026-11-18T01:05:35.523Z"
+    "observed_at": "2026-11-15T06:38:53.222Z",
+    "expires_at": "2026-11-18T06:38:53.222Z"
    },
    "attribution": "© OpenStreetMap contributors (ODbL)"
   },
@@ -5844,7 +6492,10 @@
    "id": "osm-node-13715453001",
    "name": "TripleCoffee - Bánh Mỳ TôNy",
    "category": "cafe",
-   "address": "70, Đường Phạm Tu",
+   "address": "Số 70 Đường Phạm Tu",
+   "type_label": "Quán cà phê",
+   "lat": 16.0669803,
+   "lon": 108.2404183,
    "dishes": [],
    "hours": {
     "intervals": [
@@ -5864,8 +6515,8 @@
      }
     ],
     "source_url": "https://www.openstreetmap.org/node/13715453001",
-    "observed_at": "2026-11-15T01:05:35.523Z",
-    "expires_at": "2026-11-18T01:05:35.523Z"
+    "observed_at": "2026-11-15T06:38:53.222Z",
+    "expires_at": "2026-11-18T06:38:53.222Z"
    },
    "attribution": "© OpenStreetMap contributors (ODbL)"
   },
@@ -5873,7 +6524,10 @@
    "id": "osm-node-13722666902",
    "name": "Tamarind Coffee",
    "category": "cafe",
-   "address": "15, Đường Mỹ Khê 3, Đà Nẵng",
+   "address": "Số 15 Đường Mỹ Khê 3, Đà Nẵng",
+   "type_label": "Quán cà phê",
+   "lat": 16.0611938,
+   "lon": 108.2390339,
    "dishes": [],
    "hours": {
     "intervals": [
@@ -5893,8 +6547,8 @@
      }
     ],
     "source_url": "https://www.openstreetmap.org/node/13722666902",
-    "observed_at": "2026-11-15T01:05:35.523Z",
-    "expires_at": "2026-11-18T01:05:35.523Z"
+    "observed_at": "2026-11-15T06:38:53.222Z",
+    "expires_at": "2026-11-18T06:38:53.222Z"
    },
    "attribution": "© OpenStreetMap contributors (ODbL)"
   },
@@ -5902,7 +6556,10 @@
    "id": "osm-node-13724829101",
    "name": "Totoro Nướng & Sushi",
    "category": "food",
-   "address": "287, Đường Nguyễn Chí Thanh",
+   "address": "Số 287 Đường Nguyễn Chí Thanh",
+   "type_label": "Quán ăn",
+   "lat": 16.0647155,
+   "lon": 108.2207954,
    "dishes": [],
    "hours": {
     "intervals": [
@@ -5922,8 +6579,8 @@
      }
     ],
     "source_url": "https://www.openstreetmap.org/node/13724829101",
-    "observed_at": "2026-11-15T01:05:35.523Z",
-    "expires_at": "2026-11-18T01:05:35.523Z"
+    "observed_at": "2026-11-15T06:38:53.222Z",
+    "expires_at": "2026-11-18T06:38:53.222Z"
    },
    "attribution": "© OpenStreetMap contributors (ODbL)"
   },
@@ -5931,7 +6588,10 @@
    "id": "osm-node-13736627901",
    "name": "NHIÊN Bistro, and A bit more",
    "category": "cafe",
-   "address": "33, Đường Mỹ Khê 5",
+   "address": "Số 33 Đường Mỹ Khê 5",
+   "type_label": "Quán cà phê",
+   "lat": 16.0584375,
+   "lon": 108.2426875,
    "dishes": [],
    "hours": {
     "intervals": [
@@ -5958,8 +6618,8 @@
      }
     ],
     "source_url": "https://www.openstreetmap.org/node/13736627901",
-    "observed_at": "2026-11-15T01:05:35.523Z",
-    "expires_at": "2026-11-18T01:05:35.523Z"
+    "observed_at": "2026-11-15T06:38:53.222Z",
+    "expires_at": "2026-11-18T06:38:53.222Z"
    },
    "attribution": "© OpenStreetMap contributors (ODbL)"
   },
@@ -5967,7 +6627,10 @@
    "id": "osm-node-13739882101",
    "name": "Webe Coffee",
    "category": "cafe",
-   "address": "14-16, Đường Nguyễn Hữu Thông",
+   "address": "Số 14-16 Đường Nguyễn Hữu Thông",
+   "type_label": "Quán cà phê",
+   "lat": 16.0708125,
+   "lon": 108.2419375,
    "dishes": [],
    "hours": {
     "intervals": [
@@ -5987,8 +6650,8 @@
      }
     ],
     "source_url": "https://www.openstreetmap.org/node/13739882101",
-    "observed_at": "2026-11-15T01:05:35.523Z",
-    "expires_at": "2026-11-18T01:05:35.523Z"
+    "observed_at": "2026-11-15T06:38:53.222Z",
+    "expires_at": "2026-11-18T06:38:53.222Z"
    },
    "attribution": "© OpenStreetMap contributors (ODbL)"
   },
@@ -5996,7 +6659,10 @@
    "id": "osm-node-13744719202",
    "name": "Nia Coffee",
    "category": "cafe",
-   "address": "3/14, Đường Phan Thành Tài",
+   "address": "Số 3/14 Đường Phan Thành Tài",
+   "type_label": "Quán cà phê",
+   "lat": 16.053079,
+   "lon": 108.2215021,
    "dishes": [],
    "hours": {
     "intervals": [
@@ -6016,8 +6682,8 @@
      }
     ],
     "source_url": "https://www.openstreetmap.org/node/13744719202",
-    "observed_at": "2026-11-15T01:05:35.523Z",
-    "expires_at": "2026-11-18T01:05:35.523Z"
+    "observed_at": "2026-11-15T06:38:53.222Z",
+    "expires_at": "2026-11-18T06:38:53.222Z"
    },
    "attribution": "© OpenStreetMap contributors (ODbL)"
   },
@@ -6025,7 +6691,10 @@
    "id": "osm-node-13755229301",
    "name": "Gấu kafe",
    "category": "cafe",
-   "address": "78/3, Đường Nguyễn Thiện Kế, Đà Nẵng",
+   "address": "Số 78/3 Đường Nguyễn Thiện Kế, Đà Nẵng",
+   "type_label": "Quán cà phê",
+   "lat": 16.0596272,
+   "lon": 108.2386161,
    "dishes": [],
    "hours": {
     "intervals": [
@@ -6045,8 +6714,8 @@
      }
     ],
     "source_url": "https://www.openstreetmap.org/node/13755229301",
-    "observed_at": "2026-11-15T01:05:35.523Z",
-    "expires_at": "2026-11-18T01:05:35.523Z"
+    "observed_at": "2026-11-15T06:38:53.222Z",
+    "expires_at": "2026-11-18T06:38:53.222Z"
    },
    "attribution": "© OpenStreetMap contributors (ODbL)"
   },
@@ -6054,7 +6723,10 @@
    "id": "osm-node-13805547596",
    "name": "KATE Coffee & Tea",
    "category": "cafe",
-   "address": "92/1, Đường Trần Văn Dư, Đà Nẵng",
+   "address": "Số 92/1 Đường Trần Văn Dư, Ngũ Hành Sơn, Đà Nẵng",
+   "type_label": "Quán cà phê",
+   "lat": 16.0422346,
+   "lon": 108.2469269,
    "dishes": [],
    "hours": {
     "intervals": [
@@ -6074,8 +6746,8 @@
      }
     ],
     "source_url": "https://www.openstreetmap.org/node/13805547596",
-    "observed_at": "2026-11-15T01:05:35.523Z",
-    "expires_at": "2026-11-18T01:05:35.523Z"
+    "observed_at": "2026-11-15T06:38:53.222Z",
+    "expires_at": "2026-11-18T06:38:53.222Z"
    },
    "attribution": "© OpenStreetMap contributors (ODbL)"
   },
@@ -6084,6 +6756,9 @@
    "name": "Sushi Sashimi 24h",
    "category": "food",
    "address": null,
+   "type_label": "Quán ăn",
+   "lat": 16.045285,
+   "lon": 108.2469424,
    "dishes": [],
    "hours": {
     "intervals": [
@@ -6103,8 +6778,8 @@
      }
     ],
     "source_url": "https://www.openstreetmap.org/node/13808256915",
-    "observed_at": "2026-11-15T01:05:35.523Z",
-    "expires_at": "2026-11-18T01:05:35.523Z"
+    "observed_at": "2026-11-15T06:38:53.222Z",
+    "expires_at": "2026-11-18T06:38:53.222Z"
    },
    "attribution": "© OpenStreetMap contributors (ODbL)"
   },
@@ -6112,7 +6787,10 @@
    "id": "osm-node-13848456402",
    "name": "Phin Cũ Cafe",
    "category": "cafe",
-   "address": "04, Đường An Cư 6",
+   "address": "Số 04 Đường An Cư 6",
+   "type_label": "Quán cà phê",
+   "lat": 16.0750569,
+   "lon": 108.242043,
    "dishes": [],
    "hours": {
     "intervals": [
@@ -6132,8 +6810,8 @@
      }
     ],
     "source_url": "https://www.openstreetmap.org/node/13848456402",
-    "observed_at": "2026-11-15T01:05:35.523Z",
-    "expires_at": "2026-11-18T01:05:35.523Z"
+    "observed_at": "2026-11-15T06:38:53.222Z",
+    "expires_at": "2026-11-18T06:38:53.222Z"
    },
    "attribution": "© OpenStreetMap contributors (ODbL)"
   },
@@ -6142,6 +6820,9 @@
    "name": "Spanda Yoga Café",
    "category": "cafe",
    "address": "Đường An Cư 6",
+   "type_label": "Quán cà phê",
+   "lat": 16.0749373,
+   "lon": 108.2417797,
    "dishes": [],
    "hours": {
     "intervals": [
@@ -6160,8 +6841,8 @@
      }
     ],
     "source_url": "https://www.openstreetmap.org/node/13848489601",
-    "observed_at": "2026-11-15T01:05:35.523Z",
-    "expires_at": "2026-11-18T01:05:35.523Z"
+    "observed_at": "2026-11-15T06:38:53.222Z",
+    "expires_at": "2026-11-18T06:38:53.222Z"
    },
    "attribution": "© OpenStreetMap contributors (ODbL)"
   },
@@ -6169,7 +6850,10 @@
    "id": "osm-node-13852133401",
    "name": "Banh canh ca loc hue be",
    "category": "food",
-   "address": "459, Đường Núi Thành",
+   "address": "Số 459 Đường Núi Thành",
+   "type_label": "Quán ăn",
+   "lat": 16.0366688,
+   "lon": 108.222335,
    "dishes": [],
    "hours": {
     "intervals": [
@@ -6203,8 +6887,8 @@
      }
     ],
     "source_url": "https://www.openstreetmap.org/node/13852133401",
-    "observed_at": "2026-11-15T01:05:35.523Z",
-    "expires_at": "2026-11-18T01:05:35.523Z"
+    "observed_at": "2026-11-15T06:38:53.222Z",
+    "expires_at": "2026-11-18T06:38:53.222Z"
    },
    "attribution": "© OpenStreetMap contributors (ODbL)"
   },
@@ -6212,7 +6896,10 @@
    "id": "osm-node-13860331501",
    "name": "The Green Ramen",
    "category": "food",
-   "address": "71, Kiệt 227 Đường Nguyễn Văn Thoại",
+   "address": "Số 71 Kiệt 227 Đường Nguyễn Văn Thoại",
+   "type_label": "Quán ăn",
+   "lat": 16.0579373,
+   "lon": 108.2444873,
    "dishes": [],
    "hours": {
     "intervals": [
@@ -6232,8 +6919,8 @@
      }
     ],
     "source_url": "https://www.openstreetmap.org/node/13860331501",
-    "observed_at": "2026-11-15T01:05:35.523Z",
-    "expires_at": "2026-11-18T01:05:35.523Z"
+    "observed_at": "2026-11-15T06:38:53.222Z",
+    "expires_at": "2026-11-18T06:38:53.222Z"
    },
    "attribution": "© OpenStreetMap contributors (ODbL)"
   },
@@ -6242,6 +6929,9 @@
    "name": "Cafe Cô Bốn",
    "category": "cafe",
    "address": "Thôn Đại La",
+   "type_label": "Quán cà phê",
+   "lat": 16.0323664,
+   "lon": 108.1135372,
    "dishes": [],
    "hours": {
     "intervals": [
@@ -6261,8 +6951,8 @@
      }
     ],
     "source_url": "https://www.openstreetmap.org/node/13890168980",
-    "observed_at": "2026-11-15T01:05:35.523Z",
-    "expires_at": "2026-11-18T01:05:35.523Z"
+    "observed_at": "2026-11-15T06:38:53.222Z",
+    "expires_at": "2026-11-18T06:38:53.222Z"
    },
    "attribution": "© OpenStreetMap contributors (ODbL)"
   },
@@ -6270,7 +6960,10 @@
    "id": "osm-node-13914106801",
    "name": "369 Family Restaurant",
    "category": "cafe",
-   "address": "71-73, Đường Phan Tôn",
+   "address": "Số 71-73 Đường Phan Tôn",
+   "type_label": "Quán cà phê",
+   "lat": 16.0520497,
+   "lon": 108.244237,
    "dishes": [],
    "hours": {
     "intervals": [
@@ -6290,8 +6983,8 @@
      }
     ],
     "source_url": "https://www.openstreetmap.org/node/13914106801",
-    "observed_at": "2026-11-15T01:05:35.523Z",
-    "expires_at": "2026-11-18T01:05:35.523Z"
+    "observed_at": "2026-11-15T06:38:53.222Z",
+    "expires_at": "2026-11-18T06:38:53.222Z"
    },
    "attribution": "© OpenStreetMap contributors (ODbL)"
   },
@@ -6300,6 +6993,9 @@
    "name": "ISH - The Indian Restaurant",
    "category": "food",
    "address": null,
+   "type_label": "Quán ăn",
+   "lat": 16.0628863,
+   "lon": 108.2303072,
    "dishes": [],
    "hours": {
     "intervals": [
@@ -6319,8 +7015,8 @@
      }
     ],
     "source_url": "https://www.openstreetmap.org/node/13938378601",
-    "observed_at": "2026-11-15T01:05:35.523Z",
-    "expires_at": "2026-11-18T01:05:35.523Z"
+    "observed_at": "2026-11-15T06:38:53.222Z",
+    "expires_at": "2026-11-18T06:38:53.222Z"
    },
    "attribution": "© OpenStreetMap contributors (ODbL)"
   },
@@ -6328,7 +7024,10 @@
    "id": "osm-node-13964372302",
    "name": "KIN Cafe & Homebakes",
    "category": "cafe",
-   "address": "282, Đường Nguyễn Công Trứ",
+   "address": "Số 282 Đường Nguyễn Công Trứ",
+   "type_label": "Quán cà phê",
+   "lat": 16.0652193,
+   "lon": 108.2405323,
    "dishes": [],
    "hours": {
     "intervals": [
@@ -6348,8 +7047,8 @@
      }
     ],
     "source_url": "https://www.openstreetmap.org/node/13964372302",
-    "observed_at": "2026-11-15T01:05:35.523Z",
-    "expires_at": "2026-11-18T01:05:35.523Z"
+    "observed_at": "2026-11-15T06:38:53.222Z",
+    "expires_at": "2026-11-18T06:38:53.222Z"
    },
    "attribution": "© OpenStreetMap contributors (ODbL)"
   },
@@ -6357,7 +7056,10 @@
    "id": "osm-node-13971928007",
    "name": "Little HaNoi Egg Coffee (Da Nang)",
    "category": "cafe",
-   "address": "65, Đường Đỗ Bá",
+   "address": "Số 65 Đường Đỗ Bá",
+   "type_label": "Quán cà phê",
+   "lat": 16.0512083,
+   "lon": 108.2448221,
    "dishes": [],
    "hours": {
     "intervals": [
@@ -6377,8 +7079,8 @@
      }
     ],
     "source_url": "https://www.openstreetmap.org/node/13971928007",
-    "observed_at": "2026-11-15T01:05:35.523Z",
-    "expires_at": "2026-11-18T01:05:35.523Z"
+    "observed_at": "2026-11-15T06:38:53.222Z",
+    "expires_at": "2026-11-18T06:38:53.222Z"
    },
    "attribution": "© OpenStreetMap contributors (ODbL)"
   },
@@ -6386,7 +7088,10 @@
    "id": "osm-node-13990316802",
    "name": "GEN SUSHI",
    "category": "food",
-   "address": "63, Đường Chính Hữu",
+   "address": "Số 63 Đường Chính Hữu",
+   "type_label": "Quán ăn",
+   "lat": 16.0733185,
+   "lon": 108.2399272,
    "dishes": [],
    "hours": {
     "intervals": [
@@ -6406,8 +7111,8 @@
      }
     ],
     "source_url": "https://www.openstreetmap.org/node/13990316802",
-    "observed_at": "2026-11-15T01:05:35.523Z",
-    "expires_at": "2026-11-18T01:05:35.523Z"
+    "observed_at": "2026-11-15T06:38:53.222Z",
+    "expires_at": "2026-11-18T06:38:53.222Z"
    },
    "attribution": "© OpenStreetMap contributors (ODbL)"
   },
@@ -6416,6 +7121,9 @@
    "name": "LAVA GELATO & FOOD",
    "category": "food",
    "address": null,
+   "type_label": "Quán ăn",
+   "lat": 15.9774289,
+   "lon": 108.262039,
    "dishes": [],
    "hours": {
     "intervals": [
@@ -6433,8 +7141,8 @@
      }
     ],
     "source_url": "https://www.openstreetmap.org/node/14022626695",
-    "observed_at": "2026-11-15T01:05:35.523Z",
-    "expires_at": "2026-11-18T01:05:35.523Z"
+    "observed_at": "2026-11-15T06:38:53.222Z",
+    "expires_at": "2026-11-18T06:38:53.222Z"
    },
    "attribution": "© OpenStreetMap contributors (ODbL)"
   },
@@ -6443,6 +7151,9 @@
    "name": "VINEGRETTE",
    "category": "cafe",
    "address": "Kiệt 16 Mỹ Đa Đông 12",
+   "type_label": "Quán cà phê",
+   "lat": 16.0456605,
+   "lon": 108.2468312,
    "dishes": [],
    "hours": {
     "intervals": [
@@ -6462,8 +7173,8 @@
      }
     ],
     "source_url": "https://www.openstreetmap.org/node/14041058901",
-    "observed_at": "2026-11-15T01:05:35.523Z",
-    "expires_at": "2026-11-18T01:05:35.523Z"
+    "observed_at": "2026-11-15T06:38:53.222Z",
+    "expires_at": "2026-11-18T06:38:53.222Z"
    },
    "attribution": "© OpenStreetMap contributors (ODbL)"
   },
@@ -6471,7 +7182,10 @@
    "id": "osm-node-14057537001",
    "name": "Madam Thao Vegan Restaurant",
    "category": "food",
-   "address": "55-57, Đường An Thượng 29",
+   "address": "Số 55-57 Đường An Thượng 29",
+   "type_label": "Quán ăn",
+   "lat": 16.0516743,
+   "lon": 108.2447524,
    "dishes": [],
    "hours": {
     "intervals": [
@@ -6491,8 +7205,8 @@
      }
     ],
     "source_url": "https://www.openstreetmap.org/node/14057537001",
-    "observed_at": "2026-11-15T01:05:35.523Z",
-    "expires_at": "2026-11-18T01:05:35.523Z"
+    "observed_at": "2026-11-15T06:38:53.222Z",
+    "expires_at": "2026-11-18T06:38:53.222Z"
    },
    "attribution": "© OpenStreetMap contributors (ODbL)"
   },
@@ -6500,7 +7214,10 @@
    "id": "osm-node-14062977601",
    "name": "Chay Hạnh Phúc Vegan Food",
    "category": "food",
-   "address": "04, Đường An Thượng 11",
+   "address": "Số 04 Đường An Thượng 11",
+   "type_label": "Quán ăn Việt",
+   "lat": 16.0481366,
+   "lon": 108.2425426,
    "dishes": [],
    "hours": {
     "intervals": [
@@ -6520,8 +7237,8 @@
      }
     ],
     "source_url": "https://www.openstreetmap.org/node/14062977601",
-    "observed_at": "2026-11-15T01:05:35.523Z",
-    "expires_at": "2026-11-18T01:05:35.523Z"
+    "observed_at": "2026-11-15T06:38:53.222Z",
+    "expires_at": "2026-11-18T06:38:53.222Z"
    },
    "attribution": "© OpenStreetMap contributors (ODbL)"
   },
@@ -6529,7 +7246,10 @@
    "id": "osm-node-14068157101",
    "name": "Mom's Vegan Kitchen by Chickpea Eatery",
    "category": "food",
-   "address": "73-12, Đường Trương Định",
+   "address": "Số 73-12 Đường Trương Định",
+   "type_label": "Quán ăn Việt",
+   "lat": 16.089353,
+   "lon": 108.2487433,
    "dishes": [],
    "hours": {
     "intervals": [
@@ -6549,8 +7269,8 @@
      }
     ],
     "source_url": "https://www.openstreetmap.org/node/14068157101",
-    "observed_at": "2026-11-15T01:05:35.523Z",
-    "expires_at": "2026-11-18T01:05:35.523Z"
+    "observed_at": "2026-11-15T06:38:53.222Z",
+    "expires_at": "2026-11-18T06:38:53.222Z"
    },
    "attribution": "© OpenStreetMap contributors (ODbL)"
   },
@@ -6558,7 +7278,10 @@
    "id": "osm-node-14069782201",
    "name": "PHỞ HOUSE",
    "category": "food",
-   "address": "111, Đường Nại Nam 8",
+   "address": "Số 111 Đường Nại Nam 8",
+   "type_label": "Quán ăn Việt",
+   "lat": 16.0348022,
+   "lon": 108.2297232,
    "dishes": [],
    "hours": {
     "intervals": [
@@ -6578,8 +7301,8 @@
      }
     ],
     "source_url": "https://www.openstreetmap.org/node/14069782201",
-    "observed_at": "2026-11-15T01:05:35.523Z",
-    "expires_at": "2026-11-18T01:05:35.523Z"
+    "observed_at": "2026-11-15T06:38:53.222Z",
+    "expires_at": "2026-11-18T06:38:53.222Z"
    },
    "attribution": "© OpenStreetMap contributors (ODbL)"
   },
@@ -6587,7 +7310,10 @@
    "id": "osm-node-14098489701",
    "name": "ARMY Coffee & Tea",
    "category": "cafe",
-   "address": "5, Đường Hoàng Sa",
+   "address": "Số 5 Đường Hoàng Sa",
+   "type_label": "Quán cà phê",
+   "lat": 16.095708,
+   "lon": 108.2521742,
    "dishes": [],
    "hours": {
     "intervals": [
@@ -6607,8 +7333,8 @@
      }
     ],
     "source_url": "https://www.openstreetmap.org/node/14098489701",
-    "observed_at": "2026-11-15T01:05:35.523Z",
-    "expires_at": "2026-11-18T01:05:35.523Z"
+    "observed_at": "2026-11-15T06:38:53.222Z",
+    "expires_at": "2026-11-18T06:38:53.222Z"
    },
    "attribution": "© OpenStreetMap contributors (ODbL)"
   },
@@ -6616,7 +7342,10 @@
    "id": "osm-node-14104855301",
    "name": "Highlands Coffee",
    "category": "cafe",
-   "address": "910A, Đường Ngô Quyền, Đà Nẵng",
+   "address": "Số 910A Đường Ngô Quyền, Đà Nẵng",
+   "type_label": "Quán cà phê",
+   "lat": 16.0713131,
+   "lon": 108.2306776,
    "dishes": [],
    "hours": {
     "intervals": [
@@ -6636,8 +7365,8 @@
      }
     ],
     "source_url": "https://www.openstreetmap.org/node/14104855301",
-    "observed_at": "2026-11-15T01:05:35.523Z",
-    "expires_at": "2026-11-18T01:05:35.523Z"
+    "observed_at": "2026-11-15T06:38:53.222Z",
+    "expires_at": "2026-11-18T06:38:53.222Z"
    },
    "attribution": "© OpenStreetMap contributors (ODbL)"
   },
@@ -6645,7 +7374,10 @@
    "id": "osm-node-14105254901",
    "name": "M Kitchen",
    "category": "food",
-   "address": "44, Đường Phan Tôn",
+   "address": "Số 44 Đường Phan Tôn",
+   "type_label": "Quán ăn",
+   "lat": 16.052654,
+   "lon": 108.24533,
    "dishes": [],
    "hours": {
     "intervals": [
@@ -6679,8 +7411,8 @@
      }
     ],
     "source_url": "https://www.openstreetmap.org/node/14105254901",
-    "observed_at": "2026-11-15T01:05:35.523Z",
-    "expires_at": "2026-11-18T01:05:35.523Z"
+    "observed_at": "2026-11-15T06:38:53.222Z",
+    "expires_at": "2026-11-18T06:38:53.222Z"
    },
    "attribution": "© OpenStreetMap contributors (ODbL)"
   },
@@ -6688,7 +7420,10 @@
    "id": "osm-node-14106869301",
    "name": "NGON DA NANG",
    "category": "food",
-   "address": "88B, Đường Lê Quang Đạo",
+   "address": "Số 88B Đường Lê Quang Đạo",
+   "type_label": "Quán ăn Việt",
+   "lat": 16.049658,
+   "lon": 108.24569,
    "dishes": [],
    "hours": {
     "intervals": [
@@ -6708,8 +7443,8 @@
      }
     ],
     "source_url": "https://www.openstreetmap.org/node/14106869301",
-    "observed_at": "2026-11-15T01:05:35.523Z",
-    "expires_at": "2026-11-18T01:05:35.523Z"
+    "observed_at": "2026-11-15T06:38:53.222Z",
+    "expires_at": "2026-11-18T06:38:53.222Z"
    },
    "attribution": "© OpenStreetMap contributors (ODbL)"
   },
@@ -6717,7 +7452,10 @@
    "id": "osm-node-14115263501",
    "name": "Sita",
    "category": "food",
-   "address": "48, Đường Trần Duy Chiến",
+   "address": "Số 48 Đường Trần Duy Chiến",
+   "type_label": "Quán ăn",
+   "lat": 16.0873487,
+   "lon": 108.2434897,
    "dishes": [],
    "hours": {
     "intervals": [
@@ -6737,8 +7475,8 @@
      }
     ],
     "source_url": "https://www.openstreetmap.org/node/14115263501",
-    "observed_at": "2026-11-15T01:05:35.523Z",
-    "expires_at": "2026-11-18T01:05:35.523Z"
+    "observed_at": "2026-11-15T06:38:53.222Z",
+    "expires_at": "2026-11-18T06:38:53.222Z"
    },
    "attribution": "© OpenStreetMap contributors (ODbL)"
   },
@@ -6746,7 +7484,10 @@
    "id": "osm-node-14134320401",
    "name": "Shuyi",
    "category": "cafe",
-   "address": "113, Đường Nguyễn Văn Thoại",
+   "address": "Số 113 Đường Nguyễn Văn Thoại",
+   "type_label": "Quán cà phê",
+   "lat": 16.0544247,
+   "lon": 108.2395669,
    "dishes": [],
    "hours": {
     "intervals": [
@@ -6766,8 +7507,8 @@
      }
     ],
     "source_url": "https://www.openstreetmap.org/node/14134320401",
-    "observed_at": "2026-11-15T01:05:35.523Z",
-    "expires_at": "2026-11-18T01:05:35.523Z"
+    "observed_at": "2026-11-15T06:38:53.222Z",
+    "expires_at": "2026-11-18T06:38:53.222Z"
    },
    "attribution": "© OpenStreetMap contributors (ODbL)"
   },
@@ -6775,7 +7516,10 @@
    "id": "osm-node-14172705701",
    "name": "Alt: Plant Based Vegan Café",
    "category": "food",
-   "address": "90, Đường Bà Huyện Thanh Quan",
+   "address": "Số 90 Đường Bà Huyện Thanh Quan",
+   "type_label": "Quán ăn",
+   "lat": 16.0441645,
+   "lon": 108.245858,
    "dishes": [],
    "hours": {
     "intervals": [
@@ -6795,8 +7539,8 @@
      }
     ],
     "source_url": "https://www.openstreetmap.org/node/14172705701",
-    "observed_at": "2026-11-15T01:05:35.523Z",
-    "expires_at": "2026-11-18T01:05:35.523Z"
+    "observed_at": "2026-11-15T06:38:53.222Z",
+    "expires_at": "2026-11-18T06:38:53.222Z"
    },
    "attribution": "© OpenStreetMap contributors (ODbL)"
   },
@@ -6804,7 +7548,10 @@
    "id": "osm-node-14184609501",
    "name": "NBT coffee",
    "category": "cafe",
-   "address": "75-77-79, Đường Tôn Đức Thắng",
+   "address": "Số 75-77-79 Đường Tôn Đức Thắng",
+   "type_label": "Quán cà phê",
+   "lat": 16.0598912,
+   "lon": 108.1762409,
    "dishes": [],
    "hours": {
     "intervals": [
@@ -6824,8 +7571,8 @@
      }
     ],
     "source_url": "https://www.openstreetmap.org/node/14184609501",
-    "observed_at": "2026-11-15T01:05:35.523Z",
-    "expires_at": "2026-11-18T01:05:35.523Z"
+    "observed_at": "2026-11-15T06:38:53.222Z",
+    "expires_at": "2026-11-18T06:38:53.222Z"
    },
    "attribution": "© OpenStreetMap contributors (ODbL)"
   },
@@ -6833,7 +7580,10 @@
    "id": "osm-node-14190948201",
    "name": "emoi.coffeestand",
    "category": "cafe",
-   "address": "72, Đường Trần Khánh Dư",
+   "address": "Số 72 Đường Trần Khánh Dư",
+   "type_label": "Quán cà phê",
+   "lat": 16.051403,
+   "lon": 108.241556,
    "dishes": [],
    "hours": {
     "intervals": [
@@ -6853,8 +7603,8 @@
      }
     ],
     "source_url": "https://www.openstreetmap.org/node/14190948201",
-    "observed_at": "2026-11-15T01:05:35.523Z",
-    "expires_at": "2026-11-18T01:05:35.523Z"
+    "observed_at": "2026-11-15T06:38:53.222Z",
+    "expires_at": "2026-11-18T06:38:53.222Z"
    },
    "attribution": "© OpenStreetMap contributors (ODbL)"
   },
@@ -6862,7 +7612,10 @@
    "id": "osm-node-14203033401",
    "name": "Bánh Mì BÀ RY I Madam Ry",
    "category": "cafe",
-   "address": "36, Đường Đào Tấn",
+   "address": "Số 36 Đường Đào Tấn",
+   "type_label": "Quán cà phê",
+   "lat": 16.0571096,
+   "lon": 108.2215483,
    "dishes": [],
    "hours": {
     "intervals": [
@@ -6882,8 +7635,8 @@
      }
     ],
     "source_url": "https://www.openstreetmap.org/node/14203033401",
-    "observed_at": "2026-11-15T01:05:35.523Z",
-    "expires_at": "2026-11-18T01:05:35.523Z"
+    "observed_at": "2026-11-15T06:38:53.222Z",
+    "expires_at": "2026-11-18T06:38:53.222Z"
    },
    "attribution": "© OpenStreetMap contributors (ODbL)"
   },
@@ -6891,7 +7644,10 @@
    "id": "osm-node-14269716101",
    "name": "Nem Lụi - Bò Lá Lốt Được Chợ Hàn",
    "category": "food",
-   "address": "47, Đường Phan Châu Trinh, Đà Nẵng",
+   "address": "Số 47 Đường Phan Châu Trinh, Hải Châu, Đà Nẵng",
+   "type_label": "Quán ăn",
+   "lat": 16.0679333,
+   "lon": 108.2203787,
    "dishes": [],
    "hours": {
     "intervals": [
@@ -6911,8 +7667,8 @@
      }
     ],
     "source_url": "https://www.openstreetmap.org/node/14269716101",
-    "observed_at": "2026-11-15T01:05:35.523Z",
-    "expires_at": "2026-11-18T01:05:35.523Z"
+    "observed_at": "2026-11-15T06:38:53.222Z",
+    "expires_at": "2026-11-18T06:38:53.222Z"
    },
    "attribution": "© OpenStreetMap contributors (ODbL)"
   },
@@ -6920,7 +7676,10 @@
    "id": "osm-node-14283440701",
    "name": "Cafeholic Garden Coffee",
    "category": "cafe",
-   "address": "61-63, Đường Trung Lương 9",
+   "address": "Số 61-63 Đường Trung Lương 9",
+   "type_label": "Quán cà phê",
+   "lat": 16.0196678,
+   "lon": 108.2356325,
    "dishes": [],
    "hours": {
     "intervals": [
@@ -6940,8 +7699,8 @@
      }
     ],
     "source_url": "https://www.openstreetmap.org/node/14283440701",
-    "observed_at": "2026-11-15T01:05:35.523Z",
-    "expires_at": "2026-11-18T01:05:35.523Z"
+    "observed_at": "2026-11-15T06:38:53.222Z",
+    "expires_at": "2026-11-18T06:38:53.222Z"
    },
    "attribution": "© OpenStreetMap contributors (ODbL)"
   },
@@ -6949,7 +7708,10 @@
    "id": "osm-node-14293201101",
    "name": "Hi Coffee & Restaurant",
    "category": "food",
-   "address": "92, Đường Bà Huyện Thanh Quan",
+   "address": "Số 92 Đường Bà Huyện Thanh Quan",
+   "type_label": "Quán ăn",
+   "lat": 16.0441906,
+   "lon": 108.2460089,
    "dishes": [],
    "hours": {
     "intervals": [
@@ -6969,8 +7731,8 @@
      }
     ],
     "source_url": "https://www.openstreetmap.org/node/14293201101",
-    "observed_at": "2026-11-15T01:05:35.523Z",
-    "expires_at": "2026-11-18T01:05:35.523Z"
+    "observed_at": "2026-11-15T06:38:53.222Z",
+    "expires_at": "2026-11-18T06:38:53.222Z"
    },
    "attribution": "© OpenStreetMap contributors (ODbL)"
   },
@@ -6978,7 +7740,10 @@
    "id": "osm-node-14320271301",
    "name": "Giay cafe",
    "category": "cafe",
-   "address": "304, Đường Phạm Cự Lượng",
+   "address": "Số 304 Đường Phạm Cự Lượng",
+   "type_label": "Quán cà phê",
+   "lat": 16.0546736,
+   "lon": 108.2379493,
    "dishes": [],
    "hours": {
     "intervals": [
@@ -7005,8 +7770,8 @@
      }
     ],
     "source_url": "https://www.openstreetmap.org/node/14320271301",
-    "observed_at": "2026-11-15T01:05:35.523Z",
-    "expires_at": "2026-11-18T01:05:35.523Z"
+    "observed_at": "2026-11-15T06:38:53.222Z",
+    "expires_at": "2026-11-18T06:38:53.222Z"
    },
    "attribution": "© OpenStreetMap contributors (ODbL)"
   },
@@ -7015,6 +7780,9 @@
    "name": "Ngọt Cafe",
    "category": "cafe",
    "address": null,
+   "type_label": "Quán cà phê",
+   "lat": 16.0634923,
+   "lon": 108.2205949,
    "dishes": [],
    "hours": {
     "intervals": [
@@ -7034,8 +7802,8 @@
      }
     ],
     "source_url": "https://www.openstreetmap.org/node/14332371464",
-    "observed_at": "2026-11-15T01:05:35.523Z",
-    "expires_at": "2026-11-18T01:05:35.523Z"
+    "observed_at": "2026-11-15T06:38:53.222Z",
+    "expires_at": "2026-11-18T06:38:53.222Z"
    },
    "attribution": "© OpenStreetMap contributors (ODbL)"
   },
@@ -7043,7 +7811,10 @@
    "id": "osm-node-14332757101",
    "name": "Com tam mien tay",
    "category": "food",
-   "address": "216, Đường Phan Đăng Lưu",
+   "address": "Số 216 Đường Phan Đăng Lưu",
+   "type_label": "Quán ăn",
+   "lat": 16.0364686,
+   "lon": 108.2118146,
    "dishes": [],
    "hours": {
     "intervals": [
@@ -7077,8 +7848,8 @@
      }
     ],
     "source_url": "https://www.openstreetmap.org/node/14332757101",
-    "observed_at": "2026-11-15T01:05:35.523Z",
-    "expires_at": "2026-11-18T01:05:35.523Z"
+    "observed_at": "2026-11-15T06:38:53.222Z",
+    "expires_at": "2026-11-18T06:38:53.222Z"
    },
    "attribution": "© OpenStreetMap contributors (ODbL)"
   },
@@ -7086,7 +7857,10 @@
    "id": "osm-node-14339986180",
    "name": "Hành Giả Chay Quán",
    "category": "food",
-   "address": "19, Đường Hoàng Đức Lương",
+   "address": "Số 19 Đường Hoàng Đức Lương",
+   "type_label": "Quán ăn",
+   "lat": 16.0749101,
+   "lon": 108.232861,
    "dishes": [],
    "hours": {
     "intervals": [
@@ -7106,8 +7880,8 @@
      }
     ],
     "source_url": "https://www.openstreetmap.org/node/14339986180",
-    "observed_at": "2026-11-15T01:05:35.523Z",
-    "expires_at": "2026-11-18T01:05:35.523Z"
+    "observed_at": "2026-11-15T06:38:53.222Z",
+    "expires_at": "2026-11-18T06:38:53.222Z"
    },
    "attribution": "© OpenStreetMap contributors (ODbL)"
   },
@@ -7116,6 +7890,9 @@
    "name": "PapaSteak",
    "category": "food",
    "address": null,
+   "type_label": "Quán ăn",
+   "lat": 16.0553,
+   "lon": 108.222401,
    "dishes": [],
    "hours": {
     "intervals": [
@@ -7135,8 +7912,8 @@
      }
     ],
     "source_url": "https://www.openstreetmap.org/node/14340300180",
-    "observed_at": "2026-11-15T01:05:35.523Z",
-    "expires_at": "2026-11-18T01:05:35.523Z"
+    "observed_at": "2026-11-15T06:38:53.222Z",
+    "expires_at": "2026-11-18T06:38:53.222Z"
    },
    "attribution": "© OpenStreetMap contributors (ODbL)"
   },
@@ -7145,6 +7922,9 @@
    "name": "Caro",
    "category": "cafe",
    "address": null,
+   "type_label": "Quán cà phê",
+   "lat": 16.0693631,
+   "lon": 108.2235915,
    "dishes": [],
    "hours": {
     "intervals": [
@@ -7164,8 +7944,8 @@
      }
     ],
     "source_url": "https://www.openstreetmap.org/node/14346439736",
-    "observed_at": "2026-11-15T01:05:35.523Z",
-    "expires_at": "2026-11-18T01:05:35.523Z"
+    "observed_at": "2026-11-15T06:38:53.222Z",
+    "expires_at": "2026-11-18T06:38:53.222Z"
    },
    "attribution": "© OpenStreetMap contributors (ODbL)"
   },
@@ -7174,6 +7954,9 @@
    "name": "Bánh Tráng Kẹp Dì Hoa",
    "category": "food",
    "address": null,
+   "type_label": "Quán ăn",
+   "lat": 16.0526851,
+   "lon": 108.2200018,
    "dishes": [],
    "hours": {
     "intervals": [
@@ -7193,8 +7976,8 @@
      }
     ],
     "source_url": "https://www.openstreetmap.org/node/14348370922",
-    "observed_at": "2026-11-15T01:05:35.523Z",
-    "expires_at": "2026-11-18T01:05:35.523Z"
+    "observed_at": "2026-11-15T06:38:53.222Z",
+    "expires_at": "2026-11-18T06:38:53.222Z"
    },
    "attribution": "© OpenStreetMap contributors (ODbL)"
   },
@@ -7203,6 +7986,9 @@
    "name": "Giác Cafe",
    "category": "cafe",
    "address": null,
+   "type_label": "Quán cà phê",
+   "lat": 16.0532111,
+   "lon": 108.2204161,
    "dishes": [],
    "hours": {
     "intervals": [
@@ -7222,8 +8008,8 @@
      }
     ],
     "source_url": "https://www.openstreetmap.org/node/14348394552",
-    "observed_at": "2026-11-15T01:05:35.523Z",
-    "expires_at": "2026-11-18T01:05:35.523Z"
+    "observed_at": "2026-11-15T06:38:53.222Z",
+    "expires_at": "2026-11-18T06:38:53.222Z"
    },
    "attribution": "© OpenStreetMap contributors (ODbL)"
   },
@@ -7231,7 +8017,10 @@
    "id": "osm-node-14373676601",
    "name": "Hủ Tiếu A Tâm",
    "category": "food",
-   "address": "73, Đường Nguyễn Duy Hiệu",
+   "address": "Số 73 Đường Nguyễn Duy Hiệu",
+   "type_label": "Quán ăn",
+   "lat": 16.0561965,
+   "lon": 108.2404974,
    "dishes": [],
    "hours": {
     "intervals": [
@@ -7251,8 +8040,8 @@
      }
     ],
     "source_url": "https://www.openstreetmap.org/node/14373676601",
-    "observed_at": "2026-11-15T01:05:35.523Z",
-    "expires_at": "2026-11-18T01:05:35.523Z"
+    "observed_at": "2026-11-15T06:38:53.222Z",
+    "expires_at": "2026-11-18T06:38:53.222Z"
    },
    "attribution": "© OpenStreetMap contributors (ODbL)"
   },
@@ -7260,7 +8049,10 @@
    "id": "osm-way-754677601",
    "name": "ỐC HÀN - ĐÀ NẴNG",
    "category": "food",
-   "address": "1B, Đường Lê Duẩn, Đà Nẵng",
+   "address": "Số 1B Đường Lê Duẩn, Hải Châu, Đà Nẵng",
+   "type_label": "Quán ăn",
+   "lat": 16.0715281,
+   "lon": 108.2244372,
    "dishes": [],
    "hours": {
     "intervals": [
@@ -7280,8 +8072,8 @@
      }
     ],
     "source_url": "https://www.openstreetmap.org/way/754677601",
-    "observed_at": "2026-11-15T01:05:35.523Z",
-    "expires_at": "2026-11-18T01:05:35.523Z"
+    "observed_at": "2026-11-15T06:38:53.222Z",
+    "expires_at": "2026-11-18T06:38:53.222Z"
    },
    "attribution": "© OpenStreetMap contributors (ODbL)"
   },
@@ -7289,7 +8081,10 @@
    "id": "osm-way-1050234335",
    "name": "Buffet Hải Sản Đà Nẵng Mr Mộc",
    "category": "food",
-   "address": "78 võ nguyên giáp, Phường Sơn Trà",
+   "address": "78 võ nguyên giáp, Sơn Trà, Phường Sơn Trà",
+   "type_label": "Quán ăn",
+   "lat": 16.0824052,
+   "lon": 108.2473835,
    "dishes": [],
    "hours": {
     "intervals": [
@@ -7309,8 +8104,8 @@
      }
     ],
     "source_url": "https://www.openstreetmap.org/way/1050234335",
-    "observed_at": "2026-11-15T01:05:35.523Z",
-    "expires_at": "2026-11-18T01:05:35.523Z"
+    "observed_at": "2026-11-15T06:38:53.222Z",
+    "expires_at": "2026-11-18T06:38:53.222Z"
    },
    "attribution": "© OpenStreetMap contributors (ODbL)"
   },
@@ -7318,7 +8113,10 @@
    "id": "osm-way-1181332013",
    "name": "XLIII Specialty Coffee",
    "category": "cafe",
-   "address": "422, Đường Ngô Thì Sĩ",
+   "address": "Số 422 Đường Ngô Thì Sĩ",
+   "type_label": "Quán cà phê",
+   "lat": 16.0480775,
+   "lon": 108.2459757,
    "dishes": [],
    "hours": {
     "intervals": [
@@ -7338,8 +8136,8 @@
      }
     ],
     "source_url": "https://www.openstreetmap.org/way/1181332013",
-    "observed_at": "2026-11-15T01:05:35.523Z",
-    "expires_at": "2026-11-18T01:05:35.523Z"
+    "observed_at": "2026-11-15T06:38:53.222Z",
+    "expires_at": "2026-11-18T06:38:53.222Z"
    },
    "attribution": "© OpenStreetMap contributors (ODbL)"
   },
@@ -7348,6 +8146,9 @@
    "name": "Loving Vegan",
    "category": "food",
    "address": null,
+   "type_label": "Quán ăn Việt",
+   "lat": 16.0538574,
+   "lon": 108.24453,
    "dishes": [],
    "hours": {
     "intervals": [
@@ -7367,8 +8168,8 @@
      }
     ],
     "source_url": "https://www.openstreetmap.org/way/1208690134",
-    "observed_at": "2026-11-15T01:05:35.523Z",
-    "expires_at": "2026-11-18T01:05:35.523Z"
+    "observed_at": "2026-11-15T06:38:53.222Z",
+    "expires_at": "2026-11-18T06:38:53.222Z"
    },
    "attribution": "© OpenStreetMap contributors (ODbL)"
   },
@@ -7376,7 +8177,10 @@
    "id": "osm-way-1463167266",
    "name": "Phở An",
    "category": "food",
-   "address": "360, Đường Võ Nguyên Giáp, Da Nang",
+   "address": "Số 360 Đường Võ Nguyên Giáp, Ngũ Hành Sơn, Da Nang",
+   "type_label": "Quán ăn Việt",
+   "lat": 16.0438442,
+   "lon": 108.2475849,
    "dishes": [],
    "hours": {
     "intervals": [
@@ -7396,8 +8200,8 @@
      }
     ],
     "source_url": "https://www.openstreetmap.org/way/1463167266",
-    "observed_at": "2026-11-15T01:05:35.523Z",
-    "expires_at": "2026-11-18T01:05:35.523Z"
+    "observed_at": "2026-11-15T06:38:53.222Z",
+    "expires_at": "2026-11-18T06:38:53.222Z"
    },
    "attribution": "© OpenStreetMap contributors (ODbL)"
   },
@@ -7405,7 +8209,10 @@
    "id": "osm-way-1463170014",
    "name": "Nhà Bếp Xưa",
    "category": "food",
-   "address": "64B, Đường Hà Bổng, Đà Nẵng",
+   "address": "Số 64B Đường Hà Bổng, Quận Sơn Trà, Đà Nẵng",
+   "type_label": "Quán ăn Việt",
+   "lat": 16.0661714,
+   "lon": 108.2442406,
    "dishes": [],
    "hours": {
     "intervals": [
@@ -7425,8 +8232,8 @@
      }
     ],
     "source_url": "https://www.openstreetmap.org/way/1463170014",
-    "observed_at": "2026-11-15T01:05:35.523Z",
-    "expires_at": "2026-11-18T01:05:35.523Z"
+    "observed_at": "2026-11-15T06:38:53.222Z",
+    "expires_at": "2026-11-18T06:38:53.222Z"
    },
    "attribution": "© OpenStreetMap contributors (ODbL)"
   },
@@ -7434,7 +8241,10 @@
    "id": "osm-way-1518794391",
    "name": "BitCoffee",
    "category": "cafe",
-   "address": "1, Nguyễn Đăng Giai, Đà Nẵng",
+   "address": "Số 1 Nguyễn Đăng Giai, Đà Nẵng",
+   "type_label": "Quán cà phê",
+   "lat": 16.1051987,
+   "lon": 108.2622384,
    "dishes": [],
    "hours": {
     "intervals": [
@@ -7453,8 +8263,8 @@
      }
     ],
     "source_url": "https://www.openstreetmap.org/way/1518794391",
-    "observed_at": "2026-11-15T01:05:35.523Z",
-    "expires_at": "2026-11-18T01:05:35.523Z"
+    "observed_at": "2026-11-15T06:38:53.222Z",
+    "expires_at": "2026-11-18T06:38:53.222Z"
    },
    "attribution": "© OpenStreetMap contributors (ODbL)"
   },
@@ -7463,6 +8273,9 @@
    "name": "Donald Trung",
    "category": "food",
    "address": null,
+   "type_label": "Quán ăn Việt",
+   "lat": 16.0679169,
+   "lon": 108.204882,
    "dishes": [],
    "hours": {
     "intervals": [
@@ -7482,8 +8295,8 @@
      }
     ],
     "source_url": "https://www.openstreetmap.org/way/1535565789",
-    "observed_at": "2026-11-15T01:05:35.523Z",
-    "expires_at": "2026-11-18T01:05:35.523Z"
+    "observed_at": "2026-11-15T06:38:53.222Z",
+    "expires_at": "2026-11-18T06:38:53.222Z"
    },
    "attribution": "© OpenStreetMap contributors (ODbL)"
   },
@@ -7492,6 +8305,9 @@
    "name": "Highlands Coffee",
    "category": "cafe",
    "address": null,
+   "type_label": "Quán cà phê",
+   "lat": 16.0702896,
+   "lon": 108.2135512,
    "dishes": [],
    "hours": {
     "intervals": [
@@ -7511,8 +8327,8 @@
      }
     ],
     "source_url": "https://www.openstreetmap.org/way/1535565790",
-    "observed_at": "2026-11-15T01:05:35.523Z",
-    "expires_at": "2026-11-18T01:05:35.523Z"
+    "observed_at": "2026-11-15T06:38:53.222Z",
+    "expires_at": "2026-11-18T06:38:53.222Z"
    },
    "attribution": "© OpenStreetMap contributors (ODbL)"
   }
@@ -7522,60 +8338,72 @@
    "id": "osm-node-2148666607",
    "name": "CGV Vĩnh Trung Đà Nẵng",
    "address": null,
+   "type_label": "Rạp chiếu phim",
    "lat": 16.0667769,
    "lon": 108.2137381,
    "source_url": "https://www.openstreetmap.org/node/2148666607",
-   "observed_at": "2026-11-15T01:05:35.523Z",
-   "expires_at": "2026-11-18T01:05:35.523Z",
+   "observed_at": "2026-11-15T06:38:53.222Z",
+   "expires_at": "2026-11-18T06:38:53.222Z",
    "attribution": "© OpenStreetMap contributors (ODbL)"
   },
   {
    "id": "osm-node-5542427121",
    "name": "CGV",
    "address": null,
+   "type_label": "Rạp chiếu phim",
    "lat": 16.0717819,
    "lon": 108.2299111,
    "source_url": "https://www.openstreetmap.org/node/5542427121",
-   "observed_at": "2026-11-15T01:05:35.523Z",
-   "expires_at": "2026-11-18T01:05:35.523Z",
+   "observed_at": "2026-11-15T06:38:53.222Z",
+   "expires_at": "2026-11-18T06:38:53.222Z",
    "attribution": "© OpenStreetMap contributors (ODbL)"
   },
   {
    "id": "osm-node-6520986632",
    "name": "Starlight",
    "address": null,
+   "type_label": "Rạp chiếu phim",
    "lat": 16.0664264,
    "lon": 108.203356,
    "source_url": "https://www.openstreetmap.org/node/6520986632",
-   "observed_at": "2026-11-15T01:05:35.523Z",
-   "expires_at": "2026-11-18T01:05:35.523Z",
+   "observed_at": "2026-11-15T06:38:53.222Z",
+   "expires_at": "2026-11-18T06:38:53.222Z",
    "attribution": "© OpenStreetMap contributors (ODbL)"
   },
   {
    "id": "osm-node-12608973951",
    "name": "Lê Độ",
-   "address": "46, Trần Phú",
+   "address": "Số 46 Trần Phú",
+   "type_label": "Rạp chiếu phim",
    "lat": 16.0711592,
    "lon": 108.2238854,
    "source_url": "https://www.openstreetmap.org/node/12608973951",
-   "observed_at": "2026-11-15T01:05:35.523Z",
-   "expires_at": "2026-11-18T01:05:35.523Z",
+   "observed_at": "2026-11-15T06:38:53.222Z",
+   "expires_at": "2026-11-18T06:38:53.222Z",
    "attribution": "© OpenStreetMap contributors (ODbL)"
   },
   {
    "id": "osm-node-14109229682",
    "name": "Galaxy Cinema",
    "address": null,
+   "type_label": "Rạp chiếu phim",
    "lat": 16.0666418,
    "lon": 108.1870259,
    "source_url": "https://www.openstreetmap.org/node/14109229682",
-   "observed_at": "2026-11-15T01:05:35.523Z",
-   "expires_at": "2026-11-18T01:05:35.523Z",
+   "observed_at": "2026-11-15T06:38:53.222Z",
+   "expires_at": "2026-11-18T06:38:53.222Z",
    "attribution": "© OpenStreetMap contributors (ODbL)"
   }
  ],
  "held": {
   "no_hours": 0,
-  "bad_hours": 13
+  "bad_hours": 11
+ },
+ "addresses": {
+  "lookups": 5,
+  "hits": 0,
+  "failed": 5,
+  "withAddress": 209,
+  "total": 258
  }
 }
