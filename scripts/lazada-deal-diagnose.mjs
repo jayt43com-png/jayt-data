@@ -1,0 +1,46 @@
+﻿import {readFile} from 'node:fs/promises';
+import {pathToFileURL} from 'node:url';
+import {parseDealRow} from './deal-feed-job.mjs';
+import {selectDeals} from './deal-selector.mjs';
+import {guardFeed} from '../lib/truth-and-affiliate-guard.mjs';
+
+// Counts are first rejection per stage; the affiliate guard can report multiple reasons.
+export function diagnoseLazada(rows, {approvedCategories = [], now = Date.now(), selectorOptions = {}} = {}) {
+ if (!Array.isArray(rows)) throw Error('ROWS_INVALID');
+ const reasons = {}, seen = new Set(), accepted = [];
+ const add = (stage, reason, row, index) => {
+  const key = `${stage}:${reason}`;
+  const entry = reasons[key] ??= {stage, reason, count: 0, samples: []};
+  entry.count++;
+  if (entry.samples.length < 5) entry.samples.push({index, row});
+ };
+ for (const [index, row] of rows.entries()) {
+  const id = String(row?.product_id ?? '');
+  if (!id) { add('feed', 'MISSING_ID', row, index); continue; }
+  if (seen.has(id)) { add('feed', 'DUPLICATE_ID', row, index); continue; }
+  seen.add(id);
+  const parsed = parseDealRow(row, 'lazada.vn', approvedCategories, now);
+  if (parsed.held) { add('feed', parsed.held, row, index); continue; }
+  const guard = guardFeed([{...parsed.record, merchant: undefined}], {now});
+  if (guard.held.length) {
+   for (const reason of guard.held[0].reasons) add('guard', reason, row, index);
+   continue;
+  }
+  accepted.push({raw: row, index, record: {...parsed.record, id, platform: 'lazada', aff_link: parsed.record.affiliate_url}});
+ }
+ const selection = selectDeals(accepted.map(item => item.record), {...selectorOptions, now});
+ for (const exclusion of selection.exclusions) {
+  const item = accepted.find(entry => entry.record.id === exclusion.id);
+  if (item) add('selector', exclusion.reason, item.raw, item.index);
+ }
+ return {total: rows.length, feedAccepted: accepted.length, selectorStatus: selection.status,
+  selected: selection.shelves.byPlatform.lazada.length, reasons};
+}
+
+if (process.argv[1] && import.meta.url === pathToFileURL(process.argv[1]).href) {
+ const [file, categoriesFile] = process.argv.slice(2);
+ if (!file || !categoriesFile) throw Error('Usage: node scripts/lazada-deal-diagnose.mjs rows.json approved-categories.json');
+ const rows = JSON.parse(await readFile(file, 'utf8'));
+ const approvedCategories = JSON.parse(await readFile(categoriesFile, 'utf8'));
+ console.log(JSON.stringify(diagnoseLazada(rows, {approvedCategories}), null, 2));
+}
