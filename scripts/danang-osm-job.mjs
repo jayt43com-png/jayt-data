@@ -5,6 +5,7 @@ import {normalizeOsmElements} from '../lib/osm-danang-places.mjs';
 import {fromTags, enrichAddresses} from './danang-osm-address.mjs';
 import {parseOsmHours} from '../lib/osm-hours.mjs';
 import {categoryLabel} from '../lib/danang-category-label.mjs';
+import {cleanVenueName, coffeeShelfOk} from '../lib/venue-name-clean.mjs';
 
 // Da Nang places from OpenStreetMap (ODbL, free): name + opening_hours -> a jayt-dn-venues-v1 hours fact.
 // Only hours that parse cleanly are kept; nothing is invented (no price, no rating). Output is a local
@@ -18,11 +19,12 @@ export function osmVenues(overpassJson, {now = Date.now(), ttlHours = 72} = {}) 
  const tagsById = new Map((overpassJson?.elements ?? []).map(element => [element.type + '/' + element.id, element.tags]));
  for (const place of normalizeOsmElements(overpassJson)) {
   // Cinemas are listed by name and place whether or not OSM has hours for them (showtimes live on the cinema's own site).
-  if (place.category === 'cinema') { cinemas.push({id: 'osm-' + place.osm_id.replace('/', '-'), name: place.name, address: fromTags(tagsById.get(place.osm_id)), type_label: categoryLabel(place.category, tagsById.get(place.osm_id)), lat: place.lat, lon: place.lon, source_url: 'https://www.openstreetmap.org/' + place.osm_id, observed_at, expires_at, attribution: place.attribution}); continue; }
+  if (place.category === 'cinema') { cinemas.push({id: 'osm-' + place.osm_id.replace('/', '-'), name: cleanVenueName(tagsById.get(place.osm_id), place.name) ?? place.name, address: fromTags(tagsById.get(place.osm_id)), type_label: categoryLabel(place.category, tagsById.get(place.osm_id)), lat: place.lat, lon: place.lon, source_url: 'https://www.openstreetmap.org/' + place.osm_id, observed_at, expires_at, attribution: place.attribution}); continue; }
   if (!place.opening_hours) { held.no_hours++; continue; }
   const intervals = parseOpeningHours(place.opening_hours);
   if (!intervals) { held.bad_hours++; continue; }
-  venues.push({id: 'osm-' + place.osm_id.replace('/', '-'), name: place.name, category: place.category, address: fromTags(tagsById.get(place.osm_id)), type_label: categoryLabel(place.category, tagsById.get(place.osm_id)), lat: place.lat, lon: place.lon,
+  const shownName = cleanVenueName(tagsById.get(place.osm_id), place.name); if (!shownName) continue;
+  venues.push({id: 'osm-' + place.osm_id.replace('/', '-'), name: shownName, category: place.category === 'cafe' && !coffeeShelfOk(shownName, tagsById.get(place.osm_id)) ? 'food' : place.category, address: fromTags(tagsById.get(place.osm_id)), type_label: categoryLabel(place.category, tagsById.get(place.osm_id)), lat: place.lat, lon: place.lon,
    dishes: [], hours: {intervals, source_url: 'https://www.openstreetmap.org/' + place.osm_id, observed_at, expires_at}, attribution: place.attribution});
  }
  return {schema: 'jayt-dn-venues-v1', fixtureOnly: false, source: 'openstreetmap-overpass', venues, cinemas, held};
