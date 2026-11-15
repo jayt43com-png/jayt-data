@@ -26,7 +26,7 @@ function venue({open = '17:00', close = '22:00', next = false, days = [0, 1, 2, 
  return projectDanangVenues(input, {now: at}).venues[0];
 }
 
-test('dry-run samples cover both marketplaces and freeship, never publish fixtures', () => {
+test('approved Lazada and other marketplace samples remain held as fixtures', () => {
  const result = collectD5Data(fixture, {now});
  assert.equal(result.opc.status, 'READY_OFFLINE');
  assert.equal(result.publication, 'HELD_FIXTURE');
@@ -45,9 +45,9 @@ test('dry-run samples cover both marketplaces and freeship, never publish fixtur
    assert.equal(record.affiliateVerification, 'STRUCTURE_ONLY_REDIRECT_NOT_CHECKED');
   }
  }
- assert.deepEqual(result.coupons[0].held.map(row => row.reason), ['CAMPAIGN_NOT_APPROVED']);
- assert.deepEqual(result.coupons.map(job => job.records.length), [1, 3, 2]);
- assert.equal(result.coupons[0].records[0].affiliateEvidence.memberId, permissions.channels.lazaffiliate.memberId);
+ assert.deepEqual(result.coupons[0].held.map(row => row.reason), []);
+ assert.deepEqual(result.coupons.map(job => job.records.length), [2, 3, 2]);
+ assert.equal(result.coupons[0].records.find(row => row.provider === 'LAZAFFILIATE').affiliateEvidence.memberId, permissions.channels.lazaffiliate.memberId);
  const codes = result.coupons[1].records.map(row => row.code);
  assert.ok(codes.includes('TESTONLY_GOOD'));
  assert.ok(!codes.includes('TESTONLY_BAD'));
@@ -114,13 +114,13 @@ test('coupon snapshots require actual coupon endpoint; product feeds never imply
  assert.throws(() => coupon(fixture, {job: 'coupon-other'}), /COUPON_ARGUMENT_INVALID/);
 });
 
-test('approved config can enable AT Lazada without changing the default campaign lock', () => {
+test('approved Lazada accepts AT with the default and explicit configuration', () => {
  const input = patched(fixture.accessTrade.data.find(row => row.merchant === 'lazada'));
- assert.equal(coupon(input, {job: 'coupon-lazada'}).records.length, 0);
+ assert.equal(coupon(input, {job: 'coupon-lazada'}).records.length, 1);
  const result = coupon(input, {job: 'coupon-lazada', config: {...permissions, lazada_at_approved: true}});
  assert.equal(result.records.length, 1);
  assert.equal(result.affiliateGate.status, 'PASS');
- assert.equal(permissions.lazada_at_approved, false);
+ assert.equal(permissions.lazada_at_approved, true);
 });
 
 test('deduplication does not hide a later valid code after an invalid duplicate', () => {

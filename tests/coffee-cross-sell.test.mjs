@@ -150,7 +150,7 @@ test('editorial SKU order is respected after category/freshness/discount/affilia
  assert.ok(selectCrossSell(feed, 'coffee_work', {now, picks}).records.every(row => row.id !== 'shopee-106'));
 });
 
-test('truth and affiliate gates reject stale sources, fake discounts, wrong category/owner, raw and pending links', () => {
+test('truth and affiliate gates reject stale sources, fake discounts, wrong category/owner and raw links; approved Lazada passes', () => {
  const original = sampleMarketplaceFeed().records[0];
  for (const mutate of [
   row => { row.source_updated_at = '2026-11-04T03:00:00Z'; },
@@ -169,7 +169,7 @@ test('truth and affiliate gates reject stale sources, fake discounts, wrong cate
  }
  const lazada = {...original, merchant: 'lazada', source_url: 'https://lazada.vn/test-only', affiliate_url:
   'https://go.isclix.com/deep_link/7056405346456083290/5087153089503673507?url=https%3A%2F%2Flazada.vn%2Ftest-only'};
- assert.equal(marketplaceDeals({records: [lazada]}, {now}).records.length, 0);
+ assert.equal(marketplaceDeals({records: [lazada]}, {now}).records.length, 1);
 });
 
 test('raw AT datafeed supplies real listing/sale fields, source clocks, category, voucher terms and expiry', () => {
