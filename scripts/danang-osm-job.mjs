@@ -62,9 +62,23 @@ export const OVERPASS_QUERY = '[out:json][timeout:50];(nwr["amenity"~"^(cafe|res
  'nwr["amenity"="cinema"]["name"](15.95,108.10,16.15,108.30);' +
  'nwr["shop"="books"]["name"]["opening_hours"](15.95,108.10,16.15,108.30););out center 600;';
 
-export async function runDanangOsm({root = '.', now = Date.now(), fetchImpl = globalThis.fetch, endpoint = 'https://overpass-api.de/api/interpreter'} = {}) {
- const response = await fetchImpl(endpoint, {method: 'POST', headers: {'content-type': 'application/x-www-form-urlencoded', 'user-agent': 'jayt-data-osm/1.0'},
-  body: 'data=' + encodeURIComponent(OVERPASS_QUERY), signal: AbortSignal.timeout(60000)});
+// The public Overpass servers answer 504/429 when busy (HELD OVERPASS_HTTP_504 at 07:45 on 15/11): try each public mirror twice, with a pause, before giving up.
+export const OVERPASS_ENDPOINTS = ['https://overpass-api.de/api/interpreter', 'https://overpass.kumi.systems/api/interpreter', 'https://overpass.private.coffee/api/interpreter'];
+export async function fetchOverpass(fetchImpl, {endpoints = OVERPASS_ENDPOINTS, attempts = 2, wait = ms => new Promise(resolve => setTimeout(resolve, ms)), pauseMs = 4000} = {}) {
+ let last = {status: 0};
+ for (let round = 0; round < attempts; round++) for (const endpoint of endpoints) {
+  try {
+   const response = await fetchImpl(endpoint, {method: 'POST', headers: {'content-type': 'application/x-www-form-urlencoded', 'user-agent': 'jayt-data-osm/1.0'},
+    body: 'data=' + encodeURIComponent(OVERPASS_QUERY), signal: AbortSignal.timeout(60000)});
+   if (response.status === 200) return response;
+   last = response;
+  } catch { last = {status: 0}; }
+  await wait(pauseMs);
+ }
+ return last;
+}
+export async function runDanangOsm({root = '.', now = Date.now(), fetchImpl = globalThis.fetch, endpoints, wait} = {}) {
+ const response = await fetchOverpass(fetchImpl, {endpoints, wait});
  if (response.status !== 200) return {status: 'HELD', reason: 'OVERPASS_HTTP_' + response.status};
  const out = osmVenues(await response.json(), {now});
  if (!out.venues.length && !out.cinemas.length) return {status: 'HELD', reason: 'NO_VENUE_WITH_PARSEABLE_HOURS', held: out.held};

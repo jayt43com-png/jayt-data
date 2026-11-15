@@ -33,3 +33,15 @@ test('osm cinemas are listed by name even without opening_hours; unnamed ones ar
  assert.equal(out.venues.length, 0);
  assert.deepEqual(out.cinemas.map(c => [c.name, c.source_url]), [['CGV Test', 'https://www.openstreetmap.org/node/10']]);
 });
+
+import {fetchOverpass} from '../scripts/danang-osm-job.mjs';
+test('overpass: a 504 on the first server falls through to the next mirror; all failing returns the last status', async () => {
+ const calls = [];
+ const fetchImpl = async url => { calls.push(url); return calls.length < 3 ? {status: 504} : {status: 200}; };
+ const ok = await fetchOverpass(fetchImpl, {endpoints: ['a', 'b', 'c'], attempts: 1, wait: async () => {}});
+ assert.equal(ok.status, 200); assert.deepEqual(calls, ['a', 'b', 'c']);
+ const bad = await fetchOverpass(async () => ({status: 504}), {endpoints: ['a', 'b'], attempts: 2, wait: async () => {}});
+ assert.equal(bad.status, 504);
+ const thrown = await fetchOverpass(async () => { throw new Error('net'); }, {endpoints: ['a'], attempts: 1, wait: async () => {}});
+ assert.equal(thrown.status, 0);
+});

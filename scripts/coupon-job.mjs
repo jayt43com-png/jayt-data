@@ -95,7 +95,7 @@ export async function fetchCouponPagesComplete(token, opts) {
  Object.assign(progress, {pages_fetched: pages.length, unique_rows: ids.size, repair_passes: repairs, stop});
  return {pages, ...progress, stop};
 }
-export async function fetchCouponPages(token, {merchantId, fetchImpl, now, waitImpl = wait, progress = {}, maxPages = MAX_PAGES, pageCache = null, wave = 3}) {
+export async function fetchCouponPages(token, {merchantId, fetchImpl, now, waitImpl = wait, progress = {}, maxPages = MAX_PAGES, pageCache = null, wave = 3, paceMs = 0}) {
  need(Number.isSafeInteger(maxPages) && maxPages > 0 && maxPages <= MAX_PAGES, 'ARGUMENTS_INVALID');
  const pages = [], seen = new Set(), ids = new Set();
  Object.assign(progress, {stop: 'FETCH_FAILED', page: 0, pages_fetched: 0, unique_rows: 0, provider_count: null});
@@ -118,6 +118,8 @@ export async function fetchCouponPages(token, {merchantId, fetchImpl, now, waitI
  };
  for (let page = 1; page <= maxPages; page++) {
   progress.page = page;
+  // 15/11: from a local (VN IP) run, one page at a time with a pause: the parallel wave of 3 tripped AccessTrade's 429 (API_RATE_LIMITED at page 22 and 32 of ~140).
+  if (paceMs > 0 && page > 1 && !pageCache?.get(page)) await waitImpl(paceMs);
   const cached = pageCache?.get(page);
   if (!ahead.has(page) && !cached) prefetch(page);
   const url = pageUrl(page);
@@ -304,7 +306,7 @@ export async function runCouponJob(options, {fetchImpl = (...args) => globalThis
    const token = await readToken(options.envFile);
    const pageCache = options.pageCacheFile ? await openPageCache(options.pageCacheFile, {now}) : null;
    let fetched;
-   try { fetched = await fetchCouponPagesComplete(token, {merchantId, fetchImpl, now, waitImpl, progress, pageCache}); }
+   try { fetched = await fetchCouponPagesComplete(token, {merchantId, fetchImpl, now, waitImpl, progress, pageCache, ...(options.execute ? {wave: 1, paceMs: 1100} : {})}); }
    finally { await pageCache?.flush().catch(() => {}); }
    // A complete pass starts the next run from fresh pages; only an interrupted pass leaves pages for resuming.
    if (pageCache && ['SHORT_PAGE', 'PROVIDER_COUNT_REACHED'].includes(fetched.stop)) { pageCache.clear(); await pageCache.flush().catch(() => {}); }

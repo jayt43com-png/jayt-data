@@ -12,6 +12,7 @@ import {collectDanangCards} from '../lib/danang-card-inventory.mjs';
 import {platformKey} from '../lib/fair-ranking.mjs';
 import {rankDeals} from '../lib/rank-deals.mjs';
 import {selectAffordableDeals} from '../lib/deal-price-band.mjs';
+import {enrichDealImages} from '../lib/deal-image-enrich.mjs';
 import {collectMultiCoupons, COUPON_JOBS} from './coupon-multi-job.mjs';
 import {sourceTime} from '../lib/data-window.mjs';
 import {discoveryReason} from '../src/discovery.js';
@@ -495,10 +496,19 @@ export function capVoucherShelf(shelf, rowsByKey, keepKeys = new Set(), max = VO
   item.media = deriveMedia({...item, kind, image: mediaImages.get(item.id)});
  }
  // 14/11: a deep-discount card without a proven picture is not published (empty image/media.src broke the card layout).
- if (!fixtureOnly && (process.env.JAYT_REQUIRE_DEAL_IMAGES === '1' && input.imageHarvest?.items?.some(item => item.kind === 'deal'))) {
+ if (process.env.JAYT_REQUIRE_DEAL_IMAGES === '1' && input.imageHarvest?.items?.some(item => item.kind === 'deal')) {
   const dealShelf = shelf('deals'), before = dealShelf.items.length;
-  dealShelf.items = dealShelf.items.filter(item => item.image && item.media?.src);
-  dealImageDrops = {deals: before - dealShelf.items.length, kept: dealShelf.items.length};
+  const proven = dealShelf.items.filter(item => item.image && item.media?.src), dropped = dealShelf.items.filter(item => !(item.image && item.media?.src));
+  dealShelf.items = proven;
+  // Why a card was held back: the feed row carries no usable picture (NO_VALID_IMAGE / AMBIGUOUS_FEED_IMAGE) or it has one that has not passed the harvester gates.
+  const feedRows = [...productSources.entries()].map(([key, row]) => ({item_id: key, platform: platformKey(row), image: row.image ?? row.image_url ?? row.imageUrl}));
+  const imageReasons = {};
+  for (const {reason} of enrichDealImages(dropped.map(item => ({item_id: item.id, platform: item.platform})), feedRows).excluded) imageReasons[reason] = (imageReasons[reason] ?? 0) + 1;
+  const unproven = dropped.length - Object.values(imageReasons).reduce((sum, count) => sum + count, 0);
+  if (unproven > 0) imageReasons.FEED_IMAGE_NOT_PROVEN = unproven;
+  if (evidenceDiagnostics) evidenceDiagnostics.imageExcluded = imageReasons;
+  if (!proven.length) dealShelf.emptyReason = 'Chưa có deal có ảnh đã qua kiểm tra';
+  dealImageDrops = {deals: before - dealShelf.items.length, kept: dealShelf.items.length, reasons: imageReasons};
   if (dealImageDrops.deals) console.error(`DEALS_WITHOUT_IMAGE_DROPPED ${dealImageDrops.deals}`);
  }
  for (const id of ['deals', 'quick-picks']) {
