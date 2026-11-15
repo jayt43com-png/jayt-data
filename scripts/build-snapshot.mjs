@@ -517,7 +517,6 @@ export function capVoucherShelf(shelf, rowsByKey, keepKeys = new Set(), max = VO
   delete item.rating_line; delete item.price_range_label; delete item.event_date_label;
   { const line = ratingLine({rating_avg: item.rating_avg, review_count: item.review_count, sold: item.sold}); if (line) item.rating_line = line.label; }
   { const src = productSources.get(item.id); if (src?.priceKind === 'VARIANT_RANGE') { const range = priceRangeLabel(src); if (range.kind === 'range') item.price_range_label = range.label; } }
-  if (s.id === 'danang-events') { const when = eventDateLabel(item.start_date, item.end_date, now); if (when.label) item.event_date_label = when.label; }
   delete item.saving_label;
   if (item.priceKind !== 'LISTING' && productSources.get(item.id)?.priceKind !== 'LISTING') { const friendly = friendlySaving({priceVnd: item.priceVnd, listPriceVnd: item.price_original}); if (friendly) item.saving_label = friendly.label; }
   delete item.expiresInHours;
@@ -621,7 +620,10 @@ export function capVoucherShelf(shelf, rowsByKey, keepKeys = new Set(), max = VO
  attachDealCoupons(snapshot, {coupons: dealCoupons ? rows(feeds.coupons) : [], sources: productSources, now});
  for (const shelf of snapshot.shelves) for (const item of shelf.items) {
   delete item.category_tags; delete item.start_date; delete item.end_date;
-  if (shelf.id === 'danang-events') Object.assign(item, eventDates(copySources.get('danang-events:' + item.id)));
+  if (shelf.id === 'danang-events') {
+   Object.assign(item, eventDates(copySources.get('danang-events:' + item.id)));
+   const when = eventDateLabel(item.start_date, item.end_date, new Date(now)); if (when.label) item.event_date_label = when.label;
+  }
   if (['deals', 'books', 'quick-picks'].includes(shelf.id)) { const tags = categoryTags(item); if (tags.length) item.category_tags = tags; }
  }
  attachVoucherItems(snapshot.shelves);

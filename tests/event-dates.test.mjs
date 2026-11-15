@@ -29,6 +29,7 @@ test('build-snapshot: sự kiện có starts_at/ends_at -> thẻ có start_date/
  const snapshot = buildSnapshot(input, {now, allowFixtures: true});
  const item = snapshot.shelves.find(s => s.id === 'danang-events').items[0];
  assert.ok(item.start_date && item.end_date && item.end_date >= item.start_date);
+ assert.equal(item.event_date_label, 'Hôm nay');
  assert.equal(validateSnapshot(snapshot, schema, {now, links: input.links, allowFixtures: true}).status, 'PASS');
  item.end_date = '2000-01-01';
  assert.ok(validateSnapshot(snapshot, schema, {now, links: input.links, allowFixtures: true}).errors.includes('EVENT_DATES_INVALID'));
@@ -37,4 +38,20 @@ test('build-snapshot: sự kiện không có cửa sổ thời gian -> vắng tr
  const snapshot = buildSnapshot(await snapshotSample(), {now, allowFixtures: true});
  const item = snapshot.shelves.find(s => s.id === 'danang-events').items[0];
  assert.equal(Object.hasOwn(item, 'start_date'), false);
+ assert.equal(Object.hasOwn(item, 'event_date_label'), false);
+});
+test('nhãn sự kiện: ngày mai qua ranh giới Việt Nam -> Ngày mai', async () => {
+ const input = await snapshotSample();
+ const tomorrow = new Date((Math.floor((now + 7 * HOUR) / (24 * HOUR)) + 1) * 24 * HOUR - 7 * HOUR);
+ input.entertainment.events[0].starts_at = tomorrow.toISOString();
+ input.entertainment.events[0].ends_at = new Date(tomorrow.getTime() + HOUR).toISOString();
+ const item = buildSnapshot(input, {now, allowFixtures: true}).shelves.find(s => s.id === 'danang-events').items[0];
+ assert.equal(item.event_date_label, 'Ngày mai');
+});
+test('nhãn sự kiện: nhiều thẻ thiếu ngày -> không tạo nhãn', async () => {
+ const input = await snapshotSample();
+ input.entertainment.events.push({...input.entertainment.events[0], id: 'TESTONLY-event-2'});
+ const items = buildSnapshot(input, {now, allowFixtures: true}).shelves.find(s => s.id === 'danang-events').items;
+ assert.ok(items.length >= 2);
+ assert.ok(items.every(item => !Object.hasOwn(item, 'event_date_label')));
 });
