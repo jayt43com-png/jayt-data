@@ -57,3 +57,12 @@ test('CSV: đột biến điều kiện độ rộng -> kiểm thử bắt lỗi
  checkWidth(parseLedgerCsv);
  assert.throws(() => checkWidth(mutated), assert.AssertionError);
 });
+
+test('CSV: UTF-16LE có BOM và cột tùy chọn -> đọc đúng giá trị', () => {
+ const csv = '\uFEFFname;value\r\nĐà Nẵng;0';
+ assert.deepEqual(parseLedgerCsv(Buffer.from(csv, 'utf16le'), {columns: ['name', 'value']}), [{name: 'Đà Nẵng', value: '0'}]);
+});
+
+test('CSV: UTF-8 không hợp lệ -> từ chối giải mã', () => {
+ assert.throws(() => parseLedgerCsv(Uint8Array.from([0xff])), TypeError);
+});
