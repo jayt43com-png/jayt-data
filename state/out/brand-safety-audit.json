@@ -1,2341 +1,321 @@
 {
  "schema": "jayt-brand-safety-v1",
- "checkedAt": "2026-11-15T08:28:12.713Z",
+ "checkedAt": "2026-11-15T09:05:16.589Z",
  "scope": "LOCAL_RULES_AND_SOURCE_EVIDENCE",
- "checked": 1000,
- "blocked": 362,
- "cleaned": 20,
+ "checked": 6900,
+ "blocked": 52,
+ "cleaned": 0,
  "events": [
   {
-   "id": "476_1857448509",
-   "platform": "lazada.vn",
-   "reason": "COPY_CLEANED",
-   "fields": [
-    "desc"
-   ]
-  },
-  {
-   "id": "476_439246866",
-   "platform": "lazada.vn",
-   "reason": "RESTRICTED_PRODUCT",
-   "fields": []
-  },
-  {
-   "id": "476_5544946615",
-   "platform": "lazada.vn",
-   "reason": "RESTRICTED_PRODUCT",
-   "fields": []
-  },
-  {
-   "id": "476_4918750178",
-   "platform": "lazada.vn",
-   "reason": "COUNTERFEIT_SIGNAL",
-   "fields": []
-  },
-  {
-   "id": "476_1857432552",
-   "platform": "lazada.vn",
-   "reason": "COPY_CLEANED",
-   "fields": [
-    "desc"
-   ]
-  },
-  {
-   "id": "476_4655440857",
-   "platform": "lazada.vn",
-   "reason": "RESTRICTED_PRODUCT",
-   "fields": []
-  },
-  {
-   "id": "476_2903754374",
-   "platform": "lazada.vn",
-   "reason": "COUNTERFEIT_SIGNAL",
-   "fields": []
-  },
-  {
-   "id": "476_839764697",
-   "platform": "lazada.vn",
-   "reason": "COUNTERFEIT_SIGNAL",
-   "fields": []
-  },
-  {
-   "id": "476_4855072575",
-   "platform": "lazada.vn",
-   "reason": "RESTRICTED_PRODUCT",
-   "fields": []
-  },
-  {
-   "id": "476_1851914468",
-   "platform": "lazada.vn",
-   "reason": "COUNTERFEIT_SIGNAL",
-   "fields": []
-  },
-  {
-   "id": "476_5952400933",
-   "platform": "lazada.vn",
-   "reason": "RESTRICTED_PRODUCT",
-   "fields": []
-  },
-  {
-   "id": "476_1861008717",
-   "platform": "lazada.vn",
-   "reason": "COPY_CLEANED",
-   "fields": [
-    "desc"
-   ]
-  },
-  {
-   "id": "476_652010590",
-   "platform": "lazada.vn",
-   "reason": "COUNTERFEIT_SIGNAL",
-   "fields": []
-  },
-  {
-   "id": "476_3915642988",
-   "platform": "lazada.vn",
-   "reason": "COUNTERFEIT_SIGNAL",
-   "fields": []
-  },
-  {
-   "id": "476_273061952",
-   "platform": "lazada.vn",
-   "reason": "RESTRICTED_PRODUCT",
-   "fields": []
-  },
-  {
-   "id": "476_775062040",
-   "platform": "lazada.vn",
-   "reason": "RESTRICTED_PRODUCT",
-   "fields": []
-  },
-  {
-   "id": "476_273091799",
-   "platform": "lazada.vn",
-   "reason": "COUNTERFEIT_SIGNAL",
-   "fields": []
-  },
-  {
-   "id": "476_3809264958",
-   "platform": "lazada.vn",
-   "reason": "RESTRICTED_PRODUCT",
-   "fields": []
-  },
-  {
-   "id": "476_1838990567",
-   "platform": "lazada.vn",
-   "reason": "COUNTERFEIT_SIGNAL",
-   "fields": []
-  },
-  {
-   "id": "476_888956711",
-   "platform": "lazada.vn",
-   "reason": "RESTRICTED_PRODUCT",
-   "fields": []
-  },
-  {
-   "id": "476_2319852057",
-   "platform": "lazada.vn",
-   "reason": "COPY_CLEANED",
-   "fields": [
-    "desc"
-   ]
-  },
-  {
-   "id": "476_5718591147",
-   "platform": "lazada.vn",
-   "reason": "RESTRICTED_PRODUCT",
-   "fields": []
-  },
-  {
-   "id": "476_3801592363",
-   "platform": "lazada.vn",
-   "reason": "RESTRICTED_PRODUCT",
-   "fields": []
-  },
-  {
-   "id": "476_4768555014",
-   "platform": "lazada.vn",
-   "reason": "RESTRICTED_PRODUCT",
-   "fields": []
-  },
-  {
-   "id": "476_5791880551",
-   "platform": "lazada.vn",
-   "reason": "RESTRICTED_PRODUCT",
-   "fields": []
-  },
-  {
-   "id": "476_1335912294",
-   "platform": "lazada.vn",
-   "reason": "COPY_CLEANED",
-   "fields": [
-    "desc"
-   ]
-  },
-  {
-   "id": "476_4554935905",
-   "platform": "lazada.vn",
-   "reason": "RESTRICTED_PRODUCT",
-   "fields": []
-  },
-  {
-   "id": "476_2699002568",
-   "platform": "lazada.vn",
-   "reason": "RESTRICTED_PRODUCT",
-   "fields": []
-  },
-  {
-   "id": "476_272941488",
-   "platform": "lazada.vn",
-   "reason": "COUNTERFEIT_SIGNAL",
-   "fields": []
-  },
-  {
-   "id": "476_4763406453",
-   "platform": "lazada.vn",
-   "reason": "RESTRICTED_PRODUCT",
-   "fields": []
-  },
-  {
-   "id": "476_1014676013",
-   "platform": "lazada.vn",
-   "reason": "COUNTERFEIT_SIGNAL",
-   "fields": []
-  },
-  {
-   "id": "476_2252668328",
-   "platform": "lazada.vn",
-   "reason": "RESTRICTED_PRODUCT",
-   "fields": []
-  },
-  {
-   "id": "476_5906399013",
-   "platform": "lazada.vn",
-   "reason": "RESTRICTED_PRODUCT",
-   "fields": []
-  },
-  {
-   "id": "476_5729268832",
-   "platform": "lazada.vn",
-   "reason": "RESTRICTED_PRODUCT",
-   "fields": []
-  },
-  {
-   "id": "476_2148522601",
-   "platform": "lazada.vn",
-   "reason": "RESTRICTED_PRODUCT",
-   "fields": []
-  },
-  {
-   "id": "476_1158812006",
-   "platform": "lazada.vn",
-   "reason": "RESTRICTED_PRODUCT",
-   "fields": []
-  },
-  {
-   "id": "476_2348070828",
-   "platform": "lazada.vn",
-   "reason": "RESTRICTED_PRODUCT",
-   "fields": []
-  },
-  {
-   "id": "476_647076181",
-   "platform": "lazada.vn",
-   "reason": "COUNTERFEIT_SIGNAL",
-   "fields": []
-  },
-  {
-   "id": "476_273111718",
-   "platform": "lazada.vn",
-   "reason": "RESTRICTED_PRODUCT",
-   "fields": []
-  },
-  {
-   "id": "476_1335928117",
-   "platform": "lazada.vn",
-   "reason": "COPY_CLEANED",
-   "fields": [
-    "desc"
-   ]
-  },
-  {
-   "id": "476_749992541",
-   "platform": "lazada.vn",
-   "reason": "RESTRICTED_PRODUCT",
-   "fields": []
-  },
-  {
-   "id": "476_272483035",
-   "platform": "lazada.vn",
-   "reason": "COUNTERFEIT_SIGNAL",
-   "fields": []
-  },
-  {
-   "id": "476_104408953",
-   "platform": "lazada.vn",
-   "reason": "RESTRICTED_PRODUCT",
-   "fields": []
-  },
-  {
-   "id": "476_900900013",
-   "platform": "lazada.vn",
-   "reason": "COUNTERFEIT_SIGNAL",
-   "fields": []
-  },
-  {
-   "id": "476_272917470",
-   "platform": "lazada.vn",
-   "reason": "RESTRICTED_PRODUCT",
-   "fields": []
-  },
-  {
-   "id": "476_4320198600",
-   "platform": "lazada.vn",
-   "reason": "RESTRICTED_PRODUCT",
-   "fields": []
-  },
-  {
-   "id": "476_273085711",
-   "platform": "lazada.vn",
-   "reason": "RESTRICTED_PRODUCT",
-   "fields": []
-  },
-  {
-   "id": "476_272933068",
-   "platform": "lazada.vn",
-   "reason": "COUNTERFEIT_SIGNAL",
-   "fields": []
-  },
-  {
-   "id": "476_980600046",
-   "platform": "lazada.vn",
-   "reason": "RESTRICTED_PRODUCT",
-   "fields": []
-  },
-  {
-   "id": "476_2795432618",
-   "platform": "lazada.vn",
-   "reason": "COUNTERFEIT_SIGNAL",
-   "fields": []
-  },
-  {
-   "id": "476_4592843916",
-   "platform": "lazada.vn",
-   "reason": "RESTRICTED_PRODUCT",
-   "fields": []
-  },
-  {
-   "id": "476_2080676380",
-   "platform": "lazada.vn",
-   "reason": "RESTRICTED_PRODUCT",
-   "fields": []
-  },
-  {
-   "id": "476_2716954484",
-   "platform": "lazada.vn",
-   "reason": "RESTRICTED_PRODUCT",
-   "fields": []
-  },
-  {
-   "id": "476_4861918340",
-   "platform": "lazada.vn",
-   "reason": "RESTRICTED_PRODUCT",
-   "fields": []
-  },
-  {
-   "id": "476_5685161230",
-   "platform": "lazada.vn",
-   "reason": "RESTRICTED_PRODUCT",
-   "fields": []
-  },
-  {
-   "id": "476_1040000247",
-   "platform": "lazada.vn",
-   "reason": "RESTRICTED_PRODUCT",
-   "fields": []
-  },
-  {
-   "id": "476_981740153",
-   "platform": "lazada.vn",
-   "reason": "RESTRICTED_PRODUCT",
-   "fields": []
-  },
-  {
-   "id": "476_761822899",
-   "platform": "lazada.vn",
-   "reason": "COUNTERFEIT_SIGNAL",
-   "fields": []
-  },
-  {
-   "id": "476_2941234593",
-   "platform": "lazada.vn",
-   "reason": "RESTRICTED_PRODUCT",
-   "fields": []
-  },
-  {
-   "id": "476_2604218458",
-   "platform": "lazada.vn",
-   "reason": "RESTRICTED_PRODUCT",
-   "fields": []
-  },
-  {
-   "id": "476_2148516532",
-   "platform": "lazada.vn",
-   "reason": "RESTRICTED_PRODUCT",
-   "fields": []
-  },
-  {
-   "id": "476_272924982",
-   "platform": "lazada.vn",
-   "reason": "COUNTERFEIT_SIGNAL",
-   "fields": []
-  },
-  {
-   "id": "476_981694420",
-   "platform": "lazada.vn",
-   "reason": "RESTRICTED_PRODUCT",
-   "fields": []
-  },
-  {
-   "id": "476_3204860334",
-   "platform": "lazada.vn",
-   "reason": "RESTRICTED_PRODUCT",
-   "fields": []
-  },
-  {
-   "id": "476_272469910",
-   "platform": "lazada.vn",
-   "reason": "RESTRICTED_PRODUCT",
-   "fields": []
-  },
-  {
-   "id": "476_980558923",
-   "platform": "lazada.vn",
-   "reason": "RESTRICTED_PRODUCT",
-   "fields": []
-  },
-  {
-   "id": "476_1493430108",
-   "platform": "lazada.vn",
-   "reason": "COUNTERFEIT_SIGNAL",
-   "fields": []
-  },
-  {
-   "id": "476_1168256345",
-   "platform": "lazada.vn",
-   "reason": "RESTRICTED_PRODUCT",
-   "fields": []
-  },
-  {
-   "id": "476_1084056534",
-   "platform": "lazada.vn",
-   "reason": "RESTRICTED_PRODUCT",
-   "fields": []
-  },
-  {
-   "id": "476_651726939",
-   "platform": "lazada.vn",
-   "reason": "COUNTERFEIT_SIGNAL",
-   "fields": []
-  },
-  {
-   "id": "476_981746089",
-   "platform": "lazada.vn",
-   "reason": "RESTRICTED_PRODUCT",
-   "fields": []
-  },
-  {
-   "id": "476_4768718401",
-   "platform": "lazada.vn",
-   "reason": "RESTRICTED_PRODUCT",
-   "fields": []
-  },
-  {
-   "id": "476_4793865640",
-   "platform": "lazada.vn",
-   "reason": "COUNTERFEIT_SIGNAL",
-   "fields": []
-  },
-  {
-   "id": "476_981714476",
-   "platform": "lazada.vn",
-   "reason": "RESTRICTED_PRODUCT",
-   "fields": []
-  },
-  {
-   "id": "476_790374877",
-   "platform": "lazada.vn",
-   "reason": "RESTRICTED_PRODUCT",
-   "fields": []
-  },
-  {
-   "id": "476_4924887328",
-   "platform": "lazada.vn",
-   "reason": "RESTRICTED_PRODUCT",
-   "fields": []
-  },
-  {
-   "id": "476_1283590669",
-   "platform": "lazada.vn",
-   "reason": "RESTRICTED_PRODUCT",
-   "fields": []
-  },
-  {
-   "id": "476_980584929",
-   "platform": "lazada.vn",
-   "reason": "RESTRICTED_PRODUCT",
-   "fields": []
-  },
-  {
-   "id": "476_981694686",
-   "platform": "lazada.vn",
-   "reason": "RESTRICTED_PRODUCT",
-   "fields": []
-  },
-  {
-   "id": "476_3537394105",
-   "platform": "lazada.vn",
-   "reason": "RESTRICTED_PRODUCT",
-   "fields": []
-  },
-  {
-   "id": "476_646990975",
-   "platform": "lazada.vn",
-   "reason": "COUNTERFEIT_SIGNAL",
-   "fields": []
-  },
-  {
-   "id": "476_4752754198",
-   "platform": "lazada.vn",
-   "reason": "RESTRICTED_PRODUCT",
-   "fields": []
-  },
-  {
-   "id": "476_3233412460",
-   "platform": "lazada.vn",
-   "reason": "COPY_CLEANED",
-   "fields": [
-    "desc"
-   ]
-  },
-  {
-   "id": "476_1755370075",
-   "platform": "lazada.vn",
-   "reason": "RESTRICTED_PRODUCT",
-   "fields": []
-  },
-  {
-   "id": "476_980314715",
-   "platform": "lazada.vn",
-   "reason": "RESTRICTED_PRODUCT",
-   "fields": []
-  },
-  {
-   "id": "476_1565338850",
-   "platform": "lazada.vn",
-   "reason": "RESTRICTED_PRODUCT",
-   "fields": []
-  },
-  {
-   "id": "476_4823708780",
-   "platform": "lazada.vn",
-   "reason": "RESTRICTED_PRODUCT",
-   "fields": []
-  },
-  {
-   "id": "476_690208038",
-   "platform": "lazada.vn",
-   "reason": "RESTRICTED_PRODUCT",
-   "fields": []
-  },
-  {
-   "id": "476_2683542414",
-   "platform": "lazada.vn",
-   "reason": "COUNTERFEIT_SIGNAL",
-   "fields": []
-  },
-  {
-   "id": "476_3977554308",
-   "platform": "lazada.vn",
-   "reason": "RESTRICTED_PRODUCT",
-   "fields": []
-  },
-  {
-   "id": "476_2876880871",
-   "platform": "lazada.vn",
-   "reason": "RESTRICTED_PRODUCT",
-   "fields": []
-  },
-  {
-   "id": "476_1857484521",
-   "platform": "lazada.vn",
-   "reason": "COPY_CLEANED",
-   "fields": [
-    "desc"
-   ]
-  },
-  {
-   "id": "476_980680379",
-   "platform": "lazada.vn",
-   "reason": "RESTRICTED_PRODUCT",
-   "fields": []
-  },
-  {
-   "id": "476_4534245647",
-   "platform": "lazada.vn",
-   "reason": "RESTRICTED_PRODUCT",
-   "fields": []
-  },
-  {
-   "id": "476_973788307",
-   "platform": "lazada.vn",
-   "reason": "COUNTERFEIT_SIGNAL",
-   "fields": []
-  },
-  {
-   "id": "476_2262418741",
-   "platform": "lazada.vn",
-   "reason": "RESTRICTED_PRODUCT",
-   "fields": []
-  },
-  {
-   "id": "476_5750083035",
-   "platform": "lazada.vn",
-   "reason": "RESTRICTED_PRODUCT",
-   "fields": []
-  },
-  {
-   "id": "476_4572384843",
-   "platform": "lazada.vn",
-   "reason": "RESTRICTED_PRODUCT",
-   "fields": []
-  },
-  {
-   "id": "476_272406743",
-   "platform": "lazada.vn",
-   "reason": "RESTRICTED_PRODUCT",
-   "fields": []
-  },
-  {
-   "id": "476_1586416469",
-   "platform": "lazada.vn",
-   "reason": "RESTRICTED_PRODUCT",
-   "fields": []
-  },
-  {
-   "id": "476_651630471",
-   "platform": "lazada.vn",
-   "reason": "COUNTERFEIT_SIGNAL",
-   "fields": []
-  },
-  {
-   "id": "476_1604458104",
-   "platform": "lazada.vn",
-   "reason": "RESTRICTED_PRODUCT",
-   "fields": []
-  },
-  {
-   "id": "476_5227637374",
-   "platform": "lazada.vn",
-   "reason": "RESTRICTED_PRODUCT",
-   "fields": []
-  },
-  {
-   "id": "476_3270561",
-   "platform": "lazada.vn",
-   "reason": "RESTRICTED_PRODUCT",
-   "fields": []
-  },
-  {
-   "id": "476_5963348742",
-   "platform": "lazada.vn",
-   "reason": "RESTRICTED_PRODUCT",
-   "fields": []
-  },
-  {
-   "id": "476_651004665",
-   "platform": "lazada.vn",
-   "reason": "COUNTERFEIT_SIGNAL",
-   "fields": []
-  },
-  {
-   "id": "476_3233412462",
-   "platform": "lazada.vn",
-   "reason": "COPY_CLEANED",
-   "fields": [
-    "desc"
-   ]
-  },
-  {
-   "id": "476_5848248036",
-   "platform": "lazada.vn",
-   "reason": "RESTRICTED_PRODUCT",
-   "fields": []
-  },
-  {
-   "id": "476_5020331973",
-   "platform": "lazada.vn",
-   "reason": "RESTRICTED_PRODUCT",
-   "fields": []
-  },
-  {
-   "id": "476_975614309",
-   "platform": "lazada.vn",
-   "reason": "RESTRICTED_PRODUCT",
-   "fields": []
-  },
-  {
-   "id": "476_1048424513",
-   "platform": "lazada.vn",
-   "reason": "RESTRICTED_PRODUCT",
-   "fields": []
-  },
-  {
-   "id": "476_4593732031",
-   "platform": "lazada.vn",
-   "reason": "RESTRICTED_PRODUCT",
-   "fields": []
-  },
-  {
-   "id": "476_5796997031",
-   "platform": "lazada.vn",
-   "reason": "RESTRICTED_PRODUCT",
-   "fields": []
-  },
-  {
-   "id": "476_1115662484",
-   "platform": "lazada.vn",
-   "reason": "COUNTERFEIT_SIGNAL",
-   "fields": []
-  },
-  {
-   "id": "476_5952161978",
-   "platform": "lazada.vn",
-   "reason": "RESTRICTED_PRODUCT",
-   "fields": []
-  },
-  {
-   "id": "476_4652642940",
-   "platform": "lazada.vn",
-   "reason": "RESTRICTED_PRODUCT",
-   "fields": []
-  },
-  {
-   "id": "476_1824580293",
-   "platform": "lazada.vn",
-   "reason": "COUNTERFEIT_SIGNAL",
-   "fields": []
-  },
-  {
-   "id": "476_652034636",
-   "platform": "lazada.vn",
-   "reason": "COUNTERFEIT_SIGNAL",
-   "fields": []
-  },
-  {
-   "id": "476_4861937521",
-   "platform": "lazada.vn",
-   "reason": "RESTRICTED_PRODUCT",
-   "fields": []
-  },
-  {
-   "id": "476_2252156178",
-   "platform": "lazada.vn",
-   "reason": "RESTRICTED_PRODUCT",
-   "fields": []
-  },
-  {
-   "id": "476_2586144351",
-   "platform": "lazada.vn",
-   "reason": "RESTRICTED_PRODUCT",
-   "fields": []
-  },
-  {
-   "id": "476_652030597",
-   "platform": "lazada.vn",
-   "reason": "COUNTERFEIT_SIGNAL",
-   "fields": []
-  },
-  {
-   "id": "476_790272999",
-   "platform": "lazada.vn",
-   "reason": "COUNTERFEIT_SIGNAL",
-   "fields": []
-  },
-  {
-   "id": "476_1080158896",
-   "platform": "lazada.vn",
-   "reason": "RESTRICTED_PRODUCT",
-   "fields": []
-  },
-  {
-   "id": "476_2018686487",
-   "platform": "lazada.vn",
-   "reason": "RESTRICTED_PRODUCT",
-   "fields": []
-  },
-  {
-   "id": "476_2885872853",
-   "platform": "lazada.vn",
-   "reason": "RESTRICTED_PRODUCT",
-   "fields": []
-  },
-  {
-   "id": "476_1529444680",
-   "platform": "lazada.vn",
-   "reason": "RESTRICTED_PRODUCT",
-   "fields": []
-  },
-  {
-   "id": "476_5391344092",
-   "platform": "lazada.vn",
-   "reason": "RESTRICTED_PRODUCT",
-   "fields": []
-  },
-  {
-   "id": "476_3537360605",
-   "platform": "lazada.vn",
-   "reason": "RESTRICTED_PRODUCT",
-   "fields": []
-  },
-  {
-   "id": "476_169878150",
-   "platform": "lazada.vn",
-   "reason": "RESTRICTED_PRODUCT",
-   "fields": []
-  },
-  {
-   "id": "476_273117155",
-   "platform": "lazada.vn",
-   "reason": "RESTRICTED_PRODUCT",
-   "fields": []
-  },
-  {
-   "id": "476_273107254",
-   "platform": "lazada.vn",
-   "reason": "RESTRICTED_PRODUCT",
-   "fields": []
-  },
-  {
-   "id": "476_4748537718",
-   "platform": "lazada.vn",
-   "reason": "RESTRICTED_PRODUCT",
-   "fields": []
-  },
-  {
-   "id": "476_755840006",
-   "platform": "lazada.vn",
-   "reason": "COUNTERFEIT_SIGNAL",
-   "fields": []
-  },
-  {
-   "id": "476_4748570136",
-   "platform": "lazada.vn",
-   "reason": "RESTRICTED_PRODUCT",
-   "fields": []
-  },
-  {
-   "id": "476_1335884758",
-   "platform": "lazada.vn",
-   "reason": "COPY_CLEANED",
-   "fields": [
-    "desc"
-   ]
-  },
-  {
-   "id": "476_273068642",
-   "platform": "lazada.vn",
-   "reason": "RESTRICTED_PRODUCT",
-   "fields": []
-  },
-  {
-   "id": "476_1992440803",
-   "platform": "lazada.vn",
-   "reason": "COUNTERFEIT_SIGNAL",
-   "fields": []
-  },
-  {
-   "id": "476_651920516",
-   "platform": "lazada.vn",
-   "reason": "COUNTERFEIT_SIGNAL",
-   "fields": []
-  },
-  {
-   "id": "476_982124069",
-   "platform": "lazada.vn",
-   "reason": "RESTRICTED_PRODUCT",
-   "fields": []
-  },
-  {
-   "id": "476_634288704",
-   "platform": "lazada.vn",
-   "reason": "RESTRICTED_PRODUCT",
-   "fields": []
-  },
-  {
-   "id": "476_1335880961",
-   "platform": "lazada.vn",
-   "reason": "COPY_CLEANED",
-   "fields": [
-    "desc"
-   ]
-  },
-  {
-   "id": "476_651652627",
-   "platform": "lazada.vn",
-   "reason": "COUNTERFEIT_SIGNAL",
-   "fields": []
-  },
-  {
-   "id": "476_1012552331",
-   "platform": "lazada.vn",
-   "reason": "RESTRICTED_PRODUCT",
-   "fields": []
-  },
-  {
-   "id": "476_1356982335",
-   "platform": "lazada.vn",
-   "reason": "RESTRICTED_PRODUCT",
-   "fields": []
-  },
-  {
-   "id": "476_1839272840",
-   "platform": "lazada.vn",
-   "reason": "RESTRICTED_PRODUCT",
-   "fields": []
-  },
-  {
-   "id": "476_2965168814",
-   "platform": "lazada.vn",
-   "reason": "COUNTERFEIT_SIGNAL",
-   "fields": []
-  },
-  {
-   "id": "476_272393466",
-   "platform": "lazada.vn",
-   "reason": "COUNTERFEIT_SIGNAL",
-   "fields": []
-  },
-  {
-   "id": "476_4631963594",
-   "platform": "lazada.vn",
-   "reason": "RESTRICTED_PRODUCT",
-   "fields": []
-  },
-  {
-   "id": "476_4748455461",
-   "platform": "lazada.vn",
-   "reason": "RESTRICTED_PRODUCT",
-   "fields": []
-  },
-  {
-   "id": "476_4748495343",
-   "platform": "lazada.vn",
-   "reason": "RESTRICTED_PRODUCT",
-   "fields": []
-  },
-  {
-   "id": "476_764816835",
-   "platform": "lazada.vn",
-   "reason": "COUNTERFEIT_SIGNAL",
-   "fields": []
-  },
-  {
-   "id": "476_2254348009",
-   "platform": "lazada.vn",
-   "reason": "RESTRICTED_PRODUCT",
-   "fields": []
-  },
-  {
-   "id": "476_2182534337",
-   "platform": "lazada.vn",
-   "reason": "RESTRICTED_PRODUCT",
-   "fields": []
-  },
-  {
-   "id": "476_3996970340",
-   "platform": "lazada.vn",
-   "reason": "RESTRICTED_PRODUCT",
-   "fields": []
-  },
-  {
-   "id": "476_651990922",
-   "platform": "lazada.vn",
-   "reason": "RESTRICTED_PRODUCT",
-   "fields": []
-  },
-  {
-   "id": "476_4593275372",
-   "platform": "lazada.vn",
-   "reason": "RESTRICTED_PRODUCT",
-   "fields": []
-  },
-  {
-   "id": "476_417994170",
-   "platform": "lazada.vn",
-   "reason": "RESTRICTED_PRODUCT",
-   "fields": []
-  },
-  {
-   "id": "476_831758441",
-   "platform": "lazada.vn",
-   "reason": "RESTRICTED_PRODUCT",
-   "fields": []
-  },
-  {
-   "id": "476_2746858507",
-   "platform": "lazada.vn",
-   "reason": "RESTRICTED_PRODUCT",
-   "fields": []
-  },
-  {
-   "id": "476_5794962395",
-   "platform": "lazada.vn",
-   "reason": "RESTRICTED_PRODUCT",
-   "fields": []
-  },
-  {
-   "id": "476_1335928066",
-   "platform": "lazada.vn",
-   "reason": "COPY_CLEANED",
-   "fields": [
-    "desc"
-   ]
-  },
-  {
-   "id": "476_980364022",
-   "platform": "lazada.vn",
-   "reason": "RESTRICTED_PRODUCT",
-   "fields": []
-  },
-  {
-   "id": "476_980450517",
-   "platform": "lazada.vn",
-   "reason": "RESTRICTED_PRODUCT",
-   "fields": []
-  },
-  {
-   "id": "476_945606549",
-   "platform": "lazada.vn",
-   "reason": "RESTRICTED_PRODUCT",
-   "fields": []
-  },
-  {
-   "id": "476_945576911",
-   "platform": "lazada.vn",
-   "reason": "RESTRICTED_PRODUCT",
-   "fields": []
-  },
-  {
-   "id": "476_981686567",
-   "platform": "lazada.vn",
-   "reason": "RESTRICTED_PRODUCT",
-   "fields": []
-  },
-  {
-   "id": "476_3233412461",
-   "platform": "lazada.vn",
-   "reason": "COPY_CLEANED",
-   "fields": [
-    "desc"
-   ]
-  },
-  {
-   "id": "476_930238090",
-   "platform": "lazada.vn",
-   "reason": "COPY_CLEANED",
-   "fields": [
-    "desc"
-   ]
-  },
-  {
-   "id": "476_1246488043",
-   "platform": "lazada.vn",
-   "reason": "RESTRICTED_PRODUCT",
-   "fields": []
-  },
-  {
-   "id": "476_3537314110",
-   "platform": "lazada.vn",
-   "reason": "RESTRICTED_PRODUCT",
-   "fields": []
-  },
-  {
-   "id": "476_455170238",
-   "platform": "lazada.vn",
-   "reason": "RESTRICTED_PRODUCT",
-   "fields": []
-  },
-  {
-   "id": "476_975782689",
-   "platform": "lazada.vn",
-   "reason": "COUNTERFEIT_SIGNAL",
-   "fields": []
-  },
-  {
-   "id": "476_1844636844",
-   "platform": "lazada.vn",
-   "reason": "COUNTERFEIT_SIGNAL",
-   "fields": []
-  },
-  {
-   "id": "476_980340431",
-   "platform": "lazada.vn",
-   "reason": "RESTRICTED_PRODUCT",
-   "fields": []
-  },
-  {
-   "id": "476_6023460304",
-   "platform": "lazada.vn",
-   "reason": "RESTRICTED_PRODUCT",
-   "fields": []
-  },
-  {
-   "id": "476_2260060307",
-   "platform": "lazada.vn",
-   "reason": "RESTRICTED_PRODUCT",
-   "fields": []
-  },
-  {
-   "id": "476_2073808705",
-   "platform": "lazada.vn",
-   "reason": "RESTRICTED_PRODUCT",
-   "fields": []
-  },
-  {
-   "id": "476_3131560591",
-   "platform": "lazada.vn",
-   "reason": "COUNTERFEIT_SIGNAL",
-   "fields": []
-  },
-  {
-   "id": "476_646450413",
-   "platform": "lazada.vn",
-   "reason": "COUNTERFEIT_SIGNAL",
-   "fields": []
-  },
-  {
-   "id": "476_651992164",
-   "platform": "lazada.vn",
-   "reason": "RESTRICTED_PRODUCT",
-   "fields": []
-  },
-  {
-   "id": "476_272931033",
-   "platform": "lazada.vn",
-   "reason": "RESTRICTED_PRODUCT",
-   "fields": []
-  },
-  {
-   "id": "476_1972284749",
-   "platform": "lazada.vn",
-   "reason": "COUNTERFEIT_SIGNAL",
-   "fields": []
-  },
-  {
-   "id": "476_652030150",
-   "platform": "lazada.vn",
-   "reason": "COUNTERFEIT_SIGNAL",
-   "fields": []
-  },
-  {
-   "id": "476_953136779",
-   "platform": "lazada.vn",
-   "reason": "RESTRICTED_PRODUCT",
-   "fields": []
-  },
-  {
-   "id": "476_980472105",
-   "platform": "lazada.vn",
-   "reason": "RESTRICTED_PRODUCT",
-   "fields": []
-  },
-  {
-   "id": "476_1095942463",
-   "platform": "lazada.vn",
-   "reason": "RESTRICTED_PRODUCT",
-   "fields": []
-  },
-  {
-   "id": "476_2496516262",
-   "platform": "lazada.vn",
-   "reason": "RESTRICTED_PRODUCT",
-   "fields": []
-  },
-  {
-   "id": "476_172157152",
-   "platform": "lazada.vn",
-   "reason": "RESTRICTED_PRODUCT",
-   "fields": []
-  },
-  {
-   "id": "476_2218830373",
-   "platform": "lazada.vn",
-   "reason": "RESTRICTED_PRODUCT",
-   "fields": []
-  },
-  {
-   "id": "476_653946407",
-   "platform": "lazada.vn",
-   "reason": "COUNTERFEIT_SIGNAL",
-   "fields": []
-  },
-  {
-   "id": "476_3682136942",
-   "platform": "lazada.vn",
-   "reason": "RESTRICTED_PRODUCT",
-   "fields": []
-  },
-  {
-   "id": "476_1712204690",
-   "platform": "lazada.vn",
-   "reason": "RESTRICTED_PRODUCT",
-   "fields": []
-  },
-  {
-   "id": "476_2498648036",
-   "platform": "lazada.vn",
-   "reason": "RESTRICTED_PRODUCT",
-   "fields": []
-  },
-  {
-   "id": "476_273074022",
-   "platform": "lazada.vn",
-   "reason": "COUNTERFEIT_SIGNAL",
-   "fields": []
-  },
-  {
-   "id": "476_2025850929",
-   "platform": "lazada.vn",
-   "reason": "RESTRICTED_PRODUCT",
-   "fields": []
-  },
-  {
-   "id": "476_2227200656",
-   "platform": "lazada.vn",
-   "reason": "COUNTERFEIT_SIGNAL",
-   "fields": []
-  },
-  {
-   "id": "476_2055092519",
-   "platform": "lazada.vn",
-   "reason": "RESTRICTED_PRODUCT",
-   "fields": []
-  },
-  {
-   "id": "476_3006746259",
-   "platform": "lazada.vn",
-   "reason": "RESTRICTED_PRODUCT",
-   "fields": []
-  },
-  {
-   "id": "476_4592962044",
-   "platform": "lazada.vn",
-   "reason": "RESTRICTED_PRODUCT",
-   "fields": []
-  },
-  {
-   "id": "476_1748548598",
-   "platform": "lazada.vn",
-   "reason": "RESTRICTED_PRODUCT",
-   "fields": []
-  },
-  {
-   "id": "476_3129842346",
-   "platform": "lazada.vn",
-   "reason": "RESTRICTED_PRODUCT",
-   "fields": []
-  },
-  {
-   "id": "476_4528401110",
-   "platform": "lazada.vn",
-   "reason": "RESTRICTED_PRODUCT",
-   "fields": []
-  },
-  {
-   "id": "476_3537364542",
-   "platform": "lazada.vn",
-   "reason": "RESTRICTED_PRODUCT",
-   "fields": []
-  },
-  {
-   "id": "476_5751405939",
-   "platform": "lazada.vn",
-   "reason": "RESTRICTED_PRODUCT",
-   "fields": []
-  },
-  {
-   "id": "476_760812941",
-   "platform": "lazada.vn",
-   "reason": "COUNTERFEIT_SIGNAL",
-   "fields": []
-  },
-  {
-   "id": "476_4953705546",
-   "platform": "lazada.vn",
-   "reason": "COUNTERFEIT_SIGNAL",
-   "fields": []
-  },
-  {
-   "id": "476_784108422",
-   "platform": "lazada.vn",
-   "reason": "RESTRICTED_PRODUCT",
-   "fields": []
-  },
-  {
-   "id": "476_698222266",
-   "platform": "lazada.vn",
-   "reason": "COUNTERFEIT_SIGNAL",
-   "fields": []
-  },
-  {
-   "id": "476_156243960",
-   "platform": "lazada.vn",
-   "reason": "RESTRICTED_PRODUCT",
-   "fields": []
-  },
-  {
-   "id": "476_4581891170",
-   "platform": "lazada.vn",
-   "reason": "RESTRICTED_PRODUCT",
-   "fields": []
-  },
-  {
-   "id": "476_3537390305",
-   "platform": "lazada.vn",
-   "reason": "RESTRICTED_PRODUCT",
-   "fields": []
-  },
-  {
-   "id": "476_980594852",
-   "platform": "lazada.vn",
-   "reason": "RESTRICTED_PRODUCT",
-   "fields": []
-  },
-  {
-   "id": "476_1372322937",
-   "platform": "lazada.vn",
-   "reason": "RESTRICTED_PRODUCT",
-   "fields": []
-  },
-  {
-   "id": "476_4564434900",
-   "platform": "lazada.vn",
-   "reason": "RESTRICTED_PRODUCT",
-   "fields": []
-  },
-  {
-   "id": "476_2125562420",
-   "platform": "lazada.vn",
-   "reason": "RESTRICTED_PRODUCT",
-   "fields": []
-  },
-  {
-   "id": "476_5963257032",
-   "platform": "lazada.vn",
-   "reason": "RESTRICTED_PRODUCT",
-   "fields": []
-  },
-  {
-   "id": "476_2911080321",
-   "platform": "lazada.vn",
-   "reason": "RESTRICTED_PRODUCT",
-   "fields": []
-  },
-  {
-   "id": "476_3137314108",
-   "platform": "lazada.vn",
-   "reason": "RESTRICTED_PRODUCT",
-   "fields": []
-  },
-  {
-   "id": "476_273067651",
-   "platform": "lazada.vn",
-   "reason": "RESTRICTED_PRODUCT",
-   "fields": []
-  },
-  {
-   "id": "476_5239813487",
-   "platform": "lazada.vn",
-   "reason": "RESTRICTED_PRODUCT",
-   "fields": []
-  },
-  {
-   "id": "476_313572016",
-   "platform": "lazada.vn",
-   "reason": "RESTRICTED_PRODUCT",
-   "fields": []
-  },
-  {
-   "id": "476_1335920227",
-   "platform": "lazada.vn",
-   "reason": "COPY_CLEANED",
-   "fields": [
-    "desc"
-   ]
-  },
-  {
-   "id": "476_2603436936",
-   "platform": "lazada.vn",
-   "reason": "RESTRICTED_PRODUCT",
-   "fields": []
-  },
-  {
-   "id": "476_4748262904",
-   "platform": "lazada.vn",
-   "reason": "RESTRICTED_PRODUCT",
-   "fields": []
-  },
-  {
-   "id": "476_5028537274",
-   "platform": "lazada.vn",
-   "reason": "RESTRICTED_PRODUCT",
-   "fields": []
-  },
-  {
-   "id": "476_4748570137",
-   "platform": "lazada.vn",
-   "reason": "RESTRICTED_PRODUCT",
-   "fields": []
-  },
-  {
-   "id": "476_1083886816",
-   "platform": "lazada.vn",
-   "reason": "RESTRICTED_PRODUCT",
-   "fields": []
-  },
-  {
-   "id": "476_920546440",
-   "platform": "lazada.vn",
-   "reason": "RESTRICTED_PRODUCT",
-   "fields": []
-  },
-  {
-   "id": "476_4748501938",
-   "platform": "lazada.vn",
-   "reason": "COUNTERFEIT_SIGNAL",
-   "fields": []
-  },
-  {
-   "id": "476_5729025649",
-   "platform": "lazada.vn",
-   "reason": "COPY_CLEANED",
-   "fields": [
-    "desc"
-   ]
-  },
-  {
-   "id": "476_919160988",
-   "platform": "lazada.vn",
-   "reason": "RESTRICTED_PRODUCT",
-   "fields": []
-  },
-  {
-   "id": "476_3537392675",
-   "platform": "lazada.vn",
-   "reason": "RESTRICTED_PRODUCT",
-   "fields": []
-  },
-  {
-   "id": "476_930132585",
-   "platform": "lazada.vn",
-   "reason": "RESTRICTED_PRODUCT",
-   "fields": []
-  },
-  {
-   "id": "476_5473480543",
-   "platform": "lazada.vn",
-   "reason": "RESTRICTED_PRODUCT",
-   "fields": []
-  },
-  {
-   "id": "476_272462104",
-   "platform": "lazada.vn",
-   "reason": "RESTRICTED_PRODUCT",
-   "fields": []
-  },
-  {
-   "id": "476_2018634279",
-   "platform": "lazada.vn",
-   "reason": "RESTRICTED_PRODUCT",
-   "fields": []
-  },
-  {
-   "id": "476_5756997999",
-   "platform": "lazada.vn",
-   "reason": "RESTRICTED_PRODUCT",
-   "fields": []
-  },
-  {
-   "id": "476_1880912285",
-   "platform": "lazada.vn",
-   "reason": "RESTRICTED_PRODUCT",
-   "fields": []
-  },
-  {
-   "id": "476_272927214",
-   "platform": "lazada.vn",
-   "reason": "COUNTERFEIT_SIGNAL",
-   "fields": []
-  },
-  {
-   "id": "476_1652396507",
-   "platform": "lazada.vn",
-   "reason": "RESTRICTED_PRODUCT",
-   "fields": []
-  },
-  {
-   "id": "476_920656394",
-   "platform": "lazada.vn",
-   "reason": "RESTRICTED_PRODUCT",
-   "fields": []
-  },
-  {
-   "id": "476_5632755846",
-   "platform": "lazada.vn",
-   "reason": "RESTRICTED_PRODUCT",
-   "fields": []
-  },
-  {
-   "id": "476_1731646466",
-   "platform": "lazada.vn",
-   "reason": "RESTRICTED_PRODUCT",
-   "fields": []
-  },
-  {
-   "id": "476_4886521756",
-   "platform": "lazada.vn",
-   "reason": "RESTRICTED_PRODUCT",
-   "fields": []
-  },
-  {
-   "id": "476_1095942462",
-   "platform": "lazada.vn",
-   "reason": "RESTRICTED_PRODUCT",
-   "fields": []
-  },
-  {
-   "id": "476_1174340716",
-   "platform": "lazada.vn",
-   "reason": "RESTRICTED_PRODUCT",
-   "fields": []
-  },
-  {
-   "id": "476_750492117",
-   "platform": "lazada.vn",
-   "reason": "COUNTERFEIT_SIGNAL",
-   "fields": []
-  },
-  {
-   "id": "476_1352716837",
-   "platform": "lazada.vn",
-   "reason": "RESTRICTED_PRODUCT",
-   "fields": []
-  },
-  {
-   "id": "476_958676962",
-   "platform": "lazada.vn",
-   "reason": "RESTRICTED_PRODUCT",
-   "fields": []
-  },
-  {
-   "id": "476_2123342132",
-   "platform": "lazada.vn",
-   "reason": "RESTRICTED_PRODUCT",
-   "fields": []
-  },
-  {
-   "id": "476_456186745",
-   "platform": "lazada.vn",
-   "reason": "RESTRICTED_PRODUCT",
-   "fields": []
-  },
-  {
-   "id": "476_2678282024",
-   "platform": "lazada.vn",
-   "reason": "RESTRICTED_PRODUCT",
-   "fields": []
-  },
-  {
-   "id": "476_421686798",
-   "platform": "lazada.vn",
-   "reason": "RESTRICTED_PRODUCT",
-   "fields": []
-  },
-  {
-   "id": "476_980476260",
-   "platform": "lazada.vn",
-   "reason": "RESTRICTED_PRODUCT",
-   "fields": []
-  },
-  {
-   "id": "476_2227238491",
-   "platform": "lazada.vn",
-   "reason": "COUNTERFEIT_SIGNAL",
-   "fields": []
-  },
-  {
-   "id": "476_2262386976",
-   "platform": "lazada.vn",
-   "reason": "RESTRICTED_PRODUCT",
-   "fields": []
-  },
-  {
-   "id": "476_3537392527",
-   "platform": "lazada.vn",
-   "reason": "RESTRICTED_PRODUCT",
-   "fields": []
-  },
-  {
-   "id": "476_4493832384",
-   "platform": "lazada.vn",
-   "reason": "COUNTERFEIT_SIGNAL",
-   "fields": []
-  },
-  {
-   "id": "476_3915740426",
-   "platform": "lazada.vn",
-   "reason": "COUNTERFEIT_SIGNAL",
-   "fields": []
-  },
-  {
-   "id": "476_3131714201",
-   "platform": "lazada.vn",
-   "reason": "RESTRICTED_PRODUCT",
-   "fields": []
-  },
-  {
-   "id": "476_980486702",
-   "platform": "lazada.vn",
-   "reason": "RESTRICTED_PRODUCT",
-   "fields": []
-  },
-  {
-   "id": "476_5857213119",
-   "platform": "lazada.vn",
-   "reason": "RESTRICTED_PRODUCT",
-   "fields": []
-  },
-  {
-   "id": "476_5757562083",
-   "platform": "lazada.vn",
-   "reason": "RESTRICTED_PRODUCT",
-   "fields": []
-  },
-  {
-   "id": "476_871432419",
-   "platform": "lazada.vn",
-   "reason": "RESTRICTED_PRODUCT",
-   "fields": []
-  },
-  {
-   "id": "476_914572901",
-   "platform": "lazada.vn",
-   "reason": "RESTRICTED_PRODUCT",
-   "fields": []
-  },
-  {
-   "id": "476_1992536412",
-   "platform": "lazada.vn",
-   "reason": "COUNTERFEIT_SIGNAL",
-   "fields": []
-  },
-  {
-   "id": "476_3727532785",
-   "platform": "lazada.vn",
-   "reason": "RESTRICTED_PRODUCT",
-   "fields": []
-  },
-  {
-   "id": "476_3478294221",
-   "platform": "lazada.vn",
-   "reason": "RESTRICTED_PRODUCT",
-   "fields": []
-  },
-  {
-   "id": "476_3329512035",
-   "platform": "lazada.vn",
-   "reason": "RESTRICTED_PRODUCT",
-   "fields": []
-  },
-  {
-   "id": "476_5931586855",
-   "platform": "lazada.vn",
-   "reason": "RESTRICTED_PRODUCT",
-   "fields": []
-  },
-  {
-   "id": "476_164467513",
-   "platform": "lazada.vn",
-   "reason": "RESTRICTED_PRODUCT",
-   "fields": []
-  },
-  {
-   "id": "476_4554499517",
-   "platform": "lazada.vn",
-   "reason": "RESTRICTED_PRODUCT",
-   "fields": []
-  },
-  {
-   "id": "476_1652510690",
-   "platform": "lazada.vn",
-   "reason": "RESTRICTED_PRODUCT",
-   "fields": []
-  },
-  {
-   "id": "476_4795940191",
-   "platform": "lazada.vn",
-   "reason": "COUNTERFEIT_SIGNAL",
-   "fields": []
-  },
-  {
-   "id": "476_3131138614",
-   "platform": "lazada.vn",
-   "reason": "COUNTERFEIT_SIGNAL",
-   "fields": []
-  },
-  {
-   "id": "476_6001268352",
-   "platform": "lazada.vn",
-   "reason": "RESTRICTED_PRODUCT",
-   "fields": []
-  },
-  {
-   "id": "476_3898022887",
-   "platform": "lazada.vn",
-   "reason": "RESTRICTED_PRODUCT",
-   "fields": []
-  },
-  {
-   "id": "476_272891621",
-   "platform": "lazada.vn",
-   "reason": "COUNTERFEIT_SIGNAL",
-   "fields": []
-  },
-  {
-   "id": "476_5310264415",
-   "platform": "lazada.vn",
-   "reason": "RESTRICTED_PRODUCT",
-   "fields": []
-  },
-  {
-   "id": "476_4788959638",
-   "platform": "lazada.vn",
-   "reason": "RESTRICTED_PRODUCT",
-   "fields": []
-  },
-  {
-   "id": "476_268483367",
-   "platform": "lazada.vn",
-   "reason": "RESTRICTED_PRODUCT",
-   "fields": []
-  },
-  {
-   "id": "476_5862848067",
-   "platform": "lazada.vn",
-   "reason": "RESTRICTED_PRODUCT",
-   "fields": []
-  },
-  {
-   "id": "476_981764078",
-   "platform": "lazada.vn",
-   "reason": "RESTRICTED_PRODUCT",
-   "fields": []
-  },
-  {
-   "id": "476_2180422252",
-   "platform": "lazada.vn",
-   "reason": "RESTRICTED_PRODUCT",
-   "fields": []
-  },
-  {
-   "id": "476_2279066629",
-   "platform": "lazada.vn",
-   "reason": "RESTRICTED_PRODUCT",
-   "fields": []
-  },
-  {
-   "id": "476_914612140",
-   "platform": "lazada.vn",
-   "reason": "RESTRICTED_PRODUCT",
-   "fields": []
-  },
-  {
-   "id": "476_2357508640",
-   "platform": "lazada.vn",
-   "reason": "RESTRICTED_PRODUCT",
-   "fields": []
-  },
-  {
-   "id": "476_996862845",
-   "platform": "lazada.vn",
-   "reason": "COUNTERFEIT_SIGNAL",
-   "fields": []
-  },
-  {
-   "id": "476_1527798034",
-   "platform": "lazada.vn",
-   "reason": "RESTRICTED_PRODUCT",
-   "fields": []
-  },
-  {
-   "id": "476_1500438181",
-   "platform": "lazada.vn",
-   "reason": "RESTRICTED_PRODUCT",
-   "fields": []
-  },
-  {
-   "id": "476_4577689544",
-   "platform": "lazada.vn",
-   "reason": "RESTRICTED_PRODUCT",
-   "fields": []
-  },
-  {
-   "id": "476_2707610418",
-   "platform": "lazada.vn",
-   "reason": "RESTRICTED_PRODUCT",
-   "fields": []
-  },
-  {
-   "id": "476_2319852058",
-   "platform": "lazada.vn",
-   "reason": "COPY_CLEANED",
-   "fields": [
-    "desc"
-   ]
-  },
-  {
-   "id": "476_1712274266",
-   "platform": "lazada.vn",
-   "reason": "RESTRICTED_PRODUCT",
-   "fields": []
-  },
-  {
-   "id": "476_1428496863",
-   "platform": "lazada.vn",
-   "reason": "RESTRICTED_PRODUCT",
-   "fields": []
-  },
-  {
-   "id": "476_2886004975",
-   "platform": "lazada.vn",
-   "reason": "COUNTERFEIT_SIGNAL",
-   "fields": []
-  },
-  {
-   "id": "476_651682463",
-   "platform": "lazada.vn",
-   "reason": "COUNTERFEIT_SIGNAL",
-   "fields": []
-  },
-  {
-   "id": "476_2082130224",
-   "platform": "lazada.vn",
-   "reason": "RESTRICTED_PRODUCT",
-   "fields": []
-  },
-  {
-   "id": "476_5553506062",
-   "platform": "lazada.vn",
-   "reason": "COUNTERFEIT_SIGNAL",
-   "fields": []
-  },
-  {
-   "id": "476_4761757815",
-   "platform": "lazada.vn",
-   "reason": "RESTRICTED_PRODUCT",
-   "fields": []
-  },
-  {
-   "id": "476_2479572285",
-   "platform": "lazada.vn",
+   "id": "shopee-414833696047104",
+   "platform": "shopee.vn",
    "reason": "RESTRICTED_PRODUCT",
    "fields": []
   },
   {
-   "id": "476_5624299272",
-   "platform": "lazada.vn",
-   "reason": "RESTRICTED_PRODUCT",
-   "fields": []
-  },
-  {
-   "id": "476_980320484",
-   "platform": "lazada.vn",
-   "reason": "RESTRICTED_PRODUCT",
-   "fields": []
-  },
-  {
-   "id": "476_2124366759",
-   "platform": "lazada.vn",
-   "reason": "RESTRICTED_PRODUCT",
-   "fields": []
-  },
-  {
-   "id": "476_3915788492",
-   "platform": "lazada.vn",
-   "reason": "COUNTERFEIT_SIGNAL",
-   "fields": []
-  },
-  {
-   "id": "476_746348769",
-   "platform": "lazada.vn",
-   "reason": "COUNTERFEIT_SIGNAL",
-   "fields": []
-  },
-  {
-   "id": "476_3799498709",
-   "platform": "lazada.vn",
-   "reason": "RESTRICTED_PRODUCT",
-   "fields": []
-  },
-  {
-   "id": "476_2861162238",
-   "platform": "lazada.vn",
-   "reason": "RESTRICTED_PRODUCT",
-   "fields": []
-  },
-  {
-   "id": "476_1760850647",
-   "platform": "lazada.vn",
-   "reason": "RESTRICTED_PRODUCT",
-   "fields": []
-  },
-  {
-   "id": "476_3422230673",
-   "platform": "lazada.vn",
-   "reason": "RESTRICTED_PRODUCT",
-   "fields": []
-  },
-  {
-   "id": "476_945554279",
-   "platform": "lazada.vn",
-   "reason": "RESTRICTED_PRODUCT",
-   "fields": []
-  },
-  {
-   "id": "476_919242646",
-   "platform": "lazada.vn",
-   "reason": "RESTRICTED_PRODUCT",
-   "fields": []
-  },
-  {
-   "id": "476_2867112727",
-   "platform": "lazada.vn",
-   "reason": "RESTRICTED_PRODUCT",
-   "fields": []
-  },
-  {
-   "id": "476_2319852059",
-   "platform": "lazada.vn",
-   "reason": "COPY_CLEANED",
-   "fields": [
-    "desc"
-   ]
-  },
-  {
-   "id": "476_2653092263",
-   "platform": "lazada.vn",
-   "reason": "RESTRICTED_PRODUCT",
-   "fields": []
-  },
-  {
-   "id": "476_1335904666",
-   "platform": "lazada.vn",
-   "reason": "COPY_CLEANED",
-   "fields": [
-    "desc"
-   ]
-  },
-  {
-   "id": "476_980402095",
-   "platform": "lazada.vn",
-   "reason": "RESTRICTED_PRODUCT",
-   "fields": []
-  },
-  {
-   "id": "476_4748570138",
-   "platform": "lazada.vn",
-   "reason": "RESTRICTED_PRODUCT",
-   "fields": []
-  },
-  {
-   "id": "476_2607526180",
-   "platform": "lazada.vn",
-   "reason": "COUNTERFEIT_SIGNAL",
-   "fields": []
-  },
-  {
-   "id": "476_4918250013",
-   "platform": "lazada.vn",
-   "reason": "RESTRICTED_PRODUCT",
-   "fields": []
-  },
-  {
-   "id": "476_832178402",
-   "platform": "lazada.vn",
-   "reason": "RESTRICTED_PRODUCT",
-   "fields": []
-  },
-  {
-   "id": "476_4748549598",
-   "platform": "lazada.vn",
-   "reason": "RESTRICTED_PRODUCT",
-   "fields": []
-  },
-  {
-   "id": "476_3104056790",
-   "platform": "lazada.vn",
-   "reason": "RESTRICTED_PRODUCT",
-   "fields": []
-  },
-  {
-   "id": "476_3713226963",
-   "platform": "lazada.vn",
-   "reason": "RESTRICTED_PRODUCT",
-   "fields": []
-  },
-  {
-   "id": "476_795522128",
-   "platform": "lazada.vn",
-   "reason": "COUNTERFEIT_SIGNAL",
-   "fields": []
-  },
-  {
-   "id": "476_4748362885",
-   "platform": "lazada.vn",
-   "reason": "RESTRICTED_PRODUCT",
-   "fields": []
-  },
-  {
-   "id": "476_993966768",
-   "platform": "lazada.vn",
-   "reason": "COUNTERFEIT_SIGNAL",
+   "id": "shopee-1514850607861760",
+   "platform": "shopee.vn",
+   "reason": "BRAND_PRICE_REFERENCE_REQUIRED",
    "fields": []
   },
   {
-   "id": "476_4641775761",
-   "platform": "lazada.vn",
-   "reason": "COUNTERFEIT_SIGNAL",
-   "fields": []
-  },
-  {
-   "id": "476_5797094507",
-   "platform": "lazada.vn",
-   "reason": "RESTRICTED_PRODUCT",
+   "id": "shopee-1521367824502784",
+   "platform": "shopee.vn",
+   "reason": "BRAND_PRICE_REFERENCE_REQUIRED",
    "fields": []
   },
   {
-   "id": "476_981726290",
-   "platform": "lazada.vn",
-   "reason": "RESTRICTED_PRODUCT",
+   "id": "shopee-1521363179180032",
+   "platform": "shopee.vn",
+   "reason": "BRAND_PRICE_REFERENCE_REQUIRED",
    "fields": []
   },
   {
-   "id": "476_2780154846",
-   "platform": "lazada.vn",
-   "reason": "COUNTERFEIT_SIGNAL",
+   "id": "shopee-1543424008294400",
+   "platform": "shopee.vn",
+   "reason": "BRAND_PRICE_REFERENCE_REQUIRED",
    "fields": []
   },
   {
-   "id": "476_2218856519",
-   "platform": "lazada.vn",
-   "reason": "RESTRICTED_PRODUCT",
+   "id": "shopee-1543200839733256",
+   "platform": "shopee.vn",
+   "reason": "BRAND_PRICE_REFERENCE_REQUIRED",
    "fields": []
   },
   {
-   "id": "476_5836229431",
-   "platform": "lazada.vn",
-   "reason": "PUBLICATION_PROHIBITED",
+   "id": "shopee-1545533307129856",
+   "platform": "shopee.vn",
+   "reason": "BRAND_PRICE_REFERENCE_REQUIRED",
    "fields": []
   },
   {
-   "id": "476_2883566768",
-   "platform": "lazada.vn",
-   "reason": "COUNTERFEIT_SIGNAL",
+   "id": "shopee-1545533812281344",
+   "platform": "shopee.vn",
+   "reason": "BRAND_PRICE_REFERENCE_REQUIRED",
    "fields": []
   },
   {
-   "id": "476_740208214",
-   "platform": "lazada.vn",
-   "reason": "RESTRICTED_PRODUCT",
+   "id": "shopee-1543201215254528",
+   "platform": "shopee.vn",
+   "reason": "BRAND_PRICE_REFERENCE_REQUIRED",
    "fields": []
   },
   {
-   "id": "476_1220566287",
-   "platform": "lazada.vn",
-   "reason": "RESTRICTED_PRODUCT",
+   "id": "shopee-1543201216958464",
+   "platform": "shopee.vn",
+   "reason": "BRAND_PRICE_REFERENCE_REQUIRED",
    "fields": []
   },
   {
-   "id": "476_981750235",
-   "platform": "lazada.vn",
-   "reason": "RESTRICTED_PRODUCT",
+   "id": "shopee-1543199840571392",
+   "platform": "shopee.vn",
+   "reason": "BRAND_PRICE_REFERENCE_REQUIRED",
    "fields": []
   },
   {
-   "id": "476_5615391303",
-   "platform": "lazada.vn",
-   "reason": "RESTRICTED_PRODUCT",
+   "id": "shopee-1543306081767424",
+   "platform": "shopee.vn",
+   "reason": "BRAND_PRICE_REFERENCE_REQUIRED",
    "fields": []
   },
   {
-   "id": "476_5533243108",
-   "platform": "lazada.vn",
-   "reason": "RESTRICTED_PRODUCT",
+   "id": "shopee-1514845801189376",
+   "platform": "shopee.vn",
+   "reason": "BRAND_PRICE_REFERENCE_REQUIRED",
    "fields": []
   },
   {
-   "id": "476_981276100",
-   "platform": "lazada.vn",
-   "reason": "RESTRICTED_PRODUCT",
+   "id": "shopee-1521366617985024",
+   "platform": "shopee.vn",
+   "reason": "BRAND_PRICE_REFERENCE_REQUIRED",
    "fields": []
   },
   {
-   "id": "476_4748563922",
-   "platform": "lazada.vn",
-   "reason": "RESTRICTED_PRODUCT",
+   "id": "shopee-1521367170191360",
+   "platform": "shopee.vn",
+   "reason": "BRAND_PRICE_REFERENCE_REQUIRED",
    "fields": []
   },
   {
-   "id": "476_4777188481",
-   "platform": "lazada.vn",
-   "reason": "RESTRICTED_PRODUCT",
+   "id": "shopee-1528364470145024",
+   "platform": "shopee.vn",
+   "reason": "BRAND_PRICE_REFERENCE_REQUIRED",
    "fields": []
   },
   {
-   "id": "476_1712518958",
-   "platform": "lazada.vn",
-   "reason": "RESTRICTED_PRODUCT",
+   "id": "shopee-1543424017076228",
+   "platform": "shopee.vn",
+   "reason": "BRAND_PRICE_REFERENCE_REQUIRED",
    "fields": []
   },
   {
-   "id": "476_3563840068",
-   "platform": "lazada.vn",
-   "reason": "COUNTERFEIT_SIGNAL",
+   "id": "shopee-1543200838815744",
+   "platform": "shopee.vn",
+   "reason": "BRAND_PRICE_REFERENCE_REQUIRED",
    "fields": []
   },
   {
-   "id": "476_3231930778",
-   "platform": "lazada.vn",
-   "reason": "RESTRICTED_PRODUCT",
+   "id": "shopee-1544105534328832",
+   "platform": "shopee.vn",
+   "reason": "BRAND_PRICE_REFERENCE_REQUIRED",
    "fields": []
   },
   {
-   "id": "476_983096354",
-   "platform": "lazada.vn",
-   "reason": "RESTRICTED_PRODUCT",
+   "id": "shopee-1536084756434944",
+   "platform": "shopee.vn",
+   "reason": "BRAND_PRICE_REFERENCE_REQUIRED",
    "fields": []
   },
   {
-   "id": "476_169111520",
-   "platform": "lazada.vn",
-   "reason": "RESTRICTED_PRODUCT",
+   "id": "shopee-1540218874007552",
+   "platform": "shopee.vn",
+   "reason": "BRAND_PRICE_REFERENCE_REQUIRED",
    "fields": []
   },
   {
-   "id": "476_6007433188",
-   "platform": "lazada.vn",
-   "reason": "RESTRICTED_PRODUCT",
+   "id": "shopee-1540219359236096",
+   "platform": "shopee.vn",
+   "reason": "BRAND_PRICE_REFERENCE_REQUIRED",
    "fields": []
   },
   {
-   "id": "476_700182481",
-   "platform": "lazada.vn",
-   "reason": "COUNTERFEIT_SIGNAL",
+   "id": "shopee-1543241817821184",
+   "platform": "shopee.vn",
+   "reason": "BRAND_PRICE_REFERENCE_REQUIRED",
    "fields": []
   },
   {
-   "id": "476_2480886138",
-   "platform": "lazada.vn",
-   "reason": "RESTRICTED_PRODUCT",
+   "id": "shopee-5865443",
+   "platform": "shopee.vn",
+   "reason": "BRAND_PRICE_REFERENCE_REQUIRED",
    "fields": []
   },
   {
-   "id": "476_1353740404",
-   "platform": "lazada.vn",
-   "reason": "COPY_CLEANED",
-   "fields": [
-    "desc"
-   ]
-  },
-  {
-   "id": "476_272461264",
-   "platform": "lazada.vn",
-   "reason": "RESTRICTED_PRODUCT",
+   "id": "shopee-5865542",
+   "platform": "shopee.vn",
+   "reason": "BRAND_PRICE_REFERENCE_REQUIRED",
    "fields": []
   },
   {
-   "id": "476_1620476001",
-   "platform": "lazada.vn",
-   "reason": "RESTRICTED_PRODUCT",
+   "id": "shopee-5865474",
+   "platform": "shopee.vn",
+   "reason": "BRAND_PRICE_REFERENCE_REQUIRED",
    "fields": []
   },
   {
-   "id": "476_3537344734",
-   "platform": "lazada.vn",
+   "id": "shopee-1504936043253760",
+   "platform": "shopee.vn",
    "reason": "RESTRICTED_PRODUCT",
    "fields": []
   },
   {
-   "id": "476_4559420868",
-   "platform": "lazada.vn",
+   "id": "shopee-1504936286523392",
+   "platform": "shopee.vn",
    "reason": "RESTRICTED_PRODUCT",
    "fields": []
   },
   {
-   "id": "476_100338674",
-   "platform": "lazada.vn",
+   "id": "shopee-1504936506068996",
+   "platform": "shopee.vn",
    "reason": "RESTRICTED_PRODUCT",
    "fields": []
   },
   {
-   "id": "476_923196893",
-   "platform": "lazada.vn",
+   "id": "shopee-1504935826722816",
+   "platform": "shopee.vn",
    "reason": "RESTRICTED_PRODUCT",
    "fields": []
   },
   {
-   "id": "476_4795890510",
-   "platform": "lazada.vn",
+   "id": "shopee-1504935632998400",
+   "platform": "shopee.vn",
    "reason": "RESTRICTED_PRODUCT",
    "fields": []
   },
   {
-   "id": "476_2213258095",
-   "platform": "lazada.vn",
+   "id": "shopee-1504935481217024",
+   "platform": "shopee.vn",
    "reason": "RESTRICTED_PRODUCT",
    "fields": []
   },
   {
-   "id": "476_4759518694",
-   "platform": "lazada.vn",
+   "id": "shopee-1504935154192384",
+   "platform": "shopee.vn",
    "reason": "RESTRICTED_PRODUCT",
    "fields": []
   },
   {
-   "id": "476_1366702479",
-   "platform": "lazada.vn",
+   "id": "shopee-1542804837011464",
+   "platform": "shopee.vn",
    "reason": "RESTRICTED_PRODUCT",
    "fields": []
   },
   {
-   "id": "476_5764517386",
-   "platform": "lazada.vn",
-   "reason": "COUNTERFEIT_SIGNAL",
-   "fields": []
-  },
-  {
-   "id": "476_4572668504",
-   "platform": "lazada.vn",
+   "id": "shopee-1542804838191104",
+   "platform": "shopee.vn",
    "reason": "RESTRICTED_PRODUCT",
    "fields": []
   },
   {
-   "id": "476_527116959",
-   "platform": "lazada.vn",
-   "reason": "RESTRICTED_PRODUCT",
+   "id": "shopee-1528234631270400",
+   "platform": "shopee.vn",
+   "reason": "BRAND_PRICE_REFERENCE_REQUIRED",
    "fields": []
   },
   {
-   "id": "476_1005676473",
-   "platform": "lazada.vn",
-   "reason": "RESTRICTED_PRODUCT",
+   "id": "shopee-1532404725878784",
+   "platform": "shopee.vn",
+   "reason": "BRAND_PRICE_REFERENCE_REQUIRED",
    "fields": []
   },
   {
-   "id": "476_980584305",
-   "platform": "lazada.vn",
-   "reason": "RESTRICTED_PRODUCT",
+   "id": "shopee-1534392464084992",
+   "platform": "shopee.vn",
+   "reason": "BRAND_PRICE_REFERENCE_REQUIRED",
    "fields": []
   },
   {
-   "id": "476_1535412927",
-   "platform": "lazada.vn",
-   "reason": "RESTRICTED_PRODUCT",
+   "id": "shopee-1542590383034368",
+   "platform": "shopee.vn",
+   "reason": "BRAND_PRICE_REFERENCE_REQUIRED",
    "fields": []
   },
   {
-   "id": "476_1586436886",
-   "platform": "lazada.vn",
-   "reason": "RESTRICTED_PRODUCT",
+   "id": "shopee-1543200100618240",
+   "platform": "shopee.vn",
+   "reason": "BRAND_PRICE_REFERENCE_REQUIRED",
    "fields": []
   },
   {
-   "id": "476_791096916",
-   "platform": "lazada.vn",
-   "reason": "COUNTERFEIT_SIGNAL",
+   "id": "shopee-1544562813734912",
+   "platform": "shopee.vn",
+   "reason": "BRAND_PRICE_REFERENCE_REQUIRED",
    "fields": []
   },
   {
-   "id": "476_3510034441",
-   "platform": "lazada.vn",
-   "reason": "COUNTERFEIT_SIGNAL",
+   "id": "shopee-1545460486017024",
+   "platform": "shopee.vn",
+   "reason": "BRAND_PRICE_REFERENCE_REQUIRED",
    "fields": []
   },
   {
-   "id": "476_980508452",
-   "platform": "lazada.vn",
-   "reason": "RESTRICTED_PRODUCT",
+   "id": "shopee-1551788474273792",
+   "platform": "shopee.vn",
+   "reason": "BRAND_PRICE_REFERENCE_REQUIRED",
    "fields": []
   },
   {
-   "id": "476_3137704312",
-   "platform": "lazada.vn",
+   "id": "shopee-1520425189675008",
+   "platform": "shopee.vn",
    "reason": "RESTRICTED_PRODUCT",
    "fields": []
   },
   {
-   "id": "476_424510105",
-   "platform": "lazada.vn",
+   "id": "shopee-1520410627444736",
+   "platform": "shopee.vn",
    "reason": "RESTRICTED_PRODUCT",
    "fields": []
   },
   {
-   "id": "476_5167457567",
-   "platform": "lazada.vn",
+   "id": "shopee-1520412530872320",
+   "platform": "shopee.vn",
    "reason": "RESTRICTED_PRODUCT",
    "fields": []
   },
   {
-   "id": "476_4339424631",
-   "platform": "lazada.vn",
+   "id": "shopee-1520413470789640",
+   "platform": "shopee.vn",
    "reason": "RESTRICTED_PRODUCT",
    "fields": []
   },
   {
-   "id": "476_4777024431",
-   "platform": "lazada.vn",
-   "reason": "RESTRICTED_PRODUCT",
+   "id": "shopee-1543987278680064",
+   "platform": "shopee.vn",
+   "reason": "BRAND_PRICE_REFERENCE_REQUIRED",
    "fields": []
   },
   {
-   "id": "476_2175846850",
-   "platform": "lazada.vn",
+   "id": "shopee-1542548541313024",
+   "platform": "shopee.vn",
    "reason": "RESTRICTED_PRODUCT",
    "fields": []
   },
   {
-   "id": "476_2018146847",
-   "platform": "lazada.vn",
+   "id": "shopee-1542580434931712",
+   "platform": "shopee.vn",
    "reason": "RESTRICTED_PRODUCT",
    "fields": []
   },
   {
-   "id": "476_4768520636",
-   "platform": "lazada.vn",
+   "id": "shopee-1542554847842304",
+   "platform": "shopee.vn",
    "reason": "RESTRICTED_PRODUCT",
    "fields": []
   },
   {
-   "id": "476_4528792921",
-   "platform": "lazada.vn",
+   "id": "shopee-1542637678006272",
+   "platform": "shopee.vn",
    "reason": "RESTRICTED_PRODUCT",
-   "fields": []
-  },
-  {
-   "id": "476_1039180449",
-   "platform": "lazada.vn",
-   "reason": "COUNTERFEIT_SIGNAL",
    "fields": []
   }
  ]
