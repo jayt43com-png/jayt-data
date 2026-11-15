@@ -197,6 +197,13 @@ export function buildResolverBundle(input, optimized, {now, fixtureOnly = false}
 
 export const VOUCHER_SHELF_MAX = 60;
 // 15/11: the shelf is shown best benefit first (the value the code takes off, then the lower basket threshold, then the later expiry); a shelf under the cap used to keep arrival order.
+export function voucherMinimumSpend(row = {}) {
+  if (Number(row.minimum_spend) > 0) return Number(row.minimum_spend);
+  const named = String(row.description ?? row.title ?? '').match(/(?:đơn(?: hàng)?(?: tối thiểu)?|tối thiểu)\s*(?:từ\s*)?₫?\s*([\d.,]+)\s*(?:k\b|K\b|₫|đ|vnđ|vnd)?/iu);
+  if (!named) return undefined;
+  const amount = Number(named[1].replace(/[.,](?=\d{3}\b)/g, '').replace(',', '.')) * (/k$/i.test(named[0].trim()) ? 1000 : 1);
+  return Number.isFinite(amount) ? amount : undefined;
+}
 export function orderVouchersByBenefit(shelf, rowsByKey, now = Date.now()) {
   const meta = item => rowsByKey.get(item.id) ?? {};
   // Codes that take off less than 10.000d are not worth a card (V2-10414); a percentage with no known cap is kept, never guessed.
@@ -205,7 +212,10 @@ export function orderVouchersByBenefit(shelf, rowsByKey, now = Date.now()) {
   const value = row => Math.max(0, Number(row?.max_value ?? row?.discount_value ?? 0) || 0);
   shelf.items = [...shelf.items].sort((a, b) => value(meta(b)) - value(meta(a)) || (Number(meta(a).minimum_spend) || 0) - (Number(meta(b).minimum_spend) || 0)
     || (Date.parse(b.expiresAt) || 0) - (Date.parse(a.expiresAt) || 0) || String(a.id).localeCompare(String(b.id))).map((item, index) => {
-    const row = meta(item), hint = voucherBasketHint(row).label, expiry = couponExpiryLabel(row.end_time ?? row.expires_at ?? item.expiresAt, now).label;
+    const row = meta(item), expiry = couponExpiryLabel(item.expires_at ?? row.end_time ?? row.expires_at, now).label;
+    // The basket threshold is the feed field or, when that is empty, the amount the code's own text names; with neither, no basket sentence (never 'no minimum' by default).
+    const minimum = voucherMinimumSpend(row);
+    const hint = Number.isFinite(minimum) ? voucherBasketHint({...row, minimum_spend: minimum}).label : '';
     return {...item, rank: index + 1, ...(hint ? {basket_hint: hint} : {}), ...(expiry ? {expiry_label: expiry} : {})};
   });
   return shelf;
@@ -321,6 +331,7 @@ export function capVoucherShelf(shelf, rowsByKey, keepKeys = new Set(), max = VO
    ...(text(row.venueId ?? row.venue_id) ? {venueId: text(row.venueId ?? row.venue_id)} : {}),
    ...(typeof row.address === 'string' && row.address.trim() && row.address.length <= 140 ? {address: row.address.trim()} : {}),
    ...(id === 'books' && bookAuthorLine(row.book) ? {author_line: bookAuthorLine(row.book)} : {}),
+   ...(id === 'danang-events' && eventDateLabel(row.start_date ?? row.starts_at, row.end_date ?? row.ends_at, now).label ? {event_date_label: eventDateLabel(row.start_date ?? row.starts_at, row.end_date ?? row.ends_at, now).label} : {}),
    ...(typeof row.place_type === 'string' && row.place_type.trim() && row.place_type.length <= 40 ? {place_type: row.place_type.trim()} : {}),
    ...(typeof row.open_label === 'string' && row.open_label.trim() && row.open_label.length <= 60 ? {open_label: row.open_label.trim()} : {}),
    ...(row.openingHours ? {openingHours: row.openingHours, isOpenNow: row.isOpenNow, closesAtLabel: row.closesAtLabel} : {}),
@@ -514,10 +525,9 @@ export function capVoucherShelf(shelf, rowsByKey, keepKeys = new Set(), max = VO
   // Q10-08: saving shown on the card = real list price minus current price; absent without sourced list-price evidence.
   delete item.saving_vnd;
   if (item.priceKind !== 'LISTING' && productSources.get(item.id)?.priceKind !== 'LISTING' && Number.isSafeInteger(item.price_original) && Number.isSafeInteger(item.priceVnd) && item.price_original > item.priceVnd) item.saving_vnd = item.price_original - item.priceVnd;
-  delete item.rating_line; delete item.price_range_label; delete item.event_date_label;
+  delete item.rating_line; delete item.price_range_label;
   { const line = ratingLine({rating_avg: item.rating_avg, review_count: item.review_count, sold: item.sold}); if (line) item.rating_line = line.label; }
   { const src = productSources.get(item.id); if (src?.priceKind === 'VARIANT_RANGE') { const range = priceRangeLabel(src); if (range.kind === 'range') item.price_range_label = range.label; } }
-  if (s.id === 'danang-events') { const when = eventDateLabel(item.start_date, item.end_date, now); if (when.label) item.event_date_label = when.label; }
   delete item.saving_label;
   if (item.priceKind !== 'LISTING' && productSources.get(item.id)?.priceKind !== 'LISTING') { const friendly = friendlySaving({priceVnd: item.priceVnd, listPriceVnd: item.price_original}); if (friendly) item.saving_label = friendly.label; }
   delete item.expiresInHours;
