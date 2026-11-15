@@ -58,6 +58,12 @@ import {shortenTitle, titleShortenerGate} from '../lib/title-shortener.mjs';
 import {shortenEventTitle} from '../lib/event-title.mjs';
 import {venueOpenLabel} from '../lib/venue-open-label.mjs';
 import {friendlySaving} from '../lib/friendly-saving.mjs';
+import {ratingLine} from '../lib/rating-line.mjs';
+import {priceRangeLabel} from '../lib/price-range-label.mjs';
+import {bookAuthorLine} from '../lib/book-author-line.mjs';
+import {voucherBasketHint} from '../lib/voucher-basket-hint.mjs';
+import {couponExpiryLabel} from '../lib/coupon-expiry-label.mjs';
+import {eventDateLabel} from '../lib/event-date-label.mjs';
 import {filterSmallCoupons} from '../lib/coupon-min-value.mjs';
 import {interleavePlatforms} from '../lib/platform-interleave.mjs';
 import {listPriceEvidence, observedPrice, priceObservationsFor} from '../lib/list-price-evidence.mjs';
@@ -191,14 +197,27 @@ export function buildResolverBundle(input, optimized, {now, fixtureOnly = false}
 
 export const VOUCHER_SHELF_MAX = 60;
 // 15/11: the shelf is shown best benefit first (the value the code takes off, then the lower basket threshold, then the later expiry); a shelf under the cap used to keep arrival order.
-export function orderVouchersByBenefit(shelf, rowsByKey) {
+export function voucherMinimumSpend(row = {}) {
+  if (Number(row.minimum_spend) > 0) return Number(row.minimum_spend);
+  const named = String(row.description ?? row.title ?? '').match(/(?:đơn(?: hàng)?(?: tối thiểu)?|tối thiểu)\s*(?:từ\s*)?₫?\s*([\d.,]+)\s*(?:k\b|K\b|₫|đ|vnđ|vnd)?/iu);
+  if (!named) return undefined;
+  const amount = Number(named[1].replace(/[.,](?=\d{3}\b)/g, '').replace(',', '.')) * (/k$/i.test(named[0].trim()) ? 1000 : 1);
+  return Number.isFinite(amount) ? amount : undefined;
+}
+export function orderVouchersByBenefit(shelf, rowsByKey, now = Date.now()) {
   const meta = item => rowsByKey.get(item.id) ?? {};
   // Codes that take off less than 10.000d are not worth a card (V2-10414); a percentage with no known cap is kept, never guessed.
   const small = new Set(filterSmallCoupons(shelf.items.map(item => { const row = meta(item); const percent = row.discount_percentage != null && !(Number(row.discount_value) > 0); return {id: item.id, ...(Number(row.discount_value) > 0 ? {discount_value: Number(row.discount_value)} : {}), ...(percent ? {kind: 'PERCENT', discount_percentage: row.discount_percentage, ...(Number(row.max_value) > 0 ? {max_value: Number(row.max_value)} : {})} : {})}; }), {minVnd: 10000}).dropped.map(entry => entry.id));
   shelf.items = shelf.items.filter(item => !small.has(item.id));
   const value = row => Math.max(0, Number(row?.max_value ?? row?.discount_value ?? 0) || 0);
   shelf.items = [...shelf.items].sort((a, b) => value(meta(b)) - value(meta(a)) || (Number(meta(a).minimum_spend) || 0) - (Number(meta(b).minimum_spend) || 0)
-    || (Date.parse(b.expiresAt) || 0) - (Date.parse(a.expiresAt) || 0) || String(a.id).localeCompare(String(b.id))).map((item, index) => ({...item, rank: index + 1}));
+    || (Date.parse(b.expiresAt) || 0) - (Date.parse(a.expiresAt) || 0) || String(a.id).localeCompare(String(b.id))).map((item, index) => {
+    const row = meta(item), expiry = couponExpiryLabel(item.expires_at ?? row.end_time ?? row.expires_at, now).label;
+    // The basket threshold is the feed field or, when that is empty, the amount the code's own text names; with neither, no basket sentence (never 'no minimum' by default).
+    const minimum = voucherMinimumSpend(row);
+    const hint = Number.isFinite(minimum) ? voucherBasketHint({...row, minimum_spend: minimum}).label : '';
+    return {...item, rank: index + 1, ...(hint ? {basket_hint: hint} : {}), ...(expiry ? {expiry_label: expiry} : {})};
+  });
   return shelf;
 }
 const voucherValue = row => Math.max(0, Number(row?.max_value ?? row?.discount_value ?? 0) || 0);
@@ -311,6 +330,8 @@ export function capVoucherShelf(shelf, rowsByKey, keepKeys = new Set(), max = VO
    ...(row.priceIntegrityBadge ? {priceIntegrityBadge: row.priceIntegrityBadge} : {}),
    ...(text(row.venueId ?? row.venue_id) ? {venueId: text(row.venueId ?? row.venue_id)} : {}),
    ...(typeof row.address === 'string' && row.address.trim() && row.address.length <= 140 ? {address: row.address.trim()} : {}),
+   ...(id === 'books' && bookAuthorLine(row.book) ? {author_line: bookAuthorLine(row.book)} : {}),
+   ...(id === 'danang-events' && eventDateLabel(row.start_date ?? row.starts_at, row.end_date ?? row.ends_at, now).label ? {event_date_label: eventDateLabel(row.start_date ?? row.starts_at, row.end_date ?? row.ends_at, now).label} : {}),
    ...(typeof row.place_type === 'string' && row.place_type.trim() && row.place_type.length <= 40 ? {place_type: row.place_type.trim()} : {}),
    ...(typeof row.open_label === 'string' && row.open_label.trim() && row.open_label.length <= 60 ? {open_label: row.open_label.trim()} : {}),
    ...(row.openingHours ? {openingHours: row.openingHours, isOpenNow: row.isOpenNow, closesAtLabel: row.closesAtLabel} : {}),
@@ -362,7 +383,7 @@ export function capVoucherShelf(shelf, rowsByKey, keepKeys = new Set(), max = VO
  // 14/11: a coupon of a shop whose products are in the catalog must stay on the shelf, otherwise deal<->voucher matching (best_coupon, applies_to) can never see it.
  const shopKeys = shopCouponKeys(rows(feeds.coupons), rows(input.catalog ?? {records: []}));
  const voucherRows = new Map(rows(feeds.coupons).map(row => [String(row.platform ?? row.merchant ?? row.partner) + ':' + row.id, row]));
- for (const voucherShelf of shelves.filter(s => s.id.startsWith('vouchers-'))) orderVouchersByBenefit(capVoucherShelf(voucherShelf, voucherRows, keepKeys, VOUCHER_SHELF_MAX, shopKeys), voucherRows); const books = input.books?.candidates ? inventoryRecords(input.books, {now, curated: input.bookCurated, blurbs: input.bookBlurbs}) : rows(input.books);
+ for (const voucherShelf of shelves.filter(s => s.id.startsWith('vouchers-'))) orderVouchersByBenefit(capVoucherShelf(voucherShelf, voucherRows, keepKeys, VOUCHER_SHELF_MAX, shopKeys), voucherRows, now); const books = input.books?.candidates ? inventoryRecords(input.books, {now, curated: input.bookCurated, blurbs: input.bookBlurbs}) : rows(input.books);
  for (const row of [...rows(feeds), ...(feeds.partnerRecords ?? []), ...books.map(row => ({...row, bucket: 'books'}))]) {
   // New partner offers pass locality, validity and redirect gates below.
   // Existing book inventory keeps its own trusted discovery path.
@@ -504,6 +525,9 @@ export function capVoucherShelf(shelf, rowsByKey, keepKeys = new Set(), max = VO
   // Q10-08: saving shown on the card = real list price minus current price; absent without sourced list-price evidence.
   delete item.saving_vnd;
   if (item.priceKind !== 'LISTING' && productSources.get(item.id)?.priceKind !== 'LISTING' && Number.isSafeInteger(item.price_original) && Number.isSafeInteger(item.priceVnd) && item.price_original > item.priceVnd) item.saving_vnd = item.price_original - item.priceVnd;
+  delete item.rating_line; delete item.price_range_label;
+  { const line = ratingLine({rating_avg: item.rating_avg, review_count: item.review_count, sold: item.sold}); if (line) item.rating_line = line.label; }
+  { const src = productSources.get(item.id); if (src?.priceKind === 'VARIANT_RANGE') { const range = priceRangeLabel(src); if (range.kind === 'range') item.price_range_label = range.label; } }
   delete item.saving_label;
   if (item.priceKind !== 'LISTING' && productSources.get(item.id)?.priceKind !== 'LISTING') { const friendly = friendlySaving({priceVnd: item.priceVnd, listPriceVnd: item.price_original}); if (friendly) item.saving_label = friendly.label; }
   delete item.expiresInHours;
@@ -607,7 +631,10 @@ export function capVoucherShelf(shelf, rowsByKey, keepKeys = new Set(), max = VO
  attachDealCoupons(snapshot, {coupons: dealCoupons ? rows(feeds.coupons) : [], sources: productSources, now});
  for (const shelf of snapshot.shelves) for (const item of shelf.items) {
   delete item.category_tags; delete item.start_date; delete item.end_date;
-  if (shelf.id === 'danang-events') Object.assign(item, eventDates(copySources.get('danang-events:' + item.id)));
+  if (shelf.id === 'danang-events') {
+   Object.assign(item, eventDates(copySources.get('danang-events:' + item.id)));
+   const when = eventDateLabel(item.start_date, item.end_date, new Date(now)); if (when.label) item.event_date_label = when.label;
+  }
   if (['deals', 'books', 'quick-picks'].includes(shelf.id)) { const tags = categoryTags(item); if (tags.length) item.category_tags = tags; }
  }
  attachVoucherItems(snapshot.shelves);

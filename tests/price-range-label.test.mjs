@@ -1,5 +1,6 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
+import {readFile} from 'node:fs/promises';
 import { priceRangeLabel } from '../lib/price-range-label.mjs';
 
 const unknown = { kind: 'unknown', label: null };
@@ -27,3 +28,17 @@ const cases = [
 for (const [name, input, expected] of cases) {
   test(name, () => assert.deepEqual(priceRangeLabel(input), expected));
 }
+
+test('khoảng giá: nhiều đầu vào lỗi -> không tạo nhãn', () => {
+  const inputs = Array.from({length: 1000}, (_, i) => ({priceMin: i, priceMax: 0}));
+  assert.ok(inputs.every(input => priceRangeLabel(input).kind === 'unknown'));
+});
+
+test('khoảng giá: bỏ kiểm tra thứ tự -> phép thử bắt lỗi', async () => {
+  const original = await readFile(new URL('../lib/price-range-label.mjs', import.meta.url), 'utf8');
+  const changed = original.replace('priceMax < priceMin', 'false');
+  assert.notEqual(changed, original);
+  const mutant = await import('data:text/javascript;base64,' + Buffer.from(changed).toString('base64'));
+  assert.deepEqual(priceRangeLabel({priceMin: 2, priceMax: 1}), unknown);
+  assert.throws(() => assert.deepEqual(mutant.priceRangeLabel({priceMin: 2, priceMax: 1}), unknown), assert.AssertionError);
+});
