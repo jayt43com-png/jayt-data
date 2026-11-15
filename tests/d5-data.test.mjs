@@ -47,7 +47,7 @@ test('approved Lazada dry-run covers marketplaces and freeship without publishin
  }
  assert.deepEqual(result.coupons[0].held.map(row => row.reason), []);
  assert.deepEqual(result.coupons.map(job => job.records.length), [2, 3, 2]);
- assert.ok(result.coupons[0].records.some(row => row.affiliateEvidence?.memberId === permissions.channels.lazaffiliate.memberId));
+ assert.equal(result.coupons[0].records.find(row => row.provider === 'LAZAFFILIATE').affiliateEvidence.memberId, permissions.channels.lazaffiliate.memberId);
  const codes = result.coupons[1].records.map(row => row.code);
  assert.ok(codes.includes('TESTONLY_GOOD'));
  assert.ok(!codes.includes('TESTONLY_BAD'));
@@ -117,6 +117,7 @@ test('coupon snapshots require actual coupon endpoint; product feeds never imply
 test('approved Lazada accepts AT and an explicitly disabled flag still holds it', () => {
  const input = patched(fixture.accessTrade.data.find(row => row.merchant === 'lazada'));
  assert.equal(coupon(input, {job: 'coupon-lazada', config: {...permissions, lazada_at_approved: false, channels: {...permissions.channels, lazada: {...permissions.channels.lazada, campaign: 'PENDING_APPROVAL', publication: 'HELD'}}}}).records.length, 0);
+ assert.equal(coupon(input, {job: 'coupon-lazada'}).records.length, 1);
  const result = coupon(input, {job: 'coupon-lazada', config: {...permissions, lazada_at_approved: true}});
  assert.equal(result.records.length, 1);
  assert.equal(result.affiliateGate.status, 'PASS');

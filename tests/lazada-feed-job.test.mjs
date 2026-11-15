@@ -76,7 +76,7 @@ test('AccessTrade 143 is approved by default; only boolean true unlocks the job-
   assert.equal(result.held[0].reason, 'AT_CAMPAIGN_143_PENDING');
  }
  assert.equal(run(undefined, true).records.length, 1);
- assert.equal(run().held[0].reason, 'AT_CAMPAIGN_143_PENDING');
+ assert.equal(collectLazadaProducts({accessTrade: feed}, {now}).records.length, 1);
  assert.equal(JSON.stringify(permissions), original);
  assert.equal(permissions.channels.lazada.campaign, 'APPROVED');
 });

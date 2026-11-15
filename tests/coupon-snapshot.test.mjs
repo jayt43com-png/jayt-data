@@ -55,6 +55,7 @@ test('paginated fixture: approved Lazada passes gates while fixture publication 
  assert.equal(d5.writes, 0);
  assert.ok(d5.coupons[0].records.some(row => row.provider === 'ACCESSTRADE'));
  assert.ok(d5.coupons[0].records.some(row => row.provider === 'LAZAFFILIATE'));
+ assert.ok(!d5.coupons[0].held.some(row => row.reason === 'CAMPAIGN_NOT_APPROVED'));
  for (const job of d5.coupons) for (const record of job.records) {
   assert.equal(guardRecord(record, {now}).status, 'AVAILABLE');
   assert.equal(record.publicLinks.source, record.affiliate_url);

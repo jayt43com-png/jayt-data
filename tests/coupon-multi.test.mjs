@@ -106,11 +106,13 @@ test('explicit freeship without a keyword passes shared validation and retains p
  }
 });
 
-test('approved Lazada uses AccessTrade; a disabled flag preserves LazAffiliate fallback', () => {
- const input = couponMultiSample(), result = collectMultiCoupons(input, {now, config: {...permissions, lazada_at_approved: false, channels: {...permissions.channels, lazada: {...permissions.channels.lazada, campaign: 'PENDING_APPROVAL', publication: 'HELD'}}}});
+test('approved Lazada accepts AccessTrade and retains LazAffiliate fallback', () => {
+ const input = couponMultiSample(), result = collectMultiCoupons(input, {now});
+ const disabled = collectMultiCoupons(input, {now, config: {...permissions, lazada_at_approved: false, channels: {...permissions.channels, lazada: {...permissions.channels.lazada, campaign: 'PENDING_APPROVAL', publication: 'HELD'}}}});
+ assert.ok(disabled.records.some(row => row.platform === 'lazada' && row.provider === 'LAZAFFILIATE'));
  assert.ok(result.platforms.every(platform => platform.fresh_count > 0));
- assert.ok(result.records.filter(row => row.platform === 'lazada').every(row => row.provider === 'LAZAFFILIATE'));
- assert.equal(result.held.filter(row => row.platform === 'lazada' && row.reason === 'CAMPAIGN_NOT_APPROVED').length, collect(input).records.filter(row => row.platform === 'lazada').length);
+ assert.ok(result.records.some(row => row.platform === 'lazada' && row.provider === 'ACCESSTRADE'));
+ assert.equal(result.held.filter(row => row.platform === 'lazada' && row.reason === 'CAMPAIGN_NOT_APPROVED').length, 0);
  assert.ok(collect(input).records.filter(row => row.platform === 'lazada').every(row => row.provider === 'ACCESSTRADE'));
  assert.equal(permissions.lazada_at_approved, true);
 });

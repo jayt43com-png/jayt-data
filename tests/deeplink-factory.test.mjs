@@ -156,6 +156,7 @@ test('LazAffiliate issued links and approved AccessTrade Lazada remain testable'
  const reports = await collectRedirectEvidence(input, {http: httpFor(input), now});
  assert.equal(reports.find(report => report.channel === 'lazada').status, 'PASS');
  assert.equal((await factory().create(row.product_url)).status, 'READY');
+ assert.equal((await factory().create(row.product_url)).publication, 'HELD_FIXTURE');
 });
 
 test('evidence stops all channels on authentication failure; truth guard accepts only fresh complete host chains', async () => {
