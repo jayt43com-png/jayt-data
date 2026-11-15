@@ -73,7 +73,7 @@ export async function runCouponSnapshotJob(options = {}, {fetchImpl, now = Date.
   token = await readToken(env.ACCESSTRADE_ENV_FILE);
  }
  // A full pass repairs offset drift (see fetchCouponPagesComplete); the one-page peak-light read keeps the plain fetch.
- const fetched = await (options.peakLight ? fetchCouponPages : fetchCouponPagesComplete)(token, {merchantId: options.merchantId, fetchImpl, now, waitImpl, maxPages: options.peakLight ? 1 : options.maxPages, ...(options.fetch && !options.peakLight ? {wave: 1, paceMs: 1100} : {}), repair: !options.fixtureFile});
+ const fetched = await (options.peakLight ? fetchCouponPages : fetchCouponPagesComplete)(token, {merchantId: options.merchantId, fetchImpl, now, waitImpl, maxPages: options.peakLight ? 1 : options.maxPages, repair: !options.fixtureFile});
  const snapshot = couponSnapshot(fetched, {fixtureOnly, peakLight: options.peakLight});
  // Never replace the last complete capture with a partial response or failed API call.
  await mkdir(dirname(output), {recursive: true});
