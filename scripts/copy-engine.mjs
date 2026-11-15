@@ -14,6 +14,8 @@ import {snapshotRegistry} from '../lib/site-snapshot.mjs';
 import tipBankV2 from '../data/copy/tip-bank-v2.json' with {type: 'json'};
 import danangRhythm from '../data/copy/danang-rhythm.json' with {type: 'json'};
 import bookLines from '../data/copy/book-lines.json' with {type: 'json'};
+import upgradeBank from '../data/copy/upgrade-bank-v3.json' with {type: 'json'};
+import cardPdpBank from '../data/copy/card-pdp-bank-v3.json' with {type: 'json'};
 import {validDanangContext} from '../lib/danang-context-trigger.mjs';
 import {metricId, rankCopyVariants, readCopyMetrics} from './copy-metrics.mjs';
 
@@ -50,7 +52,37 @@ export function sentenceBank(groups, declared, limit = 14) {
 }export function copyGateV2(value, limit = 22) {
  return toneGate(value) && words(value) <= limit;
 }
-const publicCopyGate = (value, kind) => copyGateV2(value, 650) && lengthGate(value, kind) && viGate(value);
+
+// V3 banks (upgrade-bank-v3, card-pdp-bank-v3): flatten every group to {id, text, fields, requires}. A line survives only when
+// it passes the copy gate, stays inside its group's word limit and only uses declared fields. `requires` travels with the line so the
+// client emits it only when the real field exists; nothing here fills a value.
+export function lineBank(bank) {
+ const out = {}, declared = bank.fields ?? [];
+ const keep = (key, entries, limit) => {
+  const lines = entries.filter(entry => typeof entry?.id === 'string' && typeof entry.text === 'string' && copyGate(entry.text) &&
+   (!/\p{L}/u.test(entry.text.replace(/\{\w+\}/g, '')) || viGate(entry.text)) && words(entry.text.replace(/\{\w+\}/g, 'x')) <= limit &&
+   Array.isArray(entry.fields) && entry.fields.every(field => declared.includes(field)) &&
+   [...entry.text.matchAll(/\{(\w+)\}/g)].every(match => entry.fields.includes(match[1])) &&
+   Array.isArray(entry.requires) && entry.requires.length)
+   .map(entry => ({id: entry.id, text: entry.text, fields: [...entry.fields], requires: [...entry.requires]}));
+  if (lines.length) out[key] = lines;
+ };
+ const walk = (node, path, limit) => {
+  if (!node || typeof node !== 'object') return;
+  const own = Number.isInteger(node.limitWords) ? node.limitWords : limit;
+  if (Array.isArray(node.lines)) keep(path, node.lines, own);
+  for (const key of ['single', 'multi', 'withOther', 'withDeals']) if (Array.isArray(node[key])) keep(path + '.' + key, node[key], own);
+  if (Array.isArray(node.slots)) keep(path, node.slots.map(slot => ({id: 'chip-' + slot.slot, text: slot.text, fields: [],
+   requires: ['hour>=' + slot.from, 'hour<' + slot.to]})), own);
+  if (Array.isArray(node.comboThemes)) keep(path + '.comboThemes', node.comboThemes.map(row => ({id: 'combo-' + row.theme, text: row.title,
+   fields: row.fields, requires: row.requires})), 6);
+  if (node.saveAll?.text) keep(path + '.saveAll', [{id: 'combo-save-all', text: node.saveAll.text, fields: [], requires: ['3 items shown']}], node.saveAll.limitWords ?? 3);
+  for (const [key, child] of Object.entries(node)) if (!['lines', 'single', 'multi', 'withOther', 'withDeals', 'slots', 'comboThemes', 'saveAll'].includes(key) &&
+   child && typeof child === 'object' && !Array.isArray(child)) walk(child, path + '.' + key, own);
+ };
+ for (const [name, group] of Object.entries(bank.groups ?? {})) walk(group, name, 22);
+ return out;
+}const publicCopyGate = (value, kind) => copyGateV2(value, 650) && lengthGate(value, kind) && viGate(value);
 function deriveCardCopy(item, {now}) {
  const checked = sourceTime(item.source?.checkedAt), end = sourceTime(item.expiresAt);
  const label = typeof item.source?.label === 'string' ? item.source.label.replace(/^www\./iu, '') : null;
@@ -340,6 +372,8 @@ export function generateCopy(input, {snapshot, coupons = rows(input.feeds?.coupo
  }
  result.rhythm = sentenceBank(danangRhythm.rhythms, danangRhythm.fields);
  result.bookLines = sentenceBank(bookLines.tags, bookLines.fields);
+ result.upgrade = lineBank(upgradeBank);
+ result.cardPdp = lineBank(cardPdpBank);
  if (!validateCopy(result, {snapshot, links, now})) throw Error('COPY_GATE_FAILED');
  return result;
 }
