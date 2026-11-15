@@ -49,7 +49,7 @@ test('inventory: zero, boundary and large input -> accurate status', () => {
 });
 
 test('inventory: invalid arguments -> rejected; non-coffee and stale -> excluded', () => {
- for (const input of [null, 0, -1, 'invalid']) assert.throws(() => coffeeInventoryStatus(input, opts), TypeError);
+ for (const input of [null, 0, -1, Number.MAX_SAFE_INTEGER, 'invalid', {}]) assert.throws(() => coffeeInventoryStatus(input, opts), TypeError);
  const row = accepted(coffeeGoods)[0];
  const result = coffeeInventoryStatus([{...row, bucket: 'books'}, {...row, expires_at: new Date(now).toISOString()}], opts);
  assert.equal(result.fresh_count, 0);
