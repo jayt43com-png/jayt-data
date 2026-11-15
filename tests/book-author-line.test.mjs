@@ -17,3 +17,4 @@ test('chữ: khoảng trắng thừa -> chuẩn hóa', () => assert.equal(bookAu
 test('độ dài: đúng 90 ký tự -> giữ nguyên', () => assert.equal(bookAuthorLine({author:'a'.repeat(90)}), 'a'.repeat(90)));
 test('độ dài: vượt 90 -> không cắt giữa từ', () => assert.equal(bookAuthorLine({author:'Tác giả', publisher:'Nhà xuất bản ' + 'sách '.repeat(30)}), ('Tác giả · Nhà xuất bản ' + 'sách '.repeat(30)).slice(0,90).replace(/\s+\S*$/, '').replace(/\s*·\s*$/, '')));
 test('độ dài: một từ quá dài -> null', () => assert.equal(bookAuthorLine({author:'a'.repeat(91)}), null));
+test('độ dài: từ kết thúc đúng 90 ký tự -> giữ trọn từ', () => assert.equal(bookAuthorLine({author:'a'.repeat(88) + ' b', publisher:'NXB'}), 'a'.repeat(88) + ' b'));
