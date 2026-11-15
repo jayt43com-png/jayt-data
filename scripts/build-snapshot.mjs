@@ -186,6 +186,14 @@ export function buildResolverBundle(input, optimized, {now, fixtureOnly = false}
 }
 
 export const VOUCHER_SHELF_MAX = 60;
+// 15/11: the shelf is shown best benefit first (the value the code takes off, then the lower basket threshold, then the later expiry); a shelf under the cap used to keep arrival order.
+export function orderVouchersByBenefit(shelf, rowsByKey) {
+  const meta = item => rowsByKey.get(item.id) ?? {};
+  const value = row => Math.max(0, Number(row?.max_value ?? row?.discount_value ?? 0) || 0);
+  shelf.items = [...shelf.items].sort((a, b) => value(meta(b)) - value(meta(a)) || (Number(meta(a).minimum_spend) || 0) - (Number(meta(b).minimum_spend) || 0)
+    || (Date.parse(b.expiresAt) || 0) - (Date.parse(a.expiresAt) || 0) || String(a.id).localeCompare(String(b.id))).map((item, index) => ({...item, rank: index + 1}));
+  return shelf;
+}
 const voucherValue = row => Math.max(0, Number(row?.max_value ?? row?.discount_value ?? 0) || 0);
 export function basketCouponKeys(table) {
   const keys = new Set();
@@ -345,7 +353,7 @@ export function capVoucherShelf(shelf, rowsByKey, keepKeys = new Set(), max = VO
  // 14/11: a coupon of a shop whose products are in the catalog must stay on the shelf, otherwise deal<->voucher matching (best_coupon, applies_to) can never see it.
  const shopKeys = shopCouponKeys(rows(feeds.coupons), rows(input.catalog ?? {records: []}));
  const voucherRows = new Map(rows(feeds.coupons).map(row => [String(row.platform ?? row.merchant ?? row.partner) + ':' + row.id, row]));
- for (const voucherShelf of shelves.filter(s => s.id.startsWith('vouchers-'))) capVoucherShelf(voucherShelf, voucherRows, keepKeys, VOUCHER_SHELF_MAX, shopKeys); const books = input.books?.candidates ? inventoryRecords(input.books, {now, curated: input.bookCurated, blurbs: input.bookBlurbs}) : rows(input.books);
+ for (const voucherShelf of shelves.filter(s => s.id.startsWith('vouchers-'))) orderVouchersByBenefit(capVoucherShelf(voucherShelf, voucherRows, keepKeys, VOUCHER_SHELF_MAX, shopKeys), voucherRows); const books = input.books?.candidates ? inventoryRecords(input.books, {now, curated: input.bookCurated, blurbs: input.bookBlurbs}) : rows(input.books);
  for (const row of [...rows(feeds), ...(feeds.partnerRecords ?? []), ...books.map(row => ({...row, bucket: 'books'}))]) {
   // New partner offers pass locality, validity and redirect gates below.
   // Existing book inventory keeps its own trusted discovery path.
