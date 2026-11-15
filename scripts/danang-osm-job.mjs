@@ -45,18 +45,21 @@ export function parseOpeningHours(value) {
 
 export function osmVenues(overpassJson, {now = Date.now(), ttlHours = 72} = {}) {
  const observed_at = new Date(now).toISOString(), expires_at = new Date(now + ttlHours * 3600000).toISOString();
- const venues = [], held = {no_hours: 0, bad_hours: 0};
+ const venues = [], cinemas = [], held = {no_hours: 0, bad_hours: 0};
  for (const place of normalizeOsmElements(overpassJson)) {
+  // Cinemas are listed by name and place whether or not OSM has hours for them (showtimes live on the cinema's own site).
+  if (place.category === 'cinema') { cinemas.push({id: 'osm-' + place.osm_id.replace('/', '-'), name: place.name, address: place.address, lat: place.lat, lon: place.lon, source_url: 'https://www.openstreetmap.org/' + place.osm_id, observed_at, expires_at, attribution: place.attribution}); continue; }
   if (!place.opening_hours) { held.no_hours++; continue; }
   const intervals = parseOpeningHours(place.opening_hours);
   if (!intervals) { held.bad_hours++; continue; }
   venues.push({id: 'osm-' + place.osm_id.replace('/', '-'), name: place.name, category: place.category, address: place.address,
    dishes: [], hours: {intervals, source_url: 'https://www.openstreetmap.org/' + place.osm_id, observed_at, expires_at}, attribution: place.attribution});
  }
- return {schema: 'jayt-dn-venues-v1', fixtureOnly: false, source: 'openstreetmap-overpass', venues, held};
+ return {schema: 'jayt-dn-venues-v1', fixtureOnly: false, source: 'openstreetmap-overpass', venues, cinemas, held};
 }
 
 export const OVERPASS_QUERY = '[out:json][timeout:50];(nwr["amenity"~"^(cafe|restaurant|cinema)$"]["name"]["opening_hours"](15.95,108.10,16.15,108.30);' +
+ 'nwr["amenity"="cinema"]["name"](15.95,108.10,16.15,108.30);' +
  'nwr["shop"="books"]["name"]["opening_hours"](15.95,108.10,16.15,108.30););out center 600;';
 
 export async function runDanangOsm({root = '.', now = Date.now(), fetchImpl = globalThis.fetch, endpoint = 'https://overpass-api.de/api/interpreter'} = {}) {
@@ -64,14 +67,14 @@ export async function runDanangOsm({root = '.', now = Date.now(), fetchImpl = gl
   body: 'data=' + encodeURIComponent(OVERPASS_QUERY), signal: AbortSignal.timeout(60000)});
  if (response.status !== 200) return {status: 'HELD', reason: 'OVERPASS_HTTP_' + response.status};
  const out = osmVenues(await response.json(), {now});
- if (!out.venues.length) return {status: 'HELD', reason: 'NO_VENUE_WITH_PARSEABLE_HOURS', held: out.held};
+ if (!out.venues.length && !out.cinemas.length) return {status: 'HELD', reason: 'NO_VENUE_WITH_PARSEABLE_HOURS', held: out.held};
  const byCategory = {};
  for (const venue of out.venues) byCategory[venue.category] = (byCategory[venue.category] ?? 0) + 1;
  const file = root + '/state/out/danang-osm-venues.json';
  await mkdir(dirname(file), {recursive: true});
  await writeFile(file + '.tmp', JSON.stringify(out, null, 1) + '\n');
  await rename(file + '.tmp', file);
- return {status: 'READY', venues: out.venues.length, byCategory, held: out.held};
+ return {status: 'READY', venues: out.venues.length, cinemas: out.cinemas.length, byCategory, held: out.held};
 }
 if (process.argv[1] && import.meta.url === pathToFileURL(process.argv[1]).href) {
  try { const result = await runDanangOsm(); console.log(JSON.stringify(result)); if (result.status !== 'READY') process.exitCode = 2; }
