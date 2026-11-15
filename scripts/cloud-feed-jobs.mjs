@@ -242,6 +242,7 @@ export function mergeSnapshotFeeds(base, previous, staged, jobs, {now = Date.now
   books: value => recordSource(value) || list(value.candidates),
   bookCurated: value => typeof value === 'object', bookBlurbs: value => typeof value === 'object',
   venues: value => recordSource(value) || list(value.venues), quickPicks: recordSource,
+  danangOsm: value => value.schema === 'jayt-dn-venues-v1' && list(value.venues),
   saleCalendar: value => list(value.records) && list(value.studio?.events),
   couponSnapshot: value => Array.isArray(value.data) && couponSource({snapshots: [value]}),
   deeplinks: value => value.fixtureOnly !== true && (Object.hasOwn(value, 'templates') || Object.hasOwn(value, 'issuedLinks')) &&
@@ -249,6 +250,8 @@ export function mergeSnapshotFeeds(base, previous, staged, jobs, {now = Date.now
    (!Object.hasOwn(value, 'issuedLinks') || list(value.issuedLinks)) && [...Object.values(value.templates ?? {}), ...(value.issuedLinks ?? [])].every(proof =>
     proof.verified === true && proof.fixtureOnly !== true && typeof proof.source === 'string' && proof.source.trim()),
   imageRegistry: value => value.schema === 'jayt-image-registry-v1' && list(value.images),
+  // 14/11: the deal-image ledger travels with the registry; without it build-snapshot ignores every harvested picture.
+  imageHarvest: value => value.schema === 'jayt-image-harvest-v1' && list(value.items),
   couponVotes: value => list(value.events)
  })) input[key] = take(input[key], base[key], value => {
   if (!valid(value)) return false;
@@ -346,7 +349,13 @@ export function mergeSnapshotFeeds(base, previous, staged, jobs, {now = Date.now
 }
 
 // The D1 row keeps the registry once (resolver.links); re-attach it to the retained input, which omits it to stay under the row size limit.
-const retainedInput = payload => payload?.input?.linksFromResolver ? {...payload.input, links: payload.resolver?.links ?? [], linksFromResolver: undefined} : payload?.input;
+// 14/11: the catalog rows are stored once as well (resolver.catalog); recordsFromResolver re-attaches them.
+export const retainedInput = payload => {
+ const input = payload?.input;
+ if (!input) return input;
+ const withLinks = input.linksFromResolver ? {...input, links: payload.resolver?.links ?? [], linksFromResolver: undefined} : input;
+ return withLinks.catalog?.recordsFromResolver ? {...withLinks, catalog: {...withLinks.catalog, records: payload.resolver?.catalog ?? [], recordsFromResolver: undefined}} : withLinks;
+};
 
 export async function runLive({env = process.env, fetchImpl = globalThis.fetch, root = ROOT, rewrite = geminiRewrite(fetchImpl), peakLight = false, local = false} = {}) {
  for (const key of ['ACCESSTRADE_API_TOKEN', 'CLOUDFLARE_API_TOKEN', 'CLOUDFLARE_ACCOUNT_ID']) need(env[key]?.trim(), 'CLOUD_SECRET_MISSING');

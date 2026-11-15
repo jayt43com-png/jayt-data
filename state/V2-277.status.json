@@ -1,11 +1,214 @@
 {
  "item": "V2-277",
  "implementation": "DONE",
- "status": "NEEDS_DATA",
- "reason": "IMAGE_SOURCE_LEDGER_EMPTY",
- "checked": 0,
+ "status": "HELD",
+ "checked": 175,
+ "failures": [
+  {
+   "id": "cellphones:cellphones.com.vn:3049_101942",
+   "reason": "IMAGE_RECORD_MISSING_OR_DUPLICATE"
+  },
+  {
+   "id": "cellphones:cellphones.com.vn:3049_101984",
+   "reason": "IMAGE_RECORD_MISSING_OR_DUPLICATE"
+  },
+  {
+   "id": "cellphones:cellphones.com.vn:3049_115873",
+   "reason": "IMAGE_RECORD_MISSING_OR_DUPLICATE"
+  },
+  {
+   "id": "cellphones:cellphones.com.vn:3049_101947",
+   "reason": "IMAGE_RECORD_MISSING_OR_DUPLICATE"
+  },
+  {
+   "id": "tiki:tiki.vn:62_3906211",
+   "reason": "IMAGE_RECORD_MISSING_OR_DUPLICATE"
+  },
+  {
+   "id": "cellphones:cellphones.com.vn:3049_101973",
+   "reason": "IMAGE_RECORD_MISSING_OR_DUPLICATE"
+  },
+  {
+   "id": "cellphones:cellphones.com.vn:3049_101949",
+   "reason": "IMAGE_RECORD_MISSING_OR_DUPLICATE"
+  }
+ ],
+ "acquisitionFailures": [
+  {
+   "id": "cellphones:cellphones.com.vn:3049_101942",
+   "reason": "IMAGE_PROVENANCE_INVALID"
+  },
+  {
+   "id": "tiki:tiki.vn:62_10404961",
+   "reason": "IMAGE_DOWNLOAD_OR_QUALITY_FAILED"
+  },
+  {
+   "id": "tiki:tiki.vn:62_10298024",
+   "reason": "IMAGE_DOWNLOAD_OR_QUALITY_FAILED"
+  },
+  {
+   "id": "cellphones:cellphones.com.vn:3049_101984",
+   "reason": "IMAGE_PROVENANCE_INVALID"
+  },
+  {
+   "id": "cellphones:cellphones.com.vn:3049_115873",
+   "reason": "IMAGE_PROVENANCE_INVALID"
+  },
+  {
+   "id": "tiki:tiki.vn:62_2298547",
+   "reason": "IMAGE_DOWNLOAD_OR_QUALITY_FAILED"
+  },
+  {
+   "id": "cellphones:cellphones.com.vn:3049_101947",
+   "reason": "IMAGE_PROVENANCE_INVALID"
+  },
+  {
+   "id": "tiki:tiki.vn:62_129225",
+   "reason": "IMAGE_DOWNLOAD_OR_QUALITY_FAILED"
+  },
+  {
+   "id": "tiki:tiki.vn:62_8293202",
+   "reason": "IMAGE_DOWNLOAD_OR_QUALITY_FAILED"
+  },
+  {
+   "id": "tiki:tiki.vn:62_115063",
+   "reason": "IMAGE_DOWNLOAD_OR_QUALITY_FAILED"
+  },
+  {
+   "id": "tiki:tiki.vn:62_110042",
+   "reason": "IMAGE_DOWNLOAD_OR_QUALITY_FAILED"
+  },
+  {
+   "id": "tiki:tiki.vn:62_192631",
+   "reason": "IMAGE_DOWNLOAD_OR_QUALITY_FAILED"
+  },
+  {
+   "id": "cellphones:cellphones.com.vn:3049_100948",
+   "reason": "IMAGE_DOWNLOAD_OR_QUALITY_FAILED"
+  },
+  {
+   "id": "tiki:tiki.vn:62_3906211",
+   "reason": "IMAGE_DOWNLOAD_OR_QUALITY_FAILED"
+  },
+  {
+   "id": "tiki:tiki.vn:62_3908965",
+   "reason": "IMAGE_DOWNLOAD_OR_QUALITY_FAILED"
+  },
+  {
+   "id": "cellphones:cellphones.com.vn:3049_96042",
+   "reason": "IMAGE_DOWNLOAD_OR_QUALITY_FAILED"
+  },
+  {
+   "id": "cellphones:cellphones.com.vn:3049_101973",
+   "reason": "IMAGE_PROVENANCE_INVALID"
+  },
+  {
+   "id": "tiki:tiki.vn:62_1635865",
+   "reason": "IMAGE_DOWNLOAD_OR_QUALITY_FAILED"
+  },
+  {
+   "id": "tiki:tiki.vn:62_3515587",
+   "reason": "IMAGE_DOWNLOAD_OR_QUALITY_FAILED"
+  },
+  {
+   "id": "cellphones:cellphones.com.vn:3049_101949",
+   "reason": "IMAGE_PROVENANCE_INVALID"
+  },
+  {
+   "id": "cellphones:cellphones.com.vn:3049_102047",
+   "reason": "IMAGE_DOWNLOAD_OR_QUALITY_FAILED"
+  },
+  {
+   "id": "tiki:tiki.vn:62_2716249",
+   "reason": "IMAGE_DOWNLOAD_OR_QUALITY_FAILED"
+  },
+  {
+   "id": "tiki:tiki.vn:62_2069397",
+   "reason": "IMAGE_DOWNLOAD_OR_QUALITY_FAILED"
+  },
+  {
+   "id": "cellphones:cellphones.com.vn:3049_101850",
+   "reason": "IMAGE_DOWNLOAD_OR_QUALITY_FAILED"
+  },
+  {
+   "id": "tiki:tiki.vn:62_3869873",
+   "reason": "IMAGE_DOWNLOAD_OR_QUALITY_FAILED"
+  },
+  {
+   "id": "tiki:tiki.vn:62_2617483",
+   "reason": "IMAGE_DOWNLOAD_OR_QUALITY_FAILED"
+  },
+  {
+   "id": "tiki:tiki.vn:62_12377499",
+   "reason": "IMAGE_DOWNLOAD_OR_QUALITY_FAILED"
+  },
+  {
+   "id": "tiki:tiki.vn:62_7459991",
+   "reason": "IMAGE_DOWNLOAD_OR_QUALITY_FAILED"
+  },
+  {
+   "id": "tiki:tiki.vn:62_7462501",
+   "reason": "IMAGE_DOWNLOAD_OR_QUALITY_FAILED"
+  },
+  {
+   "id": "tiki:tiki.vn:62_7462737",
+   "reason": "IMAGE_DOWNLOAD_OR_QUALITY_FAILED"
+  },
+  {
+   "id": "tiki:tiki.vn:62_7462865",
+   "reason": "IMAGE_DOWNLOAD_OR_QUALITY_FAILED"
+  },
+  {
+   "id": "cellphones:cellphones.com.vn:3049_135014",
+   "reason": "IMAGE_DOWNLOAD_OR_QUALITY_FAILED"
+  },
+  {
+   "id": "tiki:tiki.vn:62_12104071",
+   "reason": "IMAGE_DOWNLOAD_OR_QUALITY_FAILED"
+  },
+  {
+   "id": "tiki:tiki.vn:62_10565346",
+   "reason": "IMAGE_DOWNLOAD_OR_QUALITY_FAILED"
+  },
+  {
+   "id": "tiki:tiki.vn:62_1661247",
+   "reason": "IMAGE_DOWNLOAD_OR_QUALITY_FAILED"
+  },
+  {
+   "id": "tiki:tiki.vn:62_2297027",
+   "reason": "IMAGE_DOWNLOAD_OR_QUALITY_FAILED"
+  },
+  {
+   "id": "tiki:tiki.vn:62_2298307",
+   "reason": "IMAGE_DOWNLOAD_OR_QUALITY_FAILED"
+  },
+  {
+   "id": "tiki:tiki.vn:62_2298711",
+   "reason": "IMAGE_DOWNLOAD_OR_QUALITY_FAILED"
+  },
+  {
+   "id": "tiki:tiki.vn:62_10806488",
+   "reason": "IMAGE_DOWNLOAD_OR_QUALITY_FAILED"
+  },
+  {
+   "id": "tiki:tiki.vn:62_1661241",
+   "reason": "IMAGE_DOWNLOAD_OR_QUALITY_FAILED"
+  },
+  {
+   "id": "tiki:tiki.vn:62_230293",
+   "reason": "IMAGE_DOWNLOAD_OR_QUALITY_FAILED"
+  },
+  {
+   "id": "tiki:tiki.vn:62_694907",
+   "reason": "IMAGE_DOWNLOAD_OR_QUALITY_FAILED"
+  },
+  {
+   "id": "tiki:tiki.vn:62_1667441",
+   "reason": "IMAGE_DOWNLOAD_OR_QUALITY_FAILED"
+  }
+ ],
  "rollback": true,
- "checkedAt": "2026-11-09T09:53:45.636Z",
+ "checkedAt": "2026-11-14T12:13:53.182Z",
  "scope": "Source-ledger acquisition, rights gate, atomic registry and separate credits; no UI changes.",
  "assumption": "GIẢ ĐỊNH: nguồn thật được nạp theo config/image-auto-harvester.schema.json; quyền chiến dịch do người có thẩm quyền rà, không tự phê duyệt.",
  "needs_data": [

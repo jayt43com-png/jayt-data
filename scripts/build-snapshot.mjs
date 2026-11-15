@@ -11,11 +11,13 @@ import {refreshDanangFeed} from './danang-live-job.mjs';
 import {collectDanangCards} from '../lib/danang-card-inventory.mjs';
 import {platformKey} from '../lib/fair-ranking.mjs';
 import {rankDeals} from '../lib/rank-deals.mjs';
+import {selectAffordableDeals} from '../lib/deal-price-band.mjs';
 import {collectMultiCoupons, COUPON_JOBS} from './coupon-multi-job.mjs';
 import {sourceTime} from '../lib/data-window.mjs';
 import {discoveryReason} from '../src/discovery.js';
 import {inventoryRecords} from '../lib/books-inventory.mjs';
-import {validateSaleHonesty, refreshSaleCalendar, rollingJourney} from '../lib/sale-calendar.mjs';
+import {validateSaleHonesty, refreshSaleCalendar, rollingJourney, nextSaleWindow} from '../lib/sale-calendar.mjs';
+import {vietnamDay} from '../lib/daily-picks.mjs';
 import {evidenceValid} from '../lib/recurring-events.mjs';
 import {entertainmentAction} from '../lib/entertainment-links.mjs';
 import {SHELVES, safeImage, validateSnapshot, snapshotRegistry, expiringIds, saleSlotValid} from '../lib/site-snapshot.mjs';
@@ -42,6 +44,8 @@ import {filterPartnerOffers, partnerOfferIdentity} from '../lib/partner-offer-fi
 import {GOLDEN_FILE, readShield, shieldInput, antiDropMerge, captureGolden, shieldStatus, peakWindow} from '../lib/peak-sale-shield.mjs';
 import {prepareSwipeItems, packageSwipeDecks} from '../lib/swipe-deck-packager.mjs';
 import {attachDealCoupons} from '../lib/deal-coupon-matcher.mjs';
+import {buildListingOffers} from '../lib/listing-offers.mjs';
+import {categoryTags, themeCombos, eventDates, attachVoucherItems} from '../lib/theme-combos.mjs';
 import {buildProductDetails} from '../lib/product-details.mjs';
 import {communityForSnapshot} from '../lib/community.mjs';
 import communityThreshold from '../config/community-threshold.json' with {type: 'json'};
@@ -130,6 +134,37 @@ function snapshotPriceEvidence(row, item, input, {now, links, allowFixtures}) {
   ...(comparisons.length >= 2 ? {price_by_platform: comparisons} : {})};
 }
 
+// 14/11: D1 refuses a payload over ~8.9 MB (HTTP 400, code 7500; 8,974,124 B on 14/11). redirect_report.results[].destination_url (the resolved landing URL with ~1.5 KB of
+// tracking parameters) is read only by the Tiki/CellphoneS short-chain checks, which use host, path, the source's own non-utm query, and af_siteid / uls_trackid / utm_source / utm_medium.
+// The persisted copy keeps exactly those parameters, so redirectResultPass answers identically (property-tested over the registry).
+const KEEP_QUERY = new Set(['af_siteid', 'uls_trackid', 'utm_source', 'utm_medium']);
+export function slimDestination(value, sourceUrl) {
+  let url, source;
+  try { url = new URL(value); source = new URL(sourceUrl); } catch { return value; }
+  const keep = new Set([...KEEP_QUERY, ...source.searchParams.keys()]), params = new URLSearchParams();
+  for (const [key, val] of url.searchParams) if (keep.has(key)) params.append(key, val);
+  url.search = params.toString(); url.hash = '';
+  return url.href;
+}
+export function slimLink(link) {
+  const report = link?.redirect_report;
+  if (!report || !Array.isArray(report.results)) return link;
+  return {...link, redirect_report: {...report, results: report.results.map(result => result?.destination_url ? {...result, destination_url: slimDestination(result.destination_url, result.source_url)} : result)}};
+}
+// 15/11: the resolver table keeps only the /go links the published snapshot references (plus the two previous generations, so a page cached
+// by a visitor a few hours ago still resolves). 1,335 verified links (4.7 MB, redirect chains included) were shipped for 123 referenced ones.
+export function pruneResolverLinks(links, snapshotText, state = {}) {
+  const referenced = new Set(String(snapshotText).match(/\/go\/[A-Za-z0-9_-]+/g) ?? []);
+  const keep = new Set([...referenced, ...(state.current ?? []), ...(state.previous ?? [])]);
+  return {links: links.filter(link => keep.has(link.goPath)), state: {current: [...referenced].sort(), previous: [...(state.current ?? [])].sort()}, referenced: referenced.size};
+}
+export const PAYLOAD_WARN_BYTES = 4.5 * 1024 * 1024, PAYLOAD_MAX_BYTES = 5.5 * 1024 * 1024;
+export function payloadSizes(payload) {
+  const size = value => Buffer.byteLength(JSON.stringify(value ?? null));
+  const parts = {snapshot: size(payload.snapshot), routes: size(payload.routes), resolver: size(payload.resolver), input: size(payload.input)};
+  const total = parts.snapshot + parts.routes + parts.resolver + parts.input;
+  return {total, parts, level: total > PAYLOAD_MAX_BYTES ? 'OVER_LIMIT' : total > PAYLOAD_WARN_BYTES ? 'WARN' : 'OK'};
+}
 export function buildResolverBundle(input, optimized, {now, fixtureOnly = false} = {}) {
  const registry = snapshotRegistry(input.links ?? []);
  const coupons = optimized.coupons.filter(row => resolverCouponAction(row, {links: registry, now, fixtureOnly}));
@@ -157,13 +192,26 @@ export function basketCouponKeys(table) {
     for (const child of Object.values(value)) walk(child); };
   walk(table); return keys;
 }
-export function capVoucherShelf(shelf, rowsByKey, keepKeys = new Set(), max = VOUCHER_SHELF_MAX) {
+// Shop-scoped coupons whose shop_id equals the shop of a catalog product (shop id from the record or from /product/<shop>/<item>).
+export function shopCouponKeys(coupons, products) {
+  const shops = new Set();
+  for (const row of products ?? []) {
+    const id = row?.shop_id ?? String(row?.product_url ?? row?.url ?? '').match(/\/product\/(\d+)\//)?.[1];
+    if (id != null && String(id) && String(id) !== '0') shops.add(String(id) + '|' + String(row.platform ?? row.merchant ?? ''));
+  }
+  const keys = new Set();
+  for (const c of coupons ?? []) if (c?.shop_id != null && shops.has(String(c.shop_id) + '|' + String(c.platform ?? c.merchant ?? ''))) keys.add(String(c.platform ?? c.merchant ?? c.partner) + ':' + c.id);
+  return keys;
+}
+export function capVoucherShelf(shelf, rowsByKey, keepKeys = new Set(), max = VOUCHER_SHELF_MAX, shopKeys = new Set()) {
   if (shelf.items.length <= max) { shelf.items.forEach((item, index) => { item.rank = index + 1; }); return shelf; }
   const meta = item => rowsByKey.get(item.id) ?? {};
   const order = (a, b) => voucherValue(meta(b)) - voucherValue(meta(a)) || (Number(meta(a).minimum_spend) || 0) - (Number(meta(b).minimum_spend) || 0)
     || (Date.parse(b.expiresAt) || 0) - (Date.parse(a.expiresAt) || 0) || String(a.id).localeCompare(String(b.id));
   const kept = shelf.items.filter(item => keepKeys.has(item.id)).sort(order).slice(0, max);
   const keptIds = new Set(kept.map(item => item.id));
+  // Second priority (14/11): coupons of shops whose products are in the catalog, so deal<->voucher matching can see them; never ahead of basket-best coupons.
+  for (const item of shelf.items.filter(item => shopKeys.has(item.id) && !keptIds.has(item.id)).sort(order)) { if (kept.length >= max) break; kept.push(item); keptIds.add(item.id); }
   for (const item of [...shelf.items].filter(item => !keptIds.has(item.id)).sort(order)) { if (kept.length >= max) break; kept.push(item); }
   shelf.items = kept.sort(order).map((item, index) => ({...item, rank: index + 1}));
   return shelf;
@@ -190,6 +238,7 @@ export function capVoucherShelf(shelf, rowsByKey, keepKeys = new Set(), max = VO
  const links = snapshotRegistry(input.links ?? []), shelves = Object.entries(SHELVES).map(([id, title]) => ({id, title, status: 'EMPTY',
   emptyReason: id === 'my-cabinet' ? 'Chưa lưu mục nào; chỉ lưu mã mục từ snapshot trên thiết bị của bạn' : 'Chưa có dữ liệu nguồn còn hạn đã qua kiểm tra', items: []}));
  const shelf = id => shelves.find(s => s.id === id);
+ let dealImageDrops = null; // 15/11: deal cards held back for lack of a proven picture (published as snapshot.imageDrops)
  const productSources = new Map(), copySources = new Map();
  const mediaImages = new Map();
  const add = (id, row, {reason, trusted = false, price = null, checkedAt, expiresAt, cinemaFields: filmFields = {}} = {}) => {
@@ -226,7 +275,7 @@ export function capVoucherShelf(shelf, rowsByKey, keepKeys = new Set(), max = VO
   const registryValid = photo?.imageUrl === image || filmFields.poster === image || validateRegistryEntry(registered, {now}).valid;
   const target = shelf(id), itemId = String(row.platform ?? row.merchant ?? row.partner ?? id) + ':' + row.id;
   if (target.items.some(item => item.id === itemId)) return;
-  if (!rejected && registryValid) mediaImages.set(itemId, photo ?? registered);
+  if (!rejected && registryValid) mediaImages.set(itemId, photo ? {...photo, ...(photo.candidate?.provider === 'official-feed' ? {feedUrl: photo.imageUrl} : {})} : registered);
   copySources.set(id + ':' + itemId, row);
   target.items.push({id: itemId, rank: target.items.length + 1, title, platform: text(row.platform ?? row.merchant ?? row.partner) ?? 'local',
    image: registryValid && safeImage(image) ? image : null,
@@ -261,7 +310,7 @@ export function capVoucherShelf(shelf, rowsByKey, keepKeys = new Set(), max = VO
   }
   // Reserve budget choices before the global ranking hides lower-scoring valid deals.
   // Use observed prices, never a conditional coupon price; retain all existing gates.
-  const budgetDeals = [[50000, 12], [100000, 20]].flatMap(([maxPriceVnd, topN]) =>
+  const budgetDeals = [[50000, 12], [100000, 20], ...((process.env.JAYT_REQUIRE_DEAL_IMAGES === '1' && input.imageHarvest?.items?.some(item => item.kind === 'deal')) ? [[500000, 60]] : [])].flatMap(([maxPriceVnd, topN]) =>
    selectDeals(catalog, {now, allowFixtures, maxPriceVnd, topN, weather: input.danangWeather,
     savedItemIds: input.savedItemIds, traffic: input.traffic, brandPriceReferences: input.brandPriceReferences ?? []}).ranking);
   const deals = new Map([...selected.ranking, ...budgetDeals].map(deal => [deal.platform + ':' + deal.id, deal]));
@@ -290,8 +339,10 @@ export function capVoucherShelf(shelf, rowsByKey, keepKeys = new Set(), max = VO
  // A shopper sees a handful of vouchers, so each voucher shelf keeps VOUCHER_SHELF_MAX items. Every gate above (truth, affiliate, expiry, trusted) already ran in add(); only the surplus of valid items is dropped.
  // Kept first: any coupon the basket optimizer names as best/backup/payment promo, then the highest face value (max_value / discount_value), lower minimum spend, later expiry, id.
  const keepKeys = basketCouponKeys(optimized.bestCouponByBasket);
+ // 14/11: a coupon of a shop whose products are in the catalog must stay on the shelf, otherwise deal<->voucher matching (best_coupon, applies_to) can never see it.
+ const shopKeys = shopCouponKeys(rows(feeds.coupons), rows(input.catalog ?? {records: []}));
  const voucherRows = new Map(rows(feeds.coupons).map(row => [String(row.platform ?? row.merchant ?? row.partner) + ':' + row.id, row]));
- for (const voucherShelf of shelves.filter(s => s.id.startsWith('vouchers-'))) capVoucherShelf(voucherShelf, voucherRows, keepKeys); const books = input.books?.candidates ? inventoryRecords(input.books, {now, curated: input.bookCurated, blurbs: input.bookBlurbs}) : rows(input.books);
+ for (const voucherShelf of shelves.filter(s => s.id.startsWith('vouchers-'))) capVoucherShelf(voucherShelf, voucherRows, keepKeys, VOUCHER_SHELF_MAX, shopKeys); const books = input.books?.candidates ? inventoryRecords(input.books, {now, curated: input.bookCurated, blurbs: input.bookBlurbs}) : rows(input.books);
  for (const row of [...rows(feeds), ...(feeds.partnerRecords ?? []), ...books.map(row => ({...row, bucket: 'books'}))]) {
   // New partner offers pass locality, validity and redirect gates below.
   // Existing book inventory keeps its own trusted discovery path.
@@ -355,6 +406,19 @@ export function capVoucherShelf(shelf, rowsByKey, keepKeys = new Set(), max = VO
     {trusted: true, reason: 'Đã có lịch mở cửa kiểm nguồn; xem điều kiện tại quán'});
   }
  }
+ // 15/11: OpenStreetMap places with parseable opening hours (scripts/danang-osm-job.mjs). Open-now first, 24 per shelf; no price is invented.
+ if (input.danangOsm?.venues?.length) {
+  const projected = projectDanangVenues(input.danangOsm, {now}).venues.filter(venue => venue.hours);
+  const category = new Map(input.danangOsm.venues.map(venue => [venue.id, venue.category]));
+  const taken = {'danang-coffee': 0, 'danang-places': 0};
+  for (const venue of [...projected].sort((a, b) => Number(Boolean(b.hours.closesAt)) - Number(Boolean(a.hours.closesAt)) || a.id.localeCompare(b.id))) {
+   const target = category.get(venue.id) === 'cafe' ? 'danang-coffee' : 'danang-places';
+   if (taken[target] >= 24) continue;
+   taken[target]++;
+   add(target, {...venue.hours, id: venue.id + ':hours', name: venue.name, isOpenNow: Boolean(venue.hours.closesAt), venueId: venue.id},
+    {trusted: true, reason: 'Giờ mở cửa theo OpenStreetMap (cộng đồng), nên hỏi lại quán trước khi đi · © OpenStreetMap contributors'});
+  }
+ }
  // Other feeds use an explicit verified editorial envelope. Missing proof is held.
  for (const [key, id] of [['venues', 'danang-places'], ['quickPicks', 'quick-picks']]) {
   for (const row of rows(input[key])) add(id, row, {trusted: evidenceValid(row, now, 72 * HOUR, fixtureOnly),
@@ -382,6 +446,11 @@ export function capVoucherShelf(shelf, rowsByKey, keepKeys = new Set(), max = VO
   target.items = catalogHygiene(target.items, {source: item => ({...item, ...productSources.get(item.id)})}).records
    .map((item, index) => ({...item, rank: index + 1}));
  }
+ // One item appears on one shelf: quick picks drop what the deals shelf already shows (13/11 audit; the hero is chosen by the UI).
+ {
+  const dealIds = new Set(shelf('deals').items.map(item => item.id)), quick = shelf('quick-picks');
+  quick.items = quick.items.filter(item => !dealIds.has(item.id)).map((item, index) => ({...item, rank: index + 1}));
+ }
  // Quick picks reuse validated items, preserving the source order and identifiers.
  // Apply after shield restoration too: retained items cannot bypass evidence.
  const evidenceInput = input.catalog ? selectorInput(input.catalog) : {records: [], priceObservations: []};
@@ -402,7 +471,8 @@ export function capVoucherShelf(shelf, rowsByKey, keepKeys = new Set(), max = VO
   if (!target.items.length) { target.status = 'EMPTY'; target.emptyReason ??= 'Chưa có bằng chứng giá còn hạn đã qua kiểm tra'; }
  }
  if (evidenceDiagnostics) Object.assign(evidenceDiagnostics, {excluded});
- if (!shelf('quick-picks').items.length) shelf('quick-picks').items = shelf('deals').items.slice(0, 3).map(item => ({...item}));
+ // 15/11: dedupeAcrossShelves (V2-10378) is not wired: it replaced items with their newest copy and emptied a voucher shelf (under50k test). The quick-picks block above keeps one item on one shelf.
+ // 13/11: no fallback copy of the top deals: one item_id lives on one shelf (an empty quick-picks shelf is honest).
  // Derive every published item, including shield restorations and quick picks.
  // Only registry images that passed the existing rights/quality gate reach media.
  for (const s of shelves) for (const item of s.items) {
@@ -419,9 +489,24 @@ export function capVoucherShelf(shelf, rowsByKey, keepKeys = new Set(), max = VO
    ['books', 'danang-cinemas', 'danang-events'].includes(s.id) ? 'poster' : 'product';
   item.media = deriveMedia({...item, kind, image: mediaImages.get(item.id)});
  }
+ // 14/11: a deep-discount card without a proven picture is not published (empty image/media.src broke the card layout).
+ if (!fixtureOnly && (process.env.JAYT_REQUIRE_DEAL_IMAGES === '1' && input.imageHarvest?.items?.some(item => item.kind === 'deal'))) {
+  const dealShelf = shelf('deals'), before = dealShelf.items.length;
+  dealShelf.items = dealShelf.items.filter(item => item.image && item.media?.src);
+  dealImageDrops = {deals: before - dealShelf.items.length, kept: dealShelf.items.length};
+  if (dealImageDrops.deals) console.error(`DEALS_WITHOUT_IMAGE_DROPPED ${dealImageDrops.deals}`);
+ }
  for (const id of ['deals', 'quick-picks']) {
   const target = shelf(id);
   target.items = rankDeals(target.items, {now, source: item => ({...item, ...productSources.get(item.id)})})
+   .map((item, index) => ({...item, rank: index + 1}));
+ }
+ const dealShelf = shelf('deals');
+ const affordable = selectAffordableDeals(dealShelf.items, {perPlatformMin: {shopee: 1, tiktokshop: 1, lazada: 1, tiki: 1}, source: item => productSources.get(item.id) ?? item});
+ // 15/11: the diverse <=500k picks lead the shelf; every other proven deal stays behind them (V2-10377 first replaced the whole shelf: 57 -> 7 cards).
+ {
+  const lead = new Set(affordable.selected.map(item => item.id));
+  dealShelf.items = [...affordable.selected, ...dealShelf.items.filter(item => !lead.has(item.id))]
    .map((item, index) => ({...item, rank: index + 1}));
  }
  const candidates = [
@@ -432,16 +517,23 @@ export function capVoucherShelf(shelf, rowsByKey, keepKeys = new Set(), max = VO
  attachCategoryPriceBands(shelves, categoryBands, {productSources, now});
  for (const s of shelves) if (s.items.length) { s.status = 'READY'; s.emptyReason = null; }
  if (under50Diagnostics) under50Diagnostics.candidateIds = under50Ids(under50Candidates, shelves, 0);
+ const nextSale = nextSaleWindow(now, {events: (input.saleCalendar?.records ?? [])
+  .filter(row => row.status === 'verified' && !row.fixtureOnly)
+  .map(row => ({platform: row.platform, event: row.event, date: vietnamDay(row.datePrecision === 'day' ? Math.max(time(row.start), now) : time(row.start)),
+   ...(row.datePrecision === 'day' ? {} : {starts_at: row.start, ends_at: row.end}),
+   source: row.evidence.source_url, source_type: row.evidence.source_type, observed_at: row.verified_at}))});
  const snapshot = {schema: 'site-snapshot-v1', generatedAt: new Date(now).toISOString(), fixtureOnly, resolverEnabled: true, shelves, danangLiveContext,
   studio: {slots: (input.saleCalendar?.records ?? []).filter(row => row.status === 'verified' && row.datePrecision !== 'day' &&
    row.evidence?.datePrecision !== 'day' && [row.evidence?.start, row.evidence?.end].every(value => typeof value === 'string' && value.includes('T')))
    .map(row => ({start: row.start, end: row.end, platform: row.platform, label: row.title,
     source_url: row.evidence.source_url, verified_at: row.verified_at})).filter(slot => saleSlotValid(slot, now))},
+  ...(nextSale ? {nextSaleWindow: nextSale} : {}),
   ...(affiliateChannels !== undefined ? {affiliateChannels} : {}),
   under50k: under50Ids(under50Candidates, shelves),
   expiring: expiringIds(shelves, {now}),
   rolling14DayJourney: input.saleCalendar?.studio.rolling14DayJourney ?? rollingJourney([], {now}),
   week_timeline: buildWeekTimeline(input, {now, allowFixtures})};
+ if (dealImageDrops) snapshot.imageDrops = dealImageDrops;
  if (input.platformLeadWeek) snapshot.platform_lead_by_category = currentPlatformLeads(input.platformLeadWeek.entries, {now});
  if (input.bestHours) Object.assign(snapshot, currentBestHours(input.bestHours, {now}));
  const community = communityForSnapshot(snapshot, input.communityCounts, communityMinimum, {now});
@@ -476,6 +568,19 @@ export function capVoucherShelf(shelf, rowsByKey, keepKeys = new Set(), max = VO
  prepareSwipeItems(snapshot, {sources: productSources, coupons: rows(feeds.coupons), now});
  snapshot.swipeDecks = packageSwipeDecks(snapshot, {links, now});
  attachDealCoupons(snapshot, {coupons: dealCoupons ? rows(feeds.coupons) : [], sources: productSources, now});
+ for (const shelf of snapshot.shelves) for (const item of shelf.items) {
+  delete item.category_tags; delete item.start_date; delete item.end_date;
+  if (shelf.id === 'danang-events') Object.assign(item, eventDates(copySources.get('danang-events:' + item.id)));
+  if (['deals', 'books', 'quick-picks'].includes(shelf.id)) { const tags = categoryTags(item); if (tags.length) item.category_tags = tags; }
+ }
+ attachVoucherItems(snapshot.shelves);
+ // Shopee LISTING prices: separate block, estimated coupon price, registry-bound links only (never in shelves, ranking or saving).
+ {
+  const voucherItems = snapshot.shelves.filter(s => s.id === 'vouchers-shopee').flatMap(s => s.items);
+  const listed = buildListingOffers(input.listings?.listings ?? input.listings ?? [], {action: url => entertainmentAction(url, {links, now, fixtureOnly: allowFixtures}).href, voucherItems, coupons: dealCoupons ? rows(feeds.coupons) : [], now});
+  if (listed.offers.length) snapshot.listingOffers = listed.offers;
+ }
+ { const combos = themeCombos(snapshot.shelves); if (combos.length) snapshot.themeCombos = combos; }
  const gate = validateSnapshot(snapshot, schema, {now, links, allowFixtures, communityMinimum});
  if (!titleShortenerGate(snapshot)) throw Error('SNAPSHOT_TITLE_SHORT_GATE_FAILED');
  // Gate codes are a fixed vocabulary; print them so a scheduled/local run is diagnosable (diagnose() keeps only the first code).
@@ -499,10 +604,13 @@ export async function snapshotInputs({root = '.', feeds, now = Date.now(), toler
  paths.danang = 'state/out/danang-live-feed.json';
  paths.danangCoffeeCandidates = 'docs-argon/danang_40_quan_ca_phe.json';
  paths.danangEventCandidates = 'docs-argon/danang_su_kien_tuan.json';
+ paths.venueEvents = 'state/out/venue-events.json';
+  paths.danangOsm = 'state/out/danang-osm-venues.json';
+ paths.listings = 'state/shopee-listings.json';
  paths.assistantLocations = 'state/inbox/assistant-locations.json';
  paths.danangWeather = 'state/cloud/danang-weather.json';
- paths.imageHarvest = 'state/inbox/image-auto-harvester.json';
- paths.imageRegistry = 'IMAGE_REGISTRY.json';
+ paths.imageHarvest = process.env.JAYT_IMAGE_LEDGER || 'state/inbox/image-auto-harvester.json'; // 15/11: live deal pictures live under state/cloud/images (set by snapshot-local.ps1); tests keep the checked-in files
+ paths.imageRegistry = process.env.JAYT_IMAGE_REGISTRY || 'IMAGE_REGISTRY.json';
  paths.deeplinks = 'state/inbox/deeplink-backfill.json';
  paths.couponSnapshot = 'state/inbox/coupons-accesstrade.json';
  const pairs = await Promise.all(Object.entries(paths).map(async ([key, file]) => {
@@ -510,6 +618,9 @@ export async function snapshotInputs({root = '.', feeds, now = Date.now(), toler
   catch (error) { if (!tolerateSourceErrors && key !== 'danangWeather') throw error; return [key, undefined]; }
  }));
  const input = Object.fromEntries(pairs);
+ // 14/11: dated events extracted from the tourism portal posts (scripts/venue-events-job.mjs) join the evidence-checked event rows.
+ if (Array.isArray(input.venueEvents?.events) && input.venueEvents.events.length) input.entertainment = {...input.entertainment, events: [...(input.entertainment?.events ?? []), ...input.venueEvents.events]};
+ delete input.venueEvents;
  let partners;
  try { partners = await optional(resolve(root, 'state/cloud/partners/accepted.json')); }
  catch (error) { if (!tolerateSourceErrors) throw error; }
@@ -619,10 +730,23 @@ export async function runBuildSnapshot({input, inputFile, outputFile = 'src/site
    publishInput.feeds = {...input.feeds, coupons: {...input.feeds.coupons, records: input.feeds.coupons.records.filter(row => reachable.has(destination(row)))}};
   }
   const resolver = buildResolverBundle(publishInput, optimized, {now, fixtureOnly: snapshot.fixtureOnly});
+  if (!snapshot.fixtureOnly && !allowFixtures) {
+   const keepFile = resolve(root, 'state/cloud/resolver-keep.json');
+   const pruned = pruneResolverLinks(resolver.links, JSON.stringify(snapshot), await optional(keepFile) ?? {});
+   if (pruned.referenced > 0) {
+    console.error(`RESOLVER_LINKS_PRUNED ${resolver.links.length} -> ${pruned.links.length} (referenced ${pruned.referenced})`);
+    resolver.links = pruned.links;
+    await mkdir(dirname(keepFile), {recursive: true}); await writeFile(keepFile, JSON.stringify(pruned.state) + '\n');
+   }
+  }
   // D1 accepts one bound value of < ~9 MB (8 MB ok, 10 MB HTTP 400 code 7500). The retained input drops what the row already carries (links = resolver.links; readers re-attach it)
   // and the 30-day observations that every run rebuilds from the price history, so the row stays under 8 MB.
-  const slimInput = {...publishInput, links: undefined, linksFromResolver: true, ...(publishInput.catalog ? {catalog: {...publishInput.catalog, priceObservations: []}} : {})};
-  const payload = JSON.stringify({snapshot, routes: links, resolver, ...(retainInput ? {input: slimInput} : {})});
+  // 14/11: the catalog records already travel once in resolver.catalog (same rows, 1.4-1.7 MB); the retained input keeps only the catalog metadata and re-attaches them on read.
+  const slimInput = {...publishInput, links: undefined, linksFromResolver: true, ...(publishInput.catalog ? {catalog: {...publishInput.catalog, priceObservations: [], records: undefined, batches: undefined, recordsFromResolver: true}} : {})};
+  const body = {snapshot, routes: links.map(slimLink), resolver, ...(retainInput ? {input: slimInput} : {})};
+  const payload = JSON.stringify(body);
+  const sizes = payloadSizes(body);
+  console.error('SNAPSHOT_PAYLOAD_SIZE ' + sizes.level + ' total=' + Buffer.byteLength(payload) + ' ' + JSON.stringify(sizes.parts));
   try { await publish(SNAPSHOT_WRITE, [snapshot.generatedAt, payload]); }
   catch (error) { console.error('SNAPSHOT_D1_WRITE_FAILED payload_bytes=' + Buffer.byteLength(payload) + ' ' + JSON.stringify(error?.diagnostics ?? {}));
    const size = value => Buffer.byteLength(JSON.stringify(value ?? null));
