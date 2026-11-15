@@ -66,6 +66,7 @@ import {couponExpiryLabel} from '../lib/coupon-expiry-label.mjs';
 import {eventDateLabel} from '../lib/event-date-label.mjs';
 import {filterSmallCoupons} from '../lib/coupon-min-value.mjs';
 import {interleavePlatforms} from '../lib/platform-interleave.mjs';
+import {promoteHero} from '../lib/hero-pick.mjs';
 import {listPriceEvidence, observedPrice, priceObservationsFor} from '../lib/list-price-evidence.mjs';
 import {canonicalIdentity} from '../lib/canonical-matcher.mjs';
 import {renderCopy} from '../lib/copy-bank.mjs';
@@ -567,7 +568,10 @@ export function capVoucherShelf(shelf, rowsByKey, keepKeys = new Set(), max = VO
  {
   const lead = new Set(affordable.selected.map(item => item.id));
   // 8 leading cards: no more than two in a row from one marketplace (V2-10415); the order inside each marketplace is unchanged.
-  dealShelf.items = interleavePlatforms([...affordable.selected, ...dealShelf.items.filter(item => !lead.has(item.id))], {window: 8, maxRun: 2}).items
+  const mixed = interleavePlatforms([...affordable.selected, ...dealShelf.items.filter(item => !lead.has(item.id))], {window: 8, maxRun: 2}).items;
+  // The first card is also the hero: biggest real saving x popularity (lib/hero-pick.mjs), the rest re-mixed behind it.
+  const heroed = promoteHero(mixed).items;
+  dealShelf.items = [heroed[0], ...interleavePlatforms(heroed.slice(1), {window: 7, maxRun: 2}).items].filter(Boolean)
    .map((item, index) => ({...item, rank: index + 1}));
  }
  const candidates = [
