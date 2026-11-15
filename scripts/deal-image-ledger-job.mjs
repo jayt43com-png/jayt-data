@@ -45,6 +45,20 @@ export function buildDealImageLedger(catalog, rights, {now = Date.now(), traffic
  return {schema: 'jayt-image-harvest-v1', fixtureOnly: false, items, skipped, considered: seen.size};
 }
 
+// Books confirmed by scripts/books-feed-job.mjs: same official-feed picture path, kind 'book'.
+export function buildBookImageLedger(books, rights) {
+ const policy = permissions.channels.tiki, right = rights.channels?.tiki, items = [];
+ if (!policy?.campaignId || !right) return items;
+ for (const row of books?.candidates ?? []) {
+  if (row.status !== 'AVAILABLE' || row.fixtureOnly === true || !row.image_url || !row.affiliate_url || !row.observed_at) continue;
+  items.push({id: String(row.id), kind: 'book',
+   rights: {status: right.status, campaignId: policy.campaignId, evidenceUrl: right.evidenceUrl, reviewedBy: right.reviewedBy, reviewedAt: right.reviewedAt, expiresAt: right.expiresAt},
+   product: {id: String(row.id), platform: 'tiki', product_id: String(row.product_id), spid: String(row.spid), product_url: row.source_url, aff_link: row.affiliate_url, images: [row.image_url],
+    feed: {type: 'product-feed', official: true, provider: 'ACCESSTRADE_DATAFEED', source_url: `https://api.accesstrade.vn/v1/datafeeds?domain=${policy.domain}`, observed_at: row.observed_at, campaignId: policy.campaignId}}});
+ }
+ return items;
+}
+
 export async function runDealImageLedger({root = '.', now = Date.now()} = {}) {
  const input = await json(root + '/state/cloud/snapshot-input.json');
  const rights = await json(root + '/config/deal-image-rights.json');

@@ -64,7 +64,7 @@ export async function refreshBooks({inventory, http, affiliates = {}, curated = 
    if (!/^application\/json(?:\s*;|$)/i.test(response.headers?.['content-type'] || '')) throw Error('SOURCE_CONTENT_TYPE_INVALID');
    const text = typeof response.body === 'string' ? response.body : JSON.stringify(response.body);
    if (typeof text !== 'string' || Buffer.byteLength(text) > 4 * 1024 * 1024) throw Error('SOURCE_BODY_INVALID');
-   Object.assign(record, confirmBook(record, JSON.parse(text), {observed_at: response.observed_at, api, affiliate_url, now: http.fixtureOnly ? now : Date.now()}),
+   Object.assign(record, confirmBook(record, JSON.parse(text), {observed_at: response.observed_at, api, affiliate_url, now: http.fixtureOnly ? now : Date.now(), allowNoIsbn: inventory.allowNoIsbn === true}),
     {fixtureOnly: result.fixtureOnly});
   } catch (error) {
    Object.assign(record, {status: 'HELD', hold_reason: safeReasons.has(error.message) ? error.message : 'TIKI_REFRESH_FAILED', in_stock: false});

@@ -2,7 +2,7 @@ import {readFile} from 'node:fs/promises';
 import {pathToFileURL} from 'node:url';
 import {harvestImages, writeImageBundle, gateHarvestImages} from './image-auto-harvester.mjs';
 import {AUTO_OWNER, photoCredits} from '../lib/image-auto-gate.mjs';
-import {buildDealImageLedger} from './deal-image-ledger-job.mjs';
+import {buildDealImageLedger, buildBookImageLedger} from './deal-image-ledger-job.mjs';
 
 // Deal pictures from the official feed (QD-05). The generic harvester is all-or-nothing: one
 // item without a passing picture holds the whole bundle. Here the items that fail download,
@@ -15,12 +15,13 @@ export async function runDealImageJob({root = '.', now = Date.now(), transport, 
  const input = await json(root + '/state/cloud/snapshot-input.json');
  const rights = await json(root + '/config/deal-image-rights.json');
  const ledger = buildDealImageLedger(input.catalog, rights, {now, traffic: input.traffic, brandPriceReferences: input.brandPriceReferences ?? []});
- const items = ledger.items.slice(0, maxItems);
+ const books = await json(root + '/state/books.status.json', undefined);
+ const items = [...ledger.items.slice(0, maxItems), ...(books && !books.fixtureOnly ? buildBookImageLedger(books, rights) : [])];
  if (!items.length) return {status: 'NEEDS_DATA', reason: 'NO_DEAL_CANDIDATES', skipped: ledger.skipped};
  const harvestInput = {schema: ledger.schema, fixtureOnly: false, items};
  const stored = await json(root + '/state/cloud/images/IMAGE_REGISTRY.json', await json(root + '/IMAGE_REGISTRY.json', {schema: 'jayt-image-registry-v1', images: []}));
  // Deal pictures are re-harvested every run (prices and feed rows change): drop the previous deal records, keep other kinds.
- const registry = {...stored, images: (stored.images ?? []).filter(image => !(image.owner === AUTO_OWNER && image.kind === 'deal'))};
+ const registry = {...stored, images: (stored.images ?? []).filter(image => !(image.owner === AUTO_OWNER && (image.kind === 'deal' || image.kind === 'book')))};
  const result = await harvestImages(harvestInput, {registry, transport, decoder, now});
  const have = new Set(result.registry.images.filter(image => image.owner === AUTO_OWNER).map(image => image.itemId));
  const kept = items.filter(item => have.has(item.id));
