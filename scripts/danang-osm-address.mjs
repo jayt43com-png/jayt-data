@@ -1,5 +1,6 @@
 import {readFile, writeFile, mkdir, rename} from 'node:fs/promises';
 import {dirname} from 'node:path';
+import {venueAddress} from '../lib/venue-address.mjs';
 
 // Address line for a Da Nang place: "46 Trần Phú, Phường Hải Châu 1, Hải Châu". Street comes from the OSM addr:* tags; when a place has no
 // street tag it is looked up once by its coordinates (Nominatim, <= 1 request per second, identified, cached per OSM id). Nothing is guessed:
@@ -15,10 +16,8 @@ export function formatAddress({housenumber, street, suburb, district} = {}) {
  const address = join([first, area && area !== part ? area : '', part]);
  return address.length <= 140 ? address : address.slice(0, 140).replace(/[\s,]+\S*$/u, '');
 }
-export const fromTags = tags => formatAddress({housenumber: tags?.['addr:housenumber'], street: tags?.['addr:street'],
- suburb: tags?.['addr:suburb'] ?? tags?.['addr:quarter'], district: tags?.['addr:district'] ?? tags?.['addr:subdistrict']});
-export const fromNominatim = result => formatAddress({housenumber: result?.address?.house_number, street: result?.address?.road,
- suburb: result?.address?.suburb ?? result?.address?.quarter ?? result?.address?.neighbourhood, district: result?.address?.city_district ?? result?.address?.district});
+export const fromTags = tags => venueAddress(tags);
+export const fromNominatim = result => venueAddress(result?.address?.house_number ? {'addr:housenumber': result.address.house_number} : {}, result);
 
 export async function reverseLookup(lat, lon, {fetchImpl = globalThis.fetch} = {}) {
  const url = `https://nominatim.openstreetmap.org/reverse?format=jsonv2&zoom=18&addressdetails=1&accept-language=vi&lat=${lat}&lon=${lon}`;

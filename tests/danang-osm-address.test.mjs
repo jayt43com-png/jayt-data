@@ -11,9 +11,9 @@ test('address: number + street + area; no street means no address', () => {
  assert.equal(formatAddress(), null);
 });
 test('address from OSM tags and from a Nominatim answer', () => {
- assert.equal(fromTags({'addr:housenumber': '29', 'addr:street': 'Mỹ An 5', 'addr:suburb': 'Ngũ Hành Sơn'}), '29 Mỹ An 5, Ngũ Hành Sơn');
+ assert.equal(fromTags({'addr:housenumber': '29', 'addr:street': 'Mỹ An 5', 'addr:suburb': 'Ngũ Hành Sơn'}), 'Số 29 Mỹ An 5, Ngũ Hành Sơn');
  assert.equal(fromTags({name: 'x'}), null);
- assert.equal(fromNominatim({address: {house_number: '5', road: 'Bạch Đằng', suburb: 'Hải Châu 1', city_district: 'Hải Châu'}}), '5 Bạch Đằng, Hải Châu 1, Hải Châu');
+ assert.equal(fromNominatim({address: {house_number: '5', road: 'Bạch Đằng', suburb: 'Hải Châu 1', city_district: 'Hải Châu'}}), 'Số 5 Bạch Đằng, Hải Châu 1, Hải Châu');
  assert.equal(fromNominatim({address: {city: 'Đà Nẵng'}}), null);
 });
 test('enrich: only places without an address are looked up, results cached, an unreachable service stops after 5 failures', async () => {
