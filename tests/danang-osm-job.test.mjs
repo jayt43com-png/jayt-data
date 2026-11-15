@@ -25,3 +25,11 @@ test('osm venues: only places with parseable hours, each with an OSM source and 
  assert.ok(projected.hours.closesAt, 'open at 10:00 Da Nang time');
  assert.equal(projectDanangVenues(out, {now: now + 4 * 86400000}).venues[0].hoursState, 'MISSING');
 });
+test('osm cinemas are listed by name even without opening_hours; unnamed ones are dropped', () => {
+ const now = Date.parse('2026-11-15T03:00:00Z');
+ const out = osmVenues({elements: [
+  {type: 'node', id: 10, lat: 16.06, lon: 108.21, tags: {amenity: 'cinema', name: 'CGV Test', 'addr:street': 'Tran Phu'}},
+  {type: 'node', id: 11, lat: 16.06, lon: 108.21, tags: {amenity: 'cinema'}}]}, {now});
+ assert.equal(out.venues.length, 0);
+ assert.deepEqual(out.cinemas.map(c => [c.name, c.source_url]), [['CGV Test', 'https://www.openstreetmap.org/node/10']]);
+});

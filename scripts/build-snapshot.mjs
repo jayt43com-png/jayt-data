@@ -419,6 +419,11 @@ export function capVoucherShelf(shelf, rowsByKey, keepKeys = new Set(), max = VO
     {trusted: true, reason: 'Giờ mở cửa theo OpenStreetMap (cộng đồng), nên hỏi lại quán trước khi đi · © OpenStreetMap contributors'});
   }
  }
+ // 15/11: cinemas from OpenStreetMap are listed (name, address) even without showtimes; the card says where to see the schedule.
+ for (const cinema of input.danangOsm?.cinemas ?? []) {
+  add('danang-cinemas', {id: cinema.id + ':cinema', name: cinema.name, source_url: cinema.source_url, observed_at: cinema.observed_at, expires_at: cinema.expires_at, terms: cinema.address ?? undefined},
+   {trusted: true, reason: 'Rạp chiếu phim ở Đà Nẵng theo OpenStreetMap (cộng đồng); xem lịch chiếu và giá vé trên trang của rạp · © OpenStreetMap contributors'});
+ }
  // Other feeds use an explicit verified editorial envelope. Missing proof is held.
  for (const [key, id] of [['venues', 'danang-places'], ['quickPicks', 'quick-picks']]) {
   for (const row of rows(input[key])) add(id, row, {trusted: evidenceValid(row, now, 72 * HOUR, fixtureOnly),
