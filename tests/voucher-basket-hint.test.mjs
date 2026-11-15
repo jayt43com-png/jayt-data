@@ -24,3 +24,20 @@ const cases = [
 for (const [name, input, expected] of cases) {
   test(`${name} -> kết quả đúng`, () => deepStrictEqual(voucherBasketHint(input), expected));
 }
+
+test('percent: 100 and cap -> exact values', () => {
+  deepStrictEqual(voucherBasketHint({ minimum_spend: 1, discount_percentage: 100, max_value: 1 }),
+    { basketVnd: 1, savingVnd: null, label: 'Mua t\u1eeb 1\u0111, gi\u1ea3m 100% (t\u1ed1i \u0111a 1\u0111)' });
+});
+test('invalid values: string and negative cap -> no invented amount', () => {
+  deepStrictEqual(voucherBasketHint({ minimum_spend: 50000, discount_percentage: 10, max_value: -1, discount_value: '5000' }),
+    { basketVnd: 50000, savingVnd: null, label: 'Mua t\u1eeb 50.000\u0111, gi\u1ea3m 10%' });
+});
+test('both discounts: valid percent -> prefer percent', () => {
+  deepStrictEqual(voucherBasketHint({ minimum_spend: 50000, discount_percentage: 10, discount_value: 5000, max_value: 10000 }),
+    { basketVnd: 50000, savingVnd: null, label: 'Mua t\u1eeb 50.000\u0111, gi\u1ea3m 10% (t\u1ed1i \u0111a 10.000\u0111)' });
+});
+test('load: many invalid inputs -> no invented amounts', () => {
+  const results = Array.from({ length: 1000 }, () => voucherBasketHint({ minimum_spend: -1, discount_value: NaN, discount_percentage: Infinity }));
+  deepStrictEqual(results.every(result => result.basketVnd === null && result.savingVnd === null && result.label === ''), true);
+});
