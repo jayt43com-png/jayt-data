@@ -35,4 +35,5 @@ test('official feed picture becomes media.src, without it the fallback stays act
  assert.equal(deriveMedia({kind: 'product', title: 'A', platform: 'tiki', image: {aiGenerated: false}}).src, null);
  assert.equal(deriveMedia({kind: 'product', title: 'A', platform: 'tiki', image: {aiGenerated: false, feedUrl: 'http://x.vn/a.jpg'}}).src, null);
  assert.equal(deriveMedia({kind: 'venue', title: 'A', platform: 'tiki', image}).src, null);
+ assert.equal(deriveMedia({kind: 'book', title: 'A', platform: 'tiki', image}).src, image.feedUrl, 'book covers use the feed picture too');
 });
