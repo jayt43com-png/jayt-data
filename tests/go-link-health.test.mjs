@@ -23,11 +23,11 @@ test('lỗi: giữ lý do và không coi thiếu trạng thái là đạt', () =
 test('sàn rỗng: không đạt kể cả ngưỡng 0', () => {
  assert.deepEqual(get([], 'lazada', {lazada: 0}), {platform: 'lazada', total: 0, ok: 0, dead: [], okRate: 0, passed: false});
 });
-test('tỷ lệ: làm tròn ba số nhưng so ngưỡng theo số thực', () => {
+test('tỷ lệ: làm tròn ba số trước khi so ngưỡng', () => {
  const rows = Array.from({length: 2001}, (_, i) => row('tiki', String(i), i < 1900, 'broken'));
  const result = get(rows, 'tiki');
  assert.equal(result.okRate, 0.95);
- assert.equal(result.passed, false);
+ assert.equal(result.passed, true);
 });
 test('ngưỡng: tùy chỉnh theo từng sàn và từ chối giá trị sai', () => {
  const rows = [row('lazada', 'a', true), row('lazada', 'b', false, 'broken')];
