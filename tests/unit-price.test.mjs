@@ -14,6 +14,7 @@ const cases = [
   ['lít: viết tắt', 'Nước 1L', 9000, { per: '1l', priceVnd: 9000, label: '9.000đ / 1 l' }],
   ['không rõ: tên thường', 'Gạo ngon', 10000, null],
   ['không rõ: combo nhân', 'Combo 3 x 500g', 10000, null],
+  ['không rõ: combo nhân sau đơn vị', 'Combo 500g x 3', 10000, null],
   ['không rõ: dấu nhân', '3×500g', 10000, null],
   ['không rõ: hai lượng', '500g và 1kg', 10000, null],
   ['không rõ: khoảng', '500-700g', 10000, null],
