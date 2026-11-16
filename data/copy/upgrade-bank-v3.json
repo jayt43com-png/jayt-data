@@ -1,0 +1,119 @@
+{
+ "version": "3.0",
+ "description": "Kho chữ nâng cấp web 13/11 (FABLE_N 3.1/3.2): hero về món, chip giờ, dòng dẫn mã, ngân sách và combo, nhãn bằng chứng giá, trạng thái rỗng chip sàn. Mỗi câu khai báo trường; thiếu trường hoặc điều kiện requires không đúng thì câu VẮNG MẶT, không có chữ thay thế.",
+ "fields": ["title_short", "saving", "price", "price_original", "platform", "platform_b", "checked_time", "diff", "days", "code", "code_saving", "basket", "n", "k", "max", "budget", "total", "n1", "n2", "n3", "other", "other_n", "deal_n", "avg_diff"],
+ "groups": {
+  "hero": {
+   "limitWords": 12,
+   "description": "Dòng hero về MÓN. Món là món có savings_amount thật lớn nhất trong snapshot; câu có 'nhiều nhất' chỉ dùng khi đúng món đó.",
+   "lines": [
+    {"id": "hero-01", "text": "Bớt {saving}: {title_short}.", "fields": ["saving", "title_short"], "requires": ["item.savings_amount>0", "item.title_short"]},
+    {"id": "hero-02", "text": "{title_short} bớt {saving} hôm nay.", "fields": ["title_short", "saving"], "requires": ["item.savings_amount>0", "item.source.checked_at<=3h"]},
+    {"id": "hero-03", "text": "Hôm nay {title_short} bớt {saving}.", "fields": ["title_short", "saving"], "requires": ["item.savings_amount>0"]},
+    {"id": "hero-04", "text": "Món bớt nhiều nhất hôm nay: {title_short}, bớt {saving}.", "fields": ["title_short", "saving"], "requires": ["item.savings_amount>0", "item.savings_amount==max(snapshot.items.savings_amount)"]},
+    {"id": "hero-05", "text": "{title_short}: bớt {saving}, còn {price}.", "fields": ["title_short", "saving", "price"], "requires": ["item.savings_amount>0", "item.price_vnd>0"]}
+   ]
+  },
+  "heroReason": {
+   "limitWords": 14,
+   "description": "Một dòng lý do dưới hero, mỗi câu dựa đúng một trường dữ liệu có thật.",
+   "lines": [
+    {"id": "reason-01", "text": "Giá cũ {price_original}, nay {price} ở {platform}.", "fields": ["price_original", "price", "platform"], "requires": ["item.evidence_level==original", "item.price_original>item.price_vnd"]},
+    {"id": "reason-02", "text": "{platform} đang {price}, JayT xem lại lúc {checked_time}.", "fields": ["platform", "price", "checked_time"], "requires": ["snapshot.generated_at-item.source.checked_at<=3h"]},
+    {"id": "reason-03", "text": "Rẻ hơn tuần trước {diff}.", "fields": ["diff"], "requires": ["item.price_history.days>=7", "item.price_week_ago>item.price_vnd"]},
+    {"id": "reason-04", "text": "Rẻ hơn {platform_b} {diff}.", "fields": ["platform_b", "diff"], "requires": ["item.price_by_platform.count>=2", "other platform price>item price"]},
+    {"id": "reason-05", "text": "Thấp nhất {days} ngày qua ở {platform}.", "fields": ["days", "platform"], "requires": ["item.price_min_30d.point_count>=7", "item.price_vnd<=item.price_min_30d.value"]}
+   ]
+  },
+  "heroCode": {
+   "limitWords": 14,
+   "description": "Dòng phụ mã dưới hero thay hộp phụ. Chỉ khi có mã dùng được cho giỏ đó.",
+   "lines": [
+    {"id": "code-01", "text": "Có mã −{code_saving} cho giỏ {basket}.", "fields": ["code_saving", "basket"], "requires": ["best_coupon_for_basket[basket].discount_vnd>0"]},
+    {"id": "code-02", "text": "Thêm mã {code}: −{code_saving} cho giỏ {basket}.", "fields": ["code", "code_saving", "basket"], "requires": ["best_coupon_for_basket[basket].code", "discount_vnd>0"]},
+    {"id": "code-03", "text": "Giỏ {basket} dùng mã {code} bớt {code_saving}.", "fields": ["basket", "code", "code_saving"], "requires": ["best_coupon_for_basket[basket].code", "discount_vnd>0"]}
+   ]
+  },
+  "timeChips": {
+   "limitWords": 5,
+   "description": "Chip theo giờ máy khách (Asia/Ho_Chi_Minh), cùng nguồn giờ và cùng tên nhịp với khối Đà Nẵng (danang-rhythm.json). Bấm cuộn tới #danang. Ngoài các nhịp dưới đây (00-05h) chip ẩn.",
+   "target": "danang",
+   "slots": [
+    {"slot": "sang", "from": 5, "to": 10, "danangSlots": ["sang"], "text": "Sáng nay ăn gì"},
+    {"slot": "trua", "from": 10, "to": 14, "danangSlots": ["trua"], "text": "Trưa nay ăn gì"},
+    {"slot": "chieu", "from": 14, "to": 17, "danangSlots": ["chieu"], "text": "Chiều cà phê đâu"},
+    {"slot": "toi", "from": 17, "to": 24, "danangSlots": ["toi", "khuya"], "text": "Tối nay ăn gì"}
+   ]
+  },
+  "codeLead": {
+   "limitWords": 22,
+   "description": "Dòng dẫn đầu khối Mã. Thay tiêu đề cũ theo từng sàn (đã cấm, xem mục banned). Chọn dạng một sàn khi chỉ một sàn có mã.",
+   "single": [
+    {"id": "lead-s01", "text": "Hôm nay {platform} có {n} mã; lời nhất bớt {max}.", "fields": ["platform", "n", "max"], "requires": ["platforms_with_codes==1", "n>0", "max>0"]},
+    {"id": "lead-s02", "text": "{platform} hôm nay có {n} mã, mã lời nhất bớt {max}.", "fields": ["platform", "n", "max"], "requires": ["platforms_with_codes==1", "n>0", "max>0"]},
+    {"id": "lead-s03", "text": "Có {n} mã {platform} dùng được hôm nay; lời nhất bớt {max}.", "fields": ["n", "platform", "max"], "requires": ["platforms_with_codes==1", "n>0", "max>0"]}
+   ],
+   "multi": [
+    {"id": "lead-m01", "text": "Hôm nay có {n} mã ở {k} sàn; lời nhất bớt {max}.", "fields": ["n", "k", "max"], "requires": ["platforms_with_codes>=2", "max>0"]},
+    {"id": "lead-m02", "text": "{k} sàn có mã hôm nay, tổng {n} mã; lời nhất bớt {max}.", "fields": ["k", "n", "max"], "requires": ["platforms_with_codes>=2", "max>0"]},
+    {"id": "lead-m03", "text": "Chọn trong {n} mã của {k} sàn; mã lời nhất bớt {max}.", "fields": ["n", "k", "max"], "requires": ["platforms_with_codes>=2", "max>0"]}
+   ]
+  },
+  "budget": {
+   "description": "Nút ngân sách hiện tên 3 món rút gọn và tiêu đề combo theo chủ đề. Tên món rút gọn ≤ 3 từ mỗi món (title_short rồi cắt theo từ). Combo chỉ hiện khi đủ 3 món thật khác nhau theo category_tags của chủ đề; không đủ thì ẩn combo đó.",
+   "button": {
+    "limitWords": 3,
+    "lines": [
+     {"id": "budget-btn-01", "text": "Giỏ {budget}", "fields": ["budget"], "requires": ["3 items distinct"]},
+     {"id": "budget-btn-02", "text": "Dưới {budget}", "fields": ["budget"], "requires": ["3 items distinct"]}
+    ]
+   },
+   "buttonNames": {
+    "limitWords": 14,
+    "maxWordsPerName": 3,
+    "lines": [
+     {"id": "budget-names-01", "text": "{n1} · {n2} · {n3}", "fields": ["n1", "n2", "n3"], "requires": ["3 items distinct", "set differs from other budget tiers"]}
+    ]
+   },
+   "comboThemes": [
+    {"theme": "ban-hoc", "limitWords": 6, "title": "Bàn học {budget}", "fields": ["budget"], "requires": ["3 items with category_tags in theme"]},
+    {"theme": "di-tap", "limitWords": 6, "title": "Đi tập {budget}", "fields": ["budget"], "requires": ["3 items with category_tags in theme"]},
+    {"theme": "sach-ca-phe", "limitWords": 6, "title": "Sách & cà phê {budget}", "fields": ["budget"], "requires": ["3 items with category_tags in theme"]}
+   ],
+   "comboSub": {
+    "limitWords": 14,
+    "lines": [
+     {"id": "combo-sub-01", "text": "3 món, tổng {total}, bớt {saving}.", "fields": ["total", "saving"], "requires": ["sum of 3 prices", "sum of savings_amount>0"]},
+     {"id": "combo-sub-02", "text": "Cả bộ {total}, bớt {saving} so với giá cũ.", "fields": ["total", "saving"], "requires": ["each item evidence_level==original"]}
+    ],
+    "saveAll": {"limitWords": 3, "text": "Lưu cả 3"}
+   }
+  },
+  "evidence": {
+   "limitWords": 6,
+   "description": "Nhãn bằng chứng giá trên thẻ. Chỉ dùng khi trường có thật; không có bằng chứng thì thẻ không lên kệ.",
+   "lines": [
+    {"id": "ev-01", "text": "Thấp nhất 30 ngày", "fields": [], "requires": ["price_min_30d.window_days>=30", "price_min_30d.point_count>=7", "price_now<=price_min_30d.value"]},
+    {"id": "ev-02", "text": "Thấp nhất {days} ngày qua", "fields": ["days"], "requires": ["7<=price_min_30d.window_days<30", "price_min_30d.point_count>=7", "price_now<=price_min_30d.value"]},
+    {"id": "ev-03", "text": "Rẻ hơn trung bình {avg_diff}", "fields": ["avg_diff"], "requires": ["price_avg_30d.point_count>=7", "price_now<price_avg_30d.value"]},
+    {"id": "ev-04", "text": "Rẻ hơn tuần trước {diff}", "fields": ["diff"], "requires": ["price_history.days>=7", "price_week_ago>price_now"]},
+    {"id": "ev-05", "text": "Giá cũ {price_original}", "fields": ["price_original"], "requires": ["evidence_level==original", "price_original>price_now"]},
+    {"id": "ev-06", "text": "Rẻ hơn {platform_b} {diff}", "fields": ["platform_b", "diff"], "requires": ["price_by_platform.count>=2", "other platform price>price_now"]}
+   ]
+  },
+  "chipEmpty": {
+   "limitSentences": 2,
+   "description": "Trạng thái khi khách đã chọn chip sàn chưa có mã hôm nay (chip thường ẩn; câu này dành cho trường hợp đã mở sẵn hoặc vào qua đường dẫn). Luôn có lối đi tiếp, không nói lỗi của JayT.",
+   "withOther": [
+    {"id": "empty-o01", "text": "Mã {platform} hôm nay chưa đủ để chọn. Xem mã {other}: {other_n} mã.", "fields": ["platform", "other", "other_n"], "requires": ["other platform has codes>0"]},
+    {"id": "empty-o02", "text": "{platform} hôm nay chưa đủ mã để chọn. Mở mã {other}, đang có {other_n} mã.", "fields": ["platform", "other", "other_n"], "requires": ["other platform has codes>0"]},
+    {"id": "empty-o03", "text": "Chưa đủ mã {platform} hôm nay. {other} có {other_n} mã dùng được.", "fields": ["platform", "other", "other_n"], "requires": ["other platform has codes>0"]}
+   ],
+   "withDeals": [
+    {"id": "empty-d01", "text": "Mã {platform} hôm nay chưa đủ để chọn. Xem {deal_n} món {platform} có giá cũ.", "fields": ["platform", "deal_n"], "requires": ["platform deals with evidence original>0"]},
+    {"id": "empty-d02", "text": "{platform} hôm nay chưa đủ mã để chọn. Mở {deal_n} deal {platform} đã kiểm.", "fields": ["platform", "deal_n"], "requires": ["platform deals checked today>0"]}
+   ]
+  }
+ },
+ "banned": ["Mã tốt nhất mỗi sàn", "Xem điều kiện", "hoa hồng", "Trong các deal đã kiểm"]
+}

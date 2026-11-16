@@ -34,6 +34,7 @@ export function renderSnapshot(snapshot, target, {savedIds = [], now = Date.now(
   if (!fresh.length) section.append(node('p', shelf.emptyReason ?? 'Dữ liệu đã hết hạn; đang chờ nguồn mới'));
   for (const item of fresh) {
    const card = node('article'); card.append(node('h3', item.title));
+   if (item.event_date_label) card.append(node('p', item.event_date_label));
    if (item.image) { const img = node('img'); img.src = item.image; img.alt = item.title; img.loading = 'lazy'; card.append(img); }
    if (item.priceVnd !== null) card.append(node('p', money(item.priceVnd)));
    card.append(node('p', item.reason), node('small', `${item.source.label} · Kiểm ${new Date(item.source.checkedAt).toLocaleString('vi-VN')}`));

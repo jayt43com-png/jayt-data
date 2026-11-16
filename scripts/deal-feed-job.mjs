@@ -32,7 +32,8 @@ export const DOMAIN_POLICIES = {
  'shopee.vn': {minDiscountRate: MIN_DISCOUNT_RATE, maxSelected: MAX_SELECTED, minFirstRun: MIN_FIRST_RUN_SELECTED_ROWS},
  'cellphones.com.vn': {minDiscountRate: MIN_DISCOUNT_RATE, maxSelected: MAX_SELECTED, minFirstRun: MIN_FIRST_RUN_SELECTED_ROWS},
  'lazada.vn': {minDiscountRate: MIN_DISCOUNT_RATE, maxSelected: MAX_SELECTED, minFirstRun: MIN_FIRST_RUN_SELECTED_ROWS},
- 'tiki.vn': {minDiscountRate: 30, maxSelected: 1000, minFirstRun: 100},
+ // 14/11: Tiki feed has 45,184 rows; broaden to 20% and 3,000 selected, and the daily runner rotates the start page so the whole feed is covered over days.
+ 'tiki.vn': {minDiscountRate: 20, maxSelected: 3000, minFirstRun: 100},
  'concung.com': {minDiscountRate: 30, maxSelected: 200, minFirstRun: MIN_FIRST_RUN_SELECTED_ROWS},
  'klook.com': {minDiscountRate: 30, maxSelected: 200, minFirstRun: MIN_FIRST_RUN_SELECTED_ROWS}
 };
@@ -117,7 +118,17 @@ export async function readToken(envFile) {
 // non-200 into one generic code. /v1/datafeeds is known to answer 403 with an
 // empty body (00_COMMAND_CENTER\QUY_CHUAN_NGUON_VA_AFFILIATE_JAYT43.md mục 00);
 // that must surface as its own held reason, never read as "no deals".
-export async function rawGet(url, token, fetchImpl, now) {
+// 14/11: AccessTrade answers 429 (Retry-After: 1) when pages arrive back to back; every rotating crawl since 13/11 23:45 died at page 2. Honour Retry-After, up to 5 tries.
+export async function rawGet(url, token, fetchImpl, now, {sleep = ms => new Promise(resolve => setTimeout(resolve, ms)), tries = 5} = {}) {
+ for (let attempt = 1; ; attempt++) {
+  try { return await rawGetOnce(url, token, fetchImpl, now); }
+  catch (error) {
+   if (error?.message !== 'DEAL_SOURCE_RATE_LIMITED' || attempt >= tries) throw Error(error?.message === 'DEAL_SOURCE_RATE_LIMITED' ? 'DEAL_SOURCE_HTTP_FAILED' : error?.message);
+   await sleep(Math.min(5000, (error.retryAfterMs ?? 1000) + 250));
+  }
+ }
+}
+async function rawGetOnce(url, token, fetchImpl, now) {
  const u = new URL(url);
  need(u.origin === ORIGIN && !u.username && !u.password, 'DEAL_SOURCE_ORIGIN_REJECTED');
  const controller = new AbortController();
@@ -125,6 +136,7 @@ export async function rawGet(url, token, fetchImpl, now) {
  try {
   const response = await fetchImpl(u.href, {method: 'GET', headers: {Authorization: 'token ' + token, Accept: 'application/json'}, redirect: 'manual', signal: controller.signal});
   if (response.status === 403) throw Error('DEAL_SOURCE_FORBIDDEN_403');
+  if (response.status === 429) { const wait = Number(response.headers.get('retry-after')); throw Object.assign(Error('DEAL_SOURCE_RATE_LIMITED'), {retryAfterMs: Number.isFinite(wait) && wait > 0 ? wait * 1000 : 1000}); }
   need(response.status === 200, 'DEAL_SOURCE_HTTP_FAILED');
   need(/^application\/json/i.test(response.headers.get('content-type') || ''), 'DEAL_SOURCE_CONTENT_TYPE_INVALID');
   need(!(Number(response.headers.get('content-length')) > MAX_BYTES), 'DEAL_SOURCE_MAX_BYTES');
@@ -134,10 +146,12 @@ export async function rawGet(url, token, fetchImpl, now) {
  } finally { clearTimeout(timer); }
 }
 
-export async function fetchDealPages(token, {domain, fetchImpl, now, maxPages = DEFAULT_MAX_PAGES, startPage = 1}) {
+// 14/11: AccessTrade rate-limits back-to-back paging (429, Retry-After 1). A real crawl (execute) spaces its pages by paceMs; tests with fake fetches pass 0.
+export async function fetchDealPages(token, {domain, fetchImpl, now, maxPages = DEFAULT_MAX_PAGES, startPage = 1, paceMs = 0, sleep = ms => new Promise(resolve => setTimeout(resolve, ms))}) {
  const pages = [], seen = new Set();
  let stop = 'PAGE_CAP_REACHED';
  for (let page = startPage; page < startPage + maxPages; page++) {
+  if (paceMs > 0 && page > startPage) await sleep(paceMs);
   const url = ORIGIN + '/v1/datafeeds?domain=' + domain + '&limit=' + LIMIT + '&page=' + page;
   const x = await rawGet(url, token, fetchImpl, now);
   // One malformed provider page must not cost a rotating crawl its other pages.
@@ -250,6 +264,20 @@ export function parseDealRow(x, domain, approvedCategories, now, referenceOnly =
  };
 }
 
+// 14/11: a crawl that rotates its start page sees a different density of deals each window (35 vs 150 selected), so "half of the best of the last 7 runs" held a healthy run.
+// With >= 3 earlier windows of the SAME job the check compares to their MEDIAN and enforces the absolute floor; with fewer it keeps the old rule (half of the best earlier run) unless the selection reaches the floor. 0 rows always fails.
+export const SELECTED_FLOOR = 10;
+// rotating: the run reads a window other than the first pages (startPage > 1); its density cannot be compared with earlier windows, so only the absolute floor applies.
+export function selectedRowsOk(selected, recentSelected, {rotating = false} = {}) {
+ if (!Number.isSafeInteger(selected) || selected < 1) return false;
+ if (rotating) return selected >= SELECTED_FLOOR;
+ const history = (recentSelected ?? []).filter(Number.isSafeInteger).sort((a, b) => a - b);
+ // Fewer than 3 earlier windows: a real-size selection (>= floor) passes, small feeds keep the old half-of-best rule.
+ if (history.length < 3) return history.length === 0 || selected >= SELECTED_FLOOR || selected * 2 >= history[history.length - 1];
+ const median = history.length % 2 ? history[(history.length - 1) / 2] : (history[history.length / 2 - 1] + history[history.length / 2]) / 2;
+ // The absolute floor guards real crawls (median >= 2 x floor); tiny feeds are covered by the half-of-median rule alone.
+ return selected * 2 >= median && !(selected < SELECTED_FLOOR && median >= 2 * SELECTED_FLOOR);
+}
 export function collectDeals(pages, {domain, approvedCategories = [], previousRows, now}) {
  need(Array.isArray(pages) && pages.length > 0, 'DEAL_EMPTY');
  need(Number.isSafeInteger(previousRows) && previousRows > 0, 'PREVIOUS_ROWS_INVALID');
@@ -475,7 +503,7 @@ export async function runDealJob(options, {fetchImpl = (...args) => globalThis.f
    stop = Array.isArray(override) ? 'SHORT_PAGE' : override.stop;
   } else {
    const token = await readToken(options.envFile);
-   const fetched = await fetchDealPages(token, {domain: options.domain, fetchImpl, now, maxPages: options.maxPages, startPage: options.startPage});
+   const fetched = await fetchDealPages(token, {domain: options.domain, fetchImpl, now, maxPages: options.maxPages, startPage: options.startPage, paceMs: options.paceMs ?? (options.execute && !options.pagesOverride && !options.noPace ? 1100 : 0)});
    pages = fetched.pages; stop = fetched.stop;
   }
   // REPEATED_PAGE means the loop gave up before the provider's own end or the
@@ -543,9 +571,9 @@ export async function runDealJob(options, {fetchImpl = (...args) => globalThis.f
   if (recent.results.length === 0) {
    need(feed.records.length >= minFirstRun, 'DEAL_FIRST_RUN_TOO_SMALL');
   } else {
-   const maxTotal = Math.max(...recent.results.map(r => r.total_rows)), maxSelected = Math.max(...recent.results.map(r => r.selected_rows));
+   const maxTotal = Math.max(...recent.results.map(r => r.total_rows));
    need(feed.total_rows * 2 >= maxTotal, 'DEAL_ROWS_BELOW_HALF');
-   need(feed.records.length * 2 >= maxSelected, 'DEAL_SELECTED_ROWS_BELOW_HALF');
+   need(selectedRowsOk(feed.records.length, recent.results.map(r => r.selected_rows), {rotating: Number(options.startPage) > 1}), 'DEAL_SELECTED_ROWS_BELOW_HALF');
   }
   const runId = delta.runId || randomUUID();
   if (removedIds.length) await delta.invalidateRemoved();

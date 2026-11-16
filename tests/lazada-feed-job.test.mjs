@@ -66,8 +66,8 @@ test('missing, malformed, future or inverted review times fail closed; no-wallet
  assert.throws(() => expireWalletOffers(sample, {now: NaN}), /CLOCK_INVALID/);
 });
 
-test('AccessTrade 143 is HELD by default; only boolean true unlocks the job-local guard', () => {
- assert.equal(permissions.lazada_at_approved, false);
+test('AccessTrade 143 is approved by default; only boolean true unlocks the job-local guard', () => {
+ assert.equal(permissions.lazada_at_approved, true);
  const original = JSON.stringify(permissions);
  for (const flag of [undefined, false, null, 'true', 1]) {
   const result = run(undefined, flag);
@@ -76,9 +76,9 @@ test('AccessTrade 143 is HELD by default; only boolean true unlocks the job-loca
   assert.equal(result.held[0].reason, 'AT_CAMPAIGN_143_PENDING');
  }
  assert.equal(run(undefined, true).records.length, 1);
- assert.equal(run().held[0].reason, 'AT_CAMPAIGN_143_PENDING');
+ assert.equal(collectLazadaProducts({accessTrade: feed}, {now}).records.length, 1);
  assert.equal(JSON.stringify(permissions), original);
- assert.equal(permissions.channels.lazada.campaign, 'PENDING_APPROVAL');
+ assert.equal(permissions.channels.lazada.campaign, 'APPROVED');
 });
 
 test('direct LazAffiliate CSV works while AccessTrade stays held and duplicate fallback preserves direct action', () => {
@@ -168,10 +168,10 @@ test('invalid envelopes fail closed and input objects are never mutated', () => 
  assert.throws(() => collectLazadaProducts({}, {now: NaN}), /CLOCK_INVALID/);
 });
 
-test('file runner and CLI stay offline, never write, and clean historical wallet offers', async () => {
+test('approved file runner deduplicates offline, never writes, and cleans historical wallet offers', async () => {
  const result = await runLazadaFeedJob({csvFile, feedFile, snapshotFile, now});
  assert.equal(result.records.length, 1);
- assert.equal(result.held[0].reason, 'AT_CAMPAIGN_143_PENDING');
+ assert.equal(result.held[0].reason, 'DUPLICATE_PRODUCT');
  assert.equal(result.historical[0].sourceWalletOffers, null);
  assert.equal(result.writes, 0);
  const cli = spawnSync(process.execPath, ['scripts/lazada-feed-job.mjs', '--csv', 'fixtures/lazaffiliate-export.sample.csv',

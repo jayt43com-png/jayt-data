@@ -25,6 +25,17 @@ import {copyGate} from '../lib/copy-gate.mjs';
 import {captureLeadWeek} from '../lib/platform-lead-week.mjs';
 import {categoryRows, now as leadNow} from './fixtures/V2-322/catalog.mjs';
 
+test('verified sale calendar feeds the snapshot without exposing its source', () => {
+ const clock = Date.parse('2026-11-10T12:00:00Z');
+ const event = {id: 'sale', platform: 'shopee', event: '11.11', title: '11.11'};
+ const proof = {platform: 'shopee', event: '11.11', start: '2026-11-10T17:00:00Z', end: '2026-11-11T16:00:00Z', source_url: 'https://shopee.vn/fixture', verified_at: '2026-11-10T10:00:00Z'};
+ const saleCalendar = buildSaleCalendar({events: [event], editorial: [proof]}, {now: clock});
+ const snapshot = buildSnapshot({saleCalendar}, {now: clock});
+ assert.equal(snapshot.nextSaleWindow.event, '11.11');
+ assert.equal(Date.parse(snapshot.nextSaleWindow.ends_at), Date.parse(proof.end));
+ assert.equal(Object.hasOwn(snapshot.nextSaleWindow, 'source'), false);
+});
+
 const weeklySnapshot = records => buildSnapshot({
  fixtureOnly: true, platformLeadWeek: captureLeadWeek(records, null, {now: leadNow, allowFixtures: true})
 }, {now: leadNow, allowFixtures: true});

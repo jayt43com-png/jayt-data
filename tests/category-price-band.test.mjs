@@ -248,7 +248,11 @@ test('category band attachment: 200 invalid bands -> stale fields removed and va
   return {id: category_id, category_id, priceVnd: 70000, category_price_band: valid, price_position: 'vừa'};
  });
  items.push({id: 'valid', category_id: 'valid', priceVnd: 70000});
+ const expectedIds = items.map(item => item.id);
  const output = attachCategoryPriceBands([{items}], bands, {now})[0].items;
+ const checkIds = rows => assert.deepEqual(rows.map(item => item.id), expectedIds);
+ checkIds(output);
+ assert.throws(() => checkIds(output.slice(1)), assert.AssertionError);
  for (const item of output.filter(item => item.id !== 'valid')) {
   assert.equal(Object.hasOwn(item, 'category_price_band'), false);
   assert.equal(Object.hasOwn(item, 'price_position'), false);

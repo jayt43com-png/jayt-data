@@ -187,6 +187,8 @@ jobs:
         id: collect
         if: env.FIXTURES != 'true' && steps.budget.outputs.run_live == 'true'
         env:
+          UNKNOWN_LINK_INGEST_ENABLED: 'true'
+          JAYT_CLOUD_FEED_ENABLED: ${{ vars.JAYT_CLOUD_FEED_ENABLED }}
           COPY_METRICS_ENABLED: '1'
           ACCESSTRADE_API_TOKEN: ${{ secrets.ACCESSTRADE_API_TOKEN }}
           GEMINI_API_KEY: ${{ secrets.GEMINI_API_KEY }}

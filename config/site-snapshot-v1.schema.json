@@ -30,6 +30,16 @@
   "assistantCombos": {"type": "object"},
   "danangLiveContext": {"type": "object"},
   "swipeDecks": {"$ref": "#/$defs/swipeDecks"},
+  "themeCombos": {"type": "array", "items": {"type": "object", "additionalProperties": false, "required": ["theme", "label", "budget_vnd", "total_vnd", "images", "items"], "properties": {
+   "theme": {"enum": ["ban-hoc", "di-tap", "sach-ca-phe"]}, "label": {"$ref": "#/$defs/text"}, "budget_vnd": {"enum": [100000, 300000, 500000]},
+   "total_vnd": {"type": "integer", "minimum": 1}, "saving_vnd": {"type": "integer", "minimum": 1},
+   "images": {"type": "array", "minItems": 3, "maxItems": 3, "items": {"type": "string", "minLength": 1}},
+   "items": {"type": "array", "minItems": 3, "maxItems": 3, "items": {"type": "object", "additionalProperties": false, "required": ["id", "title", "priceVnd", "goPath"], "properties": {
+    "id": {"$ref": "#/$defs/text"}, "title": {"type": "string", "minLength": 1, "maxLength": 28}, "priceVnd": {"type": "integer", "minimum": 1}, "goPath": {"$ref": "#/$defs/goPath"}, "saving_vnd": {"type": "integer", "minimum": 1}}}}}}},
+  "listingOffers": {"type": "array", "maxItems": 200, "items": {"type": "object", "additionalProperties": false, "required": ["id", "title", "platform", "priceVnd", "price_kind", "price_label", "checked_at", "goPath", "source"], "properties": {
+   "id": {"$ref": "#/$defs/text"}, "title": {"$ref": "#/$defs/text"}, "platform": {"const": "shopee"}, "priceVnd": {"type": "integer", "minimum": 1},
+   "price_kind": {"const": "LISTING"}, "price_label": {"const": "Giá niêm yết, kiểm lại ở sàn"}, "checked_at": {"type": "string", "format": "date-time"}, "goPath": {"$ref": "#/$defs/goPath"}, "source": {"$ref": "#/$defs/source"},
+   "best_coupon": {"$ref": "#/$defs/bestCoupon"}, "price_after_coupon": {"type": "integer", "minimum": 1}, "price_after_coupon_estimated": {"const": true}, "coupon_scope": {"type": "string", "enum": ["toàn sàn", "một shop", "ngành"]}}}},
   "best_hours_status": {"type": "object", "additionalProperties": false, "required": ["ready", "history_days", "eligible_from"], "properties": {
    "ready": {"type": "boolean"}, "history_days": {"type": "integer", "minimum": 0},
    "eligible_from": {"anyOf": [{"type": "null"}, {"type": "string", "format": "date-time"}]}}},
@@ -43,6 +53,9 @@
   "copyFields": {"$ref": "#/$defs/copyFields"},
   "productDetails": {"type": "array", "items": {"$ref": "#/$defs/productDetail"}},
   "bestCouponByBasket": {"type":"object","additionalProperties":false,"required":["100000","300000","500000","1000000"],"properties":{"100000":{"type":"object","additionalProperties":false,"required":["shopee","tiktokshop","lazada","tiki","cellphones"],"properties":{"shopee":{"$ref":"#/$defs/basketCoupon"},"tiktokshop":{"$ref":"#/$defs/basketCoupon"},"lazada":{"$ref":"#/$defs/basketCoupon"},"tiki":{"$ref":"#/$defs/basketCoupon"},"cellphones":{"$ref":"#/$defs/basketCoupon"}}},"300000":{"type":"object","additionalProperties":false,"required":["shopee","tiktokshop","lazada","tiki","cellphones"],"properties":{"shopee":{"$ref":"#/$defs/basketCoupon"},"tiktokshop":{"$ref":"#/$defs/basketCoupon"},"lazada":{"$ref":"#/$defs/basketCoupon"},"tiki":{"$ref":"#/$defs/basketCoupon"},"cellphones":{"$ref":"#/$defs/basketCoupon"}}},"500000":{"type":"object","additionalProperties":false,"required":["shopee","tiktokshop","lazada","tiki","cellphones"],"properties":{"shopee":{"$ref":"#/$defs/basketCoupon"},"tiktokshop":{"$ref":"#/$defs/basketCoupon"},"lazada":{"$ref":"#/$defs/basketCoupon"},"tiki":{"$ref":"#/$defs/basketCoupon"},"cellphones":{"$ref":"#/$defs/basketCoupon"}}},"1000000":{"type":"object","additionalProperties":false,"required":["shopee","tiktokshop","lazada","tiki","cellphones"],"properties":{"shopee":{"$ref":"#/$defs/basketCoupon"},"tiktokshop":{"$ref":"#/$defs/basketCoupon"},"lazada":{"$ref":"#/$defs/basketCoupon"},"tiki":{"$ref":"#/$defs/basketCoupon"},"cellphones":{"$ref":"#/$defs/basketCoupon"}}}}},
+  "nextSaleWindow": {"type": "object"},
+  "voucherHub": {"type": "object"},
+  "imageDrops": {"type": "object", "additionalProperties": false, "required": ["deals", "kept"], "properties": {"deals": {"type": "integer", "minimum": 0}, "kept": {"type": "integer", "minimum": 0}, "reasons": {"type": "object", "additionalProperties": {"type": "integer", "minimum": 0}}}},
   "rolling14DayJourney": {"type": "array", "items": {"type": "object"}},
   "week_timeline": {
    "type": "array",
@@ -183,6 +196,7 @@
     "blockLeads": {"type": "object"},
     "meta": {"type": "object", "additionalProperties": false, "properties": {"checked_label": {"$ref": "#/$defs/text"}}},
     "rhythm": {"type": "object", "additionalProperties": {"type": "array", "items": {"$ref": "#/$defs/copyLine"}}},     "bookLines": {"type": "object", "additionalProperties": {"type": "array", "items": {"$ref": "#/$defs/copyLine"}}},
+    "upgrade": {"type": "object", "additionalProperties": {"type": "array", "items": {"$ref": "#/$defs/copyBankLine"}}},     "cardPdp": {"type": "object", "additionalProperties": {"type": "array", "items": {"$ref": "#/$defs/copyBankLine"}}},
     "hero": {"$ref": "#/$defs/text"},
     "leads": {"type": "object", "additionalProperties": {"$ref": "#/$defs/text"}},
     "cards": {"type": "object", "additionalProperties": {"$ref": "#/$defs/copyCard"}},
@@ -199,6 +213,7 @@
   "copyState": {"type": "object", "additionalProperties": false, "required": ["empty", "error"], "properties": {
    "empty": {"$ref": "#/$defs/text"}, "error": {"$ref": "#/$defs/text"}
   }},
+  "copyBankLine": {"type": "object", "additionalProperties": false, "required": ["id", "text", "fields", "requires"], "properties": {"id": {"type": "string"}, "text": {"type": "string", "minLength": 1}, "fields": {"type": "array", "items": {"type": "string"}}, "requires": {"type": "array", "minItems": 1, "items": {"type": "string"}}}},
   "copyLine": {"type": "object", "additionalProperties": false, "required": ["id", "text", "fields"], "properties": {"id": {"type": "string"}, "text": {"$ref": "#/$defs/text"}, "fields": {"type": "array", "items": {"type": "string"}}}},
   "copyButtons": {"type": "object", "additionalProperties": false, "required": ["open", "save", "copy", "retry", "conditions"], "properties": {
    "open": {"$ref": "#/$defs/text"}, "save": {"$ref": "#/$defs/text"}, "copy": {"$ref": "#/$defs/text"},
@@ -265,6 +280,16 @@
    "properties": {
     "id": {"$ref": "#/$defs/text"}, "rank": {"type": "number", "minimum": 1},
     "title": {"$ref": "#/$defs/text"}, "platform": {"$ref": "#/$defs/text"},
+    "address": {"type": "string", "minLength": 3, "maxLength": 140, "pattern": "^[^<>\\r\\n]+$"},
+    "place_type": {"type": "string", "minLength": 2, "maxLength": 40, "pattern": "^[^<>\\r\\n]+$"},
+    "open_label": {"type": "string", "minLength": 2, "maxLength": 60, "pattern": "^[^<>\\r\\n]+$"},
+    "saving_label": {"type": "string", "minLength": 2, "maxLength": 60, "pattern": "^[^<>\\r\\n]+$"},
+    "rating_line": {"type": "string", "minLength": 2, "maxLength": 100, "pattern": "^[^<>\\r\\n]+$"},
+    "price_range_label": {"type": "string", "minLength": 2, "maxLength": 100, "pattern": "^[^<>\\r\\n]+$"},
+    "author_line": {"type": "string", "minLength": 2, "maxLength": 100, "pattern": "^[^<>\\r\\n]+$"},
+    "basket_hint": {"type": "string", "minLength": 2, "maxLength": 100, "pattern": "^[^<>\\r\\n]+$"},
+    "expiry_label": {"type": "string", "minLength": 2, "maxLength": 100, "pattern": "^[^<>\\r\\n]+$"},
+    "event_date_label": {"type": "string", "minLength": 2, "maxLength": 100, "pattern": "^[^<>\\r\\n]+$"},
     "title_short": {"type": "string", "minLength": 1, "maxLength": 60, "pattern": "^(?=[\\s\\S]{1,60}$)(?!.*(?:[<>…]|\\.{3}|https?://|javascript:|data:))[^\\r\\n]+$"},
     "media": {"$ref": "#/$defs/media"},
     "visual": {"type": "object", "description": "Optional visual metadata produced upstream (V2-363); omitted until available."},
@@ -281,6 +306,9 @@
     "sparkline": {"$ref": "#/$defs/productDetail/properties/price_series"},
     "expiresInHours": {"type": "integer", "minimum": 1, "maximum": 24},
     "saving_vnd": {"type": "integer", "minimum": 1},
+    "applies_to": {"type": "array", "minItems": 1, "maxItems": 20, "items": {"$ref": "#/$defs/text"}}, "applies_count": {"type": "integer", "minimum": 1},
+    "start_date": {"type": "string", "pattern": "^\\d{4}-\\d{2}-\\d{2}$"}, "end_date": {"type": "string", "pattern": "^\\d{4}-\\d{2}-\\d{2}$"},
+    "category_tags": {"type": "array", "minItems": 1, "items": {"enum": ["ban-hoc", "di-tap", "sach-ca-phe"]}},
     "price_by_platform": {"type": "array", "minItems": 2, "maxItems": 5, "items": {
      "type": "object", "additionalProperties": false, "required": ["platform", "price_vnd", "source"],
      "properties": {"platform": {"enum": ["shopee", "tiktokshop", "lazada", "tiki", "cellphones"]},
