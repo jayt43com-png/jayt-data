@@ -253,6 +253,7 @@ export async function probeLazadaProductFeed({env = process.env, readFileImpl = 
  return report;
 }
 
+// Local diagnostic entry point; the data chat owns source-health-report integration.
 if (process.argv[1] && import.meta.url === pathToFileURL(process.argv[1]).href) {
  console.log(JSON.stringify(await probeLazadaProductFeed(), null, 2));
 }

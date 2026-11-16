@@ -1,5 +1,8 @@
 import assert from 'node:assert/strict';
 import {test} from 'node:test';
+import {execFileSync} from 'node:child_process';
+import {fileURLToPath} from 'node:url';
+import {readFile} from 'node:fs/promises';
 import {probeLazadaProductFeed, CAMPAIGN_ID} from '../scripts/lazada-product-feed-probe.mjs';
 
 globalThis.fetch = () => assert.fail('REAL_NETWORK_FORBIDDEN');
@@ -190,6 +193,30 @@ test('cấu hình: thiếu biến, không đọc được tệp hoặc thiếu t
   assert.equal(result.status, 'NOT_AVAILABLE'); assert.equal(h.calls.length, 0);
   assert.doesNotMatch(JSON.stringify(result), new RegExp(secret));
  }
+});
+
+test('CLI: thiếu tệp cấu hình dù có token môi trường -> NOT_AVAILABLE và không lộ khóa', () => {
+ const output = execFileSync(process.execPath,
+  [fileURLToPath(new URL('../scripts/lazada-product-feed-probe.mjs', import.meta.url))],
+  {encoding: 'utf8', timeout: 5000,
+   env: {...process.env, ACCESSTRADE_ENV_FILE: '', ACCESSTRADE_API_TOKEN: secret}});
+ const result = JSON.parse(output);
+ assert.equal(result.status, 'NOT_AVAILABLE');
+ assert.equal(result.reason, 'ACCESSTRADE_ENV_FILE_REQUIRED');
+ assert.equal(result.campaign_id, CAMPAIGN_ID);
+ assert.deepEqual(result.evidence, []); assert.deepEqual(result.feeds, []);
+ assert.doesNotMatch(output, new RegExp(secret));
+});
+
+test('đột biến: loại nhầm cặp giá bằng nhau -> ca biên bắt được lỗi', async () => {
+ const source = await readFile(new URL('../scripts/lazada-product-feed-probe.mjs', import.meta.url), 'utf8');
+ const changed = source.replace('sale <= list', 'sale < list');
+ assert.notEqual(changed, source);
+ const mutant = await import('data:text/javascript;base64,' + Buffer.from(changed).toString('base64'));
+ const h = harness({text: csv([{sale: '100000'}])});
+ const result = await mutant.probeLazadaProductFeed(h.options);
+ assert.throws(() => assert.equal(result.status, 'FEED_USABLE'), {code: 'ERR_ASSERTION'});
+ assert.equal(result.feeds[0].metrics.paired_price_percent, 0);
 });
 
 test('API: mọi endpoint lỗi -> lưu mã HTTP, không lộ lỗi có token', async () => {
