@@ -1,0 +1,38 @@
+{
+ "fixtureOnly": true,
+ "notice": "Mẫu tổng hợp để kiểm thử ngoại tuyến khi thiếu capture; không phải mã thật và không dùng xuất bản.",
+ "cases": [
+  {
+   "row": {"id": "fixture-shopee-platform", "merchant": "shopee", "source": "fixture", "observed_at": "2026-11-16T00:00:00Z", "shop_id": 0, "start_time": "2026/11/01", "end_time": "2038/01/01", "min_spend": 0, "content": "Đơn từ 45K", "discount_value": 15000},
+   "expected": {"scope": "PLATFORM_OR_CLUB", "shop_name": null, "is_zombie_2038": true, "min_spend_vnd": 45000, "discount_value": 15000, "discount_percentage": null}
+  },
+  {
+   "row": {"id": "fixture-shopee-old-start", "merchant": "shopee", "source": "fixture", "observed_at": "2026-11-16T00:00:00Z", "shop_id": 0, "start_time": "2024/12/31 23:59", "end_time": "2026/11/30", "discount_percentage": 10, "discount_value": 50000},
+   "expected": {"scope": "PLATFORM_OR_CLUB", "is_zombie_2038": true, "discount_percentage": 10, "discount_value": null, "max_discount_vnd": 50000, "min_spend_vnd": null}
+  },
+  {
+   "row": {"id": "fixture-shopee-shop", "merchant": "shopee", "source": "fixture", "observed_at": "2026-11-16T00:00:00Z", "shop_id": 12, "name": "[Cửa hàng Đà Nẵng] Giảm giá", "coupons": [{"discount_percentage": 15, "discount_value": 30000, "min_spend": 179000}]},
+   "expected": {"scope": "SHOP", "shop_name": "Cửa hàng Đà Nẵng", "discount_percentage": 15, "max_discount_vnd": 30000, "min_spend_vnd": 179000, "is_zombie_2038": false}
+  },
+  {
+   "row": {"id": "fixture-shopee-freeship", "merchant": "shopee", "source": "fixture", "observed_at": "2026-11-16T00:00:00Z", "shop_id": 0, "prior_type": 1, "remain": 999, "remain_true": false, "content": "Đơn từ 0đ"},
+   "expected": {"scope": "FREESHIP", "shop_name": null, "min_spend_vnd": 0, "is_zombie_2038": false}
+  },
+  {
+   "row": {"id": "fixture-tiki-percent", "merchant": "tikivn", "source": "fixture", "observed_at": "2026-11-16T00:00:00Z", "shop_id": 0, "discount_value": 15, "min_spend": 0, "content": "Giảm 15% tối đa 50K cho đơn từ 699K"},
+   "expected": {"platform": "tiki", "scope": "PLATFORM_OR_CLUB", "discount_percentage": 15, "discount_value": null, "max_discount_vnd": 50000, "min_spend_vnd": 699000}
+  },
+  {
+   "row": {"id": "fixture-tiki-decimal", "merchant": "tikivn", "source": "fixture", "observed_at": "2026-11-16T00:00:00Z", "shop_id": 0, "discount_value": 200000, "min_spend": 0, "name": "Đơn từ 1đ", "content": "Giảm 200K cho đơn tối thiểu: 1.8 triệu", "coupons": [{"coupon_desc": "Đơn từ 1đ"}]},
+   "expected": {"discount_percentage": null, "discount_value": 200000, "min_spend_vnd": 1800000, "is_zombie_2038": false}
+  },
+  {
+   "row": {"id": "fixture-tiki-percent-boundary", "merchant": "tikivn", "source": "fixture", "observed_at": "2026-11-16T00:00:00Z", "shop_id": 0, "discount_value": 100, "content": "Giảm 100% tối đa: 45K cho đơn từ: 45K", "remain_true": true, "remain": 0},
+   "expected": {"discount_percentage": 100, "max_discount_vnd": 45000, "min_spend_vnd": 45000, "remain": 0}
+  },
+  {
+   "row": {"id": "fixture-tiki-unknown", "merchant": "tikivn", "source": "fixture", "observed_at": "2026-11-16T00:00:00Z", "discount_value": 15, "min_spend": 0, "name": "Đơn từ 1đ", "coupons": [{"coupon_desc": "Giảm 15% đơn từ 1đ"}]},
+   "expected": {"scope": null, "discount_percentage": null, "discount_value": 15, "min_spend_vnd": null, "max_discount_vnd": null}
+  }
+ ]
+}
