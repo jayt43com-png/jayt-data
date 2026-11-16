@@ -13,6 +13,32 @@ import {listPriceEvidence, priceObservationsFor} from '../lib/list-price-evidenc
 import {appendFeedPriceHistory, readFeedPriceHistory} from '../lib/feed-price-history.mjs';
 import {selectDeals} from '../scripts/deal-selector.mjs';
 import {runFinalPriceJob} from '../scripts/final-price-job.mjs';
+import {feedPriceEvidence} from '../lib/feed-price-evidence.mjs';
+
+test('historical evidence: valid earlier observation and threshold -> available', () => {
+ const base = {sale: 80, observedAt: '2026-11-07T04:00:00Z', historicalListing: 100, historicalObservedAt: '2026-11-06T04:00:00Z'};
+ const evidence = feedPriceEvidence(base);
+ assert.equal(evidence.discountEvidence.basis, 'HISTORICAL_SELF_OBSERVED');
+ assert.equal(evidence.listingPrice, 100); assert.equal(evidence.salePrice, 80);
+ for (const change of [{historicalObservedAt: undefined}, {historicalObservedAt: 'invalid'},
+  {historicalObservedAt: '2026-11-08T04:00:00Z'}, {historicalListing: 99}, {historicalListing: 80}, {historicalListing: 0}])
+  assert.equal(feedPriceEvidence({...base, ...change}).discountEvidenceState.reason, 'LISTING_PRICE_MISSING_OR_INVALID');
+ for (let i = 0; i < 25; i++) assert.equal(feedPriceEvidence({...base, historicalListing: 99}).discountEvidence, null);
+});
+
+test('voucher evidence: valid code and discount -> available', () => {
+ const base = {sale: 100, voucherDiscount: 20, voucherCode: 'SAVE'};
+ const evidence = feedPriceEvidence(base);
+ assert.equal(evidence.discountEvidence.basis, 'VOUCHER_VERIFIED');
+ assert.equal(evidence.listingPrice, 100); assert.equal(evidence.salePrice, 80);
+ for (const change of [{voucherCode: undefined}, {voucherCode: '  '}, {voucherDiscount: 0},
+  {voucherDiscount: 100}, {voucherDiscount: 101}, {voucherDiscount: 1.5}])
+  assert.equal(feedPriceEvidence({...base, ...change}).discountEvidenceState.reason, 'LISTING_PRICE_MISSING_OR_INVALID');
+ assert.equal(feedPriceEvidence({...base, voucherDiscount: 99}).salePrice, 1);
+ assert.equal(feedPriceEvidence({...base, range: true}).discountEvidenceState.reason, 'VARIANT_RANGE_NOT_SAME_LISTING');
+ assert.equal(feedPriceEvidence({...base, listing: 200}).discountEvidence.basis, 'SAME_LISTING_SAME_OBSERVATION');
+ for (let i = 0; i < 25; i++) assert.equal(feedPriceEvidence({...base, voucherCode: ''}).discountEvidence, null);
+});
 
 globalThis.fetch = () => { throw Error('REAL_NETWORK_FORBIDDEN'); };
 const load = async file => JSON.parse(await readFile(new URL('../' + file, import.meta.url), 'utf8'));
