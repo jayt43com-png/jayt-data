@@ -35,3 +35,30 @@ test('affiliate: chien dich chua duyet -> dem ly do guard', () => {
  const result = diagnoseLazadaDeals([row(1)], {...options, guardOptions: {config}});
  assert.equal(result.reasons.CAMPAIGN_NOT_APPROVED.count, 1);
 });
+test('chon deal: du bang chung -> duoc chon', () => {
+ const result = diagnoseLazadaDeals([row(1)], options);
+ assert.equal(result.feedAccepted, 1);
+ assert.equal(result.selectorEligible, 1);
+ assert.deepEqual(result.reasons, {});
+});
+test('chon deal: thieu link affiliate -> loai o cong feed', () => {
+ const result = diagnoseLazadaDeals([row(1, {aff_link: ''})], options);
+ assert.equal(result.feedAccepted, 0);
+ assert.equal(result.reasons.AFFILIATE_LINK_INVALID.count, 1);
+});
+test('chon deal: gia bang gia niem yet -> khong la deal', () => {
+ const result = diagnoseLazadaDeals([row(1, {discount: 100000})], options);
+ assert.equal(result.reasons.DISCOUNT_RATE_MISSING.count, 1);
+ assert.equal(result.selectorEligible, 0);
+});
+test('chon deal: nhieu dong danh gia thap -> dem va giu nam mau', () => {
+ // Rating survives the feed projection and is checked by the selector.
+ const inputs = Array.from({length: 40}, (_, i) => row(i, {name: `San pham ${i}`, rating: 1}));
+ const result = diagnoseLazadaDeals(inputs, options);
+ assert.equal(result.total, inputs.length);
+ assert.equal(result.feedAccepted, inputs.length);
+ assert.equal(result.reasons.SOURCE_LOW_RATING.count, inputs.length);
+ assert.equal(result.reasons.SOURCE_LOW_RATING.samples.length, 5);
+ assert.equal(result.selectorEligible + Object.values(result.reasons).reduce((n, entry) => n + entry.count, 0), inputs.length);
+ for (const entry of Object.values(result.reasons)) assert.ok(entry.samples.length <= 5);
+});

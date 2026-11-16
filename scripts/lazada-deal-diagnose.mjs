@@ -28,9 +28,9 @@ export function diagnoseLazadaDeals(rows, {now = Date.now(), approvedCategories 
   candidates.push({raw: row, record: {...parsed.record, id, platform: 'lazada'}});
  }
  const selected = selectDeals({records: candidates.map(item => item.record)}, {...selectorOptions, now});
+ const rawById = new Map(candidates.map(item => [item.record.id, item.raw]));
  for (const exclusion of selected.exclusions) {
-  const item = candidates.find(candidate => candidate.record.id === exclusion.id);
-  if (item) add(exclusion.reason, item.raw);
+  if (rawById.has(exclusion.id)) add(exclusion.reason, rawById.get(exclusion.id));
  }
  return {total: rows.length, feedAccepted: candidates.length, selectorEligible: selected.metrics.eligibleCount, reasons};
 }
