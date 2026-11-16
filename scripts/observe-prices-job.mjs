@@ -1,0 +1,117 @@
+import {readFile, readdir} from 'node:fs/promises';
+import {spawnSync} from 'node:child_process';
+import {join} from 'node:path';
+import {pathToFileURL, fileURLToPath} from 'node:url';
+import {appendFeedPriceHistory} from '../lib/feed-price-history.mjs';
+
+// Own price history for marketplaces whose feeds carry no usable list price (Shopee: AT feed `discount` is 0; Lazada: AT feed rows date from 2021, Open API has only the sale price).
+// A deal on these marketplaces can only be proven by comparing today's price with prices JayT itself saw before, so every run records today's observed price per product.
+// Nothing here claims a discount; it only appends observations (one lowest point per product per Vietnam day, enforced by feed-price-history).
+const PRICE_CEILING = 30_000_000;            // above this a "product" is a booking or a data error (a 58 billion hotel row was seen)
+const BLOCKED_LAZADA_CATEGORY = new Set(['2959']);   // hotel / travel booking category in the Lazada Open API
+const integer = value => { const n = Number(value); return Number.isSafeInteger(n) && n > 0 ? n : null; };
+const https = value => { try { const url = new URL(value); return url.protocol === 'https:' && !url.username && !url.password ? url.href : null; } catch { return null; } };
+
+export function shopeeObservations(rows, {observedAt}) {
+ const out = [], seen = new Set(), dropped = {};
+ const drop = reason => { dropped[reason] = (dropped[reason] ?? 0) + 1; };
+ for (const row of rows ?? []) {
+  // AT Shopee rows: product_id is '<campaign>_<item>' (322_255489769); the item id (also in sku and in the product URL) is what identifies the product.
+  const price = integer(row?.price), product = String(row?.sku ?? String(row?.product_id ?? '').split('_').pop() ?? '').trim();
+  let source = null;
+  try { source = https(new URL(row?.aff_link ?? row?.url).searchParams.get('url')) ?? https(row?.url); } catch { source = https(row?.url); }
+  if (!/^\d{3,}$/.test(product)) { drop('PRODUCT_ID'); continue; }
+  if (!price) { drop('PRICE_INVALID'); continue; }
+  if (price > PRICE_CEILING) { drop('PRICE_ABOVE_CEILING'); continue; }
+  if (!source || new URL(source).hostname !== 'shopee.vn') { drop('SOURCE_URL'); continue; }
+  if (seen.has(product)) { drop('DUPLICATE'); continue; }
+  seen.add(product);
+  out.push({id: 'shopee:' + product, platform: 'shopee', price_vnd: price, observed_at: observedAt, source_url: source, source_kind: 'ACCESSTRADE_DATAFEED_PRICE_OBSERVED'});
+ }
+ return {records: out, dropped};
+}
+
+export function lazadaObservations(offers, {observedAt}) {
+ const out = [], seen = new Set(), dropped = {};
+ const drop = reason => { dropped[reason] = (dropped[reason] ?? 0) + 1; };
+ for (const offer of offers ?? []) {
+  const price = integer(offer?.sale_price), product = String(offer?.product_id ?? '').trim(), source = https(offer?.product_url);
+  if (!/^\d{3,}$/.test(product)) { drop('PRODUCT_ID'); continue; }
+  if (!price) { drop('PRICE_INVALID'); continue; }
+  if (price > PRICE_CEILING) { drop('PRICE_ABOVE_CEILING'); continue; }
+  if (BLOCKED_LAZADA_CATEGORY.has(String(offer?.category_l1))) { drop('CATEGORY_BLOCKED'); continue; }
+  if (offer?.out_of_stock === true) { drop('OUT_OF_STOCK'); continue; }
+  if (!source || new URL(source).hostname !== 'www.lazada.vn') { drop('SOURCE_URL'); continue; }
+  if (seen.has(product)) { drop('DUPLICATE'); continue; }
+  seen.add(product);
+  out.push({id: 'lazada:' + product, platform: 'lazada', price_vnd: price, observed_at: observedAt, source_url: source, source_kind: 'LAZADA_OPEN_API_PRICE_OBSERVED'});
+ }
+ return {records: out, dropped};
+}
+
+async function fetchShopeePages(token, {startPage, pages, fetchImpl = globalThis.fetch, pauseMs = 1300, wait = ms => new Promise(resolve => setTimeout(resolve, ms))}) {
+ const rows = [];
+ for (let page = startPage; page < startPage + pages; page++) {
+  let response;
+  for (let attempt = 0; attempt < 4; attempt++) {
+   response = await fetchImpl(`https://api.accesstrade.vn/v1/datafeeds?domain=shopee.vn&limit=50&page=${page}`, {headers: {Authorization: 'token ' + token, Accept: 'application/json'}, signal: AbortSignal.timeout(20000)});
+   if (response.status !== 429 && response.status < 500) break;
+   await wait(Math.min(15000, 3000 * (attempt + 1)));
+  }
+  if (response.status !== 200) break;
+  const data = (await response.json()).data ?? [];
+  if (!data.length) break;
+  rows.push(...data);
+  await wait(pauseMs);
+ }
+ return rows;
+}
+
+async function newestLazadaOffers(root, now) {
+ const dir = join(root, 'state/inbox/lazada-affiliate');
+ let files = [];
+ try { files = (await readdir(dir)).filter(name => /^lazada-open-api-\d{4}-\d{2}-\d{2}\.json$/.test(name)).sort(); } catch { return null; }
+ if (!files.length) return null;
+ const data = JSON.parse((await readFile(join(dir, files.at(-1)), 'utf8')).replace(/^\uFEFF/, ''));
+ const at = Date.parse(data.observed_at);
+ return Number.isFinite(at) && now - at < 36 * 3600000 ? data : null;
+}
+
+// Lazada Open API prices are NOT recorded unless OBSERVE_LAZADA=1: the 500 offers seen on 15/11 are cross-border listings with median 160 million VND and a maximum of 58 billion,
+// so the unit is unproven (V2-10497 audit). A history built on an unproven unit would make every later "cheaper than before" claim false.
+export async function runObservePrices({root = '.', now = Date.now(), env = process.env, fetchImpl, historyDir, pages = 20, refreshLazada = false} = {}) {
+ const observedAt = new Date(now).toISOString(), result = {observedAt, shopee: null, lazada: null};
+ const token = env.ACCESSTRADE_API_TOKEN;
+ if (token) {
+  // 49-page cap per full pass of the Shopee feed: rotate the window every 4 hours so the whole feed is seen over a few days.
+  const run = Math.floor(now / (4 * 3600000)), startPage = 1 + (run * pages) % 40;   // the AT feed answers about 49 pages: windows 1, 21, 41, 1, ...
+  let rows = await fetchShopeePages(token, {startPage, pages, fetchImpl});
+  if (!rows.length && startPage !== 1) rows = await fetchShopeePages(token, {startPage: 1, pages, fetchImpl});
+  const {records, dropped} = shopeeObservations(rows, {observedAt});
+  const written = await appendFeedPriceHistory(records, {directory: historyDir, now});
+  result.shopee = {startPage, rows: rows.length, accepted: records.length, dropped, written};
+ }
+ let lazada = env.OBSERVE_LAZADA === '1' ? await newestLazadaOffers(root, now) : null;
+ if (!lazada && refreshLazada && env.OBSERVE_LAZADA === '1') {
+  const script = join(fileURLToPath(new URL('../../qa/lazada-open-api.mjs', import.meta.url)));
+  spawnSync(process.execPath, [script, '--pages', '5'], {encoding: 'utf8', windowsHide: true, timeout: 240000});
+  lazada = await newestLazadaOffers(root, now);
+ }
+ if (lazada) {
+  const {records, dropped} = lazadaObservations(lazada.offers, {observedAt: lazada.observed_at});
+  const written = await appendFeedPriceHistory(records, {directory: historyDir, now});
+  result.lazada = {offers: lazada.offers.length, accepted: records.length, dropped, written};
+ }
+ return result;
+}
+
+if (process.argv[1] && import.meta.url === pathToFileURL(process.argv[1]).href) {
+ try {
+  const envFile = process.env.ACCESSTRADE_ENV_FILE;
+  if (!process.env.ACCESSTRADE_API_TOKEN && envFile) {
+   const line = (await readFile(envFile, 'utf8')).split(/\r?\n/).find(row => row.startsWith('ACCESSTRADE_API_TOKEN='));
+   if (line) process.env.ACCESSTRADE_API_TOKEN = line.slice(line.indexOf('=') + 1).trim();
+  }
+  console.log(JSON.stringify(await runObservePrices()));
+ } catch (error) { console.error('OBSERVE_PRICES_FAILED', error.message); process.exitCode = 1; }
+}
