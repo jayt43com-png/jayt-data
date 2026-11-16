@@ -25,6 +25,10 @@ test('candidate: equal alternatives -> ambiguous', () => {
  const result = auditFeedRows([row({price: 100, price_max: 100, discount: 80, discount_rate: .2})], 'shopee');
  assert.equal(result.candidate, null); assert.ok(result.suspicious.includes('AMBIGUOUS_PRICE_FIELDS'));
 });
+test('candidate: contradictory comparable rows -> no inference', () => {
+ const result = auditFeedRows([row({price: 100, discount: 80, discount_rate: 20}), row({price: 100, discount: 120, discount_rate: 20})], 'shopee');
+ assert.equal(result.candidate, null); assert.ok(result.suspicious.includes('AMBIGUOUS_PRICE_FIELDS'));
+});
 test('audit: empty and all invalid -> null statistics', () => {
  for (const rows of [[], Array.from({length: 100}, () => row({price: 'bad'}))]) {
   const result = auditFeedRows(rows, 'tiktokshop');

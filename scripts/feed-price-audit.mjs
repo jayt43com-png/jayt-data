@@ -25,16 +25,19 @@ export function auditFeedRows(rows, platform) {
   let eligible = 0, matches = 0;
   for (const row of rows) {
    const a = number(row?.[listing]), b = number(row?.[sale]), rate = number(row?.discount_rate);
-   if (!(a > 0 && b > 0 && b < a && rate !== null && rate > 0 && rate <= 100)) continue;
+   if (!(a > 0 && b > 0 && rate !== null && rate > 0 && rate <= 100)) continue;
    eligible++;
-   if (Math.abs((rate <= 1 ? rate * 100 : rate) - (1 - b / a) * 100) <= 1) matches++;
+   if (b < a && Math.abs((rate <= 1 ? rate * 100 : rate) - (1 - b / a) * 100) <= 1) matches++;
   }
   if (matches) scores.push({listing, sale, discountRate: 'discount_rate', matches, eligible});
  }
  scores.sort((a, b) => b.matches - a.matches || b.matches / b.eligible - a.matches / a.eligible);
  const best = scores[0], tied = best && scores.filter(s => s.matches === best.matches && s.matches / s.eligible === best.matches / best.eligible);
- const candidate = tied?.length === 1 ? best : null, suspicious = [];
+ const candidate = tied?.length === 1 && best.matches === best.eligible ? best : null, suspicious = [];
  if (!candidate) suspicious.push(scores.length ? 'AMBIGUOUS_PRICE_FIELDS' : 'INSUFFICIENT_PRICE_EVIDENCE');
+ // marketplace-deals.mjs:37-44 rejects missing AT sale, discounts below 20%,
+ // and mismatched rates; feed-price-evidence.mjs:6-7 holds invalid prices,
+ // non-higher listing prices, and variant ranges. These are audit clues only.
  if (candidate && (candidate.listing !== 'price' || candidate.sale !== 'discount')) suspicious.push('POSSIBLE_FIELD_MEANING_CHANGE');
  if (rows.some(row => { const rate = number(row?.discount_rate); return rate !== null && (rate < 0 || rate > 100); })) suspicious.push('INVALID_DISCOUNT_RATE');
  if (rows.some(row => names.filter(n => n !== 'discount_rate').some(n => { const value = number(row?.[n]); return value !== null && (value < 0 || !Number.isSafeInteger(value)); }))) suspicious.push('POSSIBLE_PRICE_UNIT_ERROR');
