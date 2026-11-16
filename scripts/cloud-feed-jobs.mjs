@@ -6,6 +6,7 @@ import {runCouponJob, fetchCouponPages, ENDPOINT} from './coupon-job.mjs';
 import {runDealJob} from './deal-feed-job.mjs';
 import {runFeedJob, d1Client, priceFeedSnapshotBatch} from './price-feed-job.mjs';
 import {runUnknownPriceQueue} from './unknown-link-price-job.mjs';
+import {runSourceHealthReport} from './source-health-report.mjs';
 import {runCouponSnapshotJob} from './coupon-snapshot-job.mjs';
 import {selectDeals, selectorInput} from './deal-selector.mjs';
 import {readFeedPriceHistory, price_min_30d} from '../lib/feed-price-history.mjs';
@@ -395,6 +396,7 @@ export async function runLive({env = process.env, fetchImpl = globalThis.fetch, 
   await writeFile(envFile, tokenKey + '=' + env.ACCESSTRADE_API_TOKEN + '\n', {mode: 0o600});
   cloudEnv.ACCESSTRADE_ENV_FILE = envFile;
   const batches = [], coupons = [], staged = {};
+  let healthCoupons = [], healthDirectCoupons = [], healthCompletePlatforms = [];
   const cacheRoot = root === ROOT ? 'state' : root;
   const localFile = join(cacheRoot, 'redirect-verified-local.json');
   const cacheFile = local ? localFile : join(cacheRoot, 'redirect-verified.json');
@@ -439,6 +441,7 @@ export async function runLive({env = process.env, fetchImpl = globalThis.fetch, 
      const captures = fetched.pages.map(page => ({endpoint: ENDPOINT, observed_at: page.evidence.observed_at,
       success: true, data: page.rows}));
      const normalized = collectMultiCoupons({snapshots: captures}, {jobs: COUPON_JOBS});
+     healthCoupons = normalized.records;
      const accepted = [], links = [];
      await Promise.all(normalized.records.map(async row => {
       try {
@@ -477,6 +480,12 @@ export async function runLive({env = process.env, fetchImpl = globalThis.fetch, 
   const deps = job => ({env: cloudEnv, fetchImpl, stateDir: join(root, 'hash-cache'),
    d1Options: {logFile: join(root, 'd1.log')},
    async beforePublish(feed) {
+    if (job === 'coupon-shopee') {
+     // Align the legacy collector's raw offer id with parseCoupon's per-code id.
+     healthDirectCoupons = feed.records.map(row => ({...row, provider: 'ACCESSTRADE',
+      id: `shopee:ACCESSTRADE:${row.id}:${row.code}`}));
+     healthCompletePlatforms.push('shopee');
+    }
     let gates;
     try { gates = await publicationGate(feed, {...gateOptions, http: redirectHttp(fetchImpl)}); }
     catch (error) { await save(join(root, 'results', job + '-gates.json'), {status: 'HELD', ...error.detail}); throw error; }
@@ -519,6 +528,10 @@ export async function runLive({env = process.env, fetchImpl = globalThis.fetch, 
     if (result.status === 'SNAPSHOT_WRITTEN') {
      const capture = await optional(join(root, 'coupons-accesstrade.json'));
      const normalized = collectMultiCoupons({snapshots: [capture]}, {jobs: COUPON_JOBS});
+     healthCoupons = normalized.records;
+     // Only a complete, unfiltered capture covers all four marketplaces.
+     if (!capture.acquisition?.partial && !capture.merchant && !capture.merchant_id && !normalized.sourceErrors.length)
+      healthCompletePlatforms = ['shopee', 'tiktokshop', 'lazada', 'tiki'];
      if (!normalized.records.length || normalized.held.length || normalized.sourceErrors.length || normalized.fixtureOnly) {
       return {status: 'HELD', reason: 'CLOUD_COUPON_SNAPSHOT_HELD',
        detail: {records: normalized.records.length, fixtureOnly: normalized.fixtureOnly,
@@ -573,6 +586,7 @@ export async function runLive({env = process.env, fetchImpl = globalThis.fetch, 
     return {...result, status: result.truthGuard.status === 'PASS' && result.honestyGate.status === 'PASS' ? 'READY_OFFLINE' : 'NEEDS_DATA'};
    }
   }, {root});
+  await runSourceHealthReport({records: [...healthDirectCoupons, ...healthCoupons], completePlatforms: healthCompletePlatforms, query, root});
   cloudPhase = 'snapshot';
   // Headers alone do not prove recovery: a 200 response body may still time out.
   const recovered = new Set(lightMode ? [] : transport.successes);
