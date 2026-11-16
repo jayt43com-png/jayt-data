@@ -35,7 +35,7 @@ const options = input => ({now, links: input.links, allowFixtures: true});
 function addVenues(snapshot, links) {
  const original = snapshot.shelves.find(s => s.id === 'deals').items.find(row => row.goPath);
  const target = snapshot.shelves.find(s => s.id === 'danang-coffee');
- target.items.push(...[0, 1, 2].map(i => ({...structuredClone(original), id: 'TESTONLY-venue-' + i, rank: target.items.length + i + 1,
+ target.items.push(...[0, 1, 2].map(i => ({...Object.fromEntries(Object.entries(structuredClone(original)).filter(([key]) => key !== 'marketplaceEvidence')), id: 'TESTONLY-venue-' + i, rank: target.items.length + i + 1,
   title: 'Điểm hẹn kiểm thử ' + i, title_short: 'Điểm hẹn kiểm thử ' + i, priceVnd: 100000 + i * 1000,
   ...(original.best_coupon ? {price_after_coupon: 100000 + i * 1000 - original.best_coupon.discount_vnd} : {}),
   ...(original.saving_vnd ? {saving_vnd: original.price_original - (100000 + i * 1000)} : {}),
