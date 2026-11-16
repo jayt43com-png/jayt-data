@@ -1,6 +1,6 @@
 {
- "base": "https://jayt43.com",
- "at": "2026-11-16T10:37:22.821Z",
+ "base": "https://6f91c6d1.jayt-studio-preview.pages.dev",
+ "at": "2026-11-16T17:07:34.408Z",
  "per": 20,
  "classes": {
   "tiki": {
@@ -28,16 +28,15 @@
   "brand": {
    "registry": 9,
    "checked": 9,
-   "ok": 4,
+   "ok": 3,
    "why": {
-    "HTTP_503@jayt43.com": 4,
-    "OK": 4,
+    "HTTP_503@6f91c6d1.jayt-studio-preview.pages.dev": 5,
+    "OK": 3,
     "UNKNOWN_HOST_nxbkimdong.com.vn": 1
    },
    "hosts": {
     "cellphones.com.vn": 2,
-    "vexere.com": 1,
-    "s.lazada.vn": 1
+    "vexere.com": 1
    }
   },
   "lazada": {
@@ -46,10 +45,10 @@
    "ok": 11,
    "why": {
     "OK": 11,
-    "HTTP_503@jayt43.com": 1
+    "HTTP_503@6f91c6d1.jayt-studio-preview.pages.dev": 1
    },
    "hosts": {
-    "s.lazada.vn": 11
+    "www.lazada.vn": 11
    }
   },
   "shopee": {
@@ -79,7 +78,7 @@
    "checked": 20,
    "ok": 0,
    "why": {
-    "FALLBACK_NO_PUBLISHED_TIKI_COUPON": 20
+    "UNKNOWN_HOST_6f91c6d1.jayt-studio-preview.pages.dev": 20
    }
   }
  },
@@ -87,19 +86,19 @@
   {
    "class": "brand",
    "key": "doi-tac-highlands-zalo",
-   "why": "HTTP_503@jayt43.com",
+   "why": "HTTP_503@6f91c6d1.jayt-studio-preview.pages.dev",
    "hops": "503"
   },
   {
    "class": "brand",
    "key": "doi-tac-coffeehouse-voucher",
-   "why": "HTTP_503@jayt43.com",
+   "why": "HTTP_503@6f91c6d1.jayt-studio-preview.pages.dev",
    "hops": "503"
   },
   {
    "class": "brand",
    "key": "doi-tac-cellphones-2010",
-   "why": "HTTP_503@jayt43.com",
+   "why": "HTTP_503@6f91c6d1.jayt-studio-preview.pages.dev",
    "hops": "503"
   },
   {
@@ -111,133 +110,139 @@
   {
    "class": "brand",
    "key": "doi-tac-accesstrade-referral",
-   "why": "HTTP_503@jayt43.com",
+   "why": "HTTP_503@6f91c6d1.jayt-studio-preview.pages.dev",
+   "hops": "503"
+  },
+  {
+   "class": "brand",
+   "key": "brand-lazada-hub",
+   "why": "HTTP_503@6f91c6d1.jayt-studio-preview.pages.dev",
    "hops": "503"
   },
   {
    "class": "lazada",
    "key": "lazada-midmonth",
-   "why": "HTTP_503@jayt43.com",
+   "why": "HTTP_503@6f91c6d1.jayt-studio-preview.pages.dev",
    "hops": "503"
   },
   {
    "class": "voucher-tiki",
    "key": "ma-tiki-79783306",
-   "why": "FALLBACK_NO_PUBLISHED_TIKI_COUPON",
+   "why": "UNKNOWN_HOST_6f91c6d1.jayt-studio-preview.pages.dev",
    "hops": "302>200"
   },
   {
    "class": "voucher-tiki",
    "key": "ma-tiki-79579837",
-   "why": "FALLBACK_NO_PUBLISHED_TIKI_COUPON",
+   "why": "UNKNOWN_HOST_6f91c6d1.jayt-studio-preview.pages.dev",
    "hops": "302>200"
   },
   {
    "class": "voucher-tiki",
    "key": "ma-tiki-79641353",
-   "why": "FALLBACK_NO_PUBLISHED_TIKI_COUPON",
+   "why": "UNKNOWN_HOST_6f91c6d1.jayt-studio-preview.pages.dev",
    "hops": "302>200"
   },
   {
    "class": "voucher-tiki",
    "key": "ma-tiki-78661702",
-   "why": "FALLBACK_NO_PUBLISHED_TIKI_COUPON",
+   "why": "UNKNOWN_HOST_6f91c6d1.jayt-studio-preview.pages.dev",
    "hops": "302>200"
   },
   {
    "class": "voucher-tiki",
    "key": "ma-tiki-79780676",
-   "why": "FALLBACK_NO_PUBLISHED_TIKI_COUPON",
+   "why": "UNKNOWN_HOST_6f91c6d1.jayt-studio-preview.pages.dev",
    "hops": "302>200"
   },
   {
    "class": "voucher-tiki",
    "key": "ma-tiki-79236469",
-   "why": "FALLBACK_NO_PUBLISHED_TIKI_COUPON",
+   "why": "UNKNOWN_HOST_6f91c6d1.jayt-studio-preview.pages.dev",
    "hops": "302>200"
   },
   {
    "class": "voucher-tiki",
    "key": "ma-tiki-79782412",
-   "why": "FALLBACK_NO_PUBLISHED_TIKI_COUPON",
+   "why": "UNKNOWN_HOST_6f91c6d1.jayt-studio-preview.pages.dev",
    "hops": "302>200"
   },
   {
    "class": "voucher-tiki",
    "key": "ma-tiki-79650805",
-   "why": "FALLBACK_NO_PUBLISHED_TIKI_COUPON",
+   "why": "UNKNOWN_HOST_6f91c6d1.jayt-studio-preview.pages.dev",
    "hops": "302>200"
   },
   {
    "class": "voucher-tiki",
    "key": "ma-tiki-77828625",
-   "why": "FALLBACK_NO_PUBLISHED_TIKI_COUPON",
+   "why": "UNKNOWN_HOST_6f91c6d1.jayt-studio-preview.pages.dev",
    "hops": "302>200"
   },
   {
    "class": "voucher-tiki",
    "key": "ma-tiki-78331184",
-   "why": "FALLBACK_NO_PUBLISHED_TIKI_COUPON",
+   "why": "UNKNOWN_HOST_6f91c6d1.jayt-studio-preview.pages.dev",
    "hops": "302>200"
   },
   {
    "class": "voucher-tiki",
    "key": "ma-tiki-79602390",
-   "why": "FALLBACK_NO_PUBLISHED_TIKI_COUPON",
+   "why": "UNKNOWN_HOST_6f91c6d1.jayt-studio-preview.pages.dev",
    "hops": "302>200"
   },
   {
    "class": "voucher-tiki",
    "key": "ma-tiki-77551040",
-   "why": "FALLBACK_NO_PUBLISHED_TIKI_COUPON",
+   "why": "UNKNOWN_HOST_6f91c6d1.jayt-studio-preview.pages.dev",
    "hops": "302>200"
   },
   {
    "class": "voucher-tiki",
    "key": "ma-tiki-79573228",
-   "why": "FALLBACK_NO_PUBLISHED_TIKI_COUPON",
+   "why": "UNKNOWN_HOST_6f91c6d1.jayt-studio-preview.pages.dev",
    "hops": "302>200"
   },
   {
    "class": "voucher-tiki",
    "key": "ma-tiki-78663805",
-   "why": "FALLBACK_NO_PUBLISHED_TIKI_COUPON",
+   "why": "UNKNOWN_HOST_6f91c6d1.jayt-studio-preview.pages.dev",
    "hops": "302>200"
   },
   {
    "class": "voucher-tiki",
    "key": "ma-tiki-69236231",
-   "why": "FALLBACK_NO_PUBLISHED_TIKI_COUPON",
+   "why": "UNKNOWN_HOST_6f91c6d1.jayt-studio-preview.pages.dev",
    "hops": "302>200"
   },
   {
    "class": "voucher-tiki",
    "key": "ma-tiki-79578939",
-   "why": "FALLBACK_NO_PUBLISHED_TIKI_COUPON",
+   "why": "UNKNOWN_HOST_6f91c6d1.jayt-studio-preview.pages.dev",
    "hops": "302>200"
   },
   {
    "class": "voucher-tiki",
    "key": "ma-tiki-78629466",
-   "why": "FALLBACK_NO_PUBLISHED_TIKI_COUPON",
+   "why": "UNKNOWN_HOST_6f91c6d1.jayt-studio-preview.pages.dev",
    "hops": "302>200"
   },
   {
    "class": "voucher-tiki",
    "key": "ma-tiki-79599138",
-   "why": "FALLBACK_NO_PUBLISHED_TIKI_COUPON",
+   "why": "UNKNOWN_HOST_6f91c6d1.jayt-studio-preview.pages.dev",
    "hops": "302>200"
   },
   {
    "class": "voucher-tiki",
    "key": "ma-tiki-79641352",
-   "why": "FALLBACK_NO_PUBLISHED_TIKI_COUPON",
+   "why": "UNKNOWN_HOST_6f91c6d1.jayt-studio-preview.pages.dev",
    "hops": "302>200"
   },
   {
    "class": "voucher-tiki",
    "key": "ma-tiki-79569042",
-   "why": "FALLBACK_NO_PUBLISHED_TIKI_COUPON",
+   "why": "UNKNOWN_HOST_6f91c6d1.jayt-studio-preview.pages.dev",
    "hops": "302>200"
   }
  ]
