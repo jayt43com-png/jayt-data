@@ -13,6 +13,145 @@ import {listPriceEvidence, priceObservationsFor} from '../lib/list-price-evidenc
 import {appendFeedPriceHistory, readFeedPriceHistory} from '../lib/feed-price-history.mjs';
 import {selectDeals} from '../scripts/deal-selector.mjs';
 import {runFinalPriceJob} from '../scripts/final-price-job.mjs';
+import {feedPriceEvidence} from '../lib/feed-price-evidence.mjs';
+
+const evidenceInput = {sale: 80000, observedAt: '2026-11-07T04:00:00Z', sourceUpdatedAt: '2026-11-07T04:00:00Z',
+ sourceUrl: 'https://example.test/item', sourceKind: 'FIXTURE_FEED'};
+test('bằng chứng: giá cùng lần quan sát -> giữ basis cũ', () => {
+ const result = feedPriceEvidence({...evidenceInput, listing: 100000});
+ assert.equal(result.discountEvidence.basis, 'SAME_LISTING_SAME_OBSERVATION');
+ assert.equal(result.listingPrice, 100000); assert.equal(result.salePrice, 80000);
+});
+test('lịch sử: giảm đúng ngưỡng -> bằng chứng tự quan sát', () => {
+ const result = feedPriceEvidence({...evidenceInput, historicalListing: 100000, historicalObservedAt: '2026-11-06T04:00:00Z'});
+ assert.equal(result.discountEvidence.basis, 'HISTORICAL_SELF_OBSERVED');
+ assert.equal(result.discountEvidence.historicalObservedAt, '2026-11-06T04:00:00Z');
+ assert.equal(result.listingPrice, 100000); assert.equal(result.salePrice, 80000);
+});
+test('lịch sử: thiếu giờ, giá thấp hơn hoặc chưa đạt ngưỡng -> giữ lại', () => {
+ for (const input of [{historicalListing: 100000}, {historicalListing: 70000, historicalObservedAt: '2026-11-06T04:00:00Z'},
+  {historicalListing: 99999, historicalObservedAt: '2026-11-06T04:00:00Z'},
+  {historicalListing: 100000, historicalObservedAt: evidenceInput.observedAt}]) {
+  assert.equal(feedPriceEvidence({...evidenceInput, ...input}).discountEvidenceState.reason, 'LISTING_PRICE_MISSING_OR_INVALID');
+ }
+});
+test('voucher: mã và mức giảm hợp lệ -> bằng chứng và giá sau mã', () => {
+ const result = feedPriceEvidence({...evidenceInput, voucherDiscount: 10000, voucherCode: 'SAVE'});
+ assert.equal(result.discountEvidence.basis, 'VOUCHER_VERIFIED');
+ assert.equal(result.listingPrice, 80000); assert.equal(result.salePrice, 70000);
+ assert.equal(result.discountEvidence.voucherCode, 'SAVE');
+});
+test('voucher: thiếu mã hoặc giá sau mã không dương -> giữ lại', () => {
+ for (const input of [{voucherDiscount: 10000}, {voucherDiscount: 80000, voucherCode: 'SAVE'},
+  {voucherDiscount: 80001, voucherCode: 'SAVE'}, {voucherDiscount: 0, voucherCode: 'SAVE'}]) {
+  assert.equal(feedPriceEvidence({...evidenceInput, ...input}).discountEvidenceState.reason, 'LISTING_PRICE_MISSING_OR_INVALID');
+ }
+});
+test('bằng chứng: thiếu cả ba hoặc dải biến thể -> giữ lý do', () => {
+ assert.equal(feedPriceEvidence(evidenceInput).discountEvidenceState.reason, 'LISTING_PRICE_MISSING_OR_INVALID');
+ assert.equal(feedPriceEvidence({...evidenceInput, range: true, voucherDiscount: 1, voucherCode: 'SAVE'}).discountEvidenceState.reason, 'VARIANT_RANGE_NOT_SAME_LISTING');
+ assert.equal(feedPriceEvidence({...evidenceInput, sale: 0, voucherDiscount: 1, voucherCode: 'SAVE'}).discountEvidenceState.reason, 'SALE_PRICE_MISSING_OR_INVALID');
+});
+
+const heldFallback = result => {
+ assert.deepEqual(result.discountEvidenceState, {status: 'HELD', reason: 'LISTING_PRICE_MISSING_OR_INVALID'});
+ assert.equal(result.discountEvidence, null);
+ assert.equal(result.listingPrice, null);
+ assert.equal(result.salePrice, evidenceInput.sale);
+};
+test('lịch sử: thiếu giá hoặc giờ sai, bằng hiện tại, tương lai -> giữ giá bán và lý do', () => {
+ for (const input of [{historicalObservedAt: '2026-11-06T04:00:00Z'},
+  ...[undefined, null, '', 'invalid', evidenceInput.observedAt, '2026-11-08T04:00:00Z']
+   .map(historicalObservedAt => ({historicalListing: 100000, historicalObservedAt}))]) {
+  heldFallback(feedPriceEvidence({...evidenceInput, ...input}));
+ }
+ for (const observedAt of [undefined, '', 'invalid']) {
+  heldFallback(feedPriceEvidence({...evidenceInput, observedAt, historicalListing: 100000,
+   historicalObservedAt: '2026-11-06T04:00:00Z'}));
+ }
+});
+test('lịch sử: giảm dưới, đúng và trên 20 phần trăm -> chỉ nhận từ ngưỡng', () => {
+ const history = {historicalListing: 100000, historicalObservedAt: '2026-11-06T04:00:00Z'};
+ heldFallback(feedPriceEvidence({...evidenceInput, ...history, historicalListing: 99999}));
+ for (const sale of [80000, 79999]) {
+  const result = feedPriceEvidence({...evidenceInput, ...history, sale});
+  assert.deepEqual(result.discountEvidenceState, {status: 'AVAILABLE', reason: null});
+  assert.deepEqual(result.discountEvidence, {basis: 'HISTORICAL_SELF_OBSERVED', listingPrice: 100000, salePrice: sale,
+   observedAt: evidenceInput.observedAt, source_updated_at: evidenceInput.sourceUpdatedAt,
+   source_kind: evidenceInput.sourceKind, source_url: evidenceInput.sourceUrl,
+   historicalObservedAt: history.historicalObservedAt});
+ }
+ const result = feedPriceEvidence({...evidenceInput, historicalListing: Number.MAX_SAFE_INTEGER,
+  historicalObservedAt: history.historicalObservedAt, sale: 1});
+ assert.equal(result.listingPrice, Number.MAX_SAFE_INTEGER);
+ assert.equal(result.salePrice, 1);
+});
+test('voucher: thiếu mức giảm, mã trắng hoặc sai kiểu -> giữ giá bán và lý do', () => {
+ for (const input of [{voucherCode: 'SAVE'}, ...[null, '', '  ', 123, [], {}]
+  .map(voucherCode => ({voucherDiscount: 10000, voucherCode}))]) {
+  heldFallback(feedPriceEvidence({...evidenceInput, ...input}));
+ }
+});
+test('voucher: giảm một đồng hoặc còn một đồng -> giữ đúng số và nguồn', () => {
+ for (const voucherDiscount of [1, 79999]) {
+  const result = feedPriceEvidence({...evidenceInput, voucherDiscount, voucherCode: '  MÃ,TIẾT-KIỆM  '});
+  assert.deepEqual(result.discountEvidenceState, {status: 'AVAILABLE', reason: null});
+  assert.equal(result.listingPrice, 80000);
+  assert.equal(result.salePrice, 80000 - voucherDiscount);
+  assert.deepEqual(result.discountEvidence, {basis: 'VOUCHER_VERIFIED', listingPrice: 80000,
+   salePrice: 80000 - voucherDiscount, observedAt: evidenceInput.observedAt,
+   source_updated_at: evidenceInput.sourceUpdatedAt, source_kind: evidenceInput.sourceKind,
+   source_url: evidenceInput.sourceUrl, voucherDiscount, voucherCode: 'MÃ,TIẾT-KIỆM'});
+ }
+});
+test('bằng chứng: giá niêm yết hiện tại ưu tiên và không bị nguồn dự phòng ghi đè', () => {
+ const fallback = {historicalListing: 100000, historicalObservedAt: '2026-11-06T04:00:00Z',
+  voucherDiscount: 10000, voucherCode: 'SAVE'};
+ const result = feedPriceEvidence({...evidenceInput, ...fallback, listing: 90000});
+ assert.equal(result.discountEvidence.basis, 'SAME_LISTING_SAME_OBSERVATION');
+ assert.equal(result.listingPrice, 90000); assert.equal(result.salePrice, 80000);
+ for (const listing of [80000, 79999]) {
+  const held = feedPriceEvidence({...evidenceInput, ...fallback, listing});
+  assert.deepEqual(held.discountEvidenceState, {status: 'HELD', reason: 'NO_HIGHER_LISTING_PRICE'});
+  assert.equal(held.discountEvidence, null); assert.equal(held.salePrice, 80000);
+ }
+ const historical = feedPriceEvidence({...evidenceInput, ...fallback});
+ assert.equal(historical.discountEvidence.basis, 'HISTORICAL_SELF_OBSERVED');
+ assert.equal(historical.salePrice, 80000);
+ const voucher = feedPriceEvidence({...evidenceInput, ...fallback, historicalListing: 70000});
+ assert.equal(voucher.discountEvidence.basis, 'VOUCHER_VERIFIED');
+ assert.equal(voucher.salePrice, 70000);
+ const range = feedPriceEvidence({...evidenceInput, ...fallback, range: true});
+ assert.equal(range.salePrice, null); assert.equal(range.discountEvidence, null);
+ assert.equal(range.discountEvidenceState.reason, 'VARIANT_RANGE_NOT_SAME_LISTING');
+});
+test('bằng chứng: nhiều đầu vào sai liên tiếp -> không làm mất kết quả hợp lệ tiếp theo', () => {
+ const invalid = [undefined, null, '', '0', -1, 1.5, '1,000', [], {}, Number.MAX_SAFE_INTEGER + 1];
+ for (let index = 0; index < 20; index++) {
+  const value = invalid[index % invalid.length];
+  heldFallback(feedPriceEvidence({...evidenceInput, historicalListing: value, historicalObservedAt: '2026-11-06T04:00:00Z'}));
+  heldFallback(feedPriceEvidence({...evidenceInput, voucherDiscount: value, voucherCode: 'SAVE'}));
+ }
+ const result = feedPriceEvidence({...evidenceInput, voucherDiscount: '10000.00', voucherCode: 'SAVE'});
+ assert.equal(result.salePrice, 70000);
+ assert.equal(result.discountEvidence.voucherDiscount, 10000);
+ assert.equal(result.discountEvidence.basis, 'VOUCHER_VERIFIED');
+});
+test('bằng chứng: cố làm sai ngưỡng lịch sử và biên giá sau mã -> hợp đồng bắt được lỗi', async () => {
+ const source = await readFile(new URL('../lib/feed-price-evidence.mjs', import.meta.url), 'utf8');
+ for (const [before, after, verify] of [
+  ['MIN_HISTORICAL_DISCOUNT_PERCENT = 20', 'MIN_HISTORICAL_DISCOUNT_PERCENT = 19', fn =>
+   heldFallback(fn({...evidenceInput, historicalListing: 99999, historicalObservedAt: '2026-11-06T04:00:00Z'}))],
+  ['discount < salePrice', 'discount <= salePrice', fn =>
+   heldFallback(fn({...evidenceInput, voucherDiscount: 80000, voucherCode: 'SAVE'}))]
+ ]) {
+  verify(feedPriceEvidence);
+  const mutated = source.replace(before, after);
+  assert.notEqual(mutated, source);
+  const {feedPriceEvidence: copy} = await import(`data:text/javascript;base64,${Buffer.from(mutated).toString('base64')}`);
+  assert.throws(() => verify(copy), assert.AssertionError);
+ }
+});
 
 globalThis.fetch = () => { throw Error('REAL_NETWORK_FORBIDDEN'); };
 const load = async file => JSON.parse(await readFile(new URL('../' + file, import.meta.url), 'utf8'));
