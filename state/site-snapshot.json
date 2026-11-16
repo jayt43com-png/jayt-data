@@ -1,6 +1,6 @@
 {
  "schema": "site-snapshot-v1",
- "generatedAt": "2026-11-13T21:01:18.993Z",
+ "generatedAt": "2026-11-14T06:08:29.258Z",
  "fixtureOnly": false,
  "resolverEnabled": true,
  "shelves": [
@@ -108,18 +108,18 @@
   "city": "da-nang",
   "timeZone": "Asia/Ho_Chi_Minh",
   "localDate": "2026-11-14",
-  "hour": 4,
+  "hour": 13,
   "weekday": 6,
   "payday": false,
   "friday": false,
   "weekend": true,
-  "period": "lateNight",
+  "period": "noon",
   "tags": [
    "weekend"
   ],
   "contextTag": "weekend",
-  "updatedAt": "2026-11-13T21:01:18.993Z",
-  "expiresAt": "2026-11-13T22:00:00.000Z",
+  "updatedAt": "2026-11-14T06:08:29.258Z",
+  "expiresAt": "2026-11-14T07:00:00.000Z",
   "source": {
    "calendar": "Asia/Ho_Chi_Minh; office-pay-cycle:05,10,15,25-30; Friday:14-22",
    "weather": null
@@ -321,18 +321,6 @@
  ],
  "week_timeline": [
   {
-   "at": "2026-11-13T22:00:00.000Z",
-   "kind": "event",
-   "label": "Giao lưu Chạy bộ cuối tuần Công viên Biển Đông (Sơn Trà)",
-   "source_ref": "danangfantasticity.com/cam-nang/cong-vien-bien-dong-da-nang.html"
-  },
-  {
-   "at": "2026-11-14T00:30:00.000Z",
-   "kind": "event",
-   "label": "Không gian Trưng bày Nghệ thuật Công viên APEC (Hải Châu)",
-   "source_ref": "danangfantasticity.com/tin-tuc/cong-vien-apec-da-nang.html"
-  },
-  {
    "at": "2026-11-14T08:00:00.000Z",
    "kind": "event",
    "label": "Tuyến phố đi bộ Bạch Đằng về đêm (Hải Châu)",
@@ -487,21 +475,33 @@
    "kind": "event",
    "label": "Chợ đêm Sơn Trà ẩm thực và lưu niệm bờ Đông Cầu Rồng (Sơn Trà)",
    "source_ref": "danangfantasticity.com/am-thuc/cho-dem-son-tra.html"
+  },
+  {
+   "at": "2026-11-20T22:00:00.000Z",
+   "kind": "event",
+   "label": "Giao lưu Chạy bộ cuối tuần Công viên Biển Đông (Sơn Trà)",
+   "source_ref": "danangfantasticity.com/cam-nang/cong-vien-bien-dong-da-nang.html"
+  },
+  {
+   "at": "2026-11-21T00:30:00.000Z",
+   "kind": "event",
+   "label": "Không gian Trưng bày Nghệ thuật Công viên APEC (Hải Châu)",
+   "source_ref": "danangfantasticity.com/tin-tuc/cong-vien-apec-da-nang.html"
   }
  ],
  "assistantCombos": {
   "schema": "jayt-assistant-combos-v1",
-  "generatedAt": "2026-11-13T21:01:18.993Z",
-  "expiresAt": "2026-11-13T23:01:18.993Z",
+  "generatedAt": "2026-11-14T06:08:29.258Z",
+  "expiresAt": "2026-11-14T08:08:29.258Z",
   "fixtureOnly": false,
-  "contextExpiresAt": "2026-11-13T22:00:00.000Z",
+  "contextExpiresAt": "2026-11-14T07:00:00.000Z",
   "recommendationOrder": [
    "budgets",
    "meals",
    "tonight"
   ],
   "timeZone": "Asia/Ho_Chi_Minh",
-  "currentMealSlot": "khuya",
+  "currentMealSlot": "trua",
   "budgets": {
    "100000": {
     "status": "EMPTY",
@@ -532,7 +532,7 @@
    },
    "trua": {
     "status": "EMPTY",
-    "reason": "OUTSIDE_CURRENT_MEAL_SLOT",
+    "reason": "NO_OPEN_SAME_DISTRICT_BACKUP",
     "answer": null
    },
    "chieu": {
@@ -542,7 +542,7 @@
    },
    "khuya": {
     "status": "EMPTY",
-    "reason": "NO_OPEN_SAME_DISTRICT_BACKUP",
+    "reason": "OUTSIDE_CURRENT_MEAL_SLOT",
     "answer": null
    }
   },
@@ -709,7 +709,7 @@
  "copy": {
   "tips": [],
   "blockLeads": {},
-  "generatedAt": "2026-11-13T21:01:18.993Z",
+  "generatedAt": "2026-11-14T06:08:29.258Z",
   "hero": "Mỗi ngày chọn đáng tiền.",
   "leads": {
    "deals": "Chọn Deal đáng tiền.",
