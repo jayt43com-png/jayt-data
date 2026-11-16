@@ -67,6 +67,7 @@ import {eventDateLabel} from '../lib/event-date-label.mjs';
 import {filterSmallCoupons} from '../lib/coupon-min-value.mjs';
 import {interleavePlatforms} from '../lib/platform-interleave.mjs';
 import {promoteHero} from '../lib/hero-pick.mjs';
+import {voucherHub} from '../lib/vouchers/voucher-hub.mjs';
 import {listPriceEvidence, observedPrice, priceObservationsFor} from '../lib/list-price-evidence.mjs';
 import {canonicalIdentity} from '../lib/canonical-matcher.mjs';
 import {renderCopy} from '../lib/copy-bank.mjs';
@@ -606,6 +607,11 @@ export function capVoucherShelf(shelf, rowsByKey, keepKeys = new Set(), max = VO
   rolling14DayJourney: input.saleCalendar?.studio.rolling14DayJourney ?? rollingJourney([], {now}),
   week_timeline: buildWeekTimeline(input, {now, allowFixtures})};
  if (dealImageDrops) snapshot.imageDrops = dealImageDrops;
+ // 16/11: honest voucher hub (V2-10509): shop codes by basket segment; platform-wide count is whatever the feed really carries (0 on 16/11).
+ {
+  const hubItems = shelves.filter(s => s.id.startsWith('vouchers-')).flatMap(s => s.items), hubRows = new Map(rows(feeds.coupons).map(row => [String(row.platform ?? row.merchant ?? row.partner) + ':' + row.id, row]));
+  if (hubItems.length) snapshot.voucherHub = voucherHub(hubItems, hubRows, {now, minimumOf: voucherMinimumSpend});
+ }
  if (input.platformLeadWeek) snapshot.platform_lead_by_category = currentPlatformLeads(input.platformLeadWeek.entries, {now});
  if (input.bestHours) Object.assign(snapshot, currentBestHours(input.bestHours, {now}));
  const community = communityForSnapshot(snapshot, input.communityCounts, communityMinimum, {now});
