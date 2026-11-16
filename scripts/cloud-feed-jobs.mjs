@@ -659,6 +659,13 @@ export async function runLive({env = process.env, fetchImpl = globalThis.fetch, 
   merged.traffic = await optional('state/out/traffic-snapshot.json');
   const catalog = selectorInput(merged.catalog);
   const now = Date.now();
+  // Shopee deals from JayT's own price history (scripts/observe-prices-job.mjs): only products at least 20% below a higher price seen on an earlier day.
+  // They join the catalog like any other record, so the usual image, redirect and truth gates still apply.
+  const shopeeHistory = (await optional('state/out/shopee-history-candidates.json'))?.records;
+  if (Array.isArray(shopeeHistory) && shopeeHistory.length) {
+   const known = new Set(catalog.records.map(record => record.id));
+   catalog.records = [...catalog.records, ...shopeeHistory.filter(record => record?.id && !known.has(record.id) && now - Date.parse(record.observed_at) < 72 * 3600000)];
+  }
   if (env.COPY_METRICS_ENABLED === '1') merged = refreshCopyMetrics(merged, {now});
   // Null keeps publication independent of an unapproved community source.
   delete merged.communityCounts;

@@ -1,6 +1,7 @@
-import {readFile, readdir} from 'node:fs/promises';
+import {readFile, readdir, writeFile, mkdir} from 'node:fs/promises';
 import {spawnSync} from 'node:child_process';
-import {join} from 'node:path';
+import {join, dirname} from 'node:path';
+import {shopeeHistoryDeals} from '../lib/shopee-history-deals.mjs';
 import {pathToFileURL, fileURLToPath} from 'node:url';
 import {appendFeedPriceHistory} from '../lib/feed-price-history.mjs';
 import {runUnknownPriceQueue} from './unknown-link-price-job.mjs';
@@ -80,7 +81,7 @@ async function newestLazadaOffers(root, now) {
 
 // Lazada Open API prices are NOT recorded unless OBSERVE_LAZADA=1: the 500 offers seen on 15/11 are cross-border listings with median 160 million VND and a maximum of 58 billion,
 // so the unit is unproven (V2-10497 audit). A history built on an unproven unit would make every later "cheaper than before" claim false.
-export async function runObservePrices({root = '.', now = Date.now(), env = process.env, fetchImpl, historyDir, pages = 20, refreshLazada = false, query} = {}) {
+export async function runObservePrices({root = '.', now = Date.now(), env = process.env, fetchImpl, historyDir, pages = 20, refreshLazada = false, query, candidatesFile} = {}) {
  const observedAt = new Date(now).toISOString(), result = {observedAt, shopee: null, lazada: null};
  if (query) result.unknownLinks = await runUnknownPriceQueue({query, env, fetchImpl, now, historyDir});
  const token = env.ACCESSTRADE_API_TOKEN;
@@ -90,8 +91,22 @@ export async function runObservePrices({root = '.', now = Date.now(), env = proc
   let rows = await fetchShopeePages(token, {startPage, pages, fetchImpl});
   if (!rows.length && startPage !== 1) rows = await fetchShopeePages(token, {startPage: 1, pages, fetchImpl});
   const {records, dropped} = shopeeObservations(rows, {observedAt});
+  // Deals are decided against history written BEFORE today's point, so read first and append after.
+  let history = [];
+  try { history = (await readFile(join(historyDir ?? join(root, 'state/price-history'), 'shopee.jsonl'), 'utf8')).split(/\r?\n/).filter(Boolean).map(line => JSON.parse(line)); } catch {}
+  const deals = shopeeHistoryDeals(rows, history, {now, observedAt});
   const written = await appendFeedPriceHistory(records, {directory: historyDir, now});
-  result.shopee = {startPage, rows: rows.length, ...(rows.length ? {} : {lastStatus: fetchShopeePages.lastStatus ?? 'EMPTY_PAGE'}), accepted: records.length, dropped, written};
+  result.shopee = {startPage, rows: rows.length, ...(rows.length ? {} : {lastStatus: fetchShopeePages.lastStatus ?? 'EMPTY_PAGE'}), accepted: records.length, dropped, written, historyDeals: deals.records.length, historyHeld: deals.held};
+  if (candidatesFile) {
+   const file = candidatesFile;
+   let previous = [];
+   try { previous = JSON.parse((await readFile(file, 'utf8')).replace(/^﻿/, '')).records ?? []; } catch {}
+   const seen = new Set((rows ?? []).map(row => 'shopee:' + String(row?.sku ?? String(row?.product_id ?? '').split('_').pop())));
+   const kept = previous.filter(record => !seen.has(record.id) && now - Date.parse(record.observed_at) < 72 * 3600000);
+   await mkdir(dirname(file), {recursive: true});
+   await writeFile(file, JSON.stringify({schema: 'jayt-shopee-history-deals-v1', generatedAt: observedAt, records: [...deals.records, ...kept]}, null, 1) + '\n');
+   result.shopee.candidates = deals.records.length + kept.length;
+  }
  }
  let lazada = env.OBSERVE_LAZADA === '1' ? await newestLazadaOffers(root, now) : null;
  if (!lazada && refreshLazada && env.OBSERVE_LAZADA === '1') {
@@ -114,6 +129,6 @@ if (process.argv[1] && import.meta.url === pathToFileURL(process.argv[1]).href) 
    const line = (await readFile(envFile, 'utf8')).split(/\r?\n/).find(row => row.startsWith('ACCESSTRADE_API_TOKEN='));
    if (line) process.env.ACCESSTRADE_API_TOKEN = line.slice(line.indexOf('=') + 1).trim();
   }
-  console.log(JSON.stringify(await runObservePrices()));
+  console.log(JSON.stringify(await runObservePrices({candidatesFile: 'state/out/shopee-history-candidates.json'})));
  } catch (error) { console.error('OBSERVE_PRICES_FAILED', error.message); process.exitCode = 1; }
 }
