@@ -14,6 +14,9 @@ const history = prices => prices.map((price, index) => item(price, {observed_at:
 const run = (current, points = [], options = {now}) => evidenceFor(current, points, options);
 const expect = (current, points, tier, days, saving) => assert.deepEqual(run(current, points), {
  tier, label_key: tier ? `evidence_${tier.toLowerCase()}` : null, price_history_days: days, saving_vnd: saving});
+// E7 needs same-source paired prices proven by discountEvidence (a listing derived from history or a voucher is not E7).
+const e7 = (price = 90000, orig = 100000, change = {}) => { const c = item(price, {price_original: orig, source_url: 'https://example.test/fixture', ...change});
+ return {...c, discountEvidence: {basis: 'SAME_LISTING_SAME_OBSERVATION', listingPrice: orig, salePrice: price, source_url: c.source_url, observedAt: c.observed_at}}; };
 const couponItem = (change = {}) => item(100000, {price_after_coupon: 90000, best_coupon: {
  voucher_id: 'fixture-voucher', code: 'FIXTURE', discount_vnd: 10000, expires_at: iso(-1),
  source: {label: 'fixture', checkedAt: iso(0), goPath: '/go/snapshot-fixture'}, ...change}});
@@ -162,7 +165,10 @@ test('E4: chỉ có chuỗi code -> không tự xác nhận mã thật', () => {
 });
 
 test('E7: nguồn có hai giá cùng bản ghi -> trả chênh lệch nguồn', () => {
- expect(item(90000, {price_original: 100000}), [], 'E7', 0, 10000);
+ expect(e7(), [], 'E7', 0, 10000);
+});
+test('E7: giá gốc không có bằng chứng hai giá cùng nguồn -> không có bậc', () => {
+ expect(item(90000, {price_original: 100000}), [], null, 0, null);
 });
 test('E7: thiếu, bằng hoặc thấp hơn giá hiện tại -> không có bậc', () => {
  for (const price_original of [undefined, null, 0, 90000, 89999, '100000'])
@@ -195,7 +201,7 @@ for (const [tier, current, points] of [
  ['E2', item(), history(Array(7).fill(101000))],
  ['E3', item(), history(Array(3).fill(110000))],
  ['E4', couponItem(), []],
- ['E7', item(90000, {price_original: 100000}), []]
+ ['E7', e7(), []]
 ]) {
  test(`giá hiện tại: cờ mâu thuẫn với đủ dữ liệu ${tier} -> không cấp bằng chứng`, () => {
   assert.equal(run(current, points).tier, tier);
@@ -225,16 +231,15 @@ test('đầu vào: thời gian sai, tương lai hoặc hết hạn -> không có
   expect(item(90000, {price_original: 100000, ...change}), [], null, 0, null);
 });
 test('đầu vào: giờ kiểm đúng 72 giờ -> còn được dùng', () => {
- expect(item(90000, {observed_at: iso(3), price_original: 100000}), [], 'E7', 0, 10000);
+ expect(e7(90000, 100000, {observed_at: iso(3)}), [], 'E7', 0, 10000);
 });
 test('đầu vào: now dạng chuỗi hoặc Date -> kết quả giống timestamp', () => {
- const current = item(90000, {price_original: 100000});
+ const current = e7();
  for (const value of [iso(0), new Date(now)]) assert.deepEqual(run(current, [], {now: value}), run(current));
  for (const value of [NaN, Infinity, 'invalid', null]) assert.equal(run(current, [], {now: value}).tier, null);
 });
 test('đầu vào: tên trường giá/id của feed và snapshot -> cùng hợp đồng', () => {
- const current = item(90000, {id: 'fixture-item', item_id: undefined, price_vnd: undefined,
-  priceVnd: 90000, original_price: 100000});
+ const current = {...e7(), id: 'fixture-item', item_id: undefined, price_vnd: undefined, priceVnd: 90000, original_price: 100000};
  expect(current, [], 'E7', 0, 10000);
 });
 test('biên số: giá lớn nhất an toàn -> không tràn khi so phần trăm', () => {
