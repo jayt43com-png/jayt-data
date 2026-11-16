@@ -8,6 +8,8 @@ import {guardFeed} from '../lib/truth-and-affiliate-guard.mjs';
 export function diagnoseLazada(rows, {approvedCategories = [], now = Date.now(), selectorOptions = {}} = {}) {
  if (!Array.isArray(rows)) throw Error('ROWS_INVALID');
  const reasons = {}, seen = new Set(), accepted = [];
+ // Count only usable source prices; a reported discount rate alone is not proof.
+ const discounts = {measured: 0, atLeast20Percent: 0, atLeast30Percent: 0};
  const add = (stage, reason, row, index) => {
   const key = `${stage}:${reason}`;
   const entry = reasons[key] ??= {stage, reason, count: 0, samples: []};
@@ -15,6 +17,12 @@ export function diagnoseLazada(rows, {approvedCategories = [], now = Date.now(),
   if (entry.samples.length < 5) entry.samples.push({index, row});
  };
  for (const [index, row] of rows.entries()) {
+  const list = Number(row?.price), sale = Number(row?.discount);
+  if (Number.isSafeInteger(list) && list > 0 && Number.isSafeInteger(sale) && sale > 0 && sale <= list) {
+   discounts.measured++;
+   if ((list - sale) / list >= 0.2) discounts.atLeast20Percent++;
+   if ((list - sale) / list >= 0.3) discounts.atLeast30Percent++;
+  }
   const id = String(row?.product_id ?? '');
   if (!id) { add('feed', 'MISSING_ID', row, index); continue; }
   if (seen.has(id)) { add('feed', 'DUPLICATE_ID', row, index); continue; }
@@ -33,7 +41,7 @@ export function diagnoseLazada(rows, {approvedCategories = [], now = Date.now(),
   const item = accepted.find(entry => entry.record.id === exclusion.id);
   if (item) add('selector', exclusion.reason, item.raw, item.index);
  }
- return {total: rows.length, feedAccepted: accepted.length, selectorStatus: selection.status,
+ return {total: rows.length, discounts, feedAccepted: accepted.length, selectorStatus: selection.status,
   selected: selection.shelves.byPlatform.lazada.length, reasons};
 }
 
