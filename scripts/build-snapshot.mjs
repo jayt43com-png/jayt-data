@@ -74,17 +74,19 @@ import {renderCopy} from '../lib/copy-bank.mjs';
 import {copyGate} from '../lib/copy-gate.mjs';
 import {calculateCategoryPriceBands, attachCategoryPriceBands} from '../lib/category-price-band.mjs';
 import {importExternalVouchers} from '../lib/vouchers/external-voucher-importer.mjs';
+import {voucherPrecheck, voucherHonestyGate} from '../lib/voucher-precheck.mjs';
 
 const HOUR = 3600000;
 const text = value => typeof value === 'string' && value.trim() && !/[<>]|https?:\/\/|javascript:|data:/i.test(value) ? value.trim() : null;
 const marked = value => value?.fixtureOnly === true || value?.publication === 'HELD_FIXTURE';
 const containsFixture = value => value && typeof value === 'object' && (marked(value) || Object.values(value).some(containsFixture));
 const rows = value => Array.isArray(value) ? value : value?.records ?? [];
-const couponRecords = (input, now) => {
+const couponRecords = (input, now, {precheck = true} = {}) => {
  const external = importExternalVouchers(input.externalVouchers, {now, links: input.links ?? []});
  const direct = [...rows(input.feeds?.coupons), ...external.records];
  const captured = input.couponInput || input.couponSnapshot ? collectMultiCoupons(input.couponInput ?? {snapshots: [input.couponSnapshot]}, {jobs: COUPON_JOBS, now}).records : [];
- return [...direct, ...captured.filter(row => !direct.some(item => platformKey(item) === platformKey(row) && item.id === row.id && item.code === row.code))];
+ const records = [...direct, ...captured.filter(row => !direct.some(item => platformKey(item) === platformKey(row) && item.id === row.id && item.code === row.code))];
+ return precheck ? voucherPrecheck(records).records : records;
 };
 const optimizeInput = (input, now) => optimizeCoupons({records: couponRecords(input, now), events: input.couponVotes?.events ?? [],
  recheckQueue: input.couponRechecks?.recheckQueue ?? [], fixtureOnly: Boolean(containsFixture(input))}, {now});
@@ -493,6 +495,16 @@ export function capVoucherShelf(shelf, rowsByKey, keepKeys = new Set(), max = VO
  for (const candidate of under50Candidates) add('deals', candidate.record, {trusted: true, reason: candidate.reason, price: candidate.price,
   expiresAt: candidate.record.expires_at ?? candidate.record.expiresAt ?? new Date(time(candidate.record.observed_at) + 72 * HOUR).toISOString()});
  antiDropMerge(shelves, input, {now, allowFixtures});
+ // Restored vouchers need their original conditions too; current source rows
+ // remain authoritative, including a current row held by the precheck.
+ let retainedCoupons = [];
+ if (input.peakShield?.active) {
+  const currentKeys = new Set(couponRecords(input, now, {precheck: false}).filter(Boolean).map(row => row.platform + ':' + row.id));
+  retainedCoupons = couponRecords(input.peakShield.golden.input, now).filter(row => !currentKeys.has(row.platform + ':' + row.id));
+  const eligible = new Set([...rows(feeds.coupons), ...retainedCoupons].map(row => row.platform + ':' + row.id));
+  for (const target of shelves.filter(s => s.id.startsWith('vouchers-'))) target.items = target.items
+   .filter(item => !item.code || eligible.has(item.id)).map((item, index) => ({...item, rank: index + 1}));
+ }
  shelf('danang-cinemas').items = orderCinemaFilms(shelf('danang-cinemas').items).map((item, index) => ({...item, rank: index + 1}));
  if (shieldState) shieldState.active = Boolean(input.peakShield?.active);
  // Recheck after anti-drop restoration; retain source-only fields privately.
@@ -629,7 +641,7 @@ export function capVoucherShelf(shelf, rowsByKey, keepKeys = new Set(), max = VO
  snapshot.basketFiller = {}; snapshot.groupBuyOffer = {};
  for (const record of basketCatalog.records) {
   const offers = calculateBasketOffers({...record, suggestedCoupons: (record.suggestedCoupons ?? []).filter(basketCouponAllowed)}, {now, records: basketCatalog.records,
-   coupons: [...basketCatalog.coupons, ...rows(feeds.coupons)].filter(basketCouponAllowed), links,
+   coupons: voucherPrecheck([...basketCatalog.coupons, ...rows(feeds.coupons)]).records.filter(basketCouponAllowed), links,
    goRoutes: basketCatalog.goRoutes});
   const id = platformKey(record) + ':' + record.id;
   snapshot.basketFiller[id] = offers.basketFiller; snapshot.groupBuyOffer[id] = offers.groupBuyOffer;
@@ -662,6 +674,8 @@ export function capVoucherShelf(shelf, rowsByKey, keepKeys = new Set(), max = VO
   if (listed.offers.length) snapshot.listingOffers = listed.offers;
  }
  { const combos = themeCombos(snapshot.shelves); if (combos.length) snapshot.themeCombos = combos; }
+ const voucherGate = voucherHonestyGate(snapshot, {coupons: [...rows(feeds.coupons), ...retainedCoupons], sources: productSources, now});
+ if (voucherGate.status !== 'PASS') throw Error('SNAPSHOT_VOUCHER_HONESTY_FAILED:' + voucherGate.errors.join(','));
  const gate = validateSnapshot(snapshot, schema, {now, links, allowFixtures, communityMinimum});
  if (!titleShortenerGate(snapshot)) throw Error('SNAPSHOT_TITLE_SHORT_GATE_FAILED');
  // Gate codes are a fixed vocabulary; print them so a scheduled/local run is diagnosable (diagnose() keeps only the first code).
