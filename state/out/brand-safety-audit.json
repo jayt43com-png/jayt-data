@@ -1,9 +1,9 @@
 {
  "schema": "jayt-brand-safety-v1",
- "checkedAt": "2026-11-15T09:05:16.589Z",
+ "checkedAt": "2026-11-16T02:56:38.413Z",
  "scope": "LOCAL_RULES_AND_SOURCE_EVIDENCE",
- "checked": 6900,
- "blocked": 52,
+ "checked": 14868,
+ "blocked": 56,
  "cleaned": 0,
  "events": [
   {
@@ -55,6 +55,12 @@
    "fields": []
   },
   {
+   "id": "shopee-1552942278021120",
+   "platform": "shopee.vn",
+   "reason": "BRAND_PRICE_REFERENCE_REQUIRED",
+   "fields": []
+  },
+  {
    "id": "shopee-1543201215254528",
    "platform": "shopee.vn",
    "reason": "BRAND_PRICE_REFERENCE_REQUIRED",
@@ -74,6 +80,24 @@
   },
   {
    "id": "shopee-1543306081767424",
+   "platform": "shopee.vn",
+   "reason": "BRAND_PRICE_REFERENCE_REQUIRED",
+   "fields": []
+  },
+  {
+   "id": "shopee-1554303118643200",
+   "platform": "shopee.vn",
+   "reason": "BRAND_PRICE_REFERENCE_REQUIRED",
+   "fields": []
+  },
+  {
+   "id": "shopee-1554302036905984",
+   "platform": "shopee.vn",
+   "reason": "BRAND_PRICE_REFERENCE_REQUIRED",
+   "fields": []
+  },
+  {
+   "id": "shopee-1554302288302080",
    "platform": "shopee.vn",
    "reason": "BRAND_PRICE_REFERENCE_REQUIRED",
    "fields": []
