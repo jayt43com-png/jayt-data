@@ -46,6 +46,8 @@ import {GOLDEN_FILE, readShield, shieldInput, antiDropMerge, captureGolden, shie
 import {prepareSwipeItems, packageSwipeDecks} from '../lib/swipe-deck-packager.mjs';
 import {attachDealCoupons} from '../lib/deal-coupon-matcher.mjs';
 import {buildListingOffers} from '../lib/listing-offers.mjs';
+import {evidenceFor} from '../lib/evidence-engine.mjs';
+import {evidenceText} from '../lib/evidence-labels.mjs';
 import {categoryTags, themeCombos, eventDates, attachVoucherItems} from '../lib/theme-combos.mjs';
 import {buildProductDetails} from '../lib/product-details.mjs';
 import {communityForSnapshot} from '../lib/community.mjs';
@@ -143,7 +145,16 @@ function snapshotPriceEvidence(row, item, input, {now, links, allowFixtures}) {
    {prices: comparisons.map(point => point.platform + ': ' + cash(point.price_vnd)).join('; ')} : {saving: cash(week.price_vnd - price)};
  const label = renderCopy('evidence:' + level, 0, values);
  if (!copyGate(label)) throw Error('SNAPSHOT_EVIDENCE_COPY_INVALID');
+ // E1-E7 (Chairman approved 17/11): same-source history of this item decides the tier; only a proving tier gets reduction wording.
+ const evPoints = priceObservationsFor(row, options).filter(point => point.platform === platformKey(row) && time(point.observed_at) <= captured).sort((a, b) => time(a.observed_at) - time(b.observed_at));
+ const latest = evPoints.at(-1), tierItem = {item_id: latest?.item_id ?? row.id, platform: latest?.platform ?? platformKey(row), variant_key: latest?.variant_key, seller_key: latest?.seller_key,
+  source: latest?.source ?? url, source_url: latest?.source_url ?? url, source_kind: latest?.source_kind, price_vnd: price, observed_at: new Date(captured).toISOString(),
+  expires_at: item.expiresAt, discountEvidence: row.discountEvidence, price_original: listing.strikePrice};
+ let tier = null;
+ try { tier = evidenceFor(tierItem, evPoints, {now}); } catch { tier = null; }
+ const tierText = evidenceText(tier);
  return {evidence_level: level, evidence_label: label,
+  ...(tierText ? {evidence_tier: tier.tier, evidence_text: tierText, price_history_days: tier.price_history_days} : {}),
   ...(sparkline ? {sparkline} : {}),
   ...(listing.strikePrice ? {price_original: listing.strikePrice} : {}),
   ...(minimum !== null ? {price_min_30d: minimum} : {}),
@@ -519,7 +530,7 @@ export function capVoucherShelf(shelf, rowsByKey, keepKeys = new Set(), max = VO
    const row = current ?? retainedInput.records.find(row => platformKey(row) + ':' + row.id === item.id);
    const evidence = row && snapshotPriceEvidence(row, item, current ? evidenceInput : retainedInput, {now, links, allowFixtures});
    if (!evidence || evidence.evidence_level === 'none') { excluded[id]++; return false; }
-   for (const field of ['evidence_level', 'evidence_label', 'price_original', 'price_min_30d', 'price_by_platform', 'sparkline']) delete item[field];
+   for (const field of ['evidence_level', 'evidence_label', 'evidence_tier', 'evidence_text', 'price_history_days', 'price_original', 'price_min_30d', 'price_by_platform', 'sparkline']) delete item[field];
    Object.assign(item, evidence);
    return true;
   }).map((item, index) => ({...item, rank: index + 1}));
