@@ -6,6 +6,7 @@ import {runCouponJob, fetchCouponPages, ENDPOINT} from './coupon-job.mjs';
 import {runDealJob} from './deal-feed-job.mjs';
 import {runFeedJob, d1Client, priceFeedSnapshotBatch} from './price-feed-job.mjs';
 import {runUnknownPriceQueue} from './unknown-link-price-job.mjs';
+import {runDeeplinkQueue, readDeeplinkRoutes} from './deeplink-queue-job.mjs';
 import {runCouponSnapshotJob} from './coupon-snapshot-job.mjs';
 import {selectDeals, selectorInput} from './deal-selector.mjs';
 import {readFeedPriceHistory, price_min_30d} from '../lib/feed-price-history.mjs';
@@ -372,6 +373,8 @@ export async function runLive({env = process.env, fetchImpl = globalThis.fetch, 
  if (env.UNKNOWN_LINK_INGEST_ENABLED === 'true') {
   try { await runUnknownPriceQueue({query, env, fetchImpl: rawFetch}); }
   catch { /* Intake storage outages do not suppress established feeds. */ }
+  try { await runDeeplinkQueue({execute: true, query, env, fetchImpl: rawFetch}); }
+  catch { /* Keep established feeds and previously saved link receipts. */ }
  }
  await mkdir(root, {recursive: true});
  const storedGolden = await readShield(GOLDEN_FILE);
@@ -622,6 +625,13 @@ export async function runLive({env = process.env, fetchImpl = globalThis.fetch, 
   // Provider-issued templates/receipts can be provisioned in Actions without a local machine.
   // No default template: an example short link does not authorize arbitrary destinations.
   let merged = mergeSnapshotFeeds(sourceInput, previousInput, staged, cloudResult.jobs, {resolverSources: env.JAYT_RESOLVER_SOURCES});
+  if (env.UNKNOWN_LINK_INGEST_ENABLED === 'true') {
+   try {
+    const issuedLinks = await readDeeplinkRoutes();
+    merged.deeplinks = {...merged.deeplinks, issuedLinks: [...new Map([
+     ...(merged.deeplinks?.issuedLinks ?? []), ...issuedLinks].map(row => [row.url, row])).values()]};
+   } catch { /* Invalid route artifacts cannot replace accepted receipts. */ }
+  }
   if (staged['peak-coupons']) {
    const fresh = staged['peak-coupons'];
    const old = merged.feeds.coupons.records;

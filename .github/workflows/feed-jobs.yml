@@ -67,6 +67,8 @@ jobs:
         with:
           path: |
             state/cloud
+            state/out/deeplinks-state.json
+            state/out/deeplink-routes.json
             state/redirect-verified.json
             state/redirect-verified-local.json
             state/price-history
@@ -202,6 +204,8 @@ jobs:
         with:
           path: |
             state/cloud
+            state/out/deeplinks-state.json
+            state/out/deeplink-routes.json
             state/redirect-verified.json
             state/redirect-verified-local.json
             state/price-history
