@@ -5,9 +5,9 @@ import {evidenceText, BANNED} from '../lib/evidence-labels.mjs';
 const ev = (tier, saving_vnd = 45000, price_history_days = 12) => ({tier, label_key: 'evidence_' + tier.toLowerCase(), price_history_days, saving_vnd});
 test('each proving tier returns plain Vietnamese with money formatted', () => {
  assert.equal(evidenceText(ev('E1')), 'Rẻ hơn giá thường 45.000đ (JayT theo dõi 12 ngày)');
- assert.equal(evidenceText(ev('E2')), 'Thấp nhất 12 ngày JayT theo dõi');
- assert.equal(evidenceText(ev('E3')), 'Vừa giảm 45.000đ so với lần JayT thấy trước');
- assert.equal(evidenceText(ev('E4')), 'Có mã giảm 45.000đ cho đơn đủ điều kiện');
+ assert.equal(evidenceText(ev('E2')), 'Thấp nhất 12 ngày qua (JayT theo dõi)');
+ assert.equal(evidenceText(ev('E3')), 'Vừa giảm 45.000đ so với lần JayT ghi trước');
+ assert.equal(evidenceText(ev('E4')), 'Mã giảm 45.000đ, xem điều kiện đơn tại sàn');
  assert.equal(evidenceText(ev('E7')), 'Rẻ hơn 45.000đ so với giá niêm yết của sàn');
 });
 test('no tier, unknown tier, E5/E6 (rules not approved) -> no text', () => {
