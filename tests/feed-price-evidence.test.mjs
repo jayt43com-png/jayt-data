@@ -40,6 +40,118 @@ test('voucher evidence: valid code and discount -> available', () => {
  for (let i = 0; i < 25; i++) assert.equal(feedPriceEvidence({...base, voucherCode: ''}).discountEvidence, null);
 });
 
+const fallbackInput = {sale: 80000, observedAt: '2026-11-07T04:00:00Z',
+ sourceUpdatedAt: '2026-11-07T03:00:00Z', sourceKind: 'fixture', sourceUrl: 'https://example.test/fixture-item',
+ historicalListing: 100000, historicalObservedAt: '2026-11-06T04:00:00Z'};
+const heldFallback = (input, reason = 'LISTING_PRICE_MISSING_OR_INVALID') => {
+ const result = feedPriceEvidence(input);
+ assert.deepEqual(result.discountEvidenceState, {status: 'HELD', reason});
+ assert.equal(result.listingPrice, null);
+ assert.equal(result.salePrice, reason === 'VARIANT_RANGE_NOT_SAME_LISTING' || reason === 'SALE_PRICE_MISSING_OR_INVALID' ? null : input.sale);
+ assert.equal(result.discountEvidence, null);
+};
+
+test('historical evidence: complete observation -> exact prices and source retained', () => {
+ const result = feedPriceEvidence({...fallbackInput, historicalListing: '100000.00'});
+ assert.deepEqual(result, {listingPrice: 100000, salePrice: 80000,
+  discountEvidence: {basis: 'HISTORICAL_SELF_OBSERVED', listingPrice: 100000, salePrice: 80000,
+   observedAt: fallbackInput.observedAt, source_updated_at: fallbackInput.sourceUpdatedAt,
+   source_kind: 'fixture', source_url: fallbackInput.sourceUrl, historicalObservedAt: fallbackInput.historicalObservedAt},
+  discountEvidenceState: {status: 'AVAILABLE', reason: null}});
+});
+
+test('historical evidence: missing or invalid amounts and times -> held with sale retained', () => {
+ for (const historicalListing of [undefined, null, '', 0, -1, 1.5, '100,000', [100000],
+  {toString: () => '100000'}, 100000n, Number.MAX_SAFE_INTEGER + 1, NaN, Infinity])
+  heldFallback({...fallbackInput, historicalListing});
+ for (const historicalObservedAt of [undefined, null, '', 'invalid', '0', '2026-02-30T04:00:00Z',
+  '2026-11-06', '2026-11-06T04:00:00', '2026-11-06T04:00:00+14:01', '2026-11-08T04:00:00Z', 1793937600000])
+  heldFallback({...fallbackInput, historicalObservedAt});
+ for (const observedAt of [undefined, 'invalid', '2026-02-30T04:00:00Z', '2026-11-07T04:00:00'])
+  heldFallback({...fallbackInput, observedAt});
+});
+
+test('historical evidence: 20 percent and safe integer boundaries -> exact comparison', () => {
+ heldFallback({...fallbackInput, sale: 80001});
+ heldFallback({...fallbackInput, historicalListing: 80000});
+ assert.equal(feedPriceEvidence(fallbackInput).discountEvidenceState.status, 'AVAILABLE');
+ const historicalListing = Number.MAX_SAFE_INTEGER, sale = Number(BigInt(historicalListing) * 80n / 100n);
+ assert.equal(feedPriceEvidence({...fallbackInput, historicalListing, sale}).salePrice, sale);
+ heldFallback({...fallbackInput, historicalListing, sale: sale + 1});
+ const historicalObservedAt = '2026-11-07T11:00:00+07:00';
+ assert.equal(feedPriceEvidence({...fallbackInput, historicalObservedAt}).discountEvidence.historicalObservedAt, historicalObservedAt);
+ heldFallback({...fallbackInput, historicalObservedAt: '2026-11-07T04:00:00.001Z'});
+});
+
+test('historical evidence: batch of invalid anchors -> every result held without exceptions', () => {
+ const results = Array.from({length: 256}, (_, i) => feedPriceEvidence({...fallbackInput,
+  historicalListing: i % 2 ? [100000] : 99999}));
+ assert.ok(results.every(result => result.discountEvidence === null && result.salePrice === 80000 &&
+  result.discountEvidenceState.reason === 'LISTING_PRICE_MISSING_OR_INVALID'));
+});
+
+test('voucher evidence: verified amount and trimmed code -> exact net price and metadata', () => {
+ const result = feedPriceEvidence({...fallbackInput, historicalListing: undefined, voucherDiscount: '10000.0', voucherCode: ' SAVE10 '});
+ assert.deepEqual(result, {listingPrice: 80000, salePrice: 70000,
+  discountEvidence: {basis: 'VOUCHER_VERIFIED', listingPrice: 80000, salePrice: 70000,
+   observedAt: fallbackInput.observedAt, source_updated_at: fallbackInput.sourceUpdatedAt,
+   source_kind: 'fixture', source_url: fallbackInput.sourceUrl, voucherCode: 'SAVE10', voucherDiscount: 10000},
+  discountEvidenceState: {status: 'AVAILABLE', reason: null}});
+});
+
+test('voucher evidence: missing code or invalid amount -> held with original sale retained', () => {
+ const base = {...fallbackInput, historicalListing: undefined, voucherDiscount: 10000, voucherCode: 'SAVE10'};
+ for (const voucherCode of [undefined, null, '', ' \t\n ', 123, ['SAVE10'], {}]) heldFallback({...base, voucherCode});
+ for (const voucherDiscount of [undefined, null, '', 0, -1, 1.5, '10,000', [10000],
+  {toString: () => '10000'}, 10000n, NaN, Infinity, Number.MAX_SAFE_INTEGER + 1, 80000, 80001])
+  heldFallback({...base, voucherDiscount});
+});
+
+test('voucher evidence: smallest and largest positive net prices -> safe integer amounts', () => {
+ const base = {...fallbackInput, historicalListing: undefined, voucherCode: 'SAVE'};
+ assert.equal(feedPriceEvidence({...base, voucherDiscount: 1}).salePrice, 79999);
+ assert.equal(feedPriceEvidence({...base, voucherDiscount: 79999}).salePrice, 1);
+ heldFallback({...base, sale: 1, voucherDiscount: 1});
+ const result = feedPriceEvidence({...base, sale: Number.MAX_SAFE_INTEGER, voucherDiscount: Number.MAX_SAFE_INTEGER - 1});
+ assert.equal(result.listingPrice, Number.MAX_SAFE_INTEGER);
+ assert.equal(result.salePrice, 1);
+});
+
+test('voucher evidence: batch of invalid vouchers -> every result held without exceptions', () => {
+ const results = Array.from({length: 256}, (_, i) => feedPriceEvidence({...fallbackInput,
+  historicalListing: undefined, voucherDiscount: i % 2 ? 80000 : [10000], voucherCode: 'SAVE'}));
+ assert.ok(results.every(result => result.discountEvidence === null && result.salePrice === 80000 &&
+  result.discountEvidenceState.reason === 'LISTING_PRICE_MISSING_OR_INVALID'));
+});
+
+test('evidence priority: listing then history then voucher -> original basis and held reasons preserved', () => {
+ const base = {...fallbackInput, voucherDiscount: 10000, voucherCode: 'SAVE'};
+ assert.equal(feedPriceEvidence({...base, listing: 90000}).discountEvidence.basis, 'SAME_LISTING_SAME_OBSERVATION');
+ assert.equal(feedPriceEvidence(base).discountEvidence.basis, 'HISTORICAL_SELF_OBSERVED');
+ assert.equal(feedPriceEvidence({...base, historicalListing: 99999}).discountEvidence.basis, 'VOUCHER_VERIFIED');
+ assert.equal(feedPriceEvidence({...base, historicalObservedAt: undefined}).discountEvidence.basis, 'VOUCHER_VERIFIED');
+ for (const listing of [80000, 79999]) heldFallback({...base, listing}, 'NO_HIGHER_LISTING_PRICE');
+ heldFallback({...base, range: true}, 'VARIANT_RANGE_NOT_SAME_LISTING');
+ for (const sale of [undefined, null, 0, -1, 1.5]) heldFallback({...base, sale}, 'SALE_PRICE_MISSING_OR_INVALID');
+ heldFallback({sale: 80000});
+});
+
+test('fallback contracts: mutated threshold, date and voucher guards -> assertions catch defects', async () => {
+ const source = await readFile(new URL('../lib/feed-price-evidence.mjs', import.meta.url), 'utf8');
+ for (const [before, after, verify] of [
+  ['* 80n', '* 81n', fn => assert.equal(fn({...fallbackInput, sale: 80001}).discountEvidence, null)],
+  ['instant(historicalObservedAt)', 'Date.parse(historicalObservedAt)', fn => assert.equal(fn({...fallbackInput, historicalObservedAt: '2026-02-30T04:00:00Z'}).discountEvidence, null)],
+  ['discount < salePrice', 'discount <= salePrice', fn => assert.equal(fn({sale: 10, voucherDiscount: 10, voucherCode: 'SAVE'}).discountEvidenceState.reason, 'LISTING_PRICE_MISSING_OR_INVALID')],
+  ["(typeof value === 'number' || typeof value === 'string') ?", 'true ?', fn => assert.equal(fn({...fallbackInput, historicalListing: [100000]}).discountEvidence, null)]
+ ]) {
+  const mutated = source.replace(before, after);
+  assert.notEqual(mutated, source);
+  const {feedPriceEvidence: copy} = await import(`data:text/javascript;base64,${Buffer.from(mutated).toString('base64')}`);
+  verify(feedPriceEvidence);
+  assert.throws(() => verify(copy), assert.AssertionError);
+ }
+});
+
 globalThis.fetch = () => { throw Error('REAL_NETWORK_FORBIDDEN'); };
 const load = async file => JSON.parse(await readFile(new URL('../' + file, import.meta.url), 'utf8'));
 const now = Date.parse('2026-11-07T04:00:00Z');
