@@ -13,6 +13,45 @@ import {listPriceEvidence, priceObservationsFor} from '../lib/list-price-evidenc
 import {appendFeedPriceHistory, readFeedPriceHistory} from '../lib/feed-price-history.mjs';
 import {selectDeals} from '../scripts/deal-selector.mjs';
 import {runFinalPriceJob} from '../scripts/final-price-job.mjs';
+import {feedPriceEvidence} from '../lib/feed-price-evidence.mjs';
+
+const evidenceInput = {sale: 80000, observedAt: '2026-11-07T04:00:00Z', sourceUpdatedAt: '2026-11-07T04:00:00Z',
+ sourceUrl: 'https://example.test/item', sourceKind: 'FIXTURE_FEED'};
+test('bằng chứng: giá cùng lần quan sát -> giữ basis cũ', () => {
+ const result = feedPriceEvidence({...evidenceInput, listing: 100000});
+ assert.equal(result.discountEvidence.basis, 'SAME_LISTING_SAME_OBSERVATION');
+ assert.equal(result.listingPrice, 100000); assert.equal(result.salePrice, 80000);
+});
+test('lịch sử: giảm đúng ngưỡng -> bằng chứng tự quan sát', () => {
+ const result = feedPriceEvidence({...evidenceInput, historicalListing: 100000, historicalObservedAt: '2026-11-06T04:00:00Z'});
+ assert.equal(result.discountEvidence.basis, 'HISTORICAL_SELF_OBSERVED');
+ assert.equal(result.discountEvidence.historicalObservedAt, '2026-11-06T04:00:00Z');
+ assert.equal(result.listingPrice, 100000); assert.equal(result.salePrice, 80000);
+});
+test('lịch sử: thiếu giờ, giá thấp hơn hoặc chưa đạt ngưỡng -> giữ lại', () => {
+ for (const input of [{historicalListing: 100000}, {historicalListing: 70000, historicalObservedAt: '2026-11-06T04:00:00Z'},
+  {historicalListing: 99999, historicalObservedAt: '2026-11-06T04:00:00Z'},
+  {historicalListing: 100000, historicalObservedAt: evidenceInput.observedAt}]) {
+  assert.equal(feedPriceEvidence({...evidenceInput, ...input}).discountEvidenceState.reason, 'LISTING_PRICE_MISSING_OR_INVALID');
+ }
+});
+test('voucher: mã và mức giảm hợp lệ -> bằng chứng và giá sau mã', () => {
+ const result = feedPriceEvidence({...evidenceInput, voucherDiscount: 10000, voucherCode: 'SAVE'});
+ assert.equal(result.discountEvidence.basis, 'VOUCHER_VERIFIED');
+ assert.equal(result.listingPrice, 80000); assert.equal(result.salePrice, 70000);
+ assert.equal(result.discountEvidence.voucherCode, 'SAVE');
+});
+test('voucher: thiếu mã hoặc giá sau mã không dương -> giữ lại', () => {
+ for (const input of [{voucherDiscount: 10000}, {voucherDiscount: 80000, voucherCode: 'SAVE'},
+  {voucherDiscount: 80001, voucherCode: 'SAVE'}, {voucherDiscount: 0, voucherCode: 'SAVE'}]) {
+  assert.equal(feedPriceEvidence({...evidenceInput, ...input}).discountEvidenceState.reason, 'LISTING_PRICE_MISSING_OR_INVALID');
+ }
+});
+test('bằng chứng: thiếu cả ba hoặc dải biến thể -> giữ lý do', () => {
+ assert.equal(feedPriceEvidence(evidenceInput).discountEvidenceState.reason, 'LISTING_PRICE_MISSING_OR_INVALID');
+ assert.equal(feedPriceEvidence({...evidenceInput, range: true, voucherDiscount: 1, voucherCode: 'SAVE'}).discountEvidenceState.reason, 'VARIANT_RANGE_NOT_SAME_LISTING');
+ assert.equal(feedPriceEvidence({...evidenceInput, sale: 0, voucherDiscount: 1, voucherCode: 'SAVE'}).discountEvidenceState.reason, 'SALE_PRICE_MISSING_OR_INVALID');
+});
 
 globalThis.fetch = () => { throw Error('REAL_NETWORK_FORBIDDEN'); };
 const load = async file => JSON.parse(await readFile(new URL('../' + file, import.meta.url), 'utf8'));
