@@ -3,6 +3,10 @@ import {test} from 'node:test';
 import {readFile} from 'node:fs/promises';
 import {importExternalVouchers} from '../lib/vouchers/external-voucher-importer.mjs';
 import permissions from '../config/campaign-permissions.json' with {type: 'json'};
+import {buildSnapshot, snapshotInputs} from '../scripts/build-snapshot.mjs';
+import {mkdtemp, mkdir, writeFile, rm} from 'node:fs/promises';
+import {tmpdir} from 'node:os';
+import {join} from 'node:path';
 
 // Synthetic offline portal/redirect captures; never evidence of a live voucher.
 globalThis.fetch = () => assert.fail('REAL_NETWORK_FORBIDDEN');
@@ -27,6 +31,28 @@ function fixture(platform = 'shopee', provider = 'SHOPEE_AFFILIATE') {
 }
 const run = (input, options) => importExternalVouchers(input, {now, ...options});
 const first = input => input.sources[0].data[0];
+test('external voucher inbox reaches snapshot shelves offline, including code-less hubs', async () => {
+ const root = await mkdtemp(join(tmpdir(), 'external-vouchers-'));
+ try {
+  const external = fixture();
+  const hub = {...first(external), voucher_id: 'hub-1'};
+  delete hub.code;
+  external.sources.push({...external.sources[0], provider: 'VOUCHER_HUB', data: [hub]});
+  await mkdir(join(root, 'state/inbox'), {recursive: true});
+  await writeFile(join(root, 'state/inbox/external-vouchers.json'), JSON.stringify(external));
+  await writeFile(join(root, 'state/snapshot-links.json'), JSON.stringify(external.links));
+  const input = await snapshotInputs({root, now});
+  const snapshot = buildSnapshot(input, {now, allowFixtures: true});
+  const items = snapshot.shelves.find(shelf => shelf.id === 'vouchers-shopee').items;
+  assert.equal(items.length, 2, JSON.stringify(items));
+  assert.equal(items.find(item => item.code === 'FIXTURE_ONLY')?.status, 'AVAILABLE');
+  assert.equal(items.find(item => item.code === null)?.goPath, external.links[0].goPath);
+  first(input.externalVouchers).code = '';
+  input.externalVouchers.sources[1].data[0].end_time = at;
+  const blocked = buildSnapshot(input, {now, allowFixtures: true});
+  assert.deepEqual(blocked.shelves.find(shelf => shelf.id === 'vouchers-shopee').items, []);
+ } finally { await rm(root, {recursive: true, force: true}); }
+});
 function csv(rows) {
  const headers = Object.keys(rows[0]);
  const cell = value => '"' + String(value ?? '').replaceAll('"', '""') + '"';
