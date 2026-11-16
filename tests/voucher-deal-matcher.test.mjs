@@ -1,0 +1,15 @@
+﻿import {test} from 'node:test';
+import assert from 'node:assert/strict';
+import {matchVoucherDeals} from '../lib/vouchers/voucher-deal-matcher.mjs';
+const now = Date.parse('2026-11-16T03:00:00Z');
+const sku = {merchant:'shopee', shop_id:'12', price_vnd:100000, source:'fixture', observed_at:'2026-11-16T02:00:00Z', category_id:'book'};
+const voucher = {voucher_id:'a', code:'SAME', merchant:'shopee', scope:'shop', shop_id:'12', source:'fixture', observed_at:sku.observed_at, checked_at:sku.observed_at, expires_at:'2026-11-17T00:00:00Z', terms_summary:'Điều kiện thử', kind:'AMOUNT', discount_value:20000, min_spend_vnd:100000, new_user_only:false, category_ids:['book']};
+const run = (s = sku, vs = [voucher]) => matchVoucherDeals(s, vs, {now});
+test('ghép shop: đủ điều kiện -> số tiền chính xác', () => { const [d] = run(); assert.equal(d.evidence_level,'VOUCHER_VERIFIED'); assert.deepEqual(d.voucherEvidence,{code:'SAME',shop_id:'12',min_spend_vnd:100000,discount_applied_vnd:20000,price_after_voucher_vnd:80000,terms_summary:'Điều kiện thử'}); });
+test('phạm vi: khác shop hoặc sàn -> không ghép', () => { assert.deepEqual(run({...sku,shop_id:'13'}),[]); assert.deepEqual(run({...sku,merchant:'tiki'}),[]); assert.deepEqual(run(sku,[{...voucher,scope:undefined}]),[]); });
+test('toàn sàn: shop 0 hợp lệ -> ghép đúng sàn', () => { assert.equal(run(sku,[{...voucher,scope:'platform_wide',shop_id:0}])[0].voucherEvidence.shop_id,0); assert.deepEqual(run(sku,[{...voucher,scope:'platform_wide',shop_id:'12'}]),[]); });
+test('giới hạn: tối thiểu bằng giá -> ghép; vượt giá -> loại', () => { assert.equal(run().length,1); assert.deepEqual(run({...sku,price_vnd:99999}),[]); assert.deepEqual(run(sku,[{...voucher,min_spend_vnd:null}]),[]); });
+test('phần trăm: áp trần -> tính đúng, thiếu trần -> loại', () => { const v = {...voucher,kind:'PERCENT',discount_percentage:50,max_discount_vnd:30000}; assert.equal(run(sku,[v])[0].voucherEvidence.price_after_voucher_vnd,70000); assert.deepEqual(run(sku,[{...v,max_discount_vnd:null}]),[]); });
+test('điều kiện: thiếu dữ liệu hoặc hết hạn -> loại', () => { for (const v of [{...voucher,new_user_only:null},{...voucher,category_ids:null},{...voucher,checked_at:'2026-11-15T03:00:00Z'},{...voucher,expires_at:'2026-11-16T03:00:00Z'},{...voucher,source:null},{...voucher,kind:'FREESHIP'},{...voucher,discount_value:100000}]) assert.deepEqual(run(sku,[v]),[]); });
+test('danh tính: trùng code khác id -> giữ hai mã', () => { assert.deepEqual(run(sku,[voucher,{...voucher,voucher_id:'b'}]).map(d=>d.voucher_id),['a','b']); });
+test('tải: mảng rỗng hoặc toàn mã lỗi -> không có deal', () => { assert.deepEqual(run(sku,[]),[]); assert.deepEqual(run(sku,Array.from({length:200},()=>({...voucher,shop_id:'13'}))),[]); });
