@@ -3,6 +3,7 @@ import {spawnSync} from 'node:child_process';
 import {join} from 'node:path';
 import {pathToFileURL, fileURLToPath} from 'node:url';
 import {appendFeedPriceHistory} from '../lib/feed-price-history.mjs';
+import {runUnknownPriceQueue} from './unknown-link-price-job.mjs';
 
 // Own price history for marketplaces whose feeds carry no usable list price (Shopee: AT feed `discount` is 0; Lazada: AT feed rows date from 2021, Open API has only the sale price).
 // A deal on these marketplaces can only be proven by comparing today's price with prices JayT itself saw before, so every run records today's observed price per product.
@@ -79,8 +80,9 @@ async function newestLazadaOffers(root, now) {
 
 // Lazada Open API prices are NOT recorded unless OBSERVE_LAZADA=1: the 500 offers seen on 15/11 are cross-border listings with median 160 million VND and a maximum of 58 billion,
 // so the unit is unproven (V2-10497 audit). A history built on an unproven unit would make every later "cheaper than before" claim false.
-export async function runObservePrices({root = '.', now = Date.now(), env = process.env, fetchImpl, historyDir, pages = 20, refreshLazada = false} = {}) {
+export async function runObservePrices({root = '.', now = Date.now(), env = process.env, fetchImpl, historyDir, pages = 20, refreshLazada = false, query} = {}) {
  const observedAt = new Date(now).toISOString(), result = {observedAt, shopee: null, lazada: null};
+ if (query) result.unknownLinks = await runUnknownPriceQueue({query, env, fetchImpl, now, historyDir});
  const token = env.ACCESSTRADE_API_TOKEN;
  if (token) {
   // 49-page cap per full pass of the Shopee feed: rotate the window every 4 hours so the whole feed is seen over a few days.

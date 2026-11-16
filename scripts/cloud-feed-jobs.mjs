@@ -5,6 +5,7 @@ import {spawnSync} from 'node:child_process';
 import {runCouponJob, fetchCouponPages, ENDPOINT} from './coupon-job.mjs';
 import {runDealJob} from './deal-feed-job.mjs';
 import {runFeedJob, d1Client, priceFeedSnapshotBatch} from './price-feed-job.mjs';
+import {runUnknownPriceQueue} from './unknown-link-price-job.mjs';
 import {runCouponSnapshotJob} from './coupon-snapshot-job.mjs';
 import {selectDeals, selectorInput} from './deal-selector.mjs';
 import {readFeedPriceHistory, price_min_30d} from '../lib/feed-price-history.mjs';
@@ -367,6 +368,11 @@ export async function runLive({env = process.env, fetchImpl = globalThis.fetch, 
  const rawFetch = fetchImpl;
  // Local runs give the D1 reads/writes their own per-call timeout instead of the (possibly spent) feed-collection budget.
  const query = d1Client(cloudEnv, (...args) => (local ? rawFetch : fetchImpl)(...args));
+ // Queue is scanned before general feed collection, once per SKU per UTC day.
+ if (env.UNKNOWN_LINK_INGEST_ENABLED === 'true') {
+  try { await runUnknownPriceQueue({query, env, fetchImpl: rawFetch}); }
+  catch { /* Intake storage outages do not suppress established feeds. */ }
+ }
  await mkdir(root, {recursive: true});
  const storedGolden = await readShield(GOLDEN_FILE);
  const golden = validGolden(storedGolden) ? storedGolden : null;

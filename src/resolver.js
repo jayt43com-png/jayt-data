@@ -7,6 +7,7 @@ import {entertainmentAction} from '../lib/entertainment-links.mjs';
 import {goAffiliateLink} from '../lib/affiliate-routes.mjs';
 import {queueTraffic} from './traffic.js';
 import {guardRecord} from '../lib/truth-and-affiliate-guard.mjs';
+import {expandUnknownLink, claimUnknownRequest, enqueueUnknownLinks, recordUnknownMetrics, suggestedCouponIds, issueUnknownDeeplink} from '../lib/unknown-link-ingest.mjs';
 
 const json = (value, status = 200) => new Response(JSON.stringify(value), {status,
  headers: {'Content-Type': 'application/json; charset=utf-8', 'Cache-Control': 'no-store', 'X-Content-Type-Options': 'nosniff'}});
@@ -21,7 +22,14 @@ export const RESOLVER_WRITE = 'INSERT INTO resolver_links (id, expires_at, paylo
 
 export async function resolverFetch(request, env = {}, {now = Date.now(), bundle, fetchImpl = globalThis.fetch, fixtureOnly = false, ctx} = {}) {
  const url = new URL(request.url), go = /^\/go\/resolver-([a-f0-9-]{36})$/.exec(url.pathname);
- if (!go && !['/studio-api/resolve', '/studio-api/resolve-link'].includes(url.pathname)) return null;
+ const intake = env.UNKNOWN_LINK_INGEST_ENABLED === 'true';
+ if (url.pathname === '/go' && url.searchParams.has('b') && url.searchParams.has('p')) {
+  if (!/^[a-f0-9-]{36}$/.test(url.searchParams.get('b'))) return unavailable('INVALID_LINK');
+  const rebound = new URL('/go/resolver-' + url.searchParams.get('b'), url);
+  const response = await resolverFetch(new Request(rebound, request), env, {now, bundle, fetchImpl, fixtureOnly, ctx});
+  return response;
+ }
+ if (!go && !['/resolve', '/studio-api/resolve', '/studio-api/resolve-link'].includes(url.pathname)) return null;
  if (env.STUDIO_RESOLVER_ENABLED === 'false') return unavailable('RESOLVER_DISABLED', 503);
  if (go) {
   if (request.method !== 'GET') return unavailable('METHOD_NOT_ALLOWED', 405);
@@ -41,6 +49,7 @@ export async function resolverFetch(request, env = {}, {now = Date.now(), bundle
  let timer;
  const work = async () => {
   try {
+   if (intake) await claimUnknownRequest(request, env, now);
    let value = url.searchParams.get('url');
    if (request.method === 'POST') {
     if (Number(request.headers.get('content-length')) > 8192) return unavailable('INVALID_LINK', 413);
@@ -59,7 +68,7 @@ export async function resolverFetch(request, env = {}, {now = Date.now(), bundle
     value = JSON.parse(new TextDecoder().decode(bytes)).url;
    }
    // Validate before any storage or network work.
-   const targetPromise = expandLink(value, {fetchImpl, signal: controller.signal});
+   const targetPromise = (intake ? expandUnknownLink : expandLink)(value, {fetchImpl, signal: controller.signal});
    const load = Promise.resolve().then(async () => bundle ?? JSON.parse((await env.JAYT_DATA_DB.prepare(SNAPSHOT_READ).first()).payload));
    const [target, stored] = await Promise.all([targetPromise, load]);
    if (controller.signal.aborted) return unavailable('RESOLVER_TIMEOUT', 504);
@@ -77,7 +86,21 @@ export async function resolverFetch(request, env = {}, {now = Date.now(), bundle
       links.some(link => link.goPath === item.goPath && link.destination_url === target.url))) &&
      Date.parse(row.observed_at) <= now && now - Date.parse(row.observed_at) < 72 * 3600000; } catch { return false; }
    });
-   const coupons = resolveCoupons(target, {snapshot, links, coupons: resolver.coupons, product, now, fixtureOnly});
+   const couponRows = resolver.coupons ?? [];
+   let suggestedIds = [];
+   const unknown = !(resolver.products ?? resolver.catalog ?? []).some(row => {
+    try { const id = productIdentity(row.product_url); return id.platform === target.platform && id.itemId === target.itemId; } catch { return false; }
+   });
+   if (intake && unknown) {
+    await enqueueUnknownLinks(env.JAYT_DATA_DB, [target], now);
+    // Lookup has its own small budget: a provider outage cannot delay local shop codes.
+    const suggestions = await suggestedCouponIds(target, {env, fetchImpl,
+     signal: AbortSignal.any([controller.signal, AbortSignal.timeout(250)])});
+    if (suggestions) suggestedIds = suggestions;
+   }
+   // Same-shop codes take precedence without dropping platform-wide fallbacks.
+   const coupons = resolveCoupons(target, {snapshot, links, coupons: couponRows, product, now, fixtureOnly, suggestedIds});
+   if (intake) await recordUnknownMetrics(env.JAYT_DATA_DB, {unknown, voucherHit: Boolean(coupons.primaryCoupon), now});
    // Only reuse snapshot routes that its handler can still serve.
    const activePaths = new Set(snapshot.shelves.flatMap(shelf => shelf.items.map(item => item.goPath)));
    for (const cell of Object.values(snapshot.assistantCombos?.budgets ?? {})) if (cell.answer)
@@ -98,8 +121,9 @@ export async function resolverFetch(request, env = {}, {now = Date.now(), bundle
        guardRecord({platform: target.platform, product_url: target.url, aff_link: row.aff_link,
         affiliateEvidence: row.affiliateEvidence}, {now}).status === 'AVAILABLE'; } catch { return false; }
      });
-     const issued = witness ? {status: 'READY', aff_link: witness.aff_link, affiliateEvidence: witness.affiliateEvidence} :
+     let issued = witness ? {status: 'READY', aff_link: witness.aff_link, affiliateEvidence: witness.affiliateEvidence} :
       await factory.create(target.url, target.platform);
+     if (intake && unknown && !witness) issued = await issueUnknownDeeplink(target, {env, fetchImpl, signal: controller.signal});
      if (issued.status !== 'READY') {
       // Coupon actions remain in their own fields; none can stand in for the pasted product.
       return json({status: 'HELD', error: issued.reason, ...target, url: undefined,
@@ -116,13 +140,14 @@ export async function resolverFetch(request, env = {}, {now = Date.now(), bundle
     const saved = await env.JAYT_DATA_DB.prepare(RESOLVER_WRITE).bind(id, new Date(now + 3600000).toISOString(), JSON.stringify(entry)).run();
     if (saved?.success === false) return unavailable('LINK_STORE_UNAVAILABLE', 503);
     if (controller.signal.aborted) return unavailable('RESOLVER_TIMEOUT', 504);
+    if (intake) goPath = '/go?b=' + id + '&p=' + target.platform;
    }
    return json({status: coupons.primaryCoupon && coupons.backupCoupons.length ? 'READY' : 'PURCHASE_ONLY',
     couponStatus: coupons.primaryCoupon ? coupons.backupCoupons.length ? 'READY' : 'PRIMARY_ONLY' : 'SOURCE_REFRESH_REQUIRED', platform: target.platform, itemId: target.itemId, shopId: target.shopId,
     goPath, purchaseTarget: 'PRODUCT', priceVnd: product?.price_vnd ?? null, ...coupons, ...sourceReadiness(coupons, true), message: 'Mua tại sàn · Xem điều kiện mã'});
   } catch (error) {
    const code = /^[A-Z_]{3,60}$/.test(error?.message ?? '') ? error.message : 'RESOLVER_UNAVAILABLE';
-   return unavailable(code, controller.signal.aborted ? 504 : 422);
+   return unavailable(code, code === 'RATE_LIMITED' ? 429 : code === 'D1_BUDGET_HELD' || code === 'RATE_LIMIT_UNAVAILABLE' ? 503 : controller.signal.aborted ? 504 : 422);
   }
  };
  try {
