@@ -196,20 +196,48 @@ test('issuer: preview API nhận URL sạch; response sai hoặc 503 -> giữ l�
   assert.equal((await issueUnknownDeeplink(t, {env, fetchImpl:async()=>reply})).status, 'HELD');
 });
 
-async function resolved({tracked = true, production = false, wrongShop = false, link = target.url} = {}) {
+async function resolved({tracked = true, production = false, wrongShop = false, link = target.url, shortLinkDelayMs} = {}) {
  const target = {url:link}, platform = productIdentity(link).platform;
- const db = database(), sample = resolverMainSample(), env = {...environment(db), ENVIRONMENT: production ? 'production' : 'preview'};
+ const preview = readFileSync(new URL('../wrangler.toml', import.meta.url), 'utf8').match(/^ENVIRONMENT = "([^"]+)"/m)?.[1];
+ const db = database(), sample = resolverMainSample(), env = {...environment(db), ENVIRONMENT: production ? 'production' : preview};
  const shopCoupon = sample.bundle.resolver.coupons.find(c=>c.platform==='shopee');
  shopCoupon.scope = 'shop'; shopCoupon.shop_id = wrongShop ? '456' : '123';
  const aff = 'https://go.isclix.com/deep_link/' + permissions.publisherId + '/' + permissions.channels[platform].campaignId + '?url=' + encodeURIComponent(target.url);
  env.UNKNOWN_LINK_ISSUER = {fetch:async()=>Response.json({aff_link:aff})};
- const fetchImpl = async url => url === aff ? response(target.url + (tracked ? (target.url.includes('?') ? '&' : '?') + 'af_siteid=' + permissions.publisherId : '')) :
-  new Response('<html>fixture product</html>', {headers:{'content-type':'text/html'}});
+ const fetchImpl = async url => {
+  if (url === 'https://s.shopee.vn/slow') {
+   await new Promise(resolve => setTimeout(resolve, shortLinkDelayMs));
+   return response(target.url);
+  }
+  return url === aff ? response(target.url + (tracked ? (target.url.includes('?') ? '&' : '?') + 'af_siteid=' + permissions.publisherId : '')) :
+   new Response('<html>fixture product</html>', {headers:{'content-type':'text/html'}});
+ };
  const start = performance.now();
- const result = await resolverFetch(request('192.0.2.1', target.url + (target.url.includes('?') ? '&' : '?') + 'userid=secret'), env,
+ const result = await resolverFetch(request('192.0.2.1', shortLinkDelayMs === undefined ? target.url + (target.url.includes('?') ? '&' : '?') + 'userid=secret' : 'https://s.shopee.vn/slow'), env,
   {now, bundle:sample.bundle, fixtureOnly:true, fetchImpl});
  return {db, env, body:await result.json(), status:result.status, elapsed:performance.now()-start, snapshot:sample.bundle.snapshot};
 }
+test('fixer preview deployment: configured environment issues unknown product /go and shop coupon', async () => {
+ const r = await resolved();
+ try {
+  assert.equal(r.env.ENVIRONMENT, 'preview');
+  assert.equal(r.status, 200, JSON.stringify(r.body));
+  assert.match(r.body.goPath, /^\/go\?b=.+&p=shopee$/);
+  assert.equal(r.body.shopId, '123');
+  assert.equal(r.body.primaryCoupon.id, 'TESTONLY-shopee1');
+  assert.ok(r.elapsed < 2000);
+ } finally { r.db.sql.close(); }
+});
+test('fixer request budget: 1400ms short link resolves with /go and shop coupon under 2 seconds', async () => {
+ const r = await resolved({shortLinkDelayMs: 1400});
+ try {
+  assert.equal(r.status, 200, JSON.stringify(r.body));
+  assert.match(r.body.goPath, /^\/go\?b=.+&p=shopee$/);
+  assert.equal(r.body.shopId, '123');
+  assert.equal(r.body.primaryCoupon.id, 'TESTONLY-shopee1');
+  assert.ok(r.elapsed >= 1400 && r.elapsed < 2000, String(r.elapsed));
+ } finally { r.db.sql.close(); }
+});
 for (const [platform, link] of links) test(`preview ${platform}: món mới -> đường mua và mã dưới 2 giây`, async () => {
  const r=await resolved({link});
  try {

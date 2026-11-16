@@ -153,6 +153,6 @@ export async function resolverFetch(request, env = {}, {now = Date.now(), bundle
  try {
   return await Promise.race([work(), new Promise(resolve => { timer = setTimeout(() => {
    controller.abort(); resolve(unavailable('RESOLVER_TIMEOUT', 504));
-  }, 1300); })]);
+  }, intake ? 1900 : 1300); })]);
  } finally { clearTimeout(timer); }
 }
