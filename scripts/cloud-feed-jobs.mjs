@@ -147,7 +147,7 @@ export async function publicationGate({records, guard, total_rows, purpose}, {ht
   accepted[index] = row;
   checked++;
  }};
- if (purpose !== 'price-observation') await Promise.all(Array.from({length: Math.min(local ? 2 : 8, records.length)}, verify));
+ if (purpose !== 'price-observation') await Promise.all(Array.from({length: Math.min(local ? 6 : 8, records.length)}, verify));
  if (cacheFile) await rememberRedirects(cacheFile, updates, now);
  rejected.sort((a, b) => a.index - b.index);
  const detail = {redirectChecked: checked, rejected: rejected.length, reasons: {}, ip_sensitive: rejected.some(row => row.ip_sensitive), results: rejected};
