@@ -1,16 +1,16 @@
 {
  "schema": "jayt-assistant-combos-v1",
- "generatedAt": "2026-11-14T03:43:47.915Z",
- "expiresAt": "2026-11-14T05:43:47.915Z",
+ "generatedAt": "2026-11-16T17:49:43.409Z",
+ "expiresAt": "2026-11-16T19:49:43.409Z",
  "fixtureOnly": false,
- "contextExpiresAt": "2026-11-14T04:00:00.000Z",
+ "contextExpiresAt": "2026-11-16T19:49:43.409Z",
  "recommendationOrder": [
   "budgets",
   "meals",
   "tonight"
  ],
  "timeZone": "Asia/Ho_Chi_Minh",
- "currentMealSlot": "trua",
+ "currentMealSlot": "khuya",
  "budgets": {
   "100000": {
    "status": "EMPTY",
@@ -41,7 +41,7 @@
   },
   "trua": {
    "status": "EMPTY",
-   "reason": "NO_OPEN_SAME_DISTRICT_BACKUP",
+   "reason": "OUTSIDE_CURRENT_MEAL_SLOT",
    "answer": null
   },
   "chieu": {
@@ -51,7 +51,7 @@
   },
   "khuya": {
    "status": "EMPTY",
-   "reason": "OUTSIDE_CURRENT_MEAL_SLOT",
+   "reason": "NO_OPEN_SAME_DISTRICT_BACKUP",
    "answer": null
   }
  },

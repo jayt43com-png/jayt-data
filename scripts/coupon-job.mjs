@@ -95,7 +95,7 @@ export async function fetchCouponPagesComplete(token, opts) {
  Object.assign(progress, {pages_fetched: pages.length, unique_rows: ids.size, repair_passes: repairs, stop});
  return {pages, ...progress, stop};
 }
-export async function fetchCouponPages(token, {merchantId, fetchImpl, now, waitImpl = wait, progress = {}, maxPages = MAX_PAGES, pageCache = null, wave = 3}) {
+export async function fetchCouponPages(token, {merchantId, fetchImpl, now, waitImpl = wait, progress = {}, maxPages = MAX_PAGES, pageCache = null, wave = 3, paceMs = 0}) {
  need(Number.isSafeInteger(maxPages) && maxPages > 0 && maxPages <= MAX_PAGES, 'ARGUMENTS_INVALID');
  const pages = [], seen = new Set(), ids = new Set();
  Object.assign(progress, {stop: 'FETCH_FAILED', page: 0, pages_fetched: 0, unique_rows: 0, provider_count: null});
@@ -118,6 +118,8 @@ export async function fetchCouponPages(token, {merchantId, fetchImpl, now, waitI
  };
  for (let page = 1; page <= maxPages; page++) {
   progress.page = page;
+  // 15/11: from a local (VN IP) run, one page at a time with a pause: the parallel wave of 3 tripped AccessTrade's 429 (API_RATE_LIMITED at page 22 and 32 of ~140).
+  if (paceMs > 0 && page > 1 && !pageCache?.get(page)) await waitImpl(paceMs);
   const cached = pageCache?.get(page);
   if (!ahead.has(page) && !cached) prefetch(page);
   const url = pageUrl(page);
@@ -270,7 +272,7 @@ export async function auditCouponMerchants(options, {fetchImpl = (...args) => gl
    merchants: Object.fromEntries([...merchants].sort(([a], [b]) => a.localeCompare(b)).map(([name, group]) => [name, {rows: group.rows, codes: group.codes.size}])),
    unknown_merchant_rows, writes: 0};
  } catch (error) {
-  const safe = /^(?:ARGUMENTS_INVALID|ACCESSTRADE_ENV_FILE_REQUIRED|ACCESSTRADE_API_TOKEN_MISSING|API_ORIGIN_REJECTED|API_HTTP_OR_CONTENT_TYPE|MAX_BYTES|ENVELOPE_REJECTED|PROVIDER_PAGE_LIMIT_VIOLATION)$/;
+  const safe = /^(?:ARGUMENTS_INVALID|ACCESSTRADE_ENV_FILE_REQUIRED|ACCESSTRADE_API_TOKEN_MISSING|API_ORIGIN_REJECTED|API_HTTP_OR_CONTENT_TYPE|API_RATE_LIMITED|MAX_BYTES|ENVELOPE_REJECTED|PROVIDER_PAGE_LIMIT_VIOLATION)$/;
   return {status: 'HELD', reason: safe.test(error?.message || '') ? error.message : 'COUPON_JOB_FAILED', ...progress, complete: false, writes: 0};
  }
 }
@@ -304,7 +306,7 @@ export async function runCouponJob(options, {fetchImpl = (...args) => globalThis
    const token = await readToken(options.envFile);
    const pageCache = options.pageCacheFile ? await openPageCache(options.pageCacheFile, {now}) : null;
    let fetched;
-   try { fetched = await fetchCouponPagesComplete(token, {merchantId, fetchImpl, now, waitImpl, progress, pageCache}); }
+   try { fetched = await fetchCouponPagesComplete(token, {merchantId, fetchImpl, now, waitImpl, progress, pageCache, ...(options.execute ? {wave: 1, paceMs: 1100} : {})}); }
    finally { await pageCache?.flush().catch(() => {}); }
    // A complete pass starts the next run from fresh pages; only an interrupted pass leaves pages for resuming.
    if (pageCache && ['SHORT_PAGE', 'PROVIDER_COUNT_REACHED'].includes(fetched.stop)) { pageCache.clear(); await pageCache.flush().catch(() => {}); }
@@ -371,7 +373,7 @@ export async function runCouponJob(options, {fetchImpl = (...args) => globalThis
   return {status: 'PUBLISHED', changed_records: delta.changed.length, removed_records: delta.removed.length, total_rows: feed.total_rows, records: feed.records.length, held: feed.held.length, guard, duplicates: feed.duplicates.length, observed_at: feed.observed_at};
  } catch (error) {
   // Only locally defined codes survive; transport errors can echo the token.
-  const codes = /^(?:DELTA_[A-Z_]+|COUPON_(?:EMPTY|ROWS_BELOW_HALF|SELECTED_ROWS_BELOW_HALF|BELOW_BASELINE|FIRST_RUN_TOO_SMALL|STAGE_INCOMPLETE|NO_SELECTION|SELECTION_OVERFLOW|ITEM_TOO_LARGE|FETCH_INCOMPLETE)|PREVIOUS_ROWS_INVALID|PUBLISHER_ID_REQUIRED|ACCESSTRADE_ENV_FILE_REQUIRED|ACCESSTRADE_API_TOKEN_MISSING|D1_CONFIG_REQUIRED|D1_REQUEST_FAILED|API_ORIGIN_REJECTED|API_HTTP_OR_CONTENT_TYPE|MAX_BYTES|ENVELOPE_REJECTED|PROVIDER_PAGE_LIMIT_VIOLATION)$/;
+  const codes = /^(?:DELTA_[A-Z_]+|COUPON_(?:EMPTY|ROWS_BELOW_HALF|SELECTED_ROWS_BELOW_HALF|BELOW_BASELINE|FIRST_RUN_TOO_SMALL|STAGE_INCOMPLETE|NO_SELECTION|SELECTION_OVERFLOW|ITEM_TOO_LARGE|FETCH_INCOMPLETE)|PREVIOUS_ROWS_INVALID|PUBLISHER_ID_REQUIRED|ACCESSTRADE_ENV_FILE_REQUIRED|ACCESSTRADE_API_TOKEN_MISSING|D1_CONFIG_REQUIRED|D1_REQUEST_FAILED|API_ORIGIN_REJECTED|API_HTTP_OR_CONTENT_TYPE|API_RATE_LIMITED|MAX_BYTES|ENVELOPE_REJECTED|PROVIDER_PAGE_LIMIT_VIOLATION)$/;
   const known = codes.test(error?.message || '');
   return {status: 'HELD', reason: known ? error.message : 'COUPON_JOB_FAILED', records: 0, ...progress, ...(known ? {} : diagnose(error))};
  }

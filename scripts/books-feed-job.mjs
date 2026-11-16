@@ -1,0 +1,75 @@
+import {readFile, writeFile, rename, mkdir} from 'node:fs/promises';
+import {dirname} from 'node:path';
+import {pathToFileURL} from 'node:url';
+import {descriptionBook, normalizeIsbn, tikiImage} from '../lib/importers/tiki-csv-stream.mjs';
+import {refreshBooks, hostTikiHttp, BOOK_REFRESH_LIMIT} from './books-price-refresh.mjs';
+import {isBook} from './price-feed-job.mjs';
+import {selectorInput} from './deal-selector.mjs';
+import {sourceTime} from '../lib/data-window.mjs';
+
+// The AccessTrade Tiki CSV export is never staged, so books came out empty (SOURCE_CSV_NOT_STAGED).
+// Same candidates, built from the official datafeed rows already in the catalog: the Tiki product API
+// supplies the category (breadcrumb) and the ISBN table; refreshBooks then re-confirms price, stock, ISBN,
+// author, publisher, pages and cover from the API before anything can publish. Nothing is guessed.
+const plain = value => String(value ?? '').replace(/<[^>]*>/g, ' ').replace(/\s+/g, ' ').trim();
+const clean = value => String(value).replace(/^﻿/, '');
+const json = async (file, fallback) => { try { return JSON.parse(clean(await readFile(file, 'utf8'))); } catch (error) { if (error.code === 'ENOENT') return fallback; throw error; } };
+const sleep = ms => new Promise(resolve => setTimeout(resolve, ms));
+
+export async function bookCandidates(catalog, {http, now = Date.now(), maxProbe = 400, paceMs = 200} = {}) {
+ const rows = selectorInput(catalog).records.filter(row => (row.platform ?? '') === 'tiki' && Number.isSafeInteger(row.price_vnd) && Number.isSafeInteger(row.listing_price_vnd) &&
+  BigInt(row.price_vnd) * 100n <= BigInt(row.listing_price_vnd) * 80n);
+ const candidates = [], affiliates = {}, stats = {probed: 0, books: 0, no_isbn: 0, failed: 0, total_rows: rows.length};
+ for (const row of rows.slice(0, maxProbe)) {
+  let source;
+  try { source = new URL(new URL(row.affiliate_url).searchParams.get('url')); } catch { continue; }
+  const spid = source.searchParams.get('spid'), product_id = source.pathname.match(/-p([1-9]\d{0,19})\.html$/)?.[1];
+  if (!spid || !product_id || source.origin !== 'https://tiki.vn') continue;
+  stats.probed++;
+  try {
+   const api = `https://tiki.vn/api/v2/products/${product_id}?spid=${spid}`;
+   const response = await http.get(api);
+   if (response.status !== 200) throw Error('HTTP');
+   const product = response.body;
+   const category = (product.breadcrumbs ?? product.breadcrumb ?? []).map(item => plain(item?.name)).filter(Boolean).join('>');
+   if (!category || !isBook(category)) { await sleep(paceMs); continue; }
+   stats.books++;
+   const book = descriptionBook(String(product.description ?? ''));
+   const isbn = book.isbn ? normalizeIsbn(book.isbn) : null;
+   if (!isbn) stats.no_isbn++;
+   const image = tikiImage(product.thumbnail_url) ?? tikiImage(row.image);
+   if (!image) { await sleep(paceMs); continue; }
+   candidates.push({id: 'book-tiki-' + spid, bucket: 'books', merchant: 'tiki', product_id, spid, title: plain(product.name), category,
+    source_url: source.href, image_url: image, price_vnd: row.price_vnd, listing_price_vnd: row.listing_price_vnd,
+    book: {...book, isbn}, fixtureOnly: false, status: 'HELD', hold_reason: 'PRICE_NOT_CONFIRMED'});
+   affiliates[spid] = row.affiliate_url;
+  } catch { stats.failed++; }
+  await sleep(paceMs);
+ }
+ return {inventory: {stats, candidates, fixtureOnly: false, allowNoIsbn: true}, affiliates};
+}
+
+export async function runBooksFeed({root = '.', now = Date.now(), http = hostTikiHttp()} = {}) {
+ const input = await json(root + '/state/cloud/snapshot-input.json');
+ const {inventory, affiliates} = await bookCandidates(input.catalog, {http, now});
+ if (!inventory.candidates.length) return {status: 'HELD', reason: 'NO_BOOK_CANDIDATE', stats: inventory.stats};
+ const previous = await json(root + '/state/books.status.json', undefined);
+ if (previous && !previous.fixtureOnly) {
+  const saved = new Map((previous.candidates ?? []).map(row => [row.id, row]));
+  inventory.candidates = inventory.candidates.map(row => { const old = saved.get(row.id); return old?.source_url === row.source_url && old.title === row.title ? {...old, category: row.category} : row; });
+ }
+ const curated = await json(root + '/state/editorial/books-curated.json', {}), blurbs = await json(root + '/state/editorial/books-blurbs.json', {});
+ const witnesses = await json(root + '/state/inbox/books-redirects.json', {});
+ const result = await refreshBooks({inventory, http, affiliates, curated, blurbs, witnesses, now, limit: BOOK_REFRESH_LIMIT});
+ const file = root + '/state/books.status.json';
+ await mkdir(dirname(file), {recursive: true});
+ await writeFile(file + '.tmp', JSON.stringify(result, null, 1) + '\n');
+ await rename(file + '.tmp', file);
+ const held = {};
+ for (const row of result.candidates) if (row.status !== 'AVAILABLE') held[row.hold_reason ?? row.status] = (held[row.hold_reason ?? row.status] ?? 0) + 1;
+ return {status: result.status.fresh_count ? 'READY' : 'HELD', stats: inventory.stats, fresh: result.status.fresh_count, by_need: result.status.by_need, held, requests: result.requests};
+}
+if (process.argv[1] && import.meta.url === pathToFileURL(process.argv[1]).href) {
+ try { const result = await runBooksFeed(); console.log(JSON.stringify(result)); if (result.status !== 'READY') process.exitCode = 2; }
+ catch (error) { console.error('BOOKS_FEED_FAILED', error.message); process.exitCode = 1; }
+}

@@ -15,6 +15,16 @@ const detail = snapshot => snapshot.productDetails.find(row => row.itemId === 's
 const project = (input, snapshot, clock = now) => buildProductDetails(snapshot, {
  records: input.catalog.records, priceObservations: input.catalog.priceObservations, links: input.links, now: clock});
 
+test('giá khác category không dùng chung khóa nhóm dù cùng model', async () => {
+ const input = await detailSample(), snapshot = build(input);
+ const first = input.catalog.records.find(row => row.platform === 'shopee');
+ const other = input.catalog.records.find(row => row.platform !== 'shopee');
+ Object.assign(other, {brand: first.brand, model: first.model, name: first.name, category: 'Khác'});
+ const output = project(input, snapshot), firstDetail = output.find(row => row.itemId === first.platform + ':' + first.id);
+ assert.ok(firstDetail);
+ assert.ok(firstDetail.platform_prices.every(row => row.itemId !== other.platform + ':' + other.id));
+});
+
 test('affiliate proof reuse: scoped to one invocation and never skips invalid bindings', async t => {
  const input = await detailSample(), snapshot = build(input);
  await t.test('repeated routes -> same output with one proof read per route', () => {
@@ -82,7 +92,9 @@ test('price_series: nhiều hơn 30 quan sát -> giữ 30 điểm thật cuối'
  assert.deepEqual(row.price_series.map(point => point.price_vnd), input.catalog.priceObservations.slice(-30).map(point => point.price_vnd));
 });
 test('platform_prices: cùng canonical trên 5 sàn -> mỗi sàn có giá, giờ, nguồn và link bọc', async () => {
- const input = await detailSample(), row = detail(build(input));
+ const input = await detailSample();
+ input.catalog.records.forEach(raw => { raw.category = input.catalog.records[0].category; });
+ const row = detail(build(input));
  assert.deepEqual(new Set(row.platform_prices.map(point => point.platform)), new Set(input.links.map(link => link.platform)));
  for (const point of row.platform_prices) {
   const raw = input.catalog.records.find(raw => point.itemId === raw.platform + ':' + raw.id);
@@ -124,6 +136,7 @@ test('platform_prices: tuổi và hạn nguồn độc lập -> nhận đúng bi
   const input = await detailSample(), snapshot = build(input);
   input.catalog.records = input.catalog.records.filter(row => row.platform !== 'tiki' || row.id.endsWith('-0'));
   const raw = input.catalog.records.find(row => row.platform === 'tiki');
+  raw.category = input.catalog.records[0].category;
   raw.observed_at = new Date(now - age).toISOString();
   raw.expires_at = new Date(now + remaining).toISOString();
   const projected = {...snapshot, productDetails: project(input, snapshot)};

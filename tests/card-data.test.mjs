@@ -8,7 +8,7 @@ import {evidenceSample, historyFor, quickRow, now} from './fixtures/V2-335/evide
 
 const HOUR = 3600000, DAY = 24 * HOUR;
 const build = input => buildSnapshot(input, {now, allowFixtures: true});
-const itemFor = (snapshot, row) => snapshot.shelves.find(s => s.id === 'quick-picks').items.find(item => item.id === row.platform + ':' + row.id);
+const itemFor = (snapshot, row) => snapshot.shelves.flatMap(s => s.items).find(item => item.id === row.platform + ':' + row.id); // one item lives on one shelf (13/11): deals or quick-picks
 async function sample(count = 7) {
  const input = await evidenceSample(), row = input.catalog.records[0];
  input.catalog.priceObservations = historyFor(row, count);
@@ -83,6 +83,9 @@ for (const [delta, expected] of [[1, 1], [HOUR, 1], [HOUR + 1, 2], [24 * HOUR, 2
   else raw.expires_at = new Date(now + delta).toISOString();
   raw.expiresAt = new Date(now + 2 * HOUR).toISOString();
   raw.expiresInHours = 999;
+  // The item now lives on the deals shelf only (13/11), so the catalog row carries the same deadline.
+  if (delta === null) delete row.expires_at; else row.expires_at = raw.expires_at;
+  row.expiresAt = raw.expiresAt;
   const item = itemFor(build(input), row);
   assert.equal(item.expiresInHours, expected);
   assert.equal(Object.hasOwn(item, 'expiresInHours'), expected !== undefined);
