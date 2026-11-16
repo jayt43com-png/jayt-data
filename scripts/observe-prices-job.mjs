@@ -1,7 +1,7 @@
 import {readFile, readdir, writeFile, mkdir} from 'node:fs/promises';
 import {spawnSync} from 'node:child_process';
 import {join, dirname} from 'node:path';
-import {shopeeHistoryDeals} from '../lib/shopee-history-deals.mjs';
+import {shopeeHistoryDeals, tiktokRows} from '../lib/shopee-history-deals.mjs';
 import {pathToFileURL, fileURLToPath} from 'node:url';
 import {appendFeedPriceHistory} from '../lib/feed-price-history.mjs';
 import {runUnknownPriceQueue} from './unknown-link-price-job.mjs';
@@ -69,6 +69,26 @@ async function fetchShopeePages(token, {startPage, pages, fetchImpl = globalThis
  return rows;
 }
 
+// TikTok Shop feed pages by offset token (base64 "offset=N"); 10,000 products, 20 per page: rotate a 600-product window every 4 hours.
+async function fetchTiktokPages(token, {startOffset, pages, fetchImpl = globalThis.fetch, pauseMs = 1300, wait = ms => new Promise(resolve => setTimeout(resolve, ms))}) {
+ const rows = []; let cursor = startOffset ? Buffer.from('offset=' + startOffset).toString('base64') : '';
+ for (let page = 0; page < pages; page++) {
+  let response;
+  for (let attempt = 0; attempt < 5; attempt++) {
+   response = await fetchImpl('https://api.accesstrade.vn/v1/tiktokshop_product_feeds?limit=20' + (cursor ? '&page_token=' + encodeURIComponent(cursor) : ''), {headers: {Authorization: 'token ' + token, Accept: 'application/json'}, signal: AbortSignal.timeout(20000)});
+   if (response.status !== 429 && response.status < 500) break;
+   await wait(Math.min(20000, 4000 * (attempt + 1)));
+  }
+  if (response.status !== 200) break;
+  const data = (await response.json()).data ?? {};
+  if (!data.products?.length) break;
+  rows.push(...data.products);
+  cursor = data.next_page_token; if (!cursor) break;
+  await wait(pauseMs);
+ }
+ return rows;
+}
+
 async function newestLazadaOffers(root, now) {
  const dir = join(root, 'state/inbox/lazada-affiliate');
  let files = [];
@@ -106,6 +126,24 @@ export async function runObservePrices({root = '.', now = Date.now(), env = proc
    await mkdir(dirname(file), {recursive: true});
    await writeFile(file, JSON.stringify({schema: 'jayt-shopee-history-deals-v1', generatedAt: observedAt, records: [...deals.records, ...kept]}, null, 1) + '\n');
    result.shopee.candidates = deals.records.length + kept.length;
+  }
+  // TikTok Shop: price history + deals from drops (feed has no sale price).
+  const tiktokStart = (Math.floor(now / (4 * 3600000)) * 600) % 9600;
+  const products = await fetchTiktokPages(token, {startOffset: tiktokStart, pages: 30, fetchImpl});
+  const trows = tiktokRows(products);
+  let thistory = [];
+  try { thistory = (await readFile(join(historyDir ?? join(root, 'state/price-history'), 'tiktok.jsonl'), 'utf8')).split(/\r?\n/).filter(Boolean).map(line => JSON.parse(line)); } catch {}
+  const tdeals = shopeeHistoryDeals(trows, thistory, {now, observedAt, platform: 'tiktok', domain: 'shop.tiktok.com'});
+  const twritten = await appendFeedPriceHistory(trows.map(row => ({id: 'tiktok:' + row.sku, platform: 'tiktok', price_vnd: row.price, observed_at: observedAt, source_url: row.url, source_kind: 'ACCESSTRADE_TIKTOK_FEED_ORIGINAL_PRICE_OBSERVED'})), {directory: historyDir, now});
+  result.tiktok = {startOffset: tiktokStart, fetched: products.length, accepted: trows.length, written: twritten, historyDeals: tdeals.records.length, historyHeld: tdeals.held};
+  if (candidatesFile) {
+   const file = candidatesFile.replace('shopee-history', 'tiktok-history');
+   let previous = [];
+   try { previous = JSON.parse((await readFile(file, 'utf8')).replace(/^\uFEFF/, '')).records ?? []; } catch {}
+   const seenT = new Set(trows.map(row => 'tiktok:' + row.sku));
+   const keptT = previous.filter(record => !seenT.has(record.id) && now - Date.parse(record.observed_at) < 72 * 3600000);
+   await writeFile(file, JSON.stringify({schema: 'jayt-tiktok-history-deals-v1', generatedAt: observedAt, records: [...tdeals.records, ...keptT]}, null, 1) + '\n');
+   result.tiktok.candidates = tdeals.records.length + keptT.length;
   }
  }
  let lazada = env.OBSERVE_LAZADA === '1' ? await newestLazadaOffers(root, now) : null;
