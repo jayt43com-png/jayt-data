@@ -124,8 +124,14 @@ test('E3: giá tăng hoặc không đổi -> không có bậc', () => {
 test('E3: đỉnh cao hơn trung vị trên 25 phần trăm -> loại giảm ảo', () => {
  expect(item(110000), history([100000, 100000, 130000]), null, 3, null);
 });
-test('E3: đúng 25 phần trăm -> vẫn được dùng', () => {
- expect(item(118750), history([100000, 100000, 125000]), 'E3', 3, 6250);
+test('E3: giảm khỏi đỉnh nhưng vẫn trên trung vị -> không phải giảm thật', () => {
+ expect(item(118750), history([100000, 100000, 125000]), null, 3, null);
+});
+test('E3: giá chỉ về mức thường sau cú tăng (bằng trung vị) -> không E3', () => {
+ expect(item(100000), history([100000, 100000, 100000, 108000, 108000]), null, 5, null);
+});
+test('E3: đúng 25 phần trăm trên trung vị, giá thấp hơn trung vị -> vẫn được dùng', () => {
+ expect(item(89000), history([100000, 100000, 125000]), 'E3', 3, 36000);
 });
 test('E3: hơn 25 phần trăm một đồng -> loại', () => {
  expect(item(118750), history([100000, 100000, 125001]), null, 3, null);
@@ -262,8 +268,8 @@ test('đầu ra: chỉ khóa máy, không chữ khách và không đổi đầu 
 test('đột biến: hạ ba ngày E3 xuống hai -> hợp đồng bắt được lỗi', async () => {
  const url = new URL('../lib/evidence-engine.mjs', import.meta.url);
  const source = (await readFile(url, 'utf8')).replace("'./data-window.mjs'", JSON.stringify(new URL('../lib/data-window.mjs', import.meta.url).href));
- assert.ok(source.includes('if (days >= 3)'));
- const mutant = await import('data:text/javascript;base64,' + Buffer.from(source.replace('if (days >= 3)', 'if (days >= 2)')).toString('base64'));
+ assert.ok(source.includes('if (days >= 3 &&'));
+ const mutant = await import('data:text/javascript;base64,' + Buffer.from(source.replace('if (days >= 3 &&', 'if (days >= 2 &&')).toString('base64'));
  const contract = fn => assert.equal(fn(item(90000), history([100000, 100000]), {now}).tier, null);
  contract(evidenceFor);
  assert.throws(() => contract(mutant.evidenceFor), {code: 'ERR_ASSERTION'});

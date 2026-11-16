@@ -154,7 +154,7 @@ function snapshotPriceEvidence(row, item, input, {now, links, allowFixtures}) {
  try { tier = evidenceFor(tierItem, evPoints, {now}); } catch { tier = null; }
  const tierText = evidenceText(tier);
  return {evidence_level: level, evidence_label: label,
-  ...(tierText ? {evidence_tier: tier.tier, evidence_text: tierText} : {}),
+  ...(tierText ? {evidence_tier: tier.tier, evidence_text: tierText, price_history_days: tier.price_history_days} : {}),
   ...(sparkline ? {sparkline} : {}),
   ...(listing.strikePrice ? {price_original: listing.strikePrice} : {}),
   ...(minimum !== null ? {price_min_30d: minimum} : {}),
@@ -530,7 +530,7 @@ export function capVoucherShelf(shelf, rowsByKey, keepKeys = new Set(), max = VO
    const row = current ?? retainedInput.records.find(row => platformKey(row) + ':' + row.id === item.id);
    const evidence = row && snapshotPriceEvidence(row, item, current ? evidenceInput : retainedInput, {now, links, allowFixtures});
    if (!evidence || evidence.evidence_level === 'none') { excluded[id]++; return false; }
-   for (const field of ['evidence_level', 'evidence_label', 'evidence_tier', 'evidence_text', 'price_original', 'price_min_30d', 'price_by_platform', 'sparkline']) delete item[field];
+   for (const field of ['evidence_level', 'evidence_label', 'evidence_tier', 'evidence_text', 'price_history_days', 'price_original', 'price_min_30d', 'price_by_platform', 'sparkline']) delete item[field];
    Object.assign(item, evidence);
    return true;
   }).map((item, index) => ({...item, rank: index + 1}));
