@@ -16,11 +16,15 @@ function output(locations = red, {complete = true, cancelled = 0, fail = locatio
   `\nℹ tests ${Math.max(fail, 1)}\nℹ pass ${fail ? 0 : 1}\nℹ fail ${fail}\nℹ cancelled ${cancelled}\n` +
   (complete ? 'ℹ duration_ms 5.25\n' : '');
 }
-function run(cycles, {previous, locked = false, source = script, nativeSuite} = {}) {
+function run(cycles, {previous, locked = false, source = script, nativeSuite, missingScript = false} = {}) {
  mkdirSync(fixtures, {recursive: true});
  const root = mkdtempSync(join(fixtures, 'V2-10544-'));
  try {
   mkdirSync(join(root, 'state'));
+  if (cycles.some(cycle => cycle.install) && !missingScript) {
+   mkdirSync(join(root, 'qa'));
+   writeFileSync(join(root, 'qa/baseline-red.ps1'), readFileSync(source));
+  }
   if (previous !== undefined) writeFileSync(join(root, 'state/baseline-red.txt'), previous);
   if (nativeSuite) {
    mkdirSync(join(root, 'tests'));
@@ -35,6 +39,31 @@ $script:runTests = (Get-Command Invoke-BaselineTests).ScriptBlock
 $root = ${quote(root)}
 $fixture = Get-Content -LiteralPath (Join-Path $root 'input.json') -Encoding UTF8 -Raw | ConvertFrom-Json
 $script:calls = New-Object 'Collections.Generic.List[object]'
+$global:baselineSchedule = New-Object 'Collections.Generic.List[object]'
+function New-ScheduledTaskAction {
+ param($Execute, $Argument, $WorkingDirectory)
+ return @{ Execute = $Execute; Argument = $Argument; WorkingDirectory = $WorkingDirectory }
+}
+function New-ScheduledTaskTrigger {
+ param([switch]$Once, [datetime]$At, [timespan]$RepetitionInterval, $RepetitionDuration)
+ return @{ Once = [bool]$Once; At = $At.ToString('o'); Minutes = $RepetitionInterval.TotalMinutes; Duration = $RepetitionDuration }
+}
+function New-ScheduledTaskPrincipal {
+ param($UserId, $LogonType, $RunLevel)
+ return @{ UserId = $UserId; LogonType = $LogonType; RunLevel = $RunLevel }
+}
+function New-ScheduledTaskSettingsSet {
+ param([switch]$StartWhenAvailable, $MultipleInstances)
+ return @{ StartWhenAvailable = [bool]$StartWhenAvailable; MultipleInstances = $MultipleInstances }
+}
+function Register-ScheduledTask {
+ [CmdletBinding()]
+ param($TaskName, $Action, $Trigger, $Principal, $Settings, [switch]$Force)
+ if ($global:baselineScheduleError) { throw 'fixture scheduler denied' }
+ $global:baselineSchedule.Add(@{ Name = $TaskName; Action = $Action; Trigger = $Trigger; Principal = $Principal;
+  Settings = $Settings; Force = [bool]$Force; ErrorAction = [string]$ErrorActionPreference })
+}
+function git { throw 'Unexpected git during task installation' }
 function Invoke-BaselineGit {
  param([string[]]$Arguments)
  $script:calls.Add($Arguments)
@@ -60,8 +89,12 @@ if (${locked ? '$true' : '$false'}) {
 $snapshots = @()
 try {
  foreach ($script:cycle in $fixture.cycles) {
+  $global:baselineScheduleError = $script:cycle.scheduleError
   $message = $null; $errorText = $null
-  try { $message = Invoke-BaselineRed -RepoRoot $root -Now ([datetimeoffset]::Parse($script:cycle.now)) }
+  try {
+   if ($script:cycle.install) { $message = & ${quote(source)} -InstallTask -RepoRoot $root -Now ([datetimeoffset]::Parse($script:cycle.now)) }
+   else { $message = Invoke-BaselineRed -RepoRoot $root -Now ([datetimeoffset]::Parse($script:cycle.now)) }
+  }
   catch { $errorText = $_.Exception.Message }
   $path = Join-Path $root 'state/baseline-red.txt'
   $text = $null; $ticks = $null
@@ -76,7 +109,7 @@ try {
   $snapshots += @{ message = $message; error = $errorText; text = $text; ticks = $ticks; tasks = $tasks }
  }
 } finally { if ($heldLock) { $heldLock.Dispose() } }
-$result = @{ snapshots = $snapshots; calls = @($script:calls.ToArray()) }
+$result = @{ snapshots = $snapshots; calls = @($script:calls.ToArray()); schedule = @($global:baselineSchedule.ToArray()) }
 [IO.File]::WriteAllText((Join-Path $root 'result.json'), ($result | ConvertTo-Json -Depth 12), (New-Object Text.UTF8Encoding($false)))
 `;
   const child = spawnSync(process.platform === 'win32' ? 'powershell.exe' : 'pwsh',
@@ -262,5 +295,73 @@ test('hợp đồng: đổi ngưỡng 24 giờ thành 25 -> ca biên phát hiệ
   const {snapshots: [, boundary]} = run([cycle([red[0]]), cycle([red[0]], '2026-11-17T00:00:00Z')], {source: mutated});
   assert.equal(boundary.error, null);
   assert.throws(() => assert.equal(boundary.tasks.length, 1), assert.AssertionError);
+ } finally { rmSync(root, {recursive: true, force: true}); }
+});
+
+test('lịch: cài qua điểm vào script -> đăng ký tác vụ gọi đúng script và thư mục', () => {
+ const {snapshots: [snapshot], schedule: [task], calls} = run([cycle([], start, {install: true})]);
+ assert.equal(snapshot.error, null);
+ assert.equal(snapshot.message, 'BASELINE_RED_TASK JayT-Baseline-Red');
+ assert.equal(task.Name, 'JayT-Baseline-Red');
+ assert.match(task.Action.Execute, /[\\/]powershell\.exe$/);
+ assert.equal(task.Action.Argument,
+  `-NoProfile -NonInteractive -File "${join(task.Action.WorkingDirectory, 'qa/baseline-red.ps1')}" -RepoRoot "${task.Action.WorkingDirectory}"`);
+ assert.equal(task.Action.Argument.includes('-InstallTask'), false);
+ assert.equal(task.Action.Argument.includes('-Now'), false);
+ assert.equal(snapshot.text, null);
+ assert.deepEqual(calls, []);
+});
+
+test('lịch: chu kỳ mười phút -> không hết hạn và chạy khi tài khoản đăng xuất', () => {
+ const {snapshots: [snapshot], schedule: [task]} = run([cycle([], start, {install: true})]);
+ assert.equal(snapshot.error, null);
+ assert.equal(task.Trigger.Once, true);
+ assert.equal(task.Trigger.Minutes, 10);
+ assert.equal(task.Trigger.Duration, null);
+ assert.equal(Date.parse(task.Trigger.At) - Date.parse(start), 60000);
+ assert.equal(task.Principal.LogonType, 'S4U');
+ assert.equal(task.Principal.RunLevel, 'Limited');
+ assert.ok(task.Principal.UserId.length > 0);
+ assert.equal(task.Settings.StartWhenAvailable, true);
+ assert.equal(task.Settings.MultipleInstances, 'IgnoreNew');
+ assert.equal(task.ErrorAction, 'Stop');
+});
+
+test('lịch: cài hai lần liên tiếp -> thay thế cùng tên, không tạo tên tác vụ thứ hai', () => {
+ const {snapshots, schedule} = run([cycle([], start, {install: true}), cycle([], start, {install: true})]);
+ assert.ok(snapshots.every(snapshot => snapshot.error === null));
+ assert.equal(schedule.length, 2);
+ assert.equal(new Set(schedule.map(task => task.Name)).size, 1);
+ assert.ok(schedule.every(task => task.Force === true));
+ assert.deepEqual(schedule[1], schedule[0]);
+});
+
+test('lịch: thiếu script đích -> từ chối đăng ký và không chạy suite', () => {
+ const {snapshots: [snapshot], schedule, calls} = run([cycle([], start, {install: true})], {missingScript: true});
+ assert.match(snapshot.error, /Missing baseline script/);
+ assert.deepEqual(schedule, []);
+ assert.deepEqual(calls, []);
+ assert.equal(snapshot.text, null);
+});
+
+test('lịch: Windows từ chối đăng ký -> báo lỗi, giữ nguyên baseline', () => {
+ const previous = `tests/old.test.mjs:1\t${sha}\t${start}\n`;
+ const {snapshots: [snapshot], schedule, calls} = run([cycle([], start, {install: true, scheduleError: true})], {previous});
+ assert.match(snapshot.error, /fixture scheduler denied/);
+ assert.equal(snapshot.text, previous);
+ assert.deepEqual(schedule, []);
+ assert.deepEqual(calls, []);
+});
+
+test('hợp đồng lịch: đổi mười phút thành mười một -> ca chu kỳ phát hiện lỗi', () => {
+ const root = mkdtempSync(join(fixtures, 'V2-10544-mutation-'));
+ try {
+  const source = join(root, 'baseline-red.ps1');
+  const original = readFileSync(script, 'utf8');
+  assert.ok(original.includes('[timespan]::FromMinutes(10)'));
+  writeFileSync(source, original.replace('[timespan]::FromMinutes(10)', '[timespan]::FromMinutes(11)'));
+  const {snapshots: [snapshot], schedule: [task]} = run([cycle([], start, {install: true})], {source});
+  assert.equal(snapshot.error, null);
+  assert.throws(() => assert.equal(task.Trigger.Minutes, 10), assert.AssertionError);
  } finally { rmSync(root, {recursive: true, force: true}); }
 });

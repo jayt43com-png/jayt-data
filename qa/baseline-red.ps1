@@ -1,10 +1,11 @@
 [CmdletBinding()]
 param(
     [string]$RepoRoot,
-    [datetimeoffset]$Now = [datetimeoffset]::UtcNow
+    [datetimeoffset]$Now = [datetimeoffset]::UtcNow,
+    [switch]$InstallTask
 )
 
-# Windows Task Scheduler: powershell.exe -NoProfile -File qa/baseline-red.ps1
+# Install once on the host: powershell.exe -NoProfile -File qa/baseline-red.ps1 -InstallTask
 # Repeat every 10 minutes; use the local main ref without fetching or calling an LLM.
 function Invoke-BaselineGit {
     param([string[]]$Arguments)
@@ -160,8 +161,28 @@ function Invoke-BaselineRed {
     }
 }
 
+function Install-BaselineRedTask {
+    param([string]$RepoRoot, [datetimeoffset]$Now)
+    $RepoRoot = [IO.Path]::GetFullPath($RepoRoot)
+    $scriptPath = Join-Path $RepoRoot 'qa/baseline-red.ps1'
+    if (!(Test-Path -LiteralPath $scriptPath -PathType Leaf)) { throw 'Missing baseline script; task not installed.' }
+    $action = New-ScheduledTaskAction -Execute (Join-Path $PSHOME 'powershell.exe') `
+        -Argument ('-NoProfile -NonInteractive -File "{0}" -RepoRoot "{1}"' -f $scriptPath, $RepoRoot) `
+        -WorkingDirectory $RepoRoot
+    # No repetition duration means the ten-minute schedule does not expire.
+    $trigger = New-ScheduledTaskTrigger -Once -At $Now.LocalDateTime.AddMinutes(1) `
+        -RepetitionInterval ([timespan]::FromMinutes(10))
+    $principal = New-ScheduledTaskPrincipal -UserId ([Security.Principal.WindowsIdentity]::GetCurrent().Name) `
+        -LogonType S4U -RunLevel Limited
+    $settings = New-ScheduledTaskSettingsSet -StartWhenAvailable -MultipleInstances IgnoreNew
+    Register-ScheduledTask -TaskName 'JayT-Baseline-Red' -Action $action -Trigger $trigger `
+        -Principal $principal -Settings $settings -Force -ErrorAction Stop | Out-Null
+    return 'BASELINE_RED_TASK JayT-Baseline-Red'
+}
+
 if ($MyInvocation.InvocationName -ne '.') {
     $ErrorActionPreference = 'Stop'
     if (!$RepoRoot) { $RepoRoot = Split-Path -Parent $PSScriptRoot }
-    Invoke-BaselineRed -RepoRoot $RepoRoot -Now $Now
+    if ($InstallTask) { Install-BaselineRedTask -RepoRoot $RepoRoot -Now $Now }
+    else { Invoke-BaselineRed -RepoRoot $RepoRoot -Now $Now }
 }
