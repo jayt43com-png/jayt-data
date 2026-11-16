@@ -1,0 +1,10 @@
+{
+ "source": "fixture",
+ "observed_at": "2026-11-16T00:00:00.000Z",
+ "records": [
+  {"voucher_id": "shop-a", "code": "CHUNG", "platform": "shopee", "source": "fixture", "observed_at": "2026-11-16T00:00:00.000Z"},
+  {"voucher_id": "shop-b", "code": "CHUNG", "platform": "shopee", "source": "fixture", "source_label": "Nguồn gốc, đã kiểm", "observed_at": "2026-11-16T00:00:00.000Z"},
+  {"id": "tiki-1", "platform": "tiki", "source": "fixture", "observed_at": "2026-11-16T00:00:00.000Z"}
+ ],
+ "metrics": {"day": "2026-11-16", "total_links": 8, "unknown_links": 4, "voucher_hits": 1, "catalog_growth_daily": 3}
+}

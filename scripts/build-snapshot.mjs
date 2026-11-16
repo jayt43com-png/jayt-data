@@ -46,6 +46,8 @@ import {GOLDEN_FILE, readShield, shieldInput, antiDropMerge, captureGolden, shie
 import {prepareSwipeItems, packageSwipeDecks} from '../lib/swipe-deck-packager.mjs';
 import {attachDealCoupons} from '../lib/deal-coupon-matcher.mjs';
 import {buildListingOffers} from '../lib/listing-offers.mjs';
+import {evidenceFor} from '../lib/evidence-engine.mjs';
+import {evidenceText} from '../lib/evidence-labels.mjs';
 import {categoryTags, themeCombos, eventDates, attachVoucherItems} from '../lib/theme-combos.mjs';
 import {buildProductDetails} from '../lib/product-details.mjs';
 import {communityForSnapshot} from '../lib/community.mjs';
@@ -74,17 +76,19 @@ import {renderCopy} from '../lib/copy-bank.mjs';
 import {copyGate} from '../lib/copy-gate.mjs';
 import {calculateCategoryPriceBands, attachCategoryPriceBands} from '../lib/category-price-band.mjs';
 import {importExternalVouchers} from '../lib/vouchers/external-voucher-importer.mjs';
+import {voucherPrecheck, voucherHonestyGate} from '../lib/voucher-precheck.mjs';
 
 const HOUR = 3600000;
 const text = value => typeof value === 'string' && value.trim() && !/[<>]|https?:\/\/|javascript:|data:/i.test(value) ? value.trim() : null;
 const marked = value => value?.fixtureOnly === true || value?.publication === 'HELD_FIXTURE';
 const containsFixture = value => value && typeof value === 'object' && (marked(value) || Object.values(value).some(containsFixture));
 const rows = value => Array.isArray(value) ? value : value?.records ?? [];
-const couponRecords = (input, now) => {
+const couponRecords = (input, now, {precheck = true} = {}) => {
  const external = importExternalVouchers(input.externalVouchers, {now, links: input.links ?? []});
  const direct = [...rows(input.feeds?.coupons), ...external.records];
  const captured = input.couponInput || input.couponSnapshot ? collectMultiCoupons(input.couponInput ?? {snapshots: [input.couponSnapshot]}, {jobs: COUPON_JOBS, now}).records : [];
- return [...direct, ...captured.filter(row => !direct.some(item => platformKey(item) === platformKey(row) && item.id === row.id && item.code === row.code))];
+ const records = [...direct, ...captured.filter(row => !direct.some(item => platformKey(item) === platformKey(row) && item.id === row.id && item.code === row.code))];
+ return precheck ? voucherPrecheck(records).records : records;
 };
 const optimizeInput = (input, now) => optimizeCoupons({records: couponRecords(input, now), events: input.couponVotes?.events ?? [],
  recheckQueue: input.couponRechecks?.recheckQueue ?? [], fixtureOnly: Boolean(containsFixture(input))}, {now});
@@ -143,7 +147,16 @@ function snapshotPriceEvidence(row, item, input, {now, links, allowFixtures}) {
    {prices: comparisons.map(point => point.platform + ': ' + cash(point.price_vnd)).join('; ')} : {saving: cash(week.price_vnd - price)};
  const label = renderCopy('evidence:' + level, 0, values);
  if (!copyGate(label)) throw Error('SNAPSHOT_EVIDENCE_COPY_INVALID');
+ // E1-E7 (Chairman approved 17/11): same-source history of this item decides the tier; only a proving tier gets reduction wording.
+ const evPoints = priceObservationsFor(row, options).filter(point => point.platform === platformKey(row) && time(point.observed_at) <= captured).sort((a, b) => time(a.observed_at) - time(b.observed_at));
+ const latest = evPoints.at(-1), tierItem = {item_id: latest?.item_id ?? row.id, platform: latest?.platform ?? platformKey(row), variant_key: latest?.variant_key, seller_key: latest?.seller_key,
+  source: latest?.source ?? url, source_url: latest?.source_url ?? url, source_kind: latest?.source_kind, price_vnd: price, observed_at: new Date(captured).toISOString(),
+  expires_at: item.expiresAt, discountEvidence: row.discountEvidence, price_original: listing.strikePrice};
+ let tier = null;
+ try { tier = evidenceFor(tierItem, evPoints, {now}); } catch { tier = null; }
+ const tierText = evidenceText(tier);
  return {evidence_level: level, evidence_label: label,
+  ...(tierText ? {evidence_tier: tier.tier, evidence_text: tierText, price_history_days: tier.price_history_days} : {}),
   ...(sparkline ? {sparkline} : {}),
   ...(listing.strikePrice ? {price_original: listing.strikePrice} : {}),
   ...(minimum !== null ? {price_min_30d: minimum} : {}),
@@ -493,6 +506,16 @@ export function capVoucherShelf(shelf, rowsByKey, keepKeys = new Set(), max = VO
  for (const candidate of under50Candidates) add('deals', candidate.record, {trusted: true, reason: candidate.reason, price: candidate.price,
   expiresAt: candidate.record.expires_at ?? candidate.record.expiresAt ?? new Date(time(candidate.record.observed_at) + 72 * HOUR).toISOString()});
  antiDropMerge(shelves, input, {now, allowFixtures});
+ // Restored vouchers need their original conditions too; current source rows
+ // remain authoritative, including a current row held by the precheck.
+ let retainedCoupons = [];
+ if (input.peakShield?.active) {
+  const currentKeys = new Set(couponRecords(input, now, {precheck: false}).filter(Boolean).map(row => row.platform + ':' + row.id));
+  retainedCoupons = couponRecords(input.peakShield.golden.input, now).filter(row => !currentKeys.has(row.platform + ':' + row.id));
+  const eligible = new Set([...rows(feeds.coupons), ...retainedCoupons].map(row => row.platform + ':' + row.id));
+  for (const target of shelves.filter(s => s.id.startsWith('vouchers-'))) target.items = target.items
+   .filter(item => !item.code || eligible.has(item.id)).map((item, index) => ({...item, rank: index + 1}));
+ }
  shelf('danang-cinemas').items = orderCinemaFilms(shelf('danang-cinemas').items).map((item, index) => ({...item, rank: index + 1}));
  if (shieldState) shieldState.active = Boolean(input.peakShield?.active);
  // Recheck after anti-drop restoration; retain source-only fields privately.
@@ -519,7 +542,7 @@ export function capVoucherShelf(shelf, rowsByKey, keepKeys = new Set(), max = VO
    const row = current ?? retainedInput.records.find(row => platformKey(row) + ':' + row.id === item.id);
    const evidence = row && snapshotPriceEvidence(row, item, current ? evidenceInput : retainedInput, {now, links, allowFixtures});
    if (!evidence || evidence.evidence_level === 'none') { excluded[id]++; return false; }
-   for (const field of ['evidence_level', 'evidence_label', 'price_original', 'price_min_30d', 'price_by_platform', 'sparkline']) delete item[field];
+   for (const field of ['evidence_level', 'evidence_label', 'evidence_tier', 'evidence_text', 'price_history_days', 'price_original', 'price_min_30d', 'price_by_platform', 'sparkline']) delete item[field];
    Object.assign(item, evidence);
    return true;
   }).map((item, index) => ({...item, rank: index + 1}));
@@ -629,7 +652,7 @@ export function capVoucherShelf(shelf, rowsByKey, keepKeys = new Set(), max = VO
  snapshot.basketFiller = {}; snapshot.groupBuyOffer = {};
  for (const record of basketCatalog.records) {
   const offers = calculateBasketOffers({...record, suggestedCoupons: (record.suggestedCoupons ?? []).filter(basketCouponAllowed)}, {now, records: basketCatalog.records,
-   coupons: [...basketCatalog.coupons, ...rows(feeds.coupons)].filter(basketCouponAllowed), links,
+   coupons: voucherPrecheck([...basketCatalog.coupons, ...rows(feeds.coupons)]).records.filter(basketCouponAllowed), links,
    goRoutes: basketCatalog.goRoutes});
   const id = platformKey(record) + ':' + record.id;
   snapshot.basketFiller[id] = offers.basketFiller; snapshot.groupBuyOffer[id] = offers.groupBuyOffer;
@@ -662,6 +685,8 @@ export function capVoucherShelf(shelf, rowsByKey, keepKeys = new Set(), max = VO
   if (listed.offers.length) snapshot.listingOffers = listed.offers;
  }
  { const combos = themeCombos(snapshot.shelves); if (combos.length) snapshot.themeCombos = combos; }
+ const voucherGate = voucherHonestyGate(snapshot, {coupons: [...rows(feeds.coupons), ...retainedCoupons], sources: productSources, now});
+ if (voucherGate.status !== 'PASS') throw Error('SNAPSHOT_VOUCHER_HONESTY_FAILED:' + voucherGate.errors.join(','));
  const gate = validateSnapshot(snapshot, schema, {now, links, allowFixtures, communityMinimum});
  if (!titleShortenerGate(snapshot)) throw Error('SNAPSHOT_TITLE_SHORT_GATE_FAILED');
  // Gate codes are a fixed vocabulary; print them so a scheduled/local run is diagnosable (diagnose() keeps only the first code).

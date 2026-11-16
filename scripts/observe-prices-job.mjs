@@ -107,7 +107,7 @@ export async function runObservePrices({root = '.', now = Date.now(), env = proc
  const token = env.ACCESSTRADE_API_TOKEN;
  if (token) {
   // 49-page cap per full pass of the Shopee feed: rotate the window every 4 hours so the whole feed is seen over a few days.
-  const run = Math.floor(now / (4 * 3600000)), startPage = 1 + (run * pages) % 40;   // the AT feed answers about 49 pages: windows 1, 21, 41, 1, ...
+  const run = Math.floor(now / (4 * 3600000)), startPage = 1 + (run * pages) % 240;   // 17/11: the feed has ~12,700 rows = ~255 pages (earlier '49 page cap' was wrong): 12 windows of 20 pages cover it in 2 days
   let rows = await fetchShopeePages(token, {startPage, pages, fetchImpl});
   if (!rows.length && startPage !== 1) rows = await fetchShopeePages(token, {startPage: 1, pages, fetchImpl});
   const {records, dropped} = shopeeObservations(rows, {observedAt});
