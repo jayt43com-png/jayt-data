@@ -2,11 +2,11 @@
  "schema": "jayt-campaign-permissions-v1",
  "basis": "docs-argon/QUY_CHUAN.md (31/10/2026), DATA_C.md CDX-02; Con Cung/Klook retain the existing scripts/deal-feed-job.mjs domain policy",
  "publisherId": "7056405346456083290",
- "lazada_at_approved": false,
+ "lazada_at_approved": true,
  "channels": {
   "shopee": {"domain": "shopee.vn", "campaignId": "4751584435713464237", "affiliateAccount": "tritran7", "campaign": "APPROVED", "api": "AVAILABLE", "link": "ISSUED_LINK_REQUIRED", "image": "OFFICIAL_FEED_ONLY", "publication": "ALLOWED_WITH_GUARD"},
   "tiktokshop": {"domain": "tiktok.com", "campaignId": "6648523843406889655", "campaign": "APPROVED", "api": "AVAILABLE", "link": "ISSUED_LINK_REQUIRED", "image": "OFFICIAL_FEED_ONLY", "publication": "ALLOWED_WITH_GUARD"},
-  "lazada": {"domain": "lazada.vn", "campaignId": "5087153089503673507", "portalId": "143", "campaign": "PENDING_APPROVAL", "api": "AVAILABLE", "link": "ISSUED_LINK_REQUIRED", "image": "OFFICIAL_FEED_ONLY", "publication": "HELD"},
+  "lazada": {"domain": "lazada.vn", "campaignId": "5087153089503673507", "portalId": "143", "campaign": "APPROVED", "api": "AVAILABLE", "link": "ISSUED_LINK_REQUIRED", "image": "OFFICIAL_FEED_ONLY", "publication": "ALLOWED_WITH_GUARD"},
   "lazaffiliate": {"domain": "lazada.vn", "memberId": "262501305", "campaign": "APPROVED", "api": "NOT_VERIFIED", "link": "ISSUED_LINK_REQUIRED", "image": "NOT_VERIFIED", "publication": "ALLOWED_WITH_GUARD"},
   "tiki": {"domain": "tiki.vn", "campaignId": "4348614231480407268", "campaign": "APPROVED", "api": "AVAILABLE", "link": "ISSUED_LINK_REQUIRED", "image": "PERMITTED_FOR_MATCHING_PRODUCT", "publication": "ALLOWED_WITH_GUARD"},
   "cellphones": {"domain": "cellphones.com.vn", "campaignId": "6259155740535091857", "campaign": "APPROVED", "api": "AVAILABLE", "link": "ISSUED_LINK_REQUIRED", "image": "OFFICIAL_FEED_ONLY", "publication": "ALLOWED_WITH_GUARD"},

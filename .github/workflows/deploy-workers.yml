@@ -13,6 +13,7 @@ on:
       - 'wrangler.health.toml'
       - 'schema.health.sql'
       - 'migrations/0278_resolver_links.sql'
+      - 'migrations/v2-10556-unknown-link.sql'
       - 'migrations/v2-292-traffic.sql'
       - 'migrations/v2-352-copy-metrics.sql'
       - 'migrations/v2-278-resolver.sql'
@@ -100,6 +101,8 @@ jobs:
         run: npx --yes wrangler@${WRANGLER_VERSION} d1 execute jayt-data --remote --config wrangler.health.toml --file schema.health.sql
       - name: Apply resolver link store
         run: npx --yes wrangler@${WRANGLER_VERSION} d1 execute jayt-data --remote --config wrangler.toml --file migrations/0278_resolver_links.sql
+      - name: Apply private unknown-link intake
+        run: npx --yes wrangler@${WRANGLER_VERSION} d1 execute jayt-data --remote --config wrangler.toml --file migrations/v2-10556-unknown-link.sql
       - name: Apply anonymous counters (idempotent, rollback by TRAFFIC_DISABLED=1 or traffic_control.enabled=0)
         run: npx --yes wrangler@${WRANGLER_VERSION} d1 execute jayt-data --remote --config wrangler.toml --file migrations/v2-292-traffic.sql
       - name: Apply anonymous copy counters (rollback with COPY_METRICS_DISABLED=1)

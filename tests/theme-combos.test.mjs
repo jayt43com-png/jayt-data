@@ -6,7 +6,7 @@ import {validateSnapshot, currentSnapshot} from '../lib/site-snapshot.mjs';
 import schema from '../config/site-snapshot-v1.schema.json' with {type: 'json'};
 import {snapshotSample, now} from '../fixtures/site-snapshot.sample.mjs';
 
-const item = (id, title, priceVnd, extra = {}) => ({id, title, priceVnd, status: 'AVAILABLE', goPath: '/go/snapshot-' + id, ...extra});
+const item = (id, title, priceVnd, extra = {}) => ({id, title, priceVnd, status: 'AVAILABLE', goPath: '/go/snapshot-' + id, media: {src: '/images/' + id + '.webp'}, ...extra});
 const shelves = items => [{id: 'deals', items}];
 test('category_tags theo từ trong tên thật; món lạ không có thẻ', () => {
  assert.deepEqual(categoryTags({title: 'Sách Collins IELTS'}), ['ban-hoc', 'sach-ca-phe']);
@@ -42,7 +42,7 @@ test('build-snapshot: category_tags đúng schema và qua cổng; snapshot khôn
  const input = await snapshotSample(), snapshot = buildSnapshot(input, {now, allowFixtures: true});
  assert.equal(validateSnapshot(snapshot, schema, {now, links: input.links, allowFixtures: true}).status, 'PASS');
  assert.equal(Object.hasOwn(snapshot, 'themeCombos'), false);
- snapshot.themeCombos = [{theme: 'ban-hoc', label: 'Bàn học', budget_vnd: 100000, total_vnd: 3, saving_vnd: 0, items: [1, 2, 3].map(n => ({id: 'x' + n, title: 't', priceVnd: 1, goPath: '/go/snapshot-x' + n}))}];
+ snapshot.themeCombos = [{theme: 'ban-hoc', label: 'Bàn học', budget_vnd: 100000, total_vnd: 3, images: ['/a', '/b', '/c'], items: [1, 2, 3].map(n => ({id: 'x' + n, title: 't', priceVnd: 1, goPath: '/go/snapshot-x' + n}))}];
  assert.ok(validateSnapshot(snapshot, schema, {now, links: input.links, allowFixtures: true}).errors.includes('THEME_COMBO_INVALID'));
 });
 test('đọc snapshot: combo còn khi cả ba món còn trên kệ, mất khi một món biến mất', () => {
@@ -53,3 +53,12 @@ test('đọc snapshot: combo còn khi cả ba món còn trên kệ, mất khi m�
  assert.equal(combos.filter(c => !themeComboErrors([c], shelves(pool)).length).length, combos.length);
  assert.equal(combos.filter(c => !themeComboErrors([c], gone).length).length, 0);
 });
+ test('pool lớn: chọn món tiết kiệm nhất mà không khóa số lượng combo', () => {
+  const pool = Array.from({length: 24}, (_, n) => item(`load-${String(n).padStart(2, '0')}`, `Sách ${n}`, 10000, {saving_vnd: n}));
+  const [combo] = themeCombos(shelves(pool), {budgets: [100000], poolLimit: pool.length});
+  assert.deepEqual(combo.items.map(i => i.id).sort(), pool.slice(-3).map(i => i.id).sort());
+  assert.equal(combo.total_vnd, combo.items.reduce((sum, i) => sum + i.priceVnd, 0));
+  const expanded = [...pool, item('extra', 'Sach extra', 10000, {saving_vnd: -1})];
+  const [expandedCombo] = themeCombos(shelves(expanded), {budgets: [100000], poolLimit: expanded.length});
+  assert.deepEqual(expandedCombo.items.map(i => i.id).sort(), combo.items.map(i => i.id).sort());
+ });

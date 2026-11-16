@@ -5,6 +5,7 @@ import {spawnSync} from 'node:child_process';
 import {runCouponJob, fetchCouponPages, ENDPOINT} from './coupon-job.mjs';
 import {runDealJob} from './deal-feed-job.mjs';
 import {runFeedJob, d1Client, priceFeedSnapshotBatch} from './price-feed-job.mjs';
+import {runUnknownPriceQueue} from './unknown-link-price-job.mjs';
 import {runCouponSnapshotJob} from './coupon-snapshot-job.mjs';
 import {selectDeals, selectorInput} from './deal-selector.mjs';
 import {readFeedPriceHistory, price_min_30d} from '../lib/feed-price-history.mjs';
@@ -146,7 +147,7 @@ export async function publicationGate({records, guard, total_rows, purpose}, {ht
   accepted[index] = row;
   checked++;
  }};
- if (purpose !== 'price-observation') await Promise.all(Array.from({length: Math.min(local ? 2 : 8, records.length)}, verify));
+ if (purpose !== 'price-observation') await Promise.all(Array.from({length: Math.min(local ? 6 : 8, records.length)}, verify));
  if (cacheFile) await rememberRedirects(cacheFile, updates, now);
  rejected.sort((a, b) => a.index - b.index);
  const detail = {redirectChecked: checked, rejected: rejected.length, reasons: {}, ip_sensitive: rejected.some(row => row.ip_sensitive), results: rejected};
@@ -242,6 +243,7 @@ export function mergeSnapshotFeeds(base, previous, staged, jobs, {now = Date.now
   books: value => recordSource(value) || list(value.candidates),
   bookCurated: value => typeof value === 'object', bookBlurbs: value => typeof value === 'object',
   venues: value => recordSource(value) || list(value.venues), quickPicks: recordSource,
+  danangOsm: value => value.schema === 'jayt-dn-venues-v1' && list(value.venues),
   saleCalendar: value => list(value.records) && list(value.studio?.events),
   couponSnapshot: value => Array.isArray(value.data) && couponSource({snapshots: [value]}),
   deeplinks: value => value.fixtureOnly !== true && (Object.hasOwn(value, 'templates') || Object.hasOwn(value, 'issuedLinks')) &&
@@ -249,6 +251,8 @@ export function mergeSnapshotFeeds(base, previous, staged, jobs, {now = Date.now
    (!Object.hasOwn(value, 'issuedLinks') || list(value.issuedLinks)) && [...Object.values(value.templates ?? {}), ...(value.issuedLinks ?? [])].every(proof =>
     proof.verified === true && proof.fixtureOnly !== true && typeof proof.source === 'string' && proof.source.trim()),
   imageRegistry: value => value.schema === 'jayt-image-registry-v1' && list(value.images),
+  // 14/11: the deal-image ledger travels with the registry; without it build-snapshot ignores every harvested picture.
+  imageHarvest: value => value.schema === 'jayt-image-harvest-v1' && list(value.items),
   couponVotes: value => list(value.events)
  })) input[key] = take(input[key], base[key], value => {
   if (!valid(value)) return false;
@@ -364,6 +368,11 @@ export async function runLive({env = process.env, fetchImpl = globalThis.fetch, 
  const rawFetch = fetchImpl;
  // Local runs give the D1 reads/writes their own per-call timeout instead of the (possibly spent) feed-collection budget.
  const query = d1Client(cloudEnv, (...args) => (local ? rawFetch : fetchImpl)(...args));
+ // Queue is scanned before general feed collection, once per SKU per UTC day.
+ if (env.UNKNOWN_LINK_INGEST_ENABLED === 'true') {
+  try { await runUnknownPriceQueue({query, env, fetchImpl: rawFetch}); }
+  catch { /* Intake storage outages do not suppress established feeds. */ }
+ }
  await mkdir(root, {recursive: true});
  const storedGolden = await readShield(GOLDEN_FILE);
  const golden = validGolden(storedGolden) ? storedGolden : null;
@@ -650,6 +659,13 @@ export async function runLive({env = process.env, fetchImpl = globalThis.fetch, 
   merged.traffic = await optional('state/out/traffic-snapshot.json');
   const catalog = selectorInput(merged.catalog);
   const now = Date.now();
+  // Shopee deals from JayT's own price history (scripts/observe-prices-job.mjs): only products at least 20% below a higher price seen on an earlier day.
+  // They join the catalog like any other record, so the usual image, redirect and truth gates still apply.
+  const shopeeHistory = [...((await optional('state/out/shopee-history-candidates.json'))?.records ?? []), ...((await optional('state/out/tiktok-history-candidates.json'))?.records ?? [])];
+  if (shopeeHistory.length) {
+   const known = new Set(catalog.records.map(record => record.id));
+   catalog.records = [...catalog.records, ...shopeeHistory.filter(record => record?.id && !known.has(record.id) && now - Date.parse(record.observed_at) < 72 * 3600000)];
+  }
   if (env.COPY_METRICS_ENABLED === '1') merged = refreshCopyMetrics(merged, {now});
   // Null keeps publication independent of an unapproved community source.
   delete merged.communityCounts;

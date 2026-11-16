@@ -7,7 +7,30 @@ const MAX_BYTES = 4 * 1024 * 1024;
 // coupon pages stay at 4 MB.
 const MAX_CAMPAIGN_BYTES = 32 * 1024 * 1024;
 
-export async function get(url, token, fetchImpl = (...args) => globalThis.fetch(...args), now = Date.now, maxBytes = MAX_BYTES) {
+// 14/11: AccessTrade answers 429 + Retry-After when pages come back to back (feeds died at page 2 from 13/11 23:45).
+// Only 429 is retried, and only briefly: <= 5 tries per call, a Retry-After above 5 s (or a non-numeric one, e.g. an HTTP-date) fails FAST with API_RATE_LIMITED instead of firing again into the window,
+// the total waiting of one call is capped, and a run-wide ledger caps retries across ALL calls (a Worker run shares ~50 subrequests): beyond it, the first 429 is final.
+export const RETRY_AFTER_MAX_MS = 5000, CALL_WAIT_BUDGET_MS = 8000, LEDGER_WINDOW_MS = 60000, LEDGER_MAX_RETRIES = 12;
+const ledger = {start: 0, retries: 0};
+export function resetRetryLedger() { ledger.start = 0; ledger.retries = 0; }
+function ledgerAllows(nowMs) {
+ if (nowMs - ledger.start >= LEDGER_WINDOW_MS) { ledger.start = nowMs; ledger.retries = 0; }
+ return ledger.retries < LEDGER_MAX_RETRIES;
+}
+export async function get(url, token, fetchImpl = (...args) => globalThis.fetch(...args), now = Date.now, maxBytes = MAX_BYTES, sleep = ms => new Promise(resolve => setTimeout(resolve, ms))) {
+ let waited = 0;
+ for (let attempt = 1; ; attempt++) {
+  try { return await getOnce(url, token, fetchImpl, now, maxBytes); }
+  catch (error) {
+   if (error?.message !== 'API_RATE_LIMITED') throw error;
+   const delay = Math.min(RETRY_AFTER_MAX_MS, (error.retryAfterMs ?? 1000) + 250);
+   // Fail fast (keep the real reason: rate limited): server asked for more than we may wait, out of tries, per-call budget spent, or the run-wide retry ledger is empty.
+   if (error.retryAfterMs === null || error.retryAfterMs > RETRY_AFTER_MAX_MS || attempt >= 5 || waited + delay > CALL_WAIT_BUDGET_MS || !ledgerAllows(now())) throw error;
+   ledger.retries++; waited += delay;
+   await sleep(delay);
+  }
+ }
+}async function getOnce(url, token, fetchImpl, now, maxBytes) {
  const u = new URL(url);
  if (u.origin !== ORIGIN || u.username || u.password) throw Error('API_ORIGIN_REJECTED');
  const controller = new AbortController();
@@ -15,6 +38,12 @@ export async function get(url, token, fetchImpl = (...args) => globalThis.fetch(
  try {
   // Workers reject redirect:'error' and credentials; manual keeps the token off any redirect because only status 200 passes.
   const response = await fetchImpl(u.href, {method:'GET', headers:{Authorization:'token ' + token, Accept:'application/json'}, redirect:'manual', signal:controller.signal});
+  if (response.status === 429) {
+   // retryAfterMs: null = a Retry-After we cannot honour (HTTP-date, NaN, negative): fail fast. Absent header = default 1 s.
+   const header = response.headers.get('retry-after'), wait = header === null ? undefined : Number(header);
+   try { await response.body?.cancel(); } catch {}
+   throw Object.assign(Error('API_RATE_LIMITED'), {retryAfterMs: header === null ? 1000 : Number.isFinite(wait) && wait > 0 ? wait * 1000 : null});
+  }
   if (response.status !== 200 || !/^application\/json/i.test(response.headers.get('content-type') || '')) throw Error('API_HTTP_OR_CONTENT_TYPE');
   if (Number(response.headers.get('content-length')) > maxBytes) throw Error('MAX_BYTES');
   const text = await response.text();

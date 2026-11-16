@@ -1,0 +1,13 @@
+{
+ "source": "fixture",
+ "observed_at": "2026-11-17T03:00:00.000Z",
+ "fixtureOnly": true,
+ "data": [
+  {"product_id":"322_900001","sku":"900001","price":"5000","url":"https://shopee.vn/product/800001/900001"},
+  {"product_id":"322_900002","price":30000000,"url":"https://shopee.vn/product/800001/900002"},
+  {"sku":"900003","price":4999,"url":"https://shopee.vn/product/800001/900003"},
+  {"sku":"900004","price":"5000-9000","url":"https://shopee.vn/product/800001/900004"},
+  {"sku":"900005","price":12000,"out_of_stock":true,"url":"https://shopee.vn/product/800001/900005"},
+  {"sku":"900001","price":6000,"url":"https://shopee.vn/product/800001/900001"}
+ ]
+}

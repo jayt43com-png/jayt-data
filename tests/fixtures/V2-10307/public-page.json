@@ -1,0 +1,23 @@
+{
+ "source": "fixture",
+ "observed_at": "2026-11-14T00:00:00.000Z",
+ "html": "<html><article class=\"wallet-offer\"><id>wallet-1</id><code>VI30</code><conditions>Thanh toán bằng ví, đơn từ 300.000 đồng.</conditions><expires>2026-12-14T00:00:00.000Z</expires><platforms>shopee, lazada</platforms></article></html>",
+ "config": {
+  "sources": [{
+   "provider": "momo",
+   "enabled": true,
+   "fixtureOnly": true,
+   "source_url": "https://momo.vn/uu-dai/fixture-wallet",
+   "rights": {"allowed": true, "usage": "fixture", "evidence_url": "https://momo.vn/fixture-permission", "observed_at": "2026-11-14T00:00:00.000Z"},
+   "robots": {"allowed": true, "source_url": "https://momo.vn/robots.txt", "observed_at": "2026-11-14T00:00:00.000Z"},
+   "template": {
+    "item": {"start": "<article class=\"wallet-offer\">", "end": "</article>"},
+    "voucher_id": {"start": "<id>", "end": "</id>"},
+    "code": {"start": "<code>", "end": "</code>"},
+    "conditions": {"start": "<conditions>", "end": "</conditions>"},
+    "expires_at": {"start": "<expires>", "end": "</expires>"},
+    "platforms": {"start": "<platforms>", "end": "</platforms>"}
+   }
+  }]
+ }
+}
