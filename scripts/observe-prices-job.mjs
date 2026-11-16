@@ -54,12 +54,12 @@ async function fetchShopeePages(token, {startPage, pages, fetchImpl = globalThis
  const rows = [];
  for (let page = startPage; page < startPage + pages; page++) {
   let response;
-  for (let attempt = 0; attempt < 4; attempt++) {
+  for (let attempt = 0; attempt < 6; attempt++) {
    response = await fetchImpl(`https://api.accesstrade.vn/v1/datafeeds?domain=shopee.vn&limit=50&page=${page}`, {headers: {Authorization: 'token ' + token, Accept: 'application/json'}, signal: AbortSignal.timeout(20000)});
    if (response.status !== 429 && response.status < 500) break;
-   await wait(Math.min(15000, 3000 * (attempt + 1)));
+   await wait(Math.min(20000, 4000 * (attempt + 1)));
   }
-  if (response.status !== 200) break;
+  if (response.status !== 200) { fetchShopeePages.lastStatus = response.status; break; }
   const data = (await response.json()).data ?? [];
   if (!data.length) break;
   rows.push(...data);
@@ -91,7 +91,7 @@ export async function runObservePrices({root = '.', now = Date.now(), env = proc
   if (!rows.length && startPage !== 1) rows = await fetchShopeePages(token, {startPage: 1, pages, fetchImpl});
   const {records, dropped} = shopeeObservations(rows, {observedAt});
   const written = await appendFeedPriceHistory(records, {directory: historyDir, now});
-  result.shopee = {startPage, rows: rows.length, accepted: records.length, dropped, written};
+  result.shopee = {startPage, rows: rows.length, ...(rows.length ? {} : {lastStatus: fetchShopeePages.lastStatus ?? 'EMPTY_PAGE'}), accepted: records.length, dropped, written};
  }
  let lazada = env.OBSERVE_LAZADA === '1' ? await newestLazadaOffers(root, now) : null;
  if (!lazada && refreshLazada && env.OBSERVE_LAZADA === '1') {
