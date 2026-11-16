@@ -1,4 +1,4 @@
-﻿import test from 'node:test';
+import test from 'node:test';
 import assert from 'node:assert/strict';
 import {evidenceText, BANNED} from '../lib/evidence-labels.mjs';
 
@@ -16,7 +16,7 @@ test('no tier, unknown tier, E5/E6 (rules not approved) -> no text', () => {
 });
 test('missing or non-positive saving, or fewer than 7 history days, never produces reduction wording', () => {
  assert.equal(evidenceText(ev('E1', null)), null); assert.equal(evidenceText(ev('E3', 0)), null); assert.equal(evidenceText(ev('E4', -5)), null);
- assert.equal(evidenceText(ev('E1', 45000, 6)), null); assert.equal(evidenceText(ev('E2', 0, 3)), null);
+ assert.equal(evidenceText(ev('E1', 45000, 6)), null); assert.equal(evidenceText(ev('E2', 0, 3)), null); assert.equal(evidenceText(ev('E2', 0, 12)), null);
 });
 test('wording passes the banned-word gate', () => {
  for (const tier of ['E1', 'E2', 'E3', 'E4', 'E7']) assert.equal(BANNED.test(evidenceText(ev(tier))), false);
