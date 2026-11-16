@@ -133,6 +133,40 @@ test('cấu trúc: thẻ ưu đãi lồng nhau có hoặc thiếu thẻ đóng n
  }
 });
 
+test('cấu trúc mục: thẻ cân bằng và nội dung ngoài mục -> giữ đúng hai ưu đãi', async () => {
+ const result = await collect([source()], '<main>Ưu đãi công khai' + card + '<hr>' +
+  card.replace('wallet-1', 'wallet-2') + '</main>');
+ assert.equal(result.status, 'READY');
+ assert.deepEqual(result.records.map(r => r.voucher_id), ['wallet-1', 'wallet-2']);
+});
+
+for (const [name, html] of [
+ ['trước mục đầu', '</article>' + card],
+ ['giữa hai mục', card + '</article>' + card.replace('wallet-1', 'wallet-2')],
+ ['ngay sau mục cuối', card + '</article>'],
+ ['không có thẻ mở', '</article>']
+]) test(`cấu trúc mục: thừa thẻ đóng ${name} -> HELD, giữ nguyên bản cũ`, async () => {
+ const previous = {records: [row()]};
+ const result = await collect([source()], html, {previous});
+ assert.equal(result.status, 'HELD');
+ assert.equal(result.held[0].reason, 'SOURCE_STRUCTURE_CHANGED');
+ assert.deepEqual(result.records, previous.records);
+});
+
+test('cấu trúc mục: thừa thẻ đóng sau mục thứ 500 -> hủy lần thu, không ghi đè', async () => workspace(async root => {
+ const configFile = join(root, 'sources.json'), outputFile = join(root, 'offers.json');
+ const s = source(); delete s.fixtureOnly;
+ await writeFile(configFile, JSON.stringify({sources: [s]}));
+ await runWalletOffersJob({execute: true, configFile, outputFile}, {now, fetchImpl: page(card)});
+ const saved = await readFile(outputFile, 'utf8');
+ const result = await runWalletOffersJob({execute: true, configFile, outputFile},
+  {now: now + 1, fetchImpl: page(card.repeat(500) + '</article>')});
+ assert.equal(result.status, 'HELD');
+ assert.equal(result.held[0].reason, 'SOURCE_STRUCTURE_CHANGED');
+ assert.equal(result.writes, 0);
+ assert.equal(await readFile(outputFile, 'utf8'), saved);
+}));
+
 test('cấu trúc: mục cuối trong 500 mục bị lồng hoặc lặp trường -> bỏ cả lần thu, giữ bản cũ', async () => {
  const previous = {records: [row()]};
  for (const last of [source().template.item.start + card + source().template.item.end,

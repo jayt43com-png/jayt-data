@@ -60,6 +60,8 @@ export function parseWalletOffers(html, source, {now = Date.now(), fixtureOnly =
  let cursor = 0, count = 0;
  while (true) {
   const start = html.indexOf(item.start, cursor);
+  const nextEnd = html.indexOf(item.end, cursor);
+  need(nextEnd < 0 || (start >= 0 && nextEnd >= start + item.start.length), 'SOURCE_STRUCTURE_CHANGED');
   if (start < 0) break;
   const end = html.indexOf(item.end, start + item.start.length);
   need(end >= 0 && ++count <= MAX_OFFERS, 'SOURCE_STRUCTURE_CHANGED');
