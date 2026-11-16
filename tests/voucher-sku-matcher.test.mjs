@@ -29,6 +29,31 @@ test('shop: thiếu hoặc danh sách shop -> không đoán shop', () => {
 test('shop: số và chuỗi cùng shop, trùng SKU -> chỉ một thẻ', () => {
  assert.deepEqual(match([voucher({shop_id: 331748})], [sku(), sku()]).cards.map(c => c.discount_applied_vnd), [60000]);
 });
+test('danh tính SKU: cùng mã hàng khác shop -> giữ đúng thẻ và giá từng shop', () => {
+ const result = match([voucher(), voucher({voucher_id: 'other-shop', shop_id: '2'})],
+  [sku(), sku({shop_id: '2', price_vnd: 700000})]);
+ assert.deepEqual(result.cards.map(c => [c.shop_id, c.voucher_id, c.price_after_voucher_vnd]),
+  [['331748', 'fixture-voucher', 540000], ['2', 'other-shop', 630000]]);
+ assert.deepEqual(result.unmatched_by_reason, {});
+});
+test('danh tính SKU: shop số và chuỗi tương đương -> không nhân đôi thẻ', () => {
+ const result = match([voucher()], [sku(), sku({shop_id: 331748})]);
+ assert.deepEqual(result.cards.map(c => c.price_after_voucher_vnd), [540000]);
+ assert.deepEqual(result.unmatched_by_reason, {});
+});
+test('danh tính SKU: thiếu shop -> chỉ mã toàn sàn được áp, không đoán shop', () => {
+ const inventory = [sku({shop_id: undefined}), sku({shop_id: null})];
+ empty(match([voucher()], inventory), 'no_matching_shop');
+ const result = match([voucher({scope: 'platform_wide', shop_id: 0})], inventory);
+ assert.deepEqual(result.cards.map(c => c.price_after_voucher_vnd), [540000]);
+});
+test('danh tính SKU: nhiều shop dùng cùng mã hàng -> xử lý độc lập mọi shop', () => {
+ const inventory = Array.from({length: 96}, (_, index) => sku({shop_id: String(index + 1)}));
+ const result = match([voucher({scope: 'platform_wide', shop_id: 0})], inventory);
+ assert.deepEqual(result.cards.map(c => [c.shop_id, c.price_after_voucher_vnd]),
+  inventory.map(s => [s.shop_id, 540000]));
+ assert.deepEqual(result.unmatched_by_reason, {});
+});
 test('ngưỡng: giá thấp hơn một đồng -> không ghép', () => empty(match([voucher({min_spend_vnd: 600001})]), 'min_spend_exceeds_price'));
 test('ngưỡng: bằng giá và bằng 0 có nguồn -> ghép đúng', () => {
  for (const min_spend_vnd of [0, 600000]) assert.equal(match([voucher({min_spend_vnd})]).cards[0].discount_applied_vnd, 60000);
