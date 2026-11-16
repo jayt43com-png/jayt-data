@@ -67,11 +67,13 @@ import {eventDateLabel} from '../lib/event-date-label.mjs';
 import {filterSmallCoupons} from '../lib/coupon-min-value.mjs';
 import {interleavePlatforms} from '../lib/platform-interleave.mjs';
 import {promoteHero} from '../lib/hero-pick.mjs';
+import {voucherHub} from '../lib/vouchers/voucher-hub.mjs';
 import {listPriceEvidence, observedPrice, priceObservationsFor} from '../lib/list-price-evidence.mjs';
 import {canonicalIdentity} from '../lib/canonical-matcher.mjs';
 import {renderCopy} from '../lib/copy-bank.mjs';
 import {copyGate} from '../lib/copy-gate.mjs';
 import {calculateCategoryPriceBands, attachCategoryPriceBands} from '../lib/category-price-band.mjs';
+import {importExternalVouchers} from '../lib/vouchers/external-voucher-importer.mjs';
 
 const HOUR = 3600000;
 const text = value => typeof value === 'string' && value.trim() && !/[<>]|https?:\/\/|javascript:|data:/i.test(value) ? value.trim() : null;
@@ -79,7 +81,8 @@ const marked = value => value?.fixtureOnly === true || value?.publication === 'H
 const containsFixture = value => value && typeof value === 'object' && (marked(value) || Object.values(value).some(containsFixture));
 const rows = value => Array.isArray(value) ? value : value?.records ?? [];
 const couponRecords = (input, now) => {
- const direct = rows(input.feeds?.coupons);
+ const external = importExternalVouchers(input.externalVouchers, {now, links: input.links ?? []});
+ const direct = [...rows(input.feeds?.coupons), ...external.records];
  const captured = input.couponInput || input.couponSnapshot ? collectMultiCoupons(input.couponInput ?? {snapshots: [input.couponSnapshot]}, {jobs: COUPON_JOBS, now}).records : [];
  return [...direct, ...captured.filter(row => !direct.some(item => platformKey(item) === platformKey(row) && item.id === row.id && item.code === row.code))];
 };
@@ -375,7 +378,12 @@ export function capVoucherShelf(shelf, rowsByKey, keepKeys = new Set(), max = VO
   const terms = text(row.terms ?? row.description);
   const voucher = row.scope === 'shop' && terms ? {...row, terms: 'Chỉ áp cho shop này. ' + terms} : row;
   if (shelf('vouchers-' + platform)) add('vouchers-' + platform, voucher, {trusted: Boolean(text(row.code) && terms &&
-   (!row.not_before || time(row.not_before) <= now)) && guardRecord(row, {now}).status === 'AVAILABLE', reason: row.title ?? row.terms});
+   (!row.not_before || time(row.not_before) <= now)) && guardRecord(row, {now,
+    goRoutes: Object.fromEntries(links.map(link => [link.goPath, link.aff_link]))}).status === 'AVAILABLE', reason: row.title ?? row.terms});
+ }
+ for (const hub of importExternalVouchers(input.externalVouchers, {now, links: input.links ?? []}).hubs) {
+  if (shelf('vouchers-' + hub.platform)) add('vouchers-' + hub.platform, hub,
+   {trusted: true, reason: hub.description, expiresAt: hub.stop_display_at});
  }
  // 12/11: with the whole Shopee feed published a voucher shelf held 4995 items: site-snapshot 12.7 MB + routes 28.9 MB, and the single D1 write failed (D1 accepts a 6 MB request, rejects 12.7 MB).
  // A shopper sees a handful of vouchers, so each voucher shelf keeps VOUCHER_SHELF_MAX items. Every gate above (truth, affiliate, expiry, trusted) already ran in add(); only the surplus of valid items is dropped.
@@ -599,6 +607,11 @@ export function capVoucherShelf(shelf, rowsByKey, keepKeys = new Set(), max = VO
   rolling14DayJourney: input.saleCalendar?.studio.rolling14DayJourney ?? rollingJourney([], {now}),
   week_timeline: buildWeekTimeline(input, {now, allowFixtures})};
  if (dealImageDrops) snapshot.imageDrops = dealImageDrops;
+ // 16/11: honest voucher hub (V2-10509): shop codes by basket segment; platform-wide count is whatever the feed really carries (0 on 16/11).
+ {
+  const hubItems = shelves.filter(s => s.id.startsWith('vouchers-')).flatMap(s => s.items), hubRows = new Map(rows(feeds.coupons).map(row => [String(row.platform ?? row.merchant ?? row.partner) + ':' + row.id, row]));
+  if (hubItems.length) snapshot.voucherHub = voucherHub(hubItems, hubRows, {now, minimumOf: voucherMinimumSpend});
+ }
  if (input.platformLeadWeek) snapshot.platform_lead_by_category = currentPlatformLeads(input.platformLeadWeek.entries, {now});
  if (input.bestHours) Object.assign(snapshot, currentBestHours(input.bestHours, {now}));
  const community = communityForSnapshot(snapshot, input.communityCounts, communityMinimum, {now});
@@ -666,6 +679,7 @@ export async function snapshotInputs({root = '.', feeds, now = Date.now(), toler
   bookCurated: 'state/editorial/books-curated.json', bookBlurbs: 'state/editorial/books-blurbs.json',
   quickPicks: 'state/quick-picks.json', links: 'state/snapshot-links.json'};
  paths.couponInput = 'state/inbox/coupon-multi.json';
+ paths.externalVouchers = 'state/inbox/external-vouchers.json';
  paths.couponVotes = 'state/inbox/coupon-votes.json';
  paths.couponRechecks = 'state/out/coupons-optimized.json';
  paths.resolverConfig = 'state/inbox/link-resolver.json';
