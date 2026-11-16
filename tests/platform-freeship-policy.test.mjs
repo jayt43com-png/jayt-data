@@ -41,8 +41,15 @@ test('loại mã: thiếu hoặc khác prior_type 1 -> không áp ngoại lệ',
  }
 });
 
-test('mã: thiếu, sai tiền tố hoặc chuỗi ghép -> không áp ngoại lệ', () => {
- for (const code of [undefined, null, '', 'FSV-', 'SAVE-FIXTURE', 'fsv-FIXTURE', 'FSV-A,FSV-B', 1]) {
+test('mã: đúng tiền tố FSV- -> không lọc thêm ký tự phía sau', () => {
+ for (const code of ['FSV-ABC.DEF', 'FSV-', 'FSV-A,FSV-B']) {
+  assert.deepEqual(platformFreeshipPolicy({...row, code}, now), capped);
+  assert.deepEqual(platformFreeshipPolicy({...row, coupons: [{coupon_code: code}]}, now), capped);
+ }
+});
+
+test('mã: thiếu hoặc sai tiền tố -> không áp ngoại lệ', () => {
+ for (const code of [undefined, null, '', 'SAVE-FIXTURE', 'fsv-FIXTURE', 1]) {
   assert.deepEqual(platformFreeshipPolicy({...row, code}, now), unchanged);
  }
 });
