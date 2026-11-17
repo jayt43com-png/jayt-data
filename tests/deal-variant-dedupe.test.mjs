@@ -12,29 +12,29 @@ const row = (id, extra = {}) => ({id, item_id: 'fixture-item', platform: 'shopee
 const rank = (rows, options = {}) => rankDeals(rows, {now, ...options});
 const ids = rows => rank(rows).map(value => value.id);
 
-test('danh tính: cùng món, sàn, người bán, biến thể -> một bản giá thấp hơn', () => {
+test('fix: cùng món, sàn, người bán, biến thể -> một bản giá thấp hơn', () => {
  const cheaper = row('cheap', {priceVnd: 90000});
- assert.deepEqual(rank([row('first'), cheaper]), [cheaper]);
+ assert.deepEqual(rank([row('first'), cheaper]), [{...cheaper, variants_count: 2}]);
 });
 
-test('danh tính: tên tiếng Việt giống nhau nhưng khác món -> giữ cả hai', () => {
- assert.deepEqual(ids([row('a'), row('b', {item_id: 'other'})]), ['a', 'b']);
+test('fix: tên tiếng Việt giống nhau, khác SKU -> gom một thẻ', () => {
+ assert.deepEqual(ids([row('a'), row('b', {item_id: 'other'})]), ['a']);
 });
 
-test('danh tính: id chuẩn khác nhau dù chung product_id -> giữ thực thể riêng theo hợp đồng', () => {
+test('fix: id chuẩn khác nhau, tên chuẩn hóa giống nhau -> gom một thẻ', () => {
  assert.deepEqual(ids([row('a', {item_id: undefined, product_id: 'shared'}),
-  row('b', {item_id: undefined, product_id: 'shared'})]), ['a', 'b']);
+  row('b', {item_id: undefined, product_id: 'shared'})]), ['a']);
 });
 
-for (const field of ['platform', 'seller_key', 'shop_id', 'variant_key', 'variant_id', 'variantId', 'sku',
- 'spid', 'variant', 'color', 'size', 'capacity', 'storage', 'ram', 'plug', 'power', 'edition', 'language']) {
+for (const field of ['platform', 'seller_key', 'shop_id', 'capacity', 'storage', 'ram', 'plug', 'power', 'edition', 'language']) {
  test(`danh tính: khác ${field} -> giữ cả hai hành động`, () => {
   assert.deepEqual(ids([row('a', {[field]: 'one'}), row('b', {[field]: 'two'})]), ['a', 'b']);
  });
 }
 
-test('danh tính: thiếu khóa món hoặc sàn -> không gom theo tên', () => {
- for (const extra of [{id: undefined, item_id: undefined}, {platform: undefined}, {item_id: '', id: ''}]) {
+test('fix: thiếu mọi danh tính hoặc sàn -> không gom', () => {
+ for (const extra of [{id: undefined, item_id: undefined, title: undefined}, {platform: undefined},
+  {item_id: '', id: '', title: ''}]) {
   const first = row('a', extra), second = row('b', extra);
   assert.deepEqual(rank([first, second]), [first, second]);
  }
@@ -49,17 +49,17 @@ test('danh tính: id số 0 và chuỗi 0 -> cùng danh tính, không mất giá
  assert.deepEqual(ids([row('a', {item_id: 0}), row('b', {item_id: '0', priceVnd: 90000})]), ['b']);
 });
 
-test('danh tính: product_id và nguồn riêng -> gom trong luồng rankDeals thật', () => {
+test('fix: product_id và nguồn riêng -> gom trong luồng rankDeals thật', () => {
  const rows = [row('a'), row('b', {priceVnd: 90000})].map(({item_id, platform, ...value}) => value);
  assert.deepEqual(rank(rows, {source: value => ({product_id: 'feed-item', merchant: 'tiki', source: 'fixture',
-  observed_at: at(0), variant_key: 'feed-variant'})}), [rows[1]]);
+  observed_at: at(0), variant_key: 'feed-variant'})}), [{...rows[1], variants_count: 2}]);
 });
 
-test('bằng chứng: đủ bốn bậc -> ưu tiên original trước giá rẻ và hoa hồng', () => {
+test('fix: đủ bốn bậc -> ưu tiên original trước giá rẻ và hoa hồng', () => {
  const original = row('original', {priceVnd: 200000, commission: 0});
  const rows = ['drop_week', 'cross_platform', 'min30'].map((evidence_level, index) =>
   row('weaker' + index, {evidence_level, priceVnd: 10000 + index, commission: 999999}));
- assert.deepEqual(rank([...rows, original]), [original]);
+ assert.deepEqual(rank([...rows, original]), [{...original, variants_count: 4}]);
  for (const [strong, weak] of [['min30', 'cross_platform'], ['cross_platform', 'drop_week'], ['drop_week', 'none']]) {
   assert.deepEqual(ids([row('weak', {evidence_level: weak}), row('strong', {evidence_level: strong})]), ['strong']);
  }
@@ -80,14 +80,14 @@ test('giá: thiếu, 0, âm hoặc chuỗi -> giữ cho cổng cũ, không che h
  }
 });
 
-test('lần kiểm: cùng bậc và giá -> giữ nguyên dữ liệu, nguồn và link bản mới', () => {
+test('fix: cùng bậc và giá -> giữ dữ liệu, nguồn và link bản mới kèm số biến thể', () => {
  const newer = row('new', {source: {label: 'fixture', checkedAt: at(0)}});
- assert.deepEqual(rank([row('old', {observed_at: at(1)}), newer]), [newer]);
+ assert.deepEqual(rank([row('old', {observed_at: at(1)}), newer]), [{...newer, variants_count: 2}]);
 });
 
-test('lần kiểm: cùng giá và giờ -> ổn định bản đầu', () => {
+test('fix: cùng giá và giờ -> ổn định bản đầu', () => {
  const first = row('first');
- assert.deepEqual(rank([first, row('second')]), [first]);
+ assert.deepEqual(rank([first, row('second')]), [{...first, variants_count: 2}]);
 });
 
 test('nguồn: thiếu nhãn hoặc giờ kiểm -> giữ nhánh hiện có và hành động đúng', () => {
@@ -116,11 +116,11 @@ test('hành động: hết hạn đúng ranh giới, thiếu link hoặc trạng
  }
 });
 
-test('biên tải: rỗng và 2000 bản trùng -> giữ bản rẻ nhất, không sửa đầu vào', () => {
+test('fix: rỗng và 2000 bản trùng -> giữ bản rẻ nhất, đếm đủ và không sửa đầu vào', () => {
  assert.deepEqual(rank([]), []);
  const rows = Array.from({length: 2000}, (_, i) => Object.freeze(row('r' + i, {priceVnd: 100000 - i})));
  Object.freeze(rows);
- assert.deepEqual(rank(rows), [rows.at(-1)]);
+ assert.deepEqual(rank(rows), [{...rows.at(-1), variants_count: 2000}]);
 });
 
 test('biên tải: tất cả thiếu khóa -> giữ mọi hành động, không tự tạo danh tính', () => {
@@ -128,15 +128,57 @@ test('biên tải: tất cả thiếu khóa -> giữ mọi hành động, không
  assert.deepEqual(new Set(rank(rows)), new Set(rows));
 });
 
-test('đột biến: bỏ sàn khỏi khóa gom -> kiểm thử bắt mất đường mua ở sàn khác', async () => {
+test('fix: bỏ sàn khỏi khóa gom -> kiểm thử bắt mất đường mua ở sàn khác', async () => {
  const source = await readFile(new URL('../lib/rank-deals.mjs', import.meta.url), 'utf8');
  const importPath = new URL('../lib/catalog-hygiene-and-diversity.mjs', import.meta.url).href;
  const mutant = source.replace("'./catalog-hygiene-and-diversity.mjs'", JSON.stringify(importPath))
-  .replace('JSON.stringify([platform, item,', 'JSON.stringify([item,');
- assert.ok(mutant.includes('JSON.stringify([item,'));
+  .replace('JSON.stringify([platform, identity,', 'JSON.stringify([identity,');
+ assert.ok(mutant.includes('JSON.stringify([identity,'));
  const {rankDeals: changed} = await import(`data:text/javascript;base64,${Buffer.from(mutant).toString('base64')}`);
  const rows = [row('shopee'), row('tiki', {platform: 'tiki'})];
  const check = ranker => assert.deepEqual(ranker(rows, {now}), rows);
  check(rankDeals);
  assert.throws(() => check(changed), assert.AssertionError);
+});
+
+for (const field of ['variant_key', 'variant_id', 'variantId', 'sku', 'spid', 'variant', 'color', 'size']) {
+ test(`fix: cùng sản phẩm khác ${field} -> một thẻ, đếm hai biến thể`, () => {
+  const first = Object.freeze(row('a', {[field]: 'one'}));
+  const cheaper = Object.freeze(row('b', {[field]: 'two', priceVnd: 90000}));
+  assert.deepEqual(rank([first, cheaper]), [{...cheaper, variants_count: 2}]);
+  assert.equal(first.variants_count, undefined);
+  assert.equal(cheaper.variants_count, undefined);
+ });
+}
+
+test('fix: parent gom khác item và tên, kể cả khi source tách riêng', () => {
+ for (const field of ['parent_id', 'parent_item_id', 'parentId', 'parent_product_id']) {
+  const rows = [row('a', {item_id: 'one', title: 'Áo thun đen'}),
+   row('b', {item_id: 'two', title: 'Áo cotton trắng', priceVnd: 90000})];
+  assert.deepEqual(rank(rows, {source: value => ({...value, [field]: 'parent'})}),
+   [{...rows[1], variants_count: 2}]);
+ }
+});
+
+test('fix: tên chỉ khác màu size -> gom; khác dung lượng model -> giữ riêng', () => {
+ for (const titles of [['Áo thun màu đen size M', 'ÁO THUN MÀU TRẮNG SIZE XL'],
+  ['Áo thun xanh dương', 'Áo thun hồng'], ['Áo thun size 38', 'Áo thun size 40']]) {
+  assert.deepEqual(ids([row('a', {item_id: 'one', title: titles[0]}),
+   row('b', {item_id: 'two', title: titles[1], priceVnd: 90000})]), ['b']);
+ }
+ for (const field of ['model', 'model_id', 'capacity', 'storage', 'ram']) {
+  assert.deepEqual(ids([row('a', {[field]: 'one'}), row('b', {[field]: 'two'})]), ['a', 'b']);
+ }
+ for (const titles of [['iPhone 16 128GB đen', 'iPhone 16 256GB trắng'],
+  ['iPhone 15 đen', 'iPhone 16 trắng']]) {
+  assert.deepEqual(ids([row('a', {item_id: 'one', title: titles[0]}),
+   row('b', {item_id: 'two', title: titles[1]})]), ['a', 'b']);
+ }
+});
+
+test('fix: danh tính nối hai nhóm -> đếm cả nhóm và giữ bản có bằng chứng mạnh', () => {
+ const rows = [row('a', {item_id: 'one', title: 'Áo thun đen'}),
+  row('b', {item_id: 'two', title: 'Áo cotton trắng', evidence_level: 'min30'}),
+  row('c', {item_id: 'two', title: 'Áo thun trắng', priceVnd: 90000})];
+ assert.deepEqual(rank(rows), [{...rows[2], variants_count: 3}]);
 });
