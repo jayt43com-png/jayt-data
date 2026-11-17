@@ -55,6 +55,22 @@
   "bestCouponByBasket": {"type":"object","additionalProperties":false,"required":["100000","300000","500000","1000000"],"properties":{"100000":{"type":"object","additionalProperties":false,"required":["shopee","tiktokshop","lazada","tiki","cellphones"],"properties":{"shopee":{"$ref":"#/$defs/basketCoupon"},"tiktokshop":{"$ref":"#/$defs/basketCoupon"},"lazada":{"$ref":"#/$defs/basketCoupon"},"tiki":{"$ref":"#/$defs/basketCoupon"},"cellphones":{"$ref":"#/$defs/basketCoupon"}}},"300000":{"type":"object","additionalProperties":false,"required":["shopee","tiktokshop","lazada","tiki","cellphones"],"properties":{"shopee":{"$ref":"#/$defs/basketCoupon"},"tiktokshop":{"$ref":"#/$defs/basketCoupon"},"lazada":{"$ref":"#/$defs/basketCoupon"},"tiki":{"$ref":"#/$defs/basketCoupon"},"cellphones":{"$ref":"#/$defs/basketCoupon"}}},"500000":{"type":"object","additionalProperties":false,"required":["shopee","tiktokshop","lazada","tiki","cellphones"],"properties":{"shopee":{"$ref":"#/$defs/basketCoupon"},"tiktokshop":{"$ref":"#/$defs/basketCoupon"},"lazada":{"$ref":"#/$defs/basketCoupon"},"tiki":{"$ref":"#/$defs/basketCoupon"},"cellphones":{"$ref":"#/$defs/basketCoupon"}}},"1000000":{"type":"object","additionalProperties":false,"required":["shopee","tiktokshop","lazada","tiki","cellphones"],"properties":{"shopee":{"$ref":"#/$defs/basketCoupon"},"tiktokshop":{"$ref":"#/$defs/basketCoupon"},"lazada":{"$ref":"#/$defs/basketCoupon"},"tiki":{"$ref":"#/$defs/basketCoupon"},"cellphones":{"$ref":"#/$defs/basketCoupon"}}}}},
   "nextSaleWindow": {"type": "object"},
   "voucherHub": {"type": "object"},
+  "stackAdvisor": {"type": "array", "minItems": 3, "maxItems": 3, "items": {"anyOf": [
+   {"type": "object", "additionalProperties": false, "required": ["basket", "found", "reason"], "properties": {
+    "basket": {"enum": [100000, 300000, 500000]}, "found": {"const": false},
+    "reason": {"enum": ["NO_VOUCHER_DATA", "NO_CODE_VALID_FOR_BASKET"]}
+   }},
+   {"type": "object", "additionalProperties": false, "required": ["basket", "found", "codes", "saving_vnd", "basket_after_vnd"], "properties": {
+    "basket": {"enum": [100000, 300000, 500000]}, "found": {"const": true},
+    "saving_vnd": {"type": "integer", "minimum": 1}, "basket_after_vnd": {"type": "integer", "minimum": 1},
+    "codes": {"type": "array", "minItems": 1, "maxItems": 2, "items": {"type": "object", "additionalProperties": false,
+     "required": ["code", "voucher_id", "platform", "scope", "goPath", "amount"], "properties": {
+      "code": {"type": "string", "minLength": 1}, "voucher_id": {"type": "string", "minLength": 1},
+      "platform": {"enum": ["shopee", "tiktokshop", "lazada", "tiki"]}, "scope": {"enum": ["shop", "platform"]},
+      "goPath": {"type": "string", "pattern": "^/go/snapshot-[A-Za-z0-9_-]+$"}, "amount": {"type": "integer", "minimum": 1}
+     }}}
+   }}
+  ]}},
   "imageDrops": {"type": "object", "additionalProperties": false, "required": ["deals", "kept"], "properties": {"deals": {"type": "integer", "minimum": 0}, "kept": {"type": "integer", "minimum": 0}, "reasons": {"type": "object", "additionalProperties": {"type": "integer", "minimum": 0}}}},
   "rolling14DayJourney": {"type": "array", "items": {"type": "object"}},
   "week_timeline": {

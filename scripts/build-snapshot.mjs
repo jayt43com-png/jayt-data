@@ -71,6 +71,7 @@ import {filterSmallCoupons} from '../lib/coupon-min-value.mjs';
 import {interleavePlatforms} from '../lib/platform-interleave.mjs';
 import {promoteHero} from '../lib/hero-pick.mjs';
 import {voucherHub, stripZeroMinimum} from '../lib/vouchers/voucher-hub.mjs';
+import {stackAdvisor} from '../lib/stack-advisor.mjs';
 import {listPriceEvidence, observedPrice, priceObservationsFor} from '../lib/list-price-evidence.mjs';
 import {canonicalIdentity} from '../lib/canonical-matcher.mjs';
 import {renderCopy} from '../lib/copy-bank.mjs';
@@ -648,6 +649,10 @@ export function capVoucherShelf(shelf, rowsByKey, keepKeys = new Set(), max = VO
   const hubItems = shelves.filter(s => s.id.startsWith('vouchers-')).flatMap(s => s.items), hubRows = new Map(rows(feeds.coupons).map(row => [String(row.platform ?? row.merchant ?? row.partner) + ':' + row.id, row]));
   if (hubItems.length) snapshot.voucherHub = voucherHub(hubItems, hubRows, {now, minimumOf: voucherMinimumSpend});
  }
+  const advisorCodes = Object.values(snapshot.voucherHub?.segments ?? {}).flat()
+   .filter(code => code.min_known !== false && ['shop', 'platform_wide'].includes(code.scope) && code.kind !== 'FREESHIP')
+   .map(code => ({...code, max_discount_vnd: code.max_discount}));
+  snapshot.stackAdvisor = stackAdvisor(advisorCodes, {now});
  if (input.platformLeadWeek) snapshot.platform_lead_by_category = currentPlatformLeads(input.platformLeadWeek.entries, {now});
  if (input.bestHours) Object.assign(snapshot, currentBestHours(input.bestHours, {now}));
  const community = communityForSnapshot(snapshot, input.communityCounts, communityMinimum, {now});
