@@ -7,7 +7,7 @@ import {runDealJob} from './deal-feed-job.mjs';
 import {runFeedJob, d1Client, priceFeedSnapshotBatch} from './price-feed-job.mjs';
 import {runUnknownPriceQueue} from './unknown-link-price-job.mjs';
 import {runDeeplinkQueue, readDeeplinkRoutes} from './deeplink-queue-job.mjs';
-import {runSourceHealthReport} from './source-health-report.mjs';
+import {runSourceHealthReport, updateCrossMarketHealth} from './source-health-report.mjs';
 import {runPriceHistoryCoverage} from './price-history-coverage.mjs';
 import {runCouponSnapshotJob} from './coupon-snapshot-job.mjs';
 import {selectDeals, selectorInput} from './deal-selector.mjs';
@@ -697,6 +697,7 @@ export async function runLive({env = process.env, fetchImpl = globalThis.fetch, 
   // Shopee deals from JayT's own price history (scripts/observe-prices-job.mjs): only products at least 20% below a higher price seen on an earlier day.
   // They join the catalog like any other record, so the usual image, redirect and truth gates still apply.
   await appendHistoryCandidates(catalog, {now});
+  await updateCrossMarketHealth(catalog.records, {root, now});
   if (env.COPY_METRICS_ENABLED === '1') merged = refreshCopyMetrics(merged, {now});
   // Null keeps publication independent of an unapproved community source.
   delete merged.communityCounts;

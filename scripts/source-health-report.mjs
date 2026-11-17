@@ -1,6 +1,23 @@
 import {readFile, writeFile, mkdir, rename, rm} from 'node:fs/promises';
 import {join} from 'node:path';
 import {voucherSourceHealth} from '../lib/source-health-report.mjs';
+import {writeCrossMarketGroups, crossMarketCounts} from '../lib/cross-market-matcher.mjs';
+
+const save = async (path, value) => {
+ await writeFile(path + '.tmp', JSON.stringify(value, null, 1) + '\n');
+ await rename(path + '.tmp', path);
+};
+
+// Called with the snapshot catalog after history candidates have joined it.
+export async function updateCrossMarketHealth(records, {root = 'state/cloud', now = Date.now()} = {}) {
+ const result = await writeCrossMarketGroups(records, {now, outFile: join(root, 'cross-market-groups.json'), dryRun: false});
+ const file = join(root, 'source-health-report.json');
+ const report = JSON.parse(await readFile(file, 'utf8'));
+ report.cross_market_groups = {generated_at: result.generated_at, status: result.status, ...crossMarketCounts(result.groups)};
+ await save(join(root, 'source-health-report', report.day + '.json'), report);
+ await save(file, report);
+ return report.cross_market_groups;
+}
 
 // Called after collection, before snapshot assembly: even a held publication
 // leaves its diagnostic in the existing cached/uploaded state/cloud artifact.
@@ -20,10 +37,6 @@ export async function runSourceHealthReport({records = [], completePlatforms = [
  const daily = join(root, 'source-health-report'), outbox = join(root, 'outbox', 'source-health-report.json');
  await mkdir(daily, {recursive: true});
  await mkdir(join(root, 'outbox'), {recursive: true});
- const save = async (path, value) => {
-  await writeFile(path + '.tmp', JSON.stringify(value, null, 1) + '\n');
-  await rename(path + '.tmp', path);
- };
  await save(join(daily, day + '.json'), report);
  await save(file, report);
  if (report.alerts.length) {
