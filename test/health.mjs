@@ -1,6 +1,7 @@
 import assert from 'node:assert/strict';
 import {readFile} from 'node:fs/promises';
 import {DatabaseSync} from 'node:sqlite';
+import {pathToFileURL} from 'node:url';
 import worker, {runHealth} from '../src/health.js';
 
 const START = Date.parse('2026-11-01T10:00:00Z');
@@ -282,4 +283,8 @@ export async function testHealth() {
   }
  } finally { sqlite.close(); }
  console.log('PASS: health web failure/recovery, commerce shape/count, stale/missing data, Telegram failure/retry, D1 lease and scheduled entry; mocked transport only.');
+}
+
+if (process.argv[1] && import.meta.url === pathToFileURL(process.argv[1]).href) {
+ await testHealth();
 }
