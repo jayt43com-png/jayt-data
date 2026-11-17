@@ -33,9 +33,7 @@ test('first run without previous: only absolute rules (vouchers>0, deals>=40, pa
  assert.deepEqual(countsOf(snap()), {vouchers: 53, deals: 57, books: 48}); assert.deepEqual(countsOf(null), {vouchers: 0, deals: 0, books: 0});
 });
 
-test('books-only drop is allowed once the live row is older than 6 h (flagged), but never together with another failure', () => {
- const stale = {...live, generatedAt: '2026-11-17T00:00:00Z'}, at = Date.parse('2026-11-17T07:00:00Z');
- const ok = snapshotRegressionGate(snap({b: 10}), stale, {payloadBytes: 1, now: at}); assert.equal(ok.status, 'PASS'); assert.deepEqual(ok.allowed, ['books_drop']);
- assert.equal(snapshotRegressionGate(snap({b: 10}), {...live, generatedAt: '2026-11-17T05:00:00Z'}, {payloadBytes: 1, now: at}).status, 'FAIL');
- assert.equal(snapshotRegressionGate(snap({b: 10, v: 0}), stale, {payloadBytes: 1, now: at}).status, 'FAIL');
+test('books-only drop now ALWAYS blocks (the 6 h allowance was removed 17/11 once books reached 48 again)', () => {
+ const stale = {...live, generatedAt: '2026-11-17T00:00:00Z'};
+ assert.deepEqual(snapshotRegressionGate(snap({b: 10}), stale, {payloadBytes: 1, now: Date.parse('2026-11-17T07:00:00Z')}).failures, ['books_drop']);
 });
