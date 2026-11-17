@@ -64,7 +64,7 @@ test('fix V2-10612: maximize valid same-platform combinations for each basket', 
  // Exercise the hub-to-snapshot boundary with valid shop and platform source rows.
  const source = readFileSync(new URL('../scripts/build-snapshot.mjs', import.meta.url), 'utf8');
  const wiring = source.slice(source.indexOf('  const advisorCodes ='), source.indexOf(' if (input.platformLeadWeek)')).replace(/\n }\s*$/, '');
- const advise = specs => {
+ const advise = (specs, goPath) => {
   const input = inputFor(specs.map(spec => ({...spec, scope: 'shop'})));
   const snapshot = buildSnapshot(input, {now, allowFixtures: true});
   input.feeds.coupons.records.forEach((row, index) => {row.scope = specs[index].scope ?? 'shop';});
@@ -73,6 +73,7 @@ test('fix V2-10612: maximize valid same-platform combinations for each basket', 
    .map(item => ({...item, source: {...item.source, label: item.source.label.replace(/^www\./, '')}}));
   snapshot.voucherHub = voucherHub(items, hubRows, {now, minimumOf: row => row.minimum_spend});
   assert.equal(hubCodes(snapshot).length, specs.length);
+  if (goPath !== undefined) hubCodes(snapshot).forEach(code => {code.goPath = goPath;});
   Function('snapshot', 'hubRows', 'stackAdvisor', 'now', wiring)(snapshot, hubRows, stackAdvisor, now);
   return snapshot;
  };
@@ -93,6 +94,9 @@ test('fix V2-10612: maximize valid same-platform combinations for each basket', 
   assert.equal(code.goPath, hubCodes(snapshot).find(item => item.voucher_id === code.voucher_id && item.platform === code.platform).goPath);
  }
  assert.deepEqual(schemaErrors(snapshot, schema), []);
+ for (const goPath of [null, '', 'https://shopee.vn/raw', '/go/unregistered']) {
+  assert.deepEqual(advise(specs, goPath).stackAdvisor, empty('NO_VOUCHER_DATA'));
+ }
 });
 
 test('snapshot.stackAdvisor: mã shop theo giỏ -> đúng tiền và giữ goPath thật', () => {
@@ -106,6 +110,27 @@ test('snapshot.stackAdvisor: mã shop theo giỏ -> đúng tiền và giữ goPa
  assert.deepEqual(snapshot.stackAdvisor.map(row => row.codes.map(code => code.code)), [['SHOP'], ['MIDSHOP'], ['BIGSHOP']]);
  for (const row of snapshot.stackAdvisor) for (const code of row.codes) {
   const original = hubCodes(snapshot).find(voucher => voucher.voucher_id === code.voucher_id && voucher.platform === code.platform);
+  assert.equal(code.goPath, original.goPath);
+  assert.ok(sample.links.some(link => link.goPath === code.goPath));
+ }
+ assert.deepEqual(schemaErrors(snapshot, schema), []);
+});
+
+test('snapshot.stackAdvisor: sáu mã trong segments -> chọn đúng mã cho giỏ 100K/300K/500K', () => {
+ const snapshot = build([
+  {code: 'S100', minimum_spend: 100000, discount_value: 20000},
+  {code: 'S100ALT', shop_id: '34', minimum_spend: 100000, discount_value: 15000},
+  {code: 'S300', minimum_spend: 300000, discount_value: 40000},
+  {code: 'S300ALT', shop_id: '34', minimum_spend: 300000, discount_value: 45000},
+  {code: 'S500', minimum_spend: 500000, discount_value: 80000},
+  {code: 'S500ALT', shop_id: '34', minimum_spend: 500000, discount_value: 90000}
+ ]);
+ const vouchers = hubCodes(snapshot);
+ assert.deepEqual(vouchers.map(row => row.code).sort(), ['S100', 'S100ALT', 'S300', 'S300ALT', 'S500', 'S500ALT']);
+ assert.deepEqual(snapshot.stackAdvisor.map(row => [row.basket, row.codes.map(code => code.code), row.saving_vnd, row.basket_after_vnd]),
+  [[100000, ['S100'], 20000, 80000], [300000, ['S300ALT'], 45000, 255000], [500000, ['S500ALT'], 90000, 410000]]);
+ for (const row of snapshot.stackAdvisor) for (const code of row.codes) {
+  const original = vouchers.find(voucher => voucher.voucher_id === code.voucher_id && voucher.platform === code.platform);
   assert.equal(code.goPath, original.goPath);
   assert.ok(sample.links.some(link => link.goPath === code.goPath));
  }
