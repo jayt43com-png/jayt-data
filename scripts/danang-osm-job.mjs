@@ -13,20 +13,23 @@ import {cleanVenueName, coffeeShelfOk} from '../lib/venue-name-clean.mjs';
 // Opening-hours grammar lives in lib/osm-hours.mjs (V2-10417); kept under the old name for callers and tests.
 export const parseOpeningHours = parseOsmHours;
 
+// 17/11: the source tags the display fields are read from (name:vi, opening_hours, website, image) travel with each venue; nothing else is copied.
+const KEEP_TAGS = ['name:vi', 'opening_hours', 'website', 'contact:website', 'image', 'wikimedia_commons', 'contact:facebook'];
+const pickTags = tags => Object.fromEntries(KEEP_TAGS.filter(key => typeof tags?.[key] === 'string' && tags[key].trim()).map(key => [key, tags[key].trim()]));
 export function osmVenues(overpassJson, {now = Date.now(), ttlHours = 72} = {}) {
  const observed_at = new Date(now).toISOString(), expires_at = new Date(now + ttlHours * 3600000).toISOString();
  const venues = [], cinemas = [], held = {no_hours: 0, bad_hours: 0};
  const tagsById = new Map((overpassJson?.elements ?? []).map(element => [element.type + '/' + element.id, element.tags]));
  for (const place of normalizeOsmElements(overpassJson)) {
   // Cinemas are listed by name and place whether or not OSM has hours for them (showtimes live on the cinema's own site).
-  if (place.category === 'cinema') { cinemas.push({id: 'osm-' + place.osm_id.replace('/', '-'), name: cleanVenueName(tagsById.get(place.osm_id), place.name) ?? place.name, address: fromTags(tagsById.get(place.osm_id)), type_label: categoryLabel(place.category, tagsById.get(place.osm_id)), lat: place.lat, lon: place.lon, source_url: 'https://www.openstreetmap.org/' + place.osm_id, observed_at, expires_at, attribution: place.attribution}); continue; }
+  if (place.category === 'cinema') { cinemas.push({id: 'osm-' + place.osm_id.replace('/', '-'), name: cleanVenueName(tagsById.get(place.osm_id), place.name) ?? place.name, address: fromTags(tagsById.get(place.osm_id)), type_label: categoryLabel(place.category, tagsById.get(place.osm_id)), lat: place.lat, lon: place.lon, tags: pickTags(tagsById.get(place.osm_id)), source_url: 'https://www.openstreetmap.org/' + place.osm_id, observed_at, expires_at, attribution: place.attribution}); continue; }
   if (!place.opening_hours) { held.no_hours++; continue; }
   const intervals = parseOpeningHours(place.opening_hours);
   if (!intervals) { held.bad_hours++; continue; }
   const shownName = cleanVenueName(tagsById.get(place.osm_id), place.name); if (!shownName) continue;
   venues.push({id: 'osm-' + place.osm_id.replace('/', '-'), name: shownName, category: place.category === 'cafe' && !coffeeShelfOk(shownName, tagsById.get(place.osm_id)) ? 'food' : place.category, address: fromTags(tagsById.get(place.osm_id)), type_label: categoryLabel(place.category, tagsById.get(place.osm_id)), lat: place.lat, lon: place.lon,
    tags: {'name:vi': tagsById.get(place.osm_id)?.['name:vi'], opening_hours: place.opening_hours},
-   dishes: [], hours: {intervals, source_url: 'https://www.openstreetmap.org/' + place.osm_id, observed_at, expires_at}, attribution: place.attribution});
+   tags: pickTags(tagsById.get(place.osm_id)), dishes: [], hours: {intervals, source_url: 'https://www.openstreetmap.org/' + place.osm_id, observed_at, expires_at}, attribution: place.attribution});
  }
  return {schema: 'jayt-dn-venues-v1', fixtureOnly: false, source: 'openstreetmap-overpass', venues, cinemas, held};
 }
