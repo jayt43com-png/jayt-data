@@ -116,10 +116,14 @@ async function candidates(venue, request) {
  if (!tags) throw Error('OSM_TAGS_MISSING');
  const found = [], errors = [];
  if (ai(JSON.stringify(tags))) throw Error('AI_IMAGE_REJECTED');
- if (tags.image) found.push({source_url: publicUrl(tags.image).href, page_url: page, origin: 'osm-image'});
+ if (tags.image) {
+  try { found.push({source_url: publicUrl(tags.image).href, page_url: page, origin: 'osm-image'}); }
+  catch (error) { errors.push(error.message); }
+ }
  const commons = commonsFileFromOsm(tags);
  if (commons) {
   try {
+   const before = found.length;
    const query = new URLSearchParams({action: 'query', format: 'json', prop: 'imageinfo', iiprop: 'url|extmetadata', titles: commons.file});
    const response = await request('https://commons.wikimedia.org/w/api.php?' + query);
    const pages = Object.values(JSON.parse(response.data).query?.pages ?? {});
@@ -127,12 +131,13 @@ async function candidates(venue, request) {
     if (ai(JSON.stringify(p))) continue;
     for (const photo of filterCommonsImages(p.imageinfo)) found.push({source_url: photo.image_url, page_url: photo.source_url, license: photo.license, attribution: photo.artist_clean, origin: 'osm-commons'});
    }
-   if (!found.length) errors.push('COMMONS_LICENSE_OR_ATTRIBUTION_MISSING');
+   if (found.length === before) errors.push('COMMONS_LICENSE_OR_ATTRIBUTION_MISSING');
   } catch (error) { errors.push(error.message); }
  }
  const website = tags.website || tags['contact:website'];
  if (website) {
   try {
+   const before = found.length;
    const response = await request(publicUrl(website).href), html = response.data.toString('utf8');
    for (const tag of html.match(/<meta\b[^>]*>/gi) ?? []) {
     const attrs = Object.fromEntries([...tag.matchAll(/([\w:-]+)\s*=\s*(?:"([^"]*)"|'([^']*)')/g)].map(m => [m[1].toLowerCase(), unescapeHtml(m[2] ?? m[3])]));
@@ -140,11 +145,11 @@ async function candidates(venue, request) {
      found.push({source_url: publicUrl(new URL(attrs.content, response.url).href).href, page_url: response.url, origin: 'official-og-image'}); break;
     }
    }
-   if (!found.length) errors.push('WEBSITE_OG_IMAGE_MISSING');
+   if (found.length === before) errors.push('WEBSITE_OG_IMAGE_MISSING');
   } catch (error) { errors.push(error.message); }
  }
  if (!found.length) throw Error(errors.join(';') || 'OSM_IMAGE_COMMONS_WEBSITE_TAGS_MISSING');
- return found;
+ return {found, errors};
 }
 
 // Use the existing host ImageMagick decoder, without adding a dependency.
@@ -209,7 +214,8 @@ export async function runDanangMedia({root = '.', execute = false, limit = 30, n
   const row = {venue_id: venue.id, file: null, source_url: null, page_url: null, fetched_at: new Date(now).toISOString(), status: 'MISSING'};
   const failures = [];
   try {
-   const sources = await candidates(venue, request);
+   const {found: sources, errors} = await candidates(venue, request);
+   failures.push(...errors);
    for (const source of sources) {
     try {
      delete row.license; delete row.attribution;
@@ -253,6 +259,8 @@ export async function auditDanangLedger({root = '.', decode = decodeImage} = {})
    if (row.status !== 'ACTIVE') { if (row.file || !row.reason) throw Error('INACTIVE_FILE_OR_REASON_INVALID'); continue; }
    if (row.file !== fileOf(row) || row.aiGenerated !== false) throw Error('LEDGER_FILE_OR_AI_INVALID');
    publicUrl(row.source_url); publicUrl(row.page_url);
+   if (row.origin === 'osm-commons' && !filterCommonsImages([{url: row.source_url, descriptionurl: row.page_url,
+    extmetadata: {LicenseShortName: {value: row.license}, Artist: {value: row.attribution}}}]).length) throw Error('LEDGER_COMMONS_ATTRIBUTION_INVALID');
    if (row.width !== 480 || row.height !== 320 || !(Math.min(row.quality?.width, row.quality?.height) >= 720) ||
        !row.quality?.contentHash || !Number.isFinite(row.quality.whiteRatio) || row.quality.whiteRatio >= .98 ||
        !Number.isFinite(row.quality.topBandRatio) || row.quality.topBandRatio >= .035) throw Error('LEDGER_QUALITY_INVALID');

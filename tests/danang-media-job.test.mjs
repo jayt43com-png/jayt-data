@@ -125,9 +125,53 @@ test('website thiếu og:image -> MISSING có lý do', async t => {
  assert.equal(f.row.reason, 'WEBSITE_OG_IMAGE_MISSING');
 });
 
+for (const image of ['not-a-url', 'https://maps.google.com/photo.jpg']) test(`nguồn dự phòng: tag ${image} sai -> dùng ảnh website chính chủ`, async t => {
+ const f = await fixture(t, {tags: {image, website: 'https://venue.example/cafe'},
+  handler: url => url.endsWith('/cafe') && new Response('<meta property="og:image" content="/photo.png">')});
+ assert.equal(f.row.status, 'ACTIVE'); assert.equal(f.row.source_url, source);
+ assert.equal(f.row.page_url, 'https://venue.example/cafe');
+ assert.equal(f.calls.some(c => c.url === image), false);
+ assert.deepEqual(await auditDanangLedger({root: f.root, decode: fakeDecode}), {status: 'PASS', active: 1, findings: []});
+});
+
+test('nguồn dự phòng: ảnh OSM 404 -> dùng ảnh og:image còn tải được', async t => {
+ const f = await fixture(t, {tags: {image: 'https://venue.example/gone.png', website: 'https://venue.example/cafe'}, handler: url =>
+  url.endsWith('/cafe') ? new Response('<meta property="og:image" content="/photo.png">') : url.endsWith('/gone.png') && new Response('', {status: 404})});
+ assert.equal(f.row.status, 'ACTIVE'); assert.equal(f.row.source_url, source);
+ assert.equal(f.row.origin, 'official-og-image'); assert.equal(f.row.reason, undefined);
+});
+
+test('nguồn dự phòng: mọi nguồn lỗi -> giữ cả lỗi ảnh và lỗi website', async t => {
+ const f = await fixture(t, {tags: {image: source, website: 'https://venue.example/cafe'}, handler: url =>
+  url.endsWith('/cafe') ? new Response('<html></html>') : url === source && new Response('', {status: 404})});
+ assert.equal(f.row.status, 'MISSING'); assert.equal(f.row.file, null);
+ assert.equal(f.row.reason, 'WEBSITE_OG_IMAGE_MISSING;SOURCE_HTTP_404');
+ assert.equal(f.result.missing, f.result.total);
+});
+
+test('nguồn dự phòng: URL sai và Commons thiếu quyền -> ghi đủ lý do, không tải ảnh', async t => {
+ const f = await fixture(t, {tags: {image: 'invalid', wikimedia_commons: 'File:Quan.jpg'}, handler: url =>
+  url.includes('/w/api.php') && Response.json({query: {pages: {1: {imageinfo: [{url: source}]}}}})});
+ assert.equal(f.row.status, 'MISSING');
+ assert.equal(f.row.reason, 'SOURCE_URL_INVALID;COMMONS_LICENSE_OR_ATTRIBUTION_MISSING');
+ assert.equal(f.calls.some(c => c.url === source), false);
+});
+
 test('Commons: đúng file OSM, giấy phép và tác giả -> lưu ghi công', async t => {
  const f = await fixture(t, {tags: {wikimedia_commons: 'File:Quan Da Nang.jpg'}, handler: url => url.includes('/w/api.php') && Response.json({query: {pages: {1: {imageinfo: [{url: source, descriptionurl: 'https://commons.wikimedia.org/wiki/File:Quan_Da_Nang.jpg', extmetadata: {LicenseShortName: {value: 'CC BY-SA 4.0'}, Artist: {value: '<b>Tác giả</b>'}}}]}}}})});
  assert.equal(f.row.status, 'ACTIVE'); assert.equal(f.row.license, 'CC BY-SA 4.0'); assert.equal(f.row.attribution, 'Tác giả');
+ assert.deepEqual(await auditDanangLedger({root: f.root, decode: fakeDecode}), {status: 'PASS', active: 1, findings: []});
+});
+
+for (const [field, value] of [['license', undefined], ['attribution', undefined], ['license', 'CC BY-NC 4.0'], ['attribution', '   ']]) test(`img-audit Commons: ${field}=${value} -> FAIL sau khi làm hỏng sổ`, async t => {
+ const f = await fixture(t, {tags: {wikimedia_commons: 'File:Quan.jpg'}, handler: url => url.includes('/w/api.php') &&
+  Response.json({query: {pages: {1: {imageinfo: [{url: source, descriptionurl: 'https://commons.wikimedia.org/wiki/File:Quan.jpg',
+   extmetadata: {LicenseShortName: {value: 'CC BY 4.0'}, Artist: {value: 'Tác giả'}}}]}}}})});
+ assert.equal(f.row.status, 'ACTIVE');
+ f.row[field] = value; await writeFile(join(f.root, LEDGER), JSON.stringify(f.ledger));
+ const audit = await auditDanangLedger({root: f.root, decode: fakeDecode});
+ assert.equal(audit.status, 'FAIL'); assert.equal(audit.active, 0);
+ assert.deepEqual(audit.findings, [{venue_id: f.row.venue_id, reason: 'LEDGER_COMMONS_ATTRIBUTION_INVALID'}]);
 });
 
 test('Commons thiếu quyền -> không dùng ảnh', async t => {
