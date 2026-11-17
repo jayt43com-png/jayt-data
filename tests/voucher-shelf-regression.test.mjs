@@ -4,6 +4,7 @@ import {readFile} from 'node:fs/promises';
 import {readFileSync} from 'node:fs';
 import {buildSnapshot, couponRecords} from '../scripts/build-snapshot.mjs';
 import {guardRecord} from '../lib/truth-and-affiliate-guard.mjs';
+import {voucherPrecheck} from '../lib/voucher-precheck.mjs';
 import {snapshotSample, now} from '../fixtures/site-snapshot.sample.mjs';
 
 {
@@ -34,14 +35,36 @@ const assertKept = (snapshot, rows) => {
 
 test('couponRecords: 20 coupon thô -> phân loại đúng số tiền, giữ điều kiện chưa biết là null', () => {
  const input = inputFor(), before = structuredClone(input), rows = input.feeds.coupons.records;
+ assert.ok(rows.every(row => !Object.hasOwn(row, 'classification')));
+ assert.deepEqual(couponRecords(input, now, {precheck: false}), rows);
+ const unclassified = voucherPrecheck(rows);
+ assert.deepEqual(unclassified.records, []);
+ assert.deepEqual(unclassified.held.map(row => row.id), rows.map(row => row.id));
+ assert.ok(unclassified.held.every(row => row.reasons.includes('MINIMUM_UNKNOWN') && row.reasons.includes('BENEFIT_UNKNOWN')));
  const records = couponRecords(input, now);
  assert.deepEqual(records.map(row => row.id).sort(), rows.map(row => row.id).sort());
+ assert.deepEqual(voucherPrecheck(records), {status: 'PASS', records, held: []});
  for (const row of records) {
   const raw = rows.find(item => item.id === row.id);
   assert.deepEqual(row.classification, {minimum_spend: raw.minimum_spend, kind: 'AMOUNT',
    discount_value: raw.discount_value, discount_percentage: null, max_value: null,
    new_customer_only: null, all_categories: null});
  }
+ assert.deepEqual(input, before);
+});
+
+test('couponRecords/voucherPrecheck: phân loại trước cổng -> giữ coupon thô trên kệ và hub', () => {
+ const input = inputFor(), rows = input.feeds.coupons.records, before = structuredClone(input);
+ // Feeding raw records straight to the gate reproduces the empty-shelf regression.
+ const premature = voucherPrecheck(rows);
+ assert.deepEqual(premature.records, []);
+ assert.deepEqual(premature.held.map(row => row.id), rows.map(row => row.id));
+ assert.ok(premature.held.every(row => row.reasons.includes('MINIMUM_UNKNOWN') && row.reasons.includes('BENEFIT_UNKNOWN')));
+ const classified = couponRecords(input, now), checked = voucherPrecheck(classified);
+ assert.deepEqual(checked.records.map(row => row.id), rows.map(row => row.id));
+ assert.deepEqual(checked.held, []);
+ assert.deepEqual(checked.records, classified);
+ assertKept(build(input), rows);
  assert.deepEqual(input, before);
 });
 
@@ -115,6 +138,7 @@ for (const [name, change] of [
 ]) test(`coupon thô: ${name} -> giữ lại để kiểm, không lên kệ và hub; mã tốt vẫn còn`, () => {
  const input = inputFor(), rows = input.feeds.coupons.records;
  change(rows[0]);
+ assert.deepEqual(couponRecords(input, now).map(row => row.id).sort(), rows.slice(1).map(row => row.id).sort());
  assertKept(build(input), rows.slice(1));
 });
 
