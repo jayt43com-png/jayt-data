@@ -70,7 +70,7 @@ import {eventDateLabel} from '../lib/event-date-label.mjs';
 import {filterSmallCoupons} from '../lib/coupon-min-value.mjs';
 import {interleavePlatforms} from '../lib/platform-interleave.mjs';
 import {promoteHero} from '../lib/hero-pick.mjs';
-import {voucherHub} from '../lib/vouchers/voucher-hub.mjs';
+import {voucherHub, stripZeroMinimum} from '../lib/vouchers/voucher-hub.mjs';
 import {listPriceEvidence, observedPrice, priceObservationsFor} from '../lib/list-price-evidence.mjs';
 import {canonicalIdentity} from '../lib/canonical-matcher.mjs';
 import {renderCopy} from '../lib/copy-bank.mjs';
@@ -236,13 +236,15 @@ export function orderVouchersByBenefit(shelf, rowsByKey, now = Date.now()) {
   const value = row => Math.max(0, Number(row?.max_value ?? row?.discount_value ?? 0) || 0);
   // 17/11 Chairman: a platform-wide code (whole marketplace) leads, then Tiki Trading, then shop codes (one shop); the benefit decides only inside one scope.
   const scopeRank = item => { const row = meta(item); return ['toan_san', 'platform_wide'].includes(row.scope) ? 0 : /tiki trading/i.test(String(row.shop_name ?? row.seller_name ?? '')) ? 1 : 2; };
-  shelf.items = [...shelf.items].sort((a, b) => scopeRank(a) - scopeRank(b) || value(meta(b)) - value(meta(a)) || (Number(meta(a).minimum_spend) || 0) - (Number(meta(b).minimum_spend) || 0)
+  const knownMin = item => Number.isFinite(voucherMinimumSpend(meta(item))) ? 0 : 1;
+  shelf.items = [...shelf.items].sort((a, b) => scopeRank(a) - scopeRank(b) || knownMin(a) - knownMin(b) || value(meta(b)) - value(meta(a)) || (Number(meta(a).minimum_spend) || 0) - (Number(meta(b).minimum_spend) || 0)
     || (Date.parse(b.expiresAt) || 0) - (Date.parse(a.expiresAt) || 0) || String(a.id).localeCompare(String(b.id))).map((item, index) => {
     const row = meta(item), expiry = couponExpiryLabel(item.expires_at ?? row.end_time ?? row.expires_at, now).label;
     // The basket threshold is the feed field or, when that is empty, the amount the code's own text names; with neither, no basket sentence (never 'no minimum' by default).
     const minimum = voucherMinimumSpend(row);
-    const hint = Number.isFinite(minimum) ? voucherBasketHint({...row, minimum_spend: minimum}).label : '';
-    return {...item, rank: index + 1, ...(hint ? {basket_hint: hint} : {}), ...(expiry ? {expiry_label: expiry} : {})};
+    const hint = Number.isFinite(minimum) ? voucherBasketHint({...row, minimum_spend: minimum}).label : 'Xem điều kiện tại shop';
+    const cleanTerms = stripZeroMinimum(item.terms);
+    return {...item, rank: index + 1, ...(typeof item.terms === 'string' ? {terms: cleanTerms} : {}), ...(hint ? {basket_hint: hint} : {}), ...(expiry ? {expiry_label: expiry} : {})};
   });
   return shelf;
 }
