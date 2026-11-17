@@ -47,6 +47,7 @@ import {prepareSwipeItems, packageSwipeDecks} from '../lib/swipe-deck-packager.m
 import {attachDealCoupons} from '../lib/deal-coupon-matcher.mjs';
 import {buildListingOffers} from '../lib/listing-offers.mjs';
 import {evidenceFor} from '../lib/evidence-engine.mjs';
+import {snapshotRegressionGate, tableOf} from '../lib/snapshot-regression-gate.mjs';
 import {evidenceText} from '../lib/evidence-labels.mjs';
 import {categoryTags, themeCombos, eventDates, attachVoucherItems} from '../lib/theme-combos.mjs';
 import {buildProductDetails} from '../lib/product-details.mjs';
@@ -860,7 +861,15 @@ export async function runBuildSnapshot({input, inputFile, outputFile = 'src/site
   const payload = JSON.stringify(body);
   const sizes = payloadSizes(body);
   console.error('SNAPSHOT_PAYLOAD_SIZE ' + sizes.level + ' total=' + Buffer.byteLength(payload) + ' ' + JSON.stringify(sizes.parts));
-  try { await publish(SNAPSHOT_WRITE, [snapshot.generatedAt, payload]); }
+  // 17/11 regression gate: compare with the last PUBLISHED snapshot; FAIL = nothing is written to D1, the previous live row stays.
+  const liveFile = resolve(root, 'state/out/snapshot-live.json'), liveBytes = Buffer.byteLength(payload);
+  // Armed by qa/snapshot-local.ps1 (JAYT_REGRESSION_GATE=on); unit tests publish tiny fixtures and run with the gate off.
+  const gateOn = process.env.JAYT_REGRESSION_GATE === 'on';
+  const gateResult = snapshotRegressionGate(snapshot, gateOn ? await optional(liveFile) : null, {payloadBytes: liveBytes});
+  if (gateOn) console.error('SNAPSHOT_REGRESSION_GATE ' + gateResult.status + ' ' + tableOf(gateResult));
+  if (gateOn && gateResult.status === 'FAIL') throw Error('SNAPSHOT_REGRESSION_HELD:' + gateResult.failures.join(','));
+  try { await publish(SNAPSHOT_WRITE, [snapshot.generatedAt, payload]);
+   if (gateOn) { await mkdir(dirname(liveFile), {recursive: true}); await writeFile(liveFile, JSON.stringify({generatedAt: snapshot.generatedAt, counts: gateResult.counts, payload_bytes: liveBytes}) + '\n'); } }
   catch (error) { console.error('SNAPSHOT_D1_WRITE_FAILED payload_bytes=' + Buffer.byteLength(payload) + ' ' + JSON.stringify(error?.diagnostics ?? {}));
    const size = value => Buffer.byteLength(JSON.stringify(value ?? null));
    const part = (name, value) => name + '=' + size(value) + (value && typeof value === 'object' && !Array.isArray(value) ? '{' + Object.entries(value).map(([key, inner]) => key + ':' + size(inner)).filter(row => Number(row.split(':')[1]) > 100000).join(',') + '}' : '');
