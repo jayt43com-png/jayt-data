@@ -47,6 +47,25 @@ test('lịch sử: chỉ baseline -> gỡ cả khi giá trị là 0', () => {
  assert.deepEqual(row, {id: 'fixture', price_claim_status: 'INSUFFICIENT_HISTORY', days_observed: 0, eligible_from: null});
 });
 
+for (const field of ['price_min_30d', 'baseline']) for (const days of [6, 7]) {
+ test(`lịch sử: chỉ ${field}, ${days} ngày -> ${days < 7 ? 'gỡ và ghi lý do' : 'giữ nguyên'}`, () => {
+  const row = deal();
+  delete row[field === 'baseline' ? 'price_min_30d' : 'baseline'];
+  const before = structuredClone(row);
+  const index = new Map([[row.id, history(days)]]);
+  const counts = guardPriceClaims([row], index);
+  assert.deepEqual(counts, {kept: days < 7 ? 0 : 1, stripped: days < 7 ? 1 : 0});
+  if (days < 7) {
+   delete before[field];
+   assert.deepEqual(row, {...before, price_claim_status: 'INSUFFICIENT_HISTORY',
+    days_observed: 6, eligible_from: '2026-11-06T17:00:00.000Z'});
+  } else assert.deepEqual(row, before);
+  const guarded = structuredClone(row);
+  assert.deepEqual(guardPriceClaims([row], index), counts);
+  assert.deepEqual(row, guarded);
+ });
+}
+
 test('lịch sử: không có trường claim -> không đổi deal', () => {
  const row = {id: 'fixture', priceVnd: 100000, source: 'fixture', observed_at: '2026-11-07T05:00:00Z'}, before = structuredClone(row);
  assert.deepEqual(run(row, []), {kept: 1, stripped: 0});
