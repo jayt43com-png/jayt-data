@@ -197,7 +197,10 @@ export async function runDanangMedia({root = '.', execute = false, limit = 30, n
  const input = await json(resolve(root, 'state/out/danang-osm-venues.json'));
  if (input.fixtureOnly && execute && !fetchImpl) throw Error('FIXTURE_LIVE_FETCH_FORBIDDEN');
  const venues = [...(input.cinemas ?? []), ...(input.venues ?? []).filter(v => ['food', 'cafe', 'cinema'].includes(v.category))];
- const picks = [...new Map(venues.map(v => [v.id, v])).values()].slice(0, limit);
+ // Website sources must not be starved by the first page of OSM venues.
+ const hasWebsite = venue => Boolean(venue.tags?.website || venue.tags?.['contact:website']);
+ const picks = [...new Map(venues.map(v => [v.id, v])).values()]
+  .sort((a, b) => Number(hasWebsite(b)) - Number(hasWebsite(a))).slice(0, limit);
  if (picks.length < 15) throw Error('AT_LEAST_15_VENUES_REQUIRED');
  if (!execute) return {status: 'DRY_RUN', total: venues.length, selected: picks.length, network: false};
  let previous;

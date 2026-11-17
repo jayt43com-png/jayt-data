@@ -4,6 +4,7 @@ import {mkdtemp, mkdir, writeFile, readFile, rm, access} from 'node:fs/promises'
 import {join, resolve} from 'node:path';
 import {deflateSync} from 'node:zlib';
 import {spawnSync} from 'node:child_process';
+import {pathToFileURL} from 'node:url';
 import {runDanangMedia, mediaRequester, robotsPolicy, auditDanangLedger, optimizePhoto} from '../scripts/danang-media-job.mjs';
 import {decodeImage} from '../lib/image-raster.mjs';
 
@@ -236,6 +237,55 @@ test('website hàng đợi: 58 nguồn đều HTTP 503 -> xử lý hết, không
  assert.equal(calls.filter(url => !url.endsWith('/robots.txt')).length, data.venues.length);
  assert.ok(ledger.records.every(row => row.status === 'MISSING' && row.file === null && row.reason === 'SOURCE_HTTP_503'));
  assert.ok(delays.every(ms => ms >= 2000));
+});
+
+async function websiteQueue(t, count, run = runDanangMedia) {
+ const f = await fixture(t, {options: {execute: false}});
+ const venues = Array.from({length: 269}, (_, i) => ({id: `osm-node-${i + 1}`, category: 'cafe',
+  source: 'fixture', observed_at: new Date(NOW).toISOString(), tags: i < 269 - count ? {} :
+   {[i % 2 ? 'website' : 'contact:website']: `https://venue.example/cafe-${i}`}}));
+ await writeFile(join(f.root, 'state/out/danang-osm-venues.json'), JSON.stringify({fixtureOnly: true, venues}));
+ const pages = [];
+ const result = await run({...f.args, execute: true, limit: 100, fetchImpl: async url => {
+  if (url.endsWith('/robots.txt')) return new Response('', {status: 404});
+  pages.push(url); return new Response('', {status: 503});
+ }});
+ const ledger = JSON.parse(await readFile(join(f.root, LEDGER), 'utf8'));
+ return {pages, result, ledger, expected: venues.filter(v => v.tags.website || v.tags['contact:website'])
+  .slice(0, 100).map(v => v.tags.website || v.tags['contact:website'])};
+}
+
+for (const count of [0, 1, 58, 100, 101]) test(`ưu tiên website: ${count} nguồn ở cuối 269 quán -> chọn trước trong giới hạn 100`, async t => {
+ const {pages, result, ledger, expected} = await websiteQueue(t, count);
+ assert.deepEqual(pages, expected);
+ assert.equal(result.active, 0); assert.equal(result.missing, result.selected);
+ assert.ok(ledger.records.every(row => row.status === 'MISSING' && row.file === null && row.fetched_at === new Date(NOW).toISOString()));
+ assert.equal(ledger.records.filter(row => row.reason === 'SOURCE_HTTP_503').length, expected.length);
+ assert.ok(ledger.records.filter(row => row.reason !== 'SOURCE_HTTP_503').every(row => row.reason === 'OSM_IMAGE_COMMONS_WEBSITE_TAGS_MISSING'));
+});
+
+test('ưu tiên website: bỏ sắp xếp -> phép kiểm hàng đợi phát hiện thiếu nguồn', async t => {
+ const original = await readFile(new URL('../scripts/danang-media-job.mjs', import.meta.url), 'utf8');
+ const needle = 'Number(hasWebsite(b)) - Number(hasWebsite(a))';
+ assert.ok(original.includes(needle));
+ const file = resolve('scripts', `.V2-10629-mutant-${process.pid}.mjs`);
+ try {
+  await writeFile(file, original.replace(needle, '0'));
+  const {runDanangMedia: brokenRun} = await import(pathToFileURL(file).href);
+  const {pages, expected} = await websiteQueue(t, 58, brokenRun);
+  assert.throws(() => assert.deepEqual(pages, expected), assert.AssertionError);
+ } finally { await rm(file, {force: true}); }
+});
+
+test('lịch ảnh: chỉ kỳ thật hai giờ hoặc thủ công -> execute 100 quán, audit trước xuất snapshot', async () => {
+ const workflow = await readFile(new URL('../.github/workflows/feed-jobs.yml', import.meta.url), 'utf8');
+ const step = workflow.split(/(?=^      - name:)/m).find(block => block.includes('node scripts/danang-media-job.mjs --execute'));
+ assert.ok(step);
+ assert.match(step, /if: env\.FIXTURES != 'true' && \(github\.event_name == 'workflow_dispatch' \|\| github\.event\.schedule == '0 \*\/2 \* \* \*'\)/);
+ assert.match(step, /node scripts\/danang-media-job\.mjs --execute --limit=100\s+node scripts\/danang-media-job\.mjs --audit/);
+ assert.ok(workflow.indexOf('run: node scripts/danang-osm-job.mjs') < workflow.indexOf(step));
+ assert.ok(workflow.indexOf(step) < workflow.indexOf('run: node scripts/cloud-feed-jobs.mjs --live'));
+ assert.match(workflow, /run: node --test tests\/danang-media-job\.test\.mjs tests\/danang-photo-wiring\.test\.mjs/);
 });
 
 test('website test bắt lỗi: đổi source_url đầu ra -> kiểm URL chính xác thất bại', async t => {
