@@ -8,6 +8,7 @@ import {runFeedJob, d1Client, priceFeedSnapshotBatch} from './price-feed-job.mjs
 import {runUnknownPriceQueue} from './unknown-link-price-job.mjs';
 import {runDeeplinkQueue, readDeeplinkRoutes} from './deeplink-queue-job.mjs';
 import {runSourceHealthReport} from './source-health-report.mjs';
+import {runPriceHistoryCoverage} from './price-history-coverage.mjs';
 import {runCouponSnapshotJob} from './coupon-snapshot-job.mjs';
 import {selectDeals, selectorInput} from './deal-selector.mjs';
 import {readFeedPriceHistory, price_min_30d} from '../lib/feed-price-history.mjs';
@@ -598,6 +599,7 @@ export async function runLive({env = process.env, fetchImpl = globalThis.fetch, 
     return {...result, status: result.truthGuard.status === 'PASS' && result.honestyGate.status === 'PASS' ? 'READY_OFFLINE' : 'NEEDS_DATA'};
    }
   }, {root});
+  await runPriceHistoryCoverage({outFile: join(root, 'price-history-coverage.json')});
   await runSourceHealthReport({records: [...healthDirectCoupons, ...healthCoupons], completePlatforms: healthCompletePlatforms, query, root});
   cloudPhase = 'snapshot';
   // Headers alone do not prove recovery: a 200 response body may still time out.
