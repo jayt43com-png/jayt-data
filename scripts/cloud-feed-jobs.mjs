@@ -65,6 +65,15 @@ async function optional(file) {
  catch (error) { if (error.code === 'ENOENT') return null; throw Error('CLOUD_STATE_INVALID'); }
 }
 
+// History candidates join the catalog before the usual image, redirect and truth gates.
+export async function appendHistoryCandidates(catalog, {now = Date.now(), directory = 'state/out'} = {}) {
+ const shopeeHistory = [...((await optional(join(directory, 'shopee-history-candidates.json')))?.records ?? []), ...((await optional(join(directory, 'tiktok-history-candidates.json')))?.records ?? [])];
+ if (shopeeHistory.length) {
+  const known = new Set(catalog.records.map(record => record.id));
+  catalog.records = [...catalog.records, ...shopeeHistory.filter(record => record?.id && !known.has(record.id) && now - Date.parse(record.observed_at) < 72 * 3600000)];
+ }
+}
+
 // Called inside each existing writer after normalization, before its first D1 write.
 // Share eight trace slots across concurrent feed jobs, including their retries.
 let redirectActive = 0;
@@ -685,11 +694,7 @@ export async function runLive({env = process.env, fetchImpl = globalThis.fetch, 
   const now = Date.now();
   // Shopee deals from JayT's own price history (scripts/observe-prices-job.mjs): only products at least 20% below a higher price seen on an earlier day.
   // They join the catalog like any other record, so the usual image, redirect and truth gates still apply.
-  const shopeeHistory = [...((await optional('state/out/shopee-history-candidates.json'))?.records ?? []), ...((await optional('state/out/tiktok-history-candidates.json'))?.records ?? [])];
-  if (shopeeHistory.length) {
-   const known = new Set(catalog.records.map(record => record.id));
-   catalog.records = [...catalog.records, ...shopeeHistory.filter(record => record?.id && !known.has(record.id) && now - Date.parse(record.observed_at) < 72 * 3600000)];
-  }
+  await appendHistoryCandidates(catalog, {now});
   if (env.COPY_METRICS_ENABLED === '1') merged = refreshCopyMetrics(merged, {now});
   // Null keeps publication independent of an unapproved community source.
   delete merged.communityCounts;
