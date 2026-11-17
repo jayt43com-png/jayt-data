@@ -1,17 +1,17 @@
 {
     "schema":  "jayt-unstick-v1",
-    "generatedAt":  "2026-11-17T04:37:20.4432160Z",
+    "generatedAt":  "2026-11-17T06:29:03.7782842Z",
     "day":  "2026-11-17",
-    "reopened_today":  13,
-    "resolved_today":  36,
+    "reopened_today":  18,
+    "resolved_today":  40,
     "held_today":  25,
     "by_class_today":  {
-                           "skill":  0,
-                           "missing-info":  7,
+                           "skill":  1,
+                           "missing-info":  9,
                            "review-inconclusive":  0,
                            "real-fix":  1,
                            "merge-conflict":  0,
-                           "other":  5
+                           "other":  7
                        },
     "open_attempts":  162
 }
