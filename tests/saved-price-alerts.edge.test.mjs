@@ -120,6 +120,36 @@ test('mã áp được: giá tăng, bằng hoặc giảm -> giữ nhánh báo m�
  assert.equal(queuedForPrice(withoutCoupon, row.priceVnd + 1).length, 1);
 });
 
+test('đột biến ưu tiên mã: ưu tiên đáy giá hoặc bắt mã phải giảm giá -> test bắt lỗi', async () => {
+ const {bundle, item: row} = fixture();
+ const voucher = bundle.snapshot.shelves.find(shelf => shelf.id === 'vouchers-' + row.platform).items.find(item => item.code && item.goPath);
+ row.bestCouponInline = {couponId: voucher.id, code: voucher.code, discountVnd: 1, remainingVnd: row.priceVnd - 1,
+  terms: voucher.terms, source: {...voucher.source}, expiresAt: voucher.expiresAt};
+ const location = pathToFileURL(resolve('lib/saved-price-alerts.mjs'));
+ const original = await readFile(location, 'utf8');
+ const mutations = [
+  ["best_coupon ? 'coupon' : price_min_30d !== null && item.priceVnd <= price_min_30d ? 'min30' : null",
+   "price_min_30d !== null && item.priceVnd <= price_min_30d ? 'min30' : best_coupon ? 'coupon' : null"],
+  ["? = 'coupon' OR (? = 'min30' AND saved_price_vnd > ?)",
+   "(? = 'coupon' OR ? = 'min30') AND saved_price_vnd > ?"]
+ ];
+ for (const [before, after] of mutations) {
+  assert.ok(original.includes(before));
+  const mutantSource = original.replace(before, after)
+   .replace(/from '(\.[^']+)'/g, (_, specifier) => `from '${new URL(specifier, location).href}'`);
+  const mutant = await import('data:text/javascript;base64,' + Buffer.from(mutantSource).toString('base64'));
+  for (const savedPrice of [row.priceVnd - 1, row.priceVnd]) {
+   const verify = (select, insert) => {
+    const candidate = select(bundle, {now}).find(candidate => candidate.item_id === row.id);
+    const queued = queuedForPrice(candidate, savedPrice, insert);
+    assert.deepEqual(queued.map(record => JSON.parse(record.payload).data.event), ['coupon']);
+   };
+   verify(savedPriceCandidates, savedAlertInsert);
+   assert.throws(() => verify(mutant.savedPriceCandidates, mutant.savedAlertInsert), {code: 'ERR_ASSERTION'});
+  }
+ }
+});
+
 test('giảm so với lúc lưu: nhiều món không giảm -> không chiếm hạn mức của món giảm', () => {
  const db = new DatabaseSync(':memory:'), candidate = selected(fixture().bundle);
  try {
