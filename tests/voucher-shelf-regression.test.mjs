@@ -1,5 +1,6 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
+import {readFile} from 'node:fs/promises';
 import {readFileSync} from 'node:fs';
 import {buildSnapshot, couponRecords} from '../scripts/build-snapshot.mjs';
 import {guardRecord} from '../lib/truth-and-affiliate-guard.mjs';
@@ -141,6 +142,33 @@ test('coupon thô: FSV toàn sàn hạn placeholder 2038 -> không thành mã gi
  for (const platforms of Object.values(snapshot.bestCouponByBasket)) {
   for (const basket of Object.values(platforms)) assert.equal(basket.couponId, null);
  }
+});
+
+test('coupon thô AT thật: FSV và club hạn 2038 -> precheck giữ ngoài kệ, 20 mã shop vẫn còn', async () => {
+ const captured = JSON.parse(await readFile(new URL('./fixtures/real/at-shopee-freeship-rows.json', import.meta.url), 'utf8'));
+ const input = inputFor(), shops = input.feeds.coupons.records;
+ // Project captured API fields into the raw feed shape; no classification or redirect evidence is invented.
+ const records = captured.rows.map(row => ({id: row.id, platform: row.merchant, code: row.coupons[0].coupon_code,
+  scope: 'toan_san', shop_id: null, raw_shop_id: row.shop_id, prior_type: row.prior_type,
+  title: row.name, description: row.content, minimum_spend: row.min_spend,
+  discount_value: row.discount_value, discount_percentage: row.discount_percentage, max_value: row.max_value,
+  source: 'fixture', observed_at, source_url: row.link, affiliate_url: row.aff_link, fixtureOnly: true,
+  end_time: row.end_time, expires_at: null, expiry_known: false, current_feed: true,
+  provider_status: row.status, is_next_day_coupon: false,
+  source_endpoint: 'https://api.accesstrade.vn/v1/offers_informations/coupon?is_next_day_coupon=false'}));
+ assert.ok(records.some(row => row.code.startsWith('FSV-') && row.prior_type === 1));
+ assert.ok(records.some(row => row.prior_type === 2));
+ assert.ok(records.every(row => row.end_time.startsWith('2038/') && !Object.hasOwn(row, 'classification')));
+ // Confirm this includes a row accepted by the expiry guard: rejection is not just an invalid date/link.
+ assert.equal(guardRecord(records[0], {now}).status, 'AVAILABLE');
+ input.feeds.coupons.records = [...records, ...shops];
+ const before = structuredClone(input);
+ assert.deepEqual(couponRecords(input, now).map(row => row.id).sort(), shops.map(row => row.id).sort());
+ assertKept(build(input), shops);
+ assert.deepEqual(input, before);
+ input.feeds.coupons.records = records;
+ assert.deepEqual(couponRecords(input, now), []);
+ assertKept(build(input), []);
 });
 
 test('coupon thô: trùng code khác id và shop -> giữ riêng cả hai danh tính trên kệ và hub', () => {

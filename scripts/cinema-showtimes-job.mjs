@@ -151,10 +151,6 @@ export async function runCinemaShowtimes({root = '.', execute = false, sources =
   } catch (error) { held.push({cinema_id: source?.cinema_id ?? null, source_url: source?.source_url ?? null, reason: error.message}); }
  }
  if (held.length) return {status: 'HELD', held, records: retained};
- for (const source of sources) {
-  const old = retained.filter(row => row.cinema_id === source.cinema_id), fresh = records.filter(row => row.cinema_id === source.cinema_id);
-  if (fresh.length < old.length / 2) return {status: 'HELD', reason: 'ROW_COUNT_DROPPED_OVER_HALF', records: retained};
- }
  const unique = new Map();
  for (const row of records) {
   const key = JSON.stringify([row.cinema_id, row.cinema_name, row.title, row.showtimes]), old = unique.get(key);
@@ -162,6 +158,11 @@ export async function runCinemaShowtimes({root = '.', execute = false, sources =
    return {status: 'HELD', reason: 'CONFLICTING_SCREENING', records: retained};
   }
   unique.set(key, row);
+ }
+ // Repeated pages cannot hide a loss of distinct screenings.
+ for (const source of sources) {
+  const old = retained.filter(row => row.cinema_id === source.cinema_id), fresh = [...unique.values()].filter(row => row.cinema_id === source.cinema_id);
+  if (fresh.length < old.length / 2) return {status: 'HELD', reason: 'ROW_COUNT_DROPPED_OVER_HALF', records: retained};
  }
  const result = {schema: 'jayt-cinema-showtimes-v1', status: 'READY', fixtureOnly: false, observed_at: new Date(now).toISOString(), records: [...unique.values()]};
  await mkdir(dirname(file), {recursive: true});
