@@ -83,12 +83,15 @@ const text = value => typeof value === 'string' && value.trim() && !/[<>]|https?
 const marked = value => value?.fixtureOnly === true || value?.publication === 'HELD_FIXTURE';
 const containsFixture = value => value && typeof value === 'object' && (marked(value) || Object.values(value).some(containsFixture));
 const rows = value => Array.isArray(value) ? value : value?.records ?? [];
+const sourceClassified = row => { if (row?.classification) return row; const whole = value => Number.isSafeInteger(value) && value >= 0 ? value : null, percent = whole(row?.discount_percentage), money = whole(row?.discount_value);
+ return {...row, classification: {minimum_spend: whole(row?.minimum_spend), kind: percent > 0 ? 'PERCENT' : money > 0 ? 'AMOUNT' : null, discount_value: money, discount_percentage: percent, max_value: whole(row?.max_value) || null, new_customer_only: null, all_categories: null}}; };
 const couponRecords = (input, now, {precheck = true} = {}) => {
  const external = importExternalVouchers(input.externalVouchers, {now, links: input.links ?? []});
  const direct = [...rows(input.feeds?.coupons), ...external.records];
  const captured = input.couponInput || input.couponSnapshot ? collectMultiCoupons(input.couponInput ?? {snapshots: [input.couponSnapshot]}, {jobs: COUPON_JOBS, now}).records : [];
  const records = [...direct, ...captured.filter(row => !direct.some(item => platformKey(item) === platformKey(row) && item.id === row.id && item.code === row.code))];
- return precheck ? voucherPrecheck(records).records : records;
+ // 17/11: the feed rows carry the source's plain fields, not a `classification`: derive it from those fields only (unknown stays null) so the precheck can judge them; before this every code was held and the voucher shelves went empty.
+ return precheck ? voucherPrecheck(records.map(sourceClassified)).records : records;
 };
 const optimizeInput = (input, now) => optimizeCoupons({records: couponRecords(input, now), events: input.couponVotes?.events ?? [],
  recheckQueue: input.couponRechecks?.recheckQueue ?? [], fixtureOnly: Boolean(containsFixture(input))}, {now});
@@ -686,6 +689,7 @@ export function capVoucherShelf(shelf, rowsByKey, keepKeys = new Set(), max = VO
   const listed = buildListingOffers(input.listings?.listings ?? input.listings ?? [], {action: url => entertainmentAction(url, {links, now, fixtureOnly: allowFixtures}).href, voucherItems, coupons: dealCoupons ? rows(feeds.coupons) : [], now});
   if (listed.offers.length) snapshot.listingOffers = listed.offers;
  }
+ { const books = snapshot.shelves.find(s => s.id === 'books'); if (books && books.items.length > BOOKS_SHELF_CAP) books.items = books.items.slice(0, BOOKS_SHELF_CAP).map((item, index) => ({...item, rank: index + 1})); }
  { const combos = themeCombos(snapshot.shelves); if (combos.length) snapshot.themeCombos = combos; }
  const voucherGate = voucherHonestyGate(snapshot, {coupons: [...rows(feeds.coupons), ...retainedCoupons], sources: productSources, now});
  if (voucherGate.status !== 'PASS') throw Error('SNAPSHOT_VOUCHER_HONESTY_FAILED:' + voucherGate.errors.join(','));
