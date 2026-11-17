@@ -30,6 +30,28 @@ const build = specs => buildSnapshot(inputFor(specs), {now, allowFixtures: true}
 const hubCodes = snapshot => Object.values(snapshot.voucherHub?.segments ?? {}).flat();
 const empty = reason => baskets.map(basket => ({basket, found: false, reason}));
 
+test('snapshot.stackAdvisor: sáu mã trong segments -> chọn đúng mã cho ba giỏ và giữ đường mua', () => {
+ const snapshot = build([
+  {code: 'SHOP100', minimum_spend: 100000, discount_value: 15000},
+  {code: 'ALT100', shop_id: '34', minimum_spend: 100000, discount_value: 20000},
+  {code: 'SHOP300', minimum_spend: 300000, discount_value: 40000},
+  {code: 'ALT300', shop_id: '34', minimum_spend: 300000, discount_value: 35000},
+  {code: 'SHOP500', minimum_spend: 500000, discount_value: 70000},
+  {code: 'ALT500', shop_id: '34', minimum_spend: 500000, discount_value: 90000}
+ ]);
+ const vouchers = hubCodes(snapshot);
+ assert.deepEqual(vouchers.map(code => code.code).sort(), ['ALT100', 'ALT300', 'ALT500', 'SHOP100', 'SHOP300', 'SHOP500']);
+ assert.deepEqual(snapshot.stackAdvisor.map(row => [row.basket, row.found, row.saving_vnd, row.basket_after_vnd]),
+  [[100000, true, 20000, 80000], [300000, true, 40000, 260000], [500000, true, 90000, 410000]]);
+ assert.deepEqual(snapshot.stackAdvisor.map(row => row.codes.map(code => code.code)), [['ALT100'], ['SHOP300'], ['ALT500']]);
+ for (const row of snapshot.stackAdvisor) for (const code of row.codes) {
+  const original = vouchers.find(item => item.platform === code.platform && item.voucher_id === code.voucher_id);
+  assert.equal(code.goPath, original.goPath);
+  assert.ok(sample.links.some(link => link.goPath === code.goPath));
+ }
+ assert.deepEqual(schemaErrors(snapshot, schema), []);
+});
+
 test('fix V2-10612: only an explicit false source customer restriction is usable', () => {
  for (const new_customer_only of [null, undefined, true, false]) {
   const snapshot = build([{new_customer_only, description: 'Giảm 20.000 VNĐ cho đơn tối thiểu 100.000 VNĐ'}]);
