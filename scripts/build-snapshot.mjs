@@ -79,6 +79,7 @@ import {copyGate} from '../lib/copy-gate.mjs';
 import {calculateCategoryPriceBands, attachCategoryPriceBands} from '../lib/category-price-band.mjs';
 import {importExternalVouchers} from '../lib/vouchers/external-voucher-importer.mjs';
 import {voucherPrecheck, voucherHonestyGate} from '../lib/voucher-precheck.mjs';
+import {fableCoupons} from '../lib/fable-inputs.mjs';
 
 const HOUR = 3600000;
 const text = value => typeof value === 'string' && value.trim() && !/[<>]|https?:\/\/|javascript:|data:/i.test(value) ? value.trim() : null;
@@ -89,7 +90,8 @@ const sourceClassified = row => { if (row?.classification) return row; const who
  return {...row, classification: {minimum_spend: whole(row?.minimum_spend), kind: percent > 0 ? 'PERCENT' : money > 0 ? 'AMOUNT' : null, discount_value: money, discount_percentage: percent, max_value: whole(row?.max_value) || null, new_customer_only: null, all_categories: null}}; };
 const couponRecords = (input, now, {precheck = true} = {}) => {
  const external = importExternalVouchers(input.externalVouchers, {now, links: input.links ?? []});
- const direct = [...rows(input.feeds?.coupons), ...external.records];
+ const additional = input.tikiCoupons || input.walletOffers ? fableCoupons(input, {now, allowFixtures: Boolean(containsFixture(input))}).records : [];
+ const direct = [...rows(input.feeds?.coupons), ...external.records, ...additional.filter(row => !rows(input.feeds?.coupons).some(old => old.platform === row.platform && old.id === row.id))];
  const captured = input.couponInput || input.couponSnapshot ? collectMultiCoupons(input.couponInput ?? {snapshots: [input.couponSnapshot]}, {jobs: COUPON_JOBS, now}).records : [];
  const records = [...direct, ...captured.filter(row => !direct.some(item => platformKey(item) === platformKey(row) && item.id === row.id && item.code === row.code))];
  // 17/11: the feed rows carry the source's plain fields, not a `classification`: derive it from those fields only (unknown stays null) so the precheck can judge them; before this every code was held and the voucher shelves went empty.
@@ -734,7 +736,9 @@ export async function snapshotInputs({root = '.', feeds, now = Date.now(), toler
  paths.danangEventCandidates = 'docs-argon/danang_su_kien_tuan.json';
  paths.venueEvents = 'state/out/venue-events.json';
   paths.danangOsm = 'state/out/danang-osm-venues.json';
- paths.listings = 'state/shopee-listings.json';
+ paths.listings = 'state/out/shopee-listings.json';
+ paths.tikiCoupons = 'state/out/tiki-coupons.json';
+ paths.walletOffers = 'state/out/wallet-offers.json';
  paths.assistantLocations = 'state/inbox/assistant-locations.json';
  paths.danangWeather = 'state/cloud/danang-weather.json';
  paths.imageHarvest = process.env.JAYT_IMAGE_LEDGER || 'state/inbox/image-auto-harvester.json'; // 15/11: live deal pictures live under state/cloud/images (set by snapshot-local.ps1); tests keep the checked-in files
@@ -746,6 +750,12 @@ export async function snapshotInputs({root = '.', feeds, now = Date.now(), toler
   catch (error) { if (!tolerateSourceErrors && key !== 'danangWeather') throw error; return [key, undefined]; }
  }));
  const input = Object.fromEntries(pairs);
+ // Older collectors used state/shopee-listings.json; only use it when the new file is absent.
+ if (!input.listings) {
+  try { input.listings = await optional(resolve(root, 'state/shopee-listings.json')); }
+  catch (error) { if (!tolerateSourceErrors) throw error; }
+ }
+ input.fableInputStatus = ['tikiCoupons', 'walletOffers', 'listings'].map(key => ({key, reason: input[key] ? 'INPUT_LOADED' : 'INPUT_MISSING'}));
  // 14/11: dated events extracted from the tourism portal posts (scripts/venue-events-job.mjs) join the evidence-checked event rows.
  if (Array.isArray(input.venueEvents?.events) && input.venueEvents.events.length) input.entertainment = {...input.entertainment, events: [...(input.entertainment?.events ?? []), ...input.venueEvents.events]};
  delete input.venueEvents;

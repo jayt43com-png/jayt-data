@@ -1,7 +1,7 @@
 {
  "schema": "jayt-feed-jobs-v1",
  "item": "V2-246",
- "prepared_at": "2026-11-14T06:08:29.258Z",
+ "prepared_at": "2026-11-17T08:42:35.281Z",
  "mode": "DRY_RUN",
  "writes": 0,
  "schedule": {
@@ -176,6 +176,57 @@
      "checked_at": null
     }
    ]
+  }
+ },
+ "internal_jobs": {
+  "fable": {
+   "conversions": {
+    "status": "SKIPPED",
+    "reason": "INPUT_MISSING"
+   },
+   "tikiCoupons": {
+    "status": "SKIPPED",
+    "reason": "INPUT_MISSING",
+    "writes": 0
+   },
+   "walletOffers": {
+    "status": "HELD",
+    "fixtureOnly": false,
+    "publication": "SERVER_INPUT_ONLY",
+    "observed_at": "2026-11-17T08:42:35.281Z",
+    "records": [],
+    "held": [
+     {
+      "provider": "shopeepay",
+      "reason": "SOURCE_NOT_ENABLED"
+     },
+     {
+      "provider": "momo",
+      "reason": "SOURCE_NOT_ENABLED"
+     },
+     {
+      "provider": "zalopay",
+      "reason": "SOURCE_NOT_ENABLED"
+     },
+     {
+      "provider": "vnpay",
+      "reason": "SOURCE_NOT_ENABLED"
+     },
+     {
+      "provider": "vietcombank",
+      "reason": "SOURCE_NOT_ENABLED"
+     },
+     {
+      "provider": "techcombank",
+      "reason": "SOURCE_NOT_ENABLED"
+     },
+     {
+      "provider": "vpbank",
+      "reason": "SOURCE_NOT_ENABLED"
+     }
+    ],
+    "writes": 0
+   }
   }
  }
 }
