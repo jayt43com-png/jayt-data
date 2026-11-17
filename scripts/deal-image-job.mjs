@@ -59,11 +59,17 @@ export async function runDealImageJob({root = '.', now = Date.now(), transport, 
   if (batch.fixtureOnly !== true) history.push(...(batch.records ?? []));
  }
  const extra = buildFeedImageItems([...history, ...selectorInput(input.catalog).records], rights, {now, skipped: ledger.skipped});
- const replacements = new Map(extra.map(item => [item.product.platform + ':' + item.id, item]));
+ // A PDP and a history file can contain the same SKU from different captures.
+ // Keep the freshest eligible feed picture; catalog wins a tie (it is read last).
+ const replacements = new Map();
+ for (const item of extra) {
+  const key = item.product.platform + ':' + item.id, previous = replacements.get(key);
+  if (!previous || Date.parse(item.product.feed.observed_at) >= Date.parse(previous.product.feed.observed_at)) replacements.set(key, item);
+ }
  const seen = new Map();
  const candidates = [...ledger.items.filter(item => !['shopee', 'tiktokshop', 'tiki', 'cellphones'].includes(item.product.platform) ||
    replacements.has(item.product.platform + ':' + item.id))
-  .map(item => replacements.get(item.product.platform + ':' + item.id) ?? item), ...extra,
+  .map(item => replacements.get(item.product.platform + ':' + item.id) ?? item), ...replacements.values(),
   ...(books && !books.fixtureOnly ? buildBookImageLedger(books, rights) : [])]
   .filter(item => {
    if (seen.has(item.id)) {
@@ -78,7 +84,8 @@ export async function runDealImageJob({root = '.', now = Date.now(), transport, 
  if (!items.length) return {status: 'NEEDS_DATA', reason: 'NO_DEAL_CANDIDATES', skipped: ledger.skipped};
  const harvestInput = {schema: ledger.schema, fixtureOnly: false, items};
  const stored = await json(root + '/state/cloud/images/IMAGE_REGISTRY.json', await json(root + '/IMAGE_REGISTRY.json', {schema: 'jayt-image-registry-v1', images: []}));
- const before = items.filter(item => stored.images?.some(image => image.owner === AUTO_OWNER && image.itemId === item.id && image.kind === item.kind && image.aiGenerated === false && image.publication === 'READY')).length;
+ const before = items.filter(item => stored.images?.some(image => image.owner === AUTO_OWNER && image.itemId === item.id && image.kind === item.kind && image.aiGenerated === false && image.publication === 'READY') &&
+  gateHarvestImages(stored, {schema: ledger.schema, fixtureOnly: false, items: [item]}, {now}).status === 'PASS').length;
  // Deal pictures are re-harvested every run (prices and feed rows change): drop the previous deal records, keep other kinds.
  const registry = {...stored, images: (stored.images ?? []).filter(image => !(image.owner === AUTO_OWNER && (image.kind === 'deal' || image.kind === 'book')))};
  const result = await harvestImages(harvestInput, {registry, transport, decoder, now});

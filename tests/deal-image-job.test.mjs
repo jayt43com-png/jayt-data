@@ -123,6 +123,52 @@ test('job: catalog PDP không có bằng chứng deal, trùng lịch sử -> m�
  assert.equal(registry.images.find(image => image.id === 'manual').owner, 'manual');
 });
 
+for (const [label, historyAge, catalogAge, catalogImage, expected] of [
+ ['lịch sử mới hơn PDP', 0, 1000, pictures.shopee + '?old', pictures.shopee],
+ ['PDP mới hơn lịch sử', 1000, 0, pictures.shopee + '?new', pictures.shopee + '?new'],
+ ['cùng giờ ưu tiên PDP', 0, 0, pictures.shopee + '?catalog', pictures.shopee + '?catalog'],
+ ['PDP thiếu ảnh không che lịch sử', 1000, 0, undefined, pictures.shopee]
+]) test(`ảnh trùng SKU: ${label} -> một ảnh feed hợp lệ mới nhất`, async t => {
+ const history = row('shopee', {observed_at: new Date(now - historyAge).toISOString()});
+ const catalog = row('shopee', {observed_at: new Date(now - catalogAge).toISOString(), image: catalogImage});
+ const {root} = await workspace(t, [catalog], {shopee: {records: [history]}});
+ const result = await runDealImageJob({root, now, decoder: null,
+  transport: url => transport(url.startsWith(pictures.shopee) ? pictures.shopee : url)});
+ assert.equal(result.considered, 1);
+ assert.equal(result.imageCoverage.after, 1);
+ const ledger = await load(root, 'deal-image-ledger.json'), registry = await load(root, 'IMAGE_REGISTRY.json');
+ assert.equal(ledger.items[0].product.images[0], expected);
+ assert.equal(registry.images[0].candidate.url, expected);
+ assert.equal(gateHarvestImages(registry, ledger, {now}).status, 'PASS');
+});
+
+test('ảnh trùng SKU: hàng lớn, bản cũ đến sau và hạn mức 1 -> ảnh mới không bị bản cũ ghi đè', async t => {
+ const records = [row('shopee', {image: pictures.shopee + '?newest'}),
+  ...Array.from({length: 2001}, () => row('shopee', {observed_at: new Date(now - 1000).toISOString()}))];
+ const {root} = await workspace(t, [], {shopee: {records}});
+ const result = await runDealImageJob({root, now, maxItems: 1, decoder: null,
+  transport: url => transport(url.startsWith(pictures.shopee) ? pictures.shopee : url)});
+ assert.equal(result.considered, 1);
+ assert.equal(result.kept, 1);
+ assert.equal((await load(root, 'IMAGE_REGISTRY.json')).images[0].imageUrl, records[0].image);
+});
+
+for (const [label, damage] of [
+ ['thiếu nguồn', image => { delete image.candidate.sourceUrl; }],
+ ['hết 30 ngày', image => { image.candidate.observedAt = new Date(now - 31 * 86400000).toISOString(); }],
+ ['chất lượng không đạt', image => { image.quality.whiteRatio = .98; }],
+ ['bản fixture', image => { image.fixtureOnly = true; }],
+ ['registry trùng', (image, registry) => { registry.images.push(structuredClone(image)); }]
+]) test(`đếm ảnh có nguồn: ${label} -> trước 0, sau 1 được kiểm lại`, async t => {
+ const {root, save} = await workspace(t, [row()]);
+ await runDealImageJob({root, now, transport, decoder: null});
+ const registry = await load(root, 'IMAGE_REGISTRY.json');
+ damage(registry.images[0], registry);
+ await save('state/cloud/images/IMAGE_REGISTRY.json', registry);
+ const result = await runDealImageJob({root, now, transport, decoder: null});
+ assert.deepEqual(result.imageCoverage, {before: 0, after: 1, withProvenance: 1});
+});
+
 test('job: không có sách/lịch sử, catalog đủ ảnh -> vẫn chạy; tất cả rỗng -> giữ nhánh thiếu dữ liệu', async t => {
  const {root, save} = await workspace(t, [row('cellphones')]);
  assert.equal((await runDealImageJob({root, now, transport, decoder: null})).kept, 1);
@@ -181,6 +227,27 @@ test('snapshot: ảnh chỉ là URL, source-health đọc đầu ra, payload dư
  assert.doesNotMatch(JSON.stringify(snapshot), /data:image|<svg|marketplace-logo-sprite/);
  const health = sourceResultsFromSnapshot(snapshot, input);
  for (const value of Object.values(health)) assert.ok(value.total >= value.records.length);
+});
+
+test('đột biến: chọn ảnh cũ và bỏ cổng đếm ảnh -> hai hợp đồng đều bắt được lỗi', async t => {
+ const url = new URL('../scripts/deal-image-job.mjs', import.meta.url), source = await readFile(url, 'utf8');
+ const gate = " &&\n  gateHarvestImages(stored, {schema: ledger.schema, fixtureOnly: false, items: [item]}, {now}).status === 'PASS'";
+ assert.ok(source.includes(gate));
+ assert.ok(source.includes('...replacements.values()'));
+ const mutant = source.replace('...replacements.values()', '...extra').replace(gate, '')
+  .replace(/from '(\.\.?\/[^']+)'/g, (_, specifier) => `from '${new URL(specifier, url).href}'`);
+ const changed = await import('data:text/javascript;base64,' + Buffer.from(mutant).toString('base64'));
+ const {root, save} = await workspace(t, [row('shopee', {image: pictures.shopee + '?newest'})],
+  {shopee: {records: [row('shopee', {observed_at: new Date(now - 1000).toISOString()})]}});
+ const options = {root, now, decoder: null, transport: url => transport(url.startsWith(pictures.shopee) ? pictures.shopee : url)};
+ await changed.runDealImageJob(options);
+ const registry = await load(root, 'IMAGE_REGISTRY.json');
+ assert.throws(() => assert.equal(registry.images[0].imageUrl, pictures.shopee + '?newest'), assert.AssertionError);
+ assert.equal(registry.images[0].imageUrl, pictures.shopee);
+ delete registry.images[0].candidate.sourceUrl;
+ await save('state/cloud/images/IMAGE_REGISTRY.json', registry);
+ const result = await changed.runDealImageJob(options);
+ assert.throws(() => assert.equal(result.imageCoverage.before, 0), assert.AssertionError);
 });
 
 test('đột biến: bỏ ranh 72 giờ -> hợp đồng bắt ảnh feed hết hạn', async () => {
