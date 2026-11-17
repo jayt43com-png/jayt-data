@@ -201,3 +201,50 @@ test('test bắt lỗi: cố ý đổi giá đầu ra -> kiểm định đúng g
  const broken = structuredClone(parse()); broken[0].ticket_price_vnd = 1;
  assert.throws(() => assert.equal(broken[0].ticket_price_vnd, 65000), assert.AssertionError);
 });
+
+for (const [label, startDate, accepted] of [
+ ['ngày nhuận thật', '2028-02-29T18:30:00+07:00', true],
+ ['ngày cuối tháng thật', '2026-04-30T18:30:00+07:00', true],
+ ['ngày nhuận sai', '2026-02-29T18:30:00+07:00', false],
+ ['ngày 31 tháng 4', '2026-04-31T18:30:00+07:00', false],
+ ['giờ 24 tự tràn ngày', '2026-11-16T24:00:00+07:00', false]
+]) test(`lịch nguồn: ${label} -> ${accepted ? 'giữ đúng giờ' : 'SHOWTIME_INVALID'}`, () => {
+ const clock = Date.parse(startDate) - 3600000;
+ const build = () => parse([event('cgv', {startDate})], {now: clock});
+ if (accepted) assert.equal(build()[0].showtimes[0], new Date(Date.parse(startDate)).toISOString());
+ else assert.throws(build, /SHOWTIME_INVALID/);
+});
+
+for (const [label, patch, expected] of [
+ ['trùng sự kiện giống hệt', {}, 'READY'],
+ ['cùng suất khác giá', {offers: {...event().offers, price: '75000'}}, 'HELD'],
+ ['cùng suất khác poster', {workPresented: {...event().workPresented, image: '/media/other.jpg'}}, 'HELD'],
+ ['cùng suất mất giá', {offers: undefined}, 'HELD'],
+ ['khác suất cùng phim', {startDate: '2026-11-17T19:30:00+07:00'}, 'READY']
+]) test(`nhiều trang nguồn: ${label} -> ${expected}, giữ chứng cứ`, async () => temporary(async root => {
+ await runCinemaShowtimes({root, now, execute: true, sources: [sources[0]], ...http()});
+ const before = await readFile(file(root), 'utf8');
+ const second = {...sources[0], source_url: sources[0].source_url + '?page=2'};
+ const result = await runCinemaShowtimes({root, now, execute: true, sources: [sources[0], second],
+  ...http({pages: {[second.source_url]: page([event('cgv', patch)])}})});
+ assert.equal(result.status, expected);
+ if (expected === 'HELD') {
+  assert.equal(result.reason, 'CONFLICTING_SCREENING');
+  assert.equal(await readFile(file(root), 'utf8'), before);
+  assert.equal(result.records[0].ticket_price_vnd, 65000);
+ } else {
+  assert.deepEqual(result.records.map(row => row.showtimes[0]), patch.startDate ?
+   ['2026-11-17T11:30:00.000Z', '2026-11-17T12:30:00.000Z'] : ['2026-11-17T11:30:00.000Z']);
+  assert.ok(result.records.every(row => row.source === row.source_url && row.observed_at === observed_at));
+ }
+}));
+
+test('nhiều trang nguồn: xung đột khi chưa có bản cũ -> HELD, không xuất tệp rỗng', async () => temporary(async root => {
+ const second = {...sources[0], source_url: sources[0].source_url + '?page=2'};
+ const result = await runCinemaShowtimes({root, now, execute: true, sources: [sources[0], second],
+  ...http({pages: {[second.source_url]: page([event('cgv', {offers: {...event().offers, price: '75000'}})])}})});
+ assert.equal(result.status, 'HELD');
+ assert.equal(result.reason, 'CONFLICTING_SCREENING');
+ assert.deepEqual(result.records, []);
+ await assert.rejects(readFile(file(root)), {code: 'ENOENT'});
+}));

@@ -66,8 +66,8 @@ export function parseCinemaSource(body, source, {now = Date.now(), observed_at =
   if (!/đà\s*nẵng|da\s*nang/iu.test(locality)) continue;
   const movie = event.workPresented, start = event.startDate;
   if (!typeIs(movie, 'Movie') || !text(movie.name) || !text(location?.name)) throw Error('MOVIE_OR_CINEMA_MISSING');
-  if (typeof start !== 'string' || !/^\d{4}-\d{2}-\d{2}T\d{2}:\d{2}(?::\d{2}(?:\.\d{1,3})?)?(?:Z|[+-]\d{2}:\d{2})$/.test(start) ||
-      !Number.isFinite(Date.parse(start))) throw Error('SHOWTIME_INVALID');
+  if (typeof start !== 'string' || !/^\d{4}-\d{2}-\d{2}T(?:[01]\d|2[0-3]):[0-5]\d(?::[0-5]\d(?:\.\d{1,3})?)?(?:Z|[+-]\d{2}:\d{2})$/.test(start) ||
+      !Number.isFinite(Date.parse(start)) || new Date(start.slice(0, 10) + 'T00:00:00Z').toISOString().slice(0, 10) !== start.slice(0, 10)) throw Error('SHOWTIME_INVALID');
   const at = Date.parse(start);
   if (at < now || localDate(at) !== localDate(now)) continue;
   const record = {title: movie.name, cinema_id: source.cinema_id, cinema_name: location.name,
@@ -155,8 +155,15 @@ export async function runCinemaShowtimes({root = '.', execute = false, sources =
   const old = retained.filter(row => row.cinema_id === source.cinema_id), fresh = records.filter(row => row.cinema_id === source.cinema_id);
   if (fresh.length < old.length / 2) return {status: 'HELD', reason: 'ROW_COUNT_DROPPED_OVER_HALF', records: retained};
  }
- const unique = [...new Map(records.map(row => [JSON.stringify([row.cinema_id, row.cinema_name, row.title, row.showtimes]), row])).values()];
- const result = {schema: 'jayt-cinema-showtimes-v1', status: 'READY', fixtureOnly: false, observed_at: new Date(now).toISOString(), records: unique};
+ const unique = new Map();
+ for (const row of records) {
+  const key = JSON.stringify([row.cinema_id, row.cinema_name, row.title, row.showtimes]), old = unique.get(key);
+  if (old && ['poster_url', 'age_rating', 'booking_url', 'ticket_price_vnd'].some(field => old[field] !== row[field])) {
+   return {status: 'HELD', reason: 'CONFLICTING_SCREENING', records: retained};
+  }
+  unique.set(key, row);
+ }
+ const result = {schema: 'jayt-cinema-showtimes-v1', status: 'READY', fixtureOnly: false, observed_at: new Date(now).toISOString(), records: [...unique.values()]};
  await mkdir(dirname(file), {recursive: true});
  await writeFile(file + '.tmp', JSON.stringify(result, null, 1) + '\n');
  await rename(file + '.tmp', file);
