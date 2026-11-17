@@ -1,0 +1,207 @@
+import test from 'node:test';
+import assert from 'node:assert/strict';
+import {mkdtemp, mkdir, readFile, readdir, rm, writeFile} from 'node:fs/promises';
+import {tmpdir} from 'node:os';
+import {join, resolve} from 'node:path';
+import {spawnSync} from 'node:child_process';
+import {buildPriceHistoryStaleness, runPriceHistoryStaleness} from '../scripts/price-history-staleness.mjs';
+
+const now = Date.parse('2026-11-18T05:00:00Z'), HOUR = 3600000;
+const point = (sku, hours, extra = {}) => ({platform: 'shopee', item_id: sku, price_vnd: 1000,
+ source: 'fixture', source_kind: 'PARTNER_API', source_url: 'https://example.test/sku',
+ observed_at: new Date(now - hours * HOUR).toISOString(), ...extra});
+const build = rows => buildPriceHistoryStaleness(rows, {now});
+const stats = rows => build(rows).per_marketplace.shopee;
+const cli = (directory, ...args) => spawnSync(process.execPath,
+ [resolve('scripts/price-history-staleness.mjs'), '--directory', directory, '--now', new Date(now).toISOString(), ...args],
+ {encoding: 'utf8', timeout: 15000});
+async function temporary(run) {
+ const directory = await mkdtemp(join(tmpdir(), 'price-staleness-'));
+ try { await run(directory); } finally { await rm(directory, {recursive: true, force: true}); }
+}
+
+test('staleness: five sourced marketplaces -> separate exact counts', () => {
+ const platforms = ['shopee', 'lazada', 'tiki', 'cellphones', 'tiktokshop'];
+ const report = build(platforms.flatMap(platform => [point('same', 1, {platform}), point('old', 169, {platform})]));
+ assert.deepEqual(Object.keys(report.per_marketplace), platforms);
+ for (const row of Object.values(report.per_marketplace))
+  assert.deepEqual(row, {sku_total: 2, sku_le_48h: 1, sku_gt_48h: 1, sku_gt_7d: 1, status: 'OK'});
+ assert.equal(report.ok, true);
+ assert.equal(report.rejected_rows, 0);
+});
+
+test('staleness: empty history -> five explicit NO_DATA rows, no invented SKU', () => {
+ const report = build([]);
+ for (const row of Object.values(report.per_marketplace))
+  assert.deepEqual(row, {sku_total: 0, sku_le_48h: 0, sku_gt_48h: 0, sku_gt_7d: 0, status: 'NO_DATA'});
+ assert.deepEqual(report.oldest_skus, []);
+ assert.equal(report.as_of, new Date(now).toISOString());
+});
+
+test('observation: required provenance, identity, price or timestamp missing -> rejected', () => {
+ const required = ['item_id', 'source', 'source_kind', 'source_url', 'price_vnd', 'observed_at'];
+ const rows = required.map(field => { const row = point(field, 0); delete row[field]; return row; });
+ const report = build([...rows, point('valid', 1)]);
+ assert.equal(report.rejected_rows, required.length);
+ assert.equal(report.per_marketplace.shopee.sku_total, 1);
+ assert.equal(report.oldest_skus[0].sku, 'valid');
+});
+
+test('observation: future, corrupt, conflicted, fixture and zero price -> rejected without losing valid sibling', () => {
+ const rows = [null, [], point('future', -1), point('bad', 0, {observed_at: 'bad'}),
+  point('zero', 0, {price_vnd: 0}), point('fixture', 0, {fixtureOnly: true}), point('conflict', 0, {conflicted: true}),
+  point('unknown', 0, {platform: 'unknown'}), point('unsafe', 0, {source_url: 'http://example.test/sku'}),
+  point('credentials', 0, {source_url: 'https://u:p@example.test/sku'}), point('TESTONLY-sku', 0)];
+ const report = build([...rows, point('valid', 0)]);
+ assert.equal(report.rejected_rows, rows.length);
+ assert.equal(report.per_marketplace.shopee.sku_le_48h, 1);
+});
+
+test('latest observation: duplicate and out-of-order captures -> latest timestamp once per SKU', () => {
+ const report = build([point('a', 500), point('a', 1), point('a', 2), point('a', 1), point('b', 49)]);
+ assert.deepEqual(report.per_marketplace.shopee,
+  {sku_total: 2, sku_le_48h: 1, sku_gt_48h: 1, sku_gt_7d: 0, status: 'OK'});
+ assert.equal(report.oldest_skus.find(row => row.sku === 'a').observed_at, point('a', 1).observed_at);
+});
+
+test('identity: TikTok aliases and store prefixes -> one canonical SKU', () => {
+ const report = build([point('tiktok:a', 100, {platform: 'tiktok'}),
+  point('tiktokshop:a', 1, {platform: 'tiktokshop'}), point('tiki.vn:0', 1, {platform: 'tiki', product_id: 0}),
+  point('cellphones.com.vn:b', 1, {merchant: 'cellphones', platform: undefined})]);
+ assert.equal(report.per_marketplace.tiktokshop.sku_total, 1);
+ assert.equal(report.per_marketplace.tiktokshop.sku_le_48h, 1);
+ assert.equal(report.oldest_skus.find(row => row.platform === 'tiki').sku, '0');
+ assert.equal(report.per_marketplace.cellphones.sku_total, 1);
+});
+
+test('identity: contradictory IDs or merchants and empty prefix -> rejected', () => {
+ const rows = [point('a', 0, {product_id: 'b'}), point('a', 0, {merchant: 'tiki'}),
+  point('shopee:', 0), point(' ', 0), point('a', 0, {id: false})];
+ const report = build(rows);
+ assert.equal(report.rejected_rows, rows.length);
+ assert.equal(report.per_marketplace.shopee.sku_total, 0);
+});
+
+test('identity: numeric zero and Vietnamese comma SKU -> exact independent identifiers', () => {
+ const report = build([point(0, 1), point('sách, bìa cứng', 1)]);
+ assert.deepEqual(report.oldest_skus.map(row => row.sku).sort(), ['0', 'sách, bìa cứng'].sort());
+ assert.equal(report.per_marketplace.shopee.sku_total, 2);
+});
+
+test('48-hour boundary: one millisecond either side and exact cutoff -> strict older-than count', () => {
+ const row = stats([point('new', 48 - 1 / HOUR), point('exact', 48), point('old', 48 + 1 / HOUR)]);
+ assert.deepEqual(row, {sku_total: 3, sku_le_48h: 2, sku_gt_48h: 1, sku_gt_7d: 0, status: 'OK'});
+});
+
+test('seven-day boundary: one millisecond either side and exact cutoff -> strict older-than subset', () => {
+ const row = stats([point('new', 168 - 1 / HOUR), point('exact', 168), point('old', 168 + 1 / HOUR)]);
+ assert.equal(row.sku_gt_7d, 1);
+ assert.equal(row.sku_gt_48h, 3);
+ assert.equal(row.status, 'STALE');
+});
+
+test('stale majority: zero, below half, exactly half and above half -> only above half fails', () => {
+ assert.equal(build([point('a', 0)]).ok, true);
+ assert.equal(build([point('a', 49), point('b', 0), point('c', 0)]).ok, true);
+ assert.equal(build([point('a', 49), point('b', 0)]).ok, true);
+ assert.equal(build([point('a', 49), point('b', 49), point('c', 0)]).ok, false);
+});
+
+test('stale majority: one small stale marketplace amid a fresh large one -> fails per marketplace', () => {
+ const rows = Array.from({length: 100}, (_, i) => point(String(i), 0));
+ const report = build([...rows, point('old', 200, {platform: 'lazada'})]);
+ assert.equal(report.ok, false);
+ assert.equal(report.per_marketplace.shopee.status, 'OK');
+ assert.equal(report.per_marketplace.lazada.status, 'STALE');
+});
+
+test('oldest list: over ten SKUs with tied timestamps -> ten oldest in deterministic order', () => {
+ const rows = Array.from({length: 20}, (_, i) => point(String(i).padStart(2, '0'), i));
+ const report = build([...rows.reverse(), point('tie', 19, {platform: 'lazada'})]);
+ assert.equal(report.oldest_skus.length, 10);
+ assert.equal(report.oldest_skus[0].platform, 'lazada');
+ assert.equal(report.oldest_skus[1].sku, '19');
+ assert.equal(report.oldest_skus[9].sku, '11');
+ assert.ok(report.oldest_skus.every((row, i, all) => i === 0 || all[i - 1].age_hours >= row.age_hours));
+});
+
+test('load: many observations and all-invalid batch -> no lost valid SKUs or invented results', () => {
+ const rows = Array.from({length: 12000}, (_, i) => point(String(i % 1200), i % 240));
+ const report = build([...rows, ...Array(100).fill(null)]);
+ assert.equal(report.per_marketplace.shopee.sku_total, new Set(rows.map(row => row.item_id)).size);
+ assert.equal(report.rejected_rows, 100);
+ assert.equal(build(Array(100).fill(null)).oldest_skus.length, 0);
+});
+
+test('clock: invalid numbers -> explicit error in builder and local reader', async () => {
+ for (const value of [NaN, Infinity, 1e20, '2026-11-18']) {
+  assert.throws(() => buildPriceHistoryStaleness([], {now: value}), /TIME_INVALID/);
+  await assert.rejects(runPriceHistoryStaleness({now: value}), /TIME_INVALID/);
+ }
+});
+
+test('reader: JSONL aliases, torn line and platform mismatch -> canonical counts, input unchanged', async () => {
+ await temporary(async directory => {
+  const files = {'tiktok.jsonl': JSON.stringify(point('tiktok:a', 100, {platform: 'tiktok'})) + '\r\n',
+   'tiktokshop.jsonl': JSON.stringify(point('tiktokshop:a', 1, {platform: 'tiktokshop'})),
+   'shopee.jsonl': '\n' + JSON.stringify(point('a', 200)) + '\n{torn\n' + JSON.stringify(point('wrong', 0, {platform: 'tiki'})),
+   'shopee.fixture.jsonl': JSON.stringify(point('fake', 0)), 'other.jsonl': JSON.stringify(point('other', 0))};
+  for (const [name, content] of Object.entries(files)) await writeFile(join(directory, name), content);
+  const report = await runPriceHistoryStaleness({directory, now});
+  assert.equal(report.per_marketplace.tiktokshop.sku_total, 1);
+  assert.equal(report.per_marketplace.tiktokshop.sku_le_48h, 1);
+  assert.equal(report.per_marketplace.shopee.sku_gt_7d, 1);
+  assert.equal(report.per_marketplace.tiki.sku_total, 0);
+  assert.equal(report.rejected_rows, 2);
+  assert.deepEqual((await readdir(directory)).sort(), Object.keys(files).sort());
+  for (const [name, content] of Object.entries(files)) assert.equal(await readFile(join(directory, name), 'utf8'), content);
+ });
+});
+
+test('reader: missing directory, unreadable history and invalid directory -> no writes or swallowed I/O error', async () => {
+ await temporary(async directory => {
+  const missing = join(directory, 'missing');
+  assert.deepEqual((await runPriceHistoryStaleness({directory: missing, now})).oldest_skus, []);
+  assert.deepEqual(await readdir(directory), []);
+  await writeFile(join(directory, 'file'), '');
+  await assert.rejects(runPriceHistoryStaleness({directory: join(directory, 'file'), now}));
+  await mkdir(join(directory, 'shopee.jsonl'));
+  await assert.rejects(runPriceHistoryStaleness({directory, now}));
+ });
+});
+
+test('CLI: fresh, exactly half and stale majority -> printed tables and exit 0/0/1', async () => {
+ await temporary(async directory => {
+  for (const [rows, expected] of [[[point('a', 0)], 0], [[point('a', 49), point('b', 0)], 0], [[point('a', 49)], 1]]) {
+   await writeFile(join(directory, 'shopee.jsonl'), rows.map(row => JSON.stringify(row)).join('\n'));
+   const result = cli(directory);
+   assert.equal(result.status, expected, result.stderr);
+   for (const label of ['shopee', 'lazada', 'tiki', 'cellphones', 'tiktokshop', 'sku_gt_48h', 'sku_gt_7d', '10 oldest SKUs'])
+    assert.ok(result.stdout.includes(label), label);
+   assert.equal(result.stderr, '');
+  }
+ });
+});
+
+test('CLI: unknown, missing, repeated flags and invalid clock -> exit 2', async () => {
+ await temporary(async directory => {
+  for (const args of [['--unknown'], ['--directory'], ['--now', 'bad']]) {
+   const result = cli(directory, ...args);
+   assert.equal(result.status, 2, result.stderr);
+   assert.match(result.stderr, /Usage:|TIME_INVALID/);
+  }
+ });
+});
+
+test('mutation: inclusive freshness or half-majority operator -> contract detects wrong result', async () => {
+ const source = await readFile(new URL('../scripts/price-history-staleness.mjs', import.meta.url), 'utf8');
+ for (const [before, after, rows, field] of [
+  ['age > FRESH', 'age >= FRESH', [point('exact', 48)], 'per_marketplace'],
+  ['stats.sku_gt_48h * 2 > stats.sku_total', 'stats.sku_gt_48h * 2 >= stats.sku_total', [point('a', 49), point('b', 0)], 'ok']
+ ]) {
+  assert.ok(source.includes(before));
+  const mutant = await import('data:text/javascript;base64,' + Buffer.from(source.replace(before, after)).toString('base64'));
+  const expected = build(rows)[field], actual = mutant.buildPriceHistoryStaleness(rows, {now})[field];
+  assert.throws(() => assert.deepEqual(actual, expected), assert.AssertionError);
+ }
+});
