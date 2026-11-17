@@ -1,7 +1,7 @@
 import {legalAndBrandSafetyGate, gateSafetyInput, safetyAudit, writeSafetyAudit} from '../lib/legal-and-brand-safety-gate.mjs';
 import {snapshotRatingFields} from '../lib/product-ratings.mjs';
 import {catalogHygiene, catalogRejection} from '../lib/catalog-hygiene-and-diversity.mjs';
-import {readFile, writeFile, mkdir, rename} from 'node:fs/promises';
+import {readFile, writeFile, mkdir, rename, stat} from 'node:fs/promises';
 import {dirname, resolve} from 'node:path';
 import {pathToFileURL} from 'node:url';
 import {selectDeals, selectorInput} from './deal-selector.mjs';
@@ -591,6 +591,9 @@ export function capVoucherShelf(shelf, rowsByKey, keepKeys = new Set(), max = VO
   const kind = ['danang-places', 'danang-coffee'].includes(s.id) ? 'venue' :
    ['books', 'danang-cinemas', 'danang-events'].includes(s.id) ? 'poster' : 'product';
   item.media = deriveMedia({...item, kind, image: mediaImages.get(item.id)});
+   const venue = copySources.get(s.id + ':' + item.id), photo = kind === 'venue' && input.danangPhotos?.find(photo => photo && (photo.venue_id === (item.venueId ?? venue?.venue_id ?? venue?.id) || venue?.id?.startsWith(photo.venue_id + ':')));
+   if (photo) { item.image = photo.image ?? null; if (photo.image) { item.photo_credit = {source_url: photo.source_url, page_url: photo.page_url};
+    item.media = {...item.media, src: photo.image, srcset: '', width: 480, height: 320, fallback: {...item.media.fallback, active: false, excludeFromImageRow: false}}; } else item.media = deriveMedia({...item, kind, image: null}); }
  }
  // 14/11: a deep-discount card without a proven picture is not published (empty image/media.src broke the card layout).
  if (process.env.JAYT_REQUIRE_DEAL_IMAGES === '1' && input.imageHarvest?.items?.some(item => item.kind === 'deal')) {
@@ -725,6 +728,12 @@ async function optional(file) {
  try { return JSON.parse((await readFile(file, 'utf8')).replace(/^\uFEFF/, '')); }
  catch (error) { if (error.code === 'ENOENT') return undefined; throw error; }
 }
+async function loadDanangPhotos(root) {
+ const ledger = await optional(resolve(root, process.env.JAYT_DANANG_PHOTO_LEDGER || 'state/cloud/images/danang-photo-ledger.json')); return Promise.all((Array.isArray(ledger?.records) ? ledger.records : []).map(async photo => {
+  const missing = {venue_id: photo?.venue_id}; if (photo?.status !== 'ACTIVE' || photo.aiGenerated !== false || !/^state\/cloud\/images\/danang\/[A-Za-z0-9_-]+\.webp$/.test(photo.file) || ![photo.source_url, photo.page_url].every(url => safeImage(url) && url.startsWith('https://'))) return missing;
+  try { return (await stat(resolve(root, photo.file))).isFile() ? {...photo, image: '/img/danang/' + photo.file.split('/').pop()} : missing; } catch { return missing; }
+ }));
+}
 export async function snapshotInputs({root = '.', feeds, now = Date.now(), tolerateSourceErrors = false} = {}) {
  const paths = {catalog: 'preview-commerce-catalog.json', feeds: 'state/feed-jobs.status.json', entertainment: 'state/entertainment/inventory.json',
   venues: 'state/editorial/dn-venues.json', books: 'state/books.status.json', saleCalendar: 'state/sale-calendar.verification.json',
@@ -754,6 +763,7 @@ export async function snapshotInputs({root = '.', feeds, now = Date.now(), toler
   catch (error) { if (!tolerateSourceErrors && key !== 'danangWeather') throw error; return [key, undefined]; }
  }));
  const input = Object.fromEntries(pairs);
+  input.danangPhotos = await loadDanangPhotos(root).catch(error => { if (!tolerateSourceErrors) throw error; return []; });
  // Older collectors used state/shopee-listings.json; only use it when the new file is absent.
  if (!input.listings) {
   try { input.listings = await optional(resolve(root, 'state/shopee-listings.json')); }
@@ -797,6 +807,7 @@ export async function snapshotInputs({root = '.', feeds, now = Date.now(), toler
 export async function runBuildSnapshot({input, inputFile, outputFile = 'src/site-snapshot.json', routesFile = 'src/snapshot-routes.json', now = Date.now(), allowFixtures = false, root = '.', publish, htmlFile, retainInput = false, rewrite, apiKey, optimizedOutputFile, failedPlatforms, light, inputOutputFile, retainedPlatforms = []} = {}) {
  input ??= inputFile ? await optional(inputFile) : await snapshotInputs({root});
  if (!input) throw Error('SNAPSHOT_INPUT_MISSING');
+  input = {...input, danangPhotos: await loadDanangPhotos(root)};
  // V2-442: verified direct-marketplace fallbacks (state/affiliate-route-sources.json or input.affiliateRouteSources) become affiliateRoutes on the registry.
  input = attachFallbackRoutes(input, input.affiliateRouteSources ?? await optional(resolve(root, 'state/affiliate-route-sources.json')), {fixtureOnly: allowFixtures});
  if (!failedPlatforms) {
