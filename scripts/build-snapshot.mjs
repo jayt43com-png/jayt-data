@@ -90,7 +90,7 @@ const containsFixture = value => value && typeof value === 'object' && (marked(v
 const rows = value => Array.isArray(value) ? value : value?.records ?? [];
 const sourceClassified = row => { if (row?.classification) return row; const whole = value => Number.isSafeInteger(value) && value >= 0 ? value : null, percent = whole(row?.discount_percentage), money = whole(row?.discount_value);
  return {...row, classification: {minimum_spend: whole(row?.minimum_spend), kind: percent > 0 ? 'PERCENT' : money > 0 ? 'AMOUNT' : null, discount_value: money, discount_percentage: percent, max_value: whole(row?.max_value) || null, new_customer_only: null, all_categories: null}}; };
-const couponRecords = (input, now, {precheck = true} = {}) => {
+export const couponRecords = (input, now, {precheck = true} = {}) => {
  const external = importExternalVouchers(input.externalVouchers, {now, links: input.links ?? []});
  const additional = input.tikiCoupons || input.walletOffers ? fableCoupons(input, {now, allowFixtures: Boolean(containsFixture(input))}).records : [];
  const direct = [...rows(input.feeds?.coupons), ...external.records, ...additional.filter(row => !rows(input.feeds?.coupons).some(old => old.platform === row.platform && old.id === row.id))];
