@@ -1,8 +1,10 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import {buildSnapshot} from '../scripts/build-snapshot.mjs';
+import {guardRecord} from '../lib/truth-and-affiliate-guard.mjs';
 import {snapshotSample, now} from '../fixtures/site-snapshot.sample.mjs';
 
+{
 globalThis.fetch = () => assert.fail('NETWORK_FORBIDDEN');
 // Reuse only offline affiliate evidence; build the 20 raw feed coupons here.
 const link = (await snapshotSample()).links.find(row => row.platform === 'shopee');
@@ -102,3 +104,119 @@ test('coupon thô: mảng rỗng hoặc 20 mã lỗi -> không xuất mã; mã t
  input.feeds.coupons.records = [];
  assertKept(build(input), []);
 });
+}
+
+{
+globalThis.fetch = () => assert.fail('NETWORK_FORBIDDEN');
+const options = {now, allowFixtures: true};
+const shelf = snapshot => snapshot.shelves.find(s => s.id === 'vouchers-shopee');
+const hubItems = snapshot => Object.values(snapshot.voucherHub?.segments ?? {}).flat();
+
+// Synthetic raw feed rows are deliberately built here, without classification.
+// Only the existing offline affiliate redirect evidence is reused; never publish.
+async function rawInput() {
+ const sample = await snapshotSample(), link = sample.links.find(row => row.platform === 'shopee');
+ const observed_at = new Date(now - 3600000).toISOString();
+ const records = Array.from({length: 20}, (_, i) => {
+  const minimum_spend = [40000, 100000, 300000][i % 3], discount_value = 10000 + i * 100;
+  return {id: `fixture-shop-${i}`, platform: 'shopee', merchant: 'shopee', scope: 'shop', shop_id: String(1000 + i),
+   code: `FIXTURE-${i}`, title: `[Gian hàng mẫu ${i}]-Giảm ${discount_value}đ`,
+   description: `Giảm ${discount_value}đ cho đơn tối thiểu ${minimum_spend}đ`,
+   minimum_spend, discount_value, max_value: 0, source: 'fixture', fixtureOnly: true,
+   observed_at, checked_at: observed_at, expires_at: new Date(now + 3600000).toISOString(),
+   source_url: link.destination_url, aff_link: link.aff_link};
+ });
+ return {fixtureOnly: true, links: [link], feeds: {coupons: {records}}};
+}
+
+function assertPublished(snapshot, rows) {
+ assert.deepEqual(shelf(snapshot).items.map(item => item.id).sort(), rows.map(row => `shopee:${row.id}`).sort());
+ assert.equal(snapshot.voucherHub?.shopVouchersCount ?? 0, rows.length);
+ assert.deepEqual(hubItems(snapshot).map(item => item.voucher_id).sort(), rows.map(row => row.id).sort());
+}
+
+test('coupon thô: 20 mã shop không classification -> kệ Shopee và hub còn mã có đường mua', async () => {
+ const input = await rawInput(), before = structuredClone(input), rows = input.feeds.coupons.records;
+ assert.ok(rows.every(row => !Object.hasOwn(row, 'classification') && row.max_value === 0));
+ const snapshot = buildSnapshot(input, options);
+ assert.ok(shelf(snapshot).items.length > 0);
+ assert.ok(snapshot.voucherHub.shopVouchersCount > 0);
+ assertPublished(snapshot, rows);
+ assert.equal(shelf(snapshot).status, 'READY');
+ assert.equal(snapshot.voucherHub.platformVouchersCount, 0);
+ assert.ok(Object.values(snapshot.voucherHub.segments).every(items => items.length > 0));
+ assert.ok(shelf(snapshot).items.every(item => item.status === 'AVAILABLE' && item.goPath === input.links[0].goPath &&
+  item.source.goPath === item.goPath && item.source.checkedAt === rows[0].observed_at && item.terms.startsWith('Chỉ áp cho shop này. ')));
+ assert.equal(hubItems(snapshot).find(item => item.voucher_id === rows[0].id).savingVnd, rows[0].discount_value);
+ assert.deepEqual(input, before);
+});
+
+test('coupon thô: minimum_spend thiếu hoặc null -> giữ lại ngoài kệ và hub, mã tốt vẫn hiện', async () => {
+ const input = await rawInput(), rows = input.feeds.coupons.records;
+ delete rows[0].minimum_spend;
+ rows[1].minimum_spend = null;
+ assertPublished(buildSnapshot(input, options), rows.slice(2));
+});
+
+test('coupon thô: discount_value bằng 0, max_value bằng 0 -> giữ lại ngoài kệ và hub', async () => {
+ const input = await rawInput(), rows = input.feeds.coupons.records;
+ rows[0].discount_value = 0;
+ rows[0].description = `Giảm 0đ cho đơn tối thiểu ${rows[0].minimum_spend}đ`;
+ assertPublished(buildSnapshot(input, options), rows.slice(1));
+});
+
+test('coupon thô: minimum_spend bằng 0 có nguồn -> giữ mã, không tuyên bố đơn tối thiểu 0đ', async () => {
+ const input = await rawInput(), rows = input.feeds.coupons.records;
+ rows[0].minimum_spend = 0;
+ rows[0].description = `Giảm ${rows[0].discount_value}đ cho đơn tối thiểu 0đ`;
+ const snapshot = buildSnapshot(input, options);
+ assertPublished(snapshot, rows);
+ const item = hubItems(snapshot).find(item => item.voucher_id === rows[0].id);
+ assert.equal(item.min_known, false);
+ assert.equal(item.savingVnd, rows[0].discount_value);
+ assert.doesNotMatch(item.terms, /tối thiểu\s+0/iu);
+});
+
+test('coupon thô: trùng code khác id và shop -> giữ riêng cả hai danh tính', async () => {
+ const input = await rawInput(), rows = input.feeds.coupons.records;
+ rows[1].code = rows[0].code;
+ assertPublished(buildSnapshot(input, options), rows);
+});
+
+test('coupon thô: FSV toàn sàn hạn mẫu 2038 thiếu điều kiện -> không lọt kệ, không làm rỗng mã shop', async () => {
+ const input = await rawInput(), rows = input.feeds.coupons.records;
+ const fsv = {...rows[0], id: 'fixture-fsv', code: 'FSV-395349433270272', scope: 'toan_san', shop_id: 0, raw_shop_id: 0,
+  prior_type: 1, title: 'Mã vận chuyển mẫu', description: 'Miễn phí vận chuyển', minimum_spend: 0, discount_value: 0,
+  end_time: '2038/01/18', expires_at: null, expiry_known: false, current_feed: true, provider_status: 1,
+  is_next_day_coupon: false, source_endpoint: 'https://api.accesstrade.vn/v1/offers_informations/coupon?is_next_day_coupon=false'};
+ // The expiry guard accepts this specific placeholder; unknown benefit/conditions still must not bypass precheck.
+ assert.equal(guardRecord(fsv, {now}).status, 'AVAILABLE');
+ input.feeds.coupons.records = [...rows, fsv];
+ const snapshot = buildSnapshot(input, options);
+ assertPublished(snapshot, rows);
+ assert.equal(snapshot.voucherHub.platformVouchersCount, 0);
+ assert.ok(shelf(snapshot).items.every(item => !/^FSV-/u.test(item.code) && !/2038/u.test(item.expiresAt)));
+});
+
+test('coupon thô: hết hạn đúng now -> loại; còn một mili giây -> giữ', async () => {
+ const input = await rawInput(), rows = input.feeds.coupons.records;
+ rows[0].expires_at = new Date(now).toISOString();
+ rows[1].expires_at = new Date(now + 1).toISOString();
+ assertPublished(buildSnapshot(input, options), rows.slice(1));
+});
+
+test('coupon thô: 20 mã lỗi hoặc mảng rỗng -> không xuất mã; mã tốt cuối hàng vẫn được xử lý', async () => {
+ const input = await rawInput(), good = structuredClone(input.feeds.coupons.records[0]);
+ good.id = 'fixture-good-last';
+ for (const row of input.feeds.coupons.records) delete row.minimum_spend;
+ for (const records of [[], input.feeds.coupons.records]) {
+  const snapshot = buildSnapshot({...input, feeds: {coupons: {records}}}, options);
+  assert.deepEqual(shelf(snapshot).items, []);
+  assert.equal(shelf(snapshot).status, 'EMPTY');
+  assert.ok(shelf(snapshot).emptyReason);
+  assert.equal(snapshot.voucherHub?.shopVouchersCount ?? 0, 0);
+ }
+ input.feeds.coupons.records.push(good);
+ assertPublished(buildSnapshot(input, options), [good]);
+});
+}
