@@ -1,0 +1,2434 @@
+{
+ "schema": "site-snapshot-v1",
+ "generatedAt": "2026-11-17T03:00:00.000Z",
+ "fixtureOnly": true,
+ "resolverEnabled": true,
+ "shelves": [
+  {
+   "id": "deals",
+   "title": "Deal đáng tiền",
+   "status": "EMPTY",
+   "emptyReason": "Chưa có dữ liệu nguồn còn hạn đã qua kiểm tra",
+   "items": []
+  },
+  {
+   "id": "vouchers-shopee",
+   "title": "Voucher Shopee",
+   "status": "EMPTY",
+   "emptyReason": "Chưa có dữ liệu nguồn còn hạn đã qua kiểm tra",
+   "items": []
+  },
+  {
+   "id": "vouchers-tiktokshop",
+   "title": "Voucher TikTok Shop",
+   "status": "EMPTY",
+   "emptyReason": "Chưa có dữ liệu nguồn còn hạn đã qua kiểm tra",
+   "items": []
+  },
+  {
+   "id": "vouchers-lazada",
+   "title": "Voucher Lazada",
+   "status": "EMPTY",
+   "emptyReason": "Chưa có dữ liệu nguồn còn hạn đã qua kiểm tra",
+   "items": []
+  },
+  {
+   "id": "vouchers-tiki",
+   "title": "Voucher Tiki",
+   "status": "EMPTY",
+   "emptyReason": "Chưa có dữ liệu nguồn còn hạn đã qua kiểm tra",
+   "items": []
+  },
+  {
+   "id": "vouchers-cellphones",
+   "title": "Voucher CellphoneS",
+   "status": "EMPTY",
+   "emptyReason": "Chưa có dữ liệu nguồn còn hạn đã qua kiểm tra",
+   "items": []
+  },
+  {
+   "id": "danang-places",
+   "title": "Địa điểm Đà Nẵng",
+   "status": "EMPTY",
+   "emptyReason": "Chưa có dữ liệu nguồn còn hạn đã qua kiểm tra",
+   "items": []
+  },
+  {
+   "id": "danang-cinemas",
+   "title": "Phim và rạp",
+   "status": "EMPTY",
+   "emptyReason": "Chưa có dữ liệu nguồn còn hạn đã qua kiểm tra",
+   "items": []
+  },
+  {
+   "id": "danang-events",
+   "title": "Sự kiện",
+   "status": "EMPTY",
+   "emptyReason": "Chưa có dữ liệu nguồn còn hạn đã qua kiểm tra",
+   "items": []
+  },
+  {
+   "id": "danang-coffee",
+   "title": "Cà phê",
+   "status": "READY",
+   "emptyReason": null,
+   "items": [
+    {
+     "id": "danang-coffee:osm-node-1:hours",
+     "rank": 1,
+     "title": "Ca phe",
+     "platform": "local",
+     "image": null,
+     "source": {
+      "label": "www.openstreetmap.org",
+      "checkedAt": "2026-11-17T02:00:00.000Z",
+      "goPath": null
+     },
+     "expiresAt": "2026-11-20T02:00:00.000Z",
+     "refresh_by": "2026-11-20T02:00:00.000Z",
+     "expires_at": "2026-11-20T02:00:00.000Z",
+     "reason": "Giờ mở cửa theo OpenStreetMap (cộng đồng), nên hỏi lại quán trước khi đi · © OpenStreetMap contributors",
+     "status": "NEEDS_AFFILIATE",
+     "statusReason": "Chưa có link affiliate được xác minh",
+     "goPath": null,
+     "priceVnd": null,
+     "terms": null,
+     "code": null,
+     "contextTag": null,
+     "contextScore": 0,
+     "name_vi": "Cà phê Đà Nẵng",
+     "price_ref": {
+      "item": "Cà phê sữa",
+      "price_vnd": 25000,
+      "source_url": "https://example.org/menu"
+     },
+     "open_now": true,
+     "open_until": "2026-11-17T15:00:00.000Z",
+     "venueId": "osm-node-1",
+     "open_label": "Mở đến 22:00",
+     "title_short": "Ca phe",
+     "media": {
+      "ratio": "3:2",
+      "width": 720,
+      "height": 480,
+      "fit": "cover",
+      "padding": 0,
+      "src": null,
+      "srcset": "",
+      "sizes": "(max-width: 639px) calc(100vw - 32px), (max-width: 1023px) calc((100vw - 48px) / 2), 360px",
+      "placeholderColor": "#F5F5F7",
+      "focal": {
+       "x": 0.5,
+       "y": 0.5
+      },
+      "fallback": {
+       "type": "initial",
+       "text": "C",
+       "background": "#F5F5F7",
+       "color": "#1D1D1F",
+       "platform": "local",
+       "excludeFromImageRow": true,
+       "active": true
+      }
+     }
+    }
+   ]
+  },
+  {
+   "id": "books",
+   "title": "Sách",
+   "status": "EMPTY",
+   "emptyReason": "Chưa có dữ liệu nguồn còn hạn đã qua kiểm tra",
+   "items": []
+  },
+  {
+   "id": "countdown11",
+   "title": "Lịch 11.11",
+   "status": "EMPTY",
+   "emptyReason": "Chưa có dữ liệu nguồn còn hạn đã qua kiểm tra",
+   "items": []
+  },
+  {
+   "id": "quick-picks",
+   "title": "Chọn nhanh",
+   "status": "EMPTY",
+   "emptyReason": "Chưa có dữ liệu nguồn còn hạn đã qua kiểm tra",
+   "items": []
+  },
+  {
+   "id": "my-cabinet",
+   "title": "Tủ của tôi",
+   "status": "EMPTY",
+   "emptyReason": "Chưa lưu mục nào; chỉ lưu mã mục từ snapshot trên thiết bị của bạn",
+   "items": []
+  }
+ ],
+ "danangLiveContext": {
+  "schema": "jayt-danang-context-v1",
+  "city": "da-nang",
+  "timeZone": "Asia/Ho_Chi_Minh",
+  "localDate": "2026-11-17",
+  "hour": 10,
+  "weekday": 2,
+  "payday": false,
+  "friday": false,
+  "weekend": false,
+  "period": "morning",
+  "tags": [],
+  "contextTag": "morning",
+  "updatedAt": "2026-11-17T03:00:00.000Z",
+  "expiresAt": "2026-11-17T04:00:00.000Z",
+  "source": {
+   "calendar": "Asia/Ho_Chi_Minh; office-pay-cycle:05,10,15,25-30; Friday:14-22",
+   "weather": null
+  },
+  "weather": {
+   "mode": "OFFLINE",
+   "reason": "NO_CURRENT_VERIFIED_WEATHER"
+  },
+  "lead": "Buổi sáng, chọn đáng tiền."
+ },
+ "studio": {
+  "slots": []
+ },
+ "under50k": [],
+ "expiring": [],
+ "rolling14DayJourney": [
+  {
+   "date": "2026-11-17",
+   "theme": "Chọn món đáng tiền",
+   "occasion": "DAILY",
+   "action": "REVIEW_SAVED",
+   "actionText": "Xem lại món đã lưu và ngân sách",
+   "eventIds": [],
+   "timeSlots": [],
+   "verified": false,
+   "targetEventId": null,
+   "verifiedExpiresAt": null,
+   "countdownSeconds": null
+  },
+  {
+   "date": "2026-11-18",
+   "theme": "Chọn món đáng tiền",
+   "occasion": "DAILY",
+   "action": "REVIEW_SAVED",
+   "actionText": "Xem lại món đã lưu và ngân sách",
+   "eventIds": [],
+   "timeSlots": [],
+   "verified": false,
+   "targetEventId": null,
+   "verifiedExpiresAt": null,
+   "countdownSeconds": null
+  },
+  {
+   "date": "2026-11-19",
+   "theme": "Chọn món đáng tiền",
+   "occasion": "DAILY",
+   "action": "REVIEW_SAVED",
+   "actionText": "Xem lại món đã lưu và ngân sách",
+   "eventIds": [],
+   "timeSlots": [],
+   "verified": false,
+   "targetEventId": null,
+   "verifiedExpiresAt": null,
+   "countdownSeconds": null
+  },
+  {
+   "date": "2026-11-20",
+   "theme": "Chọn món đáng tiền",
+   "occasion": "DAILY",
+   "action": "REVIEW_SAVED",
+   "actionText": "Xem lại món đã lưu và ngân sách",
+   "eventIds": [],
+   "timeSlots": [],
+   "verified": false,
+   "targetEventId": null,
+   "verifiedExpiresAt": null,
+   "countdownSeconds": null
+  },
+  {
+   "date": "2026-11-21",
+   "theme": "Chọn món đáng tiền",
+   "occasion": "DAILY",
+   "action": "REVIEW_SAVED",
+   "actionText": "Xem lại món đã lưu và ngân sách",
+   "eventIds": [],
+   "timeSlots": [],
+   "verified": false,
+   "targetEventId": null,
+   "verifiedExpiresAt": null,
+   "countdownSeconds": null
+  },
+  {
+   "date": "2026-11-22",
+   "theme": "Chọn món đáng tiền",
+   "occasion": "DAILY",
+   "action": "REVIEW_SAVED",
+   "actionText": "Xem lại món đã lưu và ngân sách",
+   "eventIds": [],
+   "timeSlots": [],
+   "verified": false,
+   "targetEventId": null,
+   "verifiedExpiresAt": null,
+   "countdownSeconds": null
+  },
+  {
+   "date": "2026-11-23",
+   "theme": "Chọn món đáng tiền",
+   "occasion": "DAILY",
+   "action": "REVIEW_SAVED",
+   "actionText": "Xem lại món đã lưu và ngân sách",
+   "eventIds": [],
+   "timeSlots": [],
+   "verified": false,
+   "targetEventId": null,
+   "verifiedExpiresAt": null,
+   "countdownSeconds": null
+  },
+  {
+   "date": "2026-11-24",
+   "theme": "Chọn món đáng tiền",
+   "occasion": "DAILY",
+   "action": "REVIEW_SAVED",
+   "actionText": "Xem lại món đã lưu và ngân sách",
+   "eventIds": [],
+   "timeSlots": [],
+   "verified": false,
+   "targetEventId": null,
+   "verifiedExpiresAt": null,
+   "countdownSeconds": null
+  },
+  {
+   "date": "2026-11-25",
+   "theme": "Chọn món đáng tiền",
+   "occasion": "PAYDAY",
+   "action": "REVIEW_SAVED",
+   "actionText": "Xem lại món đã lưu và ngân sách",
+   "eventIds": [],
+   "timeSlots": [],
+   "verified": false,
+   "targetEventId": null,
+   "verifiedExpiresAt": null,
+   "countdownSeconds": null
+  },
+  {
+   "date": "2026-11-26",
+   "theme": "Chọn món đáng tiền",
+   "occasion": "DAILY",
+   "action": "REVIEW_SAVED",
+   "actionText": "Xem lại món đã lưu và ngân sách",
+   "eventIds": [],
+   "timeSlots": [],
+   "verified": false,
+   "targetEventId": null,
+   "verifiedExpiresAt": null,
+   "countdownSeconds": null
+  },
+  {
+   "date": "2026-11-27",
+   "theme": "Chọn món đáng tiền",
+   "occasion": "DAILY",
+   "action": "REVIEW_SAVED",
+   "actionText": "Xem lại món đã lưu và ngân sách",
+   "eventIds": [],
+   "timeSlots": [],
+   "verified": false,
+   "targetEventId": null,
+   "verifiedExpiresAt": null,
+   "countdownSeconds": null
+  },
+  {
+   "date": "2026-11-28",
+   "theme": "Chọn món đáng tiền",
+   "occasion": "DAILY",
+   "action": "REVIEW_SAVED",
+   "actionText": "Xem lại món đã lưu và ngân sách",
+   "eventIds": [],
+   "timeSlots": [],
+   "verified": false,
+   "targetEventId": null,
+   "verifiedExpiresAt": null,
+   "countdownSeconds": null
+  },
+  {
+   "date": "2026-11-29",
+   "theme": "Chọn món đáng tiền",
+   "occasion": "DAILY",
+   "action": "REVIEW_SAVED",
+   "actionText": "Xem lại món đã lưu và ngân sách",
+   "eventIds": [],
+   "timeSlots": [],
+   "verified": false,
+   "targetEventId": null,
+   "verifiedExpiresAt": null,
+   "countdownSeconds": null
+  },
+  {
+   "date": "2026-11-30",
+   "theme": "Chọn món đáng tiền",
+   "occasion": "DAILY",
+   "action": "REVIEW_SAVED",
+   "actionText": "Xem lại món đã lưu và ngân sách",
+   "eventIds": [],
+   "timeSlots": [],
+   "verified": false,
+   "targetEventId": null,
+   "verifiedExpiresAt": null,
+   "countdownSeconds": null
+  }
+ ],
+ "week_timeline": [],
+ "stackAdvisor": [
+  {
+   "basket": 100000,
+   "found": false,
+   "reason": "NO_VOUCHER_DATA"
+  },
+  {
+   "basket": 300000,
+   "found": false,
+   "reason": "NO_VOUCHER_DATA"
+  },
+  {
+   "basket": 500000,
+   "found": false,
+   "reason": "NO_VOUCHER_DATA"
+  }
+ ],
+ "assistantCombos": {
+  "schema": "jayt-assistant-combos-v1",
+  "generatedAt": "2026-11-17T03:00:00.000Z",
+  "expiresAt": "2026-11-17T05:00:00.000Z",
+  "fixtureOnly": true,
+  "contextExpiresAt": "2026-11-17T04:00:00.000Z",
+  "recommendationOrder": [
+   "budgets",
+   "meals",
+   "tonight"
+  ],
+  "timeZone": "Asia/Ho_Chi_Minh",
+  "currentMealSlot": "trua",
+  "budgets": {
+   "100000": {
+    "status": "EMPTY",
+    "reason": "NO_VERIFIED_PRODUCT_COUPON_WITHIN_BUDGET",
+    "answer": null
+   },
+   "200000": {
+    "status": "EMPTY",
+    "reason": "NO_VERIFIED_PRODUCT_COUPON_WITHIN_BUDGET",
+    "answer": null
+   },
+   "300000": {
+    "status": "EMPTY",
+    "reason": "NO_VERIFIED_PRODUCT_COUPON_WITHIN_BUDGET",
+    "answer": null
+   },
+   "500000": {
+    "status": "EMPTY",
+    "reason": "NO_VERIFIED_PRODUCT_COUPON_WITHIN_BUDGET",
+    "answer": null
+   }
+  },
+  "meals": {
+   "sang": {
+    "status": "EMPTY",
+    "reason": "OUTSIDE_CURRENT_MEAL_SLOT",
+    "answer": null
+   },
+   "trua": {
+    "status": "EMPTY",
+    "reason": "NO_OPEN_SAME_DISTRICT_BACKUP",
+    "answer": null
+   },
+   "chieu": {
+    "status": "EMPTY",
+    "reason": "OUTSIDE_CURRENT_MEAL_SLOT",
+    "answer": null
+   },
+   "khuya": {
+    "status": "EMPTY",
+    "reason": "OUTSIDE_CURRENT_MEAL_SLOT",
+    "answer": null
+   }
+  },
+  "tonight": [],
+  "tonightReason": "INSUFFICIENT_VERIFIED_SAME_DISTRICT_ITINERARIES"
+ },
+ "basketFiller": {},
+ "groupBuyOffer": {},
+ "bestCouponByBasket": {
+  "100000": {
+   "shopee": {
+    "couponId": null,
+    "discount_vnd": 0,
+    "backupCoupons": [],
+    "paymentPromo": null,
+    "reason": "Chưa có mã đủ điều kiện đã xác minh cho giỏ này."
+   },
+   "tiktokshop": {
+    "couponId": null,
+    "discount_vnd": 0,
+    "backupCoupons": [],
+    "paymentPromo": null,
+    "reason": "Chưa có mã đủ điều kiện đã xác minh cho giỏ này."
+   },
+   "lazada": {
+    "couponId": null,
+    "discount_vnd": 0,
+    "backupCoupons": [],
+    "paymentPromo": null,
+    "reason": "Chưa có mã đủ điều kiện đã xác minh cho giỏ này."
+   },
+   "tiki": {
+    "couponId": null,
+    "discount_vnd": 0,
+    "backupCoupons": [],
+    "paymentPromo": null,
+    "reason": "Chưa có mã đủ điều kiện đã xác minh cho giỏ này."
+   },
+   "cellphones": {
+    "couponId": null,
+    "discount_vnd": 0,
+    "backupCoupons": [],
+    "paymentPromo": null,
+    "reason": "Chưa có mã đủ điều kiện đã xác minh cho giỏ này."
+   }
+  },
+  "300000": {
+   "shopee": {
+    "couponId": null,
+    "discount_vnd": 0,
+    "backupCoupons": [],
+    "paymentPromo": null,
+    "reason": "Chưa có mã đủ điều kiện đã xác minh cho giỏ này."
+   },
+   "tiktokshop": {
+    "couponId": null,
+    "discount_vnd": 0,
+    "backupCoupons": [],
+    "paymentPromo": null,
+    "reason": "Chưa có mã đủ điều kiện đã xác minh cho giỏ này."
+   },
+   "lazada": {
+    "couponId": null,
+    "discount_vnd": 0,
+    "backupCoupons": [],
+    "paymentPromo": null,
+    "reason": "Chưa có mã đủ điều kiện đã xác minh cho giỏ này."
+   },
+   "tiki": {
+    "couponId": null,
+    "discount_vnd": 0,
+    "backupCoupons": [],
+    "paymentPromo": null,
+    "reason": "Chưa có mã đủ điều kiện đã xác minh cho giỏ này."
+   },
+   "cellphones": {
+    "couponId": null,
+    "discount_vnd": 0,
+    "backupCoupons": [],
+    "paymentPromo": null,
+    "reason": "Chưa có mã đủ điều kiện đã xác minh cho giỏ này."
+   }
+  },
+  "500000": {
+   "shopee": {
+    "couponId": null,
+    "discount_vnd": 0,
+    "backupCoupons": [],
+    "paymentPromo": null,
+    "reason": "Chưa có mã đủ điều kiện đã xác minh cho giỏ này."
+   },
+   "tiktokshop": {
+    "couponId": null,
+    "discount_vnd": 0,
+    "backupCoupons": [],
+    "paymentPromo": null,
+    "reason": "Chưa có mã đủ điều kiện đã xác minh cho giỏ này."
+   },
+   "lazada": {
+    "couponId": null,
+    "discount_vnd": 0,
+    "backupCoupons": [],
+    "paymentPromo": null,
+    "reason": "Chưa có mã đủ điều kiện đã xác minh cho giỏ này."
+   },
+   "tiki": {
+    "couponId": null,
+    "discount_vnd": 0,
+    "backupCoupons": [],
+    "paymentPromo": null,
+    "reason": "Chưa có mã đủ điều kiện đã xác minh cho giỏ này."
+   },
+   "cellphones": {
+    "couponId": null,
+    "discount_vnd": 0,
+    "backupCoupons": [],
+    "paymentPromo": null,
+    "reason": "Chưa có mã đủ điều kiện đã xác minh cho giỏ này."
+   }
+  },
+  "1000000": {
+   "shopee": {
+    "couponId": null,
+    "discount_vnd": 0,
+    "backupCoupons": [],
+    "paymentPromo": null,
+    "reason": "Chưa có mã đủ điều kiện đã xác minh cho giỏ này."
+   },
+   "tiktokshop": {
+    "couponId": null,
+    "discount_vnd": 0,
+    "backupCoupons": [],
+    "paymentPromo": null,
+    "reason": "Chưa có mã đủ điều kiện đã xác minh cho giỏ này."
+   },
+   "lazada": {
+    "couponId": null,
+    "discount_vnd": 0,
+    "backupCoupons": [],
+    "paymentPromo": null,
+    "reason": "Chưa có mã đủ điều kiện đã xác minh cho giỏ này."
+   },
+   "tiki": {
+    "couponId": null,
+    "discount_vnd": 0,
+    "backupCoupons": [],
+    "paymentPromo": null,
+    "reason": "Chưa có mã đủ điều kiện đã xác minh cho giỏ này."
+   },
+   "cellphones": {
+    "couponId": null,
+    "discount_vnd": 0,
+    "backupCoupons": [],
+    "paymentPromo": null,
+    "reason": "Chưa có mã đủ điều kiện đã xác minh cho giỏ này."
+   }
+  }
+ },
+ "productDetails": [],
+ "copyFields": {
+  "items": [],
+  "shelves": []
+ },
+ "copy": {
+  "tips": [],
+  "blockLeads": {},
+  "generatedAt": "2026-11-17T03:00:00.000Z",
+  "hero": "Mỗi ngày chọn đáng tiền.",
+  "leads": {
+   "deals": "Chọn Deal đáng tiền.",
+   "vouchers-shopee": "Chọn Voucher Shopee.",
+   "vouchers-tiktokshop": "Chọn Voucher TikTok Shop.",
+   "vouchers-lazada": "Chọn Voucher Lazada.",
+   "vouchers-tiki": "Chọn Voucher Tiki.",
+   "vouchers-cellphones": "Chọn Voucher CellphoneS.",
+   "danang-places": "Chọn Địa điểm Đà Nẵng.",
+   "danang-cinemas": "Chọn Phim và rạp.",
+   "danang-events": "Chọn Sự kiện.",
+   "danang-coffee": "Chọn Cà phê.",
+   "books": "Chọn Sách.",
+   "countdown11": "Chọn Lịch 11.11.",
+   "quick-picks": "Chọn Chọn nhanh.",
+   "my-cabinet": "Chọn Tủ của tôi."
+  },
+  "cards": {
+   "danang-coffee:osm-node-1:hours": {
+    "evidence": "Nguồn: openstreetmap.org.",
+    "reason": "Nguồn: openstreetmap.org."
+   }
+  },
+  "states": {
+   "deals": {
+    "empty": "Deal đáng tiền hôm nay chưa đủ món đáng chọn. Xem Cà phê (1 món).",
+    "error": "JayT không tải được Deal đáng tiền. Thử lại."
+   },
+   "vouchers-shopee": {
+    "empty": "Voucher Shopee hôm nay chưa đủ món đáng chọn. Xem Cà phê (1 món).",
+    "error": "JayT không tải được Voucher Shopee. Thử lại."
+   },
+   "vouchers-tiktokshop": {
+    "empty": "Voucher TikTok Shop hôm nay chưa đủ món đáng chọn. Xem Cà phê (1 món).",
+    "error": "JayT không tải được Voucher TikTok Shop. Thử lại."
+   },
+   "vouchers-lazada": {
+    "empty": "Voucher Lazada hôm nay chưa đủ món đáng chọn. Xem Cà phê (1 món).",
+    "error": "JayT không tải được Voucher Lazada. Thử lại."
+   },
+   "vouchers-tiki": {
+    "empty": "Voucher Tiki hôm nay chưa đủ món đáng chọn. Xem Cà phê (1 món).",
+    "error": "JayT không tải được Voucher Tiki. Thử lại."
+   },
+   "vouchers-cellphones": {
+    "empty": "Voucher CellphoneS hôm nay chưa đủ món đáng chọn. Xem Cà phê (1 món).",
+    "error": "JayT không tải được Voucher CellphoneS. Thử lại."
+   },
+   "danang-places": {
+    "empty": "Địa điểm Đà Nẵng hôm nay chưa đủ món đáng chọn. Xem Cà phê (1 món).",
+    "error": "JayT không tải được Địa điểm Đà Nẵng. Thử lại."
+   },
+   "danang-cinemas": {
+    "empty": "Phim và rạp hôm nay chưa đủ món đáng chọn. Xem Cà phê (1 món).",
+    "error": "JayT không tải được Phim và rạp. Thử lại."
+   },
+   "danang-events": {
+    "empty": "Sự kiện hôm nay chưa đủ món đáng chọn. Xem Cà phê (1 món).",
+    "error": "JayT không tải được Sự kiện. Thử lại."
+   },
+   "danang-coffee": {
+    "empty": "Cà phê hôm nay chưa đủ món đáng chọn.",
+    "error": "JayT không tải được Cà phê. Thử lại."
+   },
+   "books": {
+    "empty": "Sách hôm nay chưa đủ món đáng chọn. Xem Cà phê (1 món).",
+    "error": "JayT không tải được Sách. Thử lại."
+   },
+   "countdown11": {
+    "empty": "Lịch 11.11 hôm nay chưa đủ món đáng chọn. Xem Cà phê (1 món).",
+    "error": "JayT không tải được Lịch 11.11. Thử lại."
+   },
+   "quick-picks": {
+    "empty": "Chọn nhanh hôm nay chưa đủ món đáng chọn. Xem Cà phê (1 món).",
+    "error": "JayT không tải được Chọn nhanh. Thử lại."
+   },
+   "my-cabinet": {
+    "empty": "Tủ của tôi hôm nay chưa đủ món đáng chọn. Xem Cà phê (1 món).",
+    "error": "JayT không tải được Tủ của tôi. Thử lại."
+   }
+  },
+  "buttons": {
+   "open": "Mở sàn",
+   "save": "Lưu món",
+   "copy": "Chép mã",
+   "retry": "Thử lại",
+   "conditions": "Xem điều kiện"
+  },
+  "tones": {
+   "neutral": {
+    "common": true
+   },
+   "warm": {
+    "common": true
+   },
+   "concise": {
+    "common": true
+   }
+  },
+  "meta": {
+   "checked_label": "Kiểm lúc 09:00"
+  },
+  "rhythm": {
+   "sang": [
+    {
+     "id": "dn-sang-1",
+     "text": "Sáng nay {venue} mở sẵn, {price} một suất, cách bạn {distance} km.",
+     "fields": [
+      "venue",
+      "price",
+      "distance"
+     ]
+    },
+    {
+     "id": "dn-sang-2",
+     "text": "{venue} đang mở, ăn sáng {price}, đóng lúc {close}.",
+     "fields": [
+      "venue",
+      "price",
+      "close"
+     ]
+    },
+    {
+     "id": "dn-sang-3",
+     "text": "Bạn dậy sớm? {venue} bán {price}, cách {distance} km.",
+     "fields": [
+      "venue",
+      "price",
+      "distance"
+     ]
+    },
+    {
+     "id": "dn-sang-4",
+     "text": "Ăn sáng gần bạn: {venue}, {price}, mở đến {close}.",
+     "fields": [
+      "venue",
+      "price",
+      "close"
+     ]
+    },
+    {
+     "id": "dn-sang-5",
+     "text": "Buổi sáng ở {venue}: {price}, cách {distance}, mở tới {close}.",
+     "fields": [
+      "venue",
+      "price",
+      "close",
+      "distance"
+     ]
+    }
+   ],
+   "trua": [
+    {
+     "id": "dn-trua-1",
+     "text": "Trưa nay {venue} {price} một suất, đóng lúc {close}.",
+     "fields": [
+      "venue",
+      "price",
+      "close"
+     ]
+    },
+    {
+     "id": "dn-trua-2",
+     "text": "Nghỉ trưa ngắn? {venue} cách {distance} km, {price}.",
+     "fields": [
+      "venue",
+      "distance",
+      "price"
+     ]
+    },
+    {
+     "id": "dn-trua-3",
+     "text": "{venue} đang mở, bữa trưa {price}, còn đến {close}.",
+     "fields": [
+      "venue",
+      "price",
+      "close"
+     ]
+    },
+    {
+     "id": "dn-trua-4",
+     "text": "Bữa trưa gần bạn: {venue}, {price}, cách {distance} km.",
+     "fields": [
+      "venue",
+      "price",
+      "distance"
+     ]
+    },
+    {
+     "id": "dn-trua-5",
+     "text": "Buổi trưa ở {venue}: {price}, cách {distance}, mở tới {close}.",
+     "fields": [
+      "venue",
+      "price",
+      "close",
+      "distance"
+     ]
+    }
+   ],
+   "chieu": [
+    {
+     "id": "dn-chieu-1",
+     "text": "Chiều nay {venue} mở đến {close}, đồ uống {price}.",
+     "fields": [
+      "venue",
+      "close",
+      "price"
+     ]
+    },
+    {
+     "id": "dn-chieu-2",
+     "text": "Ngồi chiều ở {venue}: {price}, đóng lúc {close}.",
+     "fields": [
+      "venue",
+      "price",
+      "close"
+     ]
+    },
+    {
+     "id": "dn-chieu-3",
+     "text": "Giờ này {venue} còn mở, {price}, cách bạn {distance} km.",
+     "fields": [
+      "venue",
+      "price",
+      "distance"
+     ]
+    },
+    {
+     "id": "dn-chieu-4",
+     "text": "Xế chiều ghé {venue}? Từ {price}, mở đến {close}.",
+     "fields": [
+      "venue",
+      "price",
+      "close"
+     ]
+    },
+    {
+     "id": "dn-chieu-5",
+     "text": "Buổi chiều ở {venue}: {price}, cách {distance}, mở tới {close}.",
+     "fields": [
+      "venue",
+      "price",
+      "close",
+      "distance"
+     ]
+    }
+   ],
+   "toi": [
+    {
+     "id": "dn-toi-1",
+     "text": "Tối nay {venue} mở đến {close}, {price} một suất.",
+     "fields": [
+      "venue",
+      "close",
+      "price"
+     ]
+    },
+    {
+     "id": "dn-toi-2",
+     "text": "Đi ăn tối: {venue}, {price}, cách bạn {distance} km.",
+     "fields": [
+      "venue",
+      "price",
+      "distance"
+     ]
+    },
+    {
+     "id": "dn-toi-3",
+     "text": "{venue} còn mở tới {close}; đi ngay là kịp bữa tối.",
+     "fields": [
+      "venue",
+      "close"
+     ]
+    },
+    {
+     "id": "dn-toi-4",
+     "text": "Bữa tối {price} ở {venue}, cách bạn {distance} km.",
+     "fields": [
+      "price",
+      "venue",
+      "distance"
+     ]
+    },
+    {
+     "id": "dn-toi-5",
+     "text": "Tối nay ở {venue}: {price}, cách {distance}, mở tới {close}.",
+     "fields": [
+      "venue",
+      "price",
+      "close",
+      "distance"
+     ]
+    }
+   ],
+   "khuya": [
+    {
+     "id": "dn-khuya-1",
+     "text": "Khuya rồi, {venue} vẫn mở đến {close}, {price}.",
+     "fields": [
+      "venue",
+      "close",
+      "price"
+     ]
+    },
+    {
+     "id": "dn-khuya-2",
+     "text": "{venue} mở khuya, {price}, cách bạn {distance} km.",
+     "fields": [
+      "venue",
+      "price",
+      "distance"
+     ]
+    },
+    {
+     "id": "dn-khuya-3",
+     "text": "Đói khuya? {venue} còn mở tới {close}.",
+     "fields": [
+      "venue",
+      "close"
+     ]
+    },
+    {
+     "id": "dn-khuya-4",
+     "text": "Gần bạn lúc khuya: {venue}, từ {price}, đóng {close}.",
+     "fields": [
+      "venue",
+      "price",
+      "close"
+     ]
+    },
+    {
+     "id": "dn-khuya-5",
+     "text": "Đêm khuya ở {venue}: {price}, cách {distance}, mở tới {close}.",
+     "fields": [
+      "venue",
+      "price",
+      "close",
+      "distance"
+     ]
+    }
+   ],
+   "cuoi_tuan": [
+    {
+     "id": "dn-cuoi-tuan-1",
+     "text": "Cuối tuần, {venue} mở đến {close}, {price} một suất.",
+     "fields": [
+      "venue",
+      "close",
+      "price"
+     ]
+    },
+    {
+     "id": "dn-cuoi-tuan-2",
+     "text": "Cuối tuần rảnh? {venue} cách bạn {distance} km, {price}.",
+     "fields": [
+      "venue",
+      "distance",
+      "price"
+     ]
+    },
+    {
+     "id": "dn-cuoi-tuan-3",
+     "text": "{venue} mở cả cuối tuần, từ {price}, đóng lúc {close}.",
+     "fields": [
+      "venue",
+      "price",
+      "close"
+     ]
+    },
+    {
+     "id": "dn-cuoi-tuan-4",
+     "text": "Sáng cuối tuần ghé {venue}: {price}, cách {distance} km.",
+     "fields": [
+      "venue",
+      "price",
+      "distance"
+     ]
+    },
+    {
+     "id": "dn-cuoi-tuan-5",
+     "text": "Ngày nghỉ ở {venue}: {price}, cách {distance}, mở tới {close}.",
+     "fields": [
+      "venue",
+      "price",
+      "close",
+      "distance"
+     ]
+    }
+   ]
+  },
+  "bookLines": {
+   "tai-chinh": [
+    {
+     "id": "book-tc-1",
+     "text": "Đọc khi bạn muốn quản lý chi tiêu và giữ vững ngân sách.",
+     "fields": []
+    },
+    {
+     "id": "book-tc-2",
+     "text": "Đọc khi bạn cần bắt đầu tiết kiệm từ những khoản nhỏ nhất.",
+     "fields": []
+    },
+    {
+     "id": "book-tc-3",
+     "text": "Đọc khi bạn muốn để dành một khoản phòng lúc cần.",
+     "fields": []
+    },
+    {
+     "id": "book-tc-4",
+     "text": "Đọc khi bạn muốn chi tiêu thông minh, tránh bẫy nợ nần.",
+     "fields": []
+    },
+    {
+     "id": "book-context-5",
+     "text": "Đọc khi bạn mới bắt đầu quản lý tiền, {price}.",
+     "fields": [
+      "price"
+     ]
+    }
+   ],
+   "ky-nang": [
+    {
+     "id": "book-kn-1",
+     "text": "Đọc khi bạn muốn giữ một thói quen mỗi ngày.",
+     "fields": []
+    },
+    {
+     "id": "book-kn-2",
+     "text": "Đọc khi bạn cần nâng cao kỹ năng giao tiếp và lắng nghe.",
+     "fields": []
+    },
+    {
+     "id": "book-kn-3",
+     "text": "Đọc khi bạn muốn giải quyết công việc nhanh và hiệu quả hơn.",
+     "fields": []
+    },
+    {
+     "id": "book-kn-4",
+     "text": "Đọc khi bạn muốn phát triển tư duy và mở rộng góc nhìn.",
+     "fields": []
+    },
+    {
+     "id": "book-context-1",
+     "text": "Đọc khi bạn đang ôn thi, {price} ở {platform}.",
+     "fields": [
+      "price",
+      "platform"
+     ]
+    },
+    {
+     "id": "book-context-2",
+     "text": "Đọc khi bạn học tiếng Anh mỗi ngày, {price} ở {platform}.",
+     "fields": [
+      "price",
+      "platform"
+     ]
+    },
+    {
+     "id": "book-context-3",
+     "text": "Đọc khi bạn cần ôn IELTS, {price}, giá cũ {price_original}.",
+     "fields": [
+      "price",
+      "price_original"
+     ]
+    },
+    {
+     "id": "book-context-4",
+     "text": "Đọc khi bạn luyện TOEIC, {price} ở {platform}.",
+     "fields": [
+      "price",
+      "platform"
+     ]
+    },
+    {
+     "id": "book-context-6",
+     "text": "Đọc khi bạn cần đổi cách làm việc, {price} ở {platform}.",
+     "fields": [
+      "price",
+      "platform"
+     ]
+    },
+    {
+     "id": "book-context-7",
+     "text": "Đọc khi bạn muốn học lập trình từ đầu, {price}.",
+     "fields": [
+      "price"
+     ]
+    },
+    {
+     "id": "book-context-10",
+     "text": "Đọc khi bạn cần kỹ năng giao tiếp, {price} ở {platform}.",
+     "fields": [
+      "price",
+      "platform"
+     ]
+    },
+    {
+     "id": "book-context-14",
+     "text": "Đọc khi bạn muốn học thêm một ngoại ngữ, {price}.",
+     "fields": [
+      "price"
+     ]
+    },
+    {
+     "id": "book-context-15",
+     "text": "Đọc khi bạn đang ôn thi cuối kỳ, {price} ở {platform}.",
+     "fields": [
+      "price",
+      "platform"
+     ]
+    }
+   ],
+   "song-cham": [
+    {
+     "id": "book-sc-1",
+     "text": "Đọc khi bạn cần tìm lại bình yên sau những ngày vội vã.",
+     "fields": []
+    },
+    {
+     "id": "book-sc-2",
+     "text": "Đọc khi bạn muốn sống chậm lại, lắng nghe chính mình.",
+     "fields": []
+    },
+    {
+     "id": "book-sc-3",
+     "text": "Đọc khi bạn muốn nghỉ một chút sau ngày dài.",
+     "fields": []
+    },
+    {
+     "id": "book-sc-4",
+     "text": "Đọc khi bạn cần một khoảng lặng dịu dàng giữa cuộc sống.",
+     "fields": []
+    },
+    {
+     "id": "book-context-8",
+     "text": "Đọc khi bạn cần một cuốn nhẹ đầu óc, {price} ở {platform}.",
+     "fields": [
+      "price",
+      "platform"
+     ]
+    },
+    {
+     "id": "book-context-9",
+     "text": "Đọc khi bạn muốn hiểu mình hơn, {price}.",
+     "fields": [
+      "price"
+     ]
+    },
+    {
+     "id": "book-context-12",
+     "text": "Đọc khi bạn muốn đọc truyện trước khi ngủ, {price}.",
+     "fields": [
+      "price"
+     ]
+    },
+    {
+     "id": "book-context-13",
+     "text": "Đọc khi bạn cần quà cho bạn thích sách, {price} ở {platform}.",
+     "fields": [
+      "price",
+      "platform"
+     ]
+    },
+    {
+     "id": "book-context-16",
+     "text": "Đọc khi bạn có {minutes} phút rảnh mỗi ngày, {price}.",
+     "fields": [
+      "minutes",
+      "price"
+     ]
+    }
+   ],
+   "kinh-doanh": [
+    {
+     "id": "book-kd-1",
+     "text": "Đọc khi bạn ấp ủ ý tưởng khởi sự kinh doanh nhỏ.",
+     "fields": []
+    },
+    {
+     "id": "book-kd-2",
+     "text": "Đọc khi bạn cần học cách quản trị cửa hàng và dòng tiền.",
+     "fields": []
+    },
+    {
+     "id": "book-kd-3",
+     "text": "Đọc khi bạn muốn tìm kiếm khách hàng đầu tiên cho mình.",
+     "fields": []
+    },
+    {
+     "id": "book-kd-4",
+     "text": "Đọc khi bạn muốn hiểu chi phí mở cửa hàng.",
+     "fields": []
+    },
+    {
+     "id": "book-context-11",
+     "text": "Đọc khi bạn bắt đầu kinh doanh nhỏ, {price}.",
+     "fields": [
+      "price"
+     ]
+    }
+   ],
+   "sach-cho-be": [
+    {
+     "id": "book-scb-1",
+     "text": "Đọc khi bạn muốn cùng bé khám phá thế giới xung quanh.",
+     "fields": []
+    },
+    {
+     "id": "book-scb-2",
+     "text": "Đọc khi bạn cần câu chuyện hay kể bé trước giờ ngủ.",
+     "fields": []
+    },
+    {
+     "id": "book-scb-3",
+     "text": "Đọc khi bạn muốn cùng bé làm quen với sách.",
+     "fields": []
+    },
+    {
+     "id": "book-scb-4",
+     "text": "Đọc khi bạn muốn rèn tính tò mò và sáng tạo cho bé.",
+     "fields": []
+    }
+   ]
+  },
+  "upgrade": {
+   "hero": [
+    {
+     "id": "hero-01",
+     "text": "Bớt {saving}: {title_short}.",
+     "fields": [
+      "saving",
+      "title_short"
+     ],
+     "requires": [
+      "item.savings_amount>0",
+      "item.title_short"
+     ]
+    },
+    {
+     "id": "hero-02",
+     "text": "{title_short} bớt {saving} hôm nay.",
+     "fields": [
+      "title_short",
+      "saving"
+     ],
+     "requires": [
+      "item.savings_amount>0",
+      "item.source.checked_at<=3h"
+     ]
+    },
+    {
+     "id": "hero-03",
+     "text": "Hôm nay {title_short} bớt {saving}.",
+     "fields": [
+      "title_short",
+      "saving"
+     ],
+     "requires": [
+      "item.savings_amount>0"
+     ]
+    },
+    {
+     "id": "hero-04",
+     "text": "Món bớt nhiều nhất hôm nay: {title_short}, bớt {saving}.",
+     "fields": [
+      "title_short",
+      "saving"
+     ],
+     "requires": [
+      "item.savings_amount>0",
+      "item.savings_amount==max(snapshot.items.savings_amount)"
+     ]
+    },
+    {
+     "id": "hero-05",
+     "text": "{title_short}: bớt {saving}, còn {price}.",
+     "fields": [
+      "title_short",
+      "saving",
+      "price"
+     ],
+     "requires": [
+      "item.savings_amount>0",
+      "item.price_vnd>0"
+     ]
+    }
+   ],
+   "heroReason": [
+    {
+     "id": "reason-01",
+     "text": "Giá cũ {price_original}, nay {price} ở {platform}.",
+     "fields": [
+      "price_original",
+      "price",
+      "platform"
+     ],
+     "requires": [
+      "item.evidence_level==original",
+      "item.price_original>item.price_vnd"
+     ]
+    },
+    {
+     "id": "reason-02",
+     "text": "{platform} đang {price}, JayT xem lại lúc {checked_time}.",
+     "fields": [
+      "platform",
+      "price",
+      "checked_time"
+     ],
+     "requires": [
+      "snapshot.generated_at-item.source.checked_at<=3h"
+     ]
+    },
+    {
+     "id": "reason-03",
+     "text": "Rẻ hơn tuần trước {diff}.",
+     "fields": [
+      "diff"
+     ],
+     "requires": [
+      "item.price_history.days>=7",
+      "item.price_week_ago>item.price_vnd"
+     ]
+    },
+    {
+     "id": "reason-04",
+     "text": "Rẻ hơn {platform_b} {diff}.",
+     "fields": [
+      "platform_b",
+      "diff"
+     ],
+     "requires": [
+      "item.price_by_platform.count>=2",
+      "other platform price>item price"
+     ]
+    },
+    {
+     "id": "reason-05",
+     "text": "Thấp nhất {days} ngày qua ở {platform}.",
+     "fields": [
+      "days",
+      "platform"
+     ],
+     "requires": [
+      "item.price_min_30d.point_count>=7",
+      "item.price_vnd<=item.price_min_30d.value"
+     ]
+    }
+   ],
+   "heroCode": [
+    {
+     "id": "code-01",
+     "text": "Có mã −{code_saving} cho giỏ {basket}.",
+     "fields": [
+      "code_saving",
+      "basket"
+     ],
+     "requires": [
+      "best_coupon_for_basket[basket].discount_vnd>0"
+     ]
+    },
+    {
+     "id": "code-02",
+     "text": "Thêm mã {code}: −{code_saving} cho giỏ {basket}.",
+     "fields": [
+      "code",
+      "code_saving",
+      "basket"
+     ],
+     "requires": [
+      "best_coupon_for_basket[basket].code",
+      "discount_vnd>0"
+     ]
+    },
+    {
+     "id": "code-03",
+     "text": "Giỏ {basket} dùng mã {code} bớt {code_saving}.",
+     "fields": [
+      "basket",
+      "code",
+      "code_saving"
+     ],
+     "requires": [
+      "best_coupon_for_basket[basket].code",
+      "discount_vnd>0"
+     ]
+    }
+   ],
+   "timeChips": [
+    {
+     "id": "chip-sang",
+     "text": "Sáng nay ăn gì",
+     "fields": [],
+     "requires": [
+      "hour>=5",
+      "hour<10"
+     ]
+    },
+    {
+     "id": "chip-trua",
+     "text": "Trưa nay ăn gì",
+     "fields": [],
+     "requires": [
+      "hour>=10",
+      "hour<14"
+     ]
+    },
+    {
+     "id": "chip-chieu",
+     "text": "Chiều cà phê đâu",
+     "fields": [],
+     "requires": [
+      "hour>=14",
+      "hour<17"
+     ]
+    },
+    {
+     "id": "chip-toi",
+     "text": "Tối nay ăn gì",
+     "fields": [],
+     "requires": [
+      "hour>=17",
+      "hour<24"
+     ]
+    }
+   ],
+   "codeLead.single": [
+    {
+     "id": "lead-s01",
+     "text": "Hôm nay {platform} có {n} mã; lời nhất bớt {max}.",
+     "fields": [
+      "platform",
+      "n",
+      "max"
+     ],
+     "requires": [
+      "platforms_with_codes==1",
+      "n>0",
+      "max>0"
+     ]
+    },
+    {
+     "id": "lead-s02",
+     "text": "{platform} hôm nay có {n} mã, mã lời nhất bớt {max}.",
+     "fields": [
+      "platform",
+      "n",
+      "max"
+     ],
+     "requires": [
+      "platforms_with_codes==1",
+      "n>0",
+      "max>0"
+     ]
+    },
+    {
+     "id": "lead-s03",
+     "text": "Có {n} mã {platform} dùng được hôm nay; lời nhất bớt {max}.",
+     "fields": [
+      "n",
+      "platform",
+      "max"
+     ],
+     "requires": [
+      "platforms_with_codes==1",
+      "n>0",
+      "max>0"
+     ]
+    }
+   ],
+   "codeLead.multi": [
+    {
+     "id": "lead-m01",
+     "text": "Hôm nay có {n} mã ở {k} sàn; lời nhất bớt {max}.",
+     "fields": [
+      "n",
+      "k",
+      "max"
+     ],
+     "requires": [
+      "platforms_with_codes>=2",
+      "max>0"
+     ]
+    },
+    {
+     "id": "lead-m02",
+     "text": "{k} sàn có mã hôm nay, tổng {n} mã; lời nhất bớt {max}.",
+     "fields": [
+      "k",
+      "n",
+      "max"
+     ],
+     "requires": [
+      "platforms_with_codes>=2",
+      "max>0"
+     ]
+    },
+    {
+     "id": "lead-m03",
+     "text": "Chọn trong {n} mã của {k} sàn; mã lời nhất bớt {max}.",
+     "fields": [
+      "n",
+      "k",
+      "max"
+     ],
+     "requires": [
+      "platforms_with_codes>=2",
+      "max>0"
+     ]
+    }
+   ],
+   "budget.comboThemes": [
+    {
+     "id": "combo-ban-hoc",
+     "text": "Bàn học {budget}",
+     "fields": [
+      "budget"
+     ],
+     "requires": [
+      "3 items with category_tags in theme"
+     ]
+    },
+    {
+     "id": "combo-di-tap",
+     "text": "Đi tập {budget}",
+     "fields": [
+      "budget"
+     ],
+     "requires": [
+      "3 items with category_tags in theme"
+     ]
+    },
+    {
+     "id": "combo-sach-ca-phe",
+     "text": "Sách & cà phê {budget}",
+     "fields": [
+      "budget"
+     ],
+     "requires": [
+      "3 items with category_tags in theme"
+     ]
+    }
+   ],
+   "budget.button": [
+    {
+     "id": "budget-btn-01",
+     "text": "Giỏ {budget}",
+     "fields": [
+      "budget"
+     ],
+     "requires": [
+      "3 items distinct"
+     ]
+    },
+    {
+     "id": "budget-btn-02",
+     "text": "Dưới {budget}",
+     "fields": [
+      "budget"
+     ],
+     "requires": [
+      "3 items distinct"
+     ]
+    }
+   ],
+   "budget.buttonNames": [
+    {
+     "id": "budget-names-01",
+     "text": "{n1} · {n2} · {n3}",
+     "fields": [
+      "n1",
+      "n2",
+      "n3"
+     ],
+     "requires": [
+      "3 items distinct",
+      "set differs from other budget tiers"
+     ]
+    }
+   ],
+   "budget.comboSub": [
+    {
+     "id": "combo-sub-01",
+     "text": "3 món, tổng {total}, bớt {saving}.",
+     "fields": [
+      "total",
+      "saving"
+     ],
+     "requires": [
+      "sum of 3 prices",
+      "sum of savings_amount>0"
+     ]
+    },
+    {
+     "id": "combo-sub-02",
+     "text": "Cả bộ {total}, bớt {saving} so với giá cũ.",
+     "fields": [
+      "total",
+      "saving"
+     ],
+     "requires": [
+      "each item evidence_level==original"
+     ]
+    }
+   ],
+   "budget.comboSub.saveAll": [
+    {
+     "id": "combo-save-all",
+     "text": "Lưu cả 3",
+     "fields": [],
+     "requires": [
+      "3 items shown"
+     ]
+    }
+   ],
+   "evidence": [
+    {
+     "id": "ev-01",
+     "text": "Thấp nhất 30 ngày",
+     "fields": [],
+     "requires": [
+      "price_min_30d.window_days>=30",
+      "price_min_30d.point_count>=7",
+      "price_now<=price_min_30d.value"
+     ]
+    },
+    {
+     "id": "ev-02",
+     "text": "Thấp nhất {days} ngày qua",
+     "fields": [
+      "days"
+     ],
+     "requires": [
+      "7<=price_min_30d.window_days<30",
+      "price_min_30d.point_count>=7",
+      "price_now<=price_min_30d.value"
+     ]
+    },
+    {
+     "id": "ev-03",
+     "text": "Rẻ hơn trung bình {avg_diff}",
+     "fields": [
+      "avg_diff"
+     ],
+     "requires": [
+      "price_avg_30d.point_count>=7",
+      "price_now<price_avg_30d.value"
+     ]
+    },
+    {
+     "id": "ev-04",
+     "text": "Rẻ hơn tuần trước {diff}",
+     "fields": [
+      "diff"
+     ],
+     "requires": [
+      "price_history.days>=7",
+      "price_week_ago>price_now"
+     ]
+    },
+    {
+     "id": "ev-05",
+     "text": "Giá cũ {price_original}",
+     "fields": [
+      "price_original"
+     ],
+     "requires": [
+      "evidence_level==original",
+      "price_original>price_now"
+     ]
+    },
+    {
+     "id": "ev-06",
+     "text": "Rẻ hơn {platform_b} {diff}",
+     "fields": [
+      "platform_b",
+      "diff"
+     ],
+     "requires": [
+      "price_by_platform.count>=2",
+      "other platform price>price_now"
+     ]
+    }
+   ],
+   "chipEmpty.withOther": [
+    {
+     "id": "empty-o01",
+     "text": "Mã {platform} hôm nay chưa đủ để chọn. Xem mã {other}: {other_n} mã.",
+     "fields": [
+      "platform",
+      "other",
+      "other_n"
+     ],
+     "requires": [
+      "other platform has codes>0"
+     ]
+    },
+    {
+     "id": "empty-o02",
+     "text": "{platform} hôm nay chưa đủ mã để chọn. Mở mã {other}, đang có {other_n} mã.",
+     "fields": [
+      "platform",
+      "other",
+      "other_n"
+     ],
+     "requires": [
+      "other platform has codes>0"
+     ]
+    },
+    {
+     "id": "empty-o03",
+     "text": "Chưa đủ mã {platform} hôm nay. {other} có {other_n} mã dùng được.",
+     "fields": [
+      "platform",
+      "other",
+      "other_n"
+     ],
+     "requires": [
+      "other platform has codes>0"
+     ]
+    }
+   ],
+   "chipEmpty.withDeals": [
+    {
+     "id": "empty-d01",
+     "text": "Mã {platform} hôm nay chưa đủ để chọn. Xem {deal_n} món {platform} có giá cũ.",
+     "fields": [
+      "platform",
+      "deal_n"
+     ],
+     "requires": [
+      "platform deals with evidence original>0"
+     ]
+    },
+    {
+     "id": "empty-d02",
+     "text": "{platform} hôm nay chưa đủ mã để chọn. Mở {deal_n} deal {platform} đã kiểm.",
+     "fields": [
+      "platform",
+      "deal_n"
+     ],
+     "requires": [
+      "platform deals checked today>0"
+     ]
+    }
+   ]
+  },
+  "cardPdp": {
+   "cardSaving": [
+    {
+     "id": "cs-01",
+     "text": "Bớt {saving}",
+     "fields": [
+      "saving"
+     ],
+     "requires": [
+      "item.savings_amount>0"
+     ]
+    },
+    {
+     "id": "cs-02",
+     "text": "Bớt {saving} so giá cũ",
+     "fields": [
+      "saving"
+     ],
+     "requires": [
+      "item.evidence_level==original",
+      "item.savings_amount>0"
+     ]
+    },
+    {
+     "id": "cs-03",
+     "text": "Bớt {saving} so {platform_b}",
+     "fields": [
+      "saving",
+      "platform_b"
+     ],
+     "requires": [
+      "item.price_by_platform.count>=2",
+      "other platform price>item price"
+     ]
+    },
+    {
+     "id": "cs-04",
+     "text": "Bớt {saving} so tuần trước",
+     "fields": [
+      "saving"
+     ],
+     "requires": [
+      "item.price_history.days>=7",
+      "item.price_week_ago>item.price_vnd"
+     ]
+    }
+   ],
+   "cardSource": [
+    {
+     "id": "src-01",
+     "text": "{platform} · kiểm lúc {checked_time}",
+     "fields": [
+      "platform",
+      "checked_time"
+     ],
+     "requires": [
+      "snapshot.generated_at-item.source.checked_at<=3h"
+     ]
+    },
+    {
+     "id": "src-02",
+     "text": "Giá lấy từ {platform}, kiểm lúc {checked_time}",
+     "fields": [
+      "platform",
+      "checked_time"
+     ],
+     "requires": [
+      "snapshot.generated_at-item.source.checked_at<=3h"
+     ]
+    },
+    {
+     "id": "src-03",
+     "text": "Nguồn: {platform}",
+     "fields": [
+      "platform"
+     ],
+     "requires": [
+      "item.source.label"
+     ]
+    }
+   ],
+   "cardCouponChip": [
+    {
+     "id": "chip-01",
+     "text": "Mã {code}: −{code_saving}",
+     "fields": [
+      "code",
+      "code_saving"
+     ],
+     "requires": [
+      "voucher↔item match",
+      "voucher.expires_at>now"
+     ]
+    },
+    {
+     "id": "chip-02",
+     "text": "Có mã −{code_saving}",
+     "fields": [
+      "code_saving"
+     ],
+     "requires": [
+      "voucher↔item match",
+      "voucher.expires_at>now"
+     ]
+    },
+    {
+     "id": "chip-03",
+     "text": "Dùng mã, còn {final_price}",
+     "fields": [
+      "final_price"
+     ],
+     "requires": [
+      "voucher↔item match",
+      "final_price computed by final-price.mjs"
+     ]
+    },
+    {
+     "id": "chip-04",
+     "text": "Mã cho đơn từ {min_spend}",
+     "fields": [
+      "min_spend"
+     ],
+     "requires": [
+      "voucher.minimum_spend>0",
+      "voucher↔item match"
+     ]
+    }
+   ],
+   "cardMeta": [
+    {
+     "id": "meta-01",
+     "text": "{rating} sao từ {review_count} đánh giá",
+     "fields": [
+      "rating",
+      "review_count"
+     ],
+     "requires": [
+      "item.rating_avg>0",
+      "item.review_count>0",
+      "ratingSource.checkedAt present"
+     ]
+    },
+    {
+     "id": "meta-02",
+     "text": "{rating} sao ở {platform}",
+     "fields": [
+      "rating",
+      "platform"
+     ],
+     "requires": [
+      "item.rating_avg>0",
+      "ratingSource.checkedAt present"
+     ]
+    },
+    {
+     "id": "meta-03",
+     "text": "Đã bán {sold} ở {platform}",
+     "fields": [
+      "sold",
+      "platform"
+     ],
+     "requires": [
+      "item.sold>0",
+      "source field is real, not estimated"
+     ]
+    },
+    {
+     "id": "meta-04",
+     "text": "Freeship tối đa {freeship_cap}",
+     "fields": [
+      "freeship_cap"
+     ],
+     "requires": [
+      "voucher.kind==FREESHIP",
+      "freeship_cap>0"
+     ]
+    }
+   ],
+   "cardButtons": [
+    {
+     "id": "btn-01",
+     "text": "Mở {platform}",
+     "fields": [
+      "platform"
+     ],
+     "requires": [
+      "item.goPath"
+     ]
+    },
+    {
+     "id": "btn-02",
+     "text": "Mua ở {platform}",
+     "fields": [
+      "platform"
+     ],
+     "requires": [
+      "item.goPath"
+     ]
+    },
+    {
+     "id": "btn-03",
+     "text": "Mua {price} ở {platform}",
+     "fields": [
+      "price",
+      "platform"
+     ],
+     "requires": [
+      "item.goPath",
+      "item.price_vnd>0"
+     ]
+    },
+    {
+     "id": "btn-04",
+     "text": "Xem chi tiết",
+     "fields": [],
+     "requires": [
+      "item.detailPath"
+     ]
+    },
+    {
+     "id": "btn-05",
+     "text": "Lưu món",
+     "fields": [],
+     "requires": [
+      "client.saved available"
+     ]
+    },
+    {
+     "id": "btn-06",
+     "text": "Chép mã",
+     "fields": [],
+     "requires": [
+      "voucher.code"
+     ]
+    }
+   ],
+   "cardChanged": [
+    {
+     "id": "chg-01",
+     "text": "Giá đổi từ {old_price} còn {new_price}",
+     "fields": [
+      "old_price",
+      "new_price"
+     ],
+     "requires": [
+      "saved_price>current_price"
+     ]
+    },
+    {
+     "id": "chg-02",
+     "text": "Món bạn lưu nay còn {new_price}, bớt {diff}",
+     "fields": [
+      "new_price",
+      "diff"
+     ],
+     "requires": [
+      "saved_price>current_price",
+      "diff==saved_price-current_price"
+     ]
+    },
+    {
+     "id": "chg-03",
+     "text": "Giá mới {new_price}, cao hơn {diff} so với lúc lưu",
+     "fields": [
+      "new_price",
+      "diff"
+     ],
+     "requires": [
+      "current_price>saved_price",
+      "diff==current_price-saved_price"
+     ]
+    }
+   ],
+   "pdpHeadings": [
+    {
+     "id": "h-01",
+     "text": "Giá ở các sàn",
+     "fields": [],
+     "requires": [
+      "platform_prices.count>=1"
+     ]
+    },
+    {
+     "id": "h-02",
+     "text": "JayT nghĩ gì",
+     "fields": [],
+     "requires": [
+      "jayt_note with noteEvidence"
+     ]
+    },
+    {
+     "id": "h-03",
+     "text": "Giá mấy ngày qua",
+     "fields": [],
+     "requires": [
+      "price_series.count>=7"
+     ]
+    },
+    {
+     "id": "h-04",
+     "text": "Mã cho món này",
+     "fields": [],
+     "requires": [
+      "voucher↔item match>=1"
+     ]
+    },
+    {
+     "id": "h-05",
+     "text": "Món cùng loại",
+     "fields": [],
+     "requires": [
+      "similar.count>=1"
+     ]
+    },
+    {
+     "id": "h-06",
+     "text": "Đánh giá",
+     "fields": [],
+     "requires": [
+      "rating_avg>0"
+     ]
+    }
+   ],
+   "pdpPriceCompare": [
+    {
+     "id": "cmp-01",
+     "text": "Thấp nhất trong {similar_n} sàn đã kiểm: {platform_a} {price_a}",
+     "fields": [
+      "similar_n",
+      "platform_a",
+      "price_a"
+     ],
+     "requires": [
+      "platform_prices.count>=2",
+      "each price observed_at<=3h"
+     ]
+    },
+    {
+     "id": "cmp-02",
+     "text": "{platform_a} {price_a}, {platform_b} {price_b}: chênh {diff}",
+     "fields": [
+      "platform_a",
+      "price_a",
+      "platform_b",
+      "price_b",
+      "diff"
+     ],
+     "requires": [
+      "platform_prices.count>=2",
+      "diff==abs(price_a-price_b)"
+     ]
+    },
+    {
+     "id": "cmp-03",
+     "text": "Mua ở {platform_a} rẻ hơn {platform_b} {diff}",
+     "fields": [
+      "platform_a",
+      "platform_b",
+      "diff"
+     ],
+     "requires": [
+      "platform_prices.count>=2",
+      "price_a<price_b"
+     ]
+    }
+   ],
+   "pdpSinglePrice": [
+    {
+     "id": "one-01",
+     "text": "Giá hiện có ở {platform}: {price}. Mở sàn để xem phí ship.",
+     "fields": [
+      "platform",
+      "price"
+     ],
+     "requires": [
+      "platform_prices.count==1"
+     ]
+    },
+    {
+     "id": "one-02",
+     "text": "{platform} đang {price}. Phí ship xem khi mở sàn.",
+     "fields": [
+      "platform",
+      "price"
+     ],
+     "requires": [
+      "platform_prices.count==1"
+     ]
+    },
+    {
+     "id": "one-03",
+     "text": "Món này đang {price} ở {platform}, kiểm lúc {checked_time}.",
+     "fields": [
+      "price",
+      "platform",
+      "checked_time"
+     ],
+     "requires": [
+      "platform_prices.count==1",
+      "snapshot.generated_at-observed_at<=3h"
+     ]
+    }
+   ],
+   "pdpNote": [
+    {
+     "id": "note-01",
+     "text": "Giá nay {price}, thấp hơn tuần trước {diff}.",
+     "fields": [
+      "price",
+      "diff"
+     ],
+     "requires": [
+      "price_history.days>=7",
+      "price_week_ago>price"
+     ]
+    },
+    {
+     "id": "note-02",
+     "text": "Giá cũ {price_original}, nay {price}: bớt {saving}.",
+     "fields": [
+      "price_original",
+      "price",
+      "saving"
+     ],
+     "requires": [
+      "evidence_level==original",
+      "saving==price_original-price"
+     ]
+    },
+    {
+     "id": "note-03",
+     "text": "Giá {days} ngày qua dao động {min} đến {max}; nay {price}.",
+     "fields": [
+      "days",
+      "min",
+      "max",
+      "price"
+     ],
+     "requires": [
+      "price_series.count>=7",
+      "min/max from price_series"
+     ]
+    },
+    {
+     "id": "note-04",
+     "text": "Đang ở mức thấp nhất {days} ngày qua của món này.",
+     "fields": [
+      "days"
+     ],
+     "requires": [
+      "price_min.point_count>=7",
+      "price<=price_min.value"
+     ]
+    },
+    {
+     "id": "note-05",
+     "text": "Có mã {code} bớt {code_saving}, còn {final_price} cho món này.",
+     "fields": [
+      "code",
+      "code_saving",
+      "final_price"
+     ],
+     "requires": [
+      "voucher↔item match",
+      "final_price computed by final-price.mjs"
+     ]
+    },
+    {
+     "id": "note-06",
+     "text": "{platform_b} đang cao hơn {platform_a} {diff} cho cùng món.",
+     "fields": [
+      "platform_b",
+      "platform_a",
+      "diff"
+     ],
+     "requires": [
+      "platform_prices.count>=2",
+      "same canonical_group_key"
+     ]
+    }
+   ],
+   "pdpSeries": [
+    {
+     "id": "ser-01",
+     "text": "Giá {days} ngày qua: từ {min} đến {max}.",
+     "fields": [
+      "days",
+      "min",
+      "max"
+     ],
+     "requires": [
+      "price_series.count>=7"
+     ]
+    },
+    {
+     "id": "ser-02",
+     "text": "Thấp nhất {min}, cao nhất {max} trong {days} ngày qua.",
+     "fields": [
+      "min",
+      "max",
+      "days"
+     ],
+     "requires": [
+      "price_series.count>=7"
+     ]
+    }
+   ],
+   "pdpSimilar": [
+    {
+     "id": "sim-01",
+     "text": "Cùng loại ở {platform}: {price}",
+     "fields": [
+      "platform",
+      "price"
+     ],
+     "requires": [
+      "similar.count>=1"
+     ]
+    },
+    {
+     "id": "sim-02",
+     "text": "Cùng loại, rẻ hơn {diff} ở {platform}",
+     "fields": [
+      "diff",
+      "platform"
+     ],
+     "requires": [
+      "similar price<item price",
+      "same category"
+     ]
+    },
+    {
+     "id": "sim-03",
+     "text": "Cùng loại, cao hơn {diff} nhưng {rating} sao",
+     "fields": [
+      "diff",
+      "rating"
+     ],
+     "requires": [
+      "similar price>item price",
+      "similar.rating_avg>item.rating_avg"
+     ]
+    }
+   ],
+   "pdpRating": [
+    {
+     "id": "rate-01",
+     "text": "{rating} sao từ {review_count} đánh giá ở {platform}",
+     "fields": [
+      "rating",
+      "review_count",
+      "platform"
+     ],
+     "requires": [
+      "rating_avg>0",
+      "review_count>0"
+     ]
+    },
+    {
+     "id": "rate-02",
+     "text": "Điểm {rating} sao theo {platform}, kiểm lúc {checked_time}",
+     "fields": [
+      "rating",
+      "platform",
+      "checked_time"
+     ],
+     "requires": [
+      "rating_avg>0",
+      "ratingSource.checkedAt<=3h"
+     ]
+    }
+   ],
+   "pdpTrust": [
+    {
+     "id": "trust-01",
+     "text": "JayT xem lại giá lúc {checked_time}.",
+     "fields": [
+      "checked_time"
+     ],
+     "requires": [
+      "snapshot.generated_at-observed_at<=3h"
+     ]
+    },
+    {
+     "id": "trust-02",
+     "text": "Giá lấy từ {platform}, kiểm lúc {checked_time}.",
+     "fields": [
+      "platform",
+      "checked_time"
+     ],
+     "requires": [
+      "snapshot.generated_at-observed_at<=3h"
+     ]
+    }
+   ],
+   "pdpBuyBar": [
+    {
+     "id": "buy-01",
+     "text": "Mua {price} ở {platform}",
+     "fields": [
+      "price",
+      "platform"
+     ],
+     "requires": [
+      "goPath",
+      "price>0"
+     ]
+    },
+    {
+     "id": "buy-02",
+     "text": "Mở {platform}",
+     "fields": [
+      "platform"
+     ],
+     "requires": [
+      "goPath"
+     ]
+    },
+    {
+     "id": "buy-03",
+     "text": "Lưu món",
+     "fields": [],
+     "requires": [
+      "client.saved available"
+     ]
+    }
+   ],
+   "pdpExpired": [
+    {
+     "id": "exp-01",
+     "text": "Deal này đã hết hạn. Xem món cùng loại.",
+     "fields": [],
+     "requires": [
+      "item.expiresAt<=now",
+      "similar.count>=1"
+     ]
+    },
+    {
+     "id": "exp-02",
+     "text": "Giá này đã qua hạn; mở {platform} xem giá hiện tại.",
+     "fields": [
+      "platform"
+     ],
+     "requires": [
+      "item.expiresAt<=now",
+      "goPath"
+     ]
+    }
+   ]
+  }
+ },
+ "swipeDecks": {
+  "dailyQuickSwipe": [],
+  "swapCandidates": [],
+  "headToHeadPairs": [],
+  "coverage": {
+   "status": "EMPTY",
+   "missingReasons": [
+    "MISSING_PLATFORM:shopee",
+    "MISSING_PLATFORM:tiktokshop",
+    "MISSING_PLATFORM:lazada",
+    "MISSING_PLATFORM:tiki",
+    "MISSING_PLATFORM:cellphones",
+    "OPEN_VENUES_BELOW_2",
+    "CARDS_BELOW_10"
+   ]
+  }
+ }
+}

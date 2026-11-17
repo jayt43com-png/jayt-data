@@ -1,9 +1,10 @@
 import assert from 'node:assert/strict';
 import {test} from 'node:test';
-import {mkdtemp, rm, writeFile} from 'node:fs/promises';
+import {mkdtemp, readFile, rm, writeFile} from 'node:fs/promises';
 import {join} from 'node:path';
 import {appendHistoryCandidates} from '../scripts/cloud-feed-jobs.mjs';
 import {selectorInput} from '../scripts/deal-selector.mjs';
+import {runSourceHealthReport} from '../scripts/source-health-report.mjs';
 
 const now = Date.parse('2026-11-17T05:00:00Z');
 const ttl = 72 * 3600000;
@@ -21,6 +22,59 @@ async function workspace(t) {
  return directory;
 }
 const save = (directory, platform, value) => writeFile(join(directory, `${platform}-history-candidates.json`), JSON.stringify(value) + '\n');
+
+test('history audit: scheduled feed reports diagnostics before catalog intake', async () => {
+ const code = await readFile(new URL('../scripts/cloud-feed-jobs.mjs', import.meta.url), 'utf8');
+ const health = code.indexOf('await runSourceHealthReport(');
+ assert.ok(health > 0 && health < code.indexOf('await appendHistoryCandidates(catalog, {now})'));
+ const workflow = await readFile(new URL('../.github/workflows/feed-jobs.yml', import.meta.url), 'utf8');
+ assert.match(workflow, /cron:/);
+ assert.match(workflow, /node scripts\/cloud-feed-jobs.mjs --live/);
+ assert.match(workflow, /state\/cloud\//);
+});
+
+test('history audit: current and daily source health retain counts, codes and refreshed results', async t => {
+ const directory = await workspace(t), root = join(directory, 'cloud');
+ const row = platform => candidate(platform, 0, {image: 'https://example.com/product.jpg',
+  source_url: platform === 'shopee' ? 'https://shopee.vn/product/1/123' : 'https://www.tiktok.com/view/product/123'});
+ await save(directory, 'shopee', {records: [row('shopee'), {...row('shopee'), price_vnd: 0}]});
+ await save(directory, 'tiktok', {records: [row('tiktok')]});
+ const files = platforms.map(platform => join(directory, `${platform}-history-candidates.json`));
+ const before = await Promise.all(files.map(file => readFile(file, 'utf8')));
+ const run = () => runSourceHealthReport({directory, root, now, query: async () => ({results: []})});
+ const report = await run(), audit = report.history_candidate_audit;
+ assert.equal(audit.total, 3);
+ assert.equal(audit.valid, 2);
+ assert.equal(audit.invalid, 1);
+ assert.equal(audit.valid + audit.invalid, audit.total);
+ assert.equal(audit.errorCounts.DUP_SKU, 1);
+ assert.equal(audit.errorCounts.PRICE_NON_POSITIVE, 1);
+ assert.deepEqual(audit.platforms.shopee.errors[0].codes, ['DUP_SKU', 'PRICE_NON_POSITIVE']);
+ assert.deepEqual(audit.fileErrors, []);
+ assert.deepEqual(await Promise.all(files.map(file => readFile(file, 'utf8'))), before);
+ for (const file of ['source-health-report.json', join('source-health-report', report.day + '.json')])
+  assert.deepEqual(JSON.parse(await readFile(join(root, file), 'utf8')).history_candidate_audit, audit);
+ await save(directory, 'shopee', {records: [row('shopee')]});
+ const refreshed = (await run()).history_candidate_audit;
+ assert.equal(refreshed.total, 2);
+ assert.equal(refreshed.valid, 2);
+ assert.equal(refreshed.invalid, 0);
+ assert.ok(Object.values(refreshed.errorCounts).every(count => count === 0));
+});
+
+test('history audit: malformed and missing input still reach source health artifacts', async t => {
+ const directory = await workspace(t), root = join(directory, 'cloud');
+ await writeFile(join(directory, 'shopee-history-candidates.json'), '{');
+ const report = await runSourceHealthReport({directory, root, now, query: async () => ({results: []})});
+ const audit = report.history_candidate_audit;
+ assert.equal(audit.total, 0);
+ assert.equal(audit.valid + audit.invalid, audit.total);
+ assert.deepEqual(audit.fileErrors.map(({platform, code}) => ({platform, code})), [
+  {platform: 'shopee', code: 'INVALID_JSON'}, {platform: 'tiktok', code: 'MISSING_FILE'}
+ ]);
+ for (const file of ['source-health-report.json', join('source-health-report', report.day + '.json')])
+  assert.deepEqual(JSON.parse(await readFile(join(root, file), 'utf8')).history_candidate_audit, audit);
+});
 
 for (const platform of platforms) {
  test(`history ${platform}: fresh unseen id -> appended without changing existing data`, async t => {
