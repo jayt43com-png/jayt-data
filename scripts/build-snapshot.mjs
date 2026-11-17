@@ -233,7 +233,9 @@ export function orderVouchersByBenefit(shelf, rowsByKey, now = Date.now()) {
   const small = new Set(filterSmallCoupons(shelf.items.map(item => { const row = meta(item); const percent = row.discount_percentage != null && !(Number(row.discount_value) > 0); return {id: item.id, ...(Number(row.discount_value) > 0 ? {discount_value: Number(row.discount_value)} : {}), ...(percent ? {kind: 'PERCENT', discount_percentage: row.discount_percentage, ...(Number(row.max_value) > 0 ? {max_value: Number(row.max_value)} : {})} : {})}; }), {minVnd: 10000}).dropped.map(entry => entry.id));
   shelf.items = shelf.items.filter(item => !small.has(item.id));
   const value = row => Math.max(0, Number(row?.max_value ?? row?.discount_value ?? 0) || 0);
-  shelf.items = [...shelf.items].sort((a, b) => value(meta(b)) - value(meta(a)) || (Number(meta(a).minimum_spend) || 0) - (Number(meta(b).minimum_spend) || 0)
+  // 17/11 Chairman: a platform-wide code (whole marketplace) leads, then Tiki Trading, then shop codes (one shop); the benefit decides only inside one scope.
+  const scopeRank = item => { const row = meta(item); return ['toan_san', 'platform_wide'].includes(row.scope) ? 0 : /tiki trading/i.test(String(row.shop_name ?? row.seller_name ?? '')) ? 1 : 2; };
+  shelf.items = [...shelf.items].sort((a, b) => scopeRank(a) - scopeRank(b) || value(meta(b)) - value(meta(a)) || (Number(meta(a).minimum_spend) || 0) - (Number(meta(b).minimum_spend) || 0)
     || (Date.parse(b.expiresAt) || 0) - (Date.parse(a.expiresAt) || 0) || String(a.id).localeCompare(String(b.id))).map((item, index) => {
     const row = meta(item), expiry = couponExpiryLabel(item.expires_at ?? row.end_time ?? row.expires_at, now).label;
     // The basket threshold is the feed field or, when that is empty, the amount the code's own text names; with neither, no basket sentence (never 'no minimum' by default).
