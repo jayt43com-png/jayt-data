@@ -101,7 +101,11 @@ export function mediaRequester({fetchImpl = globalThis.fetch, wait = sleep} = {}
 }
 
 function unescapeHtml(value) {
- return value.replace(/&amp;|&quot;|&#39;|&lt;|&gt;/g, v => ({'&amp;': '&', '&quot;': '"', '&#39;': "'", '&lt;': '<', '&gt;': '>'})[v]);
+ return value.replace(/&(?:amp|quot|apos|lt|gt|#\d+|#x[\da-f]+);/gi, v => {
+  if (v[1] !== '#') return ({'&amp;': '&', '&quot;': '"', '&apos;': "'", '&lt;': '<', '&gt;': '>'})[v.toLowerCase()];
+  const code = v[2].toLowerCase() === 'x' ? parseInt(v.slice(3), 16) : parseInt(v.slice(2), 10);
+  return code > 0 && code <= 0x10ffff ? String.fromCodePoint(code) : v;
+ });
 }
 
 async function candidates(venue, request) {
@@ -138,12 +142,19 @@ async function candidates(venue, request) {
  if (website) {
   try {
    const before = found.length;
-   const response = await request(publicUrl(website).href), html = response.data.toString('utf8');
-   for (const tag of html.match(/<meta\b[^>]*>/gi) ?? []) {
-    const attrs = Object.fromEntries([...tag.matchAll(/([\w:-]+)\s*=\s*(?:"([^"]*)"|'([^']*)')/g)].map(m => [m[1].toLowerCase(), unescapeHtml(m[2] ?? m[3])]));
-    if ((attrs.property ?? attrs.name)?.toLowerCase() === 'og:image' && attrs.content) {
-     found.push({source_url: publicUrl(new URL(attrs.content, response.url).href).href, page_url: response.url, origin: 'official-og-image'}); break;
-    }
+   const response = await request(publicUrl(website).href, {max: 1024 * 1024});
+   const html = response.data.toString('utf8').replace(/<!--[\s\S]*?-->|<(script|style)\b[^>]*>[\s\S]*?<\/\1\s*>/gi, '');
+   const images = [];
+   for (const tag of html.match(/<meta\b(?:[^"'<>]|"[^"]*"|'[^']*')*>/gi) ?? []) {
+    const attrs = Object.fromEntries([...tag.matchAll(/\s([\w:-]+)\s*=\s*(?:"([^"]*)"|'([^']*)'|([^\s"'=<>`]+))/g)].map(m => [m[1].toLowerCase(), unescapeHtml(m[2] ?? m[3] ?? m[4])]));
+    const kind = (attrs.property ?? attrs.name)?.trim().toLowerCase();
+    if (['og:image', 'twitter:image'].includes(kind) && attrs.content?.trim()) images.push({kind, content: attrs.content.trim()});
+   }
+   for (const image of images.sort((a, b) => Number(b.kind === 'og:image') - Number(a.kind === 'og:image'))) {
+    try {
+     const source_url = publicUrl(new URL(image.content, response.url).href).href;
+     if (!found.some(source => source.source_url === source_url)) found.push({source_url, page_url: response.url, origin: image.kind === 'og:image' ? 'official-og-image' : 'official-twitter-image'});
+    } catch (error) { errors.push(error.message); }
    }
    if (found.length === before) errors.push('WEBSITE_OG_IMAGE_MISSING');
   } catch (error) { errors.push(error.message); }

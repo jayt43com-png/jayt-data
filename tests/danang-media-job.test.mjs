@@ -1,7 +1,8 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import {mkdtemp, mkdir, writeFile, readFile, rm, access} from 'node:fs/promises';
-import {join, resolve} from 'node:path';
+import {join, resolve, dirname} from 'node:path';
+import {pathToFileURL} from 'node:url';
 import {deflateSync} from 'node:zlib';
 import {spawnSync} from 'node:child_process';
 import {runDanangMedia, mediaRequester, robotsPolicy, auditDanangLedger, optimizePhoto} from '../scripts/danang-media-job.mjs';
@@ -123,6 +124,135 @@ test('website chính chủ: tag website + og:image đảo thuộc tính -> lấy
 test('website thiếu og:image -> MISSING có lý do', async t => {
  const f = await fixture(t, {tags: {website: 'https://venue.example/'}, handler: url => url === 'https://venue.example/' && new Response('<html></html>')});
  assert.equal(f.row.reason, 'WEBSITE_OG_IMAGE_MISSING');
+});
+
+async function websiteFixture(t, html, {tags = {website: 'https://venue.example/cafe'}, handler, ...rest} = {}) {
+ return fixture(t, {tags, ...rest, handler: (url, init) => handler?.(url, init) ||
+  (url === 'https://venue.example/cafe' && new Response(html, {headers: {'content-type': 'text/html'}}))});
+}
+
+test('website: HTML fixture có cả hai thẻ -> ưu tiên og:image, bỏ meta trong comment và script', async t => {
+ const html = await readFile(new URL('./fixtures/V2-10637/website.html', import.meta.url), 'utf8');
+ const f = await websiteFixture(t, html);
+ assert.equal(f.row.status, 'ACTIVE'); assert.equal(f.row.origin, 'official-og-image');
+ assert.equal(f.row.source_url, source + '?x=1&y=2');
+ assert.equal(f.row.page_url, 'https://venue.example/cafe');
+ assert.equal(f.row.fetched_at, new Date(NOW).toISOString());
+ assert.equal(f.calls.some(c => /wrong\.example|twitter\.png/.test(c.url)), false);
+ assert.deepEqual(await auditDanangLedger({root: f.root, decode: fakeDecode}), {status: 'PASS', active: 1, findings: []});
+});
+
+for (const html of [
+ '<meta name="twitter:image" content="/photo.png">',
+ '<META CONTENT=&#x2f;photo.png NAME=twitter:image>',
+ '<meta property="og:image" content="https://127.0.0.1/bad.png"><meta name="twitter:image" content="/photo.png">',
+ '<meta property="og:image" content="http://venue.example/bad.png"><meta property="twitter:image" content="/photo.png">'
+]) test(`website: twitter hợp lệ (${html}) -> ACTIVE với URL tuyệt đối`, async t => {
+ const f = await websiteFixture(t, html);
+ assert.equal(f.row.status, 'ACTIVE'); assert.equal(f.row.source_url, source);
+ assert.equal(f.row.origin, 'official-twitter-image');
+ assert.equal(f.calls.some(c => c.url.includes('bad.png')), false);
+});
+
+test('website: og:image tải lỗi -> thử twitter:image, giữ ảnh đạt và không gắn lý do lỗi', async t => {
+ const f = await websiteFixture(t, '<meta property="og:image" content="/gone.png"><meta name="twitter:image" content="/photo.png">',
+  {handler: url => url.endsWith('/gone.png') && new Response('', {status: 404})});
+ assert.equal(f.row.status, 'ACTIVE'); assert.equal(f.row.origin, 'official-twitter-image');
+ assert.equal(f.row.source_url, source); assert.equal(f.row.reason, undefined);
+});
+
+for (const html of [
+ '<html></html>', '<meta name="twitter:image">', '<meta name="twitter:image" content=" ">',
+ '<!-- <meta property="og:image" content="/photo.png"> --><script>let x = \'<meta name="twitter:image" content="/photo.png">\';</script>'
+]) test(`website: thiếu nội dung ảnh (${html}) -> MISSING có lý do, không tải ảnh`, async t => {
+ const f = await websiteFixture(t, html);
+ assert.equal(f.row.status, 'MISSING'); assert.equal(f.row.file, null);
+ assert.equal(f.row.reason, 'WEBSITE_OG_IMAGE_MISSING');
+ assert.equal(f.calls.some(c => c.url === source), false);
+});
+
+for (const declared of [false, true]) for (const extra of [0, 1])
+test(`website: HTML ${1024 * 1024 + extra} byte, content-length=${declared} -> ${extra ? 'MISSING' : 'ACTIVE'}`, async t => {
+ const meta = '<meta property="og:image" content="/photo.png">';
+ const html = meta + ' '.repeat(1024 * 1024 + extra - Buffer.byteLength(meta));
+ const f = await websiteFixture(t, html, {handler: url => url.endsWith('/cafe') && new Response(html,
+  {headers: declared ? {'content-length': String(Buffer.byteLength(html))} : {}})});
+ assert.equal(f.row.status, extra ? 'MISSING' : 'ACTIVE');
+ if (extra) { assert.equal(f.row.reason, 'RESPONSE_TOO_LARGE'); assert.equal(f.row.file, null); }
+ assert.equal(f.calls.some(c => c.url === source), extra === 0);
+});
+
+test('website: robots chặn trang -> không GET trang, không tải ảnh', async t => {
+ const f = await websiteFixture(t, '<meta property="og:image" content="/photo.png">', {handler: url =>
+  url.endsWith('/robots.txt') && new Response('User-agent: JayTMediaBot\nDisallow: /cafe')});
+ assert.equal(f.row.reason, 'ROBOTS_BLOCKED'); assert.equal(f.row.status, 'MISSING');
+ assert.equal(f.calls.some(c => c.url.endsWith('/cafe')), false);
+});
+
+test('website: redirect HTTPS -> lấy ảnh tương đối theo trang cuối, robots từng host và chờ ít nhất hai giây', async t => {
+ const f = await websiteFixture(t, '', {handler: url => url.endsWith('/cafe') ?
+  new Response('', {status: 302, headers: {location: 'https://official.example/menu/'}}) :
+  url === 'https://official.example/menu/' && new Response('<meta name="twitter:image" content="photo.png">')});
+ assert.equal(f.row.status, 'ACTIVE'); assert.equal(f.row.page_url, 'https://official.example/menu/');
+ assert.equal(f.row.source_url, 'https://official.example/menu/photo.png');
+ assert.ok(f.calls.some(c => c.url === 'https://official.example/robots.txt'));
+ assert.equal(f.delays.length, f.calls.length - 1); assert.ok(f.delays.every(ms => ms >= 2000));
+ for (const {init} of f.calls) { assert.match(init.headers['user-agent'], /^JayTMediaBot\//); assert.equal(init.redirect, 'manual'); }
+});
+
+test('website: timeout 15 giây và lỗi toàn bộ hàng đợi -> ghi MISSING cho từng quán', async t => {
+ const timeout = AbortSignal.timeout;
+ t.mock.method(AbortSignal, 'timeout', ms => { assert.equal(ms, 15000); return timeout(ms); });
+ const f = await websiteFixture(t, '', {options: {execute: false}});
+ const inputPath = join(f.root, 'state/out/danang-osm-venues.json');
+ const input = JSON.parse(await readFile(inputPath, 'utf8'));
+ for (const venue of input.venues) venue.tags = {website: 'https://venue.example/cafe'};
+ await writeFile(inputPath, JSON.stringify(input));
+ const result = await runDanangMedia({...f.args, execute: true, fetchImpl: async url =>
+  url.endsWith('/robots.txt') ? new Response('User-agent: *\nAllow: /') : Promise.reject(new DOMException('fixture timeout', 'TimeoutError'))});
+ const ledger = JSON.parse(await readFile(join(f.root, LEDGER), 'utf8'));
+ assert.equal(result.missing, input.venues.length); assert.equal(result.active, 0);
+ assert.ok(ledger.records.every(row => row.status === 'MISSING' && row.reason === 'fixture timeout' && row.file === null));
+});
+
+test('website: input thật 12 quán, HTML giả -> HTTPS có ảnh đạt, HTTP bị loại, không gọi mạng thật', async t => {
+ const input = JSON.parse(await readFile(new URL('./fixtures/real/danang-osm-venues-with-website.json', import.meta.url), 'utf8'));
+ const f = await websiteFixture(t, '', {options: {execute: false}});
+ const file = join(f.root, 'state/out/danang-osm-venues.json'), data = JSON.parse(await readFile(file, 'utf8'));
+ const venues = input.venues.map(v => ({...v, source: 'fixture', observed_at: new Date(NOW).toISOString()}));
+ await writeFile(file, JSON.stringify({fixtureOnly: true, venues: [...venues, ...data.venues.slice(0, Math.max(0, 15 - venues.length))]}));
+ const calls = [];
+ const result = await runDanangMedia({...f.args, execute: true, fetchImpl: async url => {
+  calls.push(url);
+  if (url.endsWith('/robots.txt')) return new Response('User-agent: *\nAllow: /');
+  if (url.endsWith('/photo.png')) return new Response(PHOTO, {headers: {'content-type': 'image/png'}});
+  return new Response('<meta name="twitter:image" content="/photo.png">');
+ }});
+ const ledger = JSON.parse(await readFile(join(f.root, LEDGER), 'utf8'));
+ const https = venues.filter(v => v.tags.website.startsWith('https://'));
+ assert.equal(result.active, Math.min(1, https.length)); // Identical fixture pixels cannot approve different venues.
+ for (const venue of venues) {
+  const row = ledger.records.find(r => r.venue_id === venue.id);
+  assert.ok(row);
+  if (!venue.tags.website.startsWith('https://')) { assert.equal(row.status, 'MISSING'); assert.equal(row.reason, 'SOURCE_URL_FORBIDDEN'); }
+ }
+ assert.ok(calls.every(url => url.startsWith('https://')));
+});
+
+test('website: cố ý tăng trần HTML lên 2 MB -> hợp đồng 1 MB bắt được lỗi', async t => {
+ const file = resolve('scripts/danang-media-job.mjs'), original = await readFile(file, 'utf8');
+ const mutated = original.replace('request(publicUrl(website).href, {max: 1024 * 1024})', 'request(publicUrl(website).href, {max: 2 * 1024 * 1024})');
+ assert.notEqual(mutated, original);
+ const code = mutated.replace(/(from\s+['"])(\.{1,2}\/[^'"]+)(['"])/g,
+  (_, start, path, end) => start + pathToFileURL(resolve(dirname(file), path)).href + end);
+ const broken = await import('data:text/javascript;base64,' + Buffer.from(code).toString('base64'));
+ const html = '<meta property="og:image" content="/photo.png">' + ' '.repeat(1024 * 1024);
+ const f = await websiteFixture(t, html);
+ const check = row => { assert.equal(row.status, 'MISSING'); assert.equal(row.reason, 'RESPONSE_TOO_LARGE'); };
+ check(f.row);
+ await broken.runDanangMedia(f.args);
+ const ledger = JSON.parse(await readFile(join(f.root, LEDGER), 'utf8'));
+ assert.throws(() => check(ledger.records.find(row => row.venue_id === f.row.venue_id)), assert.AssertionError);
 });
 
 for (const image of ['not-a-url', 'https://maps.google.com/photo.jpg']) test(`nguồn dự phòng: tag ${image} sai -> dùng ảnh website chính chủ`, async t => {
