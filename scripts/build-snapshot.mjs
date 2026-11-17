@@ -31,6 +31,7 @@ import {currentBestHours} from '../lib/best-hours.mjs';
 import {selectAffiliateRoutes, attachFallbackRoutes} from '../lib/affiliate-routes.mjs';
 import {decide} from '../lib/decide.mjs';
 import {readFeedPriceHistory} from '../lib/feed-price-history.mjs';
+import {guardPriceClaims} from '../lib/price-claim-guard.mjs';
 import {AUTO_OWNER, gateAutoImages} from '../lib/image-auto-gate.mjs';
 import {gateHarvestImages} from './image-auto-harvester.mjs';
 import {validateRegistryEntry} from '../lib/image-registry.mjs';
@@ -111,7 +112,7 @@ const affiliate = row => row.aff_link ?? row.affiliate_url ?? row.affiliateUrl;
 
 // Only source observations may establish evidence; input evidence labels and
 // precomputed minima are deliberately ignored. Raw URLs stay on the server.
-function snapshotPriceEvidence(row, item, input, {now, links, allowFixtures}) {
+function snapshotPriceEvidence(row, item, input, {now, links, allowFixtures, priceClaimDiagnostics}) {
  const none = {evidence_level: 'none'}, price = observedPrice(row), captured = time(row.observed_at ?? row.observedAt);
  if (price !== item.priceVnd || captured !== time(item.source.checkedAt) ||
   !(captured <= now && now - captured <= 72 * HOUR)) return none;
@@ -128,7 +129,15 @@ function snapshotPriceEvidence(row, item, input, {now, links, allowFixtures}) {
  const series = [...daily.values()].slice(-30);
  const sparkline = item.goPath && series.length >= 7 ? series.map(point => ({price_vnd: point.price_vnd,
   observed_at: point.observed_at, source: point.source_kind, goPath: item.goPath})) : null;
- const minimum = points.length >= 7 ? Math.min(...points.map(point => point.price_vnd)) : null;
+ const claim = {...row, ...(points.length ? {price_min_30d: Math.min(...points.map(point => point.price_vnd))} : {})};
+ const guarded = guardPriceClaims([claim], new Map([[claim.id, series]]));
+ if (priceClaimDiagnostics) {
+  priceClaimDiagnostics.kept += guarded.kept;
+  priceClaimDiagnostics.stripped += guarded.stripped;
+  if (guarded.stripped) priceClaimDiagnostics.reasons.push({id: item.id, price_claim_status: claim.price_claim_status,
+   days_observed: claim.days_observed, eligible_from: claim.eligible_from});
+ }
+ const minimum = series.length >= 7 ? claim.price_min_30d ?? null : null;
  const key = canonicalIdentity(row).key, platforms = new Map();
  if (key) for (const other of input.records) {
   const amount = observedPrice(other), observed = time(other.observed_at ?? other.observedAt);
@@ -554,6 +563,7 @@ export function capVoucherShelf(shelf, rowsByKey, keepKeys = new Set(), max = VO
  const retainedInput = input.peakShield?.golden?.input?.catalog ? selectorInput(input.peakShield.golden.input.catalog) :
   {records: [], priceObservations: []};
  const excluded = {deals: 0, 'quick-picks': 0};
+ const priceClaimDiagnostics = {kept: 0, stripped: 0, reasons: []};
  for (const id of ['deals', 'quick-picks']) {
   const target = shelf(id);
   target.items = target.items.filter(item => {
@@ -561,7 +571,7 @@ export function capVoucherShelf(shelf, rowsByKey, keepKeys = new Set(), max = VO
    const row = current ?? retainedInput.records.find(row => platformKey(row) + ':' + row.id === item.id);
    // 17/11: every product card buys through a verified /go link; a deal or book whose link verification did not pass (transient network failure) is left out, never shown without a buy path.
    if (['deals', 'books'].includes(id) && !item.goPath) { excluded[id] = (excluded[id] ?? 0) + 1; return false; }
-   const evidence = row && snapshotPriceEvidence(row, item, current ? evidenceInput : retainedInput, {now, links, allowFixtures});
+   const evidence = row && snapshotPriceEvidence(row, item, current ? evidenceInput : retainedInput, {now, links, allowFixtures, priceClaimDiagnostics});
    if (!evidence || evidence.evidence_level === 'none') { excluded[id]++; return false; }
    for (const field of ['evidence_level', 'evidence_label', 'evidence_tier', 'evidence_text', 'price_history_days', 'price_original', 'price_min_30d', 'price_by_platform', 'sparkline']) delete item[field];
    Object.assign(item, evidence);
@@ -569,7 +579,7 @@ export function capVoucherShelf(shelf, rowsByKey, keepKeys = new Set(), max = VO
   }).slice(0, id === 'books' ? BOOKS_SHELF_CAP : Infinity).map((item, index) => ({...item, rank: index + 1}));
   if (!target.items.length) { target.status = 'EMPTY'; target.emptyReason ??= 'Chưa có bằng chứng giá còn hạn đã qua kiểm tra'; }
  }
- if (evidenceDiagnostics) Object.assign(evidenceDiagnostics, {excluded});
+ if (evidenceDiagnostics) Object.assign(evidenceDiagnostics, {excluded, priceClaims: priceClaimDiagnostics});
  // 15/11: dedupeAcrossShelves (V2-10378) is not wired: it replaced items with their newest copy and emptied a voucher shelf (under50k test). The quick-picks block above keeps one item on one shelf.
  // 13/11: no fallback copy of the top deals: one item_id lives on one shelf (an empty quick-picks shelf is honest).
  // Derive every published item, including shield restorations and quick picks.
