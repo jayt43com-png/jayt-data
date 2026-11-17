@@ -138,11 +138,16 @@ async function candidates(venue, request) {
  if (website) {
   try {
    const before = found.length;
-   const response = await request(publicUrl(website).href), html = response.data.toString('utf8');
-   for (const tag of html.match(/<meta\b[^>]*>/gi) ?? []) {
-    const attrs = Object.fromEntries([...tag.matchAll(/([\w:-]+)\s*=\s*(?:"([^"]*)"|'([^']*)')/g)].map(m => [m[1].toLowerCase(), unescapeHtml(m[2] ?? m[3])]));
-    if ((attrs.property ?? attrs.name)?.toLowerCase() === 'og:image' && attrs.content) {
-     found.push({source_url: publicUrl(new URL(attrs.content, response.url).href).href, page_url: response.url, origin: 'official-og-image'}); break;
+   const response = await request(publicUrl(website).href, {max: 1024 * 1024}), html = response.data.toString('utf8');
+   const metadata = (html.replace(/<!--[\s\S]*?-->|<(script|style)\b[^>]*>[\s\S]*?<\/\1\s*>/gi, '').match(/<meta\b(?:[^>"']|"[^"]*"|'[^']*')*>/gi) ?? []).map(tag =>
+    Object.fromEntries([...tag.matchAll(/([\w:-]+)\s*=\s*(?:"([^"]*)"|'([^']*)'|([^\s>]+))/g)].map(m => [m[1].toLowerCase(), unescapeHtml(m[2] ?? m[3] ?? m[4])])));
+   for (const key of ['og:image', 'twitter:image']) {
+    for (const attrs of metadata) {
+     if ((attrs.property ?? attrs.name)?.toLowerCase() !== key || !attrs.content?.trim()) continue;
+     try {
+      const source_url = publicUrl(new URL(attrs.content.trim(), response.url).href).href;
+      if (!found.some(source => source.source_url === source_url)) found.push({source_url, page_url: response.url, origin: key === 'og:image' ? 'official-og-image' : 'official-twitter-image'});
+     } catch (error) { errors.push(error.message); }
     }
    }
    if (found.length === before) errors.push('WEBSITE_OG_IMAGE_MISSING');
