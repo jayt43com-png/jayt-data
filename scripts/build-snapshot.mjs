@@ -861,7 +861,8 @@ export async function runBuildSnapshot({input, inputFile, outputFile = 'src/site
   // D1 accepts one bound value of < ~9 MB (8 MB ok, 10 MB HTTP 400 code 7500). The retained input drops what the row already carries (links = resolver.links; readers re-attach it)
   // and the 30-day observations that every run rebuilds from the price history, so the row stays under 8 MB.
   // 14/11: the catalog records already travel once in resolver.catalog (same rows, 1.4-1.7 MB); the retained input keeps only the catalog metadata and re-attaches them on read.
-  const slimInput = {...publishInput, links: undefined, linksFromResolver: true, ...(publishInput.catalog ? {catalog: {...publishInput.catalog, priceObservations: [], records: undefined, batches: undefined, recordsFromResolver: true}} : {})};
+  // 17/11 V2-10598: the image registry (1.29 MB) and harvest ledger (0.25 MB) are rebuilt every run from state/cloud/images (JAYT_IMAGE_REGISTRY / JAYT_IMAGE_LEDGER), so the retained input does not carry them: row 6.77 MB -> 5.23 MB.
+  const slimInput = {...publishInput, imageRegistry: undefined, imageHarvest: undefined, imagesFromFiles: true, links: undefined, linksFromResolver: true, ...(publishInput.catalog ? {catalog: {...publishInput.catalog, priceObservations: [], records: undefined, batches: undefined, recordsFromResolver: true}} : {})};
   const body = {snapshot, routes: links.map(slimLink), resolver, ...(retainInput ? {input: slimInput} : {})};
   const payload = JSON.stringify(body);
   const sizes = payloadSizes(body);
