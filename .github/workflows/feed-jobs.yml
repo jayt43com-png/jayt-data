@@ -151,6 +151,9 @@ jobs:
           else
             node scripts/danang-live-job.mjs --cached
           fi
+      - name: Refresh Da Nang OSM venues before snapshot publication (every 2 hours)
+        if: env.FIXTURES != 'true' && (github.event_name == 'workflow_dispatch' || github.event.schedule == '0 */2 * * *')
+        run: node scripts/danang-osm-job.mjs
       - name: Harvest licensed photos and export credits (HA-01 to HA-04)
         run: |
           if [ "$FIXTURES" = "true" ]; then
