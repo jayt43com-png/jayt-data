@@ -17,6 +17,8 @@ const photoPath = 'state/cloud/images/danang/osm-node-1.webp';
 const credit = {source_url: 'https://venue.example/photo.webp', page_url: 'https://venue.example/quan'};
 const record = (patch = {}) => ({venue_id: 'osm-node-1', status: 'ACTIVE', aiGenerated: false, file: photoPath,
  source: 'fixture', observed_at: new Date(now).toISOString(), ...credit, ...patch});
+const minimalRecord = (patch = {}) => ({venue_id: 'osm-node-1', file: photoPath, ...credit,
+ fetched_at: new Date(now).toISOString(), status: 'ACTIVE', ...patch});
 const items = s => s.shelves.filter(row => ['danang-places', 'danang-coffee'].includes(row.id)).flatMap(row => row.items);
 const build = input => buildSnapshot(input, {now, allowFixtures: true});
 
@@ -58,6 +60,46 @@ function expectFallback(snapshot) {
 
 for (const category of ['cafe', 'restaurant']) test(`ảnh ledger: ACTIVE có tệp cho ${category} -> ảnh tĩnh, media và credit đúng`, async t => {
  expectPhoto((await fixture(t, {category})).snapshot);
+});
+
+test('ledger tối thiểu: ACTIVE có fetched_at và tệp -> ảnh, media và credit qua bước xuất', async t => {
+ const f = await fixture(t, {records: [minimalRecord()]});
+ expectPhoto(f.snapshot);
+ const merged = mergeSnapshotFeeds(f.input, undefined, {}, {}, {now});
+ const outputFile = join(f.root, 'public/site-snapshot.json');
+ await runBuildSnapshot({input: merged, root: f.root, now, allowFixtures: true, failedPlatforms: [],
+  outputFile, routesFile: join(f.root, 'public/routes.json')});
+ expectPhoto(JSON.parse(await readFile(outputFile, 'utf8')));
+});
+
+test('ledger tối thiểu: MISSING, thiếu nguồn hoặc thiếu tệp -> ảnh null và giữ thẻ', async t => {
+ for (const options of [{records: [minimalRecord({status: 'MISSING'})]},
+  {records: [minimalRecord({source_url: undefined})]}, {records: [minimalRecord()], photo: false}]) {
+  expectFallback((await fixture(t, options)).snapshot);
+ }
+});
+
+test('ledger tối thiểu: aiGenerated khai báo sai -> không xuất ảnh', async t => {
+ for (const aiGenerated of [true, null, 'false', 0]) {
+  expectFallback((await fixture(t, {records: [minimalRecord({aiGenerated})]})).snapshot);
+ }
+});
+
+test('ledger tối thiểu: 1000 dòng MISSING trước ACTIVE -> chỉ xuất ảnh hợp lệ, không nhúng tệp', async t => {
+ const records = [...Array.from({length: 1000}, (_, i) => minimalRecord({venue_id: 'missing-' + i, status: 'MISSING'})), minimalRecord()];
+ expectPhoto((await fixture(t, {records})).snapshot);
+});
+
+test('ledger tối thiểu: ép aiGenerated bắt buộc -> phép thử bắt được ảnh bị mất', async t => {
+ const file = resolve('scripts/build-snapshot.mjs'), original = await readFile(file, 'utf8');
+ const mutated = original.replace('(row.aiGenerated === undefined || row.aiGenerated === false)', 'row.aiGenerated === false');
+ assert.notEqual(mutated, original);
+ const source = mutated.replace(/(from\s+['"])(\.{1,2}\/[^'"]+)(['"])/g,
+  (_, start, path, end) => start + pathToFileURL(resolve(dirname(file), path)).href + end);
+ const broken = await import('data:text/javascript;base64,' + Buffer.from(source).toString('base64'));
+ const f = await fixture(t, {records: [minimalRecord()]});
+ const snapshot = broken.buildSnapshot(await broken.snapshotInputs({root: f.root, now}), {now, allowFixtures: true});
+ assert.throws(() => expectPhoto(snapshot), assert.AssertionError);
 });
 
 for (const status of ['MISSING', 'REMOVED', undefined]) test(`ảnh ledger: trạng thái ${status} -> fallback giữ thẻ`, async t => {
@@ -253,7 +295,7 @@ test('ảnh ledger: đường vượt thư mục, URL ngoài hoặc thư mục g
 test('ảnh ledger: thiếu nguồn, credit không an toàn hoặc ảnh AI -> fallback', async t => {
  for (const patch of [{source_url: undefined}, {page_url: undefined}, {source_url: '/local.webp'},
   {page_url: 'http://venue.example/'}, {source_url: 'https://u:p@venue.example/photo.webp'},
-  {aiGenerated: true}, {aiGenerated: undefined}]) {
+  {aiGenerated: true}, {aiGenerated: null}]) { // V2-10640: the minimal ledger omits aiGenerated; explicit invalid metadata is rejected.
   const f = await fixture(t, [photo('osm-node-1', patch)]);
   assertMissing(items(build(await f.input()))[0]);
  }
