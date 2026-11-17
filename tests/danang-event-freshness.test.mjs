@@ -83,6 +83,23 @@ test('đầu vào: mảng sai kiểu hoặc giờ kiểm sai -> báo lỗi thay 
  }
 });
 
+test('giờ kiểm: cùng thời điểm có múi giờ, Date hoặc số -> cùng ngày Việt Nam', () => {
+ const event = row({end_date: '2026-11-18'});
+ for (const value of [now, '2026-11-17T17:00:00Z', '2026-11-17T12:00:00-05:00', new Date(now), Date.parse(now)]) {
+  assert.deepEqual(classifyEvent(event, value), {status: 'ONGOING', reason: null});
+  assert.deepEqual(filterLiveEvents([event], value), [event]);
+  assert.equal(summarizeEvents([event], value).today, '2026-11-18');
+ }
+});
+
+test('giờ kiểm: thiếu múi giờ hoặc ngày không tồn tại -> báo lỗi kể cả mảng rỗng', () => {
+ for (const value of ['2026-11-18T00:00:00', '2026-11-18', '2026-02-30T00:00:00Z', '2026-11-31T00:00:00+07:00']) {
+  assert.throws(() => classifyEvent(row(), value), /EVENT_NOW_INVALID/);
+  assert.throws(() => filterLiveEvents([], value), /EVENT_NOW_INVALID/);
+  assert.throws(() => summarizeEvents([], value), /EVENT_NOW_INVALID/);
+ }
+});
+
 test('CLI chỉ đọc: snapshot và venue-events thật -> báo cáo khớp hàm, không đổi dữ liệu', async () => {
  for (const input of ['state/site-snapshot.json', 'state/out/venue-events.json']) {
   const before = await readFile(input, 'utf8');
@@ -98,7 +115,8 @@ test('CLI chỉ đọc: snapshot và venue-events thật -> báo cáo khớp hà
 });
 
 test('CLI lỗi: tệp thiếu, tham số lạ hoặc thiếu giá trị -> thoát 1 kèm lý do', () => {
- for (const args of [['--input', 'tests/fixtures/missing-event-file.json'], ['--unknown', 'value'], ['--now']]) {
+ for (const args of [['--input', 'tests/fixtures/missing-event-file.json'], ['--unknown', 'value'], ['--now'],
+  ['--now', '2026-11-18T00:00:00'], ['--now', '2026-02-30T00:00:00Z']]) {
   const result = spawnSync(process.execPath, ['scripts/danang-event-freshness.mjs', ...args], {encoding: 'utf8'});
   assert.equal(result.status, 1);
   assert.notEqual(result.stderr.trim(), '');

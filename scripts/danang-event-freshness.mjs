@@ -5,9 +5,11 @@ import {pathToFileURL} from 'node:url';
 const OFFSET = 7 * 3600000;
 const calendarDate = value => typeof value === 'string' && /^\d{4}-\d{2}-\d{2}$/.test(value) &&
  Number.isFinite(Date.parse(value)) && new Date(Date.parse(value)).toISOString().slice(0, 10) === value;
+const zonedTime = value => typeof value === 'string' && /^\d{4}-\d{2}-\d{2}T\d{2}:\d{2}(?::\d{2}(?:\.\d{1,3})?)?(?:Z|[+-]\d{2}:\d{2})$/.test(value) &&
+ calendarDate(value.slice(0, 10)) ? Date.parse(value) : NaN;
 
 function vietnamDay(now) {
- const time = now instanceof Date ? now.getTime() : typeof now === 'number' ? now : Date.parse(now);
+ const time = now instanceof Date ? now.getTime() : typeof now === 'number' ? now : zonedTime(now);
  if (!Number.isFinite(time)) throw Error('EVENT_NOW_INVALID');
  return new Date(time + OFFSET).toISOString().slice(0, 10);
 }
@@ -17,8 +19,8 @@ function eventDay(event, dateField, timeField) {
  if (event?.[dateField] !== undefined) return calendarDate(event[dateField]) ? event[dateField] : null;
  const value = event?.[timeField];
  if (calendarDate(value)) return value;
- if (typeof value !== 'string' || !/^\d{4}-\d{2}-\d{2}T\d{2}:\d{2}(?::\d{2}(?:\.\d{1,3})?)?(?:Z|[+-]\d{2}:\d{2})$/.test(value) || !calendarDate(value.slice(0, 10))) return null;
- return Number.isFinite(Date.parse(value)) ? vietnamDay(Date.parse(value)) : null;
+ const time = zonedTime(value);
+ return Number.isFinite(time) ? vietnamDay(time) : null;
 }
 
 export function classifyEvent(event, now = Date.now()) {
