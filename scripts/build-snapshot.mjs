@@ -735,7 +735,7 @@ async function optional(file) {
 }
 function filterDanangPhotos(ledger, root) {
  if (!ledger) return undefined;
- return {...ledger, records: (Array.isArray(ledger.records) ? ledger.records : []).filter(row => row?.status === 'ACTIVE' && row.aiGenerated === false && typeof row.venue_id === 'string' && row.venue_id && /^state\/cloud\/images\/danang\/[A-Za-z0-9_-]+\.webp$/.test(row.file) && [row.source_url, row.page_url].every(url => typeof url === 'string' && url.startsWith('https://') && safeImage(url)) && statSync(resolve(root, row.file), {throwIfNoEntry: false})?.isFile())};
+ return {...ledger, records: (Array.isArray(ledger.records) ? ledger.records : []).filter(row => row?.status === 'ACTIVE' && (row.aiGenerated === undefined || row.aiGenerated === false) && typeof row.venue_id === 'string' && row.venue_id && /^state\/cloud\/images\/danang\/[A-Za-z0-9_-]+\.webp$/.test(row.file) && [row.source_url, row.page_url].every(url => typeof url === 'string' && url.startsWith('https://') && safeImage(url)) && statSync(resolve(root, row.file), {throwIfNoEntry: false})?.isFile())};
 }
 async function loadDanangPhotos(root) {
  const ledger = await optional(resolve(root, process.env.JAYT_DANANG_PHOTO_LEDGER || 'state/cloud/images/danang-photo-ledger.json')).catch(() => undefined);
