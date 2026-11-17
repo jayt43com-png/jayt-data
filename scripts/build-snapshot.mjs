@@ -593,9 +593,10 @@ export function capVoucherShelf(shelf, rowsByKey, keepKeys = new Set(), max = VO
    ['books', 'danang-cinemas', 'danang-events'].includes(s.id) ? 'poster' : 'product';
   item.media = deriveMedia({...item, kind, image: mediaImages.get(item.id)});
   if (kind === 'venue' && (input.danangOsm?.photoLedger || input.danangPhotos)) {
-   const photo = (input.danangOsm?.photoLedger ?? input.danangPhotos).records?.find(row => row.venue_id === item.venueId);
+   const venue = copySources.get(s.id + ':' + item.id);
+   const photo = (input.danangPhotos ?? input.danangOsm?.photoLedger).records?.find(row => row.venue_id === (item.venueId ?? venue?.venue_id ?? venue?.id) || venue?.id?.startsWith(row.venue_id + ':'));
    item.image = photo ? '/img/danang/' + photo.file.split('/').pop() : null;
-   if (photo) { item.photo_credit = {source_url: photo.source_url, page_url: photo.page_url}; item.media = {...item.media, src: item.image, srcset: '', fallback: {...item.media.fallback, active: false}}; }
+   if (photo) { item.photo_credit = {source_url: photo.source_url, page_url: photo.page_url}; item.media = {...item.media, src: item.image, srcset: '', width: 480, height: 320, fallback: {...item.media.fallback, active: false, excludeFromImageRow: false}}; }
    else item.media = deriveMedia({...item, kind, image: null});
   }
  }
@@ -734,7 +735,11 @@ async function optional(file) {
 }
 function filterDanangPhotos(ledger, root) {
  if (!ledger) return undefined;
- return {...ledger, records: (Array.isArray(ledger.records) ? ledger.records : []).filter(row => row?.status === 'ACTIVE' && typeof row.venue_id === 'string' && row.venue_id && /^state\/cloud\/images\/danang\/[A-Za-z0-9_-]+\.webp$/.test(row.file) && [row.source_url, row.page_url].every(url => typeof url === 'string' && url.startsWith('https://') && safeImage(url)) && statSync(resolve(root, row.file), {throwIfNoEntry: false})?.isFile())};
+ return {...ledger, records: (Array.isArray(ledger.records) ? ledger.records : []).filter(row => row?.status === 'ACTIVE' && row.aiGenerated === false && typeof row.venue_id === 'string' && row.venue_id && /^state\/cloud\/images\/danang\/[A-Za-z0-9_-]+\.webp$/.test(row.file) && [row.source_url, row.page_url].every(url => typeof url === 'string' && url.startsWith('https://') && safeImage(url)) && statSync(resolve(root, row.file), {throwIfNoEntry: false})?.isFile())};
+}
+async function loadDanangPhotos(root) {
+ const ledger = await optional(resolve(root, process.env.JAYT_DANANG_PHOTO_LEDGER || 'state/cloud/images/danang-photo-ledger.json')).catch(() => undefined);
+ return filterDanangPhotos(ledger, root) ?? {records: []};
 }
 export async function snapshotInputs({root = '.', feeds, now = Date.now(), tolerateSourceErrors = false} = {}) {
  const paths = {catalog: 'preview-commerce-catalog.json', feeds: 'state/feed-jobs.status.json', entertainment: 'state/entertainment/inventory.json',
@@ -811,6 +816,7 @@ export async function snapshotInputs({root = '.', feeds, now = Date.now(), toler
 export async function runBuildSnapshot({input, inputFile, outputFile = 'src/site-snapshot.json', routesFile = 'src/snapshot-routes.json', now = Date.now(), allowFixtures = false, root = '.', publish, htmlFile, retainInput = false, rewrite, apiKey, optimizedOutputFile, failedPlatforms, light, inputOutputFile, retainedPlatforms = []} = {}) {
  input ??= inputFile ? await optional(inputFile) : await snapshotInputs({root});
  if (!input) throw Error('SNAPSHOT_INPUT_MISSING');
+  input = {...input, danangPhotos: await loadDanangPhotos(root)};
  // V2-442: verified direct-marketplace fallbacks (state/affiliate-route-sources.json or input.affiliateRouteSources) become affiliateRoutes on the registry.
  input = attachFallbackRoutes(input, input.affiliateRouteSources ?? await optional(resolve(root, 'state/affiliate-route-sources.json')), {fixtureOnly: allowFixtures});
  if (!failedPlatforms) {

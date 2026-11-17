@@ -273,7 +273,7 @@
    "properties": {
     "ratio": {"enum": ["1:1", "3:2", "2:3", "3:1"]},
     "width": {"type": "integer", "enum": [480, 720, 360, 96]},
-    "height": {"type": "integer", "enum": [480, 540, 32]},
+    "height": {"type": "integer", "enum": [480, 540, 32, 320]},
     "fit": {"enum": ["contain", "cover"]}, "padding": {"enum": [0, 0.08]},
     "background": {"const": "#FFFFFF"},
     "src": {"anyOf": [{"type": "null"}, {"type": "string", "minLength": 1, "pattern": "^(?:/(?!/)|https://)"}]},
