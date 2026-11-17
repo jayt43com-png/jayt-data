@@ -3,6 +3,7 @@ import {join} from 'node:path';
 import {voucherSourceHealth} from '../lib/source-health-report.mjs';
 import {writeCrossMarketGroups, crossMarketCounts} from '../lib/cross-market-matcher.mjs';
 import {runHistoryCandidateAudit} from './history-candidate-audit.mjs';
+import {auditVenueDuplicateHealth} from './danang-venue-dedupe.mjs';
 
 const save = async (path, value) => {
  await writeFile(path + '.tmp', JSON.stringify(value, null, 1) + '\n');
@@ -33,6 +34,8 @@ export async function runSourceHealthReport({records = [], completePlatforms = [
  } catch { /* An unavailable intake table is unknown, never a zero rate. */ }
  const report = voucherSourceHealth({records, completePlatforms, metrics, previous, now});
  report.history_candidate_audit = await runHistoryCandidateAudit({directory, now});
+ report.danang_venue_dedupe = await auditVenueDuplicateHealth({input: join(directory, 'danang-osm-venues.json'),
+  ledger: join(root, 'images', 'danang-photo-ledger.json')});
  report.price_history_coverage = null;
  try { report.price_history_coverage = JSON.parse(await readFile(join(root, 'price-history-coverage.json'), 'utf8')); }
  catch (error) { if (error.code !== 'ENOENT') throw error; }
