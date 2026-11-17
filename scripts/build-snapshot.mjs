@@ -2,6 +2,7 @@ import {legalAndBrandSafetyGate, gateSafetyInput, safetyAudit, writeSafetyAudit}
 import {snapshotRatingFields} from '../lib/product-ratings.mjs';
 import {catalogHygiene, catalogRejection} from '../lib/catalog-hygiene-and-diversity.mjs';
 import {readFile, writeFile, mkdir, rename} from 'node:fs/promises';
+import {statSync} from 'node:fs';
 import {dirname, resolve} from 'node:path';
 import {pathToFileURL} from 'node:url';
 import {selectDeals, selectorInput} from './deal-selector.mjs';
@@ -591,6 +592,12 @@ export function capVoucherShelf(shelf, rowsByKey, keepKeys = new Set(), max = VO
   const kind = ['danang-places', 'danang-coffee'].includes(s.id) ? 'venue' :
    ['books', 'danang-cinemas', 'danang-events'].includes(s.id) ? 'poster' : 'product';
   item.media = deriveMedia({...item, kind, image: mediaImages.get(item.id)});
+  if (kind === 'venue' && (input.danangOsm?.photoLedger || input.danangPhotos)) {
+   const photo = (input.danangOsm?.photoLedger ?? input.danangPhotos).records?.find(row => row.venue_id === item.venueId);
+   item.image = photo ? '/img/danang/' + photo.file.split('/').pop() : null;
+   if (photo) { item.photo_credit = {source_url: photo.source_url, page_url: photo.page_url}; item.media = {...item.media, src: item.image, srcset: '', fallback: {...item.media.fallback, active: false}}; }
+   else item.media = deriveMedia({...item, kind, image: null});
+  }
  }
  // 14/11: a deep-discount card without a proven picture is not published (empty image/media.src broke the card layout).
  if (process.env.JAYT_REQUIRE_DEAL_IMAGES === '1' && input.imageHarvest?.items?.some(item => item.kind === 'deal')) {
@@ -747,6 +754,7 @@ export async function snapshotInputs({root = '.', feeds, now = Date.now(), toler
  paths.danangWeather = 'state/cloud/danang-weather.json';
  paths.imageHarvest = process.env.JAYT_IMAGE_LEDGER || 'state/inbox/image-auto-harvester.json'; // 15/11: live deal pictures live under state/cloud/images (set by snapshot-local.ps1); tests keep the checked-in files
  paths.imageRegistry = process.env.JAYT_IMAGE_REGISTRY || 'IMAGE_REGISTRY.json';
+ paths.danangPhotos = process.env.JAYT_DANANG_PHOTO_LEDGER || 'state/cloud/images/danang-photo-ledger.json';
  paths.deeplinks = 'state/inbox/deeplink-backfill.json';
  paths.couponSnapshot = 'state/inbox/coupons-accesstrade.json';
  const pairs = await Promise.all(Object.entries(paths).map(async ([key, file]) => {
@@ -754,6 +762,8 @@ export async function snapshotInputs({root = '.', feeds, now = Date.now(), toler
   catch (error) { if (!tolerateSourceErrors && key !== 'danangWeather') throw error; return [key, undefined]; }
  }));
  const input = Object.fromEntries(pairs);
+ if (input.danangPhotos) input.danangPhotos.records = (Array.isArray(input.danangPhotos.records) ? input.danangPhotos.records : []).filter(row => row?.status === 'ACTIVE' && typeof row.venue_id === 'string' && row.venue_id && /^state\/cloud\/images\/danang\/[A-Za-z0-9_-]+\.webp$/.test(row.file) && [row.source_url, row.page_url].every(url => typeof url === 'string' && url.startsWith('https://') && safeImage(url)) && statSync(resolve(root, row.file), {throwIfNoEntry: false})?.isFile());
+ if (input.danangOsm) input.danangOsm.photoLedger = input.danangPhotos;
  // Older collectors used state/shopee-listings.json; only use it when the new file is absent.
  if (!input.listings) {
   try { input.listings = await optional(resolve(root, 'state/shopee-listings.json')); }

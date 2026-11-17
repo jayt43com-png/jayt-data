@@ -308,6 +308,10 @@
     "event_date_label": {"type": "string", "minLength": 2, "maxLength": 100, "pattern": "^[^<>\\r\\n]+$"},
     "title_short": {"type": "string", "minLength": 1, "maxLength": 60, "pattern": "^(?=[\\s\\S]{1,60}$)(?!.*(?:[<>…]|\\.{3}|https?://|javascript:|data:))[^\\r\\n]+$"},
     "media": {"$ref": "#/$defs/media"},
+    "photo_credit": {"type": "object", "additionalProperties": false, "required": ["source_url", "page_url"], "properties": {
+     "source_url": {"type": "string", "pattern": "^https://[^\\s<>\"'\\\\]+$"},
+     "page_url": {"type": "string", "pattern": "^https://[^\\s<>\"'\\\\]+$"}
+    }},
     "visual": {"type": "object", "description": "Optional visual metadata produced upstream (V2-363); omitted until available."},
     "image": {"anyOf": [{"type": "null"}, {"type": "string", "pattern": "^(?:/(?!/)[A-Za-z0-9_./-]+|https://[^\\s<>\"'\\\\]+)$"}]},
     "source": {"$ref": "#/$defs/source"}, "expiresAt": {"type": "string", "format": "date-time"},
