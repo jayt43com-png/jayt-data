@@ -83,6 +83,7 @@ import {calculateCategoryPriceBands, attachCategoryPriceBands} from '../lib/cate
 import {importExternalVouchers} from '../lib/vouchers/external-voucher-importer.mjs';
 import {voucherPrecheck, voucherHonestyGate} from '../lib/voucher-precheck.mjs';
 import {fableCoupons} from '../lib/fable-inputs.mjs';
+import {checkSnapshotContract} from '../lib/snapshot-contract-check.mjs';
 
 const HOUR = 3600000;
 const text = value => typeof value === 'string' && value.trim() && !/[<>]|https?:\/\/|javascript:|data:/i.test(value) ? value.trim() : null;
@@ -856,6 +857,8 @@ export async function runBuildSnapshot({input, inputFile, outputFile = 'src/site
   await writeSafetyAudit(safety.audit, resolve(root, 'state/out/brand-safety-audit.json'));
   snapshot = buildSnapshot(input, {now, allowFixtures});
  }
+ const contract = checkSnapshotContract(snapshot);
+ console.log('SNAPSHOT_CONTRACT_CHECK', JSON.stringify(contract));
  // Keep raw provenance and issued affiliate URLs in the server bundle only.
  const used = new Set(snapshot.shelves.flatMap(s => s.items.map(item => item.goPath)).filter(Boolean));
  for (const detail of snapshot.productDetails) for (const row of [...detail.platform_prices, ...detail.similar]) used.add(row.goPath);
