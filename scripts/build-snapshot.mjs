@@ -538,7 +538,8 @@ export function capVoucherShelf(shelf, rowsByKey, keepKeys = new Set(), max = VO
  // Recheck after anti-drop restoration; retain source-only fields privately.
  for (const id of ['deals', 'books', 'quick-picks']) {
   const target = shelf(id);
-  target.items = catalogHygiene(target.items, {source: item => ({...item, ...productSources.get(item.id)})}).records
+  // 17/11: the head-of-shelf cap of 2 per sub-type is a deal-shelf rule; on the books shelf every item is the sub-type 'sach', so it cut 211 verified books to 11. Books keep duplicate and stock/rating hygiene only.
+  target.items = catalogHygiene(target.items, {source: item => ({...item, ...productSources.get(item.id)}), diversity: id !== 'books'}).records
    .map((item, index) => ({...item, rank: index + 1}));
  }
  // One item appears on one shelf: quick picks drop what the deals shelf already shows (13/11 audit; the hero is chosen by the UI).
