@@ -30,6 +30,28 @@ const build = specs => buildSnapshot(inputFor(specs), {now, allowFixtures: true}
 const hubCodes = snapshot => Object.values(snapshot.voucherHub?.segments ?? {}).flat();
 const empty = reason => baskets.map(basket => ({basket, found: false, reason}));
 
+test('snapshot.stackAdvisor: sáu mã trong segments -> chọn đúng mã cho ba giỏ và giữ đường mua', () => {
+ const snapshot = build([
+  {code: 'SHOP100', minimum_spend: 100000, discount_value: 15000},
+  {code: 'ALT100', shop_id: '34', minimum_spend: 100000, discount_value: 20000},
+  {code: 'SHOP300', minimum_spend: 300000, discount_value: 40000},
+  {code: 'ALT300', shop_id: '34', minimum_spend: 300000, discount_value: 35000},
+  {code: 'SHOP500', minimum_spend: 500000, discount_value: 70000},
+  {code: 'ALT500', shop_id: '34', minimum_spend: 500000, discount_value: 90000}
+ ]);
+ const vouchers = hubCodes(snapshot);
+ assert.deepEqual(vouchers.map(code => code.code).sort(), ['ALT100', 'ALT300', 'ALT500', 'SHOP100', 'SHOP300', 'SHOP500']);
+ assert.deepEqual(snapshot.stackAdvisor.map(row => [row.basket, row.found, row.saving_vnd, row.basket_after_vnd]),
+  [[100000, true, 20000, 80000], [300000, true, 40000, 260000], [500000, true, 90000, 410000]]);
+ assert.deepEqual(snapshot.stackAdvisor.map(row => row.codes.map(code => code.code)), [['ALT100'], ['SHOP300'], ['ALT500']]);
+ for (const row of snapshot.stackAdvisor) for (const code of row.codes) {
+  const original = vouchers.find(item => item.platform === code.platform && item.voucher_id === code.voucher_id);
+  assert.equal(code.goPath, original.goPath);
+  assert.ok(sample.links.some(link => link.goPath === code.goPath));
+ }
+ assert.deepEqual(schemaErrors(snapshot, schema), []);
+});
+
 test('fix V2-10612: only an explicit false source customer restriction is usable', () => {
  for (const new_customer_only of [null, undefined, true, false]) {
   const snapshot = build([{new_customer_only, description: 'Giảm 20.000 VNĐ cho đơn tối thiểu 100.000 VNĐ'}]);
@@ -217,4 +239,41 @@ test('schema stackAdvisor: số giỏ sai hoặc nhánh rỗng chứa tiền -> 
   snapshot.stackAdvisor.map(row => ({...row, saving_vnd: 0})), snapshot.stackAdvisor.map(row => ({...row, reason: ''}))]) {
   assert.ok(schemaErrors({...snapshot, stackAdvisor: value}, schema).length > 0);
  }
+});
+
+test('snapshot.stackAdvisor: thiếu scope cạnh mã hợp lệ -> chỉ khuyên mã đủ điều kiện', () => {
+ const snapshot = build([{code: 'VALID'}, {code: 'UNKNOWN', scope: undefined, discount_value: 30000}]);
+ for (const row of snapshot.stackAdvisor) {
+  assert.deepEqual(row.codes.map(code => code.code), ['VALID']);
+  assert.equal(row.saving_vnd, 20000);
+  assert.equal(row.basket_after_vnd, row.basket - 20000);
+ }
+ assert.deepEqual(schemaErrors(snapshot, schema), []);
+});
+
+test('schema stackAdvisor: thiếu danh tính mã đã chọn -> bị chặn', () => {
+ const snapshot = build([{}]);
+ for (const field of ['code', 'voucher_id', 'platform', 'scope', 'amount']) {
+  const broken = structuredClone(snapshot);
+  delete broken.stackAdvisor[0].codes[0][field];
+  assert.ok(schemaErrors(broken, schema).length > 0, field);
+ }
+});
+
+test('schema stackAdvisor: sàn hoặc phạm vi ngoài hợp đồng -> bị chặn', () => {
+ const snapshot = build([{}]);
+ for (const change of [{platform: 'unknown'}, {scope: 'category'}, {amount: 0}, {amount: 0.5}]) {
+  const broken = structuredClone(snapshot);
+  Object.assign(broken.stackAdvisor[0].codes[0], change);
+  assert.ok(schemaErrors(broken, schema).length > 0);
+ }
+});
+
+test('schema stackAdvisor: hai mã hợp lệ và quá trần hai mã -> giữ đúng giới hạn', () => {
+ const snapshot = build([{}]);
+ const row = snapshot.stackAdvisor[0];
+ row.codes.push({...row.codes[0], code: 'PLATFORM', voucher_id: 'platform-fixture', scope: 'platform'});
+ assert.deepEqual(schemaErrors(snapshot, schema), []);
+ row.codes.push({...row.codes[0], code: 'EXTRA', voucher_id: 'extra-fixture'});
+ assert.ok(schemaErrors(snapshot, schema).length > 0);
 });
