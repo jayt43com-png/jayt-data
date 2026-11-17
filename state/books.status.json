@@ -1,10 +1,10 @@
 {
  "stats": {
   "probed": 400,
-  "books": 348,
-  "no_isbn": 348,
+  "books": 341,
+  "no_isbn": 341,
   "failed": 0,
-  "total_rows": 448
+  "total_rows": 464
  },
  "candidates": [
   {
@@ -1261,17 +1261,17 @@
    "fixtureOnly": false,
    "status": "AVAILABLE",
    "hold_reason": null,
-   "last_attempt_at": "2026-11-17T05:17:50.646Z",
+   "last_attempt_at": "2026-11-17T13:04:37.480Z",
    "affiliate_url": "https://go.isclix.com/deep_link/7056405346456083290/4348614231480407268?url=https%3A%2F%2Ftiki.vn%2Fsach-chat-doc-nhuc-xuong-p480209.html%3Fspid%3D192631",
    "in_stock": true,
-   "observed_at": "2026-11-17T05:20:31.894Z",
-   "confirmed_at": "2026-11-17T05:20:31.894Z",
-   "expires_at": "2026-11-20T05:20:31.894Z",
+   "observed_at": "2026-11-17T13:07:12.020Z",
+   "confirmed_at": "2026-11-17T13:07:12.020Z",
+   "expires_at": "2026-11-20T13:07:12.020Z",
    "go_path": "/go/discovery?id=book-tiki-192631",
    "price_source": {
     "provider": "TIKI_API_V2",
     "api": "https://tiki.vn/api/v2/products/480209?spid=192631",
-    "observed_at": "2026-11-17T05:20:31.894Z"
+    "observed_at": "2026-11-17T13:07:12.020Z"
    }
   },
   {
@@ -3175,17 +3175,17 @@
    "fixtureOnly": false,
    "status": "AVAILABLE",
    "hold_reason": null,
-   "last_attempt_at": "2026-11-17T09:08:48.584Z",
+   "last_attempt_at": "2026-11-17T13:04:37.480Z",
    "in_stock": true,
    "affiliate_url": "https://go.isclix.com/deep_link/7056405346456083290/4348614231480407268?url=https%3A%2F%2Ftiki.vn%2Fsach-dam-thoai-tieng-anh-trong-thuong-luong-kinh-doanh-p550201.html%3Fspid%3D274773",
-   "observed_at": "2026-11-17T09:11:18.749Z",
-   "confirmed_at": "2026-11-17T09:11:18.749Z",
-   "expires_at": "2026-11-20T09:11:18.749Z",
+   "observed_at": "2026-11-17T13:07:04.206Z",
+   "confirmed_at": "2026-11-17T13:07:04.206Z",
+   "expires_at": "2026-11-20T13:07:04.206Z",
    "go_path": "/go/discovery?id=book-tiki-274773",
    "price_source": {
     "provider": "TIKI_API_V2",
     "api": "https://tiki.vn/api/v2/products/550201?spid=274773",
-    "observed_at": "2026-11-17T09:11:18.749Z"
+    "observed_at": "2026-11-17T13:07:04.206Z"
    }
   },
   {
@@ -3457,17 +3457,17 @@
    "fixtureOnly": false,
    "status": "AVAILABLE",
    "hold_reason": null,
-   "last_attempt_at": "2026-11-17T01:01:32.879Z",
+   "last_attempt_at": "2026-11-17T13:04:37.480Z",
    "in_stock": true,
    "affiliate_url": "https://go.isclix.com/deep_link/7056405346456083290/4348614231480407268?url=https%3A%2F%2Ftiki.vn%2Fsach-giup-be-lam-chu-cam-xuc-vi-sao-be-khoc-p540282.html%3Fspid%3D262822",
-   "observed_at": "2026-11-17T01:04:08.030Z",
-   "confirmed_at": "2026-11-17T01:04:08.030Z",
-   "expires_at": "2026-11-20T01:04:08.030Z",
+   "observed_at": "2026-11-17T13:07:04.515Z",
+   "confirmed_at": "2026-11-17T13:07:04.515Z",
+   "expires_at": "2026-11-20T13:07:04.515Z",
    "go_path": "/go/discovery?id=book-tiki-262822",
    "price_source": {
     "provider": "TIKI_API_V2",
     "api": "https://tiki.vn/api/v2/products/540282?spid=262822",
-    "observed_at": "2026-11-17T01:04:08.030Z"
+    "observed_at": "2026-11-17T13:07:04.515Z"
    }
   },
   {
@@ -3822,17 +3822,17 @@
    "fixtureOnly": false,
    "status": "AVAILABLE",
    "hold_reason": null,
-   "last_attempt_at": "2026-11-17T01:01:32.879Z",
+   "last_attempt_at": "2026-11-17T13:04:37.480Z",
    "affiliate_url": "https://go.isclix.com/deep_link/7056405346456083290/4348614231480407268?url=https%3A%2F%2Ftiki.vn%2Fsach-hoc-montessori-de-day-tre-theo-phuong-phap-montessori-100-hoat-dong-montessori-con-khong-muon-lam-cay-trong-long-kinh-p532279.html%3Fspid%3D253135",
    "in_stock": true,
-   "observed_at": "2026-11-17T01:03:55.632Z",
-   "confirmed_at": "2026-11-17T01:03:55.632Z",
-   "expires_at": "2026-11-20T01:03:55.632Z",
+   "observed_at": "2026-11-17T13:07:05.217Z",
+   "confirmed_at": "2026-11-17T13:07:05.217Z",
+   "expires_at": "2026-11-20T13:07:05.217Z",
    "go_path": "/go/discovery?id=book-tiki-253135",
    "price_source": {
     "provider": "TIKI_API_V2",
     "api": "https://tiki.vn/api/v2/products/532279?spid=253135",
-    "observed_at": "2026-11-17T01:03:55.632Z"
+    "observed_at": "2026-11-17T13:07:05.217Z"
    }
   },
   {
@@ -3845,7 +3845,7 @@
    "category": "Nhà Sách Tiki>Sách tiếng Việt>Nuôi dạy con>Phương pháp giáo dục trẻ>Phương pháp giáo dục Montessori>Sách Học Montessori Để Dạy Trẻ Theo Phương Pháp Montessori - 60 Hoạt Động Montessori Giúp Trẻ Trưởng Thành: Chờ Con Lớn Thì Đã Muộn",
    "source_url": "https://tiki.vn/sach-hoc-montessori-de-day-tre-theo-phuong-phap-montessori-60-hoat-dong-montessori-giup-tre-truong-thanh-cho-con-lon-thi-da-muon-p532293.html?spid=253151",
    "image_url": "https://salt.tikicdn.com/ts/product/c3/57/65/d9120de9c30e48f2af3e6193150d2217.png",
-   "price_vnd": 47500,
+   "price_vnd": 49100,
    "listing_price_vnd": 65000,
    "book": {
     "author": "Marie-Hélène Place",
@@ -3859,17 +3859,17 @@
    "fixtureOnly": false,
    "status": "AVAILABLE",
    "hold_reason": null,
-   "last_attempt_at": "2026-11-17T01:01:32.879Z",
+   "last_attempt_at": "2026-11-17T13:04:37.480Z",
    "affiliate_url": "https://go.isclix.com/deep_link/7056405346456083290/4348614231480407268?url=https%3A%2F%2Ftiki.vn%2Fsach-hoc-montessori-de-day-tre-theo-phuong-phap-montessori-60-hoat-dong-montessori-giup-tre-truong-thanh-cho-con-lon-thi-da-muon-p532293.html%3Fspid%3D253151",
    "in_stock": true,
-   "observed_at": "2026-11-17T01:03:56.636Z",
-   "confirmed_at": "2026-11-17T01:03:56.636Z",
-   "expires_at": "2026-11-20T01:03:56.636Z",
+   "observed_at": "2026-11-17T13:07:05.767Z",
+   "confirmed_at": "2026-11-17T13:07:05.767Z",
+   "expires_at": "2026-11-20T13:07:05.767Z",
    "go_path": "/go/discovery?id=book-tiki-253151",
    "price_source": {
     "provider": "TIKI_API_V2",
     "api": "https://tiki.vn/api/v2/products/532293?spid=253151",
-    "observed_at": "2026-11-17T01:03:56.636Z"
+    "observed_at": "2026-11-17T13:07:05.767Z"
    }
   },
   {
@@ -4437,17 +4437,17 @@
    "fixtureOnly": false,
    "status": "AVAILABLE",
    "hold_reason": null,
-   "last_attempt_at": "2026-11-17T05:17:50.646Z",
+   "last_attempt_at": "2026-11-17T13:04:37.480Z",
    "affiliate_url": "https://go.isclix.com/deep_link/7056405346456083290/4348614231480407268?url=https%3A%2F%2Ftiki.vn%2Fsach-khong-ai-hieu-con-bang-me-p595978.html%3Fspid%3D595980",
    "in_stock": true,
-   "observed_at": "2026-11-17T05:20:21.673Z",
-   "confirmed_at": "2026-11-17T05:20:21.673Z",
-   "expires_at": "2026-11-20T05:20:21.673Z",
+   "observed_at": "2026-11-17T13:07:12.519Z",
+   "confirmed_at": "2026-11-17T13:07:12.519Z",
+   "expires_at": "2026-11-20T13:07:12.519Z",
    "go_path": "/go/discovery?id=book-tiki-595980",
    "price_source": {
     "provider": "TIKI_API_V2",
     "api": "https://tiki.vn/api/v2/products/595978?spid=595980",
-    "observed_at": "2026-11-17T05:20:21.673Z"
+    "observed_at": "2026-11-17T13:07:12.519Z"
    }
   },
   {
@@ -4474,17 +4474,17 @@
    "fixtureOnly": false,
    "status": "AVAILABLE",
    "hold_reason": null,
-   "last_attempt_at": "2026-11-17T05:17:50.646Z",
+   "last_attempt_at": "2026-11-17T13:04:37.480Z",
    "affiliate_url": "https://go.isclix.com/deep_link/7056405346456083290/4348614231480407268?url=https%3A%2F%2Ftiki.vn%2Fsach-day-con-lam-giau-05-de-co-suc-manh-ve-tai-chinh-p598974.html%3Fspid%3D598976",
    "in_stock": true,
-   "observed_at": "2026-11-17T05:20:20.368Z",
-   "confirmed_at": "2026-11-17T05:20:20.368Z",
-   "expires_at": "2026-11-20T05:20:20.368Z",
+   "observed_at": "2026-11-17T13:07:13.075Z",
+   "confirmed_at": "2026-11-17T13:07:13.075Z",
+   "expires_at": "2026-11-20T13:07:13.075Z",
    "go_path": "/go/discovery?id=book-tiki-598976",
    "price_source": {
     "provider": "TIKI_API_V2",
     "api": "https://tiki.vn/api/v2/products/598974?spid=598976",
-    "observed_at": "2026-11-17T05:20:20.368Z"
+    "observed_at": "2026-11-17T13:07:13.075Z"
    }
   },
   {
@@ -4536,17 +4536,17 @@
    "fixtureOnly": false,
    "status": "AVAILABLE",
    "hold_reason": null,
-   "last_attempt_at": "2026-11-17T09:08:48.584Z",
+   "last_attempt_at": "2026-11-17T13:04:37.480Z",
    "affiliate_url": "https://go.isclix.com/deep_link/7056405346456083290/4348614231480407268?url=https%3A%2F%2Ftiki.vn%2Fsach-cot-nhuc-thien-p692228.html%3Fspid%3D692229",
    "in_stock": true,
-   "observed_at": "2026-11-17T09:11:18.318Z",
-   "confirmed_at": "2026-11-17T09:11:18.318Z",
-   "expires_at": "2026-11-20T09:11:18.318Z",
+   "observed_at": "2026-11-17T13:07:04.077Z",
+   "confirmed_at": "2026-11-17T13:07:04.077Z",
+   "expires_at": "2026-11-20T13:07:04.077Z",
    "go_path": "/go/discovery?id=book-tiki-692229",
    "price_source": {
     "provider": "TIKI_API_V2",
     "api": "https://tiki.vn/api/v2/products/692228?spid=692229",
-    "observed_at": "2026-11-17T09:11:18.318Z"
+    "observed_at": "2026-11-17T13:07:04.077Z"
    }
   },
   {
@@ -4707,17 +4707,17 @@
    "fixtureOnly": false,
    "status": "AVAILABLE",
    "hold_reason": null,
-   "last_attempt_at": "2026-11-17T05:17:50.646Z",
+   "last_attempt_at": "2026-11-17T13:04:37.480Z",
    "affiliate_url": "https://go.isclix.com/deep_link/7056405346456083290/4348614231480407268?url=https%3A%2F%2Ftiki.vn%2Fsach-danh-thuc-ban-mai-p592814.html%3Fspid%3D592818",
    "in_stock": true,
-   "observed_at": "2026-11-17T05:20:22.142Z",
-   "confirmed_at": "2026-11-17T05:20:22.142Z",
-   "expires_at": "2026-11-20T05:20:22.142Z",
+   "observed_at": "2026-11-17T13:07:13.629Z",
+   "confirmed_at": "2026-11-17T13:07:13.629Z",
+   "expires_at": "2026-11-20T13:07:13.629Z",
    "go_path": "/go/discovery?id=book-tiki-592818",
    "price_source": {
     "provider": "TIKI_API_V2",
     "api": "https://tiki.vn/api/v2/products/592814?spid=592818",
-    "observed_at": "2026-11-17T05:20:22.142Z"
+    "observed_at": "2026-11-17T13:07:13.629Z"
    }
   },
   {
@@ -5741,19 +5741,33 @@
    "title": "Sách Restaurant English",
    "category": "Nhà Sách Tiki>Sách tiếng Việt>Sách Học Ngoại Ngữ>Sách Học Tiếng Anh>Sách học tiếng anh - khác>Sách Restaurant English",
    "source_url": "https://tiki.vn/sach-restaurant-english-p777402.html?spid=779120",
-   "image_url": "https://salt.tikicdn.com/cache/280x280/media/catalog/product/7/-/7-restaurant-english.u5465.d20170808.t150058.147979.jpg",
+   "image_url": "https://salt.tikicdn.com/media/catalog/product/7/-/7-restaurant-english.u5465.d20170808.t150058.147979.jpg",
    "price_vnd": 184000,
    "listing_price_vnd": 230000,
    "book": {
+    "author": "Live ABC",
+    "publisher": "Nhân Trí Việt",
+    "publicationYear": "2010-08-08 00:00:00",
+    "pageCount": 152,
+    "coverType": "Bìa mềm",
     "isbn": null,
-    "author": null,
-    "publisher": null,
-    "pageCount": null,
-    "coverType": null
+    "identity": "TIKI_SPID"
    },
    "fixtureOnly": false,
-   "status": "HELD",
-   "hold_reason": "PRICE_NOT_CONFIRMED"
+   "status": "AVAILABLE",
+   "hold_reason": null,
+   "last_attempt_at": "2026-11-17T13:04:37.480Z",
+   "affiliate_url": "https://go.isclix.com/deep_link/7056405346456083290/4348614231480407268?url=https%3A%2F%2Ftiki.vn%2Fsach-restaurant-english-p777402.html%3Fspid%3D779120",
+   "in_stock": true,
+   "observed_at": "2026-11-17T13:07:04.021Z",
+   "confirmed_at": "2026-11-17T13:07:04.021Z",
+   "expires_at": "2026-11-20T13:07:04.021Z",
+   "go_path": "/go/discovery?id=book-tiki-779120",
+   "price_source": {
+    "provider": "TIKI_API_V2",
+    "api": "https://tiki.vn/api/v2/products/777402?spid=779120",
+    "observed_at": "2026-11-17T13:07:04.021Z"
+   }
   },
   {
    "id": "book-tiki-779170",
@@ -5898,19 +5912,33 @@
    "title": "Sách Exploring Grammar: Step By Step - Book 4 (Age 12)",
    "category": "Nhà Sách Tiki>Sách tiếng Việt>Sách Học Ngoại Ngữ>Sách Học Tiếng Anh>Ngữ pháp Tiếng Anh>Sách Exploring Grammar: Step By Step - Book 4 (Age 12)",
    "source_url": "https://tiki.vn/sach-exploring-grammar-step-by-step-book-4-age-12-p959159.html?spid=959183",
-   "image_url": "https://salt.tikicdn.com/cache/280x280/ts/product/19/a9/a5/ba2cf12e178206100cace10511cbff13.jpg",
+   "image_url": "https://salt.tikicdn.com/ts/product/19/a9/a5/ba2cf12e178206100cace10511cbff13.jpg",
    "price_vnd": 94000,
    "listing_price_vnd": 128000,
    "book": {
+    "author": "Pelangi Editorial Team",
+    "publisher": "Nhân Trí Việt",
+    "publicationYear": "2017-01-01 00:00:00",
+    "pageCount": 104,
+    "coverType": "Bìa mềm",
     "isbn": null,
-    "author": null,
-    "publisher": null,
-    "pageCount": null,
-    "coverType": null
+    "identity": "TIKI_SPID"
    },
    "fixtureOnly": false,
-   "status": "HELD",
-   "hold_reason": "PRICE_NOT_CONFIRMED"
+   "status": "AVAILABLE",
+   "hold_reason": null,
+   "last_attempt_at": "2026-11-17T13:04:37.480Z",
+   "affiliate_url": "https://go.isclix.com/deep_link/7056405346456083290/4348614231480407268?url=https%3A%2F%2Ftiki.vn%2Fsach-exploring-grammar-step-by-step-book-4-age-12-p959159.html%3Fspid%3D959183",
+   "in_stock": true,
+   "observed_at": "2026-11-17T13:07:04.709Z",
+   "confirmed_at": "2026-11-17T13:07:04.709Z",
+   "expires_at": "2026-11-20T13:07:04.709Z",
+   "go_path": "/go/discovery?id=book-tiki-959183",
+   "price_source": {
+    "provider": "TIKI_API_V2",
+    "api": "https://tiki.vn/api/v2/products/959159?spid=959183",
+    "observed_at": "2026-11-17T13:07:04.709Z"
+   }
   },
   {
    "id": "book-tiki-962355",
@@ -5967,19 +5995,33 @@
    "title": "Sách IELTS Simulation Test - Kèm CD (Tái Bản)",
    "category": "Nhà Sách Tiki>Sách tiếng Việt>Sách Học Ngoại Ngữ>Sách Học Tiếng Anh>Luyện thi IELTS>Sách IELTS Simulation Test - Kèm CD (Tái Bản)",
    "source_url": "https://tiki.vn/sach-ielts-simulation-test-kem-cd-tai-ban-p871692.html?spid=871712",
-   "image_url": "https://salt.tikicdn.com/cache/280x280/media/catalog/product/h/i/hinh-3--1-.u5567.d20170831.t111147.303419.jpg",
+   "image_url": "https://salt.tikicdn.com/media/catalog/product/h/i/hinh-3--1-.u5567.d20170831.t111147.303419.jpg",
    "price_vnd": 234500,
    "listing_price_vnd": 298000,
    "book": {
+    "author": "New Oriental",
+    "publisher": "Nhân Trí Việt",
+    "publicationYear": "2017-01-26 00:00:00",
+    "pageCount": 298,
+    "coverType": "Bìa mềm",
     "isbn": null,
-    "author": null,
-    "publisher": null,
-    "pageCount": null,
-    "coverType": null
+    "identity": "TIKI_SPID"
    },
    "fixtureOnly": false,
-   "status": "HELD",
-   "hold_reason": "PRICE_NOT_CONFIRMED"
+   "status": "AVAILABLE",
+   "hold_reason": null,
+   "last_attempt_at": "2026-11-17T13:04:37.480Z",
+   "affiliate_url": "https://go.isclix.com/deep_link/7056405346456083290/4348614231480407268?url=https%3A%2F%2Ftiki.vn%2Fsach-ielts-simulation-test-kem-cd-tai-ban-p871692.html%3Fspid%3D871712",
+   "in_stock": true,
+   "observed_at": "2026-11-17T13:07:05.711Z",
+   "confirmed_at": "2026-11-17T13:07:05.711Z",
+   "expires_at": "2026-11-20T13:07:05.711Z",
+   "go_path": "/go/discovery?id=book-tiki-871712",
+   "price_source": {
+    "provider": "TIKI_API_V2",
+    "api": "https://tiki.vn/api/v2/products/871692?spid=871712",
+    "observed_at": "2026-11-17T13:07:05.711Z"
+   }
   },
   {
    "id": "book-tiki-872751",
@@ -6064,19 +6106,33 @@
    "title": "Sách Mind Map English - Học Tiếng Anh Theo Sơ Đồ Tư Duy (Kèm CD Hoặc File MP3)",
    "category": "Nhà Sách Tiki>Sách tiếng Việt>Sách Học Ngoại Ngữ>Sách Học Tiếng Anh>Từ Vựng Tiếng Anh>Sách Mind Map English - Học Tiếng Anh Theo Sơ Đồ Tư Duy (Kèm CD Hoặc File MP3)",
    "source_url": "https://tiki.vn/sach-mind-map-english-hoc-tieng-anh-theo-so-do-tu-duy-kem-cd-hoac-file-mp3-p967518.html?spid=970062",
-   "image_url": "https://salt.tikicdn.com/cache/280x280/media/catalog/product/m/i/mindmapenglish-b1.u5430.d20170926.t152341.791846.jpg",
+   "image_url": "https://salt.tikicdn.com/media/catalog/product/m/i/mindmapenglish-b1.u5430.d20170926.t152341.791846.jpg",
    "price_vnd": 260000,
    "listing_price_vnd": 328000,
    "book": {
+    "author": "Proud Poet Editorial Team",
+    "publisher": "Nhân Trí Việt",
+    "publicationYear": "2017-09-01 00:00:00",
+    "pageCount": 496,
+    "coverType": "Bìa mềm",
     "isbn": null,
-    "author": null,
-    "publisher": null,
-    "pageCount": null,
-    "coverType": null
+    "identity": "TIKI_SPID"
    },
    "fixtureOnly": false,
-   "status": "HELD",
-   "hold_reason": "PRICE_NOT_CONFIRMED"
+   "status": "AVAILABLE",
+   "hold_reason": null,
+   "last_attempt_at": "2026-11-17T13:04:37.480Z",
+   "affiliate_url": "https://go.isclix.com/deep_link/7056405346456083290/4348614231480407268?url=https%3A%2F%2Ftiki.vn%2Fsach-mind-map-english-hoc-tieng-anh-theo-so-do-tu-duy-kem-cd-hoac-file-mp3-p967518.html%3Fspid%3D970062",
+   "in_stock": true,
+   "observed_at": "2026-11-17T13:07:06.212Z",
+   "confirmed_at": "2026-11-17T13:07:06.212Z",
+   "expires_at": "2026-11-20T13:07:06.212Z",
+   "go_path": "/go/discovery?id=book-tiki-970062",
+   "price_source": {
+    "provider": "TIKI_API_V2",
+    "api": "https://tiki.vn/api/v2/products/967518?spid=970062",
+    "observed_at": "2026-11-17T13:07:06.212Z"
+   }
   },
   {
    "id": "book-tiki-980854",
@@ -6304,19 +6360,33 @@
    "title": "Sách Trò Chuyện Tự Nhiên Bằng Tiếng Anh Qua 180 Tình Huống (Kèm CD Hoặc File MP3)",
    "category": "Nhà Sách Tiki>Sách tiếng Việt>Sách Học Ngoại Ngữ>Sách Học Tiếng Anh>Tiếng Anh giao tiếp>Sách Trò Chuyện Tự Nhiên Bằng Tiếng Anh Qua 180 Tình Huống (Kèm CD Hoặc File MP3)",
    "source_url": "https://tiki.vn/sach-tro-chuyen-tu-nhien-bang-tieng-anh-qua-180-tinh-huong-kem-cd-hoac-file-mp3-p1703183.html?spid=1703185",
-   "image_url": "https://salt.tikicdn.com/cache/280x280/ts/product/a1/ba/60/ec278ee8b72879b5c8acbb5a212ebee0.jpg",
+   "image_url": "https://salt.tikicdn.com/ts/product/a1/ba/60/ec278ee8b72879b5c8acbb5a212ebee0.jpg",
    "price_vnd": 252000,
    "listing_price_vnd": 348000,
    "book": {
+    "author": "Dennis Pen Warren",
+    "publisher": "Nhân Trí Việt",
+    "publicationYear": "2018-03-28 17:13:13",
+    "pageCount": 340,
+    "coverType": "Bìa mềm",
     "isbn": null,
-    "author": null,
-    "publisher": null,
-    "pageCount": null,
-    "coverType": null
+    "identity": "TIKI_SPID"
    },
    "fixtureOnly": false,
-   "status": "HELD",
-   "hold_reason": "PRICE_NOT_CONFIRMED"
+   "status": "AVAILABLE",
+   "hold_reason": null,
+   "last_attempt_at": "2026-11-17T13:04:37.480Z",
+   "affiliate_url": "https://go.isclix.com/deep_link/7056405346456083290/4348614231480407268?url=https%3A%2F%2Ftiki.vn%2Fsach-tro-chuyen-tu-nhien-bang-tieng-anh-qua-180-tinh-huong-kem-cd-hoac-file-mp3-p1703183.html%3Fspid%3D1703185",
+   "in_stock": true,
+   "observed_at": "2026-11-17T13:07:06.779Z",
+   "confirmed_at": "2026-11-17T13:07:06.779Z",
+   "expires_at": "2026-11-20T13:07:06.779Z",
+   "go_path": "/go/discovery?id=book-tiki-1703185",
+   "price_source": {
+    "provider": "TIKI_API_V2",
+    "api": "https://tiki.vn/api/v2/products/1703183?spid=1703185",
+    "observed_at": "2026-11-17T13:07:06.779Z"
+   }
   },
   {
    "id": "book-tiki-1114590",
@@ -6725,17 +6795,17 @@
    "fixtureOnly": false,
    "status": "AVAILABLE",
    "hold_reason": null,
-   "last_attempt_at": "2026-11-17T01:01:32.879Z",
+   "last_attempt_at": "2026-11-17T13:04:37.480Z",
    "affiliate_url": "https://go.isclix.com/deep_link/7056405346456083290/4348614231480407268?url=https%3A%2F%2Ftiki.vn%2Fsach-toan-hoc-cho-tre-mau-giao-lop-la-2-p1661205.html%3Fspid%3D1661247",
    "in_stock": true,
-   "observed_at": "2026-11-17T01:03:56.841Z",
-   "confirmed_at": "2026-11-17T01:03:56.841Z",
-   "expires_at": "2026-11-20T01:03:56.841Z",
+   "observed_at": "2026-11-17T13:07:06.282Z",
+   "confirmed_at": "2026-11-17T13:07:06.282Z",
+   "expires_at": "2026-11-20T13:07:06.282Z",
    "go_path": "/go/discovery?id=book-tiki-1661247",
    "price_source": {
     "provider": "TIKI_API_V2",
     "api": "https://tiki.vn/api/v2/products/1661205?spid=1661247",
-    "observed_at": "2026-11-17T01:03:56.841Z"
+    "observed_at": "2026-11-17T13:07:06.282Z"
    }
   },
   {
@@ -6876,19 +6946,33 @@
    "title": "Sách Học Tiếng Anh Giao Tiếp Chỉ Trong 30 Ngày",
    "category": "Nhà Sách Tiki>Sách tiếng Việt>Sách Học Ngoại Ngữ>Sách Học Tiếng Anh>Tiếng Anh giao tiếp>Sách Học Tiếng Anh Giao Tiếp Chỉ Trong 30 Ngày",
    "source_url": "https://tiki.vn/sach-hoc-tieng-anh-giao-tiep-chi-trong-30-ngay-p1686729.html?spid=1686731",
-   "image_url": "https://salt.tikicdn.com/cache/280x280/media/catalog/product/product/d7/36/83/67fe9a959a0ed3a4a3f1e6a24dc52b4e.jpg",
+   "image_url": "https://salt.tikicdn.com/media/catalog/product/product/d7/36/83/67fe9a959a0ed3a4a3f1e6a24dc52b4e.jpg",
    "price_vnd": 232000,
    "listing_price_vnd": 298000,
    "book": {
+    "author": "Raymond Tsai",
+    "publisher": "Nhân Trí Việt",
+    "publicationYear": "2018-03-24 10:11:32",
+    "pageCount": 324,
+    "coverType": "Bìa mềm",
     "isbn": null,
-    "author": null,
-    "publisher": null,
-    "pageCount": null,
-    "coverType": null
+    "identity": "TIKI_SPID"
    },
    "fixtureOnly": false,
-   "status": "HELD",
-   "hold_reason": "PRICE_NOT_CONFIRMED"
+   "status": "AVAILABLE",
+   "hold_reason": null,
+   "last_attempt_at": "2026-11-17T13:04:37.480Z",
+   "affiliate_url": "https://go.isclix.com/deep_link/7056405346456083290/4348614231480407268?url=https%3A%2F%2Ftiki.vn%2Fsach-hoc-tieng-anh-giao-tiep-chi-trong-30-ngay-p1686729.html%3Fspid%3D1686731",
+   "in_stock": true,
+   "observed_at": "2026-11-17T13:07:07.344Z",
+   "confirmed_at": "2026-11-17T13:07:07.344Z",
+   "expires_at": "2026-11-20T13:07:07.344Z",
+   "go_path": "/go/discovery?id=book-tiki-1686731",
+   "price_source": {
+    "provider": "TIKI_API_V2",
+    "api": "https://tiki.vn/api/v2/products/1686729?spid=1686731",
+    "observed_at": "2026-11-17T13:07:07.344Z"
+   }
   },
   {
    "id": "book-tiki-1686755",
@@ -6959,19 +7043,33 @@
    "title": "Sách Giáo Trình Chuẩn HSK 5 Bài Học (Tập 2)",
    "category": "Nhà Sách Tiki>Sách tiếng Việt>Sách Học Ngoại Ngữ>Sách Học Tiếng Hoa>Giáo trình Hán ngữ>Sách Giáo Trình Chuẩn HSK 5 Bài Học (Tập 2)",
    "source_url": "https://tiki.vn/sach-giao-trinh-chuan-hsk-5-bai-hoc-tap-2-p1534617.html?spid=1534715",
-   "image_url": "https://salt.tikicdn.com/cache/280x280/media/catalog/product/product/bd/76/ec/277f2ba113cc1e519c279f4bc1ac25a3.jpg",
+   "image_url": "https://salt.tikicdn.com/media/catalog/product/product/bd/76/ec/277f2ba113cc1e519c279f4bc1ac25a3.jpg",
    "price_vnd": 214000,
    "listing_price_vnd": 268000,
    "book": {
+    "author": "Khương Lệ Bình",
+    "publisher": "Nhân Trí Việt",
+    "publicationYear": "2018-01-03 00:00:00",
+    "pageCount": 188,
+    "coverType": "Bìa mềm",
     "isbn": null,
-    "author": null,
-    "publisher": null,
-    "pageCount": null,
-    "coverType": null
+    "identity": "TIKI_SPID"
    },
    "fixtureOnly": false,
-   "status": "HELD",
-   "hold_reason": "PRICE_NOT_CONFIRMED"
+   "status": "AVAILABLE",
+   "hold_reason": null,
+   "last_attempt_at": "2026-11-17T13:04:37.480Z",
+   "affiliate_url": "https://go.isclix.com/deep_link/7056405346456083290/4348614231480407268?url=https%3A%2F%2Ftiki.vn%2Fsach-giao-trinh-chuan-hsk-5-bai-hoc-tap-2-p1534617.html%3Fspid%3D1534715",
+   "in_stock": true,
+   "observed_at": "2026-11-17T13:07:08.333Z",
+   "confirmed_at": "2026-11-17T13:07:08.333Z",
+   "expires_at": "2026-11-20T13:07:08.333Z",
+   "go_path": "/go/discovery?id=book-tiki-1534715",
+   "price_source": {
+    "provider": "TIKI_API_V2",
+    "api": "https://tiki.vn/api/v2/products/1534617?spid=1534715",
+    "observed_at": "2026-11-17T13:07:08.333Z"
+   }
   },
   {
    "id": "book-tiki-1534717",
@@ -6982,19 +7080,33 @@
    "title": "Sách Giáo Trình Chuẩn HSK 5 Bài Tập (Tập 2)",
    "category": "Nhà Sách Tiki>Sách tiếng Việt>Sách Học Ngoại Ngữ>Sách Học Tiếng Hoa>Luyện thi Tiếng Hoa HSK>Sách Giáo Trình Chuẩn HSK 5 Bài Tập (Tập 2)",
    "source_url": "https://tiki.vn/sach-giao-trinh-chuan-hsk-5-bai-tap-tap-2-p1534619.html?spid=1534717",
-   "image_url": "https://salt.tikicdn.com/cache/280x280/ts/product/7c/6d/f2/9a4b65e6b9e216fc93a82fc0e03eaef2.jpg",
+   "image_url": "https://salt.tikicdn.com/ts/product/7c/6d/f2/9a4b65e6b9e216fc93a82fc0e03eaef2.jpg",
    "price_vnd": 156000,
    "listing_price_vnd": 198000,
    "book": {
+    "author": "Khương Lệ Bình",
+    "publisher": "Nhân Trí Việt",
+    "publicationYear": "2018-01-03 00:00:00",
+    "pageCount": 156,
+    "coverType": "Bìa mềm",
     "isbn": null,
-    "author": null,
-    "publisher": null,
-    "pageCount": null,
-    "coverType": null
+    "identity": "TIKI_SPID"
    },
    "fixtureOnly": false,
-   "status": "HELD",
-   "hold_reason": "PRICE_NOT_CONFIRMED"
+   "status": "AVAILABLE",
+   "hold_reason": null,
+   "last_attempt_at": "2026-11-17T13:04:37.480Z",
+   "affiliate_url": "https://go.isclix.com/deep_link/7056405346456083290/4348614231480407268?url=https%3A%2F%2Ftiki.vn%2Fsach-giao-trinh-chuan-hsk-5-bai-tap-tap-2-p1534619.html%3Fspid%3D1534717",
+   "in_stock": true,
+   "observed_at": "2026-11-17T13:07:08.779Z",
+   "confirmed_at": "2026-11-17T13:07:08.779Z",
+   "expires_at": "2026-11-20T13:07:08.779Z",
+   "go_path": "/go/discovery?id=book-tiki-1534717",
+   "price_source": {
+    "provider": "TIKI_API_V2",
+    "api": "https://tiki.vn/api/v2/products/1534619?spid=1534717",
+    "observed_at": "2026-11-17T13:07:08.779Z"
+   }
   },
   {
    "id": "book-tiki-1580389",
@@ -7005,19 +7117,33 @@
    "title": "Sách Quick Chinese – Nói Tiếng Trung Cấp Tốc (Kèm CD Hoặc File MP3)",
    "category": "Nhà Sách Tiki>Sách tiếng Việt>Sách Học Ngoại Ngữ>Sách Học Tiếng Hoa>Sách học tiếng hoa - khác>Sách Quick Chinese – Nói Tiếng Trung Cấp Tốc (Kèm CD Hoặc File MP3)",
    "source_url": "https://tiki.vn/sach-quick-chinese-noi-tieng-trung-cap-toc-kem-cd-hoac-file-mp3-p1580387.html?spid=1580389",
-   "image_url": "https://salt.tikicdn.com/cache/280x280/media/catalog/product/product/c3/a0/0f/b84c8543524710714b4c0ef88e16610b.jpg",
+   "image_url": "https://salt.tikicdn.com/media/catalog/product/product/c3/a0/0f/b84c8543524710714b4c0ef88e16610b.jpg",
    "price_vnd": 158000,
    "listing_price_vnd": 198000,
    "book": {
+    "author": "Pornpen Lertchaipattanakul",
+    "publisher": "Nhân Trí Việt",
+    "publicationYear": "2018-03-05 10:49:48",
+    "pageCount": 416,
+    "coverType": "Bìa mềm",
     "isbn": null,
-    "author": null,
-    "publisher": null,
-    "pageCount": null,
-    "coverType": null
+    "identity": "TIKI_SPID"
    },
    "fixtureOnly": false,
-   "status": "HELD",
-   "hold_reason": "PRICE_NOT_CONFIRMED"
+   "status": "AVAILABLE",
+   "hold_reason": null,
+   "last_attempt_at": "2026-11-17T13:04:37.480Z",
+   "affiliate_url": "https://go.isclix.com/deep_link/7056405346456083290/4348614231480407268?url=https%3A%2F%2Ftiki.vn%2Fsach-quick-chinese-noi-tieng-trung-cap-toc-kem-cd-hoac-file-mp3-p1580387.html%3Fspid%3D1580389",
+   "in_stock": true,
+   "observed_at": "2026-11-17T13:07:08.886Z",
+   "confirmed_at": "2026-11-17T13:07:08.886Z",
+   "expires_at": "2026-11-20T13:07:08.886Z",
+   "go_path": "/go/discovery?id=book-tiki-1580389",
+   "price_source": {
+    "provider": "TIKI_API_V2",
+    "api": "https://tiki.vn/api/v2/products/1580387?spid=1580389",
+    "observed_at": "2026-11-17T13:07:08.886Z"
+   }
   },
   {
    "id": "book-tiki-1582403",
@@ -7051,19 +7177,33 @@
    "title": "Sách Lessons For IELTS - Listening (Tái Bản 2018)",
    "category": "Nhà Sách Tiki>Sách tiếng Việt>Sách Học Ngoại Ngữ>Sách Học Tiếng Anh>Luyện thi IELTS>Sách Lessons For IELTS - Listening (Tái Bản 2018)",
    "source_url": "https://tiki.vn/sach-lessons-for-ielts-listening-tai-ban-2018-p1610161.html?spid=1610163",
-   "image_url": "https://salt.tikicdn.com/cache/280x280/ts/product/ca/5a/c7/fd52ffd4197bf20db78359e88b7632dc.jpg",
+   "image_url": "https://salt.tikicdn.com/ts/product/ca/5a/c7/fd52ffd4197bf20db78359e88b7632dc.jpg",
    "price_vnd": 169000,
    "listing_price_vnd": 228000,
    "book": {
+    "author": "New Oritental",
+    "publisher": "Nhân Trí Việt",
+    "publicationYear": "2018-03-01 13:11:47",
+    "pageCount": 198,
+    "coverType": "Bìa mềm",
     "isbn": null,
-    "author": null,
-    "publisher": null,
-    "pageCount": null,
-    "coverType": null
+    "identity": "TIKI_SPID"
    },
    "fixtureOnly": false,
-   "status": "HELD",
-   "hold_reason": "PRICE_NOT_CONFIRMED"
+   "status": "AVAILABLE",
+   "hold_reason": null,
+   "last_attempt_at": "2026-11-17T13:04:37.480Z",
+   "affiliate_url": "https://go.isclix.com/deep_link/7056405346456083290/4348614231480407268?url=https%3A%2F%2Ftiki.vn%2Fsach-lessons-for-ielts-listening-tai-ban-2018-p1610161.html%3Fspid%3D1610163",
+   "in_stock": true,
+   "observed_at": "2026-11-17T13:07:09.449Z",
+   "confirmed_at": "2026-11-17T13:07:09.449Z",
+   "expires_at": "2026-11-20T13:07:09.449Z",
+   "go_path": "/go/discovery?id=book-tiki-1610163",
+   "price_source": {
+    "provider": "TIKI_API_V2",
+    "api": "https://tiki.vn/api/v2/products/1610161?spid=1610163",
+    "observed_at": "2026-11-17T13:07:09.449Z"
+   }
   },
   {
    "id": "book-tiki-1733233",
@@ -7149,17 +7289,17 @@
    "fixtureOnly": false,
    "status": "AVAILABLE",
    "hold_reason": null,
-   "last_attempt_at": "2026-11-17T01:01:32.879Z",
+   "last_attempt_at": "2026-11-17T13:04:37.480Z",
    "affiliate_url": "https://go.isclix.com/deep_link/7056405346456083290/4348614231480407268?url=https%3A%2F%2Ftiki.vn%2Fsach-an-dam-khong-nuoc-mat-tai-ban-2018-p1635863.html%3Fspid%3D1635865",
    "in_stock": true,
-   "observed_at": "2026-11-17T01:03:57.920Z",
-   "confirmed_at": "2026-11-17T01:03:57.920Z",
-   "expires_at": "2026-11-20T01:03:57.920Z",
+   "observed_at": "2026-11-17T13:07:07.296Z",
+   "confirmed_at": "2026-11-17T13:07:07.296Z",
+   "expires_at": "2026-11-20T13:07:07.296Z",
    "go_path": "/go/discovery?id=book-tiki-1635865",
    "price_source": {
     "provider": "TIKI_API_V2",
     "api": "https://tiki.vn/api/v2/products/1635863?spid=1635865",
-    "observed_at": "2026-11-17T01:03:57.920Z"
+    "observed_at": "2026-11-17T13:07:07.296Z"
    }
   },
   {
@@ -7208,19 +7348,33 @@
    "title": "Giáo Trình HSK 3 - Sách Bài Tập (Kèm MP3)",
    "category": "Nhà Sách Tiki>Sách tiếng Việt>Sách Học Ngoại Ngữ>Sách Học Tiếng Hoa>Luyện thi Tiếng Hoa HSK>Giáo Trình HSK 3 - Sách Bài Tập (Kèm MP3)",
    "source_url": "https://tiki.vn/giao-trinh-hsk-3-sach-bai-tap-kem-mp3-p1864759.html?spid=1865571",
-   "image_url": "https://salt.tikicdn.com/cache/280x280/media/catalog/product/product/28/d6/c1/2c6bf04ba3e9babc49ef08b014ae3107.jpg",
+   "image_url": "https://salt.tikicdn.com/media/catalog/product/product/28/d6/c1/2c6bf04ba3e9babc49ef08b014ae3107.jpg",
    "price_vnd": 142000,
    "listing_price_vnd": 188000,
    "book": {
+    "author": "Khương Lệ Bình",
+    "publisher": "Nhân Trí Việt",
+    "publicationYear": "2017-01-01 00:00:00",
+    "pageCount": 168,
+    "coverType": "Bìa mềm",
     "isbn": null,
-    "author": null,
-    "publisher": null,
-    "pageCount": null,
-    "coverType": null
+    "identity": "TIKI_SPID"
    },
    "fixtureOnly": false,
-   "status": "HELD",
-   "hold_reason": "PRICE_NOT_CONFIRMED"
+   "status": "AVAILABLE",
+   "hold_reason": null,
+   "last_attempt_at": "2026-11-17T13:04:37.480Z",
+   "affiliate_url": "https://go.isclix.com/deep_link/7056405346456083290/4348614231480407268?url=https%3A%2F%2Ftiki.vn%2Fgiao-trinh-hsk-3-sach-bai-tap-kem-mp3-p1864759.html%3Fspid%3D1865571",
+   "in_stock": true,
+   "observed_at": "2026-11-17T13:07:09.951Z",
+   "confirmed_at": "2026-11-17T13:07:09.951Z",
+   "expires_at": "2026-11-20T13:07:09.951Z",
+   "go_path": "/go/discovery?id=book-tiki-1865571",
+   "price_source": {
+    "provider": "TIKI_API_V2",
+    "api": "https://tiki.vn/api/v2/products/1864759?spid=1865571",
+    "observed_at": "2026-11-17T13:07:09.951Z"
+   }
   },
   {
    "id": "book-tiki-1865573",
@@ -7231,19 +7385,33 @@
    "title": "Giáo Trình HSK 2 - Sách Bài Tập (Kèm MP3)",
    "category": "Nhà Sách Tiki>Sách tiếng Việt>Sách Học Ngoại Ngữ>Sách Học Tiếng Hoa>Giáo trình Hán ngữ>Giáo Trình HSK 2 - Sách Bài Tập (Kèm MP3)",
    "source_url": "https://tiki.vn/giao-trinh-hsk-2-sach-bai-tap-kem-mp3-p1864761.html?spid=1865573",
-   "image_url": "https://salt.tikicdn.com/cache/280x280/media/catalog/product/tmp/af/57/a1/9a78f7d9837a1c1f7ed5a34b72e86592.jpg",
+   "image_url": "https://salt.tikicdn.com/media/catalog/product/tmp/af/57/a1/9a78f7d9837a1c1f7ed5a34b72e86592.jpg",
    "price_vnd": 150000,
    "listing_price_vnd": 188000,
    "book": {
+    "author": "Khương Lệ Bình",
+    "publisher": "Nhân Trí Việt",
+    "publicationYear": "2017-01-01 00:00:00",
+    "pageCount": 168,
+    "coverType": "Bìa mềm",
     "isbn": null,
-    "author": null,
-    "publisher": null,
-    "pageCount": null,
-    "coverType": null
+    "identity": "TIKI_SPID"
    },
    "fixtureOnly": false,
-   "status": "HELD",
-   "hold_reason": "PRICE_NOT_CONFIRMED"
+   "status": "AVAILABLE",
+   "hold_reason": null,
+   "last_attempt_at": "2026-11-17T13:04:37.480Z",
+   "affiliate_url": "https://go.isclix.com/deep_link/7056405346456083290/4348614231480407268?url=https%3A%2F%2Ftiki.vn%2Fgiao-trinh-hsk-2-sach-bai-tap-kem-mp3-p1864761.html%3Fspid%3D1865573",
+   "in_stock": true,
+   "observed_at": "2026-11-17T13:07:10.451Z",
+   "confirmed_at": "2026-11-17T13:07:10.451Z",
+   "expires_at": "2026-11-20T13:07:10.451Z",
+   "go_path": "/go/discovery?id=book-tiki-1865573",
+   "price_source": {
+    "provider": "TIKI_API_V2",
+    "api": "https://tiki.vn/api/v2/products/1864761?spid=1865573",
+    "observed_at": "2026-11-17T13:07:10.451Z"
+   }
   },
   {
    "id": "book-tiki-1102146",
@@ -7292,18 +7460,64 @@
    "fixtureOnly": false,
    "status": "AVAILABLE",
    "hold_reason": null,
-   "last_attempt_at": "2026-11-17T05:17:50.646Z",
+   "last_attempt_at": "2026-11-17T13:04:37.480Z",
    "affiliate_url": "https://go.isclix.com/deep_link/7056405346456083290/4348614231480407268?url=https%3A%2F%2Ftiki.vn%2Fsach-dong-hanh-du-hoc-cung-con-p2636023.html%3Fspid%3D2642675",
    "in_stock": true,
-   "observed_at": "2026-11-17T05:20:20.983Z",
-   "confirmed_at": "2026-11-17T05:20:20.983Z",
-   "expires_at": "2026-11-20T05:20:20.983Z",
+   "observed_at": "2026-11-17T13:07:14.139Z",
+   "confirmed_at": "2026-11-17T13:07:14.139Z",
+   "expires_at": "2026-11-20T13:07:14.139Z",
    "go_path": "/go/discovery?id=book-tiki-2642675",
    "price_source": {
     "provider": "TIKI_API_V2",
     "api": "https://tiki.vn/api/v2/products/2636023?spid=2642675",
-    "observed_at": "2026-11-17T05:20:20.983Z"
+    "observed_at": "2026-11-17T13:07:14.139Z"
    }
+  },
+  {
+   "id": "book-tiki-2186591",
+   "bucket": "books",
+   "merchant": "tiki",
+   "product_id": "2186589",
+   "spid": "2186591",
+   "title": "Sách Thời Thơ Ấu (Tái Bản)",
+   "category": "Nhà Sách Tiki>Sách tiếng Việt>Sách văn học>Tiểu Thuyết>Tiểu Thuyết Phương Tây>Sách Thời Thơ Ấu (Tái Bản)",
+   "source_url": "https://tiki.vn/sach-thoi-tho-au-tai-ban-p2186589.html?spid=2186591",
+   "image_url": "https://salt.tikicdn.com/cache/280x280/media/catalog/product/product/28/80/75/7da4c5d32a484cf8855137310b62064c.jpg",
+   "price_vnd": 47800,
+   "listing_price_vnd": 83000,
+   "book": {
+    "isbn": null,
+    "author": null,
+    "publisher": null,
+    "pageCount": null,
+    "coverType": null
+   },
+   "fixtureOnly": false,
+   "status": "HELD",
+   "hold_reason": "PRICE_NOT_CONFIRMED"
+  },
+  {
+   "id": "book-tiki-2208147",
+   "bucket": "books",
+   "merchant": "tiki",
+   "product_id": "2202107",
+   "spid": "2208147",
+   "title": "Sách Sự Thật Về BéBé Donge",
+   "category": "Nhà Sách Tiki>Sách tiếng Việt>Sách văn học>Tiểu Thuyết>Tiểu Thuyết Phương Tây>Sách Sự Thật Về BéBé Donge",
+   "source_url": "https://tiki.vn/sach-su-that-ve-bebe-donge-p2202107.html?spid=2208147",
+   "image_url": "https://salt.tikicdn.com/cache/280x280/ts/product/50/8d/78/8263e976050dfda106013e0f069de5d8.jpg",
+   "price_vnd": 41250,
+   "listing_price_vnd": 75000,
+   "book": {
+    "isbn": null,
+    "author": null,
+    "publisher": null,
+    "pageCount": null,
+    "coverType": null
+   },
+   "fixtureOnly": false,
+   "status": "HELD",
+   "hold_reason": "PRICE_NOT_CONFIRMED"
   },
   {
    "id": "book-tiki-2238081",
@@ -7560,17 +7774,17 @@
    "fixtureOnly": false,
    "status": "AVAILABLE",
    "hold_reason": null,
-   "last_attempt_at": "2026-11-17T01:01:32.879Z",
+   "last_attempt_at": "2026-11-17T13:04:37.480Z",
    "affiliate_url": "https://go.isclix.com/deep_link/7056405346456083290/4348614231480407268?url=https%3A%2F%2Ftiki.vn%2Fsach-little-stories-to-push-you-forward-p2289999.html%3Fspid%3D2344065",
    "in_stock": true,
-   "observed_at": "2026-11-17T01:03:58.403Z",
-   "confirmed_at": "2026-11-17T01:03:58.403Z",
-   "expires_at": "2026-11-20T01:03:58.403Z",
+   "observed_at": "2026-11-17T13:07:07.778Z",
+   "confirmed_at": "2026-11-17T13:07:07.778Z",
+   "expires_at": "2026-11-20T13:07:07.778Z",
    "go_path": "/go/discovery?id=book-tiki-2344065",
    "price_source": {
     "provider": "TIKI_API_V2",
     "api": "https://tiki.vn/api/v2/products/2289999?spid=2344065",
-    "observed_at": "2026-11-17T01:03:58.403Z"
+    "observed_at": "2026-11-17T13:07:07.778Z"
    }
   },
   {
@@ -7597,17 +7811,17 @@
    "fixtureOnly": false,
    "status": "AVAILABLE",
    "hold_reason": null,
-   "last_attempt_at": "2026-11-17T01:01:32.879Z",
+   "last_attempt_at": "2026-11-17T13:04:37.480Z",
    "affiliate_url": "https://go.isclix.com/deep_link/7056405346456083290/4348614231480407268?url=https%3A%2F%2Ftiki.vn%2Fsach-little-stories-to-help-you-relax-p2290001.html%3Fspid%3D2344067",
    "in_stock": true,
-   "observed_at": "2026-11-17T01:03:58.964Z",
-   "confirmed_at": "2026-11-17T01:03:58.964Z",
-   "expires_at": "2026-11-20T01:03:58.964Z",
+   "observed_at": "2026-11-17T13:07:08.384Z",
+   "confirmed_at": "2026-11-17T13:07:08.384Z",
+   "expires_at": "2026-11-20T13:07:08.384Z",
    "go_path": "/go/discovery?id=book-tiki-2344067",
    "price_source": {
     "provider": "TIKI_API_V2",
     "api": "https://tiki.vn/api/v2/products/2290001?spid=2344067",
-    "observed_at": "2026-11-17T01:03:58.964Z"
+    "observed_at": "2026-11-17T13:07:08.384Z"
    }
   },
   {
@@ -7671,17 +7885,17 @@
    "fixtureOnly": false,
    "status": "AVAILABLE",
    "hold_reason": null,
-   "last_attempt_at": "2026-11-17T01:01:32.879Z",
+   "last_attempt_at": "2026-11-17T13:04:37.480Z",
    "affiliate_url": "https://go.isclix.com/deep_link/7056405346456083290/4348614231480407268?url=https%3A%2F%2Ftiki.vn%2Fsach-10-van-cau-hoi-vi-sao-khoa-hoc-quanh-ta-1-tai-ban-p2612567.html%3Fspid%3D2617473",
    "in_stock": true,
-   "observed_at": "2026-11-17T01:03:59.512Z",
-   "confirmed_at": "2026-11-17T01:03:59.512Z",
-   "expires_at": "2026-11-20T01:03:59.512Z",
+   "observed_at": "2026-11-17T13:07:08.839Z",
+   "confirmed_at": "2026-11-17T13:07:08.839Z",
+   "expires_at": "2026-11-20T13:07:08.839Z",
    "go_path": "/go/discovery?id=book-tiki-2617473",
    "price_source": {
     "provider": "TIKI_API_V2",
     "api": "https://tiki.vn/api/v2/products/2612567?spid=2617473",
-    "observed_at": "2026-11-17T01:03:59.512Z"
+    "observed_at": "2026-11-17T13:07:08.839Z"
    }
   },
   {
@@ -7708,17 +7922,17 @@
    "fixtureOnly": false,
    "status": "AVAILABLE",
    "hold_reason": null,
-   "last_attempt_at": "2026-11-17T01:01:32.879Z",
+   "last_attempt_at": "2026-11-17T13:04:37.480Z",
    "affiliate_url": "https://go.isclix.com/deep_link/7056405346456083290/4348614231480407268?url=https%3A%2F%2Ftiki.vn%2Fsach-10-van-cau-hoi-vi-sao-kham-pha-the-gioi-dong-vat-dong-vat-thoi-tien-su-tai-ban-p2612573.html%3Fspid%3D2617479",
    "in_stock": true,
-   "observed_at": "2026-11-17T01:04:00.062Z",
-   "confirmed_at": "2026-11-17T01:04:00.062Z",
-   "expires_at": "2026-11-20T01:04:00.062Z",
+   "observed_at": "2026-11-17T13:07:09.398Z",
+   "confirmed_at": "2026-11-17T13:07:09.398Z",
+   "expires_at": "2026-11-20T13:07:09.398Z",
    "go_path": "/go/discovery?id=book-tiki-2617479",
    "price_source": {
     "provider": "TIKI_API_V2",
     "api": "https://tiki.vn/api/v2/products/2612573?spid=2617479",
-    "observed_at": "2026-11-17T01:04:00.062Z"
+    "observed_at": "2026-11-17T13:07:09.398Z"
    }
   },
   {
@@ -7768,17 +7982,17 @@
    "fixtureOnly": false,
    "status": "AVAILABLE",
    "hold_reason": null,
-   "last_attempt_at": "2026-11-17T01:01:32.879Z",
+   "last_attempt_at": "2026-11-17T13:04:37.480Z",
    "affiliate_url": "https://go.isclix.com/deep_link/7056405346456083290/4348614231480407268?url=https%3A%2F%2Ftiki.vn%2Fsach-10-van-cau-hoi-vi-sao-kham-pha-the-gioi-dai-duong-1-tai-ban-p2612569.html%3Fspid%3D2617531",
    "in_stock": true,
-   "observed_at": "2026-11-17T01:04:01.063Z",
-   "confirmed_at": "2026-11-17T01:04:01.063Z",
-   "expires_at": "2026-11-20T01:04:01.063Z",
+   "observed_at": "2026-11-17T13:07:09.888Z",
+   "confirmed_at": "2026-11-17T13:07:09.888Z",
+   "expires_at": "2026-11-20T13:07:09.888Z",
    "go_path": "/go/discovery?id=book-tiki-2617531",
    "price_source": {
     "provider": "TIKI_API_V2",
     "api": "https://tiki.vn/api/v2/products/2612569?spid=2617531",
-    "observed_at": "2026-11-17T01:04:01.063Z"
+    "observed_at": "2026-11-17T13:07:09.888Z"
    }
   },
   {
@@ -7805,17 +8019,17 @@
    "fixtureOnly": false,
    "status": "AVAILABLE",
    "hold_reason": null,
-   "last_attempt_at": "2026-11-17T01:01:32.879Z",
+   "last_attempt_at": "2026-11-17T13:04:37.480Z",
    "affiliate_url": "https://go.isclix.com/deep_link/7056405346456083290/4348614231480407268?url=https%3A%2F%2Ftiki.vn%2Fsach-10-van-cau-hoi-vi-sao-kham-pha-the-gioi-vi-sinh-vat-tai-ban-p2612571.html%3Fspid%3D2617533",
    "in_stock": true,
-   "observed_at": "2026-11-17T01:04:01.618Z",
-   "confirmed_at": "2026-11-17T01:04:01.618Z",
-   "expires_at": "2026-11-20T01:04:01.618Z",
+   "observed_at": "2026-11-17T13:07:10.002Z",
+   "confirmed_at": "2026-11-17T13:07:10.002Z",
+   "expires_at": "2026-11-20T13:07:10.002Z",
    "go_path": "/go/discovery?id=book-tiki-2617533",
    "price_source": {
     "provider": "TIKI_API_V2",
     "api": "https://tiki.vn/api/v2/products/2612571?spid=2617533",
-    "observed_at": "2026-11-17T01:04:01.618Z"
+    "observed_at": "2026-11-17T13:07:10.002Z"
    }
   },
   {
@@ -7842,17 +8056,17 @@
    "fixtureOnly": false,
    "status": "AVAILABLE",
    "hold_reason": null,
-   "last_attempt_at": "2026-11-17T05:17:50.646Z",
+   "last_attempt_at": "2026-11-17T13:04:37.480Z",
    "affiliate_url": "https://go.isclix.com/deep_link/7056405346456083290/4348614231480407268?url=https%3A%2F%2Ftiki.vn%2Fsach-day-con-kieu-nhat-giai-doan-tre-2-tuoi-tai-ban-p2619493.html%3Fspid%3D2629569",
    "in_stock": true,
-   "observed_at": "2026-11-17T05:20:22.481Z",
-   "confirmed_at": "2026-11-17T05:20:22.481Z",
-   "expires_at": "2026-11-20T05:20:22.481Z",
+   "observed_at": "2026-11-17T13:07:14.663Z",
+   "confirmed_at": "2026-11-17T13:07:14.663Z",
+   "expires_at": "2026-11-20T13:07:14.663Z",
    "go_path": "/go/discovery?id=book-tiki-2629569",
    "price_source": {
     "provider": "TIKI_API_V2",
     "api": "https://tiki.vn/api/v2/products/2619493?spid=2629569",
-    "observed_at": "2026-11-17T05:20:22.481Z"
+    "observed_at": "2026-11-17T13:07:14.663Z"
    }
   },
   {
@@ -7902,18 +8116,41 @@
    "fixtureOnly": false,
    "status": "AVAILABLE",
    "hold_reason": null,
-   "last_attempt_at": "2026-11-17T05:17:50.646Z",
+   "last_attempt_at": "2026-11-17T13:04:37.480Z",
    "affiliate_url": "https://go.isclix.com/deep_link/7056405346456083290/4348614231480407268?url=https%3A%2F%2Ftiki.vn%2Fsach-day-con-kieu-nhat-giai-doan-tre-0-tuoitai-ban-p1938699.html%3Fspid%3D1938963",
    "in_stock": true,
-   "observed_at": "2026-11-17T05:20:23.054Z",
-   "confirmed_at": "2026-11-17T05:20:23.054Z",
-   "expires_at": "2026-11-20T05:20:23.054Z",
+   "observed_at": "2026-11-17T13:07:15.627Z",
+   "confirmed_at": "2026-11-17T13:07:15.627Z",
+   "expires_at": "2026-11-20T13:07:15.627Z",
    "go_path": "/go/discovery?id=book-tiki-1938963",
    "price_source": {
     "provider": "TIKI_API_V2",
     "api": "https://tiki.vn/api/v2/products/1938699?spid=1938963",
-    "observed_at": "2026-11-17T05:20:23.054Z"
+    "observed_at": "2026-11-17T13:07:15.627Z"
    }
+  },
+  {
+   "id": "book-tiki-1954573",
+   "bucket": "books",
+   "merchant": "tiki",
+   "product_id": "1954469",
+   "spid": "1954573",
+   "title": "Sách Cuộc Cách Mạng Blockchain",
+   "category": "Nhà Sách Tiki>Sách tiếng Việt>Sách kinh tế>Sách kinh tế học>Tiền kỹ thuật số>Sách Cuộc Cách Mạng Blockchain",
+   "source_url": "https://tiki.vn/sach-cuoc-cach-mang-blockchain-p1954469.html?spid=1954573",
+   "image_url": "https://salt.tikicdn.com/cache/280x280/ts/product/17/23/80/d4e3faf188d29ec8520bf3ea794bb647.jpg",
+   "price_vnd": 166400,
+   "listing_price_vnd": 299000,
+   "book": {
+    "isbn": null,
+    "author": null,
+    "publisher": null,
+    "pageCount": null,
+    "coverType": null
+   },
+   "fixtureOnly": false,
+   "status": "HELD",
+   "hold_reason": "PRICE_NOT_CONFIRMED"
   },
   {
    "id": "book-tiki-2496329",
@@ -8021,19 +8258,33 @@
    "title": "Sách Tiếng Nhật Cho Mọi Người: Trình Độ Sơ Cấp 1 – Hán Tự (Bản Tiếng Việt) (Bản Mới)",
    "category": "Nhà Sách Tiki>Sách tiếng Việt>Sách Học Ngoại Ngữ>Sách Học Tiếng Nhật>Sách học tiếng nhật - khác>Sách Tiếng Nhật Cho Mọi Người: Trình Độ Sơ Cấp 1 – Hán Tự (Bản Tiếng Việt) (Bản Mới)",
    "source_url": "https://tiki.vn/sach-tieng-nhat-cho-moi-nguoi-trinh-do-so-cap-1-han-tu-ban-tieng-viet-ban-moi-p2697007.html?spid=2721191",
-   "image_url": "https://salt.tikicdn.com/cache/280x280/ts/product/a3/2f/08/dd62fd1f41b8765beccbb7602c50827f.jpg",
+   "image_url": "https://salt.tikicdn.com/ts/product/a3/2f/08/dd62fd1f41b8765beccbb7602c50827f.jpg",
    "price_vnd": 92000,
    "listing_price_vnd": 120000,
    "book": {
+    "author": "Shinya Makiko, Koga Chiseko, Takada Toru, Mikogami Keiko",
+    "publisher": "NXB Trẻ",
+    "publicationYear": "2018-06-21 00:00:00",
+    "pageCount": 200,
+    "coverType": "Bìa mềm",
     "isbn": null,
-    "author": null,
-    "publisher": null,
-    "pageCount": null,
-    "coverType": null
+    "identity": "TIKI_SPID"
    },
    "fixtureOnly": false,
-   "status": "HELD",
-   "hold_reason": "PRICE_NOT_CONFIRMED"
+   "status": "AVAILABLE",
+   "hold_reason": null,
+   "last_attempt_at": "2026-11-17T13:04:37.480Z",
+   "affiliate_url": "https://go.isclix.com/deep_link/7056405346456083290/4348614231480407268?url=https%3A%2F%2Ftiki.vn%2Fsach-tieng-nhat-cho-moi-nguoi-trinh-do-so-cap-1-han-tu-ban-tieng-viet-ban-moi-p2697007.html%3Fspid%3D2721191",
+   "in_stock": true,
+   "observed_at": "2026-11-17T13:07:11.453Z",
+   "confirmed_at": "2026-11-17T13:07:11.453Z",
+   "expires_at": "2026-11-20T13:07:11.453Z",
+   "go_path": "/go/discovery?id=book-tiki-2721191",
+   "price_source": {
+    "provider": "TIKI_API_V2",
+    "api": "https://tiki.vn/api/v2/products/2697007?spid=2721191",
+    "observed_at": "2026-11-17T13:07:11.453Z"
+   }
   },
   {
    "id": "book-tiki-2733081",
@@ -8044,19 +8295,33 @@
    "title": "Sách Tiếng Anh Dành Cho Người Đi Làm (Kèm file MP3)",
    "category": "Nhà Sách Tiki>Sách tiếng Việt>Sách Học Ngoại Ngữ>Sách Học Tiếng Anh>Sách học tiếng anh - khác>Sách Tiếng Anh Dành Cho Người Đi Làm (Kèm file MP3)",
    "source_url": "https://tiki.vn/sach-tieng-anh-danh-cho-nguoi-di-lam-kem-file-mp3-p2733079.html?spid=2733081",
-   "image_url": "https://salt.tikicdn.com/cache/280x280/ts/product/6c/a9/d6/6a1f03b5501274f3776f181be99f3685.jpg",
+   "image_url": "https://salt.tikicdn.com/ts/product/6c/a9/d6/6a1f03b5501274f3776f181be99f3685.jpg",
    "price_vnd": 196500,
    "listing_price_vnd": 248000,
    "book": {
+    "author": "Proud Poet Editioral Team",
+    "publisher": "Nhân Trí Việt",
+    "publicationYear": null,
+    "pageCount": 380,
+    "coverType": "Bìa mềm",
     "isbn": null,
-    "author": null,
-    "publisher": null,
-    "pageCount": null,
-    "coverType": null
+    "identity": "TIKI_SPID"
    },
    "fixtureOnly": false,
-   "status": "HELD",
-   "hold_reason": "PRICE_NOT_CONFIRMED"
+   "status": "AVAILABLE",
+   "hold_reason": null,
+   "last_attempt_at": "2026-11-17T13:04:37.480Z",
+   "affiliate_url": "https://go.isclix.com/deep_link/7056405346456083290/4348614231480407268?url=https%3A%2F%2Ftiki.vn%2Fsach-tieng-anh-danh-cho-nguoi-di-lam-kem-file-mp3-p2733079.html%3Fspid%3D2733081",
+   "in_stock": true,
+   "observed_at": "2026-11-17T13:07:11.966Z",
+   "confirmed_at": "2026-11-17T13:07:11.966Z",
+   "expires_at": "2026-11-20T13:07:11.966Z",
+   "go_path": "/go/discovery?id=book-tiki-2733081",
+   "price_source": {
+    "provider": "TIKI_API_V2",
+    "api": "https://tiki.vn/api/v2/products/2733079?spid=2733081",
+    "observed_at": "2026-11-17T13:07:11.966Z"
+   }
   },
   {
    "id": "book-tiki-3248869",
@@ -8082,17 +8347,17 @@
    "fixtureOnly": false,
    "status": "AVAILABLE",
    "hold_reason": null,
-   "last_attempt_at": "2026-11-17T05:17:50.646Z",
+   "last_attempt_at": "2026-11-17T13:04:37.480Z",
    "affiliate_url": "https://go.isclix.com/deep_link/7056405346456083290/4348614231480407268?url=https%3A%2F%2Ftiki.vn%2Fsach-70-thoi-quen-tot-trong-viec-nuoi-duong-con-theo-phuong-phap-shichida-p3236901.html%3Fspid%3D3248869",
    "in_stock": true,
-   "observed_at": "2026-11-17T05:20:24.058Z",
-   "confirmed_at": "2026-11-17T05:20:24.058Z",
-   "expires_at": "2026-11-20T05:20:24.058Z",
+   "observed_at": "2026-11-17T13:07:15.735Z",
+   "confirmed_at": "2026-11-17T13:07:15.735Z",
+   "expires_at": "2026-11-20T13:07:15.735Z",
    "go_path": "/go/discovery?id=book-tiki-3248869",
    "price_source": {
     "provider": "TIKI_API_V2",
     "api": "https://tiki.vn/api/v2/products/3236901?spid=3248869",
-    "observed_at": "2026-11-17T05:20:24.058Z"
+    "observed_at": "2026-11-17T13:07:15.735Z"
    }
   },
   {
@@ -8216,17 +8481,17 @@
    "fixtureOnly": false,
    "status": "AVAILABLE",
    "hold_reason": null,
-   "last_attempt_at": "2026-11-17T01:01:32.879Z",
+   "last_attempt_at": "2026-11-17T13:04:37.480Z",
    "affiliate_url": "https://go.isclix.com/deep_link/7056405346456083290/4348614231480407268?url=https%3A%2F%2Ftiki.vn%2Fsach-200-mieng-boc-dan-thong-minh-khung-long-tai-ban-2018-p2802019.html%3Fspid%3D2811141",
    "in_stock": true,
-   "observed_at": "2026-11-17T01:04:02.178Z",
-   "confirmed_at": "2026-11-17T01:04:02.178Z",
-   "expires_at": "2026-11-20T01:04:02.178Z",
+   "observed_at": "2026-11-17T13:07:10.951Z",
+   "confirmed_at": "2026-11-17T13:07:10.951Z",
+   "expires_at": "2026-11-20T13:07:10.951Z",
    "go_path": "/go/discovery?id=book-tiki-2811141",
    "price_source": {
     "provider": "TIKI_API_V2",
     "api": "https://tiki.vn/api/v2/products/2802019?spid=2811141",
-    "observed_at": "2026-11-17T01:04:02.178Z"
+    "observed_at": "2026-11-17T13:07:10.951Z"
    }
   },
   {
@@ -8290,17 +8555,17 @@
    "fixtureOnly": false,
    "status": "AVAILABLE",
    "hold_reason": null,
-   "last_attempt_at": "2026-11-17T01:01:32.879Z",
+   "last_attempt_at": "2026-11-17T13:04:37.480Z",
    "affiliate_url": "https://go.isclix.com/deep_link/7056405346456083290/4348614231480407268?url=https%3A%2F%2Ftiki.vn%2Fsach-365-tro-choi-khoa-hoc-kho-ma-de-de-ma-kho-tai-ban-2018-p2891849.html%3Fspid%3D2894137",
    "in_stock": true,
-   "observed_at": "2026-11-17T01:04:02.672Z",
-   "confirmed_at": "2026-11-17T01:04:02.672Z",
-   "expires_at": "2026-11-20T01:04:02.672Z",
+   "observed_at": "2026-11-17T13:07:11.510Z",
+   "confirmed_at": "2026-11-17T13:07:11.510Z",
+   "expires_at": "2026-11-20T13:07:11.510Z",
    "go_path": "/go/discovery?id=book-tiki-2894137",
    "price_source": {
     "provider": "TIKI_API_V2",
     "api": "https://tiki.vn/api/v2/products/2891849?spid=2894137",
-    "observed_at": "2026-11-17T01:04:02.672Z"
+    "observed_at": "2026-11-17T13:07:11.510Z"
    }
   },
   {
@@ -8404,19 +8669,33 @@
    "title": "Sách Tiếng Nhật Cho Mọi Người - Sơ Cấp 2 - Bản Tiếng Nhật (Bản Mới)",
    "category": "Nhà Sách Tiki>Sách tiếng Việt>Sách Học Ngoại Ngữ>Sách Học Tiếng Nhật>Sách học tiếng nhật - khác>Sách Tiếng Nhật Cho Mọi Người - Sơ Cấp 2 - Bản Tiếng Nhật (Bản Mới)",
    "source_url": "https://tiki.vn/sach-tieng-nhat-cho-moi-nguoi-so-cap-2-ban-tieng-nhat-ban-moi-p3078021.html?spid=3079015",
-   "image_url": "https://salt.tikicdn.com/cache/280x280/media/catalog/product/product/3e/0b/bf/3cfedc3e648bfdec348c548b377d96fc.jpg",
+   "image_url": "https://salt.tikicdn.com/media/catalog/product/product/3e/0b/bf/3cfedc3e648bfdec348c548b377d96fc.jpg",
    "price_vnd": 132000,
    "listing_price_vnd": 180000,
    "book": {
+    "author": "Nhiều tác giả",
+    "publisher": "NXB Trẻ",
+    "publicationYear": null,
+    "pageCount": 308,
+    "coverType": "Bìa mềm",
     "isbn": null,
-    "author": null,
-    "publisher": null,
-    "pageCount": null,
-    "coverType": null
+    "identity": "TIKI_SPID"
    },
    "fixtureOnly": false,
-   "status": "HELD",
-   "hold_reason": "PRICE_NOT_CONFIRMED"
+   "status": "AVAILABLE",
+   "hold_reason": null,
+   "last_attempt_at": "2026-11-17T13:04:37.480Z",
+   "affiliate_url": "https://go.isclix.com/deep_link/7056405346456083290/4348614231480407268?url=https%3A%2F%2Ftiki.vn%2Fsach-tieng-nhat-cho-moi-nguoi-so-cap-2-ban-tieng-nhat-ban-moi-p3078021.html%3Fspid%3D3079015",
+   "in_stock": true,
+   "observed_at": "2026-11-17T13:07:12.445Z",
+   "confirmed_at": "2026-11-17T13:07:12.445Z",
+   "expires_at": "2026-11-20T13:07:12.445Z",
+   "go_path": "/go/discovery?id=book-tiki-3079015",
+   "price_source": {
+    "provider": "TIKI_API_V2",
+    "api": "https://tiki.vn/api/v2/products/3078021?spid=3079015",
+    "observed_at": "2026-11-17T13:07:12.445Z"
+   }
   },
   {
    "id": "book-tiki-3142481",
@@ -8450,19 +8729,33 @@
    "title": "Sách Tiếng Nhật Cho Mọi Người - Sơ Cấp 2 - Bản Dịch Và Giải Thích Ngữ Pháp - Tiếng Việt (Bản Mới)",
    "category": "Nhà Sách Tiki>Sách tiếng Việt>Sách Học Ngoại Ngữ>Sách Học Tiếng Nhật>Ngữ pháp Tiếng Nhật>Sách Tiếng Nhật Cho Mọi Người - Sơ Cấp 2 - Bản Dịch Và Giải Thích Ngữ Pháp - Tiếng Việt (Bản Mới)",
    "source_url": "https://tiki.vn/sach-tieng-nhat-cho-moi-nguoi-so-cap-2-ban-dich-va-giai-thich-ngu-phap-tieng-viet-ban-moi-p3233287.html?spid=3233289",
-   "image_url": "https://salt.tikicdn.com/cache/280x280/media/catalog/product/product/4e/34/db/b2d63545bc425627140f09211409ef31.jpg",
+   "image_url": "https://salt.tikicdn.com/media/catalog/product/product/4e/34/db/b2d63545bc425627140f09211409ef31.jpg",
    "price_vnd": 69000,
    "listing_price_vnd": 95000,
    "book": {
+    "author": "Minna no Nihongo",
+    "publisher": "NXB Trẻ",
+    "publicationYear": null,
+    "pageCount": 158,
+    "coverType": "Bìa mềm",
     "isbn": null,
-    "author": null,
-    "publisher": null,
-    "pageCount": null,
-    "coverType": null
+    "identity": "TIKI_SPID"
    },
    "fixtureOnly": false,
-   "status": "HELD",
-   "hold_reason": "PRICE_NOT_CONFIRMED"
+   "status": "AVAILABLE",
+   "hold_reason": null,
+   "last_attempt_at": "2026-11-17T13:04:37.480Z",
+   "affiliate_url": "https://go.isclix.com/deep_link/7056405346456083290/4348614231480407268?url=https%3A%2F%2Ftiki.vn%2Fsach-tieng-nhat-cho-moi-nguoi-so-cap-2-ban-dich-va-giai-thich-ngu-phap-tieng-viet-ban-moi-p3233287.html%3Fspid%3D3233289",
+   "in_stock": true,
+   "observed_at": "2026-11-17T13:07:13.023Z",
+   "confirmed_at": "2026-11-17T13:07:13.023Z",
+   "expires_at": "2026-11-20T13:07:13.023Z",
+   "go_path": "/go/discovery?id=book-tiki-3233289",
+   "price_source": {
+    "provider": "TIKI_API_V2",
+    "api": "https://tiki.vn/api/v2/products/3233287?spid=3233289",
+    "observed_at": "2026-11-17T13:07:13.023Z"
+   }
   },
   {
    "id": "book-tiki-3919883",
@@ -8645,17 +8938,17 @@
    "fixtureOnly": false,
    "status": "AVAILABLE",
    "hold_reason": null,
-   "last_attempt_at": "2026-11-17T05:17:50.646Z",
+   "last_attempt_at": "2026-11-17T13:04:37.480Z",
    "affiliate_url": "https://go.isclix.com/deep_link/7056405346456083290/4348614231480407268?url=https%3A%2F%2Ftiki.vn%2Fsach-bach-khoa-tri-thuc-ve-kham-pha-the-gioi-cho-tre-em-ca-map-tai-ban-2018-p3671663.html%3Fspid%3D3723855",
    "in_stock": true,
-   "observed_at": "2026-11-17T05:20:24.221Z",
-   "confirmed_at": "2026-11-17T05:20:24.221Z",
-   "expires_at": "2026-11-20T05:20:24.221Z",
+   "observed_at": "2026-11-17T13:07:16.730Z",
+   "confirmed_at": "2026-11-17T13:07:16.730Z",
+   "expires_at": "2026-11-20T13:07:16.730Z",
    "go_path": "/go/discovery?id=book-tiki-3723855",
    "price_source": {
     "provider": "TIKI_API_V2",
     "api": "https://tiki.vn/api/v2/products/3671663?spid=3723855",
-    "observed_at": "2026-11-17T05:20:24.221Z"
+    "observed_at": "2026-11-17T13:07:16.730Z"
    }
   },
   {
@@ -8668,7 +8961,7 @@
    "category": "Nhà Sách Tiki>Sách tiếng Việt>Sách thiếu nhi>Kiến thức - Bách khoa>Sách Bách Khoa Tri Thức Về Khám Phá Thế Giới Cho Trẻ Em - Thiên Văn Học (Tái Bản 2018)",
    "source_url": "https://tiki.vn/sach-bach-khoa-tri-thuc-ve-kham-pha-the-gioi-cho-tre-em-thien-van-hoc-tai-ban-2018-p3671671.html?spid=3723863",
    "image_url": "https://salt.tikicdn.com/media/catalog/product/product/b4/1a/1d/455c335acc5b45a60192f47bc79213d6.jpg",
-   "price_vnd": 35800,
+   "price_vnd": 29600,
    "listing_price_vnd": 45000,
    "book": {
     "author": "Rachel Firth",
@@ -8682,17 +8975,17 @@
    "fixtureOnly": false,
    "status": "AVAILABLE",
    "hold_reason": null,
-   "last_attempt_at": "2026-11-17T05:17:50.646Z",
+   "last_attempt_at": "2026-11-17T13:04:37.480Z",
    "affiliate_url": "https://go.isclix.com/deep_link/7056405346456083290/4348614231480407268?url=https%3A%2F%2Ftiki.vn%2Fsach-bach-khoa-tri-thuc-ve-kham-pha-the-gioi-cho-tre-em-thien-van-hoc-tai-ban-2018-p3671671.html%3Fspid%3D3723863",
    "in_stock": true,
-   "observed_at": "2026-11-17T05:20:24.801Z",
-   "confirmed_at": "2026-11-17T05:20:24.801Z",
-   "expires_at": "2026-11-20T05:20:24.801Z",
+   "observed_at": "2026-11-17T13:07:17.295Z",
+   "confirmed_at": "2026-11-17T13:07:17.295Z",
+   "expires_at": "2026-11-20T13:07:17.295Z",
    "go_path": "/go/discovery?id=book-tiki-3723863",
    "price_source": {
     "provider": "TIKI_API_V2",
     "api": "https://tiki.vn/api/v2/products/3671671?spid=3723863",
-    "observed_at": "2026-11-17T05:20:24.801Z"
+    "observed_at": "2026-11-17T13:07:17.295Z"
    }
   },
   {
@@ -8742,17 +9035,17 @@
    "fixtureOnly": false,
    "status": "AVAILABLE",
    "hold_reason": null,
-   "last_attempt_at": "2026-11-17T05:17:50.646Z",
+   "last_attempt_at": "2026-11-17T13:04:37.480Z",
    "affiliate_url": "https://go.isclix.com/deep_link/7056405346456083290/4348614231480407268?url=https%3A%2F%2Ftiki.vn%2Fsach-illustrated-classics-chuyen-ke-ve-cac-chang-hoang-tu-va-cac-nang-cong-chua-p3715857.html%3Fspid%3D3734925",
    "in_stock": true,
-   "observed_at": "2026-11-17T05:20:25.216Z",
-   "confirmed_at": "2026-11-17T05:20:25.216Z",
-   "expires_at": "2026-11-20T05:20:25.216Z",
+   "observed_at": "2026-11-17T13:07:17.785Z",
+   "confirmed_at": "2026-11-17T13:07:17.785Z",
+   "expires_at": "2026-11-20T13:07:17.785Z",
    "go_path": "/go/discovery?id=book-tiki-3734925",
    "price_source": {
     "provider": "TIKI_API_V2",
     "api": "https://tiki.vn/api/v2/products/3715857?spid=3734925",
-    "observed_at": "2026-11-17T05:20:25.216Z"
+    "observed_at": "2026-11-17T13:07:17.785Z"
    }
   },
   {
@@ -8764,19 +9057,33 @@
    "title": "Sách New Economy Toeic Lc 1000 (Kèm file MP3)",
    "category": "Nhà Sách Tiki>Sách tiếng Việt>Sách Học Ngoại Ngữ>Sách Học Tiếng Anh>Luyện thi TOEIC>Sách New Economy Toeic Lc 1000 (Kèm file MP3)",
    "source_url": "https://tiki.vn/sach-new-economy-toeic-lc-1000-kem-file-mp3-p3840809.html?spid=3857623",
-   "image_url": "https://salt.tikicdn.com/cache/280x280/media/catalog/product/product/56/df/59/ea7a05e73a88a4ff49d00656ab61669f.jpg",
+   "image_url": "https://salt.tikicdn.com/media/catalog/product/product/56/df/59/ea7a05e73a88a4ff49d00656ab61669f.jpg",
    "price_vnd": 149000,
    "listing_price_vnd": 198000,
    "book": {
+    "author": "Lee Ki Taek",
+    "publisher": "Nhân Trí Việt",
+    "publicationYear": null,
+    "pageCount": 216,
+    "coverType": "Bìa mềm",
     "isbn": null,
-    "author": null,
-    "publisher": null,
-    "pageCount": null,
-    "coverType": null
+    "identity": "TIKI_SPID"
    },
    "fixtureOnly": false,
-   "status": "HELD",
-   "hold_reason": "PRICE_NOT_CONFIRMED"
+   "status": "AVAILABLE",
+   "hold_reason": null,
+   "last_attempt_at": "2026-11-17T13:04:37.480Z",
+   "affiliate_url": "https://go.isclix.com/deep_link/7056405346456083290/4348614231480407268?url=https%3A%2F%2Ftiki.vn%2Fsach-new-economy-toeic-lc-1000-kem-file-mp3-p3840809.html%3Fspid%3D3857623",
+   "in_stock": true,
+   "observed_at": "2026-11-17T13:07:13.573Z",
+   "confirmed_at": "2026-11-17T13:07:13.573Z",
+   "expires_at": "2026-11-20T13:07:13.573Z",
+   "go_path": "/go/discovery?id=book-tiki-3857623",
+   "price_source": {
+    "provider": "TIKI_API_V2",
+    "api": "https://tiki.vn/api/v2/products/3840809?spid=3857623",
+    "observed_at": "2026-11-17T13:07:13.573Z"
+   }
   },
   {
    "id": "book-tiki-3857625",
@@ -9281,19 +9588,33 @@
    "title": "Sách English For Everyone - English Grammar Guide",
    "category": "Nhà Sách Tiki>Sách tiếng Việt>Sách Học Ngoại Ngữ>Sách Học Tiếng Anh>Ngữ pháp Tiếng Anh>Sách English For Everyone - English Grammar Guide",
    "source_url": "https://tiki.vn/sach-english-for-everyone-english-grammar-guide-p4364039.html?spid=4364041",
-   "image_url": "https://salt.tikicdn.com/cache/280x280/media/catalog/product/product/43/e2/96/96acbee91b38d7704734e7b365037389.jpg",
+   "image_url": "https://salt.tikicdn.com/media/catalog/product/product/43/e2/96/96acbee91b38d7704734e7b365037389.jpg",
    "price_vnd": 263000,
    "listing_price_vnd": 360000,
    "book": {
+    "author": "Thomas Booth, Trish Burrow",
+    "publisher": "Nhân Trí Việt",
+    "publicationYear": "2018-09-01 12:03:16",
+    "pageCount": 364,
+    "coverType": "Bìa mềm",
     "isbn": null,
-    "author": null,
-    "publisher": null,
-    "pageCount": null,
-    "coverType": null
+    "identity": "TIKI_SPID"
    },
    "fixtureOnly": false,
-   "status": "HELD",
-   "hold_reason": "PRICE_NOT_CONFIRMED"
+   "status": "AVAILABLE",
+   "hold_reason": null,
+   "last_attempt_at": "2026-11-17T13:04:37.480Z",
+   "affiliate_url": "https://go.isclix.com/deep_link/7056405346456083290/4348614231480407268?url=https%3A%2F%2Ftiki.vn%2Fsach-english-for-everyone-english-grammar-guide-p4364039.html%3Fspid%3D4364041",
+   "in_stock": true,
+   "observed_at": "2026-11-17T13:07:13.686Z",
+   "confirmed_at": "2026-11-17T13:07:13.686Z",
+   "expires_at": "2026-11-20T13:07:13.686Z",
+   "go_path": "/go/discovery?id=book-tiki-4364041",
+   "price_source": {
+    "provider": "TIKI_API_V2",
+    "api": "https://tiki.vn/api/v2/products/4364039?spid=4364041",
+    "observed_at": "2026-11-17T13:07:13.686Z"
+   }
   },
   {
    "id": "book-tiki-4537067",
@@ -9401,19 +9722,33 @@
    "title": "Sách Collins - Listening A2 Pre-Intermediate (Tái Bản)",
    "category": "Nhà Sách Tiki>Sách tiếng Việt>Sách Học Ngoại Ngữ>Sách Học Tiếng Anh>Sách học tiếng anh - khác>Sách Collins - Listening A2 Pre-Intermediate (Tái Bản)",
    "source_url": "https://tiki.vn/sach-collins-listening-a2-preintermediate-tai-ban-p4719833.html?spid=4719835",
-   "image_url": "https://salt.tikicdn.com/cache/280x280/ts/product/0f/eb/e4/f502013f00cc4f7641e932cf9611c26b.jpg",
+   "image_url": "https://salt.tikicdn.com/ts/product/0f/eb/e4/f502013f00cc4f7641e932cf9611c26b.jpg",
    "price_vnd": 132500,
    "listing_price_vnd": 168000,
    "book": {
+    "author": "Chirs Flint & Jamie Flockhart",
+    "publisher": "Nhân Trí Việt",
+    "publicationYear": "2018-09-18 19:20:06",
+    "pageCount": 248,
+    "coverType": "Bìa mềm",
     "isbn": null,
-    "author": null,
-    "publisher": null,
-    "pageCount": null,
-    "coverType": null
+    "identity": "TIKI_SPID"
    },
    "fixtureOnly": false,
-   "status": "HELD",
-   "hold_reason": "PRICE_NOT_CONFIRMED"
+   "status": "AVAILABLE",
+   "hold_reason": null,
+   "last_attempt_at": "2026-11-17T13:04:37.480Z",
+   "affiliate_url": "https://go.isclix.com/deep_link/7056405346456083290/4348614231480407268?url=https%3A%2F%2Ftiki.vn%2Fsach-collins-listening-a2-preintermediate-tai-ban-p4719833.html%3Fspid%3D4719835",
+   "in_stock": true,
+   "observed_at": "2026-11-17T13:07:14.183Z",
+   "confirmed_at": "2026-11-17T13:07:14.183Z",
+   "expires_at": "2026-11-20T13:07:14.183Z",
+   "go_path": "/go/discovery?id=book-tiki-4719835",
+   "price_source": {
+    "provider": "TIKI_API_V2",
+    "api": "https://tiki.vn/api/v2/products/4719833?spid=4719835",
+    "observed_at": "2026-11-17T13:07:14.183Z"
+   }
   },
   {
    "id": "book-tiki-4719967",
@@ -9461,19 +9796,33 @@
    "title": "Sách Thông Thạo Tiếng Anh Giao Tiếp Trong Đời Sống (Kèm file MP3)",
    "category": "Nhà Sách Tiki>Sách tiếng Việt>Sách Học Ngoại Ngữ>Sách Học Tiếng Anh>Tiếng Anh giao tiếp>Sách Thông Thạo Tiếng Anh Giao Tiếp Trong Đời Sống (Kèm file MP3)",
    "source_url": "https://tiki.vn/sach-thong-thao-tieng-anh-giao-tiep-trong-doi-song-kem-file-mp3-p5413739.html?spid=5413741",
-   "image_url": "https://salt.tikicdn.com/cache/280x280/media/catalog/product/product/dd/27/30/70df4667c8b6754c257ed1ddf3f07f36.jpg",
+   "image_url": "https://salt.tikicdn.com/media/catalog/product/product/dd/27/30/70df4667c8b6754c257ed1ddf3f07f36.jpg",
    "price_vnd": 218000,
    "listing_price_vnd": 298000,
    "book": {
+    "author": "Laura Phelps",
+    "publisher": "Nhân Trí Việt",
+    "publicationYear": "2018-01-09 00:00:00",
+    "pageCount": 352,
+    "coverType": "Bìa mềm",
     "isbn": null,
-    "author": null,
-    "publisher": null,
-    "pageCount": null,
-    "coverType": null
+    "identity": "TIKI_SPID"
    },
    "fixtureOnly": false,
-   "status": "HELD",
-   "hold_reason": "PRICE_NOT_CONFIRMED"
+   "status": "AVAILABLE",
+   "hold_reason": null,
+   "last_attempt_at": "2026-11-17T13:04:37.480Z",
+   "affiliate_url": "https://go.isclix.com/deep_link/7056405346456083290/4348614231480407268?url=https%3A%2F%2Ftiki.vn%2Fsach-thong-thao-tieng-anh-giao-tiep-trong-doi-song-kem-file-mp3-p5413739.html%3Fspid%3D5413741",
+   "in_stock": true,
+   "observed_at": "2026-11-17T13:07:15.122Z",
+   "confirmed_at": "2026-11-17T13:07:15.122Z",
+   "expires_at": "2026-11-20T13:07:15.122Z",
+   "go_path": "/go/discovery?id=book-tiki-5413741",
+   "price_source": {
+    "provider": "TIKI_API_V2",
+    "api": "https://tiki.vn/api/v2/products/5413739?spid=5413741",
+    "observed_at": "2026-11-17T13:07:15.122Z"
+   }
   },
   {
    "id": "book-tiki-5413745",
@@ -9484,19 +9833,33 @@
    "title": "Sách Mind Map Vocabulary - Học Từ Vựng Tiếng Anh Bằng Sơ Đồ Tư Duy (Kèm file MP3)",
    "category": "Nhà Sách Tiki>Sách tiếng Việt>Sách Học Ngoại Ngữ>Sách Học Tiếng Anh>Từ Vựng Tiếng Anh>Sách Mind Map Vocabulary - Học Từ Vựng Tiếng Anh Bằng Sơ Đồ Tư Duy (Kèm file MP3)",
    "source_url": "https://tiki.vn/sach-mind-map-vocabulary-hoc-tu-vung-tieng-anh-bang-so-do-tu-duy-kem-file-mp3-p5413743.html?spid=5413745",
-   "image_url": "https://salt.tikicdn.com/cache/280x280/media/catalog/product/product/4f/5d/fa/2ed3daa110be2df18419865c9fd920b8.jpg",
+   "image_url": "https://salt.tikicdn.com/media/catalog/product/product/4f/5d/fa/2ed3daa110be2df18419865c9fd920b8.jpg",
    "price_vnd": 248000,
    "listing_price_vnd": 320000,
    "book": {
+    "author": "Language Publishing Editorial",
+    "publisher": "Nhân Trí Việt",
+    "publicationYear": "2018-01-09 00:00:00",
+    "pageCount": 288,
+    "coverType": "Bìa mềm",
     "isbn": null,
-    "author": null,
-    "publisher": null,
-    "pageCount": null,
-    "coverType": null
+    "identity": "TIKI_SPID"
    },
    "fixtureOnly": false,
-   "status": "HELD",
-   "hold_reason": "PRICE_NOT_CONFIRMED"
+   "status": "AVAILABLE",
+   "hold_reason": null,
+   "last_attempt_at": "2026-11-17T13:04:37.480Z",
+   "affiliate_url": "https://go.isclix.com/deep_link/7056405346456083290/4348614231480407268?url=https%3A%2F%2Ftiki.vn%2Fsach-mind-map-vocabulary-hoc-tu-vung-tieng-anh-bang-so-do-tu-duy-kem-file-mp3-p5413743.html%3Fspid%3D5413745",
+   "in_stock": true,
+   "observed_at": "2026-11-17T13:07:15.672Z",
+   "confirmed_at": "2026-11-17T13:07:15.672Z",
+   "expires_at": "2026-11-20T13:07:15.672Z",
+   "go_path": "/go/discovery?id=book-tiki-5413745",
+   "price_source": {
+    "provider": "TIKI_API_V2",
+    "api": "https://tiki.vn/api/v2/products/5413743?spid=5413745",
+    "observed_at": "2026-11-17T13:07:15.672Z"
+   }
   },
   {
    "id": "book-tiki-5062199",
@@ -9673,19 +10036,33 @@
    "title": "Sách Short Note Sentences - Những Câu Thoại Tiếng Anh Dễ Học Dễ Sử Dụng",
    "category": "Nhà Sách Tiki>Sách tiếng Việt>Sách Học Ngoại Ngữ>Sách Học Tiếng Anh>Tiếng Anh giao tiếp>Sách Short Note Sentences - Những Câu Thoại Tiếng Anh Dễ Học Dễ Sử Dụng",
    "source_url": "https://tiki.vn/sach-short-note-sentences-nhung-cau-thoai-tieng-anh-de-hoc-de-su-dung-p5953189.html?spid=5953191",
-   "image_url": "https://salt.tikicdn.com/cache/280x280/ts/product/b0/aa/fe/e156b1871c75892fe9dd65339d02a7b5.jpg",
+   "image_url": "https://salt.tikicdn.com/ts/product/b0/aa/fe/e156b1871c75892fe9dd65339d02a7b5.jpg",
    "price_vnd": 155500,
    "listing_price_vnd": 198000,
    "book": {
+    "author": "Issaree Jaemkham",
+    "publisher": "Nhân Trí Việt",
+    "publicationYear": "2018-10-12 10:13:35",
+    "pageCount": 256,
+    "coverType": "Bìa mềm",
     "isbn": null,
-    "author": null,
-    "publisher": null,
-    "pageCount": null,
-    "coverType": null
+    "identity": "TIKI_SPID"
    },
    "fixtureOnly": false,
-   "status": "HELD",
-   "hold_reason": "PRICE_NOT_CONFIRMED"
+   "status": "AVAILABLE",
+   "hold_reason": null,
+   "last_attempt_at": "2026-11-17T13:04:37.480Z",
+   "affiliate_url": "https://go.isclix.com/deep_link/7056405346456083290/4348614231480407268?url=https%3A%2F%2Ftiki.vn%2Fsach-short-note-sentences-nhung-cau-thoai-tieng-anh-de-hoc-de-su-dung-p5953189.html%3Fspid%3D5953191",
+   "in_stock": true,
+   "observed_at": "2026-11-17T13:07:16.229Z",
+   "confirmed_at": "2026-11-17T13:07:16.229Z",
+   "expires_at": "2026-11-20T13:07:16.229Z",
+   "go_path": "/go/discovery?id=book-tiki-5953191",
+   "price_source": {
+    "provider": "TIKI_API_V2",
+    "api": "https://tiki.vn/api/v2/products/5953189?spid=5953191",
+    "observed_at": "2026-11-17T13:07:16.229Z"
+   }
   },
   {
    "id": "book-tiki-5907395",
@@ -9733,19 +10110,33 @@
    "title": "Sách Tiếng Anh Giao Tiếp Dành Cho Bác Sĩ Và Bệnh Nhân",
    "category": "Nhà Sách Tiki>Sách tiếng Việt>Sách Học Ngoại Ngữ>Sách Học Tiếng Anh>Tiếng Anh giao tiếp>Sách Tiếng Anh Giao Tiếp Dành Cho Bác Sĩ Và Bệnh Nhân",
    "source_url": "https://tiki.vn/sach-tieng-anh-giao-tiep-danh-cho-bac-si-va-benh-nhan-p5812741.html?spid=5812743",
-   "image_url": "https://salt.tikicdn.com/cache/280x280/media/catalog/product/product/5d/c1/3b/55200f6c79a73ce27ef1beb0c1dc379e.jpg",
+   "image_url": "https://salt.tikicdn.com/media/catalog/product/product/5d/c1/3b/55200f6c79a73ce27ef1beb0c1dc379e.jpg",
    "price_vnd": 256000,
    "listing_price_vnd": 320000,
    "book": {
+    "author": "Prapai Poongarmcherng",
+    "publisher": "Nhân Trí Việt",
+    "publicationYear": "2018-10-01 09:14:40",
+    "pageCount": 496,
+    "coverType": "Bìa mềm",
     "isbn": null,
-    "author": null,
-    "publisher": null,
-    "pageCount": null,
-    "coverType": null
+    "identity": "TIKI_SPID"
    },
    "fixtureOnly": false,
-   "status": "HELD",
-   "hold_reason": "PRICE_NOT_CONFIRMED"
+   "status": "AVAILABLE",
+   "hold_reason": null,
+   "last_attempt_at": "2026-11-17T13:04:37.480Z",
+   "affiliate_url": "https://go.isclix.com/deep_link/7056405346456083290/4348614231480407268?url=https%3A%2F%2Ftiki.vn%2Fsach-tieng-anh-giao-tiep-danh-cho-bac-si-va-benh-nhan-p5812741.html%3Fspid%3D5812743",
+   "in_stock": true,
+   "observed_at": "2026-11-17T13:07:17.235Z",
+   "confirmed_at": "2026-11-17T13:07:17.235Z",
+   "expires_at": "2026-11-20T13:07:17.235Z",
+   "go_path": "/go/discovery?id=book-tiki-5812743",
+   "price_source": {
+    "provider": "TIKI_API_V2",
+    "api": "https://tiki.vn/api/v2/products/5812741?spid=5812743",
+    "observed_at": "2026-11-17T13:07:17.235Z"
+   }
   },
   {
    "id": "book-tiki-5812799",
@@ -9756,19 +10147,33 @@
    "title": "Sách Sổ Tay 700 Câu Tiếng Anh - Từ Lúc Thức Giấc Đến Khi Đi Ngủ",
    "category": "Nhà Sách Tiki>Sách tiếng Việt>Sách Học Ngoại Ngữ>Sách Học Tiếng Anh>Từ Vựng Tiếng Anh>Sách Sổ Tay 700 Câu Tiếng Anh - Từ Lúc Thức Giấc Đến Khi Đi Ngủ",
    "source_url": "https://tiki.vn/sach-so-tay-700-cau-tieng-anh-tu-luc-thuc-giac-den-khi-di-ngu-p5812797.html?spid=5812799",
-   "image_url": "https://salt.tikicdn.com/cache/280x280/ts/product/5b/28/8e/c7a1039579fd34a7b27f02a62e442b8e.jpg",
+   "image_url": "https://salt.tikicdn.com/ts/product/5b/28/8e/c7a1039579fd34a7b27f02a62e442b8e.jpg",
    "price_vnd": 211000,
    "listing_price_vnd": 268000,
    "book": {
+    "author": "Kensaku Yoshida, Kiwa Arai, Katshuhiko Muto",
+    "publisher": "Nhân Trí Việt",
+    "publicationYear": "2018-10-01 09:14:40",
+    "pageCount": 280,
+    "coverType": "Bìa mềm",
     "isbn": null,
-    "author": null,
-    "publisher": null,
-    "pageCount": null,
-    "coverType": null
+    "identity": "TIKI_SPID"
    },
    "fixtureOnly": false,
-   "status": "HELD",
-   "hold_reason": "PRICE_NOT_CONFIRMED"
+   "status": "AVAILABLE",
+   "hold_reason": null,
+   "last_attempt_at": "2026-11-17T13:04:37.480Z",
+   "affiliate_url": "https://go.isclix.com/deep_link/7056405346456083290/4348614231480407268?url=https%3A%2F%2Ftiki.vn%2Fsach-so-tay-700-cau-tieng-anh-tu-luc-thuc-giac-den-khi-di-ngu-p5812797.html%3Fspid%3D5812799",
+   "in_stock": true,
+   "observed_at": "2026-11-17T13:07:17.732Z",
+   "confirmed_at": "2026-11-17T13:07:17.732Z",
+   "expires_at": "2026-11-20T13:07:17.732Z",
+   "go_path": "/go/discovery?id=book-tiki-5812799",
+   "price_source": {
+    "provider": "TIKI_API_V2",
+    "api": "https://tiki.vn/api/v2/products/5812797?spid=5812799",
+    "observed_at": "2026-11-17T13:07:17.732Z"
+   }
   },
   {
    "id": "book-tiki-5477199",
@@ -10988,320 +11393,6 @@
    "fixtureOnly": false,
    "status": "HELD",
    "hold_reason": "PRICE_NOT_CONFIRMED"
-  },
-  {
-   "id": "book-tiki-10202456",
-   "bucket": "books",
-   "merchant": "tiki",
-   "product_id": "10202455",
-   "spid": "10202456",
-   "title": "Sách Toeic Preparation LC + RC Volume 2 (Kèm file MP3)",
-   "category": "Nhà Sách Tiki>Sách tiếng Việt>Sách Học Ngoại Ngữ>Sách Học Tiếng Anh>Luyện thi TOEIC>Sách Toeic Preparation LC + RC Volume 2 (Kèm file MP3)",
-   "source_url": "https://tiki.vn/sach-toeic-preparation-lc-rc-volume-2-kem-file-mp3-p10202455.html?spid=10202456",
-   "image_url": "https://salt.tikicdn.com/cache/280x280/media/catalog/product/product/5c/7a/7f/a45d8ad7ab4f9a9d2be055117669610b.jpg",
-   "price_vnd": 212000,
-   "listing_price_vnd": 268000,
-   "book": {
-    "isbn": null,
-    "author": null,
-    "publisher": null,
-    "pageCount": null,
-    "coverType": null
-   },
-   "fixtureOnly": false,
-   "status": "HELD",
-   "hold_reason": "PRICE_NOT_CONFIRMED"
-  },
-  {
-   "id": "book-tiki-10006879",
-   "bucket": "books",
-   "merchant": "tiki",
-   "product_id": "10006878",
-   "spid": "10006879",
-   "title": "Sách Thời Hoang Dã",
-   "category": "Nhà Sách Tiki>Sách tiếng Việt>Sách văn học>Tiểu Thuyết>Tiểu Thuyết Phương Tây>Sách Thời Hoang Dã",
-   "source_url": "https://tiki.vn/sach-thoi-hoang-da-p10006878.html?spid=10006879",
-   "image_url": "https://salt.tikicdn.com/cache/280x280/ts/product/cb/86/61/b75053f6b082a56f87be128444e9c7b8.jpg",
-   "price_vnd": 138600,
-   "listing_price_vnd": 180000,
-   "book": {
-    "isbn": null,
-    "author": null,
-    "publisher": null,
-    "pageCount": null,
-    "coverType": null
-   },
-   "fixtureOnly": false,
-   "status": "HELD",
-   "hold_reason": "PRICE_NOT_CONFIRMED"
-  },
-  {
-   "id": "book-tiki-10638281",
-   "bucket": "books",
-   "merchant": "tiki",
-   "product_id": "10638280",
-   "spid": "10638281",
-   "title": "Sách Bác Sĩ Tốt Nhất Là Chính Mình (Tập 1)",
-   "category": "Nhà Sách Tiki>Sách tiếng Việt>Sách thiếu nhi>Kiến thức - Bách khoa>Sách Bác Sĩ Tốt Nhất Là Chính Mình (Tập 1)",
-   "source_url": "https://tiki.vn/sach-bac-si-tot-nhat-la-chinh-minh-tap-1-p10638280.html?spid=10638281",
-   "image_url": "https://salt.tikicdn.com/media/catalog/product/product/e8/f7/51/0d09db2c813a9aeba2892395bb3436a8.jpg",
-   "price_vnd": 28000,
-   "listing_price_vnd": 35000,
-   "book": {
-    "author": "Hồng Chiêu Quang",
-    "publisher": "NXB Trẻ",
-    "publicationYear": "2019-02-01 00:00:00",
-    "pageCount": 108,
-    "coverType": "Bìa mềm",
-    "isbn": null,
-    "identity": "TIKI_SPID"
-   },
-   "fixtureOnly": false,
-   "status": "AVAILABLE",
-   "hold_reason": null,
-   "last_attempt_at": "2026-11-17T01:01:32.879Z",
-   "affiliate_url": "https://go.isclix.com/deep_link/7056405346456083290/4348614231480407268?url=https%3A%2F%2Ftiki.vn%2Fsach-bac-si-tot-nhat-la-chinh-minh-tap-1-p10638280.html%3Fspid%3D10638281",
-   "in_stock": true,
-   "observed_at": "2026-11-17T01:04:02.778Z",
-   "confirmed_at": "2026-11-17T01:04:02.778Z",
-   "expires_at": "2026-11-20T01:04:02.778Z",
-   "go_path": "/go/discovery?id=book-tiki-10638281",
-   "price_source": {
-    "provider": "TIKI_API_V2",
-    "api": "https://tiki.vn/api/v2/products/10638280?spid=10638281",
-    "observed_at": "2026-11-17T01:04:02.778Z"
-   }
-  },
-  {
-   "id": "book-tiki-10638287",
-   "bucket": "books",
-   "merchant": "tiki",
-   "product_id": "10638286",
-   "spid": "10638287",
-   "title": "Sách Bác Sĩ Tốt Nhất Là Chính Mình (Tập 9)",
-   "category": "Nhà Sách Tiki>Sách tiếng Việt>Sách thiếu nhi>Kiến thức - Bách khoa>Sách Bác Sĩ Tốt Nhất Là Chính Mình (Tập 9)",
-   "source_url": "https://tiki.vn/sach-bac-si-tot-nhat-la-chinh-minh-tap-9-p10638286.html?spid=10638287",
-   "image_url": "https://salt.tikicdn.com/ts/product/99/b1/d6/db53e5a1aabbe2a9df3849ba5dee72fb.jpg",
-   "price_vnd": 36000,
-   "listing_price_vnd": 45000,
-   "book": {
-    "author": "Nhiều tác giả",
-    "publisher": "NXB Trẻ",
-    "publicationYear": "2020-12-17 00:00:00",
-    "pageCount": 128,
-    "coverType": "Bìa mềm",
-    "isbn": null,
-    "identity": "TIKI_SPID"
-   },
-   "fixtureOnly": false,
-   "status": "AVAILABLE",
-   "hold_reason": null,
-   "last_attempt_at": "2026-11-17T05:17:50.646Z",
-   "affiliate_url": "https://go.isclix.com/deep_link/7056405346456083290/4348614231480407268?url=https%3A%2F%2Ftiki.vn%2Fsach-bac-si-tot-nhat-la-chinh-minh-tap-9-p10638286.html%3Fspid%3D10638287",
-   "in_stock": true,
-   "observed_at": "2026-11-17T05:20:21.484Z",
-   "confirmed_at": "2026-11-17T05:20:21.484Z",
-   "expires_at": "2026-11-20T05:20:21.484Z",
-   "go_path": "/go/discovery?id=book-tiki-10638287",
-   "price_source": {
-    "provider": "TIKI_API_V2",
-    "api": "https://tiki.vn/api/v2/products/10638286?spid=10638287",
-    "observed_at": "2026-11-17T05:20:21.484Z"
-   }
-  },
-  {
-   "id": "book-tiki-10638289",
-   "bucket": "books",
-   "merchant": "tiki",
-   "product_id": "10638288",
-   "spid": "10638289",
-   "title": "Sách Horrible Science - Thế Giới Ô Nhiễm (Tái Bản)",
-   "category": "Nhà Sách Tiki>Sách tiếng Việt>Sách thiếu nhi>Kiến thức - Bách khoa>Sách Horrible Science - Thế Giới Ô Nhiễm (Tái Bản)",
-   "source_url": "https://tiki.vn/sach-horrible-science-the-gioi-o-nhiem-tai-ban-p10638288.html?spid=10638289",
-   "image_url": "https://salt.tikicdn.com/ts/product/61/ce/1a/5932409b7da7e6587b52a8b08273600e.jpg",
-   "price_vnd": 39000,
-   "listing_price_vnd": 50000,
-   "book": {
-    "author": "Nick Arnold",
-    "publisher": "NXB Trẻ",
-    "publicationYear": "2019-02-01 00:00:00",
-    "pageCount": 140,
-    "coverType": "Bìa mềm",
-    "isbn": null,
-    "identity": "TIKI_SPID"
-   },
-   "fixtureOnly": false,
-   "status": "AVAILABLE",
-   "hold_reason": null,
-   "last_attempt_at": "2026-11-17T01:01:32.879Z",
-   "affiliate_url": "https://go.isclix.com/deep_link/7056405346456083290/4348614231480407268?url=https%3A%2F%2Ftiki.vn%2Fsach-horrible-science-the-gioi-o-nhiem-tai-ban-p10638288.html%3Fspid%3D10638289",
-   "in_stock": true,
-   "observed_at": "2026-11-17T01:04:03.271Z",
-   "confirmed_at": "2026-11-17T01:04:03.271Z",
-   "expires_at": "2026-11-20T01:04:03.271Z",
-   "go_path": "/go/discovery?id=book-tiki-10638289",
-   "price_source": {
-    "provider": "TIKI_API_V2",
-    "api": "https://tiki.vn/api/v2/products/10638288?spid=10638289",
-    "observed_at": "2026-11-17T01:04:03.271Z"
-   }
-  },
-  {
-   "id": "book-tiki-10641028",
-   "bucket": "books",
-   "merchant": "tiki",
-   "product_id": "10641027",
-   "spid": "10641028",
-   "title": "Sách Tớ Là Mèo Pusheen (Tái Bản 2019)",
-   "category": "Nhà Sách Tiki>Sách tiếng Việt>Sách thiếu nhi>Truyện kể cho bé>Sách Tớ Là Mèo Pusheen (Tái Bản 2019)",
-   "source_url": "https://tiki.vn/sach-to-la-meo-pusheen-tai-ban-2019-p10641027.html?spid=10641028",
-   "image_url": "https://salt.tikicdn.com/ts/product/16/72/03/48f9819bda92d598cc2fa44452416b27.jpg",
-   "price_vnd": 64000,
-   "listing_price_vnd": 80000,
-   "book": {
-    "author": "Claire Belton",
-    "publisher": "Nhà Xuất Bản Kim Đồng",
-    "publicationYear": "2019-02-14 00:00:00",
-    "pageCount": 188,
-    "coverType": "Bìa mềm",
-    "isbn": null,
-    "identity": "TIKI_SPID"
-   },
-   "fixtureOnly": false,
-   "status": "AVAILABLE",
-   "hold_reason": null,
-   "last_attempt_at": "2026-11-17T01:01:32.879Z",
-   "affiliate_url": "https://go.isclix.com/deep_link/7056405346456083290/4348614231480407268?url=https%3A%2F%2Ftiki.vn%2Fsach-to-la-meo-pusheen-tai-ban-2019-p10641027.html%3Fspid%3D10641028",
-   "in_stock": true,
-   "observed_at": "2026-11-17T01:04:03.764Z",
-   "confirmed_at": "2026-11-17T01:04:03.764Z",
-   "expires_at": "2026-11-20T01:04:03.764Z",
-   "go_path": "/go/discovery?id=book-tiki-10641028",
-   "price_source": {
-    "provider": "TIKI_API_V2",
-    "api": "https://tiki.vn/api/v2/products/10641027?spid=10641028",
-    "observed_at": "2026-11-17T01:04:03.764Z"
-   }
-  },
-  {
-   "id": "book-tiki-10325549",
-   "bucket": "books",
-   "merchant": "tiki",
-   "product_id": "10325548",
-   "spid": "10325549",
-   "title": "Sách How Food Works - Hiểu Hết Về Thức Ăn",
-   "category": "Nhà Sách Tiki>Sách tiếng Việt>Sách Học Ngoại Ngữ>Sách Học Tiếng Anh>Sách học tiếng anh - khác>Sách How Food Works - Hiểu Hết Về Thức Ăn",
-   "source_url": "https://tiki.vn/sach-how-food-works-hieu-het-ve-thuc-an-p10325548.html?spid=10325549",
-   "image_url": "https://salt.tikicdn.com/ts/product/df/65/5d/c24f97487071d8c2440ce2996514a0ae.jpg",
-   "price_vnd": 216000,
-   "listing_price_vnd": 300000,
-   "book": {
-    "author": "DK",
-    "publisher": "Nhã Nam",
-    "publicationYear": "2019-01-24 15:27:53",
-    "pageCount": 255,
-    "coverType": "Bìa mềm",
-    "isbn": null,
-    "identity": "TIKI_SPID"
-   },
-   "fixtureOnly": false,
-   "status": "AVAILABLE",
-   "hold_reason": null,
-   "last_attempt_at": "2026-11-16T17:12:50.911Z",
-   "affiliate_url": "https://go.isclix.com/deep_link/7056405346456083290/4348614231480407268?url=https%3A%2F%2Ftiki.vn%2Fsach-how-food-works-hieu-het-ve-thuc-an-p10325548.html%3Fspid%3D10325549",
-   "in_stock": true,
-   "observed_at": "2026-11-16T17:15:26.251Z",
-   "confirmed_at": "2026-11-16T17:15:26.251Z",
-   "expires_at": "2026-11-19T17:15:26.251Z",
-   "go_path": "/go/discovery?id=book-tiki-10325549",
-   "price_source": {
-    "provider": "TIKI_API_V2",
-    "api": "https://tiki.vn/api/v2/products/10325548?spid=10325549",
-    "observed_at": "2026-11-16T17:15:26.251Z"
-   }
-  },
-  {
-   "id": "book-tiki-10595495",
-   "bucket": "books",
-   "merchant": "tiki",
-   "product_id": "10595494",
-   "spid": "10595495",
-   "title": "Sách Bí Quyết Thông Thạo Tiếng Anh – Nắm Vững Cấu Trúc Câu",
-   "category": "Nhà Sách Tiki>Sách tiếng Việt>Sách Học Ngoại Ngữ>Sách Học Tiếng Anh>Ngữ pháp Tiếng Anh>Sách Bí Quyết Thông Thạo Tiếng Anh – Nắm Vững Cấu Trúc Câu",
-   "source_url": "https://tiki.vn/sach-bi-quyet-thong-thao-tieng-anh-nam-vung-cau-truc-cau-p10595494.html?spid=10595495",
-   "image_url": "https://salt.tikicdn.com/ts/product/01/94/04/31476549f0246f9712659f6f4c455a35.jpg",
-   "price_vnd": 155000,
-   "listing_price_vnd": 208000,
-   "book": {
-    "author": "Sutida Wimuttikosol",
-    "publisher": "Nhân Trí Việt",
-    "publicationYear": "2019-02-01 00:00:00",
-    "pageCount": 208,
-    "coverType": "Bìa mềm",
-    "isbn": null,
-    "identity": "TIKI_SPID"
-   },
-   "fixtureOnly": false,
-   "status": "AVAILABLE",
-   "hold_reason": null,
-   "last_attempt_at": "2026-11-16T17:12:50.911Z",
-   "affiliate_url": "https://go.isclix.com/deep_link/7056405346456083290/4348614231480407268?url=https%3A%2F%2Ftiki.vn%2Fsach-bi-quyet-thong-thao-tieng-anh-nam-vung-cau-truc-cau-p10595494.html%3Fspid%3D10595495",
-   "in_stock": true,
-   "observed_at": "2026-11-16T17:15:26.760Z",
-   "confirmed_at": "2026-11-16T17:15:26.760Z",
-   "expires_at": "2026-11-19T17:15:26.760Z",
-   "go_path": "/go/discovery?id=book-tiki-10595495",
-   "price_source": {
-    "provider": "TIKI_API_V2",
-    "api": "https://tiki.vn/api/v2/products/10595494?spid=10595495",
-    "observed_at": "2026-11-16T17:15:26.760Z"
-   }
-  },
-  {
-   "id": "book-tiki-10595497",
-   "bucket": "books",
-   "merchant": "tiki",
-   "product_id": "10595496",
-   "spid": "10595497",
-   "title": "Sách Trò Chuyện Tiếng Anh Lưu Loát Và Chuẩn Giọng (Kèm file MP3)",
-   "category": "Nhà Sách Tiki>Sách tiếng Việt>Sách Học Ngoại Ngữ>Sách Học Tiếng Anh>Sách học tiếng anh - khác>Sách Trò Chuyện Tiếng Anh Lưu Loát Và Chuẩn Giọng (Kèm file MP3)",
-   "source_url": "https://tiki.vn/sach-tro-chuyen-tieng-anh-luu-loat-va-chuan-giong-kem-file-mp3-p10595496.html?spid=10595497",
-   "image_url": "https://salt.tikicdn.com/cache/280x280/ts/product/61/49/50/4771617c4c6d49bd1609b513dc6c0410.jpg",
-   "price_vnd": 218500,
-   "listing_price_vnd": 298000,
-   "book": {
-    "isbn": null,
-    "author": null,
-    "publisher": null,
-    "pageCount": null,
-    "coverType": null
-   },
-   "fixtureOnly": false,
-   "status": "HELD",
-   "hold_reason": "PRICE_NOT_CONFIRMED"
-  },
-  {
-   "id": "book-tiki-10604231",
-   "bucket": "books",
-   "merchant": "tiki",
-   "product_id": "10604230",
-   "spid": "10604231",
-   "title": "Không Gian Văn Hóa Nguyên Thủy",
-   "category": "Nhà Sách Tiki>Sách tiếng Việt>Sách Văn Hóa - Địa Lý - Du Lịch>Sách Phong Tục - Tập Quán>Sách Phong Tục - Tập Quán Nước ngoài>Không Gian Văn Hóa Nguyên Thủy",
-   "source_url": "https://tiki.vn/khong-gian-van-hoa-nguyen-thuy-p10604230.html?spid=10604231",
-   "image_url": "https://salt.tikicdn.com/cache/280x280/ts/product/a1/a6/e0/fe20485a60d3014b17ad3f6e4bc079b8.jpg",
-   "price_vnd": 167000,
-   "listing_price_vnd": 248000,
-   "book": {
-    "isbn": null,
-    "author": null,
-    "publisher": null,
-    "pageCount": null,
-    "coverType": null
-   },
-   "fixtureOnly": false,
-   "status": "HELD",
-   "hold_reason": "PRICE_NOT_CONFIRMED"
   }
  ],
  "fixtureOnly": false,
@@ -11310,26 +11401,26 @@
  "status": {
   "schema": "jayt-books-v1",
   "item": "V2-254",
-  "prepared_at": "2026-11-17T09:11:31.400Z",
+  "prepared_at": "2026-11-17T13:07:17.786Z",
   "fixtureOnly": false,
   "writes": 0,
   "publication": "HELD_REDIRECT_NOT_CHECKED",
   "stats": {
    "probed": 400,
-   "books": 348,
-   "no_isbn": 348,
+   "books": 341,
+   "no_isbn": 341,
    "failed": 0,
-   "total_rows": 448
+   "total_rows": 464
   },
-  "candidate_count": 348,
-  "fresh_count": 235,
+  "candidate_count": 341,
+  "fresh_count": 253,
   "homepage_count": 0,
   "by_need": {
    "Tài chính cá nhân": 0,
-   "Kỹ năng": 169,
+   "Kỹ năng": 191,
    "Sống chậm": 1,
    "Kinh doanh nhỏ": 1,
-   "Sách cho bé": 64
+   "Sách cho bé": 60
   },
   "truthGuard": {
    "status": "PASS"
