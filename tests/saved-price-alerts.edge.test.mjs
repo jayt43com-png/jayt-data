@@ -98,10 +98,26 @@ test('giảm so với lúc lưu: giá tăng hoặc bằng giá đã lưu -> khô
 });
 
 test('mã áp được: giá tăng, bằng hoặc giảm -> giữ nhánh báo mã', () => {
- const candidate = {...selected(fixture().bundle), event: 'coupon'};
+ const {bundle, item: row} = fixture();
+ const voucher = bundle.snapshot.shelves.find(shelf => shelf.id === 'vouchers-' + row.platform).items.find(item => item.code && item.goPath);
+ row.bestCouponInline = {couponId: voucher.id, code: voucher.code, discountVnd: 1, remainingVnd: row.priceVnd - 1,
+  terms: voucher.terms, source: {...voucher.source}, expiresAt: voucher.expiresAt};
+ const candidate = selected(bundle);
+ assert.equal(candidate.event, 'coupon');
+ assert.equal(candidate.payload.data.best_coupon, voucher.id);
+ assert.equal(candidate.expires_at, voucher.expiresAt);
  for (const savedPrice of [candidate.price_vnd - 1, candidate.price_vnd, candidate.price_vnd + 1]) {
-  assert.deepEqual(queuedForPrice(candidate, savedPrice).map(row => row.item_id), [candidate.item_id]);
+  const queued = queuedForPrice(candidate, savedPrice);
+  assert.deepEqual(queued.map(row => row.item_id), [candidate.item_id]);
+  assert.deepEqual(JSON.parse(queued[0].payload), candidate.payload);
  }
+ row.bestCouponInline.expiresAt = new Date(now).toISOString();
+ const withoutCoupon = selected(bundle);
+ assert.equal(withoutCoupon.event, 'min30');
+ for (const savedPrice of [row.priceVnd - 1, row.priceVnd]) {
+  assert.deepEqual(queuedForPrice(withoutCoupon, savedPrice), []);
+ }
+ assert.equal(queuedForPrice(withoutCoupon, row.priceVnd + 1).length, 1);
 });
 
 test('giảm so với lúc lưu: nhiều món không giảm -> không chiếm hạn mức của món giảm', () => {
