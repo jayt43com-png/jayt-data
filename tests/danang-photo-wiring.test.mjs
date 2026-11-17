@@ -102,6 +102,32 @@ test('ledger tối thiểu: ép aiGenerated bắt buộc -> phép thử bắt đ
  assert.throws(() => expectPhoto(snapshot), assert.AssertionError);
 });
 
+for (const category of ['cafe', 'restaurant']) test(`ledger tối thiểu: ACTIVE không có aiGenerated cho ${category} -> ảnh và credit đúng`, async t => {
+ expectPhoto((await fixture(t, {category, records: [minimalRecord()]})).snapshot);
+});
+
+test('ledger tối thiểu: ACTIVE thiếu tệp -> fallback giữ thẻ', async t => {
+ expectFallback((await fixture(t, {records: [minimalRecord()], photo: false})).snapshot);
+});
+
+test('ledger tối thiểu: thiếu status hoặc MISSING -> không xuất ảnh', async t => {
+ for (const status of [undefined, 'MISSING']) expectFallback((await fixture(t, {records: [minimalRecord({status})]})).snapshot);
+});
+
+test('ledger tối thiểu: 1000 dòng MISSING trùng id trước ACTIVE -> lấy ảnh hợp lệ', async t => {
+ const records = [...Array.from({length: 1000}, () => minimalRecord({status: 'MISSING'})), minimalRecord()];
+ expectPhoto((await fixture(t, {records})).snapshot);
+});
+
+test('ledger tối thiểu: feed-jobs gộp nguồn -> bước xuất đọc lại ảnh và credit', async t => {
+ const f = await fixture(t, {records: [minimalRecord()]});
+ const input = mergeSnapshotFeeds(f.input, undefined, {}, {}, {now});
+ const outputFile = join(f.root, 'snapshot.json');
+ await runBuildSnapshot({input, root: f.root, now, allowFixtures: true, failedPlatforms: [],
+  outputFile, routesFile: join(f.root, 'routes.json')});
+ expectPhoto(JSON.parse(await readFile(outputFile, 'utf8')));
+});
+
 for (const status of ['MISSING', 'REMOVED', undefined]) test(`ảnh ledger: trạng thái ${status} -> fallback giữ thẻ`, async t => {
  expectFallback((await fixture(t, {records: [record({status})]})).snapshot);
 });
@@ -295,7 +321,7 @@ test('ảnh ledger: đường vượt thư mục, URL ngoài hoặc thư mục g
 test('ảnh ledger: thiếu nguồn, credit không an toàn hoặc ảnh AI -> fallback', async t => {
  for (const patch of [{source_url: undefined}, {page_url: undefined}, {source_url: '/local.webp'},
   {page_url: 'http://venue.example/'}, {source_url: 'https://u:p@venue.example/photo.webp'},
-  {aiGenerated: true}, {aiGenerated: null}]) { // V2-10640: the minimal ledger omits aiGenerated; explicit invalid metadata is rejected.
+  {aiGenerated: true}, {aiGenerated: null}, {aiGenerated: 'false'}]) { // V2-10640: the minimal ledger omits aiGenerated; explicit invalid metadata is rejected.
   const f = await fixture(t, [photo('osm-node-1', patch)]);
   assertMissing(items(build(await f.input()))[0]);
  }
