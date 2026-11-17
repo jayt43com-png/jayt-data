@@ -5,7 +5,7 @@ import {pathToFileURL} from 'node:url';
 // Tiki coupons by product URL (V2-10305/10306): AT /v1/offers_informations/coupon?domain=tiki.vn&url=<product>. 50 URLs per run batch, <= 2 requests/second, answers cached 24 h per URL.
 // Output state/out/tiki-coupons.json: only real codes with min_spend and expiry; zero codes -> status NEEDS_DATA with the measured reason, nothing invented.
 const DAY = 86400000, ENDPOINT = 'https://api.accesstrade.vn/v1/offers_informations/coupon';
-const int = value => { const n = Number(value); return Number.isSafeInteger(n) && n >= 0 ? n : null; };
+const int = value => { if (value == null || typeof value === 'string' && !value.trim() || typeof value === 'boolean') return null; const n = Number(value); return Number.isSafeInteger(n) && n >= 0 ? n : null; };
 
 export function couponRows(data, productUrl, observedAt) {
  const out = [];
@@ -13,7 +13,9 @@ export function couponRows(data, productUrl, observedAt) {
   const coupon = row?.coupons?.[0], code = typeof coupon?.coupon_code === 'string' ? coupon.coupon_code.trim() : '', end = Date.parse(row?.end_time);
   const min = int(row?.min_spend);
   if (!code || !Number.isFinite(end) || end <= Date.parse(observedAt) || min === null) continue;
-  out.push({code, scope: row.shop_id && String(row.shop_id) !== '0' ? 'shop' : 'platform', shop_id: row.shop_id ? String(row.shop_id) : null, min_spend: min,
+  out.push({voucher_id: coupon.voucher_id ?? coupon.id ?? row.voucher_id ?? row.id,
+   title: row.name, terms: coupon.coupon_desc ?? row.content, new_customer_only: row.new_customer_only, categories: row.categories,
+   code, scope: row.shop_id && String(row.shop_id) !== '0' ? 'shop' : 'platform', shop_id: row.shop_id ? String(row.shop_id) : null, min_spend: min,
    cap: int(row.max_value), discount_value: int(row.discount_value), discount_percentage: int(row.discount_percentage), end: new Date(end).toISOString(), source: 'AT_COUPON_BY_URL', product_url: productUrl, observed_at: observedAt});
  }
  return out;
@@ -31,7 +33,7 @@ export async function runTikiCoupons({urls, cache = {}, fetchImpl = globalThis.f
   next[url] = {at: observedAt, rows: found}; rows.push(...found); if (!found.length) stats.empty++;
   await wait(500);
  }
- const unique = [...new Map(rows.map(row => [row.code + '|' + row.shop_id, row])).values()];
+ const unique = [...new Map(rows.map(row => [JSON.stringify([row.voucher_id ?? null, row.code, row.shop_id, row.product_url]), row])).values()];
  return {cache: next, stats, output: unique.length ? {status: 'READY', observed_at: observedAt, codes: unique} :
   {status: 'NEEDS_DATA', observed_at: observedAt, reason: stats.http_errors && !stats.asked - stats.http_errors ? 'AT_HTTP_ERRORS' : 'AT_RETURNED_NO_TIKI_CODES', stats, codes: []}};
 }

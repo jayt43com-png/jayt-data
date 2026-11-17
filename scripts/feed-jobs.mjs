@@ -16,6 +16,7 @@ import permissions from '../config/campaign-permissions.json' with {type: 'json'
 import {collectVenueSources} from './venue-source-job.mjs';
 import {TRANSACTIONS_JOB, runTransactionsJob, transactionDay} from './at-transactions-job.mjs';
 import {snapshotInputs, runBuildSnapshot} from './build-snapshot.mjs';
+import {runFableJobs} from './fable-jobs.mjs';
 
 // Keep the offline runner's default jobs stable as the partner registry grows.
 export const JOBS = ['highlands', 'thecoffeehouse', 'phela', 'kimdong', 'samsungstudent', 'vexere'].map(key => 'partner-offers-' + key).concat('books-tiki');
@@ -185,16 +186,19 @@ async function optional(file) {
  try { return JSON.parse((await readFile(file, 'utf8')).replace(/^\uFEFF/, '')); }
  catch (error) { if (error.code === 'ENOENT') return undefined; throw Error('FEED_JOBS_INPUT_INVALID'); }
 }
-export async function runFeedJobs({inputFile, statusFile = 'state/feed-jobs.status.json', logFile = 'FEED_JOBS.log', jobs = [], now = Date.now(), evidenceDir = 'state/redirect-evidence'} = {}) {
+export async function runFeedJobs({inputFile, statusFile = 'state/feed-jobs.status.json', logFile = 'FEED_JOBS.log', jobs = [], now = Date.now(), evidenceDir = 'state/redirect-evidence', fable = false, dryRun = true} = {}) {
  const input = await optional(inputFile ?? new URL('../state/inbox/discovery.json', import.meta.url)) ?? {};
  need(!inputFile || Object.keys(input).length, 'FEED_JOBS_INPUT_MISSING');
  if (!inputFile) input.manual = await optional(new URL('../state/editorial/discovery-manual.json', import.meta.url));
  if (!inputFile && jobs.some(job => COUPON_JOBS.includes(job))) input.coupons = await optional(new URL('../state/inbox/coupon-multi.json', import.meta.url));
  const result = await collectFeedJobs(input, {jobs: jobs.filter(job => job !== TRANSACTIONS_JOB), now, previous: await optional(statusFile), evidence: await readRedirectEvidence(evidenceDir)});
+ if (fable) result.internal_jobs = {fable: await runFableJobs({input: inputFile ? input.fable ?? {} : undefined, dryRun, now,
+  token: !dryRun && !inputFile ? process.env.ACCESSTRADE_API_TOKEN : undefined,
+  envFile: !dryRun && !inputFile ? process.env.ACCESSTRADE_ENV_FILE : undefined})};
  if (jobs.includes(TRANSACTIONS_JOB)) {
   const transactions = await runTransactionsJob({input: input.atTransactions ?? (inputFile ? {} : undefined),
    day: transactionDay(now), now, outputDir: dirname(statusFile) + '/at-transactions', statusFile: dirname(statusFile) + '/V2-258.status.json'});
-  result.internal_jobs = {at_transactions: transactions};
+  result.internal_jobs = {...result.internal_jobs, at_transactions: transactions};
   // Only state is logged; money and correlation keys stay in the internal report.
   result.sources.push({job: TRANSACTIONS_JOB, enabled: true, status: transactions.status,
    skipped: transactions.skipped ?? null, interval_hours: 24, internal_only: true});
@@ -215,16 +219,5 @@ export async function runFeedJobs({inputFile, statusFile = 'state/feed-jobs.stat
  return result;
 }
 if (process.argv[1] && import.meta.url === pathToFileURL(process.argv[1]).href) {
- try {
-  const args = process.argv.slice(2), options = {jobs: []}, keys = {'--input': 'inputFile', '--status-file': 'statusFile', '--log-file': 'logFile', '--now': 'now', '--evidence-dir': 'evidenceDir'};
-  for (let i = 0; i < args.length; i++) {
-   if (args[i] === '--dry-run') continue;
-   if (args[i] === '--job') { options.jobs.push(args[++i]); continue; }
-   const key = keys[args[i]], value = args[++i];
-   need(key && !Object.hasOwn(options, key) && value && !value.startsWith('--'), 'FEED_JOBS_ARGUMENT_INVALID');
-   options[key] = key === 'now' ? sourceTime(value) : value;
-  }
-  const result = await runFeedJobs(options);
-  process.stdout.write(JSON.stringify({mode: result.mode, publication: result.publication, sources: result.sources, buckets: result.buckets, cleanup: result.cleanup}) + '\n');
- } catch { process.stderr.write('FEED_JOBS_FAILED\n'); process.exitCode = 1; }
+ import('./feed-jobs-cli.mjs');
 }
