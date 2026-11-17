@@ -454,8 +454,9 @@ test('outside-catalog destinations require their own issuance authority on every
   const target = platform === 'cellphones' ? start.replace('testonly-phone', 'testonly-outside') :
    start.replace('987654321', '777777777');
   sample.finals.set(target, '<html>TESTONLY outside catalog</html>');
+  // Lazada is approved too; missing destination authority must still block issuance.
   await assert.rejects(resolveProduct(target, {bundle: sample.bundle, ...options(sample)}),
-   platform === 'lazada' ? /CAMPAIGN_NOT_APPROVED/ : /MISSING_LINK_TEMPLATE/, platform);
+   /MISSING_LINK_TEMPLATE/, platform);
  }
 });
 
