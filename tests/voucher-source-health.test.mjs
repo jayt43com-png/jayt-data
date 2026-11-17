@@ -4,6 +4,7 @@ import {readFile, mkdtemp, rm} from 'node:fs/promises';
 import {join} from 'node:path';
 import {voucherSourceHealth} from '../lib/source-health-report.mjs';
 import {runSourceHealthReport} from '../scripts/source-health-report.mjs';
+import {runPriceHistoryCoverage} from '../scripts/price-history-coverage.mjs';
 
 const fixture = JSON.parse(await readFile(new URL('./fixtures/V2-10562/source-health.json', import.meta.url), 'utf8'));
 const now = Date.parse(fixture.observed_at), completePlatforms = ['shopee', 'tiktokshop', 'lazada', 'tiki'];
@@ -114,6 +115,8 @@ test('nối dây: kỳ feed gọi báo cáo trước snapshot -> artifact, lịc
  const code = await readFile(new URL('../scripts/cloud-feed-jobs.mjs', import.meta.url), 'utf8');
  assert.match(code, /await runSourceHealthReport\(\{records: \[\.\.\.healthDirectCoupons, \.\.\.healthCoupons\], completePlatforms: healthCompletePlatforms, query, root\}\)/);
  assert.ok(code.indexOf('await runSourceHealthReport(') < code.indexOf("cloudPhase = 'snapshot'"));
+ assert.match(code, /await runPriceHistoryCoverage\(\{outFile: join\(root, 'price-history-coverage.json'\)\}\)/);
+ assert.ok(code.indexOf('await runPriceHistoryCoverage(') < code.indexOf('await runSourceHealthReport('));
  assert.match(code, /if \(!capture\.acquisition\?\.partial && !capture\.merchant && !capture\.merchant_id && !normalized\.sourceErrors\.length\)/);
  const workflow = await readFile(new URL('../.github/workflows/feed-jobs.yml', import.meta.url), 'utf8');
  assert.match(workflow, /cron:/); assert.match(workflow, /node scripts\/cloud-feed-jobs.mjs --live/);
@@ -127,6 +130,7 @@ test('job: nhiều lượt cùng ngày và qua ngày -> JSON ngày, cảnh báo,
  try {
   const first = await run();
   assert.deepEqual(JSON.parse(await readFile(join(root, 'source-health-report', '2026-11-16.json'), 'utf8')), first);
+   assert.equal(first.price_history_coverage, null);
   const zero = await run({records: []});
   assert.deepEqual(JSON.parse(await readFile(join(root, 'outbox', 'source-health-report.json'), 'utf8')).alerts, zero.alerts);
   const missing = await run({records: [], completePlatforms: [], query: async () => { throw Error('OFFLINE'); }});
@@ -137,6 +141,21 @@ test('job: nhiều lượt cùng ngày và qua ngày -> JSON ngày, cảnh báo,
   assert.deepEqual(JSON.parse(await readFile(join(root, 'source-health-report.json'), 'utf8')), recovered);
   assert.equal(JSON.parse(await readFile(join(root, 'source-health-report', '2026-11-16.json'), 'utf8')).day, first.day);
   assert.ok(calls.every(({sql, params}) => sql.startsWith('SELECT ') && params.length === 1));
+ } finally { await rm(root, {recursive: true, force: true}); }
+});
+
+test('price coverage: lịch sử thật -> báo cáo nguồn giữ đủ số liệu và ngày theo sàn', async () => {
+ const root = await mkdtemp(new URL('../.tmp-source-health-', import.meta.url));
+ try {
+  const coverage = await runPriceHistoryCoverage({outFile: join(root, 'price-history-coverage.json'), now});
+  const report = await runSourceHealthReport({...fixture, completePlatforms, root, now,
+   query: async () => ({results: [fixture.metrics]})});
+  assert.deepEqual(report.price_history_coverage, coverage);
+  assert.deepEqual(Object.keys(report.price_history_coverage.per_marketplace).sort(),
+   ['cellphones', 'lazada', 'shopee', 'tiki', 'tiktokshop']);
+  for (const file of ['source-health-report.json', join('source-health-report', '2026-11-16.json')]) {
+   assert.deepEqual(JSON.parse(await readFile(join(root, file), 'utf8')).price_history_coverage, coverage);
+  }
  } finally { await rm(root, {recursive: true, force: true}); }
 });
 

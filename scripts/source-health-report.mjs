@@ -14,6 +14,9 @@ export async function runSourceHealthReport({records = [], completePlatforms = [
   metrics = result.results?.[0] ?? null;
  } catch { /* An unavailable intake table is unknown, never a zero rate. */ }
  const report = voucherSourceHealth({records, completePlatforms, metrics, previous, now});
+ report.price_history_coverage = null;
+ try { report.price_history_coverage = JSON.parse(await readFile(join(root, 'price-history-coverage.json'), 'utf8')); }
+ catch (error) { if (error.code !== 'ENOENT') throw error; }
  const daily = join(root, 'source-health-report'), outbox = join(root, 'outbox', 'source-health-report.json');
  await mkdir(daily, {recursive: true});
  await mkdir(join(root, 'outbox'), {recursive: true});
