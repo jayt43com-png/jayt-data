@@ -551,6 +551,8 @@ export function capVoucherShelf(shelf, rowsByKey, keepKeys = new Set(), max = VO
   target.items = target.items.filter(item => {
    const current = productSources.get(item.id);
    const row = current ?? retainedInput.records.find(row => platformKey(row) + ':' + row.id === item.id);
+   // 17/11: every product card buys through a verified /go link; a deal or book whose link verification did not pass (transient network failure) is left out, never shown without a buy path.
+   if (['deals', 'books'].includes(id) && !item.goPath) { excluded[id] = (excluded[id] ?? 0) + 1; return false; }
    const evidence = row && snapshotPriceEvidence(row, item, current ? evidenceInput : retainedInput, {now, links, allowFixtures});
    if (!evidence || evidence.evidence_level === 'none') { excluded[id]++; return false; }
    for (const field of ['evidence_level', 'evidence_label', 'evidence_tier', 'evidence_text', 'price_history_days', 'price_original', 'price_min_30d', 'price_by_platform', 'sparkline']) delete item[field];
