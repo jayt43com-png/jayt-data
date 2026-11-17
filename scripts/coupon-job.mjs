@@ -168,6 +168,8 @@ export function parseCouponRow(x, evidence, publisherId, now) {
  const title = plain(x.name), terms = plain(x.content);
  if (!title) return {held: 'TITLE_REQUIRED'};
  if (!route(x, publisherId)) return {held: 'LINK_STRUCTURE_INVALID'};
+ // 17/11: a freeship code whose own text limits it ('một số shop nhất định', 'một số người bán', 'gian hàng', targeted customers) is NOT platform-wide: never published as toan_san.
+ if (/^FSV-/.test(codes[0]) && /một số (?:shop|người bán)|gian hàng|khách hàng nhận được thông báo/iu.test(terms)) return {held: 'RESTRICTED_SCOPE'};
  // Real rows (31/10) carry start_time/end_time only, never start_date/end_date:
  // currentFeedWindow()'s civil() branch is the one that actually fires here.
  const window = currentFeedWindow(x, evidence);
