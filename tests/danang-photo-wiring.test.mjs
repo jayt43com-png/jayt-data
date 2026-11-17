@@ -3,7 +3,7 @@ import assert from 'node:assert/strict';
 import {mkdtemp, mkdir, writeFile, readFile, rm} from 'node:fs/promises';
 import {resolve, dirname, join} from 'node:path';
 import {pathToFileURL} from 'node:url';
-import {snapshotInputs, buildSnapshot} from '../scripts/build-snapshot.mjs';
+import {snapshotInputs, buildSnapshot, runBuildSnapshot} from '../scripts/build-snapshot.mjs';
 import {mergeSnapshotFeeds} from '../scripts/cloud-feed-jobs.mjs';
 import {schemaErrors} from '../lib/site-snapshot.mjs';
 import schema from '../config/site-snapshot-v1.schema.json' with {type: 'json'};
@@ -111,6 +111,26 @@ test('nối cloud: mergeSnapshotFeeds giữ nhóm danangOsm -> ảnh và credit 
  const merged = mergeSnapshotFeeds(f.input, undefined, {}, {}, {now});
  assert.equal(merged.danangPhotos, undefined, 'cloud không giữ trường mới ở gốc');
  expectPhoto(build(merged));
+});
+
+for (const source of ['missing', 'invalid', 'held']) for (const photo of ['ACTIVE', 'REMOVED', 'missing-file', 'missing-ledger', 'invalid-ledger'])
+test(`cloud retained photos: ${source} venues, ${photo} ledger`, async t => {
+ const f = await fixture(t);
+ expectPhoto(f.snapshot);
+ const sourcePath = join(f.root, 'state/out/danang-osm-venues.json');
+ if (source === 'missing') await rm(sourcePath);
+ else await writeFile(sourcePath, source === 'invalid' ? '{' : JSON.stringify({...f.input.danangOsm, status: 'ERROR'}));
+ if (photo === 'REMOVED') await writeFile(join(f.root, ledgerPath), JSON.stringify({records: [record({status: 'REMOVED'})]}));
+ if (photo === 'missing-file') await rm(join(f.root, photoPath));
+ if (photo === 'missing-ledger') await rm(join(f.root, ledgerPath));
+ if (photo === 'invalid-ledger') await writeFile(join(f.root, ledgerPath), '{');
+ const fresh = await snapshotInputs({root: f.root, now, tolerateSourceErrors: true});
+ const merged = mergeSnapshotFeeds(fresh, f.input, {}, {}, {now});
+ assert.deepEqual(merged.danangOsm, f.input.danangOsm, 'cloud retains the previous venue envelope');
+ const snapshot = await runBuildSnapshot({input: merged, root: f.root, now, allowFixtures: true, failedPlatforms: [],
+  outputFile: join(f.root, 'snapshot.json'), routesFile: join(f.root, 'routes.json')});
+ if (photo === 'ACTIVE') expectPhoto(snapshot);
+ else expectFallback(snapshot);
 });
 
 test('photo_credit schema: đủ nguồn -> đạt; thiếu, sai URL hoặc thêm khóa -> lỗi', async t => {

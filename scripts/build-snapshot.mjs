@@ -732,6 +732,10 @@ async function optional(file) {
  try { return JSON.parse((await readFile(file, 'utf8')).replace(/^\uFEFF/, '')); }
  catch (error) { if (error.code === 'ENOENT') return undefined; throw error; }
 }
+function filterDanangPhotos(ledger, root) {
+ if (!ledger) return undefined;
+ return {...ledger, records: (Array.isArray(ledger.records) ? ledger.records : []).filter(row => row?.status === 'ACTIVE' && typeof row.venue_id === 'string' && row.venue_id && /^state\/cloud\/images\/danang\/[A-Za-z0-9_-]+\.webp$/.test(row.file) && [row.source_url, row.page_url].every(url => typeof url === 'string' && url.startsWith('https://') && safeImage(url)) && statSync(resolve(root, row.file), {throwIfNoEntry: false})?.isFile())};
+}
 export async function snapshotInputs({root = '.', feeds, now = Date.now(), tolerateSourceErrors = false} = {}) {
  const paths = {catalog: 'preview-commerce-catalog.json', feeds: 'state/feed-jobs.status.json', entertainment: 'state/entertainment/inventory.json',
   venues: 'state/editorial/dn-venues.json', books: 'state/books.status.json', saleCalendar: 'state/sale-calendar.verification.json',
@@ -762,7 +766,7 @@ export async function snapshotInputs({root = '.', feeds, now = Date.now(), toler
   catch (error) { if (!tolerateSourceErrors && key !== 'danangWeather') throw error; return [key, undefined]; }
  }));
  const input = Object.fromEntries(pairs);
- if (input.danangPhotos) input.danangPhotos.records = (Array.isArray(input.danangPhotos.records) ? input.danangPhotos.records : []).filter(row => row?.status === 'ACTIVE' && typeof row.venue_id === 'string' && row.venue_id && /^state\/cloud\/images\/danang\/[A-Za-z0-9_-]+\.webp$/.test(row.file) && [row.source_url, row.page_url].every(url => typeof url === 'string' && url.startsWith('https://') && safeImage(url)) && statSync(resolve(root, row.file), {throwIfNoEntry: false})?.isFile());
+ input.danangPhotos = filterDanangPhotos(input.danangPhotos, root);
  if (input.danangOsm) input.danangOsm.photoLedger = input.danangPhotos;
  // Older collectors used state/shopee-listings.json; only use it when the new file is absent.
  if (!input.listings) {
@@ -814,6 +818,12 @@ export async function runBuildSnapshot({input, inputFile, outputFile = 'src/site
   failedPlatforms = status?.checked_at && now - Date.parse(status.checked_at) >= 0 && now - Date.parse(status.checked_at) < 2 * HOUR ? status.failedPlatforms ?? [] : [];
  }
  input = shieldInput(input, await readShield(resolve(root, GOLDEN_FILE)), {now, failedPlatforms, allowFixtures});
+ if (input.danangOsm) {
+  // Retained venues must use the current ledger, never a retained photo approval.
+  const ledger = await optional(resolve(root, process.env.JAYT_DANANG_PHOTO_LEDGER || 'state/cloud/images/danang-photo-ledger.json')).catch(() => undefined);
+  const photos = filterDanangPhotos(ledger, root) ?? {records: []};
+  input = {...input, danangPhotos: photos, danangOsm: {...input.danangOsm, photoLedger: photos}};
+ }
  const safety = gateSafetyInput(input, {now, brandPriceReferences: input.brandPriceReferences ?? []});
  await writeSafetyAudit(safety.audit, resolve(root, 'state/out/brand-safety-audit.json'));
  input = safety.input;
