@@ -1,5 +1,8 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
+import {readFileSync} from 'node:fs';
+import {stackAdvisor} from '../lib/stack-advisor.mjs';
+import {voucherHub} from '../lib/vouchers/voucher-hub.mjs';
 import {buildSnapshot, VOUCHER_SHELF_MAX} from '../scripts/build-snapshot.mjs';
 import {schemaErrors} from '../lib/site-snapshot.mjs';
 import schema from '../config/site-snapshot-v1.schema.json' with {type: 'json'};
@@ -26,6 +29,49 @@ function inputFor(specs) {
 const build = specs => buildSnapshot(inputFor(specs), {now, allowFixtures: true});
 const hubCodes = snapshot => Object.values(snapshot.voucherHub?.segments ?? {}).flat();
 const empty = reason => baskets.map(basket => ({basket, found: false, reason}));
+
+test('fix V2-10612: only an explicit false source customer restriction is usable', () => {
+ for (const new_customer_only of [null, undefined, true, false]) {
+  const snapshot = build([{new_customer_only, description: 'Giảm 20.000 VNĐ cho đơn tối thiểu 100.000 VNĐ'}]);
+  assert.ok(hubCodes(snapshot).length > 0);
+  assert.ok(snapshot.stackAdvisor.every(row => row.found === (new_customer_only === false)));
+ }
+});
+
+test('fix V2-10612: maximize valid same-platform combinations for each basket', () => {
+ // Exercise the hub-to-snapshot boundary with valid shop and platform source rows.
+ const source = readFileSync(new URL('../scripts/build-snapshot.mjs', import.meta.url), 'utf8');
+ const wiring = source.slice(source.indexOf('  const advisorCodes ='), source.indexOf(' if (input.platformLeadWeek)')).replace(/\n }\s*$/, '');
+ const advise = specs => {
+  const input = inputFor(specs.map(spec => ({...spec, scope: 'shop'})));
+  const snapshot = buildSnapshot(input, {now, allowFixtures: true});
+  input.feeds.coupons.records.forEach((row, index) => {row.scope = specs[index].scope ?? 'shop';});
+  const hubRows = new Map(input.feeds.coupons.records.map(row => [row.platform + ':' + row.id, row]));
+  const items = snapshot.shelves.filter(shelf => shelf.id.startsWith('vouchers-')).flatMap(shelf => shelf.items)
+   .map(item => ({...item, source: {...item.source, label: item.source.label.replace(/^www\./, '')}}));
+  snapshot.voucherHub = voucherHub(items, hubRows, {now, minimumOf: row => row.minimum_spend});
+  assert.equal(hubCodes(snapshot).length, specs.length);
+  Function('snapshot', 'hubRows', 'stackAdvisor', 'now', wiring)(snapshot, hubRows, stackAdvisor, now);
+  return snapshot;
+ };
+ const specs = [
+  {code: 'SHOPEE20', discount_value: 20000},
+  {code: 'LAZADA15', platform: 'lazada', discount_value: 15000},
+  {code: 'LAZADA30', platform: 'lazada', scope: 'platform', discount_value: 30000},
+  {code: 'SHOPEE40', scope: 'platform', minimum_spend: 300000, discount_value: 40000}
+ ];
+ const snapshot = advise(specs);
+ assert.deepEqual(snapshot.stackAdvisor.map(row => [row.basket, row.saving_vnd, row.basket_after_vnd]),
+  [[100000, 45000, 55000], [300000, 60000, 240000], [500000, 60000, 440000]]);
+ assert.deepEqual(snapshot.stackAdvisor.map(row => row.codes.map(code => code.code)),
+  [['LAZADA15', 'LAZADA30'], ['SHOPEE20', 'SHOPEE40'], ['SHOPEE20', 'SHOPEE40']]);
+ const platformOnly = advise([specs[0], specs[2]]);
+ assert.ok(platformOnly.stackAdvisor.every(row => row.saving_vnd === 30000 && row.codes.length === 1 && row.codes[0].code === 'LAZADA30'));
+ for (const row of snapshot.stackAdvisor) for (const code of row.codes) {
+  assert.equal(code.goPath, hubCodes(snapshot).find(item => item.voucher_id === code.voucher_id && item.platform === code.platform).goPath);
+ }
+ assert.deepEqual(schemaErrors(snapshot, schema), []);
+});
 
 test('snapshot.stackAdvisor: mã shop theo giỏ -> đúng tiền và giữ goPath thật', () => {
  const snapshot = build([

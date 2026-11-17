@@ -648,11 +648,13 @@ export function capVoucherShelf(shelf, rowsByKey, keepKeys = new Set(), max = VO
  {
   const hubItems = shelves.filter(s => s.id.startsWith('vouchers-')).flatMap(s => s.items), hubRows = new Map(rows(feeds.coupons).map(row => [String(row.platform ?? row.merchant ?? row.partner) + ':' + row.id, row]));
   if (hubItems.length) snapshot.voucherHub = voucherHub(hubItems, hubRows, {now, minimumOf: voucherMinimumSpend});
- }
   const advisorCodes = Object.values(snapshot.voucherHub?.segments ?? {}).flat()
    .filter(code => code.min_known !== false && ['shop', 'platform_wide'].includes(code.scope) && code.kind !== 'FREESHIP')
-   .map(code => ({...code, max_discount_vnd: code.max_discount}));
-  snapshot.stackAdvisor = stackAdvisor(advisorCodes, {now});
+   .map(code => ({...code, new_user_only: hubRows.get(code.platform + ':' + code.voucher_id)?.new_customer_only, max_discount_vnd: code.max_discount}));
+  snapshot.stackAdvisor = stackAdvisor(advisorCodes, {now}).map(result =>
+   [...new Set(advisorCodes.map(code => code.platform))].flatMap(platform => stackAdvisor(advisorCodes.filter(code => code.platform === platform), {now, baskets: [result.basket]}))
+    .reduce((best, candidate) => (candidate.saving_vnd ?? 0) > (best.saving_vnd ?? 0) ? candidate : best, result));
+ }
  if (input.platformLeadWeek) snapshot.platform_lead_by_category = currentPlatformLeads(input.platformLeadWeek.entries, {now});
  if (input.bestHours) Object.assign(snapshot, currentBestHours(input.bestHours, {now}));
  const community = communityForSnapshot(snapshot, input.communityCounts, communityMinimum, {now});
