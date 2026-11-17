@@ -1,0 +1,220 @@
+import test from 'node:test';
+import assert from 'node:assert/strict';
+import {mkdtemp, mkdir, writeFile, readFile, rm, access} from 'node:fs/promises';
+import {join, resolve} from 'node:path';
+import {deflateSync} from 'node:zlib';
+import {spawnSync} from 'node:child_process';
+import {runDanangMedia, mediaRequester, robotsPolicy, auditDanangLedger, optimizePhoto} from '../scripts/danang-media-job.mjs';
+import {decodeImage} from '../lib/image-raster.mjs';
+
+const NOW = Date.parse('2026-11-17T06:00:00Z');
+const LEDGER = 'state/cloud/images/danang-photo-ledger.json';
+const WEBP = Buffer.from('RIFF0000WEBPfixture');
+const source = 'https://venue.example/photo.png';
+// Offline pixels exercise the real PNG decoder and quality measurements, not feed hints.
+function png(width = 1080, height = 720) {
+ function crc(data) {
+  let c = 0xffffffff;
+  for (const byte of data) { c ^= byte; for (let i = 0; i < 8; i++) c = (c >>> 1) ^ ((c & 1) ? 0xedb88320 : 0); }
+  return (c ^ 0xffffffff) >>> 0;
+ }
+ function chunk(name, data) {
+  const type = Buffer.from(name), length = Buffer.alloc(4), checksum = Buffer.alloc(4);
+  length.writeUInt32BE(data.length); checksum.writeUInt32BE(crc(Buffer.concat([type, data])));
+  return Buffer.concat([length, type, data, checksum]);
+ }
+ const info = Buffer.alloc(13); info.writeUInt32BE(width); info.writeUInt32BE(height, 4); info[8] = 8; info[9] = 2;
+ const raw = Buffer.alloc((width * 3 + 1) * height); let seed = 17;
+ for (let y = 0; y < height; y++) for (let x = 0; x < width * 3; x++) {
+  seed = (Math.imul(seed, 1664525) + 1013904223) >>> 0; raw[y * (width * 3 + 1) + x + 1] = (seed >>> 24) % 220;
+ }
+ return Buffer.concat([Buffer.from([137, 80, 78, 71, 13, 10, 26, 10]), chunk('IHDR', info), chunk('IDAT', deflateSync(raw)), chunk('IEND', Buffer.alloc(0))]);
+}
+const PHOTO = png();
+const fakeDecode = async data => data.equals(WEBP) ? {width: 480, height: 320, data: Buffer.alloc(480 * 320 * 4)} : decodeImage(data);
+
+async function fixture(t, {tags = {image: source}, second, handler, options = {}, old} = {}) {
+ const base = resolve('tests/fixtures'); await mkdir(base, {recursive: true});
+ const root = await mkdtemp(join(base, 'V2-10615-'));
+ t.after(() => rm(root, {recursive: true, force: true}));
+ const venues = Array.from({length: 15}, (_, i) => ({id: `osm-node-${i + 1}`, category: 'cafe', name: `Quán ${i + 1}`, source: 'fixture', observed_at: new Date(NOW).toISOString(), tags: i === 0 ? tags : i === 1 && second ? second : {}}));
+ await mkdir(join(root, 'state/out'), {recursive: true});
+ await writeFile(join(root, 'state/out/danang-osm-venues.json'), JSON.stringify({fixtureOnly: true, venues}));
+ if (old) { await mkdir(join(root, 'state/cloud/images/danang'), {recursive: true}); await writeFile(join(root, LEDGER), JSON.stringify({records: old})); }
+ const calls = [], delays = [];
+ const fetchImpl = async (url, init) => {
+  calls.push({url, init});
+  const custom = handler?.(url, init); if (custom) return custom;
+  if (url.endsWith('/robots.txt')) return new Response('User-agent: *\nAllow: /');
+  return new Response(PHOTO, {headers: {'content-type': 'image/png'}});
+ };
+ const args = {root, execute: true, now: NOW, fetchImpl, wait: async ms => delays.push(ms), decode: fakeDecode, optimize: async () => WEBP, ...options};
+ const result = await runDanangMedia(args);
+ const ledger = args.execute ? JSON.parse(await readFile(join(root, LEDGER), 'utf8')) : null;
+ return {root, args, calls, delays, result, ledger, row: ledger?.records.find(r => r.venue_id === 'osm-node-1')};
+}
+
+test('ảnh hợp lệ: nguồn OSM -> ảnh riêng 3:2, sổ đủ nguồn và giờ, img-audit PASS', async t => {
+ const f = await fixture(t);
+ assert.equal(f.row.status, 'ACTIVE'); assert.equal(f.row.source_url, source);
+ assert.equal(f.row.page_url, 'https://www.openstreetmap.org/node/1');
+ assert.equal(f.row.fetched_at, new Date(NOW).toISOString());
+ assert.equal(f.row.file, 'state/cloud/images/danang/osm-node-1.webp');
+ assert.deepEqual([f.row.width, f.row.height, f.row.aiGenerated], [480, 320, false]);
+ assert.deepEqual(await readFile(join(f.root, f.row.file)), WEBP);
+ assert.equal(f.result.active, 1); assert.equal(f.result.total, 15);
+ assert.equal(f.result.missing, f.result.total - f.result.active);
+ const audit = await auditDanangLedger({root: f.root, decode: fakeDecode});
+ assert.deepEqual(audit, {status: 'PASS', active: 1, findings: []});
+ assert.ok(!JSON.stringify(f.ledger).includes('base64'));
+ assert.ok(f.delays.every(ms => ms >= 2000));
+});
+
+for (const [name, handler, reason] of [
+ ['404', url => !url.endsWith('/robots.txt') && new Response('', {status: 404}), 'SOURCE_HTTP_404'],
+ ['không phải ảnh', url => !url.endsWith('/robots.txt') && new Response('<html>', {headers: {'content-type': 'text/html'}}), 'NOT_AN_IMAGE'],
+ ['quá nhỏ', url => !url.endsWith('/robots.txt') && new Response(png(719, 720), {headers: {'content-type': 'image/png'}}), 'IMAGE_TOO_SMALL'],
+ ['robots chặn', () => new Response('User-agent: *\nDisallow: /'), 'ROBOTS_BLOCKED'],
+ ['robots lỗi', () => new Response('', {status: 503}), 'ROBOTS_HTTP_503'],
+ ['nội dung giả MIME ảnh', url => !url.endsWith('/robots.txt') && new Response('html', {headers: {'content-type': 'image/jpeg'}}), 'IMAGE_FORMAT_UNSUPPORTED'],
+ ['ảnh quá nặng', url => !url.endsWith('/robots.txt') && new Response('x', {headers: {'content-type': 'image/jpeg', 'content-length': '20000000'}}), 'RESPONSE_TOO_LARGE']
+]) test(`nguồn ảnh: ${name} -> MISSING có lý do thật`, async t => {
+ const f = await fixture(t, {handler});
+ assert.equal(f.row.status, 'MISSING'); assert.equal(f.row.file, null); assert.equal(f.row.reason, reason);
+ assert.equal(f.result.missing, f.result.total);
+});
+
+test('thiếu tag ảnh: tất cả nguồn thiếu -> xử lý đủ hàng đợi, không bịa ảnh', async t => {
+ const f = await fixture(t, {tags: {}});
+ assert.equal(f.result.missing, f.result.total); assert.equal(f.row.reason, 'OSM_IMAGE_COMMONS_WEBSITE_TAGS_MISSING');
+ assert.equal(f.calls.length, 0);
+});
+
+test('trùng ảnh: khác URL cùng pixel -> quán thứ hai MISSING', async t => {
+ const f = await fixture(t, {second: {image: 'https://venue.example/copy.png'}});
+ assert.equal(f.row.status, 'ACTIVE');
+ assert.equal(f.ledger.records.find(r => r.venue_id === 'osm-node-2').reason, 'DUPLICATE_IMAGE');
+});
+
+test('REMOVED: yêu cầu gỡ -> xóa tệp, giữ tombstone, lần sau không tải lại', async t => {
+ const f = await fixture(t);
+ const result = await runDanangMedia({...f.args, removedIds: ['osm-node-1']});
+ assert.equal(result.active, 0); assert.equal(result.removed, 1);
+ await assert.rejects(access(join(f.root, f.row.file)), {code: 'ENOENT'});
+ let ledger = JSON.parse(await readFile(join(f.root, LEDGER), 'utf8'));
+ assert.equal(ledger.records[0].status, 'REMOVED'); assert.equal(ledger.records[0].file, null);
+ const before = f.calls.length; await runDanangMedia(f.args); assert.equal(f.calls.length, before);
+ ledger = JSON.parse(await readFile(join(f.root, LEDGER), 'utf8'));
+ assert.equal(ledger.records[0].reason, 'OWNER_REMOVAL_REQUEST');
+});
+
+test('gỡ ngoài lượt chọn: id mới -> tombstone; đường dẫn lạ -> bị từ chối', async t => {
+ const f = await fixture(t, {tags: {}, options: {removedIds: ['osm-way-999']}});
+ assert.equal(f.ledger.records.find(r => r.venue_id === 'osm-way-999').status, 'REMOVED');
+ await assert.rejects(runDanangMedia({...f.args, removedIds: ['../../escape']}), /VENUE_ID_INVALID/);
+});
+
+test('website chính chủ: tag website + og:image đảo thuộc tính -> lấy URL tương đối', async t => {
+ const f = await fixture(t, {tags: {website: 'https://venue.example/cafe'}, handler: url => url.endsWith('/cafe') && new Response('<meta content="/photo.png?x=1&amp;y=2" property="og:image">')});
+ assert.equal(f.row.status, 'ACTIVE'); assert.equal(f.row.source_url, source + '?x=1&y=2');
+ assert.equal(f.row.page_url, 'https://venue.example/cafe');
+});
+
+test('website thiếu og:image -> MISSING có lý do', async t => {
+ const f = await fixture(t, {tags: {website: 'https://venue.example/'}, handler: url => url === 'https://venue.example/' && new Response('<html></html>')});
+ assert.equal(f.row.reason, 'WEBSITE_OG_IMAGE_MISSING');
+});
+
+test('Commons: đúng file OSM, giấy phép và tác giả -> lưu ghi công', async t => {
+ const f = await fixture(t, {tags: {wikimedia_commons: 'File:Quan Da Nang.jpg'}, handler: url => url.includes('/w/api.php') && Response.json({query: {pages: {1: {imageinfo: [{url: source, descriptionurl: 'https://commons.wikimedia.org/wiki/File:Quan_Da_Nang.jpg', extmetadata: {LicenseShortName: {value: 'CC BY-SA 4.0'}, Artist: {value: '<b>Tác giả</b>'}}}]}}}})});
+ assert.equal(f.row.status, 'ACTIVE'); assert.equal(f.row.license, 'CC BY-SA 4.0'); assert.equal(f.row.attribution, 'Tác giả');
+});
+
+test('Commons thiếu quyền -> không dùng ảnh', async t => {
+ const f = await fixture(t, {tags: {wikimedia_commons: 'File:Quan.jpg'}, handler: url => url.includes('/w/api.php') && Response.json({query: {pages: {1: {imageinfo: [{url: source}]}}}})});
+ assert.equal(f.row.reason, 'COMMONS_LICENSE_OR_ATTRIBUTION_MISSING');
+});
+
+for (const [label, image, reason] of [
+ ['Google Maps', 'https://maps.google.com/abc.jpg', 'SOURCE_URL_FORBIDDEN'],
+ ['URL nội bộ', 'https://127.0.0.1/photo.jpg', 'SOURCE_URL_FORBIDDEN'],
+ ['ảnh AI', 'https://venue.example/ai-generated.jpg', 'AI_IMAGE_REJECTED']
+]) test(`nguồn bị cấm: ${label} -> không gọi mạng`, async t => {
+ const f = await fixture(t, {tags: {image}}); assert.equal(f.row.reason, reason); assert.equal(f.calls.length, 0);
+});
+
+test('OSM thiếu tags trong snapshot -> tra đúng id, không tìm ảnh theo tên', async t => {
+ const f = await fixture(t, {tags: null, handler: url => url.includes('/api/0.6/node/1.json') && Response.json({elements: [{type: 'node', id: 1, tags: {image: source}}]})});
+ assert.equal(f.row.status, 'ACTIVE'); assert.ok(f.calls.some(c => c.url.endsWith('/api/0.6/node/1.json')));
+});
+
+test('robots: nhóm riêng, wildcard, Allow cùng độ dài và crawl-delay -> đúng luật', () => {
+ const robots = 'User-agent: *\nDisallow: /\nUser-agent: JayTMediaBot\nDisallow: /private*\nAllow: /private/open$\nCrawl-delay: 3';
+ assert.equal(robotsPolicy(robots, 'https://venue.example/photo').allowed, true);
+ assert.equal(robotsPolicy(robots, 'https://venue.example/private/a').allowed, false);
+ assert.equal(robotsPolicy(robots, 'https://venue.example/private/open').allowed, true);
+ assert.equal(robotsPolicy(robots, 'https://venue.example/private/open/next').allowed, false);
+ assert.equal(robotsPolicy(robots, source).delay, 3000);
+ assert.equal(robotsPolicy('User-agent: *\nAllow: /a\nDisallow: /a', 'https://venue.example/a').allowed, true);
+});
+
+test('chuyển hướng: host đích chặn robots -> dừng trước tải ảnh', async () => {
+ const calls = [], pauses = [];
+ const request = mediaRequester({wait: async ms => pauses.push(ms), fetchImpl: async url => {
+  calls.push(url);
+  if (url === 'https://blocked.example/robots.txt') return new Response('User-agent: *\nDisallow: /');
+  if (url.endsWith('/robots.txt')) return new Response('', {status: 404});
+  return new Response('', {status: 302, headers: {location: 'https://blocked.example/photo'}});
+ }});
+ await assert.rejects(request(source), /ROBOTS_BLOCKED/);
+ assert.ok(!calls.includes('https://blocked.example/photo')); assert.ok(pauses.every(ms => ms >= 2000));
+});
+
+test('dry-run: mặc định không mạng, không ghi; giới hạn 14 và 101 bị chặn', async t => {
+ const f = await fixture(t, {options: {execute: false}});
+ assert.equal(f.result.status, 'DRY_RUN'); assert.equal(f.calls.length, 0);
+ await assert.rejects(access(join(f.root, LEDGER)), {code: 'ENOENT'});
+ for (const limit of [0, 14, 101, 15.5]) await assert.rejects(runDanangMedia({...f.args, limit}), /LIMIT_MUST_BE_15_TO_100/);
+});
+
+test('biên hàng đợi: 16 bản ghi trùng id -> chỉ xử lý một lần', async t => {
+ const f = await fixture(t, {options: {execute: false}}), input = join(f.root, 'state/out/danang-osm-venues.json');
+ const data = JSON.parse(await readFile(input, 'utf8')); data.venues.push(data.venues[0]); await writeFile(input, JSON.stringify(data));
+ const result = await runDanangMedia({...f.args, execute: true}); assert.equal(result.total, 15);
+ assert.equal(f.calls.filter(c => c.url === source).length, 1);
+});
+
+test('img-audit: cố ý làm hỏng tệp ảnh -> bắt lỗi đầu ra', async t => {
+ const f = await fixture(t); await writeFile(join(f.root, f.row.file), Buffer.from('broken'));
+ const audit = await auditDanangLedger({root: f.root, decode: fakeDecode});
+ assert.equal(audit.status, 'FAIL'); assert.equal(audit.findings.length, 1);
+});
+
+test('img-audit: thiếu kích thước nguồn -> FAIL, không suy từ ảnh phái sinh', async t => {
+ const f = await fixture(t); delete f.row.quality.width;
+ await writeFile(join(f.root, LEDGER), JSON.stringify(f.ledger));
+ const audit = await auditDanangLedger({root: f.root, decode: fakeDecode});
+ assert.equal(audit.status, 'FAIL'); assert.equal(audit.findings[0].reason, 'LEDGER_QUALITY_INVALID');
+});
+
+test('ảnh phái sinh sai tỉ lệ -> MISSING, không ghi tệp ảnh', async t => {
+ const f = await fixture(t, {options: {decode: async data => data.equals(WEBP) ? {width: 479, height: 320} : decodeImage(data)}});
+ assert.equal(f.row.status, 'MISSING'); assert.equal(f.row.reason, 'DERIVATIVE_DIMENSIONS_INVALID');
+ assert.equal(f.row.file, null);
+});
+
+test('tải lại ảnh hỏng -> MISSING và gỡ tệp cũ, không để ảnh hết kiểm', async t => {
+ const f = await fixture(t);
+ await runDanangMedia({...f.args, fetchImpl: async url => url.endsWith('/robots.txt') ? new Response('') : new Response('', {status: 404})});
+ const ledger = JSON.parse(await readFile(join(f.root, LEDGER), 'utf8'));
+ assert.equal(ledger.records.find(r => r.venue_id === f.row.venue_id).status, 'MISSING');
+ await assert.rejects(access(join(f.root, f.row.file)), {code: 'ENOENT'});
+});
+
+test('tối ưu thật: PNG -> WebP giải mã được 480×320', async t => {
+ const decoder = process.env.JAYT_IMAGE_DECODER ?? (process.platform === 'win32' ? 'magick' : 'convert');
+ if (spawnSync(decoder, ['-version'], {windowsHide: true}).error?.code === 'ENOENT') { t.skip('Host chưa có ImageMagick; kiểm ở pha 2'); return; }
+ const result = await optimizePhoto(PHOTO, {decoder}), raster = await decodeImage(result, {decoder});
+ assert.equal(result.toString('ascii', 8, 12), 'WEBP');
+ assert.deepEqual([raster.originalWidth, raster.originalHeight], [480, 320]);
+});
