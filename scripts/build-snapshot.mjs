@@ -60,6 +60,7 @@ import {buildWeekTimeline} from '../lib/week-timeline.mjs';
 import {shortenTitle, titleShortenerGate} from '../lib/title-shortener.mjs';
 import {shortenEventTitle} from '../lib/event-title.mjs';
 import {venueOpenLabel} from '../lib/venue-open-label.mjs';
+import {venueFields} from '../lib/danang-venue-fields.mjs';
 import {friendlySaving} from '../lib/friendly-saving.mjs';
 import {ratingLine} from '../lib/rating-line.mjs';
 import {priceRangeLabel} from '../lib/price-range-label.mjs';
@@ -359,6 +360,7 @@ export function capVoucherShelf(shelf, rowsByKey, keepKeys = new Set(), max = VO
    ...contextPriority({...row, priceVnd: price}, danangLiveContext, input),
    ...(row.decision ? {decision: row.decision} : {}),
    ...(row.priceIntegrityBadge ? {priceIntegrityBadge: row.priceIntegrityBadge} : {}),
+   ...venueFields(row.osmVenue, now),
    ...(text(row.venueId ?? row.venue_id) ? {venueId: text(row.venueId ?? row.venue_id)} : {}),
    ...(typeof row.address === 'string' && row.address.trim() && row.address.length <= 140 ? {address: row.address.trim()} : {}),
    ...(id === 'books' && bookAuthorLine(row.book) ? {author_line: bookAuthorLine(row.book)} : {}),
@@ -487,12 +489,13 @@ export function capVoucherShelf(shelf, rowsByKey, keepKeys = new Set(), max = VO
  if (input.danangOsm?.venues?.length) {
   const projected = projectDanangVenues(input.danangOsm, {now}).venues.filter(venue => venue.hours);
   const category = new Map(input.danangOsm.venues.map(venue => [venue.id, venue.category])), addressOf = new Map(input.danangOsm.venues.map(venue => [venue.id, venue.address])), typeOf = new Map(input.danangOsm.venues.map(venue => [venue.id, venue.type_label])), hoursOf = new Map(input.danangOsm.venues.map(venue => [venue.id, venue.hours]));
+  const osmById = new Map(input.danangOsm.venues.map(venue => [venue.id, venue]));
   const taken = {'danang-coffee': 0, 'danang-places': 0};
   for (const venue of [...projected].sort((a, b) => Number(Boolean(b.hours.closesAt)) - Number(Boolean(a.hours.closesAt)) || a.id.localeCompare(b.id))) {
    const target = category.get(venue.id) === 'cafe' ? 'danang-coffee' : 'danang-places';
    if (taken[target] >= 24) continue;
    taken[target]++;
-   add(target, {...venue.hours, id: venue.id + ':hours', name: venue.name, isOpenNow: Boolean(venue.hours.closesAt), venueId: venue.id, address: addressOf.get(venue.id), place_type: typeOf.get(venue.id), open_label: venueOpenLabel(hoursOf.get(venue.id), now).label ?? undefined},
+   add(target, {...venue.hours, osmVenue: osmById.get(venue.id), id: venue.id + ':hours', name: venue.name, isOpenNow: Boolean(venue.hours.closesAt), venueId: venue.id, address: addressOf.get(venue.id), place_type: typeOf.get(venue.id), open_label: venueOpenLabel(hoursOf.get(venue.id), now).label ?? undefined},
     {trusted: true, reason: 'Giờ mở cửa theo OpenStreetMap (cộng đồng), nên hỏi lại quán trước khi đi · © OpenStreetMap contributors'});
   }
  }

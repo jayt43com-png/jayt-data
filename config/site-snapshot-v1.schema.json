@@ -380,6 +380,11 @@
      },
     "personalization": {"$ref": "#/$defs/personalization"},
     "freeshipHighlight": {"type": "boolean"},
+    "name_vi": {"type": "string", "minLength": 1, "pattern": "[àáảãạăằắẳẵặâầấẩẫậèéẻẽẹêềếểễệìíỉĩịòóỏõọôồốổỗộơờớởỡợùúủũụưừứửữựỳýỷỹỵđÀÁẢÃẠĂẰẮẲẴẶÂẦẤẨẪẬÈÉẺẼẸÊỀẾỂỄỆÌÍỈĨỊÒÓỎÕỌÔỒỐỔỖỘƠỜỚỞỠỢÙÚỦŨỤƯỪỨỬỮỰỲÝỶỸỴĐ\u0300-\u036f]"},
+    "price_ref": {"type": "object", "additionalProperties": false, "required": ["item", "price_vnd", "source_url"], "properties": {
+     "item": {"$ref": "#/$defs/text"}, "price_vnd": {"type": "integer", "minimum": 1},
+     "source_url": {"type":"string","pattern":"^https://[^\\s<>\"'\\\\]+$"}}},
+    "open_now": {"type": "boolean"}, "open_until": {"type": "string", "format": "date-time"},
     "openingHours": {"type": "object", "additionalProperties": false, "required": ["schedule", "checkedAt", "expiresAt"],
      "properties": {"schedule": {"type": "object"}, "checkedAt": {"type": "string", "format": "date-time"}, "expiresAt": {"type": "string", "format": "date-time"}}},
     "isOpenNow": {"type": ["boolean", "null"]}, "closesAtLabel": {"$ref": "#/$defs/nullableText"},
