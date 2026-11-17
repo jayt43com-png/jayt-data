@@ -65,6 +65,21 @@ test('chạm đáy: đủ bằng chứng -> một tin, chạy lại cùng ngày 
   assert.equal(db.sqlite.prepare('SELECT status FROM saved_push_outbox').get().status, 'sent');
  } finally {db.sqlite.close();}
 });
+
+test('giảm so với lúc lưu: Worker chỉ gửi cho người lưu ở giá cao hơn -> một tin', async () => {
+ const bundle = await fixture(), db = database(bundle), same = 'c'.repeat(64);
+ try {
+  db.save(bundle.item.id);
+  db.save(bundle.item.id, other);
+  db.save(bundle.item.id, same);
+  db.sqlite.prepare('UPDATE saved_push_items SET saved_price_vnd=? WHERE token=?').run(bundle.item.priceVnd - 1, other);
+  db.sqlite.prepare('UPDATE saved_push_items SET saved_price_vnd=? WHERE token=?').run(bundle.item.priceVnd, same);
+  assert.deepEqual(await runSavedPriceAlerts(db.env, db.options), {status: 'OK', queued: 1, sent: 1});
+  assert.deepEqual(db.sqlite.prepare('SELECT token,status FROM saved_push_outbox').all().map(row => ({...row})),
+   [{token, status: 'sent'}]);
+  assert.equal(db.sends(), 1);
+ } finally {db.sqlite.close();}
+});
 test('chạm đáy: chưa tới đáy, thiếu nguồn/giờ, dưới bảy điểm, trộn nguồn, tương lai -> không gửi', async () => {
  for (const change of [b => b.item.priceVnd++, b => b.snapshot.productDetails = [],
   b => b.snapshot.productDetails[0].price_series.pop(),
