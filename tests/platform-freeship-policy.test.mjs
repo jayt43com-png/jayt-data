@@ -44,7 +44,7 @@ test('loại mã: thiếu hoặc khác prior_type 1 -> không áp ngoại lệ',
 test('mã: đúng tiền tố FSV- -> không lọc thêm ký tự phía sau', () => {
  for (const code of ['FSV-ABC.DEF', 'FSV-', 'FSV-A,FSV-B']) {
   assert.deepEqual(platformFreeshipPolicy({...row, code}, now), capped);
-  assert.deepEqual(platformFreeshipPolicy({...row, coupons: [{coupon_code: code}]}, now), capped);
+  assert.deepEqual(platformFreeshipPolicy({...row, code: undefined, coupons: [{coupon_code: code}]}, now), capped);
  }
 });
 
@@ -60,10 +60,12 @@ test('phạm vi: shop hoặc ngành dù có FSV -> không đổi cổng cũ', ()
  }
 });
 
-test('phạm vi: toàn sàn, shop_id chuỗi 0 hoặc không có shop -> giữ ngoại lệ', () => {
- for (const change of [{scope: 'platform_wide'}, {shop_id: '0'}, {shop_id: undefined}]) {
+test('phạm vi: toàn sàn, shop_id chuỗi 0 -> giữ ngoại lệ; thiếu shop_id (Argon 17/11: phải chứng minh shop 0) hoặc code row/coupon mâu thuẫn -> không áp', () => {
+ for (const change of [{scope: 'platform_wide'}, {shop_id: '0'}]) {
   assert.deepEqual(platformFreeshipPolicy({...row, ...change}, now), capped);
  }
+ assert.deepEqual(platformFreeshipPolicy({...row, shop_id: undefined}, now), unchanged);
+ assert.deepEqual(platformFreeshipPolicy({...row, coupons: [{coupon_code: 'FSV-OTHER'}]}, now), unchanged);
 });
 
 test('coupon lồng: đúng cấu trúc AT -> đọc trường coupon với giờ của hàng', () => {

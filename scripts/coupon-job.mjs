@@ -327,7 +327,8 @@ export async function runCouponJob(options, {fetchImpl = (...args) => globalThis
    raw.set(String(row.id), row); sources.set(String(row.id), page.evidence.endpoint);
   }
   const checkGuard = () => guardFeed(feed.records.map(r => ({...r, end_time: raw.get(r.id)?.end_time,
-   source_endpoint: sources.get(r.id), current_feed: true, is_next_day_coupon: false, provider_status: raw.get(r.id)?.status})), {now: now()});
+   source_endpoint: sources.get(r.id), current_feed: true, is_next_day_coupon: false, provider_status: raw.get(r.id)?.status,
+  prior_type: raw.get(r.id)?.prior_type, raw_shop_id: raw.get(r.id)?.shop_id})), {now: now()});
   let guard = checkGuard();
   if (guard.status === 'HELD') {
    const held = new Set(guard.held.map(row => row.index));
