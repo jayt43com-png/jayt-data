@@ -187,6 +187,8 @@ export function pruneResolverLinks(links, snapshotText, state = {}) {
   const keep = new Set([...referenced, ...(state.current ?? []), ...(state.previous ?? [])]);
   return {links: links.filter(link => keep.has(link.goPath)), state: {current: [...referenced].sort(), previous: [...(state.current ?? [])].sort()}, referenced: referenced.size};
 }
+// 17/11: 189 books pushed the payload to 7.5 MB (cap 5.5): the books shelf shows the first 48 (books-feed order); every book keeps its own /go route only when shown.
+const BOOKS_SHELF_CAP = 48;
 export const PAYLOAD_WARN_BYTES = 4.5 * 1024 * 1024, PAYLOAD_MAX_BYTES = 5.5 * 1024 * 1024;
 export function payloadSizes(payload) {
   const size = value => Buffer.byteLength(JSON.stringify(value ?? null));
@@ -545,7 +547,7 @@ export function capVoucherShelf(shelf, rowsByKey, keepKeys = new Set(), max = VO
    for (const field of ['evidence_level', 'evidence_label', 'evidence_tier', 'evidence_text', 'price_history_days', 'price_original', 'price_min_30d', 'price_by_platform', 'sparkline']) delete item[field];
    Object.assign(item, evidence);
    return true;
-  }).map((item, index) => ({...item, rank: index + 1}));
+  }).slice(0, id === 'books' ? BOOKS_SHELF_CAP : Infinity).map((item, index) => ({...item, rank: index + 1}));
   if (!target.items.length) { target.status = 'EMPTY'; target.emptyReason ??= 'Chưa có bằng chứng giá còn hạn đã qua kiểm tra'; }
  }
  if (evidenceDiagnostics) Object.assign(evidenceDiagnostics, {excluded});
