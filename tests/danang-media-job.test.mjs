@@ -131,6 +131,21 @@ async function websiteFixture(t, html, {tags = {website: 'https://venue.example/
   (url === 'https://venue.example/cafe' && new Response(html, {headers: {'content-type': 'text/html'}}))});
 }
 
+for (const element of ['title', 'textarea']) for (const fallback of [false, true])
+test(`website: meta là văn bản trong ${element}, twitter thật=${fallback} -> ${fallback ? 'ACTIVE' : 'MISSING'}`, async t => {
+ const html = `<${element.toUpperCase()}><meta property="og:image" content="/fake.png"></${element.toUpperCase()} >` +
+  (fallback ? '<meta name="twitter:image" content="/photo.png">' : '');
+ const f = await websiteFixture(t, html);
+ assert.equal(f.row.status, fallback ? 'ACTIVE' : 'MISSING');
+ assert.equal(f.calls.some(c => c.url.endsWith('/fake.png')), false);
+ if (fallback) {
+  assert.equal(f.row.source_url, source); assert.equal(f.row.origin, 'official-twitter-image');
+ } else {
+  assert.equal(f.row.reason, 'WEBSITE_OG_IMAGE_MISSING'); assert.equal(f.row.file, null);
+  assert.equal(f.result.missing, f.result.total);
+ }
+});
+
 test('website: HTML fixture có cả hai thẻ -> ưu tiên og:image, bỏ meta trong comment và script', async t => {
  const html = await readFile(new URL('./fixtures/V2-10637/website.html', import.meta.url), 'utf8');
  const f = await websiteFixture(t, html);

@@ -143,7 +143,7 @@ async function candidates(venue, request) {
   try {
    const before = found.length;
    const response = await request(publicUrl(website).href, {max: 1024 * 1024});
-   const html = response.data.toString('utf8').replace(/<!--[\s\S]*?-->|<(script|style)\b[^>]*>[\s\S]*?<\/\1\s*>/gi, '');
+   const html = response.data.toString('utf8').replace(/<!--[\s\S]*?-->|<(script|style|title|textarea)\b[^>]*>[\s\S]*?<\/\1\s*>/gi, '');
    const images = [];
    for (const tag of html.match(/<meta\b(?:[^"'<>]|"[^"]*"|'[^']*')*>/gi) ?? []) {
     const attrs = Object.fromEntries([...tag.matchAll(/\s([\w:-]+)\s*=\s*(?:"([^"]*)"|'([^']*)'|([^\s"'=<>`]+))/g)].map(m => [m[1].toLowerCase(), unescapeHtml(m[2] ?? m[3] ?? m[4])]));
