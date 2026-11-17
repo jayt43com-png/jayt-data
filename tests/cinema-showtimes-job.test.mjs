@@ -248,3 +248,27 @@ test('nhiều trang nguồn: xung đột khi chưa có bản cũ -> HELD, không
  assert.deepEqual(result.records, []);
  await assert.rejects(readFile(file(root)), {code: 'ENOENT'});
 }));
+
+for (const [label, pagesCount, freshCount, expected] of [
+ ['còn hơn nửa số suất', 2, 3, 'READY'],
+ ['trang lặp che mất suất', 4, 1, 'HELD'],
+ ['đúng nửa số suất dù trang lặp', 4, 2, 'READY'],
+ ['20 trang cùng một suất', 20, 1, 'HELD']
+]) test(`cầu chì suất phân biệt: ${label} -> ${expected}`, async () => temporary(async root => {
+ const screenings = ['18:30', '19:00', '20:00', '21:00'].map(time => event('cgv', {startDate: `2026-11-17T${time}:00+07:00`}));
+ await runCinemaShowtimes({root, now, execute: true, sources: [sources[0]],
+  ...http({pages: {[sources[0].source_url]: page(screenings)}})});
+ const before = await readFile(file(root), 'utf8');
+ const repeated = Array.from({length: pagesCount}, (_, index) => ({...sources[0], source_url: sources[0].source_url + '?page=' + index}));
+ const pages = Object.fromEntries(repeated.map(source => [source.source_url, page(screenings.slice(0, freshCount))]));
+ const result = await runCinemaShowtimes({root, now, execute: true, sources: repeated, ...http({pages})});
+ assert.equal(result.status, expected);
+ if (expected === 'HELD') {
+  assert.equal(result.reason, 'ROW_COUNT_DROPPED_OVER_HALF');
+  assert.equal(await readFile(file(root), 'utf8'), before);
+  assert.deepEqual(result.records, JSON.parse(before).records);
+ } else {
+  assert.deepEqual(result.records.map(row => row.showtimes[0]), screenings.slice(0, freshCount).map(row => new Date(row.startDate).toISOString()));
+  assert.deepEqual(JSON.parse(await readFile(file(root), 'utf8')), result);
+ }
+}));
