@@ -225,6 +225,14 @@ jobs:
           else
             node scripts/snapshot-gate.mjs --input state/cloud/snapshot-input.json --snapshot state/cloud/site-snapshot.json --routes state/cloud/snapshot-routes.json
           fi
+      - name: Report top eight deals with evidence from at least three platforms
+        if: always() && (env.FIXTURES == 'true' || steps.collect.outcome != 'skipped')
+        run: |
+          if [ "$FIXTURES" = "true" ]; then
+            node scripts/top8-platform-evidence.mjs --snapshot state/site-snapshot.json
+          else
+            node scripts/top8-platform-evidence.mjs --snapshot state/cloud/site-snapshot.json
+          fi
       - name: Keep logs, state and outbox for every run
         if: always()
         uses: actions/upload-artifact@v4
