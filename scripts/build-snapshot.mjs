@@ -47,6 +47,7 @@ import {prepareSwipeItems, packageSwipeDecks} from '../lib/swipe-deck-packager.m
 import {attachDealCoupons} from '../lib/deal-coupon-matcher.mjs';
 import {buildListingOffers} from '../lib/listing-offers.mjs';
 import {evidenceFor} from '../lib/evidence-engine.mjs';
+import {snapshotRegressionGate, tableOf} from '../lib/snapshot-regression-gate.mjs';
 import {evidenceText} from '../lib/evidence-labels.mjs';
 import {categoryTags, themeCombos, eventDates, attachVoucherItems} from '../lib/theme-combos.mjs';
 import {buildProductDetails} from '../lib/product-details.mjs';
@@ -232,7 +233,9 @@ export function orderVouchersByBenefit(shelf, rowsByKey, now = Date.now()) {
   const small = new Set(filterSmallCoupons(shelf.items.map(item => { const row = meta(item); const percent = row.discount_percentage != null && !(Number(row.discount_value) > 0); return {id: item.id, ...(Number(row.discount_value) > 0 ? {discount_value: Number(row.discount_value)} : {}), ...(percent ? {kind: 'PERCENT', discount_percentage: row.discount_percentage, ...(Number(row.max_value) > 0 ? {max_value: Number(row.max_value)} : {})} : {})}; }), {minVnd: 10000}).dropped.map(entry => entry.id));
   shelf.items = shelf.items.filter(item => !small.has(item.id));
   const value = row => Math.max(0, Number(row?.max_value ?? row?.discount_value ?? 0) || 0);
-  shelf.items = [...shelf.items].sort((a, b) => value(meta(b)) - value(meta(a)) || (Number(meta(a).minimum_spend) || 0) - (Number(meta(b).minimum_spend) || 0)
+  // 17/11 Chairman: a platform-wide code (whole marketplace) leads, then Tiki Trading, then shop codes (one shop); the benefit decides only inside one scope.
+  const scopeRank = item => { const row = meta(item); return ['toan_san', 'platform_wide'].includes(row.scope) ? 0 : /tiki trading/i.test(String(row.shop_name ?? row.seller_name ?? '')) ? 1 : 2; };
+  shelf.items = [...shelf.items].sort((a, b) => scopeRank(a) - scopeRank(b) || value(meta(b)) - value(meta(a)) || (Number(meta(a).minimum_spend) || 0) - (Number(meta(b).minimum_spend) || 0)
     || (Date.parse(b.expiresAt) || 0) - (Date.parse(a.expiresAt) || 0) || String(a.id).localeCompare(String(b.id))).map((item, index) => {
     const row = meta(item), expiry = couponExpiryLabel(item.expires_at ?? row.end_time ?? row.expires_at, now).label;
     // The basket threshold is the feed field or, when that is empty, the amount the code's own text names; with neither, no basket sentence (never 'no minimum' by default).
@@ -860,7 +863,15 @@ export async function runBuildSnapshot({input, inputFile, outputFile = 'src/site
   const payload = JSON.stringify(body);
   const sizes = payloadSizes(body);
   console.error('SNAPSHOT_PAYLOAD_SIZE ' + sizes.level + ' total=' + Buffer.byteLength(payload) + ' ' + JSON.stringify(sizes.parts));
-  try { await publish(SNAPSHOT_WRITE, [snapshot.generatedAt, payload]); }
+  // 17/11 regression gate: compare with the last PUBLISHED snapshot; FAIL = nothing is written to D1, the previous live row stays.
+  const liveFile = resolve(root, 'state/out/snapshot-live.json'), liveBytes = Buffer.byteLength(payload);
+  // Armed by qa/snapshot-local.ps1 (JAYT_REGRESSION_GATE=on); unit tests publish tiny fixtures and run with the gate off.
+  const gateOn = process.env.JAYT_REGRESSION_GATE === 'on';
+  const gateResult = snapshotRegressionGate(snapshot, gateOn ? await optional(liveFile) : null, {payloadBytes: liveBytes});
+  if (gateOn) console.error('SNAPSHOT_REGRESSION_GATE ' + gateResult.status + ' ' + tableOf(gateResult));
+  if (gateOn && gateResult.status === 'FAIL') throw Error('SNAPSHOT_REGRESSION_HELD:' + gateResult.failures.join(','));
+  try { await publish(SNAPSHOT_WRITE, [snapshot.generatedAt, payload]);
+   if (gateOn) { await mkdir(dirname(liveFile), {recursive: true}); await writeFile(liveFile, JSON.stringify({generatedAt: snapshot.generatedAt, counts: gateResult.counts, payload_bytes: liveBytes}) + '\n'); } }
   catch (error) { console.error('SNAPSHOT_D1_WRITE_FAILED payload_bytes=' + Buffer.byteLength(payload) + ' ' + JSON.stringify(error?.diagnostics ?? {}));
    const size = value => Buffer.byteLength(JSON.stringify(value ?? null));
    const part = (name, value) => name + '=' + size(value) + (value && typeof value === 'object' && !Array.isArray(value) ? '{' + Object.entries(value).map(([key, inner]) => key + ':' + size(inner)).filter(row => Number(row.split(':')[1]) > 100000).join(',') + '}' : '');

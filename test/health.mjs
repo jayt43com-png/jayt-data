@@ -1,6 +1,7 @@
 import assert from 'node:assert/strict';
 import {readFile} from 'node:fs/promises';
 import {DatabaseSync} from 'node:sqlite';
+import {pathToFileURL} from 'node:url';
 import worker, {runHealth} from '../src/health.js';
 
 const START = Date.parse('2026-11-01T10:00:00Z');
@@ -282,4 +283,12 @@ export async function testHealth() {
   }
  } finally { sqlite.close(); }
  console.log('PASS: health web failure/recovery, commerce shape/count, stale/missing data, Telegram failure/retry, D1 lease and scheduled entry; mocked transport only.');
+}
+
+// V2-242: DONE, thay V2-21; đối chiếu ../../../BACKLOG.md:3101-3107 ngày 17/11/2026.
+// Mục thay thế ở repo cc-cloud hoàn thành mã/kiểm thử và outbox, chưa deploy.
+// V2-21 chỉ triển khai sau khi xác nhận bot/chat Chủ tịch chọn và được duyệt deploy;
+// kiểm thử cục bộ dưới đây không xác nhận triển khai hay gửi Telegram thật.
+if (process.argv[1] && import.meta.url === pathToFileURL(process.argv[1]).href) {
+ await testHealth();
 }
