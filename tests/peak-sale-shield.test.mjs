@@ -28,16 +28,16 @@ const sample = async () => shift(await snapshotSample());
 const options = {now, allowFixtures: true};
 async function workspace(run) {
  const root = await mkdtemp(new URL('../.tmp-peak-shield-', import.meta.url));
- // runLive has repository-scoped status/derived outputs as well as its private root.
- const outputs = ['state/V2-300.status.json', 'state/out/assistant-combos.json', 'state/out/coupons-optimized.json', 'state/out/brand-safety-audit.json'];
- const originals = await Promise.all(outputs.map(async file => {
-  try { return await readFile(file); } catch (error) { if (error.code === 'ENOENT') return null; throw error; }
- }));
- try { await run(root); } finally {
-  for (let index = 0; index < outputs.length; index++) {
-   if (originals[index] === null) await rm(outputs[index], {force: true});
-   else await writeFile(outputs[index], originals[index]);
-  }
+ const cwd = process.cwd();
+ try {
+  // runLive also reads/writes cwd-relative feeds: keep checked-in data out of fixture publications.
+  // Share only the configuration and renderer required by the real publication gate.
+  for (const file of ['wrangler.toml', 'snapshot-render-demo.html', 'snapshot-render-demo.js'])
+   await writeFile(join(root, file), await readFile(new URL('../' + file, import.meta.url)));
+  process.chdir(root);
+  await run(root);
+ } finally {
+  process.chdir(cwd);
   await rm(root, {recursive: true, force: true});
  }
 }
