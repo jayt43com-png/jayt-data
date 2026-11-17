@@ -225,7 +225,8 @@ export function voucherMinimumSpend(row = {}) {
   const named = String(row.description ?? row.title ?? '').match(/(?:đơn(?: hàng)?(?: tối thiểu)?|tối thiểu)\s*(?:từ\s*)?₫?\s*([\d.,]+)\s*(?:k\b|K\b|₫|đ|vnđ|vnd)?/iu);
   if (!named) return undefined;
   const amount = Number(named[1].replace(/[.,](?=\d{3}\b)/g, '').replace(',', '.')) * (/k$/i.test(named[0].trim()) ? 1000 : 1);
-  return Number.isFinite(amount) ? amount : undefined;
+  // 17/11: a feed minimum of 0 is NOT trusted: the same AccessTrade feed shows min_spend 0 for freeship codes whose own text says 'from 45K', so '0' means unknown, never 'no minimum'.
+  return Number.isFinite(amount) && amount > 0 ? amount : undefined;
 }
 export function orderVouchersByBenefit(shelf, rowsByKey, now = Date.now()) {
   const meta = item => rowsByKey.get(item.id) ?? {};
