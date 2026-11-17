@@ -53,6 +53,21 @@ test('couponRecords: 20 coupon thô -> phân loại đúng số tiền, giữ đ
  assert.deepEqual(input, before);
 });
 
+test('couponRecords/voucherPrecheck: phân loại trước cổng -> giữ coupon thô trên kệ và hub', () => {
+ const input = inputFor(), rows = input.feeds.coupons.records, before = structuredClone(input);
+ // Feeding raw records straight to the gate reproduces the empty-shelf regression.
+ const premature = voucherPrecheck(rows);
+ assert.deepEqual(premature.records, []);
+ assert.deepEqual(premature.held.map(row => row.id), rows.map(row => row.id));
+ assert.ok(premature.held.every(row => row.reasons.includes('MINIMUM_UNKNOWN') && row.reasons.includes('BENEFIT_UNKNOWN')));
+ const classified = couponRecords(input, now), checked = voucherPrecheck(classified);
+ assert.deepEqual(checked.records.map(row => row.id), rows.map(row => row.id));
+ assert.deepEqual(checked.held, []);
+ assert.deepEqual(checked.records, classified);
+ assertKept(build(input), rows);
+ assert.deepEqual(input, before);
+});
+
 test('couponRecords: thiếu minimum_spend hoặc discount 0 -> chỉ giữ coupon tốt cuối lô', () => {
  const input = inputFor(), rows = input.feeds.coupons.records, good = structuredClone(rows.at(-1));
  for (const [i, row] of rows.entries()) {
