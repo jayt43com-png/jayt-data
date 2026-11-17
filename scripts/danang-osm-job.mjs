@@ -25,6 +25,7 @@ export function osmVenues(overpassJson, {now = Date.now(), ttlHours = 72} = {}) 
   if (!intervals) { held.bad_hours++; continue; }
   const shownName = cleanVenueName(tagsById.get(place.osm_id), place.name); if (!shownName) continue;
   venues.push({id: 'osm-' + place.osm_id.replace('/', '-'), name: shownName, category: place.category === 'cafe' && !coffeeShelfOk(shownName, tagsById.get(place.osm_id)) ? 'food' : place.category, address: fromTags(tagsById.get(place.osm_id)), type_label: categoryLabel(place.category, tagsById.get(place.osm_id)), lat: place.lat, lon: place.lon,
+   tags: {'name:vi': tagsById.get(place.osm_id)?.['name:vi'], opening_hours: place.opening_hours},
    dishes: [], hours: {intervals, source_url: 'https://www.openstreetmap.org/' + place.osm_id, observed_at, expires_at}, attribution: place.attribution});
  }
  return {schema: 'jayt-dn-venues-v1', fixtureOnly: false, source: 'openstreetmap-overpass', venues, cinemas, held};
