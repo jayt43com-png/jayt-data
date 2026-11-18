@@ -1,0 +1,19 @@
+{
+ "catalog": {"records": [
+  {"id": "sku:1", "item_id": "provider-1", "platform": "shopee", "source": "fixture", "observed_at": "2026-11-18T11:00:00Z", "price_vnd": 45000, "image": "https://down-vn.img.susercontent.com/file/test"},
+  {"id": "sku:2", "platform": "shopee", "source": "fixture", "observed_at": "2026-11-18T11:00:00Z", "price_vnd": 43000, "image": "https://down-vn.img.susercontent.com/file/test"},
+  {"id": "sku:3", "platform": "shopee", "source": "fixture", "observed_at": "2026-11-18T11:00:00Z", "price_vnd": 40000},
+  {"id": "sku:4", "platform": "shopee", "source": "fixture", "observed_at": "2026-11-18T11:00:00Z", "listingPrice": 90000},
+  {"id": "sku:1", "platform": "tiktok shop", "source": "fixture", "observed_at": "2026-11-18T11:00:00Z", "price_vnd": 35000},
+  {"id": "sku:5", "platform": "lazada", "source": "fixture", "observed_at": "2026-11-18T11:00:00Z", "price_vnd": 0}
+ ]},
+ "imageRegistry": {"images": [{
+  "url": "https://down-vn.img.susercontent.com/file/test",
+  "sourceUrl": "https://fixture.invalid/image-evidence",
+  "source": "fixture", "observed_at": "2026-11-18T11:00:00Z", "observedAt": "2026-11-18T11:00:00Z",
+  "license": "OFFICIAL_PRODUCT_FEED_AFFILIATE_ONLY", "aiGenerated": false,
+  "derivatives": {"1x": "/img/test.webp", "2x": "/img/test-2x.webp"},
+  "quality": {"width": 480, "height": 480, "whiteRatio": 0.2, "topBandRatio": 0, "sharpness": 200,
+   "contentHash": "1111111111111111111111111111111111111111111111111111111111111111", "perceptualHash": "1111111111111111"}
+ }]}
+}
