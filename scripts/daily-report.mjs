@@ -2,6 +2,7 @@
 import {pathToFileURL} from 'node:url';
 import {ENDPOINT} from '../lib/at-transactions.mjs';
 import {buildTransactionsReport, transactionDay} from './at-transactions-job.mjs';
+import {epcDashboard} from '../lib/epc-report.mjs';
 
 // V2-274 daily report. The /v1/transactions contract is still ASSUMED (see
 // state/V2-258.report.md): numbers are labelled estimates, never "money received".
@@ -28,7 +29,11 @@ export async function buildDailyReport({bundle = {}, day, request, now = Date.no
    {day, now, request});
   const complete = report.source?.complete === true;
   const clicksKnown = Array.isArray(bundle.click_events);
+  let epc;
+  try { epc = epcDashboard({conversions: bundle.conversions, clicks: bundle.clicks}); }
+  catch { epc = {status: 'INVALID_INPUT', totals: null, byBlock: null, byPlatform: null}; }
   return {...base, day: report.day, status: complete ? 'OK' : 'NEEDS_DATA', totals: report.totals, source: report.source,
+   epcDashboard: epc,
    go: {clicks: clicksKnown ? bundle.click_events.length : null,
     needs_data: clicksKnown ? null : 'V2-239: chưa có bản xuất /go (aff_sid); chưa tính phễu bấm → đơn'},
    reconciliation: report.reconciliation ?? null, note: 'Hoa hồng là ước tính theo trạng thái lúc thu, chưa phải tiền đã nhận.'};
