@@ -90,6 +90,16 @@
   "shelves": {"type": "array", "minItems": 14, "items": {"$ref": "#/$defs/shelf"}}
  },
  "$defs": {
+  "priceGlitch": {
+   "type": "object", "additionalProperties": false,
+   "required": ["confidence", "medianPriceVnd", "pointCount", "dropBasisPoints", "source", "observed_at"],
+   "properties": {
+    "confidence": {"const": "HIGH"}, "medianPriceVnd": {"type": "number", "minimum": 1},
+    "pointCount": {"type": "integer", "minimum": 7, "maximum": 30},
+    "dropBasisPoints": {"type": "integer", "minimum": 6000, "maximum": 9999},
+    "source": {"$ref": "#/$defs/text"}, "observed_at": {"type": "string", "format": "date-time"}
+   }
+  },
   "detailPrice": {
    "type": "object", "additionalProperties": false,
    "required": ["itemId", "platform", "canonical_group_key", "category", "price_vnd", "source", "observed_at", "expiresAt", "goPath"],
@@ -99,6 +109,21 @@
     "price_vnd": {"type": "integer", "minimum": 1}, "source": {"$ref": "#/$defs/text"},
     "observed_at": {"type": "string", "format": "date-time"}, "expiresAt": {"type": "string", "format": "date-time"},
     "goPath": {"type": "string", "pattern": "^/go/snapshot-[A-Za-z0-9_-]+$"}
+   }
+  },
+  "priceHistorySummary": {
+   "type": "object", "additionalProperties": false,
+   "required": ["days_observed", "first_seen", "low_vnd", "low_seen_at", "high_vnd", "current_vnd", "position", "text_code", "text_vars"],
+   "properties": {
+    "days_observed": {"type": "integer", "minimum": 7},
+    "first_seen": {"type": "string", "format": "date-time"},
+    "low_vnd": {"type": "integer", "minimum": 1},
+    "low_seen_at": {"type": "string", "format": "date-time"},
+    "high_vnd": {"type": "integer", "minimum": 1},
+    "current_vnd": {"type": "integer", "minimum": 1},
+    "position": {"type": "string", "enum": ["thap_nhat", "gan_thap", "giua", "cao"]},
+    "text_code": {"anyOf": [{"type": "null"}, {"const": "low_in_days"}]},
+    "text_vars": {"anyOf": [{"type": "null"}, {"type": "object", "additionalProperties": false, "required": ["days_observed"], "properties": {"days_observed": {"type": "integer", "minimum": 7}}}]}
    }
   },
   "productDetail": {
@@ -117,7 +142,8 @@
       "price_vnd": {"type": "integer", "minimum": 1}, "observed_at": {"type": "string", "format": "date-time"},
       "source": {"$ref": "#/$defs/text"}, "goPath": {"type": "string", "pattern": "^/go/snapshot-[A-Za-z0-9_-]+$"}
      }
-    }}
+    }},
+    "price_history_summary": {"$ref": "#/$defs/priceHistorySummary"}
    }
   },
   "platformLead": {
@@ -360,7 +386,9 @@
     "review_count": {"type": "integer", "minimum": 0},
     "ratingSource": {"type": "object", "additionalProperties": false, "required": ["checkedAt", "goPath"], "properties": {
      "checkedAt": {"type": "string", "format": "date-time"}, "goPath": {"$ref": "#/$defs/goPath"}}},
-    "decision": {"type": ["object", "null"]},
+    "decision": {"type": ["object", "null"], "properties": {
+     "priceIntegrity": {"type": "object", "properties": {"priceGlitch": {"$ref": "#/$defs/priceGlitch"}}}
+    }},
     "contextTag": {"type": ["string", "null"]}, "contextScore": {"type": "number", "minimum": 0},
     "swipeGroup": {"$ref": "#/$defs/text"},
     "venueId": {"$ref": "#/$defs/text"},
