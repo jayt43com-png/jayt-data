@@ -140,6 +140,8 @@ jobs:
         run: node --test tests/legal-and-brand-safety-gate.test.mjs
       - name: Price integrity, bait variants and affiliate truth gates (offline)
         run: node --test tests/price-integrity-auditor.test.mjs tests/deal-selector.test.mjs tests/catalog-hygiene-and-diversity.test.mjs tests/truth-and-affiliate-guard.test.mjs
+      - name: Deal source funnel contract (offline)
+        run: node --test tests/deal-source-funnel.test.mjs
       - name: Resolver redirect and coupon readiness gates (offline)
         run: node --test tests/link-resolver.test.mjs
       - name: Da Nang V2-249 sources, V2-259 ledger and V2-260 showtimes (every 2 hours)
@@ -207,6 +209,9 @@ jobs:
       - name: Report voucher shelf funnel by marketplace
         if: env.FIXTURES != 'true' && steps.collect.outcome == 'success'
         run: node scripts/voucher-shelf-funnel.mjs
+      - name: Report deal source funnel by marketplace
+        if: env.FIXTURES != 'true' && steps.collect.outcome == 'success'
+        run: node scripts/deal-source-funnel.mjs
       - name: Audit Da Nang name diacritics from the current live snapshot
         if: env.FIXTURES != 'true' && steps.collect.outcome == 'success'
         # Read counts/total in this step's log; full names/first20 are in the feed-jobs artifact below.
