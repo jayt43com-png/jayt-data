@@ -4,7 +4,7 @@ import {pathToFileURL} from 'node:url';
 import {sourceTime} from '../lib/data-window.mjs';
 import {platformKey} from '../lib/fair-ranking.mjs';
 import {validateRegistryEntry} from '../lib/image-registry.mjs';
-import {AUTO_OWNER} from '../lib/image-auto-gate.mjs';
+import {AUTO_OWNER, safeHttps} from '../lib/image-auto-gate.mjs';
 import {observedPrice} from '../lib/list-price-evidence.mjs';
 import {deriveMedia} from '../lib/media-derive.mjs';
 import {safeImage} from '../lib/site-snapshot.mjs';
@@ -20,10 +20,18 @@ const hasId = value => Boolean(text(value) || Number.isSafeInteger(value));
 const key = (row, id) => JSON.stringify([platform(row), String(id)]);
 const observed = row => sourceTime(row.observed_at ?? row.observedAt);
 
+function hasPriceSource(row, price, at) {
+ if ([row.source, row.source_url, row.sourceUrl, row.product_url, row.productUrl].some(text)) return true;
+ // The deal collector can carry its provider source only in the price evidence.
+ const proof = row.discountEvidence;
+ return proof && proof.basis !== 'VOUCHER_VERIFIED' && observedPrice(proof) === price && observed(proof) === at &&
+  text(proof.source_kind ?? proof.sourceKind) && safeHttps(proof.source_url ?? proof.sourceUrl);
+}
+
 function hasSalePrice(row, now) {
- const at = observed(row);
- return observedPrice(row) !== null && !['LISTING', 'VARIANT_RANGE'].includes(row.priceKind ?? row.price_kind) &&
-  !row.historical && [row.source, row.source_url, row.sourceUrl, row.product_url, row.productUrl].some(text) &&
+ const price = observedPrice(row), at = observed(row);
+ return price !== null && !['LISTING', 'VARIANT_RANGE'].includes(row.priceKind ?? row.price_kind) &&
+  !row.historical && hasPriceSource(row, price, at) &&
   at <= now && now - at < 72 * HOUR &&
   [row.expires_at, row.expiresAt, row.refresh_by].every(value => value == null || sourceTime(value) > now);
 }

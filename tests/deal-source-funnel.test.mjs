@@ -53,6 +53,36 @@ test('giá bán: một đồng, đúng giờ kiểm, đã hết hạn hoặc tr�
  assert.equal(count(rows).with_sale_price, 2);
 });
 
+const priceProof = {source_kind: 'ACCESSTRADE_DATAFEED', source_url: 'https://fixture.invalid/price-evidence',
+ source: 'fixture', observed_at: sample.observed_at, price_vnd: sample.price_vnd};
+const feedDeal = (proof, id = sample.id) => ({...sample, id, source: undefined, discountEvidence: proof});
+
+test('nguồn giá trong feed: bằng chứng cùng giá và giờ kiểm -> deal qua đủ bốn bước', () => {
+ const result = count([feedDeal(priceProof)]);
+ assert.deepEqual([result.raw, result.with_sale_price, result.with_valid_image, result.in_snapshot], [1, 1, 1, 1]);
+});
+
+test('nguồn giá trong feed: thiếu loại nguồn hoặc URL hợp lệ -> dừng ở bước giá', () => {
+ for (const change of [{source_kind: undefined}, {source_url: undefined}, {source_url: 'http://fixture.invalid/price'}]) {
+  const result = count([feedDeal({...priceProof, ...change})]);
+  assert.deepEqual([result.raw, result.with_sale_price], [1, 0]);
+ }
+});
+
+test('nguồn giá trong feed: lệch giờ một mili giây, lệch giá một đồng hoặc giá sau mã -> không tính là giá bán', () => {
+ for (const change of [{observed_at: new Date(Date.parse(priceProof.observed_at) + 1).toISOString()},
+  {price_vnd: priceProof.price_vnd + 1}, {basis: 'VOUCHER_VERIFIED'}]) {
+  assert.equal(count([feedDeal({...priceProof, ...change})]).with_sale_price, 0);
+ }
+});
+
+test('nguồn giá trong feed: nhiều deal chỉ có bằng chứng lệch giá -> mọi deal rớt tại bước giá', () => {
+ const records = Array.from({length: 2000}, (_, i) => feedDeal({...priceProof, price_vnd: 0}, `proof-${i}`));
+ const result = count(records);
+ assert.equal(result.raw, records.length);
+ assert.deepEqual(result.biggest_drop, {count: records.length, steps: ['with_sale_price']});
+});
+
 test('danh tính: trùng món, bản mới thiếu giá, nhiều dòng sai -> đếm mỗi món một lần và không phục hồi giá cũ', () => {
  const newer = {...sample, observed_at: snapshot.generatedAt, price_vnd: 0};
  const many = Array.from({length: 2000}, () => ({...sample, id: undefined, item_id: undefined}));
