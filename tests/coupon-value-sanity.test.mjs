@@ -29,6 +29,7 @@ const cases = [
  ['trần giảm: âm -> loại', {...percent, max_discount: -1}, reject('NEGATIVE_MAX_DISCOUNT')],
  ['trần giảm: bằng 0 -> đạt', {...percent, max_discount: 0}, pass],
  ['loại giảm: vắng mặt -> loại', {...fixed, discount_type: undefined}, reject('MISSING_DISCOUNT_TYPE')],
+ ['loại giảm: bản ghi null -> loại', null, reject('MISSING_DISCOUNT_TYPE')],
  ['loại giảm: chuỗi trắng -> loại', {...fixed, discount_type: ' '}, reject('MISSING_DISCOUNT_TYPE')],
  ['loại giảm: miễn phí vận chuyển -> đạt kiểm giá trị', {...fixed, discount_type: 'freeship', min_spend: 1}, pass],
  ['hạn: giữ nguyên hạn nguồn khi kiểm số tiền', {...fixed, expires_at: '2020-01-01T00:00:00Z'}, pass],
