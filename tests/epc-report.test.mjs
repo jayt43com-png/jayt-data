@@ -43,6 +43,26 @@ test('EPC: mảng rỗng và lượt bấm bằng không -> tỷ lệ null, khô
  assert.equal(report([conversion({})], []).totals.clicks, null);
 });
 
+test('EPC: một nhóm thiếu lượt bấm, một nhóm có số không -> mỗi nhóm giữ đúng mẫu số', () => {
+ const result = report([
+  conversion({}),
+  conversion({tx_id: 'b', platform: 'tiki', utm_content: 'voucher-1', commission: 40})
+ ], [click({clicks: 8}), click({block: 'voucher', platform: 'lazada', clicks: 0})]);
+ const voucher = result.byBlock.find(row => row.block === 'voucher');
+ const tiki = result.byPlatform.find(row => row.platform === 'tiki');
+ const shopee = result.byPlatform.find(row => row.platform === 'shopee');
+ assert.equal(voucher.clicks, 0);
+ assert.equal(tiki.clicks, null);
+ for (const row of [voucher, tiki]) {
+  assert.equal(row.revenue, 40);
+  assert.equal(row.epc, null);
+  assert.equal(row.conversionRate, null);
+  assert.deepEqual(row.byStatus.approved, {orders: 1, revenue: 40, epc: null, conversionRate: null});
+ }
+ assert.equal(shopee.epc, 15);
+ assert.equal(shopee.conversionRate, 1 / 8);
+});
+
 test('EPC: 10000 đơn -> cộng chính xác, không nhân doanh thu với số clicks', () => {
  const conversions = Array.from({length: 10000}, (_, index) => conversion({tx_id: String(index), commission: 0.01}));
  const result = report(conversions, [click({clicks: conversions.length * 2})]);
@@ -61,6 +81,20 @@ test('trạng thái: chờ, duyệt, hủy -> từng doanh thu và tỷ lệ ri�
  });
  assert.equal(result.revenueBasis, 'approved_commission');
  assert.equal(result.rateBasis, 'orders_per_click');
+});
+
+test('trạng thái: khối và sàn có lượt bấm khác nhau -> dùng đúng mẫu số cho từng trạng thái', () => {
+ const {byBlock, byPlatform} = epcDashboard(input());
+ const deal = byBlock.find(row => row.block === 'deal-soc');
+ const voucher = byBlock.find(row => row.block === 'voucher');
+ const shopee = byPlatform.find(row => row.platform === 'shopee');
+ const lazada = byPlatform.find(row => row.platform === 'lazada');
+ assert.deepEqual(deal.byStatus.pending, {orders: 1, revenue: 40, epc: 40 / 12, conversionRate: 1 / 12});
+ assert.deepEqual(shopee.byStatus.pending, {orders: 1, revenue: 40, epc: 5, conversionRate: 1 / 8});
+ assert.deepEqual(voucher.byStatus.cancelled, {orders: 1, revenue: 30, epc: 10, conversionRate: 1 / 3});
+ assert.deepEqual(lazada.byStatus.cancelled, {orders: 1, revenue: 30, epc: 30 / 7, conversionRate: 1 / 7});
+ assert.deepEqual(voucher.byStatus.approved, {orders: 0, revenue: 0, epc: 0, conversionRate: 0});
+ assert.equal(lazada.conversionRate, 1 / 7);
 });
 
 test('trạng thái: thiếu hoặc sai mã -> từ chối thay vì gộp vào duyệt', () => {
@@ -201,6 +235,8 @@ test('đột biến: bỏ tách trạng thái, chống trùng, cộng clicks ho�
   assert.equal(result.totals.epc, 12);
   assert.equal(result.totals.clicks, 15);
   assert.equal(result.totals.byStatus.pending.revenue, 40);
+  assert.equal(result.byPlatform.find(row => row.platform === 'lazada').byStatus.cancelled.conversionRate, 1 / 7);
+  assert.equal(build({conversions: value.conversions, clicks: []}).totals.epc, null);
   assert.throws(() => build({conversions: [conversion({status: 9})], clicks: []}), /EPC_CONVERSION_INVALID/);
  };
  verify(epcDashboard);
@@ -209,6 +245,8 @@ test('đột biến: bỏ tách trạng thái, chống trùng, cộng clicks ho�
   ['if (seen.has(row.tx_id))', 'if (false)'],
   ['value.clicks = add(value.clicks ?? 0, row.clicks)', 'value.clicks = row.clicks'],
   ['revenue / value.clicks', 'revenue * value.clicks'],
+  ['groups(attribution[1], row.platform)', "groups(attribution[1], 'shopee')"],
+  ['value.clicks ? revenue / value.clicks : null', 'revenue / value.clicks'],
   ['[0, 1, 2].includes(row.status)', 'true']
  ]) {
   assert.ok(source.includes(before), before);
