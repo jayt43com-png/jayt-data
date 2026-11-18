@@ -48,6 +48,42 @@ for (const scope of ['platform_wide', 'category']) {
  });
 }
 
+const categoryCoupon = categories => ({...coupon, scope: 'category',
+ classification: {...coupon.classification, categories}});
+const calculateForCategory = (category, coupons) => effectivePrice({...item, category}, {now, coupons, shipping});
+
+test('ngành đã biết: ngành có dấu và trùng sau chuẩn hóa -> giảm đúng tiền món', () => {
+ const result = calculateForCategory(' Sách ', [categoryCoupon(['SÁCH'])]);
+ assert.equal(result.coupon.discount, 20000);
+ assert.equal(result.effectivePrice, 80000);
+});
+
+test('ngành đã biết: món thiếu ngành và mã có ô rỗng -> chỉ giữ mã toàn sàn', () => {
+ const scoped = categoryCoupon(['']);
+ const general = {...coupon, voucher_id: 'general',
+  classification: {...coupon.classification, discount_value: 5000}};
+ const result = calculateForCategory(undefined, [scoped, general]);
+ assert.deepEqual(result.coupon, {voucher_id: 'general', discount: 5000});
+ assert.equal(result.effectivePrice, 95000);
+});
+
+test('ngành đã biết: khoảng trắng hoặc sai kiểu ở mục ngành -> không áp mã ngành', () => {
+ for (const [category, categories] of [[' \t ', ['']], [42, [42]], ['Sách', [' ', null, {}]]]) {
+  const result = calculateForCategory(category, [categoryCoupon(categories)]);
+  assert.equal(result.coupon, null);
+  assert.equal(result.effectivePrice, 100000);
+ }
+});
+
+test('ngành đã biết: nhiều mã ngành không có căn cứ -> giữ giá và phí đã kiểm', () => {
+ const coupons = Array.from({length: 1000}, (_, i) => ({...categoryCoupon([null]), voucher_id: `empty-${i}`}));
+ const result = calculateForCategory(null, coupons);
+ assert.equal(result.coupon, null);
+ assert.equal(result.itemPrice, 100000);
+ assert.equal(result.shippingDiscount, 30000);
+ assert.equal(result.effectivePrice, 100000);
+});
+
 test('phạm vi: làm hỏng ánh xạ hoặc mở rộng ngành -> phép kiểm bắt được sai giá', async () => {
  const url = new URL('../lib/effective-price.mjs', import.meta.url);
  const source = await readFile(url, 'utf8');
@@ -88,6 +124,82 @@ test('effective price: nhieu ma sai va trung code -> chon voucher hop le', () =>
  const result = calculate({coupons: [...invalid, coupon, best]});
  assert.equal(result.coupon.voucher_id, 'best'); assert.equal(result.itemPrice, 70000);
  assert.equal(calculate({coupons: invalid}).itemPrice, 100000);
+});
+
+const platformShopCoupon = {...coupon, scope: 'platform_wide', shop_id: '123'};
+const calculateForShop = (shop_id, coupons) => effectivePrice({...item, shop_id}, {now, coupons, shipping});
+
+test('phạm vi có mã shop: đúng shop và đúng ngành -> áp mã dù ID khác kiểu', () => {
+ const scoped = {...categoryCoupon([item.category]), shop_id: '123'};
+ for (const offer of [platformShopCoupon, scoped]) {
+  const result = calculateForShop(123, [offer]);
+  assert.equal(result.coupon.discount, 20000);
+  assert.equal(result.itemPrice, 80000);
+ }
+});
+
+test('phạm vi có mã shop: món thiếu shop hoặc khác shop -> bỏ mã', () => {
+ const scoped = {...categoryCoupon([item.category]), shop_id: '123'};
+ for (const shop of [undefined, '456']) {
+  for (const offer of [platformShopCoupon, scoped]) {
+   const result = calculateForShop(shop, [offer]);
+   assert.equal(result.coupon, null);
+   assert.equal(result.itemPrice, 100000);
+  }
+ }
+});
+
+test('phạm vi có mã shop: số 0 ở mã toàn sàn, mã shop thiếu ID -> chỉ áp mã toàn sàn', () => {
+ const general = {...platformShopCoupon, voucher_id: 'general', shop_id: 0};
+ const invalid = {...coupon, scope: 'shop', shop_id: null,
+  classification: {...coupon.classification, discount_value: 50000}};
+ const result = calculateForShop(undefined, [general, invalid]);
+ assert.deepEqual(result.coupon, {voucher_id: 'general', discount: 20000});
+ assert.equal(result.itemPrice, 80000);
+});
+
+test('phạm vi có mã shop: nhiều mã cùng code sai shop -> chỉ giữ mã đúng shop', () => {
+ const wrongShops = Array.from({length: 1000}, (_, index) => ({...platformShopCoupon,
+  voucher_id: `other-${index}`, shop_id: `other-${index}`,
+  classification: {...coupon.classification, discount_value: 50000}}));
+ assert.equal(calculateForShop('123', wrongShops).itemPrice, 100000);
+ const result = calculateForShop('123', [...wrongShops, platformShopCoupon]);
+ assert.deepEqual(result.coupon, {voucher_id: platformShopCoupon.voucher_id, discount: 20000});
+ assert.equal(result.effectivePrice, 80000);
+});
+
+test('phí ship đã kiểm bằng 0: thiếu mức hỗ trợ -> tổng bằng giá món sau mã', () => {
+ const result = calculate({shipping: {...shipping, fee: 0, discount: undefined}});
+ assert.equal(result.itemPrice, 80000);
+ assert.equal(result.shippingFee, 0);
+ assert.equal(result.shippingDiscount, 0);
+ assert.equal(result.effectivePrice, 80000);
+ assert.equal(result.breakdown.reduce((sum, step) => sum + step.amount, 0), 80000);
+});
+
+test('phí ship đã kiểm bằng 0: thiếu nguồn hoặc mức hỗ trợ ghi sai -> chưa tính tổng', () => {
+ for (const patch of [{source: null}, {discount: -1}, {discount: '0'}]) {
+  const result = calculate({shipping: {...shipping, fee: 0, discount: null, ...patch}});
+  assert.equal(result.itemPrice, 80000);
+  assert.equal(result.effectivePrice, null);
+ }
+});
+
+test('phí ship đã kiểm bằng 0: tăng một đồng hoặc hết hạn đúng giờ -> chưa tính tổng khi thiếu hỗ trợ', () => {
+ for (const patch of [{fee: 1}, {expires_at: new Date(now).toISOString()}]) {
+  const result = calculate({shipping: {...shipping, fee: 0, discount: null, ...patch}});
+  assert.equal(result.shippingDiscount, null);
+  assert.equal(result.effectivePrice, null);
+ }
+});
+
+test('phí ship đã kiểm bằng 0: nhiều lượt tính thiếu phí hoặc hết hạn -> chỉ tính báo giá còn hiệu lực', () => {
+ const invalid = Array.from({length: 1000}, (_, index) => ({...shipping, discount: null,
+  fee: index % 2 ? undefined : 0, expires_at: new Date(now).toISOString()}));
+ const results = [...invalid, {...shipping, fee: 0, discount: null}]
+  .map(shipping => calculate({shipping}).effectivePrice);
+ assert.ok(results.slice(0, -1).every(total => total === null));
+ assert.equal(results.at(-1), 80000);
 });
 
 for (const [name, source] of [['thiếu', undefined], ['null', null], ['rỗng', ''],
