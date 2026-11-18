@@ -75,20 +75,37 @@ function imageCheck({imageRegistry, imageHarvest}, now) {
  };
 }
 
+// Each supplied marketplace is a complete, identity-normalized capture before filtering.
+function rawRecordsByMarketplace(feed) {
+ if (feed == null) return new Map();
+ if (typeof feed !== 'object' || Array.isArray(feed)) throw Error('DEAL_SOURCE_FUNNEL_RAW_FEED_INVALID');
+ return new Map(Object.entries(feed).map(([name, rows]) => {
+  if (!PLATFORMS.includes(name) || !Array.isArray(rows)) throw Error('DEAL_SOURCE_FUNNEL_RAW_FEED_INVALID');
+  const {records} = selectorInput(rows);
+  if (records.some(row => platform(row) !== name)) throw Error('DEAL_SOURCE_FUNNEL_RAW_FEED_PLATFORM_MISMATCH');
+  return [name, records];
+ }));
+}
+
 export function buildDealSourceFunnel(input, snapshot, {now = sourceTime(snapshot?.generatedAt)} = {}) {
  const shelf = Array.isArray(snapshot?.shelves) ? snapshot.shelves.find(value => value?.id === 'deals') : null;
  if (snapshot && (!Array.isArray(shelf?.items) || !Number.isFinite(now))) throw Error('DEAL_SOURCE_FUNNEL_SNAPSHOT_INVALID');
  // The retained catalog has already passed collector filters, so it cannot supply the raw denominator.
  const catalog = input?.catalog;
- const records = catalog == null ? [] : selectorInput(catalog).records;
  const hasCatalog = catalog != null;
- const hasImage = hasCatalog && shelf ? imageCheck(input, now) : null;
- const stats = () => ({raw: null, with_sale_price: hasCatalog && shelf ? 0 : null,
-  with_valid_image: hasCatalog && shelf ? 0 : null, in_snapshot: hasCatalog && shelf ? 0 : null,
-  snapshot_total: shelf ? 0 : null, snapshot_outside_funnel: hasCatalog && shelf ? 0 : null});
- const marketplaces = new Map(PLATFORMS.map(name => [name, stats()]));
+ const rawFeed = rawRecordsByMarketplace(input?.rawDealFeed);
+ const records = hasCatalog ? selectorInput(catalog).records.filter(row => !rawFeed.has(platform(row))) : [];
+ for (const rows of rawFeed.values()) for (const row of rows) records.push(row);
+ const hasImage = shelf && (hasCatalog || rawFeed.size) ? imageCheck(input, now) : null;
+ const stats = name => {
+  const raw = rawFeed.has(name) ? 0 : null;
+  const measured = shelf && (hasCatalog || raw !== null) ? 0 : null;
+  return {raw, with_sale_price: measured, with_valid_image: measured, in_snapshot: measured,
+   snapshot_total: shelf ? 0 : null, snapshot_outside_funnel: measured};
+ };
+ const marketplaces = new Map(PLATFORMS.map(name => [name, stats(name)]));
  const statsFor = name => {
-  if (!marketplaces.has(name)) marketplaces.set(name, stats());
+  if (!marketplaces.has(name)) marketplaces.set(name, stats(name));
   return marketplaces.get(name);
  };
  const candidates = new Map(), published = new Map();
@@ -107,8 +124,10 @@ export function buildDealSourceFunnel(input, snapshot, {now = sourceTime(snapsho
  }
  for (const [identity, group] of candidates) {
   const counts = statsFor(platform(group[0]));
+  if (counts.raw !== null) counts.raw++;
+  if (!shelf) continue;
   const row = newest(group);
-  if (!shelf || !row || !hasSalePrice(row, now)) continue;
+  if (!row || !hasSalePrice(row, now)) continue;
   counts.with_sale_price++;
   if (!hasImage(row, identity)) continue;
   counts.with_valid_image++;
@@ -117,16 +136,23 @@ export function buildDealSourceFunnel(input, snapshot, {now = sourceTime(snapsho
  for (const name of published.values()) {
   const counts = statsFor(name);
   counts.snapshot_total++;
-  if (hasCatalog) counts.snapshot_outside_funnel++;
+  if (counts.snapshot_outside_funnel !== null) counts.snapshot_outside_funnel++;
  }
  for (const counts of marketplaces.values()) {
-  counts.drops = counts.in_snapshot === null ? null : {with_sale_price: null,
+  counts.drops = counts.in_snapshot === null ? null : {
+   with_sale_price: counts.raw === null ? null : counts.raw - counts.with_sale_price,
    with_valid_image: counts.with_sale_price - counts.with_valid_image,
    in_snapshot: counts.with_valid_image - counts.in_snapshot};
   counts.biggest_drop = null;
+  if (counts.raw === null || counts.drops === null) continue;
+  // In a tie, keep the first step where the loss occurs.
+  for (const [stage, count] of Object.entries(counts.drops)) {
+   if (count > (counts.biggest_drop?.count ?? 0)) counts.biggest_drop = {stage, count};
+  }
  }
  return {schema: 'jayt-deal-source-funnel-v1', as_of: shelf ? new Date(now).toISOString() : null,
-  input_stage: 'raw_feed_missing', missing_identity,
+  input_stage: !rawFeed.size ? 'raw_feed_missing' : rawFeed.size === PLATFORMS.length ? 'raw_feed' : 'raw_feed_partial',
+  missing_identity,
   per_marketplace: Object.fromEntries(marketplaces)};
 }
 
