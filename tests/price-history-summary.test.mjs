@@ -1,9 +1,7 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import {readFile} from 'node:fs/promises';
-import {fileURLToPath} from 'node:url';
 import {dedupePriceObservations} from '../lib/price-observation-dedupe.mjs';
-import {readFeedPriceHistory} from '../lib/feed-price-history.mjs';
 import {priceHistorySummary, formatPriceHistorySummaryText} from '../lib/price-history-summary.mjs';
 
 const iso = (dayOffset, hourUtc = 5, minuteUtc = 0) =>
@@ -124,6 +122,10 @@ test('nhãn 30 ngày: 29 ngày không có chữ "30 ngày", đủ 30 ngày mới
  assert.equal(summary30.days_observed, 30);
  assert.deepEqual(summary30.text_vars, {days_observed: 30});
  assert.equal(formatPriceHistorySummaryText(summary30), 'Thấp nhất trong 30 ngày JayT ghi');
+ assert.equal(formatPriceHistorySummaryText({...summary29, text_vars: summary30.text_vars}), null);
+ assert.equal(formatPriceHistorySummaryText({...summary30, text_vars: summary29.text_vars}), null);
+ assert.equal(formatPriceHistorySummaryText({...summary30, text_vars: {}}), null);
+ assert.equal(formatPriceHistorySummaryText({...summary30, days_observed: undefined}), null);
 });
 
 test('thiếu current hoặc current không hợp lệ -> vắng mặt (null)', () => {
@@ -179,6 +181,22 @@ test('tích hợp dedupe và bất biến đầu vào không thứ tự', () => 
  assert.equal(summary.position, 'thap_nhat');
 });
 
+test('nguồn thử: điểm đánh dấu thử chỉ được tính trong snapshot thử', () => {
+ const rows = buildSeries(7, index => 100000 + index * 1000)
+  .map(row => ({...row, source: 'Shopee API'}));
+ const live = {current_vnd: 100000, allowFixtures: false};
+ assert.equal(priceHistorySummary(rows, live).days_observed, 7);
+ for (const fixture of [{source: 'fixture'}, {source_kind: 'FIXTURE_API'}, {fixtureOnly: true}]) {
+  const mixed = [{...rows[0], ...fixture}, ...rows.slice(1)];
+  assert.equal(priceHistorySummary(mixed, live), null);
+  assert.equal(priceHistorySummary(mixed, {...live, allowFixtures: true}).days_observed, 7);
+ }
+ const noisy = [...Array.from({length: 40}, (_, i) => makeObs(i + 10, 1)), ...rows];
+ const summary = priceHistorySummary(noisy, live);
+ assert.equal(summary.days_observed, 7);
+ assert.equal(summary.low_vnd, 100000);
+});
+
 test('hồi quy đột biến: hạ ngưỡng MIN_DAYS hoặc đổi múi giờ VN -> test bắt được lỗi', async () => {
  const source = await readFile(new URL('../lib/price-history-summary.mjs', import.meta.url), 'utf8');
  const dataWindowUrl = JSON.stringify(new URL('../lib/data-window.mjs', import.meta.url).href);
@@ -206,62 +224,58 @@ test('hồi quy đột biến: hạ ngưỡng MIN_DAYS hoặc đổi múi giờ 
   {code: 'ERR_ASSERTION'});
 });
 
-test('dữ liệu thật (read-only): đo số deal có trường / tổng theo sàn và số deal thap_nhat', async t => {
- let snapshot = null;
- try {
-  snapshot = JSON.parse(await readFile(new URL('../state/site-snapshot.json', import.meta.url), 'utf8'));
- } catch (error) {
-  if (error.code !== 'ENOENT') throw error;
- }
- const now = snapshot?.generatedAt ? Date.parse(snapshot.generatedAt) : Date.now();
- const historyDir = fileURLToPath(new URL('../state/price-history', import.meta.url));
- const points = await readFeedPriceHistory({directory: historyDir, now, minimumDays: 0});
- const bySku = new Map();
- const byPlatformSku = new Map();
- for (const point of points) {
-  if (!bySku.has(point.item_id)) bySku.set(point.item_id, []);
-  bySku.get(point.item_id).push(point);
-  const fullKey = point.platform + ':' + point.item_id;
-  if (!byPlatformSku.has(fullKey)) byPlatformSku.set(fullKey, []);
-  byPlatformSku.get(fullKey).push(point);
- }
-
- const deals = snapshot?.shelves?.find(shelf => shelf.id === 'deals')?.items ?? [];
- const dealStats = Object.create(null);
+function dealCoverage(snapshot) {
+ const deals = snapshot.shelves?.find(shelf => shelf.id === 'deals')?.items ?? [];
+ const details = new Map((snapshot.productDetails ?? []).map(row => [row.itemId, row]));
+ const byPlatform = new Map();
  for (const deal of deals) {
   const platform = deal.platform ?? 'unknown';
-  dealStats[platform] ??= {total: 0, with_summary: 0, thap_nhat: 0};
-  dealStats[platform].total++;
-  const obs = byPlatformSku.get(deal.id) ?? bySku.get(deal.id) ?? [];
-  const summary = priceHistorySummary(obs, {current_vnd: deal.priceVnd, now});
-  if (summary) {
-   dealStats[platform].with_summary++;
-   if (summary.position === 'thap_nhat') dealStats[platform].thap_nhat++;
-   assert.ok(summary.days_observed >= 7);
-   assert.ok(summary.low_vnd <= summary.high_vnd);
-  }
+  if (!byPlatform.has(platform)) byPlatform.set(platform, {total: 0, with_summary: 0, thap_nhat: 0});
+  const counts = byPlatform.get(platform);
+  counts.total++;
+  const summary = details.get(deal.id)?.price_history_summary;
+  if (!summary) continue;
+  assert.ok(summary.days_observed >= 7);
+  assert.ok(summary.low_vnd <= summary.high_vnd);
+  assert.equal(summary.current_vnd, deal.priceVnd);
+  counts.with_summary++;
+  if (summary.position === 'thap_nhat') counts.thap_nhat++;
  }
+ return Object.fromEntries(byPlatform);
+}
 
- const storeStats = Object.create(null);
- for (const [key, obs] of byPlatformSku.entries()) {
-  const platform = obs[0]?.platform ?? key.split(':')[0];
-  storeStats[platform] ??= {skus: 0, with_summary: 0, thap_nhat: 0};
-  storeStats[platform].skus++;
-  const latest = obs.reduce((best, cur) => Date.parse(cur.observed_at) > Date.parse(best.observed_at) ? cur : best, obs[0]);
-  const summary = priceHistorySummary(obs, {current_vnd: latest?.price_vnd, now});
-  if (summary) {
-   storeStats[platform].with_summary++;
-   if (summary.position === 'thap_nhat') storeStats[platform].thap_nhat++;
-   assert.ok(summary.days_observed >= 7);
-   assert.ok(summary.low_vnd <= summary.high_vnd);
-   assert.equal(summary.text_code, summary.position === 'thap_nhat' ? 'low_in_days' : null);
+test('độ phủ snapshot: chỉ đếm trường xuất cho deal đúng mã món và sàn', () => {
+ const rows = buildSeries(7, i => 100000 + i * 1000);
+ const shopee = {id: 'shopee:1', platform: 'shopee', priceVnd: 100000};
+ const tiki = {id: 'tiki:1', platform: 'tiki', priceVnd: 106000};
+ const snapshot = {
+  shelves: [{id: 'deals', items: [shopee, {...shopee, id: 'shopee:2'}, tiki]}],
+  productDetails: [shopee, tiki, {...shopee, id: 'shopee:books'}].map(deal => ({
+   itemId: deal.id, price_history_summary: priceHistorySummary(rows, {current_vnd: deal.priceVnd})
+  }))
+ };
+ assert.deepEqual(dealCoverage(snapshot), {
+  shopee: {total: 2, with_summary: 1, thap_nhat: 1},
+  tiki: {total: 1, with_summary: 1, thap_nhat: 0}
+ });
+});
+
+test('dữ liệu thật: đo độ phủ theo sàn trên snapshot đã xuất', async t => {
+ for (const path of ['state/cloud/site-snapshot.json', 'state/site-snapshot.json']) {
+  let snapshot;
+  try {
+   snapshot = JSON.parse(await readFile(new URL('../' + path, import.meta.url), 'utf8'));
+  } catch (error) {
+   if (error.code !== 'ENOENT') throw error;
+   continue;
   }
+  if (snapshot.fixtureOnly !== false) continue;
+  const byPlatform = dealCoverage(snapshot);
+  t.diagnostic(JSON.stringify({path, generatedAt: snapshot.generatedAt, by_platform: byPlatform}));
+  if (!Object.keys(byPlatform).length) t.skip('Snapshot cục bộ có 0 deal. Đo lại ở kỳ sản xuất.');
+  return;
  }
-
- t.diagnostic(JSON.stringify({
-  snapshot_deals: deals.length > 0 ? dealStats : 'chua do duoc (0 deal trong state/site-snapshot.json)',
-  price_history_skus: bySku.size > 0 ? storeStats : 'chua do duoc (0 ban ghi trong state/price-history)'
- }));
+ t.skip('Thiếu snapshot thật để đếm deal.');
 });
 
 test('copy-gate: câu hiển thị low_in_days (7, 29, 30 ngày) đạt cổng copyGate', async () => {
