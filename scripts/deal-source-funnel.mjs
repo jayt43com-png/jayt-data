@@ -1,0 +1,148 @@
+import {readFile} from 'node:fs/promises';
+import {pathToFileURL} from 'node:url';
+import {sourceTime} from '../lib/data-window.mjs';
+import {platformKey} from '../lib/fair-ranking.mjs';
+import {validateRegistryEntry} from '../lib/image-registry.mjs';
+import {AUTO_OWNER} from '../lib/image-auto-gate.mjs';
+import {observedPrice} from '../lib/list-price-evidence.mjs';
+import {deriveMedia} from '../lib/media-derive.mjs';
+import {safeImage} from '../lib/site-snapshot.mjs';
+import {PLATFORMS, selectorInput} from './deal-selector.mjs';
+import {gateHarvestImages} from './image-auto-harvester.mjs';
+
+const HOUR = 3600000;
+const stages = ['raw', 'with_sale_price', 'with_valid_image', 'in_snapshot'];
+const text = value => typeof value === 'string' && value.trim();
+const platform = row => platformKey(row ?? {}) || 'unknown';
+const itemId = row => row.id ?? row.item_id ?? row.itemId;
+const hasId = value => Boolean(text(value) || Number.isSafeInteger(value));
+const key = (row, id) => JSON.stringify([platform(row), String(id)]);
+const observed = row => sourceTime(row.observed_at ?? row.observedAt);
+
+function hasSalePrice(row, now) {
+ const at = observed(row);
+ return observedPrice(row) !== null && !['LISTING', 'VARIANT_RANGE'].includes(row.priceKind ?? row.price_kind) &&
+  !row.historical && [row.source, row.source_url, row.sourceUrl, row.product_url, row.productUrl].some(text) &&
+  at <= now && now - at < 72 * HOUR &&
+  [row.expires_at, row.expiresAt, row.refresh_by].every(value => value == null || sourceTime(value) > now);
+}
+
+function newest(rows) {
+ let latest = rows[0], at = observed(latest), conflicting = false;
+ if (!Number.isFinite(at)) return null;
+ for (const row of rows.slice(1)) {
+  const time = observed(row);
+  if (!Number.isFinite(time)) return null;
+  if (time > at) { latest = row; at = time; conflicting = false; }
+  else if (time === at && JSON.stringify(row) !== JSON.stringify(latest)) conflicting = true;
+ }
+ return conflicting ? null : latest;
+}
+
+function imageCheck({imageRegistry, imageHarvest}, now) {
+ const registered = new Map(), harvested = new Map(), rejected = new Set();
+ for (const entry of imageRegistry?.images ?? []) {
+  if (!registered.has(entry?.url)) registered.set(entry?.url, entry);
+ }
+ for (const entry of imageRegistry?.rejections ?? []) {
+  if (entry.kind === 'deal' && entry.media?.rejected?.length) rejected.add(key(entry, entry.itemId));
+ }
+ if (imageHarvest && gateHarvestImages(imageRegistry, imageHarvest, {now}).status === 'PASS') {
+  const products = new Map(imageHarvest.items.filter(item => item.kind === 'deal').map(item => [item.id, item.product]));
+  for (const entry of imageRegistry.images) {
+   if (entry.owner === AUTO_OWNER && entry.kind === 'deal' && products.has(entry.itemId)) {
+    harvested.set(key(products.get(entry.itemId), entry.itemId), entry);
+   }
+  }
+ }
+ return (row, identity) => {
+  if (rejected.has(identity)) return false;
+  const photo = harvested.get(identity);
+  const url = photo?.imageUrl ?? row.image_url ?? row.imageUrl ?? row.image;
+  if (!safeImage(url)) return false;
+  const entry = photo ?? registered.get(url);
+  if (!photo && !validateRegistryEntry(entry, {now}).valid) return false;
+  const image = photo?.candidate?.provider === 'official-feed' ? {...photo, feedUrl: url} : entry;
+  return Boolean(deriveMedia({kind: 'product', image}).src);
+ };
+}
+
+export function buildDealSourceFunnel(input, snapshot, {now = sourceTime(snapshot?.generatedAt)} = {}) {
+ const shelf = Array.isArray(snapshot?.shelves) ? snapshot.shelves.find(value => value?.id === 'deals') : null;
+ if (snapshot && (!Array.isArray(shelf?.items) || !Number.isFinite(now))) throw Error('DEAL_SOURCE_FUNNEL_SNAPSHOT_INVALID');
+ // The collector does not retain every provider row. The funnel starts with the catalog supplied to selection.
+ const catalog = input?.catalog;
+ const records = catalog == null ? [] : selectorInput(catalog).records;
+ const hasCatalog = catalog != null;
+ const hasImage = hasCatalog && shelf ? imageCheck(input, now) : null;
+ const stats = () => ({raw: hasCatalog ? 0 : null, with_sale_price: hasCatalog && shelf ? 0 : null,
+  with_valid_image: hasCatalog && shelf ? 0 : null, in_snapshot: hasCatalog && shelf ? 0 : null,
+  snapshot_total: shelf ? 0 : null, snapshot_outside_funnel: hasCatalog && shelf ? 0 : null});
+ const marketplaces = new Map(PLATFORMS.map(name => [name, stats()]));
+ const statsFor = name => {
+  if (!marketplaces.has(name)) marketplaces.set(name, stats());
+  return marketplaces.get(name);
+ };
+ const candidates = new Map(), published = new Map();
+ let missing_identity = 0;
+ for (const row of records) {
+  const id = itemId(row);
+  if (!hasId(id)) { missing_identity++; continue; }
+  const identity = key(row, id), group = candidates.get(identity) ?? [];
+  group.push(row);
+  candidates.set(identity, group);
+ }
+ for (const item of shelf?.items ?? []) {
+  const prefix = `${item.platform}:`;
+  const id = typeof item.id === 'string' && item.id.startsWith(prefix) ? item.id.slice(prefix.length) : item.id;
+  published.set(key(item, id), platform(item));
+ }
+ for (const [identity, group] of candidates) {
+  const counts = statsFor(platform(group[0]));
+  counts.raw++;
+  const row = newest(group);
+  if (!shelf || !row || !hasSalePrice(row, now)) continue;
+  counts.with_sale_price++;
+  if (!hasImage(row, identity)) continue;
+  counts.with_valid_image++;
+  if (published.delete(identity)) { counts.in_snapshot++; counts.snapshot_total++; }
+ }
+ for (const name of published.values()) {
+  const counts = statsFor(name);
+  counts.snapshot_total++;
+  if (hasCatalog) counts.snapshot_outside_funnel++;
+ }
+ for (const counts of marketplaces.values()) {
+  counts.drops = counts.in_snapshot === null ? null : Object.fromEntries(stages.slice(1).map((stage, index) =>
+   [stage, counts[stages[index]] - counts[stage]]));
+  const count = counts.drops && Math.max(...Object.values(counts.drops));
+  counts.biggest_drop = count ? {count, steps: Object.keys(counts.drops).filter(stage => counts.drops[stage] === count)} : null;
+ }
+ return {schema: 'jayt-deal-source-funnel-v1', as_of: shelf ? new Date(now).toISOString() : null,
+  input_stage: hasCatalog ? 'snapshot_catalog_before_selection' : null, missing_identity,
+  per_marketplace: Object.fromEntries(marketplaces)};
+}
+
+async function read(file) {
+ try { return JSON.parse((await readFile(file, 'utf8')).replace(/^\uFEFF/, '')); }
+ catch (error) { if (error.code === 'ENOENT') return null; throw error; }
+}
+
+export async function runDealSourceFunnel({inputFile = 'state/cloud/snapshot-input.json',
+ snapshotFile = 'state/cloud/site-snapshot.json'} = {}) {
+ const [input, snapshot] = await Promise.all([read(inputFile), read(snapshotFile)]);
+ return buildDealSourceFunnel(input, snapshot);
+}
+
+if (process.argv[1] && import.meta.url === pathToFileURL(process.argv[1]).href) {
+ try {
+  const options = {}, keys = {'--input': 'inputFile', '--snapshot': 'snapshotFile'};
+  const args = process.argv.slice(2);
+  for (let i = 0; i < args.length; i++) {
+   const flag = args[i], value = args[++i], option = Object.hasOwn(keys, flag) && keys[flag];
+   if (!option || !value || value.startsWith('--') || Object.hasOwn(options, option)) throw Error('DEAL_SOURCE_FUNNEL_ARGUMENT_INVALID');
+   options[option] = value;
+  }
+  console.log(JSON.stringify(await runDealSourceFunnel(options), null, 2));
+ } catch (error) { console.error(error.message); process.exitCode = 1; }
+}
