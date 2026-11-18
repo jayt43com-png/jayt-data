@@ -244,3 +244,20 @@ test('tải: 5.000 bản ghi, không sửa đầu vào -> mọi mã hợp lệ �
   assert.equal(new Set(result.map(row => row.voucher_id)).size, result.length);
   assert.deepEqual(rows, before);
 });
+
+test('scope order: platform-wide code leads even when a shop code gives much more, in all 3 segments', () => {
+ const cases = [['UNDER_50K', 30000, 5000, 20000], ['FROM_50K_TO_200K', 100000, 10000, 40000], ['OVER_200K', 300000, 10000, 100000]];
+ for (const [segment, minimum, smallWide, bigShop] of cases) {
+  const wide = voucher('wide-' + segment, {scope: 'platform_wide', shop_id: 0, min_spend_vnd: minimum, discount_vnd: smallWide});
+  const shop = voucher('shop-' + segment, {scope: 'shop', min_spend_vnd: minimum, discount_vnd: bigShop});
+  const list = select([shop, wide])[segment];
+  assert.deepEqual(list.map(row => row.voucher_id), ['wide-' + segment, 'shop-' + segment]);
+  assert.ok(list[1].score > list[0].score, 'the shop code really scores higher, scope still decides');
+ }
+});
+test('scope order: Tiki Trading code sits between platform-wide and shop codes; inside one scope the score decides', () => {
+ const tiki = (id, fields) => voucher(id, {platform: 'tiki', ...fields});
+ const list = select([voucher('shop-big', {discount_vnd: 45000, min_spend_vnd: 100000}), tiki('trading', {shop_name: 'Tiki Trading', discount_vnd: 10000, min_spend_vnd: 100000}),
+  voucher('wide-small', {scope: 'platform_wide', shop_id: 0, discount_vnd: 10000, min_spend_vnd: 100000}), voucher('wide-big', {scope: 'platform_wide', shop_id: 0, discount_vnd: 30000, min_spend_vnd: 100000})]).FROM_50K_TO_200K;
+ assert.deepEqual(list.map(row => row.voucher_id), ['wide-big', 'wide-small', 'trading', 'shop-big']);
+});

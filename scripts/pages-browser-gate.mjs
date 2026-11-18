@@ -143,7 +143,7 @@ export async function browserPurchaseGate(url, {launch = launchBrowser, timeoutM
    const context = await send('Target.createBrowserContext');
    const {targetId} = await send('Target.createTarget', {url: 'about:blank', browserContextId: context.browserContextId});
    const {sessionId} = await send('Target.attachToTarget', {targetId, flatten: true});
-   const sessions = new Set([sessionId]), chains = new Map(), responses = new Map(), loading = new Set();
+   const sessions = new Set([sessionId]), chains = new Map(), responses = new Map(), loading = new Map();
    let clicking = false, setupFailed = false;
    const setup = async session => {
     await send('Network.enable', {}, session);
@@ -151,7 +151,7 @@ export async function browserPurchaseGate(url, {launch = launchBrowser, timeoutM
    };
    const listener = event => {
     if (event.sessionId === sessionId) {
-     if (event.method === 'Network.requestWillBeSent') loading.add(event.params.requestId);
+     if (event.method === 'Network.requestWillBeSent') loading.set(event.params.requestId, event.params.loaderId);
      if (['Network.loadingFinished', 'Network.loadingFailed'].includes(event.method)) loading.delete(event.params.requestId);
     }
     if (event.method === 'Target.attachedToTarget' && (event.sessionId === sessionId || event.params.targetInfo.openerId === targetId)) {
@@ -177,7 +177,8 @@ export async function browserPurchaseGate(url, {launch = launchBrowser, timeoutM
     const load = async () => {
      clicking = false;
      loading.clear();
-     await send('Page.navigate', {url}, sessionId);
+     await send('Page.bringToFront', {}, sessionId);
+     const {loaderId} = await send('Page.navigate', {url}, sessionId);
      while (!expired) {
       if (await evaluate(sessionId, `document.readyState === 'complete' && location.href === ${JSON.stringify(url)}`)) break;
       await pause();
@@ -187,8 +188,13 @@ export async function browserPurchaseGate(url, {launch = launchBrowser, timeoutM
      let previous, changed = Date.now();
      while (!expired) {
       const {current, pending} = await evaluate(sessionId, `({current: ${actionListScript}, pending: window.__jaytGateRenderPending})`);
-      if (pending !== 0 || loading.size || current !== previous) changed = Date.now();
-      if (pending === 0 && !loading.size && (actionList ? current === actionList : Date.now() - changed >= 250)) {
+      const inFlight = [...loading.values()].includes(loaderId);
+      if (pending !== 0 || inFlight || current !== previous) changed = Date.now();
+      if (pending === 0 && !inFlight && (actionList ? current === actionList : Date.now() - changed >= 250)) {
+       // A matching DOM after reload can precede Chromium's painted hit targets.
+       if (actionList && previous !== undefined && current !== previous) {
+        await evaluate(sessionId, 'new Promise(resolve => requestAnimationFrame(() => requestAnimationFrame(() => resolve())))');
+       }
        actionList ??= current;
        return;
       }

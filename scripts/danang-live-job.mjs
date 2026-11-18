@@ -7,6 +7,7 @@ import {parseLedgerCsv} from '../lib/editorial-ledger-csv.mjs';
 import {parseShowtimesCsv, collectShowtimes} from '../lib/showtimes.mjs';
 import {buildEntertainmentInventory} from '../lib/entertainment-inventory.mjs';
 import {runVenueGeoIndex} from './venue-geo-index.mjs';
+import {runCinemaShowtimes, cinemaShowtimeRows, CINEMA_SOURCES} from './cinema-showtimes-job.mjs';
 
 const HOUR = 3600000;
 export function refreshDanangFeed(feed, {now = Date.now()} = {}) {
@@ -123,11 +124,11 @@ export function danangDataStatus(result, {rollback = false} = {}) {
   assumption: 'GIẢ ĐỊNH: bên cung cấp nguồn ghi state/inbox/danang-input.json theo config/danang-input.schema.json trước lượt chạy; job không gọi mạng và không gia hạn bằng chứng.',
   needs_data: needs};
 }
-export async function runDanangJob({root = '.', now = Date.now(), fixtureFile, cached = false} = {}) {
+export async function runDanangJob({root = '.', now = Date.now(), fixtureFile, cached = false, executeCinema = false, cinemaOptions = {}} = {}) {
  if (cached && fixtureFile) throw Error('DANANG_MODE_INVALID');
  const cache = join(root, 'state/cloud/danang/input.json');
  const previous = await json(cache, null);
- let input, rollback = false;
+ let input, rollback = false, cinemaRefresh;
  try {
   const handoff = !cached && !fixtureFile ? await json(join(root, 'state/inbox/danang-input.json'), null) : null;
   input = cached ? previous ?? {} : fixtureFile ? {...await json(fixtureFile, null), fixtureOnly: true} : handoff !== null ? validateDanangInput(handoff) : {
@@ -138,6 +139,12 @@ export async function runDanangJob({root = '.', now = Date.now(), fixtureFile, c
    rows: await csvRows(join(root, 'state/editorial/dn-ledger'), parseLedgerCsv, /\.csv$/),
    showtimes: await csvRows(join(root, 'state/editorial/showtimes'), parseShowtimesCsv, /^\d{4}-\d{2}-\d{2}\.csv$/, (rows, file) => rows.map(row => ({...row, show_date: file.slice(0, 10)})))};
   input = recoverDanangInput(input, previous, {now});
+  if (executeCinema && !cached && !fixtureFile) {
+   cinemaRefresh = await runCinemaShowtimes({...cinemaOptions, root, now, execute: true});
+   const rows = cinemaShowtimeRows(cinemaRefresh, {now});
+   input.showtimes = [...rows, ...(input.showtimes ?? []).filter(row => !rows.some(fresh =>
+    fresh.cinema_id === row.cinema_id && fresh.movie === row.movie && fresh.show_date === row.show_date))];
+  }
   buildDanangFeed(input, {now});
  } catch (error) {
   if (!previous || fixtureFile || previous.fixtureOnly) throw error;
@@ -147,6 +154,8 @@ export async function runDanangJob({root = '.', now = Date.now(), fixtureFile, c
  if (result.honestyGate !== 'PASS' || result.fixtureOnly && !fixtureFile) throw Error('DANANG_PUBLICATION_GATE_HELD');
  if (!fixtureFile) await runVenueGeoIndex({root});
  if (rollback) result.outbox.push({code: 'SOURCE_ROLLBACK', item: 'V2-276', at: new Date(now).toISOString()});
+ if (cinemaRefresh?.status === 'HELD') result.outbox.push({code: 'CINEMA_SOURCE_HELD', item: 'V2-10621',
+  at: new Date(now).toISOString(), reason: cinemaRefresh.reason ?? 'PUBLIC_SOURCE_HELD', sources: cinemaRefresh.held ?? []});
  const output = fixtureFile ? 'state/cloud-fixtures/danang' : 'state/out';
  await atomic(join(root, output, 'danang-live-feed.json'), result);
  await atomic(join(root, fixtureFile ? 'state/cloud-fixtures/danang/outbox.json' : 'state/cloud/outbox/danang.json'), result.outbox);
@@ -161,7 +170,8 @@ if (process.argv[1] && import.meta.url === pathToFileURL(process.argv[1]).href) 
  try {
   const args = process.argv.slice(2);
   if (args.some(arg => !['--fixture', '--cached'].includes(arg)) || args.includes('--fixture') && args.includes('--cached')) throw Error('DANANG_ARGUMENT_INVALID');
-  const result = await runDanangJob(args.includes('--fixture') ? {fixtureFile: 'tests/fixtures/danang-places-and-movies.json', now: Date.parse('2026-11-09T12:00:00+07:00')} : {cached: args.includes('--cached')});
+  const result = await runDanangJob(args.includes('--fixture') ? {fixtureFile: 'tests/fixtures/danang-places-and-movies.json', now: Date.parse('2026-11-09T12:00:00+07:00')} : {cached: args.includes('--cached'), executeCinema: !args.includes('--cached'),
+   cinemaOptions: {sources: process.env.JAYT_CINEMA_SOURCES ? JSON.parse(process.env.JAYT_CINEMA_SOURCES) : CINEMA_SOURCES}});
   console.log(JSON.stringify({status: result.status, coverage: result.coverage, honestyGate: result.honestyGate, fixtureOnly: result.fixtureOnly}));
  } catch (error) { console.error('DANANG_JOB_FAILED:', error.message); process.exitCode = 1; }
 }

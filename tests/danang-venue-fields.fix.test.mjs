@@ -1,0 +1,73 @@
+import test from 'node:test';
+import assert from 'node:assert/strict';
+import {readFileSync} from 'node:fs';
+import {osmVenues} from '../scripts/danang-osm-job.mjs';
+import {buildSnapshot} from '../scripts/build-snapshot.mjs';
+import {venueFields} from '../lib/danang-venue-fields.mjs';
+
+const archived = JSON.parse(readFileSync(new URL('../state/out/danang-osm-venues.json', import.meta.url), 'utf8'));
+const original = archived.venues.find(v => /[^\x00-\x7f]/u.test(v.name));
+const now = Date.parse(original.hours.observed_at);
+const [, type, id] = original.hours.source_url.match(/\/(node|way)\/(\d+)$/);
+// Reconstruct the OSM envelope from a real venue; vary only the tags under test.
+function feed(schedule, name = original.name) {
+ return JSON.parse(JSON.stringify(osmVenues({elements: [{type, id: Number(id), lat: original.lat, lon: original.lon,
+  center: {lat: original.lat, lon: original.lon}, tags: {amenity: 'restaurant', name: original.name,
+   'name:vi': name, opening_hours: schedule}}]}, {now})));
+}
+const fields = (schedule, time) => venueFields(feed(schedule).venues[0], time);
+
+test('OSM job -> serialized feed -> snapshot retains accented name:vi', () => {
+ const input = feed('00:00-23:59');
+ const snapshot = buildSnapshot({danangOsm: input}, {now});
+ const row = snapshot.shelves.flatMap(s => s.items).find(v => v.venueId === original.id);
+ assert.ok(row);
+ assert.equal(input.venues[0].tags['name:vi'], original.name);
+ assert.equal(row.name_vi, original.name);
+ assert.equal(Object.hasOwn(row, 'tags'), false);
+});
+
+for (const name of [undefined, 'Ca phe Da Nang']) test(`OSM source name:vi ${name} is not invented`, () => {
+ const input = feed('00:00-23:59', name);
+ if (name === undefined) delete input.venues[0].tags['name:vi'];
+ assert.equal(Object.hasOwn(venueFields(input.venues[0], now), 'name_vi'), false);
+});
+
+test('23:59 source: just before closing keeps the exact closing time', () => {
+ const result = fields('00:00-23:59', '2026-11-17T16:58:59.999Z');
+ assert.equal(result.open_now, true);
+ assert.equal(result.open_until, '2026-11-17T16:59:00.000Z');
+});
+
+for (const time of ['2026-11-17T16:59:00Z', '2026-11-17T16:59:59.999Z']) test(`23:59 source: closed at ${time}`, () => {
+ const result = fields('00:00-23:59', time);
+ assert.equal(result.open_now, false);
+ assert.equal(Object.hasOwn(result, 'open_until'), false);
+});
+
+test('24:00 source survives serialization and remains open through the last minute', () => {
+ const result = fields('Tu 08:00-24:00', '2026-11-17T16:59:59.999Z');
+ assert.equal(result.open_now, true);
+ assert.equal(result.open_until, '2026-11-17T17:00:00.000Z');
+ assert.equal(fields('Tu 08:00-24:00', '2026-11-17T17:00:00Z').open_now, false);
+});
+
+test('24/7 source remains continuously open at 23:59', () => {
+ const result = fields(' 24/7 ', '2026-11-17T16:59:59.999Z');
+ assert.equal(result.open_now, true);
+ assert.equal(Object.hasOwn(result, 'open_until'), false);
+});
+
+test('mixed 23:59 and 24:00 source rules preserve each closing boundary', () => {
+ const schedule = 'Tu 08:00-23:59; We 08:00-24:00; PH off';
+ assert.equal(fields(schedule, '2026-11-17T16:58:00Z').open_until, '2026-11-17T16:59:00.000Z');
+ assert.equal(fields(schedule, '2026-11-17T16:59:00Z').open_now, false);
+ assert.equal(fields(schedule, '2026-11-18T16:59:00Z').open_until, '2026-11-18T17:00:00.000Z');
+});
+
+test('interval-only evidence does not invent a midnight closing time', () => {
+ const venue = feed('00:00-23:59').venues[0];
+ delete venue.tags.opening_hours;
+ assert.equal(venueFields(venue, '2026-11-17T16:58:00Z').open_until, '2026-11-17T16:59:00.000Z');
+ assert.equal(venueFields(venue, '2026-11-17T16:59:00Z').open_now, false);
+});

@@ -1,0 +1,1 @@
+- V2-313: thiếu nguồn deal nhỏ; chưa đủ 8 món có bằng chứng và affiliate đã kiểm.

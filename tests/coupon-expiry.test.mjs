@@ -126,3 +126,28 @@ test('mixed coupon feed still filters affiliate campaign mismatch per record and
  const allBad = await runCouponJob(job([bad]), deps);
  assert.equal(allBad.status, 'HELD'); assert.equal(allBad.reason, 'AFFILIATE_AND_TRUTH_GUARD'); assert.equal(allBad.writes, 0);
 });
+
+// 17/11 Argon SAFE-WITH-CHANGES: date-only 2038 placeholder is accepted ONLY for platform-wide Shopee freeship codes (FSV-<digits>, prior_type 1, shop 0, scope toan_san).
+const fsv = {end_time: '2038/01/18', code: 'FSV-395349433270272', prior_type: 1, raw_shop_id: 0, scope: 'toan_san'};
+test('FSV date-only 2038 placeholder with every platform-wide condition -> AVAILABLE', () => assert.equal(check(fsv).status, 'AVAILABLE'));
+test('FSV date-only placeholder but expiry_known true -> HELD SUSPICIOUS_EXPIRY', () => {
+ const r = check({...fsv, expiry_known: true}); assert.equal(r.status, 'HELD'); assert.ok(r.reasons.includes('SUSPICIOUS_EXPIRY'));
+});
+test('FSV date-only placeholder on another domain -> HELD', () => {
+ const r = check({...fsv, merchant: 'lazada'}); assert.equal(r.status, 'HELD');
+});
+test('FSV date-only placeholder observed more than 48h ago -> HELD SUSPICIOUS_EXPIRY', () => {
+ const r = check({...fsv, observed_at: new Date(now - 49 * 3600000).toISOString()}); assert.equal(r.status, 'HELD'); assert.ok(r.reasons.includes('SUSPICIOUS_EXPIRY'));
+});
+test('shop code with the date-only placeholder -> HELD SUSPICIOUS_EXPIRY', () => {
+ for (const change of [{code: 'SHOPCODE1'}, {raw_shop_id: 12345, scope: 'shop'}, {raw_shop_id: undefined}]) {
+  const r = check({...fsv, ...change}); assert.equal(r.status, 'HELD'); assert.ok(r.reasons.includes('SUSPICIOUS_EXPIRY'));
+ }
+});
+test('club code MKBMEXMUMCLUB (prior_type 2) with the date-only placeholder -> HELD SUSPICIOUS_EXPIRY', () => {
+ const r = check({...fsv, code: 'MKBMEXMUMCLUB', prior_type: 2}); assert.equal(r.status, 'HELD'); assert.ok(r.reasons.includes('SUSPICIOUS_EXPIRY'));
+});
+test('a real far-future date (2040/01/01) or an explicit expires_at -> still HELD', () => {
+ assert.equal(check({...fsv, end_time: '2040/01/01'}).status, 'HELD');
+ assert.equal(check({...fsv, expires_at: '2038-01-18T00:00:00Z'}).status, 'HELD');
+});
