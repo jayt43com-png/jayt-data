@@ -145,6 +145,38 @@ test('CLI: unknown flag or invalid clock -> nonzero usage or time error', () => 
  }
 });
 
+test('identity: merchant-only product_id and id captures -> latest observation per marketplace', () => {
+ const rows = platforms.flatMap(merchant => [
+  point(169, {platform: undefined, merchant, item_id: undefined, product_id: 0}),
+  point(48, {platform: undefined, merchant, item_id: undefined, id: `${merchant}:0`})
+ ]);
+ const report = build(rows);
+ for (const platform of platforms) {
+  assert.deepEqual(report.per_marketplace[platform],
+   {sku_total: 1, sku_le_48h: 1, sku_gt_48h: 0, sku_gt_7d: 0});
+  assert.equal(report.oldest.find(row => row.platform === platform).sku, '0');
+ }
+ assert.equal(report.ok, true);
+ assert.deepEqual(build(rows.reverse()), report);
+});
+
+test('CLI: each marketplace alone exceeds half stale -> failure despite fresh SKUs elsewhere', () => temporary(async directory => {
+ for (const platform of platforms) {
+  for (const other of platforms) {
+   const rows = other === platform ? [point(48, {platform: other, item_id: 'fresh'}),
+    point(48 + 1 / HOUR, {platform: other, item_id: 'stale'}),
+    point(168 + 1 / HOUR, {platform: other, item_id: 'oldest'})] :
+    Array.from({length: 10}, (_, i) => point(0, {platform: other, item_id: String(i)}));
+   await writeFile(join(directory, `${other}.jsonl`), rows.map(JSON.stringify).join('\n'));
+  }
+  const result = cli(directory);
+  assert.equal(result.status, 1, `${platform}: ${result.stderr}`);
+  assert.match(result.stderr, /PRICE_HISTORY_STALE/);
+  assert.ok(result.stdout.includes(platform));
+  assert.ok(result.stdout.includes('oldest'));
+ }
+}));
+
 test('mutation: allow exactly half stale to fail -> boundary contract catches regression', async () => {
  const code = await readFile(new URL('../scripts/price-history-staleness.mjs', import.meta.url), 'utf8');
  const changed = code.replace('stats.sku_gt_48h * 2 <= stats.sku_total', 'stats.sku_gt_48h * 2 < stats.sku_total');
