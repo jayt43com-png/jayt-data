@@ -163,6 +163,74 @@ test('rate limit: persistent or excessive Retry-After -> hold without early requ
  await assert.rejects(readFile(file, 'utf8'), {code: 'ENOENT'});
 });
 
+test('rate limit: standard header, provider header and JSON disagree -> wait for the first supplied delay', async t => {
+ const {run} = await workspace(t);
+ const waits = [];
+ let calls = 0;
+ const result = await run(async () => {
+  calls++;
+  if (calls === 1) return response({retry_after: 60}, 429, {'Retry-After': '2', retry_after: '60'});
+  if (calls === 2) return response({retry_after: 60}, 429, {retry_after: '1.5'});
+  return page([]);
+ }, {wait: async ms => { waits.push(ms); }});
+ assert.deepEqual(result, {status: 'PUBLISHED', orders: 0, writes: 0});
+ assert.equal(calls, 3);
+ assert.deepEqual(waits, [2250, 500, 1750, 500]);
+});
+
+test('rate limit: missing delay falls back, invalid JSON delay -> hold without retry', async t => {
+ const {run} = await workspace(t);
+ for (const retry_after of [[1], {seconds: 1}, true, -1]) {
+  let calls = 0;
+  const result = await run(async () => ++calls === 1 ? response({retry_after}, 429) : page([]));
+  assert.equal(result.status, 'HELD');
+  assert.equal(calls, 1);
+ }
+ let calls = 0;
+ const waits = [];
+ const result = await run(async () => ++calls === 1 ? response({}, 429) : page([]),
+  {wait: async ms => { waits.push(ms); }});
+ assert.deepEqual(result, {status: 'PUBLISHED', orders: 0, writes: 0});
+ assert.deepEqual(waits, [1250, 500]);
+});
+
+test('rate limit: chunked JSON exactly at the byte limit -> use the provider delay', async t => {
+ const {run} = await workspace(t);
+ const json = JSON.stringify({note: 'é', retry_after: '2.5'});
+ const encoder = new TextEncoder();
+ const bytes = encoder.encode(json + ' '.repeat(16384 - encoder.encode(json).length));
+ const split = bytes.indexOf(0xc3) + 1;
+ const body = new ReadableStream({start(controller) {
+  controller.enqueue(bytes.subarray(0, split));
+  controller.enqueue(bytes.subarray(split));
+  controller.close();
+ }});
+ const waits = [];
+ let calls = 0;
+ const result = await run(async () => ++calls === 1 ? new Response(body, {status: 429}) : page([]),
+  {wait: async ms => { waits.push(ms); }});
+ assert.deepEqual(result, {status: 'PUBLISHED', orders: 0, writes: 0});
+ assert.deepEqual(waits, [2750, 500]);
+});
+
+test('rate limit: chunked JSON beyond the byte limit -> cancel the body and use the default delay', async t => {
+ const {run} = await workspace(t);
+ const bytes = new TextEncoder().encode(JSON.stringify({note: 'é'.repeat(8192), retry_after: 60}));
+ let pulls = 0, cancelled = false;
+ const body = new ReadableStream({pull(controller) {
+  if (++pulls === 1) controller.enqueue(bytes);
+  else controller.close();
+ }, cancel() { cancelled = true; }}, {highWaterMark: 0});
+ const waits = [];
+ let calls = 0;
+ const result = await run(async () => ++calls === 1 ? new Response(body, {status: 429}) : page([]),
+  {wait: async ms => { waits.push(ms); }});
+ assert.deepEqual(result, {status: 'PUBLISHED', orders: 0, writes: 0});
+ assert.deepEqual(waits, [1250, 500]);
+ assert.equal(pulls, 1);
+ assert.equal(cancelled, true);
+});
+
 test('feed mode: dry-run and supplied fixtures -> no collector requests or JSONL publication', async t => {
  const {run, file} = await workspace(t);
  let calls = 0;

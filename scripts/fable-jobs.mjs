@@ -11,6 +11,7 @@ import {transactionEnvelope} from './revenue-job.mjs';
 
 const CONVERSIONS_FILE = 'state/out/conversions.jsonl';
 const DAY_MS = 86400000, PAGE_SIZE = 50, MAX_PAGES = 200, REQUEST_GAP_MS = 500;
+const MAX_RETRY_BODY_BYTES = 16 * 1024;
 
 async function optional(file) {
  try { return JSON.parse((await readFile(file, 'utf8')).replace(/^\uFEFF/, '')); }
@@ -44,19 +45,29 @@ function transactionRow(raw) {
  return row;
 }
 
-// The shared transport handles header-based retry. Also accept the provider's retry_after field.
+async function transactionRetryAfter(response) {
+ if (!response.body || Number(response.headers.get('content-length')) > MAX_RETRY_BODY_BYTES) return;
+ const decoder = new TextDecoder();
+ let size = 0, text = '';
+ try {
+  for await (const chunk of response.body) {
+   size += chunk.byteLength;
+   if (size > MAX_RETRY_BODY_BYTES) return;
+   text += decoder.decode(chunk, {stream: true});
+  }
+  return JSON.parse(text + decoder.decode())?.retry_after;
+ } catch {}
+}
+
+// Normalize the provider's retry_after field for the shared transport.
 async function transactionResponse(response) {
  if (response.status !== 429) return response;
- let delay = response.headers.get('retry-after') ?? response.headers.get('retry_after');
- if (delay === null && Number(response.headers.get('content-length')) <= 16384) {
-  try {
-   const text = await response.text();
-   if (text.length <= 16384) delay = JSON.parse(text)?.retry_after;
-  } catch {}
- }
+ const delay = response.headers.get('retry-after') ?? response.headers.get('retry_after')
+  ?? await transactionRetryAfter(response);
  if (delay == null) return response;
+ const seconds = typeof delay === 'number' || (typeof delay === 'string' && delay.trim() !== '') ? Number(delay) : NaN;
  return {status: 429, body: response.body, headers: new Headers({'retry-after':
-  /^0+(?:\.0+)?$/.test(String(delay)) ? String(REQUEST_GAP_MS / 1000) : String(delay)})};
+  String(seconds === 0 ? REQUEST_GAP_MS / 1000 : seconds)})};
 }
 
 async function collectConversionPages({token, now, fetchImpl, wait}) {
