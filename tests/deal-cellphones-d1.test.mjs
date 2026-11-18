@@ -15,6 +15,8 @@ const token = 'private-offline-token';
 async function harness(count = 12, deals = 8, schemaOverride = schema) {
  const db = new DatabaseSync(':memory:'); db.exec(schemaOverride);
  const stateDir = await mkdtemp(new URL('../.tmp-cellphones-d1-', import.meta.url));
+ // Keep feed history isolated from parallel jobs and the repository's history.
+ const historyDir = stateDir + '-history';
  const env = {CLOUDFLARE_ACCOUNT_ID: 'a'.repeat(32), CLOUDFLARE_DATABASE_ID: '00000000-0000-4000-8000-000000000000', CLOUDFLARE_API_TOKEN_V3: token};
  const rows = dealRows(count).map((r, i) => i < deals ? r : {...r, discount: r.price, discount_rate: 0, status_discount: 0});
  const calls = [], requests = [], limits = {statementParams: 100, requestParams: Infinity, singleEnvelope: false};
@@ -41,10 +43,10 @@ async function harness(count = 12, deals = 8, schemaOverride = schema) {
  };
  return {db, rows, calls, requests, stateDir, limits, setNow: value => { clock = value; }, setFault: (value, status = 403) => { fault = value; failureStatus = status; }, advance: () => { clock += 3600000; },
   setAfterCommitFault: value => { afterCommitFault = value; },
-  run: () => runDealJob({domain: 'cellphones.com.vn', execute: true, minFirstRun: 1,
+  run: () => runDealJob({domain: 'cellphones.com.vn', execute: true, minFirstRun: 1, historyDir,
    pagesOverride: [{rows, evidence: {observed_at: new Date(clock).toISOString()}}]}, {env, fetchImpl, stateDir, now: () => clock,
     d1Options: {logFile: join(stateDir, 'FEED_JOBS.log'), sleep: async () => {}}}),
-  close: async () => { db.close(); await rm(stateDir, {recursive: true, force: true}); }};
+  close: async () => { db.close(); await rm(stateDir, {recursive: true, force: true}); await rm(historyDir, {recursive: true, force: true}); }};
 }
 
 test('1000 synthetic CellphoneS rows use bounded batches; warm delta writes zero', async () => {

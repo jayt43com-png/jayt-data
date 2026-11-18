@@ -11,6 +11,7 @@ import {couponVotesFetch} from './coupon-votes.js';
 import {couponSurvivalFetch} from './coupon-survival.js';
 import {resolverFetch as legacyResolverFetch} from './resolve.js';
 import {runSavedPriceAlerts, savedPushFetch} from './saved-price-alerts.js';
+import {policyFetch} from './policies.js';
 
 export async function runAllScheduled(env, options = {}) {
  // Independent pipelines: a voucher failure cannot suppress Tiki collection.
@@ -52,10 +53,12 @@ export default {
  },
  async fetch(request, env, ctx) {
   if (request) {
+   const policy = policyFetch(request);
+   if (policy) return policy;
    const savedPush = await savedPushFetch(request, env);
    if (savedPush) return savedPush;
    if (new URL(request.url).pathname.startsWith('/go/resolve-')) {
-    const legacy = await legacyResolverFetch(request, env || {});
+    const legacy = await legacyResolverFetch(request, env || {}, {ctx});
     if (legacy) return legacy;
    }
    const couponVote = await couponVotesFetch(request, env);

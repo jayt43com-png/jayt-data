@@ -1,7 +1,18 @@
 import assert from 'node:assert/strict';
 import {test} from 'node:test';
+import {readFileSync} from 'node:fs';
 import {parseOpeningHours, osmVenues} from '../scripts/danang-osm-job.mjs';
 import {projectDanangVenues} from '../lib/danang-venues.mjs';
+
+test('scheduled live feed refreshes OSM venues before snapshot publication and skips fixtures', () => {
+ const workflow = readFileSync(new URL('../.github/workflows/feed-jobs.yml', import.meta.url), 'utf8');
+ const step = workflow.split(/(?=^      - name:)/m).find(block => block.includes('run: node scripts/danang-osm-job.mjs'));
+ assert.ok(step, 'scheduled feed must call the OSM job');
+ assert.match(workflow, /cron: '0 \*\/2 \* \* \*'/);
+ assert.match(step, /if: env\.FIXTURES != 'true' && \(github\.event_name == 'workflow_dispatch' \|\| github\.event\.schedule == '0 \*\/2 \* \* \*'\)/);
+ const publish = workflow.indexOf('run: node scripts/cloud-feed-jobs.mjs --live');
+ assert.ok(publish > workflow.indexOf('run: node scripts/danang-osm-job.mjs'), 'refresh must precede snapshot input loading');
+});
 
 test('opening_hours: simple rules parse, anything else is rejected (never guessed)', () => {
  assert.deepEqual(parseOpeningHours('Mo-Su 07:00-22:30'), [{open: '07:00', close: '22:30', days: [0, 1, 2, 3, 4, 5, 6].sort(), closes_next_day: false}].map(x => ({...x, days: [0, 1, 2, 3, 4, 5, 6]})));

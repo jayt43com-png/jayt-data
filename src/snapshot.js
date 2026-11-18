@@ -38,6 +38,7 @@ export async function snapshotFetch(request, {now = Date.now(), data, routes, re
   if (coupon) {
    const link = links.find(row => row.goPath === url.pathname);
    if (env) await queueCommunity(request, env, ctx, {couponId: coupon.platform + ':' + coupon.id, type: 'go', now});
+   if (env) await queueTraffic(request, env, ctx, {kind: 'click', platform: link.platform, id: coupon.id, now});
    return new Response(null, {status: 302, headers: {Location: (goAffiliateLink(link, links, {now}) ?? link).aff_link, 'Cache-Control': 'no-store', 'Referrer-Policy': 'no-referrer'}});
   }
   if (links.some(link => link.goPath === url.pathname) && !routes.some(link => link.goPath === url.pathname))

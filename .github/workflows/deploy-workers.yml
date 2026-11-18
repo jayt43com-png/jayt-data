@@ -61,6 +61,7 @@ jobs:
           node --test tests/link-resolver.test.mjs tests/site-snapshot.test.mjs
           node --test tests/purchase-latency.test.mjs
           node --test tests/copy-metrics.test.mjs tests/traffic.test.mjs
+          node --test tests/go-click-disclosure.test.mjs
           node test/health.mjs
           node --test tests/coupon-votes.test.mjs tests/coupon-basket-optimizer.test.mjs
       - name: Workflow lint and offline deploy check
