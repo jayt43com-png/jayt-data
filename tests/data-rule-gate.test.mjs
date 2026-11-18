@@ -1,5 +1,8 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
+import {execFileSync} from 'node:child_process';
+import {readFileSync} from 'node:fs';
+import {fileURLToPath} from 'node:url';
 import {
  QL_02_TEXT,
  DATA_RULE_IDS,
@@ -201,8 +204,8 @@ test('9. tổng hợp snapshot: chỉ kiểm, không loại item và đếm đú
 });
 
 test('10. snapshot rỗng và nguyên văn QL-02: không chia 0/0 hay NaN%', () => {
- assert.ok(QL_02_TEXT.includes('QL-02'));
- assert.ok(QL_02_TEXT.includes('CHỦ ĐỘNG TỰ SOI'));
+ const ideas = readFileSync(new URL('../docs-argon/SO_Y_TUONG_CHU_TICH.md', import.meta.url), 'utf8');
+ assert.equal(QL_02_TEXT, ideas.match(/^\| QL-02 \|.*$/m)?.[0]);
 
  const emptySummary = checkSnapshotDataRules({shelves: [{id: 'deals', items: []}]}, {now: NOW});
  assert.equal(emptySummary.total, 0);
@@ -210,4 +213,63 @@ test('10. snapshot rỗng và nguyên văn QL-02: không chia 0/0 hay NaN%', () 
  const report = formatDataRuleReport(emptySummary);
  assert.ok(report.includes('chua do duoc (0 bản ghi)') || report.includes('chưa đo được (0 bản ghi)'));
  assert.equal(report.includes('NaN'), false);
+});
+
+test('đường nguồn: đường mua hợp lệ vẫn phát hiện nguồn thiếu tham số', () => {
+ const item = makeValidItem();
+ for (const [query, expected] of [
+  ['b=card&p=shopee', []],
+  ['p=shopee', [DATA_RULE_IDS.GO_MISSING_B]],
+  ['b=card', [DATA_RULE_IDS.GO_MISSING_P]],
+  ['b=%20&p=', [DATA_RULE_IDS.GO_MISSING_B, DATA_RULE_IDS.GO_MISSING_P]],
+ ]) {
+  const source = {...item.source, goPath: '/go/snapshot-source?' + query};
+  assert.deepEqual(checkItemRules({...item, source}, {now: NOW}).rule_ids, expected);
+ }
+});
+
+test('đường nguồn và đường mua: thiếu một đường vẫn báo thiếu trường', () => {
+ const item = makeValidItem();
+ for (const missing of [{goPath: null}, {source: {...item.source, goPath: null}}]) {
+  assert.deepEqual(checkItemRules({...item, ...missing}, {now: NOW}).rule_ids, [DATA_RULE_IDS.REQUIRED_FIELDS]);
+ }
+});
+
+test('đường affiliate: URL ngoài, đường sai và kệ toàn lỗi được đếm theo item', () => {
+ const paths = [
+  'https://shopee.vn/go/snapshot-sp-001?b=card&p=shopee',
+  '//shopee.vn/go/snapshot-sp-001?b=card&p=shopee',
+  '/go-snapshot-sp-001?b=card&p=shopee',
+  '/go/?b=card&p=shopee',
+ ];
+ const items = paths.map((goPath, index) => {
+  const item = makeValidItem({id: 'shopee:bad-' + index, goPath});
+  return {...item, source: {...item.source, goPath}};
+ });
+ const summary = checkSnapshotDataRules(items, {now: NOW});
+ assert.equal(summary.items.length, items.length);
+ assert.equal(summary.byPlatform.shopee.passRate, 0);
+ for (const ruleId of [DATA_RULE_IDS.GO_MISSING_B, DATA_RULE_IDS.GO_MISSING_P]) {
+  assert.equal(summary.byRule[ruleId], items.length);
+  assert.equal(summary.byPlatform.shopee.byRule[ruleId], items.length);
+ }
+});
+
+test('tuổi giá và bậc bằng chứng: sát ngưỡng, quá ngưỡng 1 ms và hết hạn đúng lúc kiểm', () => {
+ const item = makeValidItem({evidence_tier: 'E4'});
+ const atLimit = {...item, source: {...item.source, checkedAt: isoAt(NOW - 72 * HOUR)}};
+ assert.deepEqual(checkItemRules(atLimit, {now: NOW}).rule_ids, []);
+ assert.deepEqual(checkItemRules(atLimit, {now: NOW + 1}).rule_ids, [DATA_RULE_IDS.PRICE_AGE]);
+ assert.deepEqual(checkItemRules({...item, expiresAt: isoAt(NOW)}, {now: NOW}).rule_ids, [DATA_RULE_IDS.PRICE_AGE]);
+});
+
+test('báo cáo dòng lệnh: dùng giờ tạo snapshot và in tỷ lệ của từng sàn có bản ghi', () => {
+ const gate = fileURLToPath(new URL('../lib/data-rule-gate.mjs', import.meta.url));
+ const fixture = fileURLToPath(new URL('../fixtures/dashboard/site-snapshot.json', import.meta.url));
+ const snapshot = JSON.parse(readFileSync(fixture, 'utf8'));
+ const expected = checkSnapshotDataRules(snapshot, {now: Date.parse(snapshot.generatedAt)});
+ const stdout = execFileSync(process.execPath, [gate, fixture], {encoding: 'utf8'});
+ assert.ok(expected.total > 0);
+ const checkedAt = new Date(snapshot.generatedAt).toISOString();
+ assert.equal(stdout.trim(), `Mốc kiểm: ${checkedAt}\n${formatDataRuleReport(expected)}`);
 });
