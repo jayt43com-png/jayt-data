@@ -52,9 +52,15 @@ test('history identity: wrong or missing item, variant, seller, platform and sou
 test('history identity: missing current provenance or seller -> no alert', () => {
  for (const patch of [{seller_key: undefined}, {id: undefined}, {platform: undefined},
   {priceSource: null, discountEvidence: null}, {priceSource: {...record.priceSource, provider: 'EDITORIAL'}},
-  {priceSource: {...record.priceSource, source_url: 'https://example.test/other'}}]) {
+  {product_url: 'https://example.test/other'}]) {
   assert.equal(detect({...record, ...patch}), null, JSON.stringify(patch));
  }
+});
+
+test('history source: product URL and affiliate evidence URL differ -> match the recorded product URL', () => {
+ const product_url = 'https://example.test/product';
+ const points = history.map(point => ({...point, source_url: product_url}));
+ assert.deepEqual(detect({...record, product_url}, points), detect());
 });
 
 test('history window: thirty complete Vietnam days -> include boundary and exclude older, current and future days', () => {
@@ -181,4 +187,39 @@ test('automation: live feed and snapshot already call the integrity audit -> ale
  assert.match(cloud, /selectDeals\(\{records: selected, coupons: [^,]+, priceObservations\}/);
  assert.match(snapshot, /decide\(raw, \{now, priceObservations: normalized.priceObservations/);
  assert.match(workflow, /node scripts\/cloud-feed-jobs\.mjs --live/);
+});
+
+const smallRecord = {...record, is_official: undefined, trusted_shop: true, observedPrice: 40};
+const smallHistory = prices => prices.map((price_vnd, index) => ({...history[0], price_vnd,
+ observed_at: at(now - (prices.length - index) * 86400000)}));
+const run = (row = smallRecord, points = smallHistory(Array(7).fill(100))) => detect(row, points);
+
+test('giảm giá: đủ bảy ngày và đúng 60% -> cảnh báo theo trung vị', () => {
+ assert.deepEqual(run(), {confidence: 'HIGH', medianPriceVnd: 100, pointCount: 7,
+  dropBasisPoints: 6000, source: 'TEST_API', observed_at: smallRecord.observed_at});
+});
+test('điều kiện: thiếu tồn kho hoặc shop tin cậy -> không cảnh báo', () => {
+ for (const patch of [{in_stock: false}, {trusted_shop: false}, {product_url: 'https://example.test/other'},
+  {observedPrice: 0}]) assert.equal(run({...smallRecord, ...patch}), null);
+});
+test('giá hiện tại: dữ liệu thiếu, hết hạn hoặc lịch sử -> không cảnh báo', () => {
+ for (const row of [null, {...smallRecord, historical: true}, {...smallRecord, expires_at: at(now)},
+  {...smallRecord, expires_at: 'invalid'}]) assert.equal(run(row), null);
+ assert.equal(run({...smallRecord, expires_at: at(now + 1)}).dropBasisPoints, 6000);
+});
+test('ngưỡng: thiếu ngày hoặc giảm dưới 60% -> không cảnh báo', () => {
+ const points = smallHistory(Array(7).fill(100));
+ assert.equal(run(smallRecord, points.slice(1)), null);
+ assert.equal(run({...smallRecord, observedPrice: 41}), null);
+ assert.equal(run(smallRecord, points.map(point => ({...point, observed_at: points[0].observed_at}))), null);
+});
+test('lịch sử: nâng giá gần đây hoặc khác nguồn -> không cảnh báo', () => {
+ assert.equal(run({...smallRecord, observedPrice: 80}, smallHistory([100, 100, 100, 100, 300, 300, 300, 300, 300])), null);
+ assert.equal(run(smallRecord, smallHistory(Array(20).fill(100)).map(point => ({...point, source_url: 'https://example.test/other'}))), null);
+ assert.equal(run(smallRecord, smallHistory(Array(20).fill(0))), null);
+});
+test('nâng giá kéo dài: giá cũ thấp hơn không tạo cảnh báo giả', () => {
+ const points = smallHistory([100, 100, 100, 300, 300, 300, 300, 300, 300, 300]);
+ assert.equal(run({...smallRecord, observedPrice: 80}, points), null);
+ assert.equal(run(smallRecord, points).dropBasisPoints, 8666);
 });
