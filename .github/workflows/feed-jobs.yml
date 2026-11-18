@@ -67,6 +67,8 @@ jobs:
         with:
           path: |
             state/cloud
+            state/out/deeplinks-state.json
+            state/out/deeplink-routes.json
             state/redirect-verified.json
             state/redirect-verified-local.json
             state/price-history
@@ -149,6 +151,9 @@ jobs:
           else
             node scripts/danang-live-job.mjs --cached
           fi
+      - name: Refresh Da Nang OSM venues before snapshot publication (every 2 hours)
+        if: env.FIXTURES != 'true' && (github.event_name == 'workflow_dispatch' || github.event.schedule == '0 */2 * * *')
+        run: node scripts/danang-osm-job.mjs
       - name: Harvest licensed photos and export credits (HA-01 to HA-04)
         run: |
           if [ "$FIXTURES" = "true" ]; then
@@ -187,6 +192,8 @@ jobs:
         id: collect
         if: env.FIXTURES != 'true' && steps.budget.outputs.run_live == 'true'
         env:
+          UNKNOWN_LINK_INGEST_ENABLED: 'true'
+          JAYT_CLOUD_FEED_ENABLED: ${{ vars.JAYT_CLOUD_FEED_ENABLED }}
           COPY_METRICS_ENABLED: '1'
           ACCESSTRADE_API_TOKEN: ${{ secrets.ACCESSTRADE_API_TOKEN }}
           GEMINI_API_KEY: ${{ secrets.GEMINI_API_KEY }}
@@ -194,12 +201,24 @@ jobs:
           CLOUDFLARE_API_TOKEN: ${{ secrets.CLOUDFLARE_API_TOKEN }}
           CLOUDFLARE_ACCOUNT_ID: ${{ secrets.CLOUDFLARE_ACCOUNT_ID }}
         run: node scripts/cloud-feed-jobs.mjs --live
+      - name: Report voucher expiry by marketplace
+        if: env.FIXTURES != 'true' && steps.collect.outcome == 'success'
+        run: node scripts/voucher-expiry-histogram.mjs
+      - name: Report voucher shelf funnel by marketplace
+        if: env.FIXTURES != 'true' && steps.collect.outcome == 'success'
+        run: node scripts/voucher-shelf-funnel.mjs
+      - name: Audit Da Nang name diacritics from the current live snapshot
+        if: env.FIXTURES != 'true' && steps.collect.outcome == 'success'
+        # Read counts/total in this step's log; full names/first20 are in the feed-jobs artifact below.
+        run: node scripts/danang-diacritics-audit.mjs --events state/cloud/site-snapshot.json
       - name: Save counters even when a feed is HELD
         if: always() && env.FIXTURES != 'true'
         uses: actions/cache/save@v4
         with:
           path: |
             state/cloud
+            state/out/deeplinks-state.json
+            state/out/deeplink-routes.json
             state/redirect-verified.json
             state/redirect-verified-local.json
             state/price-history
@@ -216,6 +235,14 @@ jobs:
           else
             node scripts/snapshot-gate.mjs --input state/cloud/snapshot-input.json --snapshot state/cloud/site-snapshot.json --routes state/cloud/snapshot-routes.json
           fi
+      - name: Report top eight deals with evidence from at least three platforms
+        if: always() && (env.FIXTURES == 'true' || steps.collect.outcome != 'skipped')
+        run: |
+          if [ "$FIXTURES" = "true" ]; then
+            node scripts/top8-platform-evidence.mjs --snapshot state/site-snapshot.json
+          else
+            node scripts/top8-platform-evidence.mjs --snapshot state/cloud/site-snapshot.json
+          fi
       - name: Keep logs, state and outbox for every run
         if: always()
         uses: actions/upload-artifact@v4
@@ -230,8 +257,11 @@ jobs:
             state/cloud-fixtures/
             state/out/brand-safety-audit.json
             state/out/coupons-optimized.json
+            state/out/voucher-expiry-histogram.json
+            state/out/voucher-shelf-funnel.json
             state/out/assistant-combos.json
             state/out/danang-live-feed.json
+            state/out/danang-diacritics-audit.json
             state/V2-276.status.json
             state/V2-277.status.json
             state/out/campaign-image-terms.json

@@ -1,6 +1,8 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import {mkdtemp, readFile, writeFile, rm} from 'node:fs/promises';
+import fs from 'node:fs/promises';
+import {syncBuiltinESMExports} from 'node:module';
 import {join} from 'node:path';
 import {snapshotSample, now as sampleNow} from '../fixtures/site-snapshot.sample.mjs';
 import {buildSnapshot, runBuildSnapshot} from '../scripts/build-snapshot.mjs';
@@ -28,16 +30,16 @@ const sample = async () => shift(await snapshotSample());
 const options = {now, allowFixtures: true};
 async function workspace(run) {
  const root = await mkdtemp(new URL('../.tmp-peak-shield-', import.meta.url));
- // runLive has repository-scoped status/derived outputs as well as its private root.
- const outputs = ['state/V2-300.status.json', 'state/out/assistant-combos.json', 'state/out/coupons-optimized.json', 'state/out/brand-safety-audit.json'];
- const originals = await Promise.all(outputs.map(async file => {
-  try { return await readFile(file); } catch (error) { if (error.code === 'ENOENT') return null; throw error; }
- }));
- try { await run(root); } finally {
-  for (let index = 0; index < outputs.length; index++) {
-   if (originals[index] === null) await rm(outputs[index], {force: true});
-   else await writeFile(outputs[index], originals[index]);
-  }
+ const cwd = process.cwd();
+ try {
+  // runLive also reads/writes cwd-relative feeds: keep checked-in data out of fixture publications.
+  // Share only the configuration and renderer required by the real publication gate.
+  for (const file of ['wrangler.toml', 'snapshot-render-demo.html', 'snapshot-render-demo.js'])
+   await writeFile(join(root, file), await readFile(new URL('../' + file, import.meta.url)));
+  process.chdir(root);
+  await run(root);
+ } finally {
+  process.chdir(cwd);
   await rm(root, {recursive: true, force: true});
  }
 }
@@ -73,6 +75,63 @@ test('shield status: failed write -> rejects caller and permits the next write a
  await rm(join(root, 'state'));
  await shieldStatus({}, {root, now});
  assert.equal((await readShield(join(root, 'state/V2-300.status.json'))).status, 'READY');
+}));
+
+test('shield file queue: open reader -> same-file write waits while another file progresses', async t => workspace(async root => {
+ const file = join(root, 'state/V2-300.status.json'), light = {selected: 0};
+ await shieldStatus({}, {root, now, light});
+ let release, started, reading = false, overlaps = 0;
+ const gate = new Promise(resolve => { release = resolve; });
+ const entered = new Promise(resolve => { started = resolve; });
+ const originalRead = fs.readFile, originalMkdir = fs.mkdir;
+ const readerMock = t.mock.method(fs, 'readFile', async (...args) => {
+  const value = await originalRead(...args);
+  if (args[0] === file && !reading) {
+   reading = true; started();
+   await gate;
+  }
+  return value;
+ });
+ const mkdirMock = t.mock.method(fs, 'mkdir', async (...args) => {
+  if (args[0] === join(root, 'state') && reading) overlaps++;
+  return originalMkdir(...args);
+ });
+ syncBuiltinESMExports();
+ const reader = readShield(file);
+ let writer;
+ try {
+  await entered;
+  // Use the equivalent relative path too: it must share the same file queue.
+  writer = shieldStatus({}, {root: '.', now, light: {selected: 1}});
+  await new Promise(resolve => setImmediate(resolve));
+  await shieldStatus({}, {root: join(root, 'other'), now, light: {selected: 2}});
+  assert.equal(overlaps, 0, 'a reader must close before a same-file write starts');
+ } finally {
+  reading = false; release();
+  await Promise.allSettled([reader, writer]);
+  readerMock.mock.restore(); mkdirMock.mock.restore(); syncBuiltinESMExports();
+ }
+ assert.deepEqual((await reader).peakLight, light);
+ assert.equal((await readShield(file)).peakLight.selected, 1);
+ assert.equal((await readShield(join(root, 'other/state/V2-300.status.json'))).peakLight.selected, 2);
+}));
+
+test('shield file queue: malformed JSON -> rejects read without blocking the next writer', async () => workspace(async root => {
+ await shieldStatus({}, {root, now});
+ const file = join(root, 'state/V2-300.status.json');
+ await writeFile(file, '{');
+ const [reader, writer] = await Promise.allSettled([readShield(file), shieldStatus({}, {root, now, light: {selected: 3}})]);
+ assert.equal(reader.status, 'rejected');
+ assert.ok(reader.reason instanceof SyntaxError);
+ assert.equal(writer.status, 'fulfilled');
+ assert.equal((await readShield(file)).peakLight.selected, 3);
+}));
+
+test('shield file queue: missing file before first write -> null then complete status', async () => workspace(async root => {
+ const file = join(root, 'state/V2-300.status.json');
+ const [missing] = await Promise.all([readShield(file), shieldStatus({}, {root, now})]);
+ assert.equal(missing, null);
+ assert.equal((await readShield(file)).status, 'READY');
 }));
 
 test('verified calendar enables the shield exactly 12 hours before sale and closes at its real end', async () => {

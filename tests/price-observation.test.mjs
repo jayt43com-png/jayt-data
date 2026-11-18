@@ -52,7 +52,8 @@ for (const count of [300, 4982]) test(`synthetic ${count} source prices publish 
    const statement = database.prepare(sql);
    return {results: statement.columns().length ? statement.all(...params) : [], meta: statement.columns().length ? {} : statement.run(...params)};
   };
-  const job = {feedFile, spidsFile, previousRows: count, lastModified: modified, execute: true};
+  // Keep fixture history isolated from shared state and parallel price jobs.
+ const job = {feedFile, spidsFile, previousRows: count, lastModified: modified, execute: true, historyDir: join(directory, 'price-history')};
   const deps = {now: () => now, env: {}, fetchImpl: forbidden, query};
   const result = await runFeedJob(job, deps);
   assert.equal(result.status, 'PUBLISHED'); assert.equal(result.records, count);
@@ -112,7 +113,7 @@ test('synthetic mixed 300: independent price jobs publish valid rows and hold ex
    return {results: statement.columns().length ? statement.all(...params) : [], meta: statement.columns().length ? {} : statement.run(...params)};
   };
   const deps = {now: () => now, env: {}, fetchImpl: forbidden, query};
-  const job = {feedFile, spidsFile, previousRows: 1, lastModified: modified, execute: true, affiliateLinks: links};
+  const job = {feedFile, spidsFile, previousRows: 1, lastModified: modified, execute: true, historyDir: join(directory, 'price-history'), affiliateLinks: links};
   for (const [index, row] of rows.entries()) {
    await writeFile(feedFile, encode(templates[0]) + encode(row));
    await writeFile(spidsFile, JSON.stringify([row[0]]));

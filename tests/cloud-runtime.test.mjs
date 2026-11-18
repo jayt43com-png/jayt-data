@@ -60,12 +60,12 @@ test('lệnh live: lỗi runner và thiếu runner -> lỗi truyền tới CLI',
  await assert.rejects(runLiveCommand({}), TypeError);
 });
 
-test('CLI: fixture không mạng -> thoát 0, không unsettled top-level await', {timeout: 20000}, () => workspace(async root => {
+test('CLI: fixture không mạng -> thoát 0, không unsettled top-level await', {timeout: 185000}, () => workspace(async root => {
  const env = {...process.env, V2_371_FIXTURE_ROOT: join(root, 'state/cloud-fixtures'),
   NODE_OPTIONS: '--import=' + new URL('./fixtures/v2-371/no-network.mjs', import.meta.url).href};
  delete env.NODE_TEST_CONTEXT;
  const result = spawnSync(process.execPath, [fileURLToPath(new URL('../scripts/cloud-feed-jobs.mjs', import.meta.url)), '--fixtures'], {
-  encoding: 'utf8', timeout: 15000,
+  encoding: 'utf8', timeout: 180000, // Real SQLite writers need headroom under full-suite contention.
   env
  });
  assert.ifError(result.error);

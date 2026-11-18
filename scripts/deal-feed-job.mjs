@@ -123,6 +123,8 @@ export async function rawGet(url, token, fetchImpl, now, {sleep = ms => new Prom
  for (let attempt = 1; ; attempt++) {
   try { return await rawGetOnce(url, token, fetchImpl, now); }
   catch (error) {
+   // 17/11: a dropped DNS lookup / reset connection (TypeError 'fetch failed') is retried like a rate limit.
+   if (error instanceof TypeError && /fetch failed/i.test(error.message) && attempt < tries) { await sleep(2000 * attempt); continue; }
    if (error?.message !== 'DEAL_SOURCE_RATE_LIMITED' || attempt >= tries) throw Error(error?.message === 'DEAL_SOURCE_RATE_LIMITED' ? 'DEAL_SOURCE_HTTP_FAILED' : error?.message);
    await sleep(Math.min(5000, (error.retryAfterMs ?? 1000) + 250));
   }

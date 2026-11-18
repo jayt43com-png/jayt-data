@@ -838,3 +838,17 @@ test('V2-354 wired: build-snapshot copy carries 6 rhythm slots and book lines, e
  }
  assert.ok(schema.$defs.copy.properties.rhythm && schema.$defs.copy.properties.bookLines && schema.$defs.copyLine);
 });
+test('V3 banks wired: build-snapshot copy carries copy.upgrade and copy.cardPdp, every line gated with requires, schema-valid', async () => {
+ const copy = build(await fixture()).copy;
+ const lines = [...Object.values(copy.upgrade), ...Object.values(copy.cardPdp)].flat();
+ assert.ok(lines.length === 99, 'lines: ' + lines.length);
+ for (const key of ['hero', 'heroReason', 'heroCode', 'timeChips', 'codeLead.single', 'codeLead.multi', 'evidence', 'chipEmpty.withOther']) assert.ok(copy.upgrade[key]?.length, key);
+ for (const key of ['cardSaving', 'cardSource', 'cardCouponChip', 'cardMeta', 'cardButtons', 'pdpHeadings', 'pdpNote', 'pdpBuyBar', 'pdpExpired']) assert.ok(copy.cardPdp[key]?.length, key);
+ for (const line of lines) {
+  assert.ok(copyGate(line.text), line.text);
+  assert.ok(line.requires.length > 0 && line.fields.every(field => line.text.includes('{' + field + '}')), line.id);
+ }
+ assert.equal(new Set(lines.map(line => line.id)).size, lines.length, 'ids unique across both banks');
+ assert.deepEqual(copy.upgrade.timeChips.map(line => line.text), ['Sáng nay ăn gì', 'Trưa nay ăn gì', 'Chiều cà phê đâu', 'Tối nay ăn gì']);
+ assert.ok(schema.$defs.copy.properties.upgrade && schema.$defs.copy.properties.cardPdp && schema.$defs.copyBankLine);
+});

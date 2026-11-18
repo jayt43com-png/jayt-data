@@ -222,7 +222,8 @@ test('JSON and append-only FEED_JOBS log agree; rerun automatically cleans expir
    assert.equal(cli.status, 0, cli.stderr);
    assert.equal(JSON.parse(await readFile(statusFile, 'utf8')).sources.filter(row => row.enabled).length, 1);
    const locked = spawnSync('powershell.exe', ['-NoProfile', '-Command',
-    "$mutex = New-Object System.Threading.Mutex($false, 'Local\\JayTFeedJobs'); $null = $mutex.WaitOne(); try { & powershell.exe -NoProfile -File feed-jobs.ps1; exit $LASTEXITCODE } finally { $mutex.ReleaseMutex(); $mutex.Dispose() }"], {encoding: 'utf8'});
+    "$mutex = New-Object System.Threading.Mutex($false, 'Local\\JayTFeedJobs'); $null = $mutex.WaitOne(); try { & powershell.exe -NoProfile -File feed-jobs.ps1; exit $LASTEXITCODE } finally { $mutex.ReleaseMutex(); $mutex.Dispose() }"],
+   {encoding: 'utf8', env: {...process.env, JAYT_FEED_JOBS_MUTEX: 'Local\\JayTFeedJobs'}});
    assert.equal(locked.status, 1);
    assert.match(locked.stderr, /FEED_JOBS_ALREADY_RUNNING/);
    // 11/11: parallel lanes ran this suite at once and collided on the ONE global mutex. JAYT_FEED_JOBS_MUTEX gives each run its own name; a holder of the default name must not block a run with another name.
@@ -234,5 +235,24 @@ test('JSON and append-only FEED_JOBS log agree; rerun automatically cleans expir
    assert.equal(otherName.status, 0, otherName.stderr);
    const badName = run('Local\\JayTFeedJobs', 'Global\\Somebody-else');   // names outside the Local\JayTFeedJobs* family are ignored: the default name stays, so the held default blocks
    assert.equal(badName.status, 1); assert.match(badName.stderr, /FEED_JOBS_ALREADY_RUNNING/);  }
+ } finally { await rm(dir, {recursive: true, force: true}); }
+});
+
+test('CLI entry points call feed jobs and FABLE with isolated fixture output', async () => {
+ const dir = await mkdtemp(join(tmpdir(), 'jayt-feed-cli-'));
+ try {
+  const inputFile = join(dir, 'input.json'), statusFile = join(dir, 'status.json');
+  await writeFile(inputFile, JSON.stringify({fixtureOnly: true}));
+  for (const entry of ['scripts/feed-jobs-cli.mjs', 'scripts/feed-jobs.mjs']) {
+   const cli = spawnSync(process.execPath, [entry, '--fable', '--dry-run', '--input', inputFile,
+    '--status-file', statusFile, '--log-file', join(dir, 'feed.log'), '--now', partners.now], {encoding: 'utf8'});
+   assert.equal(cli.status, 0, cli.stderr);
+   const status = JSON.parse(await readFile(statusFile, 'utf8'));
+   assert.deepEqual(Object.keys(status.internal_jobs.fable), ['conversions', 'tikiCoupons', 'walletOffers']);
+   assert.equal(status.internal_jobs.fable.tikiCoupons.reason, 'OFFLINE_NO_API');
+   const snapshot = JSON.parse(await readFile(join(dir, 'site-snapshot.json'), 'utf8'));
+   assert.ok(snapshot.shelves.every(shelf => shelf.items.length === 0));
+   assert.equal(snapshot.conversions, undefined);
+  }
  } finally { await rm(dir, {recursive: true, force: true}); }
 });

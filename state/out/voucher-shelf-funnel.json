@@ -1,0 +1,126 @@
+{
+ "schema": "jayt-voucher-shelf-funnel-v1",
+ "as_of": "2026-11-18T00:00:00.000Z",
+ "per_marketplace": {
+  "shopee": {
+   "raw": 53,
+   "qua_precheck": 53,
+   "con_han": 53,
+   "len_ke": 0,
+   "loai": {
+    "duplicate": 0,
+    "expired": 0,
+    "min_spend_over_price": 0,
+    "checked_over_24h": 0,
+    "missing_scope": 0,
+    "missing_expiry": 0,
+    "missing_checked_at": 53,
+    "not_on_shelf": 0
+   },
+   "chenh": 0
+  },
+  "tiktokshop": {
+   "raw": 0,
+   "qua_precheck": 0,
+   "con_han": 0,
+   "len_ke": 0,
+   "loai": {
+    "duplicate": 0,
+    "expired": 0,
+    "min_spend_over_price": 0,
+    "checked_over_24h": 0,
+    "missing_scope": 0,
+    "missing_expiry": 0,
+    "missing_checked_at": 0,
+    "not_on_shelf": 0
+   },
+   "chenh": 0
+  },
+  "lazada": {
+   "raw": 0,
+   "qua_precheck": 0,
+   "con_han": 0,
+   "len_ke": 0,
+   "loai": {
+    "duplicate": 0,
+    "expired": 0,
+    "min_spend_over_price": 0,
+    "checked_over_24h": 0,
+    "missing_scope": 0,
+    "missing_expiry": 0,
+    "missing_checked_at": 0,
+    "not_on_shelf": 0
+   },
+   "chenh": 0
+  },
+  "tiki": {
+   "raw": 0,
+   "qua_precheck": 0,
+   "con_han": 0,
+   "len_ke": 0,
+   "loai": {
+    "duplicate": 0,
+    "expired": 0,
+    "min_spend_over_price": 0,
+    "checked_over_24h": 0,
+    "missing_scope": 0,
+    "missing_expiry": 0,
+    "missing_checked_at": 0,
+    "not_on_shelf": 0
+   },
+   "chenh": 0
+  },
+  "cellphones": {
+   "raw": 0,
+   "qua_precheck": 0,
+   "con_han": 0,
+   "len_ke": 0,
+   "loai": {
+    "duplicate": 0,
+    "expired": 0,
+    "min_spend_over_price": 0,
+    "checked_over_24h": 0,
+    "missing_scope": 0,
+    "missing_expiry": 0,
+    "missing_checked_at": 0,
+    "not_on_shelf": 0
+   },
+   "chenh": 0
+  }
+ },
+ "totals": {
+  "raw": 53,
+  "qua_precheck": 53,
+  "con_han": 53,
+  "len_ke": 0,
+  "loai": {
+   "duplicate": 0,
+   "expired": 0,
+   "min_spend_over_price": 0,
+   "checked_over_24h": 0,
+   "missing_scope": 0,
+   "missing_expiry": 0,
+   "missing_checked_at": 53,
+   "not_on_shelf": 0
+  },
+  "chenh": 0
+ },
+ "unknown_platform": 0,
+ "shelf_without_eligible_raw": 0,
+ "status": "PARTIAL",
+ "snapshot_file": "site-snapshot.json",
+ "input_files": [
+  "out/coupons-optimized.json"
+ ],
+ "input_stage": {
+  "shopee": "optimized_fallback"
+ },
+ "missing_files": [
+  "cloud/site-snapshot.json",
+  "cloud/snapshot-input.json",
+  "cloud/coupons-accesstrade.json",
+  "inbox/coupon-multi.json",
+  "inbox/coupons-accesstrade.json"
+ ],
+ "unreadable_files": []
+}

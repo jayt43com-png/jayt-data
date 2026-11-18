@@ -5,9 +5,14 @@ import {spawnSync} from 'node:child_process';
 import {runCouponJob, fetchCouponPages, ENDPOINT} from './coupon-job.mjs';
 import {runDealJob} from './deal-feed-job.mjs';
 import {runFeedJob, d1Client, priceFeedSnapshotBatch} from './price-feed-job.mjs';
+import {runUnknownPriceQueue} from './unknown-link-price-job.mjs';
+import {runDeeplinkQueue, readDeeplinkRoutes} from './deeplink-queue-job.mjs';
+import {runSourceHealthReport, updateCrossMarketHealth} from './source-health-report.mjs';
+import {runPriceHistoryCoverage} from './price-history-coverage.mjs';
 import {runCouponSnapshotJob} from './coupon-snapshot-job.mjs';
 import {selectDeals, selectorInput} from './deal-selector.mjs';
 import {readFeedPriceHistory, price_min_30d} from '../lib/feed-price-history.mjs';
+import {dedupeHistoryCandidates} from '../lib/history-candidate-dedupe.mjs';
 import {priceObservationsFor} from '../lib/list-price-evidence.mjs';
 import {buildDailyPicks} from '../lib/daily-picks.mjs';
 import {fetchVenueSources} from './venue-source-job.mjs';
@@ -60,6 +65,15 @@ export async function publishMorningPicks(input, query, {now = Date.now()} = {})
 async function optional(file) {
  try { return JSON.parse(await readFile(file, 'utf8')); }
  catch (error) { if (error.code === 'ENOENT') return null; throw Error('CLOUD_STATE_INVALID'); }
+}
+
+// History candidates join the catalog before the usual image, redirect and truth gates.
+export async function appendHistoryCandidates(catalog, {now = Date.now(), directory = 'state/out'} = {}) {
+ const shopeeHistory = dedupeHistoryCandidates([...((await optional(join(directory, 'shopee-history-candidates.json')))?.records ?? []), ...((await optional(join(directory, 'tiktok-history-candidates.json')))?.records ?? [])]);
+ if (shopeeHistory.length) {
+  const known = new Set(catalog.records.map(record => record.id));
+  catalog.records = [...catalog.records, ...shopeeHistory.filter(record => record?.id && !known.has(record.id) && now - Date.parse(record.observed_at) < 72 * 3600000)];
+ }
 }
 
 // Called inside each existing writer after normalization, before its first D1 write.
@@ -146,7 +160,7 @@ export async function publicationGate({records, guard, total_rows, purpose}, {ht
   accepted[index] = row;
   checked++;
  }};
- if (purpose !== 'price-observation') await Promise.all(Array.from({length: Math.min(local ? 2 : 8, records.length)}, verify));
+ if (purpose !== 'price-observation') await Promise.all(Array.from({length: Math.min(local ? 6 : 8, records.length)}, verify));
  if (cacheFile) await rememberRedirects(cacheFile, updates, now);
  rejected.sort((a, b) => a.index - b.index);
  const detail = {redirectChecked: checked, rejected: rejected.length, reasons: {}, ip_sensitive: rejected.some(row => row.ip_sensitive), results: rejected};
@@ -367,6 +381,13 @@ export async function runLive({env = process.env, fetchImpl = globalThis.fetch, 
  const rawFetch = fetchImpl;
  // Local runs give the D1 reads/writes their own per-call timeout instead of the (possibly spent) feed-collection budget.
  const query = d1Client(cloudEnv, (...args) => (local ? rawFetch : fetchImpl)(...args));
+ // Queue is scanned before general feed collection, once per SKU per UTC day.
+ if (env.UNKNOWN_LINK_INGEST_ENABLED === 'true') {
+  try { await runUnknownPriceQueue({query, env, fetchImpl: rawFetch}); }
+  catch { /* Intake storage outages do not suppress established feeds. */ }
+  try { await runDeeplinkQueue({execute: true, query, env, fetchImpl: rawFetch}); }
+  catch { /* Keep established feeds and previously saved link receipts. */ }
+ }
  await mkdir(root, {recursive: true});
  const storedGolden = await readShield(GOLDEN_FILE);
  const golden = validGolden(storedGolden) ? storedGolden : null;
@@ -389,6 +410,7 @@ export async function runLive({env = process.env, fetchImpl = globalThis.fetch, 
   await writeFile(envFile, tokenKey + '=' + env.ACCESSTRADE_API_TOKEN + '\n', {mode: 0o600});
   cloudEnv.ACCESSTRADE_ENV_FILE = envFile;
   const batches = [], coupons = [], staged = {};
+  let healthCoupons = [], healthDirectCoupons = [], healthCompletePlatforms = [];
   const cacheRoot = root === ROOT ? 'state' : root;
   const localFile = join(cacheRoot, 'redirect-verified-local.json');
   const cacheFile = local ? localFile : join(cacheRoot, 'redirect-verified.json');
@@ -433,6 +455,7 @@ export async function runLive({env = process.env, fetchImpl = globalThis.fetch, 
      const captures = fetched.pages.map(page => ({endpoint: ENDPOINT, observed_at: page.evidence.observed_at,
       success: true, data: page.rows}));
      const normalized = collectMultiCoupons({snapshots: captures}, {jobs: COUPON_JOBS});
+     healthCoupons = normalized.records;
      const accepted = [], links = [];
      await Promise.all(normalized.records.map(async row => {
       try {
@@ -471,6 +494,12 @@ export async function runLive({env = process.env, fetchImpl = globalThis.fetch, 
   const deps = job => ({env: cloudEnv, fetchImpl, stateDir: join(root, 'hash-cache'),
    d1Options: {logFile: join(root, 'd1.log')},
    async beforePublish(feed) {
+    if (job === 'coupon-shopee') {
+     // Align the legacy collector's raw offer id with parseCoupon's per-code id.
+     healthDirectCoupons = feed.records.map(row => ({...row, provider: 'ACCESSTRADE',
+      id: `shopee:ACCESSTRADE:${row.id}:${row.code}`}));
+     healthCompletePlatforms.push('shopee');
+    }
     let gates;
     try { gates = await publicationGate(feed, {...gateOptions, http: redirectHttp(fetchImpl)}); }
     catch (error) { await save(join(root, 'results', job + '-gates.json'), {status: 'HELD', ...error.detail}); throw error; }
@@ -513,6 +542,10 @@ export async function runLive({env = process.env, fetchImpl = globalThis.fetch, 
     if (result.status === 'SNAPSHOT_WRITTEN') {
      const capture = await optional(join(root, 'coupons-accesstrade.json'));
      const normalized = collectMultiCoupons({snapshots: [capture]}, {jobs: COUPON_JOBS});
+     healthCoupons = normalized.records;
+     // Only a complete, unfiltered capture covers all four marketplaces.
+     if (!capture.acquisition?.partial && !capture.merchant && !capture.merchant_id && !normalized.sourceErrors.length)
+      healthCompletePlatforms = ['shopee', 'tiktokshop', 'lazada', 'tiki'];
      if (!normalized.records.length || normalized.held.length || normalized.sourceErrors.length || normalized.fixtureOnly) {
       return {status: 'HELD', reason: 'CLOUD_COUPON_SNAPSHOT_HELD',
        detail: {records: normalized.records.length, fixtureOnly: normalized.fixtureOnly,
@@ -567,6 +600,8 @@ export async function runLive({env = process.env, fetchImpl = globalThis.fetch, 
     return {...result, status: result.truthGuard.status === 'PASS' && result.honestyGate.status === 'PASS' ? 'READY_OFFLINE' : 'NEEDS_DATA'};
    }
   }, {root});
+  await runPriceHistoryCoverage({outFile: join(root, 'price-history-coverage.json')});
+  await runSourceHealthReport({records: [...healthDirectCoupons, ...healthCoupons], completePlatforms: healthCompletePlatforms, query, root});
   cloudPhase = 'snapshot';
   // Headers alone do not prove recovery: a 200 response body may still time out.
   const recovered = new Set(lightMode ? [] : transport.successes);
@@ -616,6 +651,13 @@ export async function runLive({env = process.env, fetchImpl = globalThis.fetch, 
   // Provider-issued templates/receipts can be provisioned in Actions without a local machine.
   // No default template: an example short link does not authorize arbitrary destinations.
   let merged = mergeSnapshotFeeds(sourceInput, previousInput, staged, cloudResult.jobs, {resolverSources: env.JAYT_RESOLVER_SOURCES});
+  if (env.UNKNOWN_LINK_INGEST_ENABLED === 'true') {
+   try {
+    const issuedLinks = await readDeeplinkRoutes();
+    merged.deeplinks = {...merged.deeplinks, issuedLinks: [...new Map([
+     ...(merged.deeplinks?.issuedLinks ?? []), ...issuedLinks].map(row => [row.url, row])).values()]};
+   } catch { /* Invalid route artifacts cannot replace accepted receipts. */ }
+  }
   if (staged['peak-coupons']) {
    const fresh = staged['peak-coupons'];
    const old = merged.feeds.coupons.records;
@@ -653,6 +695,10 @@ export async function runLive({env = process.env, fetchImpl = globalThis.fetch, 
   merged.traffic = await optional('state/out/traffic-snapshot.json');
   const catalog = selectorInput(merged.catalog);
   const now = Date.now();
+  // Shopee deals from JayT's own price history (scripts/observe-prices-job.mjs): only products at least 20% below a higher price seen on an earlier day.
+  // They join the catalog like any other record, so the usual image, redirect and truth gates still apply.
+  await appendHistoryCandidates(catalog, {now});
+  await updateCrossMarketHealth(catalog.records, {root, now});
   if (env.COPY_METRICS_ENABLED === '1') merged = refreshCopyMetrics(merged, {now});
   // Null keeps publication independent of an unapproved community source.
   delete merged.communityCounts;

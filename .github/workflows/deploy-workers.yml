@@ -13,6 +13,7 @@ on:
       - 'wrangler.health.toml'
       - 'schema.health.sql'
       - 'migrations/0278_resolver_links.sql'
+      - 'migrations/v2-10556-unknown-link.sql'
       - 'migrations/v2-292-traffic.sql'
       - 'migrations/v2-352-copy-metrics.sql'
       - 'migrations/v2-278-resolver.sql'
@@ -60,6 +61,7 @@ jobs:
           node --test tests/link-resolver.test.mjs tests/site-snapshot.test.mjs
           node --test tests/purchase-latency.test.mjs
           node --test tests/copy-metrics.test.mjs tests/traffic.test.mjs
+          node --test tests/go-click-disclosure.test.mjs
           node test/health.mjs
           node --test tests/coupon-votes.test.mjs tests/coupon-basket-optimizer.test.mjs
       - name: Workflow lint and offline deploy check
@@ -100,6 +102,8 @@ jobs:
         run: npx --yes wrangler@${WRANGLER_VERSION} d1 execute jayt-data --remote --config wrangler.health.toml --file schema.health.sql
       - name: Apply resolver link store
         run: npx --yes wrangler@${WRANGLER_VERSION} d1 execute jayt-data --remote --config wrangler.toml --file migrations/0278_resolver_links.sql
+      - name: Apply private unknown-link intake
+        run: npx --yes wrangler@${WRANGLER_VERSION} d1 execute jayt-data --remote --config wrangler.toml --file migrations/v2-10556-unknown-link.sql
       - name: Apply anonymous counters (idempotent, rollback by TRAFFIC_DISABLED=1 or traffic_control.enabled=0)
         run: npx --yes wrangler@${WRANGLER_VERSION} d1 execute jayt-data --remote --config wrangler.toml --file migrations/v2-292-traffic.sql
       - name: Apply anonymous copy counters (rollback with COPY_METRICS_DISABLED=1)

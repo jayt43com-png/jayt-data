@@ -169,6 +169,25 @@ test('asynchronous purchase buttons are awaited before counting and after each r
  }
 });
 
+test('reload ignores a pending favicon from the previous merchant document', async () => {
+ const f = fixture({staticAction: true, label: 'Đến Shopee', delayMs: 300});
+ let release, icons = 0;
+ const pendingIcon = new Promise(resolve => { release = resolve; });
+ const intercept = async url => {
+  if (url === new URL('/favicon.ico', tracked).href) {
+   icons++; await pendingIcon;
+   return {status: 404, body: ''};
+  }
+  const response = await f.intercept(url);
+  return url === tracked ? {...response, body: '<html><head><link rel="icon" href="/favicon.ico"></head><body>Book</body></html>'} : response;
+ };
+ try {
+  assert.notEqual(await browserPurchaseGate(site, {launch: () => launchBrowser({intercept})}), false);
+  assert.ok(icons > 0, 'the merchant favicon stays in flight during reload');
+  assert.ok(f.visited.filter(url => url === tracked).length >= 4, 'both actions reach the merchant at both viewports');
+ } finally { release(); }
+});
+
 test('discovery awaits in-flight render requests and ignores cancelled render timers', async () => {
  for (const broken of [false, true]) {
   const f = fixture({staticAction: true, label: 'Đến Shopee', broken});
@@ -184,6 +203,10 @@ test('discovery awaits in-flight render requests and ignores cancelled render ti
    return f.intercept(url);
   };
   assert.equal(await browserPurchaseGate(site, {launch: () => launchBrowser({intercept})}) !== false, !broken);
+  if (!broken) {
+   assert.ok(f.visited.filter(url => url === tracked).length >= 4, 'both actions reach the tracked merchant at both viewports');
+   assert.ok(f.visited.filter(url => url === site).length >= 4, 'rendering is awaited on the initial load and every reload');
+  }
  }
 });
 

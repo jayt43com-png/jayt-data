@@ -245,7 +245,12 @@ export async function runFeedJob(options, {fetchImpl = (...args) => globalThis.f
    need(!lastModified, 'FEED_HEADER_OVERRIDE_FORBIDDEN');
    controller = new AbortController();
    timer = setTimeout(() => controller.abort(), 300000);
-   const response = await fetchImpl(FEED_URL, {method:'GET', redirect:'manual', signal:controller.signal, headers:{Accept:'text/csv'}});
+   // 17/11: this machine's DNS drops lookups of datafeed.accesstrade.me now and then (ENOTFOUND, a one-minute blip held the price job 3 runs in a row): retry the connection, not the data.
+   let response;
+   for (let attempt = 1; ; attempt++) {
+    try { response = await fetchImpl(FEED_URL, {method:'GET', redirect:'manual', signal:controller.signal, headers:{Accept:'text/csv'}}); break; }
+    catch (error) { if (attempt >= 4 || controller.signal.aborted) throw error; await new Promise(resolve => setTimeout(resolve, 10000 * attempt)); }
+   }
    received_at = iso(now()); stream = response.body;
    need(response.status === 200 && stream, 'FEED_HTTP_FAILED');
    lastModified = response.headers.get('last-modified');
