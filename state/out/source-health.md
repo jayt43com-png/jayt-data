@@ -1,6 +1,6 @@
 # Sức khỏe nguồn deal
 
-Thời điểm lập báo cáo: 2026-11-18T01:51:05.815Z
+Thời điểm lập báo cáo: 2026-11-18T13:42:56.504Z
 
 | Sàn | Tổng dòng | Nhận | Giữ | Lý do giữ | Giá min / trung vị / max (đ) | Mẫu giá | Giảm niêm yết trung vị (%) | Mẫu giảm | Cờ | Hiện diện | Deal đã kiểm | Rác | Trạng thái |
 | --- | ---: | ---: | ---: | --- | --- | ---: | ---: | ---: | --- | ---: | ---: | ---: | --- |
