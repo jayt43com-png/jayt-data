@@ -18,30 +18,28 @@ const snapshot = fixture('site-snapshot');
 const [sample] = input.catalog.records;
 const count = (records, registry = input.imageRegistry) => buildDealSourceFunnel({catalog: {records}, imageRegistry: registry}, snapshot).per_marketplace.shopee;
 
-test('phễu theo sàn: đủ bốn bước, cùng mã trên hai sàn -> đếm riêng và giữ mọi bước rớt đồng hạng', () => {
+test('phễu theo sàn: chỉ có catalog -> báo thiếu feed thô và giữ số đo các bước sau theo sàn', () => {
  const report = buildDealSourceFunnel(input, snapshot);
  const {shopee, tiktokshop, lazada, tiki, cellphones} = report.per_marketplace;
- assert.equal(report.input_stage, 'snapshot_catalog_before_selection');
- assert.deepEqual(shopee, {raw: 4, with_sale_price: 3, with_valid_image: 2, in_snapshot: 1,
-  snapshot_total: 1, snapshot_outside_funnel: 0, drops: {with_sale_price: 1, with_valid_image: 1, in_snapshot: 1},
-  biggest_drop: {count: 1, steps: ['with_sale_price', 'with_valid_image', 'in_snapshot']}});
- assert.deepEqual(tiktokshop.biggest_drop, {count: 1, steps: ['with_valid_image']});
- assert.deepEqual(lazada.biggest_drop, {count: 1, steps: ['with_sale_price']});
+ assert.equal(report.input_stage, 'raw_feed_missing');
+ assert.deepEqual(shopee, {raw: null, with_sale_price: 3, with_valid_image: 2, in_snapshot: 1,
+  snapshot_total: 1, snapshot_outside_funnel: 0, drops: {with_sale_price: null, with_valid_image: 1, in_snapshot: 1},
+  biggest_drop: null});
+ assert.equal(tiktokshop.drops.with_valid_image, 1);
+ assert.equal(lazada.with_sale_price, 0);
  assert.equal(tiki.snapshot_total, 1);
  assert.equal(tiki.snapshot_outside_funnel, 1);
  assert.equal(tiki.in_snapshot, 0);
  assert.equal(cellphones.biggest_drop, null);
 });
 
-test('giá bán: thiếu nguồn, thiếu giờ, chỉ có giá niêm yết hoặc khoảng giá -> dừng ở bước đầu', () => {
+test('giá bán: thiếu nguồn, thiếu giờ, chỉ có giá niêm yết hoặc khoảng giá -> dừng ở bước giá', () => {
  const changes = [{source: undefined}, {observed_at: undefined}, {priceKind: 'LISTING'}, {priceKind: 'VARIANT_RANGE'},
   {price_vnd: undefined, listingPrice: 90000}, {price_vnd: 0}, {price_vnd: -1}];
  const rows = changes.map((change, i) => ({...sample, ...change, id: `price-${i}`}));
  const result = count(rows);
- assert.equal(result.raw, rows.length);
  assert.equal(result.with_sale_price, 0);
  assert.equal(result.with_valid_image, 0);
- assert.deepEqual(result.biggest_drop, {count: rows.length, steps: ['with_sale_price']});
 });
 
 test('giá bán: một đồng, đúng giờ kiểm, đã hết hạn hoặc tròn 72 giờ -> chỉ giữ giá và cửa sổ hợp lệ', () => {
@@ -53,13 +51,41 @@ test('giá bán: một đồng, đúng giờ kiểm, đã hết hạn hoặc tr�
  assert.equal(count(rows).with_sale_price, 2);
 });
 
+const priceProof = {source_kind: 'ACCESSTRADE_DATAFEED', source_url: 'https://fixture.invalid/price-evidence',
+ source: 'fixture', observed_at: sample.observed_at, price_vnd: sample.price_vnd};
+const feedDeal = (proof, id = sample.id) => ({...sample, id, source: undefined, discountEvidence: proof});
+
+test('nguồn giá trong feed: bằng chứng cùng giá và giờ kiểm -> deal vào snapshot', () => {
+ const result = count([feedDeal(priceProof)]);
+ assert.deepEqual([result.with_sale_price, result.with_valid_image, result.in_snapshot], [1, 1, 1]);
+});
+
+test('nguồn giá trong feed: thiếu loại nguồn hoặc URL hợp lệ -> dừng ở bước giá', () => {
+ for (const change of [{source_kind: undefined}, {source_url: undefined}, {source_url: 'http://fixture.invalid/price'}]) {
+  const result = count([feedDeal({...priceProof, ...change})]);
+  assert.equal(result.with_sale_price, 0);
+ }
+});
+
+test('nguồn giá trong feed: lệch giờ một mili giây, lệch giá một đồng hoặc giá sau mã -> không tính là giá bán', () => {
+ for (const change of [{observed_at: new Date(Date.parse(priceProof.observed_at) + 1).toISOString()},
+  {price_vnd: priceProof.price_vnd + 1}, {basis: 'VOUCHER_VERIFIED'}]) {
+  assert.equal(count([feedDeal({...priceProof, ...change})]).with_sale_price, 0);
+ }
+});
+
+test('nguồn giá trong feed: nhiều deal chỉ có bằng chứng lệch giá -> mọi deal rớt tại bước giá', () => {
+ const records = Array.from({length: 2000}, (_, i) => feedDeal({...priceProof, price_vnd: 0}, `proof-${i}`));
+ const result = count(records);
+ assert.equal(result.with_sale_price, 0);
+});
+
 test('danh tính: trùng món, bản mới thiếu giá, nhiều dòng sai -> đếm mỗi món một lần và không phục hồi giá cũ', () => {
  const newer = {...sample, observed_at: snapshot.generatedAt, price_vnd: 0};
  const many = Array.from({length: 2000}, () => ({...sample, id: undefined, item_id: undefined}));
  const report = buildDealSourceFunnel({catalog: {records: [newer, sample, ...many]}}, snapshot);
  const result = report.per_marketplace.shopee;
  assert.equal(report.missing_identity, many.length);
- assert.equal(result.raw, 1);
  assert.equal(result.with_sale_price, 0);
  assert.equal(result.snapshot_outside_funnel, 1);
 });
@@ -68,7 +94,6 @@ test('danh tính: hai giá khác nhau cùng giờ hoặc giờ bị thiếu -> k
  const conflict = {...sample, price_vnd: 123};
  for (const records of [[sample, conflict], [conflict, sample], [sample, {...sample, observed_at: undefined}]]) {
   const result = count(records);
-  assert.equal(result.raw, 1);
   assert.equal(result.with_sale_price, 0);
  }
  assert.equal(count([sample, {...sample}]).with_sale_price, 1);
@@ -90,7 +115,7 @@ test('ảnh: 2000 món có giá nhưng thiếu hồ sơ ảnh -> toàn bộ rớ
  const result = count(rows, {});
  assert.equal(result.with_sale_price, rows.length);
  assert.equal(result.with_valid_image, 0);
- assert.deepEqual(result.biggest_drop, {count: rows.length, steps: ['with_valid_image']});
+ assert.equal(result.drops.with_valid_image, rows.length);
 });
 
 test('ảnh: ảnh CDN đã qua cổng thu ảnh -> đếm đúng sàn, giữ số rớt khi hồ sơ ảnh bị gỡ', async () => {
@@ -109,11 +134,11 @@ test('ảnh: ảnh CDN đã qua cổng thu ảnh -> đếm đúng sàn, giữ s�
 
 test('snapshot: catalog rỗng, tệp thiếu hoặc sàn chỉ có trong snapshot -> phân biệt số không và chưa đo', () => {
  const empty = buildDealSourceFunnel({catalog: []}, snapshot).per_marketplace.shopee;
- assert.deepEqual([empty.raw, empty.in_snapshot, empty.snapshot_total, empty.snapshot_outside_funnel], [0, 0, 1, 1]);
+ assert.deepEqual([empty.raw, empty.in_snapshot, empty.snapshot_total, empty.snapshot_outside_funnel], [null, 0, 1, 1]);
  const noCatalog = buildDealSourceFunnel(null, snapshot).per_marketplace.shopee;
  assert.deepEqual([noCatalog.raw, noCatalog.in_snapshot, noCatalog.snapshot_total, noCatalog.snapshot_outside_funnel], [null, null, 1, null]);
  const noSnapshot = buildDealSourceFunnel(input, null).per_marketplace.shopee;
- assert.deepEqual([noSnapshot.raw, noSnapshot.in_snapshot, noSnapshot.biggest_drop], [4, null, null]);
+ assert.deepEqual([noSnapshot.raw, noSnapshot.in_snapshot, noSnapshot.biggest_drop], [null, null, null]);
 });
 
 test('snapshot: kệ deal rỗng sau khi mọi món có ảnh -> rớt ở bước cuối', () => {
@@ -121,7 +146,7 @@ test('snapshot: kệ deal rỗng sau khi mọi món có ảnh -> rớt ở bư�
  const result = buildDealSourceFunnel({...input, catalog: {records}}, {...snapshot, shelves: [{id: 'deals', items: []}]}).per_marketplace.shopee;
  assert.equal(result.with_valid_image, records.length);
  assert.equal(result.in_snapshot, 0);
- assert.deepEqual(result.biggest_drop, {count: records.length, steps: ['in_snapshot']});
+ assert.equal(result.drops.in_snapshot, records.length);
 });
 
 test('lệnh báo cáo: hai tệp nguồn hợp lệ hoặc thiếu giá trị cờ -> JSON hoặc mã lỗi', () => {

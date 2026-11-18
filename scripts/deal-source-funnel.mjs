@@ -4,7 +4,7 @@ import {pathToFileURL} from 'node:url';
 import {sourceTime} from '../lib/data-window.mjs';
 import {platformKey} from '../lib/fair-ranking.mjs';
 import {validateRegistryEntry} from '../lib/image-registry.mjs';
-import {AUTO_OWNER} from '../lib/image-auto-gate.mjs';
+import {AUTO_OWNER, safeHttps} from '../lib/image-auto-gate.mjs';
 import {observedPrice} from '../lib/list-price-evidence.mjs';
 import {deriveMedia} from '../lib/media-derive.mjs';
 import {safeImage} from '../lib/site-snapshot.mjs';
@@ -12,7 +12,6 @@ import {PLATFORMS, selectorInput} from './deal-selector.mjs';
 import {gateHarvestImages} from './image-auto-harvester.mjs';
 
 const HOUR = 3600000;
-const stages = ['raw', 'with_sale_price', 'with_valid_image', 'in_snapshot'];
 const text = value => typeof value === 'string' && value.trim();
 const platform = row => platformKey(row ?? {}) || 'unknown';
 const itemId = row => row.id ?? row.item_id ?? row.itemId;
@@ -20,10 +19,18 @@ const hasId = value => Boolean(text(value) || Number.isSafeInteger(value));
 const key = (row, id) => JSON.stringify([platform(row), String(id)]);
 const observed = row => sourceTime(row.observed_at ?? row.observedAt);
 
+function hasPriceSource(row, price, at) {
+ if ([row.source, row.source_url, row.sourceUrl, row.product_url, row.productUrl].some(text)) return true;
+ // The deal collector can carry its provider source only in the price evidence.
+ const proof = row.discountEvidence;
+ return proof && proof.basis !== 'VOUCHER_VERIFIED' && observedPrice(proof) === price && observed(proof) === at &&
+  text(proof.source_kind ?? proof.sourceKind) && safeHttps(proof.source_url ?? proof.sourceUrl);
+}
+
 function hasSalePrice(row, now) {
- const at = observed(row);
- return observedPrice(row) !== null && !['LISTING', 'VARIANT_RANGE'].includes(row.priceKind ?? row.price_kind) &&
-  !row.historical && [row.source, row.source_url, row.sourceUrl, row.product_url, row.productUrl].some(text) &&
+ const price = observedPrice(row), at = observed(row);
+ return price !== null && !['LISTING', 'VARIANT_RANGE'].includes(row.priceKind ?? row.price_kind) &&
+  !row.historical && hasPriceSource(row, price, at) &&
   at <= now && now - at < 72 * HOUR &&
   [row.expires_at, row.expiresAt, row.refresh_by].every(value => value == null || sourceTime(value) > now);
 }
@@ -71,12 +78,12 @@ function imageCheck({imageRegistry, imageHarvest}, now) {
 export function buildDealSourceFunnel(input, snapshot, {now = sourceTime(snapshot?.generatedAt)} = {}) {
  const shelf = Array.isArray(snapshot?.shelves) ? snapshot.shelves.find(value => value?.id === 'deals') : null;
  if (snapshot && (!Array.isArray(shelf?.items) || !Number.isFinite(now))) throw Error('DEAL_SOURCE_FUNNEL_SNAPSHOT_INVALID');
- // The collector does not retain every provider row. The funnel starts with the catalog supplied to selection.
+ // The retained catalog has already passed collector filters, so it cannot supply the raw denominator.
  const catalog = input?.catalog;
  const records = catalog == null ? [] : selectorInput(catalog).records;
  const hasCatalog = catalog != null;
  const hasImage = hasCatalog && shelf ? imageCheck(input, now) : null;
- const stats = () => ({raw: hasCatalog ? 0 : null, with_sale_price: hasCatalog && shelf ? 0 : null,
+ const stats = () => ({raw: null, with_sale_price: hasCatalog && shelf ? 0 : null,
   with_valid_image: hasCatalog && shelf ? 0 : null, in_snapshot: hasCatalog && shelf ? 0 : null,
   snapshot_total: shelf ? 0 : null, snapshot_outside_funnel: hasCatalog && shelf ? 0 : null});
  const marketplaces = new Map(PLATFORMS.map(name => [name, stats()]));
@@ -100,7 +107,6 @@ export function buildDealSourceFunnel(input, snapshot, {now = sourceTime(snapsho
  }
  for (const [identity, group] of candidates) {
   const counts = statsFor(platform(group[0]));
-  counts.raw++;
   const row = newest(group);
   if (!shelf || !row || !hasSalePrice(row, now)) continue;
   counts.with_sale_price++;
@@ -114,13 +120,13 @@ export function buildDealSourceFunnel(input, snapshot, {now = sourceTime(snapsho
   if (hasCatalog) counts.snapshot_outside_funnel++;
  }
  for (const counts of marketplaces.values()) {
-  counts.drops = counts.in_snapshot === null ? null : Object.fromEntries(stages.slice(1).map((stage, index) =>
-   [stage, counts[stages[index]] - counts[stage]]));
-  const count = counts.drops && Math.max(...Object.values(counts.drops));
-  counts.biggest_drop = count ? {count, steps: Object.keys(counts.drops).filter(stage => counts.drops[stage] === count)} : null;
+  counts.drops = counts.in_snapshot === null ? null : {with_sale_price: null,
+   with_valid_image: counts.with_sale_price - counts.with_valid_image,
+   in_snapshot: counts.with_valid_image - counts.in_snapshot};
+  counts.biggest_drop = null;
  }
  return {schema: 'jayt-deal-source-funnel-v1', as_of: shelf ? new Date(now).toISOString() : null,
-  input_stage: hasCatalog ? 'snapshot_catalog_before_selection' : null, missing_identity,
+  input_stage: 'raw_feed_missing', missing_identity,
   per_marketplace: Object.fromEntries(marketplaces)};
 }
 
