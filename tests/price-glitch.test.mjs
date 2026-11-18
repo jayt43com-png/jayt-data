@@ -154,6 +154,22 @@ test('wiring: build snapshot -> alert reaches existing decision object and passe
  }
 });
 
+for (const [scenario, points] of [
+ ['six previous days', history.slice(1)],
+ ['price restored after an increase', history.map((point, index) => index === 6 ? {...point, price_vnd: 100000} : point)]
+]) {
+ test(`snapshot alert: ${scenario} -> deal remains available without an alert`, async () => {
+  const base = await snapshotSample();
+  const catalog = {...input, priceObservations: points};
+  const snapshot = buildSnapshot({...base, catalog}, {now, allowFixtures: true});
+  const deal = snapshot.shelves.find(shelf => shelf.id === 'deals').items.find(item => item.id === `${record.platform}:${record.id}`);
+  assert.ok(deal);
+  assert.equal(deal.decision.priceIntegrity.observationDays, points.length);
+  assert.equal(Object.hasOwn(deal.decision.priceIntegrity, 'priceGlitch'), false);
+  assert.match(deal.goPath, /^\/go\//);
+ });
+}
+
 test('automation: live feed and snapshot already call the integrity audit -> alert uses real history', async () => {
  const read = path => readFile(new URL('../' + path, import.meta.url), 'utf8');
  const [audit, selector, cloud, snapshot, workflow] = await Promise.all([
@@ -161,7 +177,8 @@ test('automation: live feed and snapshot already call the integrity audit -> ale
   read('scripts/build-snapshot.mjs'), read('.github/workflows/feed-jobs.yml')]);
  assert.match(audit, /detectPriceGlitch\(record, options\)/);
  assert.match(selector, /auditPriceIntegrity\(record, opts\)/);
- assert.match(cloud, /selectDeals\(/);
+ assert.match(cloud, /const priceObservations = await readFeedPriceHistory\(/);
+ assert.match(cloud, /selectDeals\(\{records: selected, coupons: [^,]+, priceObservations\}/);
  assert.match(snapshot, /decide\(raw, \{now, priceObservations: normalized.priceObservations/);
  assert.match(workflow, /node scripts\/cloud-feed-jobs\.mjs --live/);
 });
