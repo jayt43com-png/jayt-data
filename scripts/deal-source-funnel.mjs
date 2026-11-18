@@ -1,4 +1,5 @@
-import {readFile} from 'node:fs/promises';
+import {readFile, rename, writeFile} from 'node:fs/promises';
+import {join} from 'node:path';
 import {pathToFileURL} from 'node:url';
 import {sourceTime} from '../lib/data-window.mjs';
 import {platformKey} from '../lib/fair-ranking.mjs';
@@ -128,9 +129,29 @@ async function read(file) {
  catch (error) { if (error.code === 'ENOENT') return null; throw error; }
 }
 
+async function updateSourceHealth(funnel) {
+ const root = 'state/cloud';
+ const latest = join(root, 'source-health-report.json');
+ const health = await read(latest);
+ const generated = sourceTime(health?.generated_at);
+ if (health?.schema !== 'jayt-voucher-source-health-v1' || !Number.isFinite(generated) ||
+  health.day !== new Date(generated).toISOString().slice(0, 10) || !(generated <= sourceTime(funnel.as_of))) {
+  throw Error('DEAL_SOURCE_FUNNEL_SOURCE_HEALTH_INVALID');
+ }
+ const content = JSON.stringify({...health, deal_source_funnel: funnel}, null, 1) + '\n';
+ // The live feed workflow runs this after collection and uploads both views of source health.
+ for (const file of [join(root, 'source-health-report', health.day + '.json'), latest]) {
+  await writeFile(file + '.tmp', content);
+  await rename(file + '.tmp', file);
+ }
+}
+
 export async function runDealSourceFunnel({inputFile = 'state/cloud/snapshot-input.json',
- snapshotFile = 'state/cloud/site-snapshot.json'} = {}) {
+ snapshotFile = 'state/cloud/site-snapshot.json', requireInput = false} = {}) {
  const [input, snapshot] = await Promise.all([read(inputFile), read(snapshotFile)]);
+ if (requireInput && (!input || typeof input !== 'object' || Array.isArray(input))) {
+  throw Error('DEAL_SOURCE_FUNNEL_INPUT_INVALID');
+ }
  return buildDealSourceFunnel(input, snapshot);
 }
 
@@ -143,6 +164,9 @@ if (process.argv[1] && import.meta.url === pathToFileURL(process.argv[1]).href) 
    if (!option || !value || value.startsWith('--') || Object.hasOwn(options, option)) throw Error('DEAL_SOURCE_FUNNEL_ARGUMENT_INVALID');
    options[option] = value;
   }
-  console.log(JSON.stringify(await runDealSourceFunnel(options), null, 2));
+  const updateHealth = args.length === 0 && process.env.GITHUB_ACTIONS === 'true' && process.env.FIXTURES === 'false';
+  const report = await runDealSourceFunnel({...options, requireInput: updateHealth});
+  if (updateHealth) await updateSourceHealth(report);
+  console.log(JSON.stringify(report, null, 2));
  } catch (error) { console.error(error.message); process.exitCode = 1; }
 }

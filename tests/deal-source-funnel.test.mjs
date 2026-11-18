@@ -2,7 +2,12 @@ import test from 'node:test';
 import assert from 'node:assert/strict';
 import {spawnSync} from 'node:child_process';
 import {readFileSync} from 'node:fs';
+import {mkdtemp, mkdir, readFile, rm, writeFile} from 'node:fs/promises';
+import {tmpdir} from 'node:os';
+import {join} from 'node:path';
+import {fileURLToPath} from 'node:url';
 import {buildDealSourceFunnel} from '../scripts/deal-source-funnel.mjs';
+import {runSourceHealthReport} from '../scripts/source-health-report.mjs';
 import {harvestImages} from '../scripts/image-auto-harvester.mjs';
 import {imageFixture, fixtureDiscover, fixtureTransport} from '../fixtures/image-auto-harvester.sample.mjs';
 
@@ -125,4 +130,111 @@ test('lệnh báo cáo: hai tệp nguồn hợp lệ hoặc thiếu giá trị c
  assert.equal(result.status, 0, result.stderr);
  assert.deepEqual(JSON.parse(result.stdout), buildDealSourceFunnel(input, snapshot));
  assert.equal(cli('--input').status, 1);
+});
+
+async function healthFixture(t) {
+ const cwd = await mkdtemp(join(tmpdir(), 'deal-source-funnel-'));
+ t.after(() => rm(cwd, {recursive: true, force: true}));
+ const cloud = join(cwd, 'state', 'cloud');
+ const inputFile = join(cloud, 'snapshot-input.json');
+ const snapshotFile = join(cloud, 'site-snapshot.json');
+ await mkdir(cloud, {recursive: true});
+ await Promise.all([writeFile(inputFile, JSON.stringify(input)), writeFile(snapshotFile, JSON.stringify(snapshot))]);
+ const health = await runSourceHealthReport({root: cloud, directory: join(cwd, 'out'),
+  now: Date.parse(snapshot.generatedAt) - 1, query: async () => ({results: []})});
+ const latest = join(cloud, 'source-health-report.json');
+ const daily = join(cloud, 'source-health-report', health.day + '.json');
+ const load = async file => JSON.parse(await readFile(file, 'utf8'));
+ const script = fileURLToPath(new URL('../scripts/deal-source-funnel.mjs', import.meta.url));
+ const cli = (env, ...args) => spawnSync(process.execPath, [script, ...args],
+  {cwd, encoding: 'utf8', env: {...process.env, GITHUB_ACTIONS: 'true', FIXTURES: 'false', ...env}});
+ return {inputFile, snapshotFile, health, latest, daily, load, cli};
+}
+
+test('báo cáo sức khỏe: workflow chạy sau khi xuất snapshot -> cập nhật bản mới nhất và bản theo ngày', async t => {
+ const workflow = await readFile(new URL('../.github/workflows/feed-jobs.yml', import.meta.url), 'utf8');
+ assert.match(workflow, /- cron: '0 \*\/2 \* \* \*'/);
+ const steps = workflow.split(/(?=^      - name:)/m);
+ const collect = steps.findIndex(step => step.includes('id: collect'));
+ const run = steps.findIndex(step => step.includes('run: node scripts/deal-source-funnel.mjs'));
+ const upload = steps.findIndex(step => step.includes('uses: actions/upload-artifact@v4'));
+ assert.ok(collect >= 0 && collect < run && run < upload);
+ assert.match(steps[run], /if: env.FIXTURES != 'true' && steps.collect.outcome == 'success'/);
+ assert.match(steps[upload], /^            state\/cloud\/$/m);
+ const {health, latest, daily, load, cli} = await healthFixture(t);
+ const result = cli({});
+ assert.equal(result.status, 0, result.stderr);
+ const expected = {...health, deal_source_funnel: buildDealSourceFunnel(input, snapshot)};
+ assert.deepEqual(JSON.parse(result.stdout), expected.deal_source_funnel);
+ assert.deepEqual(await load(latest), expected);
+ assert.deepEqual(await load(daily), expected);
+});
+
+test('báo cáo sức khỏe: chế độ mẫu, chạy cục bộ hoặc chỉ định tệp -> in kết quả và giữ nguyên báo cáo', async t => {
+ const {inputFile, snapshotFile, health, latest, daily, load, cli} = await healthFixture(t);
+ for (const result of [cli({FIXTURES: 'true'}), cli({GITHUB_ACTIONS: ''}),
+  cli({}, '--input', inputFile, '--snapshot', snapshotFile)]) {
+  assert.equal(result.status, 0, result.stderr);
+  assert.deepEqual(JSON.parse(result.stdout), buildDealSourceFunnel(input, snapshot));
+ }
+ assert.deepEqual(await load(latest), health);
+ assert.deepEqual(await load(daily), health);
+});
+
+test('báo cáo sức khỏe: thiếu snapshot hoặc báo cáo nguồn ra sau snapshot -> giữ báo cáo cũ', async t => {
+ const {snapshotFile, health, latest, daily, load, cli} = await healthFixture(t);
+ const future = {...health, generated_at: new Date(Date.parse(snapshot.generatedAt) + 1).toISOString()};
+ await writeFile(latest, JSON.stringify(future));
+ const wrongRun = cli({});
+ assert.equal(wrongRun.status, 1);
+ assert.match(wrongRun.stderr, /DEAL_SOURCE_FUNNEL_SOURCE_HEALTH_INVALID/);
+ assert.deepEqual(await load(latest), future);
+ await writeFile(latest, JSON.stringify(health));
+ await rm(snapshotFile);
+ const noSnapshot = cli({});
+ assert.equal(noSnapshot.status, 1);
+ assert.match(noSnapshot.stderr, /DEAL_SOURCE_FUNNEL_SOURCE_HEALTH_INVALID/);
+ assert.deepEqual(await load(latest), health);
+ assert.deepEqual(await load(daily), health);
+});
+
+test('báo cáo sức khỏe: mất tệp đầu vào sau một lần ghi -> giữ số liệu ở cả hai bản', async t => {
+ const {inputFile, latest, daily, load, cli} = await healthFixture(t);
+ const first = cli({});
+ assert.equal(first.status, 0, first.stderr);
+ const expected = await load(latest);
+ await rm(inputFile);
+ const result = cli({});
+ assert.equal(result.status, 1);
+ assert.match(result.stderr, /DEAL_SOURCE_FUNNEL_INPUT_INVALID/);
+ assert.deepEqual(await load(latest), expected);
+ assert.deepEqual(await load(daily), expected);
+ const local = cli({GITHUB_ACTIONS: ''});
+ assert.equal(local.status, 0, local.stderr);
+ assert.equal(JSON.parse(local.stdout).per_marketplace.shopee.raw, null);
+});
+
+test('báo cáo sức khỏe: tệp đầu vào là null hoặc sai dạng -> giữ cả hai bản cũ', async t => {
+ const {inputFile, health, latest, daily, load, cli} = await healthFixture(t);
+ for (const invalid of [null, [], 'fixture']) {
+  await writeFile(inputFile, JSON.stringify(invalid));
+  const result = cli({});
+  assert.equal(result.status, 1);
+  assert.match(result.stderr, /DEAL_SOURCE_FUNNEL_INPUT_INVALID/);
+ }
+ assert.deepEqual(await load(latest), health);
+ assert.deepEqual(await load(daily), health);
+});
+
+test('báo cáo sức khỏe: chạy lại khi catalog rỗng -> thay số liệu của kỳ trước ở cả hai bản', async t => {
+ const {inputFile, health, latest, daily, load, cli} = await healthFixture(t);
+ const first = cli({});
+ assert.equal(first.status, 0, first.stderr);
+ await writeFile(inputFile, JSON.stringify({catalog: []}));
+ const second = cli({});
+ assert.equal(second.status, 0, second.stderr);
+ const expected = {...health, deal_source_funnel: buildDealSourceFunnel({catalog: []}, snapshot)};
+ assert.notDeepEqual(JSON.parse(first.stdout), expected.deal_source_funnel);
+ assert.deepEqual(await load(latest), expected);
+ assert.deepEqual(await load(daily), expected);
 });
