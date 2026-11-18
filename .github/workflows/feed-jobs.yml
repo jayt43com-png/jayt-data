@@ -201,6 +201,10 @@ jobs:
           CLOUDFLARE_API_TOKEN: ${{ secrets.CLOUDFLARE_API_TOKEN }}
           CLOUDFLARE_ACCOUNT_ID: ${{ secrets.CLOUDFLARE_ACCOUNT_ID }}
         run: node scripts/cloud-feed-jobs.mjs --live
+      - name: Audit Da Nang name diacritics from the current live snapshot
+        if: env.FIXTURES != 'true' && steps.collect.outcome == 'success'
+        # Read counts/total in this step's log; full names/first20 are in the feed-jobs artifact below.
+        run: node scripts/danang-diacritics-audit.mjs --events state/cloud/site-snapshot.json
       - name: Save counters even when a feed is HELD
         if: always() && env.FIXTURES != 'true'
         uses: actions/cache/save@v4
@@ -249,6 +253,7 @@ jobs:
             state/out/coupons-optimized.json
             state/out/assistant-combos.json
             state/out/danang-live-feed.json
+            state/out/danang-diacritics-audit.json
             state/V2-276.status.json
             state/V2-277.status.json
             state/out/campaign-image-terms.json
