@@ -204,6 +204,9 @@ jobs:
       - name: Report voucher expiry by marketplace
         if: env.FIXTURES != 'true' && steps.collect.outcome == 'success'
         run: node scripts/voucher-expiry-histogram.mjs
+      - name: Report voucher shelf funnel by marketplace
+        if: env.FIXTURES != 'true' && steps.collect.outcome == 'success'
+        run: node scripts/voucher-shelf-funnel.mjs
       - name: Audit Da Nang name diacritics from the current live snapshot
         if: env.FIXTURES != 'true' && steps.collect.outcome == 'success'
         # Read counts/total in this step's log; full names/first20 are in the feed-jobs artifact below.
@@ -255,6 +258,7 @@ jobs:
             state/out/brand-safety-audit.json
             state/out/coupons-optimized.json
             state/out/voucher-expiry-histogram.json
+            state/out/voucher-shelf-funnel.json
             state/out/assistant-combos.json
             state/out/danang-live-feed.json
             state/out/danang-diacritics-audit.json

@@ -13,12 +13,12 @@ const coupon = (id = 'a', patch = {}) => ({id, voucher_id: id, platform: 'shopee
   new_customer_only: false, all_categories: true}, ...patch});
 const shelf = records => ({shelves: [{id: 'vouchers-shopee', items: records.map(row => ({id: 'shopee:' + row.id, code: row.code}))}]});
 const build = (records, snapshot = shelf(records)) => buildVoucherShelfFunnel(records, snapshot, {now});
-const stats = records => build(records).per_marketplace.shopee;
+const stats = (records, snapshot) => build(records, snapshot).per_marketplace.shopee;
 function reconcile(report) {
  for (const result of [...Object.values(report.per_marketplace), report.totals]) {
   assert.equal(result.raw, result.len_ke + Object.values(result.loai).reduce((sum, value) => sum + value, 0));
   assert.equal(result.chenh, 0);
-  assert.ok(result.raw >= result.qua_precheck && result.qua_precheck >= result.con_han && result.con_han >= result.len_ke);
+  assert.ok(result.raw >= result.qua_precheck && result.qua_precheck >= result.con_han && result.raw >= result.len_ke);
  }
 }
 async function sandbox(t) {
@@ -27,6 +27,43 @@ async function sandbox(t) {
  await mkdir(join(directory, 'out'));
  return directory;
 }
+
+test('automatic feed workflow runs the funnel after collection and retains its report', async () => {
+ const workflow = await readFile(new URL('../.github/workflows/feed-jobs.yml', import.meta.url), 'utf8');
+ assert.match(workflow, /schedule:\s*\n(?:[^\n]*\n)*?\s+- cron:/);
+ const collect = workflow.indexOf('run: node scripts/cloud-feed-jobs.mjs --live');
+ const funnel = workflow.indexOf('run: node scripts/voucher-shelf-funnel.mjs');
+ assert.ok(collect >= 0 && funnel > collect);
+ const step = workflow.slice(workflow.lastIndexOf('      - name:', funnel), funnel);
+ assert.match(step, /if: env\.FIXTURES != 'true' && steps\.collect\.outcome == 'success'/);
+ assert.match(workflow.slice(workflow.indexOf('uses: actions/upload-artifact@v4')), /state\/out\/voucher-shelf-funnel\.json/);
+});
+
+test('snapshot presence counts missing checked_at separately from actual exclusions and duplicates', () => {
+ const on = coupon('on', {checked_at: undefined}), off = coupon('off', {checked_at: undefined});
+ const report = build([on, on, off], shelf([on])), result = report.per_marketplace.shopee;
+ assert.equal(result.raw, 3);
+ assert.equal(result.len_ke, 1);
+ assert.equal(result.loai.duplicate, 1);
+ assert.equal(result.loai.missing_checked_at, 1);
+ assert.deepEqual(result.dieu_kien_khong_dat, {missing_checked_at: 1});
+ assert.deepEqual(report.totals.dieu_kien_khong_dat, result.dieu_kien_khong_dat);
+ assert.equal(build([on], shelf([])).totals.len_ke, 0);
+ reconcile(report);
+});
+
+test('real captured API rows on snapshot remain counted despite unknown conditions', async () => {
+ const capture = JSON.parse(await readFile(new URL('./fixtures/real/at-shopee-freeship-rows.json', import.meta.url), 'utf8'));
+ const records = funnelInputRecords({couponInput: {snapshots: [{merchant: 'shopee', data: capture.rows}]}});
+ assert.ok(records.length > 0);
+ assert.ok(records.every(row => row.checked_at == null));
+ const report = build(records);
+ assert.equal(report.totals.len_ke, records.length);
+ assert.equal(report.totals.qua_precheck, 0);
+ assert.equal(report.totals.dieu_kien_khong_dat.precheck_customer_unknown, records.length);
+ assert.equal(Object.values(report.totals.loai).reduce((sum, count) => sum + count, 0), 0);
+ reconcile(report);
+});
 
 test('phễu: sàn 0 mã -> đủ năm sàn, mọi tổng bằng 0', () => {
  const report = build([]);
@@ -58,7 +95,8 @@ test('danh tính: id có tiền tố sàn, id số 0, thiếu id và sàn lạ -
 });
 for (const [hours, reason] of [[-1, 'expired'], [0, 'expired'], [1 / HOUR, null], [48, null]]) {
  test(`hạn: còn ${hours} giờ -> ${reason ?? 'lên kệ'}`, () => {
-  const result = stats([coupon('a', {expires_at: iso(hours)})]);
+  const row = coupon('a', {expires_at: iso(hours)});
+  const result = stats([row], shelf(reason ? [] : [row]));
   assert.equal(result.con_han, reason ? 0 : 1);
   assert.equal(result.loai.expired, reason ? 1 : 0);
   assert.equal(result.len_ke, reason ? 0 : 1);
@@ -66,25 +104,26 @@ for (const [hours, reason] of [[-1, 'expired'], [0, 'expired'], [1 / HOUR, null]
 }
 for (const expires_at of [undefined, null, 'sai', '2038-01-01T00:00:00Z']) {
  test(`hạn: ${expires_at} -> thiếu hạn, không mượn expiresAt hoặc refresh_by`, () => {
-  const result = stats([coupon('a', {expires_at, expiresAt: iso(48), refresh_by: iso(48)})]);
+  const result = stats([coupon('a', {expires_at, expiresAt: iso(48), refresh_by: iso(48)})], shelf([]));
   assert.equal(result.loai.missing_expiry, 1);
   assert.equal(result.con_han, 0);
  });
 }
 test('hạn: expiry_known false và ngày không tồn tại -> thiếu hạn thật', () => {
- assert.equal(stats([coupon('a', {expiry_known: false})]).loai.missing_expiry, 1);
- assert.equal(stats([coupon('a', {expires_at: '2026-02-30T00:00:00Z'})]).loai.missing_expiry, 1);
+ assert.equal(stats([coupon('a', {expiry_known: false})], shelf([])).loai.missing_expiry, 1);
+ assert.equal(stats([coupon('a', {expires_at: '2026-02-30T00:00:00Z'})], shelf([])).loai.missing_expiry, 1);
 });
 for (const hours of [0, -1, -24, -24 - 1 / HOUR]) {
  test(`giờ kiểm: ${hours} giờ -> chỉ loại khi quá 24 giờ`, () => {
-  const result = stats([coupon('a', {checked_at: iso(hours)})]);
+  const row = coupon('a', {checked_at: iso(hours)});
+  const result = stats([row], shelf(hours < -24 ? [] : [row]));
   assert.equal(result.loai.checked_over_24h, hours < -24 ? 1 : 0);
   assert.equal(result.len_ke, hours < -24 ? 0 : 1);
  });
 }
 for (const checked_at of [undefined, null, 'sai', iso(1)]) {
  test(`giờ kiểm: ${checked_at} -> thiếu giờ kiểm, không mượn observed_at`, () => {
-  assert.equal(stats([coupon('a', {checked_at})]).loai.missing_checked_at, 1);
+  assert.equal(stats([coupon('a', {checked_at})], shelf([])).loai.missing_checked_at, 1);
  });
 }
 test('giờ kiểm: source.checkedAt thật -> dùng được khi thiếu checked_at', () => {
@@ -93,13 +132,14 @@ test('giờ kiểm: source.checkedAt thật -> dùng được khi thiếu checke
 for (const [minimum, price, expected] of [[100001, 100000, 1], [100000, 100000, 0], [99999, 100000, 0], [0, 0, 0], [100000, undefined, 0]]) {
  test(`giỏ: min ${minimum}, giá ${price} -> loại ${expected}`, () => {
   const row = coupon('a', {min_spend: minimum, price});
-  assert.equal(stats([row]).loai.min_spend_over_price, expected);
-  assert.equal(stats([row]).len_ke, 1 - expected);
+  const result = stats([row], shelf(expected ? [] : [row]));
+  assert.equal(result.loai.min_spend_over_price, expected);
+  assert.equal(result.len_ke, 1 - expected);
  });
 }
 for (const scope of [undefined, null, '', 'khác']) {
  test(`phạm vi: ${scope} -> loại trước bước qua precheck`, () => {
-  const result = stats([coupon('a', {scope})]);
+  const result = stats([coupon('a', {scope})], shelf([]));
   assert.equal(result.loai.missing_scope, 1);
   assert.equal(result.qua_precheck, 0);
  });
@@ -108,7 +148,7 @@ test('precheck: thiếu minimum, phần trăm thiếu trần, thiếu shop -> gi
  const a = coupon('a'); a.classification.minimum_spend = null;
  const b = coupon('b'); Object.assign(b.classification, {kind: 'PERCENT', discount_percentage: 10, max_value: null});
  const c = coupon('c', {scope: 'shop'});
- const report = build([a, b, c]);
+ const report = build([a, b, c], shelf([]));
  assert.equal(report.totals.loai.precheck_minimum_unknown, 1);
  assert.equal(report.totals.loai.precheck_benefit_unknown, 1);
  assert.equal(report.totals.loai.missing_scope, 1);
@@ -118,13 +158,15 @@ test('snapshot: mã tốt vắng kệ, hub và mã kệ không đủ điều ki�
  const snapshot = {shelves: [{id: 'vouchers-shopee', items: [{id: 'shopee:old', code: 'OLD'}, {id: 'hub'}]}]};
  const report = build([coupon(), coupon('old', {expires_at: iso(0)})], snapshot);
  assert.equal(report.totals.loai.not_on_shelf, 1);
- assert.equal(report.totals.loai.expired, 1);
+ assert.equal(report.totals.len_ke, 1);
+ assert.equal(report.totals.loai.expired, 0);
+ assert.equal(report.totals.dieu_kien_khong_dat.expired, 1);
  assert.equal(report.shelf_without_eligible_raw, 1);
  reconcile(report);
 });
 test('tổng: nhiều lý do đồng thời và 5000 mã lỗi -> không đếm hai lần, giữ mã cuối', () => {
  const bad = Array.from({length: 5000}, (_, i) => coupon(String(i), {scope: null, expires_at: iso(-1), checked_at: iso(-48)}));
- const records = [...bad, coupon('good')], report = build(records);
+ const records = [...bad, coupon('good')], report = build(records, shelf([records.at(-1)]));
  assert.equal(report.totals.loai.missing_scope, bad.length);
  assert.equal(report.totals.loai.expired, 0);
  assert.equal(report.totals.len_ke, 1);

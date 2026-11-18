@@ -6,7 +6,7 @@ import {sourceTime} from '../lib/data-window.mjs';
 import {VOUCHER_PLATFORMS, platformKey, voucherFunnelKey, voucherFunnelReason} from '../lib/voucher-funnel-reasons.mjs';
 
 const blank = () => ({raw: 0, qua_precheck: 0, con_han: 0, len_ke: 0,
- loai: {duplicate: 0, expired: 0, min_spend_over_price: 0, checked_over_24h: 0, missing_scope: 0, missing_expiry: 0, missing_checked_at: 0, not_on_shelf: 0}, chenh: 0});
+ loai: {duplicate: 0, expired: 0, min_spend_over_price: 0, checked_over_24h: 0, missing_scope: 0, missing_expiry: 0, missing_checked_at: 0, not_on_shelf: 0}, dieu_kien_khong_dat: {}, chenh: 0});
 const rows = value => Array.isArray(value) ? value : value?.records ?? [];
 
 export function buildVoucherShelfFunnel(records, snapshot, {now = Date.now()} = {}) {
@@ -31,17 +31,22 @@ export function buildVoucherShelfFunnel(records, snapshot, {now = Date.now()} = 
   stats.raw++;
   if (key && seen.has(key)) { stats.loai.duplicate++; continue; }
   if (key) seen.add(key);
-  const decision = voucherFunnelReason(row, {now, onShelf: shelfKeys.has(key)});
+  const onShelf = shelfKeys.has(key), decision = voucherFunnelReason(row, {now, onShelf});
   stats.qua_precheck += Number(decision.qua_precheck);
   stats.con_han += Number(decision.con_han);
-  if (decision.reason) stats.loai[decision.reason] = (stats.loai[decision.reason] ?? 0) + 1;
-  else { stats.len_ke++; accounted.add(key); }
+  // Snapshot presence is observed independently of eligibility diagnostics.
+  if (onShelf) {
+   stats.len_ke++;
+   if (decision.reason) stats.dieu_kien_khong_dat[decision.reason] = (stats.dieu_kien_khong_dat[decision.reason] ?? 0) + 1;
+   else accounted.add(key);
+  } else if (decision.reason) stats.loai[decision.reason] = (stats.loai[decision.reason] ?? 0) + 1;
  }
  const totals = blank();
  for (const stats of Object.values(per_marketplace)) {
   stats.chenh = stats.raw - stats.len_ke - Object.values(stats.loai).reduce((sum, value) => sum + value, 0);
   for (const field of ['raw', 'qua_precheck', 'con_han', 'len_ke', 'chenh']) totals[field] += stats[field];
   for (const [reason, count] of Object.entries(stats.loai)) totals.loai[reason] = (totals.loai[reason] ?? 0) + count;
+  for (const [reason, count] of Object.entries(stats.dieu_kien_khong_dat)) totals.dieu_kien_khong_dat[reason] = (totals.dieu_kien_khong_dat[reason] ?? 0) + count;
  }
  return {schema: 'jayt-voucher-shelf-funnel-v1', as_of: new Date(now).toISOString(), per_marketplace, totals,
   unknown_platform, shelf_without_eligible_raw: [...shelfKeys].filter(key => !accounted.has(key)).length};
