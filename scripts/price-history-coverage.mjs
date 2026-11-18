@@ -3,6 +3,7 @@ import {mkdir, readdir, rename, writeFile} from 'node:fs/promises';
 import {dirname, join} from 'node:path';
 import {createInterface} from 'node:readline';
 import {pathToFileURL} from 'node:url';
+import {dedupePriceObservations} from '../lib/price-observation-dedupe.mjs';
 
 const DAY = 86400000, OFFSET = 7 * 3600000;
 const MARKETPLACES = ['shopee', 'lazada', 'tiki', 'cellphones', 'tiktokshop'];
@@ -25,7 +26,7 @@ function identity(point) {
  return ids.length && ids.every(id => text(id) && id === ids[0]) ? {platform, sku: ids[0]} : null;
 }
 
-function collect(items, point, now, filePlatform) {
+function collect(observations, point, now, filePlatform) {
  const key = identity(point), at = typeof point?.observed_at === 'string' ? Date.parse(point.observed_at) : NaN;
  if (!key || filePlatform && filePlatform !== key.platform || !Number.isFinite(at) || at > now ||
   point.fixtureOnly === true || point.conflicted || !text(point.source) || !text(point.source_kind) ||
@@ -35,13 +36,19 @@ function collect(items, point, now, filePlatform) {
   const url = new URL(point.source_url);
   if (url.protocol !== 'https:' || url.username || url.password) return;
  } catch { return; }
- const id = JSON.stringify([key.platform, key.sku]);
- if (!items.has(id)) items.set(id, {...key, days: new Set()});
- // Match the store's rolling window (exclusive lower bound), without filling gaps.
- if (at > now - 30 * DAY) items.get(id).days.add(vnDay(at));
+ // Validate provenance before compaction: a bad replay must not erase a good row.
+ observations.push({...point, ...key, price: point.price_vnd});
 }
 
-function summarize(items, now) {
+function summarize(observations, now) {
+ const items = new Map();
+ for (const point of dedupePriceObservations(observations).rows) {
+  const {platform, sku} = point, id = JSON.stringify([platform, sku]);
+  if (!items.has(id)) items.set(id, {platform, sku, days: new Set()});
+  const at = Date.parse(point.observed_at);
+  // Match the store's rolling window (exclusive lower bound), without filling gaps.
+  if (at > now - 30 * DAY) items.get(id).days.add(vnDay(at));
+ }
  const per_marketplace = Object.fromEntries(MARKETPLACES.map(platform => [platform,
   {sku_total: 0, sku_ge_7d: 0, sku_ge_30d: 0, earliest_eligible_date: null}]));
  const gaps = [];
@@ -65,15 +72,15 @@ function summarize(items, now) {
 
 export function buildPriceHistoryCoverage(points, {now = Date.now()} = {}) {
  if (!Number.isFinite(now)) throw new TypeError('PRICE_HISTORY_COVERAGE_TIME_INVALID');
- const items = new Map();
- for (const point of points) collect(items, point, now);
- return summarize(items, now);
+ const observations = [];
+ for (const point of points) collect(observations, point, now);
+ return summarize(observations, now);
 }
 
 export async function runPriceHistoryCoverage({directory = 'state/price-history',
  outFile = 'state/out/price-history-coverage.json', now = Date.now(), dryRun = false} = {}) {
  if (!Number.isFinite(now)) throw new TypeError('PRICE_HISTORY_COVERAGE_TIME_INVALID');
- const items = new Map();
+ const observations = [];
  let files;
  try { files = await readdir(directory); }
  catch (error) { if (error.code !== 'ENOENT') throw error; files = []; }
@@ -85,10 +92,10 @@ export async function runPriceHistoryCoverage({directory = 'state/price-history'
    if (!line.trim()) continue;
    let point;
    try { point = JSON.parse(line); } catch { continue; } // A torn line is not an observation.
-   collect(items, point, now, marketplace(match[1]));
+   collect(observations, point, now, marketplace(match[1]));
   }
  }
- const report = summarize(items, now);
+ const report = summarize(observations, now);
  if (!dryRun) {
   await mkdir(dirname(outFile), {recursive: true});
   await writeFile(outFile + '.tmp', JSON.stringify(report, null, 1) + '\n');

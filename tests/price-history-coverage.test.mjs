@@ -122,11 +122,46 @@ test('local job: dry run and missing directory -> no output written', () => temp
  await assert.rejects(readFile(outFile), {code: 'ENOENT'});
 }));
 
+test('compaction: valid replay and invalid later replay -> real days preserved', () => {
+ const rows = series([6, 5, 4, 3, 2, 1, 0]);
+ const report = build([...rows, ...rows, point(0, {source: ''}), point(-1),
+  point(0, {price_vnd: 900})]);
+ assert.deepEqual(report, build(rows));
+});
+
+test('compaction: zoneless or impossible observed time -> no observed SKU', () => {
+ const rows = ['2026-11-16T12:00:00', '2026-11-16', '2026-02-30T12:00:00Z']
+  .map(observed_at => point(0, {observed_at}));
+ assert.deepEqual(build(rows), build([]));
+});
+
+test('compaction job: canonical aliases and invalid replay -> same report as clean input', () => temporary(async directory => {
+ const rows = series([6, 5, 4, 3, 2, 1, 0], {platform: 'tiktok', item_id: 'tiktok:sku'});
+ await writeFile(join(directory, 'tiktok.jsonl'), [...rows, ...rows,
+  point(0, {platform: 'tiktok', item_id: 'tiktok:sku', source_kind: ''})].map(JSON.stringify).join('\n'));
+ await writeFile(join(directory, 'tiktokshop.jsonl'), JSON.stringify(point(0,
+  {platform: 'tiktokshop', item_id: 'tiktokshop:sku'})));
+ const report = await runPriceHistoryCoverage({directory, now, dryRun: true});
+ assert.deepEqual(report, build(rows));
+ assert.equal(report.per_marketplace.tiktokshop.sku_ge_7d, 1);
+}));
+
 test('mutation: threshold changed from seven to six -> contract catches premature eligibility', async () => {
- const code = await readFile(new URL('../scripts/price-history-coverage.mjs', import.meta.url), 'utf8');
+ const code = (await readFile(new URL('../scripts/price-history-coverage.mjs', import.meta.url), 'utf8'))
+  .replace("'../lib/price-observation-dedupe.mjs'", JSON.stringify(new URL('../lib/price-observation-dedupe.mjs', import.meta.url).href));
  const changed = code.replace('days.size >= 7', 'days.size >= 6');
  assert.notEqual(changed, code);
  const mutant = await import('data:text/javascript;base64,' + Buffer.from(changed).toString('base64'));
  assert.throws(() => assert.equal(mutant.buildPriceHistoryCoverage(series([5, 4, 3, 2, 1, 0]), {now})
   .per_marketplace.shopee.sku_ge_7d, 0), assert.AssertionError);
+});
+
+test('mutation: bypass compaction -> invalid-time contract catches unwired job', async () => {
+ const code = (await readFile(new URL('../scripts/price-history-coverage.mjs', import.meta.url), 'utf8'))
+  .replace("'../lib/price-observation-dedupe.mjs'", JSON.stringify(new URL('../lib/price-observation-dedupe.mjs', import.meta.url).href));
+ const changed = code.replace('dedupePriceObservations(observations).rows', 'observations');
+ assert.notEqual(changed, code);
+ const mutant = await import('data:text/javascript;base64,' + Buffer.from(changed).toString('base64'));
+ assert.throws(() => assert.deepEqual(mutant.buildPriceHistoryCoverage([
+  point(0, {observed_at: '2026-11-16T12:00:00'})], {now}), build([])), assert.AssertionError);
 });
