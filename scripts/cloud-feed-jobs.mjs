@@ -12,6 +12,7 @@ import {runPriceHistoryCoverage} from './price-history-coverage.mjs';
 import {runCouponSnapshotJob} from './coupon-snapshot-job.mjs';
 import {selectDeals, selectorInput} from './deal-selector.mjs';
 import {readFeedPriceHistory, price_min_30d} from '../lib/feed-price-history.mjs';
+import {dedupeHistoryCandidates} from '../lib/history-candidate-dedupe.mjs';
 import {priceObservationsFor} from '../lib/list-price-evidence.mjs';
 import {buildDailyPicks} from '../lib/daily-picks.mjs';
 import {fetchVenueSources} from './venue-source-job.mjs';
@@ -68,7 +69,7 @@ async function optional(file) {
 
 // History candidates join the catalog before the usual image, redirect and truth gates.
 export async function appendHistoryCandidates(catalog, {now = Date.now(), directory = 'state/out'} = {}) {
- const shopeeHistory = [...((await optional(join(directory, 'shopee-history-candidates.json')))?.records ?? []), ...((await optional(join(directory, 'tiktok-history-candidates.json')))?.records ?? [])];
+ const shopeeHistory = dedupeHistoryCandidates([...((await optional(join(directory, 'shopee-history-candidates.json')))?.records ?? []), ...((await optional(join(directory, 'tiktok-history-candidates.json')))?.records ?? [])]);
  if (shopeeHistory.length) {
   const known = new Set(catalog.records.map(record => record.id));
   catalog.records = [...catalog.records, ...shopeeHistory.filter(record => record?.id && !known.has(record.id) && now - Date.parse(record.observed_at) < 72 * 3600000)];
