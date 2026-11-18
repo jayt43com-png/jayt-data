@@ -69,10 +69,15 @@ test('ghép: model pro, pro max, plus và 5G -> giữ từng biến thể', () =
  const groups = match(names.map((name, index) => row('tiki', {id: String(index), name})));
  assert.equal(new Set(groups.map(group => group.key)).size, names.length);
 });
-test('ghép: màu khác hoặc chưa rõ -> không gộp; đen và black -> cùng nhóm', () => {
- const groups = match([row(), row('shopee', {color: 'đen'}), row('tiktok', {name: 'iPhone 15 128GB Black'}), row('lazada', {color: 'trắng'})]);
- assert.equal(groups.length, 3);
- assert.equal(groups.find(group => group.marketplaces_count === 2).members.length, 2);
+test('ghép: màu khác hoặc chưa rõ -> cùng nhóm khi cùng model và cấu hình', () => {
+ const records = [row(), row('shopee', {color: 'đen'}), row('tiktok', {name: 'iPhone 15 128GB Black'}),
+  row('lazada', {name: 'iPhone 15 128GB trắng'})];
+ const groups = match(records);
+ assert.equal(groups.length, 1);
+ assert.equal(groups[0].marketplaces_count, 4);
+ assert.equal(groups[0].members.length, 4);
+ assert.deepEqual(match([...records].reverse()), groups);
+ assert.deepEqual(match(records), groups);
 });
 test('ghép: RAM và bộ nhớ với dấu gạch chéo -> cùng khóa, RAM khác -> tách', () => {
  const groups = match([row('tiki', {name: 'Samsung Galaxy A55 8/128GB'}), row('shopee', {name: 'Samsung Galaxy A55 8GB 128GB'}),
@@ -155,7 +160,7 @@ test('ghi nhóm: tệp trước hỏng -> báo lỗi, không ghi đè', async t 
 test('đột biến: bỏ dung lượng khỏi khóa cũ -> bộ chặn vẫn tách đúng', async () => {
  const code = await readFile(new URL('../lib/cross-market-matcher.mjs', import.meta.url), 'utf8');
  const mutant = code.replace("'./cross-market-spec-guard.mjs'", JSON.stringify(new URL('../lib/cross-market-spec-guard.mjs', import.meta.url).href))
-  .replace('JSON.stringify([productBrand, model, capacity, colors])', 'JSON.stringify([productBrand, model, colors])');
+  .replace('JSON.stringify([productBrand, model, capacity])', 'JSON.stringify([productBrand, model])');
  assert.notEqual(mutant, code);
  const module = await import('data:text/javascript;base64,' + Buffer.from(mutant).toString('base64'));
  assert.equal(module.matchCrossMarketProducts([row(), row('shopee', {name: 'iPhone 15 256GB'})], {now}).length, 2);
