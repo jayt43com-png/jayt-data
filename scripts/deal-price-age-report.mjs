@@ -4,7 +4,14 @@ import {pathToFileURL} from 'node:url';
 
 const HOUR = 3600000;
 const SCHEMA = 'jayt-deal-price-age-v1';
-const time = value => typeof value === 'string' && /^\d{4}-\d{2}-\d{2}T.*(?:Z|[+-]\d{2}:\d{2})$/.test(value) ? Date.parse(value) : NaN;
+function time(value) {
+ // Reject dates that Date.parse would silently roll into another day.
+ if (typeof value !== 'string' || !/^\d{4}-\d{2}-\d{2}T(?:[01]\d|2[0-3]):[0-5]\d:[0-5]\d(?:\.\d+)?(?:Z|[+-]\d{2}:\d{2})$/.test(value)) return NaN;
+ const [year, month, day] = value.slice(0, 10).split('-').map(Number);
+ const leap = year % 4 === 0 && (year % 100 !== 0 || year % 400 === 0);
+ const days = [31, leap ? 29 : 28, 31, 30, 31, 30, 31, 31, 30, 31, 30, 31];
+ return day >= 1 && day <= (days[month - 1] ?? 0) ? Date.parse(value) : NaN;
+}
 
 // Read the deal shelf only: generation/expiry times never refresh a price.
 export function buildDealPriceAgeReport(snapshot, {now = Date.now()} = {}) {

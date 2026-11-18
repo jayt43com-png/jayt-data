@@ -57,6 +57,42 @@ test('mốc giá: múi giờ có độ lệch -> cùng tuổi với UTC', () => 
  assert.deepEqual(report([deal(1, {observed_at: '2026-11-18T18:00:00+07:00'})]), report([deal(1)]));
 });
 
+test('lịch giá: ngày nhuận, phần giây và múi giờ hợp lệ -> tuổi giờ chính xác', () => {
+ for (const observed_at of ['2024-02-29T12:00:00Z', '2000-02-29T12:00:00Z',
+  '2026-11-18T11:59:59.999Z', '2026-11-18T18:00:00+07:00']) {
+  const hours = (now - Date.parse(observed_at)) / HOUR;
+  const row = report([deal(0, {observed_at})]).platforms[0];
+  assert.equal(row.oldest_hours, hours);
+  assert.equal(row.missing, 0);
+  assert.equal(row.stale, hours > 72 ? 1 : 0);
+ }
+});
+
+test('lịch giá: ngày không tồn tại hoặc giờ thiếu thành phần -> missing, không tự sửa ngày', () => {
+ const invalid = ['2026-02-29T12:00:00Z', '1900-02-29T12:00:00Z', '2026-04-31T12:00:00Z',
+  '2026-11-17T24:00:00Z', '2026-11-18T11:00Z', '2026-11-18T11:00:00.0000 Z'];
+ assert.deepEqual(report(invalid.map(observed_at => deal(0, {observed_at}))).platforms,
+  [stats('shopee', {total: invalid.length, missing: invalid.length})]);
+});
+
+test('lịch giá: mốc giá riêng sai lịch và giờ kiểm hợp lệ -> missing, không mượn giờ mới', () => {
+ assert.deepEqual(report([deal(0, {price_observed_at: '2026-02-30T12:00:00Z',
+  source: {label: 'fixture', checkedAt: at(0)}})]).platforms,
+ [stats('shopee', {total: 1, missing: 1})]);
+});
+
+test('lịch giá: --now sai lịch -> thoát lỗi, giữ snapshot và báo cáo trước', async t => {
+ const {input, output} = await temporary(t), content = JSON.stringify(snapshot([deal(1)]));
+ await writeFile(input, content);
+ await writeFile(output, 'previous-report');
+ const result = cli(['--snapshot', input, '--output', output, '--now', '2026-02-30T12:00:00Z']);
+ assert.equal(result.status, 1);
+ assert.match(result.stderr, /CLOCK_INVALID/);
+ assert.equal(result.stdout, '');
+ assert.equal(await readFile(input, 'utf8'), content);
+ assert.equal(await readFile(output, 'utf8'), 'previous-report');
+});
+
 test('phạm vi: kệ khác, trùng id, bí danh TikTok và sàn thiếu -> đếm từng deal đúng sàn', () => {
  const input = {shelves: [{id: 'books', items: [deal(200)]}, {id: 'vouchers-shopee', items: [deal(200)]},
   ...snapshot([deal(0, {platform: 'tiktok'}), deal(1, {platform: 'tiktokshop'}), deal(2, {platform: 'tiki'}),
