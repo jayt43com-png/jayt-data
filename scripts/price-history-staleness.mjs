@@ -30,7 +30,7 @@ function collect(items, point, now, filePlatform) {
  if (!key || filePlatform && filePlatform !== key.platform || !Number.isFinite(at) || at > now ||
   point.fixtureOnly === true || point.conflicted || !text(point.source) || !text(point.source_kind) ||
   !Number.isSafeInteger(point.price_vnd) || point.price_vnd <= 0 ||
-  /(?:offline-fixture|fixture-only|TESTONLY)/i.test(JSON.stringify([point.source_url, point.item_id, point.id]))) return false;
+  /(?:offline-fixture|fixture-only|TESTONLY)/i.test(JSON.stringify([point.source_url, point.product_url, point.item_id, point.id]))) return false;
  try {
   const url = new URL(point.source_url);
   if (url.protocol !== 'https:' || url.username || url.password) return false;

@@ -64,6 +64,21 @@ test('latest observation: duplicate and out-of-order captures -> latest timestam
  assert.equal(report.oldest_skus.find(row => row.sku === 'a').observed_at, point('a', 1).observed_at);
 });
 
+test('fixture provenance: product URL markers -> excluded without replacing the last real observation', () => {
+ const markers = ['offline-fixture', 'fixture-only', 'TESTONLY'];
+ const rows = markers.map((marker, i) => point('fake-' + i, 0,
+  {product_url: 'https://example.test/' + marker}));
+ const report = build([...rows, point('real', 49), point('real', 0,
+  {product_url: 'https://example.test/TESTONLY'}), point('fresh', 0,
+  {product_url: 'https://example.test/product'})]);
+ assert.equal(report.rejected_rows, markers.length + 1);
+ assert.deepEqual(report.per_marketplace.shopee,
+  {sku_total: 2, sku_le_48h: 1, sku_gt_48h: 1, sku_gt_7d: 0, status: 'OK'});
+ assert.equal(report.oldest_skus[0].sku, 'real');
+ assert.equal(report.oldest_skus[0].observed_at, point('real', 49).observed_at);
+ assert.deepEqual(build(rows).oldest_skus, []);
+});
+
 test('identity: TikTok aliases and store prefixes -> one canonical SKU', () => {
  const report = build([point('tiktok:a', 100, {platform: 'tiktok'}),
   point('tiktokshop:a', 1, {platform: 'tiktokshop'}), point('tiki.vn:0', 1, {platform: 'tiki', product_id: 0}),
@@ -145,7 +160,8 @@ test('reader: JSONL aliases, torn line and platform mismatch -> canonical counts
   const files = {'tiktok.jsonl': JSON.stringify(point('tiktok:a', 100, {platform: 'tiktok'})) + '\r\n',
    'tiktokshop.jsonl': JSON.stringify(point('tiktokshop:a', 1, {platform: 'tiktokshop'})),
    'shopee.jsonl': '\n' + JSON.stringify(point('a', 200)) + '\n{torn\n' + JSON.stringify(point('wrong', 0, {platform: 'tiki'})),
-   'shopee.fixture.jsonl': JSON.stringify(point('fake', 0)), 'other.jsonl': JSON.stringify(point('other', 0))};
+   'shopee.fixture.jsonl': JSON.stringify(point('fake', 0)), 'other.jsonl': JSON.stringify(point('other', 0)),
+   'shopee.jsonl.tmp': JSON.stringify(point('pending', 0))};
   for (const [name, content] of Object.entries(files)) await writeFile(join(directory, name), content);
   const report = await runPriceHistoryStaleness({directory, now});
   assert.equal(report.per_marketplace.tiktokshop.sku_total, 1);
