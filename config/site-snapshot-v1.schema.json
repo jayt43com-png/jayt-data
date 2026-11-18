@@ -111,6 +111,21 @@
     "goPath": {"type": "string", "pattern": "^/go/snapshot-[A-Za-z0-9_-]+$"}
    }
   },
+  "priceHistorySummary": {
+   "type": "object", "additionalProperties": false,
+   "required": ["days_observed", "first_seen", "low_vnd", "low_seen_at", "high_vnd", "current_vnd", "position", "text_code", "text_vars"],
+   "properties": {
+    "days_observed": {"type": "integer", "minimum": 7},
+    "first_seen": {"type": "string", "format": "date-time"},
+    "low_vnd": {"type": "integer", "minimum": 1},
+    "low_seen_at": {"type": "string", "format": "date-time"},
+    "high_vnd": {"type": "integer", "minimum": 1},
+    "current_vnd": {"type": "integer", "minimum": 1},
+    "position": {"type": "string", "enum": ["thap_nhat", "gan_thap", "giua", "cao"]},
+    "text_code": {"anyOf": [{"type": "null"}, {"const": "low_in_days"}]},
+    "text_vars": {"anyOf": [{"type": "null"}, {"type": "object", "additionalProperties": false, "required": ["days_observed"], "properties": {"days_observed": {"type": "integer", "minimum": 7}}}]}
+   }
+  },
   "productDetail": {
    "type": "object", "additionalProperties": false,
    "required": ["itemId", "canonical_group_key", "category", "source", "observed_at", "expiresAt", "platform_prices", "similar"],
@@ -127,7 +142,8 @@
       "price_vnd": {"type": "integer", "minimum": 1}, "observed_at": {"type": "string", "format": "date-time"},
       "source": {"$ref": "#/$defs/text"}, "goPath": {"type": "string", "pattern": "^/go/snapshot-[A-Za-z0-9_-]+$"}
      }
-    }}
+    }},
+    "price_history_summary": {"$ref": "#/$defs/priceHistorySummary"}
    }
   },
   "platformLead": {

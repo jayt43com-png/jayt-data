@@ -263,3 +263,12 @@ test('dữ liệu thật (read-only): đo số deal có trường / tổng theo 
   price_history_skus: bySku.size > 0 ? storeStats : 'chua do duoc (0 ban ghi trong state/price-history)'
  }));
 });
+
+test('copy-gate: câu hiển thị low_in_days (7, 29, 30 ngày) đạt cổng copyGate', async () => {
+ const {copyGate} = await import('../lib/copy-gate.mjs');
+ for (const days of [7, 29, 30]) {
+  const summary = priceHistorySummary(buildSeries(days, index => 100000 + index * 1000), {current_vnd: 100000});
+  const text = formatPriceHistorySummaryText(summary);
+  assert.equal(copyGate(text), true);
+ }
+});
