@@ -51,6 +51,18 @@ test('chọn tám: rỗng, dưới tám hoặc đúng tám -> giữ toàn bộ t
  }
 });
 
+test('chọn tám: tối đa tám ứng viên thiếu bằng chứng -> không đọc giá hay bổ sung sàn', () => {
+ for (const count of [0, 1, 7, 8]) {
+  const items = Array.from({length: count}, (_, index) => Object.freeze({id: 'missing-' + index,
+   get price_by_platform() { throw Error('Không cần đọc bằng chứng khi không có thẻ thay thế'); }}));
+  Object.freeze(items);
+  const output = select(items);
+  assert.deepEqual(ids(output), ids(items));
+  assert.ok(output.every((item, index) => item === items[index]));
+  assert.notEqual(output, items);
+ }
+});
+
 test('chọn tám: chỉ hai sàn, đếm khai báo hoặc trùng sàn -> không được ưu tiên', () => {
  const weak = Array.from({length: 8}, (_, index) => deal('weak-' + index));
  const two = deal('two', ['shopee', 'lazada']);
