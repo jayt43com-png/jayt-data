@@ -135,6 +135,16 @@ test('dựng thật: cùng fixture hai lần -> diff_count = 0 và state/*.json 
  assert.ok(a.shelves.some(shelf => shelf.items.length > 0));
  const result = compareSnapshotRuns(a, b);
  assert.deepEqual(result, equal);
+ // A changed built price must fail the equality assertion at its exact path.
+ const changed = structuredClone(b);
+ const shelfIndex = changed.shelves.findIndex(shelf => shelf.items.some(item => typeof item.priceVnd === 'number'));
+ assert.notEqual(shelfIndex, -1);
+ const itemIndex = changed.shelves[shelfIndex].items.findIndex(item => typeof item.priceVnd === 'number');
+ changed.shelves[shelfIndex].items[itemIndex].priceVnd++;
+ const mismatch = compareSnapshotRuns(a, changed);
+ assert.deepEqual(mismatch, different('$.shelves[' + shelfIndex + '].items[' + itemIndex + '].priceVnd'));
+ assert.throws(() => assert.deepEqual(mismatch, equal), assert.AssertionError);
+ assert.deepEqual(compareSnapshotRuns(a, b), equal);
  assert.deepEqual((await readdir(state)).filter(name => name.endsWith('.json')).sort(), files);
  assert.deepEqual(await contents(), before);
  assert.equal(globalThis.fetch.mock.callCount(), 0);
