@@ -216,7 +216,7 @@ test('báo cáo sức khỏe: mất tệp đầu vào sau một lần ghi -> gi�
 
 test('báo cáo sức khỏe: tệp đầu vào là null hoặc sai dạng -> giữ cả hai bản cũ', async t => {
  const {inputFile, health, latest, daily, load, cli} = await healthFixture(t);
- for (const invalid of [null, [], 'fixture']) {
+ for (const invalid of [null, [], 'fixture', {}, {catalog: null}]) {
   await writeFile(inputFile, JSON.stringify(invalid));
   const result = cli({});
   assert.equal(result.status, 1);

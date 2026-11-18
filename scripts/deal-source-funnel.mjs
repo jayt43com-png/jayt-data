@@ -149,7 +149,7 @@ async function updateSourceHealth(funnel) {
 export async function runDealSourceFunnel({inputFile = 'state/cloud/snapshot-input.json',
  snapshotFile = 'state/cloud/site-snapshot.json', requireInput = false} = {}) {
  const [input, snapshot] = await Promise.all([read(inputFile), read(snapshotFile)]);
- if (requireInput && (!input || typeof input !== 'object' || Array.isArray(input))) {
+ if (requireInput && (!input || typeof input !== 'object' || Array.isArray(input) || input.catalog == null)) {
   throw Error('DEAL_SOURCE_FUNNEL_INPUT_INVALID');
  }
  return buildDealSourceFunnel(input, snapshot);
