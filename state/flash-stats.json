@@ -1,20 +1,20 @@
 {
     "schema":  "jayt-flash-v1",
-    "flash_built":  10,
-    "codex_pass_first":  0,
-    "flash_fallback_codex":  64,
+    "flash_built":  16,
+    "codex_pass_first":  3,
+    "flash_fallback_codex":  5,
     "fix_by_group":  {
                          "A":  0,
                          "B":  0,
-                         "C":  1,
+                         "C":  3,
                          "D":  0,
-                         "E":  6,
+                         "E":  11,
                          "F":  0,
-                         "X":  2
+                         "X":  4
                      },
-    "day":  "2026-11-18",
-    "done_today":  32,
-    "done_per_hour":  1.39,
-    "generatedAt":  "2026-11-18T15:36:50.3377060Z",
-    "done_last_hour":  0
+    "day":  "2026-11-19",
+    "done_today":  8,
+    "done_per_hour":  0.62,
+    "generatedAt":  "2026-11-19T06:18:03.0133364Z",
+    "done_last_hour":  3
 }

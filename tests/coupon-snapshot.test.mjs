@@ -203,8 +203,12 @@ test('no network without opt-in; dry-run needs fixture; CLI rejects secret args 
  assert.equal(failed.stderr.trim(), 'COUPON_SNAPSHOT_JOB_FAILED');
  assert.ok(!failed.stderr.includes(secret));
  const ps = await readFile(new URL('../feed-jobs.ps1', import.meta.url), 'utf8');
- assert.ok(ps.indexOf('if ($Execute)') < ps.indexOf('if ($CouponSnapshot)'));
- assert.ok(ps.indexOf('if ($CouponSnapshot)') < ps.indexOf("'scripts/feed-jobs.mjs'"));
+ // The wrapper now uses the CLI entry point; acquisition must still precede feed processing.
+ const executeAt = ps.indexOf('if ($Execute)'), snapshotAt = ps.indexOf('if ($CouponSnapshot)'),
+  feedAt = ps.indexOf("'scripts/feed-jobs-cli.mjs'");
+ for (const position of [executeAt, snapshotAt, feedAt]) assert.notEqual(position, -1);
+ assert.ok(executeAt < snapshotAt);
+ assert.ok(snapshotAt < feedAt);
  assert.ok(ps.includes('COUPON_SNAPSHOT_DRY_RUN_REQUIRES_FIXTURE'));
  assert.ok(ps.includes("$snapshotArguments += @('--output', $CouponSnapshotOutput)"));
 }));
