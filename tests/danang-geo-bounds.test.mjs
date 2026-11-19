@@ -204,3 +204,16 @@ test('chạy thật trên state/out/danang-osm-venues.json: bảo toàn tổng v
   assert.equal(item.out_of_bounds, true);
  }
 });
+
+
+test('chạy thật trên state/out/danang-osm-venues.json: báo cáo số quán hợp lệ / tổng', async t => {
+ const result = await auditDanangGeoBounds({input: 'state/out/danang-osm-venues.json'});
+ assert.ok(result.tong > 0);
+ assert.equal(
+  result.hop_le.length + result.ngoai_ranh.length + result.thieu_toa_do.length + result.nghi_dao_lat_lon.length,
+  result.tong
+ );
+ t.diagnostic(
+  `danang-geo-bounds thật: hop_le=${result.hop_le.length}/${result.tong}, ngoai_ranh=${result.ngoai_ranh.length}, thieu_toa_do=${result.thieu_toa_do.length}, nghi_dao_lat_lon=${result.nghi_dao_lat_lon.length}`
+ );
+});
