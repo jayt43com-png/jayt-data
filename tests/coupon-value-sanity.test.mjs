@@ -14,17 +14,21 @@ const equalMinimum = {...fixed, min_spend: fixed.discount_value};
 const cases = [
  ['giảm tiền: 20.000đ trên đơn 100.000đ -> đạt', fixed, pass],
  ['giảm tiền: 50.000đ trên đơn 30.000đ -> loại', {...fixed, discount_value: 50_000, min_spend: 30_000}, reject('DISCOUNT_EXCEEDS_MIN_SPEND')],
+ ['giảm tiền: loại có khoảng trắng, giảm hơn mức chi 1đ -> loại', {...fixed, discount_type: ' fixed ', min_spend: 19_999}, reject('DISCOUNT_EXCEEDS_MIN_SPEND')],
  ['giảm tiền: bằng mức chi tối thiểu -> đạt', equalMinimum, pass],
  ['giảm tiền: mức chi tối thiểu bằng 0 -> đạt', {...fixed, min_spend: 0}, pass],
  ['phần trăm: 10% có trần -> đạt', percent, pass],
  ['phần trăm: 0% -> loại', {...percent, discount_value: 0}, reject('PERCENT_OUT_OF_RANGE')],
  ['phần trăm: 101% -> loại', {...percent, discount_value: 101}, reject('PERCENT_OUT_OF_RANGE')],
+ ['phần trăm: loại có khoảng trắng, 101% -> loại', {...percent, discount_type: ' percent ', discount_value: 101}, reject('PERCENT_OUT_OF_RANGE')],
+ ['phần trăm: loại có khoảng trắng, đúng 100% -> đạt', {...percent, discount_type: ' percent ', discount_value: 100}, pass],
  ['phần trăm: thiếu giá trị -> loại', {...percent, discount_value: undefined}, reject('PERCENT_OUT_OF_RANGE')],
  ['phần trăm: đúng 1% -> đạt', {...percent, discount_value: 1}, pass],
  ['phần trăm: đúng 100% trên mức chi 1đ -> đạt', {...percent, discount_value: 100, min_spend: 1}, pass],
  ['mức chi: âm -> loại', {...fixed, min_spend: -1}, reject('MIN_SPEND_OUT_OF_RANGE')],
  ['mức chi: 200 triệu đồng -> loại', {...fixed, min_spend: 200_000_000}, reject('MIN_SPEND_OUT_OF_RANGE')],
  ['mức chi: đúng 100 triệu đồng -> đạt', {...fixed, min_spend: 100_000_000}, pass],
+ ['mức chi: vượt 100 triệu đồng đúng 1đ -> loại', {...fixed, min_spend: 100_000_001}, reject('MIN_SPEND_OUT_OF_RANGE')],
  ['mức chi: chưa biết -> giữ nguyên', {...fixed, min_spend: null}, pass],
  ['trần giảm: âm -> loại', {...percent, max_discount: -1}, reject('NEGATIVE_MAX_DISCOUNT')],
  ['trần giảm: bằng 0 -> đạt', {...percent, max_discount: 0}, pass],
@@ -40,10 +44,19 @@ for (const [name, coupon, expected] of cases) {
 
 test('tải: nhiều mã sai đồng thời -> đủ lý do cho từng mã và giữ mã hợp lệ cuối', () => {
  const bad = {...percent, discount_value: 101, min_spend: -1, max_discount: -1};
- const records = [...Array(250).fill(bad), fixed];
+ const missingType = {...bad, discount_type: undefined};
+ const excessiveFixed = {...fixed, discount_value: 50_000, min_spend: 30_000};
+ const batch = [bad, missingType, excessiveFixed];
+ const expectedBatch = [
+  reject('PERCENT_OUT_OF_RANGE', 'MIN_SPEND_OUT_OF_RANGE', 'NEGATIVE_MAX_DISCOUNT'),
+  reject('MISSING_DISCOUNT_TYPE', 'MIN_SPEND_OUT_OF_RANGE', 'NEGATIVE_MAX_DISCOUNT'),
+  reject('DISCOUNT_EXCEEDS_MIN_SPEND'),
+ ];
+ const repeat = values => Array.from({length: 250}, () => values).flat();
+ const records = [...repeat(batch), fixed];
  const result = records.map(checkCouponValue);
  assert.deepEqual(result.pop(), pass);
- assert.deepEqual(result, records.slice(0, -1).map(() => reject('PERCENT_OUT_OF_RANGE', 'MIN_SPEND_OUT_OF_RANGE', 'NEGATIVE_MAX_DISCOUNT')));
+ assert.deepEqual(result, repeat(expectedBatch));
 });
 
 test('feed thô đã lưu: AccessTrade Shopee -> đếm mã đạt và loại theo sàn, theo lý do', async t => {
