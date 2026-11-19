@@ -1,0 +1,252 @@
+import test from 'node:test';
+import assert from 'node:assert/strict';
+import {spawnSync} from 'node:child_process';
+import {mkdir, mkdtemp, readFile, readdir, rm, writeFile} from 'node:fs/promises';
+import {join} from 'node:path';
+import {fileURLToPath} from 'node:url';
+import {buildShopeeShopVoucherCoverage as build, runShopeeShopVoucherCoverage as run} from '../scripts/shopee-shop-voucher-coverage.mjs';
+
+const now = Date.parse('2026-11-19T06:00:00Z'), observed_at = new Date(now).toISOString();
+const script = fileURLToPath(new URL('../scripts/shopee-shop-voucher-coverage.mjs', import.meta.url));
+const fixtureRoot = fileURLToPath(new URL('./fixtures/V2-10742/', import.meta.url));
+const coupon = (shop, id = 'v-' + shop, extra = {}) => ({platform: 'shopee', scope: 'shop',
+ shop_id: shop, voucher_id: id, code: 'CÙNG MÃ', source: 'fixture', observed_at, ...extra});
+const deal = (shop, extra = {}) => ({platform: 'shopee', shop_id: shop, id: 'p-' + shop,
+ source: 'fixture', observed_at, ...extra});
+const report = (coupons, deals = []) => build(coupons, deals, {now});
+async function fixture(fn) {
+ await mkdir(fixtureRoot, {recursive: true});
+ const directory = await mkdtemp(join(fixtureRoot, 'run-'));
+ try {
+  await mkdir(join(directory, 'state/out'), {recursive: true});
+  await mkdir(join(directory, 'state/cloud'), {recursive: true});
+  const couponFile = join(directory, 'state/out/coupons-optimized.json');
+  const dealFile = join(directory, 'state/cloud/snapshot-input.json');
+  const outputFile = join(directory, 'state/out/shopee-shop-voucher-coverage.json');
+  await writeFile(couponFile, JSON.stringify({schema: 'jayt-coupons-optimized-v1', coupons: [coupon('1'), coupon('2')]}));
+  await writeFile(dealFile, JSON.stringify({catalog: {records: [deal('1')]}}));
+  await fn({directory, couponFile, dealFile, outputFile, now});
+ } finally { await rm(directory, {recursive: true, force: true}); }
+}
+const cli = (directory, args = []) => spawnSync(process.execPath, [script, ...args],
+ {cwd: directory, encoding: 'utf8', timeout: 10000});
+
+test('coverage: three voucher shops and two covered -> exact counts and 2/3 ratio', () => {
+ const result = report([coupon('1'), coupon('2'), coupon('3')], [deal('1'), deal('2'), deal('99')]);
+ assert.equal(result.shops_with_vouchers, 3);
+ assert.equal(result.shops_with_vouchers_and_deals, 2);
+ assert.equal(result.shops_with_vouchers_without_deals, 1);
+ assert.equal(result.coverage_ratio, 2 / 3);
+ assert.deepEqual(result.top_missing_shops, [{shop_id: '3', voucher_count: 1}]);
+ assert.equal(result.generated_at, observed_at);
+});
+
+test('coverage: empty inventory -> zero finite ratio and no missing shops', () => {
+ const result = report([], [deal('1')]);
+ assert.equal(result.shops_with_vouchers, 0);
+ assert.equal(result.shops_with_vouchers_and_deals, 0);
+ assert.equal(result.shops_with_vouchers_without_deals, 0);
+ assert.equal(result.coverage_ratio, 0);
+ assert.deepEqual(result.top_missing_shops, []);
+});
+
+test('coverage: no deals -> all voucher shops missing; repeated deals -> shop counted once', () => {
+ const coupons = [coupon('1'), coupon('2')];
+ const empty = report(coupons);
+ assert.equal(empty.shops_with_vouchers_without_deals, empty.shops_with_vouchers);
+ assert.equal(empty.coverage_ratio, 0);
+ const full = report(coupons, [deal('1'), deal('1'), deal('2')]);
+ assert.equal(full.shops_with_vouchers_and_deals, 2);
+ assert.equal(full.coverage_ratio, 1);
+ assert.deepEqual(full.top_missing_shops, []);
+});
+
+test('identity: repeated voucher id and same code with different ids -> unique vouchers, not code count', () => {
+ const result = report([coupon('1', 'a'), coupon(1, 'a'), coupon('1', 'b'), coupon('2', 'c')]);
+ assert.equal(result.shops_with_vouchers, 2);
+ assert.deepEqual(result.top_missing_shops, [{shop_id: '1', voucher_count: 2}, {shop_id: '2', voucher_count: 1}]);
+});
+
+test('identity: normalized id fallback and numeric voucher id zero -> both retained', () => {
+ const result = report([coupon('1', undefined, {voucher_id: undefined, id: 'normalized'}), coupon('1', 0)]);
+ assert.deepEqual(result.top_missing_shops, [{shop_id: '1', voucher_count: 2}]);
+});
+
+test('identity: one voucher id assigned to different shops -> neither inflated', () => {
+ const result = report([coupon('1', 'conflict'), coupon('2', 'conflict'), coupon('3', 'valid')]);
+ assert.equal(result.conflicting_voucher_ids, 1);
+ assert.equal(result.shops_with_vouchers, 1);
+ assert.deepEqual(result.top_missing_shops, [{shop_id: '3', voucher_count: 1}]);
+});
+
+test('shop scope: missing scope, platform scope or invalid shop -> rejected without inferred scope', () => {
+ const invalid = [coupon('1', 'a', {scope: undefined}), coupon('1', 'b', {scope: 'platform_wide'}),
+  ...[undefined, null, '', '0', 0, -1, '1,2', 'shop', {}, Number.MAX_SAFE_INTEGER + 1]
+   .map((shop, index) => coupon(shop, 'invalid-' + index))];
+ const result = report([...invalid, coupon('2')]);
+ assert.equal(result.shops_with_vouchers, 1);
+ assert.equal(result.rejected_vouchers, invalid.length);
+});
+
+test('voucher: missing code or identity -> rejected instead of default identity', () => {
+ const invalid = [coupon('1', null), coupon('1', ''), coupon('1', 'a', {code: ''}), coupon('1', 'b', {code: null})];
+ const result = report(invalid);
+ assert.equal(result.shops_with_vouchers, 0);
+ assert.equal(result.rejected_vouchers, invalid.length);
+});
+
+test('platform: foreign and unknown rows -> no cross-marketplace shop matches', () => {
+ const result = report([coupon('1'), coupon('2', 'foreign', {platform: 'lazada'}),
+  coupon('3', 'unknown', {platform: undefined}), null],
+ [deal('1', {platform: 'tiki'}), deal('1', {platform: undefined}), null]);
+ assert.equal(result.shops_with_vouchers, 1);
+ assert.equal(result.shops_with_vouchers_and_deals, 0);
+ assert.equal(result.coverage_ratio, 0);
+});
+
+test('platform: merchant alias and trimmed numeric shop -> normalized match', () => {
+ const result = report([coupon(' 12 ', 'v', {platform: undefined, merchant: 'Shopee'})], [deal(12)]);
+ assert.equal(result.shops_with_vouchers_and_deals, 1);
+ assert.equal(result.coverage_ratio, 1);
+});
+
+test('deal identity: explicit Shopee product URL -> covered; unrelated host -> unresolved', () => {
+ for (const field of ['url', 'product_url', 'source_url']) {
+  const result = report([coupon('12')], [deal(undefined, {[field]: 'https://shopee.vn/product/12/34?x=1'})]);
+  assert.equal(result.shops_with_vouchers_and_deals, 1);
+ }
+ const result = report([coupon('12')], [deal(null, {url: 'https://shopee.vn.evil.test/product/12/34'}), deal('0')]);
+ assert.equal(result.unresolved_deals, 2);
+ assert.equal(result.shops_with_vouchers_and_deals, 0);
+});
+
+test('deal inventory: reference explicitly marked non-deal -> no coverage', () => {
+ const result = report([coupon('1')], [deal('1', {is_deal: false})]);
+ assert.equal(result.shops_with_vouchers_and_deals, 0);
+});
+
+test('inventory: expired voucher -> retained for sourcing diagnostic without eligibility claim', () => {
+ const result = report([coupon('1', 'expired', {expires_at: observed_at})]);
+ assert.equal(result.shops_with_vouchers, 1);
+ assert.equal(result.top_missing_shops[0].voucher_count, 1);
+ assert.equal(JSON.stringify(result).includes('price'), false);
+});
+
+test('ranking: more than 20 missing shops -> most vouchers first with stable shop tie order', () => {
+ const coupons = Array.from({length: 25}, (_, index) => coupon(String(index + 1)));
+ coupons.push(coupon('25', 'extra-1'), coupon('25', 'extra-2'), coupon('24', 'extra-3'));
+ const result = report(coupons);
+ assert.equal(result.shops_with_vouchers_without_deals, 25);
+ assert.equal(result.top_missing_shops.length, 20);
+ assert.deepEqual(result.top_missing_shops.slice(0, 2), [{shop_id: '25', voucher_count: 3}, {shop_id: '24', voucher_count: 2}]);
+ assert.deepEqual(result.top_missing_shops, report([...coupons].reverse()).top_missing_shops);
+ for (let index = 1; index < result.top_missing_shops.length; index++)
+  assert.ok(result.top_missing_shops[index - 1].voucher_count >= result.top_missing_shops[index].voucher_count);
+});
+
+test('ranking: exactly 20 shops -> all retained; all invalid rows -> zero shops', () => {
+ const coupons = Array.from({length: 20}, (_, index) => coupon(String(index + 1)));
+ assert.equal(report(coupons).top_missing_shops.length, coupons.length);
+ const result = report(coupons.map(row => ({...row, shop_id: 0})));
+ assert.equal(result.shops_with_vouchers, 0);
+ assert.equal(result.coverage_ratio, 0);
+});
+
+test('input: non-arrays and invalid clocks -> explicit failure', () => {
+ for (const args of [[null, []], [[], {}], [[], [], {now: NaN}], [[], [], {now: 1e20}]])
+  assert.throws(() => build(...args), /SHOP_COVERAGE_INPUT_INVALID/);
+});
+
+test('mutation: reversed coverage division -> exact ratio assertion catches error', async () => {
+ const source = await readFile(script, 'utf8');
+ const mutant = source.replace('covered.size / shops.size', 'shops.size / covered.size');
+ assert.notEqual(mutant, source);
+ const module = await import('data:text/javascript,' + encodeURIComponent(mutant));
+ const result = module.buildShopeeShopVoucherCoverage([coupon('1'), coupon('2'), coupon('3')],
+  [deal('1'), deal('2')], {now});
+ assert.throws(() => assert.equal(result.coverage_ratio, 2 / 3), assert.AssertionError);
+});
+
+test('runner: real optimized and cloud shapes -> only output changes, inputs preserved, no network', async () => {
+ await fixture(async options => {
+  const before = await Promise.all([options.couponFile, options.dealFile].map(file => readFile(file, 'utf8')));
+  const previousFetch = globalThis.fetch;
+  globalThis.fetch = () => { throw Error('NETWORK_FORBIDDEN'); };
+  try {
+   const result = await run(options);
+   assert.equal(result.coverage_ratio, 1 / 2);
+   assert.deepEqual(JSON.parse(await readFile(options.outputFile, 'utf8')), result);
+  } finally { globalThis.fetch = previousFetch; }
+  assert.deepEqual(await Promise.all([options.couponFile, options.dealFile].map(file => readFile(file, 'utf8'))), before);
+  assert.deepEqual((await readdir(join(options.directory, 'state/out'))).sort(), ['coupons-optimized.json', 'shopee-shop-voucher-coverage.json']);
+ });
+});
+
+test('runner: normalized arrays, couponRecords and feeds.coupons -> supported inputs', async () => {
+ await fixture(async options => {
+  for (const input of [[coupon('1')], {couponRecords: [coupon('1')]}, {feeds: {coupons: {records: [coupon('1')]}}}, {records: [coupon('1')]}]) {
+   await writeFile(options.couponFile, JSON.stringify(input));
+   for (const catalog of [[deal('1')], {items: [deal('1')]}, {batches: [{records: [deal('1')]}]}]) {
+    await writeFile(options.dealFile, JSON.stringify(catalog));
+    assert.equal((await run({...options, dryRun: true})).coverage_ratio, 1);
+   }
+  }
+ });
+});
+
+test('runner: missing, corrupt or malformed input -> previous output preserved', async () => {
+ await fixture(async options => {
+  await writeFile(options.outputFile, 'previous-report');
+  for (const input of ['{', '{}', '{"catalog":{"batches":[{}]}}', '{"catalog":{"batches":{}}}']) {
+   await writeFile(options.dealFile, input);
+   await assert.rejects(run(options));
+   assert.equal(await readFile(options.outputFile, 'utf8'), 'previous-report');
+  }
+  await rm(options.dealFile);
+  await assert.rejects(run(options), {code: 'ENOENT'});
+  assert.equal(await readFile(options.outputFile, 'utf8'), 'previous-report');
+ });
+});
+
+test('runner: malformed coupon envelope or output aliases input -> rejection without writes', async () => {
+ await fixture(async options => {
+  await writeFile(options.couponFile, '{}');
+  await assert.rejects(run(options), /SHOP_COVERAGE_COUPONS_INVALID/);
+  await assert.rejects(run({...options, outputFile: options.couponFile}), /SHOP_COVERAGE_OUTPUT_IS_INPUT/);
+  await assert.rejects(run({...options, outputFile: options.dealFile}), /SHOP_COVERAGE_OUTPUT_IS_INPUT/);
+  assert.equal(await readFile(options.couponFile, 'utf8'), '{}');
+ });
+});
+
+test('CLI: default paths -> actual report at requested state/out destination', async () => {
+ await fixture(async options => {
+  const result = cli(options.directory, ['--now', observed_at]);
+  assert.equal(result.status, 0, result.stderr);
+  const output = JSON.parse(await readFile(options.outputFile, 'utf8'));
+  assert.equal(output.coverage_ratio, 1 / 2);
+  assert.equal(output.generated_at, observed_at);
+  assert.deepEqual(JSON.parse(result.stdout), output);
+ });
+});
+
+test('CLI: custom input paths and dry-run -> calculated output, zero file changes', async () => {
+ await fixture(async options => {
+  const result = cli(options.directory, ['--coupons', options.couponFile, '--deals', options.dealFile,
+   '--output', options.outputFile, '--now', observed_at, '--dry-run']);
+  assert.equal(result.status, 0, result.stderr);
+  assert.equal(JSON.parse(result.stdout).coverage_ratio, 1 / 2);
+  await assert.rejects(readFile(options.outputFile), {code: 'ENOENT'});
+ });
+});
+
+test('CLI: unknown, duplicate, missing-value or invalid-time arguments -> failure and zero report writes', async () => {
+ await fixture(async options => {
+  for (const args of [['--unknown'], ['--dry-run', '--dry-run'], ['--coupons'], ['--deals', '--dry-run'],
+   ['--now', 'invalid'], ['--now', observed_at, '--now', observed_at]]) {
+   const result = cli(options.directory, args);
+   assert.equal(result.status, 1, JSON.stringify(args));
+   assert.match(result.stderr, /SHOP_COVERAGE_(ARGUMENT|INPUT)_INVALID/);
+  }
+  await assert.rejects(readFile(options.outputFile), {code: 'ENOENT'});
+ });
+});
