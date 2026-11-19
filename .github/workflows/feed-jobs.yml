@@ -209,6 +209,9 @@ jobs:
       - name: Report voucher shelf funnel by marketplace
         if: env.FIXTURES != 'true' && steps.collect.outcome == 'success'
         run: node scripts/voucher-shelf-funnel.mjs
+      - name: Report Shopee voucher shops without deals
+        if: env.FIXTURES != 'true' && steps.collect.outcome == 'success'
+        run: node scripts/shopee-shop-voucher-coverage.mjs
       - name: Report deal source funnel by marketplace
         if: env.FIXTURES != 'true' && steps.collect.outcome == 'success'
         run: node scripts/deal-source-funnel.mjs
@@ -264,6 +267,7 @@ jobs:
             state/out/coupons-optimized.json
             state/out/voucher-expiry-histogram.json
             state/out/voucher-shelf-funnel.json
+            state/out/shopee-shop-voucher-coverage.json
             state/out/assistant-combos.json
             state/out/danang-live-feed.json
             state/out/danang-diacritics-audit.json
