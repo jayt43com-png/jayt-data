@@ -1,5 +1,6 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
+import {readFile} from 'node:fs/promises';
 import {compactHistory} from '../lib/price-history-compact.mjs';
 
 const DAY = 86400000, start = Date.parse('2026-01-01T01:00:00Z');
@@ -154,4 +155,22 @@ test('load: many SKUs over limit -> bounded per SKU, all removals counted', () =
   assert.deepEqual(result.kept.filter(row => row.item_id === sku), rows.filter(row => row.item_id === sku).slice(-90));
  assert.equal(result.dropped, rows.length - result.kept.length);
  assert.equal(result.skus_touched, new Set(rows.map(row => row.item_id)).size);
+});
+
+test('mutation: wrong cutoff, earliest capture or UTC day -> contract catches each error', async () => {
+ const source = (await readFile(new URL('../lib/price-history-compact.mjs', import.meta.url), 'utf8'))
+  .replace("'./data-window.mjs'", JSON.stringify(new URL('../lib/data-window.mjs', import.meta.url).href));
+ const cases = [
+  ['group.latest - maxDays + 1', 'group.latest - maxDays', days(91), rows => rows.slice(1)],
+  ['at > previous.at', 'at < previous.at', [point(), point(0, {observed_at: '2026-01-01T12:00:00Z'})], rows => [rows[1]]],
+  ["tz = 'Asia/Ho_Chi_Minh'", "tz = 'UTC'", [point(0, {observed_at: '2026-01-01T16:59:59.999Z'}),
+   point(0, {observed_at: '2026-01-01T17:00:00.000Z'})], rows => rows]
+ ];
+ for (const [condition, replacement, rows, expected] of cases) {
+  assert.ok(source.includes(condition));
+  const mutated = source.replace(condition, replacement);
+  const {compactHistory: broken} = await import(`data:text/javascript;base64,${Buffer.from(mutated).toString('base64')}`);
+  assert.deepEqual(compactHistory(rows).kept, expected(rows));
+  assert.throws(() => assert.deepEqual(broken(rows).kept, expected(rows)), assert.AssertionError);
+ }
 });
