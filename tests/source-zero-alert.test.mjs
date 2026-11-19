@@ -1,7 +1,6 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import {mkdtemp, readFile, readdir, rm, writeFile} from 'node:fs/promises';
-import {tmpdir} from 'node:os';
+import {mkdir, mkdtemp, readFile, readdir, rm, writeFile} from 'node:fs/promises';
 import {join, resolve} from 'node:path';
 import {spawnSync} from 'node:child_process';
 import {buildSourceZeroAlert, runSourceZeroAlert} from '../scripts/source-zero-alert.mjs';
@@ -47,6 +46,24 @@ test('đếm: alias và cùng id trên hai sàn, dấu phẩy, tiếng Việt ->
  assert.deepEqual(buildSourceZeroAlert(current, snapshot()).map(value => value.nay), [1, 1, 1, 1, 1]);
 });
 
+test('đếm mã: chỉ có voucher, bản trước đúng năm -> ZERO trên cả năm sàn', () => {
+ const previous = snapshot({}, Object.fromEntries(platforms.map(san => [san, 5])));
+ assert.deepEqual(buildSourceZeroAlert(snapshot(), previous), platforms.map(san =>
+  ({san, truoc: 5, nay: 0, kieu: 'ZERO'})));
+});
+
+test('đếm hỗn hợp: deal và mã giảm tổng 60% -> DROP dù từng loại dưới năm', () => {
+ assert.deepEqual(row(snapshot({shopee: 1}, {shopee: 1}), snapshot({shopee: 2}, {shopee: 3})),
+  {san: 'shopee', truoc: 5, nay: 2, kieu: 'DROP'});
+});
+
+test('đếm: deal ngoài năm sàn -> không tăng số của sàn được theo dõi', () => {
+ const current = snapshot();
+ current.shelves[0].items.push(item('partner', 'other'));
+ assert.deepEqual(buildSourceZeroAlert(current, snapshot()), platforms.map(san =>
+  ({san, truoc: 0, nay: 0, kieu: 'OK'})));
+});
+
 test('snapshot hỏng: thiếu kệ, sai items, id hoặc sàn -> từ chối thay vì báo ZERO', () => {
  for (const mutate of [s => { s.shelves.pop(); }, s => { s.shelves[0].items = null; },
   s => { s.shelves.push(s.shelves[0]); }, s => { s.shelves[0].items = [null]; },
@@ -71,7 +88,9 @@ test('tải: hàng nghìn deal và mã cùng sàn -> đếm hết, không sửa 
 });
 
 async function files(t) {
- const root = await mkdtemp(join(tmpdir(), 'jayt-source-zero-'));
+ const fixtures = resolve('tests/fixtures/V2-10756');
+ await mkdir(fixtures, {recursive: true});
+ const root = await mkdtemp(join(fixtures, 'case-'));
  t.after(() => rm(root, {recursive: true, force: true}));
  return {root, current: join(root, 'current.json'), previous: join(root, 'previous.json'), output: join(root, 'alert.json')};
 }
@@ -89,6 +108,24 @@ test('CLI độc lập: hai snapshot -> ghi năm dòng và tổng ZERO/DROP/OK, 
  assert.equal(await readFile(paths.current, 'utf8'), current);
  assert.equal(await readFile(paths.previous, 'utf8'), previous);
  assert.deepEqual((await readdir(paths.root)).sort(), ['alert.json', 'current.json', 'previous.json']);
+});
+
+test('CLI mặc định: snapshot trong state/out -> ghi đúng đường dẫn và tổng năm sàn', async t => {
+ const paths = await files(t), out = join(paths.root, 'state/out');
+ await mkdir(out, {recursive: true});
+ const current = JSON.stringify(snapshot({lazada: 4, tiki: 7, cellphones: 10, tiktokshop: 10}));
+ const previous = JSON.stringify(snapshot(Object.fromEntries(platforms.map(san => [san, 10]))));
+ await writeFile(join(out, 'site-snapshot.json'), current);
+ await writeFile(join(out, 'site-snapshot.previous.json'), previous);
+ const result = spawnSync(process.execPath, [resolve('scripts/source-zero-alert.mjs')],
+  {cwd: paths.root, encoding: 'utf8'});
+ assert.equal(result.status, 0, result.stderr);
+ assert.deepEqual(JSON.parse(result.stdout), {total: 5, ZERO: 1, DROP: 1, OK: 3, NO_BASELINE: 0});
+ assert.deepEqual(JSON.parse(await readFile(join(out, 'source-zero-alert.json'), 'utf8')),
+  buildSourceZeroAlert(JSON.parse(current), JSON.parse(previous)));
+ assert.equal(await readFile(join(out, 'site-snapshot.json'), 'utf8'), current);
+ assert.equal(await readFile(join(out, 'site-snapshot.previous.json'), 'utf8'), previous);
+ console.log('Fixture CLI: ZERO=1 DROP=1 OK=3 / 5');
 });
 
 test('tệp trước: ENOENT -> NO_BASELINE; JSON hỏng hoặc null -> lỗi và giữ báo cáo cũ', async t => {
