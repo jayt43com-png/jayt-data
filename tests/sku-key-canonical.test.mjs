@@ -76,3 +76,81 @@ test('mutation: disabled tracking removal -> equality contract catches regressio
  const mutant = await import(`data:text/javascript;base64,${Buffer.from(changed).toString('base64')}`);
  assert.throws(() => assert.equal(mutant.canonicalSkuKey(`${base}?utm_source=share`), base), assert.AssertionError);
 });
+
+test('tracking: encoded names and empty campaign values -> removed without losing SKU fields', () => {
+ assert.equal(key(`${base}?%75tm_source=share&af_sub1=&sku_id=0&seller_id=`), `${base}?seller_id=&sku_id=0`);
+ assert.equal(key(`${base}?utm_source&%75tm_source=again&sku_id=0`), `${base}?sku_id=0`);
+});
+
+test('tracking: absent campaign or lookalike name -> significant query remains intact', () => {
+ assert.equal(key(base), base);
+ for (const name of ['utm_', 'af_', 'my_utm_source', 'affiliate_id_extra', 'click_id_extra'])
+  assert.equal(key(`${base}?${name}=0`), `${base}?${name}=0`);
+});
+
+test('URL forms: renamed product across supported markets -> same exact identity', () => {
+ for (const [left, right, expected] of [
+  ['https://shopee.vn/old-i.12.34', 'https://m.shopee.vn/new-i.12.34/?utm_source=a', base],
+  ['https://tiktok.com/view/product/123', 'https://www.tiktok.com/shop/product/123/#share', 'https://tiktok.com/product/123'],
+  ['https://lazada.vn/products/old-i123-s456.html', 'https://m.lazada.vn/products/new-i123-s456.html/?spm=a', 'https://lazada.vn/products/-i123-s456.html'],
+  ['https://tiki.vn/old-p123.html?spid=456', 'https://www.tiki.vn/new-p123.html/?utm_source=a&spid=456', 'https://tiki.vn/-p123.html?spid=456'],
+  ['https://cellphones.com.vn/phone.html', 'https://www.cellphones.com.vn/phone.html/?utm_source=a', 'https://cellphones.com.vn/phone.html']
+ ]) {
+  assert.equal(key(left), expected);
+  assert.equal(key(right), expected);
+  assert.equal(key(expected), expected);
+ }
+});
+
+test('URL forms: incomplete product paths and unrecognized subdomains -> no invented identity', () => {
+ for (const path of ['/product/12', '/product/12/34/extra', '/name-i.12.34extra'])
+  assert.equal(key(`https://shopee.vn${path}`), `https://shopee.vn${path}`);
+ for (const host of ['shop.shopee.vn', 'shopee.vn.evil.test', 'www.shopee.vn.evil.test'])
+  assert.equal(key(`https://${host}/name-i.12.34`), `https://${host}/name-i.12.34`);
+ assert.notEqual(key('https://tiktok.com/product/123?sku_id=1'), key('https://tiktok.com/product/123?sku_id=2'));
+});
+
+test('SKU identity: missing, empty, zero and repeated Tiki seller IDs -> remain distinct', () => {
+ const product = 'https://tiki.vn/-p123.html';
+ const queries = ['', '?spid=', '?spid=0', '?spid=1', '?spid=0&spid=1', '?spid=1&spid=0'];
+ for (const query of queries) {
+  assert.equal(key(`https://tiki.vn/name-p123.html${query}`), product + query);
+  for (const other of queries.filter(value => value !== query))
+   assert.notEqual(key(product + query), key(product + other));
+ }
+});
+
+test('SKU identity: long numeric IDs and leading zero -> preserved without numeric rounding', () => {
+ const shop = '9007199254740992', item = '9007199254740993';
+ assert.equal(key(`https://shopee.vn/name-i.${shop}.${item}`), `https://shopee.vn/product/${shop}/${item}`);
+ assert.notEqual(key(`https://shopee.vn/name-i.${shop}.${item}`), key(`https://shopee.vn/name-i.${shop}.${shop}`));
+ assert.equal(key('https://shopee.vn/name-i.0.01'), 'https://shopee.vn/product/0/01');
+ assert.notEqual(key('https://shopee.vn/name-i.0.01'), key('https://shopee.vn/name-i.0.1'));
+});
+
+test('URL forms: large batch with different products and rejected inputs -> no cross-SKU merging', () => {
+ for (const values of [[], Array(2000).fill(null), Array.from({length: 2000}, (_, i) =>
+  `https://m.shopee.vn/name-i.12.${i}/?utm_source=${i}&sku_id=0`)]) {
+  const expected = values.map((value, i) => value === null ? null : `https://shopee.vn/product/12/${i}?sku_id=0`);
+  assert.deepEqual(values.map(key), expected);
+  assert.deepEqual(values.map(key).map(key), expected);
+ }
+});
+
+test('mutation: disabled slash removal -> equivalent URL contract catches regression', async () => {
+ const source = await readFile(new URL('../lib/sku-key-canonical.mjs', import.meta.url), 'utf8');
+ const changed = source.replace("url.pathname = url.pathname.replace(/\\/+$/, '') || '/';", '');
+ assert.notEqual(changed, source);
+ const mutant = await import(`data:text/javascript;base64,${Buffer.from(changed).toString('base64')}`);
+ assert.throws(() => assert.equal(mutant.canonicalSkuKey(`${base}/`), base), assert.AssertionError);
+});
+
+test('mutation: seller ID removed as tracking -> distinct-SKU contract catches regression', async () => {
+ const source = await readFile(new URL('../lib/sku-key-canonical.mjs', import.meta.url), 'utf8');
+ const changed = source.replace('if (tracking.test(name))', "if (tracking.test(name) || name === 'spid')");
+ assert.notEqual(changed, source);
+ const mutant = await import(`data:text/javascript;base64,${Buffer.from(changed).toString('base64')}`);
+ const product = 'https://tiki.vn/-p123.html';
+ assert.throws(() => assert.notEqual(mutant.canonicalSkuKey(`${product}?spid=0`),
+  mutant.canonicalSkuKey(`${product}?spid=1`)), assert.AssertionError);
+});
