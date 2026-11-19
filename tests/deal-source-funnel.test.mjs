@@ -87,6 +87,84 @@ test('phễu feed thô: kệ rỗng sau khi hàng nghìn món có ảnh -> rớt
  assert.deepEqual(result.biggest_drop, {stage: 'in_snapshot', count: shopee.length});
 });
 
+test('phễu độc lập: cùng mã món trên các sàn -> đếm riêng bốn bước và số rớt', () => {
+ const platforms = ['shopee', 'tiktokshop', 'lazada', 'tiki', 'cellphones'];
+ const feed = Object.fromEntries(platforms.map(platform => [platform, [{...sample, platform}]]));
+ feed.tiktokshop[0].price_vnd = 0;
+ feed.lazada[0].image = undefined;
+ const items = [{id: `shopee:${sample.id}`, platform: 'shopee'},
+  {id: sample.id, platform: 'cellphones'}, {id: 'outside', platform: 'tiki'}];
+ const report = buildDealSourceFunnel({...input, rawDealFeed: feed}, {...snapshot, shelves: [{id: 'deals', items}]});
+ const expected = {shopee: [1, 1, 1, 1], tiktokshop: [1, 0, 0, 0], lazada: [1, 1, 0, 0],
+  tiki: [1, 1, 1, 0], cellphones: [1, 1, 1, 1]};
+ for (const platform of platforms) {
+  const result = report.per_marketplace[platform];
+  assert.deepEqual([result.raw, result.with_sale_price, result.with_valid_image, result.in_snapshot], expected[platform]);
+  assert.equal(Object.values(result.drops).reduce((sum, value) => sum + value, 0), result.raw - result.in_snapshot);
+ }
+ assert.deepEqual(report.per_marketplace.tiktokshop.biggest_drop, {stage: 'with_sale_price', count: 1});
+ assert.deepEqual(report.per_marketplace.lazada.biggest_drop, {stage: 'with_valid_image', count: 1});
+ assert.deepEqual(report.per_marketplace.tiki.biggest_drop, {stage: 'in_snapshot', count: 1});
+ assert.equal(report.per_marketplace.tiki.snapshot_outside_funnel, 1);
+ assert.equal(report.per_marketplace.shopee.biggest_drop, null);
+});
+
+test('phễu rỗng: feed đủ các sàn nhưng không có dòng -> bốn số không và không có bước rớt', () => {
+ const feed = Object.fromEntries(Object.keys(rawDealFeed).map(platform => [platform, []]));
+ const report = buildDealSourceFunnel({...input, rawDealFeed: feed}, {...snapshot, shelves: [{id: 'deals', items: []}]});
+ assert.equal(report.input_stage, 'raw_feed');
+ for (const result of Object.values(report.per_marketplace)) {
+  assert.deepEqual([result.raw, result.with_sale_price, result.with_valid_image, result.in_snapshot], [0, 0, 0, 0]);
+  assert.deepEqual(result.drops, {with_sale_price: 0, with_valid_image: 0, in_snapshot: 0});
+  assert.equal(result.biggest_drop, null);
+ }
+});
+
+test('phễu snapshot: thiếu kệ, sai dạng items hoặc giờ kiểm không hợp lệ -> từ chối báo cáo', () => {
+ for (const invalid of [{}, {...snapshot, shelves: []}, {...snapshot, shelves: [{id: 'deals', items: null}]},
+  {...snapshot, generatedAt: 'invalid'}]) {
+  assert.throws(() => buildDealSourceFunnel(input, invalid), /DEAL_SOURCE_FUNNEL_SNAPSHOT_INVALID/);
+ }
+ for (const now of [NaN, Infinity, -Infinity]) {
+  assert.throws(() => buildDealSourceFunnel(input, snapshot, {now}), /DEAL_SOURCE_FUNNEL_SNAPSHOT_INVALID/);
+ }
+});
+
+test('phễu danh tính: mã số không, dấu phẩy và tiếng Việt, snapshot trùng -> không gộp sai hoặc đếm lặp', () => {
+ const rows = [0, 'món,đỏ', 'món', 'đỏ'].map(id => ({...sample, id}));
+ const items = rows.flatMap(row => [{id: `shopee:${row.id}`, platform: 'shopee'},
+  {id: String(row.id), platform: 'shopee'}]);
+ const report = buildDealSourceFunnel({...input, rawDealFeed: {shopee: [...rows, {...rows[0]}]}},
+  {...snapshot, shelves: [{id: 'deals', items}]});
+ const result = report.per_marketplace.shopee;
+ assert.equal(report.missing_identity, 0);
+ assert.deepEqual([result.raw, result.with_sale_price, result.with_valid_image, result.in_snapshot], rows.map(() => rows.length));
+ assert.equal(result.snapshot_total, rows.length);
+ assert.equal(result.snapshot_outside_funnel, 0);
+});
+
+test('phễu tải: hàng nghìn dòng không có giá thật -> rớt hết ở giá và không phục hồi từ catalog', () => {
+ const rows = Array.from({length: 2000}, (_, i) => ({...sample, id: `invalid-${i}`, source: undefined}));
+ const report = buildDealSourceFunnel({...input, rawDealFeed: {shopee: rows}}, snapshot);
+ const result = report.per_marketplace.shopee;
+ assert.deepEqual([result.raw, result.with_sale_price, result.with_valid_image, result.in_snapshot], [rows.length, 0, 0, 0]);
+ assert.deepEqual(result.biggest_drop, {stage: 'with_sale_price', count: rows.length});
+ assert.equal(result.snapshot_total, 1);
+ assert.equal(result.snapshot_outside_funnel, result.snapshot_total);
+});
+
+test('phễu dữ liệu: đổi thứ tự dòng và tính lại -> báo cáo bằng nhau, không sửa dữ liệu nguồn', () => {
+ const supplied = structuredClone({...input, rawDealFeed});
+ const captured = structuredClone(snapshot);
+ const beforeInput = structuredClone(supplied), beforeSnapshot = structuredClone(captured);
+ const report = buildDealSourceFunnel(supplied, captured);
+ for (const rows of Object.values(supplied.rawDealFeed)) rows.reverse();
+ assert.deepEqual(buildDealSourceFunnel(supplied, captured), report);
+ for (const rows of Object.values(supplied.rawDealFeed)) rows.reverse();
+ assert.deepEqual(supplied, beforeInput);
+ assert.deepEqual(captured, beforeSnapshot);
+});
+
 test('giá bán: thiếu nguồn, thiếu giờ, chỉ có giá niêm yết hoặc khoảng giá -> dừng ở bước giá', () => {
  const changes = [{source: undefined}, {observed_at: undefined}, {priceKind: 'LISTING'}, {priceKind: 'VARIANT_RANGE'},
   {price_vnd: undefined, listingPrice: 90000}, {price_vnd: 0}, {price_vnd: -1}];
