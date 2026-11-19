@@ -31,6 +31,94 @@ async function fixture(fn) {
 const cli = (directory, args = []) => spawnSync(process.execPath, [script, ...args],
  {cwd: directory, encoding: 'utf8', timeout: 10000});
 
+const workflowFile = new URL('../.github/workflows/feed-jobs.yml', import.meta.url);
+function scheduledCommand(workflow) {
+ assert.match(workflow, /schedule:\s*\n[\s\S]*?cron:/);
+ const steps = workflow.split(/(?=^      - name:)/m);
+ const collect = steps.findIndex(step => step.includes('run: node scripts/cloud-feed-jobs.mjs --live'));
+ const report = steps.findIndex(step => step.includes('run: node scripts/shopee-shop-voucher-coverage.mjs'));
+ assert.ok(collect >= 0 && report > collect, 'coverage must run after collection');
+ assert.match(steps[report], /^        if: env.FIXTURES != 'true' && steps.collect.outcome == 'success'$/m);
+ const upload = steps.find(step => step.includes('name: Keep logs, state and outbox for every run'));
+ assert.match(upload, /if: always\(\)/);
+ assert.match(upload, /uses: actions\/upload-artifact@v4/);
+ assert.match(upload, /^            state\/out\/shopee-shop-voucher-coverage.json$/m);
+ const command = steps[report].match(/run: node (.+)/)[1].trim().split(/\s+/);
+ assert.deepEqual(command, ['scripts/shopee-shop-voucher-coverage.mjs']);
+ return command;
+}
+async function scheduledRun(directory) {
+ const [file, ...args] = scheduledCommand(await readFile(workflowFile, 'utf8'));
+ return spawnSync(process.execPath, [fileURLToPath(new URL('../' + file, import.meta.url)), ...args],
+  {cwd: directory, encoding: 'utf8', timeout: 10000});
+}
+
+test('scheduled coverage: collected coupon and deal files -> exact report and retained inputs', async () => {
+ await fixture(async options => {
+  const before = await Promise.all([options.couponFile, options.dealFile].map(file => readFile(file, 'utf8')));
+  const result = await scheduledRun(options.directory);
+  assert.equal(result.status, 0, result.stderr);
+  const output = JSON.parse(await readFile(options.outputFile, 'utf8'));
+  assert.equal(output.shops_with_vouchers, 2);
+  assert.equal(output.shops_with_vouchers_and_deals, 1);
+  assert.equal(output.shops_with_vouchers_without_deals, 1);
+  assert.equal(output.coverage_ratio, 1 / 2);
+  assert.deepEqual(output.top_missing_shops, [{shop_id: '2', voucher_count: 1}]);
+  assert.deepEqual(output.input_files, {coupons: 'state/out/coupons-optimized.json', deals: 'state/cloud/snapshot-input.json'});
+  assert.deepEqual(JSON.parse(result.stdout), output);
+  assert.deepEqual(await Promise.all([options.couponFile, options.dealFile].map(file => readFile(file, 'utf8'))), before);
+ });
+});
+
+test('scheduled coverage: missing or invalid feed -> failure preserves previous report', async () => {
+ await fixture(async options => {
+  await writeFile(options.outputFile, 'previous-report');
+  for (const file of [options.couponFile, options.dealFile]) {
+   const before = await readFile(file, 'utf8');
+   await rm(file);
+   assert.equal((await scheduledRun(options.directory)).status, 1);
+   assert.equal(await readFile(options.outputFile, 'utf8'), 'previous-report');
+   await writeFile(file, '{}');
+   assert.equal((await scheduledRun(options.directory)).status, 1);
+   assert.equal(await readFile(options.outputFile, 'utf8'), 'previous-report');
+   await writeFile(file, before);
+  }
+ });
+});
+
+test('scheduled coverage: empty and over-20-shop feeds -> finite ratio and top-20 ranking', async () => {
+ await fixture(async options => {
+  for (const count of [0, 25]) {
+   const coupons = Array.from({length: count}, (_, index) => coupon(String(index + 1)));
+   if (count) coupons.push(coupon('25', 'extra'));
+   await writeFile(options.couponFile, JSON.stringify({schema: 'jayt-coupons-optimized-v1', coupons}));
+   await writeFile(options.dealFile, JSON.stringify({catalog: {records: []}}));
+   const result = await scheduledRun(options.directory);
+   assert.equal(result.status, 0, result.stderr);
+   const output = JSON.parse(await readFile(options.outputFile, 'utf8'));
+   assert.equal(output.shops_with_vouchers, count);
+   assert.equal(output.shops_with_vouchers_without_deals, count);
+   assert.equal(output.coverage_ratio, 0);
+   assert.equal(output.top_missing_shops.length, Math.min(count, 20));
+   if (count) assert.deepEqual(output.top_missing_shops[0], {shop_id: '25', voucher_count: 2});
+  }
+ });
+});
+
+test('scheduled coverage: removed call, unsafe guard or missing artifact -> wiring assertion catches mutations', async () => {
+ const workflow = await readFile(workflowFile, 'utf8');
+ scheduledCommand(workflow);
+ const step = workflow.split(/(?=^      - name:)/m)
+  .find(value => value.includes('run: node scripts/shopee-shop-voucher-coverage.mjs'));
+ for (const mutant of [workflow.replace(step, ''),
+  workflow.replace(step, step.replace("env.FIXTURES != 'true' && ", '')),
+  workflow.replace(step, step.replace("steps.collect.outcome == 'success'", "steps.collect.outcome != 'skipped'")),
+  workflow.replace('            state/out/shopee-shop-voucher-coverage.json\n', '')]) {
+  assert.notEqual(mutant, workflow);
+  assert.throws(() => scheduledCommand(mutant), assert.AssertionError);
+ }
+});
+
 test('coverage: three voucher shops and two covered -> exact counts and 2/3 ratio', () => {
  const result = report([coupon('1'), coupon('2'), coupon('3')], [deal('1'), deal('2'), deal('99')]);
  assert.equal(result.shops_with_vouchers, 3);
