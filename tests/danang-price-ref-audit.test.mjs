@@ -131,6 +131,26 @@ test('thiếu nguồn: có giá hợp lệ nhưng thiếu source và source_url 
  assert.equal(map.HOP_LE.so_luong, 0);
 });
 
+test('nguồn object: một trường rỗng hoặc sai không che nguồn thay thế hợp lệ -> đếm đúng nguồn', () => {
+ const sources = [
+  {label: '', name: 'fixture'},
+  {label: '   ', name: 'fixture'},
+  {url: '', source_url: 'https://example.org/menu'},
+  {url: 'javascript:alert(1)', source_url: 'https://example.org/menu'},
+  {label: '', name: '   '},
+  {url: '', source_url: 'javascript:alert(1)'}
+ ];
+ const venues = sources.map((source, index) => makeVenue(`source-${index}`,
+  makePriceRef(35000, {source, source_url: undefined})));
+ const report = buildPriceRefAudit(venues, {now: NOW, source: 'fixture'});
+ const map = byGroup(report);
+ assert.equal(report.hop_le, 4);
+ assert.equal(map.THIEU_NGUON.so_luong, 2);
+ assert.deepEqual(map.HOP_LE.id_mau, venues.slice(0, 4).map(venue => venue.id));
+ assert.deepEqual(map.THIEU_NGUON.id_mau, venues.slice(4).map(venue => venue.id));
+ assert.equal(totalInGroups(report), venues.length);
+});
+
 test('quá 90 ngày: ngày ghi quá 90 ngày, thiếu ngày, sai lịch hoặc tương lai -> xếp vào QUA_CU', () => {
  const missingDate = makePriceRef(35000);
  delete missingDate.observed_at;

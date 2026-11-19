@@ -54,8 +54,8 @@ function hasValidSource(container, isObjectRef) {
  if (validSourceUrl(sourceUrl)) return true;
  if (hasNonEmptyText(source)) return true;
  if (source && typeof source === 'object' && !Array.isArray(source)) {
-  if (validSourceUrl(source.url ?? source.source_url)) return true;
-  if (hasNonEmptyText(source.label ?? source.name)) return true;
+  if ([source.url, source.source_url].some(validSourceUrl)) return true;
+  if ([source.label, source.name].some(hasNonEmptyText)) return true;
  }
  return false;
 }
