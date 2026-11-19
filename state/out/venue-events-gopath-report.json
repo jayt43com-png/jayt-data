@@ -1,0 +1,26 @@
+{
+ "total_events": 11,
+ "null_go_path": 11,
+ "by_reason": {
+  "SOURCE_URL_EMPTY": 11,
+  "SOURCE_URL_INVALID": 0,
+  "KIND_NOT_INFO": 0,
+  "HOST_NOT_DANANGFANTASTICITY": 0,
+  "HOST_NOT_IN_ALLOWLIST": 0,
+  "UNEXPLAINED_NULL": 0
+ },
+ "by_host": {
+  "danangfantasticity.com": {
+   "total_events": 11,
+   "null_go_path": 11,
+   "by_reason": {
+    "SOURCE_URL_EMPTY": 11,
+    "SOURCE_URL_INVALID": 0,
+    "KIND_NOT_INFO": 0,
+    "HOST_NOT_DANANGFANTASTICITY": 0,
+    "HOST_NOT_IN_ALLOWLIST": 0,
+    "UNEXPLAINED_NULL": 0
+   }
+  }
+ }
+}
