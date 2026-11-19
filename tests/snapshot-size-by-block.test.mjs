@@ -262,6 +262,17 @@ test('cli: chạy độc lập trên src/site-snapshot.json hiện có và báo 
     assert.ok(Array.isArray(report.vuot_tran));
     assert.equal(formatSummary(report).includes('MB'), true);
     assert.equal(await readFile(repoSnapshotPath, 'utf8'), rawSnapshotBefore);
+
+    const expectedTop3 = Object.entries(report.theo_khoi)
+      .sort((a, b) => b[1].byte - a[1].byte || (a[0] < b[0] ? -1 : a[0] > b[0] ? 1 : 0))
+      .slice(0, 3);
+    assert.equal(expectedTop3.length, 3);
+    assert.ok(report.tong_byte > 0 && report.tong_mb > 0);
+    assert.equal(run.stdout.trim(), formatSummary(report));
+    assert.ok(run.stdout.includes(`${report.tong_mb} MB (${report.tong_byte} B)`));
+    for (const [khoi, info] of expectedTop3) {
+      assert.ok(run.stdout.includes(`${khoi}=${info.byte}B`));
+    }
   } finally {
     await rm(root, {recursive: true, force: true});
   }
