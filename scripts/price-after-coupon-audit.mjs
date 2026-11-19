@@ -97,6 +97,7 @@ export async function runPriceAfterCouponAudit({snapshotFile = 'state/site-snaps
  return report;
 }
 
+// Standalone entry point for V2-10770; automatic scheduling is a separate item.
 if (process.argv[1] && import.meta.url === pathToFileURL(process.argv[1]).href) {
  try {
   const options = {}, args = process.argv.slice(2), seen = new Set();

@@ -1,6 +1,6 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import {mkdtemp, readFile, writeFile, stat, rm} from 'node:fs/promises';
+import {mkdir, mkdtemp, readFile, writeFile, stat, rm} from 'node:fs/promises';
 import {tmpdir} from 'node:os';
 import {join} from 'node:path';
 import {spawnSync} from 'node:child_process';
@@ -182,4 +182,28 @@ test('chạy độc lập: ghi JSON, lần hai giữ nội dung và mtime; đầ
  await writeFile(input, '{}');
  await assert.rejects(run({snapshotFile: input, outputFile: output, now}), /SNAPSHOT_INVALID/);
  assert.equal(await readFile(output, 'utf8'), bytes);
+});
+
+test('chạy mặc định: không cần workflow, snapshot không có mã -> báo 0 và giữ tệp lần hai', async t => {
+ const directory = await mkdtemp(join(tmpdir(), 'price-after-coupon-default-'));
+ t.after(() => rm(directory, {recursive: true, force: true}));
+ await mkdir(join(directory, 'state'));
+ await writeFile(join(directory, 'state', 'site-snapshot.json'), JSON.stringify(snapshot([])));
+ const invoke = () => spawnSync(process.execPath, [script], {cwd: directory, encoding: 'utf8', timeout: 10000});
+ const first = invoke();
+ assert.equal(first.status, 0, first.stderr);
+ const output = join(directory, 'state', 'out', 'price-after-coupon-audit.json');
+ const bytes = await readFile(output, 'utf8'), mtime = (await stat(output)).mtimeMs;
+ const report = JSON.parse(bytes);
+ assert.equal(report.total, 0);
+ assert.equal(report.valid, 0);
+ assert.equal(report.invalid, 0);
+ assert.deepEqual(JSON.parse(first.stdout).by_platform, report.by_platform);
+ for (const counts of Object.values(report.by_platform)) {
+  assert.deepEqual(counts, {total: 0, valid: 0, invalid: 0, errors: {}});
+ }
+ const second = invoke();
+ assert.equal(second.status, 0, second.stderr);
+ assert.equal(await readFile(output, 'utf8'), bytes);
+ assert.equal((await stat(output)).mtimeMs, mtime);
 });
