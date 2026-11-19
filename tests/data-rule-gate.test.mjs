@@ -52,6 +52,24 @@ test('2. thiếu trường: thiếu title và source.label bị gắn QL02_REQUI
  assert.ok(res.rule_ids.includes(DATA_RULE_IDS.REQUIRED_FIELDS));
 });
 
+test('giá bắt buộc: món có giá dương, mã và quán có thể ghi giá chưa biết', () => {
+ const item = makeValidItem();
+ for (const [shelfId, priceVnd] of [['deals', 1], ['vouchers-shopee', null], ['danang-places', null]]) {
+  const result = checkItemRules({...item, priceVnd}, {now: NOW, shelfId});
+  assert.deepEqual(result.rule_ids, []);
+ }
+});
+
+test('giá bắt buộc: thiếu, bằng không hoặc sai kiểu -> đếm đủ trên kệ', () => {
+ const items = [undefined, null, 0, -1, '1000', Infinity].map((priceVnd, index) =>
+  makeValidItem({id: `shopee:gia-${index}`, priceVnd}));
+ delete items[0].priceVnd;
+ const summary = checkSnapshotDataRules({shelves: [{id: 'deals', items}]}, {now: NOW});
+ assert.equal(summary.byRule[DATA_RULE_IDS.REQUIRED_FIELDS], items.length);
+ assert.equal(summary.byPlatform.shopee.byRule[DATA_RULE_IDS.REQUIRED_FIELDS], items.length);
+ assert.ok(summary.items.every(result => result.violations[0].message.includes('priceVnd')));
+});
+
 test('3. giá quá hạn: thời gian kiểm quá 72 giờ hoặc expiresAt đã hết hạn', () => {
  const staleChecked = makeValidItem({
   id: 'lazada:lz-001',
@@ -123,7 +141,7 @@ test('7. ứng viên lịch sử Shopee/TikTok: bị gắn QL02_HISTORICAL_CANDI
  const tiktokHist = makeValidItem({
   id: 'tiktokshop:hist-2',
   platform: 'tiktokshop',
-  historical: true,
+  commerceObservation: {referenceOnly: true},
   goPath: '/go/snapshot-tt-002?b=card&p=tiktokshop',
   source: {
    label: 'tiktok.com',
@@ -131,9 +149,10 @@ test('7. ứng viên lịch sử Shopee/TikTok: bị gắn QL02_HISTORICAL_CANDI
    goPath: '/go/snapshot-tt-002?b=card&p=tiktokshop',
   },
  });
- const summary = checkSnapshotDataRules([shopeeHist, tiktokHist], {now: NOW});
- assert.equal(summary.total, 2);
- assert.equal(summary.passed, 0);
+ const current = {...tiktokHist, id: 'tiktokshop:live', commerceObservation: {referenceOnly: false}};
+ const summary = checkSnapshotDataRules([shopeeHist, tiktokHist, current], {now: NOW});
+ assert.equal(summary.total, 3);
+ assert.equal(summary.passed, 1);
  assert.equal(summary.byRule[DATA_RULE_IDS.HISTORICAL_CANDIDATE], 2);
  assert.equal(summary.byPlatform.shopee.failed, 1);
  assert.equal(summary.byPlatform.tiktokshop.failed, 1);
@@ -213,6 +232,17 @@ test('10. snapshot rỗng và nguyên văn QL-02: không chia 0/0 hay NaN%', () 
  const report = formatDataRuleReport(emptySummary);
  assert.ok(report.includes('chua do duoc (0 bản ghi)') || report.includes('chưa đo được (0 bản ghi)'));
  assert.equal(report.includes('NaN'), false);
+});
+
+test('thống kê theo sàn: khóa trùng thuộc tính object -> đếm độc lập', () => {
+ const platforms = ['constructor', '__proto__', 'shopee', '__proto__'];
+ const items = platforms.map(platform => Object.freeze(makeValidItem({platform})));
+ const summary = checkSnapshotDataRules(Object.freeze(items), {now: NOW});
+ for (const platform of new Set(platforms)) {
+  assert.equal(Object.hasOwn(summary.byPlatform, platform), true);
+  assert.equal(summary.byPlatform[platform].total, platforms.filter(value => value === platform).length);
+  assert.equal(summary.byPlatform[platform].passRate, 1);
+ }
 });
 
 test('đường nguồn: đường mua hợp lệ vẫn phát hiện nguồn thiếu tham số', () => {
