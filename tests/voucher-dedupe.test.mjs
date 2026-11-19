@@ -194,16 +194,100 @@ test('dedupeVouchers: đầu vào không phải mảng -> ném TypeError', () =>
  assert.throws(() => dedupeVouchers({}), TypeError);
 });
 
-test('dedupeVouchers: chạy trên feed mã thật trong repo -> bảo toàn tổng số và lũy đẳng', async () => {
- const feedUrl = new URL('../state/out/coupons-optimized.json', import.meta.url);
+for (const fetched_at of [undefined, null, '', 'không phải thời gian']) {
+ test(`fetched_at: ${String(fetched_at)} với observed_at mới hơn -> giữ bản có fetched_at thật`, () => {
+  const fetched = makeVoucher();
+  const unknown = makeVoucher({voucher_id: 'unknown', fetched_at, observed_at: '2026-11-19T10:00:00Z'});
+  for (const records of [[fetched, unknown], [unknown, fetched]]) {
+   const result = dedupeVouchers(records);
+   assert.deepEqual(result.kept, [fetched]);
+   assert.deepEqual(result.dropped, [unknown]);
+   assert.equal(result.ly_do[0].winner_by, 'fetched_at');
+  }
+ });
+}
+
+test('fetched_at: cả hai thiếu nhưng khác observed_at -> giữ bản đầu tiên', () => {
+ const first = makeVoucher({fetched_at: null});
+ const second = makeVoucher({voucher_id: 'second', fetched_at: null, observed_at: '2026-11-19T10:00:00Z'});
+ const result = dedupeVouchers([first, second]);
+ assert.deepEqual(result.kept, [first]);
+ assert.deepEqual(result.dropped, [second]);
+ assert.equal(result.ly_do[0].winner_by, 'first_seen');
+});
+
+test('độ đầy đủ: mức chi bằng 0 và giá trị giảm thật -> thắng bản mới hơn có số không hợp lệ', () => {
+ const full = makeVoucher({min_spend: 0});
+ for (const missing of [null, undefined, '0', -1, NaN, Infinity]) {
+  const sparse = makeVoucher({min_spend: missing, fetched_at: '2026-11-19T10:00:00Z'});
+  const result = dedupeVouchers([sparse, full]);
+  assert.deepEqual(result.kept, [full]);
+  assert.equal(result.ly_do[0].winner_by, 'completeness');
+ }
+});
+
+test('khóa: code khác và dấu phẩy ở các thành phần -> giữ riêng các bộ khóa', () => {
+ const records = [
+  makeVoucher({code: 'A,B', shop_id: 'C'}),
+  makeVoucher({code: 'A', shop_id: 'B,C'}),
+  makeVoucher({code: 'GIAM30K'}),
+  makeVoucher({code: 'GIẢM20K'}),
+ ];
+ assert.deepEqual(dedupeVouchers(records), {kept: records, dropped: [], ly_do: []});
+});
+
+test('tải: nhiều bản trùng xen mã thiếu -> không mất bản ghi và không sửa đầu vào', () => {
+ const records = Object.freeze(Array.from({length: 2000}, (_, index) => Object.freeze(makeVoucher({
+  voucher_id: `v-${index}`, code: index % 2 ? 'GIAM20K' : null,
+  fetched_at: new Date(Date.UTC(2026, 10, 18, 0, 0, index)).toISOString(),
+ }))));
+ const before = structuredClone(records);
+ const result = dedupeVouchers(records);
+ assert.deepEqual(result.kept.filter(record => record.code === null), records.filter(record => record.code === null));
+ assert.strictEqual(result.kept.find(record => record.code), records.at(-1));
+ assert.equal(result.kept.length + result.dropped.length, records.length);
+ assert.equal(result.ly_do.length, result.dropped.length);
+ assert.ok(result.ly_do.every(reason => reason.kept_id === records.at(-1).voucher_id));
+ assert.deepEqual(records, before);
+ assert.deepEqual(dedupeVouchers(result.kept), {kept: result.kept, dropped: [], ly_do: []});
+});
+
+test('đột biến: bỏ chuẩn hóa code hoặc đảo ưu tiên -> phép kiểm bắt được lỗi', async () => {
+ const source = await readFile(new URL('../lib/voucher-dedupe.mjs', import.meta.url), 'utf8');
+ const first = makeVoucher({code: ' giam 20k ', min_spend: 0});
+ const newer = makeVoucher({code: 'GIAM20K', min_spend: null, fetched_at: '2026-11-19T10:00:00Z'});
+ const expected = [first];
+ assert.deepEqual(dedupeVouchers([first, newer]).kept, expected);
+ for (const [from, to] of [
+  ['raw.replace(/\\s+/gu, \'\').toUpperCase()', 'raw'],
+  ['candidate.score > winner.score', 'candidate.score < winner.score'],
+ ]) {
+  const mutated = source.replace(from, to);
+  assert.notEqual(mutated, source);
+  const {dedupeVouchers: mutant} = await import('data:text/javascript;base64,' + Buffer.from(mutated).toString('base64'));
+  assert.throws(() => assert.deepEqual(mutant([first, newer]).kept, expected), {code: 'ERR_ASSERTION'});
+ }
+});
+
+test('dedupeVouchers: chạy trên feed mã thật trong repo -> bảo toàn tổng số và lũy đẳng', async t => {
+ const feedPath = 'tests/fixtures/real/at-shopee-freeship-rows.json';
+ const feedUrl = new URL('./fixtures/real/at-shopee-freeship-rows.json', import.meta.url);
  const feed = JSON.parse(await readFile(feedUrl, 'utf8'));
- const coupons = Array.isArray(feed?.coupons) ? feed.coupons : [];
+ assert.match(feed.source, /AccessTrade.*captured/);
+ assert.ok(Array.isArray(feed.rows) && feed.rows.length > 0);
+ // This capture has one raw coupon per row; never silently skip other coupons.
+ assert.ok(feed.rows.every(row => row.coupons?.length === 1 && row.coupons[0].coupon_code));
+ const coupons = feed.rows;
+ const before = structuredClone(coupons);
  const result = dedupeVouchers(coupons);
  assert.equal(result.kept.length + result.dropped.length, coupons.length);
  assert.equal(result.ly_do.length, result.dropped.length);
  const originals = new Set(coupons);
  assert.ok(result.kept.every(record => originals.has(record)));
+ assert.deepEqual(coupons, before);
  const secondPass = dedupeVouchers(result.kept);
  assert.equal(secondPass.dropped.length, 0);
  assert.equal(secondPass.kept.length, result.kept.length);
+ t.diagnostic(JSON.stringify({feed: feedPath, before: coupons.length,
+  after: result.kept.length, merged: result.dropped.length}));
 });
