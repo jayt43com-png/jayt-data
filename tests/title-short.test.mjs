@@ -18,6 +18,19 @@ const fixture = JSON.parse(
 );
 const titleShortSchema = schema.$defs.item.properties.title_short;
 
+test('title_short mặc định: đủ hero và 8 thẻ tiếp theo, giữ nguyên thẻ thứ 10', () => {
+ const cards = fixture.cases.map(row => ({id: row.id, title: row.title}));
+ const tail = {id: 'outside-leading', title: fixture.cases[8].title};
+ const out = applyLeadingTitleShort([...cards, tail]);
+
+ assert.equal(out.applied, 9);
+ assert.equal(out.skipped, 0);
+ assert.equal(out.items[0].title_short, fixture.cases[0].expected_hero);
+ assert.equal(out.items[8].title_short, fixture.cases[8].expected_card);
+ assert.equal(out.items[9], tail);
+ assert.equal(out.items[9].title_short, undefined);
+});
+
 test('title_short dương: thẻ hero và 8 thẻ đầu từ fixture -> đúng giá trị, qua cổng và schema', () => {
  assert.equal(fixture.source, 'fixture');
  assert.ok(Date.parse(fixture.observed_at) > 0);
