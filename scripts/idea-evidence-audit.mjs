@@ -73,7 +73,7 @@ export function parseBacklog(text) {
 const unique = list => [...new Set(list)].sort();
 const matchAll = (text, pattern) => unique([...text.matchAll(pattern)].map(match => match[1]));
 
-export async function auditIdeaEvidence({ideasPath, backlogPath, repoRoot = '.', stateDir, outPath, now = null, studioRoot = null, studioRef = 'opc/frame-gop', studioFiles = null, diemPath = null, fileAtSha = null, studioCommits = null, mapPath = null, commitIndex = null} = {}) {
+export async function auditIdeaEvidence({ideasPath, backlogPath, repoRoot = '.', stateDir, outPath, now = null, studioRoot = null, studioRef = 'opc/frame-gop', studioFiles = null, diemPath = null, fileAtSha = null, studioCommits = null, mapPath = null, commitIndex = null, commitRoots = []} = {}) {
  const ideas = parseIdeas(await readFile(ideasPath, 'utf8'));
  const items = parseBacklog(await readFile(backlogPath, 'utf8'));
  const states = stateDir ?? join(dirname(resolve(backlogPath)), 'state');
@@ -81,7 +81,7 @@ export async function auditIdeaEvidence({ideasPath, backlogPath, repoRoot = '.',
  const studio = studioFiles ?? (studioRoot ? loadStudioFiles(studioRoot, studioRef) : null);
  const commits = studioCommits ?? (studioRoot ? loadStudioCommits(studioRoot, studioRef) : null);
  const overrides = mapPath ? await loadMap(mapPath) : {};
- const commitOf = commitIndex ?? loadCommitIndex([root, studioRoot]);
+ const commitOf = commitIndex ?? loadCommitIndex([root, studioRoot, ...commitRoots]);
  const diem = diemPath ? await loadDiem(diemPath) : null;
  const atSha = fileAtSha ?? (studioRoot ? defaultFileAtSha(studioRoot) : () => false);
  const proofs = new Map();
@@ -143,7 +143,7 @@ if (process.argv[1] && import.meta.url === pathToFileURL(process.argv[1]).href) 
   const arg = name => process.argv.find(value => value.startsWith('--' + name + '='))?.split('=').slice(1).join('=');
   const ideasPath = arg('ideas') ?? 'D:/Công Việc MMO/OPC JayT/00_COMMAND_CENTER/SO_Y_TUONG_CHU_TICH.md';
   const backlogPath = arg('backlog') ?? '../BACKLOG.md';
-  const result = await auditIdeaEvidence({ideasPath, backlogPath, repoRoot: arg('root') ?? '.', mapPath: arg('map') ?? 'state/idea-item-map.json', studioRoot: arg('studio') ?? '../studio', studioRef: arg('studio-ref') ?? 'opc/frame-gop', diemPath: arg('diem') ?? '../state/frame-diem.json', outPath: arg('out') ?? 'state/idea-evidence.json'});
+  const result = await auditIdeaEvidence({ideasPath, backlogPath, repoRoot: arg('root') ?? '.', commitRoots: [arg('cc')].filter(Boolean), mapPath: arg('map') ?? 'state/idea-item-map.json', studioRoot: arg('studio') ?? '../studio', studioRef: arg('studio-ref') ?? 'opc/frame-gop', diemPath: arg('diem') ?? '../state/frame-diem.json', outPath: arg('out') ?? 'state/idea-evidence.json'});
   console.log(JSON.stringify({total: result.total, counts: result.counts}));
  } catch (error) { console.error('IDEA_EVIDENCE_AUDIT_FAILED', error.message); process.exitCode = 1; }
 }
