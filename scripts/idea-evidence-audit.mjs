@@ -13,6 +13,8 @@ const STUDIO_FILE = /(?<![\w/.-])((?:[\w-]+\/)*[\w-]+\.(?:js|css|html))\b/g;
 const GATE_FILE = /^lib\/[\w-]*gate[\w-]*\.mjs$/;
 const git = (root, args) => execFileSync('git', ['-C', root, ...args], {encoding: 'utf8', stdio: ['ignore', 'pipe', 'ignore'], maxBuffer: 64 * 1024 * 1024});
 const loadStudioFiles = (root, ref) => { try { return new Set(git(root, ['ls-tree', '-r', '--name-only', ref]).split(/\r?\n/).filter(Boolean)); } catch { return null; } };
+// Studio commits that name a BACKLOG item ("V2-123 ..." in the subject) prove which studio files that item changed: Map<item id, Set<file>>.
+const loadStudioCommits = (root, ref) => { try { const map = new Map(); let ids = []; for (const line of git(root, ['log', ref, '--name-only', '--format=@@%s']).split(/\r?\n/)) { if (line.startsWith('@@')) { ids = [...new Set(line.match(/V2-\d+/g) ?? [])]; continue; } if (!line) continue; for (const id of ids) { if (!map.has(id)) map.set(id, new Set()); map.get(id).add(line); } } return map; } catch { return null; } };
 const defaultFileAtSha = root => (sha, file) => { try { git(root, ['cat-file', '-e', sha + ':' + file]); return true; } catch { return false; } };
 async function loadDiem(path) {
  try { const rows = JSON.parse((await readFile(path, 'utf8')).replace(/^﻿/, '')); return (Array.isArray(rows) ? rows : []).filter(row => typeof row?.sha === 'string' && String(row.ketluan ?? '').trim() === 'VERDICT: DAT'); } catch { return null; }
@@ -67,12 +69,13 @@ export function parseBacklog(text) {
 const unique = list => [...new Set(list)].sort();
 const matchAll = (text, pattern) => unique([...text.matchAll(pattern)].map(match => match[1]));
 
-export async function auditIdeaEvidence({ideasPath, backlogPath, repoRoot = '.', stateDir, outPath, now = null, studioRoot = null, studioRef = 'opc/frame-gop', studioFiles = null, diemPath = null, fileAtSha = null} = {}) {
+export async function auditIdeaEvidence({ideasPath, backlogPath, repoRoot = '.', stateDir, outPath, now = null, studioRoot = null, studioRef = 'opc/frame-gop', studioFiles = null, diemPath = null, fileAtSha = null, studioCommits = null} = {}) {
  const ideas = parseIdeas(await readFile(ideasPath, 'utf8'));
  const items = parseBacklog(await readFile(backlogPath, 'utf8'));
  const states = stateDir ?? join(dirname(resolve(backlogPath)), 'state');
  const root = resolve(repoRoot);
  const studio = studioFiles ?? (studioRoot ? loadStudioFiles(studioRoot, studioRef) : null);
+ const commits = studioCommits ?? (studioRoot ? loadStudioCommits(studioRoot, studioRef) : null);
  const diem = diemPath ? await loadDiem(diemPath) : null;
  const atSha = fileAtSha ?? (studioRoot ? defaultFileAtSha(studioRoot) : () => false);
  const proofs = new Map();
@@ -86,7 +89,7 @@ export async function auditIdeaEvidence({ideasPath, backlogPath, repoRoot = '.',
   const guessed = new Set();
   for (const file of code) { const base = file.split('/').pop().replace(/\.[^.]+$/, ''); for (const ext of ['mjs', 'cjs']) { const guess = 'tests/' + base + '.test.' + ext; if (await exists(join(root, guess))) { guessed.add(file); if (!tests.includes(guess)) tests.push(guess); } } }
   tests.sort();
-  const studioNamed = studio ? matchAll(item.text, STUDIO_FILE).filter(file => studio.has(file)) : [];
+  const studioNamed = studio ? unique([...matchAll(item.text, STUDIO_FILE), ...(commits?.get(item.id) ?? [])].filter(file => studio.has(file))) : [];
   const proof = {ket_qua: report || resultLine, code, tests, studio: studioNamed, gates: code.filter(file => GATE_FILE.test(file) && guessed.has(file))};
   proofs.set(item.id, proof);
   return proof;

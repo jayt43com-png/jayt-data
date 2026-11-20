@@ -121,4 +121,8 @@ test('without a readable studio or score file nothing is invented: UI ideas stay
 test('two runs with studio options stay byte-identical', async () => {
  const a = await studioCase('- [DONE] V2-20 | UX-02 sua hero.js\n  RESULT: DONE\n'), b = await studioCase('- [DONE] V2-20 | UX-02 sua hero.js\n  RESULT: DONE\n');
  assert.equal(JSON.stringify(a), JSON.stringify(b));
+});test('a studio commit whose subject names the item id proves the studio files that item changed (item text names no file)', async () => {
+ const result = await studioCase('- [DONE] V2-40 | UX-02 nhan bon bac tren Hero\n  RESULT: DONE\n', {studioCommits: new Map([['V2-40', new Set(['hero.js', 'not-in-studio.js'])]])});
+ const row = result.ideas.find(i => i.id === 'UX-02');
+ assert.equal(row.classification, 'DONE_UI_CO_DIEM_ARGON'); assert.deepEqual(row.evidence.studio, ['hero.js']);
 });
