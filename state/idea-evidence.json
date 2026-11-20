@@ -2,10 +2,10 @@
  "schema": "jayt-idea-evidence-v2",
  "total": 80,
  "counts": {
-  "DONE_CO_BANG_CHUNG": 4,
+  "DONE_CO_BANG_CHUNG": 5,
   "DONE_UI_CO_DIEM_ARGON": 0,
-  "DONE_THIEU": 54,
-  "CHUA": 22
+  "DONE_THIEU": 55,
+  "CHUA": 20
  },
  "ideas": [
   {
@@ -23,12 +23,24 @@
    "id": "BS-03",
    "nhom": "giao_dien",
    "status_written": "MỘT PHẦN",
-   "classification": "CHUA",
+   "classification": "DONE_THIEU",
    "missing": [
-    "BACKLOG_ITEM"
+    "KET_QUA",
+    "CODE_STUDIO",
+    "DIEM_ARGON"
    ],
-   "backlog_items": [],
-   "evidence": null
+   "backlog_items": [
+    "V2-10845:DONE"
+   ],
+   "evidence": {
+    "item": "V2-10845",
+    "status": "DONE",
+    "via": "item",
+    "commit": "f00117dd",
+    "ket_qua": false,
+    "code": [],
+    "tests": []
+   }
   },
   {
    "id": "BS-04",
@@ -98,7 +110,9 @@
     "DIEM_ARGON"
    ],
    "backlog_items": [
-    "V2-10821:READY",
+    "V2-10821:HOLD",
+    "V2-10835:READY",
+    "V2-10836:READY",
     "V2-253:DONE",
     "V2-279:DONE"
    ],
@@ -136,7 +150,7 @@
     "DIEM_ARGON"
    ],
    "backlog_items": [
-    "V2-10824:READY",
+    "V2-10824:HOLD",
     "V2-257:DONE"
    ],
    "evidence": {
@@ -163,7 +177,9 @@
     "DIEM_ARGON"
    ],
    "backlog_items": [
-    "V2-10821:READY",
+    "V2-10821:HOLD",
+    "V2-10835:READY",
+    "V2-10836:READY",
     "V2-253:DONE",
     "V2-279:DONE"
    ],
@@ -263,7 +279,9 @@
     "V2-10706:DONE",
     "V2-10731:HOLD",
     "V2-10732:DONE",
-    "V2-10822:READY",
+    "V2-10822:HOLD",
+    "V2-10837:READY",
+    "V2-10838:READY",
     "V2-218:DONE",
     "V2-220:DONE",
     "V2-224:DONE",
@@ -295,7 +313,9 @@
    ],
    "backlog_items": [
     "V2-10708:HOLD",
-    "V2-10819:DOING",
+    "V2-10819:HOLD",
+    "V2-10831:DONE",
+    "V2-10832:DONE",
     "V2-218:DONE",
     "V2-221:DONE",
     "V2-222:DONE",
@@ -330,7 +350,9 @@
    "backlog_items": [
     "V2-10704:HOLD",
     "V2-10707:HOLD",
-    "V2-10820:READY",
+    "V2-10820:HOLD",
+    "V2-10833:READY",
+    "V2-10834:READY",
     "V2-226:DONE",
     "V2-255:DONE",
     "V2-304:DONE"
@@ -359,8 +381,12 @@
     "KET_QUA"
    ],
    "backlog_items": [
-    "V2-10820:READY",
-    "V2-10821:READY",
+    "V2-10820:HOLD",
+    "V2-10821:HOLD",
+    "V2-10833:READY",
+    "V2-10834:READY",
+    "V2-10835:READY",
+    "V2-10836:READY",
     "V2-218:DONE",
     "V2-221:DONE",
     "V2-222:DONE",
@@ -527,7 +553,9 @@
     "TEST"
    ],
    "backlog_items": [
-    "V2-10823:READY",
+    "V2-10823:HOLD",
+    "V2-10839:READY",
+    "V2-10840:READY",
     "V2-223:DONE",
     "V2-234:DONE",
     "V2-236:DONE",
@@ -576,9 +604,9 @@
    "status_written": "MỘT PHẦN",
    "classification": "CHUA",
    "missing": [
-    "BACKLOG_ITEM"
+    "VIEC_CHUA_XONG"
    ],
-   "map_note": "V2-232 la bo dem tin hieu tren web, khong phai kenh cong dong Telegram/Zalo (Argon 21/11, da kiem)",
+   "map_note": "Kenh Telegram cong dong chua co bang chung da tao: viec cua Chu tich (VIEC_CHU_TICH_NGOI_MAY.md 21/11); V2-232 la bo dem tin hieu, V2-10829 chi nhac ma y tuong",
    "backlog_items": [],
    "evidence": null
   },
@@ -618,13 +646,14 @@
     "TEST"
    ],
    "backlog_items": [
+    "V2-10830:DONE",
     "V2-285:DONE"
    ],
    "evidence": {
     "item": "V2-285",
     "status": "DONE",
     "via": "item",
-    "commit": "66b4930",
+    "commit": "ae9ff2e",
     "ket_qua": false,
     "code": [],
     "tests": []
@@ -640,7 +669,9 @@
     "TEST"
    ],
    "backlog_items": [
-    "V2-10823:READY",
+    "V2-10823:HOLD",
+    "V2-10839:READY",
+    "V2-10840:READY",
     "V2-236:DONE",
     "V2-260:DONE",
     "V2-262:DONE",
@@ -669,7 +700,9 @@
     "TEST"
    ],
    "backlog_items": [
-    "V2-10823:READY",
+    "V2-10823:HOLD",
+    "V2-10839:READY",
+    "V2-10840:READY",
     "V2-236:DONE",
     "V2-262:DONE",
     "V2-280:DONE",
@@ -708,7 +741,9 @@
     "DIEM_ARGON"
    ],
    "backlog_items": [
-    "V2-10822:READY",
+    "V2-10822:HOLD",
+    "V2-10837:READY",
+    "V2-10838:READY",
     "V2-284:DONE"
    ],
    "evidence": {
@@ -732,7 +767,9 @@
     "DIEM_ARGON"
    ],
    "backlog_items": [
-    "V2-10822:READY",
+    "V2-10822:HOLD",
+    "V2-10837:READY",
+    "V2-10838:READY",
     "V2-284:DONE"
    ],
    "evidence": {
@@ -975,13 +1012,25 @@
    "id": "ND-02",
    "nhom": "noi_dung",
    "status_written": "MỘT PHẦN",
-   "classification": "CHUA",
-   "missing": [
-    "VIEC_CHUA_XONG"
+   "classification": "DONE_CO_BANG_CHUNG",
+   "missing": [],
+   "map_note": "Cong giong JayT = V2-10717, DONE 21/11 (5df1164f); chua noi vao rule-gates-run (V2-10720)",
+   "backlog_items": [
+    "V2-10717:DONE"
    ],
-   "map_note": "gioi thuong hieu: lib/content-rule-gate.mjs chua ton tai; viec dung la V2-10717 (HOLD, cho V2-10708/10709), khong tao viec trung",
-   "backlog_items": [],
-   "evidence": null
+   "evidence": {
+    "item": "V2-10717",
+    "status": "DONE",
+    "via": "gate",
+    "commit": "5df1164f",
+    "ket_qua": false,
+    "code": [
+     "lib/content-rule-gate.mjs"
+    ],
+    "tests": [
+     "tests/content-rule-gate.test.mjs"
+    ]
+   }
   },
   {
    "id": "ND-03",
@@ -1301,7 +1350,7 @@
     "TEST"
    ],
    "backlog_items": [
-    "V2-10824:READY",
+    "V2-10824:HOLD",
     "V2-257:DONE",
     "V2-280:DONE"
    ],
@@ -1596,7 +1645,7 @@
     "item": "V2-285",
     "status": "DONE",
     "via": "item",
-    "commit": "66b4930",
+    "commit": "ae9ff2e",
     "ket_qua": false,
     "code": [],
     "tests": []
