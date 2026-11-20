@@ -2,7 +2,8 @@ import test from 'node:test';
 import assert from 'node:assert/strict';
 import {mkdtemp, mkdir, readFile, rm, writeFile} from 'node:fs/promises';
 import {tmpdir} from 'node:os';
-import {join} from 'node:path';
+import {dirname, join} from 'node:path';
+import {fileURLToPath} from 'node:url';
 import {spawnSync} from 'node:child_process';
 import {dataGoLiveReadiness, runDataGoLiveReadiness} from '../scripts/data-golive-readiness.mjs';
 
@@ -312,5 +313,43 @@ test('dòng lệnh: đủ bốn cổng -> mã 0; một cổng lỗi -> mã 1 kè
   assert.deepEqual(JSON.parse(await readFile(outFile, 'utf8')).failing, ['I9']);
   for (const invalid of [['--unknown', 'x'], ['--now'], ['--now', 'bad'], ['--out', 'x', '--out', 'y']])
    assert.equal(invoke(invalid).status, 1);
+ });
+});
+
+test('chạy độc lập: ngoài gốc repo, từng cổng hỏng -> mã 1 và đúng chỉ số; dữ liệu đủ -> mã 0', async () => {
+ await withFiles(async ({snapshotFile, historyDirectory, outFile, input, history}) => {
+  const script = fileURLToPath(new URL('../scripts/data-golive-readiness.mjs', import.meta.url));
+  const cases = [
+   ['I2', draft => {
+    draft.shelves[0].items = draft.shelves[0].items.filter(item => item.platform !== 'cellphones');
+    draft.shelves[0].items.push(deal(8));
+   },
+    history, result => assert.deepEqual(result.missing_deal_platforms, ['cellphones'])],
+   ['I3', draft => { draft.shelves[0].items[0].price_by_platform.pop(); },
+    history, result => assert.equal(result.cards_with_three_platforms, 7)],
+   ['I4', () => {}, history.slice(0, 6), result => {
+    assert.equal(result.insufficient_history_skus, 1);
+    assert.equal(result.rows[0].days_observed, 6);
+   }],
+   ['I9', draft => { draft.shelves.at(-1).items[0].title = 'Ca phe Moc'; },
+    history, result => assert.equal(result.unaccented_danang_names, 1)],
+   [null, () => {}, history, () => {}]
+  ];
+  for (const [gate, mutate, observations, check] of cases) {
+   const draft = structuredClone(input);
+   mutate(draft);
+   await writeFile(snapshotFile, JSON.stringify(draft));
+   await writeFile(join(historyDirectory, 'shopee.jsonl'), observations.map(point => JSON.stringify(point)).join('\n') + '\n');
+   const child = spawnSync(process.execPath, [script, '--snapshot', snapshotFile, '--history', historyDirectory,
+    '--out', outFile, '--now', iso(0)], {cwd: dirname(snapshotFile), encoding: 'utf8', timeout: 10000});
+   assert.equal(child.status, gate ? 1 : 0, child.stderr);
+   const report = JSON.parse(await readFile(outFile, 'utf8'));
+   assert.equal(report.exitCode, child.status);
+   assert.deepEqual(report.failing, gate ? [gate] : []);
+   if (gate) {
+    assert.ok(child.stdout.includes(gate + '\tFAIL\t'));
+    check(report.gates[gate]);
+   } else assert.deepEqual(Object.values(report.gates).map(result => result.status), Array(4).fill('PASS'));
+  }
  });
 });
