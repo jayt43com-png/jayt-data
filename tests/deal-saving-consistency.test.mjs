@@ -91,3 +91,88 @@ test('đột biến: bỏ điều kiện sai số tiết kiệm -> bộ kiểm h
  oracle(checkDealSavingConsistency);
  assert.throws(() => oracle(broken), assert.AssertionError);
 });
+
+test('phép tính: cả tiền và phần trăm sai -> trả đủ hai lỗi, giữ nguyên bản ghi', () => {
+ const row = Object.freeze(record({saving_vnd: 19999, discount_pct: 19}));
+ assert.deepEqual(checkDealSavingConsistency(Object.freeze([row])), {
+  status: 'HELD', checked: 1, violations: [
+   {index: 0, id: row.id, field: 'saving_vnd', reason: 'ARITHMETIC_MISMATCH'},
+   {index: 0, id: row.id, field: 'discount_pct', reason: 'ARITHMETIC_MISMATCH'}
+  ]
+ });
+ assert.equal(row.saving_vnd, 19999);
+ assert.equal(row.discount_pct, 19);
+});
+
+test('giá: thiếu cả hai giá -> trả lỗi bắt buộc, không suy giá từ mức giảm', () => {
+ const row = record(); delete row.price; delete row.price_before;
+ assert.deepEqual(check(row), {status: 'HELD', checked: 1, violations: [
+  {index: 0, id: row.id, field: 'price', reason: 'POSITIVE_SAFE_INTEGER_REQUIRED'},
+  {index: 0, id: row.id, field: 'price_before', reason: 'REQUIRED_FOR_SAVING'}
+ ]});
+ assert.equal(Object.hasOwn(row, 'price'), false);
+ assert.equal(Object.hasOwn(row, 'price_before'), false);
+});
+
+for (const [field, value, reason] of [
+ ['price', 0, 'POSITIVE_SAFE_INTEGER_REQUIRED'],
+ ['price_before', null, 'POSITIVE_SAFE_INTEGER_REQUIRED'],
+ ['saving_vnd', -1, 'NON_NEGATIVE_SAFE_INTEGER_REQUIRED'],
+ ['discount_pct', 101, 'INTEGER_PERCENT_REQUIRED']
+]) {
+ test(`${field}: cả lô lỗi rồi một dòng đúng -> giữ đủ chẩn đoán và kiểm đến cuối`, () => {
+  const invalid = Array.from({length: 256}, () => record({[field]: value}));
+  const expected = invalid.map((row, index) => ({index, id: row.id, field, reason}));
+  assert.deepEqual(checkDealSavingConsistency(invalid), {
+   status: 'HELD', checked: invalid.length, violations: expected
+  });
+  const rows = [...invalid, record({id: 'fixture:cuối'})];
+  assert.deepEqual(checkDealSavingConsistency(rows), {
+   status: 'HELD', checked: rows.length, violations: expected
+  });
+ });
+}
+
+test('đầu vào: phần tử trống và sai kiểu xen dòng đúng -> giữ chỉ số và không dừng sớm', () => {
+ const rows = [record(), , null, record({id: 'fixture:cuối', saving_vnd: 20001})];
+ assert.deepEqual(checkDealSavingConsistency(rows), {status: 'HELD', checked: rows.length, violations: [
+  {index: 1, id: null, field: 'deal', reason: 'TYPE'},
+  {index: 2, id: null, field: 'deal', reason: 'TYPE'},
+  {index: 3, id: 'fixture:cuối', field: 'saving_vnd', reason: 'ARITHMETIC_MISMATCH'}
+ ]});
+});
+
+// This anchor is divisible by 200: the half-percent points are exact VND.
+const largeAnchor = 9007199254740800;
+for (const [twicePercent, rounded] of [[1, 1], [67, 34], [199, 100]]) {
+ for (const [offset, expected] of [[-1, rounded - 1], [0, rounded], [1, rounded]]) {
+  test(`phần trăm: ${twicePercent}/2%, lệch ${offset} đồng ở số lớn -> ${expected}%`, () => {
+   const saving_vnd = Number(BigInt(largeAnchor) * BigInt(twicePercent) / 200n) + offset;
+   const row = record({price: largeAnchor - saving_vnd, price_before: largeAnchor,
+    saving_vnd, discount_pct: expected});
+   assert.deepEqual(check(row), {status: 'PASS', checked: 1, violations: []});
+   assert.deepEqual(check({...row, discount_pct: expected === 100 ? 99 : expected + 1}), {
+    status: 'HELD', checked: 1, violations: [
+     {index: 0, id: row.id, field: 'discount_pct', reason: 'ARITHMETIC_MISMATCH'}
+    ]
+   });
+  });
+ }
+}
+
+test('phần trăm: tiết kiệm một đồng làm tròn 0% -> PASS khi phép trừ đúng', () => {
+ assert.deepEqual(check(record({price: 99999, saving_vnd: 1, discount_pct: 0})), {
+  status: 'PASS', checked: 1, violations: []
+ });
+});
+
+test('đột biến: làm tròn xuống thay vì gần nhất -> ca nửa phần trăm bắt lỗi', async () => {
+ const source = await readFile(new URL('../lib/deal-saving-consistency.mjs', import.meta.url), 'utf8');
+ const mutant = source.replace('BigInt(saving) * 200n + before', 'BigInt(saving) * 200n');
+ assert.notEqual(mutant, source);
+ const {checkDealSavingConsistency: broken} = await import('data:text/javascript;base64,' + Buffer.from(mutant).toString('base64'));
+ const oracle = gate => assert.deepEqual(gate([record({price: 199, price_before: 200,
+  saving_vnd: 1, discount_pct: 1})]), {status: 'PASS', checked: 1, violations: []});
+ oracle(checkDealSavingConsistency);
+ assert.throws(() => oracle(broken), assert.AssertionError);
+});
