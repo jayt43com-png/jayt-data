@@ -109,6 +109,10 @@ test('đọc độc lập: tệp deal, ứng viên, chiến dịch đã tải ->
   const cli = spawnSync(process.execPath, ['scripts/tiktok-campaign-gap.mjs', '--state-dir', directory, '--now', at, '--json'], {encoding: 'utf8'});
   assert.equal(cli.status, 0, cli.stderr);
   assert.deepEqual(JSON.parse(cli.stdout).counts, result.counts);
+  const table = spawnSync(process.execPath, ['scripts/tiktok-campaign-gap.mjs', '--state-dir', directory, '--now', at], {encoding: 'utf8'});
+  assert.equal(table.status, 0, table.stderr);
+  for (const key of Object.keys(result.counts)) assert.ok(table.stdout.includes(key), key);
+  assert.deepEqual(JSON.parse(table.stdout.trim().split('\n').at(-1)).counts, result.counts);
   assert.deepEqual(await readdir(directory, {recursive: true}), before);
   for (const [file, value] of Object.entries(files)) assert.equal(await readFile(join(directory, file), 'utf8'), JSON.stringify(value));
   await assert.rejects(runTikTokCampaignGap({stateDir: directory, campaignsFile: join(directory, 'missing.json'), now}), /ENOENT/);

@@ -98,6 +98,7 @@ async function campaignFiles(directory) {
 }
 
 // Standalone read-only entry point. No network, state writes, or workflow registration.
+// V2-10784 accepts this CLI directly; automatic scheduling is a separate task.
 export async function runTikTokCampaignGap({stateDir = 'state', campaignsFile, now = Date.now()} = {}) {
  const directory = join(stateDir, 'out');
  const recordFiles = (await entries(directory)).filter(entry => entry.isFile() && /tiktok.*\.json$/i.test(entry.name) && !/campaign/i.test(entry.name))
