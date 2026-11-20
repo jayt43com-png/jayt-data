@@ -20,6 +20,7 @@ async function mutant(before, after) {
  assert.ok(source.includes(before));
  source = source.replace(before, after)
   .replace("'./list-price-evidence.mjs'", JSON.stringify(new URL('../lib/list-price-evidence.mjs', import.meta.url).href))
+  .replace("'./price-history-shrink-guard.mjs'", JSON.stringify(new URL('../lib/price-history-shrink-guard.mjs', import.meta.url).href))
   .replace("new URL('../state/price-history/', import.meta.url)", JSON.stringify(new URL('../state/price-history/', import.meta.url).href));
  return import('data:text/javascript;base64,' + Buffer.from(source).toString('base64'));
 }
