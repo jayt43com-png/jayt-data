@@ -4,8 +4,8 @@
  "counts": {
   "DONE_CO_BANG_CHUNG": 4,
   "DONE_UI_CO_DIEM_ARGON": 0,
-  "DONE_THIEU": 56,
-  "CHUA": 20
+  "DONE_THIEU": 54,
+  "CHUA": 22
  },
  "ideas": [
   {
@@ -46,6 +46,7 @@
     "item": "V2-282",
     "status": "DONE",
     "via": "item",
+    "commit": "4158e27f",
     "ket_qua": true,
     "code": [],
     "tests": []
@@ -69,6 +70,7 @@
     "item": "V2-284",
     "status": "DONE",
     "via": "item",
+    "commit": "78f08266",
     "ket_qua": false,
     "code": [],
     "tests": []
@@ -104,6 +106,7 @@
     "item": "V2-253",
     "status": "DONE",
     "via": "item",
+    "commit": "b8b53de0",
     "ket_qua": false,
     "code": [
      "scripts/coupon-multi-job.mjs"
@@ -140,6 +143,7 @@
     "item": "V2-257",
     "status": "DONE",
     "via": "item",
+    "commit": "c68028eb",
     "ket_qua": false,
     "code": [
      "lib/decide.mjs",
@@ -167,6 +171,7 @@
     "item": "V2-253",
     "status": "DONE",
     "via": "item",
+    "commit": "b8b53de0",
     "ket_qua": false,
     "code": [
      "scripts/coupon-multi-job.mjs"
@@ -191,6 +196,7 @@
     "item": "V2-281",
     "status": "DONE",
     "via": "item",
+    "commit": "25feb2f7",
     "ket_qua": false,
     "code": [],
     "tests": []
@@ -213,6 +219,7 @@
     "item": "V2-278",
     "status": "DONE",
     "via": "item",
+    "commit": "236a0469",
     "ket_qua": false,
     "code": [],
     "tests": []
@@ -235,6 +242,7 @@
     "item": "V2-283",
     "status": "DONE",
     "via": "item",
+    "commit": null,
     "ket_qua": false,
     "code": [],
     "tests": []
@@ -265,6 +273,7 @@
     "item": "V2-10706",
     "status": "DONE",
     "via": "item",
+    "commit": "538199c9",
     "ket_qua": false,
     "code": [
      "lib/price-history-summary.mjs"
@@ -286,7 +295,7 @@
    ],
    "backlog_items": [
     "V2-10708:HOLD",
-    "V2-10819:READY",
+    "V2-10819:DOING",
     "V2-218:DONE",
     "V2-221:DONE",
     "V2-222:DONE",
@@ -298,6 +307,7 @@
     "item": "V2-252",
     "status": "DONE",
     "via": "item",
+    "commit": "94927e40",
     "ket_qua": false,
     "code": [
      "scripts/inbox-intake.mjs"
@@ -329,6 +339,7 @@
     "item": "V2-255",
     "status": "DONE",
     "via": "item",
+    "commit": "feb1531d",
     "ket_qua": false,
     "code": [
      "lib/coupon-matcher.mjs",
@@ -368,6 +379,7 @@
     "item": "V2-252",
     "status": "DONE",
     "via": "item",
+    "commit": "94927e40",
     "ket_qua": false,
     "code": [
      "scripts/inbox-intake.mjs"
@@ -395,6 +407,7 @@
     "item": "V2-253",
     "status": "DONE",
     "via": "item",
+    "commit": "b8b53de0",
     "ket_qua": false,
     "code": [
      "scripts/coupon-multi-job.mjs"
@@ -423,6 +436,7 @@
     "item": "V2-232",
     "status": "DONE",
     "via": "item",
+    "commit": "8d6e540d",
     "ket_qua": false,
     "code": [],
     "tests": [],
@@ -525,6 +539,7 @@
     "item": "V2-253",
     "status": "DONE",
     "via": "item",
+    "commit": "b8b53de0",
     "ket_qua": false,
     "code": [
      "scripts/coupon-multi-job.mjs"
@@ -549,6 +564,7 @@
     "item": "V2-241",
     "status": "DONE",
     "via": "item",
+    "commit": "a1972d7c",
     "ket_qua": false,
     "code": [],
     "tests": []
@@ -558,98 +574,13 @@
    "id": "GC-02",
    "nhom": "van_hanh",
    "status_written": "MỘT PHẦN",
-   "classification": "DONE_THIEU",
+   "classification": "CHUA",
    "missing": [
-    "KET_QUA",
-    "CODE",
-    "TEST"
+    "BACKLOG_ITEM"
    ],
-   "backlog_items": [
-    "V2-232:DONE"
-   ],
-   "evidence": {
-    "item": "V2-232",
-    "status": "DONE",
-    "via": "item",
-    "ket_qua": false,
-    "code": [],
-    "tests": [],
-    "studio": [
-     "design-ref/anh-chu-tich-0511/sau-1280-sang.png",
-     "design-ref/anh-chu-tich-0511/sau-1280-toi.png",
-     "design-ref/anh-chu-tich-0511/sau-375-sang.png",
-     "design-ref/anh-chu-tich-0511/sau-375-toi.png",
-     "design-ref/anh-chu-tich-0511/sau-390-sang.png",
-     "design-ref/anh-chu-tich-0511/sau-390-toi.png",
-     "qa/screens/dark-palette/after-11-11-375-dark.png",
-     "qa/screens/dark-palette/after-11-11-375-light.png",
-     "qa/screens/dark-palette/after-api-error-1280-dark.png",
-     "qa/screens/dark-palette/after-api-error-375-dark.png",
-     "qa/screens/dark-palette/after-api-error-390-dark.png",
-     "qa/screens/dark-palette/after-api-loading-1280-dark.png",
-     "qa/screens/dark-palette/after-api-loading-375-dark.png",
-     "qa/screens/dark-palette/after-api-loading-390-dark.png",
-     "qa/screens/dark-palette/after-books-1280-dark.png",
-     "qa/screens/dark-palette/after-books-1280-light.png",
-     "qa/screens/dark-palette/after-books-375-dark.png",
-     "qa/screens/dark-palette/after-books-375-light.png",
-     "qa/screens/dark-palette/after-books-390-dark.png",
-     "qa/screens/dark-palette/after-books-390-light.png",
-     "qa/screens/dark-palette/after-bundle-1280-dark.png",
-     "qa/screens/dark-palette/after-bundle-1280-light.png",
-     "qa/screens/dark-palette/after-bundle-375-dark.png",
-     "qa/screens/dark-palette/after-bundle-375-light.png",
-     "qa/screens/dark-palette/after-bundle-390-dark.png",
-     "qa/screens/dark-palette/after-bundle-390-light.png",
-     "qa/screens/dark-palette/after-bundle-adjust-1280-dark.png",
-     "qa/screens/dark-palette/after-bundle-adjust-1280-light.png",
-     "qa/screens/dark-palette/after-bundle-adjust-375-dark.png",
-     "qa/screens/dark-palette/after-bundle-adjust-375-light.png",
-     "qa/screens/dark-palette/after-bundle-adjust-390-dark.png",
-     "qa/screens/dark-palette/after-bundle-adjust-390-light.png",
-     "qa/screens/dark-palette/after-detail-1280-dark.png",
-     "qa/screens/dark-palette/after-detail-1280-light.png",
-     "qa/screens/dark-palette/after-detail-375-dark.png",
-     "qa/screens/dark-palette/after-detail-375-light.png",
-     "qa/screens/dark-palette/after-detail-390-dark.png",
-     "qa/screens/dark-palette/after-detail-390-light.png",
-     "qa/screens/dark-palette/after-home-1280-dark.png",
-     "qa/screens/dark-palette/after-home-1280-light.png",
-     "qa/screens/dark-palette/after-home-375-dark.png",
-     "qa/screens/dark-palette/after-home-375-light.png",
-     "qa/screens/dark-palette/after-home-390-dark.png",
-     "qa/screens/dark-palette/after-home-390-light.png",
-     "qa/screens/dark-palette/after-product-1280-dark.png",
-     "qa/screens/dark-palette/after-product-1280-light.png",
-     "qa/screens/dark-palette/after-product-375-dark.png",
-     "qa/screens/dark-palette/after-product-375-light.png",
-     "qa/screens/dark-palette/after-product-390-dark.png",
-     "qa/screens/dark-palette/after-product-390-light.png",
-     "qa/screens/dark-palette/after-shop-1280-dark.png",
-     "qa/screens/dark-palette/after-shop-1280-light.png",
-     "qa/screens/dark-palette/after-shop-375-dark.png",
-     "qa/screens/dark-palette/after-shop-375-light.png",
-     "qa/screens/dark-palette/after-shop-390-dark.png",
-     "qa/screens/dark-palette/after-shop-390-light.png",
-     "qa/screens/layout-after-1.png",
-     "qa/screens/layout-after-2.png",
-     "qa/screens/layout-after-3.png",
-     "qa/screens/layout-after-5.png",
-     "qa/screens/layout-after-7.png",
-     "qa/screens/layout-after-8.png",
-     "qa/screens/layout-after-9.png",
-     "qa/screens/layout-after-fallback.png",
-     "qa/screens/layout-after-promoted-image.png",
-     "qa/screens/layout-regression-1.png",
-     "qa/screens/layout-regression-2.png",
-     "qa/screens/layout-regression-3.png",
-     "qa/screens/layout-regression-4.png",
-     "qa/screens/layout-regression-5.png",
-     "qa/screens/layout-regression-9.png",
-     "qa/social-proof-counters.cjs",
-     "social-proof-counters.js"
-    ]
-   }
+   "map_note": "V2-232 la bo dem tin hieu tren web, khong phai kenh cong dong Telegram/Zalo (Argon 21/11, da kiem)",
+   "backlog_items": [],
+   "evidence": null
   },
   {
    "id": "GC-03",
@@ -670,6 +601,7 @@
     "item": "V2-262",
     "status": "DONE",
     "via": "item",
+    "commit": "5d344413",
     "ket_qua": false,
     "code": [],
     "tests": []
@@ -692,6 +624,7 @@
     "item": "V2-285",
     "status": "DONE",
     "via": "item",
+    "commit": null,
     "ket_qua": false,
     "code": [],
     "tests": []
@@ -717,6 +650,7 @@
     "item": "V2-260",
     "status": "DONE",
     "via": "item",
+    "commit": "8e85ae4e",
     "ket_qua": false,
     "code": [
      "lib/recurring-events.mjs"
@@ -745,6 +679,7 @@
     "item": "V2-236",
     "status": "DONE",
     "via": "item",
+    "commit": "0a31313f",
     "ket_qua": false,
     "code": [],
     "tests": [],
@@ -780,6 +715,7 @@
     "item": "V2-284",
     "status": "DONE",
     "via": "item",
+    "commit": "78f08266",
     "ket_qua": false,
     "code": [],
     "tests": []
@@ -803,6 +739,7 @@
     "item": "V2-284",
     "status": "DONE",
     "via": "item",
+    "commit": "78f08266",
     "ket_qua": false,
     "code": [],
     "tests": []
@@ -825,6 +762,7 @@
     "item": "V2-284",
     "status": "DONE",
     "via": "item",
+    "commit": "78f08266",
     "ket_qua": false,
     "code": [],
     "tests": []
@@ -847,6 +785,7 @@
     "item": "V2-284",
     "status": "DONE",
     "via": "item",
+    "commit": "78f08266",
     "ket_qua": false,
     "code": [],
     "tests": []
@@ -869,6 +808,7 @@
     "item": "V2-284",
     "status": "DONE",
     "via": "item",
+    "commit": "78f08266",
     "ket_qua": false,
     "code": [],
     "tests": []
@@ -895,6 +835,7 @@
     "item": "V2-254",
     "status": "DONE",
     "via": "item",
+    "commit": "819465a0",
     "ket_qua": false,
     "code": [
      "lib/importers/tiki-csv-stream.mjs",
@@ -925,6 +866,7 @@
     "item": "V2-259",
     "status": "DONE",
     "via": "item",
+    "commit": "af2d5df8",
     "ket_qua": false,
     "code": [
      "scripts/editorial-ledger-job.mjs"
@@ -951,6 +893,7 @@
     "item": "V2-256",
     "status": "DONE",
     "via": "item",
+    "commit": "bd59e0e7",
     "ket_qua": false,
     "code": [
      "lib/cross-sell.mjs"
@@ -977,6 +920,7 @@
     "item": "V2-259",
     "status": "DONE",
     "via": "item",
+    "commit": "af2d5df8",
     "ket_qua": false,
     "code": [
      "scripts/editorial-ledger-job.mjs"
@@ -1018,6 +962,7 @@
     "item": "V2-254",
     "status": "DONE",
     "via": "item",
+    "commit": "819465a0",
     "ket_qua": false,
     "code": [
      "lib/importers/tiki-csv-stream.mjs",
@@ -1030,24 +975,13 @@
    "id": "ND-02",
    "nhom": "noi_dung",
    "status_written": "MỘT PHẦN",
-   "classification": "DONE_THIEU",
+   "classification": "CHUA",
    "missing": [
-    "DONE_STATUS",
-    "KET_QUA",
-    "CODE",
-    "TEST"
+    "VIEC_CHUA_XONG"
    ],
-   "backlog_items": [
-    "V2-10717:HOLD"
-   ],
-   "evidence": {
-    "item": "V2-10717",
-    "status": "HOLD",
-    "via": "item",
-    "ket_qua": false,
-    "code": [],
-    "tests": []
-   }
+   "map_note": "gioi thuong hieu: lib/content-rule-gate.mjs chua ton tai; viec dung la V2-10717 (HOLD, cho V2-10708/10709), khong tao viec trung",
+   "backlog_items": [],
+   "evidence": null
   },
   {
    "id": "ND-03",
@@ -1064,6 +998,7 @@
     "item": "V2-10811",
     "status": "DONE",
     "via": "gate",
+    "commit": "e8a53424",
     "ket_qua": false,
     "code": [
      "lib/neutral-copy-filter-gate.mjs"
@@ -1091,6 +1026,7 @@
     "item": "V2-257",
     "status": "DONE",
     "via": "item",
+    "commit": "c68028eb",
     "ket_qua": false,
     "code": [
      "lib/decide.mjs",
@@ -1118,6 +1054,7 @@
     "item": "V2-263",
     "status": "DONE",
     "via": "item",
+    "commit": "bd610aa4",
     "ket_qua": false,
     "code": [],
     "tests": [],
@@ -1156,6 +1093,7 @@
     "item": "V2-250",
     "status": "DONE",
     "via": "item",
+    "commit": "b52cfb16",
     "ket_qua": false,
     "code": [
      "lib/deeplink-factory.mjs",
@@ -1185,6 +1123,7 @@
     "item": "V2-250",
     "status": "DONE",
     "via": "item",
+    "commit": "b52cfb16",
     "ket_qua": false,
     "code": [
      "lib/deeplink-factory.mjs",
@@ -1214,6 +1153,7 @@
     "item": "V2-258",
     "status": "DONE",
     "via": "item",
+    "commit": "97ed8279",
     "ket_qua": false,
     "code": [
      "scripts/at-transactions-job.mjs"
@@ -1249,6 +1189,7 @@
     "item": "V2-268",
     "status": "DONE",
     "via": "item",
+    "commit": "12987ce2",
     "ket_qua": false,
     "code": [],
     "tests": []
@@ -1275,6 +1216,7 @@
     "item": "V2-273",
     "status": "DONE",
     "via": "item",
+    "commit": "699e5114",
     "ket_qua": false,
     "code": [],
     "tests": []
@@ -1296,6 +1238,7 @@
     "item": "V2-282",
     "status": "DONE",
     "via": "item",
+    "commit": "4158e27f",
     "ket_qua": true,
     "code": [],
     "tests": []
@@ -1319,6 +1262,7 @@
     "item": "V2-282",
     "status": "DONE",
     "via": "item",
+    "commit": "4158e27f",
     "ket_qua": true,
     "code": [],
     "tests": []
@@ -1341,6 +1285,7 @@
     "item": "V2-284",
     "status": "DONE",
     "via": "item",
+    "commit": "78f08266",
     "ket_qua": false,
     "code": [],
     "tests": []
@@ -1364,6 +1309,7 @@
     "item": "V2-257",
     "status": "DONE",
     "via": "item",
+    "commit": "c68028eb",
     "ket_qua": false,
     "code": [
      "lib/decide.mjs",
@@ -1389,6 +1335,7 @@
     "item": "V2-282",
     "status": "DONE",
     "via": "item",
+    "commit": "4158e27f",
     "ket_qua": true,
     "code": [],
     "tests": []
@@ -1412,6 +1359,7 @@
     "item": "V2-278",
     "status": "DONE",
     "via": "item",
+    "commit": "236a0469",
     "ket_qua": false,
     "code": [],
     "tests": []
@@ -1434,6 +1382,7 @@
     "item": "V2-231",
     "status": "DONE",
     "via": "item",
+    "commit": "8f2ef8ad",
     "ket_qua": false,
     "code": [],
     "tests": [],
@@ -1561,24 +1510,22 @@
    "status_written": "",
    "classification": "DONE_THIEU",
    "missing": [
-    "KET_QUA"
+    "KET_QUA",
+    "CODE",
+    "TEST"
    ],
+   "map_note": "Fair-Shelf Mix = V2-226 theo so y tuong; V2-243/V2-255 khong khop (Argon 21/11, da kiem)",
    "backlog_items": [
-    "V2-243:DONE",
-    "V2-255:DONE"
+    "V2-226:DONE"
    ],
    "evidence": {
-    "item": "V2-255",
+    "item": "V2-226",
     "status": "DONE",
     "via": "item",
+    "commit": "07352c76",
     "ket_qua": false,
-    "code": [
-     "lib/coupon-matcher.mjs",
-     "lib/final-price.mjs"
-    ],
-    "tests": [
-     "tests/final-price.test.mjs"
-    ]
+    "code": [],
+    "tests": []
    }
   },
   {
@@ -1597,6 +1544,7 @@
     "item": "V2-255",
     "status": "DONE",
     "via": "item",
+    "commit": "feb1531d",
     "ket_qua": false,
     "code": [
      "lib/coupon-matcher.mjs",
@@ -1624,6 +1572,7 @@
     "item": "V2-281",
     "status": "DONE",
     "via": "item",
+    "commit": "25feb2f7",
     "ket_qua": false,
     "code": [],
     "tests": []
@@ -1647,6 +1596,7 @@
     "item": "V2-285",
     "status": "DONE",
     "via": "item",
+    "commit": null,
     "ket_qua": false,
     "code": [],
     "tests": []
@@ -1668,6 +1618,7 @@
     "item": "V2-250",
     "status": "DONE",
     "via": "item",
+    "commit": "b52cfb16",
     "ket_qua": false,
     "code": [
      "lib/deeplink-factory.mjs",
@@ -1694,6 +1645,7 @@
     "item": "V2-296",
     "status": "DONE",
     "via": "item",
+    "commit": "8af6995f",
     "ket_qua": true,
     "code": [
      "lib/deeplink-factory.mjs"
@@ -1718,6 +1670,7 @@
     "item": "V2-296",
     "status": "DONE",
     "via": "item",
+    "commit": "8af6995f",
     "ket_qua": true,
     "code": [
      "lib/deeplink-factory.mjs"
@@ -1757,6 +1710,7 @@
     "item": "V2-282",
     "status": "DONE",
     "via": "item",
+    "commit": "4158e27f",
     "ket_qua": true,
     "code": [],
     "tests": []
@@ -1867,6 +1821,7 @@
     "item": "V2-304",
     "status": "DONE",
     "via": "item",
+    "commit": "1c2214b1",
     "ket_qua": false,
     "code": [
      "lib/swipe-deck-packager.mjs"
@@ -1894,6 +1849,7 @@
     "item": "V2-219",
     "status": "DONE",
     "via": "item",
+    "commit": "f5c03de2",
     "ket_qua": false,
     "code": [],
     "tests": []
@@ -1916,6 +1872,7 @@
     "item": "V2-231",
     "status": "DONE",
     "via": "item",
+    "commit": "8f2ef8ad",
     "ket_qua": false,
     "code": [],
     "tests": [],
@@ -2061,6 +2018,7 @@
     "item": "V2-10811",
     "status": "DONE",
     "via": "gate",
+    "commit": "e8a53424",
     "ket_qua": false,
     "code": [
      "lib/neutral-copy-filter-gate.mjs"
@@ -2098,6 +2056,7 @@
     "item": "V2-277",
     "status": "DONE",
     "via": "item",
+    "commit": "8bce5b50",
     "ket_qua": false,
     "code": [],
     "tests": []
