@@ -74,6 +74,39 @@ test('duplicates: two stored points reduced to one -> reject at one-point bounda
  loss([point(), point()], [point()], [shrink('item', 2, 1)]);
 });
 
+test('identity: populated variant and seller lose points across platforms -> report each exact loss', () => {
+ const identities = [{platform: 'shopee', variant_key: 'đỏ', seller_key: 'shop,1'},
+  {platform: 'shopee', variant_key: 'xanh', seller_key: 'shop,1'},
+  {platform: 'shopee', variant_key: 'đỏ', seller_key: 'shop,2'},
+  {platform: 'tiki', variant_key: 'đỏ', seller_key: 'shop,1'}];
+ const before = identities.flatMap(identity => [point('item', identity), point('item', identity)]);
+ const after = identities.flatMap((identity, i) => Array.from({length: i === 0 ? 10 : i === 1 ? 1 : 0},
+  () => point('item', identity)));
+ loss(before, after, identities.slice(1).map((identity, i) => shrink('item', 2, i === 0 ? 1 : 0, identity)));
+ assert.deepEqual(guard(before, [...before, ...after]),
+  {skus_before: 4, skus_after: 4, points_before: before.length, points_after: before.length + after.length});
+});
+
+test('identity: delimiter-like variant and seller keys -> cannot conceal a missing series', () => {
+ for (const [previous, replacement] of [
+  [{variant_key: 'a,b', seller_key: 'c'}, {variant_key: 'a', seller_key: 'b,c'}],
+  [{variant_key: 'a","b', seller_key: 'c'}, {variant_key: 'a', seller_key: 'b","c'}],
+  [{variant_key: null, seller_key: 'áo'}, {variant_key: 'null', seller_key: 'áo'}]
+ ]) loss([point('item', previous)], [point('item', replacement)], [shrink('item', 1, 0, previous)]);
+});
+
+test('counts mutation: reject equal counts -> unchanged history contract detects false alarm', async () => {
+ const source = await readFile(new URL('../lib/price-history-shrink-guard.mjs', import.meta.url), 'utf8');
+ assert.ok(source.includes('count < entry.count'));
+ const changed = source.replace('count < entry.count', 'count <= entry.count');
+ const mutant = await import('data:text/javascript;base64,' + Buffer.from(changed).toString('base64'));
+ const rows = [point('item', {variant_key: 'đỏ', seller_key: 'shop'})];
+ const check = fn => assert.deepEqual(fn(rows, [...rows]),
+  {skus_before: 1, skus_after: 1, points_before: 1, points_after: 1});
+ check(guard);
+ assert.throws(() => check(mutant.assertPriceHistoryNotShrunk), {code: 'PRICE_HISTORY_SHRINK'});
+});
+
 test('load: many SKUs grow while twenty disappear -> enumerate every lost SKU', () => {
  const before = Array.from({length: 20000}, (_, i) => point(String(i)));
  const after = before.slice(20).flatMap(row => [row, {...row, observed_at: '2026-11-20T00:00:00Z'}]);
@@ -178,6 +211,29 @@ test('writer: old SKU disappears -> retain exact file and permit later safe retr
   });
   assert.equal(await appendFeedPriceHistory([record(1)], {directory: context.directory, now: now - 2 * DAY}), 1);
   assert.deepEqual(await readdir(context.directory), ['shopee.jsonl']);
+ }));
+
+test('writer batch: new file precedes shrinking file -> reject without publishing partial history', () => withHistory(
+ [storedPoint(91)], async context => {
+  await rejectsWithoutWrite(context, [record(0, {platform: 'lazada', id: 'lazada:new'})], error => {
+   assert.equal(error.code, 'PRICE_HISTORY_SHRINK');
+   assert.deepEqual(error.shrunk, [shrink(seed.id, 1, 0,
+    {variant_key: seed.variant_key, seller_key: seed.seller_key})]);
+   return true;
+  });
+ }));
+
+test('writer concurrency: simultaneous safe appends -> retain every day and release locks', () => withHistory(
+ [storedPoint()], async ({directory, file}) => {
+  const additions = Array.from({length: 8}, (_, i) => record(i + 1));
+  assert.deepEqual(await Promise.all(additions.map(row => appendFeedPriceHistory([row], {directory, now}))),
+   additions.map(() => 1));
+  const stored = (await readFile(file, 'utf8')).trim().split('\n').map(JSON.parse);
+  assert.deepEqual(stored.map(row => row.observed_at).sort(),
+   [storedPoint(), ...additions].map(row => row.observed_at).sort());
+  assert.deepEqual(guard([storedPoint()], stored),
+   {skus_before: 1, skus_after: 1, points_before: 1, points_after: additions.length + 1});
+  assert.deepEqual(await readdir(directory), ['shopee.jsonl']);
  }));
 
 test('writer: exact 90-day cutoff -> hold; one millisecond inside -> retain', async () => {
