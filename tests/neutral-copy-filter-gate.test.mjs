@@ -161,11 +161,21 @@ test('hợp đồng: sửa một điều kiện sạch -> cổng bắt được 
 });
 test('CLI độc lập: stdin sạch/lỗi -> mã thoát và số đếm theo 4 quy tắc', () => {
  for (const bad of [false, true]) {
-  const snapshot = fixture(); if (bad) snapshot.shelves[0].title = 'affiliate sốc';
+  const snapshot = fixture();
+  if (bad) {
+   snapshot.shelves[0].title = 'affiliate sốc';
+   snapshot.copy.leads.deals = 'Mời bạn xem.';
+   snapshot.blocks.T6.filters.districts[0].action_label = 'Hải Châu';
+  }
   const run = spawnSync(process.execPath, ['lib/neutral-copy-filter-gate.mjs', '-'], {input: JSON.stringify(snapshot), encoding: 'utf8'});
   assert.equal(run.status, bad ? 1 : 0, run.stderr);
   const result = JSON.parse(run.stdout);
-  assert.deepEqual(result.counts, {'NG-01': bad ? 1 : 0, 'NG-02': bad ? 1 : 0, 'ND-01': 0, 'ND-03': 0});
+  assert.deepEqual(result.counts, {'NG-01': bad ? 1 : 0, 'NG-02': bad ? 1 : 0, 'ND-01': bad ? 1 : 0, 'ND-03': bad ? 1 : 0});
+  assert.equal(result.status, bad ? 'FAIL' : 'PASS');
+  assert.deepEqual(result.snapshot.blocks.T6.filters.districts[0],
+   {value: 'hai-chau', district_label: 'Hải Châu', action_label: bad ? 'Hải Châu' : 'Lọc quận'});
+  assert.deepEqual(result.snapshot.shelves[0].items[0].source, snapshot.shelves[0].items[0].source);
+  assert.equal(snapshot.blocks.T6.filters.districts[0].label, 'Hải Châu');
  }
 });
 test('đầu vào: JSON sai, thiếu đối số hoặc giờ kiểm không hợp lệ -> không PASS rỗng', () => {
