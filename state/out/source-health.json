@@ -1,6 +1,6 @@
 {
  "schema": "jayt-source-health-v1",
- "generated_at": "2026-11-20T09:35:01.529Z",
+ "generated_at": "2026-11-20T17:32:50.455Z",
  "sources": [
   {
    "platform": "shopee",
@@ -52,15 +52,15 @@
   },
   {
    "platform": "tiki",
-   "present_count": 463,
+   "present_count": 432,
    "verified_deal_count": 0,
-   "junk_count": 463,
+   "junk_count": 432,
    "status": "NO_DEALS",
-   "total": 463,
+   "total": 432,
    "records": 0,
-   "held": 463,
+   "held": 432,
    "held_by_reason": {
-    "NOT_ON_DEALS_SHELF": 463
+    "NOT_ON_DEALS_SHELF": 432
    },
    "price_vnd": {
     "count": 0,
@@ -76,25 +76,25 @@
   },
   {
    "platform": "cellphones",
-   "present_count": 849,
-   "verified_deal_count": 12,
-   "junk_count": 837,
+   "present_count": 850,
+   "verified_deal_count": 10,
+   "junk_count": 840,
    "status": "OK",
-   "total": 849,
-   "records": 12,
-   "held": 837,
+   "total": 850,
+   "records": 10,
+   "held": 840,
    "held_by_reason": {
-    "NOT_ON_DEALS_SHELF": 837
+    "NOT_ON_DEALS_SHELF": 840
    },
    "price_vnd": {
-    "count": 12,
+    "count": 10,
     "min": 290000,
-    "median": 15940000,
+    "median": 14040000,
     "max": 40590000
    },
    "discount_pct": {
-    "count": 12,
-    "median": 43.75723541859355
+    "count": 10,
+    "median": 44.410627725774084
    },
    "flags": []
   },
@@ -132,6 +132,10 @@
   },
   {
    "platform": "tiktok",
+   "reason": "ZERO_VERIFIED_DEALS_TWO_RUNS"
+  },
+  {
+   "platform": "tiki",
    "reason": "ZERO_VERIFIED_DEALS_TWO_RUNS"
   }
  ]
