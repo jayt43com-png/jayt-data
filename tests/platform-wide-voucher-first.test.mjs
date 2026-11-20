@@ -1,5 +1,6 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
+import {readFile} from 'node:fs/promises';
 import {prioritizePlatformWideVouchers} from '../lib/platform-wide-voucher-first.mjs';
 
 const now = Date.parse('2026-11-20T00:00:00Z');
@@ -79,6 +80,33 @@ test('danh tính: cùng code khác id, trùng id và id giống nhau khác sàn 
  assert.equal(result.byPlatform.tiki.validVoucherCount, 1);
 });
 
+test('danh tính số: số nguyên an toàn -> ghép được và giữ id nguồn', () => {
+ const result = select([voucher(123)]);
+ assert.deepEqual(ids(result), [123]);
+ assert.equal(result.vouchers[0].matched_deals_count, 1);
+ assert.deepEqual(result.byPlatform.shopee, {platformWideCount: 1, validVoucherCount: 1});
+});
+
+test('danh tính số: thiếu id hoặc số không hợp lệ -> loại', () => {
+ for (const id of [null, undefined, '', ' ', -1, 1.5, NaN, Infinity, Number.MAX_SAFE_INTEGER + 1]) {
+  assert.deepEqual(ids(select([voucher(id)])), []);
+ }
+});
+
+test('danh tính số: số 0 và số nguyên an toàn lớn nhất -> giữ đúng hai mã', () => {
+ const result = select([voucher(0), voucher(Number.MAX_SAFE_INTEGER)]);
+ assert.deepEqual(ids(result), [0, Number.MAX_SAFE_INTEGER]);
+ assert.deepEqual(result.vouchers.map(v => v.matched_deals_count), [1, 1]);
+});
+
+test('danh tính số: nhiều id số trùng chuỗi -> chỉ đếm một lần mỗi id và sàn', () => {
+ const input = Array.from({length: 120}, (_, i) => [voucher(i), voucher(String(i))]).flat();
+ const result = select([...input, voucher(0, {platform: 'tiki'})], [deal(), deal('tiki', {platform: 'tiki'})]);
+ assert.deepEqual(ids(result), [...input.filter(v => typeof v.voucher_id === 'number').map(v => v.voucher_id), 0]);
+ assert.equal(result.byPlatform.shopee.validVoucherCount, input.length / 2);
+ assert.equal(result.byPlatform.tiki.validVoucherCount, 1);
+});
+
 test('đo theo sàn: bốn sàn, bí danh và sàn bị loại hết -> đúng số đếm', () => {
  const platforms = ['shopee', 'TikTok Shop', 'lazada', 'tikivn'];
  const result = select(platforms.flatMap(platform => [voucher(`${platform}-all`, {platform}),
@@ -146,4 +174,22 @@ test('tải: nhiều mã lỗi và mã hợp lệ cuối danh sách -> vẫn ch�
  assert.deepEqual(ids(result), ['valid']);
  assert.equal(result.vouchers[0].matched_deals_count, inventory.length);
  assert.deepEqual(result.byPlatform.shopee, {platformWideCount: 1, validVoucherCount: 1});
+});
+
+test('test bắt lỗi: làm hỏng id, hạn, ưu tiên hoặc món khớp -> oracle thất bại', async () => {
+ const moduleUrl = new URL('../lib/platform-wide-voucher-first.mjs', import.meta.url);
+ const source = (await readFile(moduleUrl, 'utf8')).replace(/from '(\.[^']+)'/g,
+  (_, path) => `from '${new URL(path, moduleUrl).href}'`);
+ for (const [before, after, input, inventory, expected] of [
+  ['voucher_id: id, ', '', [voucher(123)], [deal()], [123]],
+  ['expiry - now >= TWO_HOURS', 'expiry - now > TWO_HOURS', [voucher('boundary', {expires_at: at(2)})], [deal()], ['boundary']],
+  ['platform_wide: 0', 'platform_wide: 3', [voucher('shop', {scope: 'shop', shop_id: '12'}), voucher('all')], [deal()], ['all', 'shop']],
+  ['if (!matches.size) continue;', '', [voucher('no-deals')], [], []]
+ ]) {
+  assert.ok(source.includes(before));
+  const mutant = await import(`data:text/javascript;base64,${Buffer.from(source.replace(before, after)).toString('base64')}`);
+  const oracle = fn => assert.deepEqual(ids(fn(input, inventory, {now})), expected);
+  oracle(prioritizePlatformWideVouchers);
+  assert.throws(() => oracle(mutant.prioritizePlatformWideVouchers), assert.AssertionError);
+ }
 });
