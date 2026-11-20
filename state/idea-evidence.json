@@ -1,36 +1,51 @@
 {
- "schema": "jayt-idea-evidence-v1",
+ "schema": "jayt-idea-evidence-v2",
  "total": 80,
  "counts": {
-  "DONE_CO_BANG_CHUNG": 2,
-  "DONE_THIEU": 57,
-  "CHUA": 21
+  "DONE_CO_BANG_CHUNG": 4,
+  "DONE_UI_CO_DIEM_ARGON": 0,
+  "DONE_THIEU": 56,
+  "CHUA": 20
  },
  "ideas": [
   {
    "id": "BS-02",
-   "status_written": "MỘT PHẦN",
+   "nhom": "giao_dien",
+   "status_written": "",
    "classification": "CHUA",
+   "missing": [
+    "BACKLOG_ITEM"
+   ],
    "backlog_items": [],
    "evidence": null
   },
   {
    "id": "BS-03",
+   "nhom": "giao_dien",
    "status_written": "MỘT PHẦN",
    "classification": "CHUA",
+   "missing": [
+    "BACKLOG_ITEM"
+   ],
    "backlog_items": [],
    "evidence": null
   },
   {
    "id": "BS-04",
+   "nhom": "giao_dien",
    "status_written": "MỘT PHẦN",
    "classification": "DONE_THIEU",
+   "missing": [
+    "CODE_STUDIO",
+    "DIEM_ARGON"
+   ],
    "backlog_items": [
     "V2-282:DONE"
    ],
    "evidence": {
     "item": "V2-282",
     "status": "DONE",
+    "via": "item",
     "ket_qua": true,
     "code": [],
     "tests": []
@@ -38,8 +53,14 @@
   },
   {
    "id": "TL-01",
+   "nhom": "giao_dien",
    "status_written": "MỘT PHẦN",
    "classification": "DONE_THIEU",
+   "missing": [
+    "KET_QUA",
+    "CODE_STUDIO",
+    "DIEM_ARGON"
+   ],
    "backlog_items": [
     "V2-10710:HOLD",
     "V2-284:DONE"
@@ -47,6 +68,7 @@
    "evidence": {
     "item": "V2-284",
     "status": "DONE",
+    "via": "item",
     "ket_qua": false,
     "code": [],
     "tests": []
@@ -54,22 +76,34 @@
   },
   {
    "id": "TL-03",
+   "nhom": "giao_dien",
    "status_written": "MỘT PHẦN",
    "classification": "CHUA",
+   "missing": [
+    "BACKLOG_ITEM"
+   ],
    "backlog_items": [],
    "evidence": null
   },
   {
    "id": "TL-04",
+   "nhom": "giao_dien",
    "status_written": "CHƯA CÓ",
    "classification": "DONE_THIEU",
+   "missing": [
+    "KET_QUA",
+    "CODE_STUDIO",
+    "DIEM_ARGON"
+   ],
    "backlog_items": [
+    "V2-10821:READY",
     "V2-253:DONE",
     "V2-279:DONE"
    ],
    "evidence": {
     "item": "V2-253",
     "status": "DONE",
+    "via": "item",
     "ket_qua": false,
     "code": [
      "scripts/coupon-multi-job.mjs"
@@ -79,21 +113,33 @@
   },
   {
    "id": "TL-05",
+   "nhom": "giao_dien",
    "status_written": "MỘT PHẦN",
    "classification": "CHUA",
+   "missing": [
+    "BACKLOG_ITEM"
+   ],
    "backlog_items": [],
    "evidence": null
   },
   {
    "id": "UX-02",
+   "nhom": "giao_dien",
    "status_written": "MỘT PHẦN",
    "classification": "DONE_THIEU",
+   "missing": [
+    "KET_QUA",
+    "CODE_STUDIO",
+    "DIEM_ARGON"
+   ],
    "backlog_items": [
+    "V2-10824:READY",
     "V2-257:DONE"
    ],
    "evidence": {
     "item": "V2-257",
     "status": "DONE",
+    "via": "item",
     "ket_qua": false,
     "code": [
      "lib/decide.mjs",
@@ -104,15 +150,23 @@
   },
   {
    "id": "UX-03",
+   "nhom": "giao_dien",
    "status_written": "MỘT PHẦN",
    "classification": "DONE_THIEU",
+   "missing": [
+    "KET_QUA",
+    "CODE_STUDIO",
+    "DIEM_ARGON"
+   ],
    "backlog_items": [
+    "V2-10821:READY",
     "V2-253:DONE",
     "V2-279:DONE"
    ],
    "evidence": {
     "item": "V2-253",
     "status": "DONE",
+    "via": "item",
     "ket_qua": false,
     "code": [
      "scripts/coupon-multi-job.mjs"
@@ -122,14 +176,21 @@
   },
   {
    "id": "UX-04",
+   "nhom": "giao_dien",
    "status_written": "CHƯA CÓ",
    "classification": "DONE_THIEU",
+   "missing": [
+    "KET_QUA",
+    "CODE_STUDIO",
+    "DIEM_ARGON"
+   ],
    "backlog_items": [
     "V2-281:DONE"
    ],
    "evidence": {
     "item": "V2-281",
     "status": "DONE",
+    "via": "item",
     "ket_qua": false,
     "code": [],
     "tests": []
@@ -137,14 +198,21 @@
   },
   {
    "id": "UX-05",
+   "nhom": "giao_dien",
    "status_written": "MỘT PHẦN",
    "classification": "DONE_THIEU",
+   "missing": [
+    "KET_QUA",
+    "CODE_STUDIO",
+    "DIEM_ARGON"
+   ],
    "backlog_items": [
     "V2-278:DONE"
    ],
    "evidence": {
     "item": "V2-278",
     "status": "DONE",
+    "via": "item",
     "ket_qua": false,
     "code": [],
     "tests": []
@@ -152,14 +220,21 @@
   },
   {
    "id": "UX-06",
+   "nhom": "giao_dien",
    "status_written": "CHƯA CÓ",
    "classification": "DONE_THIEU",
+   "missing": [
+    "KET_QUA",
+    "CODE_STUDIO",
+    "DIEM_ARGON"
+   ],
    "backlog_items": [
     "V2-283:DONE"
    ],
    "evidence": {
     "item": "V2-283",
     "status": "DONE",
+    "via": "item",
     "ket_qua": false,
     "code": [],
     "tests": []
@@ -167,32 +242,51 @@
   },
   {
    "id": "CT-01",
+   "nhom": "giao_dien",
    "status_written": "CHƯA CÓ",
    "classification": "DONE_THIEU",
+   "missing": [
+    "KET_QUA",
+    "CODE_STUDIO",
+    "DIEM_ARGON"
+   ],
    "backlog_items": [
     "V2-10705:HOLD",
     "V2-10706:DONE",
     "V2-10731:HOLD",
     "V2-10732:DONE",
+    "V2-10822:READY",
     "V2-218:DONE",
     "V2-220:DONE",
     "V2-224:DONE",
     "V2-225:DONE"
    ],
    "evidence": {
-    "item": "V2-218",
+    "item": "V2-10706",
     "status": "DONE",
+    "via": "item",
     "ket_qua": false,
-    "code": [],
-    "tests": []
+    "code": [
+     "lib/price-history-summary.mjs"
+    ],
+    "tests": [
+     "tests/price-history-summary.test.mjs"
+    ]
    }
   },
   {
    "id": "CT-02",
+   "nhom": "giao_dien",
    "status_written": "MỘT PHẦN",
    "classification": "DONE_THIEU",
+   "missing": [
+    "KET_QUA",
+    "CODE_STUDIO",
+    "DIEM_ARGON"
+   ],
    "backlog_items": [
     "V2-10708:HOLD",
+    "V2-10819:READY",
     "V2-218:DONE",
     "V2-221:DONE",
     "V2-222:DONE",
@@ -201,37 +295,61 @@
     "V2-287:DONE"
    ],
    "evidence": {
-    "item": "V2-218",
+    "item": "V2-252",
     "status": "DONE",
+    "via": "item",
     "ket_qua": false,
-    "code": [],
-    "tests": []
+    "code": [
+     "scripts/inbox-intake.mjs"
+    ],
+    "tests": [
+     "tests/inbox-intake.test.mjs"
+    ]
    }
   },
   {
    "id": "CT-03",
+   "nhom": "giao_dien",
    "status_written": "CHƯA CÓ",
    "classification": "DONE_THIEU",
+   "missing": [
+    "KET_QUA",
+    "CODE_STUDIO",
+    "DIEM_ARGON"
+   ],
    "backlog_items": [
     "V2-10704:HOLD",
     "V2-10707:HOLD",
+    "V2-10820:READY",
     "V2-226:DONE",
     "V2-255:DONE",
     "V2-304:DONE"
    ],
    "evidence": {
-    "item": "V2-226",
+    "item": "V2-255",
     "status": "DONE",
+    "via": "item",
     "ket_qua": false,
-    "code": [],
-    "tests": []
+    "code": [
+     "lib/coupon-matcher.mjs",
+     "lib/final-price.mjs"
+    ],
+    "tests": [
+     "tests/final-price.test.mjs"
+    ]
    }
   },
   {
    "id": "CB-01",
+   "nhom": "du_lieu",
    "status_written": "CHƯA CÓ",
    "classification": "DONE_THIEU",
+   "missing": [
+    "KET_QUA"
+   ],
    "backlog_items": [
+    "V2-10820:READY",
+    "V2-10821:READY",
     "V2-218:DONE",
     "V2-221:DONE",
     "V2-222:DONE",
@@ -247,17 +365,27 @@
     "V2-255:DONE"
    ],
    "evidence": {
-    "item": "V2-218",
+    "item": "V2-252",
     "status": "DONE",
+    "via": "item",
     "ket_qua": false,
-    "code": [],
-    "tests": []
+    "code": [
+     "scripts/inbox-intake.mjs"
+    ],
+    "tests": [
+     "tests/inbox-intake.test.mjs"
+    ]
    }
   },
   {
    "id": "CB-02",
+   "nhom": "du_lieu",
    "status_written": "MỘT PHẦN",
    "classification": "DONE_THIEU",
+   "missing": [
+    "KET_QUA",
+    "TEST"
+   ],
    "backlog_items": [
     "V2-236:DONE",
     "V2-248:DONE",
@@ -266,6 +394,7 @@
    "evidence": {
     "item": "V2-253",
     "status": "DONE",
+    "via": "item",
     "ket_qua": false,
     "code": [
      "scripts/coupon-multi-job.mjs"
@@ -275,8 +404,14 @@
   },
   {
    "id": "KC-03",
+   "nhom": "du_lieu",
    "status_written": "CHƯA CÓ",
    "classification": "DONE_THIEU",
+   "missing": [
+    "KET_QUA",
+    "CODE",
+    "TEST"
+   ],
    "backlog_items": [
     "V2-232:DONE",
     "V2-244:DONE",
@@ -287,6 +422,7 @@
    "evidence": {
     "item": "V2-232",
     "status": "DONE",
+    "via": "item",
     "ket_qua": false,
     "code": [],
     "tests": []
@@ -294,9 +430,15 @@
   },
   {
    "id": "KC-04",
+   "nhom": "du_lieu",
    "status_written": "CHƯA CÓ",
    "classification": "DONE_THIEU",
+   "missing": [
+    "KET_QUA",
+    "TEST"
+   ],
    "backlog_items": [
+    "V2-10823:READY",
     "V2-223:DONE",
     "V2-234:DONE",
     "V2-236:DONE",
@@ -305,23 +447,33 @@
     "V2-280:DONE"
    ],
    "evidence": {
-    "item": "V2-223",
+    "item": "V2-253",
     "status": "DONE",
+    "via": "item",
     "ket_qua": false,
-    "code": [],
+    "code": [
+     "scripts/coupon-multi-job.mjs"
+    ],
     "tests": []
    }
   },
   {
    "id": "GC-01",
+   "nhom": "van_hanh",
    "status_written": "MỘT PHẦN",
    "classification": "DONE_THIEU",
+   "missing": [
+    "KET_QUA",
+    "CODE",
+    "TEST"
+   ],
    "backlog_items": [
     "V2-241:DONE"
    ],
    "evidence": {
     "item": "V2-241",
     "status": "DONE",
+    "via": "item",
     "ket_qua": false,
     "code": [],
     "tests": []
@@ -329,14 +481,21 @@
   },
   {
    "id": "GC-02",
+   "nhom": "van_hanh",
    "status_written": "MỘT PHẦN",
    "classification": "DONE_THIEU",
+   "missing": [
+    "KET_QUA",
+    "CODE",
+    "TEST"
+   ],
    "backlog_items": [
     "V2-232:DONE"
    ],
    "evidence": {
     "item": "V2-232",
     "status": "DONE",
+    "via": "item",
     "ket_qua": false,
     "code": [],
     "tests": []
@@ -344,8 +503,14 @@
   },
   {
    "id": "GC-03",
+   "nhom": "van_hanh",
    "status_written": "CHƯA CÓ",
    "classification": "DONE_THIEU",
+   "missing": [
+    "KET_QUA",
+    "CODE",
+    "TEST"
+   ],
    "backlog_items": [
     "V2-241:DONE",
     "V2-262:DONE",
@@ -354,6 +519,7 @@
    "evidence": {
     "item": "V2-262",
     "status": "DONE",
+    "via": "item",
     "ket_qua": false,
     "code": [],
     "tests": []
@@ -361,14 +527,21 @@
   },
   {
    "id": "GC-04",
+   "nhom": "van_hanh",
    "status_written": "CHƯA CÓ",
    "classification": "DONE_THIEU",
+   "missing": [
+    "KET_QUA",
+    "CODE",
+    "TEST"
+   ],
    "backlog_items": [
     "V2-285:DONE"
    ],
    "evidence": {
     "item": "V2-285",
     "status": "DONE",
+    "via": "item",
     "ket_qua": false,
     "code": [],
     "tests": []
@@ -376,9 +549,15 @@
   },
   {
    "id": "GC-05",
+   "nhom": "van_hanh",
    "status_written": "CHƯA CÓ",
    "classification": "DONE_THIEU",
+   "missing": [
+    "KET_QUA",
+    "TEST"
+   ],
    "backlog_items": [
+    "V2-10823:READY",
     "V2-236:DONE",
     "V2-260:DONE",
     "V2-262:DONE",
@@ -387,6 +566,7 @@
    "evidence": {
     "item": "V2-260",
     "status": "DONE",
+    "via": "item",
     "ket_qua": false,
     "code": [
      "lib/recurring-events.mjs"
@@ -396,9 +576,16 @@
   },
   {
    "id": "GC-06",
+   "nhom": "van_hanh",
    "status_written": "CHƯA CÓ",
    "classification": "DONE_THIEU",
+   "missing": [
+    "KET_QUA",
+    "CODE",
+    "TEST"
+   ],
    "backlog_items": [
+    "V2-10823:READY",
     "V2-236:DONE",
     "V2-262:DONE",
     "V2-280:DONE",
@@ -407,6 +594,7 @@
    "evidence": {
     "item": "V2-262",
     "status": "DONE",
+    "via": "item",
     "ket_qua": false,
     "code": [],
     "tests": []
@@ -414,14 +602,22 @@
   },
   {
    "id": "TU-01",
+   "nhom": "giao_dien",
    "status_written": "MỘT PHẦN",
    "classification": "DONE_THIEU",
+   "missing": [
+    "KET_QUA",
+    "CODE_STUDIO",
+    "DIEM_ARGON"
+   ],
    "backlog_items": [
+    "V2-10822:READY",
     "V2-284:DONE"
    ],
    "evidence": {
     "item": "V2-284",
     "status": "DONE",
+    "via": "item",
     "ket_qua": false,
     "code": [],
     "tests": []
@@ -429,14 +625,22 @@
   },
   {
    "id": "TU-02",
+   "nhom": "giao_dien",
    "status_written": "CHƯA CÓ",
    "classification": "DONE_THIEU",
+   "missing": [
+    "KET_QUA",
+    "CODE_STUDIO",
+    "DIEM_ARGON"
+   ],
    "backlog_items": [
+    "V2-10822:READY",
     "V2-284:DONE"
    ],
    "evidence": {
     "item": "V2-284",
     "status": "DONE",
+    "via": "item",
     "ket_qua": false,
     "code": [],
     "tests": []
@@ -444,14 +648,21 @@
   },
   {
    "id": "TU-03",
+   "nhom": "giao_dien",
    "status_written": "CHƯA CÓ",
    "classification": "DONE_THIEU",
+   "missing": [
+    "KET_QUA",
+    "CODE_STUDIO",
+    "DIEM_ARGON"
+   ],
    "backlog_items": [
     "V2-284:DONE"
    ],
    "evidence": {
     "item": "V2-284",
     "status": "DONE",
+    "via": "item",
     "ket_qua": false,
     "code": [],
     "tests": []
@@ -459,14 +670,21 @@
   },
   {
    "id": "SG-02",
+   "nhom": "du_lieu",
    "status_written": "CHƯA CÓ",
    "classification": "DONE_THIEU",
+   "missing": [
+    "KET_QUA",
+    "CODE",
+    "TEST"
+   ],
    "backlog_items": [
     "V2-284:DONE"
    ],
    "evidence": {
     "item": "V2-284",
     "status": "DONE",
+    "via": "item",
     "ket_qua": false,
     "code": [],
     "tests": []
@@ -474,14 +692,21 @@
   },
   {
    "id": "SG-03",
+   "nhom": "du_lieu",
    "status_written": "MỘT PHẦN",
    "classification": "DONE_THIEU",
+   "missing": [
+    "KET_QUA",
+    "CODE",
+    "TEST"
+   ],
    "backlog_items": [
     "V2-284:DONE"
    ],
    "evidence": {
     "item": "V2-284",
     "status": "DONE",
+    "via": "item",
     "ket_qua": false,
     "code": [],
     "tests": []
@@ -489,8 +714,14 @@
   },
   {
    "id": "GS-01",
+   "nhom": "giao_dien",
    "status_written": "MỘT PHẦN",
    "classification": "DONE_THIEU",
+   "missing": [
+    "KET_QUA",
+    "CODE_STUDIO",
+    "DIEM_ARGON"
+   ],
    "backlog_items": [
     "V2-10709:HOLD",
     "V2-225:DONE",
@@ -499,17 +730,27 @@
     "V2-254:DONE"
    ],
    "evidence": {
-    "item": "V2-225",
+    "item": "V2-254",
     "status": "DONE",
+    "via": "item",
     "ket_qua": false,
-    "code": [],
+    "code": [
+     "lib/importers/tiki-csv-stream.mjs",
+     "scripts/books-price-refresh.mjs"
+    ],
     "tests": []
    }
   },
   {
    "id": "DN-01",
+   "nhom": "giao_dien",
    "status_written": "MỘT PHẦN",
    "classification": "DONE_THIEU",
+   "missing": [
+    "KET_QUA",
+    "CODE_STUDIO",
+    "DIEM_ARGON"
+   ],
    "backlog_items": [
     "V2-225:DONE",
     "V2-246:DONE",
@@ -519,17 +760,26 @@
     "V2-276:DONE"
    ],
    "evidence": {
-    "item": "V2-225",
+    "item": "V2-259",
     "status": "DONE",
+    "via": "item",
     "ket_qua": false,
-    "code": [],
+    "code": [
+     "scripts/editorial-ledger-job.mjs"
+    ],
     "tests": []
    }
   },
   {
    "id": "DN-02",
+   "nhom": "giao_dien",
    "status_written": "MỘT PHẦN",
    "classification": "DONE_THIEU",
+   "missing": [
+    "KET_QUA",
+    "CODE_STUDIO",
+    "DIEM_ARGON"
+   ],
    "backlog_items": [
     "V2-256:DONE",
     "V2-259:DONE",
@@ -538,6 +788,7 @@
    "evidence": {
     "item": "V2-256",
     "status": "DONE",
+    "via": "item",
     "ket_qua": false,
     "code": [
      "lib/cross-sell.mjs"
@@ -547,8 +798,14 @@
   },
   {
    "id": "DN-03",
+   "nhom": "giao_dien",
    "status_written": "MỘT PHẦN",
    "classification": "DONE_THIEU",
+   "missing": [
+    "KET_QUA",
+    "CODE_STUDIO",
+    "DIEM_ARGON"
+   ],
    "backlog_items": [
     "V2-259:DONE",
     "V2-260:DONE",
@@ -557,6 +814,7 @@
    "evidence": {
     "item": "V2-259",
     "status": "DONE",
+    "via": "item",
     "ket_qua": false,
     "code": [
      "scripts/editorial-ledger-job.mjs"
@@ -566,15 +824,25 @@
   },
   {
    "id": "DN-04",
+   "nhom": "giao_dien",
    "status_written": "CHƯA CÓ",
    "classification": "CHUA",
+   "missing": [
+    "BACKLOG_ITEM"
+   ],
    "backlog_items": [],
    "evidence": null
   },
   {
    "id": "DN-05",
+   "nhom": "giao_dien",
    "status_written": "CHƯA CÓ",
    "classification": "DONE_THIEU",
+   "missing": [
+    "KET_QUA",
+    "CODE_STUDIO",
+    "DIEM_ARGON"
+   ],
    "backlog_items": [
     "V2-246:DONE",
     "V2-247:DONE",
@@ -587,6 +855,7 @@
    "evidence": {
     "item": "V2-254",
     "status": "DONE",
+    "via": "item",
     "ket_qua": false,
     "code": [
      "lib/importers/tiki-csv-stream.mjs",
@@ -597,14 +866,22 @@
   },
   {
    "id": "ND-02",
+   "nhom": "noi_dung",
    "status_written": "MỘT PHẦN",
    "classification": "DONE_THIEU",
+   "missing": [
+    "DONE_STATUS",
+    "KET_QUA",
+    "CODE",
+    "TEST"
+   ],
    "backlog_items": [
     "V2-10717:HOLD"
    ],
    "evidence": {
     "item": "V2-10717",
     "status": "HOLD",
+    "via": "item",
     "ket_qua": false,
     "code": [],
     "tests": []
@@ -612,41 +889,64 @@
   },
   {
    "id": "ND-03",
+   "nhom": "noi_dung",
    "status_written": "CHƯA CÓ",
-   "classification": "DONE_THIEU",
+   "classification": "DONE_CO_BANG_CHUNG",
+   "missing": [],
    "backlog_items": [
+    "V2-10811:DONE",
     "V2-228:DONE",
     "V2-283:DONE"
    ],
    "evidence": {
-    "item": "V2-228",
+    "item": "V2-10811",
     "status": "DONE",
+    "via": "gate",
     "ket_qua": false,
-    "code": [],
-    "tests": []
+    "code": [
+     "lib/neutral-copy-filter-gate.mjs"
+    ],
+    "tests": [
+     "tests/neutral-copy-filter-gate.test.mjs"
+    ]
    }
   },
   {
    "id": "UT-01",
+   "nhom": "luat",
    "status_written": "MỘT PHẦN",
    "classification": "DONE_THIEU",
+   "missing": [
+    "KET_QUA",
+    "TEST"
+   ],
    "backlog_items": [
     "V2-219:DONE",
     "V2-257:DONE",
     "V2-259:DONE"
    ],
    "evidence": {
-    "item": "V2-219",
+    "item": "V2-257",
     "status": "DONE",
+    "via": "item",
     "ket_qua": false,
-    "code": [],
+    "code": [
+     "lib/decide.mjs",
+     "lib/list-price-evidence.mjs"
+    ],
     "tests": []
    }
   },
   {
    "id": "UT-03",
+   "nhom": "luat",
    "status_written": "CHƯA CÓ",
    "classification": "DONE_THIEU",
+   "missing": [
+    "KET_QUA",
+    "CODE",
+    "TEST"
+   ],
    "backlog_items": [
     "V2-263:DONE",
     "V2-279:DONE",
@@ -655,6 +955,7 @@
    "evidence": {
     "item": "V2-263",
     "status": "DONE",
+    "via": "item",
     "ket_qua": false,
     "code": [],
     "tests": []
@@ -662,8 +963,12 @@
   },
   {
    "id": "AF-01",
+   "nhom": "du_lieu",
    "status_written": "MỘT PHẦN",
    "classification": "DONE_THIEU",
+   "missing": [
+    "KET_QUA"
+   ],
    "backlog_items": [
     "V2-215:HOLD",
     "V2-219:DONE",
@@ -674,17 +979,28 @@
     "V2-278:DONE"
    ],
    "evidence": {
-    "item": "V2-215",
-    "status": "HOLD",
+    "item": "V2-250",
+    "status": "DONE",
+    "via": "item",
     "ket_qua": false,
-    "code": [],
-    "tests": []
+    "code": [
+     "lib/deeplink-factory.mjs",
+     "scripts/deeplink-backfill-job.mjs",
+     "scripts/redirect-evidence.mjs"
+    ],
+    "tests": [
+     "tests/deeplink-factory.test.mjs"
+    ]
    }
   },
   {
    "id": "AF-03",
+   "nhom": "du_lieu",
    "status_written": "MỘT PHẦN",
    "classification": "DONE_THIEU",
+   "missing": [
+    "KET_QUA"
+   ],
    "backlog_items": [
     "V2-215:HOLD",
     "V2-250:DONE",
@@ -692,17 +1008,28 @@
     "V2-287:DONE"
    ],
    "evidence": {
-    "item": "V2-215",
-    "status": "HOLD",
+    "item": "V2-250",
+    "status": "DONE",
+    "via": "item",
     "ket_qua": false,
-    "code": [],
-    "tests": []
+    "code": [
+     "lib/deeplink-factory.mjs",
+     "scripts/deeplink-backfill-job.mjs",
+     "scripts/redirect-evidence.mjs"
+    ],
+    "tests": [
+     "tests/deeplink-factory.test.mjs"
+    ]
    }
   },
   {
    "id": "AF-04",
+   "nhom": "du_lieu",
    "status_written": "MỘT PHẦN",
    "classification": "DONE_THIEU",
+   "missing": [
+    "KET_QUA"
+   ],
    "backlog_items": [
     "V2-227:DONE",
     "V2-239:DONE",
@@ -710,17 +1037,28 @@
     "V2-288:DONE"
    ],
    "evidence": {
-    "item": "V2-227",
+    "item": "V2-258",
     "status": "DONE",
+    "via": "item",
     "ket_qua": false,
-    "code": [],
-    "tests": []
+    "code": [
+     "scripts/at-transactions-job.mjs"
+    ],
+    "tests": [
+     "tests/at-transactions-job.test.mjs"
+    ]
    }
   },
   {
    "id": "HT-04",
+   "nhom": "van_hanh",
    "status_written": "MỘT PHẦN",
    "classification": "DONE_THIEU",
+   "missing": [
+    "KET_QUA",
+    "CODE",
+    "TEST"
+   ],
    "backlog_items": [
     "V2-220:DONE",
     "V2-234:DONE",
@@ -736,6 +1074,7 @@
    "evidence": {
     "item": "V2-268",
     "status": "DONE",
+    "via": "item",
     "ket_qua": false,
     "code": [],
     "tests": []
@@ -743,8 +1082,14 @@
   },
   {
    "id": "HT-05",
+   "nhom": "van_hanh",
    "status_written": "CHƯA CÓ",
    "classification": "DONE_THIEU",
+   "missing": [
+    "KET_QUA",
+    "CODE",
+    "TEST"
+   ],
    "backlog_items": [
     "V2-264:DONE",
     "V2-265:DONE",
@@ -755,6 +1100,7 @@
    "evidence": {
     "item": "V2-273",
     "status": "DONE",
+    "via": "item",
     "ket_qua": false,
     "code": [],
     "tests": []
@@ -762,14 +1108,20 @@
   },
   {
    "id": "YN-01",
+   "nhom": "du_lieu",
    "status_written": "",
    "classification": "DONE_THIEU",
+   "missing": [
+    "CODE",
+    "TEST"
+   ],
    "backlog_items": [
     "V2-282:DONE"
    ],
    "evidence": {
     "item": "V2-282",
     "status": "DONE",
+    "via": "item",
     "ket_qua": true,
     "code": [],
     "tests": []
@@ -777,33 +1129,44 @@
   },
   {
    "id": "YN-02",
+   "nhom": "du_lieu",
    "status_written": "",
    "classification": "DONE_THIEU",
+   "missing": [
+    "CODE",
+    "TEST"
+   ],
    "backlog_items": [
     "V2-248:DONE",
     "V2-256:DONE",
     "V2-282:DONE"
    ],
    "evidence": {
-    "item": "V2-256",
+    "item": "V2-282",
     "status": "DONE",
-    "ket_qua": false,
-    "code": [
-     "lib/cross-sell.mjs"
-    ],
+    "via": "item",
+    "ket_qua": true,
+    "code": [],
     "tests": []
    }
   },
   {
    "id": "YN-03",
+   "nhom": "du_lieu",
    "status_written": "",
    "classification": "DONE_THIEU",
+   "missing": [
+    "KET_QUA",
+    "CODE",
+    "TEST"
+   ],
    "backlog_items": [
     "V2-284:DONE"
    ],
    "evidence": {
     "item": "V2-284",
     "status": "DONE",
+    "via": "item",
     "ket_qua": false,
     "code": [],
     "tests": []
@@ -811,15 +1174,22 @@
   },
   {
    "id": "YN-04",
+   "nhom": "du_lieu",
    "status_written": "",
    "classification": "DONE_THIEU",
+   "missing": [
+    "KET_QUA",
+    "TEST"
+   ],
    "backlog_items": [
+    "V2-10824:READY",
     "V2-257:DONE",
     "V2-280:DONE"
    ],
    "evidence": {
     "item": "V2-257",
     "status": "DONE",
+    "via": "item",
     "ket_qua": false,
     "code": [
      "lib/decide.mjs",
@@ -830,27 +1200,36 @@
   },
   {
    "id": "YN-05",
+   "nhom": "du_lieu",
    "status_written": "",
    "classification": "DONE_THIEU",
+   "missing": [
+    "CODE",
+    "TEST"
+   ],
    "backlog_items": [
     "V2-254:DONE",
     "V2-282:DONE"
    ],
    "evidence": {
-    "item": "V2-254",
+    "item": "V2-282",
     "status": "DONE",
-    "ket_qua": false,
-    "code": [
-     "lib/importers/tiki-csv-stream.mjs",
-     "scripts/books-price-refresh.mjs"
-    ],
+    "via": "item",
+    "ket_qua": true,
+    "code": [],
     "tests": []
    }
   },
   {
    "id": "YN-06",
+   "nhom": "du_lieu",
    "status_written": "",
    "classification": "DONE_THIEU",
+   "missing": [
+    "KET_QUA",
+    "CODE",
+    "TEST"
+   ],
    "backlog_items": [
     "V2-278:DONE",
     "V2-279:DONE"
@@ -858,6 +1237,7 @@
    "evidence": {
     "item": "V2-278",
     "status": "DONE",
+    "via": "item",
     "ket_qua": false,
     "code": [],
     "tests": []
@@ -865,14 +1245,21 @@
   },
   {
    "id": "YN-07",
+   "nhom": "du_lieu",
    "status_written": "",
    "classification": "DONE_THIEU",
+   "missing": [
+    "KET_QUA",
+    "CODE",
+    "TEST"
+   ],
    "backlog_items": [
     "V2-231:DONE"
    ],
    "evidence": {
     "item": "V2-231",
     "status": "DONE",
+    "via": "item",
     "ket_qua": false,
     "code": [],
     "tests": []
@@ -880,8 +1267,12 @@
   },
   {
    "id": "YN-08",
+   "nhom": "du_lieu",
    "status_written": "",
    "classification": "DONE_THIEU",
+   "missing": [
+    "KET_QUA"
+   ],
    "backlog_items": [
     "V2-243:DONE",
     "V2-255:DONE"
@@ -889,6 +1280,7 @@
    "evidence": {
     "item": "V2-255",
     "status": "DONE",
+    "via": "item",
     "ket_qua": false,
     "code": [
      "lib/coupon-matcher.mjs",
@@ -901,8 +1293,12 @@
   },
   {
    "id": "YN-09",
+   "nhom": "du_lieu",
    "status_written": "",
    "classification": "DONE_THIEU",
+   "missing": [
+    "KET_QUA"
+   ],
    "backlog_items": [
     "V2-255:DONE",
     "V2-279:DONE"
@@ -910,6 +1306,7 @@
    "evidence": {
     "item": "V2-255",
     "status": "DONE",
+    "via": "item",
     "ket_qua": false,
     "code": [
      "lib/coupon-matcher.mjs",
@@ -922,14 +1319,21 @@
   },
   {
    "id": "YN-10",
+   "nhom": "du_lieu",
    "status_written": "",
    "classification": "DONE_THIEU",
+   "missing": [
+    "KET_QUA",
+    "CODE",
+    "TEST"
+   ],
    "backlog_items": [
     "V2-281:DONE"
    ],
    "evidence": {
     "item": "V2-281",
     "status": "DONE",
+    "via": "item",
     "ket_qua": false,
     "code": [],
     "tests": []
@@ -937,8 +1341,14 @@
   },
   {
    "id": "QD-06",
+   "nhom": "luat",
    "status_written": "",
    "classification": "DONE_THIEU",
+   "missing": [
+    "KET_QUA",
+    "CODE",
+    "TEST"
+   ],
    "backlog_items": [
     "V2-285:DONE",
     "V2-289:DONE"
@@ -946,6 +1356,7 @@
    "evidence": {
     "item": "V2-285",
     "status": "DONE",
+    "via": "item",
     "ket_qua": false,
     "code": [],
     "tests": []
@@ -953,24 +1364,37 @@
   },
   {
    "id": "QD-01",
+   "nhom": "luat",
    "status_written": "",
    "classification": "DONE_THIEU",
+   "missing": [
+    "KET_QUA"
+   ],
    "backlog_items": [
     "V2-215:HOLD",
     "V2-250:DONE"
    ],
    "evidence": {
-    "item": "V2-215",
-    "status": "HOLD",
+    "item": "V2-250",
+    "status": "DONE",
+    "via": "item",
     "ket_qua": false,
-    "code": [],
-    "tests": []
+    "code": [
+     "lib/deeplink-factory.mjs",
+     "scripts/deeplink-backfill-job.mjs",
+     "scripts/redirect-evidence.mjs"
+    ],
+    "tests": [
+     "tests/deeplink-factory.test.mjs"
+    ]
    }
   },
   {
    "id": "QD-02",
+   "nhom": "luat",
    "status_written": "",
    "classification": "DONE_CO_BANG_CHUNG",
+   "missing": [],
    "backlog_items": [
     "V2-252:DONE",
     "V2-287:DONE",
@@ -979,6 +1403,7 @@
    "evidence": {
     "item": "V2-296",
     "status": "DONE",
+    "via": "item",
     "ket_qua": true,
     "code": [
      "lib/deeplink-factory.mjs"
@@ -990,8 +1415,10 @@
   },
   {
    "id": "QD-03",
+   "nhom": "luat",
    "status_written": "",
    "classification": "DONE_CO_BANG_CHUNG",
+   "missing": [],
    "backlog_items": [
     "V2-252:DONE",
     "V2-287:DONE",
@@ -1000,6 +1427,7 @@
    "evidence": {
     "item": "V2-296",
     "status": "DONE",
+    "via": "item",
     "ket_qua": true,
     "code": [
      "lib/deeplink-factory.mjs"
@@ -1011,15 +1439,24 @@
   },
   {
    "id": "QD-04",
+   "nhom": "luat",
    "status_written": "",
    "classification": "CHUA",
+   "missing": [
+    "BACKLOG_ITEM"
+   ],
    "backlog_items": [],
    "evidence": null
   },
   {
    "id": "QD-05",
+   "nhom": "luat",
    "status_written": "",
    "classification": "DONE_THIEU",
+   "missing": [
+    "CODE",
+    "TEST"
+   ],
    "backlog_items": [
     "V2-261:DONE",
     "V2-277:DONE",
@@ -1027,85 +1464,119 @@
     "V2-287:DONE"
    ],
    "evidence": {
-    "item": "V2-261",
+    "item": "V2-282",
     "status": "DONE",
-    "ket_qua": false,
-    "code": [
-     "lib/image-picker.mjs",
-     "scripts/image-fetch-host.mjs"
-    ],
-    "tests": [
-     "tests/image-fetch-host.test.mjs",
-     "tests/image-picker.test.mjs"
-    ]
+    "via": "item",
+    "ket_qua": true,
+    "code": [],
+    "tests": []
    }
   },
   {
    "id": "BS-01",
+   "nhom": "giao_dien",
    "status_written": "",
    "classification": "CHUA",
+   "missing": [
+    "BACKLOG_ITEM"
+   ],
    "backlog_items": [],
    "evidence": null
   },
   {
    "id": "BS-05",
+   "nhom": "giao_dien",
    "status_written": "",
    "classification": "CHUA",
+   "missing": [
+    "BACKLOG_ITEM"
+   ],
    "backlog_items": [],
    "evidence": null
   },
   {
    "id": "MS-01",
+   "nhom": "giao_dien",
    "status_written": "",
    "classification": "CHUA",
+   "missing": [
+    "BACKLOG_ITEM"
+   ],
    "backlog_items": [],
    "evidence": null
   },
   {
    "id": "MS-02",
+   "nhom": "giao_dien",
    "status_written": "",
    "classification": "CHUA",
+   "missing": [
+    "BACKLOG_ITEM"
+   ],
    "backlog_items": [],
    "evidence": null
   },
   {
    "id": "MS-03",
+   "nhom": "giao_dien",
    "status_written": "",
    "classification": "CHUA",
+   "missing": [
+    "BACKLOG_ITEM"
+   ],
    "backlog_items": [],
    "evidence": null
   },
   {
    "id": "MS-04",
+   "nhom": "giao_dien",
    "status_written": "",
    "classification": "CHUA",
+   "missing": [
+    "BACKLOG_ITEM"
+   ],
    "backlog_items": [],
    "evidence": null
   },
   {
    "id": "MS-05",
+   "nhom": "giao_dien",
    "status_written": "",
    "classification": "CHUA",
+   "missing": [
+    "BACKLOG_ITEM"
+   ],
    "backlog_items": [],
    "evidence": null
   },
   {
    "id": "TL-02",
+   "nhom": "giao_dien",
    "status_written": "",
    "classification": "CHUA",
+   "missing": [
+    "BACKLOG_ITEM"
+   ],
    "backlog_items": [],
    "evidence": null
   },
   {
    "id": "UX-01",
+   "nhom": "giao_dien",
    "status_written": "",
    "classification": "DONE_THIEU",
+   "missing": [
+    "KET_QUA",
+    "CODE_STUDIO",
+    "DIEM_ARGON"
+   ],
    "backlog_items": [
     "V2-304:DONE"
    ],
    "evidence": {
     "item": "V2-304",
     "status": "DONE",
+    "via": "item",
     "ket_qua": false,
     "code": [
      "lib/swipe-deck-packager.mjs"
@@ -1117,8 +1588,14 @@
   },
   {
    "id": "KC-01",
+   "nhom": "du_lieu",
    "status_written": "",
    "classification": "DONE_THIEU",
+   "missing": [
+    "KET_QUA",
+    "CODE",
+    "TEST"
+   ],
    "backlog_items": [
     "V2-219:DONE",
     "V2-286:DONE"
@@ -1126,6 +1603,7 @@
    "evidence": {
     "item": "V2-219",
     "status": "DONE",
+    "via": "item",
     "ket_qua": false,
     "code": [],
     "tests": []
@@ -1133,14 +1611,21 @@
   },
   {
    "id": "KC-02",
+   "nhom": "du_lieu",
    "status_written": "",
    "classification": "DONE_THIEU",
+   "missing": [
+    "KET_QUA",
+    "CODE",
+    "TEST"
+   ],
    "backlog_items": [
     "V2-231:DONE"
    ],
    "evidence": {
     "item": "V2-231",
     "status": "DONE",
+    "via": "item",
     "ket_qua": false,
     "code": [],
     "tests": []
@@ -1148,35 +1633,65 @@
   },
   {
    "id": "SG-01",
+   "nhom": "du_lieu",
    "status_written": "",
    "classification": "CHUA",
+   "missing": [
+    "BACKLOG_ITEM"
+   ],
    "backlog_items": [],
    "evidence": null
   },
   {
    "id": "ND-01",
+   "nhom": "noi_dung",
    "status_written": "",
-   "classification": "CHUA",
-   "backlog_items": [],
-   "evidence": null
+   "classification": "DONE_CO_BANG_CHUNG",
+   "missing": [],
+   "backlog_items": [
+    "V2-10811:DONE"
+   ],
+   "evidence": {
+    "item": "V2-10811",
+    "status": "DONE",
+    "via": "gate",
+    "ket_qua": false,
+    "code": [
+     "lib/neutral-copy-filter-gate.mjs"
+    ],
+    "tests": [
+     "tests/neutral-copy-filter-gate.test.mjs"
+    ]
+   }
   },
   {
    "id": "UT-02",
+   "nhom": "luat",
    "status_written": "",
    "classification": "CHUA",
+   "missing": [
+    "BACKLOG_ITEM"
+   ],
    "backlog_items": [],
    "evidence": null
   },
   {
    "id": "UT-04",
+   "nhom": "luat",
    "status_written": "",
    "classification": "DONE_THIEU",
+   "missing": [
+    "KET_QUA",
+    "CODE",
+    "TEST"
+   ],
    "backlog_items": [
     "V2-277:DONE"
    ],
    "evidence": {
     "item": "V2-277",
     "status": "DONE",
+    "via": "item",
     "ket_qua": false,
     "code": [],
     "tests": []
@@ -1184,29 +1699,45 @@
   },
   {
    "id": "AF-02",
+   "nhom": "du_lieu",
    "status_written": "",
    "classification": "CHUA",
+   "missing": [
+    "BACKLOG_ITEM"
+   ],
    "backlog_items": [],
    "evidence": null
   },
   {
    "id": "HT-01",
+   "nhom": "van_hanh",
    "status_written": "",
    "classification": "CHUA",
+   "missing": [
+    "BACKLOG_ITEM"
+   ],
    "backlog_items": [],
    "evidence": null
   },
   {
    "id": "HT-02",
+   "nhom": "van_hanh",
    "status_written": "",
    "classification": "CHUA",
+   "missing": [
+    "BACKLOG_ITEM"
+   ],
    "backlog_items": [],
    "evidence": null
   },
   {
    "id": "HT-03",
+   "nhom": "van_hanh",
    "status_written": "",
    "classification": "CHUA",
+   "missing": [
+    "BACKLOG_ITEM"
+   ],
    "backlog_items": [],
    "evidence": null
   }
