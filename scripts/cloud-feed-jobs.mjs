@@ -97,6 +97,8 @@ async function rememberRedirects(file, entries, now) {
  });
  await cacheWrites;
 }
+// A persisted partner Retry-After (AccessTrade, usually 60 s) is waited out inside the 40-minute local budget instead of deferring the whole job (SHIELD_DEFERRED).
+export const LOCAL_MAX_WAIT_MS = 120000;
 export async function publicationGate({records, guard, total_rows, purpose}, {http, now = Date.now(), clock = Date.now, budgetMs = 6 * 60000,
  cache = {}, localCache = {}, cacheFile, local = false, minimumRecords = 20,
  wait = ms => new Promise(resolve => setTimeout(resolve, ms))} = {}) {
@@ -400,7 +402,7 @@ export async function runLive({env = process.env, fetchImpl = globalThis.fetch, 
   !(local && env.JAYT_FORCE_FULL_RUN === '1' && !peakLight);
  const previousShield = await optional(join(root, 'status.json'));
  const transport = peakTransport(fetchImpl, {budgetMs: lightMode ? 44000 : local ? 40 * 60000 : 5 * 60000,
-  timeoutMs: lightMode ? 4000 : 30000, cooldowns: await optional(join(root, 'partner-cooldowns.json')) ?? {}});
+  timeoutMs: lightMode ? 4000 : 30000, maxWaitMs: lightMode || !local ? undefined : LOCAL_MAX_WAIT_MS, cooldowns: await optional(join(root, 'partner-cooldowns.json')) ?? {}});
  fetchImpl = transport.fetch;
  const privateDir = await mkdtemp(resolve(root, '.tmp-cloud-private-'));
  let cloudPhase = 'setup';
