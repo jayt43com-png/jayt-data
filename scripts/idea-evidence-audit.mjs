@@ -4,7 +4,7 @@ import {pathToFileURL} from 'node:url';
 import {execFileSync} from 'node:child_process';
 
 // V2-10827: the audit also looks in the studio repo (default ref opc/frame-gop) and at the Argon scores (state/frame-diem.json):
-//   DONE_UI_CO_DIEM_ARGON  a UI idea has a DONE item with a KET_QUA, naming a studio file that exists on the studio ref, and a "VERDICT: DAT" Argon score whose commit contains that file
+//   DONE_UI_CO_DIEM_ARGON  a UI idea has a DONE item (the Argon score is its review, so no KET_QUA needed) tied to a studio file by name or by a studio commit subject naming the item, that exists on the studio ref, and a "VERDICT: DAT" Argon score whose commit contains that file
 //   rule ideas             an item names lib/*gate*.mjs that exists with its test -> evidenced via the gate even while the item is HOLD (evidence.via = "gate")
 // Every row carries `nhom` (group by id prefix) and `missing` (what proof is absent; empty when evidenced). Nothing is invented: unreadable studio/score files are reported as STUDIO_UNREADABLE / DIEM_ARGON.
 const GROUPS = {giao_dien: ['BS', 'MS', 'UX', 'CT', 'TU', 'GS', 'DN', 'TL'], du_lieu: ['CB', 'KC', 'SG', 'AF', 'YN'], noi_dung: ['ND'], luat: ['QD', 'QL', 'UT', 'HA', 'KH'], van_hanh: ['HT', 'GC']};
@@ -104,7 +104,7 @@ export async function auditIdeaEvidence({ideasPath, backlogPath, repoRoot = '.',
    let rank = -1;
    for (const item of mentioning) {
     const proof = await proofFor(item), done = item.status === 'DONE';
-    const argon = ui && done && proof.ket_qua && proof.studio.length && diem ? diem.find(row => proof.studio.some(file => atSha(row.sha, file))) : null;
+    const argon = ui && done && proof.studio.length && diem ? diem.find(row => proof.studio.some(file => atSha(row.sha, file))) : null;
     const via = done && proof.ket_qua && proof.code.length && proof.tests.length ? 'item' : proof.gates.length ? 'gate' : argon ? 'argon' : null;
     const score = via === 'item' ? 4 : via === 'gate' ? 3 : via === 'argon' ? 2 : (done ? 1 : 0) + (proof.ket_qua ? 0.5 : 0) + (proof.code.length || proof.studio.length ? 0.25 : 0);
     if (score > rank) { rank = score; best = {item, proof, via, argon}; }

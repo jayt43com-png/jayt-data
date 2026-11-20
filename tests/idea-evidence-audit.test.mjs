@@ -125,4 +125,7 @@ test('two runs with studio options stay byte-identical', async () => {
  const result = await studioCase('- [DONE] V2-40 | UX-02 nhan bon bac tren Hero\n  RESULT: DONE\n', {studioCommits: new Map([['V2-40', new Set(['hero.js', 'not-in-studio.js'])]])});
  const row = result.ideas.find(i => i.id === 'UX-02');
  assert.equal(row.classification, 'DONE_UI_CO_DIEM_ARGON'); assert.deepEqual(row.evidence.studio, ['hero.js']);
+});test('UI Argon evidence does not need a KET_QUA line (the Argon score is the review)', async () => {
+ const row = (await studioCase('- [DONE] V2-41 | UX-02 sua hero.js\n')).ideas.find(i => i.id === 'UX-02');
+ assert.equal(row.classification, 'DONE_UI_CO_DIEM_ARGON');
 });
