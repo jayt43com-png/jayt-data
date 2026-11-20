@@ -86,6 +86,23 @@ test('rating_source: giờ sai hoặc thiếu múi giờ -> bỏ; mốc epoch h�
   assert.deepEqual(normalizePlatformRating(row({observed_at})), {});
  assert.equal(normalizePlatformRating(row({observed_at: '1970-01-01T00:00:00Z'})).rating_source.observed_at, '1970-01-01T00:00:00Z');
 });
+
+test('rating_source: ngày không tồn tại -> bỏ dù Date.parse tự chuyển sang tháng sau', () => {
+ for (const platform of platforms) for (const observed_at of [
+  '2026-02-29T03:00:00Z', '2026-02-30T03:00:00+07:00',
+  '2024-02-30T03:00:00Z', '2026-04-31T03:00:00Z', '1900-02-29T03:00:00Z'
+ ]) {
+  assert.deepEqual(normalizePlatformRating(row({platform, observed_at})), {});
+  assert.deepEqual(normalizePlatformRating(row({platform, rating_source: {...proof, observed_at}})), {});
+ }
+});
+
+test('rating_source: ngày nhuận, cuối tháng và đổi ngày theo múi giờ -> giữ đúng giờ nguồn', () => {
+ for (const observed_at of [
+  '2024-02-29T23:59:59.999Z', '2000-02-29T00:00:00Z', '0000-02-29T00:00:00Z',
+  '2026-04-30T23:59:59Z', '2026-03-01T00:00:00+07:00', '2026-12-31T23:59:59-07:00'
+ ]) assert.deepEqual(normalizePlatformRating(row({observed_at})), expected({rating_source: {...proof, observed_at}}));
+});
 test('đầu vào: rỗng, nền tảng lạ và tên thuộc prototype -> bỏ an toàn', () => {
  for (const input of [null, undefined, [], {}, 42, 'shopee']) assert.deepEqual(normalizePlatformRating(input), {});
  for (const platform of ['unknown', 'constructor', 'toString', '__proto__', null, {}])
