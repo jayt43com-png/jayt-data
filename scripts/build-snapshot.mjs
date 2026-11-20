@@ -395,8 +395,10 @@ export function capVoucherShelf(shelf, rowsByKey, keepKeys = new Set(), max = VO
   }
   // Reserve budget choices before the global ranking hides lower-scoring valid deals.
   // Use observed prices, never a conditional coupon price; retain all existing gates.
-  const budgetDeals = [[50000, 12], [100000, 20], ...((process.env.JAYT_REQUIRE_DEAL_IMAGES === '1' && input.imageHarvest?.items?.some(item => item.kind === 'deal')) ? [[500000, 60]] : [])].flatMap(([maxPriceVnd, topN]) =>
-   selectDeals(catalog, {now, allowFixtures, maxPriceVnd, topN, weather: input.danangWeather,
+  const requireImages = process.env.JAYT_REQUIRE_DEAL_IMAGES === '1' && input.imageHarvest?.items?.some(item => item.kind === 'deal');
+  const tierCatalog = requireImages ? restrictToImageProven(catalog, input.imageHarvest) : catalog;
+  const budgetDeals = [[50000, 12], [100000, 20], ...(requireImages ? [[500000, 60], [undefined, 60]] : [])].flatMap(([maxPriceVnd, topN]) =>
+   selectDeals(tierCatalog, {now, allowFixtures, maxPriceVnd, topN, weather: input.danangWeather,
     savedItemIds: input.savedItemIds, traffic: input.traffic, brandPriceReferences: input.brandPriceReferences ?? []}).ranking);
   const deals = new Map([...selected.ranking, ...budgetDeals].map(deal => [deal.platform + ':' + deal.id, deal]));
   for (const deal of deals.values()) {
@@ -825,6 +827,13 @@ export async function snapshotInputs({root = '.', feeds, now = Date.now(), toler
  return input;
 }
 // Atomic local staging write of the merged feed input (never a publication).
+// V2-10828: with JAYT_REQUIRE_DEAL_IMAGES=1 a deal without a proven picture is dropped AFTER selection, so unpictured rows used to take the topN slots
+// (Tiki seller banners fail the TOP_BAND quality gate). The extra deal tiers now rank only records that already have a proven DEAL picture; no gate is relaxed.
+export function restrictToImageProven(catalog, harvest) {
+ const ids = new Set((harvest?.items ?? []).filter(item => item?.kind === 'deal').map(item => String(item.id)));
+ if (!ids.size || !Array.isArray(catalog?.records)) return catalog;
+ return {...catalog, records: catalog.records.filter(row => ids.has(String(row.id)) || ids.has(String(row.product_id)))};
+}
 export async function writeRetainedInput(file, input) { await mkdir(dirname(file), {recursive: true}); await writeFile(file + '.tmp', JSON.stringify(input, null, 1) + '\n'); await rename(file + '.tmp', file); }
 export async function runBuildSnapshot({input, inputFile, outputFile = 'src/site-snapshot.json', routesFile = 'src/snapshot-routes.json', now = Date.now(), allowFixtures = false, root = '.', publish, htmlFile, retainInput = false, rewrite, apiKey, optimizedOutputFile, failedPlatforms, light, inputOutputFile, retainedPlatforms = []} = {}) {
  input ??= inputFile ? await optional(inputFile) : await snapshotInputs({root});
