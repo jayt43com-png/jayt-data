@@ -1,0 +1,7 @@
+{
+ "overrides": {
+  "GC-02": {"exclude": ["V2-232"], "note": "V2-232 la bo dem tin hieu tren web, khong phai kenh cong dong Telegram/Zalo (Argon 21/11, da kiem)"},
+  "ND-02": {"chua": true, "note": "gioi thuong hieu: lib/content-rule-gate.mjs chua ton tai; viec dung la V2-10717 (HOLD, cho V2-10708/10709), khong tao viec trung"},
+  "YN-08": {"items": ["V2-226"], "note": "Fair-Shelf Mix = V2-226 theo so y tuong; V2-243/V2-255 khong khop (Argon 21/11, da kiem)"}
+ }
+}

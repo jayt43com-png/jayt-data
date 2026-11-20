@@ -50,7 +50,7 @@ test('three branches: full proof -> DONE_CO_BANG_CHUNG, item without test -> DON
  assert.deepEqual(by, {'AA-01': 'DONE_CO_BANG_CHUNG', 'BB-02': 'DONE_THIEU', 'CC-03': 'CHUA', 'DD-04': 'CHUA'});
  assert.deepEqual(result.counts, {DONE_CO_BANG_CHUNG: 1, DONE_UI_CO_DIEM_ARGON: 0, DONE_THIEU: 1, CHUA: 2});
  assert.equal(Object.values(result.counts).reduce((a, b) => a + b, 0), result.total);
- assert.deepEqual(result.ideas[0].evidence, {item: 'V2-1', status: 'DONE', via: 'item', ket_qua: true, code: ['lib/aa.mjs'], tests: ['tests/aa.test.mjs']});
+ assert.deepEqual(result.ideas[0].evidence, {item: 'V2-1', status: 'DONE', via: 'item', commit: null, ket_qua: true, code: ['lib/aa.mjs'], tests: ['tests/aa.test.mjs']});
 });
 test('a code file that does not exist is not evidence; a KET_QUA report file counts', async () => {
  const dir = await repo();
@@ -128,4 +128,26 @@ test('two runs with studio options stay byte-identical', async () => {
 });test('UI Argon evidence does not need a KET_QUA line (the Argon score is the review)', async () => {
  const row = (await studioCase('- [DONE] V2-41 | UX-02 sua hero.js\n')).ideas.find(i => i.id === 'UX-02');
  assert.equal(row.classification, 'DONE_UI_CO_DIEM_ARGON');
+});
+
+// ---- V2-10829: real commit per item, idea -> item overrides ----
+test('evidence.commit is the real sha found by item id, null when there is none (never filled in)', async () => {
+ const dir = await repo();
+ const hit = (await run(dir, {commitIndex: new Map([['V2-1', 'abc1234']])})).ideas.find(i => i.id === 'AA-01');
+ assert.equal(hit.evidence.commit, 'abc1234');
+ assert.equal((await run(dir, {commitIndex: new Map()})).ideas.find(i => i.id === 'AA-01').evidence.commit, null);
+});
+test('overrides: items replaces a wrong text match, exclude drops one, chua forces CHUA and keeps the note', async () => {
+ const dir = await repo();
+ await writeFile(join(dir, 'BACKLOG.md'), '- [DONE] V2-1 | AA-01 BB-02 lib/aa.mjs\n  RESULT: DONE\n- [DONE] V2-2 | thuc su la BB-02 lib/bb.mjs tests/aa.test.mjs\n  RESULT: DONE\n- [HOLD] V2-3 | CC-03 cho\n');
+ await writeFile(join(dir, 'map.json'), JSON.stringify({overrides: {'BB-02': {items: ['V2-2'], note: 'dung la V2-2'}, 'AA-01': {exclude: ['V2-1']}, 'CC-03': {chua: true, note: 'viec V2-3 dang HOLD'}}}));
+ const by = Object.fromEntries((await run(dir, {mapPath: join(dir, 'map.json'), commitIndex: new Map()})).ideas.map(i => [i.id, i]));
+ assert.deepEqual(by['BB-02'].backlog_items, ['V2-2:DONE']); assert.equal(by['BB-02'].map_note, 'dung la V2-2');
+ assert.equal(by['AA-01'].classification, 'CHUA');
+ assert.equal(by['CC-03'].classification, 'CHUA'); assert.deepEqual(by['CC-03'].missing, ['VIEC_CHUA_XONG']); assert.equal(by['CC-03'].map_note, 'viec V2-3 dang HOLD');
+});
+test('a missing or broken map file changes nothing', async () => {
+ const dir = await repo(); await writeFile(join(dir, 'bad.json'), '{not json');
+ const a = await run(dir, {commitIndex: new Map()}), b = await run(dir, {mapPath: join(dir, 'bad.json'), commitIndex: new Map()});
+ assert.equal(JSON.stringify(a), JSON.stringify(b));
 });

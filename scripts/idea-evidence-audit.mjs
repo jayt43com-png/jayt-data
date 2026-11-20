@@ -15,6 +15,10 @@ const git = (root, args) => execFileSync('git', ['-C', root, ...args], {encoding
 const loadStudioFiles = (root, ref) => { try { return new Set(git(root, ['ls-tree', '-r', '--name-only', ref]).split(/\r?\n/).filter(Boolean)); } catch { return null; } };
 // Studio commits that name a BACKLOG item ("V2-123 ..." in the subject) prove which studio files that item changed: Map<item id, Set<file>>.
 const loadStudioCommits = (root, ref) => { try { const map = new Map(); let ids = []; for (const line of git(root, ['log', ref, '--name-only', '--format=@@%s']).split(/\r?\n/)) { if (line.startsWith('@@')) { ids = [...new Set(line.match(/V2-\d+/g) ?? [])]; continue; } if (!line) continue; for (const id of ids) { if (!map.has(id)) map.set(id, new Set()); map.get(id).add(line); } } return map; } catch { return null; } };
+// V2-10829: real commit per BACKLOG item: `git log --all` of the repo (and studio) -> Map<item id, newest short sha> from subject OR body naming the id. No commit found -> null, never filled in.
+const loadCommitIndex = roots => { const map = new Map(); for (const root of roots.filter(Boolean)) { try { for (const block of git(root, ['log', '--all', '--format=@@%h%n%B']).split('@@').slice(1)) { const [sha, ...body] = block.split(/\r?\n/); for (const id of new Set(body.join('\n').match(/V2-\d+/g) ?? [])) if (!map.has(id)) map.set(id, sha.trim()); } } catch { /* repo unreadable: ids stay unmapped */ } } return map; };
+// Idea -> item overrides (state/idea-item-map.json): {overrides: {ID: {items?: [V2-n], exclude?: [V2-n], chua?: true, note}}}. Fixes wrong text matches without editing the BACKLOG.
+async function loadMap(path) { try { return JSON.parse((await readFile(path, 'utf8')).replace(/^\uFEFF/, '')).overrides ?? {}; } catch { return {}; } }
 const defaultFileAtSha = root => (sha, file) => { try { git(root, ['cat-file', '-e', sha + ':' + file]); return true; } catch { return false; } };
 async function loadDiem(path) {
  try { const rows = JSON.parse((await readFile(path, 'utf8')).replace(/^﻿/, '')); return (Array.isArray(rows) ? rows : []).filter(row => typeof row?.sha === 'string' && String(row.ketluan ?? '').trim() === 'VERDICT: DAT'); } catch { return null; }
@@ -69,13 +73,15 @@ export function parseBacklog(text) {
 const unique = list => [...new Set(list)].sort();
 const matchAll = (text, pattern) => unique([...text.matchAll(pattern)].map(match => match[1]));
 
-export async function auditIdeaEvidence({ideasPath, backlogPath, repoRoot = '.', stateDir, outPath, now = null, studioRoot = null, studioRef = 'opc/frame-gop', studioFiles = null, diemPath = null, fileAtSha = null, studioCommits = null} = {}) {
+export async function auditIdeaEvidence({ideasPath, backlogPath, repoRoot = '.', stateDir, outPath, now = null, studioRoot = null, studioRef = 'opc/frame-gop', studioFiles = null, diemPath = null, fileAtSha = null, studioCommits = null, mapPath = null, commitIndex = null} = {}) {
  const ideas = parseIdeas(await readFile(ideasPath, 'utf8'));
  const items = parseBacklog(await readFile(backlogPath, 'utf8'));
  const states = stateDir ?? join(dirname(resolve(backlogPath)), 'state');
  const root = resolve(repoRoot);
  const studio = studioFiles ?? (studioRoot ? loadStudioFiles(studioRoot, studioRef) : null);
  const commits = studioCommits ?? (studioRoot ? loadStudioCommits(studioRoot, studioRef) : null);
+ const overrides = mapPath ? await loadMap(mapPath) : {};
+ const commitOf = commitIndex ?? loadCommitIndex([root, studioRoot]);
  const diem = diemPath ? await loadDiem(diemPath) : null;
  const atSha = fileAtSha ?? (studioRoot ? defaultFileAtSha(studioRoot) : () => false);
  const proofs = new Map();
@@ -97,8 +103,9 @@ export async function auditIdeaEvidence({ideasPath, backlogPath, repoRoot = '.',
  const rows = [];
  for (const idea of ideas) {
   const pattern = new RegExp('(?<![A-Z0-9-])' + escape(idea.id) + '(?![A-Z0-9-])');
-  const mentioning = items.filter(item => pattern.test(item.text)), nhom = groupOf(idea.id), ui = nhom === 'giao_dien';
-  let classification = 'CHUA', best = null, evidence = null, missing = ['BACKLOG_ITEM'];
+  const over = overrides[idea.id] ?? {}, byText = items.filter(item => pattern.test(item.text) && !(over.exclude ?? []).includes(item.id));
+  const mentioning = over.chua ? [] : over.items ? items.filter(item => over.items.includes(item.id)) : byText, nhom = groupOf(idea.id), ui = nhom === 'giao_dien';
+  let classification = 'CHUA', best = null, evidence = null, missing = [over.chua ? 'VIEC_CHUA_XONG' : 'BACKLOG_ITEM'];
   if (mentioning.length) {
    classification = 'DONE_THIEU';
    let rank = -1;
@@ -120,9 +127,9 @@ export async function auditIdeaEvidence({ideasPath, backlogPath, repoRoot = '.',
     } else { if (!proof.code.length) gap.push('CODE'); if (!proof.tests.length) gap.push('TEST'); }
    }
    missing = gap;
-   evidence = {item: item.id, status: item.status, via: via ?? 'item', ket_qua: proof.ket_qua, code: proof.code, tests: proof.tests, ...(proof.studio.length ? {studio: proof.studio} : {}), ...(argon ? {argon: {sha: argon.sha, ketluan: String(argon.ketluan).trim()}} : {})};
+   evidence = {item: item.id, status: item.status, via: via ?? 'item', commit: commitOf.get(item.id) ?? null, ket_qua: proof.ket_qua, code: proof.code, tests: proof.tests, ...(proof.studio.length ? {studio: proof.studio} : {}), ...(argon ? {argon: {sha: argon.sha, ketluan: String(argon.ketluan).trim()}} : {})};
   } else evidence = null;
-  rows.push({id: idea.id, nhom, status_written: idea.status_written, classification, missing,
+  rows.push({id: idea.id, nhom, status_written: idea.status_written, classification, missing, ...(over.note ? {map_note: over.note} : {}),
    backlog_items: mentioning.map(item => item.id + ':' + item.status).sort(), evidence});
  }
  const counts = {DONE_CO_BANG_CHUNG: 0, DONE_UI_CO_DIEM_ARGON: 0, DONE_THIEU: 0, CHUA: 0};
@@ -136,7 +143,7 @@ if (process.argv[1] && import.meta.url === pathToFileURL(process.argv[1]).href) 
   const arg = name => process.argv.find(value => value.startsWith('--' + name + '='))?.split('=').slice(1).join('=');
   const ideasPath = arg('ideas') ?? 'D:/Công Việc MMO/OPC JayT/00_COMMAND_CENTER/SO_Y_TUONG_CHU_TICH.md';
   const backlogPath = arg('backlog') ?? '../BACKLOG.md';
-  const result = await auditIdeaEvidence({ideasPath, backlogPath, repoRoot: arg('root') ?? '.', studioRoot: arg('studio') ?? '../studio', studioRef: arg('studio-ref') ?? 'opc/frame-gop', diemPath: arg('diem') ?? '../state/frame-diem.json', outPath: arg('out') ?? 'state/idea-evidence.json'});
+  const result = await auditIdeaEvidence({ideasPath, backlogPath, repoRoot: arg('root') ?? '.', mapPath: arg('map') ?? 'state/idea-item-map.json', studioRoot: arg('studio') ?? '../studio', studioRef: arg('studio-ref') ?? 'opc/frame-gop', diemPath: arg('diem') ?? '../state/frame-diem.json', outPath: arg('out') ?? 'state/idea-evidence.json'});
   console.log(JSON.stringify({total: result.total, counts: result.counts}));
  } catch (error) { console.error('IDEA_EVIDENCE_AUDIT_FAILED', error.message); process.exitCode = 1; }
 }
