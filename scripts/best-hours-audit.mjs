@@ -1,4 +1,4 @@
-// Read-only I4 audit. Usage: node scripts/best-hours-audit.mjs [--snapshot file] [--history directory]
+// Read-only I4 audit. Usage: node scripts/best-hours-audit.mjs [--snapshot file] [--history directory] [--catalog file]
 // Snapshot best_hours is keyed by category/platform, not by individual SKU.
 import {readFile, readdir} from 'node:fs/promises';
 import {createReadStream} from 'node:fs';
@@ -21,8 +21,10 @@ const itemKey = (platform, id) => {
  return JSON.stringify([platform, value.startsWith(prefix) ? value.slice(prefix.length) : value]);
 };
 
-function historyPoints(snapshot, points, now) {
+function historyPoints(snapshot, points, now, catalog) {
  const categories = new Map(), seen = new Map();
+ const catalogCategories = new Map(catalog.filter(row => row?.id != null && typeof row.category === 'string')
+  .map(row => [String(row.id), row.category.trim()]));
  const items = [...(snapshot.productDetails ?? []), ...(snapshot.shelves ?? []).flatMap(shelf => shelf.items ?? [])];
  for (const item of items) {
   if (!text(item?.category) && !text(item?.category_id)) continue;
@@ -34,7 +36,9 @@ function historyPoints(snapshot, points, now) {
   const at = Date.parse(point?.observed_at);
   if (!text(point?.item_id) || !text(point.platform) || !text(point.source) || point.fixtureOnly === true || point.conflicted === true ||
    !Number.isSafeInteger(point.price_vnd) || point.price_vnd <= 0 || !Number.isFinite(at) || at > now) continue;
-  const category = point.category ?? categories.get(itemKey(point.platform, point.item_id));
+  const bare = String(point.item_id).split(':').slice(1).join(':');
+  const category = point.category ?? catalogCategories.get(point.item_id) ?? catalogCategories.get(bare) ??
+   categories.get(itemKey(point.platform, point.item_id));
   if (!text(category) || /[<>]|https?:\/\//i.test(category)) continue;
   const identity = JSON.stringify([itemKey(point.platform, point.item_id), point.variant_key ?? null, point.seller_key ?? null, point.source]);
   const key = JSON.stringify([identity, at]), previous = seen.get(key);
@@ -45,9 +49,9 @@ function historyPoints(snapshot, points, now) {
  return [...seen.values()].filter(Boolean);
 }
 
-export function auditBestHours(snapshot, points, {now = Date.parse(snapshot.generatedAt)} = {}) {
+export function auditBestHours(snapshot, points, {now = Date.parse(snapshot.generatedAt), catalog = []} = {}) {
  if (!Number.isFinite(now)) throw new Error('INVALID_GENERATED_AT');
- const valid = historyPoints(snapshot, points, now), byItem = new Map(), groups = new Map();
+ const valid = historyPoints(snapshot, points, now, catalog), byItem = new Map(), groups = new Map();
  let first = null;
  for (const point of valid) {
   first = first === null ? point.at : Math.min(first, point.at);
@@ -110,8 +114,14 @@ export function auditBestHours(snapshot, points, {now = Date.parse(snapshot.gene
  return report;
 }
 
-export async function runBestHoursAudit({snapshotFile = 'state/site-snapshot.json', historyDir = 'state/price-history'} = {}) {
+export async function runBestHoursAudit({snapshotFile = 'state/site-snapshot.json', historyDir = 'state/price-history',
+ catalogFile = 'state/cloud/snapshot-input.json'} = {}) {
  const snapshot = JSON.parse(await readFile(snapshotFile, 'utf8')), points = [], fileErrors = [];
+ let catalog = [];
+ try {
+  const input = JSON.parse(await readFile(catalogFile, 'utf8'));
+  catalog = input.catalog?.records ?? input.catalog?.items ?? (Array.isArray(input.catalog) ? input.catalog : []);
+ } catch { /* Match the producer: an absent catalog supplies no categories. */ }
  const files = (await readdir(historyDir)).filter(name => /^[a-z][a-z0-9_-]*\.jsonl$/.test(name)).sort();
  for (const name of files) {
   let lineNumber = 0;
@@ -122,15 +132,15 @@ export async function runBestHoursAudit({snapshotFile = 'state/site-snapshot.jso
    catch { fileErrors.push({file: name, line: lineNumber, code: 'INVALID_JSONL'}); }
   }
  }
- return {...auditBestHours(snapshot, points), fileErrors};
+ return {...auditBestHours(snapshot, points, {catalog}), fileErrors};
 }
 
 if (process.argv[1] && import.meta.url === pathToFileURL(resolve(process.argv[1])).href) {
  try {
   const options = {};
   for (let i = 2; i < process.argv.length; i += 2) {
-   const key = {'--snapshot': 'snapshotFile', '--history': 'historyDir'}[process.argv[i]];
-   if (!key || !process.argv[i + 1]) throw new Error('Usage: --snapshot file --history directory');
+   const key = {'--snapshot': 'snapshotFile', '--history': 'historyDir', '--catalog': 'catalogFile'}[process.argv[i]];
+   if (!key || !process.argv[i + 1]) throw new Error('Usage: --snapshot file --history directory --catalog file');
    options[key] = process.argv[i + 1];
   }
   const report = await runBestHoursAudit(options);

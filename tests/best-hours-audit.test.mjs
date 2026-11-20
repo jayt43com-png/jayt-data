@@ -4,6 +4,7 @@ import {mkdtemp, mkdir, readFile, writeFile, rm} from 'node:fs/promises';
 import {join} from 'node:path';
 import {spawnSync} from 'node:child_process';
 import {auditBestHours, runBestHoursAudit} from '../scripts/best-hours-audit.mjs';
+import {runBestHoursJob} from '../scripts/best-hours-job.mjs';
 
 const DAY = 86400000, now = Date.parse('2026-11-20T05:00:00Z');
 const first = now - 30 * DAY;
@@ -133,6 +134,40 @@ test('tải: nhiều tuyên bố lỗi không che tuyên bố hợp lệ -> đ�
  assert.equal(out.violating_items, invalid.length);
  assert.equal(out.items_with_best_hours, invalid.length + 1);
  assert.equal(out.errorCounts.HISTORY_LT_30_DAYS, invalid.length);
+});
+
+test('catalog source: SKU thực vắng khỏi snapshot vẫn đủ ngưỡng và đúng eligible_from như job', async t => {
+ const options = await workspace(t), directory = join(options.historyDir, '..');
+ const seed = JSON.parse((await readFile(new URL('../state/price-history/cellphones.jsonl', import.meta.url), 'utf8')).split(/\r?\n/, 1)[0]);
+ assert.equal(seed.category, undefined);
+ const rows = history().map(({category, ...row}) => ({...seed, ...row, item_id: seed.item_id, platform: seed.platform, source: seed.source}));
+ await writeFile(join(options.historyDir, 'shopee.jsonl'), [...rows, {...rows[0], item_id: 'cellphones:outside-catalog',
+  observed_at: new Date(now - 60 * DAY).toISOString()}].map(row => JSON.stringify(row)).join('\n') + '\n');
+ const catalogFile = join(directory, 'catalog.json'), outFile = join(directory, 'best-hours.json');
+ for (const id of [seed.item_id, seed.item_id.split(':').slice(1).join(':')]) {
+  const records = [{id, category: 'phụ kiện'}];
+  for (const catalog of [{records}, {items: records}, records]) {
+   await writeFile(catalogFile, JSON.stringify({catalog}));
+   const produced = await runBestHoursJob({catalogFile, historyDir: options.historyDir, outFile, now});
+   assert.equal(produced.subsections, 1);
+   const document = snapshot({productDetails: [], shelves: [], best_hours: produced.best_hours,
+    best_hours_status: {ready: true, history_days: produced.history_days, eligible_from: produced.eligible_from}});
+   await writeFile(options.snapshotFile, JSON.stringify(document));
+   const out = await runBestHoursAudit({...options, catalogFile});
+   assert.equal(out.history_points, rows.length);
+   assert.equal(out.items_with_best_hours, 1);
+   assert.equal(out.violating_items, 0);
+   assert.equal(out.items[0].history_days, 30);
+   assert.equal(out.items[0].observations, 20);
+   assert.ok(Math.abs(out.items[0].median_gap_pct - 5) < 1e-10);
+   assert.equal(out.expected_eligible_from, produced.eligible_from);
+   assert.deepEqual(out.statusErrors, []);
+  }
+ }
+ const cli = spawnSync(process.execPath, ['scripts/best-hours-audit.mjs', '--snapshot', options.snapshotFile,
+  '--history', options.historyDir, '--catalog', catalogFile], {encoding: 'utf8'});
+ assert.equal(cli.status, 0, cli.stderr);
+ assert.equal(JSON.parse(cli.stdout).violating_items, 0);
 });
 
 async function workspace(t) {
