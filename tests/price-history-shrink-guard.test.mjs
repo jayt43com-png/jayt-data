@@ -144,6 +144,31 @@ test('writer: one SKU shrinks while total grows -> reject before temp write and 
   }));
 });
 
+test('writer batch: later file loses SKU or point -> preserve all files and release locks', async () => {
+ for (const rows of [
+  [storedPoint(91, {platform: 'tiki', item_id: 'tiki:old'})],
+  [storedPoint(0, {platform: 'tiki', item_id: 'tiki:old'}),
+   storedPoint(0, {platform: 'tiki', item_id: 'tiki:old', observed_at: new Date(now - 3600000).toISOString()})]
+ ]) await withHistory([storedPoint()], async ({directory, file}) => {
+  const other = join(directory, 'tiki.jsonl');
+  const before = await readFile(file, 'utf8'), otherBefore = rows.map(JSON.stringify).join('\n') + '\n';
+  await writeFile(other, otherBefore);
+  await assert.rejects(appendFeedPriceHistory([record(1)], {directory, now}), error => {
+   assert.equal(error.code, 'PRICE_HISTORY_SHRINK');
+   assert.deepEqual(error.shrunk, [shrink('tiki:old', rows.length, rows.length - 1,
+    {platform: 'tiki', variant_key: seed.variant_key, seller_key: seed.seller_key})]);
+   return true;
+  });
+  assert.equal(await readFile(file, 'utf8'), before);
+  assert.equal(await readFile(other, 'utf8'), otherBefore);
+  assert.deepEqual(await readdir(directory), ['shopee.jsonl', 'tiki.jsonl']);
+  await writeFile(other, JSON.stringify(storedPoint(0, {platform: 'tiki', item_id: 'tiki:old'})) + '\n');
+  assert.equal(await appendFeedPriceHistory([record(1), record(1, {platform: 'tiki', id: 'tiki:old'})], {directory, now}), 2);
+  for (const path of [file, other]) assert.equal((await readFile(path, 'utf8')).trim().split('\n').length, 2);
+  assert.deepEqual(await readdir(directory), ['shopee.jsonl', 'tiki.jsonl']);
+ });
+});
+
 test('writer: old SKU disappears -> retain exact file and permit later safe retry', () => withHistory(
  [storedPoint(91, {item_id: 'shopee:old'}), storedPoint()], async context => {
   await rejectsWithoutWrite(context, [record(1)], error => {
