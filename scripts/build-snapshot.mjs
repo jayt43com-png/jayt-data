@@ -824,6 +824,8 @@ export async function snapshotInputs({root = '.', feeds, now = Date.now(), toler
  }
  return input;
 }
+// Atomic local staging write of the merged feed input (never a publication).
+export async function writeRetainedInput(file, input) { await mkdir(dirname(file), {recursive: true}); await writeFile(file + '.tmp', JSON.stringify(input, null, 1) + '\n'); await rename(file + '.tmp', file); }
 export async function runBuildSnapshot({input, inputFile, outputFile = 'src/site-snapshot.json', routesFile = 'src/snapshot-routes.json', now = Date.now(), allowFixtures = false, root = '.', publish, htmlFile, retainInput = false, rewrite, apiKey, optimizedOutputFile, failedPlatforms, light, inputOutputFile, retainedPlatforms = []} = {}) {
  input ??= inputFile ? await optional(inputFile) : await snapshotInputs({root});
  if (!input) throw Error('SNAPSHOT_INPUT_MISSING');
@@ -935,7 +937,8 @@ export async function runBuildSnapshot({input, inputFile, outputFile = 'src/site
   const gateOn = process.env.JAYT_REGRESSION_GATE === 'on';
   const gateResult = snapshotRegressionGate(snapshot, gateOn ? await optional(liveFile) : null, {payloadBytes: liveBytes});
   if (gateOn) console.error('SNAPSHOT_REGRESSION_GATE ' + gateResult.status + ' ' + tableOf(gateResult));
-  if (gateOn && gateResult.status === 'FAIL') throw Error('SNAPSHOT_REGRESSION_HELD:' + gateResult.failures.join(','));
+  // 20/11: the regression gate blocks PUBLISHING only. The freshly merged feed input is still kept as a local staging file, otherwise deal-image-job keeps reading rows from the last successful build (STALE_FEED) and the gate can never recover.
+  if (gateOn && gateResult.status === 'FAIL') { if (inputOutputFile) await writeRetainedInput(inputOutputFile, input); throw Error('SNAPSHOT_REGRESSION_HELD:' + gateResult.failures.join(',')); }
   try { await publish(SNAPSHOT_WRITE, [snapshot.generatedAt, payload]);
    if (gateOn) { await mkdir(dirname(liveFile), {recursive: true}); await writeFile(liveFile, JSON.stringify({generatedAt: snapshot.generatedAt, counts: gateResult.counts, payload_bytes: liveBytes}) + '\n'); } }
   catch (error) { console.error('SNAPSHOT_D1_WRITE_FAILED payload_bytes=' + Buffer.byteLength(payload) + ' ' + JSON.stringify(error?.diagnostics ?? {}));
@@ -947,11 +950,7 @@ export async function runBuildSnapshot({input, inputFile, outputFile = 'src/site
  await captureGolden(input, snapshot, {root, now, allowFixtures, failedPlatforms});
  if (!allowFixtures || root !== '.') await shieldStatus(input, {root, now, light, retainedPlatforms: peakWindow(input.saleCalendar, {now, allowFixtures}) ? retainedPlatforms.filter(key => failedPlatforms.includes(key) && snapshot.shelves.some(shelf =>
   (shelf.id === 'deals' || shelf.id === 'vouchers-' + key) && shelf.items.some(row => row.platform === key))) : []});
- if (inputOutputFile) {
-  await mkdir(dirname(inputOutputFile), {recursive: true});
-  await writeFile(inputOutputFile + '.tmp', JSON.stringify(input, null, 1) + '\n');
-  await rename(inputOutputFile + '.tmp', inputOutputFile);
- }
+ if (inputOutputFile) await writeRetainedInput(inputOutputFile, input);
  return snapshot;
 }
 if (process.argv[1] && import.meta.url === pathToFileURL(process.argv[1]).href) {
