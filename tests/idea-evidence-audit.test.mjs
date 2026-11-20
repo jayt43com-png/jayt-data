@@ -3,7 +3,7 @@ import assert from 'node:assert/strict';
 import {mkdtemp, mkdir, writeFile, readFile, access} from 'node:fs/promises';
 import {tmpdir} from 'node:os';
 import {join} from 'node:path';
-import {auditIdeaEvidence, parseIdeas, parseBacklog} from '../scripts/idea-evidence-audit.mjs';
+import {auditIdeaEvidence, parseIdeas, parseBacklog, groupOf} from '../scripts/idea-evidence-audit.mjs';
 
 const BOOK = `# Sổ
 ## VIỆC MỞ
@@ -48,9 +48,9 @@ test('parseBacklog: status, id and indented lines', () => {
 test('three branches: full proof -> DONE_CO_BANG_CHUNG, item without test -> DONE_THIEU, no item -> CHUA (AA-011 is not AA-01)', async () => {
  const dir = await repo(), result = await run(dir), by = Object.fromEntries(result.ideas.map(idea => [idea.id, idea.classification]));
  assert.deepEqual(by, {'AA-01': 'DONE_CO_BANG_CHUNG', 'BB-02': 'DONE_THIEU', 'CC-03': 'CHUA', 'DD-04': 'CHUA'});
- assert.deepEqual(result.counts, {DONE_CO_BANG_CHUNG: 1, DONE_THIEU: 1, CHUA: 2});
- assert.equal(result.counts.DONE_CO_BANG_CHUNG + result.counts.DONE_THIEU + result.counts.CHUA, result.total);
- assert.deepEqual(result.ideas[0].evidence, {item: 'V2-1', status: 'DONE', ket_qua: true, code: ['lib/aa.mjs'], tests: ['tests/aa.test.mjs']});
+ assert.deepEqual(result.counts, {DONE_CO_BANG_CHUNG: 1, DONE_UI_CO_DIEM_ARGON: 0, DONE_THIEU: 1, CHUA: 2});
+ assert.equal(Object.values(result.counts).reduce((a, b) => a + b, 0), result.total);
+ assert.deepEqual(result.ideas[0].evidence, {item: 'V2-1', status: 'DONE', via: 'item', ket_qua: true, code: ['lib/aa.mjs'], tests: ['tests/aa.test.mjs']});
 });
 test('a code file that does not exist is not evidence; a KET_QUA report file counts', async () => {
  const dir = await repo();
@@ -80,6 +80,45 @@ test('real book: every idea of SO_Y_TUONG_CHU_TICH.md is classified exactly once
  const dir = await repo(), ids = parseIdeas(await readFile(book, 'utf8')).map(idea => idea.id);
  const result = await run(dir, {ideasPath: book});
  assert.equal(result.total, ids.length); assert.equal(new Set(ids).size, ids.length); assert.ok(ids.length >= 80);
- assert.equal(result.counts.DONE_CO_BANG_CHUNG + result.counts.DONE_THIEU + result.counts.CHUA, ids.length);
+ assert.equal(Object.values(result.counts).reduce((a, b) => a + b, 0), ids.length);
  assert.deepEqual(result.ideas.map(idea => idea.id), ids);
+});
+
+// ---- V2-10827: studio repo, Argon scores, groups, `missing`, gate evidence for rule ideas ----
+const UI_BOOK = `## UI\n| ID | Trạng thái | Nội dung |\n|---|---|---|\n| UX-01 | MỘT PHẦN | Luật 1-1-1 trên thẻ quyết định |\n| UX-02 | MỘT PHẦN | Nhãn bốn bậc trên Hero |\n| UX-03 | MỘT PHẦN | Ý giao diện chưa có tệp |\n| QD-01 | MỘT PHẦN | Luật cổng dữ liệu |\n| QD-02 | MỘT PHẦN | Luật chưa có cổng |\n`;
+async function studioCase(backlog, extra = {}) {
+ const dir = await repo(); await writeFile(join(dir, 'ideas.md'), UI_BOOK); await writeFile(join(dir, 'BACKLOG.md'), backlog);
+ await writeFile(join(dir, 'lib/data-rule-gate.mjs'.replace('lib/', 'repo/lib/')), '// gate\n'); await writeFile(join(dir, 'repo/tests/data-rule-gate.test.mjs'), '// t\n');
+ await writeFile(join(dir, 'diem.json'), JSON.stringify([{sha: 'aaaa1111', ketluan: 'VERDICT: DAT', diem: ['Tong=8,6']}, {sha: 'bbbb2222', ketluan: 'VERDICT: CHUA DAT', diem: []}]));
+ const files = new Set(['assets/card.css', 'hero.js']);
+ return run(dir, {studioRoot: dir, studioFiles: files, diemPath: join(dir, 'diem.json'), fileAtSha: (sha, file) => sha === 'aaaa1111' && file === 'hero.js', ...extra});
+}
+test('groupOf: prefix -> group, unknown prefix -> khac', () => {
+ assert.equal(groupOf('UX-01'), 'giao_dien'); assert.equal(groupOf('QD-01'), 'luat'); assert.equal(groupOf('ZZ-01'), 'khac');
+});
+test('UI idea with a studio file scored VERDICT: DAT -> DONE_UI_CO_DIEM_ARGON; scored only CHUA DAT -> DONE_THIEU naming DIEM_ARGON', async () => {
+ const result = await studioCase('- [DONE] V2-20 | UX-02 sua hero.js\n  RESULT: DONE\n- [DONE] V2-21 | UX-01 sua assets/card.css\n  RESULT: DONE\n'), by = Object.fromEntries(result.ideas.map(i => [i.id, i]));
+ assert.equal(by['UX-02'].classification, 'DONE_UI_CO_DIEM_ARGON'); assert.equal(by['UX-02'].nhom, 'giao_dien'); assert.deepEqual(by['UX-02'].missing, []);
+ assert.deepEqual(by['UX-02'].evidence.argon, {sha: 'aaaa1111', ketluan: 'VERDICT: DAT'}); assert.deepEqual(by['UX-02'].evidence.studio, ['hero.js']);
+ assert.equal(by['UX-01'].classification, 'DONE_THIEU'); assert.deepEqual(by['UX-01'].missing, ['DIEM_ARGON']);
+});
+test('UI idea whose studio file is not in the studio repo, or whose item is not DONE, never gets the Argon status; missing says what', async () => {
+ const result = await studioCase('- [DONE] V2-20 | UX-02 sua nowhere.js\n  RESULT: DONE\n- [READY] V2-21 | UX-01 sua hero.js\n'), by = Object.fromEntries(result.ideas.map(i => [i.id, i]));
+ assert.equal(by['UX-02'].classification, 'DONE_THIEU'); assert.ok(by['UX-02'].missing.includes('CODE_STUDIO'));
+ assert.equal(by['UX-01'].classification, 'DONE_THIEU'); assert.ok(by['UX-01'].missing.includes('DONE_STATUS'));
+ assert.equal(by['UX-03'].classification, 'CHUA'); assert.deepEqual(by['UX-03'].missing, ['BACKLOG_ITEM']);
+});
+test('rule idea named by an item whose lib/*gate*.mjs and test exist -> evidenced via gate, even if the item is still HOLD; absent gate -> DONE_THIEU', async () => {
+ const result = await studioCase('- [HOLD] V2-30 | QD-01 cong lib/data-rule-gate.mjs\n- [HOLD] V2-31 | QD-02 cong lib/no-such-gate.mjs\n'), by = Object.fromEntries(result.ideas.map(i => [i.id, i]));
+ assert.equal(by['QD-01'].classification, 'DONE_CO_BANG_CHUNG'); assert.equal(by['QD-01'].evidence.via, 'gate'); assert.deepEqual(by['QD-01'].missing, []);
+ assert.equal(by['QD-02'].classification, 'DONE_THIEU'); assert.ok(by['QD-02'].missing.includes('CODE'));
+});
+test('without a readable studio or score file nothing is invented: UI ideas stay DONE_THIEU and say STUDIO_UNREADABLE / DIEM_ARGON', async () => {
+ const dir = await repo(); await writeFile(join(dir, 'ideas.md'), UI_BOOK); await writeFile(join(dir, 'BACKLOG.md'), '- [DONE] V2-20 | UX-02 sua hero.js\n  RESULT: DONE\n');
+ const row = (await run(dir, {studioRoot: join(dir, 'nope'), studioFiles: null, diemPath: join(dir, 'nope.json')})).ideas.find(i => i.id === 'UX-02');
+ assert.equal(row.classification, 'DONE_THIEU'); assert.ok(row.missing.includes('STUDIO_UNREADABLE') && row.missing.includes('DIEM_ARGON'));
+});
+test('two runs with studio options stay byte-identical', async () => {
+ const a = await studioCase('- [DONE] V2-20 | UX-02 sua hero.js\n  RESULT: DONE\n'), b = await studioCase('- [DONE] V2-20 | UX-02 sua hero.js\n  RESULT: DONE\n');
+ assert.equal(JSON.stringify(a), JSON.stringify(b));
 });

@@ -1,6 +1,22 @@
 import {readFile, writeFile, mkdir, access} from 'node:fs/promises';
 import {dirname, join, resolve} from 'node:path';
 import {pathToFileURL} from 'node:url';
+import {execFileSync} from 'node:child_process';
+
+// V2-10827: the audit also looks in the studio repo (default ref opc/frame-gop) and at the Argon scores (state/frame-diem.json):
+//   DONE_UI_CO_DIEM_ARGON  a UI idea has a DONE item with a KET_QUA, naming a studio file that exists on the studio ref, and a "VERDICT: DAT" Argon score whose commit contains that file
+//   rule ideas             an item names lib/*gate*.mjs that exists with its test -> evidenced via the gate even while the item is HOLD (evidence.via = "gate")
+// Every row carries `nhom` (group by id prefix) and `missing` (what proof is absent; empty when evidenced). Nothing is invented: unreadable studio/score files are reported as STUDIO_UNREADABLE / DIEM_ARGON.
+const GROUPS = {giao_dien: ['BS', 'MS', 'UX', 'CT', 'TU', 'GS', 'DN', 'TL'], du_lieu: ['CB', 'KC', 'SG', 'AF', 'YN'], noi_dung: ['ND'], luat: ['QD', 'QL', 'UT', 'HA', 'KH'], van_hanh: ['HT', 'GC']};
+export const groupOf = id => Object.entries(GROUPS).find(([, prefixes]) => prefixes.includes(String(id).split('-')[0]))?.[0] ?? 'khac';
+const STUDIO_FILE = /(?<![\w/.-])((?:[\w-]+\/)*[\w-]+\.(?:js|css|html))\b/g;
+const GATE_FILE = /^lib\/[\w-]*gate[\w-]*\.mjs$/;
+const git = (root, args) => execFileSync('git', ['-C', root, ...args], {encoding: 'utf8', stdio: ['ignore', 'pipe', 'ignore'], maxBuffer: 64 * 1024 * 1024});
+const loadStudioFiles = (root, ref) => { try { return new Set(git(root, ['ls-tree', '-r', '--name-only', ref]).split(/\r?\n/).filter(Boolean)); } catch { return null; } };
+const defaultFileAtSha = root => (sha, file) => { try { git(root, ['cat-file', '-e', sha + ':' + file]); return true; } catch { return false; } };
+async function loadDiem(path) {
+ try { const rows = JSON.parse((await readFile(path, 'utf8')).replace(/^﻿/, '')); return (Array.isArray(rows) ? rows : []).filter(row => typeof row?.sha === 'string' && String(row.ketluan ?? '').trim() === 'VERDICT: DAT'); } catch { return null; }
+}
 
 // Idea evidence audit (V2-10806): the Chairman's idea book lists its ideas by ID; this module does NOT trust the hand-written status column.
 // Each idea is classified from the BACKLOG and the repository:
@@ -51,11 +67,14 @@ export function parseBacklog(text) {
 const unique = list => [...new Set(list)].sort();
 const matchAll = (text, pattern) => unique([...text.matchAll(pattern)].map(match => match[1]));
 
-export async function auditIdeaEvidence({ideasPath, backlogPath, repoRoot = '.', stateDir, outPath, now = null} = {}) {
+export async function auditIdeaEvidence({ideasPath, backlogPath, repoRoot = '.', stateDir, outPath, now = null, studioRoot = null, studioRef = 'opc/frame-gop', studioFiles = null, diemPath = null, fileAtSha = null} = {}) {
  const ideas = parseIdeas(await readFile(ideasPath, 'utf8'));
  const items = parseBacklog(await readFile(backlogPath, 'utf8'));
  const states = stateDir ?? join(dirname(resolve(backlogPath)), 'state');
  const root = resolve(repoRoot);
+ const studio = studioFiles ?? (studioRoot ? loadStudioFiles(studioRoot, studioRef) : null);
+ const diem = diemPath ? await loadDiem(diemPath) : null;
+ const atSha = fileAtSha ?? (studioRoot ? defaultFileAtSha(studioRoot) : () => false);
  const proofs = new Map();
  const proofFor = async item => {
   if (proofs.has(item.id)) return proofs.get(item.id);
@@ -64,42 +83,57 @@ export async function auditIdeaEvidence({ideasPath, backlogPath, repoRoot = '.',
   for (const file of matchAll(item.text, CODE_FILE)) if (await exists(join(root, file))) code.push(file);
   for (const file of matchAll(item.text, TEST_FILE)) if (await exists(join(root, file))) tests.push(file);
   // The repo convention tests/<basename>.test.<ext> counts as the test of a named code file when it exists.
-  for (const file of code) { const base = file.split('/').pop().replace(/\.[^.]+$/, ''); for (const ext of ['mjs', 'cjs']) { const guess = 'tests/' + base + '.test.' + ext; if (!tests.includes(guess) && await exists(join(root, guess))) tests.push(guess); } }
+  const guessed = new Set();
+  for (const file of code) { const base = file.split('/').pop().replace(/\.[^.]+$/, ''); for (const ext of ['mjs', 'cjs']) { const guess = 'tests/' + base + '.test.' + ext; if (await exists(join(root, guess))) { guessed.add(file); if (!tests.includes(guess)) tests.push(guess); } } }
   tests.sort();
-  const proof = {ket_qua: report || resultLine, code, tests};
+  const studioNamed = studio ? matchAll(item.text, STUDIO_FILE).filter(file => studio.has(file)) : [];
+  const proof = {ket_qua: report || resultLine, code, tests, studio: studioNamed, gates: code.filter(file => GATE_FILE.test(file) && guessed.has(file))};
   proofs.set(item.id, proof);
   return proof;
  };
  const rows = [];
  for (const idea of ideas) {
   const pattern = new RegExp('(?<![A-Z0-9-])' + escape(idea.id) + '(?![A-Z0-9-])');
-  const mentioning = items.filter(item => pattern.test(item.text));
-  let classification = 'CHUA', best = null;
+  const mentioning = items.filter(item => pattern.test(item.text)), nhom = groupOf(idea.id), ui = nhom === 'giao_dien';
+  let classification = 'CHUA', best = null, evidence = null, missing = ['BACKLOG_ITEM'];
   if (mentioning.length) {
    classification = 'DONE_THIEU';
+   let rank = -1;
    for (const item of mentioning) {
-    const proof = await proofFor(item), full = item.status === 'DONE' && proof.ket_qua && proof.code.length && proof.tests.length;
-    if (full) { classification = 'DONE_CO_BANG_CHUNG'; best = {item, proof}; break; }
-    if (!best) best = {item, proof};
+    const proof = await proofFor(item), done = item.status === 'DONE';
+    const argon = ui && done && proof.ket_qua && proof.studio.length && diem ? diem.find(row => proof.studio.some(file => atSha(row.sha, file))) : null;
+    const via = done && proof.ket_qua && proof.code.length && proof.tests.length ? 'item' : proof.gates.length ? 'gate' : argon ? 'argon' : null;
+    const score = via === 'item' ? 4 : via === 'gate' ? 3 : via === 'argon' ? 2 : (done ? 1 : 0) + (proof.ket_qua ? 0.5 : 0) + (proof.code.length || proof.studio.length ? 0.25 : 0);
+    if (score > rank) { rank = score; best = {item, proof, via, argon}; }
    }
-  }
-  rows.push({id: idea.id, status_written: idea.status_written, classification,
-   backlog_items: mentioning.map(item => item.id + ':' + item.status).sort(),
-   evidence: best ? {item: best.item.id, status: best.item.status, ket_qua: best.proof.ket_qua, code: best.proof.code, tests: best.proof.tests} : null});
+   const {item, proof, via, argon} = best, gap = [];
+   if (via === 'item' || via === 'gate') classification = 'DONE_CO_BANG_CHUNG'; else if (via === 'argon') classification = 'DONE_UI_CO_DIEM_ARGON';
+   if (!via) {
+    if (item.status !== 'DONE') gap.push('DONE_STATUS');
+    if (!proof.ket_qua) gap.push('KET_QUA');
+    if (ui) {
+     if (!studio) gap.push('STUDIO_UNREADABLE'); else if (!proof.studio.length) gap.push('CODE_STUDIO');
+     if (!argon) gap.push('DIEM_ARGON');
+    } else { if (!proof.code.length) gap.push('CODE'); if (!proof.tests.length) gap.push('TEST'); }
+   }
+   missing = gap;
+   evidence = {item: item.id, status: item.status, via: via ?? 'item', ket_qua: proof.ket_qua, code: proof.code, tests: proof.tests, ...(proof.studio.length ? {studio: proof.studio} : {}), ...(argon ? {argon: {sha: argon.sha, ketluan: String(argon.ketluan).trim()}} : {})};
+  } else evidence = null;
+  rows.push({id: idea.id, nhom, status_written: idea.status_written, classification, missing,
+   backlog_items: mentioning.map(item => item.id + ':' + item.status).sort(), evidence});
  }
- const counts = {DONE_CO_BANG_CHUNG: 0, DONE_THIEU: 0, CHUA: 0};
+ const counts = {DONE_CO_BANG_CHUNG: 0, DONE_UI_CO_DIEM_ARGON: 0, DONE_THIEU: 0, CHUA: 0};
  for (const row of rows) counts[row.classification]++;
- const result = {schema: 'jayt-idea-evidence-v1', total: rows.length, counts, ideas: rows, ...(now ? {generated_at: new Date(now).toISOString()} : {})};
+ const result = {schema: 'jayt-idea-evidence-v2', total: rows.length, counts, ideas: rows, ...(now ? {generated_at: new Date(now).toISOString()} : {})};
  if (outPath) { await mkdir(dirname(resolve(outPath)), {recursive: true}); await writeFile(outPath, JSON.stringify(result, null, 1) + '\n'); }
  return result;
 }
-
 if (process.argv[1] && import.meta.url === pathToFileURL(process.argv[1]).href) {
  try {
   const arg = name => process.argv.find(value => value.startsWith('--' + name + '='))?.split('=').slice(1).join('=');
   const ideasPath = arg('ideas') ?? 'D:/Công Việc MMO/OPC JayT/00_COMMAND_CENTER/SO_Y_TUONG_CHU_TICH.md';
   const backlogPath = arg('backlog') ?? '../BACKLOG.md';
-  const result = await auditIdeaEvidence({ideasPath, backlogPath, repoRoot: arg('root') ?? '.', outPath: arg('out') ?? 'state/idea-evidence.json'});
+  const result = await auditIdeaEvidence({ideasPath, backlogPath, repoRoot: arg('root') ?? '.', studioRoot: arg('studio') ?? '../studio', studioRef: arg('studio-ref') ?? 'opc/frame-gop', diemPath: arg('diem') ?? '../state/frame-diem.json', outPath: arg('out') ?? 'state/idea-evidence.json'});
   console.log(JSON.stringify({total: result.total, counts: result.counts}));
  } catch (error) { console.error('IDEA_EVIDENCE_AUDIT_FAILED', error.message); process.exitCode = 1; }
 }
