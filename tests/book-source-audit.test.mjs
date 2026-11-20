@@ -1,11 +1,11 @@
 import {test} from 'node:test';
 import assert from 'node:assert/strict';
-import {mkdtemp, readFile, readdir, rm, writeFile} from 'node:fs/promises';
+import {mkdir, mkdtemp, readFile, readdir, rm, writeFile} from 'node:fs/promises';
 import {tmpdir} from 'node:os';
 import {join} from 'node:path';
 import {spawnSync} from 'node:child_process';
 import {auditBookSources, runBookSourceAudit} from '../scripts/book-source-audit.mjs';
-import {buildSnapshot} from '../scripts/build-snapshot.mjs';
+import {buildSnapshot, snapshotInputs} from '../scripts/build-snapshot.mjs';
 import {snapshotSample, now} from '../fixtures/site-snapshot.sample.mjs';
 
 const observed = '2026-11-19T09:20:24.886Z';
@@ -176,6 +176,39 @@ test('ghi audit: CLI đọc fixture và ghi đúng JSON, không sửa đầu và
   assert.deepEqual(JSON.parse(await readFile(outputFile, 'utf8')), report);
  } finally { await rm(root, {recursive: true, force: true}); }
 });
+test('CLI defaults: reads the real builder snapshot and source inputs', async () => {
+ const root = await mkdtemp(join(tmpdir(), 'book-source-defaults-'));
+ try {
+  const snapshotFile = new URL('../src/site-snapshot.json', import.meta.url);
+  const before = await readFile(snapshotFile, 'utf8');
+  const snapshot = JSON.parse(before.replace(/^\uFEFF/, ''));
+  const expected = auditBookSources(snapshot, await snapshotInputs());
+  const outputFile = join(root, 'out', 'book-source-audit.json');
+  const cli = spawnSync(process.execPath, ['scripts/book-source-audit.mjs', '--output', outputFile], {encoding: 'utf8'});
+  assert.equal(cli.status, 0, cli.stderr);
+  assert.deepEqual(JSON.parse(cli.stdout), expected);
+  assert.deepEqual(JSON.parse(await readFile(outputFile, 'utf8')), expected);
+  assert.equal(await readFile(snapshotFile, 'utf8'), before);
+  assert.deepEqual(await readdir(join(root, 'out')), ['book-source-audit.json']);
+
+  const {books} = await snapshotInputs();
+  const row = (books.records ?? books.candidates).find(row => row.price_vnd > 0 && row.image_url && row.source_url && row.observed_at);
+  assert.ok(row, 'real builder input must contain a sourced book');
+  const item = {id: `${row.platform ?? row.merchant ?? row.partner}:${row.id}`,
+   platform: row.platform ?? row.merchant ?? row.partner, title: row.title, priceVnd: row.price_vnd, image: row.image_url};
+  const sourceSnapshot = {...snapshot, shelves: [{id: 'books', items: [item]}]};
+  await mkdir(join(root, 'src')); await mkdir(join(root, 'state'));
+  await writeFile(join(root, 'src', 'site-snapshot.json'), JSON.stringify(sourceSnapshot));
+  await writeFile(join(root, 'state', 'books.status.json'), JSON.stringify(books));
+  const defaults = spawnSync(process.execPath, [join(process.cwd(), 'scripts', 'book-source-audit.mjs')], {cwd: root, encoding: 'utf8'});
+  assert.equal(defaults.status, 0, defaults.stderr);
+  const sourcedReport = auditBookSources(sourceSnapshot, {books});
+  assert.equal(sourcedReport.eligible, 1);
+  assert.deepEqual(JSON.parse(defaults.stdout), sourcedReport);
+  assert.deepEqual(JSON.parse(await readFile(join(root, 'state', 'out', 'book-source-audit.json'), 'utf8')), sourcedReport);
+ } finally { await rm(root, {recursive: true, force: true}); }
+});
+
 test('CLI: cờ lạ, lặp hoặc thiếu giá trị -> lỗi trước khi ghi', () => {
  for (const args of [['--bad', 'x'], ['--snapshot'], ['--snapshot', '--input'], ['--input', 'a', '--input', 'b']]) {
   const cli = spawnSync(process.execPath, ['scripts/book-source-audit.mjs', ...args], {encoding: 'utf8'});

@@ -77,10 +77,11 @@ export function auditBookSources(snapshot, input = {}) {
 }
 
 const readJson = async file => JSON.parse((await readFile(file, 'utf8')).replace(/^\uFEFF/, ''));
-export async function runBookSourceAudit({snapshotFile = 'state/cloud/site-snapshot.json',
- inputFile = 'state/cloud/snapshot-input.json', outputFile = 'state/out/book-source-audit.json'} = {}) {
- if ([snapshotFile, inputFile].some(file => [outputFile, outputFile + '.tmp'].some(output => resolve(file) === resolve(output)))) throw Error('BOOK_AUDIT_OUTPUT_OVERWRITES_SOURCE');
- const [snapshot, input] = await Promise.all([readJson(snapshotFile), readJson(inputFile)]);
+export async function runBookSourceAudit({snapshotFile = 'src/site-snapshot.json',
+ inputFile, outputFile = 'state/out/book-source-audit.json'} = {}) {
+ if ([snapshotFile, inputFile].filter(Boolean).some(file => [outputFile, outputFile + '.tmp'].some(output => resolve(file) === resolve(output)))) throw Error('BOOK_AUDIT_OUTPUT_OVERWRITES_SOURCE');
+ const [snapshot, input] = await Promise.all([readJson(snapshotFile), inputFile ? readJson(inputFile) :
+  import('./build-snapshot.mjs').then(({snapshotInputs}) => snapshotInputs())]);
  const report = auditBookSources(snapshot, input);
  await mkdir(dirname(outputFile), {recursive: true});
  await writeFile(outputFile + '.tmp', JSON.stringify(report, null, 1) + '\n');
