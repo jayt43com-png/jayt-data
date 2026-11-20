@@ -8,7 +8,7 @@ import {checkEvidenceTierConsistency} from '../lib/evidence-tier-consistency.mjs
 const now = Date.parse('2026-11-19T05:00:00Z'), DAY = 86400000;
 const iso = days => new Date(now - days * DAY).toISOString();
 const item = (patch = {}) => ({id: 'fixture-item', platform: 'shopee', source: 'fixture',
- observed_at: iso(0), price_vnd: 90000, ...patch});
+ source_url: 'https://example.test/fixture', observed_at: iso(0), price_vnd: 90000, ...patch});
 const history = prices => prices.map((price, index) => item({item_id: 'fixture-item',
  price_vnd: price, observed_at: iso(prices.length - index)}));
 const snapshot = items => ({generatedAt: iso(0), shelves: [{id: 'deals', items}]});
@@ -56,6 +56,70 @@ for (const tier of ['E5', 'E6', 'E8', 'original']) {
   assert.equal(report.issues[0].allowed_tier, null);
  });
 }
+
+for (const tier of ['E5', 'E6']) {
+ test(`${tier}: đủ cả lịch sử, mã và hai giá -> vẫn không cấp bậc chưa có luật`, () => {
+  const report = run([{...examples.E1(), ...examples.E4(), ...e7(), evidence_tier: tier}]);
+  assert.equal(report.totals.OVERCLAIM, 1);
+  assert.equal(report.totals.MISSING_FIELD, 0);
+  assert.equal(report.issues[0].allowed_tier, 'E1');
+  assert.match(report.issues[0].reasons[0], /UNSUPPORTED_TIER/);
+ });
+}
+
+for (const tier of ['E4', 'E7']) {
+ const strong = () => ({...examples.E1(), ...examples[tier]()});
+ test(`${tier}: lịch sử E1 và chứng cứ riêng hợp lệ -> không báo vượt bậc`, () => {
+  assert.equal(run([strong()]).totals.OVERCLAIM, 0);
+  assert.equal(run([strong()]).totals.MISSING_FIELD, 0);
+ });
+ test(`${tier}: lịch sử E1 nhưng thiếu chứng cứ riêng -> hai loại lỗi`, () => {
+  const valid = strong();
+  delete valid[tier === 'E4' ? 'best_coupon' : 'discountEvidence'];
+  const report = run([valid]);
+  assert.equal(report.totals.OVERCLAIM, 1);
+  assert.equal(report.totals.MISSING_FIELD, 1);
+  assert.equal(report.issues[0].allowed_tier, 'E1');
+ });
+ test(`${tier}: lịch sử E1 nhưng chứng cứ riêng sai -> OVERCLAIM có lý do`, () => {
+  const valid = strong();
+  if (tier === 'E4') valid.price_after_coupon--;
+  else valid.discountEvidence.basis = 'UNVERIFIED';
+  const report = run([valid]);
+  assert.equal(report.totals.OVERCLAIM, 1);
+  assert.equal(report.totals.MISSING_FIELD, 0);
+  assert.match(report.issues[0].reasons.join(' '), /CLAIMED_TIER_NOT_ESTABLISHED/);
+ });
+ test(`${tier}: lịch sử E1 và mốc chứng cứ lệch một mili giây -> OVERCLAIM`, () => {
+  const valid = strong();
+  if (tier === 'E4') valid.best_coupon.source.checkedAt = new Date(now - DAY - 1).toISOString();
+  else valid.discountEvidence.observedAt = new Date(now - 1).toISOString();
+  assert.equal(run([valid]).totals.OVERCLAIM, 1);
+ });
+}
+
+test('E7: mã E4 hợp lệ không che được chứng cứ hai giá sai -> OVERCLAIM', () => {
+ const valid = {...examples.E4(), ...e7()};
+ valid.discountEvidence.salePrice--;
+ const report = run([valid]);
+ assert.equal(report.totals.OVERCLAIM, 1);
+ assert.equal(report.totals.MISSING_FIELD, 0);
+ assert.equal(report.issues[0].allowed_tier, 'E4');
+});
+
+test('đột biến: bỏ kiểm chứng cứ riêng khi có E1 -> phép kiểm bắt được lỗi', async () => {
+ const file = new URL('../lib/evidence-tier-consistency.mjs', import.meta.url);
+ const original = readFileSync(file, 'utf8');
+ const changed = original.replace('&& claimed.tier !== tier', '&& false');
+ assert.notEqual(changed, original);
+ const module = changed.replace(/from '(\.[^']+)'/g, (_, path) => `from '${new URL(path, file).href}'`);
+ const mutant = await import('data:text/javascript;base64,' + Buffer.from(module).toString('base64'));
+ const valid = {...examples.E1(), ...e7()};
+ valid.discountEvidence.salePrice--;
+ const verify = check => assert.equal(check(snapshot([valid])).totals.OVERCLAIM, 1);
+ verify(checkEvidenceTierConsistency);
+ assert.throws(() => verify(mutant.checkEvidenceTierConsistency), assert.AssertionError);
+});
 
 test('vượt bậc: dữ liệu E7 ghi E1 -> OVERCLAIM và bậc thật E7', () => {
  const report = run([{...e7(), evidence_tier: 'E1', price_history_days: 0, price_history: []}]);
