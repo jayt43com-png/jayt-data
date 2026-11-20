@@ -20,7 +20,7 @@ export const APPROVED_COUPON_MERCHANTS = Object.freeze(['shopee']);
 export const BASELINE_ROWS = 3716; // API count on 30-31/10
 export const MIN_FIRST_RUN_SELECTED_ROWS = 1000;
 export const MAX_SELECTED = 5000;
-const LIMIT = 50, MAX_PAGES = 140; // the feed reached 5,274 rows on 01/11
+const LIMIT = 50, MAX_PAGES = 200; // the feed reached 5,274 rows on 01/11 and 7,290 on 20/11 (146 pages): 140 pages cut it, every run was HELD COUPON_FETCH_INCOMPLETE and the voucher shelf went empty
 function need(condition, code) { if (!condition) throw Error(code); }
 const iso = value => new Date(value).toISOString();
 // An unclosed "<tag" (no closing >) would otherwise survive the first pass.
