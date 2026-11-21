@@ -1,6 +1,6 @@
 {
  "schema": "jayt-movie-showtimes-v1",
- "observed_at": "2026-11-21T10:06:57.698Z",
+ "observed_at": "2026-11-21T12:26:59.570Z",
  "cinemas": [
   {
    "cinema_id": "metiz-danang",
@@ -12,55 +12,11 @@
      "date": "2026-11-21",
      "movies": [
       {
-       "title": "(LỒNG TIẾNG) KIẾN LÉ PHIÊU LƯU KÉ",
-       "rating": "P",
-       "slots": [
-        {
-         "time": "17:30",
-         "room": "Rạp 03",
-         "format": "2D"
-        }
-       ]
-      },
-      {
-       "title": "(LỒNG TIẾNG) MA MÚT CON VƯỢT KỶ BĂNG HÀ",
-       "rating": "P",
-       "slots": [
-        {
-         "time": "18:05",
-         "room": "Rạp 02",
-         "format": "2D"
-        }
-       ]
-      },
-      {
-       "title": "BÒ SỮA BAY",
-       "rating": "T18",
-       "slots": [
-        {
-         "time": "19:00",
-         "room": "Rạp 03",
-         "format": "2D"
-        }
-       ]
-      },
-      {
        "title": "CHỊ CHỊ EM EM 3",
        "rating": "T18",
        "slots": [
         {
          "time": "21:50",
-         "room": "Rạp 01",
-         "format": "2D"
-        }
-       ]
-      },
-      {
-       "title": "ĐẤU TRƯỜNG SINH TỬ: BÌNH MINH NGÀY CHIÊU QUÂN",
-       "rating": "T16",
-       "slots": [
-        {
-         "time": "19:00",
          "room": "Rạp 01",
          "format": "2D"
         }
@@ -82,11 +38,6 @@
        "rating": "T16",
        "slots": [
         {
-         "time": "19:30",
-         "room": "Rạp 02",
-         "format": "2D"
-        },
-        {
          "time": "21:30",
          "room": "Rạp 02",
          "format": "2D"
@@ -97,16 +48,6 @@
        "title": "TRẠI GIAM HẠNH PHÚC",
        "rating": "T16",
        "slots": [
-        {
-         "time": "17:40",
-         "room": "Rạp 04",
-         "format": "2D"
-        },
-        {
-         "time": "19:15",
-         "room": "Rạp 05",
-         "format": "2D"
-        },
         {
          "time": "20:00",
          "room": "Rạp 04",
