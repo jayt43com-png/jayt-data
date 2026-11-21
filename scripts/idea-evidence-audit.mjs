@@ -88,12 +88,13 @@ export const soStatusOf = text => { const s = foldText(text ?? '').trim(); retur
 const SHOPPER_SEES = new Set(['giao_dien', 'du_lieu', 'noi_dung']);
 export function truthGroup({classification, evidence, nhom, so, bam}) {
  if (classification === 'BO_DE_SAU') return 'bo_de_sau';
- const visible = SHOPPER_SEES.has(nhom);
+ const visible = SHOPPER_SEES.has(nhom), byBook = so === 'CHUA_CO' || so === null ? 'chua_co' : 'mot_phan';
+ // A failed shopper-click row means it is not delivered yet: the book column decides (a written ĐÃ CÓ counts as "một phần").
+ if (bam === false) return byBook;
  if (classification === 'DONE_CO_BANG_CHUNG' && evidence?.commit) return !visible || bam === true ? 'xong_that' : 'cho_khach_bam';
- if (so === 'DA_CO' || classification === 'DA_CO_THEO_SO') return visible ? 'cho_khach_bam' : 'mot_phan';
- return so === 'MOT_PHAN' ? 'mot_phan' : 'chua_co';
-}
-const unique = list => [...new Set(list)].sort();
+ if (so === 'DA_CO' || classification === 'DA_CO_THEO_SO') return visible && bam == null ? 'cho_khach_bam' : 'mot_phan';
+ return byBook;
+}const unique = list => [...new Set(list)].sort();
 const matchAll = (text, pattern) => unique([...text.matchAll(pattern)].map(match => match[1]));
 
 export async function auditIdeaEvidence({ideasPath, backlogPath, repoRoot = '.', stateDir, outPath, now = null, studioRoot = null, studioRef = 'opc/frame-gop', studioFiles = null, diemPath = null, fileAtSha = null, studioCommits = null, khachBamPath = null, repoRoots = {}, queuePath = null, frameInRef = null, mapPath = null, commitIndex = null, commitRoots = []} = {}) {

@@ -236,7 +236,9 @@ test('V2-10951: truthGroup - done only with a DONE item + test + commit and, for
  const ok = {classification: 'DONE_CO_BANG_CHUNG', evidence: {commit: 'abc1234'}};
  assert.equal(truthGroup({...ok, nhom: 'luat', so: 'CHUA_CO'}), 'xong_that');
  assert.equal(truthGroup({...ok, nhom: 'giao_dien', so: 'MOT_PHAN', bam: true}), 'xong_that');
- assert.equal(truthGroup({...ok, nhom: 'giao_dien', so: 'MOT_PHAN', bam: false}), 'cho_khach_bam');
+ assert.equal(truthGroup({...ok, nhom: 'giao_dien', so: 'MOT_PHAN', bam: false}), 'mot_phan');
+ assert.equal(truthGroup({...ok, nhom: 'giao_dien', so: 'CHUA_CO', bam: false}), 'chua_co');
+ assert.equal(truthGroup({...ok, nhom: 'giao_dien', so: 'MOT_PHAN', bam: null}), 'cho_khach_bam');
  assert.equal(truthGroup({...ok, nhom: 'du_lieu', so: 'CHUA_CO'}), 'cho_khach_bam');
  assert.equal(truthGroup({classification: 'DONE_CO_BANG_CHUNG', evidence: {commit: null}, nhom: 'luat', so: 'MOT_PHAN'}), 'mot_phan');
 });
