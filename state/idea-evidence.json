@@ -2,9 +2,9 @@
  "schema": "jayt-idea-evidence-v2",
  "total": 80,
  "counts": {
-  "DONE_CO_BANG_CHUNG": 5,
+  "DONE_CO_BANG_CHUNG": 46,
   "DONE_UI_CO_DIEM_ARGON": 0,
-  "DONE_THIEU": 55,
+  "DONE_THIEU": 14,
   "CHUA": 20
  },
  "ideas": [
@@ -46,11 +46,8 @@
    "id": "BS-04",
    "nhom": "giao_dien",
    "status_written": "MỘT PHẦN",
-   "classification": "DONE_THIEU",
-   "missing": [
-    "CODE_STUDIO",
-    "DIEM_ARGON"
-   ],
+   "classification": "DONE_CO_BANG_CHUNG",
+   "missing": [],
    "backlog_items": [
     "V2-282:DONE"
    ],
@@ -60,20 +57,24 @@
     "via": "item",
     "commit": "4158e27f",
     "ket_qua": true,
-    "code": [],
-    "tests": []
+    "code": [
+     "lib/recurring-events.mjs",
+     "lib/visitor-48h.mjs",
+     "lib/visitor48h.mjs"
+    ],
+    "tests": [
+     "tests/catalog-hygiene-and-diversity.test.mjs",
+     "tests/partner-offer-filter.test.mjs",
+     "tests/visitor48h.test.mjs"
+    ]
    }
   },
   {
    "id": "TL-01",
    "nhom": "giao_dien",
    "status_written": "MỘT PHẦN",
-   "classification": "DONE_THIEU",
-   "missing": [
-    "KET_QUA",
-    "CODE_STUDIO",
-    "DIEM_ARGON"
-   ],
+   "classification": "DONE_CO_BANG_CHUNG",
+   "missing": [],
    "backlog_items": [
     "V2-10710:HOLD",
     "V2-284:DONE"
@@ -83,9 +84,13 @@
     "status": "DONE",
     "via": "item",
     "commit": "78f08266",
-    "ket_qua": false,
-    "code": [],
-    "tests": []
+    "ket_qua": true,
+    "code": [
+     "lib/client-personalization-core.cjs"
+    ],
+    "tests": [
+     "tests/client-personalization-core.test.mjs"
+    ]
    }
   },
   {
@@ -103,12 +108,8 @@
    "id": "TL-04",
    "nhom": "giao_dien",
    "status_written": "CHƯA CÓ",
-   "classification": "DONE_THIEU",
-   "missing": [
-    "KET_QUA",
-    "CODE_STUDIO",
-    "DIEM_ARGON"
-   ],
+   "classification": "DONE_CO_BANG_CHUNG",
+   "missing": [],
    "backlog_items": [
     "V2-10821:HOLD",
     "V2-10835:READY",
@@ -121,11 +122,15 @@
     "status": "DONE",
     "via": "item",
     "commit": "b8b53de0",
-    "ket_qua": false,
+    "ket_qua": true,
     "code": [
-     "scripts/coupon-multi-job.mjs"
+     "lib/coupon-benefits.mjs",
+     "scripts/coupon-multi-job.mjs",
+     "scripts/marketplace-coupon-job.mjs"
     ],
-    "tests": []
+    "tests": [
+     "tests/coupon-multi.test.mjs"
+    ]
    }
   },
   {
@@ -143,12 +148,8 @@
    "id": "UX-02",
    "nhom": "giao_dien",
    "status_written": "MỘT PHẦN",
-   "classification": "DONE_THIEU",
-   "missing": [
-    "KET_QUA",
-    "CODE_STUDIO",
-    "DIEM_ARGON"
-   ],
+   "classification": "DONE_CO_BANG_CHUNG",
+   "missing": [],
    "backlog_items": [
     "V2-10824:HOLD",
     "V2-257:DONE"
@@ -158,24 +159,24 @@
     "status": "DONE",
     "via": "item",
     "commit": "c68028eb",
-    "ket_qua": false,
+    "ket_qua": true,
     "code": [
+     "lib/daily-picks.mjs",
      "lib/decide.mjs",
      "lib/list-price-evidence.mjs"
     ],
-    "tests": []
+    "tests": [
+     "tests/daily-picks.test.mjs",
+     "tests/price-decisions.test.mjs"
+    ]
    }
   },
   {
    "id": "UX-03",
    "nhom": "giao_dien",
    "status_written": "MỘT PHẦN",
-   "classification": "DONE_THIEU",
-   "missing": [
-    "KET_QUA",
-    "CODE_STUDIO",
-    "DIEM_ARGON"
-   ],
+   "classification": "DONE_CO_BANG_CHUNG",
+   "missing": [],
    "backlog_items": [
     "V2-10821:HOLD",
     "V2-10835:READY",
@@ -188,23 +189,23 @@
     "status": "DONE",
     "via": "item",
     "commit": "b8b53de0",
-    "ket_qua": false,
+    "ket_qua": true,
     "code": [
-     "scripts/coupon-multi-job.mjs"
+     "lib/coupon-benefits.mjs",
+     "scripts/coupon-multi-job.mjs",
+     "scripts/marketplace-coupon-job.mjs"
     ],
-    "tests": []
+    "tests": [
+     "tests/coupon-multi.test.mjs"
+    ]
    }
   },
   {
    "id": "UX-04",
    "nhom": "giao_dien",
    "status_written": "CHƯA CÓ",
-   "classification": "DONE_THIEU",
-   "missing": [
-    "KET_QUA",
-    "CODE_STUDIO",
-    "DIEM_ARGON"
-   ],
+   "classification": "DONE_CO_BANG_CHUNG",
+   "missing": [],
    "backlog_items": [
     "V2-281:DONE"
    ],
@@ -213,21 +214,26 @@
     "status": "DONE",
     "via": "item",
     "commit": "25feb2f7",
-    "ket_qua": false,
-    "code": [],
-    "tests": []
+    "ket_qua": true,
+    "code": [
+     "lib/assistant-and-combo-generator.mjs",
+     "lib/feed-price-history.mjs",
+     "lib/site-snapshot.mjs"
+    ],
+    "tests": [
+     "tests/assistant-and-combo-generator.test.mjs",
+     "tests/cloud-feed-jobs.test.mjs",
+     "tests/coupon-basket-optimizer.test.mjs",
+     "tests/site-snapshot.test.mjs"
+    ]
    }
   },
   {
    "id": "UX-05",
    "nhom": "giao_dien",
    "status_written": "MỘT PHẦN",
-   "classification": "DONE_THIEU",
-   "missing": [
-    "KET_QUA",
-    "CODE_STUDIO",
-    "DIEM_ARGON"
-   ],
+   "classification": "DONE_CO_BANG_CHUNG",
+   "missing": [],
    "backlog_items": [
     "V2-278:DONE"
    ],
@@ -236,9 +242,16 @@
     "status": "DONE",
     "via": "item",
     "commit": "236a0469",
-    "ket_qua": false,
-    "code": [],
-    "tests": []
+    "ket_qua": true,
+    "code": [
+     "lib/link-resolver.mjs",
+     "scripts/build-snapshot.mjs",
+     "src/resolver.js"
+    ],
+    "tests": [
+     "tests/link-resolver.test.mjs",
+     "tests/site-snapshot.test.mjs"
+    ]
    }
   },
   {
@@ -305,12 +318,8 @@
    "id": "CT-02",
    "nhom": "giao_dien",
    "status_written": "MỘT PHẦN",
-   "classification": "DONE_THIEU",
-   "missing": [
-    "KET_QUA",
-    "CODE_STUDIO",
-    "DIEM_ARGON"
-   ],
+   "classification": "DONE_CO_BANG_CHUNG",
+   "missing": [],
    "backlog_items": [
     "V2-10708:HOLD",
     "V2-10819:HOLD",
@@ -328,12 +337,18 @@
     "status": "DONE",
     "via": "item",
     "commit": "94927e40",
-    "ket_qua": false,
+    "ket_qua": true,
     "code": [
+     "lib/cellphones-d1.mjs",
+     "lib/importers/inbox-csv.mjs",
+     "lib/local-delta-sync.mjs",
      "scripts/inbox-intake.mjs"
     ],
     "tests": [
-     "tests/inbox-intake.test.mjs"
+     "tests/deal-cellphones-d1.test.mjs",
+     "tests/inbox-intake.test.mjs",
+     "tests/local-delta-sync.test.mjs",
+     "tests/price-observation.test.mjs"
     ]
    }
   },
@@ -341,12 +356,8 @@
    "id": "CT-03",
    "nhom": "giao_dien",
    "status_written": "CHƯA CÓ",
-   "classification": "DONE_THIEU",
-   "missing": [
-    "KET_QUA",
-    "CODE_STUDIO",
-    "DIEM_ARGON"
-   ],
+   "classification": "DONE_CO_BANG_CHUNG",
+   "missing": [],
    "backlog_items": [
     "V2-10704:HOLD",
     "V2-10707:HOLD",
@@ -358,17 +369,19 @@
     "V2-304:DONE"
    ],
    "evidence": {
-    "item": "V2-255",
+    "item": "V2-226",
     "status": "DONE",
     "via": "item",
-    "commit": "feb1531d",
-    "ket_qua": false,
+    "commit": "07352c76",
+    "ket_qua": true,
     "code": [
-     "lib/coupon-matcher.mjs",
-     "lib/final-price.mjs"
+     "lib/canonical-matcher.mjs",
+     "lib/fair-ranking.mjs",
+     "lib/pdp-packager.mjs"
     ],
     "tests": [
-     "tests/final-price.test.mjs"
+     "tests/canonical-matcher.test.mjs",
+     "tests/fair-ranking-and-pdp-packager.test.mjs"
     ]
    }
   },
@@ -376,10 +389,8 @@
    "id": "CB-01",
    "nhom": "du_lieu",
    "status_written": "CHƯA CÓ",
-   "classification": "DONE_THIEU",
-   "missing": [
-    "KET_QUA"
-   ],
+   "classification": "DONE_CO_BANG_CHUNG",
+   "missing": [],
    "backlog_items": [
     "V2-10820:HOLD",
     "V2-10821:HOLD",
@@ -402,16 +413,19 @@
     "V2-255:DONE"
    ],
    "evidence": {
-    "item": "V2-252",
+    "item": "V2-226",
     "status": "DONE",
     "via": "item",
-    "commit": "94927e40",
-    "ket_qua": false,
+    "commit": "07352c76",
+    "ket_qua": true,
     "code": [
-     "scripts/inbox-intake.mjs"
+     "lib/canonical-matcher.mjs",
+     "lib/fair-ranking.mjs",
+     "lib/pdp-packager.mjs"
     ],
     "tests": [
-     "tests/inbox-intake.test.mjs"
+     "tests/canonical-matcher.test.mjs",
+     "tests/fair-ranking-and-pdp-packager.test.mjs"
     ]
    }
   },
@@ -419,11 +433,8 @@
    "id": "CB-02",
    "nhom": "du_lieu",
    "status_written": "MỘT PHẦN",
-   "classification": "DONE_THIEU",
-   "missing": [
-    "KET_QUA",
-    "TEST"
-   ],
+   "classification": "DONE_CO_BANG_CHUNG",
+   "missing": [],
    "backlog_items": [
     "V2-236:DONE",
     "V2-248:DONE",
@@ -434,11 +445,15 @@
     "status": "DONE",
     "via": "item",
     "commit": "b8b53de0",
-    "ket_qua": false,
+    "ket_qua": true,
     "code": [
-     "scripts/coupon-multi-job.mjs"
+     "lib/coupon-benefits.mjs",
+     "scripts/coupon-multi-job.mjs",
+     "scripts/marketplace-coupon-job.mjs"
     ],
-    "tests": []
+    "tests": [
+     "tests/coupon-multi.test.mjs"
+    ]
    }
   },
   {
@@ -547,11 +562,8 @@
    "id": "KC-04",
    "nhom": "du_lieu",
    "status_written": "CHƯA CÓ",
-   "classification": "DONE_THIEU",
-   "missing": [
-    "KET_QUA",
-    "TEST"
-   ],
+   "classification": "DONE_CO_BANG_CHUNG",
+   "missing": [],
    "backlog_items": [
     "V2-10823:HOLD",
     "V2-10839:READY",
@@ -568,23 +580,23 @@
     "status": "DONE",
     "via": "item",
     "commit": "b8b53de0",
-    "ket_qua": false,
+    "ket_qua": true,
     "code": [
-     "scripts/coupon-multi-job.mjs"
+     "lib/coupon-benefits.mjs",
+     "scripts/coupon-multi-job.mjs",
+     "scripts/marketplace-coupon-job.mjs"
     ],
-    "tests": []
+    "tests": [
+     "tests/coupon-multi.test.mjs"
+    ]
    }
   },
   {
    "id": "GC-01",
    "nhom": "van_hanh",
    "status_written": "MỘT PHẦN",
-   "classification": "DONE_THIEU",
-   "missing": [
-    "KET_QUA",
-    "CODE",
-    "TEST"
-   ],
+   "classification": "DONE_CO_BANG_CHUNG",
+   "missing": [],
    "backlog_items": [
     "V2-241:DONE"
    ],
@@ -593,9 +605,15 @@
     "status": "DONE",
     "via": "item",
     "commit": "a1972d7c",
-    "ket_qua": false,
-    "code": [],
-    "tests": []
+    "ket_qua": true,
+    "code": [
+     "lib/daily-picks.mjs",
+     "lib/notification-outbox.mjs",
+     "scripts/daily-picks.mjs"
+    ],
+    "tests": [
+     "tests/daily-picks.test.mjs"
+    ]
    }
   },
   {
@@ -614,12 +632,8 @@
    "id": "GC-03",
    "nhom": "van_hanh",
    "status_written": "CHƯA CÓ",
-   "classification": "DONE_THIEU",
-   "missing": [
-    "KET_QUA",
-    "CODE",
-    "TEST"
-   ],
+   "classification": "DONE_CO_BANG_CHUNG",
+   "missing": [],
    "backlog_items": [
     "V2-241:DONE",
     "V2-262:DONE",
@@ -630,9 +644,14 @@
     "status": "DONE",
     "via": "item",
     "commit": "5d344413",
-    "ket_qua": false,
-    "code": [],
-    "tests": []
+    "ket_qua": true,
+    "code": [
+     "lib/sale-calendar.mjs",
+     "scripts/sale-calendar-job.mjs"
+    ],
+    "tests": [
+     "tests/sale-calendar.test.mjs"
+    ]
    }
   },
   {
@@ -641,7 +660,6 @@
    "status_written": "CHƯA CÓ",
    "classification": "DONE_THIEU",
    "missing": [
-    "KET_QUA",
     "CODE",
     "TEST"
    ],
@@ -654,7 +672,7 @@
     "status": "DONE",
     "via": "item",
     "commit": "ae9ff2e",
-    "ket_qua": false,
+    "ket_qua": true,
     "code": [],
     "tests": []
    }
@@ -663,11 +681,8 @@
    "id": "GC-05",
    "nhom": "van_hanh",
    "status_written": "CHƯA CÓ",
-   "classification": "DONE_THIEU",
-   "missing": [
-    "KET_QUA",
-    "TEST"
-   ],
+   "classification": "DONE_CO_BANG_CHUNG",
+   "missing": [],
    "backlog_items": [
     "V2-10823:HOLD",
     "V2-10839:READY",
@@ -682,23 +697,25 @@
     "status": "DONE",
     "via": "item",
     "commit": "8e85ae4e",
-    "ket_qua": false,
+    "ket_qua": true,
     "code": [
+     "lib/editorial-ledger-csv.mjs",
+     "lib/editorial-ledger.mjs",
+     "lib/entertainment-inventory.mjs",
      "lib/recurring-events.mjs"
     ],
-    "tests": []
+    "tests": [
+     "tests/editorial-ledger.test.mjs",
+     "tests/entertainment.test.mjs"
+    ]
    }
   },
   {
    "id": "GC-06",
    "nhom": "van_hanh",
    "status_written": "CHƯA CÓ",
-   "classification": "DONE_THIEU",
-   "missing": [
-    "KET_QUA",
-    "CODE",
-    "TEST"
-   ],
+   "classification": "DONE_CO_BANG_CHUNG",
+   "missing": [],
    "backlog_items": [
     "V2-10823:HOLD",
     "V2-10839:READY",
@@ -709,24 +726,17 @@
     "V2-285:DONE"
    ],
    "evidence": {
-    "item": "V2-236",
+    "item": "V2-262",
     "status": "DONE",
     "via": "item",
-    "commit": "0a31313f",
-    "ket_qua": false,
-    "code": [],
-    "tests": [],
-    "studio": [
-     "assets/specs/sale-calendar.js",
-     "assets/specs/sale-calendar.json",
-     "qa/sale-calendar.test.cjs",
-     "qa/screens/home-compact-375x812.png",
-     "qa/screens/home-long-title-1280-dark.png",
-     "qa/screens/home-long-title-1280-light.png",
-     "qa/screens/home-long-title-375-dark.png",
-     "qa/screens/v2-164-buy-1280.png",
-     "qa/screens/v2-164-buy-375.png",
-     "state/V2-236.report.md"
+    "commit": "5d344413",
+    "ket_qua": true,
+    "code": [
+     "lib/sale-calendar.mjs",
+     "scripts/sale-calendar-job.mjs"
+    ],
+    "tests": [
+     "tests/sale-calendar.test.mjs"
     ]
    }
   },
@@ -734,12 +744,8 @@
    "id": "TU-01",
    "nhom": "giao_dien",
    "status_written": "MỘT PHẦN",
-   "classification": "DONE_THIEU",
-   "missing": [
-    "KET_QUA",
-    "CODE_STUDIO",
-    "DIEM_ARGON"
-   ],
+   "classification": "DONE_CO_BANG_CHUNG",
+   "missing": [],
    "backlog_items": [
     "V2-10822:HOLD",
     "V2-10837:READY",
@@ -751,21 +757,21 @@
     "status": "DONE",
     "via": "item",
     "commit": "78f08266",
-    "ket_qua": false,
-    "code": [],
-    "tests": []
+    "ket_qua": true,
+    "code": [
+     "lib/client-personalization-core.cjs"
+    ],
+    "tests": [
+     "tests/client-personalization-core.test.mjs"
+    ]
    }
   },
   {
    "id": "TU-02",
    "nhom": "giao_dien",
    "status_written": "CHƯA CÓ",
-   "classification": "DONE_THIEU",
-   "missing": [
-    "KET_QUA",
-    "CODE_STUDIO",
-    "DIEM_ARGON"
-   ],
+   "classification": "DONE_CO_BANG_CHUNG",
+   "missing": [],
    "backlog_items": [
     "V2-10822:HOLD",
     "V2-10837:READY",
@@ -777,21 +783,21 @@
     "status": "DONE",
     "via": "item",
     "commit": "78f08266",
-    "ket_qua": false,
-    "code": [],
-    "tests": []
+    "ket_qua": true,
+    "code": [
+     "lib/client-personalization-core.cjs"
+    ],
+    "tests": [
+     "tests/client-personalization-core.test.mjs"
+    ]
    }
   },
   {
    "id": "TU-03",
    "nhom": "giao_dien",
    "status_written": "CHƯA CÓ",
-   "classification": "DONE_THIEU",
-   "missing": [
-    "KET_QUA",
-    "CODE_STUDIO",
-    "DIEM_ARGON"
-   ],
+   "classification": "DONE_CO_BANG_CHUNG",
+   "missing": [],
    "backlog_items": [
     "V2-284:DONE"
    ],
@@ -800,21 +806,21 @@
     "status": "DONE",
     "via": "item",
     "commit": "78f08266",
-    "ket_qua": false,
-    "code": [],
-    "tests": []
+    "ket_qua": true,
+    "code": [
+     "lib/client-personalization-core.cjs"
+    ],
+    "tests": [
+     "tests/client-personalization-core.test.mjs"
+    ]
    }
   },
   {
    "id": "SG-02",
    "nhom": "du_lieu",
    "status_written": "CHƯA CÓ",
-   "classification": "DONE_THIEU",
-   "missing": [
-    "KET_QUA",
-    "CODE",
-    "TEST"
-   ],
+   "classification": "DONE_CO_BANG_CHUNG",
+   "missing": [],
    "backlog_items": [
     "V2-284:DONE"
    ],
@@ -823,21 +829,21 @@
     "status": "DONE",
     "via": "item",
     "commit": "78f08266",
-    "ket_qua": false,
-    "code": [],
-    "tests": []
+    "ket_qua": true,
+    "code": [
+     "lib/client-personalization-core.cjs"
+    ],
+    "tests": [
+     "tests/client-personalization-core.test.mjs"
+    ]
    }
   },
   {
    "id": "SG-03",
    "nhom": "du_lieu",
    "status_written": "MỘT PHẦN",
-   "classification": "DONE_THIEU",
-   "missing": [
-    "KET_QUA",
-    "CODE",
-    "TEST"
-   ],
+   "classification": "DONE_CO_BANG_CHUNG",
+   "missing": [],
    "backlog_items": [
     "V2-284:DONE"
    ],
@@ -846,9 +852,13 @@
     "status": "DONE",
     "via": "item",
     "commit": "78f08266",
-    "ket_qua": false,
-    "code": [],
-    "tests": []
+    "ket_qua": true,
+    "code": [
+     "lib/client-personalization-core.cjs"
+    ],
+    "tests": [
+     "tests/client-personalization-core.test.mjs"
+    ]
    }
   },
   {
@@ -942,27 +952,29 @@
    "id": "DN-03",
    "nhom": "giao_dien",
    "status_written": "MỘT PHẦN",
-   "classification": "DONE_THIEU",
-   "missing": [
-    "KET_QUA",
-    "CODE_STUDIO",
-    "DIEM_ARGON"
-   ],
+   "classification": "DONE_CO_BANG_CHUNG",
+   "missing": [],
    "backlog_items": [
     "V2-259:DONE",
     "V2-260:DONE",
     "V2-276:DONE"
    ],
    "evidence": {
-    "item": "V2-259",
+    "item": "V2-260",
     "status": "DONE",
     "via": "item",
-    "commit": "af2d5df8",
-    "ket_qua": false,
+    "commit": "8e85ae4e",
+    "ket_qua": true,
     "code": [
-     "scripts/editorial-ledger-job.mjs"
+     "lib/editorial-ledger-csv.mjs",
+     "lib/editorial-ledger.mjs",
+     "lib/entertainment-inventory.mjs",
+     "lib/recurring-events.mjs"
     ],
-    "tests": []
+    "tests": [
+     "tests/editorial-ledger.test.mjs",
+     "tests/entertainment.test.mjs"
+    ]
    }
   },
   {
@@ -980,12 +992,8 @@
    "id": "DN-05",
    "nhom": "giao_dien",
    "status_written": "CHƯA CÓ",
-   "classification": "DONE_THIEU",
-   "missing": [
-    "KET_QUA",
-    "CODE_STUDIO",
-    "DIEM_ARGON"
-   ],
+   "classification": "DONE_CO_BANG_CHUNG",
+   "missing": [],
    "backlog_items": [
     "V2-246:DONE",
     "V2-247:DONE",
@@ -996,16 +1004,21 @@
     "V2-276:DONE"
    ],
    "evidence": {
-    "item": "V2-254",
+    "item": "V2-260",
     "status": "DONE",
     "via": "item",
-    "commit": "819465a0",
-    "ket_qua": false,
+    "commit": "8e85ae4e",
+    "ket_qua": true,
     "code": [
-     "lib/importers/tiki-csv-stream.mjs",
-     "scripts/books-price-refresh.mjs"
+     "lib/editorial-ledger-csv.mjs",
+     "lib/editorial-ledger.mjs",
+     "lib/entertainment-inventory.mjs",
+     "lib/recurring-events.mjs"
     ],
-    "tests": []
+    "tests": [
+     "tests/editorial-ledger.test.mjs",
+     "tests/entertainment.test.mjs"
+    ]
    }
   },
   {
@@ -1022,7 +1035,7 @@
     "item": "V2-10717",
     "status": "DONE",
     "via": "gate",
-    "commit": "5df1164f",
+    "commit": "1f94ca75",
     "ket_qua": false,
     "code": [
      "lib/content-rule-gate.mjs"
@@ -1061,27 +1074,27 @@
    "id": "UT-01",
    "nhom": "luat",
    "status_written": "MỘT PHẦN",
-   "classification": "DONE_THIEU",
-   "missing": [
-    "KET_QUA",
-    "TEST"
-   ],
+   "classification": "DONE_CO_BANG_CHUNG",
+   "missing": [],
    "backlog_items": [
     "V2-219:DONE",
     "V2-257:DONE",
     "V2-259:DONE"
    ],
    "evidence": {
-    "item": "V2-257",
+    "item": "V2-219",
     "status": "DONE",
     "via": "item",
-    "commit": "c68028eb",
-    "ket_qua": false,
+    "commit": "f5c03de2",
+    "ket_qua": true,
     "code": [
-     "lib/decide.mjs",
-     "lib/list-price-evidence.mjs"
+     "lib/truth-and-affiliate-guard.mjs",
+     "scripts/deal-feed-job.mjs",
+     "scripts/tiktok-feed-job.mjs"
     ],
-    "tests": []
+    "tests": [
+     "tests/truth-and-affiliate-guard.test.mjs"
+    ]
    }
   },
   {
@@ -1125,10 +1138,8 @@
    "id": "AF-01",
    "nhom": "du_lieu",
    "status_written": "MỘT PHẦN",
-   "classification": "DONE_THIEU",
-   "missing": [
-    "KET_QUA"
-   ],
+   "classification": "DONE_CO_BANG_CHUNG",
+   "missing": [],
    "backlog_items": [
     "V2-215:HOLD",
     "V2-219:DONE",
@@ -1139,18 +1150,18 @@
     "V2-278:DONE"
    ],
    "evidence": {
-    "item": "V2-250",
+    "item": "V2-219",
     "status": "DONE",
     "via": "item",
-    "commit": "b52cfb16",
-    "ket_qua": false,
+    "commit": "f5c03de2",
+    "ket_qua": true,
     "code": [
-     "lib/deeplink-factory.mjs",
-     "scripts/deeplink-backfill-job.mjs",
-     "scripts/redirect-evidence.mjs"
+     "lib/truth-and-affiliate-guard.mjs",
+     "scripts/deal-feed-job.mjs",
+     "scripts/tiktok-feed-job.mjs"
     ],
     "tests": [
-     "tests/deeplink-factory.test.mjs"
+     "tests/truth-and-affiliate-guard.test.mjs"
     ]
    }
   },
@@ -1158,10 +1169,8 @@
    "id": "AF-03",
    "nhom": "du_lieu",
    "status_written": "MỘT PHẦN",
-   "classification": "DONE_THIEU",
-   "missing": [
-    "KET_QUA"
-   ],
+   "classification": "DONE_CO_BANG_CHUNG",
+   "missing": [],
    "backlog_items": [
     "V2-215:HOLD",
     "V2-250:DONE",
@@ -1173,14 +1182,16 @@
     "status": "DONE",
     "via": "item",
     "commit": "b52cfb16",
-    "ket_qua": false,
+    "ket_qua": true,
     "code": [
      "lib/deeplink-factory.mjs",
+     "lib/truth-and-affiliate-guard.mjs",
      "scripts/deeplink-backfill-job.mjs",
      "scripts/redirect-evidence.mjs"
     ],
     "tests": [
-     "tests/deeplink-factory.test.mjs"
+     "tests/deeplink-factory.test.mjs",
+     "tests/truth-and-affiliate-guard.test.mjs"
     ]
    }
   },
@@ -1188,10 +1199,8 @@
    "id": "AF-04",
    "nhom": "du_lieu",
    "status_written": "MỘT PHẦN",
-   "classification": "DONE_THIEU",
-   "missing": [
-    "KET_QUA"
-   ],
+   "classification": "DONE_CO_BANG_CHUNG",
+   "missing": [],
    "backlog_items": [
     "V2-227:DONE",
     "V2-239:DONE",
@@ -1203,12 +1212,15 @@
     "status": "DONE",
     "via": "item",
     "commit": "97ed8279",
-    "ket_qua": false,
+    "ket_qua": true,
     "code": [
-     "scripts/at-transactions-job.mjs"
+     "lib/at-transactions.mjs",
+     "scripts/at-transactions-job.mjs",
+     "scripts/feed-jobs.mjs"
     ],
     "tests": [
-     "tests/at-transactions-job.test.mjs"
+     "tests/at-transactions-job.test.mjs",
+     "tests/feed-jobs.test.mjs"
     ]
    }
   },
@@ -1216,12 +1228,8 @@
    "id": "HT-04",
    "nhom": "van_hanh",
    "status_written": "MỘT PHẦN",
-   "classification": "DONE_THIEU",
-   "missing": [
-    "KET_QUA",
-    "CODE",
-    "TEST"
-   ],
+   "classification": "DONE_CO_BANG_CHUNG",
+   "missing": [],
    "backlog_items": [
     "V2-220:DONE",
     "V2-234:DONE",
@@ -1239,9 +1247,16 @@
     "status": "DONE",
     "via": "item",
     "commit": "12987ce2",
-    "ket_qua": false,
-    "code": [],
-    "tests": []
+    "ket_qua": true,
+    "code": [
+     "scripts/cloud-feed-jobs.mjs",
+     "scripts/coupon-job.mjs",
+     "scripts/deal-feed-job.mjs"
+    ],
+    "tests": [
+     "tests/cloud-feed-jobs.test.mjs",
+     "tests/deal-selector.test.mjs"
+    ]
    }
   },
   {
@@ -1275,11 +1290,8 @@
    "id": "YN-01",
    "nhom": "du_lieu",
    "status_written": "",
-   "classification": "DONE_THIEU",
-   "missing": [
-    "CODE",
-    "TEST"
-   ],
+   "classification": "DONE_CO_BANG_CHUNG",
+   "missing": [],
    "backlog_items": [
     "V2-282:DONE"
    ],
@@ -1289,19 +1301,24 @@
     "via": "item",
     "commit": "4158e27f",
     "ket_qua": true,
-    "code": [],
-    "tests": []
+    "code": [
+     "lib/recurring-events.mjs",
+     "lib/visitor-48h.mjs",
+     "lib/visitor48h.mjs"
+    ],
+    "tests": [
+     "tests/catalog-hygiene-and-diversity.test.mjs",
+     "tests/partner-offer-filter.test.mjs",
+     "tests/visitor48h.test.mjs"
+    ]
    }
   },
   {
    "id": "YN-02",
    "nhom": "du_lieu",
    "status_written": "",
-   "classification": "DONE_THIEU",
-   "missing": [
-    "CODE",
-    "TEST"
-   ],
+   "classification": "DONE_CO_BANG_CHUNG",
+   "missing": [],
    "backlog_items": [
     "V2-248:DONE",
     "V2-256:DONE",
@@ -1313,20 +1330,24 @@
     "via": "item",
     "commit": "4158e27f",
     "ket_qua": true,
-    "code": [],
-    "tests": []
+    "code": [
+     "lib/recurring-events.mjs",
+     "lib/visitor-48h.mjs",
+     "lib/visitor48h.mjs"
+    ],
+    "tests": [
+     "tests/catalog-hygiene-and-diversity.test.mjs",
+     "tests/partner-offer-filter.test.mjs",
+     "tests/visitor48h.test.mjs"
+    ]
    }
   },
   {
    "id": "YN-03",
    "nhom": "du_lieu",
    "status_written": "",
-   "classification": "DONE_THIEU",
-   "missing": [
-    "KET_QUA",
-    "CODE",
-    "TEST"
-   ],
+   "classification": "DONE_CO_BANG_CHUNG",
+   "missing": [],
    "backlog_items": [
     "V2-284:DONE"
    ],
@@ -1335,20 +1356,21 @@
     "status": "DONE",
     "via": "item",
     "commit": "78f08266",
-    "ket_qua": false,
-    "code": [],
-    "tests": []
+    "ket_qua": true,
+    "code": [
+     "lib/client-personalization-core.cjs"
+    ],
+    "tests": [
+     "tests/client-personalization-core.test.mjs"
+    ]
    }
   },
   {
    "id": "YN-04",
    "nhom": "du_lieu",
    "status_written": "",
-   "classification": "DONE_THIEU",
-   "missing": [
-    "KET_QUA",
-    "TEST"
-   ],
+   "classification": "DONE_CO_BANG_CHUNG",
+   "missing": [],
    "backlog_items": [
     "V2-10824:HOLD",
     "V2-257:DONE",
@@ -1359,23 +1381,24 @@
     "status": "DONE",
     "via": "item",
     "commit": "c68028eb",
-    "ket_qua": false,
+    "ket_qua": true,
     "code": [
+     "lib/daily-picks.mjs",
      "lib/decide.mjs",
      "lib/list-price-evidence.mjs"
     ],
-    "tests": []
+    "tests": [
+     "tests/daily-picks.test.mjs",
+     "tests/price-decisions.test.mjs"
+    ]
    }
   },
   {
    "id": "YN-05",
    "nhom": "du_lieu",
    "status_written": "",
-   "classification": "DONE_THIEU",
-   "missing": [
-    "CODE",
-    "TEST"
-   ],
+   "classification": "DONE_CO_BANG_CHUNG",
+   "missing": [],
    "backlog_items": [
     "V2-254:DONE",
     "V2-282:DONE"
@@ -1386,20 +1409,24 @@
     "via": "item",
     "commit": "4158e27f",
     "ket_qua": true,
-    "code": [],
-    "tests": []
+    "code": [
+     "lib/recurring-events.mjs",
+     "lib/visitor-48h.mjs",
+     "lib/visitor48h.mjs"
+    ],
+    "tests": [
+     "tests/catalog-hygiene-and-diversity.test.mjs",
+     "tests/partner-offer-filter.test.mjs",
+     "tests/visitor48h.test.mjs"
+    ]
    }
   },
   {
    "id": "YN-06",
    "nhom": "du_lieu",
    "status_written": "",
-   "classification": "DONE_THIEU",
-   "missing": [
-    "KET_QUA",
-    "CODE",
-    "TEST"
-   ],
+   "classification": "DONE_CO_BANG_CHUNG",
+   "missing": [],
    "backlog_items": [
     "V2-278:DONE",
     "V2-279:DONE"
@@ -1409,9 +1436,16 @@
     "status": "DONE",
     "via": "item",
     "commit": "236a0469",
-    "ket_qua": false,
-    "code": [],
-    "tests": []
+    "ket_qua": true,
+    "code": [
+     "lib/link-resolver.mjs",
+     "scripts/build-snapshot.mjs",
+     "src/resolver.js"
+    ],
+    "tests": [
+     "tests/link-resolver.test.mjs",
+     "tests/site-snapshot.test.mjs"
+    ]
    }
   },
   {
@@ -1557,12 +1591,8 @@
    "id": "YN-08",
    "nhom": "du_lieu",
    "status_written": "",
-   "classification": "DONE_THIEU",
-   "missing": [
-    "KET_QUA",
-    "CODE",
-    "TEST"
-   ],
+   "classification": "DONE_CO_BANG_CHUNG",
+   "missing": [],
    "map_note": "Fair-Shelf Mix = V2-226 theo so y tuong; V2-243/V2-255 khong khop (Argon 21/11, da kiem)",
    "backlog_items": [
     "V2-226:DONE"
@@ -1572,19 +1602,24 @@
     "status": "DONE",
     "via": "item",
     "commit": "07352c76",
-    "ket_qua": false,
-    "code": [],
-    "tests": []
+    "ket_qua": true,
+    "code": [
+     "lib/canonical-matcher.mjs",
+     "lib/fair-ranking.mjs",
+     "lib/pdp-packager.mjs"
+    ],
+    "tests": [
+     "tests/canonical-matcher.test.mjs",
+     "tests/fair-ranking-and-pdp-packager.test.mjs"
+    ]
    }
   },
   {
    "id": "YN-09",
    "nhom": "du_lieu",
    "status_written": "",
-   "classification": "DONE_THIEU",
-   "missing": [
-    "KET_QUA"
-   ],
+   "classification": "DONE_CO_BANG_CHUNG",
+   "missing": [],
    "backlog_items": [
     "V2-255:DONE",
     "V2-279:DONE"
@@ -1594,9 +1629,10 @@
     "status": "DONE",
     "via": "item",
     "commit": "feb1531d",
-    "ket_qua": false,
+    "ket_qua": true,
     "code": [
      "lib/coupon-matcher.mjs",
+     "lib/fair-ranking.mjs",
      "lib/final-price.mjs"
     ],
     "tests": [
@@ -1608,12 +1644,8 @@
    "id": "YN-10",
    "nhom": "du_lieu",
    "status_written": "",
-   "classification": "DONE_THIEU",
-   "missing": [
-    "KET_QUA",
-    "CODE",
-    "TEST"
-   ],
+   "classification": "DONE_CO_BANG_CHUNG",
+   "missing": [],
    "backlog_items": [
     "V2-281:DONE"
    ],
@@ -1622,9 +1654,18 @@
     "status": "DONE",
     "via": "item",
     "commit": "25feb2f7",
-    "ket_qua": false,
-    "code": [],
-    "tests": []
+    "ket_qua": true,
+    "code": [
+     "lib/assistant-and-combo-generator.mjs",
+     "lib/feed-price-history.mjs",
+     "lib/site-snapshot.mjs"
+    ],
+    "tests": [
+     "tests/assistant-and-combo-generator.test.mjs",
+     "tests/cloud-feed-jobs.test.mjs",
+     "tests/coupon-basket-optimizer.test.mjs",
+     "tests/site-snapshot.test.mjs"
+    ]
    }
   },
   {
@@ -1633,7 +1674,6 @@
    "status_written": "",
    "classification": "DONE_THIEU",
    "missing": [
-    "KET_QUA",
     "CODE",
     "TEST"
    ],
@@ -1646,7 +1686,7 @@
     "status": "DONE",
     "via": "item",
     "commit": "ae9ff2e",
-    "ket_qua": false,
+    "ket_qua": true,
     "code": [],
     "tests": []
    }
@@ -1655,10 +1695,8 @@
    "id": "QD-01",
    "nhom": "luat",
    "status_written": "",
-   "classification": "DONE_THIEU",
-   "missing": [
-    "KET_QUA"
-   ],
+   "classification": "DONE_CO_BANG_CHUNG",
+   "missing": [],
    "backlog_items": [
     "V2-215:HOLD",
     "V2-250:DONE"
@@ -1668,14 +1706,16 @@
     "status": "DONE",
     "via": "item",
     "commit": "b52cfb16",
-    "ket_qua": false,
+    "ket_qua": true,
     "code": [
      "lib/deeplink-factory.mjs",
+     "lib/truth-and-affiliate-guard.mjs",
      "scripts/deeplink-backfill-job.mjs",
      "scripts/redirect-evidence.mjs"
     ],
     "tests": [
-     "tests/deeplink-factory.test.mjs"
+     "tests/deeplink-factory.test.mjs",
+     "tests/truth-and-affiliate-guard.test.mjs"
     ]
    }
   },
@@ -1691,16 +1731,22 @@
     "V2-296:DONE"
    ],
    "evidence": {
-    "item": "V2-296",
+    "item": "V2-252",
     "status": "DONE",
     "via": "item",
-    "commit": "8af6995f",
+    "commit": "94927e40",
     "ket_qua": true,
     "code": [
-     "lib/deeplink-factory.mjs"
+     "lib/cellphones-d1.mjs",
+     "lib/importers/inbox-csv.mjs",
+     "lib/local-delta-sync.mjs",
+     "scripts/inbox-intake.mjs"
     ],
     "tests": [
-     "tests/deeplink-factory.test.mjs"
+     "tests/deal-cellphones-d1.test.mjs",
+     "tests/inbox-intake.test.mjs",
+     "tests/local-delta-sync.test.mjs",
+     "tests/price-observation.test.mjs"
     ]
    }
   },
@@ -1716,16 +1762,22 @@
     "V2-296:DONE"
    ],
    "evidence": {
-    "item": "V2-296",
+    "item": "V2-252",
     "status": "DONE",
     "via": "item",
-    "commit": "8af6995f",
+    "commit": "94927e40",
     "ket_qua": true,
     "code": [
-     "lib/deeplink-factory.mjs"
+     "lib/cellphones-d1.mjs",
+     "lib/importers/inbox-csv.mjs",
+     "lib/local-delta-sync.mjs",
+     "scripts/inbox-intake.mjs"
     ],
     "tests": [
-     "tests/deeplink-factory.test.mjs"
+     "tests/deal-cellphones-d1.test.mjs",
+     "tests/inbox-intake.test.mjs",
+     "tests/local-delta-sync.test.mjs",
+     "tests/price-observation.test.mjs"
     ]
    }
   },
@@ -1744,11 +1796,8 @@
    "id": "QD-05",
    "nhom": "luat",
    "status_written": "",
-   "classification": "DONE_THIEU",
-   "missing": [
-    "CODE",
-    "TEST"
-   ],
+   "classification": "DONE_CO_BANG_CHUNG",
+   "missing": [],
    "backlog_items": [
     "V2-261:DONE",
     "V2-277:DONE",
@@ -1756,13 +1805,18 @@
     "V2-287:DONE"
    ],
    "evidence": {
-    "item": "V2-282",
+    "item": "V2-277",
     "status": "DONE",
     "via": "item",
-    "commit": "4158e27f",
+    "commit": "8bce5b50",
     "ket_qua": true,
-    "code": [],
-    "tests": []
+    "code": [
+     "lib/image-auto-gate.mjs",
+     "scripts/image-auto-harvester.mjs"
+    ],
+    "tests": [
+     "tests/image-auto-harvester.test.mjs"
+    ]
    }
   },
   {
@@ -1884,12 +1938,8 @@
    "id": "KC-01",
    "nhom": "du_lieu",
    "status_written": "",
-   "classification": "DONE_THIEU",
-   "missing": [
-    "KET_QUA",
-    "CODE",
-    "TEST"
-   ],
+   "classification": "DONE_CO_BANG_CHUNG",
+   "missing": [],
    "backlog_items": [
     "V2-219:DONE",
     "V2-286:DONE"
@@ -1899,9 +1949,15 @@
     "status": "DONE",
     "via": "item",
     "commit": "f5c03de2",
-    "ket_qua": false,
-    "code": [],
-    "tests": []
+    "ket_qua": true,
+    "code": [
+     "lib/truth-and-affiliate-guard.mjs",
+     "scripts/deal-feed-job.mjs",
+     "scripts/tiktok-feed-job.mjs"
+    ],
+    "tests": [
+     "tests/truth-and-affiliate-guard.test.mjs"
+    ]
    }
   },
   {
@@ -2092,12 +2148,8 @@
    "id": "UT-04",
    "nhom": "luat",
    "status_written": "",
-   "classification": "DONE_THIEU",
-   "missing": [
-    "KET_QUA",
-    "CODE",
-    "TEST"
-   ],
+   "classification": "DONE_CO_BANG_CHUNG",
+   "missing": [],
    "backlog_items": [
     "V2-277:DONE"
    ],
@@ -2106,9 +2158,14 @@
     "status": "DONE",
     "via": "item",
     "commit": "8bce5b50",
-    "ket_qua": false,
-    "code": [],
-    "tests": []
+    "ket_qua": true,
+    "code": [
+     "lib/image-auto-gate.mjs",
+     "scripts/image-auto-harvester.mjs"
+    ],
+    "tests": [
+     "tests/image-auto-harvester.test.mjs"
+    ]
    }
   },
   {
