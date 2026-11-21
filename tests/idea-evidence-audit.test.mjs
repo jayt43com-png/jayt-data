@@ -178,3 +178,20 @@ test('V2-10847: a Chairman decision override (BO / DE_SAU) is its own class and 
  assert.equal(row.classification, 'BO_DE_SAU'); assert.deepEqual(row.evidence, {decision: 'BO', note: 'Chu tich 20/11'});
  assert.equal(Object.values(result.counts).reduce((a, b) => a + b, 0), result.total);
 });
+const BOOK3 = `| ID | Trạng thái | Nội dung |
+|---|---|---|
+| UX-77 | CHƯA CÓ | Một nút chính trên màn đầu |
+| UX-78 | CHƯA CÓ | Khối không có điểm |
+`;
+const DIEM = [{at: '2026-11-21T06:37:17+07:00', sha: '0c3166b3', review: 'jobs/x/REVIEW.md', ketluan: 'VERDICT: DAT', diem: ['Hero=9.0', 'Thẻ deal=8.5', 'Khối Đà Nẵng=8.3']}];
+test('V2-10850: an idea mapped to an Argon block takes that block score from the newest VERDICT: DAT row; no row or no block -> still missing DIEM_ARGON', async () => {
+ const dir = await repo();
+ await writeFile(join(dir, 'ideas.md'), BOOK3); await writeFile(join(dir, 'BACKLOG.md'), '- [DONE] V2-5 | Làm UX-77 và UX-78\n');
+ await writeFile(join(dir, 'diem.json'), JSON.stringify(DIEM)); await writeFile(join(dir, 'map.json'), JSON.stringify({overrides: {'UX-77': {argon: {khoi: 'Hero'}}, 'UX-78': {argon: {khoi: 'Chi tiết món'}}}}));
+ const result = await run(dir, {diemPath: join(dir, 'diem.json'), mapPath: join(dir, 'map.json'), studioFiles: new Set()}), by = Object.fromEntries(result.ideas.map(idea => [idea.id, idea]));
+ assert.equal(by['UX-77'].classification, 'DONE_UI_CO_DIEM_ARGON'); assert.deepEqual(by['UX-77'].missing, []);
+ assert.deepEqual(by['UX-77'].evidence.argon, {sha: '0c3166b3', ketluan: 'VERDICT: DAT', khoi: 'Hero', diem: 9, review: 'jobs/x/REVIEW.md'});
+ assert.equal(by['UX-78'].classification, 'DONE_THIEU'); assert.ok(by['UX-78'].missing.includes('DIEM_ARGON'));
+ const none = await run(dir, {diemPath: join(dir, 'missing.json'), mapPath: join(dir, 'map.json'), studioFiles: new Set()});
+ assert.equal(none.ideas.find(idea => idea.id === 'UX-77').classification, 'DONE_THIEU');
+});

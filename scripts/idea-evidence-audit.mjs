@@ -29,7 +29,7 @@ async function loadDiem(path) {
 //   DONE_CO_BANG_CHUNG  a DONE BACKLOG item names the idea id AND has a KET_QUA (state/<V2-id>.report.md or a RESULT/KET_QUA line)
 //                       AND names a code file that exists in the repo AND a test file that exists in the repo
 //   DONE_THIEU          some BACKLOG item names the idea id (any status) but one of the four proofs is missing
-//   CHUA                no BACKLOG item names the idea id and the book does not say DA CO with an evidence text\n//   DA_CO_THEO_SO       (V2-10847) the book says ĐÃ CÓ / DA CO with an evidence text but no BACKLOG item; the text is carried as is, the V2 items and studio files it names are checked (never invented)\n//   BO_DE_SAU           a Chairman decision override (state/idea-item-map.json decision: BO | DE_SAU)
+//   CHUA                no BACKLOG item names the idea id and the book does not say DA CO with an evidence text\n//   DA_CO_THEO_SO       (V2-10847) the book says ĐÃ CÓ / DA CO with an evidence text but no BACKLOG item; the text is carried as is, the V2 items and studio files it names are checked (never invented)\n//   (V2-10850) an idea mapped to an Argon block in the map file gets DONE_UI_CO_DIEM_ARGON from that block score\n//   BO_DE_SAU           a Chairman decision override (state/idea-item-map.json decision: BO | DE_SAU)
 // Output is deterministic (ideas in book order, evidence arrays sorted), so a re-run gives byte-identical JSON.
 
 const CODE_FILE = /\b((?:lib|scripts|src|qa|config)\/[\w./-]+\.(?:mjs|cjs|js|ps1))\b/g;
@@ -139,7 +139,15 @@ export async function auditIdeaEvidence({ideasPath, backlogPath, repoRoot = '.',
    missing = gap;
    evidence = {item: item.id, status: item.status, via: via ?? 'item', commit: commitOf.get(item.id) ?? null, ket_qua: proof.ket_qua, code: proof.code, tests: proof.tests, ...(proof.studio.length ? {studio: proof.studio} : {}), ...(argon ? {argon: {sha: argon.sha, ketluan: String(argon.ketluan).trim()}} : {})};
   } else evidence = null;
-  if (classification === 'CHUA' && !over.chua && idea.so_note && STATUS_CELL.test(foldText(idea.status_written)) && /^da co/.test(foldText(idea.status_written))) {
+  // V2-10850: state/idea-item-map.json {argon: {khoi: "Hero"}} ties a UI idea to the Argon block that judged it; the score comes from the newest "VERDICT: DAT" row of frame-diem.json that lists that block (never typed in by hand).
+  if (over.argon?.khoi && evidence && (classification === 'DONE_THIEU' || classification === 'DONE_CO_BANG_CHUNG') && evidence.status === 'DONE') {
+   const blockOf = row => (row.diem ?? []).map(entry => String(entry).split('=')).find(([name]) => name.trim() === over.argon.khoi);
+   const row = [...(diem ?? [])].sort((a, b) => String(b.at ?? '').localeCompare(String(a.at ?? ''))).find(candidate => blockOf(candidate)), score = row ? Number(String(blockOf(row)[1]).replace(',', '.')) : NaN;
+   if (row && Number.isFinite(score)) {
+    evidence.argon = {sha: row.sha, ketluan: String(row.ketluan).trim(), khoi: over.argon.khoi, diem: score, review: row.review};
+    if (classification === 'DONE_THIEU') { classification = 'DONE_UI_CO_DIEM_ARGON'; missing = []; }
+   }
+  }  if (classification === 'CHUA' && !over.chua && idea.so_note && STATUS_CELL.test(foldText(idea.status_written)) && /^da co/.test(foldText(idea.status_written))) {
    classification = 'DA_CO_THEO_SO'; missing = [];
    const ids = unique(idea.so_note.match(/V2-\d+/g) ?? []), files = matchAll(idea.so_note, STUDIO_FILE);
    evidence = {so_bang_chung: idea.so_note};
