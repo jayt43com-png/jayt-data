@@ -12,6 +12,7 @@ import {refreshDanangFeed} from './danang-live-job.mjs';
 import {collectDanangCards} from '../lib/danang-card-inventory.mjs';
 import {platformKey} from '../lib/fair-ranking.mjs';
 import {rankDeals} from '../lib/rank-deals.mjs';
+import {listingTradedProof} from '../lib/listing-traded-proof.mjs';
 import {selectAffordableDeals} from '../lib/deal-price-band.mjs';
 import {enrichDealImages} from '../lib/deal-image-enrich.mjs';
 import {collectMultiCoupons, COUPON_JOBS} from './coupon-multi-job.mjs';
@@ -130,6 +131,8 @@ function snapshotPriceEvidence(row, item, input, {now, links, allowFixtures, pri
  const series = [...daily.values()].slice(-30);
  const sparkline = item.goPath && series.length >= 7 ? series.map(point => ({price_vnd: point.price_vnd,
   observed_at: point.observed_at, source: point.source_kind, goPath: item.goPath})) : null;
+ // Chairman 21/11: with JAYT_LISTING_PROOF=on (set by qa/snapshot-local.ps1) the listing price only counts when this item really sold near it in the last 30 days (a flat sale price far below it is a sticker price).
+ const strike = listing.strikePrice && (process.env.JAYT_LISTING_PROOF !== 'on' || listingTradedProof({priceVnd: price, listPriceVnd: listing.strikePrice, points, now}).proven) ? listing.strikePrice : null;
  const claim = {...row, ...(points.length ? {price_min_30d: Math.min(...points.map(point => point.price_vnd))} : {})};
  const guarded = guardPriceClaims([claim], new Map([[claim.id, series]]));
  if (priceClaimDiagnostics) {
@@ -157,11 +160,11 @@ function snapshotPriceEvidence(row, item, input, {now, links, allowFixtures, pri
  const comparisons = [...platforms.values()].sort((a, b) => a.platform.localeCompare(b.platform));
  const week = points.filter(point => time(point.observed_at) >= captured - 8 * 24 * HOUR &&
   time(point.observed_at) <= captured - 7 * 24 * HOUR).at(-1);
- const level = listing.strikePrice ? 'original' : minimum !== null ? 'min30' :
+ const level = strike ? 'original' : minimum !== null ? 'min30' :
   comparisons.length >= 2 && platforms.has(platformKey(row)) ? 'cross_platform' : week?.price_vnd > price ? 'drop_week' : 'none';
  if (level === 'none') return none;
  const cash = amount => new Intl.NumberFormat('vi-VN').format(amount) + 'đ';
- const values = level === 'original' ? {price: cash(price), original: cash(listing.strikePrice)} :
+ const values = level === 'original' ? {price: cash(price), original: cash(strike)} :
   level === 'min30' ? {minimum: cash(minimum)} : level === 'cross_platform' ?
    {prices: comparisons.map(point => point.platform + ': ' + cash(point.price_vnd)).join('; ')} : {saving: cash(week.price_vnd - price)};
  const label = renderCopy('evidence:' + level, 0, values);
@@ -170,14 +173,14 @@ function snapshotPriceEvidence(row, item, input, {now, links, allowFixtures, pri
  const evPoints = priceObservationsFor(row, options).filter(point => point.platform === platformKey(row) && time(point.observed_at) <= captured).sort((a, b) => time(a.observed_at) - time(b.observed_at));
  const latest = evPoints.at(-1), tierItem = {item_id: latest?.item_id ?? row.id, platform: latest?.platform ?? platformKey(row), variant_key: latest?.variant_key, seller_key: latest?.seller_key,
   source: latest?.source ?? url, source_url: latest?.source_url ?? url, source_kind: latest?.source_kind, price_vnd: price, observed_at: new Date(captured).toISOString(),
-  expires_at: item.expiresAt, discountEvidence: row.discountEvidence, price_original: listing.strikePrice};
+  expires_at: item.expiresAt, discountEvidence: row.discountEvidence, price_original: strike};
  let tier = null;
  try { tier = evidenceFor(tierItem, evPoints, {now}); } catch { tier = null; }
  const tierText = evidenceText(tier);
  return {evidence_level: level, evidence_label: label,
   ...(tierText ? {evidence_tier: tier.tier, evidence_text: tierText, price_history_days: tier.price_history_days} : {}),
   ...(sparkline ? {sparkline} : {}),
-  ...(listing.strikePrice ? {price_original: listing.strikePrice} : {}),
+  ...(strike ? {price_original: strike} : {}),
   ...(minimum !== null ? {price_min_30d: minimum} : {}),
   ...(comparisons.length >= 2 ? {price_by_platform: comparisons} : {})};
 }
