@@ -14,7 +14,7 @@ import {cleanVenueName, coffeeShelfOk} from '../lib/venue-name-clean.mjs';
 export const parseOpeningHours = parseOsmHours;
 
 // 17/11: the source tags the display fields are read from (name:vi, opening_hours, website, image) travel with each venue; nothing else is copied.
-const KEEP_TAGS = ['name:vi', 'opening_hours', 'website', 'contact:website', 'image', 'wikimedia_commons', 'contact:facebook'];
+const KEEP_TAGS = ['name:vi', 'opening_hours', 'website', 'contact:website', 'image', 'wikimedia_commons', 'contact:facebook', 'internet_access', 'air_conditioning', 'outdoor_seating'];
 const pickTags = tags => Object.fromEntries(KEEP_TAGS.filter(key => typeof tags?.[key] === 'string' && tags[key].trim()).map(key => [key, tags[key].trim()]));
 export function osmVenues(overpassJson, {now = Date.now(), ttlHours = 72} = {}) {
  const observed_at = new Date(now).toISOString(), expires_at = new Date(now + ttlHours * 3600000).toISOString();

@@ -426,6 +426,13 @@
     "price_ref": {"type": "object", "additionalProperties": false, "required": ["item", "price_vnd", "source_url"], "properties": {
      "item": {"$ref": "#/$defs/text"}, "price_vnd": {"type": "integer", "minimum": 1},
      "source_url": {"type":"string","pattern":"^https://[^\\s<>\"'\\\\]+$"}}},
+    "attributes": {"type": "array", "maxItems": 6, "items": {"type": "object", "additionalProperties": false, "required": ["key", "label", "source_url", "observedAt"], "properties": {
+     "key": {"enum": ["wifi", "aircon", "outdoor"]}, "label": {"$ref": "#/$defs/text"},
+     "source_url": {"type":"string","pattern":"^https://[^\\s<>\"'\\\\]+$"}, "observedAt": {"type": "string", "format": "date-time"}}}},
+    "attributes_missing": {"type": "array", "maxItems": 4, "items": {"enum": ["outlet", "quiet"]}},
+    "price_range": {"type": "object", "additionalProperties": false, "required": ["min_vnd", "max_vnd", "unit", "source_url", "observedAt"], "properties": {
+     "min_vnd": {"type": "integer", "minimum": 1}, "max_vnd": {"type": "integer", "minimum": 1}, "unit": {"enum": ["person", "cup"]},
+     "source_url": {"type":"string","pattern":"^https://[^\\s<>\"'\\\\]+$"}, "observedAt": {"type": "string", "format": "date-time"}}},
     "open_now": {"type": "boolean"}, "open_until": {"type": "string", "format": "date-time"},
     "openingHours": {"type": "object", "additionalProperties": false, "required": ["schedule", "checkedAt", "expiresAt"],
      "properties": {"schedule": {"type": "object"}, "checkedAt": {"type": "string", "format": "date-time"}, "expiresAt": {"type": "string", "format": "date-time"}}},
