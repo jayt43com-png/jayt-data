@@ -219,3 +219,12 @@ test('V2-10852: files of an item are looked up in the repo the item names (repo:
  const result = await run(dir, {repoRoots: {'cc-cloud': join(dir, 'cc')}, studioFiles: new Set(['assets/specs/y.js', 'qa/y.cjs'])}), by = Object.fromEntries(result.ideas.map(idea => [idea.id, idea.classification]));
  assert.deepEqual(by, {'UT-91': 'DONE_CO_BANG_CHUNG', 'UT-92': 'DONE_CO_BANG_CHUNG', 'UT-93': 'DONE_THIEU'});
 });
+test('V2-10853: a repo marker written in a head-line note ("[repo: cc-cloud]") also tells where the files are', async () => {
+ const dir = await repo();
+ await mkdir(join(dir, 'cc/lib'), {recursive: true}); await mkdir(join(dir, 'cc/test'), {recursive: true});
+ for (const file of ['lib/cc.js', 'test/cc.test.js']) await writeFile(join(dir, 'cc', file), '// fixture\n');
+ await writeFile(join(dir, 'ideas.md'), `| ID | Trạng thái | Nội dung |\n|---|---|---|\n| UT-94 | MỘT PHẦN | cc |\n`);
+ await writeFile(join(dir, 'BACKLOG.md'), '- [DONE] V2-6 | Làm UT-94 [repo: cc-cloud] KET_QUA: PASS (test/cc.test.js); ma: lib/cc.js\n');
+ const result = await run(dir, {repoRoots: {'cc-cloud': join(dir, 'cc')}});
+ assert.equal(result.ideas[0].classification, 'DONE_CO_BANG_CHUNG');
+});

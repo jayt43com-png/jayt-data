@@ -104,7 +104,7 @@ export async function auditIdeaEvidence({ideasPath, backlogPath, repoRoot = '.',
   const report = await exists(join(states, item.id + '.report.md')), resultLine = /KET_QUA|RESULT:\s*DONE/.test(item.text);
   const code = [], tests = [];
   // The item's `repo:` line says where its files live (jayt-data = repoRoot, cc-cloud = repoRoots['cc-cloud'], studio = the studio ref listing).
-  const home = /^\s*repo:\s*([\w-]+)/m.exec(item.text)?.[1] ?? 'jayt-data';
+  const home = /(?:^|[\s\[])repo:\s*([\w-]+)/.exec(item.text)?.[1] ?? 'jayt-data';
   const has = async file => home === 'studio' ? Boolean(studio?.has(file)) : exists(join(home === 'jayt-data' || !repoRoots[home] ? root : resolve(repoRoots[home]), file));
   const testFiles = matchAll(item.text, TEST_FILE);
   for (const file of matchAll(item.text, CODE_FILE)) if (!testFiles.includes(file) && await has(file)) code.push(file);
