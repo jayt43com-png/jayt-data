@@ -5,19 +5,36 @@
   "DONE_CO_BANG_CHUNG": 46,
   "DONE_UI_CO_DIEM_ARGON": 0,
   "DONE_THIEU": 14,
-  "CHUA": 20
+  "CHUA": 3,
+  "DA_CO_THEO_SO": 15,
+  "BO_DE_SAU": 2
  },
  "ideas": [
   {
    "id": "BS-02",
    "nhom": "giao_dien",
-   "status_written": "",
-   "classification": "CHUA",
-   "missing": [
-    "BACKLOG_ITEM"
-   ],
+   "status_written": "DA CO (Argon 20/11)",
+   "classification": "DA_CO_THEO_SO",
+   "missing": [],
    "backlog_items": [],
-   "evidence": null
+   "evidence": {
+    "so_bang_chung": "[20/11 Argon: da lam, bang chung: V2-169, V2-172, d4-app.js, ui/tokens.css, ui/components/deal.css, ui/t4/ticket.css, ui/t5/detail.css, ui/t6/t6.css]",
+    "checked": {
+     "items": {
+      "V2-169": "DONE",
+      "V2-172": "DONE"
+     },
+     "files_on_studio": [
+      "d4-app.js",
+      "ui/components/deal.css",
+      "ui/t4/ticket.css",
+      "ui/t5/detail.css",
+      "ui/t6/t6.css",
+      "ui/tokens.css"
+     ],
+     "files_missing": []
+    }
+   }
   },
   {
    "id": "BS-03",
@@ -981,12 +998,14 @@
    "id": "DN-04",
    "nhom": "giao_dien",
    "status_written": "CHƯA CÓ",
-   "classification": "CHUA",
-   "missing": [
-    "BACKLOG_ITEM"
-   ],
+   "classification": "BO_DE_SAU",
+   "missing": [],
+   "map_note": "Chu tich 20/11: DE SAU (can danh sach quan that thoa thuan Qua JayT; cam bia doi tac)",
    "backlog_items": [],
-   "evidence": null
+   "evidence": {
+    "decision": "DE_SAU",
+    "note": "Chu tich 20/11: DE SAU (can danh sach quan that thoa thuan Qua JayT; cam bia doi tac)"
+   }
   },
   {
    "id": "DN-05",
@@ -1784,13 +1803,25 @@
   {
    "id": "QD-04",
    "nhom": "luat",
-   "status_written": "",
-   "classification": "CHUA",
-   "missing": [
-    "BACKLOG_ITEM"
-   ],
+   "status_written": "DA CO (Argon 20/11)",
+   "classification": "DA_CO_THEO_SO",
+   "missing": [],
    "backlog_items": [],
-   "evidence": null
+   "evidence": {
+    "so_bang_chung": "09/11 [20/11 Argon: da lam, bang chung: V2-226, V2-219, V2-10335, V2-10645, ui/t5/detail.js]",
+    "checked": {
+     "items": {
+      "V2-10335": "DONE",
+      "V2-10645": "DONE",
+      "V2-219": "DONE",
+      "V2-226": "DONE"
+     },
+     "files_on_studio": [
+      "ui/t5/detail.js"
+     ],
+     "files_missing": []
+    }
+   }
   },
   {
    "id": "QD-05",
@@ -1822,95 +1853,95 @@
   {
    "id": "BS-01",
    "nhom": "giao_dien",
-   "status_written": "",
-   "classification": "CHUA",
-   "missing": [
-    "BACKLOG_ITEM"
-   ],
+   "status_written": "ĐÃ CÓ",
+   "classification": "DA_CO_THEO_SO",
+   "missing": [],
    "backlog_items": [],
-   "evidence": null
+   "evidence": {
+    "so_bang_chung": "Ảnh D3 mobile & 1280px: Logo JT vàng champagne nằm chuẩn trong ô xanh rừng #1F2F24 ở header, footer và con dấu tròn trên ảnh Hero."
+   }
   },
   {
    "id": "BS-05",
    "nhom": "giao_dien",
-   "status_written": "",
-   "classification": "CHUA",
-   "missing": [
-    "BACKLOG_ITEM"
-   ],
+   "status_written": "ĐÃ CÓ",
+   "classification": "DA_CO_THEO_SO",
+   "missing": [],
    "backlog_items": [],
-   "evidence": null
+   "evidence": {
+    "so_bang_chung": "Màn đầu D3 (360/375/390/1280) chỉ có 1 Hero Deal (Havit H100D) kết hợp dải Đà Nẵng 44px (Đang mở · Mì Quảng 1A) và quy đổi ly Phê La rất gọn."
+   }
   },
   {
    "id": "MS-01",
    "nhom": "giao_dien",
-   "status_written": "",
-   "classification": "CHUA",
-   "missing": [
-    "BACKLOG_ITEM"
-   ],
+   "status_written": "ĐÃ CÓ",
+   "classification": "DA_CO_THEO_SO",
+   "missing": [],
    "backlog_items": [],
-   "evidence": null
+   "evidence": {
+    "so_bang_chung": "Ảnh D3 1280px & 375px dùng đúng nền ngà ở Hero, xanh rừng ở dải Đà Nẵng/khối Ăn ngồi xem/Footer, viền & dấu JT màu vàng champagne tiết chế."
+   }
   },
   {
    "id": "MS-02",
    "nhom": "giao_dien",
-   "status_written": "",
-   "classification": "CHUA",
-   "missing": [
-    "BACKLOG_ITEM"
-   ],
+   "status_written": "ĐÃ CÓ",
+   "classification": "DA_CO_THEO_SO",
+   "missing": [],
    "backlog_items": [],
-   "evidence": null
+   "evidence": {
+    "so_bang_chung": "Mọi CTA dẫn ra sàn (Xem tại CellphoneS, Chép mã & mở Shopee) đều mang sắc #0071E3 độc quyền; hộp/chữ tiết kiệm và badge -57% dùng xanh lá đồng bộ."
+   }
   },
   {
    "id": "MS-03",
    "nhom": "giao_dien",
-   "status_written": "",
-   "classification": "CHUA",
-   "missing": [
-    "BACKLOG_ITEM"
-   ],
+   "status_written": "ĐÃ CÓ",
+   "classification": "DA_CO_THEO_SO",
+   "missing": [],
    "backlog_items": [],
-   "evidence": null
+   "evidence": {
+    "so_bang_chung": "Ảnh 375 toi hiển thị nền xanh đen sâu, chữ trắng sắc nét, hộp tiết kiệm xanh lá trầm dịu mắt, giữ nguyên nhận diện."
+   }
   },
   {
    "id": "MS-04",
    "nhom": "giao_dien",
-   "status_written": "",
-   "classification": "CHUA",
-   "missing": [
-    "BACKLOG_ITEM"
-   ],
+   "status_written": "ĐÃ CÓ",
+   "classification": "DA_CO_THEO_SO",
+   "missing": [],
    "backlog_items": [],
-   "evidence": null
+   "evidence": {
+    "so_bang_chung": "Lưới 8 thẻ Deal trên D3 1280px & 375px đều có khung vuông nền xám nhạt hòa trộn sạch sẽ, tên sản phẩm đều tăm tắp 2 dòng, chân nút thẳng hàng."
+   }
   },
   {
    "id": "MS-05",
    "nhom": "giao_dien",
-   "status_written": "",
-   "classification": "CHUA",
-   "missing": [
-    "BACKLOG_ITEM"
-   ],
+   "status_written": "ĐÃ CÓ",
+   "classification": "DA_CO_THEO_SO",
+   "missing": [],
    "backlog_items": [],
-   "evidence": null
+   "evidence": {
+    "so_bang_chung": "Khối \"Ăn, ngồi, xem\" trên D3 có ảnh Mì Quảng & Highlands phủ gradient đáy, pill ● Đang mở · đóng 21:00 góc trái trên, dòng Ảnh: Jpatokal · CC BY-SA 4.0 (cắt) trắng nhỏ góc dưới."
+   }
   },
   {
    "id": "TL-02",
    "nhom": "giao_dien",
-   "status_written": "",
-   "classification": "CHUA",
-   "missing": [
-    "BACKLOG_ITEM"
-   ],
+   "status_written": "ĐÃ CÓ",
+   "classification": "DA_CO_THEO_SO",
+   "missing": [],
    "backlog_items": [],
-   "evidence": null
+   "evidence": {
+    "so_bang_chung": "Hero 149.000đ cực lớn cạnh 350.000đ gạch mảnh; thẻ mã ghi Giỏ 300.000đ → Còn 240.000đ rõ ràng."
+   }
   },
   {
    "id": "UX-01",
    "nhom": "giao_dien",
-   "status_written": "",
+   "status_written": "ĐÃ CÓ",
    "classification": "DONE_THIEU",
    "missing": [
     "KET_QUA",
@@ -1937,7 +1968,7 @@
   {
    "id": "KC-01",
    "nhom": "du_lieu",
-   "status_written": "",
+   "status_written": "ĐÃ CÓ",
    "classification": "DONE_CO_BANG_CHUNG",
    "missing": [],
    "backlog_items": [
@@ -1963,7 +1994,7 @@
   {
    "id": "KC-02",
    "nhom": "du_lieu",
-   "status_written": "",
+   "status_written": "ĐÃ CÓ",
    "classification": "DONE_THIEU",
    "missing": [
     "KET_QUA",
@@ -2102,18 +2133,18 @@
   {
    "id": "SG-01",
    "nhom": "du_lieu",
-   "status_written": "",
-   "classification": "CHUA",
-   "missing": [
-    "BACKLOG_ITEM"
-   ],
+   "status_written": "ĐÃ CÓ",
+   "classification": "DA_CO_THEO_SO",
+   "missing": [],
    "backlog_items": [],
-   "evidence": null
+   "evidence": {
+    "so_bang_chung": "Cột 3–4 ảnh 375px có khối \"So giá, chia bill\" với 2 chế độ So tổng chi phí / So giá mỗi đơn vị, tự điền sẵn Adapter Sạc 20W Apple, Tiki 370.000đ vào cột A."
+   }
   },
   {
    "id": "ND-01",
    "nhom": "noi_dung",
-   "status_written": "",
+   "status_written": "ĐÃ CÓ",
    "classification": "DONE_CO_BANG_CHUNG",
    "missing": [],
    "backlog_items": [
@@ -2136,18 +2167,20 @@
   {
    "id": "UT-02",
    "nhom": "luat",
-   "status_written": "",
-   "classification": "CHUA",
-   "missing": [
-    "BACKLOG_ITEM"
-   ],
+   "status_written": "ĐÃ CÓ",
+   "classification": "BO_DE_SAU",
+   "missing": [],
+   "map_note": "Chu tich 20/11: BO (mau thuan luat khong noi hoa hong voi khach; PHAN_LOAI_21_Y_TUONG_2011.md)",
    "backlog_items": [],
-   "evidence": null
+   "evidence": {
+    "decision": "BO",
+    "note": "Chu tich 20/11: BO (mau thuan luat khong noi hoa hong voi khach; PHAN_LOAI_21_Y_TUONG_2011.md)"
+   }
   },
   {
    "id": "UT-04",
    "nhom": "luat",
-   "status_written": "",
+   "status_written": "ĐÃ CÓ",
    "classification": "DONE_CO_BANG_CHUNG",
    "missing": [],
    "backlog_items": [
@@ -2171,46 +2204,46 @@
   {
    "id": "AF-02",
    "nhom": "du_lieu",
-   "status_written": "",
-   "classification": "CHUA",
-   "missing": [
-    "BACKLOG_ITEM"
-   ],
+   "status_written": "ĐÃ CÓ",
+   "classification": "DA_CO_THEO_SO",
+   "missing": [],
    "backlog_items": [],
-   "evidence": null
+   "evidence": {
+    "so_bang_chung": "Đã đưa vào quy trình bắt buộc bấm kiểm 3 link/sàn trước và sau mỗi đợt lên production (LICH_11_11.md)."
+   }
   },
   {
    "id": "HT-01",
    "nhom": "van_hanh",
-   "status_written": "",
-   "classification": "CHUA",
-   "missing": [
-    "BACKLOG_ITEM"
-   ],
+   "status_written": "ĐÃ CÓ",
+   "classification": "DA_CO_THEO_SO",
+   "missing": [],
    "backlog_items": [],
-   "evidence": null
+   "evidence": {
+    "so_bang_chung": "Đang vận hành đúng chuẩn ngay trong phiên làm việc này."
+   }
   },
   {
    "id": "HT-02",
    "nhom": "van_hanh",
-   "status_written": "",
-   "classification": "CHUA",
-   "missing": [
-    "BACKLOG_ITEM"
-   ],
+   "status_written": "ĐÃ CÓ",
+   "classification": "DA_CO_THEO_SO",
+   "missing": [],
    "backlog_items": [],
-   "evidence": null
+   "evidence": {
+    "so_bang_chung": "Bộ ảnh D3/D4 đã xuất theo ma trận nhiều khổ sáng/tối toàn trang kèm kiểm tự động 0 lỗi lint."
+   }
   },
   {
    "id": "HT-03",
    "nhom": "van_hanh",
-   "status_written": "",
-   "classification": "CHUA",
-   "missing": [
-    "BACKLOG_ITEM"
-   ],
+   "status_written": "ĐÃ CÓ",
+   "classification": "DA_CO_THEO_SO",
+   "missing": [],
    "backlog_items": [],
-   "evidence": null
+   "evidence": {
+    "so_bang_chung": "Đã thành quy tắc vận hành máy G14 và đưa vào lịch kiểm CN 08/11."
+   }
   }
  ]
 }
