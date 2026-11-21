@@ -1,6 +1,6 @@
 {
  "schema": "jayt-movie-showtimes-v1",
- "observed_at": "2026-11-21T13:24:49.517Z",
+ "observed_at": "2026-11-21T13:45:28.321Z",
  "cinemas": [
   {
    "cinema_id": "metiz-danang",
@@ -48,11 +48,6 @@
        "title": "TRẠI GIAM HẠNH PHÚC",
        "rating": "T16",
        "slots": [
-        {
-         "time": "21:00",
-         "room": "Rạp 03",
-         "format": "2D"
-        },
         {
          "time": "21:40",
          "room": "Rạp 05",
@@ -292,6 +287,206 @@
         {
          "time": "21:40",
          "room": "Rạp 05",
+         "format": "2D"
+        }
+       ]
+      }
+     ]
+    }
+   ]
+  },
+  {
+   "cinema_id": "lotte-danang",
+   "name": "Lotte Cinema Đà Nẵng",
+   "source_url": "https://www.lottecinemavn.com/LCWS/Ticketing/TicketingData.aspx",
+   "booking_url": "https://www.lottecinemavn.com/",
+   "days": [
+    {
+     "date": "2026-11-21",
+     "movies": [
+      {
+       "title": "TRẠI GIAM HẠNH PHÚC",
+       "rating": "T16",
+       "slots": [
+        {
+         "time": "21:00",
+         "room": "Screen02",
+         "format": "2D"
+        },
+        {
+         "time": "21:30",
+         "room": "Screen01",
+         "format": "2D"
+        }
+       ]
+      },
+      {
+       "title": "NGÀY CON CÒN MẸ",
+       "rating": "T16",
+       "slots": [
+        {
+         "time": "21:50",
+         "room": "Screen03",
+         "format": "2D"
+        }
+       ]
+      }
+     ]
+    },
+    {
+     "date": "2026-11-22",
+     "movies": [
+      {
+       "title": "TRẠI GIAM HẠNH PHÚC",
+       "rating": "T16",
+       "slots": [
+        {
+         "time": "08:30",
+         "room": "Screen02",
+         "format": "2D"
+        },
+        {
+         "time": "09:00",
+         "room": "Screen01",
+         "format": "2D"
+        },
+        {
+         "time": "10:30",
+         "room": "Screen04",
+         "format": "2D"
+        },
+        {
+         "time": "11:00",
+         "room": "Screen02",
+         "format": "2D"
+        },
+        {
+         "time": "11:30",
+         "room": "Screen01",
+         "format": "2D"
+        },
+        {
+         "time": "13:00",
+         "room": "Screen04",
+         "format": "2D"
+        },
+        {
+         "time": "13:30",
+         "room": "Screen02",
+         "format": "2D"
+        },
+        {
+         "time": "14:00",
+         "room": "Screen01",
+         "format": "2D"
+        },
+        {
+         "time": "15:30",
+         "room": "Screen04",
+         "format": "2D"
+        },
+        {
+         "time": "16:00",
+         "room": "Screen02",
+         "format": "2D"
+        },
+        {
+         "time": "16:30",
+         "room": "Screen01",
+         "format": "2D"
+        },
+        {
+         "time": "18:00",
+         "room": "Screen04",
+         "format": "2D"
+        },
+        {
+         "time": "18:30",
+         "room": "Screen02",
+         "format": "2D"
+        },
+        {
+         "time": "19:00",
+         "room": "Screen01",
+         "format": "2D"
+        },
+        {
+         "time": "19:20",
+         "room": "Screen03",
+         "format": "2D"
+        },
+        {
+         "time": "20:30",
+         "room": "Screen04",
+         "format": "2D"
+        },
+        {
+         "time": "21:00",
+         "room": "Screen02",
+         "format": "2D"
+        },
+        {
+         "time": "21:30",
+         "room": "Screen01",
+         "format": "2D"
+        }
+       ]
+      },
+      {
+       "title": "NGÀY CON CÒN MẸ",
+       "rating": "T16",
+       "slots": [
+        {
+         "time": "08:45",
+         "room": "Screen03",
+         "format": "2D"
+        },
+        {
+         "time": "17:10",
+         "room": "Screen03",
+         "format": "2D"
+        },
+        {
+         "time": "21:50",
+         "room": "Screen03",
+         "format": "2D"
+        }
+       ]
+      },
+      {
+       "title": "MA MÚT CON VƯỢT KỶ BĂNG HÀ",
+       "rating": null,
+       "slots": [
+        {
+         "time": "08:55",
+         "room": "Screen04",
+         "format": "2D"
+        },
+        {
+         "time": "15:35",
+         "room": "Screen03",
+         "format": "2D"
+        }
+       ]
+      },
+      {
+       "title": "ĐẤU TRƯỜNG SINH TỬ: BÌNH MINH NGÀY CHIÊU QUÂN",
+       "rating": "T16",
+       "slots": [
+        {
+         "time": "10:55",
+         "room": "Screen03",
+         "format": "2D"
+        }
+       ]
+      },
+      {
+       "title": "KIẾN LÉ PHIÊU LƯU KÉ",
+       "rating": null,
+       "slots": [
+        {
+         "time": "13:55",
+         "room": "Screen03",
          "format": "2D"
         }
        ]
