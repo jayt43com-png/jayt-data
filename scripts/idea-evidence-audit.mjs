@@ -82,16 +82,29 @@ export function parseBacklog(text) {
  return items.map(item => ({status: item.status, id: item.id, text: item.lines.join('\n')}));
 }
 
+// V2-10951 (Chairman 21/11): the status column of the idea book is the truth. "Done" needs a DONE item + KET_QUA + code + test + commit and, for what a shopper sees
+// (giao_dien, du_lieu, noi_dung), a passing row in state/khach-bam.json (qa/kiem-khach-bam.cjs on the preview).
+export const soStatusOf = text => { const s = foldText(text ?? '').trim(); return /^da co\b/.test(s) ? 'DA_CO' : /^mot phan\b/.test(s) ? 'MOT_PHAN' : /^chua( co)?\b/.test(s) ? 'CHUA_CO' : null; };
+const SHOPPER_SEES = new Set(['giao_dien', 'du_lieu', 'noi_dung']);
+export function truthGroup({classification, evidence, nhom, so, bam}) {
+ if (classification === 'BO_DE_SAU') return 'bo_de_sau';
+ const visible = SHOPPER_SEES.has(nhom);
+ if (classification === 'DONE_CO_BANG_CHUNG' && evidence?.commit) return !visible || bam === true ? 'xong_that' : 'cho_khach_bam';
+ if (so === 'DA_CO' || classification === 'DA_CO_THEO_SO') return visible ? 'cho_khach_bam' : 'mot_phan';
+ return so === 'MOT_PHAN' ? 'mot_phan' : 'chua_co';
+}
 const unique = list => [...new Set(list)].sort();
 const matchAll = (text, pattern) => unique([...text.matchAll(pattern)].map(match => match[1]));
 
-export async function auditIdeaEvidence({ideasPath, backlogPath, repoRoot = '.', stateDir, outPath, now = null, studioRoot = null, studioRef = 'opc/frame-gop', studioFiles = null, diemPath = null, fileAtSha = null, studioCommits = null, repoRoots = {}, queuePath = null, frameInRef = null, mapPath = null, commitIndex = null, commitRoots = []} = {}) {
+export async function auditIdeaEvidence({ideasPath, backlogPath, repoRoot = '.', stateDir, outPath, now = null, studioRoot = null, studioRef = 'opc/frame-gop', studioFiles = null, diemPath = null, fileAtSha = null, studioCommits = null, khachBamPath = null, repoRoots = {}, queuePath = null, frameInRef = null, mapPath = null, commitIndex = null, commitRoots = []} = {}) {
  const ideas = parseIdeas(await readFile(ideasPath, 'utf8'));
  const items = parseBacklog(await readFile(backlogPath, 'utf8'));
  const states = stateDir ?? join(dirname(resolve(backlogPath)), 'state');
  const root = resolve(repoRoot);
  const studio = studioFiles ?? (studioRoot ? loadStudioFiles(studioRoot, studioRef) : null);
  // V2-10851: frame work (state/frame-queue.json, Codex frames in the studio repo) that an idea names in the map file: {frame: "<queue id>"}.
+ const bamRows = new Map();
+ if (khachBamPath) { try { for (const row of JSON.parse((await readFile(khachBamPath, 'utf8')).replace(/^\uFEFF/, '')).rows ?? []) bamRows.set(row.id, row.pass === true); } catch { /* no shopper-click file yet */ } }
  const queue = await loadQueue(queuePath), inRefOf = frameInRef ?? (studioRoot ? sha => { try { git(studioRoot, ['merge-base', '--is-ancestor', sha, studioRef]); return true; } catch { return false; } } : null);
  const commits = studioCommits ?? (studioRoot ? loadStudioCommits(studioRoot, studioRef) : null);
  const overrides = mapPath ? await loadMap(mapPath) : {};
@@ -168,12 +181,15 @@ export async function auditIdeaEvidence({ideasPath, backlogPath, repoRoot = '.',
     ...(studio ? {files_on_studio: files.filter(file => studio.has(file)), files_missing: files.filter(file => !studio.has(file))} : {files_unchecked: files})};
   }
   if (over.decision) { classification = 'BO_DE_SAU'; missing = []; evidence = {decision: over.decision, ...(over.note ? {note: over.note} : {})}; }
-  rows.push({id: idea.id, nhom, status_written: idea.status_written, classification, missing, ...(over.note ? {map_note: over.note} : {}),
+  const so = soStatusOf(idea.status_written), bam = bamRows.has(idea.id) ? bamRows.get(idea.id) : null;
+  rows.push({id: idea.id, nhom, status_written: idea.status_written, so_status: so, khach_bam: bam, group: truthGroup({classification, evidence, nhom, so, bam}), classification, missing, ...(over.note ? {map_note: over.note} : {}),
    backlog_items: mentioning.map(item => item.id + ':' + item.status).sort(), evidence});
  }
  const counts = {DONE_CO_BANG_CHUNG: 0, DONE_UI_CO_DIEM_ARGON: 0, DONE_THIEU: 0, CHUA: 0, DA_CO_THEO_SO: 0, BO_DE_SAU: 0};
  for (const row of rows) counts[row.classification]++;
- const result = {schema: 'jayt-idea-evidence-v2', total: rows.length, counts, ideas: rows, ...(now ? {generated_at: new Date(now).toISOString()} : {})};
+ const truth_counts = {xong_that: 0, cho_khach_bam: 0, mot_phan: 0, chua_co: 0, bo_de_sau: 0};
+ for (const row of rows) truth_counts[row.group]++;
+ const result = {schema: 'jayt-idea-evidence-v2', total: rows.length, truth_counts, counts, ideas: rows, ...(now ? {generated_at: new Date(now).toISOString()} : {})};
  if (outPath) { await mkdir(dirname(resolve(outPath)), {recursive: true}); await writeFile(outPath, JSON.stringify(result, null, 1) + '\n'); }
  return result;
 }
@@ -182,7 +198,7 @@ if (process.argv[1] && import.meta.url === pathToFileURL(process.argv[1]).href) 
   const arg = name => process.argv.find(value => value.startsWith('--' + name + '='))?.split('=').slice(1).join('=');
   const ideasPath = arg('ideas') ?? 'D:/Công Việc MMO/OPC JayT/00_COMMAND_CENTER/SO_Y_TUONG_CHU_TICH.md';
   const backlogPath = arg('backlog') ?? '../BACKLOG.md';
-  const result = await auditIdeaEvidence({ideasPath, backlogPath, repoRoot: arg('root') ?? '.', commitRoots: [arg('cc')].filter(Boolean), repoRoots: arg('cc') ? {'cc-cloud': arg('cc')} : {}, mapPath: arg('map') ?? 'state/idea-item-map.json', studioRoot: arg('studio') ?? '../studio', studioRef: arg('studio-ref') ?? 'opc/frame-gop', diemPath: arg('diem') ?? '../state/frame-diem.json', queuePath: arg('queue') ?? '../state/frame-queue.json', outPath: arg('out') ?? 'state/idea-evidence.json'});
+  const result = await auditIdeaEvidence({ideasPath, backlogPath, repoRoot: arg('root') ?? '.', commitRoots: [arg('cc')].filter(Boolean), repoRoots: arg('cc') ? {'cc-cloud': arg('cc')} : {}, mapPath: arg('map') ?? 'state/idea-item-map.json', studioRoot: arg('studio') ?? '../studio', studioRef: arg('studio-ref') ?? 'opc/frame-gop', diemPath: arg('diem') ?? '../state/frame-diem.json', queuePath: arg('queue') ?? '../state/frame-queue.json', khachBamPath: arg('bam') ?? '../state/khach-bam.json', outPath: arg('out') ?? 'state/idea-evidence.json'});
   console.log(JSON.stringify({total: result.total, counts: result.counts}));
  } catch (error) { console.error('IDEA_EVIDENCE_AUDIT_FAILED', error.message); process.exitCode = 1; }
 }

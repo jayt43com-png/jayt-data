@@ -228,3 +228,24 @@ test('V2-10853: a repo marker written in a head-line note ("[repo: cc-cloud]") a
  const result = await run(dir, {repoRoots: {'cc-cloud': join(dir, 'cc')}});
  assert.equal(result.ideas[0].classification, 'DONE_CO_BANG_CHUNG');
 });
+import {truthGroup, soStatusOf} from '../scripts/idea-evidence-audit.mjs';
+test('V2-10951: the status column of the idea book is the truth; ĐÃ CÓ / DA CO / MỘT PHẦN / CHƯA CÓ normalise, anything else is unknown', () => {
+ assert.deepEqual(['ĐÃ CÓ', 'DA CO (Argon 20/11)', 'MỘT PHẦN', 'CHƯA CÓ', 'CHƯA', '', 'ĐÃ GIAO'].map(soStatusOf), ['DA_CO', 'DA_CO', 'MOT_PHAN', 'CHUA_CO', 'CHUA_CO', null, null]);
+});
+test('V2-10951: truthGroup - done only with a DONE item + test + commit and, for what a shopper sees, a passing shopper-click row', () => {
+ const ok = {classification: 'DONE_CO_BANG_CHUNG', evidence: {commit: 'abc1234'}};
+ assert.equal(truthGroup({...ok, nhom: 'luat', so: 'CHUA_CO'}), 'xong_that');
+ assert.equal(truthGroup({...ok, nhom: 'giao_dien', so: 'MOT_PHAN', bam: true}), 'xong_that');
+ assert.equal(truthGroup({...ok, nhom: 'giao_dien', so: 'MOT_PHAN', bam: false}), 'cho_khach_bam');
+ assert.equal(truthGroup({...ok, nhom: 'du_lieu', so: 'CHUA_CO'}), 'cho_khach_bam');
+ assert.equal(truthGroup({classification: 'DONE_CO_BANG_CHUNG', evidence: {commit: null}, nhom: 'luat', so: 'MOT_PHAN'}), 'mot_phan');
+});
+test('V2-10951: without proof the book column decides; a written ĐÃ CÓ without proof waits for the shopper-click check when shoppers see it', () => {
+ assert.equal(truthGroup({classification: 'CHUA', nhom: 'giao_dien', so: 'CHUA_CO'}), 'chua_co');
+ assert.equal(truthGroup({classification: 'DONE_THIEU', nhom: 'giao_dien', so: 'CHUA_CO'}), 'chua_co');
+ assert.equal(truthGroup({classification: 'DONE_THIEU', nhom: 'luat', so: 'MOT_PHAN'}), 'mot_phan');
+ assert.equal(truthGroup({classification: 'DA_CO_THEO_SO', nhom: 'giao_dien', so: 'DA_CO'}), 'cho_khach_bam');
+ assert.equal(truthGroup({classification: 'DA_CO_THEO_SO', nhom: 'luat', so: 'DA_CO'}), 'mot_phan');
+ assert.equal(truthGroup({classification: 'CHUA', nhom: 'khac', so: null}), 'chua_co');
+ assert.equal(truthGroup({classification: 'BO_DE_SAU', nhom: 'luat', so: 'MOT_PHAN'}), 'bo_de_sau');
+});
