@@ -1,0 +1,55 @@
+{
+ "source": "fixture",
+ "observed_at": "2026-11-08T04:52:51.860Z",
+ "status": {
+  "schema": "jayt-inbox-v1",
+  "records": [],
+  "processed": {},
+  "latestExports": {},
+  "outbox": [
+   {
+    "id": "9ebe57c96bc4ef6aec0184e9ec1b1c1bbc13d4dda8875afb59713360c4eb787f",
+    "type": "inbox_stale",
+    "channel": "telegram",
+    "status": "pending",
+    "day": "2026-11-05",
+    "recipient_day_key": null,
+    "created_at": "2026-11-08T04:52:51.860Z",
+    "expires_at": "2026-11-09T01:00:00.000Z",
+    "content": {
+     "schema": "jayt-inbox-reminder-v1",
+     "recipient": "Tổng Điều Hành",
+     "slot": "2026-11-05T01:00:00.000Z",
+     "platforms": [
+      "shopee",
+      "lazada"
+     ],
+     "message": "CSV quá 4 ngày hoặc chưa có: tải bản xuất mới từ tài khoản affiliate và thả vào state/inbox.",
+     "schedule": "Thứ hai và thứ năm, 08:00 Asia/Ho_Chi_Minh"
+    }
+   }
+  ],
+  "updatedAt": "2026-11-08T04:52:51.860Z",
+  "channels": {
+   "shopee": {
+    "latestExport": null,
+    "flags": [
+     "INBOX_STALE"
+    ]
+   },
+   "lazada": {
+    "latestExport": null,
+    "flags": [
+     "INBOX_STALE"
+    ]
+   }
+  },
+  "flags": [
+   "INBOX_STALE"
+  ],
+  "adapter": {
+   "channel": "telegram",
+   "enabled": false
+  }
+ }
+}
