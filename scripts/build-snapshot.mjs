@@ -15,6 +15,7 @@ import {rankDeals, applyPriceFit} from '../lib/rank-deals.mjs';
 import {listingTradedProof} from '../lib/listing-traded-proof.mjs';
 import {observationMatchesRow} from '../lib/observation-sources.mjs';
 import {compactPayloadBody} from '../lib/payload-compact.mjs';
+import {historySaving} from '../lib/history-saving.mjs';
 import {selectAffordableDeals} from '../lib/deal-price-band.mjs';
 import {enrichDealImages} from '../lib/deal-image-enrich.mjs';
 import {collectMultiCoupons, COUPON_JOBS} from './coupon-multi-job.mjs';
@@ -182,7 +183,7 @@ function snapshotPriceEvidence(row, item, input, {now, links, allowFixtures, pri
  return {evidence_level: level, evidence_label: label,
   ...(tierText ? {evidence_tier: tier.tier, evidence_text: tierText, price_history_days: tier.price_history_days} : {}),
   ...(sparkline ? {sparkline} : {}),
-  ...(strike ? {price_original: strike} : {}),
+  ...(strike ? {price_original: strike} : tierText ? historySaving(tier, price) ?? {} : {}),
   ...(minimum !== null ? {price_min_30d: minimum} : {}),
   ...(comparisons.length >= 2 ? {price_by_platform: comparisons} : {})};
 }
