@@ -1,9 +1,28 @@
 {
  "schema": "jayt-brand-safety-v1",
- "checkedAt": "2026-11-21T00:44:55.804Z",
+ "checkedAt": "2026-11-21T00:56:09.445Z",
  "scope": "LOCAL_RULES_AND_SOURCE_EVIDENCE",
- "checked": 6956,
- "blocked": 0,
+ "checked": 1000,
+ "blocked": 3,
  "cleaned": 0,
- "events": []
+ "events": [
+  {
+   "id": "62_253058422",
+   "platform": "tiki.vn",
+   "reason": "RESTRICTED_PRODUCT",
+   "fields": []
+  },
+  {
+   "id": "62_262037762",
+   "platform": "tiki.vn",
+   "reason": "RESTRICTED_PRODUCT",
+   "fields": []
+  },
+  {
+   "id": "62_262687871",
+   "platform": "tiki.vn",
+   "reason": "RESTRICTED_PRODUCT",
+   "fields": []
+  }
+ ]
 }
