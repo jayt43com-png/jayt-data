@@ -10,11 +10,11 @@ const series = prices => prices.map((price, index) => obs(prices.length - 1 - in
 test('a SKU with >= 7 days has all five milestones with the real values', () => {
  const out = priceMilestones(series([120, 110, 100, 105, 130, 125, 120, 118, 115, 112]), {now});
  assert.equal(out.days_observed, 10); assert.equal(out.low_30d.price_vnd, 100); assert.equal(out.high_30d.price_vnd, 130);
- assert.equal(out.first.price_vnd, 120); assert.equal(out.current_vnd, 112); assert.equal(out.price_7d_ago.price_vnd, 100);
+ assert.equal(out.first_observed.price_vnd, 120); assert.equal(out.latest.price_vnd, 112); assert.equal(out.price_7d_ago.price_vnd, 100);
 });
-test('a SKU under 7 days hides low_30d / high_30d (no 30-day claim) but keeps first and current', () => {
+test('a SKU under 7 days hides low_30d / high_30d (no 30-day claim) but keeps first_observed and latest', () => {
  const out = priceMilestones(series([120, 110, 100, 105, 130]), {now});
- assert.equal(out.days_observed, 5); assert.equal('low_30d' in out, false); assert.equal('high_30d' in out, false); assert.equal(out.current_vnd, 130);
+ assert.equal(out.days_observed, 5); assert.equal('low_30d' in out, false); assert.equal('high_30d' in out, false); assert.equal(out.latest.price_vnd, 130);
 });
 test('candidate-source observations and invalid rows are ignored', () => {
  const rows = [...series([100, 100, 100, 100, 100, 100, 100]), obs(3, 1, {source_kind: 'CANDIDATE_TIKTOK'}), {observed_at: 'x', price_vnd: 5}, obs(2, -9), obs(1, 0.5)];
@@ -23,7 +23,7 @@ test('candidate-source observations and invalid rows are ignored', () => {
 test('one value per Vietnam calendar day: the latest capture of a day wins', () => {
  const day = [obs(1, 100, {observed_at: '2026-11-15T01:00:00Z'}), obs(1, 90, {observed_at: '2026-11-15T09:00:00Z'})];
  assert.equal(priceMilestones([...day, ...series([100, 100, 100, 100, 100, 100])], {now}).days_observed, 7);
- assert.equal(priceMilestones(day, {now}).current_vnd, 90);
+ assert.equal(priceMilestones(day, {now}).latest.price_vnd, 90);
 });
 test('observations older than 30 days or from the future do not count; nothing -> null', () => {
  assert.equal(priceMilestones([obs(31, 10), {...obs(0, 10), observed_at: new Date(now + DAY).toISOString()}], {now}), null);
@@ -46,7 +46,7 @@ test('savedItemChange: only codes that were not there at save time are "new"', (
 test('feed provenance: supported feed kinds -> observed price retained', () => {
  for (const source_kind of ['feed', 'ACCESSTRADE_DATAFEED', 'ACCESSTRADE_DATAFEED_PRICE_OBSERVED',
   'ACCESSTRADE_TIKTOK_FEED_ORIGINAL_PRICE_OBSERVED', 'ACCESSTRADE_TIKTOKSHOP_PRODUCT_FEED', 'LAZADA_OPEN_API_PRICE_OBSERVED']) {
-  assert.equal(priceMilestones([obs(0, 123, {source_kind})], {now}).current_vnd, 123, source_kind);
+  assert.equal(priceMilestones([obs(0, 123, {source_kind})], {now}).latest.price_vnd, 123, source_kind);
  }
 });
 test('feed provenance: missing, unknown, manual or candidate kind -> null', () => {
@@ -75,19 +75,19 @@ test('feed provenance: many invalid observations -> valid feed history survives'
 test('milestone contract: seven days -> exact schema keys, values and source timestamps', () => {
  const rows = series([120, 110, 100, 105, 130, 125, 118]);
  const mark = row => ({price_vnd: row.price_vnd, observed_at: row.observed_at});
- assert.deepEqual(priceMilestones(rows, {now}), {days_observed: 7, first: mark(rows[0]), current_vnd: 118,
+ assert.deepEqual(priceMilestones(rows, {now}), {days_observed: 7, first_observed: mark(rows[0]), latest: mark(rows[6]),
   price_7d_ago: null, low_30d: mark(rows[2]), high_30d: mark(rows[4])});
 });
-test('milestone contract: six days -> first/current retained and low/high absent', () => {
+test('milestone contract: six days -> first_observed/latest retained and low/high absent', () => {
  const rows = series([120, 110, 100, 105, 130, 125]);
  assert.deepEqual(priceMilestones(rows, {now}), {days_observed: 6,
-  first: {price_vnd: 120, observed_at: rows[0].observed_at}, current_vnd: 125, price_7d_ago: null});
+  first_observed: {price_vnd: 120, observed_at: rows[0].observed_at}, latest: {price_vnd: 125, observed_at: rows[5].observed_at}, price_7d_ago: null});
 });
 test('milestone contract: equal extrema and reversed input -> earliest tied timestamp, no mutation', () => {
  const rows = series([100, 100, 100, 100, 100, 100, 100]).reverse();
  rows.forEach(Object.freeze); Object.freeze(rows);
  const out = priceMilestones(rows, {now});
- assert.deepEqual(out.low_30d, out.first); assert.deepEqual(out.high_30d, out.first);
+ assert.deepEqual(out.low_30d, out.first_observed); assert.deepEqual(out.high_30d, out.first_observed);
  assert.equal(rows[0].observed_at, new Date(now).toISOString());
 });
 test('Vietnam days: captures either side of 17:00 UTC -> distinct days', () => {
@@ -95,26 +95,26 @@ test('Vietnam days: captures either side of 17:00 UTC -> distinct days', () => {
  const midnight = obs(0, 90, {observed_at: '2026-11-19T17:00:00.000Z'});
  const later = obs(0, 80, {observed_at: '2026-11-20T16:59:59.999Z'});
  const out = priceMilestones([later, before, midnight], {now});
- assert.equal(out.days_observed, 2); assert.equal(out.current_vnd, 80); assert.equal(out.first.price_vnd, 100);
+ assert.equal(out.days_observed, 2); assert.equal(out.latest.price_vnd, 80); assert.equal(out.first_observed.price_vnd, 100);
 });
 test('Vietnam days: equivalent offsets on one day -> latest capture wins', () => {
  const out = priceMilestones([obs(0, 80, {observed_at: '2026-11-20T23:00:00+07:00'}),
   obs(0, 90, {observed_at: '2026-11-19T17:00:00Z'})], {now});
- assert.equal(out.days_observed, 1); assert.equal(out.first.price_vnd, 80); assert.equal(out.current_vnd, 80);
+ assert.equal(out.days_observed, 1); assert.equal(out.first_observed.price_vnd, 80); assert.equal(out.latest.price_vnd, 80);
 });
 test('Vietnam days: thousands of same-day captures -> one day without low/high', () => {
  const rows = Array.from({length: 10000}, (_, i) => obs(0, 10000 - i, {observed_at: new Date(now - i).toISOString()}));
  const out = priceMilestones(rows, {now});
- assert.equal(out.days_observed, 1); assert.equal(out.current_vnd, 10000);
+ assert.equal(out.days_observed, 1); assert.equal(out.latest.price_vnd, 10000);
  assert.equal('low_30d' in out, false); assert.equal('high_30d' in out, false);
 });
 test('time window: exactly thirty days old -> excluded; one millisecond newer -> retained', () => {
  assert.equal(priceMilestones([obs(30, 100)], {now}), null);
  const row = obs(0, 90, {observed_at: new Date(now - 30 * DAY + 1).toISOString()});
- assert.equal(priceMilestones([row], {now}).current_vnd, 90);
+ assert.equal(priceMilestones([row], {now}).latest.price_vnd, 90);
 });
 test('time window: now -> included; one millisecond in future -> excluded', () => {
- assert.equal(priceMilestones([obs(0, 100)], {now}).current_vnd, 100);
+ assert.equal(priceMilestones([obs(0, 100)], {now}).latest.price_vnd, 100);
  assert.equal(priceMilestones([obs(0, 90, {observed_at: new Date(now + 1).toISOString()})], {now}), null);
 });
 test('time window: invalid clock -> null', () => {
@@ -131,8 +131,8 @@ test('valid observation: missing or invalid price/time -> null', () => {
  }
  assert.equal(priceMilestones([null, undefined, {}, []], {now}), null);
  assert.equal(priceMilestones({}, {now}), null);
- assert.equal(priceMilestones([obs(0, 1)], {now}).current_vnd, 1);
- assert.equal(priceMilestones([obs(0, Number.MAX_SAFE_INTEGER)], {now}).current_vnd, Number.MAX_SAFE_INTEGER);
+ assert.equal(priceMilestones([obs(0, 1)], {now}).latest.price_vnd, 1);
+ assert.equal(priceMilestones([obs(0, Number.MAX_SAFE_INTEGER)], {now}).latest.price_vnd, Number.MAX_SAFE_INTEGER);
 });
 test('seven-day milestone: exact seven/eight day boundaries -> source point retained', () => {
  for (const age of [7 * DAY, 8 * DAY]) {
