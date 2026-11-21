@@ -3,9 +3,9 @@
  "total": 80,
  "truth_counts": {
   "xong_that": 15,
-  "cho_khach_bam": 51,
-  "mot_phan": 11,
-  "chua_co": 1,
+  "cho_khach_bam": 48,
+  "mot_phan": 13,
+  "chua_co": 2,
   "bo_de_sau": 2
  },
  "counts": {
@@ -406,7 +406,7 @@
    "status_written": "MỘT PHẦN",
    "so_status": "MOT_PHAN",
    "khach_bam": false,
-   "group": "cho_khach_bam",
+   "group": "mot_phan",
    "classification": "DONE_CO_BANG_CHUNG",
    "missing": [],
    "backlog_items": [
@@ -448,7 +448,7 @@
    "status_written": "CHƯA CÓ",
    "so_status": "CHUA_CO",
    "khach_bam": false,
-   "group": "cho_khach_bam",
+   "group": "chua_co",
    "classification": "DONE_CO_BANG_CHUNG",
    "missing": [],
    "backlog_items": [
@@ -1046,7 +1046,7 @@
    "status_written": "MỘT PHẦN",
    "so_status": "MOT_PHAN",
    "khach_bam": false,
-   "group": "cho_khach_bam",
+   "group": "mot_phan",
    "classification": "DONE_CO_BANG_CHUNG",
    "missing": [],
    "backlog_items": [
