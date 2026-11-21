@@ -29,7 +29,7 @@ async function loadDiem(path) {
 //   DONE_CO_BANG_CHUNG  a DONE BACKLOG item names the idea id AND has a KET_QUA (state/<V2-id>.report.md or a RESULT/KET_QUA line)
 //                       AND names a code file that exists in the repo AND a test file that exists in the repo
 //   DONE_THIEU          some BACKLOG item names the idea id (any status) but one of the four proofs is missing
-//   CHUA                no BACKLOG item names the idea id
+//   CHUA                no BACKLOG item names the idea id and the book does not say DA CO with an evidence text\n//   DA_CO_THEO_SO       (V2-10847) the book says ĐÃ CÓ / DA CO with an evidence text but no BACKLOG item; the text is carried as is, the V2 items and studio files it names are checked (never invented)\n//   BO_DE_SAU           a Chairman decision override (state/idea-item-map.json decision: BO | DE_SAU)
 // Output is deterministic (ideas in book order, evidence arrays sorted), so a re-run gives byte-identical JSON.
 
 const CODE_FILE = /\b((?:lib|scripts|src|qa|config)\/[\w./-]+\.(?:mjs|cjs|js|ps1))\b/g;
@@ -40,8 +40,11 @@ const escape = text => text.replace(/[.*+?^${}()|[\]\\]/g, '\\$&');
 
 // Ideas = every distinct ID found in the first column of every table whose header starts with "ID" (open items, decisions, the 17 audit sections, the 10 implicit YN ideas).
 // 17/11 count of the book: 132 table rows, 80 distinct IDs (open-items rows repeat audit rows). The brief said 81; the file has 80, so the module reports what it finds and the test compares against the file itself.
+const foldText = text => String(text).normalize('NFD').replace(/\p{M}/gu, '').replace(/đ/gi, 'd').toLowerCase();
+// V2-10847: the status may sit in any column ("| **BS-01** | ... | **ĐÃ CÓ** | evidence |", "| BS-02 | DA CO (Argon 20/11) | ..."): a short cell that starts with da co / mot phan / chua co.
+const STATUS_CELL = /^(da co|mot phan|chua co)\b/;
 export function parseIdeas(markdown) {
- const ideas = [], seen = new Set();
+ const ideas = [], byId = new Map();
  let inTable = false;
  for (const line of String(markdown).split(/\r?\n/)) {
   if (!line.startsWith('|')) { inTable = false; continue; }
@@ -49,14 +52,21 @@ export function parseIdeas(markdown) {
   if (/^ID$/i.test(row[0] ?? '')) { inTable = true; continue; }
   if (!inTable) continue;
   const id = (row[0] ?? '').replace(/[*`\s]/g, '');
-  if (!/^[A-Z]{2,4}-\d{1,3}$/.test(id) || seen.has(id)) continue;
-  seen.add(id);
+  if (!/^[A-Z]{2,4}-\d{1,3}$/.test(id)) continue;
   const text = row.slice(1).map(cell => cell.replace(/[*`]/g, '')).filter(Boolean);
-  ideas.push({id, status_written: /^(ĐÃ CÓ|MỘT PHẦN|CHƯA CÓ|CHƯA)/iu.test(text[0] ?? '') ? text[0] : '', title: (text.find(value => value.length > 24) ?? text[0] ?? '').slice(0, 160)});
+  const at = text.findIndex(cell => cell.length <= 40 && STATUS_CELL.test(foldText(cell)));
+  const written = /^(ĐÃ CÓ|MỘT PHẦN|CHƯA CÓ|CHƯA)/iu.test(text[0] ?? '') ? text[0] : at >= 0 ? text[at] : '';
+  const after = at >= 0 ? text.slice(at + 1) : [], note = (after.find(cell => /bang chung/.test(foldText(cell))) ?? after.at(-1) ?? '').trim();
+  const known = byId.get(id);
+  if (known) {
+   if (!known.status_written && written) { known.status_written = written; known.so_note = note; }
+   continue;
+  }
+  const idea = {id, status_written: written, title: (text.find(value => value.length > 24) ?? text[0] ?? '').slice(0, 160), so_note: written ? note : ''};
+  byId.set(id, idea); ideas.push(idea);
  }
- return ideas;
-}
-// A BACKLOG item = a "- [STATUS] V2-N | title" line plus its indented lines.
+ return ideas.map(({so_note, ...idea}) => ({...idea, ...(so_note ? {so_note} : {})}));
+}// A BACKLOG item = a "- [STATUS] V2-N | title" line plus its indented lines.
 export function parseBacklog(text) {
  const items = [];
  let current = null;
@@ -129,10 +139,18 @@ export async function auditIdeaEvidence({ideasPath, backlogPath, repoRoot = '.',
    missing = gap;
    evidence = {item: item.id, status: item.status, via: via ?? 'item', commit: commitOf.get(item.id) ?? null, ket_qua: proof.ket_qua, code: proof.code, tests: proof.tests, ...(proof.studio.length ? {studio: proof.studio} : {}), ...(argon ? {argon: {sha: argon.sha, ketluan: String(argon.ketluan).trim()}} : {})};
   } else evidence = null;
+  if (classification === 'CHUA' && !over.chua && idea.so_note && STATUS_CELL.test(foldText(idea.status_written)) && /^da co/.test(foldText(idea.status_written))) {
+   classification = 'DA_CO_THEO_SO'; missing = [];
+   const ids = unique(idea.so_note.match(/V2-\d+/g) ?? []), files = matchAll(idea.so_note, STUDIO_FILE);
+   evidence = {so_bang_chung: idea.so_note};
+   if (ids.length || files.length) evidence.checked = {items: Object.fromEntries(ids.map(id => [id, items.find(item => item.id === id)?.status ?? 'KHONG_CO_TRONG_BACKLOG'])),
+    ...(studio ? {files_on_studio: files.filter(file => studio.has(file)), files_missing: files.filter(file => !studio.has(file))} : {files_unchecked: files})};
+  }
+  if (over.decision) { classification = 'BO_DE_SAU'; missing = []; evidence = {decision: over.decision, ...(over.note ? {note: over.note} : {})}; }
   rows.push({id: idea.id, nhom, status_written: idea.status_written, classification, missing, ...(over.note ? {map_note: over.note} : {}),
    backlog_items: mentioning.map(item => item.id + ':' + item.status).sort(), evidence});
  }
- const counts = {DONE_CO_BANG_CHUNG: 0, DONE_UI_CO_DIEM_ARGON: 0, DONE_THIEU: 0, CHUA: 0};
+ const counts = {DONE_CO_BANG_CHUNG: 0, DONE_UI_CO_DIEM_ARGON: 0, DONE_THIEU: 0, CHUA: 0, DA_CO_THEO_SO: 0, BO_DE_SAU: 0};
  for (const row of rows) counts[row.classification]++;
  const result = {schema: 'jayt-idea-evidence-v2', total: rows.length, counts, ideas: rows, ...(now ? {generated_at: new Date(now).toISOString()} : {})};
  if (outPath) { await mkdir(dirname(resolve(outPath)), {recursive: true}); await writeFile(outPath, JSON.stringify(result, null, 1) + '\n'); }

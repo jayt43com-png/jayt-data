@@ -2,6 +2,8 @@
  "overrides": {
   "GC-02": {"exclude": ["V2-232", "V2-10829"], "chua": true, "note": "Kenh Telegram cong dong chua co bang chung da tao: viec cua Chu tich (VIEC_CHU_TICH_NGOI_MAY.md 21/11); V2-232 la bo dem tin hieu, V2-10829 chi nhac ma y tuong"},
   "ND-02": {"items": ["V2-10717"], "note": "Cong giong JayT = V2-10717, DONE 21/11 (5df1164f); chua noi vao rule-gates-run (V2-10720)"},
+  "UT-02": {"decision": "BO", "note": "Chu tich 20/11: BO (mau thuan luat khong noi hoa hong voi khach; PHAN_LOAI_21_Y_TUONG_2011.md)"},
+  "DN-04": {"decision": "DE_SAU", "note": "Chu tich 20/11: DE SAU (can danh sach quan that thoa thuan Qua JayT; cam bia doi tac)"},
   "YN-08": {"items": ["V2-226"], "note": "Fair-Shelf Mix = V2-226 theo so y tuong; V2-243/V2-255 khong khop (Argon 21/11, da kiem)"}
  }
 }

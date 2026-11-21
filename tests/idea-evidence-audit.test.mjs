@@ -48,7 +48,7 @@ test('parseBacklog: status, id and indented lines', () => {
 test('three branches: full proof -> DONE_CO_BANG_CHUNG, item without test -> DONE_THIEU, no item -> CHUA (AA-011 is not AA-01)', async () => {
  const dir = await repo(), result = await run(dir), by = Object.fromEntries(result.ideas.map(idea => [idea.id, idea.classification]));
  assert.deepEqual(by, {'AA-01': 'DONE_CO_BANG_CHUNG', 'BB-02': 'DONE_THIEU', 'CC-03': 'CHUA', 'DD-04': 'CHUA'});
- assert.deepEqual(result.counts, {DONE_CO_BANG_CHUNG: 1, DONE_UI_CO_DIEM_ARGON: 0, DONE_THIEU: 1, CHUA: 2});
+ assert.deepEqual(result.counts, {DONE_CO_BANG_CHUNG: 1, DONE_UI_CO_DIEM_ARGON: 0, DONE_THIEU: 1, CHUA: 2, DA_CO_THEO_SO: 0, BO_DE_SAU: 0});
  assert.equal(Object.values(result.counts).reduce((a, b) => a + b, 0), result.total);
  assert.deepEqual(result.ideas[0].evidence, {item: 'V2-1', status: 'DONE', via: 'item', commit: null, ket_qua: true, code: ['lib/aa.mjs'], tests: ['tests/aa.test.mjs']});
 });
@@ -150,4 +150,31 @@ test('a missing or broken map file changes nothing', async () => {
  const dir = await repo(); await writeFile(join(dir, 'bad.json'), '{not json');
  const a = await run(dir, {commitIndex: new Map()}), b = await run(dir, {mapPath: join(dir, 'bad.json'), commitIndex: new Map()});
  assert.equal(JSON.stringify(a), JSON.stringify(b));
+});
+const BOOK2 = `# So
+| ID | Trạng thái | Nội dung | Ghi chú |
+|---|---|---|---|
+| EE-05 | ĐÃ GIAO | giao cho Argon | |
+| FF-06 | DA CO (Argon 20/11) | ý đã làm | [20/11 Argon: da lam, bang chung: V2-1, V2-3, V2-99, ui/x.css, ui/gone.css] |
+| GG-07 | CHƯA CÓ | ý chủ tịch bỏ | |
+| HH-08 | CHƯA CÓ | ý chưa làm | |
+## Kiểm
+| ID | Nội dung | Nguồn | Hiện trạng | Bằng chứng |
+|---|---|---|---|---|
+| **EE-05** | ý đã thấy trên bản thật | 07/11 | **ĐÃ CÓ** | Ảnh D3 chạy đúng ở 375px. |
+`;
+test('V2-10847: the status cell is read from any column; a written ĐÃ CÓ / DA CO without a BACKLOG item is DA_CO_THEO_SO with its own evidence text, never CHUA', async () => {
+ assert.equal(parseIdeas(BOOK2).find(idea => idea.id === 'EE-05').status_written, 'ĐÃ CÓ');
+ const dir = await repo(); await writeFile(join(dir, 'ideas.md'), BOOK2);
+ const result = await run(dir, {studioFiles: new Set(['ui/x.css'])}), by = Object.fromEntries(result.ideas.map(idea => [idea.id, idea]));
+ assert.equal(by['EE-05'].classification, 'DA_CO_THEO_SO'); assert.equal(by['EE-05'].evidence.so_bang_chung, 'Ảnh D3 chạy đúng ở 375px.');
+ assert.equal(by['FF-06'].classification, 'DA_CO_THEO_SO');
+ assert.deepEqual(by['FF-06'].evidence.checked, {items: {'V2-1': 'DONE', 'V2-3': 'READY', 'V2-99': 'KHONG_CO_TRONG_BACKLOG'}, files_on_studio: ['ui/x.css'], files_missing: ['ui/gone.css']});
+ assert.equal(by['HH-08'].classification, 'CHUA'); assert.equal(by['GG-07'].classification, 'CHUA');
+});
+test('V2-10847: a Chairman decision override (BO / DE_SAU) is its own class and does not count as unfinished', async () => {
+ const dir = await repo(); await writeFile(join(dir, 'ideas.md'), BOOK2); await writeFile(join(dir, 'map.json'), JSON.stringify({overrides: {'GG-07': {decision: 'BO', note: 'Chu tich 20/11'}}}));
+ const result = await run(dir, {mapPath: join(dir, 'map.json')}), row = result.ideas.find(idea => idea.id === 'GG-07');
+ assert.equal(row.classification, 'BO_DE_SAU'); assert.deepEqual(row.evidence, {decision: 'BO', note: 'Chu tich 20/11'});
+ assert.equal(Object.values(result.counts).reduce((a, b) => a + b, 0), result.total);
 });
