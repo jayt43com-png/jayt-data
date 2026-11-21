@@ -360,6 +360,8 @@ export function mergeSnapshotFeeds(base, previous, staged, jobs, {now = Date.now
  }
  if (jobs['venue-source']?.status === 'READY_OFFLINE' && staged['venue-source']) input.feeds.venueSources = staged['venue-source'];
  if (jobs['sale-source']?.status === 'READY_OFFLINE' && staged['sale-source']) input.saleCalendar = staged['sale-source'];
+ // 21/11 DN-03: Metiz showtimes written by scripts/movie-showtimes-job.mjs; the snapshot shows them only while observed_at is within 24 h.
+ input.movieShowtimes = await optional('state/out/movie-showtimes.json') ?? undefined;
  input.links = [...new Map(links.map(link => [link.destination_url, link])).values()];
  return input;
 }
