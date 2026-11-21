@@ -2,9 +2,9 @@
  "schema": "jayt-idea-evidence-v2",
  "total": 80,
  "counts": {
-  "DONE_CO_BANG_CHUNG": 46,
-  "DONE_UI_CO_DIEM_ARGON": 4,
-  "DONE_THIEU": 12,
+  "DONE_CO_BANG_CHUNG": 53,
+  "DONE_UI_CO_DIEM_ARGON": 5,
+  "DONE_THIEU": 4,
   "CHUA": 1,
   "DA_CO_THEO_SO": 15,
   "BO_DE_SAU": 2
@@ -40,12 +40,8 @@
    "id": "BS-03",
    "nhom": "giao_dien",
    "status_written": "MỘT PHẦN",
-   "classification": "DONE_THIEU",
-   "missing": [
-    "KET_QUA",
-    "CODE_STUDIO",
-    "DIEM_ARGON"
-   ],
+   "classification": "DONE_UI_CO_DIEM_ARGON",
+   "missing": [],
    "backlog_items": [
     "V2-10845:DONE",
     "V2-10850:DONE"
@@ -53,11 +49,18 @@
    "evidence": {
     "item": "V2-10845",
     "status": "DONE",
-    "via": "item",
+    "via": "argon",
     "commit": "f00117dd",
     "ket_qua": false,
     "code": [],
-    "tests": []
+    "tests": [],
+    "studio": [
+     "design-ref/QUY_CHUAN_THIET_KE_VA_TUONG_TAC.md"
+    ],
+    "argon": {
+     "sha": "effa3896",
+     "ketluan": "VERDICT: DAT"
+    }
    }
   },
   {
@@ -117,6 +120,7 @@
    "status_written": "MỘT PHẦN",
    "classification": "DONE_THIEU",
    "missing": [
+    "FRAME_NGOAI_NHANH_GOP",
     "DIEM_ARGON"
    ],
    "map_note": "Codex frame TL3MUCGIA375 (26ef3827, tren opc/frame-gop): KET_QUA tu bao chua dat het cong; V2-10848 trung voi frame nay",
@@ -130,7 +134,7 @@
      "id": "TL3MUCGIA375",
      "status": "done",
      "commit": "26ef3827",
-     "in_ref": true
+     "in_ref": false
     }
    }
   },
@@ -169,6 +173,7 @@
    "status_written": "MỘT PHẦN",
    "classification": "DONE_THIEU",
    "missing": [
+    "FRAME_NGOAI_NHANH_GOP",
     "DIEM_ARGON"
    ],
    "map_note": "Codex frame CHIPSACH375 (7b38bb22, tren opc/frame-gop): KET_QUA tu bao chua dat het cong; V2-10849 trung voi frame nay",
@@ -182,7 +187,7 @@
      "id": "CHIPSACH375",
      "status": "done",
      "commit": "7b38bb22",
-     "in_ref": true
+     "in_ref": false
     }
    }
   },
@@ -316,7 +321,11 @@
     "via": "item",
     "commit": "155ca87",
     "ket_qua": false,
-    "code": [],
+    "code": [
+     "lib/search-and-seo-builder.js",
+     "scripts/build-search-and-seo.js",
+     "scripts/publish-cloud-state.js"
+    ],
     "tests": []
    }
   },
@@ -409,7 +418,7 @@
     "V2-10704:HOLD",
     "V2-10707:HOLD",
     "V2-10820:HOLD",
-    "V2-10833:READY",
+    "V2-10833:DOING",
     "V2-10834:READY",
     "V2-226:DONE",
     "V2-255:DONE",
@@ -441,7 +450,7 @@
    "backlog_items": [
     "V2-10820:HOLD",
     "V2-10821:HOLD",
-    "V2-10833:READY",
+    "V2-10833:DOING",
     "V2-10834:READY",
     "V2-10835:READY",
     "V2-10836:READY",
@@ -507,12 +516,8 @@
    "id": "KC-03",
    "nhom": "du_lieu",
    "status_written": "CHƯA CÓ",
-   "classification": "DONE_THIEU",
-   "missing": [
-    "KET_QUA",
-    "CODE",
-    "TEST"
-   ],
+   "classification": "DONE_CO_BANG_CHUNG",
+   "missing": [],
    "backlog_items": [
     "V2-232:DONE",
     "V2-244:DONE",
@@ -521,87 +526,17 @@
     "V2-286:DONE"
    ],
    "evidence": {
-    "item": "V2-232",
+    "item": "V2-286",
     "status": "DONE",
     "via": "item",
-    "commit": "8d6e540d",
-    "ket_qua": false,
-    "code": [],
-    "tests": [],
-    "studio": [
-     "design-ref/anh-chu-tich-0511/sau-1280-sang.png",
-     "design-ref/anh-chu-tich-0511/sau-1280-toi.png",
-     "design-ref/anh-chu-tich-0511/sau-375-sang.png",
-     "design-ref/anh-chu-tich-0511/sau-375-toi.png",
-     "design-ref/anh-chu-tich-0511/sau-390-sang.png",
-     "design-ref/anh-chu-tich-0511/sau-390-toi.png",
-     "qa/screens/dark-palette/after-11-11-375-dark.png",
-     "qa/screens/dark-palette/after-11-11-375-light.png",
-     "qa/screens/dark-palette/after-api-error-1280-dark.png",
-     "qa/screens/dark-palette/after-api-error-375-dark.png",
-     "qa/screens/dark-palette/after-api-error-390-dark.png",
-     "qa/screens/dark-palette/after-api-loading-1280-dark.png",
-     "qa/screens/dark-palette/after-api-loading-375-dark.png",
-     "qa/screens/dark-palette/after-api-loading-390-dark.png",
-     "qa/screens/dark-palette/after-books-1280-dark.png",
-     "qa/screens/dark-palette/after-books-1280-light.png",
-     "qa/screens/dark-palette/after-books-375-dark.png",
-     "qa/screens/dark-palette/after-books-375-light.png",
-     "qa/screens/dark-palette/after-books-390-dark.png",
-     "qa/screens/dark-palette/after-books-390-light.png",
-     "qa/screens/dark-palette/after-bundle-1280-dark.png",
-     "qa/screens/dark-palette/after-bundle-1280-light.png",
-     "qa/screens/dark-palette/after-bundle-375-dark.png",
-     "qa/screens/dark-palette/after-bundle-375-light.png",
-     "qa/screens/dark-palette/after-bundle-390-dark.png",
-     "qa/screens/dark-palette/after-bundle-390-light.png",
-     "qa/screens/dark-palette/after-bundle-adjust-1280-dark.png",
-     "qa/screens/dark-palette/after-bundle-adjust-1280-light.png",
-     "qa/screens/dark-palette/after-bundle-adjust-375-dark.png",
-     "qa/screens/dark-palette/after-bundle-adjust-375-light.png",
-     "qa/screens/dark-palette/after-bundle-adjust-390-dark.png",
-     "qa/screens/dark-palette/after-bundle-adjust-390-light.png",
-     "qa/screens/dark-palette/after-detail-1280-dark.png",
-     "qa/screens/dark-palette/after-detail-1280-light.png",
-     "qa/screens/dark-palette/after-detail-375-dark.png",
-     "qa/screens/dark-palette/after-detail-375-light.png",
-     "qa/screens/dark-palette/after-detail-390-dark.png",
-     "qa/screens/dark-palette/after-detail-390-light.png",
-     "qa/screens/dark-palette/after-home-1280-dark.png",
-     "qa/screens/dark-palette/after-home-1280-light.png",
-     "qa/screens/dark-palette/after-home-375-dark.png",
-     "qa/screens/dark-palette/after-home-375-light.png",
-     "qa/screens/dark-palette/after-home-390-dark.png",
-     "qa/screens/dark-palette/after-home-390-light.png",
-     "qa/screens/dark-palette/after-product-1280-dark.png",
-     "qa/screens/dark-palette/after-product-1280-light.png",
-     "qa/screens/dark-palette/after-product-375-dark.png",
-     "qa/screens/dark-palette/after-product-375-light.png",
-     "qa/screens/dark-palette/after-product-390-dark.png",
-     "qa/screens/dark-palette/after-product-390-light.png",
-     "qa/screens/dark-palette/after-shop-1280-dark.png",
-     "qa/screens/dark-palette/after-shop-1280-light.png",
-     "qa/screens/dark-palette/after-shop-375-dark.png",
-     "qa/screens/dark-palette/after-shop-375-light.png",
-     "qa/screens/dark-palette/after-shop-390-dark.png",
-     "qa/screens/dark-palette/after-shop-390-light.png",
-     "qa/screens/layout-after-1.png",
-     "qa/screens/layout-after-2.png",
-     "qa/screens/layout-after-3.png",
-     "qa/screens/layout-after-5.png",
-     "qa/screens/layout-after-7.png",
-     "qa/screens/layout-after-8.png",
-     "qa/screens/layout-after-9.png",
-     "qa/screens/layout-after-fallback.png",
-     "qa/screens/layout-after-promoted-image.png",
-     "qa/screens/layout-regression-1.png",
-     "qa/screens/layout-regression-2.png",
-     "qa/screens/layout-regression-3.png",
-     "qa/screens/layout-regression-4.png",
-     "qa/screens/layout-regression-5.png",
-     "qa/screens/layout-regression-9.png",
-     "qa/social-proof-counters.cjs",
-     "social-proof-counters.js"
+    "commit": "34bdbf2",
+    "ket_qua": true,
+    "code": [
+     "lib/live-activity-pulse.js",
+     "scripts/build-live-activity.js"
+    ],
+    "tests": [
+     "test/live-activity.test.js"
     ]
    }
   },
@@ -705,11 +640,8 @@
    "id": "GC-04",
    "nhom": "van_hanh",
    "status_written": "CHƯA CÓ",
-   "classification": "DONE_THIEU",
-   "missing": [
-    "CODE",
-    "TEST"
-   ],
+   "classification": "DONE_CO_BANG_CHUNG",
+   "missing": [],
    "backlog_items": [
     "V2-10830:DONE",
     "V2-285:DONE"
@@ -720,8 +652,15 @@
     "via": "item",
     "commit": "ae9ff2e",
     "ket_qua": true,
-    "code": [],
-    "tests": []
+    "code": [
+     "functions/push-subscription.js",
+     "functions/share-target.js",
+     "lib/jayt-push-subscription.js"
+    ],
+    "tests": [
+     "test/retention.test.js",
+     "test/share-target-extract.test.js"
+    ]
    }
   },
   {
@@ -1159,36 +1098,25 @@
    "id": "UT-03",
    "nhom": "luat",
    "status_written": "CHƯA CÓ",
-   "classification": "DONE_THIEU",
-   "missing": [
-    "KET_QUA",
-    "CODE",
-    "TEST"
-   ],
+   "classification": "DONE_CO_BANG_CHUNG",
+   "missing": [],
    "backlog_items": [
     "V2-263:DONE",
     "V2-279:DONE",
     "V2-286:DONE"
    ],
    "evidence": {
-    "item": "V2-263",
+    "item": "V2-286",
     "status": "DONE",
     "via": "item",
-    "commit": "bd610aa4",
-    "ket_qua": false,
-    "code": [],
-    "tests": [],
-    "studio": [
-     "qa/community-events.cjs",
-     "qa/screens/dark-palette/after-11-11-375-light.png",
-     "qa/screens/dark-palette/after-11-11-390-light.png",
-     "qa/screens/dark-palette/after-shop-1280-dark.png",
-     "qa/screens/layout-regression-1.png",
-     "qa/screens/v2-158-shop-375.png",
-     "qa/screens/v2-164-buy-1280.png",
-     "qa/screens/v2-164-buy-375.png",
-     "state/V2-263.report.md",
-     "state/V2-263.status.json"
+    "commit": "34bdbf2",
+    "ket_qua": true,
+    "code": [
+     "lib/live-activity-pulse.js",
+     "scripts/build-live-activity.js"
+    ],
+    "tests": [
+     "test/live-activity.test.js"
     ]
    }
   },
@@ -1321,12 +1249,8 @@
    "id": "HT-05",
    "nhom": "van_hanh",
    "status_written": "CHƯA CÓ",
-   "classification": "DONE_THIEU",
-   "missing": [
-    "KET_QUA",
-    "CODE",
-    "TEST"
-   ],
+   "classification": "DONE_CO_BANG_CHUNG",
+   "missing": [],
    "backlog_items": [
     "V2-264:DONE",
     "V2-265:DONE",
@@ -1335,13 +1259,18 @@
     "V2-289:DONE"
    ],
    "evidence": {
-    "item": "V2-273",
+    "item": "V2-264",
     "status": "DONE",
     "via": "item",
-    "commit": "699e5114",
-    "ket_qua": false,
-    "code": [],
-    "tests": []
+    "commit": "856c389",
+    "ket_qua": true,
+    "code": [
+     "lib/data-health.js",
+     "scripts/build-data-health.js"
+    ],
+    "tests": [
+     "test/data-health.test.js"
+    ]
    }
   },
   {
@@ -1510,12 +1439,8 @@
    "id": "YN-07",
    "nhom": "du_lieu",
    "status_written": "",
-   "classification": "DONE_THIEU",
-   "missing": [
-    "KET_QUA",
-    "CODE",
-    "TEST"
-   ],
+   "classification": "DONE_CO_BANG_CHUNG",
+   "missing": [],
    "backlog_items": [
     "V2-231:DONE"
    ],
@@ -1524,9 +1449,13 @@
     "status": "DONE",
     "via": "item",
     "commit": "8f2ef8ad",
-    "ket_qua": false,
-    "code": [],
-    "tests": [],
+    "ket_qua": true,
+    "code": [
+     "assets/specs/savings-equivalence.js"
+    ],
+    "tests": [
+     "qa/savings-equivalence.cjs"
+    ],
     "studio": [
      "_worker.js",
      "assets/specs/jayt-studio-app.js",
@@ -1730,11 +1659,8 @@
    "id": "QD-06",
    "nhom": "luat",
    "status_written": "",
-   "classification": "DONE_THIEU",
-   "missing": [
-    "CODE",
-    "TEST"
-   ],
+   "classification": "DONE_CO_BANG_CHUNG",
+   "missing": [],
    "backlog_items": [
     "V2-285:DONE",
     "V2-289:DONE"
@@ -1745,8 +1671,15 @@
     "via": "item",
     "commit": "ae9ff2e",
     "ket_qua": true,
-    "code": [],
-    "tests": []
+    "code": [
+     "functions/push-subscription.js",
+     "functions/share-target.js",
+     "lib/jayt-push-subscription.js"
+    ],
+    "tests": [
+     "test/retention.test.js",
+     "test/share-target-extract.test.js"
+    ]
    }
   },
   {
@@ -2038,12 +1971,8 @@
    "id": "KC-02",
    "nhom": "du_lieu",
    "status_written": "ĐÃ CÓ",
-   "classification": "DONE_THIEU",
-   "missing": [
-    "KET_QUA",
-    "CODE",
-    "TEST"
-   ],
+   "classification": "DONE_CO_BANG_CHUNG",
+   "missing": [],
    "backlog_items": [
     "V2-231:DONE"
    ],
@@ -2052,9 +1981,13 @@
     "status": "DONE",
     "via": "item",
     "commit": "8f2ef8ad",
-    "ket_qua": false,
-    "code": [],
-    "tests": [],
+    "ket_qua": true,
+    "code": [
+     "assets/specs/savings-equivalence.js"
+    ],
+    "tests": [
+     "qa/savings-equivalence.cjs"
+    ],
     "studio": [
      "_worker.js",
      "assets/specs/jayt-studio-app.js",
