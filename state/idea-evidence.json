@@ -2,9 +2,9 @@
  "schema": "jayt-idea-evidence-v2",
  "total": 80,
  "counts": {
-  "DONE_CO_BANG_CHUNG": 53,
+  "DONE_CO_BANG_CHUNG": 55,
   "DONE_UI_CO_DIEM_ARGON": 5,
-  "DONE_THIEU": 4,
+  "DONE_THIEU": 2,
   "CHUA": 1,
   "DA_CO_THEO_SO": 15,
   "BO_DE_SAU": 2
@@ -305,12 +305,8 @@
    "id": "UX-06",
    "nhom": "giao_dien",
    "status_written": "CHƯA CÓ",
-   "classification": "DONE_THIEU",
-   "missing": [
-    "KET_QUA",
-    "CODE_STUDIO",
-    "DIEM_ARGON"
-   ],
+   "classification": "DONE_CO_BANG_CHUNG",
+   "missing": [],
    "backlog_items": [
     "V2-10850:DONE",
     "V2-283:DONE"
@@ -320,13 +316,15 @@
     "status": "DONE",
     "via": "item",
     "commit": "155ca87",
-    "ket_qua": false,
+    "ket_qua": true,
     "code": [
      "lib/search-and-seo-builder.js",
      "scripts/build-search-and-seo.js",
      "scripts/publish-cloud-state.js"
     ],
-    "tests": []
+    "tests": [
+     "test/search-and-seo.test.js"
+    ]
    }
   },
   {
@@ -851,12 +849,8 @@
    "id": "GS-01",
    "nhom": "giao_dien",
    "status_written": "MỘT PHẦN",
-   "classification": "DONE_THIEU",
-   "missing": [
-    "KET_QUA",
-    "CODE_STUDIO",
-    "DIEM_ARGON"
-   ],
+   "classification": "DONE_CO_BANG_CHUNG",
+   "missing": [],
    "backlog_items": [
     "V2-10709:HOLD",
     "V2-10850:DONE",
@@ -870,12 +864,17 @@
     "status": "DONE",
     "via": "item",
     "commit": "819465a0",
-    "ket_qua": false,
+    "ket_qua": true,
     "code": [
+     "lib/books-inventory.mjs",
      "lib/importers/tiki-csv-stream.mjs",
+     "scripts/book-deals-sync.mjs",
      "scripts/books-price-refresh.mjs"
     ],
-    "tests": []
+    "tests": [
+     "tests/discovery-feed.test.mjs",
+     "tests/tiki-books.test.mjs"
+    ]
    }
   },
   {
@@ -1001,20 +1000,20 @@
     "V2-276:DONE"
    ],
    "evidence": {
-    "item": "V2-260",
+    "item": "V2-254",
     "status": "DONE",
     "via": "item",
-    "commit": "8e85ae4e",
+    "commit": "819465a0",
     "ket_qua": true,
     "code": [
-     "lib/editorial-ledger-csv.mjs",
-     "lib/editorial-ledger.mjs",
-     "lib/entertainment-inventory.mjs",
-     "lib/recurring-events.mjs"
+     "lib/books-inventory.mjs",
+     "lib/importers/tiki-csv-stream.mjs",
+     "scripts/book-deals-sync.mjs",
+     "scripts/books-price-refresh.mjs"
     ],
     "tests": [
-     "tests/editorial-ledger.test.mjs",
-     "tests/entertainment.test.mjs"
+     "tests/discovery-feed.test.mjs",
+     "tests/tiki-books.test.mjs"
     ]
    }
   },
@@ -1054,16 +1053,18 @@
     "V2-283:DONE"
    ],
    "evidence": {
-    "item": "V2-10811",
+    "item": "V2-283",
     "status": "DONE",
-    "via": "gate",
-    "commit": "e8a53424",
-    "ket_qua": false,
+    "via": "item",
+    "commit": "155ca87",
+    "ket_qua": true,
     "code": [
-     "lib/neutral-copy-filter-gate.mjs"
+     "lib/search-and-seo-builder.js",
+     "scripts/build-search-and-seo.js",
+     "scripts/publish-cloud-state.js"
     ],
     "tests": [
-     "tests/neutral-copy-filter-gate.test.mjs"
+     "test/search-and-seo.test.js"
     ]
    }
   },
@@ -1391,20 +1392,20 @@
     "V2-282:DONE"
    ],
    "evidence": {
-    "item": "V2-282",
+    "item": "V2-254",
     "status": "DONE",
     "via": "item",
-    "commit": "4158e27f",
+    "commit": "819465a0",
     "ket_qua": true,
     "code": [
-     "lib/recurring-events.mjs",
-     "lib/visitor-48h.mjs",
-     "lib/visitor48h.mjs"
+     "lib/books-inventory.mjs",
+     "lib/importers/tiki-csv-stream.mjs",
+     "scripts/book-deals-sync.mjs",
+     "scripts/books-price-refresh.mjs"
     ],
     "tests": [
-     "tests/catalog-hygiene-and-diversity.test.mjs",
-     "tests/partner-offer-filter.test.mjs",
-     "tests/visitor48h.test.mjs"
+     "tests/discovery-feed.test.mjs",
+     "tests/tiki-books.test.mjs"
     ]
    }
   },
