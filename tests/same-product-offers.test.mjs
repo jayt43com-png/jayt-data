@@ -177,3 +177,10 @@ test('hợp đồng: làm hỏng ranh giới 72 giờ -> phép kiểm bắt đư
  assert.equal(build(records)[0].same_product_offers.length, 2);
  assert.throws(() => assert.equal(broken(records, {now})[0].same_product_offers?.length, 2), {name: 'AssertionError'});
 });
+
+test('V2-10961: a snapshot route /go/snapshot-<id> is an affiliate path too; look-alikes are not', () => {
+ const a = row('shopee', {go_path: '/go/snapshot-abc123'}), b = row('lazada', {price_vnd: 120000, go_path: '/go/snapshot-def_456'});
+ assert.equal(build([a, b])[0].gap_vnd, 30000);
+ for (const bad of ['/go/snapshot-', '/go/snapshot-a b', '/go/other-abc', '/go/snapshot-abc/x', 'https://x.test/go/snapshot-abc'])
+  build([a, row('lazada', {go_path: bad})]).forEach(absent);
+});

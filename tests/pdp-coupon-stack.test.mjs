@@ -42,3 +42,9 @@ test('equal final prices are ordered by platform name (stable) and bad input doe
  assert.deepEqual(run([offer('tiki', 100000), offer('lazada', 100000)], []).stack.map(row => row.platform), ['lazada', 'tiki']);
  assert.deepEqual(pdpCouponStack({offers: [], coupons: null, now}), {stack: [], cheapest_platform: null, final_price_vnd: null});
 });
+
+test('equal discounts -> the lower voucher_id wins (deterministic); the offer list is not mutated', () => {
+ const offers = [offer('shopee', 300000)], copy = structuredClone(offers);
+ const out = run(offers, [coupon('shopee', {voucher_id: 'b', code: 'B', discount_vnd: 40000}), coupon('shopee', {voucher_id: 'a', code: 'A', discount_vnd: 40000})]);
+ assert.equal(out.stack[0].coupon.code, 'A'); assert.deepEqual(offers, copy);
+});

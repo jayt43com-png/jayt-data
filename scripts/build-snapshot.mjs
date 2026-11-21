@@ -714,7 +714,7 @@ export function capVoucherShelf(shelf, rowsByKey, keepKeys = new Set(), max = VO
   if (item) item.freeshipHighlight = row.freeshipHighlight;
  }
  snapshot.productDetails = buildProductDetails(snapshot, {records: [...productSources.values()],
-  priceObservations: catalog ? selectorInput(catalog).priceObservations : [], links, now});
+  priceObservations: catalog ? selectorInput(catalog).priceObservations : [], links, coupons: rows(feeds.coupons), now});
  snapshot.copyFields = deriveFields(snapshot, {sources: copySources, catalog: catalog ? selectorInput(catalog) : {}});
  snapshot.copy = generateCopy(input, {snapshot, coupons: rows(feeds.coupons), now});
  prepareSwipeItems(snapshot, {sources: productSources, coupons: rows(feeds.coupons), now});

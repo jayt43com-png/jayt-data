@@ -42,3 +42,11 @@ test('every text passes the copy gate, sides stay at 3 max and the input is not 
  assert.equal(out.pros.length, 3); assert.ok([...out.pros, ...out.cons].every(point => copyGate(point.text)));
  assert.deepEqual(item, copy);
 });
+
+test('rating boundaries: exactly 4.7 with 50 reviews qualifies, a rating above 5 or a zero rating never does', () => {
+ assert.ok(coded({rating_star: 4.7, review_count: 50}, 'rating_high'));
+ assert.equal(coded({rating_star: 5.5, review_count: 500}, 'rating_high'), undefined); assert.equal(coded({rating_star: 0, review_count: 500}, 'rating_low'), undefined);
+});
+test('a non-numeric field never produces a point', () => {
+ assert.deepEqual(pdpProsCons({rating_star: '4.9', review_count: '300', sold: '900', gap_vnd: '0'}, {now}), {pros: [], cons: []});
+});
