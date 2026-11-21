@@ -48,7 +48,7 @@
   "tones": ["tiet-kiem"]
  },
  "tip-06": {
-  "template": ["Sau ship, {platform_b} rẻ hơn {diff} dù giá món cao hơn; so tổng tiền.", "So tổng tiền: {platform_b} bớt {diff} sau ship dù giá món cao hơn.", "Chọn theo tổng tiền: {platform_b} rẻ hơn {diff} sau ship dù giá món cao hơn."],
+  "template": ["Bớt {diff} ở {platform_b} sau khi cộng ship; mở so tổng tiền.", "So tổng tiền: {platform_b} bớt {diff} sau ship dù giá món cao hơn.", "Chọn theo tổng tiền: {platform_b} rẻ hơn {diff} sau ship dù giá món cao hơn."],
   "fields": ["platform_b", "diff"],
   "numberFields": ["diff"],
   "trigger": "ship_fee.a != null && ship_fee.b != null && same_item_variant_destination == true && price_b > price_a && total_a > total_b && diff == total_a - total_b",
@@ -118,14 +118,14 @@
   "tones": ["tiet-kiem"]
  },
  "tip-16": {
-  "template": ["Suất {time} tại {cinema} sau {minutes} phút; từ Vincom đi bộ {walk} phút, tính giờ đi.", "Tính giờ tới {cinema}: suất {time} sau {minutes} phút, đi bộ từ Vincom {walk} phút.", "Từ Vincom đi bộ {walk} phút tới {cinema}; suất {time} sau {minutes} phút, xem đường đi."],
+  "template": ["Suất {time} {cinema} còn {minutes} phút; từ Vincom đi bộ {walk} phút.", "Tính giờ tới {cinema}: suất {time} sau {minutes} phút, đi bộ từ Vincom {walk} phút.", "Từ Vincom đi bộ {walk} phút tới {cinema}; suất {time} sau {minutes} phút, xem đường đi."],
   "fields": ["time", "cinema", "minutes", "walk"],
   "numberFields": ["time", "minutes", "walk"],
   "trigger": "showtimes.source != null && showtime_at > now && minutes == minutes_until(showtime_at, now) && walk > 0 && walking_route.origin == 'Vincom' && walking_route.observed_at != null",
   "tones": ["chot-nhanh"]
  },
  "tip-17": {
-  "template": ["Phin sữa đá {price} ở {venue}; {n} lần khách báo wifi, ổ cắm, xem để chọn chỗ.", "Chọn chỗ làm tại {venue}: phin sữa đá {price}, wifi và ổ cắm được khách báo {n} lần.", "Xem {venue}: phin sữa đá {price}, khách báo wifi và ổ cắm {n} lần."],
+  "template": ["{venue}: phin sữa đá {price}, {n} khách báo sẵn wifi và ổ cắm.", "Chọn chỗ làm tại {venue}: phin sữa đá {price}, wifi và ổ cắm được khách báo {n} lần.", "Xem {venue}: phin sữa đá {price}, khách báo wifi và ổ cắm {n} lần."],
   "fields": ["price", "venue", "n"],
   "numberFields": ["price", "n"],
   "trigger": "check_in.verified == true && check_in.wifi == true && check_in.power_socket == true && check_in.threshold > 0 && n >= check_in.threshold && price > 0",
@@ -147,7 +147,7 @@
   "tones": ["tiet-kiem", "chot-nhanh"]
  },
  "tip-20": {
-  "template": ["Giao từ {warehouse_city}, về Đà Nẵng dự kiến {days} ngày; so ngày nhận trước khi chọn.", "So ngày nhận: từ {warehouse_city} về Đà Nẵng dự kiến {days} ngày.", "Tính ngày nhận ở Đà Nẵng: giao từ {warehouse_city}, dự kiến {days} ngày."],
+  "template": ["Về Đà Nẵng khoảng {days} ngày từ {warehouse_city}; xem trước khi chốt.", "So ngày nhận: từ {warehouse_city} về Đà Nẵng dự kiến {days} ngày.", "Tính ngày nhận ở Đà Nẵng: giao từ {warehouse_city}, dự kiến {days} ngày."],
   "fields": ["warehouse_city", "days"],
   "numberFields": ["days"],
   "trigger": "warehouse.city != null && eta.destination == 'Đà Nẵng' && eta.source != null && eta.observed_at != null && days == eta.days && days > 0",
@@ -155,7 +155,7 @@
   "requiresFieldNotYetInSnapshot": true
  },
  "tip-21": {
-  "template": ["{title}: {rating} điểm, {sold} lượt mua ở {platform}; mở đánh giá để chọn.", "Mở đánh giá {title} ở {platform}: {sold} lượt mua, {rating} điểm.", "Xem {title} trên {platform}: {sold} lượt mua, {rating} điểm; đọc đánh giá trước khi chọn."],
+  "template": ["{title}: {rating} điểm, {sold} lượt mua ở {platform}; mở đánh giá để chọn.", "Mở đánh giá {title} ở {platform}: {sold} lượt mua, {rating} điểm.", "{title} ở {platform}: {rating} điểm, {sold} lượt mua; mở xem đánh giá."],
   "fields": ["title", "rating", "sold", "platform"],
   "numberFields": ["rating", "sold"],
   "trigger": "rating > 0 && rating <= 5 && sold > 0 && rating.source != null && sold.source != null && same_item_variant_platform == true",
@@ -178,7 +178,7 @@
   "tones": ["tiet-kiem"]
  },
  "tip-24": {
-  "template": ["Ước tính bớt {sum} với {n} món mở mua qua JayT tháng này; xem lại từng món.", "Xem lại {n} món mở mua qua JayT tháng này: ước tính bớt {sum}.", "Tháng này mở mua {n} món qua JayT, ước tính bớt {sum}; xem lại từng món."],
+  "template": ["Tiềm năng bớt {sum} từ {n} món bạn đã chọn tháng này.", "Xem lại {n} món tháng này: tiềm năng bớt {sum}.", "Tháng này bạn tiềm năng bớt {sum} qua {n} món đã chọn."],
   "fields": ["sum", "n"],
   "numberFields": ["sum", "n"],
   "trigger": "go_log.month == local_month(now) && baseline_price.verified == true && go_log.deduplicated == true && n == go_log.item_count && n > 0 && sum == sum_verified_price_differences && sum > 0",
@@ -193,7 +193,7 @@
   "tones": ["chot-nhanh"]
  },
  "tip-26": {
-  "template": ["Lịch Lazada ngày {date} chỉ ghi ngày; mở lịch trước khi chọn mã.", "Mở lịch Lazada {date}: chỉ ghi ngày, không ghi giờ mở mã.", "Chọn mã theo lịch Lazada {date}; lịch chỉ ghi ngày, không ghi giờ."],
+  "template": ["Lịch Lazada ngày {date}: bỏ sẵn món vào giỏ trước.", "Mở lịch Lazada {date} để chọn sẵn mã bớt.", "Chọn mã theo lịch Lazada {date}, bỏ giỏ trước."],
   "fields": ["date"],
   "numberFields": ["date"],
   "trigger": "sale_calendar.source != null && sale_calendar.platform == 'lazada' && sale_calendar.granularity == 'day' && date == sale_calendar.date && date >= local_date(now)",
@@ -214,7 +214,7 @@
   "tones": ["tiet-kiem"]
  },
  "tip-29": {
-  "template": ["Dán link Shopee, TikTok Shop, Lazada hoặc Tiki để JayT so giá và tìm mã.", "JayT so giá và tìm mã: dán link Shopee, TikTok Shop, Lazada hoặc Tiki.", "So giá, tìm mã cùng JayT bằng link Shopee, TikTok Shop, Lazada hoặc Tiki bạn dán."],
+  "template": ["Dán link món đang xem để JayT tìm mã và so giá.", "JayT so giá và tìm mã: dán link Shopee, TikTok Shop, Lazada hoặc Tiki.", "So giá, tìm mã cùng JayT bằng link Shopee, TikTok Shop, Lazada hoặc Tiki bạn dán."],
   "fields": [],
   "numberFields": [],
   "trigger": "visitor.is_new == true && context in ['hero', 'paste_link'] && link_resolver.available == true",
