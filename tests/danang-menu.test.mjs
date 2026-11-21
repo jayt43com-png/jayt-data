@@ -39,3 +39,29 @@ test('matchOsm: accent-insensitive name match plus street number; two different 
  assert.equal(matchOsm({name: 'Highlands Coffee', address: ''}, venues), null);
  assert.equal(matchOsm({name: 'Quán lạ', address: '5 Hai Bà Trưng'}, venues), null);
 });
+
+import {menuShelfRows, MENU_VALID_DAYS} from '../lib/danang-menu.mjs';
+test('menuShelfRows: one row per usable place, food to danang-places and cafes to danang-coffee, in the shape the snapshot item expects', () => {
+ const now = Date.parse('2026-11-21T03:00:00Z');
+ const files = {
+  food: [food(), food({name: 'Quán Không Nguồn', verified: false})],
+  cafeResearch: [{id: 'dn-cf-10', name: 'Ikigai Garden Coffee', address: '60 Nguyễn Chí Thanh', verified: true, price_per_cup_min_vnd: 30000, price_per_cup_max_vnd: 60000, hours: '09:00 - 22:00', attributes: {wifi: true, may_lanh: true, o_cam: true}, source_url: 'https://www.foody.vn/x', observed_at: '21/11/2026'}],
+  cafeArgon: []
+ };
+ const rows = menuShelfRows(files, [], now);
+ assert.deepEqual(rows.map(r => r.target), ['danang-places', 'danang-coffee']);
+ const [f, c] = rows;
+ assert.equal(f.row.name, 'Mì Quảng Bà Mua (Trần Bình Trọng)'); assert.deepEqual(f.row.dishes.map(d => d.name), ['Mì Quảng', 'Bánh tráng thịt heo']);
+ assert.deepEqual(f.row.price_range, {min_vnd: 25000, max_vnd: null, unit: 'person', source_url: 'https://mia.vn/x', observedAt: '2026-11-21T00:00:00.000Z'});
+ assert.equal(f.row.open_label, 'Giờ theo nguồn: 06:30-21:30'); assert.equal(f.row.verified, true);
+ assert.deepEqual(c.row.attributes.map(a => a.key), ['wifi', 'aircon', 'outlet']); assert.equal(c.row.price_range.unit, 'cup');
+ assert.ok(rows.every(r => /^menu:[a-z0-9-]+$/.test(r.row.id) && r.options.trusted === true));
+ assert.equal(Date.parse(f.options.expiresAt) - now > 0, true); assert.ok(MENU_VALID_DAYS > 0);
+});
+test('menuShelfRows: a warned cafe needs an OSM match; a matched place uses the OSM venue id', () => {
+ const now = Date.parse('2026-11-21T03:00:00Z');
+ const cafe = {id: 'dn-cf-13', name: 'Nam House Cafe', address: 'Kiệt 15 Lê Hồng Phong', verified: true, hours: '07:00 - 21:00', attributes: {wifi: true}, source_url: 'https://www.foody.vn/y', observed_at: '21/11/2026'};
+ assert.equal(menuShelfRows({food: [], cafeResearch: [cafe], cafeArgon: []}, [], now).length, 0);
+ const rows = menuShelfRows({food: [], cafeResearch: [cafe], cafeArgon: []}, [{id: 'osm-node-1', name: 'Nam House', address: 'Kiệt 15 Lê Hồng Phong', category: 'cafe'}], now);
+ assert.equal(rows.length, 1); assert.equal(rows[0].row.venueId, 'osm-node-1');
+});

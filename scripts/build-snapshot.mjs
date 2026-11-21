@@ -16,6 +16,10 @@ import {listingTradedProof} from '../lib/listing-traded-proof.mjs';
 import {observationMatchesRow} from '../lib/observation-sources.mjs';
 import {compactPayloadBody} from '../lib/payload-compact.mjs';
 import {historySaving} from '../lib/history-saving.mjs';
+import {menuShelfRows} from '../lib/danang-menu.mjs';
+import menuFood from '../data/danang/quan_an_60.json' with {type: 'json'};
+import menuCafeResearch from '../data/danang/cafe_28.json' with {type: 'json'};
+import menuCafeArgon from '../data/danang/cafe_40_argon.json' with {type: 'json'};
 import {declaredSale} from '../lib/declared-sale.mjs';
 import {selectAffordableDeals} from '../lib/deal-price-band.mjs';
 import {enrichDealImages} from '../lib/deal-image-enrich.mjs';
@@ -721,6 +725,10 @@ export function capVoucherShelf(shelf, rowsByKey, keepKeys = new Set(), max = VO
  }
  snapshot.productDetails = buildProductDetails(snapshot, {records: [...productSources.values()],
   priceObservations: catalog ? selectorInput(catalog).priceObservations : [], links, coupons: rows(feeds.coupons), now});
+ // 21/11: sourced eating/coffee places in their own block: a static, re-readable source has its own window (<= 35 days), not the 72 h item window of a price.
+ snapshot.danangMenu = menuShelfRows({food: menuFood, cafeResearch: menuCafeResearch, cafeArgon: menuCafeArgon}, input.danangOsm?.venues ?? [], now)
+  .map(({target, row, options}) => ({...row, shelf: target, observed_at: options.checkedAt, expires_at: options.expiresAt}))
+  .filter(row => time(row.observed_at) <= now && time(row.expires_at) > now);
  snapshot.copyFields = deriveFields(snapshot, {sources: copySources, catalog: catalog ? selectorInput(catalog) : {}});
  snapshot.copy = generateCopy(input, {snapshot, coupons: rows(feeds.coupons), now});
  prepareSwipeItems(snapshot, {sources: productSources, coupons: rows(feeds.coupons), now});
