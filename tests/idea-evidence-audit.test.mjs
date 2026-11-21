@@ -195,3 +195,15 @@ test('V2-10850: an idea mapped to an Argon block takes that block score from the
  const none = await run(dir, {diemPath: join(dir, 'missing.json'), mapPath: join(dir, 'map.json'), studioFiles: new Set()});
  assert.equal(none.ideas.find(idea => idea.id === 'UX-77').classification, 'DONE_THIEU');
 });
+test('V2-10851: an idea mapped to a frame reads state/frame-queue.json: done + commit on the studio ref -> DONE_THIEU waiting for Argon, not CHUA; unfinished or off-ref frame says so', async () => {
+ const dir = await repo();
+ await writeFile(join(dir, 'ideas.md'), BOOK3);
+ await writeFile(join(dir, 'queue.json'), JSON.stringify({items: [{id: 'F1', status: 'done', commit: 'aaaa1111'}, {id: 'F2', status: 'pending', commit: null}]}));
+ await writeFile(join(dir, 'map.json'), JSON.stringify({overrides: {'UX-77': {frame: 'F1'}, 'UX-78': {frame: 'F2'}}}));
+ const result = await run(dir, {queuePath: join(dir, 'queue.json'), mapPath: join(dir, 'map.json'), studioFiles: new Set(), frameInRef: sha => sha === 'aaaa1111'}), by = Object.fromEntries(result.ideas.map(idea => [idea.id, idea]));
+ assert.equal(by['UX-77'].classification, 'DONE_THIEU'); assert.deepEqual(by['UX-77'].missing, ['DIEM_ARGON']);
+ assert.deepEqual(by['UX-77'].evidence.frame, {id: 'F1', status: 'done', commit: 'aaaa1111', in_ref: true});
+ assert.equal(by['UX-78'].classification, 'DONE_THIEU'); assert.deepEqual(by['UX-78'].missing, ['FRAME_CHUA_XONG']);
+ const off = await run(dir, {queuePath: join(dir, 'queue.json'), mapPath: join(dir, 'map.json'), studioFiles: new Set(), frameInRef: () => false});
+ assert.deepEqual(off.ideas.find(idea => idea.id === 'UX-77').missing, ['FRAME_NGOAI_NHANH_GOP', 'DIEM_ARGON']);
+});
