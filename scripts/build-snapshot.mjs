@@ -73,6 +73,8 @@ import {shortenTitle, titleShortenerGate} from '../lib/title-shortener.mjs';
 import {shortenEventTitle} from '../lib/event-title.mjs';
 import {venueOpenLabel} from '../lib/venue-open-label.mjs';
 import {venueFields} from '../lib/danang-venue-fields.mjs';
+import danangPhraseFixes from '../data/copy/danang-phrase-fixes.json' with {type: 'json'};
+import {cleanDanangShelves} from '../lib/danang-phrase-clean.mjs';
 import {friendlySaving} from '../lib/friendly-saving.mjs';
 import {ratingLine} from '../lib/rating-line.mjs';
 import {priceRangeLabel} from '../lib/price-range-label.mjs';
@@ -562,6 +564,7 @@ export function capVoucherShelf(shelf, rowsByKey, keepKeys = new Set(), max = VO
    .filter(item => !item.code || eligible.has(item.id)).map((item, index) => ({...item, rank: index + 1}));
  }
  shelf('danang-cinemas').items = orderCinemaFilms(shelf('danang-cinemas').items).map((item, index) => ({...item, rank: index + 1}));
+ cleanDanangShelves(shelves, danangPhraseFixes);
  if (shieldState) shieldState.active = Boolean(input.peakShield?.active);
  // Recheck after anti-drop restoration; retain source-only fields privately.
  for (const id of ['deals', 'books', 'quick-picks']) {
