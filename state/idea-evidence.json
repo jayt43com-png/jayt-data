@@ -2,10 +2,10 @@
  "schema": "jayt-idea-evidence-v2",
  "total": 80,
  "truth_counts": {
-  "xong_that": 11,
+  "xong_that": 12,
   "cho_khach_bam": 46,
   "mot_phan": 13,
-  "chua_co": 8,
+  "chua_co": 7,
   "bo_de_sau": 2
  },
  "counts": {
@@ -127,7 +127,6 @@
    "group": "mot_phan",
    "classification": "DONE_THIEU",
    "missing": [
-    "FRAME_NGOAI_NHANH_GOP",
     "DIEM_ARGON"
    ],
    "map_note": "Codex frame TL3MUCGIA375 (26ef3827, tren opc/frame-gop): KET_QUA tu bao chua dat het cong; V2-10848 trung voi frame nay",
@@ -141,7 +140,7 @@
      "id": "TL3MUCGIA375",
      "status": "done",
      "commit": "26ef3827",
-     "in_ref": false
+     "in_ref": true
     }
    }
   },
@@ -186,7 +185,6 @@
    "group": "mot_phan",
    "classification": "DONE_THIEU",
    "missing": [
-    "FRAME_NGOAI_NHANH_GOP",
     "DIEM_ARGON"
    ],
    "map_note": "Codex frame CHIPSACH375 (7b38bb22, tren opc/frame-gop): KET_QUA tu bao chua dat het cong; V2-10849 trung voi frame nay",
@@ -200,7 +198,7 @@
      "id": "CHIPSACH375",
      "status": "done",
      "commit": "7b38bb22",
-     "in_ref": false
+     "in_ref": true
     }
    }
   },
@@ -357,8 +355,8 @@
    "nhom": "giao_dien",
    "status_written": "CHƯA CÓ",
    "so_status": "CHUA_CO",
-   "khach_bam": false,
-   "group": "chua_co",
+   "khach_bam": true,
+   "group": "xong_that",
    "classification": "DONE_CO_BANG_CHUNG",
    "missing": [],
    "backlog_items": [
@@ -389,11 +387,11 @@
      "tests/same-product-offers.test.mjs"
     ],
     "argon": {
-     "sha": "0c3166b3",
+     "sha": "24b967fa",
      "ketluan": "VERDICT: DAT",
      "khoi": "Chi tiết món",
-     "diem": 8.6,
-     "review": "C:\\Users\\tritr\\.codex\\visualizations\\2026\\10\\24\\01a16e2d-6b21-7b51-b9f3-f39bbdfcfa10\\claude-code-bridge\\claude-antigravity-lane\\jobs\\argon-1121-0632-cham-gop-0c3166b3\\REVIEW.md"
+     "diem": 8.5,
+     "review": "C:\\Users\\tritr\\.codex\\visualizations\\2026\\10\\24\\01a16e2d-6b21-7b51-b9f3-f39bbdfcfa10\\claude-code-bridge\\claude-antigravity-lane\\jobs\\argon-1121-0903-cham-gop-24b967fa\\REVIEW.md"
     }
    }
   },
@@ -450,7 +448,7 @@
    "missing": [],
    "backlog_items": [
     "V2-10704:DONE",
-    "V2-10707:HOLD",
+    "V2-10707:DONE",
     "V2-10820:DONE",
     "V2-10833:HOLD",
     "V2-10834:HOLD",
@@ -971,6 +969,7 @@
    "missing": [],
    "backlog_items": [
     "V2-10850:DONE",
+    "V2-10971:HOLD",
     "V2-225:DONE",
     "V2-246:DONE",
     "V2-247:DONE",
@@ -989,11 +988,11 @@
     ],
     "tests": [],
     "argon": {
-     "sha": "0c3166b3",
+     "sha": "24b967fa",
      "ketluan": "VERDICT: DAT",
      "khoi": "Khối Đà Nẵng",
-     "diem": 8.3,
-     "review": "C:\\Users\\tritr\\.codex\\visualizations\\2026\\10\\24\\01a16e2d-6b21-7b51-b9f3-f39bbdfcfa10\\claude-code-bridge\\claude-antigravity-lane\\jobs\\argon-1121-0632-cham-gop-0c3166b3\\REVIEW.md"
+     "diem": 8.2,
+     "review": "C:\\Users\\tritr\\.codex\\visualizations\\2026\\10\\24\\01a16e2d-6b21-7b51-b9f3-f39bbdfcfa10\\claude-code-bridge\\claude-antigravity-lane\\jobs\\argon-1121-0903-cham-gop-24b967fa\\REVIEW.md"
     }
    }
   },
@@ -1008,6 +1007,7 @@
    "missing": [],
    "backlog_items": [
     "V2-10850:DONE",
+    "V2-10972:HOLD",
     "V2-256:DONE",
     "V2-259:DONE",
     "V2-276:DONE"
@@ -1023,11 +1023,11 @@
     ],
     "tests": [],
     "argon": {
-     "sha": "0c3166b3",
+     "sha": "24b967fa",
      "ketluan": "VERDICT: DAT",
      "khoi": "Khối Đà Nẵng",
-     "diem": 8.3,
-     "review": "C:\\Users\\tritr\\.codex\\visualizations\\2026\\10\\24\\01a16e2d-6b21-7b51-b9f3-f39bbdfcfa10\\claude-code-bridge\\claude-antigravity-lane\\jobs\\argon-1121-0632-cham-gop-0c3166b3\\REVIEW.md"
+     "diem": 8.2,
+     "review": "C:\\Users\\tritr\\.codex\\visualizations\\2026\\10\\24\\01a16e2d-6b21-7b51-b9f3-f39bbdfcfa10\\claude-code-bridge\\claude-antigravity-lane\\jobs\\argon-1121-0903-cham-gop-24b967fa\\REVIEW.md"
     }
    }
   },
@@ -1041,6 +1041,7 @@
    "classification": "DONE_CO_BANG_CHUNG",
    "missing": [],
    "backlog_items": [
+    "V2-10973:HOLD",
     "V2-259:DONE",
     "V2-260:DONE",
     "V2-276:DONE"
@@ -2112,11 +2113,11 @@
      "tests/swipe-deck-packager.test.mjs"
     ],
     "argon": {
-     "sha": "0c3166b3",
+     "sha": "24b967fa",
      "ketluan": "VERDICT: DAT",
      "khoi": "Hero",
-     "diem": 9,
-     "review": "C:\\Users\\tritr\\.codex\\visualizations\\2026\\10\\24\\01a16e2d-6b21-7b51-b9f3-f39bbdfcfa10\\claude-code-bridge\\claude-antigravity-lane\\jobs\\argon-1121-0632-cham-gop-0c3166b3\\REVIEW.md"
+     "diem": 8.8,
+     "review": "C:\\Users\\tritr\\.codex\\visualizations\\2026\\10\\24\\01a16e2d-6b21-7b51-b9f3-f39bbdfcfa10\\claude-code-bridge\\claude-antigravity-lane\\jobs\\argon-1121-0903-cham-gop-24b967fa\\REVIEW.md"
     }
    }
   },
