@@ -16,6 +16,7 @@ import {listingTradedProof} from '../lib/listing-traded-proof.mjs';
 import {observationMatchesRow} from '../lib/observation-sources.mjs';
 import {compactPayloadBody} from '../lib/payload-compact.mjs';
 import {historySaving} from '../lib/history-saving.mjs';
+import {declaredSale} from '../lib/declared-sale.mjs';
 import {selectAffordableDeals} from '../lib/deal-price-band.mjs';
 import {enrichDealImages} from '../lib/deal-image-enrich.mjs';
 import {collectMultiCoupons, COUPON_JOBS} from './coupon-multi-job.mjs';
@@ -117,6 +118,8 @@ const affiliate = row => row.aff_link ?? row.affiliate_url ?? row.affiliateUrl;
 
 // Only source observations may establish evidence; input evidence labels and
 // precomputed minima are deliberately ignored. Raw URLs stay on the server.
+// 21/11 two deal tiers: A = a saving proven by the item's own price history; B = the platform's own declared sale (its list vs sale price, 10-50%, see lib/declared-sale.mjs).
+const dealTier = (history, declared) => ({...(declared ?? {}), ...(history ? {deal_tier: 'A'} : declared ? {deal_tier: 'B'} : {})});
 function snapshotPriceEvidence(row, item, input, {now, links, allowFixtures, priceClaimDiagnostics}) {
  const none = {evidence_level: 'none'}, price = observedPrice(row), captured = time(row.observed_at ?? row.observedAt);
  if (price !== item.priceVnd || captured !== time(item.source.checkedAt) ||
@@ -184,6 +187,7 @@ function snapshotPriceEvidence(row, item, input, {now, links, allowFixtures, pri
   ...(tierText ? {evidence_tier: tier.tier, evidence_text: tierText, price_history_days: tier.price_history_days} : {}),
   ...(sparkline ? {sparkline} : {}),
   ...(strike ? {price_original: strike} : tierText ? historySaving(tier, price) ?? {} : {}),
+  ...dealTier(tierText ? historySaving(tier, price) : null, listing.strikePrice ? declaredSale({priceVnd: price, listingVnd: listing.strikePrice, platform: platformKey(row)}) : null),
   ...(minimum !== null ? {price_min_30d: minimum} : {}),
   ...(comparisons.length >= 2 ? {price_by_platform: comparisons} : {})};
 }
@@ -582,7 +586,7 @@ export function capVoucherShelf(shelf, rowsByKey, keepKeys = new Set(), max = VO
    if (['deals', 'books'].includes(id) && !item.goPath) { excluded[id] = (excluded[id] ?? 0) + 1; return false; }
    const evidence = row && snapshotPriceEvidence(row, item, current ? evidenceInput : retainedInput, {now, links, allowFixtures, priceClaimDiagnostics});
    if (!evidence || evidence.evidence_level === 'none') { excluded[id]++; return false; }
-   for (const field of ['evidence_level', 'evidence_label', 'evidence_tier', 'evidence_text', 'price_history_days', 'price_original', 'price_min_30d', 'price_by_platform', 'sparkline']) delete item[field];
+   for (const field of ['evidence_level', 'evidence_label', 'evidence_tier', 'evidence_text', 'price_history_days', 'price_original', 'price_min_30d', 'price_by_platform', 'sparkline', 'deal_tier', 'sale_pct_declared', 'sale_source']) delete item[field];
    Object.assign(item, evidence);
    return true;
   }).slice(0, id === 'books' ? BOOKS_SHELF_CAP : Infinity).map((item, index) => ({...item, rank: index + 1}));
