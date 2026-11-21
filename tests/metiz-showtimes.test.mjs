@@ -1,4 +1,4 @@
-﻿import assert from 'node:assert/strict';
+import assert from 'node:assert/strict';
 import {test} from 'node:test';
 import {mkdtemp, readFile} from 'node:fs/promises';
 import {tmpdir} from 'node:os';
@@ -29,7 +29,7 @@ test('job: writes observed_at, source and the official booking page; sends a cle
  const fetchImpl = async (url, options) => { calls.push([url, options?.headers?.['user-agent']]); return new Response(html, {status: 200}); };
  const now = Date.parse('2026-11-21T10:30:00Z');
  const out = await runMovieShowtimesJob({outputFile: join(dir, 'm.json')}, {fetchImpl, now: () => now});
- assert.equal(calls.length, 2); assert.match(calls[0][0], /sId=1&date=2026-11-21$/); assert.match(calls[1][0], /date=2026-11-22$/); assert.match(calls[0][1], /JayT/);
+ const metizCalls = calls.filter(call => call[0].includes('metiz.vn')); assert.equal(metizCalls.length, 2); assert.match(metizCalls[0][0], /sId=1&date=2026-11-21$/); assert.match(metizCalls[1][0], /date=2026-11-22$/); assert.match(metizCalls[0][1], /JayT/);
  const saved = JSON.parse(await readFile(join(dir, 'm.json'), 'utf8'));
  assert.equal(saved.observed_at, '2026-11-21T10:30:00.000Z'); assert.equal(saved.cinemas[0].source_url.startsWith('https://metiz.vn/'), true); assert.equal(saved.cinemas[0].booking_url, METIZ_BOOKING_URL);
  assert.equal(saved.cinemas[0].days[0].movies.length, 2); assert.deepEqual(out, saved);
@@ -38,6 +38,6 @@ test('job: a failed fetch keeps the previous file untouched and throws', async (
  const dir = await mkdtemp(join(tmpdir(), 'mz-')), file = join(dir, 'm.json');
  await runMovieShowtimesJob({outputFile: file}, {fetchImpl: async () => new Response(html), now: () => Date.parse('2026-11-21T10:30:00Z')});
  const before = await readFile(file, 'utf8');
- await assert.rejects(() => runMovieShowtimesJob({outputFile: file}, {fetchImpl: async () => new Response('x', {status: 500}), now: () => Date.parse('2026-11-21T12:00:00Z')}), /METIZ_HTTP_500/);
+ await assert.rejects(() => runMovieShowtimesJob({outputFile: file}, {fetchImpl: async () => new Response('x', {status: 500}), now: () => Date.parse('2026-11-21T12:00:00Z')}), /SHOWTIMES_ALL_SOURCES_FAILED/);
  assert.equal(await readFile(file, 'utf8'), before);
 });
