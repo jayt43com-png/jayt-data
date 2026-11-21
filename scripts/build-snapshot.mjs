@@ -13,6 +13,7 @@ import {collectDanangCards} from '../lib/danang-card-inventory.mjs';
 import {platformKey} from '../lib/fair-ranking.mjs';
 import {rankDeals, applyPriceFit} from '../lib/rank-deals.mjs';
 import {listingTradedProof} from '../lib/listing-traded-proof.mjs';
+import {observationMatchesRow} from '../lib/observation-sources.mjs';
 import {selectAffordableDeals} from '../lib/deal-price-band.mjs';
 import {enrichDealImages} from '../lib/deal-image-enrich.mjs';
 import {collectMultiCoupons, COUPON_JOBS} from './coupon-multi-job.mjs';
@@ -121,7 +122,7 @@ function snapshotPriceEvidence(row, item, input, {now, links, allowFixtures, pri
  const url = destination(row), options = {now, priceObservations: input.priceObservations};
  const listing = listPriceEvidence(row, options);
  const points = priceObservationsFor(row, options).filter(point => point.platform === platformKey(row) &&
-  point.source_url === url && time(point.observed_at) >= now - 30 * 24 * HOUR && time(point.observed_at) <= captured);
+  observationMatchesRow(point, row, url) && time(point.observed_at) >= now - 30 * 24 * HOUR && time(point.observed_at) <= captured);
  // Keep the latest real capture per local calendar day; never fill missing days.
  const daily = new Map();
  for (const point of points) if (!point.conflicted && time(point.observed_at) > now - 30 * 24 * HOUR &&
