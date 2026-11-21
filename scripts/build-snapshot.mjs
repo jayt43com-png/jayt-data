@@ -11,7 +11,7 @@ import {projectDanangVenues} from '../lib/danang-venues.mjs';
 import {refreshDanangFeed} from './danang-live-job.mjs';
 import {collectDanangCards} from '../lib/danang-card-inventory.mjs';
 import {platformKey} from '../lib/fair-ranking.mjs';
-import {rankDeals} from '../lib/rank-deals.mjs';
+import {rankDeals, applyPriceFit} from '../lib/rank-deals.mjs';
 import {listingTradedProof} from '../lib/listing-traded-proof.mjs';
 import {selectAffordableDeals} from '../lib/deal-price-band.mjs';
 import {enrichDealImages} from '../lib/deal-image-enrich.mjs';
@@ -634,8 +634,8 @@ export function capVoucherShelf(shelf, rowsByKey, keepKeys = new Set(), max = VO
  }
  for (const id of ['deals', 'quick-picks']) {
   const target = shelf(id);
-  target.items = rankDeals(target.items, {now, source: item => ({...item, ...productSources.get(item.id)})})
-   .map((item, index) => ({...item, rank: index + 1}));
+  const ranked = rankDeals(target.items, {now, source: item => ({...item, ...productSources.get(item.id)})});
+  target.items = (id === 'deals' ? applyPriceFit(ranked) : ranked).map((item, index) => ({...item, rank: index + 1}));
  }
  const dealShelf = shelf('deals');
  const affordable = selectAffordableDeals(dealShelf.items, {perPlatformMin: {shopee: 1, tiktokshop: 1, lazada: 1, tiki: 1}, source: item => productSources.get(item.id) ?? item});
