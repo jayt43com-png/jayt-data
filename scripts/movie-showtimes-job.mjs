@@ -3,22 +3,22 @@ import {dirname, resolve} from 'node:path';
 import {randomUUID} from 'node:crypto';
 import {pathToFileURL} from 'node:url';
 import {parseMetizShowtimes, METIZ_BOOKING_URL} from '../lib/metiz-showtimes.mjs';
-import {parseLotteShowtimes, LOTTE_BOOKING_URL} from '../lib/lotte-showtimes.mjs';
+import {parseLotteShowtimes, LOTTE_BOOKING_URL, LOTTE_API_URL, LOTTE_CINEMA_ID} from '../lib/lotte-showtimes.mjs';
 
 // Metiz official showtimes for today and tomorrow (Vietnam date). One light GET per day, a clear User-Agent, no login, no private API. A failed request keeps the last file.
 const OUTPUT = 'state/out/movie-showtimes.json', BASE = 'https://metiz.vn/Film/PartialMovieShowTime?sId=1';
 const localDate = time => new Date(time + 7 * 3600000).toISOString().slice(0, 10);
-const LOTTE_URL = 'https://www.lottecinemavn.com/LCWS/Ticketing/TicketingData.aspx', LOTTE_CINEMA = '1|6|8007', UA = 'JayT-data-job (+https://jayt43.com)';
-async function readMetiz(date, fetchImpl) {
+const LOTTE_URL = LOTTE_API_URL, LOTTE_CINEMA = LOTTE_CINEMA_ID, UA = 'JayT-data-job (+https://jayt43.com)';
+async function readMetiz(date, fetchImpl, at) {
  const response = await fetchImpl(`${BASE}&date=${date}`, {headers: {'user-agent': UA, accept: 'text/html'}, signal: AbortSignal.timeout(20000)});
  if (!response.ok) throw Error('METIZ_HTTP_' + response.status);
- return parseMetizShowtimes(await response.text(), date);
+ return parseMetizShowtimes(await response.text(), date, {now: at});
 }
-async function readLotte(date, fetchImpl) {
+async function readLotte(date, fetchImpl, at) {
  const param = JSON.stringify({MethodName: 'GetPlaySequence', channelType: 'HO', osType: 'Chrome', osVersion: 'Chrome', playDate: date, cinemaID: LOTTE_CINEMA, representationMovieCode: ''});
  const response = await fetchImpl(LOTTE_URL, {method: 'POST', headers: {'user-agent': UA, 'content-type': 'application/x-www-form-urlencoded'}, body: 'paramList=' + encodeURIComponent(param), signal: AbortSignal.timeout(20000)});
  if (!response.ok) throw Error('LOTTE_HTTP_' + response.status);
- return parseLotteShowtimes(JSON.parse(await response.text()));
+ return parseLotteShowtimes(JSON.parse(await response.text()), {now: at, playDate: date});
 }
 // Each cinema is read on its own: one failing does not drop the other. Nothing readable at all keeps the last file and throws.
 export async function runMovieShowtimesJob({outputFile = OUTPUT} = {}, {fetchImpl = globalThis.fetch, now = Date.now} = {}) {
@@ -28,7 +28,7 @@ export async function runMovieShowtimesJob({outputFile = OUTPUT} = {}, {fetchImp
   {cinema_id: 'lotte-danang', name: 'Lotte Cinema Đà Nẵng', source_url: LOTTE_URL, booking_url: LOTTE_BOOKING_URL, read: readLotte}]) {
   try {
    const days = [];
-   for (const date of dates) days.push({date, movies: await source.read(date, fetchImpl)});
+   for (const date of dates) days.push({date, movies: await source.read(date, fetchImpl, at)});
    const {read, ...cinema} = source; cinemas.push({...cinema, days});
   } catch (error) { console.error('SHOWTIMES_SOURCE_FAILED ' + source.cinema_id + ' ' + error.message); }
  }

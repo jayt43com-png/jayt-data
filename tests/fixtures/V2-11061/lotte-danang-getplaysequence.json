@@ -1,0 +1,47 @@
+{
+ "source": "fixture: state/out/movie-showtimes.json#cinemas[1] (Lotte Cinema Da Nang 1|6|8007)",
+ "observed_at": "2026-11-21T13:45:28.321Z",
+ "cinemaID": "1|6|8007",
+ "playDate": "2026-11-22",
+ "IsOK": true,
+ "PlaySeqsHeader": {
+  "ItemCount": 5,
+  "Items": [
+   {"MovieCode": "12267", "FilmCode": 200, "TranslationDivisionCode": 200, "ScreenDivisionCode": 100, "SoundTypeCode": 100, "AccompanyTypeCode": 10, "FourDTypeCode": 100, "MovieName": "TRẠI GIAM HẠNH PHÚC", "FilmName": "2D", "ViewGradeCode": 16},
+   {"MovieCode": "12271", "FilmCode": 200, "TranslationDivisionCode": 200, "ScreenDivisionCode": 100, "SoundTypeCode": 100, "AccompanyTypeCode": 10, "FourDTypeCode": 100, "MovieName": "NGÀY CON CÒN MẸ", "FilmName": "2D", "ViewGradeCode": 16},
+   {"MovieCode": "12275", "FilmCode": 200, "TranslationDivisionCode": 200, "ScreenDivisionCode": 100, "SoundTypeCode": 100, "AccompanyTypeCode": 10, "FourDTypeCode": 100, "MovieName": "MA MÚT CON VƯỢT KỶ BĂNG HÀ", "FilmName": "2D", "ViewGradeCode": 0},
+   {"MovieCode": "12280", "FilmCode": 200, "TranslationDivisionCode": 200, "ScreenDivisionCode": 100, "SoundTypeCode": 100, "AccompanyTypeCode": 10, "FourDTypeCode": 100, "MovieName": "ĐẤU TRƯỜNG SINH TỬ: BÌNH MINH NGÀY CHIÊU QUÂN", "FilmName": "2D", "ViewGradeCode": 16},
+   {"MovieCode": "12284", "FilmCode": 200, "TranslationDivisionCode": 200, "ScreenDivisionCode": 100, "SoundTypeCode": 100, "AccompanyTypeCode": 10, "FourDTypeCode": 100, "MovieName": "KIẾN LÉ PHIÊU LƯU KÉ", "FilmName": "2D", "ViewGradeCode": 0}
+  ]
+ },
+ "PlaySeqs": {
+  "ItemCount": 25,
+  "Items": [
+   {"PlayDt": "2026-11-22", "MovieCode": "12267", "FilmCode": 200, "TranslationDivisionCode": 200, "ScreenDivisionCode": 100, "SoundTypeCode": 100, "AccompanyTypeCode": 10, "FourDTypeCode": 100, "ViewGradeCode": 16, "StartTime": "08:30", "ScreenName": "Screen02"},
+   {"PlayDt": "2026-11-22", "MovieCode": "12267", "FilmCode": 200, "TranslationDivisionCode": 200, "ScreenDivisionCode": 100, "SoundTypeCode": 100, "AccompanyTypeCode": 10, "FourDTypeCode": 100, "ViewGradeCode": 16, "StartTime": "09:00", "ScreenName": "Screen01"},
+   {"PlayDt": "2026-11-22", "MovieCode": "12267", "FilmCode": 200, "TranslationDivisionCode": 200, "ScreenDivisionCode": 100, "SoundTypeCode": 100, "AccompanyTypeCode": 10, "FourDTypeCode": 100, "ViewGradeCode": 16, "StartTime": "10:30", "ScreenName": "Screen04"},
+   {"PlayDt": "2026-11-22", "MovieCode": "12267", "FilmCode": 200, "TranslationDivisionCode": 200, "ScreenDivisionCode": 100, "SoundTypeCode": 100, "AccompanyTypeCode": 10, "FourDTypeCode": 100, "ViewGradeCode": 16, "StartTime": "11:00", "ScreenName": "Screen02"},
+   {"PlayDt": "2026-11-22", "MovieCode": "12267", "FilmCode": 200, "TranslationDivisionCode": 200, "ScreenDivisionCode": 100, "SoundTypeCode": 100, "AccompanyTypeCode": 10, "FourDTypeCode": 100, "ViewGradeCode": 16, "StartTime": "11:30", "ScreenName": "Screen01"},
+   {"PlayDt": "2026-11-22", "MovieCode": "12267", "FilmCode": 200, "TranslationDivisionCode": 200, "ScreenDivisionCode": 100, "SoundTypeCode": 100, "AccompanyTypeCode": 10, "FourDTypeCode": 100, "ViewGradeCode": 16, "StartTime": "13:00", "ScreenName": "Screen04"},
+   {"PlayDt": "2026-11-22", "MovieCode": "12267", "FilmCode": 200, "TranslationDivisionCode": 200, "ScreenDivisionCode": 100, "SoundTypeCode": 100, "AccompanyTypeCode": 10, "FourDTypeCode": 100, "ViewGradeCode": 16, "StartTime": "13:30", "ScreenName": "Screen02"},
+   {"PlayDt": "2026-11-22", "MovieCode": "12267", "FilmCode": 200, "TranslationDivisionCode": 200, "ScreenDivisionCode": 100, "SoundTypeCode": 100, "AccompanyTypeCode": 10, "FourDTypeCode": 100, "ViewGradeCode": 16, "StartTime": "14:00", "ScreenName": "Screen01"},
+   {"PlayDt": "2026-11-22", "MovieCode": "12267", "FilmCode": 200, "TranslationDivisionCode": 200, "ScreenDivisionCode": 100, "SoundTypeCode": 100, "AccompanyTypeCode": 10, "FourDTypeCode": 100, "ViewGradeCode": 16, "StartTime": "15:30", "ScreenName": "Screen04"},
+   {"PlayDt": "2026-11-22", "MovieCode": "12267", "FilmCode": 200, "TranslationDivisionCode": 200, "ScreenDivisionCode": 100, "SoundTypeCode": 100, "AccompanyTypeCode": 10, "FourDTypeCode": 100, "ViewGradeCode": 16, "StartTime": "16:00", "ScreenName": "Screen02"},
+   {"PlayDt": "2026-11-22", "MovieCode": "12267", "FilmCode": 200, "TranslationDivisionCode": 200, "ScreenDivisionCode": 100, "SoundTypeCode": 100, "AccompanyTypeCode": 10, "FourDTypeCode": 100, "ViewGradeCode": 16, "StartTime": "16:30", "ScreenName": "Screen01"},
+   {"PlayDt": "2026-11-22", "MovieCode": "12267", "FilmCode": 200, "TranslationDivisionCode": 200, "ScreenDivisionCode": 100, "SoundTypeCode": 100, "AccompanyTypeCode": 10, "FourDTypeCode": 100, "ViewGradeCode": 16, "StartTime": "18:00", "ScreenName": "Screen04"},
+   {"PlayDt": "2026-11-22", "MovieCode": "12267", "FilmCode": 200, "TranslationDivisionCode": 200, "ScreenDivisionCode": 100, "SoundTypeCode": 100, "AccompanyTypeCode": 10, "FourDTypeCode": 100, "ViewGradeCode": 16, "StartTime": "18:30", "ScreenName": "Screen02"},
+   {"PlayDt": "2026-11-22", "MovieCode": "12267", "FilmCode": 200, "TranslationDivisionCode": 200, "ScreenDivisionCode": 100, "SoundTypeCode": 100, "AccompanyTypeCode": 10, "FourDTypeCode": 100, "ViewGradeCode": 16, "StartTime": "19:00", "ScreenName": "Screen01"},
+   {"PlayDt": "2026-11-22", "MovieCode": "12267", "FilmCode": 200, "TranslationDivisionCode": 200, "ScreenDivisionCode": 100, "SoundTypeCode": 100, "AccompanyTypeCode": 10, "FourDTypeCode": 100, "ViewGradeCode": 16, "StartTime": "19:20", "ScreenName": "Screen03"},
+   {"PlayDt": "2026-11-22", "MovieCode": "12267", "FilmCode": 200, "TranslationDivisionCode": 200, "ScreenDivisionCode": 100, "SoundTypeCode": 100, "AccompanyTypeCode": 10, "FourDTypeCode": 100, "ViewGradeCode": 16, "StartTime": "20:30", "ScreenName": "Screen04"},
+   {"PlayDt": "2026-11-22", "MovieCode": "12267", "FilmCode": 200, "TranslationDivisionCode": 200, "ScreenDivisionCode": 100, "SoundTypeCode": 100, "AccompanyTypeCode": 10, "FourDTypeCode": 100, "ViewGradeCode": 16, "StartTime": "21:00", "ScreenName": "Screen02"},
+   {"PlayDt": "2026-11-22", "MovieCode": "12267", "FilmCode": 200, "TranslationDivisionCode": 200, "ScreenDivisionCode": 100, "SoundTypeCode": 100, "AccompanyTypeCode": 10, "FourDTypeCode": 100, "ViewGradeCode": 16, "StartTime": "21:30", "ScreenName": "Screen01"},
+   {"PlayDt": "2026-11-22", "MovieCode": "12271", "FilmCode": 200, "TranslationDivisionCode": 200, "ScreenDivisionCode": 100, "SoundTypeCode": 100, "AccompanyTypeCode": 10, "FourDTypeCode": 100, "ViewGradeCode": 16, "StartTime": "08:45", "ScreenName": "Screen03"},
+   {"PlayDt": "2026-11-22", "MovieCode": "12271", "FilmCode": 200, "TranslationDivisionCode": 200, "ScreenDivisionCode": 100, "SoundTypeCode": 100, "AccompanyTypeCode": 10, "FourDTypeCode": 100, "ViewGradeCode": 16, "StartTime": "17:10", "ScreenName": "Screen03"},
+   {"PlayDt": "2026-11-22", "MovieCode": "12271", "FilmCode": 200, "TranslationDivisionCode": 200, "ScreenDivisionCode": 100, "SoundTypeCode": 100, "AccompanyTypeCode": 10, "FourDTypeCode": 100, "ViewGradeCode": 16, "StartTime": "21:50", "ScreenName": "Screen03"},
+   {"PlayDt": "2026-11-22", "MovieCode": "12275", "FilmCode": 200, "TranslationDivisionCode": 200, "ScreenDivisionCode": 100, "SoundTypeCode": 100, "AccompanyTypeCode": 10, "FourDTypeCode": 100, "ViewGradeCode": 0, "StartTime": "08:55", "ScreenName": "Screen04"},
+   {"PlayDt": "2026-11-22", "MovieCode": "12275", "FilmCode": 200, "TranslationDivisionCode": 200, "ScreenDivisionCode": 100, "SoundTypeCode": 100, "AccompanyTypeCode": 10, "FourDTypeCode": 100, "ViewGradeCode": 0, "StartTime": "15:35", "ScreenName": "Screen03"},
+   {"PlayDt": "2026-11-22", "MovieCode": "12280", "FilmCode": 200, "TranslationDivisionCode": 200, "ScreenDivisionCode": 100, "SoundTypeCode": 100, "AccompanyTypeCode": 10, "FourDTypeCode": 100, "ViewGradeCode": 16, "StartTime": "10:55", "ScreenName": "Screen03"},
+   {"PlayDt": "2026-11-22", "MovieCode": "12284", "FilmCode": 200, "TranslationDivisionCode": 200, "ScreenDivisionCode": 100, "SoundTypeCode": 100, "AccompanyTypeCode": 10, "FourDTypeCode": 100, "ViewGradeCode": 0, "StartTime": "13:55", "ScreenName": "Screen03"}
+  ]
+ }
+}

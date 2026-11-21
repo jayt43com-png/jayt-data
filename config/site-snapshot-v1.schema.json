@@ -442,6 +442,14 @@
      "properties": {"schedule": {"type": "object"}, "checkedAt": {"type": "string", "format": "date-time"}, "expiresAt": {"type": "string", "format": "date-time"}}},
     "isOpenNow": {"type": ["boolean", "null"]}, "closesAtLabel": {"$ref": "#/$defs/nullableText"},
     "nextShowtimes": {"type": "array", "items": {"type": "string", "format": "date-time"}},
+    "showtimes": {"anyOf": [{"type": "null"}, {"type": "array", "minItems": 1, "items": {"type": "object", "additionalProperties": false, "required": ["time24h", "format", "room", "movie"], "properties": {
+     "time24h": {"type": "string", "pattern": "^(?:[01]\\d|2[0-3]):[0-5]\\d$"},
+     "format": {"$ref": "#/$defs/nullableText"},
+     "room": {"$ref": "#/$defs/nullableText"},
+     "movie": {"$ref": "#/$defs/text"}
+    }}}]},
+    "observed_at": {"type": "string", "format": "date-time"},
+    "booking_url": {"type": "string", "pattern": "^https://[^\\s<>\"'\\\\]+$"},
     "rating_age": {"enum": ["P", "K", "T13", "T16", "T18", "C"]},
     "next_showtime": {"type": "string", "format": "date-time"},
     "spotlight": {"type": "boolean"},
