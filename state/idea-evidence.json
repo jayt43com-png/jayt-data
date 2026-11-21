@@ -2,16 +2,16 @@
  "schema": "jayt-idea-evidence-v2",
  "total": 80,
  "truth_counts": {
-  "xong_that": 15,
-  "cho_khach_bam": 48,
+  "xong_that": 11,
+  "cho_khach_bam": 46,
   "mot_phan": 13,
-  "chua_co": 2,
+  "chua_co": 8,
   "bo_de_sau": 2
  },
  "counts": {
-  "DONE_CO_BANG_CHUNG": 55,
-  "DONE_UI_CO_DIEM_ARGON": 5,
-  "DONE_THIEU": 2,
+  "DONE_CO_BANG_CHUNG": 50,
+  "DONE_UI_CO_DIEM_ARGON": 4,
+  "DONE_THIEU": 8,
   "CHUA": 3,
   "DA_CO_THEO_SO": 13,
   "BO_DE_SAU": 2
@@ -101,7 +101,7 @@
    "classification": "DONE_CO_BANG_CHUNG",
    "missing": [],
    "backlog_items": [
-    "V2-10710:HOLD",
+    "V2-10710:DONE",
     "V2-284:DONE"
    ],
    "evidence": {
@@ -155,9 +155,9 @@
    "classification": "DONE_CO_BANG_CHUNG",
    "missing": [],
    "backlog_items": [
-    "V2-10821:HOLD",
-    "V2-10835:DOING",
-    "V2-10836:READY",
+    "V2-10821:DONE",
+    "V2-10835:HOLD",
+    "V2-10836:DONE",
     "V2-253:DONE",
     "V2-279:DONE"
    ],
@@ -214,7 +214,7 @@
    "classification": "DONE_CO_BANG_CHUNG",
    "missing": [],
    "backlog_items": [
-    "V2-10824:HOLD",
+    "V2-10824:DONE",
     "V2-257:DONE"
    ],
    "evidence": {
@@ -244,9 +244,9 @@
    "classification": "DONE_CO_BANG_CHUNG",
    "missing": [],
    "backlog_items": [
-    "V2-10821:HOLD",
-    "V2-10835:DOING",
-    "V2-10836:READY",
+    "V2-10821:DONE",
+    "V2-10835:HOLD",
+    "V2-10836:DONE",
     "V2-253:DONE",
     "V2-279:DONE"
    ],
@@ -332,9 +332,12 @@
    "status_written": "CHƯA CÓ",
    "so_status": "CHUA_CO",
    "khach_bam": null,
-   "group": "cho_khach_bam",
-   "classification": "DONE_CO_BANG_CHUNG",
-   "missing": [],
+   "group": "chua_co",
+   "classification": "DONE_THIEU",
+   "missing": [
+    "CODE_STUDIO",
+    "DIEM_ARGON"
+   ],
    "backlog_items": [
     "V2-10850:DONE",
     "V2-283:DONE"
@@ -343,16 +346,10 @@
     "item": "V2-283",
     "status": "DONE",
     "via": "item",
-    "commit": "155ca87",
+    "commit": null,
     "ket_qua": true,
-    "code": [
-     "lib/search-and-seo-builder.js",
-     "scripts/build-search-and-seo.js",
-     "scripts/publish-cloud-state.js"
-    ],
-    "tests": [
-     "test/search-and-seo.test.js"
-    ]
+    "code": [],
+    "tests": []
    }
   },
   {
@@ -362,34 +359,34 @@
    "so_status": "CHUA_CO",
    "khach_bam": false,
    "group": "chua_co",
-   "classification": "DONE_UI_CO_DIEM_ARGON",
+   "classification": "DONE_CO_BANG_CHUNG",
    "missing": [],
    "backlog_items": [
-    "V2-10705:HOLD",
+    "V2-10705:DONE",
     "V2-10706:DONE",
-    "V2-10731:HOLD",
+    "V2-10731:DONE",
     "V2-10732:DONE",
-    "V2-10822:HOLD",
+    "V2-10822:DONE",
     "V2-10837:READY",
     "V2-10838:READY",
     "V2-10850:DONE",
-    "V2-10872:READY",
+    "V2-10872:HOLD",
     "V2-218:DONE",
     "V2-220:DONE",
     "V2-224:DONE",
     "V2-225:DONE"
    ],
    "evidence": {
-    "item": "V2-10706",
+    "item": "V2-10705",
     "status": "DONE",
     "via": "item",
-    "commit": "538199c9",
-    "ket_qua": false,
+    "commit": "018c8370",
+    "ket_qua": true,
     "code": [
-     "lib/price-history-summary.mjs"
+     "lib/same-product-offers.mjs"
     ],
     "tests": [
-     "tests/price-history-summary.test.mjs"
+     "tests/same-product-offers.test.mjs"
     ],
     "argon": {
      "sha": "0c3166b3",
@@ -410,11 +407,11 @@
    "classification": "DONE_CO_BANG_CHUNG",
    "missing": [],
    "backlog_items": [
-    "V2-10708:HOLD",
-    "V2-10819:HOLD",
+    "V2-10708:DONE",
+    "V2-10819:DONE",
     "V2-10831:DONE",
     "V2-10832:DONE",
-    "V2-10873:READY",
+    "V2-10873:HOLD",
     "V2-218:DONE",
     "V2-221:DONE",
     "V2-222:DONE",
@@ -452,14 +449,14 @@
    "classification": "DONE_CO_BANG_CHUNG",
    "missing": [],
    "backlog_items": [
-    "V2-10704:HOLD",
+    "V2-10704:DONE",
     "V2-10707:HOLD",
-    "V2-10820:HOLD",
+    "V2-10820:DONE",
     "V2-10833:HOLD",
     "V2-10834:HOLD",
     "V2-10854:HOLD",
     "V2-10855:HOLD",
-    "V2-10874:READY",
+    "V2-10874:HOLD",
     "V2-226:DONE",
     "V2-255:DONE",
     "V2-304:DONE"
@@ -491,12 +488,12 @@
    "classification": "DONE_CO_BANG_CHUNG",
    "missing": [],
    "backlog_items": [
-    "V2-10820:HOLD",
-    "V2-10821:HOLD",
+    "V2-10820:DONE",
+    "V2-10821:DONE",
     "V2-10833:HOLD",
     "V2-10834:HOLD",
-    "V2-10835:DOING",
-    "V2-10836:READY",
+    "V2-10835:HOLD",
+    "V2-10836:DONE",
     "V2-10854:HOLD",
     "V2-10855:HOLD",
     "V2-218:DONE",
@@ -566,9 +563,12 @@
    "status_written": "CHƯA CÓ",
    "so_status": "CHUA_CO",
    "khach_bam": null,
-   "group": "cho_khach_bam",
-   "classification": "DONE_CO_BANG_CHUNG",
-   "missing": [],
+   "group": "chua_co",
+   "classification": "DONE_THIEU",
+   "missing": [
+    "CODE",
+    "TEST"
+   ],
    "backlog_items": [
     "V2-232:DONE",
     "V2-244:DONE",
@@ -580,15 +580,10 @@
     "item": "V2-286",
     "status": "DONE",
     "via": "item",
-    "commit": "34bdbf2",
+    "commit": null,
     "ket_qua": true,
-    "code": [
-     "lib/live-activity-pulse.js",
-     "scripts/build-live-activity.js"
-    ],
-    "tests": [
-     "test/live-activity.test.js"
-    ]
+    "code": [],
+    "tests": []
    }
   },
   {
@@ -601,9 +596,9 @@
    "classification": "DONE_CO_BANG_CHUNG",
    "missing": [],
    "backlog_items": [
-    "V2-10823:HOLD",
-    "V2-10839:READY",
-    "V2-10840:READY",
+    "V2-10823:DONE",
+    "V2-10839:DONE",
+    "V2-10840:DONE",
     "V2-223:DONE",
     "V2-234:DONE",
     "V2-236:DONE",
@@ -705,9 +700,12 @@
    "status_written": "CHƯA CÓ",
    "so_status": "CHUA_CO",
    "khach_bam": null,
-   "group": "xong_that",
-   "classification": "DONE_CO_BANG_CHUNG",
-   "missing": [],
+   "group": "chua_co",
+   "classification": "DONE_THIEU",
+   "missing": [
+    "CODE",
+    "TEST"
+   ],
    "backlog_items": [
     "V2-10830:DONE",
     "V2-285:DONE"
@@ -716,17 +714,10 @@
     "item": "V2-285",
     "status": "DONE",
     "via": "item",
-    "commit": "ae9ff2e",
+    "commit": null,
     "ket_qua": true,
-    "code": [
-     "functions/push-subscription.js",
-     "functions/share-target.js",
-     "lib/jayt-push-subscription.js"
-    ],
-    "tests": [
-     "test/retention.test.js",
-     "test/share-target-extract.test.js"
-    ]
+    "code": [],
+    "tests": []
    }
   },
   {
@@ -739,9 +730,9 @@
    "classification": "DONE_CO_BANG_CHUNG",
    "missing": [],
    "backlog_items": [
-    "V2-10823:HOLD",
-    "V2-10839:READY",
-    "V2-10840:READY",
+    "V2-10823:DONE",
+    "V2-10839:DONE",
+    "V2-10840:DONE",
     "V2-236:DONE",
     "V2-260:DONE",
     "V2-262:DONE",
@@ -775,9 +766,9 @@
    "classification": "DONE_CO_BANG_CHUNG",
    "missing": [],
    "backlog_items": [
-    "V2-10823:HOLD",
-    "V2-10839:READY",
-    "V2-10840:READY",
+    "V2-10823:DONE",
+    "V2-10839:DONE",
+    "V2-10840:DONE",
     "V2-236:DONE",
     "V2-262:DONE",
     "V2-280:DONE",
@@ -808,7 +799,7 @@
    "classification": "DONE_CO_BANG_CHUNG",
    "missing": [],
    "backlog_items": [
-    "V2-10822:HOLD",
+    "V2-10822:DONE",
     "V2-10837:READY",
     "V2-10838:READY",
     "V2-284:DONE"
@@ -837,7 +828,7 @@
    "classification": "DONE_CO_BANG_CHUNG",
    "missing": [],
    "backlog_items": [
-    "V2-10822:HOLD",
+    "V2-10822:DONE",
     "V2-10837:READY",
     "V2-10838:READY",
     "V2-284:DONE"
@@ -944,7 +935,7 @@
    "classification": "DONE_CO_BANG_CHUNG",
    "missing": [],
    "backlog_items": [
-    "V2-10709:HOLD",
+    "V2-10709:DONE",
     "V2-10850:DONE",
     "V2-225:DONE",
     "V2-246:DONE",
@@ -1166,18 +1157,16 @@
     "V2-283:DONE"
    ],
    "evidence": {
-    "item": "V2-283",
+    "item": "V2-10811",
     "status": "DONE",
-    "via": "item",
-    "commit": "155ca87",
-    "ket_qua": true,
+    "via": "gate",
+    "commit": "e8a53424",
+    "ket_qua": false,
     "code": [
-     "lib/search-and-seo-builder.js",
-     "scripts/build-search-and-seo.js",
-     "scripts/publish-cloud-state.js"
+     "lib/neutral-copy-filter-gate.mjs"
     ],
     "tests": [
-     "test/search-and-seo.test.js"
+     "tests/neutral-copy-filter-gate.test.mjs"
     ]
    }
   },
@@ -1217,9 +1206,12 @@
    "status_written": "CHƯA CÓ",
    "so_status": "CHUA_CO",
    "khach_bam": null,
-   "group": "xong_that",
-   "classification": "DONE_CO_BANG_CHUNG",
-   "missing": [],
+   "group": "chua_co",
+   "classification": "DONE_THIEU",
+   "missing": [
+    "CODE",
+    "TEST"
+   ],
    "backlog_items": [
     "V2-263:DONE",
     "V2-279:DONE",
@@ -1229,15 +1221,10 @@
     "item": "V2-286",
     "status": "DONE",
     "via": "item",
-    "commit": "34bdbf2",
+    "commit": null,
     "ket_qua": true,
-    "code": [
-     "lib/live-activity-pulse.js",
-     "scripts/build-live-activity.js"
-    ],
-    "tests": [
-     "test/live-activity.test.js"
-    ]
+    "code": [],
+    "tests": []
    }
   },
   {
@@ -1383,9 +1370,12 @@
    "status_written": "CHƯA CÓ",
    "so_status": "CHUA_CO",
    "khach_bam": null,
-   "group": "xong_that",
-   "classification": "DONE_CO_BANG_CHUNG",
-   "missing": [],
+   "group": "chua_co",
+   "classification": "DONE_THIEU",
+   "missing": [
+    "CODE",
+    "TEST"
+   ],
    "backlog_items": [
     "V2-264:DONE",
     "V2-265:DONE",
@@ -1397,15 +1387,10 @@
     "item": "V2-264",
     "status": "DONE",
     "via": "item",
-    "commit": "856c389",
+    "commit": null,
     "ket_qua": true,
-    "code": [
-     "lib/data-health.js",
-     "scripts/build-data-health.js"
-    ],
-    "tests": [
-     "test/data-health.test.js"
-    ]
+    "code": [],
+    "tests": []
    }
   },
   {
@@ -1506,7 +1491,7 @@
    "classification": "DONE_CO_BANG_CHUNG",
    "missing": [],
    "backlog_items": [
-    "V2-10824:HOLD",
+    "V2-10824:DONE",
     "V2-257:DONE",
     "V2-280:DONE"
    ],
@@ -1826,9 +1811,12 @@
    "status_written": "",
    "so_status": null,
    "khach_bam": null,
-   "group": "xong_that",
-   "classification": "DONE_CO_BANG_CHUNG",
-   "missing": [],
+   "group": "chua_co",
+   "classification": "DONE_THIEU",
+   "missing": [
+    "CODE",
+    "TEST"
+   ],
    "backlog_items": [
     "V2-285:DONE",
     "V2-289:DONE"
@@ -1837,17 +1825,10 @@
     "item": "V2-285",
     "status": "DONE",
     "via": "item",
-    "commit": "ae9ff2e",
+    "commit": null,
     "ket_qua": true,
-    "code": [
-     "functions/push-subscription.js",
-     "functions/share-target.js",
-     "lib/jayt-push-subscription.js"
-    ],
-    "tests": [
-     "test/retention.test.js",
-     "test/share-target-extract.test.js"
-    ]
+    "code": [],
+    "tests": []
    }
   },
   {
