@@ -207,3 +207,15 @@ test('V2-10851: an idea mapped to a frame reads state/frame-queue.json: done + c
  const off = await run(dir, {queuePath: join(dir, 'queue.json'), mapPath: join(dir, 'map.json'), studioFiles: new Set(), frameInRef: () => false});
  assert.deepEqual(off.ideas.find(idea => idea.id === 'UX-77').missing, ['FRAME_NGOAI_NHANH_GOP', 'DIEM_ARGON']);
 });
+test('V2-10852: files of an item are looked up in the repo the item names (repo: cc-cloud / studio), tests may be test/*.test.js or qa/*.cjs', async () => {
+ const dir = await repo();
+ await mkdir(join(dir, 'cc/lib'), {recursive: true}); await mkdir(join(dir, 'cc/test'), {recursive: true});
+ for (const file of ['lib/cc.js', 'test/cc.test.js']) await writeFile(join(dir, 'cc', file), '// fixture\n');
+ await writeFile(join(dir, 'ideas.md'), `| ID | Trạng thái | Nội dung |\n|---|---|---|\n| UT-91 | MỘT PHẦN | cc |\n| UT-92 | MỘT PHẦN | studio |\n| UT-93 | MỘT PHẦN | wrong repo |\n`);
+ await writeFile(join(dir, 'BACKLOG.md'), [
+  '- [DONE] V2-7 | Làm UT-91', '  repo: cc-cloud', '  KET_QUA: 11 test PASS (test/cc.test.js); ma: lib/cc.js',
+  '- [DONE] V2-8 | Làm UT-92', '  repo: studio', '  KET_QUA: PASS (qa/y.cjs); ma: assets/specs/y.js',
+  '- [DONE] V2-9 | Làm UT-93', '  repo: jayt-data', '  KET_QUA: PASS (test/cc.test.js); ma: lib/cc.js', ''].join('\n'));
+ const result = await run(dir, {repoRoots: {'cc-cloud': join(dir, 'cc')}, studioFiles: new Set(['assets/specs/y.js', 'qa/y.cjs'])}), by = Object.fromEntries(result.ideas.map(idea => [idea.id, idea.classification]));
+ assert.deepEqual(by, {'UT-91': 'DONE_CO_BANG_CHUNG', 'UT-92': 'DONE_CO_BANG_CHUNG', 'UT-93': 'DONE_THIEU'});
+});

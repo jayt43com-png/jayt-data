@@ -33,8 +33,9 @@ async function loadDiem(path) {
 //   CHUA                no BACKLOG item names the idea id and the book does not say DA CO with an evidence text\n//   DA_CO_THEO_SO       (V2-10847) the book says ĐÃ CÓ / DA CO with an evidence text but no BACKLOG item; the text is carried as is, the V2 items and studio files it names are checked (never invented)\n//   (V2-10850) an idea mapped to an Argon block in the map file gets DONE_UI_CO_DIEM_ARGON from that block score\n//   BO_DE_SAU           a Chairman decision override (state/idea-item-map.json decision: BO | DE_SAU)
 // Output is deterministic (ideas in book order, evidence arrays sorted), so a re-run gives byte-identical JSON.
 
-const CODE_FILE = /\b((?:lib|scripts|src|qa|config)\/[\w./-]+\.(?:mjs|cjs|js|ps1))\b/g;
-const TEST_FILE = /\b(tests\/[\w./-]+\.test\.(?:mjs|cjs|js))\b/g;
+const CODE_FILE = /\b((?:lib|scripts|src|qa|config|functions|public|assets\/specs|migrations)\/[\w./-]+\.(?:mjs|cjs|js|ps1|sql))\b/g;
+// V2-10852: tests/x.test.mjs (jayt-data), test/x.test.js (cc-cloud), qa/x.cjs (studio contract scripts).
+const TEST_FILE = /\b((?:tests?\/[\w./-]+\.test|qa\/[\w-]+)\.(?:mjs|cjs|js))\b/g;
 const exists = async path => { try { await access(path); return true; } catch { return false; } };
 const cells = line => line.split('|').slice(1, -1).map(cell => cell.trim());
 const escape = text => text.replace(/[.*+?^${}()|[\]\\]/g, '\\$&');
@@ -84,7 +85,7 @@ export function parseBacklog(text) {
 const unique = list => [...new Set(list)].sort();
 const matchAll = (text, pattern) => unique([...text.matchAll(pattern)].map(match => match[1]));
 
-export async function auditIdeaEvidence({ideasPath, backlogPath, repoRoot = '.', stateDir, outPath, now = null, studioRoot = null, studioRef = 'opc/frame-gop', studioFiles = null, diemPath = null, fileAtSha = null, studioCommits = null, queuePath = null, frameInRef = null, mapPath = null, commitIndex = null, commitRoots = []} = {}) {
+export async function auditIdeaEvidence({ideasPath, backlogPath, repoRoot = '.', stateDir, outPath, now = null, studioRoot = null, studioRef = 'opc/frame-gop', studioFiles = null, diemPath = null, fileAtSha = null, studioCommits = null, repoRoots = {}, queuePath = null, frameInRef = null, mapPath = null, commitIndex = null, commitRoots = []} = {}) {
  const ideas = parseIdeas(await readFile(ideasPath, 'utf8'));
  const items = parseBacklog(await readFile(backlogPath, 'utf8'));
  const states = stateDir ?? join(dirname(resolve(backlogPath)), 'state');
@@ -102,8 +103,12 @@ export async function auditIdeaEvidence({ideasPath, backlogPath, repoRoot = '.',
   if (proofs.has(item.id)) return proofs.get(item.id);
   const report = await exists(join(states, item.id + '.report.md')), resultLine = /KET_QUA|RESULT:\s*DONE/.test(item.text);
   const code = [], tests = [];
-  for (const file of matchAll(item.text, CODE_FILE)) if (await exists(join(root, file))) code.push(file);
-  for (const file of matchAll(item.text, TEST_FILE)) if (await exists(join(root, file))) tests.push(file);
+  // The item's `repo:` line says where its files live (jayt-data = repoRoot, cc-cloud = repoRoots['cc-cloud'], studio = the studio ref listing).
+  const home = /^\s*repo:\s*([\w-]+)/m.exec(item.text)?.[1] ?? 'jayt-data';
+  const has = async file => home === 'studio' ? Boolean(studio?.has(file)) : exists(join(home === 'jayt-data' || !repoRoots[home] ? root : resolve(repoRoots[home]), file));
+  const testFiles = matchAll(item.text, TEST_FILE);
+  for (const file of matchAll(item.text, CODE_FILE)) if (!testFiles.includes(file) && await has(file)) code.push(file);
+  for (const file of testFiles) if (await has(file)) tests.push(file);
   // The repo convention tests/<basename>.test.<ext> counts as the test of a named code file when it exists.
   const guessed = new Set();
   for (const file of code) { const base = file.split('/').pop().replace(/\.[^.]+$/, ''); for (const ext of ['mjs', 'cjs']) { const guess = 'tests/' + base + '.test.' + ext; if (await exists(join(root, guess))) { guessed.add(file); if (!tests.includes(guess)) tests.push(guess); } } }
@@ -177,7 +182,7 @@ if (process.argv[1] && import.meta.url === pathToFileURL(process.argv[1]).href) 
   const arg = name => process.argv.find(value => value.startsWith('--' + name + '='))?.split('=').slice(1).join('=');
   const ideasPath = arg('ideas') ?? 'D:/Công Việc MMO/OPC JayT/00_COMMAND_CENTER/SO_Y_TUONG_CHU_TICH.md';
   const backlogPath = arg('backlog') ?? '../BACKLOG.md';
-  const result = await auditIdeaEvidence({ideasPath, backlogPath, repoRoot: arg('root') ?? '.', commitRoots: [arg('cc')].filter(Boolean), mapPath: arg('map') ?? 'state/idea-item-map.json', studioRoot: arg('studio') ?? '../studio', studioRef: arg('studio-ref') ?? 'opc/frame-gop', diemPath: arg('diem') ?? '../state/frame-diem.json', queuePath: arg('queue') ?? '../state/frame-queue.json', outPath: arg('out') ?? 'state/idea-evidence.json'});
+  const result = await auditIdeaEvidence({ideasPath, backlogPath, repoRoot: arg('root') ?? '.', commitRoots: [arg('cc')].filter(Boolean), repoRoots: arg('cc') ? {'cc-cloud': arg('cc')} : {}, mapPath: arg('map') ?? 'state/idea-item-map.json', studioRoot: arg('studio') ?? '../studio', studioRef: arg('studio-ref') ?? 'opc/frame-gop', diemPath: arg('diem') ?? '../state/frame-diem.json', queuePath: arg('queue') ?? '../state/frame-queue.json', outPath: arg('out') ?? 'state/idea-evidence.json'});
   console.log(JSON.stringify({total: result.total, counts: result.counts}));
  } catch (error) { console.error('IDEA_EVIDENCE_AUDIT_FAILED', error.message); process.exitCode = 1; }
 }
