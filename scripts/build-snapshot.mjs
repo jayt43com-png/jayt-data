@@ -17,6 +17,7 @@ import {observationMatchesRow} from '../lib/observation-sources.mjs';
 import {compactPayloadBody} from '../lib/payload-compact.mjs';
 import {historySaving} from '../lib/history-saving.mjs';
 import {menuShelfRows} from '../lib/danang-menu.mjs';
+import {movieShowtimesBlock} from '../lib/movie-showtimes-block.mjs';
 import menuFood from '../data/danang/quan_an_60.json' with {type: 'json'};
 import menuCafeResearch from '../data/danang/cafe_28.json' with {type: 'json'};
 import menuCafeArgon from '../data/danang/cafe_40_argon.json' with {type: 'json'};
@@ -729,6 +730,8 @@ export function capVoucherShelf(shelf, rowsByKey, keepKeys = new Set(), max = VO
  snapshot.danangMenu = menuShelfRows({food: menuFood, cafeResearch: menuCafeResearch, cafeArgon: menuCafeArgon}, input.danangOsm?.venues ?? [], now)
   .map(({target, row, options}) => ({...row, shelf: target, observed_at: options.checkedAt, expires_at: options.expiresAt}))
   .filter(row => time(row.observed_at) <= now && time(row.expires_at) > now);
+ // 21/11 DN-03: official showtimes (Metiz), read within 24 h; absent when stale or missing.
+ { const showtimes = movieShowtimesBlock(input.movieShowtimes, now); if (showtimes) snapshot.movieShowtimes = showtimes; }
  snapshot.copyFields = deriveFields(snapshot, {sources: copySources, catalog: catalog ? selectorInput(catalog) : {}});
  snapshot.copy = generateCopy(input, {snapshot, coupons: rows(feeds.coupons), now});
  prepareSwipeItems(snapshot, {sources: productSources, coupons: rows(feeds.coupons), now});
@@ -785,6 +788,7 @@ export async function snapshotInputs({root = '.', feeds, now = Date.now(), toler
  paths.danang = 'state/out/danang-live-feed.json';
  paths.danangCoffeeCandidates = 'docs-argon/danang_40_quan_ca_phe.json';
  paths.danangEventCandidates = 'docs-argon/danang_su_kien_tuan.json';
+ paths.movieShowtimes = 'state/out/movie-showtimes.json';
  paths.venueEvents = 'state/out/venue-events.json';
   paths.danangOsm = 'state/out/danang-osm-venues.json';
  paths.listings = 'state/out/shopee-listings.json';
