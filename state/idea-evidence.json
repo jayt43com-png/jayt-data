@@ -117,22 +117,21 @@
    "status_written": "MỘT PHẦN",
    "classification": "DONE_THIEU",
    "missing": [
-    "DONE_STATUS",
-    "KET_QUA",
-    "CODE_STUDIO",
     "DIEM_ARGON"
    ],
+   "map_note": "Codex frame TL3MUCGIA375 (26ef3827, tren opc/frame-gop): KET_QUA tu bao chua dat het cong; V2-10848 trung voi frame nay",
    "backlog_items": [
-    "V2-10848:READY"
+    "V2-10848:READY",
+    "V2-10851:DONE"
    ],
    "evidence": {
-    "item": "V2-10848",
-    "status": "READY",
-    "via": "item",
-    "commit": null,
-    "ket_qua": false,
-    "code": [],
-    "tests": []
+    "via": "frame",
+    "frame": {
+     "id": "TL3MUCGIA375",
+     "status": "done",
+     "commit": "26ef3827",
+     "in_ref": true
+    }
    }
   },
   {
@@ -170,24 +169,21 @@
    "status_written": "MỘT PHẦN",
    "classification": "DONE_THIEU",
    "missing": [
-    "DONE_STATUS",
-    "KET_QUA",
     "DIEM_ARGON"
    ],
+   "map_note": "Codex frame CHIPSACH375 (7b38bb22, tren opc/frame-gop): KET_QUA tu bao chua dat het cong; V2-10849 trung voi frame nay",
    "backlog_items": [
-    "V2-10849:READY"
+    "V2-10849:READY",
+    "V2-10851:DONE"
    ],
    "evidence": {
-    "item": "V2-10849",
-    "status": "READY",
-    "via": "item",
-    "commit": null,
-    "ket_qua": false,
-    "code": [],
-    "tests": [],
-    "studio": [
-     "ui/chrome/chrome.css"
-    ]
+    "via": "frame",
+    "frame": {
+     "id": "CHIPSACH375",
+     "status": "done",
+     "commit": "7b38bb22",
+     "in_ref": true
+    }
    }
   },
   {
