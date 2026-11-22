@@ -99,6 +99,22 @@ test('mixed 23:59 and 24:00 source rules preserve each closing boundary', () => 
  assert.equal(fields(schedule, '2026-11-18T16:59:00Z').open_until, '2026-11-18T17:00:00.000Z');
 });
 
+for (const [label, time, open, until] of [
+ ['Tuesday before closing', '2026-11-17T16:58:59.999Z', true, '2026-11-17T16:59:00.000Z'],
+ ['Tuesday exact closing', '2026-11-17T16:59:00.000Z', false, undefined],
+ ['Tuesday last millisecond', '2026-11-17T16:59:59.999Z', false, undefined],
+ ['Wednesday last millisecond', '2026-11-18T16:59:59.999Z', true, '2026-11-18T17:00:00.000Z'],
+ ['Wednesday exact closing', '2026-11-18T17:00:00.000Z', false, undefined],
+]) test(`mixed snapshot: ${label} -> open_now ${open}`, () => {
+ const input = feed('Tu 08:00-23:59; We 08:00-24:00; PH off');
+ const snapshot = buildSnapshot({fixtureOnly: true, danangOsm: input}, {now: Date.parse(time), allowFixtures: true});
+ const row = snapshot.shelves.flatMap(s => s.items).find(v => v.venueId === original.id);
+ assert.ok(row);
+ assert.equal(row.open_now, open);
+ assert.equal(row.open_until, until);
+ assert.equal(Object.hasOwn(row, 'open_until'), until !== undefined);
+});
+
 test('interval-only evidence does not invent a midnight closing time', () => {
  const venue = feed('00:00-23:59').venues[0];
  delete venue.tags.opening_hours;
