@@ -17,6 +17,23 @@ function feed(schedule, name = original.name) {
 }
 const fields = (schedule, time) => venueFields(feed(schedule).venues[0], time);
 
+test('feed clock: fixed observation -> serialized evidence uses the test clock', () => {
+ const venue = feed('24/7').venues[0];
+ assert.equal(venue.hours.observed_at, '2026-11-17T03:00:00.000Z');
+ assert.equal(venue.hours.expires_at, '2026-11-20T03:00:00.000Z');
+ assert.equal(venueFields(venue, now).open_now, true);
+});
+
+for (const [label, time, expected] of [
+ ['before observation', now - 1, undefined],
+ ['last fresh millisecond', now + 72 * 3600000 - 1, true],
+ ['exact expiry', now + 72 * 3600000, undefined],
+]) test(`feed clock: ${label} -> open_now ${expected}`, () => {
+ const result = fields('24/7', time);
+ assert.equal(result.open_now, expected);
+ assert.equal(Object.hasOwn(result, 'open_now'), expected !== undefined);
+});
+
 test('OSM job -> serialized feed -> snapshot retains accented name:vi', () => {
  const input = feed('00:00-23:59');
  const snapshot = buildSnapshot({danangOsm: input}, {now});
