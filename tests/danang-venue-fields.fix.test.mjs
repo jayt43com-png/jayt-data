@@ -7,7 +7,7 @@ import {venueFields} from '../lib/danang-venue-fields.mjs';
 
 const archived = JSON.parse(readFileSync(new URL('../state/out/danang-osm-venues.json', import.meta.url), 'utf8'));
 const original = archived.venues.find(v => /[^\x00-\x7f]/u.test(v.name));
-const now = Date.parse(original.hours.observed_at);
+const now = Date.parse('2026-11-17T03:00:00Z'); // Anchor generated evidence to the fixed closing-boundary test times.
 const [, type, id] = original.hours.source_url.match(/\/(node|way)\/(\d+)$/);
 // Reconstruct the OSM envelope from a real venue; vary only the tags under test.
 function feed(schedule, name = original.name) {
