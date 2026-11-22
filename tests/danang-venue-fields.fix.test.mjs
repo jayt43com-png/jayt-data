@@ -5,15 +5,15 @@ import {osmVenues} from '../scripts/danang-osm-job.mjs';
 import {buildSnapshot} from '../scripts/build-snapshot.mjs';
 import {venueFields} from '../lib/danang-venue-fields.mjs';
 
-const archived = JSON.parse(readFileSync(new URL('../state/out/danang-osm-venues.json', import.meta.url), 'utf8'));
-const original = archived.venues.find(v => /[^\x00-\x7f]/u.test(v.name));
-const now = Date.parse('2026-11-17T03:00:00Z'); // Anchor generated evidence to the fixed closing-boundary test times.
+// Pin the source sample and its clock: scheduled state/out refreshes must not alter this regression.
+const original = JSON.parse(readFileSync(new URL('./fixtures/V2-11065/venue.json', import.meta.url), 'utf8'));
+const now = Date.parse(original.observed_at);
 const [, type, id] = original.hours.source_url.match(/\/(node|way)\/(\d+)$/);
-// Reconstruct the OSM envelope from a real venue; vary only the tags under test.
+// Reconstruct the OSM envelope from a captured venue fixture; vary only the tags under test.
 function feed(schedule, name = original.name) {
- return JSON.parse(JSON.stringify(osmVenues({elements: [{type, id: Number(id), lat: original.lat, lon: original.lon,
+ return JSON.parse(JSON.stringify({...osmVenues({elements: [{type, id: Number(id), lat: original.lat, lon: original.lon,
   center: {lat: original.lat, lon: original.lon}, tags: {amenity: 'restaurant', name: original.name,
-   'name:vi': name, opening_hours: schedule}}]}, {now})));
+   'name:vi': name, opening_hours: schedule}}]}, {now}), fixtureOnly: true}));
 }
 const fields = (schedule, time) => venueFields(feed(schedule).venues[0], time);
 
@@ -36,8 +36,9 @@ for (const [label, time, expected] of [
 
 test('OSM job -> serialized feed -> snapshot retains accented name:vi', () => {
  const input = feed('00:00-23:59');
- const snapshot = buildSnapshot({danangOsm: input}, {now});
+ const snapshot = buildSnapshot({fixtureOnly: true, danangOsm: input}, {now, allowFixtures: true});
  const row = snapshot.shelves.flatMap(s => s.items).find(v => v.venueId === original.id);
+ assert.equal(snapshot.fixtureOnly, true);
  assert.ok(row);
  assert.equal(input.venues[0].tags['name:vi'], original.name);
  assert.equal(row.name_vi, original.name);
