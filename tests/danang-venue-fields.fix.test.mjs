@@ -57,6 +57,22 @@ test('23:59 source: just before closing keeps the exact closing time', () => {
  assert.equal(result.open_until, '2026-11-17T16:59:00.000Z');
 });
 
+// Exercise the same boundary through publication, with no dependency on refreshed state/out data.
+for (const [label, time, open, until] of [
+ ['before closing', '2026-11-17T16:58:59.999Z', true, '2026-11-17T16:59:00.000Z'],
+ ['exact closing', '2026-11-17T16:59:00.000Z', false, undefined],
+ ['last millisecond of day', '2026-11-17T16:59:59.999Z', false, undefined],
+ ['next midnight', '2026-11-17T17:00:00.000Z', true, '2026-11-18T16:59:00.000Z'],
+]) test(`23:59 snapshot: ${label} -> open_now ${open}`, () => {
+ const input = feed('00:00-23:59');
+ const snapshot = buildSnapshot({fixtureOnly: true, danangOsm: input}, {now: Date.parse(time), allowFixtures: true});
+ const row = snapshot.shelves.flatMap(s => s.items).find(v => v.venueId === original.id);
+ assert.ok(row);
+ assert.equal(row.open_now, open);
+ assert.equal(row.open_until, until);
+ assert.equal(Object.hasOwn(row, 'open_until'), until !== undefined);
+});
+
 for (const time of ['2026-11-17T16:59:00Z', '2026-11-17T16:59:59.999Z']) test(`23:59 source: closed at ${time}`, () => {
  const result = fields('00:00-23:59', time);
  assert.equal(result.open_now, false);
