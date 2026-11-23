@@ -22,7 +22,7 @@ import {danangLandmarksBlock, venueImages, brandMatcher} from '../lib/danang-pho
 import menuFood from '../data/danang/quan_an_60.json' with {type: 'json'};
 import menuCafeResearch from '../data/danang/cafe_28.json' with {type: 'json'};
 import menuCafeArgon from '../data/danang/cafe_40_argon.json' with {type: 'json'};
-import {declaredSale} from '../lib/declared-sale.mjs';
+import {declaredSale, declaredPercentSale} from '../lib/declared-sale.mjs';
 import {selectAffordableDeals} from '../lib/deal-price-band.mjs';
 import {enrichDealImages} from '../lib/deal-image-enrich.mjs';
 import {collectMultiCoupons, COUPON_JOBS} from './coupon-multi-job.mjs';
@@ -177,7 +177,8 @@ function snapshotPriceEvidence(row, item, input, {now, links, allowFixtures, pri
   time(point.observed_at) <= captured - 7 * 24 * HOUR).at(-1);
  const level = strike ? 'original' : minimum !== null ? 'min30' :
   comparisons.length >= 2 && platforms.has(platformKey(row)) ? 'cross_platform' : week?.price_vnd > price ? 'drop_week' : 'none';
- if (level === 'none') return none;
+ // V2-11110: a Shopee row with the platform's own declared percent (no list price in that feed) is a tier B deal on its own; it claims no price evidence.
+ if (level === 'none') { const declared = row.declaredSalePct !== undefined ? declaredPercentSale({priceVnd: price, pct: row.declaredSalePct, platform: platformKey(row)}) : null; return declared ? {...none, ...dealTier(null, declared)} : none; }
  const cash = amount => new Intl.NumberFormat('vi-VN').format(amount) + 'đ';
  const values = level === 'original' ? {price: cash(price), original: cash(strike)} :
   level === 'min30' ? {minimum: cash(minimum)} : level === 'cross_platform' ?

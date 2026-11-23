@@ -1,7 +1,7 @@
 import {readFile, readdir, writeFile, mkdir} from 'node:fs/promises';
 import {spawnSync} from 'node:child_process';
 import {join, dirname} from 'node:path';
-import {shopeeHistoryDeals, tiktokRows} from '../lib/shopee-history-deals.mjs';
+import {shopeeHistoryDeals, shopeeDeclaredDeals, tiktokRows} from '../lib/shopee-history-deals.mjs';
 import {pathToFileURL, fileURLToPath} from 'node:url';
 import {appendFeedPriceHistory} from '../lib/feed-price-history.mjs';
 import {runUnknownPriceQueue} from './unknown-link-price-job.mjs';
@@ -115,8 +115,12 @@ export async function runObservePrices({root = '.', now = Date.now(), env = proc
   let history = [];
   try { history = (await readFile(join(historyDir ?? join(root, 'state/price-history'), 'shopee.jsonl'), 'utf8')).split(/\r?\n/).filter(Boolean).map(line => JSON.parse(line)); } catch {}
   const deals = shopeeHistoryDeals(rows, history, {now, observedAt});
+  // V2-11110: platform-declared percent (feed discount) -> tier B candidates; a product already proven by history keeps its tier A record.
+  const declared = shopeeDeclaredDeals(rows, {now, observedAt});
+  const provenIds = new Set(deals.records.map(record => record.id));
+  deals.records.push(...declared.records.filter(record => !provenIds.has(record.id)));
   const written = await appendFeedPriceHistory(records, {directory: historyDir, now});
-  result.shopee = {startPage, rows: rows.length, ...(rows.length ? {} : {lastStatus: fetchShopeePages.lastStatus ?? 'EMPTY_PAGE'}), accepted: records.length, dropped, written, historyDeals: deals.records.length, historyHeld: deals.held};
+  result.shopee = {startPage, rows: rows.length, ...(rows.length ? {} : {lastStatus: fetchShopeePages.lastStatus ?? 'EMPTY_PAGE'}), accepted: records.length, dropped, written, historyDeals: deals.records.length - declared.records.filter(record => !provenIds.has(record.id)).length, declaredDeals: declared.records.length, declaredHeld: declared.held, historyHeld: deals.held};
   if (candidatesFile) {
    const file = candidatesFile;
    let previous = [];
