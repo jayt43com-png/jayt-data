@@ -182,3 +182,21 @@ test('fix: danh tính nối hai nhóm -> đếm cả nhóm và giữ bản có b
   row('c', {item_id: 'two', title: 'Áo thun trắng', priceVnd: 90000})];
  assert.deepEqual(rank(rows), [{...rows[2], variants_count: 3}]);
 });
+
+test('fix: model trong tên giữ riêng khi trùng item hoặc parent, vẫn gom màu size', () => {
+ for (const identity of [{item_id: 'shared'}, {parent_id: 'shared'}, {item_id: 'shared', parent_id: 'shared'}]) {
+  for (const separateSource of [false, true]) {
+   const options = separateSource ? {source: value => ({...value, ...identity})} : {};
+   for (const other of ['iPhone 16 trắng', 'iPhone 15 Pro trắng']) {
+    const rows = [row('a', {item_id: 'one', ...identity, title: 'iPhone 15 đen'}),
+     row('b', {item_id: 'two', ...identity, title: other})];
+    assert.deepEqual(rank(rows, options), rows);
+   }
+   for (const titles of [['iPhone 15 đen', 'IPHONE 15 trắng'], ['Áo thun size 38', 'Áo thun size 40']]) {
+    const rows = [row('a', {item_id: 'one', ...identity, title: titles[0]}),
+     row('b', {item_id: 'two', ...identity, title: titles[1], priceVnd: 90000})];
+    assert.deepEqual(rank(rows, options), [{...rows[1], variants_count: 2}]);
+   }
+  }
+ }
+});
