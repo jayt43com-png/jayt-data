@@ -1,0 +1,239 @@
+{
+ "schema": "lazada-campaigns-v1",
+ "observed_at": "2026-11-23T08:30:05.172Z",
+ "seed_captured_at": "2026-11-23",
+ "count": 5,
+ "reason": null,
+ "cards": [
+  {
+   "offer_id": "NCPVN4260001",
+   "title": "MomClub 21-23/11",
+   "starts_at": "2026-11-19T05:00:00.000Z",
+   "expires_at": "2026-11-23T16:59:59.000Z",
+   "image": "https://filebroker-cdn.lazada.vn/kf/S8c48fffd37064d3fb71316a0bce60f83g.png",
+   "affiliate_url": "https://s.lazada.vn/s.ZaWBhF",
+   "platform": "lazada",
+   "kind": "CAMPAIGN",
+   "affiliateEvidence": {
+    "provider": "LAZAFFILIATE",
+    "memberId": "262501305",
+    "issuedLink": "https://s.lazada.vn/s.ZaWBhF"
+   },
+   "redirect_report": {
+    "schema": "jayt-redirect-evidence-v1",
+    "mode": "HOST",
+    "fixtureOnly": false,
+    "channel": "lazada",
+    "checked_at": "2026-11-23T08:30:05.172Z",
+    "results": [
+     {
+      "source_url": "https://www.lazada.vn/",
+      "start_url": "https://s.lazada.vn/s.ZaWBhF",
+      "affiliateEvidence": {
+       "provider": "LAZAFFILIATE",
+       "memberId": "262501305",
+       "issuedLink": "https://s.lazada.vn/s.ZaWBhF"
+      },
+      "steps": [
+       {
+        "url": "https://s.lazada.vn/s.ZaWBhF",
+        "status": 200,
+        "location": null
+       }
+      ],
+      "final_url": "https://s.lazada.vn/s.ZaWBhF",
+      "affiliate_parameters": {},
+      "http_status": 200,
+      "status": "HELD",
+      "reason": "DESTINATION_OR_TRACKING_UNCONFIRMED",
+      "page_check": "URL_REACHED"
+     }
+    ]
+   }
+  },
+  {
+   "offer_id": "NCPVN4263001",
+   "title": "BLACK FRIDAY 25/11- 01/12",
+   "starts_at": "2026-11-22T17:00:00.000Z",
+   "expires_at": "2026-12-01T16:59:59.000Z",
+   "image": "https://filebroker-cdn.lazada.vn/kf/S795ebc79fc464ad39bb3dbe3eeb45585R.png",
+   "affiliate_url": "https://s.lazada.vn/s.ZaWBht",
+   "platform": "lazada",
+   "kind": "CAMPAIGN",
+   "affiliateEvidence": {
+    "provider": "LAZAFFILIATE",
+    "memberId": "262501305",
+    "issuedLink": "https://s.lazada.vn/s.ZaWBht"
+   },
+   "redirect_report": {
+    "schema": "jayt-redirect-evidence-v1",
+    "mode": "HOST",
+    "fixtureOnly": false,
+    "channel": "lazada",
+    "checked_at": "2026-11-23T08:30:05.172Z",
+    "results": [
+     {
+      "source_url": "https://www.lazada.vn/",
+      "start_url": "https://s.lazada.vn/s.ZaWBht",
+      "affiliateEvidence": {
+       "provider": "LAZAFFILIATE",
+       "memberId": "262501305",
+       "issuedLink": "https://s.lazada.vn/s.ZaWBht"
+      },
+      "steps": [
+       {
+        "url": "https://s.lazada.vn/s.ZaWBht",
+        "status": 200,
+        "location": null
+       }
+      ],
+      "final_url": "https://s.lazada.vn/s.ZaWBht",
+      "affiliate_parameters": {},
+      "http_status": 200,
+      "status": "HELD",
+      "reason": "DESTINATION_OR_TRACKING_UNCONFIRMED",
+      "page_check": "URL_REACHED"
+     }
+    ]
+   }
+  },
+  {
+   "offer_id": "NCPVN4253001",
+   "title": "Lazada Flash Deals",
+   "starts_at": "2026-11-04T14:55:10.000Z",
+   "expires_at": "2028-11-30T14:55:10.000Z",
+   "image": null,
+   "affiliate_url": "https://s.lazada.vn/s.ZaWBhE",
+   "platform": "lazada",
+   "kind": "CAMPAIGN",
+   "affiliateEvidence": {
+    "provider": "LAZAFFILIATE",
+    "memberId": "262501305",
+    "issuedLink": "https://s.lazada.vn/s.ZaWBhE"
+   },
+   "redirect_report": {
+    "schema": "jayt-redirect-evidence-v1",
+    "mode": "HOST",
+    "fixtureOnly": false,
+    "channel": "lazada",
+    "checked_at": "2026-11-23T08:30:05.172Z",
+    "results": [
+     {
+      "source_url": "https://www.lazada.vn/",
+      "start_url": "https://s.lazada.vn/s.ZaWBhE",
+      "affiliateEvidence": {
+       "provider": "LAZAFFILIATE",
+       "memberId": "262501305",
+       "issuedLink": "https://s.lazada.vn/s.ZaWBhE"
+      },
+      "steps": [
+       {
+        "url": "https://s.lazada.vn/s.ZaWBhE",
+        "status": 200,
+        "location": null
+       }
+      ],
+      "final_url": "https://s.lazada.vn/s.ZaWBhE",
+      "affiliate_parameters": {},
+      "http_status": 200,
+      "status": "HELD",
+      "reason": "DESTINATION_OR_TRACKING_UNCONFIRMED",
+      "page_check": "URL_REACHED"
+     }
+    ]
+   }
+  },
+  {
+   "offer_id": "NCPVN4250001",
+   "title": "GIÁ MÊ LY - DEAL HOT ĐƯỢC TRỢ GIÁ THÊM ĐẾN 1 TRIỆU",
+   "starts_at": "2026-10-30T07:03:44.000Z",
+   "expires_at": "2030-10-31T07:03:44.000Z",
+   "image": null,
+   "affiliate_url": "https://s.lazada.vn/s.ZaWBhD",
+   "platform": "lazada",
+   "kind": "CAMPAIGN",
+   "affiliateEvidence": {
+    "provider": "LAZAFFILIATE",
+    "memberId": "262501305",
+    "issuedLink": "https://s.lazada.vn/s.ZaWBhD"
+   },
+   "redirect_report": {
+    "schema": "jayt-redirect-evidence-v1",
+    "mode": "HOST",
+    "fixtureOnly": false,
+    "channel": "lazada",
+    "checked_at": "2026-11-23T08:30:05.172Z",
+    "results": [
+     {
+      "source_url": "https://www.lazada.vn/",
+      "start_url": "https://s.lazada.vn/s.ZaWBhD",
+      "affiliateEvidence": {
+       "provider": "LAZAFFILIATE",
+       "memberId": "262501305",
+       "issuedLink": "https://s.lazada.vn/s.ZaWBhD"
+      },
+      "steps": [
+       {
+        "url": "https://s.lazada.vn/s.ZaWBhD",
+        "status": 200,
+        "location": null
+       }
+      ],
+      "final_url": "https://s.lazada.vn/s.ZaWBhD",
+      "affiliate_parameters": {},
+      "http_status": 200,
+      "status": "HELD",
+      "reason": "DESTINATION_OR_TRACKING_UNCONFIRMED",
+      "page_check": "URL_REACHED"
+     }
+    ]
+   }
+  },
+  {
+   "offer_id": "NCPVN3139001",
+   "title": "Recommend Bonus offer - ALP",
+   "starts_at": "2025-09-03T17:00:00.000Z",
+   "expires_at": "2039-08-30T17:00:00.000Z",
+   "image": null,
+   "affiliate_url": "https://s.lazada.vn/s.ZaWBhz",
+   "platform": "lazada",
+   "kind": "CAMPAIGN",
+   "affiliateEvidence": {
+    "provider": "LAZAFFILIATE",
+    "memberId": "262501305",
+    "issuedLink": "https://s.lazada.vn/s.ZaWBhz"
+   },
+   "redirect_report": {
+    "schema": "jayt-redirect-evidence-v1",
+    "mode": "HOST",
+    "fixtureOnly": false,
+    "channel": "lazada",
+    "checked_at": "2026-11-23T08:30:05.172Z",
+    "results": [
+     {
+      "source_url": "https://www.lazada.vn/",
+      "start_url": "https://s.lazada.vn/s.ZaWBhz",
+      "affiliateEvidence": {
+       "provider": "LAZAFFILIATE",
+       "memberId": "262501305",
+       "issuedLink": "https://s.lazada.vn/s.ZaWBhz"
+      },
+      "steps": [
+       {
+        "url": "https://s.lazada.vn/s.ZaWBhz",
+        "status": 200,
+        "location": null
+       }
+      ],
+      "final_url": "https://s.lazada.vn/s.ZaWBhz",
+      "affiliate_parameters": {},
+      "http_status": 200,
+      "status": "HELD",
+      "reason": "DESTINATION_OR_TRACKING_UNCONFIRMED",
+      "page_check": "URL_REACHED"
+     }
+    ]
+   }
+  }
+ ]
+}
