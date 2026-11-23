@@ -1,0 +1,19 @@
+{
+ "schema": "jayt-danang-landmark-photos-v1",
+ "note": "Landmark photos for the Da Nang blocks. Each entry (file title must contain one of title_keywords, folded) is looked up on Wikimedia Commons by the query below; only files whose own licence is CC0 / Public Domain / CC BY / CC BY-SA and that name an author are kept (lib/commons-media-license.mjs). No query result means no photo, never a stand-in.",
+ "landmarks": [
+  {"id": "cau-rong", "name": "Cầu Rồng", "query": "Cầu Rồng Đà Nẵng", "title_keywords": ["cau rong", "dragon bridge"]},
+  {"id": "bien-my-khe", "name": "Biển Mỹ Khê", "query": "Biển Mỹ Khê Đà Nẵng", "title_keywords": ["my khe"]},
+  {"id": "ba-na-hills", "name": "Bà Nà Hills", "query": "Bà Nà Hills Cầu Vàng", "title_keywords": ["ba na", "cau vang", "golden bridge"]},
+  {"id": "ban-dao-son-tra", "name": "Bán đảo Sơn Trà", "query": "Bán đảo Sơn Trà Đà Nẵng", "title_keywords": ["son tra"]},
+  {"id": "cho-han", "name": "Chợ Hàn", "query": "Chợ Hàn Đà Nẵng", "title_keywords": ["cho han", "han market"]},
+  {"id": "cau-song-han", "name": "Cầu Sông Hàn", "query": "Cầu quay sông Hàn Đà Nẵng", "title_keywords": ["cau quay", "song han", "han river bridge"]},
+  {"id": "ngu-hanh-son", "name": "Ngũ Hành Sơn", "query": "Ngũ Hành Sơn Đà Nẵng", "title_keywords": ["marble mountains"]},
+  {"id": "nha-tho-con-ga", "name": "Nhà thờ Chính tòa Đà Nẵng", "query": "Nhà thờ Chính tòa Đà Nẵng", "title_keywords": ["nha tho chinh toa", "cathedral"]},
+  {"id": "bach-dang", "name": "Đường Bạch Đằng", "query": "Đường Bạch Đằng Đà Nẵng bờ sông Hàn", "title_keywords": ["bach dang"]},
+  {"id": "cau-tran-thi-ly", "name": "Cầu Trần Thị Lý", "query": "Cầu Trần Thị Lý Đà Nẵng", "title_keywords": ["tran thi ly"]}
+ ],
+ "official_venues": [
+  {"menu_id": "menu:43-factory-coffee-roaster-lo-422-ngo-thi-si-phuong-my-an", "slug": "43-factory", "image_url": "https://43factory.coffee/wp-content/uploads/2020/06/202006090602-43.png", "page_url": "https://43factory.coffee/", "credit": "43 Factory Coffee Roaster (43factory.coffee)", "license": "Ảnh trên trang chính thức của quán; ghi nguồn, gỡ khi chủ quán yêu cầu"}
+ ]
+}

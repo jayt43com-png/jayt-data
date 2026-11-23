@@ -1,0 +1,81 @@
+// V2-11080: landmark photos for the Da Nang blocks from Wikimedia Commons (CC0 / Public Domain / CC BY / CC BY-SA with a named author only).
+// Output: state/cloud/images/danang/landmark-<id>.webp (480x320, <= 60 KB, served as /img/danang/<file>) + state/cloud/images/danang-landmark-ledger.json (author, licence, source page, date).
+import {readFile, writeFile, mkdir, rename} from 'node:fs/promises';
+import {spawn} from 'node:child_process';
+import {pathToFileURL} from 'node:url';
+import {filterCommonsImages} from '../lib/commons-media-license.mjs';
+
+const CONFIG = 'data/danang/landmark-photos.json', LEDGER = 'state/cloud/images/danang-landmark-ledger.json', DIR = 'state/cloud/images/danang';
+const UA = 'JayTMediaBot/1.0 (https://jayt43.com; data job)', MAX_BYTES = 60 * 1024, W = 480, H = 320;
+const json = async file => JSON.parse((await readFile(file, 'utf8')).replace(/^\uFEFF/, ''));
+const ai = value => /ai[ _-]*generated|midjourney|dall[ _-]?e|stable[ _-]?diffusion/i.test(value);
+
+function magick(args, input) {
+ return new Promise((resolve, reject) => {
+  const child = spawn(process.env.JAYT_IMAGE_DECODER ?? (process.platform === 'win32' ? 'magick' : 'convert'), args, {windowsHide: true}), chunks = [];
+  child.stdout.on('data', chunk => chunks.push(chunk)); child.on('error', reject);
+  child.on('close', code => code === 0 ? resolve(Buffer.concat(chunks)) : reject(Error('MAGICK_EXIT_' + code)));
+  child.stdin.on('error', () => {}); child.stdin.end(input);
+ });
+}
+export async function toLandscape(bytes, run = magick) {
+ for (const quality of [80, 70, 62, 54, 46, 38, 30]) {
+  const out = await run(['-', '-auto-orient', '-strip', '-resize', `${W}x${H}^`, '-gravity', 'center', '-extent', `${W}x${H}`, '-quality', String(quality), '-define', 'webp:method=6', 'webp:-'], bytes);
+  if (out.length <= MAX_BYTES && out.subarray(0, 4).toString() === 'RIFF') return out;
+ }
+ throw Error('PHOTO_TOO_LARGE');
+}
+
+// Pick the first licensed, named-author, landscape file of the search result (thumbnail URL on upload.wikimedia.org).
+const fold = text => String(text ?? '').normalize('NFD').replace(/[\u0300-\u036f]/g, '').replace(/đ/gi, 'd').toLowerCase().replace(/[^a-z0-9]+/g, ' ');
+export function pickCommons(pages, keywords = []) {
+ for (const page of pages) {
+  if (ai(JSON.stringify(page))) continue;
+  if (!keywords.length || !keywords.some(word => fold(page.title).includes(word))) continue;
+  const info = page.imageinfo?.[0];
+  if (!info || !(info.width >= 960 && info.height > 0 && info.width / info.height >= 1.25) || !/^https:\/\/(?:upload|thumb)\.wikimedia\.org\//.test(info.thumburl ?? '')) continue;
+  const [ok] = filterCommonsImages([info]);
+  if (ok && /^https:\/\/commons\.wikimedia\.org\//.test(ok.source_url)) return {thumb: info.thumburl, license: ok.license, author: ok.artist_clean, page_url: ok.source_url};
+ }
+ return null;
+}
+
+export async function runLandmarkPhotoJob({root = '.', now = Date.now(), fetchImpl = globalThis.fetch, run = magick, pause = ms => new Promise(done => setTimeout(done, ms))} = {}) {
+ const config = await json(`${root}/${CONFIG}`), records = [], misses = [];
+ await mkdir(`${root}/${DIR}`, {recursive: true});
+ for (const landmark of config.landmarks) {
+  try {
+   const query = new URLSearchParams({action: 'query', format: 'json', generator: 'search', gsrsearch: landmark.query + ' filetype:bitmap', gsrnamespace: '6', gsrlimit: '12', prop: 'imageinfo', iiprop: 'url|size|extmetadata', iiurlwidth: '960'});
+   const api = await fetchImpl('https://commons.wikimedia.org/w/api.php?' + query, {headers: {'user-agent': UA}, signal: AbortSignal.timeout(20000)});
+   if (api.status !== 200) throw Error('COMMONS_HTTP_' + api.status);
+   const pages = Object.values((await api.json()).query?.pages ?? {}).sort((a, b) => (a.index ?? 0) - (b.index ?? 0));
+   const pick = pickCommons(pages, landmark.title_keywords ?? []);
+   if (!pick) { misses.push({id: landmark.id, reason: 'NO_LICENSED_LANDSCAPE_FILE'}); continue; }
+   const response = await fetchImpl(pick.thumb, {headers: {'user-agent': UA}, signal: AbortSignal.timeout(25000)});
+   if (response.status !== 200) throw Error('PHOTO_HTTP_' + response.status);
+   const webp = await toLandscape(Buffer.from(await response.arrayBuffer()), run), file = `${DIR}/landmark-${landmark.id}.webp`;
+   await writeFile(`${root}/${file}.tmp`, webp); await rename(`${root}/${file}.tmp`, `${root}/${file}`);
+   records.push({id: landmark.id, name: landmark.name, file, width: W, height: H, bytes: webp.length, credit: pick.author, license: pick.license, source_url: pick.page_url, fetched_at: new Date(now).toISOString(), aiGenerated: false, status: 'ACTIVE'});
+  } catch (error) { misses.push({id: landmark.id, reason: String(error.message).slice(0, 60)}); }
+  await pause(1100);
+ }
+ // Venue photos taken from the venue's OWN official page (one named page + image per entry, listed in the config); the image must come from the same host as the page.
+ const venues = [];
+ for (const venue of config.official_venues ?? []) {
+  try {
+   const image = new URL(venue.image_url), page = new URL(venue.page_url);
+   if (image.protocol !== 'https:' || page.protocol !== 'https:' || image.hostname !== page.hostname || image.username || image.port) throw Error('VENUE_PHOTO_HOST_MISMATCH');
+   const response = await fetchImpl(image.href, {headers: {'user-agent': UA}, signal: AbortSignal.timeout(25000)});
+   if (response.status !== 200 || !/^image\//.test(response.headers.get('content-type') ?? '')) throw Error('PHOTO_HTTP_' + response.status);
+   const webp = await toLandscape(Buffer.from(await response.arrayBuffer()), run), file = `${DIR}/venue-${venue.slug}.webp`;
+   await writeFile(`${root}/${file}.tmp`, webp); await rename(`${root}/${file}.tmp`, `${root}/${file}`);
+   venues.push({menu_id: venue.menu_id, file, width: W, height: H, bytes: webp.length, credit: venue.credit, license: venue.license, source_url: page.href, fetched_at: new Date(now).toISOString(), aiGenerated: false, status: 'ACTIVE'});
+  } catch (error) { misses.push({id: venue.menu_id, reason: String(error.message).slice(0, 60)}); }
+ } const out = {schema: 'jayt-danang-landmark-ledger-v1', generated_at: new Date(now).toISOString(), records, venues, misses};
+ await writeFile(`${root}/${LEDGER}.tmp`, JSON.stringify(out, null, 1) + '\n'); await rename(`${root}/${LEDGER}.tmp`, `${root}/${LEDGER}`);
+ return {landmarks: config.landmarks.length, photos: records.length, venue_photos: venues.length, misses};
+}
+
+if (process.argv[1] && import.meta.url === pathToFileURL(process.argv[1]).href) {
+ try { console.log('LANDMARK_PHOTOS ' + JSON.stringify(await runLandmarkPhotoJob())); } catch (error) { console.error('LANDMARK_PHOTO_JOB_FAILED', error.message); process.exitCode = 1; }
+}
