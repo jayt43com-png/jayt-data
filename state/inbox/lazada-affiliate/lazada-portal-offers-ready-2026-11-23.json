@@ -1,0 +1,266 @@
+{
+    "schema":  "lazada-portal-offers-v1",
+    "platform":  "lazada",
+    "observed_at":  "2026-11-23T16:52:51.056Z",
+    "source":  "adsense.lazada.vn /newOffer/searchSkuOffer.json (read-only, LazAffiliate portal session)",
+    "price_verification":  "PAGE_PRICE_READ_LISTING_MATCH_\u003c=1%",
+    "note":  "Chi gom mon co browser_trace sach (final www.lazada.vn cung pathname product_url, 1 exlaz). Mon con lai nam trong lazada-portal-offers-2026-11-23.json (cho trace sau 06:00).",
+    "count":  5,
+    "offers":  [
+                   {
+                       "product_id":  "2679541461",
+                       "sku_id":  "13118971066",
+                       "name":  "[ Tặng thêm 40% dung tích ] Lăn khử mùi X-Men For Boss Intense/ Luxury/Lege",
+                       "name_lang":  "vi",
+                       "price_vnd":  83160,
+                       "listing_price_vnd":  128000,
+                       "sale_pct_declared":  35,
+                       "price_kind":  "PORTAL_LISTING_PRICE_OBSERVED",
+                       "rating":  5,
+                       "reviews":  319,
+                       "sales_7d":  1671,
+                       "brand":  "X-men for Boss",
+                       "category_id":  "4405",
+                       "seller":  "XMEN GIAN HÀNG CHÍNH HÃNG",
+                       "image":  "https://filebroker-cdn.lazada.vn/kf/S35d1be6fd139489890524c0f96bd8061H.jpg",
+                       "product_url":  "https://www.lazada.vn/products/pdp-i2679541461-s13118971066.html",
+                       "aff_link":  "https://s.lazada.vn/s.ZaHGPU",
+                       "affiliateEvidence":  {
+                                                 "provider":  "LAZAFFILIATE",
+                                                 "memberId":  "262501305",
+                                                 "issuedLink":  "https://s.lazada.vn/s.ZaHGPU"
+                                             },
+                       "name_vi":  "[ Tặng thêm 40% dung tích ] Lăn khử mùi X-Men For Boss Intense/ Luxury/Legend/Motion 70ml - Hương nước hoa châu Âu",
+                       "portal_price_vnd":  84000,
+                       "price_scope":  "PAGE_DISPLAYED_PRICE",
+                       "listing_match_pct":  0,
+                       "price_verification":  "PAGE_PRICE_READ_LISTING_MATCH_\u003c=1%",
+                       "verified_at":  "2026-11-23T16:59:39.898Z",
+                       "verified_via":  "real Chromium, issued affiliate link, cookie-less",
+                       "affiliate_url":  "https://s.lazada.vn/s.ZaHGPU",
+                       "offer_id":  "2679541461",
+                       "browser_trace":  {
+                                             "schema":  "jayt-redirect-evidence-v1",
+                                             "mode":  "BROWSER",
+                                             "fixtureOnly":  false,
+                                             "channel":  "lazada",
+                                             "checked_at":  "2026-11-23T17:26:05.432Z",
+                                             "start_url":  "https://s.lazada.vn/s.ZaHGPU",
+                                             "steps":  [
+                                                           "https://s.lazada.vn/s.ZaHGPU",
+                                                           "https://www.lazada.vn/products/pdp-i2679541461-s13118971066.html?from_affiliate=1\u0026t=pdp\u0026exlaz=e_QlHankuuPltsbdaDA0DvZKjfYAGOGfktoCEiHEl%252FUv6VEqD9MYhqUWxLYT4WeTX5kfbtfxKg1epBxaI2SDa2Zil6XgQIOLboGhjPT1Z%252BIIC%252BvazLw114ySsMlra7h%252BeCxoboA2FZWBDKr%252B%252FFLQjfiQbZIpgPWAqxXwM4yq5vZbLhLEQ80aAwEFrlOit7R7nQwlStjhFpPbYwNCEC%252F1XVUsClfKCb3VBMutN8bkAsRdK4%252FwQFKio6UPPo00sP5QAV0RSvgJdrn4ZDwgYI9t%252F7mtIM0vdynyON0a3SbQS2cIaQldZ5sjdSHEGKWIqjqlbo6DLJOoosZHeblByqyqXQQqIz1Fv%252FZszaKD5FUsNUTd7tGfupcRfwUy8j%252FLAmZ0DI1fL%252FXaPIOvZuL3YGCtz8GmylookQ8QasWcTH4Vi%252BCrY%253D\u0026dsource=share\u0026laz_share_info=6079035169_1_9300_0_6079037169_null\u0026laz_token=eb0e94659bcdac7a6be6ed6ad0770be1"
+                                                       ],
+                                             "final_url":  "https://www.lazada.vn/products/pdp-i2679541461-s13118971066.html?from_affiliate=1\u0026t=pdp\u0026exlaz=e_QlHankuuPltsbdaDA0DvZKjfYAGOGfktoCEiHEl%252FUv6VEqD9MYhqUWxLYT4WeTX5kfbtfxKg1epBxaI2SDa2Zil6XgQIOLboGhjPT1Z%252BIIC%252BvazLw114ySsMlra7h%252BeCxoboA2FZWBDKr%252B%252FFLQjfiQbZIpgPWAqxXwM4yq5vZbLhLEQ80aAwEFrlOit7R7nQwlStjhFpPbYwNCEC%252F1XVUsClfKCb3VBMutN8bkAsRdK4%252FwQFKio6UPPo00sP5QAV0RSvgJdrn4ZDwgYI9t%252F7mtIM0vdynyON0a3SbQS2cIaQldZ5sjdSHEGKWIqjqlbo6DLJOoosZHeblByqyqXQQqIz1Fv%252FZszaKD5FUsNUTd7tGfupcRfwUy8j%252FLAmZ0DI1fL%252FXaPIOvZuL3YGCtz8GmylookQ8QasWcTH4Vi%252BCrY%253D\u0026dsource=share\u0026laz_share_info=6079035169_1_9300_0_6079037169_null\u0026laz_token=eb0e94659bcdac7a6be6ed6ad0770be1",
+                                             "tracking_parameters":  {
+                                                                         "exlaz":  "e_QlHankuuPltsbdaDA0DvZKjfYAGOGfktoCEiHEl%2FUv6VEqD9MYhqUWxLYT4WeTX5kfbtfxKg1epBxaI2SDa2Zil6XgQIOLboGhjPT1Z%2BIIC%2BvazLw114ySsMlra7h%2BeCxoboA2FZWBDKr%2B%2FFLQjfiQbZIpgPWAqxXwM4yq5vZbLhLEQ80aAwEFrlOit7R7nQwlStjhFpPbYwNCEC%2F1XVUsClfKCb3VBMutN8bkAsRdK4%2FwQFKio6UPPo00sP5QAV0RSvgJdrn4ZDwgYI9t%2F7mtIM0vdynyON0a3SbQS2cIaQldZ5sjdSHEGKWIqjqlbo6DLJOoosZHeblByqyqXQQqIz1Fv%2FZszaKD5FUsNUTd7tGfupcRfwUy8j%2FLAmZ0DI1fL%2FXaPIOvZuL3YGCtz8GmylookQ8QasWcTH4Vi%2BCrY%3D"
+                                                                     },
+                                             "final_host_lazada":  true,
+                                             "moved_off_short_host":  true
+                                         }
+                   },
+                   {
+                       "product_id":  "2858206940",
+                       "sku_id":  "13879178562",
+                       "name":  "[40% Increase in Capacity] Xmen Wood/Fire Deodorant Roll-On 70Ml/Bottle - M",
+                       "name_lang":  "vi",
+                       "price_vnd":  69300,
+                       "listing_price_vnd":  111000,
+                       "sale_pct_declared":  38,
+                       "price_kind":  "PORTAL_LISTING_PRICE_OBSERVED",
+                       "rating":  4.9,
+                       "reviews":  180,
+                       "sales_7d":  565,
+                       "brand":  "X-men",
+                       "category_id":  "4405",
+                       "seller":  "XMEN GIAN HÀNG CHÍNH HÃNG",
+                       "image":  "https://filebroker-cdn.lazada.vn/kf/S2e42695c97d647a8b4622c3ecbf8b343L.jpg",
+                       "product_url":  "https://www.lazada.vn/products/pdp-i2858206940-s13879178562.html",
+                       "aff_link":  "https://s.lazada.vn/s.ZaHGPQ",
+                       "affiliateEvidence":  {
+                                                 "provider":  "LAZAFFILIATE",
+                                                 "memberId":  "262501305",
+                                                 "issuedLink":  "https://s.lazada.vn/s.ZaHGPQ"
+                                             },
+                       "name_vi":  "[TĂNG 40% DUNG TÍCH] Lăn khử mùi Xmen Wood/Fire 70ml/chai - Hương thơm nam tính",
+                       "portal_price_vnd":  70000,
+                       "price_scope":  "PAGE_DISPLAYED_PRICE",
+                       "listing_match_pct":  0,
+                       "price_verification":  "PAGE_PRICE_READ_LISTING_MATCH_\u003c=1%",
+                       "verified_at":  "2026-11-23T16:59:51.518Z",
+                       "verified_via":  "real Chromium, issued affiliate link, cookie-less",
+                       "affiliate_url":  "https://s.lazada.vn/s.ZaHGPQ",
+                       "offer_id":  "2858206940",
+                       "browser_trace":  {
+                                             "schema":  "jayt-redirect-evidence-v1",
+                                             "mode":  "BROWSER",
+                                             "fixtureOnly":  false,
+                                             "channel":  "lazada",
+                                             "checked_at":  "2026-11-23T17:26:05.432Z",
+                                             "start_url":  "https://s.lazada.vn/s.ZaHGPQ",
+                                             "steps":  [
+                                                           "https://s.lazada.vn/s.ZaHGPQ",
+                                                           "https://www.lazada.vn/products/pdp-i2858206940-s13879178562.html?from_affiliate=1\u0026t=pdp\u0026exlaz=e_3HfbIdAg8bRsbdaDA0DvZKjfYAGOGfktoCEiHEl%252FUv6VEqD9MYhqUfioUfCteYzQ9tDelGkN1yBBxaI2SDa2Zil6XgQIOLboGhjPT1Z%252BIIBJv0oMJ2XHuSsMlra7h%252BeCxoboA2FZWBDKr%252B%252FFLQjfiQbZIpgPWAqxXwM4yq5vZbLhLEQ80aAwEFrlOit7R7nQwlStjhFpPbYwNCEC%252F1XVUsClfKCb3VBMutN8bkAsRdK4%252FwQFKio6UPPo00sP5QAV0RSvgJdrn4ZDwgYI9t%252F7mtIM0vdynyON0a3SbQS2cIaQldZ5sjdSHEGKWIqjqlboHEq8ULoiuijdoouIs6WpS6Iz1Fv%252FZszaKD5FUsNUTd7tGfupcRfwUy8j%252FLAmZ0DI1fL%252FXaPIOvZuL3YGCtz8GkOiEv3kmCa5bGBSyvV%252FhR4%253D\u0026dsource=share\u0026laz_share_info=6079012801_1_9300_0_6079014801_null\u0026laz_token=815b2a35f16e67de83433301c34dfbe5"
+                                                       ],
+                                             "final_url":  "https://www.lazada.vn/products/pdp-i2858206940-s13879178562.html?from_affiliate=1\u0026t=pdp\u0026exlaz=e_3HfbIdAg8bRsbdaDA0DvZKjfYAGOGfktoCEiHEl%252FUv6VEqD9MYhqUfioUfCteYzQ9tDelGkN1yBBxaI2SDa2Zil6XgQIOLboGhjPT1Z%252BIIBJv0oMJ2XHuSsMlra7h%252BeCxoboA2FZWBDKr%252B%252FFLQjfiQbZIpgPWAqxXwM4yq5vZbLhLEQ80aAwEFrlOit7R7nQwlStjhFpPbYwNCEC%252F1XVUsClfKCb3VBMutN8bkAsRdK4%252FwQFKio6UPPo00sP5QAV0RSvgJdrn4ZDwgYI9t%252F7mtIM0vdynyON0a3SbQS2cIaQldZ5sjdSHEGKWIqjqlboHEq8ULoiuijdoouIs6WpS6Iz1Fv%252FZszaKD5FUsNUTd7tGfupcRfwUy8j%252FLAmZ0DI1fL%252FXaPIOvZuL3YGCtz8GkOiEv3kmCa5bGBSyvV%252FhR4%253D\u0026dsource=share\u0026laz_share_info=6079012801_1_9300_0_6079014801_null\u0026laz_token=815b2a35f16e67de83433301c34dfbe5",
+                                             "tracking_parameters":  {
+                                                                         "exlaz":  "e_3HfbIdAg8bRsbdaDA0DvZKjfYAGOGfktoCEiHEl%2FUv6VEqD9MYhqUfioUfCteYzQ9tDelGkN1yBBxaI2SDa2Zil6XgQIOLboGhjPT1Z%2BIIBJv0oMJ2XHuSsMlra7h%2BeCxoboA2FZWBDKr%2B%2FFLQjfiQbZIpgPWAqxXwM4yq5vZbLhLEQ80aAwEFrlOit7R7nQwlStjhFpPbYwNCEC%2F1XVUsClfKCb3VBMutN8bkAsRdK4%2FwQFKio6UPPo00sP5QAV0RSvgJdrn4ZDwgYI9t%2F7mtIM0vdynyON0a3SbQS2cIaQldZ5sjdSHEGKWIqjqlboHEq8ULoiuijdoouIs6WpS6Iz1Fv%2FZszaKD5FUsNUTd7tGfupcRfwUy8j%2FLAmZ0DI1fL%2FXaPIOvZuL3YGCtz8GkOiEv3kmCa5bGBSyvV%2FhR4%3D"
+                                                                     },
+                                             "final_host_lazada":  true,
+                                             "moved_off_short_host":  true
+                                         }
+                   },
+                   {
+                       "product_id":  "3291374754",
+                       "sku_id":  "15974523799",
+                       "name":  "Combo 1 Bigsize Lotus Makeup Remover 500ml + 1 Bigsize Cocoon Pumpkin Makeu",
+                       "name_lang":  "vi",
+                       "price_vnd":  324000,
+                       "listing_price_vnd":  608000,
+                       "sale_pct_declared":  47,
+                       "price_kind":  "PORTAL_LISTING_PRICE_OBSERVED",
+                       "rating":  5,
+                       "reviews":  114,
+                       "sales_7d":  277,
+                       "brand":  "the COCOON ORIGINAL VIETNAM",
+                       "category_id":  "4405",
+                       "seller":  "Cocoon Vietnam",
+                       "image":  "https://vn-live-01.slatic.net/p/c792093645e7fa44da3f6e37248cc6b1.jpg",
+                       "product_url":  "https://www.lazada.vn/products/pdp-i3291374754-s15974523799.html",
+                       "aff_link":  "https://s.lazada.vn/s.ZaHGPh",
+                       "affiliateEvidence":  {
+                                                 "provider":  "LAZAFFILIATE",
+                                                 "memberId":  "262501305",
+                                                 "issuedLink":  "https://s.lazada.vn/s.ZaHGPh"
+                                             },
+                       "name_vi":  "COMBO 1 Bigsize Nước tẩy trang Sen 500ml + 1 Bigsize Nước tẩy trang bí đao Cocoon 500ml",
+                       "portal_price_vnd":  349000,
+                       "price_scope":  "PAGE_DISPLAYED_PRICE",
+                       "listing_match_pct":  0,
+                       "price_verification":  "PAGE_PRICE_READ_LISTING_MATCH_\u003c=1%",
+                       "verified_at":  "2026-11-23T17:00:03.576Z",
+                       "verified_via":  "real Chromium, issued affiliate link, cookie-less",
+                       "affiliate_url":  "https://s.lazada.vn/s.ZaHGPh",
+                       "offer_id":  "3291374754",
+                       "browser_trace":  {
+                                             "schema":  "jayt-redirect-evidence-v1",
+                                             "mode":  "BROWSER",
+                                             "fixtureOnly":  false,
+                                             "channel":  "lazada",
+                                             "checked_at":  "2026-11-23T17:26:05.432Z",
+                                             "start_url":  "https://s.lazada.vn/s.ZaHGPh",
+                                             "steps":  [
+                                                           "https://s.lazada.vn/s.ZaHGPh",
+                                                           "https://www.lazada.vn/products/pdp-i3291374754-s15974523799.html?from_affiliate=1\u0026t=pdp\u0026exlaz=e_mGgTbYudS1dsbdaDA0DvZKjfYAGOGfktoCEiHEl%252FUv6VEqD9MYhqUZvhx4pg3b5m4pfLJNA01QpBxaI2SDa2Zil6XgQIOLboGhjPT1Z%252BIIC%252BvazLw114ySsMlra7h%252BeCxoboA2FZWBDKr%252B%252FFLQjfiQbZIpgPWAqxXwM4yq5vZbLhLEQ80aAwEFrlOit7R7nQwlStjhFpPbYwNCEC%252F1XVUsClfKCb3VBMutN8bkAsRdIRYg6i8oODY4NO1CumJB6D%252F6PsJ5uJIJQU25Dtk3hBAO6LdtiB4REUTDNLN0a7kwFRBfFGtzfj2n18jJ%252FvDPMZrTHuaZprTDidoY8%252B2r7BUwB84q%252B4%252FBtdjpsBma8y%252BLP7VjS9NeMQZO9B9u6HCbr5DE4Hm7c4ceudlqU7WShBs2XSAI%252FDEMDNDkuPLhAXvo4ATbf83fV7yg%253D%253D\u0026dsource=share\u0026laz_share_info=6079036060_1_9300_0_6079038060_null\u0026laz_token=265ec123399c8fc0b1cd7913161416dd"
+                                                       ],
+                                             "final_url":  "https://www.lazada.vn/products/pdp-i3291374754-s15974523799.html?from_affiliate=1\u0026t=pdp\u0026exlaz=e_mGgTbYudS1dsbdaDA0DvZKjfYAGOGfktoCEiHEl%252FUv6VEqD9MYhqUZvhx4pg3b5m4pfLJNA01QpBxaI2SDa2Zil6XgQIOLboGhjPT1Z%252BIIC%252BvazLw114ySsMlra7h%252BeCxoboA2FZWBDKr%252B%252FFLQjfiQbZIpgPWAqxXwM4yq5vZbLhLEQ80aAwEFrlOit7R7nQwlStjhFpPbYwNCEC%252F1XVUsClfKCb3VBMutN8bkAsRdIRYg6i8oODY4NO1CumJB6D%252F6PsJ5uJIJQU25Dtk3hBAO6LdtiB4REUTDNLN0a7kwFRBfFGtzfj2n18jJ%252FvDPMZrTHuaZprTDidoY8%252B2r7BUwB84q%252B4%252FBtdjpsBma8y%252BLP7VjS9NeMQZO9B9u6HCbr5DE4Hm7c4ceudlqU7WShBs2XSAI%252FDEMDNDkuPLhAXvo4ATbf83fV7yg%253D%253D\u0026dsource=share\u0026laz_share_info=6079036060_1_9300_0_6079038060_null\u0026laz_token=265ec123399c8fc0b1cd7913161416dd",
+                                             "tracking_parameters":  {
+                                                                         "exlaz":  "e_mGgTbYudS1dsbdaDA0DvZKjfYAGOGfktoCEiHEl%2FUv6VEqD9MYhqUZvhx4pg3b5m4pfLJNA01QpBxaI2SDa2Zil6XgQIOLboGhjPT1Z%2BIIC%2BvazLw114ySsMlra7h%2BeCxoboA2FZWBDKr%2B%2FFLQjfiQbZIpgPWAqxXwM4yq5vZbLhLEQ80aAwEFrlOit7R7nQwlStjhFpPbYwNCEC%2F1XVUsClfKCb3VBMutN8bkAsRdIRYg6i8oODY4NO1CumJB6D%2F6PsJ5uJIJQU25Dtk3hBAO6LdtiB4REUTDNLN0a7kwFRBfFGtzfj2n18jJ%2FvDPMZrTHuaZprTDidoY8%2B2r7BUwB84q%2B4%2FBtdjpsBma8y%2BLP7VjS9NeMQZO9B9u6HCbr5DE4Hm7c4ceudlqU7WShBs2XSAI%2FDEMDNDkuPLhAXvo4ATbf83fV7yg%3D%3D"
+                                                                     },
+                                             "final_host_lazada":  true,
+                                             "moved_off_short_host":  true
+                                         }
+                   },
+                   {
+                       "product_id":  "3199369524",
+                       "sku_id":  "15264346117",
+                       "name":  "Combo 2 - Bigsize Winter Melon Makeup Remover 500ml to Remove Makeup \u0026 Redu",
+                       "name_lang":  "vi",
+                       "price_vnd":  324000,
+                       "listing_price_vnd":  598000,
+                       "sale_pct_declared":  46,
+                       "price_kind":  "PORTAL_LISTING_PRICE_OBSERVED",
+                       "rating":  5,
+                       "reviews":  2697,
+                       "sales_7d":  111,
+                       "brand":  "the COCOON ORIGINAL VIETNAM",
+                       "category_id":  "4405",
+                       "seller":  "Cocoon Vietnam",
+                       "image":  "https://vn-live-01.slatic.net/p/fa36b311effd75abbc15318bae435a9a.jpg",
+                       "product_url":  "https://www.lazada.vn/products/pdp-i3199369524-s15264346117.html",
+                       "aff_link":  "https://s.lazada.vn/s.ZaHGPg",
+                       "affiliateEvidence":  {
+                                                 "provider":  "LAZAFFILIATE",
+                                                 "memberId":  "262501305",
+                                                 "issuedLink":  "https://s.lazada.vn/s.ZaHGPg"
+                                             },
+                       "name_vi":  "COMBO 2 - Bigsize Nước tẩy trang bí đao 500ml tẩy sạch makeup \u0026 giảm dầu 500ml",
+                       "portal_price_vnd":  349000,
+                       "price_scope":  "PAGE_DISPLAYED_PRICE",
+                       "listing_match_pct":  0,
+                       "price_verification":  "PAGE_PRICE_READ_LISTING_MATCH_\u003c=1%",
+                       "verified_at":  "2026-11-23T17:00:15.602Z",
+                       "verified_via":  "real Chromium, issued affiliate link, cookie-less",
+                       "affiliate_url":  "https://s.lazada.vn/s.ZaHGPg",
+                       "offer_id":  "3199369524",
+                       "browser_trace":  {
+                                             "schema":  "jayt-redirect-evidence-v1",
+                                             "mode":  "BROWSER",
+                                             "fixtureOnly":  false,
+                                             "channel":  "lazada",
+                                             "checked_at":  "2026-11-23T17:26:05.432Z",
+                                             "start_url":  "https://s.lazada.vn/s.ZaHGPg",
+                                             "steps":  [
+                                                           "https://s.lazada.vn/s.ZaHGPg",
+                                                           "https://www.lazada.vn/products/pdp-i3199369524-s15264346117.html?from_affiliate=1\u0026t=pdp\u0026exlaz=e_FiiSGC1YRHlsbdaDA0DvZKjfYAGOGfktoCEiHEl%252FUv6VEqD9MYhqUcJ7NJ0viRiVkDoXPcZeATVBxaI2SDa2Zil6XgQIOLboGhjPT1Z%252BIIC%252BvazLw114ySsMlra7h%252BeCxoboA2FZWBDKr%252B%252FFLQjfiQbZIpgPWAqxXwM4yq5vZbLhLEQ80aAwEFrlOit7R7nQwlStjhFpPbYwNCEC%252F1XVUsClfKCb3VBMutN8bkAsRdIRYg6i8oODY1L6B6mK9wK%252F%252F6PsJ5uJIJQU25Dtk3hBAO6LdtiB4REUTDNLN0a7kwFRBfFGtzfj2n18jJ%252FvDPMZ9ScD%252FvvEtQSD9OPzl%252BP%252BdQB84q%252B4%252FBtdjpsBma8y%252BLP7VjS9NeMQZO9B9u6HCbr5DE4Hm7c4ceudlqU7WShBs2XSAI%252FDEMDNpT38T5P%252FFvHcM8NU1y1zkg%253D%253D\u0026dsource=share\u0026laz_share_info=6079014722_1_9300_0_6079016722_null\u0026laz_token=a12e2e4125b384b632e117d18b027683"
+                                                       ],
+                                             "final_url":  "https://www.lazada.vn/products/pdp-i3199369524-s15264346117.html?from_affiliate=1\u0026t=pdp\u0026exlaz=e_FiiSGC1YRHlsbdaDA0DvZKjfYAGOGfktoCEiHEl%252FUv6VEqD9MYhqUcJ7NJ0viRiVkDoXPcZeATVBxaI2SDa2Zil6XgQIOLboGhjPT1Z%252BIIC%252BvazLw114ySsMlra7h%252BeCxoboA2FZWBDKr%252B%252FFLQjfiQbZIpgPWAqxXwM4yq5vZbLhLEQ80aAwEFrlOit7R7nQwlStjhFpPbYwNCEC%252F1XVUsClfKCb3VBMutN8bkAsRdIRYg6i8oODY1L6B6mK9wK%252F%252F6PsJ5uJIJQU25Dtk3hBAO6LdtiB4REUTDNLN0a7kwFRBfFGtzfj2n18jJ%252FvDPMZ9ScD%252FvvEtQSD9OPzl%252BP%252BdQB84q%252B4%252FBtdjpsBma8y%252BLP7VjS9NeMQZO9B9u6HCbr5DE4Hm7c4ceudlqU7WShBs2XSAI%252FDEMDNpT38T5P%252FFvHcM8NU1y1zkg%253D%253D\u0026dsource=share\u0026laz_share_info=6079014722_1_9300_0_6079016722_null\u0026laz_token=a12e2e4125b384b632e117d18b027683",
+                                             "tracking_parameters":  {
+                                                                         "exlaz":  "e_FiiSGC1YRHlsbdaDA0DvZKjfYAGOGfktoCEiHEl%2FUv6VEqD9MYhqUcJ7NJ0viRiVkDoXPcZeATVBxaI2SDa2Zil6XgQIOLboGhjPT1Z%2BIIC%2BvazLw114ySsMlra7h%2BeCxoboA2FZWBDKr%2B%2FFLQjfiQbZIpgPWAqxXwM4yq5vZbLhLEQ80aAwEFrlOit7R7nQwlStjhFpPbYwNCEC%2F1XVUsClfKCb3VBMutN8bkAsRdIRYg6i8oODY1L6B6mK9wK%2F%2F6PsJ5uJIJQU25Dtk3hBAO6LdtiB4REUTDNLN0a7kwFRBfFGtzfj2n18jJ%2FvDPMZ9ScD%2FvvEtQSD9OPzl%2BP%2BdQB84q%2B4%2FBtdjpsBma8y%2BLP7VjS9NeMQZO9B9u6HCbr5DE4Hm7c4ceudlqU7WShBs2XSAI%2FDEMDNpT38T5P%2FFvHcM8NU1y1zkg%3D%3D"
+                                                                     },
+                                             "final_host_lazada":  true,
+                                             "moved_off_short_host":  true
+                                         }
+                   },
+                   {
+                       "product_id":  "3199328213",
+                       "sku_id":  "15263904447",
+                       "name":  "Combo of 2 Bags of Carrie Junior Baby Shampoo and Shower Gel with Natural F",
+                       "name_lang":  "vi",
+                       "price_vnd":  187308,
+                       "listing_price_vnd":  215000,
+                       "sale_pct_declared":  13,
+                       "price_kind":  "PORTAL_LISTING_PRICE_OBSERVED",
+                       "rating":  5,
+                       "reviews":  2254,
+                       "sales_7d":  91,
+                       "brand":  "CARRIE JUNIOR",
+                       "category_id":  "10550",
+                       "seller":  "Wipro -  Chăm Sóc Gia Đình",
+                       "image":  "https://vn-live-01.slatic.net/p/89c5f3278c4e7c2274faf4f11e93d590.jpg",
+                       "product_url":  "https://www.lazada.vn/products/pdp-i3199328213-s15263904447.html",
+                       "aff_link":  "https://s.lazada.vn/s.ZaHGPS",
+                       "affiliateEvidence":  {
+                                                 "provider":  "LAZAFFILIATE",
+                                                 "memberId":  "262501305",
+                                                 "issuedLink":  "https://s.lazada.vn/s.ZaHGPS"
+                                             },
+                       "name_vi":  "Combo 2 Túi Sữa Tắm Gội Carrie Junior Cho Bé chiết xuất trái cây thiên nhiên Hương Cheeky Cherry 500G",
+                       "portal_price_vnd":  191000,
+                       "price_scope":  "PAGE_DISPLAYED_PRICE",
+                       "listing_match_pct":  0,
+                       "price_verification":  "PAGE_PRICE_READ_LISTING_MATCH_\u003c=1%",
+                       "verified_at":  "2026-11-23T17:00:27.854Z",
+                       "verified_via":  "real Chromium, issued affiliate link, cookie-less",
+                       "affiliate_url":  "https://s.lazada.vn/s.ZaHGPS",
+                       "offer_id":  "3199328213",
+                       "browser_trace":  {
+                                             "schema":  "jayt-redirect-evidence-v1",
+                                             "mode":  "BROWSER",
+                                             "fixtureOnly":  false,
+                                             "channel":  "lazada",
+                                             "checked_at":  "2026-11-23T17:26:05.432Z",
+                                             "start_url":  "https://s.lazada.vn/s.ZaHGPS",
+                                             "steps":  [
+                                                           "https://s.lazada.vn/s.ZaHGPS",
+                                                           "https://www.lazada.vn/products/pdp-i3199328213-s15263904447.html?from_affiliate=1\u0026t=pdp\u0026exlaz=e_idwdc7vAx8BsbdaDA0DvZKjfYAGOGfktoCEiHEl%252FUv6VEqD9MYhqUcJ7NJ0viRiVVoSRMDGGynFBxaI2SDa2Zil6XgQIOLboGhjPT1Z%252BIICCiSDJyW1QyCsMlra7h%252BeCxoboA2FZWBDKr%252B%252FFLQjfiQbZIpgPWAqxXwM4yq5vZbLhLEQ80aAwEFrlOit7R7nQwlStjhFpPbYwNCEC%252F1XVUsClfKCb3VBMutN8bkAsRdLlVz4n7jugac%252FXF%252BY%252Bq8S30RSvgJdrn4ZDwgYI9t%252F7mtIM0vdynyON0a3SbQS2cIaQldZ5sjdSHLw81NdORbEjXmUHTZtHhLsDvbRTsWhZsA%252FMdBNMIllS6xdXr5fda6HDNujnvU2puF3%252BZWF00SaemrwD4CIxxh96Wc%252FEbNKJG3E73EQsVsaHLFl5pGuSWmU%253D\u0026dsource=share\u0026laz_share_info=6079018664_1_9300_0_6079020664_null\u0026laz_token=e0450c22ded09ba0cb4db16e2a1456ac"
+                                                       ],
+                                             "final_url":  "https://www.lazada.vn/products/pdp-i3199328213-s15263904447.html?from_affiliate=1\u0026t=pdp\u0026exlaz=e_idwdc7vAx8BsbdaDA0DvZKjfYAGOGfktoCEiHEl%252FUv6VEqD9MYhqUcJ7NJ0viRiVVoSRMDGGynFBxaI2SDa2Zil6XgQIOLboGhjPT1Z%252BIICCiSDJyW1QyCsMlra7h%252BeCxoboA2FZWBDKr%252B%252FFLQjfiQbZIpgPWAqxXwM4yq5vZbLhLEQ80aAwEFrlOit7R7nQwlStjhFpPbYwNCEC%252F1XVUsClfKCb3VBMutN8bkAsRdLlVz4n7jugac%252FXF%252BY%252Bq8S30RSvgJdrn4ZDwgYI9t%252F7mtIM0vdynyON0a3SbQS2cIaQldZ5sjdSHLw81NdORbEjXmUHTZtHhLsDvbRTsWhZsA%252FMdBNMIllS6xdXr5fda6HDNujnvU2puF3%252BZWF00SaemrwD4CIxxh96Wc%252FEbNKJG3E73EQsVsaHLFl5pGuSWmU%253D\u0026dsource=share\u0026laz_share_info=6079018664_1_9300_0_6079020664_null\u0026laz_token=e0450c22ded09ba0cb4db16e2a1456ac",
+                                             "tracking_parameters":  {
+                                                                         "exlaz":  "e_idwdc7vAx8BsbdaDA0DvZKjfYAGOGfktoCEiHEl%2FUv6VEqD9MYhqUcJ7NJ0viRiVVoSRMDGGynFBxaI2SDa2Zil6XgQIOLboGhjPT1Z%2BIICCiSDJyW1QyCsMlra7h%2BeCxoboA2FZWBDKr%2B%2FFLQjfiQbZIpgPWAqxXwM4yq5vZbLhLEQ80aAwEFrlOit7R7nQwlStjhFpPbYwNCEC%2F1XVUsClfKCb3VBMutN8bkAsRdLlVz4n7jugac%2FXF%2BY%2Bq8S30RSvgJdrn4ZDwgYI9t%2F7mtIM0vdynyON0a3SbQS2cIaQldZ5sjdSHLw81NdORbEjXmUHTZtHhLsDvbRTsWhZsA%2FMdBNMIllS6xdXr5fda6HDNujnvU2puF3%2BZWF00SaemrwD4CIxxh96Wc%2FEbNKJG3E73EQsVsaHLFl5pGuSWmU%3D"
+                                                                     },
+                                             "final_host_lazada":  true,
+                                             "moved_off_short_host":  true
+                                         }
+                   }
+               ]
+}
