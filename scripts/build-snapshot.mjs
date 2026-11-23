@@ -27,7 +27,7 @@ import {enrichDealImages} from '../lib/deal-image-enrich.mjs';
 import {collectMultiCoupons, COUPON_JOBS} from './coupon-multi-job.mjs';
 import {sourceTime} from '../lib/data-window.mjs';
 import {discoveryReason} from '../src/discovery.js';
-import {inventoryRecords} from '../lib/books-inventory.mjs';
+import {inventoryRecords, buildBooksCorner} from '../lib/books-inventory.mjs';
 import {validateSaleHonesty, refreshSaleCalendar, rollingJourney, nextSaleWindow} from '../lib/sale-calendar.mjs';
 import {vietnamDay} from '../lib/daily-picks.mjs';
 import {evidenceValid} from '../lib/recurring-events.mjs';
@@ -75,6 +75,7 @@ import {venueOpenLabel} from '../lib/venue-open-label.mjs';
 import {venueFields} from '../lib/danang-venue-fields.mjs';
 import danangPhraseFixes from '../data/copy/danang-phrase-fixes.json' with {type: 'json'};
 import {cleanDanangShelves} from '../lib/danang-phrase-clean.mjs';
+import {attachReadWhen} from '../lib/book-read-when.mjs';
 import {friendlySaving} from '../lib/friendly-saving.mjs';
 import {ratingLine} from '../lib/rating-line.mjs';
 import {priceRangeLabel} from '../lib/price-range-label.mjs';
@@ -755,7 +756,19 @@ export function capVoucherShelf(shelf, rowsByKey, keepKeys = new Set(), max = VO
   const listed = buildListingOffers(input.listings?.listings ?? input.listings ?? [], {action: url => entertainmentAction(url, {links, now, fixtureOnly: allowFixtures}).href, voucherItems, coupons: dealCoupons ? rows(feeds.coupons) : [], now});
   if (listed.offers.length) snapshot.listingOffers = listed.offers;
  }
- { const books = snapshot.shelves.find(s => s.id === 'books'); if (books && books.items.length > BOOKS_SHELF_CAP) books.items = books.items.slice(0, BOOKS_SHELF_CAP).map((item, index) => ({...item, rank: index + 1})); }
+  {
+   const target = snapshot.shelves.find(s => s.id === 'books'), byId = new Map(target.items.map(item => [item.id, item]));
+   const corner = buildBooksCorner(books.filter(row => byId.has(String(row.platform ?? row.merchant ?? 'books') + ':' + row.id)), {now, action: row => {
+    const path = entertainmentAction(row.source_url, {links, now, fixtureOnly: fixtureOnly && allowFixtures}).href;
+    return links.find(link => link.goPath === path)?.aff_link === row.affiliate_url ? path : null;
+   }});
+   snapshot.books = corner.filter(book => byId.get(book.id)?.goPath === book.goPath);
+   const selected = new Set(snapshot.books.map(book => book.id));
+   target.items = [...snapshot.books.map(book => byId.get(book.id)), ...target.items.filter(item => !selected.has(item.id))]
+    .slice(0, BOOKS_SHELF_CAP).map((item, index) => ({...item, rank: index + 1}));
+   // V2-11062: the shelf order is final here; each book that really matches one of the 5 needs carries its "Doc khi ban ..." line.
+   attachReadWhen(target.items, snapshot.books);
+  }
  { const combos = themeCombos(snapshot.shelves); if (combos.length) snapshot.themeCombos = combos; }
  const voucherGate = voucherHonestyGate(snapshot, {coupons: [...rows(feeds.coupons), ...retainedCoupons], sources: productSources, now});
  if (voucherGate.status !== 'PASS') throw Error('SNAPSHOT_VOUCHER_HONESTY_FAILED:' + voucherGate.errors.join(','));
