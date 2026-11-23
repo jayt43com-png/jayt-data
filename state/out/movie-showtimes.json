@@ -1,6 +1,6 @@
 {
  "schema": "jayt-movie-showtimes-v1",
- "observed_at": "2026-11-23T02:50:10.683Z",
+ "observed_at": "2026-11-23T03:57:52.142Z",
  "cinemas": [
   {
    "cinema_id": "metiz-danang",
@@ -20,7 +20,14 @@
          "room": "Rạp 02",
          "format": "2D"
         }
-       ]
+       ],
+       "poster_url": "https://admin.metiz.vn/Fileuploads/images/poster/poster_chang_meo_mang_mu_1.jpg",
+       "poster": {
+        "src": "/img/danang/poster-dbeb4294dc71.webp",
+        "width": 400,
+        "height": 600,
+        "credit": "Metiz Cinemas"
+       }
       },
       {
        "title": "(LỒNG TIẾNG) KIẾN LÉ PHIÊU LƯU KÉ",
@@ -31,7 +38,14 @@
          "room": "Rạp 03",
          "format": "2D"
         }
-       ]
+       ],
+       "poster_url": "https://admin.metiz.vn/Fileuploads/images/poster%20film/2_1__kl-teaser_poster-700x1000.jpg",
+       "poster": {
+        "src": "/img/danang/poster-eaa31f1b3611.webp",
+        "width": 400,
+        "height": 600,
+        "credit": "Metiz Cinemas"
+       }
       },
       {
        "title": "(LỒNG TIẾNG) MA MÚT CON VƯỢT KỶ BĂNG HÀ",
@@ -47,7 +61,14 @@
          "room": "Rạp 02",
          "format": "2D"
         }
-       ]
+       ],
+       "poster_url": "https://admin.metiz.vn/Fileuploads/images/poster%20film/mmc_main_470x700.jpg",
+       "poster": {
+        "src": "/img/danang/poster-b4fe7a272a4d.webp",
+        "width": 400,
+        "height": 600,
+        "credit": "Metiz Cinemas"
+       }
       },
       {
        "title": "BÍ KÍP LUYỆN CƯỚP",
@@ -58,7 +79,14 @@
          "room": "Rạp 02",
          "format": "2D"
         }
-       ]
+       ],
+       "poster_url": "https://admin.metiz.vn/Fileuploads/images/poster%20film/350x495-rob.jpg",
+       "poster": {
+        "src": "/img/danang/poster-9886d2e26965.webp",
+        "width": 400,
+        "height": 600,
+        "credit": "Metiz Cinemas"
+       }
       },
       {
        "title": "BÒ SỮA BAY",
@@ -74,7 +102,14 @@
          "room": "Rạp 03",
          "format": "2D"
         }
-       ]
+       ],
+       "poster_url": "https://admin.metiz.vn/Fileuploads/images/poster%20film/teaser_poster_bsb_digital_2.jpg",
+       "poster": {
+        "src": "/img/danang/poster-8f98e8c9052c.webp",
+        "width": 400,
+        "height": 600,
+        "credit": "Metiz Cinemas"
+       }
       },
       {
        "title": "CHỊ CHỊ EM EM 3",
@@ -85,7 +120,14 @@
          "room": "Rạp 01",
          "format": "2D"
         }
-       ]
+       ],
+       "poster_url": "https://admin.metiz.vn/Fileuploads/images/poster-phim/350x495_5_.jpg",
+       "poster": {
+        "src": "/img/danang/poster-23c95e0c97c9.webp",
+        "width": 400,
+        "height": 600,
+        "credit": "Metiz Cinemas"
+       }
       },
       {
        "title": "DUNE: HÀNH TINH CÁT: PHẦN HAI (CHIẾU LẠI)",
@@ -96,7 +138,14 @@
          "room": "Rạp 01",
          "format": "2D"
         }
-       ]
+       ],
+       "poster_url": "https://admin.metiz.vn/Fileuploads/images/poster/470x700-dune12-rerun_1.jpg",
+       "poster": {
+        "src": "/img/danang/poster-de2b3e99c855.webp",
+        "width": 400,
+        "height": 600,
+        "credit": "Metiz Cinemas"
+       }
       },
       {
        "title": "ĐẤU TRƯỜNG SINH TỬ: BÌNH MINH NGÀY CHIÊU QUÂN",
@@ -112,7 +161,14 @@
          "room": "Rạp 01",
          "format": "2D"
         }
-       ]
+       ],
+       "poster_url": "https://admin.metiz.vn/Fileuploads/images/poster%20film/700wx1000h-hunger.jpg",
+       "poster": {
+        "src": "/img/danang/poster-c37ac674e68d.webp",
+        "width": 400,
+        "height": 600,
+        "credit": "Metiz Cinemas"
+       }
       },
       {
        "title": "KẺ HỒI SINH",
@@ -123,17 +179,19 @@
          "room": "Rạp 04",
          "format": "2D"
         }
-       ]
+       ],
+       "poster_url": "https://admin.metiz.vn/Fileuploads/images/poster%20film/350x495-khs.jpg",
+       "poster": {
+        "src": "/img/danang/poster-88de1ded1777.webp",
+        "width": 400,
+        "height": 600,
+        "credit": "Metiz Cinemas"
+       }
       },
       {
        "title": "NGÀY CON CÒN MẸ",
        "rating": "T16",
        "slots": [
-        {
-         "time": "11:00",
-         "room": "Rạp 04",
-         "format": "2D"
-        },
         {
          "time": "15:00",
          "room": "Rạp 01",
@@ -154,7 +212,14 @@
          "room": "Rạp 02",
          "format": "2D"
         }
-       ]
+       ],
+       "poster_url": "https://admin.metiz.vn/Fileuploads/images/poster%20film/470wx700h-nccm.jpg",
+       "poster": {
+        "src": "/img/danang/poster-68f421615115.webp",
+        "width": 400,
+        "height": 600,
+        "credit": "Metiz Cinemas"
+       }
       },
       {
        "title": "TRẠI GIAM HẠNH PHÚC",
@@ -210,7 +275,14 @@
          "room": "Rạp 05",
          "format": "2D"
         }
-       ]
+       ],
+       "poster_url": "https://admin.metiz.vn/Fileuploads/images/poster%20film/350x495-tghp.jpg",
+       "poster": {
+        "src": "/img/danang/poster-43a94d47baf2.webp",
+        "width": 400,
+        "height": 600,
+        "credit": "Metiz Cinemas"
+       }
       }
      ]
     },
@@ -226,7 +298,14 @@
          "room": "Rạp 02",
          "format": "2D"
         }
-       ]
+       ],
+       "poster_url": "https://admin.metiz.vn/Fileuploads/images/poster/poster_chang_meo_mang_mu_1.jpg",
+       "poster": {
+        "src": "/img/danang/poster-dbeb4294dc71.webp",
+        "width": 400,
+        "height": 600,
+        "credit": "Metiz Cinemas"
+       }
       },
       {
        "title": "(LỒNG TIẾNG) KIẾN LÉ PHIÊU LƯU KÉ",
@@ -242,7 +321,14 @@
          "room": "Rạp 03",
          "format": "2D"
         }
-       ]
+       ],
+       "poster_url": "https://admin.metiz.vn/Fileuploads/images/poster%20film/2_1__kl-teaser_poster-700x1000.jpg",
+       "poster": {
+        "src": "/img/danang/poster-eaa31f1b3611.webp",
+        "width": 400,
+        "height": 600,
+        "credit": "Metiz Cinemas"
+       }
       },
       {
        "title": "(LỒNG TIẾNG) MA MÚT CON VƯỢT KỶ BĂNG HÀ",
@@ -263,7 +349,14 @@
          "room": "Rạp 02",
          "format": "2D"
         }
-       ]
+       ],
+       "poster_url": "https://admin.metiz.vn/Fileuploads/images/poster%20film/mmc_main_470x700.jpg",
+       "poster": {
+        "src": "/img/danang/poster-b4fe7a272a4d.webp",
+        "width": 400,
+        "height": 600,
+        "credit": "Metiz Cinemas"
+       }
       },
       {
        "title": "BÍ KÍP LUYỆN CƯỚP",
@@ -274,7 +367,14 @@
          "room": "Rạp 01",
          "format": "2D"
         }
-       ]
+       ],
+       "poster_url": "https://admin.metiz.vn/Fileuploads/images/poster%20film/350x495-rob.jpg",
+       "poster": {
+        "src": "/img/danang/poster-9886d2e26965.webp",
+        "width": 400,
+        "height": 600,
+        "credit": "Metiz Cinemas"
+       }
       },
       {
        "title": "BÒ SỮA BAY",
@@ -295,7 +395,14 @@
          "room": "Rạp 03",
          "format": "2D"
         }
-       ]
+       ],
+       "poster_url": "https://admin.metiz.vn/Fileuploads/images/poster%20film/teaser_poster_bsb_digital_2.jpg",
+       "poster": {
+        "src": "/img/danang/poster-8f98e8c9052c.webp",
+        "width": 400,
+        "height": 600,
+        "credit": "Metiz Cinemas"
+       }
       },
       {
        "title": "CHỊ CHỊ EM EM 3",
@@ -306,7 +413,14 @@
          "room": "Rạp 01",
          "format": "2D"
         }
-       ]
+       ],
+       "poster_url": "https://admin.metiz.vn/Fileuploads/images/poster-phim/350x495_5_.jpg",
+       "poster": {
+        "src": "/img/danang/poster-23c95e0c97c9.webp",
+        "width": 400,
+        "height": 600,
+        "credit": "Metiz Cinemas"
+       }
       },
       {
        "title": "DUNE: HÀNH TINH CÁT: PHẦN HAI (CHIẾU LẠI)",
@@ -317,7 +431,14 @@
          "room": "Rạp 02",
          "format": "2D"
         }
-       ]
+       ],
+       "poster_url": "https://admin.metiz.vn/Fileuploads/images/poster/470x700-dune12-rerun_1.jpg",
+       "poster": {
+        "src": "/img/danang/poster-de2b3e99c855.webp",
+        "width": 400,
+        "height": 600,
+        "credit": "Metiz Cinemas"
+       }
       },
       {
        "title": "ĐẤU TRƯỜNG SINH TỬ: BÌNH MINH NGÀY CHIÊU QUÂN",
@@ -338,7 +459,14 @@
          "room": "Rạp 01",
          "format": "2D"
         }
-       ]
+       ],
+       "poster_url": "https://admin.metiz.vn/Fileuploads/images/poster%20film/700wx1000h-hunger.jpg",
+       "poster": {
+        "src": "/img/danang/poster-c37ac674e68d.webp",
+        "width": 400,
+        "height": 600,
+        "credit": "Metiz Cinemas"
+       }
       },
       {
        "title": "KẺ HỒI SINH",
@@ -349,7 +477,14 @@
          "room": "Rạp 04",
          "format": "2D"
         }
-       ]
+       ],
+       "poster_url": "https://admin.metiz.vn/Fileuploads/images/poster%20film/350x495-khs.jpg",
+       "poster": {
+        "src": "/img/danang/poster-88de1ded1777.webp",
+        "width": 400,
+        "height": 600,
+        "credit": "Metiz Cinemas"
+       }
       },
       {
        "title": "NGÀY CON CÒN MẸ",
@@ -380,7 +515,14 @@
          "room": "Rạp 02",
          "format": "2D"
         }
-       ]
+       ],
+       "poster_url": "https://admin.metiz.vn/Fileuploads/images/poster%20film/470wx700h-nccm.jpg",
+       "poster": {
+        "src": "/img/danang/poster-68f421615115.webp",
+        "width": 400,
+        "height": 600,
+        "credit": "Metiz Cinemas"
+       }
       },
       {
        "title": "TRẠI GIAM HẠNH PHÚC",
@@ -446,7 +588,14 @@
          "room": "Rạp 05",
          "format": "2D"
         }
-       ]
+       ],
+       "poster_url": "https://admin.metiz.vn/Fileuploads/images/poster%20film/350x495-tghp.jpg",
+       "poster": {
+        "src": "/img/danang/poster-43a94d47baf2.webp",
+        "width": 400,
+        "height": 600,
+        "credit": "Metiz Cinemas"
+       }
       }
      ]
     }
@@ -465,11 +614,6 @@
        "title": "TRẠI GIAM HẠNH PHÚC",
        "rating": "T16",
        "slots": [
-        {
-         "time": "10:30",
-         "room": "Screen04",
-         "format": "2D"
-        },
         {
          "time": "11:00",
          "room": "Screen02",
@@ -545,7 +689,13 @@
          "room": "Screen01",
          "format": "2D"
         }
-       ]
+       ],
+       "poster": {
+        "src": "/img/danang/poster-d26f87e69a73.webp",
+        "width": 400,
+        "height": 600,
+        "credit": "Lotte Cinema Việt Nam"
+       }
       },
       {
        "title": "NGÀY CON CÒN MẸ",
@@ -561,7 +711,13 @@
          "room": "Screen03",
          "format": "2D"
         }
-       ]
+       ],
+       "poster": {
+        "src": "/img/danang/poster-d702e98d5beb.webp",
+        "width": 400,
+        "height": 600,
+        "credit": "Lotte Cinema Việt Nam"
+       }
       },
       {
        "title": "ĐẤU TRƯỜNG SINH TỬ: BÌNH MINH NGÀY CHIÊU QUÂN",
@@ -572,7 +728,13 @@
          "room": "Screen03",
          "format": "2D"
         }
-       ]
+       ],
+       "poster": {
+        "src": "/img/danang/poster-5978162d0b92.webp",
+        "width": 400,
+        "height": 600,
+        "credit": "Lotte Cinema Việt Nam"
+       }
       }
      ]
     },
@@ -678,7 +840,13 @@
          "room": "Screen01",
          "format": "2D"
         }
-       ]
+       ],
+       "poster": {
+        "src": "/img/danang/poster-d26f87e69a73.webp",
+        "width": 400,
+        "height": 600,
+        "credit": "Lotte Cinema Việt Nam"
+       }
       },
       {
        "title": "NGÀY CON CÒN MẸ",
@@ -694,7 +862,13 @@
          "room": "Screen03",
          "format": "2D"
         }
-       ]
+       ],
+       "poster": {
+        "src": "/img/danang/poster-d702e98d5beb.webp",
+        "width": 400,
+        "height": 600,
+        "credit": "Lotte Cinema Việt Nam"
+       }
       },
       {
        "title": "MA MÚT CON VƯỢT KỶ BĂNG HÀ",
@@ -705,7 +879,13 @@
          "room": "Screen04",
          "format": "2D"
         }
-       ]
+       ],
+       "poster": {
+        "src": "/img/danang/poster-05e2a40d8216.webp",
+        "width": 400,
+        "height": 600,
+        "credit": "Lotte Cinema Việt Nam"
+       }
       },
       {
        "title": "KIẾN LÉ PHIÊU LƯU KÉ",
@@ -716,7 +896,13 @@
          "room": "Screen03",
          "format": "2D"
         }
-       ]
+       ],
+       "poster": {
+        "src": "/img/danang/poster-59bcf7d60835.webp",
+        "width": 400,
+        "height": 600,
+        "credit": "Lotte Cinema Việt Nam"
+       }
       },
       {
        "title": "RE-RUN: DUNE PART 2",
@@ -727,7 +913,13 @@
          "room": "Screen03",
          "format": "2D"
         }
-       ]
+       ],
+       "poster": {
+        "src": "/img/danang/poster-f9b3c5e889d5.webp",
+        "width": 400,
+        "height": 600,
+        "credit": "Lotte Cinema Việt Nam"
+       }
       }
      ]
     }
