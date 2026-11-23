@@ -144,3 +144,74 @@ test('Metiz nối đầu ra: parser -> khối phim và thẻ rạp giữ giờ, 
  assert.deepEqual(cinema.days[0].movies[0].slots.map(s => s.time), ['23:55', '00:15']);
  assert.deepEqual(input, before);
 });
+
+test('Metiz tách phim: hai phim cùng giờ khác phòng -> giữ suất của đúng phim', () => {
+ const page = block('PHIM A (P)', [slot('20:00', 'Rạp 01', '2D')]) + block('PHIM B (T18)', [slot('20:00', 'Rạp 02', '3D')]);
+ assert.deepEqual(parseMetizShowtimes(page, fixture.playDate), [
+  {title: 'PHIM A', rating: 'P', slots: [{time: '20:00', room: 'Rạp 01', format: '2D'}]},
+  {title: 'PHIM B', rating: 'T18', slots: [{time: '20:00', room: 'Rạp 02', format: '3D'}]}]);
+});
+
+test('Metiz tách phim: phim thiếu tên giữa hai phim đúng -> loại riêng suất không có tên', () => {
+ const page = block('PHIM A', [slot('19:00', 'Rạp 01')]) + block('', [slot('20:00', 'Rạp 02')]) + block('PHIM B', [slot('21:00', 'Rạp 03')]);
+ assert.deepEqual(parseMetizShowtimes(page, fixture.playDate).map(movie => [movie.title, movie.slots]), [
+  ['PHIM A', [{time: '19:00', room: 'Rạp 01', format: '2D'}]],
+  ['PHIM B', [{time: '21:00', room: 'Rạp 03', format: '2D'}]]]);
+});
+
+test('Metiz tách phim: hai tên giống nhau khác nhãn tuổi -> không ghép suất bằng tên', () => {
+ const page = block('CÙNG TÊN (P)', [slot('19:00', 'Rạp 01')]) + block('CÙNG TÊN (T16)', [slot('21:00', 'Rạp 02')]);
+ assert.deepEqual(parseMetizShowtimes(page, fixture.playDate).map(movie => [movie.title, movie.rating, movie.slots[0].time]),
+  [['CÙNG TÊN', 'P', '19:00'], ['CÙNG TÊN', 'T16', '21:00']]);
+});
+
+test('Metiz tách phim: 200 phim hết giờ trước phim sắp chiếu -> không dừng ở phim hết giờ', () => {
+ const expired = Array.from({length: 200}, (_, i) => block(`PHIM HẾT GIỜ ${i}`, [slot('18:00', 'Rạp 01')])).join('');
+ const now = '2026-11-21T18:00:00.001+07:00';
+ assert.deepEqual(parseMetizShowtimes(expired, fixture.playDate, {now}), []);
+ assert.deepEqual(parseMetizShowtimes(expired + block('PHIM SẮP CHIẾU', [slot('18:01', 'Rạp 02')]), fixture.playDate, {now}),
+  [{title: 'PHIM SẮP CHIẾU', rating: null, slots: [{time: '18:01', room: 'Rạp 02', format: '2D'}]}]);
+});
+
+test('Metiz poster: mỗi phim có ảnh riêng -> gắn đúng ảnh đứng trước tên phim', () => {
+ const first = 'https://admin.metiz.vn/Fileuploads/fixture-first.jpg', second = 'https://admin.metiz.vn/Fileuploads/fixture-second.webp';
+ const page = `<img src="${first}">` + block('PHIM A', [slot('20:00', 'Rạp 01')]) + `<img src="${second}">` + block('PHIM B', [slot('21:00', 'Rạp 02')]);
+ assert.deepEqual(parseMetizShowtimes(page, fixture.playDate).map(movie => [movie.title, movie.poster_url]), [['PHIM A', first], ['PHIM B', second]]);
+});
+
+test('Metiz poster: phim kế không có ảnh -> không mượn poster phim trước', () => {
+ const page = '<img src="https://admin.metiz.vn/Fileuploads/fixture-first.jpg">' + block('PHIM A', [slot('20:00', 'Rạp 01')]) + block('PHIM B', [slot('21:00', 'Rạp 02')]);
+ const movies = parseMetizShowtimes(page, fixture.playDate);
+ assert.equal(movies[0].poster_url, 'https://admin.metiz.vn/Fileuploads/fixture-first.jpg');
+ assert.equal(Object.hasOwn(movies[1], 'poster_url'), false);
+ assert.equal(movies[1].slots[0].time, '21:00');
+});
+
+test('Metiz poster: HTTP, host giả hoặc định dạng ngoài hợp đồng -> không xuất URL ảnh', () => {
+ for (const url of ['http://admin.metiz.vn/Fileuploads/fixture.jpg', 'https://admin.metiz.vn.invalid/Fileuploads/fixture.jpg',
+  'https://other.invalid/Fileuploads/fixture.jpg', 'https://admin.metiz.vn/Fileuploads/fixture.svg']) {
+  const [movie] = parseMetizShowtimes(`<img src="${url}">` + block('PHIM', [slot('20:00', 'Rạp 01')]), fixture.playDate);
+  assert.equal(Object.hasOwn(movie, 'poster_url'), false, url);
+  assert.equal(movie.slots[0].time, '20:00');
+ }
+});
+
+test('Metiz poster: nhiều ảnh trước phim -> chọn ảnh cuối, phim rỗng không làm lệch ảnh', () => {
+ const discarded = '<img src="https://admin.metiz.vn/Fileuploads/fixture-discarded.png">' + block('PHIM RỖNG', []);
+ const first = '<img src="https://admin.metiz.vn/Fileuploads/fixture-first.jpeg">';
+ const last = 'https://admin.metiz.vn/Fileuploads/fixture-last.webp';
+ assert.deepEqual(parseMetizShowtimes(discarded + first + `<img src="${last}">` + block('PHIM', [slot('20:00', 'Rạp 01')]), fixture.playDate),
+  [{title: 'PHIM', rating: null, slots: [{time: '20:00', room: 'Rạp 01', format: '2D'}], poster_url: last}]);
+});
+
+for (const [date, nextDate] of [['2026-11-30', '2026-12-01'], ['2026-12-31', '2027-01-01'], ['2024-02-29', '2024-03-01'], ['2026-02-28', '2026-03-01']]) {
+ test(`Metiz lịch qua nửa đêm: ${date} -> suất 00:15 thuộc ${nextDate}`, () => {
+  const page = block('PHIM', [slot('00:15', 'Rạp 02'), slot('23:55', 'Rạp 01')]);
+  const atMidnightSlot = Date.parse(`${nextDate}T00:15:00+07:00`);
+  assert.equal(showtimeStartMs(date, '00:15'), atMidnightSlot);
+  assert.deepEqual(parseMetizShowtimes(page, date, {now: `${date}T23:50:00+07:00`})[0].slots.map(s => s.time), ['23:55', '00:15']);
+  assert.deepEqual(parseMetizShowtimes(page, date, {now: atMidnightSlot}),
+   [{title: 'PHIM', rating: null, slots: [{time: '00:15', room: 'Rạp 02', format: '2D'}]}]);
+  assert.deepEqual(parseMetizShowtimes(page, date, {now: atMidnightSlot + 1}), []);
+ });
+}
