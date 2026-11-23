@@ -38,3 +38,12 @@ test('run: writes one point per product to shopee.jsonl (no fixture file), nothi
   assert.deepEqual(lines.map(l => [l.item_id, l.price_vnd]).sort(), [['shopee:1883188797', 200000], ['shopee:1883188798', 87700]]);
  } finally { await rm(dir, {recursive: true, force: true}); }
 });
+test('trang datafeed có NaN không phải JSON: đọc được, trang hỏng hẳn thì bỏ qua, các trang khác vẫn vào (V2-11111)', async () => {
+ const {runObservePrices} = await import('../scripts/observe-prices-job.mjs');
+ const dir = await mkdtemp(join(tmpdir(), 'obs-nan-'));
+ const page = n => ({status: 200, text: async () => '{"data":[{"sku":"' + (1000000 + n) + '","product_id":"322_' + (1000000 + n) + '","price":99000,"discount":0,"desc": NaN,"url":"https://shopee.vn/product/1/' + (1000000 + n) + '","aff_link":"https://go.isclix.com/deep_link/7056405346456083290?url=' + encodeURIComponent('https://shopee.vn/product/1/' + (1000000 + n)) + '"}]}'});
+ let calls = 0;
+ const fetchImpl = async url => { if (!String(url).includes('datafeeds?domain=shopee.vn')) return {status: 404, json: async () => ({}), text: async () => ''}; calls++; return calls === 2 ? {status: 200, text: async () => '{broken'} : page(calls); };
+ const out = await runObservePrices({root: dir, now: Date.parse('2026-11-23T03:00:00Z'), env: {ACCESSTRADE_API_TOKEN: 't'}, fetchImpl, historyDir: dir, pages: 3, candidatesFile: join(dir, 'c.json')});
+ assert.equal(out.shopee.rows, 2); assert.equal(out.shopee.accepted, 2);
+});

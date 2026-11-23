@@ -61,7 +61,9 @@ async function fetchShopeePages(token, {startPage, pages, fetchImpl = globalThis
    await wait(Math.min(20000, 4000 * (attempt + 1)));
   }
   if (response.status !== 200) { fetchShopeePages.lastStatus = response.status; break; }
-  const data = (await response.json()).data ?? [];
+  // AccessTrade writes NaN into some feed rows ("desc": NaN), which is not JSON: response.json() then throws and the whole pass dies (the 16/11 -> 23/11 gap). Read as text, null the NaNs, skip a page that still fails.
+  let data;
+  try { data = (typeof response.text === 'function' ? JSON.parse((await response.text()).replace(/:\s*NaN\b/g, ': null')) : await response.json()).data ?? []; } catch { fetchShopeePages.badPages = (fetchShopeePages.badPages ?? 0) + 1; await wait(pauseMs); continue; }
   if (!data.length) break;
   rows.push(...data);
   await wait(pauseMs);
