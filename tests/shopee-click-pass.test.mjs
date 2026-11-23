@@ -143,3 +143,14 @@ test('Soát lại: %-sequence hỏng (%ZZ, % lẻ) ở bất kỳ URL nào => t�
  for (const bad of [FINAL.replace('uls_trackid=', 'uls_trackid=%ZZ'), FINAL.replace('__mobile__=1', '__mobile__=%'), FINAL.replace('__mobile__=1', '__mobile__=%4')]) assert.equal(pass({final: bad}), false, bad);
  assert.equal(pass({urls: [START, V2, 'https://click.accesstrade.vn/adv.php?u=%ZZ', 'https://s.shopee.vn/a', FINAL]}), false);
 });
+test('Neon 1b #1: final www.shopee.vn/opaanlp, /product/<khác>, %256fpaanlp tự nhất quán cho sản phẩm KHÁC không qua luật chung khi có expected', () => {
+ const mkOther = final => {
+  const OS = 'https://shopee.vn/product/999/888', ST = 'https://go.isclix.com/deep_link/7056405346456083290?url=' + encodeURIComponent(OS);
+  const r = {status: 'PASS', http_status: 200, page_check: 'URL_REACHED', source_url: OS, start_url: ST, final_url: final, steps: [{url: ST, status: 302, location: final}, {url: final, status: 200, location: null}]};
+  return redirectResultPass(r, 'shopee', undefined, {product_url: SOURCE, aff_link: START});
+ };
+ for (const f of ['https://shopee.vn/product/999/888?uls_trackid=123456', 'https://www.shopee.vn/opaanlp/999/888?uls_trackid=123456', 'https://shopee.vn/%256fpaanlp/999/888?uls_trackid=123456']) assert.equal(mkOther(f), false, f);
+});
+test('Neon 1b #1b: dạng %256fpaanlp, www.shopee.vn/opaanlp với expected đúng cũng không qua (nhánh Shopee quyết định, host phải đúng shopee.vn)', () => {
+ for (const bad of [FINAL.replace('https://shopee.vn/opaanlp', 'https://www.shopee.vn/opaanlp'), FINAL.replace('/opaanlp/', '/%256fpaanlp/'), FINAL.replace('/opaanlp/', '/%6fpaanlp/')]) assert.equal(pass({final: bad}), false, bad);
+});

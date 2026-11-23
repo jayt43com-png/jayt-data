@@ -10,7 +10,7 @@ const CLICK = 'https://click.accesstrade.vn/adv.php?url=' + encodeURIComponent(S
 const DEST = SOURCE + '&utm_source=accesstrade&aff_sid=cEprBRwgFOmMPk4oWfH8vVI7wPB0Tb4qdG8cEf1795452492&atnct1=d494&atnct3=ptcXO0';
 const mk = (over = {}) => {
  const urls = over.urls ?? [START, V2, CLICK], steps = urls.map((url, i) => ({url, status: i === urls.length - 1 ? 200 : 302, location: i === urls.length - 1 ? null : urls[i + 1]}));
- return {status: 'PASS', http_status: 200, source_url: over.source ?? SOURCE, start_url: urls[0], final_url: urls.at(-1), destination_url: 'dest' in over ? over.dest : DEST, steps, ...(over.extra ?? {})};
+ return {status: 'PASS', http_status: 200, page_check: 'URL_REACHED', source_url: over.source ?? SOURCE, start_url: urls[0], final_url: urls.at(-1), destination_url: 'dest' in over ? over.dest : DEST, steps, ...(over.extra ?? {})};
 };
 const pass = over => redirectResultPass(mk(over), 'tiktokshop', undefined, over?.expected === null ? undefined : (over?.expected ?? {product_url: SOURCE, aff_link: START}));
 
@@ -73,4 +73,20 @@ test('Soát lại: %-sequence hỏng trong đích hoặc bước bất kỳ => t
  assert.equal(pass({dest: DEST + '&x=%ZZ'}), false);
  assert.equal(pass({dest: DEST + '&x=%'}), false);
  assert.equal(pass({urls: [START, V2, CLICK + '%ZZ']}), false);
+});
+test('Neon 1b #4/#7: tham số lặp (HPP) và page_check phải là URL_REACHED (allowlist)', () => {
+ assert.equal(pass({dest: DEST.replace('region=VN', 'region=VN&region=US')}), false);
+ assert.equal(pass({dest: DEST.replace('local=en', 'local=en&local=vi')}), false);
+ for (const pc of [undefined, 'ERROR', 'OK', 'REACHED']) assert.equal(pass({extra: {page_check: pc}}), false, String(pc));
+ assert.equal(pass({extra: {page_check: 'URL_REACHED'}}), true);
+});
+test('Neon 1b #1: trace tự nhất quán của www.tiktok.com / sản phẩm khác với expected shop.tiktok.com không qua luật chung', () => {
+ const other = {status: 'PASS', http_status: 200, page_check: 'URL_REACHED', source_url: 'https://www.tiktok.com/view/product/999', start_url: `https://go.isclix.com/deep_link/${PUB}/${CAMP}?url=` + encodeURIComponent('https://www.tiktok.com/view/product/999'),
+  final_url: 'https://www.tiktok.com/view/product/999?af_siteid=' + PUB, steps: []};
+ other.steps = [{url: other.start_url, status: 302, location: other.final_url}, {url: other.final_url, status: 200, location: null}];
+ assert.equal(redirectResultPass(other, 'tiktokshop', undefined, {product_url: SOURCE, aff_link: START}), false);
+});
+test('Soát lại P2#1: khóa thừa không phải tham số theo dõi ở đích (sku_id, spid, product_id) bị từ chối; tham số theo dõi (utm_*, aff_sid, atnct*, sub_id) vẫn được', () => {
+ for (const extra of ['&sku_id=999', '&spid=999', '&product_id=2', '&shop_id=9', '&region_override=US']) assert.equal(pass({dest: DEST + extra}), false, extra);
+ for (const extra of ['&utm_medium=aff', '&sub_id1=abc', '&atnct4=zz', '&fbclid=x']) assert.equal(pass({dest: DEST + extra}), true, extra);
 });

@@ -793,7 +793,7 @@ export function capVoucherShelf(shelf, rowsByKey, keepKeys = new Set(), max = VO
  // Shopee LISTING prices: separate block, estimated coupon price, registry-bound links only (never in shelves, ranking or saving).
  {
   const voucherItems = snapshot.shelves.filter(s => s.id === 'vouchers-shopee').flatMap(s => s.items);
-  const listed = buildListingOffers(input.listings?.listings ?? input.listings ?? [], {action: url => entertainmentAction(url, {links, now, fixtureOnly: allowFixtures}).href, voucherItems, coupons: dealCoupons ? rows(feeds.coupons) : [], now});
+  const listed = buildListingOffers([...(input.listings?.listings ?? input.listings ?? []), ...(input.tiktokWatch?.records ?? [])], {action: url => entertainmentAction(url, {links, now, fixtureOnly: allowFixtures}).href, voucherItems, coupons: dealCoupons ? rows(feeds.coupons) : [], now});
   if (listed.offers.length) snapshot.listingOffers = listed.offers;
  }
  { const combos = themeCombos(snapshot.shelves); if (combos.length) snapshot.themeCombos = combos; }
@@ -836,6 +836,7 @@ export async function snapshotInputs({root = '.', feeds, now = Date.now(), toler
  paths.venueEvents = 'state/out/venue-events.json';
   paths.danangOsm = 'state/out/danang-osm-venues.json';
  paths.listings = 'state/out/shopee-listings.json';
+ paths.tiktokWatch = 'state/out/tiktok-watch.json';
  paths.tikiCoupons = 'state/out/tiki-coupons.json';
  paths.walletOffers = 'state/out/wallet-offers.json';
  paths.assistantLocations = 'state/inbox/assistant-locations.json';

@@ -116,6 +116,9 @@ export async function runRedirectEvidence({inputFile, fixtureFile, host = false,
      } finally { await reader.cancel(); }
      const html = Buffer.concat(chunks).toString('utf8');
      if (/cf-chl-|verify you are human|access denied|sign in to continue|log in to continue|đăng nhập để tiếp tục|<title[^>]*>[^<]*(captcha|login|đăng nhập)/i.test(html)) result.page_check = 'BLOCKED_OR_LOGIN';
+     // A click page (CellphoneS, TikTok Shop) names the product page in its meta refresh; the gates compare that destination with the registry product.
+     const refresh = /<meta[^>]+http-equiv=["']refresh["'][^>]*content=["']\d+;\s*url=([^"']+)/i.exec(html);
+     if (refresh) result.destination_url = refresh[1].replace(/&amp;/g, '&');
      return result;
     }
    }

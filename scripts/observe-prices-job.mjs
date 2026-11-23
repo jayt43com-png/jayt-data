@@ -2,6 +2,7 @@ import {readFile, readdir, writeFile, mkdir} from 'node:fs/promises';
 import {spawnSync} from 'node:child_process';
 import {join, dirname} from 'node:path';
 import {shopeeHistoryDeals, shopeeDeclaredDeals, tiktokRows} from '../lib/shopee-history-deals.mjs';
+import {tiktokWatchRecords} from '../lib/tiktok-watch.mjs';
 import {pathToFileURL, fileURLToPath} from 'node:url';
 import {appendFeedPriceHistory} from '../lib/feed-price-history.mjs';
 import {runUnknownPriceQueue} from './unknown-link-price-job.mjs';
@@ -153,6 +154,18 @@ export async function runObservePrices({root = '.', now = Date.now(), env = proc
    const keptT = previous.filter(record => !seenT.has(record.id) && now - Date.parse(record.observed_at) < 72 * 3600000);
    await writeFile(file, JSON.stringify({schema: 'jayt-tiktok-history-deals-v1', generatedAt: observedAt, records: [...tdeals.records, ...keptT]}, null, 1) + '\n');
    result.tiktok.candidates = tdeals.records.length + keptT.length;
+  }
+  // V2-11190: tier C 'mon dang xem' (listing price, never a deal). Re-observed rows replace older ones; rows unseen for 72 h drop out (listing-offers TTL).
+  if (candidatesFile && products.length) {
+   const wfile = candidatesFile.replace(/shopee-history-candidates\.json$/, 'tiktok-watch.json');
+   if (wfile !== candidatesFile) {
+    const watch = tiktokWatchRecords(products, {now});
+    let prevW = []; try { prevW = JSON.parse((await readFile(wfile, 'utf8')).replace(/^\uFEFF/, '')).records ?? []; } catch {}
+    const seenW = new Set(watch.records.map(r => r.id));
+    const keptW = prevW.filter(r => !seenW.has(r.id) && now - Date.parse(r.checked_at) < 72 * 3600000);
+    await writeFile(wfile, JSON.stringify({schema: 'jayt-tiktok-watch-v1', generatedAt: observedAt, records: [...watch.records, ...keptW], held: watch.held}, null, 1) + '\n');
+    result.tiktok.watch = watch.records.length + keptW.length;
+   }
   }
  }
  let lazada = env.OBSERVE_LAZADA === '1' ? await newestLazadaOffers(root, now) : null;
