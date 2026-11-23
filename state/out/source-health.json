@@ -1,6 +1,6 @@
 {
  "schema": "jayt-source-health-v1",
- "generated_at": "2026-11-23T04:41:27.039Z",
+ "generated_at": "2026-11-23T09:14:56.808Z",
  "sources": [
   {
    "platform": "shopee",
@@ -81,13 +81,13 @@
    "junk_count": 691,
    "status": "OK",
    "total": 694,
-   "records": 46,
-   "held": 648,
+   "records": 45,
+   "held": 649,
    "held_by_reason": {
-    "NOT_ON_DEALS_SHELF": 648
+    "NOT_ON_DEALS_SHELF": 649
    },
    "price_vnd": {
-    "count": 46,
+    "count": 45,
     "min": 495000,
     "median": 11590000,
     "max": 28290000
@@ -132,6 +132,10 @@
   },
   {
    "platform": "tiktok",
+   "reason": "ZERO_VERIFIED_DEALS_TWO_RUNS"
+  },
+  {
+   "platform": "tiki",
    "reason": "ZERO_VERIFIED_DEALS_TWO_RUNS"
   }
  ]
