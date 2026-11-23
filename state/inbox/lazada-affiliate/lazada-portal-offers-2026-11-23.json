@@ -1,0 +1,507 @@
+{
+ "schema": "lazada-portal-offers-v1",
+ "platform": "lazada",
+ "observed_at": "2026-11-23T16:52:51.056Z",
+ "source": "adsense.lazada.vn /newOffer/searchSkuOffer.json (read-only, LazAffiliate portal session)",
+ "price_verification": "PAGE_PRICE_READ_LISTING_MATCH_<=1%",
+ "unit_note": "Open API feed discountPrice is unusable (identical values across unrelated products, wrong scale); prices here are the portal VND listing prices",
+ "count": 9,
+ "parsed_rows": 60,
+ "calls": 3,
+ "offers": [
+  {
+   "product_id": "2679541461",
+   "sku_id": "13118971066",
+   "name": "[ Tặng thêm 40% dung tích ] Lăn khử mùi X-Men For Boss Intense/ Luxury/Lege",
+   "name_lang": "vi",
+   "price_vnd": 83160,
+   "listing_price_vnd": 128000,
+   "sale_pct_declared": 35,
+   "price_kind": "PORTAL_LISTING_PRICE_OBSERVED",
+   "rating": 5,
+   "reviews": 319,
+   "sales_7d": 1671,
+   "brand": "X-men for Boss",
+   "category_id": "4405",
+   "seller": "XMEN GIAN HÀNG CHÍNH HÃNG",
+   "image": "https://filebroker-cdn.lazada.vn/kf/S35d1be6fd139489890524c0f96bd8061H.jpg",
+   "product_url": "https://www.lazada.vn/products/pdp-i2679541461-s13118971066.html",
+   "aff_link": "https://s.lazada.vn/s.ZaHGPU",
+   "affiliateEvidence": {
+    "provider": "LAZAFFILIATE",
+    "memberId": "262501305",
+    "issuedLink": "https://s.lazada.vn/s.ZaHGPU"
+   },
+   "name_vi": "[ Tặng thêm 40% dung tích ] Lăn khử mùi X-Men For Boss Intense/ Luxury/Legend/Motion 70ml - Hương nước hoa châu Âu",
+   "portal_price_vnd": 84000,
+   "price_scope": "PAGE_DISPLAYED_PRICE",
+   "listing_match_pct": 0,
+   "price_verification": "PAGE_PRICE_READ_LISTING_MATCH_<=1%",
+   "verified_at": "2026-11-23T16:59:39.898Z",
+   "verified_via": "real Chromium, issued affiliate link, cookie-less"
+  },
+  {
+   "product_id": "2858206940",
+   "sku_id": "13879178562",
+   "name": "[40% Increase in Capacity] Xmen Wood/Fire Deodorant Roll-On 70Ml/Bottle - M",
+   "name_lang": "vi",
+   "price_vnd": 69300,
+   "listing_price_vnd": 111000,
+   "sale_pct_declared": 38,
+   "price_kind": "PORTAL_LISTING_PRICE_OBSERVED",
+   "rating": 4.9,
+   "reviews": 180,
+   "sales_7d": 565,
+   "brand": "X-men",
+   "category_id": "4405",
+   "seller": "XMEN GIAN HÀNG CHÍNH HÃNG",
+   "image": "https://filebroker-cdn.lazada.vn/kf/S2e42695c97d647a8b4622c3ecbf8b343L.jpg",
+   "product_url": "https://www.lazada.vn/products/pdp-i2858206940-s13879178562.html",
+   "aff_link": "https://s.lazada.vn/s.ZaHGPQ",
+   "affiliateEvidence": {
+    "provider": "LAZAFFILIATE",
+    "memberId": "262501305",
+    "issuedLink": "https://s.lazada.vn/s.ZaHGPQ"
+   },
+   "name_vi": "[TĂNG 40% DUNG TÍCH] Lăn khử mùi Xmen Wood/Fire 70ml/chai - Hương thơm nam tính",
+   "portal_price_vnd": 70000,
+   "price_scope": "PAGE_DISPLAYED_PRICE",
+   "listing_match_pct": 0,
+   "price_verification": "PAGE_PRICE_READ_LISTING_MATCH_<=1%",
+   "verified_at": "2026-11-23T16:59:51.518Z",
+   "verified_via": "real Chromium, issued affiliate link, cookie-less"
+  },
+  {
+   "product_id": "3291374754",
+   "sku_id": "15974523799",
+   "name": "Combo 1 Bigsize Lotus Makeup Remover 500ml + 1 Bigsize Cocoon Pumpkin Makeu",
+   "name_lang": "vi",
+   "price_vnd": 324000,
+   "listing_price_vnd": 608000,
+   "sale_pct_declared": 47,
+   "price_kind": "PORTAL_LISTING_PRICE_OBSERVED",
+   "rating": 5,
+   "reviews": 114,
+   "sales_7d": 277,
+   "brand": "the COCOON ORIGINAL VIETNAM",
+   "category_id": "4405",
+   "seller": "Cocoon Vietnam",
+   "image": "https://vn-live-01.slatic.net/p/c792093645e7fa44da3f6e37248cc6b1.jpg",
+   "product_url": "https://www.lazada.vn/products/pdp-i3291374754-s15974523799.html",
+   "aff_link": "https://s.lazada.vn/s.ZaHGPh",
+   "affiliateEvidence": {
+    "provider": "LAZAFFILIATE",
+    "memberId": "262501305",
+    "issuedLink": "https://s.lazada.vn/s.ZaHGPh"
+   },
+   "name_vi": "COMBO 1 Bigsize Nước tẩy trang Sen 500ml + 1 Bigsize Nước tẩy trang bí đao Cocoon 500ml",
+   "portal_price_vnd": 349000,
+   "price_scope": "PAGE_DISPLAYED_PRICE",
+   "listing_match_pct": 0,
+   "price_verification": "PAGE_PRICE_READ_LISTING_MATCH_<=1%",
+   "verified_at": "2026-11-23T17:00:03.576Z",
+   "verified_via": "real Chromium, issued affiliate link, cookie-less"
+  },
+  {
+   "product_id": "3199369524",
+   "sku_id": "15264346117",
+   "name": "Combo 2 - Bigsize Winter Melon Makeup Remover 500ml to Remove Makeup & Redu",
+   "name_lang": "vi",
+   "price_vnd": 324000,
+   "listing_price_vnd": 598000,
+   "sale_pct_declared": 46,
+   "price_kind": "PORTAL_LISTING_PRICE_OBSERVED",
+   "rating": 5,
+   "reviews": 2697,
+   "sales_7d": 111,
+   "brand": "the COCOON ORIGINAL VIETNAM",
+   "category_id": "4405",
+   "seller": "Cocoon Vietnam",
+   "image": "https://vn-live-01.slatic.net/p/fa36b311effd75abbc15318bae435a9a.jpg",
+   "product_url": "https://www.lazada.vn/products/pdp-i3199369524-s15264346117.html",
+   "aff_link": "https://s.lazada.vn/s.ZaHGPg",
+   "affiliateEvidence": {
+    "provider": "LAZAFFILIATE",
+    "memberId": "262501305",
+    "issuedLink": "https://s.lazada.vn/s.ZaHGPg"
+   },
+   "name_vi": "COMBO 2 - Bigsize Nước tẩy trang bí đao 500ml tẩy sạch makeup & giảm dầu 500ml",
+   "portal_price_vnd": 349000,
+   "price_scope": "PAGE_DISPLAYED_PRICE",
+   "listing_match_pct": 0,
+   "price_verification": "PAGE_PRICE_READ_LISTING_MATCH_<=1%",
+   "verified_at": "2026-11-23T17:00:15.602Z",
+   "verified_via": "real Chromium, issued affiliate link, cookie-less"
+  },
+  {
+   "product_id": "3199328213",
+   "sku_id": "15263904447",
+   "name": "Combo of 2 Bags of Carrie Junior Baby Shampoo and Shower Gel with Natural F",
+   "name_lang": "vi",
+   "price_vnd": 187308,
+   "listing_price_vnd": 215000,
+   "sale_pct_declared": 13,
+   "price_kind": "PORTAL_LISTING_PRICE_OBSERVED",
+   "rating": 5,
+   "reviews": 2254,
+   "sales_7d": 91,
+   "brand": "CARRIE JUNIOR",
+   "category_id": "10550",
+   "seller": "Wipro -  Chăm Sóc Gia Đình",
+   "image": "https://vn-live-01.slatic.net/p/89c5f3278c4e7c2274faf4f11e93d590.jpg",
+   "product_url": "https://www.lazada.vn/products/pdp-i3199328213-s15263904447.html",
+   "aff_link": "https://s.lazada.vn/s.ZaHGPS",
+   "affiliateEvidence": {
+    "provider": "LAZAFFILIATE",
+    "memberId": "262501305",
+    "issuedLink": "https://s.lazada.vn/s.ZaHGPS"
+   },
+   "name_vi": "Combo 2 Túi Sữa Tắm Gội Carrie Junior Cho Bé chiết xuất trái cây thiên nhiên Hương Cheeky Cherry 500G",
+   "portal_price_vnd": 191000,
+   "price_scope": "PAGE_DISPLAYED_PRICE",
+   "listing_match_pct": 0,
+   "price_verification": "PAGE_PRICE_READ_LISTING_MATCH_<=1%",
+   "verified_at": "2026-11-23T17:00:27.854Z",
+   "verified_via": "real Chromium, issued affiliate link, cookie-less"
+  },
+  {
+   "product_id": "1853688087",
+   "sku_id": "14853229242",
+   "name": "Downy Fabric Softener Premium Perfume Fragrance Passionate/ Mystic/ Morning",
+   "name_lang": "vi",
+   "price_vnd": 325710,
+   "listing_price_vnd": 510000,
+   "sale_pct_declared": 36,
+   "price_kind": "PORTAL_LISTING_PRICE_OBSERVED",
+   "rating": 5,
+   "reviews": 2517,
+   "sales_7d": 76,
+   "brand": "Downy",
+   "category_id": "10100539",
+   "seller": "P&G - Chu Toàn Cuộc Sống",
+   "image": "https://filebroker-cdn.lazada.vn/kf/Sc80f8ee9887e44e3b47cfba2d20268adF.png",
+   "product_url": "https://www.lazada.vn/products/pdp-i1853688087-s14853229242.html",
+   "aff_link": "https://s.lazada.vn/s.ZaHGP9",
+   "affiliateEvidence": {
+    "provider": "LAZAFFILIATE",
+    "memberId": "262501305",
+    "issuedLink": "https://s.lazada.vn/s.ZaHGP9"
+   },
+   "name_vi": "Nước Xả Vải DOWNY Hương Nước Hoa Cao Cấp Đam Mê/ Huyền Bí/ Nắng Mai/ Tinh Khôi Túi 3.8L/4L",
+   "portal_price_vnd": 329000,
+   "price_scope": "PAGE_DISPLAYED_PRICE",
+   "listing_match_pct": 0,
+   "price_verification": "PAGE_PRICE_READ_LISTING_MATCH_<=1%",
+   "verified_at": "2026-11-23T17:00:39.965Z",
+   "verified_via": "real Chromium, issued affiliate link, cookie-less"
+  },
+  {
+   "product_id": "2858456084",
+   "sku_id": "14504738680",
+   "name": "[40% Increase in Capacity] Combo of 2 Xmen Wood Deodorant Roll-Ons 70Ml/Bot",
+   "name_lang": "vi",
+   "price_vnd": 73000,
+   "listing_price_vnd": 111000,
+   "sale_pct_declared": 34,
+   "price_kind": "PORTAL_LISTING_PRICE_OBSERVED",
+   "rating": 4.9,
+   "reviews": 357,
+   "sales_7d": 67,
+   "brand": "X-men",
+   "category_id": "4405",
+   "seller": "XMEN GIAN HÀNG CHÍNH HÃNG",
+   "image": "https://filebroker-cdn.lazada.vn/kf/S995d4ec0f2fc426d8a1ca3e16c8d88fe2.jpg",
+   "product_url": "https://www.lazada.vn/products/pdp-i2858456084-s14504738680.html",
+   "aff_link": "https://s.lazada.vn/s.ZaHGPP",
+   "affiliateEvidence": {
+    "provider": "LAZAFFILIATE",
+    "memberId": "262501305",
+    "issuedLink": "https://s.lazada.vn/s.ZaHGPP"
+   },
+   "name_vi": "[TĂNG 40% DUNG TÍCH] Combo 2 Lăn khử mùi Xmen Wood 70ml/chai - Hương thơm nam tính",
+   "portal_price_vnd": 73000,
+   "price_scope": "PAGE_DISPLAYED_PRICE",
+   "listing_match_pct": 0,
+   "price_verification": "PAGE_PRICE_READ_LISTING_MATCH_<=1%",
+   "verified_at": "2026-11-23T17:00:51.545Z",
+   "verified_via": "real Chromium, issued affiliate link, cookie-less"
+  },
+  {
+   "product_id": "2756708",
+   "sku_id": "3347924",
+   "name": "[Delivery Only Within 15Km] Box of Probi Low-Sugar Drinking Yogurt 130ml Bo",
+   "name_lang": "vi",
+   "price_vnd": 217728,
+   "listing_price_vnd": 261274,
+   "sale_pct_declared": 17,
+   "price_kind": "PORTAL_LISTING_PRICE_OBSERVED",
+   "rating": 5,
+   "reviews": 11816,
+   "sales_7d": 66,
+   "brand": "Probi",
+   "category_id": "8799",
+   "seller": "Vinamilk - Shop & More",
+   "image": "https://vn-live-01.slatic.net/p/cf60890e4305b2e0e0343ce7f2bd7594.jpg",
+   "product_url": "https://www.lazada.vn/products/pdp-i2756708-s3347924.html",
+   "aff_link": "https://s.lazada.vn/s.ZaHGPj",
+   "affiliateEvidence": {
+    "provider": "LAZAFFILIATE",
+    "memberId": "262501305",
+    "issuedLink": "https://s.lazada.vn/s.ZaHGPj"
+   },
+   "name_vi": "[CHỈ GIAO TRONG 15KM] Thùng Sữa chua uống Probi Ít Đường chai 130ml -24 chai/Thùng Yogurt",
+   "portal_price_vnd": 217728,
+   "price_scope": "PAGE_DISPLAYED_PRICE",
+   "listing_match_pct": 0,
+   "price_verification": "PAGE_PRICE_READ_LISTING_MATCH_<=1%",
+   "verified_at": "2026-11-23T17:01:03.608Z",
+   "verified_via": "real Chromium, issued affiliate link, cookie-less"
+  },
+  {
+   "product_id": "2433444989",
+   "sku_id": "12011549479",
+   "name": "Ngoc Thao White Pink Medicinal Shower Gel 325g",
+   "name_lang": "vi",
+   "price_vnd": 139590,
+   "listing_price_vnd": 205000,
+   "sale_pct_declared": 32,
+   "price_kind": "PORTAL_LISTING_PRICE_OBSERVED",
+   "rating": 5,
+   "reviews": 104,
+   "sales_7d": 64,
+   "brand": "Nguyên Xuân.",
+   "category_id": "4405",
+   "seller": "DƯỢC HOA LINH",
+   "image": "https://vn-live-01.slatic.net/p/8990f0318472879865743cdbf65ac51c.jpg",
+   "product_url": "https://www.lazada.vn/products/pdp-i2433444989-s12011549479.html",
+   "aff_link": "https://s.lazada.vn/s.ZaHGPR",
+   "affiliateEvidence": {
+    "provider": "LAZAFFILIATE",
+    "memberId": "262501305",
+    "issuedLink": "https://s.lazada.vn/s.ZaHGPR"
+   },
+   "name_vi": "Sữa tắm Dược liệu Ngọc Thảo Trắng hồng 325g",
+   "portal_price_vnd": 141000,
+   "price_scope": "PAGE_DISPLAYED_PRICE",
+   "listing_match_pct": 0,
+   "price_verification": "PAGE_PRICE_READ_LISTING_MATCH_<=1%",
+   "verified_at": "2026-11-23T17:01:15.086Z",
+   "verified_via": "real Chromium, issued affiliate link, cookie-less"
+  }
+ ],
+ "dropped": [
+  {
+   "product_id": "579832468",
+   "reason": "NO_PAGE_PRICE"
+  },
+  {
+   "product_id": "2647471936",
+   "reason": "NO_PAGE_PRICE"
+  },
+  {
+   "product_id": "13425555092",
+   "reason": "NO_PAGE_PRICE"
+  },
+  {
+   "product_id": "100325375",
+   "reason": "NO_PAGE_PRICE"
+  },
+  {
+   "product_id": "2994491457",
+   "reason": "NO_PAGE_PRICE"
+  },
+  {
+   "product_id": "2314735949",
+   "reason": "NO_PAGE_PRICE"
+  },
+  {
+   "product_id": "305078449",
+   "reason": "NO_PAGE_PRICE"
+  },
+  {
+   "product_id": "1979234118",
+   "reason": "NO_PAGE_PRICE"
+  },
+  {
+   "product_id": "2042279117",
+   "reason": "NO_PAGE_PRICE"
+  },
+  {
+   "product_id": "2615787086",
+   "reason": "NO_PAGE_PRICE"
+  },
+  {
+   "product_id": "1597967647",
+   "reason": "NO_PAGE_PRICE"
+  },
+  {
+   "product_id": "3318468017",
+   "reason": "NO_PAGE_PRICE"
+  },
+  {
+   "product_id": "2679427671",
+   "reason": "NO_PAGE_PRICE"
+  },
+  {
+   "product_id": "1930461884",
+   "reason": "NO_PAGE_PRICE"
+  },
+  {
+   "product_id": "579842355",
+   "reason": "NO_PAGE_PRICE"
+  },
+  {
+   "product_id": "1731494708",
+   "reason": "NO_PAGE_PRICE"
+  },
+  {
+   "product_id": "1978146561",
+   "reason": "NO_PAGE_PRICE"
+  },
+  {
+   "product_id": "2355905095",
+   "reason": "NO_PAGE_PRICE"
+  },
+  {
+   "product_id": "2730386858",
+   "reason": "NO_PAGE_PRICE"
+  },
+  {
+   "product_id": "2354925876",
+   "reason": "NO_PAGE_PRICE"
+  },
+  {
+   "product_id": "1434964013",
+   "reason": "NO_PAGE_PRICE"
+  },
+  {
+   "product_id": "13402291408",
+   "reason": "NO_PAGE_PRICE"
+  },
+  {
+   "product_id": "2826097194",
+   "reason": "NO_PAGE_PRICE"
+  },
+  {
+   "product_id": "13343273597",
+   "reason": "NO_PAGE_PRICE"
+  },
+  {
+   "product_id": "3281327337",
+   "reason": "NO_PAGE_PRICE"
+  },
+  {
+   "product_id": "2346240606",
+   "reason": "NO_PAGE_PRICE"
+  },
+  {
+   "product_id": "2644956943",
+   "reason": "NO_PAGE_PRICE"
+  },
+  {
+   "product_id": "2611221292",
+   "reason": "NO_PAGE_PRICE"
+  },
+  {
+   "product_id": "2477554487",
+   "reason": "NO_PAGE_PRICE"
+  },
+  {
+   "product_id": "2523275635",
+   "reason": "NO_PAGE_PRICE"
+  },
+  {
+   "product_id": "3164419371",
+   "reason": "NO_PAGE_PRICE"
+  },
+  {
+   "product_id": "13377640156",
+   "reason": "NO_PAGE_PRICE"
+  },
+  {
+   "product_id": "3281310675",
+   "reason": "NO_PAGE_PRICE"
+  },
+  {
+   "product_id": "2808853073",
+   "reason": "NO_PAGE_PRICE"
+  },
+  {
+   "product_id": "209663308",
+   "reason": "NO_PAGE_PRICE"
+  },
+  {
+   "product_id": "2997334104",
+   "reason": "NO_PAGE_PRICE"
+  },
+  {
+   "product_id": "2935619272",
+   "reason": "NO_PAGE_PRICE"
+  },
+  {
+   "product_id": "635690204",
+   "reason": "NO_PAGE_PRICE"
+  },
+  {
+   "product_id": "2824996406",
+   "reason": "NO_PAGE_PRICE"
+  },
+  {
+   "product_id": "3234149023",
+   "reason": "NO_PAGE_PRICE"
+  },
+  {
+   "product_id": "2398468703",
+   "reason": "NO_PAGE_PRICE"
+  },
+  {
+   "product_id": "3161390469",
+   "reason": "NO_PAGE_PRICE"
+  },
+  {
+   "product_id": "1481832010",
+   "reason": "NO_PAGE_PRICE"
+  },
+  {
+   "product_id": "2910226597",
+   "reason": "NO_PAGE_PRICE"
+  },
+  {
+   "product_id": "512204654",
+   "reason": "NO_PAGE_PRICE"
+  },
+  {
+   "product_id": "3074801255",
+   "reason": "NO_PAGE_PRICE"
+  },
+  {
+   "product_id": "3142340564",
+   "reason": "NO_PAGE_PRICE"
+  },
+  {
+   "product_id": "3281367112",
+   "reason": "NO_PAGE_PRICE"
+  },
+  {
+   "product_id": "3163635885",
+   "reason": "NO_PAGE_PRICE"
+  },
+  {
+   "product_id": "948730055",
+   "reason": "NO_PAGE_PRICE"
+  },
+  {
+   "product_id": "2382538948",
+   "reason": "NO_PAGE_PRICE"
+  }
+ ],
+ "verification": {
+  "checked": 60,
+  "kept": 9,
+  "dropped": 51,
+  "max_listing_diff_pct_of_kept": 0,
+  "max_portal_vs_page_price_diff_pct": 7.2,
+  "blocked": false,
+  "at": "2026-11-23T17:10:13.911Z"
+ }
+}
