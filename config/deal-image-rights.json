@@ -1,8 +1,41 @@
 {
- "schema": "jayt-deal-image-rights-v1",
- "basis": "QD-05 (SO_Y_TUONG_CHU_TICH.md): chi dung anh nam trong Product Feed chinh thuc cho dung link affiliate. Ban ghi ra soat dieu khoan anh do Tong Dieu Hanh (nguoi duoc giao QD-05) ra lenh qua chat dieu phoi 14/11/2026; Tong Dieu Hanh can xac nhan lai bang van ban truoc khi len production.",
- "channels": {
-  "tiki": {"status": "APPROVED", "evidenceUrl": "https://api.accesstrade.vn/v1/campaigns", "reviewedBy": "Tong Dieu Hanh JayT (QD-05, lenh chat dieu phoi 14/11/2026)", "reviewedAt": "2026-11-14T12:13:44Z", "expiresAt": "2026-11-28T12:13:44Z"},
-  "cellphones": {"status": "APPROVED", "evidenceUrl": "https://api.accesstrade.vn/v1/campaigns", "reviewedBy": "Tong Dieu Hanh JayT (QD-05, lenh chat dieu phoi 14/11/2026)", "reviewedAt": "2026-11-14T12:13:44Z", "expiresAt": "2026-11-28T12:13:44Z"}
- }
+    "schema":  "jayt-deal-image-rights-v1",
+    "basis":  "QD-05 (SO_Y_TUONG_CHU_TICH.md): chi dung anh nam trong Product Feed chinh thuc cho dung link affiliate. Ban ghi ra soat dieu khoan anh do Tong Dieu Hanh (nguoi duoc giao QD-05) ra lenh qua chat dieu phoi 14/11/2026; Tong Dieu Hanh can xac nhan lai bang van ban truoc khi len production. 23/11: Tong Dieu Hanh duyet them shopee, lazada, tiktokshop (cung OFFICIAL_FEED_ONLY + APPROVED trong campaign-permissions) va gia han tiki, cellphones den 23/12; anh chi tu feed chinh thuc.",
+    "channels":  {
+                     "tiki":  {
+                                  "status":  "APPROVED",
+                                  "evidenceUrl":  "https://api.accesstrade.vn/v1/campaigns",
+                                  "reviewedBy":  "Tong Dieu Hanh JayT (lenh 23/11, theo quyen Chu tich mo 17/11: anh san tu feed chinh thuc, ghi nguon)",
+                                  "reviewedAt":  "2026-11-23T12:00:00Z",
+                                  "expiresAt":  "2026-12-23T12:00:00Z"
+                              },
+                     "cellphones":  {
+                                        "status":  "APPROVED",
+                                        "evidenceUrl":  "https://api.accesstrade.vn/v1/campaigns",
+                                        "reviewedBy":  "Tong Dieu Hanh JayT (lenh 23/11, theo quyen Chu tich mo 17/11: anh san tu feed chinh thuc, ghi nguon)",
+                                        "reviewedAt":  "2026-11-23T12:00:00Z",
+                                        "expiresAt":  "2026-12-23T12:00:00Z"
+                                    },
+                     "shopee":  {
+                                    "status":  "APPROVED",
+                                    "evidenceUrl":  "https://api.accesstrade.vn/v1/campaigns",
+                                    "reviewedBy":  "Tong Dieu Hanh JayT (lenh 23/11, theo quyen Chu tich mo 17/11: anh san tu feed chinh thuc, ghi nguon)",
+                                    "reviewedAt":  "2026-11-23T12:00:00Z",
+                                    "expiresAt":  "2026-12-23T12:00:00Z"
+                                },
+                     "lazada":  {
+                                    "status":  "APPROVED",
+                                    "evidenceUrl":  "https://api.accesstrade.vn/v1/campaigns",
+                                    "reviewedBy":  "Tong Dieu Hanh JayT (lenh 23/11, theo quyen Chu tich mo 17/11: anh san tu feed chinh thuc, ghi nguon)",
+                                    "reviewedAt":  "2026-11-23T12:00:00Z",
+                                    "expiresAt":  "2026-12-23T12:00:00Z"
+                                },
+                     "tiktokshop":  {
+                                        "status":  "APPROVED",
+                                        "evidenceUrl":  "https://api.accesstrade.vn/v1/campaigns",
+                                        "reviewedBy":  "Tong Dieu Hanh JayT (lenh 23/11, theo quyen Chu tich mo 17/11: anh san tu feed chinh thuc, ghi nguon)",
+                                        "reviewedAt":  "2026-11-23T12:00:00Z",
+                                        "expiresAt":  "2026-12-23T12:00:00Z"
+                                    }
+                 }
 }
