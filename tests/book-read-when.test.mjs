@@ -1,6 +1,10 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import {assignReadWhen, readWhenReport, matchNeed, READ_WHEN_NEEDS, fold} from '../lib/book-read-when.mjs';
+import {readFile} from 'node:fs/promises';
+import {assignReadWhen, attachReadWhen, readWhenReport, matchNeed, READ_WHEN_NEEDS, fold} from '../lib/book-read-when.mjs';
+import {buildSnapshot} from '../scripts/build-snapshot.mjs';
+import {BOOK_NEEDS} from '../lib/books-inventory.mjs';
+import {cornerInput, now} from './fixtures/V2-11062/books.mjs';
 
 const book = (id, title, extra = {}) => ({id, title, ...extra});
 
@@ -41,4 +45,99 @@ test('report lists (book, need_code, field, matched_keyword) pairs and counts', 
 test('feed description is read only if present; invalid input is empty', () => {
  assert.equal(assignReadWhen([book('d', 'Sách', {description: 'Hướng dẫn nuôi dạy con tích cực'})]).get('d').field, 'description');
  assert.equal(assignReadWhen(null).size, 0);
+});
+
+const proof = (id, need) => ({id, read_when: need.text});
+const emptyCounts = () => Object.fromEntries(READ_WHEN_NEEDS.map(need => [need.need_code, 0]));
+
+for (const need of READ_WHEN_NEEDS) {
+ test(`gắn câu ${need.need_code}: đúng id và câu đã duyệt -> giữ nguyên câu và đếm đúng`, () => {
+  const items = [book('b1', 'Sách'), book('b2', 'Sách khác')];
+  const corner = [proof('b1', need)], before = structuredClone(corner);
+  const report = attachReadWhen(items, corner);
+  assert.deepEqual(items[0].read_when, {need_code: need.need_code, text: need.text});
+  assert.equal('read_when' in items[1], false);
+  assert.deepEqual(report, {books: items.length, with_read_when: 1, by_need: {...emptyCounts(), [need.need_code]: 1}});
+  assert.deepEqual(corner, before);
+ });
+ test(`gắn câu ${need.need_code}: thiếu id hoặc câu bằng chứng -> xóa câu cũ`, () => {
+  for (const missing of [{read_when: need.text}, {id: 'b1'}, proof('other', need)]) {
+   const items = [book('b1', 'Sách', {read_when: {need_code: need.need_code, text: need.text}})];
+   const report = attachReadWhen(items, [missing]);
+   assert.equal('read_when' in items[0], false);
+   assert.deepEqual(report, {books: 1, with_read_when: 0, by_need: emptyCounts()});
+  }
+ });
+ test(`gắn câu ${need.need_code}: câu thêm dấu phẩy, đổi dấu hoặc thêm chữ -> không tự duyệt`, () => {
+  for (const text of [need.text + ',', need.text.normalize('NFD'), need.text + ' hôm nay', '']) {
+   const items = [book('b1', 'Sách')];
+   const report = attachReadWhen(items, [{id: 'b1', read_when: text}]);
+   assert.equal('read_when' in items[0], false);
+   assert.equal(report.with_read_when, 0);
+   assert.deepEqual(report.by_need, emptyCounts());
+  }
+ });
+ test(`gắn câu ${need.need_code}: nhiều sách và bằng chứng trùng -> không cắt còn một cuốn hay đếm thừa`, () => {
+  const items = Array.from({length: 60}, (_, i) => book('b' + i, 'Sách ' + i));
+  const corner = items.flatMap(item => [proof(item.id, need), proof(item.id, need)]);
+  const report = attachReadWhen(items, corner);
+  assert.equal(report.with_read_when, items.length);
+  assert.deepEqual(report.by_need, {...emptyCounts(), [need.need_code]: items.length});
+  for (const item of items) assert.deepEqual(item.read_when, {need_code: need.need_code, text: need.text});
+ });
+}
+
+test('gắn câu: dựng lại khi mất bằng chứng -> bỏ câu cũ, giữ nguyên hành động và thông tin sách', () => {
+ const items = [book('b1', 'Sách', {goPath: '/go/snapshot-book', price: 12000, author: 'Tác giả', source: {label: 'fixture', checkedAt: new Date(now).toISOString()}})];
+ const before = structuredClone(items);
+ attachReadWhen(items, [proof('b1', READ_WHEN_NEEDS[0])]);
+ const report = attachReadWhen(items, []);
+ assert.deepEqual(items, before);
+ assert.deepEqual(report, {books: 1, with_read_when: 0, by_need: emptyCounts()});
+});
+
+test('gắn câu: danh sách rỗng hoặc vắng -> báo số thật bằng không', () => {
+ for (const items of [[], undefined, null]) {
+  for (const corner of [[], undefined, null]) {
+   assert.deepEqual(attachReadWhen(items, corner), {books: 0, with_read_when: 0, by_need: emptyCounts()});
+  }
+ }
+});
+
+test('nối snapshot: đủ nguồn 5 nhu cầu -> ít nhất 30 câu đúng ngân hàng, giữ sách ngoài nhóm', async () => {
+ const input = await cornerInput(), other = structuredClone(input.books.records[0]);
+ other.id += '-other'; other.title = 'Cuốn ngoài nhóm'; other.category = 'Văn học';
+ input.books.records.push(other);
+ const snapshot = buildSnapshot(input, {now, allowFixtures: true});
+ const shelf = snapshot.shelves.find(shelf => shelf.id === 'books');
+ assert.ok(snapshot.books.length >= 30);
+ for (const need of BOOK_NEEDS) assert.ok(snapshot.books.filter(book => book.need === need).length >= 4, need);
+ for (const book of snapshot.books) {
+  const item = shelf.items.find(item => item.id === book.id);
+  const approved = READ_WHEN_NEEDS.find(need => need.text === book.read_when);
+  assert.ok(approved);
+  assert.deepEqual(item.read_when, {need_code: approved.need_code, text: approved.text});
+  assert.equal(item.goPath, book.goPath);
+  assert.equal(item.source.goPath, book.goPath);
+  assert.ok(input.links.some(link => link.goPath === book.goPath));
+ }
+ const kept = shelf.items.find(item => item.id === 'tiki:' + other.id);
+ assert.ok(kept); assert.match(kept.goPath, /^\/go\/snapshot-/);
+ assert.equal('read_when' in kept, false);
+});
+
+test('đột biến gắn câu: sửa một ký tự trong câu được chép -> phép kiểm bắt lỗi', async () => {
+ const url = new URL('../lib/book-read-when.mjs', import.meta.url), original = await readFile(url, 'utf8');
+ const changed = original.replace('text: need.text}; by_need', 'text: need.text + "!"}; by_need');
+ assert.notEqual(changed, original);
+ const module = changed.replace("new URL('../data/copy/read-when-v1.json', import.meta.url)",
+  'new URL(' + JSON.stringify(new URL('../data/copy/read-when-v1.json', url).href) + ')');
+ const mutant = await import('data:text/javascript;base64,' + Buffer.from(module).toString('base64'));
+ const check = attach => {
+  const items = [book('b1', 'Sách')], need = READ_WHEN_NEEDS[0];
+  attach(items, [proof('b1', need)]);
+  assert.deepEqual(items[0].read_when, {need_code: need.need_code, text: need.text});
+ };
+ check(attachReadWhen);
+ assert.throws(() => check(mutant.attachReadWhen), assert.AssertionError);
 });
