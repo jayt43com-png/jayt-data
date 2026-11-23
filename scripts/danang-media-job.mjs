@@ -148,7 +148,9 @@ async function candidates(venue, request) {
    const response = await request(publicUrl(website).href, {max: 1024 * 1024});
    const html = response.data.toString('utf8').replace(/<!--[\s\S]*?-->|<(script|style|title|textarea)\b[^>]*>[\s\S]*?<\/\1\s*>/gi, '');
    const images = [];
-   for (const tag of html.match(/<meta\b(?:[^"'<>]|"[^"]*"|'[^']*')*>/gi) ?? []) {
+   // Consume whole tags so a quoted <meta> example is never an image source.
+   for (const tag of html.match(/<[a-z][\w:-]*(?:[^"'<>]|"[^"]*"|'[^']*')*>/gi) ?? []) {
+    if (!/^<meta(?=[\s/>])/i.test(tag)) continue;
     const attrs = Object.fromEntries([...tag.matchAll(/\s([\w:-]+)\s*=\s*(?:"([^"]*)"|'([^']*)'|([^\s"'=<>`]+))/g)].map(m => [m[1].toLowerCase(), unescapeHtml(m[2] ?? m[3] ?? m[4])]));
     const kind = (attrs.property ?? attrs.name)?.trim().toLowerCase();
     if ((OG_IMAGE_KINDS.has(kind) || TWITTER_IMAGE_KINDS.has(kind)) && attrs.content?.trim()) images.push({kind, content: attrs.content.trim()});

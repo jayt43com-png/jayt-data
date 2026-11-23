@@ -148,6 +148,41 @@ async function websiteFixture(t, html, {tags = {website: 'https://venue.example/
   (url === 'https://venue.example/cafe' && new Response(html, {headers: {'content-type': 'text/html'}}))});
 }
 
+for (const [label, decoy, real] of [
+ ['thẻ thật sau thuộc tính chứa ví dụ', `<div data-example='<meta property="og:image" content="/fake.png">'>`, true],
+ ['chỉ ví dụ trong thuộc tính', `<div data-example='<meta property="og:image" content="/fake.png">'>`, false],
+ ['dấu lớn hơn trong thuộc tính', `<div title='a > b <meta name="twitter:image" content="/fake.png">'>`, true],
+ ['ngoặc kép bao ví dụ', `<div data-example="<meta property='og:image' content='/fake.png'>">`, false]
+]) test(`website thẻ meta thật: ${label} -> ${real ? 'ACTIVE đúng ảnh' : 'MISSING'}`, async t => {
+ const f = await websiteFixture(t, decoy + '</div>' + (real ? '<meta property="og:image" content="/photo.png">' : ''));
+ assert.equal(f.row.status, real ? 'ACTIVE' : 'MISSING');
+ assert.equal(f.calls.some(call => call.url.endsWith('/fake.png')), false);
+ if (real) {
+  assert.equal(f.row.source_url, source); assert.equal(f.row.origin, 'official-og-image');
+  assert.equal(f.row.page_url, 'https://venue.example/cafe');
+ } else {
+  assert.equal(f.row.file, null); assert.equal(f.row.reason, 'WEBSITE_OG_IMAGE_MISSING');
+ }
+});
+
+test('website thẻ meta thật: 58 trang chỉ có ví dụ -> xử lý hết, mọi ảnh MISSING', async t => {
+ const f = await fixture(t, {options: {execute: false}}), input = join(f.root, 'state/out/danang-osm-venues.json');
+ const data = JSON.parse(await readFile(input, 'utf8'));
+ data.venues = Array.from({length: 58}, (_, i) => ({...data.venues[0], id: `osm-node-${i + 1}`, tags: {website: `https://venue.example/cafe-${i}`}}));
+ await writeFile(input, JSON.stringify(data));
+ const pages = [], images = [];
+ const result = await runDanangMedia({...f.args, execute: true, limit: 100, fetchImpl: async url => {
+  if (url.endsWith('/robots.txt')) return new Response('User-agent: *\nAllow: /');
+  if (url.endsWith('.png')) { images.push(url); return new Response(PHOTO, {headers: {'content-type': 'image/png'}}); }
+  pages.push(url);
+  return new Response(`<div data-example='<meta property="og:image" content="/fake.png">'></div>`);
+ }});
+ const ledger = JSON.parse(await readFile(join(f.root, LEDGER), 'utf8'));
+ assert.equal(pages.length, data.venues.length); assert.deepEqual(images, []);
+ assert.equal(result.active, 0); assert.equal(result.missing, data.venues.length);
+ assert.ok(ledger.records.every(row => row.status === 'MISSING' && row.file === null && row.reason === 'WEBSITE_OG_IMAGE_MISSING'));
+});
+
 for (const element of ['title', 'textarea']) for (const fallback of [false, true])
 test(`website: meta là văn bản trong ${element}, twitter thật=${fallback} -> ${fallback ? 'ACTIVE' : 'MISSING'}`, async t => {
  const html = `<${element.toUpperCase()}><meta property="og:image" content="/fake.png"></${element.toUpperCase()} >` +
