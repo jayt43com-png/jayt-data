@@ -760,6 +760,20 @@ export function capVoucherShelf(shelf, rowsByKey, keepKeys = new Set(), max = VO
  { const landmarks = danangLandmarksBlock(input.danangLandmarks); if (landmarks.length) snapshot.danangLandmarks = landmarks; }
  // 21/11 DN-03: official showtimes (Metiz), read within 24 h; absent when stale or missing.
  { const showtimes = movieShowtimesBlock(input.movieShowtimes, now); if (showtimes) snapshot.movieShowtimes = showtimes; }
+  // V2-11091: the books corner fixes the final shelf order, so it runs BEFORE the copy: the books lead names the top book and the honesty gate rejects a lead whose source is no longer the shelf's top item.
+  {
+   const target = snapshot.shelves.find(s => s.id === 'books'), byId = new Map(target.items.map(item => [item.id, item]));
+   const corner = buildBooksCorner(books.filter(row => byId.has(String(row.platform ?? row.merchant ?? 'books') + ':' + row.id)), {now, action: row => {
+    const path = entertainmentAction(row.source_url, {links, now, fixtureOnly: fixtureOnly && allowFixtures}).href;
+    return links.find(link => link.goPath === path)?.aff_link === row.affiliate_url ? path : null;
+   }});
+   snapshot.books = corner.filter(book => byId.get(book.id)?.goPath === book.goPath);
+   const selected = new Set(snapshot.books.map(book => book.id));
+   target.items = [...snapshot.books.map(book => byId.get(book.id)), ...target.items.filter(item => !selected.has(item.id))]
+    .slice(0, BOOKS_SHELF_CAP).map((item, index) => ({...item, rank: index + 1}));
+   // V2-11062: the shelf order is final here; each book that really matches one of the 5 needs carries its "Doc khi ban ..." line.
+   attachReadWhen(target.items, snapshot.books);
+  }
  snapshot.copyFields = deriveFields(snapshot, {sources: copySources, catalog: catalog ? selectorInput(catalog) : {}});
  snapshot.copy = generateCopy(input, {snapshot, coupons: rows(feeds.coupons), now});
  prepareSwipeItems(snapshot, {sources: productSources, coupons: rows(feeds.coupons), now});
@@ -780,19 +794,6 @@ export function capVoucherShelf(shelf, rowsByKey, keepKeys = new Set(), max = VO
   const listed = buildListingOffers(input.listings?.listings ?? input.listings ?? [], {action: url => entertainmentAction(url, {links, now, fixtureOnly: allowFixtures}).href, voucherItems, coupons: dealCoupons ? rows(feeds.coupons) : [], now});
   if (listed.offers.length) snapshot.listingOffers = listed.offers;
  }
-  {
-   const target = snapshot.shelves.find(s => s.id === 'books'), byId = new Map(target.items.map(item => [item.id, item]));
-   const corner = buildBooksCorner(books.filter(row => byId.has(String(row.platform ?? row.merchant ?? 'books') + ':' + row.id)), {now, action: row => {
-    const path = entertainmentAction(row.source_url, {links, now, fixtureOnly: fixtureOnly && allowFixtures}).href;
-    return links.find(link => link.goPath === path)?.aff_link === row.affiliate_url ? path : null;
-   }});
-   snapshot.books = corner.filter(book => byId.get(book.id)?.goPath === book.goPath);
-   const selected = new Set(snapshot.books.map(book => book.id));
-   target.items = [...snapshot.books.map(book => byId.get(book.id)), ...target.items.filter(item => !selected.has(item.id))]
-    .slice(0, BOOKS_SHELF_CAP).map((item, index) => ({...item, rank: index + 1}));
-   // V2-11062: the shelf order is final here; each book that really matches one of the 5 needs carries its "Doc khi ban ..." line.
-   attachReadWhen(target.items, snapshot.books);
-  }
  { const combos = themeCombos(snapshot.shelves); if (combos.length) snapshot.themeCombos = combos; }
  const voucherGate = voucherHonestyGate(snapshot, {coupons: [...rows(feeds.coupons), ...retainedCoupons], sources: productSources, now});
  if (voucherGate.status !== 'PASS') throw Error('SNAPSHOT_VOUCHER_HONESTY_FAILED:' + voucherGate.errors.join(','));
