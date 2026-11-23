@@ -139,3 +139,7 @@ test('Soát TikTok P2d: %E2%80%8B và %-encode nhiều lớp trong query/bất k
  assert.equal(pass({urls: [START, V2, 'https://click.accesstrade.vn/adv.php#x', 'https://s.shopee.vn/a', FINAL]}), false);
  assert.equal(pass({urls: [START + '#x', V2, 'https://click.accesstrade.vn/adv.php', 'https://s.shopee.vn/a', FINAL]}), false);
 });
+test('Soát lại: %-sequence hỏng (%ZZ, % lẻ) ở bất kỳ URL nào => từ chối (fail-closed), không lọt qua bước quét ký tự ẩn', () => {
+ for (const bad of [FINAL.replace('uls_trackid=', 'uls_trackid=%ZZ'), FINAL.replace('__mobile__=1', '__mobile__=%'), FINAL.replace('__mobile__=1', '__mobile__=%4')]) assert.equal(pass({final: bad}), false, bad);
+ assert.equal(pass({urls: [START, V2, 'https://click.accesstrade.vn/adv.php?u=%ZZ', 'https://s.shopee.vn/a', FINAL]}), false);
+});

@@ -69,3 +69,8 @@ test('Soát P2d: %E2%80%8B và %-encode nhiều lớp, # ở bước bất kỳ 
  assert.equal(pass({urls: [START, V2 + '#x', CLICK]}), false);
  assert.equal(pass({urls: [START + '&a=%E2%80%8B', V2, CLICK]}), false);
 });
+test('Soát lại: %-sequence hỏng trong đích hoặc bước bất kỳ => từ chối', () => {
+ assert.equal(pass({dest: DEST + '&x=%ZZ'}), false);
+ assert.equal(pass({dest: DEST + '&x=%'}), false);
+ assert.equal(pass({urls: [START, V2, CLICK + '%ZZ']}), false);
+});
