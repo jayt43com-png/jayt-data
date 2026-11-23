@@ -256364,5 +256364,49 @@
    "reason": null,
    "page_check": "URL_REACHED"
   }
+ },
+ "dd2e5b28833f992bbed46a80b8a3f2a2b5d8345eef41bc559827321436da8a7c": {
+  "checked_at": "2026-11-23T04:23:59.210Z",
+  "result": {
+   "source_url": "https://shopee.vn/search?promotionId=1559469311561728&signature=732cc44927ca72475eeb44fe10daf870dd27cbb213d5b243a0875d8581e9420d&voucherCode=CHUO3KAKK&ref=sansandeals",
+   "start_url": "https://go.isclix.com/deep_link/7056405346456083290/4751584435713464237?url=https%3A%2F%2Fshopee.vn%2Fsearch%3FpromotionId%3D1559469311561728%26signature%3D732cc44927ca72475eeb44fe10daf870dd27cbb213d5b243a0875d8581e9420d%26voucherCode%3DCHUO3KAKK%26ref%3Dsansandeals",
+   "steps": [
+    {
+     "url": "https://go.isclix.com/deep_link/7056405346456083290/4751584435713464237?url=https%3A%2F%2Fshopee.vn%2Fsearch%3FpromotionId%3D1559469311561728%26signature%3D732cc44927ca72475eeb44fe10daf870dd27cbb213d5b243a0875d8581e9420d%26voucherCode%3DCHUO3KAKK%26ref%3Dsansandeals",
+     "status": 302,
+     "location": "https://go.isclix.com/deep_link/v2/322/7056405346456083290?url=https%3A%2F%2Fshopee.vn%2Fsearch%3FpromotionId%3D1559469311561728%26signature%3D732cc44927ca72475eeb44fe10daf870dd27cbb213d5b243a0875d8581e9420d%26voucherCode%3DCHUO3KAKK%26ref%3Dsansandeals"
+    },
+    {
+     "url": "https://go.isclix.com/deep_link/v2/322/7056405346456083290?url=https%3A%2F%2Fshopee.vn%2Fsearch%3FpromotionId%3D1559469311561728%26signature%3D732cc44927ca72475eeb44fe10daf870dd27cbb213d5b243a0875d8581e9420d%26voucherCode%3DCHUO3KAKK%26ref%3Dsansandeals",
+     "status": 302,
+     "location": "https://click.accesstrade.vn/adv.php?url=https%3A%2F%2Fs.shopee.vn%2Fan_redir%3Fsub_id%3D%7Bpsn%7D-%7Bclickid%7D-go.isclix.com--%26origin_link%3Dhttps%253A%252F%252Fshopee.vn%252Fsearch%253FvoucherCode%253DCHUO3KAKK%2526promotionId%253D1559469311561728%2526ref%253Dsansandeals%2526signature%253D732cc44927ca72475eeb44fe10daf870dd27cbb213d5b243a0875d8581e9420d%26affiliate_id%3D17104620000&utm_tool=deeplink&at_unique_id=t4K22V2nntOX68qtIuLs5Jnxat&rk=00063d01ca86&at_source=deep_link"
+    },
+    {
+     "url": "https://click.accesstrade.vn/adv.php?url=https%3A%2F%2Fs.shopee.vn%2Fan_redir%3Fsub_id%3D%7Bpsn%7D-%7Bclickid%7D-go.isclix.com--%26origin_link%3Dhttps%253A%252F%252Fshopee.vn%252Fsearch%253FvoucherCode%253DCHUO3KAKK%2526promotionId%253D1559469311561728%2526ref%253Dsansandeals%2526signature%253D732cc44927ca72475eeb44fe10daf870dd27cbb213d5b243a0875d8581e9420d%26affiliate_id%3D17104620000&utm_tool=deeplink&at_unique_id=t4K22V2nntOX68qtIuLs5Jnxat&rk=00063d01ca86&at_source=deep_link",
+     "status": 302,
+     "location": "https://s.shopee.vn/an_redir?sub_id=2252742-0DYCYgOBltsVOP0dsvHB5nfwuKGTUOApLk7LGt1795407841-go.isclix.com--&origin_link=https%3A%2F%2Fshopee.vn%2Fsearch%3FvoucherCode%3DCHUO3KAKK%26promotionId%3D1559469311561728%26ref%3Dsansandeals%26signature%3D732cc44927ca72475eeb44fe10daf870dd27cbb213d5b243a0875d8581e9420d&affiliate_id=17104620000&atnct1=5737c6ec2e0716f3d8a7a5c4e0de0d9a&atnct2=0DYCYgOBltsVOP0dsvHB5nfwuKGTUOApLk7LGt1795407841&atnct3=AeCDz00063d01ca86"
+    },
+    {
+     "url": "https://s.shopee.vn/an_redir?sub_id=2252742-0DYCYgOBltsVOP0dsvHB5nfwuKGTUOApLk7LGt1795407841-go.isclix.com--&origin_link=https%3A%2F%2Fshopee.vn%2Fsearch%3FvoucherCode%3DCHUO3KAKK%26promotionId%3D1559469311561728%26ref%3Dsansandeals%26signature%3D732cc44927ca72475eeb44fe10daf870dd27cbb213d5b243a0875d8581e9420d&affiliate_id=17104620000&atnct1=5737c6ec2e0716f3d8a7a5c4e0de0d9a&atnct2=0DYCYgOBltsVOP0dsvHB5nfwuKGTUOApLk7LGt1795407841&atnct3=AeCDz00063d01ca86",
+     "status": 301,
+     "location": "https://shopee.vn/search?mmp_pid=an_17104620000&promotionId=1559469311561728&ref=sansandeals&signature=732cc44927ca72475eeb44fe10daf870dd27cbb213d5b243a0875d8581e9420d&uls_trackid=576ndt0s02k1&utm_campaign=-&utm_content=2252742-0DYCYgOBltsVOP0dsvHB5nfwuKGTUOApLk7LGt1795407841-go.isclix.com--&utm_medium=affiliates&utm_source=an_17104620000&utm_term=fw583uaohv8w&voucherCode=CHUO3KAKK"
+    },
+    {
+     "url": "https://shopee.vn/search?mmp_pid=an_17104620000&promotionId=1559469311561728&ref=sansandeals&signature=732cc44927ca72475eeb44fe10daf870dd27cbb213d5b243a0875d8581e9420d&uls_trackid=576ndt0s02k1&utm_campaign=-&utm_content=2252742-0DYCYgOBltsVOP0dsvHB5nfwuKGTUOApLk7LGt1795407841-go.isclix.com--&utm_medium=affiliates&utm_source=an_17104620000&utm_term=fw583uaohv8w&voucherCode=CHUO3KAKK",
+     "status": 200,
+     "location": null
+    }
+   ],
+   "final_url": "https://shopee.vn/search?mmp_pid=an_17104620000&promotionId=1559469311561728&ref=sansandeals&signature=732cc44927ca72475eeb44fe10daf870dd27cbb213d5b243a0875d8581e9420d&uls_trackid=576ndt0s02k1&utm_campaign=-&utm_content=2252742-0DYCYgOBltsVOP0dsvHB5nfwuKGTUOApLk7LGt1795407841-go.isclix.com--&utm_medium=affiliates&utm_source=an_17104620000&utm_term=fw583uaohv8w&voucherCode=CHUO3KAKK",
+   "affiliate_parameters": {
+    "uls_trackid": "576ndt0s02k1",
+    "utm_source": "an_17104620000",
+    "utm_medium": "affiliates"
+   },
+   "http_status": 200,
+   "status": "PASS",
+   "reason": null,
+   "page_check": "URL_REACHED"
+  }
  }
 }
