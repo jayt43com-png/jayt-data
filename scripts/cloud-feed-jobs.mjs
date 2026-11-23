@@ -114,7 +114,7 @@ export async function publicationGate({records, guard, total_rows, purpose}, {ht
  let cursor = 0;
  const valid = (entry, row, platform) => Date.parse(entry?.checked_at) <= now && now - Date.parse(entry?.checked_at) < 86400000 &&
   entry.result?.source_url === row.product_url && entry.result?.start_url === row.aff_link &&
-  JSON.stringify(entry.result?.affiliateEvidence) === JSON.stringify(row.affiliateEvidence) && redirectResultPass(entry.result, platform);
+  JSON.stringify(entry.result?.affiliateEvidence) === JSON.stringify(row.affiliateEvidence) && redirectResultPass(entry.result, platform, undefined, {product_url: row.product_url, aff_link: row.aff_link});
  const verify = async () => { while (cursor < records.length) {
   const index = cursor++, row = records[index];
   const aff_link = row.aff_link ?? row.affiliate_url;
