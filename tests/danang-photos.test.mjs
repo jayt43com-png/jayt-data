@@ -1,4 +1,4 @@
-﻿import test from 'node:test';
+import test from 'node:test';
 import assert from 'node:assert/strict';
 import {mkdtemp, mkdir, writeFile, readFile} from 'node:fs/promises';
 import {tmpdir} from 'node:os';
@@ -6,16 +6,16 @@ import {join} from 'node:path';
 import {danangLandmarksBlock, venueImages, photoImage} from '../lib/danang-photo-block.mjs';
 import {pickCommons, toLandscape, runLandmarkPhotoJob} from '../scripts/danang-landmark-photo-job.mjs';
 
-const record = extra => ({id: 'cau-rong', name: 'Cầu Rồng', file: 'state/cloud/images/danang/landmark-cau-rong.webp', width: 480, height: 320, credit: 'Tác giả A', license: 'CC BY-SA 4.0', source_url: 'https://commons.wikimedia.org/wiki/File:A.jpg', aiGenerated: false, status: 'ACTIVE', ...extra});
+const record = extra => ({id: 'cau-rong', name: 'Cầu Rồng', file: 'state/cloud/images/danang/aaaaaaaaaa.webp', width: 480, height: 320, credit: 'Tác giả A', license: 'CC BY-SA 4.0', source_url: 'https://commons.wikimedia.org/wiki/File:A.jpg', aiGenerated: false, status: 'ACTIVE', ...extra});
 
 test('khối ảnh địa danh: bản ghi đủ nguồn, tác giả, giấy phép được giữ; thiếu hoặc do AI thì bị bỏ', () => {
  const out = danangLandmarksBlock({records: [record(), record({id: 'a', aiGenerated: true}), record({id: 'b', credit: ''}), record({id: 'c', license: undefined}),
   record({id: 'd', source_url: 'http://x.vn/a'}), record({id: 'e', file: '../x.webp'}), record({id: 'f', status: 'MISSING'}), record({id: 'g', name: '<b>x</b>'})]});
- assert.equal(out.length, 1); assert.deepEqual(out[0].image, {src: '/img/danang/landmark-cau-rong.webp', width: 480, height: 320, credit: 'Tác giả A', license: 'CC BY-SA 4.0', source_url: 'https://commons.wikimedia.org/wiki/File:A.jpg'});
+ assert.equal(out.length, 1); assert.deepEqual(out[0].image, {src: '/img/aaaaaaaaaa.webp', width: 480, height: 320, credit: 'Tác giả A', license: 'CC BY-SA 4.0', source_url: 'https://commons.wikimedia.org/wiki/File:A.jpg'});
  assert.deepEqual(danangLandmarksBlock(undefined), []);
 });
-test('ảnh quán chính thức gắn theo mã dòng thực đơn; tệp phải bắt đầu bằng venue-', () => {
- const ledger = {venues: [{...record({file: 'state/cloud/images/danang/venue-43-factory.webp'}), menu_id: 'menu:a'}, {...record(), menu_id: 'menu:b'}]};
+test('ảnh quán chính thức gắn theo mã dòng thực đơn; tên tệp phải là 10 ký tự hex băm nội dung', () => {
+ const ledger = {venues: [{...record({file: 'state/cloud/images/danang/bbbbbbbbbb.webp'}), menu_id: 'menu:a'}, {...record({file: 'state/cloud/images/danang/venue-x.webp'}), menu_id: 'menu:b'}]};
  const map = venueImages(ledger); assert.ok(map.get('menu:a')); assert.equal(map.has('menu:b'), false); assert.equal(photoImage(null, 'venue'), null);
 });
 const page = (title, license, extra = {}) => ({title, imageinfo: [{width: 3000, height: 2000, thumburl: 'https://thumb.wikimedia.org/x.jpg', url: 'https://upload.wikimedia.org/x.jpg', descriptionurl: 'https://commons.wikimedia.org/wiki/' + title,

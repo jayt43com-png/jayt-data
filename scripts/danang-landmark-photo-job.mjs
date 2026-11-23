@@ -1,12 +1,14 @@
 // V2-11080: landmark photos for the Da Nang blocks from Wikimedia Commons (CC0 / Public Domain / CC BY / CC BY-SA with a named author only).
-// Output: state/cloud/images/danang/landmark-<id>.webp (480x320, <= 60 KB, served as /img/danang/<file>) + state/cloud/images/danang-landmark-ledger.json (author, licence, source page, date).
+// Output: state/cloud/images/danang/<10 hex of SHA-256>.webp (480x320, <= 60 KB, served as /img/<file>) + state/cloud/images/danang-landmark-ledger.json (author, licence, source page, date).
 import {readFile, writeFile, mkdir, rename} from 'node:fs/promises';
 import {spawn} from 'node:child_process';
+import {createHash} from 'node:crypto';
 import {pathToFileURL} from 'node:url';
 import {filterCommonsImages} from '../lib/commons-media-license.mjs';
 
 const CONFIG = 'data/danang/landmark-photos.json', LEDGER = 'state/cloud/images/danang-landmark-ledger.json', DIR = 'state/cloud/images/danang';
 const UA = 'JayTMediaBot/1.0 (https://jayt43.com; data job)', MAX_BYTES = 60 * 1024, W = 480, H = 320;
+const sha10 = bytes => createHash('sha256').update(bytes).digest('hex').slice(0, 10);
 const json = async file => JSON.parse((await readFile(file, 'utf8')).replace(/^\uFEFF/, ''));
 const ai = value => /ai[ _-]*generated|midjourney|dall[ _-]?e|stable[ _-]?diffusion/i.test(value);
 
@@ -55,7 +57,7 @@ export async function runLandmarkPhotoJob({root = '.', now = Date.now(), fetchIm
    if (!pick) { misses.push({id: landmark.id, reason: 'NO_LICENSED_LANDSCAPE_FILE'}); continue; }
    const response = await fetchImpl(pick.thumb, {headers: {'user-agent': UA}, signal: AbortSignal.timeout(25000)});
    if (response.status !== 200) throw Error('PHOTO_HTTP_' + response.status);
-   const webp = await toLandscape(Buffer.from(await response.arrayBuffer()), run), file = `${DIR}/landmark-${landmark.id}.webp`;
+   const webp = await toLandscape(Buffer.from(await response.arrayBuffer()), run), file = `${DIR}/${sha10(webp)}.webp`;
    await writeFile(`${root}/${file}.tmp`, webp); await rename(`${root}/${file}.tmp`, `${root}/${file}`);
    records.push({id: landmark.id, name: landmark.name, file, width: W, height: H, bytes: webp.length, credit: pick.author, license: pick.license, source_url: pick.page_url, fetched_at: new Date(now).toISOString(), aiGenerated: false, status: 'ACTIVE'});
   } catch (error) { misses.push({id: landmark.id, reason: String(error.message).slice(0, 60)}); }
@@ -69,7 +71,7 @@ export async function runLandmarkPhotoJob({root = '.', now = Date.now(), fetchIm
    if (image.protocol !== 'https:' || page.protocol !== 'https:' || image.hostname !== page.hostname || image.username || image.port) throw Error('VENUE_PHOTO_HOST_MISMATCH');
    const response = await fetchImpl(image.href, {headers: {'user-agent': UA}, signal: AbortSignal.timeout(25000)});
    if (response.status !== 200 || !/^image\//.test(response.headers.get('content-type') ?? '')) throw Error('PHOTO_HTTP_' + response.status);
-   const webp = await toLandscape(Buffer.from(await response.arrayBuffer()), run), file = `${DIR}/venue-${venue.slug}.webp`;
+   const webp = await toLandscape(Buffer.from(await response.arrayBuffer()), run), file = `${DIR}/${sha10(webp)}.webp`;
    await writeFile(`${root}/${file}.tmp`, webp); await rename(`${root}/${file}.tmp`, `${root}/${file}`);
    venues.push({menu_id: venue.menu_id, file, width: W, height: H, bytes: webp.length, credit: venue.credit, license: venue.license, source_url: page.href, fetched_at: new Date(now).toISOString(), aiGenerated: false, status: 'ACTIVE'});
   } catch (error) { misses.push({id: venue.menu_id, reason: String(error.message).slice(0, 60)}); }
@@ -85,7 +87,7 @@ export async function runLandmarkPhotoJob({root = '.', now = Date.now(), fetchIm
     if (!pick) throw Error('COMMONS_FILE_NOT_USABLE');
     const photo = await fetchImpl(pick.thumb, {headers: {'user-agent': UA}, signal: AbortSignal.timeout(25000)});
     if (photo.status !== 200) throw Error('PHOTO_HTTP_' + photo.status);
-    const webp = await toLandscape(Buffer.from(await photo.arrayBuffer()), run), file = `${DIR}/brand-${brand.slug}.webp`;
+    const webp = await toLandscape(Buffer.from(await photo.arrayBuffer()), run), file = `${DIR}/${sha10(webp)}.webp`;
     await writeFile(`${root}/${file}.tmp`, webp); await rename(`${root}/${file}.tmp`, `${root}/${file}`);
     brands.push({slug: brand.slug, name: brand.name, match: brand.match, file, width: W, height: H, bytes: webp.length, credit: pick.author, license: pick.license, source_url: pick.page_url, fetched_at: new Date(now).toISOString(), aiGenerated: false, status: 'ACTIVE'});
     continue;
@@ -94,7 +96,7 @@ export async function runLandmarkPhotoJob({root = '.', now = Date.now(), fetchIm
    if (image.protocol !== 'https:' || page.protocol !== 'https:' || image.username || image.port || !sameSite(image.hostname, page.hostname)) throw Error('BRAND_PHOTO_HOST_MISMATCH');
    const response = await fetchImpl(image.href, {headers: {'user-agent': UA}, signal: AbortSignal.timeout(25000)});
    if (response.status !== 200 || !/^image\//.test(response.headers.get('content-type') ?? '')) throw Error('PHOTO_HTTP_' + response.status);
-   const webp = await toLandscape(Buffer.from(await response.arrayBuffer()), run, {contain: brand.fit !== 'cover'}), file = `${DIR}/brand-${brand.slug}.webp`;
+   const webp = await toLandscape(Buffer.from(await response.arrayBuffer()), run, {contain: brand.fit !== 'cover'}), file = `${DIR}/${sha10(webp)}.webp`;
    await writeFile(`${root}/${file}.tmp`, webp); await rename(`${root}/${file}.tmp`, `${root}/${file}`);
    brands.push({slug: brand.slug, name: brand.name, match: brand.match, file, width: W, height: H, bytes: webp.length, credit: brand.credit, license: brand.license, source_url: page.href, fetched_at: new Date(now).toISOString(), aiGenerated: false, status: 'ACTIVE'});
   } catch (error) { misses.push({id: 'brand:' + brand.slug, reason: String(error.message).slice(0, 60)}); }

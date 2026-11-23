@@ -6,16 +6,16 @@ import {join} from 'node:path';
 import {brandMatcher} from '../lib/danang-photo-block.mjs';
 import {runLandmarkPhotoJob} from '../scripts/danang-landmark-photo-job.mjs';
 
-const brand = extra => ({slug: 'phe-la', name: 'Phê La', match: ['phe la'], file: 'state/cloud/images/danang/brand-phe-la.webp', width: 480, height: 320, credit: 'Phê La (phela.vn)', license: 'Ảnh thương hiệu', source_url: 'https://phela.vn/', aiGenerated: false, status: 'ACTIVE', ...extra});
+const brand = extra => ({slug: 'phe-la', name: 'Phê La', match: ['phe la'], file: 'state/cloud/images/danang/cccccccccc.webp', width: 480, height: 320, credit: 'Phê La (phela.vn)', license: 'Ảnh thương hiệu', source_url: 'https://phela.vn/', aiGenerated: false, status: 'ACTIVE', ...extra});
 
 test('thương hiệu: khớp theo tên (không dấu, nguyên từ), mọi chi nhánh dùng chung ảnh', () => {
- const match = brandMatcher({brands: [brand(), brand({slug: 'highlands', match: ['highlands coffee'], file: 'state/cloud/images/danang/brand-highlands.webp'})]});
- assert.equal(match('Phê La - Nguyễn Văn Linh').src, '/img/danang/brand-phe-la.webp');
- assert.equal(match('PHE LA Bạch Đằng').src, '/img/danang/brand-phe-la.webp');
- assert.equal(match('Highlands Coffee Điện Biên Phủ').src, '/img/danang/brand-highlands.webp');
+ const match = brandMatcher({brands: [brand(), brand({slug: 'highlands', match: ['highlands coffee'], file: 'state/cloud/images/danang/dddddddddd.webp'})]});
+ assert.equal(match('Phê La - Nguyễn Văn Linh').src, '/img/cccccccccc.webp');
+ assert.equal(match('PHE LA Bạch Đằng').src, '/img/cccccccccc.webp');
+ assert.equal(match('Highlands Coffee Điện Biên Phủ').src, '/img/dddddddddd.webp');
 });
 test('thương hiệu: quán lẻ, tên chỉ chứa một phần từ, hoặc bản ghi thiếu nguồn/AI thì không có ảnh', () => {
- const match = brandMatcher({brands: [brand(), brand({slug: 'x', match: ['ab'], file: 'state/cloud/images/danang/brand-x.webp'}), brand({slug: 'y', match: ['quan y'], aiGenerated: true, file: 'state/cloud/images/danang/brand-y.webp'}), brand({slug: 'z', match: ['quan z'], credit: '', file: 'state/cloud/images/danang/brand-z.webp'})]});
+ const match = brandMatcher({brands: [brand(), brand({slug: 'x', match: ['ab'], file: 'state/cloud/images/danang/eeeeeeeeee.webp'}), brand({slug: 'y', match: ['quan y'], aiGenerated: true, file: 'state/cloud/images/danang/ffffffffff.webp'}), brand({slug: 'z', match: ['quan z'], credit: '', file: 'state/cloud/images/danang/1111111111.webp'})]});
  for (const name of ['Mì Quảng Bà Mua', 'Cà phê Phe Lanh', 'Quán Y', 'Quán Z', undefined, '']) assert.equal(match(name), null, String(name));
  assert.equal(brandMatcher(undefined)('Phê La'), null);
 });

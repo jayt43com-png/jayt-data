@@ -1,5 +1,5 @@
-﻿// V2-11080: official film posters for the showtimes block. Metiz posters come with the showtime page (poster_url); Lotte posters from the same public movie list the Lotte site reads.
-// Each poster is downloaded once, cropped to 2:3, re-encoded as WebP <= 60 KB under state/cloud/images/danang/ (served as /img/danang/<file>) and written to a ledger with its source.
+// V2-11080: official film posters for the showtimes block. Metiz posters come with the showtime page (poster_url); Lotte posters from the same public movie list the Lotte site reads.
+// Each poster is downloaded once, cropped to 2:3, re-encoded as WebP <= 60 KB under state/cloud/images/danang/ (served as /img/<first 10 hex of SHA-256 of the content>.webp, the site's content-hash image convention) and written to a ledger with its source.
 // Only the two cinema hosts are fetched; nothing is generated. Run after scripts/movie-showtimes-job.mjs.
 import {readFile, writeFile, mkdir, rename, access, stat} from 'node:fs/promises';
 import {createHash} from 'node:crypto';
@@ -62,7 +62,7 @@ export async function runMoviePosterJob({root = '.', now = Date.now(), fetchImpl
     if (response.status !== 200 || !/^image\//.test(response.headers.get('content-type') ?? '')) throw Error('POSTER_HTTP_' + response.status);
     const raw = Buffer.from(await response.arrayBuffer());
     if (raw.length > 8 * 1048576) throw Error('POSTER_SOURCE_TOO_LARGE');
-    const webp = await toPoster(raw, run), name = 'poster-' + createHash('sha256').update(source).digest('hex').slice(0, 12) + '.webp', file = `${DIR}/${name}`;
+    const webp = await toPoster(raw, run), name = createHash('sha256').update(webp).digest('hex').slice(0, 10) + '.webp', file = `${DIR}/${name}`;
     await writeFile(path(file) + '.tmp', webp); await rename(path(file) + '.tmp', path(file));
     record = {source_image: source, file, width: W, height: H, bytes: webp.length, credit: HOSTS[new URL(source).hostname], source_url: movie.poster_url === source ? cinema.source_url : 'https://www.lottecinemavn.com/vi-vn/movies/now-showing',
      license: 'Poster phim do rạp đăng công khai trên trang chính thức; ghi nguồn, gỡ khi chủ sở hữu yêu cầu', fetched_at: new Date(now).toISOString(), aiGenerated: false, status: 'ACTIVE'};
@@ -70,7 +70,7 @@ export async function runMoviePosterJob({root = '.', now = Date.now(), fetchImpl
    } catch { stats.failed++; delete movie.poster; continue; }
   } else if (!seen.has(source)) stats.cached++;
   seen.add(source);
-  movie.poster = {src: '/img/danang/' + record.file.split('/').pop(), width: record.width, height: record.height, credit: record.credit};
+  movie.poster = {src: '/img/' + record.file.split('/').pop(), width: record.width, height: record.height, credit: record.credit};
   stats.with_poster++;
  }
  const out = {schema: 'jayt-movie-poster-ledger-v1', records: [...records.values()]};
