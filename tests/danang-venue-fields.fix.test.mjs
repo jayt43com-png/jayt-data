@@ -4,6 +4,8 @@ import {readFileSync} from 'node:fs';
 import {osmVenues} from '../scripts/danang-osm-job.mjs';
 import {buildSnapshot} from '../scripts/build-snapshot.mjs';
 import {venueFields} from '../lib/danang-venue-fields.mjs';
+import {validateSnapshot} from '../lib/site-snapshot.mjs';
+import schema from '../config/site-snapshot-v1.schema.json' with {type: 'json'};
 
 // Pin the source sample and its clock: scheduled state/out refreshes must not alter this regression.
 const original = JSON.parse(readFileSync(new URL('./fixtures/V2-11065/venue.json', import.meta.url), 'utf8'));
@@ -16,6 +18,43 @@ function feed(schedule, name = original.name) {
    'name:vi': name, opening_hours: schedule}}]}, {now}), fixtureOnly: true}));
 }
 const fields = (schedule, time) => venueFields(feed(schedule).venues[0], time);
+
+for (const [label, elapsed, missing, published] of [
+ ['fresh evidence', 0, false, true],
+ ['missing source', 0, true, false],
+ ['last fresh millisecond', 72 * 3600000 - 1, false, true],
+ ['exact expiry', 72 * 3600000, false, false],
+]) test(`publication clock: ${label} -> venue ${published ? 'published' : 'excluded'}`, () => {
+ const input = feed('24/7');
+ if (missing) delete input.venues[0].hours.source_url;
+ const before = structuredClone(input), time = now + elapsed;
+ const snapshot = buildSnapshot({fixtureOnly: true, danangOsm: input}, {now: time, allowFixtures: true});
+ const row = snapshot.shelves.flatMap(s => s.items).find(v => v.venueId === original.id);
+ assert.equal(Boolean(row), published);
+ if (published) {
+  assert.equal(row.open_now, true);
+  assert.equal(Object.hasOwn(row, 'open_until'), false);
+ }
+ assert.equal(validateSnapshot(snapshot, schema, {now: time, allowFixtures: true}).status, 'PASS');
+ assert.deepEqual(input, before);
+});
+
+test('publication clock: invalid rows before valid evidence -> valid venue survives', () => {
+ const input = feed('24/7'), valid = structuredClone(input.venues[0]);
+ input.venues = Array.from({length: 30}, (_, index) => {
+  const row = structuredClone(valid);
+  row.id = `${valid.id}-missing-source-${index}`;
+  delete row.hours.source_url;
+  return row;
+ });
+ const rejectedIds = new Set(input.venues.map(row => row.id));
+ input.venues.push(valid);
+ const snapshot = buildSnapshot({fixtureOnly: true, danangOsm: input}, {now, allowFixtures: true});
+ const rows = snapshot.shelves.flatMap(s => s.items);
+ assert.equal(rows.find(row => row.venueId === valid.id)?.open_now, true);
+ assert.equal(rows.some(row => rejectedIds.has(row.venueId)), false);
+ assert.equal(validateSnapshot(snapshot, schema, {now, allowFixtures: true}).status, 'PASS');
+});
 
 test('feed clock: fixed observation -> serialized evidence uses the test clock', () => {
  const venue = feed('24/7').venues[0];
