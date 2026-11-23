@@ -1,6 +1,6 @@
 {
  "schema": "jayt-movie-showtimes-v1",
- "observed_at": "2026-11-23T13:19:53.249Z",
+ "observed_at": "2026-11-23T14:13:11.014Z",
  "cinemas": [
   {
    "cinema_id": "metiz-danang",
@@ -36,26 +36,9 @@
        "poster_url": "https://admin.metiz.vn/Fileuploads/images/poster%20film/350x495-khs.jpg"
       },
       {
-       "title": "NGÀY CON CÒN MẸ",
-       "rating": "T16",
-       "slots": [
-        {
-         "time": "21:30",
-         "room": "Rạp 02",
-         "format": "2D"
-        }
-       ],
-       "poster_url": "https://admin.metiz.vn/Fileuploads/images/poster%20film/470wx700h-nccm.jpg"
-      },
-      {
        "title": "TRẠI GIAM HẠNH PHÚC",
        "rating": "T16",
        "slots": [
-        {
-         "time": "21:00",
-         "room": "Rạp 03",
-         "format": "2D"
-        },
         {
          "time": "21:40",
          "room": "Rạp 05",
@@ -328,16 +311,6 @@
        "title": "TRẠI GIAM HẠNH PHÚC",
        "rating": "T16",
        "slots": [
-        {
-         "time": "20:30",
-         "room": "Screen04",
-         "format": "2D"
-        },
-        {
-         "time": "21:00",
-         "room": "Screen02",
-         "format": "2D"
-        },
         {
          "time": "21:30",
          "room": "Screen01",
