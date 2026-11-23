@@ -152,7 +152,9 @@ for (const [label, decoy, real] of [
  ['thẻ thật sau thuộc tính chứa ví dụ', `<div data-example='<meta property="og:image" content="/fake.png">'>`, true],
  ['chỉ ví dụ trong thuộc tính', `<div data-example='<meta property="og:image" content="/fake.png">'>`, false],
  ['dấu lớn hơn trong thuộc tính', `<div title='a > b <meta name="twitter:image" content="/fake.png">'>`, true],
- ['ngoặc kép bao ví dụ', `<div data-example="<meta property='og:image' content='/fake.png'>">`, false]
+  ['ngoặc kép bao ví dụ', `<div data-example="<meta property='og:image' content='/fake.png'>">`, false],
+  ['thuộc tính không ngoặc chỉ có ví dụ', '<div data-example=<meta property="og:image" content="/fake.png">>', false],
+  ['thuộc tính không ngoặc có thẻ thật phía sau', '<div data-example=<meta property="og:image" content="/fake.png">>', true]
 ]) test(`website thẻ meta thật: ${label} -> ${real ? 'ACTIVE đúng ảnh' : 'MISSING'}`, async t => {
  const f = await websiteFixture(t, decoy + '</div>' + (real ? '<meta property="og:image" content="/photo.png">' : ''));
  assert.equal(f.row.status, real ? 'ACTIVE' : 'MISSING');

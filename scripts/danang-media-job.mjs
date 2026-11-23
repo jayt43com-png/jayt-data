@@ -148,8 +148,28 @@ async function candidates(venue, request) {
    const response = await request(publicUrl(website).href, {max: 1024 * 1024});
    const html = response.data.toString('utf8').replace(/<!--[\s\S]*?-->|<(script|style|title|textarea)\b[^>]*>[\s\S]*?<\/\1\s*>/gi, '');
    const images = [];
-   // Consume whole tags so a quoted <meta> example is never an image source.
-   for (const tag of html.match(/<[a-z][\w:-]*(?:[^"'<>]|"[^"]*"|'[^']*')*>/gi) ?? []) {
+    // Consume tags in HTML attribute states, including invalid '<' in unquoted values.
+    const tags = /<[a-z][\w:-]*/gi; let match;
+    while ((match = tags.exec(html))) {
+     let end = tags.lastIndex, state = 'before-attribute', quote;
+     for (; end < html.length; end++) {
+      const char = html[end], space = /[\t\n\f\r ]/.test(char);
+      if (state === 'quoted') { if (char === quote) state = 'before-attribute'; continue; }
+      if (char === '>') break;
+      if (state === 'unquoted') { if (space) state = 'before-attribute'; continue; }
+      if (state === 'before-value') {
+       if (space) continue;
+       if (char === '"' || char === "'") { quote = char; state = 'quoted'; }
+       else state = 'unquoted';
+      } else if (state === 'attribute') {
+       if (char === '=') state = 'before-value';
+       else if (space) state = 'after-attribute';
+      } else if (state === 'after-attribute' && char === '=') state = 'before-value';
+      else if (!space && char !== '/') state = 'attribute';
+     }
+     tags.lastIndex = end + 1;
+     if (end === html.length) break;
+     const tag = html.slice(match.index, end + 1);
     if (!/^<meta(?=[\s/>])/i.test(tag)) continue;
     const attrs = Object.fromEntries([...tag.matchAll(/\s([\w:-]+)\s*=\s*(?:"([^"]*)"|'([^']*)'|([^\s"'=<>`]+))/g)].map(m => [m[1].toLowerCase(), unescapeHtml(m[2] ?? m[3] ?? m[4])]));
     const kind = (attrs.property ?? attrs.name)?.trim().toLowerCase();
