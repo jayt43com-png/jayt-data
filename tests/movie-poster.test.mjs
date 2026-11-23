@@ -1,4 +1,4 @@
-﻿import test from 'node:test';
+import test from 'node:test';
 import assert from 'node:assert/strict';
 import {mkdtemp, mkdir, writeFile, readFile} from 'node:fs/promises';
 import {tmpdir} from 'node:os';
@@ -37,14 +37,14 @@ test('job: tải một lần, ghi sổ có nguồn, gắn poster vào phim, phim
  const stats = await runMoviePosterJob({root, now: NOW, fetchImpl, run, lotte});
  assert.deepEqual([stats.movies, stats.with_poster, stats.downloaded, stats.no_source, calls], [3, 2, 2, 1, 2]);
  const file = JSON.parse(await readFile(join(root, 'state/out/movie-showtimes.json'), 'utf8')), movies = file.cinemas[0].days[0].movies;
- assert.match(movies[0].poster.src, /^\/img\/danang\/poster-[a-f0-9]{12}\.webp$/); assert.equal(movies[0].poster.credit, 'Metiz Cinemas'); assert.equal(movies[1].poster.credit, 'Lotte Cinema Việt Nam'); assert.equal('poster' in movies[2], false);
+ assert.match(movies[0].poster.src, /^\/img\/[a-f0-9]{10}\.webp$/); assert.equal(movies[0].poster.credit, 'Metiz Cinemas'); assert.equal(movies[1].poster.credit, 'Lotte Cinema Việt Nam'); assert.equal('poster' in movies[2], false);
  const ledger = JSON.parse(await readFile(join(root, 'state/cloud/images/movie-poster-ledger.json'), 'utf8'));
  assert.equal(ledger.records.length, 2); assert.ok(ledger.records.every(r => r.aiGenerated === false && r.bytes <= 61440 && r.license && r.source_url.startsWith('https://')));
  await runMoviePosterJob({root, now: NOW, fetchImpl, run, lotte}); assert.equal(calls, 2, 'chạy lại không tải lại');
 });
 test('khối snapshot: giữ poster hợp lệ, bỏ poster sai đường dẫn hoặc thiếu nguồn', () => {
  const day = poster => ({observed_at: new Date(NOW).toISOString(), cinemas: [{cinema_id: 'c', name: 'C', source_url: 'https://c.vn/', booking_url: 'https://c.vn/b', days: [{date: '2026-11-23', movies: [{title: 'T', rating: null, poster, slots: [{time: '23:00', room: null, format: null}]}]}]}]});
- const good = {src: '/img/danang/poster-0123456789ab.webp', width: 400, height: 600, credit: 'Metiz Cinemas'};
+ const good = {src: '/img/2222222222.webp', width: 400, height: 600, credit: 'Metiz Cinemas'};
  assert.deepEqual(movieShowtimesBlock(day(good), NOW)[0].days[0].movies[0].poster, good);
- for (const bad of [{...good, src: 'https://x.vn/p.webp'}, {...good, src: '/img/danang/../a.webp'}, {...good, credit: ''}, null]) assert.equal('poster' in movieShowtimesBlock(day(bad), NOW)[0].days[0].movies[0], false);
+ for (const bad of [{...good, src: 'https://x.vn/p.webp'}, {...good, src: '/img/../a.webp'}, {...good, credit: ''}, null]) assert.equal('poster' in movieShowtimesBlock(day(bad), NOW)[0].days[0].movies[0], false);
 });
