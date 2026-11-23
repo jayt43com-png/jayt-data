@@ -576,3 +576,91 @@ test('tối ưu thật: PNG -> WebP giải mã được 480×320', async t => {
  assert.equal(result.toString('ascii', 8, 12), 'WEBP');
  assert.deepEqual([raster.originalWidth, raster.originalHeight], [480, 320]);
 });
+
+test('website cắt khoảng trắng: website rỗng rơi sang contact:website -> ACTIVE và đếm đúng withWebsite', async t => {
+ const f = await websiteFixture(t, '<meta property="og:image" content="/photo.png">', {
+  tags: {website: '   ', 'contact:website': '  https://venue.example/cafe  '}
+ });
+ assert.equal(f.result.withWebsite, 1);
+ assert.equal(f.row.status, 'ACTIVE');
+ assert.equal(f.row.page_url, 'https://venue.example/cafe');
+ assert.equal(f.row.source_url, source);
+ assert.deepEqual(await auditDanangLedger({root: f.root, decode: fakeDecode}), {status: 'PASS', active: 1, findings: []});
+});
+
+test('website chỉ có khoảng trắng: không có contact:website -> withWebsite=0, MISSING không gọi mạng', async t => {
+ const f = await fixture(t, {tags: {website: '   '}});
+ assert.equal(f.result.withWebsite, 0);
+ assert.equal(f.row.status, 'MISSING');
+ assert.equal(f.row.file, null);
+ assert.equal(f.row.reason, 'OSM_IMAGE_COMMONS_WEBSITE_TAGS_MISSING');
+ assert.equal(f.calls.length, 0);
+});
+
+for (const [label, html, origin] of [
+ ['og:image:secure_url', '<meta property="og:image:secure_url" content="/photo.png">', 'official-og-image'],
+ ['og:image:url', '<meta property="og:image:url" content="/photo.png">', 'official-og-image'],
+ ['twitter:image:src', '<meta name="twitter:image:src" content="/photo.png">', 'official-twitter-image'],
+ ['og:image:secure_url ưu tiên trước twitter:image:src', '<meta name="twitter:image:src" content="/other.png"><meta property="og:image:secure_url" content="/photo.png">', 'official-og-image']
+]) test(`website biến thể thẻ meta: ${label} -> ACTIVE đúng nguồn`, async t => {
+ const f = await websiteFixture(t, html);
+ assert.equal(f.row.status, 'ACTIVE');
+ assert.equal(f.row.origin, origin);
+ assert.equal(f.row.source_url, source);
+ assert.deepEqual(await auditDanangLedger({root: f.root, decode: fakeDecode}), {status: 'PASS', active: 1, findings: []});
+});
+
+for (const html of [
+ '<meta property="og:image:secure_url" content=" ">',
+ '<meta property="og:image:url">',
+ '<meta name="twitter:image:src" content="   ">'
+]) test(`website biến thể thẻ meta rỗng (${html}) -> MISSING không tải ảnh`, async t => {
+ const f = await websiteFixture(t, html);
+ assert.equal(f.row.status, 'MISSING');
+ assert.equal(f.row.file, null);
+ assert.equal(f.row.reason, 'WEBSITE_OG_IMAGE_MISSING');
+ assert.equal(f.calls.some(c => c.url === source), false);
+});
+
+test('fixture V2-10629: hàng đợi ưu tiên website, kiểm đủ ACTIVE và các điều kiện loại thật', async t => {
+ const fixtureData = JSON.parse(await readFile(new URL('./fixtures/V2-10629/venues.json', import.meta.url), 'utf8'));
+ const f = await fixture(t, {options: {execute: false}});
+ await writeFile(join(f.root, 'state/out/danang-osm-venues.json'), JSON.stringify(fixtureData));
+ const websiteExpected = fixtureData.venues.filter(v => (v.tags?.website ?? '').trim() || (v.tags?.['contact:website'] ?? '').trim()).length;
+ const dry = await runDanangMedia({...f.args, execute: false});
+ assert.equal(dry.status, 'DRY_RUN');
+ assert.equal(dry.withWebsite, websiteExpected);
+ assert.equal(dry.network, false);
+ const secondPhoto = png(1081, 720);
+ const calls = [], delays = [];
+ const result = await runDanangMedia({...f.args, execute: true, wait: async ms => delays.push(ms), fetchImpl: async (url, init) => {
+  calls.push({url, init});
+  if (url === 'https://blocked-site.example/robots.txt') return new Response('User-agent: JayTMediaBot\nDisallow: /private');
+  if (url.endsWith('/robots.txt')) return new Response('User-agent: *\nAllow: /');
+  if (url === 'https://og-secure.example/quan') return new Response('<meta property="og:image:secure_url" content="/hero.png">');
+  if (url === 'https://og-secure.example/hero.png') return new Response(PHOTO, {headers: {'content-type': 'image/png'}});
+  if (url === 'https://twitter-src.example/menu') return new Response('<meta name="twitter:image:src" content="/card.png">');
+  if (url === 'https://twitter-src.example/card.png') return new Response(secondPhoto, {headers: {'content-type': 'image/png'}});
+  if (url === 'https://no-meta.example/quan') return new Response('<html><head><title>Quán Đà Nẵng</title></head></html>');
+  return new Response('', {status: 404});
+ }});
+ const ledger = JSON.parse(await readFile(join(f.root, LEDGER), 'utf8'));
+ const byId = id => ledger.records.find(r => r.venue_id === id);
+ assert.equal(result.withWebsite, websiteExpected);
+ assert.equal(result.active + result.missing, result.selected);
+ assert.equal(byId('osm-node-9011').status, 'ACTIVE');
+ assert.equal(byId('osm-node-9011').origin, 'official-og-image');
+ assert.equal(byId('osm-node-9012').status, 'ACTIVE');
+ assert.equal(byId('osm-node-9012').origin, 'official-twitter-image');
+ assert.equal(byId('osm-node-9013').status, 'MISSING');
+ assert.equal(byId('osm-node-9013').reason, 'SOURCE_URL_FORBIDDEN');
+ assert.equal(byId('osm-node-9014').status, 'MISSING');
+ assert.equal(byId('osm-node-9014').reason, 'ROBOTS_BLOCKED');
+ assert.equal(byId('osm-node-9015').status, 'MISSING');
+ assert.equal(byId('osm-node-9015').reason, 'WEBSITE_OG_IMAGE_MISSING');
+ assert.equal(byId('osm-node-9010').status, 'MISSING');
+ assert.equal(byId('osm-node-9010').reason, 'OSM_IMAGE_COMMONS_WEBSITE_TAGS_MISSING');
+ assert.ok(delays.every(ms => ms >= 2000));
+ assert.ok(calls.every(c => c.init.headers['user-agent'].startsWith('JayTMediaBot/')));
+ assert.deepEqual(await auditDanangLedger({root: f.root, decode: fakeDecode}), {status: 'PASS', active: result.active, findings: []});
+});

@@ -17,6 +17,9 @@ const ai = value => /ai[ _-]*generated|generated[ _-]*by[ _-]*ai|midjourney|dall
 const json = async file => JSON.parse((await readFile(file, 'utf8')).replace(/^\uFEFF/, ''));
 const sleep = ms => new Promise(done => setTimeout(done, ms));
 const decoderName = () => process.env.JAYT_IMAGE_DECODER ?? (process.platform === 'win32' ? 'magick' : 'convert');
+const websiteOf = tags => [tags?.website, tags?.['contact:website']].map(v => typeof v === 'string' ? v.trim() : '').find(Boolean) ?? '';
+const OG_IMAGE_KINDS = new Set(['og:image', 'og:image:secure_url', 'og:image:url']);
+const TWITTER_IMAGE_KINDS = new Set(['twitter:image', 'twitter:image:src']);
 
 function publicUrl(value) {
  let u;
@@ -138,7 +141,7 @@ async function candidates(venue, request) {
    if (found.length === before) errors.push('COMMONS_LICENSE_OR_ATTRIBUTION_MISSING');
   } catch (error) { errors.push(error.message); }
  }
- const website = tags.website || tags['contact:website'];
+ const website = websiteOf(tags);
  if (website) {
   try {
    const before = found.length;
@@ -148,12 +151,12 @@ async function candidates(venue, request) {
    for (const tag of html.match(/<meta\b(?:[^"'<>]|"[^"]*"|'[^']*')*>/gi) ?? []) {
     const attrs = Object.fromEntries([...tag.matchAll(/\s([\w:-]+)\s*=\s*(?:"([^"]*)"|'([^']*)'|([^\s"'=<>`]+))/g)].map(m => [m[1].toLowerCase(), unescapeHtml(m[2] ?? m[3] ?? m[4])]));
     const kind = (attrs.property ?? attrs.name)?.trim().toLowerCase();
-    if (['og:image', 'twitter:image'].includes(kind) && attrs.content?.trim()) images.push({kind, content: attrs.content.trim()});
+    if ((OG_IMAGE_KINDS.has(kind) || TWITTER_IMAGE_KINDS.has(kind)) && attrs.content?.trim()) images.push({kind, content: attrs.content.trim()});
    }
-   for (const image of images.sort((a, b) => Number(b.kind === 'og:image') - Number(a.kind === 'og:image'))) {
+   for (const image of images.sort((a, b) => Number(OG_IMAGE_KINDS.has(b.kind)) - Number(OG_IMAGE_KINDS.has(a.kind)))) {
     try {
      const source_url = publicUrl(new URL(image.content, response.url).href).href;
-     if (!found.some(source => source.source_url === source_url)) found.push({source_url, page_url: response.url, origin: image.kind === 'og:image' ? 'official-og-image' : 'official-twitter-image'});
+     if (!found.some(source => source.source_url === source_url)) found.push({source_url, page_url: response.url, origin: OG_IMAGE_KINDS.has(image.kind) ? 'official-og-image' : 'official-twitter-image'});
     } catch (error) { errors.push(error.message); }
    }
    if (found.length === before) errors.push('WEBSITE_OG_IMAGE_MISSING');
@@ -204,11 +207,12 @@ export async function runDanangMedia({root = '.', execute = false, limit = 30, n
  if (input.fixtureOnly && execute && !fetchImpl) throw Error('FIXTURE_LIVE_FETCH_FORBIDDEN');
  const venues = [...(input.cinemas ?? []), ...(input.venues ?? []).filter(v => ['food', 'cafe', 'cinema'].includes(v.category))];
  // Website sources must not be starved by the first page of OSM venues.
- const hasWebsite = venue => Boolean(venue.tags?.website || venue.tags?.['contact:website']);
+ const hasWebsite = venue => Boolean(websiteOf(venue.tags));
  const picks = [...new Map(venues.map(v => [v.id, v])).values()]
   .sort((a, b) => Number(hasWebsite(b)) - Number(hasWebsite(a))).slice(0, limit);
  if (picks.length < 15) throw Error('AT_LEAST_15_VENUES_REQUIRED');
- if (!execute) return {status: 'DRY_RUN', total: venues.length, selected: picks.length, network: false};
+ const withWebsite = picks.filter(hasWebsite).length;
+ if (!execute) return {status: 'DRY_RUN', total: venues.length, selected: picks.length, withWebsite, network: false};
  let previous;
  try { previous = await json(resolve(root, LEDGER)); } catch (error) { if (error.code !== 'ENOENT') throw error; previous = {records: []}; }
  if (!Array.isArray(previous.records)) throw Error('LEDGER_RECORDS_INVALID');
@@ -257,7 +261,7 @@ export async function runDanangMedia({root = '.', execute = false, limit = 30, n
  }
  const ledger = {schema: 'jayt-danang-photo-ledger-v1', records: [...records.values()]};
  await atomicJson(resolve(root, LEDGER), ledger);
- return {status: 'READY', selected: picks.length, active: picks.filter(v => records.get(v.id)?.status === 'ACTIVE').length, total: picks.length, missing: picks.filter(v => records.get(v.id)?.status === 'MISSING').length, removed: ledger.records.filter(r => r.status === 'REMOVED').length};
+ return {status: 'READY', selected: picks.length, withWebsite, active: picks.filter(v => records.get(v.id)?.status === 'ACTIVE').length, total: picks.length, missing: picks.filter(v => records.get(v.id)?.status === 'MISSING').length, removed: ledger.records.filter(r => r.status === 'REMOVED').length};
 }
 
 export async function auditDanangLedger({root = '.', decode = decodeImage} = {}) {
