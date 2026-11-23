@@ -18,9 +18,11 @@ function magick(args, input) {
   child.stdin.on('error', () => {}); child.stdin.end(input);
  });
 }
-export async function toLandscape(bytes, run = magick) {
+export async function toLandscape(bytes, run = magick, {contain = false} = {}) {
  for (const quality of [80, 70, 62, 54, 46, 38, 30]) {
-  const out = await run(['-', '-auto-orient', '-strip', '-resize', `${W}x${H}^`, '-gravity', 'center', '-extent', `${W}x${H}`, '-quality', String(quality), '-define', 'webp:method=6', 'webp:-'], bytes);
+  // contain: a brand tile or logo keeps its whole frame on a neutral ground instead of being cropped.
+  const fit = contain ? ['-resize', `${W}x${H}`, '-background', '#f4f1ec', '-gravity', 'center', '-extent', `${W}x${H}`] : ['-resize', `${W}x${H}^`, '-gravity', 'center', '-extent', `${W}x${H}`];
+  const out = await run(['-', '-auto-orient', '-strip', '-background', '#f4f1ec', '-flatten', ...fit, '-quality', String(quality), '-define', 'webp:method=6', 'webp:-'], bytes);
   if (out.length <= MAX_BYTES && out.subarray(0, 4).toString() === 'RIFF') return out;
  }
  throw Error('PHOTO_TOO_LARGE');
@@ -71,9 +73,34 @@ export async function runLandmarkPhotoJob({root = '.', now = Date.now(), fetchIm
    await writeFile(`${root}/${file}.tmp`, webp); await rename(`${root}/${file}.tmp`, `${root}/${file}`);
    venues.push({menu_id: venue.menu_id, file, width: W, height: H, bytes: webp.length, credit: venue.credit, license: venue.license, source_url: page.href, fetched_at: new Date(now).toISOString(), aiGenerated: false, status: 'ACTIVE'});
   } catch (error) { misses.push({id: venue.menu_id, reason: String(error.message).slice(0, 60)}); }
- } const out = {schema: 'jayt-danang-landmark-ledger-v1', generated_at: new Date(now).toISOString(), records, venues, misses};
+ } // Brand photos (V2-11081): one image per chain from its official page; shown for any Da Nang place whose NAME matches the brand (see lib/danang-photo-block.mjs).
+ const brands = [], sameSite = (a, b) => { const x = a.replace(/^www\./, ''), y = b.replace(/^www\./, ''); return x === y || x.endsWith('.' + y) || y.endsWith('.' + x); };
+ for (const brand of config.brands ?? []) {
+  try {
+   if (brand.commons_file) {
+    // A freely licensed Commons photo of the chain's Da Nang branch (author + licence from Commons itself).
+    const q = new URLSearchParams({action: 'query', format: 'json', titles: brand.commons_file, prop: 'imageinfo', iiprop: 'url|size|extmetadata', iiurlwidth: '960'});
+    const api = await fetchImpl('https://commons.wikimedia.org/w/api.php?' + q, {headers: {'user-agent': UA}, signal: AbortSignal.timeout(20000)});
+    const page = Object.values((await api.json()).query?.pages ?? {})[0], pick = page && pickCommons([{...page, title: brand.commons_file}], [fold(brand.commons_file).split(' ').slice(1, 3).join(' ')]);
+    if (!pick) throw Error('COMMONS_FILE_NOT_USABLE');
+    const photo = await fetchImpl(pick.thumb, {headers: {'user-agent': UA}, signal: AbortSignal.timeout(25000)});
+    if (photo.status !== 200) throw Error('PHOTO_HTTP_' + photo.status);
+    const webp = await toLandscape(Buffer.from(await photo.arrayBuffer()), run), file = `${DIR}/brand-${brand.slug}.webp`;
+    await writeFile(`${root}/${file}.tmp`, webp); await rename(`${root}/${file}.tmp`, `${root}/${file}`);
+    brands.push({slug: brand.slug, name: brand.name, match: brand.match, file, width: W, height: H, bytes: webp.length, credit: pick.author, license: pick.license, source_url: pick.page_url, fetched_at: new Date(now).toISOString(), aiGenerated: false, status: 'ACTIVE'});
+    continue;
+   }
+   const image = new URL(brand.image_url), page = new URL(brand.page_url);
+   if (image.protocol !== 'https:' || page.protocol !== 'https:' || image.username || image.port || !sameSite(image.hostname, page.hostname)) throw Error('BRAND_PHOTO_HOST_MISMATCH');
+   const response = await fetchImpl(image.href, {headers: {'user-agent': UA}, signal: AbortSignal.timeout(25000)});
+   if (response.status !== 200 || !/^image\//.test(response.headers.get('content-type') ?? '')) throw Error('PHOTO_HTTP_' + response.status);
+   const webp = await toLandscape(Buffer.from(await response.arrayBuffer()), run, {contain: brand.fit !== 'cover'}), file = `${DIR}/brand-${brand.slug}.webp`;
+   await writeFile(`${root}/${file}.tmp`, webp); await rename(`${root}/${file}.tmp`, `${root}/${file}`);
+   brands.push({slug: brand.slug, name: brand.name, match: brand.match, file, width: W, height: H, bytes: webp.length, credit: brand.credit, license: brand.license, source_url: page.href, fetched_at: new Date(now).toISOString(), aiGenerated: false, status: 'ACTIVE'});
+  } catch (error) { misses.push({id: 'brand:' + brand.slug, reason: String(error.message).slice(0, 60)}); }
+ } const out = {schema: 'jayt-danang-landmark-ledger-v1', generated_at: new Date(now).toISOString(), records, venues, brands, misses};
  await writeFile(`${root}/${LEDGER}.tmp`, JSON.stringify(out, null, 1) + '\n'); await rename(`${root}/${LEDGER}.tmp`, `${root}/${LEDGER}`);
- return {landmarks: config.landmarks.length, photos: records.length, venue_photos: venues.length, misses};
+ return {landmarks: config.landmarks.length, photos: records.length, venue_photos: venues.length, brand_photos: brands.length, misses};
 }
 
 if (process.argv[1] && import.meta.url === pathToFileURL(process.argv[1]).href) {

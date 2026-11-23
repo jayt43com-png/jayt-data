@@ -18,7 +18,7 @@ import {compactPayloadBody} from '../lib/payload-compact.mjs';
 import {historySaving} from '../lib/history-saving.mjs';
 import {menuShelfRows} from '../lib/danang-menu.mjs';
 import {movieShowtimesBlock, cinemaShowtimeCards} from '../lib/movie-showtimes-block.mjs';
-import {danangLandmarksBlock, venueImages} from '../lib/danang-photo-block.mjs';
+import {danangLandmarksBlock, venueImages, brandMatcher} from '../lib/danang-photo-block.mjs';
 import menuFood from '../data/danang/quan_an_60.json' with {type: 'json'};
 import menuCafeResearch from '../data/danang/cafe_28.json' with {type: 'json'};
 import menuCafeArgon from '../data/danang/cafe_40_argon.json' with {type: 'json'};
@@ -753,9 +753,9 @@ export function capVoucherShelf(shelf, rowsByKey, keepKeys = new Set(), max = VO
  snapshot.productDetails = buildProductDetails(snapshot, {records: [...productSources.values()],
   priceObservations: catalog ? selectorInput(catalog).priceObservations : [], links, coupons: rows(feeds.coupons), now});
  // 21/11: sourced eating/coffee places in their own block: a static, re-readable source has its own window (<= 35 days), not the 72 h item window of a price.
- const menuPhotos = venueImages(input.danangLandmarks);
+ const menuPhotos = venueImages(input.danangLandmarks), brandPhoto = brandMatcher(input.danangLandmarks);
  snapshot.danangMenu = menuShelfRows({food: menuFood, cafeResearch: menuCafeResearch, cafeArgon: menuCafeArgon}, input.danangOsm?.venues ?? [], now)
-  .map(({target, row, options}) => ({...row, shelf: target, observed_at: options.checkedAt, expires_at: options.expiresAt, ...(menuPhotos.get(row.id) ? {image: menuPhotos.get(row.id)} : {})}))
+  .map(({target, row, options}) => ({...row, shelf: target, observed_at: options.checkedAt, expires_at: options.expiresAt, ...((menuPhotos.get(row.id) ?? brandPhoto(row.name)) ? {image: menuPhotos.get(row.id) ?? brandPhoto(row.name)} : {})}))
   .filter(row => time(row.observed_at) <= now && time(row.expires_at) > now);
  { const landmarks = danangLandmarksBlock(input.danangLandmarks); if (landmarks.length) snapshot.danangLandmarks = landmarks; }
  // 21/11 DN-03: official showtimes (Metiz), read within 24 h; absent when stale or missing.
