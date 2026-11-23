@@ -47,3 +47,12 @@ test('trang datafeed có NaN không phải JSON: đọc được, trang hỏng h
  const out = await runObservePrices({root: dir, now: Date.parse('2026-11-23T03:00:00Z'), env: {ACCESSTRADE_API_TOKEN: 't'}, fetchImpl, historyDir: dir, pages: 3, candidatesFile: join(dir, 'c.json')});
  assert.equal(out.shopee.rows, 2); assert.equal(out.shopee.accepted, 2);
 });
+
+test('403 của datafeed AccessTrade được thử lại với chờ dài (không bỏ cả lượt ở trang đầu); hết lượt thử vẫn 403 thì rows=0 và lastStatus 403 để job báo lỗi (V2-11170)', async () => {
+ const dir = await mkdtemp(join(tmpdir(), 'obs-403-')), waits = [];
+ let calls = 0;
+ const ok = {status: 200, text: async () => '{"data":[{"sku":"2000001","product_id":"322_2000001","price":99000,"discount":0,"url":"https://shopee.vn/product/1/2000001","aff_link":"https://go.isclix.com/deep_link/7056405346456083290?url=' + encodeURIComponent('https://shopee.vn/product/1/2000001') + '"}]}'};
+ const fetchImpl = async url => { if (!String(url).includes('datafeeds?domain=shopee.vn')) return {status: 404, text: async () => ''}; calls++; return calls <= 2 ? {status: 403, text: async () => 'forbidden'} : ok; };
+ const out = await runObservePrices({root: dir, now: Date.parse('2026-11-23T03:00:00Z'), env: {ACCESSTRADE_API_TOKEN: 't'}, fetchImpl, historyDir: dir, pages: 1, candidatesFile: join(dir, 'c.json'), wait: async ms => { waits.push(ms); }});
+ assert.equal(out.shopee.rows, 1); assert.equal(calls, 3); assert.deepEqual(waits.slice(0, 2), [45000, 90000]);
+});

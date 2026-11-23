@@ -57,8 +57,10 @@ async function fetchShopeePages(token, {startPage, pages, fetchImpl = globalThis
   let response;
   for (let attempt = 0; attempt < 6; attempt++) {
    response = await fetchImpl(`https://api.accesstrade.vn/v1/datafeeds?domain=shopee.vn&limit=50&page=${page}`, {headers: {Authorization: 'token ' + token, Accept: 'application/json'}, signal: AbortSignal.timeout(20000)});
-   if (response.status !== 429 && response.status < 500) break;
-   await wait(Math.min(20000, 4000 * (attempt + 1)));
+   // 23/11: inside the data loop the Shopee feed answered 403 on the first page of every pass (rows=0) while a manual run got 200: AccessTrade refuses a burst that follows the other feed jobs. 403 is therefore retried like 429, with a long back-off (45 s, 90 s, 135 s...), before the pass gives up.
+   if (response.status !== 429 && response.status !== 403 && response.status < 500) break;
+   if (response.status === 403) fetchShopeePages.lastBody = String(await response.text?.().catch(() => '')).slice(0, 120);
+   await wait(response.status === 403 ? 45000 * (attempt + 1) : Math.min(20000, 4000 * (attempt + 1)));
   }
   if (response.status !== 200) { fetchShopeePages.lastStatus = response.status; break; }
   // AccessTrade writes NaN into some feed rows ("desc": NaN), which is not JSON: response.json() then throws and the whole pass dies (the 16/11 -> 23/11 gap). Read as text, null the NaNs, skip a page that still fails.
@@ -103,15 +105,15 @@ async function newestLazadaOffers(root, now) {
 
 // Lazada Open API prices are NOT recorded unless OBSERVE_LAZADA=1: the 500 offers seen on 15/11 are cross-border listings with median 160 million VND and a maximum of 58 billion,
 // so the unit is unproven (V2-10497 audit). A history built on an unproven unit would make every later "cheaper than before" claim false.
-export async function runObservePrices({root = '.', now = Date.now(), env = process.env, fetchImpl, historyDir, pages = 20, refreshLazada = false, query, candidatesFile} = {}) {
+export async function runObservePrices({root = '.', now = Date.now(), env = process.env, fetchImpl, historyDir, pages = 20, refreshLazada = false, query, candidatesFile, wait} = {}) {
  const observedAt = new Date(now).toISOString(), result = {observedAt, shopee: null, lazada: null};
  if (query) result.unknownLinks = await runUnknownPriceQueue({query, env, fetchImpl, now, historyDir});
  const token = env.ACCESSTRADE_API_TOKEN;
  if (token) {
   // 49-page cap per full pass of the Shopee feed: rotate the window every 4 hours so the whole feed is seen over a few days.
   const run = Math.floor(now / (4 * 3600000)), startPage = 1 + (run * pages) % 240;   // 17/11: the feed has ~12,700 rows = ~255 pages (earlier '49 page cap' was wrong): 12 windows of 20 pages cover it in 2 days
-  let rows = await fetchShopeePages(token, {startPage, pages, fetchImpl});
-  if (!rows.length && startPage !== 1) rows = await fetchShopeePages(token, {startPage: 1, pages, fetchImpl});
+  let rows = await fetchShopeePages(token, {startPage, pages, fetchImpl, ...(wait ? {wait} : {})});
+  if (!rows.length && startPage !== 1) rows = await fetchShopeePages(token, {startPage: 1, pages, fetchImpl, ...(wait ? {wait} : {})});
   const {records, dropped} = shopeeObservations(rows, {observedAt});
   // Deals are decided against history written BEFORE today's point, so read first and append after.
   let history = [];
