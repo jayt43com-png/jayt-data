@@ -1,7 +1,8 @@
 import {legalAndBrandSafetyGate, gateSafetyInput, safetyAudit, writeSafetyAudit} from '../lib/legal-and-brand-safety-gate.mjs';
 import {snapshotRatingFields} from '../lib/product-ratings.mjs';
 import {catalogHygiene, catalogRejection} from '../lib/catalog-hygiene-and-diversity.mjs';
-import {readFile, writeFile, mkdir, rename, stat} from 'node:fs/promises';
+import {readFile, writeFile, mkdir, rename} from 'node:fs/promises';
+import {statSync} from 'node:fs';
 import {dirname, resolve} from 'node:path';
 import {pathToFileURL} from 'node:url';
 import {selectDeals, selectorInput} from './deal-selector.mjs';
@@ -30,6 +31,7 @@ import {currentBestHours} from '../lib/best-hours.mjs';
 import {selectAffiliateRoutes, attachFallbackRoutes} from '../lib/affiliate-routes.mjs';
 import {decide} from '../lib/decide.mjs';
 import {readFeedPriceHistory} from '../lib/feed-price-history.mjs';
+import {guardPriceClaims} from '../lib/price-claim-guard.mjs';
 import {AUTO_OWNER, gateAutoImages} from '../lib/image-auto-gate.mjs';
 import {gateHarvestImages} from './image-auto-harvester.mjs';
 import {validateRegistryEntry} from '../lib/image-registry.mjs';
@@ -81,6 +83,7 @@ import {calculateCategoryPriceBands, attachCategoryPriceBands} from '../lib/cate
 import {importExternalVouchers} from '../lib/vouchers/external-voucher-importer.mjs';
 import {voucherPrecheck, voucherHonestyGate} from '../lib/voucher-precheck.mjs';
 import {fableCoupons} from '../lib/fable-inputs.mjs';
+import {checkSnapshotContract} from '../lib/snapshot-contract-check.mjs';
 
 const HOUR = 3600000;
 const text = value => typeof value === 'string' && value.trim() && !/[<>]|https?:\/\/|javascript:|data:/i.test(value) ? value.trim() : null;
@@ -89,7 +92,7 @@ const containsFixture = value => value && typeof value === 'object' && (marked(v
 const rows = value => Array.isArray(value) ? value : value?.records ?? [];
 const sourceClassified = row => { if (row?.classification) return row; const whole = value => Number.isSafeInteger(value) && value >= 0 ? value : null, percent = whole(row?.discount_percentage), money = whole(row?.discount_value);
  return {...row, classification: {minimum_spend: whole(row?.minimum_spend), kind: percent > 0 ? 'PERCENT' : money > 0 ? 'AMOUNT' : null, discount_value: money, discount_percentage: percent, max_value: whole(row?.max_value) || null, new_customer_only: null, all_categories: null}}; };
-const couponRecords = (input, now, {precheck = true} = {}) => {
+export const couponRecords = (input, now, {precheck = true} = {}) => {
  const external = importExternalVouchers(input.externalVouchers, {now, links: input.links ?? []});
  const additional = input.tikiCoupons || input.walletOffers ? fableCoupons(input, {now, allowFixtures: Boolean(containsFixture(input))}).records : [];
  const direct = [...rows(input.feeds?.coupons), ...external.records, ...additional.filter(row => !rows(input.feeds?.coupons).some(old => old.platform === row.platform && old.id === row.id))];
@@ -110,7 +113,7 @@ const affiliate = row => row.aff_link ?? row.affiliate_url ?? row.affiliateUrl;
 
 // Only source observations may establish evidence; input evidence labels and
 // precomputed minima are deliberately ignored. Raw URLs stay on the server.
-function snapshotPriceEvidence(row, item, input, {now, links, allowFixtures}) {
+function snapshotPriceEvidence(row, item, input, {now, links, allowFixtures, priceClaimDiagnostics}) {
  const none = {evidence_level: 'none'}, price = observedPrice(row), captured = time(row.observed_at ?? row.observedAt);
  if (price !== item.priceVnd || captured !== time(item.source.checkedAt) ||
   !(captured <= now && now - captured <= 72 * HOUR)) return none;
@@ -127,7 +130,15 @@ function snapshotPriceEvidence(row, item, input, {now, links, allowFixtures}) {
  const series = [...daily.values()].slice(-30);
  const sparkline = item.goPath && series.length >= 7 ? series.map(point => ({price_vnd: point.price_vnd,
   observed_at: point.observed_at, source: point.source_kind, goPath: item.goPath})) : null;
- const minimum = points.length >= 7 ? Math.min(...points.map(point => point.price_vnd)) : null;
+ const claim = {...row, ...(points.length ? {price_min_30d: Math.min(...points.map(point => point.price_vnd))} : {})};
+ const guarded = guardPriceClaims([claim], new Map([[claim.id, series]]));
+ if (priceClaimDiagnostics) {
+  priceClaimDiagnostics.kept += guarded.kept;
+  priceClaimDiagnostics.stripped += guarded.stripped;
+  if (guarded.stripped) priceClaimDiagnostics.reasons.push({id: item.id, price_claim_status: claim.price_claim_status,
+   days_observed: claim.days_observed, eligible_from: claim.eligible_from});
+ }
+ const minimum = series.length >= 7 ? claim.price_min_30d ?? null : null;
  const key = canonicalIdentity(row).key, platforms = new Map();
  if (key) for (const other of input.records) {
   const amount = observedPrice(other), observed = time(other.observed_at ?? other.observedAt);
@@ -553,6 +564,7 @@ export function capVoucherShelf(shelf, rowsByKey, keepKeys = new Set(), max = VO
  const retainedInput = input.peakShield?.golden?.input?.catalog ? selectorInput(input.peakShield.golden.input.catalog) :
   {records: [], priceObservations: []};
  const excluded = {deals: 0, 'quick-picks': 0};
+ const priceClaimDiagnostics = {kept: 0, stripped: 0, reasons: []};
  for (const id of ['deals', 'quick-picks']) {
   const target = shelf(id);
   target.items = target.items.filter(item => {
@@ -560,7 +572,7 @@ export function capVoucherShelf(shelf, rowsByKey, keepKeys = new Set(), max = VO
    const row = current ?? retainedInput.records.find(row => platformKey(row) + ':' + row.id === item.id);
    // 17/11: every product card buys through a verified /go link; a deal or book whose link verification did not pass (transient network failure) is left out, never shown without a buy path.
    if (['deals', 'books'].includes(id) && !item.goPath) { excluded[id] = (excluded[id] ?? 0) + 1; return false; }
-   const evidence = row && snapshotPriceEvidence(row, item, current ? evidenceInput : retainedInput, {now, links, allowFixtures});
+   const evidence = row && snapshotPriceEvidence(row, item, current ? evidenceInput : retainedInput, {now, links, allowFixtures, priceClaimDiagnostics});
    if (!evidence || evidence.evidence_level === 'none') { excluded[id]++; return false; }
    for (const field of ['evidence_level', 'evidence_label', 'evidence_tier', 'evidence_text', 'price_history_days', 'price_original', 'price_min_30d', 'price_by_platform', 'sparkline']) delete item[field];
    Object.assign(item, evidence);
@@ -568,7 +580,7 @@ export function capVoucherShelf(shelf, rowsByKey, keepKeys = new Set(), max = VO
   }).slice(0, id === 'books' ? BOOKS_SHELF_CAP : Infinity).map((item, index) => ({...item, rank: index + 1}));
   if (!target.items.length) { target.status = 'EMPTY'; target.emptyReason ??= 'Chưa có bằng chứng giá còn hạn đã qua kiểm tra'; }
  }
- if (evidenceDiagnostics) Object.assign(evidenceDiagnostics, {excluded});
+ if (evidenceDiagnostics) Object.assign(evidenceDiagnostics, {excluded, priceClaims: priceClaimDiagnostics});
  // 15/11: dedupeAcrossShelves (V2-10378) is not wired: it replaced items with their newest copy and emptied a voucher shelf (under50k test). The quick-picks block above keeps one item on one shelf.
  // 13/11: no fallback copy of the top deals: one item_id lives on one shelf (an empty quick-picks shelf is honest).
  // Derive every published item, including shield restorations and quick picks.
@@ -591,9 +603,13 @@ export function capVoucherShelf(shelf, rowsByKey, keepKeys = new Set(), max = VO
   const kind = ['danang-places', 'danang-coffee'].includes(s.id) ? 'venue' :
    ['books', 'danang-cinemas', 'danang-events'].includes(s.id) ? 'poster' : 'product';
   item.media = deriveMedia({...item, kind, image: mediaImages.get(item.id)});
-   const venue = copySources.get(s.id + ':' + item.id), photo = kind === 'venue' && input.danangPhotos?.find(photo => photo && (photo.venue_id === (item.venueId ?? venue?.venue_id ?? venue?.id) || venue?.id?.startsWith(photo.venue_id + ':')));
-   if (photo) { item.image = photo.image ?? null; if (photo.image) { item.photo_credit = {source_url: photo.source_url, page_url: photo.page_url};
-    item.media = {...item.media, src: photo.image, srcset: '', width: 480, height: 320, fallback: {...item.media.fallback, active: false, excludeFromImageRow: false}}; } else item.media = deriveMedia({...item, kind, image: null}); }
+  if (kind === 'venue' && (input.danangOsm?.photoLedger || input.danangPhotos)) {
+   const venue = copySources.get(s.id + ':' + item.id);
+   const photo = (input.danangPhotos ?? input.danangOsm?.photoLedger).records?.find(row => row.venue_id === (item.venueId ?? venue?.venue_id ?? venue?.id) || venue?.id?.startsWith(row.venue_id + ':'));
+   item.image = photo ? '/img/danang/' + photo.file.split('/').pop() : null;
+   if (photo) { item.photo_credit = {source_url: photo.source_url, page_url: photo.page_url}; item.media = {...item.media, src: item.image, srcset: '', width: 480, height: 320, fallback: {...item.media.fallback, active: false, excludeFromImageRow: false}}; }
+   else item.media = deriveMedia({...item, kind, image: null});
+  }
  }
  // 14/11: a deep-discount card without a proven picture is not published (empty image/media.src broke the card layout).
  if (process.env.JAYT_REQUIRE_DEAL_IMAGES === '1' && input.imageHarvest?.items?.some(item => item.kind === 'deal')) {
@@ -658,7 +674,7 @@ export function capVoucherShelf(shelf, rowsByKey, keepKeys = new Set(), max = VO
   const hubItems = shelves.filter(s => s.id.startsWith('vouchers-')).flatMap(s => s.items), hubRows = new Map(rows(feeds.coupons).map(row => [String(row.platform ?? row.merchant ?? row.partner) + ':' + row.id, row]));
   if (hubItems.length) snapshot.voucherHub = voucherHub(hubItems, hubRows, {now, minimumOf: voucherMinimumSpend});
   const advisorCodes = Object.values(snapshot.voucherHub?.segments ?? {}).flat()
-   .filter(code => code.min_known !== false && ['shop', 'platform_wide'].includes(code.scope) && code.kind !== 'FREESHIP')
+   .filter(code => code.min_known !== false && ['shop', 'platform_wide'].includes(code.scope) && code.kind !== 'FREESHIP' && /^\/go\/snapshot-[A-Za-z0-9_-]+$/.test(code.goPath))
    .map(code => ({...code, new_user_only: hubRows.get(code.platform + ':' + code.voucher_id)?.new_customer_only, max_discount_vnd: code.max_discount}));
   snapshot.stackAdvisor = stackAdvisor(advisorCodes, {now}).map(result =>
    [...new Set(advisorCodes.map(code => code.platform))].flatMap(platform => stackAdvisor(advisorCodes.filter(code => code.platform === platform), {now, baskets: [result.basket]}))
@@ -728,11 +744,13 @@ async function optional(file) {
  try { return JSON.parse((await readFile(file, 'utf8')).replace(/^\uFEFF/, '')); }
  catch (error) { if (error.code === 'ENOENT') return undefined; throw error; }
 }
+function filterDanangPhotos(ledger, root) {
+ if (!ledger) return undefined;
+ return {...ledger, records: (Array.isArray(ledger.records) ? ledger.records : []).filter(row => row?.status === 'ACTIVE' && (row.aiGenerated === undefined || row.aiGenerated === false) && typeof row.venue_id === 'string' && row.venue_id && /^state\/cloud\/images\/danang\/[A-Za-z0-9_-]+\.webp$/.test(row.file) && [row.source_url, row.page_url].every(url => typeof url === 'string' && url.startsWith('https://') && safeImage(url)) && statSync(resolve(root, row.file), {throwIfNoEntry: false})?.isFile())};
+}
 async function loadDanangPhotos(root) {
- const ledger = await optional(resolve(root, process.env.JAYT_DANANG_PHOTO_LEDGER || 'state/cloud/images/danang-photo-ledger.json')); return Promise.all((Array.isArray(ledger?.records) ? ledger.records : []).map(async photo => {
-  const missing = {venue_id: photo?.venue_id}; if (photo?.status !== 'ACTIVE' || photo.aiGenerated !== false || !/^state\/cloud\/images\/danang\/[A-Za-z0-9_-]+\.webp$/.test(photo.file) || ![photo.source_url, photo.page_url].every(url => safeImage(url) && url.startsWith('https://'))) return missing;
-  try { return (await stat(resolve(root, photo.file))).isFile() ? {...photo, image: '/img/danang/' + photo.file.split('/').pop()} : missing; } catch { return missing; }
- }));
+ const ledger = await optional(resolve(root, process.env.JAYT_DANANG_PHOTO_LEDGER || 'state/cloud/images/danang-photo-ledger.json')).catch(() => undefined);
+ return filterDanangPhotos(ledger, root) ?? {records: []};
 }
 export async function snapshotInputs({root = '.', feeds, now = Date.now(), tolerateSourceErrors = false} = {}) {
  const paths = {catalog: 'preview-commerce-catalog.json', feeds: 'state/feed-jobs.status.json', entertainment: 'state/entertainment/inventory.json',
@@ -756,6 +774,7 @@ export async function snapshotInputs({root = '.', feeds, now = Date.now(), toler
  paths.danangWeather = 'state/cloud/danang-weather.json';
  paths.imageHarvest = process.env.JAYT_IMAGE_LEDGER || 'state/inbox/image-auto-harvester.json'; // 15/11: live deal pictures live under state/cloud/images (set by snapshot-local.ps1); tests keep the checked-in files
  paths.imageRegistry = process.env.JAYT_IMAGE_REGISTRY || 'IMAGE_REGISTRY.json';
+ paths.danangPhotos = process.env.JAYT_DANANG_PHOTO_LEDGER || 'state/cloud/images/danang-photo-ledger.json';
  paths.deeplinks = 'state/inbox/deeplink-backfill.json';
  paths.couponSnapshot = 'state/inbox/coupons-accesstrade.json';
  const pairs = await Promise.all(Object.entries(paths).map(async ([key, file]) => {
@@ -763,7 +782,8 @@ export async function snapshotInputs({root = '.', feeds, now = Date.now(), toler
   catch (error) { if (!tolerateSourceErrors && key !== 'danangWeather') throw error; return [key, undefined]; }
  }));
  const input = Object.fromEntries(pairs);
-  input.danangPhotos = await loadDanangPhotos(root).catch(error => { if (!tolerateSourceErrors) throw error; return []; });
+ input.danangPhotos = filterDanangPhotos(input.danangPhotos, root);
+ if (input.danangOsm) input.danangOsm.photoLedger = input.danangPhotos;
  // Older collectors used state/shopee-listings.json; only use it when the new file is absent.
  if (!input.listings) {
   try { input.listings = await optional(resolve(root, 'state/shopee-listings.json')); }
@@ -815,6 +835,12 @@ export async function runBuildSnapshot({input, inputFile, outputFile = 'src/site
   failedPlatforms = status?.checked_at && now - Date.parse(status.checked_at) >= 0 && now - Date.parse(status.checked_at) < 2 * HOUR ? status.failedPlatforms ?? [] : [];
  }
  input = shieldInput(input, await readShield(resolve(root, GOLDEN_FILE)), {now, failedPlatforms, allowFixtures});
+ if (input.danangOsm) {
+  // Retained venues must use the current ledger, never a retained photo approval.
+  const ledger = await optional(resolve(root, process.env.JAYT_DANANG_PHOTO_LEDGER || 'state/cloud/images/danang-photo-ledger.json')).catch(() => undefined);
+  const photos = filterDanangPhotos(ledger, root) ?? {records: []};
+  input = {...input, danangPhotos: photos, danangOsm: {...input.danangOsm, photoLedger: photos}};
+ }
  const safety = gateSafetyInput(input, {now, brandPriceReferences: input.brandPriceReferences ?? []});
  await writeSafetyAudit(safety.audit, resolve(root, 'state/out/brand-safety-audit.json'));
  input = safety.input;
@@ -831,6 +857,8 @@ export async function runBuildSnapshot({input, inputFile, outputFile = 'src/site
   await writeSafetyAudit(safety.audit, resolve(root, 'state/out/brand-safety-audit.json'));
   snapshot = buildSnapshot(input, {now, allowFixtures});
  }
+ const contract = checkSnapshotContract(snapshot);
+ console.log('SNAPSHOT_CONTRACT_CHECK', JSON.stringify(contract));
  // Keep raw provenance and issued affiliate URLs in the server bundle only.
  const used = new Set(snapshot.shelves.flatMap(s => s.items.map(item => item.goPath)).filter(Boolean));
  for (const detail of snapshot.productDetails) for (const row of [...detail.platform_prices, ...detail.similar]) used.add(row.goPath);

@@ -1,0 +1,154 @@
+{
+ "schema": "jayt-danang-photo-ledger-v1",
+ "records": [
+  {
+   "venue_id": "osm-node-1",
+   "file": "state/cloud/images/danang/osm-node-1.webp",
+   "source_url": "https://venue.example/photo.png",
+   "page_url": "https://venue.example/cafe",
+   "fetched_at": "2026-11-17T06:00:00.000Z",
+   "status": "ACTIVE",
+   "origin": "official-twitter-image",
+   "aiGenerated": false,
+   "quality": {
+    "width": 1080,
+    "height": 720,
+    "byteLength": 2256434,
+    "whiteRatio": 0,
+    "topBandRatio": 0,
+    "contentHash": "c1363f0f4b039dace8f97a5e3bef8383bf7ef8b3e11d5ab43de668d8e052f0d2",
+    "perceptualHash": "60eabea2215b02fe",
+    "measurement": "LOCAL_PIXELS"
+   },
+   "width": 480,
+   "height": 320,
+   "output_hash": "b921b6a5529a9f743f824b135004a5b5695786282585364bd5399c384d90d073"
+  },
+  {
+   "venue_id": "osm-node-2",
+   "file": null,
+   "source_url": null,
+   "page_url": null,
+   "fetched_at": "2026-11-17T06:00:00.000Z",
+   "status": "MISSING",
+   "reason": "OSM_IMAGE_COMMONS_WEBSITE_TAGS_MISSING"
+  },
+  {
+   "venue_id": "osm-node-3",
+   "file": null,
+   "source_url": null,
+   "page_url": null,
+   "fetched_at": "2026-11-17T06:00:00.000Z",
+   "status": "MISSING",
+   "reason": "OSM_IMAGE_COMMONS_WEBSITE_TAGS_MISSING"
+  },
+  {
+   "venue_id": "osm-node-4",
+   "file": null,
+   "source_url": null,
+   "page_url": null,
+   "fetched_at": "2026-11-17T06:00:00.000Z",
+   "status": "MISSING",
+   "reason": "OSM_IMAGE_COMMONS_WEBSITE_TAGS_MISSING"
+  },
+  {
+   "venue_id": "osm-node-5",
+   "file": null,
+   "source_url": null,
+   "page_url": null,
+   "fetched_at": "2026-11-17T06:00:00.000Z",
+   "status": "MISSING",
+   "reason": "OSM_IMAGE_COMMONS_WEBSITE_TAGS_MISSING"
+  },
+  {
+   "venue_id": "osm-node-6",
+   "file": null,
+   "source_url": null,
+   "page_url": null,
+   "fetched_at": "2026-11-17T06:00:00.000Z",
+   "status": "MISSING",
+   "reason": "OSM_IMAGE_COMMONS_WEBSITE_TAGS_MISSING"
+  },
+  {
+   "venue_id": "osm-node-7",
+   "file": null,
+   "source_url": null,
+   "page_url": null,
+   "fetched_at": "2026-11-17T06:00:00.000Z",
+   "status": "MISSING",
+   "reason": "OSM_IMAGE_COMMONS_WEBSITE_TAGS_MISSING"
+  },
+  {
+   "venue_id": "osm-node-8",
+   "file": null,
+   "source_url": null,
+   "page_url": null,
+   "fetched_at": "2026-11-17T06:00:00.000Z",
+   "status": "MISSING",
+   "reason": "OSM_IMAGE_COMMONS_WEBSITE_TAGS_MISSING"
+  },
+  {
+   "venue_id": "osm-node-9",
+   "file": null,
+   "source_url": null,
+   "page_url": null,
+   "fetched_at": "2026-11-17T06:00:00.000Z",
+   "status": "MISSING",
+   "reason": "OSM_IMAGE_COMMONS_WEBSITE_TAGS_MISSING"
+  },
+  {
+   "venue_id": "osm-node-10",
+   "file": null,
+   "source_url": null,
+   "page_url": null,
+   "fetched_at": "2026-11-17T06:00:00.000Z",
+   "status": "MISSING",
+   "reason": "OSM_IMAGE_COMMONS_WEBSITE_TAGS_MISSING"
+  },
+  {
+   "venue_id": "osm-node-11",
+   "file": null,
+   "source_url": null,
+   "page_url": null,
+   "fetched_at": "2026-11-17T06:00:00.000Z",
+   "status": "MISSING",
+   "reason": "OSM_IMAGE_COMMONS_WEBSITE_TAGS_MISSING"
+  },
+  {
+   "venue_id": "osm-node-12",
+   "file": null,
+   "source_url": null,
+   "page_url": null,
+   "fetched_at": "2026-11-17T06:00:00.000Z",
+   "status": "MISSING",
+   "reason": "OSM_IMAGE_COMMONS_WEBSITE_TAGS_MISSING"
+  },
+  {
+   "venue_id": "osm-node-13",
+   "file": null,
+   "source_url": null,
+   "page_url": null,
+   "fetched_at": "2026-11-17T06:00:00.000Z",
+   "status": "MISSING",
+   "reason": "OSM_IMAGE_COMMONS_WEBSITE_TAGS_MISSING"
+  },
+  {
+   "venue_id": "osm-node-14",
+   "file": null,
+   "source_url": null,
+   "page_url": null,
+   "fetched_at": "2026-11-17T06:00:00.000Z",
+   "status": "MISSING",
+   "reason": "OSM_IMAGE_COMMONS_WEBSITE_TAGS_MISSING"
+  },
+  {
+   "venue_id": "osm-node-15",
+   "file": null,
+   "source_url": null,
+   "page_url": null,
+   "fetched_at": "2026-11-17T06:00:00.000Z",
+   "status": "MISSING",
+   "reason": "OSM_IMAGE_COMMONS_WEBSITE_TAGS_MISSING"
+  }
+ ]
+}

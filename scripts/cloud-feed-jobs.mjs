@@ -7,10 +7,12 @@ import {runDealJob} from './deal-feed-job.mjs';
 import {runFeedJob, d1Client, priceFeedSnapshotBatch} from './price-feed-job.mjs';
 import {runUnknownPriceQueue} from './unknown-link-price-job.mjs';
 import {runDeeplinkQueue, readDeeplinkRoutes} from './deeplink-queue-job.mjs';
-import {runSourceHealthReport} from './source-health-report.mjs';
+import {runSourceHealthReport, updateCrossMarketHealth} from './source-health-report.mjs';
+import {runPriceHistoryCoverage} from './price-history-coverage.mjs';
 import {runCouponSnapshotJob} from './coupon-snapshot-job.mjs';
 import {selectDeals, selectorInput} from './deal-selector.mjs';
 import {readFeedPriceHistory, price_min_30d} from '../lib/feed-price-history.mjs';
+import {dedupeHistoryCandidates} from '../lib/history-candidate-dedupe.mjs';
 import {priceObservationsFor} from '../lib/list-price-evidence.mjs';
 import {buildDailyPicks} from '../lib/daily-picks.mjs';
 import {fetchVenueSources} from './venue-source-job.mjs';
@@ -67,7 +69,7 @@ async function optional(file) {
 
 // History candidates join the catalog before the usual image, redirect and truth gates.
 export async function appendHistoryCandidates(catalog, {now = Date.now(), directory = 'state/out'} = {}) {
- const shopeeHistory = [...((await optional(join(directory, 'shopee-history-candidates.json')))?.records ?? []), ...((await optional(join(directory, 'tiktok-history-candidates.json')))?.records ?? [])];
+ const shopeeHistory = dedupeHistoryCandidates([...((await optional(join(directory, 'shopee-history-candidates.json')))?.records ?? []), ...((await optional(join(directory, 'tiktok-history-candidates.json')))?.records ?? [])]);
  if (shopeeHistory.length) {
   const known = new Set(catalog.records.map(record => record.id));
   catalog.records = [...catalog.records, ...shopeeHistory.filter(record => record?.id && !known.has(record.id) && now - Date.parse(record.observed_at) < 72 * 3600000)];
@@ -598,6 +600,7 @@ export async function runLive({env = process.env, fetchImpl = globalThis.fetch, 
     return {...result, status: result.truthGuard.status === 'PASS' && result.honestyGate.status === 'PASS' ? 'READY_OFFLINE' : 'NEEDS_DATA'};
    }
   }, {root});
+  await runPriceHistoryCoverage({outFile: join(root, 'price-history-coverage.json')});
   await runSourceHealthReport({records: [...healthDirectCoupons, ...healthCoupons], completePlatforms: healthCompletePlatforms, query, root});
   cloudPhase = 'snapshot';
   // Headers alone do not prove recovery: a 200 response body may still time out.
@@ -695,6 +698,7 @@ export async function runLive({env = process.env, fetchImpl = globalThis.fetch, 
   // Shopee deals from JayT's own price history (scripts/observe-prices-job.mjs): only products at least 20% below a higher price seen on an earlier day.
   // They join the catalog like any other record, so the usual image, redirect and truth gates still apply.
   await appendHistoryCandidates(catalog, {now});
+  await updateCrossMarketHealth(catalog.records, {root, now});
   if (env.COPY_METRICS_ENABLED === '1') merged = refreshCopyMetrics(merged, {now});
   // Null keeps publication independent of an unapproved community source.
   delete merged.communityCounts;

@@ -140,6 +140,8 @@ jobs:
         run: node --test tests/legal-and-brand-safety-gate.test.mjs
       - name: Price integrity, bait variants and affiliate truth gates (offline)
         run: node --test tests/price-integrity-auditor.test.mjs tests/deal-selector.test.mjs tests/catalog-hygiene-and-diversity.test.mjs tests/truth-and-affiliate-guard.test.mjs
+      - name: Deal source funnel contract (offline)
+        run: node --test tests/deal-source-funnel.test.mjs
       - name: Resolver redirect and coupon readiness gates (offline)
         run: node --test tests/link-resolver.test.mjs
       - name: Da Nang V2-249 sources, V2-259 ledger and V2-260 showtimes (every 2 hours)
@@ -208,6 +210,22 @@ jobs:
           CLOUDFLARE_API_TOKEN: ${{ secrets.CLOUDFLARE_API_TOKEN }}
           CLOUDFLARE_ACCOUNT_ID: ${{ secrets.CLOUDFLARE_ACCOUNT_ID }}
         run: node scripts/cloud-feed-jobs.mjs --live
+      - name: Report voucher expiry by marketplace
+        if: env.FIXTURES != 'true' && steps.collect.outcome == 'success'
+        run: node scripts/voucher-expiry-histogram.mjs
+      - name: Report voucher shelf funnel by marketplace
+        if: env.FIXTURES != 'true' && steps.collect.outcome == 'success'
+        run: node scripts/voucher-shelf-funnel.mjs
+      - name: Report Shopee voucher shops without deals
+        if: env.FIXTURES != 'true' && steps.collect.outcome == 'success'
+        run: node scripts/shopee-shop-voucher-coverage.mjs
+      - name: Report deal source funnel by marketplace
+        if: env.FIXTURES != 'true' && steps.collect.outcome == 'success'
+        run: node scripts/deal-source-funnel.mjs
+      - name: Audit Da Nang name diacritics from the current live snapshot
+        if: env.FIXTURES != 'true' && steps.collect.outcome == 'success'
+        # Read counts/total in this step's log; full names/first20 are in the feed-jobs artifact below.
+        run: node scripts/danang-diacritics-audit.mjs --events state/cloud/site-snapshot.json
       - name: Save counters even when a feed is HELD
         if: always() && env.FIXTURES != 'true'
         uses: actions/cache/save@v4
@@ -232,6 +250,14 @@ jobs:
           else
             node scripts/snapshot-gate.mjs --input state/cloud/snapshot-input.json --snapshot state/cloud/site-snapshot.json --routes state/cloud/snapshot-routes.json
           fi
+      - name: Report top eight deals with evidence from at least three platforms
+        if: always() && (env.FIXTURES == 'true' || steps.collect.outcome != 'skipped')
+        run: |
+          if [ "$FIXTURES" = "true" ]; then
+            node scripts/top8-platform-evidence.mjs --snapshot state/site-snapshot.json
+          else
+            node scripts/top8-platform-evidence.mjs --snapshot state/cloud/site-snapshot.json
+          fi
       - name: Keep logs, state and outbox for every run
         if: always()
         uses: actions/upload-artifact@v4
@@ -246,8 +272,12 @@ jobs:
             state/cloud-fixtures/
             state/out/brand-safety-audit.json
             state/out/coupons-optimized.json
+            state/out/voucher-expiry-histogram.json
+            state/out/voucher-shelf-funnel.json
+            state/out/shopee-shop-voucher-coverage.json
             state/out/assistant-combos.json
             state/out/danang-live-feed.json
+            state/out/danang-diacritics-audit.json
             state/V2-276.status.json
             state/V2-277.status.json
             state/out/campaign-image-terms.json
