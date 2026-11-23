@@ -1,11 +1,11 @@
-﻿import test from 'node:test';
+import test from 'node:test';
 import assert from 'node:assert/strict';
 import {shopeeDeclaredDeals} from '../lib/shopee-history-deals.mjs';
 import {declaredPercentSale} from '../lib/declared-sale.mjs';
 
 const NOW = Date.parse('2026-11-23T10:00:00+07:00');
 const stamp = '23-11-2026T08:00:00';
-const row = (sku, extra = {}) => ({sku, product_id: '322_' + sku, name: 'Áo thun nữ cotton form rộng', price: 120000, discount: 30, image: 'https://cf.shopee.vn/file/abc', shop_name: 'Shop ' + sku, update_time: stamp,
+const row = (sku, extra = {}) => ({sku, product_id: '322_' + sku, name: 'Áo thun nữ cotton form rộng', price: 120000, discount: 30, image: 'https://cf.shopee.vn/file/abc', shop_name: 'Shop ' + sku, update_time: stamp, url: 'https://shopee.vn/product/1/' + sku,
  aff_link: 'https://go.isclix.com/deep_link/7056405346456083290?url=' + encodeURIComponent('https://shopee.vn/product/1/' + sku), ...extra});
 
 test('dương: dòng có % khai báo 10-50, còn mới, link AccessTrade tới shopee.vn -> bản ghi bậc B chỉ mang %, không có giá gốc', () => {
@@ -33,4 +33,11 @@ test('declaredPercentSale: chỉ nhận số nguyên 10-50, giá 5.000-1.000.000
  for (const bad of [{pct: 9}, {pct: 51}, {pct: 25.5}, {pct: '25'}, {pct: 25, priceVnd: 4999}, {pct: 25, priceVnd: 1000001}, {pct: 25, platform: 'ebay'}]) {
   assert.equal(declaredPercentSale({priceVnd: 100000, platform: 'shopee', ...bad}), null, JSON.stringify(bad));
  }
+});
+
+test('product_url của ứng viên là URL sản phẩm của chính dòng feed và phải trùng tham số url của link; lệch hoặc không phải /product/<shop>/<item> thì giữ lại', () => {
+ const ok = shopeeDeclaredDeals([row('6000001')], {now: NOW}).records[0];
+ assert.equal(ok.product_url, 'https://shopee.vn/product/1/6000001');
+ assert.equal(shopeeDeclaredDeals([row('6000002', {url: 'https://shopee.vn/product/9/6000002'})], {now: NOW}).records.length, 0);
+ assert.equal(shopeeDeclaredDeals([row('6000003', {url: 'https://shopee.vn/search?x=1', aff_link: 'https://go.isclix.com/deep_link/7056405346456083290?url=' + encodeURIComponent('https://shopee.vn/search?x=1')})], {now: NOW}).records.length, 0);
 });

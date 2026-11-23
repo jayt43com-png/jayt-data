@@ -119,7 +119,14 @@ export async function publicationGate({records, guard, total_rows, purpose}, {ht
   const index = cursor++, row = records[index];
   const aff_link = row.aff_link ?? row.affiliate_url;
   let product_url = row.product_url ?? row.source_url;
-  try { if (!product_url) product_url = new URL(aff_link).searchParams.get('url'); } catch { /* Invalid links are rejected individually below. */ }
+  try {
+   if (!product_url) {
+    // Shopee: the registry MUST name the product itself; the product is never read back out of the affiliate link's own url parameter (no fallback, HELD).
+    const fromLink = new URL(aff_link).searchParams.get('url');
+    if (new URL(fromLink).hostname === 'shopee.vn') { rejected.push({index, reason: 'NO_PRODUCT_URL', attempts: 0}); continue; }
+    product_url = fromLink;
+   }
+  } catch { /* Invalid links are rejected individually below. */ }
   // deal_feed merchant is a shop display name, not a channel identifier.
   let platform;
   try { platform = normalizeDestination(product_url).channel; } catch {
