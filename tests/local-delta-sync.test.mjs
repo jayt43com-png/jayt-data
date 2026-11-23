@@ -65,6 +65,7 @@ test('1000 coupons: unchanged = 0 D1 statements; 25 changes = 25 writes and 0 SE
 
 test('deal job: local history, only real price changes, partial pages preserve other deals', async () => {
  const stateDir = await mkdtemp(new URL('../.tmp-delta-deal-', import.meta.url));
+ const historyDir = stateDir + '/history';
  const db = new DatabaseSync(':memory:'); db.exec(schema);
  const calls = [];
  const query = async (sql, params = []) => {
@@ -73,11 +74,12 @@ test('deal job: local history, only real price changes, partial pages preserve o
  };
  let clock = Date.parse(observedAt);
  const rows = dealRows();
- const run = (batch = rows, extra = {}) => runDealJob({domain: 'cellphones.com.vn', execute: true, previousRows: 1,
+ const run = (batch = rows, extra = {}) => runDealJob({domain: 'cellphones.com.vn', execute: true, previousRows: 1, historyDir,
   pagesOverride: [{rows: batch, evidence: {observed_at: new Date(clock).toISOString()}}], ...extra},
  {stateDir, query, now: () => clock, env: {}, fetchImpl: noFetch});
  try {
   const first = await run(); assert.equal(first.status, 'PUBLISHED', JSON.stringify(first));
+  assert.deepEqual(await readdir(historyDir), ['cellphones.fixture.jsonl']);
   calls.length = 0; clock += 3600000;
   assert.equal((await run()).changed_records, 0); assert.equal(calls.length, 1, 'schema probe only');
   calls.length = 0;
@@ -93,7 +95,7 @@ test('deal job: local history, only real price changes, partial pages preserve o
   assert.equal(db.prepare('SELECT COUNT(*) n FROM deal_history').get().n, 1001);
   // History may succeed before an upsert fails. Later retries must not duplicate it.
   changed[0].discount = 240000; changed[0].discount_rate = 0.52; clock += 3600000;
-  const failed = await runDealJob({domain: 'cellphones.com.vn', execute: true, previousRows: 1,
+  const failed = await runDealJob({domain: 'cellphones.com.vn', execute: true, previousRows: 1, historyDir,
    pagesOverride: [{rows: changed, evidence: {observed_at: new Date(clock).toISOString()}}]},
   {stateDir, env: {}, now: () => clock, fetchImpl: noFetch, query: async (sql, params) => {
    if (sql.startsWith('INSERT INTO deal_feed (')) throw Error('D1_REQUEST_FAILED');
