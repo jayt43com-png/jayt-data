@@ -1,6 +1,6 @@
 {
  "schema": "jayt-movie-showtimes-v1",
- "observed_at": "2026-11-23T14:13:11.014Z",
+ "observed_at": "2026-11-23T14:37:32.779Z",
  "cinemas": [
   {
    "cinema_id": "metiz-danang",
@@ -12,18 +12,6 @@
      "date": "2026-11-23",
      "movies": [
       {
-       "title": "CHỊ CHỊ EM EM 3",
-       "rating": "T18",
-       "slots": [
-        {
-         "time": "21:50",
-         "room": "Rạp 01",
-         "format": "2D"
-        }
-       ],
-       "poster_url": "https://admin.metiz.vn/Fileuploads/images/poster-phim/350x495_5_.jpg"
-      },
-      {
        "title": "KẺ HỒI SINH",
        "rating": "T16",
        "slots": [
@@ -34,18 +22,6 @@
         }
        ],
        "poster_url": "https://admin.metiz.vn/Fileuploads/images/poster%20film/350x495-khs.jpg"
-      },
-      {
-       "title": "TRẠI GIAM HẠNH PHÚC",
-       "rating": "T16",
-       "slots": [
-        {
-         "time": "21:40",
-         "room": "Rạp 05",
-         "format": "2D"
-        }
-       ],
-       "poster_url": "https://admin.metiz.vn/Fileuploads/images/poster%20film/350x495-tghp.jpg"
       }
      ]
     },
@@ -306,19 +282,7 @@
    "days": [
     {
      "date": "2026-11-23",
-     "movies": [
-      {
-       "title": "TRẠI GIAM HẠNH PHÚC",
-       "rating": "T16",
-       "slots": [
-        {
-         "time": "21:30",
-         "room": "Screen01",
-         "format": "2D"
-        }
-       ]
-      }
-     ]
+     "movies": []
     },
     {
      "date": "2026-11-24",
