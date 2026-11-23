@@ -121,3 +121,28 @@ test('interval-only evidence does not invent a midnight closing time', () => {
  assert.equal(venueFields(venue, '2026-11-17T16:58:00Z').open_until, '2026-11-17T16:59:00.000Z');
  assert.equal(venueFields(venue, '2026-11-17T16:59:00Z').open_now, false);
 });
+
+for (const [label, source, time, open, until] of [
+ ['matching source before closing', 'Tu 08:00-24:00', '2026-11-17T16:59:59.999Z', true, '2026-11-17T17:00:00.000Z'],
+ ['different day at 23:59', 'We 08:00-24:00', '2026-11-17T16:59:00.000Z', false, undefined],
+ ['different opening at 23:59', 'Tu 09:00-24:00', '2026-11-17T16:59:00.000Z', false, undefined],
+ ['missing source at 23:59', undefined, '2026-11-17T16:59:00.000Z', false, undefined],
+ ['mismatched source before closing', 'We 08:00-24:00', '2026-11-17T16:58:59.999Z', true, '2026-11-17T16:59:00.000Z'],
+]) test(`midnight evidence: ${label} -> open_now ${open}`, () => {
+ const input = feed('Tu 08:00-23:59');
+ input.venues[0].tags.opening_hours = source;
+ const snapshot = buildSnapshot({fixtureOnly: true, danangOsm: input}, {now: Date.parse(time), allowFixtures: true});
+ const row = snapshot.shelves.flatMap(s => s.items).find(v => v.venueId === original.id);
+ assert.ok(row);
+ assert.equal(row.open_now, open);
+ assert.equal(row.open_until, until);
+ assert.equal(Object.hasOwn(row, 'open_until'), until !== undefined);
+});
+
+test('midnight evidence: many stale source tags -> every interval keeps its own boundary', () => {
+ for (let i = 0; i < 1000; i++) {
+  const venue = feed('Tu 08:00-23:59').venues[0];
+  venue.tags.opening_hours = 'We 08:00-24:00';
+  assert.equal(venueFields(venue, '2026-11-17T16:59:00Z').open_now, false);
+ }
+});
