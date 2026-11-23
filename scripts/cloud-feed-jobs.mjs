@@ -69,7 +69,7 @@ async function optional(file) {
 
 // History candidates join the catalog before the usual image, redirect and truth gates.
 export async function appendHistoryCandidates(catalog, {now = Date.now(), directory = 'state/out'} = {}) {
- const shopeeHistory = dedupeHistoryCandidates([...((await optional(join(directory, 'shopee-history-candidates.json')))?.records ?? []), ...((await optional(join(directory, 'tiktok-history-candidates.json')))?.records ?? [])]);
+ const shopeeHistory = dedupeHistoryCandidates([...((await optional(join(directory, 'shopee-history-candidates.json')))?.records ?? []), ...((await optional(join(directory, 'tiktok-history-candidates.json')))?.records ?? []), ...((await optional(join(directory, 'tiki-history-candidates.json')))?.records ?? [])]);
  if (shopeeHistory.length) {
   const known = new Set(catalog.records.map(record => record.id));
   catalog.records = [...catalog.records, ...shopeeHistory.filter(record => record?.id && !known.has(record.id) && now - Date.parse(record.observed_at) < 72 * 3600000)];
@@ -711,7 +711,7 @@ export async function runLive({env = process.env, fetchImpl = globalThis.fetch, 
   // the verified link joins the registry (so it gets a /go route and an image redirect proof), a candidate that fails the check is dropped, never shown on trust.
   {
    const known = new Set((merged.links ?? []).map(link => link.aff_link));
-   const pending = catalog.records.filter(record => record.fixtureOnly === false && ['shopee', 'tiktok'].includes(record.platform) && record.affiliate_url && !known.has(record.affiliate_url));
+   const pending = catalog.records.filter(record => record.fixtureOnly === false && ['shopee', 'tiktok', 'tiki'].includes(record.platform) && record.affiliate_url && !known.has(record.affiliate_url));
    if (pending.length) {
     let gates = null;
     try { gates = await publicationGate({records: pending, guard: guardFeed(pending), total_rows: pending.length}, {...gateOptions, http: redirectHttp(fetchImpl), minimumRecords: 1}); }
