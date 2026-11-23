@@ -1,6 +1,6 @@
 {
  "schema": "jayt-movie-showtimes-v1",
- "observed_at": "2026-11-21T13:45:28.321Z",
+ "observed_at": "2026-11-22T02:20:49.943Z",
  "cinemas": [
   {
    "cinema_id": "metiz-danang",
@@ -8,55 +8,6 @@
    "source_url": "https://metiz.vn/Film/PartialMovieShowTime?sId=1",
    "booking_url": "https://metiz.vn/lich-chieu-phim.html",
    "days": [
-    {
-     "date": "2026-11-21",
-     "movies": [
-      {
-       "title": "CHỊ CHỊ EM EM 3",
-       "rating": "T18",
-       "slots": [
-        {
-         "time": "21:50",
-         "room": "Rạp 01",
-         "format": "2D"
-        }
-       ]
-      },
-      {
-       "title": "KẺ HỒI SINH",
-       "rating": "T16",
-       "slots": [
-        {
-         "time": "22:20",
-         "room": "Rạp 04",
-         "format": "2D"
-        }
-       ]
-      },
-      {
-       "title": "NGÀY CON CÒN MẸ",
-       "rating": "T16",
-       "slots": [
-        {
-         "time": "21:30",
-         "room": "Rạp 02",
-         "format": "2D"
-        }
-       ]
-      },
-      {
-       "title": "TRẠI GIAM HẠNH PHÚC",
-       "rating": "T16",
-       "slots": [
-        {
-         "time": "21:40",
-         "room": "Rạp 05",
-         "format": "2D"
-        }
-       ]
-      }
-     ]
-    },
     {
      "date": "2026-11-22",
      "movies": [
@@ -76,11 +27,6 @@
        "rating": "P",
        "slots": [
         {
-         "time": "09:10",
-         "room": "Rạp 03",
-         "format": "2D"
-        },
-        {
          "time": "17:30",
          "room": "Rạp 03",
          "format": "2D"
@@ -91,11 +37,6 @@
        "title": "(LỒNG TIẾNG) MA MÚT CON VƯỢT KỶ BĂNG HÀ",
        "rating": "P",
        "slots": [
-        {
-         "time": "09:15",
-         "room": "Rạp 04",
-         "format": "2D"
-        },
         {
          "time": "14:40",
          "room": "Rạp 02",
@@ -199,8 +140,219 @@
        "rating": "T16",
        "slots": [
         {
-         "time": "09:20",
+         "time": "15:00",
+         "room": "Rạp 01",
+         "format": "2D"
+        },
+        {
+         "time": "17:00",
+         "room": "Rạp 01",
+         "format": "2D"
+        },
+        {
+         "time": "19:30",
          "room": "Rạp 02",
+         "format": "2D"
+        },
+        {
+         "time": "21:30",
+         "room": "Rạp 02",
+         "format": "2D"
+        }
+       ]
+      },
+      {
+       "title": "TRẠI GIAM HẠNH PHÚC",
+       "rating": "T16",
+       "slots": [
+        {
+         "time": "10:40",
+         "room": "Rạp 04",
+         "format": "2D"
+        },
+        {
+         "time": "12:00",
+         "room": "Rạp 05",
+         "format": "2D"
+        },
+        {
+         "time": "13:00",
+         "room": "Rạp 04",
+         "format": "2D"
+        },
+        {
+         "time": "14:25",
+         "room": "Rạp 05",
+         "format": "2D"
+        },
+        {
+         "time": "15:20",
+         "room": "Rạp 04",
+         "format": "2D"
+        },
+        {
+         "time": "16:50",
+         "room": "Rạp 05",
+         "format": "2D"
+        },
+        {
+         "time": "17:40",
+         "room": "Rạp 04",
+         "format": "2D"
+        },
+        {
+         "time": "19:15",
+         "room": "Rạp 05",
+         "format": "2D"
+        },
+        {
+         "time": "20:00",
+         "room": "Rạp 04",
+         "format": "2D"
+        },
+        {
+         "time": "21:00",
+         "room": "Rạp 03",
+         "format": "2D"
+        },
+        {
+         "time": "21:40",
+         "room": "Rạp 05",
+         "format": "2D"
+        }
+       ]
+      }
+     ]
+    },
+    {
+     "date": "2026-11-23",
+     "movies": [
+      {
+       "title": "(LỒNG TIẾNG) CHÀNG MÈO MANG MŨ",
+       "rating": "P",
+       "slots": [
+        {
+         "time": "16:05",
+         "room": "Rạp 02",
+         "format": "2D"
+        }
+       ]
+      },
+      {
+       "title": "(LỒNG TIẾNG) KIẾN LÉ PHIÊU LƯU KÉ",
+       "rating": "P",
+       "slots": [
+        {
+         "time": "17:30",
+         "room": "Rạp 03",
+         "format": "2D"
+        }
+       ]
+      },
+      {
+       "title": "(LỒNG TIẾNG) MA MÚT CON VƯỢT KỶ BĂNG HÀ",
+       "rating": "P",
+       "slots": [
+        {
+         "time": "14:40",
+         "room": "Rạp 02",
+         "format": "2D"
+        },
+        {
+         "time": "18:05",
+         "room": "Rạp 02",
+         "format": "2D"
+        }
+       ]
+      },
+      {
+       "title": "BÍ KÍP LUYỆN CƯỚP",
+       "rating": "T18",
+       "slots": [
+        {
+         "time": "12:25",
+         "room": "Rạp 02",
+         "format": "2D"
+        }
+       ]
+      },
+      {
+       "title": "BÒ SỮA BAY",
+       "rating": "T18",
+       "slots": [
+        {
+         "time": "15:30",
+         "room": "Rạp 03",
+         "format": "2D"
+        },
+        {
+         "time": "19:00",
+         "room": "Rạp 03",
+         "format": "2D"
+        }
+       ]
+      },
+      {
+       "title": "CHỊ CHỊ EM EM 3",
+       "rating": "T18",
+       "slots": [
+        {
+         "time": "21:50",
+         "room": "Rạp 01",
+         "format": "2D"
+        }
+       ]
+      },
+      {
+       "title": "DUNE: HÀNH TINH CÁT: PHẦN HAI (CHIẾU LẠI)",
+       "rating": "T16",
+       "slots": [
+        {
+         "time": "11:50",
+         "room": "Rạp 01",
+         "format": "2D"
+        }
+       ]
+      },
+      {
+       "title": "ĐẤU TRƯỜNG SINH TỬ: BÌNH MINH NGÀY CHIÊU QUÂN",
+       "rating": "T16",
+       "slots": [
+        {
+         "time": "09:50",
+         "room": "Rạp 03",
+         "format": "2D"
+        },
+        {
+         "time": "12:40",
+         "room": "Rạp 03",
+         "format": "2D"
+        },
+        {
+         "time": "19:00",
+         "room": "Rạp 01",
+         "format": "2D"
+        }
+       ]
+      },
+      {
+       "title": "KẺ HỒI SINH",
+       "rating": "T16",
+       "slots": [
+        {
+         "time": "22:20",
+         "room": "Rạp 04",
+         "format": "2D"
+        }
+       ]
+      },
+      {
+       "title": "NGÀY CON CÒN MẸ",
+       "rating": "T16",
+       "slots": [
+        {
+         "time": "11:00",
+         "room": "Rạp 04",
          "format": "2D"
         },
         {
@@ -230,13 +382,13 @@
        "rating": "T16",
        "slots": [
         {
-         "time": "09:35",
-         "room": "Rạp 05",
+         "time": "09:30",
+         "room": "Rạp 01",
          "format": "2D"
         },
         {
-         "time": "10:40",
-         "room": "Rạp 04",
+         "time": "10:05",
+         "room": "Rạp 02",
          "format": "2D"
         },
         {
@@ -302,54 +454,12 @@
    "booking_url": "https://www.lottecinemavn.com/",
    "days": [
     {
-     "date": "2026-11-21",
-     "movies": [
-      {
-       "title": "TRẠI GIAM HẠNH PHÚC",
-       "rating": "T16",
-       "slots": [
-        {
-         "time": "21:00",
-         "room": "Screen02",
-         "format": "2D"
-        },
-        {
-         "time": "21:30",
-         "room": "Screen01",
-         "format": "2D"
-        }
-       ]
-      },
-      {
-       "title": "NGÀY CON CÒN MẸ",
-       "rating": "T16",
-       "slots": [
-        {
-         "time": "21:50",
-         "room": "Screen03",
-         "format": "2D"
-        }
-       ]
-      }
-     ]
-    },
-    {
      "date": "2026-11-22",
      "movies": [
       {
        "title": "TRẠI GIAM HẠNH PHÚC",
        "rating": "T16",
        "slots": [
-        {
-         "time": "08:30",
-         "room": "Screen02",
-         "format": "2D"
-        },
-        {
-         "time": "09:00",
-         "room": "Screen01",
-         "format": "2D"
-        },
         {
          "time": "10:30",
          "room": "Screen04",
@@ -437,11 +547,6 @@
        "rating": "T16",
        "slots": [
         {
-         "time": "08:45",
-         "room": "Screen03",
-         "format": "2D"
-        },
-        {
          "time": "17:10",
          "room": "Screen03",
          "format": "2D"
@@ -458,12 +563,18 @@
        "rating": null,
        "slots": [
         {
-         "time": "08:55",
-         "room": "Screen04",
-         "format": "2D"
-        },
-        {
          "time": "15:35",
+         "room": "Screen03",
+         "format": "2D"
+        }
+       ]
+      },
+      {
+       "title": "KIẾN LÉ PHIÊU LƯU KÉ",
+       "rating": null,
+       "slots": [
+        {
+         "time": "13:55",
          "room": "Screen03",
          "format": "2D"
         }
@@ -479,13 +590,152 @@
          "format": "2D"
         }
        ]
+      }
+     ]
+    },
+    {
+     "date": "2026-11-23",
+     "movies": [
+      {
+       "title": "TRẠI GIAM HẠNH PHÚC",
+       "rating": "T16",
+       "slots": [
+        {
+         "time": "08:30",
+         "room": "Screen02",
+         "format": "2D"
+        },
+        {
+         "time": "09:00",
+         "room": "Screen01",
+         "format": "2D"
+        },
+        {
+         "time": "10:30",
+         "room": "Screen04",
+         "format": "2D"
+        },
+        {
+         "time": "11:00",
+         "room": "Screen02",
+         "format": "2D"
+        },
+        {
+         "time": "11:30",
+         "room": "Screen01",
+         "format": "2D"
+        },
+        {
+         "time": "13:00",
+         "room": "Screen04",
+         "format": "2D"
+        },
+        {
+         "time": "13:30",
+         "room": "Screen02",
+         "format": "2D"
+        },
+        {
+         "time": "14:00",
+         "room": "Screen01",
+         "format": "2D"
+        },
+        {
+         "time": "15:30",
+         "room": "Screen04",
+         "format": "2D"
+        },
+        {
+         "time": "16:00",
+         "room": "Screen02",
+         "format": "2D"
+        },
+        {
+         "time": "16:30",
+         "room": "Screen01",
+         "format": "2D"
+        },
+        {
+         "time": "18:00",
+         "room": "Screen04",
+         "format": "2D"
+        },
+        {
+         "time": "18:30",
+         "room": "Screen02",
+         "format": "2D"
+        },
+        {
+         "time": "19:00",
+         "room": "Screen01",
+         "format": "2D"
+        },
+        {
+         "time": "19:55",
+         "room": "Screen03",
+         "format": "2D"
+        },
+        {
+         "time": "20:30",
+         "room": "Screen04",
+         "format": "2D"
+        },
+        {
+         "time": "21:00",
+         "room": "Screen02",
+         "format": "2D"
+        },
+        {
+         "time": "21:30",
+         "room": "Screen01",
+         "format": "2D"
+        }
+       ]
       },
       {
-       "title": "KIẾN LÉ PHIÊU LƯU KÉ",
+       "title": "NGÀY CON CÒN MẸ",
+       "rating": "T16",
+       "slots": [
+        {
+         "time": "15:35",
+         "room": "Screen03",
+         "format": "2D"
+        },
+        {
+         "time": "17:45",
+         "room": "Screen03",
+         "format": "2D"
+        }
+       ]
+      },
+      {
+       "title": "MA MÚT CON VƯỢT KỶ BĂNG HÀ",
        "rating": null,
        "slots": [
         {
-         "time": "13:55",
+         "time": "08:55",
+         "room": "Screen04",
+         "format": "2D"
+        }
+       ]
+      },
+      {
+       "title": "ĐẤU TRƯỜNG SINH TỬ: BÌNH MINH NGÀY CHIÊU QUÂN",
+       "rating": "T16",
+       "slots": [
+        {
+         "time": "12:35",
+         "room": "Screen03",
+         "format": "2D"
+        }
+       ]
+      },
+      {
+       "title": "RE-RUN: DUNE PART 2",
+       "rating": "T16",
+       "slots": [
+        {
+         "time": "09:15",
          "room": "Screen03",
          "format": "2D"
         }
