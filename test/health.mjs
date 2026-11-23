@@ -272,7 +272,7 @@ export async function testHealth() {
   } finally { globalThis.fetch = originalFetch; Date.now = originalNow; }
 
   const toml = await readFile(new URL('../wrangler.health.toml', import.meta.url), 'utf8');
-  for (const part of ['name = "jayt-health"', 'main = "src/health.js"', 'crons = ["*/5 * * * *"]',
+  for (const part of ['name = "jayt-health"', 'main = "src/health.js"', 'crons = ["0 * * * *"]',
    'binding = "JAYT_DATA_DB"', 'database_id = "e96bd0b5-d582-476b-84bb-be2ab1d2bc7f"']) assert.ok(toml.includes(part));
   assert.ok(!toml.includes('TELEGRAM_BOT_TOKEN')); assert.ok(!toml.includes('TELEGRAM_CHAT_ID'));
   assert.ok(!toml.includes('HEALTH_COMMERCE_'), 'Commerce contract is fixed by the task');
