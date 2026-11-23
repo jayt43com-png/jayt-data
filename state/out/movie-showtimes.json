@@ -1,6 +1,6 @@
 {
  "schema": "jayt-movie-showtimes-v1",
- "observed_at": "2026-11-23T09:06:28.269Z",
+ "observed_at": "2026-11-23T12:33:19.983Z",
  "cinemas": [
   {
    "cinema_id": "metiz-danang",
@@ -11,60 +11,6 @@
     {
      "date": "2026-11-23",
      "movies": [
-      {
-       "title": "(LỒNG TIẾNG) KIẾN LÉ PHIÊU LƯU KÉ",
-       "rating": "P",
-       "slots": [
-        {
-         "time": "17:30",
-         "room": "Rạp 03",
-         "format": "2D"
-        }
-       ],
-       "poster_url": "https://admin.metiz.vn/Fileuploads/images/poster%20film/2_1__kl-teaser_poster-700x1000.jpg",
-       "poster": {
-        "src": "/img/1eb310bb11.webp",
-        "width": 400,
-        "height": 600,
-        "credit": "Metiz Cinemas"
-       }
-      },
-      {
-       "title": "(LỒNG TIẾNG) MA MÚT CON VƯỢT KỶ BĂNG HÀ",
-       "rating": "P",
-       "slots": [
-        {
-         "time": "18:05",
-         "room": "Rạp 02",
-         "format": "2D"
-        }
-       ],
-       "poster_url": "https://admin.metiz.vn/Fileuploads/images/poster%20film/mmc_main_470x700.jpg",
-       "poster": {
-        "src": "/img/b260bdde33.webp",
-        "width": 400,
-        "height": 600,
-        "credit": "Metiz Cinemas"
-       }
-      },
-      {
-       "title": "BÒ SỮA BAY",
-       "rating": "T18",
-       "slots": [
-        {
-         "time": "19:00",
-         "room": "Rạp 03",
-         "format": "2D"
-        }
-       ],
-       "poster_url": "https://admin.metiz.vn/Fileuploads/images/poster%20film/teaser_poster_bsb_digital_2.jpg",
-       "poster": {
-        "src": "/img/fb0b8fbd02.webp",
-        "width": 400,
-        "height": 600,
-        "credit": "Metiz Cinemas"
-       }
-      },
       {
        "title": "CHỊ CHỊ EM EM 3",
        "rating": "T18",
@@ -78,24 +24,6 @@
        "poster_url": "https://admin.metiz.vn/Fileuploads/images/poster-phim/350x495_5_.jpg",
        "poster": {
         "src": "/img/5d70acac6c.webp",
-        "width": 400,
-        "height": 600,
-        "credit": "Metiz Cinemas"
-       }
-      },
-      {
-       "title": "ĐẤU TRƯỜNG SINH TỬ: BÌNH MINH NGÀY CHIÊU QUÂN",
-       "rating": "T16",
-       "slots": [
-        {
-         "time": "19:00",
-         "room": "Rạp 01",
-         "format": "2D"
-        }
-       ],
-       "poster_url": "https://admin.metiz.vn/Fileuploads/images/poster%20film/700wx1000h-hunger.jpg",
-       "poster": {
-        "src": "/img/9579127b98.webp",
         "width": 400,
         "height": 600,
         "credit": "Metiz Cinemas"
@@ -124,16 +52,6 @@
        "rating": "T16",
        "slots": [
         {
-         "time": "17:00",
-         "room": "Rạp 01",
-         "format": "2D"
-        },
-        {
-         "time": "19:30",
-         "room": "Rạp 02",
-         "format": "2D"
-        },
-        {
          "time": "21:30",
          "room": "Rạp 02",
          "format": "2D"
@@ -151,21 +69,6 @@
        "title": "TRẠI GIAM HẠNH PHÚC",
        "rating": "T16",
        "slots": [
-        {
-         "time": "16:50",
-         "room": "Rạp 05",
-         "format": "2D"
-        },
-        {
-         "time": "17:40",
-         "room": "Rạp 04",
-         "format": "2D"
-        },
-        {
-         "time": "19:15",
-         "room": "Rạp 05",
-         "format": "2D"
-        },
         {
          "time": "20:00",
          "room": "Rạp 04",
@@ -521,26 +424,6 @@
        "rating": "T16",
        "slots": [
         {
-         "time": "16:30",
-         "room": "Screen01",
-         "format": "2D"
-        },
-        {
-         "time": "18:00",
-         "room": "Screen04",
-         "format": "2D"
-        },
-        {
-         "time": "18:30",
-         "room": "Screen02",
-         "format": "2D"
-        },
-        {
-         "time": "19:00",
-         "room": "Screen01",
-         "format": "2D"
-        },
-        {
          "time": "19:55",
          "room": "Screen03",
          "format": "2D"
@@ -563,23 +446,6 @@
        ],
        "poster": {
         "src": "/img/06af5fe878.webp",
-        "width": 400,
-        "height": 600,
-        "credit": "Lotte Cinema Việt Nam"
-       }
-      },
-      {
-       "title": "NGÀY CON CÒN MẸ",
-       "rating": "T16",
-       "slots": [
-        {
-         "time": "17:45",
-         "room": "Screen03",
-         "format": "2D"
-        }
-       ],
-       "poster": {
-        "src": "/img/861ca1c419.webp",
         "width": 400,
         "height": 600,
         "credit": "Lotte Cinema Việt Nam"
