@@ -715,6 +715,7 @@ export async function runLive({env = process.env, fetchImpl = globalThis.fetch, 
   merged.bestHours = await optional('state/out/best-hours.json') ?? previousInput?.bestHours;
   // 21/11 DN-03: Metiz showtimes (scripts/movie-showtimes-job.mjs); the snapshot shows them only while observed_at is within 24 h.
   merged.movieShowtimes = await optional('state/out/movie-showtimes.json') ?? undefined;
+  merged.danangLandmarks = await optional('state/cloud/images/danang-landmark-ledger.json') ?? undefined;
   const copyDeadline = Date.now() + 15000;
   const input = lightMode ? merged : await prepareCopyVariants(merged, buildSnapshot(merged, {now}).copy, {
    rewrite: args => { need(Date.now() < copyDeadline, 'CLOUD_COPY_BUDGET_HELD'); return rewrite(args); }, apiKey: env.GEMINI_API_KEY ?? ''});
