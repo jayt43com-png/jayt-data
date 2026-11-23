@@ -86,3 +86,7 @@ test('Neon 1b #1: trace tự nhất quán của www.tiktok.com / sản phẩm kh
  other.steps = [{url: other.start_url, status: 302, location: other.final_url}, {url: other.final_url, status: 200, location: null}];
  assert.equal(redirectResultPass(other, 'tiktokshop', undefined, {product_url: SOURCE, aff_link: START}), false);
 });
+test('Soát lại P2#1: khóa thừa không phải tham số theo dõi ở đích (sku_id, spid, product_id) bị từ chối; tham số theo dõi (utm_*, aff_sid, atnct*, sub_id) vẫn được', () => {
+ for (const extra of ['&sku_id=999', '&spid=999', '&product_id=2', '&shop_id=9', '&region_override=US']) assert.equal(pass({dest: DEST + extra}), false, extra);
+ for (const extra of ['&utm_medium=aff', '&sub_id1=abc', '&atnct4=zz', '&fbclid=x']) assert.equal(pass({dest: DEST + extra}), true, extra);
+});
