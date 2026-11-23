@@ -1,0 +1,15 @@
+{
+ "shopee": [
+  {"id": "sku:1", "platform": "shopee", "source": "fixture", "observed_at": "2026-11-18T11:00:00Z", "price_vnd": 45000, "image": "https://down-vn.img.susercontent.com/file/test"},
+  {"id": "sku:2", "platform": "shopee", "source": "fixture", "observed_at": "2026-11-18T11:00:00Z", "price_vnd": 43000, "image": "https://down-vn.img.susercontent.com/file/test"},
+  {"id": "sku:3", "platform": "shopee", "source": "fixture", "observed_at": "2026-11-18T11:00:00Z", "price_vnd": 40000},
+  {"id": "sku:4", "platform": "shopee", "source": "fixture", "observed_at": "2026-11-18T11:00:00Z", "listingPrice": 90000},
+  {"id": "sku:6", "platform": "shopee", "source": "fixture", "observed_at": "2026-11-18T11:00:00Z"}
+ ],
+ "tiktokshop": [
+  {"id": "sku:1", "platform": "tiktok shop", "source": "fixture", "observed_at": "2026-11-18T11:00:00Z", "price_vnd": 35000}
+ ],
+ "lazada": [],
+ "tiki": [],
+ "cellphones": []
+}

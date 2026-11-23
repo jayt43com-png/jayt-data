@@ -4,6 +4,7 @@ import {mkdtemp, readFile, writeFile, rm, mkdir} from 'node:fs/promises';
 import {join} from 'node:path';
 import {spawnSync} from 'node:child_process';
 import {crossMarketIdentity, matchCrossMarketProducts, crossMarketCounts, writeCrossMarketGroups} from '../lib/cross-market-matcher.mjs';
+import {specKey, sameSpec} from '../lib/cross-market-spec-guard.mjs';
 
 const now = Date.parse('2026-11-17T05:00:00Z'), ttl = 72 * 3600000;
 const row = (platform = 'tiki', patch = {}) => ({platform, id: platform + ':15', name: 'Apple iPhone 15 128GB',
@@ -68,10 +69,15 @@ test('ghép: model pro, pro max, plus và 5G -> giữ từng biến thể', () =
  const groups = match(names.map((name, index) => row('tiki', {id: String(index), name})));
  assert.equal(new Set(groups.map(group => group.key)).size, names.length);
 });
-test('ghép: màu khác hoặc chưa rõ -> không gộp; đen và black -> cùng nhóm', () => {
- const groups = match([row(), row('shopee', {color: 'đen'}), row('tiktok', {name: 'iPhone 15 128GB Black'}), row('lazada', {color: 'trắng'})]);
- assert.equal(groups.length, 3);
- assert.equal(groups.find(group => group.marketplaces_count === 2).members.length, 2);
+test('ghép: màu khác hoặc chưa rõ -> cùng nhóm khi cùng model và cấu hình', () => {
+ const records = [row(), row('shopee', {color: 'đen'}), row('tiktok', {name: 'iPhone 15 128GB Black'}),
+  row('lazada', {name: 'iPhone 15 128GB trắng'})];
+ const groups = match(records);
+ assert.equal(groups.length, 1);
+ assert.equal(groups[0].marketplaces_count, 4);
+ assert.equal(groups[0].members.length, 4);
+ assert.deepEqual(match([...records].reverse()), groups);
+ assert.deepEqual(match(records), groups);
 });
 test('ghép: RAM và bộ nhớ với dấu gạch chéo -> cùng khóa, RAM khác -> tách', () => {
  const groups = match([row('tiki', {name: 'Samsung Galaxy A55 8/128GB'}), row('shopee', {name: 'Samsung Galaxy A55 8GB 128GB'}),
@@ -151,12 +157,116 @@ test('ghi nhóm: tệp trước hỏng -> báo lỗi, không ghi đè', async t 
  await assert.rejects(writeCrossMarketGroups([row()], {now, outFile, dryRun: false}), SyntaxError);
  assert.equal(await readFile(outFile, 'utf8'), '{');
 });
-test('đột biến: bỏ dung lượng khỏi khóa -> hợp đồng bắt được ghép sai', async () => {
+test('đột biến: bỏ dung lượng khỏi khóa cũ -> bộ chặn vẫn tách đúng', async () => {
  const code = await readFile(new URL('../lib/cross-market-matcher.mjs', import.meta.url), 'utf8');
- const mutant = code.replace('JSON.stringify([productBrand, model, capacity, colors])', 'JSON.stringify([productBrand, model, colors])');
+ const mutant = code.replace("'./cross-market-spec-guard.mjs'", JSON.stringify(new URL('../lib/cross-market-spec-guard.mjs', import.meta.url).href))
+  .replace('JSON.stringify([productBrand, model, capacity])', 'JSON.stringify([productBrand, model])');
  assert.notEqual(mutant, code);
  const module = await import('data:text/javascript;base64,' + Buffer.from(mutant).toString('base64'));
- assert.throws(() => assert.equal(module.matchCrossMarketProducts([row(), row('shopee', {name: 'iPhone 15 256GB'})], {now}).length, 2), assert.AssertionError);
+ assert.equal(module.matchCrossMarketProducts([row(), row('shopee', {name: 'iPhone 15 256GB'})], {now}).length, 2);
+});
+
+for (const [label, left, right, expected] of [
+ ['128GB khác 256GB', 'iPhone 15 128GB', 'iPhone 15 256GB', false],
+ ['bản thường khác Pro', 'iPhone 15 128GB', 'iPhone 15 Pro 128GB', false],
+ ['Pro khác Pro Max', 'iPhone 15 Pro 128GB', 'iPhone 15 Pro Max 128GB', false],
+ ['khác thế hệ', 'iPhone 14 128GB', 'iPhone 15 128GB', false],
+ ['khác màu vẫn cùng cấu hình', 'iPhone 15 128GB đen', 'iPhone 15 128GB trắng', true],
+ ['thiếu dung lượng một bên', 'iPhone 15', 'iPhone 15 128GB', false],
+ ['thiếu dung lượng cả hai bên', 'iPhone 15', 'iPhone 15', false],
+ ['tiếng Việt và viết tắt G', 'Điện thoại iPhone 15 bộ nhớ 128 G', 'iPhone 15 128GB', true],
+ ['số thập phân dấu phẩy', 'Apple A123 1,5 TB', 'Apple A123 1.5TB', true],
+ ['số thập phân khác nhau', 'Apple A123 1.5TB', 'Apple A123 1.6TB', false],
+ ['đổi đơn vị TB và GB', 'Apple A123 1TB', 'Apple A123 1024GB', true],
+ ['trùng khớp hoàn toàn', 'iPhone 15 Pro 128GB', 'iPhone 15 Pro 128GB', true],
+ ['chuỗi rỗng', '', '', false],
+ ['sai kiểu', null, 123, false],
+ ['RAM khác nhau', 'Galaxy A55 RAM 8GB 128GB', 'Galaxy A55 RAM 12GB 128GB', false],
+ ['RAM thiếu một bên', 'Galaxy A55 RAM 8GB 128GB', 'Galaxy A55 128GB', false],
+ ['RAM viết tắt và dấu gạch', 'Galaxy A55 8/128G', 'Galaxy A55 8GB 128GB', true],
+ ['RAM nhãn sau', 'Galaxy A55 8GB RAM 128GB', 'Galaxy A55 RAM 8GB 128GB', true],
+ ['5G không phải dung lượng', 'Galaxy A55 5G 128GB', 'Galaxy A55 5G 128 GB', true],
+ ['nhiều dung lượng không rõ lựa chọn', 'iPhone 15 128GB/256GB', 'iPhone 15 128GB/256GB', false],
+ ['dung lượng bằng không', 'iPhone 15 0GB', 'iPhone 15 0GB', false],
+ ['Plus khác Mini', 'iPhone 15 Plus 128GB', 'iPhone 15 Mini 128GB', false],
+ ['Ultra khác thường', 'Galaxy S24 Ultra 256GB', 'Galaxy S24 256GB', false]
+]) test(`cấu hình: ${label} -> ${expected}`, () => {
+ assert.equal(sameSpec(left, right), expected);
+ assert.equal(sameSpec(right, left), expected);
+});
+
+test('trích cấu hình: có dung lượng, RAM, phiên bản và màu -> trả giá trị chuẩn hóa', () => {
+ assert.deepEqual(specKey('Điện thoại Samsung Galaxy S24 Ultra RAM 12GB 256G màu đen'),
+  {capacity: ['256gb'], ram: ['12gb'], version: ['ultra'], model: 'galaxys24', color: ['den']});
+ assert.deepEqual(specKey(''), {capacity: [], ram: [], version: [], model: null, color: []});
+});
+
+test('nối bộ chặn: cùng mã model riêng khác phiên bản -> tách, giữ mọi thành viên', () => {
+ const rows = ['Anker A1234 10000mAh', 'Anker A1234 Pro 10000mAh', 'Anker A1234 Pro Max 10000mAh']
+  .flatMap(name => ['tiki', 'shopee'].map(platform => row(platform, {id: name, name, model: 'A1234'})));
+ const groups = match(rows);
+ assert.equal(groups.length, 3);
+ assert.ok(groups.every(group => group.marketplaces_count === 2 && group.members.length === 2));
+ assert.deepEqual(match(rows), match([...rows].reverse()));
+ assert.deepEqual(match(rows), groups);
+});
+
+test('nhóm đúng: cấu hình thống nhất -> giữ nguyên khóa và mã nhóm', () => {
+ const records = [row(), row('shopee')], identity = crossMarketIdentity(records[0]);
+ const groups = match(records);
+ assert.equal(groups.length, 1);
+ assert.equal(groups[0].key, identity.key);
+ assert.deepEqual(match(records), match(records));
+ assert.equal(groups[0].members.length, records.length);
+});
+
+test('bộ chặn: model con dùng mã riêng -> không ghép X100 với X100V', () => {
+ const groups = match(['Sony X100 128GB', 'Sony X100V 128GB'].map((name, index) =>
+  row(index ? 'shopee' : 'tiki', {name, model: 'X100'})));
+ assert.equal(groups.length, 2);
+ assert.ok(groups.every(group => group.marketplaces_count === 1));
+});
+
+test('tải bộ chặn: 1000 SKU đúng và một biến thể -> giữ nhóm đúng, tách biến thể', () => {
+ const records = Array.from({length: 1000}, (_, index) => row(index % 2 ? 'tiki' : 'shopee',
+  {id: String(index), name: 'Sony X100 128GB', model: 'X100'}));
+ const groups = match([...records, row('lazada', {name: 'Sony X100 Pro 128GB', model: 'X100'})]);
+ assert.equal(groups.length, 2);
+ assert.equal(groups.reduce((count, group) => count + group.members.length, 0), records.length + 1);
+ assert.equal(groups.find(group => group.marketplaces_count === 2).members.length, records.length);
+});
+
+test('đột biến cấu hình: bỏ kiểm phiên bản -> test bắt được ghép Pro với Pro Max', async () => {
+ const code = await readFile(new URL('../lib/cross-market-spec-guard.mjs', import.meta.url), 'utf8');
+ const mutant = code.replace('spec.capacity, spec.ram, spec.version, spec.model', 'spec.capacity, spec.ram, spec.model');
+ assert.notEqual(mutant, code);
+ const module = await import('data:text/javascript;base64,' + Buffer.from(mutant).toString('base64'));
+ assert.throws(() => assert.equal(module.sameSpec('iPhone 15 Pro 128GB', 'iPhone 15 Pro Max 128GB'), false), assert.AssertionError);
+});
+
+test('đo catalog: chạy trước và sau bộ chặn -> báo nhóm đa sàn và nhóm bị tách', async t => {
+ const {snapshotInputs} = await import('../scripts/build-snapshot.mjs');
+ const code = await readFile(new URL('../lib/cross-market-matcher.mjs', import.meta.url), 'utf8');
+ const unguarded = code.replace("'./cross-market-spec-guard.mjs'", JSON.stringify(new URL('../lib/cross-market-spec-guard.mjs', import.meta.url).href))
+  .replace(/guardCrossMarketGroups\(\[\.\.\.groups.values\(\)\], member =>\s*latest.get\(JSON.stringify\(\[member.marketplace, member.sku.trim\(\)\]\)\)\?\.row\)/, '[...groups.values()]');
+ assert.ok(unguarded.includes('return [...groups.values()]'));
+ const before = await import('data:text/javascript;base64,' + Buffer.from(unguarded).toString('base64'));
+ const measure = (records, at) => {
+  const original = before.matchCrossMarketProducts(records, {now: at}), guarded = matchCrossMarketProducts(records, {now: at});
+  const split = original.filter(group => group.marketplaces_count >= 2 &&
+   guarded.filter(candidate => candidate.members.some(member => group.members.some(old =>
+    member.marketplace === old.marketplace && member.sku === old.sku))).length > 1).length;
+  return {records: records.length, before: crossMarketCounts(original).groups_2_plus,
+   after: crossMarketCounts(guarded).groups_2_plus, split};
+ };
+ const at = Date.now(), input = await snapshotInputs({tolerateSourceErrors: true, now: at});
+ const catalog = measure(input.catalog?.records ?? [], at);
+ t.diagnostic('catalog cục bộ: ' + JSON.stringify(catalog));
+ const fixture = ['Sony X100 128GB', 'Sony X100 Pro 128GB', 'Sony X100 Pro Max 128GB']
+  .flatMap(name => ['tiki', 'shopee'].map(platform => row(platform, {id: name, name, model: 'X100'})));
+ const result = measure(fixture, now);
+ assert.deepEqual(result, {records: fixture.length, before: 1, after: 3, split: 1});
+ t.diagnostic('fixture có nguồn: ' + JSON.stringify(result));
 });
 test('CLI: catalog và hai tệp lịch sử -> đếm ba sàn, mặc định không ghi', async t => {
  const directory = await workspace(t), input = join(directory, 'catalog.json'), outFile = join(directory, 'groups.json');

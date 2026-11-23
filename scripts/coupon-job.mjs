@@ -20,7 +20,7 @@ export const APPROVED_COUPON_MERCHANTS = Object.freeze(['shopee']);
 export const BASELINE_ROWS = 3716; // API count on 30-31/10
 export const MIN_FIRST_RUN_SELECTED_ROWS = 1000;
 export const MAX_SELECTED = 5000;
-const LIMIT = 50, MAX_PAGES = 140; // the feed reached 5,274 rows on 01/11
+const LIMIT = 50, MAX_PAGES = 200; // the feed reached 5,274 rows on 01/11 and 7,290 on 20/11 (146 pages): 140 pages cut it, every run was HELD COUPON_FETCH_INCOMPLETE and the voucher shelf went empty
 function need(condition, code) { if (!condition) throw Error(code); }
 const iso = value => new Date(value).toISOString();
 // An unclosed "<tag" (no closing >) would otherwise survive the first pass.
@@ -95,7 +95,7 @@ export async function fetchCouponPagesComplete(token, opts) {
  Object.assign(progress, {pages_fetched: pages.length, unique_rows: ids.size, repair_passes: repairs, stop});
  return {pages, ...progress, stop};
 }
-export async function fetchCouponPages(token, {merchantId, fetchImpl, now, waitImpl = wait, progress = {}, maxPages = MAX_PAGES, pageCache = null, wave = 3, paceMs = 0}) {
+export async function fetchCouponPages(token, {merchantId, fetchImpl, now, waitImpl = wait, progress = {}, maxPages = MAX_PAGES, pageCache = null, wave = 3, paceMs = 0, rateLimitWaits = []}) {
  need(Number.isSafeInteger(maxPages) && maxPages > 0 && maxPages <= MAX_PAGES, 'ARGUMENTS_INVALID');
  const pages = [], seen = new Set(), ids = new Set();
  Object.assign(progress, {stop: 'FETCH_FAILED', page: 0, pages_fetched: 0, unique_rows: 0, provider_count: null});
@@ -104,10 +104,20 @@ export async function fetchCouponPages(token, {merchantId, fetchImpl, now, waitI
  const pageUrl = page => ENDPOINT + '?limit=' + LIMIT + '&page=' + page + '&is_next_day_coupon=false' + (merchantId === undefined ? '' : '&merchant=' + encodeURIComponent(merchantId));
  // A runner request can time out or reset (AbortError / network TypeError): retry the same page with a growing pause before giving the job up (run 42686900573 died at page 38).
  const transient = error => ['AbortError', 'TimeoutError', 'TypeError'].includes(error?.name);
+ // 20/11: a rate limit (HTTP 429) that src/accesstrade.js get() gives up on (Retry-After > 5 s, or its run-wide retry ledger spent) used to abort the whole pass at page 140.
+ // A local run may wait: bounded extra backoff (rateLimitWaits, e.g. 15 s, 30 s, 60 s) on the SAME page; pages already fetched stay in the page cache and the next run resumes.
+ // When the limit still holds the pass stops with stop = RATE_LIMITED_PARTIAL and the page numbers still missing - an explicit 'pages missing' state, never a complete-looking feed.
  const getRetry = async url => {
+  let limited = 0;
   for (let attempt = 1; ; attempt++) {
    try { return await get(url, token, fetchImpl, now); }
-   catch (error) { if (!transient(error) || attempt >= 4) throw error; await waitImpl(1000 * attempt); }
+   catch (error) {
+    if (error?.message === 'API_RATE_LIMITED') {
+     if (limited >= rateLimitWaits.length) { progress.stop = 'RATE_LIMITED_PARTIAL'; progress.rate_limited_at_page = progress.page; progress.pages_cached = pageCache?.size?.() ?? null; throw error; }
+     await waitImpl(rateLimitWaits[limited++]); attempt--; continue;
+    }
+    if (!transient(error) || attempt >= 4) throw error; await waitImpl(1000 * attempt);
+   }
   }
  };
  const WAVE = Math.max(1, Math.min(3, wave)), ahead = new Map();
@@ -308,7 +318,7 @@ export async function runCouponJob(options, {fetchImpl = (...args) => globalThis
    const token = await readToken(options.envFile);
    const pageCache = options.pageCacheFile ? await openPageCache(options.pageCacheFile, {now}) : null;
    let fetched;
-   try { fetched = await fetchCouponPagesComplete(token, {merchantId, fetchImpl, now, waitImpl, progress, pageCache, ...(options.execute ? {wave: 1, paceMs: 1100} : {})}); }
+   try { fetched = await fetchCouponPagesComplete(token, {merchantId, fetchImpl, now, waitImpl, progress, pageCache, ...(options.execute ? {wave: 1, paceMs: 1100, rateLimitWaits: [15000, 30000, 60000]} : {})}); }
    finally { await pageCache?.flush().catch(() => {}); }
    // A complete pass starts the next run from fresh pages; only an interrupted pass leaves pages for resuming.
    if (pageCache && ['SHORT_PAGE', 'PROVIDER_COUNT_REACHED'].includes(fetched.stop)) { pageCache.clear(); await pageCache.flush().catch(() => {}); }

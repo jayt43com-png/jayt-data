@@ -11,7 +11,7 @@ import {discoveryReason} from '../src/discovery.js';
 import {windowFor} from '../src/normalize.js';
 import {guardRecord, redirectEvidenceWarnings} from '../lib/truth-and-affiliate-guard.mjs';
 import {readRedirectEvidence} from './redirect-evidence.mjs';
-import {collectMultiCoupons, COUPON_JOBS} from './coupon-multi-job.mjs';
+import {collectMultiCoupons, readCouponInbox, COUPON_JOBS} from './coupon-multi-job.mjs';
 import permissions from '../config/campaign-permissions.json' with {type: 'json'};
 import {collectVenueSources} from './venue-source-job.mjs';
 import {TRANSACTIONS_JOB, runTransactionsJob, transactionDay} from './at-transactions-job.mjs';
@@ -190,7 +190,7 @@ export async function runFeedJobs({inputFile, statusFile = 'state/feed-jobs.stat
  const input = await optional(inputFile ?? new URL('../state/inbox/discovery.json', import.meta.url)) ?? {};
  need(!inputFile || Object.keys(input).length, 'FEED_JOBS_INPUT_MISSING');
  if (!inputFile) input.manual = await optional(new URL('../state/editorial/discovery-manual.json', import.meta.url));
- if (!inputFile && jobs.some(job => COUPON_JOBS.includes(job))) input.coupons = await optional(new URL('../state/inbox/coupon-multi.json', import.meta.url));
+ if (!inputFile && jobs.some(job => COUPON_JOBS.includes(job))) input.coupons = await readCouponInbox();
  const result = await collectFeedJobs(input, {jobs: jobs.filter(job => job !== TRANSACTIONS_JOB), now, previous: await optional(statusFile), evidence: await readRedirectEvidence(evidenceDir)});
  if (fable) result.internal_jobs = {fable: await runFableJobs({input: inputFile ? input.fable ?? {} : undefined, dryRun, now,
   token: !dryRun && !inputFile ? process.env.ACCESSTRADE_API_TOKEN : undefined,

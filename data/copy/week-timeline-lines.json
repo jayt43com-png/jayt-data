@@ -2,7 +2,7 @@
  {
   "id": "week-timeline-01",
   "category": "week-timeline",
-  "template": "Tuần này có mốc {event} vào {day} · bạn xem trước điều kiện.",
+  "template": "Mốc {event} mở ngày {day}, lưu sẵn món để bớt thêm.",
   "fields": ["event", "day"],
   "requiredFields": ["event", "day"]
  },
@@ -72,14 +72,14 @@
  {
   "id": "week-timeline-11",
   "category": "week-timeline",
-  "template": "Lịch hẹn tuần này: {event} vào {time} ngày {date} đã kiểm nguồn.",
+  "template": "{event} mở lúc {time} ngày {date}, bỏ giỏ sẵn để áp mã.",
   "fields": ["event", "time", "date"],
   "requiredFields": ["event", "time", "date"]
  },
  {
   "id": "week-timeline-12",
   "category": "week-timeline",
-  "template": "Tuần này đón mốc {event} lúc {time} {day} · xem điều kiện chi tiết.",
+  "template": "Mốc {event} mở lúc {time} {day}, bỏ giỏ trước để bớt thêm.",
   "fields": ["event", "time", "day"],
   "requiredFields": ["event", "time", "day"]
  }

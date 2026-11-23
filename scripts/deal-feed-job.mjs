@@ -54,6 +54,8 @@ function decodeFeedText(value) {
 }
 const ALL_CATEGORY_DOMAINS = ['tiki.vn', 'concung.com', 'klook.com'];
 const EXCLUDED_NAME_TERMS = ['thuốc', 'thực phẩm chức năng', 'thuốc lá', 'rượu', '18+', 'vay', 'bảo hiểm'];
+// 21/11 Lazada AccessTrade feed is one category (health_and_beauty, campaign lazada_kol): approved with these extra name exclusions (no medicine, supplements, adult goods).
+const LAZADA_EXTRA_EXCLUDED_TERMS = ['viên uống', 'dược', 'tpcn', 'sinh lý', 'kích dục', 'bao cao su', 'người lớn', 'collagen uống', 'thực phẩm bổ sung'];
 const USED_NAME_TERMS = ['cũ', 'like new', 'trưng bày'];
 function hasNameTerm(name, terms) {
  const words = ' ' + name.normalize('NFC').toLowerCase().replace(/[^\p{L}\p{N}+]+/gu, ' ') + ' ';
@@ -119,13 +121,16 @@ export async function readToken(envFile) {
 // empty body (00_COMMAND_CENTER\QUY_CHUAN_NGUON_VA_AFFILIATE_JAYT43.md mục 00);
 // that must surface as its own held reason, never read as "no deals".
 // 14/11: AccessTrade answers 429 (Retry-After: 1) when pages arrive back to back; every rotating crawl since 13/11 23:45 died at page 2. Honour Retry-After, up to 5 tries.
-export async function rawGet(url, token, fetchImpl, now, {sleep = ms => new Promise(resolve => setTimeout(resolve, ms)), tries = 5} = {}) {
+export async function rawGet(url, token, fetchImpl, now, {sleep = ms => new Promise(resolve => setTimeout(resolve, ms)), tries = 5, extraWaits = []} = {}) {
+ let extra = 0;
  for (let attempt = 1; ; attempt++) {
   try { return await rawGetOnce(url, token, fetchImpl, now); }
   catch (error) {
    // 17/11: a dropped DNS lookup / reset connection (TypeError 'fetch failed') is retried like a rate limit.
    if (error instanceof TypeError && /fetch failed/i.test(error.message) && attempt < tries) { await sleep(2000 * attempt); continue; }
-   if (error?.message !== 'DEAL_SOURCE_RATE_LIMITED' || attempt >= tries) throw Error(error?.message === 'DEAL_SOURCE_RATE_LIMITED' ? 'DEAL_SOURCE_HTTP_FAILED' : error?.message);
+   // 20/11: after the 5 quick tries a local crawl may wait longer (extraWaits, e.g. 15 s, 30 s, 60 s) on the SAME page; the real HTTP status is kept on the error so a held run says 429 or 5xx instead of one generic code.
+   if (error?.message === 'DEAL_SOURCE_RATE_LIMITED' && attempt >= tries && extra < extraWaits.length) { await sleep(extraWaits[extra++]); attempt--; continue; }
+   if (error?.message !== 'DEAL_SOURCE_RATE_LIMITED' || attempt >= tries) throw Object.assign(Error(error?.message === 'DEAL_SOURCE_RATE_LIMITED' ? 'DEAL_SOURCE_HTTP_FAILED' : error?.message), error?.message === 'DEAL_SOURCE_RATE_LIMITED' ? {http_status: 429} : error?.http_status ? {http_status: error.http_status} : {});
    await sleep(Math.min(5000, (error.retryAfterMs ?? 1000) + 250));
   }
  }
@@ -139,7 +144,7 @@ async function rawGetOnce(url, token, fetchImpl, now) {
   const response = await fetchImpl(u.href, {method: 'GET', headers: {Authorization: 'token ' + token, Accept: 'application/json'}, redirect: 'manual', signal: controller.signal});
   if (response.status === 403) throw Error('DEAL_SOURCE_FORBIDDEN_403');
   if (response.status === 429) { const wait = Number(response.headers.get('retry-after')); throw Object.assign(Error('DEAL_SOURCE_RATE_LIMITED'), {retryAfterMs: Number.isFinite(wait) && wait > 0 ? wait * 1000 : 1000}); }
-  need(response.status === 200, 'DEAL_SOURCE_HTTP_FAILED');
+  if (response.status !== 200) throw Object.assign(Error('DEAL_SOURCE_HTTP_FAILED'), {http_status: response.status});
   need(/^application\/json/i.test(response.headers.get('content-type') || ''), 'DEAL_SOURCE_CONTENT_TYPE_INVALID');
   need(!(Number(response.headers.get('content-length')) > MAX_BYTES), 'DEAL_SOURCE_MAX_BYTES');
   const text = await response.text();
@@ -148,14 +153,22 @@ async function rawGetOnce(url, token, fetchImpl, now) {
  } finally { clearTimeout(timer); }
 }
 
+export const MIN_PARTIAL_PAGES = 10;
 // 14/11: AccessTrade rate-limits back-to-back paging (429, Retry-After 1). A real crawl (execute) spaces its pages by paceMs; tests with fake fetches pass 0.
-export async function fetchDealPages(token, {domain, fetchImpl, now, maxPages = DEFAULT_MAX_PAGES, startPage = 1, paceMs = 0, sleep = ms => new Promise(resolve => setTimeout(resolve, ms))}) {
+export async function fetchDealPages(token, {domain, fetchImpl, now, maxPages = DEFAULT_MAX_PAGES, startPage = 1, paceMs = 0, extraWaits = [], sleep = ms => new Promise(resolve => setTimeout(resolve, ms))}) {
  const pages = [], seen = new Set();
+ let missing = null;
  let stop = 'PAGE_CAP_REACHED';
  for (let page = startPage; page < startPage + maxPages; page++) {
   if (paceMs > 0 && page > startPage) await sleep(paceMs);
   const url = ORIGIN + '/v1/datafeeds?domain=' + domain + '&limit=' + LIMIT + '&page=' + page;
-  const x = await rawGet(url, token, fetchImpl, now);
+  let x;
+  try { x = await rawGet(url, token, fetchImpl, now, {extraWaits, sleep}); }
+  catch (error) {
+   // A rate limit that outlasts every wait ends the pass, but the pages already read are kept (a rotating crawl is partial by design) and the stop is explicit; with fewer than MIN_PARTIAL_PAGES nothing is kept.
+   if (error?.http_status === 429 && pages.length >= MIN_PARTIAL_PAGES) { stop = 'RATE_LIMITED_PARTIAL'; missing = {from_page: page, pages_kept: pages.length}; break; }
+   throw error;
+  }
   // One malformed provider page must not cost a rotating crawl its other pages.
   let body;
   try { body = JSON.parse(x.text.replace(/:\s*NaN\b/g, ': null')); } catch { continue; }
@@ -168,7 +181,7 @@ export async function fetchDealPages(token, {domain, fetchImpl, now, maxPages = 
   if (e.rows.length < LIMIT) { stop = 'SHORT_PAGE'; break; }
   if (Number.isSafeInteger(e.count) && page * LIMIT >= e.count) { stop = 'PROVIDER_COUNT_REACHED'; break; }
  }
- return {pages, stop};
+ return {pages, stop, ...(missing ? {missing} : {})};
 }
 
 function money(value) {
@@ -195,7 +208,8 @@ export function parseDealRow(x, domain, approvedCategories, now, referenceOnly =
  // No used-condition column exists in deal_feed; reject instead of silently
  // presenting these products as new, on every storefront.
  if (hasNameTerm(name, USED_NAME_TERMS)) return {held: 'USED_PRODUCT'};
- if (ALL_CATEGORY_DOMAINS.includes(domain) && excludedName(name)) return {held: 'EXCLUDED_PRODUCT'};
+ if ((ALL_CATEGORY_DOMAINS.includes(domain) || domain === 'lazada.vn') && excludedName(name)) return {held: 'EXCLUDED_PRODUCT'};
+ if (domain === 'lazada.vn' && hasNameTerm(name, LAZADA_EXTRA_EXCLUDED_TERMS)) return {held: 'EXCLUDED_PRODUCT'};
  if (!isJaytVertical(domain, x.cate, approvedCategories)) return {held: 'NOT_A_JAYT_VERTICAL'};
  if (!referenceOnly && Number(x.status_discount) === 0) return {held: 'DEAL_STATUS_INACTIVE'};
  const listing_price_vnd = money(x.price), price_vnd = referenceOnly && (x.discount === 0 || x.discount === '0') ? listing_price_vnd : money(x.discount);
@@ -243,7 +257,7 @@ export function parseDealRow(x, domain, approvedCategories, now, referenceOnly =
  if (typeof x.image === 'string') {
   try { const i = new URL(x.image); if (i.protocol === 'https:' && !i.username && !i.password && !i.port) image = i.href; } catch {}
  }
- if (ALL_CATEGORY_DOMAINS.includes(domain) && !image) return {held: 'IMAGE_REQUIRED'};
+ if ((ALL_CATEGORY_DOMAINS.includes(domain) || domain === 'lazada.vn') && !image) return {held: 'IMAGE_REQUIRED'};
  return {
   record: {
    ...partnerOfferFields(x, dest.href),
@@ -498,20 +512,20 @@ export async function runDealJob(options, {fetchImpl = (...args) => globalThis.f
   const minFirstRun = options.minFirstRun ?? DOMAIN_POLICIES[options.domain].minFirstRun;
   const previousRows = options.previousRows ?? 1;
   const approvedCategories = options.categoriesFile ? JSON.parse(await readFile(options.categoriesFile, 'utf8')) : [];
-  let pages, stop;
+  let pages, stop, partial = null;
   if (options.pagesOverride) {
    const override = options.pagesOverride; // offline test injection, like --feed-file elsewhere
    pages = Array.isArray(override) ? override : override.pages;
    stop = Array.isArray(override) ? 'SHORT_PAGE' : override.stop;
   } else {
    const token = await readToken(options.envFile);
-   const fetched = await fetchDealPages(token, {domain: options.domain, fetchImpl, now, maxPages: options.maxPages, startPage: options.startPage, paceMs: options.paceMs ?? (options.execute && !options.pagesOverride && !options.noPace ? 1100 : 0)});
-   pages = fetched.pages; stop = fetched.stop;
+   const fetched = await fetchDealPages(token, {domain: options.domain, fetchImpl, now, maxPages: options.maxPages, startPage: options.startPage, paceMs: options.paceMs ?? (options.execute && !options.pagesOverride && !options.noPace ? 1100 : 0), extraWaits: options.execute && !options.pagesOverride ? [15000, 30000, 60000] : []});
+   pages = fetched.pages; stop = fetched.stop; partial = fetched.missing ?? null;
   }
   // REPEATED_PAGE means the loop gave up before the provider's own end or the
   // deliberate per-run cap; a deal missed that way must never look complete.
   // PAGE_CAP_REACHED is the intended Lazada-sized partial crawl, not a fault.
-  need(['SHORT_PAGE', 'PROVIDER_COUNT_REACHED', 'PAGE_CAP_REACHED'].includes(stop), 'DEAL_FETCH_INCOMPLETE');
+  need(['SHORT_PAGE', 'PROVIDER_COUNT_REACHED', 'PAGE_CAP_REACHED', 'RATE_LIMITED_PARTIAL'].includes(stop), 'DEAL_FETCH_INCOMPLETE');
   const received_at = iso(now());
   const safety = gateSafetyInput(pages.map(page => ({records: page.rows.map(row => ({...row,
    name: decodeFeedText(row.name), observedPrice: money(row.discount)}))})), {now: now()});
@@ -590,7 +604,7 @@ export async function runDealJob(options, {fetchImpl = (...args) => globalThis.f
   } else await publishFeedDelta(delta, query, {kind: 'deal', runId});
   for (const statement of priceObservationStatements(delta)) await query(statement.sql, statement.params);
   await delta.commit([{total_rows: feed.total_rows, selected_rows: feed.records.length}, ...recent.results], runId);
-  return {status: 'PUBLISHED', changed_records: delta.changed.length, removed_records: delta.removed.length, total_rows: feed.total_rows, records: feed.records.length, held: feed.held.length, duplicates: feed.duplicates.length, observed_at: feed.observed_at, ...verification};
+  return {status: 'PUBLISHED', ...(stop === 'RATE_LIMITED_PARTIAL' ? {stop, pages_missing: partial} : {}), changed_records: delta.changed.length, removed_records: delta.removed.length, total_rows: feed.total_rows, records: feed.records.length, held: feed.held.length, duplicates: feed.duplicates.length, observed_at: feed.observed_at, ...verification};
  } catch (error) {
   if (/^CLOUD_(?:AFFILIATE_REDIRECT_HELD|AFFILIATE_CHECK_BUDGET_HELD|TRUTH_GUARD_HELD|HONESTY_GATE_HELD)$/.test(error.message ?? '')) return {
    status: options.domain === 'cellphones.com.vn' && error.message === 'CLOUD_AFFILIATE_REDIRECT_HELD' ? 'LOCAL_ONLY' : 'HELD',
@@ -598,7 +612,7 @@ export async function runDealJob(options, {fetchImpl = (...args) => globalThis.f
   // Only locally defined codes survive; transport errors can echo the token.
   const codes = /^(?:DELTA_[A-Z_]+|DEAL_(?:EMPTY|ROWS_BELOW_HALF|SELECTED_ROWS_BELOW_HALF|BELOW_BASELINE|FIRST_RUN_TOO_SMALL|STAGE_INCOMPLETE|NO_SELECTION|SELECTION_OVERFLOW|ITEM_TOO_LARGE|FETCH_INCOMPLETE|STATUS_INACTIVE|SOURCE_STRUCTURE_BELOW_TENTH|SOURCE_FORBIDDEN_403|SOURCE_HTTP_FAILED|SOURCE_CONTENT_TYPE_INVALID|SOURCE_MAX_BYTES|SOURCE_ORIGIN_REJECTED)|DOMAIN_NOT_ALLOWED|PREVIOUS_ROWS_INVALID|ACCESSTRADE_ENV_FILE_REQUIRED|ACCESSTRADE_API_TOKEN_MISSING|D1_CONFIG_REQUIRED|D1_REQUEST_FAILED|ENVELOPE_REJECTED|PROVIDER_PAGE_LIMIT_VIOLATION)$/;
   const known = codes.test(error?.message || '');
- return {status: 'HELD', reason: known ? error.message : 'DEAL_JOB_FAILED', records: 0, ...(price_check ? {price_check} : {}), ...(known ? {} : diagnose(error))};
+ return {status: 'HELD', reason: known ? error.message : 'DEAL_JOB_FAILED', records: 0, ...(error?.http_status ? {http_status: error.http_status} : {}), ...(price_check ? {price_check} : {}), ...(known ? {} : diagnose(error))};
  }
  finally { await delta?.close(); }
 }

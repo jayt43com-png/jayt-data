@@ -82,17 +82,50 @@ test('upsert: all rows invalid in a large batch -> fail without partial output',
  assert.equal(row.status, 0);
 });
 
-test('upsert: broken freshness or status condition -> contract checks catch the mutation', async () => {
+test('thời điểm: chuỗi có múi giờ -> chọn giao dịch mới hơn theo thời gian thực', () => {
+ const previous = {...row, updated_at:'2026-11-13T23:59:59Z'};
+ const latest = {...row, status:1, updated_at:'2026-11-13T19:00:00-05:00'};
+ assert.deepEqual(mergeConversions([previous], [latest], now), [{...latest, reconciled_at:now}]);
+});
+
+test('thời điểm: số hoặc mảng có thể ép thành ngày -> từ chối cả dữ liệu cũ và mới', () => {
+ for (const updated_at of [0, [now]]) {
+  const invalid = {...row, updated_at};
+  assert.throws(() => mergeConversions([invalid], [], now), /CONVERSION_INVALID/);
+  assert.throws(() => mergeConversions([], [invalid], now), /CONVERSION_INVALID/);
+ }
+});
+
+test('thời điểm: mốc Unix bằng 0 -> nhận chuỗi ngày, từ chối đồng hồ sai kiểu', () => {
+ const epoch = '1970-01-01T00:00:00Z', transaction = {...row, updated_at:epoch};
+ assert.deepEqual(mergeConversions([], [transaction], epoch), [{...transaction, reconciled_at:epoch}]);
+ for (const invalid of [0, [now]])
+  assert.throws(() => mergeConversions([], [transaction], invalid), /CONVERSIONS_INPUT_INVALID/);
+});
+
+test('thời điểm: dòng sai kiểu ở cuối lô lớn -> từ chối toàn bộ, giữ giao dịch đã lưu', () => {
+ const previous = [{...row, reconciled_at:now}], before = structuredClone(previous);
+ const incoming = Array.from({length:1000}, (_, index) => ({...row, tx_id:String(index)}));
+ incoming.push({...row, updated_at:[now]});
+ assert.throws(() => mergeConversions(previous, incoming, now), /CONVERSION_INVALID/);
+ assert.deepEqual(previous, before);
+});
+
+test('upsert: broken freshness, status or timestamp check -> contract checks catch the mutation', async () => {
  const source = await readFile(new URL('../scripts/conversions-job.mjs', import.meta.url), 'utf8');
  const verify = merge => {
   const latest = {...row, status:1, amount:200, updated_at:now};
   assert.deepEqual(merge([row], [latest], now), [{...latest, reconciled_at:now}]);
   assert.throws(() => merge([], [{...row, status:3}], now), /CONVERSION_INVALID/);
+  assert.throws(() => merge([], [{...row, updated_at:[now]}], now), /CONVERSION_INVALID/);
+  assert.throws(() => merge([], [row], 0), /CONVERSIONS_INPUT_INVALID/);
  };
  verify(mergeConversions);
  for (const [before, after] of [
   ['Date.parse(row.updated_at) > Date.parse(old.updated_at)', 'Date.parse(row.updated_at) < Date.parse(old.updated_at)'],
-  ['![0, 1, 2].includes(row.status)', 'false']
+  ['![0, 1, 2].includes(row.status)', 'false'],
+  ["typeof row.updated_at !== 'string'", 'false'],
+  ["typeof reconciledAt !== 'string'", 'false']
  ]) {
   assert.ok(source.includes(before));
   const mutant = await import('data:text/javascript;base64,' + Buffer.from(source.replace(before, after)).toString('base64'));

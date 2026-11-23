@@ -191,11 +191,13 @@ test('jayt_note: thiếu đường nguồn -> bộ sinh không xuất câu chưa
  assert.ok(rows.length > 0);
  assert.ok(rows.every(row => !Object.hasOwn(row, 'jayt_note') && !Object.hasOwn(row, 'noteEvidence')));
 });
+// 21/11: similar items must be displayed ones; the candidates of these tests are put on a shelf first.
+const showAll = (snapshot, input) => { const shelf = snapshot.shelves.find(row => row.id === 'quick-picks'); for (const row of input.catalog.records) if (!snapshot.shelves.some(s => s.items.some(item => item.id === row.platform + ':' + row.id))) shelf.items.push({id: row.platform + ':' + row.id, status: 'AVAILABLE'}); };
 test('similar: cùng ngành và biên ±20% -> chọn đúng giá, tối đa 4 canonical khác', async () => {
  const input = await detailSample();
  const candidates = input.catalog.records.filter(row => row.platform === 'shopee' && !row.id.endsWith('-0'));
  candidates.forEach((row, index) => { row.model = 'TESTONLY-similar-' + index; row.observedPrice = row.salePrice = [80000, 120000, 79999, 120001, 90000, 95000, 105000][index % 7]; });
- const snapshot = build(input), row = detail(snapshot);
+ const snapshot = build(input); showAll(snapshot, input); const row = detail({productDetails: project(input, snapshot)});
  assert.equal(row.similar.length, 4);
  assert.equal(new Set(row.similar.map(row => row.canonical_group_key)).size, row.similar.length);
  for (const other of row.similar) assert.ok(other.price_vnd >= 80000 && other.price_vnd <= 120000 && other.category === row.category);
@@ -224,7 +226,7 @@ test('similar: tất cả ứng viên hết hạn hoặc sai giá -> không mấ
 test('similar: tải nhiều và thiếu link -> tối đa 4 món, mọi đường mua được xác minh', async () => {
  const input = await detailSample();
  input.catalog.records.forEach((row, index) => { if (index) row.model = 'TESTONLY-alternative-' + index; });
- const snapshot = build(input), row = detail(snapshot);
+ const snapshot = build(input); showAll(snapshot, input); const row = detail({productDetails: project(input, snapshot)});
  assert.equal(row.similar.length, 4);
  const links = input.links.filter(link => link.platform === 'shopee');
  const output = buildProductDetails(snapshot, {records: input.catalog.records, links, now});
@@ -269,4 +271,113 @@ test('snapshot tự động: giá đối chiếu ngoài kệ -> registry vẫn g
   const routes = JSON.parse(await readFile(routesFile, 'utf8'));
   assert.ok(routes.some(route => route.goPath === comparison.goPath));
  } finally { await rm(directory, {recursive: true, force: true}); }
+});
+
+const dailyHistoryFor = (record, days, priceAt) => Array.from({length: days}, (_, index) => ({
+ item_id: record.id,
+ platform: record.platform,
+ variant_key: record.variant_key,
+ price_vnd: priceAt(index),
+ observed_at: new Date(now - (days - index) * 86400000).toISOString(),
+ source: 'fixture',
+ source_kind: 'FIXTURE_API',
+ source_url: record.product_url,
+ fixtureOnly: true
+}));
+
+test('price_history_summary: đủ 7 ngày VN -> gắn đúng thống kê vào productDetails và qua schema/gate', async () => {
+ const input = await detailSample();
+ const seed = input.catalog.priceObservations[0];
+ const prices = [120000, 100000, 150000, 180000, 200000, 140000, 160000];
+ input.catalog.priceObservations = dailyHistoryFor({...input.catalog.records[0], variant_key: seed.variant_key}, 7, i => prices[i]);
+ const snapshot = build(input), row = detail(snapshot);
+ assert.deepEqual(row.price_history_summary, {
+  days_observed: 7,
+  first_seen: new Date(now - 7 * 86400000).toISOString(),
+  low_vnd: 100000,
+  low_seen_at: new Date(now - 6 * 86400000).toISOString(),
+  high_vnd: 200000,
+  current_vnd: 100000,
+  position: 'thap_nhat',
+  text_code: 'low_in_days',
+  text_vars: {days_observed: 7}
+ });
+ assert.deepEqual(schemaErrors(snapshot, schema), []);
+ assert.equal(validateSnapshot(snapshot, schema, {now, links: input.links, allowFixtures: true}).status, 'PASS');
+
+ const midPrices = [110000, 90000, 120000, 130000, 150000, 125000, 140000];
+ input.catalog.priceObservations = dailyHistoryFor({...input.catalog.records[0], variant_key: seed.variant_key}, 7, i => midPrices[i]);
+ const midSnapshot = build(input), midRow = detail(midSnapshot);
+ assert.equal(midRow.price_history_summary.position, 'giua');
+ assert.equal(midRow.price_history_summary.text_code, null);
+ assert.equal(midRow.price_history_summary.text_vars, null);
+ assert.equal(validateSnapshot(midSnapshot, schema, {now, links: input.links, allowFixtures: true}).status, 'PASS');
+});
+
+test('price_history_summary: thiếu ngày VN, thiếu nguồn hoặc sai sàn/biến thể -> không gắn trường', async () => {
+ assert.equal(Object.hasOwn(detail(build(await detailSample(7))), 'price_history_summary'), false);
+ for (const mutate of [
+  points => { points[0].source = ''; },
+  points => { delete points[0].source_url; },
+  points => { points[0].platform = 'tiki'; },
+  points => { points[0].variant_key = 'wrong'; }
+ ]) {
+  const input = await detailSample();
+  const seed = input.catalog.priceObservations[0];
+  input.catalog.priceObservations = dailyHistoryFor({...input.catalog.records[0], variant_key: seed.variant_key}, 7, () => 100000);
+  mutate(input.catalog.priceObservations);
+  assert.equal(Object.hasOwn(detail(build(input)), 'price_history_summary'), false);
+ }
+});
+
+test('price_history_summary: biên 29/30 ngày và cửa sổ 30 ngày lúc đọc', async () => {
+ for (const daysCount of [29, 30]) {
+  const input = await detailSample();
+  const seed = input.catalog.priceObservations[0];
+  input.catalog.priceObservations = dailyHistoryFor({...input.catalog.records[0], variant_key: seed.variant_key}, daysCount, i => 100000 + i * 1000);
+  const snapshot = build(input), row = detail(snapshot);
+  assert.equal(row.price_history_summary.days_observed, daysCount);
+  assert.equal(row.price_history_summary.text_code, 'low_in_days');
+  assert.deepEqual(row.price_history_summary.text_vars, {days_observed: daysCount});
+  assert.equal(validateSnapshot(snapshot, schema, {now, links: input.links, allowFixtures: true}).status, 'PASS');
+  if (daysCount === 30) {
+   assert.ok(detail({productDetails: currentProductDetails(snapshot, {links: input.links, now})}).price_history_summary);
+   assert.equal(Object.hasOwn(detail({productDetails: currentProductDetails(snapshot, {links: input.links, now: now + 1})}), 'price_history_summary'), false);
+  }
+ }
+});
+
+test('price_history_summary: schema và gate chặn mọi sửa hỏng trường tóm tắt', async () => {
+ const input = await detailSample();
+ const seed = input.catalog.priceObservations[0];
+ input.catalog.priceObservations = dailyHistoryFor({...input.catalog.records[0], variant_key: seed.variant_key}, 7, i => 100000 + i * 10000);
+ const snapshot = build(input);
+ for (const mutate of [
+  s => { s.days_observed = 6; },
+  s => { s.position = 'cao'; },
+  s => { s.text_code = null; },
+  s => { s.text_vars = {days_observed: 6}; },
+  s => { s.current_vnd = 99999; },
+  s => { s.low_vnd = s.high_vnd + 1; },
+  s => { s.extra = 1; }
+ ]) {
+  const changed = structuredClone(snapshot);
+  mutate(detail(changed).price_history_summary);
+  assert.equal(validateSnapshot(changed, schema, {now, links: input.links, allowFixtures: true}).status, 'FAIL');
+ }
+});
+
+test('price_history_summary: nhiều quan sát trong 30 ngày kèm dòng lỗi -> gộp đúng ngày VN và giữ nguyên ổn định', async () => {
+ const input = await detailSample();
+ const seed = input.catalog.priceObservations[0];
+ const base = dailyHistoryFor({...input.catalog.records[0], variant_key: seed.variant_key}, 30, i => 110000 + i * 1000);
+ const intraday = base.map(point => ({...point, price_vnd: point.price_vnd - 5000, observed_at: new Date(Date.parse(point.observed_at) + 3600000).toISOString()}));
+ const broken = Array.from({length: 10}, (_, i) => ({...base[i], source: '', price_vnd: 0}));
+ input.catalog.priceObservations = [...base, ...intraday, ...broken];
+ const snapshot = build(input), row = detail(snapshot);
+ assert.equal(row.price_history_summary.days_observed, 30);
+ assert.equal(row.price_history_summary.low_vnd, 105000);
+ assert.equal(row.price_history_summary.high_vnd, 139000);
+ assert.equal(row.price_history_summary.position, 'thap_nhat');
+ assert.deepEqual(schemaErrors(snapshot, schema), []);
 });

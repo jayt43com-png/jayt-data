@@ -88,8 +88,8 @@
    "limitWords": 16,
    "description": "Khi chỉ có một sàn có giá: nói đúng điều đang có và việc khách làm tiếp, không hứa so thêm.",
    "lines": [
-    {"id": "one-01", "text": "Giá hiện có ở {platform}: {price}. Mở sàn để xem phí ship.", "fields": ["platform", "price"], "requires": ["platform_prices.count==1"]},
-    {"id": "one-02", "text": "{platform} đang {price}. Phí ship xem khi mở sàn.", "fields": ["platform", "price"], "requires": ["platform_prices.count==1"]},
+    {"id": "one-01", "text": "Đang {price} ở {platform}. Mở sàn để chốt đơn.", "fields": ["platform", "price"], "requires": ["platform_prices.count==1"]},
+    {"id": "one-02", "text": "{platform} đang bán {price}. Mở sàn xem chi tiết.", "fields": ["platform", "price"], "requires": ["platform_prices.count==1"]},
     {"id": "one-03", "text": "Món này đang {price} ở {platform}, kiểm lúc {checked_time}.", "fields": ["price", "platform", "checked_time"], "requires": ["platform_prices.count==1", "snapshot.generated_at-observed_at<=3h"]}
    ]
   },

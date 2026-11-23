@@ -1,4 +1,4 @@
-import {writeFile, mkdir, rename} from 'node:fs/promises';
+import {readFile, writeFile, mkdir, rename} from 'node:fs/promises';
 import {dirname} from 'node:path';
 import {pathToFileURL} from 'node:url';
 import {normalizeOsmElements} from '../lib/osm-danang-places.mjs';
@@ -14,7 +14,7 @@ import {cleanVenueName, coffeeShelfOk} from '../lib/venue-name-clean.mjs';
 export const parseOpeningHours = parseOsmHours;
 
 // 17/11: the source tags the display fields are read from (name:vi, opening_hours, website, image) travel with each venue; nothing else is copied.
-const KEEP_TAGS = ['name:vi', 'opening_hours', 'website', 'contact:website', 'image', 'wikimedia_commons', 'contact:facebook'];
+const KEEP_TAGS = ['name:vi', 'opening_hours', 'website', 'contact:website', 'image', 'wikimedia_commons', 'contact:facebook', 'internet_access', 'air_conditioning', 'outdoor_seating'];
 const pickTags = tags => Object.fromEntries(KEEP_TAGS.filter(key => typeof tags?.[key] === 'string' && tags[key].trim()).map(key => [key, tags[key].trim()]));
 export function osmVenues(overpassJson, {now = Date.now(), ttlHours = 72} = {}) {
  const observed_at = new Date(now).toISOString(), expires_at = new Date(now + ttlHours * 3600000).toISOString();
@@ -53,10 +53,23 @@ export async function fetchOverpass(fetchImpl, {endpoints = OVERPASS_ENDPOINTS, 
  }
  return last;
 }
+// 21/11 DN3THUOCTINH: price_range only from a public price page recorded in state/editorial/dn-price-ranges.json
+// ({venue: osm id or exact name, min, max, unit: person|cup, source_url (https), observed_at, expires_at}). No row -> no price (UI shows "chua co gia").
+export function applyPriceRanges(venues, entries, {now = Date.now()} = {}) {
+ const rows = (Array.isArray(entries) ? entries : []).filter(e => Number.isSafeInteger(e?.min) && Number.isSafeInteger(e?.max) && e.min > 0 && e.max >= e.min &&
+  /^https:\/\/[^\s<>"']+$/.test(e.source_url ?? '') && Date.parse(e.observed_at) <= now && Date.parse(e.expires_at) > now);
+ let applied = 0;
+ for (const venue of venues) {
+  const row = rows.find(e => e.venue === venue.id || e.venue === venue.name);
+  if (row) { venue.price_per_person = {min: row.min, max: row.max, unit: row.unit === 'cup' ? 'cup' : 'person', source_url: row.source_url, observed_at: row.observed_at, expires_at: row.expires_at}; applied++; }
+ }
+ return applied;
+}
 export async function runDanangOsm({root = '.', now = Date.now(), fetchImpl = globalThis.fetch, endpoints, wait} = {}) {
  const response = await fetchOverpass(fetchImpl, {endpoints, wait});
  if (response.status !== 200) return {status: 'HELD', reason: 'OVERPASS_HTTP_' + response.status};
  const out = osmVenues(await response.json(), {now});
+ try { out.price_ranges_applied = applyPriceRanges(out.venues, JSON.parse(await readFile(root + '/state/editorial/dn-price-ranges.json', 'utf8')).ranges, {now}); } catch { out.price_ranges_applied = 0; }
  out.addresses = await enrichAddresses([...out.venues, ...out.cinemas], {cacheFile: root + '/state/cloud/osm-address-cache.json'});
  if (!out.venues.length && !out.cinemas.length) return {status: 'HELD', reason: 'NO_VENUE_WITH_PARSEABLE_HOURS', held: out.held};
  const byCategory = {};

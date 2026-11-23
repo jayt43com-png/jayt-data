@@ -30,7 +30,7 @@
  {
   "id": "visitor-48h-05",
   "category": "visitor48h",
-  "template": "Lịch trình {duration}: buổi tối dạo quanh {district}, ghé {venue} thưởng thức {dish}.",
+  "template": "Lịch {duration}: tối ở {district}, ghé {venue} ăn {dish}.",
   "fields": ["duration", "district", "venue", "dish"],
   "requiredFields": ["duration", "district", "venue", "dish"]
  },
@@ -44,7 +44,7 @@
  {
   "id": "visitor-48h-07",
   "category": "visitor48h",
-  "template": "Ghé thăm Đà Nẵng {duration}: {meal} chọn quán {venue} tại {district} vừa ngân sách.",
+  "template": "Ghé Đà Nẵng {duration}: {meal} ở {district}, quán {venue} gọn tiền.",
   "fields": ["duration", "meal", "venue", "district"],
   "requiredFields": ["duration", "meal", "venue", "district"]
  },

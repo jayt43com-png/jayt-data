@@ -1,4 +1,7 @@
 import test from 'node:test';
+import {compactPayloadBody} from '../lib/payload-compact.mjs';
+// 21/11 payload diet: the published snapshot lacks copyFields (server-side only) and null entries of id->offer maps.
+const compact = snapshot => compactPayloadBody({snapshot}).snapshot;
 import './fable-b-contract.test.mjs';
 import assert from 'node:assert/strict';
 import {readFile, writeFile, mkdtemp, rm} from 'node:fs/promises';
@@ -466,12 +469,12 @@ test('build publications reach the worker and go registry without rebundling; st
   assert.equal((await worker.fetch(req('/studio-api/snapshot'), {JAYT_DATA_DB: db})).status, 503);
   const options = {root: dir, outputFile: join(dir, 'snapshot.json'), routesFile: join(dir, 'routes.json'), publish};
   const first = await runBuildSnapshot({...options, input: {}, now});
-  assert.deepEqual(await (await worker.fetch(req('/studio-api/snapshot'), {JAYT_DATA_DB: db})).json(), currentSnapshot(first));
+  assert.deepEqual(await (await worker.fetch(req('/studio-api/snapshot'), {JAYT_DATA_DB: db})).json(), currentSnapshot(compact(first)));
   const second = await runBuildSnapshot({...options, input: {}, now: now + 1000});
-  assert.deepEqual(await (await worker.fetch(req('/studio-api/snapshot'), {JAYT_DATA_DB: db})).json(), currentSnapshot(second));
+  assert.deepEqual(await (await worker.fetch(req('/studio-api/snapshot'), {JAYT_DATA_DB: db})).json(), currentSnapshot(compact(second)));
   assert.notEqual(first.generatedAt, second.generatedAt);
   await assert.rejects(runBuildSnapshot({...options, input: await snapshotSample(), now, allowFixtures: true}), /FIXTURE_FORBIDDEN/);
-  assert.deepEqual(JSON.parse(payload).snapshot, second);
+  assert.deepEqual(JSON.parse(payload).snapshot, compact(second));
   // Registry is read from the very same row as the public data on every request.
   const input = await snapshotSample(), snapshot = buildSnapshot(input, {now, allowFixtures: true});
   snapshot.fixtureOnly = false;
@@ -499,7 +502,7 @@ test('D1 publication SQL preserves the latest pair on older builds and failed wr
   const latest = await runBuildSnapshot({...options, now: now + 1000});
   await runBuildSnapshot({...options, now});
   const read = () => JSON.parse(sim.db.prepare(SNAPSHOT_READ).get().payload);
-  const expected = {snapshot: latest, routes: [], resolver: {fixtureOnly: false, catalog: [], coupons: [], links: [], templates: {}, issuedLinks: []}};
+  const expected = {snapshot: compact(latest), routes: [], resolver: {fixtureOnly: false, catalog: [], coupons: [], links: [], templates: {}, issuedLinks: []}};
   assert.deepEqual(read(), expected);
   sim.inject({match: query => query.sql === SNAPSHOT_WRITE});
   await assert.rejects(runBuildSnapshot({...options, now: now + 2000}));

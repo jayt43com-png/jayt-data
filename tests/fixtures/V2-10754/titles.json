@@ -1,0 +1,70 @@
+{
+ "source": "fixture",
+ "observed_at": "2026-11-19T00:00:00Z",
+ "note": "Offline fixture titles for V2-10754 hero and leading 8 deal cards title_short contract tests.",
+ "cases": [
+  {
+   "id": "fixture-hero-0",
+   "source": "fixture",
+   "observed_at": "2026-11-19T00:00:00Z",
+   "title": "[Chính Hãng] Tai nghe Bluetooth chụp tai Baseus Bowie H1i - Chống ồn ANC 43dB Pin 100h",
+   "expected_hero": "Tai nghe Bluetooth chụp tai Baseus Bowie H1i"
+  },
+  {
+   "id": "fixture-card-1",
+   "source": "fixture",
+   "observed_at": "2026-11-19T00:00:00Z",
+   "title": "UGREEN Củ sạc nhanh 20W GaN Charger 1C1A Fast Charge 2 cổng Type C",
+   "expected_card": "UGREEN Củ sạc nhanh 20W GaN Charger 1C1A Fast Charge"
+  },
+  {
+   "id": "fixture-card-2",
+   "source": "fixture",
+   "observed_at": "2026-11-19T00:00:00Z",
+   "title": "Giá đỡ điện thoại để bàn gấp gọn chân xoay 360 độ bằng hợp kim nhôm",
+   "expected_card": "Giá đỡ điện thoại để bàn gấp gọn chân xoay 360 độ"
+  },
+  {
+   "id": "fixture-card-3",
+   "source": "fixture",
+   "observed_at": "2026-11-19T00:00:00Z",
+   "title": "Sạc nhanh Baseus GaN5 Pro 65W, 2 cổng Type-C, kèm cáp 100W chính hãng",
+   "expected_card": "Sạc nhanh Baseus GaN5 Pro 65W"
+  },
+  {
+   "id": "fixture-card-4",
+   "source": "fixture",
+   "observed_at": "2026-11-19T00:00:00Z",
+   "title": "Ốp iPhone 18 Pro Max/17 Pro Max/16 Pro Max",
+   "expected_card": "Ốp iPhone 18 Pro Max"
+  },
+  {
+   "id": "fixture-card-5",
+   "source": "fixture",
+   "observed_at": "2026-11-19T00:00:00Z",
+   "title": "UGREEN Củ sạc Ugreen 20W UGREEN",
+   "expected_card": "UGREEN Củ sạc 20W"
+  },
+  {
+   "id": "fixture-card-6",
+   "source": "fixture",
+   "observed_at": "2026-11-19T00:00:00Z",
+   "title": "[SÁCH TỒN KHO - RẺ NHƯ CHO]_The Big Four - 4 đại gia kiểm toán toàn cầu",
+   "expected_card": "[SÁCH TỒN KHO - RẺ NHƯ CHO]_The Big Four"
+  },
+  {
+   "id": "fixture-card-7",
+   "source": "fixture",
+   "observed_at": "2026-11-19T00:00:00Z",
+   "title": "Củ sạc Anker 30W Nano 3 A2147",
+   "expected_card": "Củ sạc Anker 30W Nano 3 A2147"
+  },
+  {
+   "id": "fixture-card-8-tail",
+   "source": "fixture",
+   "observed_at": "2026-11-19T00:00:00Z",
+   "title": "Bàn phím cơ không dây 75 phần trăm hot-swap led RGB đa chế độ kết nối",
+   "expected_card": "Bàn phím cơ không dây 75 phần trăm hot-swap led RGB"
+  }
+ ]
+}
