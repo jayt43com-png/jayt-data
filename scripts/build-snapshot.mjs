@@ -178,7 +178,7 @@ function snapshotPriceEvidence(row, item, input, {now, links, allowFixtures, pri
  const level = strike ? 'original' : minimum !== null ? 'min30' :
   comparisons.length >= 2 && platforms.has(platformKey(row)) ? 'cross_platform' : week?.price_vnd > price ? 'drop_week' : 'none';
  // V2-11110: a Shopee row with the platform's own declared percent (no list price in that feed) is a tier B deal on its own; it claims no price evidence.
- if (level === 'none') { const declared = row.declaredSalePct !== undefined ? declaredPercentSale({priceVnd: price, pct: row.declaredSalePct, platform: platformKey(row)}) : null; return declared ? {...none, ...dealTier(null, declared)} : none; }
+ if (level === 'none') { const declared = row.declaredSalePct !== undefined ? declaredPercentSale({priceVnd: price, pct: row.declaredSalePct, platform: platformKey(row)}) : null; return declared ? {...none, ...dealTier(null, declared), ...(series.length ? {price_history_days: series.length} : {})} : none; }
  const cash = amount => new Intl.NumberFormat('vi-VN').format(amount) + 'đ';
  const values = level === 'original' ? {price: cash(price), original: cash(strike)} :
   level === 'min30' ? {minimum: cash(minimum)} : level === 'cross_platform' ?
