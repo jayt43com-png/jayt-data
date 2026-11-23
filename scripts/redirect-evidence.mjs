@@ -43,7 +43,7 @@ export async function traceAffiliate(record, {http, maxSteps = 8} = {}) {
   if (response.destination_url) base.destination_url = response.destination_url;
   if (['BLOCKED_OR_LOGIN', 'UNCONFIRMED_CONTENT_TYPE'].includes(base.page_check)) return {...base, reason: base.page_check};
   const candidate = {...base, status: 'PASS'};
-  if (redirectResultPass(candidate, target.channel)) return candidate;
+  if (redirectResultPass(candidate, target.channel, undefined, {product_url: base.source_url, aff_link: base.start_url})) return candidate;
   return {...base, reason: !(status >= 200 && status < 300) ? 'FINAL_HTTP_ERROR' : 'DESTINATION_OR_TRACKING_UNCONFIRMED'};
  }
  return {...base, reason: 'REDIRECT_LIMIT'};
