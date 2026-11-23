@@ -617,7 +617,8 @@ export function capVoucherShelf(shelf, rowsByKey, keepKeys = new Set(), max = VO
    // 17/11: every product card buys through a verified /go link; a deal or book whose link verification did not pass (transient network failure) is left out, never shown without a buy path.
    if (['deals', 'books'].includes(id) && !item.goPath) { excluded[id] = (excluded[id] ?? 0) + 1; return false; }
    const evidence = row && snapshotPriceEvidence(row, item, current ? evidenceInput : retainedInput, {now, links, allowFixtures, priceClaimDiagnostics});
-   if (!evidence || evidence.evidence_level === 'none') { excluded[id]++; return false; }
+   // V2-11140: a tier B deal carrying only the platform's declared percent has evidence level none (no price proof is claimed) and is kept on purpose; every other none stays out.
+   if (!evidence || evidence.evidence_level === 'none' && !(evidence.deal_tier === 'B' && Number.isInteger(evidence.sale_pct_declared))) { excluded[id]++; return false; }
    for (const field of ['evidence_level', 'evidence_label', 'evidence_tier', 'evidence_text', 'price_history_days', 'price_original', 'price_min_30d', 'price_by_platform', 'sparkline', 'deal_tier', 'sale_pct_declared', 'sale_source']) delete item[field];
    Object.assign(item, evidence);
    return true;

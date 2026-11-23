@@ -5,6 +5,7 @@ import {pathToFileURL} from 'node:url';
 import {prepareOffer, platformKey} from '../lib/fair-ranking.mjs';
 import {listPriceEvidence, observedPrice} from '../lib/list-price-evidence.mjs';
 import {calculateFinalPrice} from '../lib/final-price.mjs';
+import {declaredPercentSale} from '../lib/declared-sale.mjs';
 import {sourceTime} from '../lib/data-window.mjs';
 import {createHash} from 'node:crypto';
 import {currentTraffic} from '../lib/traffic.mjs';
@@ -141,27 +142,29 @@ export function selectDeals(input, options = {}) {
   }
   const integrity = auditPriceIntegrity(record, opts);
   if (!integrity.eligible) { exclude(row, integrity.code); continue; }
-  const evidence = listPriceEvidence(record, opts);
+  // V2-11140: a record carrying ONLY the platform's declared percent (Shopee AccessTrade feed, no list price) is a tier B deal: no list price and no saving in dong are invented, the score uses the declared percent.
+  const declared = record.declaredSalePct !== undefined ? declaredPercentSale({priceVnd: observedPrice(record), pct: record.declaredSalePct, platform: prepared.platform}) : null;
+  const evidence = declared ? {status: 'AVAILABLE', strikePrice: null, declaredPct: declared.sale_pct_declared} : listPriceEvidence(record, opts);
   if (evidence.status !== 'AVAILABLE') { exclude(row, evidence.reason); continue; }
-  const salePrice = observedPrice(record), listingPrice = evidence.strikePrice;
+  const salePrice = observedPrice(record), listingPrice = declared ? null : evidence.strikePrice;
   const final = calculateFinalPrice(record, {...opts, coupons: normalized.coupons});
-  const savingVnd = listingPrice - salePrice, discountBasisPoints = basisPoints(savingVnd, listingPrice);
+  const savingVnd = declared ? 0 : listingPrice - salePrice, discountBasisPoints = declared ? declared.sale_pct_declared * 100 : basisPoints(savingVnd, listingPrice);
   const ageHours = (now - captured) / HOUR;
   const trafficKey = createHash('sha256').update(JSON.stringify([prepared.platform, String(record.id)])).digest('hex').slice(0, 32);
   const clicks = measured?.byItem?.[trafficKey]?.clicks ?? 0;
   const scoreParts = {discount: discountBasisPoints, saving: Math.min(1000, Math.floor(savingVnd / 1000)),
-   coupon: Math.min(1000, Math.floor(basisPoints(final.couponDiscount, listingPrice) / 2)),
+   coupon: Math.min(1000, Math.floor(basisPoints(final.couponDiscount, listingPrice ?? salePrice) / 2)),
    freshness: Math.floor((72 - ageHours) / 72 * 200),
    evidencePenalty: record.source_updated_at || record.sourceUpdatedAt || record.priceSource?.source_updated_at ? 0 : -25};
   if (measured) scoreParts.behavior = Math.min(100, Math.floor(Math.log2(clicks + 1) * 10));
   const priority = contextPriority({...record, finalPrice: final.finalPrice}, context, options);
   scoreParts.context = priority.contextScore;
   const hours = Math.floor(ageHours), ageLabel = hours ? `${hours} giờ trước` : 'chưa đầy 1 giờ trước';
-  const reason = `Giảm ${Math.floor(discountBasisPoints / 100)}% · tiết kiệm ${cash(savingVnd)} · kiểm ${ageLabel}`;
+  const reason = declared ? `Giảm ${declared.sale_pct_declared}% · kiểm ${ageLabel}` : `Giảm ${Math.floor(discountBasisPoints / 100)}% · tiết kiệm ${cash(savingVnd)} · kiểm ${ageLabel}`;
   // Project only validated outbound URLs. Private provenance stays out of Studio payloads.
   deals.push({id: record.id, name: record.name, subType: record.subType ?? record.sub_type, platform: prepared.platform, listingPrice, salePrice,
    discountBasisPoints, savingVnd, finalPrice: final.finalPrice, couponDiscount: final.couponDiscount,
-   totalSavingVnd: listingPrice - final.finalPrice, priceScope: final.priceScope,
+   totalSavingVnd: declared ? 0 : listingPrice - final.finalPrice, ...(declared ? {declaredSalePct: declared.sale_pct_declared} : {}), priceScope: final.priceScope,
    couponConditions: final.applicableCoupons[0] ?? null, observedAt: new Date(captured).toISOString(),
    expiresAt: record.expires_at ?? record.expiresAt ?? null, ageHours, scoreParts, ...priority,
    score: Object.values(scoreParts).reduce((sum, value) => sum + value, 0), reason,
@@ -216,16 +219,17 @@ export function honestyGate(result, input, options = {}) {
    sourceTime(item.observed_at ?? item.observedAt) === sourceTime(row.observedAt));
   const safety = original && legalAndBrandSafetyGate(original, {...options, ...normalized, now});
   const prepared = safety?.eligible && prepareOffer(safety.record, {...options, ...normalized, now});
-  const record = prepared?.record, evidence = record && listPriceEvidence(record, {...normalized, now});
+  const record = prepared?.record, declaredRow = record && row.declaredSalePct !== undefined && record.declaredSalePct === row.declaredSalePct ? declaredPercentSale({priceVnd: observedPrice(record), pct: record.declaredSalePct, platform: prepared.platform}) : null;
+  const evidence = record && (declaredRow ? {status: 'AVAILABLE', strikePrice: null} : listPriceEvidence(record, {...normalized, now}));
   const final = record && calculateFinalPrice(record, {...options, ...normalized, now});
   const integrity = record && auditPriceIntegrity(record, {...normalized, now});
   const priority = record && contextPriority({...record, finalPrice: final.finalPrice}, context, options);
-  if (!record || catalogRejection(original) || evidence.status !== 'AVAILABLE' || evidence.strikePrice !== row.listingPrice ||
+  if (!record || catalogRejection(original) || evidence.status !== 'AVAILABLE' || evidence.strikePrice !== (declaredRow ? null : row.listingPrice) || (declaredRow ? row.listingPrice !== null || row.savingVnd !== 0 || row.discountBasisPoints !== declaredRow.sale_pct_declared * 100 : false) ||
       !integrity.eligible || integrity.priceIntegrityBadge !== row.priceIntegrityBadge ||
-      observedPrice(record) !== row.salePrice || row.listingPrice - row.salePrice !== row.savingVnd ||
-      basisPoints(row.savingVnd, row.listingPrice) !== row.discountBasisPoints ||
+      observedPrice(record) !== row.salePrice || !declaredRow && (row.listingPrice - row.salePrice !== row.savingVnd ||
+      basisPoints(row.savingVnd, row.listingPrice) !== row.discountBasisPoints) ||
       final.finalPrice !== row.finalPrice || final.couponDiscount !== row.couponDiscount ||
-      row.totalSavingVnd !== row.listingPrice - row.finalPrice || row.aff_link !== record.aff_link ||
+      row.totalSavingVnd !== (declaredRow ? 0 : row.listingPrice - row.finalPrice) || row.aff_link !== record.aff_link ||
       row.publicLinks.source !== row.aff_link || row.evidence.sourceUrl !== row.aff_link ||
       row.evidence.basis !== BASIS || row.ageHours !== (now - sourceTime(row.observedAt)) / HOUR ||
       row.contextTag !== priority?.contextTag || row.contextScore !== priority?.contextScore || row.scoreParts.context !== priority?.contextScore ||
