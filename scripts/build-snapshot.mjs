@@ -11,13 +11,24 @@ import {projectDanangVenues} from '../lib/danang-venues.mjs';
 import {refreshDanangFeed} from './danang-live-job.mjs';
 import {collectDanangCards} from '../lib/danang-card-inventory.mjs';
 import {platformKey} from '../lib/fair-ranking.mjs';
-import {rankDeals} from '../lib/rank-deals.mjs';
+import {rankDeals, applyPriceFit} from '../lib/rank-deals.mjs';
+import {listingTradedProof} from '../lib/listing-traded-proof.mjs';
+import {observationMatchesRow} from '../lib/observation-sources.mjs';
+import {compactPayloadBody} from '../lib/payload-compact.mjs';
+import {historySaving} from '../lib/history-saving.mjs';
+import {menuShelfRows} from '../lib/danang-menu.mjs';
+import {movieShowtimesBlock, cinemaShowtimeCards} from '../lib/movie-showtimes-block.mjs';
+import {danangLandmarksBlock, venueImages, brandMatcher} from '../lib/danang-photo-block.mjs';
+import menuFood from '../data/danang/quan_an_60.json' with {type: 'json'};
+import menuCafeResearch from '../data/danang/cafe_28.json' with {type: 'json'};
+import menuCafeArgon from '../data/danang/cafe_40_argon.json' with {type: 'json'};
+import {declaredSale, declaredPercentSale} from '../lib/declared-sale.mjs';
 import {selectAffordableDeals} from '../lib/deal-price-band.mjs';
 import {enrichDealImages} from '../lib/deal-image-enrich.mjs';
 import {collectMultiCoupons, COUPON_JOBS} from './coupon-multi-job.mjs';
 import {sourceTime} from '../lib/data-window.mjs';
 import {discoveryReason} from '../src/discovery.js';
-import {inventoryRecords} from '../lib/books-inventory.mjs';
+import {inventoryRecords, buildBooksCorner} from '../lib/books-inventory.mjs';
 import {validateSaleHonesty, refreshSaleCalendar, rollingJourney, nextSaleWindow} from '../lib/sale-calendar.mjs';
 import {vietnamDay} from '../lib/daily-picks.mjs';
 import {evidenceValid} from '../lib/recurring-events.mjs';
@@ -63,6 +74,9 @@ import {shortenTitle, titleShortenerGate} from '../lib/title-shortener.mjs';
 import {shortenEventTitle} from '../lib/event-title.mjs';
 import {venueOpenLabel} from '../lib/venue-open-label.mjs';
 import {venueFields} from '../lib/danang-venue-fields.mjs';
+import danangPhraseFixes from '../data/copy/danang-phrase-fixes.json' with {type: 'json'};
+import {cleanDanangShelves} from '../lib/danang-phrase-clean.mjs';
+import {attachReadWhen} from '../lib/book-read-when.mjs';
 import {friendlySaving} from '../lib/friendly-saving.mjs';
 import {ratingLine} from '../lib/rating-line.mjs';
 import {priceRangeLabel} from '../lib/price-range-label.mjs';
@@ -113,6 +127,8 @@ const affiliate = row => row.aff_link ?? row.affiliate_url ?? row.affiliateUrl;
 
 // Only source observations may establish evidence; input evidence labels and
 // precomputed minima are deliberately ignored. Raw URLs stay on the server.
+// 21/11 two deal tiers: A = a saving proven by the item's own price history; B = the platform's own declared sale (its list vs sale price, 10-50%, see lib/declared-sale.mjs).
+const dealTier = (history, declared) => ({...(declared ?? {}), ...(history ? {deal_tier: 'A'} : declared ? {deal_tier: 'B'} : {})});
 function snapshotPriceEvidence(row, item, input, {now, links, allowFixtures, priceClaimDiagnostics}) {
  const none = {evidence_level: 'none'}, price = observedPrice(row), captured = time(row.observed_at ?? row.observedAt);
  if (price !== item.priceVnd || captured !== time(item.source.checkedAt) ||
@@ -120,7 +136,7 @@ function snapshotPriceEvidence(row, item, input, {now, links, allowFixtures, pri
  const url = destination(row), options = {now, priceObservations: input.priceObservations};
  const listing = listPriceEvidence(row, options);
  const points = priceObservationsFor(row, options).filter(point => point.platform === platformKey(row) &&
-  point.source_url === url && time(point.observed_at) >= now - 30 * 24 * HOUR && time(point.observed_at) <= captured);
+  observationMatchesRow(point, row, url) && time(point.observed_at) >= now - 30 * 24 * HOUR && time(point.observed_at) <= captured);
  // Keep the latest real capture per local calendar day; never fill missing days.
  const daily = new Map();
  for (const point of points) if (!point.conflicted && time(point.observed_at) > now - 30 * 24 * HOUR &&
@@ -130,6 +146,8 @@ function snapshotPriceEvidence(row, item, input, {now, links, allowFixtures, pri
  const series = [...daily.values()].slice(-30);
  const sparkline = item.goPath && series.length >= 7 ? series.map(point => ({price_vnd: point.price_vnd,
   observed_at: point.observed_at, source: point.source_kind, goPath: item.goPath})) : null;
+ // Chairman 21/11: with JAYT_LISTING_PROOF=on (set by qa/snapshot-local.ps1) the listing price only counts when this item really sold near it in the last 30 days (a flat sale price far below it is a sticker price).
+ const strike = listing.strikePrice && (process.env.JAYT_LISTING_PROOF !== 'on' || listingTradedProof({priceVnd: price, listPriceVnd: listing.strikePrice, points, now}).proven) ? listing.strikePrice : null;
  const claim = {...row, ...(points.length ? {price_min_30d: Math.min(...points.map(point => point.price_vnd))} : {})};
  const guarded = guardPriceClaims([claim], new Map([[claim.id, series]]));
  if (priceClaimDiagnostics) {
@@ -157,11 +175,12 @@ function snapshotPriceEvidence(row, item, input, {now, links, allowFixtures, pri
  const comparisons = [...platforms.values()].sort((a, b) => a.platform.localeCompare(b.platform));
  const week = points.filter(point => time(point.observed_at) >= captured - 8 * 24 * HOUR &&
   time(point.observed_at) <= captured - 7 * 24 * HOUR).at(-1);
- const level = listing.strikePrice ? 'original' : minimum !== null ? 'min30' :
+ const level = strike ? 'original' : minimum !== null ? 'min30' :
   comparisons.length >= 2 && platforms.has(platformKey(row)) ? 'cross_platform' : week?.price_vnd > price ? 'drop_week' : 'none';
- if (level === 'none') return none;
+ // V2-11110: a Shopee row with the platform's own declared percent (no list price in that feed) is a tier B deal on its own; it claims no price evidence.
+ if (level === 'none') { const declared = row.declaredSalePct !== undefined ? declaredPercentSale({priceVnd: price, pct: row.declaredSalePct, platform: platformKey(row)}) : null; return declared ? {...none, ...dealTier(null, declared), ...(series.length ? {price_history_days: series.length} : {})} : none; }
  const cash = amount => new Intl.NumberFormat('vi-VN').format(amount) + 'đ';
- const values = level === 'original' ? {price: cash(price), original: cash(listing.strikePrice)} :
+ const values = level === 'original' ? {price: cash(price), original: cash(strike)} :
   level === 'min30' ? {minimum: cash(minimum)} : level === 'cross_platform' ?
    {prices: comparisons.map(point => point.platform + ': ' + cash(point.price_vnd)).join('; ')} : {saving: cash(week.price_vnd - price)};
  const label = renderCopy('evidence:' + level, 0, values);
@@ -170,14 +189,15 @@ function snapshotPriceEvidence(row, item, input, {now, links, allowFixtures, pri
  const evPoints = priceObservationsFor(row, options).filter(point => point.platform === platformKey(row) && time(point.observed_at) <= captured).sort((a, b) => time(a.observed_at) - time(b.observed_at));
  const latest = evPoints.at(-1), tierItem = {item_id: latest?.item_id ?? row.id, platform: latest?.platform ?? platformKey(row), variant_key: latest?.variant_key, seller_key: latest?.seller_key,
   source: latest?.source ?? url, source_url: latest?.source_url ?? url, source_kind: latest?.source_kind, price_vnd: price, observed_at: new Date(captured).toISOString(),
-  expires_at: item.expiresAt, discountEvidence: row.discountEvidence, price_original: listing.strikePrice};
+  expires_at: item.expiresAt, discountEvidence: row.discountEvidence, price_original: strike};
  let tier = null;
  try { tier = evidenceFor(tierItem, evPoints, {now}); } catch { tier = null; }
  const tierText = evidenceText(tier);
  return {evidence_level: level, evidence_label: label,
   ...(tierText ? {evidence_tier: tier.tier, evidence_text: tierText, price_history_days: tier.price_history_days} : {}),
   ...(sparkline ? {sparkline} : {}),
-  ...(listing.strikePrice ? {price_original: listing.strikePrice} : {}),
+  ...(strike ? {price_original: strike} : tierText ? historySaving(tier, price) ?? {} : {}),
+  ...dealTier(tierText ? historySaving(tier, price) : null, listing.strikePrice ? declaredSale({priceVnd: price, listingVnd: listing.strikePrice, platform: platformKey(row)}) : null),
   ...(minimum !== null ? {price_min_30d: minimum} : {}),
   ...(comparisons.length >= 2 ? {price_by_platform: comparisons} : {})};
 }
@@ -395,8 +415,10 @@ export function capVoucherShelf(shelf, rowsByKey, keepKeys = new Set(), max = VO
   }
   // Reserve budget choices before the global ranking hides lower-scoring valid deals.
   // Use observed prices, never a conditional coupon price; retain all existing gates.
-  const budgetDeals = [[50000, 12], [100000, 20], ...((process.env.JAYT_REQUIRE_DEAL_IMAGES === '1' && input.imageHarvest?.items?.some(item => item.kind === 'deal')) ? [[500000, 60]] : [])].flatMap(([maxPriceVnd, topN]) =>
-   selectDeals(catalog, {now, allowFixtures, maxPriceVnd, topN, weather: input.danangWeather,
+  const requireImages = process.env.JAYT_REQUIRE_DEAL_IMAGES === '1' && input.imageHarvest?.items?.some(item => item.kind === 'deal');
+  const tierCatalog = requireImages ? restrictToImageProven(catalog, input.imageHarvest) : catalog;
+  const budgetDeals = [[50000, 12], [100000, 20], ...(requireImages ? [[500000, 60], [undefined, 60]] : [])].flatMap(([maxPriceVnd, topN]) =>
+   selectDeals(tierCatalog, {now, allowFixtures, maxPriceVnd, topN, weather: input.danangWeather,
     savedItemIds: input.savedItemIds, traffic: input.traffic, brandPriceReferences: input.brandPriceReferences ?? []}).ranking);
   const deals = new Map([...selected.ranking, ...budgetDeals].map(deal => [deal.platform + ':' + deal.id, deal]));
   for (const deal of deals.values()) {
@@ -510,10 +532,31 @@ export function capVoucherShelf(shelf, rowsByKey, keepKeys = new Set(), max = VO
     {trusted: true, reason: 'Giờ mở cửa theo OpenStreetMap (cộng đồng), nên hỏi lại quán trước khi đi · © OpenStreetMap contributors'});
   }
  }
- // 15/11: cinemas from OpenStreetMap are listed (name, address) even without showtimes; the card says where to see the schedule.
- for (const cinema of input.danangOsm?.cinemas ?? []) {
-  add('danang-cinemas', {id: cinema.id + ':cinema', name: cinema.name, source_url: cinema.source_url, observed_at: cinema.observed_at, expires_at: cinema.expires_at, address: cinema.address ?? undefined, place_type: cinema.type_label ?? 'Rạp chiếu phim'},
-   {trusted: true, reason: 'Rạp chiếu phim ở Đà Nẵng theo OpenStreetMap (cộng đồng); xem lịch chiếu và giá vé trên trang của rạp · © OpenStreetMap contributors'});
+ // 15/11 + 22/11 (V2-11061): Metiz + Lotte Da Nang official showtimes (<= 24h, upcoming today) join danang-cinemas; OSM cinemas without a showtime source keep showtimes=null.
+ {
+  const showtimeCards = cinemaShowtimeCards(input.movieShowtimes, now);
+  const normCinema = value => String(value ?? '').normalize('NFD').replace(/[\u0300-\u036f]/g, '').toLowerCase().replace(/[^a-z0-9]+/g, ' ').trim();
+  const osmCinemas = input.danangOsm?.cinemas ?? [];
+  const matchedOsm = new Set();
+  for (const card of showtimeCards) {
+   const brand = card.cinema_id.split('-')[0], cardKey = normCinema(card.name);
+   const osm = osmCinemas.find(c => {
+    const key = normCinema(c?.name);
+    return key && (key === cardKey || (brand.length >= 4 && key.includes(brand)));
+   });
+   if (osm) matchedOsm.add(osm.id);
+   add('danang-cinemas', {id: card.cinema_id, name: card.name, source_url: card.source_url, observed_at: card.observed_at, expires_at: card.expires_at,
+    address: osm?.address ?? undefined, place_type: osm?.type_label ?? 'Rạp chiếu phim'},
+    {trusted: true, checkedAt: card.observed_at, expiresAt: card.expires_at,
+     cinemaFields: {showtimes: card.showtimes, observed_at: card.observed_at, booking_url: card.booking_url},
+     reason: card.showtimes ? 'Lịch chiếu hôm nay từ trang chính thức của rạp.' : 'Rạp chiếu phim tại Đà Nẵng; hiện chưa còn suất chiếu sắp tới hôm nay.'});
+  }
+  for (const cinema of osmCinemas) {
+   if (matchedOsm.has(cinema.id)) continue;
+   add('danang-cinemas', {id: cinema.id + ':cinema', name: cinema.name, source_url: cinema.source_url, observed_at: cinema.observed_at, expires_at: cinema.expires_at, address: cinema.address ?? undefined, place_type: cinema.type_label ?? 'Rạp chiếu phim'},
+    {trusted: true, cinemaFields: {showtimes: null, ...(typeof cinema.observed_at === 'string' && Number.isFinite(time(cinema.observed_at)) ? {observed_at: cinema.observed_at} : {})},
+     reason: 'Rạp chiếu phim ở Đà Nẵng theo OpenStreetMap (cộng đồng); xem lịch chiếu và giá vé trên trang của rạp · © OpenStreetMap contributors'});
+  }
  }
  // Other feeds use an explicit verified editorial envelope. Missing proof is held.
  for (const [key, id] of [['venues', 'danang-places'], ['quickPicks', 'quick-picks']]) {
@@ -545,6 +588,7 @@ export function capVoucherShelf(shelf, rowsByKey, keepKeys = new Set(), max = VO
    .filter(item => !item.code || eligible.has(item.id)).map((item, index) => ({...item, rank: index + 1}));
  }
  shelf('danang-cinemas').items = orderCinemaFilms(shelf('danang-cinemas').items).map((item, index) => ({...item, rank: index + 1}));
+ cleanDanangShelves(shelves, danangPhraseFixes);
  if (shieldState) shieldState.active = Boolean(input.peakShield?.active);
  // Recheck after anti-drop restoration; retain source-only fields privately.
  for (const id of ['deals', 'books', 'quick-picks']) {
@@ -573,8 +617,9 @@ export function capVoucherShelf(shelf, rowsByKey, keepKeys = new Set(), max = VO
    // 17/11: every product card buys through a verified /go link; a deal or book whose link verification did not pass (transient network failure) is left out, never shown without a buy path.
    if (['deals', 'books'].includes(id) && !item.goPath) { excluded[id] = (excluded[id] ?? 0) + 1; return false; }
    const evidence = row && snapshotPriceEvidence(row, item, current ? evidenceInput : retainedInput, {now, links, allowFixtures, priceClaimDiagnostics});
-   if (!evidence || evidence.evidence_level === 'none') { excluded[id]++; return false; }
-   for (const field of ['evidence_level', 'evidence_label', 'evidence_tier', 'evidence_text', 'price_history_days', 'price_original', 'price_min_30d', 'price_by_platform', 'sparkline']) delete item[field];
+   // V2-11140: a tier B deal carrying only the platform's declared percent has evidence level none (no price proof is claimed) and is kept on purpose; every other none stays out.
+   if (!evidence || evidence.evidence_level === 'none' && !(evidence.deal_tier === 'B' && Number.isInteger(evidence.sale_pct_declared))) { excluded[id]++; return false; }
+   for (const field of ['evidence_level', 'evidence_label', 'evidence_tier', 'evidence_text', 'price_history_days', 'price_original', 'price_min_30d', 'price_by_platform', 'sparkline', 'deal_tier', 'sale_pct_declared', 'sale_source']) delete item[field];
    Object.assign(item, evidence);
    return true;
   }).slice(0, id === 'books' ? BOOKS_SHELF_CAP : Infinity).map((item, index) => ({...item, rank: index + 1}));
@@ -629,8 +674,8 @@ export function capVoucherShelf(shelf, rowsByKey, keepKeys = new Set(), max = VO
  }
  for (const id of ['deals', 'quick-picks']) {
   const target = shelf(id);
-  target.items = rankDeals(target.items, {now, source: item => ({...item, ...productSources.get(item.id)})})
-   .map((item, index) => ({...item, rank: index + 1}));
+  const ranked = rankDeals(target.items, {now, source: item => ({...item, ...productSources.get(item.id)})});
+  target.items = (id === 'deals' ? applyPriceFit(ranked) : ranked).map((item, index) => ({...item, rank: index + 1}));
  }
  const dealShelf = shelf('deals');
  const affordable = selectAffordableDeals(dealShelf.items, {perPlatformMin: {shopee: 1, tiktokshop: 1, lazada: 1, tiki: 1}, source: item => productSources.get(item.id) ?? item});
@@ -708,7 +753,29 @@ export function capVoucherShelf(shelf, rowsByKey, keepKeys = new Set(), max = VO
   if (item) item.freeshipHighlight = row.freeshipHighlight;
  }
  snapshot.productDetails = buildProductDetails(snapshot, {records: [...productSources.values()],
-  priceObservations: catalog ? selectorInput(catalog).priceObservations : [], links, now});
+  priceObservations: catalog ? selectorInput(catalog).priceObservations : [], links, coupons: rows(feeds.coupons), now});
+ // 21/11: sourced eating/coffee places in their own block: a static, re-readable source has its own window (<= 35 days), not the 72 h item window of a price.
+ const menuPhotos = venueImages(input.danangLandmarks), brandPhoto = brandMatcher(input.danangLandmarks);
+ snapshot.danangMenu = menuShelfRows({food: menuFood, cafeResearch: menuCafeResearch, cafeArgon: menuCafeArgon}, input.danangOsm?.venues ?? [], now)
+  .map(({target, row, options}) => ({...row, shelf: target, observed_at: options.checkedAt, expires_at: options.expiresAt, ...((menuPhotos.get(row.id) ?? brandPhoto(row.name)) ? {image: menuPhotos.get(row.id) ?? brandPhoto(row.name)} : {})}))
+  .filter(row => time(row.observed_at) <= now && time(row.expires_at) > now);
+ { const landmarks = danangLandmarksBlock(input.danangLandmarks); if (landmarks.length) snapshot.danangLandmarks = landmarks; }
+ // 21/11 DN-03: official showtimes (Metiz), read within 24 h; absent when stale or missing.
+ { const showtimes = movieShowtimesBlock(input.movieShowtimes, now); if (showtimes) snapshot.movieShowtimes = showtimes; }
+  // V2-11091: the books corner fixes the final shelf order, so it runs BEFORE the copy: the books lead names the top book and the honesty gate rejects a lead whose source is no longer the shelf's top item.
+  {
+   const target = snapshot.shelves.find(s => s.id === 'books'), byId = new Map(target.items.map(item => [item.id, item]));
+   const corner = buildBooksCorner(books.filter(row => byId.has(String(row.platform ?? row.merchant ?? 'books') + ':' + row.id)), {now, action: row => {
+    const path = entertainmentAction(row.source_url, {links, now, fixtureOnly: fixtureOnly && allowFixtures}).href;
+    return links.find(link => link.goPath === path)?.aff_link === row.affiliate_url ? path : null;
+   }});
+   snapshot.books = corner.filter(book => byId.get(book.id)?.goPath === book.goPath);
+   const selected = new Set(snapshot.books.map(book => book.id));
+   target.items = [...snapshot.books.map(book => byId.get(book.id)), ...target.items.filter(item => !selected.has(item.id))]
+    .slice(0, BOOKS_SHELF_CAP).map((item, index) => ({...item, rank: index + 1}));
+   // V2-11062: the shelf order is final here; each book that really matches one of the 5 needs carries its "Doc khi ban ..." line.
+   attachReadWhen(target.items, snapshot.books);
+  }
  snapshot.copyFields = deriveFields(snapshot, {sources: copySources, catalog: catalog ? selectorInput(catalog) : {}});
  snapshot.copy = generateCopy(input, {snapshot, coupons: rows(feeds.coupons), now});
  prepareSwipeItems(snapshot, {sources: productSources, coupons: rows(feeds.coupons), now});
@@ -729,7 +796,6 @@ export function capVoucherShelf(shelf, rowsByKey, keepKeys = new Set(), max = VO
   const listed = buildListingOffers(input.listings?.listings ?? input.listings ?? [], {action: url => entertainmentAction(url, {links, now, fixtureOnly: allowFixtures}).href, voucherItems, coupons: dealCoupons ? rows(feeds.coupons) : [], now});
   if (listed.offers.length) snapshot.listingOffers = listed.offers;
  }
- { const books = snapshot.shelves.find(s => s.id === 'books'); if (books && books.items.length > BOOKS_SHELF_CAP) books.items = books.items.slice(0, BOOKS_SHELF_CAP).map((item, index) => ({...item, rank: index + 1})); }
  { const combos = themeCombos(snapshot.shelves); if (combos.length) snapshot.themeCombos = combos; }
  const voucherGate = voucherHonestyGate(snapshot, {coupons: [...rows(feeds.coupons), ...retainedCoupons], sources: productSources, now});
  if (voucherGate.status !== 'PASS') throw Error('SNAPSHOT_VOUCHER_HONESTY_FAILED:' + voucherGate.errors.join(','));
@@ -765,6 +831,8 @@ export async function snapshotInputs({root = '.', feeds, now = Date.now(), toler
  paths.danang = 'state/out/danang-live-feed.json';
  paths.danangCoffeeCandidates = 'docs-argon/danang_40_quan_ca_phe.json';
  paths.danangEventCandidates = 'docs-argon/danang_su_kien_tuan.json';
+ paths.movieShowtimes = 'state/out/movie-showtimes.json';
+ paths.danangLandmarks = 'state/cloud/images/danang-landmark-ledger.json';
  paths.venueEvents = 'state/out/venue-events.json';
   paths.danangOsm = 'state/out/danang-osm-venues.json';
  paths.listings = 'state/out/shopee-listings.json';
@@ -824,6 +892,15 @@ export async function snapshotInputs({root = '.', feeds, now = Date.now(), toler
  }
  return input;
 }
+// Atomic local staging write of the merged feed input (never a publication).
+// V2-10828: with JAYT_REQUIRE_DEAL_IMAGES=1 a deal without a proven picture is dropped AFTER selection, so unpictured rows used to take the topN slots
+// (Tiki seller banners fail the TOP_BAND quality gate). The extra deal tiers now rank only records that already have a proven DEAL picture; no gate is relaxed.
+export function restrictToImageProven(catalog, harvest) {
+ const ids = new Set((harvest?.items ?? []).filter(item => item?.kind === 'deal').map(item => String(item.id)));
+ if (!ids.size || !Array.isArray(catalog?.records)) return catalog;
+ return {...catalog, records: catalog.records.filter(row => ids.has(String(row.id)) || ids.has(String(row.product_id)))};
+}
+export async function writeRetainedInput(file, input) { await mkdir(dirname(file), {recursive: true}); await writeFile(file + '.tmp', JSON.stringify(input, null, 1) + '\n'); await rename(file + '.tmp', file); }
 export async function runBuildSnapshot({input, inputFile, outputFile = 'src/site-snapshot.json', routesFile = 'src/snapshot-routes.json', now = Date.now(), allowFixtures = false, root = '.', publish, htmlFile, retainInput = false, rewrite, apiKey, optimizedOutputFile, failedPlatforms, light, inputOutputFile, retainedPlatforms = []} = {}) {
  input ??= inputFile ? await optional(inputFile) : await snapshotInputs({root});
  if (!input) throw Error('SNAPSHOT_INPUT_MISSING');
@@ -925,7 +1002,7 @@ export async function runBuildSnapshot({input, inputFile, outputFile = 'src/site
   // 14/11: the catalog records already travel once in resolver.catalog (same rows, 1.4-1.7 MB); the retained input keeps only the catalog metadata and re-attaches them on read.
   // 17/11 V2-10598: the image registry (1.29 MB) and harvest ledger (0.25 MB) are rebuilt every run from state/cloud/images (JAYT_IMAGE_REGISTRY / JAYT_IMAGE_LEDGER), so the retained input does not carry them: row 6.77 MB -> 5.23 MB.
   const slimInput = {...publishInput, imageRegistry: undefined, imageHarvest: undefined, imagesFromFiles: true, links: undefined, linksFromResolver: true, ...(publishInput.catalog ? {catalog: {...publishInput.catalog, priceObservations: [], records: undefined, batches: undefined, recordsFromResolver: true}} : {})};
-  const body = {snapshot, routes: links.map(slimLink), resolver, ...(retainInput ? {input: slimInput} : {})};
+  const body = compactPayloadBody({snapshot, routes: links.map(slimLink), resolver, ...(retainInput ? {input: slimInput} : {})}, {slimLink});
   const payload = JSON.stringify(body);
   const sizes = payloadSizes(body);
   console.error('SNAPSHOT_PAYLOAD_SIZE ' + sizes.level + ' total=' + Buffer.byteLength(payload) + ' ' + JSON.stringify(sizes.parts));
@@ -935,7 +1012,8 @@ export async function runBuildSnapshot({input, inputFile, outputFile = 'src/site
   const gateOn = process.env.JAYT_REGRESSION_GATE === 'on';
   const gateResult = snapshotRegressionGate(snapshot, gateOn ? await optional(liveFile) : null, {payloadBytes: liveBytes});
   if (gateOn) console.error('SNAPSHOT_REGRESSION_GATE ' + gateResult.status + ' ' + tableOf(gateResult));
-  if (gateOn && gateResult.status === 'FAIL') throw Error('SNAPSHOT_REGRESSION_HELD:' + gateResult.failures.join(','));
+  // 20/11: the regression gate blocks PUBLISHING only. The freshly merged feed input is still kept as a local staging file, otherwise deal-image-job keeps reading rows from the last successful build (STALE_FEED) and the gate can never recover.
+  if (gateOn && gateResult.status === 'FAIL') { if (inputOutputFile) await writeRetainedInput(inputOutputFile, input); throw Error('SNAPSHOT_REGRESSION_HELD:' + gateResult.failures.join(',')); }
   try { await publish(SNAPSHOT_WRITE, [snapshot.generatedAt, payload]);
    if (gateOn) { await mkdir(dirname(liveFile), {recursive: true}); await writeFile(liveFile, JSON.stringify({generatedAt: snapshot.generatedAt, counts: gateResult.counts, payload_bytes: liveBytes}) + '\n'); } }
   catch (error) { console.error('SNAPSHOT_D1_WRITE_FAILED payload_bytes=' + Buffer.byteLength(payload) + ' ' + JSON.stringify(error?.diagnostics ?? {}));
@@ -947,11 +1025,7 @@ export async function runBuildSnapshot({input, inputFile, outputFile = 'src/site
  await captureGolden(input, snapshot, {root, now, allowFixtures, failedPlatforms});
  if (!allowFixtures || root !== '.') await shieldStatus(input, {root, now, light, retainedPlatforms: peakWindow(input.saleCalendar, {now, allowFixtures}) ? retainedPlatforms.filter(key => failedPlatforms.includes(key) && snapshot.shelves.some(shelf =>
   (shelf.id === 'deals' || shelf.id === 'vouchers-' + key) && shelf.items.some(row => row.platform === key))) : []});
- if (inputOutputFile) {
-  await mkdir(dirname(inputOutputFile), {recursive: true});
-  await writeFile(inputOutputFile + '.tmp', JSON.stringify(input, null, 1) + '\n');
-  await rename(inputOutputFile + '.tmp', inputOutputFile);
- }
+ if (inputOutputFile) await writeRetainedInput(inputOutputFile, input);
  return snapshot;
 }
 if (process.argv[1] && import.meta.url === pathToFileURL(process.argv[1]).href) {

@@ -167,3 +167,11 @@ test('best ranked semantic representative wins; newer bad observation hides olde
  assert.equal(result.ranking.length, 0);
  assert.equal(result.metrics.catalogHygiene.lowRating, 1);
 });
+
+test('21/11: wall decals, stationery, sports bands and saffron have their own sub-type (shelf diversity cap, product details)', async () => {
+ const {catalogSubType: subType} = await import('../lib/catalog-hygiene-and-diversity.mjs');
+ for (const [name, type] of [['Decal dán tường thước đo hươu cao cổ', 'decal'], ['100 ngôi sao dán tường phát sáng', 'decal'], ['Giấy dán kính - decal dán cửa kính', 'decal'],
+  ['Hộp Bút Hít Nhựa No 3542', 'van phong pham'], ['Bộ 2 băng cổ tay thấm mồ hôi thể thao', 'phu kien the thao'], ['Combo 5 hộp nhụy hoa nghệ tây Kingdom Herb', 'thuc pham']])
+  assert.equal(subType({name}), type, name);
+ assert.equal(subType({name: 'Zzz Qqq 123'}), null);
+});

@@ -103,6 +103,10 @@ export function collectMultiCoupons(input = {}, {jobs = COUPON_JOBS, now = Date.
  const platforms = PLATFORMS.map(platform => {
   const enabled = jobs.some(job => allowed(job, platform)), current = records.filter(record => record.platform === platform);
   return {platform, enabled, status: !enabled ? 'DISABLED' : current.length ? 'READY_OFFLINE' : known.has(platform) ? 'NO_VALID_COUPONS' : 'MISSING_SOURCE',
+   publication: !enabled ? 'DISABLED' : current.length ? fixtureOnly ? 'HELD_FIXTURE' : 'HELD_REDIRECT_NOT_CHECKED' : 'HELD',
+   reasons: !enabled || current.length ? [] : [...new Set([
+    ...held.filter(row => row.platform === platform).map(row => row.reason),
+    ...sourceErrors.map(row => row.reason), known.has(platform) ? 'NO_VALID_COUPONS' : 'SOURCE_INPUT_MISSING'])],
    fresh_count: !enabled || !known.has(platform) ? null : current.length, candidate_count: current.length, active_count: null,
    freeship_count: current.filter(record => record.classification.freeship === true).length,
    books_count: current.filter(record => record.classification.books === true).length,
@@ -117,10 +121,26 @@ export function collectMultiCoupons(input = {}, {jobs = COUPON_JOBS, now = Date.
   affiliateGate: {status: checked ? 'PASS' : 'NO_DATA', checked, scope: 'STRUCTURE_ONLY', redirectVerification: 'NOT_CHECKED_OFFLINE'}};
 }
 
+// Reuse the acquisition job's captured response when no multi-source bundle exists.
+// An explicit or malformed bundle must never silently fall back to another source.
+export async function readCouponInbox({inputFile, inbox = new URL('../state/inbox/', import.meta.url)} = {}) {
+ async function read(file) {
+  try { return JSON.parse((await readFile(file, 'utf8')).replace(/^\uFEFF/, '')); }
+  catch (error) { if (error.code === 'ENOENT') return undefined; throw Error('COUPON_INPUT_INVALID'); }
+ }
+ if (inputFile) {
+  const input = await read(inputFile);
+  if (input === undefined) throw Error('COUPON_INPUT_INVALID');
+  return input;
+ }
+ const bundle = await read(new URL('coupon-multi.json', inbox));
+ if (bundle !== undefined) return bundle;
+ const capture = await read(new URL('coupons-accesstrade.json', inbox));
+ return capture === undefined ? {} : {snapshots: [capture]};
+}
+
 export async function runCouponMultiJob({inputFile, statusFile = 'state/coupon-multi.status.json', jobs = COUPON_JOBS, now = Date.now()} = {}) {
- let input = {};
- try { input = JSON.parse((await readFile(inputFile ?? new URL('../state/inbox/coupon-multi.json', import.meta.url), 'utf8')).replace(/^\uFEFF/, '')); }
- catch (error) { if (inputFile || error.code !== 'ENOENT') throw Error('COUPON_INPUT_INVALID'); }
+ const input = await readCouponInbox({inputFile});
  const result = collectMultiCoupons(input, {jobs, now});
  await mkdir(dirname(statusFile), {recursive: true});
  await writeFile(statusFile, JSON.stringify(result, null, 1) + '\n');

@@ -4,7 +4,8 @@ compatibility_date = "2026-10-01"
 workers_dev = false
 
 [triggers]
-crons = ["*/5 * * * *"]
+# 24/11: was */5 (4.0M D1 rows/day: deal_feed query scans ~21k rows, no index on observed_at). Hourly = ~0.5M/day.
+crons = ["0 * * * *"]
 
 [[d1_databases]]
 binding = "JAYT_DATA_DB"

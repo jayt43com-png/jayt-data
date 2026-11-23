@@ -69,7 +69,7 @@ async function optional(file) {
 
 // History candidates join the catalog before the usual image, redirect and truth gates.
 export async function appendHistoryCandidates(catalog, {now = Date.now(), directory = 'state/out'} = {}) {
- const shopeeHistory = dedupeHistoryCandidates([...((await optional(join(directory, 'shopee-history-candidates.json')))?.records ?? []), ...((await optional(join(directory, 'tiktok-history-candidates.json')))?.records ?? [])]);
+ const shopeeHistory = dedupeHistoryCandidates([...((await optional(join(directory, 'shopee-history-candidates.json')))?.records ?? []), ...((await optional(join(directory, 'tiktok-history-candidates.json')))?.records ?? []), ...((await optional(join(directory, 'tiki-history-candidates.json')))?.records ?? [])]);
  if (shopeeHistory.length) {
   const known = new Set(catalog.records.map(record => record.id));
   catalog.records = [...catalog.records, ...shopeeHistory.filter(record => record?.id && !known.has(record.id) && now - Date.parse(record.observed_at) < 72 * 3600000)];
@@ -97,6 +97,8 @@ async function rememberRedirects(file, entries, now) {
  });
  await cacheWrites;
 }
+// A persisted partner Retry-After (AccessTrade, usually 60 s) is waited out inside the 40-minute local budget instead of deferring the whole job (SHIELD_DEFERRED).
+export const LOCAL_MAX_WAIT_MS = 120000;
 export async function publicationGate({records, guard, total_rows, purpose}, {http, now = Date.now(), clock = Date.now, budgetMs = 6 * 60000,
  cache = {}, localCache = {}, cacheFile, local = false, minimumRecords = 20,
  wait = ms => new Promise(resolve => setTimeout(resolve, ms))} = {}) {
@@ -112,12 +114,19 @@ export async function publicationGate({records, guard, total_rows, purpose}, {ht
  let cursor = 0;
  const valid = (entry, row, platform) => Date.parse(entry?.checked_at) <= now && now - Date.parse(entry?.checked_at) < 86400000 &&
   entry.result?.source_url === row.product_url && entry.result?.start_url === row.aff_link &&
-  JSON.stringify(entry.result?.affiliateEvidence) === JSON.stringify(row.affiliateEvidence) && redirectResultPass(entry.result, platform);
+  JSON.stringify(entry.result?.affiliateEvidence) === JSON.stringify(row.affiliateEvidence) && redirectResultPass(entry.result, platform, undefined, {product_url: row.product_url, aff_link: row.aff_link});
  const verify = async () => { while (cursor < records.length) {
   const index = cursor++, row = records[index];
   const aff_link = row.aff_link ?? row.affiliate_url;
   let product_url = row.product_url ?? row.source_url;
-  try { if (!product_url) product_url = new URL(aff_link).searchParams.get('url'); } catch { /* Invalid links are rejected individually below. */ }
+  try {
+   if (!product_url) {
+    // Shopee and TikTok Shop: the registry MUST name the product itself; the product is never read back out of the affiliate link's own url parameter (no fallback, HELD). Tiki/CellphoneS keep it (their feed rows carry no product_url and their gates do not use a registry binding).
+    const fromLink = new URL(aff_link).searchParams.get('url');
+    if (/(^|\.)(shopee\.vn|tiktok\.com)$/.test(new URL(fromLink).hostname)) { rejected.push({index, reason: 'NO_PRODUCT_URL', attempts: 0}); continue; }
+    product_url = fromLink;
+   }
+  } catch { /* Invalid links are rejected individually below. */ }
   // deal_feed merchant is a shop display name, not a channel identifier.
   let platform;
   try { platform = normalizeDestination(product_url).channel; } catch {
@@ -400,7 +409,7 @@ export async function runLive({env = process.env, fetchImpl = globalThis.fetch, 
   !(local && env.JAYT_FORCE_FULL_RUN === '1' && !peakLight);
  const previousShield = await optional(join(root, 'status.json'));
  const transport = peakTransport(fetchImpl, {budgetMs: lightMode ? 44000 : local ? 40 * 60000 : 5 * 60000,
-  timeoutMs: lightMode ? 4000 : 30000, cooldowns: await optional(join(root, 'partner-cooldowns.json')) ?? {}});
+  timeoutMs: lightMode ? 4000 : 30000, maxWaitMs: lightMode || !local ? undefined : LOCAL_MAX_WAIT_MS, cooldowns: await optional(join(root, 'partner-cooldowns.json')) ?? {}});
  fetchImpl = transport.fetch;
  const privateDir = await mkdtemp(resolve(root, '.tmp-cloud-private-'));
  let cloudPhase = 'setup';
@@ -698,6 +707,21 @@ export async function runLive({env = process.env, fetchImpl = globalThis.fetch, 
   // Shopee deals from JayT's own price history (scripts/observe-prices-job.mjs): only products at least 20% below a higher price seen on an earlier day.
   // They join the catalog like any other record, so the usual image, redirect and truth gates still apply.
   await appendHistoryCandidates(catalog, {now});
+  // V2-11122: a history/declared-percent candidate (Shopee, TikTok Shop) only becomes a public card when its own affiliate link passes the same host redirect check as a feed row;
+  // the verified link joins the registry (so it gets a /go route and an image redirect proof), a candidate that fails the check is dropped, never shown on trust.
+  {
+   const known = new Set((merged.links ?? []).map(link => link.aff_link));
+   const pending = catalog.records.filter(record => record.fixtureOnly === false && ['shopee', 'tiktok', 'tiki'].includes(record.platform) && record.affiliate_url && !known.has(record.affiliate_url));
+   if (pending.length) {
+    let gates = null;
+    try { gates = await publicationGate({records: pending, guard: guardFeed(pending), total_rows: pending.length}, {...gateOptions, http: redirectHttp(fetchImpl), minimumRecords: 1}); }
+    catch (error) { console.error('CANDIDATE_LINKS_HELD ' + String(error.message).slice(0, 80) + ' ' + JSON.stringify({pending: pending.length, ...(error.detail ? {reasons: error.detail.reasons, redirectChecked: error.detail.redirectChecked} : {})})); }
+    const verified = new Set((gates?.acceptedRecords ?? []).map(record => record.id));
+    if (gates) { merged.links = [...(merged.links ?? []), ...gates.snapshotLinks.filter(link => !(merged.links ?? []).some(old => old.goPath === link.goPath))]; console.error('CANDIDATE_LINKS ' + JSON.stringify({pending: pending.length, verified: verified.size, reasons: gates.reasons})); }
+    const dropped = new Set(pending.filter(record => !verified.has(record.id)).map(record => record.id));
+    catalog.records = catalog.records.filter(record => !dropped.has(record.id));
+   }
+  }
   await updateCrossMarketHealth(catalog.records, {root, now});
   if (env.COPY_METRICS_ENABLED === '1') merged = refreshCopyMetrics(merged, {now});
   // Null keeps publication independent of an unapproved community source.
@@ -711,6 +735,9 @@ export async function runLive({env = process.env, fetchImpl = globalThis.fetch, 
   merged.platformLeadWeek = captureLeadWeek(catalog.records, previousInput?.platformLeadWeek, {now});
   // Weekly best-hours report (scripts/best-hours-job.mjs); absent report keeps the last accepted one.
   merged.bestHours = await optional('state/out/best-hours.json') ?? previousInput?.bestHours;
+  // 21/11 DN-03: Metiz showtimes (scripts/movie-showtimes-job.mjs); the snapshot shows them only while observed_at is within 24 h.
+  merged.movieShowtimes = await optional('state/out/movie-showtimes.json') ?? undefined;
+  merged.danangLandmarks = await optional('state/cloud/images/danang-landmark-ledger.json') ?? undefined;
   const copyDeadline = Date.now() + 15000;
   const input = lightMode ? merged : await prepareCopyVariants(merged, buildSnapshot(merged, {now}).copy, {
    rewrite: args => { need(Date.now() < copyDeadline, 'CLOUD_COPY_BUDGET_HELD'); return rewrite(args); }, apiKey: env.GEMINI_API_KEY ?? ''});

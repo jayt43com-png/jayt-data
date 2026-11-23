@@ -1,0 +1,99 @@
+{
+    "schema":  "jayt-nguon-hang-v1",
+    "cap_nhat":  "2026-11-23",
+    "ghi_chu":  "Moi san \u003e=2 nguon du phong theo thu tu. Vong du lieu doc tep nay: nguon qua tuoi toi da (gio) hoac 0 mon dat =\u003e chuyen nguon ke tiep va ghi 1 dong LEO_THANG co chu. Trang thai do that 23/11 (khong ghi nguon chua kiem).",
+    "chu":  "ky-su-du-lieu (Claude, jayt-data)",
+    "san":  {
+                "tiki":  {
+                             "tuoi_toi_da_gio":  24,
+                             "nguon":  [
+                                           {
+                                               "ten":  "accesstrade-datafeed",
+                                               "cach":  "scripts/deal-feed-job.mjs --domain tiki.vn (job deal-tiki)",
+                                               "trang_thai":  "HOAT_DONG: 415 ban ghi catalog, kiem 23/11"
+                                           },
+                                           {
+                                               "ten":  "tiki-public-api",
+                                               "cach":  "scripts/tiki-shock-job.mjs + src/tiki.js collectTikiDealPrice (\u003c=1 req/2s)",
+                                               "trang_thai":  "HOAT_DONG: 5/5 goi 200 (23/11)"
+                                           }
+                                       ]
+                         },
+                "cellphones":  {
+                                   "tuoi_toi_da_gio":  24,
+                                   "nguon":  [
+                                                 {
+                                                     "ten":  "accesstrade-datafeed",
+                                                     "cach":  "scripts/deal-feed-job.mjs --domain cellphones.com.vn (job deal-cellphones)",
+                                                     "trang_thai":  "HOAT_DONG: 694 ban ghi catalog"
+                                                 },
+                                                 {
+                                                     "ten":  "lich-su-gia-noi-bo",
+                                                     "cach":  "state/price-history/cellphones.jsonl qua appendHistoryCandidates",
+                                                     "trang_thai":  "CO DU LIEU: 848 mon \u003e=7 ngay, 0 mon sau \u003e=20%; thieu ban ghi feed cho mon ngoai catalog"
+                                                 }
+                                             ]
+                               },
+                "shopee":  {
+                               "tuoi_toi_da_gio":  24,
+                               "nguon":  [
+                                             {
+                                                 "ten":  "accesstrade-datafeed",
+                                                 "cach":  "scripts/observe-prices-job.mjs (fetchShopeePages, % khai bao trong truong discount, bac B)",
+                                                 "trang_thai":  "HOAT_DONG khi chay tay (3.000 dong/lan); trong vong 403 dau trang =\u003e thu lai cho dai (V2-11170), chua xac nhan trong vong"
+                                             },
+                                             {
+                                                 "ten":  "accesstrade-offers_informations",
+                                                 "cach":  "GET /v1/offers_informations?merchant=shopee (ma/khuyen mai cua shop, KHONG co gia mon)",
+                                                 "trang_thai":  "200 co du lieu (ma shop); chi dung cho vouchers-shopee / gia sau ma, khong thay duoc feed mon"
+                                             },
+                                             {
+                                                 "ten":  "accesstrade-top_products",
+                                                 "cach":  "GET /v1/top_products?merchant=shopee",
+                                                 "trang_thai":  "200 nhung RONG (total 0) 23/11 — chua dung duoc"
+                                             }
+                                         ]
+                           },
+                "tiktokshop":  {
+                                   "tuoi_toi_da_gio":  24,
+                                   "nguon":  [
+                                                 {
+                                                     "ten":  "accesstrade-tiktokshop_product_feeds",
+                                                     "cach":  "scripts/observe-prices-job.mjs (fetchTiktokPages, chi original_price, khong co sale_price)",
+                                                     "trang_thai":  "0 dong trong vong 23/11 (403/khong du lieu); khong co muc giam khai bao =\u003e khong du bac B"
+                                                 },
+                                                 {
+                                                     "ten":  "accesstrade-offers_informations",
+                                                     "cach":  "GET /v1/offers_informations?merchant=tiktokshop",
+                                                     "trang_thai":  "200 nhung RONG 23/11"
+                                                 }
+                                             ]
+                               },
+                "lazada":  {
+                               "tuoi_toi_da_gio":  24,
+                               "nguon":  [
+                                             {
+                                                 "ten":  "lazada-campaign-offers",
+                                                 "cach":  "qa/lazada-campaigns.mjs (the chien dich, khong co gia mon) -\u003e shelf lazada-offers khi link verified",
+                                                 "trang_thai":  "5 the chien dich; link chua dat cong redirect (cho ky su ha tang)"
+                                             },
+                                             {
+                                                 "ten":  "lazada-open-api",
+                                                 "cach":  "qa/lazada-open-api.mjs (OBSERVE_LAZADA=1)",
+                                                 "trang_thai":  "KHONG DUNG: don vi gia chua chung minh (V2-10497)"
+                                             },
+                                             {
+                                                 "ten":  "accesstrade-top_products/offers_informations",
+                                                 "cach":  "GET /v1/top_products|offers_informations?merchant=lazada",
+                                                 "trang_thai":  "200 nhung RONG 23/11"
+                                             }
+                                         ]
+                           }
+            },
+    "luat":  {
+                 "nguon_qua_tuoi":  "tuoi_toi_da_gio vuot =\u003e chuyen nguon ke tiep",
+                 "khong_dat":  "0 mon dat sau cong =\u003e chuyen nguon ke tiep",
+                 "het_nguon":  "moi nguon deu qua tuoi hoac 0 mon =\u003e LEO_THANG.md + 1 dong NEEDS_COVAN/24h, khong im lang",
+                 "ghi_chu":  "Cong chuyen nguon tu dong trong vong-du-lieu CHUA viet: hien phan-cong-kiem chi doc tep nay de do tuoi (price-history-health)."
+             }
+}

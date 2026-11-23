@@ -79,7 +79,12 @@ export async function runDealImageJob({root = '.', now = Date.now(), transport, 
    seen.set(item.id, item.product.platform); return true;
   });
  // maxItems bounds deal/PDP work; keep the existing independent book queue.
- const items = [...candidates.filter(item => item.kind !== 'book').slice(0, maxItems),
+ // The work budget is shared round-robin across platforms: with Tiki/CellphoneS first in line, the budget used to be spent before a Shopee/TikTok/Lazada item was ever looked at.
+ const queues = new Map();
+ for (const item of candidates.filter(item => item.kind !== 'book')) queues.set(item.product.platform, [...(queues.get(item.product.platform) ?? []), item]);
+ const fair = [];
+ for (let round = 0; fair.length < candidates.length; round++) { let added = false; for (const list of queues.values()) if (list[round]) { fair.push(list[round]); added = true; } if (!added) break; }
+ const items = [...fair.slice(0, maxItems),
   ...candidates.filter(item => item.kind === 'book')].slice(0, 2000);
  if (!items.length) return {status: 'NEEDS_DATA', reason: 'NO_DEAL_CANDIDATES', skipped: ledger.skipped};
  const harvestInput = {schema: ledger.schema, fixtureOnly: false, items};

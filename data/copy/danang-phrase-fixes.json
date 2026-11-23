@@ -1,8 +1,15 @@
-﻿{
+{
  "schema": "jayt-danang-phrase-fixes-v1",
  "note": "Only entries with a verifiable https source may restore diacritics. A name that has no source is listed in pending_verification and is never given invented diacritics (Chairman rule: real data only).",
  "entries": [
-  {"raw": "Da Nang", "fixed": "Đà Nẵng", "source_url": "https://danang.gov.vn/", "basis": "official name of the city"}
+  {"raw": "Da Nang", "fixed": "Đà Nẵng", "source_url": "https://danang.gov.vn/", "basis": "official name of the city"},
+  {"raw": "Ngu Hanh Son", "fixed": "Ngũ Hành Sơn", "source_url": "https://danang.gov.vn/", "basis": "official name of a district of the city"},
+  {"raw": "Hai Chau", "fixed": "Hải Châu", "source_url": "https://danang.gov.vn/", "basis": "official name of a district of the city"},
+  {"raw": "Son Tra", "fixed": "Sơn Trà", "source_url": "https://danang.gov.vn/", "basis": "official name of a district of the city"},
+  {"raw": "Thanh Khe", "fixed": "Thanh Khê", "source_url": "https://danang.gov.vn/", "basis": "official name of a district of the city"},
+  {"raw": "Lien Chieu", "fixed": "Liên Chiểu", "source_url": "https://danang.gov.vn/", "basis": "official name of a district of the city"},
+  {"raw": "Cam Le", "fixed": "Cẩm Lệ", "source_url": "https://danang.gov.vn/", "basis": "official name of a district of the city"},
+  {"raw": "Hoa Vang", "fixed": "Hòa Vang", "source_url": "https://danang.gov.vn/", "basis": "official name of a district of the city"}
  ],
  "pending_verification": [
   {"raw": "Bua No Nhau", "osm_id": "osm-node-10768300006", "reason": "OSM node has no name:vi and no source states the accented spelling; kept as the source writes it until a source is found"}

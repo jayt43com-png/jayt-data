@@ -54,6 +54,8 @@ function decodeFeedText(value) {
 }
 const ALL_CATEGORY_DOMAINS = ['tiki.vn', 'concung.com', 'klook.com'];
 const EXCLUDED_NAME_TERMS = ['thuốc', 'thực phẩm chức năng', 'thuốc lá', 'rượu', '18+', 'vay', 'bảo hiểm'];
+// 21/11 Lazada AccessTrade feed is one category (health_and_beauty, campaign lazada_kol): approved with these extra name exclusions (no medicine, supplements, adult goods).
+const LAZADA_EXTRA_EXCLUDED_TERMS = ['viên uống', 'dược', 'tpcn', 'sinh lý', 'kích dục', 'bao cao su', 'người lớn', 'collagen uống', 'thực phẩm bổ sung'];
 const USED_NAME_TERMS = ['cũ', 'like new', 'trưng bày'];
 function hasNameTerm(name, terms) {
  const words = ' ' + name.normalize('NFC').toLowerCase().replace(/[^\p{L}\p{N}+]+/gu, ' ') + ' ';
@@ -206,7 +208,8 @@ export function parseDealRow(x, domain, approvedCategories, now, referenceOnly =
  // No used-condition column exists in deal_feed; reject instead of silently
  // presenting these products as new, on every storefront.
  if (hasNameTerm(name, USED_NAME_TERMS)) return {held: 'USED_PRODUCT'};
- if (ALL_CATEGORY_DOMAINS.includes(domain) && excludedName(name)) return {held: 'EXCLUDED_PRODUCT'};
+ if ((ALL_CATEGORY_DOMAINS.includes(domain) || domain === 'lazada.vn') && excludedName(name)) return {held: 'EXCLUDED_PRODUCT'};
+ if (domain === 'lazada.vn' && hasNameTerm(name, LAZADA_EXTRA_EXCLUDED_TERMS)) return {held: 'EXCLUDED_PRODUCT'};
  if (!isJaytVertical(domain, x.cate, approvedCategories)) return {held: 'NOT_A_JAYT_VERTICAL'};
  if (!referenceOnly && Number(x.status_discount) === 0) return {held: 'DEAL_STATUS_INACTIVE'};
  const listing_price_vnd = money(x.price), price_vnd = referenceOnly && (x.discount === 0 || x.discount === '0') ? listing_price_vnd : money(x.discount);
@@ -254,7 +257,7 @@ export function parseDealRow(x, domain, approvedCategories, now, referenceOnly =
  if (typeof x.image === 'string') {
   try { const i = new URL(x.image); if (i.protocol === 'https:' && !i.username && !i.password && !i.port) image = i.href; } catch {}
  }
- if (ALL_CATEGORY_DOMAINS.includes(domain) && !image) return {held: 'IMAGE_REQUIRED'};
+ if ((ALL_CATEGORY_DOMAINS.includes(domain) || domain === 'lazada.vn') && !image) return {held: 'IMAGE_REQUIRED'};
  return {
   record: {
    ...partnerOfferFields(x, dest.href),

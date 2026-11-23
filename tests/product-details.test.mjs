@@ -191,11 +191,13 @@ test('jayt_note: thiếu đường nguồn -> bộ sinh không xuất câu chưa
  assert.ok(rows.length > 0);
  assert.ok(rows.every(row => !Object.hasOwn(row, 'jayt_note') && !Object.hasOwn(row, 'noteEvidence')));
 });
+// 21/11: similar items must be displayed ones; the candidates of these tests are put on a shelf first.
+const showAll = (snapshot, input) => { const shelf = snapshot.shelves.find(row => row.id === 'quick-picks'); for (const row of input.catalog.records) if (!snapshot.shelves.some(s => s.items.some(item => item.id === row.platform + ':' + row.id))) shelf.items.push({id: row.platform + ':' + row.id, status: 'AVAILABLE'}); };
 test('similar: cùng ngành và biên ±20% -> chọn đúng giá, tối đa 4 canonical khác', async () => {
  const input = await detailSample();
  const candidates = input.catalog.records.filter(row => row.platform === 'shopee' && !row.id.endsWith('-0'));
  candidates.forEach((row, index) => { row.model = 'TESTONLY-similar-' + index; row.observedPrice = row.salePrice = [80000, 120000, 79999, 120001, 90000, 95000, 105000][index % 7]; });
- const snapshot = build(input), row = detail(snapshot);
+ const snapshot = build(input); showAll(snapshot, input); const row = detail({productDetails: project(input, snapshot)});
  assert.equal(row.similar.length, 4);
  assert.equal(new Set(row.similar.map(row => row.canonical_group_key)).size, row.similar.length);
  for (const other of row.similar) assert.ok(other.price_vnd >= 80000 && other.price_vnd <= 120000 && other.category === row.category);
@@ -224,7 +226,7 @@ test('similar: tất cả ứng viên hết hạn hoặc sai giá -> không mấ
 test('similar: tải nhiều và thiếu link -> tối đa 4 món, mọi đường mua được xác minh', async () => {
  const input = await detailSample();
  input.catalog.records.forEach((row, index) => { if (index) row.model = 'TESTONLY-alternative-' + index; });
- const snapshot = build(input), row = detail(snapshot);
+ const snapshot = build(input); showAll(snapshot, input); const row = detail({productDetails: project(input, snapshot)});
  assert.equal(row.similar.length, 4);
  const links = input.links.filter(link => link.platform === 'shopee');
  const output = buildProductDetails(snapshot, {records: input.catalog.records, links, now});

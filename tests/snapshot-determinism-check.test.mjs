@@ -1,6 +1,8 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import {readFile, readdir} from 'node:fs/promises';
+import fs from 'node:fs';
+import fsPromises, {writeFile} from 'node:fs/promises';
+import {syncBuiltinESMExports} from 'node:module';
 import {compareSnapshotRuns} from '../lib/snapshot-determinism-check.mjs';
 import {buildSnapshot} from '../scripts/build-snapshot.mjs';
 import {snapshotSample, now} from '../fixtures/site-snapshot.sample.mjs';
@@ -17,6 +19,33 @@ const freeze = value => {
  if (value && typeof value === 'object') { Object.values(value).forEach(freeze); Object.freeze(value); }
  return value;
 };
+// Observe this process's writes, not shared state changed by parallel tests/jobs.
+function forbidWrites(t) {
+ const mocks = [];
+ const methods = ['appendFile', 'copyFile', 'cp', 'mkdir', 'mkdtemp', 'open', 'rename', 'rm', 'rmdir', 'truncate', 'unlink', 'writeFile'];
+ for (const name of methods) {
+  for (const [api, method] of [[fsPromises, name], [fs, name], [fs, name + 'Sync']])
+   mocks.push(t.mock.method(api, method, () => { throw Error('SNAPSHOT_WRITE_FORBIDDEN:' + method); }));
+ }
+ syncBuiltinESMExports();
+ t.after(() => { t.mock.restoreAll(); syncBuiltinESMExports(); });
+ return mocks;
+}
+
+for (const [label, api, method, args] of [
+ ['ghi bất đồng bộ', fsPromises, 'writeFile', ['state/fixture.json', '{}']],
+ ['ghi đồng bộ', fs, 'writeFileSync', ['state/fixture.json', '{}']],
+ ['đổi tên', fsPromises, 'rename', ['state/fixture.tmp', 'state/fixture.json']],
+ ['xóa cả thư mục', fs, 'rmSync', ['state/fixture', {recursive: true}]]
+]) test('chặn ghi: ' + label + ' -> bắt thao tác trước khi chạm đĩa', t => {
+ forbidWrites(t);
+ assert.throws(() => api[method](...args), {message: 'SNAPSHOT_WRITE_FORBIDDEN:' + method});
+});
+
+test('chặn ghi: import có tên như buildSnapshot -> vẫn bắt thao tác ghi', t => {
+ forbidWrites(t);
+ assert.throws(() => writeFile('state/fixture.json', '{}'), {message: 'SNAPSHOT_WRITE_FORBIDDEN:writeFile'});
+});
 
 test('so sánh: hai bản giống -> bằng và không sửa đầu vào', () => {
  const a = freeze(fixture()), b = freeze(fixture());
@@ -123,12 +152,10 @@ test('chạy lần hai: kết quả độc lập -> không giữ đường dẫn
  assert.deepEqual(compareSnapshotRuns(a, fixture()), equal);
 });
 
-test('dựng thật: cùng fixture hai lần -> diff_count = 0 và state/*.json không đổi', async t => {
+test('dựng thật: cùng fixture hai lần -> diff_count = 0 và không ghi tệp', async t => {
  t.mock.method(globalThis, 'fetch', () => { throw Error('NETWORK_FORBIDDEN'); });
- const state = new URL('../state/', import.meta.url);
- const files = (await readdir(state)).filter(name => name.endsWith('.json')).sort();
- const contents = () => Promise.all(files.map(name => readFile(new URL(name, state), 'utf8')));
- const before = await contents(), input = await snapshotSample();
+ const input = await snapshotSample();
+ const writes = forbidWrites(t);
  const options = {now, allowFixtures: true};
  const a = buildSnapshot(structuredClone(input), options);
  const b = buildSnapshot(structuredClone(input), options);
@@ -145,8 +172,7 @@ test('dựng thật: cùng fixture hai lần -> diff_count = 0 và state/*.json 
  assert.deepEqual(mismatch, different('$.shelves[' + shelfIndex + '].items[' + itemIndex + '].priceVnd'));
  assert.throws(() => assert.deepEqual(mismatch, equal), assert.AssertionError);
  assert.deepEqual(compareSnapshotRuns(a, b), equal);
- assert.deepEqual((await readdir(state)).filter(name => name.endsWith('.json')).sort(), files);
- assert.deepEqual(await contents(), before);
+ assert.ok(writes.every(method => method.mock.callCount() === 0));
  assert.equal(globalThis.fetch.mock.callCount(), 0);
  console.log('SNAPSHOT_DETERMINISM_FIXTURE', JSON.stringify(result));
 });
