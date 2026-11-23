@@ -36,7 +36,7 @@ const fakeDecode = async data => data.equals(WEBP) ? {width: 480, height: 320, d
 
 async function fixture(t, {tags = {image: source}, second, handler, options = {}, old} = {}) {
  const base = resolve('tests/fixtures'); await mkdir(base, {recursive: true});
- const root = await mkdtemp(join(base, 'V2-10629-'));
+ const root = await mkdtemp(join(base, 'V2-10615-'));
  t.after(() => rm(root, {recursive: true, force: true}));
  const venues = Array.from({length: 15}, (_, i) => ({id: `osm-node-${i + 1}`, category: 'cafe', name: `Quán ${i + 1}`, source: 'fixture', observed_at: new Date(NOW).toISOString(), tags: i === 0 ? tags : i === 1 && second ? second : {}}));
  await mkdir(join(root, 'state/out'), {recursive: true});
