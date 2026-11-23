@@ -8,7 +8,7 @@ import {buildShopeeShopVoucherCoverage as build, runShopeeShopVoucherCoverage as
 
 const now = Date.parse('2026-11-19T06:00:00Z'), observed_at = new Date(now).toISOString();
 const script = fileURLToPath(new URL('../scripts/shopee-shop-voucher-coverage.mjs', import.meta.url));
-const fixtureRoot = fileURLToPath(new URL('./fixtures/V2-10742/', import.meta.url));
+const fixtureRoot = fileURLToPath(new URL('./fixtures/V2-10743/', import.meta.url));
 const coupon = (shop, id = 'v-' + shop, extra = {}) => ({platform: 'shopee', scope: 'shop',
  shop_id: shop, voucher_id: id, code: 'CÙNG MÃ', source: 'fixture', observed_at, ...extra});
 const deal = (shop, extra = {}) => ({platform: 'shopee', shop_id: shop, id: 'p-' + shop,
@@ -535,5 +535,109 @@ test('mutation: numeric tie ordering or disabled conflict exclusion -> output co
   assert.notEqual(mutant, source);
   const module = await import('data:text/javascript,' + encodeURIComponent(mutant));
   assert.throws(() => assert.deepEqual(module.buildShopeeShopVoucherCoverage(coupons, [], {now}), expected), assert.AssertionError);
+ }
+});
+
+test('CLI input adapters: BOM, merchant alias and batched product URLs -> exact shop coverage and unchanged inputs', async () => {
+ await fixture(async options => {
+  await writeFile(options.couponFile, '\uFEFF' + JSON.stringify({feeds: {coupons: {records: [
+   coupon('1', 'first', {platform: undefined, merchant: ' Shopee '}),
+   coupon('1', 'second'), coupon('2', 'third'), coupon('3', 'fourth')
+  ]}}}));
+  await writeFile(options.dealFile, '\uFEFF' + JSON.stringify({catalog: {batches: [
+   {records: []}, {records: [deal(undefined, {product_url: 'https://shopee.vn/product/1/10'})]},
+   {records: [deal('1'), deal('2'), deal('3', {is_deal: false})]}
+  ]}}));
+  const before = await Promise.all([options.couponFile, options.dealFile].map(file => readFile(file, 'utf8')));
+  const result = cli(options.directory, ['--now', observed_at]);
+  assert.equal(result.status, 0, result.stderr);
+  assert.equal(result.stderr, '');
+  const output = JSON.parse(result.stdout);
+  assert.equal(output.shops_with_vouchers, 3);
+  assert.equal(output.shops_with_vouchers_and_deals, 2);
+  assert.equal(output.shops_with_vouchers_without_deals, 1);
+  assert.equal(output.coverage_ratio, 2 / 3);
+  assert.deepEqual(output.top_missing_shops, [{shop_id: '3', voucher_count: 1}]);
+  assert.deepEqual(JSON.parse(await readFile(options.outputFile, 'utf8')), output);
+  assert.deepEqual(await Promise.all([options.couponFile, options.dealFile].map(file => readFile(file, 'utf8'))), before);
+ });
+});
+
+test('CLI failure: corrupt JSON or malformed envelopes in either input -> nonzero exit and previous report retained', async () => {
+ await fixture(async options => {
+  const files = [options.couponFile, options.dealFile];
+  const before = await Promise.all(files.map(file => readFile(file, 'utf8')));
+  await writeFile(options.outputFile, 'previous-report\n');
+  for (const [index, file] of files.entries()) {
+   for (const content of ['{', '{}']) {
+    await writeFile(file, content);
+    const result = cli(options.directory);
+    assert.equal(result.status, 1);
+    assert.equal(result.stdout, '');
+    assert.notEqual(result.stderr, '');
+    assert.equal(await readFile(options.outputFile, 'utf8'), 'previous-report\n');
+    assert.equal(await readFile(file, 'utf8'), content);
+    assert.equal(await readFile(files[1 - index], 'utf8'), before[1 - index]);
+    await assert.rejects(readFile(options.outputFile + '.tmp'), {code: 'ENOENT'});
+   }
+   await writeFile(file, before[index]);
+  }
+ });
+});
+
+test('CLI dry-run boundary: epoch clock and flag before input flags -> exact zero ratio without replacing report', async () => {
+ await fixture(async options => {
+  await writeFile(options.couponFile, '[]');
+  await writeFile(options.dealFile, '[]');
+  await writeFile(options.outputFile, 'previous-report');
+  const result = cli(options.directory, ['--dry-run', '--coupons', options.couponFile,
+   '--deals', options.dealFile, '--output', options.outputFile, '--now', '1970-01-01T00:00:00Z']);
+  assert.equal(result.status, 0, result.stderr);
+  const output = JSON.parse(result.stdout);
+  assert.equal(output.generated_at, '1970-01-01T00:00:00.000Z');
+  assert.equal(output.shops_with_vouchers, 0);
+  assert.equal(output.shops_with_vouchers_and_deals, 0);
+  assert.equal(output.shops_with_vouchers_without_deals, 0);
+  assert.equal(output.coverage_ratio, 0);
+  assert.deepEqual(output.top_missing_shops, []);
+  assert.equal(await readFile(options.outputFile, 'utf8'), 'previous-report');
+  await assert.rejects(readFile(options.outputFile + '.tmp'), {code: 'ENOENT'});
+ });
+});
+
+test('CLI load: invalid rows, duplicate deals and over-20 missing shops -> valid tail retained and top 20 sorted before truncation', async () => {
+ await fixture(async options => {
+  const invalid = Array.from({length: 1000}, (_, index) => coupon(0, 'invalid-' + index));
+  const shops = Array.from({length: 24}, (_, index) => String(index + 1));
+  const coupons = [...invalid, ...shops.flatMap(shop =>
+   [coupon(shop), coupon(shop), coupon(shop, 'extra-' + shop)]), coupon('25', 'tail')];
+  const deals = [deal('1'), deal('1'), deal('2'), deal('3'), deal('4'), deal('25', {platform: 'tiki'})];
+  await writeFile(options.couponFile, JSON.stringify({schema: 'jayt-coupons-optimized-v1', coupons}));
+  await writeFile(options.dealFile, JSON.stringify({catalog: {records: deals}}));
+  const result = cli(options.directory, ['--now', observed_at]);
+  assert.equal(result.status, 0, result.stderr);
+  const output = JSON.parse(await readFile(options.outputFile, 'utf8'));
+  assert.deepEqual(JSON.parse(result.stdout), output);
+  assert.equal(output.rejected_vouchers, invalid.length);
+  assert.equal(output.shops_with_vouchers, shops.length + 1);
+  assert.equal(output.shops_with_vouchers_and_deals, 4);
+  assert.equal(output.shops_with_vouchers_without_deals, shops.length - 4 + 1);
+  assert.equal(output.coverage_ratio, 4 / (shops.length + 1));
+  assert.deepEqual(output.top_missing_shops, shops.slice(4).sort()
+   .map(shop_id => ({shop_id, voucher_count: 2})));
+ });
+});
+
+test('mutation: ascending voucher counts or a 19-shop cap -> top-20 output assertions catch errors', async () => {
+ const coupons = Array.from({length: 25}, (_, index) => coupon(String(index + 1)))
+  .concat(coupon('25', 'extra'));
+ const expected = report(coupons);
+ const source = await readFile(script, 'utf8');
+ for (const [before, after] of [['m - n ||', 'n - m ||'], ['missing.slice(0, 20)', 'missing.slice(0, 19)']]) {
+  const mutant = source.replace(before, after);
+  assert.notEqual(mutant, source);
+  const module = await import('data:text/javascript,' + encodeURIComponent(mutant));
+  assert.throws(() => assert.deepEqual(module.buildShopeeShopVoucherCoverage(coupons, [], {now}), expected),
+   assert.AssertionError);
  }
 });
