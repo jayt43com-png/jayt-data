@@ -121,9 +121,9 @@ export async function publicationGate({records, guard, total_rows, purpose}, {ht
   let product_url = row.product_url ?? row.source_url;
   try {
    if (!product_url) {
-    // Shopee: the registry MUST name the product itself; the product is never read back out of the affiliate link's own url parameter (no fallback, HELD).
+    // Shopee and TikTok Shop: the registry MUST name the product itself; the product is never read back out of the affiliate link's own url parameter (no fallback, HELD). Tiki/CellphoneS keep it (their feed rows carry no product_url and their gates do not use a registry binding).
     const fromLink = new URL(aff_link).searchParams.get('url');
-    if (new URL(fromLink).hostname === 'shopee.vn') { rejected.push({index, reason: 'NO_PRODUCT_URL', attempts: 0}); continue; }
+    if (/(^|\.)(shopee\.vn|tiktok\.com)$/.test(new URL(fromLink).hostname)) { rejected.push({index, reason: 'NO_PRODUCT_URL', attempts: 0}); continue; }
     product_url = fromLink;
    }
   } catch { /* Invalid links are rejected individually below. */ }

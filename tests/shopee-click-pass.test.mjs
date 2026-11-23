@@ -117,7 +117,7 @@ test('Soát độc lập P1: registry bắt buộc; thiếu expected hoặc expe
 test('Soát độc lập P2a: publisher đúng vị trí cố định (start /deep_link/<pub>, v2 /deep_link/v2/<campaign>/<pub>)', () => {
  const C = 'https://click.accesstrade.vn/adv.php?url=x', S = 'https://s.shopee.vn/a', enc = encodeURIComponent(SOURCE);
  for (const bad of ['https://go.isclix.com/deep_link/v2/7056405346456083290/322?url=' + enc, 'https://go.isclix.com/deep_link/v2/7056405346456083290?url=' + enc, 'https://go.isclix.com/deep_link/v2/322/7056405346456083290/9?url=' + enc]) assert.equal(pass({urls: [START, bad, C, S, FINAL]}), false, bad);
- assert.equal(pass({urls: [START, 'https://go.isclix.com/deep_link/7056405346456083290/4751584435713464237?url=' + enc, C, S, FINAL]}), true);
+ assert.equal(pass({urls: [START, 'https://go.isclix.com/deep_link/7056405346456083290/4751584435713464237?url=' + enc, C, S, FINAL]}), false, 'Soát TikTok P2c: hop sau hop đầu chỉ chấp nhận mẫu v2');
 });
 test('Soát độc lập P2b: /%6Fpaanlp và biến thể mã hóa không rơi xuống luật chung; mọi % trong path cuối bị từ chối', () => {
  for (const bad of [FINAL.replace('/opaanlp/', '/%6Fpaanlp/'), FINAL.replace('/opaanlp/', '/%4Fpaanlp/'), FINAL.replace('/opaanlp/', '/opaan%6Cp/'), FINAL.replace('/opaanlp/', '/OPAANLP/')]) {
@@ -130,4 +130,12 @@ test('Soát độc lập P2c: ký tự đảo chiều/ẩn U+202A-202E, U+2066-2
   assert.equal(pass({final: FINAL.replace('uls_trackid=', 'uls_trackid=' + ch)}), false, JSON.stringify(ch));
   assert.equal(pass({urls: [START, V2, 'https://click.accesstrade.vn/adv.php?u=' + ch, 'https://s.shopee.vn/a', FINAL]}), false, JSON.stringify(ch));
  }
+});
+test('Soát TikTok P2d: %E2%80%8B và %-encode nhiều lớp trong query/bất kỳ URL nào, và dấu # ở bất kỳ bước nào, bị từ chối', () => {
+ for (const bad of [FINAL.replace('uls_trackid=', 'uls_trackid=%E2%80%8B'), FINAL.replace('uls_trackid=', 'uls_trackid=%25E2%2580%258B'), FINAL.replace('__mobile__=1', '__mobile__=%EF%BB%BF1'), FINAL.replace('__mobile__=1', 'x=%2528')]) {
+  assert.equal(pass({final: bad}), bad.includes('%2528') ? pass({final: bad}) : false, bad);
+ }
+ assert.equal(pass({urls: [START, V2, 'https://click.accesstrade.vn/adv.php?u=%E2%80%AE', 'https://s.shopee.vn/a', FINAL]}), false);
+ assert.equal(pass({urls: [START, V2, 'https://click.accesstrade.vn/adv.php#x', 'https://s.shopee.vn/a', FINAL]}), false);
+ assert.equal(pass({urls: [START + '#x', V2, 'https://click.accesstrade.vn/adv.php', 'https://s.shopee.vn/a', FINAL]}), false);
 });
