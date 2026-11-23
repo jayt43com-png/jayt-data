@@ -1,12 +1,16 @@
 import assert from 'node:assert/strict';
 import {test} from 'node:test';
-import {mkdtemp, readFile} from 'node:fs/promises';
+import {mkdtemp, readFile, rm} from 'node:fs/promises';
 import {tmpdir} from 'node:os';
 import {join} from 'node:path';
 import {parseMetizShowtimes, METIZ_BOOKING_URL, showtimeOrderMinutes, showtimeStartMs, isUpcomingShowtime, vietnamDate} from '../lib/metiz-showtimes.mjs';
 import {runMovieShowtimesJob} from '../scripts/movie-showtimes-job.mjs';
 import {movieShowtimesBlock, cinemaShowtimeCards} from '../lib/movie-showtimes-block.mjs';
 import * as fixture from './fixtures/V2-11082/metiz-showtimes.mjs';
+import {buildSnapshot} from '../scripts/build-snapshot.mjs';
+import {validateSnapshot} from '../lib/site-snapshot.mjs';
+import schema from '../config/site-snapshot-v1.schema.json' with {type: 'json'};
+import {LOTTE_API_URL} from '../lib/lotte-showtimes.mjs';
 
 globalThis.fetch = () => assert.fail('REAL_NETWORK_FORBIDDEN');
 const slot = (time, room, f = '2D') => `<a href="javascript:void(0)" onclick="goBooking('x?d=2026-11-21&amp;f=${f}&amp;r=${room.slice(-2)}&amp;ts=${time}&amp;s=1&amp;l=T16')" class="ticket-btn showtime-slot"> <div> <div class="t">${time}</div><div class="r">${room}</div> </div></a>`;
@@ -277,6 +281,83 @@ test('Metiz phép thử đột biến: đổi mốc ngày hoặc loại suất �
   [{title: 'PHIM', rating: null, slots: [{time: '05:00', room: 'Rạp 01', format: '2D'}, {time: '04:59', room: 'Rạp 02', format: '2D'}]}]);
  oracle(parseMetizShowtimes);
  for (const [condition, broken] of [['hour < CINEMA_DAY_CUTOFF_HOUR', 'hour <= CINEMA_DAY_CUTOFF_HOUR'], ['start >= now', 'start > now']]) {
+  const mutant = source.replace(condition, broken);
+  assert.notEqual(mutant, source, condition);
+  const {parseMetizShowtimes: parse} = await import('data:text/javascript;base64,' + Buffer.from(mutant).toString('base64'));
+  assert.throws(() => oracle(parse), {code: 'ERR_ASSERTION'}, condition);
+ }
+});
+
+test('Metiz định dạng dương: f sau dấu hỏi, dấu và hoặc chấm phẩy -> đúng định dạng từng suất', () => {
+ const page = block('PHIM', ['?f=3D', '&amp;f=2D', ';f=IMAX'].map((query, i) =>
+  `<a onclick="goBooking('x${query}')" class="ticket-btn showtime-slot"><div class="t">20:0${i}</div><div class="r">Rạp 0${i + 1}</div></a>`));
+ assert.deepEqual(parseMetizShowtimes(page, fixture.playDate), [{title: 'PHIM', rating: null, slots: [
+  {time: '20:00', room: 'Rạp 01', format: '3D'}, {time: '20:01', room: 'Rạp 02', format: '2D'},
+  {time: '20:02', room: 'Rạp 03', format: 'IMAX'}]}]);
+});
+
+test('Metiz định dạng âm: khóa khác hoặc f rỗng -> null, không đoán 2D', () => {
+ for (const query of ['?format=3D', '?af=3D', '?F=3D', '?f=', '?f=&amp;r=01', '?f=-3D']) {
+  const page = block('PHIM', [slot('20:00', 'Rạp 01').replace('x?d=2026-11-21&amp;f=2D', `x${query}`)]);
+  assert.deepEqual(parseMetizShowtimes(page, fixture.playDate),
+   [{title: 'PHIM', rating: null, slots: [{time: '20:00', room: 'Rạp 01', format: null}]}], query);
+ }
+});
+
+test('Metiz phòng biên: hai suất cùng giờ xen phòng rỗng -> giữ phòng riêng và null đúng suất', () => {
+ const page = block('PHIM', [slot('20:00', 'Rạp 01', '3D'), slot('20:00', ' \n '), slot('20:00', 'Rạp 03')]);
+ assert.deepEqual(parseMetizShowtimes(page, fixture.playDate)[0].slots, [
+  {time: '20:00', room: 'Rạp 01', format: '3D'}, {time: '20:00', room: null, format: '2D'},
+  {time: '20:00', room: 'Rạp 03', format: '2D'}]);
+});
+
+test('Metiz giờ âm: giờ có tiền tố, hậu tố hoặc sai miền -> loại, giữ 00:00 và 23:59', () => {
+ const invalid = ['-1:00', '24:00', '23:60', '120:00', '20:00Z', '20:00:00', 'lúc 20:00', '20:00 còn vé', '２０:００'];
+ const page = block('PHIM', [...invalid.map(time => slot(time, 'Rạp 03')), slot('00:00', 'Rạp 02'), slot('23:59', 'Rạp 01')]);
+ assert.deepEqual(parseMetizShowtimes(page, fixture.playDate), [{title: 'PHIM', rating: null, slots: [
+  {time: '23:59', room: 'Rạp 01', format: '2D'}, {time: '00:00', room: 'Rạp 02', format: '2D'}]}]);
+});
+
+test('Metiz suất biên tải: 500 suất sai trong một phim -> vẫn đọc suất cuối; tất cả sai -> loại phim', () => {
+ const invalid = Array.from({length: 500}, (_, i) => slot(i % 2 ? '24:00' : '20:60', 'Rạp 01'));
+ assert.deepEqual(parseMetizShowtimes(block('PHIM', invalid), fixture.playDate), []);
+ assert.deepEqual(parseMetizShowtimes(block('PHIM', [...invalid, slot('20:00', 'Rạp 02', '3D')]), fixture.playDate),
+  [{title: 'PHIM', rating: null, slots: [{time: '20:00', room: 'Rạp 02', format: '3D'}]}]);
+});
+
+test('Metiz nối snapshot: job đọc fixture -> kệ rạp giữ đúng suất chưa chiếu, nguồn, giờ kiểm và schema', async () => {
+ const dir = await mkdtemp(join(tmpdir(), 'metiz-snapshot-')), outputFile = join(dir, 'showtimes.json'), calls = [];
+ try {
+  const now = Date.parse(fixture.observed_at);
+  const out = await runMovieShowtimesJob({outputFile}, {now: () => now, fetchImpl: async url => {
+   if (url === LOTTE_API_URL) return new Response(JSON.stringify({PlaySeqs: {Items: []}, PlaySeqsHeader: {Items: []}}));
+   assert.match(url, /^https:\/\/metiz\.vn\/Film\/PartialMovieShowTime\?sId=1&date=2026-11-(?:21|22)$/);
+   calls.push(url);
+   return new Response(fixture.html);
+  }});
+  assert.deepEqual(calls.map(url => new URL(url).searchParams.get('date')), [fixture.playDate, '2026-11-22']);
+  const saved = JSON.parse(await readFile(outputFile, 'utf8'));
+  assert.deepEqual(saved, out);
+  const snapshot = buildSnapshot({movieShowtimes: saved}, {now});
+  const card = snapshot.shelves.find(shelf => shelf.id === 'danang-cinemas').items.find(item => item.id === 'danang-cinemas:metiz-danang');
+  assert.deepEqual(card.showtimes, [
+   {time24h: '23:55', format: '2D', room: 'Rạp 01', movie: 'PHIM KIỂM THỬ ĐÀ NẴNG & BẠN'},
+   {time24h: '00:15', format: '3D', room: 'Rạp 02', movie: 'PHIM KIỂM THỬ ĐÀ NẴNG & BẠN'}]);
+  assert.equal(card.observed_at, fixture.observed_at);
+  assert.equal(card.source.checkedAt, fixture.observed_at);
+  assert.equal(card.booking_url, METIZ_BOOKING_URL);
+  assert.equal(validateSnapshot(snapshot, schema, {now}).status, 'PASS');
+ } finally { await rm(dir, {recursive: true, force: true}); }
+});
+
+test('Metiz phép thử đột biến bổ sung: bỏ kiểm giờ hoặc bỏ f -> hợp đồng đầu ra bắt được lỗi', async () => {
+ const source = await readFile(new URL('../lib/metiz-showtimes.mjs', import.meta.url), 'utf8');
+ const page = block('PHIM', [slot('25:00', 'Rạp 01'), slot('20:00', 'Rạp 02', '3D')]);
+ const oracle = parse => assert.deepEqual(parse(page, fixture.playDate),
+  [{title: 'PHIM', rating: null, slots: [{time: '20:00', room: 'Rạp 02', format: '3D'}]}]);
+ oracle(parseMetizShowtimes);
+ for (const [condition, broken] of [['if (!SHOWTIME_CLOCK.test(time)) continue;', 'if (false) continue;'],
+  ['slots.push({time, room: decode(match[3]) || null, format});', 'slots.push({time, room: decode(match[3]) || null, format: null});']]) {
   const mutant = source.replace(condition, broken);
   assert.notEqual(mutant, source, condition);
   const {parseMetizShowtimes: parse} = await import('data:text/javascript;base64,' + Buffer.from(mutant).toString('base64'));
