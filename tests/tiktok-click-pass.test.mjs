@@ -1,0 +1,51 @@
+import test from 'node:test';
+import assert from 'node:assert/strict';
+import {redirectResultPass} from '../lib/truth-and-affiliate-guard.mjs';
+
+const ID = '1735575053963528024', PUB = '7056405346456083290', CAMP = '6648523843406889655';
+const SOURCE = `https://shop.tiktok.com/view/product/${ID}?region=VN&local=en`;
+const START = `https://go.isclix.com/deep_link/${PUB}/${CAMP}?url=` + encodeURIComponent(SOURCE);
+const V2 = `https://go.isclix.com/deep_link/v2/3501/${PUB}?url=` + encodeURIComponent(SOURCE);
+const CLICK = 'https://click.accesstrade.vn/adv.php?url=' + encodeURIComponent(SOURCE + '&utm_source=accesstrade&aff_sid=x');
+const DEST = SOURCE + '&utm_source=accesstrade&aff_sid=cEprBRwgFOmMPk4oWfH8vVI7wPB0Tb4qdG8cEf1795452492&atnct1=d494&atnct3=ptcXO0';
+const mk = (over = {}) => {
+ const urls = over.urls ?? [START, V2, CLICK], steps = urls.map((url, i) => ({url, status: i === urls.length - 1 ? 200 : 302, location: i === urls.length - 1 ? null : urls[i + 1]}));
+ return {status: 'PASS', http_status: 200, source_url: over.source ?? SOURCE, start_url: urls[0], final_url: urls.at(-1), destination_url: 'dest' in over ? over.dest : DEST, steps, ...(over.extra ?? {})};
+};
+const pass = over => redirectResultPass(mk(over), 'tiktokshop', undefined, over?.expected === null ? undefined : (over?.expected ?? {product_url: SOURCE, aff_link: START}));
+
+test('dương: go.isclix -> go.isclix v2 -> click.accesstrade (200, meta refresh) đúng sản phẩm, utm_source, aff_sid', () => assert.equal(pass(), true));
+test('registry bắt buộc: thiếu/khác expected, sản phẩm khác tự nhất quán đều bị từ chối', () => {
+ assert.equal(pass({expected: null}), false);
+ assert.equal(pass({expected: {product_url: SOURCE.replace(ID, '1')}}), false);
+ assert.equal(pass({expected: {product_url: SOURCE, aff_link: START + '&x=1'}}), false);
+ const OTHER = SOURCE.replace(ID, '1735249789166913368'), OSTART = START.replace(encodeURIComponent(SOURCE), encodeURIComponent(OTHER));
+ const o = mk({source: OTHER, urls: [OSTART, V2.replace(encodeURIComponent(SOURCE), encodeURIComponent(OTHER)), CLICK], dest: DEST.replace(ID, '1735249789166913368')});
+ assert.equal(redirectResultPass(o, 'tiktokshop', undefined, {product_url: OTHER, aff_link: OSTART}), true);
+ assert.equal(redirectResultPass(o, 'tiktokshop', undefined, {product_url: SOURCE, aff_link: START}), false);
+});
+test('đích meta refresh: sai sản phẩm, host lạ/subdomain giả, http, thiếu/sai utm_source, aff_sid lạ/lặp/ngắn, mất query của registry, fragment', () => {
+ for (const bad of [DEST.replace(ID, '2'), DEST.replace('https://shop.tiktok.com', 'https://evil.example'), DEST.replace('https://shop.tiktok.com', 'https://shop.tiktok.com.evil.com'), DEST.replace('https://shop.tiktok.com', 'http://shop.tiktok.com'),
+  DEST.replace('https://shop.tiktok.com', 'https://www.tiktok.com'), DEST.replace('&utm_source=accesstrade', ''), DEST.replace('utm_source=accesstrade', 'utm_source=other'), DEST.replace(/aff_sid=[A-Za-z0-9]+/, 'aff_sid=short'),
+  DEST.replace(/aff_sid=[A-Za-z0-9]+/, 'aff_sid=%E2%80%8B' + 'a'.repeat(30)), DEST + '&aff_sid=cEprBRwgFOmMPk4oWfH8vVI7wPB0Tb4qdG8c', DEST.replace('region=VN&', ''), DEST + '#x', DEST.replace('/view/product/', '/view/product//'),
+  DEST.replace('/view/product/' + ID, '/view/product/' + ID + '/extra'), DEST.replace('/view/product/', '/%76iew/product/'), DEST.replace('accesstrade', 'accesstrade\u200b')]) assert.equal(pass({dest: bad}), false, bad);
+ assert.equal(pass({dest: null}), false);
+});
+test('chuỗi: thiếu click, click không ở cuối, quá 4 bước, host lạ, hop v2 sai publisher/url, path có dot-segment hoặc /login', () => {
+ const A = `https://go.isclix.com/deep_link/v2/3501/${PUB}?url=` + encodeURIComponent(SOURCE);
+ assert.equal(pass({urls: [START, A]}), false);
+ assert.equal(pass({urls: [START, CLICK, A]}), false);
+ assert.equal(pass({urls: [START, A, A.replace('v2/3501', 'v2/3502'), A.replace('3501', '3503'), CLICK]}), false);
+ assert.equal(pass({urls: [START, 'https://evil.example/x', CLICK]}), false);
+ assert.equal(pass({urls: [START, A.replace(PUB, '1111111111111111111'), CLICK]}), false);
+ assert.equal(pass({urls: [START, A.replace(encodeURIComponent(SOURCE), 'x'), CLICK]}), false);
+ assert.equal(pass({urls: [START, A, 'https://click.accesstrade.vn/a/../adv.php']}), false);
+ assert.equal(pass({urls: [START, A, 'https://click.accesstrade.vn/login']}), false);
+ assert.equal(pass({urls: [START, A, 'https://click.accesstrade.vn:444/adv.php']}), false);
+ assert.equal(pass({urls: [START.replace(CAMP, '1'), A, CLICK]}), false);
+ assert.equal(pass({urls: [START + '&extra=1', A, CLICK]}), false);
+});
+test('trạng thái: mã lỗi, 204, trang đăng nhập, chuỗi không nối liền đều bị từ chối', () => {
+ assert.equal(pass({extra: {status: 'HELD'}}), false); assert.equal(pass({extra: {http_status: 204}}), false); assert.equal(pass({extra: {page_check: 'BLOCKED_OR_LOGIN'}}), false);
+ const r = mk(); r.steps[0].location = 'https://go.isclix.com/other'; assert.equal(redirectResultPass(r, 'tiktokshop', undefined, {product_url: SOURCE, aff_link: START}), false);
+});

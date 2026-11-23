@@ -80,10 +80,11 @@ async function fetchTiktokPages(token, {startOffset, pages, fetchImpl = globalTh
   let response;
   for (let attempt = 0; attempt < 5; attempt++) {
    response = await fetchImpl('https://api.accesstrade.vn/v1/tiktokshop_product_feeds?limit=20' + (cursor ? '&page_token=' + encodeURIComponent(cursor) : ''), {headers: {Authorization: 'token ' + token, Accept: 'application/json'}, signal: AbortSignal.timeout(20000)});
-   if (response.status !== 429 && response.status < 500) break;
-   await wait(Math.min(20000, 4000 * (attempt + 1)));
+   // Same burst refusal as the Shopee feed (V2-11170): 403 is retried with a long back-off instead of ending the pass on the first page.
+   if (response.status !== 429 && response.status !== 403 && response.status < 500) break;
+   await wait(response.status === 403 ? 45000 * (attempt + 1) : Math.min(20000, 4000 * (attempt + 1)));
   }
-  if (response.status !== 200) break;
+  if (response.status !== 200) { fetchTiktokPages.lastStatus = response.status; break; }
   const data = (await response.json()).data ?? {};
   if (!data.products?.length) break;
   rows.push(...data.products);
@@ -137,13 +138,13 @@ export async function runObservePrices({root = '.', now = Date.now(), env = proc
   }
   // TikTok Shop: price history + deals from drops (feed has no sale price).
   const tiktokStart = (Math.floor(now / (4 * 3600000)) * 600) % 9600;
-  const products = await fetchTiktokPages(token, {startOffset: tiktokStart, pages: 30, fetchImpl});
+  const products = await fetchTiktokPages(token, {startOffset: tiktokStart, pages: 30, fetchImpl, ...(wait ? {wait} : {})});
   const trows = tiktokRows(products);
   let thistory = [];
   try { thistory = (await readFile(join(historyDir ?? join(root, 'state/price-history'), 'tiktok.jsonl'), 'utf8')).split(/\r?\n/).filter(Boolean).map(line => JSON.parse(line)); } catch {}
   const tdeals = shopeeHistoryDeals(trows, thistory, {now, observedAt, platform: 'tiktok', domain: 'shop.tiktok.com'});
   const twritten = await appendFeedPriceHistory(trows.map(row => ({id: 'tiktok:' + row.sku, platform: 'tiktok', price_vnd: row.price, observed_at: observedAt, source_url: row.url, source_kind: 'ACCESSTRADE_TIKTOK_FEED_ORIGINAL_PRICE_OBSERVED'})), {directory: historyDir, now});
-  result.tiktok = {startOffset: tiktokStart, fetched: products.length, accepted: trows.length, written: twritten, historyDeals: tdeals.records.length, historyHeld: tdeals.held};
+  result.tiktok = {startOffset: tiktokStart, ...(products.length ? {} : {lastStatus: fetchTiktokPages.lastStatus ?? 'EMPTY_PAGE'}), fetched: products.length, accepted: trows.length, written: twritten, historyDeals: tdeals.records.length, historyHeld: tdeals.held};
   if (candidatesFile) {
    const file = candidatesFile.replace('shopee-history', 'tiktok-history');
    let previous = [];
