@@ -1,6 +1,6 @@
 {
  "schema": "jayt-movie-showtimes-v1",
- "observed_at": "2026-11-23T04:13:58.083Z",
+ "observed_at": "2026-11-23T04:35:48.365Z",
  "cinemas": [
   {
    "cinema_id": "metiz-danang",
@@ -124,24 +124,6 @@
        "poster_url": "https://admin.metiz.vn/Fileuploads/images/poster-phim/350x495_5_.jpg",
        "poster": {
         "src": "/img/danang/poster-23c95e0c97c9.webp",
-        "width": 400,
-        "height": 600,
-        "credit": "Metiz Cinemas"
-       }
-      },
-      {
-       "title": "DUNE: HÀNH TINH CÁT: PHẦN HAI (CHIẾU LẠI)",
-       "rating": "T16",
-       "slots": [
-        {
-         "time": "11:50",
-         "room": "Rạp 01",
-         "format": "2D"
-        }
-       ],
-       "poster_url": "https://admin.metiz.vn/Fileuploads/images/poster/470x700-dune12-rerun_1.jpg",
-       "poster": {
-        "src": "/img/danang/poster-de2b3e99c855.webp",
         "width": 400,
         "height": 600,
         "credit": "Metiz Cinemas"
@@ -614,11 +596,6 @@
        "title": "TRẠI GIAM HẠNH PHÚC",
        "rating": "T16",
        "slots": [
-        {
-         "time": "11:30",
-         "room": "Screen01",
-         "format": "2D"
-        },
         {
          "time": "13:00",
          "room": "Screen04",
