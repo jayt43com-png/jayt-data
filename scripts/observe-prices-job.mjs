@@ -173,6 +173,9 @@ if (process.argv[1] && import.meta.url === pathToFileURL(process.argv[1]).href) 
    const line = (await readFile(envFile, 'utf8')).split(/\r?\n/).find(row => row.startsWith('ACCESSTRADE_API_TOKEN='));
    if (line) process.env.ACCESSTRADE_API_TOKEN = line.slice(line.indexOf('=') + 1).trim();
   }
-  console.log(JSON.stringify(await runObservePrices({candidatesFile: 'state/out/shopee-history-candidates.json'})));
+  const result = await runObservePrices({candidatesFile: 'state/out/shopee-history-candidates.json'});
+  console.log(JSON.stringify(result));
+  // Rule 4 (Chairman): a source job that exits 0 with 0 rows / a refused fetch is an ERROR, never a quiet success (Shopee sat at rows=0 from 16/11 with exit=0).
+  if (process.env.ACCESSTRADE_API_TOKEN && !(result.shopee?.rows > 0)) { console.error('OBSERVE_PRICES_SOURCE_EMPTY shopee rows=' + (result.shopee?.rows ?? 0) + ' status=' + (result.shopee?.lastStatus ?? 'NONE') + ' badPages=' + (fetchShopeePages.badPages ?? 0)); process.exitCode = 2; }
  } catch (error) { console.error('OBSERVE_PRICES_FAILED', error.message); process.exitCode = 1; }
 }
