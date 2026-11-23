@@ -1,6 +1,6 @@
 {
  "schema": "jayt-movie-showtimes-v1",
- "observed_at": "2026-11-23T04:35:48.365Z",
+ "observed_at": "2026-11-23T06:52:34.717Z",
  "cinemas": [
   {
    "cinema_id": "metiz-danang",
@@ -71,24 +71,6 @@
        }
       },
       {
-       "title": "BÍ KÍP LUYỆN CƯỚP",
-       "rating": "T18",
-       "slots": [
-        {
-         "time": "12:25",
-         "room": "Rạp 02",
-         "format": "2D"
-        }
-       ],
-       "poster_url": "https://admin.metiz.vn/Fileuploads/images/poster%20film/350x495-rob.jpg",
-       "poster": {
-        "src": "/img/danang/poster-9886d2e26965.webp",
-        "width": 400,
-        "height": 600,
-        "credit": "Metiz Cinemas"
-       }
-      },
-      {
        "title": "BÒ SỮA BAY",
        "rating": "T18",
        "slots": [
@@ -133,11 +115,6 @@
        "title": "ĐẤU TRƯỜNG SINH TỬ: BÌNH MINH NGÀY CHIÊU QUÂN",
        "rating": "T16",
        "slots": [
-        {
-         "time": "12:40",
-         "room": "Rạp 03",
-         "format": "2D"
-        },
         {
          "time": "19:00",
          "room": "Rạp 01",
@@ -207,16 +184,6 @@
        "title": "TRẠI GIAM HẠNH PHÚC",
        "rating": "T16",
        "slots": [
-        {
-         "time": "12:00",
-         "room": "Rạp 05",
-         "format": "2D"
-        },
-        {
-         "time": "13:00",
-         "room": "Rạp 04",
-         "format": "2D"
-        },
         {
          "time": "14:25",
          "room": "Rạp 05",
@@ -597,16 +564,6 @@
        "rating": "T16",
        "slots": [
         {
-         "time": "13:00",
-         "room": "Screen04",
-         "format": "2D"
-        },
-        {
-         "time": "13:30",
-         "room": "Screen02",
-         "format": "2D"
-        },
-        {
          "time": "14:00",
          "room": "Screen01",
          "format": "2D"
@@ -686,23 +643,6 @@
        ],
        "poster": {
         "src": "/img/danang/poster-d702e98d5beb.webp",
-        "width": 400,
-        "height": 600,
-        "credit": "Lotte Cinema Việt Nam"
-       }
-      },
-      {
-       "title": "ĐẤU TRƯỜNG SINH TỬ: BÌNH MINH NGÀY CHIÊU QUÂN",
-       "rating": "T16",
-       "slots": [
-        {
-         "time": "12:35",
-         "room": "Screen03",
-         "format": "2D"
-        }
-       ],
-       "poster": {
-        "src": "/img/danang/poster-5978162d0b92.webp",
         "width": 400,
         "height": 600,
         "credit": "Lotte Cinema Việt Nam"
