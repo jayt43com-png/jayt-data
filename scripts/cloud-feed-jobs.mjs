@@ -700,6 +700,21 @@ export async function runLive({env = process.env, fetchImpl = globalThis.fetch, 
   // Shopee deals from JayT's own price history (scripts/observe-prices-job.mjs): only products at least 20% below a higher price seen on an earlier day.
   // They join the catalog like any other record, so the usual image, redirect and truth gates still apply.
   await appendHistoryCandidates(catalog, {now});
+  // V2-11122: a history/declared-percent candidate (Shopee, TikTok Shop) only becomes a public card when its own affiliate link passes the same host redirect check as a feed row;
+  // the verified link joins the registry (so it gets a /go route and an image redirect proof), a candidate that fails the check is dropped, never shown on trust.
+  {
+   const known = new Set((merged.links ?? []).map(link => link.aff_link));
+   const pending = catalog.records.filter(record => record.fixtureOnly === false && ['shopee', 'tiktok'].includes(record.platform) && record.affiliate_url && !known.has(record.affiliate_url));
+   if (pending.length) {
+    let gates = null;
+    try { gates = await publicationGate({records: pending, guard: guardFeed(pending), total_rows: pending.length}, {...gateOptions, http: redirectHttp(fetchImpl), minimumRecords: 1}); }
+    catch (error) { console.error('CANDIDATE_LINKS_HELD ' + String(error.message).slice(0, 80) + ' ' + JSON.stringify({pending: pending.length, ...(error.detail ? {reasons: error.detail.reasons, redirectChecked: error.detail.redirectChecked} : {})})); }
+    const verified = new Set((gates?.acceptedRecords ?? []).map(record => record.id));
+    if (gates) { merged.links = [...(merged.links ?? []), ...gates.snapshotLinks.filter(link => !(merged.links ?? []).some(old => old.goPath === link.goPath))]; console.error('CANDIDATE_LINKS ' + JSON.stringify({pending: pending.length, verified: verified.size, reasons: gates.reasons})); }
+    const dropped = new Set(pending.filter(record => !verified.has(record.id)).map(record => record.id));
+    catalog.records = catalog.records.filter(record => !dropped.has(record.id));
+   }
+  }
   await updateCrossMarketHealth(catalog.records, {root, now});
   if (env.COPY_METRICS_ENABLED === '1') merged = refreshCopyMetrics(merged, {now});
   // Null keeps publication independent of an unapproved community source.
