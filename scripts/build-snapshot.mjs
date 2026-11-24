@@ -40,7 +40,7 @@ import {deriveFields, generateCopy, prepareCopyVariants} from './copy-engine.mjs
 import {currentPlatformLeads} from '../lib/platform-lead-by-category.mjs';
 import {currentBestHours} from '../lib/best-hours.mjs';
 import {selectAffiliateRoutes, attachFallbackRoutes} from '../lib/affiliate-routes.mjs';
-import {decide} from '../lib/decide.mjs';
+import {decide, DECISION_LABELS} from '../lib/decide.mjs';
 import {readFeedPriceHistory} from '../lib/feed-price-history.mjs';
 import {guardPriceClaims} from '../lib/price-claim-guard.mjs';
 import {AUTO_OWNER, gateAutoImages} from '../lib/image-auto-gate.mjs';
@@ -100,6 +100,7 @@ import {fableCoupons} from '../lib/fable-inputs.mjs';
 import {checkSnapshotContract} from '../lib/snapshot-contract-check.mjs';
 
 const HOUR = 3600000;
+const FREE_SHIP_LABEL = 'Miễn phí ship';
 const text = value => typeof value === 'string' && value.trim() && !/[<>]|https?:\/\/|javascript:|data:/i.test(value) ? value.trim() : null;
 const marked = value => value?.fixtureOnly === true || value?.publication === 'HELD_FIXTURE';
 const containsFixture = value => value && typeof value === 'object' && (marked(value) || Object.values(value).some(containsFixture));
@@ -763,6 +764,26 @@ export function capVoucherShelf(shelf, rowsByKey, keepKeys = new Set(), max = VO
  for (const row of optimized.coupons) {
   const item = shelf('vouchers-' + row.platform)?.items.find(item => item.id === row.platform + ':' + row.id);
   if (item) item.freeshipHighlight = row.freeshipHighlight;
+ }
+ // V2-11371: flat decision_label (4 DECISION_LABELS tiers) and free_ship_label ('Miễn phí ship'), both verified by copyGate.
+ {
+  const decisionCoupons = [...(evidenceInput.coupons ?? []), ...rows(feeds.coupons)];
+  for (const target of shelves) for (const item of target.items) {
+   delete item.decision_label;
+   delete item.free_ship_label;
+   if (target.id === 'deals' && !item.decision) {
+    const src = productSources.get(item.id) ?? copySources.get(target.id + ':' + item.id);
+    if (src) item.decision = decide(src, {now, priceObservations: evidenceInput.priceObservations, coupons: decisionCoupons, saleCalendar: input.saleCalendar});
+   }
+   if (typeof item.decision?.label === 'string' && DECISION_LABELS.includes(item.decision.label) && copyGate(item.decision.label)) {
+    item.decision_label = item.decision.label;
+   }
+   const raw = copySources.get(target.id + ':' + item.id) ?? productSources.get(item.id);
+   const freeship = target.id.startsWith('vouchers-')
+    ? item.freeshipHighlight === true || raw?.is_freeship === true || raw?.freeshipHighlight === true
+    : item.freeship === true || item.freeshipHighlight === true;
+   if (freeship && copyGate(FREE_SHIP_LABEL)) item.free_ship_label = FREE_SHIP_LABEL;
+  }
  }
  snapshot.productDetails = buildProductDetails(snapshot, {records: [...productSources.values()],
   priceObservations: catalog ? selectorInput(catalog).priceObservations : [], links, coupons: rows(feeds.coupons), now});
