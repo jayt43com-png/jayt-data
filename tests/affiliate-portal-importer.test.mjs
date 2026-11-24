@@ -219,3 +219,42 @@ test('trạng thái: xuất cổng affiliate -> không tự tạo hay nâng duy�
  const bad = run([{...row(), affiliate_url: row().source_url}]);
  assert.equal(marketplaceDeals({...bad, fixtureOnly: true}, {now}).held[0].reason, 'MARKETPLACE_SOURCE_INVALID');
 });
+test('V2-10522: fixture Lazada JSON -> chuẩn hóa giá, lọc thiếu giá và lọc trùng khi bật dedupe', async () => {
+ const rawText = await readFile(new URL('./fixtures/V2-10522/lazada-affiliate-export.sample.json', import.meta.url), 'utf8');
+ const parsed = JSON.parse(rawText);
+ const out = importAffiliatePortal(rawText, {platform: 'lazada', source: parsed.source, now, format: 'json', groupedPrice: true, dedupe: true});
+ assert.equal(out.records.length + out.held.length, parsed.records.length);
+ assert.deepEqual(out.records.map(x => [x.product_id, x.price_vnd, x.listing_price_vnd, x.in_stock]), [
+  ['3011563345', 187000, 250000, true],
+  ['3011563346', 349000, 499000, false]
+ ]);
+ assert.ok(out.records.every(x => x.provider === 'affiliate_portal_export' && x.priceSource.provider === 'affiliate_portal_export' && x.source === parsed.source && !Object.hasOwn(x, 'approved')));
+ assert.deepEqual(out.held.map(x => x.reason), ['PORTAL_DUPLICATE', 'PORTAL_PRICE_INVALID', 'PORTAL_PRICE_INVALID']);
+});
+test('V2-10522: dấu nghìn, thập phân không lẻ và ký hiệu tiền tệ khi bật groupedPrice', () => {
+ const validInputs = ['187.000', '187,000', '187.000,00', '187,000.00', '187.000₫', 'VND 187,000', 'đ 187.000'];
+ const okOut = importAffiliatePortal(validInputs.map((sale_price, i) => ({...row(), product_id: String(400 + i), price_vnd: undefined, sale_price, listing_price_vnd: '250.000'})), {...opts, groupedPrice: true});
+ assert.equal(okOut.records.length, validInputs.length);
+ assert.ok(okOut.records.every(x => x.price_vnd === 187000 && x.listing_price_vnd === 250000 && x.provider === 'affiliate_portal_export'));
+ const badInputs = ['187.50', '187,50', '187,000.50', '187.000,50', '187,000.000', 'VND 187,000 VND', '0', '-187000'];
+ const badOut = importAffiliatePortal(badInputs.map((sale_price, i) => ({...row(), product_id: String(500 + i), price_vnd: undefined, sale_price})), {...opts, groupedPrice: true});
+ assert.equal(badOut.records.length, 0);
+ assert.equal(badOut.held.length, badInputs.length);
+ assert.ok(badOut.held.every(x => x.reason === 'PORTAL_PRICE_INVALID'));
+});
+test('V2-10522: Shopee CSV đối chiếu product_url qua shopeeIdentity và chặn trùng theo shop/item', () => {
+ const validCsv = [
+  'item id,shop id,product_url,giá bán,giá niêm yết,in_stock,observed_at,account',
+  `900001,800001,https://shopee.vn/product/800001/900001,"187.000,00","250.000",true,${observed_at},tritran1009`,
+  `900001,800001,https://shopee.vn/product/800001/900001,"185.000","250.000",true,${observed_at},tritran1009`,
+  `900001,800002,https://shopee.vn/product/800002/900001,"190,000.00","250,000",false,${observed_at},tritran1009`,
+  `900002,800001,https://shopee.vn/product/800001/999999,"150.000","200.000",true,${observed_at},tritran1009`
+ ].join('\n');
+ const out = importAffiliatePortal(validCsv, {platform: 'shopee', source: 'fixture:shopee-csv', now, format: 'csv', groupedPrice: true, dedupe: true});
+ assert.deepEqual(out.records.map(x => [x.product_id, x['shop id'], x.price_vnd, x.in_stock]), [
+  ['900001', '800001', 187000, true],
+  ['900001', '800002', 190000, false]
+ ]);
+ assert.ok(out.records.every(x => x.provider === 'affiliate_portal_export' && x.source === 'fixture:shopee-csv' && !Object.hasOwn(x, 'approved')));
+ assert.deepEqual(out.held.map(x => x.reason), ['PORTAL_DUPLICATE', 'PORTAL_IDENTITY_INVALID']);
+});

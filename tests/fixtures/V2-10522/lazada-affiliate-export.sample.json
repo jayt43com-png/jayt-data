@@ -1,0 +1,72 @@
+{
+  "fixture_note": "Fixture cấu trúc cho V2-10522 (tài khoản Lazada jaytran1009); không phải dữ liệu thật hay biên nhận affiliate.",
+  "source": "fixture:tests/fixtures/V2-10522/lazada-affiliate-export.sample.json",
+  "observed_at": "2026-11-07T02:30:00Z",
+  "records": [
+    {
+      "product_id": "3011563345",
+      "shop_id": "262501305",
+      "name": "Củ sạc nhanh 20W (fixture)",
+      "price_vnd": 187000,
+      "listing_price_vnd": 250000,
+      "in_stock": true,
+      "currency": "VND",
+      "account": "jaytran1009",
+      "source": "fixture:tests/fixtures/V2-10522/lazada-affiliate-export.sample.json",
+      "observed_at": "2026-11-07T02:30:00Z",
+      "fixtureOnly": true
+    },
+    {
+      "product_id": "3011563346",
+      "shop_id": "262501305",
+      "name": "Cáp sạc nhanh 100W, bọc dù (fixture)",
+      "sale_price": "349.000,00",
+      "listing_price": "499.000",
+      "in_stock": "false",
+      "currency": "VND",
+      "account": "jaytran1009",
+      "source": "fixture:tests/fixtures/V2-10522/lazada-affiliate-export.sample.json",
+      "observed_at": "2026-11-07T02:30:00Z",
+      "fixtureOnly": true
+    },
+    {
+      "product_id": "3011563345",
+      "shop_id": "262501305",
+      "name": "Củ sạc nhanh 20W trùng mã (fixture)",
+      "price_vnd": 185000,
+      "listing_price_vnd": 250000,
+      "in_stock": true,
+      "currency": "VND",
+      "account": "jaytran1009",
+      "source": "fixture:tests/fixtures/V2-10522/lazada-affiliate-export.sample.json",
+      "observed_at": "2026-11-07T02:30:00Z",
+      "fixtureOnly": true
+    },
+    {
+      "product_id": "3011563347",
+      "shop_id": "262501305",
+      "name": "Pin dự phòng thiếu giá thật (fixture)",
+      "sale_price": "",
+      "listing_price": "320,000",
+      "in_stock": true,
+      "currency": "VND",
+      "account": "jaytran1009",
+      "source": "fixture:tests/fixtures/V2-10522/lazada-affiliate-export.sample.json",
+      "observed_at": "2026-11-07T02:30:00Z",
+      "fixtureOnly": true
+    },
+    {
+      "product_id": "3011563348",
+      "shop_id": "262501305",
+      "name": "Tai nghe giá bán lớn hơn niêm yết (fixture)",
+      "sale_price": "260,000",
+      "listing_price": "250,000",
+      "in_stock": true,
+      "currency": "VND",
+      "account": "jaytran1009",
+      "source": "fixture:tests/fixtures/V2-10522/lazada-affiliate-export.sample.json",
+      "observed_at": "2026-11-07T02:30:00Z",
+      "fixtureOnly": true
+    }
+  ]
+}
