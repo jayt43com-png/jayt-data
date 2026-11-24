@@ -2,18 +2,18 @@
  "schema": "jayt-idea-evidence-v2",
  "total": 80,
  "truth_counts": {
-  "xong_that": 12,
+  "xong_that": 11,
   "cho_khach_bam": 46,
   "mot_phan": 13,
-  "chua_co": 7,
+  "chua_co": 8,
   "bo_de_sau": 2
  },
  "counts": {
   "DONE_CO_BANG_CHUNG": 50,
   "DONE_UI_CO_DIEM_ARGON": 4,
-  "DONE_THIEU": 8,
+  "DONE_THIEU": 10,
   "CHUA": 3,
-  "DA_CO_THEO_SO": 13,
+  "DA_CO_THEO_SO": 11,
   "BO_DE_SAU": 2
  },
  "ideas": [
@@ -71,6 +71,7 @@
    "classification": "DONE_CO_BANG_CHUNG",
    "missing": [],
    "backlog_items": [
+    "V2-11096:WAIT",
     "V2-282:DONE"
    ],
    "evidence": {
@@ -213,6 +214,7 @@
    "missing": [],
    "backlog_items": [
     "V2-10824:DONE",
+    "V2-11321:WAIT",
     "V2-257:DONE"
    ],
    "evidence": {
@@ -355,8 +357,8 @@
    "nhom": "giao_dien",
    "status_written": "CHƯA CÓ",
    "so_status": "CHUA_CO",
-   "khach_bam": true,
-   "group": "xong_that",
+   "khach_bam": false,
+   "group": "chua_co",
    "classification": "DONE_CO_BANG_CHUNG",
    "missing": [],
    "backlog_items": [
@@ -412,6 +414,7 @@
     "V2-10831:DONE",
     "V2-10832:DONE",
     "V2-10873:HOLD",
+    "V2-11307:HOLD",
     "V2-218:DONE",
     "V2-221:DONE",
     "V2-222:DONE",
@@ -457,6 +460,7 @@
     "V2-10854:HOLD",
     "V2-10855:HOLD",
     "V2-10874:HOLD",
+    "V2-11322:HOLD",
     "V2-226:DONE",
     "V2-255:DONE",
     "V2-304:DONE"
@@ -496,6 +500,7 @@
     "V2-10836:DONE",
     "V2-10854:HOLD",
     "V2-10855:HOLD",
+    "V2-11323:HOLD",
     "V2-218:DONE",
     "V2-221:DONE",
     "V2-222:DONE",
@@ -537,6 +542,8 @@
    "classification": "DONE_CO_BANG_CHUNG",
    "missing": [],
    "backlog_items": [
+    "V2-11097:HOLD",
+    "V2-11306:HOLD",
     "V2-236:DONE",
     "V2-248:DONE",
     "V2-253:DONE"
@@ -632,6 +639,7 @@
    "classification": "DONE_CO_BANG_CHUNG",
    "missing": [],
    "backlog_items": [
+    "V2-11098:HOLD",
     "V2-241:DONE"
    ],
    "evidence": {
@@ -675,6 +683,7 @@
    "classification": "DONE_CO_BANG_CHUNG",
    "missing": [],
    "backlog_items": [
+    "V2-11099:WAIT",
     "V2-241:DONE",
     "V2-262:DONE",
     "V2-285:DONE"
@@ -733,6 +742,7 @@
     "V2-10823:DONE",
     "V2-10839:DONE",
     "V2-10840:DONE",
+    "V2-11100:HOLD",
     "V2-236:DONE",
     "V2-260:DONE",
     "V2-262:DONE",
@@ -804,6 +814,7 @@
     "V2-10838:DONE",
     "V2-11011:HOLD",
     "V2-11012:HOLD",
+    "V2-11318:HOLD",
     "V2-284:DONE"
    ],
    "evidence": {
@@ -861,6 +872,7 @@
    "classification": "DONE_CO_BANG_CHUNG",
    "missing": [],
    "backlog_items": [
+    "V2-11319:WAIT",
     "V2-284:DONE"
    ],
    "evidence": {
@@ -913,6 +925,7 @@
    "classification": "DONE_CO_BANG_CHUNG",
    "missing": [],
    "backlog_items": [
+    "V2-11317:WAIT",
     "V2-284:DONE"
    ],
    "evidence": {
@@ -979,6 +992,7 @@
    "backlog_items": [
     "V2-10850:DONE",
     "V2-10971:HOLD",
+    "V2-11308:HOLD",
     "V2-225:DONE",
     "V2-246:DONE",
     "V2-247:DONE",
@@ -1050,7 +1064,12 @@
    "classification": "DONE_CO_BANG_CHUNG",
    "missing": [],
    "backlog_items": [
+    "V2-0:HOLD",
     "V2-10973:HOLD",
+    "V2-11305:HOLD",
+    "V2-11334:HOLD",
+    "V2-11335:HOLD",
+    "V2-11336:HOLD",
     "V2-259:DONE",
     "V2-260:DONE",
     "V2-276:DONE"
@@ -1163,6 +1182,7 @@
    "missing": [],
    "backlog_items": [
     "V2-10811:DONE",
+    "V2-11315:WAIT",
     "V2-228:DONE",
     "V2-283:DONE"
    ],
@@ -1991,11 +2011,24 @@
    "so_status": "DA_CO",
    "khach_bam": null,
    "group": "cho_khach_bam",
-   "classification": "DA_CO_THEO_SO",
-   "missing": [],
-   "backlog_items": [],
+   "classification": "DONE_THIEU",
+   "missing": [
+    "DONE_STATUS",
+    "KET_QUA",
+    "CODE_STUDIO",
+    "DIEM_ARGON"
+   ],
+   "backlog_items": [
+    "V2-11095:WAIT"
+   ],
    "evidence": {
-    "so_bang_chung": "Ảnh D3 mobile & 1280px: Logo JT vàng champagne nằm chuẩn trong ô xanh rừng #1F2F24 ở header, footer và con dấu tròn trên ảnh Hero."
+    "item": "V2-11095",
+    "status": "WAIT",
+    "via": "item",
+    "commit": null,
+    "ket_qua": false,
+    "code": [],
+    "tests": []
    }
   },
   {
@@ -2075,11 +2108,24 @@
    "so_status": "DA_CO",
    "khach_bam": null,
    "group": "cho_khach_bam",
-   "classification": "DA_CO_THEO_SO",
-   "missing": [],
-   "backlog_items": [],
+   "classification": "DONE_THIEU",
+   "missing": [
+    "DONE_STATUS",
+    "KET_QUA",
+    "CODE_STUDIO",
+    "DIEM_ARGON"
+   ],
+   "backlog_items": [
+    "V2-11314:WAIT"
+   ],
    "evidence": {
-    "so_bang_chung": "Khối \"Ăn, ngồi, xem\" trên D3 có ảnh Mì Quảng & Highlands phủ gradient đáy, pill ● Đang mở · đóng 21:00 góc trái trên, dòng Ảnh: Jpatokal · CC BY-SA 4.0 (cắt) trắng nhỏ góc dưới."
+    "item": "V2-11314",
+    "status": "WAIT",
+    "via": "item",
+    "commit": null,
+    "ket_qua": false,
+    "code": [],
+    "tests": []
    }
   },
   {
@@ -2169,6 +2215,7 @@
    "classification": "DONE_CO_BANG_CHUNG",
    "missing": [],
    "backlog_items": [
+    "V2-11101:WAIT",
     "V2-231:DONE"
    ],
    "evidence": {
@@ -2351,7 +2398,11 @@
    "classification": "BO_DE_SAU",
    "missing": [],
    "map_note": "Chu tich 20/11: BO (mau thuan luat khong noi hoa hong voi khach; PHAN_LOAI_21_Y_TUONG_2011.md)",
-   "backlog_items": [],
+   "backlog_items": [
+    "V2-11320:HOLD",
+    "V2-11339:HOLD",
+    "V2-11340:HOLD"
+   ],
    "evidence": {
     "decision": "BO",
     "note": "Chu tich 20/11: BO (mau thuan luat khong noi hoa hong voi khach; PHAN_LOAI_21_Y_TUONG_2011.md)"
