@@ -13,7 +13,35 @@ import {runUnknownPriceQueue} from './unknown-link-price-job.mjs';
 const PRICE_CEILING = 30_000_000;            // above this a "product" is a booking or a data error (a 58 billion hotel row was seen)
 const BLOCKED_LAZADA_CATEGORY = new Set(['2959']);   // hotel / travel booking category in the Lazada Open API
 const integer = value => { const n = Number(value); return Number.isSafeInteger(n) && n > 0 ? n : null; };
+const nonNegativeInteger = value => { const n = Number(value); return Number.isSafeInteger(n) && n >= 0 ? n : null; };
 const https = value => { try { const url = new URL(value); return url.protocol === 'https:' && !url.username && !url.password ? url.href : null; } catch { return null; } };
+const offsetFromToken = token => {
+ if (typeof token !== 'string' || !token) return null;
+ try {
+  const match = /^offset=(\d+)$/.exec(Buffer.from(token, 'base64').toString('utf8'));
+  return match ? nonNegativeInteger(match[1]) : null;
+ } catch {
+  return null;
+ }
+};
+const cursorPathFor = ({root, candidatesFile, cursorFile}) =>
+ cursorFile ?? (candidatesFile ? join(dirname(candidatesFile), 'observe-prices-cursor.json') : join(root, 'state/out/observe-prices-cursor.json'));
+async function readPaginationCursor(file) {
+ try {
+  const data = JSON.parse((await readFile(file, 'utf8')).replace(/^\uFEFF/, ''));
+  return {
+   shopeeNextPage: integer(data?.shopeeNextPage) ?? 1,
+   tiktokNextOffset: nonNegativeInteger(data?.tiktokNextOffset) ?? 0
+  };
+ } catch {
+  return {shopeeNextPage: 1, tiktokNextOffset: 0};
+ }
+}
+async function writePaginationCursor(file, {shopeeNextPage, tiktokNextOffset, updatedAt}) {
+ await mkdir(dirname(file), {recursive: true});
+ await writeFile(file, JSON.stringify({schema: 'jayt-observe-prices-cursor-v1', updatedAt, shopeeNextPage, tiktokNextOffset}, null, 1) + '\n');
+}
+export const observePricesExitCode = (result, token) => token && !(result?.shopee?.rows > 0) ? 2 : 0;
 
 export function shopeeObservations(rows, {observedAt}) {
  const out = [], seen = new Set(), dropped = {};
@@ -53,46 +81,127 @@ export function lazadaObservations(offers, {observedAt}) {
 }
 
 async function fetchShopeePages(token, {startPage, pages, fetchImpl = globalThis.fetch, pauseMs = 1300, wait = ms => new Promise(resolve => setTimeout(resolve, ms))}) {
+ fetchShopeePages.lastStatus = null;
+ fetchShopeePages.lastBody = null;
+ fetchShopeePages.badPages = 0;
  const rows = [];
- for (let page = startPage; page < startPage + pages; page++) {
+ let page = startPage, fetchedPages = 0, wrapped = false, lastStatus = null, badPages = 0, nextPage = startPage;
+ while (fetchedPages < pages) {
+  if (wrapped && page >= startPage) break;
   let response;
-  for (let attempt = 0; attempt < 6; attempt++) {
+  const maxAttempts = 6;
+  for (let attempt = 0; attempt < maxAttempts; attempt++) {
    response = await fetchImpl(`https://api.accesstrade.vn/v1/datafeeds?domain=shopee.vn&limit=50&page=${page}`, {headers: {Authorization: 'token ' + token, Accept: 'application/json'}, signal: AbortSignal.timeout(20000)});
    // 23/11: inside the data loop the Shopee feed answered 403 on the first page of every pass (rows=0) while a manual run got 200: AccessTrade refuses a burst that follows the other feed jobs. 403 is therefore retried like 429, with a long back-off (45 s, 90 s, 135 s...), before the pass gives up.
    if (response.status !== 429 && response.status !== 403 && response.status < 500) break;
    if (response.status === 403) fetchShopeePages.lastBody = String(await response.text?.().catch(() => '')).slice(0, 120);
-   await wait(response.status === 403 ? 45000 * (attempt + 1) : Math.min(20000, 4000 * (attempt + 1)));
+   // V2-11365: on page > 1, 403 can indicate the pagination ceiling (e.g. page 121); retry briefly at most once instead of sleeping 945s, then wrap to page 1.
+   if (response.status === 403 && page > 1) {
+    if (attempt >= 1) break;
+    await wait(pauseMs);
+    continue;
+   }
+   if (attempt + 1 < maxAttempts) await wait(response.status === 403 ? 45000 * (attempt + 1) : Math.min(20000, 4000 * (attempt + 1)));
   }
-  if (response.status !== 200) { fetchShopeePages.lastStatus = response.status; break; }
+  if (response.status !== 200) {
+   if (response.status === 403 && page > 1) {
+    nextPage = 1;
+    if (startPage > 1 && !wrapped) { wrapped = true; page = 1; lastStatus = null; continue; }
+    if (!rows.length) lastStatus = response.status;
+    break;
+   }
+   lastStatus = response.status;
+   nextPage = page;
+   break;
+  }
   // AccessTrade writes NaN into some feed rows ("desc": NaN), which is not JSON: response.json() then throws and the whole pass dies (the 16/11 -> 23/11 gap). Read as text, null the NaNs, skip a page that still fails.
   let data;
-  try { data = (typeof response.text === 'function' ? JSON.parse((await response.text()).replace(/:\s*NaN\b/g, ': null')) : await response.json()).data ?? []; } catch { fetchShopeePages.badPages = (fetchShopeePages.badPages ?? 0) + 1; await wait(pauseMs); continue; }
-  if (!data.length) break;
+  try { data = (typeof response.text === 'function' ? JSON.parse((await response.text()).replace(/:\s*NaN\b/g, ': null')) : await response.json()).data ?? []; } catch { badPages++; fetchShopeePages.badPages = badPages; fetchedPages++; page++; nextPage = page; if (fetchedPages < pages) await wait(pauseMs); continue; }
+  if (!data.length) {
+   if (page > 1) {
+    nextPage = 1;
+    if (startPage > 1 && !wrapped) { wrapped = true; page = 1; continue; }
+    break;
+   }
+   nextPage = 1;
+   break;
+  }
   rows.push(...data);
-  await wait(pauseMs);
+  fetchedPages++;
+  page++;
+  nextPage = page;
+  if (fetchedPages < pages) await wait(pauseMs);
  }
- return rows;
+ fetchShopeePages.lastStatus = lastStatus;
+ fetchShopeePages.badPages = badPages;
+ return {rows, nextPage, wrapped, lastStatus, badPages};
 }
 
-// TikTok Shop feed pages by offset token (base64 "offset=N"); 10,000 products, 20 per page: rotate a 600-product window every 4 hours.
+// TikTok Shop feed pages by offset token (base64 "offset=N"); 20 per page: rotate window via saved cursor and wrap to offset 0 on ceiling/end.
 async function fetchTiktokPages(token, {startOffset, pages, fetchImpl = globalThis.fetch, pauseMs = 1300, wait = ms => new Promise(resolve => setTimeout(resolve, ms))}) {
- const rows = []; let cursor = startOffset ? Buffer.from('offset=' + startOffset).toString('base64') : '';
- for (let page = 0; page < pages; page++) {
+ fetchTiktokPages.lastStatus = null;
+ const rows = [];
+ let currentOffset = startOffset, cursor = startOffset ? Buffer.from('offset=' + startOffset).toString('base64') : '';
+ let fetchedPages = 0, wrapped = false, lastStatus = null, nextOffset = startOffset;
+ while (fetchedPages < pages) {
+  if (wrapped && currentOffset >= startOffset) break;
   let response;
-  for (let attempt = 0; attempt < 5; attempt++) {
+  const maxAttempts = 5;
+  for (let attempt = 0; attempt < maxAttempts; attempt++) {
    response = await fetchImpl('https://api.accesstrade.vn/v1/tiktokshop_product_feeds?limit=20' + (cursor ? '&page_token=' + encodeURIComponent(cursor) : ''), {headers: {Authorization: 'token ' + token, Accept: 'application/json'}, signal: AbortSignal.timeout(20000)});
-   // Same burst refusal as the Shopee feed (V2-11170): 403 is retried with a long back-off instead of ending the pass on the first page.
+   // Same burst refusal as the Shopee feed (V2-11170): 403 on offset 0 is retried with a long back-off; on offset > 0, retry briefly at most once (V2-11365).
    if (response.status !== 429 && response.status !== 403 && response.status < 500) break;
-   await wait(response.status === 403 ? 45000 * (attempt + 1) : Math.min(20000, 4000 * (attempt + 1)));
+   if (response.status === 403 && currentOffset > 0) {
+    if (attempt >= 1) break;
+    await wait(pauseMs);
+    continue;
+   }
+   if (attempt + 1 < maxAttempts) await wait(response.status === 403 ? 45000 * (attempt + 1) : Math.min(20000, 4000 * (attempt + 1)));
   }
-  if (response.status !== 200) { fetchTiktokPages.lastStatus = response.status; break; }
-  const data = (await response.json()).data ?? {};
-  if (!data.products?.length) break;
+  if (response.status !== 200) {
+   if (response.status === 403 && currentOffset > 0) {
+    nextOffset = 0;
+    if (startOffset > 0 && !wrapped) { wrapped = true; currentOffset = 0; cursor = ''; lastStatus = null; continue; }
+    if (!rows.length) lastStatus = response.status;
+    break;
+   }
+   lastStatus = response.status;
+   nextOffset = currentOffset;
+   break;
+  }
+  let body;
+  try { body = typeof response.json === 'function' ? await response.json() : JSON.parse(await response.text()); } catch { body = {}; }
+  const data = body?.data ?? {};
+  if (!data.products?.length) {
+   if (currentOffset > 0) {
+    nextOffset = 0;
+    if (startOffset > 0 && !wrapped) { wrapped = true; currentOffset = 0; cursor = ''; continue; }
+    break;
+   }
+   nextOffset = 0;
+   break;
+  }
   rows.push(...data.products);
-  cursor = data.next_page_token; if (!cursor) break;
-  await wait(pauseMs);
+  fetchedPages++;
+  const nextToken = typeof data.next_page_token === 'string' && data.next_page_token.trim() ? data.next_page_token.trim() : '';
+  if (!nextToken) {
+   nextOffset = 0;
+   if (fetchedPages < pages && startOffset > 0 && !wrapped) {
+    wrapped = true;
+    currentOffset = 0;
+    cursor = '';
+    await wait(pauseMs);
+    continue;
+   }
+   break;
+  }
+  cursor = nextToken;
+  currentOffset = offsetFromToken(nextToken) ?? (currentOffset + data.products.length);
+  nextOffset = currentOffset;
+  if (fetchedPages < pages) await wait(pauseMs);
  }
- return rows;
+ fetchTiktokPages.lastStatus = lastStatus;
+ return {rows, nextOffset, wrapped, lastStatus};
 }
 
 async function newestLazadaOffers(root, now) {
@@ -109,15 +218,16 @@ async function newestLazadaOffers(root, now) {
 // so the unit is unproven (V2-10497 audit). A history built on an unproven unit would make every later "cheaper than before" claim false.
 // Token line of the collector env file (null when absent). Exported for the test.
 export const fileAccessTradeToken = text => { const line = String(text ?? '').split(/\r?\n/).find(row => row.startsWith('ACCESSTRADE_API_TOKEN=')); const value = line ? line.slice(line.indexOf('=') + 1).trim() : ''; return value || null; };
-export async function runObservePrices({root = '.', now = Date.now(), env = process.env, fetchImpl, historyDir, pages = 20, refreshLazada = false, query, candidatesFile, wait} = {}) {
+export async function runObservePrices({root = '.', now = Date.now(), env = process.env, fetchImpl, historyDir, pages = 20, tiktokPages = 30, refreshLazada = false, query, candidatesFile, cursorFile, startPage: explicitStartPage, tiktokStartOffset: explicitTiktokStart, wait} = {}) {
  const observedAt = new Date(now).toISOString(), result = {observedAt, shopee: null, lazada: null};
  if (query) result.unknownLinks = await runUnknownPriceQueue({query, env, fetchImpl, now, historyDir});
  const token = env.ACCESSTRADE_API_TOKEN;
  if (token) {
-  // 49-page cap per full pass of the Shopee feed: rotate the window every 4 hours so the whole feed is seen over a few days.
-  const run = Math.floor(now / (4 * 3600000)), startPage = 1 + (run * pages) % 240;   // 17/11: the feed has ~12,700 rows = ~255 pages (earlier '49 page cap' was wrong): 12 windows of 20 pages cover it in 2 days
-  let rows = await fetchShopeePages(token, {startPage, pages, fetchImpl, ...(wait ? {wait} : {})});
-  if (!rows.length && startPage !== 1) rows = await fetchShopeePages(token, {startPage: 1, pages, fetchImpl, ...(wait ? {wait} : {})});
+  const cursorPath = cursorPathFor({root, candidatesFile, cursorFile});
+  const savedCursor = await readPaginationCursor(cursorPath);
+  const startPage = integer(explicitStartPage) ?? savedCursor.shopeeNextPage;
+  const shopeeFetch = await fetchShopeePages(token, {startPage, pages, fetchImpl, ...(wait ? {wait} : {})});
+  const rows = shopeeFetch.rows;
   const {records, dropped} = shopeeObservations(rows, {observedAt});
   // Deals are decided against history written BEFORE today's point, so read first and append after.
   let history = [];
@@ -128,7 +238,7 @@ export async function runObservePrices({root = '.', now = Date.now(), env = proc
   const provenIds = new Set(deals.records.map(record => record.id));
   deals.records.push(...declared.records.filter(record => !provenIds.has(record.id)));
   const written = await appendFeedPriceHistory(records, {directory: historyDir, now});
-  result.shopee = {startPage, rows: rows.length, ...(rows.length ? {} : {lastStatus: fetchShopeePages.lastStatus ?? 'EMPTY_PAGE'}), accepted: records.length, dropped, written, historyDeals: deals.records.length - declared.records.filter(record => !provenIds.has(record.id)).length, declaredDeals: declared.records.length, declaredHeld: declared.held, historyHeld: deals.held};
+  result.shopee = {startPage, nextPage: shopeeFetch.nextPage, ...(shopeeFetch.wrapped ? {wrapped: true} : {}), rows: rows.length, ...(rows.length ? {} : {lastStatus: shopeeFetch.lastStatus ?? 'EMPTY_PAGE'}), accepted: records.length, dropped, written, historyDeals: deals.records.length - declared.records.filter(record => !provenIds.has(record.id)).length, declaredDeals: declared.records.length, declaredHeld: declared.held, historyHeld: deals.held};
   if (candidatesFile) {
    const file = candidatesFile;
    let previous = [];
@@ -140,14 +250,15 @@ export async function runObservePrices({root = '.', now = Date.now(), env = proc
    result.shopee.candidates = deals.records.length + kept.length;
   }
   // TikTok Shop: price history + deals from drops (feed has no sale price).
-  const tiktokStart = (Math.floor(now / (4 * 3600000)) * 600) % 9600;
-  const products = await fetchTiktokPages(token, {startOffset: tiktokStart, pages: 30, fetchImpl, ...(wait ? {wait} : {})});
+  const tiktokStart = nonNegativeInteger(explicitTiktokStart) ?? savedCursor.tiktokNextOffset;
+  const tiktokFetch = await fetchTiktokPages(token, {startOffset: tiktokStart, pages: tiktokPages, fetchImpl, ...(wait ? {wait} : {})});
+  const products = tiktokFetch.rows;
   const trows = tiktokRows(products);
   let thistory = [];
   try { thistory = (await readFile(join(historyDir ?? join(root, 'state/price-history'), 'tiktok.jsonl'), 'utf8')).split(/\r?\n/).filter(Boolean).map(line => JSON.parse(line)); } catch {}
   const tdeals = shopeeHistoryDeals(trows, thistory, {now, observedAt, platform: 'tiktok', domain: 'shop.tiktok.com'});
   const twritten = await appendFeedPriceHistory(trows.map(row => ({id: 'tiktok:' + row.sku, platform: 'tiktok', price_vnd: row.price, observed_at: observedAt, source_url: row.url, source_kind: 'ACCESSTRADE_TIKTOK_FEED_ORIGINAL_PRICE_OBSERVED'})), {directory: historyDir, now});
-  result.tiktok = {startOffset: tiktokStart, ...(products.length ? {} : {lastStatus: fetchTiktokPages.lastStatus ?? 'EMPTY_PAGE'}), fetched: products.length, accepted: trows.length, written: twritten, historyDeals: tdeals.records.length, historyHeld: tdeals.held};
+  result.tiktok = {startOffset: tiktokStart, nextOffset: tiktokFetch.nextOffset, ...(tiktokFetch.wrapped ? {wrapped: true} : {}), ...(products.length ? {} : {lastStatus: tiktokFetch.lastStatus ?? 'EMPTY_PAGE'}), fetched: products.length, accepted: trows.length, written: twritten, historyDeals: tdeals.records.length, historyHeld: tdeals.held};
   if (candidatesFile) {
    const file = candidatesFile.replace('shopee-history', 'tiktok-history');
    let previous = [];
@@ -169,6 +280,7 @@ export async function runObservePrices({root = '.', now = Date.now(), env = proc
     result.tiktok.watch = watch.records.length + keptW.length;
    }
   }
+  await writePaginationCursor(cursorPath, {shopeeNextPage: shopeeFetch.nextPage, tiktokNextOffset: tiktokFetch.nextOffset, updatedAt: observedAt});
  }
  let lazada = env.OBSERVE_LAZADA === '1' ? await newestLazadaOffers(root, now) : null;
  if (!lazada && refreshLazada && env.OBSERVE_LAZADA === '1') {
@@ -196,6 +308,7 @@ if (process.argv[1] && import.meta.url === pathToFileURL(process.argv[1]).href) 
   const result = await runObservePrices({candidatesFile: 'state/out/shopee-history-candidates.json'});
   console.log(JSON.stringify(result));
   // Rule 4 (Chairman): a source job that exits 0 with 0 rows / a refused fetch is an ERROR, never a quiet success (Shopee sat at rows=0 from 16/11 with exit=0).
-  if (process.env.ACCESSTRADE_API_TOKEN && !(result.shopee?.rows > 0)) { console.error('OBSERVE_PRICES_SOURCE_EMPTY shopee rows=' + (result.shopee?.rows ?? 0) + ' status=' + (result.shopee?.lastStatus ?? 'NONE') + ' badPages=' + (fetchShopeePages.badPages ?? 0)); process.exitCode = 2; }
+  const exitCode = observePricesExitCode(result, process.env.ACCESSTRADE_API_TOKEN);
+  if (exitCode !== 0) { console.error('OBSERVE_PRICES_SOURCE_EMPTY shopee rows=' + (result.shopee?.rows ?? 0) + ' status=' + (result.shopee?.lastStatus ?? 'NONE') + ' badPages=' + (fetchShopeePages.badPages ?? 0)); process.exitCode = exitCode; }
  } catch (error) { console.error('OBSERVE_PRICES_FAILED', error.message); process.exitCode = 1; }
 }
