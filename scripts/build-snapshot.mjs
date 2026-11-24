@@ -1,6 +1,6 @@
 import {legalAndBrandSafetyGate, gateSafetyInput, safetyAudit, writeSafetyAudit} from '../lib/legal-and-brand-safety-gate.mjs';
 import {snapshotRatingFields} from '../lib/product-ratings.mjs';
-import {catalogHygiene, catalogRejection} from '../lib/catalog-hygiene-and-diversity.mjs';
+import {catalogHygiene, catalogRejection, travelOfferKey} from '../lib/catalog-hygiene-and-diversity.mjs';
 import {readFile, writeFile, mkdir, rename} from 'node:fs/promises';
 import {statSync} from 'node:fs';
 import {dirname, resolve} from 'node:path';
@@ -407,7 +407,12 @@ export function capVoucherShelf(shelf, rowsByKey, keepKeys = new Set(), max = VO
  const under50Candidates = selectUnder50k([...under50Input.records, ...rows(input.books), ...rows(input.feeds), ...(input.feeds?.partnerRecords ?? [])],
   {...under50Input, now, allowFixtures});
  if (catalog) {
-  const selected = selectDeals(catalog, {now, allowFixtures, weather: input.danangWeather, savedItemIds: input.savedItemIds, traffic: input.traffic, brandPriceReferences: input.brandPriceReferences ?? []});
+  const dealOptions = {now, allowFixtures, weather: input.danangWeather, savedItemIds: input.savedItemIds, traffic: input.traffic, brandPriceReferences: input.brandPriceReferences ?? []};
+  let selected = selectDeals(catalog, dealOptions);
+  // Keep reserve deals when a small selection has more eligible supply, so variant dedupe in rankDeals does not leave fewer than 12 cards.
+  if (selected.ranking.length < 24 && selected.metrics.eligibleCount > selected.ranking.length) {
+   selected = selectDeals(catalog, {...dealOptions, topN: 24});
+  }
   const normalized = selectorInput(catalog), original = normalized.records;
   // Keep rejected latest observations too: fallback must not revive them.
   for (const row of [...original].sort((a, b) => time(a.observed_at ?? a.observedAt) - time(b.observed_at ?? b.observedAt))) {
@@ -674,8 +679,15 @@ export function capVoucherShelf(shelf, rowsByKey, keepKeys = new Set(), max = VO
  }
  for (const id of ['deals', 'quick-picks']) {
   const target = shelf(id);
-  const ranked = rankDeals(target.items, {now, source: item => ({...item, ...productSources.get(item.id)})});
-  target.items = (id === 'deals' ? applyPriceFit(ranked) : ranked).map((item, index) => ({...item, rank: index + 1}));
+  const ranked = rankDeals(target.items, {now, source: item => {
+   const raw = {...item, ...productSources.get(item.id)};
+   const travelKey = travelOfferKey(raw, {unmatched: item.id});
+   return travelKey ? {...raw, edition: JSON.stringify([raw.edition ?? null, travelKey])} : raw;
+  }});
+  target.items = (id === 'deals' ? applyPriceFit(ranked) : ranked).map((item, index) => {
+   const {variants_count, ...rest} = item;
+   return {...rest, rank: index + 1};
+  });
  }
  const dealShelf = shelf('deals');
  const affordable = selectAffordableDeals(dealShelf.items, {perPlatformMin: {shopee: 1, tiktokshop: 1, lazada: 1, tiki: 1}, source: item => productSources.get(item.id) ?? item});
