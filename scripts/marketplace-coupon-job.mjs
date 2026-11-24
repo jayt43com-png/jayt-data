@@ -4,6 +4,7 @@ import permissions from '../config/campaign-permissions.json' with {type: 'json'
 import {guardRecord} from '../lib/truth-and-affiliate-guard.mjs';
 import {sourceTime} from '../lib/data-window.mjs';
 import {minimum} from '../src/normalize.js';
+import {voucherMinimumFromContent} from '../lib/vouchers/voucher-normalizer.mjs';
 import {parseLazAffiliateCsv} from './lazada-feed-job.mjs';
 
 const JOBS = ['coupon-lazada', 'coupon-tiktokshop', 'coupon-freeship'];
@@ -51,7 +52,12 @@ export function parseCoupon(row, coupon, context) {
  const value = rawValue === null || rawValue === 0 ? inferred.discount_value ?? rawValue : rawValue;
  const percentage = rawPercentage === null || rawPercentage === 0 ? inferred.discount_percentage ?? rawPercentage : rawPercentage;
  const cap = number(coupon.max_value ?? row.max_value);
- const spend = number(coupon.minimum_spend ?? row.minimum_spend ?? minimum(text(row.content) + ' ' + title, 'shopee'));
+ const tikiSpend = () => {
+  const value = number(coupon.minimum_spend ?? coupon.min_spend ?? row.minimum_spend ?? row.min_spend);
+  return value === null || value === 0 ? voucherMinimumFromContent(row.content) : value;
+ };
+ const spend = merchant === 'tiki' ? context.classification ? context.classification.minimum_spend : tikiSpend() :
+  number(coupon.minimum_spend ?? row.minimum_spend ?? minimum(text(row.content) + ' ' + title, 'shopee'));
  if ([value, percentage, cap, spend].some(v => v !== null && (!Number.isFinite(v) || v < 0)) || percentage > 100 || value > 1000000000 || cap > 1000000000 || spend > 1000000000 || value > 0 && cap > 0 && value > cap) return reject('BENEFIT_INVALID');
  const freeship = context.classification?.freeship ?? /(?:\bfreeship\b|miễn phí (?:vận chuyển|giao hàng))/iu.test(title + ' ' + description);
  if (!freeship && !(value > 0 || percentage > 0) && context.allowCoins !== true) return reject('BENEFIT_MISSING');

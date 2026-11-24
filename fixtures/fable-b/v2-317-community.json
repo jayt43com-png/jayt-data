@@ -100,6 +100,15 @@
       "sourceUpdatedAt": null,
       "title": "Mã mẫu kiểm thử",
       "code": "TESTONLY-FABLE-COMMUNITY",
+      "source": "fixture",
+      "scope": "toan_san",
+      "classification": {
+       "kind": "AMOUNT",
+       "discount_value": 15000,
+       "minimum_spend": 50000,
+       "new_customer_only": false,
+       "all_categories": true
+      },
       "terms": "Điều kiện mẫu kiểm thử",
       "expires_at": "2026-11-07T05:00:00.000Z",
       "source_url": "https://shopee.vn/product/800001/900001"
@@ -220,6 +229,15 @@
        "sourceUpdatedAt": null,
        "title": "Mã mẫu kiểm thử",
        "code": "TESTONLY-FABLE-COMMUNITY",
+       "source": "fixture",
+       "scope": "toan_san",
+       "classification": {
+        "kind": "AMOUNT",
+        "discount_value": 15000,
+        "minimum_spend": 50000,
+        "new_customer_only": false,
+        "all_categories": true
+       },
        "terms": "Điều kiện mẫu kiểm thử",
        "expires_at": "2026-11-07T05:00:00.000Z",
        "source_url": "https://shopee.vn/product/800001/900001"

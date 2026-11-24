@@ -1,0 +1,138 @@
+{
+ "schema": "jayt-source-health-v1",
+ "generated_at": "2026-11-20T09:35:01.529Z",
+ "sources": [
+  {
+   "platform": "shopee",
+   "present_count": 12197,
+   "verified_deal_count": 0,
+   "junk_count": 12197,
+   "status": "NO_DEALS",
+   "total": 12197,
+   "records": 0,
+   "held": 12197,
+   "held_by_reason": {
+    "NOT_ON_DEALS_SHELF": 12197
+   },
+   "price_vnd": {
+    "count": 0,
+    "min": null,
+    "median": null,
+    "max": null
+   },
+   "discount_pct": {
+    "count": 0,
+    "median": null
+   },
+   "flags": []
+  },
+  {
+   "platform": "tiktok",
+   "present_count": 333,
+   "verified_deal_count": 0,
+   "junk_count": 333,
+   "status": "NO_DEALS",
+   "total": 333,
+   "records": 0,
+   "held": 333,
+   "held_by_reason": {
+    "NOT_ON_DEALS_SHELF": 333
+   },
+   "price_vnd": {
+    "count": 0,
+    "min": null,
+    "median": null,
+    "max": null
+   },
+   "discount_pct": {
+    "count": 0,
+    "median": null
+   },
+   "flags": []
+  },
+  {
+   "platform": "tiki",
+   "present_count": 463,
+   "verified_deal_count": 0,
+   "junk_count": 463,
+   "status": "NO_DEALS",
+   "total": 463,
+   "records": 0,
+   "held": 463,
+   "held_by_reason": {
+    "NOT_ON_DEALS_SHELF": 463
+   },
+   "price_vnd": {
+    "count": 0,
+    "min": null,
+    "median": null,
+    "max": null
+   },
+   "discount_pct": {
+    "count": 0,
+    "median": null
+   },
+   "flags": []
+  },
+  {
+   "platform": "cellphones",
+   "present_count": 849,
+   "verified_deal_count": 12,
+   "junk_count": 837,
+   "status": "OK",
+   "total": 849,
+   "records": 12,
+   "held": 837,
+   "held_by_reason": {
+    "NOT_ON_DEALS_SHELF": 837
+   },
+   "price_vnd": {
+    "count": 12,
+    "min": 290000,
+    "median": 15940000,
+    "max": 40590000
+   },
+   "discount_pct": {
+    "count": 12,
+    "median": 43.75723541859355
+   },
+   "flags": []
+  },
+  {
+   "platform": "lazada",
+   "present_count": 0,
+   "verified_deal_count": 0,
+   "junk_count": 0,
+   "status": "NO_SOURCE",
+   "total": null,
+   "records": 0,
+   "held": 0,
+   "held_by_reason": {},
+   "price_vnd": {
+    "count": 0,
+    "min": null,
+    "median": null,
+    "max": null
+   },
+   "discount_pct": {
+    "count": 0,
+    "median": null
+   },
+   "flags": []
+  }
+ ],
+ "zero_deal_breaker": [
+  {
+   "platform": "shopee",
+   "reason": "ZERO_VERIFIED_DEALS_TWO_RUNS"
+  },
+  {
+   "platform": "lazada",
+   "reason": "NO_SOURCE"
+  },
+  {
+   "platform": "tiktok",
+   "reason": "ZERO_VERIFIED_DEALS_TWO_RUNS"
+  }
+ ]
+}

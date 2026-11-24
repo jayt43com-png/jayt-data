@@ -2,13 +2,14 @@ import {resolveProduct} from '../lib/link-resolver.mjs';
 import {entertainmentAction} from '../lib/entertainment-links.mjs';
 import {SNAPSHOT_READ} from '../lib/snapshot-store.mjs';
 import {sourceTime} from '../lib/data-window.mjs';
+import {queueTraffic} from './traffic.js';
 
 const json = (body, status = 200) => new Response(JSON.stringify(body), {status, headers: {
  'Content-Type': 'application/json; charset=utf-8', 'Cache-Control': 'no-store', 'X-Content-Type-Options': 'nosniff'}});
 export const RESOLVER_READ = 'SELECT payload FROM resolver_links WHERE id = ? AND expires_at > ? LIMIT 1';
 const RESOLVER_WRITE = 'INSERT INTO resolver_links (id, expires_at, payload) VALUES (?, ?, ?) ON CONFLICT(id) DO UPDATE SET expires_at = excluded.expires_at, payload = excluded.payload WHERE excluded.expires_at >= resolver_links.expires_at';
 
-export async function resolverFetch(request, env = {}, {now = Date.now(), fetchImpl = fetch, fixtureOnly = false, linkCache = globalThis.caches?.default} = {}) {
+export async function resolverFetch(request, env = {}, {now = Date.now(), fetchImpl = fetch, fixtureOnly = false, linkCache = globalThis.caches?.default, ctx} = {}) {
  const url = new URL(request.url), go = /^\/go\/resolve-([a-f0-9]{40})$/.exec(url.pathname);
  if (url.pathname !== '/studio-api/resolve' && !url.pathname.startsWith('/go/resolve-')) return null;
  if (String(env.STUDIO_RESOLVER_ENABLED ?? 'true') === 'false') return json({error: 'RESOLVER_DISABLED'}, 503);
@@ -31,6 +32,7 @@ export async function resolverFetch(request, env = {}, {now = Date.now(), fetchI
    if (!binding && !row) return json({error: 'LINK_EXPIRED'}, 410);
    const entry = binding?.entry ?? JSON.parse(row.payload);
    if (!entertainmentAction(entry.destination_url, {links: [entry], now, fixtureOnly}).href) return json({error: 'LINK_UNVERIFIED'}, 410);
+   if (request.method === 'GET') await queueTraffic(request, env, ctx, {kind: 'click', platform: entry.platform, id: go[1], now});
    return new Response(null, {status: 302, headers: {Location: entry.aff_link, 'Cache-Control': 'no-store', 'Referrer-Policy': 'no-referrer'}});
   }
   let value = url.searchParams.get('url');

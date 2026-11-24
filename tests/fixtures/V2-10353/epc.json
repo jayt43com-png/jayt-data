@@ -1,0 +1,14 @@
+{
+ "fixtureOnly": true,
+ "conversions": [
+  {"tx_id":"a","platform":"shopee","utm_content":"deal-soc-1","commission":120,"status":1,"source":"fixture","observed_at":"2026-11-18T00:00:00Z"},
+  {"tx_id":"b","platform":"shopee","utm_content":"deal-soc-2","commission":40,"status":0,"source":"fixture","observed_at":"2026-11-18T00:00:00Z"},
+  {"tx_id":"c","platform":"lazada","utm_content":"voucher-1","commission":30,"status":2,"source":"fixture","observed_at":"2026-11-18T00:00:00Z"},
+  {"tx_id":"d","platform":"lazada","utm_content":"deal-soc-3","commission":60,"status":1,"source":"fixture","observed_at":"2026-11-18T00:00:00Z"}
+ ],
+ "clicks": [
+  {"block":"deal-soc","platform":"shopee","clicks":8,"source":"fixture","observed_at":"2026-11-18T00:00:00Z"},
+  {"block":"deal-soc","platform":"lazada","clicks":4,"source":"fixture","observed_at":"2026-11-18T00:00:00Z"},
+  {"block":"voucher","platform":"lazada","clicks":3,"source":"fixture","observed_at":"2026-11-18T00:00:00Z"}
+ ]
+}

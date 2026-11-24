@@ -59,7 +59,9 @@ try {
    & node @snapshotArguments
    if ($LASTEXITCODE -ne 0) { throw 'COUPON_SNAPSHOT_FAILED' }
   }
-  $arguments = @((Join-Path $PSScriptRoot 'scripts/feed-jobs.mjs'), '--dry-run', '--status-file', $StatusFile, '--log-file', $LogFile)
+  $arguments = @((Join-Path $PSScriptRoot 'scripts/feed-jobs-cli.mjs'), '--fable', '--status-file', $StatusFile, '--log-file', $LogFile)
+  if ($DryRun -or $InputFile) { $arguments += '--dry-run' }
+  else { $arguments += '--fable-execute' }
   $partners = @('highlands', 'thecoffeehouse', 'phela', 'kimdong', 'samsungstudent', 'vexere')
   $enabled = @($Highlands, $TheCoffeeHouse, $PheLa, $KimDong, $SamsungStudent, $Vexere)
   for ($i = 0; $i -lt $partners.Count; $i++) {

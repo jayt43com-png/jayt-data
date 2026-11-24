@@ -72,7 +72,7 @@ test('trigger: phần trăm thiếu trần hoặc sai tỷ lệ -> không sinh; 
  for (const [percentage, cap, expected] of [[10, null, null], [0, 30000, null], [101, 30000, null], [10, 30000, '30.000đ']]) {
   const input = await fixture();
   for (const coupon of input.feeds.coupons.records) Object.assign(coupon.classification,
-   {kind: 'PERCENT', discount_percentage: percentage, max_value: cap});
+   {kind: 'PERCENT', discount_value: null, discount_percentage: percentage, max_value: cap});
   const result = tips(build(input));
   if (expected) assert.ok(result.length && result.every(tip => tip.values.max === expected));
   else assert.deepEqual(result, []);

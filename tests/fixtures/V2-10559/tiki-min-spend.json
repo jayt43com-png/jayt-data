@@ -1,0 +1,17 @@
+{
+ "source": "fixture",
+ "observed_at": "2026-11-08T09:00:00Z",
+ "cases": [
+  {"content": "Đơn từ 45K", "expected": 45000},
+  {"content": "Đơn tối thiểu: 699K", "expected": 699000},
+  {"content": "<p>Đơn hàng có giá trị từ 1.8 triệu</p>", "expected": 1800000},
+  {"content": "Đơn tối thiểu là 1,8 triệu", "expected": 1800000},
+  {"content": "Đơn từ 1.800.000đ", "expected": 1800000},
+  {"content": "Đơn từ 1,800,000 VNĐ", "expected": 1800000},
+  {"content": "Đơn từ ₫50.000", "expected": 50000},
+  {"content": "Đơn hàng có giá trị ít nhất 179 ngàn", "expected": 179000},
+  {"content": "Đơn từ&nbsp;300K", "expected": 300000},
+  {"content": "Đơn từ 0đ", "expected": 0},
+  {"content": "Đơn từ 45K, đơn từ 45.000đ", "expected": 45000}
+ ]
+}

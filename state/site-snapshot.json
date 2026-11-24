@@ -1,6 +1,6 @@
 {
  "schema": "site-snapshot-v1",
- "generatedAt": "2026-11-13T21:01:18.993Z",
+ "generatedAt": "2026-11-17T08:42:35.281Z",
  "fixtureOnly": false,
  "resolverEnabled": true,
  "shelves": [
@@ -49,37 +49,3982 @@
   {
    "id": "danang-places",
    "title": "Địa điểm Đà Nẵng",
-   "status": "EMPTY",
-   "emptyReason": "Chưa có dữ liệu nguồn còn hạn đã qua kiểm tra",
-   "items": []
+   "status": "READY",
+   "emptyReason": null,
+   "items": [
+    {
+     "id": "danang-places:osm-node-10310109109:hours",
+     "rank": 1,
+     "title": "KURUMI - Healthy Vegan Food & Desserts",
+     "platform": "local",
+     "image": null,
+     "source": {
+      "label": "www.openstreetmap.org",
+      "checkedAt": "2026-11-17T05:14:58.815Z",
+      "goPath": null
+     },
+     "expiresAt": "2026-11-20T05:14:58.815Z",
+     "refresh_by": "2026-11-20T05:14:58.815Z",
+     "expires_at": "2026-11-20T05:14:58.815Z",
+     "reason": "Giờ mở cửa theo OpenStreetMap (cộng đồng), nên hỏi lại quán trước khi đi · © OpenStreetMap contributors",
+     "status": "NEEDS_AFFILIATE",
+     "statusReason": "Chưa có link affiliate được xác minh",
+     "goPath": null,
+     "priceVnd": null,
+     "terms": null,
+     "code": null,
+     "contextTag": null,
+     "contextScore": 0,
+     "venueId": "osm-node-10310109109",
+     "address": "Số 17/22 Đường Mỹ Đa Đông 12, Ngũ Hành Sơn, Da Nang",
+     "place_type": "Quán ăn",
+     "open_label": "Mở đến 21:30",
+     "title_short": "KURUMI - Healthy Vegan Food & Desserts",
+     "media": {
+      "ratio": "3:2",
+      "width": 720,
+      "height": 480,
+      "fit": "cover",
+      "padding": 0,
+      "src": null,
+      "srcset": "",
+      "sizes": "(max-width: 639px) calc(100vw - 32px), (max-width: 1023px) calc((100vw - 48px) / 2), 360px",
+      "placeholderColor": "#F5F5F7",
+      "focal": {
+       "x": 0.5,
+       "y": 0.5
+      },
+      "fallback": {
+       "type": "initial",
+       "text": "K",
+       "background": "#F5F5F7",
+       "color": "#1D1D1F",
+       "platform": "local",
+       "excludeFromImageRow": true,
+       "active": true
+      }
+     }
+    },
+    {
+     "id": "danang-places:osm-node-10312895500:hours",
+     "rank": 2,
+     "title": "Cardi Pizzeria",
+     "platform": "local",
+     "image": null,
+     "source": {
+      "label": "www.openstreetmap.org",
+      "checkedAt": "2026-11-17T05:14:58.815Z",
+      "goPath": null
+     },
+     "expiresAt": "2026-11-20T05:14:58.815Z",
+     "refresh_by": "2026-11-20T05:14:58.815Z",
+     "expires_at": "2026-11-20T05:14:58.815Z",
+     "reason": "Giờ mở cửa theo OpenStreetMap (cộng đồng), nên hỏi lại quán trước khi đi · © OpenStreetMap contributors",
+     "status": "NEEDS_AFFILIATE",
+     "statusReason": "Chưa có link affiliate được xác minh",
+     "goPath": null,
+     "priceVnd": null,
+     "terms": null,
+     "code": null,
+     "contextTag": null,
+     "contextScore": 0,
+     "venueId": "osm-node-10312895500",
+     "address": "Số 124 Bạch Đằng",
+     "place_type": "Quán ăn",
+     "open_label": "Mở đến 22:00",
+     "title_short": "Cardi Pizzeria",
+     "media": {
+      "ratio": "3:2",
+      "width": 720,
+      "height": 480,
+      "fit": "cover",
+      "padding": 0,
+      "src": null,
+      "srcset": "",
+      "sizes": "(max-width: 639px) calc(100vw - 32px), (max-width: 1023px) calc((100vw - 48px) / 2), 360px",
+      "placeholderColor": "#F5F5F7",
+      "focal": {
+       "x": 0.5,
+       "y": 0.5
+      },
+      "fallback": {
+       "type": "initial",
+       "text": "C",
+       "background": "#F5F5F7",
+       "color": "#1D1D1F",
+       "platform": "local",
+       "excludeFromImageRow": true,
+       "active": true
+      }
+     }
+    },
+    {
+     "id": "danang-places:osm-node-10749874405:hours",
+     "rank": 3,
+     "title": "Roots Plant-Based Café",
+     "platform": "local",
+     "image": null,
+     "source": {
+      "label": "www.openstreetmap.org",
+      "checkedAt": "2026-11-17T05:14:58.815Z",
+      "goPath": null
+     },
+     "expiresAt": "2026-11-20T05:14:58.815Z",
+     "refresh_by": "2026-11-20T05:14:58.815Z",
+     "expires_at": "2026-11-20T05:14:58.815Z",
+     "reason": "Giờ mở cửa theo OpenStreetMap (cộng đồng), nên hỏi lại quán trước khi đi · © OpenStreetMap contributors",
+     "status": "NEEDS_AFFILIATE",
+     "statusReason": "Chưa có link affiliate được xác minh",
+     "goPath": null,
+     "priceVnd": null,
+     "terms": null,
+     "code": null,
+     "contextTag": null,
+     "contextScore": 0,
+     "venueId": "osm-node-10749874405",
+     "address": "Số 27 Trần Bạch Đằng, Ngũ Hành Sơn, Đà Nẵng",
+     "place_type": "Quán cà phê",
+     "open_label": "Mở đến 22:45",
+     "title_short": "Roots Plant-Based Café",
+     "media": {
+      "ratio": "3:2",
+      "width": 720,
+      "height": 480,
+      "fit": "cover",
+      "padding": 0,
+      "src": null,
+      "srcset": "",
+      "sizes": "(max-width: 639px) calc(100vw - 32px), (max-width: 1023px) calc((100vw - 48px) / 2), 360px",
+      "placeholderColor": "#F5F5F7",
+      "focal": {
+       "x": 0.5,
+       "y": 0.5
+      },
+      "fallback": {
+       "type": "initial",
+       "text": "R",
+       "background": "#F5F5F7",
+       "color": "#1D1D1F",
+       "platform": "local",
+       "excludeFromImageRow": true,
+       "active": true
+      }
+     }
+    },
+    {
+     "id": "danang-places:osm-node-10768300006:hours",
+     "rank": 4,
+     "title": "Bua No Nhau",
+     "platform": "local",
+     "image": null,
+     "source": {
+      "label": "www.openstreetmap.org",
+      "checkedAt": "2026-11-17T05:14:58.815Z",
+      "goPath": null
+     },
+     "expiresAt": "2026-11-20T05:14:58.815Z",
+     "refresh_by": "2026-11-20T05:14:58.815Z",
+     "expires_at": "2026-11-20T05:14:58.815Z",
+     "reason": "Giờ mở cửa theo OpenStreetMap (cộng đồng), nên hỏi lại quán trước khi đi · © OpenStreetMap contributors",
+     "status": "NEEDS_AFFILIATE",
+     "statusReason": "Chưa có link affiliate được xác minh",
+     "goPath": null,
+     "priceVnd": null,
+     "terms": null,
+     "code": null,
+     "contextTag": null,
+     "contextScore": 0,
+     "venueId": "osm-node-10768300006",
+     "address": "Số 58 Đường Hoàng Kế Viêm",
+     "place_type": "Quán ăn Việt",
+     "open_label": "Mở đến 22:00",
+     "title_short": "Bua No Nhau",
+     "media": {
+      "ratio": "3:2",
+      "width": 720,
+      "height": 480,
+      "fit": "cover",
+      "padding": 0,
+      "src": null,
+      "srcset": "",
+      "sizes": "(max-width: 639px) calc(100vw - 32px), (max-width: 1023px) calc((100vw - 48px) / 2), 360px",
+      "placeholderColor": "#F5F5F7",
+      "focal": {
+       "x": 0.5,
+       "y": 0.5
+      },
+      "fallback": {
+       "type": "initial",
+       "text": "B",
+       "background": "#F5F5F7",
+       "color": "#1D1D1F",
+       "platform": "local",
+       "excludeFromImageRow": true,
+       "active": true
+      }
+     }
+    },
+    {
+     "id": "danang-places:osm-node-10768346405:hours",
+     "rank": 5,
+     "title": "Bo De Tam",
+     "platform": "local",
+     "image": null,
+     "source": {
+      "label": "www.openstreetmap.org",
+      "checkedAt": "2026-11-17T05:14:58.815Z",
+      "goPath": null
+     },
+     "expiresAt": "2026-11-20T05:14:58.815Z",
+     "refresh_by": "2026-11-20T05:14:58.815Z",
+     "expires_at": "2026-11-20T05:14:58.815Z",
+     "reason": "Giờ mở cửa theo OpenStreetMap (cộng đồng), nên hỏi lại quán trước khi đi · © OpenStreetMap contributors",
+     "status": "NEEDS_AFFILIATE",
+     "statusReason": "Chưa có link affiliate được xác minh",
+     "goPath": null,
+     "priceVnd": null,
+     "terms": null,
+     "code": null,
+     "contextTag": null,
+     "contextScore": 0,
+     "venueId": "osm-node-10768346405",
+     "address": "Số 117 Đường Ung Văn Khiêm",
+     "place_type": "Quán ăn Việt",
+     "open_label": "Mở đến 20:00",
+     "title_short": "Bo De Tam",
+     "media": {
+      "ratio": "3:2",
+      "width": 720,
+      "height": 480,
+      "fit": "cover",
+      "padding": 0,
+      "src": null,
+      "srcset": "",
+      "sizes": "(max-width: 639px) calc(100vw - 32px), (max-width: 1023px) calc((100vw - 48px) / 2), 360px",
+      "placeholderColor": "#F5F5F7",
+      "focal": {
+       "x": 0.5,
+       "y": 0.5
+      },
+      "fallback": {
+       "type": "initial",
+       "text": "B",
+       "background": "#F5F5F7",
+       "color": "#1D1D1F",
+       "platform": "local",
+       "excludeFromImageRow": true,
+       "active": true
+      }
+     }
+    },
+    {
+     "id": "danang-places:osm-node-10773540605:hours",
+     "rank": 6,
+     "title": "Art Coffee",
+     "platform": "local",
+     "image": null,
+     "source": {
+      "label": "www.openstreetmap.org",
+      "checkedAt": "2026-11-17T05:14:58.815Z",
+      "goPath": null
+     },
+     "expiresAt": "2026-11-20T05:14:58.815Z",
+     "refresh_by": "2026-11-20T05:14:58.815Z",
+     "expires_at": "2026-11-20T05:14:58.815Z",
+     "reason": "Giờ mở cửa theo OpenStreetMap (cộng đồng), nên hỏi lại quán trước khi đi · © OpenStreetMap contributors",
+     "status": "NEEDS_AFFILIATE",
+     "statusReason": "Chưa có link affiliate được xác minh",
+     "goPath": null,
+     "priceVnd": null,
+     "terms": null,
+     "code": null,
+     "contextTag": null,
+     "contextScore": 0,
+     "venueId": "osm-node-10773540605",
+     "address": "Số 77 Đường Thạch Lam, Ngũ Hành Sơn, ĐÀ NẴNG",
+     "place_type": "Quán cà phê",
+     "open_label": "Mở đến 17:30",
+     "title_short": "Art Coffee",
+     "media": {
+      "ratio": "3:2",
+      "width": 720,
+      "height": 480,
+      "fit": "cover",
+      "padding": 0,
+      "src": null,
+      "srcset": "",
+      "sizes": "(max-width: 639px) calc(100vw - 32px), (max-width: 1023px) calc((100vw - 48px) / 2), 360px",
+      "placeholderColor": "#F5F5F7",
+      "focal": {
+       "x": 0.5,
+       "y": 0.5
+      },
+      "fallback": {
+       "type": "initial",
+       "text": "A",
+       "background": "#F5F5F7",
+       "color": "#1D1D1F",
+       "platform": "local",
+       "excludeFromImageRow": true,
+       "active": true
+      }
+     }
+    },
+    {
+     "id": "danang-places:osm-node-10775822705:hours",
+     "rank": 7,
+     "title": "Dimsum Bà Thím",
+     "platform": "local",
+     "image": null,
+     "source": {
+      "label": "www.openstreetmap.org",
+      "checkedAt": "2026-11-17T05:14:58.815Z",
+      "goPath": null
+     },
+     "expiresAt": "2026-11-20T05:14:58.815Z",
+     "refresh_by": "2026-11-20T05:14:58.815Z",
+     "expires_at": "2026-11-20T05:14:58.815Z",
+     "reason": "Giờ mở cửa theo OpenStreetMap (cộng đồng), nên hỏi lại quán trước khi đi · © OpenStreetMap contributors",
+     "status": "NEEDS_AFFILIATE",
+     "statusReason": "Chưa có link affiliate được xác minh",
+     "goPath": null,
+     "priceVnd": null,
+     "terms": null,
+     "code": null,
+     "contextTag": null,
+     "contextScore": 0,
+     "venueId": "osm-node-10775822705",
+     "address": "Số 71 Đường Châu Thị Vĩnh Tế",
+     "place_type": "Quán ăn",
+     "open_label": "Mở đến 23:00",
+     "title_short": "Dimsum Bà Thím",
+     "media": {
+      "ratio": "3:2",
+      "width": 720,
+      "height": 480,
+      "fit": "cover",
+      "padding": 0,
+      "src": null,
+      "srcset": "",
+      "sizes": "(max-width: 639px) calc(100vw - 32px), (max-width: 1023px) calc((100vw - 48px) / 2), 360px",
+      "placeholderColor": "#F5F5F7",
+      "focal": {
+       "x": 0.5,
+       "y": 0.5
+      },
+      "fallback": {
+       "type": "initial",
+       "text": "D",
+       "background": "#F5F5F7",
+       "color": "#1D1D1F",
+       "platform": "local",
+       "excludeFromImageRow": true,
+       "active": true
+      }
+     }
+    },
+    {
+     "id": "danang-places:osm-node-10777276806:hours",
+     "rank": 8,
+     "title": "Coffee Thanh Hà",
+     "platform": "local",
+     "image": null,
+     "source": {
+      "label": "www.openstreetmap.org",
+      "checkedAt": "2026-11-17T05:14:58.815Z",
+      "goPath": null
+     },
+     "expiresAt": "2026-11-20T05:14:58.815Z",
+     "refresh_by": "2026-11-20T05:14:58.815Z",
+     "expires_at": "2026-11-20T05:14:58.815Z",
+     "reason": "Giờ mở cửa theo OpenStreetMap (cộng đồng), nên hỏi lại quán trước khi đi · © OpenStreetMap contributors",
+     "status": "NEEDS_AFFILIATE",
+     "statusReason": "Chưa có link affiliate được xác minh",
+     "goPath": null,
+     "priceVnd": null,
+     "terms": null,
+     "code": null,
+     "contextTag": null,
+     "contextScore": 0,
+     "venueId": "osm-node-10777276806",
+     "address": "Số 10 Đường Trần Bạch Đằng",
+     "place_type": "Quán cà phê",
+     "open_label": "Mở đến 21:30",
+     "title_short": "Coffee Thanh Hà",
+     "media": {
+      "ratio": "3:2",
+      "width": 720,
+      "height": 480,
+      "fit": "cover",
+      "padding": 0,
+      "src": null,
+      "srcset": "",
+      "sizes": "(max-width: 639px) calc(100vw - 32px), (max-width: 1023px) calc((100vw - 48px) / 2), 360px",
+      "placeholderColor": "#F5F5F7",
+      "focal": {
+       "x": 0.5,
+       "y": 0.5
+      },
+      "fallback": {
+       "type": "initial",
+       "text": "C",
+       "background": "#F5F5F7",
+       "color": "#1D1D1F",
+       "platform": "local",
+       "excludeFromImageRow": true,
+       "active": true
+      }
+     }
+    },
+    {
+     "id": "danang-places:osm-node-10777962706:hours",
+     "rank": 9,
+     "title": "Hanh Phuc BookCoffee",
+     "platform": "local",
+     "image": null,
+     "source": {
+      "label": "www.openstreetmap.org",
+      "checkedAt": "2026-11-17T05:14:58.815Z",
+      "goPath": null
+     },
+     "expiresAt": "2026-11-20T05:14:58.815Z",
+     "refresh_by": "2026-11-20T05:14:58.815Z",
+     "expires_at": "2026-11-20T05:14:58.815Z",
+     "reason": "Giờ mở cửa theo OpenStreetMap (cộng đồng), nên hỏi lại quán trước khi đi · © OpenStreetMap contributors",
+     "status": "NEEDS_AFFILIATE",
+     "statusReason": "Chưa có link affiliate được xác minh",
+     "goPath": null,
+     "priceVnd": null,
+     "terms": null,
+     "code": null,
+     "contextTag": null,
+     "contextScore": 0,
+     "venueId": "osm-node-10777962706",
+     "address": "Số 126 Đường Châu Thị Vĩnh Tế",
+     "place_type": "Quán cà phê",
+     "open_label": "Mở đến 22:30",
+     "title_short": "Hanh Phuc BookCoffee",
+     "media": {
+      "ratio": "3:2",
+      "width": 720,
+      "height": 480,
+      "fit": "cover",
+      "padding": 0,
+      "src": null,
+      "srcset": "",
+      "sizes": "(max-width: 639px) calc(100vw - 32px), (max-width: 1023px) calc((100vw - 48px) / 2), 360px",
+      "placeholderColor": "#F5F5F7",
+      "focal": {
+       "x": 0.5,
+       "y": 0.5
+      },
+      "fallback": {
+       "type": "initial",
+       "text": "H",
+       "background": "#F5F5F7",
+       "color": "#1D1D1F",
+       "platform": "local",
+       "excludeFromImageRow": true,
+       "active": true
+      }
+     }
+    },
+    {
+     "id": "danang-places:osm-node-10779745505:hours",
+     "rank": 10,
+     "title": "De Nhat Sui Cao Hoàn My - Hoàn My Dumplings King",
+     "platform": "local",
+     "image": null,
+     "source": {
+      "label": "www.openstreetmap.org",
+      "checkedAt": "2026-11-17T05:14:58.815Z",
+      "goPath": null
+     },
+     "expiresAt": "2026-11-20T05:14:58.815Z",
+     "refresh_by": "2026-11-20T05:14:58.815Z",
+     "expires_at": "2026-11-20T05:14:58.815Z",
+     "reason": "Giờ mở cửa theo OpenStreetMap (cộng đồng), nên hỏi lại quán trước khi đi · © OpenStreetMap contributors",
+     "status": "NEEDS_AFFILIATE",
+     "statusReason": "Chưa có link affiliate được xác minh",
+     "goPath": null,
+     "priceVnd": null,
+     "terms": null,
+     "code": null,
+     "contextTag": null,
+     "contextScore": 0,
+     "venueId": "osm-node-10779745505",
+     "address": "Số 172 Đường Châu Thị Vĩnh Tế",
+     "place_type": "Quán ăn",
+     "open_label": "Mở đến 22:00",
+     "title_short": "De Nhat Sui Cao Hoàn My - Hoàn My Dumplings King",
+     "media": {
+      "ratio": "3:2",
+      "width": 720,
+      "height": 480,
+      "fit": "cover",
+      "padding": 0,
+      "src": null,
+      "srcset": "",
+      "sizes": "(max-width: 639px) calc(100vw - 32px), (max-width: 1023px) calc((100vw - 48px) / 2), 360px",
+      "placeholderColor": "#F5F5F7",
+      "focal": {
+       "x": 0.5,
+       "y": 0.5
+      },
+      "fallback": {
+       "type": "initial",
+       "text": "D",
+       "background": "#F5F5F7",
+       "color": "#1D1D1F",
+       "platform": "local",
+       "excludeFromImageRow": true,
+       "active": true
+      }
+     }
+    },
+    {
+     "id": "danang-places:osm-node-10783641305:hours",
+     "rank": 11,
+     "title": "AROWANA 88",
+     "platform": "local",
+     "image": null,
+     "source": {
+      "label": "www.openstreetmap.org",
+      "checkedAt": "2026-11-17T05:14:58.815Z",
+      "goPath": null
+     },
+     "expiresAt": "2026-11-20T05:14:58.815Z",
+     "refresh_by": "2026-11-20T05:14:58.815Z",
+     "expires_at": "2026-11-20T05:14:58.815Z",
+     "reason": "Giờ mở cửa theo OpenStreetMap (cộng đồng), nên hỏi lại quán trước khi đi · © OpenStreetMap contributors",
+     "status": "NEEDS_AFFILIATE",
+     "statusReason": "Chưa có link affiliate được xác minh",
+     "goPath": null,
+     "priceVnd": null,
+     "terms": null,
+     "code": null,
+     "contextTag": null,
+     "contextScore": 0,
+     "venueId": "osm-node-10783641305",
+     "address": "Số 88 Đường Lê Hữu Trác",
+     "place_type": "Quán cà phê",
+     "open_label": "Mở đến 22:00",
+     "title_short": "AROWANA 88",
+     "media": {
+      "ratio": "3:2",
+      "width": 720,
+      "height": 480,
+      "fit": "cover",
+      "padding": 0,
+      "src": null,
+      "srcset": "",
+      "sizes": "(max-width: 639px) calc(100vw - 32px), (max-width: 1023px) calc((100vw - 48px) / 2), 360px",
+      "placeholderColor": "#F5F5F7",
+      "focal": {
+       "x": 0.5,
+       "y": 0.5
+      },
+      "fallback": {
+       "type": "initial",
+       "text": "A",
+       "background": "#F5F5F7",
+       "color": "#1D1D1F",
+       "platform": "local",
+       "excludeFromImageRow": true,
+       "active": true
+      }
+     }
+    },
+    {
+     "id": "danang-places:osm-node-10798682806:hours",
+     "rank": 12,
+     "title": "Làng Tôi - Bánh Khoái Cá Kình Huế",
+     "platform": "local",
+     "image": null,
+     "source": {
+      "label": "www.openstreetmap.org",
+      "checkedAt": "2026-11-17T05:14:58.815Z",
+      "goPath": null
+     },
+     "expiresAt": "2026-11-20T05:14:58.815Z",
+     "refresh_by": "2026-11-20T05:14:58.815Z",
+     "expires_at": "2026-11-20T05:14:58.815Z",
+     "reason": "Giờ mở cửa theo OpenStreetMap (cộng đồng), nên hỏi lại quán trước khi đi · © OpenStreetMap contributors",
+     "status": "NEEDS_AFFILIATE",
+     "statusReason": "Chưa có link affiliate được xác minh",
+     "goPath": null,
+     "priceVnd": null,
+     "terms": null,
+     "code": null,
+     "contextTag": null,
+     "contextScore": 0,
+     "venueId": "osm-node-10798682806",
+     "address": "Số 85 Kiệt 227 Đường Nguyễn Văn Thoại",
+     "place_type": "Quán ăn Việt",
+     "open_label": "Mở đến 22:00",
+     "title_short": "Làng Tôi - Bánh Khoái Cá Kình Huế",
+     "media": {
+      "ratio": "3:2",
+      "width": 720,
+      "height": 480,
+      "fit": "cover",
+      "padding": 0,
+      "src": null,
+      "srcset": "",
+      "sizes": "(max-width: 639px) calc(100vw - 32px), (max-width: 1023px) calc((100vw - 48px) / 2), 360px",
+      "placeholderColor": "#F5F5F7",
+      "focal": {
+       "x": 0.5,
+       "y": 0.5
+      },
+      "fallback": {
+       "type": "initial",
+       "text": "L",
+       "background": "#F5F5F7",
+       "color": "#1D1D1F",
+       "platform": "local",
+       "excludeFromImageRow": true,
+       "active": true
+      }
+     }
+    },
+    {
+     "id": "danang-places:osm-node-11684513272:hours",
+     "rank": 13,
+     "title": "Nu Đồ",
+     "platform": "local",
+     "image": null,
+     "source": {
+      "label": "www.openstreetmap.org",
+      "checkedAt": "2026-11-17T05:14:58.815Z",
+      "goPath": null
+     },
+     "expiresAt": "2026-11-20T05:14:58.815Z",
+     "refresh_by": "2026-11-20T05:14:58.815Z",
+     "expires_at": "2026-11-20T05:14:58.815Z",
+     "reason": "Giờ mở cửa theo OpenStreetMap (cộng đồng), nên hỏi lại quán trước khi đi · © OpenStreetMap contributors",
+     "status": "NEEDS_AFFILIATE",
+     "statusReason": "Chưa có link affiliate được xác minh",
+     "goPath": null,
+     "priceVnd": null,
+     "terms": null,
+     "code": null,
+     "contextTag": null,
+     "contextScore": 0,
+     "venueId": "osm-node-11684513272",
+     "address": "Số 11/1 Đường Lưu Quang Thuận",
+     "place_type": "Quán ăn Việt",
+     "open_label": "Mở đến 16:00",
+     "title_short": "Nu Đồ",
+     "media": {
+      "ratio": "3:2",
+      "width": 720,
+      "height": 480,
+      "fit": "cover",
+      "padding": 0,
+      "src": null,
+      "srcset": "",
+      "sizes": "(max-width: 639px) calc(100vw - 32px), (max-width: 1023px) calc((100vw - 48px) / 2), 360px",
+      "placeholderColor": "#F5F5F7",
+      "focal": {
+       "x": 0.5,
+       "y": 0.5
+      },
+      "fallback": {
+       "type": "initial",
+       "text": "N",
+       "background": "#F5F5F7",
+       "color": "#1D1D1F",
+       "platform": "local",
+       "excludeFromImageRow": true,
+       "active": true
+      }
+     }
+    },
+    {
+     "id": "danang-places:osm-node-11715206469:hours",
+     "rank": 14,
+     "title": "Cơm gà Trần Tống",
+     "platform": "local",
+     "image": null,
+     "source": {
+      "label": "www.openstreetmap.org",
+      "checkedAt": "2026-11-17T05:14:58.815Z",
+      "goPath": null
+     },
+     "expiresAt": "2026-11-20T05:14:58.815Z",
+     "refresh_by": "2026-11-20T05:14:58.815Z",
+     "expires_at": "2026-11-20T05:14:58.815Z",
+     "reason": "Giờ mở cửa theo OpenStreetMap (cộng đồng), nên hỏi lại quán trước khi đi · © OpenStreetMap contributors",
+     "status": "NEEDS_AFFILIATE",
+     "statusReason": "Chưa có link affiliate được xác minh",
+     "goPath": null,
+     "priceVnd": null,
+     "terms": null,
+     "code": null,
+     "contextTag": null,
+     "contextScore": 0,
+     "venueId": "osm-node-11715206469",
+     "address": "Số 107 Đường Phạm Văn Nghị",
+     "place_type": "Quán ăn",
+     "open_label": "Mở đến 21:00",
+     "title_short": "Cơm gà Trần Tống",
+     "media": {
+      "ratio": "3:2",
+      "width": 720,
+      "height": 480,
+      "fit": "cover",
+      "padding": 0,
+      "src": null,
+      "srcset": "",
+      "sizes": "(max-width: 639px) calc(100vw - 32px), (max-width: 1023px) calc((100vw - 48px) / 2), 360px",
+      "placeholderColor": "#F5F5F7",
+      "focal": {
+       "x": 0.5,
+       "y": 0.5
+      },
+      "fallback": {
+       "type": "initial",
+       "text": "C",
+       "background": "#F5F5F7",
+       "color": "#1D1D1F",
+       "platform": "local",
+       "excludeFromImageRow": true,
+       "active": true
+      }
+     }
+    },
+    {
+     "id": "danang-places:osm-node-11758839350:hours",
+     "rank": 15,
+     "title": "Bếp Của Mạ - Cơm niêu và món Huế",
+     "platform": "local",
+     "image": null,
+     "source": {
+      "label": "www.openstreetmap.org",
+      "checkedAt": "2026-11-17T05:14:58.815Z",
+      "goPath": null
+     },
+     "expiresAt": "2026-11-20T05:14:58.815Z",
+     "refresh_by": "2026-11-20T05:14:58.815Z",
+     "expires_at": "2026-11-20T05:14:58.815Z",
+     "reason": "Giờ mở cửa theo OpenStreetMap (cộng đồng), nên hỏi lại quán trước khi đi · © OpenStreetMap contributors",
+     "status": "NEEDS_AFFILIATE",
+     "statusReason": "Chưa có link affiliate được xác minh",
+     "goPath": null,
+     "priceVnd": null,
+     "terms": null,
+     "code": null,
+     "contextTag": null,
+     "contextScore": 0,
+     "venueId": "osm-node-11758839350",
+     "address": "Số 346 Hai Tháng Chín, Hải Châu, Đà Nẵng",
+     "place_type": "Quán ăn Việt",
+     "open_label": "Mở đến 21:00",
+     "title_short": "Bếp Của Mạ - Cơm niêu và món Huế",
+     "media": {
+      "ratio": "3:2",
+      "width": 720,
+      "height": 480,
+      "fit": "cover",
+      "padding": 0,
+      "src": null,
+      "srcset": "",
+      "sizes": "(max-width: 639px) calc(100vw - 32px), (max-width: 1023px) calc((100vw - 48px) / 2), 360px",
+      "placeholderColor": "#F5F5F7",
+      "focal": {
+       "x": 0.5,
+       "y": 0.5
+      },
+      "fallback": {
+       "type": "initial",
+       "text": "B",
+       "background": "#F5F5F7",
+       "color": "#1D1D1F",
+       "platform": "local",
+       "excludeFromImageRow": true,
+       "active": true
+      }
+     }
+    },
+    {
+     "id": "danang-places:osm-node-11906556370:hours",
+     "rank": 16,
+     "title": "Mỳ quảng Ông Cảnh",
+     "platform": "local",
+     "image": null,
+     "source": {
+      "label": "www.openstreetmap.org",
+      "checkedAt": "2026-11-17T05:14:58.815Z",
+      "goPath": null
+     },
+     "expiresAt": "2026-11-20T05:14:58.815Z",
+     "refresh_by": "2026-11-20T05:14:58.815Z",
+     "expires_at": "2026-11-20T05:14:58.815Z",
+     "reason": "Giờ mở cửa theo OpenStreetMap (cộng đồng), nên hỏi lại quán trước khi đi · © OpenStreetMap contributors",
+     "status": "NEEDS_AFFILIATE",
+     "statusReason": "Chưa có link affiliate được xác minh",
+     "goPath": null,
+     "priceVnd": null,
+     "terms": null,
+     "code": null,
+     "contextTag": null,
+     "contextScore": 0,
+     "venueId": "osm-node-11906556370",
+     "address": "Số 298 Đường Hồ Nghinh",
+     "place_type": "Quán ăn",
+     "open_label": "Mở đến 22:00",
+     "title_short": "Mỳ quảng Ông Cảnh",
+     "media": {
+      "ratio": "3:2",
+      "width": 720,
+      "height": 480,
+      "fit": "cover",
+      "padding": 0,
+      "src": null,
+      "srcset": "",
+      "sizes": "(max-width: 639px) calc(100vw - 32px), (max-width: 1023px) calc((100vw - 48px) / 2), 360px",
+      "placeholderColor": "#F5F5F7",
+      "focal": {
+       "x": 0.5,
+       "y": 0.5
+      },
+      "fallback": {
+       "type": "initial",
+       "text": "M",
+       "background": "#F5F5F7",
+       "color": "#1D1D1F",
+       "platform": "local",
+       "excludeFromImageRow": true,
+       "active": true
+      }
+     }
+    },
+    {
+     "id": "danang-places:osm-node-11906566069:hours",
+     "rank": 17,
+     "title": "BaBaBa Japanese Restaurant",
+     "platform": "local",
+     "image": null,
+     "source": {
+      "label": "www.openstreetmap.org",
+      "checkedAt": "2026-11-17T05:14:58.815Z",
+      "goPath": null
+     },
+     "expiresAt": "2026-11-20T05:14:58.815Z",
+     "refresh_by": "2026-11-20T05:14:58.815Z",
+     "expires_at": "2026-11-20T05:14:58.815Z",
+     "reason": "Giờ mở cửa theo OpenStreetMap (cộng đồng), nên hỏi lại quán trước khi đi · © OpenStreetMap contributors",
+     "status": "NEEDS_AFFILIATE",
+     "statusReason": "Chưa có link affiliate được xác minh",
+     "goPath": null,
+     "priceVnd": null,
+     "terms": null,
+     "code": null,
+     "contextTag": null,
+     "contextScore": 0,
+     "venueId": "osm-node-11906566069",
+     "address": "Số 333 Đường Hồ Nghinh",
+     "place_type": "Quán ăn",
+     "open_label": "Mở đến 22:00",
+     "title_short": "BaBaBa Japanese Restaurant",
+     "media": {
+      "ratio": "3:2",
+      "width": 720,
+      "height": 480,
+      "fit": "cover",
+      "padding": 0,
+      "src": null,
+      "srcset": "",
+      "sizes": "(max-width: 639px) calc(100vw - 32px), (max-width: 1023px) calc((100vw - 48px) / 2), 360px",
+      "placeholderColor": "#F5F5F7",
+      "focal": {
+       "x": 0.5,
+       "y": 0.5
+      },
+      "fallback": {
+       "type": "initial",
+       "text": "B",
+       "background": "#F5F5F7",
+       "color": "#1D1D1F",
+       "platform": "local",
+       "excludeFromImageRow": true,
+       "active": true
+      }
+     }
+    },
+    {
+     "id": "danang-places:osm-node-11906566169:hours",
+     "rank": 18,
+     "title": "Olivia Pizza",
+     "platform": "local",
+     "image": null,
+     "source": {
+      "label": "www.openstreetmap.org",
+      "checkedAt": "2026-11-17T05:14:58.815Z",
+      "goPath": null
+     },
+     "expiresAt": "2026-11-20T05:14:58.815Z",
+     "refresh_by": "2026-11-20T05:14:58.815Z",
+     "expires_at": "2026-11-20T05:14:58.815Z",
+     "reason": "Giờ mở cửa theo OpenStreetMap (cộng đồng), nên hỏi lại quán trước khi đi · © OpenStreetMap contributors",
+     "status": "NEEDS_AFFILIATE",
+     "statusReason": "Chưa có link affiliate được xác minh",
+     "goPath": null,
+     "priceVnd": null,
+     "terms": null,
+     "code": null,
+     "contextTag": null,
+     "contextScore": 0,
+     "venueId": "osm-node-11906566169",
+     "address": "Số 309 Hồ nghinh Đường Hồ Nghinh",
+     "place_type": "Quán ăn",
+     "open_label": "Mở đến 01:00",
+     "title_short": "Olivia Pizza",
+     "media": {
+      "ratio": "3:2",
+      "width": 720,
+      "height": 480,
+      "fit": "cover",
+      "padding": 0,
+      "src": null,
+      "srcset": "",
+      "sizes": "(max-width: 639px) calc(100vw - 32px), (max-width: 1023px) calc((100vw - 48px) / 2), 360px",
+      "placeholderColor": "#F5F5F7",
+      "focal": {
+       "x": 0.5,
+       "y": 0.5
+      },
+      "fallback": {
+       "type": "initial",
+       "text": "O",
+       "background": "#F5F5F7",
+       "color": "#1D1D1F",
+       "platform": "local",
+       "excludeFromImageRow": true,
+       "active": true
+      }
+     }
+    },
+    {
+     "id": "danang-places:osm-node-11934061598:hours",
+     "rank": 19,
+     "title": "Shamballa",
+     "platform": "local",
+     "image": null,
+     "source": {
+      "label": "www.openstreetmap.org",
+      "checkedAt": "2026-11-17T05:14:58.815Z",
+      "goPath": null
+     },
+     "expiresAt": "2026-11-20T05:14:58.815Z",
+     "refresh_by": "2026-11-20T05:14:58.815Z",
+     "expires_at": "2026-11-20T05:14:58.815Z",
+     "reason": "Giờ mở cửa theo OpenStreetMap (cộng đồng), nên hỏi lại quán trước khi đi · © OpenStreetMap contributors",
+     "status": "NEEDS_AFFILIATE",
+     "statusReason": "Chưa có link affiliate được xác minh",
+     "goPath": null,
+     "priceVnd": null,
+     "terms": null,
+     "code": null,
+     "contextTag": null,
+     "contextScore": 0,
+     "venueId": "osm-node-11934061598",
+     "place_type": "Quán ăn",
+     "open_label": "Mở đến 22:00",
+     "title_short": "Shamballa",
+     "media": {
+      "ratio": "3:2",
+      "width": 720,
+      "height": 480,
+      "fit": "cover",
+      "padding": 0,
+      "src": null,
+      "srcset": "",
+      "sizes": "(max-width: 639px) calc(100vw - 32px), (max-width: 1023px) calc((100vw - 48px) / 2), 360px",
+      "placeholderColor": "#F5F5F7",
+      "focal": {
+       "x": 0.5,
+       "y": 0.5
+      },
+      "fallback": {
+       "type": "initial",
+       "text": "S",
+       "background": "#F5F5F7",
+       "color": "#1D1D1F",
+       "platform": "local",
+       "excludeFromImageRow": true,
+       "active": true
+      }
+     }
+    },
+    {
+     "id": "danang-places:osm-node-11951128766:hours",
+     "rank": 20,
+     "title": "Mì Cay SEOUL Hải Châu",
+     "platform": "local",
+     "image": null,
+     "source": {
+      "label": "www.openstreetmap.org",
+      "checkedAt": "2026-11-17T05:14:58.815Z",
+      "goPath": null
+     },
+     "expiresAt": "2026-11-20T05:14:58.815Z",
+     "refresh_by": "2026-11-20T05:14:58.815Z",
+     "expires_at": "2026-11-20T05:14:58.815Z",
+     "reason": "Giờ mở cửa theo OpenStreetMap (cộng đồng), nên hỏi lại quán trước khi đi · © OpenStreetMap contributors",
+     "status": "NEEDS_AFFILIATE",
+     "statusReason": "Chưa có link affiliate được xác minh",
+     "goPath": null,
+     "priceVnd": null,
+     "terms": null,
+     "code": null,
+     "contextTag": null,
+     "contextScore": 0,
+     "venueId": "osm-node-11951128766",
+     "address": "Số Lô B6-B7, Đường 2/9, Bình Thuận, Hải Châu Đường 2 Tháng 9, Hải Châu, Đà Nẵng",
+     "place_type": "Quán ăn",
+     "open_label": "Mở đến 22:00",
+     "title_short": "Mì Cay SEOUL Hải Châu",
+     "media": {
+      "ratio": "3:2",
+      "width": 720,
+      "height": 480,
+      "fit": "cover",
+      "padding": 0,
+      "src": null,
+      "srcset": "",
+      "sizes": "(max-width: 639px) calc(100vw - 32px), (max-width: 1023px) calc((100vw - 48px) / 2), 360px",
+      "placeholderColor": "#F5F5F7",
+      "focal": {
+       "x": 0.5,
+       "y": 0.5
+      },
+      "fallback": {
+       "type": "initial",
+       "text": "M",
+       "background": "#F5F5F7",
+       "color": "#1D1D1F",
+       "platform": "local",
+       "excludeFromImageRow": true,
+       "active": true
+      }
+     }
+    },
+    {
+     "id": "danang-places:osm-node-12019369169:hours",
+     "rank": 21,
+     "title": "Bếp Quê",
+     "platform": "local",
+     "image": null,
+     "source": {
+      "label": "www.openstreetmap.org",
+      "checkedAt": "2026-11-17T05:14:58.815Z",
+      "goPath": null
+     },
+     "expiresAt": "2026-11-20T05:14:58.815Z",
+     "refresh_by": "2026-11-20T05:14:58.815Z",
+     "expires_at": "2026-11-20T05:14:58.815Z",
+     "reason": "Giờ mở cửa theo OpenStreetMap (cộng đồng), nên hỏi lại quán trước khi đi · © OpenStreetMap contributors",
+     "status": "NEEDS_AFFILIATE",
+     "statusReason": "Chưa có link affiliate được xác minh",
+     "goPath": null,
+     "priceVnd": null,
+     "terms": null,
+     "code": null,
+     "contextTag": null,
+     "contextScore": 0,
+     "venueId": "osm-node-12019369169",
+     "address": "Số 187 Đường Trần Phú",
+     "place_type": "Quán ăn Việt",
+     "open_label": "Mở đến 20:00",
+     "title_short": "Bếp Quê",
+     "media": {
+      "ratio": "3:2",
+      "width": 720,
+      "height": 480,
+      "fit": "cover",
+      "padding": 0,
+      "src": null,
+      "srcset": "",
+      "sizes": "(max-width: 639px) calc(100vw - 32px), (max-width: 1023px) calc((100vw - 48px) / 2), 360px",
+      "placeholderColor": "#F5F5F7",
+      "focal": {
+       "x": 0.5,
+       "y": 0.5
+      },
+      "fallback": {
+       "type": "initial",
+       "text": "B",
+       "background": "#F5F5F7",
+       "color": "#1D1D1F",
+       "platform": "local",
+       "excludeFromImageRow": true,
+       "active": true
+      }
+     }
+    },
+    {
+     "id": "danang-places:osm-node-12032859170:hours",
+     "rank": 22,
+     "title": "XÓM MỚI GARDEN ĐÀ NẴNG (씀모이가든 다낭)",
+     "platform": "local",
+     "image": null,
+     "source": {
+      "label": "www.openstreetmap.org",
+      "checkedAt": "2026-11-17T05:14:58.815Z",
+      "goPath": null
+     },
+     "expiresAt": "2026-11-20T05:14:58.815Z",
+     "refresh_by": "2026-11-20T05:14:58.815Z",
+     "expires_at": "2026-11-20T05:14:58.815Z",
+     "reason": "Giờ mở cửa theo OpenStreetMap (cộng đồng), nên hỏi lại quán trước khi đi · © OpenStreetMap contributors",
+     "status": "NEEDS_AFFILIATE",
+     "statusReason": "Chưa có link affiliate được xác minh",
+     "goPath": null,
+     "priceVnd": null,
+     "terms": null,
+     "code": null,
+     "contextTag": null,
+     "contextScore": 0,
+     "venueId": "osm-node-12032859170",
+     "address": "Số 222 Đường Trần Phú",
+     "place_type": "Quán ăn Việt",
+     "open_label": "Mở đến 22:00",
+     "title_short": "XÓM MỚI GARDEN ĐÀ NẴNG (씀모이가든 다낭)",
+     "media": {
+      "ratio": "3:2",
+      "width": 720,
+      "height": 480,
+      "fit": "cover",
+      "padding": 0,
+      "src": null,
+      "srcset": "",
+      "sizes": "(max-width: 639px) calc(100vw - 32px), (max-width: 1023px) calc((100vw - 48px) / 2), 360px",
+      "placeholderColor": "#F5F5F7",
+      "focal": {
+       "x": 0.5,
+       "y": 0.5
+      },
+      "fallback": {
+       "type": "initial",
+       "text": "X",
+       "background": "#F5F5F7",
+       "color": "#1D1D1F",
+       "platform": "local",
+       "excludeFromImageRow": true,
+       "active": true
+      }
+     }
+    },
+    {
+     "id": "danang-places:osm-node-12109646801:hours",
+     "rank": 23,
+     "title": "THỰC DƯỠNG ÁNH MINH",
+     "platform": "local",
+     "image": null,
+     "source": {
+      "label": "www.openstreetmap.org",
+      "checkedAt": "2026-11-17T05:14:58.815Z",
+      "goPath": null
+     },
+     "expiresAt": "2026-11-20T05:14:58.815Z",
+     "refresh_by": "2026-11-20T05:14:58.815Z",
+     "expires_at": "2026-11-20T05:14:58.815Z",
+     "reason": "Giờ mở cửa theo OpenStreetMap (cộng đồng), nên hỏi lại quán trước khi đi · © OpenStreetMap contributors",
+     "status": "NEEDS_AFFILIATE",
+     "statusReason": "Chưa có link affiliate được xác minh",
+     "goPath": null,
+     "priceVnd": null,
+     "terms": null,
+     "code": null,
+     "contextTag": null,
+     "contextScore": 0,
+     "venueId": "osm-node-12109646801",
+     "address": "Đường Xuân Diệu, Phường Hải Châu, Thành phố Đà Nẵng",
+     "place_type": "Quán ăn",
+     "open_label": "Mở đến 20:00",
+     "title_short": "THỰC DƯỠNG ÁNH MINH",
+     "media": {
+      "ratio": "3:2",
+      "width": 720,
+      "height": 480,
+      "fit": "cover",
+      "padding": 0,
+      "src": null,
+      "srcset": "",
+      "sizes": "(max-width: 639px) calc(100vw - 32px), (max-width: 1023px) calc((100vw - 48px) / 2), 360px",
+      "placeholderColor": "#F5F5F7",
+      "focal": {
+       "x": 0.5,
+       "y": 0.5
+      },
+      "fallback": {
+       "type": "initial",
+       "text": "T",
+       "background": "#F5F5F7",
+       "color": "#1D1D1F",
+       "platform": "local",
+       "excludeFromImageRow": true,
+       "active": true
+      }
+     }
+    },
+    {
+     "id": "danang-places:osm-node-12171219561:hours",
+     "rank": 24,
+     "title": "TaHi Garden",
+     "platform": "local",
+     "image": null,
+     "source": {
+      "label": "www.openstreetmap.org",
+      "checkedAt": "2026-11-17T05:14:58.815Z",
+      "goPath": null
+     },
+     "expiresAt": "2026-11-20T05:14:58.815Z",
+     "refresh_by": "2026-11-20T05:14:58.815Z",
+     "expires_at": "2026-11-20T05:14:58.815Z",
+     "reason": "Giờ mở cửa theo OpenStreetMap (cộng đồng), nên hỏi lại quán trước khi đi · © OpenStreetMap contributors",
+     "status": "NEEDS_AFFILIATE",
+     "statusReason": "Chưa có link affiliate được xác minh",
+     "goPath": null,
+     "priceVnd": null,
+     "terms": null,
+     "code": null,
+     "contextTag": null,
+     "contextScore": 0,
+     "venueId": "osm-node-12171219561",
+     "address": "Số 64 Đường Mỹ Khê 7, Đà Nẵng",
+     "place_type": "Quán cà phê",
+     "open_label": "Mở đến 18:00",
+     "title_short": "TaHi Garden",
+     "media": {
+      "ratio": "3:2",
+      "width": 720,
+      "height": 480,
+      "fit": "cover",
+      "padding": 0,
+      "src": null,
+      "srcset": "",
+      "sizes": "(max-width: 639px) calc(100vw - 32px), (max-width: 1023px) calc((100vw - 48px) / 2), 360px",
+      "placeholderColor": "#F5F5F7",
+      "focal": {
+       "x": 0.5,
+       "y": 0.5
+      },
+      "fallback": {
+       "type": "initial",
+       "text": "T",
+       "background": "#F5F5F7",
+       "color": "#1D1D1F",
+       "platform": "local",
+       "excludeFromImageRow": true,
+       "active": true
+      }
+     }
+    }
+   ]
   },
   {
    "id": "danang-cinemas",
    "title": "Phim và rạp",
-   "status": "EMPTY",
-   "emptyReason": "Chưa có dữ liệu nguồn còn hạn đã qua kiểm tra",
-   "items": []
+   "status": "READY",
+   "emptyReason": null,
+   "items": [
+    {
+     "id": "danang-cinemas:osm-node-2148666607:cinema",
+     "rank": 1,
+     "title": "CGV Vĩnh Trung Đà Nẵng",
+     "platform": "local",
+     "image": null,
+     "source": {
+      "label": "www.openstreetmap.org",
+      "checkedAt": "2026-11-17T05:14:58.815Z",
+      "goPath": null
+     },
+     "expiresAt": "2026-11-20T05:14:58.815Z",
+     "refresh_by": "2026-11-20T05:14:58.815Z",
+     "expires_at": "2026-11-20T05:14:58.815Z",
+     "reason": "Rạp chiếu phim ở Đà Nẵng theo OpenStreetMap (cộng đồng); xem lịch chiếu và giá vé trên trang của rạp · © OpenStreetMap contributors",
+     "status": "NEEDS_AFFILIATE",
+     "statusReason": "Chưa có link affiliate được xác minh",
+     "goPath": null,
+     "priceVnd": null,
+     "terms": null,
+     "code": null,
+     "contextTag": null,
+     "contextScore": 0,
+     "address": "Số 255-257 Đường Hùng Vương, Phường Thanh Khê, Thành phố Đà Nẵng",
+     "place_type": "Rạp chiếu phim",
+     "title_short": "CGV Vĩnh Trung Đà Nẵng",
+     "media": {
+      "ratio": "2:3",
+      "width": 360,
+      "height": 540,
+      "fit": "cover",
+      "padding": 0,
+      "src": null,
+      "srcset": "",
+      "sizes": "(max-width: 639px) calc((100vw - 48px) / 2), (max-width: 1023px) calc((100vw - 64px) / 3), 240px",
+      "placeholderColor": "#6E5AA6",
+      "focal": {
+       "x": 0.5,
+       "y": 0.5
+      },
+      "fallback": {
+       "type": "text",
+       "text": "CGV Vĩnh Trung Đà Nẵng",
+       "background": "#6E5AA6",
+       "color": "#FFFFFF",
+       "platform": "local",
+       "excludeFromImageRow": false,
+       "active": true
+      }
+     }
+    },
+    {
+     "id": "danang-cinemas:osm-node-5542427121:cinema",
+     "rank": 2,
+     "title": "CGV",
+     "platform": "local",
+     "image": null,
+     "source": {
+      "label": "www.openstreetmap.org",
+      "checkedAt": "2026-11-17T05:14:58.815Z",
+      "goPath": null
+     },
+     "expiresAt": "2026-11-20T05:14:58.815Z",
+     "refresh_by": "2026-11-20T05:14:58.815Z",
+     "expires_at": "2026-11-20T05:14:58.815Z",
+     "reason": "Rạp chiếu phim ở Đà Nẵng theo OpenStreetMap (cộng đồng); xem lịch chiếu và giá vé trên trang của rạp · © OpenStreetMap contributors",
+     "status": "NEEDS_AFFILIATE",
+     "statusReason": "Chưa có link affiliate được xác minh",
+     "goPath": null,
+     "priceVnd": null,
+     "terms": null,
+     "code": null,
+     "contextTag": null,
+     "contextScore": 0,
+     "address": "Số 910A Đường Ngô Quyền, Phường An Hải, Thành phố Đà Nẵng",
+     "place_type": "Rạp chiếu phim",
+     "title_short": "CGV",
+     "media": {
+      "ratio": "2:3",
+      "width": 360,
+      "height": 540,
+      "fit": "cover",
+      "padding": 0,
+      "src": null,
+      "srcset": "",
+      "sizes": "(max-width: 639px) calc((100vw - 48px) / 2), (max-width: 1023px) calc((100vw - 64px) / 3), 240px",
+      "placeholderColor": "#6E5AA6",
+      "focal": {
+       "x": 0.5,
+       "y": 0.5
+      },
+      "fallback": {
+       "type": "text",
+       "text": "CGV",
+       "background": "#6E5AA6",
+       "color": "#FFFFFF",
+       "platform": "local",
+       "excludeFromImageRow": false,
+       "active": true
+      }
+     }
+    },
+    {
+     "id": "danang-cinemas:osm-node-6520986632:cinema",
+     "rank": 3,
+     "title": "Starlight",
+     "platform": "local",
+     "image": null,
+     "source": {
+      "label": "www.openstreetmap.org",
+      "checkedAt": "2026-11-17T05:14:58.815Z",
+      "goPath": null
+     },
+     "expiresAt": "2026-11-20T05:14:58.815Z",
+     "refresh_by": "2026-11-20T05:14:58.815Z",
+     "expires_at": "2026-11-20T05:14:58.815Z",
+     "reason": "Rạp chiếu phim ở Đà Nẵng theo OpenStreetMap (cộng đồng); xem lịch chiếu và giá vé trên trang của rạp · © OpenStreetMap contributors",
+     "status": "NEEDS_AFFILIATE",
+     "statusReason": "Chưa có link affiliate được xác minh",
+     "goPath": null,
+     "priceVnd": null,
+     "terms": null,
+     "code": null,
+     "contextTag": null,
+     "contextScore": 0,
+     "address": "Đường Điện Biên Phủ, Phường Thanh Khê, Thành phố Đà Nẵng",
+     "place_type": "Rạp chiếu phim",
+     "title_short": "Starlight",
+     "media": {
+      "ratio": "2:3",
+      "width": 360,
+      "height": 540,
+      "fit": "cover",
+      "padding": 0,
+      "src": null,
+      "srcset": "",
+      "sizes": "(max-width: 639px) calc((100vw - 48px) / 2), (max-width: 1023px) calc((100vw - 64px) / 3), 240px",
+      "placeholderColor": "#6E5AA6",
+      "focal": {
+       "x": 0.5,
+       "y": 0.5
+      },
+      "fallback": {
+       "type": "text",
+       "text": "Starlight",
+       "background": "#6E5AA6",
+       "color": "#FFFFFF",
+       "platform": "local",
+       "excludeFromImageRow": false,
+       "active": true
+      }
+     }
+    },
+    {
+     "id": "danang-cinemas:osm-node-12608973951:cinema",
+     "rank": 4,
+     "title": "Lê Độ",
+     "platform": "local",
+     "image": null,
+     "source": {
+      "label": "www.openstreetmap.org",
+      "checkedAt": "2026-11-17T05:14:58.815Z",
+      "goPath": null
+     },
+     "expiresAt": "2026-11-20T05:14:58.815Z",
+     "refresh_by": "2026-11-20T05:14:58.815Z",
+     "expires_at": "2026-11-20T05:14:58.815Z",
+     "reason": "Rạp chiếu phim ở Đà Nẵng theo OpenStreetMap (cộng đồng); xem lịch chiếu và giá vé trên trang của rạp · © OpenStreetMap contributors",
+     "status": "NEEDS_AFFILIATE",
+     "statusReason": "Chưa có link affiliate được xác minh",
+     "goPath": null,
+     "priceVnd": null,
+     "terms": null,
+     "code": null,
+     "contextTag": null,
+     "contextScore": 0,
+     "address": "Số 46 Trần Phú",
+     "place_type": "Rạp chiếu phim",
+     "title_short": "Lê Độ",
+     "media": {
+      "ratio": "2:3",
+      "width": 360,
+      "height": 540,
+      "fit": "cover",
+      "padding": 0,
+      "src": null,
+      "srcset": "",
+      "sizes": "(max-width: 639px) calc((100vw - 48px) / 2), (max-width: 1023px) calc((100vw - 64px) / 3), 240px",
+      "placeholderColor": "#6E5AA6",
+      "focal": {
+       "x": 0.5,
+       "y": 0.5
+      },
+      "fallback": {
+       "type": "text",
+       "text": "Lê Độ",
+       "background": "#6E5AA6",
+       "color": "#FFFFFF",
+       "platform": "local",
+       "excludeFromImageRow": false,
+       "active": true
+      }
+     }
+    },
+    {
+     "id": "danang-cinemas:osm-node-14109229682:cinema",
+     "rank": 5,
+     "title": "Galaxy Cinema",
+     "platform": "local",
+     "image": null,
+     "source": {
+      "label": "www.openstreetmap.org",
+      "checkedAt": "2026-11-17T05:14:58.815Z",
+      "goPath": null
+     },
+     "expiresAt": "2026-11-20T05:14:58.815Z",
+     "refresh_by": "2026-11-20T05:14:58.815Z",
+     "expires_at": "2026-11-20T05:14:58.815Z",
+     "reason": "Rạp chiếu phim ở Đà Nẵng theo OpenStreetMap (cộng đồng); xem lịch chiếu và giá vé trên trang của rạp · © OpenStreetMap contributors",
+     "status": "NEEDS_AFFILIATE",
+     "statusReason": "Chưa có link affiliate được xác minh",
+     "goPath": null,
+     "priceVnd": null,
+     "terms": null,
+     "code": null,
+     "contextTag": null,
+     "contextScore": 0,
+     "address": "Kiệt 478 Điện Biên Phủ, Phường Thanh Khê, Thành phố Đà Nẵng",
+     "place_type": "Rạp chiếu phim",
+     "title_short": "Galaxy Cinema",
+     "media": {
+      "ratio": "2:3",
+      "width": 360,
+      "height": 540,
+      "fit": "cover",
+      "padding": 0,
+      "src": null,
+      "srcset": "",
+      "sizes": "(max-width: 639px) calc((100vw - 48px) / 2), (max-width: 1023px) calc((100vw - 64px) / 3), 240px",
+      "placeholderColor": "#6E5AA6",
+      "focal": {
+       "x": 0.5,
+       "y": 0.5
+      },
+      "fallback": {
+       "type": "text",
+       "text": "Galaxy Cinema",
+       "background": "#6E5AA6",
+       "color": "#FFFFFF",
+       "platform": "local",
+       "excludeFromImageRow": false,
+       "active": true
+      }
+     }
+    }
+   ]
   },
   {
    "id": "danang-events",
    "title": "Sự kiện",
-   "status": "EMPTY",
-   "emptyReason": "Chưa có dữ liệu nguồn còn hạn đã qua kiểm tra",
-   "items": []
+   "status": "READY",
+   "emptyReason": null,
+   "items": [
+    {
+     "id": "danang-events:dn-event-aMOyYSB2YW5nIHThu5UgY2jh",
+     "rank": 1,
+     "title": "Hòa Vang tổ chức phiên chợ quê – Trải nghiệm văn hóa quê hương, lan tỏa giá trị bản sắc",
+     "platform": "local",
+     "image": null,
+     "source": {
+      "label": "danangfantasticity.com",
+      "checkedAt": "2026-11-17T05:14:57.088Z",
+      "goPath": null
+     },
+     "expiresAt": "2026-11-20T05:14:57.088Z",
+     "refresh_by": "2026-11-20T05:14:57.088Z",
+     "expires_at": "2026-11-20T05:14:57.088Z",
+     "reason": "Sự kiện đang diễn ra hoặc sắp diễn ra ở Đà Nẵng theo cổng du lịch thành phố",
+     "status": "NEEDS_AFFILIATE",
+     "statusReason": "Chưa có link affiliate được xác minh",
+     "goPath": null,
+     "priceVnd": null,
+     "terms": null,
+     "code": null,
+     "contextTag": null,
+     "contextScore": 0,
+     "title_short": "Hòa Vang tổ chức phiên chợ quê",
+     "media": {
+      "ratio": "2:3",
+      "width": 360,
+      "height": 540,
+      "fit": "cover",
+      "padding": 0,
+      "src": null,
+      "srcset": "",
+      "sizes": "(max-width: 639px) calc((100vw - 48px) / 2), (max-width: 1023px) calc((100vw - 64px) / 3), 240px",
+      "placeholderColor": "#6E5AA6",
+      "focal": {
+       "x": 0.5,
+       "y": 0.5
+      },
+      "fallback": {
+       "type": "text",
+       "text": "Hòa Vang tổ chức phiên chợ quê – Trải nghiệm văn hóa quê hương, lan tỏa giá trị bản sắc",
+       "background": "#6E5AA6",
+       "color": "#FFFFFF",
+       "platform": "local",
+       "excludeFromImageRow": false,
+       "active": true
+      }
+     },
+     "start_date": "2026-11-21",
+     "end_date": "2026-11-21",
+     "event_date_label": "Cuối tuần này"
+    },
+    {
+     "id": "danang-events:dn-event-Y3Xhu5ljIHRoaSDigJxk4buH",
+     "rank": 2,
+     "title": "Cuộc thi “Dệt ánh sáng 2026”: Sáng tạo từ di sản đèn lồng Hội An",
+     "platform": "local",
+     "image": null,
+     "source": {
+      "label": "danangfantasticity.com",
+      "checkedAt": "2026-11-17T05:14:57.088Z",
+      "goPath": null
+     },
+     "expiresAt": "2026-11-20T05:14:57.088Z",
+     "refresh_by": "2026-11-20T05:14:57.088Z",
+     "expires_at": "2026-11-20T05:14:57.088Z",
+     "reason": "Sự kiện đang diễn ra hoặc sắp diễn ra ở Đà Nẵng theo cổng du lịch thành phố",
+     "status": "NEEDS_AFFILIATE",
+     "statusReason": "Chưa có link affiliate được xác minh",
+     "goPath": null,
+     "priceVnd": null,
+     "terms": null,
+     "code": null,
+     "contextTag": null,
+     "contextScore": 0,
+     "title_short": "Cuộc thi “Dệt ánh sáng 2026”",
+     "media": {
+      "ratio": "2:3",
+      "width": 360,
+      "height": 540,
+      "fit": "cover",
+      "padding": 0,
+      "src": null,
+      "srcset": "",
+      "sizes": "(max-width: 639px) calc((100vw - 48px) / 2), (max-width: 1023px) calc((100vw - 64px) / 3), 240px",
+      "placeholderColor": "#6E5AA6",
+      "focal": {
+       "x": 0.5,
+       "y": 0.5
+      },
+      "fallback": {
+       "type": "text",
+       "text": "Cuộc thi “Dệt ánh sáng 2026”: Sáng tạo từ di sản đèn lồng Hội An",
+       "background": "#6E5AA6",
+       "color": "#FFFFFF",
+       "platform": "local",
+       "excludeFromImageRow": false,
+       "active": true
+      }
+     },
+     "start_date": "2026-12-03",
+     "end_date": "2026-12-06",
+     "event_date_label": "3–6/12"
+    },
+    {
+     "id": "danang-events:dn-event-Y8OhYyBz4buxIGtp4buHbiBo",
+     "rank": 3,
+     "title": "Các sự kiện hưởng ứng Ngày Văn hóa Việt Nam 24/11 và Tuần Văn hóa – Đại đoàn kết dân tộc năm 2026",
+     "platform": "local",
+     "image": null,
+     "source": {
+      "label": "danangfantasticity.com",
+      "checkedAt": "2026-11-17T05:14:57.088Z",
+      "goPath": null
+     },
+     "expiresAt": "2026-11-20T05:14:57.088Z",
+     "refresh_by": "2026-11-20T05:14:57.088Z",
+     "expires_at": "2026-11-20T05:14:57.088Z",
+     "reason": "Sự kiện đang diễn ra hoặc sắp diễn ra ở Đà Nẵng theo cổng du lịch thành phố",
+     "status": "NEEDS_AFFILIATE",
+     "statusReason": "Chưa có link affiliate được xác minh",
+     "goPath": null,
+     "priceVnd": null,
+     "terms": null,
+     "code": null,
+     "contextTag": null,
+     "contextScore": 0,
+     "title_short": "Các sự kiện hưởng ứng Ngày Văn hóa Việt Nam 24/11",
+     "media": {
+      "ratio": "2:3",
+      "width": 360,
+      "height": 540,
+      "fit": "cover",
+      "padding": 0,
+      "src": null,
+      "srcset": "",
+      "sizes": "(max-width: 639px) calc((100vw - 48px) / 2), (max-width: 1023px) calc((100vw - 64px) / 3), 240px",
+      "placeholderColor": "#6E5AA6",
+      "focal": {
+       "x": 0.5,
+       "y": 0.5
+      },
+      "fallback": {
+       "type": "text",
+       "text": "Các sự kiện hưởng ứng Ngày Văn hóa Việt Nam 24/11 và Tuần Văn hóa – Đại đoàn kết dân tộc năm 2026",
+       "background": "#6E5AA6",
+       "color": "#FFFFFF",
+       "platform": "local",
+       "excludeFromImageRow": false,
+       "active": true
+      }
+     },
+     "start_date": "2026-11-23",
+     "end_date": "2026-11-23",
+     "event_date_label": "23/11"
+    },
+    {
+     "id": "danang-events:dn-event-Y2jGsMahbmcgdHLDrG5oIOKA",
+     "rank": 4,
+     "title": "Chương trình “Di sản văn hóa Đà Nẵng – Mạch nguồn và dòng chảy” tại Bảo tàng Đà Nẵng – Cơ sở 2",
+     "platform": "local",
+     "image": null,
+     "source": {
+      "label": "danangfantasticity.com",
+      "checkedAt": "2026-11-17T05:14:57.088Z",
+      "goPath": null
+     },
+     "expiresAt": "2026-11-20T05:14:57.088Z",
+     "refresh_by": "2026-11-20T05:14:57.088Z",
+     "expires_at": "2026-11-20T05:14:57.088Z",
+     "reason": "Sự kiện đang diễn ra hoặc sắp diễn ra ở Đà Nẵng theo cổng du lịch thành phố",
+     "status": "NEEDS_AFFILIATE",
+     "statusReason": "Chưa có link affiliate được xác minh",
+     "goPath": null,
+     "priceVnd": null,
+     "terms": null,
+     "code": null,
+     "contextTag": null,
+     "contextScore": 0,
+     "title_short": "Chương trình “Di sản văn hóa Đà Nẵng – Mạch nguồn và dòng",
+     "media": {
+      "ratio": "2:3",
+      "width": 360,
+      "height": 540,
+      "fit": "cover",
+      "padding": 0,
+      "src": null,
+      "srcset": "",
+      "sizes": "(max-width: 639px) calc((100vw - 48px) / 2), (max-width: 1023px) calc((100vw - 64px) / 3), 240px",
+      "placeholderColor": "#6E5AA6",
+      "focal": {
+       "x": 0.5,
+       "y": 0.5
+      },
+      "fallback": {
+       "type": "text",
+       "text": "Chương trình “Di sản văn hóa Đà Nẵng – Mạch nguồn và dòng chảy” tại Bảo tàng Đà Nẵng – Cơ sở 2",
+       "background": "#6E5AA6",
+       "color": "#FFFFFF",
+       "platform": "local",
+       "excludeFromImageRow": false,
+       "active": true
+      }
+     },
+     "start_date": "2026-11-23",
+     "end_date": "2026-11-23",
+     "event_date_label": "23/11"
+    },
+    {
+     "id": "danang-events:dn-event-dHLGsG5nIGLDoHkgdMOhYyBw",
+     "rank": 5,
+     "title": "Trưng bày tác phẩm mỹ thuật do Hội Mỹ thuật Việt Nam chuyển giao năm 2026 tại Bảo tàng Mỹ thuật Đà Nẵng",
+     "platform": "local",
+     "image": null,
+     "source": {
+      "label": "danangfantasticity.com",
+      "checkedAt": "2026-11-17T05:14:57.088Z",
+      "goPath": null
+     },
+     "expiresAt": "2026-11-20T05:14:57.088Z",
+     "refresh_by": "2026-11-20T05:14:57.088Z",
+     "expires_at": "2026-11-20T05:14:57.088Z",
+     "reason": "Sự kiện đang diễn ra hoặc sắp diễn ra ở Đà Nẵng theo cổng du lịch thành phố",
+     "status": "NEEDS_AFFILIATE",
+     "statusReason": "Chưa có link affiliate được xác minh",
+     "goPath": null,
+     "priceVnd": null,
+     "terms": null,
+     "code": null,
+     "contextTag": null,
+     "contextScore": 0,
+     "title_short": "Trưng bày tác phẩm mỹ thuật",
+     "media": {
+      "ratio": "2:3",
+      "width": 360,
+      "height": 540,
+      "fit": "cover",
+      "padding": 0,
+      "src": null,
+      "srcset": "",
+      "sizes": "(max-width: 639px) calc((100vw - 48px) / 2), (max-width: 1023px) calc((100vw - 64px) / 3), 240px",
+      "placeholderColor": "#6E5AA6",
+      "focal": {
+       "x": 0.5,
+       "y": 0.5
+      },
+      "fallback": {
+       "type": "text",
+       "text": "Trưng bày tác phẩm mỹ thuật do Hội Mỹ thuật Việt Nam chuyển giao năm 2026 tại Bảo tàng Mỹ thuật Đà Nẵng",
+       "background": "#6E5AA6",
+       "color": "#FFFFFF",
+       "platform": "local",
+       "excludeFromImageRow": false,
+       "active": true
+      }
+     },
+     "start_date": "2026-11-23",
+     "end_date": "2026-11-23",
+     "event_date_label": "23/11"
+    },
+    {
+     "id": "danang-events:dn-event-xJHDoCBu4bq1bmcgbWnhu4Vu",
+     "rank": 6,
+     "title": "Đà Nẵng miễn phí vé tham quan các bảo tàng nhân Ngày Văn hóa Việt Nam 24/11/2026",
+     "platform": "local",
+     "image": null,
+     "source": {
+      "label": "danangfantasticity.com",
+      "checkedAt": "2026-11-17T05:14:57.088Z",
+      "goPath": null
+     },
+     "expiresAt": "2026-11-20T05:14:57.088Z",
+     "refresh_by": "2026-11-20T05:14:57.088Z",
+     "expires_at": "2026-11-20T05:14:57.088Z",
+     "reason": "Sự kiện đang diễn ra hoặc sắp diễn ra ở Đà Nẵng theo cổng du lịch thành phố",
+     "status": "NEEDS_AFFILIATE",
+     "statusReason": "Chưa có link affiliate được xác minh",
+     "goPath": null,
+     "priceVnd": null,
+     "terms": null,
+     "code": null,
+     "contextTag": null,
+     "contextScore": 0,
+     "title_short": "Đà Nẵng miễn phí vé tham quan các bảo tàng",
+     "media": {
+      "ratio": "2:3",
+      "width": 360,
+      "height": 540,
+      "fit": "cover",
+      "padding": 0,
+      "src": null,
+      "srcset": "",
+      "sizes": "(max-width: 639px) calc((100vw - 48px) / 2), (max-width: 1023px) calc((100vw - 64px) / 3), 240px",
+      "placeholderColor": "#6E5AA6",
+      "focal": {
+       "x": 0.5,
+       "y": 0.5
+      },
+      "fallback": {
+       "type": "text",
+       "text": "Đà Nẵng miễn phí vé tham quan các bảo tàng nhân Ngày Văn hóa Việt Nam 24/11/2026",
+       "background": "#6E5AA6",
+       "color": "#FFFFFF",
+       "platform": "local",
+       "excludeFromImageRow": false,
+       "active": true
+      }
+     },
+     "start_date": "2026-11-18",
+     "end_date": "2026-11-30",
+     "event_date_label": "Ngày mai"
+    },
+    {
+     "id": "danang-events:dn-event-Y2h14buXaSBob-G6oXQgxJHh",
+     "rank": 7,
+     "title": "Chuỗi hoạt động “Chạm di sản văn hóa Chăm Pa” tại Mỹ Sơn từ ngày 22 đến 26/11/2026",
+     "platform": "local",
+     "image": null,
+     "source": {
+      "label": "danangfantasticity.com",
+      "checkedAt": "2026-11-17T05:14:57.088Z",
+      "goPath": null
+     },
+     "expiresAt": "2026-11-20T05:14:57.088Z",
+     "refresh_by": "2026-11-20T05:14:57.088Z",
+     "expires_at": "2026-11-20T05:14:57.088Z",
+     "reason": "Sự kiện đang diễn ra hoặc sắp diễn ra ở Đà Nẵng theo cổng du lịch thành phố",
+     "status": "NEEDS_AFFILIATE",
+     "statusReason": "Chưa có link affiliate được xác minh",
+     "goPath": null,
+     "priceVnd": null,
+     "terms": null,
+     "code": null,
+     "contextTag": null,
+     "contextScore": 0,
+     "title_short": "Chuỗi hoạt động “Chạm di sản văn hóa Chăm Pa”",
+     "media": {
+      "ratio": "2:3",
+      "width": 360,
+      "height": 540,
+      "fit": "cover",
+      "padding": 0,
+      "src": null,
+      "srcset": "",
+      "sizes": "(max-width: 639px) calc((100vw - 48px) / 2), (max-width: 1023px) calc((100vw - 64px) / 3), 240px",
+      "placeholderColor": "#6E5AA6",
+      "focal": {
+       "x": 0.5,
+       "y": 0.5
+      },
+      "fallback": {
+       "type": "text",
+       "text": "Chuỗi hoạt động “Chạm di sản văn hóa Chăm Pa” tại Mỹ Sơn từ ngày 22 đến 26/11/2026",
+       "background": "#6E5AA6",
+       "color": "#FFFFFF",
+       "platform": "local",
+       "excludeFromImageRow": false,
+       "active": true
+      }
+     },
+     "start_date": "2026-11-22",
+     "end_date": "2026-11-26",
+     "event_date_label": "Cuối tuần này"
+    },
+    {
+     "id": "danang-events:dn-event-a2jDtG5nIGdpYW4gdHLGsG5n",
+     "rank": 8,
+     "title": "Không Gian Trưng Bày CHANEL – Chào Đón Mùa Lễ Hội Đầy Sắc Màu Tại Lotte Duty Free – Cửa Hàng Sân Bay Quốc Tế Đà Nẵng",
+     "platform": "local",
+     "image": null,
+     "source": {
+      "label": "danangfantasticity.com",
+      "checkedAt": "2026-11-17T05:14:57.088Z",
+      "goPath": null
+     },
+     "expiresAt": "2026-11-20T05:14:57.088Z",
+     "refresh_by": "2026-11-20T05:14:57.088Z",
+     "expires_at": "2026-11-20T05:14:57.088Z",
+     "reason": "Sự kiện đang diễn ra hoặc sắp diễn ra ở Đà Nẵng theo cổng du lịch thành phố",
+     "status": "NEEDS_AFFILIATE",
+     "statusReason": "Chưa có link affiliate được xác minh",
+     "goPath": null,
+     "priceVnd": null,
+     "terms": null,
+     "code": null,
+     "contextTag": null,
+     "contextScore": 0,
+     "title_short": "Không Gian Trưng Bày CHANEL",
+     "media": {
+      "ratio": "2:3",
+      "width": 360,
+      "height": 540,
+      "fit": "cover",
+      "padding": 0,
+      "src": null,
+      "srcset": "",
+      "sizes": "(max-width: 639px) calc((100vw - 48px) / 2), (max-width: 1023px) calc((100vw - 64px) / 3), 240px",
+      "placeholderColor": "#6E5AA6",
+      "focal": {
+       "x": 0.5,
+       "y": 0.5
+      },
+      "fallback": {
+       "type": "text",
+       "text": "Không Gian Trưng Bày CHANEL – Chào Đón Mùa Lễ Hội Đầy Sắc Màu Tại Lotte Duty Free – Cửa Hàng Sân Bay Quốc Tế Đà Nẵng",
+       "background": "#6E5AA6",
+       "color": "#FFFFFF",
+       "platform": "local",
+       "excludeFromImageRow": false,
+       "active": true
+      }
+     },
+     "start_date": "2026-11-05",
+     "end_date": "2026-12-30",
+     "event_date_label": "Hôm nay"
+    },
+    {
+     "id": "danang-events:dn-event-aOG7mWkgYW4gY3Xhu5FpIG7E",
+     "rank": 9,
+     "title": "Hội An cuối năm 2026 – Trải nghiệm di sản từ bảo tàng đến phố cổ",
+     "platform": "local",
+     "image": null,
+     "source": {
+      "label": "danangfantasticity.com",
+      "checkedAt": "2026-11-17T05:14:57.088Z",
+      "goPath": null
+     },
+     "expiresAt": "2026-11-20T05:14:57.088Z",
+     "refresh_by": "2026-11-20T05:14:57.088Z",
+     "expires_at": "2026-11-20T05:14:57.088Z",
+     "reason": "Sự kiện đang diễn ra hoặc sắp diễn ra ở Đà Nẵng theo cổng du lịch thành phố",
+     "status": "NEEDS_AFFILIATE",
+     "statusReason": "Chưa có link affiliate được xác minh",
+     "goPath": null,
+     "priceVnd": null,
+     "terms": null,
+     "code": null,
+     "contextTag": null,
+     "contextScore": 0,
+     "title_short": "Hội An cuối năm 2026",
+     "media": {
+      "ratio": "2:3",
+      "width": 360,
+      "height": 540,
+      "fit": "cover",
+      "padding": 0,
+      "src": null,
+      "srcset": "",
+      "sizes": "(max-width: 639px) calc((100vw - 48px) / 2), (max-width: 1023px) calc((100vw - 64px) / 3), 240px",
+      "placeholderColor": "#6E5AA6",
+      "focal": {
+       "x": 0.5,
+       "y": 0.5
+      },
+      "fallback": {
+       "type": "text",
+       "text": "Hội An cuối năm 2026 – Trải nghiệm di sản từ bảo tàng đến phố cổ",
+       "background": "#6E5AA6",
+       "color": "#FFFFFF",
+       "platform": "local",
+       "excludeFromImageRow": false,
+       "active": true
+      }
+     },
+     "start_date": "2026-11-23",
+     "end_date": "2026-12-23",
+     "event_date_label": "23/11–23/12"
+    },
+    {
+     "id": "danang-events:dn-event-bOG7hSBo4buZaSDEkcOobiBs",
+     "rank": 10,
+     "title": "Lễ hội Đèn lồng Quốc tế Hội An 2026: Hẹn nhau giữa sắc màu di sản",
+     "platform": "local",
+     "image": null,
+     "source": {
+      "label": "danangfantasticity.com",
+      "checkedAt": "2026-11-17T05:14:57.088Z",
+      "goPath": null
+     },
+     "expiresAt": "2026-11-20T05:14:57.088Z",
+     "refresh_by": "2026-11-20T05:14:57.088Z",
+     "expires_at": "2026-11-20T05:14:57.088Z",
+     "reason": "Sự kiện đang diễn ra hoặc sắp diễn ra ở Đà Nẵng theo cổng du lịch thành phố",
+     "status": "NEEDS_AFFILIATE",
+     "statusReason": "Chưa có link affiliate được xác minh",
+     "goPath": null,
+     "priceVnd": null,
+     "terms": null,
+     "code": null,
+     "contextTag": null,
+     "contextScore": 0,
+     "title_short": "Lễ hội Đèn lồng Quốc tế Hội An 2026",
+     "media": {
+      "ratio": "2:3",
+      "width": 360,
+      "height": 540,
+      "fit": "cover",
+      "padding": 0,
+      "src": null,
+      "srcset": "",
+      "sizes": "(max-width: 639px) calc((100vw - 48px) / 2), (max-width: 1023px) calc((100vw - 64px) / 3), 240px",
+      "placeholderColor": "#6E5AA6",
+      "focal": {
+       "x": 0.5,
+       "y": 0.5
+      },
+      "fallback": {
+       "type": "text",
+       "text": "Lễ hội Đèn lồng Quốc tế Hội An 2026: Hẹn nhau giữa sắc màu di sản",
+       "background": "#6E5AA6",
+       "color": "#FFFFFF",
+       "platform": "local",
+       "excludeFromImageRow": false,
+       "active": true
+      }
+     },
+     "start_date": "2026-12-03",
+     "end_date": "2026-12-06",
+     "event_date_label": "3–6/12"
+    },
+    {
+     "id": "danang-events:dn-event-cGhpw6puIGNo4bujIGdpw6Fu",
+     "rank": 11,
+     "title": "PHIÊN CHỢ GIÁNG SINH FOUR POINTS BY SHERATON ĐÀ NẴNG 2026: Cuộc Hẹn Mùa Lễ Hội Trở Lại, Mang Theo Phép Màu Tuyết Rơi",
+     "platform": "local",
+     "image": null,
+     "source": {
+      "label": "danangfantasticity.com",
+      "checkedAt": "2026-11-17T05:14:57.088Z",
+      "goPath": null
+     },
+     "expiresAt": "2026-11-20T05:14:57.088Z",
+     "refresh_by": "2026-11-20T05:14:57.088Z",
+     "expires_at": "2026-11-20T05:14:57.088Z",
+     "reason": "Sự kiện đang diễn ra hoặc sắp diễn ra ở Đà Nẵng theo cổng du lịch thành phố",
+     "status": "NEEDS_AFFILIATE",
+     "statusReason": "Chưa có link affiliate được xác minh",
+     "goPath": null,
+     "priceVnd": null,
+     "terms": null,
+     "code": null,
+     "contextTag": null,
+     "contextScore": 0,
+     "title_short": "PHIÊN CHỢ GIÁNG SINH FOUR POINTS BY SHERATON",
+     "media": {
+      "ratio": "2:3",
+      "width": 360,
+      "height": 540,
+      "fit": "cover",
+      "padding": 0,
+      "src": null,
+      "srcset": "",
+      "sizes": "(max-width: 639px) calc((100vw - 48px) / 2), (max-width: 1023px) calc((100vw - 64px) / 3), 240px",
+      "placeholderColor": "#6E5AA6",
+      "focal": {
+       "x": 0.5,
+       "y": 0.5
+      },
+      "fallback": {
+       "type": "text",
+       "text": "PHIÊN CHỢ GIÁNG SINH FOUR POINTS BY SHERATON ĐÀ NẴNG 2026: Cuộc Hẹn Mùa Lễ Hội Trở Lại, Mang Theo Phép Màu Tuyết Rơi",
+       "background": "#6E5AA6",
+       "color": "#FFFFFF",
+       "platform": "local",
+       "excludeFromImageRow": false,
+       "active": true
+      }
+     },
+     "start_date": "2026-12-12",
+     "end_date": "2026-12-12",
+     "event_date_label": "12/12"
+    }
+   ]
   },
   {
    "id": "danang-coffee",
    "title": "Cà phê",
-   "status": "EMPTY",
-   "emptyReason": "Chưa có dữ liệu nguồn còn hạn đã qua kiểm tra",
-   "items": []
+   "status": "READY",
+   "emptyReason": null,
+   "items": [
+    {
+     "id": "danang-coffee:osm-node-10312969476:hours",
+     "rank": 1,
+     "title": "Mộc Nguyên Coffee",
+     "platform": "local",
+     "image": null,
+     "source": {
+      "label": "www.openstreetmap.org",
+      "checkedAt": "2026-11-17T05:14:58.815Z",
+      "goPath": null
+     },
+     "expiresAt": "2026-11-20T05:14:58.815Z",
+     "refresh_by": "2026-11-20T05:14:58.815Z",
+     "expires_at": "2026-11-20T05:14:58.815Z",
+     "reason": "Giờ mở cửa theo OpenStreetMap (cộng đồng), nên hỏi lại quán trước khi đi · © OpenStreetMap contributors",
+     "status": "NEEDS_AFFILIATE",
+     "statusReason": "Chưa có link affiliate được xác minh",
+     "goPath": null,
+     "priceVnd": null,
+     "terms": null,
+     "code": null,
+     "contextTag": null,
+     "contextScore": 0,
+     "venueId": "osm-node-10312969476",
+     "address": "Số 60 Đường Mẹ Thứ, Quận Cẩm Lệ, Thành Phố Đà Nẵng",
+     "place_type": "Quán cà phê",
+     "open_label": "Mở đến 22:00",
+     "title_short": "Mộc Nguyên Coffee",
+     "media": {
+      "ratio": "3:2",
+      "width": 720,
+      "height": 480,
+      "fit": "cover",
+      "padding": 0,
+      "src": null,
+      "srcset": "",
+      "sizes": "(max-width: 639px) calc(100vw - 32px), (max-width: 1023px) calc((100vw - 48px) / 2), 360px",
+      "placeholderColor": "#F5F5F7",
+      "focal": {
+       "x": 0.5,
+       "y": 0.5
+      },
+      "fallback": {
+       "type": "initial",
+       "text": "M",
+       "background": "#F5F5F7",
+       "color": "#1D1D1F",
+       "platform": "local",
+       "excludeFromImageRow": true,
+       "active": true
+      }
+     }
+    },
+    {
+     "id": "danang-coffee:osm-node-11074810731:hours",
+     "rank": 2,
+     "title": "Bro's Kafe",
+     "platform": "local",
+     "image": null,
+     "source": {
+      "label": "www.openstreetmap.org",
+      "checkedAt": "2026-11-17T05:14:58.815Z",
+      "goPath": null
+     },
+     "expiresAt": "2026-11-20T05:14:58.815Z",
+     "refresh_by": "2026-11-20T05:14:58.815Z",
+     "expires_at": "2026-11-20T05:14:58.815Z",
+     "reason": "Giờ mở cửa theo OpenStreetMap (cộng đồng), nên hỏi lại quán trước khi đi · © OpenStreetMap contributors",
+     "status": "NEEDS_AFFILIATE",
+     "statusReason": "Chưa có link affiliate được xác minh",
+     "goPath": null,
+     "priceVnd": null,
+     "terms": null,
+     "code": null,
+     "contextTag": null,
+     "contextScore": 0,
+     "venueId": "osm-node-11074810731",
+     "address": "Số 39 Đường Ngô Thì Sĩ, Ngu Hanh Son, Đà Nẵng",
+     "place_type": "Quán cà phê",
+     "open_label": "Mở đến 21:30",
+     "title_short": "Bro's Kafe",
+     "media": {
+      "ratio": "3:2",
+      "width": 720,
+      "height": 480,
+      "fit": "cover",
+      "padding": 0,
+      "src": null,
+      "srcset": "",
+      "sizes": "(max-width: 639px) calc(100vw - 32px), (max-width: 1023px) calc((100vw - 48px) / 2), 360px",
+      "placeholderColor": "#F5F5F7",
+      "focal": {
+       "x": 0.5,
+       "y": 0.5
+      },
+      "fallback": {
+       "type": "initial",
+       "text": "B",
+       "background": "#F5F5F7",
+       "color": "#1D1D1F",
+       "platform": "local",
+       "excludeFromImageRow": true,
+       "active": true
+      }
+     }
+    },
+    {
+     "id": "danang-coffee:osm-node-11361153194:hours",
+     "rank": 3,
+     "title": "Ngoi Café",
+     "platform": "local",
+     "image": null,
+     "source": {
+      "label": "www.openstreetmap.org",
+      "checkedAt": "2026-11-17T05:14:58.815Z",
+      "goPath": null
+     },
+     "expiresAt": "2026-11-20T05:14:58.815Z",
+     "refresh_by": "2026-11-20T05:14:58.815Z",
+     "expires_at": "2026-11-20T05:14:58.815Z",
+     "reason": "Giờ mở cửa theo OpenStreetMap (cộng đồng), nên hỏi lại quán trước khi đi · © OpenStreetMap contributors",
+     "status": "NEEDS_AFFILIATE",
+     "statusReason": "Chưa có link affiliate được xác minh",
+     "goPath": null,
+     "priceVnd": null,
+     "terms": null,
+     "code": null,
+     "contextTag": null,
+     "contextScore": 0,
+     "venueId": "osm-node-11361153194",
+     "address": "Số 209/85 209 Nguyễn Văn Thoạ",
+     "place_type": "Quán cà phê",
+     "open_label": "Mở đến 22:00",
+     "title_short": "Ngoi Café",
+     "media": {
+      "ratio": "3:2",
+      "width": 720,
+      "height": 480,
+      "fit": "cover",
+      "padding": 0,
+      "src": null,
+      "srcset": "",
+      "sizes": "(max-width: 639px) calc(100vw - 32px), (max-width: 1023px) calc((100vw - 48px) / 2), 360px",
+      "placeholderColor": "#F5F5F7",
+      "focal": {
+       "x": 0.5,
+       "y": 0.5
+      },
+      "fallback": {
+       "type": "initial",
+       "text": "N",
+       "background": "#F5F5F7",
+       "color": "#1D1D1F",
+       "platform": "local",
+       "excludeFromImageRow": true,
+       "active": true
+      }
+     }
+    },
+    {
+     "id": "danang-coffee:osm-node-11510069960:hours",
+     "rank": 4,
+     "title": "DREAMER",
+     "platform": "local",
+     "image": null,
+     "source": {
+      "label": "www.openstreetmap.org",
+      "checkedAt": "2026-11-17T05:14:58.815Z",
+      "goPath": null
+     },
+     "expiresAt": "2026-11-20T05:14:58.815Z",
+     "refresh_by": "2026-11-20T05:14:58.815Z",
+     "expires_at": "2026-11-20T05:14:58.815Z",
+     "reason": "Giờ mở cửa theo OpenStreetMap (cộng đồng), nên hỏi lại quán trước khi đi · © OpenStreetMap contributors",
+     "status": "NEEDS_AFFILIATE",
+     "statusReason": "Chưa có link affiliate được xác minh",
+     "goPath": null,
+     "priceVnd": null,
+     "terms": null,
+     "code": null,
+     "contextTag": null,
+     "contextScore": 0,
+     "venueId": "osm-node-11510069960",
+     "address": "Số 230 Nguyễn Công Trứ",
+     "place_type": "Quán cà phê",
+     "open_label": "Mở đến 22:00",
+     "title_short": "DREAMER",
+     "media": {
+      "ratio": "3:2",
+      "width": 720,
+      "height": 480,
+      "fit": "cover",
+      "padding": 0,
+      "src": null,
+      "srcset": "",
+      "sizes": "(max-width: 639px) calc(100vw - 32px), (max-width: 1023px) calc((100vw - 48px) / 2), 360px",
+      "placeholderColor": "#F5F5F7",
+      "focal": {
+       "x": 0.5,
+       "y": 0.5
+      },
+      "fallback": {
+       "type": "initial",
+       "text": "D",
+       "background": "#F5F5F7",
+       "color": "#1D1D1F",
+       "platform": "local",
+       "excludeFromImageRow": true,
+       "active": true
+      }
+     }
+    },
+    {
+     "id": "danang-coffee:osm-node-11602260469:hours",
+     "rank": 5,
+     "title": "Ùmm",
+     "platform": "local",
+     "image": null,
+     "source": {
+      "label": "www.openstreetmap.org",
+      "checkedAt": "2026-11-17T05:14:58.815Z",
+      "goPath": null
+     },
+     "expiresAt": "2026-11-20T05:14:58.815Z",
+     "refresh_by": "2026-11-20T05:14:58.815Z",
+     "expires_at": "2026-11-20T05:14:58.815Z",
+     "reason": "Giờ mở cửa theo OpenStreetMap (cộng đồng), nên hỏi lại quán trước khi đi · © OpenStreetMap contributors",
+     "status": "NEEDS_AFFILIATE",
+     "statusReason": "Chưa có link affiliate được xác minh",
+     "goPath": null,
+     "priceVnd": null,
+     "terms": null,
+     "code": null,
+     "contextTag": null,
+     "contextScore": 0,
+     "venueId": "osm-node-11602260469",
+     "place_type": "Quán cà phê",
+     "open_label": "Mở đến 22:00",
+     "title_short": "Ùmm",
+     "media": {
+      "ratio": "3:2",
+      "width": 720,
+      "height": 480,
+      "fit": "cover",
+      "padding": 0,
+      "src": null,
+      "srcset": "",
+      "sizes": "(max-width: 639px) calc(100vw - 32px), (max-width: 1023px) calc((100vw - 48px) / 2), 360px",
+      "placeholderColor": "#F5F5F7",
+      "focal": {
+       "x": 0.5,
+       "y": 0.5
+      },
+      "fallback": {
+       "type": "initial",
+       "text": "Ù",
+       "background": "#F5F5F7",
+       "color": "#1D1D1F",
+       "platform": "local",
+       "excludeFromImageRow": true,
+       "active": true
+      }
+     }
+    },
+    {
+     "id": "danang-coffee:osm-node-11665246470:hours",
+     "rank": 6,
+     "title": "Trình cà phê",
+     "platform": "local",
+     "image": null,
+     "source": {
+      "label": "www.openstreetmap.org",
+      "checkedAt": "2026-11-17T05:14:58.815Z",
+      "goPath": null
+     },
+     "expiresAt": "2026-11-20T05:14:58.815Z",
+     "refresh_by": "2026-11-20T05:14:58.815Z",
+     "expires_at": "2026-11-20T05:14:58.815Z",
+     "reason": "Giờ mở cửa theo OpenStreetMap (cộng đồng), nên hỏi lại quán trước khi đi · © OpenStreetMap contributors",
+     "status": "NEEDS_AFFILIATE",
+     "statusReason": "Chưa có link affiliate được xác minh",
+     "goPath": null,
+     "priceVnd": null,
+     "terms": null,
+     "code": null,
+     "contextTag": null,
+     "contextScore": 0,
+     "venueId": "osm-node-11665246470",
+     "place_type": "Quán cà phê",
+     "open_label": "Mở đến 01:30",
+     "title_short": "Trình cà phê",
+     "media": {
+      "ratio": "3:2",
+      "width": 720,
+      "height": 480,
+      "fit": "cover",
+      "padding": 0,
+      "src": null,
+      "srcset": "",
+      "sizes": "(max-width: 639px) calc(100vw - 32px), (max-width: 1023px) calc((100vw - 48px) / 2), 360px",
+      "placeholderColor": "#F5F5F7",
+      "focal": {
+       "x": 0.5,
+       "y": 0.5
+      },
+      "fallback": {
+       "type": "initial",
+       "text": "T",
+       "background": "#F5F5F7",
+       "color": "#1D1D1F",
+       "platform": "local",
+       "excludeFromImageRow": true,
+       "active": true
+      }
+     }
+    },
+    {
+     "id": "danang-coffee:osm-node-11888486669:hours",
+     "rank": 7,
+     "title": "M. Oi Bistro & Bar",
+     "platform": "local",
+     "image": null,
+     "source": {
+      "label": "www.openstreetmap.org",
+      "checkedAt": "2026-11-17T05:14:58.815Z",
+      "goPath": null
+     },
+     "expiresAt": "2026-11-20T05:14:58.815Z",
+     "refresh_by": "2026-11-20T05:14:58.815Z",
+     "expires_at": "2026-11-20T05:14:58.815Z",
+     "reason": "Giờ mở cửa theo OpenStreetMap (cộng đồng), nên hỏi lại quán trước khi đi · © OpenStreetMap contributors",
+     "status": "NEEDS_AFFILIATE",
+     "statusReason": "Chưa có link affiliate được xác minh",
+     "goPath": null,
+     "priceVnd": null,
+     "terms": null,
+     "code": null,
+     "contextTag": null,
+     "contextScore": 0,
+     "venueId": "osm-node-11888486669",
+     "address": "Số 90-92 Đường Dương Tự Minh",
+     "place_type": "Quán cà phê",
+     "open_label": "Mở đến 22:00",
+     "title_short": "M. Oi Bistro & Bar",
+     "media": {
+      "ratio": "3:2",
+      "width": 720,
+      "height": 480,
+      "fit": "cover",
+      "padding": 0,
+      "src": null,
+      "srcset": "",
+      "sizes": "(max-width: 639px) calc(100vw - 32px), (max-width: 1023px) calc((100vw - 48px) / 2), 360px",
+      "placeholderColor": "#F5F5F7",
+      "focal": {
+       "x": 0.5,
+       "y": 0.5
+      },
+      "fallback": {
+       "type": "initial",
+       "text": "M",
+       "background": "#F5F5F7",
+       "color": "#1D1D1F",
+       "platform": "local",
+       "excludeFromImageRow": true,
+       "active": true
+      }
+     }
+    },
+    {
+     "id": "danang-coffee:osm-node-12002534969:hours",
+     "rank": 8,
+     "title": "GỐM Garden Coffee",
+     "platform": "local",
+     "image": null,
+     "source": {
+      "label": "www.openstreetmap.org",
+      "checkedAt": "2026-11-17T05:14:58.815Z",
+      "goPath": null
+     },
+     "expiresAt": "2026-11-20T05:14:58.815Z",
+     "refresh_by": "2026-11-20T05:14:58.815Z",
+     "expires_at": "2026-11-20T05:14:58.815Z",
+     "reason": "Giờ mở cửa theo OpenStreetMap (cộng đồng), nên hỏi lại quán trước khi đi · © OpenStreetMap contributors",
+     "status": "NEEDS_AFFILIATE",
+     "statusReason": "Chưa có link affiliate được xác minh",
+     "goPath": null,
+     "priceVnd": null,
+     "terms": null,
+     "code": null,
+     "contextTag": null,
+     "contextScore": 0,
+     "venueId": "osm-node-12002534969",
+     "address": "Số 8a Đường Mỹ Khê 5",
+     "place_type": "Quán cà phê",
+     "open_label": "Mở đến 22:00",
+     "title_short": "GỐM Garden Coffee",
+     "media": {
+      "ratio": "3:2",
+      "width": 720,
+      "height": 480,
+      "fit": "cover",
+      "padding": 0,
+      "src": null,
+      "srcset": "",
+      "sizes": "(max-width: 639px) calc(100vw - 32px), (max-width: 1023px) calc((100vw - 48px) / 2), 360px",
+      "placeholderColor": "#F5F5F7",
+      "focal": {
+       "x": 0.5,
+       "y": 0.5
+      },
+      "fallback": {
+       "type": "initial",
+       "text": "G",
+       "background": "#F5F5F7",
+       "color": "#1D1D1F",
+       "platform": "local",
+       "excludeFromImageRow": true,
+       "active": true
+      }
+     }
+    },
+    {
+     "id": "danang-coffee:osm-node-12165826954:hours",
+     "rank": 9,
+     "title": "Highlands Coffee",
+     "platform": "local",
+     "image": null,
+     "source": {
+      "label": "www.openstreetmap.org",
+      "checkedAt": "2026-11-17T05:14:58.815Z",
+      "goPath": null
+     },
+     "expiresAt": "2026-11-20T05:14:58.815Z",
+     "refresh_by": "2026-11-20T05:14:58.815Z",
+     "expires_at": "2026-11-20T05:14:58.815Z",
+     "reason": "Giờ mở cửa theo OpenStreetMap (cộng đồng), nên hỏi lại quán trước khi đi · © OpenStreetMap contributors",
+     "status": "NEEDS_AFFILIATE",
+     "statusReason": "Chưa có link affiliate được xác minh",
+     "goPath": null,
+     "priceVnd": null,
+     "terms": null,
+     "code": null,
+     "contextTag": null,
+     "contextScore": 0,
+     "venueId": "osm-node-12165826954",
+     "address": "Số 268 Đường Võ Nguyên Giáp, Da Nang",
+     "place_type": "Quán cà phê",
+     "open_label": "Mở đến 23:30",
+     "title_short": "Highlands Coffee",
+     "media": {
+      "ratio": "3:2",
+      "width": 720,
+      "height": 480,
+      "fit": "cover",
+      "padding": 0,
+      "src": null,
+      "srcset": "",
+      "sizes": "(max-width: 639px) calc(100vw - 32px), (max-width: 1023px) calc((100vw - 48px) / 2), 360px",
+      "placeholderColor": "#F5F5F7",
+      "focal": {
+       "x": 0.5,
+       "y": 0.5
+      },
+      "fallback": {
+       "type": "initial",
+       "text": "H",
+       "background": "#F5F5F7",
+       "color": "#1D1D1F",
+       "platform": "local",
+       "excludeFromImageRow": true,
+       "active": true
+      }
+     }
+    },
+    {
+     "id": "danang-coffee:osm-node-12357498701:hours",
+     "rank": 10,
+     "title": "Danasol - Eatery Cafe Workspace",
+     "platform": "local",
+     "image": null,
+     "source": {
+      "label": "www.openstreetmap.org",
+      "checkedAt": "2026-11-17T05:14:58.815Z",
+      "goPath": null
+     },
+     "expiresAt": "2026-11-20T05:14:58.815Z",
+     "refresh_by": "2026-11-20T05:14:58.815Z",
+     "expires_at": "2026-11-20T05:14:58.815Z",
+     "reason": "Giờ mở cửa theo OpenStreetMap (cộng đồng), nên hỏi lại quán trước khi đi · © OpenStreetMap contributors",
+     "status": "NEEDS_AFFILIATE",
+     "statusReason": "Chưa có link affiliate được xác minh",
+     "goPath": null,
+     "priceVnd": null,
+     "terms": null,
+     "code": null,
+     "contextTag": null,
+     "contextScore": 0,
+     "venueId": "osm-node-12357498701",
+     "address": "Số 117 Đường Đặng Vũ Hỷ",
+     "place_type": "Quán cà phê",
+     "open_label": "Mở đến 20:00",
+     "title_short": "Danasol - Eatery Cafe Workspace",
+     "media": {
+      "ratio": "3:2",
+      "width": 720,
+      "height": 480,
+      "fit": "cover",
+      "padding": 0,
+      "src": null,
+      "srcset": "",
+      "sizes": "(max-width: 639px) calc(100vw - 32px), (max-width: 1023px) calc((100vw - 48px) / 2), 360px",
+      "placeholderColor": "#F5F5F7",
+      "focal": {
+       "x": 0.5,
+       "y": 0.5
+      },
+      "fallback": {
+       "type": "initial",
+       "text": "D",
+       "background": "#F5F5F7",
+       "color": "#1D1D1F",
+       "platform": "local",
+       "excludeFromImageRow": true,
+       "active": true
+      }
+     }
+    },
+    {
+     "id": "danang-coffee:osm-node-12603307807:hours",
+     "rank": 11,
+     "title": "Bacama",
+     "platform": "local",
+     "image": null,
+     "source": {
+      "label": "www.openstreetmap.org",
+      "checkedAt": "2026-11-17T05:14:58.815Z",
+      "goPath": null
+     },
+     "expiresAt": "2026-11-20T05:14:58.815Z",
+     "refresh_by": "2026-11-20T05:14:58.815Z",
+     "expires_at": "2026-11-20T05:14:58.815Z",
+     "reason": "Giờ mở cửa theo OpenStreetMap (cộng đồng), nên hỏi lại quán trước khi đi · © OpenStreetMap contributors",
+     "status": "NEEDS_AFFILIATE",
+     "statusReason": "Chưa có link affiliate được xác minh",
+     "goPath": null,
+     "priceVnd": null,
+     "terms": null,
+     "code": null,
+     "contextTag": null,
+     "contextScore": 0,
+     "venueId": "osm-node-12603307807",
+     "address": "Số 6 Kiệt 154 Lý Tự Trọng",
+     "place_type": "Quán cà phê",
+     "open_label": "Mở đến 22:30",
+     "title_short": "Bacama",
+     "media": {
+      "ratio": "3:2",
+      "width": 720,
+      "height": 480,
+      "fit": "cover",
+      "padding": 0,
+      "src": null,
+      "srcset": "",
+      "sizes": "(max-width: 639px) calc(100vw - 32px), (max-width: 1023px) calc((100vw - 48px) / 2), 360px",
+      "placeholderColor": "#F5F5F7",
+      "focal": {
+       "x": 0.5,
+       "y": 0.5
+      },
+      "fallback": {
+       "type": "initial",
+       "text": "B",
+       "background": "#F5F5F7",
+       "color": "#1D1D1F",
+       "platform": "local",
+       "excludeFromImageRow": true,
+       "active": true
+      }
+     }
+    },
+    {
+     "id": "danang-coffee:osm-node-12609115911:hours",
+     "rank": 12,
+     "title": "Àla Cafe",
+     "platform": "local",
+     "image": null,
+     "source": {
+      "label": "www.openstreetmap.org",
+      "checkedAt": "2026-11-17T05:14:58.815Z",
+      "goPath": null
+     },
+     "expiresAt": "2026-11-20T05:14:58.815Z",
+     "refresh_by": "2026-11-20T05:14:58.815Z",
+     "expires_at": "2026-11-20T05:14:58.815Z",
+     "reason": "Giờ mở cửa theo OpenStreetMap (cộng đồng), nên hỏi lại quán trước khi đi · © OpenStreetMap contributors",
+     "status": "NEEDS_AFFILIATE",
+     "statusReason": "Chưa có link affiliate được xác minh",
+     "goPath": null,
+     "priceVnd": null,
+     "terms": null,
+     "code": null,
+     "contextTag": null,
+     "contextScore": 0,
+     "venueId": "osm-node-12609115911",
+     "address": "Số 27 Kiệt 113 Nguyễn Chí Thanh, Hải Châu, Đà Nẵng",
+     "place_type": "Quán cà phê",
+     "open_label": "Mở đến 18:00",
+     "title_short": "Àla Cafe",
+     "media": {
+      "ratio": "3:2",
+      "width": 720,
+      "height": 480,
+      "fit": "cover",
+      "padding": 0,
+      "src": null,
+      "srcset": "",
+      "sizes": "(max-width: 639px) calc(100vw - 32px), (max-width: 1023px) calc((100vw - 48px) / 2), 360px",
+      "placeholderColor": "#F5F5F7",
+      "focal": {
+       "x": 0.5,
+       "y": 0.5
+      },
+      "fallback": {
+       "type": "initial",
+       "text": "À",
+       "background": "#F5F5F7",
+       "color": "#1D1D1F",
+       "platform": "local",
+       "excludeFromImageRow": true,
+       "active": true
+      }
+     }
+    },
+    {
+     "id": "danang-coffee:osm-node-12612220720:hours",
+     "rank": 13,
+     "title": "Sơn Hải",
+     "platform": "local",
+     "image": null,
+     "source": {
+      "label": "www.openstreetmap.org",
+      "checkedAt": "2026-11-17T05:14:58.815Z",
+      "goPath": null
+     },
+     "expiresAt": "2026-11-20T05:14:58.815Z",
+     "refresh_by": "2026-11-20T05:14:58.815Z",
+     "expires_at": "2026-11-20T05:14:58.815Z",
+     "reason": "Giờ mở cửa theo OpenStreetMap (cộng đồng), nên hỏi lại quán trước khi đi · © OpenStreetMap contributors",
+     "status": "NEEDS_AFFILIATE",
+     "statusReason": "Chưa có link affiliate được xác minh",
+     "goPath": null,
+     "priceVnd": null,
+     "terms": null,
+     "code": null,
+     "contextTag": null,
+     "contextScore": 0,
+     "venueId": "osm-node-12612220720",
+     "address": "Số 40b Đường Nguyễn Hữu Thọ",
+     "place_type": "Quán cà phê",
+     "open_label": "Mở đến 22:30",
+     "title_short": "Sơn Hải",
+     "media": {
+      "ratio": "3:2",
+      "width": 720,
+      "height": 480,
+      "fit": "cover",
+      "padding": 0,
+      "src": null,
+      "srcset": "",
+      "sizes": "(max-width: 639px) calc(100vw - 32px), (max-width: 1023px) calc((100vw - 48px) / 2), 360px",
+      "placeholderColor": "#F5F5F7",
+      "focal": {
+       "x": 0.5,
+       "y": 0.5
+      },
+      "fallback": {
+       "type": "initial",
+       "text": "S",
+       "background": "#F5F5F7",
+       "color": "#1D1D1F",
+       "platform": "local",
+       "excludeFromImageRow": true,
+       "active": true
+      }
+     }
+    },
+    {
+     "id": "danang-coffee:osm-node-12853200247:hours",
+     "rank": 14,
+     "title": "Hôm nay Cà phê",
+     "platform": "local",
+     "image": null,
+     "source": {
+      "label": "www.openstreetmap.org",
+      "checkedAt": "2026-11-17T05:14:58.815Z",
+      "goPath": null
+     },
+     "expiresAt": "2026-11-20T05:14:58.815Z",
+     "refresh_by": "2026-11-20T05:14:58.815Z",
+     "expires_at": "2026-11-20T05:14:58.815Z",
+     "reason": "Giờ mở cửa theo OpenStreetMap (cộng đồng), nên hỏi lại quán trước khi đi · © OpenStreetMap contributors",
+     "status": "NEEDS_AFFILIATE",
+     "statusReason": "Chưa có link affiliate được xác minh",
+     "goPath": null,
+     "priceVnd": null,
+     "terms": null,
+     "code": null,
+     "contextTag": null,
+     "contextScore": 0,
+     "venueId": "osm-node-12853200247",
+     "address": "Số 31 Đường An Thượng 29",
+     "place_type": "Quán cà phê",
+     "open_label": "Mở đến 22:00",
+     "title_short": "Hôm nay Cà phê",
+     "media": {
+      "ratio": "3:2",
+      "width": 720,
+      "height": 480,
+      "fit": "cover",
+      "padding": 0,
+      "src": null,
+      "srcset": "",
+      "sizes": "(max-width: 639px) calc(100vw - 32px), (max-width: 1023px) calc((100vw - 48px) / 2), 360px",
+      "placeholderColor": "#F5F5F7",
+      "focal": {
+       "x": 0.5,
+       "y": 0.5
+      },
+      "fallback": {
+       "type": "initial",
+       "text": "H",
+       "background": "#F5F5F7",
+       "color": "#1D1D1F",
+       "platform": "local",
+       "excludeFromImageRow": true,
+       "active": true
+      }
+     }
+    },
+    {
+     "id": "danang-coffee:osm-node-13300747869:hours",
+     "rank": 15,
+     "title": "Su Hào",
+     "platform": "local",
+     "image": null,
+     "source": {
+      "label": "www.openstreetmap.org",
+      "checkedAt": "2026-11-17T05:14:58.815Z",
+      "goPath": null
+     },
+     "expiresAt": "2026-11-20T05:14:58.815Z",
+     "refresh_by": "2026-11-20T05:14:58.815Z",
+     "expires_at": "2026-11-20T05:14:58.815Z",
+     "reason": "Giờ mở cửa theo OpenStreetMap (cộng đồng), nên hỏi lại quán trước khi đi · © OpenStreetMap contributors",
+     "status": "NEEDS_AFFILIATE",
+     "statusReason": "Chưa có link affiliate được xác minh",
+     "goPath": null,
+     "priceVnd": null,
+     "terms": null,
+     "code": null,
+     "contextTag": null,
+     "contextScore": 0,
+     "venueId": "osm-node-13300747869",
+     "address": "Đường Phùng Khắc Khoan, Phường An Hải, Thành phố Đà Nẵng",
+     "place_type": "Quán cà phê",
+     "open_label": "Mở đến 17:00",
+     "title_short": "Su Hào",
+     "media": {
+      "ratio": "3:2",
+      "width": 720,
+      "height": 480,
+      "fit": "cover",
+      "padding": 0,
+      "src": null,
+      "srcset": "",
+      "sizes": "(max-width: 639px) calc(100vw - 32px), (max-width: 1023px) calc((100vw - 48px) / 2), 360px",
+      "placeholderColor": "#F5F5F7",
+      "focal": {
+       "x": 0.5,
+       "y": 0.5
+      },
+      "fallback": {
+       "type": "initial",
+       "text": "S",
+       "background": "#F5F5F7",
+       "color": "#1D1D1F",
+       "platform": "local",
+       "excludeFromImageRow": true,
+       "active": true
+      }
+     }
+    },
+    {
+     "id": "danang-coffee:osm-node-13387865401:hours",
+     "rank": 16,
+     "title": "Tabiji Coffee",
+     "platform": "local",
+     "image": null,
+     "source": {
+      "label": "www.openstreetmap.org",
+      "checkedAt": "2026-11-17T05:14:58.815Z",
+      "goPath": null
+     },
+     "expiresAt": "2026-11-20T05:14:58.815Z",
+     "refresh_by": "2026-11-20T05:14:58.815Z",
+     "expires_at": "2026-11-20T05:14:58.815Z",
+     "reason": "Giờ mở cửa theo OpenStreetMap (cộng đồng), nên hỏi lại quán trước khi đi · © OpenStreetMap contributors",
+     "status": "NEEDS_AFFILIATE",
+     "statusReason": "Chưa có link affiliate được xác minh",
+     "goPath": null,
+     "priceVnd": null,
+     "terms": null,
+     "code": null,
+     "contextTag": null,
+     "contextScore": 0,
+     "venueId": "osm-node-13387865401",
+     "address": "Kiệt 72 Nguyễn Văn Thoại",
+     "place_type": "Quán cà phê",
+     "open_label": "Mở đến 19:30",
+     "title_short": "Tabiji Coffee",
+     "media": {
+      "ratio": "3:2",
+      "width": 720,
+      "height": 480,
+      "fit": "cover",
+      "padding": 0,
+      "src": null,
+      "srcset": "",
+      "sizes": "(max-width: 639px) calc(100vw - 32px), (max-width: 1023px) calc((100vw - 48px) / 2), 360px",
+      "placeholderColor": "#F5F5F7",
+      "focal": {
+       "x": 0.5,
+       "y": 0.5
+      },
+      "fallback": {
+       "type": "initial",
+       "text": "T",
+       "background": "#F5F5F7",
+       "color": "#1D1D1F",
+       "platform": "local",
+       "excludeFromImageRow": true,
+       "active": true
+      }
+     }
+    },
+    {
+     "id": "danang-coffee:osm-node-13394279401:hours",
+     "rank": 17,
+     "title": "Oslow",
+     "platform": "local",
+     "image": null,
+     "source": {
+      "label": "www.openstreetmap.org",
+      "checkedAt": "2026-11-17T05:14:58.815Z",
+      "goPath": null
+     },
+     "expiresAt": "2026-11-20T05:14:58.815Z",
+     "refresh_by": "2026-11-20T05:14:58.815Z",
+     "expires_at": "2026-11-20T05:14:58.815Z",
+     "reason": "Giờ mở cửa theo OpenStreetMap (cộng đồng), nên hỏi lại quán trước khi đi · © OpenStreetMap contributors",
+     "status": "NEEDS_AFFILIATE",
+     "statusReason": "Chưa có link affiliate được xác minh",
+     "goPath": null,
+     "priceVnd": null,
+     "terms": null,
+     "code": null,
+     "contextTag": null,
+     "contextScore": 0,
+     "venueId": "osm-node-13394279401",
+     "address": "Số 89 Đường Sương Nguyệt Ánh",
+     "place_type": "Quán cà phê",
+     "open_label": "Mở đến 22:00",
+     "title_short": "Oslow",
+     "media": {
+      "ratio": "3:2",
+      "width": 720,
+      "height": 480,
+      "fit": "cover",
+      "padding": 0,
+      "src": null,
+      "srcset": "",
+      "sizes": "(max-width: 639px) calc(100vw - 32px), (max-width: 1023px) calc((100vw - 48px) / 2), 360px",
+      "placeholderColor": "#F5F5F7",
+      "focal": {
+       "x": 0.5,
+       "y": 0.5
+      },
+      "fallback": {
+       "type": "initial",
+       "text": "O",
+       "background": "#F5F5F7",
+       "color": "#1D1D1F",
+       "platform": "local",
+       "excludeFromImageRow": true,
+       "active": true
+      }
+     }
+    },
+    {
+     "id": "danang-coffee:osm-node-13407566501:hours",
+     "rank": 18,
+     "title": "Pillar Coffee",
+     "platform": "local",
+     "image": null,
+     "source": {
+      "label": "www.openstreetmap.org",
+      "checkedAt": "2026-11-17T05:14:58.815Z",
+      "goPath": null
+     },
+     "expiresAt": "2026-11-20T05:14:58.815Z",
+     "refresh_by": "2026-11-20T05:14:58.815Z",
+     "expires_at": "2026-11-20T05:14:58.815Z",
+     "reason": "Giờ mở cửa theo OpenStreetMap (cộng đồng), nên hỏi lại quán trước khi đi · © OpenStreetMap contributors",
+     "status": "NEEDS_AFFILIATE",
+     "statusReason": "Chưa có link affiliate được xác minh",
+     "goPath": null,
+     "priceVnd": null,
+     "terms": null,
+     "code": null,
+     "contextTag": null,
+     "contextScore": 0,
+     "venueId": "osm-node-13407566501",
+     "address": "Đường Trần Văn Trứ",
+     "place_type": "Quán cà phê",
+     "open_label": "Mở đến 17:00",
+     "title_short": "Pillar Coffee",
+     "media": {
+      "ratio": "3:2",
+      "width": 720,
+      "height": 480,
+      "fit": "cover",
+      "padding": 0,
+      "src": null,
+      "srcset": "",
+      "sizes": "(max-width: 639px) calc(100vw - 32px), (max-width: 1023px) calc((100vw - 48px) / 2), 360px",
+      "placeholderColor": "#F5F5F7",
+      "focal": {
+       "x": 0.5,
+       "y": 0.5
+      },
+      "fallback": {
+       "type": "initial",
+       "text": "P",
+       "background": "#F5F5F7",
+       "color": "#1D1D1F",
+       "platform": "local",
+       "excludeFromImageRow": true,
+       "active": true
+      }
+     }
+    },
+    {
+     "id": "danang-coffee:osm-node-13463805801:hours",
+     "rank": 19,
+     "title": "Z! Coffee and Roastery",
+     "platform": "local",
+     "image": null,
+     "source": {
+      "label": "www.openstreetmap.org",
+      "checkedAt": "2026-11-17T05:14:58.815Z",
+      "goPath": null
+     },
+     "expiresAt": "2026-11-20T05:14:58.815Z",
+     "refresh_by": "2026-11-20T05:14:58.815Z",
+     "expires_at": "2026-11-20T05:14:58.815Z",
+     "reason": "Giờ mở cửa theo OpenStreetMap (cộng đồng), nên hỏi lại quán trước khi đi · © OpenStreetMap contributors",
+     "status": "NEEDS_AFFILIATE",
+     "statusReason": "Chưa có link affiliate được xác minh",
+     "goPath": null,
+     "priceVnd": null,
+     "terms": null,
+     "code": null,
+     "contextTag": null,
+     "contextScore": 0,
+     "venueId": "osm-node-13463805801",
+     "address": "Đường Lê Quang Đạo",
+     "place_type": "Quán cà phê",
+     "open_label": "Mở đến 22:30",
+     "title_short": "Z! Coffee and Roastery",
+     "media": {
+      "ratio": "3:2",
+      "width": 720,
+      "height": 480,
+      "fit": "cover",
+      "padding": 0,
+      "src": null,
+      "srcset": "",
+      "sizes": "(max-width: 639px) calc(100vw - 32px), (max-width: 1023px) calc((100vw - 48px) / 2), 360px",
+      "placeholderColor": "#F5F5F7",
+      "focal": {
+       "x": 0.5,
+       "y": 0.5
+      },
+      "fallback": {
+       "type": "initial",
+       "text": "Z",
+       "background": "#F5F5F7",
+       "color": "#1D1D1F",
+       "platform": "local",
+       "excludeFromImageRow": true,
+       "active": true
+      }
+     }
+    },
+    {
+     "id": "danang-coffee:osm-node-13545998485:hours",
+     "rank": 20,
+     "title": "Cafe Lavander",
+     "platform": "local",
+     "image": null,
+     "source": {
+      "label": "www.openstreetmap.org",
+      "checkedAt": "2026-11-17T05:14:58.815Z",
+      "goPath": null
+     },
+     "expiresAt": "2026-11-20T05:14:58.815Z",
+     "refresh_by": "2026-11-20T05:14:58.815Z",
+     "expires_at": "2026-11-20T05:14:58.815Z",
+     "reason": "Giờ mở cửa theo OpenStreetMap (cộng đồng), nên hỏi lại quán trước khi đi · © OpenStreetMap contributors",
+     "status": "NEEDS_AFFILIATE",
+     "statusReason": "Chưa có link affiliate được xác minh",
+     "goPath": null,
+     "priceVnd": null,
+     "terms": null,
+     "code": null,
+     "contextTag": null,
+     "contextScore": 0,
+     "venueId": "osm-node-13545998485",
+     "address": "Đường Đảo Xanh 1, Phường Hòa Cường, Thành phố Đà Nẵng",
+     "place_type": "Quán cà phê",
+     "open_label": "Mở đến 22:00",
+     "title_short": "Cafe Lavander",
+     "media": {
+      "ratio": "3:2",
+      "width": 720,
+      "height": 480,
+      "fit": "cover",
+      "padding": 0,
+      "src": null,
+      "srcset": "",
+      "sizes": "(max-width: 639px) calc(100vw - 32px), (max-width: 1023px) calc((100vw - 48px) / 2), 360px",
+      "placeholderColor": "#F5F5F7",
+      "focal": {
+       "x": 0.5,
+       "y": 0.5
+      },
+      "fallback": {
+       "type": "initial",
+       "text": "C",
+       "background": "#F5F5F7",
+       "color": "#1D1D1F",
+       "platform": "local",
+       "excludeFromImageRow": true,
+       "active": true
+      }
+     }
+    },
+    {
+     "id": "danang-coffee:osm-node-13563775401:hours",
+     "rank": 21,
+     "title": "Cross Coffee",
+     "platform": "local",
+     "image": null,
+     "source": {
+      "label": "www.openstreetmap.org",
+      "checkedAt": "2026-11-17T05:14:58.815Z",
+      "goPath": null
+     },
+     "expiresAt": "2026-11-20T05:14:58.815Z",
+     "refresh_by": "2026-11-20T05:14:58.815Z",
+     "expires_at": "2026-11-20T05:14:58.815Z",
+     "reason": "Giờ mở cửa theo OpenStreetMap (cộng đồng), nên hỏi lại quán trước khi đi · © OpenStreetMap contributors",
+     "status": "NEEDS_AFFILIATE",
+     "statusReason": "Chưa có link affiliate được xác minh",
+     "goPath": null,
+     "priceVnd": null,
+     "terms": null,
+     "code": null,
+     "contextTag": null,
+     "contextScore": 0,
+     "venueId": "osm-node-13563775401",
+     "address": "Số 88 Đường Trần Văn Dư",
+     "place_type": "Quán cà phê",
+     "open_label": "Mở đến 18:00",
+     "title_short": "Cross Coffee",
+     "media": {
+      "ratio": "3:2",
+      "width": 720,
+      "height": 480,
+      "fit": "cover",
+      "padding": 0,
+      "src": null,
+      "srcset": "",
+      "sizes": "(max-width: 639px) calc(100vw - 32px), (max-width: 1023px) calc((100vw - 48px) / 2), 360px",
+      "placeholderColor": "#F5F5F7",
+      "focal": {
+       "x": 0.5,
+       "y": 0.5
+      },
+      "fallback": {
+       "type": "initial",
+       "text": "C",
+       "background": "#F5F5F7",
+       "color": "#1D1D1F",
+       "platform": "local",
+       "excludeFromImageRow": true,
+       "active": true
+      }
+     }
+    },
+    {
+     "id": "danang-coffee:osm-node-13578387140:hours",
+     "rank": 22,
+     "title": "Oh La La!",
+     "platform": "local",
+     "image": null,
+     "source": {
+      "label": "www.openstreetmap.org",
+      "checkedAt": "2026-11-17T05:14:58.815Z",
+      "goPath": null
+     },
+     "expiresAt": "2026-11-20T05:14:58.815Z",
+     "refresh_by": "2026-11-20T05:14:58.815Z",
+     "expires_at": "2026-11-20T05:14:58.815Z",
+     "reason": "Giờ mở cửa theo OpenStreetMap (cộng đồng), nên hỏi lại quán trước khi đi · © OpenStreetMap contributors",
+     "status": "NEEDS_AFFILIATE",
+     "statusReason": "Chưa có link affiliate được xác minh",
+     "goPath": null,
+     "priceVnd": null,
+     "terms": null,
+     "code": null,
+     "contextTag": null,
+     "contextScore": 0,
+     "venueId": "osm-node-13578387140",
+     "address": "Số 64a Đường Mai Thúc Lân",
+     "place_type": "Quán cà phê",
+     "open_label": "Mở đến 18:00",
+     "title_short": "Oh La La!",
+     "media": {
+      "ratio": "3:2",
+      "width": 720,
+      "height": 480,
+      "fit": "cover",
+      "padding": 0,
+      "src": null,
+      "srcset": "",
+      "sizes": "(max-width: 639px) calc(100vw - 32px), (max-width: 1023px) calc((100vw - 48px) / 2), 360px",
+      "placeholderColor": "#F5F5F7",
+      "focal": {
+       "x": 0.5,
+       "y": 0.5
+      },
+      "fallback": {
+       "type": "initial",
+       "text": "O",
+       "background": "#F5F5F7",
+       "color": "#1D1D1F",
+       "platform": "local",
+       "excludeFromImageRow": true,
+       "active": true
+      }
+     }
+    },
+    {
+     "id": "danang-coffee:osm-node-13651242101:hours",
+     "rank": 23,
+     "title": "Normad Cafe",
+     "platform": "local",
+     "image": null,
+     "source": {
+      "label": "www.openstreetmap.org",
+      "checkedAt": "2026-11-17T05:14:58.815Z",
+      "goPath": null
+     },
+     "expiresAt": "2026-11-20T05:14:58.815Z",
+     "refresh_by": "2026-11-20T05:14:58.815Z",
+     "expires_at": "2026-11-20T05:14:58.815Z",
+     "reason": "Giờ mở cửa theo OpenStreetMap (cộng đồng), nên hỏi lại quán trước khi đi · © OpenStreetMap contributors",
+     "status": "NEEDS_AFFILIATE",
+     "statusReason": "Chưa có link affiliate được xác minh",
+     "goPath": null,
+     "priceVnd": null,
+     "terms": null,
+     "code": null,
+     "contextTag": null,
+     "contextScore": 0,
+     "venueId": "osm-node-13651242101",
+     "address": "Số 106 Đường Phạm Văn Đồng",
+     "place_type": "Quán cà phê",
+     "open_label": "Mở đến 00:00",
+     "title_short": "Normad Cafe",
+     "media": {
+      "ratio": "3:2",
+      "width": 720,
+      "height": 480,
+      "fit": "cover",
+      "padding": 0,
+      "src": null,
+      "srcset": "",
+      "sizes": "(max-width: 639px) calc(100vw - 32px), (max-width: 1023px) calc((100vw - 48px) / 2), 360px",
+      "placeholderColor": "#F5F5F7",
+      "focal": {
+       "x": 0.5,
+       "y": 0.5
+      },
+      "fallback": {
+       "type": "initial",
+       "text": "N",
+       "background": "#F5F5F7",
+       "color": "#1D1D1F",
+       "platform": "local",
+       "excludeFromImageRow": true,
+       "active": true
+      }
+     }
+    },
+    {
+     "id": "danang-coffee:osm-node-13651634201:hours",
+     "rank": 24,
+     "title": "Nice coffee",
+     "platform": "local",
+     "image": null,
+     "source": {
+      "label": "www.openstreetmap.org",
+      "checkedAt": "2026-11-17T05:14:58.815Z",
+      "goPath": null
+     },
+     "expiresAt": "2026-11-20T05:14:58.815Z",
+     "refresh_by": "2026-11-20T05:14:58.815Z",
+     "expires_at": "2026-11-20T05:14:58.815Z",
+     "reason": "Giờ mở cửa theo OpenStreetMap (cộng đồng), nên hỏi lại quán trước khi đi · © OpenStreetMap contributors",
+     "status": "NEEDS_AFFILIATE",
+     "statusReason": "Chưa có link affiliate được xác minh",
+     "goPath": null,
+     "priceVnd": null,
+     "terms": null,
+     "code": null,
+     "contextTag": null,
+     "contextScore": 0,
+     "venueId": "osm-node-13651634201",
+     "address": "Số 200 Đường Phạm Văn Đồng",
+     "place_type": "Quán cà phê",
+     "open_label": "Mở đến 22:00",
+     "title_short": "Nice coffee",
+     "media": {
+      "ratio": "3:2",
+      "width": 720,
+      "height": 480,
+      "fit": "cover",
+      "padding": 0,
+      "src": null,
+      "srcset": "",
+      "sizes": "(max-width: 639px) calc(100vw - 32px), (max-width: 1023px) calc((100vw - 48px) / 2), 360px",
+      "placeholderColor": "#F5F5F7",
+      "focal": {
+       "x": 0.5,
+       "y": 0.5
+      },
+      "fallback": {
+       "type": "initial",
+       "text": "N",
+       "background": "#F5F5F7",
+       "color": "#1D1D1F",
+       "platform": "local",
+       "excludeFromImageRow": true,
+       "active": true
+      }
+     }
+    }
+   ]
   },
   {
    "id": "books",
    "title": "Sách",
-   "status": "EMPTY",
-   "emptyReason": "Chưa có dữ liệu nguồn còn hạn đã qua kiểm tra",
-   "items": []
+   "status": "READY",
+   "emptyReason": null,
+   "items": [
+    {
+     "id": "tiki:book-tiki-118954",
+     "rank": 1,
+     "title": "Sách IELTS Success Formula Academic (Kèm CD)",
+     "platform": "tiki",
+     "image": null,
+     "source": {
+      "label": "tiki.vn",
+      "checkedAt": "2026-11-17T01:04:02.245Z",
+      "goPath": null
+     },
+     "expiresAt": "2026-11-20T01:04:02.245Z",
+     "refresh_by": "2026-11-20T01:04:02.245Z",
+     "expires_at": "2026-11-20T01:04:02.245Z",
+     "reason": "Sách IELTS Success Formula Academic (Kèm CD)",
+     "status": "NEEDS_AFFILIATE",
+     "statusReason": "Chưa có link affiliate được xác minh",
+     "goPath": null,
+     "priceVnd": 237000,
+     "terms": null,
+     "code": null,
+     "contextTag": null,
+     "contextScore": 0,
+     "author_line": "Stephen Slater, Simone Braverman · Nhân Trí Việt · 274 trang · Bìa mềm",
+     "title_short": "Sách IELTS Success Formula Academic (Kèm CD)",
+     "media": {
+      "ratio": "2:3",
+      "width": 360,
+      "height": 540,
+      "fit": "cover",
+      "padding": 0,
+      "src": null,
+      "srcset": "",
+      "sizes": "(max-width: 639px) calc((100vw - 48px) / 2), (max-width: 1023px) calc((100vw - 64px) / 3), 240px",
+      "placeholderColor": "#6E5AA6",
+      "focal": {
+       "x": 0.5,
+       "y": 0.5
+      },
+      "fallback": {
+       "type": "text",
+       "text": "Sách IELTS Success Formula Academic (Kèm CD)",
+       "background": "#6E5AA6",
+       "color": "#FFFFFF",
+       "platform": "tiki",
+       "excludeFromImageRow": false,
+       "active": true
+      }
+     },
+     "category_price_band": {
+      "min": 60750,
+      "max": 158000,
+      "n": 202,
+      "as_of": "2026-11-17T08:42:35.281Z"
+     },
+     "price_position": "đắt",
+     "category_tags": [
+      "ban-hoc",
+      "sach-ca-phe"
+     ]
+    },
+    {
+     "id": "tiki:book-tiki-107975",
+     "rank": 2,
+     "title": "Sách Collins - Listening for IELTS (Quét Mã QR Để Nghe File Mp3)",
+     "platform": "tiki",
+     "image": null,
+     "source": {
+      "label": "tiki.vn",
+      "checkedAt": "2026-11-17T05:20:19.800Z",
+      "goPath": null
+     },
+     "expiresAt": "2026-11-20T05:20:19.800Z",
+     "refresh_by": "2026-11-20T05:20:19.800Z",
+     "expires_at": "2026-11-20T05:20:19.800Z",
+     "reason": "Sách Collins - Listening for IELTS (Quét Mã QR Để Nghe File Mp3)",
+     "status": "NEEDS_AFFILIATE",
+     "statusReason": "Chưa có link affiliate được xác minh",
+     "goPath": null,
+     "priceVnd": 115000,
+     "terms": null,
+     "code": null,
+     "contextTag": null,
+     "contextScore": 0,
+     "author_line": "Collins · Nhân Trí Việt · 144 trang · Bìa mềm",
+     "title_short": "Sách Collins - Listening for IELTS (Quét Mã QR Để Nghe File",
+     "media": {
+      "ratio": "2:3",
+      "width": 360,
+      "height": 540,
+      "fit": "cover",
+      "padding": 0,
+      "src": null,
+      "srcset": "",
+      "sizes": "(max-width: 639px) calc((100vw - 48px) / 2), (max-width: 1023px) calc((100vw - 64px) / 3), 240px",
+      "placeholderColor": "#6E5AA6",
+      "focal": {
+       "x": 0.5,
+       "y": 0.5
+      },
+      "fallback": {
+       "type": "text",
+       "text": "Sách Collins - Listening for IELTS (Quét Mã QR Để Nghe File Mp3)",
+       "background": "#6E5AA6",
+       "color": "#FFFFFF",
+       "platform": "tiki",
+       "excludeFromImageRow": false,
+       "active": true
+      }
+     },
+     "category_price_band": {
+      "min": 60750,
+      "max": 158000,
+      "n": 202,
+      "as_of": "2026-11-17T08:42:35.281Z"
+     },
+     "price_position": "vừa",
+     "category_tags": [
+      "ban-hoc",
+      "sach-ca-phe"
+     ]
+    },
+    {
+     "id": "tiki:book-tiki-897036",
+     "rank": 3,
+     "title": "Combo Sân Chơi Trí Tuệ Của Chim Đa Đa (Bộ 6 Cuốn)",
+     "platform": "tiki",
+     "image": null,
+     "source": {
+      "label": "tiki.vn",
+      "checkedAt": "2026-11-16T17:15:21.434Z",
+      "goPath": null
+     },
+     "expiresAt": "2026-11-19T17:15:21.434Z",
+     "refresh_by": "2026-11-19T17:15:21.434Z",
+     "expires_at": "2026-11-19T17:15:21.434Z",
+     "reason": "Combo Sân Chơi Trí Tuệ Của Chim Đa Đa (Bộ 6 Cuốn)",
+     "status": "NEEDS_AFFILIATE",
+     "statusReason": "Chưa có link affiliate được xác minh",
+     "goPath": null,
+     "priceVnd": 128250,
+     "terms": null,
+     "code": null,
+     "contextTag": null,
+     "contextScore": 0,
+     "author_line": "Nhiều tác giả · NXB Phụ Nữ Việt Nam · 70 trang · Bìa mềm",
+     "title_short": "Combo Sân Chơi Trí Tuệ Của Chim Đa Đa (Bộ 6 Cuốn)",
+     "media": {
+      "ratio": "2:3",
+      "width": 360,
+      "height": 540,
+      "fit": "cover",
+      "padding": 0,
+      "src": null,
+      "srcset": "",
+      "sizes": "(max-width: 639px) calc((100vw - 48px) / 2), (max-width: 1023px) calc((100vw - 64px) / 3), 240px",
+      "placeholderColor": "#6E5AA6",
+      "focal": {
+       "x": 0.5,
+       "y": 0.5
+      },
+      "fallback": {
+       "type": "text",
+       "text": "Combo Sân Chơi Trí Tuệ Của Chim Đa Đa (Bộ 6 Cuốn)",
+       "background": "#6E5AA6",
+       "color": "#FFFFFF",
+       "platform": "tiki",
+       "excludeFromImageRow": false,
+       "active": true
+      }
+     }
+    },
+    {
+     "id": "tiki:book-tiki-980854",
+     "rank": 4,
+     "title": "Sophie Quire Và Người Gác Truyện Cuối Cùng",
+     "platform": "tiki",
+     "image": null,
+     "source": {
+      "label": "tiki.vn",
+      "checkedAt": "2026-11-16T17:15:22.391Z",
+      "goPath": null
+     },
+     "expiresAt": "2026-11-19T17:15:22.391Z",
+     "refresh_by": "2026-11-19T17:15:22.391Z",
+     "expires_at": "2026-11-19T17:15:22.391Z",
+     "reason": "Sophie Quire Và Người Gác Truyện Cuối Cùng",
+     "status": "NEEDS_AFFILIATE",
+     "statusReason": "Chưa có link affiliate được xác minh",
+     "goPath": null,
+     "priceVnd": 96000,
+     "terms": null,
+     "code": null,
+     "contextTag": null,
+     "contextScore": 0,
+     "author_line": "Jonathan Auxier · Huy Hoàng Bookstore · 485 trang · Bìa mềm",
+     "title_short": "Sophie Quire Và Người Gác Truyện Cuối Cùng",
+     "media": {
+      "ratio": "2:3",
+      "width": 360,
+      "height": 540,
+      "fit": "cover",
+      "padding": 0,
+      "src": null,
+      "srcset": "",
+      "sizes": "(max-width: 639px) calc((100vw - 48px) / 2), (max-width: 1023px) calc((100vw - 64px) / 3), 240px",
+      "placeholderColor": "#6E5AA6",
+      "focal": {
+       "x": 0.5,
+       "y": 0.5
+      },
+      "fallback": {
+       "type": "text",
+       "text": "Sophie Quire Và Người Gác Truyện Cuối Cùng",
+       "background": "#6E5AA6",
+       "color": "#FFFFFF",
+       "platform": "tiki",
+       "excludeFromImageRow": false,
+       "active": true
+      }
+     }
+    },
+    {
+     "id": "tiki:book-tiki-1449711",
+     "rank": 5,
+     "title": "Combo Từ Những Hạt Mầm (Trọn Bộ 5 Quyển)",
+     "platform": "tiki",
+     "image": null,
+     "source": {
+      "label": "tiki.vn",
+      "checkedAt": "2026-11-17T01:03:56.136Z",
+      "goPath": null
+     },
+     "expiresAt": "2026-11-20T01:03:56.136Z",
+     "refresh_by": "2026-11-20T01:03:56.136Z",
+     "expires_at": "2026-11-20T01:03:56.136Z",
+     "reason": "Combo Từ Những Hạt Mầm (Trọn Bộ 5 Quyển)",
+     "status": "NEEDS_AFFILIATE",
+     "statusReason": "Chưa có link affiliate được xác minh",
+     "goPath": null,
+     "priceVnd": 60000,
+     "terms": null,
+     "code": null,
+     "contextTag": null,
+     "contextScore": 0,
+     "author_line": "Nhiều tác giả · Nhà Xuất Bản Kim Đồng · 24 trang · Bìa mềm",
+     "title_short": "Combo Từ Những Hạt Mầm (Trọn Bộ 5 Quyển)",
+     "media": {
+      "ratio": "2:3",
+      "width": 360,
+      "height": 540,
+      "fit": "cover",
+      "padding": 0,
+      "src": null,
+      "srcset": "",
+      "sizes": "(max-width: 639px) calc((100vw - 48px) / 2), (max-width: 1023px) calc((100vw - 64px) / 3), 240px",
+      "placeholderColor": "#6E5AA6",
+      "focal": {
+       "x": 0.5,
+       "y": 0.5
+      },
+      "fallback": {
+       "type": "text",
+       "text": "Combo Từ Những Hạt Mầm (Trọn Bộ 5 Quyển)",
+       "background": "#6E5AA6",
+       "color": "#FFFFFF",
+       "platform": "tiki",
+       "excludeFromImageRow": false,
+       "active": true
+      }
+     }
+    },
+    {
+     "id": "tiki:book-tiki-3906211",
+     "rank": 6,
+     "title": "Gặm tiếng anh mỗi ngày cùng Woo Bo Hyun",
+     "platform": "tiki",
+     "image": null,
+     "source": {
+      "label": "tiki.vn",
+      "checkedAt": "2026-11-16T17:15:18.817Z",
+      "goPath": null
+     },
+     "expiresAt": "2026-11-19T17:15:18.817Z",
+     "refresh_by": "2026-11-19T17:15:18.817Z",
+     "expires_at": "2026-11-19T17:15:18.817Z",
+     "reason": "Gặm tiếng anh mỗi ngày cùng Woo Bo Hyun",
+     "status": "NEEDS_AFFILIATE",
+     "statusReason": "Chưa có link affiliate được xác minh",
+     "goPath": null,
+     "priceVnd": 89400,
+     "terms": null,
+     "code": null,
+     "contextTag": null,
+     "contextScore": 0,
+     "author_line": "Woo Bo Hyun · Woobobooks · 214 trang · Bìa mềm",
+     "title_short": "Gặm tiếng anh mỗi ngày cùng Woo Bo Hyun",
+     "media": {
+      "ratio": "2:3",
+      "width": 360,
+      "height": 540,
+      "fit": "cover",
+      "padding": 0,
+      "src": null,
+      "srcset": "",
+      "sizes": "(max-width: 639px) calc((100vw - 48px) / 2), (max-width: 1023px) calc((100vw - 64px) / 3), 240px",
+      "placeholderColor": "#6E5AA6",
+      "focal": {
+       "x": 0.5,
+       "y": 0.5
+      },
+      "fallback": {
+       "type": "text",
+       "text": "Gặm tiếng anh mỗi ngày cùng Woo Bo Hyun",
+       "background": "#6E5AA6",
+       "color": "#FFFFFF",
+       "platform": "tiki",
+       "excludeFromImageRow": false,
+       "active": true
+      }
+     }
+    },
+    {
+     "id": "tiki:book-tiki-3908965",
+     "rank": 7,
+     "title": "Chất lừ lừ với tiếng Anh của Woo Bo Hyun",
+     "platform": "tiki",
+     "image": null,
+     "source": {
+      "label": "tiki.vn",
+      "checkedAt": "2026-11-16T17:15:18.973Z",
+      "goPath": null
+     },
+     "expiresAt": "2026-11-19T17:15:18.973Z",
+     "refresh_by": "2026-11-19T17:15:18.973Z",
+     "expires_at": "2026-11-19T17:15:18.973Z",
+     "reason": "Chất lừ lừ với tiếng Anh của Woo Bo Hyun",
+     "status": "NEEDS_AFFILIATE",
+     "statusReason": "Chưa có link affiliate được xác minh",
+     "goPath": null,
+     "priceVnd": 89400,
+     "terms": null,
+     "code": null,
+     "contextTag": null,
+     "contextScore": 0,
+     "author_line": "Woo Bo Hyun · CÔNG TY TNHH MỘT THÀNH VIÊN WOO BO HYUN · 226 trang · Bìa mềm",
+     "title_short": "Chất lừ lừ với tiếng Anh của Woo Bo Hyun",
+     "media": {
+      "ratio": "2:3",
+      "width": 360,
+      "height": 540,
+      "fit": "cover",
+      "padding": 0,
+      "src": null,
+      "srcset": "",
+      "sizes": "(max-width: 639px) calc((100vw - 48px) / 2), (max-width: 1023px) calc((100vw - 64px) / 3), 240px",
+      "placeholderColor": "#6E5AA6",
+      "focal": {
+       "x": 0.5,
+       "y": 0.5
+      },
+      "fallback": {
+       "type": "text",
+       "text": "Chất lừ lừ với tiếng Anh của Woo Bo Hyun",
+       "background": "#6E5AA6",
+       "color": "#FFFFFF",
+       "platform": "tiki",
+       "excludeFromImageRow": false,
+       "active": true
+      }
+     }
+    },
+    {
+     "id": "tiki:book-tiki-5907395",
+     "rank": 8,
+     "title": "Truyện Cổ Andersen",
+     "platform": "tiki",
+     "image": null,
+     "source": {
+      "label": "tiki.vn",
+      "checkedAt": "2026-11-17T05:20:28.653Z",
+      "goPath": null
+     },
+     "expiresAt": "2026-11-20T05:20:28.653Z",
+     "refresh_by": "2026-11-20T05:20:28.653Z",
+     "expires_at": "2026-11-20T05:20:28.653Z",
+     "reason": "Truyện Cổ Andersen",
+     "status": "NEEDS_AFFILIATE",
+     "statusReason": "Chưa có link affiliate được xác minh",
+     "goPath": null,
+     "priceVnd": 105700,
+     "terms": null,
+     "code": null,
+     "contextTag": null,
+     "contextScore": 0,
+     "author_line": "Hans Christian Andersen · Tân Việt · 123 trang · Bìa cứng",
+     "title_short": "Truyện Cổ Andersen",
+     "media": {
+      "ratio": "2:3",
+      "width": 360,
+      "height": 540,
+      "fit": "cover",
+      "padding": 0,
+      "src": null,
+      "srcset": "",
+      "sizes": "(max-width: 639px) calc((100vw - 48px) / 2), (max-width: 1023px) calc((100vw - 64px) / 3), 240px",
+      "placeholderColor": "#6E5AA6",
+      "focal": {
+       "x": 0.5,
+       "y": 0.5
+      },
+      "fallback": {
+       "type": "text",
+       "text": "Truyện Cổ Andersen",
+       "background": "#6E5AA6",
+       "color": "#FFFFFF",
+       "platform": "tiki",
+       "excludeFromImageRow": false,
+       "active": true
+      }
+     }
+    },
+    {
+     "id": "tiki:book-tiki-5477201",
+     "rank": 9,
+     "title": "Nghệ Thuật Quản Lý Con Người",
+     "platform": "tiki",
+     "image": null,
+     "source": {
+      "label": "tiki.vn",
+      "checkedAt": "2026-11-17T01:04:00.562Z",
+      "goPath": null
+     },
+     "expiresAt": "2026-11-20T01:04:00.562Z",
+     "refresh_by": "2026-11-20T01:04:00.562Z",
+     "expires_at": "2026-11-20T01:04:00.562Z",
+     "reason": "Nghệ Thuật Quản Lý Con Người",
+     "status": "NEEDS_AFFILIATE",
+     "statusReason": "Chưa có link affiliate được xác minh",
+     "goPath": null,
+     "priceVnd": 74250,
+     "terms": null,
+     "code": null,
+     "contextTag": null,
+     "contextScore": 0,
+     "author_line": "Michael Armstrong · VanLangBooks · 216 trang · Bìa mềm",
+     "title_short": "Nghệ Thuật Quản Lý Con Người",
+     "media": {
+      "ratio": "2:3",
+      "width": 360,
+      "height": 540,
+      "fit": "cover",
+      "padding": 0,
+      "src": null,
+      "srcset": "",
+      "sizes": "(max-width: 639px) calc((100vw - 48px) / 2), (max-width: 1023px) calc((100vw - 64px) / 3), 240px",
+      "placeholderColor": "#6E5AA6",
+      "focal": {
+       "x": 0.5,
+       "y": 0.5
+      },
+      "fallback": {
+       "type": "text",
+       "text": "Nghệ Thuật Quản Lý Con Người",
+       "background": "#6E5AA6",
+       "color": "#FFFFFF",
+       "platform": "tiki",
+       "excludeFromImageRow": false,
+       "active": true
+      }
+     }
+    },
+    {
+     "id": "tiki:book-tiki-8307670",
+     "rank": 10,
+     "title": "Những Chàng Trai Xấu Tính (Truyện Dài) - Tái Bản",
+     "platform": "tiki",
+     "image": null,
+     "source": {
+      "label": "tiki.vn",
+      "checkedAt": "2026-11-16T17:15:26.817Z",
+      "goPath": null
+     },
+     "expiresAt": "2026-11-19T17:15:26.817Z",
+     "refresh_by": "2026-11-19T17:15:26.817Z",
+     "expires_at": "2026-11-19T17:15:26.817Z",
+     "reason": "Những Chàng Trai Xấu Tính (Truyện Dài) - Tái Bản",
+     "status": "NEEDS_AFFILIATE",
+     "statusReason": "Chưa có link affiliate được xác minh",
+     "goPath": null,
+     "priceVnd": 63000,
+     "terms": null,
+     "code": null,
+     "contextTag": null,
+     "contextScore": 0,
+     "author_line": "Nguyễn Nhật Ánh · NXB Trẻ · 160 trang · Bìa mềm",
+     "title_short": "Những Chàng Trai Xấu Tính (Truyện Dài) - Tái Bản",
+     "media": {
+      "ratio": "2:3",
+      "width": 360,
+      "height": 540,
+      "fit": "cover",
+      "padding": 0,
+      "src": null,
+      "srcset": "",
+      "sizes": "(max-width: 639px) calc((100vw - 48px) / 2), (max-width: 1023px) calc((100vw - 64px) / 3), 240px",
+      "placeholderColor": "#6E5AA6",
+      "focal": {
+       "x": 0.5,
+       "y": 0.5
+      },
+      "fallback": {
+       "type": "text",
+       "text": "Những Chàng Trai Xấu Tính (Truyện Dài) - Tái Bản",
+       "background": "#6E5AA6",
+       "color": "#FFFFFF",
+       "platform": "tiki",
+       "excludeFromImageRow": false,
+       "active": true
+      }
+     }
+    },
+    {
+     "id": "tiki:book-tiki-8293202",
+     "rank": 11,
+     "title": "Tiếng Hàn cơ bản cùng Cheri Hyeri (Tái bản)",
+     "platform": "tiki",
+     "image": null,
+     "source": {
+      "label": "tiki.vn",
+      "checkedAt": "2026-11-16T17:15:24.547Z",
+      "goPath": null
+     },
+     "expiresAt": "2026-11-19T17:15:24.547Z",
+     "refresh_by": "2026-11-19T17:15:24.547Z",
+     "expires_at": "2026-11-19T17:15:24.547Z",
+     "reason": "Tiếng Hàn cơ bản cùng Cheri Hyeri (Tái bản)",
+     "status": "NEEDS_AFFILIATE",
+     "statusReason": "Chưa có link affiliate được xác minh",
+     "goPath": null,
+     "priceVnd": 143400,
+     "terms": null,
+     "code": null,
+     "contextTag": null,
+     "contextScore": 0,
+     "author_line": "Kim Hye Ri · Woobobooks · 196 trang · Bìa mềm",
+     "title_short": "Tiếng Hàn cơ bản cùng Cheri Hyeri (Tái bản)",
+     "media": {
+      "ratio": "2:3",
+      "width": 360,
+      "height": 540,
+      "fit": "cover",
+      "padding": 0,
+      "src": null,
+      "srcset": "",
+      "sizes": "(max-width: 639px) calc((100vw - 48px) / 2), (max-width: 1023px) calc((100vw - 64px) / 3), 240px",
+      "placeholderColor": "#6E5AA6",
+      "focal": {
+       "x": 0.5,
+       "y": 0.5
+      },
+      "fallback": {
+       "type": "text",
+       "text": "Tiếng Hàn cơ bản cùng Cheri Hyeri (Tái bản)",
+       "background": "#6E5AA6",
+       "color": "#FFFFFF",
+       "platform": "tiki",
+       "excludeFromImageRow": false,
+       "active": true
+      }
+     }
+    }
+   ]
   },
   {
    "id": "countdown11",
@@ -107,19 +4052,17 @@
   "schema": "jayt-danang-context-v1",
   "city": "da-nang",
   "timeZone": "Asia/Ho_Chi_Minh",
-  "localDate": "2026-11-14",
-  "hour": 4,
-  "weekday": 6,
+  "localDate": "2026-11-17",
+  "hour": 15,
+  "weekday": 2,
   "payday": false,
   "friday": false,
-  "weekend": true,
-  "period": "lateNight",
-  "tags": [
-   "weekend"
-  ],
-  "contextTag": "weekend",
-  "updatedAt": "2026-11-13T21:01:18.993Z",
-  "expiresAt": "2026-11-13T22:00:00.000Z",
+  "weekend": false,
+  "period": "afternoon",
+  "tags": [],
+  "contextTag": "afternoon",
+  "updatedAt": "2026-11-17T08:42:35.281Z",
+  "expiresAt": "2026-11-17T10:42:35.281Z",
   "source": {
    "calendar": "Asia/Ho_Chi_Minh; office-pay-cycle:05,10,15,25-30; Friday:14-22",
    "weather": null
@@ -128,7 +4071,7 @@
    "mode": "OFFLINE",
    "reason": "NO_CURRENT_VERIFIED_WEATHER"
   },
-  "lead": "Cuối tuần, chọn kèo vừa túi tiền."
+  "lead": "Buổi chiều, chọn vừa túi tiền."
  },
  "studio": {
   "slots": []
@@ -136,45 +4079,6 @@
  "under50k": [],
  "expiring": [],
  "rolling14DayJourney": [
-  {
-   "date": "2026-11-14",
-   "theme": "Chọn món đáng tiền",
-   "occasion": "DAILY",
-   "action": "REVIEW_SAVED",
-   "actionText": "Xem lại món đã lưu và ngân sách",
-   "eventIds": [],
-   "timeSlots": [],
-   "verified": false,
-   "targetEventId": null,
-   "verifiedExpiresAt": null,
-   "countdownSeconds": null
-  },
-  {
-   "date": "2026-11-15",
-   "theme": "Chọn món đáng tiền",
-   "occasion": "PAYDAY",
-   "action": "REVIEW_SAVED",
-   "actionText": "Xem lại món đã lưu và ngân sách",
-   "eventIds": [],
-   "timeSlots": [],
-   "verified": false,
-   "targetEventId": null,
-   "verifiedExpiresAt": null,
-   "countdownSeconds": null
-  },
-  {
-   "date": "2026-11-16",
-   "theme": "Chọn món đáng tiền",
-   "occasion": "DAILY",
-   "action": "REVIEW_SAVED",
-   "actionText": "Xem lại món đã lưu và ngân sách",
-   "eventIds": [],
-   "timeSlots": [],
-   "verified": false,
-   "targetEventId": null,
-   "verifiedExpiresAt": null,
-   "countdownSeconds": null
-  },
   {
    "date": "2026-11-17",
    "theme": "Chọn món đáng tiền",
@@ -317,117 +4221,48 @@
    "targetEventId": null,
    "verifiedExpiresAt": null,
    "countdownSeconds": null
+  },
+  {
+   "date": "2026-11-28",
+   "theme": "Chọn món đáng tiền",
+   "occasion": "DAILY",
+   "action": "REVIEW_SAVED",
+   "actionText": "Xem lại món đã lưu và ngân sách",
+   "eventIds": [],
+   "timeSlots": [],
+   "verified": false,
+   "targetEventId": null,
+   "verifiedExpiresAt": null,
+   "countdownSeconds": null
+  },
+  {
+   "date": "2026-11-29",
+   "theme": "Chọn món đáng tiền",
+   "occasion": "DAILY",
+   "action": "REVIEW_SAVED",
+   "actionText": "Xem lại món đã lưu và ngân sách",
+   "eventIds": [],
+   "timeSlots": [],
+   "verified": false,
+   "targetEventId": null,
+   "verifiedExpiresAt": null,
+   "countdownSeconds": null
+  },
+  {
+   "date": "2026-11-30",
+   "theme": "Chọn món đáng tiền",
+   "occasion": "DAILY",
+   "action": "REVIEW_SAVED",
+   "actionText": "Xem lại món đã lưu và ngân sách",
+   "eventIds": [],
+   "timeSlots": [],
+   "verified": false,
+   "targetEventId": null,
+   "verifiedExpiresAt": null,
+   "countdownSeconds": null
   }
  ],
  "week_timeline": [
-  {
-   "at": "2026-11-13T22:00:00.000Z",
-   "kind": "event",
-   "label": "Giao lưu Chạy bộ cuối tuần Công viên Biển Đông (Sơn Trà)",
-   "source_ref": "danangfantasticity.com/cam-nang/cong-vien-bien-dong-da-nang.html"
-  },
-  {
-   "at": "2026-11-14T00:30:00.000Z",
-   "kind": "event",
-   "label": "Không gian Trưng bày Nghệ thuật Công viên APEC (Hải Châu)",
-   "source_ref": "danangfantasticity.com/tin-tuc/cong-vien-apec-da-nang.html"
-  },
-  {
-   "at": "2026-11-14T08:00:00.000Z",
-   "kind": "event",
-   "label": "Tuyến phố đi bộ Bạch Đằng về đêm (Hải Châu)",
-   "source_ref": "haichau.danang.gov.vn/"
-  },
-  {
-   "at": "2026-11-14T10:30:00.000Z",
-   "kind": "event",
-   "label": "Chợ đêm Helio & Tổ hợp Ẩm thực Âm nhạc Ngoài trời (Hải Châu)",
-   "source_ref": "helio.vn/vi/cho-dem-helio/"
-  },
-  {
-   "at": "2026-11-14T11:00:00.000Z",
-   "kind": "event",
-   "label": "Chợ đêm Sơn Trà ẩm thực và lưu niệm bờ Đông Cầu Rồng (Sơn Trà)",
-   "source_ref": "danangfantasticity.com/am-thuc/cho-dem-son-tra.html"
-  },
-  {
-   "at": "2026-11-14T12:30:00.000Z",
-   "kind": "event",
-   "label": "Đêm nhạc Acoustic và Âm nhạc đường phố Bờ Đông Sông Hàn (Sơn Trà)",
-   "source_ref": "danangfantasticity.com/su-kien/am-nhac-duong-pho-da-nang.html"
-  },
-  {
-   "at": "2026-11-14T14:00:00.000Z",
-   "kind": "event",
-   "label": "Cầu Rồng phun lửa và phun nước cuối tuần (Hải Châu - Sơn Trà)",
-   "source_ref": "danangfantasticity.com/tin-tuc/cau-rong-da-nang-phun-lua-phun-nuoc.html"
-  },
-  {
-   "at": "2026-11-14T16:00:00.000Z",
-   "kind": "event",
-   "label": "Cầu Sông Hàn quay nhịp giữa phục vụ du khách (Hải Châu - Sơn Trà)",
-   "source_ref": "danangfantasticity.com/tin-tuc/lich-quay-cau-song-han.html"
-  },
-  {
-   "at": "2026-11-14T22:00:00.000Z",
-   "kind": "event",
-   "label": "Giao lưu Chạy bộ cuối tuần Công viên Biển Đông (Sơn Trà)",
-   "source_ref": "danangfantasticity.com/cam-nang/cong-vien-bien-dong-da-nang.html"
-  },
-  {
-   "at": "2026-11-15T00:30:00.000Z",
-   "kind": "event",
-   "label": "Không gian Trưng bày Nghệ thuật Công viên APEC (Hải Châu)",
-   "source_ref": "danangfantasticity.com/tin-tuc/cong-vien-apec-da-nang.html"
-  },
-  {
-   "at": "2026-11-15T08:00:00.000Z",
-   "kind": "event",
-   "label": "Tuyến phố đi bộ Bạch Đằng về đêm (Hải Châu)",
-   "source_ref": "haichau.danang.gov.vn/"
-  },
-  {
-   "at": "2026-11-15T10:30:00.000Z",
-   "kind": "event",
-   "label": "Chợ đêm Helio & Tổ hợp Ẩm thực Âm nhạc Ngoài trời (Hải Châu)",
-   "source_ref": "helio.vn/vi/cho-dem-helio/"
-  },
-  {
-   "at": "2026-11-15T11:00:00.000Z",
-   "kind": "event",
-   "label": "Chợ đêm Sơn Trà ẩm thực và lưu niệm bờ Đông Cầu Rồng (Sơn Trà)",
-   "source_ref": "danangfantasticity.com/am-thuc/cho-dem-son-tra.html"
-  },
-  {
-   "at": "2026-11-15T12:30:00.000Z",
-   "kind": "event",
-   "label": "Đêm nhạc Acoustic và Âm nhạc đường phố Bờ Đông Sông Hàn (Sơn Trà)",
-   "source_ref": "danangfantasticity.com/su-kien/am-nhac-duong-pho-da-nang.html"
-  },
-  {
-   "at": "2026-11-15T14:00:00.000Z",
-   "kind": "event",
-   "label": "Cầu Rồng phun lửa và phun nước cuối tuần (Hải Châu - Sơn Trà)",
-   "source_ref": "danangfantasticity.com/tin-tuc/cau-rong-da-nang-phun-lua-phun-nuoc.html"
-  },
-  {
-   "at": "2026-11-15T16:00:00.000Z",
-   "kind": "event",
-   "label": "Cầu Sông Hàn quay nhịp giữa phục vụ du khách (Hải Châu - Sơn Trà)",
-   "source_ref": "danangfantasticity.com/tin-tuc/lich-quay-cau-song-han.html"
-  },
-  {
-   "at": "2026-11-16T10:30:00.000Z",
-   "kind": "event",
-   "label": "Chợ đêm Helio & Tổ hợp Ẩm thực Âm nhạc Ngoài trời (Hải Châu)",
-   "source_ref": "helio.vn/vi/cho-dem-helio/"
-  },
-  {
-   "at": "2026-11-16T11:00:00.000Z",
-   "kind": "event",
-   "label": "Chợ đêm Sơn Trà ẩm thực và lưu niệm bờ Đông Cầu Rồng (Sơn Trà)",
-   "source_ref": "danangfantasticity.com/am-thuc/cho-dem-son-tra.html"
-  },
   {
    "at": "2026-11-17T10:30:00.000Z",
    "kind": "event",
@@ -439,6 +4274,12 @@
    "kind": "event",
    "label": "Chợ đêm Sơn Trà ẩm thực và lưu niệm bờ Đông Cầu Rồng (Sơn Trà)",
    "source_ref": "danangfantasticity.com/am-thuc/cho-dem-son-tra.html"
+  },
+  {
+   "at": "2026-11-17T17:00:00.000Z",
+   "kind": "event",
+   "label": "Đà Nẵng miễn phí vé tham quan các bảo tàng nhân Ngày Văn hóa Việt Nam 24/11/2026",
+   "source_ref": "danangfantasticity.com/da-nang-mien-phi-ve-tham-quan-cac-bao-tang-nhan-ngay-van-hoa-viet-nam-24112026/"
   },
   {
    "at": "2026-11-18T10:30:00.000Z",
@@ -487,21 +4328,165 @@
    "kind": "event",
    "label": "Chợ đêm Sơn Trà ẩm thực và lưu niệm bờ Đông Cầu Rồng (Sơn Trà)",
    "source_ref": "danangfantasticity.com/am-thuc/cho-dem-son-tra.html"
+  },
+  {
+   "at": "2026-11-20T17:00:00.000Z",
+   "kind": "event",
+   "label": "Hòa Vang tổ chức phiên chợ quê – Trải nghiệm văn hóa quê hương, lan tỏa giá trị bản sắc",
+   "source_ref": "danangfantasticity.com/hoa-vang-to-chuc-phien-cho-que-trai-nghiem-van-hoa-que-huong-lan-toa-gia-tri-ban-sac/"
+  },
+  {
+   "at": "2026-11-20T22:00:00.000Z",
+   "kind": "event",
+   "label": "Giao lưu Chạy bộ cuối tuần Công viên Biển Đông (Sơn Trà)",
+   "source_ref": "danangfantasticity.com/cam-nang/cong-vien-bien-dong-da-nang.html"
+  },
+  {
+   "at": "2026-11-21T00:30:00.000Z",
+   "kind": "event",
+   "label": "Không gian Trưng bày Nghệ thuật Công viên APEC (Hải Châu)",
+   "source_ref": "danangfantasticity.com/tin-tuc/cong-vien-apec-da-nang.html"
+  },
+  {
+   "at": "2026-11-21T08:00:00.000Z",
+   "kind": "event",
+   "label": "Tuyến phố đi bộ Bạch Đằng về đêm (Hải Châu)",
+   "source_ref": "haichau.danang.gov.vn/"
+  },
+  {
+   "at": "2026-11-21T10:30:00.000Z",
+   "kind": "event",
+   "label": "Chợ đêm Helio & Tổ hợp Ẩm thực Âm nhạc Ngoài trời (Hải Châu)",
+   "source_ref": "helio.vn/vi/cho-dem-helio/"
+  },
+  {
+   "at": "2026-11-21T11:00:00.000Z",
+   "kind": "event",
+   "label": "Chợ đêm Sơn Trà ẩm thực và lưu niệm bờ Đông Cầu Rồng (Sơn Trà)",
+   "source_ref": "danangfantasticity.com/am-thuc/cho-dem-son-tra.html"
+  },
+  {
+   "at": "2026-11-21T12:30:00.000Z",
+   "kind": "event",
+   "label": "Đêm nhạc Acoustic và Âm nhạc đường phố Bờ Đông Sông Hàn (Sơn Trà)",
+   "source_ref": "danangfantasticity.com/su-kien/am-nhac-duong-pho-da-nang.html"
+  },
+  {
+   "at": "2026-11-21T14:00:00.000Z",
+   "kind": "event",
+   "label": "Cầu Rồng phun lửa và phun nước cuối tuần (Hải Châu - Sơn Trà)",
+   "source_ref": "danangfantasticity.com/tin-tuc/cau-rong-da-nang-phun-lua-phun-nuoc.html"
+  },
+  {
+   "at": "2026-11-21T16:00:00.000Z",
+   "kind": "event",
+   "label": "Cầu Sông Hàn quay nhịp giữa phục vụ du khách (Hải Châu - Sơn Trà)",
+   "source_ref": "danangfantasticity.com/tin-tuc/lich-quay-cau-song-han.html"
+  },
+  {
+   "at": "2026-11-21T17:00:00.000Z",
+   "kind": "event",
+   "label": "Chuỗi hoạt động “Chạm di sản văn hóa Chăm Pa” tại Mỹ Sơn từ ngày 22 đến 26/11/2026",
+   "source_ref": "danangfantasticity.com/cham-di-san-van-hoa-cham-pa-tai-my-son/"
+  },
+  {
+   "at": "2026-11-21T22:00:00.000Z",
+   "kind": "event",
+   "label": "Giao lưu Chạy bộ cuối tuần Công viên Biển Đông (Sơn Trà)",
+   "source_ref": "danangfantasticity.com/cam-nang/cong-vien-bien-dong-da-nang.html"
+  },
+  {
+   "at": "2026-11-22T00:30:00.000Z",
+   "kind": "event",
+   "label": "Không gian Trưng bày Nghệ thuật Công viên APEC (Hải Châu)",
+   "source_ref": "danangfantasticity.com/tin-tuc/cong-vien-apec-da-nang.html"
+  },
+  {
+   "at": "2026-11-22T08:00:00.000Z",
+   "kind": "event",
+   "label": "Tuyến phố đi bộ Bạch Đằng về đêm (Hải Châu)",
+   "source_ref": "haichau.danang.gov.vn/"
+  },
+  {
+   "at": "2026-11-22T10:30:00.000Z",
+   "kind": "event",
+   "label": "Chợ đêm Helio & Tổ hợp Ẩm thực Âm nhạc Ngoài trời (Hải Châu)",
+   "source_ref": "helio.vn/vi/cho-dem-helio/"
+  },
+  {
+   "at": "2026-11-22T11:00:00.000Z",
+   "kind": "event",
+   "label": "Chợ đêm Sơn Trà ẩm thực và lưu niệm bờ Đông Cầu Rồng (Sơn Trà)",
+   "source_ref": "danangfantasticity.com/am-thuc/cho-dem-son-tra.html"
+  },
+  {
+   "at": "2026-11-22T12:30:00.000Z",
+   "kind": "event",
+   "label": "Đêm nhạc Acoustic và Âm nhạc đường phố Bờ Đông Sông Hàn (Sơn Trà)",
+   "source_ref": "danangfantasticity.com/su-kien/am-nhac-duong-pho-da-nang.html"
+  },
+  {
+   "at": "2026-11-22T14:00:00.000Z",
+   "kind": "event",
+   "label": "Cầu Rồng phun lửa và phun nước cuối tuần (Hải Châu - Sơn Trà)",
+   "source_ref": "danangfantasticity.com/tin-tuc/cau-rong-da-nang-phun-lua-phun-nuoc.html"
+  },
+  {
+   "at": "2026-11-22T16:00:00.000Z",
+   "kind": "event",
+   "label": "Cầu Sông Hàn quay nhịp giữa phục vụ du khách (Hải Châu - Sơn Trà)",
+   "source_ref": "danangfantasticity.com/tin-tuc/lich-quay-cau-song-han.html"
+  },
+  {
+   "at": "2026-11-22T17:00:00.000Z",
+   "kind": "event",
+   "label": "Các sự kiện hưởng ứng Ngày Văn hóa Việt Nam 24/11 và Tuần Văn hóa – Đại đoàn kết dân tộc năm 2026",
+   "source_ref": "danangfantasticity.com/cac-su-kien-huong-ung-ngay-van-hoa-viet-nam-24-11-va-tuan-van-hoa-dai-doan-ket-dan-toc-2026/"
+  },
+  {
+   "at": "2026-11-22T17:00:00.000Z",
+   "kind": "event",
+   "label": "Chương trình “Di sản văn hóa Đà Nẵng – Mạch nguồn và dòng chảy” tại Bảo tàng Đà Nẵng – Cơ sở 2",
+   "source_ref": "danangfantasticity.com/di-san-van-hoa-da-nang-mach-nguon-va-dong-chay-bao-tang-da-nang-co-so-2/"
+  },
+  {
+   "at": "2026-11-22T17:00:00.000Z",
+   "kind": "event",
+   "label": "Hội An cuối năm 2026 – Trải nghiệm di sản từ bảo tàng đến phố cổ",
+   "source_ref": "danangfantasticity.com/hoi-an-cuoi-nam-2026-trai-nghiem-di-san-tu-bao-tang-den-pho-co/"
+  },
+  {
+   "at": "2026-11-22T17:00:00.000Z",
+   "kind": "event",
+   "label": "Trưng bày tác phẩm mỹ thuật do Hội Mỹ thuật Việt Nam chuyển giao năm 2026 tại Bảo tàng Mỹ thuật Đà Nẵng",
+   "source_ref": "danangfantasticity.com/trung-bay-tac-pham-my-thuat-do-hoi-my-thuat-viet-nam-chuyen-giao-nam-2026-tai-bao-tang-my-thuat-da-nang/"
+  },
+  {
+   "at": "2026-11-23T10:30:00.000Z",
+   "kind": "event",
+   "label": "Chợ đêm Helio & Tổ hợp Ẩm thực Âm nhạc Ngoài trời (Hải Châu)",
+   "source_ref": "helio.vn/vi/cho-dem-helio/"
+  },
+  {
+   "at": "2026-11-23T11:00:00.000Z",
+   "kind": "event",
+   "label": "Chợ đêm Sơn Trà ẩm thực và lưu niệm bờ Đông Cầu Rồng (Sơn Trà)",
+   "source_ref": "danangfantasticity.com/am-thuc/cho-dem-son-tra.html"
   }
  ],
  "assistantCombos": {
   "schema": "jayt-assistant-combos-v1",
-  "generatedAt": "2026-11-13T21:01:18.993Z",
-  "expiresAt": "2026-11-13T23:01:18.993Z",
+  "generatedAt": "2026-11-17T08:42:35.281Z",
+  "expiresAt": "2026-11-17T10:42:35.281Z",
   "fixtureOnly": false,
-  "contextExpiresAt": "2026-11-13T22:00:00.000Z",
+  "contextExpiresAt": "2026-11-17T10:42:35.281Z",
   "recommendationOrder": [
    "budgets",
    "meals",
    "tonight"
   ],
   "timeZone": "Asia/Ho_Chi_Minh",
-  "currentMealSlot": "khuya",
+  "currentMealSlot": "chieu",
   "budgets": {
    "100000": {
     "status": "EMPTY",
@@ -537,12 +4522,12 @@
    },
    "chieu": {
     "status": "EMPTY",
-    "reason": "OUTSIDE_CURRENT_MEAL_SLOT",
+    "reason": "NO_OPEN_SAME_DISTRICT_BACKUP",
     "answer": null
    },
    "khuya": {
     "status": "EMPTY",
-    "reason": "NO_OPEN_SAME_DISTRICT_BACKUP",
+    "reason": "OUTSIDE_CURRENT_MEAL_SLOT",
     "answer": null
    }
   },
@@ -709,7 +4694,7 @@
  "copy": {
   "tips": [],
   "blockLeads": {},
-  "generatedAt": "2026-11-13T21:01:18.993Z",
+  "generatedAt": "2026-11-17T08:42:35.281Z",
   "hero": "Mỗi ngày chọn đáng tiền.",
   "leads": {
    "deals": "Chọn Deal đáng tiền.",
@@ -727,62 +4712,363 @@
    "quick-picks": "Chọn Chọn nhanh.",
    "my-cabinet": "Chọn Tủ của tôi."
   },
-  "cards": {},
+  "cards": {
+   "danang-places:osm-node-10310109109:hours": {
+    "evidence": "Nguồn: openstreetmap.org.",
+    "reason": "Nguồn: openstreetmap.org."
+   },
+   "danang-places:osm-node-10312895500:hours": {
+    "evidence": "Nguồn: openstreetmap.org.",
+    "reason": "Nguồn: openstreetmap.org."
+   },
+   "danang-places:osm-node-10749874405:hours": {
+    "evidence": "Nguồn: openstreetmap.org.",
+    "reason": "Nguồn: openstreetmap.org."
+   },
+   "danang-places:osm-node-10768300006:hours": {
+    "evidence": "Nguồn: openstreetmap.org.",
+    "reason": "Nguồn: openstreetmap.org."
+   },
+   "danang-places:osm-node-10768346405:hours": {
+    "evidence": "Nguồn: openstreetmap.org.",
+    "reason": "Nguồn: openstreetmap.org."
+   },
+   "danang-places:osm-node-10773540605:hours": {
+    "evidence": "Nguồn: openstreetmap.org.",
+    "reason": "Nguồn: openstreetmap.org."
+   },
+   "danang-places:osm-node-10775822705:hours": {
+    "evidence": "Nguồn: openstreetmap.org.",
+    "reason": "Nguồn: openstreetmap.org."
+   },
+   "danang-places:osm-node-10777276806:hours": {
+    "evidence": "Nguồn: openstreetmap.org.",
+    "reason": "Nguồn: openstreetmap.org."
+   },
+   "danang-places:osm-node-10777962706:hours": {
+    "evidence": "Nguồn: openstreetmap.org.",
+    "reason": "Nguồn: openstreetmap.org."
+   },
+   "danang-places:osm-node-10779745505:hours": {
+    "evidence": "Nguồn: openstreetmap.org.",
+    "reason": "Nguồn: openstreetmap.org."
+   },
+   "danang-places:osm-node-10783641305:hours": {
+    "evidence": "Nguồn: openstreetmap.org.",
+    "reason": "Nguồn: openstreetmap.org."
+   },
+   "danang-places:osm-node-10798682806:hours": {
+    "evidence": "Nguồn: openstreetmap.org.",
+    "reason": "Nguồn: openstreetmap.org."
+   },
+   "danang-places:osm-node-11684513272:hours": {
+    "evidence": "Nguồn: openstreetmap.org.",
+    "reason": "Nguồn: openstreetmap.org."
+   },
+   "danang-places:osm-node-11715206469:hours": {
+    "evidence": "Nguồn: openstreetmap.org.",
+    "reason": "Nguồn: openstreetmap.org."
+   },
+   "danang-places:osm-node-11758839350:hours": {
+    "evidence": "Nguồn: openstreetmap.org.",
+    "reason": "Nguồn: openstreetmap.org."
+   },
+   "danang-places:osm-node-11906556370:hours": {
+    "evidence": "Nguồn: openstreetmap.org.",
+    "reason": "Nguồn: openstreetmap.org."
+   },
+   "danang-places:osm-node-11906566069:hours": {
+    "evidence": "Nguồn: openstreetmap.org.",
+    "reason": "Nguồn: openstreetmap.org."
+   },
+   "danang-places:osm-node-11906566169:hours": {
+    "evidence": "Nguồn: openstreetmap.org.",
+    "reason": "Nguồn: openstreetmap.org."
+   },
+   "danang-places:osm-node-11934061598:hours": {
+    "evidence": "Nguồn: openstreetmap.org.",
+    "reason": "Nguồn: openstreetmap.org."
+   },
+   "danang-places:osm-node-11951128766:hours": {
+    "evidence": "Nguồn: openstreetmap.org.",
+    "reason": "Nguồn: openstreetmap.org."
+   },
+   "danang-places:osm-node-12019369169:hours": {
+    "evidence": "Nguồn: openstreetmap.org.",
+    "reason": "Nguồn: openstreetmap.org."
+   },
+   "danang-places:osm-node-12032859170:hours": {
+    "evidence": "Nguồn: openstreetmap.org.",
+    "reason": "Nguồn: openstreetmap.org."
+   },
+   "danang-places:osm-node-12109646801:hours": {
+    "evidence": "Nguồn: openstreetmap.org.",
+    "reason": "Nguồn: openstreetmap.org."
+   },
+   "danang-places:osm-node-12171219561:hours": {
+    "evidence": "Nguồn: openstreetmap.org.",
+    "reason": "Nguồn: openstreetmap.org."
+   },
+   "danang-cinemas:osm-node-2148666607:cinema": {
+    "evidence": "Nguồn: openstreetmap.org.",
+    "reason": "Nguồn: openstreetmap.org."
+   },
+   "danang-cinemas:osm-node-5542427121:cinema": {
+    "evidence": "Nguồn: openstreetmap.org.",
+    "reason": "Nguồn: openstreetmap.org."
+   },
+   "danang-cinemas:osm-node-6520986632:cinema": {
+    "evidence": "Nguồn: openstreetmap.org.",
+    "reason": "Nguồn: openstreetmap.org."
+   },
+   "danang-cinemas:osm-node-12608973951:cinema": {
+    "evidence": "Nguồn: openstreetmap.org.",
+    "reason": "Nguồn: openstreetmap.org."
+   },
+   "danang-cinemas:osm-node-14109229682:cinema": {
+    "evidence": "Nguồn: openstreetmap.org.",
+    "reason": "Nguồn: openstreetmap.org."
+   },
+   "danang-events:dn-event-aMOyYSB2YW5nIHThu5UgY2jh": {
+    "evidence": "Nguồn: danangfantasticity.com.",
+    "reason": "Sự kiện đang diễn ra hoặc sắp diễn ra ở Đà Nẵng theo cổng du lịch thành phố"
+   },
+   "danang-events:dn-event-Y3Xhu5ljIHRoaSDigJxk4buH": {
+    "evidence": "Nguồn: danangfantasticity.com.",
+    "reason": "Sự kiện đang diễn ra hoặc sắp diễn ra ở Đà Nẵng theo cổng du lịch thành phố"
+   },
+   "danang-events:dn-event-Y8OhYyBz4buxIGtp4buHbiBo": {
+    "evidence": "Nguồn: danangfantasticity.com.",
+    "reason": "Sự kiện đang diễn ra hoặc sắp diễn ra ở Đà Nẵng theo cổng du lịch thành phố"
+   },
+   "danang-events:dn-event-Y2jGsMahbmcgdHLDrG5oIOKA": {
+    "evidence": "Nguồn: danangfantasticity.com.",
+    "reason": "Sự kiện đang diễn ra hoặc sắp diễn ra ở Đà Nẵng theo cổng du lịch thành phố"
+   },
+   "danang-events:dn-event-dHLGsG5nIGLDoHkgdMOhYyBw": {
+    "evidence": "Nguồn: danangfantasticity.com.",
+    "reason": "Sự kiện đang diễn ra hoặc sắp diễn ra ở Đà Nẵng theo cổng du lịch thành phố"
+   },
+   "danang-events:dn-event-xJHDoCBu4bq1bmcgbWnhu4Vu": {
+    "evidence": "Nguồn: danangfantasticity.com.",
+    "reason": "Sự kiện đang diễn ra hoặc sắp diễn ra ở Đà Nẵng theo cổng du lịch thành phố"
+   },
+   "danang-events:dn-event-Y2h14buXaSBob-G6oXQgxJHh": {
+    "evidence": "Nguồn: danangfantasticity.com.",
+    "reason": "Sự kiện đang diễn ra hoặc sắp diễn ra ở Đà Nẵng theo cổng du lịch thành phố"
+   },
+   "danang-events:dn-event-a2jDtG5nIGdpYW4gdHLGsG5n": {
+    "evidence": "Nguồn: danangfantasticity.com.",
+    "reason": "Sự kiện đang diễn ra hoặc sắp diễn ra ở Đà Nẵng theo cổng du lịch thành phố"
+   },
+   "danang-events:dn-event-aOG7mWkgYW4gY3Xhu5FpIG7E": {
+    "evidence": "Nguồn: danangfantasticity.com.",
+    "reason": "Sự kiện đang diễn ra hoặc sắp diễn ra ở Đà Nẵng theo cổng du lịch thành phố"
+   },
+   "danang-events:dn-event-bOG7hSBo4buZaSDEkcOobiBs": {
+    "evidence": "Nguồn: danangfantasticity.com.",
+    "reason": "Sự kiện đang diễn ra hoặc sắp diễn ra ở Đà Nẵng theo cổng du lịch thành phố"
+   },
+   "danang-events:dn-event-cGhpw6puIGNo4bujIGdpw6Fu": {
+    "evidence": "Nguồn: danangfantasticity.com.",
+    "reason": "Sự kiện đang diễn ra hoặc sắp diễn ra ở Đà Nẵng theo cổng du lịch thành phố"
+   },
+   "danang-coffee:osm-node-10312969476:hours": {
+    "evidence": "Nguồn: openstreetmap.org.",
+    "reason": "Nguồn: openstreetmap.org."
+   },
+   "danang-coffee:osm-node-11074810731:hours": {
+    "evidence": "Nguồn: openstreetmap.org.",
+    "reason": "Nguồn: openstreetmap.org."
+   },
+   "danang-coffee:osm-node-11361153194:hours": {
+    "evidence": "Nguồn: openstreetmap.org.",
+    "reason": "Nguồn: openstreetmap.org."
+   },
+   "danang-coffee:osm-node-11510069960:hours": {
+    "evidence": "Nguồn: openstreetmap.org.",
+    "reason": "Nguồn: openstreetmap.org."
+   },
+   "danang-coffee:osm-node-11602260469:hours": {
+    "evidence": "Nguồn: openstreetmap.org.",
+    "reason": "Nguồn: openstreetmap.org."
+   },
+   "danang-coffee:osm-node-11665246470:hours": {
+    "evidence": "Nguồn: openstreetmap.org.",
+    "reason": "Nguồn: openstreetmap.org."
+   },
+   "danang-coffee:osm-node-11888486669:hours": {
+    "evidence": "Nguồn: openstreetmap.org.",
+    "reason": "Nguồn: openstreetmap.org."
+   },
+   "danang-coffee:osm-node-12002534969:hours": {
+    "evidence": "Nguồn: openstreetmap.org.",
+    "reason": "Nguồn: openstreetmap.org."
+   },
+   "danang-coffee:osm-node-12165826954:hours": {
+    "evidence": "Nguồn: openstreetmap.org.",
+    "reason": "Nguồn: openstreetmap.org."
+   },
+   "danang-coffee:osm-node-12357498701:hours": {
+    "evidence": "Nguồn: openstreetmap.org.",
+    "reason": "Nguồn: openstreetmap.org."
+   },
+   "danang-coffee:osm-node-12603307807:hours": {
+    "evidence": "Nguồn: openstreetmap.org.",
+    "reason": "Nguồn: openstreetmap.org."
+   },
+   "danang-coffee:osm-node-12609115911:hours": {
+    "evidence": "Nguồn: openstreetmap.org.",
+    "reason": "Nguồn: openstreetmap.org."
+   },
+   "danang-coffee:osm-node-12612220720:hours": {
+    "evidence": "Nguồn: openstreetmap.org.",
+    "reason": "Nguồn: openstreetmap.org."
+   },
+   "danang-coffee:osm-node-12853200247:hours": {
+    "evidence": "Nguồn: openstreetmap.org.",
+    "reason": "Nguồn: openstreetmap.org."
+   },
+   "danang-coffee:osm-node-13300747869:hours": {
+    "evidence": "Nguồn: openstreetmap.org.",
+    "reason": "Nguồn: openstreetmap.org."
+   },
+   "danang-coffee:osm-node-13387865401:hours": {
+    "evidence": "Nguồn: openstreetmap.org.",
+    "reason": "Nguồn: openstreetmap.org."
+   },
+   "danang-coffee:osm-node-13394279401:hours": {
+    "evidence": "Nguồn: openstreetmap.org.",
+    "reason": "Nguồn: openstreetmap.org."
+   },
+   "danang-coffee:osm-node-13407566501:hours": {
+    "evidence": "Nguồn: openstreetmap.org.",
+    "reason": "Nguồn: openstreetmap.org."
+   },
+   "danang-coffee:osm-node-13463805801:hours": {
+    "evidence": "Nguồn: openstreetmap.org.",
+    "reason": "Nguồn: openstreetmap.org."
+   },
+   "danang-coffee:osm-node-13545998485:hours": {
+    "evidence": "Nguồn: openstreetmap.org.",
+    "reason": "Nguồn: openstreetmap.org."
+   },
+   "danang-coffee:osm-node-13563775401:hours": {
+    "evidence": "Nguồn: openstreetmap.org.",
+    "reason": "Nguồn: openstreetmap.org."
+   },
+   "danang-coffee:osm-node-13578387140:hours": {
+    "evidence": "Nguồn: openstreetmap.org.",
+    "reason": "Nguồn: openstreetmap.org."
+   },
+   "danang-coffee:osm-node-13651242101:hours": {
+    "evidence": "Nguồn: openstreetmap.org.",
+    "reason": "Nguồn: openstreetmap.org."
+   },
+   "danang-coffee:osm-node-13651634201:hours": {
+    "evidence": "Nguồn: openstreetmap.org.",
+    "reason": "Nguồn: openstreetmap.org."
+   },
+   "tiki:book-tiki-118954": {
+    "evidence": "Tiki đang treo: 237.000đ.",
+    "reason": "Sách IELTS Success Formula Academic (Kèm CD)"
+   },
+   "tiki:book-tiki-107975": {
+    "evidence": "Tiki đang treo: 115.000đ.",
+    "reason": "Sách Collins - Listening for IELTS (Quét Mã QR Để Nghe File Mp3)"
+   },
+   "tiki:book-tiki-897036": {
+    "evidence": "Tiki đang treo: 128.250đ.",
+    "reason": "Combo Sân Chơi Trí Tuệ Của Chim Đa Đa (Bộ 6 Cuốn)"
+   },
+   "tiki:book-tiki-980854": {
+    "evidence": "Tiki đang treo: 96.000đ.",
+    "reason": "Sophie Quire Và Người Gác Truyện Cuối Cùng"
+   },
+   "tiki:book-tiki-1449711": {
+    "evidence": "Tiki đang treo: 60.000đ.",
+    "reason": "Combo Từ Những Hạt Mầm (Trọn Bộ 5 Quyển)"
+   },
+   "tiki:book-tiki-3906211": {
+    "evidence": "Tiki đang treo: 89.400đ.",
+    "reason": "Gặm tiếng anh mỗi ngày cùng Woo Bo Hyun"
+   },
+   "tiki:book-tiki-3908965": {
+    "evidence": "Tiki đang treo: 89.400đ.",
+    "reason": "Chất lừ lừ với tiếng Anh của Woo Bo Hyun"
+   },
+   "tiki:book-tiki-5907395": {
+    "evidence": "Tiki đang treo: 105.700đ.",
+    "reason": "Truyện Cổ Andersen"
+   },
+   "tiki:book-tiki-5477201": {
+    "evidence": "Tiki đang treo: 74.250đ.",
+    "reason": "Nghệ Thuật Quản Lý Con Người"
+   },
+   "tiki:book-tiki-8307670": {
+    "evidence": "Tiki đang treo: 63.000đ.",
+    "reason": "Những Chàng Trai Xấu Tính (Truyện Dài) - Tái Bản"
+   },
+   "tiki:book-tiki-8293202": {
+    "evidence": "Tiki đang treo: 143.400đ.",
+    "reason": "Tiếng Hàn cơ bản cùng Cheri Hyeri (Tái bản)"
+   }
+  },
   "states": {
    "deals": {
-    "empty": "Deal đáng tiền hôm nay chưa đủ món đáng chọn.",
+    "empty": "Deal đáng tiền hôm nay chưa đủ món đáng chọn. Xem Địa điểm Đà Nẵng (24 món).",
     "error": "JayT không tải được Deal đáng tiền. Thử lại."
    },
    "vouchers-shopee": {
-    "empty": "Voucher Shopee hôm nay chưa đủ món đáng chọn.",
+    "empty": "Voucher Shopee hôm nay chưa đủ món đáng chọn. Xem Địa điểm Đà Nẵng (24 món).",
     "error": "JayT không tải được Voucher Shopee. Thử lại."
    },
    "vouchers-tiktokshop": {
-    "empty": "Voucher TikTok Shop hôm nay chưa đủ món đáng chọn.",
+    "empty": "Voucher TikTok Shop hôm nay chưa đủ món đáng chọn. Xem Địa điểm Đà Nẵng (24 món).",
     "error": "JayT không tải được Voucher TikTok Shop. Thử lại."
    },
    "vouchers-lazada": {
-    "empty": "Voucher Lazada hôm nay chưa đủ món đáng chọn.",
+    "empty": "Voucher Lazada hôm nay chưa đủ món đáng chọn. Xem Địa điểm Đà Nẵng (24 món).",
     "error": "JayT không tải được Voucher Lazada. Thử lại."
    },
    "vouchers-tiki": {
-    "empty": "Voucher Tiki hôm nay chưa đủ món đáng chọn.",
+    "empty": "Voucher Tiki hôm nay chưa đủ món đáng chọn. Xem Địa điểm Đà Nẵng (24 món).",
     "error": "JayT không tải được Voucher Tiki. Thử lại."
    },
    "vouchers-cellphones": {
-    "empty": "Voucher CellphoneS hôm nay chưa đủ món đáng chọn.",
+    "empty": "Voucher CellphoneS hôm nay chưa đủ món đáng chọn. Xem Địa điểm Đà Nẵng (24 món).",
     "error": "JayT không tải được Voucher CellphoneS. Thử lại."
    },
    "danang-places": {
-    "empty": "Địa điểm Đà Nẵng hôm nay chưa đủ món đáng chọn.",
+    "empty": "Địa điểm Đà Nẵng hôm nay chưa đủ món đáng chọn. Xem Phim và rạp (5 món).",
     "error": "JayT không tải được Địa điểm Đà Nẵng. Thử lại."
    },
    "danang-cinemas": {
-    "empty": "Phim và rạp hôm nay chưa đủ món đáng chọn.",
+    "empty": "Phim và rạp hôm nay chưa đủ món đáng chọn. Xem Sự kiện (11 món).",
     "error": "JayT không tải được Phim và rạp. Thử lại."
    },
    "danang-events": {
-    "empty": "Sự kiện hôm nay chưa đủ món đáng chọn.",
+    "empty": "Sự kiện hôm nay chưa đủ món đáng chọn. Xem Cà phê (24 món).",
     "error": "JayT không tải được Sự kiện. Thử lại."
    },
    "danang-coffee": {
-    "empty": "Cà phê hôm nay chưa đủ món đáng chọn.",
+    "empty": "Cà phê hôm nay chưa đủ món đáng chọn. Xem Sách (11 món).",
     "error": "JayT không tải được Cà phê. Thử lại."
    },
    "books": {
-    "empty": "Sách hôm nay chưa đủ món đáng chọn.",
+    "empty": "Sách hôm nay chưa đủ món đáng chọn. Xem Địa điểm Đà Nẵng (24 món).",
     "error": "JayT không tải được Sách. Thử lại."
    },
    "countdown11": {
-    "empty": "Lịch 11.11 hôm nay chưa đủ món đáng chọn.",
+    "empty": "Lịch 11.11 hôm nay chưa đủ món đáng chọn. Xem Địa điểm Đà Nẵng (24 món).",
     "error": "JayT không tải được Lịch 11.11. Thử lại."
    },
    "quick-picks": {
-    "empty": "Chọn nhanh hôm nay chưa đủ món đáng chọn.",
+    "empty": "Chọn nhanh hôm nay chưa đủ món đáng chọn. Xem Địa điểm Đà Nẵng (24 món).",
     "error": "JayT không tải được Chọn nhanh. Thử lại."
    },
    "my-cabinet": {
-    "empty": "Tủ của tôi hôm nay chưa đủ món đáng chọn.",
+    "empty": "Tủ của tôi hôm nay chưa đủ món đáng chọn. Xem Địa điểm Đà Nẵng (24 món).",
     "error": "JayT không tải được Tủ của tôi. Thử lại."
    }
   },
@@ -1323,6 +5609,1179 @@
      "id": "book-scb-4",
      "text": "Đọc khi bạn muốn rèn tính tò mò và sáng tạo cho bé.",
      "fields": []
+    }
+   ]
+  },
+  "upgrade": {
+   "hero": [
+    {
+     "id": "hero-01",
+     "text": "Bớt {saving}: {title_short}.",
+     "fields": [
+      "saving",
+      "title_short"
+     ],
+     "requires": [
+      "item.savings_amount>0",
+      "item.title_short"
+     ]
+    },
+    {
+     "id": "hero-02",
+     "text": "{title_short} bớt {saving} hôm nay.",
+     "fields": [
+      "title_short",
+      "saving"
+     ],
+     "requires": [
+      "item.savings_amount>0",
+      "item.source.checked_at<=3h"
+     ]
+    },
+    {
+     "id": "hero-03",
+     "text": "Hôm nay {title_short} bớt {saving}.",
+     "fields": [
+      "title_short",
+      "saving"
+     ],
+     "requires": [
+      "item.savings_amount>0"
+     ]
+    },
+    {
+     "id": "hero-04",
+     "text": "Món bớt nhiều nhất hôm nay: {title_short}, bớt {saving}.",
+     "fields": [
+      "title_short",
+      "saving"
+     ],
+     "requires": [
+      "item.savings_amount>0",
+      "item.savings_amount==max(snapshot.items.savings_amount)"
+     ]
+    },
+    {
+     "id": "hero-05",
+     "text": "{title_short}: bớt {saving}, còn {price}.",
+     "fields": [
+      "title_short",
+      "saving",
+      "price"
+     ],
+     "requires": [
+      "item.savings_amount>0",
+      "item.price_vnd>0"
+     ]
+    }
+   ],
+   "heroReason": [
+    {
+     "id": "reason-01",
+     "text": "Giá cũ {price_original}, nay {price} ở {platform}.",
+     "fields": [
+      "price_original",
+      "price",
+      "platform"
+     ],
+     "requires": [
+      "item.evidence_level==original",
+      "item.price_original>item.price_vnd"
+     ]
+    },
+    {
+     "id": "reason-02",
+     "text": "{platform} đang {price}, JayT xem lại lúc {checked_time}.",
+     "fields": [
+      "platform",
+      "price",
+      "checked_time"
+     ],
+     "requires": [
+      "snapshot.generated_at-item.source.checked_at<=3h"
+     ]
+    },
+    {
+     "id": "reason-03",
+     "text": "Rẻ hơn tuần trước {diff}.",
+     "fields": [
+      "diff"
+     ],
+     "requires": [
+      "item.price_history.days>=7",
+      "item.price_week_ago>item.price_vnd"
+     ]
+    },
+    {
+     "id": "reason-04",
+     "text": "Rẻ hơn {platform_b} {diff}.",
+     "fields": [
+      "platform_b",
+      "diff"
+     ],
+     "requires": [
+      "item.price_by_platform.count>=2",
+      "other platform price>item price"
+     ]
+    },
+    {
+     "id": "reason-05",
+     "text": "Thấp nhất {days} ngày qua ở {platform}.",
+     "fields": [
+      "days",
+      "platform"
+     ],
+     "requires": [
+      "item.price_min_30d.point_count>=7",
+      "item.price_vnd<=item.price_min_30d.value"
+     ]
+    }
+   ],
+   "heroCode": [
+    {
+     "id": "code-01",
+     "text": "Có mã −{code_saving} cho giỏ {basket}.",
+     "fields": [
+      "code_saving",
+      "basket"
+     ],
+     "requires": [
+      "best_coupon_for_basket[basket].discount_vnd>0"
+     ]
+    },
+    {
+     "id": "code-02",
+     "text": "Thêm mã {code}: −{code_saving} cho giỏ {basket}.",
+     "fields": [
+      "code",
+      "code_saving",
+      "basket"
+     ],
+     "requires": [
+      "best_coupon_for_basket[basket].code",
+      "discount_vnd>0"
+     ]
+    },
+    {
+     "id": "code-03",
+     "text": "Giỏ {basket} dùng mã {code} bớt {code_saving}.",
+     "fields": [
+      "basket",
+      "code",
+      "code_saving"
+     ],
+     "requires": [
+      "best_coupon_for_basket[basket].code",
+      "discount_vnd>0"
+     ]
+    }
+   ],
+   "timeChips": [
+    {
+     "id": "chip-sang",
+     "text": "Sáng nay ăn gì",
+     "fields": [],
+     "requires": [
+      "hour>=5",
+      "hour<10"
+     ]
+    },
+    {
+     "id": "chip-trua",
+     "text": "Trưa nay ăn gì",
+     "fields": [],
+     "requires": [
+      "hour>=10",
+      "hour<14"
+     ]
+    },
+    {
+     "id": "chip-chieu",
+     "text": "Chiều cà phê đâu",
+     "fields": [],
+     "requires": [
+      "hour>=14",
+      "hour<17"
+     ]
+    },
+    {
+     "id": "chip-toi",
+     "text": "Tối nay ăn gì",
+     "fields": [],
+     "requires": [
+      "hour>=17",
+      "hour<24"
+     ]
+    }
+   ],
+   "codeLead.single": [
+    {
+     "id": "lead-s01",
+     "text": "Hôm nay {platform} có {n} mã; lời nhất bớt {max}.",
+     "fields": [
+      "platform",
+      "n",
+      "max"
+     ],
+     "requires": [
+      "platforms_with_codes==1",
+      "n>0",
+      "max>0"
+     ]
+    },
+    {
+     "id": "lead-s02",
+     "text": "{platform} hôm nay có {n} mã, mã lời nhất bớt {max}.",
+     "fields": [
+      "platform",
+      "n",
+      "max"
+     ],
+     "requires": [
+      "platforms_with_codes==1",
+      "n>0",
+      "max>0"
+     ]
+    },
+    {
+     "id": "lead-s03",
+     "text": "Có {n} mã {platform} dùng được hôm nay; lời nhất bớt {max}.",
+     "fields": [
+      "n",
+      "platform",
+      "max"
+     ],
+     "requires": [
+      "platforms_with_codes==1",
+      "n>0",
+      "max>0"
+     ]
+    }
+   ],
+   "codeLead.multi": [
+    {
+     "id": "lead-m01",
+     "text": "Hôm nay có {n} mã ở {k} sàn; lời nhất bớt {max}.",
+     "fields": [
+      "n",
+      "k",
+      "max"
+     ],
+     "requires": [
+      "platforms_with_codes>=2",
+      "max>0"
+     ]
+    },
+    {
+     "id": "lead-m02",
+     "text": "{k} sàn có mã hôm nay, tổng {n} mã; lời nhất bớt {max}.",
+     "fields": [
+      "k",
+      "n",
+      "max"
+     ],
+     "requires": [
+      "platforms_with_codes>=2",
+      "max>0"
+     ]
+    },
+    {
+     "id": "lead-m03",
+     "text": "Chọn trong {n} mã của {k} sàn; mã lời nhất bớt {max}.",
+     "fields": [
+      "n",
+      "k",
+      "max"
+     ],
+     "requires": [
+      "platforms_with_codes>=2",
+      "max>0"
+     ]
+    }
+   ],
+   "budget.comboThemes": [
+    {
+     "id": "combo-ban-hoc",
+     "text": "Bàn học {budget}",
+     "fields": [
+      "budget"
+     ],
+     "requires": [
+      "3 items with category_tags in theme"
+     ]
+    },
+    {
+     "id": "combo-di-tap",
+     "text": "Đi tập {budget}",
+     "fields": [
+      "budget"
+     ],
+     "requires": [
+      "3 items with category_tags in theme"
+     ]
+    },
+    {
+     "id": "combo-sach-ca-phe",
+     "text": "Sách & cà phê {budget}",
+     "fields": [
+      "budget"
+     ],
+     "requires": [
+      "3 items with category_tags in theme"
+     ]
+    }
+   ],
+   "budget.button": [
+    {
+     "id": "budget-btn-01",
+     "text": "Giỏ {budget}",
+     "fields": [
+      "budget"
+     ],
+     "requires": [
+      "3 items distinct"
+     ]
+    },
+    {
+     "id": "budget-btn-02",
+     "text": "Dưới {budget}",
+     "fields": [
+      "budget"
+     ],
+     "requires": [
+      "3 items distinct"
+     ]
+    }
+   ],
+   "budget.buttonNames": [
+    {
+     "id": "budget-names-01",
+     "text": "{n1} · {n2} · {n3}",
+     "fields": [
+      "n1",
+      "n2",
+      "n3"
+     ],
+     "requires": [
+      "3 items distinct",
+      "set differs from other budget tiers"
+     ]
+    }
+   ],
+   "budget.comboSub": [
+    {
+     "id": "combo-sub-01",
+     "text": "3 món, tổng {total}, bớt {saving}.",
+     "fields": [
+      "total",
+      "saving"
+     ],
+     "requires": [
+      "sum of 3 prices",
+      "sum of savings_amount>0"
+     ]
+    },
+    {
+     "id": "combo-sub-02",
+     "text": "Cả bộ {total}, bớt {saving} so với giá cũ.",
+     "fields": [
+      "total",
+      "saving"
+     ],
+     "requires": [
+      "each item evidence_level==original"
+     ]
+    }
+   ],
+   "budget.comboSub.saveAll": [
+    {
+     "id": "combo-save-all",
+     "text": "Lưu cả 3",
+     "fields": [],
+     "requires": [
+      "3 items shown"
+     ]
+    }
+   ],
+   "evidence": [
+    {
+     "id": "ev-01",
+     "text": "Thấp nhất 30 ngày",
+     "fields": [],
+     "requires": [
+      "price_min_30d.window_days>=30",
+      "price_min_30d.point_count>=7",
+      "price_now<=price_min_30d.value"
+     ]
+    },
+    {
+     "id": "ev-02",
+     "text": "Thấp nhất {days} ngày qua",
+     "fields": [
+      "days"
+     ],
+     "requires": [
+      "7<=price_min_30d.window_days<30",
+      "price_min_30d.point_count>=7",
+      "price_now<=price_min_30d.value"
+     ]
+    },
+    {
+     "id": "ev-03",
+     "text": "Rẻ hơn trung bình {avg_diff}",
+     "fields": [
+      "avg_diff"
+     ],
+     "requires": [
+      "price_avg_30d.point_count>=7",
+      "price_now<price_avg_30d.value"
+     ]
+    },
+    {
+     "id": "ev-04",
+     "text": "Rẻ hơn tuần trước {diff}",
+     "fields": [
+      "diff"
+     ],
+     "requires": [
+      "price_history.days>=7",
+      "price_week_ago>price_now"
+     ]
+    },
+    {
+     "id": "ev-05",
+     "text": "Giá cũ {price_original}",
+     "fields": [
+      "price_original"
+     ],
+     "requires": [
+      "evidence_level==original",
+      "price_original>price_now"
+     ]
+    },
+    {
+     "id": "ev-06",
+     "text": "Rẻ hơn {platform_b} {diff}",
+     "fields": [
+      "platform_b",
+      "diff"
+     ],
+     "requires": [
+      "price_by_platform.count>=2",
+      "other platform price>price_now"
+     ]
+    }
+   ],
+   "chipEmpty.withOther": [
+    {
+     "id": "empty-o01",
+     "text": "Mã {platform} hôm nay chưa đủ để chọn. Xem mã {other}: {other_n} mã.",
+     "fields": [
+      "platform",
+      "other",
+      "other_n"
+     ],
+     "requires": [
+      "other platform has codes>0"
+     ]
+    },
+    {
+     "id": "empty-o02",
+     "text": "{platform} hôm nay chưa đủ mã để chọn. Mở mã {other}, đang có {other_n} mã.",
+     "fields": [
+      "platform",
+      "other",
+      "other_n"
+     ],
+     "requires": [
+      "other platform has codes>0"
+     ]
+    },
+    {
+     "id": "empty-o03",
+     "text": "Chưa đủ mã {platform} hôm nay. {other} có {other_n} mã dùng được.",
+     "fields": [
+      "platform",
+      "other",
+      "other_n"
+     ],
+     "requires": [
+      "other platform has codes>0"
+     ]
+    }
+   ],
+   "chipEmpty.withDeals": [
+    {
+     "id": "empty-d01",
+     "text": "Mã {platform} hôm nay chưa đủ để chọn. Xem {deal_n} món {platform} có giá cũ.",
+     "fields": [
+      "platform",
+      "deal_n"
+     ],
+     "requires": [
+      "platform deals with evidence original>0"
+     ]
+    },
+    {
+     "id": "empty-d02",
+     "text": "{platform} hôm nay chưa đủ mã để chọn. Mở {deal_n} deal {platform} đã kiểm.",
+     "fields": [
+      "platform",
+      "deal_n"
+     ],
+     "requires": [
+      "platform deals checked today>0"
+     ]
+    }
+   ]
+  },
+  "cardPdp": {
+   "cardSaving": [
+    {
+     "id": "cs-01",
+     "text": "Bớt {saving}",
+     "fields": [
+      "saving"
+     ],
+     "requires": [
+      "item.savings_amount>0"
+     ]
+    },
+    {
+     "id": "cs-02",
+     "text": "Bớt {saving} so giá cũ",
+     "fields": [
+      "saving"
+     ],
+     "requires": [
+      "item.evidence_level==original",
+      "item.savings_amount>0"
+     ]
+    },
+    {
+     "id": "cs-03",
+     "text": "Bớt {saving} so {platform_b}",
+     "fields": [
+      "saving",
+      "platform_b"
+     ],
+     "requires": [
+      "item.price_by_platform.count>=2",
+      "other platform price>item price"
+     ]
+    },
+    {
+     "id": "cs-04",
+     "text": "Bớt {saving} so tuần trước",
+     "fields": [
+      "saving"
+     ],
+     "requires": [
+      "item.price_history.days>=7",
+      "item.price_week_ago>item.price_vnd"
+     ]
+    }
+   ],
+   "cardSource": [
+    {
+     "id": "src-01",
+     "text": "{platform} · kiểm lúc {checked_time}",
+     "fields": [
+      "platform",
+      "checked_time"
+     ],
+     "requires": [
+      "snapshot.generated_at-item.source.checked_at<=3h"
+     ]
+    },
+    {
+     "id": "src-02",
+     "text": "Giá lấy từ {platform}, kiểm lúc {checked_time}",
+     "fields": [
+      "platform",
+      "checked_time"
+     ],
+     "requires": [
+      "snapshot.generated_at-item.source.checked_at<=3h"
+     ]
+    },
+    {
+     "id": "src-03",
+     "text": "Nguồn: {platform}",
+     "fields": [
+      "platform"
+     ],
+     "requires": [
+      "item.source.label"
+     ]
+    }
+   ],
+   "cardCouponChip": [
+    {
+     "id": "chip-01",
+     "text": "Mã {code}: −{code_saving}",
+     "fields": [
+      "code",
+      "code_saving"
+     ],
+     "requires": [
+      "voucher↔item match",
+      "voucher.expires_at>now"
+     ]
+    },
+    {
+     "id": "chip-02",
+     "text": "Có mã −{code_saving}",
+     "fields": [
+      "code_saving"
+     ],
+     "requires": [
+      "voucher↔item match",
+      "voucher.expires_at>now"
+     ]
+    },
+    {
+     "id": "chip-03",
+     "text": "Dùng mã, còn {final_price}",
+     "fields": [
+      "final_price"
+     ],
+     "requires": [
+      "voucher↔item match",
+      "final_price computed by final-price.mjs"
+     ]
+    },
+    {
+     "id": "chip-04",
+     "text": "Mã cho đơn từ {min_spend}",
+     "fields": [
+      "min_spend"
+     ],
+     "requires": [
+      "voucher.minimum_spend>0",
+      "voucher↔item match"
+     ]
+    }
+   ],
+   "cardMeta": [
+    {
+     "id": "meta-01",
+     "text": "{rating} sao từ {review_count} đánh giá",
+     "fields": [
+      "rating",
+      "review_count"
+     ],
+     "requires": [
+      "item.rating_avg>0",
+      "item.review_count>0",
+      "ratingSource.checkedAt present"
+     ]
+    },
+    {
+     "id": "meta-02",
+     "text": "{rating} sao ở {platform}",
+     "fields": [
+      "rating",
+      "platform"
+     ],
+     "requires": [
+      "item.rating_avg>0",
+      "ratingSource.checkedAt present"
+     ]
+    },
+    {
+     "id": "meta-03",
+     "text": "Đã bán {sold} ở {platform}",
+     "fields": [
+      "sold",
+      "platform"
+     ],
+     "requires": [
+      "item.sold>0",
+      "source field is real, not estimated"
+     ]
+    },
+    {
+     "id": "meta-04",
+     "text": "Freeship tối đa {freeship_cap}",
+     "fields": [
+      "freeship_cap"
+     ],
+     "requires": [
+      "voucher.kind==FREESHIP",
+      "freeship_cap>0"
+     ]
+    }
+   ],
+   "cardButtons": [
+    {
+     "id": "btn-01",
+     "text": "Mở {platform}",
+     "fields": [
+      "platform"
+     ],
+     "requires": [
+      "item.goPath"
+     ]
+    },
+    {
+     "id": "btn-02",
+     "text": "Mua ở {platform}",
+     "fields": [
+      "platform"
+     ],
+     "requires": [
+      "item.goPath"
+     ]
+    },
+    {
+     "id": "btn-03",
+     "text": "Mua {price} ở {platform}",
+     "fields": [
+      "price",
+      "platform"
+     ],
+     "requires": [
+      "item.goPath",
+      "item.price_vnd>0"
+     ]
+    },
+    {
+     "id": "btn-04",
+     "text": "Xem chi tiết",
+     "fields": [],
+     "requires": [
+      "item.detailPath"
+     ]
+    },
+    {
+     "id": "btn-05",
+     "text": "Lưu món",
+     "fields": [],
+     "requires": [
+      "client.saved available"
+     ]
+    },
+    {
+     "id": "btn-06",
+     "text": "Chép mã",
+     "fields": [],
+     "requires": [
+      "voucher.code"
+     ]
+    }
+   ],
+   "cardChanged": [
+    {
+     "id": "chg-01",
+     "text": "Giá đổi từ {old_price} còn {new_price}",
+     "fields": [
+      "old_price",
+      "new_price"
+     ],
+     "requires": [
+      "saved_price>current_price"
+     ]
+    },
+    {
+     "id": "chg-02",
+     "text": "Món bạn lưu nay còn {new_price}, bớt {diff}",
+     "fields": [
+      "new_price",
+      "diff"
+     ],
+     "requires": [
+      "saved_price>current_price",
+      "diff==saved_price-current_price"
+     ]
+    },
+    {
+     "id": "chg-03",
+     "text": "Giá mới {new_price}, cao hơn {diff} so với lúc lưu",
+     "fields": [
+      "new_price",
+      "diff"
+     ],
+     "requires": [
+      "current_price>saved_price",
+      "diff==current_price-saved_price"
+     ]
+    }
+   ],
+   "pdpHeadings": [
+    {
+     "id": "h-01",
+     "text": "Giá ở các sàn",
+     "fields": [],
+     "requires": [
+      "platform_prices.count>=1"
+     ]
+    },
+    {
+     "id": "h-02",
+     "text": "JayT nghĩ gì",
+     "fields": [],
+     "requires": [
+      "jayt_note with noteEvidence"
+     ]
+    },
+    {
+     "id": "h-03",
+     "text": "Giá mấy ngày qua",
+     "fields": [],
+     "requires": [
+      "price_series.count>=7"
+     ]
+    },
+    {
+     "id": "h-04",
+     "text": "Mã cho món này",
+     "fields": [],
+     "requires": [
+      "voucher↔item match>=1"
+     ]
+    },
+    {
+     "id": "h-05",
+     "text": "Món cùng loại",
+     "fields": [],
+     "requires": [
+      "similar.count>=1"
+     ]
+    },
+    {
+     "id": "h-06",
+     "text": "Đánh giá",
+     "fields": [],
+     "requires": [
+      "rating_avg>0"
+     ]
+    }
+   ],
+   "pdpPriceCompare": [
+    {
+     "id": "cmp-01",
+     "text": "Thấp nhất trong {similar_n} sàn đã kiểm: {platform_a} {price_a}",
+     "fields": [
+      "similar_n",
+      "platform_a",
+      "price_a"
+     ],
+     "requires": [
+      "platform_prices.count>=2",
+      "each price observed_at<=3h"
+     ]
+    },
+    {
+     "id": "cmp-02",
+     "text": "{platform_a} {price_a}, {platform_b} {price_b}: chênh {diff}",
+     "fields": [
+      "platform_a",
+      "price_a",
+      "platform_b",
+      "price_b",
+      "diff"
+     ],
+     "requires": [
+      "platform_prices.count>=2",
+      "diff==abs(price_a-price_b)"
+     ]
+    },
+    {
+     "id": "cmp-03",
+     "text": "Mua ở {platform_a} rẻ hơn {platform_b} {diff}",
+     "fields": [
+      "platform_a",
+      "platform_b",
+      "diff"
+     ],
+     "requires": [
+      "platform_prices.count>=2",
+      "price_a<price_b"
+     ]
+    }
+   ],
+   "pdpSinglePrice": [
+    {
+     "id": "one-01",
+     "text": "Giá hiện có ở {platform}: {price}. Mở sàn để xem phí ship.",
+     "fields": [
+      "platform",
+      "price"
+     ],
+     "requires": [
+      "platform_prices.count==1"
+     ]
+    },
+    {
+     "id": "one-02",
+     "text": "{platform} đang {price}. Phí ship xem khi mở sàn.",
+     "fields": [
+      "platform",
+      "price"
+     ],
+     "requires": [
+      "platform_prices.count==1"
+     ]
+    },
+    {
+     "id": "one-03",
+     "text": "Món này đang {price} ở {platform}, kiểm lúc {checked_time}.",
+     "fields": [
+      "price",
+      "platform",
+      "checked_time"
+     ],
+     "requires": [
+      "platform_prices.count==1",
+      "snapshot.generated_at-observed_at<=3h"
+     ]
+    }
+   ],
+   "pdpNote": [
+    {
+     "id": "note-01",
+     "text": "Giá nay {price}, thấp hơn tuần trước {diff}.",
+     "fields": [
+      "price",
+      "diff"
+     ],
+     "requires": [
+      "price_history.days>=7",
+      "price_week_ago>price"
+     ]
+    },
+    {
+     "id": "note-02",
+     "text": "Giá cũ {price_original}, nay {price}: bớt {saving}.",
+     "fields": [
+      "price_original",
+      "price",
+      "saving"
+     ],
+     "requires": [
+      "evidence_level==original",
+      "saving==price_original-price"
+     ]
+    },
+    {
+     "id": "note-03",
+     "text": "Giá {days} ngày qua dao động {min} đến {max}; nay {price}.",
+     "fields": [
+      "days",
+      "min",
+      "max",
+      "price"
+     ],
+     "requires": [
+      "price_series.count>=7",
+      "min/max from price_series"
+     ]
+    },
+    {
+     "id": "note-04",
+     "text": "Đang ở mức thấp nhất {days} ngày qua của món này.",
+     "fields": [
+      "days"
+     ],
+     "requires": [
+      "price_min.point_count>=7",
+      "price<=price_min.value"
+     ]
+    },
+    {
+     "id": "note-05",
+     "text": "Có mã {code} bớt {code_saving}, còn {final_price} cho món này.",
+     "fields": [
+      "code",
+      "code_saving",
+      "final_price"
+     ],
+     "requires": [
+      "voucher↔item match",
+      "final_price computed by final-price.mjs"
+     ]
+    },
+    {
+     "id": "note-06",
+     "text": "{platform_b} đang cao hơn {platform_a} {diff} cho cùng món.",
+     "fields": [
+      "platform_b",
+      "platform_a",
+      "diff"
+     ],
+     "requires": [
+      "platform_prices.count>=2",
+      "same canonical_group_key"
+     ]
+    }
+   ],
+   "pdpSeries": [
+    {
+     "id": "ser-01",
+     "text": "Giá {days} ngày qua: từ {min} đến {max}.",
+     "fields": [
+      "days",
+      "min",
+      "max"
+     ],
+     "requires": [
+      "price_series.count>=7"
+     ]
+    },
+    {
+     "id": "ser-02",
+     "text": "Thấp nhất {min}, cao nhất {max} trong {days} ngày qua.",
+     "fields": [
+      "min",
+      "max",
+      "days"
+     ],
+     "requires": [
+      "price_series.count>=7"
+     ]
+    }
+   ],
+   "pdpSimilar": [
+    {
+     "id": "sim-01",
+     "text": "Cùng loại ở {platform}: {price}",
+     "fields": [
+      "platform",
+      "price"
+     ],
+     "requires": [
+      "similar.count>=1"
+     ]
+    },
+    {
+     "id": "sim-02",
+     "text": "Cùng loại, rẻ hơn {diff} ở {platform}",
+     "fields": [
+      "diff",
+      "platform"
+     ],
+     "requires": [
+      "similar price<item price",
+      "same category"
+     ]
+    },
+    {
+     "id": "sim-03",
+     "text": "Cùng loại, cao hơn {diff} nhưng {rating} sao",
+     "fields": [
+      "diff",
+      "rating"
+     ],
+     "requires": [
+      "similar price>item price",
+      "similar.rating_avg>item.rating_avg"
+     ]
+    }
+   ],
+   "pdpRating": [
+    {
+     "id": "rate-01",
+     "text": "{rating} sao từ {review_count} đánh giá ở {platform}",
+     "fields": [
+      "rating",
+      "review_count",
+      "platform"
+     ],
+     "requires": [
+      "rating_avg>0",
+      "review_count>0"
+     ]
+    },
+    {
+     "id": "rate-02",
+     "text": "Điểm {rating} sao theo {platform}, kiểm lúc {checked_time}",
+     "fields": [
+      "rating",
+      "platform",
+      "checked_time"
+     ],
+     "requires": [
+      "rating_avg>0",
+      "ratingSource.checkedAt<=3h"
+     ]
+    }
+   ],
+   "pdpTrust": [
+    {
+     "id": "trust-01",
+     "text": "JayT xem lại giá lúc {checked_time}.",
+     "fields": [
+      "checked_time"
+     ],
+     "requires": [
+      "snapshot.generated_at-observed_at<=3h"
+     ]
+    },
+    {
+     "id": "trust-02",
+     "text": "Giá lấy từ {platform}, kiểm lúc {checked_time}.",
+     "fields": [
+      "platform",
+      "checked_time"
+     ],
+     "requires": [
+      "snapshot.generated_at-observed_at<=3h"
+     ]
+    }
+   ],
+   "pdpBuyBar": [
+    {
+     "id": "buy-01",
+     "text": "Mua {price} ở {platform}",
+     "fields": [
+      "price",
+      "platform"
+     ],
+     "requires": [
+      "goPath",
+      "price>0"
+     ]
+    },
+    {
+     "id": "buy-02",
+     "text": "Mở {platform}",
+     "fields": [
+      "platform"
+     ],
+     "requires": [
+      "goPath"
+     ]
+    },
+    {
+     "id": "buy-03",
+     "text": "Lưu món",
+     "fields": [],
+     "requires": [
+      "client.saved available"
+     ]
+    }
+   ],
+   "pdpExpired": [
+    {
+     "id": "exp-01",
+     "text": "Deal này đã hết hạn. Xem món cùng loại.",
+     "fields": [],
+     "requires": [
+      "item.expiresAt<=now",
+      "similar.count>=1"
+     ]
+    },
+    {
+     "id": "exp-02",
+     "text": "Giá này đã qua hạn; mở {platform} xem giá hiện tại.",
+     "fields": [
+      "platform"
+     ],
+     "requires": [
+      "item.expiresAt<=now",
+      "goPath"
+     ]
     }
    ]
   }

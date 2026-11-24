@@ -1,7 +1,8 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import {mkdtemp, mkdir, writeFile, readFile, readdir, rm} from 'node:fs/promises';
+import {copyFile, mkdtemp, mkdir, writeFile, readFile, readdir, rm} from 'node:fs/promises';
 import {join} from 'node:path';
+import {spawnSync} from 'node:child_process';
 import {testOffline} from '../scripts/test-offline.mjs';
 
 test('offline runner: scheduled purchase workflow -> exported runner called before live measurement', async () => {
@@ -68,4 +69,72 @@ test('offline runner: PowerShell mutex users remain in one serial worker', async
  await writeFile(join(root, 'tests/second.test.mjs'), "// powershell.exe\nimport {readFileSync} from 'node:fs'; import assert from 'node:assert/strict'; assert.equal(readFileSync('state/cache.json', 'utf8'), 'first');");
  assert.equal(await testOffline({root, stdio: 'ignore'}), 0);
  assert.equal(await readFile(join(root, 'state/cache.json'), 'utf8'), 'original');
+});
+
+test('legacy CI: four offline commands -> syntax checks and both suites execute successfully', async () => {
+ const workflow = await readFile(new URL('../.github/workflows/ci-v2-272.yml', import.meta.url), 'utf8');
+ const commands = workflow.split('\n').map(line => line.trim().replace(/^run: /, '')).filter(line => /^node --(?:check|test) /.test(line));
+ assert.deepEqual(commands, [
+  'node --check qa/studio-gate.mjs', 'node --check qa/smoke.mjs',
+  'node --test tests/studio-gate.test.mjs', 'node --test tests/ui-string-lint.test.mjs'
+ ]);
+ const env = {...process.env};
+ delete env.NODE_TEST_CONTEXT;
+ for (const command of commands) {
+  const args = command.split(' ').slice(1);
+  if (args[0] === '--test') args.splice(1, 0, '--test-reporter=tap');
+  const run = spawnSync(process.execPath, args, {encoding: 'utf8', env, timeout: 30000});
+  assert.equal(run.status, 0, command + '\n' + run.stdout + run.stderr);
+  if (command.startsWith('node --test ')) {
+   assert.match(run.stdout, /# tests [1-9]\d*/);
+   assert.match(run.stdout, /# fail 0\b/);
+   assert.match(run.stdout, /# skipped 0\b/);
+  }
+ }
+});
+
+test('offline runner: no matching tests -> nonzero exit and sandbox removed', async t => {
+ const root = await fixture(t, "throw Error('must not run');");
+ assert.equal(await testOffline({root, pattern: 'tests/missing-*.test.*', stdio: 'ignore'}), 1);
+ assert.equal(await readFile(join(root, 'state/cache.json'), 'utf8'), 'original');
+ assert.deepEqual((await readdir(root)).sort(), ['state', 'tests']);
+});
+
+async function runCli(root) {
+ await mkdir(join(root, 'scripts'));
+ await copyFile(new URL('../scripts/test-offline.mjs', import.meta.url), join(root, 'scripts/test-offline.mjs'));
+ const env = {...process.env};
+ delete env.NODE_TEST_CONTEXT;
+ return spawnSync(process.execPath, ['scripts/test-offline.mjs'], {cwd: root, encoding: 'utf8', env, timeout: 30000});
+}
+
+test('offline CLI: one passing case -> one test executed without changing source cache', async t => {
+ const root = await fixture(t, "import test from 'node:test'; import {writeFileSync} from 'node:fs'; test('executed', () => writeFileSync('state/cache.json', 'changed'));");
+ const run = await runCli(root);
+ assert.equal(run.status, 0, run.stdout + run.stderr);
+ assert.match(run.stdout, /# tests 1\b/);
+ assert.match(run.stdout, /# pass 1\b/);
+ assert.match(run.stdout, /# skipped 0\b/);
+ assert.equal(await readFile(join(root, 'state/cache.json'), 'utf8'), 'original');
+ assert.deepEqual((await readdir(root)).sort(), ['scripts', 'state', 'tests']);
+});
+
+test('offline CLI: empty test selection -> nonzero exit instead of empty PASS', async t => {
+ const root = await fixture(t, '');
+ await rm(join(root, 'tests/fixture.test.mjs'));
+ const run = await runCli(root);
+ assert.equal(run.status, 1, run.stdout + run.stderr);
+ assert.deepEqual((await readdir(root)).sort(), ['scripts', 'state', 'tests']);
+});
+
+test('offline CLI: one broken condition among twenty cases -> twenty executed and failure propagated', async t => {
+ const root = await fixture(t, "import test from 'node:test'; import assert from 'node:assert/strict'; for(let i=0;i<20;i++) test('case '+i, () => assert.equal(i === 19 ? 2 : 1, 1));");
+ const run = await runCli(root);
+ assert.equal(run.status, 1, run.stdout + run.stderr);
+ assert.match(run.stdout, /# tests 20\b/);
+ assert.match(run.stdout, /# pass 19\b/);
+ assert.match(run.stdout, /# fail 1\b/);
+ assert.match(run.stdout, /# skipped 0\b/);
+ assert.equal(await readFile(join(root, 'state/cache.json'), 'utf8'), 'original');
+ assert.deepEqual((await readdir(root)).sort(), ['scripts', 'state', 'tests']);
 });

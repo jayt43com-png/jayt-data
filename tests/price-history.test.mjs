@@ -68,11 +68,13 @@ test('history: contradictory replay -> day rejected and repeated replay cannot r
  assert.equal((await stored(directory)).length, 7);
 }));
 
-test('history: 90-day boundary and empty later run -> expired points physically removed', () => temporary(async directory => {
+// The shrink guard now holds a replacement that would delete persisted points.
+test('history: 90-day boundary and empty later run -> reject shrink and retain stored points', () => temporary(async directory => {
  await append(directory, [record(91), record(90), record(89), record(0)]);
  assert.deepEqual((await stored(directory)).map(point => point.observed_at), [record(89).observed_at, record(0).observed_at]);
- await appendFeedPriceHistory([], {directory, now: now + 2 * DAY});
- assert.deepEqual((await stored(directory)).map(point => point.observed_at), [record(0).observed_at]);
+ const before = await readFile(join(directory, 'shopee.jsonl'), 'utf8');
+ await assert.rejects(appendFeedPriceHistory([], {directory, now: now + 2 * DAY}), {code: 'PRICE_HISTORY_SHRINK'});
+ assert.equal(await readFile(join(directory, 'shopee.jsonl'), 'utf8'), before);
 }));
 
 test('price_min_30d: exact 30-day boundary and future capture -> excluded', () => temporary(async directory => {
@@ -100,13 +102,14 @@ test('price_min_30d: mixed sources, variants, sellers or platforms -> no blended
  }
 });
 
-test('history: legacy duplicates and missing metadata -> compact before reader output', () => temporary(async directory => {
+test('history: legacy duplicates and missing metadata -> reader compacts but writer holds shrinking replacement', () => temporary(async directory => {
  await append(directory, rows(7));
  const points = await stored(directory);
  await writeFile(join(directory, 'shopee.jsonl'), [...points, ...points, {...points[0], source_kind: undefined}].map(JSON.stringify).join('\n'));
  assert.deepEqual(await minimum(directory), {value: 114000, point_count: 7});
- await append(directory, []);
- assert.equal((await stored(directory)).length, 7);
+ const before = await readFile(join(directory, 'shopee.jsonl'), 'utf8');
+ await assert.rejects(append(directory, []), {code: 'PRICE_HISTORY_SHRINK'});
+ assert.equal(await readFile(join(directory, 'shopee.jsonl'), 'utf8'), before);
  assert.equal((await readFeedPriceHistory({directory, now, minimumDays: 0})).length, 7);
 }));
 

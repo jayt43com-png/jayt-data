@@ -1,0 +1,42 @@
+name: JayT public wallet offers
+on:
+  schedule:
+    - cron: '25 */4 * * *'
+  workflow_dispatch:
+permissions:
+  contents: read
+concurrency:
+  group: jayt-wallet-offers
+  cancel-in-progress: false
+jobs:
+  collect:
+    if: github.ref == format('refs/heads/{0}', github.event.repository.default_branch)
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '24'
+      - name: Offline wallet source contract
+        run: node --test tests/wallet-offers-job.test.mjs
+      - uses: actions/cache/restore@v4
+        with:
+          path: state/out/wallet-offers.json
+          key: jayt-wallet-offers-${{ github.run_id }}-${{ github.run_attempt }}
+          restore-keys: jayt-wallet-offers-
+      - name: Collect only explicitly permitted public pages
+        run: node scripts/wallet-offers-job.mjs --execute
+      - uses: actions/cache/save@v4
+        with:
+          path: state/out/wallet-offers.json
+          key: jayt-wallet-offers-${{ github.run_id }}-${{ github.run_attempt }}
+      # Server input only; snapshot/affiliate publication belongs to the next item.
+      - uses: actions/upload-artifact@v4
+        with:
+          name: wallet-offers
+          path: state/out/wallet-offers.json
+          if-no-files-found: ignore
+          retention-days: 7

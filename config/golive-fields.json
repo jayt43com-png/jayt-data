@@ -1,0 +1,14 @@
+﻿{
+ "schema": "jayt-golive-fields-v1",
+ "note": "Each block shown to customers, the snapshot shelves/fields it reads, and the minimum number of real items. A block below its minimum FAILS the gate and is named; the gate never hides a block.",
+ "blocks": {
+  "hero": {"shelves": ["deals"], "min": 1, "fields": ["title", "priceVnd", "goPath"]},
+  "deals": {"shelves": ["deals"], "min": 8, "fields": ["title", "priceVnd", "goPath", "evidence_label"]},
+  "ma": {"shelves": ["vouchers-shopee", "vouchers-tiktokshop", "vouchers-lazada", "vouchers-tiki", "vouchers-cellphones"], "min": 5, "fields": ["goPath"]},
+  "da-nang": {"shelves": ["danang-places", "danang-events"], "min": 8, "fields": ["title"]},
+  "sach": {"shelves": ["books"], "min": 8, "fields": ["title", "goPath"]},
+  "phim": {"shelves": ["danang-cinemas"], "min": 1, "fields": ["title"]},
+  "ca-phe": {"shelves": ["danang-coffee"], "min": 8, "fields": ["title"]}
+ },
+ "platformDeals": {"min_platforms_in_top8": 3, "platforms": ["shopee", "lazada", "tiktok", "tiki", "cellphones"]}
+}

@@ -35,6 +35,8 @@ test('external voucher inbox reaches snapshot shelves offline, including code-le
  const root = await mkdtemp(join(tmpdir(), 'external-vouchers-'));
  try {
   const external = fixture();
+  // Snapshot precheck now needs explicit source conditions, including segments.
+  first(external).description = 'Giảm 20000đ cho đơn từ 100000đ, mọi ngành, mọi khách hàng';
   const hub = {...first(external), voucher_id: 'hub-1'};
   delete hub.code;
   external.sources.push({...external.sources[0], provider: 'VOUCHER_HUB', data: [hub]});
@@ -47,6 +49,9 @@ test('external voucher inbox reaches snapshot shelves offline, including code-le
   assert.equal(items.length, 2, JSON.stringify(items));
   assert.equal(items.find(item => item.code === 'FIXTURE_ONLY')?.status, 'AVAILABLE');
   assert.equal(items.find(item => item.code === null)?.goPath, external.links[0].goPath);
+  first(input.externalVouchers).description = 'Chỉ dùng trong test';
+  const unknown = buildSnapshot(input, {now, allowFixtures: true});
+  assert.deepEqual(unknown.shelves.find(shelf => shelf.id === 'vouchers-shopee').items.map(item => item.code), [null]);
   first(input.externalVouchers).code = '';
   input.externalVouchers.sources[1].data[0].end_time = at;
   const blocked = buildSnapshot(input, {now, allowFixtures: true});

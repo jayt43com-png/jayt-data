@@ -622,8 +622,8 @@ test('live feed uses optional Gemini and retains reproducible copy choices witho
    assert.equal(calls > 0, Boolean(apiKey));
    if (apiKey) assert.ok(entries.every(entry => entry.variant === 0));
    const cached = JSON.parse(await readFile(join(root, 'snapshot-input.json'), 'utf8'));
-   // The D1 row keeps the registry once (resolver.links) and rebuilds observations from history, so the retained input omits both to stay under the D1 value limit.
-   assert.deepEqual(JSON.parse(JSON.stringify({...cached, links: undefined, linksFromResolver: true, catalog: {...cached.catalog, priceObservations: [], records: undefined, batches: undefined, recordsFromResolver: true}})), stored.input);
+   // The retained input reattaches resolver links, rebuilds price history and reloads images from files to stay under the D1 value limit.
+   assert.deepEqual(JSON.parse(JSON.stringify({...cached, imageRegistry: undefined, imageHarvest: undefined, imagesFromFiles: true, links: undefined, linksFromResolver: true, catalog: {...cached.catalog, priceObservations: [], records: undefined, batches: undefined, recordsFromResolver: true}})), stored.input);
    // 14/11: the catalog rows are stored once, in resolver.catalog, and re-attached on read.
    assert.equal(retainedInput(stored).catalog.records.length, stored.resolver.catalog.length);
    assert.ok(stored.resolver.links.every(link => cached.links.some(row => row.goPath === link.goPath)));
@@ -636,12 +636,14 @@ test('live feed uses optional Gemini and retains reproducible copy choices witho
 
 test('live wiring on simulated forbidden APIs runs all jobs, holds safely and never leaks the three secrets', async () => workspace(async root => {
  const fakeEnv = {['ACCESSTRADE_API_TOKEN']: 'offline-at-268', CLOUDFLARE_API_TOKEN: 'offline-cf-268', CLOUDFLARE_ACCOUNT_ID: 'a'.repeat(32)};
- let selects = 0;
+ let selects = 0, metricReads = 0;
  const fetchImpl = async (url, request) => {
   if (new URL(url).hostname === 'api.cloudflare.com') {
    assert.equal(request.headers.Authorization, 'Bearer ' + fakeEnv.CLOUDFLARE_API_TOKEN);
    assert.match(JSON.parse(request.body).sql, /^SELECT /, 'HELD feed must not write real or simulated D1');
-   selects++;
+   // V2-10562 adds one read-only daily telemetry lookup per feed run.
+   if (JSON.parse(request.body).sql.includes('FROM unknown_link_metrics')) metricReads++;
+   else selects++;
    return new Response(JSON.stringify({success: true, result: [{success: true, results: []}]}));
   }
   return new Response('', {status: 403});
@@ -659,8 +661,13 @@ test('live wiring on simulated forbidden APIs runs all jobs, holds safely and ne
   assert.ok(Object.entries(result.jobs).filter(([name]) => !['venue-source', 'sale-source'].includes(name)).every(([, job]) => job.failed && job.consecutiveFailures === attempt));
   assert.deepEqual(result.jobs['venue-source'], {status: 'NEEDS_DATA', consecutiveFailures: 0, failed: false});
   assert.deepEqual(result.jobs['sale-source'], {status: 'NEEDS_DATA', consecutiveFailures: 0, failed: false});
+  const health = JSON.parse(await readFile(join(root, 'source-health-report.json'), 'utf8'));
+  assert.equal(health.metrics_status, 'UNAVAILABLE');
+  assert.equal(health.coupons_by_platform.shopee.count, null);
+  assert.deepEqual(health.alerts, []);
  }
  assert.equal(selects, 4);
+ assert.equal(metricReads, 2);
  assert.equal((await readdir(join(root, 'outbox'))).length, 6);
  // Each run owns its private directories; parallel runs cannot affect cleanup.
  const left = (await readdir(root)).filter(name => name.startsWith('.tmp-cloud-private-'));
