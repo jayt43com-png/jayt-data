@@ -131,7 +131,13 @@ for (const [name, change] of [
  ['thiếu min_spend của feed (minimum_spend)', row => { delete row.minimum_spend; }],
  ['minimum_spend null', row => { row.minimum_spend = null; }],
  ['minimum_spend dạng chuỗi', row => { row.minimum_spend = '40000'; }],
+ ['minimum_spend âm dù mô tả có số hợp lệ', row => { row.minimum_spend = -1; }],
+ ['minimum_spend không nguyên', row => { row.minimum_spend = 0.5; }],
  ['discount 0', row => { row.discount_value = 0; }],
+ ['discount âm dù mô tả có số hợp lệ', row => { row.discount_value = -1; }],
+ ['discount không nguyên', row => { row.discount_value = 0.5; }],
+ ['status HELD từ nguồn', row => { row.status = 'HELD'; }],
+ ['state HELD từ nguồn', row => { row.state = 'HELD'; }],
  ['thiếu scope', row => { delete row.scope; }],
  ['thiếu shop_id', row => { delete row.shop_id; }],
  ['phần trăm có trần 0', row => { row.discount_value = 0; row.discount_percentage = 10; }]

@@ -1,24 +1,24 @@
 {
  "schema": "jayt-source-health-v1",
- "generated_at": "2026-11-20T09:35:01.529Z",
+ "generated_at": "2026-11-24T09:37:40.479Z",
  "sources": [
   {
    "platform": "shopee",
-   "present_count": 12197,
+   "present_count": 12403,
    "verified_deal_count": 0,
-   "junk_count": 12197,
+   "junk_count": 12403,
    "status": "NO_DEALS",
-   "total": 12197,
-   "records": 0,
-   "held": 12197,
+   "total": 12403,
+   "records": 43,
+   "held": 12360,
    "held_by_reason": {
-    "NOT_ON_DEALS_SHELF": 12197
+    "NOT_ON_DEALS_SHELF": 12360
    },
    "price_vnd": {
-    "count": 0,
-    "min": null,
-    "median": null,
-    "max": null
+    "count": 43,
+    "min": 22000,
+    "median": 150000,
+    "max": 485000
    },
    "discount_pct": {
     "count": 0,
@@ -28,15 +28,15 @@
   },
   {
    "platform": "tiktok",
-   "present_count": 333,
+   "present_count": 1686,
    "verified_deal_count": 0,
-   "junk_count": 333,
+   "junk_count": 1686,
    "status": "NO_DEALS",
-   "total": 333,
+   "total": 1686,
    "records": 0,
-   "held": 333,
+   "held": 1686,
    "held_by_reason": {
-    "NOT_ON_DEALS_SHELF": 333
+    "NOT_ON_DEALS_SHELF": 1686
    },
    "price_vnd": {
     "count": 0,
@@ -52,49 +52,49 @@
   },
   {
    "platform": "tiki",
-   "present_count": 463,
-   "verified_deal_count": 0,
-   "junk_count": 463,
-   "status": "NO_DEALS",
-   "total": 463,
-   "records": 0,
-   "held": 463,
+   "present_count": 428,
+   "verified_deal_count": 1,
+   "junk_count": 427,
+   "status": "OK",
+   "total": 428,
+   "records": 34,
+   "held": 394,
    "held_by_reason": {
-    "NOT_ON_DEALS_SHELF": 463
+    "NOT_ON_DEALS_SHELF": 394
    },
    "price_vnd": {
-    "count": 0,
-    "min": null,
-    "median": null,
-    "max": null
+    "count": 34,
+    "min": 11000,
+    "median": 122500,
+    "max": 1861000
    },
    "discount_pct": {
-    "count": 0,
-    "median": null
+    "count": 1,
+    "median": 11.338732729871367
    },
    "flags": []
   },
   {
    "platform": "cellphones",
-   "present_count": 849,
-   "verified_deal_count": 12,
-   "junk_count": 837,
+   "present_count": 691,
+   "verified_deal_count": 3,
+   "junk_count": 688,
    "status": "OK",
-   "total": 849,
-   "records": 12,
-   "held": 837,
+   "total": 691,
+   "records": 40,
+   "held": 651,
    "held_by_reason": {
-    "NOT_ON_DEALS_SHELF": 837
+    "NOT_ON_DEALS_SHELF": 651
    },
    "price_vnd": {
-    "count": 12,
-    "min": 290000,
-    "median": 15940000,
-    "max": 40590000
+    "count": 40,
+    "min": 4890000,
+    "median": 11540000,
+    "max": 28290000
    },
    "discount_pct": {
-    "count": 12,
-    "median": 43.75723541859355
+    "count": 3,
+    "median": 6.548175865294668
    },
    "flags": []
   },

@@ -1,198 +1,445 @@
 {
- "schema": "jayt-idea-evidence-v1",
+ "schema": "jayt-idea-evidence-v2",
  "total": 80,
+ "truth_counts": {
+  "xong_that": 12,
+  "cho_khach_bam": 46,
+  "mot_phan": 13,
+  "chua_co": 7,
+  "bo_de_sau": 2
+ },
  "counts": {
-  "DONE_CO_BANG_CHUNG": 2,
-  "DONE_THIEU": 57,
-  "CHUA": 21
+  "DONE_CO_BANG_CHUNG": 50,
+  "DONE_UI_CO_DIEM_ARGON": 4,
+  "DONE_THIEU": 16,
+  "CHUA": 2,
+  "DA_CO_THEO_SO": 6,
+  "BO_DE_SAU": 2
  },
  "ideas": [
   {
    "id": "BS-02",
-   "status_written": "MỘT PHẦN",
-   "classification": "CHUA",
-   "backlog_items": [],
-   "evidence": null
+   "nhom": "giao_dien",
+   "status_written": "MỘT PHẦN (21/11: Argon xếp đã có theo tệp mã, CHƯA kiểm bằng bấm thử của khách)",
+   "so_status": "MOT_PHAN",
+   "khach_bam": null,
+   "group": "mot_phan",
+   "classification": "DONE_THIEU",
+   "missing": [
+    "DONE_STATUS",
+    "KET_QUA",
+    "CODE_STUDIO",
+    "DIEM_ARGON"
+   ],
+   "backlog_items": [
+    "V2-11398:WAIT"
+   ],
+   "evidence": {
+    "item": "V2-11398",
+    "status": "WAIT",
+    "via": "item",
+    "commit": null,
+    "ket_qua": false,
+    "code": [],
+    "tests": []
+   }
   },
   {
    "id": "BS-03",
+   "nhom": "giao_dien",
    "status_written": "MỘT PHẦN",
-   "classification": "CHUA",
-   "backlog_items": [],
-   "evidence": null
+   "so_status": "MOT_PHAN",
+   "khach_bam": null,
+   "group": "mot_phan",
+   "classification": "DONE_UI_CO_DIEM_ARGON",
+   "missing": [],
+   "backlog_items": [
+    "V2-10845:DONE",
+    "V2-10850:DONE"
+   ],
+   "evidence": {
+    "item": "V2-10845",
+    "status": "DONE",
+    "via": "argon",
+    "commit": "f00117dd",
+    "ket_qua": false,
+    "code": [],
+    "tests": [],
+    "studio": [
+     "design-ref/QUY_CHUAN_THIET_KE_VA_TUONG_TAC.md"
+    ],
+    "argon": {
+     "sha": "effa3896",
+     "ketluan": "VERDICT: DAT"
+    }
+   }
   },
   {
    "id": "BS-04",
+   "nhom": "giao_dien",
    "status_written": "MỘT PHẦN",
-   "classification": "DONE_THIEU",
+   "so_status": "MOT_PHAN",
+   "khach_bam": null,
+   "group": "cho_khach_bam",
+   "classification": "DONE_CO_BANG_CHUNG",
+   "missing": [],
    "backlog_items": [
+    "V2-11096:HOLD",
     "V2-282:DONE"
    ],
    "evidence": {
     "item": "V2-282",
     "status": "DONE",
+    "via": "item",
+    "commit": "4158e27f",
+    "ket_qua": true,
+    "code": [
+     "lib/recurring-events.mjs",
+     "lib/visitor-48h.mjs",
+     "lib/visitor48h.mjs"
+    ],
+    "tests": [
+     "tests/catalog-hygiene-and-diversity.test.mjs",
+     "tests/partner-offer-filter.test.mjs",
+     "tests/visitor48h.test.mjs"
+    ]
+   }
+  },
+  {
+   "id": "TL-01",
+   "nhom": "giao_dien",
+   "status_written": "MỘT PHẦN",
+   "so_status": "MOT_PHAN",
+   "khach_bam": null,
+   "group": "cho_khach_bam",
+   "classification": "DONE_CO_BANG_CHUNG",
+   "missing": [],
+   "backlog_items": [
+    "V2-10710:DONE",
+    "V2-11403:WAIT",
+    "V2-284:DONE"
+   ],
+   "evidence": {
+    "item": "V2-284",
+    "status": "DONE",
+    "via": "item",
+    "commit": "78f08266",
+    "ket_qua": true,
+    "code": [
+     "lib/client-personalization-core.cjs"
+    ],
+    "tests": [
+     "tests/client-personalization-core.test.mjs"
+    ]
+   }
+  },
+  {
+   "id": "TL-03",
+   "nhom": "giao_dien",
+   "status_written": "MỘT PHẦN",
+   "so_status": "MOT_PHAN",
+   "khach_bam": null,
+   "group": "mot_phan",
+   "classification": "DONE_THIEU",
+   "missing": [
+    "DIEM_ARGON"
+   ],
+   "map_note": "Codex frame TL3MUCGIA375 (26ef3827, tren opc/frame-gop): KET_QUA tu bao chua dat het cong; V2-10848 trung voi frame nay",
+   "backlog_items": [
+    "V2-10848:HOLD",
+    "V2-10851:DONE",
+    "V2-11389:WAIT"
+   ],
+   "evidence": {
+    "via": "frame",
+    "frame": {
+     "id": "TL3MUCGIA375",
+     "status": "done",
+     "commit": "26ef3827",
+     "in_ref": true
+    }
+   }
+  },
+  {
+   "id": "TL-04",
+   "nhom": "giao_dien",
+   "status_written": "CHƯA CÓ",
+   "so_status": "CHUA_CO",
+   "khach_bam": null,
+   "group": "cho_khach_bam",
+   "classification": "DONE_CO_BANG_CHUNG",
+   "missing": [],
+   "backlog_items": [
+    "V2-10821:DONE",
+    "V2-10835:HOLD",
+    "V2-10836:DONE",
+    "V2-11371:READY",
+    "V2-11372:WAIT",
+    "V2-253:DONE",
+    "V2-279:DONE"
+   ],
+   "evidence": {
+    "item": "V2-253",
+    "status": "DONE",
+    "via": "item",
+    "commit": "b8b53de0",
+    "ket_qua": true,
+    "code": [
+     "lib/coupon-benefits.mjs",
+     "scripts/coupon-multi-job.mjs",
+     "scripts/marketplace-coupon-job.mjs"
+    ],
+    "tests": [
+     "tests/coupon-multi.test.mjs"
+    ]
+   }
+  },
+  {
+   "id": "TL-05",
+   "nhom": "giao_dien",
+   "status_written": "MỘT PHẦN",
+   "so_status": "MOT_PHAN",
+   "khach_bam": null,
+   "group": "mot_phan",
+   "classification": "DONE_THIEU",
+   "missing": [
+    "DIEM_ARGON"
+   ],
+   "map_note": "Codex frame CHIPSACH375 (7b38bb22, tren opc/frame-gop): KET_QUA tu bao chua dat het cong; V2-10849 trung voi frame nay",
+   "backlog_items": [
+    "V2-10849:HOLD",
+    "V2-10851:DONE",
+    "V2-11404:WAIT"
+   ],
+   "evidence": {
+    "via": "frame",
+    "frame": {
+     "id": "CHIPSACH375",
+     "status": "done",
+     "commit": "7b38bb22",
+     "in_ref": true
+    }
+   }
+  },
+  {
+   "id": "UX-02",
+   "nhom": "giao_dien",
+   "status_written": "MỘT PHẦN",
+   "so_status": "MOT_PHAN",
+   "khach_bam": null,
+   "group": "cho_khach_bam",
+   "classification": "DONE_CO_BANG_CHUNG",
+   "missing": [],
+   "backlog_items": [
+    "V2-10824:DONE",
+    "V2-11321:WAIT",
+    "V2-11355:WAIT",
+    "V2-11371:READY",
+    "V2-11372:WAIT",
+    "V2-257:DONE"
+   ],
+   "evidence": {
+    "item": "V2-257",
+    "status": "DONE",
+    "via": "item",
+    "commit": "c68028eb",
+    "ket_qua": true,
+    "code": [
+     "lib/daily-picks.mjs",
+     "lib/decide.mjs",
+     "lib/list-price-evidence.mjs"
+    ],
+    "tests": [
+     "tests/daily-picks.test.mjs",
+     "tests/price-decisions.test.mjs"
+    ]
+   }
+  },
+  {
+   "id": "UX-03",
+   "nhom": "giao_dien",
+   "status_written": "MỘT PHẦN",
+   "so_status": "MOT_PHAN",
+   "khach_bam": null,
+   "group": "cho_khach_bam",
+   "classification": "DONE_CO_BANG_CHUNG",
+   "missing": [],
+   "backlog_items": [
+    "V2-10821:DONE",
+    "V2-10835:HOLD",
+    "V2-10836:DONE",
+    "V2-11392:WAIT",
+    "V2-253:DONE",
+    "V2-279:DONE"
+   ],
+   "evidence": {
+    "item": "V2-253",
+    "status": "DONE",
+    "via": "item",
+    "commit": "b8b53de0",
+    "ket_qua": true,
+    "code": [
+     "lib/coupon-benefits.mjs",
+     "scripts/coupon-multi-job.mjs",
+     "scripts/marketplace-coupon-job.mjs"
+    ],
+    "tests": [
+     "tests/coupon-multi.test.mjs"
+    ]
+   }
+  },
+  {
+   "id": "UX-04",
+   "nhom": "giao_dien",
+   "status_written": "CHƯA CÓ",
+   "so_status": "CHUA_CO",
+   "khach_bam": null,
+   "group": "cho_khach_bam",
+   "classification": "DONE_CO_BANG_CHUNG",
+   "missing": [],
+   "backlog_items": [
+    "V2-11352:WAIT",
+    "V2-281:DONE"
+   ],
+   "evidence": {
+    "item": "V2-281",
+    "status": "DONE",
+    "via": "item",
+    "commit": "25feb2f7",
+    "ket_qua": true,
+    "code": [
+     "lib/assistant-and-combo-generator.mjs",
+     "lib/feed-price-history.mjs",
+     "lib/site-snapshot.mjs"
+    ],
+    "tests": [
+     "tests/assistant-and-combo-generator.test.mjs",
+     "tests/cloud-feed-jobs.test.mjs",
+     "tests/coupon-basket-optimizer.test.mjs",
+     "tests/site-snapshot.test.mjs"
+    ]
+   }
+  },
+  {
+   "id": "UX-05",
+   "nhom": "giao_dien",
+   "status_written": "MỘT PHẦN",
+   "so_status": "MOT_PHAN",
+   "khach_bam": null,
+   "group": "cho_khach_bam",
+   "classification": "DONE_CO_BANG_CHUNG",
+   "missing": [],
+   "backlog_items": [
+    "V2-11393:READY",
+    "V2-278:DONE"
+   ],
+   "evidence": {
+    "item": "V2-278",
+    "status": "DONE",
+    "via": "item",
+    "commit": "236a0469",
+    "ket_qua": true,
+    "code": [
+     "lib/link-resolver.mjs",
+     "scripts/build-snapshot.mjs",
+     "src/resolver.js"
+    ],
+    "tests": [
+     "tests/link-resolver.test.mjs",
+     "tests/site-snapshot.test.mjs"
+    ]
+   }
+  },
+  {
+   "id": "UX-06",
+   "nhom": "giao_dien",
+   "status_written": "CHƯA CÓ",
+   "so_status": "CHUA_CO",
+   "khach_bam": null,
+   "group": "chua_co",
+   "classification": "DONE_THIEU",
+   "missing": [
+    "CODE_STUDIO",
+    "DIEM_ARGON"
+   ],
+   "backlog_items": [
+    "V2-10850:DONE",
+    "V2-11394:WAIT",
+    "V2-283:DONE"
+   ],
+   "evidence": {
+    "item": "V2-283",
+    "status": "DONE",
+    "via": "item",
+    "commit": null,
     "ket_qua": true,
     "code": [],
     "tests": []
    }
   },
   {
-   "id": "TL-01",
-   "status_written": "MỘT PHẦN",
-   "classification": "DONE_THIEU",
-   "backlog_items": [
-    "V2-10710:HOLD",
-    "V2-284:DONE"
-   ],
-   "evidence": {
-    "item": "V2-284",
-    "status": "DONE",
-    "ket_qua": false,
-    "code": [],
-    "tests": []
-   }
-  },
-  {
-   "id": "TL-03",
-   "status_written": "MỘT PHẦN",
-   "classification": "CHUA",
-   "backlog_items": [],
-   "evidence": null
-  },
-  {
-   "id": "TL-04",
-   "status_written": "CHƯA CÓ",
-   "classification": "DONE_THIEU",
-   "backlog_items": [
-    "V2-253:DONE",
-    "V2-279:DONE"
-   ],
-   "evidence": {
-    "item": "V2-253",
-    "status": "DONE",
-    "ket_qua": false,
-    "code": [
-     "scripts/coupon-multi-job.mjs"
-    ],
-    "tests": []
-   }
-  },
-  {
-   "id": "TL-05",
-   "status_written": "MỘT PHẦN",
-   "classification": "CHUA",
-   "backlog_items": [],
-   "evidence": null
-  },
-  {
-   "id": "UX-02",
-   "status_written": "MỘT PHẦN",
-   "classification": "DONE_THIEU",
-   "backlog_items": [
-    "V2-257:DONE"
-   ],
-   "evidence": {
-    "item": "V2-257",
-    "status": "DONE",
-    "ket_qua": false,
-    "code": [
-     "lib/decide.mjs",
-     "lib/list-price-evidence.mjs"
-    ],
-    "tests": []
-   }
-  },
-  {
-   "id": "UX-03",
-   "status_written": "MỘT PHẦN",
-   "classification": "DONE_THIEU",
-   "backlog_items": [
-    "V2-253:DONE",
-    "V2-279:DONE"
-   ],
-   "evidence": {
-    "item": "V2-253",
-    "status": "DONE",
-    "ket_qua": false,
-    "code": [
-     "scripts/coupon-multi-job.mjs"
-    ],
-    "tests": []
-   }
-  },
-  {
-   "id": "UX-04",
-   "status_written": "CHƯA CÓ",
-   "classification": "DONE_THIEU",
-   "backlog_items": [
-    "V2-281:DONE"
-   ],
-   "evidence": {
-    "item": "V2-281",
-    "status": "DONE",
-    "ket_qua": false,
-    "code": [],
-    "tests": []
-   }
-  },
-  {
-   "id": "UX-05",
-   "status_written": "MỘT PHẦN",
-   "classification": "DONE_THIEU",
-   "backlog_items": [
-    "V2-278:DONE"
-   ],
-   "evidence": {
-    "item": "V2-278",
-    "status": "DONE",
-    "ket_qua": false,
-    "code": [],
-    "tests": []
-   }
-  },
-  {
-   "id": "UX-06",
-   "status_written": "CHƯA CÓ",
-   "classification": "DONE_THIEU",
-   "backlog_items": [
-    "V2-283:DONE"
-   ],
-   "evidence": {
-    "item": "V2-283",
-    "status": "DONE",
-    "ket_qua": false,
-    "code": [],
-    "tests": []
-   }
-  },
-  {
    "id": "CT-01",
+   "nhom": "giao_dien",
    "status_written": "CHƯA CÓ",
-   "classification": "DONE_THIEU",
+   "so_status": "CHUA_CO",
+   "khach_bam": true,
+   "group": "xong_that",
+   "classification": "DONE_CO_BANG_CHUNG",
+   "missing": [],
    "backlog_items": [
-    "V2-10705:HOLD",
+    "V2-10705:DONE",
     "V2-10706:DONE",
-    "V2-10731:HOLD",
+    "V2-10731:DONE",
     "V2-10732:DONE",
+    "V2-10822:DONE",
+    "V2-10837:HOLD",
+    "V2-10838:DONE",
+    "V2-10850:DONE",
+    "V2-10872:HOLD",
+    "V2-11011:HOLD",
+    "V2-11012:HOLD",
     "V2-218:DONE",
     "V2-220:DONE",
     "V2-224:DONE",
     "V2-225:DONE"
    ],
    "evidence": {
-    "item": "V2-218",
+    "item": "V2-10705",
     "status": "DONE",
-    "ket_qua": false,
-    "code": [],
-    "tests": []
+    "via": "item",
+    "commit": "018c8370",
+    "ket_qua": true,
+    "code": [
+     "lib/same-product-offers.mjs"
+    ],
+    "tests": [
+     "tests/same-product-offers.test.mjs"
+    ],
+    "argon": {
+     "sha": "24b967fa",
+     "ketluan": "VERDICT: DAT",
+     "khoi": "Chi tiết món",
+     "diem": 8.5,
+     "review": "C:\\Users\\tritr\\.codex\\visualizations\\2026\\10\\24\\01a16e2d-6b21-7b51-b9f3-f39bbdfcfa10\\claude-code-bridge\\claude-antigravity-lane\\jobs\\argon-1121-0903-cham-gop-24b967fa\\REVIEW.md"
+    }
    }
   },
   {
    "id": "CT-02",
+   "nhom": "giao_dien",
    "status_written": "MỘT PHẦN",
-   "classification": "DONE_THIEU",
+   "so_status": "MOT_PHAN",
+   "khach_bam": false,
+   "group": "mot_phan",
+   "classification": "DONE_CO_BANG_CHUNG",
+   "missing": [],
    "backlog_items": [
-    "V2-10708:HOLD",
+    "V2-10708:DONE",
+    "V2-10819:DONE",
+    "V2-10831:DONE",
+    "V2-10832:DONE",
+    "V2-10873:HOLD",
+    "V2-11307:HOLD",
     "V2-218:DONE",
     "V2-221:DONE",
     "V2-222:DONE",
@@ -201,20 +448,45 @@
     "V2-287:DONE"
    ],
    "evidence": {
-    "item": "V2-218",
+    "item": "V2-252",
     "status": "DONE",
-    "ket_qua": false,
-    "code": [],
-    "tests": []
+    "via": "item",
+    "commit": "94927e40",
+    "ket_qua": true,
+    "code": [
+     "lib/cellphones-d1.mjs",
+     "lib/importers/inbox-csv.mjs",
+     "lib/local-delta-sync.mjs",
+     "scripts/inbox-intake.mjs"
+    ],
+    "tests": [
+     "tests/deal-cellphones-d1.test.mjs",
+     "tests/inbox-intake.test.mjs",
+     "tests/local-delta-sync.test.mjs",
+     "tests/price-observation.test.mjs"
+    ]
    }
   },
   {
    "id": "CT-03",
+   "nhom": "giao_dien",
    "status_written": "CHƯA CÓ",
-   "classification": "DONE_THIEU",
+   "so_status": "CHUA_CO",
+   "khach_bam": false,
+   "group": "chua_co",
+   "classification": "DONE_CO_BANG_CHUNG",
+   "missing": [],
    "backlog_items": [
-    "V2-10704:HOLD",
-    "V2-10707:HOLD",
+    "V2-10704:DONE",
+    "V2-10707:DONE",
+    "V2-10820:DONE",
+    "V2-10833:HOLD",
+    "V2-10834:HOLD",
+    "V2-10854:HOLD",
+    "V2-10855:HOLD",
+    "V2-10874:HOLD",
+    "V2-11322:HOLD",
+    "V2-11348:WAIT",
     "V2-226:DONE",
     "V2-255:DONE",
     "V2-304:DONE"
@@ -222,16 +494,41 @@
    "evidence": {
     "item": "V2-226",
     "status": "DONE",
-    "ket_qua": false,
-    "code": [],
-    "tests": []
+    "via": "item",
+    "commit": "07352c76",
+    "ket_qua": true,
+    "code": [
+     "lib/canonical-matcher.mjs",
+     "lib/fair-ranking.mjs",
+     "lib/pdp-packager.mjs"
+    ],
+    "tests": [
+     "tests/canonical-matcher.test.mjs",
+     "tests/fair-ranking-and-pdp-packager.test.mjs"
+    ]
    }
   },
   {
    "id": "CB-01",
+   "nhom": "du_lieu",
    "status_written": "CHƯA CÓ",
-   "classification": "DONE_THIEU",
+   "so_status": "CHUA_CO",
+   "khach_bam": null,
+   "group": "cho_khach_bam",
+   "classification": "DONE_CO_BANG_CHUNG",
+   "missing": [],
    "backlog_items": [
+    "V2-10820:DONE",
+    "V2-10821:DONE",
+    "V2-10833:HOLD",
+    "V2-10834:HOLD",
+    "V2-10835:HOLD",
+    "V2-10836:DONE",
+    "V2-10854:HOLD",
+    "V2-10855:HOLD",
+    "V2-11323:HOLD",
+    "V2-11348:WAIT",
+    "V2-11366:READY",
     "V2-218:DONE",
     "V2-221:DONE",
     "V2-222:DONE",
@@ -247,18 +544,34 @@
     "V2-255:DONE"
    ],
    "evidence": {
-    "item": "V2-218",
+    "item": "V2-226",
     "status": "DONE",
-    "ket_qua": false,
-    "code": [],
-    "tests": []
+    "via": "item",
+    "commit": "07352c76",
+    "ket_qua": true,
+    "code": [
+     "lib/canonical-matcher.mjs",
+     "lib/fair-ranking.mjs",
+     "lib/pdp-packager.mjs"
+    ],
+    "tests": [
+     "tests/canonical-matcher.test.mjs",
+     "tests/fair-ranking-and-pdp-packager.test.mjs"
+    ]
    }
   },
   {
    "id": "CB-02",
+   "nhom": "du_lieu",
    "status_written": "MỘT PHẦN",
-   "classification": "DONE_THIEU",
+   "so_status": "MOT_PHAN",
+   "khach_bam": null,
+   "group": "cho_khach_bam",
+   "classification": "DONE_CO_BANG_CHUNG",
+   "missing": [],
    "backlog_items": [
+    "V2-11097:HOLD",
+    "V2-11306:HOLD",
     "V2-236:DONE",
     "V2-248:DONE",
     "V2-253:DONE"
@@ -266,18 +579,33 @@
    "evidence": {
     "item": "V2-253",
     "status": "DONE",
-    "ket_qua": false,
+    "via": "item",
+    "commit": "b8b53de0",
+    "ket_qua": true,
     "code": [
-     "scripts/coupon-multi-job.mjs"
+     "lib/coupon-benefits.mjs",
+     "scripts/coupon-multi-job.mjs",
+     "scripts/marketplace-coupon-job.mjs"
     ],
-    "tests": []
+    "tests": [
+     "tests/coupon-multi.test.mjs"
+    ]
    }
   },
   {
    "id": "KC-03",
+   "nhom": "du_lieu",
    "status_written": "CHƯA CÓ",
+   "so_status": "CHUA_CO",
+   "khach_bam": null,
+   "group": "chua_co",
    "classification": "DONE_THIEU",
+   "missing": [
+    "CODE",
+    "TEST"
+   ],
    "backlog_items": [
+    "V2-11381:WAIT",
     "V2-232:DONE",
     "V2-244:DONE",
     "V2-263:DONE",
@@ -285,18 +613,29 @@
     "V2-286:DONE"
    ],
    "evidence": {
-    "item": "V2-232",
+    "item": "V2-286",
     "status": "DONE",
-    "ket_qua": false,
+    "via": "item",
+    "commit": null,
+    "ket_qua": true,
     "code": [],
     "tests": []
    }
   },
   {
    "id": "KC-04",
+   "nhom": "du_lieu",
    "status_written": "CHƯA CÓ",
-   "classification": "DONE_THIEU",
+   "so_status": "CHUA_CO",
+   "khach_bam": null,
+   "group": "cho_khach_bam",
+   "classification": "DONE_CO_BANG_CHUNG",
+   "missing": [],
    "backlog_items": [
+    "V2-10823:DONE",
+    "V2-10839:DONE",
+    "V2-10840:DONE",
+    "V2-11382:READY",
     "V2-223:DONE",
     "V2-234:DONE",
     "V2-236:DONE",
@@ -305,48 +644,76 @@
     "V2-280:DONE"
    ],
    "evidence": {
-    "item": "V2-223",
+    "item": "V2-253",
     "status": "DONE",
-    "ket_qua": false,
-    "code": [],
-    "tests": []
+    "via": "item",
+    "commit": "b8b53de0",
+    "ket_qua": true,
+    "code": [
+     "lib/coupon-benefits.mjs",
+     "scripts/coupon-multi-job.mjs",
+     "scripts/marketplace-coupon-job.mjs"
+    ],
+    "tests": [
+     "tests/coupon-multi.test.mjs"
+    ]
    }
   },
   {
    "id": "GC-01",
+   "nhom": "van_hanh",
    "status_written": "MỘT PHẦN",
-   "classification": "DONE_THIEU",
+   "so_status": "MOT_PHAN",
+   "khach_bam": null,
+   "group": "xong_that",
+   "classification": "DONE_CO_BANG_CHUNG",
+   "missing": [],
    "backlog_items": [
+    "V2-11098:HOLD",
     "V2-241:DONE"
    ],
    "evidence": {
     "item": "V2-241",
     "status": "DONE",
-    "ket_qua": false,
-    "code": [],
-    "tests": []
+    "via": "item",
+    "commit": "a1972d7c",
+    "ket_qua": true,
+    "code": [
+     "lib/daily-picks.mjs",
+     "lib/notification-outbox.mjs",
+     "scripts/daily-picks.mjs"
+    ],
+    "tests": [
+     "tests/daily-picks.test.mjs"
+    ]
    }
   },
   {
    "id": "GC-02",
+   "nhom": "van_hanh",
    "status_written": "MỘT PHẦN",
-   "classification": "DONE_THIEU",
-   "backlog_items": [
-    "V2-232:DONE"
+   "so_status": "MOT_PHAN",
+   "khach_bam": null,
+   "group": "mot_phan",
+   "classification": "CHUA",
+   "missing": [
+    "VIEC_CHUA_XONG"
    ],
-   "evidence": {
-    "item": "V2-232",
-    "status": "DONE",
-    "ket_qua": false,
-    "code": [],
-    "tests": []
-   }
+   "map_note": "Kenh Telegram cong dong chua co bang chung da tao: viec cua Chu tich (VIEC_CHU_TICH_NGOI_MAY.md 21/11); V2-232 la bo dem tin hieu, V2-10829 chi nhac ma y tuong",
+   "backlog_items": [],
+   "evidence": null
   },
   {
    "id": "GC-03",
+   "nhom": "van_hanh",
    "status_written": "CHƯA CÓ",
-   "classification": "DONE_THIEU",
+   "so_status": "CHUA_CO",
+   "khach_bam": null,
+   "group": "xong_that",
+   "classification": "DONE_CO_BANG_CHUNG",
+   "missing": [],
    "backlog_items": [
+    "V2-11099:HOLD",
     "V2-241:DONE",
     "V2-262:DONE",
     "V2-285:DONE"
@@ -354,31 +721,60 @@
    "evidence": {
     "item": "V2-262",
     "status": "DONE",
-    "ket_qua": false,
-    "code": [],
-    "tests": []
+    "via": "item",
+    "commit": "5d344413",
+    "ket_qua": true,
+    "code": [
+     "lib/sale-calendar.mjs",
+     "scripts/sale-calendar-job.mjs"
+    ],
+    "tests": [
+     "tests/sale-calendar.test.mjs"
+    ]
    }
   },
   {
    "id": "GC-04",
+   "nhom": "van_hanh",
    "status_written": "CHƯA CÓ",
+   "so_status": "CHUA_CO",
+   "khach_bam": null,
+   "group": "chua_co",
    "classification": "DONE_THIEU",
+   "missing": [
+    "CODE",
+    "TEST"
+   ],
    "backlog_items": [
+    "V2-10830:DONE",
+    "V2-11378:WAIT",
     "V2-285:DONE"
    ],
    "evidence": {
     "item": "V2-285",
     "status": "DONE",
-    "ket_qua": false,
+    "via": "item",
+    "commit": null,
+    "ket_qua": true,
     "code": [],
     "tests": []
    }
   },
   {
    "id": "GC-05",
+   "nhom": "van_hanh",
    "status_written": "CHƯA CÓ",
-   "classification": "DONE_THIEU",
+   "so_status": "CHUA_CO",
+   "khach_bam": null,
+   "group": "xong_that",
+   "classification": "DONE_CO_BANG_CHUNG",
+   "missing": [],
    "backlog_items": [
+    "V2-10823:DONE",
+    "V2-10839:DONE",
+    "V2-10840:DONE",
+    "V2-11100:HOLD",
+    "V2-11351:READY",
     "V2-236:DONE",
     "V2-260:DONE",
     "V2-262:DONE",
@@ -387,18 +783,34 @@
    "evidence": {
     "item": "V2-260",
     "status": "DONE",
-    "ket_qua": false,
+    "via": "item",
+    "commit": "8e85ae4e",
+    "ket_qua": true,
     "code": [
+     "lib/editorial-ledger-csv.mjs",
+     "lib/editorial-ledger.mjs",
+     "lib/entertainment-inventory.mjs",
      "lib/recurring-events.mjs"
     ],
-    "tests": []
+    "tests": [
+     "tests/editorial-ledger.test.mjs",
+     "tests/entertainment.test.mjs"
+    ]
    }
   },
   {
    "id": "GC-06",
+   "nhom": "van_hanh",
    "status_written": "CHƯA CÓ",
-   "classification": "DONE_THIEU",
+   "so_status": "CHUA_CO",
+   "khach_bam": null,
+   "group": "xong_that",
+   "classification": "DONE_CO_BANG_CHUNG",
+   "missing": [],
    "backlog_items": [
+    "V2-10823:DONE",
+    "V2-10839:DONE",
+    "V2-10840:DONE",
     "V2-236:DONE",
     "V2-262:DONE",
     "V2-280:DONE",
@@ -407,110 +819,215 @@
    "evidence": {
     "item": "V2-262",
     "status": "DONE",
-    "ket_qua": false,
-    "code": [],
-    "tests": []
+    "via": "item",
+    "commit": "5d344413",
+    "ket_qua": true,
+    "code": [
+     "lib/sale-calendar.mjs",
+     "scripts/sale-calendar-job.mjs"
+    ],
+    "tests": [
+     "tests/sale-calendar.test.mjs"
+    ]
    }
   },
   {
    "id": "TU-01",
+   "nhom": "giao_dien",
    "status_written": "MỘT PHẦN",
-   "classification": "DONE_THIEU",
+   "so_status": "MOT_PHAN",
+   "khach_bam": null,
+   "group": "cho_khach_bam",
+   "classification": "DONE_CO_BANG_CHUNG",
+   "missing": [],
    "backlog_items": [
+    "V2-10822:DONE",
+    "V2-10837:HOLD",
+    "V2-10838:DONE",
+    "V2-11011:HOLD",
+    "V2-11012:HOLD",
+    "V2-11318:HOLD",
+    "V2-11372:WAIT",
     "V2-284:DONE"
    ],
    "evidence": {
     "item": "V2-284",
     "status": "DONE",
-    "ket_qua": false,
-    "code": [],
-    "tests": []
+    "via": "item",
+    "commit": "78f08266",
+    "ket_qua": true,
+    "code": [
+     "lib/client-personalization-core.cjs"
+    ],
+    "tests": [
+     "tests/client-personalization-core.test.mjs"
+    ]
    }
   },
   {
    "id": "TU-02",
+   "nhom": "giao_dien",
    "status_written": "CHƯA CÓ",
-   "classification": "DONE_THIEU",
+   "so_status": "CHUA_CO",
+   "khach_bam": null,
+   "group": "cho_khach_bam",
+   "classification": "DONE_CO_BANG_CHUNG",
+   "missing": [],
    "backlog_items": [
+    "V2-10822:DONE",
+    "V2-10837:HOLD",
+    "V2-10838:DONE",
+    "V2-11011:HOLD",
+    "V2-11012:HOLD",
     "V2-284:DONE"
    ],
    "evidence": {
     "item": "V2-284",
     "status": "DONE",
-    "ket_qua": false,
-    "code": [],
-    "tests": []
+    "via": "item",
+    "commit": "78f08266",
+    "ket_qua": true,
+    "code": [
+     "lib/client-personalization-core.cjs"
+    ],
+    "tests": [
+     "tests/client-personalization-core.test.mjs"
+    ]
    }
   },
   {
    "id": "TU-03",
+   "nhom": "giao_dien",
    "status_written": "CHƯA CÓ",
-   "classification": "DONE_THIEU",
+   "so_status": "CHUA_CO",
+   "khach_bam": null,
+   "group": "cho_khach_bam",
+   "classification": "DONE_CO_BANG_CHUNG",
+   "missing": [],
    "backlog_items": [
+    "V2-11319:WAIT",
     "V2-284:DONE"
    ],
    "evidence": {
     "item": "V2-284",
     "status": "DONE",
-    "ket_qua": false,
-    "code": [],
-    "tests": []
+    "via": "item",
+    "commit": "78f08266",
+    "ket_qua": true,
+    "code": [
+     "lib/client-personalization-core.cjs"
+    ],
+    "tests": [
+     "tests/client-personalization-core.test.mjs"
+    ]
    }
   },
   {
    "id": "SG-02",
+   "nhom": "du_lieu",
    "status_written": "CHƯA CÓ",
-   "classification": "DONE_THIEU",
+   "so_status": "CHUA_CO",
+   "khach_bam": null,
+   "group": "cho_khach_bam",
+   "classification": "DONE_CO_BANG_CHUNG",
+   "missing": [],
    "backlog_items": [
+    "V2-11387:WAIT",
     "V2-284:DONE"
    ],
    "evidence": {
     "item": "V2-284",
     "status": "DONE",
-    "ket_qua": false,
-    "code": [],
-    "tests": []
+    "via": "item",
+    "commit": "78f08266",
+    "ket_qua": true,
+    "code": [
+     "lib/client-personalization-core.cjs"
+    ],
+    "tests": [
+     "tests/client-personalization-core.test.mjs"
+    ]
    }
   },
   {
    "id": "SG-03",
+   "nhom": "du_lieu",
    "status_written": "MỘT PHẦN",
-   "classification": "DONE_THIEU",
+   "so_status": "MOT_PHAN",
+   "khach_bam": null,
+   "group": "cho_khach_bam",
+   "classification": "DONE_CO_BANG_CHUNG",
+   "missing": [],
    "backlog_items": [
+    "V2-11317:WAIT",
     "V2-284:DONE"
    ],
    "evidence": {
     "item": "V2-284",
     "status": "DONE",
-    "ket_qua": false,
-    "code": [],
-    "tests": []
+    "via": "item",
+    "commit": "78f08266",
+    "ket_qua": true,
+    "code": [
+     "lib/client-personalization-core.cjs"
+    ],
+    "tests": [
+     "tests/client-personalization-core.test.mjs"
+    ]
    }
   },
   {
    "id": "GS-01",
+   "nhom": "giao_dien",
    "status_written": "MỘT PHẦN",
-   "classification": "DONE_THIEU",
+   "so_status": "MOT_PHAN",
+   "khach_bam": null,
+   "group": "cho_khach_bam",
+   "classification": "DONE_CO_BANG_CHUNG",
+   "missing": [],
    "backlog_items": [
-    "V2-10709:HOLD",
+    "V2-10709:DONE",
+    "V2-10850:DONE",
+    "V2-11062:HOLD",
+    "V2-11075:DONE",
+    "V2-11076:DONE",
     "V2-225:DONE",
     "V2-246:DONE",
     "V2-247:DONE",
     "V2-254:DONE"
    ],
    "evidence": {
-    "item": "V2-225",
+    "item": "V2-254",
     "status": "DONE",
-    "ket_qua": false,
-    "code": [],
-    "tests": []
+    "via": "item",
+    "commit": "819465a0",
+    "ket_qua": true,
+    "code": [
+     "lib/books-inventory.mjs",
+     "lib/importers/tiki-csv-stream.mjs",
+     "scripts/book-deals-sync.mjs",
+     "scripts/books-price-refresh.mjs"
+    ],
+    "tests": [
+     "tests/discovery-feed.test.mjs",
+     "tests/tiki-books.test.mjs"
+    ]
    }
   },
   {
    "id": "DN-01",
+   "nhom": "giao_dien",
    "status_written": "MỘT PHẦN",
-   "classification": "DONE_THIEU",
+   "so_status": "MOT_PHAN",
+   "khach_bam": false,
+   "group": "mot_phan",
+   "classification": "DONE_UI_CO_DIEM_ARGON",
+   "missing": [],
    "backlog_items": [
+    "V2-10850:DONE",
+    "V2-10971:HOLD",
+    "V2-11308:HOLD",
+    "V2-11376:READY",
     "V2-225:DONE",
     "V2-246:DONE",
     "V2-247:DONE",
@@ -519,18 +1036,36 @@
     "V2-276:DONE"
    ],
    "evidence": {
-    "item": "V2-225",
+    "item": "V2-259",
     "status": "DONE",
+    "via": "item",
+    "commit": "af2d5df8",
     "ket_qua": false,
-    "code": [],
-    "tests": []
+    "code": [
+     "scripts/editorial-ledger-job.mjs"
+    ],
+    "tests": [],
+    "argon": {
+     "sha": "24b967fa",
+     "ketluan": "VERDICT: DAT",
+     "khoi": "Khối Đà Nẵng",
+     "diem": 8.2,
+     "review": "C:\\Users\\tritr\\.codex\\visualizations\\2026\\10\\24\\01a16e2d-6b21-7b51-b9f3-f39bbdfcfa10\\claude-code-bridge\\claude-antigravity-lane\\jobs\\argon-1121-0903-cham-gop-24b967fa\\REVIEW.md"
+    }
    }
   },
   {
    "id": "DN-02",
+   "nhom": "giao_dien",
    "status_written": "MỘT PHẦN",
-   "classification": "DONE_THIEU",
+   "so_status": "MOT_PHAN",
+   "khach_bam": false,
+   "group": "mot_phan",
+   "classification": "DONE_UI_CO_DIEM_ARGON",
+   "missing": [],
    "backlog_items": [
+    "V2-10850:DONE",
+    "V2-10972:HOLD",
     "V2-256:DONE",
     "V2-259:DONE",
     "V2-276:DONE"
@@ -538,44 +1073,89 @@
    "evidence": {
     "item": "V2-256",
     "status": "DONE",
+    "via": "item",
+    "commit": "bd59e0e7",
     "ket_qua": false,
     "code": [
      "lib/cross-sell.mjs"
     ],
-    "tests": []
+    "tests": [],
+    "argon": {
+     "sha": "24b967fa",
+     "ketluan": "VERDICT: DAT",
+     "khoi": "Khối Đà Nẵng",
+     "diem": 8.2,
+     "review": "C:\\Users\\tritr\\.codex\\visualizations\\2026\\10\\24\\01a16e2d-6b21-7b51-b9f3-f39bbdfcfa10\\claude-code-bridge\\claude-antigravity-lane\\jobs\\argon-1121-0903-cham-gop-24b967fa\\REVIEW.md"
+    }
    }
   },
   {
    "id": "DN-03",
+   "nhom": "giao_dien",
    "status_written": "MỘT PHẦN",
-   "classification": "DONE_THIEU",
+   "so_status": "MOT_PHAN",
+   "khach_bam": false,
+   "group": "mot_phan",
+   "classification": "DONE_CO_BANG_CHUNG",
+   "missing": [],
    "backlog_items": [
+    "V2-0:HOLD",
+    "V2-10973:HOLD",
+    "V2-11305:HOLD",
+    "V2-11334:HOLD",
+    "V2-11335:HOLD",
+    "V2-11336:HOLD",
     "V2-259:DONE",
     "V2-260:DONE",
     "V2-276:DONE"
    ],
    "evidence": {
-    "item": "V2-259",
+    "item": "V2-260",
     "status": "DONE",
-    "ket_qua": false,
+    "via": "item",
+    "commit": "8e85ae4e",
+    "ket_qua": true,
     "code": [
-     "scripts/editorial-ledger-job.mjs"
+     "lib/editorial-ledger-csv.mjs",
+     "lib/editorial-ledger.mjs",
+     "lib/entertainment-inventory.mjs",
+     "lib/recurring-events.mjs"
     ],
-    "tests": []
+    "tests": [
+     "tests/editorial-ledger.test.mjs",
+     "tests/entertainment.test.mjs"
+    ]
    }
   },
   {
    "id": "DN-04",
+   "nhom": "giao_dien",
    "status_written": "CHƯA CÓ",
-   "classification": "CHUA",
-   "backlog_items": [],
-   "evidence": null
+   "so_status": "CHUA_CO",
+   "khach_bam": null,
+   "group": "bo_de_sau",
+   "classification": "BO_DE_SAU",
+   "missing": [],
+   "map_note": "Chu tich 20/11: DE SAU (can danh sach quan that thoa thuan Qua JayT; cam bia doi tac)",
+   "backlog_items": [
+    "V2-11400:READY"
+   ],
+   "evidence": {
+    "decision": "DE_SAU",
+    "note": "Chu tich 20/11: DE SAU (can danh sach quan that thoa thuan Qua JayT; cam bia doi tac)"
+   }
   },
   {
    "id": "DN-05",
+   "nhom": "giao_dien",
    "status_written": "CHƯA CÓ",
-   "classification": "DONE_THIEU",
+   "so_status": "CHUA_CO",
+   "khach_bam": null,
+   "group": "cho_khach_bam",
+   "classification": "DONE_CO_BANG_CHUNG",
+   "missing": [],
    "backlog_items": [
+    "V2-11376:READY",
     "V2-246:DONE",
     "V2-247:DONE",
     "V2-254:DONE",
@@ -587,50 +1167,88 @@
    "evidence": {
     "item": "V2-254",
     "status": "DONE",
-    "ket_qua": false,
+    "via": "item",
+    "commit": "819465a0",
+    "ket_qua": true,
     "code": [
+     "lib/books-inventory.mjs",
      "lib/importers/tiki-csv-stream.mjs",
+     "scripts/book-deals-sync.mjs",
      "scripts/books-price-refresh.mjs"
     ],
-    "tests": []
+    "tests": [
+     "tests/discovery-feed.test.mjs",
+     "tests/tiki-books.test.mjs"
+    ]
    }
   },
   {
    "id": "ND-02",
+   "nhom": "noi_dung",
    "status_written": "MỘT PHẦN",
-   "classification": "DONE_THIEU",
+   "so_status": "MOT_PHAN",
+   "khach_bam": null,
+   "group": "cho_khach_bam",
+   "classification": "DONE_CO_BANG_CHUNG",
+   "missing": [],
+   "map_note": "Cong giong JayT = V2-10717, DONE 21/11 (5df1164f); chua noi vao rule-gates-run (V2-10720)",
    "backlog_items": [
-    "V2-10717:HOLD"
+    "V2-10717:DONE"
    ],
    "evidence": {
     "item": "V2-10717",
-    "status": "HOLD",
+    "status": "DONE",
+    "via": "gate",
+    "commit": "1f94ca75",
     "ket_qua": false,
-    "code": [],
-    "tests": []
+    "code": [
+     "lib/content-rule-gate.mjs"
+    ],
+    "tests": [
+     "tests/content-rule-gate.test.mjs"
+    ]
    }
   },
   {
    "id": "ND-03",
+   "nhom": "noi_dung",
    "status_written": "CHƯA CÓ",
-   "classification": "DONE_THIEU",
+   "so_status": "CHUA_CO",
+   "khach_bam": null,
+   "group": "cho_khach_bam",
+   "classification": "DONE_CO_BANG_CHUNG",
+   "missing": [],
    "backlog_items": [
+    "V2-10811:DONE",
+    "V2-11315:WAIT",
     "V2-228:DONE",
     "V2-283:DONE"
    ],
    "evidence": {
-    "item": "V2-228",
+    "item": "V2-10811",
     "status": "DONE",
+    "via": "gate",
+    "commit": "e8a53424",
     "ket_qua": false,
-    "code": [],
-    "tests": []
+    "code": [
+     "lib/neutral-copy-filter-gate.mjs"
+    ],
+    "tests": [
+     "tests/neutral-copy-filter-gate.test.mjs"
+    ]
    }
   },
   {
    "id": "UT-01",
+   "nhom": "luat",
    "status_written": "MỘT PHẦN",
-   "classification": "DONE_THIEU",
+   "so_status": "MOT_PHAN",
+   "khach_bam": null,
+   "group": "xong_that",
+   "classification": "DONE_CO_BANG_CHUNG",
+   "missing": [],
    "backlog_items": [
+    "V2-11390:READY",
     "V2-219:DONE",
     "V2-257:DONE",
     "V2-259:DONE"
@@ -638,32 +1256,55 @@
    "evidence": {
     "item": "V2-219",
     "status": "DONE",
-    "ket_qua": false,
-    "code": [],
-    "tests": []
+    "via": "item",
+    "commit": "f5c03de2",
+    "ket_qua": true,
+    "code": [
+     "lib/truth-and-affiliate-guard.mjs",
+     "scripts/deal-feed-job.mjs",
+     "scripts/tiktok-feed-job.mjs"
+    ],
+    "tests": [
+     "tests/truth-and-affiliate-guard.test.mjs"
+    ]
    }
   },
   {
    "id": "UT-03",
+   "nhom": "luat",
    "status_written": "CHƯA CÓ",
+   "so_status": "CHUA_CO",
+   "khach_bam": null,
+   "group": "chua_co",
    "classification": "DONE_THIEU",
+   "missing": [
+    "CODE",
+    "TEST"
+   ],
    "backlog_items": [
     "V2-263:DONE",
     "V2-279:DONE",
     "V2-286:DONE"
    ],
    "evidence": {
-    "item": "V2-263",
+    "item": "V2-286",
     "status": "DONE",
-    "ket_qua": false,
+    "via": "item",
+    "commit": null,
+    "ket_qua": true,
     "code": [],
     "tests": []
    }
   },
   {
    "id": "AF-01",
+   "nhom": "du_lieu",
    "status_written": "MỘT PHẦN",
-   "classification": "DONE_THIEU",
+   "so_status": "MOT_PHAN",
+   "khach_bam": null,
+   "group": "cho_khach_bam",
+   "classification": "DONE_CO_BANG_CHUNG",
+   "missing": [],
    "backlog_items": [
     "V2-215:HOLD",
     "V2-219:DONE",
@@ -674,53 +1315,97 @@
     "V2-278:DONE"
    ],
    "evidence": {
-    "item": "V2-215",
-    "status": "HOLD",
-    "ket_qua": false,
-    "code": [],
-    "tests": []
+    "item": "V2-219",
+    "status": "DONE",
+    "via": "item",
+    "commit": "f5c03de2",
+    "ket_qua": true,
+    "code": [
+     "lib/truth-and-affiliate-guard.mjs",
+     "scripts/deal-feed-job.mjs",
+     "scripts/tiktok-feed-job.mjs"
+    ],
+    "tests": [
+     "tests/truth-and-affiliate-guard.test.mjs"
+    ]
    }
   },
   {
    "id": "AF-03",
+   "nhom": "du_lieu",
    "status_written": "MỘT PHẦN",
-   "classification": "DONE_THIEU",
+   "so_status": "MOT_PHAN",
+   "khach_bam": null,
+   "group": "cho_khach_bam",
+   "classification": "DONE_CO_BANG_CHUNG",
+   "missing": [],
    "backlog_items": [
+    "V2-11396:READY",
     "V2-215:HOLD",
     "V2-250:DONE",
     "V2-252:DONE",
     "V2-287:DONE"
    ],
    "evidence": {
-    "item": "V2-215",
-    "status": "HOLD",
-    "ket_qua": false,
-    "code": [],
-    "tests": []
+    "item": "V2-250",
+    "status": "DONE",
+    "via": "item",
+    "commit": "b52cfb16",
+    "ket_qua": true,
+    "code": [
+     "lib/deeplink-factory.mjs",
+     "lib/truth-and-affiliate-guard.mjs",
+     "scripts/deeplink-backfill-job.mjs",
+     "scripts/redirect-evidence.mjs"
+    ],
+    "tests": [
+     "tests/deeplink-factory.test.mjs",
+     "tests/truth-and-affiliate-guard.test.mjs"
+    ]
    }
   },
   {
    "id": "AF-04",
+   "nhom": "du_lieu",
    "status_written": "MỘT PHẦN",
-   "classification": "DONE_THIEU",
+   "so_status": "MOT_PHAN",
+   "khach_bam": null,
+   "group": "cho_khach_bam",
+   "classification": "DONE_CO_BANG_CHUNG",
+   "missing": [],
    "backlog_items": [
+    "V2-11397:READY",
     "V2-227:DONE",
     "V2-239:DONE",
     "V2-258:DONE",
     "V2-288:DONE"
    ],
    "evidence": {
-    "item": "V2-227",
+    "item": "V2-258",
     "status": "DONE",
-    "ket_qua": false,
-    "code": [],
-    "tests": []
+    "via": "item",
+    "commit": "97ed8279",
+    "ket_qua": true,
+    "code": [
+     "lib/at-transactions.mjs",
+     "scripts/at-transactions-job.mjs",
+     "scripts/feed-jobs.mjs"
+    ],
+    "tests": [
+     "tests/at-transactions-job.test.mjs",
+     "tests/feed-jobs.test.mjs"
+    ]
    }
   },
   {
    "id": "HT-04",
+   "nhom": "van_hanh",
    "status_written": "MỘT PHẦN",
-   "classification": "DONE_THIEU",
+   "so_status": "MOT_PHAN",
+   "khach_bam": null,
+   "group": "xong_that",
+   "classification": "DONE_CO_BANG_CHUNG",
+   "missing": [],
    "backlog_items": [
     "V2-220:DONE",
     "V2-234:DONE",
@@ -736,15 +1421,32 @@
    "evidence": {
     "item": "V2-268",
     "status": "DONE",
-    "ket_qua": false,
-    "code": [],
-    "tests": []
+    "via": "item",
+    "commit": "12987ce2",
+    "ket_qua": true,
+    "code": [
+     "scripts/cloud-feed-jobs.mjs",
+     "scripts/coupon-job.mjs",
+     "scripts/deal-feed-job.mjs"
+    ],
+    "tests": [
+     "tests/cloud-feed-jobs.test.mjs",
+     "tests/deal-selector.test.mjs"
+    ]
    }
   },
   {
    "id": "HT-05",
+   "nhom": "van_hanh",
    "status_written": "CHƯA CÓ",
+   "so_status": "CHUA_CO",
+   "khach_bam": null,
+   "group": "chua_co",
    "classification": "DONE_THIEU",
+   "missing": [
+    "CODE",
+    "TEST"
+   ],
    "backlog_items": [
     "V2-264:DONE",
     "V2-265:DONE",
@@ -753,166 +1455,398 @@
     "V2-289:DONE"
    ],
    "evidence": {
-    "item": "V2-273",
+    "item": "V2-264",
     "status": "DONE",
-    "ket_qua": false,
-    "code": [],
-    "tests": []
-   }
-  },
-  {
-   "id": "YN-01",
-   "status_written": "",
-   "classification": "DONE_THIEU",
-   "backlog_items": [
-    "V2-282:DONE"
-   ],
-   "evidence": {
-    "item": "V2-282",
-    "status": "DONE",
+    "via": "item",
+    "commit": null,
     "ket_qua": true,
     "code": [],
     "tests": []
    }
   },
   {
-   "id": "YN-02",
+   "id": "YN-01",
+   "nhom": "du_lieu",
    "status_written": "",
-   "classification": "DONE_THIEU",
+   "so_status": null,
+   "khach_bam": null,
+   "group": "cho_khach_bam",
+   "classification": "DONE_CO_BANG_CHUNG",
+   "missing": [],
    "backlog_items": [
+    "V2-11353:WAIT",
+    "V2-282:DONE"
+   ],
+   "evidence": {
+    "item": "V2-282",
+    "status": "DONE",
+    "via": "item",
+    "commit": "4158e27f",
+    "ket_qua": true,
+    "code": [
+     "lib/recurring-events.mjs",
+     "lib/visitor-48h.mjs",
+     "lib/visitor48h.mjs"
+    ],
+    "tests": [
+     "tests/catalog-hygiene-and-diversity.test.mjs",
+     "tests/partner-offer-filter.test.mjs",
+     "tests/visitor48h.test.mjs"
+    ]
+   }
+  },
+  {
+   "id": "YN-02",
+   "nhom": "du_lieu",
+   "status_written": "",
+   "so_status": null,
+   "khach_bam": null,
+   "group": "cho_khach_bam",
+   "classification": "DONE_CO_BANG_CHUNG",
+   "missing": [],
+   "backlog_items": [
+    "V2-11354:HOLD",
     "V2-248:DONE",
     "V2-256:DONE",
     "V2-282:DONE"
    ],
    "evidence": {
-    "item": "V2-256",
+    "item": "V2-282",
     "status": "DONE",
-    "ket_qua": false,
+    "via": "item",
+    "commit": "4158e27f",
+    "ket_qua": true,
     "code": [
-     "lib/cross-sell.mjs"
+     "lib/recurring-events.mjs",
+     "lib/visitor-48h.mjs",
+     "lib/visitor48h.mjs"
     ],
-    "tests": []
+    "tests": [
+     "tests/catalog-hygiene-and-diversity.test.mjs",
+     "tests/partner-offer-filter.test.mjs",
+     "tests/visitor48h.test.mjs"
+    ]
    }
   },
   {
    "id": "YN-03",
+   "nhom": "du_lieu",
    "status_written": "",
-   "classification": "DONE_THIEU",
+   "so_status": null,
+   "khach_bam": null,
+   "group": "cho_khach_bam",
+   "classification": "DONE_CO_BANG_CHUNG",
+   "missing": [],
    "backlog_items": [
+    "V2-11387:WAIT",
     "V2-284:DONE"
    ],
    "evidence": {
     "item": "V2-284",
     "status": "DONE",
-    "ket_qua": false,
-    "code": [],
-    "tests": []
+    "via": "item",
+    "commit": "78f08266",
+    "ket_qua": true,
+    "code": [
+     "lib/client-personalization-core.cjs"
+    ],
+    "tests": [
+     "tests/client-personalization-core.test.mjs"
+    ]
    }
   },
   {
    "id": "YN-04",
+   "nhom": "du_lieu",
    "status_written": "",
-   "classification": "DONE_THIEU",
+   "so_status": null,
+   "khach_bam": null,
+   "group": "cho_khach_bam",
+   "classification": "DONE_CO_BANG_CHUNG",
+   "missing": [],
    "backlog_items": [
+    "V2-10824:DONE",
+    "V2-11355:WAIT",
+    "V2-11372:WAIT",
     "V2-257:DONE",
     "V2-280:DONE"
    ],
    "evidence": {
     "item": "V2-257",
     "status": "DONE",
-    "ket_qua": false,
+    "via": "item",
+    "commit": "c68028eb",
+    "ket_qua": true,
     "code": [
+     "lib/daily-picks.mjs",
      "lib/decide.mjs",
      "lib/list-price-evidence.mjs"
     ],
-    "tests": []
+    "tests": [
+     "tests/daily-picks.test.mjs",
+     "tests/price-decisions.test.mjs"
+    ]
    }
   },
   {
    "id": "YN-05",
+   "nhom": "du_lieu",
    "status_written": "",
-   "classification": "DONE_THIEU",
+   "so_status": null,
+   "khach_bam": null,
+   "group": "cho_khach_bam",
+   "classification": "DONE_CO_BANG_CHUNG",
+   "missing": [],
    "backlog_items": [
+    "V2-11356:HOLD",
     "V2-254:DONE",
     "V2-282:DONE"
    ],
    "evidence": {
     "item": "V2-254",
     "status": "DONE",
-    "ket_qua": false,
+    "via": "item",
+    "commit": "819465a0",
+    "ket_qua": true,
     "code": [
+     "lib/books-inventory.mjs",
      "lib/importers/tiki-csv-stream.mjs",
+     "scripts/book-deals-sync.mjs",
      "scripts/books-price-refresh.mjs"
     ],
-    "tests": []
+    "tests": [
+     "tests/discovery-feed.test.mjs",
+     "tests/tiki-books.test.mjs"
+    ]
    }
   },
   {
    "id": "YN-06",
+   "nhom": "du_lieu",
    "status_written": "",
-   "classification": "DONE_THIEU",
+   "so_status": null,
+   "khach_bam": null,
+   "group": "cho_khach_bam",
+   "classification": "DONE_CO_BANG_CHUNG",
+   "missing": [],
    "backlog_items": [
+    "V2-11357:HOLD",
     "V2-278:DONE",
     "V2-279:DONE"
    ],
    "evidence": {
     "item": "V2-278",
     "status": "DONE",
-    "ket_qua": false,
-    "code": [],
-    "tests": []
+    "via": "item",
+    "commit": "236a0469",
+    "ket_qua": true,
+    "code": [
+     "lib/link-resolver.mjs",
+     "scripts/build-snapshot.mjs",
+     "src/resolver.js"
+    ],
+    "tests": [
+     "tests/link-resolver.test.mjs",
+     "tests/site-snapshot.test.mjs"
+    ]
    }
   },
   {
    "id": "YN-07",
+   "nhom": "du_lieu",
    "status_written": "",
-   "classification": "DONE_THIEU",
+   "so_status": null,
+   "khach_bam": null,
+   "group": "cho_khach_bam",
+   "classification": "DONE_CO_BANG_CHUNG",
+   "missing": [],
    "backlog_items": [
+    "V2-11358:WAIT",
     "V2-231:DONE"
    ],
    "evidence": {
     "item": "V2-231",
     "status": "DONE",
-    "ket_qua": false,
-    "code": [],
-    "tests": []
+    "via": "item",
+    "commit": "8f2ef8ad",
+    "ket_qua": true,
+    "code": [
+     "assets/specs/savings-equivalence.js"
+    ],
+    "tests": [
+     "qa/savings-equivalence.cjs"
+    ],
+    "studio": [
+     "_worker.js",
+     "assets/specs/jayt-studio-app.js",
+     "assets/specs/savings-equivalence.js",
+     "data/savings-equivalence.json",
+     "deals-r26.js",
+     "design-ref/anh-chu-tich-0511/sau-1280-sang.png",
+     "design-ref/anh-chu-tich-0511/sau-1280-toi.png",
+     "design-ref/anh-chu-tich-0511/sau-375-sang.png",
+     "design-ref/anh-chu-tich-0511/sau-375-toi.png",
+     "design-ref/anh-chu-tich-0511/sau-390-sang.png",
+     "design-ref/anh-chu-tich-0511/sau-390-toi.png",
+     "index.html",
+     "qa/daily-deal.cjs",
+     "qa/eleven-eleven.cjs",
+     "qa/freshness-gate.cjs",
+     "qa/home-budget.cjs",
+     "qa/home-deal-strip-preview.cjs",
+     "qa/home-deal-strip.cjs",
+     "qa/home-featured-coupons.cjs",
+     "qa/home-real-data.cjs",
+     "qa/home-return.cjs",
+     "qa/home-saved-savings.cjs",
+     "qa/one-tap.cjs",
+     "qa/price-age.cjs",
+     "qa/product-share.cjs",
+     "qa/savings-equivalence.cjs",
+     "qa/screens/dark-palette/after-11-11-375-dark.png",
+     "qa/screens/dark-palette/after-11-11-390-dark.png",
+     "qa/screens/dark-palette/after-api-error-1280-dark.png",
+     "qa/screens/dark-palette/after-api-error-375-dark.png",
+     "qa/screens/dark-palette/after-api-error-390-dark.png",
+     "qa/screens/dark-palette/after-api-loading-1280-dark.png",
+     "qa/screens/dark-palette/after-api-loading-375-dark.png",
+     "qa/screens/dark-palette/after-api-loading-390-dark.png",
+     "qa/screens/dark-palette/after-books-1280-dark.png",
+     "qa/screens/dark-palette/after-books-1280-light.png",
+     "qa/screens/dark-palette/after-books-375-dark.png",
+     "qa/screens/dark-palette/after-books-375-light.png",
+     "qa/screens/dark-palette/after-books-390-dark.png",
+     "qa/screens/dark-palette/after-books-390-light.png",
+     "qa/screens/dark-palette/after-bundle-1280-dark.png",
+     "qa/screens/dark-palette/after-bundle-1280-light.png",
+     "qa/screens/dark-palette/after-bundle-375-dark.png",
+     "qa/screens/dark-palette/after-bundle-375-light.png",
+     "qa/screens/dark-palette/after-bundle-390-dark.png",
+     "qa/screens/dark-palette/after-bundle-390-light.png",
+     "qa/screens/dark-palette/after-bundle-adjust-1280-dark.png",
+     "qa/screens/dark-palette/after-bundle-adjust-1280-light.png",
+     "qa/screens/dark-palette/after-bundle-adjust-375-dark.png",
+     "qa/screens/dark-palette/after-bundle-adjust-375-light.png",
+     "qa/screens/dark-palette/after-bundle-adjust-390-dark.png",
+     "qa/screens/dark-palette/after-bundle-adjust-390-light.png",
+     "qa/screens/dark-palette/after-detail-1280-dark.png",
+     "qa/screens/dark-palette/after-detail-1280-light.png",
+     "qa/screens/dark-palette/after-detail-375-dark.png",
+     "qa/screens/dark-palette/after-detail-375-light.png",
+     "qa/screens/dark-palette/after-detail-390-dark.png",
+     "qa/screens/dark-palette/after-detail-390-light.png",
+     "qa/screens/dark-palette/after-home-1280-dark.png",
+     "qa/screens/dark-palette/after-home-1280-light.png",
+     "qa/screens/dark-palette/after-home-375-dark.png",
+     "qa/screens/dark-palette/after-home-375-light.png",
+     "qa/screens/dark-palette/after-home-390-dark.png",
+     "qa/screens/dark-palette/after-home-390-light.png",
+     "qa/screens/dark-palette/after-product-1280-dark.png",
+     "qa/screens/dark-palette/after-product-1280-light.png",
+     "qa/screens/dark-palette/after-product-375-dark.png",
+     "qa/screens/dark-palette/after-product-375-light.png",
+     "qa/screens/dark-palette/after-product-390-dark.png",
+     "qa/screens/dark-palette/after-product-390-light.png",
+     "qa/screens/dark-palette/after-shop-1280-dark.png",
+     "qa/screens/dark-palette/after-shop-1280-light.png",
+     "qa/screens/dark-palette/after-shop-375-dark.png",
+     "qa/screens/dark-palette/after-shop-375-light.png",
+     "qa/screens/dark-palette/after-shop-390-dark.png",
+     "qa/screens/dark-palette/after-shop-390-light.png",
+     "qa/screens/eleven-eleven-1280.png",
+     "qa/screens/home-compact-1280x800.png",
+     "qa/screens/home-compact-375x812.png",
+     "qa/screens/home-long-title-1280-dark.png",
+     "qa/screens/home-long-title-1280-light.png",
+     "qa/screens/home-long-title-375-dark.png",
+     "qa/screens/home-long-title-375-light.png",
+     "qa/screens/home-real-1280-dark.png",
+     "qa/screens/home-real-1280-light.png",
+     "qa/screens/home-real-375-dark.png",
+     "qa/screens/home-real-375-light.png",
+     "qa/screens/home-strip-1280-dark.png",
+     "qa/screens/home-strip-1280-light.png",
+     "qa/screens/home-strip-375-dark.png",
+     "qa/screens/home-strip-375-light.png",
+     "qa/screens/layout-after-1.png",
+     "qa/screens/layout-after-2.png",
+     "qa/screens/layout-after-3.png",
+     "qa/screens/layout-after-5.png",
+     "qa/screens/layout-after-7.png",
+     "qa/screens/layout-after-8.png",
+     "qa/screens/layout-after-9.png",
+     "qa/screens/layout-after-fallback.png",
+     "qa/screens/layout-after-promoted-image.png",
+     "qa/screens/layout-regression-1.png",
+     "qa/screens/layout-regression-2.png",
+     "qa/screens/layout-regression-3.png",
+     "qa/screens/layout-regression-4.png",
+     "qa/screens/layout-regression-5.png",
+     "qa/screens/layout-regression-9.png",
+     "qa/screens/v2-132-home-1280.png",
+     "qa/screens/v2-132-home-375.png",
+     "qa/screens/v2-158-shop-1280.png",
+     "qa/screens/v2-158-shop-375.png",
+     "qa/screens/v2-164-buy-1280.png",
+     "qa/screens/v2-164-buy-375.png",
+     "qa/voucher-cart.cjs",
+     "studio-jayt-ver1-day-du.html"
+    ]
    }
   },
   {
    "id": "YN-08",
+   "nhom": "du_lieu",
    "status_written": "",
-   "classification": "DONE_THIEU",
+   "so_status": null,
+   "khach_bam": null,
+   "group": "cho_khach_bam",
+   "classification": "DONE_CO_BANG_CHUNG",
+   "missing": [],
+   "map_note": "Fair-Shelf Mix = V2-226 theo so y tuong; V2-243/V2-255 khong khop (Argon 21/11, da kiem)",
    "backlog_items": [
-    "V2-243:DONE",
-    "V2-255:DONE"
+    "V2-226:DONE"
    ],
    "evidence": {
-    "item": "V2-255",
+    "item": "V2-226",
     "status": "DONE",
-    "ket_qua": false,
+    "via": "item",
+    "commit": "07352c76",
+    "ket_qua": true,
     "code": [
-     "lib/coupon-matcher.mjs",
-     "lib/final-price.mjs"
+     "lib/canonical-matcher.mjs",
+     "lib/fair-ranking.mjs",
+     "lib/pdp-packager.mjs"
     ],
     "tests": [
-     "tests/final-price.test.mjs"
+     "tests/canonical-matcher.test.mjs",
+     "tests/fair-ranking-and-pdp-packager.test.mjs"
     ]
    }
   },
   {
    "id": "YN-09",
+   "nhom": "du_lieu",
    "status_written": "",
-   "classification": "DONE_THIEU",
+   "so_status": null,
+   "khach_bam": null,
+   "group": "cho_khach_bam",
+   "classification": "DONE_CO_BANG_CHUNG",
+   "missing": [],
    "backlog_items": [
+    "V2-11359:WAIT",
     "V2-255:DONE",
     "V2-279:DONE"
    ],
    "evidence": {
     "item": "V2-255",
     "status": "DONE",
-    "ket_qua": false,
+    "via": "item",
+    "commit": "feb1531d",
+    "ket_qua": true,
     "code": [
      "lib/coupon-matcher.mjs",
+     "lib/fair-ranking.mjs",
      "lib/final-price.mjs"
     ],
     "tests": [
@@ -922,23 +1856,48 @@
   },
   {
    "id": "YN-10",
+   "nhom": "du_lieu",
    "status_written": "",
-   "classification": "DONE_THIEU",
+   "so_status": null,
+   "khach_bam": null,
+   "group": "cho_khach_bam",
+   "classification": "DONE_CO_BANG_CHUNG",
+   "missing": [],
    "backlog_items": [
+    "V2-11360:HOLD",
     "V2-281:DONE"
    ],
    "evidence": {
     "item": "V2-281",
     "status": "DONE",
-    "ket_qua": false,
-    "code": [],
-    "tests": []
+    "via": "item",
+    "commit": "25feb2f7",
+    "ket_qua": true,
+    "code": [
+     "lib/assistant-and-combo-generator.mjs",
+     "lib/feed-price-history.mjs",
+     "lib/site-snapshot.mjs"
+    ],
+    "tests": [
+     "tests/assistant-and-combo-generator.test.mjs",
+     "tests/cloud-feed-jobs.test.mjs",
+     "tests/coupon-basket-optimizer.test.mjs",
+     "tests/site-snapshot.test.mjs"
+    ]
    }
   },
   {
    "id": "QD-06",
+   "nhom": "luat",
    "status_written": "",
+   "so_status": null,
+   "khach_bam": null,
+   "group": "chua_co",
    "classification": "DONE_THIEU",
+   "missing": [
+    "CODE",
+    "TEST"
+   ],
    "backlog_items": [
     "V2-285:DONE",
     "V2-289:DONE"
@@ -946,179 +1905,391 @@
    "evidence": {
     "item": "V2-285",
     "status": "DONE",
-    "ket_qua": false,
+    "via": "item",
+    "commit": null,
+    "ket_qua": true,
     "code": [],
     "tests": []
    }
   },
   {
    "id": "QD-01",
+   "nhom": "luat",
    "status_written": "",
-   "classification": "DONE_THIEU",
+   "so_status": null,
+   "khach_bam": null,
+   "group": "xong_that",
+   "classification": "DONE_CO_BANG_CHUNG",
+   "missing": [],
    "backlog_items": [
     "V2-215:HOLD",
     "V2-250:DONE"
    ],
    "evidence": {
-    "item": "V2-215",
-    "status": "HOLD",
-    "ket_qua": false,
-    "code": [],
-    "tests": []
+    "item": "V2-250",
+    "status": "DONE",
+    "via": "item",
+    "commit": "b52cfb16",
+    "ket_qua": true,
+    "code": [
+     "lib/deeplink-factory.mjs",
+     "lib/truth-and-affiliate-guard.mjs",
+     "scripts/deeplink-backfill-job.mjs",
+     "scripts/redirect-evidence.mjs"
+    ],
+    "tests": [
+     "tests/deeplink-factory.test.mjs",
+     "tests/truth-and-affiliate-guard.test.mjs"
+    ]
    }
   },
   {
    "id": "QD-02",
+   "nhom": "luat",
    "status_written": "",
+   "so_status": null,
+   "khach_bam": null,
+   "group": "xong_that",
    "classification": "DONE_CO_BANG_CHUNG",
+   "missing": [],
    "backlog_items": [
     "V2-252:DONE",
     "V2-287:DONE",
     "V2-296:DONE"
    ],
    "evidence": {
-    "item": "V2-296",
+    "item": "V2-252",
     "status": "DONE",
+    "via": "item",
+    "commit": "94927e40",
     "ket_qua": true,
     "code": [
-     "lib/deeplink-factory.mjs"
+     "lib/cellphones-d1.mjs",
+     "lib/importers/inbox-csv.mjs",
+     "lib/local-delta-sync.mjs",
+     "scripts/inbox-intake.mjs"
     ],
     "tests": [
-     "tests/deeplink-factory.test.mjs"
+     "tests/deal-cellphones-d1.test.mjs",
+     "tests/inbox-intake.test.mjs",
+     "tests/local-delta-sync.test.mjs",
+     "tests/price-observation.test.mjs"
     ]
    }
   },
   {
    "id": "QD-03",
+   "nhom": "luat",
    "status_written": "",
+   "so_status": null,
+   "khach_bam": null,
+   "group": "xong_that",
    "classification": "DONE_CO_BANG_CHUNG",
+   "missing": [],
    "backlog_items": [
     "V2-252:DONE",
     "V2-287:DONE",
     "V2-296:DONE"
    ],
    "evidence": {
-    "item": "V2-296",
+    "item": "V2-252",
     "status": "DONE",
+    "via": "item",
+    "commit": "94927e40",
     "ket_qua": true,
     "code": [
-     "lib/deeplink-factory.mjs"
+     "lib/cellphones-d1.mjs",
+     "lib/importers/inbox-csv.mjs",
+     "lib/local-delta-sync.mjs",
+     "scripts/inbox-intake.mjs"
     ],
     "tests": [
-     "tests/deeplink-factory.test.mjs"
+     "tests/deal-cellphones-d1.test.mjs",
+     "tests/inbox-intake.test.mjs",
+     "tests/local-delta-sync.test.mjs",
+     "tests/price-observation.test.mjs"
     ]
    }
   },
   {
    "id": "QD-04",
-   "status_written": "",
+   "nhom": "luat",
+   "status_written": "MỘT PHẦN (21/11: Argon xếp đã có theo tệp mã, CHƯA kiểm bằng bấm thử của khách)",
+   "so_status": "MOT_PHAN",
+   "khach_bam": null,
+   "group": "mot_phan",
    "classification": "CHUA",
+   "missing": [
+    "BACKLOG_ITEM"
+   ],
    "backlog_items": [],
    "evidence": null
   },
   {
    "id": "QD-05",
+   "nhom": "luat",
    "status_written": "",
-   "classification": "DONE_THIEU",
+   "so_status": null,
+   "khach_bam": null,
+   "group": "xong_that",
+   "classification": "DONE_CO_BANG_CHUNG",
+   "missing": [],
    "backlog_items": [
+    "V2-11385:WAIT",
     "V2-261:DONE",
     "V2-277:DONE",
     "V2-282:DONE",
     "V2-287:DONE"
    ],
    "evidence": {
-    "item": "V2-261",
+    "item": "V2-277",
     "status": "DONE",
-    "ket_qua": false,
+    "via": "item",
+    "commit": "8bce5b50",
+    "ket_qua": true,
     "code": [
-     "lib/image-picker.mjs",
-     "scripts/image-fetch-host.mjs"
+     "lib/image-auto-gate.mjs",
+     "scripts/image-auto-harvester.mjs"
     ],
     "tests": [
-     "tests/image-fetch-host.test.mjs",
-     "tests/image-picker.test.mjs"
+     "tests/image-auto-harvester.test.mjs"
     ]
    }
   },
   {
    "id": "BS-01",
-   "status_written": "",
-   "classification": "CHUA",
-   "backlog_items": [],
-   "evidence": null
+   "nhom": "giao_dien",
+   "status_written": "ĐÃ CÓ",
+   "so_status": "DA_CO",
+   "khach_bam": null,
+   "group": "cho_khach_bam",
+   "classification": "DONE_THIEU",
+   "missing": [
+    "DONE_STATUS",
+    "KET_QUA",
+    "CODE_STUDIO",
+    "DIEM_ARGON"
+   ],
+   "backlog_items": [
+    "V2-11095:HOLD"
+   ],
+   "evidence": {
+    "item": "V2-11095",
+    "status": "HOLD",
+    "via": "item",
+    "commit": null,
+    "ket_qua": false,
+    "code": [],
+    "tests": []
+   }
   },
   {
    "id": "BS-05",
-   "status_written": "",
-   "classification": "CHUA",
-   "backlog_items": [],
-   "evidence": null
+   "nhom": "giao_dien",
+   "status_written": "ĐÃ CÓ",
+   "so_status": "DA_CO",
+   "khach_bam": null,
+   "group": "cho_khach_bam",
+   "classification": "DONE_THIEU",
+   "missing": [
+    "DONE_STATUS",
+    "KET_QUA",
+    "CODE_STUDIO",
+    "DIEM_ARGON"
+   ],
+   "backlog_items": [
+    "V2-11399:WAIT"
+   ],
+   "evidence": {
+    "item": "V2-11399",
+    "status": "WAIT",
+    "via": "item",
+    "commit": null,
+    "ket_qua": false,
+    "code": [],
+    "tests": []
+   }
   },
   {
    "id": "MS-01",
-   "status_written": "",
-   "classification": "CHUA",
-   "backlog_items": [],
-   "evidence": null
+   "nhom": "giao_dien",
+   "status_written": "ĐÃ CÓ",
+   "so_status": "DA_CO",
+   "khach_bam": null,
+   "group": "cho_khach_bam",
+   "classification": "DONE_THIEU",
+   "missing": [
+    "DONE_STATUS",
+    "KET_QUA",
+    "CODE_STUDIO",
+    "DIEM_ARGON"
+   ],
+   "backlog_items": [
+    "V2-11383:WAIT"
+   ],
+   "evidence": {
+    "item": "V2-11383",
+    "status": "WAIT",
+    "via": "item",
+    "commit": null,
+    "ket_qua": false,
+    "code": [],
+    "tests": []
+   }
   },
   {
    "id": "MS-02",
-   "status_written": "",
-   "classification": "CHUA",
+   "nhom": "giao_dien",
+   "status_written": "ĐÃ CÓ",
+   "so_status": "DA_CO",
+   "khach_bam": null,
+   "group": "cho_khach_bam",
+   "classification": "DA_CO_THEO_SO",
+   "missing": [],
    "backlog_items": [],
-   "evidence": null
+   "evidence": {
+    "so_bang_chung": "Mọi CTA dẫn ra sàn (Xem tại CellphoneS, Chép mã & mở Shopee) đều mang sắc #0071E3 độc quyền; hộp/chữ tiết kiệm và badge -57% dùng xanh lá đồng bộ."
+   }
   },
   {
    "id": "MS-03",
-   "status_written": "",
-   "classification": "CHUA",
+   "nhom": "giao_dien",
+   "status_written": "ĐÃ CÓ",
+   "so_status": "DA_CO",
+   "khach_bam": null,
+   "group": "cho_khach_bam",
+   "classification": "DA_CO_THEO_SO",
+   "missing": [],
    "backlog_items": [],
-   "evidence": null
+   "evidence": {
+    "so_bang_chung": "Ảnh 375 toi hiển thị nền xanh đen sâu, chữ trắng sắc nét, hộp tiết kiệm xanh lá trầm dịu mắt, giữ nguyên nhận diện."
+   }
   },
   {
    "id": "MS-04",
-   "status_written": "",
-   "classification": "CHUA",
+   "nhom": "giao_dien",
+   "status_written": "ĐÃ CÓ",
+   "so_status": "DA_CO",
+   "khach_bam": null,
+   "group": "cho_khach_bam",
+   "classification": "DA_CO_THEO_SO",
+   "missing": [],
    "backlog_items": [],
-   "evidence": null
+   "evidence": {
+    "so_bang_chung": "Lưới 8 thẻ Deal trên D3 1280px & 375px đều có khung vuông nền xám nhạt hòa trộn sạch sẽ, tên sản phẩm đều tăm tắp 2 dòng, chân nút thẳng hàng."
+   }
   },
   {
    "id": "MS-05",
-   "status_written": "",
-   "classification": "CHUA",
-   "backlog_items": [],
-   "evidence": null
+   "nhom": "giao_dien",
+   "status_written": "ĐÃ CÓ",
+   "so_status": "DA_CO",
+   "khach_bam": null,
+   "group": "cho_khach_bam",
+   "classification": "DONE_THIEU",
+   "missing": [
+    "DONE_STATUS",
+    "KET_QUA",
+    "CODE_STUDIO",
+    "DIEM_ARGON"
+   ],
+   "backlog_items": [
+    "V2-11314:WAIT",
+    "V2-11373:READY"
+   ],
+   "evidence": {
+    "item": "V2-11373",
+    "status": "READY",
+    "via": "item",
+    "commit": null,
+    "ket_qua": false,
+    "code": [
+     "lib/danang-menu.mjs",
+     "lib/danang-photo-block.mjs",
+     "scripts/build-snapshot.mjs",
+     "scripts/danang-landmark-photo-job.mjs",
+     "scripts/danang-media-job.mjs",
+     "scripts/venue-events-job.mjs"
+    ],
+    "tests": [
+     "tests/danang-live.test.mjs",
+     "tests/danang-media-job.test.mjs",
+     "tests/danang-menu.test.mjs",
+     "tests/site-snapshot.test.mjs"
+    ]
+   }
   },
   {
    "id": "TL-02",
-   "status_written": "",
-   "classification": "CHUA",
-   "backlog_items": [],
-   "evidence": null
+   "nhom": "giao_dien",
+   "status_written": "ĐÃ CÓ",
+   "so_status": "DA_CO",
+   "khach_bam": null,
+   "group": "cho_khach_bam",
+   "classification": "DONE_THIEU",
+   "missing": [
+    "DONE_STATUS",
+    "KET_QUA",
+    "CODE_STUDIO",
+    "DIEM_ARGON"
+   ],
+   "backlog_items": [
+    "V2-11388:WAIT"
+   ],
+   "evidence": {
+    "item": "V2-11388",
+    "status": "WAIT",
+    "via": "item",
+    "commit": null,
+    "ket_qua": false,
+    "code": [],
+    "tests": []
+   }
   },
   {
    "id": "UX-01",
-   "status_written": "",
-   "classification": "DONE_THIEU",
+   "nhom": "giao_dien",
+   "status_written": "ĐÃ CÓ",
+   "so_status": "DA_CO",
+   "khach_bam": null,
+   "group": "cho_khach_bam",
+   "classification": "DONE_UI_CO_DIEM_ARGON",
+   "missing": [],
    "backlog_items": [
+    "V2-10850:DONE",
+    "V2-11391:WAIT",
     "V2-304:DONE"
    ],
    "evidence": {
     "item": "V2-304",
     "status": "DONE",
+    "via": "item",
+    "commit": "1c2214b1",
     "ket_qua": false,
     "code": [
      "lib/swipe-deck-packager.mjs"
     ],
     "tests": [
      "tests/swipe-deck-packager.test.mjs"
-    ]
+    ],
+    "argon": {
+     "sha": "24b967fa",
+     "ketluan": "VERDICT: DAT",
+     "khoi": "Hero",
+     "diem": 8.8,
+     "review": "C:\\Users\\tritr\\.codex\\visualizations\\2026\\10\\24\\01a16e2d-6b21-7b51-b9f3-f39bbdfcfa10\\claude-code-bridge\\claude-antigravity-lane\\jobs\\argon-1121-0903-cham-gop-24b967fa\\REVIEW.md"
+    }
    }
   },
   {
    "id": "KC-01",
-   "status_written": "",
-   "classification": "DONE_THIEU",
+   "nhom": "du_lieu",
+   "status_written": "ĐÃ CÓ",
+   "so_status": "DA_CO",
+   "khach_bam": null,
+   "group": "cho_khach_bam",
+   "classification": "DONE_CO_BANG_CHUNG",
+   "missing": [],
    "backlog_items": [
     "V2-219:DONE",
     "V2-286:DONE"
@@ -1126,89 +2297,332 @@
    "evidence": {
     "item": "V2-219",
     "status": "DONE",
-    "ket_qua": false,
-    "code": [],
-    "tests": []
+    "via": "item",
+    "commit": "f5c03de2",
+    "ket_qua": true,
+    "code": [
+     "lib/truth-and-affiliate-guard.mjs",
+     "scripts/deal-feed-job.mjs",
+     "scripts/tiktok-feed-job.mjs"
+    ],
+    "tests": [
+     "tests/truth-and-affiliate-guard.test.mjs"
+    ]
    }
   },
   {
    "id": "KC-02",
-   "status_written": "",
-   "classification": "DONE_THIEU",
+   "nhom": "du_lieu",
+   "status_written": "ĐÃ CÓ",
+   "so_status": "DA_CO",
+   "khach_bam": null,
+   "group": "cho_khach_bam",
+   "classification": "DONE_CO_BANG_CHUNG",
+   "missing": [],
    "backlog_items": [
+    "V2-11101:HOLD",
     "V2-231:DONE"
    ],
    "evidence": {
     "item": "V2-231",
     "status": "DONE",
+    "via": "item",
+    "commit": "8f2ef8ad",
+    "ket_qua": true,
+    "code": [
+     "assets/specs/savings-equivalence.js"
+    ],
+    "tests": [
+     "qa/savings-equivalence.cjs"
+    ],
+    "studio": [
+     "_worker.js",
+     "assets/specs/jayt-studio-app.js",
+     "assets/specs/savings-equivalence.js",
+     "data/savings-equivalence.json",
+     "deals-r26.js",
+     "design-ref/anh-chu-tich-0511/sau-1280-sang.png",
+     "design-ref/anh-chu-tich-0511/sau-1280-toi.png",
+     "design-ref/anh-chu-tich-0511/sau-375-sang.png",
+     "design-ref/anh-chu-tich-0511/sau-375-toi.png",
+     "design-ref/anh-chu-tich-0511/sau-390-sang.png",
+     "design-ref/anh-chu-tich-0511/sau-390-toi.png",
+     "index.html",
+     "qa/daily-deal.cjs",
+     "qa/eleven-eleven.cjs",
+     "qa/freshness-gate.cjs",
+     "qa/home-budget.cjs",
+     "qa/home-deal-strip-preview.cjs",
+     "qa/home-deal-strip.cjs",
+     "qa/home-featured-coupons.cjs",
+     "qa/home-real-data.cjs",
+     "qa/home-return.cjs",
+     "qa/home-saved-savings.cjs",
+     "qa/one-tap.cjs",
+     "qa/price-age.cjs",
+     "qa/product-share.cjs",
+     "qa/savings-equivalence.cjs",
+     "qa/screens/dark-palette/after-11-11-375-dark.png",
+     "qa/screens/dark-palette/after-11-11-390-dark.png",
+     "qa/screens/dark-palette/after-api-error-1280-dark.png",
+     "qa/screens/dark-palette/after-api-error-375-dark.png",
+     "qa/screens/dark-palette/after-api-error-390-dark.png",
+     "qa/screens/dark-palette/after-api-loading-1280-dark.png",
+     "qa/screens/dark-palette/after-api-loading-375-dark.png",
+     "qa/screens/dark-palette/after-api-loading-390-dark.png",
+     "qa/screens/dark-palette/after-books-1280-dark.png",
+     "qa/screens/dark-palette/after-books-1280-light.png",
+     "qa/screens/dark-palette/after-books-375-dark.png",
+     "qa/screens/dark-palette/after-books-375-light.png",
+     "qa/screens/dark-palette/after-books-390-dark.png",
+     "qa/screens/dark-palette/after-books-390-light.png",
+     "qa/screens/dark-palette/after-bundle-1280-dark.png",
+     "qa/screens/dark-palette/after-bundle-1280-light.png",
+     "qa/screens/dark-palette/after-bundle-375-dark.png",
+     "qa/screens/dark-palette/after-bundle-375-light.png",
+     "qa/screens/dark-palette/after-bundle-390-dark.png",
+     "qa/screens/dark-palette/after-bundle-390-light.png",
+     "qa/screens/dark-palette/after-bundle-adjust-1280-dark.png",
+     "qa/screens/dark-palette/after-bundle-adjust-1280-light.png",
+     "qa/screens/dark-palette/after-bundle-adjust-375-dark.png",
+     "qa/screens/dark-palette/after-bundle-adjust-375-light.png",
+     "qa/screens/dark-palette/after-bundle-adjust-390-dark.png",
+     "qa/screens/dark-palette/after-bundle-adjust-390-light.png",
+     "qa/screens/dark-palette/after-detail-1280-dark.png",
+     "qa/screens/dark-palette/after-detail-1280-light.png",
+     "qa/screens/dark-palette/after-detail-375-dark.png",
+     "qa/screens/dark-palette/after-detail-375-light.png",
+     "qa/screens/dark-palette/after-detail-390-dark.png",
+     "qa/screens/dark-palette/after-detail-390-light.png",
+     "qa/screens/dark-palette/after-home-1280-dark.png",
+     "qa/screens/dark-palette/after-home-1280-light.png",
+     "qa/screens/dark-palette/after-home-375-dark.png",
+     "qa/screens/dark-palette/after-home-375-light.png",
+     "qa/screens/dark-palette/after-home-390-dark.png",
+     "qa/screens/dark-palette/after-home-390-light.png",
+     "qa/screens/dark-palette/after-product-1280-dark.png",
+     "qa/screens/dark-palette/after-product-1280-light.png",
+     "qa/screens/dark-palette/after-product-375-dark.png",
+     "qa/screens/dark-palette/after-product-375-light.png",
+     "qa/screens/dark-palette/after-product-390-dark.png",
+     "qa/screens/dark-palette/after-product-390-light.png",
+     "qa/screens/dark-palette/after-shop-1280-dark.png",
+     "qa/screens/dark-palette/after-shop-1280-light.png",
+     "qa/screens/dark-palette/after-shop-375-dark.png",
+     "qa/screens/dark-palette/after-shop-375-light.png",
+     "qa/screens/dark-palette/after-shop-390-dark.png",
+     "qa/screens/dark-palette/after-shop-390-light.png",
+     "qa/screens/eleven-eleven-1280.png",
+     "qa/screens/home-compact-1280x800.png",
+     "qa/screens/home-compact-375x812.png",
+     "qa/screens/home-long-title-1280-dark.png",
+     "qa/screens/home-long-title-1280-light.png",
+     "qa/screens/home-long-title-375-dark.png",
+     "qa/screens/home-long-title-375-light.png",
+     "qa/screens/home-real-1280-dark.png",
+     "qa/screens/home-real-1280-light.png",
+     "qa/screens/home-real-375-dark.png",
+     "qa/screens/home-real-375-light.png",
+     "qa/screens/home-strip-1280-dark.png",
+     "qa/screens/home-strip-1280-light.png",
+     "qa/screens/home-strip-375-dark.png",
+     "qa/screens/home-strip-375-light.png",
+     "qa/screens/layout-after-1.png",
+     "qa/screens/layout-after-2.png",
+     "qa/screens/layout-after-3.png",
+     "qa/screens/layout-after-5.png",
+     "qa/screens/layout-after-7.png",
+     "qa/screens/layout-after-8.png",
+     "qa/screens/layout-after-9.png",
+     "qa/screens/layout-after-fallback.png",
+     "qa/screens/layout-after-promoted-image.png",
+     "qa/screens/layout-regression-1.png",
+     "qa/screens/layout-regression-2.png",
+     "qa/screens/layout-regression-3.png",
+     "qa/screens/layout-regression-4.png",
+     "qa/screens/layout-regression-5.png",
+     "qa/screens/layout-regression-9.png",
+     "qa/screens/v2-132-home-1280.png",
+     "qa/screens/v2-132-home-375.png",
+     "qa/screens/v2-158-shop-1280.png",
+     "qa/screens/v2-158-shop-375.png",
+     "qa/screens/v2-164-buy-1280.png",
+     "qa/screens/v2-164-buy-375.png",
+     "qa/voucher-cart.cjs",
+     "studio-jayt-ver1-day-du.html"
+    ]
+   }
+  },
+  {
+   "id": "SG-01",
+   "nhom": "du_lieu",
+   "status_written": "ĐÃ CÓ",
+   "so_status": "DA_CO",
+   "khach_bam": null,
+   "group": "cho_khach_bam",
+   "classification": "DONE_THIEU",
+   "missing": [
+    "DONE_STATUS",
+    "KET_QUA",
+    "CODE",
+    "TEST"
+   ],
+   "backlog_items": [
+    "V2-11386:WAIT"
+   ],
+   "evidence": {
+    "item": "V2-11386",
+    "status": "WAIT",
+    "via": "item",
+    "commit": null,
     "ket_qua": false,
     "code": [],
     "tests": []
    }
   },
   {
-   "id": "SG-01",
-   "status_written": "",
-   "classification": "CHUA",
-   "backlog_items": [],
-   "evidence": null
-  },
-  {
    "id": "ND-01",
-   "status_written": "",
-   "classification": "CHUA",
-   "backlog_items": [],
-   "evidence": null
+   "nhom": "noi_dung",
+   "status_written": "ĐÃ CÓ",
+   "so_status": "DA_CO",
+   "khach_bam": null,
+   "group": "cho_khach_bam",
+   "classification": "DONE_CO_BANG_CHUNG",
+   "missing": [],
+   "backlog_items": [
+    "V2-10811:DONE"
+   ],
+   "evidence": {
+    "item": "V2-10811",
+    "status": "DONE",
+    "via": "gate",
+    "commit": "e8a53424",
+    "ket_qua": false,
+    "code": [
+     "lib/neutral-copy-filter-gate.mjs"
+    ],
+    "tests": [
+     "tests/neutral-copy-filter-gate.test.mjs"
+    ]
+   }
   },
   {
    "id": "UT-02",
-   "status_written": "",
-   "classification": "CHUA",
-   "backlog_items": [],
-   "evidence": null
+   "nhom": "luat",
+   "status_written": "ĐÃ CÓ",
+   "so_status": "DA_CO",
+   "khach_bam": null,
+   "group": "bo_de_sau",
+   "classification": "BO_DE_SAU",
+   "missing": [],
+   "map_note": "Chu tich 20/11: BO (mau thuan luat khong noi hoa hong voi khach; PHAN_LOAI_21_Y_TUONG_2011.md)",
+   "backlog_items": [
+    "V2-11320:HOLD",
+    "V2-11339:HOLD",
+    "V2-11340:HOLD",
+    "V2-11368:WAIT"
+   ],
+   "evidence": {
+    "decision": "BO",
+    "note": "Chu tich 20/11: BO (mau thuan luat khong noi hoa hong voi khach; PHAN_LOAI_21_Y_TUONG_2011.md)"
+   }
   },
   {
    "id": "UT-04",
-   "status_written": "",
-   "classification": "DONE_THIEU",
+   "nhom": "luat",
+   "status_written": "ĐÃ CÓ",
+   "so_status": "DA_CO",
+   "khach_bam": null,
+   "group": "xong_that",
+   "classification": "DONE_CO_BANG_CHUNG",
+   "missing": [],
    "backlog_items": [
+    "V2-11406:WAIT",
     "V2-277:DONE"
    ],
    "evidence": {
     "item": "V2-277",
     "status": "DONE",
+    "via": "item",
+    "commit": "8bce5b50",
+    "ket_qua": true,
+    "code": [
+     "lib/image-auto-gate.mjs",
+     "scripts/image-auto-harvester.mjs"
+    ],
+    "tests": [
+     "tests/image-auto-harvester.test.mjs"
+    ]
+   }
+  },
+  {
+   "id": "AF-02",
+   "nhom": "du_lieu",
+   "status_written": "ĐÃ CÓ",
+   "so_status": "DA_CO",
+   "khach_bam": null,
+   "group": "cho_khach_bam",
+   "classification": "DONE_THIEU",
+   "missing": [
+    "DONE_STATUS",
+    "KET_QUA",
+    "CODE",
+    "TEST"
+   ],
+   "backlog_items": [
+    "V2-11395:READY"
+   ],
+   "evidence": {
+    "item": "V2-11395",
+    "status": "READY",
+    "via": "item",
+    "commit": null,
     "ket_qua": false,
     "code": [],
     "tests": []
    }
   },
   {
-   "id": "AF-02",
-   "status_written": "",
-   "classification": "CHUA",
-   "backlog_items": [],
-   "evidence": null
-  },
-  {
    "id": "HT-01",
-   "status_written": "",
-   "classification": "CHUA",
+   "nhom": "van_hanh",
+   "status_written": "ĐÃ CÓ",
+   "so_status": "DA_CO",
+   "khach_bam": null,
+   "group": "mot_phan",
+   "classification": "DA_CO_THEO_SO",
+   "missing": [],
    "backlog_items": [],
-   "evidence": null
+   "evidence": {
+    "so_bang_chung": "Đang vận hành đúng chuẩn ngay trong phiên làm việc này."
+   }
   },
   {
    "id": "HT-02",
-   "status_written": "",
-   "classification": "CHUA",
+   "nhom": "van_hanh",
+   "status_written": "ĐÃ CÓ",
+   "so_status": "DA_CO",
+   "khach_bam": null,
+   "group": "mot_phan",
+   "classification": "DA_CO_THEO_SO",
+   "missing": [],
    "backlog_items": [],
-   "evidence": null
+   "evidence": {
+    "so_bang_chung": "Bộ ảnh D3/D4 đã xuất theo ma trận nhiều khổ sáng/tối toàn trang kèm kiểm tự động 0 lỗi lint."
+   }
   },
   {
    "id": "HT-03",
-   "status_written": "",
-   "classification": "CHUA",
+   "nhom": "van_hanh",
+   "status_written": "ĐÃ CÓ",
+   "so_status": "DA_CO",
+   "khach_bam": null,
+   "group": "mot_phan",
+   "classification": "DA_CO_THEO_SO",
+   "missing": [],
    "backlog_items": [],
-   "evidence": null
+   "evidence": {
+    "so_bang_chung": "Đã thành quy tắc vận hành máy G14 và đưa vào lịch kiểm CN 08/11."
+   }
   }
  ]
 }

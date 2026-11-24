@@ -45,7 +45,7 @@
     {
       "id": "price-30d-audit-floor",
       "category": "price_integrity",
-      "template": "Mức giá đáy 30 ngày đã kiểm đối soát tại {sàn}",
+      "template": "Đúng đáy 30 ngày ở {sàn}",
       "requiredFields": ["sàn"],
       "fields": ["sàn"],
       "description": "Giá đáy 30 ngày đã đối soát nguồn dữ liệu"
@@ -77,7 +77,7 @@
     {
       "id": "price-30d-discount-listed",
       "category": "price_integrity",
-      "template": "Thấp nhất 30 ngày qua · giảm {số} so với niêm yết tại {sàn}",
+      "template": "Thấp nhất 30 ngày · bớt {số} so giá {sàn}",
       "requiredFields": ["số", "sàn"],
       "fields": ["số", "sàn"],
       "description": "Mức giảm so với giá niêm yết trong 30 ngày"
@@ -117,7 +117,7 @@
     {
       "id": "coupon-freeship-until-hour",
       "category": "coupons",
-      "template": "Hỗ trợ phí vận chuyển {số} đến {giờ}",
+      "template": "Bớt {số} phí ship, mã dùng tới {giờ}",
       "requiredFields": ["số", "giờ"],
       "fields": ["số", "giờ"],
       "description": "Mức hỗ trợ vận chuyển và khung giờ hiệu lực"
@@ -165,7 +165,7 @@
     {
       "id": "evidence-audit-time-platform",
       "category": "evidence_label",
-      "template": "Đã đối soát giá tại {sàn} lúc {giờ}",
+      "template": "Giá {sàn} lấy lúc {giờ}",
       "requiredFields": ["sàn", "giờ"],
       "fields": ["sàn", "giờ"],
       "description": "Thời điểm đối soát dữ liệu giá với sàn"
@@ -173,7 +173,7 @@
     {
       "id": "evidence-source-verified-time",
       "category": "evidence_label",
-      "template": "Nguồn {nguồn} đã kiểm chứng lúc {giờ}",
+      "template": "Giá từ {nguồn}, lấy lúc {giờ}",
       "requiredFields": ["nguồn", "giờ"],
       "fields": ["nguồn", "giờ"],
       "description": "Nguồn và mốc thời gian kiểm chứng dữ liệu"
@@ -181,7 +181,7 @@
     {
       "id": "evidence-listing-discount-price",
       "category": "evidence_label",
-      "template": "Giá niêm yết tại {sàn} bớt {phần_trăm} còn {giá}",
+      "template": "Bớt {phần_trăm} so giá {sàn}, còn {giá}",
       "requiredFields": ["sàn", "phần_trăm", "giá"],
       "fields": ["sàn", "phần_trăm", "giá"],
       "description": "Mức giảm phần trăm và giá thực tế so với niêm yết"
@@ -189,7 +189,7 @@
     {
       "id": "evidence-location-checked-time",
       "category": "evidence_label",
-      "template": "Kiểm tra thực tế tại {địa_điểm} lúc {giờ}",
+      "template": "Giờ mở của {địa_điểm}, lấy lúc {giờ}",
       "requiredFields": ["địa_điểm", "giờ"],
       "fields": ["địa_điểm", "giờ"],
       "description": "Kiểm tra địa điểm và thời gian thực tế"
@@ -213,7 +213,7 @@
     {
       "id": "evidence-terms-verified-platform",
       "category": "evidence_label",
-      "template": "Đã xác thực giá và điều kiện tại {sàn}",
+      "template": "Giá và điều kiện lấy từ {sàn}",
       "requiredFields": ["sàn"],
       "fields": ["sàn"],
       "description": "Xác nhận điều kiện và giá đã kiểm tra"
@@ -221,7 +221,7 @@
     {
       "id": "evidence-source-date",
       "category": "evidence_label",
-      "template": "Thông tin đối soát từ {nguồn} ngày {ngày}",
+      "template": "Giá từ {nguồn}, lấy ngày {ngày}",
       "requiredFields": ["nguồn", "ngày"],
       "fields": ["nguồn", "ngày"],
       "description": "Đối soát nguồn theo ngày ghi nhận"
@@ -237,7 +237,7 @@
     {
       "id": "evidence-hours-confirmed-place",
       "category": "evidence_label",
-      "template": "Giờ phục vụ đã xác nhận tại {địa_điểm}",
+      "template": "Giờ mở của {địa_điểm} lấy từ nguồn",
       "requiredFields": ["địa_điểm"],
       "fields": ["địa_điểm"],
       "description": "Xác nhận giờ phục vụ của địa điểm"
@@ -285,7 +285,7 @@
     {
       "id": "quick-pick-budget-fit",
       "category": "basket_combo",
-      "template": "Mục chọn nhanh phù hợp ngân sách {ngân_sách}",
+      "template": "Chọn gọn trong {ngân_sách}, đỡ tìm lâu",
       "requiredFields": ["ngân_sách"],
       "fields": ["ngân_sách"],
       "description": "Đề xuất chọn nhanh theo mức ngân sách cá nhân"

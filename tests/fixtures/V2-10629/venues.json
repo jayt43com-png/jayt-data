@@ -1,0 +1,23 @@
+{
+ "schema": "jayt-dn-venues-v1",
+ "fixtureOnly": true,
+ "source": "fixture",
+ "observed_at": "2026-11-24T04:00:00.000Z",
+ "venues": [
+  {"id": "osm-node-9001", "name": "Quán mẫu 1", "category": "cafe", "source": "fixture", "observed_at": "2026-11-24T04:00:00.000Z", "tags": {}},
+  {"id": "osm-node-9002", "name": "Quán mẫu 2", "category": "food", "source": "fixture", "observed_at": "2026-11-24T04:00:00.000Z", "tags": {}},
+  {"id": "osm-node-9003", "name": "Quán mẫu 3", "category": "cafe", "source": "fixture", "observed_at": "2026-11-24T04:00:00.000Z", "tags": {}},
+  {"id": "osm-node-9004", "name": "Quán mẫu 4", "category": "food", "source": "fixture", "observed_at": "2026-11-24T04:00:00.000Z", "tags": {}},
+  {"id": "osm-node-9005", "name": "Quán mẫu 5", "category": "cafe", "source": "fixture", "observed_at": "2026-11-24T04:00:00.000Z", "tags": {}},
+  {"id": "osm-node-9006", "name": "Quán mẫu 6", "category": "food", "source": "fixture", "observed_at": "2026-11-24T04:00:00.000Z", "tags": {}},
+  {"id": "osm-node-9007", "name": "Quán mẫu 7", "category": "cafe", "source": "fixture", "observed_at": "2026-11-24T04:00:00.000Z", "tags": {}},
+  {"id": "osm-node-9008", "name": "Quán mẫu 8", "category": "food", "source": "fixture", "observed_at": "2026-11-24T04:00:00.000Z", "tags": {}},
+  {"id": "osm-node-9009", "name": "Quán mẫu 9", "category": "cafe", "source": "fixture", "observed_at": "2026-11-24T04:00:00.000Z", "tags": {}},
+  {"id": "osm-node-9010", "name": "Quán mẫu 10", "category": "food", "source": "fixture", "observed_at": "2026-11-24T04:00:00.000Z", "tags": {"website": "   "}},
+  {"id": "osm-node-9011", "name": "Quán mẫu OG bảo mật", "category": "cafe", "source": "fixture", "observed_at": "2026-11-24T04:00:00.000Z", "tags": {"website": "  https://og-secure.example/quan  "}},
+  {"id": "osm-node-9012", "name": "Quán mẫu Twitter src", "category": "food", "source": "fixture", "observed_at": "2026-11-24T04:00:00.000Z", "tags": {"website": "  ", "contact:website": "https://twitter-src.example/menu"}},
+  {"id": "osm-node-9013", "name": "Quán mẫu HTTP bị chặn", "category": "cafe", "source": "fixture", "observed_at": "2026-11-24T04:00:00.000Z", "tags": {"website": "http://insecure.example/quan"}},
+  {"id": "osm-node-9014", "name": "Quán mẫu robots chặn", "category": "food", "source": "fixture", "observed_at": "2026-11-24T04:00:00.000Z", "tags": {"website": "https://blocked-site.example/private"}},
+  {"id": "osm-node-9015", "name": "Quán mẫu thiếu thẻ ảnh", "category": "cafe", "source": "fixture", "observed_at": "2026-11-24T04:00:00.000Z", "tags": {"website": "https://no-meta.example/quan"}}
+ ]
+}

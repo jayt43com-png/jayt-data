@@ -43,7 +43,7 @@ export async function traceAffiliate(record, {http, maxSteps = 8} = {}) {
   if (response.destination_url) base.destination_url = response.destination_url;
   if (['BLOCKED_OR_LOGIN', 'UNCONFIRMED_CONTENT_TYPE'].includes(base.page_check)) return {...base, reason: base.page_check};
   const candidate = {...base, status: 'PASS'};
-  if (redirectResultPass(candidate, target.channel)) return candidate;
+  if (redirectResultPass(candidate, target.channel, undefined, {product_url: base.source_url, aff_link: base.start_url})) return candidate;
   return {...base, reason: !(status >= 200 && status < 300) ? 'FINAL_HTTP_ERROR' : 'DESTINATION_OR_TRACKING_UNCONFIRMED'};
  }
  return {...base, reason: 'REDIRECT_LIMIT'};
@@ -116,6 +116,9 @@ export async function runRedirectEvidence({inputFile, fixtureFile, host = false,
      } finally { await reader.cancel(); }
      const html = Buffer.concat(chunks).toString('utf8');
      if (/cf-chl-|verify you are human|access denied|sign in to continue|log in to continue|đăng nhập để tiếp tục|<title[^>]*>[^<]*(captcha|login|đăng nhập)/i.test(html)) result.page_check = 'BLOCKED_OR_LOGIN';
+     // A click page (CellphoneS, TikTok Shop) names the product page in its meta refresh; the gates compare that destination with the registry product.
+     const refresh = /<meta[^>]+http-equiv=["']refresh["'][^>]*content=["']\d+;\s*url=([^"']+)/i.exec(html);
+     if (refresh) result.destination_url = refresh[1].replace(/&amp;/g, '&');
      return result;
     }
    }

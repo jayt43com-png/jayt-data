@@ -1,0 +1,14 @@
+{
+ "schema": "jayt-pros-cons-rules-v1",
+ "max_per_side": 3,
+ "rules": [
+  {"code": "rating_high", "side": "pro", "field": "rating_star", "condition": "rating_star >= 4.7 va review_count >= 50", "min_rating": 4.7, "min_count": 50, "template": "Đánh giá {rating} sao từ {count} lượt"},
+  {"code": "sold_many", "side": "pro", "field": "sold", "condition": "sold >= 100", "min_sold": 100, "template": "Đã bán {sold} cái"},
+  {"code": "cheapest_platform", "side": "pro", "field": "gap_vnd", "condition": "same_product_offers co >= 2 san va gap_vnd = 0", "min_platforms": 2, "template": "Giá thấp nhất trong {platforms} sàn đang bán"},
+  {"code": "history_low", "side": "pro", "field": "price_history_summary.position", "condition": "position = thap_nhat va high_vnd > low_vnd", "template": "Giá thấp nhất trong {days} ngày theo dõi"},
+  {"code": "coupon_saves", "side": "pro", "field": "price_after_coupon", "condition": "best_coupon con han va price_after_coupon < price", "template": "Áp mã còn {final}"},
+  {"code": "rating_low", "side": "con", "field": "rating_star", "condition": "rating_star < 4.0 va review_count >= 20", "max_rating": 4.0, "min_count": 20, "template": "Đánh giá {rating} sao từ {count} lượt"},
+  {"code": "dearer_elsewhere", "side": "con", "field": "gap_vnd", "condition": "gap_vnd > 0", "template": "Đắt hơn {gap} so với {cheapest}"},
+  {"code": "history_high", "side": "con", "field": "price_history_summary.position", "condition": "position = cao", "template": "Giá đang ở mức cao trong {days} ngày theo dõi"}
+ ]
+}

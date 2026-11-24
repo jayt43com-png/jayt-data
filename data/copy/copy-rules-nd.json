@@ -1,0 +1,12 @@
+{
+  "ND-02": {
+    "max_sentence_words": 12,
+    "brand_closing": "Đáng tiền thì JayT mới nói",
+    "closing_marker": "JayT mới nói",
+    "forbidden_address": ["chúng tôi", "chúng mình", "quý khách", "quý vị", "khách hàng", "anh chị", "tôi"]
+  },
+  "ND-04": {
+    "max_tip_words": 22,
+    "required_fields": ["text", "field", "when"]
+  }
+}
