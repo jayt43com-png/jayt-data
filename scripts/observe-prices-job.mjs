@@ -107,6 +107,8 @@ async function newestLazadaOffers(root, now) {
 
 // Lazada Open API prices are NOT recorded unless OBSERVE_LAZADA=1: the 500 offers seen on 15/11 are cross-border listings with median 160 million VND and a maximum of 58 billion,
 // so the unit is unproven (V2-10497 audit). A history built on an unproven unit would make every later "cheaper than before" claim false.
+// Token line of the collector env file (null when absent). Exported for the test.
+export const fileAccessTradeToken = text => { const line = String(text ?? '').split(/\r?\n/).find(row => row.startsWith('ACCESSTRADE_API_TOKEN=')); const value = line ? line.slice(line.indexOf('=') + 1).trim() : ''; return value || null; };
 export async function runObservePrices({root = '.', now = Date.now(), env = process.env, fetchImpl, historyDir, pages = 20, refreshLazada = false, query, candidatesFile, wait} = {}) {
  const observedAt = new Date(now).toISOString(), result = {observedAt, shopee: null, lazada: null};
  if (query) result.unknownLinks = await runUnknownPriceQueue({query, env, fetchImpl, now, historyDir});
@@ -185,10 +187,12 @@ export async function runObservePrices({root = '.', now = Date.now(), env = proc
 if (process.argv[1] && import.meta.url === pathToFileURL(process.argv[1]).href) {
  try {
   const envFile = process.env.ACCESSTRADE_ENV_FILE;
-  if (!process.env.ACCESSTRADE_API_TOKEN && envFile) {
-   const line = (await readFile(envFile, 'utf8')).split(/\r?\n/).find(row => row.startsWith('ACCESSTRADE_API_TOKEN='));
-   if (line) process.env.ACCESSTRADE_API_TOKEN = line.slice(line.indexOf('=') + 1).trim();
+  // 24/11 (V2-11191): the collector env file is the canonical token. A stale user-level variable (a 23-char placeholder) made every pass 403 "Invalid token" while the file token returned 200.
+  if (envFile) {
+   const fileToken = fileAccessTradeToken(await readFile(envFile, 'utf8'));
+   if (fileToken) process.env.ACCESSTRADE_API_TOKEN = fileToken;
   }
+
   const result = await runObservePrices({candidatesFile: 'state/out/shopee-history-candidates.json'});
   console.log(JSON.stringify(result));
   // Rule 4 (Chairman): a source job that exits 0 with 0 rows / a refused fetch is an ERROR, never a quiet success (Shopee sat at rows=0 from 16/11 with exit=0).
