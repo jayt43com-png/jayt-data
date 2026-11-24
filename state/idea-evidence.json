@@ -2,18 +2,18 @@
  "schema": "jayt-idea-evidence-v2",
  "total": 80,
  "truth_counts": {
-  "xong_that": 11,
+  "xong_that": 12,
   "cho_khach_bam": 46,
   "mot_phan": 13,
-  "chua_co": 8,
+  "chua_co": 7,
   "bo_de_sau": 2
  },
  "counts": {
   "DONE_CO_BANG_CHUNG": 50,
   "DONE_UI_CO_DIEM_ARGON": 4,
-  "DONE_THIEU": 10,
-  "CHUA": 3,
-  "DA_CO_THEO_SO": 11,
+  "DONE_THIEU": 16,
+  "CHUA": 2,
+  "DA_CO_THEO_SO": 6,
   "BO_DE_SAU": 2
  },
  "ideas": [
@@ -24,12 +24,25 @@
    "so_status": "MOT_PHAN",
    "khach_bam": null,
    "group": "mot_phan",
-   "classification": "CHUA",
+   "classification": "DONE_THIEU",
    "missing": [
-    "BACKLOG_ITEM"
+    "DONE_STATUS",
+    "KET_QUA",
+    "CODE_STUDIO",
+    "DIEM_ARGON"
    ],
-   "backlog_items": [],
-   "evidence": null
+   "backlog_items": [
+    "V2-11398:WAIT"
+   ],
+   "evidence": {
+    "item": "V2-11398",
+    "status": "WAIT",
+    "via": "item",
+    "commit": null,
+    "ket_qua": false,
+    "code": [],
+    "tests": []
+   }
   },
   {
    "id": "BS-03",
@@ -71,7 +84,7 @@
    "classification": "DONE_CO_BANG_CHUNG",
    "missing": [],
    "backlog_items": [
-    "V2-11096:WAIT",
+    "V2-11096:HOLD",
     "V2-282:DONE"
    ],
    "evidence": {
@@ -103,6 +116,7 @@
    "missing": [],
    "backlog_items": [
     "V2-10710:DONE",
+    "V2-11403:WAIT",
     "V2-284:DONE"
    ],
    "evidence": {
@@ -133,7 +147,8 @@
    "map_note": "Codex frame TL3MUCGIA375 (26ef3827, tren opc/frame-gop): KET_QUA tu bao chua dat het cong; V2-10848 trung voi frame nay",
    "backlog_items": [
     "V2-10848:HOLD",
-    "V2-10851:DONE"
+    "V2-10851:DONE",
+    "V2-11389:WAIT"
    ],
    "evidence": {
     "via": "frame",
@@ -158,6 +173,8 @@
     "V2-10821:DONE",
     "V2-10835:HOLD",
     "V2-10836:DONE",
+    "V2-11371:READY",
+    "V2-11372:WAIT",
     "V2-253:DONE",
     "V2-279:DONE"
    ],
@@ -191,7 +208,8 @@
    "map_note": "Codex frame CHIPSACH375 (7b38bb22, tren opc/frame-gop): KET_QUA tu bao chua dat het cong; V2-10849 trung voi frame nay",
    "backlog_items": [
     "V2-10849:HOLD",
-    "V2-10851:DONE"
+    "V2-10851:DONE",
+    "V2-11404:WAIT"
    ],
    "evidence": {
     "via": "frame",
@@ -215,6 +233,9 @@
    "backlog_items": [
     "V2-10824:DONE",
     "V2-11321:WAIT",
+    "V2-11355:WAIT",
+    "V2-11371:READY",
+    "V2-11372:WAIT",
     "V2-257:DONE"
    ],
    "evidence": {
@@ -247,6 +268,7 @@
     "V2-10821:DONE",
     "V2-10835:HOLD",
     "V2-10836:DONE",
+    "V2-11392:WAIT",
     "V2-253:DONE",
     "V2-279:DONE"
    ],
@@ -276,6 +298,7 @@
    "classification": "DONE_CO_BANG_CHUNG",
    "missing": [],
    "backlog_items": [
+    "V2-11352:WAIT",
     "V2-281:DONE"
    ],
    "evidence": {
@@ -307,6 +330,7 @@
    "classification": "DONE_CO_BANG_CHUNG",
    "missing": [],
    "backlog_items": [
+    "V2-11393:READY",
     "V2-278:DONE"
    ],
    "evidence": {
@@ -340,6 +364,7 @@
    ],
    "backlog_items": [
     "V2-10850:DONE",
+    "V2-11394:WAIT",
     "V2-283:DONE"
    ],
    "evidence": {
@@ -357,8 +382,8 @@
    "nhom": "giao_dien",
    "status_written": "CHƯA CÓ",
    "so_status": "CHUA_CO",
-   "khach_bam": false,
-   "group": "chua_co",
+   "khach_bam": true,
+   "group": "xong_that",
    "classification": "DONE_CO_BANG_CHUNG",
    "missing": [],
    "backlog_items": [
@@ -461,6 +486,7 @@
     "V2-10855:HOLD",
     "V2-10874:HOLD",
     "V2-11322:HOLD",
+    "V2-11348:WAIT",
     "V2-226:DONE",
     "V2-255:DONE",
     "V2-304:DONE"
@@ -501,6 +527,8 @@
     "V2-10854:HOLD",
     "V2-10855:HOLD",
     "V2-11323:HOLD",
+    "V2-11348:WAIT",
+    "V2-11366:READY",
     "V2-218:DONE",
     "V2-221:DONE",
     "V2-222:DONE",
@@ -577,6 +605,7 @@
     "TEST"
    ],
    "backlog_items": [
+    "V2-11381:WAIT",
     "V2-232:DONE",
     "V2-244:DONE",
     "V2-263:DONE",
@@ -606,6 +635,7 @@
     "V2-10823:DONE",
     "V2-10839:DONE",
     "V2-10840:DONE",
+    "V2-11382:READY",
     "V2-223:DONE",
     "V2-234:DONE",
     "V2-236:DONE",
@@ -683,7 +713,7 @@
    "classification": "DONE_CO_BANG_CHUNG",
    "missing": [],
    "backlog_items": [
-    "V2-11099:WAIT",
+    "V2-11099:HOLD",
     "V2-241:DONE",
     "V2-262:DONE",
     "V2-285:DONE"
@@ -717,6 +747,7 @@
    ],
    "backlog_items": [
     "V2-10830:DONE",
+    "V2-11378:WAIT",
     "V2-285:DONE"
    ],
    "evidence": {
@@ -743,6 +774,7 @@
     "V2-10839:DONE",
     "V2-10840:DONE",
     "V2-11100:HOLD",
+    "V2-11351:READY",
     "V2-236:DONE",
     "V2-260:DONE",
     "V2-262:DONE",
@@ -815,6 +847,7 @@
     "V2-11011:HOLD",
     "V2-11012:HOLD",
     "V2-11318:HOLD",
+    "V2-11372:WAIT",
     "V2-284:DONE"
    ],
    "evidence": {
@@ -899,6 +932,7 @@
    "classification": "DONE_CO_BANG_CHUNG",
    "missing": [],
    "backlog_items": [
+    "V2-11387:WAIT",
     "V2-284:DONE"
    ],
    "evidence": {
@@ -993,6 +1027,7 @@
     "V2-10850:DONE",
     "V2-10971:HOLD",
     "V2-11308:HOLD",
+    "V2-11376:READY",
     "V2-225:DONE",
     "V2-246:DONE",
     "V2-247:DONE",
@@ -1102,7 +1137,9 @@
    "classification": "BO_DE_SAU",
    "missing": [],
    "map_note": "Chu tich 20/11: DE SAU (can danh sach quan that thoa thuan Qua JayT; cam bia doi tac)",
-   "backlog_items": [],
+   "backlog_items": [
+    "V2-11400:READY"
+   ],
    "evidence": {
     "decision": "DE_SAU",
     "note": "Chu tich 20/11: DE SAU (can danh sach quan that thoa thuan Qua JayT; cam bia doi tac)"
@@ -1118,6 +1155,7 @@
    "classification": "DONE_CO_BANG_CHUNG",
    "missing": [],
    "backlog_items": [
+    "V2-11376:READY",
     "V2-246:DONE",
     "V2-247:DONE",
     "V2-254:DONE",
@@ -1210,6 +1248,7 @@
    "classification": "DONE_CO_BANG_CHUNG",
    "missing": [],
    "backlog_items": [
+    "V2-11390:READY",
     "V2-219:DONE",
     "V2-257:DONE",
     "V2-259:DONE"
@@ -1301,6 +1340,7 @@
    "classification": "DONE_CO_BANG_CHUNG",
    "missing": [],
    "backlog_items": [
+    "V2-11396:READY",
     "V2-215:HOLD",
     "V2-250:DONE",
     "V2-252:DONE",
@@ -1334,6 +1374,7 @@
    "classification": "DONE_CO_BANG_CHUNG",
    "missing": [],
    "backlog_items": [
+    "V2-11397:READY",
     "V2-227:DONE",
     "V2-239:DONE",
     "V2-258:DONE",
@@ -1433,6 +1474,7 @@
    "classification": "DONE_CO_BANG_CHUNG",
    "missing": [],
    "backlog_items": [
+    "V2-11353:WAIT",
     "V2-282:DONE"
    ],
    "evidence": {
@@ -1463,6 +1505,7 @@
    "classification": "DONE_CO_BANG_CHUNG",
    "missing": [],
    "backlog_items": [
+    "V2-11354:HOLD",
     "V2-248:DONE",
     "V2-256:DONE",
     "V2-282:DONE"
@@ -1495,6 +1538,7 @@
    "classification": "DONE_CO_BANG_CHUNG",
    "missing": [],
    "backlog_items": [
+    "V2-11387:WAIT",
     "V2-284:DONE"
    ],
    "evidence": {
@@ -1522,6 +1566,8 @@
    "missing": [],
    "backlog_items": [
     "V2-10824:DONE",
+    "V2-11355:WAIT",
+    "V2-11372:WAIT",
     "V2-257:DONE",
     "V2-280:DONE"
    ],
@@ -1552,6 +1598,7 @@
    "classification": "DONE_CO_BANG_CHUNG",
    "missing": [],
    "backlog_items": [
+    "V2-11356:HOLD",
     "V2-254:DONE",
     "V2-282:DONE"
    ],
@@ -1583,6 +1630,7 @@
    "classification": "DONE_CO_BANG_CHUNG",
    "missing": [],
    "backlog_items": [
+    "V2-11357:HOLD",
     "V2-278:DONE",
     "V2-279:DONE"
    ],
@@ -1613,6 +1661,7 @@
    "classification": "DONE_CO_BANG_CHUNG",
    "missing": [],
    "backlog_items": [
+    "V2-11358:WAIT",
     "V2-231:DONE"
    ],
    "evidence": {
@@ -1785,6 +1834,7 @@
    "classification": "DONE_CO_BANG_CHUNG",
    "missing": [],
    "backlog_items": [
+    "V2-11359:WAIT",
     "V2-255:DONE",
     "V2-279:DONE"
    ],
@@ -1814,6 +1864,7 @@
    "classification": "DONE_CO_BANG_CHUNG",
    "missing": [],
    "backlog_items": [
+    "V2-11360:HOLD",
     "V2-281:DONE"
    ],
    "evidence": {
@@ -1984,6 +2035,7 @@
    "classification": "DONE_CO_BANG_CHUNG",
    "missing": [],
    "backlog_items": [
+    "V2-11385:WAIT",
     "V2-261:DONE",
     "V2-277:DONE",
     "V2-282:DONE",
@@ -2019,11 +2071,11 @@
     "DIEM_ARGON"
    ],
    "backlog_items": [
-    "V2-11095:WAIT"
+    "V2-11095:HOLD"
    ],
    "evidence": {
     "item": "V2-11095",
-    "status": "WAIT",
+    "status": "HOLD",
     "via": "item",
     "commit": null,
     "ket_qua": false,
@@ -2038,11 +2090,24 @@
    "so_status": "DA_CO",
    "khach_bam": null,
    "group": "cho_khach_bam",
-   "classification": "DA_CO_THEO_SO",
-   "missing": [],
-   "backlog_items": [],
+   "classification": "DONE_THIEU",
+   "missing": [
+    "DONE_STATUS",
+    "KET_QUA",
+    "CODE_STUDIO",
+    "DIEM_ARGON"
+   ],
+   "backlog_items": [
+    "V2-11399:WAIT"
+   ],
    "evidence": {
-    "so_bang_chung": "Màn đầu D3 (360/375/390/1280) chỉ có 1 Hero Deal (Havit H100D) kết hợp dải Đà Nẵng 44px (Đang mở · Mì Quảng 1A) và quy đổi ly Phê La rất gọn."
+    "item": "V2-11399",
+    "status": "WAIT",
+    "via": "item",
+    "commit": null,
+    "ket_qua": false,
+    "code": [],
+    "tests": []
    }
   },
   {
@@ -2052,11 +2117,24 @@
    "so_status": "DA_CO",
    "khach_bam": null,
    "group": "cho_khach_bam",
-   "classification": "DA_CO_THEO_SO",
-   "missing": [],
-   "backlog_items": [],
+   "classification": "DONE_THIEU",
+   "missing": [
+    "DONE_STATUS",
+    "KET_QUA",
+    "CODE_STUDIO",
+    "DIEM_ARGON"
+   ],
+   "backlog_items": [
+    "V2-11383:WAIT"
+   ],
    "evidence": {
-    "so_bang_chung": "Ảnh D3 1280px & 375px dùng đúng nền ngà ở Hero, xanh rừng ở dải Đà Nẵng/khối Ăn ngồi xem/Footer, viền & dấu JT màu vàng champagne tiết chế."
+    "item": "V2-11383",
+    "status": "WAIT",
+    "via": "item",
+    "commit": null,
+    "ket_qua": false,
+    "code": [],
+    "tests": []
    }
   },
   {
@@ -2116,16 +2194,29 @@
     "DIEM_ARGON"
    ],
    "backlog_items": [
-    "V2-11314:WAIT"
+    "V2-11314:WAIT",
+    "V2-11373:READY"
    ],
    "evidence": {
-    "item": "V2-11314",
-    "status": "WAIT",
+    "item": "V2-11373",
+    "status": "READY",
     "via": "item",
     "commit": null,
     "ket_qua": false,
-    "code": [],
-    "tests": []
+    "code": [
+     "lib/danang-menu.mjs",
+     "lib/danang-photo-block.mjs",
+     "scripts/build-snapshot.mjs",
+     "scripts/danang-landmark-photo-job.mjs",
+     "scripts/danang-media-job.mjs",
+     "scripts/venue-events-job.mjs"
+    ],
+    "tests": [
+     "tests/danang-live.test.mjs",
+     "tests/danang-media-job.test.mjs",
+     "tests/danang-menu.test.mjs",
+     "tests/site-snapshot.test.mjs"
+    ]
    }
   },
   {
@@ -2135,11 +2226,24 @@
    "so_status": "DA_CO",
    "khach_bam": null,
    "group": "cho_khach_bam",
-   "classification": "DA_CO_THEO_SO",
-   "missing": [],
-   "backlog_items": [],
+   "classification": "DONE_THIEU",
+   "missing": [
+    "DONE_STATUS",
+    "KET_QUA",
+    "CODE_STUDIO",
+    "DIEM_ARGON"
+   ],
+   "backlog_items": [
+    "V2-11388:WAIT"
+   ],
    "evidence": {
-    "so_bang_chung": "Hero 149.000đ cực lớn cạnh 350.000đ gạch mảnh; thẻ mã ghi Giỏ 300.000đ → Còn 240.000đ rõ ràng."
+    "item": "V2-11388",
+    "status": "WAIT",
+    "via": "item",
+    "commit": null,
+    "ket_qua": false,
+    "code": [],
+    "tests": []
    }
   },
   {
@@ -2153,6 +2257,7 @@
    "missing": [],
    "backlog_items": [
     "V2-10850:DONE",
+    "V2-11391:WAIT",
     "V2-304:DONE"
    ],
    "evidence": {
@@ -2215,7 +2320,7 @@
    "classification": "DONE_CO_BANG_CHUNG",
    "missing": [],
    "backlog_items": [
-    "V2-11101:WAIT",
+    "V2-11101:HOLD",
     "V2-231:DONE"
    ],
    "evidence": {
@@ -2355,11 +2460,24 @@
    "so_status": "DA_CO",
    "khach_bam": null,
    "group": "cho_khach_bam",
-   "classification": "DA_CO_THEO_SO",
-   "missing": [],
-   "backlog_items": [],
+   "classification": "DONE_THIEU",
+   "missing": [
+    "DONE_STATUS",
+    "KET_QUA",
+    "CODE",
+    "TEST"
+   ],
+   "backlog_items": [
+    "V2-11386:WAIT"
+   ],
    "evidence": {
-    "so_bang_chung": "Cột 3–4 ảnh 375px có khối \"So giá, chia bill\" với 2 chế độ So tổng chi phí / So giá mỗi đơn vị, tự điền sẵn Adapter Sạc 20W Apple, Tiki 370.000đ vào cột A."
+    "item": "V2-11386",
+    "status": "WAIT",
+    "via": "item",
+    "commit": null,
+    "ket_qua": false,
+    "code": [],
+    "tests": []
    }
   },
   {
@@ -2401,7 +2519,8 @@
    "backlog_items": [
     "V2-11320:HOLD",
     "V2-11339:HOLD",
-    "V2-11340:HOLD"
+    "V2-11340:HOLD",
+    "V2-11368:WAIT"
    ],
    "evidence": {
     "decision": "BO",
@@ -2418,6 +2537,7 @@
    "classification": "DONE_CO_BANG_CHUNG",
    "missing": [],
    "backlog_items": [
+    "V2-11406:WAIT",
     "V2-277:DONE"
    ],
    "evidence": {
@@ -2442,11 +2562,24 @@
    "so_status": "DA_CO",
    "khach_bam": null,
    "group": "cho_khach_bam",
-   "classification": "DA_CO_THEO_SO",
-   "missing": [],
-   "backlog_items": [],
+   "classification": "DONE_THIEU",
+   "missing": [
+    "DONE_STATUS",
+    "KET_QUA",
+    "CODE",
+    "TEST"
+   ],
+   "backlog_items": [
+    "V2-11395:READY"
+   ],
    "evidence": {
-    "so_bang_chung": "Đã đưa vào quy trình bắt buộc bấm kiểm 3 link/sàn trước và sau mỗi đợt lên production (LICH_11_11.md)."
+    "item": "V2-11395",
+    "status": "READY",
+    "via": "item",
+    "commit": null,
+    "ket_qua": false,
+    "code": [],
+    "tests": []
    }
   },
   {
