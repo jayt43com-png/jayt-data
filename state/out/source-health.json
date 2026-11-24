@@ -1,24 +1,24 @@
 {
  "schema": "jayt-source-health-v1",
- "generated_at": "2026-11-24T02:04:20.882Z",
+ "generated_at": "2026-11-24T09:37:40.479Z",
  "sources": [
   {
    "platform": "shopee",
-   "present_count": 12199,
+   "present_count": 12403,
    "verified_deal_count": 0,
-   "junk_count": 12199,
+   "junk_count": 12403,
    "status": "NO_DEALS",
-   "total": 12199,
-   "records": 25,
-   "held": 12174,
+   "total": 12403,
+   "records": 43,
+   "held": 12360,
    "held_by_reason": {
-    "NOT_ON_DEALS_SHELF": 12174
+    "NOT_ON_DEALS_SHELF": 12360
    },
    "price_vnd": {
-    "count": 25,
-    "min": 36000,
-    "median": 170000,
-    "max": 450000
+    "count": 43,
+    "min": 22000,
+    "median": 150000,
+    "max": 485000
    },
    "discount_pct": {
     "count": 0,
@@ -28,15 +28,15 @@
   },
   {
    "platform": "tiktok",
-   "present_count": 696,
+   "present_count": 1686,
    "verified_deal_count": 0,
-   "junk_count": 696,
+   "junk_count": 1686,
    "status": "NO_DEALS",
-   "total": 696,
+   "total": 1686,
    "records": 0,
-   "held": 696,
+   "held": 1686,
    "held_by_reason": {
-    "NOT_ON_DEALS_SHELF": 696
+    "NOT_ON_DEALS_SHELF": 1686
    },
    "price_vnd": {
     "count": 0,
@@ -52,20 +52,20 @@
   },
   {
    "platform": "tiki",
-   "present_count": 429,
+   "present_count": 428,
    "verified_deal_count": 1,
-   "junk_count": 428,
+   "junk_count": 427,
    "status": "OK",
-   "total": 429,
-   "records": 44,
-   "held": 385,
+   "total": 428,
+   "records": 34,
+   "held": 394,
    "held_by_reason": {
-    "NOT_ON_DEALS_SHELF": 385
+    "NOT_ON_DEALS_SHELF": 394
    },
    "price_vnd": {
-    "count": 44,
+    "count": 34,
     "min": 11000,
-    "median": 83175,
+    "median": 122500,
     "max": 1861000
    },
    "discount_pct": {
@@ -81,14 +81,14 @@
    "junk_count": 688,
    "status": "OK",
    "total": 691,
-   "records": 46,
-   "held": 645,
+   "records": 40,
+   "held": 651,
    "held_by_reason": {
-    "NOT_ON_DEALS_SHELF": 645
+    "NOT_ON_DEALS_SHELF": 651
    },
    "price_vnd": {
-    "count": 46,
-    "min": 495000,
+    "count": 40,
+    "min": 4890000,
     "median": 11540000,
     "max": 28290000
    },
