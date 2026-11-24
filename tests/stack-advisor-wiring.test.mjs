@@ -157,6 +157,21 @@ test('snapshot.stackAdvisor: trần phần trăm từ hub -> giữ giảm tối 
  assert.deepEqual(schemaErrors(snapshot, schema), []);
 });
 
+for (const [max_value, expected] of [[15000, 15000], [20000, 20000], [25000, 20000], [1, 1], [null, 20000]]) {
+ test(`snapshot.stackAdvisor: mã giảm tiền có trần ${max_value} -> chỉ giảm ${expected}`, () => {
+  const snapshot = build([{discount_value: 20000, max_value}]);
+  const original = hubCodes(snapshot).find(code => code.voucher_id === 'STACK-0');
+  assert.equal(original.savingVnd, expected);
+  for (const row of snapshot.stackAdvisor) {
+   assert.equal(row.saving_vnd, expected);
+   assert.equal(row.basket_after_vnd, row.basket - expected);
+   assert.deepEqual(row.codes.map(code => [code.voucher_id, code.amount, code.goPath]),
+    [[original.voucher_id, expected, original.goPath]]);
+  }
+  assert.deepEqual(schemaErrors(snapshot, schema), []);
+ });
+}
+
 test('snapshot.stackAdvisor: thiếu trần phần trăm hoặc shop_id -> không khuyên mã', () => {
  for (const row of [{discount_percentage: 10, discount_value: null, max_value: null}, {shop_id: null}]) {
   assert.deepEqual(build([row]).stackAdvisor, empty('NO_VOUCHER_DATA'));

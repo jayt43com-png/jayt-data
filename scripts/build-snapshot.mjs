@@ -720,7 +720,7 @@ export function capVoucherShelf(shelf, rowsByKey, keepKeys = new Set(), max = VO
   if (hubItems.length) snapshot.voucherHub = voucherHub(hubItems, hubRows, {now, minimumOf: voucherMinimumSpend});
   const advisorCodes = Object.values(snapshot.voucherHub?.segments ?? {}).flat()
    .filter(code => code.min_known !== false && ['shop', 'platform_wide'].includes(code.scope) && code.kind !== 'FREESHIP' && /^\/go\/snapshot-[A-Za-z0-9_-]+$/.test(code.goPath))
-   .map(code => ({...code, new_user_only: hubRows.get(code.platform + ':' + code.voucher_id)?.new_customer_only, max_discount_vnd: code.max_discount}));
+   .map(code => ({...code, value: code.kind === 'AMOUNT' ? Math.min(code.value, code.max_discount ?? code.value) : code.value, new_user_only: hubRows.get(code.platform + ':' + code.voucher_id)?.new_customer_only, max_discount_vnd: code.max_discount}));
   snapshot.stackAdvisor = stackAdvisor(advisorCodes, {now}).map(result =>
    [...new Set(advisorCodes.map(code => code.platform))].flatMap(platform => stackAdvisor(advisorCodes.filter(code => code.platform === platform), {now, baskets: [result.basket]}))
     .reduce((best, candidate) => (candidate.saving_vnd ?? 0) > (best.saving_vnd ?? 0) ? candidate : best, result));
