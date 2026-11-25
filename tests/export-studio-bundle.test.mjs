@@ -450,3 +450,77 @@ test('biên: fallback cf.shopee.vn -> down-vn.img.susercontent.com, ranh giới 
   await rm(root, {recursive: true, force: true});
  }
 });
+
+test('V2-11455: xuat du 5 ke vouchers-*, bestCouponByBasket 3 moc, loai tieu de co do, sao chep anh Da Nang .webp va sinh copy.tips qua honestyGate', async () => {
+ const root = await mkdtemp(join(tmpdir(), 'jayt-exp-v2-11455-'));
+ const outDir = join(root, 'stage');
+ try {
+  const redDeal = makeDealItem('tiki', 777);
+  redDeal.item.title = 'Decal dán tường thước đo hươu cao cổ';
+  await setupSourceFixture(root, {extraDeals: [redDeal]});
+  await mkdir(join(root, 'state/raw-feed-samples'), {recursive: true});
+  await mkdir(join(root, 'state/cloud/images/danang'), {recursive: true});
+
+  const shopeeCoupons = Array.from({length: 12}, (_, i) => {
+   const dest = `https://shopee.vn/search?promotionId=${1500 + i}&voucherCode=SPCODE${i}`;
+   return {
+    id: `shopee-${1500 + i}`,
+    code: `SPCODE${i}`,
+    title: `[Shop Mẫu ${i + 1}]-Giảm 15,000 VNĐ cho đơn tối thiểu ${(i % 3 + 1) * 100000} VNĐ`,
+    description: `Giảm 15,000 VNĐ cho đơn tối thiểu ${(i % 3 + 1) * 100000} VNĐ`,
+    minimum_spend: (i % 3 + 1) * 100000,
+    discount_value: 15000 + i * 1000,
+    affiliate_url: makeAffLink('shopee', dest),
+    source_url: dest,
+    scope: 'shop',
+    shop_id: String(1000 + i),
+    observed_at: new Date(NOW - 3600000).toISOString(),
+    expires_at: new Date(NOW + 48 * 3600000).toISOString(),
+    freeshipHighlight: false
+   };
+  });
+  await writeFile(join(root, 'state/out/coupons-optimized.json'), JSON.stringify({coupons: shopeeCoupons}));
+
+  const tikiDest = 'https://tiki.vn/cua-hang/tiki-trading?ref=sansandeals';
+  await writeFile(join(root, 'state/raw-feed-samples/vouchers-tikivn.json'), JSON.stringify({
+   rows: Array.from({length: 8}, (_, i) => ({
+    id: `tiki-v-${i + 1}`,
+    name: `[Tiki Trading]-Giảm 20K cho đơn hàng từ 150K`,
+    aff_link: makeAffLink('tiki', tikiDest),
+    link: tikiDest,
+    discount_value: 20000,
+    min_spend: 150000,
+    end_time: '2026/11/30',
+    coupons: [{coupon_code: `TKCODE${i + 1}`, coupon_desc: 'Giảm 20K cho đơn hàng từ 150K'}]
+   }))
+  }));
+
+  // Valid minimal RIFF/WEBP >= 1024B
+  const webpBuf = Buffer.alloc(1200, 0x11);
+  Buffer.from('RIFF', 'ascii').copy(webpBuf, 0);
+  Buffer.from('WEBP', 'ascii').copy(webpBuf, 8);
+  await writeFile(join(root, 'state/cloud/images/danang/1d4e23ae9a.webp'), webpBuf);
+  await writeFile(join(root, 'state/cloud/images/danang-landmark-ledger.json'), JSON.stringify({
+   brands: [{slug: 'quan', name: 'Quán Đà Nẵng', match: ['quán đà nẵng'], file: 'state/cloud/images/danang/1d4e23ae9a.webp', width: 480, height: 320, credit: 'Test Author', source_url: 'https://commons.wikimedia.org/wiki/File:Test.jpg'}]
+  }));
+
+  const summary = await exportStudioBundle({sourceRoot: root, outDir, now: NOW, fetchImpl: makeMockFetch()});
+  const bundle = JSON.parse(await readFile(summary.bundlePath, 'utf8'));
+  assert.equal(validateExportedBundle(bundle, {now: NOW}).length, 0);
+
+  const sh = id => bundle.snapshot.shelves.find(s => s.id === id)?.items || [];
+  assert.equal(sh('deals').some(d => /hươu cao cổ/i.test(d.title)), false);
+  assert.ok(sh('vouchers-shopee').length >= 12);
+  assert.ok(sh('vouchers-tiki').length >= 6);
+  assert.ok(sh('vouchers-lazada').length >= 6);
+  assert.ok(sh('vouchers-tiktokshop').length >= 6);
+  assert.ok(sh('vouchers-cellphones').length >= 6);
+  assert.ok(['100000', '300000', '500000'].every(b => bundle.snapshot.bestCouponByBasket?.[b]?.shopee?.couponId));
+  assert.ok(bundle.snapshot.copy.tips.length >= 1);
+  assert.ok((await stat(join(outDir, 'img/1d4e23ae9a.webp'))).size >= 1024);
+  assert.equal(sh('danang-places')[0].image, '/img/1d4e23ae9a.webp');
+  assert.ok(sh('danang-places')[0].openingHours);
+ } finally {
+  await rm(root, {recursive: true, force: true});
+ }
+});
