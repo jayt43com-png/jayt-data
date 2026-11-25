@@ -1,6 +1,6 @@
 {
  "schema": "jayt-movie-showtimes-v1",
- "observed_at": "2026-11-24T12:59:30.741Z",
+ "observed_at": "2026-11-24T16:59:12.354Z",
  "cinemas": [
   {
    "cinema_id": "metiz-danang",
@@ -10,61 +10,7 @@
    "days": [
     {
      "date": "2026-11-24",
-     "movies": [
-      {
-       "title": "CHỊ CHỊ EM EM 3",
-       "rating": "T18",
-       "slots": [
-        {
-         "time": "21:50",
-         "room": "Rạp 01",
-         "format": "2D"
-        }
-       ],
-       "poster_url": "https://admin.metiz.vn/Fileuploads/images/poster-phim/350x495_5_.jpg"
-      },
-      {
-       "title": "KẺ HỒI SINH",
-       "rating": "T16",
-       "slots": [
-        {
-         "time": "22:20",
-         "room": "Rạp 04",
-         "format": "2D"
-        }
-       ],
-       "poster_url": "https://admin.metiz.vn/Fileuploads/images/poster%20film/350x495-khs.jpg"
-      },
-      {
-       "title": "NGÀY CON CÒN MẸ",
-       "rating": "T16",
-       "slots": [
-        {
-         "time": "21:30",
-         "room": "Rạp 02",
-         "format": "2D"
-        }
-       ],
-       "poster_url": "https://admin.metiz.vn/Fileuploads/images/poster%20film/470wx700h-nccm.jpg"
-      },
-      {
-       "title": "TRẠI GIAM HẠNH PHÚC",
-       "rating": "T16",
-       "slots": [
-        {
-         "time": "21:00",
-         "room": "Rạp 03",
-         "format": "2D"
-        },
-        {
-         "time": "21:40",
-         "room": "Rạp 05",
-         "format": "2D"
-        }
-       ],
-       "poster_url": "https://admin.metiz.vn/Fileuploads/images/poster%20film/350x495-tghp.jpg"
-      }
-     ]
+     "movies": []
     },
     {
      "date": "2026-11-25",
@@ -323,40 +269,7 @@
    "days": [
     {
      "date": "2026-11-24",
-     "movies": [
-      {
-       "title": "TRẠI GIAM HẠNH PHÚC",
-       "rating": "T16",
-       "slots": [
-        {
-         "time": "20:30",
-         "room": "Screen04",
-         "format": "2D"
-        },
-        {
-         "time": "21:00",
-         "room": "Screen02",
-         "format": "2D"
-        },
-        {
-         "time": "21:30",
-         "room": "Screen01",
-         "format": "2D"
-        }
-       ]
-      },
-      {
-       "title": "NGÀY CON CÒN MẸ",
-       "rating": "T16",
-       "slots": [
-        {
-         "time": "21:50",
-         "room": "Screen03",
-         "format": "2D"
-        }
-       ]
-      }
-     ]
+     "movies": []
     },
     {
      "date": "2026-11-25",
@@ -468,17 +381,6 @@
        ]
       },
       {
-       "title": "NGÀY CON CÒN MẸ",
-       "rating": "T16",
-       "slots": [
-        {
-         "time": "17:10",
-         "room": "Screen03",
-         "format": "2D"
-        }
-       ]
-      },
-      {
        "title": "MẸ MÌN: GIAO KÈO VỚI QUỶ",
        "rating": "T18",
        "slots": [
@@ -489,6 +391,17 @@
         },
         {
          "time": "21:35",
+         "room": "Screen03",
+         "format": "2D"
+        }
+       ]
+      },
+      {
+       "title": "NGÀY CON CÒN MẸ",
+       "rating": "T16",
+       "slots": [
+        {
+         "time": "17:10",
          "room": "Screen03",
          "format": "2D"
         }
