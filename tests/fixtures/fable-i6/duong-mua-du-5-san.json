@@ -1,0 +1,70 @@
+{
+ "fixtureOnly": true,
+ "source": "fixture:duong-mua-du-5-san",
+ "observed_at": "2026-11-24T15:00:00.000Z",
+ "platforms": {
+  "shopee": {
+   "route": {
+    "ok": 3,
+    "total": 3
+   },
+   "samples": [
+    1293,
+    1407
+   ],
+   "reached": 2
+  },
+  "lazada": {
+   "route": {
+    "ok": 3,
+    "total": 3
+   },
+   "samples": [
+    2100,
+    2500
+   ],
+   "reached": 2
+  },
+  "tiki": {
+   "route": {
+    "ok": 3,
+    "total": 3
+   },
+   "samples": [
+    2927
+   ],
+   "reached": 1
+  },
+  "tiktok": {
+   "route": {
+    "ok": 3,
+    "total": 3
+   },
+   "samples": [
+    1599
+   ],
+   "reached": 1
+  },
+  "cellphones": {
+   "route": {
+    "ok": 3,
+    "total": 3
+   },
+   "samples": [
+    4871
+   ],
+   "reached": 1
+  }
+ },
+ "shelf": {
+  "source": "fixture:duong-mua-du-5-san",
+  "observed_at": "2026-11-24T15:00:00.000Z",
+  "platforms": {
+   "shopee": 1,
+   "lazada": 1,
+   "tiki": 1,
+   "tiktok": 1,
+   "cellphones": 1
+  }
+ }
+}

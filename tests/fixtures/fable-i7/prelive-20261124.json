@@ -1,0 +1,21 @@
+{
+ "fixtureOnly": true,
+ "source": "fixture:runs/golive_all_20261124-211251.txt",
+ "observed_at": "2026-11-24T14:12:51.000Z",
+ "exit_code": 0,
+ "post_run": false,
+ "steps": [
+  {
+   "name": "golive-integ",
+   "status": "PASS"
+  },
+  {
+   "name": "diem-q10",
+   "status": "PASS"
+  },
+  {
+   "name": "golive-blocks",
+   "status": "SKIP"
+  }
+ ]
+}

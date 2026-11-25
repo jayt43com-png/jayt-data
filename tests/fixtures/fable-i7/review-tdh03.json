@@ -1,0 +1,20 @@
+{
+ "fixtureOnly": true,
+ "source": "fixture:JOBS_NEON_2411/tdh-03-soat-bao-mat-cong-go/RESPONSE.md",
+ "observed_at": "2026-11-24T08:01:00.000Z",
+ "verdict": "RISK",
+ "open": [
+  {
+   "id": "V2-11320",
+   "sev": "P1"
+  },
+  {
+   "id": "V2-11367",
+   "sev": "P2"
+  },
+  {
+   "id": "V2-11368",
+   "sev": "P2"
+  }
+ ]
+}

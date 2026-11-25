@@ -1,0 +1,42 @@
+{
+ "fixtureOnly": true,
+ "source": "fixture:i7-du-dieu-kien",
+ "observed_at": "2026-11-24T15:00:00.000Z",
+ "prelive": {
+  "source": "fixture:i7-du-dieu-kien/prelive",
+  "observed_at": "2026-11-24T15:00:00.000Z",
+  "exit_code": 0,
+  "post_run": true,
+  "steps": [
+   {
+    "name": "golive-integ",
+    "status": "PASS"
+   },
+   {
+    "name": "diem-q10",
+    "status": "PASS"
+   },
+   {
+    "name": "golive-blocks",
+    "status": "PASS"
+   }
+  ]
+ },
+ "cfSecurity": {
+  "source": "fixture:i7-du-dieu-kien/cf",
+  "observed_at": "2026-11-24T15:00:00.000Z",
+  "b1_ai_scrapers": "block",
+  "b2_bot_fight": true,
+  "b3_rate_rules": [
+   {
+    "path_prefix": "/studio-api/"
+   }
+  ]
+ },
+ "review": {
+  "source": "fixture:i7-du-dieu-kien/review",
+  "observed_at": "2026-11-24T15:00:00.000Z",
+  "verdict": "PASS",
+  "open": []
+ }
+}
