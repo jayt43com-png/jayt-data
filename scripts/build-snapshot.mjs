@@ -40,7 +40,7 @@ import {deriveFields, generateCopy, prepareCopyVariants} from './copy-engine.mjs
 import {currentPlatformLeads} from '../lib/platform-lead-by-category.mjs';
 import {currentBestHours} from '../lib/best-hours.mjs';
 import {selectAffiliateRoutes, attachFallbackRoutes} from '../lib/affiliate-routes.mjs';
-import {decide} from '../lib/decide.mjs';
+import {decide, DECISION_LABELS} from '../lib/decide.mjs';
 import {readFeedPriceHistory} from '../lib/feed-price-history.mjs';
 import {guardPriceClaims} from '../lib/price-claim-guard.mjs';
 import {AUTO_OWNER, gateAutoImages} from '../lib/image-auto-gate.mjs';
@@ -98,20 +98,56 @@ import {importExternalVouchers} from '../lib/vouchers/external-voucher-importer.
 import {voucherPrecheck, voucherHonestyGate} from '../lib/voucher-precheck.mjs';
 import {fableCoupons} from '../lib/fable-inputs.mjs';
 import {checkSnapshotContract} from '../lib/snapshot-contract-check.mjs';
+import {normalizePlatform} from '../lib/platform-normalize.mjs';
 
 const HOUR = 3600000;
+const FREE_SHIP_LABEL = 'Miễn phí ship';
 const text = value => typeof value === 'string' && value.trim() && !/[<>]|https?:\/\/|javascript:|data:/i.test(value) ? value.trim() : null;
 const marked = value => value?.fixtureOnly === true || value?.publication === 'HELD_FIXTURE';
 const containsFixture = value => value && typeof value === 'object' && (marked(value) || Object.values(value).some(containsFixture));
 const rows = value => Array.isArray(value) ? value : value?.records ?? [];
 const sourceClassified = row => { if (row?.classification) return row; const whole = value => Number.isSafeInteger(value) && value >= 0 ? value : null, percent = whole(row?.discount_percentage), money = whole(row?.discount_value);
  return {...row, classification: {minimum_spend: whole(row?.minimum_spend), kind: percent > 0 ? 'PERCENT' : money > 0 ? 'AMOUNT' : null, discount_value: money, discount_percentage: percent, max_value: whole(row?.max_value) || null, new_customer_only: null, all_categories: null}}; };
+const normalizeVoucherRow = row => {
+ if (!row || typeof row !== 'object') return null;
+ const platform = normalizePlatform(row.platform ?? row.merchant ?? row.partner);
+ if (!platform) return null;
+ const merchant = row.merchant !== undefined ? normalizePlatform(row.merchant) : undefined;
+ return {...row, platform, ...(merchant ? {merchant} : {})};
+};
+function normalizeCatalogPlatforms(catalog) {
+ if (!catalog) return catalog;
+ const normRow = row => {
+  if (!row || typeof row !== 'object' || Array.isArray(row)) return row;
+  const platform = normalizePlatform(row.platform ?? row.merchant ?? row.partner);
+  if (!platform) return null;
+  const merchant = row.merchant !== undefined ? normalizePlatform(row.merchant) : undefined;
+  return {...row, platform, ...(merchant ? {merchant} : {})};
+ };
+ const normList = list => Array.isArray(list) ? list.map(normRow).filter(Boolean) : list;
+ if (Array.isArray(catalog)) return normList(catalog);
+ if (typeof catalog !== 'object') return catalog;
+ const out = {...catalog};
+ if (Array.isArray(out.records)) out.records = normList(out.records);
+ if (Array.isArray(out.items)) out.items = normList(out.items);
+ if (out.catalog && Array.isArray(out.catalog.items)) out.catalog = {...out.catalog, items: normList(out.catalog.items)};
+ if (Array.isArray(out.batches)) out.batches = out.batches.map(batch => batch && typeof batch === 'object' && Array.isArray(batch.records) ? {...batch, records: normList(batch.records)} : batch);
+ if (Array.isArray(out.priceObservations)) out.priceObservations = out.priceObservations.map(obs => {
+  if (!obs || typeof obs !== 'object') return obs;
+  const platform = normalizePlatform(obs.platform ?? obs.merchant ?? obs.partner);
+  return platform ? {...obs, platform} : obs;
+ });
+ if (Array.isArray(out.coupons)) out.coupons = normList(out.coupons);
+ else if (out.coupons && Array.isArray(out.coupons.records)) out.coupons = {...out.coupons, records: normList(out.coupons.records)};
+ return out;
+}
 export const couponRecords = (input, now, {precheck = true} = {}) => {
  const external = importExternalVouchers(input.externalVouchers, {now, links: input.links ?? []});
  const additional = input.tikiCoupons || input.walletOffers ? fableCoupons(input, {now, allowFixtures: Boolean(containsFixture(input))}).records : [];
- const direct = [...rows(input.feeds?.coupons), ...external.records, ...additional.filter(row => !rows(input.feeds?.coupons).some(old => old.platform === row.platform && old.id === row.id))];
- const captured = input.couponInput || input.couponSnapshot ? collectMultiCoupons(input.couponInput ?? {snapshots: [input.couponSnapshot]}, {jobs: COUPON_JOBS, now}).records : [];
- const records = [...direct, ...captured.filter(row => !direct.some(item => platformKey(item) === platformKey(row) && item.id === row.id && item.code === row.code))];
+ const feedCoupons = rows(input.feeds?.coupons).map(normalizeVoucherRow).filter(Boolean);
+ const direct = [...feedCoupons, ...external.records.map(normalizeVoucherRow).filter(Boolean), ...additional.map(normalizeVoucherRow).filter(Boolean).filter(row => !feedCoupons.some(old => old.platform === row.platform && old.id === row.id))];
+ const captured = (input.couponInput || input.couponSnapshot ? collectMultiCoupons(input.couponInput ?? {snapshots: [input.couponSnapshot]}, {jobs: COUPON_JOBS, now}).records : []).map(normalizeVoucherRow).filter(Boolean);
+ const records = [...direct, ...captured.filter(row => !direct.some(item => item.platform === row.platform && item.id === row.id && item.code === row.code))];
  // 17/11: the feed rows carry the source's plain fields, not a `classification`: derive it from those fields only (unknown stays null) so the precheck can judge them; before this every code was held and the voucher shelves went empty.
  return precheck ? voucherPrecheck(records.map(sourceClassified)).records : records;
 };
@@ -241,7 +277,7 @@ export function buildResolverBundle(input, optimized, {now, fixtureOnly = false}
  // Keep verified product bindings too, independently of editorial shelf selection.
  const links = registry.filter(link =>
   entertainmentAction(link.destination_url, {links: registry, now, fixtureOnly}).href === link.goPath);
- const catalog = input.catalog ? selectorInput(input.catalog).records : [];
+ const catalog = input.catalog ? selectorInput(normalizeCatalogPlatforms(input.catalog)).records : [];
  // A published feed can supply an exact issued URL, never a template for other products.
  const issued = [...catalog, ...coupons].filter(row => !marked(row) || fixtureOnly).filter(row =>
   guardRecord(row, {now}).status === 'AVAILABLE' && time(row.observed_at) <= now &&
@@ -341,6 +377,16 @@ export function capVoucherShelf(shelf, rowsByKey, keepKeys = new Set(), max = VO
  const productSources = new Map(), copySources = new Map();
  const mediaImages = new Map();
  const add = (id, row, {reason, trusted = false, price = null, checkedAt, expiresAt, cinemaFields: filmFields = {}} = {}) => {
+  const marketplaceShelf = id === 'deals' || id.startsWith('vouchers-');
+  if (marketplaceShelf) {
+   const canonicalPlatform = normalizePlatform(row?.platform ?? row?.merchant ?? row?.partner);
+   if (!canonicalPlatform) return;
+   if (id.startsWith('vouchers-') && id !== 'vouchers-' + canonicalPlatform) return;
+   const canonicalMerchant = row.merchant !== undefined ? normalizePlatform(row.merchant) : undefined;
+   if (row.platform !== canonicalPlatform || (canonicalMerchant && row.merchant !== canonicalMerchant)) {
+    row = {...row, platform: canonicalPlatform, ...(canonicalMerchant ? {merchant: canonicalMerchant} : {})};
+   }
+  }
   const productShelf = ['deals', 'books', 'quick-picks'].includes(id);
   if (productShelf) productSources.set(String(row.platform ?? row.merchant ?? row.partner ?? id) + ':' + row.id, row);
   if (productShelf && catalogRejection(row)) return;
@@ -402,7 +448,8 @@ export function capVoucherShelf(shelf, rowsByKey, keepKeys = new Set(), max = VO
    ...(row.nextShowtimes ? {nextShowtimes: row.nextShowtimes} : {}),
    ...filmFields});
  };
- const catalog = input.catalog;
+ const catalog = normalizeCatalogPlatforms(input.catalog);
+ if (input.catalog) input = {...input, catalog};
  const under50Input = catalog ? selectorInput(catalog) : {records: [], priceObservations: []};
  const under50Candidates = selectUnder50k([...under50Input.records, ...rows(input.books), ...rows(input.feeds), ...(input.feeds?.partnerRecords ?? [])],
   {...under50Input, now, allowFixtures});
@@ -441,15 +488,17 @@ export function capVoucherShelf(shelf, rowsByKey, keepKeys = new Set(), max = VO
  const optimized = optimizeInput(input, now);
  feeds.coupons = {records: optimized.coupons.filter(row => row.optimizerStatus !== 'RECHECK_REQUIRED')};
  for (const row of rows(feeds.coupons)) {
-  const platform = platformKey(row);
+  const platform = normalizePlatform(row.platform ?? row.merchant ?? row.partner);
+  if (!platform) continue;
   const terms = text(row.terms ?? row.description);
-  const voucher = row.scope === 'shop' && terms ? {...row, terms: 'Chỉ áp cho shop này. ' + terms} : row;
+  const voucher = row.scope === 'shop' && terms ? {...row, platform, terms: 'Chỉ áp cho shop này. ' + terms} : {...row, platform};
   if (shelf('vouchers-' + platform)) add('vouchers-' + platform, voucher, {trusted: Boolean(text(row.code) && terms &&
-   (!row.not_before || time(row.not_before) <= now)) && guardRecord(row, {now,
+   (!row.not_before || time(row.not_before) <= now)) && guardRecord(voucher, {now,
     goRoutes: Object.fromEntries(links.map(link => [link.goPath, link.aff_link]))}).status === 'AVAILABLE', reason: row.title ?? row.terms});
  }
  for (const hub of importExternalVouchers(input.externalVouchers, {now, links: input.links ?? []}).hubs) {
-  if (shelf('vouchers-' + hub.platform)) add('vouchers-' + hub.platform, hub,
+  const platform = normalizePlatform(hub.platform ?? hub.merchant ?? hub.partner);
+  if (platform && shelf('vouchers-' + platform)) add('vouchers-' + platform, {...hub, platform},
    {trusted: true, reason: hub.description, expiresAt: hub.stop_display_at});
  }
  // 12/11: with the whole Shopee feed published a voucher shelf held 4995 items: site-snapshot 12.7 MB + routes 28.9 MB, and the single D1 write failed (D1 accepts a 6 MB request, rejects 12.7 MB).
@@ -610,7 +659,7 @@ export function capVoucherShelf(shelf, rowsByKey, keepKeys = new Set(), max = VO
  // Quick picks reuse validated items, preserving the source order and identifiers.
  // Apply after shield restoration too: retained items cannot bypass evidence.
  const evidenceInput = input.catalog ? selectorInput(input.catalog) : {records: [], priceObservations: []};
- const retainedInput = input.peakShield?.golden?.input?.catalog ? selectorInput(input.peakShield.golden.input.catalog) :
+ const retainedInput = input.peakShield?.golden?.input?.catalog ? selectorInput(normalizeCatalogPlatforms(input.peakShield.golden.input.catalog)) :
   {records: [], priceObservations: []};
  const excluded = {deals: 0, 'quick-picks': 0};
  const priceClaimDiagnostics = {kept: 0, stripped: 0, reasons: []};
@@ -763,6 +812,26 @@ export function capVoucherShelf(shelf, rowsByKey, keepKeys = new Set(), max = VO
  for (const row of optimized.coupons) {
   const item = shelf('vouchers-' + row.platform)?.items.find(item => item.id === row.platform + ':' + row.id);
   if (item) item.freeshipHighlight = row.freeshipHighlight;
+ }
+ // V2-11371: flat decision_label (4 DECISION_LABELS tiers) and free_ship_label ('Miễn phí ship'), both verified by copyGate.
+ {
+  const decisionCoupons = [...(evidenceInput.coupons ?? []), ...rows(feeds.coupons)];
+  for (const target of shelves) for (const item of target.items) {
+   delete item.decision_label;
+   delete item.free_ship_label;
+   if (target.id === 'deals' && !item.decision) {
+    const src = productSources.get(item.id) ?? copySources.get(target.id + ':' + item.id);
+    if (src) item.decision = decide(src, {now, priceObservations: evidenceInput.priceObservations, coupons: decisionCoupons, saleCalendar: input.saleCalendar});
+   }
+   if (typeof item.decision?.label === 'string' && DECISION_LABELS.includes(item.decision.label) && copyGate(item.decision.label)) {
+    item.decision_label = item.decision.label;
+   }
+   const raw = copySources.get(target.id + ':' + item.id) ?? productSources.get(item.id);
+   const freeship = target.id.startsWith('vouchers-')
+    ? item.freeshipHighlight === true || raw?.is_freeship === true || raw?.freeshipHighlight === true
+    : item.freeship === true || item.freeshipHighlight === true;
+   if (freeship && copyGate(FREE_SHIP_LABEL)) item.free_ship_label = FREE_SHIP_LABEL;
+  }
  }
  snapshot.productDetails = buildProductDetails(snapshot, {records: [...productSources.values()],
   priceObservations: catalog ? selectorInput(catalog).priceObservations : [], links, coupons: rows(feeds.coupons), now});
