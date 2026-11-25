@@ -213,8 +213,15 @@ function snapshotPriceEvidence(row, item, input, {now, links, allowFixtures, pri
   time(point.observed_at) <= captured - 7 * 24 * HOUR).at(-1);
  const level = strike ? 'original' : minimum !== null ? 'min30' :
   comparisons.length >= 2 && platforms.has(platformKey(row)) ? 'cross_platform' : week?.price_vnd > price ? 'drop_week' : 'none';
- // V2-11110: a Shopee row with the platform's own declared percent (no list price in that feed) is a tier B deal on its own; it claims no price evidence.
- if (level === 'none') { const declared = row.declaredSalePct !== undefined ? declaredPercentSale({priceVnd: price, pct: row.declaredSalePct, platform: platformKey(row)}) : null; return declared ? {...none, ...dealTier(null, declared), ...(series.length ? {price_history_days: series.length} : {})} : none; }
+ // V2-11110 / V2-11448: a Shopee/Lazada row with the platform's own declared percent (no list price in that feed) is a tier B deal with an honest platform-declared label; it claims no price evidence.
+ if (level === 'none') {
+  const pctRaw = row.declaredSalePct ?? row.sale_pct_declared;
+  const declared = pctRaw !== undefined ? declaredPercentSale({priceVnd: price, pct: pctRaw, platform: platformKey(row)}) : null;
+  if (!declared) return none;
+  const declaredLabel = renderCopy('evidence:declared', 0, {pct: String(declared.sale_pct_declared)});
+  if (!copyGate(declaredLabel)) throw Error('SNAPSHOT_EVIDENCE_COPY_INVALID');
+  return {...none, evidence_label: declaredLabel, ...dealTier(null, declared), ...(series.length ? {price_history_days: series.length} : {})};
+ }
  const cash = amount => new Intl.NumberFormat('vi-VN').format(amount) + 'đ';
  const values = level === 'original' ? {price: cash(price), original: cash(strike)} :
   level === 'min30' ? {minimum: cash(minimum)} : level === 'cross_platform' ?
@@ -743,12 +750,47 @@ export function capVoucherShelf(shelf, rowsByKey, keepKeys = new Set(), max = VO
  // 15/11: the diverse <=500k picks lead the shelf; every other proven deal stays behind them (V2-10377 first replaced the whole shelf: 57 -> 7 cards).
  {
   const lead = new Set(affordable.selected.map(item => item.id));
-  // 8 leading cards: no more than two in a row from one marketplace (V2-10415); the order inside each marketplace is unchanged.
-  const mixed = interleavePlatforms([...affordable.selected, ...dealShelf.items.filter(item => !lead.has(item.id))], {window: 8, maxRun: 2}).items;
+  // 8 leading cards: no more than two in a row and at most 3 per marketplace (V2-10415 / V2-11448); the order inside each marketplace is unchanged.
+  const mixed = interleavePlatforms([...affordable.selected, ...dealShelf.items.filter(item => !lead.has(item.id))], {window: 8, maxRun: 2, maxPerPlatform: 3}).items;
   // The first card is also the hero: biggest real saving x popularity (lib/hero-pick.mjs), the rest re-mixed behind it.
   const heroed = promoteHero(mixed).items;
-  dealShelf.items = [heroed[0], ...interleavePlatforms(heroed.slice(1), {window: 7, maxRun: 2}).items].filter(Boolean)
-   .map((item, index) => ({...item, rank: index + 1}));
+  const balanced = [heroed[0], ...interleavePlatforms(heroed.slice(1), {window: 7, maxRun: 2, maxPerPlatform: 3}).items].filter(Boolean);
+  // Keep <=3 per platform in Top 8 even if promoteHero moved a card of an already-capped platform to rank 1.
+  if (balanced.length > 8) {
+   const top8 = balanced.slice(0, 8), tail = balanced.slice(8);
+   const topCounts = new Map();
+   for (const item of top8) topCounts.set(item.platform, (topCounts.get(item.platform) ?? 0) + 1);
+   for (let i = 7; i >= 1; i--) {
+    const p = top8[i].platform;
+    if ((topCounts.get(p) ?? 0) <= 3) continue;
+    const swapIdx = tail.findIndex(cand => (topCounts.get(cand.platform) ?? 0) < 3 && cand.platform !== top8[i - 1]?.platform);
+    const fallbackIdx = swapIdx !== -1 ? swapIdx : tail.findIndex(cand => (topCounts.get(cand.platform) ?? 0) < 3);
+    if (fallbackIdx !== -1) {
+     const [replacement] = tail.splice(fallbackIdx, 1, top8[i]);
+     top8[i] = replacement;
+     topCounts.set(p, topCounts.get(p) - 1);
+     topCounts.set(replacement.platform, (topCounts.get(replacement.platform) ?? 0) + 1);
+    }
+   }
+   balanced.splice(0, balanced.length, ...top8, ...tail);
+  }
+  // When >=2 platforms are present on the shelf, cap any single platform at 60% of the shelf (keeping highest-ranked items).
+  const distinctPlatforms = new Set(balanced.map(item => item.platform)).size;
+  let capped = balanced;
+  if (distinctPlatforms >= 2) {
+   const counts = new Map();
+   for (const item of balanced) counts.set(item.platform, (counts.get(item.platform) ?? 0) + 1);
+   const total = balanced.length;
+   const over = [...counts.entries()].find(([, count]) => count * 10 > total * 6);
+   if (over) {
+    const [platform, count] = over;
+    const others = total - count;
+    const maxAllowed = Math.floor((others * 3) / 2);
+    let kept = 0;
+    capped = balanced.filter(item => item.platform !== platform || (++kept <= maxAllowed));
+   }
+  }
+  dealShelf.items = capped.map((item, index) => ({...item, rank: index + 1}));
  }
  const candidates = [
   ...(catalog ? selectorInput(catalog).records : []),
@@ -1031,6 +1073,10 @@ export async function runBuildSnapshot({input, inputFile, outputFile = 'src/site
    for (const source of candidate.copy.sources) used.add(source.goPath);
  }
  for (const shelf of snapshot.shelves) for (const item of shelf.items) if (item.best_coupon?.source?.goPath) used.add(item.best_coupon.source.goPath);
+ for (const offer of snapshot.listingOffers ?? []) {
+  if (offer?.goPath) used.add(offer.goPath);
+  if (offer?.best_coupon?.source?.goPath) used.add(offer.best_coupon.source.goPath);
+ }
  const links = snapshotRegistry(input.links ?? []).filter(link => used.has(link.goPath));
  if (publish && (allowFixtures || snapshot.fixtureOnly)) throw Error('SNAPSHOT_FIXTURE_FORBIDDEN');
  for (const [file, data] of [[routesFile, links], [outputFile, snapshot]]) {
