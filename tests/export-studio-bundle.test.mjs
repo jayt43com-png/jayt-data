@@ -1,0 +1,451 @@
+import test from 'node:test';
+import assert from 'node:assert/strict';
+import {createHash} from 'node:crypto';
+import {mkdtemp, readdir, readFile, rm, stat, writeFile, mkdir} from 'node:fs/promises';
+import {tmpdir} from 'node:os';
+import {join} from 'node:path';
+import {
+ BUNDLE_SCHEMA,
+ PUBLISHER_ID,
+ exportStudioBundle,
+ isValidRouteEntry,
+ isValidSnapshotAffLink,
+ isValidSnapshotDestUrl,
+ validateExportedBundle
+} from '../scripts/export-studio-bundle.mjs';
+
+const NOW = Date.parse('2026-11-25T06:00:00.000Z');
+const CAMPAIGNS = {
+ tiki: '4348614231480407268',
+ cellphones: '6259155740535091857',
+ shopee: '4751584435713464237',
+ lazada: '5087153089503673507',
+ tiktokshop: '6648523843406889655'
+};
+
+// Minimal valid 1024+ byte PNG binary header + padding for mock CDN downloads.
+function makePngBytes(size = 1280) {
+ const buf = Buffer.alloc(size, 0x42);
+ Buffer.from([0x89, 0x50, 0x4E, 0x47, 0x0D, 0x0A, 0x1A, 0x0A]).copy(buf, 0);
+ return buf;
+}
+
+function makeAffLink(platform, destUrl) {
+ return `https://go.isclix.com/deep_link/${PUBLISHER_ID}/${CAMPAIGNS[platform]}?url=${encodeURIComponent(destUrl)}`;
+}
+
+function makeRoute(platform, destUrl, affLink = makeAffLink(platform, destUrl)) {
+ const hash = createHash('sha256').update(affLink).digest('hex').slice(0, 24);
+ return {
+  goPath: `/go/snapshot-${hash}`,
+  status: 'verified',
+  fixtureOnly: false,
+  aff_link: affLink,
+  destination_url: destUrl,
+  platform
+ };
+}
+
+function makeDealItem(platform, index, {ageMs = 2 * 3600000, expMs = 48 * 3600000, imageUrl, affLink} = {}) {
+ const domain = platform === 'tiki' ? 'tiki.vn' : platform === 'cellphones' ? 'cellphones.com.vn' : 'shopee.vn';
+ const defaultDest = platform === 'tiki'
+  ? `https://tiki.vn/san-pham-${index}-p${100000 + index}.html?spid=${200000 + index}`
+  : platform === 'cellphones'
+   ? `https://cellphones.com.vn/thiet-bi-${index}.html`
+   : `https://shopee.vn/product/199282415/${900000 + index}`;
+ let dest = defaultDest;
+ if (affLink) {
+  try { dest = new URL(affLink).searchParams.get('url') || defaultDest; } catch { dest = defaultDest; }
+ }
+ const aff = affLink ?? makeAffLink(platform, dest);
+ const route = makeRoute(platform, dest, aff);
+ const checkedAt = new Date(NOW - ageMs).toISOString();
+ const expiresAt = new Date(NOW + expMs).toISOString();
+ const img = imageUrl ?? (
+  platform === 'tiki' ? `https://salt.tikicdn.com/ts/product/p${index}.jpg`
+   : platform === 'cellphones' ? `https://cdn2.cellphones.com.vn/media/p${index}.png`
+    : `https://cf.shopee.vn/file/hash${index}`
+ );
+ const isTierB = platform === 'shopee';
+ return {
+  route,
+  item: {
+   id: `${platform}:${platform}:${index}`,
+   rank: index,
+   title: `Sản phẩm ${platform} chính hãng mẫu ${index}, bảo hành 12 tháng`,
+   platform,
+   image: img,
+   media: {
+    ratio: '1:1', width: 480, height: 480, fit: 'contain', padding: 0.08,
+    background: '#FFFFFF', src: img, srcset: '',
+    sizes: '(max-width: 639px) calc((100vw - 48px) / 2), 240px',
+    placeholderColor: '#FFFFFF', focal: {x: 0.5, y: 0.5},
+    fallback: {type: 'initial', text: 'S', background: '#F5F5F7', color: '#1D1D1F', platform, excludeFromImageRow: false, active: false}
+   },
+   source: {label: domain, checkedAt, goPath: route.goPath},
+   expiresAt,
+   refresh_by: expiresAt,
+   reason: isTierB ? 'Giảm 30% · kiểm gần đây' : 'Giá thấp nhất đã ghi nhận trong 30 ngày: 199.000đ.',
+   status: 'AVAILABLE',
+   statusReason: 'AFFILIATE_CAPTURE_VERIFIED',
+   goPath: route.goPath,
+   priceVnd: 150000 + index * 1000,
+   terms: null,
+   code: null,
+   evidence_level: isTierB ? 'none' : 'min30',
+   ...(isTierB ? {deal_tier: 'B', sale_pct_declared: 30, sale_source: 'Shopee'} : {
+    evidence_label: 'Giá thấp nhất đã ghi nhận trong 30 ngày: 150.000đ.',
+    price_original: 300000,
+    saving_vnd: 150000 - index * 1000,
+    sold: 120
+   })
+  }
+ };
+}
+
+async function setupSourceFixture(dir, {
+ tikiCount = 12,
+ cpsCount = 12,
+ shopeeCount = 12,
+ lazadaCount = 9,
+ tiktokCount = 10,
+ extraDeals = [],
+ extraLazada = [],
+ extraTiktok = [],
+ extraRoutes = []
+} = {}) {
+ await mkdir(join(dir, 'src'), {recursive: true});
+ await mkdir(join(dir, 'state/inbox/lazada-affiliate'), {recursive: true});
+ await mkdir(join(dir, 'state/out'), {recursive: true});
+ await mkdir(join(dir, 'state/cloud/results'), {recursive: true});
+
+ const builtDeals = [
+  ...Array.from({length: tikiCount}, (_, i) => makeDealItem('tiki', i + 1)),
+  ...Array.from({length: cpsCount}, (_, i) => makeDealItem('cellphones', i + 1)),
+  ...Array.from({length: shopeeCount}, (_, i) => makeDealItem('shopee', i + 1)),
+  ...extraDeals
+ ];
+
+ const bookUrl = 'https://tiki.vn/sach-hay-p101.html?spid=101';
+ const bookRoute = makeRoute('tiki', bookUrl);
+ const voucherUrl = 'https://shopee.vn/product/111/222';
+ const voucherRoute = makeRoute('shopee', voucherUrl);
+ const checkedAt = new Date(NOW - 3600000).toISOString();
+ const expiresAt = new Date(NOW + 48 * 3600000).toISOString();
+
+ const snapshot = {
+  schema: 'site-snapshot-v1',
+  generatedAt: new Date(NOW - 3600000).toISOString(),
+  fixtureOnly: false,
+  danangLandmarks: [{id: 'cau-rong', name: 'Cầu Rồng'}],
+  danangMenu: [{id: 'menu:quan-1', name: 'Mì Quảng'}],
+  copy: {generatedAt: new Date(NOW - 3600000).toISOString(), tips: [], blockLeads: {}, hero: 'Chọn đáng tiền', leads: {}, cards: {}, states: {}, buttons: {open: 'Mở', save: 'Lưu', copy: 'Chép', retry: 'Thử lại', conditions: 'Điều kiện'}, tones: {neutral: {common: true}, warm: {common: true}, concise: {common: true}}},
+  shelves: [
+   {id: 'deals', title: 'Deal đáng tiền', status: 'READY', emptyReason: null, items: builtDeals.map(x => x.item)},
+   {id: 'books', title: 'Sách', status: 'READY', emptyReason: null, items: [
+    {id: 'tiki:book-1', rank: 1, title: 'Sách mẫu', platform: 'tiki', image: 'https://salt.tikicdn.com/ts/product/book1.jpg', source: {label: 'tiki.vn', checkedAt, goPath: bookRoute.goPath}, expiresAt, reason: 'Sách hay', status: 'AVAILABLE', statusReason: 'AFFILIATE_CAPTURE_VERIFIED', goPath: bookRoute.goPath, priceVnd: 99000, terms: null, code: null}
+   ]},
+   {id: 'vouchers-shopee', title: 'Voucher Shopee', status: 'READY', emptyReason: null, items: [
+    {id: 'shopee:v1', rank: 1, title: 'Mã giảm 20k', platform: 'shopee', image: null, source: {label: 'shopee.vn', checkedAt, goPath: voucherRoute.goPath}, expiresAt, reason: 'Mã toàn sàn', status: 'AVAILABLE', statusReason: 'AFFILIATE_CAPTURE_VERIFIED', goPath: voucherRoute.goPath, priceVnd: null, terms: 'Đơn từ 100k', code: 'GIAM20K'}
+   ]},
+   {id: 'danang-places', title: 'Địa điểm Đà Nẵng', status: 'READY', emptyReason: null, items: [
+    {id: 'dn:1', rank: 1, title: 'Quán Đà Nẵng', platform: 'local', image: null, source: {label: 'openstreetmap.org', checkedAt, goPath: null}, expiresAt, reason: 'Mở cửa', status: 'AVAILABLE', statusReason: 'SOURCE', goPath: null, priceVnd: null, terms: null, code: null}
+   ]}
+  ]
+ };
+
+ const lazadaOffers = [
+  ...Array.from({length: lazadaCount}, (_, i) => ({
+   product_id: String(700000 + i),
+   name_vi: `Sản phẩm Lazada mẫu ${i + 1}`,
+   price_vnd: 89000 + i * 5000,
+   sale_pct_declared: 20 + (i % 4) * 5,
+   product_url: `https://www.lazada.vn/products/pdp-i${700000 + i}-s100${i}.html`,
+   image: `https://filebroker-cdn.lazada.vn/kf/Slaz${i + 1}.jpg`,
+   verified_at: new Date(NOW - 2 * 3600000).toISOString()
+  })),
+  ...extraLazada
+ ];
+
+ const tiktokRecords = [
+  ...Array.from({length: tiktokCount}, (_, i) => {
+   const pid = String(1737592430146389500n + BigInt(i));
+   const url = `https://shop.tiktok.com/view/product/${pid}?region=VN&local=en`;
+   return {
+    id: `tiktokshop:${pid}`,
+    platform: 'tiktokshop',
+    priceKind: 'LISTING',
+    dealEligible: false,
+    listing_tier: 'C',
+    name: `Sản phẩm TikTok bậc C mẫu ${i + 1}`,
+    listingPrice: 110000 + i * 3000,
+    units_sold: 50 + i * 10,
+    product_url: url,
+    aff_link: makeAffLink('tiktokshop', url),
+    image: `https://p16-oec-sg.ibyteimg.com/tos-alisg-i-aphluv4xwc-sg/tt${i + 1}.webp`,
+    checked_at: new Date(NOW - 2 * 3600000).toISOString()
+   };
+  }),
+  ...extraTiktok
+ ];
+
+ const tikiGateRecords = Array.from({length: tikiCount}, (_, i) => {
+  const dest = `https://tiki.vn/san-pham-${i + 1}-p${100001 + i}.html?spid=${200001 + i}`;
+  return {
+   domain: 'tiki.vn',
+   product_id: String(i + 1),
+   name: `Sản phẩm tiki chính hãng mẫu ${i + 1}`,
+   price_vnd: 150000 + (i + 1) * 1000,
+   listing_price_vnd: 300000,
+   discount_rate: Math.floor((300000 - (150000 + (i + 1) * 1000)) * 100 / 300000),
+   image: `https://salt.tikicdn.com/ts/product/p${i + 1}.jpg`,
+   affiliate_url: makeAffLink('tiki', dest),
+   observed_at: new Date(NOW - 2 * 3600000).toISOString()
+  };
+ });
+
+ const cpsGateRecords = Array.from({length: cpsCount}, (_, i) => {
+  const dest = `https://cellphones.com.vn/thiet-bi-${i + 1}.html`;
+  return {
+   domain: 'cellphones.com.vn',
+   product_id: String(i + 1),
+   name: `Sản phẩm cellphones chính hãng mẫu ${i + 1}`,
+   price_vnd: 150000 + (i + 1) * 1000,
+   listing_price_vnd: 300000,
+   discount_rate: Math.floor((300000 - (150000 + (i + 1) * 1000)) * 100 / 300000),
+   image: `https://cdn2.cellphones.com.vn/media/p${i + 1}.png`,
+   affiliate_url: makeAffLink('cellphones', dest),
+   observed_at: new Date(NOW - 2 * 3600000).toISOString()
+  };
+ });
+
+ const routes = [
+  ...builtDeals.map(x => x.route),
+  bookRoute,
+  voucherRoute,
+  ...extraRoutes
+ ];
+
+ await writeFile(join(dir, 'src/site-snapshot.json'), JSON.stringify(snapshot));
+ await writeFile(join(dir, 'src/snapshot-routes.json'), JSON.stringify(routes));
+ await writeFile(join(dir, 'state/inbox/lazada-affiliate/lazada-portal-offers-2026-11-23.json'), JSON.stringify({offers: lazadaOffers}));
+ await writeFile(join(dir, 'state/out/tiktok-watch.json'), JSON.stringify({schema: 'jayt-tiktok-watch-v1', records: tiktokRecords}));
+ await writeFile(join(dir, 'state/cloud/results/deal-tiki-gates.json'), JSON.stringify({acceptedRecords: tikiGateRecords, snapshotLinks: []}));
+ await writeFile(join(dir, 'state/cloud/results/deal-cellphones-gates.json'), JSON.stringify({acceptedRecords: cpsGateRecords, snapshotLinks: []}));
+ await writeFile(join(dir, 'state/out/shopee-history-candidates.json'), JSON.stringify({records: []}));
+}
+
+function makeMockFetch(overrides = {}) {
+ const png = makePngBytes(1500);
+ return async url => {
+  if (overrides[url]) return overrides[url](url);
+  return new Response(png, {status: 200, headers: {'content-type': 'image/png'}});
+ };
+}
+
+test('dương: xuất bundle 5 sàn -> routes/generatedAt khớp _worker.js, ảnh /assets/deals/ thật, Top 8 đa sàn & giữ nguyên Đà Nẵng/Sách/Mã', async () => {
+ const root = await mkdtemp(join(tmpdir(), 'jayt-exp-pos-'));
+ const outDir = join(root, 'stage');
+ try {
+  await setupSourceFixture(root);
+  const summary = await exportStudioBundle({sourceRoot: root, outDir, now: NOW, fetchImpl: makeMockFetch()});
+  const bundle = JSON.parse(await readFile(summary.bundlePath, 'utf8'));
+
+  assert.equal(bundle.schema, BUNDLE_SCHEMA);
+  assert.equal(bundle.generatedAt, bundle.snapshot.generatedAt);
+  assert.equal(bundle.snapshot.fixtureOnly, false);
+  assert.equal(validateExportedBundle(bundle, {now: NOW}).length, 0);
+
+  // Kiểm tra routes hợp lệ & không trùng hash
+  const hashes = new Set();
+  for (const r of bundle.routes) {
+   assert.equal(isValidRouteEntry(r), true);
+   const h = r.goPath.slice('/go/snapshot-'.length);
+   assert.equal(hashes.has(h), false);
+   hashes.add(h);
+  }
+
+  // Kiểm tra kệ deals: Top 8 >=3 sàn, <=3/sàn, <=2 liên tiếp, toàn kệ <=60%, Tier B có nhãn Giảm X% theo sàn
+  const deals = bundle.snapshot.shelves.find(s => s.id === 'deals').items;
+  const top8 = deals.slice(0, 8);
+  const topCounts = new Map();
+  for (let i = 0; i < top8.length; i++) {
+   topCounts.set(top8[i].platform, (topCounts.get(top8[i].platform) ?? 0) + 1);
+   if (i >= 2) assert.notEqual(top8[i].platform === top8[i - 1].platform && top8[i].platform === top8[i - 2].platform, true);
+  }
+  assert.ok(topCounts.size >= 3, `Top 8 cần >=3 sàn, có ${topCounts.size}`);
+  for (const count of topCounts.values()) assert.ok(count <= 3);
+
+  const wholeCounts = new Map();
+  for (const item of deals) {
+   wholeCounts.set(item.platform, (wholeCounts.get(item.platform) ?? 0) + 1);
+   assert.ok(item.image.startsWith('/assets/deals/'));
+   assert.ok(item.media.src.startsWith('/assets/deals/'));
+   if (item.deal_tier === 'B') {
+    assert.equal(item.evidence_label, `Giảm ${item.sale_pct_declared}% theo sàn`);
+   }
+  }
+  for (const count of wholeCounts.values()) assert.ok(count / deals.length <= 0.6);
+
+  // Kiểm tra listingOffers TikTok bậc C
+  assert.ok(bundle.snapshot.listingOffers.length >= 10);
+  for (const offer of bundle.snapshot.listingOffers) {
+   assert.equal(offer.platform, 'tiktokshop');
+   assert.equal(offer.listing_tier, 'C');
+   assert.equal(offer.priceKind, 'LISTING');
+   assert.ok(offer.listingPrice > 0 && offer.units_sold > 0);
+   assert.ok(offer.image.startsWith('/assets/deals/') && offer.media.src.startsWith('/assets/deals/'));
+  }
+
+  // Kiểm tra liveDealsMulti 5 sàn TitleCase, observedAt <=1h vs generatedAt, ảnh tồn tại trên đĩa >=1024B
+  const byPlat = {};
+  for (const d of bundle.liveDealsMulti) {
+   assert.equal(d.platform, d.merchant);
+   byPlat[d.platform] = (byPlat[d.platform] ?? 0) + 1;
+   assert.ok(Date.parse(bundle.generatedAt) - Date.parse(d.observedAt) <= 3600000);
+   const imgDisk = join(outDir, d.image.replace(/^\//, ''));
+   const st = await stat(imgDisk);
+   assert.ok(st.size >= 1024);
+  }
+  assert.ok(byPlat.Shopee >= 12);
+  assert.equal(byPlat.Lazada, 9);
+  assert.ok(byPlat.TikTok >= 10);
+  assert.equal(byPlat.Tiki, 12);
+  assert.equal(byPlat.CellphoneS, 12);
+
+  // Giữ nguyên khối Đà Nẵng, Sách, Vé mã
+  assert.equal(bundle.snapshot.shelves.find(s => s.id === 'books').items.length, 1);
+  assert.equal(bundle.snapshot.shelves.find(s => s.id === 'vouchers-shopee').items.length, 1);
+  assert.equal(bundle.snapshot.shelves.find(s => s.id === 'danang-places').items.length, 1);
+  assert.equal(bundle.snapshot.danangLandmarks.length, 1);
+  assert.equal(bundle.snapshot.danangMenu.length, 1);
+ } finally {
+  await rm(root, {recursive: true, force: true});
+ }
+});
+
+test('âm: loại ảnh hỏng/SVG/AI/URL ngoài/tuổi > 6h/sai prefix AccessTrade và chặn từ cấm', async () => {
+ const root = await mkdtemp(join(tmpdir(), 'jayt-exp-neg-'));
+ const outDir = join(root, 'stage');
+ try {
+  const brokenUrl = 'https://salt.tikicdn.com/ts/product/broken404.jpg';
+  const htmlUrl = 'https://salt.tikicdn.com/ts/product/htmlpage.jpg';
+  const svgUrl = 'https://cdn2.cellphones.com.vn/media/fake-icon.png';
+  const tinyUrl = 'https://cdn2.cellphones.com.vn/media/tiny.png';
+  const aiUrl = 'https://salt.tikicdn.com/ts/product/ai_generated_sample.jpg';
+  const externalImgUrl = 'https://evil-cdn.example.com/pic.jpg';
+  const externalDestUrl = 'https://evil.example.com/phish';
+  const badAffUrl = `https://go.isclix.com/deep_link/9999999999999999999/4348614231480407268?url=${encodeURIComponent('https://tiki.vn/sp-p999.html')}`;
+
+  const extraDeals = [
+   makeDealItem('tiki', 901, {imageUrl: brokenUrl}),
+   makeDealItem('tiki', 902, {imageUrl: htmlUrl}),
+   makeDealItem('cellphones', 903, {imageUrl: svgUrl}),
+   makeDealItem('cellphones', 904, {imageUrl: tinyUrl}),
+   makeDealItem('tiki', 905, {imageUrl: aiUrl}),
+   makeDealItem('tiki', 906, {imageUrl: externalImgUrl}),
+   makeDealItem('tiki', 907, {ageMs: 7 * 3600000}), // > 6h
+   makeDealItem('tiki', 908, {affLink: badAffUrl})
+  ];
+  // Force bad destination route check
+  assert.equal(isValidSnapshotDestUrl(externalDestUrl), false);
+  assert.equal(isValidSnapshotAffLink(badAffUrl), false);
+  assert.equal(isValidSnapshotAffLink(makeAffLink('tiki', 'https://tiki.vn/p1.html') + '&utm_source=extra'), false);
+
+  await setupSourceFixture(root, {tikiCount: 2, cpsCount: 2, shopeeCount: 2, lazadaCount: 1, tiktokCount: 1, extraDeals});
+  const mockFetch = makeMockFetch({
+   [brokenUrl]: () => new Response('Not found', {status: 404}),
+   [htmlUrl]: () => new Response('<!doctype html><html></html>', {status: 200, headers: {'content-type': 'text/html'}}),
+   [svgUrl]: () => new Response('<svg xmlns="http://www.w3.org/2000/svg"></svg>'.repeat(40), {status: 200, headers: {'content-type': 'image/png'}}),
+   [tinyUrl]: () => new Response(makePngBytes(512), {status: 200, headers: {'content-type': 'image/png'}})
+  });
+
+  const summary = await exportStudioBundle({
+   sourceRoot: root,
+   outDir,
+   now: NOW,
+   maxSourceAgeMs: 6 * 3600000,
+   fetchImpl: mockFetch
+  });
+  const bundle = JSON.parse(await readFile(summary.bundlePath, 'utf8'));
+  const dealIds = new Set(bundle.snapshot.shelves.find(s => s.id === 'deals').items.map(i => i.id));
+
+  for (const badId of [901, 902, 903, 904, 905, 906, 907, 908]) {
+   const fullId = [903, 904].includes(badId) ? `cellphones:cellphones:${badId}` : `tiki:tiki:${badId}`;
+   assert.equal(dealIds.has(fullId), false, `Bản ghi lỗi ${fullId} đáng lẽ phải bị loại`);
+  }
+
+  // validateExportedBundle bắt tuổi > 6h trên liveDealsMulti và từ cấm "hoa hồng"
+  const staleBundle = structuredClone(bundle);
+  staleBundle.liveDealsMulti[0].observedAt = new Date(NOW - (6 * 3600000 + 60000)).toISOString();
+  assert.ok(validateExportedBundle(staleBundle, {now: NOW}).some(e => e.startsWith('LIVE_DEAL_STALE_OR_FUTURE:')));
+
+  const badWordBundle = structuredClone(bundle);
+  badWordBundle.liveDealsMulti[0].name = 'Sản phẩm tặng hoa hồng cao';
+  assert.ok(validateExportedBundle(badWordBundle, {now: NOW}).includes('FORBIDDEN_COMMISSION_WORD'));
+ } finally {
+  await rm(root, {recursive: true, force: true});
+ }
+});
+
+test('biên: fallback cf.shopee.vn -> down-vn.img.susercontent.com, ranh giới 1024B/6h/24h, khử trùng route hash và chịu 20 lỗi 503', async () => {
+ const root = await mkdtemp(join(tmpdir(), 'jayt-exp-edge-'));
+ const outDir = join(root, 'stage');
+ try {
+  const shopeeCf = 'https://cf.shopee.vn/file/vn-11134207-fallback123';
+  const shopeeSub = 'https://down-vn.img.susercontent.com/file/vn-11134207-fallback123';
+  const exact1024Url = 'https://salt.tikicdn.com/ts/product/exact1024.png';
+  const edge1023Url = 'https://salt.tikicdn.com/ts/product/edge1023.png';
+
+  const failing503 = Array.from({length: 20}, (_, i) => makeDealItem('tiki', 500 + i, {
+   imageUrl: `https://salt.tikicdn.com/ts/product/fail503_${i}.png`
+  }));
+  const sharedUrl = 'https://tiki.vn/shared-item-p777.html?spid=777';
+  const sharedAff = makeAffLink('tiki', sharedUrl);
+
+  const extraDeals = [
+   makeDealItem('shopee', 801, {imageUrl: shopeeCf, ageMs: 6 * 3600000 - 60000}), // 5h59m <= 6h
+   makeDealItem('tiki', 802, {imageUrl: exact1024Url, expMs: 24 * 3600000 + 1000}), // > 24h
+   makeDealItem('tiki', 803, {imageUrl: edge1023Url}), // 1023B bị loại
+   makeDealItem('tiki', 804, {expMs: 24 * 3600000}), // đúng 24h -> không > 24h -> bị loại
+   makeDealItem('tiki', 805, {affLink: sharedAff}),
+   makeDealItem('tiki', 806, {affLink: sharedAff}),
+   ...failing503
+  ];
+
+  await setupSourceFixture(root, {tikiCount: 2, cpsCount: 2, shopeeCount: 2, lazadaCount: 1, tiktokCount: 1, extraDeals});
+  const mockFetch = makeMockFetch({
+   [shopeeCf]: () => new Response('Forbidden', {status: 403}),
+   [shopeeSub]: () => new Response(makePngBytes(2048), {status: 200, headers: {'content-type': 'image/png'}}),
+   [exact1024Url]: () => new Response(makePngBytes(1024), {status: 200, headers: {'content-type': 'image/png'}}),
+   [edge1023Url]: () => new Response(makePngBytes(1023), {status: 200, headers: {'content-type': 'image/png'}}),
+   ...Object.fromEntries(failing503.map((_, i) => [
+    `https://salt.tikicdn.com/ts/product/fail503_${i}.png`,
+    () => new Response('Service Unavailable', {status: 503})
+   ]))
+  });
+
+  const summary = await exportStudioBundle({
+   sourceRoot: root,
+   outDir,
+   now: NOW,
+   maxSourceAgeMs: 6 * 3600000,
+   fetchImpl: mockFetch
+  });
+  const bundle = JSON.parse(await readFile(summary.bundlePath, 'utf8'));
+  const dealIds = new Set(bundle.snapshot.shelves.find(s => s.id === 'deals').items.map(i => i.id));
+
+  assert.equal(dealIds.has('shopee:shopee:801'), true, 'cf.shopee.vn phải fallback sang down-vn.img.susercontent.com');
+  assert.equal(dealIds.has('tiki:tiki:802'), true, '1024 bytes và >24h phải được giữ');
+  assert.equal(dealIds.has('tiki:tiki:803'), false, '1023 bytes phải bị loại');
+  assert.equal(dealIds.has('tiki:tiki:804'), false, 'expiresAt đúng 24h phải bị loại');
+
+  // Kiểm tra khử trùng route hash dù 2 item dùng chung aff_link
+  const sharedHash = createHash('sha256').update(sharedAff).digest('hex').slice(0, 24);
+  const matchingRoutes = bundle.routes.filter(r => r.goPath === `/go/snapshot-${sharedHash}`);
+  assert.equal(matchingRoutes.length, 1);
+  assert.equal((await readdir(join(outDir, 'assets/deals'))).length > 0, true);
+ } finally {
+  await rm(root, {recursive: true, force: true});
+ }
+});
