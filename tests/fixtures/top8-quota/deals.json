@@ -1,0 +1,183 @@
+{
+  "mixed": [
+    {
+      "id": "tiki-1",
+      "platform": "tiki",
+      "priceVnd": 120000,
+      "category_id": "books",
+      "evidence_level": "original",
+      "media": { "src": "/img/tiki-1.webp", "fallback": { "active": false } },
+      "source": "fixture",
+      "observed_at": "2026-11-24T12:00:00Z"
+    },
+    {
+      "id": "tiki-2",
+      "platform": "tiki",
+      "priceVnd": 135000,
+      "category_id": "books",
+      "evidence_level": "original",
+      "media": { "src": "/img/tiki-2.webp", "fallback": { "active": false } },
+      "source": "fixture",
+      "observed_at": "2026-11-24T12:00:00Z"
+    },
+    {
+      "id": "tiki-3",
+      "platform": "tiki",
+      "priceVnd": 150000,
+      "category_id": "home",
+      "evidence_level": "min30",
+      "media": { "src": "/img/tiki-3.webp", "fallback": { "active": false } },
+      "source": "fixture",
+      "observed_at": "2026-11-24T12:00:00Z"
+    },
+    {
+      "id": "tiki-4",
+      "platform": "tiki",
+      "priceVnd": 165000,
+      "category_id": "home",
+      "evidence_level": "original",
+      "media": { "src": "/img/tiki-4.webp", "fallback": { "active": false } },
+      "source": "fixture",
+      "observed_at": "2026-11-24T12:00:00Z"
+    },
+    {
+      "id": "tiki-5",
+      "platform": "tiki",
+      "priceVnd": 180000,
+      "category_id": "tech",
+      "evidence_level": "original",
+      "media": { "src": "/img/tiki-5.webp", "fallback": { "active": false } },
+      "source": "fixture",
+      "observed_at": "2026-11-24T12:00:00Z"
+    },
+    {
+      "id": "tiki-6",
+      "platform": "tiki",
+      "priceVnd": 195000,
+      "category_id": "tech",
+      "evidence_level": "original",
+      "media": { "src": "/img/tiki-6.webp", "fallback": { "active": false } },
+      "source": "fixture",
+      "observed_at": "2026-11-24T12:00:00Z"
+    },
+    {
+      "id": "tiki-7",
+      "platform": "tiki",
+      "priceVnd": 210000,
+      "category_id": "beauty",
+      "evidence_level": "original",
+      "media": { "src": "/img/tiki-7.webp", "fallback": { "active": false } },
+      "source": "fixture",
+      "observed_at": "2026-11-24T12:00:00Z"
+    },
+    {
+      "id": "tiki-8",
+      "platform": "tiki",
+      "priceVnd": 225000,
+      "category_id": "beauty",
+      "evidence_level": "original",
+      "media": { "src": "/img/tiki-8.webp", "fallback": { "active": false } },
+      "source": "fixture",
+      "observed_at": "2026-11-24T12:00:00Z"
+    },
+    {
+      "id": "shopee-1",
+      "platform": "shopee",
+      "priceVnd": 149000,
+      "category_id": null,
+      "deal_tier": "B",
+      "sale_pct_declared": 25,
+      "media": { "src": "/img/shopee-1.webp", "fallback": { "active": false } },
+      "source": "fixture",
+      "observed_at": "2026-11-24T12:00:00Z"
+    },
+    {
+      "id": "shopee-2",
+      "platform": "shopee",
+      "priceVnd": 179000,
+      "category_id": null,
+      "deal_tier": "B",
+      "sale_pct_declared": 35,
+      "media": { "src": "/img/shopee-2.webp", "fallback": { "active": false } },
+      "source": "fixture",
+      "observed_at": "2026-11-24T12:00:00Z"
+    },
+    {
+      "id": "lazada-1",
+      "platform": "lazada",
+      "priceVnd": 199000,
+      "category_id": null,
+      "deal_tier": "B",
+      "sale_pct_declared": 30,
+      "media": { "src": "/img/lazada-1.webp", "fallback": { "active": false } },
+      "source": "fixture",
+      "observed_at": "2026-11-24T12:00:00Z"
+    },
+    {
+      "id": "lazada-2",
+      "platform": "lazada",
+      "priceVnd": 219000,
+      "category_id": null,
+      "deal_tier": "B",
+      "sale_pct_declared": 20,
+      "media": { "src": "/img/lazada-2.webp", "fallback": { "active": false } },
+      "source": "fixture",
+      "observed_at": "2026-11-24T12:00:00Z"
+    },
+    {
+      "id": "tiktok-1",
+      "platform": "tiktokshop",
+      "priceVnd": 159000,
+      "category_id": null,
+      "deal_tier": "B",
+      "sale_pct_declared": 15,
+      "media": { "src": "/img/tiktok-1.webp", "fallback": { "active": false } },
+      "source": "fixture",
+      "observed_at": "2026-11-24T12:00:00Z"
+    },
+    {
+      "id": "tiktok-2",
+      "platform": "tiktokshop",
+      "priceVnd": 189000,
+      "category_id": null,
+      "deal_tier": "B",
+      "sale_pct_declared": 50,
+      "media": { "src": "/img/tiktok-2.webp", "fallback": { "active": false } },
+      "source": "fixture",
+      "observed_at": "2026-11-24T12:00:00Z"
+    }
+  ],
+  "tierBValid": {
+    "id": "tier-b-valid",
+    "platform": "shopee",
+    "priceVnd": 199000,
+    "category_id": null,
+    "deal_tier": "B",
+    "sale_pct_declared": 10,
+    "media": { "src": "/img/tier-b-valid.webp", "fallback": { "active": false } },
+    "source": "fixture",
+    "observed_at": "2026-11-24T12:00:00Z"
+  },
+  "tierBOverPrice": {
+    "id": "tier-b-over-price",
+    "platform": "lazada",
+    "priceVnd": 550000,
+    "category_id": null,
+    "deal_tier": "B",
+    "sale_pct_declared": 25,
+    "media": { "src": "/img/tier-b-over-price.webp", "fallback": { "active": false } },
+    "source": "fixture",
+    "observed_at": "2026-11-24T12:00:00Z"
+  },
+  "tierBOutOfRangePct": {
+    "id": "tier-b-bad-pct",
+    "platform": "tiktokshop",
+    "priceVnd": 150000,
+    "category_id": null,
+    "deal_tier": "B",
+    "sale_pct_declared": 60,
+    "media": { "src": "/img/tier-b-bad-pct.webp", "fallback": { "active": false } },
+    "source": "fixture",
+    "observed_at": "2026-11-24T12:00:00Z"
+  }
+}
