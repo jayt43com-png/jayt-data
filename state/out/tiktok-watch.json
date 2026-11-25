@@ -1,7 +1,52 @@
 {
  "schema": "jayt-tiktok-watch-v1",
- "generatedAt": "2026-11-24T12:31:10.178Z",
+ "generatedAt": "2026-11-24T16:30:57.700Z",
  "records": [
+  {
+   "id": "tiktokshop:1737592430146389518",
+   "platform": "tiktokshop",
+   "priceKind": "LISTING",
+   "dealEligible": false,
+   "listing_tier": "C",
+   "name": "Dâu tằm ngâm đường hủ 2 kg, dâu tằm ngâm đường đặc sản Đà Lạt",
+   "listingPrice": 210000,
+   "units_sold": 628,
+   "product_url": "https://shop.tiktok.com/view/product/1737592430146389518?region=VN&local=en",
+   "aff_link": "https://go.isclix.com/deep_link/7056405346456083290/6648523843406889655?url=https%3A%2F%2Fshop.tiktok.com%2Fview%2Fproduct%2F1737592430146389518%3Fregion%3DVN%26local%3Den",
+   "image": "https://p16-oec-sg.ibyteimg.com/tos-alisg-i-aphluv4xwc-sg/a7d16e72c7e14386b781f835120ead4f~tplv-aphluv4xwc-origin-webp.webp?dr=15572&from=3377431861&idc=my&ps=933b5bde&shcp=3c3d9ffb&shp=c94f8535&t=555f072d",
+   "shop_name": "Thanh hiền food Đặc Sản Đà Lạt",
+   "checked_at": "2026-11-24T16:30:57.700Z"
+  },
+  {
+   "id": "tiktokshop:1737238301083403971",
+   "platform": "tiktokshop",
+   "priceKind": "LISTING",
+   "dealEligible": false,
+   "listing_tier": "C",
+   "name": "Sữa Tắm Tẩy Da Chết Kiwi 225g Bột Vỏ Óc Chó Dưỡng Ẩm Bơ Shea Mềm Mịn Da Toàn Thân Hương Trái Cây, Long-lasting scented body wash pack",
+   "listingPrice": 38147,
+   "units_sold": 76,
+   "product_url": "https://shop.tiktok.com/view/product/1737238301083403971?region=VN&local=en",
+   "aff_link": "https://go.isclix.com/deep_link/7056405346456083290/6648523843406889655?url=https%3A%2F%2Fshop.tiktok.com%2Fview%2Fproduct%2F1737238301083403971%3Fregion%3DVN%26local%3Den",
+   "image": "https://p16-oec-sg.ibyteimg.com/tos-alisg-i-aphluv4xwc-sg/7d279c99dfb845a0835e322710424d2d~tplv-aphluv4xwc-origin-webp.webp?dr=15572&from=3377431861&idc=my3&ps=933b5bde&shcp=3c3d9ffb&shp=c94f8535&t=555f072d",
+   "shop_name": "Beautrend Lab",
+   "checked_at": "2026-11-24T16:30:57.700Z"
+  },
+  {
+   "id": "tiktokshop:1734526143784715881",
+   "platform": "tiktokshop",
+   "priceKind": "LISTING",
+   "dealEligible": false,
+   "listing_tier": "C",
+   "name": "chậu rửa 2 hộc inox 201 78cm*43cm + bộ xả",
+   "listingPrice": 435000,
+   "units_sold": 42,
+   "product_url": "https://shop.tiktok.com/view/product/1734526143784715881?region=VN&local=en",
+   "aff_link": "https://go.isclix.com/deep_link/7056405346456083290/6648523843406889655?url=https%3A%2F%2Fshop.tiktok.com%2Fview%2Fproduct%2F1734526143784715881%3Fregion%3DVN%26local%3Den",
+   "image": "https://p16-oec-sg.ibyteimg.com/tos-alisg-i-aphluv4xwc-sg/c52a2e82e8e04ab097130b5c23710d90~tplv-aphluv4xwc-origin-webp.webp?dr=15572&from=3377431861&idc=my3&ps=933b5bde&shcp=3c3d9ffb&shp=c94f8535&t=555f072d",
+   "shop_name": "Xưởng sản xuất đồ inox",
+   "checked_at": "2026-11-24T16:30:57.700Z"
+  },
   {
    "id": "tiktokshop:1737567225818416567",
    "platform": "tiktokshop",
@@ -154,11 +199,10 @@
   }
  ],
  "held": {
-  "TEST_SKU": 116,
-  "LOW_SALES": 462,
-  "NO_STOCK": 6,
-  "PRICE_RANGE": 3,
-  "ROW_INVALID": 1,
-  "PER_SHOP_CAP": 3
+  "LOW_SALES": 474,
+  "TEST_SKU": 102,
+  "NO_STOCK": 12,
+  "PRICE_OUT_OF_BOUNDS": 2,
+  "PRICE_RANGE": 7
  }
 }
