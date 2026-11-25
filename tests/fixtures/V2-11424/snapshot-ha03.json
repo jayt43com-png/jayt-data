@@ -1,0 +1,305 @@
+{
+  "schema": "site-snapshot-v1",
+  "generatedAt": "2026-11-24T12:00:00Z",
+  "fixtureOnly": true,
+  "shelves": [
+    {
+      "id": "danang-places",
+      "title": "Quán ăn Đà Nẵng",
+      "status": "READY",
+      "emptyReason": null,
+      "items": [
+        {
+          "id": "danang-places:ha03-q1",
+          "title": "Quán Mì Quảng 1A",
+          "image": "/img/aa11bb22cc.webp",
+          "media": { "src": "/img/aa11bb22cc.webp", "fallback": { "active": false } },
+          "source": "fixture:tests/fixtures/V2-11424/snapshot-ha03.json#danang-places:ha03-q1",
+          "observed_at": "2026-11-24T11:00:00Z"
+        },
+        {
+          "id": "danang-places:ha03-q2",
+          "title": "Bánh Xèo Bà Dưỡng",
+          "image": null,
+          "media": { "src": null, "fallback": { "active": true, "text": "B" } },
+          "source": "fixture:tests/fixtures/V2-11424/snapshot-ha03.json#danang-places:ha03-q2",
+          "observed_at": "2026-11-24T11:00:00Z"
+        },
+        {
+          "id": "danang-places:ha03-q3",
+          "title": "Bún Chả Cá Hòn",
+          "image": "   ",
+          "media": { "src": "   ", "fallback": { "active": false } },
+          "source": "fixture:tests/fixtures/V2-11424/snapshot-ha03.json#danang-places:ha03-q3",
+          "observed_at": "2026-11-24T11:00:00Z"
+        }
+      ]
+    },
+    {
+      "id": "danang-coffee",
+      "title": "Cà phê Đà Nẵng",
+      "status": "READY",
+      "emptyReason": null,
+      "items": [
+        {
+          "id": "danang-coffee:ha03-c1",
+          "title": "43 Factory Coffee",
+          "image": "/img/bb22cc33dd.webp",
+          "media": { "src": "/img/bb22cc33dd.webp", "fallback": { "active": false } },
+          "source": "fixture:tests/fixtures/V2-11424/snapshot-ha03.json#danang-coffee:ha03-c1",
+          "observed_at": "2026-11-24T11:00:00Z"
+        },
+        {
+          "id": "danang-coffee:ha03-c2",
+          "title": "Cà Phê Bạch Đằng",
+          "image": "https://cdn.example.com/shared-cafe.jpg",
+          "media": { "src": "https://cdn.example.com/shared-cafe.jpg", "fallback": { "active": false } },
+          "source": "fixture:tests/fixtures/V2-11424/snapshot-ha03.json#danang-coffee:ha03-c2",
+          "observed_at": "2026-11-24T11:00:00Z"
+        },
+        {
+          "id": "danang-coffee:ha03-c3",
+          "title": "Cà Phê Sơn Trà",
+          "image": "https://CDN.EXAMPLE.COM/shared-cafe.jpg",
+          "media": { "src": "https://CDN.EXAMPLE.COM/shared-cafe.jpg", "fallback": { "active": false } },
+          "source": "fixture:tests/fixtures/V2-11424/snapshot-ha03.json#danang-coffee:ha03-c3",
+          "observed_at": "2026-11-24T11:00:00Z"
+        }
+      ]
+    },
+    {
+      "id": "danang-events",
+      "title": "Sự kiện Đà Nẵng",
+      "status": "READY",
+      "emptyReason": null,
+      "items": [
+        {
+          "id": "danang-events:ha03-e1",
+          "title": "Phiên chợ quê Hòa Vang",
+          "image": "https://events.example.vn/cho-que.jpg",
+          "media": { "src": "https://events.example.vn/cho-que.jpg", "fallback": { "active": false } },
+          "source": "fixture:tests/fixtures/V2-11424/snapshot-ha03.json#danang-events:ha03-e1",
+          "observed_at": "2026-11-24T11:00:00Z"
+        },
+        {
+          "id": "danang-events:ha03-e2",
+          "title": "Lễ hội ánh sáng 2026",
+          "image": "https://events.example.vn/anh-sang.png",
+          "media": { "src": "https://events.example.vn/anh-sang.png", "fallback": { "active": false } },
+          "source": "fixture:tests/fixtures/V2-11424/snapshot-ha03.json#danang-events:ha03-e2",
+          "observed_at": "2026-11-24T11:00:00Z"
+        },
+        {
+          "id": "danang-events:ha03-e3",
+          "title": "Hội sách cuối tuần",
+          "image": "http://events.example.vn/insecure.jpg",
+          "media": { "src": "http://events.example.vn/insecure.jpg", "fallback": { "active": false } },
+          "source": "fixture:tests/fixtures/V2-11424/snapshot-ha03.json#danang-events:ha03-e3",
+          "observed_at": "2026-11-24T11:00:00Z"
+        },
+        {
+          "id": "danang-events:ha03-e4",
+          "title": "Đêm nhạc sông Hàn",
+          "image": "https://events.example.vn/bai-viet.html",
+          "media": { "src": "https://events.example.vn/bai-viet.html", "fallback": { "active": false } },
+          "source": "fixture:tests/fixtures/V2-11424/snapshot-ha03.json#danang-events:ha03-e4",
+          "observed_at": "2026-11-24T11:00:00Z"
+        }
+      ]
+    },
+    {
+      "id": "danang-cinemas",
+      "title": "Rạp phim Đà Nẵng",
+      "status": "READY",
+      "emptyReason": null,
+      "items": [
+        {
+          "id": "danang-cinemas:ha03-p1",
+          "title": "CGV Vĩnh Trung",
+          "image": "/img/cc33dd44ee.webp",
+          "media": { "src": "/img/cc33dd44ee.webp", "fallback": { "active": false } },
+          "source": "fixture:tests/fixtures/V2-11424/snapshot-ha03.json#danang-cinemas:ha03-p1",
+          "observed_at": "2026-11-24T11:00:00Z"
+        },
+        {
+          "id": "danang-cinemas:ha03-p2",
+          "title": "Metiz Cinema",
+          "image": "/img/dd44ee55ff.webp",
+          "media": { "src": "/img/dd44ee55ff.webp", "fallback": { "active": false } },
+          "source": "fixture:tests/fixtures/V2-11424/snapshot-ha03.json#danang-cinemas:ha03-p2",
+          "observed_at": "2026-11-24T11:00:00Z"
+        },
+        {
+          "id": "danang-cinemas:ha03-p3",
+          "title": "Starlight Đà Nẵng",
+          "image": null,
+          "media": { "src": null, "fallback": { "active": false } },
+          "source": "fixture:tests/fixtures/V2-11424/snapshot-ha03.json#danang-cinemas:ha03-p3",
+          "observed_at": "2026-11-24T11:00:00Z"
+        },
+        {
+          "id": "danang-cinemas:ha03-p4",
+          "title": "Lotte Cinema Đà Nẵng",
+          "image": "data:image/png;base64,iVBORw0KGgo=",
+          "media": { "src": "data:image/png;base64,iVBORw0KGgo=", "fallback": { "active": false } },
+          "source": "fixture:tests/fixtures/V2-11424/snapshot-ha03.json#danang-cinemas:ha03-p4",
+          "observed_at": "2026-11-24T11:00:00Z"
+        }
+      ]
+    },
+    {
+      "id": "deals",
+      "title": "Deal nổi bật",
+      "status": "READY",
+      "emptyReason": null,
+      "items": [
+        {
+          "id": "shopee:ha03-d1",
+          "title": "Tai nghe chống ồn mẫu 1",
+          "image": "https://cf.shopee.vn/file/d1.webp",
+          "media": { "src": "https://cf.shopee.vn/file/d1.webp", "fallback": { "active": false } },
+          "source": "fixture:tests/fixtures/V2-11424/snapshot-ha03.json#shopee:ha03-d1",
+          "observed_at": "2026-11-24T11:00:00Z"
+        },
+        {
+          "id": "tiki:ha03-d2",
+          "title": "Bình giữ nhiệt mẫu 2",
+          "image": "https://salt.tikicdn.com/ts/product/d2.jpg",
+          "media": { "src": "https://salt.tikicdn.com/ts/product/d2.jpg", "fallback": { "active": false } },
+          "source": "fixture:tests/fixtures/V2-11424/snapshot-ha03.json#tiki:ha03-d2",
+          "observed_at": "2026-11-24T11:00:00Z"
+        },
+        {
+          "id": "lazada:ha03-d3",
+          "title": "Bàn phím cơ mẫu 3",
+          "image": "https://lzd-img-global.slatic.net/g/p/d3.jpeg",
+          "media": { "src": "https://lzd-img-global.slatic.net/g/p/d3.jpeg", "fallback": { "active": false } },
+          "source": "fixture:tests/fixtures/V2-11424/snapshot-ha03.json#lazada:ha03-d3",
+          "observed_at": "2026-11-24T11:00:00Z"
+        },
+        {
+          "id": "shopee:ha03-d4",
+          "title": "Chuột không dây mẫu 4",
+          "image": "https://cf.shopee.vn/file/no-extension",
+          "media": { "src": "https://cf.shopee.vn/file/no-extension", "fallback": { "active": false } },
+          "source": "fixture:tests/fixtures/V2-11424/snapshot-ha03.json#shopee:ha03-d4",
+          "observed_at": "2026-11-24T11:00:00Z"
+        },
+        {
+          "id": "tiki:ha03-d5",
+          "title": "Cáp sạc nhanh mẫu 5",
+          "image": "javascript:alert(1)",
+          "media": { "src": "javascript:alert(1)", "fallback": { "active": false } },
+          "source": "fixture:tests/fixtures/V2-11424/snapshot-ha03.json#tiki:ha03-d5",
+          "observed_at": "2026-11-24T11:00:00Z"
+        },
+        {
+          "id": "lazada:ha03-d6",
+          "title": "Sạc dự phòng mẫu 6",
+          "image": "https://lzd-img-global.slatic.net/g/p/d6.avif",
+          "media": { "src": "https://lzd-img-global.slatic.net/g/p/d6.avif", "fallback": { "active": false } },
+          "source": "fixture:tests/fixtures/V2-11424/snapshot-ha03.json#lazada:ha03-d6",
+          "observed_at": "2026-11-24T11:00:00Z"
+        }
+      ]
+    },
+    {
+      "id": "books",
+      "title": "Góc sách",
+      "status": "READY",
+      "emptyReason": null,
+      "items": [
+        {
+          "id": "tiki:ha03-b1",
+          "title": "Sách Tài chính cá nhân",
+          "image": "https://salt.tikicdn.com/ts/product/b1.jpg",
+          "media": { "src": "https://salt.tikicdn.com/ts/product/b1.jpg", "fallback": { "active": false } },
+          "source": "fixture:tests/fixtures/V2-11424/snapshot-ha03.json#tiki:ha03-b1",
+          "observed_at": "2026-11-24T11:00:00Z"
+        },
+        {
+          "id": "tiki:ha03-b2",
+          "title": "Sách Kỹ năng đọc sâu",
+          "image": "https://salt.tikicdn.com/ts/product/b2.png",
+          "media": { "src": "https://salt.tikicdn.com/ts/product/b2.png", "fallback": { "active": false } },
+          "source": "fixture:tests/fixtures/V2-11424/snapshot-ha03.json#tiki:ha03-b2",
+          "observed_at": "2026-11-24T11:00:00Z"
+        },
+        {
+          "id": "tiki:ha03-b3",
+          "title": "Sách Sống chậm mỗi ngày",
+          "image": "",
+          "media": { "src": "", "fallback": { "active": false } },
+          "source": "fixture:tests/fixtures/V2-11424/snapshot-ha03.json#tiki:ha03-b3",
+          "observed_at": "2026-11-24T11:00:00Z"
+        },
+        {
+          "id": "tiki:ha03-b4",
+          "title": "Sách Khởi nghiệp nhỏ",
+          "image": "https://salt.tikicdn.com/ts/product/b4.pdf",
+          "media": { "src": "https://salt.tikicdn.com/ts/product/b4.pdf", "fallback": { "active": false } },
+          "source": "fixture:tests/fixtures/V2-11424/snapshot-ha03.json#tiki:ha03-b4",
+          "observed_at": "2026-11-24T11:00:00Z"
+        }
+      ]
+    }
+  ],
+  "danangLandmarks": [
+    {
+      "id": "cau-rong",
+      "name": "Cầu Rồng",
+      "image": {
+        "src": "/img/1122334455.webp",
+        "width": 720,
+        "height": 480,
+        "credit": "fixture",
+        "license": "CC BY-SA",
+        "source_url": "https://commons.wikimedia.org/wiki/File:Cau_Rong.jpg"
+      },
+      "source": "fixture:tests/fixtures/V2-11424/snapshot-ha03.json#cau-rong",
+      "observed_at": "2026-11-24T11:00:00Z"
+    },
+    {
+      "id": "bien-my-khe",
+      "name": "Biển Mỹ Khê",
+      "image": {
+        "src": "/img/2233445566.webp",
+        "width": 720,
+        "height": 480,
+        "credit": "fixture",
+        "license": "CC BY-SA",
+        "source_url": "https://commons.wikimedia.org/wiki/File:My_Khe.jpg"
+      },
+      "source": "fixture:tests/fixtures/V2-11424/snapshot-ha03.json#bien-my-khe",
+      "observed_at": "2026-11-24T11:00:00Z"
+    },
+    {
+      "id": "ba-na-hills",
+      "name": "Bà Nà Hills",
+      "image": {
+        "src": "/img/3344556677.webp",
+        "width": 720,
+        "height": 480,
+        "credit": "fixture",
+        "license": "CC BY-SA",
+        "source_url": "https://commons.wikimedia.org/wiki/File:Ba_Na.jpg"
+      },
+      "source": "fixture:tests/fixtures/V2-11424/snapshot-ha03.json#ba-na-hills",
+      "observed_at": "2026-11-24T11:00:00Z"
+    },
+    {
+      "id": "cho-han",
+      "name": "Chợ Hàn",
+      "image": {
+        "src": "/img/4455667788.webp",
+        "width": 720,
+        "height": 480,
+        "credit": "fixture",
+        "license": "CC BY-SA",
+        "source_url": "https://commons.wikimedia.org/wiki/File:Cho_Han.jpg"
+      },
+      "source": "fixture:tests/fixtures/V2-11424/snapshot-ha03.json#cho-han",
+      "observed_at": "2026-11-24T11:00:00Z"
+    }
+  ]
+}
