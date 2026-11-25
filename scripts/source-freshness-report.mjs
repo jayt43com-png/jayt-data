@@ -36,6 +36,10 @@ function cleanText(value) {
  return typeof value === 'string' && value.trim() ? value.trim() : null;
 }
 
+function toPosix(value) {
+ return typeof value === 'string' ? value.replace(/\\/g, '/') : value;
+}
+
 function extractError(raw) {
  if (!raw || typeof raw !== 'object') return null;
  const direct = raw.lastError ?? raw.last_error ?? raw.error;
@@ -284,7 +288,7 @@ export async function discoverRepoSources({root = '.', snapshotFile, sourcesFile
   const data = await readJsonOptional(candidate);
   if (data !== null) {
    snapshot = data;
-   snapshotSource = `${candidate}#generatedAt`;
+   snapshotSource = `${toPosix(candidate)}#generatedAt`;
    inputFiles.push(candidate);
    break;
   }
@@ -297,7 +301,7 @@ export async function discoverRepoSources({root = '.', snapshotFile, sourcesFile
   inputFiles.push(sourcesFile);
   const list = normalizeSourceList(raw).map((entry, idx) => ({
    ...entry,
-   source: cleanText(entry?.source) ?? `${sourcesFile}#sources[${idx}]`
+   source: cleanText(entry?.source) ?? `${toPosix(sourcesFile)}#sources[${idx}]`
   }));
   return {sources: list, snapshot, snapshotSource, inputFiles};
  }
@@ -349,7 +353,7 @@ export async function discoverRepoSources({root = '.', snapshotFile, sourcesFile
     id: `cloud:${job}`,
     lastSuccessAt,
     lastError,
-    source: `${cloudStatusFile}#jobs.${job}`,
+    source: `${toPosix(cloudStatusFile)}#jobs.${job}`,
     observed_at: cloudStatus.checked_at ?? undefined
    });
   }
@@ -367,7 +371,7 @@ export async function discoverRepoSources({root = '.', snapshotFile, sourcesFile
     id: `feed:${row.job}`,
     lastSuccessAt: row.lastSuccessAt ?? row.last_success_at ?? (ok ? (row.last_observed_at ?? feedJobs.prepared_at ?? null) : null),
     lastError: extractError(row),
-    source: `${feedJobsFile}#sources.${row.job}`,
+    source: `${toPosix(feedJobsFile)}#sources.${row.job}`,
     observed_at: feedJobs.prepared_at ?? undefined
    });
   }
@@ -387,7 +391,7 @@ export async function discoverRepoSources({root = '.', snapshotFile, sourcesFile
    id: 'books-tiki',
    lastSuccessAt,
    lastError,
-   source: `${booksFile}#candidates`,
+   source: `${toPosix(booksFile)}#candidates`,
    observed_at: lastSuccessAt ?? undefined
   });
  }
@@ -403,7 +407,7 @@ export async function discoverRepoSources({root = '.', snapshotFile, sourcesFile
     id: `coupon:${row.platform}`,
     lastSuccessAt: row.lastSuccessAt ?? row.last_success_at ?? row.last_observed_at ?? null,
     lastError: extractError(row),
-    source: `${couponMultiFile}#platforms.${row.platform}`,
+    source: `${toPosix(couponMultiFile)}#platforms.${row.platform}`,
     observed_at: couponMulti.prepared_at ?? undefined
    });
   }
@@ -421,7 +425,7 @@ export async function discoverRepoSources({root = '.', snapshotFile, sourcesFile
     id: `deal:${row.platform}`,
     lastSuccessAt: row.lastSuccessAt ?? row.last_success_at ?? (ok ? (sourceHealth.generated_at ?? null) : null),
     lastError: row.status === 'OK' ? null : extractError(row),
-    source: `${sourceHealthFile}#sources.${row.platform}`,
+    source: `${toPosix(sourceHealthFile)}#sources.${row.platform}`,
     observed_at: sourceHealth.generated_at ?? undefined
    });
   }
@@ -436,9 +440,33 @@ export async function discoverRepoSources({root = '.', snapshotFile, sourcesFile
    id: 'price-history',
    lastSuccessAt: priceHistory.ok ? (priceHistory.as_of ?? null) : null,
    lastError: priceHistory.ok ? null : (priceHistory.lastError ?? 'PRICE_HISTORY_UNHEALTHY'),
-   source: `${priceHistoryFile}#as_of`,
+   source: `${toPosix(priceHistoryFile)}#as_of`,
    observed_at: priceHistory.as_of ?? undefined
   });
+ }
+
+ // 7. Entertainment status files (state/entertainment/events.status.json, films.status.json)
+ for (const [kind, fileRel, emptyCode] of [
+  ['events', 'state/entertainment/events.status.json', 'NO_FRESH_EVENTS'],
+  ['films', 'state/entertainment/films.status.json', 'NO_FRESH_FILMS']
+ ]) {
+  const entFile = join(root, fileRel);
+  const ent = await readJsonOptional(entFile);
+  if (ent && typeof ent === 'object') {
+   inputFiles.push(entFile);
+   const pubOk = SUCCESS_STATUSES.has(ent.publication ?? ent.status);
+   const hasFresh = Number.isFinite(ent.fresh) ? ent.fresh > 0 : pubOk;
+   const lastSuccessAt = ent.lastSuccessAt ?? ent.last_success_at ?? (pubOk && hasFresh ? (ent.prepared_at ?? null) : null);
+   const lastError = cleanText(ent.lastError ?? ent.last_error) ??
+    (!hasFresh ? (cleanText(ent.cinema_block) ?? emptyCode) : (!pubOk ? extractError(ent) : null));
+   upsert({
+    id: `entertainment:${kind}`,
+    lastSuccessAt,
+    lastError,
+    source: `${toPosix(entFile)}#prepared_at`,
+    observed_at: ent.prepared_at ?? undefined
+   });
+  }
  }
 
  return {sources: [...byId.values()], snapshot, snapshotSource, inputFiles};

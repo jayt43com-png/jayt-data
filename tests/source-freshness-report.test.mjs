@@ -187,3 +187,35 @@ test('CLI: 0 nguồn, lỗi 403 trên nguồn tươi, hoặc tham số sai -> th
   /SOURCE_FRESHNESS_OUTPUT_OVERWRITES_INPUT/
  );
 });
+
+test('đọc thêm trạng thái giải trí state/entertainment/*.status.json và chuẩn hóa đường dẫn nguồn POSIX', async t => {
+ const dir = await mkdtemp(join(tmpdir(), 'source-freshness-ent-'));
+ t.after(() => rm(dir, {recursive: true, force: true}));
+ await mkdir(join(dir, 'state/entertainment'), {recursive: true});
+ await mkdir(join(dir, 'state/cloud'), {recursive: true});
+ await writeFile(join(dir, 'state/cloud/site-snapshot.json'), JSON.stringify({generatedAt: '2026-11-24T11:00:00.000Z'}));
+ await writeFile(join(dir, 'state/entertainment/events.status.json'), JSON.stringify({
+  prepared_at: '2026-11-24T10:00:00.000Z',
+  publication: 'READY_OFFLINE',
+  fresh: 12
+ }));
+ await writeFile(join(dir, 'state/entertainment/films.status.json'), JSON.stringify({
+  prepared_at: '2026-11-24T10:00:00.000Z',
+  publication: 'READY_OFFLINE',
+  fresh: 0,
+  cinema_block: 'MISSING_VERIFIED_DATA'
+ }));
+
+ const report = await runSourceFreshnessReport({root: dir, dryRun: true, now: NOW});
+ const events = report.sources.find(row => row.id === 'entertainment:events');
+ const films = report.sources.find(row => row.id === 'entertainment:films');
+ assert.equal(events.status, 'FRESH');
+ assert.equal(events.ageHours, 2);
+ assert.equal(events.lastError, null);
+ assert.equal(events.source.includes('\\'), false);
+ assert.equal(films.status, 'DEAD');
+ assert.equal(films.ageHours, null);
+ assert.equal(films.lastError, 'MISSING_VERIFIED_DATA');
+ assert.equal(films.source.includes('\\'), false);
+ assert.equal(report.snapshot.source.includes('\\'), false);
+});
