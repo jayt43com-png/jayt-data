@@ -8,7 +8,8 @@ import {
  appendHistoryCandidates,
  candidateLinkRecords,
  mergeSnapshotFeeds,
- publicationGate
+ publicationGate,
+ verifyCandidateLinks
 } from '../scripts/cloud-feed-jobs.mjs';
 import {guardRecord, guardFeed} from '../lib/truth-and-affiliate-guard.mjs';
 import {tiktokWatchRecords, TIKTOK_ACCOUNT, TIKTOK_CAMPAIGN} from '../lib/tiktok-watch.mjs';
@@ -194,6 +195,7 @@ test('âm: Lazada thiếu product_url, sai sale_pct_declared, quá 72h hoặc fi
 
  await writeFile(join(lazadaDir, 'lazada-portal-offers-bad.json'), JSON.stringify({
   observed_at: OBSERVED_ISO,
+  // no-source-ok: fixture test Lazada portal offers for negative validation
   offers: [
    lazadaOffer(1, {product_url: ''}),
    lazadaOffer(2, {product_url: 'https://evil.example/products/pdp-i2.html'}),
@@ -202,7 +204,9 @@ test('âm: Lazada thiếu product_url, sai sale_pct_declared, quá 72h hoặc fi
    lazadaOffer(5, {verified_at: new Date(NOW - 73 * 3600000).toISOString()}),
    lazadaOffer(6, {verified_at: new Date(NOW + 3600000).toISOString()}),
    lazadaOffer(7, {price_vnd: 0}),
-   lazadaOffer(8) // 1 bản hợp lệ duy nhất
+   lazadaOffer(8, {product_url: 'https://www.lazada.vn/'}),
+   lazadaOffer(10, {fixtureOnly: true}),
+   lazadaOffer(11) // 1 bản hợp lệ duy nhất
   ]
  }));
  await writeFile(join(lazadaDir, 'lazada-portal-offers-fixture.json'), JSON.stringify({
@@ -213,7 +217,8 @@ test('âm: Lazada thiếu product_url, sai sale_pct_declared, quá 72h hoặc fi
 
  const catalog = {records: []};
  await appendHistoryCandidates(catalog, {now: NOW, directory: outDir});
- assert.deepEqual(catalog.records.map(r => r.id), ['lazada:2600000008']);
+ assert.deepEqual(catalog.records.map(r => r.id), ['lazada:2600000011']);
+ assert.ok(catalog.records[0].source.endsWith('lazada-portal-offers-bad.json#product_id:2600000011'));
 
  const prevWatch = {records: tiktokWatchRecords(Array.from({length: 8}, (_, i) => tiktokFeedRow(i + 1)), {now: NOW}).records};
  const retained = mergeSnapshotFeeds(
@@ -252,4 +257,70 @@ test('biên: gộp nhiều tệp lazada-portal-offers lấy bản mới nhất t
  const prevWatch = {records: [tiktokFeedRow(1)].map((_, i) => tiktokWatchRecords([tiktokFeedRow(i + 1)], {now: NOW}).records[0])};
  const cleared = mergeSnapshotFeeds({tiktokWatch: {records: []}}, {tiktokWatch: prevWatch}, {}, {}, {now: NOW});
  assert.deepEqual(cleared.tiktokWatch.records, []);
+}));
+
+test('dương + cách ly: tiktokWatch có units_sold=628 + lazada hạng B qua guardFeed + publicationGate không bị UNSOURCED_SALES và lỗi 1 dòng TikTok không xóa Lazada', async () => withTempDir(async root => {
+ const outDir = join(root, 'state', 'out');
+ const lazadaDir = join(root, 'state', 'inbox', 'lazada-affiliate');
+ await mkdir(outDir, {recursive: true});
+ await mkdir(lazadaDir, {recursive: true});
+
+ await writeFile(join(lazadaDir, 'lazada-portal-offers-2026-11-25.json'), JSON.stringify({
+  observed_at: OBSERVED_ISO,
+  offers: Array.from({length: 5}, (_, i) => lazadaOffer(i + 1))
+ }));
+ const catalog = {records: []};
+ await appendHistoryCandidates(catalog, {now: NOW, directory: outDir});
+ assert.equal(catalog.records.length, 5);
+
+ const watchGood = tiktokWatchRecords([tiktokFeedRow(1, {units_sold: 628})], {now: NOW}).records;
+ const watchBad = {
+  id: 'tiktokshop:bad-missing-aff',
+  platform: 'tiktokshop',
+  priceKind: 'LISTING',
+  dealEligible: false,
+  listing_tier: 'C',
+  name: 'Sản phẩm TikTok lỗi thiếu link',
+  listingPrice: 99000,
+  units_sold: 628,
+  product_url: 'https://shop.tiktok.com/view/product/9999999999999999999?region=VN&local=en',
+  aff_link: 'https://evil.example/unwrapped',
+  image: 'https://p16-oec-sg.ibyteimg.com/tos-alisg-i-aphluv4xwc-sg/bad.webp',
+  checked_at: OBSERVED_ISO
+ };
+
+ // Kiểm tra trực tiếp candidateLinkRecords không mang units_sold vào guardFeed/publicationGate
+ const pendingClean = candidateLinkRecords(catalog.records, {records: watchGood}, new Set());
+ const guard = guardFeed(pendingClean, {now: NOW});
+ assert.equal(guard.status, 'AVAILABLE');
+ assert.equal(guard.held.length, 0);
+
+ const http = {
+  async get(url) {
+   const parsed = new URL(url);
+   if (parsed.hostname === 'go.isclix.com') {
+    const dest = parsed.searchParams.get('url');
+    if (parsed.pathname.includes('/' + TIKTOK_CAMPAIGN)) {
+     return {status: 302, headers: {location: `https://go.isclix.com/deep_link/v2/1/${PUBLISHER_ID}?url=${encodeURIComponent(dest)}`}};
+    }
+    if (parsed.pathname.startsWith('/deep_link/v2/')) {
+     return {status: 302, headers: {location: 'https://click.accesstrade.vn/adv.php?rk=demo'}};
+    }
+    return {status: 302, headers: {location: `${dest}?af_siteid=${PUBLISHER_ID}`}};
+   }
+   if (parsed.hostname === 'click.accesstrade.vn') {
+    return {status: 200, page_check: 'URL_REACHED', destination_url: `${watchGood[0].product_url}&utm_source=accesstrade&aff_sid=AbCdEfGhIjKlMnOpQrSt12345`};
+   }
+   return {status: 200, page_check: 'URL_REACHED'};
+  }
+ };
+
+ const gateAll = await publicationGate({records: pendingClean, guard, total_rows: pendingClean.length}, {now: NOW, minimumRecords: 1, http});
+ assert.equal(gateAll.acceptedRecords.length, 6);
+
+ // Khi có thêm 1 dòng TikTok lỗi trong tiktokWatch, verifyCandidateLinks chỉ loại dòng TikTok lỗi, giữ nguyên 5 Lazada + 1 TikTok hợp lệ
+ const isolated = await verifyCandidateLinks(catalog.records, {records: [...watchGood, watchBad]}, [], {now: NOW, http});
+ assert.equal(isolated.catalogRecords.length, 5);
+ assert.deepEqual(isolated.tiktokWatchRecords.map(r => r.id), watchGood.map(r => r.id));
+ assert.equal(isolated.snapshotLinks.length, 6);
 }));

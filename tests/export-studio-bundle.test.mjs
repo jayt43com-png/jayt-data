@@ -140,6 +140,7 @@ async function setupSourceFixture(dir, {
   danangLandmarks: [{id: 'cau-rong', name: 'Cầu Rồng'}],
   danangMenu: [{id: 'menu:quan-1', name: 'Mì Quảng'}],
   copy: {generatedAt: new Date(NOW - 3600000).toISOString(), tips: [], blockLeads: {}, hero: 'Chọn đáng tiền', leads: {}, cards: {}, states: {}, buttons: {open: 'Mở', save: 'Lưu', copy: 'Chép', retry: 'Thử lại', conditions: 'Điều kiện'}, tones: {neutral: {common: true}, warm: {common: true}, concise: {common: true}}},
+  // no-source-ok: fixture test snapshot shelves intentionally omit normalized source arrays
   shelves: [
    {id: 'deals', title: 'Deal đáng tiền', status: 'READY', emptyReason: null, items: builtDeals.map(x => x.item)},
    {id: 'books', title: 'Sách', status: 'READY', emptyReason: null, items: [
