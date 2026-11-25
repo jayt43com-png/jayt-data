@@ -1,6 +1,6 @@
 {
  "schema": "jayt-source-health-v1",
- "generated_at": "2026-11-24T13:24:41.462Z",
+ "generated_at": "2026-11-24T17:38:42.036Z",
  "sources": [
   {
    "platform": "shopee",
@@ -9,15 +9,15 @@
    "junk_count": 12403,
    "status": "NO_DEALS",
    "total": 12403,
-   "records": 40,
-   "held": 12363,
+   "records": 34,
+   "held": 12369,
    "held_by_reason": {
-    "NOT_ON_DEALS_SHELF": 12363
+    "NOT_ON_DEALS_SHELF": 12369
    },
    "price_vnd": {
-    "count": 40,
+    "count": 34,
     "min": 25000,
-    "median": 152500,
+    "median": 169500,
     "max": 500000
    },
    "discount_pct": {
@@ -28,15 +28,15 @@
   },
   {
    "platform": "tiktok",
-   "present_count": 1713,
+   "present_count": 1788,
    "verified_deal_count": 0,
-   "junk_count": 1713,
+   "junk_count": 1788,
    "status": "NO_DEALS",
-   "total": 1713,
+   "total": 1788,
    "records": 0,
-   "held": 1713,
+   "held": 1788,
    "held_by_reason": {
-    "NOT_ON_DEALS_SHELF": 1713
+    "NOT_ON_DEALS_SHELF": 1788
    },
    "price_vnd": {
     "count": 0,
@@ -81,16 +81,16 @@
    "junk_count": 688,
    "status": "OK",
    "total": 691,
-   "records": 37,
-   "held": 654,
+   "records": 40,
+   "held": 651,
    "held_by_reason": {
-    "NOT_ON_DEALS_SHELF": 654
+    "NOT_ON_DEALS_SHELF": 651
    },
    "price_vnd": {
-    "count": 37,
+    "count": 40,
     "min": 4890000,
-    "median": 11390000,
-    "max": 27690000
+    "median": 11540000,
+    "max": 28290000
    },
    "discount_pct": {
     "count": 3,

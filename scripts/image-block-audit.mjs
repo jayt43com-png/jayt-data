@@ -1,0 +1,441 @@
+import {mkdir, readFile, rename, writeFile} from 'node:fs/promises';
+import {dirname, extname, resolve} from 'node:path';
+import {pathToFileURL} from 'node:url';
+
+export const IMAGE_BLOCKS = Object.freeze([
+ Object.freeze({khoi: 'quan', ten_khoi: 'Quán', shelves: ['danang-places', 'danang-coffee'], extraKey: 'danangMenu'}),
+ Object.freeze({khoi: 'su_kien', ten_khoi: 'Sự kiện', shelves: ['danang-events']}),
+ Object.freeze({khoi: 'phim', ten_khoi: 'Phim', shelves: ['danang-cinemas'], extraKey: 'movieShowtimes'}),
+ Object.freeze({khoi: 'dia_danh', ten_khoi: 'Địa danh', shelves: ['danang-landmarks'], extraKey: 'danangLandmarks'}),
+ Object.freeze({khoi: 'deal', ten_khoi: 'Deal', shelves: ['deals'], extraKey: 'listingOffers'}),
+ Object.freeze({khoi: 'sach', ten_khoi: 'Sách', shelves: ['books'], extraKey: 'books'})
+]);
+
+export const IMAGE_EXTENSIONS = new Set(['.jpg', '.jpeg', '.png', '.webp', '.avif']);
+
+export const REASON_CODES = Object.freeze([
+ 'SRC_THIEU',
+ 'SRC_RONG',
+ 'SRC_SAI_DINH_DANG',
+ 'DUOI_KHONG_PHAI_ANH',
+ 'TRUNG_ANH'
+]);
+
+export const REASON_LABELS = Object.freeze({
+ SRC_THIEU: 'Thiếu đường dẫn ảnh (src null hoặc không có)',
+ SRC_RONG: 'Đường dẫn ảnh rỗng',
+ SRC_SAI_DINH_DANG: 'Đường dẫn ảnh sai định dạng hoặc giao thức không hợp lệ',
+ DUOI_KHONG_PHAI_ANH: 'Đuôi đường dẫn không phải tệp ảnh hợp lệ (.jpg/.jpeg/.png/.webp/.avif)',
+ TRUNG_ANH: 'Ảnh bị trùng lặp giữa nhiều mục'
+});
+
+const isPlainObject = value => value !== null && typeof value === 'object' && !Array.isArray(value);
+const compareText = (a, b) => (a < b ? -1 : a > b ? 1 : 0);
+
+function emptyReasonCounts() {
+ return {
+  SRC_THIEU: 0,
+  SRC_RONG: 0,
+  SRC_SAI_DINH_DANG: 0,
+  DUOI_KHONG_PHAI_ANH: 0,
+  TRUNG_ANH: 0
+ };
+}
+
+function validIso(value) {
+ return typeof value === 'string' && Number.isFinite(Date.parse(value)) ? value : null;
+}
+
+function extractItemSrc(item, fallbackCover) {
+ if (isPlainObject(item?.media) && Object.hasOwn(item.media, 'src') && item.media.src !== null && item.media.src !== undefined) {
+  return item.media.src;
+ }
+ if (isPlainObject(item?.image) && Object.hasOwn(item.image, 'src') && item.image.src !== null && item.image.src !== undefined) {
+  return item.image.src;
+ }
+ if (item?.image !== null && item?.image !== undefined && !isPlainObject(item.image)) {
+  return item.image;
+ }
+ if (isPlainObject(item?.poster) && Object.hasOwn(item.poster, 'src') && item.poster.src !== null && item.poster.src !== undefined) {
+  return item.poster.src;
+ }
+ if (item?.cover !== null && item?.cover !== undefined) {
+  return item.cover;
+ }
+ if (fallbackCover !== null && fallbackCover !== undefined) {
+  return fallbackCover;
+ }
+ return null;
+}
+
+export function classifyImageSrc(rawSrc) {
+ if (rawSrc === null || rawSrc === undefined) {
+  return {hop_le: false, normalized_src: null, ly_do: ['SRC_THIEU']};
+ }
+ if (typeof rawSrc !== 'string') {
+  return {hop_le: false, normalized_src: null, ly_do: ['SRC_SAI_DINH_DANG']};
+ }
+ if (rawSrc.trim() === '') {
+  return {hop_le: false, normalized_src: null, ly_do: ['SRC_RONG']};
+ }
+ if (/[\s<>"'\\\u0000-\u001f\u007f]/.test(rawSrc)) {
+  return {hop_le: false, normalized_src: null, ly_do: ['SRC_SAI_DINH_DANG']};
+ }
+
+ let pathname = '';
+ let normalized = '';
+ if (rawSrc.startsWith('/')) {
+  if (rawSrc.startsWith('//') || /(?:^|\/)\.\.(?:\/|$)/.test(rawSrc.split(/[?#]/)[0])) {
+   return {hop_le: false, normalized_src: null, ly_do: ['SRC_SAI_DINH_DANG']};
+  }
+  pathname = rawSrc.split(/[?#]/)[0];
+  normalized = rawSrc.split('#')[0];
+ } else {
+  let parsed;
+  try {
+   parsed = new URL(rawSrc);
+  } catch {
+   return {hop_le: false, normalized_src: null, ly_do: ['SRC_SAI_DINH_DANG']};
+  }
+  if (parsed.protocol !== 'https:' || parsed.username || parsed.password || !parsed.hostname || !parsed.hostname.includes('.')) {
+   return {hop_le: false, normalized_src: null, ly_do: ['SRC_SAI_DINH_DANG']};
+  }
+  pathname = parsed.pathname;
+  normalized = `${parsed.protocol}//${parsed.host.toLowerCase()}${parsed.pathname}${parsed.search}`;
+ }
+
+ const ext = extname(pathname).toLowerCase();
+ if (!IMAGE_EXTENSIONS.has(ext)) {
+  return {hop_le: false, normalized_src: null, ly_do: ['DUOI_KHONG_PHAI_ANH']};
+ }
+ return {hop_le: true, normalized_src: normalized, ly_do: []};
+}
+
+function collectBlockEntries(snapshot) {
+ if (!isPlainObject(snapshot) || !Array.isArray(snapshot.shelves)) {
+  throw Error('IMAGE_BLOCK_AUDIT_SNAPSHOT_INVALID');
+ }
+ const shelvesById = new Map();
+ for (const shelf of snapshot.shelves) {
+  if (!isPlainObject(shelf) || typeof shelf.id !== 'string' || !Array.isArray(shelf.items)) {
+   throw Error('IMAGE_BLOCK_AUDIT_ITEMS_INVALID');
+  }
+  if (!shelvesById.has(shelf.id)) shelvesById.set(shelf.id, []);
+  shelvesById.get(shelf.id).push(shelf);
+ }
+
+ const topBooksById = new Map();
+ if (Array.isArray(snapshot.books)) {
+  for (const book of snapshot.books) {
+   if (isPlainObject(book) && typeof book.id === 'string' && book.id.trim()) {
+    topBooksById.set(book.id, book);
+   }
+  }
+ }
+
+ const entriesByBlock = new Map(IMAGE_BLOCKS.map(block => [block.khoi, []]));
+ const seenBookIds = new Set();
+
+ for (const block of IMAGE_BLOCKS) {
+  const target = entriesByBlock.get(block.khoi);
+  for (const shelfId of block.shelves) {
+   for (const shelf of shelvesById.get(shelfId) ?? []) {
+    shelf.items.forEach((item, index) => {
+     const id = typeof item?.id === 'string' && item.id.trim() ? item.id.trim() : `${shelfId}#${index + 1}`;
+     const title = typeof item?.title === 'string' && item.title.trim() ? item.title.trim() : id;
+     let fallbackCover;
+     if (block.khoi === 'sach' && topBooksById.has(id)) {
+      seenBookIds.add(id);
+      fallbackCover = topBooksById.get(id).cover;
+     }
+     target.push({
+      khoi: block.khoi,
+      ten_khoi: block.ten_khoi,
+      nguon_khoi: `shelves.${shelfId}`,
+      id,
+      title,
+      src: extractItemSrc(item, fallbackCover),
+      da_co_fallback: item?.media?.fallback?.active === true
+     });
+    });
+   }
+  }
+
+  if (block.extraKey === 'danangMenu' && Array.isArray(snapshot.danangMenu)) {
+   snapshot.danangMenu.forEach((row, index) => {
+    const id = typeof row?.id === 'string' && row.id.trim() ? row.id.trim() : `danangMenu#${index + 1}`;
+    const title = typeof row?.name === 'string' && row.name.trim() ? row.name.trim() : id;
+    target.push({
+     khoi: block.khoi,
+     ten_khoi: block.ten_khoi,
+     nguon_khoi: 'danangMenu',
+     id,
+     title,
+     src: extractItemSrc(row),
+     da_co_fallback: false
+    });
+   });
+  }
+
+  if (block.extraKey === 'movieShowtimes' && Array.isArray(snapshot.movieShowtimes)) {
+   const seenMovies = new Set();
+   snapshot.movieShowtimes.forEach((cinema, cIndex) => {
+    const cinemaId = typeof cinema?.cinema_id === 'string' && cinema.cinema_id.trim() ? cinema.cinema_id.trim() : `cinema#${cIndex + 1}`;
+    for (const day of Array.isArray(cinema?.days) ? cinema.days : []) {
+     for (const movie of Array.isArray(day?.movies) ? day.movies : []) {
+      const title = typeof movie?.title === 'string' && movie.title.trim() ? movie.title.trim() : 'unknown';
+      const dedupeKey = `${cinemaId}:${title.toLowerCase()}`;
+      if (seenMovies.has(dedupeKey)) continue;
+      seenMovies.add(dedupeKey);
+      target.push({
+       khoi: block.khoi,
+       ten_khoi: block.ten_khoi,
+       nguon_khoi: 'movieShowtimes',
+       id: `${cinemaId}:${title}`,
+       title,
+       src: extractItemSrc(movie),
+       da_co_fallback: false
+      });
+     }
+    }
+   });
+  }
+
+  if (block.extraKey === 'danangLandmarks' && Array.isArray(snapshot.danangLandmarks)) {
+   snapshot.danangLandmarks.forEach((row, index) => {
+    const id = typeof row?.id === 'string' && row.id.trim() ? row.id.trim() : `danangLandmarks#${index + 1}`;
+    const title = typeof row?.name === 'string' && row.name.trim() ? row.name.trim() : id;
+    target.push({
+     khoi: block.khoi,
+     ten_khoi: block.ten_khoi,
+     nguon_khoi: 'danangLandmarks',
+     id,
+     title,
+     src: extractItemSrc(row),
+     da_co_fallback: false
+    });
+   });
+  }
+
+  if (block.extraKey === 'listingOffers' && Array.isArray(snapshot.listingOffers)) {
+   snapshot.listingOffers.forEach((row, index) => {
+    const id = typeof row?.id === 'string' && row.id.trim() ? row.id.trim() : `listingOffers#${index + 1}`;
+    const title = typeof row?.title === 'string' && row.title.trim() ? row.title.trim() : id;
+    target.push({
+     khoi: block.khoi,
+     ten_khoi: block.ten_khoi,
+     nguon_khoi: 'listingOffers',
+     id,
+     title,
+     src: extractItemSrc(row),
+     da_co_fallback: false
+    });
+   });
+  }
+
+  if (block.extraKey === 'books' && Array.isArray(snapshot.books)) {
+   snapshot.books.forEach((book, index) => {
+    const id = typeof book?.id === 'string' && book.id.trim() ? book.id.trim() : `books#${index + 1}`;
+    if (seenBookIds.has(id)) return;
+    const title = typeof book?.title === 'string' && book.title.trim() ? book.title.trim() : id;
+    target.push({
+     khoi: block.khoi,
+     ten_khoi: block.ten_khoi,
+     nguon_khoi: 'books',
+     id,
+     title,
+     src: extractItemSrc(book),
+     da_co_fallback: false
+    });
+   });
+  }
+ }
+
+ return entriesByBlock;
+}
+
+export function auditImageBlocks(snapshot, {source = 'inline-snapshot', observedAt, now = Date.now()} = {}) {
+ if (!Number.isFinite(now) || !Number.isFinite(new Date(now).getTime())) {
+  throw Error('IMAGE_BLOCK_AUDIT_CLOCK_INVALID');
+ }
+ const generatedAt = new Date(now).toISOString();
+ const resolvedObservedAt = validIso(observedAt) ?? validIso(snapshot?.generatedAt) ?? generatedAt;
+ const entriesByBlock = collectBlockEntries(snapshot);
+
+ const evaluated = [];
+ const byNormalizedSrc = new Map();
+
+ for (const block of IMAGE_BLOCKS) {
+  for (const entry of entriesByBlock.get(block.khoi)) {
+   const check = classifyImageSrc(entry.src);
+   const record = {
+    ...entry,
+    normalized_src: check.normalized_src,
+    ly_do: [...check.ly_do],
+    trung_voi: []
+   };
+   evaluated.push(record);
+   if (check.normalized_src) {
+    if (!byNormalizedSrc.has(check.normalized_src)) byNormalizedSrc.set(check.normalized_src, []);
+    byNormalizedSrc.get(check.normalized_src).push(record);
+   }
+  }
+ }
+
+ const anhTrung = [];
+ for (const [src, group] of [...byNormalizedSrc.entries()].sort((a, b) => compareText(a[0], b[0]))) {
+  if (group.length < 2) continue;
+  const members = group.map(item => ({khoi: item.khoi, id: item.id, title: item.title}));
+  anhTrung.push({src, so_muc: group.length, cac_muc: members});
+  for (const item of group) {
+   item.ly_do.push('TRUNG_ANH');
+   item.trung_voi = group
+    .filter(other => other !== item)
+    .map(other => `${other.khoi}:${other.id}`)
+    .sort(compareText);
+  }
+ }
+
+ const totalReasonCounts = emptyReasonCounts();
+ let totalItems = 0;
+ let totalValid = 0;
+ const theoKhoi = [];
+ const danhSachCanXuLy = [];
+
+ for (const block of IMAGE_BLOCKS) {
+  const items = evaluated.filter(item => item.khoi === block.khoi);
+  const demLoi = emptyReasonCounts();
+  let validCount = 0;
+  for (const item of items) {
+   if (item.ly_do.length === 0) {
+    validCount++;
+    continue;
+   }
+   for (const code of item.ly_do) {
+    demLoi[code]++;
+    totalReasonCounts[code]++;
+   }
+   const onlyMissingWithFallback = item.ly_do.length === 1 && item.ly_do[0] === 'SRC_THIEU' && item.da_co_fallback;
+   danhSachCanXuLy.push({
+    khoi: item.khoi,
+    ten_khoi: item.ten_khoi,
+    nguon_khoi: item.nguon_khoi,
+    id: item.id,
+    title: item.title,
+    src: item.src,
+    ly_do: item.ly_do,
+    mo_ta_ly_do: item.ly_do.map(code => REASON_LABELS[code] ?? code).join('; '),
+    hanh_dong: onlyMissingWithFallback ? 'can_ghi_ly_do' : 'can_thay',
+    da_co_fallback: item.da_co_fallback,
+    trung_voi: item.trung_voi,
+    source,
+    observed_at: resolvedObservedAt
+   });
+  }
+  const tongMuc = items.length;
+  const soMucLoi = tongMuc - validCount;
+  totalItems += tongMuc;
+  totalValid += validCount;
+  theoKhoi.push({
+   khoi: block.khoi,
+   ten_khoi: block.ten_khoi,
+   tong_muc: tongMuc,
+   co_anh_hop_le: validCount,
+   so_muc_loi: soMucLoi,
+   ti_le_co_anh_pct: tongMuc > 0 ? Number(((validCount / tongMuc) * 100).toFixed(2)) : null,
+   dem_loi: demLoi
+  });
+ }
+
+ return {
+  schema: 'jayt-image-block-audit-v1',
+  source,
+  observed_at: resolvedObservedAt,
+  generated_at: generatedAt,
+  tong_quan: {
+   tong_muc: totalItems,
+   co_anh_hop_le: totalValid,
+   so_muc_loi: totalItems - totalValid,
+   ti_le_co_anh_pct: totalItems > 0 ? Number(((totalValid / totalItems) * 100).toFixed(2)) : null,
+   so_nhom_trung_anh: anhTrung.length,
+   dem_loi: totalReasonCounts
+  },
+  theo_khoi: theoKhoi,
+  anh_trung: anhTrung,
+  danh_sach_can_xu_ly: danhSachCanXuLy
+ };
+}
+
+export async function runImageBlockAudit({
+ root = '.',
+ snapshotFile,
+ outputFile,
+ now = Date.now(),
+ dryRun = false
+} = {}) {
+ const resolvedSnapshot = snapshotFile ? resolve(snapshotFile) : resolve(root, 'state/site-snapshot.json');
+ const resolvedOutput = outputFile ? resolve(outputFile) : resolve(root, 'state/image-block-audit.json');
+ if (!dryRun && resolvedSnapshot === resolvedOutput) {
+  throw Error('IMAGE_BLOCK_AUDIT_OUTPUT_OVERWRITES_SOURCE');
+ }
+ const raw = await readFile(resolvedSnapshot, 'utf8');
+ const snapshot = JSON.parse(raw.replace(/^\uFEFF/, ''));
+ const report = auditImageBlocks(snapshot, {
+  source: snapshotFile ?? 'state/site-snapshot.json',
+  now
+ });
+ if (!dryRun) {
+  await mkdir(dirname(resolvedOutput), {recursive: true});
+  const tmpFile = `${resolvedOutput}.${process.pid}.tmp`;
+  await writeFile(tmpFile, JSON.stringify(report, null, 2) + '\n');
+  await rename(tmpFile, resolvedOutput);
+ }
+ return report;
+}
+
+if (process.argv[1] && import.meta.url === pathToFileURL(process.argv[1]).href) {
+ try {
+  const options = {};
+  const seen = new Set();
+  const valueFlags = {'--snapshot': 'snapshotFile', '--output': 'outputFile', '--root': 'root', '--now': 'now'};
+  const args = process.argv.slice(2);
+  for (let i = 0; i < args.length; i++) {
+   const flag = args[i];
+   if (flag === '--dry-run') {
+    if (seen.has(flag)) throw Error('IMAGE_BLOCK_AUDIT_ARGUMENT_INVALID');
+    seen.add(flag);
+    options.dryRun = true;
+    continue;
+   }
+   if (!Object.hasOwn(valueFlags, flag) || seen.has(flag)) {
+    throw Error('IMAGE_BLOCK_AUDIT_ARGUMENT_INVALID');
+   }
+   const value = args[++i];
+   if (!value || value.startsWith('--')) throw Error('IMAGE_BLOCK_AUDIT_ARGUMENT_INVALID');
+   seen.add(flag);
+   if (flag === '--now') {
+    const parsed = Date.parse(value);
+    if (!Number.isFinite(parsed)) throw Error('IMAGE_BLOCK_AUDIT_CLOCK_INVALID');
+    options.now = parsed;
+   } else {
+    options[valueFlags[flag]] = value;
+   }
+  }
+  const report = await runImageBlockAudit(options);
+  console.log(JSON.stringify({
+   schema: report.schema,
+   source: report.source,
+   observed_at: report.observed_at,
+   tong_quan: report.tong_quan,
+   theo_khoi: report.theo_khoi
+  }, null, 2));
+  if (report.tong_quan.tong_muc === 0) {
+   console.error('LEO_THANG IMAGE_BLOCK_AUDIT_ZERO_ROWS');
+   process.exitCode = 1;
+  }
+ } catch (error) {
+  const code = error?.code === 'EACCES' || error?.code === 'EPERM' ? 'HTTP_OR_FS_403' : (error?.message || 'IMAGE_BLOCK_AUDIT_FAILED');
+  console.error(`LEO_THANG ${code}`);
+  process.exitCode = 1;
+ }
+}
