@@ -173,7 +173,7 @@
     "V2-10821:DONE",
     "V2-10835:HOLD",
     "V2-10836:DONE",
-    "V2-11371:READY",
+    "V2-11371:WAIT",
     "V2-11372:WAIT",
     "V2-253:DONE",
     "V2-279:DONE"
@@ -234,7 +234,7 @@
     "V2-10824:DONE",
     "V2-11321:WAIT",
     "V2-11355:WAIT",
-    "V2-11371:READY",
+    "V2-11371:WAIT",
     "V2-11372:WAIT",
     "V2-257:DONE"
    ],
@@ -528,7 +528,7 @@
     "V2-10855:HOLD",
     "V2-11323:HOLD",
     "V2-11348:WAIT",
-    "V2-11366:READY",
+    "V2-11366:FIX",
     "V2-218:DONE",
     "V2-221:DONE",
     "V2-222:DONE",
@@ -774,7 +774,7 @@
     "V2-10839:DONE",
     "V2-10840:DONE",
     "V2-11100:HOLD",
-    "V2-11351:READY",
+    "V2-11351:HOLD",
     "V2-236:DONE",
     "V2-260:DONE",
     "V2-262:DONE",
@@ -1027,7 +1027,7 @@
     "V2-10850:DONE",
     "V2-10971:HOLD",
     "V2-11308:HOLD",
-    "V2-11376:READY",
+    "V2-11376:HOLD",
     "V2-225:DONE",
     "V2-246:DONE",
     "V2-247:DONE",
@@ -1155,7 +1155,7 @@
    "classification": "DONE_CO_BANG_CHUNG",
    "missing": [],
    "backlog_items": [
-    "V2-11376:READY",
+    "V2-11376:HOLD",
     "V2-246:DONE",
     "V2-247:DONE",
     "V2-254:DONE",
@@ -2195,13 +2195,13 @@
    ],
    "backlog_items": [
     "V2-11314:WAIT",
-    "V2-11373:READY"
+    "V2-11373:WAIT"
    ],
    "evidence": {
     "item": "V2-11373",
-    "status": "READY",
+    "status": "WAIT",
     "via": "item",
-    "commit": null,
+    "commit": "60674409",
     "ket_qua": false,
     "code": [
      "lib/danang-menu.mjs",

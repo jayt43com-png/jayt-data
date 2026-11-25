@@ -414,6 +414,8 @@
     "decision": {"type": ["object", "null"], "properties": {
      "priceIntegrity": {"type": "object", "properties": {"priceGlitch": {"$ref": "#/$defs/priceGlitch"}}}
     }},
+    "decision_label": {"type": "string", "enum": ["Nên mua", "Mua được, có mã", "Nên đợi", "Chưa đủ căn cứ"]},
+    "free_ship_label": {"type": "string", "const": "Miễn phí ship"},
     "contextTag": {"type": ["string", "null"]}, "contextScore": {"type": "number", "minimum": 0},
     "swipeGroup": {"$ref": "#/$defs/text"},
     "venueId": {"$ref": "#/$defs/text"},
