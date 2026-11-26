@@ -231,6 +231,8 @@ test('AF-02 dương: đủ 5 sàn qua /go/ -> 302 -> đích host sàn giữ tham
  for (const channel of PLATFORMS) {
   const spec = buildPlatformSpec(channel);
   const outcome = await runAf02Chain(spec);
+  assert.equal(redirectResultPass(outcome.traced, channel, permissions, {product_url: spec.sourceUrl, aff_link: spec.startUrl}), true, channel);
+  assert.deepEqual(outcome.requested, spec.hopUrls, channel);
   assert.equal(assertAf02Contract(outcome), true, channel);
   assert.equal(outcome.goHop.status, 302, channel);
   assert.equal(outcome.goHop.headers['Cache-Control'], 'no-store', channel);
@@ -257,6 +259,31 @@ test('AF-02 dương: đủ 5 sàn qua /go/ -> 302 -> đích host sàn giữ tham
   {status: 'PASS', reason: null, link: lazStart}
  );
 });
+
+for (const channel of PLATFORMS) {
+ test(`AF-02 redirectResultPass ${channel}: bằng chứng PASS bị sửa 404 hoặc mất tracking -> false`, async () => {
+  const spec = buildPlatformSpec(channel);
+  const {traced} = await runAf02Chain(spec);
+  const expected = {product_url: spec.sourceUrl, aff_link: spec.startUrl};
+  assert.equal(redirectResultPass(traced, channel, permissions, expected), true);
+
+  const notFound = structuredClone(traced);
+  notFound.http_status = 404;
+  notFound.steps.at(-1).status = 404;
+  assert.equal(redirectResultPass(notFound, channel, permissions, expected), false);
+
+  const noTracking = structuredClone(traced);
+  const landingField = noTracking.destination_url ? 'destination_url' : 'final_url';
+  const landing = new URL(noTracking[landingField]);
+  for (const key of ['af_siteid', 'aff_sid', 'utm_source', 'mmp_pid', 'uls_trackid']) landing.searchParams.delete(key);
+  noTracking[landingField] = landing.href;
+  if (landingField === 'final_url') {
+   noTracking.steps.at(-1).url = landing.href;
+   noTracking.steps.at(-2).location = landing.href;
+  }
+  assert.equal(redirectResultPass(noTracking, channel, permissions, expected), false);
+ });
+}
 
 test('AF-02 dương: do-duong-mua.cjs (measurePath, measurePurchase, summarize) đo chuỗi <3s cho tiki/cellphones và từ chối đóng chặt sàn ngoài danh sách', async () => {
  const samples = [];
