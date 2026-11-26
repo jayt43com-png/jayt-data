@@ -179,7 +179,9 @@ test('checked-in sources roll at five clocks without networking or invented midn
   assert.ok(current.rolling14DayJourney.every(day => day.countdownSeconds === null));
   assert.deepEqual(current.rolling14DayJourney[0].eventIds, journey[0].eventIds);
   assert.equal(validateSnapshot(current, schema, {now: at + 3600000}).status, 'PASS');
-  assert.ok(!JSON.stringify(snapshot).includes('https://'));
+  const {danangMenu, ...calendarSnapshot} = snapshot;
+  assert.ok((danangMenu ?? []).every(item => item.source_url.startsWith('https://')));
+  assert.ok(!JSON.stringify(calendarSnapshot).includes('https://'));
   assert.ok(!result.calendar.studio.events.some(row => /Recommend Bonus/.test(row.title)));
   if (clock.startsWith('2026-11-24')) assert.ok(!result.calendar.studio.events.some(row => /11[.]11/.test(row.title)));
  }

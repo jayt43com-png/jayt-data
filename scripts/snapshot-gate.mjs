@@ -77,6 +77,11 @@ export async function runSnapshotGate({snapshotFile = 'src/site-snapshot.json', 
   for (const candidate of offer?.fillerCandidates ?? (offer ? [offer] : []))
    for (const source of candidate.copy.sources) used.add(source.goPath);
  }
+ for (const shelf of expected.shelves) for (const item of shelf.items) if (item.best_coupon?.source?.goPath) used.add(item.best_coupon.source.goPath);
+ for (const offer of expected.listingOffers ?? []) {
+  if (offer?.goPath) used.add(offer.goPath);
+  if (offer?.best_coupon?.source?.goPath) used.add(offer.best_coupon.source.goPath);
+ }
  if (JSON.stringify(snapshotRegistry(input.links ?? []).filter(link => used.has(link.goPath))) !== JSON.stringify(routes)) errors.push('SNAPSHOT_REGISTRY_MISMATCH');
  const script = html.match(/<script\b[^>]*\bsrc=["']([^"']+)["']/i)?.[1];
  if (!script || !/^[A-Za-z0-9_.-]+\.js$/.test(script)) errors.push('SCRIPT_INVALID');

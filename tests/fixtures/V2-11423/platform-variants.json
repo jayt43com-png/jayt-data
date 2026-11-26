@@ -1,0 +1,25 @@
+{
+ "source": "fixture",
+ "observed_at": "2026-11-24T10:00:00.000Z",
+ "voucherAliases": [
+  {"canonical": "shopee", "raw": "Shopee Mall", "source": "fixture", "observed_at": "2026-11-24T10:00:00.000Z"},
+  {"canonical": "lazada", "raw": "lazada.vn", "source": "fixture", "observed_at": "2026-11-24T10:00:00.000Z"},
+  {"canonical": "tiktokshop", "raw": "TikTok Shop", "source": "fixture", "observed_at": "2026-11-24T10:00:00.000Z"},
+  {"canonical": "tiki", "raw": "tiki.vn", "source": "fixture", "observed_at": "2026-11-24T10:00:00.000Z"},
+  {"canonical": "cellphones", "raw": "https://cellphones.com.vn/khuyen-mai", "source": "fixture", "observed_at": "2026-11-24T10:00:00.000Z"}
+ ],
+ "dealAliases": [
+  {"canonical": "shopee", "raw": "s.shopee", "source": "fixture", "observed_at": "2026-11-24T10:00:00.000Z"},
+  {"canonical": "lazada", "raw": "lzd", "source": "fixture", "observed_at": "2026-11-24T10:00:00.000Z"},
+  {"canonical": "tiktokshop", "raw": "https://shop.tiktok.com/view/product/1", "source": "fixture", "observed_at": "2026-11-24T10:00:00.000Z"},
+  {"canonical": "tiki", "raw": "Tiki Trading", "source": "fixture", "observed_at": "2026-11-24T10:00:00.000Z"},
+  {"canonical": "cellphones", "raw": "cellphones.com.vn", "source": "fixture", "observed_at": "2026-11-24T10:00:00.000Z"}
+ ],
+ "unknownLabels": [
+  "sendo",
+  "fptshop",
+  "https://example.com/shopee",
+  "",
+  null
+ ]
+}

@@ -1,0 +1,43 @@
+{
+ "fixtureOnly": true,
+ "commit": "d2ff4189",
+ "source": "fixture:manifest-thieu-768",
+ "observed_at": "2026-11-24T14:15:18.288Z",
+ "shots": [
+  {
+   "width": 375,
+   "theme": "light",
+   "kind": "page",
+   "file": "trang_375_sang_1_d2ff418_659242033a95.jpg",
+   "bytes": 97000
+  },
+  {
+   "width": 375,
+   "theme": "dark",
+   "kind": "page",
+   "file": "trang_375_toi_1_d2ff418_659242033a95.jpg",
+   "bytes": 103384
+  },
+  {
+   "width": 375,
+   "theme": "light",
+   "kind": "dialog",
+   "file": "dialog_375_sang_d2ff418_659242033a95.png",
+   "bytes": 66299
+  },
+  {
+   "width": 1024,
+   "theme": "light",
+   "kind": "page",
+   "file": "trang_1024_sang_1_d2ff418_659242033a95.jpg",
+   "bytes": 220766
+  },
+  {
+   "width": 1280,
+   "theme": "light",
+   "kind": "page",
+   "file": "trang_1280_sang_1_d2ff418_659242033a95.jpg",
+   "bytes": 248912
+  }
+ ]
+}

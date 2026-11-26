@@ -1,4 +1,4 @@
-import {readFile, writeFile, appendFile, mkdir, mkdtemp, rm, rename} from 'node:fs/promises';
+import {readFile, readdir, writeFile, appendFile, mkdir, mkdtemp, rm, rename} from 'node:fs/promises';
 import {join, resolve} from 'node:path';
 import {pathToFileURL} from 'node:url';
 import {spawnSync} from 'node:child_process';
@@ -37,7 +37,7 @@ import {mergePeakCoupons, retainedSnapshotPlatforms, GOLDEN_FILE, readShield, va
 import {checkPeakPrice} from '../lib/peak-price-check.mjs';
 import {get, envelope} from '../src/accesstrade.js';
 import {collectShopeeProducts} from './shopee-product-job.mjs';
-import {guardFeed} from '../lib/truth-and-affiliate-guard.mjs';
+import {guardFeed, guardRecord} from '../lib/truth-and-affiliate-guard.mjs';
 import {collectTikiDealPrice} from '../src/tiki.js';
 import {runLiveCommand} from './cloud-feed-live-command.mjs';
 import {morningOutbox} from './daily-picks.mjs';
@@ -67,12 +67,148 @@ async function optional(file) {
  catch (error) { if (error.code === 'ENOENT') return null; throw Error('CLOUD_STATE_INVALID'); }
 }
 
+const LAZADA_AT_PREFIX = 'https://go.isclix.com/deep_link/7056405346456083290/5087153089503673507?url=';
+const validHttps = (value, hostTest) => {
+ if (typeof value !== 'string') return null;
+ try {
+  const u = new URL(value);
+  if (u.protocol !== 'https:' || u.username || u.password || u.port || u.hash) return null;
+  return !hostTest || hostTest(u.hostname, u) ? u.href : null;
+ } catch { return null; }
+};
+
+export async function loadLazadaPortalCandidates({now = Date.now(), directory = 'state/inbox/lazada-affiliate'} = {}) {
+ let names;
+ try { names = (await readdir(directory)).filter(name => /^lazada-portal-offers.*\.json$/i.test(name)).sort(); }
+ catch (error) { if (error.code === 'ENOENT') return []; throw error; }
+ const byId = new Map();
+ for (const name of names) {
+  const filePath = join(directory, name);
+  const sourceFile = filePath.replace(/\\/g, '/');
+  const data = await optional(filePath);
+  if (!data || data.fixtureOnly === true) continue;
+  const offers = Array.isArray(data.offers) ? data.offers : Array.isArray(data.records) ? data.records : [];
+  for (const offer of offers) {
+   if (!offer || typeof offer !== 'object' || offer.fixtureOnly === true) continue;
+   const productId = offer.product_id != null && String(offer.product_id).trim() ? String(offer.product_id).trim() : null;
+   const title = typeof (offer.name_vi ?? offer.name) === 'string' ? String(offer.name_vi ?? offer.name).trim() : '';
+   const price = offer.price_vnd;
+   const pct = offer.sale_pct_declared;
+   const productUrl = validHttps(offer.product_url, (host, u) => (host === 'lazada.vn' || host === 'www.lazada.vn') && u.pathname.length > 1);
+   const image = validHttps(offer.image);
+   const observed = offer.verified_at ?? offer.observed_at ?? data.observed_at;
+   const ts = sourceTime(observed);
+   if (!productId || !title || !Number.isSafeInteger(price) || price <= 0 ||
+       !Number.isInteger(pct) || pct < 10 || pct > 50 || !productUrl || !image ||
+       !Number.isFinite(ts) || ts > now || now - ts >= 72 * 3600000) continue;
+   const observedIso = new Date(ts).toISOString();
+   const affiliateUrl = LAZADA_AT_PREFIX + encodeURIComponent(productUrl);
+   const record = {
+    id: 'lazada:' + productId, domain: 'lazada.vn', platform: 'lazada', merchant: 'lazada',
+    product_id: productId, product_url: productUrl, name: title,
+    category: typeof offer.category_id === 'string' && offer.category_id.trim() ? offer.category_id.trim() : null,
+    price_vnd: price, listing_price_vnd: null, discount_rate: pct, declaredSalePct: pct, sale_pct_declared: pct,
+    campaign: 'lazada', promotion: null, image, affiliate_url: affiliateUrl, aff_link: affiliateUrl,
+    shop_name: typeof (offer.seller ?? offer.brand) === 'string' ? String(offer.seller ?? offer.brand).trim() : null,
+    source: `${sourceFile}#product_id:${productId}`,
+    source_updated_at: observedIso, observed_at: observedIso, fixtureOnly: false
+   };
+   const prev = byId.get(record.id);
+   if (!prev || ts > Date.parse(prev.observed_at)) byId.set(record.id, record);
+  }
+ }
+ return [...byId.values()];
+}
+
+function projectWatchLinkRecord(row) {
+ if (!row || typeof row !== 'object') return null;
+ const observedAt = row.observed_at ?? row.checked_at;
+ const productUrl = row.product_url ?? row.source_url;
+ const affUrl = row.affiliate_url ?? row.aff_link;
+ const platform = row.platform ?? 'tiktokshop';
+ return {
+  id: row.id,
+  platform,
+  domain: row.domain ?? 'tiktok.com',
+  merchant: row.merchant ?? platform,
+  name: row.name,
+  priceKind: row.priceKind ?? 'LISTING',
+  ...(row.price_vnd != null ? {price_vnd: row.price_vnd} : {}),
+  ...(row.listingPrice != null ? {listingPrice: row.listingPrice} : {}),
+  product_url: productUrl,
+  source_url: row.source_url ?? productUrl,
+  affiliate_url: affUrl,
+  ...(row.aff_link ? {aff_link: row.aff_link} : {}),
+  image: row.image,
+  observed_at: observedAt,
+  source_updated_at: row.source_updated_at ?? observedAt,
+  ...(row.source ? {source: row.source} : {}),
+  fixtureOnly: row.fixtureOnly ?? false
+ };
+}
+
+export function candidateLinkRecords(catalogRecords = [], tiktokWatch = null, knownAffLinks = new Set()) {
+ const catalogPending = (Array.isArray(catalogRecords) ? catalogRecords : []).filter(record =>
+  record && record.fixtureOnly === false && ['shopee', 'tiktok', 'tiktokshop', 'lazada', 'tiki'].includes(record.platform) &&
+  (record.affiliate_url ?? record.aff_link) && !knownAffLinks.has(record.affiliate_url ?? record.aff_link));
+ const watchPending = (Array.isArray(tiktokWatch?.records) ? tiktokWatch.records : Array.isArray(tiktokWatch) ? tiktokWatch : [])
+  .map(projectWatchLinkRecord)
+  .filter(row => row && row.fixtureOnly === false && row.affiliate_url && !knownAffLinks.has(row.affiliate_url));
+ return [...catalogPending, ...watchPending];
+}
+
+export async function verifyCandidateLinks(catalogRecords = [], tiktokWatch = null, knownLinks = [], gateOptions = {}) {
+ const now = gateOptions.now ?? Date.now();
+ const known = new Set((Array.isArray(knownLinks) ? knownLinks : []).map(link => link?.aff_link).filter(Boolean));
+ const pending = candidateLinkRecords(catalogRecords, tiktokWatch, known);
+ const watchIds = new Set((Array.isArray(tiktokWatch?.records) ? tiktokWatch.records : Array.isArray(tiktokWatch) ? tiktokWatch : [])
+  .map(row => row?.id).filter(Boolean));
+ const catalogPending = pending.filter(row => !watchIds.has(row.id) && row.platform !== 'tiktokshop');
+ const watchPending = pending.filter(row => watchIds.has(row.id) || row.platform === 'tiktokshop');
+
+ const runBucket = async (bucket, label) => {
+  if (!bucket.length) return {verified: new Set(), snapshotLinks: [], reasons: {}};
+  const eligible = [], guardDropped = [];
+  for (const row of bucket) {
+   if (guardRecord(row, {now}).status === 'AVAILABLE') eligible.push(row);
+   else guardDropped.push(row.id);
+  }
+  let gates = null;
+  if (eligible.length) {
+   try {
+    gates = await publicationGate({records: eligible, guard: guardFeed(eligible, {now}), total_rows: eligible.length},
+     {...gateOptions, now, minimumRecords: 1});
+   } catch (error) {
+    console.error(`CANDIDATE_LINKS_HELD:${label} ` + String(error.message).slice(0, 80) + ' ' +
+     JSON.stringify({pending: eligible.length, ...(error.detail ? {reasons: error.detail.reasons, redirectChecked: error.detail.redirectChecked} : {})}));
+   }
+  }
+  const verified = new Set((gates?.acceptedRecords ?? []).map(record => record.id));
+  if (gates) console.error(`CANDIDATE_LINKS:${label} ` + JSON.stringify({pending: eligible.length, verified: verified.size, guardDropped: guardDropped.length, reasons: gates.reasons}));
+  return {verified, snapshotLinks: gates?.snapshotLinks ?? [], reasons: gates?.reasons ?? {}};
+ };
+
+ const [catRes, watchRes] = await Promise.all([runBucket(catalogPending, 'catalog'), runBucket(watchPending, 'watch')]);
+ const catDropped = new Set(catalogPending.filter(r => !catRes.verified.has(r.id)).map(r => r.id));
+ const watchDropped = new Set(watchPending.filter(r => !watchRes.verified.has(r.id)).map(r => r.id));
+ return {
+  catalogRecords: catalogRecords.filter(r => !catDropped.has(r?.id)),
+  tiktokWatchRecords: (Array.isArray(tiktokWatch?.records) ? tiktokWatch.records : []).filter(r => !watchDropped.has(r?.id)),
+  snapshotLinks: [...catRes.snapshotLinks, ...watchRes.snapshotLinks]
+ };
+}
+
 // History candidates join the catalog before the usual image, redirect and truth gates.
-export async function appendHistoryCandidates(catalog, {now = Date.now(), directory = 'state/out'} = {}) {
+export async function appendHistoryCandidates(catalog, {now = Date.now(), directory = 'state/out', lazadaDirectory = join(directory, '..', 'inbox', 'lazada-affiliate')} = {}) {
  const shopeeHistory = dedupeHistoryCandidates([...((await optional(join(directory, 'shopee-history-candidates.json')))?.records ?? []), ...((await optional(join(directory, 'tiktok-history-candidates.json')))?.records ?? []), ...((await optional(join(directory, 'tiki-history-candidates.json')))?.records ?? [])]);
- if (shopeeHistory.length) {
+ const lazadaPortal = await loadLazadaPortalCandidates({now, directory: lazadaDirectory});
+ const combined = [...shopeeHistory, ...lazadaPortal];
+ if (combined.length) {
   const known = new Set(catalog.records.map(record => record.id));
-  catalog.records = [...catalog.records, ...shopeeHistory.filter(record => record?.id && !known.has(record.id) && now - Date.parse(record.observed_at) < 72 * 3600000)];
+  catalog.records = [...catalog.records, ...combined.filter(record => {
+   const ts = Date.parse(record?.observed_at);
+   return record?.id && !known.has(record.id) && Number.isFinite(ts) && ts <= now && now - ts < 72 * 3600000;
+  })];
  }
 }
 
@@ -275,7 +411,9 @@ export function mergeSnapshotFeeds(base, previous, staged, jobs, {now = Date.now
   imageRegistry: value => value.schema === 'jayt-image-registry-v1' && list(value.images),
   // 14/11: the deal-image ledger travels with the registry; without it build-snapshot ignores every harvested picture.
   imageHarvest: value => value.schema === 'jayt-image-harvest-v1' && list(value.items),
-  couponVotes: value => list(value.events)
+  couponVotes: value => list(value.events),
+  listings: value => list(value) || list(value?.listings),
+  tiktokWatch: value => recordSource(value)
  })) input[key] = take(input[key], base[key], value => {
   if (!valid(value)) return false;
   buildSnapshot({[key]: value}, {now, allowFixtures: true});
@@ -706,20 +844,17 @@ export async function runLive({env = process.env, fetchImpl = globalThis.fetch, 
   const now = Date.now();
   // Shopee deals from JayT's own price history (scripts/observe-prices-job.mjs): only products at least 20% below a higher price seen on an earlier day.
   // They join the catalog like any other record, so the usual image, redirect and truth gates still apply.
-  await appendHistoryCandidates(catalog, {now});
-  // V2-11122: a history/declared-percent candidate (Shopee, TikTok Shop) only becomes a public card when its own affiliate link passes the same host redirect check as a feed row;
-  // the verified link joins the registry (so it gets a /go route and an image redirect proof), a candidate that fails the check is dropped, never shown on trust.
-  {
-   const known = new Set((merged.links ?? []).map(link => link.aff_link));
-   const pending = catalog.records.filter(record => record.fixtureOnly === false && ['shopee', 'tiktok', 'tiki'].includes(record.platform) && record.affiliate_url && !known.has(record.affiliate_url));
-   if (pending.length) {
-    let gates = null;
-    try { gates = await publicationGate({records: pending, guard: guardFeed(pending), total_rows: pending.length}, {...gateOptions, http: redirectHttp(fetchImpl), minimumRecords: 1}); }
-    catch (error) { console.error('CANDIDATE_LINKS_HELD ' + String(error.message).slice(0, 80) + ' ' + JSON.stringify({pending: pending.length, ...(error.detail ? {reasons: error.detail.reasons, redirectChecked: error.detail.redirectChecked} : {})})); }
-    const verified = new Set((gates?.acceptedRecords ?? []).map(record => record.id));
-    if (gates) { merged.links = [...(merged.links ?? []), ...gates.snapshotLinks.filter(link => !(merged.links ?? []).some(old => old.goPath === link.goPath))]; console.error('CANDIDATE_LINKS ' + JSON.stringify({pending: pending.length, verified: verified.size, reasons: gates.reasons})); }
-    const dropped = new Set(pending.filter(record => !verified.has(record.id)).map(record => record.id));
-    catalog.records = catalog.records.filter(record => !dropped.has(record.id));
+  if (!lightMode) {
+   await appendHistoryCandidates(catalog, {now});
+   // V2-11122: a history/declared-percent candidate (Shopee, Lazada, TikTok Shop) only becomes a public card when its own affiliate link passes the same host redirect check as a feed row;
+   // the verified link joins the registry (so it gets a /go route and an image redirect proof), a candidate that fails the check is dropped, never shown on trust.
+   const verifiedLinks = await verifyCandidateLinks(catalog.records, merged.tiktokWatch, merged.links ?? [], {...gateOptions, now, http: redirectHttp(fetchImpl)});
+   catalog.records = verifiedLinks.catalogRecords;
+   if (merged.tiktokWatch && Array.isArray(merged.tiktokWatch.records)) {
+    merged.tiktokWatch = {...merged.tiktokWatch, records: verifiedLinks.tiktokWatchRecords};
+   }
+   if (verifiedLinks.snapshotLinks.length) {
+    merged.links = [...(merged.links ?? []), ...verifiedLinks.snapshotLinks.filter(link => !(merged.links ?? []).some(old => old.goPath === link.goPath))];
    }
   }
   await updateCrossMarketHealth(catalog.records, {root, now});

@@ -1,0 +1,60 @@
+{
+ "fixtureOnly": true,
+ "source": "fixture:runs/duong-mua-2026-11-24T14-11-35-737Z.json+runs/duong-mua-2026-11-24T14-12-59-488Z.json",
+ "observed_at": "2026-11-24T14:12:59.488Z",
+ "platforms": {
+  "shopee": {
+   "route": {
+    "ok": 3,
+    "total": 3
+   },
+   "samples": [
+    1293
+   ],
+   "reached": 1,
+   "ve": "s.shopee.vn"
+  },
+  "lazada": {
+   "route": {
+    "ok": 3,
+    "total": 3
+   },
+   "samples": [],
+   "reached": 0,
+   "ve": ""
+  },
+  "tiki": {
+   "route": {
+    "ok": 3,
+    "total": 3
+   },
+   "samples": [
+    2927
+   ],
+   "reached": 1,
+   "ve": "tiki.vn"
+  },
+  "tiktok": {
+   "route": {
+    "ok": 3,
+    "total": 3
+   },
+   "samples": [
+    1599
+   ],
+   "reached": 1,
+   "ve": "www.tiktok.com"
+  },
+  "cellphones": {
+   "route": {
+    "ok": 3,
+    "total": 3
+   },
+   "samples": [
+    4871
+   ],
+   "reached": 1,
+   "ve": "cellphones.com.vn"
+  }
+ }
+}

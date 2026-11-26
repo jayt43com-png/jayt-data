@@ -1,0 +1,27 @@
+{
+ "source": "fixture:tests/fixtures/V2-11426/sources-mixed.json",
+ "observed_at": "2026-11-24T12:00:00.000Z",
+ "sources": [
+  {
+   "id": "deal-tiki",
+   "lastSuccessAt": "2026-11-24T10:30:00.000Z",
+   "lastError": null,
+   "source": "fixture:tests/fixtures/V2-11426/sources-mixed.json#deal-tiki",
+   "observed_at": "2026-11-24T12:00:00.000Z"
+  },
+  {
+   "id": "coupon-shopee",
+   "lastSuccessAt": "2026-11-24T07:30:00.000Z",
+   "lastError": "TIMEOUT_UPSTREAM",
+   "source": "fixture:tests/fixtures/V2-11426/sources-mixed.json#coupon-shopee",
+   "observed_at": "2026-11-24T12:00:00.000Z"
+  },
+  {
+   "id": "deal-cellphones",
+   "lastSuccessAt": "2026-11-24T04:00:00.000Z",
+   "lastError": "HTTP 403 Forbidden",
+   "source": "fixture:tests/fixtures/V2-11426/sources-mixed.json#deal-cellphones",
+   "observed_at": "2026-11-24T12:00:00.000Z"
+  }
+ ]
+}
