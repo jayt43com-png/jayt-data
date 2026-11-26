@@ -16,7 +16,7 @@ export async function priceIntegritySample() {
   const salePrice = kind === 'bait' ? 9000 + Math.round(index * 26000 / 14) :
    kind === 'inflated' ? 1260001 : index % 2 ? 900000 : 1100000;
   const listingPrice = 2000000;
-  const record = {...structuredClone(seed), id: `TESTONLY-integrity-${index}`, name: products[index % 15],
+  const record = {...structuredClone(seed), id: `TESTONLY-integrity-${index}`, name: products[index % 15], model: `TESTMODEL-${index}`,
    product_url: seed.product_url ?? seed.priceSource.source_url,
    variant_name: kind === 'bait' && index === 6 ? 'Giấy lót nồi' : null,
    observedPrice: salePrice, salePrice, listingPrice,

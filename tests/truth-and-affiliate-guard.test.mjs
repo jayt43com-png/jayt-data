@@ -104,7 +104,7 @@ test('deal dry-run accepts approved Lazada and gates foreign publisher before D1
   assert.equal(result.status, 'HELD'); assert.equal(result.writes, 0);
   assert.equal(result.guard.held[0].reasons[0], 'AFFILIATE_OWNERSHIP_UNVERIFIED');
  }
- const lazada = {...row, domain: 'lazada.vn', cate: 'fixture', aff_link: fixture.invalid.find(row => row.name === 'pending AT 143').patch.aff_link.replace('7056405346456083290', '123')};
+ const lazada = {...row, domain: 'lazada.vn', cate: 'fixture', image: 'https://laz-img-cdn.alicdn.com/fixture.jpg', aff_link: fixture.invalid.find(row => row.name === 'pending AT 143').patch.aff_link.replace('7056405346456083290', '123')};
  const directory = await mkdtemp(join(process.cwd(), '.tmp-truth-'));
  try {
   const categoriesFile = join(directory, 'categories.json'); await writeFile(categoriesFile, '["fixture"]');
