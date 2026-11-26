@@ -376,9 +376,9 @@ test('âm: loại ảnh hỏng/SVG/AI/URL ngoài/tuổi > 6h/sai prefix AccessTr
    assert.equal(dealIds.has(fullId), false, `Bản ghi lỗi ${fullId} đáng lẽ phải bị loại`);
   }
 
-  // validateExportedBundle bắt tuổi > 6h trên liveDealsMulti và từ cấm "hoa hồng"
+  // validateExportedBundle bắt tuổi > 24h (DEFAULT_LIVE_MAX_AGE_MS nâng lên 24h ở W4) trên liveDealsMulti và từ cấm "hoa hồng"
   const staleBundle = structuredClone(bundle);
-  staleBundle.liveDealsMulti[0].observedAt = new Date(NOW - (6 * 3600000 + 60000)).toISOString();
+  staleBundle.liveDealsMulti[0].observedAt = new Date(NOW - (24 * 3600000 + 60000)).toISOString();
   assert.ok(validateExportedBundle(staleBundle, {now: NOW}).some(e => e.startsWith('LIVE_DEAL_STALE_OR_FUTURE:')));
 
   const badWordBundle = structuredClone(bundle);
