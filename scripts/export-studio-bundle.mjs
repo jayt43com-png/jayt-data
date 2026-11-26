@@ -1800,6 +1800,7 @@ export function validateExportedBundle(bundle, {now = Date.now(), maxLiveAgeMs =
   if (isExcludedJunkSku(card) || !routeSet.has(card?.goPath)) errors.push('HERO_DECK_INVALID:' + card?.key);
  }
  const rawText = JSON.stringify(bundle);
+ if (Buffer.byteLength(rawText, 'utf8') > 11 * 1024 * 1024) errors.push('BUNDLE_EXCEEDS_WORKER_12MB_LIMIT');
  if (FORBIDDEN_TEXT_RE.test(rawText)) errors.push('FORBIDDEN_COMMISSION_WORD');
  if (SECRET_KEY_RE.test(rawText)) errors.push('SECRET_PATTERN_FOUND');
  return errors;
@@ -3271,11 +3272,21 @@ export async function exportStudioBundle({
   generatedAt
  });
 
+ // Strip internal redirect_report / affiliateEvidence audit blobs from serialized routes so site-snapshot-bundle.json stays < 12 MiB (_worker.js readStaticSnapshotBundle guard) and < 25 MiB (Cloudflare Pages static file limit).
+ const slimRoutes = routes.map(r => ({
+  goPath: r.goPath,
+  status: r.status,
+  fixtureOnly: r.fixtureOnly,
+  aff_link: r.aff_link,
+  destination_url: r.destination_url,
+  platform: r.platform
+ }));
+
  const bundle = {
   schema: BUNDLE_SCHEMA,
   generatedAt,
   snapshot,
-  routes,
+  routes: slimRoutes,
   liveDealsMulti
  };
 
@@ -3295,7 +3306,7 @@ export async function exportStudioBundle({
 
  const bundlePath = join(outDataDir, 'site-snapshot-bundle.json');
  const tmpPath = bundlePath + '.tmp';
- await writeFile(tmpPath, JSON.stringify(bundle, null, 1) + '\n');
+ await writeFile(tmpPath, JSON.stringify(bundle) + '\n');
  await rename(tmpPath, bundlePath);
 
  const files = await readdir(outAssetsDir);
