@@ -4,7 +4,7 @@ import {basename, dirname, join, resolve} from 'node:path';
 import {pathToFileURL} from 'node:url';
 import {loadLazadaPortalCandidates} from './cloud-feed-jobs.mjs';
 import {renderCopy} from '../lib/copy-bank.mjs';
-import {copyDeadline, copyGate, honestyGate} from '../lib/copy-gate.mjs';
+import {copyGate, honestyGate} from '../lib/copy-gate.mjs';
 import {danangContext} from '../lib/danang-context-trigger.mjs';
 import {selectAffordableDeals} from '../lib/deal-price-band.mjs';
 import {promoteHero} from '../lib/hero-pick.mjs';
@@ -14,6 +14,8 @@ import {deriveMedia} from '../lib/media-derive.mjs';
 import {interleavePlatforms} from '../lib/platform-interleave.mjs';
 import {normalizePlatform} from '../lib/platform-normalize.mjs';
 import {snapshotGoPath} from '../lib/site-snapshot.mjs';
+import {packageSwipeDecks, refreshSwipeCoupons} from '../lib/swipe-deck-packager.mjs';
+import {assignEvidencedSwipeGroups, buildActionableTips, mergeActionableTips, PDP_STATE_COPY} from '../lib/tip-generator-v2.mjs';
 import {shortenTitle} from '../lib/title-shortener.mjs';
 
 export const BUNDLE_SCHEMA = 'jayt-studio-snapshot-bundle-v1';
@@ -306,12 +308,22 @@ function buildRouteMap(routesList) {
  return map;
 }
 
-function registerRoute(routeMap, affLink, destinationUrl, platform) {
+function registerRoute(routeMap, affLink, destinationUrl, platform, meta = null) {
  const route = makeVerifiedRoute(affLink, destinationUrl, platform);
  if (!route) return null;
+ if (meta && typeof meta === 'object') {
+  if (meta.redirect_report && typeof meta.redirect_report === 'object') route.redirect_report = meta.redirect_report;
+  if (meta.affiliateEvidence && typeof meta.affiliateEvidence === 'object') route.affiliateEvidence = meta.affiliateEvidence;
+ }
  const hash = route.goPath.slice('/go/snapshot-'.length);
- if (!routeMap.has(hash)) routeMap.set(hash, route);
- return route;
+ const existing = routeMap.get(hash);
+ if (!existing) {
+  routeMap.set(hash, route);
+  return route;
+ }
+ if (!existing.redirect_report && route.redirect_report) existing.redirect_report = route.redirect_report;
+ if (!existing.affiliateEvidence && route.affiliateEvidence) existing.affiliateEvidence = route.affiliateEvidence;
+ return existing;
 }
 
 function extractRouteForRecord(row, routeMap) {
@@ -658,7 +670,7 @@ export async function exportStudioBundle({
   }
  }
 
- const [shopeeData, lazadaCandidates, tiktokData, tikiGateData, cpsGateData, couponsOptData, shopeeVouchersAllRaw, tikiVouchersRaw, landmarkLedger, moviePosterLedger, movieShowtimesRaw, photoCreditsRaw] = await Promise.all([
+ const [shopeeData, lazadaCandidates, tiktokData, tikiGateData, cpsGateData, couponsOptData, shopeeVouchersAllRaw, tikiVouchersRaw, landmarkLedger, moviePosterLedger, movieShowtimesRaw, photoCreditsRaw, snapshotLinksRaw] = await Promise.all([
   readJsonOptional(join(sourceRoot, 'state/out/shopee-history-candidates.json')),
   loadLazadaPortalCandidates({now, directory: join(sourceRoot, 'state/inbox/lazada-affiliate')}),
   readJsonOptional(join(sourceRoot, 'state/out/tiktok-watch.json')),
@@ -670,13 +682,14 @@ export async function exportStudioBundle({
   readJsonOptional(join(sourceRoot, 'state/cloud/images/danang-landmark-ledger.json')),
   readJsonOptional(join(sourceRoot, 'state/cloud/images/movie-poster-ledger.json')),
   readJsonOptional(join(sourceRoot, 'state/out/movie-showtimes.json')),
-  readJsonOptional(join(sourceRoot, 'state/cloud/images/photo-credits.json'))
+  readJsonOptional(join(sourceRoot, 'state/cloud/images/photo-credits.json')),
+  readJsonOptional(join(sourceRoot, 'state/snapshot-links.json'))
  ]);
 
- // Register verified snapshotLinks from gate files if present.
+ // Register verified snapshotLinks from gate files if present (preserving real redirect_report & affiliateEvidence).
  for (const gate of [tikiGateData, cpsGateData]) {
   for (const link of gate?.snapshotLinks ?? []) {
-   if (link && link.fixtureOnly !== true) registerRoute(routeMap, link.aff_link, link.destination_url, link.platform);
+   if (link && link.fixtureOnly !== true) registerRoute(routeMap, link.aff_link, link.destination_url, link.platform, link);
   }
  }
 
@@ -1676,40 +1689,34 @@ export async function exportStudioBundle({
 
  const liveDealsMulti = [...liveShopee, ...liveLazada, ...liveTiktok, ...liveTiki, ...liveCellphones];
 
+ // Enrich existing routes with real redirect evidence from state/snapshot-links.json when present (never fabricating).
+ if (Array.isArray(snapshotLinksRaw)) {
+  for (const link of snapshotLinksRaw) {
+   if (!link || link.fixtureOnly === true || typeof link.aff_link !== 'string' || !link.redirect_report) continue;
+   const hash = sha256Hex(link.aff_link).slice(0, 24);
+   const existing = routeMap.get(hash);
+   if (!existing || existing.destination_url !== link.destination_url) continue;
+   if (!existing.redirect_report && typeof link.redirect_report === 'object') existing.redirect_report = link.redirect_report;
+   if (!existing.affiliateEvidence && link.affiliateEvidence && typeof link.affiliateEvidence === 'object') existing.affiliateEvidence = link.affiliateEvidence;
+  }
+ }
+
  // Collect deduplicated routes used anywhere in snapshot or liveDealsMulti, preserving valid base routes.
  const routes = [...routeMap.values()];
+
+ // Assign evidenced swipeGroup to AVAILABLE deals & books missing one, refresh inline coupons, and package swipeDecks.
+ assignEvidencedSwipeGroups(snapshot);
+ refreshSwipeCoupons(snapshot, {links: routes, now});
+ snapshot.swipeDecks = packageSwipeDecks(snapshot, {links: routes, now});
+
  if (snapshot.copy) {
   snapshot.copy.generatedAt = generatedAt;
-  const freshTips = (snapshot.copy.tips ?? []).filter(entry => honestyGate(entry, {snapshot, links: routes, now}));
-  if (freshTips.length === 0) {
-   const candidateDeals = dealsShelf.items.filter(d =>
-    d.status === 'AVAILABLE' && d.saving_vnd > 0 && d.price_original > d.priceVnd &&
-    now - parseTimeMs(d.source?.checkedAt) <= 3 * 3600000
-   );
-   for (let i = 0; i < candidateDeals.length && freshTips.length < 3; i++) {
-    const d = candidateDeals[i];
-    const pctOff = Math.round((d.saving_vnd * 100) / d.price_original);
-    if (pctOff < 10 || pctOff >= 100) continue;
-    const shortClean = String(d.title_short || d.title || '').replace(/[[\]()!]/g, '').trim();
-    if (!shortClean || shortClean.split(/\s+/u).length > 10) continue;
-    const values = {title: shortClean, percent: String(pctOff), price: fmtVnd(d.priceVnd)};
-    const textVal = renderCopy('deal', i % 3, values);
-    if (!textVal) continue;
-    const tipExp = new Date(Math.min(copyDeadline('deal', now), parseTimeMs(d.expiresAt))).toISOString();
-    const tipEntry = {
-     id: `deal:auto-${i + 1}`,
-     template: 'deal',
-     variant: i % 3,
-     values,
-     text: textVal,
-     sources: [{shelfId: 'deals', itemId: d.id, label: d.source.label, checkedAt: d.source.checkedAt, goPath: d.goPath}],
-     checkedAt: d.source.checkedAt,
-     expiresAt: tipExp
-    };
-    if (honestyGate(tipEntry, {snapshot, links: routes, now})) freshTips.push(tipEntry);
-   }
+  if (snapshot.copy.states && typeof snapshot.copy.states === 'object' && !Array.isArray(snapshot.copy.states)) {
+   snapshot.copy.states.pdp = {...PDP_STATE_COPY};
   }
-  snapshot.copy.tips = freshTips;
+  const existingFreshTips = (snapshot.copy.tips ?? []).filter(entry => honestyGate(entry, {snapshot, links: routes, now}));
+  const generatedTips = buildActionableTips(snapshot, {links: routes, now, maxTips: 10});
+  snapshot.copy.tips = mergeActionableTips(generatedTips, existingFreshTips, {snapshot, links: routes, now, maxTips: 10});
   const keptLeads = {};
   for (const [k, entry] of Object.entries(snapshot.copy.blockLeads ?? {})) {
    if (honestyGate(entry, {snapshot, links: routes, now})) keptLeads[k] = entry;
