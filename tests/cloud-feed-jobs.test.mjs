@@ -6,6 +6,8 @@ import {CLOUD_JOBS, runCloudJobs, runLive, publicationGate as strictPublicationG
 // Existing small writer fixtures isolate their own baseline rules from the cloud feed floor.
 const publicationGate = (feed, options) => strictPublicationGate(feed, {minimumRecords: 1, wait: async () => {}, ...options});
 import {buildSnapshot} from '../scripts/build-snapshot.mjs';
+import {compactPayloadBody} from '../lib/payload-compact.mjs';
+const compact = snapshot => compactPayloadBody({snapshot}).snapshot;
 import {runSnapshotGate} from '../scripts/snapshot-gate.mjs';
 import {snapshotSample, now as snapshotNow} from '../fixtures/site-snapshot.sample.mjs';
 import {couponMultiSample, sampleNow as couponNow} from '../fixtures/coupon-multi.sample.mjs';
@@ -577,7 +579,7 @@ test('live selector with published reference rows and no eligible deals needs da
    }});
   assert.equal(result.jobs['deal-cellphones'].status, 'PUBLISHED', await readFile(join(root, 'results/deal-cellphones.json'), 'utf8'));
   const stored = JSON.parse(sim.db.prepare('SELECT payload FROM site_snapshot_current WHERE id = 1').get().payload);
-  assert.deepEqual(stored.snapshot, JSON.parse(await readFile(join(root, 'site-snapshot.json'), 'utf8')));
+  assert.deepEqual(stored.snapshot, compact(JSON.parse(await readFile(join(root, 'site-snapshot.json'), 'utf8'))));
   assert.deepEqual(stored.routes, JSON.parse(await readFile(join(root, 'snapshot-routes.json'), 'utf8')));
   const ranking = JSON.parse(await readFile(join(root, 'deal-ranking.json'), 'utf8'));
   assert.equal(ranking.metrics.inputCount, rows.length);
@@ -627,7 +629,7 @@ test('live feed uses optional Gemini and retains reproducible copy choices witho
    // 14/11: the catalog rows are stored once, in resolver.catalog, and re-attached on read.
    assert.equal(retainedInput(stored).catalog.records.length, stored.resolver.catalog.length);
    assert.ok(stored.resolver.links.every(link => cached.links.some(row => row.goPath === link.goPath)));
-   assert.deepEqual(buildSnapshot(cached, {now: Date.parse(stored.snapshot.generatedAt)}), stored.snapshot);
+   assert.deepEqual(compact(buildSnapshot(cached, {now: Date.parse(stored.snapshot.generatedAt)})), stored.snapshot);
    assert.ok(!apiKey || !JSON.stringify(stored).includes(apiKey));
    assert.ok(!apiKey || !(await readFile(join(root, 'jobs.log'), 'utf8')).includes(apiKey));
   } finally { sim.close(); }
@@ -690,7 +692,7 @@ test('live dispatch with FIXTURES=false and empty sale sources uses checked-in L
   const inputFile = join(root, 'snapshot-input.json'), snapshotFile = join(root, 'site-snapshot.json'), routesFile = join(root, 'snapshot-routes.json');
   assert.equal((await runSnapshotGate({inputFile, snapshotFile, routesFile})).schema, 'PASS');
   const stored = JSON.parse(sim.db.prepare(SNAPSHOT_READ).get().payload);
-  assert.deepEqual(stored.snapshot, JSON.parse(await readFile(snapshotFile, 'utf8')));
+  assert.deepEqual(stored.snapshot, compact(JSON.parse(await readFile(snapshotFile, 'utf8'))));
   const calendar = JSON.parse(await readFile(inputFile, 'utf8')).saleCalendar;
   assert.ok(calendar.records.some(row => row.status === 'verified' && /11[.]11/.test(row.title)));
   assert.ok(calendar.records.every(row => row.evidence.source_url === 'https://adsense.lazada.vn/' && row.datePrecision === 'day'));
