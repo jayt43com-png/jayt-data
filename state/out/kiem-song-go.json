@@ -1,42 +1,35 @@
 {
- "base": "https://6f91c6d1.jayt-studio-preview.pages.dev",
- "at": "2026-11-17T16:20:01.872Z",
+ "base": "https://07f47c55.jayt-studio-preview.pages.dev",
+ "at": "2026-11-25T19:20:16.302Z",
  "per": 20,
  "classes": {
   "tiki": {
    "registry": 44,
    "checked": 20,
-   "ok": 20,
+   "ok": 2,
    "why": {
-    "OK": 20
+    "OK": 2,
+    "NO_TARGET_PARAM": 18
    },
    "hosts": {
-    "ti.ki": 20
+    "ti.ki": 2
    }
   },
   "book": {
    "registry": 20,
    "checked": 20,
-   "ok": 20,
+   "ok": 0,
    "why": {
-    "OK": 20
-   },
-   "hosts": {
-    "ti.ki": 20
+    "NO_TARGET_PARAM": 20
    }
   },
   "brand": {
    "registry": 9,
    "checked": 9,
-   "ok": 3,
+   "ok": 0,
    "why": {
-    "HTTP_503@6f91c6d1.jayt-studio-preview.pages.dev": 5,
-    "OK": 3,
-    "UNKNOWN_HOST_nxbkimdong.com.vn": 1
-   },
-   "hosts": {
-    "cellphones.com.vn": 2,
-    "vexere.com": 1
+    "HTTP_503@07f47c55.jayt-studio-preview.pages.dev": 5,
+    "NO_TARGET_PARAM": 4
    }
   },
   "lazada": {
@@ -44,11 +37,11 @@
    "checked": 12,
    "ok": 11,
    "why": {
-    "OK": 11,
-    "HTTP_503@6f91c6d1.jayt-studio-preview.pages.dev": 1
+    "ROUTE_OK_NOT_FOLLOWED@www.lazada.vn": 11,
+    "HTTP_503@07f47c55.jayt-studio-preview.pages.dev": 1
    },
    "hosts": {
-    "www.lazada.vn": 11
+    "undefined": 11
    }
   },
   "shopee": {
@@ -56,10 +49,10 @@
    "checked": 20,
    "ok": 20,
    "why": {
-    "OK": 20
+    "ROUTE_OK_NOT_FOLLOWED@shopee.vn": 20
    },
    "hosts": {
-    "shopee.vn": 20
+    "undefined": 20
    }
   },
   "tiktok": {
@@ -67,10 +60,10 @@
    "checked": 5,
    "ok": 5,
    "why": {
-    "OK": 5
+    "ROUTE_OK_NOT_FOLLOWED@www.tiktok.com": 5
    },
    "hosts": {
-    "www.tiktok.com": 5
+    "undefined": 5
    }
   },
   "voucher-tiki": {
@@ -78,171 +71,417 @@
    "checked": 20,
    "ok": 0,
    "why": {
-    "UNKNOWN_HOST_6f91c6d1.jayt-studio-preview.pages.dev": 20
+    "UNKNOWN_HOST_07f47c55.jayt-studio-preview.pages.dev": 20
    }
   }
  },
  "dead": [
   {
+   "class": "tiki",
+   "key": "tiki-412177-115063",
+   "why": "NO_TARGET_PARAM",
+   "hops": "302>302"
+  },
+  {
+   "class": "tiki",
+   "key": "tiki-412216-115105",
+   "why": "NO_TARGET_PARAM",
+   "hops": "302"
+  },
+  {
+   "class": "tiki",
+   "key": "tiki-1400785-1408699",
+   "why": "NO_TARGET_PARAM",
+   "hops": "302"
+  },
+  {
+   "class": "tiki",
+   "key": "tiki-1303927-1338973",
+   "why": "NO_TARGET_PARAM",
+   "hops": "302"
+  },
+  {
+   "class": "tiki",
+   "key": "tiki-2119169-2130485",
+   "why": "NO_TARGET_PARAM",
+   "hops": "302"
+  },
+  {
+   "class": "tiki",
+   "key": "tiki-273819808-75953558",
+   "why": "NO_TARGET_PARAM",
+   "hops": "302"
+  },
+  {
+   "class": "tiki",
+   "key": "tiki-263500714-263500717",
+   "why": "NO_TARGET_PARAM",
+   "hops": "302"
+  },
+  {
+   "class": "tiki",
+   "key": "tiki-56608719-56608721",
+   "why": "NO_TARGET_PARAM",
+   "hops": "302"
+  },
+  {
+   "class": "tiki",
+   "key": "tiki-214186191-214186193",
+   "why": "NO_TARGET_PARAM",
+   "hops": "302"
+  },
+  {
+   "class": "tiki",
+   "key": "tiki-278141162-278141163",
+   "why": "NO_TARGET_PARAM",
+   "hops": "302"
+  },
+  {
+   "class": "tiki",
+   "key": "tiki-272420799-272420800",
+   "why": "NO_TARGET_PARAM",
+   "hops": "302"
+  },
+  {
+   "class": "tiki",
+   "key": "tiki-359484-54347",
+   "why": "NO_TARGET_PARAM",
+   "hops": "302"
+  },
+  {
+   "class": "tiki",
+   "key": "tiki-279331995-279331997",
+   "why": "NO_TARGET_PARAM",
+   "hops": "302"
+  },
+  {
+   "class": "tiki",
+   "key": "tiki-275929238-275929239",
+   "why": "NO_TARGET_PARAM",
+   "hops": "302"
+  },
+  {
+   "class": "tiki",
+   "key": "tiki-278879928-278879978",
+   "why": "NO_TARGET_PARAM",
+   "hops": "302"
+  },
+  {
+   "class": "tiki",
+   "key": "tiki-278777861-278826426",
+   "why": "NO_TARGET_PARAM",
+   "hops": "302"
+  },
+  {
+   "class": "tiki",
+   "key": "tiki-278715265-278715267",
+   "why": "NO_TARGET_PARAM",
+   "hops": "302"
+  },
+  {
+   "class": "tiki",
+   "key": "tiki-277228103-277228109",
+   "why": "NO_TARGET_PARAM",
+   "hops": "302"
+  },
+  {
+   "class": "book",
+   "key": "book-search-atomic-habits",
+   "why": "NO_TARGET_PARAM",
+   "hops": "302"
+  },
+  {
+   "class": "book",
+   "key": "book-search-hieu-ve-trai-tim",
+   "why": "NO_TARGET_PARAM",
+   "hops": "302"
+  },
+  {
+   "class": "book",
+   "key": "book-search-psychology-money",
+   "why": "NO_TARGET_PARAM",
+   "hops": "302"
+  },
+  {
+   "class": "book",
+   "key": "book-search-power-habit",
+   "why": "NO_TARGET_PARAM",
+   "hops": "302"
+  },
+  {
+   "class": "book",
+   "key": "book-search-dam-bi-ghet",
+   "why": "NO_TARGET_PARAM",
+   "hops": "302"
+  },
+  {
+   "class": "book",
+   "key": "book-search-nhat-ky-dang-thuy-tram",
+   "why": "NO_TARGET_PARAM",
+   "hops": "302"
+  },
+  {
+   "class": "book",
+   "key": "book-search-vang-bong-mot-thoi",
+   "why": "NO_TARGET_PARAM",
+   "hops": "302"
+  },
+  {
+   "class": "book",
+   "key": "book-search-tran-dan-tho",
+   "why": "NO_TARGET_PARAM",
+   "hops": "302"
+  },
+  {
+   "class": "book",
+   "key": "book-search-lich-su-viet-nam",
+   "why": "NO_TARGET_PARAM",
+   "hops": "302"
+  },
+  {
+   "class": "book",
+   "key": "book-search-van-minh-viet-nam",
+   "why": "NO_TARGET_PARAM",
+   "hops": "302"
+  },
+  {
+   "class": "book",
+   "key": "book-search-ngan-nam-ao-mu",
+   "why": "NO_TARGET_PARAM",
+   "hops": "302"
+  },
+  {
+   "class": "book",
+   "key": "book-search-rung-na-uy",
+   "why": "NO_TARGET_PARAM",
+   "hops": "302"
+  },
+  {
+   "class": "book",
+   "key": "book-search-mot-thoang-ruc-ro",
+   "why": "NO_TARGET_PARAM",
+   "hops": "302"
+  },
+  {
+   "class": "book",
+   "key": "book-search-hoang-tu-be",
+   "why": "NO_TARGET_PARAM",
+   "hops": "302"
+  },
+  {
+   "class": "book",
+   "key": "book-search-nha-gia-kim",
+   "why": "NO_TARGET_PARAM",
+   "hops": "302"
+  },
+  {
+   "class": "book",
+   "key": "book-search-cay-cam-ngot",
+   "why": "NO_TARGET_PARAM",
+   "hops": "302"
+  },
+  {
+   "class": "book",
+   "key": "book-search-meo-hai-au",
+   "why": "NO_TARGET_PARAM",
+   "hops": "302"
+  },
+  {
+   "class": "book",
+   "key": "book-search-khuyen-hoc",
+   "why": "NO_TARGET_PARAM",
+   "hops": "302"
+  },
+  {
+   "class": "book",
+   "key": "book-search-tuoi-tre-dang-gia",
+   "why": "NO_TARGET_PARAM",
+   "hops": "302"
+  },
+  {
+   "class": "book",
+   "key": "book-search-vu-tru",
+   "why": "NO_TARGET_PARAM",
+   "hops": "302"
+  },
+  {
    "class": "brand",
    "key": "doi-tac-highlands-zalo",
-   "why": "HTTP_503@6f91c6d1.jayt-studio-preview.pages.dev",
+   "why": "HTTP_503@07f47c55.jayt-studio-preview.pages.dev",
    "hops": "503"
   },
   {
    "class": "brand",
    "key": "doi-tac-coffeehouse-voucher",
-   "why": "HTTP_503@6f91c6d1.jayt-studio-preview.pages.dev",
+   "why": "HTTP_503@07f47c55.jayt-studio-preview.pages.dev",
    "hops": "503"
+  },
+  {
+   "class": "brand",
+   "key": "doi-tac-cellphones-promo",
+   "why": "NO_TARGET_PARAM",
+   "hops": "302"
   },
   {
    "class": "brand",
    "key": "doi-tac-cellphones-2010",
-   "why": "HTTP_503@6f91c6d1.jayt-studio-preview.pages.dev",
+   "why": "HTTP_503@07f47c55.jayt-studio-preview.pages.dev",
    "hops": "503"
   },
   {
    "class": "brand",
+   "key": "doi-tac-samsung-student",
+   "why": "NO_TARGET_PARAM",
+   "hops": "302"
+  },
+  {
+   "class": "brand",
+   "key": "doi-tac-vexere",
+   "why": "NO_TARGET_PARAM",
+   "hops": "302"
+  },
+  {
+   "class": "brand",
    "key": "doi-tac-nxbkimdong",
-   "why": "UNKNOWN_HOST_nxbkimdong.com.vn",
-   "hops": "302>302>200>200"
+   "why": "NO_TARGET_PARAM",
+   "hops": "302"
   },
   {
    "class": "brand",
    "key": "doi-tac-accesstrade-referral",
-   "why": "HTTP_503@6f91c6d1.jayt-studio-preview.pages.dev",
+   "why": "HTTP_503@07f47c55.jayt-studio-preview.pages.dev",
    "hops": "503"
   },
   {
    "class": "brand",
    "key": "brand-lazada-hub",
-   "why": "HTTP_503@6f91c6d1.jayt-studio-preview.pages.dev",
+   "why": "HTTP_503@07f47c55.jayt-studio-preview.pages.dev",
    "hops": "503"
   },
   {
    "class": "lazada",
    "key": "lazada-midmonth",
-   "why": "HTTP_503@6f91c6d1.jayt-studio-preview.pages.dev",
+   "why": "HTTP_503@07f47c55.jayt-studio-preview.pages.dev",
    "hops": "503"
   },
   {
    "class": "voucher-tiki",
    "key": "ma-tiki-79783306",
-   "why": "UNKNOWN_HOST_6f91c6d1.jayt-studio-preview.pages.dev",
+   "why": "UNKNOWN_HOST_07f47c55.jayt-studio-preview.pages.dev",
    "hops": "302>200"
   },
   {
    "class": "voucher-tiki",
    "key": "ma-tiki-79579837",
-   "why": "UNKNOWN_HOST_6f91c6d1.jayt-studio-preview.pages.dev",
+   "why": "UNKNOWN_HOST_07f47c55.jayt-studio-preview.pages.dev",
    "hops": "302>200"
   },
   {
    "class": "voucher-tiki",
    "key": "ma-tiki-79641353",
-   "why": "UNKNOWN_HOST_6f91c6d1.jayt-studio-preview.pages.dev",
+   "why": "UNKNOWN_HOST_07f47c55.jayt-studio-preview.pages.dev",
    "hops": "302>200"
   },
   {
    "class": "voucher-tiki",
    "key": "ma-tiki-78661702",
-   "why": "UNKNOWN_HOST_6f91c6d1.jayt-studio-preview.pages.dev",
+   "why": "UNKNOWN_HOST_07f47c55.jayt-studio-preview.pages.dev",
    "hops": "302>200"
   },
   {
    "class": "voucher-tiki",
    "key": "ma-tiki-79780676",
-   "why": "UNKNOWN_HOST_6f91c6d1.jayt-studio-preview.pages.dev",
+   "why": "UNKNOWN_HOST_07f47c55.jayt-studio-preview.pages.dev",
    "hops": "302>200"
   },
   {
    "class": "voucher-tiki",
    "key": "ma-tiki-79236469",
-   "why": "UNKNOWN_HOST_6f91c6d1.jayt-studio-preview.pages.dev",
+   "why": "UNKNOWN_HOST_07f47c55.jayt-studio-preview.pages.dev",
    "hops": "302>200"
   },
   {
    "class": "voucher-tiki",
    "key": "ma-tiki-79782412",
-   "why": "UNKNOWN_HOST_6f91c6d1.jayt-studio-preview.pages.dev",
+   "why": "UNKNOWN_HOST_07f47c55.jayt-studio-preview.pages.dev",
    "hops": "302>200"
   },
   {
    "class": "voucher-tiki",
    "key": "ma-tiki-79650805",
-   "why": "UNKNOWN_HOST_6f91c6d1.jayt-studio-preview.pages.dev",
+   "why": "UNKNOWN_HOST_07f47c55.jayt-studio-preview.pages.dev",
    "hops": "302>200"
   },
   {
    "class": "voucher-tiki",
    "key": "ma-tiki-77828625",
-   "why": "UNKNOWN_HOST_6f91c6d1.jayt-studio-preview.pages.dev",
+   "why": "UNKNOWN_HOST_07f47c55.jayt-studio-preview.pages.dev",
    "hops": "302>200"
   },
   {
    "class": "voucher-tiki",
    "key": "ma-tiki-78331184",
-   "why": "UNKNOWN_HOST_6f91c6d1.jayt-studio-preview.pages.dev",
+   "why": "UNKNOWN_HOST_07f47c55.jayt-studio-preview.pages.dev",
    "hops": "302>200"
   },
   {
    "class": "voucher-tiki",
    "key": "ma-tiki-79602390",
-   "why": "UNKNOWN_HOST_6f91c6d1.jayt-studio-preview.pages.dev",
+   "why": "UNKNOWN_HOST_07f47c55.jayt-studio-preview.pages.dev",
    "hops": "302>200"
   },
   {
    "class": "voucher-tiki",
    "key": "ma-tiki-77551040",
-   "why": "UNKNOWN_HOST_6f91c6d1.jayt-studio-preview.pages.dev",
+   "why": "UNKNOWN_HOST_07f47c55.jayt-studio-preview.pages.dev",
    "hops": "302>200"
   },
   {
    "class": "voucher-tiki",
    "key": "ma-tiki-79573228",
-   "why": "UNKNOWN_HOST_6f91c6d1.jayt-studio-preview.pages.dev",
+   "why": "UNKNOWN_HOST_07f47c55.jayt-studio-preview.pages.dev",
    "hops": "302>200"
   },
   {
    "class": "voucher-tiki",
    "key": "ma-tiki-78663805",
-   "why": "UNKNOWN_HOST_6f91c6d1.jayt-studio-preview.pages.dev",
+   "why": "UNKNOWN_HOST_07f47c55.jayt-studio-preview.pages.dev",
    "hops": "302>200"
   },
   {
    "class": "voucher-tiki",
    "key": "ma-tiki-69236231",
-   "why": "UNKNOWN_HOST_6f91c6d1.jayt-studio-preview.pages.dev",
+   "why": "UNKNOWN_HOST_07f47c55.jayt-studio-preview.pages.dev",
    "hops": "302>200"
   },
   {
    "class": "voucher-tiki",
    "key": "ma-tiki-79578939",
-   "why": "UNKNOWN_HOST_6f91c6d1.jayt-studio-preview.pages.dev",
+   "why": "UNKNOWN_HOST_07f47c55.jayt-studio-preview.pages.dev",
    "hops": "302>200"
   },
   {
    "class": "voucher-tiki",
    "key": "ma-tiki-78629466",
-   "why": "UNKNOWN_HOST_6f91c6d1.jayt-studio-preview.pages.dev",
+   "why": "UNKNOWN_HOST_07f47c55.jayt-studio-preview.pages.dev",
    "hops": "302>200"
   },
   {
    "class": "voucher-tiki",
    "key": "ma-tiki-79599138",
-   "why": "UNKNOWN_HOST_6f91c6d1.jayt-studio-preview.pages.dev",
+   "why": "UNKNOWN_HOST_07f47c55.jayt-studio-preview.pages.dev",
    "hops": "302>200"
   },
   {
    "class": "voucher-tiki",
    "key": "ma-tiki-79641352",
-   "why": "UNKNOWN_HOST_6f91c6d1.jayt-studio-preview.pages.dev",
+   "why": "UNKNOWN_HOST_07f47c55.jayt-studio-preview.pages.dev",
    "hops": "302>200"
   },
   {
    "class": "voucher-tiki",
    "key": "ma-tiki-79569042",
-   "why": "UNKNOWN_HOST_6f91c6d1.jayt-studio-preview.pages.dev",
+   "why": "UNKNOWN_HOST_07f47c55.jayt-studio-preview.pages.dev",
    "hops": "302>200"
   }
  ]
