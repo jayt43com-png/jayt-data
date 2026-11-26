@@ -398,14 +398,18 @@ async function resolveBaseSnapshotAndRoutes(sourceRoot) {
  const srcSnap = await readJsonOptional(join(sourceRoot, 'src/site-snapshot.json'));
  const cloudSnap = await readJsonOptional(join(sourceRoot, 'state/cloud/site-snapshot.json'));
  const hasItems = snap => Array.isArray(snap?.shelves) && snap.shelves.some(s => Array.isArray(s.items) && s.items.length > 0);
- const snapshot = hasItems(srcSnap) ? srcSnap : (hasItems(cloudSnap) ? cloudSnap : (srcSnap ?? cloudSnap));
+ const hasRemoteDeals = snap => hasItems(snap) && (snap.shelves.find(s => s.id === 'deals')?.items ?? []).some(i => String(i?.image ?? '').startsWith('https://'));
+ const snapshot = hasRemoteDeals(cloudSnap) && (!hasRemoteDeals(srcSnap) || !(parseTimeMs(srcSnap?.generatedAt) > parseTimeMs(cloudSnap?.generatedAt)))
+  ? cloudSnap
+  : (hasItems(srcSnap) ? srcSnap : (hasItems(cloudSnap) ? cloudSnap : (srcSnap ?? cloudSnap)));
  if (!snapshot || typeof snapshot !== 'object' || !Array.isArray(snapshot.shelves)) {
   throw Error('EXPORT_BASE_SNAPSHOT_MISSING');
  }
 
  const srcRoutes = await readJsonOptional(join(sourceRoot, 'src/snapshot-routes.json'));
  const cloudRoutes = await readJsonOptional(join(sourceRoot, 'state/cloud/snapshot-routes.json'));
- const routes = Array.isArray(srcRoutes) && srcRoutes.length > 0 ? srcRoutes : (Array.isArray(cloudRoutes) ? cloudRoutes : []);
+ const useCloudRoutes = snapshot === cloudSnap && Array.isArray(cloudRoutes) && cloudRoutes.length > 0;
+ const routes = useCloudRoutes ? cloudRoutes : (Array.isArray(srcRoutes) && srcRoutes.length > 0 ? srcRoutes : (Array.isArray(cloudRoutes) ? cloudRoutes : []));
  return {snapshot: structuredClone(snapshot), routes};
 }
 
