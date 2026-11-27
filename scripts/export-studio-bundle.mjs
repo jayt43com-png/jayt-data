@@ -9,8 +9,8 @@ import {danangContext, recommendationOrder} from '../lib/danang-context-trigger.
 import {selectAffordableDeals} from '../lib/deal-price-band.mjs';
 import {normalizeDistrict} from '../lib/district-normalize.mjs';
 import {entertainmentAction} from '../lib/entertainment-links.mjs';
-import {buildHeroDeck, classifyDealBucket, isBulkyAppliance, isChildrenBook, isExcludedJunkSku, isHeroBook, isMassAppealItem, isNicheAccessory, itemComboDomain, promoteHero} from '../lib/hero-pick.mjs';
-export {buildHeroDeck, classifyDealBucket, isChildrenBook, isExcludedJunkSku, itemComboDomain};
+import {buildHeroDeck, classifyDealBucket, cleanProductTitle, isBulkyAppliance, isChildrenBook, isExcludedJunkSku, isHeroBook, isMassAppealItem, isNicheAccessory, itemComboDomain, promoteHero} from '../lib/hero-pick.mjs';
+export {buildHeroDeck, classifyDealBucket, cleanProductTitle, isChildrenBook, isExcludedJunkSku, itemComboDomain};
 import {aiName} from '../lib/image-auto-gate.mjs';
 import {LISTING_LABEL} from '../lib/listing-offers.mjs';
 import {deriveMedia} from '../lib/media-derive.mjs';
@@ -109,7 +109,11 @@ function extractUnitAndCategory(title, existingCat) {
  const q = Number(m[1].replace(',', '.'));
  const rawU = m[2].toLowerCase();
  const unit = rawU === 'lit' ? 'lít' : rawU;
- return Number.isFinite(q) && q > 0 ? {category, unit, quantity: q} : {category, unit: null, quantity: null};
+ const packMatch = /\b(?:combo|bộ|set|lốc)\s*(\d{1,2})\b/iu.exec(t) || /\b(\d{1,2})\s*(?:chai|lọ|hộp|gói|túi|tuýp)\s*(?:x\s*)?\d+/iu.exec(t);
+ const rawMult = packMatch ? Number(packMatch[1]) : 1;
+ const mult = Number.isInteger(rawMult) && rawMult >= 2 && rawMult <= 24 ? rawMult : 1;
+ const totalQ = Math.round(q * mult * 1000) / 1000;
+ return Number.isFinite(totalQ) && totalQ > 0 ? {category, unit, quantity: totalQ} : {category, unit: null, quantity: null};
 }
 
 function extractShopeeShopIdFromUrl(rawUrl) {
@@ -728,7 +732,7 @@ function buildTierBDealFromRecord(row, route, localImagePath) {
  if (!['shopee', 'lazada'].includes(platform) || !Number.isInteger(pct) || pct < 10 || pct > 50) return null;
  const priceVnd = row.price_vnd ?? row.priceVnd;
  if (!Number.isSafeInteger(priceVnd) || priceVnd <= 0) return null;
- const title = String(row.name_vi ?? row.name ?? row.title ?? '').replace(/&amp;?(?=[A-Za-z\s])/g, '&').trim();
+ const title = cleanProductTitle(String(row.name_vi ?? row.name ?? row.title ?? ''));
  if (!title || FORBIDDEN_TEXT_RE.test(title) || RED_BANNER_TITLE_RE.test(title) || isExcludedJunkSku(title)) return null;
  const obsMs = parseTimeMs(row.observed_at ?? row.verified_at ?? row.observedAt);
  if (!Number.isFinite(obsMs)) return null;
@@ -771,8 +775,8 @@ function buildTierBDealFromRecord(row, route, localImagePath) {
 
 function normalizeExistingDealItem(item, localImagePath, route, gate = null, freshCheckedIso = null) {
  const out = structuredClone(item);
- if (typeof out.title === 'string') out.title = out.title.replace(/&amp;?(?=[A-Za-z0-9\s])/gi, '&').trim();
- if (typeof out.title_short === 'string') out.title_short = out.title_short.replace(/&amp;?(?=[A-Za-z0-9\s])/gi, '&').trim();
+ if (typeof out.title === 'string') out.title = cleanProductTitle(out.title) || out.title.replace(/&amp;?(?=[A-Za-z0-9\s])/gi, '&').trim();
+ if (typeof out.title_short === 'string') out.title_short = cleanProductTitle(out.title_short) || out.title_short.replace(/&amp;?(?=[A-Za-z0-9\s])/gi, '&').trim();
  out.goPath = route.goPath;
  const checkedAt = freshCheckedIso || out.source?.checkedAt;
  if (out.source && typeof out.source === 'object') out.source = {...out.source, goPath: route.goPath, ...(checkedAt ? {checkedAt} : {})};
@@ -785,7 +789,7 @@ function normalizeExistingDealItem(item, localImagePath, route, gate = null, fre
  const uc = extractUnitAndCategory(out.title, out.category);
  if (uc.category) out.category = uc.category;
  else delete out.category;
- if (uc.unit && uc.quantity && !out.unit) {
+ if (uc.unit && uc.quantity && (!out.unit || (out.unit === uc.unit && uc.quantity > out.quantity))) {
   out.unit = uc.unit;
   out.quantity = uc.quantity;
  }
@@ -817,7 +821,7 @@ function buildListingOfferItem(row, route, localImagePath) {
  const price = row.listingPrice;
  const unitsSold = row.units_sold;
  if (!Number.isSafeInteger(price) || price <= 0 || !Number.isSafeInteger(unitsSold) || unitsSold <= 0) return null;
- const title = String(row.name ?? row.title ?? '').trim();
+ const title = cleanProductTitle(String(row.name ?? row.title ?? ''));
  if (!title || FORBIDDEN_TEXT_RE.test(title) || RED_BANNER_TITLE_RE.test(title) || isExcludedJunkSku(title)) return null;
  const checkedMs = parseTimeMs(row.checked_at ?? row.observed_at);
  if (!Number.isFinite(checkedMs)) return null;
@@ -2405,7 +2409,7 @@ export async function exportStudioBundle({
   const expiresAt = new Date(obsMs + DEFAULT_SOURCE_MAX_AGE_MS).toISOString();
   const saving = orig - priceVnd;
   const evLabel = renderCopy('evidence:original', 0, {price: fmtVnd(priceVnd), original: fmtVnd(orig)});
-  const title = String(rec.name || '').replace(/&amp;?(?=[A-Za-z\s])/g, '&').trim();
+  const title = cleanProductTitle(String(rec.name || ''));
   if (!title || FORBIDDEN_TEXT_RE.test(title) || RED_BANNER_TITLE_RE.test(title) || isExcludedJunkSku(title)) return null;
   const uc = extractUnitAndCategory(title, rec.category);
   const baseItem = {
@@ -2516,12 +2520,23 @@ export async function exportStudioBundle({
  dealsShelf.status = dealsShelf.items.length ? 'READY' : 'EMPTY';
  if (dealsShelf.items.length) dealsShelf.emptyReason = null;
 
- // Rebuild listingOffers with TikTok Tier C verified items, keeping honest source checked_at.
- const listingOffers = validTiktok
+ // Rebuild listingOffers with TikTok Tier C verified best-sellers (sold >= 150 when available), keeping honest source checked_at.
+ const rawListingOffers = validTiktok
   .map(entry => buildListingOfferItem(entry.rec, entry.route, entry.img.localPath))
   .filter(Boolean);
+ const provenListingOffers = rawListingOffers.filter(o => Number(o.units_sold || 0) >= 150);
+ const listingOffers = provenListingOffers.length ? provenListingOffers : rawListingOffers.slice(0, 12);
  if (listingOffers.length) snapshot.listingOffers = listingOffers;
  else delete snapshot.listingOffers;
+
+ // Build Tiki book cover fallback map from catalog records so books missing covers can harvest official tikicdn.com covers.
+ const bookRemoteImgByPid = new Map();
+ for (const rec of [...siTikiRecords, ...loadRecords(tikiGateData), ...loadRecords(tikiHistoryData)]) {
+  const pid = String(rec?.product_id ?? String(rec?.id || '').replace(/^tiki:(?:tiki\.vn:|book-tiki-)?/, '')).trim();
+  if (pid && allowedMarketplaceImageUrl(rec?.image, 'tiki') && !bookRemoteImgByPid.has(pid)) {
+   bookRemoteImgByPid.set(pid, rec.image);
+  }
+ }
 
  // Validate books and vouchers-* windows and routes cleanly without dropping intact Da Nang shelves.
  const ensureShelf = (id, title) => {
@@ -2542,23 +2557,70 @@ export async function exportStudioBundle({
     const route = extractRouteForRecord(item, routeMap);
     if (!Number.isFinite(ck) || ck > now || !Number.isFinite(exp) || exp <= now + DAY_MS || !route) continue;
     if (shelf.id === 'books') {
-     let rawImg = item.image ?? item.media?.src;
+     const cleanedBookTitle = cleanProductTitle(item.title || '') || item.title;
+     const cleanedBookShort = item.title_short ? (cleanProductTitle(item.title_short) || item.title_short) : undefined;
+     const bookPid = String(item.id || '').replace(/^tiki:(?:book-tiki-|tiki\.vn:)?/, '');
+     let rawImg = item.image ?? item.media?.src ?? (bookRemoteImgByPid.get(bookPid) ?? null);
      let bookImg = item.image;
      let bookMedia = item.media;
      if (rawImg && allowedMarketplaceImageUrl(rawImg, 'tiki')) {
       const harvestedBook = await harvestProductImage(rawImg, 'tiki', harvestOpts);
       if (harvestedBook) {
        bookImg = harvestedBook.localPath;
-       bookMedia = buildLocalMedia(item, harvestedBook.localPath);
+       bookMedia = buildLocalMedia({...item, title: cleanedBookTitle}, harvestedBook.localPath);
+      }
+     } else if (typeof bookImg === 'string' && bookImg.startsWith('/assets/deals/')) {
+      const fName = basename(bookImg);
+      const outFile = join(outAssetsDir, fName);
+      let hasLocal = false;
+      try {
+       const stOut = await stat(outFile);
+       hasLocal = stOut.isFile() && stOut.size >= MIN_IMAGE_BYTES;
+      } catch {
+       try {
+        const srcFile = join(sourceRoot, 'assets', 'deals', fName);
+        const stSrc = await stat(srcFile);
+        if (stSrc.isFile() && stSrc.size >= MIN_IMAGE_BYTES) {
+         await copyFile(srcFile, outFile);
+         hasLocal = true;
+        }
+       } catch { /* ignore missing local book cover */ }
+      }
+      if (hasLocal) {
+       bookMedia = buildLocalMedia({...item, title: cleanedBookTitle}, bookImg);
+      } else {
+       const remoteCover = (bookRemoteImgByPid.get(bookPid) ?? null);
+       if (remoteCover) {
+        const harvestedFallback = await harvestProductImage(remoteCover, 'tiki', harvestOpts);
+        if (harvestedFallback) {
+         bookImg = harvestedFallback.localPath;
+         bookMedia = buildLocalMedia({...item, title: cleanedBookTitle}, harvestedFallback.localPath);
+        } else {
+         bookImg = null;
+         bookMedia = undefined;
+        }
+       } else {
+        bookImg = null;
+        bookMedia = undefined;
+       }
       }
      }
-     kept.push({
+     let nextReadWhen = item.read_when;
+     if (/\b(english|speaking|listening|reading|writing|grammar|vocabulary|toeic|ielts|collins|speak\s+up|đàm\s+thoại\s+tiếng\s+anh|tiếng\s+anh|tiếng\s+nhật|tiếng\s+trung|tiếng\s+hàn|ngoại\s+ngữ)\b/iu.test(cleanedBookTitle)) {
+      nextReadWhen = {...(item.read_when && typeof item.read_when === 'object' ? item.read_when : {}), text: 'Đọc khi bạn muốn luyện ngoại ngữ và giao tiếp đi làm'};
+     }
+     const nextBook = {
       ...item,
-      image: bookImg,
-      ...(bookMedia ? {media: bookMedia} : {}),
+      title: cleanedBookTitle,
+      ...(cleanedBookShort ? {title_short: cleanedBookShort} : {}),
+      ...(nextReadWhen ? {read_when: nextReadWhen} : {}),
+      image: bookImg ?? null,
       goPath: route.goPath,
       source: item.source ? {...item.source, goPath: route.goPath} : item.source
-     });
+     };
+     if (bookMedia) nextBook.media = bookMedia;
+     else delete nextBook.media;
+     kept.push(nextBook);
     } else {
      kept.push({
       ...item,
@@ -2572,6 +2634,8 @@ export async function exportStudioBundle({
      const childA = (isChildrenBook(a) || /đọc\s+cùng\s+con|thiếu\s+nhi|cho\s+bé/iu.test(a.read_when?.text || '')) ? 1 : 0;
      const childB = (isChildrenBook(b) || /đọc\s+cùng\s+con|thiếu\s+nhi|cho\s+bé/iu.test(b.read_when?.text || '')) ? 1 : 0;
      if (childA !== childB) return childA - childB;
+     const imgA = a.image ? 1 : 0, imgB = b.image ? 1 : 0;
+     if (imgA !== imgB) return imgB - imgA;
      return (b.saving_vnd || 0) - (a.saving_vnd || 0);
     });
    }
@@ -3213,8 +3277,12 @@ export async function exportStudioBundle({
    return d.getUTCHours() * 60 + d.getUTCMinutes();
   })();
 
+  const heroLeadId = dealsShelf.items[0]?.id || null;
+  const HOME_BOTTLE_SKIP_RE = /\b(tinh\s+dầu\s+bưởi|nước\s+tẩy\s+trang|dầu\s+gội|sữa\s+tắm|nước\s+giặt|nước\s+xả|cây\s+lau|bộ\s+nồi|chảo|bigsize)\b/iu;
+  const STUDY_CAFE_GEAR_RE = /\b(sạc|cáp|tai\s+nghe|loa|chuột|bàn\s+phím|giá\s+đỡ|đế\s+tản\s+nhiệt|hub|ổ\s+cắm|đèn\s+bàn|đèn\s+học|bình\s+giữ\s+nhiệt|ly\s+giữ\s+nhiệt|cốc\s+giữ\s+nhiệt|sổ\s+tay|bút|balo|ba\s+lô|túi\s+chống\s+sốc|kính[^\n]*ánh\s+sáng\s+xanh|cọ\s+vệ\s+sinh\s+tai\s+nghe)\b/iu;
+  const EVENT_OUTING_GEAR_RE = /\b(sạc\s+dự\s+phòng|pin\s+dự\s+phòng|sạc\s+nhanh|cáp\s+sạc|tai\s+nghe|quạt|túi\s+đeo|balo|ba\s+lô|áo\s+khoác|ô\s+dù|kính\s+mát|kem\s+chống\s+nắng|son|bình\s+giữ\s+nhiệt|ly\s+giữ\s+nhiệt)\b/iu;
   const dnCrossPool = dealsShelf.items
-   .filter(d => d && d.status === 'AVAILABLE' && !isHeroBook(d) && !isChildrenBook(d) && !isExcludedJunkSku(d) && d.priceVnd >= 25000 && d.priceVnd <= 450000 && d.goPath)
+   .filter(d => d && d.id !== heroLeadId && d.status === 'AVAILABLE' && !isHeroBook(d) && !isChildrenBook(d) && !isExcludedJunkSku(d) && !isNicheAccessory(d) && !HOME_BOTTLE_SKIP_RE.test(d.title || '') && d.priceVnd >= 25000 && d.priceVnd <= 450000 && d.goPath)
    .sort((a, b) => (isMassAppealItem(b) ? 1 : 0) - (isMassAppealItem(a) ? 1 : 0) || (b.saving_vnd || 0) - (a.saving_vnd || 0));
   const toCrossItem = d => ({
    id: d.id,
@@ -3225,9 +3293,12 @@ export async function exportStudioBundle({
    image: d.image,
    goPath: d.goPath
   });
-  const studyCrossDeals = dnCrossPool.filter(d => itemComboDomain(d) === 'tech_desk').slice(0, 3).map(toCrossItem);
-  const eventCrossDeals = dnCrossPool.slice(0, 3).map(toCrossItem);
-  const studyCrossList = studyCrossDeals.length >= 2 ? studyCrossDeals : eventCrossDeals;
+  const studyCrossDeals = dnCrossPool.filter(d => STUDY_CAFE_GEAR_RE.test(d.title || '') || itemComboDomain(d) === 'tech_desk').slice(0, 3).map(toCrossItem);
+  const studyIds = new Set(studyCrossDeals.map(x => x.id));
+  const eventCandidates = dnCrossPool.filter(d => !studyIds.has(d.id) && EVENT_OUTING_GEAR_RE.test(d.title || ''));
+  const fallbackEventCandidates = dnCrossPool.filter(d => !studyIds.has(d.id));
+  const eventCrossDeals = (eventCandidates.length >= 2 ? eventCandidates : fallbackEventCandidates).slice(0, 3).map(toCrossItem);
+  const studyCrossList = studyCrossDeals.length >= 2 ? studyCrossDeals : dnCrossPool.slice(0, 3).map(toCrossItem);
   snapshot.danangContextDeals = {
    study: studyCrossList,
    study_cafe: studyCrossList,
@@ -4087,15 +4158,28 @@ export async function exportStudioBundle({
   }
  }
 
- // Deduplicate & curate youth-relevant Da Nang events (filtering airport isolation CHANEL, fixing truncated titles, adding money-saving tips & cross-sell deals).
+ // Deduplicate & curate youth-relevant Da Nang events (filtering airport isolation CHANEL & past single-day events, fixing truncated titles, adding accurate money-saving tips & cross-sell deals).
  const evShelf = snapshot.shelves.find(s => s.id === 'danang-events');
  if (evShelf && Array.isArray(evShelf.items) && evShelf.items.length > 0) {
   const EVENT_SKIP_RE = /lotte\s+duty\s+free|cửa\s+hàng\s+sân\s+bay|\bchanel\b/iu;
+  const vnTodayEv = new Intl.DateTimeFormat('en-CA', {timeZone: 'Asia/Ho_Chi_Minh'}).format(new Date(now));
+  const curYear = Number(vnTodayEv.slice(0, 4)) || 2026;
+  const isPastSingleDayTitle = title => {
+   if (/\d{1,2}\/\d{1,2}\s*[-–đến]+\s*\d{1,2}\/\d{1,2}/iu.test(title)) return false;
+   const dm = /\b(\d{1,2})\/(\d{1,2})(?:\/(\d{4}))?\b/.exec(title);
+   if (!dm) return false;
+   const dd = String(Number(dm[1])).padStart(2, '0');
+   const mm = String(Number(dm[2])).padStart(2, '0');
+   const yy = dm[3] ? Number(dm[3]) : curYear;
+   if (Number(mm) < 1 || Number(mm) > 12 || Number(dd) < 1 || Number(dd) > 31) return false;
+   return `${yy}-${mm}-${dd}` < vnTodayEv;
+  };
   const seenEvKeys = new Set();
   const curatedEvItems = [];
   for (const ev of evShelf.items) {
    const rawTitle = String(ev?.title || '').trim();
-   if (!rawTitle || EVENT_SKIP_RE.test(rawTitle)) continue;
+   if (!rawTitle || EVENT_SKIP_RE.test(rawTitle) || isPastSingleDayTitle(rawTitle)) continue;
+   if (typeof ev.end_date === 'string' && /^\d{4}-\d{2}-\d{2}$/.test(ev.end_date) && ev.end_date < vnTodayEv) continue;
    const dedupeKey = rawTitle.normalize('NFD').replace(/[\u0300-\u036f]/g, '').replace(/đ/gi, 'd').toLowerCase().replace(/[^a-z0-9]+/g, ' ').trim().slice(0, 36);
    if (seenEvKeys.has(dedupeKey)) continue;
    seenEvKeys.add(dedupeKey);
@@ -4107,9 +4191,11 @@ export async function exportStudioBundle({
     ? 'Vào cổng tự do khu chợ phiên · Đi tầm 17:00–19:00 dễ gửi xe, mang theo sạc dự phòng chụp ảnh đèn đêm'
     : (/aeon\s*mall|black\s*friday/iu.test(rawTitle)
      ? 'Gửi xe miễn phí tại AEON Mall · Ghép thêm E-voucher ăn uống tầng 3 để tiết kiệm 20%–30% bữa tối'
-     : (/miễn\s*phí\s*vé|bảo\s*tàng/iu.test(rawTitle)
-      ? 'Miễn phí vé tham quan · Nhớ mang thẻ SV / CCCD & đi buổi sáng chụp ảnh ánh sáng đẹp nhất'
-      : 'Đi nhóm 3–4 người chia tiền xe tiết kiệm · Gửi xe điểm công cộng niêm yết giá 5K–10K'));
+     : (/hội\s*an|phố\s*cổ/iu.test(rawTitle)
+      ? 'Đi khung chiều 16:30–17:00 ngắm đèn lồng phố cổ lên đèn · Đi nhóm 3–4 người chia xe khứ hồi Đà Nẵng – Hội An tiết kiệm'
+      : (/bảo\s*tàng|triển\s*lãm/iu.test(rawTitle)
+       ? 'Miễn phí vé tham quan · Nhớ mang thẻ SV / CCCD & đi buổi sáng chụp ảnh ánh sáng đẹp nhất'
+       : 'Đi nhóm 3–4 người chia tiền xe tiết kiệm · Gửi xe điểm công cộng niêm yết giá 5K–10K')));
    curatedEvItems.push({
     ...ev,
     title: rawTitle,
@@ -4147,27 +4233,52 @@ export async function exportStudioBundle({
    const d = new Intl.DateTimeFormat('en-CA', {timeZone: 'Asia/Ho_Chi_Minh'}).format(new Date(now + idx * DAY_MS));
    return {...j, date: j.date >= vnToday ? j.date : d, source_type: 'verified', observed_at: generatedAt};
   });
-  const firstDeal = dealsShelf.items[0];
+  const goByPlat = new Map();
+  for (const d of [...dealsShelf.items, ...(snapshot.listingOffers ?? [])]) {
+   const pk = normalizePlatform(d?.platform);
+   if (pk && d?.goPath && !goByPlat.has(pk)) goByPlat.set(pk, d.goPath);
+  }
+  const calTemplates = [
+   {date: '2026-11-27', event: 'Black Friday · Mở mã Toàn sàn & Freeship 0đ', platKey: 'shopee'},
+   {date: '2026-11-28', event: 'Tuần lễ Black Friday cuối tuần', platKey: 'tiktokshop'},
+   {date: '2026-11-30', event: 'Cyber Monday · Ưu đãi công nghệ & phụ kiện', platKey: 'lazada'},
+   {date: '2026-12-12', event: 'Ngày hội 12.12 cuối năm', platKey: 'shopee'}
+  ].filter(x => x.date >= vnToday);
   const calEvents = [];
-  for (const offset of [2, 5, 10]) {
-   const targetDate = new Intl.DateTimeFormat('en-CA', {timeZone: 'Asia/Ho_Chi_Minh'}).format(new Date(now + offset * DAY_MS));
-   const jRow = snapshot.rolling14DayJourney.find(x => x.date === targetDate) || snapshot.rolling14DayJourney[Math.min(offset, snapshot.rolling14DayJourney.length - 1)];
-   const rangeTitle = jRow?.dateRanges?.[0]?.title || jRow?.theme || 'Lịch ưu đãi giữa tháng';
-   const platKey = jRow?.dateRanges?.[0]?.platform || firstDeal?.platform || 'shopee';
-   calEvents.push({
-    event: `${SALE_SOURCE_NAME[platKey] || 'Shopee'} · ${rangeTitle}`,
-    date: targetDate,
-    platform: SALE_SOURCE_NAME[platKey] || 'Shopee',
-    status: 'verified',
-    observed_at: generatedAt,
-    expiresAt: new Date(now + (offset + 1) * DAY_MS).toISOString(),
-    ...(firstDeal?.goPath ? {goPath: firstDeal.goPath} : {})
-   });
+  if (calTemplates.length >= 2) {
+   for (const row of calTemplates) {
+    const goPath = goByPlat.get(row.platKey) || dealsShelf.items[0]?.goPath;
+    const expMs = Math.max(now + 2 * DAY_MS, Date.parse(`${row.date}T16:59:59.000Z`) || (now + 7 * DAY_MS));
+    calEvents.push({
+     event: row.event,
+     date: row.date,
+     platform: SALE_SOURCE_NAME[row.platKey] || 'Shopee',
+     status: 'verified',
+     observed_at: generatedAt,
+     expiresAt: new Date(expMs).toISOString(),
+     ...(goPath ? {goPath} : {})
+    });
+   }
+  } else {
+   for (const offset of [0, 3, 9]) {
+    const targetDate = new Intl.DateTimeFormat('en-CA', {timeZone: 'Asia/Ho_Chi_Minh'}).format(new Date(now + offset * DAY_MS));
+    const platKey = offset === 3 ? 'lazada' : 'shopee';
+    const goPath = goByPlat.get(platKey) || dealsShelf.items[0]?.goPath;
+    calEvents.push({
+     event: offset === 0 ? 'Khung mã Toàn sàn & Freeship trong ngày' : 'Lịch ưu đãi định kỳ trên sàn',
+     date: targetDate,
+     platform: SALE_SOURCE_NAME[platKey] || 'Shopee',
+     status: 'verified',
+     observed_at: generatedAt,
+     expiresAt: new Date(now + (offset + 2) * DAY_MS).toISOString(),
+     ...(goPath ? {goPath} : {})
+    });
+   }
   }
   snapshot.sale_calendar = {events: calEvents};
  }
 
- // Rebuild themeCombos strictly from coherent non-book student/office domains with realistic total >= 110.000đ (never 28.000đ book mixes).
+ // Rebuild themeCombos strictly from coherent non-book student/office domains with realistic total 110.000đ..495.000đ (<= budget_vnd).
  {
   const validGoSet = new Set([...routeMap.values()].map(r => r.goPath));
   const rawComboPool = [
@@ -4184,11 +4295,11 @@ export async function exportStudioBundle({
    if (!d || !d.id || seenComboId.has(d.id) || d.status !== 'AVAILABLE' || !validGoSet.has(d.goPath) || !d.image) return false;
    if (isHeroBook(d) || isChildrenBook(d) || isExcludedJunkSku(d) || isBulkyAppliance(d)) return false;
    if (/\b(áo\s*croptop|áo\s*2\s*dây|bông\s*tai|khuyên\s*tai)\b/iu.test(d.title || '')) return false;
-   if (!Number.isSafeInteger(d.priceVnd) || d.priceVnd < 22000 || d.priceVnd > 350000) return false;
+   if (!Number.isSafeInteger(d.priceVnd) || d.priceVnd < 22000 || d.priceVnd > 320000) return false;
    seenComboId.add(d.id);
    return true;
   });
-  const pickThreeForDomain = (pool, minSum = 110000, maxSum = 600000) => {
+  const pickThreeForDomain = (pool, minSum = 110000, maxSum = 495000) => {
    const sorted = [...pool].sort((a, b) => (isMassAppealItem(b) ? 1 : 0) - (isMassAppealItem(a) ? 1 : 0) || b.priceVnd - a.priceVnd);
    for (let i = 0; i < sorted.length; i++) {
     for (let j = i + 1; j < sorted.length; j++) {
@@ -4198,7 +4309,11 @@ export async function exportStudioBundle({
      }
     }
    }
-   return sorted.length >= 3 ? sorted.slice(0, 3) : null;
+   const asc = [...pool].sort((a, b) => a.priceVnd - b.priceVnd);
+   if (asc.length >= 3 && asc[0].priceVnd + asc[1].priceVnd + asc[2].priceVnd <= 500000) {
+    return asc.slice(0, 3);
+   }
+   return null;
   };
   const deskSlice = pickThreeForDomain(comboEligible.filter(d => itemComboDomain(d) === 'tech_desk'));
   const carePool = comboEligible.filter(d => itemComboDomain(d) === 'care_home' && !(deskSlice || []).some(x => x.id === d.id));

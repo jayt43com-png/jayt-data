@@ -1,6 +1,6 @@
 import assert from 'node:assert/strict';
 import {test} from 'node:test';
-import {classifyDealBucket, heroScore, isExcludedJunkSku, isNicheAccessory, pickHeroIndex, promoteHero} from '../lib/hero-pick.mjs';
+import {classifyDealBucket, cleanProductTitle, heroScore, isExcludedJunkSku, isNicheAccessory, pickHeroIndex, promoteHero} from '../lib/hero-pick.mjs';
 
 const card = (id, extra = {}) => ({id, title: 'San pham ' + id, image: 'https://x/a.jpg', priceVnd: 100000, saving_vnd: 50000, sold: 0, ...extra});
 test('hero score needs a picture, a price and a real saving', () => {
@@ -45,4 +45,12 @@ test('Wave 7: junk mold/teacher-gift filter, niche silver/spice/29k demotion, an
  assert.equal(classifyDealBucket({id: 'e1', title: 'Nước tẩy trang La Roche-Posay 400ml', category: 'Chăm sóc cá nhân', priceVnd: 320000}), 'essential_80_350');
  assert.equal(classifyDealBucket({id: 'f1', title: 'Áo giữ nhiệt nam cổ cao lót nỉ', category: 'Thời trang', priceVnd: 189000}), 'essential_80_350');
  assert.equal(classifyDealBucket({id: 'o1', title: 'Nồi chiên không dầu 5L', category: 'Gia dụng', priceVnd: 890000}), 'other');
+});
+
+test('Wave 8: cleanProductTitle fixes glued category suffixes and Uper typo; niche camera/lens demoted', () => {
+ assert.equal(cleanProductTitle('Bộ cọ vệ sinh tai nghe 3 trong 1 tiện lợi làm sạchPhụ Kiện Điện Thoại'), 'Bộ cọ vệ sinh tai nghe 3 trong 1 tiện lợi làm sạch');
+ assert.equal(cleanProductTitle('Sách Collins - English For Life - Speaking B2 Uper'), 'Sách Collins - English For Life - Speaking B2 Upper');
+ assert.equal(isNicheAccessory('Ống kính Apexel Macro 100mm cho điện thoại'), true);
+ assert.equal(isNicheAccessory('Camera IP ngoài trời Ezviz H8C 2K'), true);
+ assert.equal(isNicheAccessory('Đèn LED trợ sáng từ tính Ulanzi M10'), true);
 });
