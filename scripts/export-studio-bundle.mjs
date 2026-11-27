@@ -2438,7 +2438,7 @@ export async function exportStudioBundle({
     observed_at: generatedAt,
     expires_at: new Date(expMs).toISOString()
    });
-  } else if (extraRawShopeeCoupons.filter(x => !x.freeshipHighlight).length < 6) {
+  } else if (extraRawShopeeCoupons.filter(x => !x.freeshipHighlight).length < 65) {
    const discVal = Number(r.discount_value) >= 1000 ? Number(r.discount_value) : 0;
    if (discVal <= 0) continue;
    extraRawShopeeCoupons.push({
