@@ -3293,10 +3293,11 @@ export async function exportStudioBundle({
   })();
 
   const heroLeadId = dealsShelf.items[0]?.id || null;
-  const HOME_BOTTLE_SKIP_RE = /\b(tinh\s+dầu\s+bưởi|nước\s+tẩy\s+trang|dầu\s+gội|sữa\s+tắm|nước\s+giặt|nước\s+xả|cây\s+lau|bộ\s+nồi|chảo|bigsize)\b/iu;
-  const STUDY_CAFE_GEAR_RE = /\b(sạc|cáp|tai\s+nghe|loa|chuột|bàn\s+phím|giá\s+đỡ|đế\s+tản\s+nhiệt|hub|ổ\s+cắm|đèn\s+bàn|đèn\s+học|bình\s+giữ\s+nhiệt|ly\s+giữ\s+nhiệt|cốc\s+giữ\s+nhiệt|sổ\s+tay|bút|balo|ba\s+lô|túi\s+chống\s+sốc|kính[^\n]*ánh\s+sáng\s+xanh|cọ\s+vệ\s+sinh\s+tai\s+nghe)\b/iu;
-  const EVENT_OUTING_GEAR_RE = /\b(sạc\s+dự\s+phòng|pin\s+dự\s+phòng|sạc\s+nhanh|cáp\s+sạc|tai\s+nghe|quạt|túi\s+đeo|balo|ba\s+lô|áo\s+khoác|ô\s+dù|kính\s+mát|kem\s+chống\s+nắng|son|bình\s+giữ\s+nhiệt|ly\s+giữ\s+nhiệt)\b/iu;
-  const dnCrossPool = dealsShelf.items
+  const HOME_BOTTLE_SKIP_RE = /\b(downy|comfort|omo|ariel|sunlight|vim|gift|nước\s+xả|nước\s+giặt|bột\s+giặt|viên\s+giặt|nước\s+rửa\s+chén|lau\s+sàn|tinh\s+dầu\s+bưởi|nước\s+tẩy\s+trang|dầu\s+gội|dầu\s+xả|sữa\s+tắm|lăn\s+khử\s+mùi|xịt\s+khử\s+mùi|cây\s+lau|bộ\s+nồi|chảo|bigsize|pijama|bộ\s+ngủ)\b/iu;
+  const STUDY_CAFE_GEAR_RE = /\b(sạc\s+nhanh|củ\s+sạc|cáp\s+sạc|sạc\s+dự\s+phòng|tai\s+nghe|loa\s+bluetooth|chuột\s+(?:không\s+dây|máy\s+tính|gaming|bluetooth|logitech)|bàn\s+phím|giá\s+đỡ|đế\s+tản\s+nhiệt|hub|ổ\s+cắm|đèn\s+bàn|đèn\s+học|bình\s+giữ\s+nhiệt|ly\s+giữ\s+nhiệt|cốc\s+giữ\s+nhiệt|sổ\s+tay|bút|balo|ba\s+lô|túi\s+chống\s+sốc|kính[^\n]*ánh\s+sáng\s+xanh|cọ\s+vệ\s+sinh\s+tai\s+nghe)\b/iu;
+  const EVENT_OUTING_GEAR_RE = /\b(sạc\s+dự\s+phòng|pin\s+dự\s+phòng|sạc\s+nhanh|cáp\s+sạc|tai\s+nghe|quạt|túi\s+đeo|balo|ba\s+lô|áo\s+khoác|hoodies?|sweater|áo\s+giữ\s+nhiệt|du\s+lịch|áo\s+mưa|ô\s+dù|kính|kem\s+chống\s+nắng|kem\s+che\s+khuyết\s+điểm|son|bình\s+giữ\s+nhiệt|ly\s+giữ\s+nhiệt|gậy\s+chụp)\b/iu;
+  const CLOTHING_SKIP_STUDY_RE = /\b(áo|hoodies?|sweater|váy|đầm|quần|pijama)\b/iu;
+  const dnCrossPool = [...dealsShelf.items, ...(snapshot.listingOffers ?? [])]
    .filter(d => d && d.id !== heroLeadId && d.status === 'AVAILABLE' && !isHeroBook(d) && !isChildrenBook(d) && !isExcludedJunkSku(d) && !isNicheAccessory(d) && !HOME_BOTTLE_SKIP_RE.test(d.title || '') && d.priceVnd >= 25000 && d.priceVnd <= 450000 && d.goPath)
    .sort((a, b) => (isMassAppealItem(b) ? 1 : 0) - (isMassAppealItem(a) ? 1 : 0) || (b.saving_vnd || 0) - (a.saving_vnd || 0));
   const toCrossItem = d => ({
@@ -3308,12 +3309,11 @@ export async function exportStudioBundle({
    image: d.image,
    goPath: d.goPath
   });
-  const studyCrossDeals = dnCrossPool.filter(d => STUDY_CAFE_GEAR_RE.test(d.title || '') || itemComboDomain(d) === 'tech_desk').slice(0, 3).map(toCrossItem);
+  const studyCrossDeals = dnCrossPool.filter(d => !CLOTHING_SKIP_STUDY_RE.test(d.title || '') && (STUDY_CAFE_GEAR_RE.test(d.title || '') || itemComboDomain(d) === 'tech_desk')).slice(0, 3).map(toCrossItem);
   const studyIds = new Set(studyCrossDeals.map(x => x.id));
   const eventCandidates = dnCrossPool.filter(d => !studyIds.has(d.id) && EVENT_OUTING_GEAR_RE.test(d.title || ''));
-  const fallbackEventCandidates = dnCrossPool.filter(d => !studyIds.has(d.id));
-  const eventCrossDeals = (eventCandidates.length >= 2 ? eventCandidates : fallbackEventCandidates).slice(0, 3).map(toCrossItem);
-  const studyCrossList = studyCrossDeals.length >= 2 ? studyCrossDeals : dnCrossPool.slice(0, 3).map(toCrossItem);
+  const eventCrossDeals = eventCandidates.length >= 2 ? eventCandidates.slice(0, 3).map(toCrossItem) : [];
+  const studyCrossList = studyCrossDeals.length >= 2 ? studyCrossDeals : [];
   snapshot.danangContextDeals = {
    study: studyCrossList,
    study_cafe: studyCrossList,
@@ -4190,6 +4190,44 @@ export async function exportStudioBundle({
    return `${yy}-${mm}-${dd}` < vnTodayEv;
   };
   const seenEvKeys = new Set();
+  const usedEventTips = new Set();
+  const EVENT_TIP_RULES = [
+   [/đêm\s*rằm|tắt\s*đèn|hoa\s*đăng/iu, 'Phố cổ tắt đèn động cơ từ 18:00 · Gửi xe đầu đường Hai Bà Trưng (10K) để đi bộ ngắm hoa đăng dọc sông Hoài'],
+   [/dệt\s*ánh\s*sáng|hội\s*thi|cuộc\s*thi/iu, 'Trưng bày đèn lồng nghệ thuật miễn phí ngoài trời · Đi trước 17:30 chọn góc chụp cầu An Hội thoáng người'],
+   [/đèn\s*lồng|lantern/iu, 'Miễn phí dạo dọc bờ sông Hoài ngắm đèn lồng · Đi nhóm 4 người chia xe khứ hồi Đà Nẵng – Hội An chỉ ~60K/người'],
+   [/sheraton|furama|intercontinental|mikazuki|resort/iu, 'Vào khu chợ phiên lễ hội mở cửa tự do · Đi khung 17:00–18:30 ngắm biển lên đèn, quét QR lẻ từng quầy không ép mua gói'],
+   [/christmas|giáng\s*sinh|noel/iu, 'Miễn phí vé vào cổng chợ phiên Giáng sinh · Gửi xe bãi chính niêm yết 5K–10K, gọi phần ăn chung nhóm tiết kiệm 25%'],
+   [/aeon\s*mall|black\s*friday/iu, 'Gửi xe miễn phí tại AEON Mall · Ghép thêm E-voucher ăn uống tầng 3 để tiết kiệm 20%–30% bữa tối'],
+   [/cầu\s*rồng|phun\s*lửa|phun\s*nước/iu, 'Xem miễn phí từ vỉa hè Trần Hưng Đạo thoáng tầm mắt · Gửi xe bãi niêm yết 10K trước 20:40 tránh kẹt đầu cầu'],
+   [/bảo\s*tàng|triển\s*lãm|mỹ\s*thuật/iu, 'Miễn phí hoặc giảm vé tham quan khi mang thẻ SV / CCCD · Đi khung 09:00–10:30 ánh sáng tự nhiên chụp ảnh đẹp'],
+   [/chợ\s*đêm|helio|sơn\s*trà/iu, 'Vào cổng tự do không thu vé · Xem bảng giá niêm yết từng quầy và chia món nhóm 3–4 người thử được nhiều đặc sản'],
+   [/hội\s*an|phố\s*cổ/iu, 'Khung 16:30–17:30 nắng dịu không mất vé dạo tuyến ngoài · Ghé hẻm Trần Phú uống nước Mót và ăn cao lầu giá bình dân']
+  ];
+  const EVENT_TIP_FALLBACKS = [
+   'Đi nhóm 3–4 người chia cước xe tiết kiệm · Gửi xe bãi công cộng có bảng giá niêm yết 5K–10K',
+   'Đi sớm 20–30 phút trước giờ khai mạc dễ gửi xe sát cổng · Mang sẵn sạc dự phòng và bình nước cá nhân',
+   'Đặt điểm đón xe cách khu tập trung 150m sau 21:00 để tránh phụ phí giờ tan sự kiện',
+   'Kiểm tra lịch hoạt động khung chiều tối · Kết hợp ăn tối quán lân cận có giá niêm yết trước khi vào sự kiện',
+   'Ưu tiên thanh toán quét mã QR tại quầy chính thức · Đi chung nhóm bạn chia chi phí ăn vặt gọn nhẹ',
+   'Chọn khung giờ đầu buổi chiều tối vắng khách chụp ảnh thoáng · Giữ vé xe tại điểm trông giữ của ban tổ chức'
+  ];
+  const pickUniqueEventTip = rawTitle => {
+   for (const [re, candidate] of EVENT_TIP_RULES) {
+    if (re.test(rawTitle) && !usedEventTips.has(candidate)) {
+     usedEventTips.add(candidate);
+     return candidate;
+    }
+   }
+   for (const fb of EVENT_TIP_FALLBACKS) {
+    if (!usedEventTips.has(fb)) {
+     usedEventTips.add(fb);
+     return fb;
+    }
+   }
+   const numbered = `Đi sớm trước giờ cao điểm để gửi xe bãi niêm yết 5K–10K · Đi nhóm ${3 + (usedEventTips.size % 3)} người chia xe tiết kiệm`;
+   usedEventTips.add(numbered);
+   return numbered;
+  };
   const curatedEvItems = [];
   for (const ev of evShelf.items) {
    const rawTitle = String(ev?.title || '').trim();
@@ -4202,15 +4240,7 @@ export async function exportStudioBundle({
    if (!cleanShort || /mùa\s+thứ$/iu.test(cleanShort) || cleanShort.length < 14) {
     cleanShort = rawTitle.length <= 58 ? rawTitle : shortenTitle(rawTitle) || rawTitle;
    }
-   const dealTip = /christmas|giáng\s*sinh/iu.test(rawTitle)
-    ? 'Vào cổng tự do khu chợ phiên · Đi tầm 17:00–19:00 dễ gửi xe, mang theo sạc dự phòng chụp ảnh đèn đêm'
-    : (/aeon\s*mall|black\s*friday/iu.test(rawTitle)
-     ? 'Gửi xe miễn phí tại AEON Mall · Ghép thêm E-voucher ăn uống tầng 3 để tiết kiệm 20%–30% bữa tối'
-     : (/hội\s*an|phố\s*cổ/iu.test(rawTitle)
-      ? 'Đi khung chiều 16:30–17:00 ngắm đèn lồng phố cổ lên đèn · Đi nhóm 3–4 người chia xe khứ hồi Đà Nẵng – Hội An tiết kiệm'
-      : (/bảo\s*tàng|triển\s*lãm/iu.test(rawTitle)
-       ? 'Miễn phí vé tham quan · Nhớ mang thẻ SV / CCCD & đi buổi sáng chụp ảnh ánh sáng đẹp nhất'
-       : 'Đi nhóm 3–4 người chia tiền xe tiết kiệm · Gửi xe điểm công cộng niêm yết giá 5K–10K')));
+   const dealTip = pickUniqueEventTip(rawTitle);
    curatedEvItems.push({
     ...ev,
     title: rawTitle,
