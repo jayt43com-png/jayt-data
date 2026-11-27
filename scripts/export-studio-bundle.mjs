@@ -666,8 +666,12 @@ function buildListingOfferItem(row, route, localImagePath) {
  const checkedAt = new Date(checkedMs).toISOString();
  const expiresAt = new Date(checkedMs + DEFAULT_SOURCE_MAX_AGE_MS).toISOString();
  const uc = extractUnitAndCategory(title, row.category);
+ const rawListingId = String(row.id ?? `tiktokshop:tiktok.com:${row.product_id ?? Date.now()}`);
+ const normListingId = /^tiktokshop:[^:]+$/i.test(rawListingId)
+  ? rawListingId.replace(/^tiktokshop:/i, 'tiktokshop:tiktok.com:')
+  : rawListingId;
  const item = {
-  id: String(row.id ?? `tiktokshop:${row.product_id ?? Date.now()}`),
+  id: normListingId,
   title,
   platform: 'tiktokshop',
   listing_tier: 'C',
@@ -3984,8 +3988,12 @@ export async function exportStudioBundle({
   const srcIso = new Date(parseTimeMs(entry.rec.checked_at ?? entry.rec.observed_at)).toISOString();
   const obsIso = observedStamp(entry.img.verifiedAt) ?? srcIso;
   if (!liveAgeOk(obsIso)) continue;
+  const rawLiveTtId = String(entry.rec.id ?? '');
+  const normLiveTtId = /^tiktokshop:[^:]+$/i.test(rawLiveTtId)
+   ? rawLiveTtId.replace(/^tiktokshop:/i, 'tiktokshop:tiktok.com:')
+   : rawLiveTtId;
   const row = makeLiveDealMulti({
-   id: entry.rec.id, platformKey: 'tiktokshop', name: entry.rec.name,
+   id: normLiveTtId, platformKey: 'tiktokshop', name: entry.rec.name,
    priceVnd: entry.rec.listingPrice, listingPriceVnd: entry.rec.listingPrice,
    listingTier: 'C', unitsSold: entry.rec.units_sold,
    route: entry.route, localImagePath: entry.img.localPath,
