@@ -2529,14 +2529,17 @@ export async function exportStudioBundle({
  if (listingOffers.length) snapshot.listingOffers = listingOffers;
  else delete snapshot.listingOffers;
 
- // Build Tiki book cover fallback map from catalog records so books missing covers can harvest official tikicdn.com covers.
+ // Build Tiki book cover fallback map from catalog records & deals shelf so books missing covers harvest official tikicdn.com covers.
  const bookRemoteImgByPid = new Map();
- for (const rec of [...siTikiRecords, ...loadRecords(tikiGateData), ...loadRecords(tikiHistoryData)]) {
-  const pid = String(rec?.product_id ?? String(rec?.id || '').replace(/^tiki:(?:tiki\.vn:|book-tiki-)?/, '')).trim();
-  if (pid && allowedMarketplaceImageUrl(rec?.image, 'tiki') && !bookRemoteImgByPid.has(pid)) {
-   bookRemoteImgByPid.set(pid, rec.image);
+ const dealsShelfItems = snapshot.shelves.find(s => s.id === 'deals')?.items ?? [];
+ for (const rec of [...dealsShelfItems, ...siTikiRecords, ...loadRecords(tikiGateData), ...loadRecords(tikiHistoryData)]) {
+  const pid = String(rec?.product_id ?? String(rec?.id || '').replace(/^(?:tiki:)?(?:tiki\.vn:|book-tiki-)?/, '')).replace(/^\d+_/, '').trim();
+  const candidateImg = rec?.image ?? rec?.media?.src ?? null;
+  if (pid && candidateImg && (allowedMarketplaceImageUrl(candidateImg, 'tiki') || String(candidateImg).startsWith('/assets/deals/')) && !bookRemoteImgByPid.has(pid)) {
+   bookRemoteImgByPid.set(pid, candidateImg);
   }
  }
+ let kimDongCoverFetches = 0;
 
  // Validate books and vouchers-* windows and routes cleanly without dropping intact Da Nang shelves.
  const ensureShelf = (id, title) => {
@@ -2559,9 +2562,21 @@ export async function exportStudioBundle({
     if (shelf.id === 'books') {
      const cleanedBookTitle = cleanProductTitle(item.title || '') || item.title;
      const cleanedBookShort = item.title_short ? (cleanProductTitle(item.title_short) || item.title_short) : undefined;
-     const bookPid = String(item.id || '').replace(/^tiki:(?:book-tiki-|tiki\.vn:)?/, '');
+     const bookPid = String(item.id || '').replace(/^(?:tiki:)?(?:book-tiki-|tiki\.vn:)?/, '').replace(/^\d+_/, '');
      let rawImg = item.image ?? item.media?.src ?? (bookRemoteImgByPid.get(bookPid) ?? null);
-     let bookImg = item.image;
+     if (!rawImg && !harvestOpts?.noFetch && /^\d+$/.test(bookPid) && kimDongCoverFetches < 3 && /Kim Đồng/i.test(String(item.author_line || '') + ' ' + cleanedBookTitle)) {
+      kimDongCoverFetches++;
+      try {
+       const fFn = harvestOpts?.fetchImpl || globalThis.fetch;
+       const tkRes = fFn ? await fFn(`https://tiki.vn/api/v2/products/${bookPid}`, {headers: {'user-agent': 'Mozilla/5.0'}}) : null;
+       if (tkRes?.ok) {
+        const tkJson = await tkRes.json();
+        const tkThumb = tkJson?.thumbnail_url || tkJson?.images?.[0]?.base_url || null;
+        if (tkThumb && allowedMarketplaceImageUrl(tkThumb, 'tiki')) rawImg = tkThumb;
+       }
+      } catch { /* ignore optional Tiki cover lookup */ }
+     }
+     let bookImg = item.image || (typeof rawImg === 'string' && rawImg.startsWith('/assets/deals/') ? rawImg : null);
      let bookMedia = item.media;
      if (rawImg && allowedMarketplaceImageUrl(rawImg, 'tiki')) {
       const harvestedBook = await harvestProductImage(rawImg, 'tiki', harvestOpts);
