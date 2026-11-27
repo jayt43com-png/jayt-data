@@ -9,8 +9,8 @@ import {danangContext, recommendationOrder} from '../lib/danang-context-trigger.
 import {selectAffordableDeals} from '../lib/deal-price-band.mjs';
 import {normalizeDistrict} from '../lib/district-normalize.mjs';
 import {entertainmentAction} from '../lib/entertainment-links.mjs';
-import {buildHeroDeck, isBulkyAppliance, isChildrenBook, isExcludedJunkSku, isHeroBook, isMassAppealItem, isNicheAccessory, itemComboDomain, promoteHero} from '../lib/hero-pick.mjs';
-export {buildHeroDeck, isChildrenBook, isExcludedJunkSku, itemComboDomain};
+import {buildHeroDeck, classifyDealBucket, isBulkyAppliance, isChildrenBook, isExcludedJunkSku, isHeroBook, isMassAppealItem, isNicheAccessory, itemComboDomain, promoteHero} from '../lib/hero-pick.mjs';
+export {buildHeroDeck, classifyDealBucket, isChildrenBook, isExcludedJunkSku, itemComboDomain};
 import {aiName} from '../lib/image-auto-gate.mjs';
 import {LISTING_LABEL} from '../lib/listing-offers.mjs';
 import {deriveMedia} from '../lib/media-derive.mjs';
@@ -381,129 +381,273 @@ function buildLocalMedia(item, localImagePath) {
 const CORE_STUDENT_OFFICE_CATS = new Set(['Phụ kiện', 'Gia dụng', 'Làm đẹp', 'Chăm sóc cá nhân', 'Văn phòng phẩm']);
 export const isHeavyOrOver2M = item => isBulkyAppliance(item) || Number(item?.priceVnd) > 2000000;
 
+const MICRO_INTIMATE_OR_EARRING_RE = /\b(áo\s*lót|áo\s*quây|croptop|áo\s*2\s*dây|bông\s*tai|khuyên\s*tai)\b/iu;
+
+function variantClusterKey(item) {
+ const rawTitle = String(item?.title ?? item?.name_vi ?? item?.name ?? '').normalize('NFC').trim();
+ if (!rawTitle) return null;
+ if (/^(?:sản\s+phẩm|thiet\s+bi|thiết\s+bị|mon|món)\b[^\n]*\bmẫu\s+\d+\b/iu.test(rawTitle)) return null;
+ const folded = rawTitle.normalize('NFD').replace(/[\u0300-\u036f]/g, '').replace(/đ/gi, 'd').toLowerCase();
+ if (/\broyal\s+towel\b/.test(folded)) return 'brand:royal-towel';
+ if (/\bke\s+(?:dung\s+)?m[yi]\s+pham\b/.test(folded)) return 'line:ke-my-pham';
+ if (/\bpostcard\b[^\n]*\b(?:decor|dan\s+tuong|vintage|sticker)\b/.test(folded)) return 'line:postcard-decor';
+ if (/\b(?:remote\s+dieu\s+khien|dieu\s+khien\s+(?:thay\s+the|tivi|tv\b|dieu\s+hoa|giong\s+noi))\b/.test(folded)) return 'line:remote-thay-the';
+ if (/\bmo\s+hinh\b[^\n]*\b(?:one\s+piece|zoro|luffy|ace\b|gojo|sukuna|chainsaw|pochita)\b/.test(folded)) return 'line:mo-hinh-anime';
+ if (/\bbanh\s+mochi\b/.test(folded)) return 'line:banh-mochi';
+ if (/\bmam\s+da\b[^\n]*\bmuoi\s+chua\s+cay\b/.test(folded)) return 'line:mam-da';
+ if (/\bm[yi]\s+tom\s+su\s+phu\s+khang\b/.test(folded)) return 'line:mi-su-phu-khang';
+ if (/\bquan\s+tay\b[^\n]*\bfmstyle\b/.test(folded)) return 'line:quan-tay-fmstyle';
+ const stem = folded
+  .replace(/^\[[^\]]+\]\s*/g, '')
+  .replace(/^\([^)]+\)\s*/g, '')
+  .replace(/\b(?:combo|bo|set|goi|bich|hop|lo|chai|tuyp)\s+\d+(?:\s*[-–]\s*\d+)*\b/g, ' ')
+  .replace(/\b\d+(?:[.,]\d+)?\s*(?:x\s*\d+(?:[.,]\d+)?)?\s*(?:cm|mm|m|ml|l|lit|g|gr|gram|kg|w|mah|inch|cai|chiec|doi|to|vien)\b/g, ' ')
+  .replace(/\b(?:khach\s+san|soi\s+cotton|soi\s+tre|bamboo|mem\s+min|tham\s+hut\s+tot|khong\s+xo\s+long|khong\s+phai\s+mau|an\s+toan\s+cho\s+da)\b/g, ' ')
+  .replace(/[^a-z0-9]+/g, ' ')
+  .trim()
+  .split(/\s+/)
+  .filter(w => w.length >= 2)
+  .slice(0, 5)
+  .join('-');
+ if (!stem || stem.split('-').length < 3) return null;
+ const plat = normalizePlatform(item?.platform) || String(item?.platform || '');
+ const shop = item?.shop_id ? String(item.shop_id) : plat;
+ return `stem:${plat}:${shop}:${stem}`;
+}
+
+function isDemotedNicheDeal(item) {
+ return isNicheAccessory(item) || MICRO_INTIMATE_OR_EARRING_RE.test(String(item?.title ?? item?.name_vi ?? item?.name ?? ''));
+}
+
 function merchandisingPriority(item) {
  const price = Number(item?.priceVnd) || 0;
  const uc = extractUnitAndCategory(item?.title, item?.category);
  const cat = uc.category || '';
- const niche = isNicheAccessory(item) || /\b(áo lót|croptop|bông tai|khuyên tai)\b/iu.test(String(item?.title || ''));
+ const niche = isDemotedNicheDeal(item);
  const mass = isMassAppealItem(item);
  const isCoreCat = CORE_STUDENT_OFFICE_CATS.has(cat);
+ const bucket = classifyDealBucket(item);
+ const inGoldenBucket = (bucket === 'essential_80_350' || bucket === 'tech_150_600') && price >= 65000 && price <= 650000;
  const realSaving = Number(item?.saving_vnd) > 0 ? Number(item.saving_vnd) : 0;
  const declaredPct = Number(item?.sale_pct_declared) > 0 ? Number(item.sale_pct_declared) : 0;
  const baseValue = realSaving > 0 ? realSaving : Math.round((price * declaredPct) / 100);
- const valueSignal = mass ? Math.round(baseValue * 1.25) : (niche ? Math.round(baseValue * 0.6) : baseValue);
- let band = 3;
- if (price >= 25000 && price <= 700000 && !niche && (mass || isCoreCat)) band = 0;
- else if (price > 0 && price <= 700000 && !niche) band = 1;
- else if (price <= 2000000) band = 2;
+ const valueSignal = mass ? Math.round(baseValue * 1.3) : (niche ? Math.round(baseValue * 0.5) : (isCoreCat ? Math.round(baseValue * 1.1) : baseValue));
+ let band = 6;
+ if (!niche && inGoldenBucket && (mass || isCoreCat)) band = 0;
+ else if (!niche && inGoldenBucket) band = 1;
+ else if (!niche && price >= 65000 && price <= 650000) band = 2;
+ else if (!niche && price > 650000 && price <= 700000) band = 3;
+ else if (!niche && price > 700000 && price <= 2000000) band = 4;
+ else if (!niche && price > 0 && price < 65000) band = 5;
  return {band, valueSignal};
+}
+
+function enforceTop8Diversity(list) {
+ if (list.length <= 8) return list;
+ const top8 = list.slice(0, 8), tail = list.slice(8);
+ const topCounts = new Map();
+ for (const item of top8) topCounts.set(item.platform, (topCounts.get(item.platform) ?? 0) + 1);
+ const fitsRun = (cand, pos) => {
+  const prev1 = top8[pos - 1]?.platform, prev2 = top8[pos - 2]?.platform;
+  const next1 = top8[pos + 1]?.platform, next2 = top8[pos + 2]?.platform;
+  if (cand.platform === prev1 && cand.platform === prev2) return false;
+  if (cand.platform === next1 && cand.platform === next2) return false;
+  if (cand.platform === prev1 && cand.platform === next1) return false;
+  return true;
+ };
+ for (let i = 7; i >= 1; i--) {
+  const p = top8[i].platform;
+  if ((topCounts.get(p) ?? 0) <= 3) continue;
+  const swapIdx = tail.findIndex(cand => (topCounts.get(cand.platform) ?? 0) < 3 && fitsRun(cand, i));
+  const fallbackIdx = swapIdx !== -1 ? swapIdx : tail.findIndex(cand => (topCounts.get(cand.platform) ?? 0) < 3);
+  if (fallbackIdx !== -1) {
+   const [replacement] = tail.splice(fallbackIdx, 1, top8[i]);
+   top8[i] = replacement;
+   topCounts.set(p, topCounts.get(p) - 1);
+   topCounts.set(replacement.platform, (topCounts.get(replacement.platform) ?? 0) + 1);
+  }
+ }
+ if (topCounts.size < 3) {
+  for (let i = 7; i >= 1 && topCounts.size < 3; i--) {
+   const p = top8[i].platform;
+   if ((topCounts.get(p) ?? 0) <= 1) continue;
+   const newPlatIdx = tail.findIndex(cand => !topCounts.has(cand.platform) && fitsRun(cand, i));
+   const fallbackPlatIdx = newPlatIdx !== -1 ? newPlatIdx : tail.findIndex(cand => !topCounts.has(cand.platform));
+   if (fallbackPlatIdx !== -1) {
+    const [replacement] = tail.splice(fallbackPlatIdx, 1, top8[i]);
+    top8[i] = replacement;
+    topCounts.set(p, topCounts.get(p) - 1);
+    topCounts.set(replacement.platform, 1);
+   }
+  }
+ }
+ return [...top8, ...tail];
 }
 
 export function balanceDealsShelf(items) {
  const cleanItems = (items ?? []).filter(item => !isExcludedJunkSku(item) && !isChildrenBook(item));
  if (!cleanItems.length) return [];
- const lifestyle = [];
+ const rawLifestyle = [];
  const books = [];
  const heavy = [];
  for (const item of cleanItems) {
   if (isHeavyOrOver2M(item)) heavy.push(item);
   else if (isHeroBook(item)) books.push(item);
-  else lifestyle.push(item);
+  else rawLifestyle.push(item);
  }
 
- lifestyle.sort((a, b) => {
+ rawLifestyle.sort((a, b) => {
   const pa = merchandisingPriority(a), pb = merchandisingPriority(b);
   if (pa.band !== pb.band) return pa.band - pb.band;
   return pb.valueSignal - pa.valueSignal || (Number(a.priceVnd) || 0) - (Number(b.priceVnd) || 0);
  });
  books.sort((a, b) => (Number(b.saving_vnd) || 0) - (Number(a.saving_vnd) || 0) || (Number(a.priceVnd) || 0) - (Number(b.priceVnd) || 0));
 
- const affordable = selectAffordableDeals(lifestyle, {
-  maxPrice: 700000,
+ // Deduplicate near-identical shop/brand variants (e.g. Royal Towel): keep at most 1 item >= 65.000đ on main shelf and 1 item < 50.000đ for under-50K filler.
+ const clustersWithUnder50 = new Set();
+ const clustersWithGe65 = new Set();
+ for (const item of rawLifestyle) {
+  const ck = variantClusterKey(item);
+  if (!ck) continue;
+  const price = Number(item?.priceVnd) || 0;
+  if (price >= 65000) clustersWithGe65.add(ck);
+  else if (price > 0 && price < 50000) clustersWithUnder50.add(ck);
+ }
+ const clusterState = new Map();
+ const lifestyle = [];
+ for (const item of rawLifestyle) {
+  const ck = variantClusterKey(item);
+  if (!ck) {
+   lifestyle.push(item);
+   continue;
+  }
+  const price = Number(item?.priceVnd) || 0;
+  const st = clusterState.get(ck) ?? {ge65: 0, lt50: 0, mid50to65: 0};
+  if (price >= 65000) {
+   if (st.ge65 < 1) {
+    st.ge65++;
+    clusterState.set(ck, st);
+    lifestyle.push(item);
+   }
+  } else if (price > 0 && price < 50000) {
+   if (st.lt50 < 1) {
+    st.lt50++;
+    clusterState.set(ck, st);
+    lifestyle.push(item);
+   }
+  } else if (!clustersWithGe65.has(ck) && !clustersWithUnder50.has(ck) && st.mid50to65 < 1) {
+   st.mid50to65++;
+   clusterState.set(ck, st);
+   lifestyle.push(item);
+  }
+ }
+
+ // Partition into Golden Zone + upper non-heavy (>= 65.000đ, non-niche), Under-65K (< 65.000đ, non-niche), and demoted Niche items.
+ const leadLifestyle = [];
+ const under65Lifestyle = [];
+ const nicheLifestyle = [];
+ for (const item of lifestyle) {
+  const price = Number(item?.priceVnd) || 0;
+  if (isDemotedNicheDeal(item)) nicheLifestyle.push(item);
+  else if (price > 0 && price < 65000) under65Lifestyle.push(item);
+  else leadLifestyle.push(item);
+ }
+
+ // If a platform exists in lifestyle but has 0 items in leadLifestyle and leadLifestyle has < 3 platforms, pull 1 representative so Top 8 CB-01/I3 holds.
+ const allLifestylePlats = new Set(lifestyle.map(x => x.platform));
+ const leadPlats = new Set(leadLifestyle.map(x => x.platform));
+ if (leadPlats.size < Math.min(3, allLifestylePlats.size) || leadLifestyle.length < 8) {
+  const fallbackPool = [...under65Lifestyle, ...nicheLifestyle];
+  for (const cand of fallbackPool) {
+   if (leadPlats.size < Math.min(3, allLifestylePlats.size) && !leadPlats.has(cand.platform)) {
+    leadLifestyle.push(cand);
+    leadPlats.add(cand.platform);
+   }
+  }
+  for (const cand of fallbackPool) {
+   if (leadLifestyle.length >= 8) break;
+   if (!leadLifestyle.some(x => x.id === cand.id)) leadLifestyle.push(cand);
+  }
+ }
+ const leadSet = new Set(leadLifestyle.map(x => x.id));
+ const remainingUnder65 = under65Lifestyle.filter(x => !leadSet.has(x.id));
+ const remainingNiche = nicheLifestyle.filter(x => !leadSet.has(x.id));
+
+ const affordable = selectAffordableDeals(leadLifestyle, {
+  maxPrice: 650000,
   perCategoryMax: 3,
   perPlatformMin: {shopee: 1, lazada: 1, tiki: 1, cellphones: 1, tiktokshop: 1}
  });
- const leadIds = new Set(affordable.selected.map(item => item.id));
- const orderedLifestyle = [
+ const affordableIds = new Set(affordable.selected.map(item => item.id));
+ const orderedLead = [
   ...affordable.selected,
-  ...lifestyle.filter(item => !leadIds.has(item.id))
+  ...leadLifestyle.filter(item => !affordableIds.has(item.id))
  ];
 
- const mixedLifestyle = orderedLifestyle.length
-  ? interleavePlatforms(orderedLifestyle, {window: Math.min(16, orderedLifestyle.length), maxRun: 2, maxPerPlatform: 3}).items
+ const mixedLead = orderedLead.length
+  ? interleavePlatforms(orderedLead, {window: Math.min(16, orderedLead.length), maxRun: 2, maxPerPlatform: 3}).items
   : [];
 
- // Promote best 25k..700k non-book Hero within lifestyle pool (fallback to full list only when lifestyle is empty).
+ // Promote best 65k..650k non-book non-niche Hero within lead pool (fallback to full list only when lifestyle is empty).
  let front = [];
- let restBooks = books;
- if (mixedLifestyle.length) {
-  const heroed = promoteHero(mixedLifestyle, {window: mixedLifestyle.length}).items;
-  front = [
+ let deferredUnder65 = [];
+ const restBooks = books;
+ if (mixedLead.length) {
+  const heroed = promoteHero(mixedLead, {window: mixedLead.length, minPrice: 65000, maxPrice: 650000}).items;
+  const interleavedLead = [
    heroed[0],
    ...interleavePlatforms(heroed.slice(1), {window: Math.min(11, Math.max(0, heroed.length - 1)), maxRun: 2, maxPerPlatform: 3}).items
   ].filter(Boolean);
+  const diverseLead = enforceTop8Diversity(interleavedLead);
+  const nicheGe65 = remainingNiche.filter(x => (Number(x?.priceVnd) || 0) >= 65000);
+  const nicheLt65 = remainingNiche.filter(x => (Number(x?.priceVnd) || 0) < 65000);
+  const mixedNicheGe65 = nicheGe65.length
+   ? interleavePlatforms(nicheGe65, {window: nicheGe65.length, maxRun: 2, maxPerPlatform: 4}).items
+   : [];
+  const mixedUnder65 = remainingUnder65.length
+   ? interleavePlatforms(remainingUnder65, {window: remainingUnder65.length, maxRun: 2, maxPerPlatform: 4}).items
+   : [];
+  const mixedNicheLt65 = nicheLt65.length
+   ? interleavePlatforms(nicheLt65, {window: nicheLt65.length, maxRun: 2, maxPerPlatform: 4}).items
+   : [];
+  if (diverseLead.length >= 8 && new Set(diverseLead.slice(0, 8).map(x => x.platform)).size >= Math.min(3, allLifestylePlats.size)) {
+   front = [...diverseLead, ...mixedNicheGe65];
+   deferredUnder65 = [...mixedUnder65, ...mixedNicheLt65];
+  } else {
+   front = enforceTop8Diversity([...diverseLead, ...mixedNicheGe65, ...mixedUnder65, ...mixedNicheLt65]);
+  }
  } else if (books.length || heavy.length) {
-  const fallbackAll = promoteHero([...books, ...heavy], {window: books.length + heavy.length}).items;
-  return fallbackAll.map((item, idx) => ({...item, rank: idx + 1}));
- }
-
- // Enforce Top 8 platform diversity (>= 3 platforms when available, <= 3 per platform, no 3-in-a-row) inside `front`.
- if (front.length > 8) {
-  const top8 = front.slice(0, 8), tailFront = front.slice(8);
-  const topCounts = new Map();
-  for (const item of top8) topCounts.set(item.platform, (topCounts.get(item.platform) ?? 0) + 1);
-  const fitsRun = (cand, pos) => {
-   const prev1 = top8[pos - 1]?.platform, prev2 = top8[pos - 2]?.platform;
-   const next1 = top8[pos + 1]?.platform, next2 = top8[pos + 2]?.platform;
-   if (cand.platform === prev1 && cand.platform === prev2) return false;
-   if (cand.platform === next1 && cand.platform === next2) return false;
-   if (cand.platform === prev1 && cand.platform === next1) return false;
-   return true;
-  };
-  for (let i = 7; i >= 1; i--) {
-   const p = top8[i].platform;
-   if ((topCounts.get(p) ?? 0) <= 3) continue;
-   const swapIdx = tailFront.findIndex(cand => (topCounts.get(cand.platform) ?? 0) < 3 && fitsRun(cand, i));
-   const fallbackIdx = swapIdx !== -1 ? swapIdx : tailFront.findIndex(cand => (topCounts.get(cand.platform) ?? 0) < 3);
-   if (fallbackIdx !== -1) {
-    const [replacement] = tailFront.splice(fallbackIdx, 1, top8[i]);
-    top8[i] = replacement;
-    topCounts.set(p, topCounts.get(p) - 1);
-    topCounts.set(replacement.platform, (topCounts.get(replacement.platform) ?? 0) + 1);
-   }
-  }
-  // Ensure >= 3 distinct platforms in top8 if tailFront holds an unrepresented platform.
-  if (topCounts.size < 3) {
-   for (let i = 7; i >= 1 && topCounts.size < 3; i--) {
-    const p = top8[i].platform;
-    if ((topCounts.get(p) ?? 0) <= 1) continue;
-    const newPlatIdx = tailFront.findIndex(cand => !topCounts.has(cand.platform) && fitsRun(cand, i));
-    if (newPlatIdx !== -1) {
-     const [replacement] = tailFront.splice(newPlatIdx, 1, top8[i]);
-     top8[i] = replacement;
-     topCounts.set(p, topCounts.get(p) - 1);
-     topCounts.set(replacement.platform, 1);
-    }
-   }
-  }
-  front = [...top8, ...tailFront];
+  const fallbackAll = promoteHero([...books, ...heavy], {window: books.length + heavy.length, minPrice: 65000, maxPrice: 650000}).items;
+  return fallbackAll.map((item, idx) => ({...item, deal_bucket: classifyDealBucket(item), rank: idx + 1}));
  }
 
  // Assemble with strict positional guardrails:
  // - Positions 0..11 (Top 12): <= 1 book, 0 heavy/over-2M items (when non-heavy pool has >= 12).
  // - Positions 0..15 (Top 16): 0 heavy/over-2M items (when non-heavy pool has >= 16).
+ // - Under-65K items sit in the lower half of `deals` (after >=65K lead/books, before heavy >2M).
+ let remainingBooks = restBooks;
+ if (front.length >= 8 && new Set(front.slice(0, 8).map(x => x.platform)).size < 3 && remainingBooks.length > 0) {
+  const top8Plats = new Set(front.slice(0, 8).map(x => x.platform));
+  const bookIdx = remainingBooks.findIndex(b => !top8Plats.has(b.platform));
+  if (bookIdx !== -1) {
+   const [pickedBook] = remainingBooks.slice(bookIdx, bookIdx + 1);
+   remainingBooks = [...remainingBooks.slice(0, bookIdx), ...remainingBooks.slice(bookIdx + 1)];
+   front = enforceTop8Diversity([...front.slice(0, 7), pickedBook, ...front.slice(7)]);
+  }
+ }
  let assembled;
  if (front.length >= 12) {
-  const lead16 = [...front.slice(0, 12), ...front.slice(12), ...restBooks];
+  const lead16 = [...front.slice(0, 12), ...front.slice(12), ...remainingBooks, ...deferredUnder65];
   assembled = [...lead16, ...heavy];
  } else {
-  const allowedBookInTop12 = restBooks.slice(0, 1);
-  const deferredBooks = restBooks.slice(1);
-  assembled = [...front, ...allowedBookInTop12, ...deferredBooks, ...heavy];
+  const allowedBookInTop12 = remainingBooks.slice(0, front.some(x => isHeroBook(x)) ? 0 : 1);
+  const deferredBooks = remainingBooks.slice(allowedBookInTop12.length);
+  assembled = [...front, ...allowedBookInTop12, ...deferredUnder65, ...deferredBooks, ...heavy];
  }
 
- // Enforce 60% single-platform dominance cap by trimming excess items of the dominant platform from the BACK first,
- // so Hero (index 0), Top 8 diversity, and Top 16 non-heavy guardrails remain intact.
+ // Enforce 60% single-platform dominance cap by trimming excess items of the dominant platform from the BACK first
+ // (preferring to trim demoted niche/heavy/books first and keeping up to 8 under-50K items for #gia-nho when possible),
+ // while keeping Hero (index 0), Top 8 diversity, and Top 16 non-heavy guardrails intact.
  const distinctPlatforms = new Set(assembled.map(item => item.platform)).size;
  let capped = assembled;
  if (distinctPlatforms >= 2) {
@@ -517,16 +661,30 @@ export function balanceDealsShelf(items) {
    const maxAllowed = Math.floor((others * 3) / 2);
    let toDrop = Math.max(0, count - maxAllowed);
    const dropIndexes = new Set();
-   for (let idx = assembled.length - 1; idx >= 1 && toDrop > 0; idx--) {
-    if (assembled[idx].platform === platform) {
+   const under50DomIdxs = [];
+   for (let idx = 8; idx < assembled.length; idx++) {
+    const it = assembled[idx];
+    if (it.platform === platform && Number(it.priceVnd) > 0 && Number(it.priceVnd) < 50000 && !isDemotedNicheDeal(it)) {
+     under50DomIdxs.push(idx);
+    }
+   }
+   const protectedUnder50 = new Set(under50DomIdxs.slice(0, 8));
+   for (let idx = assembled.length - 1; idx >= 8 && toDrop > 0; idx--) {
+    if (assembled[idx].platform === platform && !protectedUnder50.has(idx)) {
      dropIndexes.add(idx);
      toDrop--;
     }
    }
-   capped = assembled.filter((_, idx) => !dropIndexes.has(idx));
+   for (let idx = assembled.length - 1; idx >= 1 && toDrop > 0; idx--) {
+    if (assembled[idx].platform === platform && !dropIndexes.has(idx)) {
+     dropIndexes.add(idx);
+     toDrop--;
+    }
+   }
+   capped = enforceTop8Diversity(assembled.filter((_, idx) => !dropIndexes.has(idx)));
   }
  }
- return capped.map((item, index) => ({...item, rank: index + 1}));
+ return capped.map((item, index) => ({...item, deal_bucket: classifyDealBucket(item), rank: index + 1}));
 }
 
 async function resolveBaseSnapshotAndRoutes(sourceRoot) {
@@ -691,6 +849,7 @@ function buildListingOfferItem(row, route, localImagePath) {
   ...(uc.unit && uc.quantity ? {unit: uc.unit, quantity: uc.quantity} : {})
  };
  item.media = buildLocalMedia(item, localImagePath);
+ item.deal_bucket = classifyDealBucket(item);
  return item;
 }
 
@@ -1906,6 +2065,12 @@ export function validateExportedBundle(bundle, {now = Date.now(), maxLiveAgeMs =
  for (const card of snap?.heroDeck ?? []) {
   if (isExcludedJunkSku(card) || !routeSet.has(card?.goPath)) errors.push('HERO_DECK_INVALID:' + card?.key);
  }
+ for (const ev of snap?.evoucherDeals43 ?? []) {
+  if (!ev || typeof ev.goPath !== 'string' || !/^\/go\/snapshot-[A-Za-z0-9_-]+$/.test(ev.goPath) || !routeSet.has(ev.goPath) ||
+   ![ev.title, ev.subtitle, ev.priceLabel, ev.badge, ev.category].every(txt => copyGate(txt) && toneGate(txt))) {
+   errors.push('EVOUCHER_DEALS_43_INVALID:' + ev?.id);
+  }
+ }
  const rawText = JSON.stringify(bundle);
  if (Buffer.byteLength(rawText, 'utf8') > 11 * 1024 * 1024) errors.push('BUNDLE_EXCEEDS_WORKER_12MB_LIMIT');
  if (FORBIDDEN_TEXT_RE.test(rawText)) errors.push('FORBIDDEN_COMMISSION_WORD');
@@ -2045,18 +2210,64 @@ export async function exportStudioBundle({
   seenShopeeIds.add(idKey);
   shopeeExtraInputs.push({rec, route, idKey});
  }
- const STUDENT_DAILY_UNDER80K_RE = /\b(khăn\s*tắm|khăn\s*mặt|trà\s*gừng|kính[^\n]*ánh\s*sáng\s*xanh|socola|kẹo\s*cà\s*phê|đèn\s*led|cọ\s*quét\s*mặt\s*nạ|áo\s*giữ\s*nhiệt|túi\s*đeo\s*chéo|son\s*bóng)\b/iu;
+ const STUDENT_DAILY_UNDER80K_RE = /\b(khăn\s*tắm|khăn\s*mặt|trà\s*gừng|kính[^\n]*ánh\s*sáng\s*xanh|socola|kẹo\s*cà\s*phê|đèn\s*led|cọ\s*quét\s*mặt\s*nạ|áo\s*giữ\s*nhiệt|túi\s*đeo\s*chéo|túi\s*vải\s*canvas|balo|ba\s*lô|dầu\s*gội|khử\s*mùi|toner|son\s*bóng)\b/iu;
  const LOW_PRIORITY_MICRO_RE = /\b(áo\s*croptop|áo\s*2\s*dây|bông\s*tai|khuyên\s*tai|khuôn\s*silicon|bột\s*chiên)\b/iu;
  shopeeExtraInputs.sort((a, b) => {
   const nicheDiff = (isNicheAccessory(a.rec) ? 1 : 0) - (isNicheAccessory(b.rec) ? 1 : 0);
   if (nicheDiff !== 0) return nicheDiff;
   const microDiff = (LOW_PRIORITY_MICRO_RE.test(a.rec.name || '') ? 1 : 0) - (LOW_PRIORITY_MICRO_RE.test(b.rec.name || '') ? 1 : 0);
   if (microDiff !== 0) return microDiff;
+  const massDiff = (isMassAppealItem(b.rec) ? 1 : 0) - (isMassAppealItem(a.rec) ? 1 : 0);
+  if (massDiff !== 0) return massDiff;
   const dailyDiff = (STUDENT_DAILY_UNDER80K_RE.test(b.rec.name || '') ? 1 : 0) - (STUDENT_DAILY_UNDER80K_RE.test(a.rec.name || '') ? 1 : 0);
   const pa = a.rec.price_vnd ?? 99999999, pb = b.rec.price_vnd ?? 99999999;
-  const band = p => (p > 0 && p < 50000 ? 0 : p <= 100000 ? 1 : p <= 700000 ? 2 : 3);
+  const band = p => (p >= 65000 && p <= 650000 ? 0 : p > 0 && p < 50000 ? 1 : p < 65000 ? 2 : 3);
   return band(pa) - band(pb) || dailyDiff || pa - pb;
  });
+ // Deduplicate shopeeExtraInputs against existing Shopee clusters and preserve a balanced mix of 65K-650K Golden Zone + <50K filler items.
+ {
+  const seenCluster = new Map();
+  for (const x of existingDealInputs.filter(e => e.plat === 'shopee')) {
+   const ck = variantClusterKey(x.item);
+   if (!ck) continue;
+   const p = Number(x.item.priceVnd) || 0;
+   const st = seenCluster.get(ck) ?? {ge65: 0, lt50: 0};
+   if (p >= 65000) st.ge65++;
+   else if (p > 0 && p < 50000) st.lt50++;
+   seenCluster.set(ck, st);
+  }
+  const dedupedGolden = [];
+  const dedupedUnder50 = [];
+  const dedupedRest = [];
+  for (const entry of shopeeExtraInputs) {
+   const p = Number(entry.rec.price_vnd) || 0;
+   const ck = variantClusterKey({...entry.rec, platform: 'shopee', priceVnd: p});
+   if (ck) {
+    const st = seenCluster.get(ck) ?? {ge65: 0, lt50: 0};
+    if (p >= 65000) {
+     if (st.ge65 >= 1) continue;
+     st.ge65++;
+     seenCluster.set(ck, st);
+    } else if (p > 0 && p < 50000) {
+     if (st.lt50 >= 1) continue;
+     st.lt50++;
+     seenCluster.set(ck, st);
+    } else {
+     continue;
+    }
+   }
+   if (p >= 65000 && p <= 650000 && !isNicheAccessory(entry.rec)) dedupedGolden.push(entry);
+   else if (p > 0 && p < 50000 && !isNicheAccessory(entry.rec)) dedupedUnder50.push(entry);
+   else dedupedRest.push(entry);
+  }
+  const interleavedShopeeExtra = [];
+  const maxLen = Math.max(dedupedGolden.length, dedupedUnder50.length);
+  for (let i = 0; i < maxLen; i++) {
+   if (i < dedupedGolden.length) interleavedShopeeExtra.push(dedupedGolden[i]);
+   if (i < dedupedUnder50.length) interleavedShopeeExtra.push(dedupedUnder50[i]);
+  }
+  shopeeExtraInputs.splice(0, shopeeExtraInputs.length, ...interleavedShopeeExtra, ...dedupedRest);
+ }
 
  // 4. Prepare TikTok Tier C candidates from tiktok-watch.json.
  const tiktokInputs = [];
@@ -3585,6 +3796,94 @@ export async function exportStudioBundle({
   }
 
   // Enrich danang-cinemas & movieShowtimes with honest per-cinema attribution, cheap ticket deals (U22/Happy Day/Wallets), and upcoming showtimes.
+  const rawEvoucherDeals43 = [
+   {
+    id: 'ev43-highlands',
+    title: 'E-voucher Highlands Coffee Đà Nẵng',
+    subtitle: 'Mua 2 tặng 1 / Giảm 20K–35K đơn nhóm sáng & chiều',
+    priceLabel: 'Từ 29.000đ',
+    badge: 'Cà phê chuỗi · Áp tại quầy',
+    platform: 'Shopee',
+    goPath: evoucherRoutes.highlands,
+    category: 'E-voucher Ăn chơi 43'
+   },
+   {
+    id: 'ev43-phela',
+    title: 'E-voucher Phê La Đà Nẵng',
+    subtitle: 'Ưu đãi Ô Long Đặc Sản & nâng cỡ ly buổi chiều chạy bài',
+    priceLabel: 'Từ 39.000đ',
+    badge: 'Trà Ô Long · Học nhóm êm',
+    platform: 'Shopee',
+    goPath: evoucherRoutes.phela,
+    category: 'E-voucher Ăn chơi 43'
+   },
+   {
+    id: 'ev43-phuclong',
+    title: 'E-voucher Phúc Long Coffee & Tea',
+    subtitle: 'Giảm 15%–20% Trà Đào Cam Sả & Trà Sữa Ô Long',
+    priceLabel: 'Từ 35.000đ',
+    badge: 'Trà & Cà phê · Văn phòng',
+    platform: 'Shopee',
+    goPath: evoucherRoutes.phuclong,
+    category: 'E-voucher Ăn chơi 43'
+   },
+   {
+    id: 'ev43-jollibee',
+    title: 'E-voucher Jollibee Gà Giòn & Mì Ý',
+    subtitle: 'Combo trưa sinh viên Gà Giòn Vui Vẻ kèm Mì Ý & nước ngọt',
+    priceLabel: 'Từ 39.000đ',
+    badge: 'Bữa trưa nhanh · Đổi tại quầy',
+    platform: 'Shopee',
+    goPath: evoucherRoutes.jollibee,
+    category: 'E-voucher Ăn chơi 43'
+   },
+   {
+    id: 'ev43-kfc',
+    title: 'E-voucher KFC Đà Nẵng',
+    subtitle: 'Combo Trưa Nay Ăn Gì 45K & ưu đãi gà rán nhóm bạn',
+    priceLabel: 'Từ 39.000đ',
+    badge: 'Gà rán & Cơm · Áp toàn chuỗi',
+    platform: 'Shopee',
+    goPath: evoucherRoutes.kfc,
+    category: 'E-voucher Ăn chơi 43'
+   },
+   {
+    id: 'ev43-lotteria',
+    title: 'E-voucher Lotteria Gà Sốt Đậu',
+    subtitle: 'Combo Gà Sốt Đậu 69K kèm khoai lắc bớt thêm 15K–25K',
+    priceLabel: 'Từ 69.000đ',
+    badge: 'Combo nhóm · Áp tại quầy',
+    platform: 'Shopee',
+    goPath: evoucherRoutes.lotteria,
+    category: 'E-voucher Ăn chơi 43'
+   },
+   {
+    id: 'ev43-buffet',
+    title: 'E-voucher Buffet Golden Gate GoGi / Manwah / Kichi',
+    subtitle: 'Bớt 15%–20% hóa đơn nướng lẩu nhóm 4 người trưa & tối',
+    priceLabel: 'Từ 169.000đ',
+    badge: 'Buffet lẩu nướng · Nhóm 4',
+    platform: 'Shopee',
+    goPath: evoucherRoutes.buffet,
+    category: 'E-voucher Ăn chơi 43'
+   },
+   {
+    id: 'ev43-cinema',
+    title: 'E-voucher Vé phim & Bắp nước Đà Nẵng',
+    subtitle: 'Đổi vé 2D & combo bắp nước tại CGV, Lotte, Galaxy, Metiz',
+    priceLabel: 'Từ 45.000đ',
+    badge: 'Rạp chiếu phim · Cuối tuần',
+    platform: 'Shopee',
+    goPath: evoucherRoutes.cinema,
+    category: 'E-voucher Ăn chơi 43'
+   }
+  ];
+  snapshot.evoucherDeals43 = rawEvoucherDeals43.filter(card =>
+   typeof card.goPath === 'string' &&
+   /^\/go\/snapshot-[A-Za-z0-9_-]+$/.test(card.goPath) &&
+   [card.title, card.subtitle, card.priceLabel, card.badge, card.category].every(txt => copyGate(txt) && toneGate(txt))
+  );
+
   snapshot.cinemaDeals43 = {
    title: 'Săn vé rẻ hôm nay tại Đà Nẵng',
    evoucher_go: evoucherRoutes.cinema,
@@ -4088,6 +4387,9 @@ export async function exportStudioBundle({
   }
  }
  for (const ev of snapshot.sale_calendar?.events ?? []) {
+  if (ev?.goPath) activeRedirectProofGoPaths.add(ev.goPath);
+ }
+ for (const ev of snapshot.evoucherDeals43 ?? []) {
   if (ev?.goPath) activeRedirectProofGoPaths.add(ev.goPath);
  }
  const slimRoutes = [...routeMap.values()].map(r => {
