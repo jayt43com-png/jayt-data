@@ -642,11 +642,11 @@ export function balanceDealsShelf(items) {
  let assembled;
  if (front.length >= 12) {
   const lead16 = [...front.slice(0, 12), ...front.slice(12), ...remainingBooks, ...deferredUnder65];
-  assembled = [...lead16, ...heavy];
+  assembled = enforceTop8Diversity([...lead16, ...heavy]);
  } else {
   const allowedBookInTop12 = remainingBooks.slice(0, front.some(x => isHeroBook(x)) ? 0 : 1);
   const deferredBooks = remainingBooks.slice(allowedBookInTop12.length);
-  assembled = [...front, ...allowedBookInTop12, ...deferredUnder65, ...deferredBooks, ...heavy];
+  assembled = enforceTop8Diversity([...front, ...allowedBookInTop12, ...deferredUnder65, ...deferredBooks, ...heavy]);
  }
 
  // Enforce 60% single-platform dominance cap by trimming excess items of the dominant platform from the BACK first
