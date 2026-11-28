@@ -47,7 +47,7 @@ export function buildFeedImageItems(records, rights, {now = Date.now(), skipped 
  return items;
 }
 
-export async function runDealImageJob({root = '.', now = Date.now(), transport, decoder = process.env.JAYT_IMAGE_DECODER ?? (process.platform === 'linux' ? 'convert' : 'magick'), maxItems = 160} = {}) {
+export async function runDealImageJob({root = '.', now = Date.now(), transport, decoder = process.env.JAYT_IMAGE_DECODER ?? (process.platform === 'linux' ? 'convert' : 'magick'), maxItems = Number(process.env.JAYT_DEAL_IMAGE_MAX || 600)} = {}) {   // 29/11: 160 deals/run capped the live shelves at ~50 per platform while D1 held 14,000+ discounted deals
  if (!Number.isInteger(maxItems) || maxItems < 1 || maxItems > 2000) throw Error('DEAL_IMAGE_LIMIT_INVALID');
  const input = await json(root + '/state/cloud/snapshot-input.json');
  const rights = await json(root + '/config/deal-image-rights.json');
