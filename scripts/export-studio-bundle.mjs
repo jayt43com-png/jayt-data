@@ -2058,6 +2058,27 @@ export function validateExportedBundle(bundle, {now = Date.now(), maxLiveAgeMs =
   if (!String(deal.image || '').startsWith('/assets/deals/')) errors.push('LIVE_DEAL_IMAGE_NOT_LOCAL:' + deal.id);
   if (!routeSet.has(deal.goPath) || !isValidSnapshotAffLink(deal.affiliateUrl)) errors.push('LIVE_DEAL_LINK_INVALID:' + deal.id);
  }
+ const validDisplayPlats = new Set(Object.values(TITLECASE_PLATFORM));
+ for (const coupon of bundle?.liveCouponsMulti ?? []) {
+  if (!coupon || !coupon.id || !validDisplayPlats.has(coupon.platform) || !coupon.title) {
+   errors.push('LIVE_COUPON_META_INVALID:' + coupon?.id);
+   continue;
+  }
+  if (isExcludedJunkSku(coupon.title)) errors.push('JUNK_COUPON_IN_LIVE_COUPONS:' + coupon.id);
+  if (!(coupon.code === null || (typeof coupon.code === 'string' && coupon.code.trim().length > 0))) {
+   errors.push('LIVE_COUPON_CODE_INVALID:' + coupon.id);
+  }
+  if (!['COPY_CODE', 'AUTO_APPLY', 'FREESHIP'].includes(coupon.kind) || (coupon.code === null && coupon.kind === 'COPY_CODE')) {
+   errors.push('LIVE_COUPON_KIND_INVALID:' + coupon.id);
+  }
+  const obs = parseTimeMs(coupon.observedAt), exp = parseTimeMs(coupon.expiresAt);
+  if (!Number.isFinite(obs) || obs > genMs || genMs - obs > maxLiveAgeMs || !Number.isFinite(exp) || exp <= genMs) {
+   errors.push('LIVE_COUPON_WINDOW_INVALID:' + coupon.id);
+  }
+  if (!routeSet.has(coupon.goPath) || !isValidSnapshotAffLink(coupon.affiliateUrl)) {
+   errors.push('LIVE_COUPON_LINK_INVALID:' + coupon.id);
+  }
+ }
  for (const shelf of snap?.shelves ?? []) {
   for (const item of shelf.items ?? []) {
    if (isExcludedJunkSku(item)) errors.push('JUNK_SKU_ON_SHELF:' + shelf.id + ':' + item.id);
@@ -2114,9 +2135,40 @@ export async function exportStudioBundle({
   }
  }
 
- const [shopeeData, lazadaCandidates, tiktokData, tikiGateData, tikiHistoryData, cpsGateData, couponsOptData, shopeeVouchersAllRaw, tikiVouchersRaw, landmarkLedger, moviePosterLedger, movieShowtimesRaw, photoCreditsRaw, dataPhotoCreditsRaw, imageRegistryCloudRaw, imageRegistryRootRaw, snapshotLinksRaw, snapshotInputRaw, quanAn60Src, cafe40Src, quanAn60Repo, cafe40Repo] = await Promise.all([
+ const loadLazadaCampaignCards = async () => {
+  const dir = join(sourceRoot, 'state/inbox/lazada-affiliate');
+  let names = [];
+  try { names = (await readdir(dir)).filter(n => /^lazada-campaigns.*\.json$/i.test(n)).sort(); } catch { return []; }
+  const byOfferId = new Map();
+  for (const name of names) {
+   const raw = await readJsonOptional(join(dir, name));
+   if (!raw || raw.fixtureOnly === true || !Array.isArray(raw.cards)) continue;
+   const fileObs = raw.observed_at;
+   for (const card of raw.cards) {
+    if (!card || card.fixtureOnly === true || !card.offer_id || !card.title) continue;
+    const titleStr = String(card.title).trim();
+    if (!titleStr || /\brecommend\s+bonus\s+offer\b|\bbonus\s+offer\s*-\s*alp\b/iu.test(titleStr) || FORBIDDEN_TEXT_RE.test(titleStr) || isExcludedJunkSku(titleStr)) continue;
+    const expMs = parseTimeMs(card.expires_at);
+    if (!Number.isFinite(expMs) || expMs <= now + 3600000) continue;
+    const candidateUrls = [card.browser_trace?.final_url, card.redirect_report?.results?.[0]?.source_url, 'https://www.lazada.vn/'];
+    const destUrl = candidateUrls.find(u => isValidSnapshotDestUrl(u) && /^(?:www\.)?lazada\.vn$/i.test(new URL(u).hostname)) ?? null;
+    if (!destUrl) continue;
+    byOfferId.set(String(card.offer_id), {
+     offerId: String(card.offer_id),
+     title: titleStr,
+     observedAt: card.browser_trace?.checked_at ?? card.redirect_report?.checked_at ?? fileObs ?? generatedAt,
+     expiresMs: expMs,
+     destUrl
+    });
+   }
+  }
+  return [...byOfferId.values()];
+ };
+
+ const [shopeeData, lazadaCandidates, lazadaCampaignCards, tiktokData, tikiGateData, tikiHistoryData, cpsGateData, couponsOptData, shopeeVouchersAllRaw, tikiVouchersRaw, landmarkLedger, moviePosterLedger, movieShowtimesRaw, photoCreditsRaw, dataPhotoCreditsRaw, imageRegistryCloudRaw, imageRegistryRootRaw, snapshotLinksRaw, snapshotInputRaw, quanAn60Src, cafe40Src, quanAn60Repo, cafe40Repo] = await Promise.all([
   readJsonOptional(join(sourceRoot, 'state/out/shopee-history-candidates.json')),
   loadLazadaPortalCandidates({now, directory: join(sourceRoot, 'state/inbox/lazada-affiliate')}),
+  loadLazadaCampaignCards(),
   readJsonOptional(join(sourceRoot, 'state/out/tiktok-watch.json')),
   readJsonOptional(join(sourceRoot, 'state/cloud/results/deal-tiki-gates.json')),
   readJsonOptional(join(sourceRoot, 'state/out/tiki-history-candidates.json')),
@@ -3000,21 +3052,65 @@ export async function exportStudioBundle({
   if (tkShelf.items.length) tkShelf.emptyReason = null;
  }
 
- // Populate honest code:null platform/shipping offers for Lazada, TikTok Shop, CellphoneS when source deals exist.
- const buildPlatformOfferShelf = (shelfId, title, plat, entries, getTitle, getLabel) => {
+ // Populate honest code:null platform/shipping/campaign offers for Lazada, TikTok Shop, CellphoneS when source deals/campaigns exist.
+ if (lazadaCampaignCards.length > 0) {
+  const lzShelf = ensureShelf('vouchers-lazada', 'Ưu đãi Lazada');
+  const seenLzIds = new Set(lzShelf.items.map(x => x.id));
+  for (const camp of lazadaCampaignCards) {
+   const affLink = `${AFF_PREFIX}/5087153089503673507?url=${encodeURIComponent(camp.destUrl)}`;
+   const route = registerRoute(routeMap, affLink, camp.destUrl, 'lazada');
+   if (!route) continue;
+   const snappedExpMs = snapSyntheticExpiryMs(camp.expiresMs, now);
+   if (!Number.isFinite(snappedExpMs) || snappedExpMs <= now + DAY_MS) continue;
+   const expIso = new Date(snappedExpMs).toISOString();
+   const campId = `lazada:campaign-${camp.offerId}`;
+   if (seenLzIds.has(campId)) continue;
+   seenLzIds.add(campId);
+   const cleanCampTitle = /^lazada\b/iu.test(camp.title) ? camp.title : `Chiến dịch Lazada · ${camp.title}`;
+   lzShelf.items.unshift({
+    id: campId,
+    rank: 1,
+    title: cleanCampTitle,
+    platform: 'lazada',
+    image: null,
+    source: {label: 'lazada.vn', checkedAt: generatedAt, goPath: route.goPath},
+    expiresAt: expIso,
+    refresh_by: expIso,
+    expires_at: expIso,
+    reason: 'Chiến dịch ưu đãi tự áp chính thức trên Lazada',
+    status: 'AVAILABLE',
+    statusReason: 'AFFILIATE_CAPTURE_VERIFIED',
+    goPath: route.goPath,
+    priceVnd: null,
+    terms: `Ưu đãi chiến dịch ${camp.title} áp trực tiếp trên Lazada, không cần nhập mã ký tự.`,
+    code: null,
+    kind: 'AUTO_APPLY',
+    scope: 'platform_wide',
+    freeshipHighlight: false
+   });
+  }
+  lzShelf.items = lzShelf.items.slice(0, 10).map((it, idx) => ({...it, rank: idx + 1}));
+  lzShelf.status = lzShelf.items.length ? 'READY' : 'EMPTY';
+  if (lzShelf.items.length) lzShelf.emptyReason = null;
+ }
+
+ const buildPlatformOfferShelf = (shelfId, title, plat, entries, getTitle, getLabel, maxItems = 6) => {
   const cleanEntries = entries.filter(e => !isExcludedJunkSku(getTitle(e)));
   if (!cleanEntries.length) return;
   const sh = ensureShelf(shelfId, title);
-  if (sh.items.length >= 6) return;
-  for (let i = 0; i < cleanEntries.length && sh.items.length < 6; i++) {
+  const existingAutoCount = sh.items.filter(it => !String(it?.id || '').startsWith(`${plat}:campaign-`)).length;
+  if (existingAutoCount >= 6 || sh.items.length >= maxItems) return;
+  for (let i = 0; i < cleanEntries.length && sh.items.length < maxItems; i++) {
    const e = cleanEntries[i];
    const route = e.route;
    if (!route) continue;
+   const offerId = `${plat}:offer-${i + 1}`;
+   if (sh.items.some(it => it.id === offerId)) continue;
    const expiresAt = new Date(now + 48 * 3600000).toISOString();
    const isShip = i < 2;
    const itemTitle = getTitle(e);
    sh.items.push({
-    id: `${plat}:offer-${i + 1}`,
+    id: offerId,
     rank: sh.items.length + 1,
     title: isShip ? `Ưu đãi phí vận chuyển trên ${SALE_SOURCE_NAME[plat]} · ${shortenTitle(itemTitle) || itemTitle.slice(0, 42)}` : `${getLabel(e)} · ${shortenTitle(itemTitle) || itemTitle.slice(0, 42)}`,
     platform: plat,
@@ -3030,6 +3126,7 @@ export async function exportStudioBundle({
     priceVnd: null,
     terms: isShip ? `Hỗ trợ phí vận chuyển theo chính sách ${SALE_SOURCE_NAME[plat]} tại trang sản phẩm.` : `Áp trực tiếp tại shop trên ${SALE_SOURCE_NAME[plat]}, xem điều kiện tại sàn.`,
     code: null,
+    kind: isShip ? 'FREESHIP' : 'AUTO_APPLY',
     scope: isShip ? 'platform_wide' : 'shop',
     freeshipHighlight: isShip
    });
@@ -3038,12 +3135,13 @@ export async function exportStudioBundle({
     if (matchingDeal) matchingDeal.free_ship_label = 'Miễn phí ship';
    }
   }
+  sh.items = sh.items.map((it, idx) => ({...it, rank: idx + 1}));
   sh.status = sh.items.length ? 'READY' : 'EMPTY';
   if (sh.items.length) sh.emptyReason = null;
  };
- if (optCoupons.length > 0 || tikiRows.length > 0) {
-  buildPlatformOfferShelf('vouchers-lazada', 'Ưu đãi Lazada', 'lazada', validLazada, e => e.rec.name_vi || e.rec.name, e => `Giảm ${e.rec.sale_pct_declared}% theo sàn`);
-  buildPlatformOfferShelf('vouchers-tiktokshop', 'Ưu đãi TikTok Shop', 'tiktokshop', validTiktok, e => e.rec.name, e => `Giá niêm yết ${fmtVnd(e.rec.listingPrice)}`);
+ if (optCoupons.length > 0 || tikiRows.length > 0 || validLazada.length > 0 || validTiktok.length > 0 || validExisting.length > 0) {
+  buildPlatformOfferShelf('vouchers-lazada', 'Ưu đãi Lazada', 'lazada', validLazada, e => e.rec.name_vi || e.rec.name, e => `Giảm ${e.rec.sale_pct_declared}% theo sàn`, 10);
+  buildPlatformOfferShelf('vouchers-tiktokshop', 'Ưu đãi TikTok Shop', 'tiktokshop', validTiktok, e => e.rec.name, e => `Giá niêm yết ${fmtVnd(e.rec.listingPrice)}`, 6);
   const cpsOfferEntries = [...validExisting.filter(x => x.plat === 'cellphones'), ...validCpsExtra]
    .sort((a, b) => {
     const titleA = a.item ? a.item.title : a.rec.name;
@@ -3052,11 +3150,97 @@ export async function exportStudioBundle({
     const priceB = b.item ? b.item.priceVnd : b.rec.price_vnd;
     return (isBulkyAppliance({title: titleA, priceVnd: priceA}) ? 1 : 0) - (isBulkyAppliance({title: titleB, priceVnd: priceB}) ? 1 : 0) || priceA - priceB;
    });
-  buildPlatformOfferShelf('vouchers-cellphones', 'Ưu đãi CellphoneS', 'cellphones', cpsOfferEntries, e => e.item ? e.item.title : e.rec.name, () => 'Giao hàng chính hãng theo sàn');
+  buildPlatformOfferShelf('vouchers-cellphones', 'Ưu đãi CellphoneS', 'cellphones', cpsOfferEntries, e => e.item ? e.item.title : e.rec.name, () => 'Giao hàng chính hãng theo sàn', 6);
  }
 
  // Auto-pair best live coupons across deals & books shelves, sort voucherHub, build heroDeck/basketFiller/stackAdvisor, and enrich productDetails.
  pairBestCouponsOnShelves(snapshot, {now});
+
+ // Ensure snapshot.voucherHub contains all 5 platforms' real code vouchers + honest code:null auto/freeship/campaign offers.
+ {
+  if (!snapshot.voucherHub || typeof snapshot.voucherHub !== 'object') {
+   snapshot.voucherHub = {isShelfVisible: true, vouchers: [], segments: {under50k: [], from50kTo200k: [], over200k: []}};
+  }
+  if (!Array.isArray(snapshot.voucherHub.vouchers)) snapshot.voucherHub.vouchers = [];
+  const seenHubIds = new Set(snapshot.voucherHub.vouchers.map(v => String(v?.voucher_id ?? v?.id ?? '')));
+  const autoOffers = [];
+  for (const platKey of ['shopee', 'lazada', 'tiktokshop', 'tiki', 'cellphones']) {
+   const sh = snapshot.shelves.find(s => s.id === `vouchers-${platKey}`);
+   for (const it of sh?.items ?? []) {
+    if (!it || it.status !== 'AVAILABLE' || !it.goPath) continue;
+    const expMs = parseTimeMs(it.expiresAt ?? it.expires_at);
+    if (!Number.isFinite(expMs) || expMs <= now + DAY_MS) continue;
+    const hasCode = typeof it.code === 'string' && it.code.trim().length > 0;
+    const vId = String(it.id);
+    if (!hasCode) {
+     const isShip = it.freeshipHighlight === true || it.kind === 'FREESHIP';
+     const autoEntry = {
+      voucher_id: vId,
+      code: null,
+      title: it.title,
+      platform: platKey,
+      scope: it.scope || (isShip ? 'platform_wide' : 'shop'),
+      min_spend: Number.isSafeInteger(it.min_spend) && it.min_spend > 0 ? it.min_spend : 0,
+      min_known: Number.isSafeInteger(it.min_spend) && it.min_spend > 0,
+      new_user_only: false,
+      category_ids: [],
+      kind: isShip ? 'FREESHIP' : 'AUTO_APPLY',
+      offer_kind: isShip ? 'FREESHIP' : 'AUTO_APPLY',
+      discount_type: isShip ? 'freeship' : 'auto_apply',
+      discount_value: 0,
+      value: 0,
+      savingVnd: 0,
+      checked_at: it.source?.checkedAt || generatedAt,
+      observed_at: it.source?.checkedAt || generatedAt,
+      expires_at: it.expiresAt,
+      source: it.source || {label: DOMAIN_BY_PLATFORM[platKey], checkedAt: generatedAt, goPath: it.goPath},
+      goPath: it.goPath,
+      terms: it.terms || it.reason || it.title,
+      freeshipHighlight: isShip
+     };
+     autoOffers.push(autoEntry);
+     if (!seenHubIds.has(vId)) {
+      seenHubIds.add(vId);
+      snapshot.voucherHub.vouchers.push(autoEntry);
+     }
+    } else if (!seenHubIds.has(vId) && !snapshot.voucherHub.vouchers.some(v => v.platform === platKey && v.code === it.code)) {
+     const parsed = parseVoucherNumbers(it);
+     const minSpend = Number.isSafeInteger(it.min_spend) ? it.min_spend : (parsed.minSpend ?? 0);
+     const discVal = Number.isSafeInteger(it.value) ? it.value : (parsed.value ?? 0);
+     const isShip = it.freeshipHighlight === true || it.kind === 'FREESHIP';
+     const isPct = it.kind === 'PERCENT' || parsed.kind === 'PERCENT';
+     seenHubIds.add(vId);
+     snapshot.voucherHub.vouchers.push({
+      voucher_id: vId,
+      code: it.code.trim(),
+      title: it.title,
+      platform: platKey,
+      scope: it.scope || 'platform_wide',
+      ...(it.shop_id ? {shop_id: String(it.shop_id), ...(it.shop_name ? {shop_name: it.shop_name} : {})} : {}),
+      min_spend: minSpend,
+      min_known: Number.isSafeInteger(minSpend) && minSpend >= 0,
+      new_user_only: false,
+      category_ids: Array.isArray(it.category_ids) ? it.category_ids : [],
+      kind: isShip ? 'FREESHIP' : (isPct ? 'PERCENT' : 'AMOUNT'),
+      voucher_kind: 'CODE',
+      discount_type: isShip ? 'freeship' : (isPct ? 'percent' : 'amount'),
+      discount_value: discVal,
+      value: discVal,
+      ...(it.max_discount || parsed.maxDiscount ? {max_discount: it.max_discount ?? parsed.maxDiscount} : {}),
+      savingVnd: isPct ? (it.max_discount ?? parsed.maxDiscount ?? 0) : discVal,
+      checked_at: it.source?.checkedAt || generatedAt,
+      observed_at: it.source?.checkedAt || generatedAt,
+      expires_at: it.expiresAt,
+      source: it.source || {label: DOMAIN_BY_PLATFORM[platKey], checkedAt: generatedAt, goPath: it.goPath},
+      goPath: it.goPath,
+      terms: it.terms || it.reason || it.title,
+      freeshipHighlight: isShip
+     });
+    }
+   }
+  }
+  snapshot.voucherHub.autoOffers = autoOffers;
+ }
 
  if (snapshot.voucherHub && Array.isArray(snapshot.voucherHub.vouchers)) {
   const liveShopIds = new Set();
@@ -3069,19 +3253,27 @@ export async function exportStudioBundle({
   const sortedHub = sortVoucherHubVouchers(snapshot.voucherHub.vouchers, liveShopIds);
   snapshot.voucherHub.vouchers = sortedHub;
   snapshot.voucherHub.shopVouchersCount = sortedHub.filter(v => v.scope === 'shop').length;
+  snapshot.voucherHub.platformVouchersCount = sortedHub.filter(v => v.scope === 'platform_wide').length;
   snapshot.voucherHub.totalDisplayable = sortedHub.length;
+  snapshot.voucherHub.vouchersByPlat = {
+   shopee: sortedHub.filter(v => v.platform === 'shopee'),
+   lazada: sortedHub.filter(v => v.platform === 'lazada'),
+   tiktokshop: sortedHub.filter(v => v.platform === 'tiktokshop'),
+   tiki: sortedHub.filter(v => v.platform === 'tiki'),
+   cellphones: sortedHub.filter(v => v.platform === 'cellphones')
+  };
   snapshot.voucherHub.segments = {
    under50k: sortedHub.filter(v => (v.min_spend ?? 0) <= 150000),
    from50kTo200k: sortedHub.filter(v => (v.min_spend ?? 0) > 150000 && (v.min_spend ?? 0) <= 350000),
    over200k: sortedHub.filter(v => (v.min_spend ?? 0) > 350000)
   };
-  // Build bestCouponByBasket STRICTLY from platform_wide monetary vouchers so shop-only codes never masquerade as general basket codes.
+  // Build bestCouponByBasket STRICTLY from platform_wide monetary copy-code vouchers so shop-only or code:null offers never masquerade as general basket codes.
   const bestByBasket = {};
   for (const b of [100000, 300000, 500000]) {
    const byPlat = {};
    for (const platKey of ['shopee', 'tiki']) {
     const eligible = sortedHub
-     .filter(v => v.platform === platKey && v.scope === 'platform_wide' && v.kind !== 'FREESHIP' && v.discount_type !== 'freeship' && (v.min_spend ?? 0) <= b)
+     .filter(v => Boolean(v.code) && v.platform === platKey && v.scope === 'platform_wide' && v.kind !== 'FREESHIP' && v.kind !== 'AUTO_APPLY' && v.discount_type !== 'freeship' && v.discount_type !== 'auto_apply' && (v.min_spend ?? 0) <= b)
      .map(v => {
       const est = v.kind === 'PERCENT' || v.discount_type === 'percent'
        ? Math.min(Math.floor((b * (v.value || v.discount_value || 0)) / 100), v.max_discount || b)
@@ -4241,11 +4433,50 @@ export async function exportStudioBundle({
     cleanShort = rawTitle.length <= 58 ? rawTitle : shortenTitle(rawTitle) || rawTitle;
    }
    const dealTip = pickUniqueEventTip(rawTitle);
+   let evImage = ev.image || null;
+   let evMedia = ev.media;
+   let evCredit = ev.photo_credit;
+   let evImgSource = ev.imageSource;
+   if (!evImage && Array.isArray(landmarkLedger?.records)) {
+    const EVENT_LANDMARK_RULES = [
+     ['cau-rong', /cầu\s*rồng|bảo\s*tàng\s*điêu\s*khắc\s*chăm/iu],
+     ['bien-my-khe', /biển\s*mỹ\s*khê|võ\s*nguyên\s*giáp|sheraton|ariyana|furama|mỹ\s*an/iu],
+     ['ba-na-hills', /bà\s*nà|sun\s*world/iu],
+     ['ban-dao-son-tra', /bán\s*đảo\s*sơn\s*trà|\bsơn\s*trà\b/iu],
+     ['nha-tho-con-ga', /nhà\s*thờ\s*(?:chính\s*tòa|con\s*gà)/iu],
+     ['cau-tran-thi-ly', /trần\s*thị\s*lý|chương\s*dương/iu]
+    ];
+    for (const [lmId, re] of EVENT_LANDMARK_RULES) {
+     if (!re.test(rawTitle)) continue;
+     const led = landmarkLedger.records.find(r => r?.id === lmId && r?.status === 'ACTIVE' && r?.aiGenerated === false && r?.file);
+     if (led && (availableDanangWebp.size === 0 || availableDanangWebp.has(basename(led.file)))) {
+      const imgPath = `/img/${basename(led.file)}`;
+      evImage = imgPath;
+      evCredit = {creator: led.credit, license: led.license, source_url: led.source_url};
+      evImgSource = led.source_url;
+      evMedia = {
+       ...(ev.media || {}),
+       ratio: '3:2',
+       width: led.width || 480,
+       height: led.height || 320,
+       fit: 'cover',
+       src: imgPath,
+       srcset: '',
+       fallback: {...(ev.media?.fallback || {}), active: false}
+      };
+      break;
+     }
+    }
+   }
    curatedEvItems.push({
     ...ev,
     title: rawTitle,
     title_short: cleanShort,
     deal_tip: dealTip,
+    image: evImage,
+    ...(evMedia ? {media: evMedia} : {}),
+    ...(evCredit ? {photo_credit: evCredit} : {}),
+    ...(evImgSource ? {imageSource: evImgSource} : {}),
     source: ev.source ? {...ev.source, checkedAt: generatedAt} : {label: 'danangfantasticity.com', checkedAt: generatedAt, goPath: null},
     expiresAt: new Date(now + 3 * DAY_MS).toISOString(),
     expires_at: new Date(now + 3 * DAY_MS).toISOString(),
@@ -4253,6 +4484,8 @@ export async function exportStudioBundle({
    });
   }
   evShelf.items = curatedEvItems.map((ev, idx) => ({...ev, rank: idx + 1}));
+  evShelf.status = evShelf.items.length ? 'READY' : 'EMPTY';
+  if (evShelf.items.length) evShelf.emptyReason = null;
   const timeline = [];
   for (let i = 0; i < evShelf.items.length; i++) {
    const ev = evShelf.items[i];
@@ -4427,18 +4660,24 @@ export async function exportStudioBundle({
  }
 
  const liveLazada = [];
- for (const entry of validLazada) {
-  const srcIso = entry.rec.observed_at;
+ for (const entry of [...validExisting.filter(x => x.plat === 'lazada'), ...validLazada]) {
+  const srcIso = entry.item ? entry.item.source.checkedAt : entry.rec.observed_at;
   const obsIso = observedStamp(entry.img.verifiedAt) ?? srcIso;
   if (!liveAgeOk(obsIso)) continue;
-  const row = makeLiveDealMulti({
+  const row = entry.item ? makeLiveDealMulti({
+   id: entry.item.id, platformKey: 'lazada', name: entry.item.title,
+   priceVnd: entry.item.priceVnd, listingPriceVnd: entry.item.price_original ?? null,
+   discountRate: entry.item.sale_pct_declared ?? null, salePctDeclared: entry.item.sale_pct_declared,
+   dealTier: entry.item.deal_tier ?? 'B', route: entry.route, localImagePath: entry.img.localPath,
+   observedAtIso: obsIso, sourceUpdatedAtIso: srcIso
+  }) : makeLiveDealMulti({
    id: entry.rec.id, platformKey: 'lazada', name: entry.rec.name, category: entry.rec.category,
    priceVnd: entry.rec.price_vnd, discountRate: entry.rec.sale_pct_declared,
    salePctDeclared: entry.rec.sale_pct_declared, dealTier: 'B',
    route: entry.route, localImagePath: entry.img.localPath,
    observedAtIso: obsIso, sourceUpdatedAtIso: srcIso
   });
-  if (row) liveLazada.push(row);
+  if (row && !liveLazada.some(x => x.id === row.id)) liveLazada.push(row);
   if (liveLazada.length >= 9) break;
  }
 
@@ -4503,6 +4742,63 @@ export async function exportStudioBundle({
 
  const liveDealsMulti = [...liveShopee, ...liveLazada, ...liveTiktok, ...liveTiki, ...liveCellphones];
 
+ // Build liveCouponsMulti across all 5 platforms (both real COPY_CODE vouchers and honest code:null AUTO_APPLY / FREESHIP offers).
+ const liveCouponsMulti = [];
+ const liveCouponCountsByPlatform = {Shopee: 0, Lazada: 0, TikTok: 0, Tiki: 0, CellphoneS: 0};
+ {
+  const seenLiveCouponIds = new Set();
+  for (const platKey of ['shopee', 'lazada', 'tiktokshop', 'tiki', 'cellphones']) {
+   const displayPlat = TITLECASE_PLATFORM[platKey];
+   const vShelf = snapshot.shelves.find(s => s.id === `vouchers-${platKey}`);
+   for (const it of vShelf?.items ?? []) {
+    if (!it || it.status !== 'AVAILABLE' || isExcludedJunkSku(it.title)) continue;
+    const cId = String(it.id || '');
+    if (!cId || seenLiveCouponIds.has(cId)) continue;
+    const gp = snapshotGoPath(it.goPath ?? it.source?.goPath);
+    const hash = gp ? gp.slice('/go/snapshot-'.length) : '';
+    const route = hash ? routeMap.get(hash) : null;
+    if (!route || !isValidSnapshotAffLink(route.aff_link)) continue;
+    const obsIso = refreshObservedAt ? generatedAt : (it.source?.checkedAt || generatedAt);
+    const expIso = it.expiresAt ?? it.expires_at;
+    if (!liveAgeOk(obsIso) || !(parseTimeMs(expIso) > now + DAY_MS)) continue;
+    const rawCode = typeof it.code === 'string' && it.code.trim() ? it.code.trim() : null;
+    const isShip = it.freeshipHighlight === true || it.kind === 'FREESHIP';
+    const parsedNums = parseVoucherNumbers(it);
+    const minSpendVnd = Number.isSafeInteger(it.min_spend) && it.min_spend >= 0 ? it.min_spend : (parsedNums.minSpend ?? null);
+    const isPct = it.kind === 'PERCENT' || parsedNums.kind === 'PERCENT';
+    const discVal = !isPct ? (Number.isSafeInteger(it.discount_vnd) && it.discount_vnd > 0 ? it.discount_vnd
+     : (Number.isSafeInteger(it.value) && it.value > 0 ? it.value
+      : (Number.isSafeInteger(it.max_discount) && it.max_discount > 0 ? it.max_discount : (parsedNums.value ?? null)))) : null;
+    const discPct = isPct ? (Number.isSafeInteger(it.value) && it.value > 0 ? it.value : (parsedNums.value ?? null)) : null;
+    const maxDiscVnd = Number.isSafeInteger(it.max_discount) && it.max_discount > 0 ? it.max_discount : (parsedNums.maxDiscount ?? null);
+    seenLiveCouponIds.add(cId);
+    liveCouponsMulti.push({
+     id: cId,
+     domain: DOMAIN_BY_PLATFORM[platKey],
+     platform: displayPlat,
+     merchant: displayPlat,
+     title: String(it.title || it.reason || '').slice(0, 300),
+     description: String(it.terms || it.reason || it.title || '').slice(0, 500),
+     code: rawCode,
+     kind: rawCode ? 'COPY_CODE' : (isShip ? 'FREESHIP' : 'AUTO_APPLY'),
+     isFreeship: isShip,
+     scope: it.scope === 'shop' ? 'shop' : 'toan_san',
+     ...(it.shop_id ? {shopId: String(it.shop_id)} : {}),
+     ...(it.shop_name ? {shopName: String(it.shop_name)} : {}),
+     minimumSpendVnd: minSpendVnd,
+     discountValueVnd: discVal,
+     discountPercent: discPct,
+     maxDiscountVnd: maxDiscVnd,
+     observedAt: obsIso,
+     expiresAt: expIso,
+     goPath: route.goPath,
+     affiliateUrl: route.aff_link
+    });
+    liveCouponCountsByPlatform[displayPlat] = (liveCouponCountsByPlatform[displayPlat] ?? 0) + 1;
+   }
+  }
+ }
+
  // Enrich existing routes with real redirect evidence from state/snapshot-links.json when present (never fabricating).
  if (Array.isArray(snapshotLinksRaw)) {
   for (const link of snapshotLinksRaw) {
@@ -4546,6 +4842,9 @@ export async function exportStudioBundle({
    if (it?.bestCouponInline?.source?.goPath) activeRedirectProofGoPaths.add(it.bestCouponInline.source.goPath);
   }
  }
+ for (const c of liveCouponsMulti) {
+  if (c?.goPath) activeRedirectProofGoPaths.add(c.goPath);
+ }
  for (const ev of snapshot.sale_calendar?.events ?? []) {
   if (ev?.goPath) activeRedirectProofGoPaths.add(ev.goPath);
  }
@@ -4578,7 +4877,81 @@ export async function exportStudioBundle({
   }
   const existingFreshTips = (snapshot.copy.tips ?? []).filter(entry => honestyGate(entry, {snapshot, links: slimRoutes, now}));
   const generatedTips = buildActionableTips(snapshot, {links: slimRoutes, now, maxTips: 10});
-  snapshot.copy.tips = mergeActionableTips(generatedTips, existingFreshTips, {snapshot, links: slimRoutes, now, maxTips: 10});
+  const mergedTips = mergeActionableTips(generatedTips, existingFreshTips, {snapshot, links: slimRoutes, now, maxTips: 10});
+  // Ensure 100% of copy.tips carry at least 1 real local /assets/deals/... image from same-platform non-book deals (never pairing book covers onto home/fashion/tech voucher tips).
+  const shelfItemByKey = new Map();
+  for (const sh of snapshot.shelves ?? []) {
+   for (const it of sh?.items ?? []) {
+    if (it?.id) shelfItemByKey.set(`${sh.id}:${it.id}`, it);
+   }
+  }
+  const nonBookDealsByPlat = new Map();
+  for (const d of dealsShelf.items ?? []) {
+   if (!d || d.status !== 'AVAILABLE' || !String(d.image || '').startsWith('/assets/deals/') || isHeroBook(d) || isChildrenBook(d) || d.category === 'Sách') continue;
+   const pk = normalizePlatform(d.platform);
+   if (!pk) continue;
+   if (!nonBookDealsByPlat.has(pk)) nonBookDealsByPlat.set(pk, []);
+   nonBookDealsByPlat.get(pk).push(d);
+  }
+  let tipImgCursor = 0;
+  const pickSamePlatDealForTip = entry => {
+   const primarySrc = entry?.sources?.[0];
+   const primaryShelfPlat = primarySrc?.shelfId?.startsWith('vouchers-') ? primarySrc.shelfId.slice('vouchers-'.length) : normalizePlatform(primarySrc?.platform);
+   const pool = nonBookDealsByPlat.get(primaryShelfPlat) ?? dealsShelf.items.filter(d => d?.status === 'AVAILABLE' && String(d?.image || '').startsWith('/assets/deals/') && !isHeroBook(d) && !isChildrenBook(d));
+   if (!pool.length) return null;
+   const blob = `${entry?.headline || ''} ${entry?.text || ''}`;
+   const wantHome = /\b(chăn|ga|gối|nệm|khăn|gia\s*dụng|nhà\s*cửa|laceva|lock|bếp|nồi|chảo|lau|bình)\b/iu.test(blob);
+   const wantTech = /\b(cáp|sạc|tai\s*nghe|loa|chuột|bàn\s*phím|anker|baseus|ugreen|logitech|ulanzi)\b/iu.test(blob);
+   const wantCare = /\b(mỹ\s*phẩm|cosmetics|da|serum|kem|son|dầu\s*gội|sữa\s*rửa|cocoon|guardian)\b/iu.test(blob);
+   const domainMatches = pool.filter(d => {
+    const dBlob = `${d.category || ''} ${d.title || ''}`;
+    if (wantHome) return /\b(gia\s*dụng|chăn|ga|gối|khăn|bình|ly|nồi|chảo|lau|đèn|ổ\s*cắm)\b/iu.test(dBlob);
+    if (wantTech) return /\b(phụ\s*kiện|cáp|sạc|tai\s*nghe|loa|chuột|bàn\s*phím|giá\s*đỡ)\b/iu.test(dBlob);
+    if (wantCare) return /\b(chăm\s*sóc|làm\s*đẹp|kem|sữa\s*rửa|dầu\s*gội|sữa\s*tắm|mặt\s*nạ|son)\b/iu.test(dBlob);
+    return false;
+   });
+   const chosenPool = domainMatches.length ? domainMatches : pool;
+   return chosenPool[(tipImgCursor++) % chosenPool.length];
+  };
+  const enrichedTips = [];
+  for (const tip of mergedTips) {
+   const isBookScopedTip = /\b(nhà\s*sách|ngành\s*sách|đầu\s*sách|sách\s*tiki)\b/iu.test(`${tip.headline || ''} ${tip.text || ''}`);
+   let nextSources = (tip.sources ?? []).map(src => {
+    const hit = shelfItemByKey.get(`${src.shelfId}:${src.itemId}`);
+    if (!isBookScopedTip && src.shelfId === 'books' && tip.cat === 'voucher') return null;
+    if (!isBookScopedTip && hit && (isHeroBook(hit) || isChildrenBook(hit) || hit.category === 'Sách') && tip.cat === 'voucher') return null;
+    const localImg = typeof src.image === 'string' && src.image.startsWith('/assets/deals/')
+     ? src.image
+     : (typeof hit?.image === 'string' && hit.image.startsWith('/assets/deals/') ? hit.image : src.image ?? null);
+    return {...src, ...(localImg ? {image: localImg} : {})};
+   }).filter(Boolean);
+   if (!nextSources.some(s => typeof s.image === 'string' && s.image.startsWith('/assets/deals/'))) {
+    const fallbackDeal = pickSamePlatDealForTip(tip);
+    if (fallbackDeal) {
+     nextSources = [
+      ...nextSources,
+      {
+       shelfId: 'deals',
+       itemId: fallbackDeal.id,
+       label: fallbackDeal.source.label,
+       checkedAt: fallbackDeal.source.checkedAt,
+       goPath: fallbackDeal.goPath,
+       image: fallbackDeal.image,
+       title_short: fallbackDeal.title_short || shortenTitle(fallbackDeal.title) || fallbackDeal.title.slice(0, 40),
+       priceVnd: fallbackDeal.priceVnd,
+       platform: TITLECASE_PLATFORM[normalizePlatform(fallbackDeal.platform)] || fallbackDeal.platform
+      }
+     ];
+    }
+   }
+   const candidateTip = {...tip, sources: nextSources};
+   if (nextSources.some(s => typeof s.image === 'string' && s.image.startsWith('/assets/deals/')) && honestyGate(candidateTip, {snapshot, links: slimRoutes, now})) {
+    enrichedTips.push(candidateTip);
+   } else if (honestyGate(tip, {snapshot, links: slimRoutes, now}) && (tip.sources ?? []).some(s => typeof s.image === 'string' && s.image.startsWith('/assets/deals/'))) {
+    enrichedTips.push(tip);
+   }
+  }
+  snapshot.copy.tips = enrichedTips;
   const keptLeads = {};
   for (const [k, entry] of Object.entries(snapshot.copy.blockLeads ?? {})) {
    if (!isExcludedJunkSku(entry?.text) && honestyGate(entry, {snapshot, links: slimRoutes, now})) keptLeads[k] = entry;
@@ -4605,7 +4978,8 @@ export async function exportStudioBundle({
   generatedAt,
   snapshot,
   routes: slimRoutes,
-  liveDealsMulti
+  liveDealsMulti,
+  liveCouponsMulti
  };
 
  const validationErrors = validateExportedBundle(bundle, {now, maxLiveAgeMs});
@@ -4618,6 +4992,11 @@ export async function exportStudioBundle({
  for (const bItem of snapshot.shelves.find(s => s.id === 'books')?.items ?? []) if (bItem.image?.startsWith('/assets/deals/')) usedAssetNames.add(bItem.image.slice('/assets/deals/'.length));
  for (const offer of snapshot.listingOffers ?? []) if (offer.image?.startsWith('/assets/deals/')) usedAssetNames.add(offer.image.slice('/assets/deals/'.length));
  for (const deal of liveDealsMulti) if (deal.image?.startsWith('/assets/deals/')) usedAssetNames.add(deal.image.slice('/assets/deals/'.length));
+ for (const tip of snapshot.copy?.tips ?? []) {
+  for (const src of tip?.sources ?? []) {
+   if (src?.image?.startsWith('/assets/deals/')) usedAssetNames.add(src.image.slice('/assets/deals/'.length));
+  }
+ }
  for (const f of await readdir(outAssetsDir)) {
   if (!usedAssetNames.has(f)) await rm(join(outAssetsDir, f), {force: true});
  }
@@ -4646,6 +5025,8 @@ export async function exportStudioBundle({
    Tiki: liveTiki.length,
    CellphoneS: liveCellphones.length
   },
+  liveCouponsMultiCount: liveCouponsMulti.length,
+  liveCouponCountsByPlatform,
   imageFiles: files.length,
   imageTotalBytes: totalBytes
  };

@@ -321,11 +321,16 @@ export async function publicationGate({records, guard, total_rows, purpose}, {ht
 
 // Copy the established bounded HTML check; redirects remain under traceAffiliate's allowlist.
 export function redirectHttp(fetchImpl) {
- return {async get(url, {referer = 'https://jayt43.com/'} = {}) {
+ return {async get(url, {referer = 'https://jayt43.com/', accept} = {}) {
+  const isTikiApi = accept === 'application/json' && /^https:\/\/tiki\.vn\/api\/v2\/products\/\d+/.test(url);
   const response = await fetchImpl(url, {redirect: 'manual', credentials: 'omit', signal: AbortSignal.timeout(10000),
    headers: {'user-agent': 'Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/131.0.0.0 Safari/537.36',
-    accept: 'text/html,application/xhtml+xml,application/xml;q=0.9,*/*;q=0.8', 'accept-language': 'vi-VN,vi;q=0.9,en;q=0.8', referer}});
+    accept: isTikiApi ? 'application/json' : 'text/html,application/xhtml+xml,application/xml;q=0.9,*/*;q=0.8', 'accept-language': 'vi-VN,vi;q=0.9,en;q=0.8', referer}});
   const result = {status: response.status, headers: {location: response.headers.get('location')}};
+  if (isTikiApi && response.status === 200 && /^application\/json/i.test(response.headers.get('content-type') ?? '')) {
+   try { result.body = JSON.parse(await response.text()); } catch { result.status = 502; }
+   return result;
+  }
   if (response.status >= 200 && response.status < 300) {
    result.page_check = 'UNCONFIRMED_CONTENT_TYPE';
    if (/text\/html/i.test(response.headers.get('content-type') ?? '') && response.body) {
@@ -923,7 +928,7 @@ async function cliMain() {
    console.log('Fixture exit:', result.status); process.exitCode = result.status === 0 ? 0 : 1;
   } else {
    const result = await runLiveCommand({peakLight: process.argv.includes('--peak-light'), local: process.argv.includes('--local')}, runLive);
-   if (result.status === 'HELD') process.exitCode = 1;
+   if (result.publication !== 'PUBLISHED') process.exitCode = 1;
   }
  } catch (error) {
   if (process.argv[2] === '--live') {

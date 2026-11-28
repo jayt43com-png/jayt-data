@@ -519,7 +519,7 @@ export async function runDealJob(options, {fetchImpl = (...args) => globalThis.f
    stop = Array.isArray(override) ? 'SHORT_PAGE' : override.stop;
   } else {
    const token = await readToken(options.envFile);
-   const fetched = await fetchDealPages(token, {domain: options.domain, fetchImpl, now, maxPages: options.maxPages, startPage: options.startPage, paceMs: options.paceMs ?? (options.execute && !options.pagesOverride && !options.noPace ? 1100 : 0), extraWaits: options.execute && !options.pagesOverride ? [15000, 30000, 60000] : []});
+   const fetched = await fetchDealPages(token, {domain: options.domain, fetchImpl, now, maxPages: options.maxPages, startPage: options.startPage, paceMs: options.paceMs ?? (options.execute && !options.pagesOverride && !options.noPace ? 500 : 0), extraWaits: options.extraWaits ?? (options.execute && !options.pagesOverride ? [5000, 15000, 30000] : [])});
    pages = fetched.pages; stop = fetched.stop; partial = fetched.missing ?? null;
   }
   // REPEATED_PAGE means the loop gave up before the provider's own end or the
@@ -650,6 +650,10 @@ if (process.argv[1] && import.meta.url === pathToFileURL(process.argv[1]).href) 
  try {
   const options = argumentsFor(process.argv.slice(2));
   options.envFile = process.env.ACCESSTRADE_ENV_FILE; // never a CLI flag, never printed
+  if (options.execute) {
+   options.paceMs ??= 500;
+   options.extraWaits ??= [5000, 15000, 30000];
+  }
   result = await runDealJob(options);
  } catch { result = {status: 'HELD', reason: 'ARGUMENTS_INVALID', records: 0}; }
  console.log(JSON.stringify(result));
