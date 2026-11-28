@@ -106,5 +106,14 @@ export async function runLandmarkPhotoJob({root = '.', now = Date.now(), fetchIm
 }
 
 if (process.argv[1] && import.meta.url === pathToFileURL(process.argv[1]).href) {
- try { console.log('LANDMARK_PHOTOS ' + JSON.stringify(await runLandmarkPhotoJob())); } catch (error) { console.error('LANDMARK_PHOTO_JOB_FAILED', error.message); process.exitCode = 1; }
+ try {
+  const result = await runLandmarkPhotoJob();
+  console.log('LANDMARK_PHOTOS ' + JSON.stringify(result));
+  const totalPhotos = (result.photos ?? 0) + (result.venue_photos ?? 0) + (result.brand_photos ?? 0);
+  const forbidden = (result.misses ?? []).some(m => /403/.test(String(m?.reason ?? '')));
+  if (totalPhotos === 0) {
+   console.error('LEO_THANG ' + (forbidden ? 'LANDMARK_PHOTO_HTTP_403' : 'LANDMARK_PHOTO_ZERO_ROWS'));
+   process.exitCode = 1;
+  }
+ } catch (error) { console.error('LEO_THANG LANDMARK_PHOTO_JOB_FAILED', error.message); process.exitCode = 1; }
 }

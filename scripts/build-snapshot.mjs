@@ -18,7 +18,7 @@ import {compactPayloadBody} from '../lib/payload-compact.mjs';
 import {historySaving} from '../lib/history-saving.mjs';
 import {menuShelfRows} from '../lib/danang-menu.mjs';
 import {movieShowtimesBlock, cinemaShowtimeCards} from '../lib/movie-showtimes-block.mjs';
-import {danangLandmarksBlock, venueImages, brandMatcher} from '../lib/danang-photo-block.mjs';
+import {danangLandmarksBlock, venueImages, brandMatcher, danangLedgerReasons, danangPhotoReason, danangMenuPhotoReason} from '../lib/danang-photo-block.mjs';
 import menuFood from '../data/danang/quan_an_60.json' with {type: 'json'};
 import menuCafeResearch from '../data/danang/cafe_28.json' with {type: 'json'};
 import menuCafeArgon from '../data/danang/cafe_40_argon.json' with {type: 'json'};
@@ -716,6 +716,24 @@ export function capVoucherShelf(shelf, rowsByKey, keepKeys = new Set(), max = VO
    if (photo) { item.photo_credit = {source_url: photo.source_url, page_url: photo.page_url}; item.media = {...item.media, src: item.image, srcset: '', width: 480, height: 320, fallback: {...item.media.fallback, active: false, excludeFromImageRow: false}}; }
    else item.media = deriveMedia({...item, kind, image: null});
   }
+  if (kind === 'venue' && !item.image && input.danangLandmarks) {
+   const brand = brandMatcher(input.danangLandmarks);
+   const matched = brand(item.title) ?? (item.name_vi ? brand(item.name_vi) : null);
+   if (matched) {
+    item.image = matched.src;
+    item.photo_credit = {source_url: matched.source_url, page_url: matched.source_url};
+    item.media = {...item.media, src: matched.src, srcset: '', width: matched.width, height: matched.height, fallback: {...item.media.fallback, active: false, excludeFromImageRow: false}};
+   }
+  }
+  if (['danang-places', 'danang-coffee', 'danang-events', 'danang-cinemas'].includes(s.id)) {
+   if (item.image && item.media?.src) delete item.photo_reason;
+   else {
+    const raw = copySources.get(s.id + ':' + item.id);
+    const ledgerReasons = input.danangPhotos?.reasons ?? input.danangOsm?.photoLedger?.reasons;
+    const venueId = item.venueId ?? raw?.venue_id ?? raw?.id;
+    item.photo_reason = danangPhotoReason({shelfId: s.id, venueId, ledgerReasons, raw});
+   }
+  }
  }
  // 14/11: a deep-discount card without a proven picture is not published (empty image/media.src broke the card layout).
  if (process.env.JAYT_REQUIRE_DEAL_IMAGES === '1' && input.imageHarvest?.items?.some(item => item.kind === 'deal')) {
@@ -880,7 +898,11 @@ export function capVoucherShelf(shelf, rowsByKey, keepKeys = new Set(), max = VO
  // 21/11: sourced eating/coffee places in their own block: a static, re-readable source has its own window (<= 35 days), not the 72 h item window of a price.
  const menuPhotos = venueImages(input.danangLandmarks), brandPhoto = brandMatcher(input.danangLandmarks);
  snapshot.danangMenu = menuShelfRows({food: menuFood, cafeResearch: menuCafeResearch, cafeArgon: menuCafeArgon}, input.danangOsm?.venues ?? [], now)
-  .map(({target, row, options}) => ({...row, shelf: target, observed_at: options.checkedAt, expires_at: options.expiresAt, ...((menuPhotos.get(row.id) ?? brandPhoto(row.name)) ? {image: menuPhotos.get(row.id) ?? brandPhoto(row.name)} : {})}))
+  .map(({target, row, options}) => {
+   const photo = menuPhotos.get(row.id) ?? brandPhoto(row.name);
+   return {...row, shelf: target, observed_at: options.checkedAt, expires_at: options.expiresAt,
+    ...(photo ? {image: photo} : {photo_reason: danangMenuPhotoReason(row, input.danangLandmarks)})};
+  })
   .filter(row => time(row.observed_at) <= now && time(row.expires_at) > now);
  { const landmarks = danangLandmarksBlock(input.danangLandmarks); if (landmarks.length) snapshot.danangLandmarks = landmarks; }
  // 21/11 DN-03: official showtimes (Metiz), read within 24 h; absent when stale or missing.
@@ -935,7 +957,8 @@ async function optional(file) {
 }
 function filterDanangPhotos(ledger, root) {
  if (!ledger) return undefined;
- return {...ledger, records: (Array.isArray(ledger.records) ? ledger.records : []).filter(row => row?.status === 'ACTIVE' && (row.aiGenerated === undefined || row.aiGenerated === false) && typeof row.venue_id === 'string' && row.venue_id && /^state\/cloud\/images\/danang\/[A-Za-z0-9_-]+\.webp$/.test(row.file) && [row.source_url, row.page_url].every(url => typeof url === 'string' && url.startsWith('https://') && safeImage(url)) && statSync(resolve(root, row.file), {throwIfNoEntry: false})?.isFile())};
+ const reasons = danangLedgerReasons(ledger);
+ return {...ledger, reasons, records: (Array.isArray(ledger.records) ? ledger.records : []).filter(row => row?.status === 'ACTIVE' && (row.aiGenerated === undefined || row.aiGenerated === false) && typeof row.venue_id === 'string' && row.venue_id && /^state\/cloud\/images\/danang\/[A-Za-z0-9_-]+\.webp$/.test(row.file) && [row.source_url, row.page_url].every(url => typeof url === 'string' && url.startsWith('https://') && safeImage(url)) && statSync(resolve(root, row.file), {throwIfNoEntry: false})?.isFile())};
 }
 async function loadDanangPhotos(root) {
  const ledger = await optional(resolve(root, process.env.JAYT_DANANG_PHOTO_LEDGER || 'state/cloud/images/danang-photo-ledger.json')).catch(() => undefined);
