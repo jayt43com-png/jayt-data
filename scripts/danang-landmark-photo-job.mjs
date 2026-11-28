@@ -31,7 +31,7 @@ export async function toLandscape(bytes, run = magick, {contain = false} = {}) {
 }
 
 // Pick the first licensed, named-author, landscape file of the search result (thumbnail URL on upload.wikimedia.org).
-const fold = text => String(text ?? '').normalize('NFD').replace(/[\u0300-\u036f]/g, '').replace(/Ä‘/gi, 'd').toLowerCase().replace(/[^a-z0-9]+/g, ' ');
+const fold = text => String(text ?? '').normalize('NFD').replace(/[\u0300-\u036f]/g, '').replace(/đ/gi, 'd').toLowerCase().replace(/[^a-z0-9]+/g, ' ');
 export function pickCommons(pages, keywords = []) {
  for (const page of pages) {
   if (ai(JSON.stringify(page))) continue;
@@ -113,13 +113,13 @@ export function landmarkJobVerdict(result) {
 }
 
 if (process.argv[1] && import.meta.url === pathToFileURL(process.argv[1]).href) {
-  try {
-   const result = await runLandmarkPhotoJob();
-   console.log('LANDMARK_PHOTOS ' + JSON.stringify(result));
-   const verdict = landmarkJobVerdict(result);
-   if (verdict.tag) {
-    console.error('LEO_THANG ' + verdict.tag);
-    process.exitCode = 1;
-   }
-  } catch (error) { console.error('LEO_THANG LANDMARK_PHOTO_JOB_FAILED', error.message); process.exitCode = 1; }
+ try {
+  const result = await runLandmarkPhotoJob();
+  console.log('LANDMARK_PHOTOS ' + JSON.stringify(result));
+  const verdict = landmarkJobVerdict(result);
+  if (verdict.tag) {
+   console.error('LEO_THANG ' + verdict.tag);
+   process.exitCode = 1;
+  }
+ } catch (error) { console.error('LEO_THANG LANDMARK_PHOTO_JOB_FAILED', error.message); process.exitCode = 1; }
 }
