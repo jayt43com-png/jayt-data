@@ -28,7 +28,7 @@ export const DEFAULT_SOURCE_MAX_AGE_MS = 72 * 3600000;
 export const DEFAULT_LIVE_MAX_AGE_MS = 24 * 3600000;
 // 29/11 Chu tich 'qua it deal': the bundle kept 16/9/12/12 per platform while D1 held 10,281 Tiki and 4,141 CellphoneS deals >=20% off. Same gates (real local image, verified affiliate route, fresh), more rows.
 // 29/11: Shopee voucher shelf in the bundle was capped at 115 of ~3,200 optimized candidates (same gates: verified route, > 1 day left, fresh).
-export const SHOPEE_VOUCHERS_MAX = Number(process.env.JAYT_SHOPEE_VOUCHERS_MAX || 300);
+export const SHOPEE_VOUCHERS_MAX = Number(process.env.JAYT_SHOPEE_VOUCHERS_MAX || 150)   // 29/11: 300 grew the bundle 6.9 -> 8.3 MB and the preview Worker answered /studio-api/snapshot with 503 6/6 times; 150 keeps it near 7 MB;
 export const LIVE_DEALS_PER_PLATFORM = Number(process.env.JAYT_LIVE_DEALS_PER_PLATFORM || 60);
 export const MIN_IMAGE_BYTES = 1024;
 export const MAX_IMAGE_BYTES = 10 * 1024 * 1024;
