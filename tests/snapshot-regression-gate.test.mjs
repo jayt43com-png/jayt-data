@@ -30,7 +30,15 @@ test('payload: growing past the design cap fails; above the hard D1 limit always
 test('first run without previous: only absolute rules (vouchers>0, deals>=40, payload) apply', () => {
  assert.equal(snapshotRegressionGate(snap(), null, {payloadBytes: 6000000}).status, 'FAIL');
  assert.equal(snapshotRegressionGate(snap(), null, {payloadBytes: 5000000}).status, 'PASS');
- assert.deepEqual(countsOf(snap()), {vouchers: 53, deals: 57, books: 48}); assert.deepEqual(countsOf(null), {vouchers: 0, deals: 0, books: 0});
+ assert.deepEqual(countsOf(snap()), {vouchers: 53, deals: 57, books: 48, shelves: {'vouchers-shopee': 53, 'vouchers-tiki': 0}}); assert.deepEqual(countsOf(null), {vouchers: 0, deals: 0, books: 0, shelves: {}});
+});
+test('29/11: a voucher shelf that was live must not empty out even when the total stays above half', () => {
+ const prev = {counts: {vouchers: 63, deals: 57, books: 48, shelves: {'vouchers-shopee': 53, 'vouchers-tiki': 10}}};
+ const two = ({tiki}) => ({shelves: [shelf('vouchers-shopee', 53), shelf('vouchers-tiki', tiki), shelf('deals', 57), shelf('books', 48)]});
+ assert.deepEqual(snapshotRegressionGate(two({tiki: 0}), prev, {payloadBytes: 1}).failures, ['vouchers-tiki_empty']);
+ assert.equal(snapshotRegressionGate(two({tiki: 3}), prev, {payloadBytes: 1}).status, 'PASS');
+ // a shelf that was already empty stays allowed to be empty
+ assert.equal(snapshotRegressionGate(snap(), {counts: {...live.counts, shelves: {'vouchers-tiki': 0}}}, {payloadBytes: 1}).status, 'PASS');
 });
 
 test('books-only drop now ALWAYS blocks (the 6 h allowance was removed 17/11 once books reached 48 again)', () => {

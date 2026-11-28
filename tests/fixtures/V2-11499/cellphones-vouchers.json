@@ -1,0 +1,56 @@
+{
+ "fixtureOnly": true,
+ "sources": [{
+  "provider": "CELLPHONES",
+  "platform": "cellphones",
+  "source": "fixture",
+  "observed_at": "2026-11-28T03:00:00Z",
+  "data": [{
+   "voucher_id": "fixture-cellphones-1",
+   "code": "FIXTURE_ONLY",
+   "title": "Mã thử ngoại tuyến",
+   "description": "Giảm 20000đ cho đơn từ 100000đ, mọi ngành, mọi khách hàng",
+   "source_url": "https://cellphones.com.vn/uu-dai",
+   "go_path": "/go/snapshot-fixture-cellphones",
+   "scope": "platform_wide",
+   "start_time": "2026-11-27T03:00:00Z",
+   "end_time": "2026-11-29T03:00:00Z",
+   "discount_value": 20000,
+   "min_spend": 100000,
+   "new_user_only": false
+  }]
+ }],
+ "links": [{
+  "platform": "cellphones",
+  "campaign_id": "6259155740535091857",
+  "network": "ACCESSTRADE",
+  "checked_at": "2026-11-28T03:00:00Z",
+  "goPath": "/go/snapshot-fixture-cellphones",
+  "destination_url": "https://cellphones.com.vn/uu-dai",
+  "aff_link": "https://go.isclix.com/deep_link/7056405346456083290/6259155740535091857?url=https%3A%2F%2Fcellphones.com.vn%2Fuu-dai",
+  "status": "verified",
+  "fixtureOnly": true,
+  "redirect_report": {
+   "schema": "jayt-redirect-evidence-v1",
+   "channel": "cellphones",
+   "checked_at": "2026-11-28T03:00:00Z",
+   "fixtureOnly": true,
+   "mode": "FIXTURE",
+   "results": [{
+    "source_url": "https://cellphones.com.vn/uu-dai",
+    "start_url": "https://go.isclix.com/deep_link/7056405346456083290/6259155740535091857?url=https%3A%2F%2Fcellphones.com.vn%2Fuu-dai",
+    "final_url": "https://cellphones.com.vn/uu-dai?af_siteid=7056405346456083290",
+    "status": "PASS",
+    "http_status": 200,
+    "steps": [{
+     "url": "https://go.isclix.com/deep_link/7056405346456083290/6259155740535091857?url=https%3A%2F%2Fcellphones.com.vn%2Fuu-dai",
+     "status": 302,
+     "location": "https://cellphones.com.vn/uu-dai?af_siteid=7056405346456083290"
+    }, {
+     "url": "https://cellphones.com.vn/uu-dai?af_siteid=7056405346456083290",
+     "status": 200
+    }]
+   }]
+  }
+ }]
+}

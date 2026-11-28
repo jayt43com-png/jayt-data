@@ -5,6 +5,8 @@ import {join} from 'node:path';
 import {CLOUD_JOBS, runCloudJobs, runLive, publicationGate as strictPublicationGate, redirectHttp, mergeSnapshotFeeds, retainedInput} from '../scripts/cloud-feed-jobs.mjs';
 // Existing small writer fixtures isolate their own baseline rules from the cloud feed floor.
 const publicationGate = (feed, options) => strictPublicationGate(feed, {minimumRecords: 1, wait: async () => {}, ...options});
+// Small writer fixtures isolate their original minima; the live 282/141 source
+// contract is exercised without overrides in nguon-hang-contract.test.mjs.
 import {buildSnapshot} from '../scripts/build-snapshot.mjs';
 import {compactPayloadBody} from '../lib/payload-compact.mjs';
 const compact = snapshot => compactPayloadBody({snapshot}).snapshot;
@@ -168,7 +170,7 @@ test('Tiki drops four price mismatches, rechecks the retained guard and enforces
   const sim = new D1Sim({schema}); let gate;
   try {
    const result = await runDealJob({execute: true, domain: 'tiki.vn', pagesOverride: pages(rows), historyDir: join(dir, 'history')}, {
-    env, now: () => now, stateDir: join(dir, String(count)), query: d1Client(env, sim.fetch),
+    env, now: () => now, sourceMedian: 2, stateDir: join(dir, String(count)), query: d1Client(env, sim.fetch),
     fetchImpl: async url => {
      const id = Number(new URL(url).pathname.split('/').pop()), price = id < 100004 ? 500000 : 350000;
      return new Response(JSON.stringify({id, price, current_seller: {product_id: '201', price}, inventory_status: 'available'}),
@@ -199,7 +201,7 @@ test('Tiki removes a previously published mismatch, retains unseen deals and rep
  const cachePath = join(dir, 'deal-tiki.vn.json');
  const publish = (selected, execute = true) => runDealJob({execute, domain: 'tiki.vn', minFirstRun: 1,
   pagesOverride: pages(selected), historyDir: join(dir, 'history')}, {
-  env, now: () => now, stateDir: dir, query: d1Client(env, sim.fetch),
+  env, now: () => now, sourceMedian: 2, stateDir: dir, query: d1Client(env, sim.fetch),
   fetchImpl: async url => {
    const id = Number(new URL(url).pathname.split('/').pop()), price = mismatch && id === 100002 ? 500000 : 350000;
    return new Response(JSON.stringify({id, price, current_seller: {product_id: '201', price}, inventory_status: 'available'}),
@@ -244,7 +246,7 @@ test('Tiki delete followed by a failed write cannot suppress revalidation on ret
  const cachePath = join(dir, 'deal-tiki.vn.json'), query = d1Client(env, sim.fetch);
  const publish = selected => runDealJob({execute: true, domain: 'tiki.vn', minFirstRun: 1,
   pagesOverride: pages(selected), historyDir: join(dir, 'history')}, {
-  env, now: () => now, stateDir: dir,
+  env, now: () => now, sourceMedian: 2, stateDir: dir,
   query: async (sql, params) => {
    if (fail && deletes && sql.startsWith('INSERT INTO deal_feed (')) throw Error('D1_REQUEST_FAILED');
    if (sql.startsWith('DELETE FROM deal_feed ')) {
@@ -319,7 +321,7 @@ test('four existing writers reach the gate; failure makes zero mutations; passin
     const rows = dealRows(job === 'deal-tiki' ? 100 : 10).map((row, i) => ({...row, domain,
      product_id: String(100000 + i), aff_link: row.aff_link.replace('6259155740535091857', domain === 'tiki.vn' ? '4348614231480407268' : '6259155740535091857')
       .replace(/cellphones\.com\.vn%2Foffline-fixture-\d+\.html/, domain === 'tiki.vn' ? 'tiki.vn%2Ffixture-p' + (100000 + i) + '.html%3Fspid%3D201' : 'cellphones.com.vn%2Ffixture-' + i + '.html')}));
-    result = await runDealJob({execute: true, domain, pagesOverride: pages(rows)}, {...deps,
+    result = await runDealJob({execute: true, domain, pagesOverride: pages(rows)}, {...deps, sourceMedian: 2,
      fetchImpl: async url => new Response(JSON.stringify({id: Number(new URL(url).pathname.split('/').pop()), price: 350000,
       current_seller: {product_id: '201', price: 350000}, inventory_status: 'available'}),
      {headers: {'content-type': 'application/json', date: new Date(now).toUTCString()}})});
@@ -638,13 +640,14 @@ test('live feed uses optional Gemini and retains reproducible copy choices witho
 
 test('live wiring on simulated forbidden APIs runs all jobs, holds safely and never leaks the three secrets', async () => workspace(async root => {
  const fakeEnv = {['ACCESSTRADE_API_TOKEN']: 'offline-at-268', CLOUDFLARE_API_TOKEN: 'offline-cf-268', CLOUDFLARE_ACCOUNT_ID: 'a'.repeat(32)};
- let selects = 0, metricReads = 0;
+ let selects = 0, metricReads = 0, retainedReads = 0;
  const fetchImpl = async (url, request) => {
   if (new URL(url).hostname === 'api.cloudflare.com') {
    assert.equal(request.headers.Authorization, 'Bearer ' + fakeEnv.CLOUDFLARE_API_TOKEN);
    assert.match(JSON.parse(request.body).sql, /^SELECT /, 'HELD feed must not write real or simulated D1');
    // V2-10562 adds one read-only daily telemetry lookup per feed run.
-   if (JSON.parse(request.body).sql.includes('FROM unknown_link_metrics')) metricReads++;
+   if (JSON.parse(request.body).sql.includes('AS retained_records')) retainedReads++;
+   else if (JSON.parse(request.body).sql.includes('unknown_link_metrics')) metricReads++;
    else selects++;
    return new Response(JSON.stringify({success: true, result: [{success: true, results: []}]}));
   }
@@ -669,6 +672,7 @@ test('live wiring on simulated forbidden APIs runs all jobs, holds safely and ne
   assert.deepEqual(health.alerts, []);
  }
  assert.equal(selects, 4);
+ assert.equal(retainedReads, 2);
  assert.equal(metricReads, 2);
  assert.equal((await readdir(join(root, 'outbox'))).length, 6);
  // Each run owns its private directories; parallel runs cannot affect cleanup.

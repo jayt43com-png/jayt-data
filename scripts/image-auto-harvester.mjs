@@ -6,6 +6,7 @@ import {decodeImage, MAX_IMAGE_BYTES} from '../lib/image-raster.mjs';
 import {analyzeRaster} from '../lib/image-picker.mjs';
 import {assessFeedImage} from './image-fetch-host.mjs';
 import {AUTO_OWNER, aiName, safeHttps, ccLicense, campaignRights, candidateRights, gateAutoImages, photoCredits} from '../lib/image-auto-gate.mjs';
+import {redirectResultPass} from '../lib/truth-and-affiliate-guard.mjs';
 import {traceAffiliate} from './redirect-evidence.mjs';
 import {redirectHttp} from './cloud-feed-jobs.mjs';
 
@@ -113,10 +114,18 @@ export async function harvestImages(input, {registry, transport = globalThis.fet
    // Refresh the full redirect chain on the host; ledger PASS flags alone are
    // insufficient. Fixture reports never escape into a live inventory.
    let redirectReport;
-   if (item.product && input.fixtureOnly !== true) redirectReport = {
-    schema: 'jayt-redirect-evidence-v1', channel: item.product.platform, mode: 'HOST', fixtureOnly: false,
-    checked_at: new Date(now).toISOString(), results: [await traceAffiliate(item.product, {http: redirectHttp(transport)})]
-   };
+   if (item.product && input.fixtureOnly !== true) {
+    const existing = item.redirectReport;
+    const validExisting = existing?.schema === 'jayt-redirect-evidence-v1' && existing.channel === item.product.platform &&
+     existing.mode === 'HOST' && existing.fixtureOnly === false && Date.parse(existing.checked_at) <= now &&
+     now - Date.parse(existing.checked_at) <= 86400000 && existing.results?.some(result =>
+      result?.start_url === item.product.aff_link && result?.source_url === item.product.product_url &&
+      redirectResultPass(result, item.product.platform, undefined, {product_url: item.product.product_url, aff_link: item.product.aff_link}));
+    redirectReport = validExisting ? existing : {
+     schema: 'jayt-redirect-evidence-v1', channel: item.product.platform, mode: 'HOST', fixtureOnly: false,
+     checked_at: new Date(now).toISOString(), results: [await traceAffiliate(item.product, {http: redirectHttp(transport)})]
+    };
+   }
    for (const candidate of candidates.slice(0, 20)) {
     if (redirectReport) candidate.redirectReport = redirectReport;
     const reason = candidateRights(item, candidate, {now, fixtureOnly: input.fixtureOnly === true});

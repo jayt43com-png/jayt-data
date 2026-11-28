@@ -7,12 +7,15 @@ import {join} from 'node:path';
 import {
  BUNDLE_SCHEMA,
  PUBLISHER_ID,
+ balanceDealsShelf,
+ classifyDealBucket,
  exportStudioBundle,
  isValidRouteEntry,
  isValidSnapshotAffLink,
  isValidSnapshotDestUrl,
  validateExportedBundle
 } from '../scripts/export-studio-bundle.mjs';
+import {copyGate, toneGate} from '../lib/copy-gate.mjs';
 
 const NOW = Date.parse('2026-11-25T06:00:00.000Z');
 const CAMPAIGNS = {
@@ -311,8 +314,8 @@ test('dương: xuất bundle 5 sàn -> routes/generatedAt khớp _worker.js, ả
   assert.ok(byPlat.Shopee >= 12);
   assert.equal(byPlat.Lazada, 9);
   assert.ok(byPlat.TikTok >= 10);
-  assert.equal(byPlat.Tiki, 12);
-  assert.equal(byPlat.CellphoneS, 12);
+  assert.ok(byPlat.Tiki >= 12 && byPlat.Tiki <= 60); // 29/11: cap raised 12 -> LIVE_DEALS_PER_PLATFORM (60)
+  assert.ok(byPlat.CellphoneS >= 12 && byPlat.CellphoneS <= 60);
 
   // Giữ nguyên khối Đà Nẵng, Sách, Vé mã
   assert.equal(bundle.snapshot.shelves.find(s => s.id === 'books').items.length, 1);
@@ -520,6 +523,119 @@ test('V2-11455: xuat du 5 ke vouchers-*, bestCouponByBasket 3 moc, loai tieu de 
   assert.ok((await stat(join(outDir, 'img/1d4e23ae9a.webp'))).size >= 1024);
   assert.equal(sh('danang-places')[0].image, '/img/1d4e23ae9a.webp');
   assert.ok(sh('danang-places')[0].openingHours);
+ } finally {
+  await rm(root, {recursive: true, force: true});
+ }
+});
+
+test('Wave 7: khử trùng Royal Towel, ưu tiên 65K-650K đầu kệ, đẩy <65K xuống nửa dưới, gắn deal_bucket và xuất evoucherDeals43 sạch', async () => {
+ const mkShelfItem = (id, platform, title, priceVnd, extra = {}) => ({
+  id,
+  title,
+  platform,
+  priceVnd,
+  image: '/assets/deals/sample.png',
+  media: {src: '/assets/deals/sample.png', fallback: {active: false}},
+  source: {label: `${platform}.vn`, checkedAt: new Date(NOW - 3600000).toISOString(), goPath: `/go/snapshot-${String(id).replace(/[^a-z0-9]/gi, '').padEnd(24, '0').slice(0, 24)}`},
+  expiresAt: new Date(NOW + 48 * 3600000).toISOString(),
+  status: 'AVAILABLE',
+  goPath: `/go/snapshot-${String(id).replace(/[^a-z0-9]/gi, '').padEnd(24, '0').slice(0, 24)}`,
+  deal_tier: 'B',
+  sale_pct_declared: 25,
+  sale_source: 'Shopee',
+  evidence_level: 'none',
+  ...extra
+ });
+
+ const mixedInput = [
+  mkShelfItem('sp-mold', 'shopee', 'Khuôn silicon khuôn con gấu Bracele bear khuôn rau câu', 125000),
+  mkShelfItem('sp-gift', 'shopee', 'Túi quà tặng mẹ tặng cô giáo 20.11', 150000),
+  mkShelfItem('sp-silver', 'shopee', 'Lắc chân nữ bạc ta kiểu nơ nhẹ nhàng', 485000),
+  mkShelfItem('sp-clover', 'shopee', 'Mặt cỏ 4 lá bạc ta đủ màu', 265000),
+  mkShelfItem('sp-29k', 'shopee', '[ XẢ HÀNG ] Túi xách nữ Túi đeo chéo nữ 29k', 55000),
+  mkShelfItem('sp-spice', 'shopee', 'Gói 150gr Gia vị Lẩu cay Tứ Xuyên SANWU', 45000),
+  mkShelfItem('sp-rt-1', 'shopee', 'Bộ 3 Khăn Gội Royal Towel 35x80cm Sợi Cotton Mềm Mịn', 195000),
+  mkShelfItem('sp-rt-2', 'shopee', 'Khăn Tắm Khách Sạn Royal Towel 60x120cm Sợi Cotton Mềm Mịn', 159000),
+  mkShelfItem('sp-rt-3', 'shopee', 'Khăn Tắm Royal Towel 50x100cm Sợi Tre Bamboo', 139000),
+  mkShelfItem('sp-rt-4', 'shopee', 'Khăn Mặt Royal Towel 30x50cm Sợi Cotton', 35000),
+  mkShelfItem('sp-rt-5', 'shopee', 'Khăn Mặt Khách Sạn Royal Towel 30x50cm Sợi Tre', 35000),
+  mkShelfItem('sp-u1', 'shopee', 'Trà Gừng Đường Nâu Thảo Mộc', 35000),
+  mkShelfItem('sp-u2', 'shopee', 'Kính Mát Chống Ánh Sáng Xanh G012', 38000),
+  mkShelfItem('sp-g1', 'shopee', 'Bình giữ nhiệt Lock&Lock 500ml inox 304', 249000),
+  mkShelfItem('sp-g2', 'shopee', 'Balo laptop chống sốc 15.6 inch vải trượt nước', 289000),
+  mkShelfItem('sp-g3', 'shopee', 'Đèn bàn học LED chống cận 3 chế độ sáng', 179000),
+  mkShelfItem('lz-g1', 'lazada', 'Nước tẩy trang Garnier 400ml dịu nhẹ', 159000),
+  mkShelfItem('lz-g2', 'lazada', 'Sữa rửa mặt CeraVe sạch sâu 236ml', 265000),
+  mkShelfItem('lz-g3', 'lazada', 'Kem chống nắng Anessa kiềm dầu 60ml', 345000),
+  mkShelfItem('tk-g1', 'tiki', 'Chuột không dây Logitech M331 Silent', 279000, {deal_tier: 'A', price_original: 399000, saving_vnd: 120000, evidence_level: 'original'}),
+  mkShelfItem('tk-g2', 'tiki', 'Ấm đun siêu tốc Sunhouse 1.8L inox', 189000, {deal_tier: 'A', price_original: 290000, saving_vnd: 101000, evidence_level: 'original'}),
+  mkShelfItem('cps-g1', 'cellphones', 'Củ sạc nhanh Anker 20W USB-C chính hãng', 190000, {deal_tier: 'A', price_original: 290000, saving_vnd: 100000, evidence_level: 'original'}),
+  mkShelfItem('cps-g2', 'cellphones', 'Pin sạc dự phòng Xiaomi 10000mAh 22.5W', 320000, {deal_tier: 'A', price_original: 490000, saving_vnd: 170000, evidence_level: 'original'})
+ ];
+
+ const balanced = balanceDealsShelf(mixedInput);
+ assert.equal(balanced.some(x => x.id === 'sp-mold' || x.id === 'sp-gift'), false, 'Khuôn silicon & quà tặng cô giáo phải bị chặn');
+
+ const royalKept = balanced.filter(x => /royal towel/i.test(x.title));
+ assert.ok(royalKept.filter(x => x.priceVnd >= 65000).length <= 1, 'Royal Towel >=65K chỉ giữ tối đa 1 món');
+ assert.ok(royalKept.filter(x => x.priceVnd < 50000).length <= 1, 'Royal Towel <50K chỉ giữ tối đa 1 món');
+ assert.ok(royalKept.length <= 2);
+
+ // Top half prioritizes 65K-650K essential_80_350 & tech_150_600; <65K pushed to lower half
+ const halfIdx = Math.floor(balanced.length / 2);
+ for (const topItem of balanced.slice(0, halfIdx)) {
+  assert.ok(topItem.priceVnd >= 65000 && topItem.priceVnd <= 650000, `Nửa đầu kệ phải thuộc vùng vàng 65K-650K, gặp ${topItem.id}: ${topItem.priceVnd}`);
+  assert.ok(['essential_80_350', 'tech_150_600'].includes(topItem.deal_bucket));
+ }
+ for (const it of balanced) {
+  assert.equal(it.deal_bucket, classifyDealBucket(it));
+ }
+
+ // CB-01 & I3 invariants
+ const allPlats = new Set(balanced.map(x => x.platform));
+ assert.ok(allPlats.size >= 3);
+ for (const p of allPlats) {
+  const cnt = balanced.filter(x => x.platform === p).length;
+  assert.ok(cnt / balanced.length <= 0.6);
+ }
+ const top8 = balanced.slice(0, 8);
+ const top8Plats = new Map();
+ for (const it of top8) top8Plats.set(it.platform, (top8Plats.get(it.platform) ?? 0) + 1);
+ assert.ok(top8Plats.size >= 3);
+ for (const cnt of top8Plats.values()) assert.ok(cnt <= 3);
+
+ // Export bundle integration check for deal_bucket & evoucherDeals43
+ const root = await mkdtemp(join(tmpdir(), 'jayt-exp-w7-'));
+ const outDir = join(root, 'stage');
+ try {
+  await setupSourceFixture(root);
+  const summary = await exportStudioBundle({sourceRoot: root, outDir, now: NOW, fetchImpl: makeMockFetch()});
+  const bundle = JSON.parse(await readFile(summary.bundlePath, 'utf8'));
+  assert.deepEqual(validateExportedBundle(bundle, {now: NOW}), []);
+
+  for (const d of bundle.snapshot.shelves.find(s => s.id === 'deals').items) {
+   assert.equal(typeof d.deal_bucket, 'string');
+   assert.equal(d.deal_bucket, classifyDealBucket(d));
+  }
+  for (const lo of bundle.snapshot.listingOffers) {
+   assert.equal(typeof lo.deal_bucket, 'string');
+   assert.equal(lo.deal_bucket, classifyDealBucket(lo));
+  }
+
+  const ev43 = bundle.snapshot.evoucherDeals43;
+  assert.ok(Array.isArray(ev43) && ev43.length >= 6 && ev43.length <= 8, `Cần 6-8 thẻ evoucherDeals43, có ${ev43?.length}`);
+  const routeGoSet = new Set(bundle.routes.map(r => r.goPath));
+  const BANNED_W7_RE = /hoa\s*hồng|affiliate|chiết\s*khấu|\bhot\b|sốc|siêu|khủng|cực|đỉnh|thần\s*thánh|đang\s*cập\s*nhật|thiếu\s*dữ\s*liệu|\p{Extended_Pictographic}/iu;
+  for (const card of ev43) {
+   assert.match(card.goPath, /^\/go\/snapshot-[A-Za-z0-9_-]+$/);
+   assert.equal(routeGoSet.has(card.goPath), true, `goPath ${card.goPath} phải nằm trong bundle.routes`);
+   assert.equal(card.category, 'E-voucher Ăn chơi 43');
+   for (const field of [card.title, card.subtitle, card.priceLabel, card.badge, card.category]) {
+    assert.equal(copyGate(field), true, `copyGate fail trên "${field}"`);
+    assert.equal(toneGate(field), true, `toneGate fail trên "${field}"`);
+    assert.doesNotMatch(field, BANNED_W7_RE);
+   }
+  }
  } finally {
   await rm(root, {recursive: true, force: true});
  }

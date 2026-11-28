@@ -105,6 +105,21 @@ export async function runLandmarkPhotoJob({root = '.', now = Date.now(), fetchIm
  return {landmarks: config.landmarks.length, photos: records.length, venue_photos: venues.length, brand_photos: brands.length, misses};
 }
 
+// V2-11475 (review 1/2): a 403 fails the job on its own (even when other photos succeeded); zero photos also fails.
+export function landmarkJobVerdict(result) {
+ const total = (result?.photos ?? 0) + (result?.venue_photos ?? 0) + (result?.brand_photos ?? 0);
+ const forbidden = (result?.misses ?? []).some(m => /403/.test(String(m?.reason ?? '')));
+ return {total, forbidden, tag: forbidden ? 'LANDMARK_PHOTO_HTTP_403' : total === 0 ? 'LANDMARK_PHOTO_ZERO_ROWS' : null};
+}
+
 if (process.argv[1] && import.meta.url === pathToFileURL(process.argv[1]).href) {
- try { console.log('LANDMARK_PHOTOS ' + JSON.stringify(await runLandmarkPhotoJob())); } catch (error) { console.error('LANDMARK_PHOTO_JOB_FAILED', error.message); process.exitCode = 1; }
+ try {
+  const result = await runLandmarkPhotoJob();
+  console.log('LANDMARK_PHOTOS ' + JSON.stringify(result));
+  const verdict = landmarkJobVerdict(result);
+  if (verdict.tag) {
+   console.error('LEO_THANG ' + verdict.tag);
+   process.exitCode = 1;
+  }
+ } catch (error) { console.error('LEO_THANG LANDMARK_PHOTO_JOB_FAILED', error.message); process.exitCode = 1; }
 }

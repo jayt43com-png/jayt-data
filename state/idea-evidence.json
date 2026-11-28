@@ -82,7 +82,7 @@
    "classification": "DONE_CO_BANG_CHUNG",
    "missing": [],
    "backlog_items": [
-    "V2-11096:DONE",
+    "V2-11096:HOLD",
     "V2-282:DONE"
    ],
    "evidence": {
@@ -230,7 +230,7 @@
    "missing": [],
    "backlog_items": [
     "V2-10824:DONE",
-    "V2-11321:DONE",
+    "V2-11321:HOLD",
     "V2-11355:HOLD",
     "V2-11371:DONE",
     "V2-11372:DONE",
@@ -267,7 +267,7 @@
     "V2-10835:HOLD",
     "V2-10836:DONE",
     "V2-11392:DONE",
-    "V2-11463:DONE",
+    "V2-11463:READY",
     "V2-253:DONE",
     "V2-279:DONE"
    ],
@@ -364,6 +364,7 @@
    "backlog_items": [
     "V2-10850:DONE",
     "V2-11394:DONE",
+    "V2-11490:WAIT",
     "V2-283:DONE"
    ],
    "evidence": {
@@ -397,7 +398,7 @@
     "V2-10872:HOLD",
     "V2-11011:HOLD",
     "V2-11012:HOLD",
-    "V2-11462:DONE",
+    "V2-11462:HOLD",
     "V2-218:DONE",
     "V2-220:DONE",
     "V2-224:DONE",
@@ -564,7 +565,7 @@
    "classification": "DONE_CO_BANG_CHUNG",
    "missing": [],
    "backlog_items": [
-    "V2-11097:DONE",
+    "V2-11097:HOLD",
     "V2-11306:HOLD",
     "V2-236:DONE",
     "V2-248:DONE",
@@ -808,7 +809,7 @@
     "V2-10823:DONE",
     "V2-10839:DONE",
     "V2-10840:DONE",
-    "V2-11455:DONE",
+    "V2-11455:READY",
     "V2-236:DONE",
     "V2-262:DONE",
     "V2-280:DONE",
@@ -844,7 +845,7 @@
     "V2-10838:DONE",
     "V2-11011:HOLD",
     "V2-11012:HOLD",
-    "V2-11318:DONE",
+    "V2-11318:HOLD",
     "V2-11372:DONE",
     "V2-284:DONE"
    ],
@@ -903,7 +904,7 @@
    "classification": "DONE_CO_BANG_CHUNG",
    "missing": [],
    "backlog_items": [
-    "V2-11319:DONE",
+    "V2-11319:HOLD",
     "V2-284:DONE"
    ],
    "evidence": {
@@ -931,6 +932,7 @@
    "missing": [],
    "backlog_items": [
     "V2-11387:DONE",
+    "V2-11488:HOLD",
     "V2-284:DONE"
    ],
    "evidence": {
@@ -957,7 +959,7 @@
    "classification": "DONE_CO_BANG_CHUNG",
    "missing": [],
    "backlog_items": [
-    "V2-11317:DONE",
+    "V2-11317:HOLD",
     "V2-284:DONE"
    ],
    "evidence": {
@@ -1017,7 +1019,7 @@
    "nhom": "giao_dien",
    "status_written": "MỘT PHẦN",
    "so_status": "MOT_PHAN",
-   "khach_bam": false,
+   "khach_bam": true,
    "group": "mot_phan",
    "classification": "DONE_THIEU",
    "missing": [
@@ -1097,6 +1099,7 @@
     "V2-11334:HOLD",
     "V2-11335:HOLD",
     "V2-11336:HOLD",
+    "V2-11482:WAIT",
     "V2-259:DONE",
     "V2-260:DONE",
     "V2-276:DONE"
@@ -1333,7 +1336,7 @@
    "classification": "DONE_CO_BANG_CHUNG",
    "missing": [],
    "backlog_items": [
-    "V2-11396:HOLD",
+    "V2-11396:DONE",
     "V2-215:HOLD",
     "V2-250:DONE",
     "V2-252:DONE",
@@ -1468,6 +1471,9 @@
    "missing": [],
    "backlog_items": [
     "V2-11353:WAIT",
+    "V2-11469:READY",
+    "V2-11477:READY",
+    "V2-11481:READY",
     "V2-282:DONE"
    ],
    "evidence": {
@@ -1499,6 +1505,9 @@
    "missing": [],
    "backlog_items": [
     "V2-11354:HOLD",
+    "V2-11468:WAIT",
+    "V2-11477:READY",
+    "V2-11481:READY",
     "V2-248:DONE",
     "V2-256:DONE",
     "V2-282:DONE"
@@ -1532,6 +1541,7 @@
    "missing": [],
    "backlog_items": [
     "V2-11387:DONE",
+    "V2-11489:WAIT",
     "V2-284:DONE"
    ],
    "evidence": {
@@ -1561,6 +1571,7 @@
     "V2-10824:DONE",
     "V2-11355:HOLD",
     "V2-11372:DONE",
+    "V2-11466:HOLD",
     "V2-257:DONE",
     "V2-280:DONE"
    ],
@@ -1654,7 +1665,7 @@
    "classification": "DONE_CO_BANG_CHUNG",
    "missing": [],
    "backlog_items": [
-    "V2-11358:DONE",
+    "V2-11358:HOLD",
     "V2-231:DONE"
    ],
    "evidence": {
@@ -1828,6 +1839,9 @@
    "missing": [],
    "backlog_items": [
     "V2-11359:WAIT",
+    "V2-11467:HOLD",
+    "V2-11477:READY",
+    "V2-11481:READY",
     "V2-255:DONE",
     "V2-279:DONE"
    ],
@@ -1857,7 +1871,7 @@
    "classification": "DONE_CO_BANG_CHUNG",
    "missing": [],
    "backlog_items": [
-    "V2-11360:DONE",
+    "V2-11360:READY",
     "V2-281:DONE"
    ],
    "evidence": {
@@ -2014,16 +2028,17 @@
    "group": "mot_phan",
    "classification": "DONE_THIEU",
    "missing": [
+    "DONE_STATUS",
     "KET_QUA",
     "CODE",
     "TEST"
    ],
    "backlog_items": [
-    "V2-11461:DONE"
+    "V2-11461:READY"
    ],
    "evidence": {
     "item": "V2-11461",
-    "status": "DONE",
+    "status": "READY",
     "via": "item",
     "commit": null,
     "ket_qua": false,
@@ -2194,35 +2209,23 @@
    "group": "cho_khach_bam",
    "classification": "DONE_THIEU",
    "missing": [
-    "DONE_STATUS",
     "KET_QUA",
     "CODE_STUDIO",
     "DIEM_ARGON"
    ],
    "backlog_items": [
     "V2-11314:HOLD",
-    "V2-11373:HOLD"
+    "V2-11373:HOLD",
+    "V2-11475:DONE"
    ],
    "evidence": {
-    "item": "V2-11373",
-    "status": "HOLD",
+    "item": "V2-11475",
+    "status": "DONE",
     "via": "item",
-    "commit": "60674409",
+    "commit": "5e7e19e2",
     "ket_qua": false,
-    "code": [
-     "lib/danang-menu.mjs",
-     "lib/danang-photo-block.mjs",
-     "scripts/build-snapshot.mjs",
-     "scripts/danang-landmark-photo-job.mjs",
-     "scripts/danang-media-job.mjs",
-     "scripts/venue-events-job.mjs"
-    ],
-    "tests": [
-     "tests/danang-live.test.mjs",
-     "tests/danang-media-job.test.mjs",
-     "tests/danang-menu.test.mjs",
-     "tests/site-snapshot.test.mjs"
-    ]
+    "code": [],
+    "tests": []
    }
   },
   {
@@ -2268,7 +2271,7 @@
    "backlog_items": [
     "V2-10850:DONE",
     "V2-11391:DONE",
-    "V2-11462:DONE",
+    "V2-11462:HOLD",
     "V2-304:DONE"
    ],
    "evidence": {
@@ -2324,7 +2327,9 @@
    "classification": "DONE_CO_BANG_CHUNG",
    "missing": [],
    "backlog_items": [
-    "V2-11101:DONE",
+    "V2-11101:HOLD",
+    "V2-11495:READY",
+    "V2-11496:READY",
     "V2-231:DONE"
    ],
    "evidence": {
@@ -2567,22 +2572,23 @@
    "group": "cho_khach_bam",
    "classification": "DONE_THIEU",
    "missing": [
-    "DONE_STATUS",
     "KET_QUA",
-    "CODE",
-    "TEST"
+    "CODE"
    ],
    "backlog_items": [
-    "V2-11395:HOLD"
+    "V2-11395:DONE",
+    "V2-11491:HOLD"
    ],
    "evidence": {
     "item": "V2-11395",
-    "status": "HOLD",
+    "status": "DONE",
     "via": "item",
-    "commit": "53d07207",
+    "commit": "28365443",
     "ket_qua": false,
     "code": [],
-    "tests": []
+    "tests": [
+     "tests/probes/af-02-redirect-chain-contract.test.mjs"
+    ]
    }
   },
   {

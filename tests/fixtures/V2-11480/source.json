@@ -1,0 +1,9 @@
+{
+ "source": "fixture",
+ "observed_at": "2026-11-07T03:00:00.000Z",
+ "empty": {"data": {"data": [], "count": 0}},
+ "error": {"success": false, "message": "fixture"},
+ "changed": {"data": {"products": []}},
+ "malformed": "{fixture",
+ "product": {"domain": "tiki.vn", "product_id": "100001", "name": "Sách mẫu kiểm thử", "merchant": "tiki", "cate": "Sách", "price": 500000, "discount": 350000, "discount_rate": 0.3, "update_time": "07-11-2026", "image": "https://salt.tikicdn.com/fixture.jpg", "aff_link": "https://go.isclix.com/deep_link/7056405346456083290/4348614231480407268?url=https%3A%2F%2Ftiki.vn%2Ffixture-p100001.html", "source": "fixture", "observed_at": "2026-11-07T03:00:00.000Z"}
+}

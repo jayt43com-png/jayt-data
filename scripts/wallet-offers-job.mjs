@@ -7,6 +7,9 @@ const DAY = 86400000, MAX_BYTES = 1048576, MAX_OFFERS = 500;
 const HOSTS = {shopeepay: 'shopeepay.vn', momo: 'momo.vn', zalopay: 'zalopay.vn', vnpay: 'vnpay.vn',
  vietcombank: 'vietcombank.com.vn', techcombank: 'techcombank.com', vpbank: 'vpbank.com.vn'};
 const FIELDS = ['voucher_id', 'code', 'conditions', 'expires_at', 'platforms'];
+// Optional source fields complete the existing fableCoupons -> snapshot adapter.
+// Older pages remain readable; undeclared fields are never inferred.
+const ACTION_FIELDS = ['title', 'product_url', 'scope'];
 const need = (ok, reason) => { if (!ok) throw Error(reason); };
 const text = value => typeof value === 'string' && value.trim().length > 0;
 function instant(value) {
@@ -31,7 +34,8 @@ function sourceGate(source, now, fixtureOnly) {
  need(source.robots?.allowed === true && https(source.robots.source_url).href === url.origin + '/robots.txt', 'SOURCE_ROBOTS_REQUIRED');
  for (const proof of [source.rights, source.robots]) need(instant(proof.observed_at) <= now &&
   now - instant(proof.observed_at) <= 3 * DAY, 'SOURCE_PERMISSION_STALE');
- need(source.template && [source.template.item, ...FIELDS.map(key => source.template[key])].every(pair =>
+ need(source.template && [source.template.item, ...FIELDS.map(key => source.template[key]),
+  ...ACTION_FIELDS.filter(key => Object.hasOwn(source.template, key)).map(key => source.template[key])].every(pair =>
   text(pair?.start) && text(pair?.end) && pair.start.length <= 200 && pair.end.length <= 200), 'SOURCE_TEMPLATE_REQUIRED');
  return url.href;
 }
@@ -70,7 +74,10 @@ export function parseWalletOffers(html, source, {now = Date.now(), fixtureOnly =
   cursor = end + item.end.length;
   const fields = Object.fromEntries(FIELDS.map(key => [key, between(body, source.template[key])]));
   need(FIELDS.every(key => fields[key] !== null), 'SOURCE_STRUCTURE_CHANGED');
-  const row = {...fields, provider: source.provider, platforms: fields.platforms.split(',').map(p => p.trim()),
+  const actionFields = Object.fromEntries(ACTION_FIELDS.filter(key => Object.hasOwn(source.template, key))
+   .map(key => [key, between(body, source.template[key])]));
+  need(Object.values(actionFields).every(value => value !== null), 'SOURCE_STRUCTURE_CHANGED');
+  const row = {...fields, ...actionFields, provider: source.provider, platforms: fields.platforms.split(',').map(p => p.trim()),
    source: fixtureOnly ? 'fixture' : source.provider, source_url: https(source.source_url).href,
    observed_at: new Date(now).toISOString(), fixtureOnly};
   if (!validRecord(row, now, fixtureOnly)) continue;
@@ -138,7 +145,8 @@ export async function runWalletOffersJob({execute = false, dryRun = false, confi
  try { previous = JSON.parse(await readFile(outputFile, 'utf8')); } catch (error) { if (error.code !== 'ENOENT') throw error; }
  const result = await collectWalletOffers({...config, previous}, dependencies);
  // No empty/partial/fixture capture overwrites the last accepted file.
- if (result.status !== 'READY' || !result.records.length || result.fixtureOnly) return {...result, writes: 0};
+ if (result.status !== 'READY' || !result.records.length || result.fixtureOnly) return {...result, writes: 0,
+  ...(result.status !== 'READY' || !result.records.length ? {escalation: 'LEO_THANG'} : {})};
  await mkdir(dirname(outputFile), {recursive: true});
  const temporary = outputFile + '.' + randomUUID() + '.tmp';
  try {
@@ -153,6 +161,8 @@ if (process.argv[1] && import.meta.url === pathToFileURL(resolve(process.argv[1]
   const args = process.argv.slice(2);
   need(args.every(arg => ['--execute', '--dry-run'].includes(arg)) && new Set(args).size === args.length, 'ARGUMENT_INVALID');
   const result = await runWalletOffersJob({execute: args.includes('--execute'), dryRun: args.includes('--dry-run')});
-  process.stdout.write(JSON.stringify({status: result.status, writes: result.writes, held: result.held}) + '\n');
- } catch { process.stderr.write('WALLET_OFFERS_JOB_HELD\n'); process.exitCode = 1; }
+  process.stdout.write(JSON.stringify({status: result.status, writes: result.writes, held: result.held,
+   ...(result.escalation ? {escalation: result.escalation} : {})}) + '\n');
+  if (result.escalation) { process.stderr.write('LEO_THANG: WALLET_OFFERS_JOB_HELD\n'); process.exitCode = 1; }
+ } catch { process.stderr.write('LEO_THANG: WALLET_OFFERS_JOB_HELD\n'); process.exitCode = 1; }
 }
