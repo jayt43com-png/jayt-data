@@ -3,7 +3,8 @@ import {test} from 'node:test';
 import {createHash} from 'node:crypto';
 import {mkdtemp, readFile, rm} from 'node:fs/promises';
 import {join} from 'node:path';
-import {publicationGate} from '../scripts/cloud-feed-jobs.mjs';
+import {publicationGate, verifyCandidateLinks} from '../scripts/cloud-feed-jobs.mjs';
+import {marketRows, marketTransport} from './fixtures/V2-11498/redirects.mjs';
 import {dealRows, couponRows, observedAt, publisherId} from './fixtures/local-delta-sync.mjs';
 import {runCouponJob} from '../scripts/coupon-job.mjs';
 import {d1Client} from '../scripts/price-feed-job.mjs';
@@ -159,3 +160,94 @@ test('nối bộ ghi Shopee: link lỗi -> không có trong D1 và lần sau v�
   }
  } finally { sim.close(); }
 }));
+
+for (const platform of ['tiki', 'lazada', 'tiktokshop']) {
+ test(`đa sàn ${platform}: đúng sản phẩm và tracking -> xuất registry qua /go`, async () => {
+  const records = marketRows(platform, 20), original = structuredClone(records);
+  const result = await publicationGate(feed(records), options(marketTransport(records)));
+  assert.deepEqual(result.acceptedRecords, original);
+  assert.deepEqual(records, original);
+  assert.equal(result.redirectChecked, records.length);
+  assert.equal(result.snapshotLinks.length, records.length);
+  for (const [i, link] of result.snapshotLinks.entries()) {
+   assert.equal(link.platform, platform);
+   assert.equal(link.destination_url, records[i].product_url);
+   assert.equal(link.aff_link, records[i].aff_link);
+   assert.match(link.goPath, /^\/go\/snapshot-[a-f0-9]{24}$/);
+   assert.equal(link.redirect_report.results[0].status, 'PASS');
+  }
+ });
+ for (const failure of ['tracking', 'product', 'link']) {
+  test(`đa sàn ${platform}: thiếu hoặc sai ${failure} -> giữ feed, không duyệt link thô`, async () => {
+   const records = marketRows(platform, 20);
+   if (failure === 'link') for (const row of records) delete row.aff_link;
+   await assert.rejects(publicationGate(feed(records), options(marketTransport(records, {
+    tracking: failure !== 'tracking', wrongProduct: failure === 'product'
+   }))), error => {
+    assert.equal(error.message, 'CLOUD_AFFILIATE_REDIRECT_HELD');
+    assert.equal(error.detail.redirectChecked, 0);
+    assert.equal(error.detail.rejected, records.length);
+    return true;
+   });
+  });
+ }
+ test(`đa sàn ${platform}: hết hạn đúng giờ kiểm -> giữ; còn một mili giây -> nhận`, async () => {
+  const records = marketRows(platform, 20), http = marketTransport(records);
+  for (const row of records) row.expires_at = new Date(now).toISOString();
+  await assert.rejects(publicationGate(feed(records), options(http)), /CLOUD_HONESTY_GATE_HELD/);
+  for (const row of records) row.expires_at = new Date(now + 1).toISOString();
+  assert.equal((await publicationGate(feed(records), options(http))).redirectChecked, records.length);
+ });
+}
+
+for (const budgetMs of [1, 0]) {
+ test(`ngân sách: còn ${budgetMs} ms -> ${budgetMs ? 'kiểm đủ' : 'giữ toàn bộ, không gọi HTTP'}`, async () => {
+  const records = rows(20); let calls = 0;
+  const opts = {...options({async get(url) { calls++; return transport.get(url); }}), clock: () => now, budgetMs};
+  if (budgetMs) assert.equal((await publicationGate(feed(records), opts)).redirectChecked, records.length);
+  else await assert.rejects(publicationGate(feed(records), opts), error => {
+   assert.equal(error.message, 'CLOUD_AFFILIATE_CHECK_BUDGET_HELD');
+   assert.equal(error.detail.reasons.CLOUD_AFFILIATE_CHECK_BUDGET_HELD, records.length);
+   assert.ok(error.detail.results.every(row => row.attempts === 0));
+   return true;
+  });
+  assert.equal(calls, budgetMs ? records.length * 2 : 0);
+ });
+}
+test('ngân sách: hết giờ nhưng cache còn hạn -> dùng bằng chứng cũ, không kiểm HTTP', async () => workspace(async dir => {
+ const records = rows(20), cacheFile = join(dir, 'verified.json');
+ await publicationGate(feed(records), {...options(transport), cacheFile});
+ const cache = JSON.parse(await readFile(cacheFile, 'utf8'));
+ const result = await publicationGate(feed(records), {...options({async get() { throw Error('CACHE_MUST_AVOID_HTTP'); }}), cache,
+  now: now + 1, clock: () => now, budgetMs: 0});
+ assert.equal(result.cacheHits, records.length);
+ assert.deepEqual(result.acceptedRecords, records);
+}));
+
+test('catalog tải lớn: 312 fixture ba sàn, một link lỗi -> loại đúng dòng, vẫn xử lý tới cuối', async () => {
+ const records = ['tiki', 'lazada', 'tiktokshop'].flatMap(platform => marketRows(platform, 104));
+ const original = structuredClone(records), http = marketTransport(records), bad = records[0];
+ const result = await verifyCandidateLinks(records, null, [], {...options({async get(url) {
+  return url === bad.aff_link ? {status: 403} : http.get(url);
+ }})});
+ assert.deepEqual(records, original);
+ assert.deepEqual(result.catalogRecords, records.slice(1));
+ assert.equal(result.snapshotLinks.length, records.length - 1);
+ assert.equal(result.snapshotLinks.at(-1).aff_link, records.at(-1).aff_link);
+ assert.ok(result.snapshotLinks.every(link => link.aff_link !== bad.aff_link));
+});
+
+test('đột biến ngân sách: nới >= thành > ở hạn chót -> hợp đồng bắt được lỗi', async () => {
+ const moduleUrl = new URL('../scripts/cloud-feed-jobs.mjs', import.meta.url);
+ const source = await readFile(moduleUrl, 'utf8');
+ const changed = source.replace('if (clock() >= deadline)', 'if (clock() > deadline)');
+ assert.notEqual(changed, source, 'phải sửa đúng điều kiện đang được kiểm');
+ // Import the mutant in memory, resolving its own dependencies without editing production code.
+ const linked = changed.replace(/from (['"])(\.[^'"]+)\1/g,
+  (_, quote, specifier) => 'from ' + quote + new URL(specifier, moduleUrl).href + quote);
+ const mutant = await import('data:text/javascript;base64,' + Buffer.from(linked).toString('base64'));
+ const contract = gate => assert.rejects(gate(feed(rows(20)), {...options(transport), clock: () => now, budgetMs: 0}),
+  error => error.message === 'CLOUD_AFFILIATE_CHECK_BUDGET_HELD');
+ await contract(publicationGate);
+ await assert.rejects(contract(mutant.publicationGate), {code: 'ERR_ASSERTION'});
+});
