@@ -272202,5 +272202,49 @@
    "reason": null,
    "page_check": "URL_REACHED"
   }
+ },
+ "f64b073561a2b30e08fc59ba83acd672d5db03a8c25a8e2307e9bf064e7a1ef5": {
+  "checked_at": "2026-11-28T15:52:40.385Z",
+  "result": {
+   "source_url": "https://shopee.vn/search?promotionId=1525187686338560&signature=dd12c1ab999e3ec509e1ac6a77a5b3a698de597776a6df698e9f25efbd2eec23&voucherCode=DRFOMINI&ref=sansandeals",
+   "start_url": "https://go.isclix.com/deep_link/7056405346456083290/4751584435713464237?url=https%3A%2F%2Fshopee.vn%2Fsearch%3FpromotionId%3D1525187686338560%26signature%3Ddd12c1ab999e3ec509e1ac6a77a5b3a698de597776a6df698e9f25efbd2eec23%26voucherCode%3DDRFOMINI%26ref%3Dsansandeals",
+   "steps": [
+    {
+     "url": "https://go.isclix.com/deep_link/7056405346456083290/4751584435713464237?url=https%3A%2F%2Fshopee.vn%2Fsearch%3FpromotionId%3D1525187686338560%26signature%3Ddd12c1ab999e3ec509e1ac6a77a5b3a698de597776a6df698e9f25efbd2eec23%26voucherCode%3DDRFOMINI%26ref%3Dsansandeals",
+     "status": 302,
+     "location": "https://go.isclix.com/deep_link/v2/322/7056405346456083290?url=https%3A%2F%2Fshopee.vn%2Fsearch%3FpromotionId%3D1525187686338560%26signature%3Ddd12c1ab999e3ec509e1ac6a77a5b3a698de597776a6df698e9f25efbd2eec23%26voucherCode%3DDRFOMINI%26ref%3Dsansandeals"
+    },
+    {
+     "url": "https://go.isclix.com/deep_link/v2/322/7056405346456083290?url=https%3A%2F%2Fshopee.vn%2Fsearch%3FpromotionId%3D1525187686338560%26signature%3Ddd12c1ab999e3ec509e1ac6a77a5b3a698de597776a6df698e9f25efbd2eec23%26voucherCode%3DDRFOMINI%26ref%3Dsansandeals",
+     "status": 302,
+     "location": "https://click.accesstrade.vn/adv.php?url=https%3A%2F%2Fs.shopee.vn%2Fan_redir%3Fsub_id%3D%7Bpsn%7D-%7Bclickid%7D-go.isclix.com--%26origin_link%3Dhttps%253A%252F%252Fshopee.vn%252Fsearch%253FvoucherCode%253DDRFOMINI%2526promotionId%253D1525187686338560%2526ref%253Dsansandeals%2526signature%253Ddd12c1ab999e3ec509e1ac6a77a5b3a698de597776a6df698e9f25efbd2eec23%26affiliate_id%3D17104620000&utm_tool=deeplink&at_unique_id=fHsVY9vyDFVSpdVIHTGdCDnxat&rk=00063d01ca86&at_source=deep_link"
+    },
+    {
+     "url": "https://click.accesstrade.vn/adv.php?url=https%3A%2F%2Fs.shopee.vn%2Fan_redir%3Fsub_id%3D%7Bpsn%7D-%7Bclickid%7D-go.isclix.com--%26origin_link%3Dhttps%253A%252F%252Fshopee.vn%252Fsearch%253FvoucherCode%253DDRFOMINI%2526promotionId%253D1525187686338560%2526ref%253Dsansandeals%2526signature%253Ddd12c1ab999e3ec509e1ac6a77a5b3a698de597776a6df698e9f25efbd2eec23%26affiliate_id%3D17104620000&utm_tool=deeplink&at_unique_id=fHsVY9vyDFVSpdVIHTGdCDnxat&rk=00063d01ca86&at_source=deep_link",
+     "status": 302,
+     "location": "https://s.shopee.vn/an_redir?sub_id=2252742-BIEkdqu4nQznjQECqVhGnoM57gSbiXZUsHHys71795881161-go.isclix.com--&origin_link=https%3A%2F%2Fshopee.vn%2Fsearch%3FvoucherCode%3DDRFOMINI%26promotionId%3D1525187686338560%26ref%3Dsansandeals%26signature%3Ddd12c1ab999e3ec509e1ac6a77a5b3a698de597776a6df698e9f25efbd2eec23&affiliate_id=17104620000&atnct1=5737c6ec2e0716f3d8a7a5c4e0de0d9a&atnct2=BIEkdqu4nQznjQECqVhGnoM57gSbiXZUsHHys71795881161&atnct3=1Rdm000063d01ca86"
+    },
+    {
+     "url": "https://s.shopee.vn/an_redir?sub_id=2252742-BIEkdqu4nQznjQECqVhGnoM57gSbiXZUsHHys71795881161-go.isclix.com--&origin_link=https%3A%2F%2Fshopee.vn%2Fsearch%3FvoucherCode%3DDRFOMINI%26promotionId%3D1525187686338560%26ref%3Dsansandeals%26signature%3Ddd12c1ab999e3ec509e1ac6a77a5b3a698de597776a6df698e9f25efbd2eec23&affiliate_id=17104620000&atnct1=5737c6ec2e0716f3d8a7a5c4e0de0d9a&atnct2=BIEkdqu4nQznjQECqVhGnoM57gSbiXZUsHHys71795881161&atnct3=1Rdm000063d01ca86",
+     "status": 301,
+     "location": "https://shopee.vn/search?mmp_pid=an_17104620000&promotionId=1525187686338560&ref=sansandeals&signature=dd12c1ab999e3ec509e1ac6a77a5b3a698de597776a6df698e9f25efbd2eec23&uls_trackid=5784ibla01jf&utm_campaign=-&utm_content=2252742-BIEkdqu4nQznjQECqVhGnoM57gSbiXZUsHHys71795881161-go.isclix.com--&utm_medium=affiliates&utm_source=an_17104620000&utm_term=fx3ws9mhwsxb&voucherCode=DRFOMINI"
+    },
+    {
+     "url": "https://shopee.vn/search?mmp_pid=an_17104620000&promotionId=1525187686338560&ref=sansandeals&signature=dd12c1ab999e3ec509e1ac6a77a5b3a698de597776a6df698e9f25efbd2eec23&uls_trackid=5784ibla01jf&utm_campaign=-&utm_content=2252742-BIEkdqu4nQznjQECqVhGnoM57gSbiXZUsHHys71795881161-go.isclix.com--&utm_medium=affiliates&utm_source=an_17104620000&utm_term=fx3ws9mhwsxb&voucherCode=DRFOMINI",
+     "status": 200,
+     "location": null
+    }
+   ],
+   "final_url": "https://shopee.vn/search?mmp_pid=an_17104620000&promotionId=1525187686338560&ref=sansandeals&signature=dd12c1ab999e3ec509e1ac6a77a5b3a698de597776a6df698e9f25efbd2eec23&uls_trackid=5784ibla01jf&utm_campaign=-&utm_content=2252742-BIEkdqu4nQznjQECqVhGnoM57gSbiXZUsHHys71795881161-go.isclix.com--&utm_medium=affiliates&utm_source=an_17104620000&utm_term=fx3ws9mhwsxb&voucherCode=DRFOMINI",
+   "affiliate_parameters": {
+    "uls_trackid": "5784ibla01jf",
+    "utm_source": "an_17104620000",
+    "utm_medium": "affiliates"
+   },
+   "http_status": 200,
+   "status": "PASS",
+   "reason": null,
+   "page_check": "URL_REACHED"
+  }
  }
 }
