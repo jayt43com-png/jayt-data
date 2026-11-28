@@ -398,7 +398,7 @@
     "V2-10872:HOLD",
     "V2-11011:HOLD",
     "V2-11012:HOLD",
-    "V2-11462:READY",
+    "V2-11462:HOLD",
     "V2-218:DONE",
     "V2-220:DONE",
     "V2-224:DONE",
@@ -845,7 +845,7 @@
     "V2-10838:DONE",
     "V2-11011:HOLD",
     "V2-11012:HOLD",
-    "V2-11318:READY",
+    "V2-11318:HOLD",
     "V2-11372:DONE",
     "V2-284:DONE"
    ],
@@ -1099,7 +1099,7 @@
     "V2-11334:HOLD",
     "V2-11335:HOLD",
     "V2-11336:HOLD",
-    "V2-11482:READY",
+    "V2-11482:WAIT",
     "V2-259:DONE",
     "V2-260:DONE",
     "V2-276:DONE"
@@ -1505,7 +1505,7 @@
    "missing": [],
    "backlog_items": [
     "V2-11354:HOLD",
-    "V2-11468:READY",
+    "V2-11468:WAIT",
     "V2-11477:READY",
     "V2-11481:READY",
     "V2-248:DONE",
@@ -2209,7 +2209,6 @@
    "group": "cho_khach_bam",
    "classification": "DONE_THIEU",
    "missing": [
-    "DONE_STATUS",
     "KET_QUA",
     "CODE_STUDIO",
     "DIEM_ARGON"
@@ -2217,28 +2216,16 @@
    "backlog_items": [
     "V2-11314:HOLD",
     "V2-11373:HOLD",
-    "V2-11475:READY"
+    "V2-11475:DONE"
    ],
    "evidence": {
-    "item": "V2-11373",
-    "status": "HOLD",
+    "item": "V2-11475",
+    "status": "DONE",
     "via": "item",
-    "commit": "60674409",
+    "commit": "5e7e19e2",
     "ket_qua": false,
-    "code": [
-     "lib/danang-menu.mjs",
-     "lib/danang-photo-block.mjs",
-     "scripts/build-snapshot.mjs",
-     "scripts/danang-landmark-photo-job.mjs",
-     "scripts/danang-media-job.mjs",
-     "scripts/venue-events-job.mjs"
-    ],
-    "tests": [
-     "tests/danang-live.test.mjs",
-     "tests/danang-media-job.test.mjs",
-     "tests/danang-menu.test.mjs",
-     "tests/site-snapshot.test.mjs"
-    ]
+    "code": [],
+    "tests": []
    }
   },
   {
@@ -2284,7 +2271,7 @@
    "backlog_items": [
     "V2-10850:DONE",
     "V2-11391:DONE",
-    "V2-11462:READY",
+    "V2-11462:HOLD",
     "V2-304:DONE"
    ],
    "evidence": {
@@ -2340,7 +2327,9 @@
    "classification": "DONE_CO_BANG_CHUNG",
    "missing": [],
    "backlog_items": [
-    "V2-11101:DOING",
+    "V2-11101:HOLD",
+    "V2-11495:READY",
+    "V2-11496:READY",
     "V2-231:DONE"
    ],
    "evidence": {

@@ -1,6 +1,6 @@
 {
  "schema": "jayt-source-health-v1",
- "generated_at": "2026-11-28T13:39:39.694Z",
+ "generated_at": "2026-11-28T17:28:20.665Z",
  "sources": [
   {
    "platform": "shopee",
@@ -9,16 +9,16 @@
    "junk_count": 12798,
    "status": "NO_DEALS",
    "total": 12798,
-   "records": 51,
-   "held": 12747,
+   "records": 26,
+   "held": 12772,
    "held_by_reason": {
-    "NOT_ON_DEALS_SHELF": 12747
+    "NOT_ON_DEALS_SHELF": 12772
    },
    "price_vnd": {
-    "count": 51,
-    "min": 20000,
-    "median": 120000,
-    "max": 850000
+    "count": 26,
+    "min": 30000,
+    "median": 150000,
+    "max": 600000
    },
    "discount_pct": {
     "count": 0,
@@ -28,15 +28,15 @@
   },
   {
    "platform": "tiktok",
-   "present_count": 5919,
+   "present_count": 5955,
    "verified_deal_count": 0,
-   "junk_count": 5919,
+   "junk_count": 5955,
    "status": "NO_DEALS",
-   "total": 5919,
+   "total": 5955,
    "records": 0,
-   "held": 5919,
+   "held": 5955,
    "held_by_reason": {
-    "NOT_ON_DEALS_SHELF": 5919
+    "NOT_ON_DEALS_SHELF": 5955
    },
    "price_vnd": {
     "count": 0,
@@ -52,25 +52,25 @@
   },
   {
    "platform": "tiki",
-   "present_count": 46,
-   "verified_deal_count": 0,
-   "junk_count": 46,
-   "status": "NO_DEALS",
-   "total": 46,
-   "records": 0,
-   "held": 46,
+   "present_count": 408,
+   "verified_deal_count": 1,
+   "junk_count": 407,
+   "status": "OK",
+   "total": 408,
+   "records": 39,
+   "held": 369,
    "held_by_reason": {
-    "NOT_ON_DEALS_SHELF": 46
+    "NOT_ON_DEALS_SHELF": 369
    },
    "price_vnd": {
-    "count": 0,
-    "min": null,
-    "median": null,
-    "max": null
+    "count": 39,
+    "min": 11000,
+    "median": 78350,
+    "max": 647860
    },
    "discount_pct": {
-    "count": 0,
-    "median": null
+    "count": 1,
+    "median": 41.899441340782126
    },
    "flags": []
   },
@@ -81,15 +81,15 @@
    "junk_count": 712,
    "status": "OK",
    "total": 714,
-   "records": 44,
-   "held": 670,
+   "records": 40,
+   "held": 674,
    "held_by_reason": {
-    "NOT_ON_DEALS_SHELF": 670
+    "NOT_ON_DEALS_SHELF": 674
    },
    "price_vnd": {
-    "count": 44,
+    "count": 40,
     "min": 4890000,
-    "median": 11590000,
+    "median": 11440000,
     "max": 28290000
    },
    "discount_pct": {
@@ -132,10 +132,6 @@
   },
   {
    "platform": "tiktok",
-   "reason": "ZERO_VERIFIED_DEALS_TWO_RUNS"
-  },
-  {
-   "platform": "tiki",
    "reason": "ZERO_VERIFIED_DEALS_TWO_RUNS"
   }
  ]
