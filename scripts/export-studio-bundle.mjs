@@ -73,7 +73,7 @@ const DOMAIN_BY_PLATFORM = Object.freeze({
 const FORBIDDEN_TEXT_RE = /hoa\s*h[oồ]ng|hoa\s*hong|commission/i;
 const RED_BANNER_TITLE_RE = /decal.*hươu cao cổ|combo nhụy hoa nghệ tây/i;
 const SECRET_KEY_RE = /"(api[_-]?key|secret|access[_-]?token)"\s*:\s*"[A-Za-z0-9_\-]{24,}"/i;
-const BROWSER_UA = 'Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/131.0.0.0 Safari/537.36';
+const BROWSER_UA = 'Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/140.0.0.0 Safari/537.36';   // 28/11: 131 is refused by ti.ki (403)
 const moneyFmt = new Intl.NumberFormat('vi-VN');
 const fmtVnd = n => moneyFmt.format(Math.round(n)) + 'đ';
 

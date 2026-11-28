@@ -324,7 +324,8 @@ export function redirectHttp(fetchImpl) {
  return {async get(url, {referer = 'https://jayt43.com/', accept} = {}) {
   const isTikiApi = accept === 'application/json' && /^https:\/\/tiki\.vn\/api\/v2\/products\/\d+/.test(url);
   const response = await fetchImpl(url, {redirect: 'manual', credentials: 'omit', signal: AbortSignal.timeout(10000),
-   headers: {'user-agent': 'Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/131.0.0.0 Safari/537.36',
+   // 28/11: ti.ki answers 403 to Chrome/131 and 200 to a current Chrome; with 131 every Tiki redirect proof failed (0 tiki rows in redirect-verified-local.json, 1 Tiki deal on the site).
+   headers: {'user-agent': 'Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/140.0.0.0 Safari/537.36',
     accept: isTikiApi ? 'application/json' : 'text/html,application/xhtml+xml,application/xml;q=0.9,*/*;q=0.8', 'accept-language': 'vi-VN,vi;q=0.9,en;q=0.8', referer}});
   const result = {status: response.status, headers: {location: response.headers.get('location')}};
   if (isTikiApi && response.status === 200 && /^application\/json/i.test(response.headers.get('content-type') ?? '')) {
