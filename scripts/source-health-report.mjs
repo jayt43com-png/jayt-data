@@ -29,8 +29,12 @@ export async function runSourceHealthReport({records = [], completePlatforms = [
  try { previous = JSON.parse(await readFile(file, 'utf8')); }
  catch (error) { if (error.code !== 'ENOENT') throw error; }
  try {
-  const result = await query('SELECT * FROM unknown_link_metrics WHERE day = ? LIMIT 1', [day]);
-  const row = result.results?.[0] ?? null;
+  const tableCheck = await query("SELECT name FROM sqlite_master WHERE type = 'table' AND name = 'unknown_link_metrics'");
+  const first = tableCheck?.results?.[0] ?? null;
+  const row = first && first.day !== undefined ? first
+   : (Array.isArray(tableCheck?.results) && tableCheck.results.length > 0
+      ? (await query('SELECT * FROM unknown_link_metrics WHERE day = ? LIMIT 1', [day]))?.results?.[0] ?? null
+      : null);
   metrics = row ? {day: row.day, total_links: row.total_links, unknown_links: row.unknown_links, voucher_hits: row.voucher_hits,
    ...(row.catalog_growth_daily !== undefined ? {catalog_growth_daily: row.catalog_growth_daily} : {})} : null;
  } catch { /* An unavailable intake table is unknown, never a zero rate. */ }

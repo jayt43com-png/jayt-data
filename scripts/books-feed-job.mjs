@@ -3,7 +3,7 @@ import {dirname} from 'node:path';
 import {pathToFileURL} from 'node:url';
 import {descriptionBook, normalizeIsbn, tikiImage} from '../lib/importers/tiki-csv-stream.mjs';
 import {refreshBooks, hostTikiHttp, BOOK_REFRESH_LIMIT} from './books-price-refresh.mjs';
-import {isBook} from './price-feed-job.mjs';
+import {isBook, d1Client} from './price-feed-job.mjs';
 import {selectorInput} from './deal-selector.mjs';
 import {sourceTime} from '../lib/data-window.mjs';
 import {guardRecord} from '../lib/truth-and-affiliate-guard.mjs';
@@ -32,7 +32,7 @@ function extractSpecIsbn(specifications) {
  return null;
 }
 
-export async function bookCandidates(catalog, {http, now = Date.now(), maxProbe = 400, paceMs = 200, retainedBooks} = {}) {
+export async function bookCandidates(catalog, {http, now = Date.now(), maxProbe = 400, paceMs = 200, retainedBooks, d1BookRows = []} = {}) {
  const baseRows = selectorInput(catalog).records.filter(row => (row.platform ?? '') === 'tiki' && Number.isSafeInteger(row.price_vnd) && Number.isSafeInteger(row.listing_price_vnd) &&
   BigInt(row.price_vnd) * 100n <= BigInt(row.listing_price_vnd) * 80n);
  const seenSpids = new Set();
@@ -63,7 +63,29 @@ export async function bookCandidates(catalog, {http, now = Date.now(), maxProbe 
    });
   }
  }
- const rows = [...baseRows, ...retainedRows];
+ const feedRows = [];
+ for (const row of Array.isArray(d1BookRows) ? d1BookRows : []) {
+  if (!row || !Number.isSafeInteger(row.price_vnd) || !Number.isSafeInteger(row.listing_price_vnd) ||
+   BigInt(row.price_vnd) * 100n > BigInt(row.listing_price_vnd) * 80n) continue;
+  let sourceUrl = null, spid = null;
+  try {
+   const dest = new URL(new URL(row.affiliate_url).searchParams.get('url'));
+   sourceUrl = dest.href;
+   spid = dest.searchParams.get('spid');
+  } catch { continue; }
+  if (!spid || seenSpids.has(String(spid))) continue;
+  if (guardRecord({merchant: 'tiki', product_id: row.product_id, spid, source_url: sourceUrl, aff_link: row.affiliate_url}, {now}).status !== 'AVAILABLE') continue;
+  seenSpids.add(String(spid));
+  feedRows.push({
+   platform: 'tiki',
+   product_id: row.product_id,
+   price_vnd: row.price_vnd,
+   listing_price_vnd: row.listing_price_vnd,
+   affiliate_url: row.affiliate_url,
+   image: row.image
+  });
+ }
+ const rows = [...baseRows, ...retainedRows, ...feedRows];
  const candidates = [], affiliates = {}, stats = {probed: 0, books: 0, no_isbn: 0, failed: 0, total_rows: rows.length};
  for (const row of rows.slice(0, maxProbe)) {
   let source;
@@ -94,10 +116,19 @@ export async function bookCandidates(catalog, {http, now = Date.now(), maxProbe 
  return {inventory: {stats, candidates, fixtureOnly: false, allowNoIsbn: true}, affiliates};
 }
 
-export async function runBooksFeed({root = '.', now = Date.now(), http = hostTikiHttp()} = {}) {
+export async function runBooksFeed({root = '.', now = Date.now(), http = hostTikiHttp(), env = process.env, query} = {}) {
  const input = await json(root + '/state/cloud/snapshot-input.json');
  const previous = await json(root + '/state/books.status.json', undefined);
- const {inventory, affiliates} = await bookCandidates(input.catalog, {http, now, retainedBooks: previous});
+ let d1BookRows = [];
+ const localCount = (input?.catalog?.records?.filter(r => r?.platform === 'tiki').length ?? 0) + (previous?.candidates?.length ?? 0);
+ if (localCount < 350 && (query || (env?.CLOUDFLARE_ACCOUNT_ID && env?.CLOUDFLARE_DATABASE_ID && env?.CLOUDFLARE_API_TOKEN_V3))) {
+  try {
+   const q = query ?? d1Client(env);
+   const res = await q("SELECT product_id, price_vnd, listing_price_vnd, affiliate_url, image, observed_at FROM deal_feed WHERE domain = 'tiki.vn' AND category = 'book' AND price_vnd * 100 <= listing_price_vnd * 80 ORDER BY observed_at DESC LIMIT 400");
+   d1BookRows = Array.isArray(res?.results) ? res.results : [];
+  } catch { /* fallback cleanly to local snapshot-input + retainedBooks */ }
+ }
+ const {inventory, affiliates} = await bookCandidates(input.catalog, {http, now, retainedBooks: previous, d1BookRows});
  if (!inventory.candidates.length) return {status: 'HELD', reason: 'NO_BOOK_CANDIDATE', stats: inventory.stats};
  if (previous && !previous.fixtureOnly) {
   const saved = new Map((previous.candidates ?? []).map(row => [row.id, row]));
