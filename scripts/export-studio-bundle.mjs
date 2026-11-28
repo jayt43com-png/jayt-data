@@ -4745,6 +4745,18 @@ export async function exportStudioBundle({
  }
 
  const liveDealsMulti = [...liveShopee, ...liveLazada, ...liveTiktok, ...liveTiki, ...liveCellphones];
+ // 29/11: carry the already-gated price-history facts of the deals shelf to the live rows, so a card can say "Thap nhat 30 ngay" only when the snapshot proved it.
+ {
+  const shelfById = new Map(((snapshot.shelves.find(s => s.id === 'deals') || {}).items || []).map(it => [String(it.id), it]));
+  for (const row of liveDealsMulti) {
+   const it = shelfById.get(String(row.id));
+   if (!it) continue;
+   if (Number.isSafeInteger(it.price_min_30d) && it.price_min_30d > 0) row.priceMin30dVnd = it.price_min_30d;
+   if (Number.isSafeInteger(it.price_history_days) && it.price_history_days > 0) row.priceHistoryDays = it.price_history_days;
+   if (typeof it.priceIntegrityBadge === 'string' && it.priceIntegrityBadge) row.priceIntegrityBadge = it.priceIntegrityBadge;
+   if (row.priceMin30dVnd && row.priceHistoryDays >= 7 && Number.isSafeInteger(row.priceVnd) && row.priceVnd <= row.priceMin30dVnd) row.atLowest30d = true;
+  }
+ }
 
  // Build liveCouponsMulti across all 5 platforms (both real COPY_CODE vouchers and honest code:null AUTO_APPLY / FREESHIP offers).
  const liveCouponsMulti = [];
