@@ -5,6 +5,8 @@ import {dirname, join, resolve} from 'node:path';
 import {spawnSync} from 'node:child_process';
 import {buildSnapshot, snapshotInputs} from '../scripts/build-snapshot.mjs';
 import {danangPhotoCoverage, danangPhotoReason, danangMenuPhotoReason, DANANG_PHOTO_REASONS} from '../lib/danang-photo-block.mjs';
+import {hasAiPhotoMarker, photoImage} from '../lib/danang-photo-block.mjs';
+import {landmarkJobVerdict} from '../scripts/danang-landmark-photo-job.mjs';
 import {schemaErrors, validateSnapshot} from '../lib/site-snapshot.mjs';
 import schema from '../config/site-snapshot-v1.schema.json' with {type: 'json'};
 import {venue, now} from './fixtures/V2-10616/venue.mjs';
@@ -347,4 +349,31 @@ test('CLI danang-landmark-photo-job: lỗi cấu hình -> thoát khác 0 kèm LE
  });
  assert.notEqual(result.status, 0);
  assert.match(result.stderr, /LEO_THANG/);
+});
+
+// V2-11475 (review 1/2): AI marker in the file/URL blocks the photo even when aiGenerated is false.
+test('ảnh có dấu AI trong URL/tệp: aiGenerated=false vẫn bị loại, ghi PHOTO_AI_REJECTED', async t => {
+  const {root} = await buildDanangContractFixture(t);
+  const ledgerPath = join(root, 'state/cloud/images/danang-photo-ledger.json');
+  const ledger = JSON.parse((await import('node:fs')).readFileSync(ledgerPath, 'utf8'));
+  const row = ledger.records.find(r => r.venue_id === 'osm-node-1');
+  row.source_url = 'https://venue.example/ai-generated-photo.webp';
+  await writeFile(ledgerPath, JSON.stringify(ledger));
+  const input = await snapshotInputs({root, now});
+  assert.equal(input.danangPhotos.records.some(r => r.venue_id === 'osm-node-1'), false);
+  const snapshot = buildSnapshot(input, {now, allowFixtures: true});
+  const items = snapshot.shelves.filter(s => ['danang-places', 'danang-coffee'].includes(s.id)).flatMap(s => s.items);
+  const item = items.find(i => i.venueId === 'osm-node-1');
+  assert.equal(item.image, null);
+  assert.equal(item.photo_reason, DANANG_PHOTO_REASONS.AI_REJECTED);
+  assert.equal(hasAiPhotoMarker({file: 'state/cloud/images/danang/a.webp', source_url: 'https://x.example/ok.webp', page_url: 'https://x.example/midjourney-1'}), true);
+  assert.equal(photoImage({status: 'ACTIVE', aiGenerated: false, source_url: 'https://x.example/ai_generated.webp', credit: 'a', license: 'CC0', width: 480, height: 320, file: 'state/cloud/images/danang/aaaaaaaaaa.webp'}), null);
+  assert.ok(photoImage({status: 'ACTIVE', aiGenerated: false, source_url: 'https://x.example/real.webp', credit: 'a', license: 'CC0', width: 480, height: 320, file: 'state/cloud/images/danang/aaaaaaaaaa.webp'}));
+});
+
+test('landmarkJobVerdict: 403 thất bại dù có ảnh khác thành công; có ảnh và không 403 -> không lỗi', () => {
+  const mixed = landmarkJobVerdict({photos: 2, venue_photos: 0, brand_photos: 1, misses: [{id: 'x', reason: 'PHOTO_HTTP_403'}]});
+  assert.equal(mixed.tag, 'LANDMARK_PHOTO_HTTP_403');
+  assert.equal(landmarkJobVerdict({photos: 1, misses: [{id: 'y', reason: 'NO_LICENSED_LANDSCAPE_FILE'}]}).tag, null);
+  assert.equal(landmarkJobVerdict({photos: 0, venue_photos: 0, brand_photos: 0, misses: []}).tag, 'LANDMARK_PHOTO_ZERO_ROWS');
 });

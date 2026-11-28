@@ -18,7 +18,7 @@ import {compactPayloadBody} from '../lib/payload-compact.mjs';
 import {historySaving} from '../lib/history-saving.mjs';
 import {menuShelfRows} from '../lib/danang-menu.mjs';
 import {movieShowtimesBlock, cinemaShowtimeCards} from '../lib/movie-showtimes-block.mjs';
-import {danangLandmarksBlock, venueImages, brandMatcher, danangLedgerReasons, danangPhotoReason, danangMenuPhotoReason} from '../lib/danang-photo-block.mjs';
+import {danangLandmarksBlock, venueImages, brandMatcher, danangLedgerReasons, danangPhotoReason, danangMenuPhotoReason, hasAiPhotoMarker, isAiPhotoMarker, DANANG_PHOTO_REASONS} from '../lib/danang-photo-block.mjs';
 import menuFood from '../data/danang/quan_an_60.json' with {type: 'json'};
 import menuCafeResearch from '../data/danang/cafe_28.json' with {type: 'json'};
 import menuCafeArgon from '../data/danang/cafe_40_argon.json' with {type: 'json'};
@@ -726,7 +726,13 @@ export function capVoucherShelf(shelf, rowsByKey, keepKeys = new Set(), max = VO
    }
   }
   if (['danang-places', 'danang-coffee', 'danang-events', 'danang-cinemas'].includes(s.id)) {
-   if (item.image && item.media?.src) delete item.photo_reason;
+   // V2-11475 (review 1/2): an image whose URL carries an AI marker is removed before it is shown and its rejection reason is kept.
+   if ([item.image, item.media?.src, item.photo_credit?.source_url, item.photo_credit?.page_url].some(isAiPhotoMarker)) {
+    item.image = null;
+    delete item.photo_credit;
+    item.media = deriveMedia({...item, kind, image: null});
+    item.photo_reason = DANANG_PHOTO_REASONS.AI_REJECTED;
+   } else if (item.image && item.media?.src) delete item.photo_reason;
    else {
     const raw = copySources.get(s.id + ':' + item.id);
     const ledgerReasons = input.danangPhotos?.reasons ?? input.danangOsm?.photoLedger?.reasons;
@@ -958,7 +964,7 @@ async function optional(file) {
 function filterDanangPhotos(ledger, root) {
  if (!ledger) return undefined;
  const reasons = danangLedgerReasons(ledger);
- return {...ledger, reasons, records: (Array.isArray(ledger.records) ? ledger.records : []).filter(row => row?.status === 'ACTIVE' && (row.aiGenerated === undefined || row.aiGenerated === false) && typeof row.venue_id === 'string' && row.venue_id && /^state\/cloud\/images\/danang\/[A-Za-z0-9_-]+\.webp$/.test(row.file) && [row.source_url, row.page_url].every(url => typeof url === 'string' && url.startsWith('https://') && safeImage(url)) && statSync(resolve(root, row.file), {throwIfNoEntry: false})?.isFile())};
+ return {...ledger, reasons, records: (Array.isArray(ledger.records) ? ledger.records : []).filter(row => row?.status === 'ACTIVE' && (row.aiGenerated === undefined || row.aiGenerated === false) && !hasAiPhotoMarker(row) && typeof row.venue_id === 'string' && row.venue_id && /^state\/cloud\/images\/danang\/[A-Za-z0-9_-]+\.webp$/.test(row.file) && [row.source_url, row.page_url].every(url => typeof url === 'string' && url.startsWith('https://') && safeImage(url)) && statSync(resolve(root, row.file), {throwIfNoEntry: false})?.isFile())};
 }
 async function loadDanangPhotos(root) {
  const ledger = await optional(resolve(root, process.env.JAYT_DANANG_PHOTO_LEDGER || 'state/cloud/images/danang-photo-ledger.json')).catch(() => undefined);
