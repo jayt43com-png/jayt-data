@@ -26,6 +26,8 @@ export const PUBLISHER_ID = '7056405346456083290';
 export const AFF_PREFIX = `https://go.isclix.com/deep_link/${PUBLISHER_ID}`;
 export const DEFAULT_SOURCE_MAX_AGE_MS = 72 * 3600000;
 export const DEFAULT_LIVE_MAX_AGE_MS = 24 * 3600000;
+// 29/11 Chu tich 'qua it deal': the bundle kept 16/9/12/12 per platform while D1 held 10,281 Tiki and 4,141 CellphoneS deals >=20% off. Same gates (real local image, verified affiliate route, fresh), more rows.
+export const LIVE_DEALS_PER_PLATFORM = Number(process.env.JAYT_LIVE_DEALS_PER_PLATFORM || 60);
 export const MIN_IMAGE_BYTES = 1024;
 export const MAX_IMAGE_BYTES = 10 * 1024 * 1024;
 const DAY_MS = 24 * 3600000;
@@ -4656,7 +4658,7 @@ export async function exportStudioBundle({
    observedAtIso: obsIso, sourceUpdatedAtIso: srcIso
   });
   if (row && !liveShopee.some(x => x.id === row.id)) liveShopee.push(row);
-  if (liveShopee.length >= 16) break;
+  if (liveShopee.length >= LIVE_DEALS_PER_PLATFORM) break;
  }
 
  const liveLazada = [];
@@ -4678,7 +4680,7 @@ export async function exportStudioBundle({
    observedAtIso: obsIso, sourceUpdatedAtIso: srcIso
   });
   if (row && !liveLazada.some(x => x.id === row.id)) liveLazada.push(row);
-  if (liveLazada.length >= 9) break;
+  if (liveLazada.length >= LIVE_DEALS_PER_PLATFORM) break;
  }
 
  const liveTiktok = [];
@@ -4717,7 +4719,7 @@ export async function exportStudioBundle({
    observedAtIso: obsIso, sourceUpdatedAtIso: srcIso
   });
   if (row && !liveTiki.some(x => x.id === row.id)) liveTiki.push(row);
-  if (liveTiki.length >= 12) break;
+  if (liveTiki.length >= LIVE_DEALS_PER_PLATFORM) break;
  }
 
  const liveCellphones = [];
@@ -4737,7 +4739,7 @@ export async function exportStudioBundle({
    observedAtIso: obsIso, sourceUpdatedAtIso: srcIso
   });
   if (row && !liveCellphones.some(x => x.id === row.id)) liveCellphones.push(row);
-  if (liveCellphones.length >= 12) break;
+  if (liveCellphones.length >= LIVE_DEALS_PER_PLATFORM) break;
  }
 
  const liveDealsMulti = [...liveShopee, ...liveLazada, ...liveTiktok, ...liveTiki, ...liveCellphones];
