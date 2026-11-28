@@ -1,6 +1,6 @@
 {
  "schema": "jayt-movie-showtimes-v1",
- "observed_at": "2026-11-28T13:10:22.775Z",
+ "observed_at": "2026-11-28T15:28:32.982Z",
  "cinemas": [
   {
    "cinema_id": "metiz-danang",
@@ -10,35 +10,7 @@
    "days": [
     {
      "date": "2026-11-28",
-     "movies": [
-      {
-       "title": "TRẠI GIAM HẠNH PHÚC",
-       "rating": "T16",
-       "slots": [
-        {
-         "time": "20:55",
-         "room": "Rạp 03",
-         "format": "2D"
-        },
-        {
-         "time": "21:35",
-         "room": "Rạp 02",
-         "format": "2D"
-        },
-        {
-         "time": "22:05",
-         "room": "Rạp 04",
-         "format": "2D"
-        },
-        {
-         "time": "22:15",
-         "room": "Rạp 01",
-         "format": "2D"
-        }
-       ],
-       "poster_url": "https://admin.metiz.vn/Fileuploads/images/poster%20film/350x495-tghp.jpg"
-      }
-     ]
+     "movies": []
     },
     {
      "date": "2026-11-29",
@@ -157,6 +129,11 @@
         {
          "time": "12:50",
          "room": "Rạp 02",
+         "format": "2D"
+        },
+        {
+         "time": "14:20",
+         "room": "Rạp 01",
          "format": "2D"
         }
        ],
@@ -280,29 +257,7 @@
    "days": [
     {
      "date": "2026-11-28",
-     "movies": [
-      {
-       "title": "TRẠI GIAM HẠNH PHÚC",
-       "rating": "T16",
-       "slots": [
-        {
-         "time": "20:30",
-         "room": "Screen04",
-         "format": "2D"
-        },
-        {
-         "time": "21:00",
-         "room": "Screen02",
-         "format": "2D"
-        },
-        {
-         "time": "21:30",
-         "room": "Screen01",
-         "format": "2D"
-        }
-       ]
-      }
-     ]
+     "movies": []
     },
     {
      "date": "2026-11-29",
