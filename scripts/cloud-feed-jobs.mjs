@@ -110,6 +110,9 @@ export async function loadLazadaPortalCandidates({now = Date.now(), directory = 
     price_vnd: price, listing_price_vnd: null, discount_rate: pct, declaredSalePct: pct, sale_pct_declared: pct,
     campaign: 'lazada', promotion: null, image, affiliate_url: affiliateUrl, aff_link: affiliateUrl,
     shop_name: typeof (offer.seller ?? offer.brand) === 'string' ? String(offer.seller ?? offer.brand).trim() : null,
+    // 29/11: listing social proof as Lazada shows it (rating, review count); null when the source did not carry it.
+    rating: Number.isFinite(offer.rating) && offer.rating > 0 && offer.rating <= 5 ? offer.rating : null,
+    review_count: Number.isSafeInteger(offer.reviews) && offer.reviews >= 0 ? offer.reviews : null,
     source: `${sourceFile}#product_id:${productId}`,
     source_updated_at: observedIso, observed_at: observedIso, fixtureOnly: false
    };

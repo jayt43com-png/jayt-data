@@ -30,6 +30,26 @@ export const DEFAULT_LIVE_MAX_AGE_MS = 24 * 3600000;
 // 29/11: Shopee voucher shelf in the bundle was capped at 115 of ~3,200 optimized candidates (same gates: verified route, > 1 day left, fresh).
 export const SHOPEE_VOUCHERS_MAX = Number(process.env.JAYT_SHOPEE_VOUCHERS_MAX || 150)   // 29/11: 300 grew the bundle 6.9 -> 8.3 MB and the preview Worker answered /studio-api/snapshot with 503 6/6 times; 150 keeps it near 7 MB;
 export const LIVE_DEALS_PER_PLATFORM = Number(process.env.JAYT_LIVE_DEALS_PER_PLATFORM || 60);
+/**
+ * 29/11: heat level of a live deal from facts only (declared discount, proven 30-day low, sold, reviews, rating).
+ * 'cuc-hot': discount >= 30% AND (proven 30-day low OR sold >= 1000 OR reviews >= 1000) AND rating unknown-or >= 4.5.
+ * 'hot':     discount >= 20% AND (proven 30-day low OR sold >= 200 OR reviews >= 200 OR discount >= 40%) AND rating unknown-or >= 4.3.
+ * Returns {} when neither holds; hotWhy lists the facts the card may print (Vietnamese, short).
+ */
+export function dealHeat(row) {
+ const pct = Number.isFinite(row?.discountRate) ? Math.round(row.discountRate <= 1 ? row.discountRate * 100 : row.discountRate) : (Number.isFinite(row?.sale_pct_declared) ? row.sale_pct_declared : null);
+ if (!Number.isFinite(pct) || pct <= 0 || row?.unverifiedDiscount === true) return {};
+ const low = row.atLowest30d === true, sold = row.soldCount ?? 0, rev = row.reviewCount ?? 0, rating = row.ratingAvg ?? null;
+ const k = n => n >= 1000 ? (Math.round(n / 100) / 10).toString().replace('.', ',') + 'k' : String(n);
+ const why = [`Giảm ${pct}%`];
+ if (low) why.push('Thấp nhất 30 ngày');
+ if (sold >= 200) why.push(`Đã bán ${k(sold)}`);
+ else if (rev >= 200) why.push(`${k(rev)} đánh giá`);
+ if (rating && rating >= 4.5 && (sold || rev)) why.push(`${String(rating).replace('.', ',')}★`);
+ if (pct >= 30 && (low || sold >= 1000 || rev >= 1000) && (rating === null || rating >= 4.5)) return {hotLevel: 'cuc-hot', hotWhy: why.slice(0, 3)};
+ if (pct >= 20 && (low || sold >= 200 || rev >= 200 || pct >= 40) && (rating === null || rating >= 4.3)) return {hotLevel: 'hot', hotWhy: why.slice(0, 3)};
+ return {};
+}
 export const MIN_IMAGE_BYTES = 1024;
 export const MAX_IMAGE_BYTES = 10 * 1024 * 1024;
 const DAY_MS = 24 * 3600000;
@@ -3098,6 +3118,46 @@ export async function exportStudioBundle({
   if (lzShelf.items.length) lzShelf.emptyReason = null;
  }
 
+ // 29/11: real CellphoneS payment offers (scripts/cellphones-partner-offers-job.mjs -> state/inbox/cellphones/partner-offers-*.json, <= 72 h old).
+ // They replace the deal-derived placeholder cards on this shelf; amount/end date are copied from the offer page, never invented.
+ {
+  const cpsDir = join(sourceRoot, 'state/inbox/cellphones');
+  let cpsNames = [];
+  try { cpsNames = (await readdir(cpsDir)).filter(n => /^partner-offers-\d{4}-\d{2}-\d{2}\.json$/.test(n)).sort(); } catch { cpsNames = []; }
+  const cpsRaw = cpsNames.length ? await readJsonOptional(join(cpsDir, cpsNames[cpsNames.length - 1])) : null;
+  const cpsObsMs = parseTimeMs(cpsRaw?.observed_at);
+  if (cpsRaw && cpsRaw.fixtureOnly !== true && Number.isFinite(cpsObsMs) && cpsObsMs <= now && now - cpsObsMs < 72 * 3600000 && Array.isArray(cpsRaw.offers)) {
+   const cpsShelf = ensureShelf('vouchers-cellphones', 'Ưu đãi CellphoneS');
+   const realItems = [];
+   for (const o of cpsRaw.offers) {
+    const expMs = parseTimeMs(o?.expires_at);
+    if (!o?.slug || !o.title || !Number.isFinite(expMs) || expMs <= now + DAY_MS || FORBIDDEN_TEXT_RE.test(o.title)) continue;
+    if (!(Number.isSafeInteger(o.discount_vnd) && o.discount_vnd > 0) && !(Number.isSafeInteger(o.discount_pct) && o.discount_pct > 0)) continue;
+    const dest = `https://cellphones.com.vn/uu-dai-doi-tac/${o.slug}`;
+    const route = registerRoute(routeMap, `${AFF_PREFIX}/6259155740535091857?url=${encodeURIComponent(dest)}`, dest, 'cellphones');
+    if (!route) continue;
+    const expIso = new Date(expMs).toISOString();
+    const minTxt = Number.isSafeInteger(o.min_spend_vnd) && o.min_spend_vnd > 0 ? ` cho đơn từ ${fmtVnd(o.min_spend_vnd)}` : '';
+    realItems.push({
+     id: `cellphones:campaign-partner-${o.slug}`, rank: 1, title: o.title, platform: 'cellphones', image: null,
+     source: {label: 'cellphones.com.vn', checkedAt: generatedAt, goPath: route.goPath},
+     expiresAt: expIso, refresh_by: expIso, expires_at: expIso,
+     reason: `Ưu đãi ${o.how === 'trả góp' ? 'trả góp' : 'thanh toán'}${o.partner ? ' qua ' + o.partner : ''}${minTxt}`,
+     status: 'AVAILABLE', statusReason: 'PARTNER_OFFER_PAGE_READ', goPath: route.goPath, priceVnd: null,
+     terms: `Tự áp khi ${o.how === 'trả góp' ? 'trả góp' : 'thanh toán'} đúng điều kiện tại CellphoneS, không cần nhập mã. Hạn ${expIso.slice(8, 10)}/${expIso.slice(5, 7)}/${expIso.slice(0, 4)}; xem đủ điều kiện ở trang ưu đãi.`,
+     code: null, kind: o.discount_pct ? 'PERCENT' : 'AUTO_APPLY', scope: 'platform_wide', freeshipHighlight: false,
+     ...(Number.isSafeInteger(o.discount_vnd) ? {discount_vnd: o.discount_vnd, max_discount: o.upto ? o.discount_vnd : undefined} : {}),
+     ...(Number.isSafeInteger(o.discount_pct) ? {value: o.discount_pct} : {}),
+     ...(Number.isSafeInteger(o.min_spend_vnd) ? {min_spend: o.min_spend_vnd} : {})
+    });
+   }
+   if (realItems.length) {
+    cpsShelf.items = [...realItems.sort((a, b) => Date.parse(a.expiresAt) - Date.parse(b.expiresAt))].slice(0, 16).map((it, idx) => ({...it, rank: idx + 1}));
+    cpsShelf.status = 'READY'; cpsShelf.emptyReason = null;
+   }
+  }
+ }
+
  const buildPlatformOfferShelf = (shelfId, title, plat, entries, getTitle, getLabel, maxItems = 6) => {
   const cleanEntries = entries.filter(e => !isExcludedJunkSku(getTitle(e)));
   if (!cleanEntries.length) return;
@@ -3111,7 +3171,8 @@ export async function exportStudioBundle({
    const offerId = `${plat}:offer-${i + 1}`;
    if (sh.items.some(it => it.id === offerId)) continue;
    const expiresAt = new Date(now + 48 * 3600000).toISOString();
-   const isShip = i < 2;
+   // 29/11: was `i < 2` -> the first two cards claimed free shipping with no source evidence. No freeship claim without a freeship record.
+   const isShip = false;
    const itemTitle = getTitle(e);
    sh.items.push({
     id: offerId,
@@ -4755,6 +4816,18 @@ export async function exportStudioBundle({
    if (Number.isSafeInteger(it.price_history_days) && it.price_history_days > 0) row.priceHistoryDays = it.price_history_days;
    if (typeof it.priceIntegrityBadge === 'string' && it.priceIntegrityBadge) row.priceIntegrityBadge = it.priceIntegrityBadge;
    if (row.priceMin30dVnd && row.priceHistoryDays >= 7 && Number.isSafeInteger(row.priceVnd) && row.priceVnd <= row.priceMin30dVnd) row.atLowest30d = true;
+  }
+  // 29/11 (Chu tich: deal hot / cuc hot moi ngay): social proof as the platform shows it, then a facts-only heat level.
+  const lzById = new Map(validLazada.map(e => [String(e.rec.id), e.rec]));
+  for (const row of liveDealsMulti) {
+   const it = shelfById.get(String(row.id)) || lzById.get(String(row.id)) || null;
+   const sold = Number.isSafeInteger(it?.sold) && it.sold > 0 ? it.sold : null;
+   const reviews = [it?.review_count, it?.rating_count].find(v => Number.isSafeInteger(v) && v > 0) ?? null;
+   const rating = [it?.rating_avg, it?.rating].find(v => Number.isFinite(v) && v > 0 && v <= 5) ?? null;
+   if (sold) row.soldCount = sold;
+   if (reviews) row.reviewCount = reviews;
+   if (rating) row.ratingAvg = rating;
+   Object.assign(row, dealHeat(row));
   }
  }
 
