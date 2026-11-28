@@ -1,7 +1,7 @@
 {
   "rules": {
     "NG-01": {"forbidden": ["hoa hồng", "affiliate", "commission", "tiếp thị", "đối tác"]},
-    "NG-02": {"forbidden": ["sốc", "hot", "siêu", "khủng", "cơ hội cuối", "đừng bỏ lỡ", "rẻ nhất", "đảm bảo", "chắc chắn", "100%", "chưa có", "chưa tra được", "thiếu dữ liệu", "xin lỗi", "không thể", "chưa thể", "hạn chế", "hệ thống", "snapshot"]},
+    "NG-02": {"forbidden": ["sốc", "hot", "siêu", "khủng", "cơ hội cuối", "đừng bỏ lỡ", "rẻ nhất", "đảm bảo", "chắc chắn", "100%", "chưa có", "chưa tra được", "thiếu dữ liệu", "xin lỗi", "không thể", "chưa thể", "hạn chế", "hệ thống", "snapshot", "giá ở kệ này đã cũ"]},
     "ND-01": {"max_lead_words": 14, "indirect_openings": ["hãy", "cùng khám phá", "bạn có biết", "bạn đang tìm", "đừng"]},
     "ND-03": {"max_action_words": 3, "verbs": ["xem", "lọc", "chọn", "mở", "ghé", "lưu", "chép", "chốt"], "district_action": "Lọc quận", "type_action": "Lọc loại"}
   },

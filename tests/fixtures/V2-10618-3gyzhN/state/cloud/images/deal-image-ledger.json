@@ -1,0 +1,36 @@
+{
+ "schema": "jayt-image-harvest-v1",
+ "fixtureOnly": false,
+ "items": [
+  {
+   "id": "shopee:900004",
+   "kind": "deal",
+   "rights": {
+    "status": "APPROVED",
+    "evidenceUrl": "https://example.org/fixture-rights",
+    "reviewedBy": "fixture",
+    "reviewedAt": "2026-11-17T05:00:00.000Z",
+    "expiresAt": "2026-11-18T05:00:00.000Z",
+    "campaignId": "4751584435713464237"
+   },
+   "product": {
+    "id": "shopee:900004",
+    "platform": "shopee",
+    "product_id": "900004",
+    "product_url": "https://shopee.vn/product/800001/900004",
+    "aff_link": "https://go.isclix.com/deep_link/7056405346456083290/4751584435713464237?url=https%3A%2F%2Fshopee.vn%2Fproduct%2F800001%2F900004",
+    "images": [
+     "https://cf.shopee.vn/file/feed-product.png"
+    ],
+    "feed": {
+     "type": "product-feed",
+     "official": true,
+     "provider": "ACCESSTRADE_DATAFEED",
+     "source_url": "https://api.accesstrade.vn/v1/datafeeds?domain=shopee.vn",
+     "observed_at": "2026-11-17T05:00:00.000Z",
+     "campaignId": "4751584435713464237"
+    }
+   }
+  }
+ ]
+}
