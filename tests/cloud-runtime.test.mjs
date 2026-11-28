@@ -225,7 +225,9 @@ for (const code of ['CLOUD_AFFILIATE_REDIRECT_HELD', 'CLOUD_AFFILIATE_CHECK_BUDG
   let writes = 0;
   const result = await runDealJob({domain: 'tiki.vn', execute: true, historyDir: false,
    pagesOverride: [{rows: tikiRows(1), evidence: {observed_at: observedAt}}]}, {
-   now: () => now, stateDir: root, env: {}, query: async () => { writes++; throw Error('UNEXPECTED_D1'); },
+   now: () => now, stateDir: root, env: {}, sourceMedian: 2,
+   // A held source may measure retained rows, but must never write them.
+   query: async sql => { if (/^SELECT COUNT/.test(sql)) return {results: [{retained_records: 0}]}; writes++; throw Error('UNEXPECTED_D1'); },
    fetchImpl: async () => new Response(JSON.stringify({id: 100000, price: 350000, current_seller: {product_id: '201', price: 350000}, inventory_status: 'available'}),
     {headers: {'content-type': 'application/json', date: new Date(now).toUTCString()}}),
    beforePublish: async () => { throw Error(code); }

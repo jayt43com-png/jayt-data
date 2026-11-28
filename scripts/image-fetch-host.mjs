@@ -7,7 +7,7 @@ import {decodeImage, MAX_IMAGE_BYTES} from '../lib/image-raster.mjs';
 
 const hosts = {
  shopee: ['shopee.vn', 'susercontent.com'], tiktokshop: ['ibyteimg.com', 'tiktokcdn.com', 'tiktokcdn-us.com'],
- lazada: ['alicdn.com', 'lazcdn.com'], tiki: ['tikicdn.com'], cellphones: ['cellphones.com.vn'],
+ lazada: ['lazada.vn', 'slatic.net', 'alicdn.com', 'lazcdn.com'], tiki: ['tikicdn.com'], cellphones: ['cellphones.com.vn'],
  concung: ['concung.com'], klookvn: ['klook.com', 'klook.cn']
 };
 const hash = bytes => createHash('sha256').update(bytes).digest('hex');

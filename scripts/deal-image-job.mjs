@@ -1,3 +1,4 @@
+import {createHash} from 'node:crypto';
 import {readFile, readdir} from 'node:fs/promises';
 import {pathToFileURL} from 'node:url';
 import {harvestImages, writeImageBundle, gateHarvestImages} from './image-auto-harvester.mjs';
@@ -6,6 +7,7 @@ import {buildDealImageLedger, buildBookImageLedger, productUrlOf} from './deal-i
 import {selectorInput} from './deal-selector.mjs';
 import {platformKey} from '../lib/fair-ranking.mjs';
 import {feedImagePolicy} from '../lib/image-picker.mjs';
+import {redirectResultPass} from '../lib/truth-and-affiliate-guard.mjs';
 import permissions from '../config/campaign-permissions.json' with {type: 'json'};
 
 // Deal pictures from the official feed (QD-05). The generic harvester is all-or-nothing: one
@@ -22,7 +24,7 @@ export function buildFeedImageItems(records, rights, {now = Date.now(), skipped 
  for (const row of records) {
   if (!row || row.fixtureOnly === true) continue;
   const platform = platformKey(row), policy = permissions.channels[platform], right = rights.channels?.[platform];
-  if (!['shopee', 'tiktokshop', 'tiki', 'cellphones'].includes(platform)) continue;
+  if (!['shopee', 'tiktokshop', 'lazada', 'tiki', 'cellphones'].includes(platform)) continue;
   const affiliate = row.affiliate_url ?? row.aff_link, productUrl = productUrlOf(affiliate);
   const observedAt = row.observed_at ?? row.observedAt, at = Date.parse(observedAt);
   const image = row.image ?? row.image_url;
@@ -49,8 +51,33 @@ export async function runDealImageJob({root = '.', now = Date.now(), transport, 
  if (!Number.isInteger(maxItems) || maxItems < 1 || maxItems > 2000) throw Error('DEAL_IMAGE_LIMIT_INVALID');
  const input = await json(root + '/state/cloud/snapshot-input.json');
  const rights = await json(root + '/config/deal-image-rights.json');
+ const localVerified = await json(root + '/state/redirect-verified-local.json', {});
  const ledger = buildDealImageLedger(input.catalog, rights, {now, traffic: input.traffic, brandPriceReferences: input.brandPriceReferences ?? []});
  const books = await json(root + '/state/books.status.json', null);
+ const validReportFor = (report, product) => report?.schema === 'jayt-redirect-evidence-v1' && report.channel === product.platform &&
+  report.mode === 'HOST' && report.fixtureOnly === false && Date.parse(report.checked_at) <= now && now - Date.parse(report.checked_at) <= 86400000 &&
+  report.results?.some(res => res?.start_url === product.aff_link && res?.source_url === product.product_url &&
+   redirectResultPass(res, product.platform, undefined, {product_url: product.product_url, aff_link: product.aff_link})) ? report : null;
+ const linkReportByAff = new Map();
+ for (const link of Array.isArray(input.links) ? input.links : []) {
+  if (link?.aff_link && link?.redirect_report) linkReportByAff.set(link.aff_link, link.redirect_report);
+ }
+ const attachProof = (item, fallbackReport = null) => {
+  const product = item?.product;
+  if (!product) return item;
+  if (validReportFor(item.redirectReport, product)) return item;
+  if (validReportFor(fallbackReport, product)) return {...item, redirectReport: fallbackReport};
+  const fromLinks = linkReportByAff.get(product.aff_link);
+  if (validReportFor(fromLinks, product)) return {...item, redirectReport: fromLinks};
+  const hash = createHash('sha256').update(String(product.aff_link)).digest('hex');
+  const cached = localVerified?.[hash];
+  if (cached?.checked_at && cached?.result) {
+   const wrapped = {schema: 'jayt-redirect-evidence-v1', channel: product.platform, mode: 'HOST', fixtureOnly: false, checked_at: cached.checked_at, results: [cached.result]};
+   if (validReportFor(wrapped, product)) return {...item, redirectReport: wrapped};
+  }
+  return item;
+ };
+ const ledgerByKey = new Map(ledger.items.map(item => [item.product.platform + ':' + item.id, item]));
  const directory = root + '/state/out';
  const files = await readdir(directory).catch(error => { if (error.code === 'ENOENT') return []; throw error; });
  const history = [];
@@ -64,13 +91,14 @@ export async function runDealImageJob({root = '.', now = Date.now(), transport, 
  const replacements = new Map();
  for (const item of extra) {
   const key = item.product.platform + ':' + item.id, previous = replacements.get(key);
-  if (!previous || Date.parse(item.product.feed.observed_at) >= Date.parse(previous.product.feed.observed_at)) replacements.set(key, item);
+  const enriched = attachProof(item, previous?.redirectReport ?? ledgerByKey.get(key)?.redirectReport);
+  if (!previous || Date.parse(enriched.product.feed.observed_at) >= Date.parse(previous.product.feed.observed_at)) replacements.set(key, enriched);
  }
  const seen = new Map();
- const candidates = [...ledger.items.filter(item => !['shopee', 'tiktokshop', 'tiki', 'cellphones'].includes(item.product.platform) ||
+ const candidates = [...ledger.items.filter(item => !['shopee', 'tiktokshop', 'lazada', 'tiki', 'cellphones'].includes(item.product.platform) ||
    replacements.has(item.product.platform + ':' + item.id))
-  .map(item => replacements.get(item.product.platform + ':' + item.id) ?? item), ...replacements.values(),
-  ...(books && !books.fixtureOnly ? buildBookImageLedger(books, rights) : [])]
+  .map(item => attachProof(replacements.get(item.product.platform + ':' + item.id) ?? item, item.redirectReport)), ...replacements.values(),
+  ...(books && !books.fixtureOnly ? buildBookImageLedger(books, rights).map(item => attachProof(item)) : [])]
   .filter(item => {
    if (seen.has(item.id)) {
     if (seen.get(item.id) !== item.product.platform) ledger.skipped.ID_COLLISION = (ledger.skipped.ID_COLLISION ?? 0) + 1;

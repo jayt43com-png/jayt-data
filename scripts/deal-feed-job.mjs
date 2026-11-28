@@ -7,7 +7,7 @@ import {pathToFileURL} from 'node:url';
 import {randomUUID} from 'node:crypto';
 import {envelope} from '../src/accesstrade.js';
 import {d1Client, d1Diagnostics} from './price-feed-job.mjs';
-import {collectTikiDealPrice, tikiDealProductApi} from '../src/tiki.js';
+import {collectTikiDealPrice, tikiDealProductApi, tikiSourceOutput} from '../src/tiki.js';
 import {guardFeed} from '../lib/truth-and-affiliate-guard.mjs';
 import {openLocalDelta, publishFeedDelta, priceObservationStatements} from '../lib/local-delta-sync.mjs';
 import {parseSpecs} from '../lib/spec-parser.mjs';
@@ -126,8 +126,8 @@ export async function rawGet(url, token, fetchImpl, now, {sleep = ms => new Prom
  for (let attempt = 1; ; attempt++) {
   try { return await rawGetOnce(url, token, fetchImpl, now); }
   catch (error) {
-   // 17/11: a dropped DNS lookup / reset connection (TypeError 'fetch failed') is retried like a rate limit.
-   if (error instanceof TypeError && /fetch failed/i.test(error.message) && attempt < tries) { await sleep(2000 * attempt); continue; }
+   // 17/11 + 28/11: retry dropped DNS/reset connections, per-page timeouts, and transient 502/503/504 gateway hiccups.
+   if ((error instanceof TypeError && /fetch failed/i.test(error.message) || error?.message === 'DEAL_SOURCE_TIMEOUT' || [502, 503, 504].includes(error?.http_status)) && attempt < tries) { await sleep(2000 * attempt); continue; }
    // 20/11: after the 5 quick tries a local crawl may wait longer (extraWaits, e.g. 15 s, 30 s, 60 s) on the SAME page; the real HTTP status is kept on the error so a held run says 429 or 5xx instead of one generic code.
    if (error?.message === 'DEAL_SOURCE_RATE_LIMITED' && attempt >= tries && extra < extraWaits.length) { await sleep(extraWaits[extra++]); attempt--; continue; }
    if (error?.message !== 'DEAL_SOURCE_RATE_LIMITED' || attempt >= tries) throw Object.assign(Error(error?.message === 'DEAL_SOURCE_RATE_LIMITED' ? 'DEAL_SOURCE_HTTP_FAILED' : error?.message), error?.message === 'DEAL_SOURCE_RATE_LIMITED' ? {http_status: 429} : error?.http_status ? {http_status: error.http_status} : {});
@@ -139,9 +139,15 @@ async function rawGetOnce(url, token, fetchImpl, now) {
  const u = new URL(url);
  need(u.origin === ORIGIN && !u.username && !u.password, 'DEAL_SOURCE_ORIGIN_REJECTED');
  const controller = new AbortController();
- const timer = setTimeout(() => controller.abort(), 10000);
+ const timer = setTimeout(() => controller.abort(), 25000);
  try {
-  const response = await fetchImpl(u.href, {method: 'GET', headers: {Authorization: 'token ' + token, Accept: 'application/json'}, redirect: 'manual', signal: controller.signal});
+  let response;
+  try {
+   response = await fetchImpl(u.href, {method: 'GET', headers: {Authorization: 'token ' + token, Accept: 'application/json'}, redirect: 'manual', signal: controller.signal});
+  } catch (err) {
+   if (controller.signal.aborted || err?.name === 'AbortError') throw Error('DEAL_SOURCE_TIMEOUT');
+   throw err;
+  }
   if (response.status === 403) throw Error('DEAL_SOURCE_FORBIDDEN_403');
   if (response.status === 429) { const wait = Number(response.headers.get('retry-after')); throw Object.assign(Error('DEAL_SOURCE_RATE_LIMITED'), {retryAfterMs: Number.isFinite(wait) && wait > 0 ? wait * 1000 : 1000}); }
   if (response.status !== 200) throw Object.assign(Error('DEAL_SOURCE_HTTP_FAILED'), {http_status: response.status});
@@ -165,13 +171,16 @@ export async function fetchDealPages(token, {domain, fetchImpl, now, maxPages = 
   let x;
   try { x = await rawGet(url, token, fetchImpl, now, {extraWaits, sleep}); }
   catch (error) {
-   // A rate limit that outlasts every wait ends the pass, but the pages already read are kept (a rotating crawl is partial by design) and the stop is explicit; with fewer than MIN_PARTIAL_PAGES nothing is kept.
-   if (error?.http_status === 429 && pages.length >= MIN_PARTIAL_PAGES) { stop = 'RATE_LIMITED_PARTIAL'; missing = {from_page: page, pages_kept: pages.length}; break; }
+   // A rate limit or timeout that outlasts every wait ends the pass, but the pages already read are kept (a rotating crawl is partial by design) and the stop is explicit; with fewer than MIN_PARTIAL_PAGES nothing is kept.
+   if ((error?.http_status === 429 || error?.message === 'DEAL_SOURCE_TIMEOUT') && pages.length >= MIN_PARTIAL_PAGES) { stop = 'RATE_LIMITED_PARTIAL'; missing = {from_page: page, pages_kept: pages.length}; break; }
    throw error;
   }
-  // One malformed provider page must not cost a rotating crawl its other pages.
+  // Other sources keep their partial crawl; Tiki must fail closed on API drift.
   let body;
-  try { body = JSON.parse(x.text.replace(/:\s*NaN\b/g, ': null')); } catch { continue; }
+  try { body = JSON.parse(x.text.replace(/:\s*NaN\b/g, ': null')); } catch {
+   if (domain === 'tiki.vn') throw Error('DEAL_SOURCE_JSON_INVALID');
+   continue;
+  }
   const e = envelope(body);
   need(e.rows.length <= LIMIT, 'PROVIDER_PAGE_LIMIT_VIOLATION');
   const signature = JSON.stringify(e.rows.map(r => r?.product_id));
@@ -502,7 +511,30 @@ export async function repairLinks(options, query) {
  return {status: 'DRY_RUN', domain: options.domain, would_change: count, sample_link, writes: 0};
 }
 
-export async function runDealJob(options, {fetchImpl = (...args) => globalThis.fetch(...args), now = Date.now, env = process.env, query: injectedQuery, stateDir, d1Options, beforePublish} = {}) {
+export async function runDealJob(options, dependencies = {}) {
+ const result = await runDealSourceJob(options, dependencies);
+ if (options.domain !== 'tiki.vn') return result;
+ const failed = result.status === 'HELD';
+ const output_contract = result.output_contract ?? tikiSourceOutput(result.records, {failed, median: dependencies.sourceMedian ?? 282});
+ if (!failed) return {...result, output_contract, exit_code: 0};
+ // The existing writer and snapshot merge retain the last accepted partition on
+ // HELD. Count only still-fresh persisted records; never renew their timestamps.
+ let retained_records = 0;
+ try {
+  const now = (dependencies.now ?? Date.now)();
+  const query = dependencies.query ?? (options.execute && !options.feedFile ? d1Client(dependencies.env ?? process.env, dependencies.fetchImpl) : null);
+  if (query) {
+   const retained = await query('SELECT COUNT(*) AS retained_records FROM deal_feed WHERE domain = ? AND source_updated_at > ? AND source_updated_at <= ? AND observed_at <= ?',
+    ['tiki.vn', iso(now - MAX_SOURCE_AGE_MS), iso(now), iso(now)]);
+   const count = retained.results?.[0]?.retained_records;
+   if (Number.isSafeInteger(count) && count >= 0) retained_records = count;
+  }
+ } catch { /* Keep HELD even when the retained partition cannot be measured. */ }
+ return {...result, records: retained_records, retained_records, output_contract,
+  escalation: 'LEO_THANG', exit_code: 1};
+}
+
+async function runDealSourceJob(options, {fetchImpl = (...args) => globalThis.fetch(...args), now = Date.now, env = process.env, query: injectedQuery, stateDir, d1Options, beforePublish, sourceMedian = 282} = {}) {
  let delta;
  const requested_at = iso(now());
  let price_check;
@@ -513,13 +545,19 @@ export async function runDealJob(options, {fetchImpl = (...args) => globalThis.f
   const previousRows = options.previousRows ?? 1;
   const approvedCategories = options.categoriesFile ? JSON.parse(await readFile(options.categoriesFile, 'utf8')) : [];
   let pages, stop, partial = null;
-  if (options.pagesOverride) {
+  if (options.feedFile) {
+   need(!options.execute, 'DEAL_FIXTURE_EXECUTE_FORBIDDEN');
+   const fixture = JSON.parse(await readFile(options.feedFile, 'utf8'));
+   const fetched = await fetchDealPages('fixture', {domain: options.domain, now, maxPages: 1,
+    fetchImpl: async () => new Response(JSON.stringify(fixture), {headers: {'content-type': 'application/json'}})});
+   pages = fetched.pages; stop = fetched.stop;
+  } else if (options.pagesOverride) {
    const override = options.pagesOverride; // offline test injection, like --feed-file elsewhere
    pages = Array.isArray(override) ? override : override.pages;
    stop = Array.isArray(override) ? 'SHORT_PAGE' : override.stop;
   } else {
    const token = await readToken(options.envFile);
-   const fetched = await fetchDealPages(token, {domain: options.domain, fetchImpl, now, maxPages: options.maxPages, startPage: options.startPage, paceMs: options.paceMs ?? (options.execute && !options.pagesOverride && !options.noPace ? 1100 : 0), extraWaits: options.execute && !options.pagesOverride ? [15000, 30000, 60000] : []});
+   const fetched = await fetchDealPages(token, {domain: options.domain, fetchImpl, now, maxPages: options.maxPages, startPage: options.startPage, paceMs: options.paceMs ?? (options.execute && !options.pagesOverride && !options.noPace ? 500 : 0), extraWaits: options.extraWaits ?? (options.execute && !options.pagesOverride ? [5000, 15000, 30000] : [])});
    pages = fetched.pages; stop = fetched.stop; partial = fetched.missing ?? null;
   }
   // REPEATED_PAGE means the loop gave up before the provider's own end or the
@@ -559,9 +597,17 @@ export async function runDealJob(options, {fetchImpl = (...args) => globalThis.f
    return await publishCellphones(feed, options, {query: injectedQuery || (options.execute ? cellphonesD1(env, fetchImpl, {...d1Options, now}) : undefined), env, stateDir, now});
   }
   if (options.domain === 'tiki.vn') {
-   price_check = await verifyTikiDeals(feed, {fetchImpl, now});
+   // A feed-file run is wholly offline, including optional product verification.
+   const priceFetch = options.feedFile ? async () => { throw Error('PRODUCT_FIXTURE_REQUIRED'); } : fetchImpl;
+   price_check = await verifyTikiDeals(feed, {fetchImpl: priceFetch, now});
    guard = {...checkGuard(), removed: (guard.removed ?? 0) + price_check.held};
   }
+  const checkOutput = () => {
+   if (options.domain !== 'tiki.vn') return;
+   const output_contract = tikiSourceOutput(feed.records.length, {median: sourceMedian});
+   if (output_contract.status === 'HELD') throw Object.assign(Error('DEAL_OUTPUT_CONTRACT_BELOW_HALF'), {output_contract});
+  };
+  checkOutput();
   if (options.execute) await appendFeedPriceHistory(feed.records.map(row => ({...row,
    id: row.domain.replace(/\..*$/, '') + ':' + row.product_id, platform: row.domain.replace(/\..*$/, ''),
    source_url: row.affiliate_url, source_kind: 'ACCESSTRADE_DATAFEED'})), {directory: options.historyDir, fixtureOnly: !!options.pagesOverride});
@@ -576,6 +622,7 @@ export async function runDealJob(options, {fetchImpl = (...args) => globalThis.f
     feed.records = gates.acceptedRecords;
    }
   }
+  checkOutput();
   delta = await openLocalDelta({jobName: 'deal-' + options.domain, scope: env.CLOUDFLARE_DATABASE_ID || '', records: feed.records, stateDir, dryRun: !options.execute, retainMissing: true, removedIds});
   if (!options.execute) return {status: 'DRY_RUN', total_rows: feed.total_rows, records: feed.records.length, held: feed.held.length, duplicates: feed.duplicates.length, observed_at: feed.observed_at, writes: 0, changed_records: delta.changed.length, ...verification};
   const query = injectedQuery || d1Client(env, fetchImpl);
@@ -610,16 +657,16 @@ export async function runDealJob(options, {fetchImpl = (...args) => globalThis.f
    status: options.domain === 'cellphones.com.vn' && error.message === 'CLOUD_AFFILIATE_REDIRECT_HELD' ? 'LOCAL_ONLY' : 'HELD',
    reason: error.message, records: 0, writes: 0, ...diagnose(error), ...(price_check ? {price_check} : {}), ...(error.detail ? {detail: error.detail} : {})};
   // Only locally defined codes survive; transport errors can echo the token.
-  const codes = /^(?:DELTA_[A-Z_]+|DEAL_(?:EMPTY|ROWS_BELOW_HALF|SELECTED_ROWS_BELOW_HALF|BELOW_BASELINE|FIRST_RUN_TOO_SMALL|STAGE_INCOMPLETE|NO_SELECTION|SELECTION_OVERFLOW|ITEM_TOO_LARGE|FETCH_INCOMPLETE|STATUS_INACTIVE|SOURCE_STRUCTURE_BELOW_TENTH|SOURCE_FORBIDDEN_403|SOURCE_HTTP_FAILED|SOURCE_CONTENT_TYPE_INVALID|SOURCE_MAX_BYTES|SOURCE_ORIGIN_REJECTED)|DOMAIN_NOT_ALLOWED|PREVIOUS_ROWS_INVALID|ACCESSTRADE_ENV_FILE_REQUIRED|ACCESSTRADE_API_TOKEN_MISSING|D1_CONFIG_REQUIRED|D1_REQUEST_FAILED|ENVELOPE_REJECTED|PROVIDER_PAGE_LIMIT_VIOLATION)$/;
-  const known = codes.test(error?.message || '');
- return {status: 'HELD', reason: known ? error.message : 'DEAL_JOB_FAILED', records: 0, ...(error?.http_status ? {http_status: error.http_status} : {}), ...(price_check ? {price_check} : {}), ...(known ? {} : diagnose(error))};
+  const codes = /^(?:DELTA_[A-Z_]+|DEAL_(?:EMPTY|ROWS_BELOW_HALF|SELECTED_ROWS_BELOW_HALF|BELOW_BASELINE|FIRST_RUN_TOO_SMALL|STAGE_INCOMPLETE|NO_SELECTION|SELECTION_OVERFLOW|ITEM_TOO_LARGE|FETCH_INCOMPLETE|STATUS_INACTIVE|SOURCE_STRUCTURE_BELOW_TENTH|SOURCE_FORBIDDEN_403|SOURCE_HTTP_FAILED|SOURCE_TIMEOUT|SOURCE_CONTENT_TYPE_INVALID|SOURCE_MAX_BYTES|SOURCE_ORIGIN_REJECTED)|DOMAIN_NOT_ALLOWED|PREVIOUS_ROWS_INVALID|ACCESSTRADE_ENV_FILE_REQUIRED|ACCESSTRADE_API_TOKEN_MISSING|D1_CONFIG_REQUIRED|D1_REQUEST_FAILED|ENVELOPE_REJECTED|PROVIDER_PAGE_LIMIT_VIOLATION)$/;
+  const known = codes.test(error?.message || '') || ['DEAL_OUTPUT_CONTRACT_BELOW_HALF', 'DEAL_SOURCE_JSON_INVALID', 'DEAL_FIXTURE_EXECUTE_FORBIDDEN'].includes(error?.message);
+ return {status: 'HELD', reason: known ? error.message : 'DEAL_JOB_FAILED', records: 0, ...(error.output_contract ? {output_contract: error.output_contract} : {}), ...(error?.http_status ? {http_status: error.http_status} : {}), ...(price_check ? {price_check} : {}), ...(known ? {} : diagnose(error))};
  }
  finally { await delta?.close(); }
 }
 
 export function argumentsFor(args) {
  const options = {};
- const flags = {'--domain': 'domain', '--previous-rows': 'previousRows', '--max-pages': 'maxPages', '--start-page': 'startPage', '--categories': 'categoriesFile'};
+ const flags = {'--domain': 'domain', '--previous-rows': 'previousRows', '--max-pages': 'maxPages', '--start-page': 'startPage', '--categories': 'categoriesFile', '--feed-file': 'feedFile'};
  let mode;
  for (let i = 0; i < args.length; i++) {
   const arg = args[i];
@@ -650,8 +697,12 @@ if (process.argv[1] && import.meta.url === pathToFileURL(process.argv[1]).href) 
  try {
   const options = argumentsFor(process.argv.slice(2));
   options.envFile = process.env.ACCESSTRADE_ENV_FILE; // never a CLI flag, never printed
+  if (options.execute) {
+   options.paceMs ??= 500;
+   options.extraWaits ??= [5000, 15000, 30000];
+  }
   result = await runDealJob(options);
  } catch { result = {status: 'HELD', reason: 'ARGUMENTS_INVALID', records: 0}; }
  console.log(JSON.stringify(result));
- if (result.status === 'HELD') process.exitCode = 1;
+ if (result.status === 'HELD') { console.error('LEO_THANG ' + result.reason); process.exitCode = 1; }
 }

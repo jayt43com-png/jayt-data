@@ -30,8 +30,9 @@ import {
 const NOW = Date.parse('2026-11-26T04:00:00.000Z');
 const HOUR = 3600000;
 const DAY = 24 * HOUR;
-const ENTRY_KEYS = new Set(['id', 'template', 'variant', 'values', 'text', 'sources', 'checkedAt', 'expiresAt']);
-const SOURCE_KEYS = new Set(['shelfId', 'itemId', 'label', 'checkedAt', 'goPath', 'event', 'startsAt', 'expiresAt']);
+// Cập nhật W4: bổ sung khóa biên tập bắt buộc (cat, badge, headline, steps) và khóa xem trước nguồn (image, title_short, priceVnd, platform).
+const ENTRY_KEYS = new Set(['id', 'template', 'variant', 'values', 'text', 'cat', 'badge', 'headline', 'steps', 'sources', 'checkedAt', 'expiresAt']);
+const SOURCE_KEYS = new Set(['shelfId', 'itemId', 'label', 'checkedAt', 'goPath', 'image', 'title_short', 'priceVnd', 'platform', 'event', 'startsAt', 'expiresAt']);
 
 const CAMPAIGNS = Object.freeze({
  shopee: '4751584435713464237',

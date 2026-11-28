@@ -28,6 +28,32 @@ export async function traceAffiliate(record, {http, maxSteps = 8} = {}) {
   base.http_status = status ?? null;
   const step = {url: current, status: status ?? null, location: null};
   base.steps.push(step);
+  if (status === 403 && target.channel === 'tiki') {
+   let curUrl, srcUrl;
+   try { curUrl = new URL(current); srcUrl = new URL(base.source_url); } catch { curUrl = null; srcUrl = null; }
+   const stepHosts = base.steps.map(st => { try { return new URL(st.url).hostname; } catch { return null; } });
+   const isclixIdx = stepHosts.indexOf('go.isclix.com'), clickIdx = stepHosts.indexOf('click.accesstrade.vn'), tikiShortIdx = stepHosts.indexOf('ti.ki');
+   const pid = curUrl?.pathname?.match(/-p([1-9]\d{0,19})\.html$/)?.[1];
+   const spid = curUrl?.searchParams?.get('spid') ?? '';
+   const hasTikiAff = curUrl?.searchParams?.get('utm_source') === 'accesstrade' && curUrl?.searchParams?.get('utm_medium') === 'tiki-aff';
+   if (curUrl && srcUrl && ['tiki.vn', 'www.tiki.vn'].includes(curUrl.hostname) && curUrl.pathname === srcUrl.pathname &&
+       isclixIdx >= 0 && clickIdx > isclixIdx && tikiShortIdx > clickIdx && pid && hasTikiAff) {
+    try {
+     const apiUrl = `https://tiki.vn/api/v2/products/${pid}${spid ? `?spid=${spid}` : ''}`;
+     const apiRes = await http.get(apiUrl, {method: 'GET', redirect: 'manual', credentials: 'omit', accept: 'application/json'});
+     const prod = apiRes?.body;
+     if (apiRes?.status === 200 && prod && String(prod.id) === pid && (!spid || !prod.current_seller || String(prod.current_seller.product_id) === spid)) {
+      step.status = 200;
+      base.http_status = 200;
+      base.page_check = 'URL_REACHED';
+      base.destination_url = current;
+      base.affiliate_parameters = affiliateTracking(current).parameters;
+      const candidate = {...base, status: 'PASS'};
+      if (redirectResultPass(candidate, target.channel, undefined, {product_url: base.source_url, aff_link: base.start_url})) return candidate;
+     }
+    } catch { /* Fall through to HTTP_403 when Tiki API v2 cannot confirm live product. */ }
+   }
+  }
   if (status === 401 || status === 403) return {...base, reason: 'HTTP_' + status};
   if (redirects.includes(status)) {
    const location = response.headers?.get?.('location') ?? response.headers?.location;
@@ -99,9 +125,15 @@ export async function runRedirectEvidence({inputFile, fixtureFile, host = false,
  if (host) {
   // Public GETs only: no token, cookies, login or provider API access. Inspect
   // at most 32 KiB for obvious challenge/login pages; never execute HTML/JS.
-  http = {async get(url) {
-   const response = await fetch(url, {method: 'GET', redirect: 'manual', credentials: 'omit', signal: AbortSignal.timeout(10000)});
+  http = {async get(url, opts = {}) {
+   const isJsonApi = opts?.accept === 'application/json' || /^https:\/\/tiki\.vn\/api\/v2\/products\/\d+/.test(url);
+   const response = await fetch(url, {method: 'GET', redirect: 'manual', credentials: 'omit', signal: AbortSignal.timeout(10000),
+    ...(isJsonApi ? {headers: {accept: 'application/json'}} : {})});
    const result = {status: response.status, headers: {location: response.headers.get('location')}};
+   if (isJsonApi && response.status === 200 && /^application\/json/i.test(response.headers.get('content-type') ?? '')) {
+    try { result.body = JSON.parse(await response.text()); } catch { result.status = 502; }
+    return result;
+   }
    if (response.status >= 200 && response.status < 300) {
     result.page_check = 'URL_REACHED';
     if (!/text\/html/i.test(response.headers.get('content-type') ?? '')) result.page_check = 'UNCONFIRMED_CONTENT_TYPE';
