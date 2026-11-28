@@ -1,0 +1,292 @@
+{
+  "schema": "site-snapshot-v1",
+  "generatedAt": "2026-11-26T12:00:00Z",
+  "fixtureOnly": true,
+  "shelves": [
+    {
+      "id": "danang-places",
+      "title": "Quán ăn Đà Nẵng",
+      "status": "READY",
+      "emptyReason": null,
+      "items": [
+        {
+          "id": "danang-places:v2-11483-q1",
+          "title": "Quán Mì Quảng 1A",
+          "image": "/img/11aa22bb33.webp",
+          "photo_credit": {
+            "source_url": "https://commons.wikimedia.org/wiki/File:Mi_Quang_Da_Nang.jpg",
+            "page_url": "https://commons.wikimedia.org/wiki/File:Mi_Quang_Da_Nang.jpg"
+          },
+          "media": {
+            "src": "/img/11aa22bb33.webp",
+            "fallback": { "active": false, "text": "Q" }
+          },
+          "source": "fixture:tests/fixtures/V2-11483/snapshot-anh-that.json#danang-places:v2-11483-q1",
+          "observed_at": "2026-11-26T11:00:00Z"
+        },
+        {
+          "id": "danang-places:v2-11483-q2",
+          "title": "Bún Chả Cá Bà Lữ",
+          "image": null,
+          "media": {
+            "src": null,
+            "fallback": {
+              "active": true,
+              "text": "B",
+              "reason": "Chưa có ảnh CC/Commons đạt chuẩn cho quán này"
+            }
+          },
+          "ly_do_khuyet_anh": "Chưa có ảnh CC/Commons đạt chuẩn cho quán này",
+          "source": "fixture:tests/fixtures/V2-11483/snapshot-anh-that.json#danang-places:v2-11483-q2",
+          "observed_at": "2026-11-26T11:00:00Z"
+        }
+      ]
+    },
+    {
+      "id": "danang-coffee",
+      "title": "Cà phê Đà Nẵng",
+      "status": "READY",
+      "emptyReason": null,
+      "items": [
+        {
+          "id": "danang-coffee:v2-11483-c1",
+          "title": "Cà Phê Sông Hàn",
+          "image": "/img/22bb33cc44.webp",
+          "photo_credit": {
+            "source_url": "https://commons.wikimedia.org/wiki/File:Cafe_Song_Han.jpg",
+            "page_url": "https://commons.wikimedia.org/wiki/File:Cafe_Song_Han.jpg"
+          },
+          "media": {
+            "src": "/img/22bb33cc44.webp",
+            "fallback": { "active": false, "text": "C" }
+          },
+          "source": "fixture:tests/fixtures/V2-11483/snapshot-anh-that.json#danang-coffee:v2-11483-c1",
+          "observed_at": "2026-11-26T11:00:00Z"
+        }
+      ]
+    },
+    {
+      "id": "danang-events",
+      "title": "Sự kiện Đà Nẵng",
+      "status": "READY",
+      "emptyReason": null,
+      "items": [
+        {
+          "id": "danang-events:v2-11483-e1",
+          "title": "Lễ hội văn hóa biển Đà Nẵng",
+          "image": "https://danangfantasticity.com/wp-content/uploads/2026/11/le-hoi-bien.jpg",
+          "media": {
+            "src": "https://danangfantasticity.com/wp-content/uploads/2026/11/le-hoi-bien.jpg",
+            "fallback": { "active": false, "text": "Lễ hội văn hóa biển Đà Nẵng" }
+          },
+          "source": {
+            "label": "danangfantasticity.com",
+            "checkedAt": "2026-11-26T11:00:00Z",
+            "goPath": null
+          },
+          "observed_at": "2026-11-26T11:00:00Z"
+        },
+        {
+          "id": "danang-events:v2-11483-e2",
+          "title": "Hòa nhạc cuối tuần công viên APEC",
+          "image": null,
+          "media": {
+            "src": null,
+            "fallback": {
+              "active": true,
+              "text": "Hòa nhạc cuối tuần công viên APEC",
+              "reason": "Trang thông báo sự kiện chưa đính kèm poster gốc"
+            }
+          },
+          "image_missing_reason": "Trang thông báo sự kiện chưa đính kèm poster gốc",
+          "source": {
+            "label": "danangfantasticity.com",
+            "checkedAt": "2026-11-26T11:00:00Z",
+            "goPath": null
+          },
+          "observed_at": "2026-11-26T11:00:00Z"
+        }
+      ]
+    },
+    {
+      "id": "danang-cinemas",
+      "title": "Rạp phim Đà Nẵng",
+      "status": "READY",
+      "emptyReason": null,
+      "items": [
+        {
+          "id": "danang-cinemas:v2-11483-p1",
+          "title": "Metiz Đà Nẵng",
+          "image": "https://admin.metiz.vn/media/poster/phim-chieu-rap.jpg",
+          "posterSource": {
+            "registryId": "metiz-poster-11483a",
+            "checkedAt": "2026-11-26T10:00:00Z",
+            "expiresAt": "2026-12-26T10:00:00Z"
+          },
+          "media": {
+            "src": "https://admin.metiz.vn/media/poster/phim-chieu-rap.jpg",
+            "fallback": { "active": false, "text": "Metiz Đà Nẵng" }
+          },
+          "source": "fixture:tests/fixtures/V2-11483/snapshot-anh-that.json#danang-cinemas:v2-11483-p1",
+          "observed_at": "2026-11-26T11:00:00Z"
+        }
+      ]
+    },
+    {
+      "id": "deals",
+      "title": "Deal nổi bật",
+      "status": "READY",
+      "emptyReason": null,
+      "items": [
+        {
+          "id": "tiki:v2-11483-d1",
+          "title": "Bình giữ nhiệt thép không gỉ 500ml",
+          "image": "https://salt.tikicdn.com/ts/product/11/48/3a/binh-giu-nhiet.jpg",
+          "media": {
+            "src": "https://salt.tikicdn.com/ts/product/11/48/3a/binh-giu-nhiet.jpg",
+            "fallback": { "active": false, "text": "B" }
+          },
+          "source": {
+            "label": "tiki.vn",
+            "checkedAt": "2026-11-26T11:00:00Z",
+            "goPath": "/go/snapshot-v2-11483-d1"
+          },
+          "observed_at": "2026-11-26T11:00:00Z"
+        },
+        {
+          "id": "cellphones:v2-11483-d2",
+          "title": "Cáp sạc USB-C 60W dài 1m",
+          "image": "https://cdn2.cellphones.com.vn/media/catalog/product/c/a/cap-sac-60w.webp",
+          "media": {
+            "src": "https://cdn2.cellphones.com.vn/media/catalog/product/c/a/cap-sac-60w.webp",
+            "fallback": { "active": false, "text": "C" }
+          },
+          "source": {
+            "label": "cellphones.com.vn",
+            "checkedAt": "2026-11-26T11:00:00Z",
+            "goPath": "/go/snapshot-v2-11483-d2"
+          },
+          "observed_at": "2026-11-26T11:00:00Z"
+        }
+      ]
+    },
+    {
+      "id": "books",
+      "title": "Góc sách",
+      "status": "READY",
+      "emptyReason": null,
+      "items": [
+        {
+          "id": "tiki:v2-11483-b1",
+          "title": "Sách kỹ năng đọc hiểu dữ liệu",
+          "image": "https://salt.tikicdn.com/ts/product/11/48/3b/sach-doc-hieu.jpg",
+          "media": {
+            "src": "https://salt.tikicdn.com/ts/product/11/48/3b/sach-doc-hieu.jpg",
+            "fallback": { "active": false, "text": "Sách kỹ năng đọc hiểu dữ liệu" }
+          },
+          "source": {
+            "label": "tiki.vn",
+            "checkedAt": "2026-11-26T11:00:00Z",
+            "goPath": "/go/snapshot-v2-11483-b1"
+          },
+          "observed_at": "2026-11-26T11:00:00Z"
+        }
+      ]
+    }
+  ],
+  "danangMenu": [
+    {
+      "id": "menu:v2-11483-m1",
+      "name": "Cà Phê Hải Châu",
+      "image": {
+        "src": "/img/33cc44dd55.webp",
+        "width": 720,
+        "height": 480,
+        "credit": "Wikimedia Commons",
+        "license": "CC BY-SA 4.0",
+        "source_url": "https://commons.wikimedia.org/wiki/File:Cafe_Hai_Chau.jpg"
+      },
+      "source": "fixture:tests/fixtures/V2-11483/snapshot-anh-that.json#menu:v2-11483-m1",
+      "observed_at": "2026-11-26T11:00:00Z"
+    }
+  ],
+  "movieShowtimes": [
+    {
+      "cinema_id": "metiz-danang",
+      "name": "Metiz Đà Nẵng",
+      "source": "fixture:tests/fixtures/V2-11483/snapshot-anh-that.json#metiz-danang",
+      "observed_at": "2026-11-26T11:00:00Z",
+      "days": [
+        {
+          "date": "2026-11-26",
+          "movies": [
+            {
+              "title": "Hành trình biển Đông",
+              "poster": {
+                "src": "/img/44dd55ee66.webp",
+                "width": 360,
+                "height": 540,
+                "credit": "Poster: metiz.vn"
+              }
+            }
+          ]
+        }
+      ]
+    }
+  ],
+  "danangLandmarks": [
+    {
+      "id": "cau-rong",
+      "name": "Cầu Rồng Đà Nẵng",
+      "image": {
+        "src": "/img/55ee66ff77.webp",
+        "width": 720,
+        "height": 480,
+        "credit": "Tác giả Wikimedia Commons",
+        "license": "CC BY-SA 4.0",
+        "source_url": "https://commons.wikimedia.org/wiki/File:Dragon_Bridge_Da_Nang.jpg"
+      },
+      "source": "fixture:tests/fixtures/V2-11483/snapshot-anh-that.json#cau-rong",
+      "observed_at": "2026-11-26T11:00:00Z"
+    },
+    {
+      "id": "ban-dao-son-tra",
+      "name": "Bán đảo Sơn Trà",
+      "image": {
+        "src": "/img/66ff77aa88.webp",
+        "width": 720,
+        "height": 480,
+        "credit": "Tác giả Wikimedia Commons",
+        "license": "CC BY 4.0",
+        "source_url": "https://commons.wikimedia.org/wiki/File:Son_Tra_Da_Nang.jpg"
+      },
+      "source": "fixture:tests/fixtures/V2-11483/snapshot-anh-that.json#ban-dao-son-tra",
+      "observed_at": "2026-11-26T11:00:00Z"
+    }
+  ],
+  "listingOffers": [
+    {
+      "id": "shopee:v2-11483-l1",
+      "title": "Đèn bàn học chống cận LED",
+      "image": {
+        "src": "https://down-vn.img.susercontent.com/file/vn-11134207-7r98o-denban.webp",
+        "source": "shopee-official-feed"
+      },
+      "source": "fixture:tests/fixtures/V2-11483/snapshot-anh-that.json#shopee:v2-11483-l1",
+      "observed_at": "2026-11-26T11:00:00Z"
+    }
+  ],
+  "books": [
+    {
+      "id": "tiki:v2-11483-b2",
+      "title": "Tài chính cá nhân cơ bản",
+      "cover": "https://salt.tikicdn.com/ts/product/11/48/3c/tai-chinh-co-ban.jpg",
+      "source": {
+        "label": "tiki.vn",
+        "checkedAt": "2026-11-26T11:00:00Z",
+        "goPath": "/go/snapshot-v2-11483-b2"
+      },
+      "observed_at": "2026-11-26T11:00:00Z"
+    }
+  ]
+}
