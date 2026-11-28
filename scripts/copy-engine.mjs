@@ -1,7 +1,7 @@
 import {readFile, writeFile} from 'node:fs/promises';
 import {pathToFileURL} from 'node:url';
 import {templateBank, renderCopy, COPY_BANK_STATS} from '../lib/copy-bank.mjs';
-import {copyGate, lengthGate, viGate, toneGate, honestyGate, validateCopy, copyDeadline, rewriteGate, rewriteGroups, checkedLabel, newestCheck} from '../lib/copy-gate.mjs';
+import {copyGate, lengthGate, viGate, toneGate, honestyGate, validateCopy, copyDeadline, rewriteGate, rewriteGroups, checkedLabel, newestCheck, currentHero} from '../lib/copy-gate.mjs';
 import {sourceTime} from '../lib/data-window.mjs';
 import {platformKey} from '../lib/fair-ranking.mjs';
 import {selectorInput} from './deal-selector.mjs';
@@ -166,7 +166,7 @@ function homepageCopy(snapshot, now, tone) {
   if (!shelf.items.length) shelf.emptyReason ??= states[shelf.id].empty;
  }
  if (snapshot.under50k) snapshot.under50k = snapshot.under50k.filter(id => !rejected.has(id));
- const shared = {hero: LEAD_BANK_V2.hero, leads, cards: {...cards}, states, buttons: {...BUTTON_BANK}};
+ const shared = {hero: currentHero(snapshot, {now}), leads, cards: {...cards}, states, buttons: {...BUTTON_BANK}};
  // common:true resolves every sentence from copy itself, avoiding three copies
  // of a large card bank in the atomic D1 publication payload.
  const result = {...shared, tones: Object.fromEntries(['neutral', 'warm', 'concise'].map(tone => [tone, {common: true}]))};

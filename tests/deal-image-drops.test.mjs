@@ -15,7 +15,9 @@ test('deal images required: unproven cards are dropped and counted in snapshot.i
   const dealCount = loose.shelves.find(s => s.id === 'deals').items.length;
   assert.ok(dealCount > 0);
   const strict = buildSnapshot({...input, imageHarvest: {schema: 'jayt-image-harvest-v1', fixtureOnly: true, items: [{id: 'none', kind: 'deal'}]}}, {now, allowFixtures: true});
-  assert.deepEqual([strict.imageDrops.deals, strict.imageDrops.kept], [dealCount, 0]);
+  // imageDrops.deals counts every held-back CANDIDATE (before the shelf cap), so it is at least the loose shelf size; nothing is kept.
+  assert.ok(strict.imageDrops.deals >= dealCount, `held back ${strict.imageDrops.deals} < shelf ${dealCount}`);
+  assert.equal(strict.imageDrops.kept, 0);
   assert.equal(strict.shelves.find(s => s.id === 'deals').items.length, 0);
  } finally { if (before === undefined) delete process.env.JAYT_REQUIRE_DEAL_IMAGES; else process.env.JAYT_REQUIRE_DEAL_IMAGES = before; }
 });

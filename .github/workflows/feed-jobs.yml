@@ -124,7 +124,7 @@ jobs:
         if: env.FIXTURES == 'true'
         run: node scripts/cloud-feed-jobs.mjs --fixtures
       - name: Image acquisition and rollback regression gates (offline)
-        run: node --test tests/image-auto-harvester.test.mjs tests/image-picker.test.mjs
+        run: node --test tests/image-auto-harvester.test.mjs tests/image-picker.test.mjs tests/anh-that-coverage.test.mjs
       - name: Coupon basket optimizer gates (offline)
         run: node --test tests/coupon-basket-optimizer.test.mjs tests/basket-filler-and-groupbuy.test.mjs tests/coupon-votes.test.mjs
       - name: Assistant and evening combos gates at four Vietnamese time slots (offline)

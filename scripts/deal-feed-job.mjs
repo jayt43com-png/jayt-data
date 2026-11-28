@@ -220,7 +220,10 @@ export function parseDealRow(x, domain, approvedCategories, now, referenceOnly =
  if ((ALL_CATEGORY_DOMAINS.includes(domain) || domain === 'lazada.vn') && excludedName(name)) return {held: 'EXCLUDED_PRODUCT'};
  if (domain === 'lazada.vn' && hasNameTerm(name, LAZADA_EXTRA_EXCLUDED_TERMS)) return {held: 'EXCLUDED_PRODUCT'};
  if (!isJaytVertical(domain, x.cate, approvedCategories)) return {held: 'NOT_A_JAYT_VERTICAL'};
- if (!referenceOnly && Number(x.status_discount) === 0) return {held: 'DEAL_STATUS_INACTIVE'};
+ // Tiki's nullable metadata is not an explicit inactive flag. Eligibility still
+ // requires both observed prices below; never reconstruct a missing price.
+ const missingTikiField = value => domain === 'tiki.vn' && (value == null || typeof value === 'string' && value.trim() === '');
+ if (!referenceOnly && !missingTikiField(x.status_discount) && Number(x.status_discount) === 0) return {held: 'DEAL_STATUS_INACTIVE'};
  const listing_price_vnd = money(x.price), price_vnd = referenceOnly && (x.discount === 0 || x.discount === '0') ? listing_price_vnd : money(x.discount);
  if (listing_price_vnd === null) return {held: 'PRICE_INVALID'};
  // Shopee rows with discount=0 (seen 50/50 on 31/10) carry rate=1 from the
@@ -232,7 +235,9 @@ export function parseDealRow(x, domain, approvedCategories, now, referenceOnly =
  const computed = Math.round(discountPercent);
  if (!referenceOnly) {
   if (computed <= 0 || computed > 100) return {held: 'DISCOUNT_RATE_INVALID'};
-  const providedFraction = Number(x.discount_rate);
+  // A missing redundant rate can be derived from this row's two real prices.
+  // A supplied contradictory/invalid rate remains held, on every source.
+  const providedFraction = missingTikiField(x.discount_rate) ? discountPercent / 100 : Number(x.discount_rate);
   if (!Number.isFinite(providedFraction) || providedFraction <= 0) return {held: 'DISCOUNT_RATE_MISSING'};
   const provided = Math.round(providedFraction * 100);
   if (provided <= 0 || provided > 100) return {held: 'DISCOUNT_RATE_INVALID'};
