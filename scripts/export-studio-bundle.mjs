@@ -907,7 +907,7 @@ function parseVoucherNumbers(v) {
  let minSpend = Number.isSafeInteger(v?.min_spend) && v.min_spend >= 0 ? v.min_spend
   : (Number.isSafeInteger(v?.minimum_spend) && v.minimum_spend >= 0 ? v.minimum_spend : null);
  if (minSpend === null) {
-  const mMin = /đơn(?:\s+hàng)?(?:\s+tối\s+thiểu|\s+từ)\s*(\d+(?:[.,]\d+)*)\s*(tr|triệu|k|nghìn|ngàn|vnđ|đ)\b/iu.exec(blob);
+  const mMin = /đơn(?:\s+hàng)?(?:\s+tối\s+thiểu|\s+từ)\s*(\d+(?:[.,]\d+)*)\s*(tr|triệu|k|nghìn|ngàn|vnđ|đ)(?![\p{L}\p{N}])/iu.exec(blob);
   if (mMin) minSpend = parseMoneyTokenVnd(mMin[1], mMin[2]);
   else if (/đơn\s+từ\s+0\s*đ/iu.test(blob)) minSpend = 0;
  }
@@ -923,7 +923,7 @@ function parseVoucherNumbers(v) {
    value = Number(mPct[1]);
    if (mPct[2]) maxDiscount = parseMoneyTokenVnd(mPct[2], mPct[3]);
   } else {
-   const mAmt = /giảm\s*(\d+(?:[.,]\d+)*)\s*(tr|triệu|k|nghìn|ngàn|vnđ|đ)\b/iu.exec(blob);
+   const mAmt = /giảm\s*(\d+(?:[.,]\d+)*)\s*(tr|triệu|k|nghìn|ngàn|vnđ|đ)(?![\p{L}\p{N}])/iu.exec(blob);
    if (mAmt) {
     kind = 'AMOUNT';
     value = parseMoneyTokenVnd(mAmt[1], mAmt[2]);
