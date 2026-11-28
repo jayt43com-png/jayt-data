@@ -120,8 +120,9 @@ export async function runBooksFeed({root = '.', now = Date.now(), http = hostTik
  const input = await json(root + '/state/cloud/snapshot-input.json');
  const previous = await json(root + '/state/books.status.json', undefined);
  let d1BookRows = [];
- const localCount = (input?.catalog?.records?.filter(r => r?.platform === 'tiki').length ?? 0) + (previous?.candidates?.length ?? 0);
- if (localCount < 350 && (query || (env?.CLOUDFLARE_ACCOUNT_ID && env?.CLOUDFLARE_DATABASE_ID && env?.CLOUDFLARE_API_TOKEN_V3))) {
+ // 28/11: always read the D1 book pool (400 rows). The old gate counted stale previous candidates
+ // (dropped later by the 72h filter), skipped D1 and left 46-76 rows vs a 329 median.
+ if ((query ||(env?.CLOUDFLARE_ACCOUNT_ID && env?.CLOUDFLARE_DATABASE_ID && env?.CLOUDFLARE_API_TOKEN_V3))) {
   try {
    const q = query ?? d1Client(env);
    const res = await q("SELECT product_id, price_vnd, listing_price_vnd, affiliate_url, image, observed_at FROM deal_feed WHERE domain = 'tiki.vn' AND category = 'book' AND price_vnd * 100 <= listing_price_vnd * 80 ORDER BY observed_at DESC LIMIT 400");
