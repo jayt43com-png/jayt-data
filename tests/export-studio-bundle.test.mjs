@@ -314,8 +314,8 @@ test('dương: xuất bundle 5 sàn -> routes/generatedAt khớp _worker.js, ả
   assert.ok(byPlat.Shopee >= 12);
   assert.equal(byPlat.Lazada, 9);
   assert.ok(byPlat.TikTok >= 10);
-  assert.equal(byPlat.Tiki, 12);
-  assert.equal(byPlat.CellphoneS, 12);
+  assert.ok(byPlat.Tiki >= 12 && byPlat.Tiki <= 60); // 29/11: cap raised 12 -> LIVE_DEALS_PER_PLATFORM (60)
+  assert.ok(byPlat.CellphoneS >= 12 && byPlat.CellphoneS <= 60);
 
   // Giữ nguyên khối Đà Nẵng, Sách, Vé mã
   assert.equal(bundle.snapshot.shelves.find(s => s.id === 'books').items.length, 1);
