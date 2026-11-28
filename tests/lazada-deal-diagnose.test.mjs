@@ -3,9 +3,10 @@ import assert from 'node:assert/strict';
 import {diagnoseLazadaDeals, diagnoseLazada} from '../scripts/lazada-deal-diagnose.mjs';
 import {parseDealRow} from '../scripts/deal-feed-job.mjs';
 import permissions from '../config/campaign-permissions.json' with {type: 'json'};
+import lazadaFixture from '../fixtures/at-datafeed-lazada.sample.json' with {type: 'json'};
 
 const now = Date.parse('2026-11-15T12:00:00Z');
-const row = (id, extra = {}) => ({source: 'fixture', observed_at: '2026-11-15T12:00:00Z', domain: 'lazada.vn', product_id: String(id), name: 'Tui dung do', cate: 'health_and_beauty', price: 100000, discount: 70000, discount_rate: 0.3, status_discount: 1, update_time: '15-11-2026', aff_link: 'https://go.isclix.com/deep_link/7056405346456083290/5087153089503673507?url=https%3A%2F%2Fwww.lazada.vn%2Fproducts%2Fitem.html', ...extra});
+const row = (id, extra = {}) => ({source: 'fixture', observed_at: '2026-11-15T12:00:00Z', domain: 'lazada.vn', product_id: String(id), name: 'Tui dung do', cate: 'health_and_beauty', price: 100000, discount: 70000, discount_rate: 0.3, status_discount: 1, update_time: '15-11-2026', image: lazadaFixture.data[0].image, aff_link: 'https://go.isclix.com/deep_link/7056405346456083290/5087153089503673507?url=https%3A%2F%2Fwww.lazada.vn%2Fproducts%2Fitem.html', ...extra});
 const options = {now, approvedCategories: ['health_and_beauty']};
 
 test('feed: danh muc duoc duyet -> qua cong feed', () => {
@@ -68,7 +69,7 @@ test('chon deal: nhieu dong danh gia thap -> dem va giu nam mau', () => {
 const now = Date.parse('2026-11-15T12:00:00Z');
 const row = id => ({product_id: String(id), domain: 'lazada.vn', name: 'Binh nuoc', cate: 'home',
  price: 100000, discount: 70000, discount_rate: 0.3, status_discount: 1,
- update_time: '15-11-2026', aff_link: 'https://go.isclix.com/deep_link/7056405346456083290?url=https%3A%2F%2Flazada.vn%2Fp',
+ update_time: '15-11-2026', image: lazadaFixture.data[0].image, aff_link: 'https://go.isclix.com/deep_link/7056405346456083290?url=https%3A%2F%2Flazada.vn%2Fp',
  source: 'fixture', observed_at: '2026-11-15T12:00:00Z'});
 const run = rows => diagnoseLazada(rows, {now, approvedCategories: ['home']});
 

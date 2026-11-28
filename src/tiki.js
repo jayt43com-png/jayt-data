@@ -4,6 +4,13 @@ import {ratingFields} from '../lib/product-ratings.mjs';
 
 export const TIKI_BATCH_SIZE = 3;
 export const PRICE_TTL_MS = 12 * 3600000;
+// Source-layer fuse, independent of rotating page density and first-run floors.
+export function tikiSourceOutput(count, {failed = false, median = 282} = {}) {
+ const valid = Number.isSafeInteger(count) && count >= 0;
+ return {layer: 'nguon-hang', status: !failed && valid && count * 2 >= median ? 'PASS' : 'HELD',
+  median_records: median, minimum_records: Math.ceil(median / 2),
+  observed_records: valid ? count : null};
+}
 const MAX_BYTES = 256 * 1024;
 const iso = now => new Date(now()).toISOString();
 const positive = value => Number.isSafeInteger(value) && value > 0;
