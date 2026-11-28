@@ -176,6 +176,7 @@ export function extractImageSource(item) {
 export function extractMissingImageReason(item) {
  if (!isPlainObject(item)) return null;
  const candidates = [
+  item.photo_reason,
   item.image_missing_reason,
   item.missing_image_reason,
   item.ly_do_khuyet_anh,

@@ -33,7 +33,7 @@ function baseSnapshot(overrides = {}) {
  };
 }
 
-test('dương tính (đủ 6 khối): fixture chuẩn ảnh thật + khuyết ảnh có lý do -> đạt 100% hợp đồng, không sửa đầu vào', async () => {
+test('dương tính (đủ 6 khối): fixture chuẩn ảnh thật + khuyết ảnh có lý do -> đạt 100% hợp đồng, không sửa đầu vào', async t => {
  const snapshot = JSON.parse(await readFile(fixturePath, 'utf8'));
  const before = structuredClone(snapshot);
 
@@ -58,7 +58,7 @@ test('dương tính (đủ 6 khối): fixture chuẩn ảnh thật + khuyết �
   assert.equal(row.dat_hop_dong, row.tong_muc);
   assert.equal(row.ti_le_dat_hop_dong_pct, 100);
   assert.equal(row.co_anh_that + row.khuyet_anh_co_ly_do, row.tong_muc);
-  assert.ok(row.ti_le_anh_that_pct >= 0 && row.ti_le_anh_that_pct <= 100);
+  assert.equal(row.ti_le_anh_that_pct, Number((100 * row.co_anh_that / row.tong_muc).toFixed(2)));
  }
 
  // Quan hệ tổng toàn cục khớp tổng 6 khối
@@ -71,13 +71,14 @@ test('dương tính (đủ 6 khối): fixture chuẩn ảnh thật + khuyết �
  assert.equal(report.tong_quan.dat_hop_dong, sumTotal);
 
  const textReport = formatRealImageCoverageReport(report);
+ t.diagnostic(`Fixture offline:\n${textReport}`);
  for (const block of EXPECTED_BLOCKS) {
   assert.ok(textReport.includes(`(${block})`), `báo cáo phải liệt kê rõ tỷ lệ khối ${block}`);
  }
  assert.ok(!textReport.includes('NaN'), 'báo cáo không được chứa NaN');
 });
 
-test('dương tính (snapshot thật trong repo): kiểm ngoại tuyến state/site-snapshot.json, báo cáo đúng tỷ lệ từng khối và không lọt ảnh AI/placeholder', async () => {
+test('snapshot trong repo: kiểm ngoại tuyến, báo cáo tỷ lệ và vi phạm từng khối, không lọt ảnh AI/placeholder', async t => {
  const snapshot = JSON.parse(await readFile(liveSnapshotPath, 'utf8'));
  const report = auditRealImageCoverage(snapshot, {
   source: 'state/site-snapshot.json',
@@ -103,12 +104,132 @@ test('dương tính (snapshot thật trong repo): kiểm ngoại tuyến state/s
    assert.equal(row.ti_le_dat_hop_dong_pct, null);
   } else {
    assert.equal(row.co_anh_that + row.khuyet_anh_co_ly_do + row.vi_pham, row.tong_muc);
+   assert.equal(row.ti_le_anh_that_pct, Number((100 * row.co_anh_that / row.tong_muc).toFixed(2)));
+   assert.equal(row.ti_le_dat_hop_dong_pct, Number((100 * row.dat_hop_dong / row.tong_muc).toFixed(2)));
   }
+ }
+ assert.equal(report.hop_le, report.tong_quan.tong_muc > 0 && report.tong_quan.vi_pham === 0);
+ for (const item of report.danh_sach_vi_pham) {
+  assert.ok(item.ly_do.length > 0, item.id);
+  assert.ok(item.ly_do.every(code => REAL_IMAGE_REASON_CODES.includes(code)), item.id);
  }
 
  const formatted = formatRealImageCoverageReport(report);
+ t.diagnostic(`Snapshot lưu trong repo (không xác minh mạng):\n${formatted}`);
  assert.ok(!formatted.includes('0/0'));
  assert.ok(!formatted.includes('NaN'));
+});
+
+// Exercise the public gate output for each shelf, using recorded fixture data only.
+for (const block of IMAGE_BLOCKS) {
+ const item = {
+  id: `fixture-${block.khoi}`, title: `Ảnh thử ${block.ten_khoi}`,
+  image: `https://salt.tikicdn.com/ts/product/${block.khoi}.jpg`,
+  source: 'fixture', observed_at: '2026-11-26T11:00:00Z'
+ };
+ const inspect = rows => auditRealImageCoverage(baseSnapshot({
+  shelves: [{id: block.shelves[0], items: rows}]
+ }), {source: 'fixture', now: FIXED_NOW});
+
+ test(`${block.khoi} URL: HTTPS có truy vấn, chữ hoa đuôi ảnh -> một ảnh thật, tỷ lệ 100`, () => {
+  const report = inspect([{...item, image: item.image.replace('.jpg', '.JPEG?w=720')}]);
+  assert.equal(report.hop_le, true);
+  assert.equal(report.tong_quan.co_anh_that, 1);
+  assert.equal(report.theo_khoi.find(row => row.khoi === block.khoi).ti_le_anh_that_pct, 100);
+ });
+
+ test(`${block.khoi} URL: giao thức sai, thông tin đăng nhập, ảnh rỗng và đuôi HTML -> loại mọi mục`, () => {
+  const bad = ['', 'http://salt.tikicdn.com/a.jpg', '//salt.tikicdn.com/a.jpg',
+   'https://user:password@salt.tikicdn.com/a.jpg', 'https://salt.tikicdn.com/a.html'];
+  const report = inspect(bad.map((image, i) => ({...item, id: `${item.id}-${i}`, image})));
+  assert.equal(report.hop_le, false);
+  assert.equal(report.tong_quan.co_anh_that, 0);
+  assert.equal(report.tong_quan.vi_pham, bad.length);
+  assert.equal(report.tong_quan.dem_loi.SRC_RONG, 1);
+  assert.equal(report.tong_quan.dem_loi.SRC_SAI_DINH_DANG, 3);
+  assert.equal(report.tong_quan.dem_loi.DUOI_KHONG_PHAI_ANH, 1);
+ });
+
+ test(`${block.khoi} nguồn ảnh: mất nguồn hoặc giờ quan sát -> không công nhận ảnh thật`, () => {
+  for (const field of ['source', 'observed_at']) {
+   const incomplete = {...item};
+   delete incomplete[field];
+   const report = inspect([incomplete]);
+   assert.equal(report.hop_le, false);
+   assert.equal(report.tong_quan.co_anh_that, 0);
+   assert.equal(report.tong_quan.dem_loi.THIEU_NGUON_ANH, 1, field);
+  }
+ });
+
+ test(`${block.khoi} photo_reason: lý do build xuất ra -> khuyết có sổ, không tăng tỷ lệ ảnh thật`, () => {
+  const report = inspect([{...item, image: null, photo_reason: 'PHOTO_UNAVAILABLE_IN_LEDGER'}]);
+  assert.equal(report.hop_le, true);
+  assert.equal(report.tong_quan.khuyet_anh_co_ly_do, 1);
+  assert.equal(report.tong_quan.co_anh_that, 0);
+  assert.equal(report.tong_quan.ti_le_anh_that_pct, 0);
+  assert.equal(report.tong_quan.ti_le_dat_hop_dong_pct, 100);
+ });
+
+ test(`${block.khoi} photo_reason: vắng, rỗng, unknown và chỉ khoảng trắng -> thiếu lý do`, () => {
+  for (const photo_reason of [undefined, '', 'unknown', ' \t ', 0, false, {}]) {
+   const report = inspect([{...item, image: null, photo_reason}]);
+   assert.equal(report.hop_le, false);
+   assert.equal(report.tong_quan.khuyet_anh_co_ly_do, 0);
+   assert.equal(report.tong_quan.dem_loi.KHUYET_ANH_THIEU_LY_DO, 1);
+  }
+ });
+
+ test(`${block.khoi} photo_reason: mã mơ hồ có lý do cũ hợp lệ -> giữ nhánh ghi sổ`, () => {
+  const report = inspect([{
+   ...item, image: null, photo_reason: 'unknown',
+   image_missing_reason: 'Feed chưa cung cấp ảnh có quyền sử dụng'
+  }]);
+  assert.equal(report.hop_le, true);
+  assert.equal(report.tong_quan.khuyet_anh_co_ly_do, 1);
+  assert.equal(report.tong_quan.vi_pham, 0);
+ });
+}
+
+test('biên tải sáu khối: mọi ảnh lỗi -> đếm đủ vi phạm, không bỏ hàng sau lỗi đầu', () => {
+ const perBlock = 20;
+ const snapshot = baseSnapshot({shelves: IMAGE_BLOCKS.map(block => ({
+  id: block.shelves[0],
+  items: Array.from({length: perBlock}, (_, i) => ({
+   id: `fixture-${block.khoi}-${i}`, image: `http://salt.tikicdn.com/${block.khoi}-${i}.jpg`,
+   source: 'fixture', observed_at: '2026-11-26T11:00:00Z'
+  }))
+ }))});
+ const report = auditRealImageCoverage(snapshot, {now: FIXED_NOW});
+ assert.equal(report.hop_le, false);
+ assert.equal(report.tong_quan.vi_pham, perBlock * IMAGE_BLOCKS.length);
+ for (const row of report.theo_khoi) {
+  assert.equal(row.vi_pham, perBlock);
+  assert.equal(row.dem_loi.SRC_SAI_DINH_DANG, perBlock);
+  assert.equal(row.ti_le_anh_that_pct, 0);
+ }
+});
+
+test('nối dây: workflow feed định kỳ gọi bài thử ảnh thật trước xuất bản -> có cổng tự động', async () => {
+ const workflow = await readFile(new URL('../.github/workflows/feed-jobs.yml', import.meta.url), 'utf8');
+ assert.match(workflow, /cron:/);
+ assert.match(workflow, /run: node --test [^\n]*tests\/anh-that-coverage\.test\.mjs/);
+});
+
+test('mutation nguồn: tắt điều kiện thiếu nguồn -> oracle phải bắt ảnh bị công nhận nhầm', async () => {
+ const original = await readFile(scriptPath, 'utf8');
+ const needle = "if (!imageSource) violations.push('THIEU_NGUON_ANH');";
+ assert.ok(original.includes(needle));
+ const mutant = original.replace(needle, '')
+  .replace('../lib/image-auto-gate.mjs', new URL('../lib/image-auto-gate.mjs', import.meta.url).href);
+ const broken = await import(`data:text/javascript;base64,${Buffer.from(mutant).toString('base64')}`);
+ const snapshot = baseSnapshot({shelves: [{id: 'deals', items: [
+  {id: 'fixture-no-source', image: 'https://salt.tikicdn.com/ts/product/mutation.jpg'}
+ ]}]});
+ const oracle = report => assert.equal(report.tong_quan.co_anh_that, 0);
+ oracle(auditRealImageCoverage(snapshot, {now: FIXED_NOW}));
+ const bad = broken.auditRealImageCoverage(snapshot, {now: FIXED_NOW});
+ assert.equal(bad.tong_quan.co_anh_that, 1);
+ assert.throws(() => oracle(bad), assert.AssertionError);
 });
 
 test('dương tính (đầu ra deriveMedia): nối đầu ra deriveMedia có nguồn -> hợp lệ; khuyết ảnh có lý do fallback -> ghi sổ đạt', () => {
