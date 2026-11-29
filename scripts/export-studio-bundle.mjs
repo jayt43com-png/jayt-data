@@ -2086,6 +2086,20 @@ export function validateExportedBundle(bundle, {now = Date.now(), maxLiveAgeMs =
    }
   }
  }
+ for (const [basket, byPlatform] of Object.entries(snap?.bestCouponByBasket ?? {})) {
+  for (const [platform, cell] of Object.entries(byPlatform)) {
+   const shelf = snap?.shelves?.find(s => s.id === `vouchers-${platform}`);
+   for (const entry of cell.backupCoupons ?? []) {
+    const item = shelf?.items?.find(v => v.id === entry.couponId);
+    if (typeof entry.couponId !== 'string' || !entry.couponId.startsWith(`${platform}:`) ||
+     item?.status !== 'AVAILABLE' || typeof item.code !== 'string' || !item.code.trim() ||
+     item.source?.goPath !== item.goPath || !routeSet.has(item.goPath) ||
+     !routes.some(route => route.goPath === item.goPath && normalizePlatform(route.destination_url) === platform && isValidRouteEntry(route))) {
+     errors.push(`BACKUP_COUPON_UNAVAILABLE:${basket}:${platform}:${entry.couponId}`);
+    }
+   }
+  }
+ }
  for (const offer of snap?.listingOffers ?? []) {
   const gp = snapshotGoPath(offer.goPath);
   if (!gp || !routeSet.has(gp)) errors.push('LISTING_ROUTE_MISSING:' + offer.id);

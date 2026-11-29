@@ -717,6 +717,63 @@ test('V2-11535: hai mươi link Tiki lỗi đứng trước mã tốt -> vẫn x
  }
 });
 
+test('V2-11547: dự phòng đúng kệ và affiliate -> cổng xuất chấp nhận cả ba mã', async t => {
+ const rows = Array.from({length: 4}, (_, i) => ({discount_value: 10000 + i * 1000}));
+ const bundle = await exportBackupFixture(t, rows, rows);
+ assert.deepEqual(validateExportedBundle(bundle, {now: NOW}), []);
+ assert.deepEqual(bundle.snapshot.bestCouponByBasket['100000'].shopee.backupCoupons, [
+  {couponId: 'shopee:yn06-2', discount_vnd: 12000},
+  {couponId: 'shopee:yn06-1', discount_vnd: 11000},
+  {couponId: 'shopee:yn06-0', discount_vnd: 10000}
+ ]);
+});
+
+test('V2-11547: thiếu code hoặc đường affiliate của dự phòng -> cổng xuất từ chối', async t => {
+ const bundle = await exportBackupFixture(t, [{discount_value: 20000}, {discount_value: 30000}]);
+ const id = bundle.snapshot.bestCouponByBasket['100000'].shopee.backupCoupons[0].couponId;
+ for (const patch of [{code: undefined}, {code: null}, {code: ''}, {code: ' '}, {status: 'NEEDS_AFFILIATE'},
+  {goPath: null}, {source: {}}, {goPath: 'https://shopee.vn/khuyen-mai'}]) {
+  const broken = structuredClone(bundle);
+  Object.assign(broken.snapshot.shelves.find(s => s.id === 'vouchers-shopee').items.find(v => v.id === id), patch);
+  assert.ok(validateExportedBundle(broken, {now: NOW}).includes(`BACKUP_COUPON_UNAVAILABLE:100000:shopee:${id}`));
+ }
+ const broken = structuredClone(bundle);
+ const item = broken.snapshot.shelves.find(s => s.id === 'vouchers-shopee').items.find(v => v.id === id);
+ broken.routes = broken.routes.filter(route => route.goPath !== item.goPath);
+ assert.ok(validateExportedBundle(broken, {now: NOW}).includes(`BACKUP_COUPON_UNAVAILABLE:100000:shopee:${id}`));
+});
+
+test('V2-11547: trùng code khác id hoặc id khác sàn -> không tra thay mã dự phòng', async t => {
+ const rows = [{discount_value: 20000}, {discount_value: 30000}];
+ const bundle = await exportBackupFixture(t, rows, rows);
+ for (const couponId of ['YN06-0', 'tiki:yn06-tiki-0', undefined]) {
+  const broken = structuredClone(bundle);
+  broken.snapshot.bestCouponByBasket['100000'].shopee.backupCoupons[0].couponId = couponId;
+  assert.ok(validateExportedBundle(broken, {now: NOW}).includes(`BACKUP_COUPON_UNAVAILABLE:100000:shopee:${couponId}`));
+ }
+ const broken = structuredClone(bundle);
+ const shelf = broken.snapshot.shelves.find(s => s.id === 'vouchers-shopee');
+ shelf.items.find(v => v.id === 'shopee:yn06-0').id = 'shopee:khac-id';
+ assert.ok(validateExportedBundle(broken, {now: NOW}).includes('BACKUP_COUPON_UNAVAILABLE:100000:shopee:shopee:yn06-0'));
+ const wrongRoute = structuredClone(bundle);
+ const shopeeItem = wrongRoute.snapshot.shelves.find(s => s.id === 'vouchers-shopee').items.find(v => v.id === 'shopee:yn06-0');
+ const tikiItem = wrongRoute.snapshot.shelves.find(s => s.id === 'vouchers-tiki').items.find(v => v.id === 'tiki:yn06-tiki-0');
+ shopeeItem.goPath = shopeeItem.source.goPath = tikiItem.goPath;
+ assert.ok(validateExportedBundle(wrongRoute, {now: NOW}).includes('BACKUP_COUPON_UNAVAILABLE:100000:shopee:shopee:yn06-0'));
+ for (const byPlatform of Object.values(bundle.snapshot.bestCouponByBasket)) byPlatform.shopee.backupCoupons = [];
+ assert.deepEqual(validateExportedBundle(bundle, {now: NOW}), []);
+});
+
+test('V2-11547: nhiều dự phòng lỗi trước mã tốt -> cổng kiểm hết và vẫn phát hiện lỗi cuối', async t => {
+ const bundle = await exportBackupFixture(t, [{discount_value: 20000}, {discount_value: 30000}]);
+ const cell = bundle.snapshot.bestCouponByBasket['100000'].shopee;
+ const invalid = Array.from({length: 20}, (_, i) => ({couponId: `shopee:missing-${i}`, discount_vnd: 10000}));
+ cell.backupCoupons = [...invalid, ...cell.backupCoupons, {couponId: 'shopee:missing-last', discount_vnd: 10000}];
+ const errors = validateExportedBundle(bundle, {now: NOW}).filter(e => e.startsWith('BACKUP_COUPON_UNAVAILABLE:'));
+ assert.equal(errors.length, invalid.length + 1);
+ assert.ok(errors.includes('BACKUP_COUPON_UNAVAILABLE:100000:shopee:shopee:missing-last'));
+});
+
 test('Wave 7: khử trùng Royal Towel, ưu tiên 65K-650K đầu kệ, đẩy <65K xuống nửa dưới, gắn deal_bucket và xuất evoucherDeals43 sạch', async () => {
  const mkShelfItem = (id, platform, title, priceVnd, extra = {}) => ({
   id,
