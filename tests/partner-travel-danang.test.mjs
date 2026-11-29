@@ -81,6 +81,18 @@ test('VeXeRe: tuyến nguồn qua Đà Nẵng -> nhận; tuyến khác hoặc b�
  assert.equal(run([{...offers[0], terms: row.terms, route: row.route}]).held[0].reason, 'DANANG_APPLICABILITY_MISSING');
 });
 
+test('VeXeRe: giới hạn địa phương trong điều kiện được ưu tiên trước tuyến Đà Nẵng', () => {
+ const row = {...offers[1], route: applicability.route};
+ for (const terms of [applicability.rejected[0], 'Chỉ dùng tại Hà Nội']) {
+  const result = run([{...row, terms}]);
+  assert.deepEqual(result.records, [], terms);
+  assert.equal(result.held[0].reason, 'DANANG_APPLICABILITY_MISSING', terms);
+ }
+ for (const terms of ['Chỉ áp dụng tại Đà Nẵng', 'Chỉ áp dụng tại TP. Đà Nẵng', 'Chỉ áp dụng tại Hà Nội và Đà Nẵng']) {
+  assert.equal(run([{...row, terms}]).records.length, 1, terms);
+ }
+});
+
 test('tải: tất cả ưu đãi sai và mảng rỗng -> giữ lý do; bản đúng phía sau vẫn qua job', async () => {
  const invalid = Array.from({length: 200}, (_, index) => ({...offers[index % offers.length], id: `invalid-${index}`, terms: applicability.rejected[0]}));
  const rejected = run(invalid);
