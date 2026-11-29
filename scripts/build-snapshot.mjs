@@ -266,7 +266,8 @@ export function slimLink(link) {
 // by a visitor a few hours ago still resolves). 1,335 verified links (4.7 MB, redirect chains included) were shipped for 123 referenced ones.
 export function pruneResolverLinks(links, snapshotText, state = {}) {
   const referenced = new Set(String(snapshotText).match(/\/go\/[A-Za-z0-9_-]+/g) ?? []);
-  const keep = new Set([...referenced, ...(state.current ?? []), ...(state.previous ?? [])]);
+  // 29/11 V2-11410: the previous generation was 290 links (~1 MB) next to 99 current ones; with 195 deals the published payload hit 6.1 MB and the gate (cap 5.5 MiB, growth <= 5%) held every snapshot. Keep at most 120 of them.
+  const keep = new Set([...referenced, ...(state.current ?? []), ...(state.previous ?? []).slice(0, 120)]);
   return {links: links.filter(link => keep.has(link.goPath)), state: {current: [...referenced].sort(), previous: [...(state.current ?? [])].sort()}, referenced: referenced.size};
 }
 // 17/11: 189 books pushed the payload to 7.5 MB (cap 5.5): the books shelf shows the first 48 (books-feed order); every book keeps its own /go route only when shown.
