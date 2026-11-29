@@ -2,18 +2,18 @@
  "schema": "jayt-idea-evidence-v2",
  "total": 80,
  "truth_counts": {
-  "xong_that": 15,
+  "xong_that": 11,
   "cho_khach_bam": 46,
-  "mot_phan": 11,
-  "chua_co": 6,
+  "mot_phan": 13,
+  "chua_co": 8,
   "bo_de_sau": 2
  },
  "counts": {
   "DONE_CO_BANG_CHUNG": 50,
   "DONE_UI_CO_DIEM_ARGON": 0,
-  "DONE_THIEU": 21,
+  "DONE_THIEU": 23,
   "CHUA": 1,
-  "DA_CO_THEO_SO": 6,
+  "DA_CO_THEO_SO": 4,
   "BO_DE_SAU": 2
  },
  "ideas": [
@@ -31,7 +31,8 @@
     "DIEM_ARGON"
    ],
    "backlog_items": [
-    "V2-11398:DONE"
+    "V2-11398:DONE",
+    "V2-11505:HOLD"
    ],
    "evidence": {
     "item": "V2-11398",
@@ -115,6 +116,7 @@
    "backlog_items": [
     "V2-10710:DONE",
     "V2-11403:DONE",
+    "V2-11515:HOLD",
     "V2-284:DONE"
    ],
    "evidence": {
@@ -267,7 +269,7 @@
     "V2-10835:HOLD",
     "V2-10836:DONE",
     "V2-11392:DONE",
-    "V2-11463:READY",
+    "V2-11463:HOLD",
     "V2-253:DONE",
     "V2-279:DONE"
    ],
@@ -297,7 +299,7 @@
    "classification": "DONE_CO_BANG_CHUNG",
    "missing": [],
    "backlog_items": [
-    "V2-11352:DONE",
+    "V2-11352:HOLD",
     "V2-281:DONE"
    ],
    "evidence": {
@@ -382,8 +384,8 @@
    "nhom": "giao_dien",
    "status_written": "CHƯA CÓ",
    "so_status": "CHUA_CO",
-   "khach_bam": true,
-   "group": "xong_that",
+   "khach_bam": false,
+   "group": "chua_co",
    "classification": "DONE_CO_BANG_CHUNG",
    "missing": [],
    "backlog_items": [
@@ -423,8 +425,8 @@
    "nhom": "giao_dien",
    "status_written": "MỘT PHẦN",
    "so_status": "MOT_PHAN",
-   "khach_bam": true,
-   "group": "xong_that",
+   "khach_bam": false,
+   "group": "mot_phan",
    "classification": "DONE_CO_BANG_CHUNG",
    "missing": [],
    "backlog_items": [
@@ -466,8 +468,8 @@
    "nhom": "giao_dien",
    "status_written": "CHƯA CÓ",
    "so_status": "CHUA_CO",
-   "khach_bam": true,
-   "group": "xong_that",
+   "khach_bam": false,
+   "group": "chua_co",
    "classification": "DONE_CO_BANG_CHUNG",
    "missing": [],
    "backlog_items": [
@@ -601,6 +603,7 @@
    ],
    "backlog_items": [
     "V2-11381:DONE",
+    "V2-11508:HOLD",
     "V2-232:DONE",
     "V2-244:DONE",
     "V2-263:DONE",
@@ -664,7 +667,7 @@
    "classification": "DONE_CO_BANG_CHUNG",
    "missing": [],
    "backlog_items": [
-    "V2-11098:DONE",
+    "V2-11098:HOLD",
     "V2-241:DONE"
    ],
    "evidence": {
@@ -708,8 +711,10 @@
    "classification": "DONE_CO_BANG_CHUNG",
    "missing": [],
    "backlog_items": [
-    "V2-11099:DONE",
-    "V2-11456:DONE",
+    "V2-11099:HOLD",
+    "V2-11456:HOLD",
+    "V2-11511:HOLD",
+    "V2-11512:HOLD",
     "V2-241:DONE",
     "V2-262:DONE",
     "V2-285:DONE"
@@ -744,6 +749,7 @@
    "backlog_items": [
     "V2-10830:DONE",
     "V2-11378:DONE",
+    "V2-11507:WAIT",
     "V2-285:DONE"
    ],
    "evidence": {
@@ -769,7 +775,7 @@
     "V2-10823:DONE",
     "V2-10839:DONE",
     "V2-10840:DONE",
-    "V2-11100:DONE",
+    "V2-11100:HOLD",
     "V2-11351:HOLD",
     "V2-11425:DONE",
     "V2-11427:HOLD",
@@ -809,7 +815,7 @@
     "V2-10823:DONE",
     "V2-10839:DONE",
     "V2-10840:DONE",
-    "V2-11455:READY",
+    "V2-11455:HOLD",
     "V2-236:DONE",
     "V2-262:DONE",
     "V2-280:DONE",
@@ -1019,7 +1025,7 @@
    "nhom": "giao_dien",
    "status_written": "MỘT PHẦN",
    "so_status": "MOT_PHAN",
-   "khach_bam": true,
+   "khach_bam": false,
    "group": "mot_phan",
    "classification": "DONE_THIEU",
    "missing": [
@@ -1056,7 +1062,7 @@
    "nhom": "giao_dien",
    "status_written": "MỘT PHẦN",
    "so_status": "MOT_PHAN",
-   "khach_bam": true,
+   "khach_bam": false,
    "group": "mot_phan",
    "classification": "DONE_THIEU",
    "missing": [
@@ -1088,8 +1094,8 @@
    "nhom": "giao_dien",
    "status_written": "MỘT PHẦN",
    "so_status": "MOT_PHAN",
-   "khach_bam": true,
-   "group": "xong_that",
+   "khach_bam": false,
+   "group": "mot_phan",
    "classification": "DONE_CO_BANG_CHUNG",
    "missing": [],
    "backlog_items": [
@@ -1215,7 +1221,7 @@
    "missing": [],
    "backlog_items": [
     "V2-10811:DONE",
-    "V2-11315:DONE",
+    "V2-11315:HOLD",
     "V2-228:DONE",
     "V2-283:DONE"
    ],
@@ -1277,7 +1283,7 @@
     "TEST"
    ],
    "backlog_items": [
-    "V2-11457:DONE",
+    "V2-11457:HOLD",
     "V2-263:DONE",
     "V2-279:DONE",
     "V2-286:DONE"
@@ -1471,9 +1477,13 @@
    "missing": [],
    "backlog_items": [
     "V2-11353:WAIT",
-    "V2-11469:READY",
-    "V2-11477:READY",
-    "V2-11481:READY",
+    "V2-11469:HOLD",
+    "V2-11477:DONE",
+    "V2-11481:HOLD",
+    "V2-11502:DONE",
+    "V2-11503:DONE",
+    "V2-11518:DONE",
+    "V2-11519:DONE",
     "V2-282:DONE"
    ],
    "evidence": {
@@ -1506,8 +1516,10 @@
    "backlog_items": [
     "V2-11354:HOLD",
     "V2-11468:WAIT",
-    "V2-11477:READY",
-    "V2-11481:READY",
+    "V2-11477:DONE",
+    "V2-11481:HOLD",
+    "V2-11518:DONE",
+    "V2-11519:DONE",
     "V2-248:DONE",
     "V2-256:DONE",
     "V2-282:DONE"
@@ -1602,7 +1614,7 @@
    "classification": "DONE_CO_BANG_CHUNG",
    "missing": [],
    "backlog_items": [
-    "V2-11356:DONE",
+    "V2-11356:HOLD",
     "V2-254:DONE",
     "V2-282:DONE"
    ],
@@ -1634,7 +1646,9 @@
    "classification": "DONE_CO_BANG_CHUNG",
    "missing": [],
    "backlog_items": [
-    "V2-11357:DONE",
+    "V2-11357:HOLD",
+    "V2-11520:READY",
+    "V2-11521:DOING",
     "V2-278:DONE",
     "V2-279:DONE"
    ],
@@ -1840,8 +1854,10 @@
    "backlog_items": [
     "V2-11359:WAIT",
     "V2-11467:HOLD",
-    "V2-11477:READY",
-    "V2-11481:READY",
+    "V2-11477:DONE",
+    "V2-11481:HOLD",
+    "V2-11518:DONE",
+    "V2-11519:DONE",
     "V2-255:DONE",
     "V2-279:DONE"
    ],
@@ -1871,7 +1887,7 @@
    "classification": "DONE_CO_BANG_CHUNG",
    "missing": [],
    "backlog_items": [
-    "V2-11360:READY",
+    "V2-11360:HOLD",
     "V2-281:DONE"
    ],
    "evidence": {
@@ -1906,7 +1922,7 @@
     "TEST"
    ],
    "backlog_items": [
-    "V2-11456:DONE",
+    "V2-11456:HOLD",
     "V2-285:DONE",
     "V2-289:DONE"
    ],
@@ -2034,11 +2050,11 @@
     "TEST"
    ],
    "backlog_items": [
-    "V2-11461:READY"
+    "V2-11461:HOLD"
    ],
    "evidence": {
     "item": "V2-11461",
-    "status": "READY",
+    "status": "HOLD",
     "via": "item",
     "commit": null,
     "ket_qua": false,
@@ -2120,7 +2136,8 @@
     "DIEM_ARGON"
    ],
    "backlog_items": [
-    "V2-11399:DONE"
+    "V2-11399:DONE",
+    "V2-11506:WAIT"
    ],
    "evidence": {
     "item": "V2-11399",
@@ -2165,11 +2182,24 @@
    "so_status": "DA_CO",
    "khach_bam": null,
    "group": "cho_khach_bam",
-   "classification": "DA_CO_THEO_SO",
-   "missing": [],
-   "backlog_items": [],
+   "classification": "DONE_THIEU",
+   "missing": [
+    "DONE_STATUS",
+    "KET_QUA",
+    "CODE_STUDIO",
+    "DIEM_ARGON"
+   ],
+   "backlog_items": [
+    "V2-11509:WAIT"
+   ],
    "evidence": {
-    "so_bang_chung": "Mọi CTA dẫn ra sàn (Xem tại CellphoneS, Chép mã & mở Shopee) đều mang sắc #0071E3 độc quyền; hộp/chữ tiết kiệm và badge -57% dùng xanh lá đồng bộ."
+    "item": "V2-11509",
+    "status": "WAIT",
+    "via": "item",
+    "commit": null,
+    "ket_qua": false,
+    "code": [],
+    "tests": []
    }
   },
   {
@@ -2193,11 +2223,24 @@
    "so_status": "DA_CO",
    "khach_bam": null,
    "group": "cho_khach_bam",
-   "classification": "DA_CO_THEO_SO",
-   "missing": [],
-   "backlog_items": [],
+   "classification": "DONE_THIEU",
+   "missing": [
+    "DONE_STATUS",
+    "KET_QUA",
+    "CODE_STUDIO",
+    "DIEM_ARGON"
+   ],
+   "backlog_items": [
+    "V2-11510:WAIT"
+   ],
    "evidence": {
-    "so_bang_chung": "Lưới 8 thẻ Deal trên D3 1280px & 375px đều có khung vuông nền xám nhạt hòa trộn sạch sẽ, tên sản phẩm đều tăm tắp 2 dòng, chân nút thẳng hàng."
+    "item": "V2-11510",
+    "status": "WAIT",
+    "via": "item",
+    "commit": null,
+    "ket_qua": false,
+    "code": [],
+    "tests": []
    }
   },
   {
@@ -2328,8 +2371,8 @@
    "missing": [],
    "backlog_items": [
     "V2-11101:HOLD",
-    "V2-11495:READY",
-    "V2-11496:READY",
+    "V2-11495:HOLD",
+    "V2-11496:HOLD",
     "V2-231:DONE"
    ],
    "evidence": {
@@ -2527,8 +2570,10 @@
    "backlog_items": [
     "V2-11320:DONE",
     "V2-11339:DONE",
-    "V2-11340:DONE",
-    "V2-11368:DONE"
+    "V2-11340:HOLD",
+    "V2-11368:DONE",
+    "V2-11516:HOLD",
+    "V2-11517:HOLD"
    ],
    "evidence": {
     "decision": "BO",

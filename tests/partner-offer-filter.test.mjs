@@ -14,10 +14,114 @@ import {collectShopeeProducts} from '../scripts/shopee-product-job.mjs';
 import {collectTikTokShopProducts} from '../scripts/tiktokshop-feed-job.mjs';
 import {collectLazadaProducts} from '../scripts/lazada-feed-job.mjs';
 import {parseDealRow} from '../scripts/deal-feed-job.mjs';
+import {validateSnapshot} from '../lib/site-snapshot.mjs';
+import schema from '../config/site-snapshot-v1.schema.json' with {type: 'json'};
 
 globalThis.fetch = () => { throw Error('REAL_NETWORK_FORBIDDEN'); };
 const fixture = await partnerMarketplaceSample();
 const run = (records = fixture.records, links = fixture.links) => filterPartnerOffers(records, {links, now, fixtureOnly: true});
+
+// V2-11519: complete YN-01/YN-02 contracts through the existing scheduled test.
+// These adapter fixtures prove offline behavior only, never live availability.
+const offerSnapshot = (records, links = fixture.links) => buildSnapshot(
+ {fixtureOnly: true, feeds: {records}, links}, {now, allowFixtures: true});
+const offerItems = (records, shelf, links) => offerSnapshot(records, links).shelves.find(row => row.id === shelf).items;
+const offerKey = row => `${row.platform}:${row.id}`;
+const offerTime = offset => new Date(now + offset).toISOString();
+
+function assertMissingOfferTerms(filter, records) {
+ const result = filter(records.map(row => ({...row, terms: '', description: undefined})),
+  {links: fixture.links, now, fixtureOnly: true});
+ assert.deepEqual(result.records, []);
+ assert.deepEqual(result.held.map(row => row.reason), records.map(() => 'OFFER_TERMS_MISSING'));
+}
+
+for (const [partner, shelf] of [['agoda', 'quick-picks'], ['vexere', 'quick-picks'],
+ ['gogi', 'danang-places'], ['goldengate', 'danang-places']]) {
+ const records = fixture.records.filter(row => partnerOfferIdentity(row)?.partner === partner)
+  .map(row => ({...row, source: 'fixture', observed_at: row.observed_at ?? row.observedAt}));
+
+ test(`${partner}: nguồn đủ qua job và snapshot -> giữ giá, điều kiện và affiliate từng sàn`, async () => {
+  const job = await runPartnerOffersJob({records, links: fixture.links, now, fixtureOnly: true});
+  assert.equal(job.status, 'READY');
+  assert.equal(job.writes, 0);
+  assert.deepEqual(job.held, []);
+  const snapshot = offerSnapshot(job.records);
+  assert.deepEqual(validateSnapshot(snapshot, schema, {now, links: fixture.links, allowFixtures: true}),
+   {status: 'PASS', errors: []});
+  const items = snapshot.shelves.find(row => row.id === shelf).items;
+  assert.deepEqual(new Set(items.map(row => row.id)), new Set(records.map(offerKey)));
+  for (const item of items) {
+   const source = records.find(row => offerKey(row) === item.id);
+   const link = fixture.links.find(row => row.destination_url === source.product_url);
+   assert.equal(item.priceVnd, source.salePrice);
+   assert.equal(item.terms, source.terms);
+   assert.equal(item.expiresAt, source.expires_at);
+   assert.equal(item.source.checkedAt, source.observed_at);
+   assert.equal(item.goPath, link.goPath);
+   assert.equal(item.source.goPath, link.goPath);
+  }
+  assert.doesNotMatch(JSON.stringify(items), /https?:\/\//);
+ });
+
+ test(`${partner}: thiếu điều kiện, giờ nguồn hoặc tracking cuối -> không xuất hành động`, () => {
+  assertMissingOfferTerms(filterPartnerOffers, records);
+  for (const patch of [{terms: '', description: undefined},
+   {observed_at: undefined, observedAt: undefined}, {expires_at: undefined},
+   {terms: 'Toàn quốc; không áp dụng tại Đà Nẵng'}]) {
+   assert.deepEqual(offerItems(records.map(row => ({...row, ...patch})), shelf), [], JSON.stringify(patch));
+  }
+  assert.deepEqual(offerItems(records, shelf, []), []);
+  const links = structuredClone(fixture.links);
+  for (const row of records) {
+   const link = links.find(entry => entry.destination_url === row.product_url);
+   link.redirect_report.results[0].final_url = row.product_url;
+  }
+  assert.deepEqual(offerItems(records, shelf, links), []);
+ });
+
+ test(`${partner}: hết hạn đúng biên, mã trùng khác id và rỗng -> đúng hợp đồng`, () => {
+  assert.deepEqual(offerItems(records.map(row => ({...row, expires_at: offerTime(0)})), shelf), []);
+  const valid = offerItems(records.map(row => ({...row, expires_at: offerTime(1)})), shelf);
+  assert.deepEqual(new Set(valid.map(row => row.id)), new Set(records.map(offerKey)));
+  assert.ok(valid.every(row => row.expiresAt === offerTime(1)));
+  const first = {...records[0], code: 'TESTONLY', terms: 'Mẫu kiểm thử: áp dụng tại Đà Nẵng, Huế.'};
+  const second = {...first, id: first.id + '-other', terms: first.terms + ' Chỉ áp dụng thứ hai.'};
+  assert.deepEqual(new Set(offerItems([first, first, second], shelf).map(row => row.id)),
+   new Set([offerKey(first), offerKey(second)]));
+  const empty = offerSnapshot([]).shelves.find(row => row.id === shelf);
+  assert.equal(empty.status, 'EMPTY');
+  assert.ok(empty.emptyReason);
+  assert.deepEqual(empty.items, []);
+ });
+
+ test(`${partner}: nhiều bản ghi hỏng trước bản đúng -> job giữ lý do và snapshot giữ bản đúng`, async () => {
+  const invalid = Array.from({length: 200}, (_, i) => ({...records[0], id: `invalid-${i}`, stock: 0}));
+  const held = await runPartnerOffersJob({records: invalid, links: fixture.links, now, fixtureOnly: true});
+  assert.equal(held.status, 'HELD');
+  assert.equal(held.held.length, invalid.length);
+  assert.ok(held.held.every(row => row.reason === 'OFFER_WINDOW_OR_STATUS_INVALID'));
+  assert.deepEqual(held.records, []);
+  assert.deepEqual(held.availability.find(row => row.partner === partner),
+   {partner, status: 'MISSING', reason: 'NO_VERIFIED_OFFER_IN_FEED'});
+  assert.deepEqual(new Set(offerItems([...invalid, ...records], shelf).map(row => row.id)),
+   new Set(records.map(offerKey)));
+ });
+}
+
+test('đột biến: bỏ cổng điều kiện ưu đãi -> hợp đồng bốn thương hiệu bắt được lỗi', async () => {
+ const records = fixture.records.filter(row => ['agoda', 'vexere', 'gogi', 'goldengate']
+  .includes(partnerOfferIdentity(row)?.partner));
+ assertMissingOfferTerms(filterPartnerOffers, records);
+ const url = new URL('../lib/partner-offer-filter.mjs', import.meta.url);
+ const source = await readFile(url, 'utf8');
+ const condition = "typeof terms !== 'string' || !terms.trim()";
+ assert.ok(source.includes(condition));
+ const changed = source.replace(condition, 'false').replaceAll(/from '(\.\/[^']+)'/g,
+  (_, path) => `from '${new URL(path, url).href}'`);
+ const mutant = await import(`data:text/javascript;base64,${Buffer.from(changed).toString('base64')}`);
+ assert.throws(() => assertMissingOfferTerms(mutant.filterPartnerOffers, records), {code: 'ERR_ASSERTION'});
+});
 
 test('five normalized feeds extract all eleven F&B chains, Golden Gate, books and travel with verified /go links', () => {
  const result = run();

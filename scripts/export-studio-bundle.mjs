@@ -30,6 +30,7 @@ export const DEFAULT_LIVE_MAX_AGE_MS = 24 * 3600000;
 // 29/11: Shopee voucher shelf in the bundle was capped at 115 of ~3,200 optimized candidates (same gates: verified route, > 1 day left, fresh).
 export const SHOPEE_VOUCHERS_MAX = Number(process.env.JAYT_SHOPEE_VOUCHERS_MAX || 150)   // 29/11: 300 grew the bundle 6.9 -> 8.3 MB and the preview Worker answered /studio-api/snapshot with 503 6/6 times; 150 keeps it near 7 MB;
 export const LIVE_DEALS_PER_PLATFORM = Number(process.env.JAYT_LIVE_DEALS_PER_PLATFORM || 60);
+export const SHOPEE_DEALS_TARGET = Number(process.env.JAYT_SHOPEE_DEALS_TARGET || 40);
 /**
  * 29/11: heat level of a live deal from facts only (declared discount, proven 30-day low, sold, reviews, rating).
  * 'cuc-hot': discount >= 30% AND (proven 30-day low OR sold >= 1000 OR reviews >= 1000) AND rating unknown-or >= 4.5.
@@ -49,6 +50,27 @@ export function dealHeat(row) {
  if (pct >= 30 && (low || sold >= 1000 || rev >= 1000) && (rating === null || rating >= 4.5)) return {hotLevel: 'cuc-hot', hotWhy: why.slice(0, 3)};
  if (pct >= 20 && (low || sold >= 200 || rev >= 200 || pct >= 40) && (rating === null || rating >= 4.3)) return {hotLevel: 'hot', hotWhy: why.slice(0, 3)};
  return {};
+}
+export const DEAL_IMAGE_SHRINK_BYTES = Number(process.env.JAYT_DEAL_IMAGE_SHRINK_BYTES || 150 * 1024);
+/** Reduce deal pictures above DEAL_IMAGE_SHRINK_BYTES to fit 640x640 in place (ImageMagick 'magick'); skipped silently when magick is missing. Returns {checked, shrunk, savedBytes}. */
+export async function shrinkDealImages(dir, {limitBytes = DEAL_IMAGE_SHRINK_BYTES, magick = process.env.JAYT_MAGICK || 'magick'} = {}) {
+ const {execFileSync} = await import('node:child_process');
+ const res = {checked: 0, shrunk: 0, savedBytes: 0};
+ let names = [];
+ try { names = await readdir(dir); } catch { return res; }
+ for (const f of names) {
+  if (!/\.(jpe?g|png|webp)$/i.test(f)) continue;
+  const p = join(dir, f);
+  const before = (await stat(p)).size;
+  res.checked++;
+  if (before <= limitBytes) continue;
+  try {
+   execFileSync(magick, ['mogrify', '-resize', '640x640>', '-strip', '-quality', '80', p], {stdio: 'ignore', timeout: 60000});
+   const after = (await stat(p)).size;
+   if (after < before) { res.shrunk++; res.savedBytes += before - after; }
+  } catch { return res; }
+ }
+ return res;
 }
 export const MIN_IMAGE_BYTES = 1024;
 export const MAX_IMAGE_BYTES = 10 * 1024 * 1024;
@@ -2408,7 +2430,8 @@ export async function exportStudioBundle({
  const validTiktok = harvestedTiktok.filter(Boolean);
  const shopeeCountOnShelf = validExisting.filter(x => x.plat === 'shopee').length;
  const under50kExistingCount = validExisting.filter(x => x.item.priceVnd > 0 && x.item.priceVnd < 50000).length;
- const extraShopeeNeeded = Math.max(18 - shopeeCountOnShelf, under50kExistingCount < 8 ? 10 - under50kExistingCount : 0, 0);
+ // 29/11: Shopee was topped up only to 18 in total while the candidate file holds thousands with real images and verified routes (customer saw Shopee 18 vs Tiki 62).
+ const extraShopeeNeeded = Math.max(SHOPEE_DEALS_TARGET - shopeeCountOnShelf, under50kExistingCount < 8 ? 10 - under50kExistingCount : 0, 0);
  const harvestedShopeeExtra = extraShopeeNeeded > 0
   ? (await runPool(shopeeExtraInputs.slice(0, extraShopeeNeeded * 2), concurrency, async entry => {
      const img = await harvestProductImage(entry.rec.image, 'shopee', harvestOpts);
@@ -3337,8 +3360,12 @@ export async function exportStudioBundle({
   for (const b of [100000, 300000, 500000]) {
    const byPlat = {};
    for (const platKey of ['shopee', 'tiki']) {
+    const published = new Map((snapshot.shelves.find(s => s.id === `vouchers-${platKey}`)?.items ?? [])
+     .filter(v => v.status === 'AVAILABLE' && routeMap.has(v.goPath?.slice('/go/snapshot-'.length))).map(v => [v.id, v]));
+    const seenCodes = new Set();
     const eligible = sortedHub
      .filter(v => Boolean(v.code) && v.platform === platKey && v.scope === 'platform_wide' && v.kind !== 'FREESHIP' && v.kind !== 'AUTO_APPLY' && v.discount_type !== 'freeship' && v.discount_type !== 'auto_apply' && (v.min_spend ?? 0) <= b)
+     .filter(v => published.get(v.voucher_id)?.code === v.code)
      .map(v => {
       const est = v.kind === 'PERCENT' || v.discount_type === 'percent'
        ? Math.min(Math.floor((b * (v.value || v.discount_value || 0)) / 100), v.max_discount || b)
@@ -3346,9 +3373,16 @@ export async function exportStudioBundle({
       return {v, est};
      })
      .filter(x => x.est > 0 && x.est < b)
-     .sort((a, z) => z.est - a.est);
+     .sort((a, z) => z.est - a.est)
+     .filter(({v}) => {
+      const code = v.code.trim().toUpperCase();
+      if (seenCodes.has(code)) return false;
+      seenCodes.add(code);
+      return true;
+     });
     const top = eligible[0] || null;
-    byPlat[platKey] = top ? {couponId: top.v.voucher_id, code: top.v.code, scope: 'platform_wide', discount_vnd: top.est} : {couponId: null, discount_vnd: 0};
+    const backupCoupons = eligible.slice(1, 4).map(({v, est}) => ({couponId: v.voucher_id, discount_vnd: est}));
+    byPlat[platKey] = top ? {couponId: top.v.voucher_id, code: top.v.code, scope: 'platform_wide', discount_vnd: top.est, backupCoupons} : {couponId: null, discount_vnd: 0, backupCoupons};
    }
    bestByBasket[String(b)] = byPlat;
   }
@@ -5062,11 +5096,14 @@ export async function exportStudioBundle({
   generatedAt
  });
 
+ // 29/11: ship only the routes this bundle links to. All ~6,700 known routes (4.98 MB) were packed while the bundle referenced ~600;
+ // the extra weight pushed the bundle past ~8 MB and the preview Worker answered 503. The Worker only uses bundle.routes to resolve /go/snapshot-<hash> of this bundle.
+ const referencedGoPaths = new Set(JSON.stringify([snapshot, liveDealsMulti, liveCouponsMulti]).match(/\/go\/snapshot-[0-9a-f]{24}/g) || []);
  const bundle = {
   schema: BUNDLE_SCHEMA,
   generatedAt,
   snapshot,
-  routes: slimRoutes,
+  routes: slimRoutes.filter(r => referencedGoPaths.has(r.goPath)),
   liveDealsMulti,
   liveCouponsMulti
  };
@@ -5089,6 +5126,9 @@ export async function exportStudioBundle({
  for (const f of await readdir(outAssetsDir)) {
   if (!usedAssetNames.has(f)) await rm(join(outAssetsDir, f), {force: true});
  }
+ // 29/11: platform pictures were stored at full size (340 files = 102.8 MB, avg 300 KB) and the preview package passed its 150 MB cap.
+ // Cards show them at <= ~320 CSS px, so anything over 150 KB is reduced to fit 640x640 (same file name and format, metadata stripped). Same picture, derived size (jayt-anh).
+ await shrinkDealImages(outAssetsDir);
 
  const bundlePath = join(outDataDir, 'site-snapshot-bundle.json');
  const tmpPath = bundlePath + '.tmp';

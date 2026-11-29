@@ -77,10 +77,10 @@ for (const [partner, title] of [['agoda', 'Agoda'], ['vexere', 'Vexere']]) {
  });
 
  test(`${partner}: cùng giá và tên, khác tuyến hoặc điều kiện -> giữ từng hành động`, () => {
-  const first = {...row, route: 'Đà Nẵng → Huế', terms: 'Mẫu kiểm thử: áp dụng thứ hai, thứ ba.'};
+  const first = {...row, route: 'Đà Nẵng → Huế', terms: `${row.terms} Mẫu kiểm thử: áp dụng thứ hai, thứ ba.`};
   const variants = [first,
    {...first, id: row.id + '-route', route: 'Đà Nẵng → Hội An'},
-   {...first, id: row.id + '-terms', terms: 'Mẫu kiểm thử: áp dụng thứ tư.'},
+   {...first, id: row.id + '-terms', terms: `${row.terms} Mẫu kiểm thử: áp dụng thứ tư.`},
    {...first, id: row.id + '-description', description: 'Mẫu kiểm thử: không hoàn hủy.'}];
   const result = items([...variants, {...first, id: row.id + '-duplicate'}]);
   assert.deepEqual(new Set(result.map(item => item.id)), new Set(variants.map(id)));
