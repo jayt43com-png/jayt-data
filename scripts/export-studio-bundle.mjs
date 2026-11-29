@@ -3136,7 +3136,7 @@ export async function exportStudioBundle({
     freeshipHighlight: false
    });
   }
-  lzShelf.items = lzShelf.items.slice(0, 10).map((it, idx) => ({...it, rank: idx + 1}));
+  lzShelf.items = lzShelf.items.slice(0, 16).map((it, idx) => ({...it, rank: idx + 1}));
   lzShelf.status = lzShelf.items.length ? 'READY' : 'EMPTY';
   if (lzShelf.items.length) lzShelf.emptyReason = null;
  }
@@ -3175,7 +3175,7 @@ export async function exportStudioBundle({
     });
    }
    if (realItems.length) {
-    cpsShelf.items = [...realItems.sort((a, b) => Date.parse(a.expiresAt) - Date.parse(b.expiresAt))].slice(0, 16).map((it, idx) => ({...it, rank: idx + 1}));
+    cpsShelf.items = [...realItems.sort((a, b) => Date.parse(a.expiresAt) - Date.parse(b.expiresAt))].slice(0, 30).map((it, idx) => ({...it, rank: idx + 1}));
     cpsShelf.status = 'READY'; cpsShelf.emptyReason = null;
    }
   }
@@ -3186,7 +3186,7 @@ export async function exportStudioBundle({
   if (!cleanEntries.length) return;
   const sh = ensureShelf(shelfId, title);
   const existingAutoCount = sh.items.filter(it => !String(it?.id || '').startsWith(`${plat}:campaign-`)).length;
-  if (existingAutoCount >= 6 || sh.items.length >= maxItems) return;
+  if (existingAutoCount >= maxItems || sh.items.length >= maxItems) return;
   for (let i = 0; i < cleanEntries.length && sh.items.length < maxItems; i++) {
    const e = cleanEntries[i];
    const route = e.route;
@@ -3228,7 +3228,7 @@ export async function exportStudioBundle({
   if (sh.items.length) sh.emptyReason = null;
  };
  if (optCoupons.length > 0 || tikiRows.length > 0 || validLazada.length > 0 || validTiktok.length > 0 || validExisting.length > 0) {
-  buildPlatformOfferShelf('vouchers-lazada', 'Ưu đãi Lazada', 'lazada', validLazada, e => e.rec.name_vi || e.rec.name, e => `Giảm ${e.rec.sale_pct_declared}% theo sàn`, 10);
+  buildPlatformOfferShelf('vouchers-lazada', 'Ưu đãi Lazada', 'lazada', validLazada, e => e.rec.name_vi || e.rec.name, e => `Giảm ${e.rec.sale_pct_declared}% theo sàn`, 16);
   buildPlatformOfferShelf('vouchers-tiktokshop', 'Ưu đãi TikTok Shop', 'tiktokshop', validTiktok, e => e.rec.name, e => `Giá niêm yết ${fmtVnd(e.rec.listingPrice)}`, 6);
   const cpsOfferEntries = [...validExisting.filter(x => x.plat === 'cellphones'), ...validCpsExtra]
    .sort((a, b) => {
