@@ -21,7 +21,7 @@ test('KC-03 ranking: one real dead report -> cheaper unreported code leads snaps
  assert.equal(cell.discount_vnd, 47000);
  assert.equal(output.recheckQueue.length, 0);
  assert.ok(cell.ranking.some(entry => entry.coupon.id === 'TESTONLY_shopee_38'));
- const shelf = {id: 'vouchers-shopee', items: ['37', '38'].map(id => ({id: 'shopee:TESTONLY_shopee_' + id, status: 'AVAILABLE'}))};
+ const shelf = {id: 'vouchers-shopee', items: ['37', '38'].map(id => ({id: 'shopee:TESTONLY_shopee_' + id, code: 'TESTONLY_shopee_' + id, status: 'AVAILABLE'}))};
  assert.equal(publicBasketTable(output, [shelf])[100000].shopee.couponId, 'shopee:TESTONLY_shopee_37');
  assert.equal(publicBasketTable(output, [{...shelf, items: shelf.items.slice(1)}])[100000].shopee.couponId, 'shopee:TESTONLY_shopee_38');
 });
@@ -279,7 +279,7 @@ test('snapshot shelves hide dead codes and public metadata only references redir
  const empty = publicBasketTable(optimized, snapshot.shelves);
  assert.ok(Object.values(empty[100000]).every(cell => cell.couponId === null));
  const row = optimized.bestCouponByBasket[100000].shopee.backupCoupons[0].coupon;
- const shelf = {id: 'vouchers-shopee', items: [{id: 'shopee:' + row.id, status: 'AVAILABLE'}]};
+ const shelf = {id: 'vouchers-shopee', items: [{id: 'shopee:' + row.id, code: row.code, status: 'AVAILABLE'}]};
  const table = publicBasketTable(optimized, [shelf]);
  assert.equal(table[100000].shopee.couponId, shelf.items[0].id);
  assert.ok(!JSON.stringify(table).includes('https://'));
@@ -346,7 +346,7 @@ test('publication gate rejects altered source records and invented main or payme
 
 test('runtime removes expired main, promotes available backup and drops payment pairing', () => {
  const output = optimize(), rows = output.bestCouponByBasket[100000].shopee;
- const item = row => ({id: 'shopee:' + row.id, status: 'AVAILABLE'});
+ const item = row => ({id: 'shopee:' + row.id, code: row.code, status: 'AVAILABLE'});
  const shelf = {id: 'vouchers-shopee', items: [rows.coupon, ...rows.backupCoupons.map(entry => entry.coupon)].map(item)};
  const table = publicBasketTable(output, [shelf]);
  const next = refreshBasketTable(table, [{...shelf, items: shelf.items.slice(1)}]);
