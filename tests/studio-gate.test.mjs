@@ -8,7 +8,8 @@ import {lintWorkflow} from '../scripts/lint-workflows.mjs';
 
 const config = JSON.parse(await readFile(new URL('../config/studio-gate.json', import.meta.url), 'utf8'));
 const fixture = JSON.parse(await readFile(new URL('../fixtures/studio-gate.sample.json', import.meta.url), 'utf8'));
-const pass = {...fixture.pages[0], typography: {fontFamily: '"Fixture Sans", sans-serif'}};
+const measuredFont = fontFamily => ({fontFamily, textFonts: [{role: 'text', target: 'p', fontFamily}]});
+const pass = {...fixture.pages[0], typography: measuredFont('"Fixture Sans", sans-serif')};
 
 test('BS-02: số đo cùng phông -> không có lỗi bản sắc', () => {
  assert.deepEqual(typographyIssues(pass, structuredClone(pass)), []);
@@ -28,7 +29,7 @@ test('BS-02: thiếu phông trang hoặc trang chủ -> lỗi serious, không đ
 });
 
 test('BS-02: lệch phông -> báo đúng phông thực tế và phông trang chủ', () => {
- const issues = typographyIssues({typography: {fontFamily: 'serif'}}, pass);
+ const issues = typographyIssues({typography: measuredFont('serif')}, pass);
  assert.equal(issues.length, 1);
  assert.equal(issues[0].actual, 'serif');
  assert.equal(issues[0].expected, pass.typography.fontFamily);
@@ -36,18 +37,74 @@ test('BS-02: lệch phông -> báo đúng phông thực tế và phông trang ch
 });
 
 test('BS-02: khoảng trắng ngoài và dấu tiếng Việt -> so đúng giá trị đo', () => {
- const reference = {typography: {fontFamily: '"Phông chữ thử", sans-serif'}};
- assert.deepEqual(typographyIssues({typography: {fontFamily: '  "Phông chữ thử", sans-serif  '}}, reference), []);
- assert.equal(typographyIssues({typography: {fontFamily: '"Phông chữ khác", sans-serif'}}, reference).length, 1);
+ const reference = {typography: measuredFont('"Phông chữ thử", sans-serif')};
+ assert.deepEqual(typographyIssues({typography: measuredFont('  "Phông chữ thử", sans-serif  ')}, reference), []);
+ assert.equal(typographyIssues({typography: measuredFont('"Phông chữ khác", sans-serif')}, reference).length, 1);
 });
 
-test('BS-02: trình duyệt chờ phông tải xong -> đọc computed style của body', async () => {
+const renderedTypography = async (texts, fontFamily = pass.typography.fontFamily) => {
  let ready = false;
- const typography = await runInNewContext('(' + measureTypography.toString() + ')()', {
-  document: {body: {}, fonts: {ready: Promise.resolve().then(() => { ready = true; })}},
-  getComputedStyle: () => { assert.equal(ready, true); return {fontFamily: pass.typography.fontFamily}; }
+ const body = {fontFamily};
+ const nodes = texts.map(text => ({textContent: text.text ?? 'Chữ hiển thị', parentElement: {
+  tagName: text.tagName ?? 'SPAN', id: text.id, fontFamily: text.fontFamily ?? fontFamily,
+  visibility: text.visibility ?? 'visible', hidden: text.hidden,
+  closest: selector => selector.includes('script') ? (text.script ? {} : null)
+   : text.role ? {tagName: text.role.toUpperCase()} : null
+ }}));
+ return runInNewContext('(' + measureTypography.toString() + ')()', {
+  document: {body, fonts: {ready: Promise.resolve().then(() => { ready = true; })},
+   createTreeWalker: () => { let index = 0; return {nextNode: () => nodes[index++]}; },
+   createRange: () => { let node; return {selectNodeContents: value => { node = value; },
+    getClientRects: () => node.parentElement.hidden ? [] : [{width: 100, height: 20}]}; }
+  }, NodeFilter: {SHOW_TEXT: 4}, CSS: {escape: value => value},
+  getComputedStyle: element => { assert.equal(ready, true); return element; }
  });
+};
+
+test('BS-02: chờ phông tải xong -> đo chữ hiển thị, bỏ chữ ẩn và script', async () => {
+ const typography = await renderedTypography([
+  {id: 'title', role: 'h1', fontFamily: 'serif'}, {}, {},
+  {fontFamily: 'monospace', hidden: true}, {fontFamily: 'monospace', visibility: 'hidden'},
+  {fontFamily: 'monospace', script: true}, {fontFamily: 'monospace', text: '  '}
+ ]);
  assert.equal(typography.fontFamily, pass.typography.fontFamily);
+ assert.deepEqual(Array.from(typography.textFonts, value => ({...value})), [
+  {role: 'h1', target: '#title', fontFamily: 'serif'},
+  {role: 'text', target: 'span', fontFamily: pass.typography.fontFamily}
+ ]);
+});
+
+test('BS-02: body giống nhau nhưng toàn bộ chữ bị ghi đè phông -> FAIL đúng phần tử', async () => {
+ const reference = {typography: await renderedTypography([{id: 'title', role: 'h1'}, {id: 'copy'}])};
+ const sample = {typography: await renderedTypography([
+  {id: 'title', role: 'h1', fontFamily: 'serif'}, {id: 'copy', fontFamily: 'serif'}
+ ])};
+ assert.equal(sample.typography.fontFamily, reference.typography.fontFamily);
+ const issues = typographyIssues(sample, reference);
+ assert.deepEqual(issues.map(issue => issue.target), ['#title', '#copy']);
+ assert.ok(issues.every(issue => issue.actual === 'serif' && issue.expected === pass.typography.fontFamily));
+ assert.equal(assessPage({...pass, issues}, config, true).status, 'FAIL');
+ const report = await typographyGate(url => new URL(url).pathname === '/' ? reference : sample);
+ assert.equal(report.status, 'FAIL');
+ assert.equal(report.pages.filter(page => page.status === 'FAIL').length, (config.pages.length - 1) * 2);
+});
+
+test('BS-02: so đúng nhóm chữ, bắt cả ghi đè một phần và chặn khi thiếu chữ đo', async () => {
+ const reference = {typography: await renderedTypography([{role: 'h1', fontFamily: 'serif'}, {}])};
+ assert.deepEqual(typographyIssues({typography: await renderedTypography([
+  {role: 'h1', fontFamily: 'serif'}, {}
+ ])}, reference), []);
+ const issues = typographyIssues({typography: await renderedTypography([
+  {role: 'h1', fontFamily: 'serif'}, {}, {id: 'override', fontFamily: 'serif'}
+ ])}, reference);
+ assert.deepEqual(issues.map(issue => issue.target), ['#override']);
+ for (const texts of [[], [{hidden: true}], [{fontFamily: '  '}]])
+  await assert.rejects(() => renderedTypography(texts), /BS02_TYPOGRAPHY_UNAVAILABLE/);
+ for (const textFonts of [undefined, [], [{role: 'text', fontFamily: ''}]]) {
+  const sample = {typography: {...pass.typography, textFonts}};
+  assert.equal(typographyIssues(sample, pass).length, 1);
+  assert.equal(typographyIssues(pass, sample).length, 1);
+ }
 });
 
 test('BS-02: body hoặc computed style thiếu -> lỗi đo thay vì đạt', async () => {
@@ -65,9 +122,9 @@ const typographyGate = (audit, pages = config.pages, gate = runGate) => gate({
 });
 
 test('BS-02: phông thay đổi theo khổ nhưng cùng trang chủ -> hai khổ đều đạt', async () => {
- const report = await typographyGate((_url, profile) => ({typography: {
-  fontFamily: profile.viewport.width === 375 ? 'sans-serif' : 'serif'
- }}), [...config.pages].reverse());
+ const report = await typographyGate((_url, profile) => ({typography:
+  measuredFont(profile.viewport.width === 375 ? 'sans-serif' : 'serif')
+ }), [...config.pages].reverse());
  assert.equal(report.status, 'PASS');
  assert.ok(report.pages.every(page => page.status === 'PASS'));
  const lines = [];
@@ -78,7 +135,7 @@ test('BS-02: phông thay đổi theo khổ nhưng cùng trang chủ -> hai khổ
 
 test('BS-02: chỉ trang con ở desktop lệch -> chặn đúng lượt, giữ lỗi đang có', async () => {
  const report = await typographyGate((url, profile) => new URL(url).pathname !== '/' && profile.viewport.width === 1280
-  ? {typography: {fontFamily: 'serif'}, issues: [{id: 'fixture-warning', impact: 'minor'}]} : {});
+  ? {typography: measuredFont('serif'), issues: [{id: 'fixture-warning', impact: 'minor'}]} : {});
  assert.equal(report.status, 'FAIL');
  const failed = report.pages.filter(page => page.status === 'FAIL');
  assert.equal(failed.length, 1);
@@ -97,7 +154,7 @@ test('BS-02: trang chủ không đo được hoặc không nằm trong danh sác
 
 test('BS-02: 1000 trang con đều lệch -> không bỏ trang hoặc khổ đo', async () => {
  const paths = ['/', ...Array.from({length: 1000}, (_, index) => '/fixture-' + index)];
- const report = await typographyGate(url => new URL(url).pathname === '/' ? {} : {typography: {fontFamily: 'serif'}}, paths);
+ const report = await typographyGate(url => new URL(url).pathname === '/' ? {} : {typography: measuredFont('serif')}, paths);
  assert.equal(report.pages.length, paths.length * 2);
  assert.equal(report.pages.filter(page => page.status === 'FAIL').length, (paths.length - 1) * 2);
 });
@@ -106,7 +163,7 @@ test('BS-02: bỏ điều kiện so phông -> phép thử bắt được lỗi',
  const source = typographyIssues.toString();
  const mutant = source.replace('actual === expected', 'true');
  assert.notEqual(mutant, source);
- const issues = runInNewContext('(' + mutant + ')', {})({typography: {fontFamily: 'serif'}}, pass);
+ const issues = runInNewContext('(' + mutant + ')', {})({typography: {...pass.typography, fontFamily: 'serif'}}, pass);
  assert.throws(() => assert.equal(issues.length, 1), assert.AssertionError);
 });
 

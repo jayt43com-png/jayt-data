@@ -113,22 +113,52 @@ export function staleCopyIssues() {
   ? [{id: 'NG-02', impact: 'serious', target: 'body', message: 'Cảnh báo giá cũ còn hiển thị.'}] : [];
 }
 
-// BS-02: compare measured base typography with the homepage at the same viewport.
+// BS-02: compare visible text typography with the homepage at the same viewport.
 // No font is prescribed here; the shopper's rendered homepage is the reference.
 export async function measureTypography() {
  await document.fonts.ready;
  const fontFamily = document.body && getComputedStyle(document.body).fontFamily;
  if (typeof fontFamily !== 'string' || !fontFamily.trim()) throw Error('BS02_TYPOGRAPHY_UNAVAILABLE');
- return {fontFamily};
+ const textFonts = [], seen = new Set();
+ const walker = document.createTreeWalker(document.body, NodeFilter.SHOW_TEXT);
+ for (let node; (node = walker.nextNode());) {
+  const element = node.parentElement;
+  if (!node.textContent.trim() || element.closest('script,style,noscript,template')) continue;
+  const style = getComputedStyle(element), range = document.createRange();
+  if (['hidden', 'collapse'].includes(style.visibility)) continue;
+  range.selectNodeContents(node);
+  if (![...range.getClientRects()].some(rect => rect.width > 0 && rect.height > 0)) continue;
+  if (typeof style.fontFamily !== 'string' || !style.fontFamily.trim()) throw Error('BS02_TYPOGRAPHY_UNAVAILABLE');
+  const role = element.closest('h1,h2,h3,h4,h5,h6,a,button,label,select,textarea')?.tagName.toLowerCase() || 'text';
+  const key = JSON.stringify([role, style.fontFamily]);
+  if (seen.has(key)) continue;
+  seen.add(key);
+  textFonts.push({role, target: element.id ? '#' + CSS.escape(element.id) : element.tagName.toLowerCase(),
+   fontFamily: style.fontFamily});
+ }
+ if (!textFonts.length) throw Error('BS02_TYPOGRAPHY_UNAVAILABLE');
+ return {fontFamily, textFonts};
 }
 
 export function typographyIssues(sample, reference) {
  const font = value => typeof value?.typography?.fontFamily === 'string' ? value.typography.fontFamily.trim() : '';
  const actual = font(sample), expected = font(reference);
- if (!actual || !expected) return [{id: 'BS-02', impact: 'serious', target: 'body',
+ const measured = value => Array.isArray(value?.typography?.textFonts) && value.typography.textFonts.length > 0
+  && value.typography.textFonts.every(text => typeof text.role === 'string' && text.role
+   && typeof text.fontFamily === 'string' && text.fontFamily.trim());
+ if (!actual || !expected || !measured(sample) || !measured(reference)) return [{id: 'BS-02', impact: 'serious', target: 'body',
   message: 'Thiếu số đo phông chữ của trang hoặc trang chủ.'}];
- return actual === expected ? [] : [{id: 'BS-02', impact: 'serious', target: 'body', actual, expected,
+ const issues = actual === expected ? [] : [{id: 'BS-02', impact: 'serious', target: 'body', actual, expected,
   message: 'Phông chữ nền khác trang chủ ở cùng khổ màn hình.'}];
+ if (issues.length) return issues;
+ for (const text of sample.typography.textFonts) {
+  let standards = reference.typography.textFonts.filter(value => value.role === text.role);
+  if (!standards.length) standards = reference.typography.textFonts.filter(value => value.role === 'text');
+  const fonts = standards.length ? standards.map(value => value.fontFamily.trim()) : [expected];
+  if (!fonts.includes(text.fontFamily.trim())) issues.push({id: 'BS-02', impact: 'serious', target: text.target,
+   actual: text.fontFamily, expected: fonts.join(' | '), message: 'Phông chữ hiển thị khác nhóm chữ tương ứng trên trang chủ.'});
+ }
+ return issues;
 }
 
 export async function auditPage(browser, url, config, axeSource) {
