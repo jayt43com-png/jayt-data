@@ -1,6 +1,6 @@
 {
  "schema": "jayt-movie-showtimes-v1",
- "observed_at": "2026-11-29T01:11:14.406Z",
+ "observed_at": "2026-11-29T05:41:59.825Z",
  "cinemas": [
   {
    "cinema_id": "metiz-danang",
@@ -15,11 +15,6 @@
        "title": "(LỒNG TIẾNG) HEXE: THẾ GIỚI PHÉP THUẬT",
        "rating": "P",
        "slots": [
-        {
-         "time": "09:20",
-         "room": "Rạp 03",
-         "format": "2D"
-        },
         {
          "time": "16:20",
          "room": "Rạp 02",
@@ -50,11 +45,6 @@
        "rating": "P",
        "slots": [
         {
-         "time": "09:25",
-         "room": "Rạp 02",
-         "format": "2D"
-        },
-        {
          "time": "16:10",
          "room": "Rạp 03",
          "format": "2D"
@@ -80,26 +70,9 @@
        "poster_url": "https://admin.metiz.vn/Fileuploads/images/poster%20film/hexed_007c_g_vie-vn_70x100_.jpg"
       },
       {
-       "title": "ĐẤU TRƯỜNG SINH TỬ: BÌNH MINH NGÀY CHIÊU QUÂN",
-       "rating": "T16",
-       "slots": [
-        {
-         "time": "11:20",
-         "room": "Rạp 03",
-         "format": "2D"
-        }
-       ],
-       "poster_url": "https://admin.metiz.vn/Fileuploads/images/poster%20film/700wx1000h-hunger.jpg"
-      },
-      {
        "title": "GẶP GỠ THÔNG GIA: DÂU MỚI TRÌNH LÀNG",
        "rating": "T13",
        "slots": [
-        {
-         "time": "09:10",
-         "room": "Rạp 01",
-         "format": "2D"
-        },
         {
          "time": "19:00",
          "room": "Rạp 03",
@@ -117,16 +90,6 @@
        "title": "NGÀY CON CÒN MẸ",
        "rating": "T16",
        "slots": [
-        {
-         "time": "10:50",
-         "room": "Rạp 02",
-         "format": "2D"
-        },
-        {
-         "time": "12:50",
-         "room": "Rạp 02",
-         "format": "2D"
-        },
         {
          "time": "14:20",
          "room": "Rạp 01",
@@ -151,31 +114,6 @@
        "title": "TRẠI GIAM HẠNH PHÚC",
        "rating": "T16",
        "slots": [
-        {
-         "time": "09:30",
-         "room": "Rạp 05",
-         "format": "2D"
-        },
-        {
-         "time": "10:25",
-         "room": "Rạp 04",
-         "format": "2D"
-        },
-        {
-         "time": "11:05",
-         "room": "Rạp 01",
-         "format": "2D"
-        },
-        {
-         "time": "11:55",
-         "room": "Rạp 05",
-         "format": "2D"
-        },
-        {
-         "time": "12:45",
-         "room": "Rạp 04",
-         "format": "2D"
-        },
         {
          "time": "14:20",
          "room": "Rạp 05",
@@ -497,31 +435,6 @@
        "rating": "T16",
        "slots": [
         {
-         "time": "08:30",
-         "room": "Screen02",
-         "format": "2D"
-        },
-        {
-         "time": "09:00",
-         "room": "Screen01",
-         "format": "2D"
-        },
-        {
-         "time": "10:30",
-         "room": "Screen04",
-         "format": "2D"
-        },
-        {
-         "time": "11:00",
-         "room": "Screen02",
-         "format": "2D"
-        },
-        {
-         "time": "11:30",
-         "room": "Screen01",
-         "format": "2D"
-        },
-        {
          "time": "13:00",
          "room": "Screen04",
          "format": "2D"
@@ -605,45 +518,12 @@
        ]
       },
       {
-       "title": "KUMANTHONG: QUỶ THẮP NHANG",
-       "rating": "T18",
-       "slots": [
-        {
-         "time": "11:05",
-         "room": "Screen03",
-         "format": "2D"
-        }
-       ]
-      },
-      {
-       "title": "HEXED: THẾ GIỚI PHÉP THUẬT",
-       "rating": null,
-       "slots": [
-        {
-         "time": "08:45",
-         "room": "Screen03",
-         "format": "2D"
-        }
-       ]
-      },
-      {
        "title": "HEXED: THẾ GIỚI PHÉP THUẬT",
        "rating": null,
        "slots": [
         {
          "time": "13:10",
          "room": "Screen03",
-         "format": "2D"
-        }
-       ]
-      },
-      {
-       "title": "MA MÚT CON VƯỢT KỶ BĂNG HÀ",
-       "rating": null,
-       "slots": [
-        {
-         "time": "08:55",
-         "room": "Screen04",
          "format": "2D"
         }
        ]
@@ -668,7 +548,7 @@
          "format": "2D"
         },
         {
-         "time": "10:30",
+         "time": "10:00",
          "room": "Screen04",
          "format": "2D"
         },
@@ -683,7 +563,7 @@
          "format": "2D"
         },
         {
-         "time": "13:00",
+         "time": "12:30",
          "room": "Screen04",
          "format": "2D"
         },
@@ -698,7 +578,7 @@
          "format": "2D"
         },
         {
-         "time": "15:30",
+         "time": "15:00",
          "room": "Screen04",
          "format": "2D"
         },
@@ -713,7 +593,7 @@
          "format": "2D"
         },
         {
-         "time": "18:00",
+         "time": "17:30",
          "room": "Screen04",
          "format": "2D"
         },
@@ -728,8 +608,13 @@
          "format": "2D"
         },
         {
-         "time": "20:30",
+         "time": "20:00",
          "room": "Screen04",
+         "format": "2D"
+        },
+        {
+         "time": "20:30",
+         "room": "Screen03",
          "format": "2D"
         },
         {
@@ -745,12 +630,50 @@
        ]
       },
       {
-       "title": "VỎ BỌC TÂN BINH",
+       "title": "KUMANTHONG: QUỶ THẮP NHANG",
+       "rating": "T18",
+       "slots": [
+        {
+         "time": "16:15",
+         "room": "Screen03",
+         "format": "2D"
+        }
+       ]
+      },
+      {
+       "title": "NGÀY CON CÒN MẸ",
        "rating": "T16",
        "slots": [
         {
-         "time": "08:20",
-         "room": "Screen04",
+         "time": "14:05",
+         "room": "Screen03",
+         "format": "2D"
+        },
+        {
+         "time": "18:20",
+         "room": "Screen03",
+         "format": "2D"
+        }
+       ]
+      },
+      {
+       "title": "HEXED: THẾ GIỚI PHÉP THUẬT",
+       "rating": null,
+       "slots": [
+        {
+         "time": "11:55",
+         "room": "Screen03",
+         "format": "2D"
+        }
+       ]
+      },
+      {
+       "title": "ĐIỂM MÙ",
+       "rating": "T16",
+       "slots": [
+        {
+         "time": "08:40",
+         "room": "Screen03",
          "format": "2D"
         }
        ]
