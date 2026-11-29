@@ -346,7 +346,7 @@ async function measurePurchase(base, path, channel, {get = curlGet} = {}) {
   }
  });
  const status = result.status === 'HTTP_PASS' ? 'PASS' : result.status === 'SLOW' ? 'SLOW' : 'HELD';
- return {channel, at, status, reason: result.reason, jaytSeconds: result.jayt_seconds,
+ return {channel, at, status, reason: result.reason, productUrl: source, jaytSeconds: result.jayt_seconds,
   partnerSeconds: result.accesstrade_seconds, tikiPartnerSeconds: result.partner_seconds,
   merchantSeconds: result.merchant_seconds, totalSeconds: result.total_seconds,
   affiliateVerified: ['HTTP_PASS', 'SLOW'].includes(result.status),
@@ -395,7 +395,7 @@ async function loadPurchasePaths(base, {get = curlGet, now = Date.now()} = {}) {
  return missingChannels.length ? {...skipped('MISSING_LIVE_PURCHASE_PATH'), missingChannels} : {status: 'READY', source, paths};
 }
 
-async function main(args, {get = curlGet, measure = measurePurchase, write = line => process.stdout.write(line + '\n')} = {}) {
+async function main(args, {get = curlGet, measure = measurePurchase, open = openBrowser, render = measureBrowser, write = line => process.stdout.write(line + '\n')} = {}) {
  if (!args.includes('--live')) throw Error('EXPLICIT_LIVE_REQUIRED');
  if (args.includes('--browser')) return mainBrowser(args);
  const phase = args.includes('--before') ? 'before' : 'after';
@@ -407,14 +407,34 @@ async function main(args, {get = curlGet, measure = measurePurchase, write = lin
  }
  const {paths} = loaded;
  const samples = [];
+ const {guardRecord, affiliateTracking} = await import('../lib/truth-and-affiliate-guard.mjs');
  // Interleave merchants to avoid measuring one entire set during a transient outage.
  for (let index = 0; index < 20; index++) for (const channel of CHANNELS) {
   const sample = await measure(base, paths[channel], channel);
+  const directory = await mkdtemp(join(process.cwd(), '.jayt-path-'));
+  let browser;
+  const failed = {status: 'FAIL', reason: 'BROWSER_MEASUREMENT_FAILED', browser_visibility: 'UNCONFIRMED'};
+  try {
+   browser = await open(join(directory, 'chrome'));
+   sample.browser = await render({platform: channel, go_url: new URL(paths[channel], base).href, product_url: sample.productUrl},
+    {browser, guardRecord, affiliateTracking, width: index % 2 ? 1280 : 375});
+  } catch { sample.browser = failed; }
+  finally {
+   try { await browser?.close(); } catch { sample.browser = failed; }
+   await rm(directory, {recursive: true, force: true});
+  }
   samples.push(sample);
   write(JSON.stringify({phase, sample: index + 1, ...sample}));
  }
- const summary = summarize(samples);
- write(JSON.stringify({phase, source: loaded.source, metric: 'HTTP_HTML_ARRIVAL_NOT_BROWSER_RENDER', summary}));
+ const browserSummary = summarizeBrowser(samples.map(sample => ({platform: sample.channel,
+  http_status: sample.status === 'PASS' ? 'HTTP_PASS' : sample.status, jayt_seconds: sample.jaytSeconds,
+  accesstrade_seconds: sample.partnerSeconds, partner_seconds: sample.tikiPartnerSeconds ?? 0,
+  merchant_seconds: sample.merchantSeconds, total_seconds: sample.totalSeconds, ...sample.browser})));
+ const summary = summarize(samples).map(row => {
+  const browser = browserSummary.find(result => result.platform === row.channel);
+  return {...row, status: browser.status === 'FAIL' ? 'HELD' : row.status, browser};
+ });
+ write(JSON.stringify({phase, source: loaded.source, metric: 'BROWSER_VISIBLE_TRACKED_MERCHANT', summary}));
  if (summary.some(row => row.status !== 'PASS')) process.exitCode = 2;
 }
 

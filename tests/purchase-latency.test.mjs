@@ -2,6 +2,7 @@ import test from 'node:test';
 import assert from 'node:assert/strict';
 import {createRequire} from 'node:module';
 import {readFile} from 'node:fs/promises';
+import {runInNewContext} from 'node:vm';
 import permissions from '../config/campaign-permissions.json' with {type: 'json'};
 import {affiliateHopAllowed} from '../lib/truth-and-affiliate-guard.mjs';
 const {measurePurchase, summarize, loadPurchasePaths, main} = createRequire(import.meta.url)('../scripts/do-duong-mua.cjs');
@@ -135,7 +136,9 @@ test('live entrypoint still takes forty measurements and holds failed affiliate 
   for (const verified of [true, false]) {
    process.exitCode = 0;
    const logs = [], calls = [];
-   await main(['--live'], {get: snapshotGet(snapshot), write: line => logs.push(JSON.parse(line)), measure: async (base, path, channel) => {
+   await main(['--live'], {get: snapshotGet(snapshot), write: line => logs.push(JSON.parse(line)),
+    open: async () => ({close: async () => {}}), render: async () => ({status: 'PASS', browser_visibility: 'VISIBLE', browser_affiliate_verified: true}),
+    measure: async (base, path, channel) => {
     calls.push({base, path, channel});
     return {channel, status: verified ? 'PASS' : 'HELD', affiliateVerified: verified, jaytSeconds: 0.1, partnerSeconds: 0.1, totalSeconds: 0.3};
    }});
@@ -161,4 +164,95 @@ test('snapshot HTTP diagnostic: Tiki short hop -> separate timing and tracked ar
  assert.equal(result.tikiPartnerSeconds, 0.2);
  assert.equal(result.steps.length, 5);
  assert.equal(result.finalUrl, f.final);
+});
+
+async function liveBrowserFixture({invoke = main, render, open} = {}) {
+ const snapshot = availableSnapshot(), logs = [], rendered = [], closed = [];
+ for (const item of snapshot.shelves[0].items) item.expiresAt = new Date(Date.now() + 60000).toISOString();
+ const previous = process.exitCode;
+ try {
+  process.exitCode = 0;
+  await invoke(['--live'], {get: snapshotGet(snapshot), write: line => logs.push(JSON.parse(line)),
+   measure: async (base, path, channel) => ({channel, status: 'PASS', affiliateVerified: true,
+    productUrl: 'https://' + permissions.channels[channel].domain + '/fixture-product',
+    jaytSeconds: 0.1, partnerSeconds: 0.1, merchantSeconds: 0.1, totalSeconds: 0.3}),
+   open: open ?? (async directory => ({close: async () => { closed.push(directory); }})),
+   render: async (path, options) => {
+    rendered.push({path, width: options.width});
+    return render ? render(path, options, rendered.length - 1) :
+     {status: 'PASS', browser_visibility: 'VISIBLE', browser_affiliate_verified: true, browser_visible_seconds: 0.8};
+   }});
+  return {logs, rendered, closed, exitCode: process.exitCode};
+ } finally { process.exitCode = previous; }
+}
+
+test('AF-02 nối dây dương: --live đo trang thật cả hai khổ và giữ đích mua -> PASS', async () => {
+ const result = await liveBrowserFixture();
+ assert.equal(result.exitCode, 0);
+ assert.equal(result.logs.at(-1).metric, 'BROWSER_VISIBLE_TRACKED_MERCHANT');
+ assert.ok(result.logs.at(-1).summary.every(row => row.status === 'PASS' && row.browser.status === 'PASS'));
+ assert.equal(result.rendered.length, result.logs.length - 1);
+ assert.equal(result.closed.length, result.rendered.length);
+ for (const platform of ['cellphones', 'tiki']) {
+  const paths = result.rendered.filter(row => row.path.platform === platform);
+  assert.deepEqual(new Set(paths.map(row => row.width)), new Set([375, 1280]));
+  assert.ok(paths.every(({path}) => path.go_url === 'https://jayt43.com/go/snapshot-TESTONLY-' + platform &&
+   path.product_url === 'https://' + permissions.channels[platform].domain + '/fixture-product'));
+ }
+});
+
+test('AF-02 nối dây âm: HTTP nhanh nhưng thiếu hình hiện hoặc tracking trình duyệt -> HELD', async () => {
+ for (const patch of [{browser_visibility: 'UNCONFIRMED'}, {browser_affiliate_verified: false},
+  {browser_affiliate_verified: undefined}, {status: 'FAIL'}]) {
+  const result = await liveBrowserFixture({render: async () =>
+   ({status: 'PASS', browser_visibility: 'VISIBLE', browser_affiliate_verified: true, ...patch})});
+  assert.equal(result.exitCode, 2);
+  assert.ok(result.logs.at(-1).summary.every(row => row.status === 'HELD' && row.browser.status === 'FAIL'));
+ }
+});
+
+test('AF-02 nối dây biên: bốn lần thấy trong nhóm năm đạt, ba lần -> HELD', async () => {
+ for (const failures of [1, 2]) {
+  const result = await liveBrowserFixture({render: async (path, options, index) =>
+   ({status: Math.floor(index / 2) % 5 < failures ? 'FAIL' : 'PASS',
+    browser_visibility: 'VISIBLE', browser_affiliate_verified: true})});
+  assert.equal(result.exitCode, failures === 1 ? 0 : 2);
+  assert.ok(result.logs.at(-1).summary.every(row => row.status === (failures === 1 ? 'PASS' : 'HELD')));
+ }
+});
+
+test('AF-02 nối dây biên tải: mọi lần mở hoặc đo lỗi -> HELD, vẫn xử lý hết và đóng trình duyệt', async () => {
+ for (const stage of ['open', 'render', 'close']) {
+  let opened = 0, closed = 0;
+  const result = await liveBrowserFixture({open: async () => {
+   opened++;
+   if (stage === 'open') throw Error('fixture browser unavailable');
+   return {close: async () => { closed++; if (stage === 'close') throw Error('fixture close'); }};
+  }, render: async () => { if (stage === 'render') throw Error('fixture render');
+   return {status: 'PASS', browser_visibility: 'VISIBLE', browser_affiliate_verified: true};
+  }});
+  assert.equal(result.exitCode, 2);
+  assert.equal(opened, result.logs.length - 1);
+  assert.equal(closed, stage === 'open' ? 0 : opened);
+  assert.ok(result.logs.slice(0, -1).every(row => row.browser.reason === 'BROWSER_MEASUREMENT_FAILED'));
+  assert.ok(result.logs.at(-1).summary.every(row => row.status === 'HELD'));
+ }
+});
+
+test('AF-02 nối dây tự bắt lỗi: bỏ điều kiện chặn kết quả trình duyệt -> test thất bại', async () => {
+ const sourceUrl = new URL('../scripts/do-duong-mua.cjs', import.meta.url);
+ const source = await readFile(sourceUrl, 'utf8');
+ const condition = "browser.status === 'FAIL' ? 'HELD' : row.status";
+ assert.equal(source.split(condition).length, 2);
+ const guardModule = await import('../lib/truth-and-affiliate-guard.mjs');
+ const sandbox = {require: createRequire(sourceUrl), module: {exports: {}}, process, URL, console, guardModule};
+ runInNewContext(source.replace(condition, 'row.status').replaceAll("await import('../lib/truth-and-affiliate-guard.mjs')", 'guardModule'),
+  sandbox, {filename: sourceUrl.href});
+ const rejectsInvisible = async invoke => {
+  const result = await liveBrowserFixture({invoke, render: async () => ({status: 'FAIL', browser_visibility: 'UNCONFIRMED'})});
+  assert.equal(result.exitCode, 2);
+  assert.ok(result.logs.at(-1).summary.every(row => row.status === 'HELD'));
+ };
+ await rejectsInvisible(main);
+ await assert.rejects(() => rejectsInvisible(sandbox.module.exports.main), {code: 'ERR_ASSERTION'});
 });
