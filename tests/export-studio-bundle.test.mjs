@@ -560,6 +560,8 @@ test('YN-06: đủ mã có đường affiliate -> xuất dự phòng theo mức 
   {couponId: 'shopee:yn06-2', discount_vnd: 30000}, {couponId: 'shopee:yn06-0', discount_vnd: 20000}
  ]);
  const shelf = bundle.snapshot.shelves.find(s => s.id === 'vouchers-shopee');
+ assert.deepEqual(cell.backupCoupons.map(entry => shelf.items.find(v => v.id === entry.couponId)?.code),
+  ['YN06-2', 'YN06-0']);
  for (const entry of cell.backupCoupons) {
   const item = shelf.items.find(v => v.id === entry.couponId);
   assert.equal(item.status, 'AVAILABLE');
