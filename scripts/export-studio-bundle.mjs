@@ -4879,6 +4879,14 @@ export async function exportStudioBundle({
    }
    if (best.size) row.crossPlatform = [...best.values()].slice(0, 3);
   }
+  // 29/11 (PDP '≥ 3 ảnh thật'): official product pictures from scripts/deal-gallery-job.mjs (Tiki product API / CellphoneS product page), <= 7 days old, CSP hosts only.
+  const galleryRaw = await readJsonOptional(join(sourceRoot, 'state/cloud/images/deal-gallery.json'));
+  for (const row of liveDealsMulti) {
+   const g = galleryRaw?.items?.[row.id];
+   if (!g || !Array.isArray(g.urls) || !(now - parseTimeMs(g.fetched_at) < 7 * DAY_MS)) continue;
+   const urls = g.urls.filter(u => /^https:\/\/(salt\.tikicdn\.com|cdn2\.cellphones\.com\.vn)\//.test(u)).slice(0, 5);
+   if (urls.length >= 2) row.gallery = urls;
+  }
  }
 
  // Build liveCouponsMulti across all 5 platforms (both real COPY_CODE vouchers and honest code:null AUTO_APPLY / FREESHIP offers).
