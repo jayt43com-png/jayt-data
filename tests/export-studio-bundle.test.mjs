@@ -528,7 +528,7 @@ test('V2-11455: xuat du 5 ke vouchers-*, bestCouponByBasket 3 moc, loai tieu de 
  }
 });
 
-async function exportBackupFixture(t, rows) {
+async function exportBackupFixture(t, rows, tikiRows = []) {
  const root = await mkdtemp(join(tmpdir(), 'jayt-yn06-'));
  t.after(() => rm(root, {recursive: true, force: true}));
  await setupSourceFixture(root);
@@ -547,6 +547,18 @@ async function exportBackupFixture(t, rows) {
    expires_at: new Date(NOW + 48 * 3600000).toISOString(), ...row};
  });
  await writeFile(join(root, 'state/out/coupons-optimized.json'), JSON.stringify({coupons}));
+ if (tikiRows.length) {
+  await mkdir(join(root, 'state/raw-feed-samples'), {recursive: true});
+  const rows = tikiRows.map((row, i) => {
+   const dest = `https://tiki.vn/khuyen-mai?promotionId=${5000 + i}`;
+   return {id: `yn06-tiki-${i}`, name: 'Mã giảm toàn sàn Tiki',
+    source: 'fixture', observed_at: new Date(NOW - 3600000).toISOString(),
+    link: dest, aff_link: makeAffLink('tiki', dest), min_spend: 100000,
+    discount_value: 10000, end_time: new Date(NOW + 48 * 3600000).toISOString(),
+    coupons: [{coupon_code: `YN06-TIKI-${i}`, coupon_desc: 'Mã giảm toàn sàn, xem điều kiện tại sàn.'}], ...row};
+  });
+  await writeFile(join(root, 'state/raw-feed-samples/vouchers-tikivn.json'), JSON.stringify({rows}));
+ }
  const summary = await exportStudioBundle({sourceRoot: root, outDir: join(root, 'stage'), now: NOW, fetchImpl: makeMockFetch()});
  return JSON.parse(await readFile(summary.bundlePath, 'utf8'));
 }
@@ -603,6 +615,106 @@ test('YN-06: nhiều mã hoặc chỉ một mã -> tối đa ba dự phòng ho�
  const single = await exportBackupFixture(t, [{}]);
  assert.equal(single.snapshot.bestCouponByBasket['100000'].shopee.couponId, 'shopee:yn06-0');
  assert.deepEqual(single.snapshot.bestCouponByBasket['100000'].shopee.backupCoupons, []);
+});
+
+function assertBackupCouponLinks(bundle) {
+ for (const byPlatform of Object.values(bundle.snapshot.bestCouponByBasket)) {
+  for (const platform of ['shopee', 'tiki']) {
+   const shelf = bundle.snapshot.shelves.find(s => s.id === `vouchers-${platform}`);
+   for (const entry of byPlatform[platform].backupCoupons) {
+    const item = shelf?.items.find(v => v.id === entry.couponId);
+    assert.ok(item?.code, `Không tìm thấy mã dự phòng trên kệ ${platform}: ${entry.couponId}`);
+    assert.equal(item.status, 'AVAILABLE');
+    assert.equal(item.source.goPath, item.goPath);
+    const route = bundle.routes.find(r => r.goPath === item.goPath);
+    assert.equal(new URL(route.destination_url).hostname, platform === 'tiki' ? 'tiki.vn' : 'shopee.vn');
+    assert.equal(new URL(route.aff_link).pathname, `/deep_link/${PUBLISHER_ID}/${CAMPAIGNS[platform]}`);
+    assert.equal(isValidRouteEntry(route), true);
+   }
+  }
+ }
+}
+
+test('V2-11535: hai sàn có dự phòng -> couponId tra đúng mã và đường affiliate trên kệ cùng sàn', async t => {
+ const rows = [{discount_value: 20000}, {discount_value: 40000}, {discount_value: 30000}];
+ const bundle = await exportBackupFixture(t, rows, rows);
+ assert.deepEqual(validateExportedBundle(bundle, {now: NOW}), []);
+ assertBackupCouponLinks(bundle);
+ for (const basket of ['100000', '300000', '500000']) {
+  for (const platform of ['shopee', 'tiki']) {
+   const prefix = platform === 'tiki' ? 'yn06-tiki-' : 'yn06-';
+   const cell = bundle.snapshot.bestCouponByBasket[basket][platform];
+   assert.equal(cell.couponId, `${platform}:${prefix}1`);
+   assert.equal(cell.discount_vnd, 40000);
+   assert.deepEqual(cell.backupCoupons, [
+    {couponId: `${platform}:${prefix}2`, discount_vnd: 30000},
+    {couponId: `${platform}:${prefix}0`, discount_vnd: 20000}
+   ]);
+   const shelf = bundle.snapshot.shelves.find(s => s.id === `vouchers-${platform}`);
+   for (const entry of cell.backupCoupons) {
+    const item = shelf.items.find(v => v.id === entry.couponId);
+    assert.equal(item.code, `${platform === 'tiki' ? 'YN06-TIKI-' : 'YN06-'}${entry.couponId.at(-1)}`);
+   }
+  }
+ }
+});
+
+test('V2-11535: đổi couponId thành code hoặc id khác sàn -> kiểm tra liên kết dự phòng bắt lỗi', async t => {
+ const rows = [{discount_value: 20000}, {discount_value: 30000}];
+ const bundle = await exportBackupFixture(t, rows, rows);
+ assertBackupCouponLinks(bundle);
+ for (const couponId of ['YN06-0', 'tiki:yn06-tiki-0']) {
+  const broken = structuredClone(bundle);
+  broken.snapshot.bestCouponByBasket['100000'].shopee.backupCoupons[0].couponId = couponId;
+  assert.throws(() => assertBackupCouponLinks(broken), /Không tìm thấy mã dự phòng trên kệ shopee/);
+ }
+});
+
+test('V2-11535: mã Tiki thiếu code, affiliate, sai phạm vi hoặc hết hạn -> giữ mã Shopee và bỏ dự phòng Tiki', async t => {
+ const bundle = await exportBackupFixture(t, [{discount_value: 20000}], [
+  {coupons: []}, {aff_link: null}, {name: '[Tiki Trading] Mã giảm tại shop'},
+  {end_time: new Date(NOW).toISOString()}
+ ]);
+ for (const basket of ['100000', '300000', '500000']) {
+  const cell = bundle.snapshot.bestCouponByBasket[basket].tiki;
+  assert.equal(cell.couponId, null);
+  assert.equal(cell.discount_vnd, 0);
+  assert.deepEqual(cell.backupCoupons, []);
+  assert.equal(bundle.snapshot.bestCouponByBasket[basket].shopee.couponId, 'shopee:yn06-0');
+  assert.equal(bundle.snapshot.bestCouponByBasket[basket].shopee.discount_vnd, 20000);
+ }
+});
+
+test('V2-11535: giỏ Tiki đúng ngưỡng và hạn đúng ranh giới -> chỉ lấy dự phòng còn đủ điều kiện', async t => {
+ const bundle = await exportBackupFixture(t, [], [
+  {discount_value: 40000}, {discount_value: 30000, min_spend: 100000},
+  {discount_value: 35000, min_spend: 100001},
+  {discount_value: 39000, end_time: new Date(NOW + 24 * 3600000).toISOString()}
+ ]);
+ const table = bundle.snapshot.bestCouponByBasket;
+ assert.deepEqual(table['100000'].tiki.backupCoupons, [{couponId: 'tiki:yn06-tiki-1', discount_vnd: 30000}]);
+ for (const basket of ['300000', '500000']) {
+  assert.deepEqual(table[basket].tiki.backupCoupons, [
+   {couponId: 'tiki:yn06-tiki-2', discount_vnd: 35000},
+   {couponId: 'tiki:yn06-tiki-1', discount_vnd: 30000}
+  ]);
+ }
+});
+
+test('V2-11535: hai mươi link Tiki lỗi đứng trước mã tốt -> vẫn xuất tối đa ba dự phòng đúng thứ tự', async t => {
+ const rejected = Array.from({length: 20}, () => ({min_spend: 90000, aff_link: null}));
+ const accepted = Array.from({length: 8}, (_, i) => ({discount_value: 10000 + i * 1000}));
+ const bundle = await exportBackupFixture(t, [], [...rejected, ...accepted]);
+ for (const basket of ['100000', '300000', '500000']) {
+  const cell = bundle.snapshot.bestCouponByBasket[basket].tiki;
+  assert.equal(cell.couponId, 'tiki:yn06-tiki-27');
+  assert.equal(cell.discount_vnd, 17000);
+  assert.deepEqual(cell.backupCoupons, [
+   {couponId: 'tiki:yn06-tiki-26', discount_vnd: 16000},
+   {couponId: 'tiki:yn06-tiki-25', discount_vnd: 15000},
+   {couponId: 'tiki:yn06-tiki-24', discount_vnd: 14000}
+  ]);
+ }
 });
 
 test('Wave 7: khử trùng Royal Towel, ưu tiên 65K-650K đầu kệ, đẩy <65K xuống nửa dưới, gắn deal_bucket và xuất evoucherDeals43 sạch', async () => {
