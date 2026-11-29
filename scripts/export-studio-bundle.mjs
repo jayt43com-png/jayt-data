@@ -4863,6 +4863,22 @@ export async function exportStudioBundle({
    if (rating) row.ratingAvg = rating;
    Object.assign(row, dealHeat(row));
   }
+  // 29/11 (PDP 'Giá ở các sàn'): same exact model code on the other platform (Tiki <-> CellphoneS), fresh gate record + verified route only; no fuzzy title match.
+  for (const row of liveDealsMulti) {
+   const own = row.platform === 'Tiki' ? 'tiki' : row.platform === 'CellphoneS' ? 'cellphones' : null;
+   if (!own) continue;
+   const best = new Map();
+   for (const code of extractModelCodes(row.name || '')) {
+    for (const x of modelMap.get(code) || []) {
+     if (x.plat === own || !Number.isSafeInteger(x.rec.price_vnd) || x.rec.price_vnd <= 0) continue;
+     const route = extractRouteForRecord(x.rec, routeMap);
+     if (!route?.goPath) continue;
+     const prevBest = best.get(x.plat);
+     if (!prevBest || x.rec.price_vnd < prevBest.priceVnd) best.set(x.plat, {platform: TITLECASE_PLATFORM[x.plat] || x.plat, priceVnd: x.rec.price_vnd, name: String(x.rec.name || '').slice(0, 120), modelCode: code, goPath: route.goPath, observedAt: x.rec.observed_at ?? null});
+    }
+   }
+   if (best.size) row.crossPlatform = [...best.values()].slice(0, 3);
+  }
  }
 
  // Build liveCouponsMulti across all 5 platforms (both real COPY_CODE vouchers and honest code:null AUTO_APPLY / FREESHIP offers).

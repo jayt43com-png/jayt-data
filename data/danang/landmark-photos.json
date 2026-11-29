@@ -1,233 +1,243 @@
 {
-    "schema":  "jayt-danang-landmark-photos-v1",
-    "note":  "Landmark photos for the Da Nang blocks. Each entry (file title must contain one of title_keywords, folded) is looked up on Wikimedia Commons by the query below; only files whose own licence is CC0 / Public Domain / CC BY / CC BY-SA and that name an author are kept (lib/commons-media-license.mjs). No query result means no photo, never a stand-in.",
-    "landmarks":  [
-                      {
-                          "id":  "cau-rong",
-                          "name":  "Cầu Rồng",
-                          "query":  "Cầu Rồng Đà Nẵng",
-                          "title_keywords":  [
-                                                 "cau rong",
-                                                 "dragon bridge"
-                                             ]
-                      },
-                      {
-                          "id":  "bien-my-khe",
-                          "name":  "Biển Mỹ Khê",
-                          "query":  "Biển Mỹ Khê Đà Nẵng",
-                          "title_keywords":  [
-                                                 "my khe"
-                                             ]
-                      },
-                      {
-                          "id":  "ba-na-hills",
-                          "name":  "Bà Nà Hills",
-                          "query":  "Bà Nà Hills Cầu Vàng",
-                          "title_keywords":  [
-                                                 "ba na",
-                                                 "cau vang",
-                                                 "golden bridge"
-                                             ]
-                      },
-                      {
-                          "id":  "ban-dao-son-tra",
-                          "name":  "Bán đảo Sơn Trà",
-                          "query":  "Bán đảo Sơn Trà Đà Nẵng",
-                          "title_keywords":  [
-                                                 "son tra"
-                                             ]
-                      },
-                      {
-                          "id":  "cho-han",
-                          "name":  "Chợ Hàn",
-                          "query":  "Chợ Hàn Đà Nẵng",
-                          "title_keywords":  [
-                                                 "cho han",
-                                                 "han market"
-                                             ]
-                      },
-                      {
-                          "id":  "cau-song-han",
-                          "name":  "Cầu Sông Hàn",
-                          "query":  "Cầu quay sông Hàn Đà Nẵng",
-                          "title_keywords":  [
-                                                 "cau quay",
-                                                 "song han",
-                                                 "han river bridge"
-                                             ]
-                      },
-                      {
-                          "id":  "ngu-hanh-son",
-                          "name":  "Ngũ Hành Sơn",
-                          "query":  "Ngũ Hành Sơn Đà Nẵng",
-                          "title_keywords":  [
-                                                 "marble mountains"
-                                             ]
-                      },
-                      {
-                          "id":  "nha-tho-con-ga",
-                          "name":  "Nhà thờ Chính tòa Đà Nẵng",
-                          "query":  "Nhà thờ Chính tòa Đà Nẵng",
-                          "title_keywords":  [
-                                                 "nha tho chinh toa",
-                                                 "cathedral"
-                                             ]
-                      },
-                      {
-                          "id":  "bach-dang",
-                          "name":  "Đường Bạch Đằng",
-                          "query":  "Đường Bạch Đằng Đà Nẵng bờ sông Hàn",
-                          "title_keywords":  [
-                                                 "bach dang"
-                                             ]
-                      },
-                      {
-                          "id":  "cau-tran-thi-ly",
-                          "name":  "Cầu Trần Thị Lý",
-                          "query":  "Cầu Trần Thị Lý Đà Nẵng",
-                          "title_keywords":  [
-                                                 "tran thi ly"
-                                             ]
-                      }
-                  ],
-    "official_venues":  [
-                            {
-                                "menu_id":  "menu:43-factory-coffee-roaster-lo-422-ngo-thi-si-phuong-my-an",
-                                "slug":  "43-factory",
-                                "image_url":  "https://43factory.coffee/wp-content/uploads/2020/06/202006090602-43.png",
-                                "page_url":  "https://43factory.coffee/",
-                                "credit":  "43 Factory Coffee Roaster (43factory.coffee)",
-                                "license":  "Ảnh trên trang chính thức của quán; ghi nguồn, gỡ khi chủ quán yêu cầu"
-                            }
-                        ],
-    "brands":  [
-                   {
-                       "slug":  "highlands",
-                       "name":  "Highlands Coffee",
-                       "match":  [
-                                     "highlands coffee",
-                                     "highlands"
-                                 ],
-                       "commons_file":  "File:Highlands Coffee storefront DN.JPG",
-                       "credit":  "Wikimedia Commons",
-                       "license":  "CC"
-                   },
-                   {
-                       "slug":  "phe-la",
-                       "fit":  "cover",
-                       "name":  "Phê La",
-                       "match":  [
-                                     "phe la"
-                                 ],
-                       "page_url":  "https://phela.vn/nt_Location/so-36-38-duong-bach-dang-phuong-hai-chau-thanh-pho-da-nang/",
-                       "image_url":  "https://phela.vn/wp-content/uploads/2025/07/TAN01408-Enhanced-NR-scaled.jpeg",
-                       "credit":  "Phê La (phela.vn)",
-                       "license":  "Ảnh thương hiệu trên trang chính thức; ghi nguồn, gỡ khi chủ thương hiệu yêu cầu"
-                   },
-                   {
-                       "slug":  "43-factory",
-                       "fit":  "cover",
-                       "name":  "43 Factory Coffee Roaster",
-                       "match":  [
-                                     "43 factory"
-                                 ],
-                       "page_url":  "https://43factory.coffee/",
-                       "image_url":  "https://43factory.coffee/wp-content/uploads/2020/06/202006090602-43.png",
-                       "credit":  "43 Factory Coffee Roaster (43factory.coffee)",
-                       "license":  "Ảnh thương hiệu trên trang chính thức; ghi nguồn, gỡ khi chủ thương hiệu yêu cầu"
-                   },
-                   {
-                       "slug":  "katinat",
-                       "name":  "Katinat",
-                       "match":  [
-                                     "katinat"
-                                 ],
-                       "page_url":  "https://katinat.vn/",
-                       "image_url":  "https://katinat.vn/wp-content/uploads/2023/12/KAT_3D-LOGO-4-1024x1024.png",
-                       "credit":  "Katinat (katinat.vn)",
-                       "license":  "Ảnh thương hiệu trên trang chính thức; ghi nguồn, gỡ khi chủ thương hiệu yêu cầu"
-                   },
-                   {
-                       "slug":  "manwah",
-                       "fit":  "cover",
-                       "name":  "Manwah",
-                       "match":  [
-                                     "manwah"
-                                 ],
-                       "page_url":  "https://manwah.com.vn/",
-                       "image_url":  "https://manwah.com.vn/images/seo_default_image/manwah.png",
-                       "credit":  "Manwah (manwah.com.vn)",
-                       "license":  "Ảnh thương hiệu trên trang chính thức; ghi nguồn, gỡ khi chủ thương hiệu yêu cầu"
-                   },
-                   {
-                       "slug":  "pizza-4ps",
-                       "name":  "Pizza 4P\u0027s",
-                       "match":  [
-                                     "pizza 4p"
-                                 ],
-                       "page_url":  "https://pizza4ps.com/",
-                       "image_url":  "https://pizza4ps.com/wp-content/themes/pizza4ps/assets/images/meta/og.png",
-                       "credit":  "Pizza 4P\u0027s (pizza4ps.com)",
-                       "license":  "Ảnh thương hiệu trên trang chính thức; ghi nguồn, gỡ khi chủ thương hiệu yêu cầu"
-                   },
-                   {
-                       "slug":  "lotteria",
-                       "name":  "Lotteria",
-                       "match":  [
-                                     "lotteria"
-                                 ],
-                       "page_url":  "https://www.lotteria.vn/",
-                       "image_url":  "https://www.lotteria.vn/grs-static/images/lotteria.jpg",
-                       "credit":  "Lotteria (lotteria.vn)",
-                       "license":  "Ảnh thương hiệu trên trang chính thức; ghi nguồn, gỡ khi chủ thương hiệu yêu cầu"
-                   },
-                   {
-                       "slug":  "jollibee",
-                       "name":  "Jollibee",
-                       "match":  [
-                                     "jollibee"
-                                 ],
-                       "page_url":  "https://jollibee.com.vn/",
-                       "image_url":  "https://jollibee.com.vn/media/jollibee/default/logo.png",
-                       "credit":  "Jollibee (jollibee.com.vn)",
-                       "license":  "Ảnh thương hiệu trên trang chính thức; ghi nguồn, gỡ khi chủ thương hiệu yêu cầu"
-                   },
-                   {
-                       "slug":  "koi-the",
-                       "name":  "KOI Thé",
-                       "match":  [
-                                     "koi the"
-                                 ],
-                       "page_url":  "https://koithe.com/",
-                       "image_url":  "https://koithe.com/images/html_share.jpg",
-                       "credit":  "KOI Thé (koithe.com)",
-                       "license":  "Ảnh thương hiệu trên trang chính thức; ghi nguồn, gỡ khi chủ thương hiệu yêu cầu"
-                   },
-                   {
-                       "slug":  "pizza-hut",
-                       "fit":  "cover",
-                       "name":  "Pizza Hut",
-                       "match":  [
-                                     "pizza hut"
-                                 ],
-                       "page_url":  "https://pizzahut.vn/",
-                       "image_url":  "https://pizzahut.vn/opengragh_1080x566.jpg",
-                       "credit":  "Pizza Hut (pizzahut.vn)",
-                       "license":  "Ảnh thương hiệu trên trang chính thức; ghi nguồn, gỡ khi chủ thương hiệu yêu cầu"
-                   },
-                   {
-                       "slug":  "kichi-kichi",
-                       "name":  "Kichi-Kichi",
-                       "match":  [
-                                     "kichi-kichi",
-                                     "kichi kichi",
-                                     "kichi"
-                                 ],
-                       "page_url":  "https://kichi.com.vn/",
-                       "image_url":  "https://kichi.com.vn/images/seo_default_image/kichi-kichi.png",
-                       "fit":  "cover",
-                       "credit":  "Kichi-Kichi (kichi.com.vn)",
-                       "license":  "Ảnh thương hiệu trên trang chính thức; ghi nguồn, gỡ khi chủ thương hiệu yêu cầu"
-                   }
-               ]
+ "schema": "jayt-danang-landmark-photos-v1",
+ "note": "Landmark photos for the Da Nang blocks. Each entry (file title must contain one of title_keywords, folded) is looked up on Wikimedia Commons by the query below; only files whose own licence is CC0 / Public Domain / CC BY / CC BY-SA and that name an author are kept (lib/commons-media-license.mjs). No query result means no photo, never a stand-in.",
+ "landmarks": [
+  {
+   "id": "cau-rong",
+   "name": "Cầu Rồng",
+   "query": "Cầu Rồng Đà Nẵng",
+   "title_keywords": [
+    "cau rong",
+    "dragon bridge"
+   ]
+  },
+  {
+   "id": "bien-my-khe",
+   "name": "Biển Mỹ Khê",
+   "query": "Biển Mỹ Khê Đà Nẵng",
+   "title_keywords": [
+    "my khe"
+   ]
+  },
+  {
+   "id": "ba-na-hills",
+   "name": "Bà Nà Hills",
+   "query": "Bà Nà Hills Cầu Vàng",
+   "title_keywords": [
+    "ba na",
+    "cau vang",
+    "golden bridge"
+   ]
+  },
+  {
+   "id": "ban-dao-son-tra",
+   "name": "Bán đảo Sơn Trà",
+   "query": "Bán đảo Sơn Trà Đà Nẵng",
+   "title_keywords": [
+    "son tra"
+   ]
+  },
+  {
+   "id": "cho-han",
+   "name": "Chợ Hàn",
+   "query": "Chợ Hàn Đà Nẵng",
+   "title_keywords": [
+    "cho han",
+    "han market"
+   ]
+  },
+  {
+   "id": "cau-song-han",
+   "name": "Cầu Sông Hàn",
+   "query": "Cầu quay sông Hàn Đà Nẵng",
+   "title_keywords": [
+    "cau quay",
+    "song han",
+    "han river bridge"
+   ]
+  },
+  {
+   "id": "ngu-hanh-son",
+   "name": "Ngũ Hành Sơn",
+   "query": "Ngũ Hành Sơn Đà Nẵng",
+   "title_keywords": [
+    "marble mountains"
+   ]
+  },
+  {
+   "id": "nha-tho-con-ga",
+   "name": "Nhà thờ Chính tòa Đà Nẵng",
+   "query": "Nhà thờ Chính tòa Đà Nẵng",
+   "title_keywords": [
+    "nha tho chinh toa",
+    "cathedral"
+   ]
+  },
+  {
+   "id": "bach-dang",
+   "name": "Đường Bạch Đằng",
+   "query": "Đường Bạch Đằng Đà Nẵng bờ sông Hàn",
+   "title_keywords": [
+    "bach dang"
+   ]
+  },
+  {
+   "id": "cau-tran-thi-ly",
+   "name": "Cầu Trần Thị Lý",
+   "query": "Cầu Trần Thị Lý Đà Nẵng",
+   "title_keywords": [
+    "tran thi ly"
+   ]
+  }
+ ],
+ "official_venues": [
+  {
+   "menu_id": "menu:43-factory-coffee-roaster-lo-422-ngo-thi-si-phuong-my-an",
+   "slug": "43-factory",
+   "image_url": "https://43factory.coffee/wp-content/uploads/2020/06/202006090602-43.png",
+   "page_url": "https://43factory.coffee/",
+   "credit": "43 Factory Coffee Roaster (43factory.coffee)",
+   "license": "Ảnh trên trang chính thức của quán; ghi nguồn, gỡ khi chủ quán yêu cầu"
+  },
+  {
+   "menu_id": "menu:wonderlust-danang-so-96-tran-phu-phuong-hai-chau-1",
+   "slug": "wonderlust-danang",
+   "image_url": "https://wonderlust.vn/wp-content/uploads/2025/05/Bg-Homepage-03-2.png",
+   "page_url": "https://wonderlust.vn/",
+   "credit": "Wonderlust Danang (wonderlust.vn)",
+   "license": "Ảnh trên trang chính thức của quán; ghi nguồn, gỡ khi chủ quán yêu cầu",
+   "added_at": "2026-11-29T06:54:59.592Z",
+   "added_by": "TĐH (đã xem ảnh: đồ uống thật, không chữ quảng cáo)"
+  }
+ ],
+ "brands": [
+  {
+   "slug": "highlands",
+   "name": "Highlands Coffee",
+   "match": [
+    "highlands coffee",
+    "highlands"
+   ],
+   "commons_file": "File:Highlands Coffee storefront DN.JPG",
+   "credit": "Wikimedia Commons",
+   "license": "CC"
+  },
+  {
+   "slug": "phe-la",
+   "fit": "cover",
+   "name": "Phê La",
+   "match": [
+    "phe la"
+   ],
+   "page_url": "https://phela.vn/nt_Location/so-36-38-duong-bach-dang-phuong-hai-chau-thanh-pho-da-nang/",
+   "image_url": "https://phela.vn/wp-content/uploads/2025/07/TAN01408-Enhanced-NR-scaled.jpeg",
+   "credit": "Phê La (phela.vn)",
+   "license": "Ảnh thương hiệu trên trang chính thức; ghi nguồn, gỡ khi chủ thương hiệu yêu cầu"
+  },
+  {
+   "slug": "43-factory",
+   "fit": "cover",
+   "name": "43 Factory Coffee Roaster",
+   "match": [
+    "43 factory"
+   ],
+   "page_url": "https://43factory.coffee/",
+   "image_url": "https://43factory.coffee/wp-content/uploads/2020/06/202006090602-43.png",
+   "credit": "43 Factory Coffee Roaster (43factory.coffee)",
+   "license": "Ảnh thương hiệu trên trang chính thức; ghi nguồn, gỡ khi chủ thương hiệu yêu cầu"
+  },
+  {
+   "slug": "katinat",
+   "name": "Katinat",
+   "match": [
+    "katinat"
+   ],
+   "page_url": "https://katinat.vn/",
+   "image_url": "https://katinat.vn/wp-content/uploads/2023/12/KAT_3D-LOGO-4-1024x1024.png",
+   "credit": "Katinat (katinat.vn)",
+   "license": "Ảnh thương hiệu trên trang chính thức; ghi nguồn, gỡ khi chủ thương hiệu yêu cầu"
+  },
+  {
+   "slug": "manwah",
+   "fit": "cover",
+   "name": "Manwah",
+   "match": [
+    "manwah"
+   ],
+   "page_url": "https://manwah.com.vn/",
+   "image_url": "https://manwah.com.vn/images/seo_default_image/manwah.png",
+   "credit": "Manwah (manwah.com.vn)",
+   "license": "Ảnh thương hiệu trên trang chính thức; ghi nguồn, gỡ khi chủ thương hiệu yêu cầu"
+  },
+  {
+   "slug": "pizza-4ps",
+   "name": "Pizza 4P's",
+   "match": [
+    "pizza 4p"
+   ],
+   "page_url": "https://pizza4ps.com/",
+   "image_url": "https://pizza4ps.com/wp-content/themes/pizza4ps/assets/images/meta/og.png",
+   "credit": "Pizza 4P's (pizza4ps.com)",
+   "license": "Ảnh thương hiệu trên trang chính thức; ghi nguồn, gỡ khi chủ thương hiệu yêu cầu"
+  },
+  {
+   "slug": "lotteria",
+   "name": "Lotteria",
+   "match": [
+    "lotteria"
+   ],
+   "page_url": "https://www.lotteria.vn/",
+   "image_url": "https://www.lotteria.vn/grs-static/images/lotteria.jpg",
+   "credit": "Lotteria (lotteria.vn)",
+   "license": "Ảnh thương hiệu trên trang chính thức; ghi nguồn, gỡ khi chủ thương hiệu yêu cầu"
+  },
+  {
+   "slug": "jollibee",
+   "name": "Jollibee",
+   "match": [
+    "jollibee"
+   ],
+   "page_url": "https://jollibee.com.vn/",
+   "image_url": "https://jollibee.com.vn/media/jollibee/default/logo.png",
+   "credit": "Jollibee (jollibee.com.vn)",
+   "license": "Ảnh thương hiệu trên trang chính thức; ghi nguồn, gỡ khi chủ thương hiệu yêu cầu"
+  },
+  {
+   "slug": "koi-the",
+   "name": "KOI Thé",
+   "match": [
+    "koi the"
+   ],
+   "page_url": "https://koithe.com/",
+   "image_url": "https://koithe.com/images/html_share.jpg",
+   "credit": "KOI Thé (koithe.com)",
+   "license": "Ảnh thương hiệu trên trang chính thức; ghi nguồn, gỡ khi chủ thương hiệu yêu cầu"
+  },
+  {
+   "slug": "pizza-hut",
+   "fit": "cover",
+   "name": "Pizza Hut",
+   "match": [
+    "pizza hut"
+   ],
+   "page_url": "https://pizzahut.vn/",
+   "image_url": "https://pizzahut.vn/opengragh_1080x566.jpg",
+   "credit": "Pizza Hut (pizzahut.vn)",
+   "license": "Ảnh thương hiệu trên trang chính thức; ghi nguồn, gỡ khi chủ thương hiệu yêu cầu"
+  },
+  {
+   "slug": "kichi-kichi",
+   "name": "Kichi-Kichi",
+   "match": [
+    "kichi-kichi",
+    "kichi kichi",
+    "kichi"
+   ],
+   "page_url": "https://kichi.com.vn/",
+   "image_url": "https://kichi.com.vn/images/seo_default_image/kichi-kichi.png",
+   "fit": "cover",
+   "credit": "Kichi-Kichi (kichi.com.vn)",
+   "license": "Ảnh thương hiệu trên trang chính thức; ghi nguồn, gỡ khi chủ thương hiệu yêu cầu"
+  }
+ ]
 }
