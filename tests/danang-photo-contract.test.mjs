@@ -1,9 +1,10 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import {mkdtemp, mkdir, writeFile, rm} from 'node:fs/promises';
+import {mkdtemp, mkdir, readFile, writeFile, rm} from 'node:fs/promises';
 import {dirname, join, resolve} from 'node:path';
 import {spawnSync} from 'node:child_process';
-import {buildSnapshot, snapshotInputs} from '../scripts/build-snapshot.mjs';
+import {pathToFileURL} from 'node:url';
+import {buildSnapshot, snapshotInputs, runBuildSnapshot} from '../scripts/build-snapshot.mjs';
 import {danangPhotoCoverage, danangPhotoReason, danangMenuPhotoReason, DANANG_PHOTO_REASONS} from '../lib/danang-photo-block.mjs';
 import {hasAiPhotoMarker, photoImage} from '../lib/danang-photo-block.mjs';
 import {landmarkJobVerdict} from '../scripts/danang-landmark-photo-job.mjs';
@@ -14,6 +15,21 @@ import imgAudit from '../qa/img-audit.cjs';
 
 const iso = new Date(now).toISOString();
 const futureIso = new Date(now + 48 * 3600000).toISOString();
+
+async function buildCoverageReport(t, root, input, builder = runBuildSnapshot, buildNow = now) {
+ const logs = [];
+ t.mock.method(console, 'log', (...args) => logs.push(args));
+ const outputFile = join(root, 'public/site-snapshot.json');
+ await builder({root, input, now: buildNow, allowFixtures: true, failedPlatforms: [],
+  outputFile, routesFile: join(root, 'public/routes.json')});
+ const snapshot = JSON.parse(await readFile(outputFile, 'utf8'));
+ const reports = logs.filter(([name]) => name === 'SNAPSHOT_DANANG_PHOTO_COVERAGE');
+ assert.equal(reports.length, 1);
+ const report = JSON.parse(reports[0][1]);
+ assert.deepEqual(report, {snapshotFile: outputFile, generatedAt: snapshot.generatedAt,
+  fixtureOnly: snapshot.fixtureOnly, ...danangPhotoCoverage(snapshot)});
+ return report;
+}
 
 const landmarkLedger = () => ({
  schema: 'jayt-danang-landmark-ledger-v1',
@@ -376,4 +392,92 @@ test('landmarkJobVerdict: 403 thất bại dù có ảnh khác thành công; có
   assert.equal(mixed.tag, 'LANDMARK_PHOTO_HTTP_403');
   assert.equal(landmarkJobVerdict({photos: 1, misses: [{id: 'y', reason: 'NO_LICENSED_LANDSCAPE_FILE'}]}).tag, null);
   assert.equal(landmarkJobVerdict({photos: 0, venue_photos: 0, brand_photos: 0, misses: []}).tag, 'LANDMARK_PHOTO_ZERO_ROWS');
+});
+
+test('đo sau build: có ảnh và lý do -> báo đúng snapshot vừa ghi, đánh dấu fixture', async t => {
+ const {root, input} = await buildDanangContractFixture(t);
+ const report = await buildCoverageReport(t, root, input);
+ assert.equal(report.generatedAt, iso);
+ assert.equal(report.fixtureOnly, true);
+ assert.ok(report.with_photo > 0);
+ assert.ok(report.with_reason > 0);
+ assert.equal(report.with_photo + report.with_reason, report.total);
+ assert.equal(report.coverage_pct, 100);
+ assert.equal(report.uncovered, 0);
+});
+
+test('đo sau build: mất ledger ảnh quán -> đo lại lý do thiếu, không giữ số ảnh cũ', async t => {
+ const {root, input, snapshot} = await buildDanangContractFixture(t);
+ await rm(join(root, 'state/cloud/images/danang-photo-ledger.json'));
+ const report = await buildCoverageReport(t, root, input);
+ assert.ok(report.with_photo < danangPhotoCoverage(snapshot).with_photo);
+ assert.ok(report.with_reason > danangPhotoCoverage(snapshot).with_reason);
+ assert.equal(report.uncovered, 0);
+ assert.equal(report.coverage_pct, 100);
+});
+
+test('đo sau build: nguồn rỗng và menu hết hạn -> tổng 0, phần trăm null thay vì nhận 100%', async t => {
+ const {root} = await buildDanangContractFixture(t);
+ const report = await buildCoverageReport(t, root, {}, runBuildSnapshot, Date.parse('2100-01-01T00:00:00Z'));
+ assert.equal(report.total, 0);
+ assert.equal(report.with_photo, 0);
+ assert.equal(report.with_reason, 0);
+ assert.equal(report.coverage_pct, null);
+ assert.equal(report.fixtureOnly, false);
+});
+
+test('đo sau build: 1000 dòng ledger lỗi trước ảnh hợp lệ -> vẫn đo đúng đầu ra', async t => {
+ const {root, input} = await buildDanangContractFixture(t);
+ const file = join(root, 'state/cloud/images/danang-photo-ledger.json');
+ const ledger = JSON.parse(await readFile(file, 'utf8'));
+ ledger.records.unshift(...Array.from({length: 1000}, (_, i) => ({venue_id: 'missing-' + i,
+  status: 'MISSING', source: 'fixture', observed_at: iso, reason: 'PHOTO_UNAVAILABLE_IN_LEDGER'})));
+ await writeFile(file, JSON.stringify(ledger));
+ const report = await buildCoverageReport(t, root, input);
+ assert.ok(report.with_photo > 0);
+ assert.equal(report.coverage_pct, 100);
+ assert.equal(report.total, Object.values(report.by_block).reduce((sum, block) => sum + block.total, 0));
+});
+
+test('đo sau build: cố ý đo object rỗng thay snapshot -> phép so tệp đã ghi bắt lỗi', async t => {
+ const file = resolve('scripts/build-snapshot.mjs'), original = await readFile(file, 'utf8');
+ const mutated = original.replace('...danangPhotoCoverage(snapshot)', '...danangPhotoCoverage({})');
+ assert.notEqual(mutated, original);
+ const source = mutated.replace(/(from\s+['"])(\.{1,2}\/[^'"]+)(['"])/g,
+  (_, start, path, end) => start + pathToFileURL(resolve(dirname(file), path)).href + end);
+ const broken = await import('data:text/javascript;base64,' + Buffer.from(source).toString('base64'));
+ const {root, input} = await buildDanangContractFixture(t);
+ await assert.rejects(buildCoverageReport(t, root, input, broken.runBuildSnapshot), assert.AssertionError);
+});
+
+test('CLI pha 2: nguồn rỗng -> xây lại tệp cũ, đo tổng 0 và phần trăm null', async t => {
+ const root = await mkdtemp(resolve('tests/fixtures/V2-11475/phase2-'));
+ t.after(() => rm(root, {recursive: true, force: true}));
+ const outputFile = join(root, 'state/phase2/site-snapshot.json');
+ await mkdir(dirname(outputFile), {recursive: true});
+ await writeFile(outputFile, JSON.stringify({generatedAt: iso, fixtureOnly: true, coverage_pct: 100}));
+ const result = spawnSync(process.execPath, [resolve('scripts/build-snapshot.mjs'), '--root', '.',
+  '--output', 'state/phase2/site-snapshot.json', '--routes', 'state/phase2/snapshot-routes.json',
+  '--now', '2100-01-01T00:00:00Z'], {cwd: root, encoding: 'utf8', windowsHide: true});
+ assert.equal(result.status, 0, result.stderr);
+ const reports = result.stdout.split(/\r?\n/).filter(line => line.startsWith('SNAPSHOT_DANANG_PHOTO_COVERAGE '));
+ assert.equal(reports.length, 1);
+ const report = JSON.parse(reports[0].slice('SNAPSHOT_DANANG_PHOTO_COVERAGE '.length));
+ const snapshot = JSON.parse(await readFile(outputFile, 'utf8'));
+ assert.deepEqual(report, {snapshotFile: 'state/phase2/site-snapshot.json',
+  generatedAt: snapshot.generatedAt, fixtureOnly: snapshot.fixtureOnly, ...danangPhotoCoverage(snapshot)});
+ assert.equal(report.generatedAt, '2100-01-01T00:00:00.000Z');
+ assert.equal(report.fixtureOnly, false);
+ assert.equal(report.total, 0);
+ assert.equal(report.coverage_pct, null);
+});
+
+test('CLI pha 2: nguồn đánh dấu fixture -> lỗi, không phát số đo thực tế', async t => {
+ const {root} = await buildDanangContractFixture(t);
+ const result = spawnSync(process.execPath, [resolve('scripts/build-snapshot.mjs'), '--root', '.',
+  '--output', 'state/phase2/site-snapshot.json', '--routes', 'state/phase2/snapshot-routes.json',
+  '--now', iso], {cwd: root, encoding: 'utf8', windowsHide: true});
+ assert.notEqual(result.status, 0);
+ assert.match(result.stderr, /SNAPSHOT_FIXTURE_FORBIDDEN/);
+ assert.doesNotMatch(result.stdout, /SNAPSHOT_DANANG_PHOTO_COVERAGE/);
 });

@@ -137,6 +137,27 @@ kiểm tra và đóng gói. Kết quả mặc định là `src/site-snapshot.jso
 Coupon inbox V2-253 hoặc snapshot API V2-266 được chuẩn hóa lại bằng
 collectMultiCoupons với cùng giờ xây; không đọc dữ liệu API thô ở trình duyệt.
 
+### Đo độ phủ ảnh Đà Nẵng ở pha 2 (V2-11475, V2-11501)
+
+Sau khi runner cập nhật nguồn thật và sổ ảnh, chạy từ gốc repo để **xây lại**
+snapshot trước khi đọc số đo; không dùng snapshot đã xuất hoặc fixture làm đầu vào:
+
+```sh
+node scripts/build-snapshot.mjs --root . --output state/phase2/site-snapshot.json --routes state/phase2/snapshot-routes.json
+```
+
+Lệnh chỉ xây cục bộ, không công bố lên D1. Đọc dòng
+`SNAPSHOT_DANANG_PHOTO_COVERAGE` của chính lần chạy này: `snapshotFile` phải là
+`state/phase2/site-snapshot.json`, `generatedAt` là giờ xây mới và `fixtureOnly`
+phải là `false` để dùng làm bằng chứng thực tế. Nếu build lỗi thì không dùng tệp
+cũ còn lại. Thiếu nguồn thì ghi thiếu, không thay bằng fixture hay đổi giờ kiểm.
+
+`coverage_pct` đo mục có **ảnh hoặc lý do thiếu ảnh**, không phải tỷ lệ có ảnh.
+Đọc riêng `with_photo`, `with_reason`, `uncovered` và `by_block`; chỉ kết luận đủ
+phủ khi `total > 0`, `uncovered = 0`. Tổng bằng 0 có phần trăm `null`, không phải
+100%. Kết quả 100% trong `tests/danang-photo-contract.test.mjs` là bằng chứng
+fixture offline; độ phủ thực tế phải lấy từ lệnh pha 2 trên.
+
 `runFeedJobs` gọi builder sau lần gom feed, ghi cạnh status của lần chạy. Dữ liệu
 mẫu nằm riêng tại thư mục đầu ra thử nghiệm và luôn mang fixtureOnly. V2-268 dùng
 các bản ghi đã PUBLISHED, lưu đầu vào vào `state/cloud/snapshot-input.json`, rồi xây

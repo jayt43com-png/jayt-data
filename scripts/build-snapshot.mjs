@@ -18,7 +18,7 @@ import {compactPayloadBody} from '../lib/payload-compact.mjs';
 import {historySaving} from '../lib/history-saving.mjs';
 import {menuShelfRows} from '../lib/danang-menu.mjs';
 import {movieShowtimesBlock, cinemaShowtimeCards} from '../lib/movie-showtimes-block.mjs';
-import {danangLandmarksBlock, venueImages, brandMatcher, danangLedgerReasons, danangPhotoReason, danangMenuPhotoReason, hasAiPhotoMarker, isAiPhotoMarker, DANANG_PHOTO_REASONS} from '../lib/danang-photo-block.mjs';
+import {danangLandmarksBlock, venueImages, brandMatcher, danangLedgerReasons, danangPhotoReason, danangMenuPhotoReason, danangPhotoCoverage, hasAiPhotoMarker, isAiPhotoMarker, DANANG_PHOTO_REASONS} from '../lib/danang-photo-block.mjs';
 import menuFood from '../data/danang/quan_an_60.json' with {type: 'json'};
 import menuCafeResearch from '../data/danang/cafe_28.json' with {type: 'json'};
 import menuCafeArgon from '../data/danang/cafe_40_argon.json' with {type: 'json'};
@@ -1113,6 +1113,8 @@ export async function runBuildSnapshot({input, inputFile, outputFile = 'src/site
   await writeFile(file + '.tmp', JSON.stringify(data, null, 1) + '\n');
   await rename(file + '.tmp', file);
  }
+ console.log('SNAPSHOT_DANANG_PHOTO_COVERAGE', JSON.stringify({snapshotFile: outputFile,
+  generatedAt: snapshot.generatedAt, fixtureOnly: snapshot.fixtureOnly, ...danangPhotoCoverage(snapshot)}));
  if (publish) {
   // Validate the actual artifacts, source reconciliation and interface BEFORE D1.
   const {runSnapshotGate} = await import('./snapshot-gate.mjs');
