@@ -177,10 +177,11 @@ export async function fetchDealPages(token, {domain, fetchImpl, now, maxPages = 
   }
   // Other sources keep their partial crawl; Tiki must fail closed on API drift.
   let body;
-  try { body = JSON.parse(x.text.replace(/:\s*NaN\b/g, ': null')); } catch {
+  try { body = JSON.parse(x.text.replace(/"(?:\\.|[^"\\])*"|:\s*NaN\b/g, token => token.startsWith('"') ? token : ': null')); } catch {
    if (domain === 'tiki.vn') throw Error('DEAL_SOURCE_JSON_INVALID');
    continue;
   }
+  if (domain === 'tiki.vn') need(body?.data?.success !== false, 'ENVELOPE_REJECTED');
   const e = envelope(body);
   need(e.rows.length <= LIMIT, 'PROVIDER_PAGE_LIMIT_VIOLATION');
   const signature = JSON.stringify(e.rows.map(r => r?.product_id));
@@ -205,6 +206,12 @@ function money(value) {
 // all hold at once.
 export function parseDealRow(x, domain, approvedCategories, now, referenceOnly = false) {
  if (!x || typeof x !== 'object' || x.domain !== domain) return {held: 'DOMAIN_MISMATCH'};
+ // Nullable Tiki metadata is supported; objects/arrays are schema drift, not
+ // numeric prices or display text. Number([350000]) would otherwise pass.
+ if (domain === 'tiki.vn' && (typeof x.name !== 'string' ||
+  ['price', 'discount', 'discount_rate', 'status_discount'].some(key =>
+   x[key] != null && !['number', 'string'].includes(typeof x[key]) &&
+   !(key === 'status_discount' && typeof x[key] === 'boolean')))) return {held: 'TIKI_PAYLOAD_INVALID'};
  const safety = legalAndBrandSafetyGate({...x, name: decodeFeedText(x.name), observedPrice: money(x.discount)}, {now});
  if (!safety.eligible) return {held: safety.reason};
  x = safety.record;
@@ -529,8 +536,8 @@ export async function runDealJob(options, dependencies = {}) {
   const now = (dependencies.now ?? Date.now)();
   const query = dependencies.query ?? (options.execute && !options.feedFile ? d1Client(dependencies.env ?? process.env, dependencies.fetchImpl) : null);
   if (query) {
-   const retained = await query('SELECT COUNT(*) AS retained_records FROM deal_feed WHERE domain = ? AND source_updated_at > ? AND source_updated_at <= ? AND observed_at <= ?',
-    ['tiki.vn', iso(now - MAX_SOURCE_AGE_MS), iso(now), iso(now)]);
+    const retained = await query('SELECT COUNT(*) AS retained_records FROM deal_feed WHERE domain = ? AND source_updated_at > ? AND source_updated_at <= ? AND observed_at >= ? AND observed_at <= ?',
+     ['tiki.vn', iso(now - MAX_SOURCE_AGE_MS), iso(now), iso(now - 6 * 3600000), iso(now)]);
    const count = retained.results?.[0]?.retained_records;
    if (Number.isSafeInteger(count) && count >= 0) retained_records = count;
   }
@@ -571,7 +578,7 @@ async function runDealSourceJob(options, {fetchImpl = (...args) => globalThis.fe
   need(['SHORT_PAGE', 'PROVIDER_COUNT_REACHED', 'PAGE_CAP_REACHED', 'RATE_LIMITED_PARTIAL'].includes(stop), 'DEAL_FETCH_INCOMPLETE');
   const received_at = iso(now());
   const safety = gateSafetyInput(pages.map(page => ({records: page.rows.map(row => ({...row,
-   name: decodeFeedText(row.name), observedPrice: money(row.discount)}))})), {now: now()});
+   name: decodeFeedText(row?.name), observedPrice: money(row?.discount)}))})), {now: now()});
   await writeSafetyAudit(safety.audit);
   const feed = collectDeals(pages, {domain: options.domain, approvedCategories, previousRows, now: now()});
   // In deal_feed, merchant is a display/shop name. The validated domain identifies

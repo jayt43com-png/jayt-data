@@ -1,0 +1,7 @@
+{
+ "source": "fixture",
+ "observed_at": "2026-11-07T03:00:00.000Z",
+ "invalid_envelopes": [null, [], {}, {"data": null}, {"data": {"data": {}}}],
+ "invalid_rows": [null, false, 0, "dòng lỗi", [], {}],
+ "retained_ages_ms": [0, 21600000, 21600001, 25200000, -1]
+}

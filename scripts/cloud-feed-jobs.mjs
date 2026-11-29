@@ -515,6 +515,14 @@ export function mergeSnapshotFeeds(base, previous, staged, jobs, {now = Date.now
  }
  if (jobs['venue-source']?.status === 'READY_OFFLINE' && staged['venue-source']) input.feeds.venueSources = staged['venue-source'];
  if (jobs['sale-source']?.status === 'READY_OFFLINE' && staged['sale-source']) input.saleCalendar = staged['sale-source'];
+ // A failed Tiki refresh must not renew the last good prices indefinitely.
+ // Only datafeed-owned rows expire here; independent price-check queue entries
+ // keep their existing source policy. Apply after every source merge.
+ input.catalog.records = input.catalog.records.filter(row => {
+  if ((row.platform ?? row.merchant) !== 'tiki' || row.domain !== 'tiki.vn') return true;
+  const observed = sourceTime(row.observed_at);
+  return Number.isFinite(observed) && observed <= now && now - observed <= 6 * 3600000;
+ });
  input.links = [...new Map(links.map(link => [link.destination_url, link])).values()];
  return input;
 }

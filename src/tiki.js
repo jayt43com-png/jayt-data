@@ -7,8 +7,9 @@ export const PRICE_TTL_MS = 12 * 3600000;
 // Source-layer fuse, independent of rotating page density and first-run floors.
 export function tikiSourceOutput(count, {failed = false, median = 282} = {}) {
  const valid = Number.isSafeInteger(count) && count >= 0;
- return {layer: 'nguon-hang', status: !failed && valid && count * 2 >= median ? 'PASS' : 'HELD',
-  median_records: median, minimum_records: Math.ceil(median / 2),
+ const validMedian = Number.isSafeInteger(median) && median > 0;
+ return {layer: 'nguon-hang', status: !failed && valid && count > 0 && validMedian && count * 2 >= median ? 'PASS' : 'HELD',
+  median_records: validMedian ? median : null, minimum_records: validMedian ? Math.ceil(median / 2) : null,
   observed_records: valid ? count : null};
 }
 const MAX_BYTES = 256 * 1024;
