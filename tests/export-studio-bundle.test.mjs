@@ -774,6 +774,78 @@ test('V2-11547: nhiều dự phòng lỗi trước mã tốt -> cổng kiểm h�
  assert.ok(errors.includes('BACKUP_COUPON_UNAVAILABLE:100000:shopee:shopee:missing-last'));
 });
 
+test('V2-11548: bundle cũ thiếu bảng hoặc danh sách dự phòng -> cổng xuất vẫn chấp nhận', async t => {
+ const bundle = await exportBackupFixture(t, [{discount_value: 20000}, {discount_value: 30000}]);
+ for (const mode of ['no-table', 'no-backups', 'empty-backups']) {
+  const legacy = structuredClone(bundle);
+  if (mode === 'no-table') delete legacy.snapshot.bestCouponByBasket;
+  else for (const byPlatform of Object.values(legacy.snapshot.bestCouponByBasket)) {
+   for (const cell of Object.values(byPlatform)) {
+    if (mode === 'no-backups') delete cell.backupCoupons;
+    else cell.backupCoupons = [];
+   }
+  }
+  assert.deepEqual(validateExportedBundle(legacy, {now: NOW}), [], mode);
+ }
+});
+
+test('V2-11548: thiếu kệ hoặc đúng item dự phòng -> báo từng giỏ, giữ sàn còn lại hợp lệ', async t => {
+ const rows = [{discount_value: 20000}, {discount_value: 30000}];
+ const bundle = await exportBackupFixture(t, rows, rows);
+ for (const platform of ['shopee', 'tiki']) for (const mode of ['no-shelf', 'no-item']) {
+  const broken = structuredClone(bundle);
+  const id = broken.snapshot.bestCouponByBasket['100000'][platform].backupCoupons[0].couponId;
+  if (mode === 'no-shelf') broken.snapshot.shelves = broken.snapshot.shelves.filter(s => s.id !== `vouchers-${platform}`);
+  else {
+   const shelf = broken.snapshot.shelves.find(s => s.id === `vouchers-${platform}`);
+   shelf.items = shelf.items.filter(item => item.id !== id);
+  }
+  const errors = validateExportedBundle(broken, {now: NOW}).filter(e => e.startsWith('BACKUP_COUPON_UNAVAILABLE:'));
+  assert.deepEqual(errors, Object.keys(bundle.snapshot.bestCouponByBasket)
+   .map(basket => `BACKUP_COUPON_UNAVAILABLE:${basket}:${platform}:${id}`));
+ }
+});
+
+test('V2-11548: route dự phòng mất tracking, chưa xác minh hoặc lệch đích -> cổng xuất từ chối', async t => {
+ const rows = [{discount_value: 20000}, {discount_value: 30000}];
+ const bundle = await exportBackupFixture(t, rows, rows);
+ for (const platform of ['shopee', 'tiki']) {
+  const id = bundle.snapshot.bestCouponByBasket['100000'][platform].backupCoupons[0].couponId;
+  const item = bundle.snapshot.shelves.find(s => s.id === `vouchers-${platform}`).items.find(v => v.id === id);
+  const route = bundle.routes.find(r => r.goPath === item.goPath);
+  for (const patch of [{aff_link: route.destination_url}, {status: 'pending'}, {fixtureOnly: true},
+   {aff_link: route.aff_link.replace(PUBLISHER_ID, '0000000000000000000')},
+   {destination_url: route.destination_url + '&khac=1'}]) {
+   const broken = structuredClone(bundle);
+   Object.assign(broken.routes.find(r => r.goPath === item.goPath), patch);
+   const errors = validateExportedBundle(broken, {now: NOW});
+   assert.ok(errors.includes(`ROUTE_ENTRY_INVALID:${item.goPath}`));
+   for (const basket of Object.keys(bundle.snapshot.bestCouponByBasket)) {
+    assert.ok(errors.includes(`BACKUP_COUPON_UNAVAILABLE:${basket}:${platform}:${id}`));
+   }
+  }
+ }
+});
+
+test('V2-11548: hai mươi tham chiếu route lỗi trước route tốt -> cổng kiểm đủ, không báo nhầm mã tốt', async t => {
+ const rows = Array.from({length: 23}, (_, i) => ({discount_value: 10000 + i * 1000}));
+ const bundle = await exportBackupFixture(t, rows, rows);
+ assert.deepEqual(validateExportedBundle(bundle, {now: NOW}), []);
+ for (const platform of ['shopee', 'tiki']) {
+  const shelf = bundle.snapshot.shelves.find(s => s.id === `vouchers-${platform}`);
+  const invalid = Array.from({length: 20}, (_, i) => ({couponId: shelf.items[i % (shelf.items.length - 1)].id, discount_vnd: 10000}));
+  const valid = {couponId: shelf.items.at(-1).id, discount_vnd: 10000};
+  for (const entry of invalid) {
+   const item = shelf.items.find(v => v.id === entry.couponId);
+   bundle.routes.find(r => r.goPath === item.goPath).status = 'pending';
+  }
+  bundle.snapshot.bestCouponByBasket['100000'][platform].backupCoupons = [...invalid, valid];
+  const errors = validateExportedBundle(bundle, {now: NOW})
+   .filter(e => e.startsWith(`BACKUP_COUPON_UNAVAILABLE:100000:${platform}:`));
+  assert.deepEqual(errors, invalid.map(entry => `BACKUP_COUPON_UNAVAILABLE:100000:${platform}:${entry.couponId}`));
+ }
+});
+
 test('Wave 7: khử trùng Royal Towel, ưu tiên 65K-650K đầu kệ, đẩy <65K xuống nửa dưới, gắn deal_bucket và xuất evoucherDeals43 sạch', async () => {
  const mkShelfItem = (id, platform, title, priceVnd, extra = {}) => ({
   id,
