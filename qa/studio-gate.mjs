@@ -105,11 +105,25 @@ export function assessPage(sample, config, allowMinor = false) {
  return {...sample, issues, status: blocking.length ? 'FAIL' : issues.length ? 'WARN' : 'PASS', blocking: blocking.length};
 }
 
+export function staleCopyIssues() {
+ const text = document.body?.innerText;
+ if (typeof text !== 'string') throw Error('NG02_TEXT_UNAVAILABLE');
+ const warning = /(?<![\p{L}\p{N}_])(?:giá\s+ở\s+kệ\s+này\s+đã\s+cũ|gia\s+o\s+ke\s+nay\s+da\s+cu)(?![\p{L}\p{N}_])/iu;
+ return warning.test(text.normalize('NFC'))
+  ? [{id: 'NG-02', impact: 'serious', target: 'body', message: 'Cảnh báo giá cũ còn hiển thị.'}] : [];
+}
+
 export async function auditPage(browser, url, config, axeSource) {
- const context = await browser.newContext({viewport: config.viewport, isMobile: true, hasTouch: true,
+ const context = await browser.newContext({viewport: config.viewport, isMobile: config.viewport.width === 375, hasTouch: true,
   deviceScaleFactor: 1, serviceWorkers: 'block'});
  try {
   const page = await context.newPage();
+  const consoleIssues = [];
+  page.on('console', message => {
+   if (['error', 'warning'].includes(message.type())) consoleIssues.push({id: 'console-' + message.type(),
+    impact: 'serious', message: message.text()});
+  });
+  page.on('pageerror', error => consoleIssues.push({id: 'page-error', impact: 'serious', message: error.message}));
   const cdp = await context.newCDPSession(page);
   await cdp.send('Network.enable');
   await cdp.send('Network.setCacheDisabled', {cacheDisabled: true});
@@ -127,6 +141,7 @@ export async function auditPage(browser, url, config, axeSource) {
   if (!['largest-contentful-paint', 'layout-shift'].every(type => vitals?.supported.includes(type))) {
    throw Error('PERFORMANCE_OBSERVER_UNSUPPORTED');
   }
+  const copyIssues = await page.evaluate(staleCopyIssues);
   await page.evaluate(axeSource);
   const axe = await page.evaluate(async tags => window.axe.run(document, {
    runOnly: {type: 'tag', values: tags}, resultTypes: ['violations', 'incomplete']
@@ -134,6 +149,7 @@ export async function auditPage(browser, url, config, axeSource) {
   const issues = axe.violations.flatMap(rule => rule.nodes.map(node => ({id: rule.id, impact: rule.impact,
    target: node.target, html: node.html, message: node.failureSummary, help: rule.helpUrl})));
   issues.push(...await page.evaluate(smallTargets, config.thresholds.touchPx));
+  issues.push(...copyIssues, ...consoleIssues);
   return {url, finalUrl: page.url(), vitals, issues,
    manualReview: axe.incomplete.map(rule => ({id: rule.id, targets: rule.nodes.map(node => node.target), help: rule.helpUrl}))};
  } finally {
@@ -147,11 +163,14 @@ export async function runGate({baseUrl, config, allowMinor = false, tools, audit
  const browser = await tools.chromium.launch({headless: true});
  try {
   const pages = [];
-  for (const url of urls) {
+  const viewports = [config.viewport, {width: 1280, height: 800}]
+   .filter((viewport, index, all) => all.findIndex(value => value.width === viewport.width) === index);
+  for (const viewport of viewports) for (const url of urls) {
+   const profile = {...config, viewport};
    try {
-    pages.push(assessPage(await audit(browser, url, config, tools.axeSource), config, allowMinor));
+    pages.push({...assessPage(await audit(browser, url, profile, tools.axeSource), profile, allowMinor), viewport});
    } catch (error) {
-    pages.push({url, status: 'FAIL', blocking: 1, issues: [{id: 'audit-error', impact: 'critical', message: error.message}]});
+    pages.push({url, viewport, status: 'FAIL', blocking: 1, issues: [{id: 'audit-error', impact: 'critical', message: error.message}]});
    }
   }
   return {status: pages.some(page => page.status === 'FAIL') ? 'FAIL' : pages.some(page => page.status === 'WARN') ? 'WARN' : 'PASS',
@@ -163,7 +182,7 @@ export async function runGate({baseUrl, config, allowMinor = false, tools, audit
 
 export function printReport(report, log = console.log) {
  for (const page of report.pages) {
-  log(`${page.status} ${page.url} | LCP=${page.vitals?.lcpMs ?? 'không đo được'}ms CLS=${page.vitals?.cls ?? 'không đo được'}`);
+  log(`${page.status} ${page.url} | viewport=${page.viewport?.width ?? '?'} | LCP=${page.vitals?.lcpMs ?? 'không đo được'}ms CLS=${page.vitals?.cls ?? 'không đo được'}`);
   for (const issue of page.issues) log(JSON.stringify(issue));
   for (const review of page.manualReview || []) log('CẦN KIỂM THỦ CÔNG ' + JSON.stringify(review));
  }

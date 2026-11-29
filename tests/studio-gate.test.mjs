@@ -2,7 +2,7 @@ import test from 'node:test';
 import assert from 'node:assert/strict';
 import {readFile} from 'node:fs/promises';
 import {runInNewContext} from 'node:vm';
-import {assessPage, auditPage, smallTargets, observeVitals, pageUrls, runGate, printReport, validateConfig} from '../qa/studio-gate.mjs';
+import {assessPage, auditPage, smallTargets, staleCopyIssues, observeVitals, pageUrls, runGate, printReport, validateConfig} from '../qa/studio-gate.mjs';
 import {main} from '../qa/smoke.mjs';
 import {lintWorkflow} from '../scripts/lint-workflows.mjs';
 
@@ -55,7 +55,8 @@ test('each page reports separately, continues after errors, closes browser and c
    if (++calls === 1) throw Error('HTTP_404');
    return {...fixture.pages[1], url};
   }});
- assert.equal(calls, 2);
+ assert.equal(calls, config.pages.length * 2);
+ assert.deepEqual(report.pages.map(page => page.viewport.width), [375, 375, 1280, 1280]);
  assert.equal(closed, true);
  assert.equal(report.status, 'FAIL');
  const lines = [];
@@ -64,12 +65,21 @@ test('each page reports separately, continues after errors, closes browser and c
  assert.ok(lines.some(line => line.includes('#status')));
  assert.ok(lines.some(line => line.includes('lcp-budget')));
  assert.ok(lines.some(line => line.includes('cls-budget')));
+ assert.ok(lines.some(line => line.includes('viewport=1280')));
  assert.equal(lines.at(-1), 'STUDIO_GATE FAIL');
 });
 
 test('browser adapter applies cold 4G and CPU before navigation, measures before axe, closes context', async () => {
  const events = [];
  const page = {
+  on: (name, callback) => {
+   events.push(['listen', name]);
+   if (name === 'console') {
+    callback({type: () => 'log', text: () => 'fixture log'});
+    for (const type of ['error', 'warning']) callback({type: () => type, text: () => 'fixture ' + type});
+   }
+   if (name === 'pageerror') callback(Error('fixture exception'));
+  },
   addInitScript: async () => events.push(['observer']),
   goto: async () => { events.push(['navigate']); return {ok: () => true}; },
   url: () => pass.url,
@@ -77,6 +87,7 @@ test('browser adapter applies cold 4G and CPU before navigation, measures before
   evaluate: async (fn) => {
    if (typeof fn === 'string') { events.push(['axe']); return; }
    if (fn.name === 'smallTargets') return [];
+   if (fn.name === 'staleCopyIssues') return [{id: 'NG-02', impact: 'serious'}];
    if (fn.toString().includes('window.axe.run')) return {violations: [], incomplete: []};
    events.push(['vitals']);
    return {...pass.vitals, supported: ['largest-contentful-paint', 'layout-shift']};
@@ -87,12 +98,15 @@ test('browser adapter applies cold 4G and CPU before navigation, measures before
   return {newPage: async () => page, newCDPSession: async () => ({send: async (...args) => events.push(args)}),
    close: async () => events.push(['close'])};
  }};
- await auditPage(browser, pass.url, config, '/* fixture axe source */');
+ const sample = await auditPage(browser, pass.url, config, '/* fixture axe source */');
+ assert.deepEqual(sample.issues.map(issue => issue.id), ['NG-02', 'console-error', 'console-warning', 'page-error']);
+ assert.equal(assessPage(sample, config, true).status, 'FAIL');
  const index = name => events.findIndex(event => event[0] === name);
  assert.ok(index('Network.setCacheDisabled') < index('navigate'));
  assert.ok(index('Network.emulateNetworkConditions') < index('navigate'));
  assert.ok(index('Emulation.setCPUThrottlingRate') < index('navigate'));
  assert.ok(index('observer') < index('navigate'));
+ assert.ok(index('listen') < index('navigate'));
  assert.ok(index('vitals') < index('axe'));
  assert.equal(events[index('Network.emulateNetworkConditions')][1].downloadThroughput, 200000);
  assert.equal(events.at(-1)[0], 'close');
@@ -164,4 +178,92 @@ test('touch gate ignores focus-only headings but still blocks small touch action
  ]);
  assert.equal(assessPage({...pass, issues: []}, config).status, 'PASS');
  assert.equal(assessPage({...pass, issues: Array.from(issues)}, config, true).status, 'FAIL');
+});
+
+const renderedIssues = text => Array.from(runInNewContext('(' + staleCopyIssues.toString() + ')()', {
+ document: {body: {innerText: text}}
+}));
+
+test('NG-02 preview: câu cũ đã render -> lỗi serious không được allow-minor bỏ qua', () => {
+ const issues = renderedIssues('Giá ở kệ này đã cũ');
+ assert.equal(issues.length, 1);
+ assert.equal(issues[0].id, 'NG-02');
+ assert.equal(assessPage({...pass, issues}, config, true).status, 'FAIL');
+ for (const text of ['Xem lựa chọn ở kệ khác.', '', 'Món hôm nay đã hết hạn.', 'Bạn đã xem hết món.'])
+  assert.equal(renderedIssues(text).length, 0, text);
+});
+
+test('NG-02 preview: thiếu văn bản -> lỗi đo, không coi là sạch', () => {
+ for (const text of [undefined, null, 0]) assert.throws(() => renderedIssues(text), /NG02_TEXT_UNAVAILABLE/);
+ assert.throws(() => runInNewContext('(' + staleCopyIssues.toString() + ')()', {document: {}}), /NG02_TEXT_UNAVAILABLE/);
+});
+
+test('NG-02 preview: dấu ghép, chữ hoa, khoảng trắng, ranh giới từ -> bắt đúng câu', () => {
+ const warning = 'Giá ở kệ này đã cũ';
+ for (const text of [warning.normalize('NFD'), warning.toUpperCase(), warning.replaceAll(' ', '\u00a0\n'), 'Gia o ke nay da cu.'])
+  assert.equal(renderedIssues(text).length, 1, text);
+ for (const text of ['x' + warning, warning + 'z', 'Sách cũ giá 60.000đ.'])
+  assert.equal(renderedIssues(text).length, 0, text);
+});
+
+test('NG-02 preview: 1000 câu lỗi và bỏ điều kiện chặn -> vẫn bắt được lỗi', () => {
+ assert.equal(renderedIssues(Array(1000).fill('Giá ở kệ này đã cũ').join('\n')).length, 1);
+ const source = staleCopyIssues.toString();
+ const mutant = source.replace("warning.test(text.normalize('NFC'))", 'false');
+ assert.notEqual(mutant, source);
+ const issues = runInNewContext('(' + mutant + ')()', {document: {body: {innerText: 'Giá ở kệ này đã cũ'}}});
+ assert.throws(() => assert.equal(issues.length, 1), assert.AssertionError);
+});
+
+test('NG-02 preview: chỉ desktop có lỗi và mọi trang đều lỗi -> cổng không bỏ lượt đo', async () => {
+ for (const allBad of [false, true]) {
+  const seen = [];
+  const report = await runGate({baseUrl: 'https://preview.example', config, allowMinor: true,
+   tools: {chromium: {launch: async () => ({close: async () => {}})}},
+   audit: async (_browser, url, profile) => {
+    seen.push([url, profile.viewport.width]);
+    return {...pass, url, issues: renderedIssues(allBad || profile.viewport.width === 1280 ? 'Giá ở kệ này đã cũ' : '')};
+   }});
+  assert.equal(report.status, 'FAIL');
+  assert.equal(report.pages.filter(page => page.status === 'FAIL').length, config.pages.length * (allBad ? 2 : 1));
+  for (const path of config.pages) for (const width of [375, 1280])
+   assert.ok(seen.some(([url, measured]) => url === new URL(path, 'https://preview.example').href && measured === width));
+ }
+});
+
+test('console preview: sạch, log, warning, error, exception và 1000 lỗi -> đánh giá đúng', async () => {
+ for (const [kind, count, expected] of [['log', 1, 0], ['error', 0, 0], ['warning', 1, 1],
+  ['error', 1, 1], ['pageerror', 1, 1], ['error', 1000, 1000]]) {
+  const listeners = {};
+  let closed = false;
+  const page = {
+   on: (event, listener) => { listeners[event] = listener; },
+   addInitScript: async () => {},
+   goto: async () => {
+    for (let index = 0; index < count; index++) {
+     if (kind === 'pageerror') listeners.pageerror(Error('fixture exception'));
+     else listeners.console({type: () => kind, text: () => 'fixture console'});
+    }
+    return {ok: () => true};
+   },
+   url: () => pass.url,
+   waitForTimeout: async () => {},
+   evaluate: async fn => {
+    if (typeof fn === 'string') return;
+    if (['smallTargets', 'staleCopyIssues'].includes(fn.name)) return [];
+    if (fn.toString().includes('window.axe.run')) return {violations: [], incomplete: []};
+    return {...pass.vitals, supported: ['largest-contentful-paint', 'layout-shift']};
+   }
+  };
+  const browser = {newContext: async options => {
+   assert.equal(options.viewport.width, 1280);
+   assert.equal(options.isMobile, false);
+   return {newPage: async () => page, newCDPSession: async () => ({send: async () => {}}),
+    close: async () => { closed = true; }};
+  }};
+  const sample = await auditPage(browser, pass.url, {...config, viewport: {width: 1280, height: 800}}, 'fixture axe');
+  assert.equal(closed, true);
+  assert.equal(sample.issues.length, expected, kind);
+  assert.equal(assessPage(sample, config, true).status, expected ? 'FAIL' : 'PASS', kind);
+ }
 });
