@@ -1,0 +1,13 @@
+{
+ "source": "fixture",
+ "observed_at": "2026-11-07T03:00:00.000Z",
+ "test_median_records": 8,
+ "cases": [
+  {"id": "100001", "name": "Sách mẫu", "price": 500000, "discount": 350000, "status_discount": null, "discount_rate": null},
+  {"id": "100002", "name": "Bút mẫu", "price": 200000, "discount": 160000, "status_discount": null, "discount_rate": 0.2},
+  {"id": "100003", "name": "Vở mẫu", "price": 300000, "discount": 210000, "status_discount": 1, "discount_rate": null},
+  {"id": "100004", "name": "Đèn mẫu", "price": 800000, "discount": 400000, "status_discount": "", "discount_rate": ""},
+  {"id": "100005", "name": "Bình mẫu", "price": 450000, "discount": 315000, "status_discount": 1, "discount_rate": 0.3},
+  {"id": "100006", "name": "Thước mẫu", "price": 100000, "discount": 79999, "status_discount": "  ", "discount_rate": null}
+ ]
+}

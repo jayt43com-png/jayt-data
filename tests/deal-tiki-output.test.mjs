@@ -7,15 +7,24 @@ import {collectDeals, fetchDealPages, parseDealRow, runDealJob} from '../scripts
 
 globalThis.fetch = () => assert.fail('REAL_NETWORK_FORBIDDEN');
 const fixture = JSON.parse(await readFile(new URL('./fixtures/V2-11473/tiki-null-metadata.json', import.meta.url), 'utf8'));
+const cases = JSON.parse(await readFile(new URL('./fixtures/V2-11504/tiki-metadata-cases.json', import.meta.url), 'utf8'));
 const now = () => Date.parse(fixture.observed_at);
-const rows = count => Array.from({length: count}, (_, i) => ({...fixture.product,
- product_id: String(100001 + i), aff_link: fixture.product.aff_link.replace('100001', String(100001 + i))}));
+// Deliberately small, varied synthetic cases: not a captured production feed.
+// Production cause/count must be checked against real feed/logs in phase 2.
+const products = cases.cases.map(({id, ...patch}) => ({...fixture.product, ...patch,
+ source: cases.source, observed_at: cases.observed_at, product_id: id,
+ aff_link: fixture.product.aff_link.replaceAll(fixture.product.product_id, id)}));
 const pages = records => [{rows: records, evidence: {source: 'fixture', observed_at: fixture.observed_at}}];
 const collect = records => collectDeals(pages(records), {domain: 'tiki.vn', previousRows: 1, now: now()});
 const parse = patch => parseDealRow({...fixture.product, ...patch}, 'tiki.vn', [], now());
-const productApi = async url => new Response(JSON.stringify({id: Number(new URL(url).pathname.split('/').pop()),
- price: fixture.product.discount, current_seller: {price: fixture.product.discount}, inventory_status: 'available'}),
+const productApi = async url => {
+ const id = new URL(url).pathname.split('/').pop();
+ const product = products.find(row => row.product_id === id);
+ assert.ok(product, 'Product API fixture must match an explicit case');
+ return new Response(JSON.stringify({id: Number(id),
+ price: product.discount, current_seller: {price: product.discount}, inventory_status: 'available'}),
  {headers: {'content-type': 'application/json', date: new Date(now()).toUTCString()}});
+};
 
 for (const value of [null, undefined, '', '  ']) {
  test(`Tiki trạng thái thiếu ${JSON.stringify(value)}: đủ hai giá -> giữ đúng giá và nguồn`, () => {
@@ -63,7 +72,7 @@ test('Phạm vi parser: metadata thiếu ở sàn khác -> giữ quy tắc cũ',
  assert.equal(parseDealRow({...row, status_discount: null, discount_rate: 0.3}, row.domain, [row.cate], now()).held, 'DEAL_STATUS_INACTIVE');
 });
 test('Tiki tải hỗn hợp: nhiều dòng lỗi và trùng id -> giữ các dòng hợp lệ phía sau', () => {
- const valid = rows(fixture.median_records);
+ const valid = products;
  const bad = valid.map(row => ({...row, product_id: 'bad-' + row.product_id, discount: 0}));
  const result = collect([...bad, ...valid, valid[0]]);
  assert.equal(result.records.length, valid.length);
@@ -73,8 +82,8 @@ test('Tiki tải hỗn hợp: nhiều dòng lỗi và trùng id -> giữ các d�
  assert.throws(() => collect([]), /DEAL_EMPTY/);
  assert.throws(() => collect(bad), /DEAL_NO_SELECTION/);
 });
-test('Tiki phễu thật: sáu trang fixture -> ít nhất nửa trung vị, hợp đồng PASS', async () => {
- const products = rows(fixture.median_records), requests = [];
+test('Tiki phễu offline: các ca metadata và giá khác nhau -> giữ đúng từng món, hợp đồng fixture PASS', async () => {
+ const requests = [];
  const fetched = await fetchDealPages('fixture', {domain: 'tiki.vn', now, fetchImpl: async url => {
   const page = Number(new URL(url).searchParams.get('page'));
   requests.push(page);
@@ -84,19 +93,24 @@ test('Tiki phễu thật: sáu trang fixture -> ít nhất nửa trung vị, h�
  const feed = collectDeals(fetched.pages, {domain: 'tiki.vn', previousRows: products.length, now: now()});
  assert.equal(requests.length, Math.ceil(products.length / 50));
  assert.equal(feed.records.length, products.length);
- assert.ok(feed.records.every(row => row.price_vnd === 350000 && row.listing_price_vnd === 500000 && row.discountEvidence));
- const result = await runDealJob({domain: 'tiki.vn', pagesOverride: fetched}, {now, fetchImpl: productApi});
+ assert.deepEqual(feed.records.map(row => [row.product_id, row.price_vnd, row.listing_price_vnd, row.discount_rate]),
+  products.map(row => [row.product_id, row.discount, row.price, Math.round((row.price - row.discount) / row.price * 100)]));
+ const result = await runDealJob({domain: 'tiki.vn', pagesOverride: fetched},
+  {now, fetchImpl: productApi, sourceMedian: cases.test_median_records});
  assert.equal(result.status, 'DRY_RUN');
- assert.ok(result.records >= fixture.median_records / 2);
+ assert.equal(result.records, feed.records.length);
+ assert.equal(result.output_contract.median_records, cases.test_median_records);
  assert.equal(result.output_contract.status, 'PASS');
  assert.equal(result.output_contract.observed_records, feed.records.length);
  assert.equal(result.exit_code, 0);
+ assert.equal(result.price_check.checked, feed.records.length);
  assert.equal(result.price_check.matched, result.price_check.checked);
 });
 for (const offset of [0, -1]) {
  test(`Tiki biên hợp đồng ${offset}: nửa trung vị -> ${offset ? 'HELD' : 'PASS'}`, async () => {
-  const count = fixture.median_records / 2 + offset;
-  const result = await runDealJob({domain: 'tiki.vn', pagesOverride: pages(rows(count))}, {now, fetchImpl: productApi});
+  const count = cases.test_median_records / 2 + offset;
+  const result = await runDealJob({domain: 'tiki.vn', pagesOverride: pages(products.slice(0, count))},
+   {now, fetchImpl: productApi, sourceMedian: cases.test_median_records});
   assert.equal(result.output_contract.status, offset ? 'HELD' : 'PASS');
   assert.equal(result.output_contract.observed_records, count);
   assert.equal(result.exit_code, offset ? 1 : 0);
