@@ -1,6 +1,6 @@
 {
  "schema": "jayt-movie-showtimes-v1",
- "observed_at": "2026-11-29T14:04:33.867Z",
+ "observed_at": "2026-11-29T15:17:50.788Z",
  "cinemas": [
   {
    "cinema_id": "metiz-danang",
@@ -22,23 +22,6 @@
         }
        ],
        "poster_url": "https://admin.metiz.vn/Fileuploads/images/poster%20film/470x700-fil.png"
-      },
-      {
-       "title": "TRẠI GIAM HẠNH PHÚC",
-       "rating": "T16",
-       "slots": [
-        {
-         "time": "21:35",
-         "room": "Rạp 05",
-         "format": "2D"
-        },
-        {
-         "time": "22:05",
-         "room": "Rạp 04",
-         "format": "2D"
-        }
-       ],
-       "poster_url": "https://admin.metiz.vn/Fileuploads/images/poster%20film/350x495-tghp.jpg"
       }
      ]
     },
@@ -290,19 +273,7 @@
    "days": [
     {
      "date": "2026-11-29",
-     "movies": [
-      {
-       "title": "TRẠI GIAM HẠNH PHÚC",
-       "rating": "T16",
-       "slots": [
-        {
-         "time": "21:30",
-         "room": "Screen01",
-         "format": "2D"
-        }
-       ]
-      }
-     ]
+     "movies": []
     },
     {
      "date": "2026-11-30",
@@ -431,22 +402,22 @@
        ]
       },
       {
-       "title": "HEXED: THẾ GIỚI PHÉP THUẬT",
-       "rating": null,
+       "title": "ĐIỂM MÙ",
+       "rating": "T16",
        "slots": [
         {
-         "time": "11:55",
+         "time": "08:40",
          "room": "Screen03",
          "format": "2D"
         }
        ]
       },
       {
-       "title": "ĐIỂM MÙ",
-       "rating": "T16",
+       "title": "HEXED: THẾ GIỚI PHÉP THUẬT",
+       "rating": null,
        "slots": [
         {
-         "time": "08:40",
+         "time": "11:55",
          "room": "Screen03",
          "format": "2D"
         }
