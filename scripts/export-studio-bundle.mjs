@@ -4884,7 +4884,7 @@ export async function exportStudioBundle({
   for (const row of liveDealsMulti) {
    const g = galleryRaw?.items?.[row.id];
    if (!g || !Array.isArray(g.urls) || !(now - parseTimeMs(g.fetched_at) < 7 * DAY_MS)) continue;
-   const urls = g.urls.filter(u => /^https:\/\/(salt\.tikicdn\.com|cdn2\.cellphones\.com\.vn)\//.test(u)).slice(0, 5);
+   const urls = g.urls.filter(u => /^https:\/\/(salt\.tikicdn\.com|cdn2\.cellphones\.com\.vn|lzd-img-global\.slatic\.net)\//.test(u)).slice(0, 5);
    if (urls.length >= 2) row.gallery = urls;
   }
  }

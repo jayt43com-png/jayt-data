@@ -19,6 +19,44 @@ export function cellphonesGallery(html, pageUrl) {
  const all = [...new Set(String(html).match(/https:\/\/cdn2\.cellphones\.com\.vn\/[^"' )\\]+\.(?:jpe?g|png|webp)/gi) || [])];
  return all.filter(u => u.toLowerCase().includes(slug.toLowerCase())).slice(0, 5);
 }
+/** Lazada product page gallery thumbs (img.lazcdn.com ..._80x80q80...) -> same picture at 720px on lzd-img-global.slatic.net (CSP-allowed host). */
+export function lazadaGallery(thumbs) {
+ const out = [];
+ for (const t of thumbs || []) {
+  const m = /^https:\/\/(?:img\.lazcdn\.com|lzd-img-global\.slatic\.net)(\/g\/(?:p|ff\/kf)\/[A-Za-z0-9]+\.(?:jpg|jpeg|png))_\d+x\d+q\d+\.(?:jpg|jpeg|png)_\.webp$/i.exec(String(t));
+  if (!m) continue;
+  const u = `https://lzd-img-global.slatic.net${m[1]}_720x720q80.${m[1].split('.').pop()}_.webp`;
+  if (!out.includes(u)) out.push(u);
+ }
+ return out.slice(0, 5);
+}
+async function lazadaGalleries(rows, items, stats) {
+ const {createRequire} = await import('node:module');
+ const require = createRequire(import.meta.url);
+ let pw = null;
+ for (const c of [process.env.PLAYWRIGHT_DIR, 'playwright', 'D:\\Công Việc MMO\\OPC JayT\\JayT-Dự Án Giá Trị Cộng Đồng\\node_modules\\playwright'].filter(Boolean)) { try { pw = require(c); break; } catch { /* next */ } }
+ if (!pw) { stats.lazada = 'NO_PLAYWRIGHT'; return; }
+ const browser = await pw.chromium.launch({headless: true});
+ try {
+  const ctx = await browser.newContext({locale: 'vi-VN', userAgent: UA});
+  for (const r of rows) {
+   let target; try { target = new URL(r.affiliateUrl).searchParams.get('url'); } catch { continue; }
+   if (!target) continue;
+   stats.checked++;
+   const page = await ctx.newPage();
+   try {
+    await page.goto(target, {waitUntil: 'domcontentloaded', timeout: 40000});
+    await page.waitForTimeout(5000);
+    if (/captcha|punish|x5secdata/i.test(page.url())) { stats.lazadaBlocked = true; stats.err++; break; }
+    const thumbs = await page.evaluate(() => [...document.querySelectorAll('.item-gallery__thumbnail img')].map(i => i.currentSrc || i.src));
+    const urls = lazadaGallery(thumbs);
+    if (urls.length) { items[r.id] = {urls, source_url: target, fetched_at: new Date().toISOString()}; stats.ok++; } else stats.empty++;
+   } catch { stats.err++; }
+   finally { await page.close().catch(() => {}); }
+   await new Promise(x => setTimeout(x, 4000));
+  }
+ } finally { await browser.close().catch(() => {}); }
+}
 export function tikiIds(productUrl) {
  const u = new URL(productUrl), m = /-p(\d+)\.html$/.exec(u.pathname);
  return m ? {pid: m[1], spid: u.searchParams.get('spid')} : null;
@@ -55,6 +93,9 @@ async function main() {
   } catch { stats.err++; }
   await new Promise(x => setTimeout(x, r.platform === 'Tiki' ? 1200 : 400));
  }
+ // Lazada (29/11): product page read in Chromium, gallery thumbs -> 720px; polite (4 s per page), stops at the first challenge page.
+ const lzRows = (bundle.snapshot?.liveDealsMulti || bundle.liveDealsMulti || []).filter(r => r.platform === 'Lazada' && !(items[r.id] && now - Date.parse(items[r.id].fetched_at) < 72 * 3600000)).slice(0, Number(arg('--lazada-max', 30)));
+ if (lzRows.length) await lazadaGalleries(lzRows, items, stats);
  await mkdir(dirname(OUT), {recursive: true});
  await writeFile(OUT, JSON.stringify({schema: 'deal-gallery-v1', generatedAt: new Date().toISOString(), items}, null, 1) + '\n');
  const withThree = Object.values(items).filter(v => v.urls.length >= 3).length;
