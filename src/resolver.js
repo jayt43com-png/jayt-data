@@ -4,6 +4,7 @@ import schema from '../config/site-snapshot-v1.schema.json' with {type: 'json'};
 import {createDeeplinkFactory} from '../lib/deeplink-factory.mjs';
 import {expandLink, productIdentity, registeredProduct, resolveCoupons, verifyIssuedAffiliate as verifyAffiliate} from '../lib/link-resolver.mjs';
 import {entertainmentAction} from '../lib/entertainment-links.mjs';
+import {hydrateResolverLinks} from '../lib/payload-compact.mjs';
 import {goAffiliateLink} from '../lib/affiliate-routes.mjs';
 import {queueTraffic} from './traffic.js';
 import {guardRecord} from '../lib/truth-and-affiliate-guard.mjs';
@@ -74,7 +75,7 @@ export async function resolverFetch(request, env = {}, {now = Date.now(), bundle
    if (controller.signal.aborted) return unavailable('RESOLVER_TIMEOUT', 504);
    if (stored.snapshot.fixtureOnly && !fixtureOnly) return unavailable('SNAPSHOT_HELD', 503);
    const resolver = stored.resolver ?? {};
-   const links = snapshotRegistry([...new Map([...(stored.routes ?? []), ...(resolver.links ?? [])].map(link => [link.goPath, link])).values()]);
+   const links = snapshotRegistry([...new Map([...(stored.routes ?? []), ...hydrateResolverLinks(resolver.links ?? [], stored.routes ?? [])].map(link => [link.goPath, link])).values()]);
    const snapshot = fixtureOnly && stored.snapshot.fixtureOnly ? stored.snapshot : currentSnapshot(stored.snapshot, {now, links});
    if (validateSnapshot(snapshot, schema, {now, links, allowFixtures: fixtureOnly}).status !== 'PASS') return unavailable('SNAPSHOT_HELD', 503);
    const product = (resolver.products ?? resolver.catalog ?? []).find(row => {

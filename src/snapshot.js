@@ -1,6 +1,7 @@
 import schema from '../config/site-snapshot-v1.schema.json' with {type: 'json'};
 import {currentSnapshot, validateSnapshot, snapshotGoPath, snapshotRegistry} from '../lib/site-snapshot.mjs';
 import {goAffiliateLink} from '../lib/affiliate-routes.mjs';
+import {hydrateResolverLinks} from '../lib/payload-compact.mjs';
 import {cabinetResponse} from '../lib/live-cabinet.mjs';
 import {SNAPSHOT_READ} from '../lib/snapshot-store.mjs';
 import {resolverCouponAction} from '../lib/link-resolver.mjs';
@@ -33,7 +34,7 @@ export async function snapshotFetch(request, {now = Date.now(), data, routes, re
  routes = snapshotRegistry(routes);
  // Resolver coupons have their own verified registry; they need not be on a shelf.
  if (url.pathname.startsWith('/go/snapshot-') && data.fixtureOnly !== true && resolver?.fixtureOnly !== true) {
-  const links = snapshotRegistry(resolver?.links ?? []);
+  const links = snapshotRegistry(hydrateResolverLinks(resolver?.links ?? [], routes));
   const coupon = (resolver?.coupons ?? []).find(row => resolverCouponAction(row, {links, now}) === url.pathname);
   if (coupon) {
    const link = links.find(row => row.goPath === url.pathname);

@@ -13,6 +13,7 @@ import {runCouponSnapshotJob} from './coupon-snapshot-job.mjs';
 import {selectDeals, selectorInput} from './deal-selector.mjs';
 import {readFeedPriceHistory, price_min_30d} from '../lib/feed-price-history.mjs';
 import {dedupeHistoryCandidates} from '../lib/history-candidate-dedupe.mjs';
+import {hydrateResolverLinks} from '../lib/payload-compact.mjs';
 import {priceObservationsFor} from '../lib/list-price-evidence.mjs';
 import {buildDailyPicks} from '../lib/daily-picks.mjs';
 import {fetchVenueSources} from './venue-source-job.mjs';
@@ -523,7 +524,7 @@ export function mergeSnapshotFeeds(base, previous, staged, jobs, {now = Date.now
 export const retainedInput = payload => {
  const input = payload?.input;
  if (!input) return input;
- const withLinks = input.linksFromResolver ? {...input, links: payload.resolver?.links ?? [], linksFromResolver: undefined} : input;
+ const withLinks = input.linksFromResolver ? {...input, links: hydrateResolverLinks(payload.resolver?.links ?? [], payload.routes ?? []), linksFromResolver: undefined} : input;
  return withLinks.catalog?.recordsFromResolver ? {...withLinks, catalog: {...withLinks.catalog, records: payload.resolver?.catalog ?? [], recordsFromResolver: undefined}} : withLinks;
 };
 
