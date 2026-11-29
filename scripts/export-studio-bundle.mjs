@@ -51,6 +51,27 @@ export function dealHeat(row) {
  if (pct >= 20 && (low || sold >= 200 || rev >= 200 || pct >= 40) && (rating === null || rating >= 4.3)) return {hotLevel: 'hot', hotWhy: why.slice(0, 3)};
  return {};
 }
+export const DEAL_IMAGE_SHRINK_BYTES = Number(process.env.JAYT_DEAL_IMAGE_SHRINK_BYTES || 150 * 1024);
+/** Reduce deal pictures above DEAL_IMAGE_SHRINK_BYTES to fit 640x640 in place (ImageMagick 'magick'); skipped silently when magick is missing. Returns {checked, shrunk, savedBytes}. */
+export async function shrinkDealImages(dir, {limitBytes = DEAL_IMAGE_SHRINK_BYTES, magick = process.env.JAYT_MAGICK || 'magick'} = {}) {
+ const {execFileSync} = await import('node:child_process');
+ const res = {checked: 0, shrunk: 0, savedBytes: 0};
+ let names = [];
+ try { names = await readdir(dir); } catch { return res; }
+ for (const f of names) {
+  if (!/\.(jpe?g|png|webp)$/i.test(f)) continue;
+  const p = join(dir, f);
+  const before = (await stat(p)).size;
+  res.checked++;
+  if (before <= limitBytes) continue;
+  try {
+   execFileSync(magick, ['mogrify', '-resize', '640x640>', '-strip', '-quality', '80', p], {stdio: 'ignore', timeout: 60000});
+   const after = (await stat(p)).size;
+   if (after < before) { res.shrunk++; res.savedBytes += before - after; }
+  } catch { return res; }
+ }
+ return res;
+}
 export const MIN_IMAGE_BYTES = 1024;
 export const MAX_IMAGE_BYTES = 10 * 1024 * 1024;
 const DAY_MS = 24 * 3600000;
@@ -5094,6 +5115,9 @@ export async function exportStudioBundle({
  for (const f of await readdir(outAssetsDir)) {
   if (!usedAssetNames.has(f)) await rm(join(outAssetsDir, f), {force: true});
  }
+ // 29/11: platform pictures were stored at full size (340 files = 102.8 MB, avg 300 KB) and the preview package passed its 150 MB cap.
+ // Cards show them at <= ~320 CSS px, so anything over 150 KB is reduced to fit 640x640 (same file name and format, metadata stripped). Same picture, derived size (jayt-anh).
+ await shrinkDealImages(outAssetsDir);
 
  const bundlePath = join(outDataDir, 'site-snapshot-bundle.json');
  const tmpPath = bundlePath + '.tmp';
