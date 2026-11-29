@@ -29,13 +29,16 @@ test('offline runner: passing test writes a cache -> source bytes preserved', as
  await writeFile(join(root, 'tests/commonjs.test.cjs'), "require('node:fs').writeFileSync('state/commonjs.json', 'executed');");
  assert.equal(await testOffline({root, stdio: 'ignore'}), 0);
  assert.equal(await readFile(join(root, 'state/cache.json'), 'utf8'), 'original');
+ assert.deepEqual(await readdir(join(root, 'state')), ['cache.json']);
  assert.deepEqual((await readdir(root)).sort(), ['state', 'tests']);
 });
 
 test('offline runner: assertion fails -> nonzero exit and sandbox removed', async t => {
- const root = await fixture(t, "import assert from 'node:assert/strict'; assert.equal(1, 1);");
+ const root = await fixture(t, "import {writeFileSync} from 'node:fs'; writeFileSync('state/generated.json', 'fixture'); writeFileSync('generated.tmp', 'fixture');");
  await writeFile(join(root, 'tests/failing.test.cjs'), "require('node:assert/strict').equal(1, 2);");
  assert.equal(await testOffline({root, stdio: 'ignore'}), 1);
+ assert.equal(await readFile(join(root, 'state/cache.json'), 'utf8'), 'original');
+ assert.deepEqual(await readdir(join(root, 'state')), ['cache.json']);
  assert.deepEqual((await readdir(root)).sort(), ['state', 'tests']);
 });
 
@@ -48,19 +51,21 @@ test('offline runner: nested temporary checkout -> excluded from test copy', asy
 });
 
 test('offline runner: twenty failing cases -> failure propagates without changing source state', async t => {
- const root = await fixture(t, "import test from 'node:test'; for(let i=0;i<20;i++) test('failure '+i, () => {throw Error('fixture');});");
+ const root = await fixture(t, "import test from 'node:test'; import {writeFileSync} from 'node:fs'; for(let i=0;i<20;i++) test('failure '+i, () => {writeFileSync('state/generated-'+i+'.json', 'fixture'); throw Error('fixture');});");
  assert.equal(await testOffline({root, stdio: 'ignore'}), 1);
  assert.equal(await readFile(join(root, 'state/cache.json'), 'utf8'), 'original');
+ assert.deepEqual(await readdir(join(root, 'state')), ['cache.json']);
  assert.deepEqual((await readdir(root)).sort(), ['state', 'tests']);
 });
 
 test('offline runner: parallel workers keep independent caches', async t => {
- const body = "import {readFileSync, writeFileSync} from 'node:fs'; import assert from 'node:assert/strict'; assert.equal(readFileSync('state/cache.json', 'utf8'), 'original'); writeFileSync('state/cache.json', 'changed');";
+ const body = "import {readFileSync, writeFileSync} from 'node:fs'; import assert from 'node:assert/strict'; assert.equal(readFileSync('state/cache.json', 'utf8'), 'original'); writeFileSync('state/cache.json', 'changed'); writeFileSync('state/generated.json', 'fixture');";
  const root = await fixture(t, body);
  await writeFile(join(root, 'tests/second.test.mjs'), body);
  await writeFile(join(root, 'tests/third.test.mjs'), body);
  assert.equal(await testOffline({root, stdio: 'ignore'}), 0);
  assert.equal(await readFile(join(root, 'state/cache.json'), 'utf8'), 'original');
+ assert.deepEqual(await readdir(join(root, 'state')), ['cache.json']);
  assert.deepEqual((await readdir(root)).sort(), ['state', 'tests']);
 });
 
@@ -98,6 +103,17 @@ test('offline runner: no matching tests -> nonzero exit and sandbox removed', as
  assert.equal(await testOffline({root, pattern: 'tests/missing-*.test.*', stdio: 'ignore'}), 1);
  assert.equal(await readFile(join(root, 'state/cache.json'), 'utf8'), 'original');
  assert.deepEqual((await readdir(root)).sort(), ['state', 'tests']);
+});
+
+test('offline runner: bỏ dọn bản sao -> kiểm tra tệp phụ bắt được lỗi', async t => {
+ const root = await fixture(t, "import {writeFileSync} from 'node:fs'; writeFileSync('state/generated.json', 'fixture');");
+ const source = await readFile(new URL('../scripts/test-offline.mjs', import.meta.url), 'utf8');
+ const mutated = source.replace('await rm(sandbox, {recursive: true, force: true});', '');
+ assert.notEqual(mutated, source);
+ const copy = await import(`data:text/javascript;base64,${Buffer.from(mutated).toString('base64')}`);
+ assert.equal(await copy.testOffline({root, stdio: 'ignore'}), 0);
+ const awaitedEntries = (await readdir(root)).sort();
+ assert.throws(() => assert.deepEqual(awaitedEntries, ['state', 'tests']), {code: 'ERR_ASSERTION'});
 });
 
 async function runCli(root) {
