@@ -13,6 +13,64 @@ import {couponMultiSample} from '../fixtures/coupon-multi.sample.mjs';
 globalThis.fetch = () => assert.fail('NETWORK_FORBIDDEN');
 const optimize = (input = optimizerSample(), options = {}) => optimizeCoupons(input, {now, config, ...options});
 
+test('KC-03 ranking: one real dead report -> cheaper unreported code leads snapshot without deleting reported code', () => {
+ const input = optimizerSample();
+ input.events = [input.events[0]];
+ const output = optimize(input), cell = output.bestCouponByBasket[100000].shopee;
+ assert.equal(cell.coupon.id, 'TESTONLY_shopee_37');
+ assert.equal(cell.discount_vnd, 47000);
+ assert.equal(output.recheckQueue.length, 0);
+ assert.ok(cell.ranking.some(entry => entry.coupon.id === 'TESTONLY_shopee_38'));
+ const shelf = {id: 'vouchers-shopee', items: ['37', '38'].map(id => ({id: 'shopee:TESTONLY_shopee_' + id, status: 'AVAILABLE'}))};
+ assert.equal(publicBasketTable(output, [shelf])[100000].shopee.couponId, 'shopee:TESTONLY_shopee_37');
+ assert.equal(publicBasketTable(output, [{...shelf, items: shelf.items.slice(1)}])[100000].shopee.couponId, 'shopee:TESTONLY_shopee_38');
+});
+
+test('KC-03 ranking: missing identity, wrong platform, success or invalid time -> no invented dead report', () => {
+ const sample = optimizerSample(), event = sample.events[0];
+ for (const invalid of [{...event, id: null}, {...event, coupon_id: null}, {...event, platform: 'tiki'},
+  {...event, type: 'used_success'}, {...event, created_at: null}, {...event, created_at: new Date(now + 1).toISOString()},
+  {...event, created_at: new Date(now - 7200001).toISOString()}]) {
+  const cell = optimize({...sample, events: [invalid]}).bestCouponByBasket[100000].shopee;
+  assert.equal(cell.coupon.id, 'TESTONLY_shopee_38');
+  assert.equal(cell.discount_vnd, 48000);
+ }
+});
+
+test('KC-03 ranking: inclusive two-hour boundary and source recheck -> only unresolved reports lower priority', () => {
+ const input = optimizerSample(), event = input.events[0];
+ for (const at of [now - 7200000, now]) {
+  input.events = [{...event, created_at: new Date(at).toISOString()}];
+  assert.equal(optimize(input).bestCouponByBasket[100000].shopee.coupon.id, 'TESTONLY_shopee_37');
+ }
+ const row = input.records.find(row => row.id === event.coupon_id);
+ input.events = [{...event, created_at: new Date(now - 1).toISOString()}];
+ row.recheck_status = 'VALID'; row.rechecked_at = new Date(now).toISOString();
+ assert.equal(optimize(input).bestCouponByBasket[100000].shopee.coupon.id, row.id);
+ row.rechecked_at = new Date(now - 1).toISOString();
+ assert.equal(optimize(input).bestCouponByBasket[100000].shopee.coupon.id, 'TESTONLY_shopee_37');
+ row.rechecked_at = new Date(now + 1).toISOString();
+ assert.equal(optimize(input).bestCouponByBasket[100000].shopee.coupon.id, 'TESTONLY_shopee_37');
+});
+
+test('KC-03 ranking: duplicate reports and two reported choices -> deduplicate and preserve every eligible fallback', () => {
+ const input = optimizerSample(), event = input.events[0];
+ input.events = Array.from({length: 10001}, () => ({...event}));
+ let output = optimize(input);
+ assert.equal(output.recheckQueue.length, 0);
+ assert.equal(output.bestCouponByBasket[100000].shopee.coupon.id, 'TESTONLY_shopee_37');
+ input.records = input.records.filter(row => ['TESTONLY_shopee_38', 'TESTONLY_shopee_37'].includes(row.id));
+ input.events = [event, {...event, id: 'second', coupon_id: 'TESTONLY_shopee_37'},
+  {...event, id: 'third', coupon_id: 'TESTONLY_shopee_37'}];
+ output = optimize(input);
+ const cell = output.bestCouponByBasket[100000].shopee;
+ assert.equal(cell.coupon.id, 'TESTONLY_shopee_38');
+ assert.equal(cell.backupCoupons[0].coupon.id, 'TESTONLY_shopee_37');
+ assert.equal(output.recheckQueue.length, 0);
+ input.events = [];
+ assert.equal(optimize(input).bestCouponByBasket[100000].shopee.coupon.id, 'TESTONLY_shopee_38');
+});
+
 test('200 codes / 30 votes: all 20 cells have ranked main and backups; all freeship flagged; all dead codes quarantined', () => {
  const input = optimizerSample(), output = optimize(input);
  const freeship = output.coupons.filter(row => row.classification.kind === 'FREESHIP');
