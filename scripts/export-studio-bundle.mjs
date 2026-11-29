@@ -3360,8 +3360,12 @@ export async function exportStudioBundle({
   for (const b of [100000, 300000, 500000]) {
    const byPlat = {};
    for (const platKey of ['shopee', 'tiki']) {
+    const published = new Map((snapshot.shelves.find(s => s.id === `vouchers-${platKey}`)?.items ?? [])
+     .filter(v => v.status === 'AVAILABLE' && routeMap.has(v.goPath?.slice('/go/snapshot-'.length))).map(v => [v.id, v]));
+    const seenCodes = new Set();
     const eligible = sortedHub
      .filter(v => Boolean(v.code) && v.platform === platKey && v.scope === 'platform_wide' && v.kind !== 'FREESHIP' && v.kind !== 'AUTO_APPLY' && v.discount_type !== 'freeship' && v.discount_type !== 'auto_apply' && (v.min_spend ?? 0) <= b)
+     .filter(v => published.get(v.voucher_id)?.code === v.code)
      .map(v => {
       const est = v.kind === 'PERCENT' || v.discount_type === 'percent'
        ? Math.min(Math.floor((b * (v.value || v.discount_value || 0)) / 100), v.max_discount || b)
@@ -3369,9 +3373,16 @@ export async function exportStudioBundle({
       return {v, est};
      })
      .filter(x => x.est > 0 && x.est < b)
-     .sort((a, z) => z.est - a.est);
+     .sort((a, z) => z.est - a.est)
+     .filter(({v}) => {
+      const code = v.code.trim().toUpperCase();
+      if (seenCodes.has(code)) return false;
+      seenCodes.add(code);
+      return true;
+     });
     const top = eligible[0] || null;
-    byPlat[platKey] = top ? {couponId: top.v.voucher_id, code: top.v.code, scope: 'platform_wide', discount_vnd: top.est} : {couponId: null, discount_vnd: 0};
+    const backupCoupons = eligible.slice(1, 4).map(({v, est}) => ({couponId: v.voucher_id, discount_vnd: est}));
+    byPlat[platKey] = top ? {couponId: top.v.voucher_id, code: top.v.code, scope: 'platform_wide', discount_vnd: top.est, backupCoupons} : {couponId: null, discount_vnd: 0, backupCoupons};
    }
    bestByBasket[String(b)] = byPlat;
   }

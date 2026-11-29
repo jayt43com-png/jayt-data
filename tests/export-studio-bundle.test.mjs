@@ -528,6 +528,81 @@ test('V2-11455: xuat du 5 ke vouchers-*, bestCouponByBasket 3 moc, loai tieu de 
  }
 });
 
+async function exportBackupFixture(t, rows) {
+ const root = await mkdtemp(join(tmpdir(), 'jayt-yn06-'));
+ t.after(() => rm(root, {recursive: true, force: true}));
+ await setupSourceFixture(root);
+ const snapshotPath = join(root, 'src/site-snapshot.json');
+ const snapshot = JSON.parse(await readFile(snapshotPath, 'utf8'));
+ snapshot.shelves.find(s => s.id === 'vouchers-shopee').items = [];
+ snapshot.voucherHub = {vouchers: []};
+ await writeFile(snapshotPath, JSON.stringify(snapshot));
+ const coupons = rows.map((row, i) => {
+  const dest = `https://shopee.vn/search?promotionId=${5000 + i}`;
+  return {id: `yn06-${i}`, code: `YN06-${i}`, title: 'Mã giảm toàn sàn',
+   description: 'Mã giảm toàn sàn, xem điều kiện tại sàn.', scope: 'platform_wide',
+   minimum_spend: 100000, discount_value: 10000, source: 'fixture',
+   source_url: dest, affiliate_url: makeAffLink('shopee', dest),
+   observed_at: new Date(NOW - 3600000).toISOString(),
+   expires_at: new Date(NOW + 48 * 3600000).toISOString(), ...row};
+ });
+ await writeFile(join(root, 'state/out/coupons-optimized.json'), JSON.stringify({coupons}));
+ const summary = await exportStudioBundle({sourceRoot: root, outDir: join(root, 'stage'), now: NOW, fetchImpl: makeMockFetch()});
+ return JSON.parse(await readFile(summary.bundlePath, 'utf8'));
+}
+
+test('YN-06: đủ mã có đường affiliate -> xuất dự phòng theo mức giảm và đúng kệ', async t => {
+ const bundle = await exportBackupFixture(t, [{discount_value: 20000}, {discount_value: 40000}, {discount_value: 30000}]);
+ const cell = bundle.snapshot.bestCouponByBasket['100000'].shopee;
+ assert.equal(cell.couponId, 'shopee:yn06-1');
+ assert.equal(cell.discount_vnd, 40000);
+ assert.deepEqual(cell.backupCoupons, [
+  {couponId: 'shopee:yn06-2', discount_vnd: 30000}, {couponId: 'shopee:yn06-0', discount_vnd: 20000}
+ ]);
+ const shelf = bundle.snapshot.shelves.find(s => s.id === 'vouchers-shopee');
+ for (const entry of cell.backupCoupons) {
+  const item = shelf.items.find(v => v.id === entry.couponId);
+  assert.equal(item.status, 'AVAILABLE');
+  assert.equal(item.source.goPath, item.goPath);
+  assert.ok(bundle.routes.some(r => r.goPath === item.goPath && isValidRouteEntry(r)));
+ }
+});
+
+test('YN-06: thiếu mã hoặc link, sai phạm vi, hết hạn -> không xuất dự phòng giả', async t => {
+ const bundle = await exportBackupFixture(t, [{code: null}, {affiliate_url: null},
+  {scope: 'shop', shop_id: '123'}, {expires_at: new Date(NOW).toISOString()}, {freeshipHighlight: true}]);
+ const cell = bundle.snapshot.bestCouponByBasket['100000'].shopee;
+ assert.equal(cell.couponId, null);
+ assert.equal(cell.discount_vnd, 0);
+ assert.deepEqual(cell.backupCoupons, []);
+});
+
+test('YN-06: trùng code khác id và giỏ đúng ngưỡng -> không lặp mã, giữ điều kiện giỏ', async t => {
+ const bundle = await exportBackupFixture(t, [
+  {code: 'CHINH', discount_value: 40000}, {code: 'chinh', discount_value: 40000},
+  {code: 'DUPHONG', discount_value: 30000, minimum_spend: 100000},
+  {code: 'GIOCAO', discount_value: 35000, minimum_spend: 100001}
+ ]);
+ const table = bundle.snapshot.bestCouponByBasket;
+ assert.equal(table['100000'].shopee.code, 'CHINH');
+ assert.deepEqual(table['100000'].shopee.backupCoupons, [{couponId: 'shopee:yn06-2', discount_vnd: 30000}]);
+ assert.deepEqual(table['300000'].shopee.backupCoupons, [
+  {couponId: 'shopee:yn06-3', discount_vnd: 35000}, {couponId: 'shopee:yn06-2', discount_vnd: 30000}
+ ]);
+});
+
+test('YN-06: nhiều mã hoặc chỉ một mã -> tối đa ba dự phòng hoặc mảng rỗng', async t => {
+ const bundle = await exportBackupFixture(t, Array.from({length: 20}, (_, i) => ({discount_value: 10000 + i * 1000})));
+ assert.deepEqual(bundle.snapshot.bestCouponByBasket['100000'].shopee.backupCoupons, [
+  {couponId: 'shopee:yn06-18', discount_vnd: 28000},
+  {couponId: 'shopee:yn06-17', discount_vnd: 27000},
+  {couponId: 'shopee:yn06-16', discount_vnd: 26000}
+ ]);
+ const single = await exportBackupFixture(t, [{}]);
+ assert.equal(single.snapshot.bestCouponByBasket['100000'].shopee.couponId, 'shopee:yn06-0');
+ assert.deepEqual(single.snapshot.bestCouponByBasket['100000'].shopee.backupCoupons, []);
+});
+
 test('Wave 7: khử trùng Royal Towel, ưu tiên 65K-650K đầu kệ, đẩy <65K xuống nửa dưới, gắn deal_bucket và xuất evoucherDeals43 sạch', async () => {
  const mkShelfItem = (id, platform, title, priceVnd, extra = {}) => ({
   id,
