@@ -52,7 +52,8 @@ export function parseOfferPage(slug, html, {now = Date.now()} = {}) {
  const terms = body.slice(0, qa > 0 ? qa : body.length).join('\n');
  const start = terms.search(/thời gian/i);
  if (!title || start < 0) return {slug, drop: 'NO_TITLE_OR_PERIOD'};
- const endMs = latestEndDateMs(terms.slice(start));
+ // 29/11: a page wrote 2036 (typo); dates more than 400 days ahead are not believed, the next latest date is used.
+ const endMs = latestEndDateMs(terms.slice(start).replace(/(\d{1,2}\/\d{1,2}\/)(20\d{2})/g, (m, dm, y) => (Date.UTC(Number(y), 0, 1) - now > 400 * 86400000 ? '' : m)));
  if (!endMs) return {slug, drop: 'NO_END_DATE'};
  if (endMs <= now + 24 * 3600000) return {slug, drop: 'ENDED_OR_ENDS_IN_24H'};
  const amount = parseVndAmount(title) ?? null;
