@@ -2,13 +2,113 @@ import test from 'node:test';
 import assert from 'node:assert/strict';
 import {readFile} from 'node:fs/promises';
 import {runInNewContext} from 'node:vm';
-import {assessPage, auditPage, smallTargets, staleCopyIssues, observeVitals, pageUrls, runGate, printReport, validateConfig} from '../qa/studio-gate.mjs';
+import {assessPage, auditPage, smallTargets, staleCopyIssues, measureTypography, typographyIssues, observeVitals, pageUrls, runGate, printReport, validateConfig} from '../qa/studio-gate.mjs';
 import {main} from '../qa/smoke.mjs';
 import {lintWorkflow} from '../scripts/lint-workflows.mjs';
 
 const config = JSON.parse(await readFile(new URL('../config/studio-gate.json', import.meta.url), 'utf8'));
 const fixture = JSON.parse(await readFile(new URL('../fixtures/studio-gate.sample.json', import.meta.url), 'utf8'));
-const pass = fixture.pages[0];
+const pass = {...fixture.pages[0], typography: {fontFamily: '"Fixture Sans", sans-serif'}};
+
+test('BS-02: số đo cùng phông -> không có lỗi bản sắc', () => {
+ assert.deepEqual(typographyIssues(pass, structuredClone(pass)), []);
+});
+
+test('BS-02: thiếu phông trang hoặc trang chủ -> lỗi serious, không điền mặc định', () => {
+ for (const typography of [undefined, null, {}, {fontFamily: ''}, {fontFamily: '   '}, {fontFamily: 12}]) {
+  for (const [sample, reference] of [[{typography}, pass], [pass, {typography}]]) {
+   const issues = typographyIssues(sample, reference);
+   assert.equal(issues.length, 1);
+   assert.equal(issues[0].id, 'BS-02');
+   assert.equal(issues[0].impact, 'serious');
+   assert.equal(assessPage({...pass, issues}, config, true).status, 'FAIL');
+  }
+ }
+ assert.equal(typographyIssues(pass, undefined).length, 1);
+});
+
+test('BS-02: lệch phông -> báo đúng phông thực tế và phông trang chủ', () => {
+ const issues = typographyIssues({typography: {fontFamily: 'serif'}}, pass);
+ assert.equal(issues.length, 1);
+ assert.equal(issues[0].actual, 'serif');
+ assert.equal(issues[0].expected, pass.typography.fontFamily);
+ assert.equal(issues[0].target, 'body');
+});
+
+test('BS-02: khoảng trắng ngoài và dấu tiếng Việt -> so đúng giá trị đo', () => {
+ const reference = {typography: {fontFamily: '"Phông chữ thử", sans-serif'}};
+ assert.deepEqual(typographyIssues({typography: {fontFamily: '  "Phông chữ thử", sans-serif  '}}, reference), []);
+ assert.equal(typographyIssues({typography: {fontFamily: '"Phông chữ khác", sans-serif'}}, reference).length, 1);
+});
+
+test('BS-02: trình duyệt chờ phông tải xong -> đọc computed style của body', async () => {
+ let ready = false;
+ const typography = await runInNewContext('(' + measureTypography.toString() + ')()', {
+  document: {body: {}, fonts: {ready: Promise.resolve().then(() => { ready = true; })}},
+  getComputedStyle: () => { assert.equal(ready, true); return {fontFamily: pass.typography.fontFamily}; }
+ });
+ assert.equal(typography.fontFamily, pass.typography.fontFamily);
+});
+
+test('BS-02: body hoặc computed style thiếu -> lỗi đo thay vì đạt', async () => {
+ for (const body of [undefined, {}]) for (const fontFamily of [undefined, '', '  ', 0]) {
+  await assert.rejects(() => runInNewContext('(' + measureTypography.toString() + ')()', {
+   document: {body, fonts: {ready: Promise.resolve()}}, getComputedStyle: () => ({fontFamily})
+  }), /BS02_TYPOGRAPHY_UNAVAILABLE/);
+ }
+});
+
+const typographyGate = (audit, pages = config.pages, gate = runGate) => gate({
+ baseUrl: 'https://preview.example', config: {...config, pages}, allowMinor: true,
+ tools: {chromium: {launch: async () => ({close: async () => {}})}},
+ audit: async (_browser, url, profile) => ({...pass, url, ...await audit(url, profile)})
+});
+
+test('BS-02: phông thay đổi theo khổ nhưng cùng trang chủ -> hai khổ đều đạt', async () => {
+ const report = await typographyGate((_url, profile) => ({typography: {
+  fontFamily: profile.viewport.width === 375 ? 'sans-serif' : 'serif'
+ }}), [...config.pages].reverse());
+ assert.equal(report.status, 'PASS');
+ assert.ok(report.pages.every(page => page.status === 'PASS'));
+ const lines = [];
+ printReport(report, line => lines.push(line));
+ assert.ok(lines.some(line => line.includes('viewport=375') && line.includes('font="sans-serif"')));
+ assert.ok(lines.some(line => line.includes('viewport=1280') && line.includes('font="serif"')));
+});
+
+test('BS-02: chỉ trang con ở desktop lệch -> chặn đúng lượt, giữ lỗi đang có', async () => {
+ const report = await typographyGate((url, profile) => new URL(url).pathname !== '/' && profile.viewport.width === 1280
+  ? {typography: {fontFamily: 'serif'}, issues: [{id: 'fixture-warning', impact: 'minor'}]} : {});
+ assert.equal(report.status, 'FAIL');
+ const failed = report.pages.filter(page => page.status === 'FAIL');
+ assert.equal(failed.length, 1);
+ assert.equal(failed[0].viewport.width, 1280);
+ assert.deepEqual(failed[0].issues.map(issue => issue.id), ['fixture-warning', 'BS-02']);
+ assert.equal(failed[0].blocking, 1);
+});
+
+test('BS-02: trang chủ không đo được hoặc không nằm trong danh sách -> chặn mọi trang', async () => {
+ for (const paths of [config.pages, ['/deal/'], ['/?tab=deal', '/deal/']]) {
+  const report = await typographyGate(url => new URL(url).pathname === '/' ? {typography: undefined} : {}, paths);
+  assert.equal(report.status, 'FAIL');
+  assert.ok(report.pages.every(page => page.issues.some(issue => issue.id === 'BS-02')));
+ }
+});
+
+test('BS-02: 1000 trang con đều lệch -> không bỏ trang hoặc khổ đo', async () => {
+ const paths = ['/', ...Array.from({length: 1000}, (_, index) => '/fixture-' + index)];
+ const report = await typographyGate(url => new URL(url).pathname === '/' ? {} : {typography: {fontFamily: 'serif'}}, paths);
+ assert.equal(report.pages.length, paths.length * 2);
+ assert.equal(report.pages.filter(page => page.status === 'FAIL').length, (paths.length - 1) * 2);
+});
+
+test('BS-02: bỏ điều kiện so phông -> phép thử bắt được lỗi', () => {
+ const source = typographyIssues.toString();
+ const mutant = source.replace('actual === expected', 'true');
+ assert.notEqual(mutant, source);
+ const issues = runInNewContext('(' + mutant + ')', {})({typography: {fontFamily: 'serif'}}, pass);
+ assert.throws(() => assert.equal(issues.length, 1), assert.AssertionError);
+});
 
 test('policy enforces strict budgets including their exact boundaries', () => {
  validateConfig(config);
@@ -88,6 +188,7 @@ test('browser adapter applies cold 4G and CPU before navigation, measures before
    if (typeof fn === 'string') { events.push(['axe']); return; }
    if (fn.name === 'smallTargets') return [];
    if (fn.name === 'staleCopyIssues') return [{id: 'NG-02', impact: 'serious'}];
+   if (fn.name === 'measureTypography') { events.push(['typography']); return pass.typography; }
    if (fn.toString().includes('window.axe.run')) return {violations: [], incomplete: []};
    events.push(['vitals']);
    return {...pass.vitals, supported: ['largest-contentful-paint', 'layout-shift']};
@@ -108,6 +209,8 @@ test('browser adapter applies cold 4G and CPU before navigation, measures before
  assert.ok(index('observer') < index('navigate'));
  assert.ok(index('listen') < index('navigate'));
  assert.ok(index('vitals') < index('axe'));
+ assert.ok(index('typography') < index('axe'));
+ assert.deepEqual(sample.typography, pass.typography);
  assert.equal(events[index('Network.emulateNetworkConditions')][1].downloadThroughput, 200000);
  assert.equal(events.at(-1)[0], 'close');
 });
@@ -251,6 +354,7 @@ test('console preview: sạch, log, warning, error, exception và 1000 lỗi -> 
    evaluate: async fn => {
     if (typeof fn === 'string') return;
     if (['smallTargets', 'staleCopyIssues'].includes(fn.name)) return [];
+    if (fn.name === 'measureTypography') return pass.typography;
     if (fn.toString().includes('window.axe.run')) return {violations: [], incomplete: []};
     return {...pass.vitals, supported: ['largest-contentful-paint', 'layout-shift']};
    }

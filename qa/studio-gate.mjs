@@ -113,6 +113,24 @@ export function staleCopyIssues() {
   ? [{id: 'NG-02', impact: 'serious', target: 'body', message: 'Cảnh báo giá cũ còn hiển thị.'}] : [];
 }
 
+// BS-02: compare measured base typography with the homepage at the same viewport.
+// No font is prescribed here; the shopper's rendered homepage is the reference.
+export async function measureTypography() {
+ await document.fonts.ready;
+ const fontFamily = document.body && getComputedStyle(document.body).fontFamily;
+ if (typeof fontFamily !== 'string' || !fontFamily.trim()) throw Error('BS02_TYPOGRAPHY_UNAVAILABLE');
+ return {fontFamily};
+}
+
+export function typographyIssues(sample, reference) {
+ const font = value => typeof value?.typography?.fontFamily === 'string' ? value.typography.fontFamily.trim() : '';
+ const actual = font(sample), expected = font(reference);
+ if (!actual || !expected) return [{id: 'BS-02', impact: 'serious', target: 'body',
+  message: 'Thiếu số đo phông chữ của trang hoặc trang chủ.'}];
+ return actual === expected ? [] : [{id: 'BS-02', impact: 'serious', target: 'body', actual, expected,
+  message: 'Phông chữ nền khác trang chủ ở cùng khổ màn hình.'}];
+}
+
 export async function auditPage(browser, url, config, axeSource) {
  const context = await browser.newContext({viewport: config.viewport, isMobile: config.viewport.width === 375, hasTouch: true,
   deviceScaleFactor: 1, serviceWorkers: 'block'});
@@ -141,6 +159,7 @@ export async function auditPage(browser, url, config, axeSource) {
   if (!['largest-contentful-paint', 'layout-shift'].every(type => vitals?.supported.includes(type))) {
    throw Error('PERFORMANCE_OBSERVER_UNSUPPORTED');
   }
+  const typography = await page.evaluate(measureTypography);
   const copyIssues = await page.evaluate(staleCopyIssues);
   await page.evaluate(axeSource);
   const axe = await page.evaluate(async tags => window.axe.run(document, {
@@ -150,7 +169,7 @@ export async function auditPage(browser, url, config, axeSource) {
    target: node.target, html: node.html, message: node.failureSummary, help: rule.helpUrl})));
   issues.push(...await page.evaluate(smallTargets, config.thresholds.touchPx));
   issues.push(...copyIssues, ...consoleIssues);
-  return {url, finalUrl: page.url(), vitals, issues,
+  return {url, finalUrl: page.url(), vitals, typography, issues,
    manualReview: axe.incomplete.map(rule => ({id: rule.id, targets: rule.nodes.map(node => node.target), help: rule.helpUrl}))};
  } finally {
   await context.close();
@@ -173,6 +192,14 @@ export async function runGate({baseUrl, config, allowMinor = false, tools, audit
     pages.push({url, viewport, status: 'FAIL', blocking: 1, issues: [{id: 'audit-error', impact: 'critical', message: error.message}]});
    }
   }
+  for (let index = 0; index < pages.length; index++) {
+   const sample = pages[index];
+   const reference = pages.find(page => page.url === new URL('/', baseUrl).href
+    && page.viewport.width === sample.viewport.width && page.viewport.height === sample.viewport.height);
+   const issues = typographyIssues(sample, reference);
+   if (issues.length) pages[index] = {...sample, issues: [...sample.issues, ...issues],
+    status: 'FAIL', blocking: sample.blocking + issues.length};
+  }
   return {status: pages.some(page => page.status === 'FAIL') ? 'FAIL' : pages.some(page => page.status === 'WARN') ? 'WARN' : 'PASS',
    profile: config, allowMinor, pages};
  } finally {
@@ -182,7 +209,7 @@ export async function runGate({baseUrl, config, allowMinor = false, tools, audit
 
 export function printReport(report, log = console.log) {
  for (const page of report.pages) {
-  log(`${page.status} ${page.url} | viewport=${page.viewport?.width ?? '?'} | LCP=${page.vitals?.lcpMs ?? 'không đo được'}ms CLS=${page.vitals?.cls ?? 'không đo được'}`);
+  log(`${page.status} ${page.url} | viewport=${page.viewport?.width ?? '?'} | LCP=${page.vitals?.lcpMs ?? 'không đo được'}ms CLS=${page.vitals?.cls ?? 'không đo được'} | font=${JSON.stringify(page.typography?.fontFamily ?? null)}`);
   for (const issue of page.issues) log(JSON.stringify(issue));
   for (const review of page.manualReview || []) log('CẦN KIỂM THỦ CÔNG ' + JSON.stringify(review));
  }
