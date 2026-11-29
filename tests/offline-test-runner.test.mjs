@@ -138,3 +138,62 @@ test('offline CLI: one broken condition among twenty cases -> twenty executed an
  assert.equal(await readFile(join(root, 'state/cache.json'), 'utf8'), 'original');
  assert.deepEqual((await readdir(root)).sort(), ['scripts', 'state', 'tests']);
 });
+
+test('offline CLI: tệp lồng có dấu và hai định dạng -> chạy đủ test, bỏ tệp không khớp', async t => {
+ const root = await fixture(t, "import test from 'node:test'; test('root case', () => {});");
+ const nested = join(root, 'tests/nhóm kiểm thử');
+ await mkdir(nested);
+ await writeFile(join(nested, 'có dấu.test.mjs'), "import test from 'node:test'; test('nested ESM', () => {});");
+ await writeFile(join(nested, 'có dấu.test.cjs'), "require('node:test')('nested CommonJS', () => {});");
+ await writeFile(join(nested, 'helper.mjs'), "throw Error('must not run');");
+ const run = await runCli(root);
+ assert.equal(run.status, 0, run.stdout + run.stderr);
+ const count = label => [...run.stdout.matchAll(new RegExp(`# ${label} (\\d+)\\b`, 'g'))].reduce((sum, match) => sum + Number(match[1]), 0);
+ assert.equal(count('tests'), 3);
+ assert.equal(count('pass'), 3);
+ assert.equal(count('fail'), 0);
+ assert.equal(count('skipped'), 0);
+ assert.equal(await readFile(join(root, 'state/cache.json'), 'utf8'), 'original');
+ assert.deepEqual((await readdir(root)).sort(), ['scripts', 'state', 'tests']);
+});
+
+test('offline CLI: lỗi cú pháp -> trả lỗi, vẫn chạy tệp hợp lệ và dọn bản sao', async t => {
+ const root = await fixture(t, "import test from 'node:test'; test('healthy syntax sibling', () => {});");
+ await writeFile(join(root, 'tests/broken.test.mjs'), 'const broken = ;');
+ const run = await runCli(root);
+ assert.equal(run.status, 1, run.stdout + run.stderr);
+ assert.match(run.stdout, /SyntaxError/);
+ assert.match(run.stdout, /^ok \d+ - healthy syntax sibling$/m);
+ assert.match(run.stdout, /# fail 1\b/);
+ assert.equal(await readFile(join(root, 'state/cache.json'), 'utf8'), 'original');
+ assert.deepEqual((await readdir(root)).sort(), ['scripts', 'state', 'tests']);
+});
+
+test('offline CLI: thiếu module -> trả lỗi, vẫn chạy tệp hợp lệ và dọn bản sao', async t => {
+ const root = await fixture(t, "import test from 'node:test'; test('healthy import sibling', () => {});");
+ await writeFile(join(root, 'tests/broken.test.mjs'), "import './missing.mjs';");
+ const run = await runCli(root);
+ assert.equal(run.status, 1, run.stdout + run.stderr);
+ assert.match(run.stdout, /ERR_MODULE_NOT_FOUND/);
+ assert.match(run.stdout, /^ok \d+ - healthy import sibling$/m);
+ assert.match(run.stdout, /# fail 1\b/);
+ assert.equal(await readFile(join(root, 'state/cache.json'), 'utf8'), 'original');
+ assert.deepEqual((await readdir(root)).sort(), ['scripts', 'state', 'tests']);
+});
+
+test('offline CLI: hai mươi tệp lỗi -> chạy hết cả tệp hợp lệ, trả lỗi và dọn bản sao', async t => {
+ const root = await fixture(t, "import test from 'node:test'; test('healthy load sibling', () => {});");
+ for (let i = 0; i < 20; i++) {
+  await writeFile(join(root, `tests/failing-${i}.test.mjs`), "import test from 'node:test'; test('broken case', () => {throw Error('fixture');});");
+ }
+ const run = await runCli(root);
+ assert.equal(run.status, 1, run.stdout + run.stderr);
+ assert.match(run.stdout, /^ok \d+ - healthy load sibling$/m);
+ const count = label => [...run.stdout.matchAll(new RegExp(`# ${label} (\\d+)\\b`, 'g'))].reduce((sum, match) => sum + Number(match[1]), 0);
+ assert.equal(count('tests'), 21);
+ assert.equal(count('pass'), 1);
+ assert.equal(count('fail'), 20);
+ assert.equal(count('skipped'), 0);
+ assert.equal(await readFile(join(root, 'state/cache.json'), 'utf8'), 'original');
+ assert.deepEqual((await readdir(root)).sort(), ['scripts', 'state', 'tests']);
+});
