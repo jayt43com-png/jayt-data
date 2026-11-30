@@ -173,6 +173,22 @@ function extractShopeeShopIdFromUrl(rawUrl) {
  }
 }
 
+// 01/12 TDH (BE7): strict "same product" keys for phones/watches named by family + version + storage (no fuzzy match):
+// iPhone 16 Pro Max 256GB, Galaxy S24 Ultra 256GB, Galaxy A55 128GB, Apple Watch Series 10 46mm, Xiaomi/Redmi/OPPO/vivo model + storage.
+export function extractProductKeys(title) {
+ const s = String(title || '').normalize('NFD').replace(/[\u0300-\u036f]/g, '').replace(/đ/gi, 'd').toLowerCase().replace(/\s+/g, ' ');
+ const storage = (s.match(/\b(\d{2,4})\s?(gb|tb)\b(?!\s*ram)/g) || []).map(x => x.replace(/\s/g, '')).filter(x => !/^(2|3|4|6|8|12|16)gb$/.test(x)).pop() || '';
+ if (/\b(op lung|cuong luc|dan man|mieng dan|cap sac|cu sac|sac nhanh|bao da|day deo|kinh cuong|tui dung|gia do)\b/.test(s)) return [];
+ const keys = [];
+ let m;
+ if ((m = /\biphone\s?(\d{1,2}e?)\s?(pro max|pro|plus|mini|air)?\b/.exec(s)) && storage) keys.push(`K:iphone${m[1]}${(m[2] || '').replace(/\s/g, '')}-${storage}`);
+ if ((m = /\bgalaxy\s?([saz])\s?(\d{1,3})\s?(ultra|plus|\+|fe|edge)?\b/.exec(s)) && storage) keys.push(`K:galaxy${m[1]}${m[2]}${(m[3] || '').replace('+', 'plus')}-${storage}`);
+ if ((m = /\bgalaxy\s?z\s?(fold|flip)\s?(\d)\b/.exec(s)) && storage) keys.push(`K:z${m[1]}${m[2]}-${storage}`);
+ if ((m = /\b(redmi note|redmi|xiaomi|poco|oppo reno|oppo a|vivo v|vivo y)\s?(\d{1,3}[a-z]?)\s?(pro\+|pro plus|pro|ultra|plus|5g)?\b/.exec(s)) && storage) keys.push(`K:${m[1].replace(/\s/g, '')}${m[2]}${(m[3] || '').replace(/\s|\+/g, 'p')}-${storage}`);
+ if ((m = /\bapple watch (series \d{1,2}|ultra \d|se \d?)\b.*?\b(\d{2})\s?mm\b/.exec(s))) keys.push(`K:aw${m[1].replace(/\s/g, '')}-${m[2]}mm${/\b(gps\s?\+\s?cellular|4g|lte)\b/.test(s) ? '-lte' : '-gps'}`);
+ return [...new Set(keys)];
+}
+
 function extractModelCodes(title) {
  const matches = [...String(title || '').matchAll(/\b([A-Z]{2,}[- ]?\d{2,}[A-Z0-9-]*)\b/gi)];
  return matches
@@ -2478,7 +2494,7 @@ export async function exportStudioBundle({
  const modelMap = new Map();
  for (const [idKey, rec] of [...tikiGateById.entries(), ...cpsGateById.entries()]) {
   const plat = idKey.startsWith('tiki:') ? 'tiki' : 'cellphones';
-  for (const code of extractModelCodes(rec.name)) {
+  for (const code of [...extractModelCodes(rec.name), ...extractProductKeys(rec.name)]) {
    if (!modelMap.has(code)) modelMap.set(code, []);
    modelMap.get(code).push({idKey, plat, rec});
   }
@@ -4902,7 +4918,7 @@ export async function exportStudioBundle({
    const own = row.platform === 'Tiki' ? 'tiki' : row.platform === 'CellphoneS' ? 'cellphones' : null;
    if (!own) continue;
    const best = new Map();
-   for (const code of extractModelCodes(row.name || '')) {
+   for (const code of [...extractModelCodes(row.name || ''), ...extractProductKeys(row.name || '')]) {
     for (const x of modelMap.get(code) || []) {
      if (x.plat === own || !Number.isSafeInteger(x.rec.price_vnd) || x.rec.price_vnd <= 0) continue;
      const route = extractRouteForRecord(x.rec, routeMap);
