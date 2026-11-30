@@ -317,7 +317,9 @@ async function readLocalCachedImage(sourceRoot, ledgerByUrl, rawUrl, platform) {
 // 30/11 TDH: nho anh goc cua san theo duong dan cuc bo, de liveDealsMulti mang them imageRemote (host CDN chinh thuc nam trong CSP)
 // -> publish-live-deals-multi.mjs dua deal da san len D1, Worker dung khi goi tinh > 6 gio (khong phu thuoc deploy goi anh).
 export const REMOTE_IMAGE_BY_LOCAL = new Map();
-const CSP_IMAGE_HOSTS = new Set(['down-vn.img.susercontent.com', 'lzd-img-global.slatic.net', 'cdn2.cellphones.com.vn', 'salt.tikicdn.com']);
+const CSP_IMAGE_HOSTS = new Set(['down-vn.img.susercontent.com', 'lzd-img-global.slatic.net', 'cdn2.cellphones.com.vn', 'salt.tikicdn.com',
+ // 30/11 Chu tich cho them CDN anh TikTok Shop vao CSP (dung 3 host, khop _worker.js FIXED_CSP)
+ 'p16-oec-sg.ibyteimg.com', 'p16-oec-va.ibyteimg.com', 'p19-oec-sg.ibyteimg.com']);
 export function cspSafeRemoteImage(url) {
  try {
   const u = new URL(String(url));
