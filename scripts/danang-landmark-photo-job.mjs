@@ -76,7 +76,7 @@ export async function runLandmarkPhotoJob({root = '.', now = Date.now(), fetchIm
    venues.push({menu_id: venue.menu_id, file, width: W, height: H, bytes: webp.length, credit: venue.credit, license: venue.license, source_url: page.href, fetched_at: new Date(now).toISOString(), aiGenerated: false, status: 'ACTIVE'});
   } catch (error) { misses.push({id: venue.menu_id, reason: String(error.message).slice(0, 60)}); }
  } // Brand photos (V2-11081): one image per chain from its official page; shown for any Da Nang place whose NAME matches the brand (see lib/danang-photo-block.mjs).
- const prevLedger = await json(`/${LEDGER}`).catch(() => null);
+ const prevLedger = await json(`${root}/${LEDGER}`).catch(() => null);
  const brands = [], sameSite = (a, b) => { const x = a.replace(/^www\./, ''), y = b.replace(/^www\./, ''); return x === y || x.endsWith('.' + y) || y.endsWith('.' + x); };
  for (const brand of config.brands ?? []) {
   try {
@@ -104,7 +104,7 @@ export async function runLandmarkPhotoJob({root = '.', now = Date.now(), fetchIm
    misses.push({id: 'brand:' + brand.slug, reason: String(error.message).slice(0, 60)});
    // 30/11 TDH (du lieu khong bao gio te hon): loi tam thoi -> giu anh cu da tai neu cung nguon va tep con
    const prev = (prevLedger?.brands ?? []).find(b => b?.slug === brand.slug && b.file);
-   if (prev) { try { await readFile(`/${prev.file}`); brands.push({...prev, kept_after_error: String(error.message).slice(0, 40)}); } catch {} }
+   if (prev) { try { await readFile(`${root}/${prev.file}`); brands.push({...prev, kept_after_error: String(error.message).slice(0, 40)}); } catch {} }
   }
  } const out = {schema: 'jayt-danang-landmark-ledger-v1', generated_at: new Date(now).toISOString(), records, venues, brands, misses};
  await writeFile(`${root}/${LEDGER}.tmp`, JSON.stringify(out, null, 1) + '\n'); await rename(`${root}/${LEDGER}.tmp`, `${root}/${LEDGER}`);
