@@ -5157,6 +5157,10 @@ export async function exportStudioBundle({
  // 29/11: ship only the routes this bundle links to. All ~6,700 known routes (4.98 MB) were packed while the bundle referenced ~600;
  // the extra weight pushed the bundle past ~8 MB and the preview Worker answered 503. The Worker only uses bundle.routes to resolve /go/snapshot-<hash> of this bundle.
  const referencedGoPaths = new Set(JSON.stringify([snapshot, liveDealsMulti, liveCouponsMulti]).match(/\/go\/snapshot-[0-9a-f]{24}/g) || []);
+ // 30/11 TDH: xem thu ae8ce41e co 4/8 link mua 404 (hero + luoi deal): snapshot tro /go/ moi trong khi snapshot-routes.json chua co (lech nhip khi export).
+ // Chot: moi link mua tham chieu phai co route; thieu -> dung export (giu goi cu, vong-du-lieu bao FAIL), khong day link chet len.
+ { const have = new Set(slimRoutes.map(r => r.goPath)); const missing = [...referencedGoPaths].filter(p => !have.has(p));
+   if (missing.length) throw new Error(`BUNDLE_GO_ROUTE_MISSING ${missing.length}: ${missing.slice(0, 5).join(', ')}`); }
  const bundle = {
   schema: BUNDLE_SCHEMA,
   generatedAt,
