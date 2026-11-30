@@ -91,7 +91,7 @@ async function inspect(env, fetchImpl, now) {
    return {finished_at:row.finished_at};
   }],
   ['deal_feed', 'Nguồn deal', async () => {
-   const row = await env.JAYT_DATA_DB.prepare('SELECT observed_at, source_updated_at FROM deal_feed ORDER BY julianday(observed_at) DESC, julianday(source_updated_at) DESC LIMIT 1').first();
+   const row = await env.JAYT_DATA_DB.prepare('SELECT observed_at, source_updated_at FROM deal_feed ORDER BY observed_at DESC LIMIT 1').first();
    requireHealth(row, 'HEALTH_DEAL_FEED_MISSING');
    const checkedAt = now();
    requireHealth(fresh(row.observed_at, checkedAt, DEAL_MAX_AGE) && fresh(row.source_updated_at, checkedAt, DEAL_MAX_AGE), 'HEALTH_DEAL_FEED_STALE');
