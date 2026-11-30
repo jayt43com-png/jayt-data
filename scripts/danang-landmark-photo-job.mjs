@@ -76,6 +76,7 @@ export async function runLandmarkPhotoJob({root = '.', now = Date.now(), fetchIm
    venues.push({menu_id: venue.menu_id, file, width: W, height: H, bytes: webp.length, credit: venue.credit, license: venue.license, source_url: page.href, fetched_at: new Date(now).toISOString(), aiGenerated: false, status: 'ACTIVE'});
   } catch (error) { misses.push({id: venue.menu_id, reason: String(error.message).slice(0, 60)}); }
  } // Brand photos (V2-11081): one image per chain from its official page; shown for any Da Nang place whose NAME matches the brand (see lib/danang-photo-block.mjs).
+ const prevLedger = await json(`/${LEDGER}`).catch(() => null);
  const brands = [], sameSite = (a, b) => { const x = a.replace(/^www\./, ''), y = b.replace(/^www\./, ''); return x === y || x.endsWith('.' + y) || y.endsWith('.' + x); };
  for (const brand of config.brands ?? []) {
   try {
@@ -93,13 +94,18 @@ export async function runLandmarkPhotoJob({root = '.', now = Date.now(), fetchIm
     continue;
    }
    const image = new URL(brand.image_url), page = new URL(brand.page_url);
-   if (image.protocol !== 'https:' || page.protocol !== 'https:' || image.username || image.port || !sameSite(image.hostname, page.hostname)) throw Error('BRAND_PHOTO_HOST_MISMATCH');
+   if (image.protocol !== 'https:' || page.protocol !== 'https:' || image.username || image.port || !(sameSite(image.hostname, page.hostname) || (brand.image_cdn && brand.image_cdn === image.hostname))) throw Error('BRAND_PHOTO_HOST_MISMATCH'); // 30/11 TDH: image_cdn = kho anh chinh thuc cua chuoi (ghi ro trong so)
    const response = await fetchImpl(image.href, {headers: {'user-agent': UA}, signal: AbortSignal.timeout(25000)});
-   if (response.status !== 200 || !/^image\//.test(response.headers.get('content-type') ?? '')) throw Error('PHOTO_HTTP_' + response.status);
+   if (response.status !== 200 || !(/^image\//.test(response.headers.get('content-type') ?? '') || (brand.image_cdn && /octet-stream/.test(response.headers.get('content-type') ?? '')))) throw Error('PHOTO_HTTP_' + response.status);
    const webp = await toLandscape(Buffer.from(await response.arrayBuffer()), run, {contain: brand.fit !== 'cover'}), file = `${DIR}/${sha10(webp)}.webp`;
    await writeFile(`${root}/${file}.tmp`, webp); await rename(`${root}/${file}.tmp`, `${root}/${file}`);
    brands.push({slug: brand.slug, name: brand.name, match: brand.match, file, width: W, height: H, bytes: webp.length, credit: brand.credit, license: brand.license, source_url: page.href, fetched_at: new Date(now).toISOString(), aiGenerated: false, status: 'ACTIVE'});
-  } catch (error) { misses.push({id: 'brand:' + brand.slug, reason: String(error.message).slice(0, 60)}); }
+  } catch (error) {
+   misses.push({id: 'brand:' + brand.slug, reason: String(error.message).slice(0, 60)});
+   // 30/11 TDH (du lieu khong bao gio te hon): loi tam thoi -> giu anh cu da tai neu cung nguon va tep con
+   const prev = (prevLedger?.brands ?? []).find(b => b?.slug === brand.slug && b.file);
+   if (prev) { try { await readFile(`/${prev.file}`); brands.push({...prev, kept_after_error: String(error.message).slice(0, 40)}); } catch {} }
+  }
  } const out = {schema: 'jayt-danang-landmark-ledger-v1', generated_at: new Date(now).toISOString(), records, venues, brands, misses};
  await writeFile(`${root}/${LEDGER}.tmp`, JSON.stringify(out, null, 1) + '\n'); await rename(`${root}/${LEDGER}.tmp`, `${root}/${LEDGER}`);
  return {landmarks: config.landmarks.length, photos: records.length, venue_photos: venues.length, brand_photos: brands.length, misses};
