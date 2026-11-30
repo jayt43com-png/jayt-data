@@ -314,6 +314,21 @@ async function readLocalCachedImage(sourceRoot, ledgerByUrl, rawUrl, platform) {
  }
 }
 
+// 30/11 TDH: nho anh goc cua san theo duong dan cuc bo, de liveDealsMulti mang them imageRemote (host CDN chinh thuc nam trong CSP)
+// -> publish-live-deals-multi.mjs dua deal da san len D1, Worker dung khi goi tinh > 6 gio (khong phu thuoc deploy goi anh).
+export const REMOTE_IMAGE_BY_LOCAL = new Map();
+const CSP_IMAGE_HOSTS = new Set(['down-vn.img.susercontent.com', 'lzd-img-global.slatic.net', 'cdn2.cellphones.com.vn', 'salt.tikicdn.com']);
+export function cspSafeRemoteImage(url) {
+ try {
+  const u = new URL(String(url));
+  if (u.protocol !== 'https:') return null;
+  if (u.hostname === 'cf.shopee.vn' || u.hostname === 'down-vn.img.susercontent.com') { const m = u.pathname.match(/\/file\/([A-Za-z0-9_-]+)/); return m ? `https://down-vn.img.susercontent.com/file/${m[1]}` : null; }
+  // Lazada: vn-live-0X.slatic.net/p/<tep> = lzd-img-global.slatic.net/g/p/<tep> (cung anh, CDN co trong CSP; da thu 30/11)
+  if (/^vn-live-\d+\.slatic\.net$/.test(u.hostname) && /^\/p\/[A-Za-z0-9_.-]+$/.test(u.pathname)) return `https://lzd-img-global.slatic.net/g${u.pathname}`;
+  return CSP_IMAGE_HOSTS.has(u.hostname) ? u.href : null;
+ } catch { return null; }
+}
+
 /** Download and verify a real product image from official CDN or local deal cache. */
 export async function harvestProductImage(rawUrl, platform, {outAssetsDir, fetchImpl = globalThis.fetch, sourceRoot, ledgerByUrl, cache} = {}) {
  if (!allowedMarketplaceImageUrl(rawUrl, platform)) return null;
@@ -327,6 +342,7 @@ export async function harvestProductImage(rawUrl, platform, {outAssetsDir, fetch
    const fileName = `${canon}-${sha256Hex(localHit.bytes).slice(0, 16)}${localHit.ext}`;
    const outPath = join(outAssetsDir, fileName);
    await writeFile(outPath, localHit.bytes);
+   { const r = cspSafeRemoteImage(rawUrl); if (r) REMOTE_IMAGE_BY_LOCAL.set(`/assets/deals/${fileName}`, r); }
    return {localPath: `/assets/deals/${fileName}`, fileName, bytes: localHit.bytes.length, verifiedAt: localHit.verifiedAt};
   }
   for (const url of candidateImageUrls(rawUrl, canon)) {
@@ -357,6 +373,7 @@ export async function harvestProductImage(rawUrl, platform, {outAssetsDir, fetch
     if (!ext) continue;
     const fileName = `${canon}-${sha256Hex(bytes).slice(0, 16)}${ext}`;
     await writeFile(join(outAssetsDir, fileName), bytes);
+    { const r = cspSafeRemoteImage(url) || cspSafeRemoteImage(rawUrl); if (r) REMOTE_IMAGE_BY_LOCAL.set(`/assets/deals/${fileName}`, r); }
     return {localPath: `/assets/deals/${fileName}`, fileName, bytes: bytes.length, verifiedAt: Date.now()};
    } catch {
     // Try fallback CDN URL if available.
@@ -916,6 +933,7 @@ function makeLiveDealMulti({id, platformKey, name, category = null, priceVnd, li
   merchant: titleCase,
   name: String(name).slice(0, 500),
   category: cleanCategory,
+  ...(REMOTE_IMAGE_BY_LOCAL.get(localImagePath) ? {imageRemote: REMOTE_IMAGE_BY_LOCAL.get(localImagePath)} : {}),
   priceVnd,
   listingPriceVnd: Number.isSafeInteger(listingPriceVnd) && listingPriceVnd > 0 ? listingPriceVnd : null,
   discountRate: rate,
