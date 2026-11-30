@@ -5207,7 +5207,25 @@ export async function exportStudioBundle({
  // 29/11: platform pictures were stored at full size (340 files = 102.8 MB, avg 300 KB) and the preview package passed its 150 MB cap.
  // Cards show them at <= ~320 CSS px, so anything over 150 KB is reduced to fit 640x640 (same file name and format, metadata stripped). Same picture, derived size (jayt-anh).
  await shrinkDealImages(outAssetsDir);
-
+ // 01/12 TDH (BE5): anh banner chu khuyen mai (mang do/vang day o mep anh, image-banner-overlay-audit) -> imageKind='banner';
+ // giao dien uu tien anh sach cho khoi dau va day the anh banner xuong cuoi luoi. Khong an mon nao. Thieu ffmpeg thi bo qua.
+ try {
+  const {analyzeBannerRaster} = await import('./image-banner-overlay-audit.mjs');
+  const {execFileSync} = await import('node:child_process');
+  const flagCache = new Map();
+  const isBanner = file => {
+   if (flagCache.has(file)) return flagCache.get(file);
+   let v = false;
+   try { const raw = execFileSync('ffmpeg', ['-loglevel', 'quiet', '-i', join(outAssetsDir, file), '-vf', 'scale=256:256', '-f', 'rawvideo', '-pix_fmt', 'rgba', '-'], {maxBuffer: 1e7, timeout: 15000}); v = analyzeBannerRaster({width: 256, height: 256, data: new Uint8Array(raw)}).bannerOverlay === true; } catch { v = false; }
+   flagCache.set(file, v); return v;
+  };
+  let flagged = 0;
+  for (const it of [...dealsShelf.items, ...liveDealsMulti]) {
+   if (typeof it?.image !== 'string' || !it.image.startsWith('/assets/deals/')) continue;
+   if (isBanner(it.image.slice('/assets/deals/'.length))) { it.imageKind = 'banner'; flagged++; }
+  }
+  console.error(`banner-flag: ${flagged} the co anh banner / ${flagCache.size} anh`);
+ } catch (e) { console.error('banner-flag skipped: ' + String(e.message).slice(0, 80)); }
  const bundlePath = join(outDataDir, 'site-snapshot-bundle.json');
  const tmpPath = bundlePath + '.tmp';
  await writeFile(tmpPath, JSON.stringify(bundle) + '\n');
