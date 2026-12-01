@@ -13,7 +13,7 @@ import {
  LAZADA_BLOCK_MS,
  LAZADA_EMPTY_TTL_MS,
  GALLERY_FRESH_MS,
-} from './deal-gallery-job.mjs';
+} from '../scripts/deal-gallery-job.mjs';
 
 test('orderGallery: flags thieu, null, sai do dai hoac khong phai boolean -> giu nguyen thu tu va tra mang moi', () => {
  const src = ['https://lzd-img-global.slatic.net/g/p/1.jpg', 'https://lzd-img-global.slatic.net/g/p/2.jpg', 'https://lzd-img-global.slatic.net/g/p/3.jpg'];
