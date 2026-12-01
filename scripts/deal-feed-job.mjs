@@ -315,6 +315,12 @@ export function selectedRowsOk(selected, recentSelected, {rotating = false} = {}
  // The absolute floor guards real crawls (median >= 2 x floor); tiny feeds are covered by the half-of-median rule alone.
  return selected * 2 >= median && !(selected < SELECTED_FLOOR && median >= 2 * SELECTED_FLOOR);
 }
+// 01/12: dem ly do bi giu theo luot ({ly do: so dong}), khong lo du lieu san pham.
+export function countHeldReasons(held = []) {
+ const counts = {};
+ for (const row of held) { const reason = row?.reason || 'UNKNOWN'; counts[reason] = (counts[reason] ?? 0) + 1; }
+ return Object.fromEntries(Object.entries(counts).sort((a, b) => b[1] - a[1]));
+}
 export function collectDeals(pages, {domain, approvedCategories = [], previousRows, now}) {
  need(Array.isArray(pages) && pages.length > 0, 'DEAL_EMPTY');
  need(Number.isSafeInteger(previousRows) && previousRows > 0, 'PREVIOUS_ROWS_INVALID');
@@ -636,7 +642,7 @@ async function runDealSourceJob(options, {fetchImpl = (...args) => globalThis.fe
   }
   checkOutput();
   delta = await openLocalDelta({jobName: 'deal-' + options.domain, scope: env.CLOUDFLARE_DATABASE_ID || '', records: feed.records, stateDir, dryRun: !options.execute, retainMissing: true, removedIds});
-  if (!options.execute) return {status: 'DRY_RUN', total_rows: feed.total_rows, records: feed.records.length, held: feed.held.length, duplicates: feed.duplicates.length, observed_at: feed.observed_at, writes: 0, changed_records: delta.changed.length, ...verification};
+  if (!options.execute) return {status: 'DRY_RUN', total_rows: feed.total_rows, records: feed.records.length, held: feed.held.length, held_reasons: countHeldReasons(feed.held), duplicates: feed.duplicates.length, observed_at: feed.observed_at, writes: 0, changed_records: delta.changed.length, ...verification};
   const query = injectedQuery || d1Client(env, fetchImpl);
   // Comparing only to the single last run per domain lets a creeping decline
   // pass every time; MAX of the last 7 runs for this domain catches that.
@@ -663,7 +669,7 @@ async function runDealSourceJob(options, {fetchImpl = (...args) => globalThis.fe
   } else await publishFeedDelta(delta, query, {kind: 'deal', runId});
   for (const statement of priceObservationStatements(delta)) await query(statement.sql, statement.params);
   await delta.commit([{total_rows: feed.total_rows, selected_rows: feed.records.length}, ...recent.results], runId);
-  return {status: 'PUBLISHED', ...(stop === 'RATE_LIMITED_PARTIAL' ? {stop, pages_missing: partial} : {}), changed_records: delta.changed.length, removed_records: delta.removed.length, total_rows: feed.total_rows, records: feed.records.length, held: feed.held.length, duplicates: feed.duplicates.length, observed_at: feed.observed_at, ...verification};
+  return {status: 'PUBLISHED', ...(stop === 'RATE_LIMITED_PARTIAL' ? {stop, pages_missing: partial} : {}), changed_records: delta.changed.length, removed_records: delta.removed.length, total_rows: feed.total_rows, records: feed.records.length, held: feed.held.length, held_reasons: countHeldReasons(feed.held), duplicates: feed.duplicates.length, observed_at: feed.observed_at, ...verification};
  } catch (error) {
   if (/^CLOUD_(?:AFFILIATE_REDIRECT_HELD|AFFILIATE_CHECK_BUDGET_HELD|TRUTH_GUARD_HELD|HONESTY_GATE_HELD)$/.test(error.message ?? '')) return {
    status: options.domain === 'cellphones.com.vn' && error.message === 'CLOUD_AFFILIATE_REDIRECT_HELD' ? 'LOCAL_ONLY' : 'HELD',
