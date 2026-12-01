@@ -368,7 +368,7 @@ export async function runCouponJob(options, {fetchImpl = (...args) => globalThis
   }
   // The 48h display cutoff moves with collection time. Hash the provider's
   // own expiry instead; refresh the stored cutoff only after it has elapsed.
-  delta = await openLocalDelta({jobName: 'coupon-shopee', scope: env.CLOUDFLARE_DATABASE_ID || '', records: feed.records, stateDir, dryRun: !options.execute, retainMissing: false,
+  delta = await openLocalDelta({jobName: 'coupon-shopee', scope: env.CLOUDFLARE_DATABASE_ID || '', records: feed.records, stateDir, dryRun: !options.execute, retainMissing: progress.stop === 'PARTIAL_LAST_PAGE',
    hashFor: record => contentHash({...record, expires_at: undefined, provider_end_time: raw.get(record.id)?.end_time, provider_end_date: raw.get(record.id)?.end_date})});
   if (!options.execute) return {status: 'DRY_RUN', total_rows: feed.total_rows, records: feed.records.length, held: feed.held.length, guard, duplicates: feed.duplicates.length, observed_at: feed.observed_at, writes: 0, changed_records: delta.changed.length, ...(progress.stop === 'PARTIAL_LAST_PAGE' ? {stop: progress.stop, partial_last_pages: progress.partial_last_pages} : {})};
   const query = injectedQuery || d1Client(env, fetchImpl);
