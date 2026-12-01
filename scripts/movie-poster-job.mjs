@@ -1,5 +1,5 @@
 // V2-11080: official film posters for the showtimes block. Metiz posters come with the showtime page (poster_url); Lotte posters from the same public movie list the Lotte site reads.
-// Each poster is downloaded once, cropped to 2:3, re-encoded as WebP <= 60 KB under state/cloud/images/danang/ (served as /img/<first 10 hex of SHA-256 of the content>.webp, the site's content-hash image convention) and written to a ledger with its source.
+// Each poster is downloaded once, cropped to 2:3, re-encoded as WebP <= 20 KB under state/cloud/images/danang/ (served as /img/<first 10 hex of SHA-256 of the content>.webp, the site's content-hash image convention) and written to a ledger with its source.
 // Only the two cinema hosts are fetched; nothing is generated. Run after scripts/movie-showtimes-job.mjs.
 import {readFile, writeFile, mkdir, rename, access, stat} from 'node:fs/promises';
 import {createHash} from 'node:crypto';
@@ -8,7 +8,7 @@ import {pathToFileURL} from 'node:url';
 
 const SHOWTIMES = 'state/out/movie-showtimes.json', LEDGER = 'state/cloud/images/movie-poster-ledger.json', DIR = 'state/cloud/images/danang';
 const HOSTS = {'admin.metiz.vn': 'Metiz Cinemas', 'media.lottecinemavn.com': 'Lotte Cinema Việt Nam'};
-const UA = 'JayT-data-job (+https://jayt43.com)', MAX_BYTES = 60 * 1024, W = 400, H = 600;
+const UA = 'JayT-data-job (+https://jayt43.com)', MAX_BYTES = 20 * 1024, W = 320, H = 480;
 const LOTTE_MOVIES = 'https://www.lottecinemavn.com/LCWS/Movie/MovieData.aspx';
 const LOTTE_PARAM = {MethodName: 'GetMovies', channelType: 'HO', osType: 'Chrome', osVersion: 'Chrome/120', multiLanguageID: 'vi', division: 1, moviePlayYN: 'Y', orderType: '1', blockSize: 100, pageNo: 1};
 export const fold = text => String(text ?? '').normalize('NFD').replace(/[̀-ͯ]/g, '').replace(/đ/gi, 'd').toLowerCase().replace(/\([^)]*\)/g, ' ').replace(/[^a-z0-9]+/g, ' ').trim();
@@ -35,9 +35,9 @@ function magick(args, input) {
   child.stdin.on('error', () => {}); child.stdin.end(input);
  });
 }
-// Crop to fill 2:3, then lower WebP quality until the file fits 60 KB.
+// Crop to fill 2:3, then lower WebP quality until the file fits 20 KB.
 export async function toPoster(bytes, run = magick) {
- for (const quality of [82, 74, 66, 58, 50, 42, 34]) {
+ for (const quality of [78, 70, 62, 54, 46, 38, 30]) {
   const out = await run(['-', '-auto-orient', '-strip', '-resize', `${W}x${H}^`, '-gravity', 'center', '-extent', `${W}x${H}`, '-quality', String(quality), '-define', 'webp:method=6', 'webp:-'], bytes);
   if (out.length <= MAX_BYTES && out.subarray(0, 4).toString() === 'RIFF') return out;
  }
@@ -56,7 +56,8 @@ export async function runMoviePosterJob({root = '.', now = Date.now(), fetchImpl
   const source = [movie.poster_url, byName.get(fold(movie.title))].find(value => posterHost(value));
   if (!source) { stats.no_source++; delete movie.poster; continue; }
   let record = records.get(source);
-  if (!record || !await exists(path(record.file))) {
+  // 01/12: poster hien 96-170px; ban cu 400x600 (toi 54 KB) tu tai lai mot lan. Tai lai hong thi giu ban cu.
+  if (!record || !await exists(path(record.file)) || record.bytes > MAX_BYTES) {
    try {
     const response = await fetchImpl(source, {headers: {'user-agent': UA}, signal: AbortSignal.timeout(20000)});
     if (response.status !== 200 || !/^image\//.test(response.headers.get('content-type') ?? '')) throw Error('POSTER_HTTP_' + response.status);
@@ -67,7 +68,7 @@ export async function runMoviePosterJob({root = '.', now = Date.now(), fetchImpl
     record = {source_image: source, file, width: W, height: H, bytes: webp.length, credit: HOSTS[new URL(source).hostname], source_url: movie.poster_url === source ? cinema.source_url : 'https://www.lottecinemavn.com/vi-vn/movies/now-showing',
      license: 'Poster phim do rạp đăng công khai trên trang chính thức; ghi nguồn, gỡ khi chủ sở hữu yêu cầu', fetched_at: new Date(now).toISOString(), aiGenerated: false, status: 'ACTIVE'};
     records.set(source, record); stats.downloaded++;
-   } catch { stats.failed++; delete movie.poster; continue; }
+   } catch { stats.failed++; if (!record || !await exists(path(record.file))) { delete movie.poster; continue; } }
   } else if (!seen.has(source)) stats.cached++;
   seen.add(source);
   movie.poster = {src: '/img/' + record.file.split('/').pop(), width: record.width, height: record.height, credit: record.credit};

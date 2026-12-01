@@ -20,9 +20,9 @@ test('chỉ tải từ hai máy chủ của rạp, https, không cổng, không 
  assert.ok(posterHost('https://admin.metiz.vn/a.jpg')); assert.ok(posterHost('https://media.lottecinemavn.com/a.jpg'));
  for (const bad of ['http://admin.metiz.vn/a.jpg', 'https://evil.example/a.jpg', 'https://admin.metiz.vn:8443/a.jpg', 'https://u:p@admin.metiz.vn/a.jpg', 'javascript:1', 'x']) assert.equal(posterHost(bad), null, bad);
 });
-test('toPoster: dừng ở chất lượng đầu tiên vừa 60KB; quá lớn ở mọi mức thì báo lỗi', async () => {
+test('toPoster: dừng ở chất lượng đầu tiên vừa 20KB; quá lớn ở mọi mức thì báo lỗi', async () => {
  const webp = n => Buffer.concat([Buffer.from('RIFF'), Buffer.alloc(n)]);
- assert.equal((await toPoster(Buffer.from('x'), async args => webp(args.includes('66') ? 1000 : 70000))).length, 1004);
+ assert.equal((await toPoster(Buffer.from('x'), async args => webp(args.includes('62') ? 1000 : 70000))).length, 1004);
  await assert.rejects(toPoster(Buffer.from('x'), async () => webp(70000)), /POSTER_TOO_LARGE/);
 });
 test('job: tải một lần, ghi sổ có nguồn, gắn poster vào phim, phim không có nguồn thì không có poster', async () => {
@@ -39,7 +39,7 @@ test('job: tải một lần, ghi sổ có nguồn, gắn poster vào phim, phim
  const file = JSON.parse(await readFile(join(root, 'state/out/movie-showtimes.json'), 'utf8')), movies = file.cinemas[0].days[0].movies;
  assert.match(movies[0].poster.src, /^\/img\/[a-f0-9]{10}\.webp$/); assert.equal(movies[0].poster.credit, 'Metiz Cinemas'); assert.equal(movies[1].poster.credit, 'Lotte Cinema Việt Nam'); assert.equal('poster' in movies[2], false);
  const ledger = JSON.parse(await readFile(join(root, 'state/cloud/images/movie-poster-ledger.json'), 'utf8'));
- assert.equal(ledger.records.length, 2); assert.ok(ledger.records.every(r => r.aiGenerated === false && r.bytes <= 61440 && r.license && r.source_url.startsWith('https://')));
+ assert.equal(ledger.records.length, 2); assert.ok(ledger.records.every(r => r.aiGenerated === false && r.bytes <= 20480 && r.license && r.source_url.startsWith('https://')));
  await runMoviePosterJob({root, now: NOW, fetchImpl, run, lotte}); assert.equal(calls, 2, 'chạy lại không tải lại');
 });
 test('khối snapshot: giữ poster hợp lệ, bỏ poster sai đường dẫn hoặc thiếu nguồn', () => {
