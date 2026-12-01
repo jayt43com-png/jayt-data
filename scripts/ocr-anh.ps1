@@ -6,10 +6,10 @@ $OutputEncoding = $utf8NoBom
 if (-not $ListFile -or -not (Test-Path -LiteralPath $ListFile)) { exit 0 }
 $Files = @(Get-Content -LiteralPath $ListFile -Encoding UTF8 | ? { $_ })
 if ($Files.Count -eq 0) { exit 0 }
-Add-Type -AssemblyName System.Runtime.WindowsRuntime
-[void][Windows.Media.Ocr.OcrEngine,Windows.Foundation,ContentType=WindowsRuntime]
-[void][Windows.Graphics.Imaging.BitmapDecoder,Windows.Foundation,ContentType=WindowsRuntime]
 try {
+ Add-Type -AssemblyName System.Runtime.WindowsRuntime
+ [void][Windows.Media.Ocr.OcrEngine,Windows.Foundation,ContentType=WindowsRuntime]
+ [void][Windows.Graphics.Imaging.BitmapDecoder,Windows.Foundation,ContentType=WindowsRuntime]
  [void][Windows.Storage.StorageFile,Windows.Foundation,ContentType=WindowsRuntime]
  [void][Windows.Storage.Streams.IRandomAccessStream,Windows.Foundation,ContentType=WindowsRuntime]
  [void][Windows.Graphics.Imaging.SoftwareBitmap,Windows.Foundation,ContentType=WindowsRuntime]

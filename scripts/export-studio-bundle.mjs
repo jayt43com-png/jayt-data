@@ -5474,9 +5474,13 @@ export async function exportStudioBundle({
   const pathToFile = new Map();
   const parseOcr = text => {
    for (const line of String(text || '').split(/\r?\n/)) {
-    const [p, n] = line.split('\t');
-    const key = pathToFile.get(p);
-    if (key && /^\d+$/.test((n ?? '').trim())) ocrWords.set(key, Number(n));
+    const parts = line.split('\t');
+    if (parts.length < 3) continue;
+    const keys = pathToFile.get(parts[0]);
+    if (keys && /^\d+$/.test((parts[1] ?? '').trim())) {
+     const count = Number(parts[1]);
+     for (const key of keys) ocrWords.set(key, count);
+    }
    }
   };
   try {
@@ -5485,7 +5489,12 @@ export async function exportStudioBundle({
     for (const it of allItems) {
      if (typeof it?.image !== 'string' || !it.image.startsWith('/assets/deals/')) continue;
      const file = it.image.slice('/assets/deals/'.length);
-     if (file) pathToFile.set(resolve(outAssetsDir, file), file);
+     if (file) {
+      const abs = resolve(outAssetsDir, file);
+      let keys = pathToFile.get(abs);
+      if (!keys) { keys = new Set(); pathToFile.set(abs, keys); }
+      keys.add(file);
+     }
     }
     if (pathToFile.size > 0) {
      const tmpDir = mkdtempSync(join(tmpdir(), 'jt-ocr-'));
@@ -5506,9 +5515,7 @@ export async function exportStudioBundle({
    if (it?.isbn) return true;
    const raw = String(it?.category ?? it?.cat ?? '').normalize('NFC').toLowerCase();
    if (!raw) return false;
-   if (/(?:^|[^\p{L}\p{N}])(sách|truyện|books?|ebooks?)(?:$|[^\p{L}\p{N}])/u.test(raw)) return true;
-   const ascii = raw.replace(/s[ạàảã]ch/g, '').normalize('NFD').replace(/[\u0300-\u036f]/g, '');
-   return /(?:^|[^a-z0-9])(sach|truyen)(?:$|[^a-z0-9])/.test(ascii);
+   return /(?:^|[^\p{L}\p{N}])(sách|sach|truyện|truyen|books?|ebooks?)(?:$|[^\p{L}\p{N}])/u.test(raw);
   };
   let flagged = 0, byOcr = 0;
   for (const it of allItems) {
