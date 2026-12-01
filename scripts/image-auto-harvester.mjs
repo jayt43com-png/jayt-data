@@ -88,13 +88,16 @@ async function imageBytes(candidate, transport) {
 export function dropExpiredHarvest(registry, input, {now = Date.now()} = {}) {
  if (!Array.isArray(registry?.images) || !Array.isArray(input?.items) || input.fixtureOnly === true) return {registry, input, expired: 0};
  const dead = new Set(), key = row => row.kind + ':' + row.itemId;
+ const itemByKey = new Map(input.items.filter(Boolean).map(item => [item.kind + ':' + item.id, item]));
  for (const image of registry.images) {
-  const stamp = image.owner === AUTO_OWNER && image.candidate?.provider === 'official-feed' ? Date.parse(image.candidate.redirectReport?.checked_at) : NaN;
+  if (!image) continue;
+  const report = image.candidate?.redirectReport ?? itemByKey.get(key(image))?.redirectReport;
+  const stamp = image.owner === AUTO_OWNER && image.candidate?.provider === 'official-feed' ? Date.parse(report?.checked_at) : NaN;
   if (Number.isFinite(stamp) && now - stamp > 86400000) dead.add(key(image));
  }
  if (!dead.size) return {registry, input, expired: 0};
- return {registry: {...registry, images: registry.images.filter(image => image.owner !== AUTO_OWNER || !dead.has(key(image)))},
-  input: {...input, items: input.items.filter(item => !dead.has(item.kind + ':' + item.id))}, expired: dead.size};
+ return {registry: {...registry, images: registry.images.filter(image => !image || image.owner !== AUTO_OWNER || !dead.has(key(image)))},
+  input: {...input, items: input.items.filter(item => !item || !dead.has(item.kind + ':' + item.id))}, expired: dead.size};
 }
 // Rejections suppress images only; they never grant image publication rights.
 export function gateHarvestImages(registry, input, {now = Date.now()} = {}) {
@@ -137,7 +140,9 @@ export async function harvestImages(input, {registry, transport = globalThis.fet
     if (validExisting && now - Date.parse(existing.checked_at) <= 64800000) redirectReport = existing;
     else try {
      const traced = await traceAffiliate(item.product, {http: redirectHttp(transport)});
-     if (validExisting && !redirectResultPass(traced, item.product.platform, undefined, {product_url: item.product.product_url, aff_link: item.product.aff_link})) redirectReport = existing;
+     const tracedOk = traced?.start_url === item.product.aff_link && traced?.source_url === item.product.product_url &&
+      redirectResultPass(traced, item.product.platform, undefined, {product_url: item.product.product_url, aff_link: item.product.aff_link});
+     if (validExisting && !tracedOk) redirectReport = existing;
      else redirectReport = {schema: 'jayt-redirect-evidence-v1', channel: item.product.platform, mode: 'HOST', fixtureOnly: false, checked_at: new Date(now).toISOString(), results: [traced]};
     } catch (error) { if (!validExisting) throw error; redirectReport = existing; }
    }

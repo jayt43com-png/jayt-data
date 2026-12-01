@@ -54,28 +54,42 @@ export async function runDealImageJob({root = '.', now = Date.now(), transport, 
  const localVerified = await json(root + '/state/redirect-verified-local.json', {});
  const ledger = buildDealImageLedger(input.catalog, rights, {now, traffic: input.traffic, brandPriceReferences: input.brandPriceReferences ?? []});
  const books = await json(root + '/state/books.status.json', null);
+ const stored = (await json(root + '/state/cloud/images/IMAGE_REGISTRY.json', await json(root + '/IMAGE_REGISTRY.json', {schema: 'jayt-image-registry-v1', images: []}))) ?? {schema: 'jayt-image-registry-v1', images: []};
  const validReportFor = (report, product) => report?.schema === 'jayt-redirect-evidence-v1' && report.channel === product.platform &&
-  report.mode === 'HOST' && report.fixtureOnly === false && Date.parse(report.checked_at) <= now && now - Date.parse(report.checked_at) <= 64800000 &&   // 18 h, see image-auto-harvester
+  report.mode === 'HOST' && report.fixtureOnly === false && Date.parse(report.checked_at) <= now && now - Date.parse(report.checked_at) <= 86400000 &&
   report.results?.some(res => res?.start_url === product.aff_link && res?.source_url === product.product_url &&
    redirectResultPass(res, product.platform, undefined, {product_url: product.product_url, aff_link: product.aff_link})) ? report : null;
  const linkReportByAff = new Map();
  for (const link of Array.isArray(input.links) ? input.links : []) {
   if (link?.aff_link && link?.redirect_report) linkReportByAff.set(link.aff_link, link.redirect_report);
  }
+ const storedReportByKey = new Map();
+ for (const image of Array.isArray(stored?.images) ? stored.images : []) {
+  const report = image?.owner === AUTO_OWNER ? image.candidate?.redirectReport : null;
+  const stamp = Date.parse(report?.checked_at);
+  if (!Number.isFinite(stamp) || stamp > now || now - stamp > 86400000) continue;
+  for (const res of Array.isArray(report?.results) ? report.results : []) {
+   if (!res?.start_url || !res?.source_url) continue;
+   const key = res.start_url + '\0' + res.source_url;
+   const prev = storedReportByKey.get(key);
+   if (!prev || stamp > Date.parse(prev.checked_at)) storedReportByKey.set(key, report);
+  }
+ }
  const attachProof = (item, fallbackReport = null) => {
   const product = item?.product;
   if (!product) return item;
-  if (validReportFor(item.redirectReport, product)) return item;
-  if (validReportFor(fallbackReport, product)) return {...item, redirectReport: fallbackReport};
-  const fromLinks = linkReportByAff.get(product.aff_link);
-  if (validReportFor(fromLinks, product)) return {...item, redirectReport: fromLinks};
   const hash = createHash('sha256').update(String(product.aff_link)).digest('hex');
   const cached = localVerified?.[hash];
-  if (cached?.checked_at && cached?.result) {
-   const wrapped = {schema: 'jayt-redirect-evidence-v1', channel: product.platform, mode: 'HOST', fixtureOnly: false, checked_at: cached.checked_at, results: [cached.result]};
-   if (validReportFor(wrapped, product)) return {...item, redirectReport: wrapped};
+  const wrapped = cached?.checked_at && cached?.result
+   ? {schema: 'jayt-redirect-evidence-v1', channel: product.platform, mode: 'HOST', fixtureOnly: false, checked_at: cached.checked_at, results: [cached.result]} : null;
+  let best = null, bestStamp = -Infinity;
+  for (const candidate of [item.redirectReport, fallbackReport, linkReportByAff.get(product.aff_link), storedReportByKey.get(product.aff_link + '\0' + product.product_url), wrapped]) {
+   const valid = validReportFor(candidate, product);
+   if (!valid) continue;
+   const stamp = Date.parse(valid.checked_at);
+   if (stamp > bestStamp) { best = valid; bestStamp = stamp; }
   }
-  return item;
+  return best ? (best === item.redirectReport ? item : {...item, redirectReport: best}) : item;
  };
  const ledgerByKey = new Map(ledger.items.map(item => [item.product.platform + ':' + item.id, item]));
  const directory = root + '/state/out';
@@ -116,7 +130,6 @@ export async function runDealImageJob({root = '.', now = Date.now(), transport, 
   ...candidates.filter(item => item.kind === 'book')].slice(0, 2000);
  if (!items.length) return {status: 'NEEDS_DATA', reason: 'NO_DEAL_CANDIDATES', skipped: ledger.skipped};
  const harvestInput = {schema: ledger.schema, fixtureOnly: false, items};
- const stored = await json(root + '/state/cloud/images/IMAGE_REGISTRY.json', await json(root + '/IMAGE_REGISTRY.json', {schema: 'jayt-image-registry-v1', images: []}));
  const before = items.filter(item => stored.images?.some(image => image.owner === AUTO_OWNER && image.itemId === item.id && image.kind === item.kind && image.aiGenerated === false && image.publication === 'READY') &&
   gateHarvestImages(stored, {schema: ledger.schema, fixtureOnly: false, items: [item]}, {now}).status === 'PASS').length;
  // Deal pictures are re-harvested every run (prices and feed rows change): drop the previous deal records, keep other kinds.

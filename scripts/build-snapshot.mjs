@@ -379,8 +379,10 @@ export function capVoucherShelf(shelf, rowsByKey, keepKeys = new Set(), max = VO
   const fresh = dropExpiredHarvest(input.imageRegistry, input.imageHarvest, {now});
   if (fresh.expired) { input = {...input, imageRegistry: fresh.registry, imageHarvest: fresh.input}; console.error(`IMAGE_PROOF_EXPIRED_DROPPED ${fresh.expired}`); }
  }
+ const gatedItems = new Set((input.imageHarvest?.items ?? []).filter(Boolean).map(item => item.kind + ':' + item.id));
  const harvested = input.imageHarvest && gateHarvestImages(input.imageRegistry, input.imageHarvest, {now}).status === 'PASS'
-  ? input.imageRegistry.images.filter(image => image.owner === AUTO_OWNER) : [];
+  ? input.imageRegistry.images.filter(image => image?.owner === AUTO_OWNER &&
+     (!['book', 'deal'].includes(image.kind) && image.candidate?.provider !== 'official-feed' || gatedItems.has(image.kind + ':' + image.itemId))) : [];
  const danangLiveContext = danangContext({now, weather: input.danangWeather, allowFixtures});
  const links = snapshotRegistry(input.links ?? []), shelves = Object.entries(SHELVES).map(([id, title]) => ({id, title, status: 'EMPTY',
   emptyReason: id === 'my-cabinet' ? 'Chưa lưu mục nào; chỉ lưu mã mục từ snapshot trên thiết bị của bạn' : 'Chưa có dữ liệu nguồn còn hạn đã qua kiểm tra', items: []}));
