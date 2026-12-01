@@ -44,7 +44,7 @@ import {decide, DECISION_LABELS} from '../lib/decide.mjs';
 import {readFeedPriceHistory} from '../lib/feed-price-history.mjs';
 import {guardPriceClaims} from '../lib/price-claim-guard.mjs';
 import {AUTO_OWNER, gateAutoImages} from '../lib/image-auto-gate.mjs';
-import {gateHarvestImages} from './image-auto-harvester.mjs';
+import {dropExpiredHarvest, gateHarvestImages} from './image-auto-harvester.mjs';
 import {validateRegistryEntry} from '../lib/image-registry.mjs';
 import {runBuildCredits} from './build-credits.mjs';
 import {optimizeCoupons, publicBasketTable, couponScopeKey} from '../lib/coupon-basket-optimizer.mjs';
@@ -375,6 +375,10 @@ export function capVoucherShelf(shelf, rowsByKey, keepKeys = new Set(), max = VO
  }
  const fixtureOnly = Boolean(containsFixture(input));
  if (fixtureOnly && !allowFixtures) throw Error('SNAPSHOT_FIXTURE_FORBIDDEN');
+ if (input.imageHarvest && input.imageRegistry) {
+  const fresh = dropExpiredHarvest(input.imageRegistry, input.imageHarvest, {now});
+  if (fresh.expired) { input = {...input, imageRegistry: fresh.registry, imageHarvest: fresh.input}; console.error(`IMAGE_PROOF_EXPIRED_DROPPED ${fresh.expired}`); }
+ }
  const harvested = input.imageHarvest && gateHarvestImages(input.imageRegistry, input.imageHarvest, {now}).status === 'PASS'
   ? input.imageRegistry.images.filter(image => image.owner === AUTO_OWNER) : [];
  const danangLiveContext = danangContext({now, weather: input.danangWeather, allowFixtures});

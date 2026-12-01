@@ -84,6 +84,18 @@ async function imageBytes(candidate, transport) {
  }
  throw Error('IMAGE_REDIRECT_LIMIT');
 }
+// 02/12: 270 redirect proofs expired at the same minute (24 h after the nightly sweep) between deal-image-job and build-snapshot, and one stale proof held EVERY picture (0 deals). Drop only the expired product pictures; the gate still checks all that remain.
+export function dropExpiredHarvest(registry, input, {now = Date.now()} = {}) {
+ if (!Array.isArray(registry?.images) || !Array.isArray(input?.items) || input.fixtureOnly === true) return {registry, input, expired: 0};
+ const dead = new Set(), key = row => row.kind + ':' + row.itemId;
+ for (const image of registry.images) {
+  const stamp = image.owner === AUTO_OWNER && image.candidate?.provider === 'official-feed' ? Date.parse(image.candidate.redirectReport?.checked_at) : NaN;
+  if (Number.isFinite(stamp) && now - stamp > 86400000) dead.add(key(image));
+ }
+ if (!dead.size) return {registry, input, expired: 0};
+ return {registry: {...registry, images: registry.images.filter(image => image.owner !== AUTO_OWNER || !dead.has(key(image)))},
+  input: {...input, items: input.items.filter(item => !dead.has(item.kind + ':' + item.id))}, expired: dead.size};
+}
 // Rejections suppress images only; they never grant image publication rights.
 export function gateHarvestImages(registry, input, {now = Date.now()} = {}) {
  const gate = gateAutoImages(registry, input, {now});
@@ -121,10 +133,13 @@ export async function harvestImages(input, {registry, transport = globalThis.fet
      now - Date.parse(existing.checked_at) <= 86400000 && existing.results?.some(result =>
       result?.start_url === item.product.aff_link && result?.source_url === item.product.product_url &&
       redirectResultPass(result, item.product.platform, undefined, {product_url: item.product.product_url, aff_link: item.product.aff_link}));
-    redirectReport = validExisting ? existing : {
-     schema: 'jayt-redirect-evidence-v1', channel: item.product.platform, mode: 'HOST', fixtureOnly: false,
-     checked_at: new Date(now).toISOString(), results: [await traceAffiliate(item.product, {http: redirectHttp(transport)})]
-    };
+    // Renew after 18 h: a proof about to expire must outlive the slow snapshot step. If the renewal fails, a still valid proof is kept.
+    if (validExisting && now - Date.parse(existing.checked_at) <= 64800000) redirectReport = existing;
+    else try {
+     const traced = await traceAffiliate(item.product, {http: redirectHttp(transport)});
+     if (validExisting && !redirectResultPass(traced, item.product.platform, undefined, {product_url: item.product.product_url, aff_link: item.product.aff_link})) redirectReport = existing;
+     else redirectReport = {schema: 'jayt-redirect-evidence-v1', channel: item.product.platform, mode: 'HOST', fixtureOnly: false, checked_at: new Date(now).toISOString(), results: [traced]};
+    } catch (error) { if (!validExisting) throw error; redirectReport = existing; }
    }
    for (const candidate of candidates.slice(0, 20)) {
     if (redirectReport) candidate.redirectReport = redirectReport;

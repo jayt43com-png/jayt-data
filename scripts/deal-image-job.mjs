@@ -55,7 +55,7 @@ export async function runDealImageJob({root = '.', now = Date.now(), transport, 
  const ledger = buildDealImageLedger(input.catalog, rights, {now, traffic: input.traffic, brandPriceReferences: input.brandPriceReferences ?? []});
  const books = await json(root + '/state/books.status.json', null);
  const validReportFor = (report, product) => report?.schema === 'jayt-redirect-evidence-v1' && report.channel === product.platform &&
-  report.mode === 'HOST' && report.fixtureOnly === false && Date.parse(report.checked_at) <= now && now - Date.parse(report.checked_at) <= 86400000 &&
+  report.mode === 'HOST' && report.fixtureOnly === false && Date.parse(report.checked_at) <= now && now - Date.parse(report.checked_at) <= 64800000 &&   // 18 h, see image-auto-harvester
   report.results?.some(res => res?.start_url === product.aff_link && res?.source_url === product.product_url &&
    redirectResultPass(res, product.platform, undefined, {product_url: product.product_url, aff_link: product.aff_link})) ? report : null;
  const linkReportByAff = new Map();
