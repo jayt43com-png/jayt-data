@@ -18,13 +18,15 @@ const need = (ok, code) => { if (!ok) throw Error(code); };
 // Acquisition only: publication eligibility remains in marketplace-coupon-job.
 // Keep Lazada candidates even while its campaign publication is held.
 export function couponSnapshot(fetched, {fixtureOnly = false, peakLight = false} = {}) {
- const partial = peakLight && fetched.stop === 'MAX_PAGES_REACHED';
- need(partial || ['SHORT_PAGE', 'PROVIDER_COUNT_REACHED'].includes(fetched.stop) &&
-  (fetched.provider_count === null || fetched.unique_rows >= fetched.provider_count), 'COUPON_FETCH_INCOMPLETE');
+ const stop = fetched?.stop;
+ const partial = peakLight && stop === 'MAX_PAGES_REACHED';
+ need(partial || ['SHORT_PAGE', 'PROVIDER_COUNT_REACHED'].includes(stop) &&
+  (fetched?.provider_count == null || fetched.unique_rows >= fetched.provider_count), 'COUPON_FETCH_INCOMPLETE');
+ const pages = Array.isArray(fetched?.pages) ? fetched.pages : [];
  const data = [], seen = new Set();
- for (const page of fetched.pages) for (const row of page.rows) {
+ for (const page of pages) for (const row of (Array.isArray(page?.rows) ? page.rows : [])) {
   if (!row || typeof row !== 'object') continue;
-  const merchant = merchantFor(row.merchant), channel = permissions.channels[merchant];
+  const merchant = merchantFor(row.merchant), channel = permissions?.channels?.[merchant];
   if (!['lazada', 'tiktokshop', 'shopee', 'tiki'].includes(merchant) || String(row.campaign_id) !== channel?.campaignId) continue;
   const coupons = Array.isArray(row.coupons) ? row.coupons.filter(c => c && typeof c === 'object') : [];
   if (!coupons.some(c => typeof c.coupon_code === 'string' && c.coupon_code.trim())) continue;
@@ -35,10 +37,10 @@ export function couponSnapshot(fetched, {fixtureOnly = false, peakLight = false}
   const key = merchant + ':' + id;
   if (seen.has(key)) continue;
   seen.add(key);
-  data.push({...pick(row, fields), observed_at: row.observed_at ?? page.evidence.observed_at,
+  data.push({...pick(row, fields), observed_at: row.observed_at ?? page?.evidence?.observed_at,
    coupons: coupons.map(c => pick(c, couponFields))});
  }
- const times = fetched.pages.map(page => Date.parse(page.evidence.observed_at));
+ const times = pages.map(page => Date.parse(page?.evidence?.observed_at));
  need(times.length > 0 && times.every(Number.isFinite), 'COUPON_CAPTURE_TIME_INVALID');
  return {schema: 'jayt-coupon-snapshot-v1', endpoint: ENDPOINT + '?is_next_day_coupon=false',
   observed_at: new Date(Math.max(...times)).toISOString(), success: true, fixtureOnly,
@@ -48,6 +50,9 @@ export function couponSnapshot(fetched, {fixtureOnly = false, peakLight = false}
 }
 
 export async function runCouponSnapshotJob(options = {}, {fetchImpl, now = Date.now, env = process.env, waitImpl} = {}) {
+ options = options ?? {};
+ const fixedNow = Number.isFinite(now) ? now : null;
+ if (typeof now !== 'function') now = fixedNow !== null ? () => fixedNow : Date.now;
  need(!options.execute && !(options.fetch && options.fixtureFile) && (!options.dryRun || options.fixtureFile), 'COUPON_SNAPSHOT_ARGUMENT_INVALID');
  need(options.merchantId === undefined || typeof options.merchantId === 'string' && /^[A-Za-z0-9_-]+$/.test(options.merchantId), 'COUPON_SNAPSHOT_ARGUMENT_INVALID');
  const output = options.outputFile ? resolve(options.outputFile) : fileURLToPath(DEFAULT_OUTPUT);
@@ -74,8 +79,8 @@ export async function runCouponSnapshotJob(options = {}, {fetchImpl, now = Date.
  }
  // A full pass repairs offset drift (see fetchCouponPagesComplete); the one-page peak-light read keeps the plain fetch.
  const fetched = await (options.peakLight ? fetchCouponPages : fetchCouponPagesComplete)(token, {merchantId: options.merchantId, fetchImpl, now, waitImpl, maxPages: options.peakLight ? 1 : options.maxPages, repair: !options.fixtureFile,
-  // 21/11: a real (non-fixture, non-peak-light) read paces one page at a time and retries the SAME page after bounded waits on a 429 (the job failed 107 runs in a row with API_RATE_LIMITED).
-  ...(!options.fixtureFile && !options.peakLight ? {wave: 1, paceMs: 1100, rateLimitWaits: [15000, 30000, 60000]} : {})});
+  // 21/11: a real read retries the SAME page after bounded waits on a 429 (including peak-light); full passes also pace one page at a time (the job failed 107 runs in a row with API_RATE_LIMITED).
+  ...(!options.fixtureFile ? {rateLimitWaits: [15000, 30000, 60000], ...(!options.peakLight ? {wave: 1, paceMs: 1100} : {})} : {})});
  const snapshot = couponSnapshot(fetched, {fixtureOnly, peakLight: options.peakLight});
  // Never replace the last complete capture with a partial response or failed API call.
  await mkdir(dirname(output), {recursive: true});

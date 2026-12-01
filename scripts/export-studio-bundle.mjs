@@ -2429,6 +2429,39 @@ export function validateExportedBundle(bundle, {now = Date.now(), maxLiveAgeMs =
  return errors;
 }
 
+const LOCAL_DEAL_IMAGE_PREFIX = '/assets/deals/';
+const isLocalDealImagePath = src => typeof src === 'string' && src.startsWith(LOCAL_DEAL_IMAGE_PREFIX) && src.trim().length > LOCAL_DEAL_IMAGE_PREFIX.length;
+
+/** Attach saved local /assets/deals/ images onto matching shelf items by id without changing labels. */
+export function attachSavedImagesToShelves(shelves, savedSources = []) {
+ if (!Array.isArray(shelves) || !shelves.length || !savedSources || typeof savedSources[Symbol.iterator] !== 'function') return 0;
+ const localImageById = new Map();
+ for (const entry of savedSources) {
+  if (!entry || typeof entry !== 'object') continue;
+  const id = entry.id == null ? '' : String(entry.id);
+  if (!id || localImageById.has(id)) continue;
+  const candidate = [entry.localPath, entry.image, entry.media?.src].find(isLocalDealImagePath);
+  if (candidate) localImageById.set(id, candidate);
+ }
+ if (!localImageById.size) return 0;
+ let updated = 0;
+ for (const shelf of shelves) {
+  if (!shelf || !Array.isArray(shelf.items)) continue;
+  for (let i = 0; i < shelf.items.length; i++) {
+   const item = shelf.items[i];
+   if (!item || typeof item !== 'object' || item.id == null) continue;
+   const localImg = localImageById.get(String(item.id));
+   if (!localImg) continue;
+   const hasMediaObj = Boolean(item.media && typeof item.media === 'object' && !Array.isArray(item.media));
+   if (item.image === localImg && hasMediaObj && item.media.src === localImg) continue;
+   const nextMedia = hasMediaObj ? {...item.media, src: localImg} : {src: localImg};
+   shelf.items[i] = {...item, image: localImg, media: nextMedia};
+   updated++;
+  }
+ }
+ return updated;
+}
+
 /** Export static studio snapshot bundle + verified local deal images. */
 export async function exportStudioBundle({
  sourceRoot = process.cwd(),
@@ -3038,6 +3071,15 @@ export async function exportStudioBundle({
    if (shelf.items.length) shelf.emptyReason = null;
   }
  }
+
+ attachSavedImagesToShelves(snapshot.shelves, [
+  ...validExisting.map(e => ({id: e?.item?.id, localPath: e?.img?.localPath})),
+  ...harvestedShopeeExtra.map(e => ({id: e?.idKey, localPath: e?.img?.localPath})),
+  ...validTikiExtra.map(e => ({id: e?.idKey, localPath: e?.img?.localPath})),
+  ...validCpsExtra.map(e => ({id: e?.idKey, localPath: e?.img?.localPath})),
+  ...dealItems,
+  ...listingOffers
+ ]);
 
  // Populate 5-platform voucher shelves + voucherHub + bestCouponByBasket, prioritizing Freeship / Toàn sàn first and preserving real provider end_time.
  const shopeeEndById = new Map();

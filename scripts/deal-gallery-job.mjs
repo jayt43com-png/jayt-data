@@ -30,9 +30,11 @@ export function cellphonesGallery(html, pageUrl) {
 export function lazadaGallery(thumbs) {
  const out = [];
  for (const t of thumbs || []) {
-  const m = /^https:\/\/(?:img\.lazcdn\.com|lzd-img-global\.slatic\.net)(\/g\/(?:p|ff\/kf)\/[A-Za-z0-9]+\.(?:jpg|jpeg|png))_\d+x\d+q\d+\.(?:jpg|jpeg|png)_\.webp$/i.exec(String(t));
+  const s = String(t || '').trim().replace(/^\/\//, 'https://');
+  const m = /^https:\/\/(?:img\.lazcdn\.com|lzd-img-global\.slatic\.net)(\/g\/(?:p|ff\/kf)\/[A-Za-z0-9_-]+(?:\/[A-Za-z0-9_-]+)*\.(?:jpg|jpeg|png))(?:_\d+x\d+(?:q\d+)?(?:\.(?:jpg|jpeg|png|webp|avif))?(?:_\.(?:webp|avif))?)?(?:[?#].*)?$/i.exec(s);
   if (!m) continue;
-  const u = `https://lzd-img-global.slatic.net${m[1]}_720x720q80.${m[1].split('.').pop()}_.webp`;
+  const ext = m[1].split('.').pop();
+  const u = `https://lzd-img-global.slatic.net${m[1]}_720x720q80.${ext}_.webp`;
   if (!out.includes(u)) out.push(u);
  }
  return out.slice(0, 5);
@@ -86,8 +88,40 @@ export function buildGalleryItem(urls, sourceUrl, opts = {}) {
  }
  return {item: {urls: rawList.slice(0, 5), source_url: sourceUrl, fetched_at: nowIso}, unclassified};
 }
+export const LAZADA_CONSECUTIVE_EMPTY_LIMIT = 5;
+export const LAZADA_LOGIN_URL_RE = /(?:^|\/)(?:user\/login|login\.htm)|member\.lazada\./i;
+export const LAZADA_CHALLENGE_TEXT_RE = /captcha|punish|x5secdata|unusual traffic|slide to verify|verify you are human|truy cập bất thường|kéo để xác minh/i;
+
 export function isLazadaChallengeUrl(url) {
  return LAZADA_BLOCK_RE.test(String(url || ''));
+}
+export function isLazadaChallengePage(info) {
+ if (!info || typeof info !== 'object') return false;
+ if (info.hasChallengeDom === true) return true;
+ if (isLazadaChallengeUrl(info.url) || LAZADA_LOGIN_URL_RE.test(String(info.url || ''))) return true;
+ const status = Number(info.status);
+ if (status === 403 || status === 429) return true;
+ const frames = Array.isArray(info.frames) ? info.frames : [];
+ if (frames.some(u => isLazadaChallengeUrl(u) || /baxia|___tmd___/i.test(String(u || '')))) return true;
+ const visible = `${info.title || ''}\n${info.text || ''}`;
+ return LAZADA_CHALLENGE_TEXT_RE.test(visible);
+}
+export function filterLazadaEmptyIdsForCache(lzRes, limit = LAZADA_CONSECUTIVE_EMPTY_LIMIT) {
+ const res = lzRes && typeof lzRes === 'object' ? lzRes : {};
+ const emptyIds = Array.isArray(res.emptyIds) ? res.emptyIds.filter(Boolean) : [];
+ const okIds = Array.isArray(res.okIds) ? res.okIds.filter(Boolean) : [];
+ if (!emptyIds.length) return [];
+ const cap = Number.isFinite(limit) && limit > 0 ? Math.floor(limit) : LAZADA_CONSECUTIVE_EMPTY_LIMIT;
+ if (okIds.length === 0 && (res.blocked || res.aborted || emptyIds.length >= cap)) return [];
+ return emptyIds;
+}
+export function computeExitCode(stats) {
+ const s = stats && typeof stats === 'object' ? stats : {};
+ const checked = Number(s.checked) || 0;
+ const ok = Number(s.ok) || 0;
+ const reused = Number(s.reused) || 0;
+ if (checked > 0) return ok > 0 ? 0 : 2;
+ return reused > 0 ? 0 : 2;
 }
 export function isLazadaBlocked(state, now = Date.now()) {
  const until = Date.parse(state?.lazadaBlockedUntil || '');
@@ -151,48 +185,87 @@ export function selectLazadaQueue(rows, items = {}, state = {}, opts = {}) {
  eligible.sort((a, b) => a.rank - b.rank);
  return eligible.slice(0, max).map(x => x.r);
 }
-async function lazadaGalleries(rows, items, stats, opts = {}) {
+export async function lazadaGalleries(rows, items, stats, opts = {}) {
  const o = opts || {};
- const {createRequire} = await import('node:module');
- const require = createRequire(import.meta.url);
- let pw = null;
- for (const c of [process.env.PLAYWRIGHT_DIR, 'playwright', 'D:\\Công Việc MMO\\OPC JayT\\JayT-Dự Án Giá Trị Cộng Đồng\\node_modules\\playwright'].filter(Boolean)) { try { pw = require(c); break; } catch { /* next */ } }
- if (!pw) { stats.lazada = 'NO_PLAYWRIGHT'; return {blocked: false, blockedAt: null, emptyIds: [], okIds: [], skipped: true}; }
+ const st = stats && typeof stats === 'object' ? stats : {};
+ const outItems = items && typeof items === 'object' ? items : {};
+ const inc = k => { st[k] = (Number(st[k]) || 0) + 1; };
+ if (!Array.isArray(rows) || !rows.length) return {blocked: false, blockedAt: null, aborted: false, emptyIds: [], okIds: [], skipped: false};
+ let pw = o.playwright || null;
+ if (!pw) {
+  const {createRequire} = await import('node:module');
+  const require = createRequire(import.meta.url);
+  for (const c of [process.env.PLAYWRIGHT_DIR, 'playwright', 'D:\\Công Việc MMO\\OPC JayT\\JayT-Dự Án Giá Trị Cộng Đồng\\node_modules\\playwright'].filter(Boolean)) { try { pw = require(c); break; } catch { /* next */ } }
+ }
+ if (!pw) { st.lazada = 'NO_PLAYWRIGHT'; return {blocked: false, blockedAt: null, aborted: false, emptyIds: [], okIds: [], skipped: true}; }
  const emptyIds = [], okIds = [];
- let blocked = false, blockedAt = null;
+ const waitMs = Number.isFinite(o.waitMs) && o.waitMs >= 0 ? o.waitMs : 5000;
+ const delayMs = Number.isFinite(o.delayMs) && o.delayMs >= 0 ? o.delayMs : 4000;
+ const emptyLimit = Number.isFinite(o.consecutiveEmptyLimit) && o.consecutiveEmptyLimit > 0 ? Math.floor(o.consecutiveEmptyLimit) : LAZADA_CONSECUTIVE_EMPTY_LIMIT;
+ let blocked = false, blockedAt = null, aborted = false, consecutiveEmpty = 0;
  const browser = await pw.chromium.launch({headless: true});
  try {
   const ctx = await browser.newContext({locale: 'vi-VN', userAgent: UA});
   for (const r of rows) {
+   if (!r || !r.affiliateUrl) continue;
    let target; try { target = new URL(r.affiliateUrl).searchParams.get('url'); } catch { continue; }
    if (!target) continue;
-   stats.checked++;
-   stats.lazada_checked++;
+   inc('checked');
+   inc('lazada_checked');
    const page = await ctx.newPage();
    try {
-    await page.goto(target, {waitUntil: 'domcontentloaded', timeout: 40000});
-    await page.waitForTimeout(5000);
-    if (isLazadaChallengeUrl(page.url())) { stats.lazadaBlocked = true; stats.err++; blocked = true; blockedAt = Date.now(); break; }
-    const thumbs = await page.evaluate(() => [...document.querySelectorAll('.item-gallery__thumbnail img')].map(i => i.currentSrc || i.src));
+    const res = await page.goto(target, {waitUntil: 'domcontentloaded', timeout: 40000});
+    if (waitMs > 0) await page.waitForTimeout(waitMs);
+    const status = typeof res?.status === 'function' ? res.status() : null;
+    const pageUrl = page.url();
+    if (isLazadaChallengePage({url: pageUrl, status})) { st.lazadaBlocked = true; inc('err'); blocked = true; blockedAt = Date.now(); break; }
+    const probe = await page.evaluate(() => {
+     const selImgs = [...document.querySelectorAll('.item-gallery__thumbnail img')];
+     const fallbackImgs = selImgs.length ? selImgs : [...document.querySelectorAll('.item-gallery img')];
+     const thumbs = fallbackImgs.flatMap(i => [i.currentSrc, i.src, i.getAttribute('data-src'), i.getAttribute('data-ks-lazyload')].filter(Boolean));
+     const frames = [...document.querySelectorAll('iframe')].map(f => String(f.src || '')).filter(Boolean);
+     const hasChallengeDom = Boolean(document.querySelector('#baxia-punish, #nocaptcha, .baxia-dialog, #sufei-dialog-content, form[action*="punish"], input[name="x5secdata"]'));
+     return {thumbs, frames, hasChallengeDom, title: String(document.title || ''), text: String(document.body?.innerText || '').slice(0, 1500)};
+    });
+    const thumbs = Array.isArray(probe?.thumbs) ? probe.thumbs : [];
     const urls = lazadaGallery(thumbs);
     if (urls.length) {
      const built = buildGalleryItem(urls, target, {now: Date.now(), classify: o.classify});
-     items[r.id] = built.item;
-     stats.unclassified_images += built.unclassified;
-     stats.ok++;
-     stats.lazada_ok++;
+     outItems[r.id] = built.item;
+     st.unclassified_images = (Number(st.unclassified_images) || 0) + built.unclassified;
+     inc('ok');
+     inc('lazada_ok');
      okIds.push(r.id);
+     consecutiveEmpty = 0;
+    } else if (isLazadaChallengePage({url: pageUrl, status, frames: probe?.frames, hasChallengeDom: probe?.hasChallengeDom, title: probe?.title, text: probe?.text})) {
+     st.lazadaBlocked = true;
+     inc('err');
+     blocked = true;
+     blockedAt = Date.now();
+     break;
     } else {
-     stats.empty++;
-     stats.lazada_empty++;
+     inc('empty');
+     inc('lazada_empty');
+     if (thumbs.length) inc('lazada_unmatched_thumbs'); else inc('lazada_no_thumbs');
+     if (!st.lazada_sample_empty) {
+      let safeUrl = String(pageUrl || '').slice(0, 120);
+      try { const u = new URL(pageUrl); safeUrl = `${u.origin}${u.pathname}`.slice(0, 120); } catch { /* keep fallback */ }
+      st.lazada_sample_empty = {status, url: safeUrl, thumbs: thumbs.length, firstThumb: String(thumbs[0] || '').slice(0, 120)};
+     }
      emptyIds.push(r.id);
+     consecutiveEmpty++;
+     if (okIds.length === 0 && consecutiveEmpty >= emptyLimit) {
+      aborted = true;
+      st.lazadaAborted = 'CONSECUTIVE_EMPTY';
+      break;
+     }
     }
-   } catch { stats.err++; }
+   } catch { inc('err'); }
    finally { await page.close().catch(() => {}); }
-   await new Promise(x => setTimeout(x, 4000));
+   if (delayMs > 0) await new Promise(x => setTimeout(x, delayMs));
   }
  } finally { await browser.close().catch(() => {}); }
- return {blocked, blockedAt, emptyIds, okIds, skipped: false};
+ return {blocked, blockedAt, aborted, emptyIds, okIds, skipped: false};
 }
 export function tikiIds(productUrl) {
  const u = new URL(productUrl), m = /-p(\d+)\.html$/.exec(u.pathname);
@@ -212,7 +285,7 @@ async function main() {
   prevExists = true;
  } catch (e) { if (e?.code !== 'ENOENT') { prevExists = true; prevReadErr = true; console.error('deal-gallery read prev failed: ' + String(e?.message || e).slice(0, 80)); } }
  if (prevReadErr) process.exit(2);
- const items = {...(prev?.items || {})}, stats = {checked: 0, ok: 0, empty: 0, err: 0, reused: 0, lazada_checked: 0, lazada_ok: 0, lazada_empty: 0, lazada_blocked_until: null, unclassified_images: 0};
+ const items = {...(prev?.items || {})}, stats = {checked: 0, ok: 0, empty: 0, err: 0, reused: 0, lazada_checked: 0, lazada_ok: 0, lazada_empty: 0, lazada_no_thumbs: 0, lazada_unmatched_thumbs: 0, lazada_blocked_until: null, unclassified_images: 0};
  const now = Date.now();
  for (const r of rows) {
   if (stats.tikiBlocked && r.platform === 'Tiki') continue;
@@ -222,19 +295,25 @@ async function main() {
   if (!target) continue;
   stats.checked++;
   try {
-   let urls = [];
+   let urls = [], okStatus = true;
    if (r.platform === 'Tiki') {
     const ids = tikiIds(target); if (!ids) { stats.empty++; continue; }
     const res = await fetch(`https://api.tiki.vn/product-detail/api/v1/products/${ids.pid}${ids.spid ? '?spid=' + ids.spid : ''}`, {headers: {'user-agent': UA, accept: 'application/json'}, signal: AbortSignal.timeout(20000)});
     // Tiki answers an HTML challenge page once it throttles (29/11: after ~60 calls): stop asking Tiki this run, the next run continues (results are kept 72 h).
     if (!/json/i.test(res.headers.get('content-type') || '')) { stats.tikiBlocked = true; stats.err++; continue; }
-    const j = res.status === 200 ? await res.json() : null;
-    urls = (j?.images || []).map(i => String(i.large_url || i.base_url || '')).filter(u => /^https:\/\/salt\.tikicdn\.com\//.test(u)).map(u => u.replace('/cache/w1200/', '/cache/w750/')).slice(0, 5);
+    if (res.status !== 200) { okStatus = false; stats.err++; }
+    else {
+     const j = await res.json();
+     urls = (j?.images || []).map(i => String(i.large_url || i.base_url || '')).filter(u => /^https:\/\/salt\.tikicdn\.com\//.test(u)).map(u => u.replace('/cache/w1200/', '/cache/w750/')).slice(0, 5);
+    }
    } else {
     const res = await fetch(target, {headers: {'user-agent': UA}, signal: AbortSignal.timeout(25000)});
-    if (res.status === 200) urls = cellphonesGallery(await res.text(), target);
+    if (res.status !== 200) { okStatus = false; stats.err++; }
+    else urls = cellphonesGallery(await res.text(), target);
    }
-   if (urls.length) { const built = buildGalleryItem(urls, target, {now: Date.now(), classify: defaultClassifyUrl}); items[r.id] = built.item; stats.unclassified_images += built.unclassified; stats.ok++; } else stats.empty++;
+   if (okStatus) {
+    if (urls.length) { const built = buildGalleryItem(urls, target, {now: Date.now(), classify: defaultClassifyUrl}); items[r.id] = built.item; stats.unclassified_images += built.unclassified; stats.ok++; } else stats.empty++;
+   }
   } catch { stats.err++; }
   await new Promise(x => setTimeout(x, r.platform === 'Tiki' ? 1200 : 400));
  }
@@ -257,7 +336,8 @@ async function main() {
   if (lzRows.length) {
    const lzRes = await lazadaGalleries(lzRows, items, stats, {classify: defaultClassifyUrl});
    if (!lzRes.skipped) {
-    const nextLzState = updateLazadaState(lazadaState, {blocked: lzRes.blocked, emptyIds: lzRes.emptyIds, okIds: lzRes.okIds}, lzRes.blockedAt || Date.now());
+    const cacheEmptyIds = filterLazadaEmptyIdsForCache(lzRes);
+    const nextLzState = updateLazadaState(lazadaState, {blocked: lzRes.blocked, emptyIds: cacheEmptyIds, okIds: lzRes.okIds}, lzRes.blockedAt || Date.now());
     stats.lazada_blocked_until = nextLzState.lazadaBlockedUntil;
     await mkdir(dirname(LAZADA_STATE), {recursive: true});
     await writeFile(LAZADA_STATE, JSON.stringify(nextLzState, null, 1) + '\n');
@@ -275,6 +355,8 @@ async function main() {
  }
  const withThree = Object.values(items).filter(v => Array.isArray(v?.urls) && v.urls.length >= 3).length;
  console.log(`deal-gallery: ${JSON.stringify(stats)} total ${Object.keys(items).length}, >=3 pictures ${withThree}`);
- process.exit(stats.ok + stats.reused ? 0 : 2);
+ const exitCode = computeExitCode(stats);
+ if (exitCode !== 0) console.error(`deal-gallery error: 0/${stats.checked} ok (empty=${stats.empty}, err=${stats.err}, reused=${stats.reused}, lazada=${stats.lazada_ok}/${stats.lazada_checked})`);
+ process.exit(exitCode);
 }
 if (process.argv[1] && import.meta.url.endsWith(process.argv[1].replace(/\\/g, '/').split('/').pop())) await main();
