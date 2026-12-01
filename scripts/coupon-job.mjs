@@ -98,7 +98,7 @@ export async function fetchCouponPagesComplete(token, opts) {
 export async function fetchCouponPages(token, {merchantId, fetchImpl, now, waitImpl = wait, progress = {}, maxPages = MAX_PAGES, pageCache = null, wave = 3, paceMs = 0, rateLimitWaits = []}) {
  need(Number.isSafeInteger(maxPages) && maxPages > 0 && maxPages <= MAX_PAGES, 'ARGUMENTS_INVALID');
  const pages = [], seen = new Set(), ids = new Set();
- Object.assign(progress, {stop: 'FETCH_FAILED', page: 0, pages_fetched: 0, unique_rows: 0, provider_count: null});
+ Object.assign(progress, {stop: 'FETCH_FAILED', page: 0, pages_fetched: 0, unique_rows: 0, provider_count: null, partial_last_pages: 0});
  // Pages are independent offsets, so each wave of WAVE pages is requested at once (a cloud runner needs ~5 s per page: 125 sequential pages took 11 minutes).
  // Results are consumed strictly in page order with the unchanged end/duplicate/count rules; a repeated page falls back to the sequential retry below.
  const pageUrl = page => ENDPOINT + '?limit=' + LIMIT + '&page=' + page + '&is_next_day_coupon=false' + (merchantId === undefined ? '' : '&merchant=' + encodeURIComponent(merchantId));
@@ -136,11 +136,23 @@ export async function fetchCouponPages(token, {merchantId, fetchImpl, now, waitI
   let x, e, signature;
   for (let retry = 0; retry <= 2; retry++) {
    progress.stop = 'FETCH_FAILED';
-   if (retry === 0) {
-    const got = cached ? {value: cached} : await ahead.get(page); ahead.delete(page);
-    if (got.error) throw got.error;
-    x = got.value;
-   } else x = await getRetry(url);
+   try {
+    if (retry === 0) {
+     const got = cached ? {value: cached} : await ahead.get(page); ahead.delete(page);
+     if (got.error) throw got.error;
+     x = got.value;
+    } else x = await getRetry(url);
+   } catch (error) {
+    const fetchErr = transient(error) || error?.message === 'API_HTTP_OR_CONTENT_TYPE';
+    const isLastPage = progress.provider_count !== null && progress.provider_count > 0 && page * LIMIT >= progress.provider_count;
+    if (fetchErr && isLastPage && ids.size * 100 >= progress.provider_count * 98) {
+     progress.stop = 'PARTIAL_LAST_PAGE';
+     progress.partial_last_pages = (progress.partial_last_pages ?? 0) + 1;
+     progress.failed_last_page = page;
+     return {pages, ...progress, stop: 'PARTIAL_LAST_PAGE'};
+    }
+    throw error;
+   }
    e = envelope(JSON.parse(x.text));
    need(e.rows.length <= LIMIT, 'PROVIDER_PAGE_LIMIT_VIOLATION');
    if (Number.isSafeInteger(e.count) && e.count >= 0) {
@@ -328,7 +340,7 @@ export async function runCouponJob(options, {fetchImpl = (...args) => globalThis
   // Overlapping pages must not inflate completeness. Without a count, only a
   // clean end is safe; with one, at most 2% of unique ids may be missing.
   const countComplete = progress.provider_count !== null && progress.unique_rows * 100 >= progress.provider_count * 98;
-  need(stop === 'SHORT_PAGE' || stop === 'PROVIDER_COUNT_REACHED' || (countComplete && (stop === 'REPEATED_PAGE' || stop === 'MAX_PAGES_REACHED')), 'COUPON_FETCH_INCOMPLETE');
+  need(stop === 'SHORT_PAGE' || stop === 'PROVIDER_COUNT_REACHED' || (countComplete && (stop === 'REPEATED_PAGE' || stop === 'MAX_PAGES_REACHED' || stop === 'PARTIAL_LAST_PAGE')), 'COUPON_FETCH_INCOMPLETE');
   need(progress.provider_count === null || countComplete, 'COUPON_FETCH_INCOMPLETE');
   const received_at = iso(now());
   const safety = gateSafetyInput(pages.map(page => ({records: page.rows})), {now: now()});
@@ -358,7 +370,7 @@ export async function runCouponJob(options, {fetchImpl = (...args) => globalThis
   // own expiry instead; refresh the stored cutoff only after it has elapsed.
   delta = await openLocalDelta({jobName: 'coupon-shopee', scope: env.CLOUDFLARE_DATABASE_ID || '', records: feed.records, stateDir, dryRun: !options.execute, retainMissing: false,
    hashFor: record => contentHash({...record, expires_at: undefined, provider_end_time: raw.get(record.id)?.end_time, provider_end_date: raw.get(record.id)?.end_date})});
-  if (!options.execute) return {status: 'DRY_RUN', total_rows: feed.total_rows, records: feed.records.length, held: feed.held.length, guard, duplicates: feed.duplicates.length, observed_at: feed.observed_at, writes: 0, changed_records: delta.changed.length};
+  if (!options.execute) return {status: 'DRY_RUN', total_rows: feed.total_rows, records: feed.records.length, held: feed.held.length, guard, duplicates: feed.duplicates.length, observed_at: feed.observed_at, writes: 0, changed_records: delta.changed.length, ...(progress.stop === 'PARTIAL_LAST_PAGE' ? {stop: progress.stop, partial_last_pages: progress.partial_last_pages} : {})};
   const query = injectedQuery || d1Client(env, fetchImpl);
   // Comparing only to the single last run lets a creeping decline (each step
   // just under half of the one before it) pass every time; MAX of the last 7
@@ -383,7 +395,7 @@ export async function runCouponJob(options, {fetchImpl = (...args) => globalThis
   } else await publishFeedDelta(delta, query, {kind: 'coupon', runId});
   for (const statement of priceObservationStatements(delta)) await query(statement.sql, statement.params);
   await delta.commit([{total_rows: feed.total_rows, selected_rows: feed.records.length}, ...recent.results], runId);
-  return {status: 'PUBLISHED', changed_records: delta.changed.length, removed_records: delta.removed.length, total_rows: feed.total_rows, records: feed.records.length, held: feed.held.length, guard, duplicates: feed.duplicates.length, observed_at: feed.observed_at};
+  return {status: 'PUBLISHED', changed_records: delta.changed.length, removed_records: delta.removed.length, total_rows: feed.total_rows, records: feed.records.length, held: feed.held.length, guard, duplicates: feed.duplicates.length, observed_at: feed.observed_at, ...(progress.stop === 'PARTIAL_LAST_PAGE' ? {stop: progress.stop, partial_last_pages: progress.partial_last_pages} : {})};
  } catch (error) {
   // Only locally defined codes survive; transport errors can echo the token.
   const codes = /^(?:DELTA_[A-Z_]+|COUPON_(?:EMPTY|ROWS_BELOW_HALF|SELECTED_ROWS_BELOW_HALF|BELOW_BASELINE|FIRST_RUN_TOO_SMALL|STAGE_INCOMPLETE|NO_SELECTION|SELECTION_OVERFLOW|ITEM_TOO_LARGE|FETCH_INCOMPLETE)|PREVIOUS_ROWS_INVALID|PUBLISHER_ID_REQUIRED|ACCESSTRADE_ENV_FILE_REQUIRED|ACCESSTRADE_API_TOKEN_MISSING|D1_CONFIG_REQUIRED|D1_REQUEST_FAILED|API_ORIGIN_REJECTED|API_HTTP_OR_CONTENT_TYPE|API_RATE_LIMITED|MAX_BYTES|ENVELOPE_REJECTED|PROVIDER_PAGE_LIMIT_VIOLATION)$/;

@@ -5160,11 +5160,21 @@ export async function exportStudioBundle({
    if (best.size) row.crossPlatform = [...best.values()].slice(0, 3);
   }
   // 29/11 (PDP '≥ 3 ảnh thật'): official product pictures from scripts/deal-gallery-job.mjs (Tiki product API / CellphoneS product page), <= 7 days old, CSP hosts only.
+  const {orderGallery} = await import('./deal-gallery-job.mjs');
+  const galleryHostRe = /^https:\/\/(salt\.tikicdn\.com|cdn2\.cellphones\.com\.vn|lzd-img-global\.slatic\.net)\//;
   const galleryRaw = await readJsonOptional(join(sourceRoot, 'state/cloud/images/deal-gallery.json'));
   for (const row of liveDealsMulti) {
    const g = galleryRaw?.items?.[row.id];
    if (!g || !Array.isArray(g.urls) || !(now - parseTimeMs(g.fetched_at) < 7 * DAY_MS)) continue;
-   const urls = g.urls.filter(u => /^https:\/\/(salt\.tikicdn\.com|cdn2\.cellphones\.com\.vn|lzd-img-global\.slatic\.net)\//.test(u)).slice(0, 5);
+   const hasFlags = Array.isArray(g.flags) && g.flags.length === g.urls.length && g.flags.every(f => typeof f === 'boolean');
+   const hostUrls = [], hostFlags = [];
+   for (let i = 0; i < g.urls.length; i++) {
+    const u = g.urls[i];
+    if (typeof u !== 'string' || !galleryHostRe.test(u)) continue;
+    hostUrls.push(u);
+    if (hasFlags) hostFlags.push(g.flags[i]);
+   }
+   const urls = hasFlags ? orderGallery(hostUrls, hostFlags) : hostUrls.slice(0, 5);
    if (urls.length >= 2) row.gallery = urls;
   }
  }
