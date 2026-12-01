@@ -74,6 +74,236 @@ export async function shrinkDealImages(dir, {limitBytes = DEAL_IMAGE_SHRINK_BYTE
 }
 export const MIN_IMAGE_BYTES = 1024;
 export const MAX_IMAGE_BYTES = 10 * 1024 * 1024;
+
+const DEAL_IMG_EXT_RE = /\.(jpe?g|png|webp)$/i;
+const SRCSET_ENTRY_RE = /^(\s*)(\S+)((?:\s+\d+(?:\.\d+)?[wx])?\s*)$/i;
+
+async function readWebpHeaderDimensions(filePath, openFn) {
+ let fh;
+ try {
+  fh = await openFn(filePath, 'r');
+  const buf = Buffer.alloc(30);
+  const {bytesRead} = await fh.read(buf, 0, 30, 0);
+  if (bytesRead < 25) return null;
+  if (buf.toString('ascii', 0, 4) !== 'RIFF' || buf.toString('ascii', 8, 12) !== 'WEBP') return null;
+  const chunk = buf.toString('ascii', 12, 16);
+  if (chunk === 'VP8 ' && bytesRead >= 30 && (buf[20] & 1) === 0 && buf[23] === 0x9d && buf[24] === 0x01 && buf[25] === 0x2a) {
+   return {width: buf.readUInt16LE(26) & 0x3fff, height: buf.readUInt16LE(28) & 0x3fff};
+  }
+  if (chunk === 'VP8L' && buf[20] === 0x2f) {
+   const bits = buf.readUInt32LE(21);
+   return {width: (bits & 0x3fff) + 1, height: ((bits >>> 14) & 0x3fff) + 1};
+  }
+  if (chunk === 'VP8X' && bytesRead >= 30) {
+   const width = (buf[24] | (buf[25] << 8) | (buf[26] << 16)) + 1;
+   const height = (buf[27] | (buf[28] << 8) | (buf[29] << 16)) + 1;
+   return {width, height};
+  }
+  return null;
+ } catch {
+  return null;
+ } finally {
+  if (fh) await fh.close().catch(() => {});
+ }
+}
+
+/** Convert deal images (png/jpg/jpeg/webp) in dir to compact WebP (<= maxEdge, white bg for alpha, progressive quality/edge fallback). */
+export async function convertDealImagesToWebp(dir, {magick = process.env.JAYT_MAGICK || 'magick', maxEdge = 480, quality = 78, limitBytes = 40 * 1024, removeOriginals = true, cacheDir = ''} = {}) {
+ const res = {checked: 0, converted: 0, kept: 0, failed: [], bytesBefore: 0, bytesAfter: 0, rename: new Map()};
+ if (!dir || typeof dir !== 'string') return res;
+ const [cmd, ...prefixArgs] = Array.isArray(magick) ? magick : [magick];
+ if (!cmd || typeof cmd !== 'string') {
+  console.error('deal-webp skipped: magick unavailable');
+  return {...res, skipped: true};
+ }
+ const {execFileSync} = await import('node:child_process');
+ const {open, copyFile} = await import('node:fs/promises');
+ if (cacheDir) await mkdir(cacheDir, {recursive: true}).catch(() => {});   // 01/12 TDH: kho nho ban WebP theo ten (ten = bam noi dung anh goc + nac nen) -> vong 4 gio khong nen lai 400 anh
+ const runMagick = (args, opts = {}) => execFileSync(cmd, [...prefixArgs, ...args], {stdio: ['ignore', 'pipe', 'pipe'], timeout: 60000, ...opts});
+ try {
+  runMagick(['-version'], {timeout: 10000});
+ } catch (err) {
+  console.error(`deal-webp skipped: magick unavailable (${String(err?.code || err?.message || err).slice(0, 80)})`);
+  return {...res, skipped: true};
+ }
+ let names = [];
+ try { names = await readdir(dir); } catch { return res; }
+ names.sort();
+ const existingLower = new Set(names.map(n => n.toLowerCase()));
+ const claimedLower = new Set();
+ const baseEdge = Number.isFinite(maxEdge) && maxEdge > 0 ? Math.round(maxEdge) : 480;
+ const baseQuality = Number.isFinite(quality) && quality > 0 ? Math.round(quality) : 78;
+ const capBytes = Number.isFinite(limitBytes) && limitBytes > 0 ? limitBytes : 40 * 1024;
+ const q2 = Math.max(40, baseQuality - 8);
+ const q3 = Math.max(40, baseQuality - 16);
+ const edge2 = Math.max(240, Math.round((baseEdge * 7) / 8));
+ const ladder = [];
+ const pushStep = (edge, q) => { if (!ladder.some(s => s.edge === edge && s.q === q)) ladder.push({edge, q}); };
+ pushStep(baseEdge, baseQuality);
+ pushStep(baseEdge, q2);
+ pushStep(baseEdge, q3);
+ pushStep(edge2, q3);
+ const probeDims = async filePath => {
+  const hdr = await readWebpHeaderDimensions(filePath, open);
+  if (hdr && hdr.width > 0 && hdr.height > 0) return hdr;
+  try {
+   const out = runMagick(['identify', '-ping', '-format', '%wx%h ', filePath], {timeout: 15000}).toString('utf8');
+   const m = out.match(/(\d+)x(\d+)/);
+   if (m) return {width: Number(m[1]), height: Number(m[2])};
+  } catch {}
+  return null;
+ };
+ for (const f of names) {
+  if (f.startsWith('.') || /\.tmp\.webp$/i.test(f) || !DEAL_IMG_EXT_RE.test(f)) continue;
+  const srcPath = join(dir, f);
+  let st;
+  try { st = await stat(srcPath); } catch { continue; }
+  if (!st.isFile()) continue;
+  const before = st.size;
+  res.checked++;
+  res.bytesBefore += before;
+  const isWebp = /\.webp$/i.test(f);
+  const targetName = isWebp ? f : f.replace(DEAL_IMG_EXT_RE, '.webp');
+  const targetLower = targetName.toLowerCase();
+  const sameFile = targetLower === f.toLowerCase();
+  let srcDims = null;
+  if (isWebp) {
+   srcDims = await probeDims(srcPath);
+   if (before >= MIN_IMAGE_BYTES && before <= capBytes && srcDims && Math.max(srcDims.width, srcDims.height) <= baseEdge) {
+    res.kept++;
+    res.bytesAfter += before;
+    claimedLower.add(targetLower);
+    continue;
+   }
+  }
+  if (!sameFile && (existingLower.has(targetLower) || claimedLower.has(targetLower))) {
+   res.bytesAfter += before;
+   res.failed.push({file: f, reason: 'target-exists'});
+   continue;
+  }
+  const cached = cacheDir ? join(cacheDir, `${baseEdge}-${baseQuality}-${f.replace(DEAL_IMG_EXT_RE, '')}${isWebp ? '-w' : ''}.webp`) : '';
+  if (cached) {
+   try {
+    const cs = await stat(cached);
+    if (cs.size >= MIN_IMAGE_BYTES) {
+     await copyFile(cached, join(dir, targetName));
+     if (removeOriginals && !sameFile) await rm(srcPath, {force: true});
+     if (!sameFile) res.rename.set(f, targetName);
+     claimedLower.add(targetLower); res.converted++; res.bytesAfter += cs.size;
+     continue;
+    }
+   } catch { /* chua co trong kho nho */ }
+  }
+  const tmpPath = join(dir, `.${targetName}.tmp.webp`);
+  const bestPath = join(dir, `.${targetName}.best.tmp.webp`);
+  let bestSize = Infinity;
+  let lastErr = null;
+  try {
+   for (const {edge, q} of ladder) {
+    await rm(tmpPath, {force: true});
+    try {
+     runMagick([srcPath, '-auto-orient', '-background', 'white', '-alpha', 'remove', '-alpha', 'off', '-resize', `${edge}x${edge}>`, '-strip', '-quality', String(q), tmpPath]);
+     const outStat = await stat(tmpPath);
+     if (outStat.size < MIN_IMAGE_BYTES) {
+      lastErr = `output-too-small:${outStat.size}`;
+      continue;
+     }
+     if (outStat.size < bestSize) {
+      await rename(tmpPath, bestPath);
+      bestSize = outStat.size;
+     }
+     if (bestSize <= capBytes) break;
+    } catch (err) {
+     lastErr = String(err?.message || err).slice(0, 120);
+     break;
+    }
+   }
+   if (!Number.isFinite(bestSize)) {
+    res.bytesAfter += before;
+    res.failed.push({file: f, reason: lastErr || 'convert-failed'});
+    continue;
+   }
+   const fitsEdge = Boolean(srcDims && Math.max(srcDims.width, srcDims.height) <= baseEdge);
+   if (isWebp && fitsEdge && bestSize >= before) {
+    res.kept++;
+    res.bytesAfter += before;
+    claimedLower.add(targetLower);
+    continue;
+   }
+   await rename(bestPath, join(dir, targetName));
+   if (cached) await copyFile(join(dir, targetName), cached).catch(() => {});
+   if (removeOriginals && !sameFile) await rm(srcPath, {force: true});
+   if (!sameFile) res.rename.set(f, targetName);
+   claimedLower.add(targetLower);
+   res.converted++;
+   res.bytesAfter += bestSize;
+  } finally {
+   await rm(tmpPath, {force: true});
+   await rm(bestPath, {force: true});
+  }
+ }
+ return res;
+}
+
+/** Recursively rewrite exact /assets/deals/<old> references (single paths, srcset, comma lists, and matching object keys) inside bundle. */
+export function rewriteDealImageRefs(root, renameMap, prefix = '/assets/deals/') {
+ if (!root || typeof root !== 'object' || !(renameMap instanceof Map) || renameMap.size === 0) return 0;
+ const pathMap = new Map();
+ for (const [oldName, newName] of renameMap) {
+  if (typeof oldName === 'string' && typeof newName === 'string' && oldName && newName && oldName !== newName) {
+   pathMap.set(prefix + oldName, prefix + newName);
+  }
+ }
+ if (pathMap.size === 0) return 0;
+ let replaced = 0;
+ const rewriteStr = s => {
+  if (!s.includes(prefix)) return s;
+  const direct = pathMap.get(s);
+  if (direct !== undefined) { replaced++; return direct; }
+  const parts = s.split(',');
+  let changed = false;
+  for (let i = 0; i < parts.length; i++) {
+   const m = SRCSET_ENTRY_RE.exec(parts[i]);
+   if (!m) continue;
+   const nextUrl = pathMap.get(m[2]);
+   if (nextUrl !== undefined) {
+    parts[i] = m[1] + nextUrl + m[3];
+    changed = true;
+    replaced++;
+   }
+  }
+  return changed ? parts.join(',') : s;
+ };
+ const seen = new WeakSet();
+ const visit = node => {
+  if (typeof node === 'string') return rewriteStr(node);
+  if (!node || typeof node !== 'object' || node instanceof Date || node instanceof RegExp) return node;
+  if (seen.has(node)) return node;
+  seen.add(node);
+  if (Array.isArray(node)) {
+   for (let i = 0; i < node.length; i++) {
+    const next = visit(node[i]);
+    if (next !== node[i]) node[i] = next;
+   }
+   return node;
+  }
+  for (const k of Object.keys(node)) {
+   const val = node[k];
+   const nextVal = visit(val);
+   const nextKey = pathMap.get(k);
+   if (nextKey !== undefined && nextKey !== k && !Object.prototype.hasOwnProperty.call(node, nextKey)) {
+    node[nextKey] = nextVal;
+    delete node[k];
+    replaced++;
+   } else if (nextVal !== val) {
+    node[k] = nextVal;
+   }
+  }
+  return node;
+ };
+ visit(root);
+ return replaced;
+}
 const DAY_MS = 24 * 3600000;
 
 const SNAPSHOT_DEST_HOSTS = new Set([
@@ -5204,9 +5434,17 @@ export async function exportStudioBundle({
  for (const f of await readdir(outAssetsDir)) {
   if (!usedAssetNames.has(f)) await rm(join(outAssetsDir, f), {force: true});
  }
- // 29/11: platform pictures were stored at full size (340 files = 102.8 MB, avg 300 KB) and the preview package passed its 150 MB cap.
- // Cards show them at <= ~320 CSS px, so anything over 150 KB is reduced to fit 640x640 (same file name and format, metadata stripped). Same picture, derived size (jayt-anh).
- await shrinkDealImages(outAssetsDir);
+ // Convert deal images to compact WebP (<=480px, <=40KB target, white bg for alpha), rewrite bundle refs, then delete replaced originals before banner check.
+ const webpRes = await convertDealImagesToWebp(outAssetsDir, {removeOriginals: false, cacheDir: join(sourceRoot, 'state/cloud/images/deal-webp')});
+ if (webpRes.rename.size) {
+  rewriteDealImageRefs(bundle, webpRes.rename);
+  for (const [oldName, newName] of webpRes.rename) {
+   if (oldName !== newName) await rm(join(outAssetsDir, oldName), {force: true});
+  }
+ }
+ if (!webpRes.skipped) {
+  console.error(`deal-webp: ${webpRes.converted} converted, ${webpRes.kept} kept, ${webpRes.failed.length} failed (${(webpRes.bytesBefore / 1048576).toFixed(1)}MB -> ${(webpRes.bytesAfter / 1048576).toFixed(1)}MB)`);
+ }
  // 01/12 TDH (BE5): anh banner chu khuyen mai (mang do/vang day o mep anh, image-banner-overlay-audit) -> imageKind='banner';
  // giao dien uu tien anh sach cho khoi dau va day the anh banner xuong cuoi luoi. Khong an mon nao. Thieu ffmpeg thi bo qua.
  try {
