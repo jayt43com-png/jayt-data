@@ -5457,12 +5457,27 @@ export async function exportStudioBundle({
    try { const raw = execFileSync('ffmpeg', ['-loglevel', 'quiet', '-i', join(outAssetsDir, file), '-vf', 'scale=256:256', '-f', 'rawvideo', '-pix_fmt', 'rgba', '-'], {maxBuffer: 1e7, timeout: 15000}); v = analyzeBannerRaster({width: 256, height: 256, data: new Uint8Array(raw)}).bannerOverlay === true; } catch { v = false; }
    flagCache.set(file, v); return v;
   };
-  let flagged = 0;
+  // 01/12 TDH: do mau o mep chi bat 1/5 anh banner that; them doc chu trong anh (Windows OCR co san, scripts/ocr-anh.ps1): >= 8 chu = banner.
+  // Bia sach co chu la dung nen bo qua sach. Khong co OCR (may khac Windows) thi chi dung do mau nhu cu.
+  const ocrWords = new Map();
+  try {
+   if (process.platform === 'win32') {
+    const {writeFileSync: wf, mkdtempSync} = await import('node:fs'); const {tmpdir} = await import('node:os');
+    const files = [...new Set([...dealsShelf.items, ...liveDealsMulti].map(it => typeof it?.image === 'string' && it.image.startsWith('/assets/deals/') ? join(outAssetsDir, it.image.slice('/assets/deals/'.length)) : null).filter(Boolean))];
+    const list = join(mkdtempSync(join(tmpdir(), 'jt-ocr-')), 'list.txt'); wf(list, files.join('\n'), 'utf8');
+    const out = execFileSync('powershell', ['-NoProfile', '-ExecutionPolicy', 'Bypass', '-File', join(dirname(fileURLToPath(import.meta.url)), 'ocr-anh.ps1'), '-ListFile', list], {maxBuffer: 2e7, timeout: 600000, windowsHide: true}).toString('utf8');
+    for (const line of out.split(/\r?\n/)) { const [p, n] = line.split('\t'); if (p && Number.isFinite(+n)) ocrWords.set(basename(p), +n); }
+   }
+  } catch (e) { console.error('banner-ocr skipped: ' + String(e.message).slice(0, 80)); }
+  const isBook = it => /sach|book/i.test(String(it?.category ?? it?.cat ?? '')) || Boolean(it?.isbn);
+  let flagged = 0, byOcr = 0;
   for (const it of [...dealsShelf.items, ...liveDealsMulti]) {
    if (typeof it?.image !== 'string' || !it.image.startsWith('/assets/deals/')) continue;
-   if (isBanner(it.image.slice('/assets/deals/'.length))) { it.imageKind = 'banner'; flagged++; }
+   const file = it.image.slice('/assets/deals/'.length), words = ocrWords.get(file) ?? 0;
+   if (isBanner(file)) { it.imageKind = 'banner'; flagged++; }
+   else if (words >= 8 && !isBook(it)) { it.imageKind = 'banner'; flagged++; byOcr++; }
   }
-  console.error(`banner-flag: ${flagged} the co anh banner / ${flagCache.size} anh`);
+  console.error(`banner-flag: ${flagged} the co anh banner (${byOcr} nho doc chu) / ${flagCache.size} anh, ocr ${ocrWords.size} anh`);
  } catch (e) { console.error('banner-flag skipped: ' + String(e.message).slice(0, 80)); }
  const bundlePath = join(outDataDir, 'site-snapshot-bundle.json');
  const tmpPath = bundlePath + '.tmp';
