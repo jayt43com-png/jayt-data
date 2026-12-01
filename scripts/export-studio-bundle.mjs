@@ -5469,19 +5469,49 @@ export async function exportStudioBundle({
   };
   // 01/12 TDH: do mau o mep chi bat 1/5 anh banner that; them doc chu trong anh (Windows OCR co san, scripts/ocr-anh.ps1): >= 12 chu = banner (8 bat ca bao bi co chu).
   // Bia sach co chu la dung nen bo qua sach. Khong co OCR (may khac Windows) thi chi dung do mau nhu cu.
+  const allItems = [...(Array.isArray(dealsShelf?.items) ? dealsShelf.items : []), ...(Array.isArray(liveDealsMulti) ? liveDealsMulti : [])];
   const ocrWords = new Map();
+  const pathToFile = new Map();
+  const parseOcr = text => {
+   for (const line of String(text || '').split(/\r?\n/)) {
+    const [p, n] = line.split('\t');
+    const key = pathToFile.get(p);
+    if (key && /^\d+$/.test((n ?? '').trim())) ocrWords.set(key, Number(n));
+   }
+  };
   try {
    if (process.platform === 'win32') {
-    const {writeFileSync: wf, mkdtempSync} = await import('node:fs'); const {tmpdir} = await import('node:os');
-    const files = [...new Set([...dealsShelf.items, ...liveDealsMulti].map(it => typeof it?.image === 'string' && it.image.startsWith('/assets/deals/') ? join(outAssetsDir, it.image.slice('/assets/deals/'.length)) : null).filter(Boolean))];
-    const list = join(mkdtempSync(join(tmpdir(), 'jt-ocr-')), 'list.txt'); wf(list, files.join('\n'), 'utf8');
-    const out = execFileSync('powershell', ['-NoProfile', '-ExecutionPolicy', 'Bypass', '-File', join(dirname(fileURLToPath(import.meta.url)), 'ocr-anh.ps1'), '-ListFile', list], {maxBuffer: 2e7, timeout: 600000, windowsHide: true}).toString('utf8');
-    for (const line of out.split(/\r?\n/)) { const [p, n] = line.split('\t'); if (p && Number.isFinite(+n)) ocrWords.set(basename(p), +n); }
+    const {writeFileSync: wf, mkdtempSync, rmSync} = await import('node:fs'); const {tmpdir} = await import('node:os'); const {resolve} = await import('node:path');
+    for (const it of allItems) {
+     if (typeof it?.image !== 'string' || !it.image.startsWith('/assets/deals/')) continue;
+     const file = it.image.slice('/assets/deals/'.length);
+     if (file) pathToFile.set(resolve(outAssetsDir, file), file);
+    }
+    if (pathToFile.size > 0) {
+     const tmpDir = mkdtempSync(join(tmpdir(), 'jt-ocr-'));
+     try {
+      const list = join(tmpDir, 'list.txt'); wf(list, [...pathToFile.keys()].join('\n'), 'utf8');
+      const out = execFileSync('powershell', ['-NoProfile', '-ExecutionPolicy', 'Bypass', '-File', join(dirname(fileURLToPath(import.meta.url)), 'ocr-anh.ps1'), '-ListFile', list, '-MaxSeconds', '540'], {maxBuffer: 2e7, timeout: 600000, windowsHide: true}).toString('utf8');
+      parseOcr(out);
+     } catch (e) {
+      if (e?.stdout) parseOcr(Buffer.isBuffer(e.stdout) ? e.stdout.toString('utf8') : String(e.stdout));
+      console.error('banner-ocr skipped: ' + String(e?.message ?? e).slice(0, 80));
+     } finally {
+      try { rmSync(tmpDir, {recursive: true, force: true}); } catch {}
+     }
+    }
    }
-  } catch (e) { console.error('banner-ocr skipped: ' + String(e.message).slice(0, 80)); }
-  const isBook = it => /(^|\W)(sach|book)/i.test(String(it?.category ?? it?.cat ?? '').normalize('NFD').replace(/[\u0300-\u036f]/g, '')) || Boolean(it?.isbn);
+  } catch (e) { console.error('banner-ocr skipped: ' + String(e?.message ?? e).slice(0, 80)); }
+  const isBook = it => {
+   if (it?.isbn) return true;
+   const raw = String(it?.category ?? it?.cat ?? '').normalize('NFC').toLowerCase();
+   if (!raw) return false;
+   if (/(?:^|[^\p{L}\p{N}])(sách|truyện|books?|ebooks?)(?:$|[^\p{L}\p{N}])/u.test(raw)) return true;
+   const ascii = raw.replace(/s[ạàảã]ch/g, '').normalize('NFD').replace(/[\u0300-\u036f]/g, '');
+   return /(?:^|[^a-z0-9])(sach|truyen)(?:$|[^a-z0-9])/.test(ascii);
+  };
   let flagged = 0, byOcr = 0;
-  for (const it of [...dealsShelf.items, ...liveDealsMulti]) {
+  for (const it of allItems) {
    if (typeof it?.image !== 'string' || !it.image.startsWith('/assets/deals/')) continue;
    const file = it.image.slice('/assets/deals/'.length), words = ocrWords.get(file) ?? 0;
    if (isBanner(file)) { it.imageKind = 'banner'; flagged++; }
