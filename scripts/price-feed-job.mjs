@@ -189,12 +189,19 @@ function logRowsRead(env, sql, result) {
 export function d1StatementFailure(sql, params = [], failure, status, codes, attempt) {
  return {sql: String(sql).replace(/\s+/g, ' ').slice(0, 70), sql_length: String(sql).length, binds: params.length, bind_bytes: Buffer.byteLength(JSON.stringify(params)), failure, http_status: status, codes, attempt};
 }
+/* 01/12: gói snapshot 5,6 MB ghi qua mạng chậm bị quá 30 s ba lần → dữ liệu khách thấy kẹt bản cũ. Trần thời gian theo cỡ gói: 30 s + 1 s mỗi 40 KB, tối đa 240 s. */
+export function d1TimeoutFor(sql, params = [], base = 30000) {
+  const bytes = String(sql).length + Buffer.byteLength(JSON.stringify(params));
+  if (bytes <= 262144) return base;
+  return Math.min(240000, Math.max(base, 30000 + Math.ceil(bytes / 40960) * 1000));
+}
+
 export function d1Client(env, fetchImpl = (...args) => globalThis.fetch(...args), {sleep = ms => new Promise(resolve => setTimeout(resolve, ms)), timeoutMs = 30000} = {}) {
  need(/^[a-f0-9]{32}$/i.test(env.CLOUDFLARE_ACCOUNT_ID || '') && /^[a-f0-9-]{36}$/i.test(env.CLOUDFLARE_DATABASE_ID || '') && env.CLOUDFLARE_API_TOKEN_V3, 'D1_CONFIG_REQUIRED');
  const endpoint = `https://api.cloudflare.com/client/v4/accounts/${env.CLOUDFLARE_ACCOUNT_ID}/d1/database/${env.CLOUDFLARE_DATABASE_ID}/query`;
  return async (sql, params = []) => {
   for (let attempt = 1; attempt <= 3; attempt++) {
-   const signal = AbortSignal.timeout(timeoutMs);
+   const signal = AbortSignal.timeout(d1TimeoutFor(sql, params, timeoutMs));
    let status = null, body, failure = 'TRANSPORT';
    try {
     const response = await fetchImpl(endpoint, {method:'POST', redirect:'manual', signal,
