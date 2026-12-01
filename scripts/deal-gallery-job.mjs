@@ -205,7 +205,13 @@ async function main() {
  const allRows = bundle?.snapshot?.liveDealsMulti || bundle?.liveDealsMulti || [];
  const rows = allRows.filter(r => r && (r.platform === 'Tiki' || r.platform === 'CellphoneS')).slice(0, max);
  let prev = {items: {}}, prevExists = false, prevReadErr = false;
- try { prev = JSON.parse(await readFile(OUT, 'utf8')); prevExists = true; } catch (e) { if (e?.code !== 'ENOENT') { prevExists = true; prevReadErr = true; console.error('deal-gallery read prev failed: ' + String(e?.message || e).slice(0, 80)); } }
+ try {
+  const parsedPrev = JSON.parse(await readFile(OUT, 'utf8'));
+  if (!parsedPrev || typeof parsedPrev !== 'object' || Array.isArray(parsedPrev) || (parsedPrev.items !== undefined && (!parsedPrev.items || typeof parsedPrev.items !== 'object' || Array.isArray(parsedPrev.items)))) throw new Error('INVALID_PREV_SHAPE');
+  prev = parsedPrev;
+  prevExists = true;
+ } catch (e) { if (e?.code !== 'ENOENT') { prevExists = true; prevReadErr = true; console.error('deal-gallery read prev failed: ' + String(e?.message || e).slice(0, 80)); } }
+ if (prevReadErr) process.exit(2);
  const items = {...(prev?.items || {})}, stats = {checked: 0, ok: 0, empty: 0, err: 0, reused: 0, lazada_checked: 0, lazada_ok: 0, lazada_empty: 0, lazada_blocked_until: null, unclassified_images: 0};
  const now = Date.now();
  for (const r of rows) {
@@ -233,11 +239,18 @@ async function main() {
   await new Promise(x => setTimeout(x, r.platform === 'Tiki' ? 1200 : 400));
  }
  // Lazada (29/11): product page read in Chromium, gallery thumbs -> 720px; polite (4 s per page), stops at the first challenge page.
- let lazadaState = {}; try { lazadaState = JSON.parse(await readFile(LAZADA_STATE, 'utf8')); } catch { /* first run */ }
+ let lazadaState = {}, lazadaStateReadErr = false;
+ try {
+  const parsedLz = JSON.parse(await readFile(LAZADA_STATE, 'utf8'));
+  if (!parsedLz || typeof parsedLz !== 'object' || Array.isArray(parsedLz) || (parsedLz.empty !== undefined && (!parsedLz.empty || typeof parsedLz.empty !== 'object' || Array.isArray(parsedLz.empty)))) throw new Error('INVALID_LAZADA_STATE');
+  lazadaState = parsedLz;
+ } catch (e) { if (e?.code !== 'ENOENT') { lazadaStateReadErr = true; console.error('deal-gallery read lazada state failed: ' + String(e?.message || e).slice(0, 80)); } }
  const rawLzMax = Number(arg('--lazada-max', DEFAULT_LAZADA_MAX));
  const lzMax = Number.isFinite(rawLzMax) ? Math.max(0, Math.floor(rawLzMax)) : DEFAULT_LAZADA_MAX;
  const lzNow = Date.now();
- if (isLazadaBlocked(lazadaState, lzNow)) {
+ if (lazadaStateReadErr) {
+  stats.lazada = 'STATE_READ_ERR';
+ } else if (isLazadaBlocked(lazadaState, lzNow)) {
   stats.lazada_blocked_until = lazadaState.lazadaBlockedUntil;
  } else {
   const lzRows = selectLazadaQueue(allRows, items, lazadaState, {now: lzNow, max: lzMax});
