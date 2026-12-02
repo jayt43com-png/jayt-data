@@ -158,3 +158,18 @@ test('I9 copy-audit CLI: --fixture PASS (exit 0); vi phạm/0 dòng/thiếu tệ
  assert.equal(direct.status, 'PASS');
  assert.equal(direct.summary.violation_count, 0);
 });
+
+test('I9 copy-audit: quét đủ copy.rhythm -> sạch được qua, tiêm từ cấm bị chặn đúng đường dẫn', () => {
+ const withCleanRhythm = structuredClone(fixture.cleanSnapshot);
+ withCleanRhythm.copy = {rhythm: {sang: [{text: 'Sáng ở Đà Nẵng, ghé chọn món vừa túi tiền.'}]}};
+ const cleanAudit = auditSnapshotCopy(withCleanRhythm);
+ assert.equal(cleanAudit.status, 'PASS');
+ assert.equal(cleanAudit.violation_count, 0);
+
+ const withBadRhythm = structuredClone(fixture.cleanSnapshot);
+ withBadRhythm.copy = {rhythm: {sang: [{text: 'Deal hot'}]}};
+ const badAudit = auditSnapshotCopy(withBadRhythm);
+ assert.equal(badAudit.status, 'FAIL');
+ assert.equal(badAudit.violation_count, 1);
+ assert.equal(badAudit.violations[0].path, 'copy.rhythm.sang[0].text');
+});
