@@ -5,7 +5,7 @@
 // keeps ONLY offers with an explicit future expiry (> 24h, <= 400d), real discount/terms, and approved JayT AT affiliate links.
 // Never invents coupon codes or extends expired dates. Exits 2 if < minOffers (default 10) active offers.
 import fs from 'node:fs';
-import {mkdir, writeFile, rename} from 'node:fs/promises';
+import {mkdir, readdir, readFile, writeFile, rename} from 'node:fs/promises';
 import path, {dirname, join} from 'node:path';
 import {fileURLToPath} from 'node:url';
 import permissions from '../config/campaign-permissions.json' with {type: 'json'};
@@ -21,10 +21,12 @@ const BANNED_OFFER_RE = /hoa\s*h[oồ]ng|hoa\s*hong|commission|thực\s*phẩm\s
 const NEW_USER_ONLY_RE = /thành\s*viên\s*mới|khách\s*(?:hàng\s*)?mới|bạn\s*mới|người\s*dùng\s*mới|đơn\s*đầu\s*tiên/iu;
 
 export const TIKTOK_OFFER_SOURCES = Object.freeze({
+ ipriceWpApi: 'https://iprice.vn/wp-json/wp/v2/posts?dealstore=25&per_page=50&_fields=id,date,link,title,offerexpiration',
  ipriceList: 'https://iprice.vn/coupons/tiktok-shop/',
  vpbankPromo: 'https://www.vpbank.com.vn/uu-dai/retail/special-promotion-category-folder/goi-tron-uu-dai-cham-moi-trai-nghiem-cung-vpbank-mastercard',
  dealngonPage: 'https://dealngon.vn/ma-giam-gia-tiktok-shop',
- riokuponPage: 'https://riokupon.com/vn/ma-giam-gia/tiktok/'
+ riokuponPage: 'https://riokupon.com/vn/ma-giam-gia/tiktok/',
+ dorabotPage: 'https://dorabot.io/ma-giam-gia/tiktok-shop/'
 });
 
 const NAMED_ENTITIES = Object.freeze({
@@ -83,12 +85,12 @@ export function parseVndAmount(text) {
 
 export function parseDiscountFields(text) {
  const s = String(text || '');
- const pctM = /giảm(?:\s+giá)?(?:\s+đến|\s+tới)?\s+(\d{1,2})\s*%/iu.exec(s);
+ const pctM = /(?:giảm(?:\s+giá)?(?:\s+đến|\s+tới)?|flash\s*sale(?:\s+đến)?)\s+(\d{1,2})\s*%/iu.exec(s);
  const discountPct = pctM ? Number(pctM[1]) : null;
  const maxM = /(?:tối\s*đa|max)\s*(\d+(?:[.,]\d+)?(?:\.\d{3})*\s*(?:k\b|nghìn|tr\b|triệu|vnđ|vnd|đ|₫))/iu.exec(s);
  const maxDiscountVnd = maxM ? parseVndAmount(maxM[1]) : null;
  const amtM = !discountPct
-  ? /giảm(?:\s+giá)?(?:\s+trực\s*tiếp)?(?:\s+đến|\s+tới)?\s+(\d+(?:[.,]\d+)?(?:\.\d{3})*\s*(?:k\b|nghìn|tr\b|triệu|vnđ|vnd|đ|₫))/iu.exec(s)
+  ? /(?:giảm(?:\s+giá)?(?:\s+trực\s*tiếp)?(?:\s+đến|\s+tới)?|voucher(?:\s+toàn\s*sàn)?(?:\s+đến|\s+tới)?)\s+(\d+(?:[.,]\d+)?(?:\.\d{3})*\s*(?:k\b|nghìn|tr\b|triệu|vnđ|vnd|đ|₫))/iu.exec(s)
   : null;
  const discountVnd = amtM ? parseVndAmount(amtM[1]) : null;
  const minM = /(?:đơn(?:\s+hàng)?|hóa\s*đơn|hoá\s*đơn)[^.,;\n]{0,30}?(?:từ|tối\s*thiểu)\s*(\d+(?:[.,]\d+)?(?:\.\d{3})*\s*(?:k\b|nghìn|tr\b|triệu|vnđ|vnd|đ|₫))/iu.exec(s);
@@ -186,6 +188,23 @@ function finalizeOffer(raw, {now, config}) {
  }, {now, config});
  if (gate.status !== 'AVAILABLE') return {drop: `GUARD_${gate.reasons.join('_')}`, raw_id: slug};
  return {offer: rec};
+}
+
+/** Parse active TikTok Shop offer cards from fast iPrice WP REST API (?dealstore=25). */
+export function parseIpriceTikTokWpJson(posts) {
+ const cards = [];
+ const seen = new Set();
+ for (const post of Array.isArray(posts) ? posts : []) {
+  if (!post || typeof post !== 'object') continue;
+  if (Array.isArray(post.offerexpiration) && post.offerexpiration.length > 0) continue;
+  const pageUrl = typeof post.link === 'string' ? post.link.trim() : '';
+  if (!pageUrl || !pageUrl.startsWith('https://iprice.vn/') || seen.has(pageUrl)) continue;
+  seen.add(pageUrl);
+  const title = cleanOfferTitle(post?.title?.rendered || '');
+  if (!title) continue;
+  cards.push({pageUrl, title, dest: null});
+ }
+ return cards;
 }
 
 /** Parse listing cards from https://iprice.vn/coupons/tiktok-shop/ */
@@ -366,6 +385,43 @@ export function parseRiokuponTikTokHtml(html, sourceUrl = TIKTOK_OFFER_SOURCES.r
  return {offers, dropped};
 }
 
+/** Parse Dorabot verified TikTok Shop payment offers (backup for official bank pages with explicit "Đến DD/MM/YYYY"). */
+export function parseDorabotTikTokHtml(html, sourceUrl = TIKTOK_OFFER_SOURCES.dorabotPage, {now = Date.now(), config = permissions} = {}) {
+ const plain = decodeHtml(String(html || '').replace(/<script[\s\S]*?<\/script>|<style[\s\S]*?<\/style>/gi, ' ').replace(/<[^>]+>/g, '\n'));
+ const lines = plain.split('\n').map(s => s.replace(/\s+/g, ' ').trim()).filter(Boolean);
+ const offers = [], dropped = [];
+
+ for (let i = 0; i < lines.length; i++) {
+  const expM = /^Đến\s+(\d{1,2})\/(\d{1,2})\/(20\d{2})$/iu.exec(lines[i]);
+  if (!expM) continue;
+  const expIso = vnEndOfDayIso(expM[1], expM[2], expM[3]);
+  const windowLines = [];
+  for (let j = i - 1; j >= Math.max(0, i - 6); j--) {
+   if (/^Đến\s+\d{1,2}\/\d{1,2}\/20\d{2}$/iu.test(lines[j])) break;
+   windowLines.unshift(lines[j]);
+  }
+  const titleLine = windowLines.find(l => /(?:VPBank|JCB|MoMo|ZaloPay|Visa|Mastercard|TikTok)/i.test(l) && /(?:giảm|hoàn|trả góp)/i.test(l)) || '';
+  if (!titleLine) continue;
+  const combined = windowLines.join(' · ');
+  const nums = parseDiscountFields(combined);
+  const partnerM = /(VPBank\s*Mastercard|VPBank|JCB|MoMo|ZaloPay|Mastercard|Visa)/i.exec(titleLine);
+  const r = finalizeOffer({
+   slug: `dorabot-${slugify(titleLine)}`,
+   title: titleLine,
+   ...nums,
+   partner: partnerM ? partnerM[1] : null,
+   scope: 'platform_wide',
+   terms: `${combined} (Hạn đến ${expM[1]}/${expM[2]}/${expM[3]}).`,
+   expires_at: expIso,
+   source: 'dorabot.io',
+   source_url: sourceUrl,
+   destination_url: DEFAULT_TIKTOK_DEST
+  }, {now, config});
+  if (r.offer) offers.push(r.offer); else dropped.push(r);
+ }
+ return {offers, dropped};
+}
+
 function dedupKeyForOffer(o) {
  const t = String(o.title || '').toLowerCase().normalize('NFD').replace(/[\u0300-\u036f]/g, '').replace(/đ/g, 'd');
  if (t.includes('jcb') && o.discount_vnd === 50000) return 'jcb-50k-500k';
@@ -379,17 +435,44 @@ function dedupKeyForOffer(o) {
  return `${o.code || 'auto'}:${o.partner || 'plat'}:${o.discount_vnd || 0}:${o.discount_pct || 0}:${o.min_spend_vnd || 0}:${slugify(o.title).slice(0, 32)}`;
 }
 
-async function fetchSafe(fetchImpl, url, headers = {}, timeoutMs = 10000) {
- const ctrl = new AbortController();
- const timer = setTimeout(() => ctrl.abort(), timeoutMs);
+async function fetchSafe(fetchImpl, url, headers = {}, {timeoutMs = 20000, retries = 2, sleepImpl = ms => new Promise(r => setTimeout(r, ms))} = {}) {
+ let last = {status: 0, text: '', error: 'UNKNOWN'};
+ for (let attempt = 0; attempt <= retries; attempt++) {
+  if (attempt > 0) await sleepImpl(1000 * attempt);
+  const ctrl = new AbortController();
+  const timer = setTimeout(() => ctrl.abort(), timeoutMs);
+  try {
+   const res = await fetchImpl(url, {headers, signal: ctrl.signal});
+   const status = Number(res?.status || 0);
+   const text = typeof res?.text === 'function' ? await res.text() : '';
+   last = {status, text};
+   if (status === 200 || (status >= 400 && status < 429 && status !== 408)) return last;
+  } catch (e) {
+   last = {status: 0, text: '', error: String(e?.message || e)};
+  } finally {
+   clearTimeout(timer);
+  }
+ }
+ return last;
+}
+
+async function readPreviousIpriceUrls(outDir) {
  try {
-  const res = await fetchImpl(url, {headers, signal: ctrl.signal});
-  const text = typeof res?.text === 'function' ? await res.text() : '';
-  return {status: Number(res?.status || 0), text};
- } catch (e) {
-  return {status: 0, text: '', error: String(e?.message || e)};
- } finally {
-  clearTimeout(timer);
+  const names = (await readdir(outDir)).filter(n => /^offers-\d{4}-\d{2}-\d{2}\.json$/.test(n)).sort();
+  const latest = names.at(-1);
+  if (!latest) return [];
+  const parsed = JSON.parse(await readFile(join(outDir, latest), 'utf8'));
+  const urls = [];
+  const seen = new Set();
+  for (const o of Array.isArray(parsed?.offers) ? parsed.offers : []) {
+   if (o?.source === 'iprice.vn' && typeof o.source_url === 'string' && o.source_url.startsWith('https://iprice.vn/') && !seen.has(o.source_url)) {
+    seen.add(o.source_url);
+    urls.push({pageUrl: o.source_url, title: o.title || '', dest: o.destination_url || null});
+   }
+  }
+  return urls;
+ } catch {
+  return [];
  }
 }
 
@@ -406,12 +489,17 @@ export async function runTikTokOffersJob({
  now = Date.now(),
  minOffers = DEFAULT_MIN_TIKTOK_OFFERS,
  fetchImpl = globalThis.fetch,
+ sleepImpl = ms => new Promise(r => setTimeout(r, ms)),
+ timeoutMs = 20000,
+ retries = 2,
+ detailConcurrency = 3,
  envFile = '',
  accessTradeToken,
  config = permissions,
  write = true
 } = {}) {
  const headers = {'User-Agent': UA, 'Accept-Language': 'vi-VN,vi;q=0.9'};
+ const fetchOpts = {timeoutMs, retries, sleepImpl};
  const sourceStats = {};
  const warnings = [];
  const rawOffers = [];
@@ -423,7 +511,7 @@ export async function runTikTokOffersJob({
   : (readTokenFromEnvFile(envFile) || process.env.ACCESSTRADE_API_TOKEN || '');
  if (token) {
   const atUrl = 'https://api.accesstrade.vn/v1/offers_informations/coupon?merchant=tiktok_cps&is_next_day_coupon=false&limit=50';
-  const atRes = await fetchSafe(fetchImpl, atUrl, {Authorization: `Token ${token}`, Accept: 'application/json'});
+  const atRes = await fetchSafe(fetchImpl, atUrl, {Authorization: `Token ${token}`, Accept: 'application/json'}, {timeoutMs: Math.min(timeoutMs, 12000), retries: 1, sleepImpl});
   if (atRes.status === 200) {
    let rows = [];
    try {
@@ -440,7 +528,7 @@ export async function runTikTokOffersJob({
  }
 
  // 2. Official VPBank Mastercard promo page (highest priority for VPBank TikTok offers)
- const vpRes = await fetchSafe(fetchImpl, TIKTOK_OFFER_SOURCES.vpbankPromo, headers);
+ const vpRes = await fetchSafe(fetchImpl, TIKTOK_OFFER_SOURCES.vpbankPromo, headers, fetchOpts);
  if (vpRes.status === 200) {
   const parsed = parseVpbankTikTokOffersHtml(vpRes.text, TIKTOK_OFFER_SOURCES.vpbankPromo, {now, config});
   rawOffers.push(...parsed.offers);
@@ -451,28 +539,63 @@ export async function runTikTokOffersJob({
   warnings.push({source_id: 'vpbank-official', status: vpRes.status, reason: vpRes.error || `HTTP_${vpRes.status}`});
  }
 
- // 3. iPrice VN TikTok Shop vouchers + exact countdown expiry from detail pages
- const ipListRes = await fetchSafe(fetchImpl, TIKTOK_OFFER_SOURCES.ipriceList, headers);
- if (ipListRes.status === 200) {
-  const cards = parseIpriceTikTokListHtml(ipListRes.text);
-  let ipOk = 0, ipDrop = 0;
-  const detailResults = await Promise.all(cards.map(async card => {
-   const dRes = await fetchSafe(fetchImpl, card.pageUrl, headers);
-   if (dRes.status !== 200) return {drop: `HTTP_${dRes.status}`, raw_id: card.pageUrl};
-   return parseIpriceTikTokDetailHtml(dRes.text, card, {now, config});
-  }));
-  for (const r of detailResults) {
-   if (r.offer) { rawOffers.push(r.offer); ipOk += 1; }
-   else { dropped.push(r); ipDrop += 1; }
+ // 3. iPrice VN TikTok Shop vouchers: fast WP REST discovery (dealstore=25) + HTML listing fallback + previous-file URL reuse for live detail re-check
+ const cardMap = new Map();
+ const addCards = list => {
+  for (const c of list) {
+   if (!c?.pageUrl) continue;
+   const prev = cardMap.get(c.pageUrl);
+   if (!prev) cardMap.set(c.pageUrl, {...c});
+   else {
+    if (!prev.dest && c.dest) prev.dest = c.dest;
+    if (!prev.title && c.title) prev.title = c.title;
+   }
   }
-  sourceStats.iprice_tiktok = {status: 200, cards: cards.length, accepted: ipOk, dropped: ipDrop};
+ };
+ let ipDiscoverVia = 'NONE';
+ const ipWpRes = await fetchSafe(fetchImpl, TIKTOK_OFFER_SOURCES.ipriceWpApi, {...headers, Accept: 'application/json'}, fetchOpts);
+ if (ipWpRes.status === 200) {
+  try {
+   const wpCards = parseIpriceTikTokWpJson(JSON.parse(ipWpRes.text));
+   if (wpCards.length) { addCards(wpCards); ipDiscoverVia = 'WP_REST'; }
+  } catch { /* fallback to HTML */ }
+ }
+ if (cardMap.size === 0) {
+  const ipListRes = await fetchSafe(fetchImpl, TIKTOK_OFFER_SOURCES.ipriceList, headers, fetchOpts);
+  if (ipListRes.status === 200) {
+   const htmlCards = parseIpriceTikTokListHtml(ipListRes.text);
+   if (htmlCards.length) { addCards(htmlCards); ipDiscoverVia = 'HTML_LIST'; }
+  } else {
+   warnings.push({source_id: 'iprice-tiktok', status: ipListRes.status, reason: ipListRes.error || `HTTP_${ipListRes.status}`});
+  }
+ }
+ if (cardMap.size === 0) {
+  const prevCards = await readPreviousIpriceUrls(outDir);
+  if (prevCards.length) { addCards(prevCards); ipDiscoverVia = 'PREVIOUS_URLS'; }
+ }
+ const cards = [...cardMap.values()];
+ if (cards.length > 0) {
+  let ipOk = 0, ipDrop = 0;
+  const step = Math.max(1, detailConcurrency);
+  for (let i = 0; i < cards.length; i += step) {
+   const batch = cards.slice(i, i + step);
+   const detailResults = await Promise.all(batch.map(async card => {
+    const dRes = await fetchSafe(fetchImpl, card.pageUrl, headers, fetchOpts);
+    if (dRes.status !== 200) return {drop: dRes.error ? 'TIMEOUT' : `HTTP_${dRes.status}`, raw_id: card.pageUrl};
+    return parseIpriceTikTokDetailHtml(dRes.text, card, {now, config});
+   }));
+   for (const r of detailResults) {
+    if (r.offer) { rawOffers.push(r.offer); ipOk += 1; }
+    else { dropped.push(r); ipDrop += 1; }
+   }
+  }
+  sourceStats.iprice_tiktok = {status: 200, via: ipDiscoverVia, cards: cards.length, accepted: ipOk, dropped: ipDrop};
  } else {
-  sourceStats.iprice_tiktok = {status: ipListRes.status, accepted: 0};
-  warnings.push({source_id: 'iprice-tiktok', status: ipListRes.status, reason: ipListRes.error || `HTTP_${ipListRes.status}`});
+  sourceStats.iprice_tiktok = {status: ipWpRes.status || 0, via: ipDiscoverVia, cards: 0, accepted: 0};
  }
 
  // 4. Riokupon exclusive TikTok Shop promo
- const rioRes = await fetchSafe(fetchImpl, TIKTOK_OFFER_SOURCES.riokuponPage, headers);
+ const rioRes = await fetchSafe(fetchImpl, TIKTOK_OFFER_SOURCES.riokuponPage, headers, fetchOpts);
  if (rioRes.status === 200) {
   const parsed = parseRiokuponTikTokHtml(rioRes.text, TIKTOK_OFFER_SOURCES.riokuponPage, {now, config});
   rawOffers.push(...parsed.offers);
@@ -484,7 +607,7 @@ export async function runTikTokOffersJob({
  }
 
  // 5. DealNgon TikTok Shop structured offers (deduplicated against VPBank + iPrice)
- const dgRes = await fetchSafe(fetchImpl, TIKTOK_OFFER_SOURCES.dealngonPage, headers);
+ const dgRes = await fetchSafe(fetchImpl, TIKTOK_OFFER_SOURCES.dealngonPage, headers, fetchOpts);
  if (dgRes.status === 200) {
   const parsed = parseDealNgonTikTokHtml(dgRes.text, TIKTOK_OFFER_SOURCES.dealngonPage, {now, config});
   rawOffers.push(...parsed.offers);
@@ -493,6 +616,18 @@ export async function runTikTokOffersJob({
  } else {
   sourceStats.dealngon_tiktok = {status: dgRes.status, accepted: 0};
   warnings.push({source_id: 'dealngon-tiktok', status: dgRes.status, reason: dgRes.error || `HTTP_${dgRes.status}`});
+ }
+
+ // 6. Dorabot verified TikTok Shop payment offers (backup for official bank pages)
+ const dbRes = await fetchSafe(fetchImpl, TIKTOK_OFFER_SOURCES.dorabotPage, headers, fetchOpts);
+ if (dbRes.status === 200) {
+  const parsed = parseDorabotTikTokHtml(dbRes.text, TIKTOK_OFFER_SOURCES.dorabotPage, {now, config});
+  rawOffers.push(...parsed.offers);
+  dropped.push(...parsed.dropped);
+  sourceStats.dorabot_tiktok = {status: 200, accepted: parsed.offers.length, dropped: parsed.dropped.length};
+ } else {
+  sourceStats.dorabot_tiktok = {status: dbRes.status, accepted: 0};
+  warnings.push({source_id: 'dorabot-tiktok', status: dbRes.status, reason: dbRes.error || `HTTP_${dbRes.status}`});
  }
 
  // Deduplicate (earlier sources win: official VPBank > iPrice > Riokupon > DealNgon)

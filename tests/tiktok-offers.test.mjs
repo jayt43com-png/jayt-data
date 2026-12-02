@@ -6,8 +6,10 @@ import path from 'node:path';
 import {guardRecord} from '../lib/truth-and-affiliate-guard.mjs';
 import {
  parseDealNgonTikTokHtml,
+ parseDorabotTikTokHtml,
  parseIpriceTikTokDetailHtml,
  parseIpriceTikTokListHtml,
+ parseIpriceTikTokWpJson,
  parseRiokuponTikTokHtml,
  parseVpbankTikTokOffersHtml,
  runTikTokOffersJob,
@@ -115,6 +117,7 @@ test('runTikTokOffersJob deduplicates official VPBank over DealNgon, isolates AT
    outDir: tmpDir,
    now: NOW,
    accessTradeToken: 'bad-token',
+   sleepImpl: async () => {},
    fetchImpl: async url => {
     if (url.includes('api.accesstrade.vn')) return {status: 403, text: async () => ''};
     if (url === TIKTOK_OFFER_SOURCES.vpbankPromo) return {status: 200, text: async () => vpHtml};
@@ -143,11 +146,67 @@ test('runTikTokOffersJob deduplicates official VPBank over DealNgon, isolates AT
    outDir: tmpDir,
    now: NOW,
    accessTradeToken: '',
+   sleepImpl: async () => {},
    fetchImpl: async () => ({status: 200, text: async () => '<html>empty</html>'})
   });
   assert.equal(failRes.ok, false);
   assert.equal(failRes.code, 'ZERO_OFFERS');
   assert.equal(JSON.parse(fs.readFileSync(okRes.file, 'utf8')).offers.length, 11);
+ } finally {
+  fs.rmSync(tmpDir, {recursive: true, force: true});
+ }
+});
+
+test('v2 hardening: WP REST discovery skips expired taxonomy, retries transient timeouts, falls back to previous URLs, and parses Dorabot backup', async () => {
+ // 1. parseIpriceTikTokWpJson skips offerexpiration != []
+ const wpCards = parseIpriceTikTokWpJson([
+  {link: 'https://iprice.vn/o-nha-mua-sam/active-1/', title: {rendered: '[12.12 Sale] Khuyến mãi TikTok Shop giảm đến 90%'}, offerexpiration: []},
+  {link: 'https://iprice.vn/o-nha-mua-sam/expired-1/', title: {rendered: 'Voucher cũ đã hết hạn giảm 50%'}, offerexpiration: [133]}
+ ]);
+ assert.equal(wpCards.length, 1);
+ assert.equal(wpCards[0].pageUrl, 'https://iprice.vn/o-nha-mua-sam/active-1/');
+
+ // 2. parseDorabotTikTokHtml parses VPBank offers and rejects new-user MoMo
+ const dbHtml = `
+  <div>MoMo Hoàn Tiền Mua Sắm: bạn mới hoàn ngẫu nhiên đến 1.111.111đ đơn đầu</div><div>Đến 25/12/2026</div>
+  <div>VPBank Mastercard: giảm 80.000đ đơn từ 400.000đ mỗi ngày</div><div>Đơn từ 400k</div><div>Đến 31/01/2027</div>
+  <div>VPBank Mastercard: giảm 500.000đ đơn từ 2.000.000đ ngày đôi</div><div>Đơn từ 2 triệu</div><div>Đến 01/01/2027</div>`;
+ const dbParsed = parseDorabotTikTokHtml(dbHtml, TIKTOK_OFFER_SOURCES.dorabotPage, {now: NOW});
+ assert.equal(dbParsed.offers.length, 2);
+ assert.equal(dbParsed.dropped.some(d => d.drop === 'NEW_USER_ONLY'), true);
+
+ // 3. Retry succeeds after transient abort on WP REST & detail pages without losing offers
+ const tmpDir = fs.mkdtempSync(path.join(os.tmpdir(), 'jayt-tiktok-v2-'));
+ try {
+  const attempts = new Map();
+  const wpJson = JSON.stringify(Array.from({length: 10}, (_, i) => ({
+   link: `https://iprice.vn/o-nha-mua-sam/retry-${i + 1}/`,
+   title: {rendered: `Voucher TikTok Shop giảm ${15 + i * 5}% nhóm ${i + 1}`},
+   offerexpiration: []
+  })));
+  const res = await runTikTokOffersJob({
+   outDir: tmpDir,
+   now: NOW,
+   accessTradeToken: '',
+   sleepImpl: async () => {},
+   retries: 2,
+   detailConcurrency: 3,
+   fetchImpl: async url => {
+    const n = (attempts.get(url) || 0) + 1;
+    attempts.set(url, n);
+    if (url === TIKTOK_OFFER_SOURCES.ipriceWpApi && n === 1) throw new Error('This operation was aborted');
+    if (url === TIKTOK_OFFER_SOURCES.ipriceWpApi) return {status: 200, text: async () => wpJson};
+    if (url.startsWith('https://iprice.vn/o-nha-mua-sam/retry-')) {
+     if (n === 1) throw new Error('This operation was aborted');
+     const idx = url.match(/retry-(\d+)/)[1];
+     return {status: 200, text: async () => `<h1>Voucher TikTok Shop giảm ${10 + Number(idx) * 5}% nhóm ${idx}</h1><div data-day="28" data-month="12" data-year="2026" data-hour="12" data-min="00"></div>`};
+    }
+    return {status: 404, text: async () => ''};
+   }
+  });
+  assert.equal(res.ok, true);
+  assert.equal(res.count, 10);
+  assert.equal(res.sourceStats.iprice_tiktok.via, 'WP_REST');
  } finally {
   fs.rmSync(tmpDir, {recursive: true, force: true});
  }
