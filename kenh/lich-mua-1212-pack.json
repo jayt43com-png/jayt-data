@@ -1,0 +1,256 @@
+{
+  "chuoi": "12.12",
+  "tu_ngay": "2026-12-03",
+  "den_ngay": "2026-12-12",
+  "ngay_soan": "2026-12-02",
+  "han_duyet": "2026-12-03T08:00:00+07:00",
+  "trang_thai_goi": "CHO_CHU_TICH_DUYET",
+  "tu_dong_dang": false,
+  "du_lich_su_nam_ngoai": false,
+  "quy_tac_chung": {
+    "chan_khi_verdict_fail": true,
+    "gia_do_toi_da_gio": 2,
+    "toi_da_moi_san": 2,
+    "khong_lap_mon_ngay": 7,
+    "khong_trung_mon_trong_ngay": true,
+    "yeu_cau_anh_that": true,
+    "xep_theo": "tien_bot_giam_dan",
+    "kenh_mac_dinh": "telegram",
+    "kenh_hop_le": ["telegram", "facebook", "zalo"],
+    "link_mau": "/go?id={mon_id}&from={kenh}&b={khung}&p={vi_tri}",
+    "link_rong": "/ma?from={kenh}&b={khung}"
+  },
+  "nhanh_du_lieu": {
+    "du_lich_su_30n": "Mốc giá: thấp nhất 30 ngày qua (đo lúc {gio_do}).",
+    "khong_du_lich_su_30n": "Giá hiện tại {gia_hien_tai}đ, bớt {tien_bot}đ ({phan_tram}%) so với giá niêm yết (đo lúc {gio_do}).",
+    "han_that_duoi_24h": "Hết hạn lúc {gio_het_han}",
+    "dam_dong_that_d1_min_20": "{so_luot_chep} lượt chép mã trong tuần",
+    "trang_thai_rong": "Khung {khung_ten} ngày {ngay} chưa có đủ 3 món đạt chuẩn giá thật đo trong 2 giờ gần nhất. Bạn xem bảng mã đang còn hạn trên 5 sàn tại jayt43.com/ma?from=telegram&b={khung}"
+  },
+  "lich": [
+    {
+      "chuoi": "12.12",
+      "ngay": "2026-12-03",
+      "thu": "T5",
+      "khung": "sang",
+      "gio_dang": "08:00",
+      "khuon_id": "1212-d01-mo-man-gia-nen",
+      "trang_thai": "CHO_CHU_TICH_DUYET",
+      "dieu_kien_so": {
+        "loai": "deal",
+        "min_mon": 3,
+        "nhan_dealHeat": "Đáng chốt nhất",
+        "can_du_lich_su_30n": false
+      },
+      "tieu_de": "Mở chuỗi 12.12 ngày 03/12: 3 món giá thật đo trong 2 giờ qua",
+      "noi_dung": "Mở chuỗi 12.12 ngày 03/12: 3 món giá thật đo trong 2 giờ qua\n- {ten_1} ({san_1}): còn {gia_1}đ, bớt {tien_bot_1}đ ({pt_1}%). {dong_lich_su_30n_1} Xem: jayt43.com/go?id={id_1}&from=telegram&b=sang&p=1\n- {ten_2} ({san_2}): còn {gia_2}đ, bớt {tien_bot_2}đ ({pt_2}%). {dong_lich_su_30n_2} Xem: jayt43.com/go?id={id_2}&from=telegram&b=sang&p=2\n- {ten_3} ({san_3}): còn {gia_3}đ, bớt {tien_bot_3}đ ({pt_3}%). {dong_lich_su_30n_3} Xem: jayt43.com/go?id={id_3}&from=telegram&b=sang&p=3\nJayT chỉ giữ món đo giá gần nhất và còn hàng, kiểm lại trước khi chốt đơn.",
+      "links": [
+        "/go?id={id_1}&from=telegram&b=sang&p=1",
+        "/go?id={id_2}&from=telegram&b=sang&p=2",
+        "/go?id={id_3}&from=telegram&b=sang&p=3"
+      ]
+    },
+    {
+      "chuoi": "12.12",
+      "ngay": "2026-12-04",
+      "thu": "T6",
+      "khung": "t6",
+      "gio_dang": "17:00",
+      "khuon_id": "1212-d02-cuoi-tuan-gom-gio",
+      "trang_thai": "CHO_CHU_TICH_DUYET",
+      "dieu_kien_so": {
+        "loai": "deal_va_quan",
+        "min_mon": 3,
+        "min_quan": 2,
+        "can_du_lich_su_30n": false
+      },
+      "tieu_de": "Cuối tuần Đà Nẵng 04/12: ăn tối vừa ví và 3 món nên lưu giỏ trước 12.12",
+      "noi_dung": "Cuối tuần Đà Nẵng 04/12: ăn tối vừa ví và 3 món nên lưu giỏ trước 12.12\nQuán mở tối nay (có giá rõ):\n- {quan_1} ({quan_huyen_1}): món từ {gia_quan_1}đ, mở đến {gio_dong_1}.\n- {quan_2} ({quan_huyen_2}): món từ {gia_quan_2}đ, mở đến {gio_dong_2}.\nMón đang giảm tiền mặt rõ:\n- {ten_1} ({san_1}): {gia_1}đ, bớt {tien_bot_1}đ. jayt43.com/go?id={id_1}&from=telegram&b=t6&p=1\n- {ten_2} ({san_2}): {gia_2}đ, bớt {tien_bot_2}đ. jayt43.com/go?id={id_2}&from=telegram&b=t6&p=2\n- {ten_3} ({san_3}): {gia_3}đ, bớt {tien_bot_3}đ. jayt43.com/go?id={id_3}&from=telegram&b=t6&p=3\nLưu ý: hôm nay dữ liệu sự kiện địa phương đang trống nên JayT không liệt kê lịch sự kiện.",
+      "links": [
+        "/go?id={id_1}&from=telegram&b=t6&p=1",
+        "/go?id={id_2}&from=telegram&b=t6&p=2",
+        "/go?id={id_3}&from=telegram&b=t6&p=3"
+      ]
+    },
+    {
+      "chuoi": "12.12",
+      "ngay": "2026-12-05",
+      "thu": "T7",
+      "khung": "sang",
+      "gio_dang": "08:00",
+      "khuon_id": "1212-d03-ma-san-som",
+      "trang_thai": "CHO_CHU_TICH_DUYET",
+      "dieu_kien_so": {
+        "loai": "ma",
+        "min_ma": 5,
+        "han_gio_toi_da": 24
+      },
+      "tieu_de": "Bảng mã 12.12 sớm ngày 05/12 còn dùng được (xếp theo số tiền giảm)",
+      "noi_dung": "Bảng mã 12.12 sớm ngày 05/12 còn dùng được (xếp theo số tiền giảm)\n- {san_1}: giảm {tien_giam_1}đ đơn từ {don_toi_thieu_1}đ{dong_han_that_1}. Xem: jayt43.com/go?id={ma_id_1}&from=telegram&b=sang&p=1\n- {san_2}: giảm {tien_giam_2}đ đơn từ {don_toi_thieu_2}đ{dong_han_that_2}. Xem: jayt43.com/go?id={ma_id_2}&from=telegram&b=sang&p=2\n- {san_3}: giảm {tien_giam_3}đ đơn từ {don_toi_thieu_3}đ{dong_han_that_3}. Xem: jayt43.com/go?id={ma_id_3}&from=telegram&b=sang&p=3\n- {san_4}: giảm {tien_giam_4}đ đơn từ {don_toi_thieu_4}đ{dong_han_that_4}. Xem: jayt43.com/go?id={ma_id_4}&from=telegram&b=sang&p=4\n- {san_5}: giảm {tien_giam_5}đ đơn từ {don_toi_thieu_5}đ{dong_han_that_5}. Xem: jayt43.com/go?id={ma_id_5}&from=telegram&b=sang&p=5\nLấy trọn bộ {tong_so_ma} mã đang mở tại jayt43.com/ma?from=telegram&b=sang",
+      "links": [
+        "/go?id={ma_id_1}&from=telegram&b=sang&p=1",
+        "/go?id={ma_id_2}&from=telegram&b=sang&p=2",
+        "/go?id={ma_id_3}&from=telegram&b=sang&p=3",
+        "/go?id={ma_id_4}&from=telegram&b=sang&p=4",
+        "/go?id={ma_id_5}&from=telegram&b=sang&p=5",
+        "/ma?from=telegram&b=sang"
+      ]
+    },
+    {
+      "chuoi": "12.12",
+      "ngay": "2026-12-06",
+      "thu": "CN",
+      "khung": "cn",
+      "gio_dang": "19:00",
+      "khuon_id": "1212-d04-tuan-tiet-kiem-va-doi",
+      "trang_thai": "CHO_CHU_TICH_DUYET",
+      "dieu_kien_so": {
+        "loai": "d1_va_deal",
+        "min_mon": 3,
+        "doc_d1_community_events": true,
+        "can_du_lich_su_30n": true
+      },
+      "tieu_de": "Tuần này Đà Nẵng tiết kiệm (chốt tối 06/12)",
+      "noi_dung": "Tuần này Đà Nẵng tiết kiệm (chốt tối 06/12)\n{dong_dam_dong_that_d1}\n3 món đáng chốt tối Chủ nhật (giá đo dưới 2 giờ):\n- {ten_1} ({san_1}): {gia_1}đ, bớt {tien_bot_1}đ ({pt_1}%). {dong_lich_su_30n_1} jayt43.com/go?id={id_1}&from=telegram&b=cn&p=1\n- {ten_2} ({san_2}): {gia_2}đ, bớt {tien_bot_2}đ ({pt_2}%). {dong_lich_su_30n_2} jayt43.com/go?id={id_2}&from=telegram&b=cn&p=2\n- {ten_3} ({san_3}): {gia_3}đ, bớt {tien_bot_3}đ ({pt_3}%). {dong_lich_su_30n_3} jayt43.com/go?id={id_3}&from=telegram&b=cn&p=3",
+      "ghi_chu_he_thong": "Chỉ hiển thị {dong_dam_dong_that_d1} khi số đếm thật từ D1 community_events >= 20; nhỏ hơn 20 thì bỏ dòng này.",
+      "links": [
+        "/go?id={id_1}&from=telegram&b=cn&p=1",
+        "/go?id={id_2}&from=telegram&b=cn&p=2",
+        "/go?id={id_3}&from=telegram&b=cn&p=3"
+      ]
+    },
+    {
+      "chuoi": "12.12",
+      "ngay": "2026-12-07",
+      "thu": "T2",
+      "khung": "sang",
+      "gio_dang": "08:00",
+      "khuon_id": "1212-d05-duoi-100k-thiet-yeu",
+      "trang_thai": "CHO_CHU_TICH_DUYET",
+      "dieu_kien_so": {
+        "loai": "deal",
+        "min_mon": 3,
+        "gia_toi_da_vnd": 100000
+      },
+      "tieu_de": "Đồ dùng dưới 100.000đ sáng thứ 2 (07/12), kiểm giá thật trước giờ làm",
+      "noi_dung": "Đồ dùng dưới 100.000đ sáng thứ 2 (07/12), kiểm giá thật trước giờ làm\n- {ten_1} ({san_1}): {gia_1}đ, bớt {tien_bot_1}đ. jayt43.com/go?id={id_1}&from=telegram&b=sang&p=1\n- {ten_2} ({san_2}): {gia_2}đ, bớt {tien_bot_2}đ. jayt43.com/go?id={id_2}&from=telegram&b=sang&p=2\n- {ten_3} ({san_3}): {gia_3}đ, bớt {tien_bot_3}đ. jayt43.com/go?id={id_3}&from=telegram&b=sang&p=3\nXem thêm danh sách dưới 100.000đ tự cập nhật tại jayt43.com/deal-duoi-100k?from=telegram&b=sang",
+      "links": [
+        "/go?id={id_1}&from=telegram&b=sang&p=1",
+        "/go?id={id_2}&from=telegram&b=sang&p=2",
+        "/go?id={id_3}&from=telegram&b=sang&p=3",
+        "/deal-duoi-100k?from=telegram&b=sang"
+      ]
+    },
+    {
+      "chuoi": "12.12",
+      "ngay": "2026-12-08",
+      "thu": "T3",
+      "khung": "toi",
+      "gio_dang": "20:00",
+      "khuon_id": "1212-d06-cong-nghe-so-gia",
+      "trang_thai": "CHO_CHU_TICH_DUYET",
+      "dieu_kien_so": {
+        "loai": "deal",
+        "min_mon": 3,
+        "uu_tien_san": ["CellphoneS", "Tiki", "Lazada"],
+        "can_du_lich_su_30n": true
+      },
+      "tieu_de": "Đồ công nghệ và phụ kiện tối 08/12: so giá 5 sàn trước khi đặt 12.12",
+      "noi_dung": "Đồ công nghệ và phụ kiện tối 08/12: so giá 5 sàn trước khi đặt 12.12\n- {ten_1} ({san_1}): {gia_1}đ, bớt {tien_bot_1}đ ({pt_1}%). {dong_lich_su_30n_1} jayt43.com/go?id={id_1}&from=telegram&b=toi&p=1\n- {ten_2} ({san_2}): {gia_2}đ, bớt {tien_bot_2}đ ({pt_2}%). {dong_lich_su_30n_2} jayt43.com/go?id={id_2}&from=telegram&b=toi&p=2\n- {ten_3} ({san_3}): {gia_3}đ, bớt {tien_bot_3}đ ({pt_3}%). {dong_lich_su_30n_3} jayt43.com/go?id={id_3}&from=telegram&b=toi&p=3\nĐổi giá sau 2 giờ JayT tự gỡ, hỏi JayT trước khi chốt.",
+      "links": [
+        "/go?id={id_1}&from=telegram&b=toi&p=1",
+        "/go?id={id_2}&from=telegram&b=toi&p=2",
+        "/go?id={id_3}&from=telegram&b=toi&p=3"
+      ]
+    },
+    {
+      "chuoi": "12.12",
+      "ngay": "2026-12-09",
+      "thu": "T4",
+      "khung": "sang",
+      "gio_dang": "08:00",
+      "khuon_id": "1212-d07-mua-hay-doi-truoc-3-ngay",
+      "trang_thai": "CHO_CHU_TICH_DUYET",
+      "dieu_kien_so": {
+        "loai": "deal",
+        "min_mon": 3,
+        "b6_du_lich_su": 1
+      },
+      "tieu_de": "Còn 3 ngày tới 12.12: món nào nên mua ngay, món nào nên chờ",
+      "noi_dung": "Còn 3 ngày tới 12.12: món nào nên mua ngay, món nào nên chờ\n- {ten_1} ({san_1}): {gia_1}đ, bớt {tien_bot_1}đ. Nhận định từ dữ liệu 30 ngày: {ket_luan_b6_1}. jayt43.com/go?id={id_1}&from=telegram&b=sang&p=1\n- {ten_2} ({san_2}): {gia_2}đ, bớt {tien_bot_2}đ. Nhận định từ dữ liệu 30 ngày: {ket_luan_b6_2}. jayt43.com/go?id={id_2}&from=telegram&b=sang&p=2\n- {ten_3} ({san_3}): {gia_3}đ, bớt {tien_bot_3}đ. Nhận định từ dữ liệu 30 ngày: {ket_luan_b6_3}. jayt43.com/go?id={id_3}&from=telegram&b=sang&p=3",
+      "ghi_chu_he_thong": "Nếu B6 chưa có du_lich_su=1 cho đủ 3 món, chuyển tự động sang nhánh không đủ lịch sử và bỏ nhãn Mua hay đợi.",
+      "links": [
+        "/go?id={id_1}&from=telegram&b=sang&p=1",
+        "/go?id={id_2}&from=telegram&b=sang&p=2",
+        "/go?id={id_3}&from=telegram&b=sang&p=3"
+      ]
+    },
+    {
+      "chuoi": "12.12",
+      "ngay": "2026-12-10",
+      "thu": "T5",
+      "khung": "toi",
+      "gio_dang": "20:00",
+      "khuon_id": "1212-d08-chong-gia-ao-5-san",
+      "trang_thai": "CHO_CHU_TICH_DUYET",
+      "dieu_kien_so": {
+        "loai": "deal",
+        "min_mon": 3,
+        "can_du_lich_su_30n": true
+      },
+      "tieu_de": "Tối 10/12: 3 món giảm tiền thật đo trong 2 giờ, không đẩy giá trước ngày 12.12",
+      "noi_dung": "Tối 10/12: 3 món giảm tiền thật đo trong 2 giờ, không đẩy giá trước ngày 12.12\n- {ten_1} ({san_1}): {gia_1}đ, bớt {tien_bot_1}đ ({pt_1}%). {dong_lich_su_30n_1} jayt43.com/go?id={id_1}&from=telegram&b=toi&p=1\n- {ten_2} ({san_2}): {gia_2}đ, bớt {tien_bot_2}đ ({pt_2}%). {dong_lich_su_30n_2} jayt43.com/go?id={id_2}&from=telegram&b=toi&p=2\n- {ten_3} ({san_3}): {gia_3}đ, bớt {tien_bot_3}đ ({pt_3}%). {dong_lich_su_30n_3} jayt43.com/go?id={id_3}&from=telegram&b=toi&p=3\nNhắn rõ nếu bạn thấy giá lệch, JayT kiểm lại và sửa công khai kèm giờ đo.",
+      "links": [
+        "/go?id={id_1}&from=telegram&b=toi&p=1",
+        "/go?id={id_2}&from=telegram&b=toi&p=2",
+        "/go?id={id_3}&from=telegram&b=toi&p=3"
+      ]
+    },
+    {
+      "chuoi": "12.12",
+      "ngay": "2026-12-11",
+      "thu": "T6",
+      "khung": "toi",
+      "gio_dang": "20:00",
+      "khuon_id": "1212-d09-dem-truoc-0h-luu-ma",
+      "trang_thai": "CHO_CHU_TICH_DUYET",
+      "dieu_kien_so": {
+        "loai": "ma_va_deal",
+        "min_ma": 5,
+        "min_mon": 3,
+        "han_gio_toi_da": 24
+      },
+      "tieu_de": "Đêm trước 12.12 (20:00 ngày 11/12): lưu sẵn mã dùng lúc 00:00 và kiểm giỏ",
+      "noi_dung": "Đêm trước 12.12 (20:00 ngày 11/12): lưu sẵn mã dùng lúc 00:00 và kiểm giỏ\nMã còn hạn dùng trước khung 00:00:\n- {san_1}: giảm {tien_giam_1}đ đơn từ {don_toi_thieu_1}đ{dong_han_that_1}.\n- {san_2}: giảm {tien_giam_2}đ đơn từ {don_toi_thieu_2}đ{dong_han_that_2}.\n- {san_3}: giảm {tien_giam_3}đ đơn từ {don_toi_thieu_3}đ{dong_han_that_3}.\n3 món đã giảm sẵn trước 00:00:\n- {ten_1} ({san_1}): {gia_1}đ, bớt {tien_bot_1}đ. jayt43.com/go?id={id_1}&from=telegram&b=toi&p=1\n- {ten_2} ({san_2}): {gia_2}đ, bớt {tien_bot_2}đ. jayt43.com/go?id={id_2}&from=telegram&b=toi&p=2\n- {ten_3} ({san_3}): {gia_3}đ, bớt {tien_bot_3}đ. jayt43.com/go?id={id_3}&from=telegram&b=toi&p=3\nBảng mã đầy đủ: jayt43.com/ma?from=telegram&b=toi",
+      "links": [
+        "/go?id={id_1}&from=telegram&b=toi&p=1",
+        "/go?id={id_2}&from=telegram&b=toi&p=2",
+        "/go?id={id_3}&from=telegram&b=toi&p=3",
+        "/ma?from=telegram&b=toi"
+      ]
+    },
+    {
+      "chuoi": "12.12",
+      "ngay": "2026-12-12",
+      "thu": "T7",
+      "khung": "sang",
+      "gio_dang": "08:00",
+      "khuon_id": "1212-d10-ngay-chinh-gia-that",
+      "trang_thai": "CHO_CHU_TICH_DUYET",
+      "dieu_kien_so": {
+        "loai": "deal",
+        "min_mon": 3,
+        "nhan_dealHeat": "Đáng chốt nhất",
+        "can_du_lich_su_30n": true
+      },
+      "tieu_de": "Sáng 12.12 (08:00): 3 món Đáng chốt nhất sau khi lọc giá thật 5 sàn",
+      "noi_dung": "Sáng 12.12 (08:00): 3 món Đáng chốt nhất sau khi lọc giá thật 5 sàn\n- {ten_1} ({san_1}): {gia_1}đ, bớt {tien_bot_1}đ ({pt_1}%). {dong_lich_su_30n_1} jayt43.com/go?id={id_1}&from=telegram&b=sang&p=1\n- {ten_2} ({san_2}): {gia_2}đ, bớt {tien_bot_2}đ ({pt_2}%). {dong_lich_su_30n_2} jayt43.com/go?id={id_2}&from=telegram&b=sang&p=2\n- {ten_3} ({san_3}): {gia_3}đ, bớt {tien_bot_3}đ ({pt_3}%). {dong_lich_su_30n_3} jayt43.com/go?id={id_3}&from=telegram&b=sang&p=3\nToàn bộ bảng 12.12 cập nhật tự động: jayt43.com/12-12-da-nang?from=telegram&b=sang",
+      "links": [
+        "/go?id={id_1}&from=telegram&b=sang&p=1",
+        "/go?id={id_2}&from=telegram&b=sang&p=2",
+        "/go?id={id_3}&from=telegram&b=sang&p=3",
+        "/12-12-da-nang?from=telegram&b=sang"
+      ]
+    }
+  ]
+}
