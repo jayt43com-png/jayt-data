@@ -49,8 +49,8 @@ test('job: both cinemas are written; Lotte is read with a POST form and the Da N
 });
 
 const lotteFixture = JSON.parse(await readFile(new URL('./fixtures/V2-11061/lotte-danang-getplaysequence.json', import.meta.url), 'utf8'));
-const realShowtimes = JSON.parse(await readFile(new URL('../state/out/movie-showtimes.json', import.meta.url), 'utf8'));
-const realOsm = JSON.parse(await readFile(new URL('../state/out/danang-osm-venues.json', import.meta.url), 'utf8'));
+// Pin captured inputs and a clock with upcoming slots; nightly output may have no slots left today.
+const {movieShowtimes: realShowtimes, danangOsm: realOsm, now: snapshotNow} = JSON.parse(await readFile(new URL('./fixtures/V2-11596/cinema-snapshot.json', import.meta.url), 'utf8'));
 
 test('lotte fixture dương: đọc fixture JSON thật -> đủ phim, đúng số suất và lọc chỉ suất chưa chiếu', () => {
  assert.ok(lotteFixture.source && lotteFixture.observed_at);
@@ -118,7 +118,7 @@ test('biên giờ qua nửa đêm: suất 23:55 xếp trước 00:15, lọc đú
 });
 
 test('nối Metiz + Lotte vào khối danang-cinemas của snapshot: đủ showtimes/observed_at/booking_url, cửa sổ 24h, rạp không nguồn showtimes=null', () => {
- const now = Date.parse(realShowtimes.observed_at);
+ const now = Date.parse(snapshotNow);
  const snap = buildSnapshot({movieShowtimes: realShowtimes, danangOsm: realOsm}, {now});
  assert.equal(validateSnapshot(snap, schema, {now}).status, 'PASS');
  assert.equal(checkSnapshotContract(snap).total, 0);
@@ -133,6 +133,7 @@ test('nối Metiz + Lotte vào khối danang-cinemas của snapshot: đủ showt
  assert.equal(lotte.observed_at, realShowtimes.observed_at);
  const expectedMetiz = realShowtimes.cinemas[0].days.find(d => d.date === vietnamDate(now)).movies.reduce((n, m) => n + m.slots.filter(s => isUpcomingShowtime(vietnamDate(now), s.time, now)).length, 0);
  const expectedLotte = realShowtimes.cinemas[1].days.find(d => d.date === vietnamDate(now)).movies.reduce((n, m) => n + m.slots.filter(s => isUpcomingShowtime(vietnamDate(now), s.time, now)).length, 0);
+ assert.ok(expectedMetiz > 0 && expectedLotte > 0, 'fixture must exercise upcoming showtimes for both cinemas');
  assert.equal(metiz.showtimes.length, expectedMetiz);
  assert.equal(lotte.showtimes.length, expectedLotte);
  for (const slot of [...metiz.showtimes, ...lotte.showtimes]) {
@@ -150,6 +151,7 @@ test('nối Metiz + Lotte vào khối danang-cinemas của snapshot: đủ showt
  // Cửa sổ 24h: đúng 24h - 1ms giữ suất; quá 24h + 1ms bỏ nguồn showtimes cũ, rạp OSM vẫn showtimes=null
  const observedMs = Date.parse(realShowtimes.observed_at);
  assert.equal(cinemaShowtimeCards(realShowtimes, observedMs + 24 * 3600000 - 1).length, 2);
+ assert.equal(cinemaShowtimeCards(realShowtimes, observedMs + 24 * 3600000).length, 2);
  assert.equal(cinemaShowtimeCards(realShowtimes, observedMs + 24 * 3600000 + 1).length, 0);
  const staleSnap = buildSnapshot({movieShowtimes: realShowtimes, danangOsm: realOsm}, {now: observedMs + 24 * 3600000 + 1});
  const staleItems = staleSnap.shelves.find(s => s.id === 'danang-cinemas').items;
@@ -159,7 +161,7 @@ test('nối Metiz + Lotte vào khối danang-cinemas của snapshot: đủ showt
 });
 
 test('đột biến 1 (schema và giờ chiếu): sửa sai time24h hoặc booking_url không HTTPS -> cổng schema/snapshot bắt lỗi', () => {
- const now = Date.parse(realShowtimes.observed_at);
+ const now = Date.parse(snapshotNow);
  const snap = buildSnapshot({movieShowtimes: realShowtimes, danangOsm: realOsm}, {now});
  const badTime = structuredClone(snap);
  badTime.shelves.find(s => s.id === 'danang-cinemas').items.find(i => i.id === 'danang-cinemas:lotte-danang').showtimes[0].time24h = '25:99';
@@ -172,7 +174,7 @@ test('đột biến 1 (schema và giờ chiếu): sửa sai time24h hoặc booki
 });
 
 test('đột biến 2 (cửa sổ 24h và khóa ghép header): observed_at > 24h bị cổng chặn; đổi FilmCode làm rơi đúng 1 suất', () => {
- const now = Date.parse(realShowtimes.observed_at);
+ const now = Date.parse(snapshotNow);
  const snap = buildSnapshot({movieShowtimes: realShowtimes, danangOsm: realOsm}, {now});
  const staleObserved = structuredClone(snap);
  staleObserved.shelves.find(s => s.id === 'danang-cinemas').items.find(i => i.id === 'danang-cinemas:lotte-danang').observed_at = new Date(now - 25 * 3600000).toISOString();
@@ -184,4 +186,20 @@ test('đột biến 2 (cửa sổ 24h và khóa ghép header): observed_at > 24h
  const beforeCount = parseLotteShowtimes(lotteFixture).reduce((n, m) => n + m.slots.length, 0);
  const afterCount = parseLotteShowtimes(brokenHeader).reduce((n, m) => n + m.slots.length, 0);
  assert.equal(afterCount, beforeCount - 1);
+});
+
+test('snapshot cuối ngày: hôm nay hết suất, ngày mai còn lịch -> thẻ showtimes=null và giữ lịch ngày mai', () => {
+ const now = Date.parse(realShowtimes.observed_at);
+ const snap = buildSnapshot({movieShowtimes: realShowtimes, danangOsm: realOsm}, {now});
+ const items = snap.shelves.find(s => s.id === 'danang-cinemas').items;
+ for (const cinema of realShowtimes.cinemas) {
+  const card = items.find(item => item.id === 'danang-cinemas:' + cinema.cinema_id);
+  assert.equal(card.showtimes, null);
+  assert.equal(card.observed_at, realShowtimes.observed_at);
+  assert.equal(card.booking_url, cinema.booking_url);
+  const schedule = snap.movieShowtimes.find(row => row.cinema_id === cinema.cinema_id);
+  assert.deepEqual(schedule.days, cinema.days.filter(day => day.movies.length).map(day => ({date: day.date, movies: day.movies.map(({title, rating, slots}) => ({title, rating, slots}))})));
+ }
+ assert.equal(validateSnapshot(snap, schema, {now}).status, 'PASS');
+ assert.equal(checkSnapshotContract(snap).total, 0);
 });
