@@ -73,7 +73,7 @@ import {buildWeekTimeline} from '../lib/week-timeline.mjs';
 import {shortenTitle, titleShortenerGate} from '../lib/title-shortener.mjs';
 import {shortenEventTitle} from '../lib/event-title.mjs';
 import {venueOpenLabel} from '../lib/venue-open-label.mjs';
-import {venueFields} from '../lib/danang-venue-fields.mjs';
+import {venueFields, formatOpeningHours, OPENING_HOURS_PATTERN} from '../lib/danang-venue-fields.mjs';
 import danangPhraseFixes from '../data/copy/danang-phrase-fixes.json' with {type: 'json'};
 import {cleanDanangShelves} from '../lib/danang-phrase-clean.mjs';
 import {attachReadWhen} from '../lib/book-read-when.mjs';
@@ -458,6 +458,7 @@ export function capVoucherShelf(shelf, rowsByKey, keepKeys = new Set(), max = VO
    ...(id === 'danang-events' && eventDateLabel(row.start_date ?? row.starts_at, row.end_date ?? row.ends_at, now).label ? {event_date_label: eventDateLabel(row.start_date ?? row.starts_at, row.end_date ?? row.ends_at, now).label} : {}),
    ...(typeof row.place_type === 'string' && row.place_type.trim() && row.place_type.length <= 40 ? {place_type: row.place_type.trim()} : {}),
    ...(typeof row.open_label === 'string' && row.open_label.trim() && row.open_label.length <= 60 ? {open_label: row.open_label.trim()} : {}),
+   ...(typeof row.opening_hours === 'string' && row.opening_hours.trim().length <= 60 && OPENING_HOURS_PATTERN.test(row.opening_hours.trim()) ? {opening_hours: row.opening_hours.trim()} : {}),
    ...(row.openingHours ? {openingHours: row.openingHours, isOpenNow: row.isOpenNow, closesAtLabel: row.closesAtLabel} : {}),
    ...(row.nextShowtimes ? {nextShowtimes: row.nextShowtimes} : {}),
    ...filmFields});
@@ -548,14 +549,17 @@ export function capVoucherShelf(shelf, rowsByKey, keepKeys = new Set(), max = VO
    const attributes = place.facts.filter(row => row.value === true && time(row.expires_at) >= time(danangLiveContext.expiresAt));
    const contextFields = place.isOpenNow ? {kind: place.kind,
     indoor: attributes.some(row => row.field === 'indoor'), airConditioned: attributes.some(row => row.field === 'air_conditioning')} : {};
+   const hoursRange = hours ? formatOpeningHours(hours.value, now) : null;
    if (hours) add(place.kind === 'cafe' ? 'danang-coffee' : 'danang-places',
     {...hours, ...contextFields, venueId: place.id, id: `${place.id}:hours`, name: input.danang.places.find(row => row.id === place.id)?.name ?? place.id,
      openingHours: {schedule: hours.value, checkedAt: hours.observed_at, expiresAt: hours.expires_at},
+     ...(hoursRange ? {opening_hours: hoursRange} : {}),
      isOpenNow: place.isOpenNow, closesAtLabel: place.closesAtLabel},
     {trusted: true, reason: 'Giờ mở cửa đã kiểm nguồn'});
    for (const fact of place.facts.filter(row => row.type === 'venue_price')) add(place.kind === 'cafe' ? 'danang-coffee' : 'danang-places',
     {...fact, ...contextFields, venueId: place.id, id: `${place.id}:${fact.field}`, name: input.danang.places.find(row => row.id === place.id)?.name ?? place.id,
      ...(hours ? {openingHours: {schedule: hours.value, checkedAt: hours.observed_at, expiresAt: hours.expires_at},
+      ...(hoursRange ? {opening_hours: hoursRange} : {}),
       isOpenNow: place.isOpenNow, closesAtLabel: place.closesAtLabel} : {})},
     {trusted: true, price: fact.value, reason: `Giá đã kiểm: ${fact.value} đồng`});
   }
@@ -575,6 +579,7 @@ export function capVoucherShelf(shelf, rowsByKey, keepKeys = new Set(), max = VO
  for (const row of feeds.venueSources?.records ?? []) add('danang-places', row, {
   trusted: guardVenueFact(row, {now}).status === 'PUBLISHED', reason: `Giá đã kiểm: ${row.price} đồng/${row.unit}`});
  if (input.venues?.venues) {
+  const rawVenueHours = new Map(input.venues.venues.map(v => [v.id, v.hours?.intervals]));
   for (const venue of projectDanangVenues(input.venues, {now}).venues) {
    for (const dish of venue.dishes) if (dish.price_per_person) {
     const fact = dish.price_per_person;
@@ -582,7 +587,8 @@ export function capVoucherShelf(shelf, rowsByKey, keepKeys = new Set(), max = VO
      {trusted: true, reason: `Giá mỗi người từ ${fact.min} đến ${fact.max} đồng`});
    }
    // A valid hours fact remains visible even when the independent menu is missing.
-   if (venue.hours) add('danang-places', {...venue.hours, id: venue.id + ':hours', name: venue.name},
+   if (venue.hours) add('danang-places', {...venue.hours, id: venue.id + ':hours', name: venue.name,
+    opening_hours: formatOpeningHours(rawVenueHours.get(venue.id), now) ?? undefined},
     {trusted: true, reason: 'Đã có lịch mở cửa kiểm nguồn; xem điều kiện tại quán'});
   }
  }
