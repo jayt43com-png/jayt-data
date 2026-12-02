@@ -239,7 +239,7 @@ export const SHOPEE_DEALS_TARGET = Number(process.env.JAYT_SHOPEE_DEALS_TARGET |
 /**
  * 29/11: heat level of a live deal from facts only (declared discount, proven 30-day low, sold, reviews, rating).
  * 'cuc-hot': discount >= 30% AND (proven 30-day low OR sold >= 1000 OR reviews >= 1000) AND rating unknown-or >= 4.5.
- * 'hot':     discount >= 20% AND (proven 30-day low OR sold >= 200 OR reviews >= 200 OR discount >= 40%) AND rating unknown-or >= 4.3.
+ * 'hot':     discount >= 20% AND (sold >= 200 OR reviews >= 200) AND rating unknown-or >= 4.3. 03/12 TĐH: the card label 'Đang được săn' claims real demand, so a 30-day low or a deep declared discount alone no longer makes a deal 'hot' (the card still prints the low badge).
  * Returns {} when neither holds; hotWhy lists the facts the card may print (Vietnamese, short).
  */
 export function dealHeat(row) {
@@ -256,7 +256,7 @@ export function dealHeat(row) {
  else if (rev >= 200) why.push(`${k(rev)} đánh giá`);
  if (rating && rating >= 4.5 && (sold || rev)) why.push(`${String(rating).replace('.', ',')}★`);
  if (pct >= 30 && (low || sold >= 1000 || rev >= 1000) && (rating === null || rating >= 4.5)) return {hotLevel: 'cuc-hot', hotWhy: why.slice(0, 3)};
- if (pct >= 20 && (low || sold >= 200 || rev >= 200 || pct >= 40) && (rating === null || rating >= 4.3)) return {hotLevel: 'hot', hotWhy: why.slice(0, 3)};
+ if (pct >= 20 && (sold >= 200 || rev >= 200) && (rating === null || rating >= 4.3)) return {hotLevel: 'hot', hotWhy: why.slice(0, 3)};
  return {};
 }
 export const DEAL_IMAGE_SHRINK_BYTES = Number(process.env.JAYT_DEAL_IMAGE_SHRINK_BYTES || 150 * 1024);
