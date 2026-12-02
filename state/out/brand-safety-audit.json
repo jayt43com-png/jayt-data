@@ -1,9 +1,9 @@
 {
  "schema": "jayt-brand-safety-v1",
- "checkedAt": "2026-12-02T21:25:50.497Z",
+ "checkedAt": "2026-12-02T21:29:51.158Z",
  "scope": "LOCAL_RULES_AND_SOURCE_EVIDENCE",
- "checked": 7519,
- "blocked": 62,
+ "checked": 14500,
+ "blocked": 67,
  "cleaned": 0,
  "events": [
   {
@@ -376,6 +376,36 @@
    "id": "shopee-1520413470789640",
    "platform": "shopee.vn",
    "reason": "RESTRICTED_PRODUCT",
+   "fields": []
+  },
+  {
+   "id": "tiktokshop:1736437249509918171",
+   "platform": "tiktokshop",
+   "reason": "COUNTERFEIT_SIGNAL",
+   "fields": []
+  },
+  {
+   "id": "tiktokshop:1736062025559476078",
+   "platform": "tiktokshop",
+   "reason": "BRAND_PRICE_REFERENCE_REQUIRED",
+   "fields": []
+  },
+  {
+   "id": "tiktokshop:1736061231836006254",
+   "platform": "tiktokshop",
+   "reason": "BRAND_PRICE_REFERENCE_REQUIRED",
+   "fields": []
+  },
+  {
+   "id": "tiktokshop:1737565830901695927",
+   "platform": "tiktokshop",
+   "reason": "COUNTERFEIT_SIGNAL",
+   "fields": []
+  },
+  {
+   "id": "tiktokshop:1737238407216924355",
+   "platform": "tiktokshop",
+   "reason": "COUNTERFEIT_SIGNAL",
    "fields": []
   }
  ]
