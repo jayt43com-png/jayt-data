@@ -29,7 +29,7 @@ import {packageSwipeDecks, refreshSwipeCoupons} from '../lib/swipe-deck-packager
 import {assignEvidencedSwipeGroups, buildActionableTips, inferSwipeGroup, mergeActionableTips, PDP_STATE_COPY} from '../lib/tip-generator-v2.mjs';
 import {shortenTitle} from '../lib/title-shortener.mjs';
 import {attachCommunityHot} from '../lib/community-deals.mjs';
-import {isUptoAmountOnlyHeadline, parsePctWithCap, parseUptoAmountVnd} from '../lib/coupon-upto-classifier.mjs';
+import {isSelectiveProgramText, isUptoAmountOnlyHeadline, parsePctWithCap, parseUptoAmountVnd} from '../lib/coupon-upto-classifier.mjs';
 
 export const BUNDLE_SCHEMA = 'jayt-studio-snapshot-bundle-v1';
 export const PUBLISHER_ID = '7056405346456083290';
@@ -2063,6 +2063,7 @@ export function resolveLiveCouponScope(it) {
  const inferred = shelfVoucherScope({...it, scope: (it.scope === 'platform_wide' || it.scope === 'toan_san' || it.scope === 'platform') ? undefined : it.scope});
  if (inferred === 'category') return 'category';
  if (inferred === 'shop') return 'shop';
+ if (it.scope === 'chuong_trinh' || inferred === 'chuong_trinh' || isSelectiveProgramText(`${it.title || ''} ${it.terms || ''} ${it.reason || ''}`)) return 'chuong_trinh';
  return 'toan_san';
 }
 
@@ -2108,7 +2109,7 @@ export function liveCouponCompletenessTier(c, now = Date.now()) {
  const hasBen = liveCouponHasBenefit(c);
  const hasExp = liveCouponHasExpiry(c, now);
  if (!hasExp) return 3;
- const hasScope = ['toan_san', 'platform_wide', 'shop', 'category'].includes(String(c?.scope || ''));
+ const hasScope = ['toan_san', 'platform_wide', 'shop', 'category', 'chuong_trinh'].includes(String(c?.scope || ''));
  const hasSrc = liveCouponHasSource(c);
  if (hasBen) {
   if (liveCouponHasMinSpend(c) && hasScope && hasSrc) return 0;
@@ -2130,7 +2131,7 @@ export function sortLiveCouponsMulti(coupons, {now = Date.now(), topShelfSize = 
   const p = c?.pct ?? c?.discountPercent;
   return Number.isSafeInteger(p) && p > 0 ? p * 1000 : 0;
  };
- const scopeRank = c => (c?.scope === 'toan_san' || c?.scope === 'platform_wide') ? 0 : (c?.scope === 'category' ? 1 : 2);
+ const scopeRank = c => (c?.scope === 'toan_san' || c?.scope === 'platform_wide') ? 0 : (c?.scope === 'category' ? 1 : (c?.scope === 'chuong_trinh' ? 2 : 3));
  const tier0Compare = (a, b) => {
   const expA = parseTimeMs(a?.expires_at ?? a?.expiresAt) || 0;
   const expB = parseTimeMs(b?.expires_at ?? b?.expiresAt) || 0;
@@ -2814,10 +2815,17 @@ export function validateExportedBundle(bundle, {now = Date.now(), maxLiveAgeMs =
  for (const [basket, byPlatform] of Object.entries(snap?.bestCouponByBasket ?? {})) {
   for (const [platform, cell] of Object.entries(byPlatform)) {
    const shelf = snap?.shelves?.find(s => s.id === `vouchers-${platform}`);
+   if (cell?.couponId) {
+    const topItem = shelf?.items?.find(v => v.id === cell.couponId);
+    if (!topItem || topItem.scope !== 'platform_wide' || isSelectiveProgramText(`${topItem.title || ''} ${topItem.terms || ''}`)) {
+     errors.push(`BEST_BASKET_NON_PLATFORM_WIDE:${basket}:${platform}:${cell.couponId}`);
+    }
+   }
    for (const entry of cell.backupCoupons ?? []) {
     const item = shelf?.items?.find(v => v.id === entry.couponId);
     if (typeof entry.couponId !== 'string' || !entry.couponId.startsWith(`${platform}:`) ||
      item?.status !== 'AVAILABLE' || typeof item.code !== 'string' || !item.code.trim() ||
+     item.scope !== 'platform_wide' || isSelectiveProgramText(`${item.title || ''} ${item.terms || ''}`) ||
      item.source?.goPath !== item.goPath || !routeSet.has(item.goPath) ||
      !routes.some(route => route.goPath === item.goPath && normalizePlatform(route.destination_url) === platform && isValidRouteEntry(route))) {
      errors.push(`BACKUP_COUPON_UNAVAILABLE:${basket}:${platform}:${entry.couponId}`);
@@ -2890,8 +2898,11 @@ export function validateExportedBundle(bundle, {now = Date.now(), maxLiveAgeMs =
   if (!['COPY_CODE', 'AUTO_APPLY', 'FREESHIP'].includes(coupon.kind) || (coupon.code === null && coupon.kind === 'COPY_CODE')) {
    errors.push('LIVE_COUPON_KIND_INVALID:' + coupon.id);
   }
-  if (!['toan_san', 'shop', 'category'].includes(coupon.scope)) {
+  if (!['toan_san', 'shop', 'category', 'chuong_trinh'].includes(coupon.scope)) {
    errors.push('LIVE_COUPON_SCOPE_INVALID:' + coupon.id);
+  }
+  if (coupon.scope === 'toan_san' && isSelectiveProgramText(`${coupon.title || ''} ${coupon.description || ''}`)) {
+   errors.push('LIVE_COUPON_SELECTIVE_AS_TOAN_SAN:' + coupon.id);
   }
   if (!liveCouponHasSource(coupon)) {
    errors.push('LIVE_COUPON_SOURCE_MISSING:' + coupon.id);
@@ -4397,6 +4408,143 @@ export async function exportStudioBundle({
   buildPlatformOfferShelf('vouchers-cellphones', 'Ưu đãi CellphoneS', 'cellphones', cpsOfferEntries, e => e.item ? e.item.title : e.rec.name, () => 'Giao hàng chính hãng theo sàn', 6);
  }
 
+ // 02-03/12 B1 (opc/b1-ma-toan-san): real public platform & selective-program copy-code vouchers + Tiki platform Freeship
+ // (scripts/platform-coupons-job.mjs -> state/inbox/platform-coupons/coupons-*.json, <= 72 h old).
+ // Selective-program conditions ("một số sản phẩm", "sản phẩm tham gia", "có nhãn", "chương trình") are strictly
+ // forced to scope: 'chuong_trinh' (shelf + liveCouponsMulti only, NEVER bestCouponByBasket or arbitrary item match).
+ {
+  const pcDir = join(sourceRoot, 'state/inbox/platform-coupons');
+  let pcNames = [];
+  try { pcNames = (await readdir(pcDir)).filter(n => /^coupons-\d{4}-\d{2}-\d{2}\.json$/.test(n)).sort(); } catch { pcNames = []; }
+  const pcRaw = pcNames.length ? await readJsonOptional(join(pcDir, pcNames[pcNames.length - 1])) : null;
+  const pcObsMs = parseTimeMs(pcRaw?.observed_at);
+  if (pcRaw && pcRaw.fixtureOnly !== true && Number.isFinite(pcObsMs) && pcObsMs <= now && now - pcObsMs < 72 * 3600000) {
+   const PC_CAMPAIGN = {shopee: '4751584435713464237', tiki: '4348614231480407268', lazada: '5087153089503673507', tiktokshop: '6648523843406889655'};
+   const PC_SHELF_TITLE = {shopee: 'Voucher Shopee', tiki: 'Voucher Tiki', lazada: 'Ưu đãi Lazada', tiktokshop: 'Ưu đãi TikTok Shop'};
+   const addedByPlat = new Map();
+   for (const o of Array.isArray(pcRaw.offers) ? pcRaw.offers : []) {
+    const platKey = String(o?.platform || '').toLowerCase();
+    if (!PC_CAMPAIGN[platKey]) continue;
+    if (!['platform_wide', 'chuong_trinh'].includes(o.scope) || o.shop_id || o.is_freeship === true || o.upto === true) continue;
+    const code = typeof o.code === 'string' ? o.code.trim() : '';
+    if (!code || !/^[A-Za-z0-9][A-Za-z0-9_-]{2,31}$/.test(code) || /(?:X{3,}|\*{2,}|\?{2,})/i.test(code)) continue;
+    const expMs = parseTimeMs(o.expires_at);
+    if (!Number.isFinite(expMs) || expMs <= now + DAY_MS) continue;
+    const blob = `${o.title || ''} ${o.terms || ''} ${o.program || ''}`;
+    if (!o.title || FORBIDDEN_TEXT_RE.test(blob) || isExcludedJunkSku(blob)) continue;
+    if (/^\[(?!shopee\]|tiki\]|lazada\]|tiktok(?:\s*shop)?\])[^\]]+\]\s*-/iu.test(o.title) || /(?:^|\s)(?:mã\s+shop(?![\p{L}\d])|voucher\s+(?:của\s+)?shop(?![\p{L}\d])|chỉ\s+áp(?:\s+dụng)?\s+(?:cho|tại)\s+(?:shop(?![\p{L}\d])|gian\s+hàng|nhà\s+sách)|áp(?:\s+dụng)?\s+(?:cho|tại)\s+(?:sản\s+phẩm\s+của\s+)?(?:shop(?![\p{L}\d])\s+\S|gian\s+hàng|nhà\s+sách))/iu.test(blob)) continue;
+    const isPct = o.kind === 'PERCENT' || (Number.isSafeInteger(o.discount_pct) && o.discount_pct > 0);
+    if (!isPct && isUptoAmountOnlyHeadline(o.title)) continue;
+    const pctVal = isPct && Number.isSafeInteger(o.discount_pct) && o.discount_pct >= 1 && o.discount_pct <= 90 ? o.discount_pct : 0;
+    const maxDisc = isPct && Number.isSafeInteger(o.max_discount_vnd) && o.max_discount_vnd >= 5000 ? o.max_discount_vnd : 0;
+    const discVal = !isPct && Number.isSafeInteger(o.discount_vnd) && o.discount_vnd >= 5000 ? o.discount_vnd : 0;
+    if (isPct ? !(pctVal > 0 && maxDisc > 0) : !(discVal > 0)) continue;
+    const minSpend = Number.isSafeInteger(o.min_spend_vnd) && o.min_spend_vnd >= 0 ? o.min_spend_vnd : null;
+    if (minSpend === null) continue;
+    if (!isPct && minSpend > 0 && discVal >= minSpend) continue;
+    const resolvedScope = (o.scope === 'chuong_trinh' || isSelectiveProgramText(blob)) ? 'chuong_trinh' : 'platform_wide';
+    const dest = typeof o.destination_url === 'string' && isValidSnapshotDestUrl(o.destination_url)
+     ? o.destination_url
+     : `https://${DOMAIN_BY_PLATFORM[platKey]}`;
+    const affLink = typeof o.affiliate_url === 'string' && isValidSnapshotAffLink(o.affiliate_url)
+     ? o.affiliate_url
+     : `${AFF_PREFIX}/${PC_CAMPAIGN[platKey]}?url=${encodeURIComponent(dest)}`;
+    const route = registerRoute(routeMap, affLink, dest, platKey);
+    if (!route) continue;
+    const expIso = new Date(expMs).toISOString();
+    const itemId = `${platKey}:${resolvedScope === 'platform_wide' ? 'platform' : 'program'}-${code.toLowerCase()}`;
+    const item = {
+     id: itemId,
+     rank: 1,
+     title: String(o.title),
+     platform: platKey,
+     image: null,
+     source: {label: String(o.source || DOMAIN_BY_PLATFORM[platKey]), url: dest, checkedAt: generatedAt, goPath: route.goPath},
+     expiresAt: expIso,
+     refresh_by: expIso,
+     expires_at: expIso,
+     reason: String(o.terms || o.title),
+     status: 'AVAILABLE',
+     statusReason: resolvedScope === 'platform_wide' ? 'PLATFORM_COUPON_VERIFIED' : 'PROGRAM_COUPON_VERIFIED',
+     goPath: route.goPath,
+     priceVnd: null,
+     terms: String(o.terms || o.title),
+     code,
+     scope: resolvedScope,
+     shop_id: null,
+     min_spend: minSpend,
+     min_known: true,
+     kind: isPct ? 'PERCENT' : 'AMOUNT',
+     value: isPct ? pctVal : discVal,
+     ...(isPct ? {max_discount: maxDisc} : {discount_vnd: discVal}),
+     freeshipHighlight: false
+    };
+    if (!addedByPlat.has(platKey)) addedByPlat.set(platKey, []);
+    addedByPlat.get(platKey).push(item);
+   }
+   // Also load verified platform-wide Freeship offers (e.g., Tiki Freeship 10K/45K & 25K/100K) onto vouchers-<plat>.
+   // Strictly code: null + freeshipHighlight: true (NEVER enters bestCouponByBasket, NEVER reduces price_after_coupon).
+   for (const o of Array.isArray(pcRaw.platform_freeship_offers) ? pcRaw.platform_freeship_offers : []) {
+    const platKey = String(o?.platform || '').toLowerCase();
+    if (!PC_CAMPAIGN[platKey] || o.scope !== 'platform_wide' || o.is_freeship !== true) continue;
+    const expMs = parseTimeMs(o.expires_at);
+    if (!Number.isFinite(expMs) || expMs <= now + DAY_MS) continue;
+    const discVal = Number.isSafeInteger(o.discount_vnd) && o.discount_vnd >= 5000 ? o.discount_vnd : 0;
+    const minSpend = Number.isSafeInteger(o.min_spend_vnd) && o.min_spend_vnd >= 0 ? o.min_spend_vnd : null;
+    if (!discVal || minSpend === null || !o.title || FORBIDDEN_TEXT_RE.test(`${o.title} ${o.terms || ''}`)) continue;
+    const dest = typeof o.destination_url === 'string' && isValidSnapshotDestUrl(o.destination_url)
+     ? o.destination_url
+     : `https://${DOMAIN_BY_PLATFORM[platKey]}`;
+    const affLink = typeof o.affiliate_url === 'string' && isValidSnapshotAffLink(o.affiliate_url)
+     ? o.affiliate_url
+     : `${AFF_PREFIX}/${PC_CAMPAIGN[platKey]}?url=${encodeURIComponent(dest)}`;
+    const route = registerRoute(routeMap, affLink, dest, platKey);
+    if (!route) continue;
+    const expIso = new Date(expMs).toISOString();
+    const itemId = `${platKey}:${String(o.slug || `freeship-${discVal}-${minSpend}`)}`;
+    const item = {
+     id: itemId,
+     rank: 1,
+     title: String(o.title),
+     platform: platKey,
+     image: null,
+     source: {label: String(o.source || DOMAIN_BY_PLATFORM[platKey]), url: dest, checkedAt: generatedAt, goPath: route.goPath},
+     expiresAt: expIso,
+     refresh_by: expIso,
+     expires_at: expIso,
+     reason: String(o.terms || o.title),
+     status: 'AVAILABLE',
+     statusReason: 'PUBLIC_OFFER_PAGE_READ',
+     goPath: route.goPath,
+     priceVnd: null,
+     terms: String(o.terms || o.title),
+     code: null,
+     scope: 'platform_wide',
+     shop_id: null,
+     min_spend: minSpend,
+     min_known: true,
+     kind: 'FREESHIP',
+     value: discVal,
+     discount_vnd: discVal,
+     max_discount: discVal,
+     freeshipHighlight: true
+    };
+    if (!addedByPlat.has(platKey)) addedByPlat.set(platKey, []);
+    addedByPlat.get(platKey).push(item);
+   }
+   for (const [platKey, items] of addedByPlat.entries()) {
+    const vShelf = ensureShelf(`vouchers-${platKey}`, PC_SHELF_TITLE[platKey]);
+    const newCodes = new Set(items.map(x => String(x.code || '').toUpperCase()).filter(Boolean));
+    const newIds = new Set(items.map(x => x.id));
+    const keptExisting = (vShelf.items ?? []).filter(x => !newIds.has(x?.id) && (!x?.code || !newCodes.has(String(x.code).toUpperCase())));
+    const cap = platKey === 'shopee' ? SHOPEE_VOUCHERS_MAX : Math.max(30, items.length + keptExisting.length);
+    vShelf.items = [...items, ...keptExisting].slice(0, cap).map((it, idx) => ({...it, rank: idx + 1}));
+    vShelf.status = 'READY';
+    vShelf.emptyReason = null;
+   }
+  }
+ }
+
  // Auto-pair best live coupons (top <=3) across deals & books shelves, including matched shop coupons from optCoupons with verified routes.
  const extraShopeeCouponsForPairing = [];
  for (const c of optCoupons) {
@@ -4486,9 +4634,9 @@ export async function exportStudioBundle({
      }
     } else if (!seenHubIds.has(vId) && !snapshot.voucherHub.vouchers.some(v => v.platform === platKey && v.code === it.code)) {
      const parsed = parseVoucherNumbers(it);
-     const hasExplicitMin = it.min_known !== false && Number.isSafeInteger(it.min_spend) && (it.min_spend > 0 || it.freeshipHighlight === true || it.kind === 'FREESHIP');
+     const hasExplicitMin = it.min_known !== false && Number.isSafeInteger(it.min_spend) && (it.min_spend > 0 || it.min_known === true || it.freeshipHighlight === true || it.kind === 'FREESHIP');
      const minSpend = hasExplicitMin ? it.min_spend : (it.min_known === false ? null : (parsed.minSpend ?? null));
-     const minKnown = Number.isSafeInteger(minSpend) && (minSpend > 0 || (minSpend === 0 && (it.freeshipHighlight === true || it.kind === 'FREESHIP')));
+     const minKnown = Number.isSafeInteger(minSpend) && (minSpend > 0 || (minSpend === 0 && (it.min_known === true || it.freeshipHighlight === true || it.kind === 'FREESHIP')));
      const discVal = Number.isSafeInteger(it.value) ? it.value : (parsed.value ?? 0);
      const isShip = it.freeshipHighlight === true || it.kind === 'FREESHIP';
      const isPct = it.kind === 'PERCENT' || parsed.kind === 'PERCENT';
@@ -4560,7 +4708,7 @@ export async function exportStudioBundle({
      .filter(v => v.status === 'AVAILABLE' && routeMap.has(v.goPath?.slice('/go/snapshot-'.length))).map(v => [v.id, v]));
     const seenCodes = new Set();
     const eligible = sortedHub
-     .filter(v => Boolean(v.code) && v.platform === platKey && v.scope === 'platform_wide' && v.kind !== 'FREESHIP' && v.kind !== 'AUTO_APPLY' && v.discount_type !== 'freeship' && v.discount_type !== 'auto_apply' && v.is_upto_only !== true && !isUptoAmountOnlyHeadline(v.title) && (v.min_spend ?? 0) <= b)
+     .filter(v => Boolean(v.code) && v.platform === platKey && v.scope === 'platform_wide' && v.kind !== 'FREESHIP' && v.kind !== 'AUTO_APPLY' && v.discount_type !== 'freeship' && v.discount_type !== 'auto_apply' && v.is_upto_only !== true && !isUptoAmountOnlyHeadline(v.title) && !isSelectiveProgramText(`${v.title || ''} ${v.terms || ''}`) && (v.min_spend ?? 0) <= b)
      .filter(v => published.get(v.voucher_id)?.code === v.code)
      .map(v => {
       const est = v.kind === 'PERCENT' || v.discount_type === 'percent'
@@ -6403,7 +6551,9 @@ export async function exportStudioBundle({
     const resolvedShopName = String(it.shop_name || (liveScope === 'shop' && titleShopMatch ? titleShopMatch[1] : '')).trim();
     const scopeLabel = liveScope === 'category'
      ? (Array.isArray(it.category_ids) && it.category_ids.length ? `Ngành ${it.category_ids[0]}` : 'Ngành hàng')
-     : (liveScope === 'shop' ? (resolvedShopName ? `Shop ${resolvedShopName}` : 'Shop') : 'Toàn sàn');
+     : (liveScope === 'shop'
+      ? (resolvedShopName ? `Shop ${resolvedShopName}` : 'Shop')
+      : (liveScope === 'chuong_trinh' ? 'Theo chương trình' : 'Toàn sàn'));
     const sourceLabel = String(it.source?.label || DOMAIN_BY_PLATFORM[platKey]).trim();
     const sourceUrl = (typeof it.source?.url === 'string' && /^https:\/\//i.test(it.source.url))
      ? it.source.url
