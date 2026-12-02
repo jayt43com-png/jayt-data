@@ -8,6 +8,7 @@ import {currentBestHours} from '../lib/best-hours.mjs';
 import {currentPlatformLeads} from '../lib/platform-lead-by-category.mjs';
 import {captureLeadWeek, recordsFromCrossMarketLookup} from '../lib/platform-lead-week.mjs';
 import {renderCopy} from '../lib/copy-bank.mjs';
+import {venueHoursLabel} from '../lib/venue-hours-label.mjs';
 import {copyGate, honestyGate, toneGate, viGate} from '../lib/copy-gate.mjs';
 import {buildCrossCompareForItem, normalizeComparePlatform, prepareCrossCatalogPool, SNAPSHOT_GO_PATH_RE} from '../lib/cross-compare.mjs';
 import {danangContext, recommendationOrder} from '../lib/danang-context-trigger.mjs';
@@ -4929,14 +4930,8 @@ export async function exportStudioBundle({
    cinema: registerShopeeSearchRoute('voucher ve xem phim cgv lotte')
   };
 
-  const cleanVenueHoursLabel = (rawHours, defaultHours = '07:00 - 22:30') => {
-   const s = String(rawHours || '').trim();
-   if (!s) return defaultHours;
-   const closedOpenM = /^đóng\s*cửa\s*[,·-]?\s*mở\s*(\d{1,2}:\d{2})/iu.exec(s);
-   if (closedOpenM) return `${closedOpenM[1]} - 22:30`;
-   if (/^mở\s*đến\s*23:59$/iu.test(s)) return '07:00 - 23:00';
-   return s.replace(/^Giờ theo nguồn:\s*/i, '').trim() || defaultHours;
-  };
+  // 03/12 TDH: ưu tiên giờ thật (opening_hours); nhãn trạng thái "Đóng cửa · mở 06:00" không còn bị gắn giờ đóng 22:30 tự đặt
+  const cleanVenueHoursLabel = (rawHours, defaultHours = '07:00 - 22:30', realHours = '') => venueHoursLabel(rawHours, realHours, defaultHours);
   const computePeriodsFromHours = (hoursStr, existingTags = []) => {
    const win = parseOpenWindowMinutes(hoursStr);
    if (!win) return ['sang', 'trua', 'chieu', 'toi'];
@@ -5302,7 +5297,7 @@ export async function exportStudioBundle({
     const nextM = {...m};
     const resolvedDist = inferDanangDistrict(nextM, districtLookup);
     if (resolvedDist) nextM.district = resolvedDist;
-    nextM.open_label = cleanVenueHoursLabel(nextM.open_label, nextM.shelf === 'danang-coffee' ? '07:00 - 22:30' : '07:00 - 22:00');
+    nextM.open_label = cleanVenueHoursLabel(nextM.open_label, nextM.shelf === 'danang-coffee' ? '07:00 - 22:30' : '07:00 - 22:00', nextM.opening_hours);
     nextM.periods = computePeriodsFromHours(nextM.open_label, Array.isArray(nextM.tags) ? nextM.tags : []);
     const winM = parseOpenWindowMinutes(nextM.open_label);
     if (winM) {
@@ -5374,7 +5369,7 @@ export async function exportStudioBundle({
     .map(it => {
      const cleanInitImg = extractImgSrc(it.image) ?? extractImgSrc(it.media?.src);
      const rawHoursText = typeof it.open_label === 'string' ? it.open_label : (typeof it.openingHours === 'string' ? it.openingHours : '');
-     const cleanedHours = cleanVenueHoursLabel(rawHoursText, shelfId === 'danang-coffee' ? '07:00 - 22:30' : '07:00 - 22:00');
+     const cleanedHours = cleanVenueHoursLabel(rawHoursText, shelfId === 'danang-coffee' ? '07:00 - 22:30' : '07:00 - 22:00', it.opening_hours);
      const hasStructuredHours = Boolean(it.openingHours && typeof it.openingHours === 'object' && Array.isArray(it.openingHours.schedule));
      const winIt = parseOpenWindowMinutes(cleanedHours);
      const nextIt = {
@@ -5465,7 +5460,7 @@ export async function exportStudioBundle({
        nextIt.dishes = matchedMenu.dishes;
       }
       if (matchedMenu.open_label) {
-       nextIt.open_label = cleanVenueHoursLabel(matchedMenu.open_label);
+       nextIt.open_label = cleanVenueHoursLabel(matchedMenu.open_label, '07:00 - 22:30', nextIt.opening_hours);
        if (!hasStructuredHours) nextIt.openingHours = nextIt.open_label;
        nextIt.periods = computePeriodsFromHours(nextIt.open_label, nextIt.tags || []);
       }
