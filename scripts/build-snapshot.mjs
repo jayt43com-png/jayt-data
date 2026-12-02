@@ -33,7 +33,7 @@ import {validateSaleHonesty, refreshSaleCalendar, rollingJourney, nextSaleWindow
 import {vietnamDay} from '../lib/daily-picks.mjs';
 import {evidenceValid} from '../lib/recurring-events.mjs';
 import {entertainmentAction} from '../lib/entertainment-links.mjs';
-import {SHELVES, safeImage, validateSnapshot, snapshotRegistry, expiringIds, saleSlotValid} from '../lib/site-snapshot.mjs';
+import {SHELVES, safeImage, validateSnapshot, snapshotRegistry, expiringIds, saleSlotValid, SNAPSHOT_MAX_AGE_MS} from '../lib/site-snapshot.mjs';
 import schema from '../config/site-snapshot-v1.schema.json' with {type: 'json'};
 import {SNAPSHOT_TABLE, SNAPSHOT_WRITE} from '../lib/snapshot-store.mjs';
 import {deriveFields, generateCopy, prepareCopyVariants} from './copy-engine.mjs';
@@ -103,6 +103,152 @@ import {normalizePlatform} from '../lib/platform-normalize.mjs';
 const HOUR = 3600000;
 const FREE_SHIP_LABEL = 'Miễn phí ship';
 const text = value => typeof value === 'string' && value.trim() && !/[<>]|https?:\/\/|javascript:|data:/i.test(value) ? value.trim() : null;
+const HELD_STATUS_PATTERN = /^(?:HELD|FAIL|ERROR|NEEDS_DATA|NO_DATA|MISSING|SOURCE_.*(?:MISSING|NOT_STAGED))/;
+const IGNORED_HELD_STATUSES = new Set(['HELD_REDIRECT_NOT_CHECKED', 'HELD_FIXTURE']);
+const ISOLATABLE_SOURCES = Object.freeze({
+ catalog: 'preview-commerce-catalog.json',
+ feeds: 'state/feed-jobs.status.json',
+ entertainment: 'state/entertainment/inventory.json',
+ venues: 'state/editorial/dn-venues.json',
+ books: 'state/books.status.json',
+ saleCalendar: 'state/sale-calendar.verification.json',
+ quickPicks: 'state/quick-picks.json',
+ couponInput: 'state/inbox/coupon-multi.json',
+ externalVouchers: 'state/inbox/external-vouchers.json',
+ couponSnapshot: 'state/inbox/coupons-accesstrade.json',
+ danang: 'state/out/danang-live-feed.json',
+ danangCoffeeCandidates: 'docs-argon/danang_40_quan_ca_phe.json',
+ danangEventCandidates: 'docs-argon/danang_su_kien_tuan.json',
+ movieShowtimes: 'state/out/movie-showtimes.json',
+ cinemaShowtimes: 'state/out/cinema-showtimes.json',
+ danangLandmarks: 'state/cloud/images/danang-landmark-ledger.json',
+ danangOsm: 'state/out/danang-osm-venues.json',
+ listings: 'state/out/shopee-listings.json',
+ tiktokWatch: 'state/out/tiktok-watch.json',
+ tikiCoupons: 'state/out/tiki-coupons.json',
+ walletOffers: 'state/out/wallet-offers.json',
+ danangWeather: 'state/cloud/danang-weather.json'
+});
+const SECONDARY_SOURCE_FILES = Object.freeze([
+ 'movieShowtimes', 'cinemaShowtimes', 'tikiCoupons', 'walletOffers', 'listings',
+ 'danang', 'danangOsm', 'entertainment', 'books', 'saleCalendar', 'venues'
+]);
+export function isHeldSource(source) {
+ if (!source || typeof source !== 'object' || Array.isArray(source)) return false;
+ return [source.status, source.source_status, source.publication, source.truthGuard?.status,
+  source.honestyGate?.status, source.status?.publication, source.status?.truthGuard?.status]
+  .some(status => typeof status === 'string' && !IGNORED_HELD_STATUSES.has(status) && HELD_STATUS_PATTERN.test(status));
+}
+const warningText = (value, fallback) => {
+ const cleaned = typeof value === 'string' ? value.replace(/https?:\/\/\S+/gi, '').replace(/[<>]/g, '').trim() : '';
+ return text(cleaned) ?? fallback;
+};
+const warningObservedAt = (source, now) => {
+ for (const candidate of [source?.observed_at, source?.observedAt, source?.checked_at, source?.checkedAt, source?.updated_at, source?.updatedAt, source?.verified_at]) {
+  const ts = sourceTime(candidate);
+  if (Number.isFinite(ts) && ts <= now) return new Date(ts).toISOString();
+ }
+ return new Date(now).toISOString();
+};
+const warningStatus = value => {
+ const raw = String(value ?? '').toUpperCase();
+ if (/^(?:MISSING|NO_DATA|NEEDS_DATA|SOURCE_.*(?:MISSING|NOT_STAGED))/.test(raw)) return 'MISSING';
+ if (/^(?:ERROR|FAIL)/.test(raw)) return 'ERROR';
+ return 'HELD';
+};
+const warningReason = (source, fallback = 'SOURCE_HELD') => warningText(
+ source?.reason ?? source?.error_code ?? source?.error ??
+ [source?.status, source?.source_status, source?.publication, source?.truthGuard?.status, source?.honestyGate?.status]
+  .find(status => typeof status === 'string' && !IGNORED_HELD_STATUSES.has(status) && HELD_STATUS_PATTERN.test(status)),
+ fallback
+);
+const sourceIdForKey = (key, source) => warningText(
+ source?.source_id ?? source?.job ?? (key === 'cinemaShowtimes' ? 'cinema-showtimes' : key),
+ key === 'cinemaShowtimes' ? 'cinema-showtimes' : key
+);
+export function isolateHeldSources(input = {}, {now = Date.now()} = {}) {
+ const isolated = {...input};
+ delete isolated.sourceWarnings;
+ const warnings = new Map();
+ const push = ({source_id, status, reason, source, observed_at}) => {
+  const entry = {
+   source_id: warningText(source_id, 'unknown-source'),
+   status: ['HELD', 'MISSING', 'ERROR'].includes(status) ? status : warningStatus(status),
+   reason: warningText(reason, 'SOURCE_HELD'),
+   source: warningText(source, 'input'),
+   observed_at: Number.isFinite(sourceTime(observed_at)) && sourceTime(observed_at) <= now
+    ? new Date(sourceTime(observed_at)).toISOString() : new Date(now).toISOString()
+  };
+  const key = `${entry.source_id}|${entry.status}|${entry.source}`;
+  if (!warnings.has(key)) warnings.set(key, entry);
+ };
+ for (const entry of Array.isArray(input?.sourceWarnings) ? input.sourceWarnings : []) {
+  if (!entry || typeof entry !== 'object') continue;
+  push(entry);
+ }
+ for (const [jobsObj, prefix] of [[input?.jobs, 'input.jobs'], [input?.feeds?.jobs, 'state/feed-jobs.status.json#jobs']]) {
+  if (!jobsObj || typeof jobsObj !== 'object' || Array.isArray(jobsObj)) continue;
+  for (const [jobId, job] of Object.entries(jobsObj)) {
+   if (!isHeldSource(job)) continue;
+   push({
+    source_id: jobId,
+    status: warningStatus(job.status ?? job.source_status ?? job.publication),
+    reason: warningReason(job),
+    source: warningText(job.source, `${prefix}.${jobId}`),
+    observed_at: warningObservedAt(job, now)
+   });
+  }
+ }
+ if (isolated.catalog && typeof isolated.catalog === 'object' && !Array.isArray(isolated.catalog) && Array.isArray(isolated.catalog.batches)) {
+  const kept = [];
+  let dropped = false;
+  for (const [index, batch] of isolated.catalog.batches.entries()) {
+   const bad = !batch || typeof batch !== 'object' || isHeldSource(batch) || !Array.isArray(batch.records);
+   if (bad) {
+    dropped = true;
+    const id = warningText(batch?.source_id ?? batch?.job ?? batch?.id ?? batch?.platform, `catalog-batch-${index}`);
+    push({
+     source_id: id,
+     status: warningStatus(batch?.status ?? batch?.source_status ?? batch?.publication ?? 'HELD'),
+     reason: warningReason(batch, Array.isArray(batch?.records) ? 'SOURCE_HELD' : 'SOURCE_RECORDS_MISSING'),
+     source: warningText(batch?.source, `preview-commerce-catalog.json#batches.${id}`),
+     observed_at: warningObservedAt(batch, now)
+    });
+   } else kept.push(batch);
+  }
+  if (dropped) isolated.catalog = {...isolated.catalog, batches: kept};
+ }
+ if (isolated.feeds && typeof isolated.feeds === 'object' && !Array.isArray(isolated.feeds)) {
+  for (const sub of ['coupons', 'venueSources']) {
+   if (isHeldSource(isolated.feeds[sub])) {
+    const subVal = isolated.feeds[sub];
+    push({
+     source_id: sourceIdForKey(`feeds.${sub}`, subVal),
+     status: warningStatus(subVal.status ?? subVal.source_status ?? subVal.publication),
+     reason: warningReason(subVal),
+     source: warningText(subVal.source, `state/feed-jobs.status.json#${sub}`),
+     observed_at: warningObservedAt(subVal, now)
+    });
+    isolated.feeds = {...isolated.feeds, [sub]: undefined};
+   }
+  }
+ }
+ for (const [key, defaultFile] of Object.entries(ISOLATABLE_SOURCES)) {
+  const value = isolated[key];
+  if (!isHeldSource(value)) continue;
+  push({
+   source_id: sourceIdForKey(key, value),
+   status: warningStatus(value.status ?? value.source_status ?? value.publication),
+   reason: warningReason(value),
+   source: warningText(value.source, defaultFile),
+   observed_at: warningObservedAt(value, now)
+  });
+  isolated[key] = undefined;
+ }
+ const sourceWarnings = [...warnings.values()].sort((a, b) =>
+  a.source_id.localeCompare(b.source_id) || a.status.localeCompare(b.status) || a.source.localeCompare(b.source));
+ return {input: isolated, sourceWarnings};
+}
 const marked = value => value?.fixtureOnly === true || value?.publication === 'HELD_FIXTURE';
 const containsFixture = value => value && typeof value === 'object' && (marked(value) || Object.values(value).some(containsFixture));
 const rows = value => Array.isArray(value) ? value : value?.records ?? [];
@@ -360,6 +506,11 @@ export function capVoucherShelf(shelf, rowsByKey, keepKeys = new Set(), max = VO
   return shelf;
 }export function buildSnapshot(input = {}, {now = Date.now(), allowFixtures = false, communityMinimum = communityThreshold.copies_24h, under50Diagnostics, evidenceDiagnostics, dealCoupons = true} = {}) {
  if (!Number.isFinite(now)) throw Error('SNAPSHOT_CLOCK_INVALID');
+ const fixtureOnly = Boolean(containsFixture(input));
+ if (fixtureOnly && !allowFixtures) throw Error('SNAPSHOT_FIXTURE_FORBIDDEN');
+ const isolated = isolateHeldSources(input, {now});
+ input = isolated.input;
+ const sourceWarnings = isolated.sourceWarnings;
  const shieldState = input.peakShield;
  const affiliateChannels = input.affiliateChannels ?? (Array.isArray(input.links) && input.links.some(entry => Array.isArray(entry?.affiliateRoutes))
   ? selectAffiliateRoutes(input.links, {now, fixtureOnly: allowFixtures}).channels : undefined);
@@ -373,8 +524,6 @@ export function capVoucherShelf(shelf, rowsByKey, keepKeys = new Set(), max = VO
    if (error.message !== 'SALE_HONESTY_INPUT_INVALID') throw error;
   }
  }
- const fixtureOnly = Boolean(containsFixture(input));
- if (fixtureOnly && !allowFixtures) throw Error('SNAPSHOT_FIXTURE_FORBIDDEN');
  if (input.imageHarvest && input.imageRegistry) {
   const fresh = dropExpiredHarvest(input.imageRegistry, input.imageHarvest, {now});
   if (fresh.expired) { input = {...input, imageRegistry: fresh.registry, imageHarvest: fresh.input}; console.error(`IMAGE_PROOF_EXPIRED_DROPPED ${fresh.expired}`); }
@@ -837,6 +986,7 @@ export function capVoucherShelf(shelf, rowsByKey, keepKeys = new Set(), max = VO
    ...(row.datePrecision === 'day' ? {} : {starts_at: row.start, ends_at: row.end}),
    source: row.evidence.source_url, source_type: row.evidence.source_type, observed_at: row.verified_at}))});
  const snapshot = {schema: 'site-snapshot-v1', generatedAt: new Date(now).toISOString(), fixtureOnly, resolverEnabled: true, shelves, danangLiveContext,
+  ...(sourceWarnings.length ? {sourceWarnings} : {}),
   studio: {slots: (input.saleCalendar?.records ?? []).filter(row => row.status === 'verified' && row.datePrecision !== 'day' &&
    row.evidence?.datePrecision !== 'day' && [row.evidence?.start, row.evidence?.end].every(value => typeof value === 'string' && value.includes('T')))
    .map(row => ({start: row.start, end: row.end, platform: row.platform, label: row.title,
@@ -957,7 +1107,7 @@ export function capVoucherShelf(shelf, rowsByKey, keepKeys = new Set(), max = VO
  { const combos = themeCombos(snapshot.shelves); if (combos.length) snapshot.themeCombos = combos; }
  const voucherGate = voucherHonestyGate(snapshot, {coupons: [...rows(feeds.coupons), ...retainedCoupons], sources: productSources, now});
  if (voucherGate.status !== 'PASS') throw Error('SNAPSHOT_VOUCHER_HONESTY_FAILED:' + voucherGate.errors.join(','));
- const gate = validateSnapshot(snapshot, schema, {now, links, allowFixtures, communityMinimum});
+ const gate = validateSnapshot(snapshot, schema, {now, links, allowFixtures, communityMinimum, maxAgeMs: SNAPSHOT_MAX_AGE_MS});
  if (!titleShortenerGate(snapshot)) throw Error('SNAPSHOT_TITLE_SHORT_GATE_FAILED');
  // Gate codes are a fixed vocabulary; print them so a scheduled/local run is diagnosable (diagnose() keeps only the first code).
  if (gate.status !== 'PASS') { console.error('SNAPSHOT_GATE_ERRORS ' + gate.errors.filter(code => /^[A-Z][A-Z0-9_]{3,59}$/.test(String(code))).slice(0, 40).join(',')); throw Error('SNAPSHOT_GATE_FAILED:' + gate.errors.join(',')); }
@@ -991,6 +1141,7 @@ export async function snapshotInputs({root = '.', feeds, now = Date.now(), toler
  paths.danangCoffeeCandidates = 'docs-argon/danang_40_quan_ca_phe.json';
  paths.danangEventCandidates = 'docs-argon/danang_su_kien_tuan.json';
  paths.movieShowtimes = 'state/out/movie-showtimes.json';
+ paths.cinemaShowtimes = 'state/out/cinema-showtimes.json';
  paths.danangLandmarks = 'state/cloud/images/danang-landmark-ledger.json';
  paths.venueEvents = 'state/out/venue-events.json';
   paths.danangOsm = 'state/out/danang-osm-venues.json';
@@ -1005,9 +1156,14 @@ export async function snapshotInputs({root = '.', feeds, now = Date.now(), toler
  paths.danangPhotos = process.env.JAYT_DANANG_PHOTO_LEDGER || 'state/cloud/images/danang-photo-ledger.json';
  paths.deeplinks = 'state/inbox/deeplink-backfill.json';
  paths.couponSnapshot = 'state/inbox/coupons-accesstrade.json';
+ const sourceWarnings = [];
  const pairs = await Promise.all(Object.entries(paths).map(async ([key, file]) => {
   try { return [key, await optional(resolve(root, file))]; }
-  catch (error) { if (!tolerateSourceErrors && key !== 'danangWeather') throw error; return [key, undefined]; }
+  catch (error) {
+   if (!tolerateSourceErrors && key !== 'danangWeather') throw error;
+   sourceWarnings.push({source_id: key === 'cinemaShowtimes' ? 'cinema-showtimes' : key, status: 'ERROR', reason: 'SOURCE_READ_OR_PARSE_ERROR', source: file});
+   return [key, undefined];
+  }
  }));
  const input = Object.fromEntries(pairs);
  input.danangPhotos = filterDanangPhotos(input.danangPhotos, root);
@@ -1017,6 +1173,28 @@ export async function snapshotInputs({root = '.', feeds, now = Date.now(), toler
   try { input.listings = await optional(resolve(root, 'state/shopee-listings.json')); }
   catch (error) { if (!tolerateSourceErrors) throw error; }
  }
+ for (const key of SECONDARY_SOURCE_FILES) {
+  if (input[key] !== undefined || sourceWarnings.some(w => w.source === paths[key])) continue;
+  sourceWarnings.push({source_id: key === 'cinemaShowtimes' ? 'cinema-showtimes' : key, status: 'MISSING', reason: 'SOURCE_FILE_MISSING', source: paths[key]});
+ }
+ // Isolate HELD catalog or HELD catalog batches before selectorInput reads records.
+ if (isHeldSource(input.catalog)) {
+  const cat = input.catalog;
+  sourceWarnings.push({source_id: sourceIdForKey('catalog', cat), status: warningStatus(cat.status ?? cat.source_status ?? cat.publication), reason: warningReason(cat), source: warningText(cat.source, paths.catalog), ...(cat.observed_at ? {observed_at: cat.observed_at} : {})});
+  input.catalog = undefined;
+ } else if (input.catalog && typeof input.catalog === 'object' && !Array.isArray(input.catalog) && Array.isArray(input.catalog.batches)) {
+  const kept = [];
+  let dropped = false;
+  for (const [index, batch] of input.catalog.batches.entries()) {
+   if (!batch || typeof batch !== 'object' || isHeldSource(batch) || !Array.isArray(batch.records)) {
+    dropped = true;
+    const id = warningText(batch?.source_id ?? batch?.job ?? batch?.id ?? batch?.platform, `catalog-batch-${index}`);
+    sourceWarnings.push({source_id: id, status: warningStatus(batch?.status ?? batch?.source_status ?? batch?.publication ?? 'HELD'), reason: warningReason(batch, Array.isArray(batch?.records) ? 'SOURCE_HELD' : 'SOURCE_RECORDS_MISSING'), source: warningText(batch?.source, `${paths.catalog}#batches.${id}`), ...(batch?.observed_at ? {observed_at: batch.observed_at} : {})});
+   } else kept.push(batch);
+  }
+  if (dropped) input.catalog = {...input.catalog, batches: kept};
+ }
+ if (sourceWarnings.length) input.sourceWarnings = sourceWarnings;
  input.fableInputStatus = ['tikiCoupons', 'walletOffers', 'listings'].map(key => ({key, reason: input[key] ? 'INPUT_LOADED' : 'INPUT_MISSING'}));
  // 14/11: dated events extracted from the tourism portal posts (scripts/venue-events-job.mjs) join the evidence-checked event rows.
  if (Array.isArray(input.venueEvents?.events) && input.venueEvents.events.length) input.entertainment = {...input.entertainment, events: [...(input.entertainment?.events ?? []), ...input.venueEvents.events]};
@@ -1062,7 +1240,7 @@ export function restrictToImageProven(catalog, harvest) {
 }
 export async function writeRetainedInput(file, input) { await mkdir(dirname(file), {recursive: true}); await writeFile(file + '.tmp', JSON.stringify(input, null, 1) + '\n'); await rename(file + '.tmp', file); }
 export async function runBuildSnapshot({input, inputFile, outputFile = 'src/site-snapshot.json', routesFile = 'src/snapshot-routes.json', now = Date.now(), allowFixtures = false, root = '.', publish, htmlFile, retainInput = false, rewrite, apiKey, optimizedOutputFile, failedPlatforms, light, inputOutputFile, retainedPlatforms = []} = {}) {
- input ??= inputFile ? await optional(inputFile) : await snapshotInputs({root});
+ input ??= inputFile ? await optional(inputFile) : await snapshotInputs({root, now});
  if (!input) throw Error('SNAPSHOT_INPUT_MISSING');
   input = {...input, danangPhotos: await loadDanangPhotos(root)};
  // V2-442: verified direct-marketplace fallbacks (state/affiliate-route-sources.json or input.affiliateRouteSources) become affiliateRoutes on the registry.

@@ -843,3 +843,98 @@ test('V2-312: mã quá 24 giờ chưa kiểm lại, mã hết hạn, mã min_spe
  const runtimeMatched = expiredRuntime.shelves.find(s => s.id === 'deals').items.filter(d => d.best_coupon);
  assert.equal(runtimeMatched.length, 0, 'Mã hết hạn tự biến mất ở runtime');
 });
+
+
+test('V2-11568: cô lập 1-2 nguồn phụ bị HELD (deal-tiki, cinema-showtimes) vẫn xuất snapshot tươi <= 6 giờ kèm cảnh báo đầy đủ', async () => {
+ const {SNAPSHOT_MAX_AGE_MS, snapshotFreshness} = await import('../lib/site-snapshot.mjs');
+ const {heldDealTikiBatch, heldCinemaShowtimes, heldSaleCalendar} = await import('./fixtures/V2-11568/held-sources.mjs');
+ const input = await snapshotSample();
+ const observedAt = new Date(now - 30 * 60000).toISOString();
+ // Biến catalog thành dạng batches có 1 batch deal-tiki bị HELD bên cạnh các deal khỏe mạnh.
+ const healthyRecords = input.catalog.records ?? [];
+ input.catalog = {
+  ...input.catalog,
+  batches: [
+   {source_id: 'deal-healthy', records: healthyRecords, source: 'fixture:healthy', observed_at: observedAt},
+   heldDealTikiBatch(observedAt)
+  ]
+ };
+ delete input.catalog.records;
+ input.cinemaShowtimes = heldCinemaShowtimes(observedAt);
+ input.saleCalendar = heldSaleCalendar(observedAt);
+
+ const snapshot = buildSnapshot(input, {now, allowFixtures: true});
+ assert.equal(snapshot.generatedAt, new Date(now).toISOString());
+ assert.equal(snapshotFreshness(snapshot, {now}).fresh, true);
+ assert.equal(snapshotFreshness(snapshot, {now: now + SNAPSHOT_MAX_AGE_MS}).fresh, true);
+ assert.ok(snapshot.shelves.find(s => s.id === 'deals').items.length > 0, 'Kệ deals vẫn giữ các nguồn khỏe mạnh');
+ assert.ok(Array.isArray(snapshot.sourceWarnings), 'Phải có danh sách sourceWarnings');
+ const warningIds = snapshot.sourceWarnings.map(w => w.source_id);
+ assert.ok(warningIds.includes('deal-tiki'), 'Cảnh báo phải có deal-tiki');
+ assert.ok(warningIds.includes('cinema-showtimes'), 'Cảnh báo phải có cinema-showtimes');
+ assert.ok(warningIds.includes('saleCalendar'), 'Cảnh báo phải có saleCalendar');
+ for (const w of snapshot.sourceWarnings) {
+  assert.equal(w.status, 'HELD');
+  assert.ok(w.source && w.observed_at && w.reason);
+ }
+ assert.equal(validateSnapshot(snapshot, schema, {now, links: input.links, allowFixtures: true}).status, 'PASS');
+});
+
+test('V2-11568: không có nguồn HELD/thiếu tệp -> sourceWarnings vắng mặt và snapshot hợp lệ', async () => {
+ const input = await snapshotSample();
+ const snapshot = buildSnapshot(input, {now, allowFixtures: true});
+ assert.equal(snapshot.sourceWarnings, undefined);
+ assert.equal(validateSnapshot(snapshot, schema, {now, links: input.links, allowFixtures: true}).status, 'PASS');
+});
+
+test('V2-11568: thiếu tệp nguồn phụ trên đĩa (cinema-showtimes, movieShowtimes) qua snapshotInputs/runBuildSnapshot vẫn xuất snapshot mới <= 6 giờ kèm cảnh báo', async () => {
+ const {mkdir} = await import('node:fs/promises');
+ const {snapshotFreshness} = await import('../lib/site-snapshot.mjs');
+ const {heldCinemaShowtimes} = await import('./fixtures/V2-11568/held-sources.mjs');
+ const dir = await mkdtemp(join(tmpdir(), 'jayt-v2-11568-'));
+ try {
+  await mkdir(join(dir, 'state/out'), {recursive: true});
+  await writeFile(join(dir, 'state/out/cinema-showtimes.json'), JSON.stringify(heldCinemaShowtimes(new Date(now - 60000).toISOString())));
+  const input = await snapshotInputs({root: dir, now});
+  const snapshot = await runBuildSnapshot({
+   input,
+   root: dir,
+   now,
+   outputFile: join(dir, 'site-snapshot.json'),
+   routesFile: join(dir, 'snapshot-routes.json')
+  });
+  assert.equal(snapshotFreshness(snapshot, {now}).fresh, true);
+  assert.ok(Array.isArray(snapshot.sourceWarnings) && snapshot.sourceWarnings.length > 0);
+  const cinemaWarn = snapshot.sourceWarnings.find(w => w.source_id === 'cinema-showtimes');
+  const movieWarn = snapshot.sourceWarnings.find(w => w.source_id === 'movieShowtimes');
+  assert.equal(cinemaWarn?.status, 'HELD');
+  assert.equal(movieWarn?.status, 'MISSING');
+  assert.equal(validateSnapshot(snapshot, schema, {now}).status, 'PASS');
+ } finally { await rm(dir, {recursive: true, force: true}); }
+});
+
+test('V2-11568: kiểm tra tuổi snapshot <= 6 giờ và cổng schema cho sourceWarnings', async () => {
+ const {SNAPSHOT_MAX_AGE_MS, snapshotFreshness} = await import('../lib/site-snapshot.mjs');
+ const input = await snapshotSample();
+ const snapshot = buildSnapshot(input, {now, allowFixtures: true});
+ const cleanSnapshot = buildSnapshot({}, {now});
+ // Đúng biên 6 giờ -> PASS
+ assert.equal(snapshotFreshness(cleanSnapshot, {now: now + SNAPSHOT_MAX_AGE_MS}).code, 'FRESH');
+ assert.equal(validateSnapshot(currentSnapshot(cleanSnapshot, {now: now + SNAPSHOT_MAX_AGE_MS}), schema, {now: now + SNAPSHOT_MAX_AGE_MS, maxAgeMs: SNAPSHOT_MAX_AGE_MS}).status, 'PASS');
+ // Quá 6 giờ 1ms -> FAIL SNAPSHOT_STALE
+ assert.equal(snapshotFreshness(cleanSnapshot, {now: now + SNAPSHOT_MAX_AGE_MS + 1}).code, 'SNAPSHOT_STALE');
+ const staleCheck = validateSnapshot(currentSnapshot(cleanSnapshot, {now: now + SNAPSHOT_MAX_AGE_MS + 1}), schema, {now: now + SNAPSHOT_MAX_AGE_MS + 1, maxAgeMs: SNAPSHOT_MAX_AGE_MS});
+ assert.equal(staleCheck.status, 'FAIL');
+ assert.ok(staleCheck.errors.includes('SNAPSHOT_STALE'));
+ // Tương lai -> FAIL SNAPSHOT_CLOCK_OR_FIXTURE
+ assert.equal(snapshotFreshness(snapshot, {now: now - 1000}).code, 'SNAPSHOT_FROM_FUTURE');
+ // Schema và validateSnapshot chặn sourceWarnings sai cấu trúc hoặc observed_at ở tương lai
+ const badSchema = copy(snapshot);
+ badSchema.sourceWarnings = [{source_id: 'deal-tiki', status: 'HELD', reason: 'HTTP_403', observed_at: new Date(now).toISOString()}];
+ assert.ok(schemaErrors(badSchema, schema).some(e => e.includes('required:source')));
+ const futureWarn = copy(snapshot);
+ futureWarn.sourceWarnings = [{source_id: 'deal-tiki', status: 'HELD', reason: 'HTTP_403', source: 'fixture:test', observed_at: new Date(now + 60000).toISOString()}];
+ const futureCheck = validateSnapshot(futureWarn, schema, {now, links: input.links, allowFixtures: true, maxAgeMs: SNAPSHOT_MAX_AGE_MS});
+ assert.equal(futureCheck.status, 'FAIL');
+ assert.ok(futureCheck.errors.includes('SOURCE_WARNINGS_INVALID'));
+});
