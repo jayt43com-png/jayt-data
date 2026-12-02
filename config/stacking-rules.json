@@ -1,0 +1,69 @@
+{
+  "schema": 1,
+  "updatedAt": "2026-12-01",
+  "note": "null = chưa biết, code coi như 0 và không cộng. B13 rà mỗi tháng.",
+  "platforms": {
+    "Shopee": {
+      "maxShop": 1,
+      "maxPlatform": 1,
+      "maxFreeship": 1,
+      "maxAny": null,
+      "walletOffer": true,
+      "freeshipDeductsShip": true,
+      "order": ["shop", "platform", "freeship", "wallet"],
+      "checkedAt": null,
+      "verified": false,
+      "source": null
+    },
+    "Lazada": {
+      "maxShop": 1,
+      "maxPlatform": 1,
+      "maxFreeship": null,
+      "maxAny": null,
+      "walletOffer": true,
+      "freeshipDeductsShip": null,
+      "bonusCountsAs": "platform",
+      "order": ["shop", "platform", "wallet"],
+      "checkedAt": null,
+      "verified": false,
+      "source": null
+    },
+    "Tiki": {
+      "maxShop": null,
+      "maxPlatform": null,
+      "maxFreeship": null,
+      "maxAny": 1,
+      "walletOffer": true,
+      "freeshipDeductsShip": null,
+      "order": ["any", "wallet"],
+      "checkedAt": null,
+      "verified": false,
+      "source": null
+    },
+    "CellphoneS": {
+      "maxShop": null,
+      "maxPlatform": null,
+      "maxFreeship": null,
+      "maxAny": 1,
+      "walletOffer": true,
+      "freeshipDeductsShip": null,
+      "order": ["any", "wallet"],
+      "checkedAt": null,
+      "verified": false,
+      "source": null
+    },
+    "TikTok": {
+      "maxShop": null,
+      "maxPlatform": null,
+      "maxFreeship": null,
+      "maxAny": 1,
+      "walletOffer": false,
+      "freeshipDeductsShip": null,
+      "order": ["any"],
+      "checkedAt": null,
+      "verified": false,
+      "source": null,
+      "note": "Đặc tả không nêu luật TikTok. Tạm tính thận trọng 1 mã, không cộng ví, cho tới khi có nguồn."
+    }
+  }
+}
