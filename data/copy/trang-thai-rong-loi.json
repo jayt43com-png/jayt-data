@@ -1,0 +1,212 @@
+{
+  "bo": "trang-thai-rong-loi",
+  "phien_ban": "1.0.0",
+  "ngay_sua": "2026-12-02",
+  "khuon": [
+    {
+      "id": "rong-su-kien-dn",
+      "kenh": "web",
+      "loai": "trang_thai",
+      "dieu_kien": { "su_kien": 0 },
+      "khoi": [
+        { "nhan": "tieu_de", "chu": "Chưa có sự kiện Đà Nẵng mở lịch lúc này.", "bien": [] },
+        { "nhan": "noi_dung", "chu": "JayT chưa ghi nhận sự kiện mới tại Đà Nẵng trong tuần này.", "bien": [] },
+        { "nhan": "goi_y", "chu": "Bạn có thể xem {so_phim} phim đang chiếu tại {so_rap} rạp hoặc {so_quan} quán ăn đang mở.", "bien": ["so_phim", "so_rap", "so_quan"], "bat_buoc": false }
+      ],
+      "ca_thu": [
+        { "ten": "du_so_thuc_te_01_12", "bien": { "so_phim": 3, "so_rap": 5, "so_quan": 34 }, "mong_doi": { "bo_qua": false, "co_chuoi": ["3 phim", "5 rạp", "34 quán"], "gate_dat": true } },
+        { "ten": "thieu_so_goi_y_van_hien_2_dong_dau", "bien": {}, "mong_doi": { "bo_qua": false, "khong_co_chuoi": ["phim đang chiếu"], "gate_dat": true } },
+        { "ten": "so_phim_cao", "bien": { "so_phim": 12, "so_rap": 5, "so_quan": 50 }, "mong_doi": { "bo_qua": false, "co_chuoi": ["12 phim"], "gate_dat": true } }
+      ],
+      "phien_ban": "1.0.0",
+      "ngay_sua": "2026-12-02"
+    },
+    {
+      "id": "rong-deal-tim-kiem",
+      "kenh": "web",
+      "loai": "trang_thai",
+      "dieu_kien": { "ket_qua": 0 },
+      "khoi": [
+        { "nhan": "tieu_de", "chu": "JayT chưa thấy món nào khớp với từ khóa {tu_khoa}.", "bien": ["tu_khoa"] },
+        { "nhan": "goi_y", "chu": "Bạn thử gõ tên thương hiệu ngắn hơn hoặc xem các món đang được săn trên {so_san} sàn.", "bien": ["so_san"], "bat_buoc": false }
+      ],
+      "ca_thu": [
+        { "ten": "tu_khoa_thuong", "bien": { "tu_khoa": "máy pha cà phê mini", "so_san": 5 }, "mong_doi": { "bo_qua": false, "co_chuoi": ["đang được săn trên 5 sàn"], "gate_dat": true } },
+        { "ten": "tu_khoa_thuong_hieu", "bien": { "tu_khoa": "bàn phím cơ Logitech", "so_san": 5 }, "mong_doi": { "bo_qua": false, "co_chuoi": ["bàn phím cơ Logitech"], "gate_dat": true } },
+        { "ten": "thieu_so_san_bo_dong_goi_y", "bien": { "tu_khoa": "đèn bàn" }, "mong_doi": { "bo_qua": false, "khong_co_chuoi": ["đang được săn"], "gate_dat": true } }
+      ],
+      "phien_ban": "1.0.0",
+      "ngay_sua": "2026-12-02"
+    },
+    {
+      "id": "rong-ma-theo-san",
+      "kenh": "web",
+      "loai": "trang_thai",
+      "dieu_kien": { "so_ma": 0 },
+      "khoi": [
+        { "nhan": "tieu_de", "chu": "Hiện chưa có mã giảm giá khả dụng cho {san} ở mục {nganh_hang}.", "bien": ["san", "nganh_hang"] },
+        { "nhan": "goi_y", "chu": "Bạn có thể xem mã từ các sàn khác hoặc quay lại vào đợt mở mã kế tiếp.", "bien": [] }
+      ],
+      "ca_thu": [
+        { "ten": "san_tiktok", "bien": { "san": "TikTok", "nganh_hang": "Điện tử" }, "mong_doi": { "bo_qua": false, "co_chuoi": ["TikTok", "Điện tử", "đợt mở mã kế tiếp"], "gate_dat": true } },
+        { "ten": "san_lazada", "bien": { "san": "Lazada", "nganh_hang": "Gia dụng" }, "mong_doi": { "bo_qua": false, "co_chuoi": ["Lazada"], "gate_dat": true } },
+        { "ten": "thieu_bien_san_bo_qua", "bien": { "nganh_hang": "Sách" }, "mong_doi": { "bo_qua": true, "ly_do": "thieu_bien_bat_buoc_tieu_de" } }
+      ],
+      "phien_ban": "1.0.0",
+      "ngay_sua": "2026-12-02"
+    },
+    {
+      "id": "rong-quan-khu-vuc",
+      "kenh": "web",
+      "loai": "trang_thai",
+      "dieu_kien": { "so_quan": 0 },
+      "khoi": [
+        { "nhan": "tieu_de", "chu": "Chưa có quán nào thuộc khu {khu_vuc} khớp bộ lọc bạn chọn.", "bien": ["khu_vuc"] },
+        { "nhan": "goi_y", "chu": "Bạn thử bỏ bớt một điều kiện lọc hoặc mở rộng sang khu lân cận tại Đà Nẵng.", "bien": [] }
+      ],
+      "ca_thu": [
+        { "ten": "quan_cam_le", "bien": { "khu_vuc": "Cẩm Lệ" }, "mong_doi": { "bo_qua": false, "co_chuoi": ["Cẩm Lệ"], "gate_dat": true } },
+        { "ten": "quan_lien_chieu", "bien": { "khu_vuc": "Liên Chiểu" }, "mong_doi": { "bo_qua": false, "co_chuoi": ["Liên Chiểu"], "gate_dat": true } },
+        { "ten": "thieu_khu_vuc", "bien": {}, "mong_doi": { "bo_qua": true, "ly_do": "thieu_bien_bat_buoc_tieu_de" } }
+      ],
+      "phien_ban": "1.0.0",
+      "ngay_sua": "2026-12-02"
+    },
+    {
+      "id": "rong-lich-chieu",
+      "kenh": "web",
+      "loai": "trang_thai",
+      "dieu_kien": { "so_suat": 0 },
+      "khoi": [
+        { "nhan": "tieu_de", "chu": "Rạp {ten_rap} chưa mở suất chiếu cho phim {ten_phim} trong ngày {ngay}.", "bien": ["ten_rap", "ten_phim", "ngay"] },
+        { "nhan": "goi_y", "chu": "JayT sẽ hiển thị giờ chiếu ngay khi rạp mở lịch bán vé.", "bien": [] }
+      ],
+      "ca_thu": [
+        { "ten": "cgv_vinh_trung", "bien": { "ten_rap": "CGV Vĩnh Trung", "ten_phim": "Linh Miêu", "ngay": "02/12" }, "mong_doi": { "bo_qua": false, "co_chuoi": ["CGV Vĩnh Trung", "02/12"], "gate_dat": true } },
+        { "ten": "starlight_da_nang", "bien": { "ten_rap": "Starlight Đà Nẵng", "ten_phim": "Mộ Đom Đóm", "ngay": "03/12" }, "mong_doi": { "bo_qua": false, "co_chuoi": ["Starlight Đà Nẵng"], "gate_dat": true } },
+        { "ten": "thieu_ten_phim", "bien": { "ten_rap": "Lotte Đà Nẵng", "ngay": "02/12" }, "mong_doi": { "bo_qua": true, "ly_do": "thieu_bien_bat_buoc_tieu_de" } }
+      ],
+      "phien_ban": "1.0.0",
+      "ngay_sua": "2026-12-02"
+    },
+    {
+      "id": "loi-chua-du-lich-su-gia",
+      "kenh": "bot",
+      "loai": "trang_thai",
+      "dieu_kien": { "du_lich_su": false },
+      "khoi": [
+        { "nhan": "noi_dung", "chu": "Món {ten_ngan} mới có ít mốc giá nên JayT chưa khuyên mua hay đợi.", "bien": ["ten_ngan"] },
+        { "nhan": "goi_y", "chu": "Giá hiện tại trên {san} là {gia_hien_tai}. Bạn có thể so nhanh với các sàn khác trước khi chốt.", "bien": ["san", "gia_hien_tai"], "bat_buoc": false }
+      ],
+      "ca_thu": [
+        { "ten": "du_gia_hien_tai", "bien": { "ten_ngan": "Nồi lẩu điện Bear 3L", "san": "Shopee", "gia_hien_tai": "690.000đ" }, "mong_doi": { "bo_qua": false, "co_chuoi": ["mới có ít mốc giá", "690.000đ"], "gate_dat": true } },
+        { "ten": "thieu_gia_hien_tai_van_tra_dong_1", "bien": { "ten_ngan": "Đèn bàn học Rạng Đông" }, "mong_doi": { "bo_qua": false, "khong_co_chuoi": ["Giá hiện tại"], "gate_dat": true } },
+        { "ten": "gia_trieu_dung_dinh_dang", "bien": { "ten_ngan": "Màn hình LG 24 inch", "san": "CellphoneS", "gia_hien_tai": "2,49 triệu" }, "mong_doi": { "bo_qua": false, "co_chuoi": ["2,49 triệu"], "gate_dat": true } }
+      ],
+      "phien_ban": "1.0.0",
+      "ngay_sua": "2026-12-02"
+    },
+    {
+      "id": "loi-chua-so-du-san",
+      "kenh": "bot",
+      "loai": "trang_thai",
+      "dieu_kien": { "so_du_san": 0 },
+      "khoi": [
+        { "nhan": "noi_dung", "chu": "JayT mới kiểm được giá {ten_ngan} trên {so_san_kiem} sàn lúc {gio_so}.", "bien": ["ten_ngan", "so_san_kiem", "gio_so"] },
+        { "nhan": "goi_y", "chu": "Giá thấp nhất tạm thấy là {gia_thap_nhat} tại {san}. Cần đủ {so_san_chuan} sàn mới kết luận.", "bien": ["gia_thap_nhat", "san", "so_san_chuan"] }
+      ],
+      "ca_thu": [
+        { "ten": "moi_kiem_3_san", "bien": { "ten_ngan": "Bàn ủi hơi nước Philips", "so_san_kiem": 3, "gio_so": "14:05", "gia_thap_nhat": "533.280đ", "san": "Tiki", "so_san_chuan": 5 }, "mong_doi": { "bo_qua": false, "co_chuoi": ["533.280đ", "Cần đủ 5 sàn"], "gate_dat": true } },
+        { "ten": "moi_kiem_2_san", "bien": { "ten_ngan": "Pin sạc dự phòng Anker", "so_san_kiem": 2, "gio_so": "09:10", "gia_thap_nhat": "450.000đ", "san": "Shopee", "so_san_chuan": 5 }, "mong_doi": { "bo_qua": false, "co_chuoi": ["2 sàn lúc 09:10"], "gate_dat": true } },
+        { "ten": "thieu_gia_thap_nhat", "bien": { "ten_ngan": "Chuột không dây", "so_san_kiem": 2, "gio_so": "10:00" }, "mong_doi": { "bo_qua": true, "ly_do": "thieu_bien_bat_buoc_goi_y" } }
+      ],
+      "phien_ban": "1.0.0",
+      "ngay_sua": "2026-12-02"
+    },
+    {
+      "id": "loi-nguon-san-gian-doan",
+      "kenh": "web",
+      "loai": "trang_thai",
+      "dieu_kien": { "loi_nguon": true },
+      "khoi": [
+        { "nhan": "tieu_de", "chu": "JayT tạm thời chưa đọc được giá mới từ {san}.", "bien": ["san"] },
+        { "nhan": "noi_dung", "chu": "Các sàn còn lại vẫn hiển thị bình thường. JayT đang kiểm lại {san} sau ít phút.", "bien": ["san"] }
+      ],
+      "ca_thu": [
+        { "ten": "gian_doan_tiktok", "bien": { "san": "TikTok" }, "mong_doi": { "bo_qua": false, "co_chuoi": ["TikTok"], "gate_dat": true } },
+        { "ten": "gian_doan_lazada", "bien": { "san": "Lazada" }, "mong_doi": { "bo_qua": false, "co_chuoi": ["Lazada"], "gate_dat": true } },
+        { "ten": "thieu_ten_san", "bien": {}, "mong_doi": { "bo_qua": true, "ly_do": "thieu_bien_bat_buoc_tieu_de" } }
+      ],
+      "phien_ban": "1.0.0",
+      "ngay_sua": "2026-12-02"
+    },
+    {
+      "id": "loi-link-khong-doc-duoc",
+      "kenh": "bot",
+      "loai": "trang_thai",
+      "dieu_kien": { "link_hop_le": false },
+      "khoi": [
+        { "nhan": "noi_dung", "chu": "JayT chưa đọc được đường dẫn bạn vừa gửi.", "bien": [] },
+        { "nhan": "goi_y", "chu": "Bạn hãy dán đúng đường dẫn món hàng từ Shopee, Lazada, TikTok, Tiki hoặc CellphoneS.", "bien": [] }
+      ],
+      "ca_thu": [
+        { "ten": "mac_dinh", "bien": {}, "mong_doi": { "bo_qua": false, "co_chuoi": ["Shopee, Lazada, TikTok, Tiki hoặc CellphoneS"], "gate_dat": true } },
+        { "ten": "bien_du_van_xanh", "bien": { "link_goc": "http://bad" }, "mong_doi": { "bo_qua": false, "gate_dat": true } },
+        { "ten": "kiem_do_dai_cau_va_khong_tu_cam", "bien": {}, "mong_doi": { "bo_qua": false, "co_chuoi": ["đường dẫn bạn vừa gửi"], "gate_dat": true } }
+      ],
+      "phien_ban": "1.0.0",
+      "ngay_sua": "2026-12-02"
+    },
+    {
+      "id": "loi-deal-het-han-doi-gia",
+      "kenh": "bot",
+      "loai": "trang_thai",
+      "dieu_kien": { "doi_gia": true },
+      "khoi": [
+        { "nhan": "noi_dung", "chu": "Món {ten_ngan} vừa đổi giá từ {gia_cu} sang {gia_moi} trên {san}.", "bien": ["ten_ngan", "gia_cu", "gia_moi", "san"] },
+        { "nhan": "goi_y", "chu": "JayT đã gỡ mức giá cũ để bạn không mua nhầm. Xem món tương tự tại {link}.", "bien": ["link"], "bat_buoc": false }
+      ],
+      "ca_thu": [
+        { "ten": "gia_tang_du_link", "bien": { "ten_ngan": "Tai nghe Anker R50i", "gia_cu": "289.000đ", "gia_moi": "369.000đ", "san": "Shopee", "link": "https://jayt43.com/tim/tai-nghe" }, "mong_doi": { "bo_qua": false, "co_chuoi": ["289.000đ sang 369.000đ"], "gate_dat": true } },
+        { "ten": "thieu_link_bo_dong_goi_y", "bien": { "ten_ngan": "Bình đun Sunhouse 1.8L", "gia_cu": "185.000đ", "gia_moi": "240.000đ", "san": "Tiki" }, "mong_doi": { "bo_qua": false, "khong_co_chuoi": ["Xem món tương tự"], "gate_dat": true } },
+        { "ten": "thieu_gia_moi", "bien": { "ten_ngan": "Bình đun Sunhouse 1.8L", "gia_cu": "185.000đ", "san": "Tiki" }, "mong_doi": { "bo_qua": true, "ly_do": "thieu_bien_bat_buoc_noi_dung" } }
+      ],
+      "phien_ban": "1.0.0",
+      "ngay_sua": "2026-12-02"
+    },
+    {
+      "id": "loi-bot-ngoai-pham-vi",
+      "kenh": "bot",
+      "loai": "trang_thai",
+      "dieu_kien": { "y_dinh": "khac" },
+      "khoi": [
+        { "nhan": "noi_dung", "chu": "JayT chỉ hỗ trợ tìm giá thật, mã giảm giá và ăn chơi Đà Nẵng.", "bien": [] },
+        { "nhan": "goi_y", "chu": "Bạn thử gửi tên món cần mua, tên sàn cần mã hoặc khu vực muốn ăn uống.", "bien": [] }
+      ],
+      "ca_thu": [
+        { "ten": "mac_dinh", "bien": {}, "mong_doi": { "bo_qua": false, "co_chuoi": ["giá thật, mã giảm giá và ăn chơi Đà Nẵng"], "gate_dat": true } },
+        { "ten": "kiem_xung_ho", "bien": {}, "mong_doi": { "bo_qua": false, "co_chuoi": ["JayT", "Bạn"], "gate_dat": true } },
+        { "ten": "bien_du_van_xanh", "bien": { "cau_hoi": "thời tiết Hà Nội" }, "mong_doi": { "bo_qua": false, "gate_dat": true } }
+      ],
+      "phien_ban": "1.0.0",
+      "ngay_sua": "2026-12-02"
+    },
+    {
+      "id": "loi-qua-tai-tam-thoi",
+      "kenh": "web",
+      "loai": "trang_thai",
+      "dieu_kien": { "qua_tai": true },
+      "khoi": [
+        { "nhan": "tieu_de", "chu": "Nhiều bạn đang tra cứu cùng lúc nên JayT phản hồi chậm hơn bình thường.", "bien": [] },
+        { "nhan": "goi_y", "chu": "Bạn chờ khoảng {so_giay} giây rồi bấm thử lại.", "bien": ["so_giay"], "bat_buoc": false }
+      ],
+      "ca_thu": [
+        { "ten": "co_so_giay_15", "bien": { "so_giay": 15 }, "mong_doi": { "bo_qua": false, "co_chuoi": ["15 giây"], "gate_dat": true } },
+        { "ten": "thieu_so_giay_van_tra_dong_1", "bien": {}, "mong_doi": { "bo_qua": false, "khong_co_chuoi": ["giây rồi bấm"], "gate_dat": true } },
+        { "ten": "co_so_giay_30", "bien": { "so_giay": 30 }, "mong_doi": { "bo_qua": false, "co_chuoi": ["30 giây"], "gate_dat": true } }
+      ],
+      "phien_ban": "1.0.0",
+      "ngay_sua": "2026-12-02"
+    }
+  ]
+}
