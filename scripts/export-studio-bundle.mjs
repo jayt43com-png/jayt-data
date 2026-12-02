@@ -384,6 +384,7 @@ const DAY_MS = 24 * 3600000;
 const SNAPSHOT_DEST_HOSTS = new Set([
  'tiki.vn', 'www.tiki.vn',
  'cellphones.com.vn', 'www.cellphones.com.vn',
+ 'hoanghamobile.com', 'www.hoanghamobile.com',
  'shopee.vn', 'www.shopee.vn',
  'shop.tiktok.com', 'www.tiktok.com', 'tiktok.com',
  'lazada.vn', 'www.lazada.vn'
@@ -402,7 +403,8 @@ const TITLECASE_PLATFORM = Object.freeze({
  lazada: 'Lazada',
  tiktokshop: 'TikTok',
  tiki: 'Tiki',
- cellphones: 'CellphoneS'
+ cellphones: 'CellphoneS',
+ hoanghamobile: 'Hoàng Hà Mobile'
 });
 
 const SALE_SOURCE_NAME = Object.freeze({
@@ -410,7 +412,8 @@ const SALE_SOURCE_NAME = Object.freeze({
  lazada: 'Lazada',
  tiktokshop: 'TikTok Shop',
  tiki: 'Tiki',
- cellphones: 'CellphoneS'
+ cellphones: 'CellphoneS',
+ hoanghamobile: 'Hoàng Hà Mobile'
 });
 
 const DOMAIN_BY_PLATFORM = Object.freeze({
@@ -418,7 +421,8 @@ const DOMAIN_BY_PLATFORM = Object.freeze({
  lazada: 'lazada.vn',
  tiktokshop: 'tiktok.com',
  tiki: 'tiki.vn',
- cellphones: 'cellphones.com.vn'
+ cellphones: 'cellphones.com.vn',
+ hoanghamobile: 'hoanghamobile.com'
 });
 
 const FORBIDDEN_TEXT_RE = /hoa\s*h[oồ]ng|hoa\s*hong|commission/i;
@@ -1652,6 +1656,14 @@ export function enrichProductDetails(snapshot, {links = [], now = Date.now()} = 
   }
   return actionOk.get(goPath);
  };
+ const crossRouteOk = new Map();
+ const hasVerifiedCrossRoute = goPath => {
+  if (!links.length || typeof goPath !== 'string') return false;
+  if (!crossRouteOk.has(goPath)) {
+   crossRouteOk.set(goPath, links.some(link => link && link.goPath === goPath && isValidRouteEntry(link)));
+  }
+  return crossRouteOk.get(goPath);
+ };
 
  const entries = [];
  const seenIds = new Set();
@@ -1694,8 +1706,10 @@ export function enrichProductDetails(snapshot, {links = [], now = Date.now()} = 
   if (Array.isArray(e.item.price_by_platform) && e.item.price_by_platform.length >= 2) {
    const seenP = new Set();
    for (const r of e.item.price_by_platform) {
-    const rPlat = normalizePlatform(r.platform);
-    if (!rPlat || seenP.has(rPlat) || !hasActionProof(r.goPath)) continue;
+    const rawPlat = String(r.platform || '').trim().toLowerCase();
+    const rPlat = normalizePlatform(rawPlat) || (rawPlat === 'hoanghamobile' ? 'hoanghamobile' : null);
+    const routeAllowed = hasActionProof(r.goPath) || (rPlat === 'hoanghamobile' && hasVerifiedCrossRoute(r.goPath));
+    if (!rPlat || seenP.has(rPlat) || !routeAllowed) continue;
     seenP.add(rPlat);
     platformPrices.push({
      itemId: String(r.itemId || e.item.id),
@@ -2829,6 +2843,37 @@ export async function exportStudioBundle({
 
  // Supplement Tiki/CellphoneS for liveDealsMulti & Tier-A savings + affordable accessories + exact cross-platform model matches.
  const crossModelIds = new Set();
+ // 02/12 (CT-03/QD-04): read verified cross-market lookup early so matched CellphoneS models are prioritized onto the deals shelf.
+ const crossLookupRaw = await readJsonOptional(join(sourceRoot, 'state/out/cross-market-lookup.json'));
+ const crossLookupByCpsId = new Map();
+ const crossLookupByModel = new Map();
+ if (crossLookupRaw && Array.isArray(crossLookupRaw.items)) {
+  const expMs = parseTimeMs(crossLookupRaw.expires_at);
+  const genMs = parseTimeMs(crossLookupRaw.generated_at);
+  const fresh = (Number.isFinite(expMs) && expMs > now) || (Number.isFinite(genMs) && now - genMs <= 72 * 3600 * 1000);
+  if (fresh) {
+   for (const rec of crossLookupRaw.items) {
+    if (!rec || !rec.cps_id || !Array.isArray(rec.price_by_platform) || rec.price_by_platform.length < 2) continue;
+    const validRows = [];
+    for (const r of rec.price_by_platform) {
+     if (!r || typeof r.platform !== 'string' || !Number.isSafeInteger(r.price_vnd) || r.price_vnd <= 0) continue;
+     let resolvedGoPath = typeof r.go_path === 'string' ? r.go_path.trim() : '';
+     if (r.platform === 'hoanghamobile' && typeof r.aff_link === 'string' && typeof r.source_url === 'string') {
+      const reg = registerRoute(routeMap, r.aff_link, r.source_url, 'hoanghamobile');
+      if (!reg) continue;
+      resolvedGoPath = reg.goPath;
+     }
+     if (!/^\/go\//.test(resolvedGoPath)) continue;
+     validRows.push({ ...r, go_path: resolvedGoPath });
+    }
+    if (validRows.length < 2) continue;
+    const entry = { core_model: rec.core_model, rows: validRows };
+    crossLookupByCpsId.set(String(rec.cps_id), entry);
+    if (rec.core_model) crossLookupByModel.set(String(rec.core_model).toUpperCase(), entry);
+    crossModelIds.add(String(rec.cps_id));
+   }
+  }
+ }
  const modelMap = new Map();
  for (const [idKey, rec] of [...tikiGateById.entries(), ...cpsGateById.entries()]) {
   const plat = idKey.startsWith('tiki:') ? 'tiki' : 'cellphones';
@@ -2862,7 +2907,11 @@ export async function exportStudioBundle({
  }
  const cpsExtraInputs = [];
  const affordableCpsExisting = validExisting.filter(x => x.plat === 'cellphones' && !isHeavyOrOver2M(x.item)).length;
- const sortedCpsGate = [...cpsGateById.entries()].sort((a, b) => (a[1].price_vnd ?? 99999999) - (b[1].price_vnd ?? 99999999));
+ const sortedCpsGate = [...cpsGateById.entries()].sort((a, b) => {
+  const crossDiff = (crossModelIds.has(b[0]) ? 1 : 0) - (crossModelIds.has(a[0]) ? 1 : 0);
+  if (crossDiff !== 0) return crossDiff;
+  return (a[1].price_vnd ?? 99999999) - (b[1].price_vnd ?? 99999999);
+ });
  for (const [idKey, rec] of sortedCpsGate) {
   if (existingIds.has(idKey)) continue;
   const wantCross = crossModelIds.has(idKey);
@@ -2875,7 +2924,7 @@ export async function exportStudioBundle({
   if (route && allowedMarketplaceImageUrl(rec.image, 'cellphones') && !RED_BANNER_TITLE_RE.test(String(rec.name ?? ''))) {
    cpsExtraInputs.push({idKey, rec, route, wantCross, wantAffordable});
   }
-  if (cpsExtraInputs.length >= 16) break;
+  if (cpsExtraInputs.length >= (crossLookupByCpsId.size > 0 ? 32 : 16)) break;
  }
  const validTikiExtra = (await runPool(tikiExtraInputs, concurrency, async e => {
   const img = await harvestProductImage(e.rec.image, 'tiki', harvestOpts);
@@ -3002,39 +3051,35 @@ export async function exportStudioBundle({
    x.price_by_platform = priceRows;
   }
  }
- // 02/12 (CT-03): hydrate verified cross-market lookup pairs from state/out/cross-market-lookup.json when fresh (<= 72h).
- const crossLookupRaw = await readJsonOptional(join(sourceRoot, 'state/out/cross-market-lookup.json'));
- const crossLookupByCpsId = new Map();
- if (crossLookupRaw && Array.isArray(crossLookupRaw.items)) {
-  const expMs = parseTimeMs(crossLookupRaw.expires_at);
-  const genMs = parseTimeMs(crossLookupRaw.generated_at);
-  const fresh = (Number.isFinite(expMs) && expMs > now) || (Number.isFinite(genMs) && now - genMs <= 72 * 3600 * 1000);
-  if (fresh) {
-   for (const rec of crossLookupRaw.items) {
-    if (!rec || !rec.cps_id || !Array.isArray(rec.price_by_platform) || rec.price_by_platform.length < 2) continue;
-    const validRows = rec.price_by_platform.filter(
-     r => r && typeof r.platform === 'string' && Number.isSafeInteger(r.price_vnd) && r.price_vnd > 0 && /^\/go\//.test(String(r.go_path || ''))
-    );
-    if (validRows.length < 2) continue;
-    crossLookupByCpsId.set(String(rec.cps_id), { core_model: rec.core_model, rows: validRows });
-   }
-  }
- }
- if (crossLookupByCpsId.size) {
+ // 02/12 (CT-03/QD-04): hydrate verified cross-market lookup pairs (pre-loaded above before wantCross selection).
+ if (crossLookupByCpsId.size || crossLookupByModel.size) {
   for (const item of dealItems) {
-   const hit = crossLookupByCpsId.get(String(item.id));
+   let hit = crossLookupByCpsId.get(String(item.id));
+   if (!hit && item.platform === 'cellphones') {
+    for (const code of extractModelCodes(item.title)) {
+     if (crossLookupByModel.has(code)) {
+      hit = crossLookupByModel.get(code);
+      break;
+     }
+    }
+   }
    if (!hit) continue;
    item.canonical_group_key = `model:${hit.core_model}`;
    item.price_by_platform = hit.rows.map(r => ({
     itemId: r.platform === 'cellphones' ? item.id : `${r.platform}:${r.sku}`,
     platform: r.platform,
     canonical_group_key: `model:${hit.core_model}`,
-    price_vnd: r.price_vnd,
-    goPath: r.go_path,
-    observed_at: r.observed_at || generatedAt,
+    price_vnd: r.platform === 'cellphones' ? item.priceVnd : r.price_vnd,
+    goPath: r.platform === 'cellphones' ? item.goPath : r.go_path,
+    observed_at: r.platform === 'cellphones' ? (item.source?.checkedAt || generatedAt) : (r.observed_at || generatedAt),
     expiresAt: item.expiresAt,
     shipping_fee_vnd: 0,
-    source: { label: DOMAIN_BY_PLATFORM[r.platform] || r.platform, checkedAt: r.observed_at || generatedAt, goPath: r.go_path }
+    source: {
+     label: DOMAIN_BY_PLATFORM[r.platform] || r.platform,
+     checkedAt: r.platform === 'cellphones' ? (item.source?.checkedAt || generatedAt) : (r.observed_at || generatedAt),
+     goPath: r.platform === 'cellphones' ? item.goPath : r.go_path,
+     ...(r.source_url ? { url: r.source_url } : {})
+    }
    }));
   }
  }

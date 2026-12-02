@@ -1,0 +1,2458 @@
+{
+  "schema_version": 1,
+  "generated_at": "2026-12-02T11:51:26.139Z",
+  "expires_at": "2026-12-05T11:51:26.139Z",
+  "ttl_hours": 72,
+  "models_scanned": 595,
+  "requests_used": {
+    "at_hoanghamobile": 0,
+    "at_tiki": 0,
+    "tiki_pdp": 0,
+    "at_lazada": 0,
+    "total": 0
+  },
+  "matched_pairs": 81,
+  "matched_models": 81,
+  "rejected_reasons": {
+    "brand_mismatch": 1
+  },
+  "stopped_early": null,
+  "stopped_early_by_branch": {
+    "hoanghamobile": null,
+    "tiki": null,
+    "lazada": null
+  },
+  "network_errors": 0,
+  "items": [
+    {
+      "cps_id": "cellphones:cellphones.com.vn:3049_101938",
+      "brand": "lg",
+      "raw_model": "FV1414S3BA",
+      "core_model": "FV1414S3BA",
+      "price_by_platform": [
+        {
+          "platform": "cellphones",
+          "sku": "cellphones:cellphones.com.vn:3049_101938",
+          "title": "Máy giặt LG cửa ngang 14kg 2023 (FV1414S3BA)",
+          "price_vnd": 11590000,
+          "source_url": "https://cellphones.com.vn/may-giat-lg-inverter-cua-ngang-14kg-fv1414s3ba.html",
+          "go_path": "/go/snapshot-404fb197ed2390641a6ebff3",
+          "observed_at": "2026-12-02T08:58:28.986Z",
+          "matched_model": "FV1414S3BA"
+        },
+        {
+          "platform": "hoanghamobile",
+          "sku": "5355",
+          "title": "LG Inverter 14 kg FV1414S3BA",
+          "price_vnd": 14490000,
+          "source_url": "https://hoanghamobile.com/may-giat/lg-ai-dd-inverter-14-kg-fv1414s3ba",
+          "aff_link": "https://go.isclix.com/deep_link/7056405346456083290/5229340396064683522?url=https%3A%2F%2Fhoanghamobile.com%2Fmay-giat%2Flg-ai-dd-inverter-14-kg-fv1414s3ba",
+          "go_path": "/go/snapshot-5422ab7ece1643c8fa627bf8",
+          "observed_at": "2026-12-02T11:51:26.098Z",
+          "matched_model": "FV1414S3BA"
+        }
+      ],
+      "checked_at": "2026-12-02T11:51:26.098Z"
+    },
+    {
+      "cps_id": "cellphones:cellphones.com.vn:3049_101008",
+      "brand": "samsung",
+      "raw_model": "RS62R5001B4/SV",
+      "core_model": "RS62R5001B4",
+      "price_by_platform": [
+        {
+          "platform": "cellphones",
+          "sku": "cellphones:cellphones.com.vn:3049_101008",
+          "title": "Tủ lạnh Samsung Side By Side 655 lít 2019 (RS62R5001B4/SV)",
+          "price_vnd": 13990000,
+          "source_url": "https://cellphones.com.vn/tu-lanh-samsung-inverter-side-by-side-rs62r5001b4-sv-655-lit.html",
+          "go_path": "/go/snapshot-d87d0dd6dc26bbe7c2e8e61c",
+          "observed_at": "2026-12-02T08:58:28.986Z",
+          "matched_model": "RS62R5001B4"
+        },
+        {
+          "platform": "hoanghamobile",
+          "sku": "5103",
+          "title": "Samsung Inverter 655 lít Side by Side RS62R5001B4/SV",
+          "price_vnd": 15890000,
+          "source_url": "https://hoanghamobile.com/tu-lanh/samsung-inverter-655-lit-side-by-side-rs62r5001b4-sv",
+          "aff_link": "https://go.isclix.com/deep_link/7056405346456083290/5229340396064683522?url=https%3A%2F%2Fhoanghamobile.com%2Ftu-lanh%2Fsamsung-inverter-655-lit-side-by-side-rs62r5001b4-sv",
+          "go_path": "/go/snapshot-33f39f470d8c35b57d0a098e",
+          "observed_at": "2026-12-02T11:51:26.098Z",
+          "matched_model": "RS62R5001B4"
+        }
+      ],
+      "checked_at": "2026-12-02T11:51:26.098Z"
+    },
+    {
+      "cps_id": "cellphones:cellphones.com.vn:3049_101939",
+      "brand": "lg",
+      "raw_model": "FV1410S4P",
+      "core_model": "FV1410S4P",
+      "price_by_platform": [
+        {
+          "platform": "cellphones",
+          "sku": "cellphones:cellphones.com.vn:3049_101939",
+          "title": "Máy giặt LG cửa ngang 10kg 2021 (FV1410S4P)",
+          "price_vnd": 8390000,
+          "source_url": "https://cellphones.com.vn/may-giat-lg-inverter-cua-ngang-10kg-fv1410s4p.html",
+          "go_path": "/go/snapshot-59367604fd1cbb4e7c91693f",
+          "observed_at": "2026-12-02T08:58:28.986Z",
+          "matched_model": "FV1410S4P"
+        },
+        {
+          "platform": "hoanghamobile",
+          "sku": "5373",
+          "title": "LG Inverter 10 kg FV1410S4P",
+          "price_vnd": 8590000,
+          "source_url": "https://hoanghamobile.com/may-giat/lg-ai-dd-inverter-10-kg-fv1410s4p",
+          "aff_link": "https://go.isclix.com/deep_link/7056405346456083290/5229340396064683522?url=https%3A%2F%2Fhoanghamobile.com%2Fmay-giat%2Flg-ai-dd-inverter-10-kg-fv1410s4p",
+          "go_path": "/go/snapshot-7a72479b60a8aa359ac50931",
+          "observed_at": "2026-12-02T11:51:26.098Z",
+          "matched_model": "FV1410S4P"
+        }
+      ],
+      "checked_at": "2026-12-02T11:51:26.098Z"
+    },
+    {
+      "cps_id": "cellphones:cellphones.com.vn:3049_101809",
+      "brand": "samsung",
+      "raw_model": "WW14BB944DGHSV",
+      "core_model": "WW14BB944DGHSV",
+      "price_by_platform": [
+        {
+          "platform": "cellphones",
+          "sku": "cellphones:cellphones.com.vn:3049_101809",
+          "title": "Máy giặt Samsung cửa ngang Bespoke 14kg 2023 (WW14BB944DGHSV)",
+          "price_vnd": 11390000,
+          "source_url": "https://cellphones.com.vn/may-giat-samsung-bespoke-14kg-inverter-ww14bb944dghsv.html",
+          "go_path": "/go/snapshot-5e300dae89cfd9f0cdf3ac39",
+          "observed_at": "2026-12-02T08:58:28.986Z",
+          "matched_model": "WW14BB944DGHSV"
+        },
+        {
+          "platform": "hoanghamobile",
+          "sku": "5364",
+          "title": "Samsung Inverter 14 kg WW14BB944DGHSV",
+          "price_vnd": 14490000,
+          "source_url": "https://hoanghamobile.com/may-giat/samsung-bespoke-ai-inverter-14-kg-ww14bb944dghsv",
+          "aff_link": "https://go.isclix.com/deep_link/7056405346456083290/5229340396064683522?url=https%3A%2F%2Fhoanghamobile.com%2Fmay-giat%2Fsamsung-bespoke-ai-inverter-14-kg-ww14bb944dghsv",
+          "go_path": "/go/snapshot-83eeaa0c111707f8cdb439cf",
+          "observed_at": "2026-12-02T11:51:26.098Z",
+          "matched_model": "WW14BB944DGHSV"
+        }
+      ],
+      "checked_at": "2026-12-02T11:51:26.098Z"
+    },
+    {
+      "cps_id": "cellphones:cellphones.com.vn:3049_100967",
+      "brand": "lg",
+      "raw_model": "GR-B256BL",
+      "core_model": "GR-B256BL",
+      "price_by_platform": [
+        {
+          "platform": "cellphones",
+          "sku": "cellphones:cellphones.com.vn:3049_100967",
+          "title": "Tủ lạnh LG Side By Side 519 lít 2023 (GR-B256BL)",
+          "price_vnd": 12190000,
+          "source_url": "https://cellphones.com.vn/tu-lanh-lg-inverter-side-by-side-gr-b256bl-519-lit.html",
+          "go_path": "/go/snapshot-9884849a53c9b1255875f6c5",
+          "observed_at": "2026-12-02T08:58:28.986Z",
+          "matched_model": "GR-B256BL"
+        },
+        {
+          "platform": "hoanghamobile",
+          "sku": "5102",
+          "title": "LG Inverter 519 lít Side By Side GR-B256BL",
+          "price_vnd": 11990000,
+          "source_url": "https://hoanghamobile.com/tu-lanh/lg-inverter-519-lit-side-by-side-gr-b256bl",
+          "aff_link": "https://go.isclix.com/deep_link/7056405346456083290/5229340396064683522?url=https%3A%2F%2Fhoanghamobile.com%2Ftu-lanh%2Flg-inverter-519-lit-side-by-side-gr-b256bl",
+          "go_path": "/go/snapshot-ddc4059f588a8f3bf194b159",
+          "observed_at": "2026-12-02T11:51:26.098Z",
+          "matched_model": "GR-B256BL"
+        }
+      ],
+      "checked_at": "2026-12-02T11:51:26.098Z"
+    },
+    {
+      "cps_id": "cellphones:cellphones.com.vn:3049_101773",
+      "brand": "samsung",
+      "raw_model": "WW12CGP44DSBSV",
+      "core_model": "WW12CGP44DSBSV",
+      "price_by_platform": [
+        {
+          "platform": "cellphones",
+          "sku": "cellphones:cellphones.com.vn:3049_101773",
+          "title": "Máy giặt Samsung cửa ngang Ecobubble 12kg 2024 (WW12CGP44DSBSV)",
+          "price_vnd": 10690000,
+          "source_url": "https://cellphones.com.vn/may-giat-samsung-ecobubble-inverter-12kg-ww12cgp44dsbsv.html",
+          "go_path": "/go/snapshot-d977b50c276f749e067dcaac",
+          "observed_at": "2026-12-02T08:58:28.986Z",
+          "matched_model": "WW12CGP44DSBSV"
+        },
+        {
+          "platform": "hoanghamobile",
+          "sku": "6698",
+          "title": "Máy giặt Samsung AI EcoBubble Inverter 12 kg WW12CGP44DSBSV",
+          "price_vnd": 11890000,
+          "source_url": "https://hoanghamobile.com/may-giat/may-giat-samsung-ai-ecobubble-inverter-12-kg-ww12cgp44dsbsv",
+          "aff_link": "https://go.isclix.com/deep_link/7056405346456083290/5229340396064683522?url=https%3A%2F%2Fhoanghamobile.com%2Fmay-giat%2Fmay-giat-samsung-ai-ecobubble-inverter-12-kg-ww12cgp44dsbsv",
+          "go_path": "/go/snapshot-4addc412d4007f9d4fbe53f9",
+          "observed_at": "2026-12-02T11:51:26.098Z",
+          "matched_model": "WW12CGP44DSBSV"
+        }
+      ],
+      "checked_at": "2026-12-02T11:51:26.098Z"
+    },
+    {
+      "cps_id": "cellphones:cellphones.com.vn:3049_100976",
+      "brand": "samsung",
+      "raw_model": "RS57DG400EM9SV",
+      "core_model": "RS57DG400EM9SV",
+      "price_by_platform": [
+        {
+          "platform": "cellphones",
+          "sku": "cellphones:cellphones.com.vn:3049_100976",
+          "title": "Tủ lạnh Samsung Side By Side 583L 2024 RS57DG400EM9SV",
+          "price_vnd": 12799000,
+          "source_url": "https://cellphones.com.vn/tu-lanh-samsung-inverter-side-by-side-rs57dg400em9sv-583-lit.html",
+          "go_path": "/go/snapshot-143a062d3d5affbd26467d80",
+          "observed_at": "2026-12-02T08:58:28.986Z",
+          "matched_model": "RS57DG400EM9SV"
+        },
+        {
+          "platform": "hoanghamobile",
+          "sku": "6680",
+          "title": "Tủ lạnh Samsung Inverter 583 lít Side By Side RS57DG400EM9SV",
+          "price_vnd": 13490000,
+          "source_url": "https://hoanghamobile.com/tu-lanh/samsung-inverter-583-lit-side-by-side-rs57dg400em9sv",
+          "aff_link": "https://go.isclix.com/deep_link/7056405346456083290/5229340396064683522?url=https%3A%2F%2Fhoanghamobile.com%2Ftu-lanh%2Fsamsung-inverter-583-lit-side-by-side-rs57dg400em9sv",
+          "go_path": "/go/snapshot-34358d78f0d936a4656c47bc",
+          "observed_at": "2026-12-02T11:51:26.098Z",
+          "matched_model": "RS57DG400EM9SV"
+        }
+      ],
+      "checked_at": "2026-12-02T11:51:26.098Z"
+    },
+    {
+      "cps_id": "cellphones:cellphones.com.vn:3049_101803",
+      "brand": "samsung",
+      "raw_model": "WW14BB944DGBSV",
+      "core_model": "WW14BB944DGBSV",
+      "price_by_platform": [
+        {
+          "platform": "cellphones",
+          "sku": "cellphones:cellphones.com.vn:3049_101803",
+          "title": "Máy giặt Samsung cửa ngang Bespoke 14kg 2024 (WW14BB944DGBSV)",
+          "price_vnd": 12690000,
+          "source_url": "https://cellphones.com.vn/may-giat-samsung-bespoke-14kg-inverter-ww14bb944dgbsv.html",
+          "go_path": "/go/snapshot-208e173b2b1a1fbbb3ac8b4b",
+          "observed_at": "2026-12-02T08:58:28.986Z",
+          "matched_model": "WW14BB944DGBSV"
+        },
+        {
+          "platform": "hoanghamobile",
+          "sku": "5358",
+          "title": "Samsung Inverter 14 kg WW14BB944DGBSV",
+          "price_vnd": 14890000,
+          "source_url": "https://hoanghamobile.com/may-giat/samsung-bespoke-ai-inverter-14-kg-ww14bb944dgbsv",
+          "aff_link": "https://go.isclix.com/deep_link/7056405346456083290/5229340396064683522?url=https%3A%2F%2Fhoanghamobile.com%2Fmay-giat%2Fsamsung-bespoke-ai-inverter-14-kg-ww14bb944dgbsv",
+          "go_path": "/go/snapshot-dc4731c6b8f763132f168b71",
+          "observed_at": "2026-12-02T11:51:26.098Z",
+          "matched_model": "WW14BB944DGBSV"
+        }
+      ],
+      "checked_at": "2026-12-02T11:51:26.098Z"
+    },
+    {
+      "cps_id": "cellphones:cellphones.com.vn:3049_100947",
+      "brand": "lg",
+      "raw_model": "LTD46BLMA",
+      "core_model": "LTD46BLMA",
+      "price_by_platform": [
+        {
+          "platform": "cellphones",
+          "sku": "cellphones:cellphones.com.vn:3049_100947",
+          "title": "Tủ lạnh LG 459 lít 2024 (LTD46BLMA)",
+          "price_vnd": 14090000,
+          "source_url": "https://cellphones.com.vn/tu-lanh-lg-inverter-ltd46blma-459-lit.html",
+          "go_path": "/go/snapshot-18a15ad9ea64f40f41c3cf9b",
+          "observed_at": "2026-12-02T08:58:28.986Z",
+          "matched_model": "LTD46BLMA"
+        },
+        {
+          "platform": "hoanghamobile",
+          "sku": "5198",
+          "title": "LG Inverter 459 lít LTD46BLMA",
+          "price_vnd": 13390000,
+          "source_url": "https://hoanghamobile.com/tu-lanh/lg-inverter-459-lit-ltd46blma",
+          "aff_link": "https://go.isclix.com/deep_link/7056405346456083290/5229340396064683522?url=https%3A%2F%2Fhoanghamobile.com%2Ftu-lanh%2Flg-inverter-459-lit-ltd46blma",
+          "go_path": "/go/snapshot-1098a916941a4a47eb5aa837",
+          "observed_at": "2026-12-02T11:51:26.098Z",
+          "matched_model": "LTD46BLMA"
+        }
+      ],
+      "checked_at": "2026-12-02T11:51:26.098Z"
+    },
+    {
+      "cps_id": "cellphones:cellphones.com.vn:3049_100954",
+      "brand": "samsung",
+      "raw_model": "RT31CB56248ASV",
+      "core_model": "RT31CB56248ASV",
+      "price_by_platform": [
+        {
+          "platform": "cellphones",
+          "sku": "cellphones:cellphones.com.vn:3049_100954",
+          "title": "Tủ lạnh Samsung Bespoke 305L 2023 RT31CB56248ASV",
+          "price_vnd": 8799000,
+          "source_url": "https://cellphones.com.vn/tu-lanh-samsung-inverter-bespoke-rt31cb56248asv-305-lit.html",
+          "go_path": "/go/snapshot-2344877b6bdcf6fe06fe8cc1",
+          "observed_at": "2026-12-02T08:58:28.986Z",
+          "matched_model": "RT31CB56248ASV"
+        },
+        {
+          "platform": "hoanghamobile",
+          "sku": "5154",
+          "title": "Samsung Inverter 305 lít Bespoke RT31CB56248ASV",
+          "price_vnd": 11490000,
+          "source_url": "https://hoanghamobile.com/tu-lanh/samsung-inverter-305-lit-bespoke-rt31cb56248asv",
+          "aff_link": "https://go.isclix.com/deep_link/7056405346456083290/5229340396064683522?url=https%3A%2F%2Fhoanghamobile.com%2Ftu-lanh%2Fsamsung-inverter-305-lit-bespoke-rt31cb56248asv",
+          "go_path": "/go/snapshot-3b54aabde321201358f4b2e6",
+          "observed_at": "2026-12-02T11:51:26.098Z",
+          "matched_model": "RT31CB56248ASV"
+        }
+      ],
+      "checked_at": "2026-12-02T11:51:26.098Z"
+    },
+    {
+      "cps_id": "cellphones:cellphones.com.vn:3049_100961",
+      "brand": "samsung",
+      "raw_model": "RT42CB6784C3SV",
+      "core_model": "RT42CB6784C3SV",
+      "price_by_platform": [
+        {
+          "platform": "cellphones",
+          "sku": "cellphones:cellphones.com.vn:3049_100961",
+          "title": "Tủ lạnh Samsung Bespoke 406L 2023 RT42CB6784C3SV",
+          "price_vnd": 11590000,
+          "source_url": "https://cellphones.com.vn/tu-lanh-samsung-inverter-bespoke-rt42cb6784c3sv-406-lit.html",
+          "go_path": "/go/snapshot-b199595defed4c9c9f3acb46",
+          "observed_at": "2026-12-02T08:58:28.986Z",
+          "matched_model": "RT42CB6784C3SV"
+        },
+        {
+          "platform": "hoanghamobile",
+          "sku": "5123",
+          "title": "Samsung Inverter 406 lít Bespoke RT42CB6784C3SV",
+          "price_vnd": 12990000,
+          "source_url": "https://hoanghamobile.com/tu-lanh/samsung-inverter-406-lit-bespoke-rt42cb6784c3sv",
+          "aff_link": "https://go.isclix.com/deep_link/7056405346456083290/5229340396064683522?url=https%3A%2F%2Fhoanghamobile.com%2Ftu-lanh%2Fsamsung-inverter-406-lit-bespoke-rt42cb6784c3sv",
+          "go_path": "/go/snapshot-de4a18b192e685437598c7b3",
+          "observed_at": "2026-12-02T11:51:26.098Z",
+          "matched_model": "RT42CB6784C3SV"
+        }
+      ],
+      "checked_at": "2026-12-02T11:51:26.098Z"
+    },
+    {
+      "cps_id": "cellphones:cellphones.com.vn:3049_100929",
+      "brand": "lg",
+      "raw_model": "LFB66BLMI",
+      "core_model": "LFB66BLMI",
+      "price_by_platform": [
+        {
+          "platform": "cellphones",
+          "sku": "cellphones:cellphones.com.vn:3049_100929",
+          "title": "Tủ lạnh LG Multidoor 666 lít Instaview 2024 (LFB66BLMI)",
+          "price_vnd": 27690000,
+          "source_url": "https://cellphones.com.vn/tu-lanh-lg-inverter-multi-door-instaview-lfb66blmi-666-lit.html",
+          "go_path": "/go/snapshot-31d0ec182f891e5582fb842f",
+          "observed_at": "2026-12-02T08:58:28.986Z",
+          "matched_model": "LFB66BLMI"
+        },
+        {
+          "platform": "hoanghamobile",
+          "sku": "5199",
+          "title": "LG Inverter 666 lít Multi Door InstaView LFB66BLMI",
+          "price_vnd": 28490000,
+          "source_url": "https://hoanghamobile.com/tu-lanh/lg-inverter-666-lit-multi-door-instaview-lfb66blmi",
+          "aff_link": "https://go.isclix.com/deep_link/7056405346456083290/5229340396064683522?url=https%3A%2F%2Fhoanghamobile.com%2Ftu-lanh%2Flg-inverter-666-lit-multi-door-instaview-lfb66blmi",
+          "go_path": "/go/snapshot-ba5b9a2c9f8e4a742b32fd73",
+          "observed_at": "2026-12-02T11:51:26.098Z",
+          "matched_model": "LFB66BLMI"
+        }
+      ],
+      "checked_at": "2026-12-02T11:51:26.098Z"
+    },
+    {
+      "cps_id": "cellphones:cellphones.com.vn:3049_100971",
+      "brand": "samsung",
+      "raw_model": "RF48A4000B4/SV",
+      "core_model": "RF48A4000B4",
+      "price_by_platform": [
+        {
+          "platform": "cellphones",
+          "sku": "cellphones:cellphones.com.vn:3049_100971",
+          "title": "Tủ lạnh Samsung Multidoor 488 lít 2021 (RF48A4000B4/SV)",
+          "price_vnd": 15790000,
+          "source_url": "https://cellphones.com.vn/tu-lanh-samsung-inverter-multi-door-rf48a4000b4sv-488-lit.html",
+          "go_path": "/go/snapshot-0d391f6c24c69a06d74c4193",
+          "observed_at": "2026-12-02T08:58:28.986Z",
+          "matched_model": "RF48A4000B4"
+        },
+        {
+          "platform": "hoanghamobile",
+          "sku": "5080",
+          "title": "Samsung Inverter 488 lít Multi Door RF48A4000B4/SV",
+          "price_vnd": 15990000,
+          "source_url": "https://hoanghamobile.com/tu-lanh/samsung-inverter-488-lit-multi-door-rf48a4000b4-sv",
+          "aff_link": "https://go.isclix.com/deep_link/7056405346456083290/5229340396064683522?url=https%3A%2F%2Fhoanghamobile.com%2Ftu-lanh%2Fsamsung-inverter-488-lit-multi-door-rf48a4000b4-sv",
+          "go_path": "/go/snapshot-acc0727a44777a33fef380fd",
+          "observed_at": "2026-12-02T11:51:26.098Z",
+          "matched_model": "RF48A4000B4"
+        }
+      ],
+      "checked_at": "2026-12-02T11:51:26.098Z"
+    },
+    {
+      "cps_id": "cellphones:cellphones.com.vn:3049_101988",
+      "brand": "lg",
+      "raw_model": "DVHP50P",
+      "core_model": "DVHP50P",
+      "price_by_platform": [
+        {
+          "platform": "cellphones",
+          "sku": "cellphones:cellphones.com.vn:3049_101988",
+          "title": "Máy sấy LG bơm nhiệt 10.5kg 2023 (DVHP50P)",
+          "price_vnd": 17790000,
+          "source_url": "https://cellphones.com.vn/may-say-lg-inverter-bom-nhiet-10-5kg-dvhp50p.html",
+          "go_path": "/go/snapshot-f3e5bd1ad81bf4bd03a701d0",
+          "observed_at": "2026-12-02T08:58:28.986Z",
+          "matched_model": "DVHP50P"
+        },
+        {
+          "platform": "hoanghamobile",
+          "sku": "5452",
+          "title": "Máy sấy bơm nhiệt LG 10.5 kg DVHP50P",
+          "price_vnd": 19490000,
+          "source_url": "https://hoanghamobile.com/may-say-quan-ao/may-say-bom-nhiet-lg-10-5-kg-dvhp50p",
+          "aff_link": "https://go.isclix.com/deep_link/7056405346456083290/5229340396064683522?url=https%3A%2F%2Fhoanghamobile.com%2Fmay-say-quan-ao%2Fmay-say-bom-nhiet-lg-10-5-kg-dvhp50p",
+          "go_path": "/go/snapshot-d22a9d1d5887250e0e4e552c",
+          "observed_at": "2026-12-02T11:51:26.098Z",
+          "matched_model": "DVHP50P"
+        }
+      ],
+      "checked_at": "2026-12-02T11:51:26.098Z"
+    },
+    {
+      "cps_id": "cellphones:cellphones.com.vn:3049_121396",
+      "brand": "lg",
+      "raw_model": "DVHP09W",
+      "core_model": "DVHP09W",
+      "price_by_platform": [
+        {
+          "platform": "cellphones",
+          "sku": "cellphones:cellphones.com.vn:3049_121396",
+          "title": "Máy sấy LG bơm nhiệt 9kg 2020 (DVHP09W)",
+          "price_vnd": 16190000,
+          "source_url": "https://cellphones.com.vn/may-say-lg-bom-nhiet-inverter-9kg-dvhp09w.html",
+          "go_path": "/go/snapshot-6fa2ab3ac2032402c7496840",
+          "observed_at": "2026-12-02T08:58:28.986Z",
+          "matched_model": "DVHP09W"
+        },
+        {
+          "platform": "hoanghamobile",
+          "sku": "5461",
+          "title": "Máy sấy bơm nhiệt LG 9 kg DVHP09W",
+          "price_vnd": 15890000,
+          "source_url": "https://hoanghamobile.com/may-say-quan-ao/may-say-bom-nhiet-lg-9-kg-dvhp09w",
+          "aff_link": "https://go.isclix.com/deep_link/7056405346456083290/5229340396064683522?url=https%3A%2F%2Fhoanghamobile.com%2Fmay-say-quan-ao%2Fmay-say-bom-nhiet-lg-9-kg-dvhp09w",
+          "go_path": "/go/snapshot-4dc0e22f374a1b355af2b4d6",
+          "observed_at": "2026-12-02T11:51:26.098Z",
+          "matched_model": "DVHP09W"
+        }
+      ],
+      "checked_at": "2026-12-02T11:51:26.098Z"
+    },
+    {
+      "cps_id": "cellphones:cellphones.com.vn:3049_116038",
+      "brand": "samsung",
+      "raw_model": "DV90T6240LB/SV",
+      "core_model": "DV90T6240LB",
+      "price_by_platform": [
+        {
+          "platform": "cellphones",
+          "sku": "cellphones:cellphones.com.vn:3049_116038",
+          "title": "Máy sấy Samsung bơm nhiệt 9kg 2025 (DV90T6240LB/SV)",
+          "price_vnd": 15990000,
+          "source_url": "https://cellphones.com.vn/may-say-samsung-bom-nhiet-9kg-dv90t6240lb-sv.html",
+          "go_path": "/go/snapshot-1bad181a630c9558d69aaad4",
+          "observed_at": "2026-12-02T08:58:28.986Z",
+          "matched_model": "DV90T6240LB"
+        },
+        {
+          "platform": "hoanghamobile",
+          "sku": "6689",
+          "title": "Máy sấy bơm nhiệt Samsung 9 kg DV90T6240LB/SV",
+          "price_vnd": 18790000,
+          "source_url": "https://hoanghamobile.com/may-say-quan-ao/may-say-bom-nhiet-samsung-9-kg-dv90t6240lb-sv",
+          "aff_link": "https://go.isclix.com/deep_link/7056405346456083290/5229340396064683522?url=https%3A%2F%2Fhoanghamobile.com%2Fmay-say-quan-ao%2Fmay-say-bom-nhiet-samsung-9-kg-dv90t6240lb-sv",
+          "go_path": "/go/snapshot-e35b28fed80a41c755e0d238",
+          "observed_at": "2026-12-02T11:51:26.098Z",
+          "matched_model": "DV90T6240LB"
+        }
+      ],
+      "checked_at": "2026-12-02T11:51:26.098Z"
+    },
+    {
+      "cps_id": "cellphones:cellphones.com.vn:3049_101822",
+      "brand": "samsung",
+      "raw_model": "WD12DB7B85GBSV",
+      "core_model": "WD12DB7B85GBSV",
+      "price_by_platform": [
+        {
+          "platform": "cellphones",
+          "sku": "cellphones:cellphones.com.vn:3049_101822",
+          "title": "Máy giặt sấy Samsung giặt 12kg - sấy 7kg 2024 (WD12DB7B85GBSV)",
+          "price_vnd": 15890000,
+          "source_url": "https://cellphones.com.vn/may-giat-say-samsung-inverter-12kg-wd12db7b85gbsv.html",
+          "go_path": "/go/snapshot-64a12dbcff62a8fd5b864c96",
+          "observed_at": "2026-12-02T08:58:28.986Z",
+          "matched_model": "WD12DB7B85GBSV"
+        },
+        {
+          "platform": "hoanghamobile",
+          "sku": "5411",
+          "title": "Samsung Inverter Giặt 12 kg - Sấy 7 kg WD12DB7B85GBSV",
+          "price_vnd": 16490000,
+          "source_url": "https://hoanghamobile.com/may-giat/samsung-bespoke-inverter-giat-12-kg-say-7-kg-wd12db7b85gbsv",
+          "aff_link": "https://go.isclix.com/deep_link/7056405346456083290/5229340396064683522?url=https%3A%2F%2Fhoanghamobile.com%2Fmay-giat%2Fsamsung-bespoke-inverter-giat-12-kg-say-7-kg-wd12db7b85gbsv",
+          "go_path": "/go/snapshot-4fd9eb5c5a488172bdd26f70",
+          "observed_at": "2026-12-02T11:51:26.098Z",
+          "matched_model": "WD12DB7B85GBSV"
+        }
+      ],
+      "checked_at": "2026-12-02T11:51:26.098Z"
+    },
+    {
+      "cps_id": "cellphones:cellphones.com.vn:3049_102002",
+      "brand": "lg",
+      "raw_model": "FV1414H3BA",
+      "core_model": "FV1414H3BA",
+      "price_by_platform": [
+        {
+          "platform": "cellphones",
+          "sku": "cellphones:cellphones.com.vn:3049_102002",
+          "title": "Máy giặt sấy LG giặt 14kg - sấy 8kg 2023 (FV1414H3BA)",
+          "price_vnd": 16390000,
+          "source_url": "https://cellphones.com.vn/may-giat-say-lg-giat-14kg-say-8kg-fv1414h3ba.html",
+          "go_path": "/go/snapshot-7fd65c9a0f653180aff02176",
+          "observed_at": "2026-12-02T08:58:28.986Z",
+          "matched_model": "FV1414H3BA"
+        },
+        {
+          "platform": "hoanghamobile",
+          "sku": "5359",
+          "title": "LG Inverter Giặt 14 kg - Sấy 8 kg FV1414H3BA",
+          "price_vnd": 16990000,
+          "source_url": "https://hoanghamobile.com/may-giat/say-lg-ai-dd-inverter-giat-14-kg-say-8-kg-fv1414h3ba",
+          "aff_link": "https://go.isclix.com/deep_link/7056405346456083290/5229340396064683522?url=https%3A%2F%2Fhoanghamobile.com%2Fmay-giat%2Fsay-lg-ai-dd-inverter-giat-14-kg-say-8-kg-fv1414h3ba",
+          "go_path": "/go/snapshot-e3b820d24275f3894484eeee",
+          "observed_at": "2026-12-02T11:51:26.098Z",
+          "matched_model": "FV1414H3BA"
+        }
+      ],
+      "checked_at": "2026-12-02T11:51:26.098Z"
+    },
+    {
+      "cps_id": "cellphones:cellphones.com.vn:3049_100964",
+      "brand": "samsung",
+      "raw_model": "RT47CB66868ASV",
+      "core_model": "RT47CB66868ASV",
+      "price_by_platform": [
+        {
+          "platform": "cellphones",
+          "sku": "cellphones:cellphones.com.vn:3049_100964",
+          "title": "Tủ lạnh Samsung Bespoke 460L 2023 RT47CB66868ASV",
+          "price_vnd": 14990000,
+          "source_url": "https://cellphones.com.vn/tu-lanh-samsung-inverter-bespoke-rt47cb66868asv-460-lit.html",
+          "go_path": "/go/cellphones/cellphones-cellphones.com.vn-3049_100964",
+          "observed_at": "2026-12-02T08:58:28.986Z",
+          "matched_model": "RT47CB66868ASV"
+        },
+        {
+          "platform": "hoanghamobile",
+          "sku": "5151",
+          "title": "Samsung Inverter 460 lít Bespoke RT47CB66868ASV",
+          "price_vnd": 15790000,
+          "source_url": "https://hoanghamobile.com/tu-lanh/samsung-inverter-460-lit-bespoke-rt47cb66868asv",
+          "aff_link": "https://go.isclix.com/deep_link/7056405346456083290/5229340396064683522?url=https%3A%2F%2Fhoanghamobile.com%2Ftu-lanh%2Fsamsung-inverter-460-lit-bespoke-rt47cb66868asv",
+          "go_path": "/go/snapshot-15319d867a603dfae7426dae",
+          "observed_at": "2026-12-02T11:51:26.098Z",
+          "matched_model": "RT47CB66868ASV"
+        }
+      ],
+      "checked_at": "2026-12-02T11:51:26.098Z"
+    },
+    {
+      "cps_id": "cellphones:cellphones.com.vn:3049_101404",
+      "brand": "samsung",
+      "raw_model": "WA17CG6442BDSV",
+      "core_model": "WA17CG6442BDSV",
+      "price_by_platform": [
+        {
+          "platform": "cellphones",
+          "sku": "cellphones:cellphones.com.vn:3049_101404",
+          "title": "Máy giặt Samsung cửa trên Ecobubble 17kg 2024 (WA17CG6442BDSV)",
+          "price_vnd": 9490000,
+          "source_url": "https://cellphones.com.vn/may-giat-samsung-ecobubble-inverter-17kg-wa17cg6442bdsv.html",
+          "go_path": "/go/cellphones/cellphones-cellphones.com.vn-3049_101404",
+          "observed_at": "2026-12-02T08:58:28.986Z",
+          "matched_model": "WA17CG6442BDSV"
+        },
+        {
+          "platform": "hoanghamobile",
+          "sku": "5342",
+          "title": "Samsung Inverter 17 kg WA17CG6442BDSV",
+          "price_vnd": 9990000,
+          "source_url": "https://hoanghamobile.com/may-giat/samsung-ecobubble-inverter-17-kg-wa17cg6442bdsv",
+          "aff_link": "https://go.isclix.com/deep_link/7056405346456083290/5229340396064683522?url=https%3A%2F%2Fhoanghamobile.com%2Fmay-giat%2Fsamsung-ecobubble-inverter-17-kg-wa17cg6442bdsv",
+          "go_path": "/go/snapshot-db0143b7daf8876fa93a6607",
+          "observed_at": "2026-12-02T11:51:26.098Z",
+          "matched_model": "WA17CG6442BDSV"
+        }
+      ],
+      "checked_at": "2026-12-02T11:51:26.098Z"
+    },
+    {
+      "cps_id": "cellphones:cellphones.com.vn:3049_101530",
+      "brand": "samsung",
+      "raw_model": "WD25DB8995BZSV",
+      "core_model": "WD25DB8995BZSV",
+      "price_by_platform": [
+        {
+          "platform": "cellphones",
+          "sku": "cellphones:cellphones.com.vn:3049_101530",
+          "title": "Máy giặt sấy Samsung bơm nhiệt giặt 25kg - sấy 15kg 2024 (WD25DB8995BZSV)",
+          "price_vnd": 49790000,
+          "source_url": "https://cellphones.com.vn/may-giat-say-samsung-bom-nhiet-25kg-wd25db8995bzsv.html",
+          "go_path": "/go/cellphones/cellphones-cellphones.com.vn-3049_101530",
+          "observed_at": "2026-12-02T08:58:28.986Z",
+          "matched_model": "WD25DB8995BZSV"
+        },
+        {
+          "platform": "hoanghamobile",
+          "sku": "6691",
+          "title": "Máy giặt sấy Samsung giặt 25 kg - sấy 15 kg WD25DB8995BZSV",
+          "price_vnd": 47990000,
+          "source_url": "https://hoanghamobile.com/may-giat/may-giat-say-samsung-giat-25-kg-say-15-kg-wd25db8995bzsv",
+          "aff_link": "https://go.isclix.com/deep_link/7056405346456083290/5229340396064683522?url=https%3A%2F%2Fhoanghamobile.com%2Fmay-giat%2Fmay-giat-say-samsung-giat-25-kg-say-15-kg-wd25db8995bzsv",
+          "go_path": "/go/snapshot-303c622fecb1664507e03ada",
+          "observed_at": "2026-12-02T11:51:26.098Z",
+          "matched_model": "WD25DB8995BZSV"
+        }
+      ],
+      "checked_at": "2026-12-02T11:51:26.098Z"
+    },
+    {
+      "cps_id": "cellphones:cellphones.com.vn:3049_101532",
+      "brand": "samsung",
+      "raw_model": "WW10TP44DSB/SV",
+      "core_model": "WW10TP44DSB",
+      "price_by_platform": [
+        {
+          "platform": "cellphones",
+          "sku": "cellphones:cellphones.com.vn:3049_101532",
+          "title": "Máy giặt Samsung cửa ngang 10kg 2021 (WW10TP44DSB/SV)",
+          "price_vnd": 10090000,
+          "source_url": "https://cellphones.com.vn/may-giat-samsung-inverter-10kg-ww10tp44dsb-sv.html",
+          "go_path": "/go/cellphones/cellphones-cellphones.com.vn-3049_101532",
+          "observed_at": "2026-12-02T08:58:28.986Z",
+          "matched_model": "WW10TP44DSB"
+        },
+        {
+          "platform": "hoanghamobile",
+          "sku": "5333",
+          "title": "Samsung Inverter 10 kg WW10TP44DSB/SV",
+          "price_vnd": 8990000,
+          "source_url": "https://hoanghamobile.com/may-giat/samsung-inverter-10-kg-ww10tp44dsb-sv",
+          "aff_link": "https://go.isclix.com/deep_link/7056405346456083290/5229340396064683522?url=https%3A%2F%2Fhoanghamobile.com%2Fmay-giat%2Fsamsung-inverter-10-kg-ww10tp44dsb-sv",
+          "go_path": "/go/snapshot-31d7ab76c685947f25d1186e",
+          "observed_at": "2026-12-02T11:51:26.098Z",
+          "matched_model": "WW10TP44DSB"
+        }
+      ],
+      "checked_at": "2026-12-02T11:51:26.098Z"
+    },
+    {
+      "cps_id": "cellphones:cellphones.com.vn:3049_100931",
+      "brand": "samsung",
+      "raw_model": "RT25M4032BU/SV",
+      "core_model": "RT25M4032BU",
+      "price_by_platform": [
+        {
+          "platform": "cellphones",
+          "sku": "cellphones:cellphones.com.vn:3049_100931",
+          "title": "Tủ lạnh Samsung 256L 2020 RT25M4032BU/SV",
+          "price_vnd": 6490000,
+          "source_url": "https://cellphones.com.vn/tu-lanh-samsung-inverter-rt25m4032bu-sv-256-lit.html",
+          "go_path": "/go/cellphones/cellphones-cellphones.com.vn-3049_100931",
+          "observed_at": "2026-12-02T08:58:28.986Z",
+          "matched_model": "RT25M4032BU"
+        },
+        {
+          "platform": "hoanghamobile",
+          "sku": "5079",
+          "title": "Samsung Inverter 256 lít RT25M4032BU/SV",
+          "price_vnd": 6390000,
+          "source_url": "https://hoanghamobile.com/tu-lanh/samsung-inverter-256-lit-rt25m4032bu-sv",
+          "aff_link": "https://go.isclix.com/deep_link/7056405346456083290/5229340396064683522?url=https%3A%2F%2Fhoanghamobile.com%2Ftu-lanh%2Fsamsung-inverter-256-lit-rt25m4032bu-sv",
+          "go_path": "/go/snapshot-8cf5e49f12a4ec0bd0923c0c",
+          "observed_at": "2026-12-02T11:51:26.098Z",
+          "matched_model": "RT25M4032BU"
+        }
+      ],
+      "checked_at": "2026-12-02T11:51:26.098Z"
+    },
+    {
+      "cps_id": "cellphones:cellphones.com.vn:3049_100933",
+      "brand": "lg",
+      "raw_model": "LBD33BLM",
+      "core_model": "LBD33BLM",
+      "price_by_platform": [
+        {
+          "platform": "cellphones",
+          "sku": "cellphones:cellphones.com.vn:3049_100933",
+          "title": "Tủ lạnh LG ngăn đá dưới 332 lít 2024 (LBD33BLM)",
+          "price_vnd": 11190000,
+          "source_url": "https://cellphones.com.vn/tu-lanh-lg-inverter-lbd33blm-332-lit.html",
+          "go_path": "/go/cellphones/cellphones-cellphones.com.vn-3049_100933",
+          "observed_at": "2026-12-02T08:58:28.986Z",
+          "matched_model": "LBD33BLM"
+        },
+        {
+          "platform": "hoanghamobile",
+          "sku": "5217",
+          "title": "LG Inverter 332 lít LBD33BLM",
+          "price_vnd": 12390000,
+          "source_url": "https://hoanghamobile.com/tu-lanh/lg-inverter-332-lit-lbd33blm",
+          "aff_link": "https://go.isclix.com/deep_link/7056405346456083290/5229340396064683522?url=https%3A%2F%2Fhoanghamobile.com%2Ftu-lanh%2Flg-inverter-332-lit-lbd33blm",
+          "go_path": "/go/snapshot-6f0440ba96c04e0d55035aa8",
+          "observed_at": "2026-12-02T11:51:26.098Z",
+          "matched_model": "LBD33BLM"
+        }
+      ],
+      "checked_at": "2026-12-02T11:51:26.098Z"
+    },
+    {
+      "cps_id": "cellphones:cellphones.com.vn:3049_100959",
+      "brand": "samsung",
+      "raw_model": "RT42CG6584B1SV",
+      "core_model": "RT42CG6584B1SV",
+      "price_by_platform": [
+        {
+          "platform": "cellphones",
+          "sku": "cellphones:cellphones.com.vn:3049_100959",
+          "title": "Tủ lạnh Samsung 406L 2023 RT42CG6584B1SV",
+          "price_vnd": 11490000,
+          "source_url": "https://cellphones.com.vn/tu-lanh-samsung-inverter-rt42cg6584b1sv-406-lit.html",
+          "go_path": "/go/cellphones/cellphones-cellphones.com.vn-3049_100959",
+          "observed_at": "2026-12-02T08:58:28.986Z",
+          "matched_model": "RT42CG6584B1SV"
+        },
+        {
+          "platform": "hoanghamobile",
+          "sku": "5108",
+          "title": "Samsung Inverter 406 lít RT42CG6584B1SV",
+          "price_vnd": 11490000,
+          "source_url": "https://hoanghamobile.com/tu-lanh/samsung-inverter-406-lit-rt42cg6584b1sv",
+          "aff_link": "https://go.isclix.com/deep_link/7056405346456083290/5229340396064683522?url=https%3A%2F%2Fhoanghamobile.com%2Ftu-lanh%2Fsamsung-inverter-406-lit-rt42cg6584b1sv",
+          "go_path": "/go/snapshot-3db013fc1f7b1222a7500136",
+          "observed_at": "2026-12-02T11:51:26.098Z",
+          "matched_model": "RT42CG6584B1SV"
+        }
+      ],
+      "checked_at": "2026-12-02T11:51:26.098Z"
+    },
+    {
+      "cps_id": "cellphones:cellphones.com.vn:3049_100957",
+      "brand": "samsung",
+      "raw_model": "RT38CB6784C3SV",
+      "core_model": "RT38CB6784C3SV",
+      "price_by_platform": [
+        {
+          "platform": "cellphones",
+          "sku": "cellphones:cellphones.com.vn:3049_100957",
+          "title": "Tủ lạnh Samsung Bespoke 382L 2023 RT38CB6784C3SV",
+          "price_vnd": 11690000,
+          "source_url": "https://cellphones.com.vn/tu-lanh-samsung-inverter-bespoke-rt39cb6784c3sv-382-lit.html",
+          "go_path": "/go/cellphones/cellphones-cellphones.com.vn-3049_100957",
+          "observed_at": "2026-12-02T08:58:28.986Z",
+          "matched_model": "RT38CB6784C3SV"
+        },
+        {
+          "platform": "hoanghamobile",
+          "sku": "5119",
+          "title": "Samsung Inverter 382 lít Bespoke RT38CB6784C3SV",
+          "price_vnd": 13490000,
+          "source_url": "https://hoanghamobile.com/tu-lanh/samsung-inverter-382-lit-bespoke-rt38cb6784c3sv",
+          "aff_link": "https://go.isclix.com/deep_link/7056405346456083290/5229340396064683522?url=https%3A%2F%2Fhoanghamobile.com%2Ftu-lanh%2Fsamsung-inverter-382-lit-bespoke-rt38cb6784c3sv",
+          "go_path": "/go/snapshot-3c9980258e5bdf4e62b8fd3f",
+          "observed_at": "2026-12-02T11:51:26.098Z",
+          "matched_model": "RT38CB6784C3SV"
+        }
+      ],
+      "checked_at": "2026-12-02T11:51:26.098Z"
+    },
+    {
+      "cps_id": "cellphones:cellphones.com.vn:3049_100948",
+      "brand": "lg",
+      "raw_model": "LTD46SVMA",
+      "core_model": "LTD46SVMA",
+      "price_by_platform": [
+        {
+          "platform": "cellphones",
+          "sku": "cellphones:cellphones.com.vn:3049_100948",
+          "title": "Tủ lạnh LG 459 lít 2024 (LTD46SVMA)",
+          "price_vnd": 13090000,
+          "source_url": "https://cellphones.com.vn/tu-lanh-lg-inverter-ltd46svma-459-lit.html",
+          "go_path": "/go/cellphones/cellphones-cellphones.com.vn-3049_100948",
+          "observed_at": "2026-12-02T08:58:28.986Z",
+          "matched_model": "LTD46SVMA"
+        },
+        {
+          "platform": "hoanghamobile",
+          "sku": "5250",
+          "title": "LG Inverter 459 lít LTD46SVMA",
+          "price_vnd": 11690000,
+          "source_url": "https://hoanghamobile.com/tu-lanh/lg-inverter-459-lit-ltd46svma",
+          "aff_link": "https://go.isclix.com/deep_link/7056405346456083290/5229340396064683522?url=https%3A%2F%2Fhoanghamobile.com%2Ftu-lanh%2Flg-inverter-459-lit-ltd46svma",
+          "go_path": "/go/snapshot-1c539bd67625c684283eeed5",
+          "observed_at": "2026-12-02T11:51:26.098Z",
+          "matched_model": "LTD46SVMA"
+        }
+      ],
+      "checked_at": "2026-12-02T11:51:26.098Z"
+    },
+    {
+      "cps_id": "cellphones:cellphones.com.vn:3049_100951",
+      "brand": "lg",
+      "raw_model": "LTD33BLM",
+      "core_model": "LTD33BLM",
+      "price_by_platform": [
+        {
+          "platform": "cellphones",
+          "sku": "cellphones:cellphones.com.vn:3049_100951",
+          "title": "Tủ lạnh LG 334 lít 2024 (LTD33BLM)",
+          "price_vnd": 10290000,
+          "source_url": "https://cellphones.com.vn/tu-lanh-lg-inverter-ltd33blm-332-lit.html",
+          "go_path": "/go/cellphones/cellphones-cellphones.com.vn-3049_100951",
+          "observed_at": "2026-12-02T08:58:28.986Z",
+          "matched_model": "LTD33BLM"
+        },
+        {
+          "platform": "hoanghamobile",
+          "sku": "5258",
+          "title": "LG Inverter 334 lít LTD33BLM",
+          "price_vnd": 9290000,
+          "source_url": "https://hoanghamobile.com/tu-lanh/lg-inverter-334-lit-ltd33blm",
+          "aff_link": "https://go.isclix.com/deep_link/7056405346456083290/5229340396064683522?url=https%3A%2F%2Fhoanghamobile.com%2Ftu-lanh%2Flg-inverter-334-lit-ltd33blm",
+          "go_path": "/go/snapshot-bafe65690424fe7078267799",
+          "observed_at": "2026-12-02T11:51:26.098Z",
+          "matched_model": "LTD33BLM"
+        }
+      ],
+      "checked_at": "2026-12-02T11:51:26.098Z"
+    },
+    {
+      "cps_id": "cellphones:cellphones.com.vn:3049_100952",
+      "brand": "lg",
+      "raw_model": "LTD31BLM",
+      "core_model": "LTD31BLM",
+      "price_by_platform": [
+        {
+          "platform": "cellphones",
+          "sku": "cellphones:cellphones.com.vn:3049_100952",
+          "title": "Tủ lạnh LG 314 lít 2024 (LTD31BLM)",
+          "price_vnd": 9990000,
+          "source_url": "https://cellphones.com.vn/tu-lanh-lg-inverter-ltd31blm-314-lit.html",
+          "go_path": "/go/cellphones/cellphones-cellphones.com.vn-3049_100952",
+          "observed_at": "2026-12-02T08:58:28.986Z",
+          "matched_model": "LTD31BLM"
+        },
+        {
+          "platform": "hoanghamobile",
+          "sku": "5257",
+          "title": "LG Inverter 314 lít LTD31BLM",
+          "price_vnd": 9890000,
+          "source_url": "https://hoanghamobile.com/tu-lanh/lg-inverter-314-lit-ltd31blm",
+          "aff_link": "https://go.isclix.com/deep_link/7056405346456083290/5229340396064683522?url=https%3A%2F%2Fhoanghamobile.com%2Ftu-lanh%2Flg-inverter-314-lit-ltd31blm",
+          "go_path": "/go/snapshot-5a2bab263c6a3436e4c17bce",
+          "observed_at": "2026-12-02T11:51:26.098Z",
+          "matched_model": "LTD31BLM"
+        }
+      ],
+      "checked_at": "2026-12-02T11:51:26.098Z"
+    },
+    {
+      "cps_id": "cellphones:cellphones.com.vn:3049_100953",
+      "brand": "samsung",
+      "raw_model": "RT31CG5424B1SV",
+      "core_model": "RT31CG5424B1SV",
+      "price_by_platform": [
+        {
+          "platform": "cellphones",
+          "sku": "cellphones:cellphones.com.vn:3049_100953",
+          "title": "Tủ lạnh Samsung 305L 2023 RT31CG5424B1SV",
+          "price_vnd": 7599000,
+          "source_url": "https://cellphones.com.vn/tu-lanh-samsung-inverter-rt31cg5423b1sv-305-lit.html",
+          "go_path": "/go/cellphones/cellphones-cellphones.com.vn-3049_100953",
+          "observed_at": "2026-12-02T08:58:28.986Z",
+          "matched_model": "RT31CG5424B1SV"
+        },
+        {
+          "platform": "hoanghamobile",
+          "sku": "5133",
+          "title": "Samsung Inverter 305 lít RT31CG5424B1SV",
+          "price_vnd": 8790000,
+          "source_url": "https://hoanghamobile.com/tu-lanh/samsung-inverter-305-lit-rt31cg5424b1sv",
+          "aff_link": "https://go.isclix.com/deep_link/7056405346456083290/5229340396064683522?url=https%3A%2F%2Fhoanghamobile.com%2Ftu-lanh%2Fsamsung-inverter-305-lit-rt31cg5424b1sv",
+          "go_path": "/go/snapshot-6977711570ef32c82fa0ed27",
+          "observed_at": "2026-12-02T11:51:26.098Z",
+          "matched_model": "RT31CG5424B1SV"
+        }
+      ],
+      "checked_at": "2026-12-02T11:51:26.098Z"
+    },
+    {
+      "cps_id": "cellphones:cellphones.com.vn:3049_100955",
+      "brand": "samsung",
+      "raw_model": "RT35CG5544B1SV",
+      "core_model": "RT35CG5544B1SV",
+      "price_by_platform": [
+        {
+          "platform": "cellphones",
+          "sku": "cellphones:cellphones.com.vn:3049_100955",
+          "title": "Tủ lạnh Samsung 345L 2023 RT35CG5544B1SV",
+          "price_vnd": 9090000,
+          "source_url": "https://cellphones.com.vn/tu-lanh-samsung-inverter-rt35cg5544b1sv-345-lit.html",
+          "go_path": "/go/cellphones/cellphones-cellphones.com.vn-3049_100955",
+          "observed_at": "2026-12-02T08:58:28.986Z",
+          "matched_model": "RT35CG5544B1SV"
+        },
+        {
+          "platform": "hoanghamobile",
+          "sku": "5127",
+          "title": "Samsung Inverter 345 lít RT35CG5544B1SV",
+          "price_vnd": 9790000,
+          "source_url": "https://hoanghamobile.com/tu-lanh/samsung-inverter-345-lit-rt35cg5544b1sv",
+          "aff_link": "https://go.isclix.com/deep_link/7056405346456083290/5229340396064683522?url=https%3A%2F%2Fhoanghamobile.com%2Ftu-lanh%2Fsamsung-inverter-345-lit-rt35cg5544b1sv",
+          "go_path": "/go/snapshot-9e0408936c29a35a3bc1ccd4",
+          "observed_at": "2026-12-02T11:51:26.098Z",
+          "matched_model": "RT35CG5544B1SV"
+        }
+      ],
+      "checked_at": "2026-12-02T11:51:26.098Z"
+    },
+    {
+      "cps_id": "cellphones:cellphones.com.vn:3049_100965",
+      "brand": "lg",
+      "raw_model": "GR-X257BL",
+      "core_model": "GR-X257BL",
+      "price_by_platform": [
+        {
+          "platform": "cellphones",
+          "sku": "cellphones:cellphones.com.vn:3049_100965",
+          "title": "Tủ lạnh LG Side By Side 635 lít 2023 (GR-X257BL)",
+          "price_vnd": 36290000,
+          "source_url": "https://cellphones.com.vn/tu-lanh-lg-inverter-side-by-side-gr-x257bl-635-lit.html",
+          "go_path": "/go/cellphones/cellphones-cellphones.com.vn-3049_100965",
+          "observed_at": "2026-12-02T08:58:28.986Z",
+          "matched_model": "GR-X257BL"
+        },
+        {
+          "platform": "hoanghamobile",
+          "sku": "5142",
+          "title": "LG Inverter 635 Lít Side By Side InstaView Door-in-Door GR-X257BL",
+          "price_vnd": 33990000,
+          "source_url": "https://hoanghamobile.com/tu-lanh/lg-inverter-635-lit-side-by-side-instaview-door-in-door-gr-x257bl",
+          "aff_link": "https://go.isclix.com/deep_link/7056405346456083290/5229340396064683522?url=https%3A%2F%2Fhoanghamobile.com%2Ftu-lanh%2Flg-inverter-635-lit-side-by-side-instaview-door-in-door-gr-x257bl",
+          "go_path": "/go/snapshot-0b0fea2b709ffc9f11ba4c6c",
+          "observed_at": "2026-12-02T11:51:26.098Z",
+          "matched_model": "GR-X257BL"
+        }
+      ],
+      "checked_at": "2026-12-02T11:51:26.098Z"
+    },
+    {
+      "cps_id": "cellphones:cellphones.com.vn:3049_100966",
+      "brand": "lg",
+      "raw_model": "GR-X257BG",
+      "core_model": "GR-X257BG",
+      "price_by_platform": [
+        {
+          "platform": "cellphones",
+          "sku": "cellphones:cellphones.com.vn:3049_100966",
+          "title": "Tủ lạnh LG Side By Side 635 lít 2023 (GR-X257BG)",
+          "price_vnd": 36490000,
+          "source_url": "https://cellphones.com.vn/tu-lanh-lg-inverter-side-by-side-gr-x257bg-635-lit.html",
+          "go_path": "/go/cellphones/cellphones-cellphones.com.vn-3049_100966",
+          "observed_at": "2026-12-02T08:58:28.986Z",
+          "matched_model": "GR-X257BG"
+        },
+        {
+          "platform": "hoanghamobile",
+          "sku": "5139",
+          "title": "LG Inverter 635 Lít Side By Side InstaView Door-in-Door GR-X257BG",
+          "price_vnd": 33990000,
+          "source_url": "https://hoanghamobile.com/tu-lanh/lg-inverter-635-lit-side-by-side-instaview-door-in-door-gr-x257bg",
+          "aff_link": "https://go.isclix.com/deep_link/7056405346456083290/5229340396064683522?url=https%3A%2F%2Fhoanghamobile.com%2Ftu-lanh%2Flg-inverter-635-lit-side-by-side-instaview-door-in-door-gr-x257bg",
+          "go_path": "/go/snapshot-5cba5c904d81c19a96b7ad22",
+          "observed_at": "2026-12-02T11:51:26.098Z",
+          "matched_model": "GR-X257BG"
+        }
+      ],
+      "checked_at": "2026-12-02T11:51:26.098Z"
+    },
+    {
+      "cps_id": "cellphones:cellphones.com.vn:3049_100968",
+      "brand": "samsung",
+      "raw_model": "RF59C766FB1/SV",
+      "core_model": "RF59C766FB1",
+      "price_by_platform": [
+        {
+          "platform": "cellphones",
+          "sku": "cellphones:cellphones.com.vn:3049_100968",
+          "title": "Tủ lạnh Samsung Multidoor 648L 2023 RF59C766FB1/SV",
+          "price_vnd": 32390000,
+          "source_url": "https://cellphones.com.vn/tu-lanh-samsung-inverter-multi-door-rf59c766fb1-sv-648-lit.html",
+          "go_path": "/go/cellphones/cellphones-cellphones.com.vn-3049_100968",
+          "observed_at": "2026-12-02T08:58:28.986Z",
+          "matched_model": "RF59C766FB1"
+        },
+        {
+          "platform": "hoanghamobile",
+          "sku": "5179",
+          "title": "Samsung Inverter 648 lít Multi Door RF59C766FB1/SV",
+          "price_vnd": 30590000,
+          "source_url": "https://hoanghamobile.com/tu-lanh/samsung-inverter-648-lit-multi-door-rf59c766fb1-sv",
+          "aff_link": "https://go.isclix.com/deep_link/7056405346456083290/5229340396064683522?url=https%3A%2F%2Fhoanghamobile.com%2Ftu-lanh%2Fsamsung-inverter-648-lit-multi-door-rf59c766fb1-sv",
+          "go_path": "/go/snapshot-abb35e0423b119c6e4c7fe7b",
+          "observed_at": "2026-12-02T11:51:26.098Z",
+          "matched_model": "RF59C766FB1"
+        }
+      ],
+      "checked_at": "2026-12-02T11:51:26.098Z"
+    },
+    {
+      "cps_id": "cellphones:cellphones.com.vn:3049_100977",
+      "brand": "samsung",
+      "raw_model": "RS57DG410EB4SV",
+      "core_model": "RS57DG410EB4SV",
+      "price_by_platform": [
+        {
+          "platform": "cellphones",
+          "sku": "cellphones:cellphones.com.vn:3049_100977",
+          "title": "Tủ lạnh Samsung Side By Side 578L 2024 RS57DG410EB4SV",
+          "price_vnd": 16090000,
+          "source_url": "https://cellphones.com.vn/tu-lanh-samsung-inverter-side-by-side-rs57dg410eb4sv-578-lit.html",
+          "go_path": "/go/cellphones/cellphones-cellphones.com.vn-3049_100977",
+          "observed_at": "2026-12-02T08:58:28.986Z",
+          "matched_model": "RS57DG410EB4SV"
+        },
+        {
+          "platform": "hoanghamobile",
+          "sku": "6681",
+          "title": "Tủ lạnh Samsung Inverter 578 lít Side By Side RS57DG410EB4SV",
+          "price_vnd": 16790000,
+          "source_url": "https://hoanghamobile.com/tu-lanh/samsung-inverter-578-lit-side-by-side-rs57dg410eb4sv",
+          "aff_link": "https://go.isclix.com/deep_link/7056405346456083290/5229340396064683522?url=https%3A%2F%2Fhoanghamobile.com%2Ftu-lanh%2Fsamsung-inverter-578-lit-side-by-side-rs57dg410eb4sv",
+          "go_path": "/go/snapshot-73cd9e7d59e967e1b0fc755b",
+          "observed_at": "2026-12-02T11:51:26.098Z",
+          "matched_model": "RS57DG410EB4SV"
+        }
+      ],
+      "checked_at": "2026-12-02T11:51:26.098Z"
+    },
+    {
+      "cps_id": "cellphones:cellphones.com.vn:3049_100970",
+      "brand": "lg",
+      "raw_model": "LFI50BLMAI",
+      "core_model": "LFI50BLMAI",
+      "price_by_platform": [
+        {
+          "platform": "cellphones",
+          "sku": "cellphones:cellphones.com.vn:3049_100970",
+          "title": "Tủ lạnh LG Multidoor 508 lít Instaview 2024 (LFI50BLMAI)",
+          "price_vnd": 31190000,
+          "source_url": "https://cellphones.com.vn/tu-lanh-lg-inverter-multi-door-instaview-lfi50blmai-508-lit.html",
+          "go_path": "/go/cellphones/cellphones-cellphones.com.vn-3049_100970",
+          "observed_at": "2026-12-02T08:58:28.986Z",
+          "matched_model": "LFI50BLMAI"
+        },
+        {
+          "platform": "hoanghamobile",
+          "sku": "5145",
+          "title": "LG Inverter 508 lít Multi Door InstaView LFI50BLMAI",
+          "price_vnd": 26990000,
+          "source_url": "https://hoanghamobile.com/tu-lanh/lg-inverter-508-lit-multi-door-instaview-lfi50blmai",
+          "aff_link": "https://go.isclix.com/deep_link/7056405346456083290/5229340396064683522?url=https%3A%2F%2Fhoanghamobile.com%2Ftu-lanh%2Flg-inverter-508-lit-multi-door-instaview-lfi50blmai",
+          "go_path": "/go/snapshot-392b54fda3e9cff978c2c4f9",
+          "observed_at": "2026-12-02T11:51:26.098Z",
+          "matched_model": "LFI50BLMAI"
+        }
+      ],
+      "checked_at": "2026-12-02T11:51:26.098Z"
+    },
+    {
+      "cps_id": "cellphones:cellphones.com.vn:3049_100972",
+      "brand": "samsung",
+      "raw_model": "RF59CB66F8S/SV",
+      "core_model": "RF59CB66F8S",
+      "price_by_platform": [
+        {
+          "platform": "cellphones",
+          "sku": "cellphones:cellphones.com.vn:3049_100972",
+          "title": "Tủ lạnh Samsung Multidoor Bespoke 648L 2023 RF59CB66F8S/SV",
+          "price_vnd": 39090000,
+          "source_url": "https://cellphones.com.vn/tu-lanh-samsung-inverter-multi-door-bespoke-rf59cb66f8s-sv-648-lit.html",
+          "go_path": "/go/cellphones/cellphones-cellphones.com.vn-3049_100972",
+          "observed_at": "2026-12-02T08:58:28.986Z",
+          "matched_model": "RF59CB66F8S"
+        },
+        {
+          "platform": "hoanghamobile",
+          "sku": "5180",
+          "title": "Samsung Inverter 648 lít Multi Door Bespoke RF59CB66F8S/SV",
+          "price_vnd": 36990000,
+          "source_url": "https://hoanghamobile.com/tu-lanh/samsung-inverter-648-lit-multi-door-bespoke-rf59cb66f8s-sv",
+          "aff_link": "https://go.isclix.com/deep_link/7056405346456083290/5229340396064683522?url=https%3A%2F%2Fhoanghamobile.com%2Ftu-lanh%2Fsamsung-inverter-648-lit-multi-door-bespoke-rf59cb66f8s-sv",
+          "go_path": "/go/snapshot-32f4689fa835f2df15ccb2b1",
+          "observed_at": "2026-12-02T11:51:26.098Z",
+          "matched_model": "RF59CB66F8S"
+        }
+      ],
+      "checked_at": "2026-12-02T11:51:26.098Z"
+    },
+    {
+      "cps_id": "cellphones:cellphones.com.vn:3049_100974",
+      "brand": "samsung",
+      "raw_model": "RF48A4010B4/SV",
+      "core_model": "RF48A4010B4",
+      "price_by_platform": [
+        {
+          "platform": "cellphones",
+          "sku": "cellphones:cellphones.com.vn:3049_100974",
+          "title": "Tủ lạnh Samsung Multidoor 488 lít 2021 (RF48A4010B4/SV)",
+          "price_vnd": 17999000,
+          "source_url": "https://cellphones.com.vn/tu-lanh-samsung-inverter-multi-door-rf48a4010b4-sv-488-lit.html",
+          "go_path": "/go/cellphones/cellphones-cellphones.com.vn-3049_100974",
+          "observed_at": "2026-12-02T08:58:28.986Z",
+          "matched_model": "RF48A4010B4"
+        },
+        {
+          "platform": "hoanghamobile",
+          "sku": "5121",
+          "title": "Samsung Inverter 488 lít Multi Door RF48A4010B4/SV",
+          "price_vnd": 18490000,
+          "source_url": "https://hoanghamobile.com/tu-lanh/samsung-inverter-488-lit-multi-door-rf48a4010b4-sv",
+          "aff_link": "https://go.isclix.com/deep_link/7056405346456083290/5229340396064683522?url=https%3A%2F%2Fhoanghamobile.com%2Ftu-lanh%2Fsamsung-inverter-488-lit-multi-door-rf48a4010b4-sv",
+          "go_path": "/go/snapshot-e133b8218dbf1d29643c0277",
+          "observed_at": "2026-12-02T11:51:26.098Z",
+          "matched_model": "RF48A4010B4"
+        }
+      ],
+      "checked_at": "2026-12-02T11:51:26.098Z"
+    },
+    {
+      "cps_id": "cellphones:cellphones.com.vn:3049_100975",
+      "brand": "samsung",
+      "raw_model": "RF65DB990012SV",
+      "core_model": "RF65DB990012SV",
+      "price_by_platform": [
+        {
+          "platform": "cellphones",
+          "sku": "cellphones:cellphones.com.vn:3049_100975",
+          "title": "Tủ lạnh Samsung Multidoor Bespoke 636L 2024 RF65DB990012SV",
+          "price_vnd": 79290000,
+          "source_url": "https://cellphones.com.vn/tu-lanh-samsung-inverter-multi-door-bespoke-rf65db990012sv-636-lit.html",
+          "go_path": "/go/cellphones/cellphones-cellphones.com.vn-3049_100975",
+          "observed_at": "2026-12-02T08:58:28.986Z",
+          "matched_model": "RF65DB990012SV"
+        },
+        {
+          "platform": "hoanghamobile",
+          "sku": "6679",
+          "title": "Tủ lạnh Samsung Inverter 636 lít Multi Door Bespoke RF65DB990012SV",
+          "price_vnd": 78990000,
+          "source_url": "https://hoanghamobile.com/tu-lanh/samsung-inverter-636-lit-multi-door-bespoke-rf65db990012sv",
+          "aff_link": "https://go.isclix.com/deep_link/7056405346456083290/5229340396064683522?url=https%3A%2F%2Fhoanghamobile.com%2Ftu-lanh%2Fsamsung-inverter-636-lit-multi-door-bespoke-rf65db990012sv",
+          "go_path": "/go/snapshot-5f7e49dd5462bfe62d2a785e",
+          "observed_at": "2026-12-02T11:51:26.098Z",
+          "matched_model": "RF65DB990012SV"
+        }
+      ],
+      "checked_at": "2026-12-02T11:51:26.098Z"
+    },
+    {
+      "cps_id": "cellphones:cellphones.com.vn:3049_100978",
+      "brand": "samsung",
+      "raw_model": "RB27N4010BU/SV",
+      "core_model": "RB27N4010BU",
+      "price_by_platform": [
+        {
+          "platform": "cellphones",
+          "sku": "cellphones:cellphones.com.vn:3049_100978",
+          "title": "Tủ lạnh Samsung ngăn đá dưới 280L 2020 RB27N4010BU/SV",
+          "price_vnd": 7790000,
+          "source_url": "https://cellphones.com.vn/tu-lanh-samsung-inverter-rb27n4010bu-sv-280-lit.html",
+          "go_path": "/go/cellphones/cellphones-cellphones.com.vn-3049_100978",
+          "observed_at": "2026-12-02T08:58:28.986Z",
+          "matched_model": "RB27N4010BU"
+        },
+        {
+          "platform": "hoanghamobile",
+          "sku": "5051",
+          "title": "Samsung Inverter 280 lít RB27N4010BU/SV",
+          "price_vnd": 8290000,
+          "source_url": "https://hoanghamobile.com/tu-lanh/samsung-inverter-280-lit-rb27n4010bu-sv",
+          "aff_link": "https://go.isclix.com/deep_link/7056405346456083290/5229340396064683522?url=https%3A%2F%2Fhoanghamobile.com%2Ftu-lanh%2Fsamsung-inverter-280-lit-rb27n4010bu-sv",
+          "go_path": "/go/snapshot-276c29638353b3c8ee72a957",
+          "observed_at": "2026-12-02T11:51:26.098Z",
+          "matched_model": "RB27N4010BU"
+        }
+      ],
+      "checked_at": "2026-12-02T11:51:26.098Z"
+    },
+    {
+      "cps_id": "cellphones:cellphones.com.vn:3049_100979",
+      "brand": "samsung",
+      "raw_model": "RB30N4190BY/SV",
+      "core_model": "RB30N4190BY",
+      "price_by_platform": [
+        {
+          "platform": "cellphones",
+          "sku": "cellphones:cellphones.com.vn:3049_100979",
+          "title": "Tủ lạnh Samsung ngăn đá dưới 307L 2021 RB30N4190BY/SV",
+          "price_vnd": 10990000,
+          "source_url": "https://cellphones.com.vn/tu-lanh-samsung-inverter-rb30n4190by-sv-307-lit.html",
+          "go_path": "/go/cellphones/cellphones-cellphones.com.vn-3049_100979",
+          "observed_at": "2026-12-02T08:58:28.986Z",
+          "matched_model": "RB30N4190BY"
+        },
+        {
+          "platform": "hoanghamobile",
+          "sku": "5053",
+          "title": "Samsung Inverter 307 lít RB30N4190BY/SV",
+          "price_vnd": 10590000,
+          "source_url": "https://hoanghamobile.com/tu-lanh/samsung-inverter-307-lit-rb30n4190by-sv",
+          "aff_link": "https://go.isclix.com/deep_link/7056405346456083290/5229340396064683522?url=https%3A%2F%2Fhoanghamobile.com%2Ftu-lanh%2Fsamsung-inverter-307-lit-rb30n4190by-sv",
+          "go_path": "/go/snapshot-a745b67499b160935fb91460",
+          "observed_at": "2026-12-02T11:51:26.098Z",
+          "matched_model": "RB30N4190BY"
+        }
+      ],
+      "checked_at": "2026-12-02T11:51:26.098Z"
+    },
+    {
+      "cps_id": "cellphones:cellphones.com.vn:3049_101406",
+      "brand": "samsung",
+      "raw_model": "WW95TA046AX/SV",
+      "core_model": "WW95TA046AX",
+      "price_by_platform": [
+        {
+          "platform": "cellphones",
+          "sku": "cellphones:cellphones.com.vn:3049_101406",
+          "title": "Máy giặt Samsung cửa ngang 9.5kg 2021 (WW95TA046AX/SV)",
+          "price_vnd": 7490000,
+          "source_url": "https://cellphones.com.vn/may-giat-samsung-inverter-9-5kg-ww95ta046ax-sv.html",
+          "go_path": "/go/cellphones/cellphones-cellphones.com.vn-3049_101406",
+          "observed_at": "2026-12-02T08:58:28.986Z",
+          "matched_model": "WW95TA046AX"
+        },
+        {
+          "platform": "hoanghamobile",
+          "sku": "5314",
+          "title": "Samsung Inverter 9.5 kg WW95TA046AX/SV",
+          "price_vnd": 7890000,
+          "source_url": "https://hoanghamobile.com/may-giat/samsung-inverter-9-5-kg-ww95ta046ax-sv",
+          "aff_link": "https://go.isclix.com/deep_link/7056405346456083290/5229340396064683522?url=https%3A%2F%2Fhoanghamobile.com%2Fmay-giat%2Fsamsung-inverter-9-5-kg-ww95ta046ax-sv",
+          "go_path": "/go/snapshot-36ecea04c04992a90426d942",
+          "observed_at": "2026-12-02T11:51:26.098Z",
+          "matched_model": "WW95TA046AX"
+        }
+      ],
+      "checked_at": "2026-12-02T11:51:26.098Z"
+    },
+    {
+      "cps_id": "cellphones:cellphones.com.vn:3049_101825",
+      "brand": "samsung",
+      "raw_model": "WD14BB944DGMSV",
+      "core_model": "WD14BB944DGMSV",
+      "price_by_platform": [
+        {
+          "platform": "cellphones",
+          "sku": "cellphones:cellphones.com.vn:3049_101825",
+          "title": "Máy giặt sấy Samsung giặt 14kg - sấy 8kg 2023 (WD14BB944DGMSV)",
+          "price_vnd": 16490000,
+          "source_url": "https://cellphones.com.vn/may-giat-say-samsung-inverter-14kg-wd14bb944dgmsv.html",
+          "go_path": "/go/cellphones/cellphones-cellphones.com.vn-3049_101825",
+          "observed_at": "2026-12-02T08:58:28.986Z",
+          "matched_model": "WD14BB944DGMSV"
+        },
+        {
+          "platform": "hoanghamobile",
+          "sku": "5369",
+          "title": "Samsung Inverter Giặt 14 kg - Sấy 8 kg WD14BB944DGMSV",
+          "price_vnd": 15990000,
+          "source_url": "https://hoanghamobile.com/may-giat/say-samsung-bespoke-ai-inverter-giat-14-kg-say-8-kg-wd14bb944dgmsv",
+          "aff_link": "https://go.isclix.com/deep_link/7056405346456083290/5229340396064683522?url=https%3A%2F%2Fhoanghamobile.com%2Fmay-giat%2Fsay-samsung-bespoke-ai-inverter-giat-14-kg-say-8-kg-wd14bb944dgmsv",
+          "go_path": "/go/snapshot-d0722eefed58ca24960c0afe",
+          "observed_at": "2026-12-02T11:51:26.098Z",
+          "matched_model": "WD14BB944DGMSV"
+        }
+      ],
+      "checked_at": "2026-12-02T11:51:26.098Z"
+    },
+    {
+      "cps_id": "cellphones:cellphones.com.vn:3049_101942",
+      "brand": "lg",
+      "raw_model": "FV1412S3BA",
+      "core_model": "FV1412S3BA",
+      "price_by_platform": [
+        {
+          "platform": "cellphones",
+          "sku": "cellphones:cellphones.com.vn:3049_101942",
+          "title": "Máy giặt LG cửa ngang 12kg 2023 (FV1412S3BA)",
+          "price_vnd": 11390000,
+          "source_url": "https://cellphones.com.vn/may-giat-lg-ai-inverter-cua-ngang-12kg-fv1412s3ba.html",
+          "go_path": "/go/cellphones/cellphones-cellphones.com.vn-3049_101942",
+          "observed_at": "2026-12-02T08:58:28.986Z",
+          "matched_model": "FV1412S3BA"
+        },
+        {
+          "platform": "hoanghamobile",
+          "sku": "5308",
+          "title": "LG Inverter 12 kg FV1412S3BA",
+          "price_vnd": 12290000,
+          "source_url": "https://hoanghamobile.com/may-giat/lg-ai-dd-inverter-12-kg-fv1412s3ba",
+          "aff_link": "https://go.isclix.com/deep_link/7056405346456083290/5229340396064683522?url=https%3A%2F%2Fhoanghamobile.com%2Fmay-giat%2Flg-ai-dd-inverter-12-kg-fv1412s3ba",
+          "go_path": "/go/snapshot-b8c212213bd39c5eb8102ff6",
+          "observed_at": "2026-12-02T11:51:26.098Z",
+          "matched_model": "FV1412S3BA"
+        }
+      ],
+      "checked_at": "2026-12-02T11:51:26.098Z"
+    },
+    {
+      "cps_id": "cellphones:cellphones.com.vn:3049_101940",
+      "brand": "lg",
+      "raw_model": "FV1412S3B",
+      "core_model": "FV1412S3B",
+      "price_by_platform": [
+        {
+          "platform": "cellphones",
+          "sku": "cellphones:cellphones.com.vn:3049_101940",
+          "title": "Máy giặt LG cửa ngang 12kg 2023 (FV1412S3B)",
+          "price_vnd": 10990000,
+          "source_url": "https://cellphones.com.vn/may-giat-lg-ai-inverter-cua-ngang-12kg-fv1412s3b.html",
+          "go_path": "/go/cellphones/cellphones-cellphones.com.vn-3049_101940",
+          "observed_at": "2026-12-02T08:58:28.986Z",
+          "matched_model": "FV1412S3B"
+        },
+        {
+          "platform": "hoanghamobile",
+          "sku": "5275",
+          "title": "LG Inverter 12 kg FV1412S3B",
+          "price_vnd": 9990000,
+          "source_url": "https://hoanghamobile.com/may-giat/lg-ai-dd-inverter-12-kg-fv1412s3b",
+          "aff_link": "https://go.isclix.com/deep_link/7056405346456083290/5229340396064683522?url=https%3A%2F%2Fhoanghamobile.com%2Fmay-giat%2Flg-ai-dd-inverter-12-kg-fv1412s3b",
+          "go_path": "/go/snapshot-b434897cabd06f190b65704a",
+          "observed_at": "2026-12-02T11:51:26.098Z",
+          "matched_model": "FV1412S3B"
+        }
+      ],
+      "checked_at": "2026-12-02T11:51:26.098Z"
+    },
+    {
+      "cps_id": "cellphones:cellphones.com.vn:3049_101949",
+      "brand": "lg",
+      "raw_model": "FV1410S4B",
+      "core_model": "FV1410S4B",
+      "price_by_platform": [
+        {
+          "platform": "cellphones",
+          "sku": "cellphones:cellphones.com.vn:3049_101949",
+          "title": "Máy giặt LG cửa ngang 10kg 2023 (FV1410S4B)",
+          "price_vnd": 9590000,
+          "source_url": "https://cellphones.com.vn/may-giat-lg-ai-inverter-cua-ngang-10kg-fv1410s4b.html",
+          "go_path": "/go/cellphones/cellphones-cellphones.com.vn-3049_101949",
+          "observed_at": "2026-12-02T08:58:28.986Z",
+          "matched_model": "FV1410S4B"
+        },
+        {
+          "platform": "hoanghamobile",
+          "sku": "5290",
+          "title": "LG Inverter 10 kg FV1410S4B",
+          "price_vnd": 8990000,
+          "source_url": "https://hoanghamobile.com/may-giat/lg-ai-dd-inverter-10-kg-fv1410s4b",
+          "aff_link": "https://go.isclix.com/deep_link/7056405346456083290/5229340396064683522?url=https%3A%2F%2Fhoanghamobile.com%2Fmay-giat%2Flg-ai-dd-inverter-10-kg-fv1410s4b",
+          "go_path": "/go/snapshot-e7905fdcd5937adafc4d730f",
+          "observed_at": "2026-12-02T11:51:26.098Z",
+          "matched_model": "FV1410S4B"
+        }
+      ],
+      "checked_at": "2026-12-02T11:51:26.098Z"
+    },
+    {
+      "cps_id": "cellphones:cellphones.com.vn:3049_101972",
+      "brand": "lg",
+      "raw_model": "TV2725SV9J",
+      "core_model": "TV2725SV9J",
+      "price_by_platform": [
+        {
+          "platform": "cellphones",
+          "sku": "cellphones:cellphones.com.vn:3049_101972",
+          "title": "Máy giặt LG cửa trên 25kg 2024 (TV2725SV9J)",
+          "price_vnd": 18090000,
+          "source_url": "https://cellphones.com.vn/may-giat-lg-ai-dd-inverter-25kg-tv2725sv9j.html",
+          "go_path": "/go/cellphones/cellphones-cellphones.com.vn-3049_101972",
+          "observed_at": "2026-12-02T08:58:28.986Z",
+          "matched_model": "TV2725SV9J"
+        },
+        {
+          "platform": "hoanghamobile",
+          "sku": "5441",
+          "title": "LG Inverter 25 kg TV2725SV9J",
+          "price_vnd": 15490000,
+          "source_url": "https://hoanghamobile.com/may-giat/lg-ai-dd-inverter-25-kg-tv2725sv9j",
+          "aff_link": "https://go.isclix.com/deep_link/7056405346456083290/5229340396064683522?url=https%3A%2F%2Fhoanghamobile.com%2Fmay-giat%2Flg-ai-dd-inverter-25-kg-tv2725sv9j",
+          "go_path": "/go/snapshot-168885e5f5a4bc5932ac23df",
+          "observed_at": "2026-12-02T11:51:26.098Z",
+          "matched_model": "TV2725SV9J"
+        }
+      ],
+      "checked_at": "2026-12-02T11:51:26.098Z"
+    },
+    {
+      "cps_id": "cellphones:cellphones.com.vn:3049_101975",
+      "brand": "lg",
+      "raw_model": "TV2517SV7J",
+      "core_model": "TV2517SV7J",
+      "price_by_platform": [
+        {
+          "platform": "cellphones",
+          "sku": "cellphones:cellphones.com.vn:3049_101975",
+          "title": "Máy giặt LG cửa trên 17kg 2024 (TV2517SV7J)",
+          "price_vnd": 11890000,
+          "source_url": "https://cellphones.com.vn/may-giat-lg-ai-dd-inverter-17kg-tv2517sv7j.html",
+          "go_path": "/go/cellphones/cellphones-cellphones.com.vn-3049_101975",
+          "observed_at": "2026-12-02T08:58:28.986Z",
+          "matched_model": "TV2517SV7J"
+        },
+        {
+          "platform": "hoanghamobile",
+          "sku": "5360",
+          "title": "LG Inverter 17 kg TV2517SV7J",
+          "price_vnd": 10990000,
+          "source_url": "https://hoanghamobile.com/may-giat/lg-ai-dd-inverter-17-kg-tv2517sv7j",
+          "aff_link": "https://go.isclix.com/deep_link/7056405346456083290/5229340396064683522?url=https%3A%2F%2Fhoanghamobile.com%2Fmay-giat%2Flg-ai-dd-inverter-17-kg-tv2517sv7j",
+          "go_path": "/go/snapshot-c51458d6278bf84c21511759",
+          "observed_at": "2026-12-02T11:51:26.098Z",
+          "matched_model": "TV2517SV7J"
+        }
+      ],
+      "checked_at": "2026-12-02T11:51:26.098Z"
+    },
+    {
+      "cps_id": "cellphones:cellphones.com.vn:3049_101984",
+      "brand": "lg",
+      "raw_model": "TV2515DV5J",
+      "core_model": "TV2515DV5J",
+      "price_by_platform": [
+        {
+          "platform": "cellphones",
+          "sku": "cellphones:cellphones.com.vn:3049_101984",
+          "title": "Máy giặt LG cửa trên 15kg 2024 (TV2515DV5J)",
+          "price_vnd": 7790000,
+          "source_url": "https://cellphones.com.vn/may-giat-lg-ai-dd-inverter-15kg-tv2515dv5j.html",
+          "go_path": "/go/cellphones/cellphones-cellphones.com.vn-3049_101984",
+          "observed_at": "2026-12-02T08:58:28.986Z",
+          "matched_model": "TV2515DV5J"
+        },
+        {
+          "platform": "hoanghamobile",
+          "sku": "5429",
+          "title": "LG Inverter 15 kg TV2515DV5J",
+          "price_vnd": 8790000,
+          "source_url": "https://hoanghamobile.com/may-giat/lg-ai-dd-inverter-15-kg-tv2515dv5j",
+          "aff_link": "https://go.isclix.com/deep_link/7056405346456083290/5229340396064683522?url=https%3A%2F%2Fhoanghamobile.com%2Fmay-giat%2Flg-ai-dd-inverter-15-kg-tv2515dv5j",
+          "go_path": "/go/snapshot-89898be4f67f240014825c67",
+          "observed_at": "2026-12-02T11:51:26.098Z",
+          "matched_model": "TV2515DV5J"
+        }
+      ],
+      "checked_at": "2026-12-02T11:51:26.098Z"
+    },
+    {
+      "cps_id": "cellphones:cellphones.com.vn:3049_101991",
+      "brand": "lg",
+      "raw_model": "WT1410NHB",
+      "core_model": "WT1410NHB",
+      "price_by_platform": [
+        {
+          "platform": "cellphones",
+          "sku": "cellphones:cellphones.com.vn:3049_101991",
+          "title": "Tháp giặt sấy LG bơm nhiệt giặt 14kg - sấy 10kg 2023 (WT1410NHB)",
+          "price_vnd": 38990000,
+          "source_url": "https://cellphones.com.vn/thap-giat-say-lg-bom-nhiet-giat-14kg-say-10kg-wt1410nhb.html",
+          "go_path": "/go/cellphones/cellphones-cellphones.com.vn-3049_101991",
+          "observed_at": "2026-12-02T08:58:28.986Z",
+          "matched_model": "WT1410NHB"
+        },
+        {
+          "platform": "hoanghamobile",
+          "sku": "5376",
+          "title": "Tháp giặt sấy LG Inverter Giặt 14 kg - Sấy 10 kg WT1410NHB",
+          "price_vnd": 43990000,
+          "source_url": "https://hoanghamobile.com/may-giat/thap-giat-say-lg-washtower-inverter-giat-14-kg-say-10-kg-wt1410nhb",
+          "aff_link": "https://go.isclix.com/deep_link/7056405346456083290/5229340396064683522?url=https%3A%2F%2Fhoanghamobile.com%2Fmay-giat%2Fthap-giat-say-lg-washtower-inverter-giat-14-kg-say-10-kg-wt1410nhb",
+          "go_path": "/go/snapshot-5cb81a2bfae64c4acc9d5172",
+          "observed_at": "2026-12-02T11:51:26.098Z",
+          "matched_model": "WT1410NHB"
+        }
+      ],
+      "checked_at": "2026-12-02T11:51:26.098Z"
+    },
+    {
+      "cps_id": "cellphones:cellphones.com.vn:3049_101950",
+      "brand": "lg",
+      "raw_model": "FV1410S4M1",
+      "core_model": "FV1410S4M1",
+      "price_by_platform": [
+        {
+          "platform": "cellphones",
+          "sku": "cellphones:cellphones.com.vn:3049_101950",
+          "title": "Máy giặt LG cửa ngang 10kg 2023 (FV1410S4M1)",
+          "price_vnd": 8890000,
+          "source_url": "https://cellphones.com.vn/may-giat-lg-ai-inverter-cua-ngang-10kg-fv1410s4m1.html",
+          "go_path": "/go/cellphones/cellphones-cellphones.com.vn-3049_101950",
+          "observed_at": "2026-12-02T08:58:28.986Z",
+          "matched_model": "FV1410S4M1"
+        },
+        {
+          "platform": "hoanghamobile",
+          "sku": "5269",
+          "title": "LG Inverter 10 kg FV1410S4M1",
+          "price_vnd": 8890000,
+          "source_url": "https://hoanghamobile.com/may-giat/lg-ai-dd-inverter-10-kg-fv1410s4m1",
+          "aff_link": "https://go.isclix.com/deep_link/7056405346456083290/5229340396064683522?url=https%3A%2F%2Fhoanghamobile.com%2Fmay-giat%2Flg-ai-dd-inverter-10-kg-fv1410s4m1",
+          "go_path": "/go/snapshot-c27689c7e27a56878acb891b",
+          "observed_at": "2026-12-02T11:51:26.098Z",
+          "matched_model": "FV1410S4M1"
+        }
+      ],
+      "checked_at": "2026-12-02T11:51:26.098Z"
+    },
+    {
+      "cps_id": "cellphones:cellphones.com.vn:3049_101985",
+      "brand": "lg",
+      "raw_model": "DVHP50B",
+      "core_model": "DVHP50B",
+      "price_by_platform": [
+        {
+          "platform": "cellphones",
+          "sku": "cellphones:cellphones.com.vn:3049_101985",
+          "title": "Máy sấy LG bơm nhiệt 10.5kg 2023 (DVHP50B)",
+          "price_vnd": 18290000,
+          "source_url": "https://cellphones.com.vn/may-say-lg-inverter-bom-nhiet-10-5kg-dvhp50b.html",
+          "go_path": "/go/cellphones/cellphones-cellphones.com.vn-3049_101985",
+          "observed_at": "2026-12-02T08:58:28.986Z",
+          "matched_model": "DVHP50B"
+        },
+        {
+          "platform": "hoanghamobile",
+          "sku": "5449",
+          "title": "Máy sấy bơm nhiệt LG Inverter 10.5 kg DVHP50B",
+          "price_vnd": 19490000,
+          "source_url": "https://hoanghamobile.com/may-say-quan-ao/may-say-bom-nhiet-lg-inverter-10-5-kg-dvhp50b",
+          "aff_link": "https://go.isclix.com/deep_link/7056405346456083290/5229340396064683522?url=https%3A%2F%2Fhoanghamobile.com%2Fmay-say-quan-ao%2Fmay-say-bom-nhiet-lg-inverter-10-5-kg-dvhp50b",
+          "go_path": "/go/snapshot-f4de7465cbba9b541517c675",
+          "observed_at": "2026-12-02T11:51:26.098Z",
+          "matched_model": "DVHP50B"
+        }
+      ],
+      "checked_at": "2026-12-02T11:51:26.098Z"
+    },
+    {
+      "cps_id": "cellphones:cellphones.com.vn:3049_101995",
+      "brand": "lg",
+      "raw_model": "WT2517NHEG",
+      "core_model": "WT2517NHEG",
+      "price_by_platform": [
+        {
+          "platform": "cellphones",
+          "sku": "cellphones:cellphones.com.vn:3049_101995",
+          "title": "Tháp giặt sấy LG bơm nhiệt giặt 25kg - sấy 17kg 2023 (WT2517NHEG)",
+          "price_vnd": 48990000,
+          "source_url": "https://cellphones.com.vn/thap-giat-say-lg-bom-nhiet-giat-25kg-say-17kg-wt2517nheg.html",
+          "go_path": "/go/cellphones/cellphones-cellphones.com.vn-3049_101995",
+          "observed_at": "2026-12-02T08:58:28.986Z",
+          "matched_model": "WT2517NHEG"
+        },
+        {
+          "platform": "hoanghamobile",
+          "sku": "5388",
+          "title": "Tháp giặt sấy LG Inverter Giặt 25 kg - Sấy 17 kg WT2517NHEG",
+          "price_vnd": 52990000,
+          "source_url": "https://hoanghamobile.com/may-giat/thap-giat-say-lg-inverter-giat-25-kg-say-17-kg-wt2517nheg",
+          "aff_link": "https://go.isclix.com/deep_link/7056405346456083290/5229340396064683522?url=https%3A%2F%2Fhoanghamobile.com%2Fmay-giat%2Fthap-giat-say-lg-inverter-giat-25-kg-say-17-kg-wt2517nheg",
+          "go_path": "/go/snapshot-21e62de0d9722316c2b60f54",
+          "observed_at": "2026-12-02T11:51:26.098Z",
+          "matched_model": "WT2517NHEG"
+        }
+      ],
+      "checked_at": "2026-12-02T11:51:26.098Z"
+    },
+    {
+      "cps_id": "cellphones:cellphones.com.vn:3049_115699",
+      "brand": "lg",
+      "raw_model": "GR-B256JDS",
+      "core_model": "GR-B256JDS",
+      "price_by_platform": [
+        {
+          "platform": "cellphones",
+          "sku": "cellphones:cellphones.com.vn:3049_115699",
+          "title": "Tủ Lạnh LG Side By Side 519L 2023 (GR-B256JDS)",
+          "price_vnd": 13690000,
+          "source_url": "https://cellphones.com.vn/tu-lanh-lg-inverter-519-lit-side-by-side-gr-b256jds.html",
+          "go_path": "/go/cellphones/cellphones-cellphones.com.vn-3049_115699",
+          "observed_at": "2026-12-02T08:58:28.986Z",
+          "matched_model": "GR-B256JDS"
+        },
+        {
+          "platform": "hoanghamobile",
+          "sku": "5059",
+          "title": "LG Inverter 519 lít Side By Side GR-B256JDS",
+          "price_vnd": 11790000,
+          "source_url": "https://hoanghamobile.com/tu-lanh/lg-inverter-519-lit-side-by-side-gr-b256jds",
+          "aff_link": "https://go.isclix.com/deep_link/7056405346456083290/5229340396064683522?url=https%3A%2F%2Fhoanghamobile.com%2Ftu-lanh%2Flg-inverter-519-lit-side-by-side-gr-b256jds",
+          "go_path": "/go/snapshot-272e5424715e5bdee16b7b79",
+          "observed_at": "2026-12-02T11:51:26.098Z",
+          "matched_model": "GR-B256JDS"
+        }
+      ],
+      "checked_at": "2026-12-02T11:51:26.098Z"
+    },
+    {
+      "cps_id": "cellphones:cellphones.com.vn:3049_115839",
+      "brand": "samsung",
+      "raw_model": "RS70F65K2FSV",
+      "core_model": "RS70F65K2FSV",
+      "price_by_platform": [
+        {
+          "platform": "cellphones",
+          "sku": "cellphones:cellphones.com.vn:3049_115839",
+          "title": "Tủ Lạnh Samsung Side By Side 635L 2025 (RS70F65K2FSV)",
+          "price_vnd": 29690000,
+          "source_url": "https://cellphones.com.vn/tu-lanh-samsung-inverter-635-lit-side-by-side-rs70f65k2fsv.html",
+          "go_path": "/go/cellphones/cellphones-cellphones.com.vn-3049_115839",
+          "observed_at": "2026-12-02T08:58:28.986Z",
+          "matched_model": "RS70F65K2FSV"
+        },
+        {
+          "platform": "hoanghamobile",
+          "sku": "6682",
+          "title": "Tủ lạnh Samsung Inverter 635 lít Side By Side RS70F65K2FSV",
+          "price_vnd": 23590000,
+          "source_url": "https://hoanghamobile.com/tu-lanh/samsung-inverter-635-lit-side-by-side-rs70f65k2fsv",
+          "aff_link": "https://go.isclix.com/deep_link/7056405346456083290/5229340396064683522?url=https%3A%2F%2Fhoanghamobile.com%2Ftu-lanh%2Fsamsung-inverter-635-lit-side-by-side-rs70f65k2fsv",
+          "go_path": "/go/snapshot-dc13ffc75f2e80e7745da668",
+          "observed_at": "2026-12-02T11:51:26.098Z",
+          "matched_model": "RS70F65K2FSV"
+        }
+      ],
+      "checked_at": "2026-12-02T11:51:26.098Z"
+    },
+    {
+      "cps_id": "cellphones:cellphones.com.vn:3049_115841",
+      "brand": "samsung",
+      "raw_model": "RS90F65D2FSV",
+      "core_model": "RS90F65D2FSV",
+      "price_by_platform": [
+        {
+          "platform": "cellphones",
+          "sku": "cellphones:cellphones.com.vn:3049_115841",
+          "title": "Tủ Lạnh Samsung Side By Side 615L AI Home 2025 (RS90F65D2FSV)",
+          "price_vnd": 39590000,
+          "source_url": "https://cellphones.com.vn/tu-lanh-samsung-inverter-615-lit-side-by-side-ai-home-rs90f65d2fsv.html",
+          "go_path": "/go/cellphones/cellphones-cellphones.com.vn-3049_115841",
+          "observed_at": "2026-12-02T08:58:28.986Z",
+          "matched_model": "RS90F65D2FSV"
+        },
+        {
+          "platform": "hoanghamobile",
+          "sku": "6686",
+          "title": "Tủ lạnh Samsung Inverter 615 lít Side By Side RS90F65D2FSV",
+          "price_vnd": 35490000,
+          "source_url": "https://hoanghamobile.com/tu-lanh/samsung-inverter-615-lit-side-by-side-rs90f65d2fsv",
+          "aff_link": "https://go.isclix.com/deep_link/7056405346456083290/5229340396064683522?url=https%3A%2F%2Fhoanghamobile.com%2Ftu-lanh%2Fsamsung-inverter-615-lit-side-by-side-rs90f65d2fsv",
+          "go_path": "/go/snapshot-c764c0322c0c44794ced9e00",
+          "observed_at": "2026-12-02T11:51:26.098Z",
+          "matched_model": "RS90F65D2FSV"
+        }
+      ],
+      "checked_at": "2026-12-02T11:51:26.098Z"
+    },
+    {
+      "cps_id": "cellphones:cellphones.com.vn:3049_115842",
+      "brand": "samsung",
+      "raw_model": "WA80F19B9BSV",
+      "core_model": "WA80F19B9BSV",
+      "price_by_platform": [
+        {
+          "platform": "cellphones",
+          "sku": "cellphones:cellphones.com.vn:3049_115842",
+          "title": "Máy giặt Samsung cửa trên 19kg 2025 (WA80F19B9BSV)",
+          "price_vnd": 13690000,
+          "source_url": "https://cellphones.com.vn/may-giat-samsung-inverter-19kg-wa80f19b9bsv.html",
+          "go_path": "/go/cellphones/cellphones-cellphones.com.vn-3049_115842",
+          "observed_at": "2026-12-02T08:58:28.986Z",
+          "matched_model": "WA80F19B9BSV"
+        },
+        {
+          "platform": "hoanghamobile",
+          "sku": "6695",
+          "title": "Máy giặt Samsung Inverter 19 kg WA80F19B9BSV",
+          "price_vnd": 11990000,
+          "source_url": "https://hoanghamobile.com/may-giat/may-giat-samsung-inverter-19-kg-wa80f19b9bsv",
+          "aff_link": "https://go.isclix.com/deep_link/7056405346456083290/5229340396064683522?url=https%3A%2F%2Fhoanghamobile.com%2Fmay-giat%2Fmay-giat-samsung-inverter-19-kg-wa80f19b9bsv",
+          "go_path": "/go/snapshot-0030bf6863ce20778864a2ff",
+          "observed_at": "2026-12-02T11:51:26.098Z",
+          "matched_model": "WA80F19B9BSV"
+        }
+      ],
+      "checked_at": "2026-12-02T11:51:26.098Z"
+    },
+    {
+      "cps_id": "cellphones:cellphones.com.vn:3049_115865",
+      "brand": "samsung",
+      "raw_model": "WA80F21B9BSV",
+      "core_model": "WA80F21B9BSV",
+      "price_by_platform": [
+        {
+          "platform": "cellphones",
+          "sku": "cellphones:cellphones.com.vn:3049_115865",
+          "title": "Máy giặt Samsung cửa trên 21kg 2025 (WA80F21B9BSV)",
+          "price_vnd": 14390000,
+          "source_url": "https://cellphones.com.vn/may-giat-samsung-inverter-21kg-wa80f21b9bsv.html",
+          "go_path": "/go/cellphones/cellphones-cellphones.com.vn-3049_115865",
+          "observed_at": "2026-12-02T08:58:28.986Z",
+          "matched_model": "WA80F21B9BSV"
+        },
+        {
+          "platform": "hoanghamobile",
+          "sku": "6696",
+          "title": "Máy giặt Samsung Inverter 21 kg WA80F21B9BSV",
+          "price_vnd": 13890000,
+          "source_url": "https://hoanghamobile.com/may-giat/may-giat-samsung-inverter-21-kg-wa80f21b9bsv",
+          "aff_link": "https://go.isclix.com/deep_link/7056405346456083290/5229340396064683522?url=https%3A%2F%2Fhoanghamobile.com%2Fmay-giat%2Fmay-giat-samsung-inverter-21-kg-wa80f21b9bsv",
+          "go_path": "/go/snapshot-90fe40dd71245fdbdb77963e",
+          "observed_at": "2026-12-02T11:51:26.098Z",
+          "matched_model": "WA80F21B9BSV"
+        }
+      ],
+      "checked_at": "2026-12-02T11:51:26.098Z"
+    },
+    {
+      "cps_id": "cellphones:cellphones.com.vn:3049_115838",
+      "brand": "samsung",
+      "raw_model": "RS70F65Q3FSV",
+      "core_model": "RS70F65Q3FSV",
+      "price_by_platform": [
+        {
+          "platform": "cellphones",
+          "sku": "cellphones:cellphones.com.vn:3049_115838",
+          "title": "Tủ Lạnh Samsung Side By Side 655L 2025 (RS70F65Q3FSV)",
+          "price_vnd": 15999000,
+          "source_url": "https://cellphones.com.vn/tu-lanh-samsung-inverter-655-lit-side-by-side-rs70f65q3fsv.html",
+          "go_path": "/go/cellphones/cellphones-cellphones.com.vn-3049_115838",
+          "observed_at": "2026-12-02T08:58:28.986Z",
+          "matched_model": "RS70F65Q3FSV"
+        },
+        {
+          "platform": "hoanghamobile",
+          "sku": "6683",
+          "title": "Tủ lạnh Samsung Inverter 655 lít Side By Side RS70F65Q3FSV",
+          "price_vnd": 15390000,
+          "source_url": "https://hoanghamobile.com/tu-lanh/tu-lanh-samsung-inverter-655-lit-side-by-side-rs70f65q3fsv",
+          "aff_link": "https://go.isclix.com/deep_link/7056405346456083290/5229340396064683522?url=https%3A%2F%2Fhoanghamobile.com%2Ftu-lanh%2Ftu-lanh-samsung-inverter-655-lit-side-by-side-rs70f65q3fsv",
+          "go_path": "/go/snapshot-e8b6150e32da15017d7e1ccf",
+          "observed_at": "2026-12-02T11:51:26.098Z",
+          "matched_model": "RS70F65Q3FSV"
+        }
+      ],
+      "checked_at": "2026-12-02T11:51:26.098Z"
+    },
+    {
+      "cps_id": "cellphones:cellphones.com.vn:3049_115840",
+      "brand": "samsung",
+      "raw_model": "RS80F65J2BSV",
+      "core_model": "RS80F65J2BSV",
+      "price_by_platform": [
+        {
+          "platform": "cellphones",
+          "sku": "cellphones:cellphones.com.vn:3049_115840",
+          "title": "Tủ Lạnh Samsung Side By Side 634L 2025 (RS80F65J2BSV)",
+          "price_vnd": 31290000,
+          "source_url": "https://cellphones.com.vn/tu-lanh-samsung-inverter-634-lit-side-by-side-rs80f65j2bsv.html",
+          "go_path": "/go/cellphones/cellphones-cellphones.com.vn-3049_115840",
+          "observed_at": "2026-12-02T08:58:28.986Z",
+          "matched_model": "RS80F65J2BSV"
+        },
+        {
+          "platform": "hoanghamobile",
+          "sku": "6685",
+          "title": "Tủ lạnh Samsung Inverter 634 lít Side By Side RS80F65J2BSV",
+          "price_vnd": 32990000,
+          "source_url": "https://hoanghamobile.com/tu-lanh/samsung-inverter-634-lit-side-by-side-rs80f65j2bsv",
+          "aff_link": "https://go.isclix.com/deep_link/7056405346456083290/5229340396064683522?url=https%3A%2F%2Fhoanghamobile.com%2Ftu-lanh%2Fsamsung-inverter-634-lit-side-by-side-rs80f65j2bsv",
+          "go_path": "/go/snapshot-9eff105e6709f30ae8f42524",
+          "observed_at": "2026-12-02T11:51:26.098Z",
+          "matched_model": "RS80F65J2BSV"
+        }
+      ],
+      "checked_at": "2026-12-02T11:51:26.098Z"
+    },
+    {
+      "cps_id": "cellphones:cellphones.com.vn:3049_115871",
+      "brand": "samsung",
+      "raw_model": "WA80F15S5CSV",
+      "core_model": "WA80F15S5CSV",
+      "price_by_platform": [
+        {
+          "platform": "cellphones",
+          "sku": "cellphones:cellphones.com.vn:3049_115871",
+          "title": "Máy giặt Samsung cửa trên 15kg 2025 (WA80F15S5CSV)",
+          "price_vnd": 8690000,
+          "source_url": "https://cellphones.com.vn/may-giat-samsung-inverter-15kg-wa80f15s5csv.html",
+          "go_path": "/go/cellphones/cellphones-cellphones.com.vn-3049_115871",
+          "observed_at": "2026-12-02T08:58:28.986Z",
+          "matched_model": "WA80F15S5CSV"
+        },
+        {
+          "platform": "hoanghamobile",
+          "sku": "6694",
+          "title": "Máy giặt Samsung Inverter 15 kg WA80F15S5CSV",
+          "price_vnd": 8790000,
+          "source_url": "https://hoanghamobile.com/may-giat/may-giat-samsung-inverter-15-kg-wa80f15s5csv",
+          "aff_link": "https://go.isclix.com/deep_link/7056405346456083290/5229340396064683522?url=https%3A%2F%2Fhoanghamobile.com%2Fmay-giat%2Fmay-giat-samsung-inverter-15-kg-wa80f15s5csv",
+          "go_path": "/go/snapshot-0e1953e30966b987a1af7ebb",
+          "observed_at": "2026-12-02T11:51:26.098Z",
+          "matched_model": "WA80F15S5CSV"
+        }
+      ],
+      "checked_at": "2026-12-02T11:51:26.098Z"
+    },
+    {
+      "cps_id": "cellphones:cellphones.com.vn:3049_116039",
+      "brand": "samsung",
+      "raw_model": "DV10BB9440GBSV",
+      "core_model": "DV10BB9440GBSV",
+      "price_by_platform": [
+        {
+          "platform": "cellphones",
+          "sku": "cellphones:cellphones.com.vn:3049_116039",
+          "title": "Máy sấy Samsung bơm nhiệt 10kg 2025 (DV10BB9440GBSV)",
+          "price_vnd": 19590000,
+          "source_url": "https://cellphones.com.vn/may-say-samsung-bom-nhiet-10kg-dv10bb9440gbsv.html",
+          "go_path": "/go/cellphones/cellphones-cellphones.com.vn-3049_116039",
+          "observed_at": "2026-12-02T08:58:28.986Z",
+          "matched_model": "DV10BB9440GBSV"
+        },
+        {
+          "platform": "hoanghamobile",
+          "sku": "6687",
+          "title": "Máy sấy bơm nhiệt Samsung 10 Kg DV10BB9440GBSV",
+          "price_vnd": 20490000,
+          "source_url": "https://hoanghamobile.com/may-say-quan-ao/may-say-bom-nhiet-samsung-10-kg-dv10bb9440gbsv",
+          "aff_link": "https://go.isclix.com/deep_link/7056405346456083290/5229340396064683522?url=https%3A%2F%2Fhoanghamobile.com%2Fmay-say-quan-ao%2Fmay-say-bom-nhiet-samsung-10-kg-dv10bb9440gbsv",
+          "go_path": "/go/snapshot-86d97e2b337c3fdbcdb9447b",
+          "observed_at": "2026-12-02T11:51:26.098Z",
+          "matched_model": "DV10BB9440GBSV"
+        }
+      ],
+      "checked_at": "2026-12-02T11:51:26.098Z"
+    },
+    {
+      "cps_id": "cellphones:cellphones.com.vn:3049_116037",
+      "brand": "samsung",
+      "raw_model": "DV90CGC2A0ABSV",
+      "core_model": "DV90CGC2A0ABSV",
+      "price_by_platform": [
+        {
+          "platform": "cellphones",
+          "sku": "cellphones:cellphones.com.vn:3049_116037",
+          "title": "Máy sấy Samsung bơm nhiệt 9kg 2025 (DV90CGC2A0ABSV)",
+          "price_vnd": 16490000,
+          "source_url": "https://cellphones.com.vn/may-say-samsung-bom-nhiet-9kg-dv90cgc2a0absv.html",
+          "go_path": "/go/cellphones/cellphones-cellphones.com.vn-3049_116037",
+          "observed_at": "2026-12-02T08:58:28.986Z",
+          "matched_model": "DV90CGC2A0ABSV"
+        },
+        {
+          "platform": "hoanghamobile",
+          "sku": "6688",
+          "title": "Máy sấy bơm nhiệt Samsung 9 kg DV90CGC2A0ABSV",
+          "price_vnd": 16490000,
+          "source_url": "https://hoanghamobile.com/may-say-quan-ao/may-say-bom-nhiet-samsung-9-kg-dv90cgc2a0absv",
+          "aff_link": "https://go.isclix.com/deep_link/7056405346456083290/5229340396064683522?url=https%3A%2F%2Fhoanghamobile.com%2Fmay-say-quan-ao%2Fmay-say-bom-nhiet-samsung-9-kg-dv90cgc2a0absv",
+          "go_path": "/go/snapshot-7bc2370ef514affbfc635a5f",
+          "observed_at": "2026-12-02T11:51:26.098Z",
+          "matched_model": "DV90CGC2A0ABSV"
+        }
+      ],
+      "checked_at": "2026-12-02T11:51:26.098Z"
+    },
+    {
+      "cps_id": "cellphones:cellphones.com.vn:3049_100926",
+      "brand": "lg",
+      "raw_model": "GR-B50BL",
+      "core_model": "GR-B50BL",
+      "price_by_platform": [
+        {
+          "platform": "cellphones",
+          "sku": "cellphones:cellphones.com.vn:3049_100926",
+          "title": "Tủ lạnh LG Multidoor 470 lít 2023 (GR-B50BL)",
+          "price_vnd": 14290000,
+          "source_url": "https://cellphones.com.vn/tu-lanh-lg-inverter-multi-door-gr-b50bl-470-lit.html",
+          "go_path": "/go/cellphones/cellphones-cellphones.com.vn-3049_100926",
+          "observed_at": "2026-12-02T08:58:28.986Z",
+          "matched_model": "GR-B50BL"
+        },
+        {
+          "platform": "hoanghamobile",
+          "sku": "5089",
+          "title": "LG Inverter 470 lít Multi Door GR-B50BL",
+          "price_vnd": 14190000,
+          "source_url": "https://hoanghamobile.com/tu-lanh/lg-inverter-470-lit-multi-door-gr-b50bl",
+          "aff_link": "https://go.isclix.com/deep_link/7056405346456083290/5229340396064683522?url=https%3A%2F%2Fhoanghamobile.com%2Ftu-lanh%2Flg-inverter-470-lit-multi-door-gr-b50bl",
+          "go_path": "/go/snapshot-d478489cc18aca2275d80db2",
+          "observed_at": "2026-12-02T11:51:26.098Z",
+          "matched_model": "GR-B50BL"
+        }
+      ],
+      "checked_at": "2026-12-02T11:51:26.098Z"
+    },
+    {
+      "cps_id": "cellphones:cellphones.com.vn:3049_101943",
+      "brand": "lg",
+      "raw_model": "FV1412S3PA",
+      "core_model": "FV1412S3PA",
+      "price_by_platform": [
+        {
+          "platform": "cellphones",
+          "sku": "cellphones:cellphones.com.vn:3049_101943",
+          "title": "Máy giặt LG cửa ngang 12kg 2023 (FV1412S3PA)",
+          "price_vnd": 10490000,
+          "source_url": "https://cellphones.com.vn/may-giat-lg-ai-inverter-cua-ngang-12kg-fv1412s3pa.html",
+          "go_path": "/go/cellphones/cellphones-cellphones.com.vn-3049_101943",
+          "observed_at": "2026-12-02T08:58:28.986Z",
+          "matched_model": "FV1412S3PA"
+        },
+        {
+          "platform": "hoanghamobile",
+          "sku": "5374",
+          "title": "LG Inverter 12 kg FV1412S3PA",
+          "price_vnd": 12690000,
+          "source_url": "https://hoanghamobile.com/may-giat/lg-ai-dd-inverter-12-kg-fv1412s3pa",
+          "aff_link": "https://go.isclix.com/deep_link/7056405346456083290/5229340396064683522?url=https%3A%2F%2Fhoanghamobile.com%2Fmay-giat%2Flg-ai-dd-inverter-12-kg-fv1412s3pa",
+          "go_path": "/go/snapshot-422d09335a06d9ac84339327",
+          "observed_at": "2026-12-02T11:51:26.098Z",
+          "matched_model": "FV1412S3PA"
+        }
+      ],
+      "checked_at": "2026-12-02T11:51:26.098Z"
+    },
+    {
+      "cps_id": "cellphones:cellphones.com.vn:3049_101954",
+      "brand": "lg",
+      "raw_model": "FV1409S4M",
+      "core_model": "FV1409S4M",
+      "price_by_platform": [
+        {
+          "platform": "cellphones",
+          "sku": "cellphones:cellphones.com.vn:3049_101954",
+          "title": "Máy giặt LG cửa ngang 9kg 2023 (FV1409S4M)",
+          "price_vnd": 7990000,
+          "source_url": "https://cellphones.com.vn/may-giat-lg-inverter-cua-ngang-9kg-fv1409s4m.html",
+          "go_path": "/go/cellphones/cellphones-cellphones.com.vn-3049_101954",
+          "observed_at": "2026-12-02T08:58:28.986Z",
+          "matched_model": "FV1409S4M"
+        },
+        {
+          "platform": "hoanghamobile",
+          "sku": "6799",
+          "title": "LG AI DD Inverter 9 kg FV1409S4M",
+          "price_vnd": 8490000,
+          "source_url": "https://hoanghamobile.com/may-giat/lg-ai-dd-inverter-9-kg-fv1409s4m",
+          "aff_link": "https://go.isclix.com/deep_link/7056405346456083290/5229340396064683522?url=https%3A%2F%2Fhoanghamobile.com%2Fmay-giat%2Flg-ai-dd-inverter-9-kg-fv1409s4m",
+          "go_path": "/go/snapshot-25cc2112b4b70cdeddf921f7",
+          "observed_at": "2026-12-02T11:51:26.098Z",
+          "matched_model": "FV1409S4M"
+        }
+      ],
+      "checked_at": "2026-12-02T11:51:26.098Z"
+    },
+    {
+      "cps_id": "cellphones:cellphones.com.vn:3049_101973",
+      "brand": "lg",
+      "raw_model": "TV2519SV7J",
+      "core_model": "TV2519SV7J",
+      "price_by_platform": [
+        {
+          "platform": "cellphones",
+          "sku": "cellphones:cellphones.com.vn:3049_101973",
+          "title": "Máy giặt LG cửa trên 19kg 2024 (TV2519SV7J)",
+          "price_vnd": 10990000,
+          "source_url": "https://cellphones.com.vn/may-giat-lg-ai-dd-inverter-19kg-tv2519sv7j.html",
+          "go_path": "/go/cellphones/cellphones-cellphones.com.vn-3049_101973",
+          "observed_at": "2026-12-02T08:58:28.986Z",
+          "matched_model": "TV2519SV7J"
+        },
+        {
+          "platform": "hoanghamobile",
+          "sku": "5428",
+          "title": "LG Inverter 19 kg TV2519SV7J",
+          "price_vnd": 11390000,
+          "source_url": "https://hoanghamobile.com/may-giat/lg-ai-dd-inverter-19-kg-tv2519sv7j",
+          "aff_link": "https://go.isclix.com/deep_link/7056405346456083290/5229340396064683522?url=https%3A%2F%2Fhoanghamobile.com%2Fmay-giat%2Flg-ai-dd-inverter-19-kg-tv2519sv7j",
+          "go_path": "/go/snapshot-737f4e3aeed47673d9cd2052",
+          "observed_at": "2026-12-02T11:51:26.098Z",
+          "matched_model": "TV2519SV7J"
+        }
+      ],
+      "checked_at": "2026-12-02T11:51:26.098Z"
+    },
+    {
+      "cps_id": "cellphones:cellphones.com.vn:3049_101993",
+      "brand": "lg",
+      "raw_model": "WT1410NHE",
+      "core_model": "WT1410NHE",
+      "price_by_platform": [
+        {
+          "platform": "cellphones",
+          "sku": "cellphones:cellphones.com.vn:3049_101993",
+          "title": "Tháp giặt sấy LG bơm nhiệt giặt 14kg - sấy 10kg 2023 (WT1410NHE)",
+          "price_vnd": 34790000,
+          "source_url": "https://cellphones.com.vn/thap-giat-say-lg-bom-nhiet-giat-14kg-say-10kg-wt1410nhe.html",
+          "go_path": "/go/cellphones/cellphones-cellphones.com.vn-3049_101993",
+          "observed_at": "2026-12-02T08:58:28.986Z",
+          "matched_model": "WT1410NHE"
+        },
+        {
+          "platform": "hoanghamobile",
+          "sku": "5427",
+          "title": "Tháp giặt sấy LG Inverter Giặt 14 kg - Sấy 10 kg WT1410NHE",
+          "price_vnd": 39490000,
+          "source_url": "https://hoanghamobile.com/may-giat/thap-giat-say-lg-washtower-inverter-giat-14-kg-say-10-kg-wt1410nhe",
+          "aff_link": "https://go.isclix.com/deep_link/7056405346456083290/5229340396064683522?url=https%3A%2F%2Fhoanghamobile.com%2Fmay-giat%2Fthap-giat-say-lg-washtower-inverter-giat-14-kg-say-10-kg-wt1410nhe",
+          "go_path": "/go/snapshot-74bc57e9c12638e2b3b122c7",
+          "observed_at": "2026-12-02T11:51:26.098Z",
+          "matched_model": "WT1410NHE"
+        }
+      ],
+      "checked_at": "2026-12-02T11:51:26.098Z"
+    },
+    {
+      "cps_id": "cellphones:cellphones.com.vn:3049_121398",
+      "brand": "lg",
+      "raw_model": "DVHP09B",
+      "core_model": "DVHP09B",
+      "price_by_platform": [
+        {
+          "platform": "cellphones",
+          "sku": "cellphones:cellphones.com.vn:3049_121398",
+          "title": "Máy sấy LG bơm nhiệt 9kg 2020 (DVHP09B)",
+          "price_vnd": 18090000,
+          "source_url": "https://cellphones.com.vn/may-say-lg-bom-nhiet-inverter-9kg-dvhp09b.html",
+          "go_path": "/go/cellphones/cellphones-cellphones.com.vn-3049_121398",
+          "observed_at": "2026-12-02T08:58:28.986Z",
+          "matched_model": "DVHP09B"
+        },
+        {
+          "platform": "hoanghamobile",
+          "sku": "5466",
+          "title": "Máy sấy bơm nhiệt LG 9 kg DVHP09B",
+          "price_vnd": 17490000,
+          "source_url": "https://hoanghamobile.com/may-say-quan-ao/may-say-bom-nhiet-lg-9-kg-dvhp09b",
+          "aff_link": "https://go.isclix.com/deep_link/7056405346456083290/5229340396064683522?url=https%3A%2F%2Fhoanghamobile.com%2Fmay-say-quan-ao%2Fmay-say-bom-nhiet-lg-9-kg-dvhp09b",
+          "go_path": "/go/snapshot-f264940357e339e8f613fe83",
+          "observed_at": "2026-12-02T11:51:26.098Z",
+          "matched_model": "DVHP09B"
+        }
+      ],
+      "checked_at": "2026-12-02T11:51:26.098Z"
+    },
+    {
+      "cps_id": "cellphones:cellphones.com.vn:3049_101531",
+      "brand": "samsung",
+      "raw_model": "DV90T7240BB/SV",
+      "core_model": "DV90T7240BB",
+      "price_by_platform": [
+        {
+          "platform": "cellphones",
+          "sku": "cellphones:cellphones.com.vn:3049_101531",
+          "title": "Máy sấy Samsung bơm nhiệt 9kg 2021 (DV90T7240BB/SV)",
+          "price_vnd": 15290000,
+          "source_url": "https://cellphones.com.vn/may-say-samsung-bom-nhiet-9kg-dv90t7240bb-sv.html",
+          "go_path": "/go/cellphones/cellphones-cellphones.com.vn-3049_101531",
+          "observed_at": "2026-12-02T08:58:28.986Z",
+          "matched_model": "DV90T7240BB"
+        },
+        {
+          "platform": "hoanghamobile",
+          "sku": "5458",
+          "title": "Máy sấy bơm nhiệt Samsung 9 Kg DV90T7240BB/SV",
+          "price_vnd": 15990000,
+          "source_url": "https://hoanghamobile.com/may-say-quan-ao/may-say-bom-nhiet-samsung-9-kg-dv90t7240bb-sv",
+          "aff_link": "https://go.isclix.com/deep_link/7056405346456083290/5229340396064683522?url=https%3A%2F%2Fhoanghamobile.com%2Fmay-say-quan-ao%2Fmay-say-bom-nhiet-samsung-9-kg-dv90t7240bb-sv",
+          "go_path": "/go/snapshot-20af14748579122bec4c5539",
+          "observed_at": "2026-12-02T11:51:26.098Z",
+          "matched_model": "DV90T7240BB"
+        }
+      ],
+      "checked_at": "2026-12-02T11:51:26.098Z"
+    },
+    {
+      "cps_id": "cellphones:cellphones.com.vn:3049_101345",
+      "brand": "lg",
+      "raw_model": "GR-G257BL",
+      "core_model": "GR-G257BL",
+      "price_by_platform": [
+        {
+          "platform": "cellphones",
+          "sku": "cellphones:cellphones.com.vn:3049_101345",
+          "title": "Tủ lạnh LG Side By Side 635 lít instaview 2023 (GR-G257BL)",
+          "price_vnd": 32590000,
+          "source_url": "https://cellphones.com.vn/tu-lanh-lg-inverter-side-by-side-instaview-gr-g257bl-635-lit.html",
+          "go_path": "/go/cellphones/cellphones-cellphones.com.vn-3049_101345",
+          "observed_at": "2026-12-02T08:58:28.986Z",
+          "matched_model": "GR-G257BL"
+        },
+        {
+          "platform": "hoanghamobile",
+          "sku": "5196",
+          "title": "LG Inverter 635 lít Side By Side InstaView GR-G257BL",
+          "price_vnd": 27390000,
+          "source_url": "https://hoanghamobile.com/tu-lanh/lg-inverter-635-lit-side-by-side-instaview-gr-g257bl",
+          "aff_link": "https://go.isclix.com/deep_link/7056405346456083290/5229340396064683522?url=https%3A%2F%2Fhoanghamobile.com%2Ftu-lanh%2Flg-inverter-635-lit-side-by-side-instaview-gr-g257bl",
+          "go_path": "/go/snapshot-de2d78bdd45e4e860d1c19be",
+          "observed_at": "2026-12-02T11:51:26.098Z",
+          "matched_model": "GR-G257BL"
+        }
+      ],
+      "checked_at": "2026-12-02T11:51:26.098Z"
+    },
+    {
+      "cps_id": "cellphones:cellphones.com.vn:3049_101346",
+      "brand": "lg",
+      "raw_model": "GR-G257SV",
+      "core_model": "GR-G257SV",
+      "price_by_platform": [
+        {
+          "platform": "cellphones",
+          "sku": "cellphones:cellphones.com.vn:3049_101346",
+          "title": "Tủ lạnh LG Side By Side 635 lít instaview 2023 (GR-G257SV)",
+          "price_vnd": 31690000,
+          "source_url": "https://cellphones.com.vn/tu-lanh-lg-inverter-side-by-side-instaview-gr-g257sv-635-lit.html",
+          "go_path": "/go/cellphones/cellphones-cellphones.com.vn-3049_101346",
+          "observed_at": "2026-12-02T08:58:28.986Z",
+          "matched_model": "GR-G257SV"
+        },
+        {
+          "platform": "hoanghamobile",
+          "sku": "5210",
+          "title": "LG Inverter 635 lít Side By Side InstaView GR-G257SV",
+          "price_vnd": 27890000,
+          "source_url": "https://hoanghamobile.com/tu-lanh/lg-inverter-635-lit-side-by-side-instaview-gr-g257sv",
+          "aff_link": "https://go.isclix.com/deep_link/7056405346456083290/5229340396064683522?url=https%3A%2F%2Fhoanghamobile.com%2Ftu-lanh%2Flg-inverter-635-lit-side-by-side-instaview-gr-g257sv",
+          "go_path": "/go/snapshot-f4523c7918a06ed3175c5415",
+          "observed_at": "2026-12-02T11:51:26.098Z",
+          "matched_model": "GR-G257SV"
+        }
+      ],
+      "checked_at": "2026-12-02T11:51:26.098Z"
+    },
+    {
+      "cps_id": "cellphones:cellphones.com.vn:3049_101011",
+      "brand": "samsung",
+      "raw_model": "RS64R5301B4/SV",
+      "core_model": "RS64R5301B4",
+      "price_by_platform": [
+        {
+          "platform": "cellphones",
+          "sku": "cellphones:cellphones.com.vn:3049_101011",
+          "title": "Tủ lạnh Samsung Side By Side 635 lít 2019 (RS64R5301B4/SV)",
+          "price_vnd": 29990000,
+          "source_url": "https://cellphones.com.vn/tu-lanh-samsung-inverter-side-by-side-rs64r5301b4sv-635-lit.html",
+          "go_path": "/go/cellphones/cellphones-cellphones.com.vn-3049_101011",
+          "observed_at": "2026-12-02T08:58:28.986Z",
+          "matched_model": "RS64R5301B4"
+        },
+        {
+          "platform": "hoanghamobile",
+          "sku": "5158",
+          "title": "Samsung Inverter 635 lít Side By Side RS64R5301B4/SV",
+          "price_vnd": 27890000,
+          "source_url": "https://hoanghamobile.com/tu-lanh/samsung-inverter-635-lit-side-by-side-rs64r5301b4-sv",
+          "aff_link": "https://go.isclix.com/deep_link/7056405346456083290/5229340396064683522?url=https%3A%2F%2Fhoanghamobile.com%2Ftu-lanh%2Fsamsung-inverter-635-lit-side-by-side-rs64r5301b4-sv",
+          "go_path": "/go/snapshot-ccf78d446811884b04a3a178",
+          "observed_at": "2026-12-02T11:51:26.098Z",
+          "matched_model": "RS64R5301B4"
+        }
+      ],
+      "checked_at": "2026-12-02T11:51:26.098Z"
+    },
+    {
+      "cps_id": "cellphones:cellphones.com.vn:3049_101405",
+      "brand": "samsung",
+      "raw_model": "WA23A8377GV/SV",
+      "core_model": "WA23A8377GV",
+      "price_by_platform": [
+        {
+          "platform": "cellphones",
+          "sku": "cellphones:cellphones.com.vn:3049_101405",
+          "title": "Máy giặt Samsung cửa trên 23kg 2023 (WA23A8377GV/SV)",
+          "price_vnd": 15190000,
+          "source_url": "https://cellphones.com.vn/may-giat-samsung-inverter-23kg-wa23a8377gv-sv.html",
+          "go_path": "/go/cellphones/cellphones-cellphones.com.vn-3049_101405",
+          "observed_at": "2026-12-02T08:58:28.986Z",
+          "matched_model": "WA23A8377GV"
+        },
+        {
+          "platform": "hoanghamobile",
+          "sku": "5377",
+          "title": "Samsung Inverter 23 kg WA23A8377GV/SV",
+          "price_vnd": 13890000,
+          "source_url": "https://hoanghamobile.com/may-giat/may-giat-samsung-inverter-23-kg-wa23a8377gv-sv",
+          "aff_link": "https://go.isclix.com/deep_link/7056405346456083290/5229340396064683522?url=https%3A%2F%2Fhoanghamobile.com%2Fmay-giat%2Fmay-giat-samsung-inverter-23-kg-wa23a8377gv-sv",
+          "go_path": "/go/snapshot-9453be7ebf43841fdda3b546",
+          "observed_at": "2026-12-02T11:51:26.098Z",
+          "matched_model": "WA23A8377GV"
+        }
+      ],
+      "checked_at": "2026-12-02T11:51:26.098Z"
+    },
+    {
+      "cps_id": "cellphones:cellphones.com.vn:3049_100930",
+      "brand": "lg",
+      "raw_model": "LFB61BLGAI",
+      "core_model": "LFB61BLGAI",
+      "price_by_platform": [
+        {
+          "platform": "cellphones",
+          "sku": "cellphones:cellphones.com.vn:3049_100930",
+          "title": "Tủ lạnh LG Multidoor 617 lít Instaview 2024 (LFB61BLGAI)",
+          "price_vnd": 33990000,
+          "source_url": "https://cellphones.com.vn/tu-lanh-lg-inverter-multi-door-instaview-lfb61blgai-617-lit.html",
+          "go_path": "/go/cellphones/cellphones-cellphones.com.vn-3049_100930",
+          "observed_at": "2026-12-02T08:58:28.986Z",
+          "matched_model": "LFB61BLGAI"
+        },
+        {
+          "platform": "hoanghamobile",
+          "sku": "5237",
+          "title": "LG Inverter 617 lít Multi Door InstaView LFB61BLGAI",
+          "price_vnd": 30190000,
+          "source_url": "https://hoanghamobile.com/tu-lanh/lg-inverter-617-lit-multi-door-instaview-lfb61blgai",
+          "aff_link": "https://go.isclix.com/deep_link/7056405346456083290/5229340396064683522?url=https%3A%2F%2Fhoanghamobile.com%2Ftu-lanh%2Flg-inverter-617-lit-multi-door-instaview-lfb61blgai",
+          "go_path": "/go/snapshot-ddc39ce66b3164132d54f626",
+          "observed_at": "2026-12-02T11:51:26.098Z",
+          "matched_model": "LFB61BLGAI"
+        }
+      ],
+      "checked_at": "2026-12-02T11:51:26.098Z"
+    },
+    {
+      "cps_id": "cellphones:cellphones.com.vn:3049_100958",
+      "brand": "samsung",
+      "raw_model": "RT38CB668412SV",
+      "core_model": "RT38CB668412SV",
+      "price_by_platform": [
+        {
+          "platform": "cellphones",
+          "sku": "cellphones:cellphones.com.vn:3049_100958",
+          "title": "Tủ lạnh Samsung Bespoke 385L 2023 RT38CB668412SV",
+          "price_vnd": 13790000,
+          "source_url": "https://cellphones.com.vn/tu-lanh-samsung-inverter-bespoke-rt38cb668412sv-385-lit.html",
+          "go_path": "/go/cellphones/cellphones-cellphones.com.vn-3049_100958",
+          "observed_at": "2026-12-02T08:58:28.986Z",
+          "matched_model": "RT38CB668412SV"
+        },
+        {
+          "platform": "hoanghamobile",
+          "sku": "5130",
+          "title": "Samsung Inverter 385 lít Bespoke RT38CB668412SV",
+          "price_vnd": 11890000,
+          "source_url": "https://hoanghamobile.com/tu-lanh/samsung-inverter-385-lit-bespoke-rt38cb668412sv",
+          "aff_link": "https://go.isclix.com/deep_link/7056405346456083290/5229340396064683522?url=https%3A%2F%2Fhoanghamobile.com%2Ftu-lanh%2Fsamsung-inverter-385-lit-bespoke-rt38cb668412sv",
+          "go_path": "/go/snapshot-ef5a35655dc65d2fe8b39bdf",
+          "observed_at": "2026-12-02T11:51:26.098Z",
+          "matched_model": "RT38CB668412SV"
+        }
+      ],
+      "checked_at": "2026-12-02T11:51:26.098Z"
+    },
+    {
+      "cps_id": "cellphones:cellphones.com.vn:3049_101020",
+      "brand": "samsung",
+      "raw_model": "RS64R53012C/SV",
+      "core_model": "RS64R53012C",
+      "price_by_platform": [
+        {
+          "platform": "cellphones",
+          "sku": "cellphones:cellphones.com.vn:3049_101020",
+          "title": "Tủ lạnh Samsung Side By Side 635 lít 2019 (RS64R53012C/SV)",
+          "price_vnd": 33690000,
+          "source_url": "https://cellphones.com.vn/tu-lanh-samsung-inverter-side-by-side-rs64r53012c-sv-635-lit.html",
+          "go_path": "/go/cellphones/cellphones-cellphones.com.vn-3049_101020",
+          "observed_at": "2026-12-02T08:58:28.986Z",
+          "matched_model": "RS64R53012C"
+        },
+        {
+          "platform": "hoanghamobile",
+          "sku": "5148",
+          "title": "Samsung Inverter 635 lít Side By Side RS64R53012C/SV",
+          "price_vnd": 30990000,
+          "source_url": "https://hoanghamobile.com/tu-lanh/samsung-inverter-635-lit-side-by-side-rs64r53012c-sv",
+          "aff_link": "https://go.isclix.com/deep_link/7056405346456083290/5229340396064683522?url=https%3A%2F%2Fhoanghamobile.com%2Ftu-lanh%2Fsamsung-inverter-635-lit-side-by-side-rs64r53012c-sv",
+          "go_path": "/go/snapshot-a3c8a89ecef0fbc52ea47c88",
+          "observed_at": "2026-12-02T11:51:26.098Z",
+          "matched_model": "RS64R53012C"
+        }
+      ],
+      "checked_at": "2026-12-02T11:51:26.098Z"
+    },
+    {
+      "cps_id": "cellphones:cellphones.com.vn:3049_101818",
+      "brand": "samsung",
+      "raw_model": "WD11T734DBX/SV",
+      "core_model": "WD11T734DBX",
+      "price_by_platform": [
+        {
+          "platform": "cellphones",
+          "sku": "cellphones:cellphones.com.vn:3049_101818",
+          "title": "Máy giặt sấy Samsung giặt 11kg - sấy 7kg 2021 (WD11T734DBX/SV)",
+          "price_vnd": 16390000,
+          "source_url": "https://cellphones.com.vn/may-giat-say-samsung-inverter-11kg-wd11t734dbx-sv.html",
+          "go_path": "/go/cellphones/cellphones-cellphones.com.vn-3049_101818",
+          "observed_at": "2026-12-02T08:58:28.986Z",
+          "matched_model": "WD11T734DBX"
+        },
+        {
+          "platform": "hoanghamobile",
+          "sku": "6690",
+          "title": "Máy giặt sấy Samsung giặt 11 kg - sấy 7 kg WD11T734DBX/SV",
+          "price_vnd": 14490000,
+          "source_url": "https://hoanghamobile.com/may-giat/may-giat-say-samsung-giat-11-kg-say-7-kg-wd11t734dbx-sv",
+          "aff_link": "https://go.isclix.com/deep_link/7056405346456083290/5229340396064683522?url=https%3A%2F%2Fhoanghamobile.com%2Fmay-giat%2Fmay-giat-say-samsung-giat-11-kg-say-7-kg-wd11t734dbx-sv",
+          "go_path": "/go/snapshot-3d5eed852526a28bbd7c873a",
+          "observed_at": "2026-12-02T11:51:26.098Z",
+          "matched_model": "WD11T734DBX"
+        }
+      ],
+      "checked_at": "2026-12-02T11:51:26.098Z"
+    },
+    {
+      "cps_id": "cellphones:cellphones.com.vn:3049_101403",
+      "brand": "samsung",
+      "raw_model": "WA14CG5745BVSV",
+      "core_model": "WA14CG5745BVSV",
+      "price_by_platform": [
+        {
+          "platform": "cellphones",
+          "sku": "cellphones:cellphones.com.vn:3049_101403",
+          "title": "Máy giặt Samsung cửa trên 14kg 2024 (WA14CG5745BVSV)",
+          "price_vnd": 10490000,
+          "source_url": "https://cellphones.com.vn/may-giat-samsung-inverter-14kg-wa14cg5745bvsv.html",
+          "go_path": "/go/cellphones/cellphones-cellphones.com.vn-3049_101403",
+          "observed_at": "2026-12-02T08:58:28.986Z",
+          "matched_model": "WA14CG5745BVSV"
+        },
+        {
+          "platform": "hoanghamobile",
+          "sku": "5330",
+          "title": "Samsung Inverter 14 kg WA14CG5745BVSV",
+          "price_vnd": 7490000,
+          "source_url": "https://hoanghamobile.com/may-giat/samsung-inverter-14-kg-wa14cg5745bvsv",
+          "aff_link": "https://go.isclix.com/deep_link/7056405346456083290/5229340396064683522?url=https%3A%2F%2Fhoanghamobile.com%2Fmay-giat%2Fsamsung-inverter-14-kg-wa14cg5745bvsv",
+          "go_path": "/go/snapshot-0d8ea1607ec5165925192160",
+          "observed_at": "2026-12-02T11:51:26.098Z",
+          "matched_model": "WA14CG5745BVSV"
+        }
+      ],
+      "checked_at": "2026-12-02T11:51:26.098Z"
+    },
+    {
+      "cps_id": "cellphones:cellphones.com.vn:3049_101823",
+      "brand": "samsung",
+      "raw_model": "WD12BB944DGHSV",
+      "core_model": "WD12BB944DGHSV",
+      "price_by_platform": [
+        {
+          "platform": "cellphones",
+          "sku": "cellphones:cellphones.com.vn:3049_101823",
+          "title": "Máy giặt sấy Samsung giặt 12kg - sấy 8kg 2023 (WD12BB944DGHSV)",
+          "price_vnd": 17690000,
+          "source_url": "https://cellphones.com.vn/may-giat-say-samsung-inverter-12kg-wd12bb944dghsv.html",
+          "go_path": "/go/cellphones/cellphones-cellphones.com.vn-3049_101823",
+          "observed_at": "2026-12-02T08:58:28.986Z",
+          "matched_model": "WD12BB944DGHSV"
+        },
+        {
+          "platform": "hoanghamobile",
+          "sku": "5379",
+          "title": "Samsung Inverter Giặt 12 kg - Sấy 8 kg WD12BB944DGHSV",
+          "price_vnd": 15990000,
+          "source_url": "https://hoanghamobile.com/may-giat/say-samsung-bespoke-ai-inverter-giat-12-kg-say-8-kg-wd12bb944dghsv",
+          "aff_link": "https://go.isclix.com/deep_link/7056405346456083290/5229340396064683522?url=https%3A%2F%2Fhoanghamobile.com%2Fmay-giat%2Fsay-samsung-bespoke-ai-inverter-giat-12-kg-say-8-kg-wd12bb944dghsv",
+          "go_path": "/go/snapshot-78d601a1e987c3259cd82023",
+          "observed_at": "2026-12-02T11:51:26.098Z",
+          "matched_model": "WD12BB944DGHSV"
+        }
+      ],
+      "checked_at": "2026-12-02T11:51:26.098Z"
+    },
+    {
+      "cps_id": "cellphones:cellphones.com.vn:3049_141612",
+      "brand": "samsung",
+      "raw_model": "RS70F65Q3TSV",
+      "core_model": "RS70F65Q3TSV",
+      "price_by_platform": [
+        {
+          "platform": "cellphones",
+          "sku": "cellphones:cellphones.com.vn:3049_141612",
+          "title": "Tủ lạnh Samsung Side By Side 655L 2025 (RS70F65Q3TSV)",
+          "price_vnd": 22480000,
+          "source_url": "https://cellphones.com.vn/tu-lanh-samsung-sibe-by-side-655l-rs70f65q3tsv.html",
+          "go_path": "/go/cellphones/cellphones-cellphones.com.vn-3049_141612",
+          "observed_at": "2026-12-02T08:58:28.986Z",
+          "matched_model": "RS70F65Q3TSV"
+        },
+        {
+          "platform": "hoanghamobile",
+          "sku": "6684",
+          "title": "Tủ lạnh Samsung Inverter 655 lít Side By Side RS70F65Q3TSV",
+          "price_vnd": 14990000,
+          "source_url": "https://hoanghamobile.com/tu-lanh/samsung-inverter-655-lit-side-by-side-rs70f65q3tsv",
+          "aff_link": "https://go.isclix.com/deep_link/7056405346456083290/5229340396064683522?url=https%3A%2F%2Fhoanghamobile.com%2Ftu-lanh%2Fsamsung-inverter-655-lit-side-by-side-rs70f65q3tsv",
+          "go_path": "/go/snapshot-04e9da62d58f9828abdf5e26",
+          "observed_at": "2026-12-02T11:51:26.098Z",
+          "matched_model": "RS70F65Q3TSV"
+        }
+      ],
+      "checked_at": "2026-12-02T11:51:26.098Z"
+    }
+  ]
+}

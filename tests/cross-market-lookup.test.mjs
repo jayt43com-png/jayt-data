@@ -900,3 +900,262 @@ test('20. Dừng sớm at_keyword_unsupported khi API trả trùng dòng không 
     fs.rmSync(tmpDir, { recursive: true, force: true });
   }
 });
+
+// 21. Hoàng Hà Mobile (merchant AccessTrade đã duyệt): ghép đúng cùng mã model + dung tích, sinh aff_link & /go/snapshot-<24hex>
+test('21. Hoàng Hà Mobile: ghép đúng cùng mã model + dung tích, sinh aff_link chuẩn và /go/snapshot-<24hex>', async () => {
+  const tmpDir = makeTempDir();
+  const outputPath = path.join(tmpDir, 'cross-market-lookup.json');
+  const cpsItem = makeSampleCpsItem({
+    cps_id: 'cellphones:cellphones.com.vn:3049_111',
+    title: 'Tủ lạnh Samsung Side By Side 655 lít 2019 (RS62R5001B4/SV)',
+    raw_model: 'RS62R5001B4/SV',
+    core_model: 'RS62R5001B4',
+    price_vnd: 13990000,
+    go_path: '/go/snapshot-111111111111111111111111',
+  });
+  const res = await runCrossMarketLookup({
+    cwd: tmpDir,
+    outputPath,
+    cpsItems: [cpsItem],
+    enableHoangHa: true,
+    hoanghaCandidates: [
+      {
+        sku: '44981',
+        name: 'Samsung Inverter 655 lít Side by Side RS62R5001B4/SV',
+        price: 15890000,
+        discount: 15890000,
+        url: 'https://hoanghamobile.com/dien-may/tu-lanh-samsung-rs62r5001b4-sv',
+      },
+    ],
+    budgetAtTiki: 0,
+    budgetLazada: 0,
+    lazadaLocalOffers: [],
+  });
+  assert.equal(res.exitCode, 0);
+  assert.equal(res.output.matched_pairs, 1);
+  assert.equal(res.output.items.length, 1);
+  const rows = res.output.items[0].price_by_platform;
+  assert.equal(rows.length, 2);
+  const hhRow = rows.find((r) => r.platform === 'hoanghamobile');
+  assert.ok(hhRow, 'Phải có dòng hoanghamobile');
+  assert.equal(hhRow.price_vnd, 15890000);
+  assert.equal(hhRow.source_url, 'https://hoanghamobile.com/dien-may/tu-lanh-samsung-rs62r5001b4-sv');
+  assert.match(
+    hhRow.aff_link,
+    /^https:\/\/go\.isclix\.com\/deep_link\/7056405346456083290\/5229340396064683522\?url=https%3A%2F%2Fhoanghamobile\.com/
+  );
+  assert.match(hhRow.go_path, /^\/go\/snapshot-[0-9a-f]{24}$/);
+});
+
+// 22. Cấm ghép mờ khác dung lượng bộ nhớ (128GB vs 256GB, 512GB vs 1TB) hoặc thiếu dung lượng 1 bên
+test('22. Cấm ghép khi khác dung lượng bộ nhớ (128GB vs 256GB, 512GB vs 1TB, 42mm vs 46mm)', () => {
+  const cps128 = makeSampleCpsItem({
+    brand: 'Samsung',
+    title: 'Điện thoại Samsung Galaxy S25 Ultra 12GB 256GB (SM-S938B)',
+    raw_model: 'SM-S938B',
+    core_model: 'SM-S938B',
+    price_vnd: 28990000,
+    specs: extractCapacitySpecs('Điện thoại Samsung Galaxy S25 Ultra 12GB 256GB (SM-S938B)'),
+  });
+  const cand512 = {
+    sku: '9001',
+    name: 'Điện thoại Samsung Galaxy S25 Ultra 12GB 512GB SM-S938B',
+    price: 31990000,
+    url: 'https://hoanghamobile.com/dien-thoai/samsung-s25-ultra-512gb',
+  };
+  const candMissingStorage = {
+    sku: '9002',
+    name: 'Điện thoại Samsung Galaxy S25 Ultra Chính hãng SM-S938B',
+    price: 28990000,
+    url: 'https://hoanghamobile.com/dien-thoai/samsung-s25-ultra',
+  };
+  const candSame256 = {
+    sku: '9003',
+    name: 'Samsung Galaxy S25 Ultra 256GB Chính hãng SM-S938B',
+    price: 28490000,
+    url: 'https://hoanghamobile.com/dien-thoai/samsung-s25-ultra-256gb',
+  };
+  assert.equal(evaluateCandidateAgainstGates(cps128, cand512, 'hoanghamobile').reason, 'spec_mismatch');
+  assert.equal(evaluateCandidateAgainstGates(cps128, candMissingStorage, 'hoanghamobile').reason, 'spec_mismatch');
+  assert.equal(evaluateCandidateAgainstGates(cps128, candSame256, 'hoanghamobile').matched, true);
+
+  // Kiểm tra biên 1TB = 1024GB vs 512GB và 42mm vs 46mm
+  assert.equal(specsCompatible(extractCapacitySpecs('iPhone 16 Pro 1TB'), extractCapacitySpecs('iPhone 16 Pro 512GB')).ok, false);
+  assert.equal(specsCompatible(extractCapacitySpecs('Apple Watch 42mm'), extractCapacitySpecs('Apple Watch 46mm')).ok, false);
+});
+
+// 23. Cấm ghép hàng cũ / đã kích hoạt / trưng bày ở cả CellphoneS lẫn đối thủ
+test('23. Cấm ghép hàng cũ, đã kích hoạt, like new, trưng bày (used_item_blocked)', () => {
+  const cpsNew = makeSampleCpsItem({
+    brand: 'LG',
+    title: 'Tủ lạnh LG Side By Side 519 lít 2023 (GR-B256BL)',
+    raw_model: 'GR-B256BL',
+    core_model: 'GR-B256BL',
+    price_vnd: 12190000,
+    specs: extractCapacitySpecs('Tủ lạnh LG Side By Side 519 lít 2023 (GR-B256BL)'),
+  });
+  const candUsed = {
+    sku: '9101',
+    name: 'Tủ lạnh LG Inverter 519 lít GR-B256BL - Hàng Trưng Bày Like New',
+    price: 9990000,
+    url: 'https://hoanghamobile.com/dien-may/tu-lanh-lg-gr-b256bl-cu',
+  };
+  const cpsActivated = makeSampleCpsItem({
+    brand: 'LG',
+    title: 'Tủ lạnh LG Side By Side 519 lít 2023 (GR-B256BL) - Đã Kích Hoạt',
+    raw_model: 'GR-B256BL',
+    core_model: 'GR-B256BL',
+    price_vnd: 11190000,
+    specs: extractCapacitySpecs('Tủ lạnh LG Side By Side 519 lít 2023 (GR-B256BL)'),
+  });
+  const candNew = {
+    sku: '9102',
+    name: 'LG Inverter 519 lít Side By Side GR-B256BL',
+    price: 11990000,
+    url: 'https://hoanghamobile.com/dien-may/tu-lanh-lg-gr-b256bl',
+  };
+  assert.equal(evaluateCandidateAgainstGates(cpsNew, candUsed, 'hoanghamobile').reason, 'used_item_blocked');
+  assert.equal(evaluateCandidateAgainstGates(cpsActivated, candNew, 'hoanghamobile').reason, 'used_item_blocked');
+});
+
+// 24. Biên: khác dung tích (519L vs 635L) hoặc lệch giá ngoài [0.55, 1.65] đều bị loại
+test('24. Biên Hoàng Hà Mobile: khác dung tích hoặc giá ngoài biên [0.55, 1.65] bị loại', () => {
+  const cps = makeSampleCpsItem({
+    brand: 'LG',
+    title: 'Tủ lạnh LG Side By Side 519 lít 2023 (GR-B256BL)',
+    raw_model: 'GR-B256BL',
+    core_model: 'GR-B256BL',
+    price_vnd: 12190000,
+    specs: extractCapacitySpecs('Tủ lạnh LG Side By Side 519 lít 2023 (GR-B256BL)'),
+  });
+  const wrongLit = {
+    sku: '9201',
+    name: 'LG Inverter 635 lít Side By Side GR-B256BL',
+    price: 12500000,
+    url: 'https://hoanghamobile.com/dien-may/lg-635l',
+  };
+  const tooCheap = {
+    sku: '9202',
+    name: 'LG Inverter 519 lít Side By Side GR-B256BL',
+    price: 5000000,
+    url: 'https://hoanghamobile.com/dien-may/lg-519l-cheap',
+  };
+  assert.equal(evaluateCandidateAgainstGates(cps, wrongLit, 'hoanghamobile').reason, 'spec_mismatch');
+  assert.equal(evaluateCandidateAgainstGates(cps, tooCheap, 'hoanghamobile').reason, 'price_ratio_low');
+});
+
+// 25. Tích hợp export-studio-bundle: makeVerifiedRoute + enrichProductDetails giữ đủ 2 sàn (CellphoneS + Hoàng Hà Mobile)
+test('25. Tích hợp export-studio-bundle: makeVerifiedRoute và enrichProductDetails xuất đủ 2 sàn (CellphoneS + Hoàng Hà Mobile)', async () => {
+  const {
+    isValidSnapshotDestUrl,
+    isValidSnapshotAffLink,
+    makeVerifiedRoute,
+    isValidRouteEntry,
+    enrichProductDetails,
+  } = await import('../scripts/export-studio-bundle.mjs');
+  const {
+    buildHoangHaAffLink,
+    buildSnapshotGoPathFromAffLink,
+  } = await import('../scripts/cross-market-lookup-job.mjs');
+
+  const hhUrl = 'https://hoanghamobile.com/dien-may/lg-inverter-519-lit-gr-b256bl';
+  const hhAff = buildHoangHaAffLink(hhUrl);
+  assert.equal(isValidSnapshotDestUrl(hhUrl), true);
+  assert.equal(isValidSnapshotAffLink(hhAff), true);
+
+  const hhRoute = makeVerifiedRoute(hhAff, hhUrl, 'hoanghamobile');
+  assert.ok(hhRoute, 'makeVerifiedRoute phải chấp nhận hoanghamobile.com');
+  assert.equal(isValidRouteEntry(hhRoute), true);
+  assert.equal(hhRoute.goPath, buildSnapshotGoPathFromAffLink(hhAff));
+
+  const cpsUrl = 'https://cellphones.com.vn/tu-lanh-lg-gr-b256bl.html';
+  const cpsAff = `https://go.isclix.com/deep_link/7056405346456083290/6259155740535091857?url=${encodeURIComponent(cpsUrl)}`;
+  const cpsRoute = makeVerifiedRoute(cpsAff, cpsUrl, 'cellphones');
+  assert.ok(cpsRoute);
+
+  const now = Date.parse('2026-12-02T11:00:00Z');
+  const checkedAt = '2026-12-02T09:00:00Z';
+  const expiresAt = '2026-12-05T09:00:00Z';
+
+  // Đóng gói mock link có redirect_report cho CPS để hasActionProof(cpsRoute.goPath) = true, còn hhRoute dùng hasVerifiedCrossRoute
+  const cpsLink = {
+    ...cpsRoute,
+    affiliateEvidence: {
+      schema: 'jayt-affiliate-evidence-v1',
+      owner: 'jayt',
+      publisher_id: '7056405346456083290',
+      campaign_id: '6259155740535091857',
+      observed_at: checkedAt,
+      expires_at: expiresAt,
+    },
+    redirect_report: {
+      schema: 'jayt-redirect-evidence-v1',
+      channel: 'cellphones',
+      mode: 'HOST',
+      fixtureOnly: false,
+      checked_at: checkedAt,
+      results: [
+        {
+          source_url: cpsUrl,
+          start_url: cpsAff,
+          final_url: cpsUrl + '?utm_source=accesstrade&aff_sid=abc',
+          status: 200,
+          ok: true,
+        },
+      ],
+    },
+  };
+
+  const snap = {
+    fixtureOnly: true,
+    shelves: [
+      {
+        id: 'deals',
+        items: [
+          {
+            id: 'cellphones:cellphones.com.vn:3049_1',
+            platform: 'cellphones',
+            title: 'Tủ lạnh LG Side By Side 519 lít 2023 (GR-B256BL)',
+            status: 'AVAILABLE',
+            priceVnd: 12190000,
+            price_original: 15990000,
+            saving_vnd: 3800000,
+            goPath: cpsRoute.goPath,
+            canonical_group_key: 'model:GR-B256BL',
+            source: { label: 'cellphones.com.vn', checkedAt, goPath: cpsRoute.goPath },
+            expiresAt,
+            price_by_platform: [
+              {
+                itemId: 'cellphones:cellphones.com.vn:3049_1',
+                platform: 'cellphones',
+                canonical_group_key: 'model:GR-B256BL',
+                price_vnd: 12190000,
+                goPath: cpsRoute.goPath,
+                observed_at: checkedAt,
+                expiresAt,
+              },
+              {
+                itemId: 'hoanghamobile:33101',
+                platform: 'hoanghamobile',
+                canonical_group_key: 'model:GR-B256BL',
+                price_vnd: 11990000,
+                goPath: hhRoute.goPath,
+                observed_at: checkedAt,
+                expiresAt,
+              },
+            ],
+          },
+        ],
+      },
+    ],
+  };
+
+  // Kiểm tra trực tiếp với links = [cpsLink, hhRoute]
+  const details = enrichProductDetails(snap, { links: [cpsLink, hhRoute], now });
+  assert.equal(details.length, 1);
+  const plats = details[0].platform_prices.map((r) => r.platform);
+  assert.ok(plats.includes('hoanghamobile'), `platform_prices phải chứa hoanghamobile, nhận: ${JSON.stringify(plats)}`);
+  const hhPriceRow = details[0].platform_prices.find((r) => r.platform === 'hoanghamobile');
+  assert.equal(hhPriceRow.price_vnd, 11990000);
+  assert.equal(hhPriceRow.goPath, hhRoute.goPath);
+});
