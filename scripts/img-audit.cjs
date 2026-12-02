@@ -8,7 +8,7 @@ const HEX = /^#[0-9a-f]{6}$/i;
 const posInt = v => Number.isInteger(v) && v > 0;
 const GENERIC_ALT = /^(image|img|photo|picture|logo|banner|thumbnail|anh|ảnh|hinh|hình|untitled|undefined|null)$/i;
 // Extended_Pictographic also matches digits/#/(c)/(tm) in some engines; require a non-ASCII pictograph.
-const EMOJI = /[\u{1F000}-\u{1FAFF}\u{2600}-\u{27BF}\u{2B00}-\u{2BFF}\u{FE0F}]/u;
+const EMOJI = /\p{Emoji_Presentation}|\u{FE0F}/u; // 02/12: chỉ emoji hiện dạng hình; ★ điểm đánh giá, © ghi nguồn là ký hiệu chữ
 
 function ratioOf(text) {
   const m = /^(\d+):(\d+)$/.exec(String(text ?? ''));
