@@ -6,15 +6,28 @@
  * - Đầu ra: state/out/cross-market-lookup.json (TTL 72 giờ).
  */
 
+import crypto from 'node:crypto';
 import fs from 'node:fs';
 import path from 'node:path';
 import { fileURLToPath } from 'node:url';
 
+export const DEFAULT_PUBLISHER_ID = '7056405346456083290';
+export const HOANGHAMOBILE_CAMPAIGN_ID = '5229340396064683522';
+export const APPROVED_AT_CAMPAIGNS = Object.freeze({
+  cellphones: '6259155740535091857',
+  hoanghamobile: '5229340396064683522',
+  tiki: '4348614231480407268',
+  lazada: '5087153089503673507',
+  shopee: '4751584435713464237',
+});
+export const MAX_HOANGHA_PRICE_SPREAD = 1.4;
 export const DEFAULT_MAX_MODELS = 45;
+export const MAX_MERCHANT_FEED_MODELS = 1000;
 export const DEFAULT_BUDGET_AT_TIKI = 45;
 export const DEFAULT_BUDGET_TIKI_PDP = 20;
 export const DEFAULT_BUDGET_TIKI = 65;
 export const DEFAULT_BUDGET_AT_LAZADA = 45;
+export const DEFAULT_BUDGET_HOANGHA_PAGES = 50;
 export const DEFAULT_BUDGET_TOTAL = 110;
 export const DEFAULT_MIN_DELAY_MS = 1200;
 export const DEFAULT_TIMEOUT_MS = 4000;
@@ -22,6 +35,18 @@ export const DEFAULT_TTL_HOURS = 72;
 export const MIN_PRICE_RATIO = 0.55;
 export const MAX_PRICE_RATIO = 1.65;
 export const MAX_CONSECUTIVE_THROTTLE = 3;
+
+export const USED_KEYWORDS = [
+  'cu dep',
+  'cu tray',
+  'da kich hoat',
+  'like new',
+  'trung bay',
+  'hang cu',
+  'may cu',
+  'refurbished',
+  'pre-owned',
+];
 
 export const ACCESSORY_KEYWORDS = [
   'remote',
@@ -145,6 +170,7 @@ const PLATFORM_DOMAINS = {
   tiki: 'tiki.vn',
   lazada: 'lazada.vn',
   cellphones: 'cellphones.com.vn',
+  hoanghamobile: 'hoanghamobile.com',
 };
 
 const NON_MODEL_SPEC_TOKENS = new Set([
@@ -363,6 +389,9 @@ export function extractCapacitySpecs(text) {
     inch: [],
     btu: [],
     hp: [],
+    storage_gb: [],
+    mm: [],
+    mah: [],
   };
   if (!folded) return specs;
 
@@ -386,6 +415,20 @@ export function extractCapacitySpecs(text) {
     const val = parseNumericSpec(m[1], false);
     if (val != null) specs.hp.push(val);
   }
+  for (const m of folded.matchAll(/(?<![a-z0-9])(\d+(?:[.,]\d+)?)\s*(gb|tb)(?![a-z0-9])/g)) {
+    const rawVal = parseNumericSpec(m[1], false);
+    if (rawVal == null) continue;
+    const gbVal = m[2] === 'tb' ? rawVal * 1024 : rawVal;
+    if (gbVal >= 32) specs.storage_gb.push(gbVal);
+  }
+  for (const m of folded.matchAll(/(?<![a-z0-9])(38|40|41|42|44|45|46|47|49)\s*mm(?![a-z0-9])/g)) {
+    const val = parseNumericSpec(m[1], false);
+    if (val != null) specs.mm.push(val);
+  }
+  for (const m of folded.matchAll(/(?<![a-z0-9])(\d{4,5})\s*mah(?![a-z0-9])/g)) {
+    const val = parseNumericSpec(m[1], false);
+    if (val != null) specs.mah.push(val);
+  }
 
   return {
     liters: uniqueSortedNumbers(specs.liters),
@@ -393,12 +436,26 @@ export function extractCapacitySpecs(text) {
     inch: uniqueSortedNumbers(specs.inch),
     btu: uniqueSortedNumbers(specs.btu),
     hp: uniqueSortedNumbers(specs.hp),
+    storage_gb: uniqueSortedNumbers(specs.storage_gb),
+    mm: uniqueSortedNumbers(specs.mm),
+    mah: uniqueSortedNumbers(specs.mah),
   };
 }
 
 export function specsCompatible(cpsSpecs, candidateSpecs) {
   if (!cpsSpecs || !candidateSpecs) return { ok: true, mismatchUnit: null };
-  for (const unit of ['liters', 'kg', 'inch', 'btu', 'hp']) {
+  // Cấm ghép khi 1 bên ghi dung lượng bộ nhớ (GB/TB) còn bên kia khác hoặc thiếu
+  const strictStorageA = Array.isArray(cpsSpecs.storage_gb) ? cpsSpecs.storage_gb : [];
+  const strictStorageB = Array.isArray(candidateSpecs.storage_gb) ? candidateSpecs.storage_gb : [];
+  if (strictStorageA.length > 0 || strictStorageB.length > 0) {
+    if (strictStorageA.length !== strictStorageB.length) return { ok: false, mismatchUnit: 'storage_gb' };
+    for (let i = 0; i < strictStorageA.length; i += 1) {
+      if (Math.abs(strictStorageA[i] - strictStorageB[i]) > 1e-6) {
+        return { ok: false, mismatchUnit: 'storage_gb' };
+      }
+    }
+  }
+  for (const unit of ['liters', 'kg', 'inch', 'btu', 'hp', 'mm', 'mah']) {
     const a = Array.isArray(cpsSpecs[unit]) ? cpsSpecs[unit] : [];
     const b = Array.isArray(candidateSpecs[unit]) ? candidateSpecs[unit] : [];
     if (a.length === 0 || b.length === 0) continue;
@@ -432,6 +489,48 @@ export function detectAccessoryKeyword(text) {
     if (regex.test(folded)) return kw;
   }
   return null;
+}
+
+export function detectUsedKeyword(text) {
+  const folded = foldVietnamese(text);
+  if (!folded) return null;
+  for (const kw of USED_KEYWORDS) {
+    const regex = new RegExp(`(?<![a-z0-9])${escapeRegExp(kw)}(?![a-z0-9])`);
+    if (regex.test(folded)) return kw;
+  }
+  return null;
+}
+
+export function wrapApprovedAccessTradeDeeplink(productUrl, platform, publisherId = DEFAULT_PUBLISHER_ID) {
+  const campaignId = APPROVED_AT_CAMPAIGNS[platform];
+  if (!campaignId) return null;
+  if (!isValidPlatformHttpsUrl(productUrl, platform)) return null;
+  const cleanUrl = String(productUrl).trim();
+  if (/[\x00-\x1f\x7f\s#]/.test(cleanUrl) || cleanUrl.length > 3500) return null;
+  let parsed;
+  try {
+    parsed = new URL(cleanUrl);
+  } catch {
+    return null;
+  }
+  if (parsed.protocol !== 'https:' || parsed.username || parsed.password || parsed.port) return null;
+  return `https://go.isclix.com/deep_link/${publisherId}/${campaignId}?url=${encodeURIComponent(cleanUrl)}`;
+}
+
+export function buildHoangHaAffLink(productUrl, publisherId = DEFAULT_PUBLISHER_ID, campaignId = HOANGHAMOBILE_CAMPAIGN_ID) {
+  if (campaignId !== HOANGHAMOBILE_CAMPAIGN_ID) {
+    if (!isValidPlatformHttpsUrl(productUrl, 'hoanghamobile')) return null;
+    const cleanUrl = String(productUrl).trim();
+    if (/[\x00-\x1f\x7f\s#]/.test(cleanUrl) || cleanUrl.length > 3500) return null;
+    return `https://go.isclix.com/deep_link/${publisherId}/${campaignId}?url=${encodeURIComponent(cleanUrl)}`;
+  }
+  return wrapApprovedAccessTradeDeeplink(productUrl, 'hoanghamobile', publisherId);
+}
+
+export function buildSnapshotGoPathFromAffLink(affLink) {
+  if (typeof affLink !== 'string' || !affLink.startsWith('https://go.isclix.com/deep_link/')) return null;
+  const hash = crypto.createHash('sha256').update(affLink).digest('hex').slice(0, 24);
+  return `/go/snapshot-${hash}`;
 }
 
 export function isInStock(item) {
@@ -551,11 +650,16 @@ export function evaluateCandidateAgainstGates(cpsItem, candidate, platform, opti
     return { matched: false, reason: 'brand_mismatch', detail: `${cpsBrand || 'none'}!=${candBrand || 'none'}` };
   }
 
-  // Chốt 3: chặn cứng phụ kiện / linh kiện / đặt cọc
+  // Chốt 3: chặn cứng phụ kiện / linh kiện / đặt cọc và hàng cũ / đã kích hoạt
   const blockedInTitle = detectAccessoryKeyword(candTitle);
   const blockedInCat = detectAccessoryKeyword(candCategory);
   if (blockedInTitle || blockedInCat) {
     return { matched: false, reason: 'accessory_blocked', detail: blockedInTitle || blockedInCat };
+  }
+  const usedInCps = detectUsedKeyword(cpsItem.title);
+  const usedInCand = detectUsedKeyword(candTitle);
+  if (usedInCps || usedInCand) {
+    return { matched: false, reason: 'used_item_blocked', detail: usedInCand || usedInCps };
   }
 
   // Chốt 4a: còn hàng
@@ -566,7 +670,7 @@ export function evaluateCandidateAgainstGates(cpsItem, candidate, platform, opti
   // Chốt 4b: khóa biên độ giá 0.55 <= p_other / p_cps <= 1.65
   const cpsPrice = parsePriceVnd(cpsItem.price_vnd);
   const candPrice = parsePriceVnd(
-    candidate.price_vnd ?? candidate.discount_price ?? candidate.sale_price ?? candidate.salePrice ?? candidate.price
+    candidate.price_vnd ?? candidate.discount_price ?? candidate.sale_price ?? candidate.salePrice ?? candidate.discount ?? candidate.price
   );
   if (!cpsPrice || !candPrice) {
     return { matched: false, reason: 'invalid_price' };
@@ -578,6 +682,13 @@ export function evaluateCandidateAgainstGates(cpsItem, candidate, platform, opti
   if (ratio > MAX_PRICE_RATIO) {
     return { matched: false, reason: 'price_ratio_high', detail: ratio.toFixed(3) };
   }
+  // Soát chặt cặp Hoàng Hà Mobile: loại cặp lệch giá > 40% (nghi khác đời/biến thể hoặc giá cũ)
+  if (platform === 'hoanghamobile') {
+    const spread = Math.max(candPrice, cpsPrice) / Math.min(candPrice, cpsPrice);
+    if (spread > MAX_HOANGHA_PRICE_SPREAD) {
+      return { matched: false, reason: 'price_spread_over_40pct', detail: spread.toFixed(3) };
+    }
+  }
 
   // Chốt 4c: link đích HTTPS hợp lệ đúng domain sàn
   const sourceUrl = String(
@@ -587,8 +698,16 @@ export function evaluateCandidateAgainstGates(cpsItem, candidate, platform, opti
     return { matched: false, reason: 'invalid_url' };
   }
 
-  // Chốt 4d: đường dẫn /go/ hợp lệ
-  const goPath = buildGoPath(platform, candSku || cpsItem.core_model, sourceUrl, candidate.go_path ?? candidate.goPath);
+  // Chốt 4d: đường dẫn /go/ hợp lệ (với Hoàng Hà Mobile: bắt buộc bọc deeplink AccessTrade đã duyệt + /go/snapshot-<24hex>)
+  let affLink = null;
+  let goPath = null;
+  if (platform === 'hoanghamobile') {
+    affLink = wrapApprovedAccessTradeDeeplink(sourceUrl, 'hoanghamobile');
+    goPath = affLink ? buildSnapshotGoPathFromAffLink(affLink) : null;
+  } else {
+    affLink = wrapApprovedAccessTradeDeeplink(sourceUrl, platform);
+    goPath = buildGoPath(platform, candSku || cpsItem.core_model, sourceUrl, candidate.go_path ?? candidate.goPath);
+  }
   if (!goPath) {
     return { matched: false, reason: 'invalid_go_path' };
   }
@@ -607,6 +726,7 @@ export function evaluateCandidateAgainstGates(cpsItem, candidate, platform, opti
       title: candTitle,
       price_vnd: candPrice,
       source_url: sourceUrl,
+      ...(affLink ? { affiliate_url: affLink, aff_link: affLink } : {}),
       go_path: goPath,
       observed_at: observedAt,
       matched_model: cpsItem.core_model,
@@ -677,6 +797,18 @@ function extractRawItemsArray(rawInput) {
   if (Array.isArray(rawInput.liveDealsMulti)) {
     ingest(rawInput.liveDealsMulti, false);
   }
+  if (rawInput.catalog && Array.isArray(rawInput.catalog.records)) {
+    ingest(
+      rawInput.catalog.records.map((r) => {
+        if (!r || typeof r !== 'object') return r;
+        const rawId = r.id != null ? String(r.id).trim() : '';
+        const plat = String(r.platform || '').trim().toLowerCase();
+        const prefixedId = rawId && plat && !rawId.startsWith(`${plat}:`) ? `${plat}:${rawId}` : rawId;
+        return { ...r, id: prefixedId || rawId };
+      }),
+      false
+    );
+  }
   if (rawInput.snapshot && typeof rawInput.snapshot === 'object') {
     if (Array.isArray(rawInput.snapshot.listingOffers)) {
       ingest(rawInput.snapshot.listingOffers, false);
@@ -722,7 +854,10 @@ function parseTimestampMs(value) {
 
 export function selectCpsModels(rawInput, maxModels = DEFAULT_MAX_MODELS, options = {}) {
   const { assumeCpsWhenPlatformMissing = false } = options;
-  const limit = Math.max(0, Math.min(Number.isFinite(maxModels) ? Math.floor(maxModels) : DEFAULT_MAX_MODELS, 200));
+  const limit = Math.max(
+    0,
+    Math.min(Number.isFinite(maxModels) ? Math.floor(maxModels) : DEFAULT_MAX_MODELS, MAX_MERCHANT_FEED_MODELS)
+  );
   const rawList = extractRawItemsArray(rawInput);
 
   const parsedCandidates = [];
@@ -751,7 +886,12 @@ export function selectCpsModels(rawInput, maxModels = DEFAULT_MAX_MODELS, option
 
     const cpsId = String(item.cps_id ?? item.id ?? item.sku ?? `cps-${modelInfo.core_model}`).trim();
     const sourceUrl = String(
-      item.source_url ?? item.url ?? item.product_url ?? extractDirectUrlFromAffiliate(item.affiliateUrl) ?? ''
+      item.source_url ??
+        item.url ??
+        item.product_url ??
+        item.source?.url ??
+        extractDirectUrlFromAffiliate(item.affiliateUrl ?? item.affiliate_url ?? item.aff_link) ??
+        ''
     ).trim();
     const goPath = buildGoPath(
       'cellphones',
@@ -1031,6 +1171,8 @@ export async function runCrossMarketLookup(options = {}) {
   const ttlHours = Math.max(1, Number.isFinite(Number(options.ttlHours)) ? Number(options.ttlHours) : DEFAULT_TTL_HOURS);
 
   const inputPath = options.inputPath || discoverDefaultInputPath(cwd);
+  const catalogInputPath =
+    options.catalogInputPath || path.join(cwd, 'state', 'cloud', 'snapshot-input.json');
   const outputPath = options.outputPath || path.join(cwd, 'state', 'out', 'cross-market-lookup.json');
   const lazadaInboxDir = options.lazadaInboxDir || path.join(cwd, 'state', 'inbox', 'lazada-affiliate');
   const envFilePath = options.envFile || process.env.ACCESSTRADE_ENV_FILE || '';
@@ -1038,6 +1180,20 @@ export async function runCrossMarketLookup(options = {}) {
     options.accessTradeToken !== undefined
       ? options.accessTradeToken
       : readTokenFromEnvFile(envFilePath) || process.env.ACCESSTRADE_API_TOKEN || '';
+
+  const enableHoangHa =
+    options.enableHoangHa !== undefined
+      ? Boolean(options.enableHoangHa)
+      : options.hoanghaCandidates !== undefined || Boolean(options.hoanghaFile) || options.cpsItems === undefined;
+  const budgetHoangHaPages = Math.min(
+    Math.max(
+      0,
+      Number.isFinite(Number(options.budgetHoangHaPages))
+        ? Math.floor(Number(options.budgetHoangHaPages))
+        : DEFAULT_BUDGET_HOANGHA_PAGES
+    ),
+    DEFAULT_BUDGET_HOANGHA_PAGES
+  );
 
   const fetchImpl = options.fetchImpl || globalThis.fetch;
   const nowImpl = options.nowImpl || (() => Date.now());
@@ -1048,12 +1204,28 @@ export async function runCrossMarketLookup(options = {}) {
     assumeCpsWhenPlatformMissing: options.cpsItems !== undefined,
   });
 
+  // Với datafeed theo merchant (Hoàng Hà Mobile), gom toàn bộ model CellphoneS từ cả bundle và snapshot-input (746 món) không tốn thêm req mạng.
+  let merchantMatchModels = models;
+  if (enableHoangHa && options.cpsItems === undefined) {
+    const mergedRaw = [];
+    const bundleItems = extractRawItemsArray(rawCpsSource);
+    const catalogRaw = readJsonFileSafe(catalogInputPath);
+    const catalogItems = extractRawItemsArray(catalogRaw);
+    mergedRaw.push(...bundleItems, ...catalogItems);
+    if (mergedRaw.length > 0) {
+      merchantMatchModels = selectCpsModels(mergedRaw, MAX_MERCHANT_FEED_MODELS, {
+        assumeCpsWhenPlatformMissing: false,
+      });
+    }
+  }
+
   const localLazadaOffers =
     options.lazadaLocalOffers !== undefined
       ? extractRawItemsArray(options.lazadaLocalOffers)
       : loadLazadaLocalOffers(lazadaInboxDir);
 
   const requestsUsed = {
+    at_hoanghamobile: 0,
     at_tiki: 0,
     tiki_pdp: 0,
     at_lazada: 0,
@@ -1061,6 +1233,7 @@ export async function runCrossMarketLookup(options = {}) {
   };
   const rejectedReasons = {};
   const branches = {
+    hoanghamobile: createBranchState(),
     tiki: createBranchState(),
     lazada: createBranchState(),
   };
@@ -1141,13 +1314,19 @@ export async function runCrossMarketLookup(options = {}) {
   function registerExternalMatch(cpsItem, entry, nowIso) {
     let record = matchedByCpsId.get(cpsItem.cps_id);
     if (!record) {
+      const cpsAff = wrapApprovedAccessTradeDeeplink(cpsItem.source_url, 'cellphones');
+      const cpsSnapshotGo =
+        typeof cpsItem.go_path === 'string' && /^\/go\/snapshot-[0-9a-f]{24}$/.test(cpsItem.go_path)
+          ? cpsItem.go_path
+          : (cpsAff ? buildSnapshotGoPathFromAffLink(cpsAff) : cpsItem.go_path);
       const cpsEntry = {
         platform: 'cellphones',
         sku: cpsItem.sku,
         title: cpsItem.title,
         price_vnd: cpsItem.price_vnd,
         source_url: cpsItem.source_url,
-        go_path: cpsItem.go_path,
+        ...(cpsAff ? { affiliate_url: cpsAff, aff_link: cpsAff } : {}),
+        go_path: cpsSnapshotGo,
         observed_at: cpsItem.observed_at || nowIso,
         matched_model: cpsItem.core_model,
       };
@@ -1180,6 +1359,93 @@ export async function runCrossMarketLookup(options = {}) {
           registerExternalMatch(cpsItem, res.entry, nowIso);
         } else if (res.reason && res.reason !== 'model_mismatch') {
           incrementReason(rejectedReasons, res.reason);
+        }
+      }
+    }
+  }
+
+  // Bước 1b: Datafeed theo merchant đã duyệt — Hoàng Hà Mobile (hoanghamobile.com, campaign 5229340396064683522)
+  const merchantCatalog = [];
+  if (enableHoangHa && merchantMatchModels.length > 0) {
+    let hhOffers = [];
+    if (options.hoanghaCandidates !== undefined) {
+      hhOffers = extractRawItemsArray(options.hoanghaCandidates);
+    } else if (options.hoanghaFile) {
+      hhOffers = extractRawItemsArray(readJsonFileSafe(options.hoanghaFile));
+    } else if (accessTradeToken && typeof fetchImpl === 'function' && budgetHoangHaPages > 0) {
+      const pageSize = 50;
+      let totalPages = 1;
+      for (let page = 1; page <= totalPages && page <= budgetHoangHaPages; page += 1) {
+        if (branches.hoanghamobile.stoppedReason) break;
+        if (requestsUsed.total >= budgetTotal) break;
+        const hhUrl = `https://api.accesstrade.vn/v1/datafeeds?domain=hoanghamobile.com&limit=${pageSize}&page=${page}`;
+        const hhRes = await fetchJsonGuarded(
+          hhUrl,
+          {
+            Authorization: `Token ${accessTradeToken}`,
+            Accept: 'application/json',
+          },
+          'hoanghamobile',
+          'at_hoanghamobile'
+        );
+        if (!hhRes.ok || !hhRes.data) continue;
+        const rows = extractRawItemsArray(hhRes.data);
+        hhOffers.push(...rows);
+        if (page === 1) {
+          const total = Number(hhRes.data?.total || rows.length);
+          totalPages = Math.max(1, Math.min(budgetHoangHaPages, Math.ceil(total / pageSize)));
+        }
+        if (rows.length < pageSize) break;
+      }
+    }
+
+    if (hhOffers.length > 0) {
+      const nowIso = new Date(nowImpl()).toISOString();
+      // Đánh chỉ mục Hoàng Hà theo core_model để đối chiếu O(N) sạch sẽ
+      const hhByCore = new Map();
+      const seenCatalogSku = new Set();
+      for (const rawOffer of hhOffers) {
+        if (!rawOffer || typeof rawOffer !== 'object') continue;
+        const rawTitle = String(rawOffer.name ?? rawOffer.title ?? '').trim();
+        if (!rawTitle) continue;
+        // Thu thập danh mục Hoàng Hà đã bọc deeplink AT cho so sánh cùng loại (cấm hàng cũ, cấm link trần)
+        if (!detectUsedKeyword(rawTitle) && !detectAccessoryKeyword(rawTitle) && isInStock(rawOffer)) {
+          const priceVnd = parsePriceVnd(rawOffer.discount ?? rawOffer.price_vnd ?? rawOffer.price);
+          const sourceUrl = String(rawOffer.url ?? rawOffer.source_url ?? rawOffer.product_url ?? '').trim();
+          const sku = String(rawOffer.sku ?? rawOffer.product_id ?? rawOffer.id ?? '').trim();
+          const affLink = priceVnd && sourceUrl ? wrapApprovedAccessTradeDeeplink(sourceUrl, 'hoanghamobile') : null;
+          const goPath = affLink ? buildSnapshotGoPathFromAffLink(affLink) : null;
+          if (priceVnd && affLink && goPath && !seenCatalogSku.has(sku || sourceUrl)) {
+            seenCatalogSku.add(sku || sourceUrl);
+            merchantCatalog.push({
+              platform: 'hoanghamobile',
+              sku: sku || goPath.slice('/go/snapshot-'.length),
+              title: rawTitle,
+              price_vnd: priceVnd,
+              source_url: sourceUrl,
+              affiliate_url: affLink,
+              aff_link: affLink,
+              go_path: goPath,
+              observed_at: nowIso,
+            });
+          }
+        }
+        const modelInfo = extractModelInfo(rawTitle, rawOffer.model ?? null);
+        if (!modelInfo) continue;
+        const list = hhByCore.get(modelInfo.core_model) || [];
+        list.push(rawOffer);
+        hhByCore.set(modelInfo.core_model, list);
+      }
+      for (const cpsItem of merchantMatchModels) {
+        const bucket = hhByCore.get(cpsItem.core_model);
+        if (!bucket || bucket.length === 0) continue;
+        for (const offer of bucket) {
+          const evalRes = evaluateCandidateAgainstGates(cpsItem, offer, 'hoanghamobile', { nowIso });
+          if (evalRes.matched) {
+            registerExternalMatch(cpsItem, evalRes.entry, nowIso);
+          } else if (evalRes.reason && evalRes.reason !== 'model_mismatch') {
+            incrementReason(rejectedReasons, evalRes.reason);
+          }
         }
       }
     }
@@ -1358,6 +1624,7 @@ export async function runCrossMarketLookup(options = {}) {
   const generatedAt = new Date(nowMs).toISOString();
   const expiresAt = new Date(nowMs + ttlHours * 60 * 60 * 1000).toISOString();
   const stoppedEarlyByBranch = {
+    hoanghamobile: branches.hoanghamobile.stoppedReason,
     tiki: branches.tiki.stoppedReason,
     lazada: branches.lazada.stoppedReason,
   };
@@ -1368,7 +1635,7 @@ export async function runCrossMarketLookup(options = {}) {
     generated_at: generatedAt,
     expires_at: expiresAt,
     ttl_hours: ttlHours,
-    models_scanned: models.length,
+    models_scanned: enableHoangHa ? Math.max(models.length, merchantMatchModels.length) : models.length,
     requests_used: requestsUsed,
     matched_pairs: matchedPairs,
     matched_models: items.length,
@@ -1377,6 +1644,7 @@ export async function runCrossMarketLookup(options = {}) {
     stopped_early_by_branch: stoppedEarlyByBranch,
     network_errors: networkErrors,
     items,
+    ...(merchantCatalog.length > 0 ? { merchant_catalog: merchantCatalog } : {}),
   };
 
   let wroteFile = false;
@@ -1464,6 +1732,15 @@ export function parseCliArgs(argv = []) {
         break;
       case 'env-file':
         parsed.envFile = rawVal;
+        break;
+      case 'hoangha-file':
+        parsed.hoanghaFile = rawVal;
+        break;
+      case 'catalog-input':
+        parsed.catalogInputPath = rawVal;
+        break;
+      case 'budget-hoangha-pages':
+        parsed.budgetHoangHaPages = Number(rawVal);
         break;
       default:
         break;

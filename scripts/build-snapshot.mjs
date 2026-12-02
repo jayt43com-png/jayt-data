@@ -100,6 +100,7 @@ import {fableCoupons} from '../lib/fable-inputs.mjs';
 import {checkSnapshotContract} from '../lib/snapshot-contract-check.mjs';
 import {normalizePlatform} from '../lib/platform-normalize.mjs';
 import {auditSnapshotCopy} from '../lib/snapshot-copy-audit.mjs';
+import {attachCommunityHot} from '../lib/community-deals.mjs';
 
 const HOUR = 3600000;
 const FREE_SHIP_LABEL = 'Miễn phí ship';
@@ -128,10 +129,11 @@ const ISOLATABLE_SOURCES = Object.freeze({
  tiktokWatch: 'state/out/tiktok-watch.json',
  tikiCoupons: 'state/out/tiki-coupons.json',
  walletOffers: 'state/out/wallet-offers.json',
+ communityDeals: 'state/out/community-deals.json',
  danangWeather: 'state/cloud/danang-weather.json'
 });
 const SECONDARY_SOURCE_FILES = Object.freeze([
- 'movieShowtimes', 'cinemaShowtimes', 'tikiCoupons', 'walletOffers', 'listings',
+ 'movieShowtimes', 'cinemaShowtimes', 'tikiCoupons', 'walletOffers', 'communityDeals', 'listings',
  'danang', 'danangOsm', 'entertainment', 'books', 'saleCalendar', 'venues'
 ]);
 export function isHeldSource(source) {
@@ -1011,6 +1013,9 @@ export function capVoucherShelf(shelf, rowsByKey, keepKeys = new Set(), max = VO
   }
   dealShelf.items = capped.map((item, index) => ({...item, rank: index + 1}));
  }
+ if (input.communityDeals) {
+  dealShelf.items = attachCommunityHot(dealShelf.items, input.communityDeals, {now});
+ }
  const candidates = [
   ...(catalog ? selectorInput(catalog).records : []),
   ...productSources.values()
@@ -1194,6 +1199,7 @@ export async function snapshotInputs({root = '.', feeds, now = Date.now(), toler
  paths.tiktokWatch = 'state/out/tiktok-watch.json';
  paths.tikiCoupons = 'state/out/tiki-coupons.json';
  paths.walletOffers = 'state/out/wallet-offers.json';
+ paths.communityDeals = 'state/out/community-deals.json';
  paths.assistantLocations = 'state/inbox/assistant-locations.json';
  paths.danangWeather = 'state/cloud/danang-weather.json';
  paths.imageHarvest = process.env.JAYT_IMAGE_LEDGER || 'state/inbox/image-auto-harvester.json'; // 15/11: live deal pictures live under state/cloud/images (set by snapshot-local.ps1); tests keep the checked-in files
