@@ -143,8 +143,8 @@ const warningText = (value, fallback) => {
  const cleaned = typeof value === 'string' ? value.replace(/https?:\/\/\S+/gi, '').replace(/[<>]/g, '').trim() : '';
  return text(cleaned) ?? fallback;
 };
-const warningObservedAt = (source, now) => {
- for (const candidate of [source?.observed_at, source?.observedAt, source?.checked_at, source?.checkedAt, source?.updated_at, source?.updatedAt, source?.verified_at]) {
+const warningObservedAt = (source, now, fallbackIso) => {
+ for (const candidate of [source?.observed_at, source?.observedAt, source?.checked_at, source?.checkedAt, source?.prepared_at, source?.updated_at, source?.updatedAt, source?.verified_at, fallbackIso]) {
   const ts = sourceTime(candidate);
   if (Number.isFinite(ts) && ts <= now) return new Date(ts).toISOString();
  }
@@ -156,12 +156,17 @@ const warningStatus = value => {
  if (/^(?:ERROR|FAIL)/.test(raw)) return 'ERROR';
  return 'HELD';
 };
-const warningReason = (source, fallback = 'SOURCE_HELD') => warningText(
- source?.reason ?? source?.error_code ?? source?.error ??
- [source?.status, source?.source_status, source?.publication, source?.truthGuard?.status, source?.honestyGate?.status]
-  .find(status => typeof status === 'string' && !IGNORED_HELD_STATUSES.has(status) && HELD_STATUS_PATTERN.test(status)),
- fallback
-);
+const warningReason = (source, fallback = 'SOURCE_HELD') => {
+ const heldReasons = Array.isArray(source?.held)
+  ? [...new Set(source.held.map(entry => typeof entry === 'string' ? entry : entry?.reason).filter(Boolean))].join(',')
+  : null;
+ return warningText(
+  source?.reason ?? source?.error_code ?? source?.error ?? (heldReasons || null) ??
+  [source?.status, source?.source_status, source?.publication, source?.truthGuard?.status, source?.honestyGate?.status]
+   .find(status => typeof status === 'string' && !IGNORED_HELD_STATUSES.has(status) && HELD_STATUS_PATTERN.test(status)),
+  fallback
+ );
+};
 const sourceIdForKey = (key, source) => warningText(
  source?.source_id ?? source?.job ?? (key === 'cinemaShowtimes' ? 'cinema-showtimes' : key),
  key === 'cinemaShowtimes' ? 'cinema-showtimes' : key
@@ -186,16 +191,23 @@ export function isolateHeldSources(input = {}, {now = Date.now()} = {}) {
   if (!entry || typeof entry !== 'object') continue;
   push(entry);
  }
- for (const [jobsObj, prefix] of [[input?.jobs, 'input.jobs'], [input?.feeds?.jobs, 'state/feed-jobs.status.json#jobs']]) {
+ let feedsJobHeldCount = 0;
+ for (const [jobsObj, prefix, parent] of [
+  [input?.jobs, 'input.jobs', input],
+  [input?.feeds?.jobs, 'state/feed-jobs.status.json#jobs', input?.feeds],
+  [input?.cloudStatus?.jobs, 'state/cloud/status.json#jobs', input?.cloudStatus]
+ ]) {
   if (!jobsObj || typeof jobsObj !== 'object' || Array.isArray(jobsObj)) continue;
+  const parentObserved = warningObservedAt(parent, now);
   for (const [jobId, job] of Object.entries(jobsObj)) {
    if (!isHeldSource(job)) continue;
+   if (jobsObj === input?.feeds?.jobs) feedsJobHeldCount++;
    push({
     source_id: jobId,
     status: warningStatus(job.status ?? job.source_status ?? job.publication),
     reason: warningReason(job),
     source: warningText(job.source, `${prefix}.${jobId}`),
-    observed_at: warningObservedAt(job, now)
+    observed_at: warningObservedAt(job, now, parentObserved)
    });
   }
  }
@@ -219,6 +231,7 @@ export function isolateHeldSources(input = {}, {now = Date.now()} = {}) {
   if (dropped) isolated.catalog = {...isolated.catalog, batches: kept};
  }
  if (isolated.feeds && typeof isolated.feeds === 'object' && !Array.isArray(isolated.feeds)) {
+  const feedsObserved = warningObservedAt(isolated.feeds, now);
   for (const sub of ['coupons', 'venueSources']) {
    if (isHeldSource(isolated.feeds[sub])) {
     const subVal = isolated.feeds[sub];
@@ -227,7 +240,7 @@ export function isolateHeldSources(input = {}, {now = Date.now()} = {}) {
      status: warningStatus(subVal.status ?? subVal.source_status ?? subVal.publication),
      reason: warningReason(subVal),
      source: warningText(subVal.source, `state/feed-jobs.status.json#${sub}`),
-     observed_at: warningObservedAt(subVal, now)
+     observed_at: warningObservedAt(subVal, now, feedsObserved)
     });
     isolated.feeds = {...isolated.feeds, [sub]: undefined};
    }
@@ -236,6 +249,24 @@ export function isolateHeldSources(input = {}, {now = Date.now()} = {}) {
  for (const [key, defaultFile] of Object.entries(ISOLATABLE_SOURCES)) {
   const value = isolated[key];
   if (!isHeldSource(value)) continue;
+  if (key === 'feeds') {
+   if (!feedsJobHeldCount) {
+    push({
+     source_id: sourceIdForKey(key, value),
+     status: warningStatus(value.status ?? value.source_status ?? value.publication),
+     reason: warningReason(value),
+     source: warningText(value.source, defaultFile),
+     observed_at: warningObservedAt(value, now)
+    });
+   }
+   const keptFeeds = {};
+   if (value.coupons && !isHeldSource(value.coupons)) keptFeeds.coupons = value.coupons;
+   if (value.venueSources && !isHeldSource(value.venueSources)) keptFeeds.venueSources = value.venueSources;
+   if (Array.isArray(value.records) && value.records.length) keptFeeds.records = value.records;
+   if (Array.isArray(value.partnerRecords) && value.partnerRecords.length) keptFeeds.partnerRecords = value.partnerRecords;
+   isolated.feeds = Object.keys(keptFeeds).length ? keptFeeds : undefined;
+   continue;
+  }
   push({
    source_id: sourceIdForKey(key, value),
    status: warningStatus(value.status ?? value.source_status ?? value.publication),
@@ -1156,12 +1187,13 @@ export async function snapshotInputs({root = '.', feeds, now = Date.now(), toler
  paths.danangPhotos = process.env.JAYT_DANANG_PHOTO_LEDGER || 'state/cloud/images/danang-photo-ledger.json';
  paths.deeplinks = 'state/inbox/deeplink-backfill.json';
  paths.couponSnapshot = 'state/inbox/coupons-accesstrade.json';
+ const observedNow = new Date(now).toISOString();
  const sourceWarnings = [];
  const pairs = await Promise.all(Object.entries(paths).map(async ([key, file]) => {
   try { return [key, await optional(resolve(root, file))]; }
   catch (error) {
    if (!tolerateSourceErrors && key !== 'danangWeather') throw error;
-   sourceWarnings.push({source_id: key === 'cinemaShowtimes' ? 'cinema-showtimes' : key, status: 'ERROR', reason: 'SOURCE_READ_OR_PARSE_ERROR', source: file});
+   sourceWarnings.push({source_id: key === 'cinemaShowtimes' ? 'cinema-showtimes' : key, status: 'ERROR', reason: 'SOURCE_READ_OR_PARSE_ERROR', source: file, observed_at: observedNow});
    return [key, undefined];
   }
  }));
@@ -1175,12 +1207,31 @@ export async function snapshotInputs({root = '.', feeds, now = Date.now(), toler
  }
  for (const key of SECONDARY_SOURCE_FILES) {
   if (input[key] !== undefined || sourceWarnings.some(w => w.source === paths[key])) continue;
-  sourceWarnings.push({source_id: key === 'cinemaShowtimes' ? 'cinema-showtimes' : key, status: 'MISSING', reason: 'SOURCE_FILE_MISSING', source: paths[key]});
+  sourceWarnings.push({source_id: key === 'cinemaShowtimes' ? 'cinema-showtimes' : key, status: 'MISSING', reason: 'SOURCE_FILE_MISSING', source: paths[key], observed_at: observedNow});
+ }
+ let cloudStatus;
+ try { cloudStatus = await optional(resolve(root, 'state/cloud/status.json')); }
+ catch (error) {
+  if (!tolerateSourceErrors) throw error;
+  sourceWarnings.push({source_id: 'cloud-status', status: 'ERROR', reason: 'SOURCE_READ_OR_PARSE_ERROR', source: 'state/cloud/status.json', observed_at: observedNow});
+ }
+ if (cloudStatus?.jobs && typeof cloudStatus.jobs === 'object' && !Array.isArray(cloudStatus.jobs)) {
+  const parentObserved = warningObservedAt(cloudStatus, now);
+  for (const [jobId, job] of Object.entries(cloudStatus.jobs)) {
+   if (!isHeldSource(job)) continue;
+   sourceWarnings.push({
+    source_id: jobId,
+    status: warningStatus(job.status ?? job.source_status ?? job.publication),
+    reason: warningReason(job),
+    source: warningText(job.source, `state/cloud/status.json#jobs.${jobId}`),
+    observed_at: warningObservedAt(job, now, parentObserved)
+   });
+  }
  }
  // Isolate HELD catalog or HELD catalog batches before selectorInput reads records.
  if (isHeldSource(input.catalog)) {
   const cat = input.catalog;
-  sourceWarnings.push({source_id: sourceIdForKey('catalog', cat), status: warningStatus(cat.status ?? cat.source_status ?? cat.publication), reason: warningReason(cat), source: warningText(cat.source, paths.catalog), ...(cat.observed_at ? {observed_at: cat.observed_at} : {})});
+  sourceWarnings.push({source_id: sourceIdForKey('catalog', cat), status: warningStatus(cat.status ?? cat.source_status ?? cat.publication), reason: warningReason(cat), source: warningText(cat.source, paths.catalog), observed_at: warningObservedAt(cat, now)});
   input.catalog = undefined;
  } else if (input.catalog && typeof input.catalog === 'object' && !Array.isArray(input.catalog) && Array.isArray(input.catalog.batches)) {
   const kept = [];
@@ -1189,7 +1240,7 @@ export async function snapshotInputs({root = '.', feeds, now = Date.now(), toler
    if (!batch || typeof batch !== 'object' || isHeldSource(batch) || !Array.isArray(batch.records)) {
     dropped = true;
     const id = warningText(batch?.source_id ?? batch?.job ?? batch?.id ?? batch?.platform, `catalog-batch-${index}`);
-    sourceWarnings.push({source_id: id, status: warningStatus(batch?.status ?? batch?.source_status ?? batch?.publication ?? 'HELD'), reason: warningReason(batch, Array.isArray(batch?.records) ? 'SOURCE_HELD' : 'SOURCE_RECORDS_MISSING'), source: warningText(batch?.source, `${paths.catalog}#batches.${id}`), ...(batch?.observed_at ? {observed_at: batch.observed_at} : {})});
+    sourceWarnings.push({source_id: id, status: warningStatus(batch?.status ?? batch?.source_status ?? batch?.publication ?? 'HELD'), reason: warningReason(batch, Array.isArray(batch?.records) ? 'SOURCE_HELD' : 'SOURCE_RECORDS_MISSING'), source: warningText(batch?.source, `${paths.catalog}#batches.${id}`), observed_at: warningObservedAt(batch, now)});
    } else kept.push(batch);
   }
   if (dropped) input.catalog = {...input.catalog, batches: kept};
@@ -1382,6 +1433,6 @@ if (process.argv[1] && import.meta.url === pathToFileURL(process.argv[1]).href) 
    options[key] = key === 'now' ? time(value) : value;
   }
   const result = await runBuildSnapshot(options);
-  console.log('site-snapshot-v1:', result.shelves.length, 'kệ;', result.shelves.reduce((n, s) => n + s.items.length, 0), 'mục');
- } catch (error) { console.error(error.message.startsWith('SNAPSHOT_') ? error.message : 'SNAPSHOT_BUILD_FAILED'); process.exitCode = 1; }
+  console.log('site-snapshot-v1:', result.shelves.length, 'kệ;', result.shelves.reduce((n, s) => n + s.items.length, 0), 'mục' + (result.sourceWarnings?.length ? `; ${result.sourceWarnings.length} cảnh báo nguồn` : ''));
+ } catch (error) { const code = error?.message?.startsWith('SNAPSHOT_') ? error.message : 'SNAPSHOT_BUILD_FAILED'; console.error('LEO_THANG ' + code); process.exitCode = 1; }
 }
