@@ -495,10 +495,14 @@ export function extractProductKeys(title) {
 }
 
 function extractModelCodes(title) {
- const matches = [...String(title || '').matchAll(/\b([A-Z]{2,}[- ]?\d{2,}[A-Z0-9-]*)\b/gi)];
+ const matches = [...String(title || '').matchAll(/\b([A-Z]{2,}-?\d{2,}[A-Z0-9-]*)\b/gi)];
  return matches
-  .map(m => m[1].replace(/[- ]/g, '').toUpperCase())
-  .filter(c => c.length >= 6 && !/^(1000W|2000W|100ML|500ML|1000ML|TYPEC|IPHONE\d+|SERIES\d+)$/.test(c));
+  .map(m => m[1].replace(/-/g, '').toUpperCase())
+  .filter(
+   c =>
+    c.length >= 6 &&
+    !/^(?:1000W|2000W|\d+(?:ML|MG|KG|GB|TB|MAH|W|HZ)|TYPEC|IPHONE\d+|SERIES\d+|COMBO\d+|SHAMPOO\d+.*|PACK\d+|SET\d+|SIZE\d+|LEVEL\d+|GRADE\d+|STEP\d+)$/.test(c)
+  );
 }
 
 async function readJsonOptional(file) {
@@ -2998,6 +3002,42 @@ export async function exportStudioBundle({
    x.price_by_platform = priceRows;
   }
  }
+ // 02/12 (CT-03): hydrate verified cross-market lookup pairs from state/out/cross-market-lookup.json when fresh (<= 72h).
+ const crossLookupRaw = await readJsonOptional(join(sourceRoot, 'state/out/cross-market-lookup.json'));
+ const crossLookupByCpsId = new Map();
+ if (crossLookupRaw && Array.isArray(crossLookupRaw.items)) {
+  const expMs = parseTimeMs(crossLookupRaw.expires_at);
+  const genMs = parseTimeMs(crossLookupRaw.generated_at);
+  const fresh = (Number.isFinite(expMs) && expMs > now) || (Number.isFinite(genMs) && now - genMs <= 72 * 3600 * 1000);
+  if (fresh) {
+   for (const rec of crossLookupRaw.items) {
+    if (!rec || !rec.cps_id || !Array.isArray(rec.price_by_platform) || rec.price_by_platform.length < 2) continue;
+    const validRows = rec.price_by_platform.filter(
+     r => r && typeof r.platform === 'string' && Number.isSafeInteger(r.price_vnd) && r.price_vnd > 0 && /^\/go\//.test(String(r.go_path || ''))
+    );
+    if (validRows.length < 2) continue;
+    crossLookupByCpsId.set(String(rec.cps_id), { core_model: rec.core_model, rows: validRows });
+   }
+  }
+ }
+ if (crossLookupByCpsId.size) {
+  for (const item of dealItems) {
+   const hit = crossLookupByCpsId.get(String(item.id));
+   if (!hit) continue;
+   item.canonical_group_key = `model:${hit.core_model}`;
+   item.price_by_platform = hit.rows.map(r => ({
+    itemId: r.platform === 'cellphones' ? item.id : `${r.platform}:${r.sku}`,
+    platform: r.platform,
+    canonical_group_key: `model:${hit.core_model}`,
+    price_vnd: r.price_vnd,
+    goPath: r.go_path,
+    observed_at: r.observed_at || generatedAt,
+    expiresAt: item.expiresAt,
+    shipping_fee_vnd: 0,
+    source: { label: DOMAIN_BY_PLATFORM[r.platform] || r.platform, checkedAt: r.observed_at || generatedAt, goPath: r.go_path }
+   }));
+  }
+ }
 
  dealsShelf.items = balanceDealsShelf(dealItems);
  dealsShelf.status = dealsShelf.items.length ? 'READY' : 'EMPTY';
@@ -5272,6 +5312,20 @@ export async function exportStudioBundle({
     }
    }
    if (best.size) row.crossPlatform = [...best.values()].slice(0, 3);
+   if ((!row.crossPlatform || !row.crossPlatform.length) && crossLookupByCpsId.has(String(row.id))) {
+    const hit = crossLookupByCpsId.get(String(row.id));
+    const ext = hit.rows
+     .filter(r => r.platform !== 'cellphones')
+     .map(r => ({
+      platform: TITLECASE_PLATFORM[r.platform] || r.platform,
+      priceVnd: r.price_vnd,
+      name: String(r.title || '').slice(0, 120),
+      modelCode: hit.core_model,
+      goPath: r.go_path,
+      observedAt: r.observed_at || null
+     }));
+    if (ext.length) row.crossPlatform = ext.slice(0, 3);
+   }
   }
   // 29/11 (PDP '≥ 3 ảnh thật'): official product pictures from scripts/deal-gallery-job.mjs (Tiki product API / CellphoneS product page), <= 7 days old, CSP hosts only.
   const {orderGallery} = await import('./deal-gallery-job.mjs');
