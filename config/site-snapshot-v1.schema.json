@@ -239,9 +239,23 @@
    "properties": {
     "voucher_id": {"$ref": "#/$defs/text"},
     "code": {"$ref": "#/$defs/text"},
+    "platform": {"enum": ["shopee", "tiktokshop", "lazada", "tiki", "cellphones"]},
+    "scope": {"enum": ["platform_wide", "shop", "category"]},
+    "shop_id": {"$ref": "#/$defs/text"},
+    "save_vnd": {"type": "integer", "minimum": 1},
     "discount_vnd": {"type": "integer", "minimum": 1},
+    "min_spend": {"type": "integer", "minimum": 0},
+    "new_user_only": {"type": "boolean"},
+    "category_ids": {"type": "array", "items": {"$ref": "#/$defs/text"}},
+    "kind": {"enum": ["AMOUNT", "PERCENT"]},
+    "value": {"type": "integer", "minimum": 1},
+    "max_discount": {"type": "integer", "minimum": 1},
+    "checked_at": {"type": "string", "format": "date-time"},
     "expires_at": {"type": "string", "format": "date-time"},
-    "source": {"$ref": "#/$defs/source"}
+    "go_path": {"$ref": "#/$defs/goPath"},
+    "goPath": {"$ref": "#/$defs/goPath"},
+    "source": {"$ref": "#/$defs/source"},
+    "terms": {"$ref": "#/$defs/text"}
    }
   },
   "basketCoupon": {"type":"object","additionalProperties":false,"required":["couponId","discount_vnd","backupCoupons","paymentPromo","reason"],"properties":{"couponId":{"$ref":"#/$defs/nullableText"},"discount_vnd":{"type":"number","minimum":0},"backupCoupons":{"type":"array","items":{"type":"object","additionalProperties":false,"required":["couponId","discount_vnd"],"properties":{"couponId":{"$ref":"#/$defs/text"},"discount_vnd":{"type":"number","minimum":1}}}},"paymentPromo":{"anyOf":[{"type":"null"},{"type":"object","additionalProperties":false,"required":["couponId","discount_vnd","method"],"properties":{"couponId":{"$ref":"#/$defs/text"},"discount_vnd":{"type":"number","minimum":1},"method":{"type":"string","enum":["VNPAY","MoMo","ZaloPay","MOMO","ZALOPAY"]}}}]},"reason":{"$ref":"#/$defs/text"}}},
@@ -417,8 +431,18 @@
     }},
     "terms": {"$ref": "#/$defs/nullableText"}, "code": {"$ref": "#/$defs/nullableText"},
     "best_coupon": {"$ref": "#/$defs/bestCoupon"},
+    "coupons_applicable": {"type": "array", "maxItems": 3, "items": {"$ref": "#/$defs/bestCoupon"}},
     "price_after_coupon": {"type": "integer", "minimum": 1},
     "coupon_scope": {"type": "string", "enum": ["toàn sàn", "một shop", "ngành"]},
+    "discountEvidence": {"type": "object", "additionalProperties": false, "required": ["listingPrice", "salePrice", "sourceUrl", "observedAt", "basis"], "properties": {
+     "listingPrice": {"type": "integer", "minimum": 2},
+     "salePrice": {"type": "integer", "minimum": 1},
+     "sourceUrl": {"type": "string", "pattern": "^https://[^\\s<>\"'\\\\]+$"},
+     "observedAt": {"type": "string", "format": "date-time"},
+     "basis": {"const": "SAME_LISTING_SAME_OBSERVATION"}
+    }},
+    "units_sold": {"type": "integer", "minimum": 1},
+    "rating_value": {"type": "number", "minimum": 0, "maximum": 5},
     "marketplaceEvidence": {"type": "object", "additionalProperties": false,
      "required": ["productId", "sourceUrl", "observedAt"], "properties": {
       "productId": {"$ref": "#/$defs/text"},
