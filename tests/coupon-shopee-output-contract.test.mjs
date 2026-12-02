@@ -323,3 +323,76 @@ test('CLI offline: JSON hỏng, tham số sai -> exit 1 + LEO_THANG + output_con
  assert.equal(okOut.output_contract.status, 'PASS');
  assert.deepEqual(okOut.held_reasons, {});
 }));
+
+test('parser tổng dòng: data.data + total_count chuỗi -> giữ mã và tổng nguồn', () => {
+ const rows = sourceFixture.classic.data.data;
+ const parsed = parseCouponEnvelope({data: {data: rows, total_count: '3770'}});
+ assert.equal(parsed.count, 3770);
+ const feed = collectCoupons([{rows: parsed.rows, evidence}], {publisherId, previousRows: rows.length, now: fixtureNow});
+ assert.equal(feed.records[0].discount_value, 30000);
+ assert.equal(feed.records[1].discount_percentage, 15);
+ assert.ok(feed.records.every(row => row.affiliate_url.startsWith('https://go.isclix.com/')));
+});
+
+test('parser tổng dòng: thiếu hoặc sai kiểu tổng -> giữ null, không tự điền số dòng', () => {
+ for (const count of [undefined, 'not-a-number', -1, '9007199254740992']) {
+  assert.equal(parseCouponEnvelope({data: {data: [], total_count: count}}).count, null);
+ }
+});
+
+test('parser tổng dòng: số 0, khoảng trắng và tổng ngoài data -> đọc đúng biên', () => {
+ assert.equal(parseCouponEnvelope({data: {data: [], total_count: '0'}}).count, 0);
+ assert.equal(parseCouponEnvelope({data: {data: [], total: ' 1885 '}}).count, 1885);
+ assert.equal(parseCouponEnvelope({data: {data: []}, total_count: '3770'}).count, 3770);
+ assert.equal(parseCouponEnvelope({data: {data: [], count: '2', total_count: '3770'}}).count, 2);
+});
+
+test('parser tổng dòng: chỉ nhận một trang trong tổng 3770 -> HELD trước xuất bản', async () => withWorkspace(async dir => {
+ const envFile = join(dir, 'fixture.env');
+ await writeFile(envFile, 'ACCESSTRADE_API_TOKEN=fixture\n');
+ let queries = 0;
+ const result = await runCouponJob({execute: true, publisherId, envFile, previousRows: 2}, {
+  now: () => fixtureNow, stateDir: dir, env: {}, waitImpl: async () => {},
+  query: async () => { queries++; throw Error('MUST_NOT_QUERY'); },
+  fetchImpl: async () => new Response(JSON.stringify({data: {data: sourceFixture.classic.data.data, total_count: '3770'}}),
+   {headers: {'content-type': 'application/json'}})
+ });
+ assert.equal(result.status, 'HELD');
+ assert.equal(result.reason, 'COUPON_FETCH_INCOMPLETE');
+ assert.equal(result.provider_count, 3770);
+ assert.equal(result.exit_code, 1);
+ assert.equal(queries, 0);
+}));
+
+test('output-contract: nguồn rỗng, nguồn toàn lỗi và bộ lọc xuất bản bỏ hết -> giữ dữ liệu cũ, LEO_THANG trước truy vấn', async () => withWorkspace(async dir => {
+ const {db, query} = makeD1Sqlite();
+ try {
+  const rows = sourceFixture.classic.data.data;
+  const options = {execute: true, publisherId, previousRows: rows.length, minFirstRun: rows.length,
+   pagesOverride: [{rows, evidence}]};
+  const seeded = await runCouponJob(options, {now: () => fixtureNow, stateDir: dir, env: {}, query});
+  assert.equal(seeded.status, 'PUBLISHED');
+  const oldRows = db.prepare('SELECT * FROM coupon_feed_shopee ORDER BY id').all();
+  const previous = {feeds: {coupons: {records: oldRows.map(row => ({...row, platform: 'shopee'}))}}, links: []};
+  for (const patch of [{pagesOverride: [{rows: [], evidence}]},
+   {pagesOverride: [{rows: rows.map(row => ({...row, coupons: []})), evidence}]}, {}]) {
+   let queries = 0;
+   const result = await runCouponJob({...options, ...patch}, {
+    now: () => fixtureNow, stateDir: dir, env: {},
+    beforePublish: async () => ({acceptedRecords: []}),
+    query: async () => { queries++; throw Error('MUST_NOT_QUERY'); }
+   });
+   assert.equal(result.status, 'HELD');
+   if (Object.keys(patch).length === 0) assert.equal(result.reason, 'COUPON_OUTPUT_CONTRACT_BELOW_HALF');
+   assert.equal(result.records, 0);
+   assert.equal(result.writes, 0);
+   assert.equal(result.output_contract.status, 'HELD');
+   assert.equal(result.escalation, 'LEO_THANG');
+   assert.equal(result.exit_code, 1);
+   assert.equal(queries, 0);
+   assert.deepEqual(db.prepare('SELECT * FROM coupon_feed_shopee ORDER BY id').all(), oldRows);
+   assert.deepEqual(mergeSnapshotFeeds({}, previous, {}, {'coupon-shopee': result}, {now: fixtureNow}).feeds.coupons.records,
+    previous.feeds.coupons.records);
+  }
+ } finally { db.close(); }
+}));

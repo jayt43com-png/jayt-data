@@ -52,17 +52,18 @@ export function parseCouponEnvelope(parsed) {
  if (!parsed || typeof parsed !== 'object' || Array.isArray(parsed) || parsed.success === false || parsed.data?.success === false) {
   throw Error('ENVELOPE_REJECTED');
  }
+ const container = parsed.data && typeof parsed.data === 'object' && !Array.isArray(parsed.data) ? parsed.data : parsed;
+ const count = container.count ?? container.total ?? container.total_count ?? parsed.count ?? parsed.total ?? parsed.total_count ?? null;
  try {
   const base = envelope(parsed);
-  return {rows: base.rows, count: safeCount(base.count)};
+  // Legacy data.data rows also arrive with the newer total/total_count keys.
+  return {rows: base.rows, count: safeCount(count)};
  } catch (error) {
   if (error?.message !== 'ENVELOPE_REJECTED') throw error;
  }
- const container = parsed.data && typeof parsed.data === 'object' && !Array.isArray(parsed.data) ? parsed.data : parsed;
  const rows = [container.items, container.list, container.rows, container.coupons, container.records, container.results].find(Array.isArray);
  if (!rows) throw Error('ENVELOPE_REJECTED');
- const count = safeCount(container.count ?? container.total ?? container.total_count ?? parsed.count ?? parsed.total ?? parsed.total_count ?? null);
- return {rows, count};
+ return {rows, count: safeCount(count)};
 }
 const LIMIT = 50, MAX_PAGES = 200; // the feed reached 5,274 rows on 01/11 and 7,290 on 20/11 (146 pages): 140 pages cut it, every run was HELD COUPON_FETCH_INCOMPLETE and the voucher shelf went empty
 function need(condition, code) { if (!condition) throw Error(code); }
@@ -485,7 +486,7 @@ export async function runCouponJob(options, {fetchImpl = (...args) => globalThis
    if (gates?.acceptedRecords) feed.records = gates.acceptedRecords;
   }
   const output_contract = couponSourceOutput(feed.records.length, {median: contractMedian});
-  if (enforceContract && output_contract.status === 'HELD') {
+  if (feed.records.length === 0 || (enforceContract && output_contract.status === 'HELD')) {
    throw Object.assign(Error('COUPON_OUTPUT_CONTRACT_BELOW_HALF'), {output_contract});
   }
   // The 48h display cutoff moves with collection time. Hash the provider's
