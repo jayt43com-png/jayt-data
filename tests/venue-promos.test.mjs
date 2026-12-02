@@ -9,9 +9,11 @@ import {
   attachVenuePromosToDanang,
   classifyPromoType,
   collectVenuePromos,
+  isValidHttpsUrl,
   normalizePromo,
   parse2lyOffers,
   parseDominosPromos,
+  parseIsoDate,
   parsePasgoDaNangPromo,
   parsePhucLongDetail,
   parseWordPressPromos,
@@ -315,4 +317,107 @@ test('runVenuePromosJob --fixture đạt >= 10 ưu đãi từ >= 5 chuỗi và m
   } finally {
     await rm(dir, { recursive: true, force: true });
   }
+});
+
+test('biên soát B0: chặn ngày 31/02, không lệch múi giờ +7h kép, chặn URL nội bộ/user@host', () => {
+  assert.equal(parseIsoDate('2026-02-31T00:00:00Z'), null);
+  assert.equal(parseIsoDate('2026-02-31'), null);
+  assert.equal(parseIsoDate('2026-12-02T20:00:00'), '2026-12-02');
+  assert.equal(parseIsoDate('2026-12-02T17:30:00Z'), '2026-12-03');
+
+  assert.equal(isValidHttpsUrl('https://localhost/promo'), false);
+  assert.equal(isValidHttpsUrl('https://127.0.0.1/promo'), false);
+  assert.equal(isValidHttpsUrl('https://169.254.169.254/latest'), false);
+  assert.equal(isValidHttpsUrl('https://192.168.1.10/promo'), false);
+  assert.equal(isValidHttpsUrl('https://intranet/promo'), false);
+  assert.equal(isValidHttpsUrl('https://brand.vn@evil.com/promo'), false);
+  assert.equal(isValidHttpsUrl('https://highlandscoffee.com.vn/khuyen-mai'), true);
+});
+
+test('nhãn trung thực soát B0: phân biệt Mua 2 tặng 1, Từ 50.000đ/người, Hoàn tiền, loại hạn ước đoán và không cắt cụt PasGo', () => {
+  const buy2 = normalizePromo(
+    basePromo({
+      title: 'Mua 2 ly Trà, Freeze hoặc MatchaĐI size L tặng 1 ly size S',
+      conditions: 'Áp dụng tại cửa hàng Highlands Coffee Đà Nẵng đến hết 30/12/2026.',
+    }),
+    { now: NOW_VN },
+  );
+  assert.equal(buy2.ok, true);
+  assert.equal(buy2.item.promo_label, 'Mua 2 tặng 1');
+  assert.equal(buy2.item.promo_badge, 'Mua 2 tặng 1 · hạn 30/12');
+
+  const dom = normalizePromo(
+    basePromo({
+      chain_id: 'dominos',
+      chain_name: "Domino's Pizza",
+      title: 'Deal Đôi Bánh Đỉnh - Chỉ Từ 50.000VND/Người',
+      promo_type: 'combo',
+      conditions: 'Combo 2 người từ 118.000đ, áp dụng đến 31/12/2026.',
+      source_url: 'https://dominos.vn/promotion-listing/deal-doi',
+      expires_at: '2026-12-31',
+    }),
+    { now: NOW_VN },
+  );
+  assert.equal(dom.ok, true);
+  assert.equal(dom.item.promo_badge.includes('Combo 50.000đ'), false);
+  assert.equal(dom.item.promo_badge, 'Combo 118.000đ · hạn 31/12');
+
+  const domPerPersonOnly = normalizePromo(
+    basePromo({
+      chain_id: 'dominos',
+      chain_name: "Domino's Pizza",
+      title: 'Deal Đôi Bánh Đỉnh - Chỉ Từ 50.000VND/Người',
+      promo_type: 'combo',
+      conditions: 'Áp dụng cho nhóm từ 2 người tại cửa hàng Đà Nẵng đến hết 31/12/2026.',
+      source_url: 'https://dominos.vn/promotion-listing/deal-doi-2',
+      expires_at: '2026-12-31',
+    }),
+    { now: NOW_VN },
+  );
+  assert.equal(domPerPersonOnly.ok, true);
+  assert.equal(domPerPersonOnly.item.promo_badge, 'Từ 50.000đ/người · hạn 31/12');
+
+  const cashback = normalizePromo(
+    basePromo({
+      chain_id: 'phuc-long',
+      chain_name: 'Phúc Long Coffee & Tea',
+      title: 'CÙNG VIETCOMBANK CHẠM APPLE PAY TẠI PHÚC LONG, NHẬN HOÀN TIỀN ĐẾN 105.000Đ',
+      promo_type: 'vnd',
+      conditions: 'Hoàn tiền đến 105.000đ cho giao dịch Apple Pay từ 65.000đ.',
+      source_url: 'https://phuclong.com.vn/khuyen-mai/apple-pay',
+      expires_at: '2027-02-17',
+    }),
+    { now: NOW_VN },
+  );
+  assert.equal(cashback.ok, true);
+  assert.match(cashback.item.promo_badge, /^Hoàn đến 105\.000đ/);
+
+  const estimatedExpiry = normalizePromo(
+    basePromo({
+      chain_id: 'phuc-long',
+      chain_name: 'Phúc Long Coffee & Tea',
+      title: 'Combo Giáng sinh 99K: 1 ly size L + 1 bánh',
+      promo_type: 'combo',
+      conditions: 'Phúc Long chưa công bố ngày kết thúc. Ước đoán đến Giáng sinh.',
+      source_url: 'https://2ly.vn/phuc-long#xmas',
+      expires_at: '2026-12-25',
+    }),
+    { now: NOW_VN },
+  );
+  assert.equal(estimatedExpiry.ok, false);
+  assert.equal(estimatedExpiry.reason, 'unannounced_expiry');
+
+  const htmlPasgo = `<h1>Thai Market Restaurant - Yên Bái</h1>
+    <input name="sfDateFrom" value="02/12/2026">
+    <div>Ưu đãi tặng kèm: Áp dụng đến hết 31/12/2026 Sản phẩm Ưu đãi giảm - 15% thực đơn alacarte. Đặt chỗ trước ít nhất 01 tiếng qua PasGo. II. Lưu ý khác</div>`;
+  const pg = parsePasgoDaNangPromo(htmlPasgo, {
+    pageUrl: 'https://pasgo.vn/nha-hang/thai-market-restaurant-yen-bai-5615',
+    now: NOW_VN,
+  });
+  assert.ok(pg);
+  assert.equal(/Ưu đã(?!i)/u.test(pg.conditions), false);
+  assert.match(pg.conditions, /Ưu đãi/);
+  assert.match(pg.conditions, /Đặt chỗ trước/i);
+  assert.equal(pg.da_nang_branches.length, 1);
+  assert.match(pg.da_nang_branches[0], /Yên Bái/i);
 });
