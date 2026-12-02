@@ -1159,3 +1159,139 @@ test('25. Tích hợp export-studio-bundle: makeVerifiedRoute và enrichProductD
   assert.equal(hhPriceRow.price_vnd, 11990000);
   assert.equal(hhPriceRow.goPath, hhRoute.goPath);
 });
+
+// 26. Luật Hiến pháp bọc affiliate: mọi dòng CPS & Hoàng Hà Mobile đều phải bọc qua deeplink AccessTrade đã duyệt + /go/snapshot-<24hex>, 0 link trần
+test('26. Export bọc mọi link so sánh sàn (CPS + Hoàng Hà) qua deeplink AccessTrade đã duyệt và /go/snapshot-<24hex>', async () => {
+  const {
+    wrapCrossMarketAffiliateUrl,
+    resolveVerifiedCrossMarketRows,
+    isValidSnapshotAffLink,
+    isValidRouteEntry,
+  } = await import('../scripts/export-studio-bundle.mjs');
+
+  const routeMap = new Map();
+  const rawRec = {
+    cps_id: 'cellphones:cellphones.com.vn:3049_100',
+    core_model: 'GR-B256BL',
+    price_by_platform: [
+      {
+        platform: 'cellphones',
+        sku: '3049_100',
+        price_vnd: 12190000,
+        source_url: 'https://cellphones.com.vn/tu-lanh-lg-gr-b256bl.html',
+      },
+      {
+        platform: 'hoanghamobile',
+        sku: '44901',
+        price_vnd: 11990000,
+        source_url: 'https://hoanghamobile.com/dien-may/lg-gr-b256bl',
+      },
+    ],
+  };
+
+  const resolved = resolveVerifiedCrossMarketRows(rawRec, routeMap);
+  assert.ok(resolved, 'Cặp hợp lệ phải được giữ lại và bọc affiliate');
+  assert.equal(resolved.rows.length, 2);
+  assert.equal(routeMap.size, 2, 'Cả 2 sàn đều phải được đăng ký vào routeMap');
+  for (const row of resolved.rows) {
+    assert.match(row.go_path, /^\/go\/snapshot-[0-9a-f]{24}$/);
+    assert.equal(isValidSnapshotAffLink(row.affiliate_url), true);
+    assert.ok(row.affiliate_url.startsWith('https://go.isclix.com/deep_link/7056405346456083290/'));
+    const hash = row.go_path.slice('/go/snapshot-'.length);
+    const route = routeMap.get(hash);
+    assert.ok(route && isValidRouteEntry(route), `Route ${row.go_path} phải tồn tại và hợp lệ trong routeMap`);
+  }
+
+  // Kiểm tra wrapCrossMarketAffiliateUrl từ chối URL không hợp lệ
+  assert.equal(wrapCrossMarketAffiliateUrl('http://hoanghamobile.com/a', 'hoanghamobile'), null);
+  assert.equal(wrapCrossMarketAffiliateUrl('https://evil.example/a', 'hoanghamobile'), null);
+  assert.equal(wrapCrossMarketAffiliateUrl('https://fptshop.com.vn/a', 'fptshop'), null);
+  assert.equal(wrapCrossMarketAffiliateUrl('https://cellphones.com.vn/a', 'hoanghamobile'), null);
+});
+
+// 27. Ca âm bắt buộc (TĐH): link không bọc được affiliate thì BỎ HẲN CẶP khỏi bundle, không đăng ký route, không rò link trần
+test('27. Ca âm: link không bọc được (URL trần không thuộc allowlist/thiếu chiến dịch/HTTP) -> bỏ cặp khỏi bundle', async () => {
+  const { resolveVerifiedCrossMarketRows } = await import('../scripts/export-studio-bundle.mjs');
+
+  const cases = [
+    // Hoàng Hà dùng HTTP không bảo mật
+    {
+      cps_id: 'cps-neg-1',
+      core_model: 'GR-B256BL',
+      price_by_platform: [
+        { platform: 'cellphones', sku: '1', price_vnd: 12000000, source_url: 'https://cellphones.com.vn/a.html' },
+        { platform: 'hoanghamobile', sku: '2', price_vnd: 11900000, source_url: 'http://hoanghamobile.com/a' },
+      ],
+    },
+    // Sàn lạ không có chiến dịch AccessTrade đã duyệt
+    {
+      cps_id: 'cps-neg-2',
+      core_model: 'GR-B256BL',
+      price_by_platform: [
+        { platform: 'cellphones', sku: '1', price_vnd: 12000000, source_url: 'https://cellphones.com.vn/a.html' },
+        { platform: 'unknownshop', sku: '2', price_vnd: 11900000, source_url: 'https://unknownshop.vn/a' },
+      ],
+    },
+    // Thiếu URL hoàn toàn ở 1 sàn
+    {
+      cps_id: 'cps-neg-3',
+      core_model: 'GR-B256BL',
+      price_by_platform: [
+        { platform: 'cellphones', sku: '1', price_vnd: 12000000, source_url: 'https://cellphones.com.vn/a.html' },
+        { platform: 'hoanghamobile', sku: '2', price_vnd: 11900000, source_url: '' },
+      ],
+    },
+    // Sai domain: ghi platform=hoanghamobile nhưng trỏ sang domain khác
+    {
+      cps_id: 'cps-neg-4',
+      core_model: 'GR-B256BL',
+      price_by_platform: [
+        { platform: 'cellphones', sku: '1', price_vnd: 12000000, source_url: 'https://cellphones.com.vn/a.html' },
+        { platform: 'hoanghamobile', sku: '2', price_vnd: 11900000, source_url: 'https://tiki.vn/fake-p1.html' },
+      ],
+    },
+  ];
+
+  for (const badRec of cases) {
+    const routeMap = new Map();
+    const res = resolveVerifiedCrossMarketRows(badRec, routeMap);
+    assert.equal(res, null, `Phải bỏ hẳn cặp ${badRec.cps_id} khi không bọc được đủ 2 sàn`);
+    assert.equal(routeMap.size, 0, `Không được đăng ký route rác cho cặp bị loại ${badRec.cps_id}`);
+  }
+});
+
+// 28. Ca âm lệch giá > 40% (soát 2 cặp WA14CG5745BVSV 40.1% và RS70F65Q3TSV 50.0%): bị loại ở cả lookup và export
+test('28. Ca âm: cặp lệch giá > 40% bị loại ở cả evaluateCandidateAgainstGates và resolveVerifiedCrossMarketRows', async () => {
+  const { resolveVerifiedCrossMarketRows } = await import('../scripts/export-studio-bundle.mjs');
+
+  const cps = makeSampleCpsItem({
+    brand: 'Samsung',
+    title: 'Tủ lạnh Samsung Side By Side 655L 2025 (RS70F65Q3TSV)',
+    raw_model: 'RS70F65Q3TSV',
+    core_model: 'RS70F65Q3TSV',
+    price_vnd: 22480000,
+    specs: extractCapacitySpecs('Tủ lạnh Samsung Side By Side 655L 2025 (RS70F65Q3TSV)'),
+  });
+  const hh50pct = {
+    sku: '9911',
+    name: 'Tủ lạnh Samsung Inverter 655 lít Side By Side RS70F65Q3TSV',
+    price: 14990000,
+    url: 'https://hoanghamobile.com/tu-lanh/samsung-rs70f65q3tsv',
+  };
+  assert.equal(evaluateCandidateAgainstGates(cps, hh50pct, 'hoanghamobile').reason, 'price_spread_over_40pct');
+
+  const routeMap = new Map();
+  const exportRes = resolveVerifiedCrossMarketRows(
+    {
+      cps_id: 'cps-outlier-50',
+      core_model: 'RS70F65Q3TSV',
+      price_by_platform: [
+        { platform: 'cellphones', sku: '1', price_vnd: 22480000, source_url: 'https://cellphones.com.vn/rs70.html' },
+        { platform: 'hoanghamobile', sku: '2', price_vnd: 14990000, source_url: 'https://hoanghamobile.com/tu-lanh/rs70' },
+      ],
+    },
+    routeMap
+  );
+  assert.equal(exportRes, null, 'Export phải loại cặp lệch giá > 40%');
+  assert.equal(routeMap.size, 0);
+});

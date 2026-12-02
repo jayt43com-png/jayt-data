@@ -584,6 +584,91 @@ export function makeVerifiedRoute(affLink, destinationUrl, platform) {
  };
 }
 
+export const APPROVED_CROSS_CAMPAIGNS = Object.freeze({
+ cellphones: '6259155740535091857',
+ hoanghamobile: '5229340396064683522',
+ tiki: '4348614231480407268',
+ lazada: '5087153089503673507',
+ shopee: '4751584435713464237'
+});
+export const MAX_CROSS_PRICE_SPREAD = 1.4;
+
+/**
+ * Wrap a cross-market product URL into an approved AccessTrade deeplink (same constitution rule as B8 Highlands).
+ * Never returns a raw/unwrapped URL; returns null if the URL or platform cannot be safely wrapped.
+ */
+export function wrapCrossMarketAffiliateUrl(rawUrl, platform) {
+ const plat = String(platform || '').trim().toLowerCase();
+ const campaignId = APPROVED_CROSS_CAMPAIGNS[plat];
+ if (!campaignId || typeof rawUrl !== 'string') return null;
+ const trimmed = rawUrl.trim();
+ if (!trimmed) return null;
+ if (isValidSnapshotAffLink(trimmed)) {
+  try {
+   const parsedAff = new URL(trimmed);
+   const destUrl = parsedAff.searchParams.get('url') || '';
+   if (!isValidSnapshotDestUrl(destUrl)) return null;
+   // Enforce approved campaign path for this platform (never accept bare /deep_link/<pub> without campaign or wrong host).
+   const destHost = new URL(destUrl).hostname.toLowerCase();
+   const expectedDomain = DOMAIN_BY_PLATFORM[plat];
+   if (!expectedDomain || (destHost !== expectedDomain && !destHost.endsWith('.' + expectedDomain))) return null;
+   const canonicalAff = `${AFF_PREFIX}/${campaignId}?url=${encodeURIComponent(destUrl)}`;
+   return isValidSnapshotAffLink(canonicalAff) ? {affLink: canonicalAff, destUrl} : null;
+  } catch {
+   return null;
+  }
+ }
+ if (!isValidSnapshotDestUrl(trimmed)) return null;
+ try {
+  const destHost = new URL(trimmed).hostname.toLowerCase();
+  const expectedDomain = DOMAIN_BY_PLATFORM[plat];
+  if (!expectedDomain || (destHost !== expectedDomain && !destHost.endsWith('.' + expectedDomain))) return null;
+ } catch {
+  return null;
+ }
+ const wrapped = `${AFF_PREFIX}/${campaignId}?url=${encodeURIComponent(trimmed)}`;
+ return isValidSnapshotAffLink(wrapped) ? {affLink: wrapped, destUrl: trimmed} : null;
+}
+
+/**
+ * Resolve & wrap every platform row of a cross-market lookup record into verified /go/snapshot-<24hex> routes.
+ * Drops the ENTIRE pair (returns null) if fewer than 2 distinct platforms can be wrapped via approved AccessTrade deeplink
+ * or if the price spread across platforms exceeds MAX_CROSS_PRICE_SPREAD (40%).
+ */
+export function resolveVerifiedCrossMarketRows(rec, routeMap) {
+ if (!rec || !rec.cps_id || !Array.isArray(rec.price_by_platform) || rec.price_by_platform.length < 2) return null;
+ const validRows = [];
+ const seenPlatforms = new Set();
+ const stagedRoutes = [];
+ for (const r of rec.price_by_platform) {
+  if (!r || typeof r.platform !== 'string' || !Number.isSafeInteger(r.price_vnd) || r.price_vnd <= 0) continue;
+  const plat = String(r.platform).trim().toLowerCase();
+  if (!APPROVED_CROSS_CAMPAIGNS[plat] || seenPlatforms.has(plat)) continue;
+  const candidateUrl = r.affiliate_url || r.aff_link || r.source_url || '';
+  const wrapped = wrapCrossMarketAffiliateUrl(candidateUrl, plat);
+  if (!wrapped) continue;
+  const route = makeVerifiedRoute(wrapped.affLink, wrapped.destUrl, plat);
+  if (!route || !/^\/go\/snapshot-[0-9a-f]{24}$/.test(route.goPath)) continue;
+  seenPlatforms.add(plat);
+  stagedRoutes.push({affLink: wrapped.affLink, destUrl: wrapped.destUrl, plat});
+  validRows.push({
+   ...r,
+   platform: plat,
+   affiliate_url: wrapped.affLink,
+   aff_link: wrapped.affLink,
+   go_path: route.goPath
+  });
+ }
+ if (validRows.length < 2) return null;
+ const prices = validRows.map(r => r.price_vnd);
+ const minP = Math.min(...prices), maxP = Math.max(...prices);
+ if (minP <= 0 || maxP / minP > MAX_CROSS_PRICE_SPREAD) return null;
+ if (routeMap instanceof Map) {
+  for (const st of stagedRoutes) registerRoute(routeMap, st.affLink, st.destUrl, st.plat);
+ }
+ return {core_model: rec.core_model, rows: validRows};
+}
+
 /** Check whether a remote image URL belongs to an official marketplace CDN and is non-AI/non-SVG. */
 export function allowedMarketplaceImageUrl(rawUrl, platform) {
  if (typeof rawUrl !== 'string' || !rawUrl.startsWith('https://') || /[\x00-\x1f\x7f\s<>'"\\]/.test(rawUrl)) return false;
@@ -2843,7 +2928,7 @@ export async function exportStudioBundle({
 
  // Supplement Tiki/CellphoneS for liveDealsMulti & Tier-A savings + affordable accessories + exact cross-platform model matches.
  const crossModelIds = new Set();
- // 02/12 (CT-03/QD-04): read verified cross-market lookup early so matched CellphoneS models are prioritized onto the deals shelf.
+ // 02/12 (CT-03/QD-04): read verified cross-market lookup early, wrap every platform link via approved AccessTrade deeplink + /go/snapshot-<24hex>; drop any pair whose link cannot be wrapped.
  const crossLookupRaw = await readJsonOptional(join(sourceRoot, 'state/out/cross-market-lookup.json'));
  const crossLookupByCpsId = new Map();
  const crossLookupByModel = new Map();
@@ -2853,21 +2938,8 @@ export async function exportStudioBundle({
   const fresh = (Number.isFinite(expMs) && expMs > now) || (Number.isFinite(genMs) && now - genMs <= 72 * 3600 * 1000);
   if (fresh) {
    for (const rec of crossLookupRaw.items) {
-    if (!rec || !rec.cps_id || !Array.isArray(rec.price_by_platform) || rec.price_by_platform.length < 2) continue;
-    const validRows = [];
-    for (const r of rec.price_by_platform) {
-     if (!r || typeof r.platform !== 'string' || !Number.isSafeInteger(r.price_vnd) || r.price_vnd <= 0) continue;
-     let resolvedGoPath = typeof r.go_path === 'string' ? r.go_path.trim() : '';
-     if (r.platform === 'hoanghamobile' && typeof r.aff_link === 'string' && typeof r.source_url === 'string') {
-      const reg = registerRoute(routeMap, r.aff_link, r.source_url, 'hoanghamobile');
-      if (!reg) continue;
-      resolvedGoPath = reg.goPath;
-     }
-     if (!/^\/go\//.test(resolvedGoPath)) continue;
-     validRows.push({ ...r, go_path: resolvedGoPath });
-    }
-    if (validRows.length < 2) continue;
-    const entry = { core_model: rec.core_model, rows: validRows };
+    const entry = resolveVerifiedCrossMarketRows(rec, routeMap);
+    if (!entry) continue;
     crossLookupByCpsId.set(String(rec.cps_id), entry);
     if (rec.core_model) crossLookupByModel.set(String(rec.core_model).toUpperCase(), entry);
     crossModelIds.add(String(rec.cps_id));
@@ -3051,7 +3123,7 @@ export async function exportStudioBundle({
    x.price_by_platform = priceRows;
   }
  }
- // 02/12 (CT-03/QD-04): hydrate verified cross-market lookup pairs (pre-loaded above before wantCross selection).
+ // 02/12 (CT-03/QD-04): hydrate verified cross-market lookup pairs (all links strictly wrapped via /go/snapshot-<24hex> & approved AccessTrade deeplink; zero bare URLs).
  if (crossLookupByCpsId.size || crossLookupByModel.size) {
   for (const item of dealItems) {
    let hit = crossLookupByCpsId.get(String(item.id));
@@ -3064,23 +3136,36 @@ export async function exportStudioBundle({
     }
    }
    if (!hit) continue;
+   const hydratedRows = hit.rows
+    .map(r => {
+     const goPath = r.platform === 'cellphones' && /^\/go\/snapshot-[0-9a-f]{24}$/.test(String(item.goPath || ''))
+      ? item.goPath
+      : r.go_path;
+     if (!/^\/go\/snapshot-[0-9a-f]{24}$/.test(String(goPath || '')) || !isValidSnapshotAffLink(r.affiliate_url)) return null;
+     const checkedAt = r.platform === 'cellphones' ? (item.source?.checkedAt || generatedAt) : (r.observed_at || generatedAt);
+     return {
+      itemId: r.platform === 'cellphones' ? item.id : `${r.platform}:${r.sku}`,
+      platform: r.platform,
+      canonical_group_key: `model:${hit.core_model}`,
+      price_vnd: r.platform === 'cellphones' ? item.priceVnd : r.price_vnd,
+      goPath,
+      affiliate_url: r.affiliate_url,
+      observed_at: checkedAt,
+      expiresAt: item.expiresAt,
+      shipping_fee_vnd: 0,
+      source: {
+       label: DOMAIN_BY_PLATFORM[r.platform] || r.platform,
+       checkedAt,
+       goPath
+      }
+     };
+    })
+    .filter(Boolean);
+   if (hydratedRows.length < 2) continue;
+   const prices = hydratedRows.map(r => r.price_vnd);
+   if (Math.max(...prices) / Math.min(...prices) > MAX_CROSS_PRICE_SPREAD) continue;
    item.canonical_group_key = `model:${hit.core_model}`;
-   item.price_by_platform = hit.rows.map(r => ({
-    itemId: r.platform === 'cellphones' ? item.id : `${r.platform}:${r.sku}`,
-    platform: r.platform,
-    canonical_group_key: `model:${hit.core_model}`,
-    price_vnd: r.platform === 'cellphones' ? item.priceVnd : r.price_vnd,
-    goPath: r.platform === 'cellphones' ? item.goPath : r.go_path,
-    observed_at: r.platform === 'cellphones' ? (item.source?.checkedAt || generatedAt) : (r.observed_at || generatedAt),
-    expiresAt: item.expiresAt,
-    shipping_fee_vnd: 0,
-    source: {
-     label: DOMAIN_BY_PLATFORM[r.platform] || r.platform,
-     checkedAt: r.platform === 'cellphones' ? (item.source?.checkedAt || generatedAt) : (r.observed_at || generatedAt),
-     goPath: r.platform === 'cellphones' ? item.goPath : r.go_path,
-     ...(r.source_url ? { url: r.source_url } : {})
-    }
-   }));
+   item.price_by_platform = hydratedRows;
   }
  }
 

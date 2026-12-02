@@ -13,6 +13,14 @@ import { fileURLToPath } from 'node:url';
 
 export const DEFAULT_PUBLISHER_ID = '7056405346456083290';
 export const HOANGHAMOBILE_CAMPAIGN_ID = '5229340396064683522';
+export const APPROVED_AT_CAMPAIGNS = Object.freeze({
+  cellphones: '6259155740535091857',
+  hoanghamobile: '5229340396064683522',
+  tiki: '4348614231480407268',
+  lazada: '5087153089503673507',
+  shopee: '4751584435713464237',
+});
+export const MAX_HOANGHA_PRICE_SPREAD = 1.4;
 export const DEFAULT_MAX_MODELS = 45;
 export const MAX_MERCHANT_FEED_MODELS = 1000;
 export const DEFAULT_BUDGET_AT_TIKI = 45;
@@ -493,11 +501,30 @@ export function detectUsedKeyword(text) {
   return null;
 }
 
-export function buildHoangHaAffLink(productUrl, publisherId = DEFAULT_PUBLISHER_ID, campaignId = HOANGHAMOBILE_CAMPAIGN_ID) {
-  if (!isValidPlatformHttpsUrl(productUrl, 'hoanghamobile')) return null;
+export function wrapApprovedAccessTradeDeeplink(productUrl, platform, publisherId = DEFAULT_PUBLISHER_ID) {
+  const campaignId = APPROVED_AT_CAMPAIGNS[platform];
+  if (!campaignId) return null;
+  if (!isValidPlatformHttpsUrl(productUrl, platform)) return null;
   const cleanUrl = String(productUrl).trim();
   if (/[\x00-\x1f\x7f\s#]/.test(cleanUrl) || cleanUrl.length > 3500) return null;
+  let parsed;
+  try {
+    parsed = new URL(cleanUrl);
+  } catch {
+    return null;
+  }
+  if (parsed.protocol !== 'https:' || parsed.username || parsed.password || parsed.port) return null;
   return `https://go.isclix.com/deep_link/${publisherId}/${campaignId}?url=${encodeURIComponent(cleanUrl)}`;
+}
+
+export function buildHoangHaAffLink(productUrl, publisherId = DEFAULT_PUBLISHER_ID, campaignId = HOANGHAMOBILE_CAMPAIGN_ID) {
+  if (campaignId !== HOANGHAMOBILE_CAMPAIGN_ID) {
+    if (!isValidPlatformHttpsUrl(productUrl, 'hoanghamobile')) return null;
+    const cleanUrl = String(productUrl).trim();
+    if (/[\x00-\x1f\x7f\s#]/.test(cleanUrl) || cleanUrl.length > 3500) return null;
+    return `https://go.isclix.com/deep_link/${publisherId}/${campaignId}?url=${encodeURIComponent(cleanUrl)}`;
+  }
+  return wrapApprovedAccessTradeDeeplink(productUrl, 'hoanghamobile', publisherId);
 }
 
 export function buildSnapshotGoPathFromAffLink(affLink) {
@@ -655,6 +682,13 @@ export function evaluateCandidateAgainstGates(cpsItem, candidate, platform, opti
   if (ratio > MAX_PRICE_RATIO) {
     return { matched: false, reason: 'price_ratio_high', detail: ratio.toFixed(3) };
   }
+  // Soát chặt cặp Hoàng Hà Mobile: loại cặp lệch giá > 40% (nghi khác đời/biến thể hoặc giá cũ)
+  if (platform === 'hoanghamobile') {
+    const spread = Math.max(candPrice, cpsPrice) / Math.min(candPrice, cpsPrice);
+    if (spread > MAX_HOANGHA_PRICE_SPREAD) {
+      return { matched: false, reason: 'price_spread_over_40pct', detail: spread.toFixed(3) };
+    }
+  }
 
   // Chốt 4c: link đích HTTPS hợp lệ đúng domain sàn
   const sourceUrl = String(
@@ -664,13 +698,14 @@ export function evaluateCandidateAgainstGates(cpsItem, candidate, platform, opti
     return { matched: false, reason: 'invalid_url' };
   }
 
-  // Chốt 4d: đường dẫn /go/ hợp lệ (với Hoàng Hà Mobile: gắn aff_link AccessTrade chuẩn + /go/snapshot-<hash>)
+  // Chốt 4d: đường dẫn /go/ hợp lệ (với Hoàng Hà Mobile: bắt buộc bọc deeplink AccessTrade đã duyệt + /go/snapshot-<24hex>)
   let affLink = null;
   let goPath = null;
   if (platform === 'hoanghamobile') {
-    affLink = buildHoangHaAffLink(sourceUrl);
+    affLink = wrapApprovedAccessTradeDeeplink(sourceUrl, 'hoanghamobile');
     goPath = affLink ? buildSnapshotGoPathFromAffLink(affLink) : null;
   } else {
+    affLink = wrapApprovedAccessTradeDeeplink(sourceUrl, platform);
     goPath = buildGoPath(platform, candSku || cpsItem.core_model, sourceUrl, candidate.go_path ?? candidate.goPath);
   }
   if (!goPath) {
@@ -691,7 +726,7 @@ export function evaluateCandidateAgainstGates(cpsItem, candidate, platform, opti
       title: candTitle,
       price_vnd: candPrice,
       source_url: sourceUrl,
-      ...(affLink ? { aff_link: affLink } : {}),
+      ...(affLink ? { affiliate_url: affLink, aff_link: affLink } : {}),
       go_path: goPath,
       observed_at: observedAt,
       matched_model: cpsItem.core_model,
@@ -1279,13 +1314,19 @@ export async function runCrossMarketLookup(options = {}) {
   function registerExternalMatch(cpsItem, entry, nowIso) {
     let record = matchedByCpsId.get(cpsItem.cps_id);
     if (!record) {
+      const cpsAff = wrapApprovedAccessTradeDeeplink(cpsItem.source_url, 'cellphones');
+      const cpsSnapshotGo =
+        typeof cpsItem.go_path === 'string' && /^\/go\/snapshot-[0-9a-f]{24}$/.test(cpsItem.go_path)
+          ? cpsItem.go_path
+          : (cpsAff ? buildSnapshotGoPathFromAffLink(cpsAff) : cpsItem.go_path);
       const cpsEntry = {
         platform: 'cellphones',
         sku: cpsItem.sku,
         title: cpsItem.title,
         price_vnd: cpsItem.price_vnd,
         source_url: cpsItem.source_url,
-        go_path: cpsItem.go_path,
+        ...(cpsAff ? { affiliate_url: cpsAff, aff_link: cpsAff } : {}),
+        go_path: cpsSnapshotGo,
         observed_at: cpsItem.observed_at || nowIso,
         matched_model: cpsItem.core_model,
       };
