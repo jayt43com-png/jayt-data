@@ -5459,13 +5459,22 @@ export async function exportStudioBundle({
  // Chot: moi link mua tham chieu phai co route; thieu -> dung export (giu goi cu, vong-du-lieu bao FAIL), khong day link chet len.
  { const have = new Set(slimRoutes.map(r => r.goPath)); const missing = [...referencedGoPaths].filter(p => !have.has(p));
    if (missing.length) throw new Error(`BUNDLE_GO_ROUTE_MISSING ${missing.length}: ${missing.slice(0, 5).join(', ')}`); }
+ // 02/12 TĐH (nối B2): ưu đãi ví thật từ data/wallet-promos-*.json (job src/app-offers/*). Thiếu tệp thì rỗng, không bịa.
+ let walletPromos = [];
+ try {
+  const {selectWalletPromos} = await import('../lib/wallet-promos-bundle.mjs');
+  const srcs = [];
+  for (const n of ['wallet-promos-vnpay-momo.json', 'wallet-promos-zalopay.json']) { try { srcs.push(JSON.parse(await readFile(fileURLToPath(new URL('../data/' + n, import.meta.url)), 'utf8'))); } catch {} }
+  walletPromos = selectWalletPromos(srcs, {now});
+ } catch (e) { console.error('wallet-promos skipped: ' + String(e?.message ?? e).slice(0, 80)); }
  const bundle = {
   schema: BUNDLE_SCHEMA,
   generatedAt,
   snapshot,
   routes: slimRoutes.filter(r => referencedGoPaths.has(r.goPath)),
   liveDealsMulti,
-  liveCouponsMulti
+  liveCouponsMulti,
+  walletPromos
  };
 
  const validationErrors = validateExportedBundle(bundle, {now, maxLiveAgeMs});
