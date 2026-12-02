@@ -5598,6 +5598,13 @@ export async function exportStudioBundle({
  if (Array.isArray(snapshot?.shelves)) {
   snapshot.shelves = attachFinalPriceViews(snapshot.shelves, snapshot.voucherHub, walletPromos, stackingRules, now);
  }
+ // 02/12 B0: nối ưu đãi quán Đà Nẵng & chiến dịch F&B/dịch vụ AccessTrade đã duyệt (Highlands, TCH, Ding Tea...) từ state/out/venue-promos.json vào khối Đà Nẵng có sẵn (không thêm kệ mới).
+ try {
+  const {attachVenuePromosAndCampaignsToDanang} = await import('./at-campaigns-promos-job.mjs');
+  const vpDoc = await readJsonOptional(join(sourceRoot, 'state/out/venue-promos.json'))
+   ?? await readJsonOptional(fileURLToPath(new URL('../state/out/venue-promos.json', import.meta.url)));
+  if (vpDoc) attachVenuePromosAndCampaignsToDanang(snapshot, vpDoc, {now});
+ } catch (e) { console.error('venue-promos-at skipped: ' + String(e?.message ?? e).slice(0, 80)); }
  const bundle = {
   schema: BUNDLE_SCHEMA,
   generatedAt,

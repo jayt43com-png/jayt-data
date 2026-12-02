@@ -184,6 +184,14 @@ jobs:
       - name: Generate assistant packages from accepted local feeds (every 2 hours)
         if: env.FIXTURES != 'true' && (github.event_name == 'workflow_dispatch' || github.event.schedule == '0 */2 * * *')
         run: node scripts/assistant-and-combo-generator.mjs
+      - name: Scan approved AccessTrade F&B/service campaigns & wrap affiliate deeplinks
+        run: |
+          node --test tests/at-campaigns-promos.test.mjs
+          if [ "${{ env.FIXTURES }}" != "true" ] && [ -n "${{ secrets.ACCESSTRADE_API_TOKEN }}" ]; then
+            node scripts/at-campaigns-promos-job.mjs
+          fi
+        env:
+          ACCESSTRADE_API_TOKEN: ${{ secrets.ACCESSTRADE_API_TOKEN }}
       # The even-hour schedule rebuilds swipeDecks with every accepted snapshot (Q11).
       # FABLE_E (cloud run while the desk machine is off, free tools only): kill switch + D1 budget <= 3M rows/day. A refused run is a clean skip (exit 0), the next hour tries again.
       # Off by default: set the repository variable JAYT_CLOUD_FEED_ENABLED=true to allow live runs. No figure for today's rows = no D1 spend.
