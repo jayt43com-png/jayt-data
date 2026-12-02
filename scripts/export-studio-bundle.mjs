@@ -6125,11 +6125,11 @@ export async function exportStudioBundle({
    if (missing.length) throw new Error(`BUNDLE_GO_ROUTE_MISSING ${missing.length}: ${missing.slice(0, 5).join(', ')}`); }
  // 02/12 TĐH (nối B2): ưu đãi ví thật từ data/wallet-promos-*.json (job src/app-offers/*). Thiếu tệp thì rỗng, không bịa.
  let walletPromos = [];
+ const walletRawSources = [];
  try {
   const {selectWalletPromos} = await import('../lib/wallet-promos-bundle.mjs');
-  const srcs = [];
-  for (const n of ['wallet-promos-vnpay-momo.json', 'wallet-promos-zalopay.json']) { try { srcs.push(JSON.parse(await readFile(fileURLToPath(new URL('../data/' + n, import.meta.url)), 'utf8'))); } catch {} }
-  walletPromos = selectWalletPromos(srcs, {now});
+  for (const n of ['wallet-promos-vnpay-momo.json', 'wallet-promos-zalopay.json']) { try { walletRawSources.push(JSON.parse(await readFile(fileURLToPath(new URL('../data/' + n, import.meta.url)), 'utf8'))); } catch {} }
+  walletPromos = selectWalletPromos(walletRawSources, {now});
  } catch (e) { console.error('wallet-promos skipped: ' + String(e?.message ?? e).slice(0, 80)); }
  // 02/12 TĐH (nối B6): ghi final_price_view lên món kệ deals theo luật ghép đã xác minh.
  const stackingRules = await loadStackingRulesOnce();
@@ -6151,6 +6151,19 @@ export async function exportStudioBundle({
    } catch (e) { console.error('venue-promos-at skipped: ' + String(e?.message ?? e).slice(0, 80)); }
   }
  } catch (e) { console.error('venue-promos skipped: ' + String(e?.message ?? e).slice(0, 80)); }
+ // 02/12 B8: bộ mẹo săn mã có căn cứ theo loại (ca-phe, do-an, sach, cong-nghe, thoi-trang), <=22 từ, kèm go_path affiliate và hạn thật; hết hạn tự rơi.
+ let meo_theo_loai = {'ca-phe': [], 'do-an': [], sach: [], 'cong-nghe': [], 'thoi-trang': []};
+ try {
+  const {attachMeoTheoLoai} = await import('../lib/meo-san-ma.mjs');
+  const meoRes = attachMeoTheoLoai(snapshot, {
+   venuePromos,
+   walletPromos,
+   walletSources: walletRawSources,
+   allowedSnapshotRoutes: referencedGoPaths,
+   now
+  });
+  meo_theo_loai = meoRes.meo_theo_loai;
+ } catch (e) { console.error('meo-san-ma skipped: ' + String(e?.message ?? e).slice(0, 80)); }
  const bundle = {
   schema: BUNDLE_SCHEMA,
   generatedAt,
@@ -6159,7 +6172,8 @@ export async function exportStudioBundle({
   liveDealsMulti,
   liveCouponsMulti,
   walletPromos,
-  venuePromos
+  venuePromos,
+  meo_theo_loai
  };
 
  const validationErrors = validateExportedBundle(bundle, {now, maxLiveAgeMs});
