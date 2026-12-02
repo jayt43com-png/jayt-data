@@ -91,8 +91,10 @@
     "V2-11096:HOLD",
     "V2-11552:WAIT",
     "V2-11556:HOLD",
-    "V2-11571:DOING",
-    "V2-11572:READY",
+    "V2-11571:DONE",
+    "V2-11572:HOLD",
+    "V2-11606:HOLD",
+    "V2-11607:HOLD",
     "V2-282:DONE"
    ],
    "evidence": {
@@ -186,6 +188,7 @@
     "V2-10836:DONE",
     "V2-11371:DONE",
     "V2-11372:DONE",
+    "V2-11604:READY",
     "V2-253:DONE",
     "V2-279:DONE"
    ],
@@ -378,7 +381,7 @@
     "V2-10850:DONE",
     "V2-11394:DONE",
     "V2-11490:WAIT",
-    "V2-11594:READY",
+    "V2-11594:DOING",
     "V2-283:DONE"
    ],
    "evidence": {
@@ -507,7 +510,8 @@
     "V2-11565:HOLD",
     "V2-11569:HOLD",
     "V2-11570:HOLD",
-    "V2-11591:DOING",
+    "V2-11591:HOLD",
+    "V2-11603:READY",
     "V2-226:DONE",
     "V2-255:DONE",
     "V2-304:DONE"
@@ -663,8 +667,8 @@
     "V2-10840:DONE",
     "V2-11382:HOLD",
     "V2-11557:HOLD",
-    "V2-11585:READY",
-    "V2-11586:READY",
+    "V2-11585:DOING",
+    "V2-11586:DOING",
     "V2-223:DONE",
     "V2-234:DONE",
     "V2-236:DONE",
@@ -811,8 +815,8 @@
     "V2-11425:DONE",
     "V2-11427:HOLD",
     "V2-11557:HOLD",
-    "V2-11585:READY",
-    "V2-11586:READY",
+    "V2-11585:DOING",
+    "V2-11586:DOING",
     "V2-236:DONE",
     "V2-260:DONE",
     "V2-262:DONE",
@@ -851,8 +855,8 @@
     "V2-10840:DONE",
     "V2-11455:HOLD",
     "V2-11557:HOLD",
-    "V2-11585:READY",
-    "V2-11586:READY",
+    "V2-11585:DOING",
+    "V2-11586:DOING",
     "V2-236:DONE",
     "V2-262:DONE",
     "V2-280:DONE",
@@ -1072,7 +1076,7 @@
     "V2-11308:HOLD",
     "V2-11376:HOLD",
     "V2-11551:HOLD",
-    "V2-11592:READY",
+    "V2-11592:DONE",
     "V2-225:DONE",
     "V2-246:DONE",
     "V2-247:DONE",
@@ -1204,7 +1208,7 @@
    "missing": [],
    "backlog_items": [
     "V2-11376:HOLD",
-    "V2-11592:READY",
+    "V2-11592:DONE",
     "V2-246:DONE",
     "V2-247:DONE",
     "V2-254:DONE",
@@ -1632,6 +1636,7 @@
     "V2-11355:HOLD",
     "V2-11372:DONE",
     "V2-11466:HOLD",
+    "V2-11604:READY",
     "V2-257:DONE",
     "V2-280:DONE"
    ],
@@ -2100,7 +2105,8 @@
    "backlog_items": [
     "V2-11461:HOLD",
     "V2-11565:HOLD",
-    "V2-11591:DOING"
+    "V2-11591:HOLD",
+    "V2-11603:READY"
    ],
    "evidence": {
     "item": "V2-11461",
