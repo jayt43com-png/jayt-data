@@ -405,7 +405,7 @@ test('live price discovery includes new and HELD enabled products and excludes d
    fetchImpl: async (url, request) => {
     const parsed = new URL(url);
     if (parsed.hostname === 'api.cloudflare.com') return sim.fetch(url, request);
-    if (parsed.hostname === 'datafeed.accesstrade.me') return new Response(csv, {headers: {'last-modified': new Date().toUTCString()}});
+    if (parsed.hostname === 'datafeed.accesstrade.me') return new Response(csv, {headers: {'last-modified': new Date(now).toUTCString()}});
     return new Response('', {status: 403});
    }});
   const result = await run();
@@ -414,6 +414,8 @@ test('live price discovery includes new and HELD enabled products and excludes d
    'price-only success must never create or replace a public snapshot');
   assert.deepEqual(sim.db.prepare("SELECT spid, status FROM prices ORDER BY spid").all().map(row => ({...row})),
    ['201', '202', '203', '206'].map(spid => ({spid, status: 'PUBLISHED'})));
+  assert.equal(sim.db.prepare("SELECT price_vnd FROM prices WHERE spid = '201'").get().price_vnd, 95000);
+  assert.equal(sim.db.prepare("SELECT price_vnd FROM prices WHERE spid = '202'").get().price_vnd, 180000);
   sim.db.exec(SNAPSHOT_TABLE);
   const previous = JSON.stringify({fixtureOnly: true, snapshot: {shelves: [{items: [{id: 'TESTONLY-previous'}]}]}, routes: [{goPath: '/go/snapshot-TESTONLY-old'}]});
   sim.db.prepare(SNAPSHOT_WRITE).run(new Date(now).toISOString(), previous);
