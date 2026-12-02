@@ -415,3 +415,87 @@ test('âm trung thực hạn & khoảng giảm: nguồn thiếu hạn thật (TT
   assert.equal(fakeDeadline.ok, false);
   assert.equal(fakeDeadline.reason, 'synthetic_expiry_in_text');
 });
+
+test('tách trường combo_price_vnd khỏi discount_vnd: giá combo/buffet không ghi nhầm thành số tiền bớt', () => {
+  const ttl72h = '2026-12-05T09:45:19.585Z';
+  const snap = {
+    generatedAt: '2026-12-02T09:45:19.585Z',
+    shelves: [
+      {
+        id: 'danang-places',
+        items: [
+          {
+            id: 'fd-jol',
+            name_vi: 'Jollibee Hòa Khánh — Tôn Đức Thắng',
+            evoucher_go: ROUTE_A,
+            expiresAt: ttl72h,
+            deal_badge: 'Combo trưa HSSV từ 39K · Gà Giòn + Mì Ý sốt bò bằm',
+          },
+          {
+            id: 'fd-kfc',
+            name_vi: 'KFC Nguyễn Văn Linh',
+            evoucher_go: ROUTE_B,
+            expiresAt: ttl72h,
+            deal_badge: 'Thứ 4 Gà Rán giảm sâu & Combo Trưa Nay Ăn Gì 45K',
+          },
+          {
+            id: 'fd-lot',
+            name_vi: 'Lotteria Vincom Ngô Quyền',
+            evoucher_go: ROUTE_C,
+            expiresAt: ttl72h,
+            deal_badge: 'Combo Gà Sốt Đậu 69K · Săn mã E-voucher giảm 15K–25K',
+          },
+          {
+            id: 'fd-kichi',
+            name_vi: 'Kichi-Kichi Lẩu Băng Chuyền — Vincom Ngô Quyền',
+            evoucher_go: ROUTE_D,
+            expiresAt: ttl72h,
+            deal_badge: 'Buffet trưa T2–T6 chỉ 199K · Ghép E-voucher Golden Gate giảm thêm',
+          },
+          {
+            id: 'fd-gogi',
+            name_vi: 'GoGi House — Nguyễn Văn Linh',
+            evoucher_go: ROUTE_E,
+            expiresAt: ttl72h,
+            deal_badge: 'Áp E-voucher Golden Gate Shopee/Lazada giảm 15%–20% tổng hóa đơn',
+          },
+        ],
+      },
+    ],
+  };
+
+  const res = buildMeoTheoLoai({
+    snapshot: snap,
+    venuePromos: [],
+    allowedSnapshotRoutes: ALLOWED_ROUTES,
+    now: NOW,
+    limitPerCategory: 5,
+  });
+
+  const byName = (kw) => res['do-an'].find((m) => m.text.includes(kw));
+
+  const jol = byName('Jollibee');
+  assert.ok(jol);
+  assert.equal(jol.combo_price_vnd, 39000);
+  assert.equal(jol.discount_vnd, undefined, 'Giá combo 39K không được ghi vào discount_vnd');
+
+  const kfc = byName('KFC');
+  assert.ok(kfc);
+  assert.equal(kfc.combo_price_vnd, 45000);
+  assert.equal(kfc.discount_vnd, undefined, 'Giá combo 45K không được ghi vào discount_vnd');
+
+  const lot = byName('Lotteria');
+  assert.ok(lot);
+  assert.equal(lot.combo_price_vnd, 69000);
+  assert.equal(lot.discount_vnd, 15000, 'Lotteria có mức bớt thật 15K–25K -> discount_vnd = 15000');
+
+  const kichi = byName('Kichi-Kichi');
+  assert.ok(kichi);
+  assert.equal(kichi.combo_price_vnd, 199000);
+  assert.equal(kichi.discount_vnd, undefined, 'Giá buffet 199K không được ghi vào discount_vnd');
+
+  const gogi = byName('GoGi');
+  assert.ok(gogi);
+  assert.equal(gogi.combo_price_vnd, undefined);
+  assert.equal(gogi.discount_vnd, undefined);
+});
