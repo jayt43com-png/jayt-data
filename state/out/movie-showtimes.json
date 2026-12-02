@@ -1,6 +1,6 @@
 {
  "schema": "jayt-movie-showtimes-v1",
- "observed_at": "2026-12-02T06:57:13.571Z",
+ "observed_at": "2026-12-02T08:57:44.178Z",
  "cinemas": [
   {
    "cinema_id": "metiz-danang",
@@ -16,11 +16,6 @@
        "rating": "P",
        "slots": [
         {
-         "time": "16:00",
-         "room": "Rạp 02",
-         "format": "2D"
-        },
-        {
          "time": "18:00",
          "room": "Rạp 02",
          "format": "2D"
@@ -32,11 +27,6 @@
        "title": "(LỒNG TIẾNG) MA MÚT CON VƯỢT KỶ BĂNG HÀ",
        "rating": "P",
        "slots": [
-        {
-         "time": "16:10",
-         "room": "Rạp 03",
-         "format": "2D"
-        },
         {
          "time": "17:35",
          "room": "Rạp 03",
@@ -91,11 +81,6 @@
        "rating": "T16",
        "slots": [
         {
-         "time": "15:20",
-         "room": "Rạp 01",
-         "format": "2D"
-        },
-        {
          "time": "17:20",
          "room": "Rạp 01",
          "format": "2D"
@@ -107,16 +92,6 @@
        "title": "TRẠI GIAM HẠNH PHÚC",
        "rating": "T16",
        "slots": [
-        {
-         "time": "14:20",
-         "room": "Rạp 05",
-         "format": "2D"
-        },
-        {
-         "time": "15:05",
-         "room": "Rạp 04",
-         "format": "2D"
-        },
         {
          "time": "16:45",
          "room": "Rạp 05",
@@ -432,16 +407,6 @@
        "rating": "T16",
        "slots": [
         {
-         "time": "14:00",
-         "room": "Screen01",
-         "format": "2D"
-        },
-        {
-         "time": "15:30",
-         "room": "Screen04",
-         "format": "2D"
-        },
-        {
          "time": "16:00",
          "room": "Screen02",
          "format": "2D"
@@ -505,17 +470,6 @@
        "slots": [
         {
          "time": "21:45",
-         "room": "Screen03",
-         "format": "2D"
-        }
-       ]
-      },
-      {
-       "title": "ĐIỂM MÙ",
-       "rating": "T16",
-       "slots": [
-        {
-         "time": "14:00",
          "room": "Screen03",
          "format": "2D"
         }

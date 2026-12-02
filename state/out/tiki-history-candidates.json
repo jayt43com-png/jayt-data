@@ -1,5 +1,56 @@
 {
  "schema": "jayt-tiki-history-candidates-v1",
- "generatedAt": "2026-12-02T06:46:20.443Z",
- "records": []
+ "generatedAt": "2026-12-02T08:46:14.962Z",
+ "records": [
+  {
+   "domain": "tiki.vn",
+   "product_id": "62_1629789",
+   "product_url": "https://tiki.vn/sach-trung-so-tai-ban-p1629787.html?spid=1629789",
+   "name": "Sách Trúng Số (Tái Bản)",
+   "category": null,
+   "price_vnd": 52800,
+   "listing_price_vnd": 79200,
+   "discount_rate": 33,
+   "campaign": "tikivn",
+   "promotion": null,
+   "image": "https://salt.tikicdn.com/ts/product/6e/3a/4b/2cca6bbeb003cf09c9953f8d1461e931.jpg",
+   "affiliate_url": "https://go.isclix.com/deep_link/7056405346456083290/4348614231480407268?url=https%3A%2F%2Ftiki.vn%2Fsach-trung-so-tai-ban-p1629787.html%3Fspid%3D1629789",
+   "source_updated_at": "2026-12-02T08:46:14.962Z",
+   "observed_at": "2026-12-02T08:46:14.962Z",
+   "listingPrice": 79200,
+   "salePrice": 52800,
+   "discountEvidence": {
+    "basis": "HISTORICAL_SELF_OBSERVED",
+    "listingPrice": 79200,
+    "salePrice": 52800,
+    "observedAt": "2026-12-02T08:46:14.962Z",
+    "source_updated_at": "2026-12-02T08:46:14.962Z",
+    "source_kind": "SELF_OBSERVED_PRICE_HISTORY",
+    "source_url": "https://go.isclix.com/deep_link/7056405346456083290/4348614231480407268?url=https%3A%2F%2Ftiki.vn%2Fsach-trung-so-tai-ban-p1629787.html%3Fspid%3D1629789",
+    "historicalObservedAt": "2026-11-20T16:36:33.236Z"
+   },
+   "discountEvidenceState": {
+    "status": "AVAILABLE",
+    "reason": null
+   },
+   "rating_avg": 4.8,
+   "review_count": 25,
+   "sold": 288,
+   "marketplaceEvidence": {
+    "productId": "tiki:tiki.vn:62_1629789",
+    "sourceUrl": "https://tiki.vn/sach-trung-so-tai-ban-p1629787.html?spid=1629789",
+    "observedAt": "2026-12-02T08:46:14.962Z",
+    "rating": {
+     "value": 4.8,
+     "max": 5,
+     "count": 25
+    },
+    "sold": 288
+   },
+   "id": "tiki.vn:62_1629789",
+   "platform": "tiki",
+   "fixtureOnly": false,
+   "shock": true
+  }
+ ]
 }
