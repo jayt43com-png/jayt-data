@@ -4397,6 +4397,90 @@ export async function exportStudioBundle({
   buildPlatformOfferShelf('vouchers-cellphones', 'Ưu đãi CellphoneS', 'cellphones', cpsOfferEntries, e => e.item ? e.item.title : e.rec.name, () => 'Giao hàng chính hãng theo sàn', 6);
  }
 
+ // 02/12 B1 (opc/b1-ma-toan-san): real public platform-wide copy-code monetary vouchers
+ // (scripts/platform-coupons-job.mjs -> state/inbox/platform-coupons/coupons-*.json, <= 72 h old).
+ // Never treats shop vouchers as platform_wide; populates vouchers-<plat>, voucherHub, bestCouponByBasket, and liveCouponsMulti.
+ {
+  const pcDir = join(sourceRoot, 'state/inbox/platform-coupons');
+  let pcNames = [];
+  try { pcNames = (await readdir(pcDir)).filter(n => /^coupons-\d{4}-\d{2}-\d{2}\.json$/.test(n)).sort(); } catch { pcNames = []; }
+  const pcRaw = pcNames.length ? await readJsonOptional(join(pcDir, pcNames[pcNames.length - 1])) : null;
+  const pcObsMs = parseTimeMs(pcRaw?.observed_at);
+  if (pcRaw && pcRaw.fixtureOnly !== true && Number.isFinite(pcObsMs) && pcObsMs <= now && now - pcObsMs < 72 * 3600000 && Array.isArray(pcRaw.offers)) {
+   const PC_CAMPAIGN = {shopee: '4751584435713464237', tiki: '4348614231480407268', lazada: '5087153089503673507', tiktokshop: '6648523843406889655'};
+   const PC_SHELF_TITLE = {shopee: 'Voucher Shopee', tiki: 'Voucher Tiki', lazada: 'Ưu đãi Lazada', tiktokshop: 'Ưu đãi TikTok Shop'};
+   const addedByPlat = new Map();
+   for (const o of pcRaw.offers) {
+    const platKey = String(o?.platform || '').toLowerCase();
+    if (!PC_CAMPAIGN[platKey]) continue;
+    if (o.scope !== 'platform_wide' || o.shop_id || o.is_freeship === true || o.upto === true) continue;
+    const code = typeof o.code === 'string' ? o.code.trim() : '';
+    if (!code || !/^[A-Za-z0-9][A-Za-z0-9_-]{2,31}$/.test(code) || /(?:X{3,}|\*{2,}|\?{2,})/i.test(code)) continue;
+    const expMs = parseTimeMs(o.expires_at);
+    if (!Number.isFinite(expMs) || expMs <= now + DAY_MS) continue;
+    const blob = `${o.title || ''} ${o.terms || ''}`;
+    if (!o.title || FORBIDDEN_TEXT_RE.test(blob) || isExcludedJunkSku(blob)) continue;
+    if (/^\[(?!shopee\]|tiki\]|lazada\]|tiktok(?:\s*shop)?\])[^\]]+\]\s*-/iu.test(o.title) || /(?:^|\s)(?:mã\s+shop(?![\p{L}\d])|voucher\s+(?:của\s+)?shop(?![\p{L}\d])|chỉ\s+áp(?:\s+dụng)?\s+(?:cho|tại)\s+(?:shop(?![\p{L}\d])|gian\s+hàng|nhà\s+sách)|áp(?:\s+dụng)?\s+(?:cho|tại)\s+(?:sản\s+phẩm\s+của\s+)?(?:shop(?![\p{L}\d])\s+\S|gian\s+hàng|nhà\s+sách))/iu.test(blob)) continue;
+    const isPct = o.kind === 'PERCENT' || (Number.isSafeInteger(o.discount_pct) && o.discount_pct > 0);
+    if (!isPct && isUptoAmountOnlyHeadline(o.title)) continue;
+    const pctVal = isPct && Number.isSafeInteger(o.discount_pct) && o.discount_pct >= 1 && o.discount_pct <= 90 ? o.discount_pct : 0;
+    const maxDisc = isPct && Number.isSafeInteger(o.max_discount_vnd) && o.max_discount_vnd >= 5000 ? o.max_discount_vnd : 0;
+    const discVal = !isPct && Number.isSafeInteger(o.discount_vnd) && o.discount_vnd >= 5000 ? o.discount_vnd : 0;
+    if (isPct ? !(pctVal > 0 && maxDisc > 0) : !(discVal > 0)) continue;
+    const minSpend = Number.isSafeInteger(o.min_spend_vnd) && o.min_spend_vnd >= 0 ? o.min_spend_vnd : null;
+    if (minSpend === null) continue;
+    if (!isPct && minSpend > 0 && discVal >= minSpend) continue;
+    const dest = typeof o.destination_url === 'string' && isValidSnapshotDestUrl(o.destination_url)
+     ? o.destination_url
+     : `https://${DOMAIN_BY_PLATFORM[platKey]}`;
+    const affLink = typeof o.affiliate_url === 'string' && isValidSnapshotAffLink(o.affiliate_url)
+     ? o.affiliate_url
+     : `${AFF_PREFIX}/${PC_CAMPAIGN[platKey]}?url=${encodeURIComponent(dest)}`;
+    const route = registerRoute(routeMap, affLink, dest, platKey);
+    if (!route) continue;
+    const expIso = new Date(expMs).toISOString();
+    const itemId = `${platKey}:platform-${code.toLowerCase()}`;
+    const item = {
+     id: itemId,
+     rank: 1,
+     title: String(o.title),
+     platform: platKey,
+     image: null,
+     source: {label: String(o.source || DOMAIN_BY_PLATFORM[platKey]), url: dest, checkedAt: generatedAt, goPath: route.goPath},
+     expiresAt: expIso,
+     refresh_by: expIso,
+     expires_at: expIso,
+     reason: String(o.terms || o.title),
+     status: 'AVAILABLE',
+     statusReason: 'PLATFORM_COUPON_VERIFIED',
+     goPath: route.goPath,
+     priceVnd: null,
+     terms: String(o.terms || o.title),
+     code,
+     scope: 'platform_wide',
+     shop_id: null,
+     min_spend: minSpend,
+     min_known: true,
+     kind: isPct ? 'PERCENT' : 'AMOUNT',
+     value: isPct ? pctVal : discVal,
+     ...(isPct ? {max_discount: maxDisc} : {discount_vnd: discVal}),
+     freeshipHighlight: false
+    };
+    if (!addedByPlat.has(platKey)) addedByPlat.set(platKey, []);
+    addedByPlat.get(platKey).push(item);
+   }
+   for (const [platKey, items] of addedByPlat.entries()) {
+    const vShelf = ensureShelf(`vouchers-${platKey}`, PC_SHELF_TITLE[platKey]);
+    const newCodes = new Set(items.map(x => x.code.toUpperCase()));
+    const keptExisting = (vShelf.items ?? []).filter(x => !newCodes.has(String(x?.code || '').toUpperCase()));
+    const cap = platKey === 'shopee' ? SHOPEE_VOUCHERS_MAX : Math.max(30, items.length + keptExisting.length);
+    vShelf.items = [...items, ...keptExisting].slice(0, cap).map((it, idx) => ({...it, rank: idx + 1}));
+    vShelf.status = 'READY';
+    vShelf.emptyReason = null;
+   }
+  }
+ }
+
  // Auto-pair best live coupons (top <=3) across deals & books shelves, including matched shop coupons from optCoupons with verified routes.
  const extraShopeeCouponsForPairing = [];
  for (const c of optCoupons) {
@@ -4486,9 +4570,9 @@ export async function exportStudioBundle({
      }
     } else if (!seenHubIds.has(vId) && !snapshot.voucherHub.vouchers.some(v => v.platform === platKey && v.code === it.code)) {
      const parsed = parseVoucherNumbers(it);
-     const hasExplicitMin = it.min_known !== false && Number.isSafeInteger(it.min_spend) && (it.min_spend > 0 || it.freeshipHighlight === true || it.kind === 'FREESHIP');
+     const hasExplicitMin = it.min_known !== false && Number.isSafeInteger(it.min_spend) && (it.min_spend > 0 || it.min_known === true || it.freeshipHighlight === true || it.kind === 'FREESHIP');
      const minSpend = hasExplicitMin ? it.min_spend : (it.min_known === false ? null : (parsed.minSpend ?? null));
-     const minKnown = Number.isSafeInteger(minSpend) && (minSpend > 0 || (minSpend === 0 && (it.freeshipHighlight === true || it.kind === 'FREESHIP')));
+     const minKnown = Number.isSafeInteger(minSpend) && (minSpend > 0 || (minSpend === 0 && (it.min_known === true || it.freeshipHighlight === true || it.kind === 'FREESHIP')));
      const discVal = Number.isSafeInteger(it.value) ? it.value : (parsed.value ?? 0);
      const isShip = it.freeshipHighlight === true || it.kind === 'FREESHIP';
      const isPct = it.kind === 'PERCENT' || parsed.kind === 'PERCENT';

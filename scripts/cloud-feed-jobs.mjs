@@ -40,6 +40,7 @@ import {checkPeakPrice} from '../lib/peak-price-check.mjs';
 import {get, envelope} from '../src/accesstrade.js';
 import {collectShopeeProducts} from './shopee-product-job.mjs';
 import {runLazadaOffersJob} from './lazada-offers-job.mjs';
+import {runPlatformCouponsJob} from './platform-coupons-job.mjs';
 import {guardFeed, guardRecord} from '../lib/truth-and-affiliate-guard.mjs';
 import {collectTikiDealPrice} from '../src/tiki.js';
 import {runLiveCommand} from './cloud-feed-live-command.mjs';
@@ -793,6 +794,29 @@ export async function runLive({env = process.env, fetchImpl = globalThis.fetch, 
    cloudResult.lazadaOffers = lzSummary;
    await save(join(root, 'results', 'lazada-offers.json'), lzSummary);
    if (lzSummary.status !== 'OK') console.error('LAZADA_OFFERS_HELD ' + JSON.stringify(lzSummary));
+
+   // 02/12 (B1): refresh real public platform-wide copy-code monetary vouchers (Shopee/Tiki/Lazada/TikTok); 0 rows is explicitly recorded as HELD.
+   const pcOutDir = root === ROOT ? 'state/inbox/platform-coupons' : join(root, 'inbox', 'platform-coupons');
+   let pcSummary;
+   try {
+    const pc = await runPlatformCouponsJob({outDir: pcOutDir, fetchImpl: rawFetch, retries: local ? 2 : 0});
+    const pcOk = Boolean(pc?.ok && pc.count > 0);
+    pcSummary = {
+     job: 'platform-coupons',
+     status: pcOk ? 'OK' : 'HELD',
+     code: pcOk ? 'OK' : (pc?.count === 0 ? 'ZERO_OFFERS' : (pc?.code || 'BELOW_MIN_OFFERS')),
+     total_rows: pc?.count ?? 0,
+     records: pc?.count ?? 0,
+     counts_by_platform: pc?.counts_by_platform ?? {shopee: 0, tiki: 0, lazada: 0, tiktokshop: 0},
+     warnings: pc?.warnings ?? [],
+     ...(pcOk ? {file: pc.file} : {})
+    };
+   } catch (error) {
+    pcSummary = {job: 'platform-coupons', status: 'HELD', code: 'PLATFORM_COUPONS_ERROR', total_rows: 0, records: 0, counts_by_platform: {shopee: 0, tiki: 0, lazada: 0, tiktokshop: 0}, warnings: [String(error?.message || error).slice(0, 80)]};
+   }
+   cloudResult.platformCoupons = pcSummary;
+   await save(join(root, 'results', 'platform-coupons.json'), pcSummary);
+   if (pcSummary.status !== 'OK') console.error('PLATFORM_COUPONS_HELD ' + JSON.stringify(pcSummary));
   }
   cloudPhase = 'snapshot';
   // Headers alone do not prove recovery: a 200 response body may still time out.
