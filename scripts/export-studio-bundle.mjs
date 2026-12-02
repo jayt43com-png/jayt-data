@@ -7,6 +7,7 @@ import {renderCopy} from '../lib/copy-bank.mjs';
 import {copyGate, honestyGate, toneGate, viGate} from '../lib/copy-gate.mjs';
 import {danangContext, recommendationOrder} from '../lib/danang-context-trigger.mjs';
 import {selectAffordableDeals} from '../lib/deal-price-band.mjs';
+import {attachDealsFinalPriceViews, extractCouponPool} from '../lib/deals-final-price-view.mjs';
 import {normalizeDistrict} from '../lib/district-normalize.mjs';
 import {entertainmentAction} from '../lib/entertainment-links.mjs';
 import {buildHeroDeck, classifyDealBucket, cleanProductTitle, isBulkyAppliance, isChildrenBook, isExcludedJunkSku, isHeroBook, isMassAppealItem, isNicheAccessory, itemComboDomain, promoteHero} from '../lib/hero-pick.mjs';
@@ -30,6 +31,65 @@ export const DEFAULT_LIVE_MAX_AGE_MS = 24 * 3600000;
 // 29/11: Shopee voucher shelf in the bundle was capped at 115 of ~3,200 optimized candidates (same gates: verified route, > 1 day left, fresh).
 export const SHOPEE_VOUCHERS_MAX = Number(process.env.JAYT_SHOPEE_VOUCHERS_MAX || 150)   // 29/11: 300 grew the bundle 6.9 -> 8.3 MB and the preview Worker answered /studio-api/snapshot with 503 6/6 times; 150 keeps it near 7 MB;
 export const LIVE_DEALS_PER_PLATFORM = Number(process.env.JAYT_LIVE_DEALS_PER_PLATFORM || 60);
+
+let stackingRulesCache;
+let stackingRulesLoaded = false;
+
+async function loadStackingRulesOnce() {
+ if (stackingRulesLoaded) return stackingRulesCache;
+ stackingRulesLoaded = true;
+ try {
+  stackingRulesCache = JSON.parse(await readFile(fileURLToPath(new URL('../config/stacking-rules.json', import.meta.url)), 'utf8'));
+ } catch (e) {
+  stackingRulesCache = null;
+  console.error('stacking-rules skipped: ' + String(e?.message ?? e).slice(0, 120));
+ }
+ return stackingRulesCache;
+}
+
+// 02/12 TĐH: phạm vi mã từ món kệ voucher (món kệ không mang scope). Mã shop không bao giờ được thành toàn sàn.
+export function shelfVoucherScope(it, fallback = 'platform_wide') {
+ if (it?.scope) return it.scope;
+ if (it?.shop_id || it?.shopId || it?.shopOnly === true) return 'shop';
+ if (/^Chỉ áp (cho shop|tại gian hàng)/i.test(String(it?.terms || ''))) return 'shop';
+ const m = /^\[([^\]]+)\]\s*-/.exec(String(it?.title || ''));
+ if (m && !/^(shopee|lazada|tiki|tiktok)\b/i.test(m[1].trim())) return 'shop';
+ return fallback;
+}
+
+export function attachFinalPriceViews(shelves, vouchers = [], wallet = [], rules = null, now = Date.now()) {
+ if (!shelves || typeof shelves !== 'object') return shelves;
+ const couponPool = Array.isArray(vouchers)
+  ? vouchers
+  : (vouchers && typeof vouchers === 'object'
+   ? [...(Array.isArray(vouchers.vouchers) ? vouchers.vouchers : []), ...extractCouponPool(vouchers)]
+   : []);
+ const opts = {
+  walletOffers: Array.isArray(wallet) ? wallet : [],
+  now
+ };
+ if (Array.isArray(shelves)) {
+  return shelves.map((shelf) => {
+   if (!shelf || typeof shelf !== 'object') return shelf;
+   const shelfKey = shelf.id ?? shelf.key ?? shelf.slug;
+   if (shelfKey !== 'deals' || !Array.isArray(shelf.items)) return shelf;
+   return {
+    ...shelf,
+    items: attachDealsFinalPriceViews(shelf.items, couponPool, rules, opts)
+   };
+  });
+ }
+ if (shelves.deals && typeof shelves.deals === 'object' && Array.isArray(shelves.deals.items)) {
+  return {
+   ...shelves,
+   deals: {
+    ...shelves.deals,
+    items: attachDealsFinalPriceViews(shelves.deals.items, couponPool, rules, opts)
+   }
+  };
+ }
+ return shelves;
+}
 export const SHOPEE_DEALS_TARGET = Number(process.env.JAYT_SHOPEE_DEALS_TARGET || 40);
 /**
  * 29/11: heat level of a live deal from facts only (declared discount, proven 30-day low, sold, reviews, rating).
@@ -3585,7 +3645,7 @@ export async function exportStudioBundle({
       code: null,
       title: it.title,
       platform: platKey,
-      scope: it.scope || (isShip ? 'platform_wide' : 'shop'),
+      scope: shelfVoucherScope(it, isShip ? 'platform_wide' : 'shop'),
       min_spend: Number.isSafeInteger(it.min_spend) && it.min_spend > 0 ? it.min_spend : 0,
       min_known: Number.isSafeInteger(it.min_spend) && it.min_spend > 0,
       new_user_only: false,
@@ -3621,7 +3681,8 @@ export async function exportStudioBundle({
       code: it.code.trim(),
       title: it.title,
       platform: platKey,
-      scope: it.scope || 'platform_wide',
+      // 02/12 TĐH: món kệ không mang scope; mã "Chỉ áp cho shop/gian hàng", có shop_id hoặc tiêu đề "[Tên shop]-" là mã shop (46 mã bị gắn toàn sàn, SKYT3000 −300.000đ)
+      scope: shelfVoucherScope(it),
       ...(it.shop_id ? {shop_id: String(it.shop_id), ...(it.shop_name ? {shop_name: it.shop_name} : {})} : {}),
       min_spend: minSpend,
       min_known: Number.isSafeInteger(minSpend) && minSpend >= 0,
@@ -5463,6 +5524,11 @@ export async function exportStudioBundle({
   for (const n of ['wallet-promos-vnpay-momo.json', 'wallet-promos-zalopay.json']) { try { srcs.push(JSON.parse(await readFile(fileURLToPath(new URL('../data/' + n, import.meta.url)), 'utf8'))); } catch {} }
   walletPromos = selectWalletPromos(srcs, {now});
  } catch (e) { console.error('wallet-promos skipped: ' + String(e?.message ?? e).slice(0, 80)); }
+ // 02/12 TĐH (nối B6): ghi final_price_view lên món kệ deals theo luật ghép đã xác minh.
+ const stackingRules = await loadStackingRulesOnce();
+ if (Array.isArray(snapshot?.shelves)) {
+  snapshot.shelves = attachFinalPriceViews(snapshot.shelves, snapshot.voucherHub, walletPromos, stackingRules, now);
+ }
  const bundle = {
   schema: BUNDLE_SCHEMA,
   generatedAt,
