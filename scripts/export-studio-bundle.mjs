@@ -12,7 +12,7 @@ import {copyGate, honestyGate, toneGate, viGate} from '../lib/copy-gate.mjs';
 import {buildCrossCompareForItem, normalizeComparePlatform, prepareCrossCatalogPool, SNAPSHOT_GO_PATH_RE} from '../lib/cross-compare.mjs';
 import {danangContext, recommendationOrder} from '../lib/danang-context-trigger.mjs';
 import {selectAffordableDeals} from '../lib/deal-price-band.mjs';
-import {attachDealsFinalPriceViews, extractCouponPool} from '../lib/deals-final-price-view.mjs';
+import {attachDealsFinalPriceViews, attachSingleOfferFinalPriceViews, buildSingleOfferFinalPriceView, extractCouponPool} from '../lib/deals-final-price-view.mjs';
 import {buildDiscountEvidence, extractSocialProof} from '../lib/deal-evidence.mjs';
 import {extractShopeeShopId, matchItemCoupons, normalizeCouponCandidate} from '../lib/item-coupon-matcher.mjs';
 import {normalizeDistrict} from '../lib/district-normalize.mjs';
@@ -1710,6 +1710,34 @@ export function pairBestCouponsOnShelves(snapshot, {now = Date.now(), extraCoupo
     delete item.coupons_applicable;
     delete item.coupon_scope;
    }
+  }
+ }
+ // 02/12 B6 (CT-03 / QD-04): also pair verified platform-wide offers onto TikTok listingOffers (allowListingOffers: true).
+ for (const item of Array.isArray(snapshot.listingOffers) ? snapshot.listingOffers : []) {
+  if (!item || item.status !== 'AVAILABLE' || !Number.isSafeInteger(item.priceVnd) || item.priceVnd <= 0) continue;
+  const plat = normalizePlatform(item.platform);
+  if (!plat) continue;
+  const matched = matchItemCoupons(item, preparedPool, {...matchOpts, limit: 3, allowListingOffers: true});
+  if (matched.best_coupon) {
+   const publishedList = matched.coupons_applicable.map(c => ensurePublishedVoucher(plat, c));
+   const best = publishedList[0];
+   item.best_coupon = best;
+   item.price_after_coupon = item.priceVnd - best.save_vnd;
+   item.coupons_applicable = publishedList;
+   item.coupon_scope = matched.coupon_scope;
+   pairedCount++;
+  } else if (matched.coupons_applicable.length) {
+   const publishedList = matched.coupons_applicable.map(c => ensurePublishedVoucher(plat, c));
+   delete item.best_coupon;
+   delete item.price_after_coupon;
+   delete item.coupon_scope;
+   item.coupons_applicable = publishedList;
+   pairedCount++;
+  } else {
+   delete item.best_coupon;
+   delete item.price_after_coupon;
+   delete item.coupons_applicable;
+   delete item.coupon_scope;
   }
  }
  // 02/12 TĐH (cổng go-live 'Mã áp cho món'): ghi ngược applies_to cho mã trên kệ = các món có best_coupon trỏ về mã đó.
@@ -3535,9 +3563,20 @@ export async function exportStudioBundle({
  if (dealsShelf.items.length) dealsShelf.emptyReason = null;
 
  // Rebuild listingOffers with TikTok Tier C verified best-sellers (sold >= 150 when available), keeping honest source checked_at.
+ // 02/12 B6 (CT-03): rank everyday TikTok items (>= 100k, coupon & cross-compare eligible) ahead of < 50k micro-items.
+ const tiktokDisplayRank = o => {
+  const pr = Number(o?.priceVnd ?? o?.listingPrice ?? 0);
+  const sold = Number(o?.units_sold ?? 0);
+  const band = pr >= 100000 && pr <= 1500000 ? 0 : (pr >= 50000 ? 1 : 2);
+  return {band, sold};
+ };
  const rawListingOffers = validTiktok
   .map(entry => buildListingOfferItem(entry.rec, entry.route, entry.img.localPath))
-  .filter(Boolean);
+  .filter(Boolean)
+  .sort((a, b) => {
+   const ra = tiktokDisplayRank(a), rb = tiktokDisplayRank(b);
+   return ra.band - rb.band || rb.sold - ra.sold;
+  });
  const provenListingOffers = rawListingOffers.filter(o => Number(o.units_sold || 0) >= 150);
  const listingOffers = provenListingOffers.length ? provenListingOffers : rawListingOffers.slice(0, 12);
  if (listingOffers.length) snapshot.listingOffers = listingOffers;
@@ -5948,7 +5987,13 @@ export async function exportStudioBundle({
  }
 
  const liveTiktok = [];
- for (const entry of validTiktok) {
+ const sortedValidTiktok = [...validTiktok].sort((a, b) => {
+  const pa = Number(a.rec.listingPrice || 0), pb = Number(b.rec.listingPrice || 0);
+  const ba = pa >= 100000 && pa <= 1500000 ? 0 : (pa >= 50000 ? 1 : 2);
+  const bb = pb >= 100000 && pb <= 1500000 ? 0 : (pb >= 50000 ? 1 : 2);
+  return ba - bb || Number(b.rec.units_sold || 0) - Number(a.rec.units_sold || 0);
+ });
+ for (const entry of sortedValidTiktok) {
   const srcIso = new Date(parseTimeMs(entry.rec.checked_at ?? entry.rec.observed_at)).toISOString();
   const obsIso = observedStamp(entry.img.verifiedAt) ?? srcIso;
   if (!liveAgeOk(obsIso)) continue;
@@ -6183,12 +6228,12 @@ export async function exportStudioBundle({
    for (const it of liveDealsMulti) pushCatalogCandidate(it);
    for (const rec of tikiGateById.values()) pushCatalogCandidate(rec, 'tiki');
    for (const rec of cpsGateById.values()) pushCatalogCandidate(rec, 'cellphones');
-   for (const rec of shopeeData?.records ?? shopeeData?.items ?? []) pushCatalogCandidate(rec, 'shopee');
-   for (const rec of tikiHistoryData?.records ?? tikiHistoryData?.items ?? []) pushCatalogCandidate(rec, 'tiki');
+   for (const rec of loadRecords(shopeeData)) pushCatalogCandidate(rec, 'shopee');
+   for (const rec of loadRecords(tikiHistoryData)) pushCatalogCandidate(rec, 'tiki');
    for (const e of validLazada) pushCatalogCandidate({...e.rec, goPath: e.route?.goPath, aff_link: e.route?.aff_link, destination_url: e.route?.destination_url}, 'lazada');
    for (const rec of Array.isArray(lazadaCandidates) ? lazadaCandidates : []) pushCatalogCandidate(rec, 'lazada');
    for (const e of validTiktok) pushCatalogCandidate({...e.rec, goPath: e.route?.goPath, aff_link: e.route?.aff_link, destination_url: e.route?.destination_url}, 'tiktokshop');
-   for (const rec of tiktokData?.items ?? tiktokData?.records ?? []) pushCatalogCandidate(rec, 'tiktokshop');
+   for (const rec of loadRecords(tiktokData)) pushCatalogCandidate(rec, 'tiktokshop');
    if (crossLookupRaw && Array.isArray(crossLookupRaw.merchant_catalog)) {
     const expMs = parseTimeMs(crossLookupRaw.expires_at);
     const genMs = parseTimeMs(crossLookupRaw.generated_at);
@@ -6544,10 +6589,98 @@ export async function exportStudioBundle({
   for (const n of ['wallet-promos-vnpay-momo.json', 'wallet-promos-zalopay.json']) { try { walletRawSources.push(JSON.parse(await readFile(fileURLToPath(new URL('../data/' + n, import.meta.url)), 'utf8'))); } catch {} }
   walletPromos = selectWalletPromos(walletRawSources, {now});
  } catch (e) { console.error('wallet-promos skipped: ' + String(e?.message ?? e).slice(0, 80)); }
- // 02/12 TĐH (nối B6): ghi final_price_view lên món kệ deals theo luật ghép đã xác minh.
+ // 02/12 TĐH (nối B6): ghi final_price_view lên món kệ deals theo luật ghép đã xác minh,
+ // và 02/12 B6 (CT-03 / QD-04): bổ sung single-offer final_price_view (chỉ 1 ưu đãi đơn lẻ đã kiểm chứng từ best_coupon, không cộng dồn)
+ // lên deals, listingOffers (TikTok), liveDealsMulti và phản chiếu sang productDetails để hộp chi tiết hiển thị nhất quán.
  const stackingRules = await loadStackingRulesOnce();
  if (Array.isArray(snapshot?.shelves)) {
-  snapshot.shelves = attachFinalPriceViews(snapshot.shelves, snapshot.voucherHub, walletPromos, stackingRules, now);
+  snapshot.shelves = attachFinalPriceViews(snapshot.shelves, snapshot.voucherHub, walletPromos, stackingRules, now)
+   .map(sh => (sh && ['deals', 'books'].includes(sh.id) && Array.isArray(sh.items))
+    ? {...sh, items: attachSingleOfferFinalPriceViews(sh.items, now)}
+    : sh);
+ }
+ if (Array.isArray(snapshot?.listingOffers)) {
+  snapshot.listingOffers = attachSingleOfferFinalPriceViews(snapshot.listingOffers, now);
+ }
+ {
+  const fpvById = new Map();
+  const couponMetaById = new Map();
+  const indexItem = it => {
+   if (!it || !it.id) return;
+   const k = String(it.id);
+   if (it.final_price_view && !fpvById.has(k)) fpvById.set(k, it.final_price_view);
+   if ((it.best_coupon || (Array.isArray(it.coupons_applicable) && it.coupons_applicable.length)) && !couponMetaById.has(k)) {
+    couponMetaById.set(k, {
+     best_coupon: it.best_coupon ?? null,
+     price_after_coupon: it.price_after_coupon ?? null,
+     coupons_applicable: Array.isArray(it.coupons_applicable) ? it.coupons_applicable : null,
+     coupon_scope: it.coupon_scope ?? null
+    });
+   }
+  };
+  for (const sh of snapshot?.shelves ?? []) {
+   if (sh && ['deals', 'books'].includes(sh.id)) for (const it of sh.items ?? []) indexItem(it);
+  }
+  // 02/12 B6 (CT-03): if a platform on `deals` has >= 60% deals carrying verified `best_coupon` + `final_price_view`
+  // yet its very first item on the shelf happens to fall below min_spend (no coupon), swap that slot with the first
+  // non-bulky deal on the same platform that carries verified `best_coupon` + `final_price_view` (data-driven, never hardcoded).
+  const dealsShAfterFpv = snapshot?.shelves?.find(s => s?.id === 'deals');
+  if (Array.isArray(dealsShAfterFpv?.items) && dealsShAfterFpv.items.length > 1) {
+   const items = dealsShAfterFpv.items;
+   const platStats = new Map();
+   for (let idx = 0; idx < items.length; idx++) {
+    const it = items[idx];
+    const p = normalizePlatform(it?.platform);
+    if (!p) continue;
+    const st = platStats.get(p) ?? {total: 0, withFpv: 0, firstIdx: idx, firstFpvIdx: -1, firstNonBulkyFpvIdx: -1};
+    st.total++;
+    if (it.best_coupon && it.final_price_view) {
+     st.withFpv++;
+     if (st.firstFpvIdx < 0) st.firstFpvIdx = idx;
+     if (st.firstNonBulkyFpvIdx < 0 && !isBulkyAppliance(it)) st.firstNonBulkyFpvIdx = idx;
+    }
+    platStats.set(p, st);
+   }
+   for (const st of platStats.values()) {
+    if (st.total < 3 || st.withFpv / st.total < 0.6) continue;
+    const firstItem = items[st.firstIdx];
+    if (firstItem?.best_coupon && firstItem?.final_price_view) continue;
+    const pickIdx = st.firstNonBulkyFpvIdx >= 0 ? st.firstNonBulkyFpvIdx : st.firstFpvIdx;
+    if (pickIdx > st.firstIdx) {
+     const tmp = items[st.firstIdx];
+     items[st.firstIdx] = items[pickIdx];
+     items[pickIdx] = tmp;
+     items[st.firstIdx].rank = st.firstIdx + 1;
+     items[pickIdx].rank = pickIdx + 1;
+    }
+   }
+  }
+  for (const it of snapshot?.listingOffers ?? []) indexItem(it);
+  for (const row of liveDealsMulti) {
+   const k = row?.id ? String(row.id) : '';
+   if (!row.final_price_view) {
+    const cachedFpv = k ? fpvById.get(k) : null;
+    if (cachedFpv) row.final_price_view = cachedFpv;
+    else {
+     const singleFpv = buildSingleOfferFinalPriceView(row, now);
+     if (singleFpv) row.final_price_view = singleFpv;
+    }
+   }
+   indexItem(row);
+  }
+  for (const det of snapshot?.productDetails ?? []) {
+   const k = det?.itemId ? String(det.itemId) : '';
+   if (!k) continue;
+   const fpv = fpvById.get(k);
+   if (fpv && !det.final_price_view) det.final_price_view = fpv;
+   const cm = couponMetaById.get(k);
+   if (cm) {
+    if (cm.best_coupon && !det.best_coupon) det.best_coupon = cm.best_coupon;
+    if (Number.isSafeInteger(cm.price_after_coupon) && !det.price_after_coupon) det.price_after_coupon = cm.price_after_coupon;
+    if (cm.coupons_applicable?.length && !det.coupons_applicable) det.coupons_applicable = cm.coupons_applicable;
+    if (cm.coupon_scope && !det.coupon_scope) det.coupon_scope = cm.coupon_scope;
+   }
+  }
  }
  // 02/12 B8 (N2) + B0: ưu đãi quán Đà Nẵng từ state/out/venue-promos.json, nối khối Đà Nẵng có sẵn, không thêm kệ.
  // B8 chọn ưu đãi còn hạn (venuePromos của gói); B0 gắn tiếp deeplink affiliate AccessTrade (Highlands...) lên cùng món (ghi đè venue_promo, không nhân đôi).
