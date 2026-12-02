@@ -136,6 +136,8 @@ jobs:
         run: node --test tests/platform-lead-by-category.test.mjs
       - name: Da Nang coffee and weekly event evidence, coverage and rollback (offline)
         run: node --test tests/danang-card-inventory.test.mjs
+      - name: Da Nang venue and F&B chain promos gates (N2, offline)
+        run: node --test tests/venue-promos.test.mjs
       - name: Mandatory brand safety, private publication and advertising copy gates (offline)
         run: node --test tests/legal-and-brand-safety-gate.test.mjs
       - name: Price integrity, bait variants and affiliate truth gates (offline)
@@ -156,6 +158,13 @@ jobs:
       - name: Refresh Da Nang OSM venues before snapshot publication (every 2 hours)
         if: env.FIXTURES != 'true' && (github.event_name == 'workflow_dispatch' || github.event.schedule == '0 */2 * * *')
         run: node scripts/danang-osm-job.mjs
+      - name: Refresh Da Nang venue and F&B chain promos (N2, every 2 hours)
+        run: |
+          if [ "$FIXTURES" = "true" ]; then
+            node scripts/venue-promos-job.mjs --fixture
+          elif [ "${{ github.event_name }}" = "workflow_dispatch" ] || [ "${{ github.event.schedule }}" = "0 */2 * * *" ]; then
+            node scripts/venue-promos-job.mjs
+          fi
       - name: Da Nang official website photo contracts (offline)
         run: node --test tests/danang-media-job.test.mjs tests/danang-photo-wiring.test.mjs
       - name: Refresh Da Nang official website photos before snapshot publication (every 2 hours)
@@ -277,6 +286,7 @@ jobs:
             state/out/shopee-shop-voucher-coverage.json
             state/out/assistant-combos.json
             state/out/danang-live-feed.json
+            state/out/venue-promos.json
             state/out/danang-diacritics-audit.json
             state/V2-276.status.json
             state/V2-277.status.json

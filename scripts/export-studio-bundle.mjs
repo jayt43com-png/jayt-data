@@ -5598,6 +5598,17 @@ export async function exportStudioBundle({
  if (Array.isArray(snapshot?.shelves)) {
   snapshot.shelves = attachFinalPriceViews(snapshot.shelves, snapshot.voucherHub, walletPromos, stackingRules, now);
  }
+ // 02/12 B8 (N2): ưu đãi quán Đà Nẵng & chuỗi F&B thật từ state/out/venue-promos.json; nối vào khối Đà Nẵng có sẵn, không thêm kệ mới.
+ let venuePromos = [];
+ try {
+  const {attachVenuePromosToDanang} = await import('../lib/venue-promos.mjs');
+  const vpDoc = await readJsonOptional(join(sourceRoot, 'state/out/venue-promos.json'))
+   ?? await readJsonOptional(fileURLToPath(new URL('../state/out/venue-promos.json', import.meta.url)));
+  if (vpDoc) {
+   const attached = attachVenuePromosToDanang(snapshot, vpDoc, {now});
+   venuePromos = attached.activePromos;
+  }
+ } catch (e) { console.error('venue-promos skipped: ' + String(e?.message ?? e).slice(0, 80)); }
  const bundle = {
   schema: BUNDLE_SCHEMA,
   generatedAt,
@@ -5605,7 +5616,8 @@ export async function exportStudioBundle({
   routes: slimRoutes.filter(r => referencedGoPaths.has(r.goPath)),
   liveDealsMulti,
   liveCouponsMulti,
-  walletPromos
+  walletPromos,
+  venuePromos
  };
 
  const validationErrors = validateExportedBundle(bundle, {now, maxLiveAgeMs});

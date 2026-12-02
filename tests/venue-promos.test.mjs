@@ -1,0 +1,318 @@
+import test from 'node:test';
+import assert from 'node:assert/strict';
+import { mkdtemp, readFile, rm, writeFile } from 'node:fs/promises';
+import { tmpdir } from 'node:os';
+import { join } from 'node:path';
+
+import {
+  ALLOWED_PROMO_TYPES,
+  attachVenuePromosToDanang,
+  classifyPromoType,
+  collectVenuePromos,
+  normalizePromo,
+  parse2lyOffers,
+  parseDominosPromos,
+  parsePasgoDaNangPromo,
+  parsePhucLongDetail,
+  parseWordPressPromos,
+  sanitizePromoCopy,
+} from '../lib/venue-promos.mjs';
+import { runVenuePromosJob } from '../scripts/venue-promos-job.mjs';
+
+const NOW_VN = Date.parse('2026-12-02T10:00:00+07:00');
+
+function basePromo(overrides = {}) {
+  return {
+    chain_id: 'highlands',
+    chain_name: 'Highlands Coffee',
+    title: 'Mua 1 Trà size L tặng 1 PhinĐI size S',
+    promo_type: 'bogo',
+    conditions: 'Đơn tối thiểu 1 ly size L tại quầy, lấy mã trên Zalo mini app Highlands.',
+    starts_at: '2026-12-01',
+    expires_at: '2026-12-30',
+    source: '2ly.vn',
+    source_url: 'https://2ly.vn/highlands-coffee#ma-21',
+    observed_at: '2026-12-02T02:00:00Z',
+    ...overrides,
+  };
+}
+
+test('hết hạn: ưu đãi hết hạn hôm qua bị tự gỡ, hết hạn đúng hôm nay vẫn còn hiệu lực', () => {
+  const expired = normalizePromo(basePromo({ expires_at: '2026-12-01' }), { now: NOW_VN });
+  assert.equal(expired.ok, false);
+  assert.equal(expired.reason, 'expired');
+
+  const todayOk = normalizePromo(basePromo({ expires_at: '2026-12-02' }), { now: NOW_VN });
+  assert.equal(todayOk.ok, true);
+  assert.equal(todayOk.item.expires_at, '2026-12-02');
+
+  const badRange = normalizePromo(basePromo({ starts_at: '2026-12-20', expires_at: '2026-12-10' }), { now: NOW_VN });
+  assert.equal(badRange.ok, false);
+  assert.equal(badRange.reason, 'invalid_date_range');
+
+  const futureStart = normalizePromo(basePromo({ starts_at: '2026-12-10', expires_at: '2026-12-30' }), { now: NOW_VN });
+  assert.equal(futureStart.ok, false);
+  assert.equal(futureStart.reason, 'not_started_yet');
+});
+
+test('thiếu nguồn / thiếu hạn / thiếu điều kiện đều bị loại thẳng', () => {
+  const noUrl = normalizePromo(basePromo({ source_url: '' }), { now: NOW_VN });
+  assert.equal(noUrl.ok, false);
+  assert.equal(noUrl.reason, 'missing_source_url');
+
+  const httpUrl = normalizePromo(basePromo({ source_url: 'http://example.com/promo' }), { now: NOW_VN });
+  assert.equal(httpUrl.ok, false);
+  assert.equal(httpUrl.reason, 'missing_source_url');
+
+  const noExpiry = normalizePromo(basePromo({ expires_at: null }), { now: NOW_VN });
+  assert.equal(noExpiry.ok, false);
+  assert.equal(noExpiry.reason, 'missing_expiry');
+
+  const noStart = normalizePromo(basePromo({ starts_at: '' }), { now: NOW_VN });
+  assert.equal(noStart.ok, false);
+  assert.equal(noStart.reason, 'missing_start_date');
+
+  const noCond = normalizePromo(basePromo({ conditions: '' }), { now: NOW_VN });
+  assert.equal(noCond.ok, false);
+  assert.equal(noCond.reason, 'missing_conditions');
+});
+
+test('trùng lặp: tự gộp bản trùng và ưu tiên nguồn chính thức của thương hiệu', () => {
+  const agg = basePromo({
+    chain_id: 'phuc-long',
+    chain_name: 'Phúc Long Coffee & Tea',
+    title: 'Combo Giáng sinh 99K gồm 1 ly size L và 1 bánh',
+    promo_type: 'combo',
+    starts_at: '2026-11-05',
+    expires_at: '2026-12-25',
+    source: '2ly.vn',
+    source_url: 'https://2ly.vn/phuc-long#ma-13',
+    official_source: false,
+  });
+  const official = {
+    ...agg,
+    source: 'phuclong.com.vn',
+    source_url: 'https://phuclong.com.vn/khuyen-mai/combo-99k',
+    official_source: true,
+  };
+  const exactDup = { ...official };
+
+  const out = collectVenuePromos([agg, official, exactDup], { now: NOW_VN });
+  assert.equal(out.items.length, 1);
+  assert.equal(out.items[0].source, 'phuclong.com.vn');
+  assert.equal(out.items[0].official_source, true);
+  assert.equal(out.summary.dropped.duplicate, 2);
+});
+
+test('phân loại đủ 5 loại ưu đãi: bogo, free (0 đồng), pct, vnd, combo', () => {
+  assert.equal(classifyPromoType('Mua 1 tặng 1 Phin Sữa Đá'), 'bogo');
+  assert.equal(classifyPromoType('Mua 2 ly Trà, Freeze size L tặng 1 ly size S'), 'bogo');
+  assert.equal(classifyPromoType('Thứ 3 tặng bánh trứng 0đ cho đơn từ 99.000đ'), 'free');
+  assert.equal(classifyPromoType('Giảm 50% tối đa 100K thẻ Vietcombank JCB'), 'pct');
+  assert.equal(classifyPromoType('Giảm 40K cho đơn từ 120K khi trả thẻ VIB'), 'vnd');
+  assert.equal(classifyPromoType('Combo Giáng sinh 99K: 1 ly size L + 1 bánh'), 'combo');
+  for (const t of ['bogo', 'free', 'pct', 'vnd', 'combo']) {
+    assert.equal(ALLOWED_PROMO_TYPES.has(t), true);
+  }
+});
+
+test('chữ cấm & giọng JayT: bỏ chữ cấm, bỏ dấu chấm than và loại bài không phải khuyến mãi', () => {
+  const cleaned = sanitizePromoCopy('Deal cực hot siêu sốc nhận hoa hồng 100% giảm 40K!');
+  assert.equal(/hoa\s*hồng|hot|sốc|siêu|100%|!/iu.test(cleaned), false);
+
+  const notice = normalizePromo(
+    basePromo({ title: 'KẾT QUẢ TRÚNG THƯỞNG CHƯƠNG TRÌNH PHIẾU XÉ LỘC MAY' }),
+    { now: NOW_VN },
+  );
+  assert.equal(notice.ok, false);
+  assert.equal(notice.reason, 'non_promo_notice');
+
+  const pctWithCap = normalizePromo(
+    basePromo({
+      title: 'Giảm 50% (tối đa 100K) khi trả bằng thẻ Vietcombank JCB',
+      promo_type: 'pct',
+      conditions: 'Thanh toán bằng thẻ Vietcombank JCB tại cửa hàng Highlands Coffee.',
+    }),
+    { now: NOW_VN },
+  );
+  assert.equal(pctWithCap.ok, true);
+  assert.match(pctWithCap.item.promo_badge, /100\.000đ.*50%/);
+});
+
+test('lượt 0 ưu đãi tính là ERROR, dưới ngưỡng 10 ưu đãi hoặc 5 chuỗi tính là HELD', () => {
+  const zero = collectVenuePromos([], { now: NOW_VN });
+  assert.equal(zero.status, 'ERROR');
+  assert.equal(zero.reason, 'ZERO_ACTIVE_PROMOS');
+
+  const few = collectVenuePromos([basePromo()], { now: NOW_VN });
+  assert.equal(few.status, 'HELD');
+  assert.equal(few.reason, 'BELOW_MIN_PROMOS');
+});
+
+test('parser 2ly JSON-LD, Phúc Long __NEXT_DATA__, Domino __NEXT_DATA__, WP JSON, PasGo Đà Nẵng', () => {
+  const html2ly = `<html><head><script type="application/ld+json">${JSON.stringify({
+    '@type': 'ItemList',
+    itemListElement: [
+      {
+        '@type': 'ListItem',
+        item: {
+          '@type': 'Offer',
+          name: 'Highlands Coffee: Mua 1 Trà size L tặng 1 PhinĐI size S',
+          description: 'Đơn tối thiểu 1 ly size L. Không áp dụng tại 233 Nguyễn Văn Thoại, VTV8 2 (Đà Nẵng). Nguồn: tab Tháng 12.2026.',
+          url: 'https://2ly.vn/highlands-coffee#ma-21',
+          validThrough: '2026-12-30T16:59:59.000Z',
+          offeredBy: { '@type': 'Organization', name: 'Highlands Coffee' },
+        },
+      },
+    ],
+  })}</script></head></html>`;
+  const r2ly = parse2lyOffers(html2ly, { pageUrl: 'https://2ly.vn/highlands-coffee', chainId: 'highlands', now: NOW_VN });
+  assert.equal(r2ly.length, 1);
+  assert.equal(r2ly[0].starts_at, '2026-12-01');
+  assert.equal(r2ly[0].expires_at, '2026-12-30');
+  assert.ok(r2ly[0].da_nang_excluded.some((s) => s.includes('233 Nguyễn Văn Thoại')));
+
+  const htmlPl = `<script id="__NEXT_DATA__">${JSON.stringify({
+    props: {
+      pageProps: {
+        data: {
+          originId: 20261201065900,
+          originTitle: 'VIETCOMBANK APPLE PAY TẠI PHÚC LONG HOÀN 105.000Đ',
+          sapo: '<p>Hoàn tiền đến 105.000đ từ ngày 18/11/2026 đến hết 17/02/2027 tại Phúc Long.</p>',
+          description: '<p>Áp dụng hóa đơn từ 65.000đ.</p>',
+        },
+      },
+    },
+  })}</script>`;
+  const rPl = parsePhucLongDetail(htmlPl, { pageUrl: 'https://phuclong.com.vn/khuyen-mai/-20261201065900', now: NOW_VN });
+  assert.equal(rPl.starts_at, '2026-11-18');
+  assert.equal(rPl.expires_at, '2027-02-17');
+
+  const htmlDom = `<script id="__NEXT_DATA__">${JSON.stringify({
+    props: {
+      pageProps: {
+        promotions: {
+          data: [
+            {
+              active: true,
+              title: 'Deal Đôi Bánh Đỉnh - Chỉ Từ 50.000VND/Người',
+              seo_name: 'deal-doi',
+              blog_content: '<p>Áp dụng từ 01/09/2026 đến 31/12/2026 cho đơn 2 pizza.</p>',
+            },
+          ],
+        },
+      },
+    },
+  })}</script>`;
+  const rDom = parseDominosPromos(htmlDom, { now: NOW_VN });
+  assert.equal(rDom.length, 1);
+  assert.equal(rDom[0].source_url, 'https://dominos.vn/promotion-listing/deal-doi');
+  assert.equal(rDom[0].expires_at, '2026-12-31');
+
+  const rWp = parseWordPressPromos(
+    [
+      {
+        date: '2026-12-01T08:00:00',
+        link: 'https://phela.vn/2026/12/01/uu-dai-o-long/',
+        title: { rendered: 'Phê La tặng 1 topping 0đ khi mua trà Ô Long' },
+        content: { rendered: '<p>Áp dụng từ 01/12/2026 đến 20/12/2026 tại các cửa hàng Phê La Đà Nẵng.</p>' },
+      },
+    ],
+    { chainId: 'phe-la', chainName: 'Phê La', sourceHost: 'phela.vn', now: NOW_VN },
+  );
+  assert.equal(rWp.length, 1);
+  const normWp = normalizePromo(rWp[0], { now: NOW_VN });
+  assert.equal(normWp.ok, true);
+  assert.equal(normWp.item.promo_type, 'free');
+
+  const htmlPasgo = `<h1>Thai Market Restaurant - Yên Bái</h1>
+    <input name="sfDateFrom" value="02/12/2026">
+    <div>Ưu đãi tặng kèm: *Ưu đãi 1: Với mọi khách hàng - Áp dụng đến hết 31/12/2026 Thực đơn chính alacarte - 15% T2 Đặt chỗ trước ít nhất 01 tiếng</div>`;
+  const rPg = parsePasgoDaNangPromo(htmlPasgo, { pageUrl: 'https://pasgo.vn/nha-hang/thai-market-restaurant-yen-bai-5615', now: NOW_VN });
+  assert.ok(rPg);
+  assert.equal(rPg.chain_id, 'thai-market');
+  assert.equal(rPg.starts_at, '2026-12-02');
+  assert.equal(rPg.expires_at, '2026-12-31');
+  assert.equal(rPg.discount_pct, 15);
+});
+
+test('nối vào khối Đà Nẵng đang có: không thêm kệ mới, tự bỏ ưu đãi hết hạn', () => {
+  const snapshot = {
+    shelves: [
+      { id: 'danang-coffee', items: [{ id: 'c1', title: 'Highlands Coffee — Bạch Đằng' }] },
+      { id: 'danang-places', items: [{ id: 'p1', title: "Domino's Pizza Nguyễn Văn Linh" }] },
+    ],
+    danangMenu: [
+      { id: 'menu:w6-highlands-bach-dang', name: 'Highlands Coffee — Bạch Đằng', shelf: 'danang-coffee' },
+      { id: 'menu:w6-katinat-bach-dang', name: 'Katinat Saigon Kafe — Bạch Đằng', shelf: 'danang-coffee' },
+    ],
+    danangContextDeals: { study: [], events: [] },
+  };
+  const promoDoc = {
+    items: [
+      basePromo(),
+      basePromo({
+        chain_id: 'katinat',
+        chain_name: 'Katinat',
+        title: 'Giảm 40K đơn từ 120K (đã hết hạn)',
+        promo_type: 'vnd',
+        expires_at: '2026-11-30',
+        source_url: 'https://2ly.vn/katinat#expired',
+      }),
+    ],
+  };
+  const res = attachVenuePromosToDanang(snapshot, promoDoc, { now: NOW_VN });
+  assert.equal(snapshot.shelves.length, 2);
+  assert.equal(res.matchedMenu, 1);
+  assert.equal(res.matchedShelfItems, 1);
+  assert.equal(res.activePromos.length, 1);
+  assert.equal(snapshot.danangMenu[0].venue_promo.chain_id, 'highlands');
+  assert.equal(snapshot.danangMenu[1].venue_promo, undefined);
+  assert.equal(snapshot.shelves[0].items[0].venue_promo.promo_type, 'bogo');
+  assert.equal(snapshot.danangContextDeals.venuePromos.length, 1);
+});
+
+test('runVenuePromosJob --fixture đạt >= 10 ưu đãi từ >= 5 chuỗi và mạch cầu chì khi live trả 0', async () => {
+  const dir = await mkdtemp(join(tmpdir(), 'jayt-vp-'));
+  try {
+    const outPath = join(dir, 'venue-promos.json');
+    const fxRun = await runVenuePromosJob({
+      outFile: outPath,
+      fixtureFile: 'tests/fixtures/venue-promos-fixture.json',
+      now: NOW_VN,
+    });
+    assert.equal(fxRun.failed, false);
+    assert.equal(fxRun.report.status, 'READY');
+    assert.ok(fxRun.report.summary.active_count >= 10);
+    assert.ok(fxRun.report.summary.chain_count >= 5);
+    assert.equal(fxRun.report.summary.dropped.expired, 1);
+    assert.equal(fxRun.report.summary.dropped.missing_source_url, 1);
+    assert.equal(fxRun.report.summary.dropped.duplicate, 1);
+
+    // Live run returning 0 items -> failed=true AND retains still-active previous items with HELD status
+    const failFetch = async () => ({ ok: false, status: 503, text: async () => '' });
+    const zeroRun = await runVenuePromosJob({
+      outFile: outPath,
+      fetchImpl: failFetch,
+      now: NOW_VN,
+    });
+    assert.equal(zeroRun.failed, true);
+    assert.equal(zeroRun.report.status, 'HELD');
+    assert.equal(zeroRun.report.retained_previous, true);
+    assert.ok(zeroRun.report.items.length >= 10);
+
+    // Fresh output file with 0 items -> ERROR status and failed=true
+    const emptyOut = join(dir, 'empty-promos.json');
+    const errRun = await runVenuePromosJob({
+      outFile: emptyOut,
+      fetchImpl: failFetch,
+      now: NOW_VN,
+    });
+    assert.equal(errRun.failed, true);
+    assert.equal(errRun.report.status, 'ERROR');
+    const saved = JSON.parse(await readFile(emptyOut, 'utf8'));
+    assert.equal(saved.reason, 'ZERO_ACTIVE_PROMOS');
+  } finally {
+    await rm(dir, { recursive: true, force: true });
+  }
+});
