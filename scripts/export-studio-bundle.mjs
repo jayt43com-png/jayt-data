@@ -3,6 +3,10 @@ import {copyFile, mkdir, readFile, readdir, rename, rm, stat, writeFile} from 'n
 import {basename, dirname, join, resolve} from 'node:path';
 import {fileURLToPath, pathToFileURL} from 'node:url';
 import {loadLazadaPortalCandidates} from './cloud-feed-jobs.mjs';
+import {computeBestHoursReport} from './best-hours-job.mjs';
+import {currentBestHours} from '../lib/best-hours.mjs';
+import {currentPlatformLeads} from '../lib/platform-lead-by-category.mjs';
+import {captureLeadWeek, recordsFromCrossMarketLookup} from '../lib/platform-lead-week.mjs';
 import {renderCopy} from '../lib/copy-bank.mjs';
 import {copyGate, honestyGate, toneGate, viGate} from '../lib/copy-gate.mjs';
 import {buildCrossCompareForItem, normalizeComparePlatform, prepareCrossCatalogPool, SNAPSHOT_GO_PATH_RE} from '../lib/cross-compare.mjs';
@@ -4176,6 +4180,32 @@ export async function exportStudioBundle({
    bestByBasket[String(b)] = byPlat;
   }
   snapshot.bestCouponByBasket = bestByBasket;
+ }
+
+ // 02/12 B6 (I7 golive-blocks): nối platform_lead_by_category (TTL 72h, pairs>=5) và best_hours/best_hours_status (30 ngày, n>=20, gap>=5%, không nới lọc) vào đường xuất trên máy.
+ {
+  const leadPool = [
+   ...(Array.isArray(snapshotInputRaw?.catalog?.records) ? snapshotInputRaw.catalog.records : []),
+   ...recordsFromCrossMarketLookup(crossLookupRaw)
+  ];
+  const leadWeekRes = captureLeadWeek(leadPool, snapshotInputRaw?.platformLeadWeek, {now});
+  const currentLeads = currentPlatformLeads(leadWeekRes.entries, {now});
+  if (Object.keys(currentLeads).length) {
+   snapshot.platform_lead_by_category = currentLeads;
+  }
+  const existingBestHours = await readJsonOptional(join(sourceRoot, 'state/out/best-hours.json'));
+  const existingBhMs = parseTimeMs(existingBestHours?.as_of);
+  const existingBhFresh = existingBestHours?.schema === 'jayt-best-hours-v1' && Number(existingBestHours.points) > 0 && Number.isFinite(existingBhMs) && existingBhMs <= now && now - existingBhMs <= 8 * DAY_MS;
+  let bestHoursReport = existingBhFresh ? existingBestHours : null;
+  if (!bestHoursReport) {
+   try {
+    const computed = await computeBestHoursReport({sourceRoot, now});
+    if (computed && computed.schema === 'jayt-best-hours-v1') bestHoursReport = computed;
+   } catch { /* No local price-history available in minimal test fixture; omit cleanly. */ }
+  }
+  if (bestHoursReport) {
+   Object.assign(snapshot, currentBestHours(bestHoursReport, {now}));
+  }
  }
 
  snapshot.heroDeck = buildHeroDeck(dealsShelf.items, snapshot.listingOffers ?? []);

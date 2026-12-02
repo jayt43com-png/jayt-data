@@ -21,7 +21,8 @@ import {traceAffiliate} from './redirect-evidence.mjs';
 import {redirectResultPass} from '../lib/truth-and-affiliate-guard.mjs';
 import {createHash} from 'node:crypto';
 import {buildSnapshot, snapshotInputs, runBuildSnapshot} from './build-snapshot.mjs';
-import {captureLeadWeek} from '../lib/platform-lead-week.mjs';
+import {captureLeadWeek, recordsFromCrossMarketLookup} from '../lib/platform-lead-week.mjs';
+import {runBestHoursJob} from './best-hours-job.mjs';
 import {collectDanangCards, recoverDanangCards} from '../lib/danang-card-inventory.mjs';
 import {normalizeDestination} from '../lib/deeplink-factory.mjs';
 import {SNAPSHOT_READ} from '../lib/snapshot-store.mjs';
@@ -885,9 +886,15 @@ export async function runLive({env = process.env, fetchImpl = globalThis.fetch, 
   merged.catalog = {...catalog, priceObservations: catalog.records.flatMap(record =>
    priceObservationsFor(record, {now, priceObservations: history}).filter(point => sourceTime(point.observed_at) >= now - 30 * 86400000))};
   // The accepted D1 input is the weekly latch, also retained through cache loss.
-  merged.platformLeadWeek = captureLeadWeek(catalog.records, previousInput?.platformLeadWeek, {now});
-  // Weekly best-hours report (scripts/best-hours-job.mjs); absent report keeps the last accepted one.
-  merged.bestHours = await optional('state/out/best-hours.json') ?? previousInput?.bestHours;
+  const crossMarketLookup = await optional('state/out/cross-market-lookup.json');
+  merged.platformLeadWeek = captureLeadWeek(catalog.records, previousInput?.platformLeadWeek, {now, extraRecords: recordsFromCrossMarketLookup(crossMarketLookup)});
+  // Weekly best-hours report (scripts/best-hours-job.mjs); compute locally when price-history exists, otherwise keep existing/last accepted report.
+  let freshBestHours = null;
+  try {
+   const bh = await runBestHoursJob({now});
+   if (bh && bh.points > 0) freshBestHours = bh;
+  } catch { /* Missing local price-history or read-only env falls back cleanly below. */ }
+  merged.bestHours = freshBestHours ?? await optional('state/out/best-hours.json') ?? previousInput?.bestHours;
   // 21/11 DN-03: Metiz showtimes (scripts/movie-showtimes-job.mjs); the snapshot shows them only while observed_at is within 24 h.
   merged.movieShowtimes = await optional('state/out/movie-showtimes.json') ?? undefined;
   merged.danangLandmarks = await optional('state/cloud/images/danang-landmark-ledger.json') ?? undefined;
