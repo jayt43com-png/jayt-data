@@ -1,8 +1,8 @@
 {
  "schema": "jayt-brand-safety-v1",
- "checkedAt": "2026-12-02T09:22:41.568Z",
+ "checkedAt": "2026-12-02T17:28:23.928Z",
  "scope": "LOCAL_RULES_AND_SOURCE_EVIDENCE",
- "checked": 14551,
+ "checked": 14591,
  "blocked": 67,
  "cleaned": 0,
  "events": [
@@ -199,13 +199,13 @@
    "fields": []
   },
   {
-   "id": "shopee-1563770981093376",
+   "id": "shopee-1563769746919424",
    "platform": "shopee.vn",
    "reason": "BRAND_PRICE_REFERENCE_REQUIRED",
    "fields": []
   },
   {
-   "id": "shopee-1563769746919424",
+   "id": "shopee-1563770981093376",
    "platform": "shopee.vn",
    "reason": "BRAND_PRICE_REFERENCE_REQUIRED",
    "fields": []
@@ -379,12 +379,6 @@
    "fields": []
   },
   {
-   "id": "tiktokshop:1737565830901695927",
-   "platform": "tiktokshop",
-   "reason": "COUNTERFEIT_SIGNAL",
-   "fields": []
-  },
-  {
    "id": "tiktokshop:1736437249509918171",
    "platform": "tiktokshop",
    "reason": "COUNTERFEIT_SIGNAL",
@@ -400,6 +394,12 @@
    "id": "tiktokshop:1736061231836006254",
    "platform": "tiktokshop",
    "reason": "BRAND_PRICE_REFERENCE_REQUIRED",
+   "fields": []
+  },
+  {
+   "id": "tiktokshop:1737565830901695927",
+   "platform": "tiktokshop",
+   "reason": "COUNTERFEIT_SIGNAL",
    "fields": []
   },
   {
