@@ -4145,7 +4145,9 @@ export async function exportStudioBundle({
  }
 
  const buildPlatformOfferShelf = (shelfId, title, plat, entries, getTitle, getLabel, maxItems = 6) => {
-  const cleanEntries = entries.filter(e => !isExcludedJunkSku(getTitle(e)));
+  // 02/12 TĐH: món có ảnh thật (cùng goPath trên kệ khác) xếp trước, thứ tự còn lại giữ nguyên.
+  const imgByGo = new Map(snapshot.shelves.flatMap(s => s.items || []).filter(it => it?.goPath && typeof it.image === 'string' && it.image).map(it => [it.goPath, it.image]));
+  const cleanEntries = entries.filter(e => !isExcludedJunkSku(getTitle(e))).map((e, i) => [e, i]).sort((a, b) => Number(imgByGo.has(b[0].route?.goPath)) - Number(imgByGo.has(a[0].route?.goPath)) || a[1] - b[1]).map(x => x[0]);
   if (!cleanEntries.length) return;
   const sh = ensureShelf(shelfId, title);
   const existingAutoCount = sh.items.filter(it => !String(it?.id || '').startsWith(`${plat}:campaign-`)).length;
@@ -4165,7 +4167,8 @@ export async function exportStudioBundle({
     rank: sh.items.length + 1,
     title: isShip ? `Ưu đãi phí vận chuyển trên ${SALE_SOURCE_NAME[plat]} · ${shortenTitle(itemTitle) || itemTitle.slice(0, 42)}` : `${getLabel(e)} · ${shortenTitle(itemTitle) || itemTitle.slice(0, 42)}`,
     platform: plat,
-    image: null,
+    // 02/12 TĐH: thẻ ưu đãi trước để image:null dù cùng goPath (cùng sản phẩm) đã có ảnh thật trên kệ khác -> khach-thay FAIL "khac 1/7". Mượn ảnh của đúng món đó, không có thì để null.
+    image: imgByGo.get(route.goPath) ?? null,
     source: {label: DOMAIN_BY_PLATFORM[plat], ...(isValidSnapshotDestUrl(route.destination_url) ? {url: route.destination_url} : {}), checkedAt: generatedAt, goPath: route.goPath},
     expiresAt,
     refresh_by: expiresAt,
