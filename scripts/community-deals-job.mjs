@@ -10,6 +10,7 @@ import {
  DEFAULT_MIN_HOSTS,
  DEFAULT_MIN_ITEMS,
  DEFAULT_MIN_MENTIONS,
+ MIN_COMMUNITY_PRICE_VND,
  aggregateCommunityMentions,
  buildCorroboratedCanonicalCandidate,
  extractModelTokens,
@@ -75,7 +76,7 @@ export function loadLocalMarketplaceCatalog(catalogRoot) {
   const title = String(raw.title ?? raw.name ?? raw.productName ?? '').trim();
   const id = String(raw.product_id ?? raw.sku ?? raw.id ?? '').trim();
   const price = Math.round(Number(raw.price_vnd ?? raw.priceVnd ?? raw.discount_price ?? raw.sale_price ?? raw.price ?? 0));
-  if (!plat || !title || !id || !(price > 0)) return;
+  if (!plat || !title || !id || !(price >= MIN_COMMUNITY_PRICE_VND)) return;
   const key = `${plat}:${id}`;
   if (seen.has(key)) return;
   seen.add(key);
@@ -182,7 +183,7 @@ async function fetchCommunityMentionsFromSources(sources, {fetchImpl, sleepImpl,
      rawMentions.push(...items);
     }
    }
-   sourcesChecked.push({source_id: src.id, host: src.host, mentions: gotCount, blocked});
+   sourcesChecked.push({source_id: src.id, host: src.host, source_kind: src.source_kind || 'community_board', mentions: gotCount, blocked});
    continue;
   }
 
@@ -212,7 +213,7 @@ async function fetchCommunityMentionsFromSources(sources, {fetchImpl, sleepImpl,
     if (!oldestId || !hasFresh || oldestId === before) break;
     before = oldestId;
    }
-   sourcesChecked.push({source_id: src.id, host: src.host, mentions: gotCount, blocked});
+   sourcesChecked.push({source_id: src.id, host: src.host, source_kind: 'telegram', mentions: gotCount, blocked});
    continue;
   }
 
@@ -235,7 +236,7 @@ async function fetchCommunityMentionsFromSources(sources, {fetchImpl, sleepImpl,
      sourceErrors.push({source_id: src.id, url: pageUrl, status: res.status, reason: res.error || `HTTP_${res.status}`});
      continue;
     }
-    const parsed = parseDealFlashSaleHtml(res.text, pageUrl, {now, maxAgeMs});
+    const parsed = parseDealFlashSaleHtml(res.text, pageUrl, {now});
     for (const item of parsed) {
      if (seenIds.has(item.canonical_product_id)) continue;
      seenIds.add(item.canonical_product_id);
@@ -243,7 +244,7 @@ async function fetchCommunityMentionsFromSources(sources, {fetchImpl, sleepImpl,
      rawMentions.push(item);
     }
    }
-   sourcesChecked.push({source_id: src.id, host: src.host, mentions: gotCount, blocked});
+   sourcesChecked.push({source_id: src.id, host: src.host, source_kind: 'flash_board', mentions: gotCount, blocked});
    continue;
   }
 
@@ -251,22 +252,22 @@ async function fetchCommunityMentionsFromSources(sources, {fetchImpl, sleepImpl,
   if (res.status === 403 || res.status === 429) {
    blockedSources.push({source_id: src.id, url: src.url, status: res.status});
    sourceErrors.push({source_id: src.id, url: src.url, status: res.status, reason: `HTTP_${res.status}`});
-   sourcesChecked.push({source_id: src.id, host: src.host, mentions: 0, blocked: true});
+   sourcesChecked.push({source_id: src.id, host: src.host, source_kind: src.source_kind || 'community_board', mentions: 0, blocked: true});
    continue;
   }
   if (res.status !== 200) {
    sourceErrors.push({source_id: src.id, url: src.url, status: res.status, reason: res.error || `HTTP_${res.status}`});
-   sourcesChecked.push({source_id: src.id, host: src.host, mentions: 0, blocked: false});
+   sourcesChecked.push({source_id: src.id, host: src.host, source_kind: src.source_kind || 'community_board', mentions: 0, blocked: false});
    continue;
   }
 
   let parsed = [];
-  if (src.kind === 'addlivetag') parsed = parseAddLiveTagHtml(res.text, src.url, {now, maxAgeMs});
+  if (src.kind === 'addlivetag') parsed = parseAddLiveTagHtml(res.text, src.url, {now});
   else if (src.kind === 'rss') parsed = parseRssXml(res.text, src.url, {now, maxAgeMs});
   else if (src.kind === 'wp-json') {
    try { parsed = parseWpPostsJson(JSON.parse(res.text), src.url, {now, maxAgeMs}); } catch { parsed = []; }
   }
-  sourcesChecked.push({source_id: src.id, host: src.host, mentions: parsed.length, blocked: false});
+  sourcesChecked.push({source_id: src.id, host: src.host, source_kind: src.source_kind || 'community_board', mentions: parsed.length, blocked: false});
   rawMentions.push(...parsed);
  }
 
@@ -293,7 +294,7 @@ async function searchAccessTradeTikTok(query, {token, fetchImpl, sleepImpl, dela
    price_vnd: Math.round(Number(p?.sales_price?.minimum_amount || p?.original_price?.minimum_amount || 0)),
    product_url: String(p?.detail_link || '').trim(),
    in_stock: p?.has_inventory !== false
-  })).filter(c => c.product_id && c.title && c.price_vnd > 0)
+  })).filter(c => c.product_id && c.title && c.price_vnd >= MIN_COMMUNITY_PRICE_VND)
  };
 }
 
@@ -319,6 +320,7 @@ export async function runCommunityDealsJob(options = {}) {
  const minItems = Number.isInteger(options.minItems) && options.minItems >= 1 ? options.minItems : DEFAULT_MIN_ITEMS;
  const minMentions = Number.isInteger(options.minMentions) && options.minMentions >= 1 ? options.minMentions : DEFAULT_MIN_MENTIONS;
  const minHosts = Number.isInteger(options.minHosts) && options.minHosts >= 1 ? options.minHosts : DEFAULT_MIN_HOSTS;
+ const minPriceVnd = Number.isInteger(options.minPriceVnd) && options.minPriceVnd >= 1000 ? options.minPriceVnd : MIN_COMMUNITY_PRICE_VND;
  const outputPath = options.outputPath || path.join(cwd, 'state/out/community-deals.json');
  const fetchImpl = options.fetchImpl || globalThis.fetch;
  const sleepImpl = options.sleepImpl || (ms => new Promise(r => setTimeout(r, ms)));
@@ -332,7 +334,7 @@ export async function runCommunityDealsJob(options = {}) {
   const fixturePath = options.fixturePath || path.join(cwd, 'fixtures/community-deals.fixture.json');
   const fx = readJsonSafe(fixturePath);
   if (!fx || !Array.isArray(fx.mentions) || !Array.isArray(fx.catalog)) {
-   return {ok: false, code: 'FIXTURE_INVALID', items: [], outputPath};
+   return {ok: false, code: 'FIXTURE_INVALID', items: [], flashItems: [], outputPath};
   }
   const nowIso = new Date(now).toISOString();
   const normalizedMentions = fx.mentions.map(m => {
@@ -346,18 +348,26 @@ export async function runCommunityDealsJob(options = {}) {
    };
   });
   const aggregated = aggregateCommunityMentions(normalizedMentions, {now, maxAgeMs, minMentions, minHosts});
-  const items = [];
+  const communityItems = [];
+  const flashItems = [];
   const seenKeys = new Set();
   for (const mention of aggregated) {
-   const matched = matchMentionToCandidates(mention, fx.catalog, {config}) ||
-    buildCorroboratedCanonicalCandidate(mention, {config, now});
+   const matched = matchMentionToCandidates(mention, fx.catalog, {config, minPriceVnd}) ||
+    buildCorroboratedCanonicalCandidate(mention, {config, now, minPriceVnd});
    if (!matched) continue;
    const dedupKey = `${matched.platform}:${matched.product_id}`;
    if (seenKeys.has(dedupKey)) continue;
    seenKeys.add(dedupKey);
-   items.push(formatCommunityDealItem(mention, matched, {now}));
+   const formatted = formatCommunityDealItem(mention, matched, {now});
+   if (formatted.deal_kind === 'community_mention' && mention.has_forum_or_telegram) {
+    communityItems.push(formatted);
+   } else if (formatted.deal_kind === 'flash_slot') {
+    flashItems.push(formatted);
+   }
   }
-  const sortedItems = sortDeepDiscountFirst(items);
+  const sortedItems = sortDeepDiscountFirst(communityItems);
+  const sortedFlash = sortDeepDiscountFirst(flashItems);
+  // Threshold >= 10 counts ONLY community_mention (forum/telegram, >=2 mentions, >=2 hosts). flash_items kept separately.
   const ok = sortedItems.length >= minItems;
   const payload = {
    schema: COMMUNITY_DEALS_SCHEMA,
@@ -367,12 +377,14 @@ export async function runCommunityDealsJob(options = {}) {
    min_items: minItems,
    min_mentions_24h: minMentions,
    min_distinct_hosts: minHosts,
-   sources_checked: [{source_id: 'fixture', host: 'fixture.local', mentions: normalizedMentions.length, blocked: false}],
+   min_price_vnd: minPriceVnd,
+   sources_checked: [{source_id: 'fixture', host: 'fixture.local', source_kind: 'forum', mentions: normalizedMentions.length, blocked: false}],
    source_errors: [],
-   items: sortedItems
+   items: sortedItems,
+   flash_items: sortedFlash
   };
   if (ok && options.write !== false) writeJsonAtomic(outputPath, payload);
-  return {ok, code: ok ? 'OK' : (sortedItems.length === 0 ? 'ZERO_MATCHED_ITEMS' : 'BELOW_MIN_ITEMS'), payload, items: sortedItems, outputPath};
+  return {ok, code: ok ? 'OK' : (sortedItems.length === 0 ? 'ZERO_MATCHED_ITEMS' : 'BELOW_MIN_ITEMS'), payload, items: sortedItems, flashItems: sortedFlash, outputPath};
  }
 
  const bggDelayMs = Number.isFinite(options.bggDelayMs) ? options.bggDelayMs : 450;
@@ -383,30 +395,28 @@ export async function runCommunityDealsJob(options = {}) {
 
  const allUnique = aggregateCommunityMentions(rawMentions, {now, maxAgeMs, minMentions: 1, minHosts: 1});
  const aggregated = aggregateCommunityMentions(rawMentions, {now, maxAgeMs, minMentions, minHosts});
+ const communityQualified = aggregated.filter(m => m.deal_kind === 'community_mention' && m.has_forum_or_telegram);
+ const flashQualified = aggregated.filter(m => m.deal_kind === 'flash_slot');
+
  const localCatalog = Array.isArray(options.localCatalog) ? options.localCatalog : loadLocalMarketplaceCatalog(catalogRoot);
  const envFile = options.envFile || process.env.ACCESSTRADE_ENV_FILE || '';
  const token = options.accessTradeToken !== undefined
   ? options.accessTradeToken
   : (readTokenFromEnvFile(envFile) || process.env.ACCESSTRADE_API_TOKEN || '');
 
- const items = [];
+ const communityItems = [];
+ const flashItems = [];
  const seenProd = new Set();
  const seenQueries = new Set();
  const lastCallRef = {at: 0};
  let atCalls = 0;
 
- for (const mention of aggregated) {
-  // 1. Match against local catalogs first (Shopee/Lazada/Tiki/CellphoneS/TikTok)
-  let matched = matchMentionToCandidates(mention, localCatalog, {config});
-
-  // 2. If canonical marketplace product URL is independently corroborated by >= 2 distinct hosts
-  //    with agreeing prices (<= +5%) and valid slot/age, wrap with approved JayT affiliate link
+ const resolveMention = async (mention, allowAccessTrade) => {
+  let matched = matchMentionToCandidates(mention, localCatalog, {config, minPriceVnd});
   if (!matched) {
-   matched = buildCorroboratedCanonicalCandidate(mention, {config, now});
+   matched = buildCorroboratedCanonicalCandidate(mention, {config, now, minPriceVnd});
   }
-
-  // 3. Otherwise query live AccessTrade TikTok Shop v2 feed
-  if (!matched && token && atCalls < atBudget) {
+  if (!matched && allowAccessTrade && token && atCalls < atBudget) {
    const tok = extractModelTokens(mention.phrase || mention.model_key);
    const brandParts = tok.brand ? tok.brand.split(/\s+/) : [];
    const query = [...new Set([...brandParts, ...tok.alphaNumModels, ...tok.tokens].filter(Boolean))].slice(0, 4).join(' ');
@@ -417,24 +427,40 @@ export async function runCommunityDealsJob(options = {}) {
     if (atRes.status === 403 || atRes.status === 429) {
      blockedSources.push({source_id: 'accesstrade-tiktok-v2', url: 'https://api.accesstrade.vn/v2/tiktokshop_product_feeds', status: atRes.status});
      sourceErrors.push({source_id: 'accesstrade-tiktok-v2', status: atRes.status, reason: `HTTP_${atRes.status}`});
-     break;
+     return {blocked: true, matched: null};
     }
     if (atRes.candidates.length) {
-     matched = matchMentionToCandidates(mention, atRes.candidates, {config});
+     matched = matchMentionToCandidates(mention, atRes.candidates, {config, minPriceVnd});
     }
    }
   }
+  return {blocked: false, matched};
+ };
 
+ for (const mention of communityQualified) {
+  const {blocked, matched} = await resolveMention(mention, true);
+  if (blocked) break;
   if (!matched) continue;
   const dedupKey = `${matched.platform}:${matched.product_id}`;
   if (seenProd.has(dedupKey)) continue;
   seenProd.add(dedupKey);
-  items.push(formatCommunityDealItem(mention, matched, {now}));
+  communityItems.push(formatCommunityDealItem(mention, matched, {now}));
  }
 
- const sortedItems = sortDeepDiscountFirst(items);
+ for (const mention of flashQualified) {
+  const {matched} = await resolveMention(mention, false);
+  if (!matched) continue;
+  const dedupKey = `${matched.platform}:${matched.product_id}`;
+  if (seenProd.has(dedupKey)) continue;
+  seenProd.add(dedupKey);
+  flashItems.push(formatCommunityDealItem(mention, matched, {now}));
+ }
+
+ const sortedItems = sortDeepDiscountFirst(communityItems);
+ const sortedFlash = sortDeepDiscountFirst(flashItems);
  const nowIso = new Date(now).toISOString();
  const hasBlocked = blockedSources.length > 0;
+ // Hard Round 4 threshold: >= minItems counts ONLY community_mention (forum/telegram, >=2 mentions, >=2 hosts).
  const ok = !hasBlocked && sortedItems.length >= minItems;
  const code = hasBlocked
   ? 'HTTP_403_OR_429'
@@ -447,20 +473,23 @@ export async function runCommunityDealsJob(options = {}) {
   min_items: minItems,
   min_mentions_24h: minMentions,
   min_distinct_hosts: minHosts,
+  min_price_vnd: minPriceVnd,
   mentions_scanned: rawMentions.length,
   mentions_unique_24h: allUnique.length,
-  mentions_qualified_multi_host: aggregated.length,
+  mentions_qualified_community: communityQualified.length,
+  mentions_qualified_flash: flashQualified.length,
   sources_checked: sourcesChecked,
   source_errors: sourceErrors,
-  items: sortedItems
+  items: sortedItems,
+  flash_items: sortedFlash
  };
 
- // Circuit breaker: never overwrite existing file with < minItems or failed run.
+ // Circuit breaker: never overwrite existing file with < minItems community_mention items or failed run.
  if (ok && options.write !== false) {
   writeJsonAtomic(outputPath, payload);
  }
 
- return {ok, code, payload, items: sortedItems, blockedSources, sourceErrors, outputPath};
+ return {ok, code, payload, items: sortedItems, flashItems: sortedFlash, blockedSources, sourceErrors, outputPath};
 }
 
 function parseCli(argv) {
@@ -482,7 +511,7 @@ const isMain = process.argv[1] && path.resolve(process.argv[1]) === fileURLToPat
 if (isMain) {
  const cli = parseCli(process.argv);
  const res = await runCommunityDealsJob(cli);
- const summary = `[community-deals] status=${res.code} ok=${res.ok} items=${res.items.length} out=${res.outputPath}`;
+ const summary = `[community-deals] status=${res.code} ok=${res.ok} community_items=${res.items.length} flash_items=${(res.flashItems || []).length} out=${res.outputPath}`;
  console.log(summary);
  if (res.sourceErrors?.length) {
   for (const err of res.sourceErrors) console.error(`  [ERR] ${err.source_id}: ${err.reason}`);

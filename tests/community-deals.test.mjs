@@ -14,6 +14,7 @@ import {
  buildCorroboratedCanonicalCandidate,
  formatCommunityDealItem,
  isCommunityEntryValidAt,
+ isJunkAccessoryTitle,
  matchMentionToCandidates,
  normalizeSourceHost,
  parseAddLiveTagHtml,
@@ -305,23 +306,27 @@ test('copy-bank label requires >= 2 mentions & >= 2 hosts, passes copyGate, and 
  assert.equal(staleTagged[0].community_hot, undefined);
 });
 
-test('runCommunityDealsJob --fixture produces >= 10 multi-host items sorted by deep discount first', async () => {
+test('runCommunityDealsJob --fixture produces >= 10 forum/telegram community_mention items and keeps flash_items separate', async () => {
  const tmpDir = fs.mkdtempSync(path.join(os.tmpdir(), 'jayt-comm-fixture-'));
  const outPath = path.join(tmpDir, 'community-deals.json');
  try {
   const res = await runCommunityDealsJob({fixture: true, cwd: process.cwd(), outputPath: outPath, now: NOW});
   assert.equal(res.ok, true);
   assert.equal(res.code, 'OK');
-  assert.ok(res.items.length >= 10, `expected >= 10 items, got ${res.items.length}`);
+  assert.ok(res.items.length >= 10, `expected >= 10 community_mention items, got ${res.items.length}`);
+  assert.equal(res.flashItems.length, 1, 'flash_slot item must be separated into flash_items');
   assert.equal(fs.existsSync(outPath), true);
   const disk = JSON.parse(fs.readFileSync(outPath, 'utf8'));
   assert.equal(disk.items.length, res.items.length);
+  assert.equal(disk.flash_items.length, 1);
   assert.equal(disk.generated_at, new Date(NOW).toISOString());
-  // Bear Mommy (71% off) must rank ahead of lower-discount items
-  assert.equal(disk.items[0].discount_pct, 71);
   for (const item of disk.items) {
+   assert.equal(item.deal_kind, 'community_mention');
+   assert.equal(item.source_tier, 'community');
+   assert.ok(item.source_kinds.some(k => k === 'forum' || k === 'telegram'));
    assert.ok(item.title && item.platform && item.product_id);
-   assert.ok(item.price_vnd > 0 && item.price_vnd <= Math.round(item.community_price_vnd * 1.05));
+   assert.ok(item.price_vnd >= 10000 && item.price_vnd <= Math.round(item.community_price_vnd * 1.05));
+   assert.equal(isJunkAccessoryTitle(item.title), false);
    assert.ok(item.mentions_24h >= 2);
    assert.ok(item.distinct_hosts >= 2);
    assert.ok(Array.isArray(item.source_hosts) && item.source_hosts.length >= 2);
@@ -462,16 +467,88 @@ test('flash slot expiry (khung hết hạn) and honest flash-board labels reject
  assert.equal(isCommunityEntryValidAt(flashPayload.items[0], {now: at2059}), true);
  assert.equal(isCommunityEntryValidAt(flashPayload.items[0], {now: at2100}), false);
 
- const atUpcoming = attachCommunityHot(deals, flashPayload, {now: at1815});
- assert.equal(atUpcoming[0].community_hot, true);
- assert.equal(atUpcoming[0].community_hot_label, upLabel);
+ // Round 4: flash_slot items MUST NOT be tagged as community_hot on the deals shelf (kept separate in flash_items)
+ assert.equal(attachCommunityHot(deals, flashPayload, {now: at1815})[0].community_hot, undefined);
+ assert.equal(attachCommunityHot(deals, flashPayload, {now: at1930})[0].community_hot, undefined);
+ assert.equal(attachCommunityHot(deals, flashPayload, {now: at2100})[0].community_hot, undefined);
+});
 
- const atActive = attachCommunityHot(deals, flashPayload, {now: at1930});
- assert.equal(atActive[0].community_hot, true);
- assert.equal(atActive[0].community_hot_label, actLabel);
+test('round 4 gates: flash_slot never counts toward >=10 threshold, rejects <10.000đ & junk accessories, and supports Telegram corroboration', async () => {
+ // 1. Price < 10.000đ and junk accessories rejected from matching and community_hot
+ assert.equal(isJunkAccessoryTitle('Hoa Chấm Bi Băng Đô Quấn Tóc'), true);
+ assert.equal(isJunkAccessoryTitle('Set 60 Kẹp Tăm Màu Đen'), true);
+ assert.equal(isJunkAccessoryTitle('Combo 10 móc treo đồ inox dán tường'), true);
+ assert.equal(isJunkAccessoryTitle('Vòng cổ cho chó mèo chuông bấm'), true);
+ assert.equal(isJunkAccessoryTitle('Bảng phấn mắt Carslan 4 ô'), false);
+ assert.equal(isJunkAccessoryTitle('Hộp Trữ Đông Thủy Tinh Bear Mommy 180ML'), false);
 
- // At 21:00:00 (+07), JSON generated_at is only 2h45m old, yet flash item MUST NOT be tagged!
- const atExpired = attachCommunityHot(deals, flashPayload, {now: at2100});
- assert.equal(atExpired[0].community_hot, undefined);
- assert.equal(atExpired[0].community_hot_label, undefined);
+ const cheapFlash = {
+  phrase: 'Hộp Trữ Đông Thủy Tinh Bear Mommy 180ML',
+  canonical_platform: 'shopee',
+  canonical_product_id: '623932062_1',
+  canonical_product_url: 'https://shopee.vn/product/623932062/1',
+  price_vnd: 9000,
+  min_reported_price_vnd: 9000,
+  max_reported_price_vnd: 9000,
+  mentions_24h: 2,
+  distinct_hosts: 2,
+  observed_at: new Date(NOW).toISOString()
+ };
+ assert.equal(buildCorroboratedCanonicalCandidate(cheapFlash, {now: NOW}), null);
+ assert.equal(buildCorroboratedCanonicalCandidate({...cheapFlash, phrase: 'Băng đô quấn tóc cao cấp', price_vnd: 25000, min_reported_price_vnd: 25000, max_reported_price_vnd: 25000}, {now: NOW}), null);
+
+ const junkDeals = [
+  {id: 'shopee:1', rank: 1, title: 'Băng đô quấn tóc', platform: 'shopee', priceVnd: 25000},
+  {id: 'shopee:2', rank: 2, title: 'Nước giặt OMO Matic', platform: 'shopee', priceVnd: 9500}
+ ];
+ const commWithJunk = {
+  generated_at: new Date(NOW).toISOString(),
+  items: [
+   {title: 'Băng đô quấn tóc', platform: 'shopee', product_id: '1', deal_kind: 'community_mention', source_kinds: ['forum', 'telegram'], price_vnd: 25000, mentions_24h: 3, distinct_hosts: 2, source_hosts: ['t.me', 'voz.vn'], observed_at: new Date(NOW).toISOString()},
+   {title: 'Nước giặt OMO Matic', platform: 'shopee', product_id: '2', deal_kind: 'community_mention', source_kinds: ['forum', 'telegram'], price_vnd: 9500, mentions_24h: 3, distinct_hosts: 2, source_hosts: ['t.me', 'voz.vn'], observed_at: new Date(NOW).toISOString()}
+  ]
+ };
+ const checkedDeals = attachCommunityHot(junkDeals, commWithJunk, {now: NOW});
+ assert.equal(checkedDeals[0].community_hot, undefined);
+ assert.equal(checkedDeals[1].community_hot, undefined);
+
+ // 2. Telegram price-optional corroboration + priced BlogGiamGia merges into 1 forum/telegram-backed community_mention
+ const tgHtml = `<div class="tgme_widget_message_wrap"><a href="https://t.me/hoisanma1/999"><time datetime="2026-12-02T09:00:00+00:00"></time></a>
+  <div class="tgme_widget_message_text">🔥 Rẻ bảng phấn mắt Carslan 4 ô: https://s.shopee.vn/abc</div></div>`;
+ const bggHtml = `<meta property="article:published_time" content="2026-12-02T09:05:00.000Z"/>
+  <div class="prose"><p>Bảng phấn mắt Carslan 4 ô chỉ 117K hời nè</p></div>`;
+ const tgM = parseTelegramPublicHtml(tgHtml, 'https://t.me/s/hoisanma1', {now: NOW});
+ const bggM = parseBlogGiamGiaPostHtml(bggHtml, 'https://bloggiamgia.vn/deal-posts/61560', {now: NOW});
+ const merged = aggregateCommunityMentions([...tgM, ...bggM], {now: NOW, requireForumOrTelegram: true});
+ assert.equal(merged.length, 1);
+ assert.equal(merged[0].price_vnd, 117000);
+ assert.equal(merged[0].mentions_24h, 2);
+ assert.equal(merged[0].distinct_hosts, 2);
+ assert.equal(merged[0].has_forum_or_telegram, true);
+ assert.deepEqual(merged[0].source_hosts, ['bloggiamgia.vn', 't.me']);
+
+ // 3. Even 12 valid >=10k flash_slot items MUST NOT pass the >=10 community_mention threshold (ok=false, ZERO_MATCHED_ITEMS)
+ const flashArticles = Array.from({length: 12}, (_, i) =>
+  `<article><a href="https://shopee.vn/product/623932062/${29962171460 + i}"><img alt="Hộp Trữ Đông Thủy Tinh Bear Mommy 180ML Mẫu ${i + 1}"/></a><span>Giảm 71%</span><span>29.000</span><span>99.000</span><span>19:00 | 02/12</span></article>`
+ ).join('');
+ const altCards = Array.from({length: 12}, (_, i) =>
+  `<a class="dsale-item" href="https://shopee.vn/product/623932062/${29962171460 + i}"><span class="dsale-off">-71%</span><span class="dsale-slot">19:00 02-12</span><div class="dsale-name">Hộp Trữ Đông Thủy Tinh Bear Mommy 180ML Mẫu ${i + 1}</div><div class="dsale-price">28.710đ</div><div class="dsale-old">99.000đ</div></a>`
+ ).join('');
+ const flashOnlyRes = await runCommunityDealsJob({
+  cwd: process.cwd(),
+  write: false,
+  now: Date.parse('2026-12-02T11:15:00.000Z'),
+  sources: [
+   {id: 'dfs', host: 'dealflashsale.com', source_kind: 'flash_board', kind: 'dealflashsale', urls: ['https://dealflashsale.com/']},
+   {id: 'alt', host: 'addlivetag.com', source_kind: 'flash_board', kind: 'addlivetag', url: 'https://addlivetag.com'}
+  ],
+  localCatalog: [],
+  accessTradeToken: '',
+  fetchImpl: async url => ({status: 200, text: async () => url.includes('dealflashsale') ? flashArticles : altCards}),
+  sleepImpl: async () => {}
+ });
+ assert.equal(flashOnlyRes.ok, false);
+ assert.equal(flashOnlyRes.code, 'ZERO_MATCHED_ITEMS');
+ assert.equal(flashOnlyRes.items.length, 0);
+ assert.equal(flashOnlyRes.flashItems.length, 12);
 });
