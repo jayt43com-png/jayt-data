@@ -16,6 +16,93 @@ const event = { '@type': 'Event', name: 'Sale 11.11', startDate: '2026-11-11T00:
 const response = rows => new Response('<script type="application/ld+json">' + JSON.stringify({'@graph': rows}) + '</script>', {headers: {'content-type': 'text/html'}});
 const fetchRows = rows => async () => response(rows);
 
+// V2-11586: exercise the public build output, with every source request injected.
+test('mốc sale tương lai: nguồn đủ giờ -> snapshot giữ giờ thật và hành trình 14 ngày', async () => {
+ const result = await fetchSaleSources({sources: [source]}, {now, fetchImpl: fetchRows([event])});
+ const snapshot = buildSnapshot({saleCalendar: result.calendar}, {now});
+ assert.deepEqual(snapshot.nextSaleWindow, {platform: 'shopee', event: event.name, date: '2026-11-11',
+  starts_at: new Date(event.startDate).toISOString(), ends_at: new Date(event.endDate).toISOString(),
+  source_type: 'campaign_page', observed_at: new Date(now).toISOString(), label: 'Sale 11.11 · 11/11/2026'});
+ assert.equal(snapshot.rolling14DayJourney.at(-1).date, '2026-11-22');
+ assert.equal(snapshot.rolling14DayJourney[0].countdownSeconds, 118800);
+ assert.equal(validateSnapshot(snapshot, schema, {now}).status, 'PASS');
+ assert.doesNotMatch(JSON.stringify(snapshot.nextSaleWindow), /https?:\/\//);
+});
+
+test('mốc sale tương lai: thiếu giờ nguồn -> trường vắng và không đếm ngược', async () => {
+ for (const key of ['startDate', 'endDate']) {
+  const row = {...event}; delete row[key];
+  const result = await fetchSaleSources({sources: [source]}, {now, fetchImpl: fetchRows([row])});
+  assert.equal(result.status, 'HELD');
+  const snapshot = buildSnapshot({saleCalendar: result.calendar}, {now});
+  assert.equal(Object.hasOwn(snapshot, 'nextSaleWindow'), false);
+  assert.ok(snapshot.rolling14DayJourney.every(day => day.countdownSeconds === null));
+ }
+});
+
+test('mốc sale tương lai: chỉ có ngày dân sự -> có nhãn ngày, không bịa giờ sale', () => {
+ const calendar = importLazadaCampaigns({nguon: 'LazAffiliate adsense.lazada.vn > Offer > Campaign Offer',
+  doc_luc: '2026-11-09', chien_dich: [{ten: 'Sale 11.11', tu: '2026-11-11', den: '2026-11-12'}]}, {now});
+ const snapshot = buildSnapshot({saleCalendar: calendar}, {now});
+ assert.equal(snapshot.nextSaleWindow.label, 'Sale 11.11 · 11/11/2026');
+ for (const key of ['source', 'starts_at', 'ends_at']) assert.equal(Object.hasOwn(snapshot.nextSaleWindow, key), false);
+ assert.ok(snapshot.rolling14DayJourney.every(day => day.countdownSeconds === null && !day.timeSlots.length));
+ assert.equal(snapshot.rolling14DayJourney.find(day => day.date === '2026-11-11').dateRanges[0].endsOn, '2026-11-12');
+ assert.equal(validateSnapshot(snapshot, schema, {now}).status, 'PASS');
+});
+
+test('mốc sale tương lai: đúng hạn kết thúc -> bỏ mốc và giữ đủ ngày kế hoạch', async () => {
+ const result = await fetchSaleSources({sources: [source]}, {now, fetchImpl: fetchRows([event])});
+ const end = Date.parse(event.endDate);
+ const before = buildSnapshot({saleCalendar: result.calendar}, {now: end - 1});
+ assert.equal(before.nextSaleWindow.ends_at, new Date(end).toISOString());
+ const expired = buildSnapshot({saleCalendar: result.calendar}, {now: end});
+ assert.equal(Object.hasOwn(expired, 'nextSaleWindow'), false);
+ assert.equal(expired.rolling14DayJourney[0].date, '2026-11-12');
+ assert.equal(expired.rolling14DayJourney.at(-1).date, '2026-11-25');
+ assert.ok(expired.rolling14DayJourney.every(day => !day.verified && day.countdownSeconds === null));
+});
+
+test('nguồn sale: 19 nguồn lỗi trước nguồn đúng thứ 20 -> vẫn tới snapshot', async () => {
+ let calls = 0;
+ const result = await fetchSaleSources({sources: Array.from({length: 20}, (_, i) => ({...source, url: source.url + '/' + i}))},
+  {now, fetchImpl: async () => { calls++; return calls < 20 ? new Response(null, {status: 503}) : response([event]); }});
+ assert.equal(calls, 20);
+ assert.equal(result.held.length, calls - 1);
+ assert.equal(result.status, 'READY_OFFLINE');
+ const snapshot = buildSnapshot({saleCalendar: result.calendar}, {now});
+ assert.equal(snapshot.nextSaleWindow.event, event.name);
+ assert.equal(snapshot.rolling14DayJourney[0].targetEventId, result.calendar.records[0].id);
+});
+
+test('nguồn sale: vượt trần 20 -> từ chối trước mọi yêu cầu', async () => {
+ let calls = 0;
+ await assert.rejects(fetchSaleSources({sources: Array(21).fill(source)},
+  {now, fetchImpl: async () => { calls++; return response([event]); }}), /SALE_SOURCE_CONFIG_INVALID/);
+ assert.equal(calls, 0);
+});
+
+test('nguồn sale: cả 20 nguồn lỗi -> giữ mốc đã duyệt, không đổi giờ kiểm', async () => {
+ const first = await fetchSaleSources({sources: [source]}, {now, fetchImpl: fetchRows([event])});
+ const later = now + 3600000;
+ const failed = await fetchSaleSources({sources: Array(20).fill(source), previous: first.calendar},
+  {now: later, fetchImpl: async () => new Response(null, {status: 503})});
+ assert.equal(failed.status, 'HELD');
+ assert.equal(failed.held.length, 20);
+ const snapshot = buildSnapshot({saleCalendar: failed.calendar}, {now: later});
+ assert.equal(snapshot.nextSaleWindow.observed_at, new Date(now).toISOString());
+ assert.equal(snapshot.rolling14DayJourney[0].countdownSeconds, 115200);
+ assert.equal(validateSnapshot(snapshot, schema, {now: later}).status, 'PASS');
+});
+
+test('hành trình: phá giá trị đếm ngược trên snapshot -> cổng bắt lỗi', async () => {
+ const result = await fetchSaleSources({sources: [source]}, {now, fetchImpl: fetchRows([event])});
+ const snapshot = buildSnapshot({saleCalendar: result.calendar}, {now});
+ assert.equal(validateSnapshot(snapshot, schema, {now}).status, 'PASS');
+ snapshot.rolling14DayJourney[0].countdownSeconds++;
+ assert.equal(validateSnapshot(snapshot, schema, {now}).status, 'FAIL');
+});
+
 test('scheduled source discovers a later campaign on the same official listing and reaches the snapshot', async () => {
  let calls = 0;
  const first = await fetchSaleSources({sources: [source]}, {now, fetchImpl: async (url, options) => {

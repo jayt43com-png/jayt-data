@@ -187,6 +187,71 @@ async function fixture() {
 }
 const build = input => buildSnapshot(input, {now, allowFixtures: true});
 
+// V2-11586: sale tips must reach snapshot.copy through the existing build path.
+async function saleCopyInput({start = now - HOUR, end = now + HOUR, checked = now} = {}) {
+ const input = await fixture(), seed = input.saleCalendar.records[0].evidence;
+ input.saleCalendar = buildSaleCalendar({fixtureOnly: true,
+  events: [{id: 'test-sale-copy', platform: seed.platform, event: '11.11', title: 'Lịch 11.11'}],
+  editorial: [{...seed, event: '11.11', start: iso(start), end: iso(end), verified_at: iso(checked)}]}, {now});
+ return input;
+}
+const saleTips = snapshot => snapshot.copy.tips.filter(tip => tip.template === 'sale');
+
+test('mẹo sale: nguồn đang diễn ra và link đã kiểm -> câu đúng mẫu, nguồn đi qua /go', async () => {
+ const input = await saleCopyInput(), snapshot = build(input), [tip] = saleTips(snapshot);
+ assert.ok(tip);
+ assert.equal(tip.text, renderCopy('sale', tip.variant, {event: '11.11', platform: 'Tiki'}));
+ assert.equal(tip.checkedAt, iso(now));
+ assert.equal(tip.expiresAt, iso(now + HOUR));
+ assert.equal(tip.sources[0].itemId, 'test-sale-copy');
+ assert.match(tip.sources[0].goPath, /^\/go\/snapshot-/);
+ assert.equal(honestyGate(tip, {snapshot, links: input.links, now}), true);
+ assert.doesNotMatch(JSON.stringify(tip), /https?:\/\//);
+ assert.equal(validateSnapshot(snapshot, schema, {now, links: input.links, allowFixtures: true}).status, 'PASS');
+});
+
+test('mẹo sale: thiếu link đã kiểm -> bỏ mẹo sale, giữ mẹo giỏ và hành động cũ', async () => {
+ const input = await saleCopyInput();
+ const sourceUrl = input.saleCalendar.records[0].evidence.source_url;
+ input.links = input.links.filter(link => link.destination_url !== sourceUrl);
+ const snapshot = build(input);
+ assert.deepEqual(saleTips(snapshot), []);
+ assert.ok(snapshot.copy.tips.some(tip => tip.template === 'basket'));
+ assert.ok(snapshot.shelves.some(shelf => shelf.items.some(item => item.goPath?.startsWith('/go/snapshot-'))));
+});
+
+test('mẹo sale: trước giờ mở 1ms và đúng giờ mở -> chỉ sinh từ giờ nguồn', async () => {
+ assert.deepEqual(saleTips(build(await saleCopyInput({start: now + 1}))), []);
+ const input = await saleCopyInput({start: now}), snapshot = build(input);
+ assert.equal(saleTips(snapshot)[0].sources[0].startsAt, iso(now));
+});
+
+test('mẹo sale: trước hạn 1ms và đúng hạn -> còn câu trước hạn, bỏ đúng hạn', async () => {
+ const input = await saleCopyInput({end: now + 1}), snapshot = build(input);
+ assert.equal(saleTips(snapshot)[0].expiresAt, iso(now + 1));
+ assert.deepEqual(saleTips(currentSnapshot(snapshot, {now: now + 1, links: input.links})), []);
+ assert.deepEqual(saleTips(build(await saleCopyInput({end: now}))), []);
+});
+
+test('mẹo sale: nhiều nguồn lỗi trước nguồn đúng -> không che mẹo hợp lệ', async () => {
+ const input = await saleCopyInput(), valid = input.saleCalendar.records[0];
+ input.saleCalendar = buildSaleCalendar({fixtureOnly: true,
+  events: [...Array.from({length: 100}, (_, i) => ({id: 'missing-copy-' + i, platform: 'tiki',
+   event: 'Thiếu nguồn ' + i, title: 'Thiếu nguồn'})), valid],
+  notices: [valid.evidence]}, {now});
+ const snapshot = build(input);
+ assert.deepEqual(saleTips(snapshot).map(tip => tip.sources[0].itemId), [valid.id]);
+ assert.ok(snapshot.copy.tips.some(tip => tip.template === 'basket'));
+});
+
+test('mẹo sale: phá câu mẫu hoặc link nguồn -> cổng bắt lỗi', async () => {
+ const input = await saleCopyInput(), snapshot = build(input), [tip] = saleTips(snapshot);
+ const options = {snapshot, links: input.links, now};
+ assert.equal(honestyGate(tip, options), true);
+ assert.equal(honestyGate({...tip, text: tip.text + ' bớt 1đ'}, options), false);
+ assert.equal(honestyGate({...tip, sources: [{...tip.sources[0], goPath: 'https://tiki.vn/'}]}, options), false);
+});
+
 test('100 reviewed templates: every situation rotates through five distinct days', () => {
  assert.deepEqual(COPY_BANK_STATS, {leadSituations: 15, leadTemplates: 75, tipSituations: 5, tipTemplates: 25});
  for (const [group, bank] of Object.entries({...Object.fromEntries(Object.entries(LEAD_BANK).map(([k, v]) => ['lead:' + k, v])), ...TIP_BANK})) {
