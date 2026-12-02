@@ -1,10 +1,10 @@
 {
  "stats": {
   "probed": 400,
-  "books": 334,
-  "no_isbn": 334,
+  "books": 335,
+  "no_isbn": 335,
   "failed": 0,
-  "total_rows": 833
+  "total_rows": 832
  },
  "candidates": [
   {
@@ -1111,11 +1111,11 @@
     "identity": "TIKI_SPID"
    },
    "fixtureOnly": false,
-   "status": "AVAILABLE",
-   "hold_reason": null,
-   "last_attempt_at": "2026-12-02T14:43:35.914Z",
+   "status": "HELD",
+   "hold_reason": "SOURCE_CONTENT_TYPE_INVALID",
+   "last_attempt_at": "2026-12-02T20:59:01.993Z",
    "affiliate_url": "https://go.isclix.com/deep_link/7056405346456083290/4348614231480407268?url=https%3A%2F%2Ftiki.vn%2Fsach-chat-doc-nhuc-xuong-p480209.html%3Fspid%3D192631",
-   "in_stock": true,
+   "in_stock": false,
    "observed_at": "2026-12-02T14:46:11.682Z",
    "confirmed_at": "2026-12-02T14:46:11.682Z",
    "expires_at": "2026-12-05T14:46:11.682Z",
@@ -2276,11 +2276,11 @@
     "identity": "TIKI_SPID"
    },
    "fixtureOnly": false,
-   "status": "AVAILABLE",
-   "hold_reason": null,
-   "last_attempt_at": "2026-12-02T14:43:35.914Z",
+   "status": "HELD",
+   "hold_reason": "SOURCE_CONTENT_TYPE_INVALID",
+   "last_attempt_at": "2026-12-02T20:59:01.993Z",
    "affiliate_url": "https://go.isclix.com/deep_link/7056405346456083290/4348614231480407268?url=https%3A%2F%2Ftiki.vn%2Fsach-tao-lap-moi-truong-song-dinh-hinh-nhan-cach-vi-thanh-nien-tap-1-p467070.html%3Fspid%3D176321",
-   "in_stock": true,
+   "in_stock": false,
    "observed_at": "2026-12-02T14:46:12.076Z",
    "confirmed_at": "2026-12-02T14:46:12.076Z",
    "expires_at": "2026-12-05T14:46:12.076Z",
@@ -2974,11 +2974,11 @@
     "identity": "TIKI_SPID"
    },
    "fixtureOnly": false,
-   "status": "AVAILABLE",
-   "hold_reason": null,
-   "last_attempt_at": "2026-12-02T14:43:35.914Z",
+   "status": "HELD",
+   "hold_reason": "SOURCE_CONTENT_TYPE_INVALID",
+   "last_attempt_at": "2026-12-02T20:59:01.993Z",
    "affiliate_url": "https://go.isclix.com/deep_link/7056405346456083290/4348614231480407268?url=https%3A%2F%2Ftiki.vn%2Fsach-giup-be-lam-chu-cam-xuc-vi-sao-be-khoc-p540282.html%3Fspid%3D262822",
-   "in_stock": true,
+   "in_stock": false,
    "observed_at": "2026-12-02T14:46:12.242Z",
    "confirmed_at": "2026-12-02T14:46:12.242Z",
    "expires_at": "2026-12-05T14:46:12.242Z",
@@ -3011,11 +3011,11 @@
     "identity": "TIKI_SPID"
    },
    "fixtureOnly": false,
-   "status": "AVAILABLE",
-   "hold_reason": null,
-   "last_attempt_at": "2026-12-02T14:43:35.914Z",
+   "status": "HELD",
+   "hold_reason": "SOURCE_CONTENT_TYPE_INVALID",
+   "last_attempt_at": "2026-12-02T20:59:01.993Z",
    "affiliate_url": "https://go.isclix.com/deep_link/7056405346456083290/4348614231480407268?url=https%3A%2F%2Ftiki.vn%2Fsach-nam-mo-o-thi-tran-nam-nam-mo-di-choi-p540405.html%3Fspid%3D262965",
-   "in_stock": true,
+   "in_stock": false,
    "observed_at": "2026-12-02T14:46:13.239Z",
    "confirmed_at": "2026-12-02T14:46:13.239Z",
    "expires_at": "2026-12-05T14:46:13.239Z",
@@ -3981,17 +3981,17 @@
    "fixtureOnly": false,
    "status": "AVAILABLE",
    "hold_reason": null,
-   "last_attempt_at": "2026-12-02T16:44:25.815Z",
+   "last_attempt_at": "2026-12-02T20:59:01.993Z",
    "affiliate_url": "https://go.isclix.com/deep_link/7056405346456083290/4348614231480407268?url=https%3A%2F%2Ftiki.vn%2Fsach-cot-nhuc-thien-p692228.html%3Fspid%3D692229",
    "in_stock": true,
-   "observed_at": "2026-12-02T16:46:52.543Z",
-   "confirmed_at": "2026-12-02T16:46:52.543Z",
-   "expires_at": "2026-12-05T16:46:52.543Z",
+   "observed_at": "2026-12-02T21:01:30.574Z",
+   "confirmed_at": "2026-12-02T21:01:30.574Z",
+   "expires_at": "2026-12-05T21:01:30.574Z",
    "go_path": "/go/discovery?id=book-tiki-692229",
    "price_source": {
     "provider": "TIKI_API_V2",
     "api": "https://tiki.vn/api/v2/products/692228?spid=692229",
-    "observed_at": "2026-12-02T16:46:52.543Z"
+    "observed_at": "2026-12-02T21:01:30.574Z"
    }
   },
   {
@@ -4507,19 +4507,33 @@
    "title": "Sách Tomato Toeic Compact Reading",
    "category": "Nhà Sách Tiki>Sách tiếng Việt>Sách Học Ngoại Ngữ>Sách Học Tiếng Anh>Luyện thi TOEIC>Sách Tomato Toeic Compact Reading",
    "source_url": "https://tiki.vn/sach-tomato-toeic-compact-reading-p715616.html?spid=717042",
-   "image_url": "https://salt.tikicdn.com/cache/280x280/media/catalog/product/t/o/tomatotoeic_compactreading.u5387.d20170712.t145818.605505.jpg",
+   "image_url": "https://salt.tikicdn.com/media/catalog/product/t/o/tomatotoeic_compactreading.u5387.d20170712.t145818.605505.jpg",
    "price_vnd": 70000,
    "listing_price_vnd": 96000,
    "book": {
+    "author": "John Boswell, Kim Jiyeon, Lee Eungyu, Kim Hakin, Andrew E. Bennette",
+    "publisher": "Nhân Trí Việt",
+    "publicationYear": "2017-06-12 00:00:00",
+    "pageCount": 160,
+    "coverType": "Bìa mềm",
     "isbn": null,
-    "author": null,
-    "publisher": null,
-    "pageCount": null,
-    "coverType": null
+    "identity": "TIKI_SPID"
    },
    "fixtureOnly": false,
-   "status": "HELD",
-   "hold_reason": "PRICE_NOT_CONFIRMED"
+   "status": "AVAILABLE",
+   "hold_reason": null,
+   "last_attempt_at": "2026-12-02T20:59:01.993Z",
+   "affiliate_url": "https://go.isclix.com/deep_link/7056405346456083290/4348614231480407268?url=https%3A%2F%2Ftiki.vn%2Fsach-tomato-toeic-compact-reading-p715616.html%3Fspid%3D717042",
+   "in_stock": true,
+   "observed_at": "2026-12-02T21:01:30.069Z",
+   "confirmed_at": "2026-12-02T21:01:30.069Z",
+   "expires_at": "2026-12-05T21:01:30.069Z",
+   "go_path": "/go/discovery?id=book-tiki-717042",
+   "price_source": {
+    "provider": "TIKI_API_V2",
+    "api": "https://tiki.vn/api/v2/products/715616?spid=717042",
+    "observed_at": "2026-12-02T21:01:30.069Z"
+   }
   },
   {
    "id": "book-tiki-717044",
@@ -4530,19 +4544,33 @@
    "title": "Sách Tomato Toeic Speaking Flow (Kèm 1CD - ROM + 1 MP3)",
    "category": "Nhà Sách Tiki>Sách tiếng Việt>Sách Học Ngoại Ngữ>Sách Học Tiếng Anh>Luyện thi TOEIC>Sách Tomato Toeic Speaking Flow (Kèm 1CD - ROM + 1 MP3)",
    "source_url": "https://tiki.vn/sach-tomato-toeic-speaking-flow-kem-1cd-rom-1-mp3-p715617.html?spid=717044",
-   "image_url": "https://salt.tikicdn.com/cache/280x280/media/catalog/product/t/o/tomatotoeic-speakingflow.u5387.d20170712.t145902.765295.jpg",
+   "image_url": "https://salt.tikicdn.com/media/catalog/product/t/o/tomatotoeic-speakingflow.u5387.d20170712.t145902.765295.jpg",
    "price_vnd": 235000,
    "listing_price_vnd": 298000,
    "book": {
+    "author": "John Boswell, Henry Amen IV, Kim Hyeonju, Lee Boyeong",
+    "publisher": "Nhân Trí Việt",
+    "publicationYear": "2017-06-12 00:00:00",
+    "pageCount": 320,
+    "coverType": "Bìa mềm",
     "isbn": null,
-    "author": null,
-    "publisher": null,
-    "pageCount": null,
-    "coverType": null
+    "identity": "TIKI_SPID"
    },
    "fixtureOnly": false,
-   "status": "HELD",
-   "hold_reason": "PRICE_NOT_CONFIRMED"
+   "status": "AVAILABLE",
+   "hold_reason": null,
+   "last_attempt_at": "2026-12-02T20:59:01.993Z",
+   "affiliate_url": "https://go.isclix.com/deep_link/7056405346456083290/4348614231480407268?url=https%3A%2F%2Ftiki.vn%2Fsach-tomato-toeic-speaking-flow-kem-1cd-rom-1-mp3-p715617.html%3Fspid%3D717044",
+   "in_stock": true,
+   "observed_at": "2026-12-02T21:01:31.112Z",
+   "confirmed_at": "2026-12-02T21:01:31.112Z",
+   "expires_at": "2026-12-05T21:01:31.112Z",
+   "go_path": "/go/discovery?id=book-tiki-717044",
+   "price_source": {
+    "provider": "TIKI_API_V2",
+    "api": "https://tiki.vn/api/v2/products/715617?spid=717044",
+    "observed_at": "2026-12-02T21:01:31.112Z"
+   }
   },
   {
    "id": "book-tiki-717201",
@@ -4553,19 +4581,33 @@
    "title": "Sách Tomato Toeic Compact 7",
    "category": "Nhà Sách Tiki>Sách tiếng Việt>Sách Học Ngoại Ngữ>Sách Học Tiếng Anh>Luyện thi TOEIC>Sách Tomato Toeic Compact 7",
    "source_url": "https://tiki.vn/sach-tomato-toeic-compact-7-p715614.html?spid=717201",
-   "image_url": "https://salt.tikicdn.com/cache/280x280/media/catalog/product/t/o/tomatotoeic_compactpart7.u5387.d20170712.t144746.561306.jpg",
+   "image_url": "https://salt.tikicdn.com/media/catalog/product/t/o/tomatotoeic_compactpart7.u5387.d20170712.t144746.561306.jpg",
    "price_vnd": 76000,
    "listing_price_vnd": 98000,
    "book": {
+    "author": "John Boswell, Henry Amen IV, Lee Seongryong, Kim Hakin",
+    "publisher": "Nhân Trí Việt",
+    "publicationYear": "2017-06-12 00:00:00",
+    "pageCount": 272,
+    "coverType": "Bìa mềm",
     "isbn": null,
-    "author": null,
-    "publisher": null,
-    "pageCount": null,
-    "coverType": null
+    "identity": "TIKI_SPID"
    },
    "fixtureOnly": false,
-   "status": "HELD",
-   "hold_reason": "PRICE_NOT_CONFIRMED"
+   "status": "AVAILABLE",
+   "hold_reason": null,
+   "last_attempt_at": "2026-12-02T20:59:01.993Z",
+   "affiliate_url": "https://go.isclix.com/deep_link/7056405346456083290/4348614231480407268?url=https%3A%2F%2Ftiki.vn%2Fsach-tomato-toeic-compact-7-p715614.html%3Fspid%3D717201",
+   "in_stock": true,
+   "observed_at": "2026-12-02T21:01:31.566Z",
+   "confirmed_at": "2026-12-02T21:01:31.566Z",
+   "expires_at": "2026-12-05T21:01:31.566Z",
+   "go_path": "/go/discovery?id=book-tiki-717201",
+   "price_source": {
+    "provider": "TIKI_API_V2",
+    "api": "https://tiki.vn/api/v2/products/715614?spid=717201",
+    "observed_at": "2026-12-02T21:01:31.566Z"
+   }
   },
   {
    "id": "book-tiki-612955",
@@ -4613,19 +4655,33 @@
    "title": "Sách Speak Up – Giao Tiếp Tiếng Anh Tự Tin Trong Mọi Tình Huống - Trình Độ Trung Cấp",
    "category": "Nhà Sách Tiki>Sách tiếng Việt>Sách Học Ngoại Ngữ>Sách Học Tiếng Anh>Tiếng Anh giao tiếp>Sách Speak Up – Giao Tiếp Tiếng Anh Tự Tin Trong Mọi Tình Huống - Trình Độ Trung Cấp",
    "source_url": "https://tiki.vn/sach-speak-up-giao-tiep-tieng-anh-tu-tin-trong-moi-tinh-huong-trinh-do-trung-cap-p625647.html?spid=625649",
-   "image_url": "https://salt.tikicdn.com/cache/280x280/media/catalog/product/s/p/speakup_trungcap.u5131.d20170426.t091347.874714.jpg",
+   "image_url": "https://salt.tikicdn.com/media/catalog/product/s/p/speakup_trungcap.u5131.d20170426.t091347.874714.jpg",
    "price_vnd": 158000,
    "listing_price_vnd": 198000,
    "book": {
+    "author": "Tưởng Tổ Khang (Chủ Biên)",
+    "publisher": "Nhân Trí Việt",
+    "publicationYear": "2017-04-01 00:00:00",
+    "pageCount": 196,
+    "coverType": "Bìa mềm",
     "isbn": null,
-    "author": null,
-    "publisher": null,
-    "pageCount": null,
-    "coverType": null
+    "identity": "TIKI_SPID"
    },
    "fixtureOnly": false,
-   "status": "HELD",
-   "hold_reason": "PRICE_NOT_CONFIRMED"
+   "status": "AVAILABLE",
+   "hold_reason": null,
+   "last_attempt_at": "2026-12-02T20:59:01.993Z",
+   "affiliate_url": "https://go.isclix.com/deep_link/7056405346456083290/4348614231480407268?url=https%3A%2F%2Ftiki.vn%2Fsach-speak-up-giao-tiep-tieng-anh-tu-tin-trong-moi-tinh-huong-trinh-do-trung-cap-p625647.html%3Fspid%3D625649",
+   "in_stock": true,
+   "observed_at": "2026-12-02T21:01:31.737Z",
+   "confirmed_at": "2026-12-02T21:01:31.737Z",
+   "expires_at": "2026-12-05T21:01:31.737Z",
+   "go_path": "/go/discovery?id=book-tiki-625649",
+   "price_source": {
+    "provider": "TIKI_API_V2",
+    "api": "https://tiki.vn/api/v2/products/625647?spid=625649",
+    "observed_at": "2026-12-02T21:01:31.737Z"
+   }
   },
   {
    "id": "book-tiki-646691",
@@ -4636,19 +4692,33 @@
    "title": "Sách Tự Nguyên Hán Tự - Những Câu Chuyện Về Chữ Hán Trong Tiếng Nhật",
    "category": "Nhà Sách Tiki>Sách tiếng Việt>Sách Học Ngoại Ngữ>Sách Học Tiếng Nhật>Sách học tiếng nhật - khác>Sách Tự Nguyên Hán Tự - Những Câu Chuyện Về Chữ Hán Trong Tiếng Nhật",
    "source_url": "https://tiki.vn/sach-tu-nguyen-han-tu-nhung-cau-chuyen-ve-chu-han-trong-tieng-nhat-p646405.html?spid=646691",
-   "image_url": "https://salt.tikicdn.com/cache/280x280/media/catalog/product/t/u/tu-nguyen-han-tu---nhung-cau-chuyen-ve-chu-han-trong-tieng-nhat.u5102.d20170517.t172055.649224.jpg",
+   "image_url": "https://salt.tikicdn.com/media/catalog/product/t/u/tu-nguyen-han-tu---nhung-cau-chuyen-ve-chu-han-trong-tieng-nhat.u5102.d20170517.t172055.649224.jpg",
    "price_vnd": 58000,
    "listing_price_vnd": 80000,
    "book": {
+    "author": "Atsuji Tetsuji",
+    "publisher": "NXB Trẻ",
+    "publicationYear": "2017-05-01 00:00:00",
+    "pageCount": 216,
+    "coverType": "Bìa mềm",
     "isbn": null,
-    "author": null,
-    "publisher": null,
-    "pageCount": null,
-    "coverType": null
+    "identity": "TIKI_SPID"
    },
    "fixtureOnly": false,
-   "status": "HELD",
-   "hold_reason": "PRICE_NOT_CONFIRMED"
+   "status": "AVAILABLE",
+   "hold_reason": null,
+   "last_attempt_at": "2026-12-02T20:59:01.993Z",
+   "affiliate_url": "https://go.isclix.com/deep_link/7056405346456083290/4348614231480407268?url=https%3A%2F%2Ftiki.vn%2Fsach-tu-nguyen-han-tu-nhung-cau-chuyen-ve-chu-han-trong-tieng-nhat-p646405.html%3Fspid%3D646691",
+   "in_stock": true,
+   "observed_at": "2026-12-02T21:01:32.659Z",
+   "confirmed_at": "2026-12-02T21:01:32.659Z",
+   "expires_at": "2026-12-05T21:01:32.659Z",
+   "go_path": "/go/discovery?id=book-tiki-646691",
+   "price_source": {
+    "provider": "TIKI_API_V2",
+    "api": "https://tiki.vn/api/v2/products/646405?spid=646691",
+    "observed_at": "2026-12-02T21:01:32.659Z"
+   }
   },
   {
    "id": "book-tiki-649277",
@@ -4696,19 +4766,33 @@
    "title": "Sách Longman Essence Reading 3 (Kèm file MP3)",
    "category": "Nhà Sách Tiki>Sách tiếng Việt>Sách Học Ngoại Ngữ>Sách Học Tiếng Anh>Sách học tiếng anh - khác>Sách Longman Essence Reading 3 (Kèm file MP3)",
    "source_url": "https://tiki.vn/sach-longman-essence-reading-3-kem-file-mp3-p650237.html?spid=651340",
-   "image_url": "https://salt.tikicdn.com/cache/280x280/media/catalog/product/l/o/longman-essence-reading-3.u5131.d20170524.t105244.191291.jpg",
+   "image_url": "https://salt.tikicdn.com/media/catalog/product/l/o/longman-essence-reading-3.u5131.d20170524.t105244.191291.jpg",
    "price_vnd": 76000,
    "listing_price_vnd": 96000,
    "book": {
+    "author": "Rachel Lee",
+    "publisher": "Nhân Trí Việt",
+    "publicationYear": "2010-05-01 00:00:00",
+    "pageCount": 184,
+    "coverType": "Bìa mềm",
     "isbn": null,
-    "author": null,
-    "publisher": null,
-    "pageCount": null,
-    "coverType": null
+    "identity": "TIKI_SPID"
    },
    "fixtureOnly": false,
-   "status": "HELD",
-   "hold_reason": "PRICE_NOT_CONFIRMED"
+   "status": "AVAILABLE",
+   "hold_reason": null,
+   "last_attempt_at": "2026-12-02T20:59:01.993Z",
+   "affiliate_url": "https://go.isclix.com/deep_link/7056405346456083290/4348614231480407268?url=https%3A%2F%2Ftiki.vn%2Fsach-longman-essence-reading-3-kem-file-mp3-p650237.html%3Fspid%3D651340",
+   "in_stock": true,
+   "observed_at": "2026-12-02T21:01:33.216Z",
+   "confirmed_at": "2026-12-02T21:01:33.216Z",
+   "expires_at": "2026-12-05T21:01:33.216Z",
+   "go_path": "/go/discovery?id=book-tiki-651340",
+   "price_source": {
+    "provider": "TIKI_API_V2",
+    "api": "https://tiki.vn/api/v2/products/650237?spid=651340",
+    "observed_at": "2026-12-02T21:01:33.216Z"
+   }
   },
   {
    "id": "book-tiki-291384",
@@ -4825,19 +4909,33 @@
    "title": "Sách Tiếng Nhật Sơ Cấp 1 - 25 Bài Luyện Nghe",
    "category": "Nhà Sách Tiki>Sách tiếng Việt>Sách Học Ngoại Ngữ>Sách Học Tiếng Nhật>Tiếng Nhật Giao Tiếp>Sách Tiếng Nhật Sơ Cấp 1 - 25 Bài Luyện Nghe",
    "source_url": "https://tiki.vn/sach-tieng-nhat-so-cap-1-25-bai-luyen-nghe-p580436.html?spid=581032",
-   "image_url": "https://salt.tikicdn.com/cache/280x280/media/catalog/product/n/x/nxbtre_full_03052017_040505.u2751.d20170308.t120412.485275.jpg",
+   "image_url": "https://salt.tikicdn.com/media/catalog/product/n/x/nxbtre_full_03052017_040505.u2751.d20170308.t120412.485275.jpg",
    "price_vnd": 35000,
    "listing_price_vnd": 75000,
    "book": {
+    "author": "Makino Akiko, Tanaka Yone, Kitagawa Itsuko",
+    "publisher": "NXB Trẻ",
+    "publicationYear": "2017-01-01 00:00:00",
+    "pageCount": 128,
+    "coverType": "Bìa mềm",
     "isbn": null,
-    "author": null,
-    "publisher": null,
-    "pageCount": null,
-    "coverType": null
+    "identity": "TIKI_SPID"
    },
    "fixtureOnly": false,
-   "status": "HELD",
-   "hold_reason": "PRICE_NOT_CONFIRMED"
+   "status": "AVAILABLE",
+   "hold_reason": null,
+   "last_attempt_at": "2026-12-02T20:59:01.993Z",
+   "affiliate_url": "https://go.isclix.com/deep_link/7056405346456083290/4348614231480407268?url=https%3A%2F%2Ftiki.vn%2Fsach-tieng-nhat-so-cap-1-25-bai-luyen-nghe-p580436.html%3Fspid%3D581032",
+   "in_stock": true,
+   "observed_at": "2026-12-02T21:01:33.777Z",
+   "confirmed_at": "2026-12-02T21:01:33.777Z",
+   "expires_at": "2026-12-05T21:01:33.777Z",
+   "go_path": "/go/discovery?id=book-tiki-581032",
+   "price_source": {
+    "provider": "TIKI_API_V2",
+    "api": "https://tiki.vn/api/v2/products/580436?spid=581032",
+    "observed_at": "2026-12-02T21:01:33.777Z"
+   }
   },
   {
    "id": "book-tiki-825474",
@@ -4894,19 +4992,33 @@
    "title": "Sách Hot English - Tiếng Anh Học Dễ, Dùng Ngay",
    "category": "Nhà Sách Tiki>Sách tiếng Việt>Sách Học Ngoại Ngữ>Sách Học Tiếng Anh>Tiếng Anh giao tiếp>Sách Hot English - Tiếng Anh Học Dễ, Dùng Ngay",
    "source_url": "https://tiki.vn/sach-hot-english-tieng-anh-hoc-de-dung-ngay-p828641.html?spid=829719",
-   "image_url": "https://salt.tikicdn.com/cache/280x280/ts/product/7d/ad/4d/397f4356c23229853069606dec9692fc.jpg",
+   "image_url": "https://salt.tikicdn.com/ts/product/7d/ad/4d/397f4356c23229853069606dec9692fc.jpg",
    "price_vnd": 149000,
    "listing_price_vnd": 198000,
    "book": {
+    "author": "ML Thanisa Choombala, Kunthida Rungruengkiat",
+    "publisher": "Nhân Trí Việt",
+    "publicationYear": "2017-11-16 12:03:59",
+    "pageCount": 436,
+    "coverType": "Bìa mềm",
     "isbn": null,
-    "author": null,
-    "publisher": null,
-    "pageCount": null,
-    "coverType": null
+    "identity": "TIKI_SPID"
    },
    "fixtureOnly": false,
-   "status": "HELD",
-   "hold_reason": "PRICE_NOT_CONFIRMED"
+   "status": "AVAILABLE",
+   "hold_reason": null,
+   "last_attempt_at": "2026-12-02T20:59:01.993Z",
+   "affiliate_url": "https://go.isclix.com/deep_link/7056405346456083290/4348614231480407268?url=https%3A%2F%2Ftiki.vn%2Fsach-hot-english-tieng-anh-hoc-de-dung-ngay-p828641.html%3Fspid%3D829719",
+   "in_stock": true,
+   "observed_at": "2026-12-02T21:01:34.270Z",
+   "confirmed_at": "2026-12-02T21:01:34.270Z",
+   "expires_at": "2026-12-05T21:01:34.270Z",
+   "go_path": "/go/discovery?id=book-tiki-829719",
+   "price_source": {
+    "provider": "TIKI_API_V2",
+    "api": "https://tiki.vn/api/v2/products/828641?spid=829719",
+    "observed_at": "2026-12-02T21:01:34.270Z"
+   }
   },
   {
    "id": "book-tiki-833422",
@@ -4963,19 +5075,33 @@
    "title": "Sách Thư Giãn Cùng Tiếng Anh (Kèm file MP3)",
    "category": "Nhà Sách Tiki>Sách tiếng Việt>Sách Học Ngoại Ngữ>Sách Học Tiếng Anh>Tiếng Anh giao tiếp>Sách Thư Giãn Cùng Tiếng Anh (Kèm file MP3)",
    "source_url": "https://tiki.vn/sach-thu-gian-cung-tieng-anh-kem-file-mp3-p773727.html?spid=773966",
-   "image_url": "https://salt.tikicdn.com/cache/280x280/media/catalog/product/t/a/tangtocdochieudethanhcong-500x775_page_02.u5505.d20170807.t160222.461383.jpg",
+   "image_url": "https://salt.tikicdn.com/media/catalog/product/t/a/tangtocdochieudethanhcong-500x775_page_02.u5505.d20170807.t160222.461383.jpg",
    "price_vnd": 229000,
    "listing_price_vnd": 298000,
    "book": {
+    "author": "Prapai Poongarmcherng",
+    "publisher": "Nhân Trí Việt",
+    "publicationYear": "2017-01-08 00:00:00",
+    "pageCount": 368,
+    "coverType": "Bìa mềm",
     "isbn": null,
-    "author": null,
-    "publisher": null,
-    "pageCount": null,
-    "coverType": null
+    "identity": "TIKI_SPID"
    },
    "fixtureOnly": false,
-   "status": "HELD",
-   "hold_reason": "PRICE_NOT_CONFIRMED"
+   "status": "AVAILABLE",
+   "hold_reason": null,
+   "last_attempt_at": "2026-12-02T20:59:01.993Z",
+   "affiliate_url": "https://go.isclix.com/deep_link/7056405346456083290/4348614231480407268?url=https%3A%2F%2Ftiki.vn%2Fsach-thu-gian-cung-tieng-anh-kem-file-mp3-p773727.html%3Fspid%3D773966",
+   "in_stock": true,
+   "observed_at": "2026-12-02T21:01:34.818Z",
+   "confirmed_at": "2026-12-02T21:01:34.818Z",
+   "expires_at": "2026-12-05T21:01:34.818Z",
+   "go_path": "/go/discovery?id=book-tiki-773966",
+   "price_source": {
+    "provider": "TIKI_API_V2",
+    "api": "https://tiki.vn/api/v2/products/773727?spid=773966",
+    "observed_at": "2026-12-02T21:01:34.818Z"
+   }
   },
   {
    "id": "book-tiki-779117",
@@ -4986,19 +5112,33 @@
    "title": "Sách Tourism English",
    "category": "Nhà Sách Tiki>Sách tiếng Việt>Sách Học Ngoại Ngữ>Sách Học Tiếng Anh>Tiếng Anh giao tiếp>Sách Tourism English",
    "source_url": "https://tiki.vn/sach-tourism-english-p777399.html?spid=779117",
-   "image_url": "https://salt.tikicdn.com/cache/280x280/media/catalog/product/6/-/6-tourism-english.u5465.d20170808.t144953.943141.jpg",
+   "image_url": "https://salt.tikicdn.com/media/catalog/product/6/-/6-tourism-english.u5465.d20170808.t144953.943141.jpg",
    "price_vnd": 173000,
    "listing_price_vnd": 236000,
    "book": {
+    "author": "Live ABC",
+    "publisher": "Nhân Trí Việt",
+    "publicationYear": "2011-07-10 00:00:00",
+    "pageCount": 168,
+    "coverType": "Bìa mềm",
     "isbn": null,
-    "author": null,
-    "publisher": null,
-    "pageCount": null,
-    "coverType": null
+    "identity": "TIKI_SPID"
    },
    "fixtureOnly": false,
-   "status": "HELD",
-   "hold_reason": "PRICE_NOT_CONFIRMED"
+   "status": "AVAILABLE",
+   "hold_reason": null,
+   "last_attempt_at": "2026-12-02T20:59:01.993Z",
+   "affiliate_url": "https://go.isclix.com/deep_link/7056405346456083290/4348614231480407268?url=https%3A%2F%2Ftiki.vn%2Fsach-tourism-english-p777399.html%3Fspid%3D779117",
+   "in_stock": true,
+   "observed_at": "2026-12-02T21:01:34.911Z",
+   "confirmed_at": "2026-12-02T21:01:34.911Z",
+   "expires_at": "2026-12-05T21:01:34.911Z",
+   "go_path": "/go/discovery?id=book-tiki-779117",
+   "price_source": {
+    "provider": "TIKI_API_V2",
+    "api": "https://tiki.vn/api/v2/products/777399?spid=779117",
+    "observed_at": "2026-12-02T21:01:34.911Z"
+   }
   },
   {
    "id": "book-tiki-779120",
@@ -5009,19 +5149,33 @@
    "title": "Sách Restaurant English",
    "category": "Nhà Sách Tiki>Sách tiếng Việt>Sách Học Ngoại Ngữ>Sách Học Tiếng Anh>Sách học tiếng anh - khác>Sách Restaurant English",
    "source_url": "https://tiki.vn/sach-restaurant-english-p777402.html?spid=779120",
-   "image_url": "https://salt.tikicdn.com/cache/280x280/media/catalog/product/7/-/7-restaurant-english.u5465.d20170808.t150058.147979.jpg",
+   "image_url": "https://salt.tikicdn.com/media/catalog/product/7/-/7-restaurant-english.u5465.d20170808.t150058.147979.jpg",
    "price_vnd": 184000,
    "listing_price_vnd": 230000,
    "book": {
+    "author": "Live ABC",
+    "publisher": "Nhân Trí Việt",
+    "publicationYear": "2010-08-08 00:00:00",
+    "pageCount": 152,
+    "coverType": "Bìa mềm",
     "isbn": null,
-    "author": null,
-    "publisher": null,
-    "pageCount": null,
-    "coverType": null
+    "identity": "TIKI_SPID"
    },
    "fixtureOnly": false,
-   "status": "HELD",
-   "hold_reason": "PRICE_NOT_CONFIRMED"
+   "status": "AVAILABLE",
+   "hold_reason": null,
+   "last_attempt_at": "2026-12-02T20:59:01.993Z",
+   "affiliate_url": "https://go.isclix.com/deep_link/7056405346456083290/4348614231480407268?url=https%3A%2F%2Ftiki.vn%2Fsach-restaurant-english-p777402.html%3Fspid%3D779120",
+   "in_stock": true,
+   "observed_at": "2026-12-02T21:01:35.463Z",
+   "confirmed_at": "2026-12-02T21:01:35.463Z",
+   "expires_at": "2026-12-05T21:01:35.463Z",
+   "go_path": "/go/discovery?id=book-tiki-779120",
+   "price_source": {
+    "provider": "TIKI_API_V2",
+    "api": "https://tiki.vn/api/v2/products/777402?spid=779120",
+    "observed_at": "2026-12-02T21:01:35.463Z"
+   }
   },
   {
    "id": "book-tiki-779170",
@@ -5032,19 +5186,33 @@
    "title": "Sách Longman Pre-Essence Reading 1",
    "category": "Nhà Sách Tiki>Sách tiếng Việt>Sách Học Ngoại Ngữ>Sách Học Tiếng Anh>Sách học tiếng anh - khác>Sách Longman Pre-Essence Reading 1",
    "source_url": "https://tiki.vn/sach-longman-preessence-reading-1-p777418.html?spid=779170",
-   "image_url": "https://salt.tikicdn.com/cache/280x280/media/catalog/product/2/0/20-longman.u5465.d20170808.t153023.325471.jpg",
+   "image_url": "https://salt.tikicdn.com/media/catalog/product/2/0/20-longman.u5465.d20170808.t153023.325471.jpg",
    "price_vnd": 59000,
    "listing_price_vnd": 76000,
    "book": {
+    "author": "Rachel Lee",
+    "publisher": "Nhân Trí Việt",
+    "publicationYear": "2010-08-13 00:00:00",
+    "pageCount": 120,
+    "coverType": "Bìa mềm",
     "isbn": null,
-    "author": null,
-    "publisher": null,
-    "pageCount": null,
-    "coverType": null
+    "identity": "TIKI_SPID"
    },
    "fixtureOnly": false,
-   "status": "HELD",
-   "hold_reason": "PRICE_NOT_CONFIRMED"
+   "status": "AVAILABLE",
+   "hold_reason": null,
+   "last_attempt_at": "2026-12-02T20:59:01.993Z",
+   "affiliate_url": "https://go.isclix.com/deep_link/7056405346456083290/4348614231480407268?url=https%3A%2F%2Ftiki.vn%2Fsach-longman-preessence-reading-1-p777418.html%3Fspid%3D779170",
+   "in_stock": true,
+   "observed_at": "2026-12-02T21:01:35.965Z",
+   "confirmed_at": "2026-12-02T21:01:35.965Z",
+   "expires_at": "2026-12-05T21:01:35.965Z",
+   "go_path": "/go/discovery?id=book-tiki-779170",
+   "price_source": {
+    "provider": "TIKI_API_V2",
+    "api": "https://tiki.vn/api/v2/products/777418?spid=779170",
+    "observed_at": "2026-12-02T21:01:35.965Z"
+   }
   },
   {
    "id": "book-tiki-779199",
@@ -5055,19 +5223,33 @@
    "title": "Sách Tiếng Anh Đàm Thoại Trình Độ Nâng Cao",
    "category": "Nhà Sách Tiki>Sách tiếng Việt>Sách Học Ngoại Ngữ>Sách Học Tiếng Anh>Tiếng Anh giao tiếp>Sách Tiếng Anh Đàm Thoại Trình Độ Nâng Cao",
    "source_url": "https://tiki.vn/sach-tieng-anh-dam-thoai-trinh-do-nang-cao-p777456.html?spid=779199",
-   "image_url": "https://salt.tikicdn.com/cache/280x280/media/catalog/product/3/1/31-tieng-anh-dam-thoai-nang-cao.u5465.d20170808.t154629.381837.jpg",
+   "image_url": "https://salt.tikicdn.com/media/catalog/product/3/1/31-tieng-anh-dam-thoai-nang-cao.u5465.d20170808.t154629.381837.jpg",
    "price_vnd": 67100,
    "listing_price_vnd": 84000,
    "book": {
+    "author": "Trương Khải Dương, Sơ Hiểu Phi",
+    "publisher": "Nhân Trí Việt",
+    "publicationYear": "2009-08-12 00:00:00",
+    "pageCount": 220,
+    "coverType": "Bìa mềm",
     "isbn": null,
-    "author": null,
-    "publisher": null,
-    "pageCount": null,
-    "coverType": null
+    "identity": "TIKI_SPID"
    },
    "fixtureOnly": false,
-   "status": "HELD",
-   "hold_reason": "PRICE_NOT_CONFIRMED"
+   "status": "AVAILABLE",
+   "hold_reason": null,
+   "last_attempt_at": "2026-12-02T20:59:01.993Z",
+   "affiliate_url": "https://go.isclix.com/deep_link/7056405346456083290/4348614231480407268?url=https%3A%2F%2Ftiki.vn%2Fsach-tieng-anh-dam-thoai-trinh-do-nang-cao-p777456.html%3Fspid%3D779199",
+   "in_stock": true,
+   "observed_at": "2026-12-02T21:01:36.465Z",
+   "confirmed_at": "2026-12-02T21:01:36.465Z",
+   "expires_at": "2026-12-05T21:01:36.465Z",
+   "go_path": "/go/discovery?id=book-tiki-779199",
+   "price_source": {
+    "provider": "TIKI_API_V2",
+    "api": "https://tiki.vn/api/v2/products/777456?spid=779199",
+    "observed_at": "2026-12-02T21:01:36.465Z"
+   }
   },
   {
    "id": "book-tiki-779213",
@@ -5113,7 +5295,9 @@
    },
    "fixtureOnly": false,
    "status": "HELD",
-   "hold_reason": "PRICE_NOT_CONFIRMED"
+   "hold_reason": "SOURCE_CONTENT_TYPE_INVALID",
+   "last_attempt_at": "2026-12-02T20:59:01.993Z",
+   "in_stock": false
   },
   {
    "id": "book-tiki-962355",
@@ -5279,7 +5463,9 @@
    },
    "fixtureOnly": false,
    "status": "HELD",
-   "hold_reason": "PRICE_NOT_CONFIRMED"
+   "hold_reason": "SOURCE_CONTENT_TYPE_INVALID",
+   "last_attempt_at": "2026-12-02T20:59:01.993Z",
+   "in_stock": false
   },
   {
    "id": "book-tiki-980854",
@@ -5362,7 +5548,9 @@
    },
    "fixtureOnly": false,
    "status": "HELD",
-   "hold_reason": "PRICE_NOT_CONFIRMED"
+   "hold_reason": "SOURCE_CONTENT_TYPE_INVALID",
+   "last_attempt_at": "2026-12-02T20:59:01.993Z",
+   "in_stock": false
   },
   {
    "id": "book-tiki-986341",
@@ -5528,7 +5716,9 @@
    },
    "fixtureOnly": false,
    "status": "HELD",
-   "hold_reason": "PRICE_NOT_CONFIRMED"
+   "hold_reason": "SOURCE_CONTENT_TYPE_INVALID",
+   "last_attempt_at": "2026-12-02T20:59:01.993Z",
+   "in_stock": false
   },
   {
    "id": "book-tiki-1114590",
@@ -5726,7 +5916,9 @@
    },
    "fixtureOnly": false,
    "status": "HELD",
-   "hold_reason": "PRICE_NOT_CONFIRMED"
+   "hold_reason": "SOURCE_CONTENT_TYPE_INVALID",
+   "last_attempt_at": "2026-12-02T20:59:01.993Z",
+   "in_stock": false
   },
   {
    "id": "book-tiki-1449711",
@@ -5749,7 +5941,9 @@
    },
    "fixtureOnly": false,
    "status": "HELD",
-   "hold_reason": "PRICE_NOT_CONFIRMED"
+   "hold_reason": "SOURCE_CONTENT_TYPE_INVALID",
+   "last_attempt_at": "2026-12-02T20:59:01.993Z",
+   "in_stock": false
   },
   {
    "id": "book-tiki-1449791",
@@ -5795,7 +5989,9 @@
    },
    "fixtureOnly": false,
    "status": "HELD",
-   "hold_reason": "PRICE_NOT_CONFIRMED"
+   "hold_reason": "SOURCE_CONTENT_TYPE_INVALID",
+   "last_attempt_at": "2026-12-02T20:59:01.993Z",
+   "in_stock": false
   },
   {
    "id": "book-tiki-1453691",
@@ -5818,7 +6014,9 @@
    },
    "fixtureOnly": false,
    "status": "HELD",
-   "hold_reason": "PRICE_NOT_CONFIRMED"
+   "hold_reason": "SOURCE_CONTENT_TYPE_INVALID",
+   "last_attempt_at": "2026-12-02T20:59:01.993Z",
+   "in_stock": false
   },
   {
    "id": "book-tiki-1453693",
@@ -5841,7 +6039,9 @@
    },
    "fixtureOnly": false,
    "status": "HELD",
-   "hold_reason": "PRICE_NOT_CONFIRMED"
+   "hold_reason": "SOURCE_CONTENT_TYPE_INVALID",
+   "last_attempt_at": "2026-12-02T20:59:01.993Z",
+   "in_stock": false
   },
   {
    "id": "book-tiki-1661241",
@@ -6044,7 +6244,9 @@
    },
    "fixtureOnly": false,
    "status": "HELD",
-   "hold_reason": "PRICE_NOT_CONFIRMED"
+   "hold_reason": "SOURCE_CONTENT_TYPE_INVALID",
+   "last_attempt_at": "2026-12-02T20:59:01.993Z",
+   "in_stock": false
   },
   {
    "id": "book-tiki-1686731",
@@ -6067,7 +6269,9 @@
    },
    "fixtureOnly": false,
    "status": "HELD",
-   "hold_reason": "PRICE_NOT_CONFIRMED"
+   "hold_reason": "SOURCE_CONTENT_TYPE_INVALID",
+   "last_attempt_at": "2026-12-02T20:59:01.993Z",
+   "in_stock": false
   },
   {
    "id": "book-tiki-1686755",
@@ -6113,7 +6317,9 @@
    },
    "fixtureOnly": false,
    "status": "HELD",
-   "hold_reason": "PRICE_NOT_CONFIRMED"
+   "hold_reason": "SOURCE_CONTENT_TYPE_INVALID",
+   "last_attempt_at": "2026-12-02T20:59:01.993Z",
+   "in_stock": false
   },
   {
    "id": "book-tiki-1582403",
@@ -6715,17 +6921,17 @@
    "fixtureOnly": false,
    "status": "AVAILABLE",
    "hold_reason": null,
-   "last_attempt_at": "2026-12-02T12:56:57.598Z",
+   "last_attempt_at": "2026-12-02T20:59:01.993Z",
    "affiliate_url": "https://go.isclix.com/deep_link/7056405346456083290/4348614231480407268?url=https%3A%2F%2Ftiki.vn%2Fsach-10-van-cau-hoi-vi-sao-kham-pha-the-gioi-dai-duong-1-tai-ban-p2612569.html%3Fspid%3D2617531",
    "in_stock": true,
-   "observed_at": "2026-12-02T12:59:31.655Z",
-   "confirmed_at": "2026-12-02T12:59:31.655Z",
-   "expires_at": "2026-12-05T12:59:31.655Z",
+   "observed_at": "2026-12-02T21:01:31.164Z",
+   "confirmed_at": "2026-12-02T21:01:31.164Z",
+   "expires_at": "2026-12-05T21:01:31.164Z",
    "go_path": "/go/discovery?id=book-tiki-2617531",
    "price_source": {
     "provider": "TIKI_API_V2",
     "api": "https://tiki.vn/api/v2/products/2612569?spid=2617531",
-    "observed_at": "2026-12-02T12:59:31.655Z"
+    "observed_at": "2026-12-02T21:01:31.164Z"
    }
   },
   {
@@ -6752,17 +6958,17 @@
    "fixtureOnly": false,
    "status": "AVAILABLE",
    "hold_reason": null,
-   "last_attempt_at": "2026-12-02T12:56:57.598Z",
+   "last_attempt_at": "2026-12-02T20:59:01.993Z",
    "affiliate_url": "https://go.isclix.com/deep_link/7056405346456083290/4348614231480407268?url=https%3A%2F%2Ftiki.vn%2Fsach-10-van-cau-hoi-vi-sao-kham-pha-the-gioi-vi-sinh-vat-tai-ban-p2612571.html%3Fspid%3D2617533",
    "in_stock": true,
-   "observed_at": "2026-12-02T12:59:32.608Z",
-   "confirmed_at": "2026-12-02T12:59:32.608Z",
-   "expires_at": "2026-12-05T12:59:32.608Z",
+   "observed_at": "2026-12-02T21:01:31.664Z",
+   "confirmed_at": "2026-12-02T21:01:31.664Z",
+   "expires_at": "2026-12-05T21:01:31.664Z",
    "go_path": "/go/discovery?id=book-tiki-2617533",
    "price_source": {
     "provider": "TIKI_API_V2",
     "api": "https://tiki.vn/api/v2/products/2612571?spid=2617533",
-    "observed_at": "2026-12-02T12:59:32.608Z"
+    "observed_at": "2026-12-02T21:01:31.664Z"
    }
   },
   {
@@ -6789,17 +6995,17 @@
    "fixtureOnly": false,
    "status": "AVAILABLE",
    "hold_reason": null,
-   "last_attempt_at": "2026-12-02T12:56:57.598Z",
+   "last_attempt_at": "2026-12-02T20:59:01.993Z",
    "affiliate_url": "https://go.isclix.com/deep_link/7056405346456083290/4348614231480407268?url=https%3A%2F%2Ftiki.vn%2Fsach-day-con-kieu-nhat-giai-doan-tre-2-tuoi-tai-ban-p2619493.html%3Fspid%3D2629569",
    "in_stock": true,
-   "observed_at": "2026-12-02T12:59:33.191Z",
-   "confirmed_at": "2026-12-02T12:59:33.191Z",
-   "expires_at": "2026-12-05T12:59:33.191Z",
+   "observed_at": "2026-12-02T21:01:32.168Z",
+   "confirmed_at": "2026-12-02T21:01:32.168Z",
+   "expires_at": "2026-12-05T21:01:32.168Z",
    "go_path": "/go/discovery?id=book-tiki-2629569",
    "price_source": {
     "provider": "TIKI_API_V2",
     "api": "https://tiki.vn/api/v2/products/2619493?spid=2629569",
-    "observed_at": "2026-12-02T12:59:33.191Z"
+    "observed_at": "2026-12-02T21:01:32.168Z"
    }
   },
   {
@@ -6872,17 +7078,17 @@
    "fixtureOnly": false,
    "status": "AVAILABLE",
    "hold_reason": null,
-   "last_attempt_at": "2026-12-02T12:56:57.598Z",
+   "last_attempt_at": "2026-12-02T20:59:01.993Z",
    "affiliate_url": "https://go.isclix.com/deep_link/7056405346456083290/4348614231480407268?url=https%3A%2F%2Ftiki.vn%2Fsach-day-con-kieu-nhat-giai-doan-tre-0-tuoitai-ban-p1938699.html%3Fspid%3D1938963",
    "in_stock": true,
-   "observed_at": "2026-12-02T12:59:33.756Z",
-   "confirmed_at": "2026-12-02T12:59:33.756Z",
-   "expires_at": "2026-12-05T12:59:33.756Z",
+   "observed_at": "2026-12-02T21:01:32.716Z",
+   "confirmed_at": "2026-12-02T21:01:32.716Z",
+   "expires_at": "2026-12-05T21:01:32.716Z",
    "go_path": "/go/discovery?id=book-tiki-1938963",
    "price_source": {
     "provider": "TIKI_API_V2",
     "api": "https://tiki.vn/api/v2/products/1938699?spid=1938963",
-    "observed_at": "2026-12-02T12:59:33.756Z"
+    "observed_at": "2026-12-02T21:01:32.716Z"
    }
   },
   {
@@ -7024,17 +7230,17 @@
    "fixtureOnly": false,
    "status": "AVAILABLE",
    "hold_reason": null,
-   "last_attempt_at": "2026-12-02T12:56:57.598Z",
+   "last_attempt_at": "2026-12-02T20:59:01.993Z",
    "affiliate_url": "https://go.isclix.com/deep_link/7056405346456083290/4348614231480407268?url=https%3A%2F%2Ftiki.vn%2Fsach-70-thoi-quen-tot-trong-viec-nuoi-duong-con-theo-phuong-phap-shichida-p3236901.html%3Fspid%3D3248869",
    "in_stock": true,
-   "observed_at": "2026-12-02T12:59:34.298Z",
-   "confirmed_at": "2026-12-02T12:59:34.298Z",
-   "expires_at": "2026-12-05T12:59:34.298Z",
+   "observed_at": "2026-12-02T21:01:33.296Z",
+   "confirmed_at": "2026-12-02T21:01:33.296Z",
+   "expires_at": "2026-12-05T21:01:33.296Z",
    "go_path": "/go/discovery?id=book-tiki-3248869",
    "price_source": {
     "provider": "TIKI_API_V2",
     "api": "https://tiki.vn/api/v2/products/3236901?spid=3248869",
-    "observed_at": "2026-12-02T12:59:34.298Z"
+    "observed_at": "2026-12-02T21:01:33.296Z"
    }
   },
   {
@@ -7153,17 +7359,17 @@
    "fixtureOnly": false,
    "status": "AVAILABLE",
    "hold_reason": null,
-   "last_attempt_at": "2026-12-02T12:56:57.598Z",
+   "last_attempt_at": "2026-12-02T20:59:01.993Z",
    "affiliate_url": "https://go.isclix.com/deep_link/7056405346456083290/4348614231480407268?url=https%3A%2F%2Ftiki.vn%2Fsach-200-mieng-boc-dan-thong-minh-khung-long-tai-ban-2018-p2802019.html%3Fspid%3D2811141",
    "in_stock": true,
-   "observed_at": "2026-12-02T12:59:34.852Z",
-   "confirmed_at": "2026-12-02T12:59:34.852Z",
-   "expires_at": "2026-12-05T12:59:34.852Z",
+   "observed_at": "2026-12-02T21:01:33.848Z",
+   "confirmed_at": "2026-12-02T21:01:33.848Z",
+   "expires_at": "2026-12-05T21:01:33.848Z",
    "go_path": "/go/discovery?id=book-tiki-2811141",
    "price_source": {
     "provider": "TIKI_API_V2",
     "api": "https://tiki.vn/api/v2/products/2802019?spid=2811141",
-    "observed_at": "2026-12-02T12:59:34.852Z"
+    "observed_at": "2026-12-02T21:01:33.848Z"
    }
   },
   {
@@ -7213,17 +7419,17 @@
    "fixtureOnly": false,
    "status": "AVAILABLE",
    "hold_reason": null,
-   "last_attempt_at": "2026-12-02T12:56:57.598Z",
+   "last_attempt_at": "2026-12-02T20:59:01.993Z",
    "affiliate_url": "https://go.isclix.com/deep_link/7056405346456083290/4348614231480407268?url=https%3A%2F%2Ftiki.vn%2Fsach-365-tro-choi-khoa-hoc-kho-ma-de-de-ma-kho-tai-ban-2018-p2891849.html%3Fspid%3D2894137",
    "in_stock": true,
-   "observed_at": "2026-12-02T12:59:35.858Z",
-   "confirmed_at": "2026-12-02T12:59:35.858Z",
-   "expires_at": "2026-12-05T12:59:35.858Z",
+   "observed_at": "2026-12-02T21:01:34.313Z",
+   "confirmed_at": "2026-12-02T21:01:34.313Z",
+   "expires_at": "2026-12-05T21:01:34.313Z",
    "go_path": "/go/discovery?id=book-tiki-2894137",
    "price_source": {
     "provider": "TIKI_API_V2",
     "api": "https://tiki.vn/api/v2/products/2891849?spid=2894137",
-    "observed_at": "2026-12-02T12:59:35.858Z"
+    "observed_at": "2026-12-02T21:01:34.313Z"
    }
   },
   {
@@ -7411,17 +7617,17 @@
    "fixtureOnly": false,
    "status": "AVAILABLE",
    "hold_reason": null,
-   "last_attempt_at": "2026-12-02T12:56:57.598Z",
+   "last_attempt_at": "2026-12-02T20:59:01.993Z",
    "affiliate_url": "https://go.isclix.com/deep_link/7056405346456083290/4348614231480407268?url=https%3A%2F%2Ftiki.vn%2Fsach-bach-khoa-tri-thuc-ve-kham-pha-the-gioi-cho-tre-em-thien-van-hoc-tai-ban-2018-p3671671.html%3Fspid%3D3723863",
    "in_stock": true,
-   "observed_at": "2026-12-02T12:59:36.424Z",
-   "confirmed_at": "2026-12-02T12:59:36.424Z",
-   "expires_at": "2026-12-05T12:59:36.424Z",
+   "observed_at": "2026-12-02T21:01:34.868Z",
+   "confirmed_at": "2026-12-02T21:01:34.868Z",
+   "expires_at": "2026-12-05T21:01:34.868Z",
    "go_path": "/go/discovery?id=book-tiki-3723863",
    "price_source": {
     "provider": "TIKI_API_V2",
     "api": "https://tiki.vn/api/v2/products/3671671?spid=3723863",
-    "observed_at": "2026-12-02T12:59:36.424Z"
+    "observed_at": "2026-12-02T21:01:34.868Z"
    }
   },
   {
@@ -7471,17 +7677,17 @@
    "fixtureOnly": false,
    "status": "AVAILABLE",
    "hold_reason": null,
-   "last_attempt_at": "2026-12-02T12:56:57.598Z",
+   "last_attempt_at": "2026-12-02T20:59:01.993Z",
    "affiliate_url": "https://go.isclix.com/deep_link/7056405346456083290/4348614231480407268?url=https%3A%2F%2Ftiki.vn%2Fsach-illustrated-classics-chuyen-ke-ve-cac-chang-hoang-tu-va-cac-nang-cong-chua-p3715857.html%3Fspid%3D3734925",
    "in_stock": true,
-   "observed_at": "2026-12-02T12:59:39.203Z",
-   "confirmed_at": "2026-12-02T12:59:39.203Z",
-   "expires_at": "2026-12-05T12:59:39.203Z",
+   "observed_at": "2026-12-02T21:01:35.412Z",
+   "confirmed_at": "2026-12-02T21:01:35.412Z",
+   "expires_at": "2026-12-05T21:01:35.412Z",
    "go_path": "/go/discovery?id=book-tiki-3734925",
    "price_source": {
     "provider": "TIKI_API_V2",
     "api": "https://tiki.vn/api/v2/products/3715857?spid=3734925",
-    "observed_at": "2026-12-02T12:59:39.203Z"
+    "observed_at": "2026-12-02T21:01:35.412Z"
    }
   },
   {
@@ -7508,17 +7714,17 @@
    "fixtureOnly": false,
    "status": "AVAILABLE",
    "hold_reason": null,
-   "last_attempt_at": "2026-12-02T12:56:57.598Z",
+   "last_attempt_at": "2026-12-02T20:59:01.993Z",
    "affiliate_url": "https://go.isclix.com/deep_link/7056405346456083290/4348614231480407268?url=https%3A%2F%2Ftiki.vn%2Fsach-300-tro-choi-phat-trien-tri-tue-cho-tre-5-tuoi-tai-ban-p3735109.html%3Fspid%3D3735111",
    "in_stock": true,
-   "observed_at": "2026-12-02T12:59:40.138Z",
-   "confirmed_at": "2026-12-02T12:59:40.138Z",
-   "expires_at": "2026-12-05T12:59:40.138Z",
+   "observed_at": "2026-12-02T21:01:35.515Z",
+   "confirmed_at": "2026-12-02T21:01:35.515Z",
+   "expires_at": "2026-12-05T21:01:35.515Z",
    "go_path": "/go/discovery?id=book-tiki-3735111",
    "price_source": {
     "provider": "TIKI_API_V2",
     "api": "https://tiki.vn/api/v2/products/3735109?spid=3735111",
-    "observed_at": "2026-12-02T12:59:40.138Z"
+    "observed_at": "2026-12-02T21:01:35.515Z"
    }
   },
   {
@@ -7674,17 +7880,17 @@
    "fixtureOnly": false,
    "status": "AVAILABLE",
    "hold_reason": null,
-   "last_attempt_at": "2026-12-02T12:56:57.598Z",
+   "last_attempt_at": "2026-12-02T20:59:01.993Z",
    "affiliate_url": "https://go.isclix.com/deep_link/7056405346456083290/4348614231480407268?url=https%3A%2F%2Ftiki.vn%2Fsach-illustrated-classics-truyen-thuyet-vua-arthur-p4050665.html%3Fspid%3D4071199",
    "in_stock": true,
-   "observed_at": "2026-12-02T12:59:40.229Z",
-   "confirmed_at": "2026-12-02T12:59:40.229Z",
-   "expires_at": "2026-12-05T12:59:40.229Z",
+   "observed_at": "2026-12-02T21:01:36.010Z",
+   "confirmed_at": "2026-12-02T21:01:36.010Z",
+   "expires_at": "2026-12-05T21:01:36.010Z",
    "go_path": "/go/discovery?id=book-tiki-4071199",
    "price_source": {
     "provider": "TIKI_API_V2",
     "api": "https://tiki.vn/api/v2/products/4050665?spid=4071199",
-    "observed_at": "2026-12-02T12:59:40.229Z"
+    "observed_at": "2026-12-02T21:01:36.010Z"
    }
   },
   {
@@ -7711,17 +7917,17 @@
    "fixtureOnly": false,
    "status": "AVAILABLE",
    "hold_reason": null,
-   "last_attempt_at": "2026-12-02T12:56:57.598Z",
+   "last_attempt_at": "2026-12-02T20:59:01.993Z",
    "affiliate_url": "https://go.isclix.com/deep_link/7056405346456083290/4348614231480407268?url=https%3A%2F%2Ftiki.vn%2Fsach-90-tre-thong-minh-nho-cach-tro-chuyen-dung-dan-cua-cha-me-p4080373.html%3Fspid%3D4080375",
    "in_stock": true,
-   "observed_at": "2026-12-02T12:59:41.255Z",
-   "confirmed_at": "2026-12-02T12:59:41.255Z",
-   "expires_at": "2026-12-05T12:59:41.255Z",
+   "observed_at": "2026-12-02T21:01:36.516Z",
+   "confirmed_at": "2026-12-02T21:01:36.516Z",
+   "expires_at": "2026-12-05T21:01:36.516Z",
    "go_path": "/go/discovery?id=book-tiki-4080375",
    "price_source": {
     "provider": "TIKI_API_V2",
     "api": "https://tiki.vn/api/v2/products/4080373?spid=4080375",
-    "observed_at": "2026-12-02T12:59:41.255Z"
+    "observed_at": "2026-12-02T21:01:36.516Z"
    }
   },
   {
@@ -7889,11 +8095,11 @@
     "identity": "TIKI_SPID"
    },
    "fixtureOnly": false,
-   "status": "AVAILABLE",
-   "hold_reason": null,
-   "last_attempt_at": "2026-12-02T12:56:57.598Z",
+   "status": "HELD",
+   "hold_reason": "SOURCE_CONTENT_TYPE_INVALID",
+   "last_attempt_at": "2026-12-02T20:59:01.993Z",
    "affiliate_url": "https://go.isclix.com/deep_link/7056405346456083290/4348614231480407268?url=https%3A%2F%2Ftiki.vn%2Fsach-bach-khoa-tri-thuc-cho-tre-em-cau-hoi-va-tra-loi-tai-ban-p4221971.html%3Fspid%3D4221973",
-   "in_stock": true,
+   "in_stock": false,
    "observed_at": "2026-12-02T12:59:42.232Z",
    "confirmed_at": "2026-12-02T12:59:42.232Z",
    "expires_at": "2026-12-05T12:59:42.232Z",
@@ -8194,11 +8400,11 @@
     "identity": "TIKI_SPID"
    },
    "fixtureOnly": false,
-   "status": "AVAILABLE",
-   "hold_reason": null,
-   "last_attempt_at": "2026-12-02T12:56:57.598Z",
+   "status": "HELD",
+   "hold_reason": "SOURCE_CONTENT_TYPE_INVALID",
+   "last_attempt_at": "2026-12-02T20:59:01.993Z",
    "affiliate_url": "https://go.isclix.com/deep_link/7056405346456083290/4348614231480407268?url=https%3A%2F%2Ftiki.vn%2Fsach-hoc-tu-vung-tieng-anh-qua-hinh-va-vi-du-minh-hoa-p4719965.html%3Fspid%3D4719967",
-   "in_stock": true,
+   "in_stock": false,
    "observed_at": "2026-12-02T12:59:42.795Z",
    "confirmed_at": "2026-12-02T12:59:42.795Z",
    "expires_at": "2026-12-05T12:59:42.795Z",
@@ -8531,11 +8737,11 @@
     "identity": "TIKI_SPID"
    },
    "fixtureOnly": false,
-   "status": "AVAILABLE",
-   "hold_reason": null,
-   "last_attempt_at": "2026-12-02T12:56:57.598Z",
+   "status": "HELD",
+   "hold_reason": "SOURCE_CONTENT_TYPE_INVALID",
+   "last_attempt_at": "2026-12-02T20:59:01.993Z",
    "affiliate_url": "https://go.isclix.com/deep_link/7056405346456083290/4348614231480407268?url=https%3A%2F%2Ftiki.vn%2Ftruyen-co-andersen-p5907393.html%3Fspid%3D5907395",
-   "in_stock": true,
+   "in_stock": false,
    "observed_at": "2026-12-02T12:59:36.970Z",
    "confirmed_at": "2026-12-02T12:59:36.970Z",
    "expires_at": "2026-12-05T12:59:36.970Z",
@@ -9265,11 +9471,11 @@
     "identity": "TIKI_SPID"
    },
    "fixtureOnly": false,
-   "status": "AVAILABLE",
-   "hold_reason": null,
-   "last_attempt_at": "2026-12-02T12:56:57.598Z",
+   "status": "HELD",
+   "hold_reason": "SOURCE_CONTENT_TYPE_INVALID",
+   "last_attempt_at": "2026-12-02T20:59:01.993Z",
    "affiliate_url": "https://go.isclix.com/deep_link/7056405346456083290/4348614231480407268?url=https%3A%2F%2Ftiki.vn%2Fnhung-chang-trai-xau-tinh-truyen-dai-tai-ban-p8307669.html%3Fspid%3D8307670",
-   "in_stock": true,
+   "in_stock": false,
    "observed_at": "2026-12-02T12:59:37.469Z",
    "confirmed_at": "2026-12-02T12:59:37.469Z",
    "expires_at": "2026-12-05T12:59:37.469Z",
@@ -9362,11 +9568,11 @@
     "identity": "TIKI_SPID"
    },
    "fixtureOnly": false,
-   "status": "AVAILABLE",
-   "hold_reason": null,
-   "last_attempt_at": "2026-12-02T12:56:57.598Z",
+   "status": "HELD",
+   "hold_reason": "SOURCE_CONTENT_TYPE_INVALID",
+   "last_attempt_at": "2026-12-02T20:59:01.993Z",
    "affiliate_url": "https://go.isclix.com/deep_link/7056405346456083290/4348614231480407268?url=https%3A%2F%2Ftiki.vn%2Fsach-tuong-tac-sach-chieu-bong-cinema-book-rap-chieu-phim-trong-sach-cac-loai-dong-vat-nuoi-p8470208.html%3Fspid%3D8470209",
-   "in_stock": true,
+   "in_stock": false,
    "observed_at": "2026-12-02T12:59:38.035Z",
    "confirmed_at": "2026-12-02T12:59:38.035Z",
    "expires_at": "2026-12-05T12:59:38.035Z",
@@ -10239,11 +10445,11 @@
     "identity": "TIKI_SPID"
    },
    "fixtureOnly": false,
-   "status": "AVAILABLE",
-   "hold_reason": null,
-   "last_attempt_at": "2026-12-02T12:56:57.598Z",
+   "status": "HELD",
+   "hold_reason": "SOURCE_CONTENT_TYPE_INVALID",
+   "last_attempt_at": "2026-12-02T20:59:01.993Z",
    "affiliate_url": "https://go.isclix.com/deep_link/7056405346456083290/4348614231480407268?url=https%3A%2F%2Ftiki.vn%2Fsach-de-men-phieu-luu-ky-p10920495.html%3Fspid%3D10920496",
-   "in_stock": true,
+   "in_stock": false,
    "observed_at": "2026-12-02T12:59:38.585Z",
    "confirmed_at": "2026-12-02T12:59:38.585Z",
    "expires_at": "2026-12-05T12:59:38.585Z",
@@ -10373,11 +10579,11 @@
     "identity": "TIKI_SPID"
    },
    "fixtureOnly": false,
-   "status": "AVAILABLE",
-   "hold_reason": null,
-   "last_attempt_at": "2026-12-02T12:56:57.598Z",
+   "status": "HELD",
+   "hold_reason": "SOURCE_CONTENT_TYPE_INVALID",
+   "last_attempt_at": "2026-12-02T20:59:01.993Z",
    "affiliate_url": "https://go.isclix.com/deep_link/7056405346456083290/4348614231480407268?url=https%3A%2F%2Ftiki.vn%2Fsach-be-khoe-moi-ngay-neu-khong-an-rau-thi-sao-p10833322.html%3Fspid%3D10833323",
-   "in_stock": true,
+   "in_stock": false,
    "observed_at": "2026-12-02T12:59:39.040Z",
    "confirmed_at": "2026-12-02T12:59:39.040Z",
    "expires_at": "2026-12-05T12:59:39.040Z",
@@ -10424,6 +10630,43 @@
     "api": "https://tiki.vn/api/v2/products/11015813?spid=11015814",
     "observed_at": "2026-12-02T14:46:11.186Z"
    }
+  },
+  {
+   "id": "book-tiki-11194585",
+   "bucket": "books",
+   "merchant": "tiki",
+   "product_id": "11194584",
+   "spid": "11194585",
+   "title": "Sách Bác Sĩ Ai Bô Lít (Tái Bản)",
+   "category": "Nhà Sách Tiki>Sách tiếng Việt>Sách thiếu nhi>Kiến thức - Bách khoa>Sách Bác Sĩ Ai Bô Lít (Tái Bản)",
+   "source_url": "https://tiki.vn/sach-bac-si-ai-bo-lit-tai-ban-p11194584.html?spid=11194585",
+   "image_url": "https://salt.tikicdn.com/ts/product/8d/4b/ae/f9298f51f4c0333b7dc8da23c0174a89.jpg",
+   "price_vnd": 21600,
+   "listing_price_vnd": 30000,
+   "book": {
+    "author": "Korney Chukovsky",
+    "publisher": "Nhà Xuất Bản Kim Đồng",
+    "publicationYear": "2019-02-01 00:00:00",
+    "pageCount": 152,
+    "coverType": "Bìa mềm",
+    "isbn": null,
+    "identity": "TIKI_SPID"
+   },
+   "fixtureOnly": false,
+   "status": "AVAILABLE",
+   "hold_reason": null,
+   "last_attempt_at": "2026-12-02T20:59:01.993Z",
+   "affiliate_url": "https://go.isclix.com/deep_link/7056405346456083290/4348614231480407268?url=https%3A%2F%2Ftiki.vn%2Fsach-bac-si-ai-bo-lit-tai-ban-p11194584.html%3Fspid%3D11194585",
+   "in_stock": true,
+   "observed_at": "2026-12-02T21:01:31.068Z",
+   "confirmed_at": "2026-12-02T21:01:31.068Z",
+   "expires_at": "2026-12-05T21:01:31.068Z",
+   "go_path": "/go/discovery?id=book-tiki-11194585",
+   "price_source": {
+    "provider": "TIKI_API_V2",
+    "api": "https://tiki.vn/api/v2/products/11194584?spid=11194585",
+    "observed_at": "2026-12-02T21:01:31.068Z"
+   }
   }
  ],
  "fixtureOnly": false,
@@ -10432,26 +10675,26 @@
  "status": {
   "schema": "jayt-books-v1",
   "item": "V2-254",
-  "prepared_at": "2026-12-02T16:47:06.439Z",
+  "prepared_at": "2026-12-02T21:01:37.947Z",
   "fixtureOnly": false,
   "writes": 0,
   "publication": "HELD_REDIRECT_NOT_CHECKED",
   "stats": {
    "probed": 400,
-   "books": 334,
-   "no_isbn": 334,
+   "books": 335,
+   "no_isbn": 335,
    "failed": 0,
-   "total_rows": 833
+   "total_rows": 832
   },
-  "candidate_count": 334,
-  "fresh_count": 193,
+  "candidate_count": 335,
+  "fresh_count": 196,
   "homepage_count": 0,
   "by_need": {
    "Tài chính cá nhân": 0,
-   "Kỹ năng": 126,
+   "Kỹ năng": 139,
    "Sống chậm": 1,
    "Kinh doanh nhỏ": 0,
-   "Sách cho bé": 66
+   "Sách cho bé": 56
   },
   "truthGuard": {
    "status": "PASS"
