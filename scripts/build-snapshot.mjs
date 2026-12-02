@@ -47,7 +47,7 @@ import {AUTO_OWNER, gateAutoImages} from '../lib/image-auto-gate.mjs';
 import {dropExpiredHarvest, gateHarvestImages} from './image-auto-harvester.mjs';
 import {validateRegistryEntry} from '../lib/image-registry.mjs';
 import {runBuildCredits} from './build-credits.mjs';
-import {optimizeCoupons, publicBasketTable, couponScopeKey} from '../lib/coupon-basket-optimizer.mjs';
+import {optimizeCoupons, publicBasketTable, couponScopeKey, BASKET_EMPTY_REASON_CLEAN} from '../lib/coupon-basket-optimizer.mjs';
 import {writeOptimizedCoupons} from './coupon-basket-optimizer.mjs';
 import {calculateBasketOffers} from '../lib/basket-filler-and-groupbuy.mjs';
 import {generateAssistant} from '../lib/assistant-and-combo-generator.mjs';
@@ -99,6 +99,7 @@ import {voucherPrecheck, voucherHonestyGate} from '../lib/voucher-precheck.mjs';
 import {fableCoupons} from '../lib/fable-inputs.mjs';
 import {checkSnapshotContract} from '../lib/snapshot-contract-check.mjs';
 import {normalizePlatform} from '../lib/platform-normalize.mjs';
+import {auditSnapshotCopy} from '../lib/snapshot-copy-audit.mjs';
 
 const HOUR = 3600000;
 const FREE_SHIP_LABEL = 'Miễn phí ship';
@@ -358,7 +359,7 @@ export function capVoucherShelf(shelf, rowsByKey, keepKeys = new Set(), max = VO
   for (const item of [...shelf.items].filter(item => !keptIds.has(item.id)).sort(order)) { if (kept.length >= max) break; kept.push(item); }
   shelf.items = kept.sort(order).map((item, index) => ({...item, rank: index + 1}));
   return shelf;
-}export function buildSnapshot(input = {}, {now = Date.now(), allowFixtures = false, communityMinimum = communityThreshold.copies_24h, under50Diagnostics, evidenceDiagnostics, dealCoupons = true} = {}) {
+}export function buildSnapshot(input = {}, {now = Date.now(), allowFixtures = false, communityMinimum = communityThreshold.copies_24h, under50Diagnostics, evidenceDiagnostics, dealCoupons = true, enforceCopyAudit = false} = {}) {
  if (!Number.isFinite(now)) throw Error('SNAPSHOT_CLOCK_INVALID');
  const shieldState = input.peakShield;
  const affiliateChannels = input.affiliateChannels ?? (Array.isArray(input.links) && input.links.some(entry => Array.isArray(entry?.affiliateRoutes))
@@ -385,7 +386,7 @@ export function capVoucherShelf(shelf, rowsByKey, keepKeys = new Set(), max = VO
      (!['book', 'deal'].includes(image.kind) && image.candidate?.provider !== 'official-feed' || gatedItems.has(image.kind + ':' + image.itemId))) : [];
  const danangLiveContext = danangContext({now, weather: input.danangWeather, allowFixtures});
  const links = snapshotRegistry(input.links ?? []), shelves = Object.entries(SHELVES).map(([id, title]) => ({id, title, status: 'EMPTY',
-  emptyReason: id === 'my-cabinet' ? 'Chưa lưu mục nào; chỉ lưu mã mục từ snapshot trên thiết bị của bạn' : 'Chưa có dữ liệu nguồn còn hạn đã qua kiểm tra', items: []}));
+  emptyReason: id === 'my-cabinet' ? 'Chưa lưu mục nào; chỉ giữ trên thiết bị của bạn.' : 'Kệ này tạm trống, xem gợi ý ở kệ khác.', items: []}));
  const shelf = id => shelves.find(s => s.id === id);
  let dealImageDrops = null; // 15/11: deal cards held back for lack of a proven picture (published as snapshot.imageDrops)
  const productSources = new Map(), copySources = new Map();
@@ -691,7 +692,7 @@ export function capVoucherShelf(shelf, rowsByKey, keepKeys = new Set(), max = VO
    Object.assign(item, evidence);
    return true;
   }).slice(0, id === 'books' ? BOOKS_SHELF_CAP : Infinity).map((item, index) => ({...item, rank: index + 1}));
-  if (!target.items.length) { target.status = 'EMPTY'; target.emptyReason ??= 'Chưa có bằng chứng giá còn hạn đã qua kiểm tra'; }
+  if (!target.items.length) { target.status = 'EMPTY'; target.emptyReason ??= 'Kệ này tạm trống, xem gợi ý ở kệ khác.'; }
  }
  if (evidenceDiagnostics) Object.assign(evidenceDiagnostics, {excluded, priceClaims: priceClaimDiagnostics});
  // 15/11: dedupeAcrossShelves (V2-10378) is not wired: it replaced items with their newest copy and emptied a voucher shelf (under50k test). The quick-picks block above keeps one item on one shelf.
@@ -881,7 +882,7 @@ export function capVoucherShelf(shelf, rowsByKey, keepKeys = new Set(), max = VO
   const id = platformKey(record) + ':' + record.id;
   snapshot.basketFiller[id] = offers.basketFiller; snapshot.groupBuyOffer[id] = offers.groupBuyOffer;
  }
- snapshot.bestCouponByBasket = publicBasketTable(optimized, shelves);
+ snapshot.bestCouponByBasket = publicBasketTable(optimized, shelves, {emptyReason: BASKET_EMPTY_REASON_CLEAN});
  for (const row of optimized.coupons) {
   const item = shelf('vouchers-' + row.platform)?.items.find(item => item.id === row.platform + ':' + row.id);
   if (item) item.freeshipHighlight = row.freeshipHighlight;
@@ -961,6 +962,12 @@ export function capVoucherShelf(shelf, rowsByKey, keepKeys = new Set(), max = VO
  if (!titleShortenerGate(snapshot)) throw Error('SNAPSHOT_TITLE_SHORT_GATE_FAILED');
  // Gate codes are a fixed vocabulary; print them so a scheduled/local run is diagnosable (diagnose() keeps only the first code).
  if (gate.status !== 'PASS') { console.error('SNAPSHOT_GATE_ERRORS ' + gate.errors.filter(code => /^[A-Z][A-Z0-9_]{3,59}$/.test(String(code))).slice(0, 40).join(',')); throw Error('SNAPSHOT_GATE_FAILED:' + gate.errors.join(',')); }
+ const copyAudit = auditSnapshotCopy(snapshot);
+ if (copyAudit.status !== 'PASS') {
+  const samplePaths = copyAudit.violations.slice(0, 10).map(row => row.path).join(',');
+  console.error('SNAPSHOT_COPY_AUDIT_VIOLATIONS ' + samplePaths);
+  if (enforceCopyAudit) throw Error('SNAPSHOT_COPY_AUDIT_FAILED:' + samplePaths);
+ }
  return snapshot;
 }
 
