@@ -4037,6 +4037,76 @@ export async function exportStudioBundle({
   if (lzShelf.items.length) lzShelf.emptyReason = null;
  }
 
+ // 02/12 B1: real public Lazada VN vouchers & bank payment offers (scripts/lazada-offers-job.mjs -> state/inbox/lazada/offers-*.json, <= 72 h old).
+ // Provides verified benefit_vnd / pct+upto, min_spend_vnd, expires_at, scope, and source instead of deal-derived placeholder cards.
+ {
+  const lzDir = join(sourceRoot, 'state/inbox/lazada');
+  let lzNames = [];
+  try { lzNames = (await readdir(lzDir)).filter(n => /^offers-\d{4}-\d{2}-\d{2}\.json$/.test(n)).sort(); } catch { lzNames = []; }
+  const lzRaw = lzNames.length ? await readJsonOptional(join(lzDir, lzNames[lzNames.length - 1])) : null;
+  const lzObsMs = parseTimeMs(lzRaw?.observed_at);
+  if (lzRaw && lzRaw.fixtureOnly !== true && Number.isFinite(lzObsMs) && lzObsMs <= now && now - lzObsMs < 72 * 3600000 && Array.isArray(lzRaw.offers)) {
+   const lzShelf = ensureShelf('vouchers-lazada', 'Ưu đãi Lazada');
+   const realLzItems = [];
+   const seenLzIds = new Set();
+   for (const o of lzRaw.offers) {
+    const expMs = parseTimeMs(o?.expires_at);
+    if (!o?.slug || !o.title || !Number.isFinite(expMs) || expMs <= now + DAY_MS || FORBIDDEN_TEXT_RE.test(`${o.title} ${o.terms || ''}`) || isExcludedJunkSku(o.title)) continue;
+    const hasBenefit = (Number.isSafeInteger(o.discount_vnd) && o.discount_vnd > 0) || (Number.isSafeInteger(o.discount_pct) && o.discount_pct > 0) || o.is_freeship === true;
+    if (!hasBenefit) continue;
+    const dest = typeof o.destination_url === 'string' && isValidSnapshotDestUrl(o.destination_url) ? o.destination_url : 'https://www.lazada.vn/voucher/';
+    const affLink = typeof o.affiliate_url === 'string' && isValidSnapshotAffLink(o.affiliate_url)
+     ? o.affiliate_url
+     : `${AFF_PREFIX}/5087153089503673507?url=${encodeURIComponent(dest)}`;
+    const route = registerRoute(routeMap, affLink, dest, 'lazada');
+    if (!route) continue;
+    const itemId = `lazada:campaign-${o.slug}`;
+    if (seenLzIds.has(itemId)) continue;
+    seenLzIds.add(itemId);
+    const expIso = new Date(expMs).toISOString();
+    const hasMin = Number.isSafeInteger(o.min_spend_vnd) && o.min_spend_vnd > 0;
+    const minTxt = hasMin ? ` cho đơn từ ${fmtVnd(o.min_spend_vnd)}` : '';
+    const rawCode = typeof o.code === 'string' && o.code.trim() ? o.code.trim() : null;
+    const isPct = Number.isSafeInteger(o.discount_pct) && o.discount_pct > 0;
+    const isShip = o.is_freeship === true;
+    const srcUrl = typeof o.source_url === 'string' && /^https:\/\//i.test(o.source_url) ? o.source_url : dest;
+    realLzItems.push({
+     id: itemId,
+     rank: 1,
+     title: o.title,
+     platform: 'lazada',
+     image: null,
+     source: {label: String(o.source || 'lazada.vn'), url: srcUrl, checkedAt: generatedAt, goPath: route.goPath},
+     expiresAt: expIso,
+     refresh_by: expIso,
+     expires_at: expIso,
+     reason: o.partner ? `Ưu đãi thanh toán qua ${o.partner}${minTxt}` : `Ưu đãi Lazada đã kiểm nguồn${minTxt}`,
+     status: 'AVAILABLE',
+     statusReason: 'PUBLIC_OFFER_PAGE_READ',
+     goPath: route.goPath,
+     priceVnd: null,
+     terms: String(o.terms || `Áp trực tiếp trên Lazada${minTxt}. Hạn ${expIso.slice(8, 10)}/${expIso.slice(5, 7)}/${expIso.slice(0, 4)}.`),
+     code: rawCode,
+     kind: rawCode ? 'COPY_CODE' : (isShip && !isPct && !o.discount_vnd ? 'FREESHIP' : (isPct ? 'PERCENT' : 'AUTO_APPLY')),
+     scope: o.scope === 'shop' ? 'shop' : (o.scope === 'category' ? 'category' : 'platform_wide'),
+     freeshipHighlight: isShip,
+     ...(Number.isSafeInteger(o.discount_vnd) && o.discount_vnd > 0 ? {discount_vnd: o.discount_vnd, ...(o.upto ? {max_discount: o.discount_vnd} : {})} : {}),
+     ...(isPct ? {value: o.discount_pct, ...(Number.isSafeInteger(o.max_discount_vnd) && o.max_discount_vnd > 0 ? {max_discount: o.max_discount_vnd} : {})} : {}),
+     ...(hasMin ? {min_spend: o.min_spend_vnd, min_known: true} : {min_known: false})
+    });
+   }
+   if (realLzItems.length) {
+    const lzComplete = it => it.min_known === true && ((Number.isSafeInteger(it.discount_vnd) && it.discount_vnd > 0) || (Number.isSafeInteger(it.value) && it.value > 0 && Number.isSafeInteger(it.max_discount) && it.max_discount > 0));
+    const existingCampaigns = lzShelf.items.filter(it => String(it?.id || '').startsWith('lazada:campaign-') && !seenLzIds.has(it.id));
+    lzShelf.items = [
+     ...realLzItems.sort((a, b) => Number(lzComplete(b)) - Number(lzComplete(a)) || Date.parse(a.expiresAt) - Date.parse(b.expiresAt)),
+     ...existingCampaigns
+    ].slice(0, 30).map((it, idx) => ({...it, rank: idx + 1}));
+    lzShelf.status = 'READY'; lzShelf.emptyReason = null;
+   }
+  }
+ }
+
  // 29/11: real CellphoneS payment offers (scripts/cellphones-partner-offers-job.mjs -> state/inbox/cellphones/partner-offers-*.json, <= 72 h old).
  // They replace the deal-derived placeholder cards on this shelf; amount/end date are copied from the offer page, never invented.
  {
@@ -4052,27 +4122,31 @@ export async function exportStudioBundle({
     const expMs = parseTimeMs(o?.expires_at);
     if (!o?.slug || !o.title || !Number.isFinite(expMs) || expMs <= now + DAY_MS || FORBIDDEN_TEXT_RE.test(o.title)) continue;
     if (!(Number.isSafeInteger(o.discount_vnd) && o.discount_vnd > 0) && !(Number.isSafeInteger(o.discount_pct) && o.discount_pct > 0)) continue;
-    const dest = `https://cellphones.com.vn/uu-dai-doi-tac/${o.slug}`;
+    const dest = typeof o.url === 'string' && isValidSnapshotDestUrl(o.url) ? o.url : `https://cellphones.com.vn/uu-dai-doi-tac/${o.slug}`;
     const route = registerRoute(routeMap, `${AFF_PREFIX}/6259155740535091857?url=${encodeURIComponent(dest)}`, dest, 'cellphones');
     if (!route) continue;
     const expIso = new Date(expMs).toISOString();
     const hasMin = Number.isSafeInteger(o.min_spend_vnd) && o.min_spend_vnd > 0;
     const minTxt = hasMin ? ` cho đơn từ ${fmtVnd(o.min_spend_vnd)}` : '';
+    const srcLabel = String(o.source || 'cellphones.com.vn').trim();
+    const srcUrl = typeof o.source_url === 'string' && /^https:\/\//i.test(o.source_url) ? o.source_url : dest;
+    const isPct = Number.isSafeInteger(o.discount_pct) && o.discount_pct > 0;
     realItems.push({
      id: `cellphones:campaign-partner-${o.slug}`, rank: 1, title: o.title, platform: 'cellphones', image: null,
-     source: {label: 'cellphones.com.vn', url: dest, checkedAt: generatedAt, goPath: route.goPath},
+     source: {label: srcLabel, url: srcUrl, checkedAt: generatedAt, goPath: route.goPath},
      expiresAt: expIso, refresh_by: expIso, expires_at: expIso,
      reason: `Ưu đãi ${o.how === 'trả góp' ? 'trả góp' : 'thanh toán'}${o.partner ? ' qua ' + o.partner : ''}${minTxt}`,
      status: 'AVAILABLE', statusReason: 'PARTNER_OFFER_PAGE_READ', goPath: route.goPath, priceVnd: null,
      terms: `Tự áp khi ${o.how === 'trả góp' ? 'trả góp' : 'thanh toán'} đúng điều kiện tại CellphoneS${minTxt}, không cần nhập mã. Hạn ${expIso.slice(8, 10)}/${expIso.slice(5, 7)}/${expIso.slice(0, 4)}; xem đủ điều kiện ở trang ưu đãi.`,
-     code: null, kind: o.discount_pct ? 'PERCENT' : 'AUTO_APPLY', scope: 'platform_wide', freeshipHighlight: false,
-     ...(Number.isSafeInteger(o.discount_vnd) ? {discount_vnd: o.discount_vnd, max_discount: o.upto ? o.discount_vnd : undefined} : {}),
-     ...(Number.isSafeInteger(o.discount_pct) ? {value: o.discount_pct} : {}),
+     code: null, kind: isPct ? 'PERCENT' : 'AUTO_APPLY', scope: 'platform_wide', freeshipHighlight: false,
+     ...(Number.isSafeInteger(o.discount_vnd) && o.discount_vnd > 0 ? {discount_vnd: o.discount_vnd, ...(o.upto ? {max_discount: o.discount_vnd} : {})} : {}),
+     ...(isPct ? {value: o.discount_pct, ...(Number.isSafeInteger(o.max_discount_vnd) && o.max_discount_vnd > 0 ? {max_discount: o.max_discount_vnd} : {})} : {}),
      ...(hasMin ? {min_spend: o.min_spend_vnd, min_known: true} : {min_known: false})
     });
    }
    if (realItems.length) {
-    cpsShelf.items = [...realItems.sort((a, b) => Number(b.min_known === true) - Number(a.min_known === true) || Date.parse(a.expiresAt) - Date.parse(b.expiresAt))].slice(0, 30).map((it, idx) => ({...it, rank: idx + 1}));
+    const cpsComplete = it => it.min_known === true && ((Number.isSafeInteger(it.discount_vnd) && it.discount_vnd > 0) || (Number.isSafeInteger(it.value) && it.value > 0 && Number.isSafeInteger(it.max_discount) && it.max_discount > 0));
+    cpsShelf.items = [...realItems.sort((a, b) => Number(cpsComplete(b)) - Number(cpsComplete(a)) || Date.parse(a.expiresAt) - Date.parse(b.expiresAt))].slice(0, 30).map((it, idx) => ({...it, rank: idx + 1}));
     cpsShelf.status = 'READY'; cpsShelf.emptyReason = null;
    }
   }
