@@ -3906,6 +3906,69 @@ export async function exportStudioBundle({
   }
  }
 
+ // 02/12 B1: real public TikTok Shop vouchers & bank payment offers (scripts/tiktok-offers-job.mjs -> state/inbox/tiktokshop/offers-*.json, <= 72 h old).
+ // Replaces the 6 deal-derived placeholder cards when present; expiry/discount/terms come strictly from source pages, never invented.
+ {
+  const ttDir = join(sourceRoot, 'state/inbox/tiktokshop');
+  let ttNames = [];
+  try { ttNames = (await readdir(ttDir)).filter(n => /^offers-\d{4}-\d{2}-\d{2}\.json$/.test(n)).sort(); } catch { ttNames = []; }
+  const ttRaw = ttNames.length ? await readJsonOptional(join(ttDir, ttNames[ttNames.length - 1])) : null;
+  const ttObsMs = parseTimeMs(ttRaw?.observed_at);
+  if (ttRaw && ttRaw.fixtureOnly !== true && Number.isFinite(ttObsMs) && ttObsMs <= now && now - ttObsMs < 72 * 3600000 && Array.isArray(ttRaw.offers)) {
+   const ttShelf = ensureShelf('vouchers-tiktokshop', 'Ưu đãi TikTok Shop');
+   const realTtItems = [];
+   const seenTtIds = new Set();
+   for (const o of ttRaw.offers) {
+    const expMs = parseTimeMs(o?.expires_at);
+    if (!o?.slug || !o.title || !Number.isFinite(expMs) || expMs <= now + DAY_MS || FORBIDDEN_TEXT_RE.test(`${o.title} ${o.terms || ''}`) || isExcludedJunkSku(o.title)) continue;
+    const hasBenefit = (Number.isSafeInteger(o.discount_vnd) && o.discount_vnd > 0) || (Number.isSafeInteger(o.discount_pct) && o.discount_pct > 0) || o.is_freeship === true;
+    if (!hasBenefit) continue;
+    const dest = typeof o.destination_url === 'string' && isValidSnapshotDestUrl(o.destination_url) ? o.destination_url : 'https://www.tiktok.com/shop/vn';
+    const affLink = typeof o.affiliate_url === 'string' && isValidSnapshotAffLink(o.affiliate_url)
+     ? o.affiliate_url
+     : `${AFF_PREFIX}/6648523843406889655?url=${encodeURIComponent(dest)}`;
+    const route = registerRoute(routeMap, affLink, dest, 'tiktokshop');
+    if (!route) continue;
+    const itemId = `tiktokshop:campaign-${o.slug}`;
+    if (seenTtIds.has(itemId)) continue;
+    seenTtIds.add(itemId);
+    const expIso = new Date(expMs).toISOString();
+    const minTxt = Number.isSafeInteger(o.min_spend_vnd) && o.min_spend_vnd > 0 ? ` cho đơn từ ${fmtVnd(o.min_spend_vnd)}` : '';
+    const rawCode = typeof o.code === 'string' && o.code.trim() ? o.code.trim() : null;
+    const isPct = Number.isSafeInteger(o.discount_pct) && o.discount_pct > 0;
+    const isShip = o.is_freeship === true;
+    realTtItems.push({
+     id: itemId,
+     rank: 1,
+     title: o.title,
+     platform: 'tiktokshop',
+     image: null,
+     source: {label: String(o.source || 'tiktok.com'), checkedAt: generatedAt, goPath: route.goPath},
+     expiresAt: expIso,
+     refresh_by: expIso,
+     expires_at: expIso,
+     reason: o.partner ? `Ưu đãi thanh toán qua ${o.partner}${minTxt}` : `Ưu đãi TikTok Shop đã kiểm nguồn${minTxt}`,
+     status: 'AVAILABLE',
+     statusReason: 'PUBLIC_OFFER_PAGE_READ',
+     goPath: route.goPath,
+     priceVnd: null,
+     terms: String(o.terms || `Áp trực tiếp trên ứng dụng TikTok Shop${minTxt}. Hạn ${expIso.slice(8, 10)}/${expIso.slice(5, 7)}/${expIso.slice(0, 4)}.`),
+     code: rawCode,
+     kind: rawCode ? 'COPY_CODE' : (isShip && !isPct && !o.discount_vnd ? 'FREESHIP' : (isPct ? 'PERCENT' : 'AUTO_APPLY')),
+     scope: o.scope === 'shop' ? 'shop' : 'platform_wide',
+     freeshipHighlight: isShip,
+     ...(Number.isSafeInteger(o.discount_vnd) && o.discount_vnd > 0 ? {discount_vnd: o.discount_vnd, ...(o.upto ? {max_discount: o.discount_vnd} : {})} : {}),
+     ...(isPct ? {value: o.discount_pct, ...(Number.isSafeInteger(o.max_discount_vnd) && o.max_discount_vnd > 0 ? {max_discount: o.max_discount_vnd} : {})} : {}),
+     ...(Number.isSafeInteger(o.min_spend_vnd) && o.min_spend_vnd >= 0 ? {min_spend: o.min_spend_vnd} : {})
+    });
+   }
+   if (realTtItems.length) {
+    ttShelf.items = [...realTtItems.sort((a, b) => Date.parse(a.expiresAt) - Date.parse(b.expiresAt))].slice(0, 30).map((it, idx) => ({...it, rank: idx + 1}));
+    ttShelf.status = 'READY'; ttShelf.emptyReason = null;
+   }
+  }
+ }
+
  const buildPlatformOfferShelf = (shelfId, title, plat, entries, getTitle, getLabel, maxItems = 6) => {
   const cleanEntries = entries.filter(e => !isExcludedJunkSku(getTitle(e)));
   if (!cleanEntries.length) return;
