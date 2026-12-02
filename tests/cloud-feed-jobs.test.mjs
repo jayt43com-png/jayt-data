@@ -777,3 +777,153 @@ test('workflow keeps cloud jobs on Ubuntu, dispatch, hourly cron, optional Gemin
  assert.ok(!yaml.includes('build-snapshot.mjs --input state/cloud/snapshot-input.json'));
  assert.ok(yaml.indexOf('node --test tests/copy-engine.test.mjs tests/site-snapshot.test.mjs tests/cloud-feed-jobs.test.mjs') < yaml.indexOf('run: node scripts/cloud-feed-jobs.mjs --live'));
 });
+
+
+const {parseCouponEnvelope, parseCouponRow, couponSourceOutput, SOURCE_MEDIAN_RECORDS} = await import('../scripts/coupon-job.mjs');
+const {spawnSync: spawnCouponCli} = await import('node:child_process');
+const v211593Fixture = JSON.parse(await readFile(new URL('./fixtures/V2-11593/source.json', import.meta.url), 'utf8'));
+
+for (const [count, status] of [[3770, 'PASS'], [1885, 'PASS'], [1884, 'HELD'], [0, 'HELD'], [undefined, 'HELD'], [-1, 'HELD']]) {
+ test(`V2-11593 output-contract nguồn-mã: ${count} bản ghi -> ${status} tại nửa trung vị ${SOURCE_MEDIAN_RECORDS}`, () => {
+  const result = couponSourceOutput(count);
+  assert.equal(result.status, status);
+  assert.equal(result.layer, 'nguon-ma');
+  assert.equal(result.median_records, 3770);
+  assert.equal(result.minimum_records, 1885);
+ });
+}
+
+test('V2-11593 output-contract nguồn-mã: đủ số nhưng nguồn lỗi -> HELD', () => {
+ assert.equal(couponSourceOutput(3770, {failed: true}).status, 'HELD');
+});
+
+test('V2-11593 parser coupon-shopee: đọc cấu trúc cũ và cấu trúc mới (data.items, code, coupon_code phẳng) trả >0 mã hợp lệ', async () => {
+ const fixtureNow = Date.parse(v211593Fixture.observed_at);
+ const ev = {endpoint: 'https://api.accesstrade.vn/v1/offers_informations/coupon?is_next_day_coupon=false', observed_at: v211593Fixture.observed_at};
+ const classicEnv = parseCouponEnvelope(v211593Fixture.classic);
+ assert.equal(classicEnv.rows.length, 2);
+ assert.equal(classicEnv.count, 2);
+ const nestedEnv = parseCouponEnvelope(v211593Fixture.nestedItems);
+ assert.equal(nestedEnv.rows.length, 2);
+ assert.equal(nestedEnv.count, 2);
+
+ const parsedClassic = classicEnv.rows.map(r => parseCouponRow(r, ev, publisherId, fixtureNow)).filter(r => r.record).map(r => r.record);
+ assert.equal(parsedClassic.length, 2);
+ assert.equal(parsedClassic[0].code, 'SHPFIX30K');
+ assert.equal(parsedClassic[0].scope, 'toan_san');
+ assert.equal(parsedClassic[1].scope, 'shop');
+
+ const parsedNested = nestedEnv.rows.map(r => parseCouponRow(r, ev, publisherId, fixtureNow)).filter(r => r.record).map(r => r.record);
+ assert.equal(parsedNested.length, 2);
+ assert.deepEqual(parsedNested.map(r => r.code), ['SHPNEW20K', 'SHPFLAT10K']);
+ assert.equal(parsedNested[0].discount_value, 20000);
+ assert.equal(parsedNested[0].minimum_spend, 99000);
+ assert.equal(parsedNested[1].discount_value, 10000);
+
+ // Ca thiếu dữ liệu / quá hạn / sai phạm vi / sai sàn bị loại rõ lý do
+ const sample = v211593Fixture.nestedItems.data.items[0];
+ assert.equal(parseCouponRow({...sample, coupons: [], coupon_code: undefined}, ev, publisherId, fixtureNow).held, 'MISSING_OR_AMBIGUOUS_CODE');
+ assert.equal(parseCouponRow({...sample, end_time: '2026/11/07 00:00'}, ev, publisherId, fixtureNow).held, 'EXPIRED');
+ assert.equal(parseCouponRow({...sample, merchant: 'lazada'}, ev, publisherId, fixtureNow).held, 'MERCHANT_MISMATCH');
+ assert.equal(parseCouponRow({...sample, coupons: [{code: 'FSV-12345'}], description: 'Áp dụng cho một số shop nhất định'}, ev, publisherId, fixtureNow).held, 'RESTRICTED_SCOPE');
+
+ // Chạy runCouponJob qua fetchImpl offline với cấu trúc data.items trả >0 bản ghi hợp lệ
+ const envDir = await mkdtemp(new URL('../.tmp-v211593-parse-', import.meta.url));
+ try {
+  const envFile = join(envDir, 'fixture.env');
+  await writeFile(envFile, 'ACCESSTRADE_API_TOKEN=fixture\n');
+  const out = await runCouponJob({publisherId, previousRows: 2, envFile}, {
+   now: () => fixtureNow,
+   waitImpl: async () => {},
+   fetchImpl: async () => new Response(JSON.stringify(v211593Fixture.nestedItems), {status: 200, headers: {'content-type': 'application/json'}})
+  });
+  assert.equal(out.status, 'DRY_RUN');
+  assert.equal(out.records, 2);
+  assert.equal(out.output_contract.status, 'PASS');
+  assert.equal(out.exit_code, 0);
+ } finally { await rm(envDir, {recursive: true, force: true}); }
+});
+
+for (const [name, status, body, expectedReason] of [
+ ['rỗng 0 bản ghi', 200, v211593Fixture.empty, 'COUPON_EMPTY'],
+ ['HTTP 403', 403, v211593Fixture.error, 'COUPON_SOURCE_FORBIDDEN_403'],
+ ['lỗi API success=false', 200, v211593Fixture.error, 'ENVELOPE_REJECTED'],
+ ['đổi cấu trúc lạ', 200, v211593Fixture.changed, 'ENVELOPE_REJECTED'],
+ ['JSON hỏng', 200, v211593Fixture.malformed, 'COUPON_SOURCE_JSON_INVALID'],
+ ['HTTP 500', 500, v211593Fixture.error, 'API_HTTP_OR_CONTENT_TYPE']
+]) {
+ test(`V2-11593 output-contract: ${name} -> từ chối ghi đè 0 bản ghi, giữ snapshot cũ, báo LEO_THANG`, async () => workspace(async dir => {
+  const envFile = join(dir, 'fixture.env');
+  await writeFile(envFile, 'ACCESSTRADE_API_TOKEN=fixture\n');
+  const prior = {
+   feeds: {coupons: {records: [{id: 'shopee-prev-1', platform: 'shopee', merchant: 'shopee', code: 'KEEPOLD', observed_at: v211593Fixture.observed_at}]}},
+   links: []
+  };
+  let d1Calls = 0;
+  const result = await runCouponJob({execute: true, publisherId, envFile}, {
+   now: () => Date.parse(v211593Fixture.observed_at),
+   stateDir: dir,
+   env: {},
+   waitImpl: async () => {},
+   fetchImpl: async () => new Response(typeof body === 'string' ? body : JSON.stringify(body),
+    {status, headers: {'content-type': 'application/json'}}),
+   query: async () => { d1Calls++; throw Error('MUST_NOT_WRITE_ON_HELD'); }
+  });
+  assert.equal(result.status, 'HELD');
+  assert.equal(result.reason, expectedReason);
+  assert.equal(result.records, 0);
+  assert.equal(result.writes, 0);
+  assert.equal(result.output_contract.status, 'HELD');
+  assert.equal(result.output_contract.observed_records, 0);
+  assert.equal(result.escalation, 'LEO_THANG');
+  assert.equal(result.exit_code, 1);
+  if (status === 403) assert.equal(result.http_status, 403);
+  assert.equal(d1Calls, 0);
+  const merged = mergeSnapshotFeeds({}, prior, {}, {'coupon-shopee': result}, {now: Date.parse(v211593Fixture.observed_at)});
+  assert.deepEqual(merged.feeds.coupons.records, prior.feeds.coupons.records);
+ }));
+}
+
+test('V2-11593 output-contract: dưới 50% trung vị 3770 -> HELD trước khi ghi D1 và giữ snapshot cũ', async () => workspace(async dir => {
+ const fixtureNow = Date.parse(v211593Fixture.observed_at);
+ let d1Calls = 0;
+ const result = await runCouponJob({execute: true, publisherId, previousRows: 2, sourceMedian: 3770,
+  pagesOverride: [{rows: v211593Fixture.classic.data.data, evidence: {endpoint: 'https://api.accesstrade.vn/v1/offers_informations/coupon?is_next_day_coupon=false', observed_at: v211593Fixture.observed_at}}]}, {
+  now: () => fixtureNow, stateDir: dir, env: {},
+  query: async () => { d1Calls++; throw Error('MUST_NOT_WRITE_ON_HELD'); }
+ });
+ assert.equal(result.status, 'HELD');
+ assert.equal(result.reason, 'COUPON_OUTPUT_CONTRACT_BELOW_HALF');
+ assert.equal(result.output_contract.status, 'HELD');
+ assert.equal(result.output_contract.observed_records, 2);
+ assert.equal(result.output_contract.minimum_records, 1885);
+ assert.equal(result.escalation, 'LEO_THANG');
+ assert.equal(result.exit_code, 1);
+ assert.equal(d1Calls, 0);
+}));
+
+test('V2-11593 CLI offline: fixture rỗng -> exit 1 + LEO_THANG; fixture cấu trúc mới -> exit 0 + >0 mã', async () => workspace(async dir => {
+ const emptyFile = join(dir, 'empty.json');
+ await writeFile(emptyFile, JSON.stringify(v211593Fixture.empty));
+ const emptyRun = spawnCouponCli(process.execPath, ['scripts/coupon-job.mjs', '--publisher-id', publisherId, '--previous-rows', '2', '--dry-run', '--feed-file', emptyFile], {encoding: 'utf8', timeout: 15000});
+ assert.equal(emptyRun.status, 1);
+ assert.match(emptyRun.stderr, /LEO_THANG COUPON_EMPTY/);
+ const emptyJson = JSON.parse(emptyRun.stdout);
+ assert.equal(emptyJson.status, 'HELD');
+ assert.equal(emptyJson.output_contract.status, 'HELD');
+
+ const validFile = join(dir, 'valid.json');
+ const freshNested = structuredClone(v211593Fixture.nestedItems);
+ delete freshNested.observed_at;
+ for (const item of freshNested.data.items) {
+  delete item.observed_at;
+  item.end_time = '2038/01/18 00:00';
+ }
+ await writeFile(validFile, JSON.stringify(freshNested));
+ const okRun = spawnCouponCli(process.execPath, ['scripts/coupon-job.mjs', '--publisher-id', publisherId, '--previous-rows', '2', '--dry-run', '--feed-file', validFile], {encoding: 'utf8', timeout: 15000});
+ assert.equal(okRun.status, 0);
+ const okJson = JSON.parse(okRun.stdout);
+ assert.equal(okJson.status, 'DRY_RUN');
+ assert.equal(okJson.records, 2);
+ assert.equal(okJson.output_contract.status, 'PASS');
+}));

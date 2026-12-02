@@ -1,0 +1,106 @@
+{
+ "source": "fixture",
+ "observed_at": "2026-11-07T03:00:00.000Z",
+ "empty": {"data": {"data": [], "count": 0}},
+ "error": {"success": false, "message": "fixture"},
+ "changed": {"data": {"unknown_key": []}},
+ "malformed": "{fixture",
+ "classic": {
+  "source": "fixture",
+  "observed_at": "2026-11-07T03:00:00.000Z",
+  "data": {
+   "count": 2,
+   "data": [
+    {
+     "id": "shopee-v2-11593-1",
+     "merchant": "shopee",
+     "status": 1,
+     "campaign_id": "4751584435713464237",
+     "link": "https://shopee.vn/fixture-v2-11593-1",
+     "aff_link": "https://go.isclix.com/deep_link/7056405346456083290/4751584435713464237?url=https%3A%2F%2Fshopee.vn%2Ffixture-v2-11593-1",
+     "name": "Giảm 30.000đ cho đơn tối thiểu 150.000đ",
+     "content": "Áp dụng toàn sàn Shopee cho đơn từ 150.000đ.",
+     "coupons": [{"coupon_code": "SHPFIX30K", "coupon_desc": "Giảm 30.000đ đơn từ 150.000đ"}],
+     "start_time": "2026/11/06 00:00",
+     "end_time": "2026/11/10 00:00",
+     "shop_id": 0,
+     "discount_value": 30000,
+     "discount_percentage": null,
+     "max_value": 30000,
+     "source": "fixture",
+     "observed_at": "2026-11-07T03:00:00.000Z"
+    },
+    {
+     "id": "shopee-v2-11593-2",
+     "merchant": "shopee",
+     "status": 1,
+     "campaign_id": "4751584435713464237",
+     "link": "https://shopee.vn/fixture-v2-11593-2",
+     "aff_link": "https://go.isclix.com/deep_link/7056405346456083290/4751584435713464237?url=https%3A%2F%2Fshopee.vn%2Ffixture-v2-11593-2",
+     "name": "Giảm 15% cho đơn tối thiểu 200.000đ",
+     "content": "Mã shop áp dụng đơn tối thiểu 200.000đ.",
+     "coupons": [{"coupon_code": "SHPFIX15P", "coupon_desc": "Giảm 15% tối đa 50.000đ"}],
+     "start_time": "2026/11/06 00:00",
+     "end_time": "2026/11/10 00:00",
+     "shop_id": 125656249,
+     "discount_value": null,
+     "discount_percentage": 15,
+     "max_value": 50000,
+     "source": "fixture",
+     "observed_at": "2026-11-07T03:00:00.000Z"
+    }
+   ]
+  }
+ },
+ "nestedItems": {
+  "source": "fixture",
+  "observed_at": "2026-11-07T03:00:00.000Z",
+  "data": {
+   "total": 2,
+   "items": [
+    {
+     "id": "shopee-v2-11593-new-1",
+     "merchant": "Shopee",
+     "status": 1,
+     "campaign_id": "4751584435713464237",
+     "source_url": "https://shopee.vn/fixture-v2-11593-new-1",
+     "affiliate_url": "https://go.isclix.com/deep_link/7056405346456083290/4751584435713464237?url=https%3A%2F%2Fshopee.vn%2Ffixture-v2-11593-new-1",
+     "title": "Giảm 20.000đ cho đơn tối thiểu 99.000đ",
+     "description": "Áp dụng toàn sàn đơn từ 99.000đ.",
+     "coupons": [
+      {"code": " SHPNEW20K ", "description": "Giảm 20.000đ"},
+      {"code": "SHPNEW20K", "description": "Giảm 20.000đ"}
+     ],
+     "start_time": "2026/11/06 00:00",
+     "end_time": "2026/11/10 00:00",
+     "shop_id": 0,
+     "discount_value": 20000,
+     "discount_percentage": null,
+     "max_value": 20000,
+     "source": "fixture",
+     "observed_at": "2026-11-07T03:00:00.000Z"
+    },
+    {
+     "id": "shopee-v2-11593-new-2",
+     "merchant": "shopee",
+     "status": 1,
+     "campaign_id": "4751584435713464237",
+     "link": "https://shopee.vn/fixture-v2-11593-new-2",
+     "aff_link": "https://go.isclix.com/deep_link/7056405346456083290/4751584435713464237?url=https%3A%2F%2Fshopee.vn%2Ffixture-v2-11593-new-2",
+     "name": "Giảm 10.000đ cho đơn tối thiểu 50.000đ",
+     "content": "Mã giảm giá phẳng không lồng mảng.",
+     "coupon_code": "SHPFLAT10K",
+     "coupon_desc": "Giảm 10.000đ đơn từ 50.000đ",
+     "start_time": "2026/11/06 00:00",
+     "end_time": "2026/11/10 00:00",
+     "shop_id": 0,
+     "discount_value": 10000,
+     "discount_percentage": null,
+     "max_value": 10000,
+     "source": "fixture",
+     "observed_at": "2026-11-07T03:00:00.000Z"
+    }
+   ]
+  }
+ }
+}

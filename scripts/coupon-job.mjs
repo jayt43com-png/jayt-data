@@ -18,8 +18,36 @@ export const DEFAULT_MERCHANT_ID = '4742147753565840242'; // Shopee, per V2-47 b
 // Audit discovers all merchants; discovery never grants publication approval.
 export const APPROVED_COUPON_MERCHANTS = Object.freeze(['shopee']);
 export const BASELINE_ROWS = 3716; // API count on 30-31/10
+export const SOURCE_MEDIAN_RECORDS = 3770; // Median observed in FEED_JOBS.log before 01/12 15:30 incident
 export const MIN_FIRST_RUN_SELECTED_ROWS = 1000;
 export const MAX_SELECTED = 5000;
+export function couponSourceOutput(count, {failed = false, median = SOURCE_MEDIAN_RECORDS} = {}) {
+ const valid = Number.isSafeInteger(count) && count >= 0;
+ const validMedian = Number.isSafeInteger(median) && median > 0;
+ return {
+  layer: 'nguon-ma',
+  status: !failed && valid && count > 0 && validMedian && count * 2 >= median ? 'PASS' : 'HELD',
+  median_records: validMedian ? median : null,
+  minimum_records: validMedian ? Math.ceil(median / 2) : null,
+  observed_records: valid ? count : null
+ };
+}
+export function parseCouponEnvelope(parsed) {
+ if (!parsed || typeof parsed !== 'object' || Array.isArray(parsed) || parsed.success === false || parsed.data?.success === false) {
+  throw Error('ENVELOPE_REJECTED');
+ }
+ try {
+  return envelope(parsed);
+ } catch (error) {
+  if (error?.message !== 'ENVELOPE_REJECTED') throw error;
+ }
+ const container = parsed.data && typeof parsed.data === 'object' && !Array.isArray(parsed.data) ? parsed.data : parsed;
+ const rows = [container.items, container.list, container.rows, container.coupons].find(Array.isArray);
+ if (!rows) throw Error('ENVELOPE_REJECTED');
+ const rawCount = container.count ?? container.total ?? parsed.count ?? parsed.total ?? null;
+ const count = Number.isSafeInteger(rawCount) && rawCount >= 0 ? rawCount : null;
+ return {rows, count};
+}
 const LIMIT = 50, MAX_PAGES = 200; // the feed reached 5,274 rows on 01/11 and 7,290 on 20/11 (146 pages): 140 pages cut it, every run was HELD COUPON_FETCH_INCOMPLETE and the voucher shelf went empty
 function need(condition, code) { if (!condition) throw Error(code); }
 const iso = value => new Date(value).toISOString();
@@ -110,8 +138,17 @@ export async function fetchCouponPages(token, {merchantId, fetchImpl, now, waitI
  const getRetry = async url => {
   let limited = 0;
   for (let attempt = 1; ; attempt++) {
-   try { return await get(url, token, fetchImpl, now); }
+   let lastHttpStatus = null;
+   const observedFetch = async (...args) => {
+    const res = await fetchImpl(...args);
+    lastHttpStatus = res?.status ?? null;
+    return res;
+   };
+   try { return await get(url, token, observedFetch, now); }
    catch (error) {
+    if (error?.message === 'API_HTTP_OR_CONTENT_TYPE' && lastHttpStatus === 403) {
+     throw Object.assign(Error('COUPON_SOURCE_FORBIDDEN_403'), {http_status: 403});
+    }
     if (error?.message === 'API_RATE_LIMITED') {
      if (limited >= rateLimitWaits.length) { progress.stop = 'RATE_LIMITED_PARTIAL'; progress.rate_limited_at_page = progress.page; progress.pages_cached = pageCache?.size?.() ?? null; throw error; }
      await waitImpl(rateLimitWaits[limited++]); attempt--; continue;
@@ -153,7 +190,9 @@ export async function fetchCouponPages(token, {merchantId, fetchImpl, now, waitI
     }
     throw error;
    }
-   e = envelope(JSON.parse(x.text));
+   let parsed;
+   try { parsed = JSON.parse(x.text); } catch { throw Error('COUPON_SOURCE_JSON_INVALID'); }
+   e = parseCouponEnvelope(parsed);
    need(e.rows.length <= LIMIT, 'PROVIDER_PAGE_LIMIT_VIOLATION');
    if (Number.isSafeInteger(e.count) && e.count >= 0) {
     // Keep the largest count seen: a later smaller count must not hide a gap.
@@ -179,15 +218,22 @@ export async function fetchCouponPages(token, {merchantId, fetchImpl, now, waitI
 // A code-bearing current offer only: no code is a link, not a coupon; an
 // unresolved or elapsed window is excluded, never shown with a guessed date.
 export function parseCouponRow(x, evidence, publisherId, now) {
- if (!x || typeof x !== 'object' || !APPROVED_COUPON_MERCHANTS.includes(x.merchant)) return {held: 'MERCHANT_MISMATCH'};
- const safety = legalAndBrandSafetyGate(x, {now});
+ const merchant = typeof x?.merchant === 'string' ? x.merchant.trim().toLowerCase() : '';
+ if (!x || typeof x !== 'object' || !APPROVED_COUPON_MERCHANTS.includes(merchant)) return {held: 'MERCHANT_MISMATCH'};
+ const normalizedInput = {...x, merchant, link: x.link ?? x.source_url, aff_link: x.aff_link ?? x.affiliate_url};
+ const safety = legalAndBrandSafetyGate(normalizedInput, {now});
  if (!safety.eligible) return {held: safety.reason};
  x = safety.record;
- const codes = Array.isArray(x.coupons)
-  ? x.coupons.map(c => c?.coupon_code).filter(v => typeof v === 'string' && /^[A-Za-z0-9_-]{2,100}$/.test(v))
-  : [];
+ const rawCoupons = Array.isArray(x.coupons) && x.coupons.length
+  ? x.coupons
+  : (typeof x.coupon_code === 'string' || typeof x.voucher_code === 'string'
+   ? [{coupon_code: x.coupon_code ?? x.voucher_code, coupon_desc: x.coupon_desc ?? x.description}]
+   : []);
+ const codes = [...new Set(rawCoupons
+  .map(c => typeof (c?.coupon_code ?? c?.code) === 'string' ? (c.coupon_code ?? c.code).trim() : '')
+  .filter(v => /^[A-Za-z0-9_-]{2,100}$/.test(v)))];
  if (codes.length !== 1) return {held: 'MISSING_OR_AMBIGUOUS_CODE'};
- const title = plain(x.name), terms = plain(x.content);
+ const title = plain(x.name ?? x.title), terms = plain(x.content ?? x.description);
  if (!title) return {held: 'TITLE_REQUIRED'};
  if (!route(x, publisherId)) return {held: 'LINK_STRUCTURE_INVALID'};
  // 17/11: a freeship code whose own text limits it ('một số shop nhất định', 'một số người bán', 'gian hàng', targeted customers) is NOT platform-wide: never published as toan_san.
@@ -204,7 +250,7 @@ export function parseCouponRow(x, evidence, publisherId, now) {
  // end_time holding a placeholder far-future year (2038 seen on 31/10) is not a
  // real expiry: publish with expiry_known=false. Missing or implausibly old
  // (<=2000) years are never "unknown-so-skip" — they are held outright.
- const endYear = Number(String(x.end_time ?? '').slice(0, 4));
+ const endYear = Number(String(x.end_time ?? x.end_date ?? '').slice(0, 4));
  if (!Number.isInteger(endYear) || endYear <= 2000) return {held: 'TIME_WINDOW_UNRESOLVED'};
  const expiry_known = endYear < 2030;
  if (expiry_known && now >= Date.parse(window.stop_display_at)) return {held: 'EXPIRED'};
@@ -218,7 +264,7 @@ export function parseCouponRow(x, evidence, publisherId, now) {
  return {
   record: {
    id: String(x.id), code: codes[0], merchant: 'shopee', title,
-   description: plain(x.coupons[0]?.coupon_desc) || title,
+   description: plain(rawCoupons[0]?.coupon_desc ?? rawCoupons[0]?.description ?? rawCoupons[0]?.desc) || title,
    minimum_spend, discount_value: num(x.discount_value) > 0 ? x.discount_value : discount.value,
    discount_percentage: num(x.discount_percentage) > 0 ? x.discount_percentage : discount.percentage,
    max_value: num(x.max_value), source_url: x.link, affiliate_url: x.aff_link,
@@ -301,17 +347,34 @@ export async function auditCouponMerchants(options, {fetchImpl = (...args) => gl
  }
 }
 
-export async function runCouponJob(options, {fetchImpl = (...args) => globalThis.fetch(...args), now = Date.now, env = process.env, query: injectedQuery, stateDir, waitImpl = wait, beforePublish} = {}) {
+export async function runCouponJob(options, {fetchImpl = (...args) => globalThis.fetch(...args), now = Date.now, env = process.env, query: injectedQuery, stateDir, waitImpl = wait, beforePublish, sourceMedian} = {}) {
  if (options.auditMerchants) return auditCouponMerchants(options, {fetchImpl, now, waitImpl});
  let delta;
  const requested_at = iso(now());
  const progress = {stop: 'NOT_STARTED', page: 0, pages_fetched: 0, unique_rows: 0, provider_count: null};
+ const explicitMedian = options.sourceMedian ?? sourceMedian;
+ const previousRows = options.previousRows ?? BASELINE_ROWS;
+ const isLiveScale = !options.pagesOverride && !options.feedFile && options.previousRows === undefined;
+ const contractMedian = explicitMedian ?? (isLiveScale ? SOURCE_MEDIAN_RECORDS : Math.min(SOURCE_MEDIAN_RECORDS, previousRows));
+ const enforceContract = explicitMedian !== undefined || isLiveScale;
  try {
   need(typeof options.publisherId === 'string' && /^\d+$/.test(options.publisherId), 'PUBLISHER_ID_REQUIRED');
   const merchantId = options.merchantId || DEFAULT_MERCHANT_ID;
-  const previousRows = options.previousRows ?? BASELINE_ROWS;
   let pages, stop;
-  if (options.pagesOverride) {
+  if (options.feedFile) {
+   need(!options.execute, 'COUPON_FIXTURE_EXECUTE_FORBIDDEN');
+   let fixture;
+   try { fixture = JSON.parse(await readFile(options.feedFile, 'utf8')); } catch { throw Error('COUPON_SOURCE_JSON_INVALID'); }
+   const parsed = parseCouponEnvelope(fixture);
+   const observed = Number.isFinite(Date.parse(fixture?.observed_at)) ? new Date(Date.parse(fixture.observed_at)).toISOString() : iso(now());
+   pages = [{page: 1, rows: parsed.rows, evidence: {endpoint: ENDPOINT + '?is_next_day_coupon=false', observed_at: observed}, provider_count: parsed.count}];
+   stop = 'SHORT_PAGE';
+   progress.stop = stop;
+   progress.page = 1;
+   progress.pages_fetched = 1;
+   progress.provider_count = parsed.count;
+   progress.unique_rows = new Set(parsed.rows.map(r => String(r?.id ?? '')).filter(Boolean)).size;
+  } else if (options.pagesOverride) {
    // offline test injection, like --feed-file in price-feed-job; a plain
    // array stands in for a clean SHORT_PAGE finish.
    const override = options.pagesOverride;
@@ -358,7 +421,10 @@ export async function runCouponJob(options, {fetchImpl = (...args) => globalThis
    const held = new Set(guard.held.map(row => row.index));
    feed.records = feed.records.filter((_row, index) => !held.has(index));
    feed.held.push(...guard.held);
-   if (!feed.records.length) return {status: 'HELD', reason: 'AFFILIATE_AND_TRUTH_GUARD', guard, records: 0, writes: 0};
+   if (!feed.records.length) {
+    const output_contract = couponSourceOutput(0, {failed: true, median: contractMedian});
+    return {status: 'HELD', reason: 'AFFILIATE_AND_TRUTH_GUARD', guard, records: 0, writes: 0, output_contract, escalation: 'LEO_THANG', exit_code: 1};
+   }
    // Recheck survivors, retaining the original rejection reasons for diagnostics.
    guard = {...checkGuard(), held: guard.held, removed: held.size};
   }
@@ -366,11 +432,15 @@ export async function runCouponJob(options, {fetchImpl = (...args) => globalThis
    const gates = await beforePublish?.({records: feed.records, guard, total_rows: feed.total_rows});
    if (gates?.acceptedRecords) feed.records = gates.acceptedRecords;
   }
+  const output_contract = couponSourceOutput(feed.records.length, {median: contractMedian});
+  if (enforceContract && output_contract.status === 'HELD') {
+   throw Object.assign(Error('COUPON_OUTPUT_CONTRACT_BELOW_HALF'), {output_contract});
+  }
   // The 48h display cutoff moves with collection time. Hash the provider's
   // own expiry instead; refresh the stored cutoff only after it has elapsed.
   delta = await openLocalDelta({jobName: 'coupon-shopee', scope: env.CLOUDFLARE_DATABASE_ID || '', records: feed.records, stateDir, dryRun: !options.execute, retainMissing: progress.stop === 'PARTIAL_LAST_PAGE',
    hashFor: record => contentHash({...record, expires_at: undefined, provider_end_time: raw.get(record.id)?.end_time, provider_end_date: raw.get(record.id)?.end_date})});
-  if (!options.execute) return {status: 'DRY_RUN', total_rows: feed.total_rows, records: feed.records.length, held: feed.held.length, guard, duplicates: feed.duplicates.length, observed_at: feed.observed_at, writes: 0, changed_records: delta.changed.length, ...(progress.stop === 'PARTIAL_LAST_PAGE' ? {stop: progress.stop, partial_last_pages: progress.partial_last_pages} : {})};
+  if (!options.execute) return {status: 'DRY_RUN', total_rows: feed.total_rows, records: feed.records.length, held: feed.held.length, guard, duplicates: feed.duplicates.length, observed_at: feed.observed_at, writes: 0, changed_records: delta.changed.length, output_contract, exit_code: 0, ...(progress.stop === 'PARTIAL_LAST_PAGE' ? {stop: progress.stop, partial_last_pages: progress.partial_last_pages} : {})};
   const query = injectedQuery || d1Client(env, fetchImpl);
   // Comparing only to the single last run lets a creeping decline (each step
   // just under half of the one before it) pass every time; MAX of the last 7
@@ -395,19 +465,20 @@ export async function runCouponJob(options, {fetchImpl = (...args) => globalThis
   } else await publishFeedDelta(delta, query, {kind: 'coupon', runId});
   for (const statement of priceObservationStatements(delta)) await query(statement.sql, statement.params);
   await delta.commit([{total_rows: feed.total_rows, selected_rows: feed.records.length}, ...recent.results], runId);
-  return {status: 'PUBLISHED', changed_records: delta.changed.length, removed_records: delta.removed.length, total_rows: feed.total_rows, records: feed.records.length, held: feed.held.length, guard, duplicates: feed.duplicates.length, observed_at: feed.observed_at, ...(progress.stop === 'PARTIAL_LAST_PAGE' ? {stop: progress.stop, partial_last_pages: progress.partial_last_pages} : {})};
+  return {status: 'PUBLISHED', changed_records: delta.changed.length, removed_records: delta.removed.length, total_rows: feed.total_rows, records: feed.records.length, held: feed.held.length, guard, duplicates: feed.duplicates.length, observed_at: feed.observed_at, output_contract, exit_code: 0, ...(progress.stop === 'PARTIAL_LAST_PAGE' ? {stop: progress.stop, partial_last_pages: progress.partial_last_pages} : {})};
  } catch (error) {
   // Only locally defined codes survive; transport errors can echo the token.
-  const codes = /^(?:DELTA_[A-Z_]+|COUPON_(?:EMPTY|ROWS_BELOW_HALF|SELECTED_ROWS_BELOW_HALF|BELOW_BASELINE|FIRST_RUN_TOO_SMALL|STAGE_INCOMPLETE|NO_SELECTION|SELECTION_OVERFLOW|ITEM_TOO_LARGE|FETCH_INCOMPLETE)|PREVIOUS_ROWS_INVALID|PUBLISHER_ID_REQUIRED|ACCESSTRADE_ENV_FILE_REQUIRED|ACCESSTRADE_API_TOKEN_MISSING|D1_CONFIG_REQUIRED|D1_REQUEST_FAILED|API_ORIGIN_REJECTED|API_HTTP_OR_CONTENT_TYPE|API_RATE_LIMITED|MAX_BYTES|ENVELOPE_REJECTED|PROVIDER_PAGE_LIMIT_VIOLATION)$/;
+  const codes = /^(?:DELTA_[A-Z_]+|COUPON_(?:EMPTY|ROWS_BELOW_HALF|SELECTED_ROWS_BELOW_HALF|BELOW_BASELINE|FIRST_RUN_TOO_SMALL|STAGE_INCOMPLETE|NO_SELECTION|SELECTION_OVERFLOW|ITEM_TOO_LARGE|FETCH_INCOMPLETE|SOURCE_FORBIDDEN_403|SOURCE_JSON_INVALID|OUTPUT_CONTRACT_BELOW_HALF|FIXTURE_EXECUTE_FORBIDDEN)|PREVIOUS_ROWS_INVALID|PUBLISHER_ID_REQUIRED|ACCESSTRADE_ENV_FILE_REQUIRED|ACCESSTRADE_API_TOKEN_MISSING|D1_CONFIG_REQUIRED|D1_REQUEST_FAILED|API_ORIGIN_REJECTED|API_HTTP_OR_CONTENT_TYPE|API_RATE_LIMITED|MAX_BYTES|ENVELOPE_REJECTED|PROVIDER_PAGE_LIMIT_VIOLATION)$/;
   const known = codes.test(error?.message || '');
-  return {status: 'HELD', reason: known ? error.message : 'COUPON_JOB_FAILED', records: 0, ...progress, ...(known ? {} : diagnose(error))};
+  const output_contract = error?.output_contract ?? couponSourceOutput(0, {failed: true, median: contractMedian});
+  return {status: 'HELD', reason: known ? error.message : 'COUPON_JOB_FAILED', records: 0, writes: 0, ...progress, output_contract, escalation: 'LEO_THANG', exit_code: 1, ...(error?.http_status ? {http_status: error.http_status} : {}), ...(known ? {} : diagnose(error))};
  }
  finally { await delta?.close(); }
 }
 
 export function argumentsFor(args) {
  const options = {};
- const flags = {'--publisher-id': 'publisherId', '--merchant-id': 'merchantId', '--previous-rows': 'previousRows', '--max-pages': 'maxPages'};
+ const flags = {'--publisher-id': 'publisherId', '--merchant-id': 'merchantId', '--previous-rows': 'previousRows', '--max-pages': 'maxPages', '--feed-file': 'feedFile'};
  let mode;
  for (let i = 0; i < args.length; i++) {
   const arg = args[i];
@@ -441,7 +512,7 @@ if (process.argv[1] && import.meta.url === pathToFileURL(process.argv[1]).href) 
   const options = argumentsFor(process.argv.slice(2));
   options.envFile = process.env.ACCESSTRADE_ENV_FILE; // never a CLI flag, never printed
   result = await runCouponJob(options);
- } catch { result = {status: 'HELD', reason: 'ARGUMENTS_INVALID', records: 0}; }
+ } catch { result = {status: 'HELD', reason: 'ARGUMENTS_INVALID', records: 0, writes: 0, escalation: 'LEO_THANG', exit_code: 1}; }
  console.log(JSON.stringify(result));
- if (result.status === 'HELD') process.exitCode = 1;
+ if (result.status === 'HELD') { console.error('LEO_THANG ' + result.reason); process.exitCode = 1; }
 }
