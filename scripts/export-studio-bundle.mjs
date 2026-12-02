@@ -59,6 +59,9 @@ async function loadStackingRulesOnce() {
 // 02/12 TĐH: món CPS/Tiki cổng A thiếu URL trang sàn nên web ẩn giá gạch (luật trung thực cần nguồn).
 // Chỉ nhận https đúng tên miền của sàn; không có thì trả null, không bịa.
 const GATE_SOURCE_HOST = {tiki: /(^|\.)tiki\.vn$/i, cellphones: /(^|\.)cellphones\.com\.vn$/i};
+// 02/12 TĐH: 'giảm đến/tới X' (X là tiền hoặc %) hay 'tối đa' trong tiêu đề = trần, không phải số bớt cố định; không tin cờ upto cũ trong inbox.
+const UPTO_TITLE_RE = /(?<![\p{L}\p{N}])(?:(?:đến|tới)\s+\d[\d.,]*\s*(?:k|nghìn|tr|triệu|vnđ|vnd|đ|₫|%)(?![\p{L}])|tối\s*đa(?![\p{L}\p{N}]))/iu;
+const isUptoOffer = o => o?.upto === true || UPTO_TITLE_RE.test(String(o?.title || ''));
 export function gateSourceUrl(rec, plat, route) {
  const re = GATE_SOURCE_HOST[plat];
  if (!re) return null;
@@ -4143,7 +4146,7 @@ export async function exportStudioBundle({
      kind: rawCode ? 'COPY_CODE' : (isShip && !isPct && !o.discount_vnd ? 'FREESHIP' : (isPct ? 'PERCENT' : 'AUTO_APPLY')),
      scope: o.scope === 'shop' ? 'shop' : (o.scope === 'category' ? 'category' : 'platform_wide'),
      freeshipHighlight: isShip,
-     ...(Number.isSafeInteger(o.discount_vnd) && o.discount_vnd > 0 ? {discount_vnd: o.discount_vnd, ...(o.upto ? {max_discount: o.discount_vnd} : {})} : {}),
+     ...(Number.isSafeInteger(o.discount_vnd) && o.discount_vnd > 0 ? (isUptoOffer(o) && !isPct ? {max_discount: o.discount_vnd, upto: true} : {discount_vnd: o.discount_vnd}) : {}), /* 02/12 TĐH: 'giảm đến X' là trần, không phải số bớt cố định */
      ...(isPct ? {value: o.discount_pct, ...(Number.isSafeInteger(o.max_discount_vnd) && o.max_discount_vnd > 0 ? {max_discount: o.max_discount_vnd} : {})} : {}),
      ...(hasMin ? {min_spend: o.min_spend_vnd, min_known: true} : {min_known: false})
     });
@@ -4192,7 +4195,7 @@ export async function exportStudioBundle({
      status: 'AVAILABLE', statusReason: 'PARTNER_OFFER_PAGE_READ', goPath: route.goPath, priceVnd: null,
      terms: `Tự áp khi ${o.how === 'trả góp' ? 'trả góp' : 'thanh toán'} đúng điều kiện tại CellphoneS${minTxt}, không cần nhập mã. Hạn ${expIso.slice(8, 10)}/${expIso.slice(5, 7)}/${expIso.slice(0, 4)}; xem đủ điều kiện ở trang ưu đãi.`,
      code: null, kind: isPct ? 'PERCENT' : 'AUTO_APPLY', scope: 'platform_wide', freeshipHighlight: false,
-     ...(Number.isSafeInteger(o.discount_vnd) && o.discount_vnd > 0 ? {discount_vnd: o.discount_vnd, ...(o.upto ? {max_discount: o.discount_vnd} : {})} : {}),
+     ...(Number.isSafeInteger(o.discount_vnd) && o.discount_vnd > 0 ? (isUptoOffer(o) && !isPct ? {max_discount: o.discount_vnd, upto: true} : {discount_vnd: o.discount_vnd}) : {}), /* 02/12 TĐH: 'giảm đến X' là trần, không phải số bớt cố định */
      ...(isPct ? {value: o.discount_pct, ...(Number.isSafeInteger(o.max_discount_vnd) && o.max_discount_vnd > 0 ? {max_discount: o.max_discount_vnd} : {})} : {}),
      ...(hasMin ? {min_spend: o.min_spend_vnd, min_known: true} : {min_known: false})
     });
@@ -4258,7 +4261,7 @@ export async function exportStudioBundle({
      kind: rawCode ? 'COPY_CODE' : (isShip && !isPct && !o.discount_vnd ? 'FREESHIP' : (isPct ? 'PERCENT' : 'AUTO_APPLY')),
      scope: o.scope === 'shop' ? 'shop' : (o.scope === 'category' ? 'category' : 'platform_wide'),
      freeshipHighlight: isShip,
-     ...(Number.isSafeInteger(o.discount_vnd) && o.discount_vnd > 0 ? {discount_vnd: o.discount_vnd, ...(o.upto ? {max_discount: o.discount_vnd} : {})} : {}),
+     ...(Number.isSafeInteger(o.discount_vnd) && o.discount_vnd > 0 ? (isUptoOffer(o) && !isPct ? {max_discount: o.discount_vnd, upto: true} : {discount_vnd: o.discount_vnd}) : {}), /* 02/12 TĐH: 'giảm đến X' là trần, không phải số bớt cố định */
      ...(isPct ? {value: o.discount_pct, ...(Number.isSafeInteger(o.max_discount_vnd) && o.max_discount_vnd > 0 ? {max_discount: o.max_discount_vnd} : {})} : {}),
      ...(hasMin ? {min_spend: o.min_spend_vnd, min_known: true} : {min_known: false})
     });
@@ -6296,7 +6299,7 @@ export async function exportStudioBundle({
     const minKnown = rawMin !== null && (rawMin > 0 || (rawMin === 0 && (isShip || explicitZeroDesc)));
     const minSpendVnd = minKnown ? rawMin : null;
     const isPct = it.kind === 'PERCENT' || parsedNums.kind === 'PERCENT';
-    const discVal = !isPct ? (Number.isSafeInteger(it.discount_vnd) && it.discount_vnd > 0 ? it.discount_vnd
+    const discVal = it.upto === true ? null : !isPct ? (Number.isSafeInteger(it.discount_vnd) && it.discount_vnd > 0 ? it.discount_vnd
      : (Number.isSafeInteger(it.value) && it.value > 0 ? it.value
       : (Number.isSafeInteger(it.max_discount) && it.max_discount > 0 ? it.max_discount : (parsedNums.value ?? null)))) : null;
     const discPct = isPct ? (Number.isSafeInteger(it.value) && it.value > 0 ? it.value : (parsedNums.value ?? null)) : null;

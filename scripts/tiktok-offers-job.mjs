@@ -96,7 +96,7 @@ export function parseDiscountFields(text) {
  const minM = /(?:đơn(?:\s+hàng)?|hóa\s*đơn|hoá\s*đơn)[^.,;\n]{0,30}?(?:từ|tối\s*thiểu)\s*(\d+(?:[.,]\d+)?(?:\.\d{3})*\s*(?:k\b|nghìn|tr\b|triệu|vnđ|vnd|đ|₫))/iu.exec(s);
  const minSpendVnd = minM ? parseVndAmount(minM[1]) : null;
  const isFreeship = /\bfreeship\b|miễn\s*phí\s*(?:vận\s*chuyển|giao\s*hàng)/iu.test(s);
- const upto = /\b(?:đến|tới|tối\s*đa)\b/iu.test(s);
+ const upto = /(?<![\p{L}\p{N}])(?:(?:đến|tới)\s+\d[\d.,]*\s*(?:k|nghìn|tr|triệu|vnđ|vnd|đ|₫|%)(?![\p{L}])|tối\s*đa(?![\p{L}\p{N}]))/iu.test(s);
  return {
   discount_vnd: discountVnd,
   discount_pct: discountPct,

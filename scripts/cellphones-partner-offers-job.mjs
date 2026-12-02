@@ -86,7 +86,7 @@ export function parseOfferPage(slug, html, {now = Date.now()} = {}) {
  return {slug, offer: {
   id: `cellphones:partner-${slug}`, slug, title: title.length > 140 ? title.slice(0, 137) + '…' : title,
   partner: partner ? partner.trim() : null, kind: 'PAYMENT_OFFER', how,
-  discount_vnd: amount, discount_pct: pct ? Number(pct) : null, upto: /\bđến\b/iu.test(title),
+  discount_vnd: amount, discount_pct: pct ? Number(pct) : null, upto: /(?<![\p{L}\p{N}])(?:(?:đến|tới)\s+\d[\d.,]*\s*(?:k|nghìn|tr|triệu|vnđ|vnd|đ|₫|%)(?![\p{L}])|tối\s*đa(?![\p{L}\p{N}]))/iu.test(title),
   min_spend_vnd: minSpendVnd,
   expires_at: new Date(endMs).toISOString(), url: BASE + slug,
   source: 'cellphones.com.vn', source_url: BASE + slug,
@@ -128,7 +128,7 @@ export function parseIpriceCellphonesDetail(html, meta, {now = Date.now()} = {})
    discount_vnd: discVnd,
    discount_pct: discPct,
    max_discount_vnd: maxDisc,
-   upto: /\b(?:đến|tới|tối đa)\b/iu.test(title),
+   upto: /(?<![\p{L}\p{N}])(?:(?:đến|tới)\s+\d[\d.,]*\s*(?:k|nghìn|tr|triệu|vnđ|vnd|đ|₫|%)(?![\p{L}])|tối\s*đa(?![\p{L}\p{N}]))/iu.test(title),
    min_spend_vnd: minSpend,
    expires_at: expIso,
    url: 'https://cellphones.com.vn/danh-sach-khuyen-mai',

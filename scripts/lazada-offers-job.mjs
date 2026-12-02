@@ -142,7 +142,7 @@ function parseBenefitAndMin(text) {
  }
  const minM = /(?:đơn(?:\s*hàng)?|hóa\s*đơn|hoá\s*đơn|lazada|sắm\s+đồ[^0-9]{0,25})\s*(?:lazada\s+)?(?:từ|tối\s*thiểu(?:\s+từ)?)\s*(\d+(?:[.,]\d+)*\s*(?:tr\b|triệu|k\b|nghìn|ngàn|vnđ|vnd|đồng|đ))/iu.exec(s);
  const minSpendVnd = minM ? parseVndToken(minM[1]) : null;
- const upto = /\b(đến|tới|tối\s*đa)\b/iu.test(s);
+ const upto = /(?<![\p{L}\p{N}])(?:(?:đến|tới)\s+\d[\d.,]*\s*(?:k|nghìn|tr|triệu|vnđ|vnd|đ|₫|%)(?![\p{L}])|tối\s*đa(?![\p{L}\p{N}]))/iu.test(s);
  return {discountVnd, discountPct, maxDiscountVnd, minSpendVnd, isFreeship, upto};
 }
 
