@@ -48,6 +48,21 @@ async function loadStackingRulesOnce() {
 }
 
 // 02/12 TĐH: phạm vi mã từ món kệ voucher (món kệ không mang scope). Mã shop không bao giờ được thành toàn sàn.
+// 02/12 TĐH: món CPS/Tiki cổng A thiếu URL trang sàn nên web ẩn giá gạch (luật trung thực cần nguồn).
+// Chỉ nhận https đúng tên miền của sàn; không có thì trả null, không bịa.
+const GATE_SOURCE_HOST = {tiki: /(^|\.)tiki\.vn$/i, cellphones: /(^|\.)cellphones\.com\.vn$/i};
+export function gateSourceUrl(rec, plat, route) {
+ const re = GATE_SOURCE_HOST[plat];
+ if (!re) return null;
+ let affDest = null;
+ try { affDest = rec?.affiliate_url ? new URL(rec.affiliate_url).searchParams.get('url') : null; } catch {}
+ for (const raw of [rec?.product_url, rec?.url, rec?.source_url, rec?.discountEvidence?.source_url, affDest, route?.destination_url]) {
+  if (typeof raw !== 'string' || !raw) continue;
+  try { const u = new URL(raw); if (u.protocol === 'https:' && re.test(u.hostname)) return u.href; } catch {}
+ }
+ return null;
+}
+
 export function shelfVoucherScope(it, fallback = 'platform_wide') {
  if (it?.scope) return it.scope;
  if (it?.shop_id || it?.shopId || it?.shopOnly === true) return 'shop';
@@ -2886,7 +2901,7 @@ export async function exportStudioBundle({
    title,
    platform: plat,
    image: entry.img.localPath,
-   source: {label: DOMAIN_BY_PLATFORM[plat], checkedAt, goPath: entry.route.goPath},
+   source: {label: DOMAIN_BY_PLATFORM[plat], checkedAt, goPath: entry.route.goPath, ...(gateSourceUrl(rec, plat, entry.route) ? {url: gateSourceUrl(rec, plat, entry.route)} : {})},
    expiresAt,
    refresh_by: expiresAt,
    reason: `${evLabel} · kiểm gần đây`,
