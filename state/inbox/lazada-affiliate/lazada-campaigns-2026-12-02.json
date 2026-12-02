@@ -1,6 +1,6 @@
 {
  "schema": "lazada-campaigns-v1",
- "observed_at": "2026-12-02T08:30:06.395Z",
+ "observed_at": "2026-12-02T16:30:06.216Z",
  "seed_captured_at": "2026-11-23",
  "count": 3,
  "reason": null,
@@ -11,37 +11,37 @@
    "starts_at": "2026-11-04T14:55:10.000Z",
    "expires_at": "2028-11-30T14:55:10.000Z",
    "image": null,
-   "affiliate_url": "https://s.lazada.vn/s.Z1wd0h",
+   "affiliate_url": "https://s.lazada.vn/s.Zckg6f",
    "platform": "lazada",
    "kind": "CAMPAIGN",
    "affiliateEvidence": {
     "provider": "LAZAFFILIATE",
     "memberId": "262501305",
-    "issuedLink": "https://s.lazada.vn/s.Z1wd0h"
+    "issuedLink": "https://s.lazada.vn/s.Zckg6f"
    },
    "redirect_report": {
     "schema": "jayt-redirect-evidence-v1",
     "mode": "HOST",
     "fixtureOnly": false,
     "channel": "lazada",
-    "checked_at": "2026-12-02T08:30:06.395Z",
+    "checked_at": "2026-12-02T16:30:06.216Z",
     "results": [
      {
       "source_url": "https://www.lazada.vn/",
-      "start_url": "https://s.lazada.vn/s.Z1wd0h",
+      "start_url": "https://s.lazada.vn/s.Zckg6f",
       "affiliateEvidence": {
        "provider": "LAZAFFILIATE",
        "memberId": "262501305",
-       "issuedLink": "https://s.lazada.vn/s.Z1wd0h"
+       "issuedLink": "https://s.lazada.vn/s.Zckg6f"
       },
       "steps": [
        {
-        "url": "https://s.lazada.vn/s.Z1wd0h",
+        "url": "https://s.lazada.vn/s.Zckg6f",
         "status": 200,
         "location": null
        }
       ],
-      "final_url": "https://s.lazada.vn/s.Z1wd0h",
+      "final_url": "https://s.lazada.vn/s.Zckg6f",
       "affiliate_parameters": {},
       "http_status": 200,
       "status": "HELD",
@@ -55,15 +55,15 @@
     "mode": "BROWSER",
     "fixtureOnly": false,
     "channel": "lazada",
-    "checked_at": "2026-12-02T08:30:56.633Z",
-    "start_url": "https://s.lazada.vn/s.Z1wd0h",
+    "checked_at": "2026-12-02T16:30:48.948Z",
+    "start_url": "https://s.lazada.vn/s.Zckg6f",
     "steps": [
-     "https://s.lazada.vn/s.Z1wd0h",
-     "https://pages.lazada.vn/wow/gcp/route/lazada/vn/upr_1000345_lazada/channel/vn/upr-router/vn?hybrid=1&data_prefetch=true&prefetch_replace=1&at_iframe=1&wh_pid=%2Flazada%2Fchannel%2Fvn%2Faffiliate%2Fams_lp%2Fbest_deal_new&ntvtype=10&ntv_gcp_cache=0&ntv_gcp_prefetch=1&t=ntv&exlaz=e_NZahQiPR31lsbdaDA0DvZJn9Ji3%252FSTAWDAo3n60nGqFwfKd6uf5SzAoQyImlfTPCe3kAVvvHjGi2QCfrGU%252BzgDz84NBamx6G%252Bhai33lNPAtanVzmd4%252B%252BLERdqqDfR7VVQcWiNkg2tmYpel4ECDi26Ow%252BKHwd%252F1smWqu%252FqqBT5AMrDJa2u4fngsaG6ANhWVgQyq%252FvxS0I34kG2SKYD1gKsV8DOMqub2Wy4SxEPNGgMBBa5Tore0e50MJUrY4RaT22Ehbj%252FcNr5oPEksq3fBF4ZyZ1f17UF5LPJw3ldm%252FdBW5ADYwQg4mBQIuK0nXwdWtx&dsource=share&laz_share_info=6645698476_1_9300_0_6645700476_null&laz_token=e7c9b86041b09b92d26cac09e082bac4"
+     "https://s.lazada.vn/s.Zckg6f",
+     "https://pages.lazada.vn/wow/gcp/route/lazada/vn/upr_1000345_lazada/channel/vn/upr-router/vn?hybrid=1&data_prefetch=true&prefetch_replace=1&at_iframe=1&wh_pid=%2Flazada%2Fchannel%2Fvn%2Faffiliate%2Fams_lp%2Fbest_deal_new&ntvtype=10&ntv_gcp_cache=0&ntv_gcp_prefetch=1&t=ntv&exlaz=e_iuN19SD%252FCBFsbdaDA0DvZJn9Ji3%252FSTAWDAo3n60nGqFwfKd6uf5SzAoQyImlfTPCe3kAVvvHjGi2QCfrGU%252BzgDz84NBamx6G%252Bhai33lNPAtanVzmd4%252B%252BLERdqqDfR7VVQcWiNkg2tmYpel4ECDi26Ow%252BKHwd%252F1smjVpGrdhyd44rDJa2u4fngsaG6ANhWVgQyq%252FvxS0I34kG2SKYD1gKsV8DOMqub2Wy4SxEPNGgMBBa5Tore0e50MJUrY4RaT22Ehbj%252FcNr5oPEksq3fBF4ZyZ1f17UF5LPJw3ldm%252FdBW5ADYwQg4mBQIuK0nXwdWtx&dsource=share&laz_share_info=6673312688_1_9300_0_6673314688_null&laz_token=5528d528bb6c63012d5e9cf6ccf40643"
     ],
-    "final_url": "https://pages.lazada.vn/wow/gcp/route/lazada/vn/upr_1000345_lazada/channel/vn/upr-router/vn?hybrid=1&data_prefetch=true&prefetch_replace=1&at_iframe=1&wh_pid=%2Flazada%2Fchannel%2Fvn%2Faffiliate%2Fams_lp%2Fbest_deal_new&ntvtype=10&ntv_gcp_cache=0&ntv_gcp_prefetch=1&t=ntv&exlaz=e_NZahQiPR31lsbdaDA0DvZJn9Ji3%252FSTAWDAo3n60nGqFwfKd6uf5SzAoQyImlfTPCe3kAVvvHjGi2QCfrGU%252BzgDz84NBamx6G%252Bhai33lNPAtanVzmd4%252B%252BLERdqqDfR7VVQcWiNkg2tmYpel4ECDi26Ow%252BKHwd%252F1smWqu%252FqqBT5AMrDJa2u4fngsaG6ANhWVgQyq%252FvxS0I34kG2SKYD1gKsV8DOMqub2Wy4SxEPNGgMBBa5Tore0e50MJUrY4RaT22Ehbj%252FcNr5oPEksq3fBF4ZyZ1f17UF5LPJw3ldm%252FdBW5ADYwQg4mBQIuK0nXwdWtx&dsource=share&laz_share_info=6645698476_1_9300_0_6645700476_null&laz_token=e7c9b86041b09b92d26cac09e082bac4",
+    "final_url": "https://pages.lazada.vn/wow/gcp/route/lazada/vn/upr_1000345_lazada/channel/vn/upr-router/vn?hybrid=1&data_prefetch=true&prefetch_replace=1&at_iframe=1&wh_pid=%2Flazada%2Fchannel%2Fvn%2Faffiliate%2Fams_lp%2Fbest_deal_new&ntvtype=10&ntv_gcp_cache=0&ntv_gcp_prefetch=1&t=ntv&exlaz=e_iuN19SD%252FCBFsbdaDA0DvZJn9Ji3%252FSTAWDAo3n60nGqFwfKd6uf5SzAoQyImlfTPCe3kAVvvHjGi2QCfrGU%252BzgDz84NBamx6G%252Bhai33lNPAtanVzmd4%252B%252BLERdqqDfR7VVQcWiNkg2tmYpel4ECDi26Ow%252BKHwd%252F1smjVpGrdhyd44rDJa2u4fngsaG6ANhWVgQyq%252FvxS0I34kG2SKYD1gKsV8DOMqub2Wy4SxEPNGgMBBa5Tore0e50MJUrY4RaT22Ehbj%252FcNr5oPEksq3fBF4ZyZ1f17UF5LPJw3ldm%252FdBW5ADYwQg4mBQIuK0nXwdWtx&dsource=share&laz_share_info=6673312688_1_9300_0_6673314688_null&laz_token=5528d528bb6c63012d5e9cf6ccf40643",
     "tracking_parameters": {
-     "exlaz": "e_NZahQiPR31lsbdaDA0DvZJn9Ji3%2FSTAWDAo3n60nGqFwfKd6uf5SzAoQyImlfTPCe3kAVvvHjGi2QCfrGU%2BzgDz84NBamx6G%2Bhai33lNPAtanVzmd4%2B%2BLERdqqDfR7VVQcWiNkg2tmYpel4ECDi26Ow%2BKHwd%2F1smWqu%2FqqBT5AMrDJa2u4fngsaG6ANhWVgQyq%2FvxS0I34kG2SKYD1gKsV8DOMqub2Wy4SxEPNGgMBBa5Tore0e50MJUrY4RaT22Ehbj%2FcNr5oPEksq3fBF4ZyZ1f17UF5LPJw3ldm%2FdBW5ADYwQg4mBQIuK0nXwdWtx"
+     "exlaz": "e_iuN19SD%2FCBFsbdaDA0DvZJn9Ji3%2FSTAWDAo3n60nGqFwfKd6uf5SzAoQyImlfTPCe3kAVvvHjGi2QCfrGU%2BzgDz84NBamx6G%2Bhai33lNPAtanVzmd4%2B%2BLERdqqDfR7VVQcWiNkg2tmYpel4ECDi26Ow%2BKHwd%2F1smjVpGrdhyd44rDJa2u4fngsaG6ANhWVgQyq%2FvxS0I34kG2SKYD1gKsV8DOMqub2Wy4SxEPNGgMBBa5Tore0e50MJUrY4RaT22Ehbj%2FcNr5oPEksq3fBF4ZyZ1f17UF5LPJw3ldm%2FdBW5ADYwQg4mBQIuK0nXwdWtx"
     },
     "final_host_lazada": true,
     "moved_off_short_host": true
@@ -75,37 +75,37 @@
    "starts_at": "2026-10-30T07:03:44.000Z",
    "expires_at": "2030-10-31T07:03:44.000Z",
    "image": null,
-   "affiliate_url": "https://s.lazada.vn/s.Z1wdbZ",
+   "affiliate_url": "https://s.lazada.vn/s.Zckg65",
    "platform": "lazada",
    "kind": "CAMPAIGN",
    "affiliateEvidence": {
     "provider": "LAZAFFILIATE",
     "memberId": "262501305",
-    "issuedLink": "https://s.lazada.vn/s.Z1wdbZ"
+    "issuedLink": "https://s.lazada.vn/s.Zckg65"
    },
    "redirect_report": {
     "schema": "jayt-redirect-evidence-v1",
     "mode": "HOST",
     "fixtureOnly": false,
     "channel": "lazada",
-    "checked_at": "2026-12-02T08:30:06.395Z",
+    "checked_at": "2026-12-02T16:30:06.216Z",
     "results": [
      {
       "source_url": "https://www.lazada.vn/",
-      "start_url": "https://s.lazada.vn/s.Z1wdbZ",
+      "start_url": "https://s.lazada.vn/s.Zckg65",
       "affiliateEvidence": {
        "provider": "LAZAFFILIATE",
        "memberId": "262501305",
-       "issuedLink": "https://s.lazada.vn/s.Z1wdbZ"
+       "issuedLink": "https://s.lazada.vn/s.Zckg65"
       },
       "steps": [
        {
-        "url": "https://s.lazada.vn/s.Z1wdbZ",
+        "url": "https://s.lazada.vn/s.Zckg65",
         "status": 200,
         "location": null
        }
       ],
-      "final_url": "https://s.lazada.vn/s.Z1wdbZ",
+      "final_url": "https://s.lazada.vn/s.Zckg65",
       "affiliate_parameters": {},
       "http_status": 200,
       "status": "HELD",
@@ -119,15 +119,15 @@
     "mode": "BROWSER",
     "fixtureOnly": false,
     "channel": "lazada",
-    "checked_at": "2026-12-02T08:30:56.633Z",
-    "start_url": "https://s.lazada.vn/s.Z1wdbZ",
+    "checked_at": "2026-12-02T16:30:48.949Z",
+    "start_url": "https://s.lazada.vn/s.Zckg65",
     "steps": [
-     "https://s.lazada.vn/s.Z1wdbZ",
-     "https://pages.lazada.vn/wow/gcp/route/lazada/vn/upr_1000345_lazada/channel/vn/upr-router/vn?wx_navbar_transparent=true&hybrid=1&data_prefetch=true&at_iframe=1&disable_bounces=true&lzd_navbar_hidden=true&pha=true&disable_pull_refresh=true&prefetch_replace=1&wh_pid=%2Flazada%2Fchannel%2Fvn%2Fkhuyen-mai%2Fgia-me-ly&t=h5&exlaz=e_S5Lsvhp7vH5sbdaDA0DvZJn9Ji3%252FSTAWDAo3n60nGqFwfKd6uf5SzAoQyImlfTPCe3kAVvvHjGi2QCfrGU%252BzgDz84NBamx6G%252Bhai33lNPAtanVzmd4%252B%252BLJBPRWoC2WfSQcWiNkg2tmYpel4ECDi26Ow%252BKHwd%252F1sm1q7udl%252Bo8XUrDJa2u4fngsaG6ANhWVgQyq%252FvxS0I34kG2SKYD1gKsV8DOMqub2Wy4SxEPNGgMBBa5Tore0e50MJUrY4RaT22Ehbj%252FcNr5oPEksq3fBF4ZyZ1f17UF5LPJw3ldm%252FdBW6d%252BAyCpWsxLIuK0nXwdWtx&dsource=share&laz_share_info=6645671845_1_9300_0_6645673845_null&laz_token=5b6e026dfec7b1a2c5d20babfe9fe08e"
+     "https://s.lazada.vn/s.Zckg65",
+     "https://pages.lazada.vn/wow/gcp/route/lazada/vn/upr_1000345_lazada/channel/vn/upr-router/vn?wx_navbar_transparent=true&hybrid=1&data_prefetch=true&at_iframe=1&disable_bounces=true&lzd_navbar_hidden=true&pha=true&disable_pull_refresh=true&prefetch_replace=1&wh_pid=%2Flazada%2Fchannel%2Fvn%2Fkhuyen-mai%2Fgia-me-ly&t=h5&exlaz=e_WqZ61acBYVxsbdaDA0DvZJn9Ji3%252FSTAWDAo3n60nGqFwfKd6uf5SzAoQyImlfTPCe3kAVvvHjGi2QCfrGU%252BzgDz84NBamx6G%252Bhai33lNPAtanVzmd4%252B%252BLJBPRWoC2WfSQcWiNkg2tmYpel4ECDi26Ow%252BKHwd%252F1smbGA8ghxb2xcrDJa2u4fngsaG6ANhWVgQyq%252FvxS0I34kG2SKYD1gKsV8DOMqub2Wy4SxEPNGgMBBa5Tore0e50MJUrY4RaT22Ehbj%252FcNr5oPEksq3fBF4ZyZ1f17UF5LPJw3ldm%252FdBW6d%252BAyCpWsxLIuK0nXwdWtx&dsource=share&laz_share_info=6673350040_1_9300_0_6673352040_null&laz_token=96fd9c35dcee539ffd613f05c328647b"
     ],
-    "final_url": "https://pages.lazada.vn/wow/gcp/route/lazada/vn/upr_1000345_lazada/channel/vn/upr-router/vn?wx_navbar_transparent=true&hybrid=1&data_prefetch=true&at_iframe=1&disable_bounces=true&lzd_navbar_hidden=true&pha=true&disable_pull_refresh=true&prefetch_replace=1&wh_pid=%2Flazada%2Fchannel%2Fvn%2Fkhuyen-mai%2Fgia-me-ly&t=h5&exlaz=e_S5Lsvhp7vH5sbdaDA0DvZJn9Ji3%252FSTAWDAo3n60nGqFwfKd6uf5SzAoQyImlfTPCe3kAVvvHjGi2QCfrGU%252BzgDz84NBamx6G%252Bhai33lNPAtanVzmd4%252B%252BLJBPRWoC2WfSQcWiNkg2tmYpel4ECDi26Ow%252BKHwd%252F1sm1q7udl%252Bo8XUrDJa2u4fngsaG6ANhWVgQyq%252FvxS0I34kG2SKYD1gKsV8DOMqub2Wy4SxEPNGgMBBa5Tore0e50MJUrY4RaT22Ehbj%252FcNr5oPEksq3fBF4ZyZ1f17UF5LPJw3ldm%252FdBW6d%252BAyCpWsxLIuK0nXwdWtx&dsource=share&laz_share_info=6645671845_1_9300_0_6645673845_null&laz_token=5b6e026dfec7b1a2c5d20babfe9fe08e",
+    "final_url": "https://pages.lazada.vn/wow/gcp/route/lazada/vn/upr_1000345_lazada/channel/vn/upr-router/vn?wx_navbar_transparent=true&hybrid=1&data_prefetch=true&at_iframe=1&disable_bounces=true&lzd_navbar_hidden=true&pha=true&disable_pull_refresh=true&prefetch_replace=1&wh_pid=%2Flazada%2Fchannel%2Fvn%2Fkhuyen-mai%2Fgia-me-ly&t=h5&exlaz=e_WqZ61acBYVxsbdaDA0DvZJn9Ji3%252FSTAWDAo3n60nGqFwfKd6uf5SzAoQyImlfTPCe3kAVvvHjGi2QCfrGU%252BzgDz84NBamx6G%252Bhai33lNPAtanVzmd4%252B%252BLJBPRWoC2WfSQcWiNkg2tmYpel4ECDi26Ow%252BKHwd%252F1smbGA8ghxb2xcrDJa2u4fngsaG6ANhWVgQyq%252FvxS0I34kG2SKYD1gKsV8DOMqub2Wy4SxEPNGgMBBa5Tore0e50MJUrY4RaT22Ehbj%252FcNr5oPEksq3fBF4ZyZ1f17UF5LPJw3ldm%252FdBW6d%252BAyCpWsxLIuK0nXwdWtx&dsource=share&laz_share_info=6673350040_1_9300_0_6673352040_null&laz_token=96fd9c35dcee539ffd613f05c328647b",
     "tracking_parameters": {
-     "exlaz": "e_S5Lsvhp7vH5sbdaDA0DvZJn9Ji3%2FSTAWDAo3n60nGqFwfKd6uf5SzAoQyImlfTPCe3kAVvvHjGi2QCfrGU%2BzgDz84NBamx6G%2Bhai33lNPAtanVzmd4%2B%2BLJBPRWoC2WfSQcWiNkg2tmYpel4ECDi26Ow%2BKHwd%2F1sm1q7udl%2Bo8XUrDJa2u4fngsaG6ANhWVgQyq%2FvxS0I34kG2SKYD1gKsV8DOMqub2Wy4SxEPNGgMBBa5Tore0e50MJUrY4RaT22Ehbj%2FcNr5oPEksq3fBF4ZyZ1f17UF5LPJw3ldm%2FdBW6d%2BAyCpWsxLIuK0nXwdWtx"
+     "exlaz": "e_WqZ61acBYVxsbdaDA0DvZJn9Ji3%2FSTAWDAo3n60nGqFwfKd6uf5SzAoQyImlfTPCe3kAVvvHjGi2QCfrGU%2BzgDz84NBamx6G%2Bhai33lNPAtanVzmd4%2B%2BLJBPRWoC2WfSQcWiNkg2tmYpel4ECDi26Ow%2BKHwd%2F1smbGA8ghxb2xcrDJa2u4fngsaG6ANhWVgQyq%2FvxS0I34kG2SKYD1gKsV8DOMqub2Wy4SxEPNGgMBBa5Tore0e50MJUrY4RaT22Ehbj%2FcNr5oPEksq3fBF4ZyZ1f17UF5LPJw3ldm%2FdBW6d%2BAyCpWsxLIuK0nXwdWtx"
     },
     "final_host_lazada": true,
     "moved_off_short_host": true
@@ -139,37 +139,37 @@
    "starts_at": "2025-09-03T17:00:00.000Z",
    "expires_at": "2039-08-30T17:00:00.000Z",
    "image": null,
-   "affiliate_url": "https://s.lazada.vn/s.Z1wdbi",
+   "affiliate_url": "https://s.lazada.vn/s.Zckg6T",
    "platform": "lazada",
    "kind": "CAMPAIGN",
    "affiliateEvidence": {
     "provider": "LAZAFFILIATE",
     "memberId": "262501305",
-    "issuedLink": "https://s.lazada.vn/s.Z1wdbi"
+    "issuedLink": "https://s.lazada.vn/s.Zckg6T"
    },
    "redirect_report": {
     "schema": "jayt-redirect-evidence-v1",
     "mode": "HOST",
     "fixtureOnly": false,
     "channel": "lazada",
-    "checked_at": "2026-12-02T08:30:06.395Z",
+    "checked_at": "2026-12-02T16:30:06.216Z",
     "results": [
      {
       "source_url": "https://www.lazada.vn/",
-      "start_url": "https://s.lazada.vn/s.Z1wdbi",
+      "start_url": "https://s.lazada.vn/s.Zckg6T",
       "affiliateEvidence": {
        "provider": "LAZAFFILIATE",
        "memberId": "262501305",
-       "issuedLink": "https://s.lazada.vn/s.Z1wdbi"
+       "issuedLink": "https://s.lazada.vn/s.Zckg6T"
       },
       "steps": [
        {
-        "url": "https://s.lazada.vn/s.Z1wdbi",
+        "url": "https://s.lazada.vn/s.Zckg6T",
         "status": 200,
         "location": null
        }
       ],
-      "final_url": "https://s.lazada.vn/s.Z1wdbi",
+      "final_url": "https://s.lazada.vn/s.Zckg6T",
       "affiliate_parameters": {},
       "http_status": 200,
       "status": "HELD",
@@ -183,15 +183,15 @@
     "mode": "BROWSER",
     "fixtureOnly": false,
     "channel": "lazada",
-    "checked_at": "2026-12-02T08:30:56.633Z",
-    "start_url": "https://s.lazada.vn/s.Z1wdbi",
+    "checked_at": "2026-12-02T16:30:48.949Z",
+    "start_url": "https://s.lazada.vn/s.Zckg6T",
     "steps": [
-     "https://s.lazada.vn/s.Z1wdbi",
-     "https://pages.lazada.vn/wow/gcp/route/lazada/vn/upr_1000345_lazada/channel/vn/upr-router/vn?hybrid=1&data_prefetch=true&prefetch_replace=1&at_iframe=1&wh_pid=%2Flazada%2Fchannel%2Fvn%2Faffiliate%2Fams_lp%2Falp-native&lzd_navbar_hidden=true&ntvtype=10&ntv_gcp_cache=0&ntv_gcp_prefetch=1&t=ntv&exlaz=e_fK%252FKRTVHVi1sbdaDA0DvZJn9Ji3%252FSTAWDAo3n60nGqFwfKd6uf5SzAoQyImlfTPCe3kAVvvHjGi2QCfrGU%252BzgDz84NBamx6G%252Bhai33lNPAtanVzmd4%252B%252BLKGCbVXJERMAQcWiNkg2tmYpel4ECDi26Ow%252BKHwd%252F1smCcw4LHX4eE0rDJa2u4fngsaG6ANhWVgQyq%252FvxS0I34kG2SKYD1gKsV8DOMqub2Wy4SxEPNGgMBBa5Tore0e50MJUrY4RaT22Ehbj%252FcNr5oPEksq3fBF4ZyZ1f17UF5LPJw3ldm%252FdBW4uu3BUd2sHWouK0nXwdWtx&dsource=share&laz_share_info=6645678843_1_9300_0_6645680843_null&laz_token=644054520062f05b061a6e62b310edc6"
+     "https://s.lazada.vn/s.Zckg6T",
+     "https://pages.lazada.vn/wow/gcp/route/lazada/vn/upr_1000345_lazada/channel/vn/upr-router/vn?hybrid=1&data_prefetch=true&prefetch_replace=1&at_iframe=1&wh_pid=%2Flazada%2Fchannel%2Fvn%2Faffiliate%2Fams_lp%2Falp-native&lzd_navbar_hidden=true&ntvtype=10&ntv_gcp_cache=0&ntv_gcp_prefetch=1&t=ntv&exlaz=e_h23DrQKrW%252FxsbdaDA0DvZJn9Ji3%252FSTAWDAo3n60nGqFwfKd6uf5SzAoQyImlfTPCe3kAVvvHjGi2QCfrGU%252BzgDz84NBamx6G%252Bhai33lNPAtanVzmd4%252B%252BLKGCbVXJERMAQcWiNkg2tmYpel4ECDi26Ow%252BKHwd%252F1smoY5cF8%252BkZCgrDJa2u4fngsaG6ANhWVgQyq%252FvxS0I34kG2SKYD1gKsV8DOMqub2Wy4SxEPNGgMBBa5Tore0e50MJUrY4RaT22Ehbj%252FcNr5oPEksq3fBF4ZyZ1f17UF5LPJw3ldm%252FdBW4uu3BUd2sHWouK0nXwdWtx&dsource=share&laz_share_info=6673329463_1_9300_0_6673331463_null&laz_token=6b5b9e565253e0a78165e8bf14e1cf38"
     ],
-    "final_url": "https://pages.lazada.vn/wow/gcp/route/lazada/vn/upr_1000345_lazada/channel/vn/upr-router/vn?hybrid=1&data_prefetch=true&prefetch_replace=1&at_iframe=1&wh_pid=%2Flazada%2Fchannel%2Fvn%2Faffiliate%2Fams_lp%2Falp-native&lzd_navbar_hidden=true&ntvtype=10&ntv_gcp_cache=0&ntv_gcp_prefetch=1&t=ntv&exlaz=e_fK%252FKRTVHVi1sbdaDA0DvZJn9Ji3%252FSTAWDAo3n60nGqFwfKd6uf5SzAoQyImlfTPCe3kAVvvHjGi2QCfrGU%252BzgDz84NBamx6G%252Bhai33lNPAtanVzmd4%252B%252BLKGCbVXJERMAQcWiNkg2tmYpel4ECDi26Ow%252BKHwd%252F1smCcw4LHX4eE0rDJa2u4fngsaG6ANhWVgQyq%252FvxS0I34kG2SKYD1gKsV8DOMqub2Wy4SxEPNGgMBBa5Tore0e50MJUrY4RaT22Ehbj%252FcNr5oPEksq3fBF4ZyZ1f17UF5LPJw3ldm%252FdBW4uu3BUd2sHWouK0nXwdWtx&dsource=share&laz_share_info=6645678843_1_9300_0_6645680843_null&laz_token=644054520062f05b061a6e62b310edc6",
+    "final_url": "https://pages.lazada.vn/wow/gcp/route/lazada/vn/upr_1000345_lazada/channel/vn/upr-router/vn?hybrid=1&data_prefetch=true&prefetch_replace=1&at_iframe=1&wh_pid=%2Flazada%2Fchannel%2Fvn%2Faffiliate%2Fams_lp%2Falp-native&lzd_navbar_hidden=true&ntvtype=10&ntv_gcp_cache=0&ntv_gcp_prefetch=1&t=ntv&exlaz=e_h23DrQKrW%252FxsbdaDA0DvZJn9Ji3%252FSTAWDAo3n60nGqFwfKd6uf5SzAoQyImlfTPCe3kAVvvHjGi2QCfrGU%252BzgDz84NBamx6G%252Bhai33lNPAtanVzmd4%252B%252BLKGCbVXJERMAQcWiNkg2tmYpel4ECDi26Ow%252BKHwd%252F1smoY5cF8%252BkZCgrDJa2u4fngsaG6ANhWVgQyq%252FvxS0I34kG2SKYD1gKsV8DOMqub2Wy4SxEPNGgMBBa5Tore0e50MJUrY4RaT22Ehbj%252FcNr5oPEksq3fBF4ZyZ1f17UF5LPJw3ldm%252FdBW4uu3BUd2sHWouK0nXwdWtx&dsource=share&laz_share_info=6673329463_1_9300_0_6673331463_null&laz_token=6b5b9e565253e0a78165e8bf14e1cf38",
     "tracking_parameters": {
-     "exlaz": "e_fK%2FKRTVHVi1sbdaDA0DvZJn9Ji3%2FSTAWDAo3n60nGqFwfKd6uf5SzAoQyImlfTPCe3kAVvvHjGi2QCfrGU%2BzgDz84NBamx6G%2Bhai33lNPAtanVzmd4%2B%2BLKGCbVXJERMAQcWiNkg2tmYpel4ECDi26Ow%2BKHwd%2F1smCcw4LHX4eE0rDJa2u4fngsaG6ANhWVgQyq%2FvxS0I34kG2SKYD1gKsV8DOMqub2Wy4SxEPNGgMBBa5Tore0e50MJUrY4RaT22Ehbj%2FcNr5oPEksq3fBF4ZyZ1f17UF5LPJw3ldm%2FdBW4uu3BUd2sHWouK0nXwdWtx"
+     "exlaz": "e_h23DrQKrW%2FxsbdaDA0DvZJn9Ji3%2FSTAWDAo3n60nGqFwfKd6uf5SzAoQyImlfTPCe3kAVvvHjGi2QCfrGU%2BzgDz84NBamx6G%2Bhai33lNPAtanVzmd4%2B%2BLKGCbVXJERMAQcWiNkg2tmYpel4ECDi26Ow%2BKHwd%2F1smoY5cF8%2BkZCgrDJa2u4fngsaG6ANhWVgQyq%2FvxS0I34kG2SKYD1gKsV8DOMqub2Wy4SxEPNGgMBBa5Tore0e50MJUrY4RaT22Ehbj%2FcNr5oPEksq3fBF4ZyZ1f17UF5LPJw3ldm%2FdBW4uu3BUd2sHWouK0nXwdWtx"
     },
     "final_host_lazada": true,
     "moved_off_short_host": true

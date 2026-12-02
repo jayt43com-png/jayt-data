@@ -1,6 +1,6 @@
 {
  "schema": "jayt-movie-showtimes-v1",
- "observed_at": "2026-12-02T08:57:44.178Z",
+ "observed_at": "2026-12-02T16:52:49.607Z",
  "cinemas": [
   {
    "cinema_id": "metiz-danang",
@@ -10,132 +10,7 @@
    "days": [
     {
      "date": "2026-12-02",
-     "movies": [
-      {
-       "title": "(LỒNG TIẾNG) HEXE: THẾ GIỚI PHÉP THUẬT",
-       "rating": "P",
-       "slots": [
-        {
-         "time": "18:00",
-         "room": "Rạp 02",
-         "format": "2D"
-        }
-       ],
-       "poster_url": "https://admin.metiz.vn/Fileuploads/images/poster%20film/hexed_007c_g_vie-vn_70x100_.jpg"
-      },
-      {
-       "title": "(LỒNG TIẾNG) MA MÚT CON VƯỢT KỶ BĂNG HÀ",
-       "rating": "P",
-       "slots": [
-        {
-         "time": "17:35",
-         "room": "Rạp 03",
-         "format": "2D"
-        }
-       ],
-       "poster_url": "https://admin.metiz.vn/Fileuploads/images/poster%20film/mmc_main_470x700.jpg"
-      },
-      {
-       "title": "BA CÂY SỐ TỪ NƠI TẬN CÙNG THẾ GIỚI / THREE KILOMETERS TO THE END OF THE WORLD (EUFF)",
-       "rating": "T18",
-       "slots": [
-        {
-         "time": "19:30",
-         "room": "Rạp 01",
-         "format": "2D"
-        }
-       ],
-       "poster_url": "https://admin.metiz.vn/Fileuploads/images/poster-phim/ba%20c%C3%A2y%20s%E1%BB%91%20t%E1%BB%AB%20n%C6%A1i%20t%E1%BA%ADn%20c%C3%B9ng%20th%E1%BA%BF%20gi%E1%BB%9Bi.jpg"
-      },
-      {
-       "title": "GẶP GỠ THÔNG GIA: DÂU MỚI TRÌNH LÀNG",
-       "rating": "T13",
-       "slots": [
-        {
-         "time": "22:30",
-         "room": "Rạp 02",
-         "format": "2D"
-        }
-       ],
-       "poster_url": "https://admin.metiz.vn/Fileuploads/images/poster%20film/470x700-fil.png"
-      },
-      {
-       "title": "MẸ MÌN",
-       "rating": "T18",
-       "slots": [
-        {
-         "time": "19:00",
-         "room": "Rạp 03",
-         "format": "2D"
-        },
-        {
-         "time": "21:45",
-         "room": "Rạp 01",
-         "format": "2D"
-        }
-       ],
-       "poster_url": "https://admin.metiz.vn/Fileuploads/images/poster%20film/m_m_n_-_payoff_poster_-_kc_02122026.jpg"
-      },
-      {
-       "title": "NGÀY CON CÒN MẸ",
-       "rating": "T16",
-       "slots": [
-        {
-         "time": "17:20",
-         "room": "Rạp 01",
-         "format": "2D"
-        }
-       ],
-       "poster_url": "https://admin.metiz.vn/Fileuploads/images/poster%20film/470wx700h-nccm.jpg"
-      },
-      {
-       "title": "TRẠI GIAM HẠNH PHÚC",
-       "rating": "T16",
-       "slots": [
-        {
-         "time": "16:45",
-         "room": "Rạp 05",
-         "format": "2D"
-        },
-        {
-         "time": "17:25",
-         "room": "Rạp 04",
-         "format": "2D"
-        },
-        {
-         "time": "19:10",
-         "room": "Rạp 05",
-         "format": "2D"
-        },
-        {
-         "time": "19:45",
-         "room": "Rạp 04",
-         "format": "2D"
-        },
-        {
-         "time": "20:10",
-         "room": "Rạp 02",
-         "format": "2D"
-        },
-        {
-         "time": "21:05",
-         "room": "Rạp 03",
-         "format": "2D"
-        },
-        {
-         "time": "21:35",
-         "room": "Rạp 05",
-         "format": "2D"
-        },
-        {
-         "time": "22:05",
-         "room": "Rạp 04",
-         "format": "2D"
-        }
-       ],
-       "poster_url": "https://admin.metiz.vn/Fileuploads/images/poster%20film/350x495-tghp.jpg"
-      }
-     ]
+     "movies": []
     },
     {
      "date": "2026-12-03",
@@ -401,81 +276,7 @@
    "days": [
     {
      "date": "2026-12-02",
-     "movies": [
-      {
-       "title": "TRẠI GIAM HẠNH PHÚC",
-       "rating": "T16",
-       "slots": [
-        {
-         "time": "16:00",
-         "room": "Screen02",
-         "format": "2D"
-        },
-        {
-         "time": "16:30",
-         "room": "Screen01",
-         "format": "2D"
-        },
-        {
-         "time": "18:00",
-         "room": "Screen04",
-         "format": "2D"
-        },
-        {
-         "time": "18:30",
-         "room": "Screen02",
-         "format": "2D"
-        },
-        {
-         "time": "19:00",
-         "room": "Screen01",
-         "format": "2D"
-        },
-        {
-         "time": "20:30",
-         "room": "Screen04",
-         "format": "2D"
-        },
-        {
-         "time": "21:00",
-         "room": "Screen02",
-         "format": "2D"
-        },
-        {
-         "time": "21:30",
-         "room": "Screen01",
-         "format": "2D"
-        }
-       ]
-      },
-      {
-       "title": "MẸ MÌN: GIAO KÈO VỚI QUỶ",
-       "rating": "T18",
-       "slots": [
-        {
-         "time": "17:15",
-         "room": "Screen03",
-         "format": "2D"
-        },
-        {
-         "time": "19:30",
-         "room": "Screen03",
-         "format": "2D"
-        }
-       ]
-      },
-      {
-       "title": "KUMANTHONG: QUỶ THẮP NHANG",
-       "rating": "T18",
-       "slots": [
-        {
-         "time": "21:45",
-         "room": "Screen03",
-         "format": "2D"
-        }
-       ]
-      }
-     ]
+     "movies": []
     },
     {
      "date": "2026-12-03",
@@ -621,23 +422,23 @@
        ]
       },
       {
-       "title": "ĐIỂM MÙ",
-       "rating": "T16",
-       "slots": [
-        {
-         "time": "13:15",
-         "room": "Screen03",
-         "format": "2D"
-        }
-       ]
-      },
-      {
        "title": "HEXED: THẾ GIỚI PHÉP THUẬT",
        "rating": null,
        "slots": [
         {
          "time": "08:20",
          "room": "Screen04",
+         "format": "2D"
+        }
+       ]
+      },
+      {
+       "title": "ĐIỂM MÙ",
+       "rating": "T16",
+       "slots": [
+        {
+         "time": "13:15",
+         "room": "Screen03",
          "format": "2D"
         }
        ]
