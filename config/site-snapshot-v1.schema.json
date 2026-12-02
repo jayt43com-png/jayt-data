@@ -448,6 +448,8 @@
     "venueId": {"$ref": "#/$defs/text"},
     "bestCouponInline": {"$ref": "#/$defs/inlineCoupon"},
      "priceIntegrityBadge": {"type": "string", "pattern": "^(?:Đúng giá đáy 30 ngày|Rẻ hơn trung bình tháng [0-9.]+đ)$"},
+     "community_hot": {"type": "boolean"},
+     "community_hot_label": {"$ref": "#/$defs/text"},
      "category_id": {"$ref": "#/$defs/text"},
      "category_price_band": {
       "type": "object",

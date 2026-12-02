@@ -1,0 +1,389 @@
+#!/usr/bin/env node
+import fs from 'node:fs';
+import path from 'node:path';
+import {fileURLToPath} from 'node:url';
+import permissions from '../config/campaign-permissions.json' with {type: 'json'};
+import {
+ COMMUNITY_DEALS_SCHEMA,
+ COMMUNITY_SOURCES,
+ DEFAULT_MAX_AGE_MS,
+ DEFAULT_MIN_ITEMS,
+ aggregateCommunityMentions,
+ extractModelTokens,
+ formatCommunityDealItem,
+ matchMentionToCandidates,
+ normalizePlatformName,
+ parseBlogGiamGiaListHtml,
+ parseBlogGiamGiaListPostsHtml,
+ parseBlogGiamGiaPostHtml,
+ parseRssXml,
+ parseTelegramPublicHtml,
+ parseWpPostsJson
+} from '../lib/community-deals.mjs';
+
+const UA = 'Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/131.0.0.0 Safari/537.36';
+const DEFAULT_AT_DELAY_MS = 1650;
+const DEFAULT_AT_BUDGET = 65;
+const DEFAULT_TIMEOUT_MS = 9000;
+
+function readJsonSafe(filePath) {
+ if (!filePath || !fs.existsSync(filePath)) return null;
+ try { return JSON.parse(fs.readFileSync(filePath, 'utf8')); } catch { return null; }
+}
+
+function writeJsonAtomic(filePath, data) {
+ fs.mkdirSync(path.dirname(filePath), {recursive: true});
+ const tmp = `${filePath}.tmp-${process.pid}-${Date.now()}`;
+ fs.writeFileSync(tmp, `${JSON.stringify(data, null, 2)}\n`, 'utf8');
+ fs.renameSync(tmp, filePath);
+}
+
+function readTokenFromEnvFile(envFile) {
+ if (!envFile || !fs.existsSync(envFile)) return '';
+ try {
+  const m = fs.readFileSync(envFile, 'utf8').match(/^ACCESSTRADE_API_TOKEN\s*=\s*(.+)$/m);
+  return m ? m[1].trim().replace(/^['"]|['"]$/g, '') : '';
+ } catch { return ''; }
+}
+
+async function fetchWithTimeout(fetchImpl, url, headers = {}, timeoutMs = DEFAULT_TIMEOUT_MS) {
+ const ctrl = new AbortController();
+ const timer = setTimeout(() => ctrl.abort(), timeoutMs);
+ try {
+  const res = await fetchImpl(url, {method: 'GET', headers, signal: ctrl.signal});
+  const text = typeof res?.text === 'function' ? await res.text() : '';
+  return {status: Number(res?.status || 0), text};
+ } catch (err) {
+  return {status: 0, text: '', error: String(err?.message || err)};
+ } finally {
+  clearTimeout(timer);
+ }
+}
+
+export function loadLocalMarketplaceCatalog(catalogRoot) {
+ const candidates = [];
+ const seen = new Set();
+ const pushCand = (raw, fallbackPlatform = null) => {
+  if (!raw || typeof raw !== 'object') return;
+  const plat = normalizePlatformName(raw.platform ?? raw.merchant ?? fallbackPlatform);
+  const title = String(raw.title ?? raw.name ?? raw.productName ?? '').trim();
+  const id = String(raw.product_id ?? raw.sku ?? raw.id ?? '').trim();
+  const price = Math.round(Number(raw.price_vnd ?? raw.priceVnd ?? raw.discount_price ?? raw.sale_price ?? raw.price ?? 0));
+  if (!plat || !title || !id || !(price > 0)) return;
+  const key = `${plat}:${id}`;
+  if (seen.has(key)) return;
+  seen.add(key);
+  candidates.push({
+   platform: plat,
+   product_id: id,
+   title,
+   price_vnd: price,
+   product_url: raw.product_url ?? raw.detail_link ?? raw.url ?? raw.source_url ?? '',
+   affiliate_url: raw.affiliate_url ?? raw.aff_link ?? null,
+   in_stock: raw.in_stock !== false && raw.has_inventory !== false
+  });
+ };
+
+ const snapInput = readJsonSafe(path.join(catalogRoot, 'state/cloud/snapshot-input.json'));
+ for (const rec of snapInput?.catalog?.records || []) pushCand(rec);
+
+ const shopeeHist = readJsonSafe(path.join(catalogRoot, 'state/out/shopee-history-candidates.json'));
+ for (const rec of shopeeHist?.records || []) pushCand(rec, 'shopee');
+
+ const lazDir = path.join(catalogRoot, 'state/inbox/lazada-affiliate');
+ if (fs.existsSync(lazDir)) {
+  try {
+   const files = fs.readdirSync(lazDir).filter(f => /^lazada-portal-offers.*\.json$/i.test(f)).sort().slice(-3);
+   for (const f of files) {
+    const parsed = readJsonSafe(path.join(lazDir, f));
+    for (const o of parsed?.offers || []) pushCand(o, 'lazada');
+   }
+  } catch { /* ignore */ }
+ }
+ return candidates;
+}
+
+async function fetchCommunityMentionsFromSources(sources, {fetchImpl, sleepImpl, bggDelayMs = 450, now, maxAgeMs, timeoutMs, maxBggPosts = 36}) {
+ const rawMentions = [];
+ const sourcesChecked = [];
+ const sourceErrors = [];
+ const blockedSources = [];
+
+ for (const src of sources) {
+  const headers = {'User-Agent': UA, 'Accept-Language': 'vi-VN,vi;q=0.9'};
+  if (src.kind === 'bloggiamgia') {
+   let gotCount = 0;
+   let blocked = false;
+   const postUrls = [];
+   const seenUrls = new Set();
+   const maxPages = src.maxPages || 5;
+
+   let usedInlineList = false;
+   for (let page = 1; page <= maxPages; page++) {
+    if (page > 1 && bggDelayMs > 0) await sleepImpl(bggDelayMs);
+    const listUrl = page === 1 ? src.baseUrl : `${src.baseUrl}?page=${page}`;
+    const res = await fetchWithTimeout(fetchImpl, listUrl, headers, timeoutMs);
+    if (res.status === 403 || res.status === 429) {
+     blocked = true;
+     blockedSources.push({source_id: src.id, url: listUrl, status: res.status});
+     sourceErrors.push({source_id: src.id, url: listUrl, status: res.status, reason: `HTTP_${res.status}`});
+     break;
+    }
+    if (res.status !== 200) {
+     sourceErrors.push({source_id: src.id, url: listUrl, status: res.status, reason: res.error || `HTTP_${res.status}`});
+     break;
+    }
+    const inline = parseBlogGiamGiaListPostsHtml(res.text, {now, maxAgeMs});
+    if (inline.postsFound > 0) {
+     usedInlineList = true;
+     gotCount += inline.mentions.length;
+     rawMentions.push(...inline.mentions);
+     if (inline.allStale) break;
+     continue;
+    }
+    const pageUrls = parseBlogGiamGiaListHtml(res.text);
+    if (!pageUrls.length) break;
+    for (const u of pageUrls) {
+     if (!seenUrls.has(u)) { seenUrls.add(u); postUrls.push(u); }
+    }
+   }
+
+   if (!blocked && !usedInlineList && postUrls.length) {
+    const limited = postUrls.slice(0, maxBggPosts);
+    let consecutiveStale = 0;
+    for (let i = 0; i < limited.length; i++) {
+     if (bggDelayMs > 0) await sleepImpl(bggDelayMs);
+     const postUrl = limited[i];
+     const r = await fetchWithTimeout(fetchImpl, postUrl, headers, timeoutMs);
+     if (r.status === 403 || r.status === 429) {
+      blocked = true;
+      blockedSources.push({source_id: src.id, url: postUrl, status: r.status});
+      sourceErrors.push({source_id: src.id, url: postUrl, status: r.status, reason: `HTTP_${r.status}`});
+      break;
+     }
+     if (r.status !== 200) continue;
+     const pubM = r.text.match(/article:published_time"\s*content="([^"]+)"/i);
+     const pubMs = pubM ? Date.parse(pubM[1]) : NaN;
+     if (Number.isFinite(pubMs) && now - pubMs > maxAgeMs) {
+      consecutiveStale += 1;
+      if (consecutiveStale >= 5) break;
+      continue;
+     }
+     consecutiveStale = 0;
+     const items = parseBlogGiamGiaPostHtml(r.text, postUrl, {now, maxAgeMs});
+     gotCount += items.length;
+     rawMentions.push(...items);
+    }
+   }
+   sourcesChecked.push({source_id: src.id, host: src.host, mentions: gotCount, blocked});
+   continue;
+  }
+
+  const res = await fetchWithTimeout(fetchImpl, src.url, headers, timeoutMs);
+  if (res.status === 403 || res.status === 429) {
+   blockedSources.push({source_id: src.id, url: src.url, status: res.status});
+   sourceErrors.push({source_id: src.id, url: src.url, status: res.status, reason: `HTTP_${res.status}`});
+   sourcesChecked.push({source_id: src.id, host: src.host, mentions: 0, blocked: true});
+   continue;
+  }
+  if (res.status !== 200) {
+   sourceErrors.push({source_id: src.id, url: src.url, status: res.status, reason: res.error || `HTTP_${res.status}`});
+   sourcesChecked.push({source_id: src.id, host: src.host, mentions: 0, blocked: false});
+   continue;
+  }
+
+  let parsed = [];
+  if (src.kind === 'telegram') parsed = parseTelegramPublicHtml(res.text, src.url, {now, maxAgeMs});
+  else if (src.kind === 'rss') parsed = parseRssXml(res.text, src.url, {now, maxAgeMs});
+  else if (src.kind === 'wp-json') {
+   try { parsed = parseWpPostsJson(JSON.parse(res.text), src.url, {now, maxAgeMs}); } catch { parsed = []; }
+  }
+  sourcesChecked.push({source_id: src.id, host: src.host, mentions: parsed.length, blocked: false});
+  rawMentions.push(...parsed);
+ }
+
+ return {rawMentions, sourcesChecked, sourceErrors, blockedSources};
+}
+
+async function searchAccessTradeTikTok(query, {token, fetchImpl, sleepImpl, delayMs, timeoutMs, lastCallRef}) {
+ if (!token || !query) return {status: 0, candidates: []};
+ const elapsed = Date.now() - (lastCallRef.at || 0);
+ if (lastCallRef.at && elapsed < delayMs) await sleepImpl(delayMs - elapsed);
+ lastCallRef.at = Date.now();
+ const url = `https://api.accesstrade.vn/v2/tiktokshop_product_feeds?title_keywords=${encodeURIComponent(query)}&limit=10`;
+ const res = await fetchWithTimeout(fetchImpl, url, {Authorization: `Token ${token}`, Accept: 'application/json'}, timeoutMs);
+ if (res.status !== 200) return {status: res.status, candidates: []};
+ let json = null;
+ try { json = JSON.parse(res.text); } catch { return {status: res.status, candidates: []}; }
+ const products = Array.isArray(json?.data?.products) ? json.data.products : [];
+ return {
+  status: 200,
+  candidates: products.map(p => ({
+   platform: 'tiktokshop',
+   product_id: String(p?.id || '').trim(),
+   title: String(p?.title || '').trim(),
+   price_vnd: Math.round(Number(p?.sales_price?.minimum_amount || p?.original_price?.minimum_amount || 0)),
+   product_url: String(p?.detail_link || '').trim(),
+   in_stock: p?.has_inventory !== false
+  })).filter(c => c.product_id && c.title && c.price_vnd > 0)
+ };
+}
+
+export async function runCommunityDealsJob(options = {}) {
+ const cwd = options.cwd || process.cwd();
+ const catalogRoot = options.catalogRoot || cwd;
+ const now = typeof options.now === 'number' ? options.now : Date.now();
+ const maxAgeMs = (Number(options.maxAgeHours) > 0 ? Number(options.maxAgeHours) : 24) * 3600000;
+ const minItems = Number.isInteger(options.minItems) && options.minItems >= 1 ? options.minItems : DEFAULT_MIN_ITEMS;
+ const outputPath = options.outputPath || path.join(cwd, 'state/out/community-deals.json');
+ const fetchImpl = options.fetchImpl || globalThis.fetch;
+ const sleepImpl = options.sleepImpl || (ms => new Promise(r => setTimeout(r, ms)));
+ const delayMs = Number.isFinite(options.delayMs) ? options.delayMs : DEFAULT_AT_DELAY_MS;
+ const atBudget = Number.isFinite(options.atBudget) ? options.atBudget : DEFAULT_AT_BUDGET;
+ const timeoutMs = Number.isFinite(options.timeoutMs) ? options.timeoutMs : DEFAULT_TIMEOUT_MS;
+ const sources = Array.isArray(options.sources) ? options.sources : COMMUNITY_SOURCES;
+ const config = options.config || permissions;
+
+ if (options.fixture) {
+  const fixturePath = options.fixturePath || path.join(cwd, 'fixtures/community-deals.fixture.json');
+  const fx = readJsonSafe(fixturePath);
+  if (!fx || !Array.isArray(fx.mentions) || !Array.isArray(fx.catalog)) {
+   return {ok: false, code: 'FIXTURE_INVALID', items: [], outputPath};
+  }
+  const nowIso = new Date(now).toISOString();
+  const normalizedMentions = fx.mentions.map(m => ({
+   ...m,
+   observed_at: m.observed_at || nowIso
+  }));
+  const aggregated = aggregateCommunityMentions(normalizedMentions, {now, maxAgeMs});
+  const items = [];
+  const seenKeys = new Set();
+  for (const mention of aggregated) {
+   const matched = matchMentionToCandidates(mention, fx.catalog, {config});
+   if (!matched) continue;
+   const dedupKey = `${matched.platform}:${matched.product_id}`;
+   if (seenKeys.has(dedupKey)) continue;
+   seenKeys.add(dedupKey);
+   items.push(formatCommunityDealItem(mention, matched, {now}));
+  }
+  const ok = items.length >= minItems;
+  const payload = {
+   schema: COMMUNITY_DEALS_SCHEMA,
+   fixtureOnly: true,
+   generated_at: nowIso,
+   window_hours: Math.round(maxAgeMs / 3600000),
+   min_items: minItems,
+   sources_checked: [{source_id: 'fixture', host: 'fixture.local', mentions: normalizedMentions.length, blocked: false}],
+   source_errors: [],
+   items
+  };
+  if (ok && options.write !== false) writeJsonAtomic(outputPath, payload);
+  return {ok, code: ok ? 'OK' : (items.length === 0 ? 'ZERO_MATCHED_ITEMS' : 'BELOW_MIN_ITEMS'), payload, items, outputPath};
+ }
+
+ const bggDelayMs = Number.isFinite(options.bggDelayMs) ? options.bggDelayMs : 450;
+ const {rawMentions, sourcesChecked, sourceErrors, blockedSources} = await fetchCommunityMentionsFromSources(
+  sources,
+  {fetchImpl, sleepImpl, bggDelayMs, now, maxAgeMs, timeoutMs, maxBggPosts: options.maxBggPosts || 96}
+ );
+
+ const aggregated = aggregateCommunityMentions(rawMentions, {now, maxAgeMs});
+ const localCatalog = Array.isArray(options.localCatalog) ? options.localCatalog : loadLocalMarketplaceCatalog(catalogRoot);
+ const envFile = options.envFile || process.env.ACCESSTRADE_ENV_FILE || '';
+ const token = options.accessTradeToken !== undefined
+  ? options.accessTradeToken
+  : (readTokenFromEnvFile(envFile) || process.env.ACCESSTRADE_API_TOKEN || '');
+
+ const items = [];
+ const seenProd = new Set();
+ const seenQueries = new Set();
+ const lastCallRef = {at: 0};
+ let atCalls = 0;
+
+ for (const mention of aggregated) {
+  // 1. Try matching against local catalogs first (0 network cost, Shopee/Lazada/Tiki/CellphoneS/TikTok)
+  let matched = matchMentionToCandidates(mention, localCatalog, {config});
+
+  // 2. If not found locally and AT token available, search live AccessTrade TikTok Shop v2 feed
+  if (!matched && token && atCalls < atBudget) {
+   const tok = extractModelTokens(mention.phrase || mention.model_key);
+   const brandParts = tok.brand ? tok.brand.split(/\s+/) : [];
+   const query = [...new Set([...brandParts, ...tok.alphaNumModels, ...tok.tokens].filter(Boolean))].slice(0, 4).join(' ');
+   if (query && !seenQueries.has(query)) {
+    seenQueries.add(query);
+    atCalls += 1;
+    const atRes = await searchAccessTradeTikTok(query, {token, fetchImpl, sleepImpl, delayMs, timeoutMs, lastCallRef});
+    if (atRes.status === 403 || atRes.status === 429) {
+     blockedSources.push({source_id: 'accesstrade-tiktok-v2', url: 'https://api.accesstrade.vn/v2/tiktokshop_product_feeds', status: atRes.status});
+     sourceErrors.push({source_id: 'accesstrade-tiktok-v2', status: atRes.status, reason: `HTTP_${atRes.status}`});
+     break;
+    }
+    if (atRes.candidates.length) {
+     matched = matchMentionToCandidates(mention, atRes.candidates, {config});
+    }
+   }
+  }
+
+  if (!matched) continue;
+  const dedupKey = `${matched.platform}:${matched.product_id}`;
+  if (seenProd.has(dedupKey)) continue;
+  seenProd.add(dedupKey);
+  items.push(formatCommunityDealItem(mention, matched, {now}));
+ }
+
+ const nowIso = new Date(now).toISOString();
+ const hasBlocked = blockedSources.length > 0;
+ const ok = !hasBlocked && items.length >= minItems;
+ const code = hasBlocked
+  ? 'HTTP_403_OR_429'
+  : (items.length === 0 ? 'ZERO_MATCHED_ITEMS' : (items.length < minItems ? 'BELOW_MIN_ITEMS' : 'OK'));
+
+ const payload = {
+  schema: COMMUNITY_DEALS_SCHEMA,
+  generated_at: nowIso,
+  window_hours: Math.round(maxAgeMs / 3600000),
+  min_items: minItems,
+  mentions_scanned: rawMentions.length,
+  mentions_unique_24h: aggregated.length,
+  sources_checked: sourcesChecked,
+  source_errors: sourceErrors,
+  items
+ };
+
+ // Circuit breaker: never overwrite existing file with 0 items or failed run.
+ if (ok && options.write !== false) {
+  writeJsonAtomic(outputPath, payload);
+ }
+
+ return {ok, code, payload, items, blockedSources, sourceErrors, outputPath};
+}
+
+function parseCli(argv) {
+ const opts = {fixture: false};
+ for (let i = 2; i < argv.length; i++) {
+  const a = argv[i];
+  if (a === '--fixture' || a === '--fixtures') opts.fixture = true;
+  else if (a === '--live') opts.fixture = false;
+  else if (a === '--out' && argv[i + 1]) opts.outputPath = argv[++i];
+  else if (a === '--catalog-root' && argv[i + 1]) opts.catalogRoot = argv[++i];
+  else if (a === '--env-file' && argv[i + 1]) opts.envFile = argv[++i];
+  else if (a === '--min-items' && argv[i + 1]) opts.minItems = Number(argv[++i]);
+  else if (a === '--max-age-hours' && argv[i + 1]) opts.maxAgeHours = Number(argv[++i]);
+ }
+ return opts;
+}
+
+const isMain = process.argv[1] && path.resolve(process.argv[1]) === fileURLToPath(import.meta.url);
+if (isMain) {
+ const opts = parseCli(process.argv);
+ runCommunityDealsJob(opts).then(res => {
+  console.log(`[community-deals] status=${res.code} ok=${res.ok} items=${res.items?.length ?? 0} out=${res.outputPath}`);
+  if (res.sourceErrors?.length) {
+   for (const e of res.sourceErrors) console.error(`  [ERR] ${e.source_id}: ${e.reason}`);
+  }
+  process.exit(res.ok ? 0 : 2);
+ }).catch(err => {
+  console.error('[community-deals] fatal:', err?.message || err);
+  process.exit(2);
+ });
+}
