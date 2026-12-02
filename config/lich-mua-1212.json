@@ -1,0 +1,72 @@
+[
+  {
+    "chuoi": "12.12",
+    "ngay": "2026-12-03",
+    "khuon_id": null,
+    "dieu_kien_so": "mo_chuoi; du_3_mon_dang_chot_gia_do<=2h",
+    "trang_thai_rong": "Hôm nay chưa đủ 3 món có giá kiểm trong 2 giờ gần nhất. Danh sách mã còn hạn được cập nhật tại /ma."
+  },
+  {
+    "chuoi": "12.12",
+    "ngay": "2026-12-04",
+    "khuon_id": null,
+    "dieu_kien_so": "xep_theo_so_tien_bot; moi_san<=2_mon",
+    "trang_thai_rong": "Chưa đủ mặt hàng đạt mức giảm rõ để xếp theo số tiền bớt. Xem các mã đang mở tại /ma."
+  },
+  {
+    "chuoi": "12.12",
+    "ngay": "2026-12-05",
+    "khuon_id": null,
+    "dieu_kien_so": "duoi_100K; du_3_mon",
+    "trang_thai_rong": "Hôm nay chưa đủ 3 món dưới 100K đạt điều kiện đăng. Các mã đang hoạt động có tại /ma."
+  },
+  {
+    "chuoi": "12.12",
+    "ngay": "2026-12-06",
+    "khuon_id": null,
+    "dieu_kien_so": "so_ma_da_chep_doc_tu_D1_community_events",
+    "trang_thai_rong": "Chưa có dữ liệu lượt chép mã từ bảng ghi nhận cộng đồng. Danh sách mã mới cập nhật ở /ma."
+  },
+  {
+    "chuoi": "12.12",
+    "ngay": "2026-12-07",
+    "khuon_id": null,
+    "dieu_kien_so": "quan_dang_mo_theo_periods",
+    "trang_thai_rong": "Chưa có quán phù hợp đang trong khung giờ mở cửa theo lịch ghi nhận. Xem thêm mã tại /ma."
+  },
+  {
+    "chuoi": "12.12",
+    "ngay": "2026-12-08",
+    "khuon_id": null,
+    "dieu_kien_so": "mua_hay_doi: B6.du_lich_su=1",
+    "trang_thai_rong": "Chưa đủ dữ liệu lịch sử giá để so sánh mua hay đợi. Danh sách mã hiện có nằm tại /ma."
+  },
+  {
+    "chuoi": "12.12",
+    "ngay": "2026-12-09",
+    "khuon_id": null,
+    "dieu_kien_so": "cau_thap_nhat_30_ngay: chi_khi_dung",
+    "trang_thai_rong": "Chưa có món nào đủ 30 ngày lịch sử để ghi nhận mức thấp nhất. Xem các mã đang mở tại /ma."
+  },
+  {
+    "chuoi": "12.12",
+    "ngay": "2026-12-10",
+    "khuon_id": null,
+    "dieu_kien_so": "nhan_Dang_duoc_san; dam_dong_that: dem>=20",
+    "trang_thai_rong": "Chưa có mặt hàng đạt từ 20 lượt ghi nhận thực tế trong ngày. Danh sách mã được giữ tại /ma."
+  },
+  {
+    "chuoi": "12.12",
+    "ngay": "2026-12-11",
+    "khuon_id": null,
+    "dieu_kien_so": "han_that: han<24h_va_co_gio_that",
+    "trang_thai_rong": "Chưa có mã còn hạn dưới 24 giờ có giờ kết thúc rõ ràng. Danh sách mã đang chạy xem tại /ma."
+  },
+  {
+    "chuoi": "12.12",
+    "ngay": "2026-12-12",
+    "khuon_id": null,
+    "dieu_kien_so": "han_that; bo_cau_nam_ngoai_neu_thieu_lich_su",
+    "trang_thai_rong": "Hôm nay chưa đủ điều kiện cho bài ngày 12.12 và bỏ qua phần so với năm ngoái khi thiếu lịch sử. Xem mã tại /ma."
+  }
+]
