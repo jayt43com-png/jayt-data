@@ -12,6 +12,7 @@ import {
  normalizeCouponCandidate
 } from '../lib/item-coupon-matcher.mjs';
 import {buildDiscountEvidence, extractSocialProof} from '../lib/deal-evidence.mjs';
+import {attachSingleOfferFinalPriceViews, buildSingleOfferFinalPriceView} from '../lib/deals-final-price-view.mjs';
 import {loadLazadaPortalCandidates} from '../scripts/cloud-feed-jobs.mjs';
 import {schemaErrors} from '../lib/site-snapshot.mjs';
 import schema from '../config/site-snapshot-v1.schema.json' with {type: 'json'};
@@ -294,4 +295,60 @@ test('Lazada portal candidates giu nguyen listing_price_vnd that de dung discoun
  } finally {
   await rm(dir, {recursive: true, force: true});
  }
+});
+
+test('CT-03 single-offer final_price_view: tao hop Gia sau ma cho 1 uu dai don le da kiem chung (CellphoneS the / TikTok), tu choi freeship/het han/sai toan', () => {
+ const cpsItem = {
+  id: 'cellphones:cellphones.com.vn:3049_97179',
+  platform: 'cellphones',
+  priceVnd: 11390000,
+  price_after_coupon: 10690000,
+  best_coupon: {
+   voucher_id: 'cellphones:campaign-partner-acb-bank',
+   code: null,
+   platform: 'cellphones',
+   scope: 'platform_wide',
+   auto_apply: true,
+   offer_kind: 'BANK_CARD',
+   label: 'Thẻ ACB Visa',
+   save_vnd: 700000,
+   discount_vnd: 700000,
+   min_spend: 10000000,
+   kind: 'AMOUNT',
+   value: 700000,
+   expires_at: new Date(NOW + 10 * DAY).toISOString()
+  }
+ };
+ const fpv = buildSingleOfferFinalPriceView(cpsItem, NOW);
+ assert.ok(fpv);
+ assert.equal(fpv.finalPriceVnd, 10690000);
+ assert.equal(fpv.savedVnd, 700000);
+ assert.match(fpv.savingsText, /^Tiết kiệm 700\.000đ \(6%\)$/);
+ assert.equal(fpv.steps.length, 1);
+ assert.equal(fpv.steps[0].type, 'wallet');
+ assert.equal(fpv.steps[0].label, 'Thẻ ACB Visa');
+ assert.equal(fpv.steps[0].code, '');
+ assert.equal(fpv.steps[0].amountVnd, 700000);
+ assert.ok(fpv.disclaimer.includes('không cộng dồn'));
+ assert.equal(fpv.disclaimer.includes('!'), false);
+
+ // Negative: freeship, expired, mismatched price_after_coupon, save >= price -> null
+ assert.equal(buildSingleOfferFinalPriceView({
+  ...cpsItem, best_coupon: {...cpsItem.best_coupon, freeship: true, kind: 'FREESHIP'}
+ }, NOW), null);
+ assert.equal(buildSingleOfferFinalPriceView({
+  ...cpsItem, best_coupon: {...cpsItem.best_coupon, expires_at: new Date(NOW - 1).toISOString()}
+ }, NOW), null);
+ assert.equal(buildSingleOfferFinalPriceView({
+  ...cpsItem, price_after_coupon: 10000000
+ }, NOW), null);
+
+ // Batch helper preserves existing multi-voucher final_price_view and fills single-offer items
+ const existingFpv = {finalPriceVnd: 180000, savedVnd: 20000, savingsText: 'Tiết kiệm 20.000đ (10%)', steps: [{type: 'shop', label: 'Mã cửa hàng', code: 'S20', amountVnd: 20000}], needsText: null, disclaimer: 'test'};
+ const batch = attachSingleOfferFinalPriceViews([
+  {id: 'keep', platform: 'shopee', priceVnd: 200000, final_price_view: existingFpv},
+  cpsItem
+ ], NOW);
+ assert.deepEqual(batch[0].final_price_view, existingFpv);
+ assert.equal(batch[1].final_price_view.finalPriceVnd, 10690000);
 });

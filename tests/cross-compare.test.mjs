@@ -276,3 +276,33 @@ test('BOUNDARY: registerCandidateRoute lazily wraps approved URL into verified /
   const stored = routeMap.get(hash);
   assert.ok(stored && stored.aff_link.startsWith(`${AFF_PREFIX}/5229340396064683522?url=`));
 });
+
+test('CT-03 / QD-04: Core-5 marketplace platforms are never starved out by auxiliary hoanghamobile token match', () => {
+  const routeMap = new Map();
+  const hhRoute = makeRouteMapEntry(routeMap, 'https://hoanghamobile.com/phu-kien/balo-laptop-15-6', 'hoanghamobile');
+  const cpsRoute = makeRouteMapEntry(routeMap, 'https://cellphones.com.vn/day-deo-may-anh-pgytech.html', 'cellphones');
+  const spRoute = makeRouteMapEntry(routeMap, 'https://shopee.vn/product/12345/99999', 'shopee');
+
+  const pool = prepareCrossCatalogPool([
+    // Auxiliary peer matches token "balo" exactly
+    { id: 'hh:balo', platform: 'hoanghamobile', title: 'Balo laptop chống sốc 15.6 inch', price_vnd: 500000, go_path: hhRoute.goPath },
+    // Real Core-5 tech accessories in same category & +/-40% price band
+    { id: 'cps:strap', platform: 'cellphones', title: 'Dây đeo cổ tay máy ảnh PGYTECH', price_vnd: 495000, go_path: cpsRoute.goPath },
+    { id: 'sp:hub', platform: 'shopee', title: 'Hub USB Type-C chuyển đổi đa năng', price_vnd: 450000, go_path: spRoute.goPath },
+  ]);
+
+  const lazadaBackpack = {
+    id: 'lazada:2085255263',
+    platform: 'lazada',
+    title: 'MARK RYDEN Balo Học Sinh Chống Nước 15.6 inch',
+    priceVnd: 518420,
+  };
+
+  const cc = buildCrossCompareForItem(lazadaBackpack, pool, routeMap, { isValidRouteEntry, allowCategoryFallback: true });
+  assert.ok(cc);
+  assert.equal(cc.kind, 'cung-loai');
+  const plats = cc.rows.map((r) => r.platform);
+  assert.ok(plats.includes('cellphones'), 'Expected Core-5 cellphones row not starved out by hoanghamobile');
+  assert.ok(plats.includes('shopee'), 'Expected Core-5 shopee row not starved out by hoanghamobile');
+  assert.equal(plats[0], 'cellphones', 'Core-5 platforms must rank ahead of auxiliary hoanghamobile');
+});

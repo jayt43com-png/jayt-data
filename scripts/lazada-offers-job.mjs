@@ -10,9 +10,11 @@
 //   - approved JayT AccessTrade Lazada affiliate link (publisher 7056405346456083290, campaign 5087153089503673507)
 // Output: state/inbox/lazada/offers-YYYY-MM-DD.json {schema: 'lazada-offers-v1', ...}.
 // Usage: node scripts/lazada-offers-job.mjs [--out-dir state/inbox/lazada]
-import {mkdir, readdir, readFile, writeFile} from 'node:fs/promises';
-import {join} from 'node:path';
+import {mkdir, readdir, readFile, rename, writeFile} from 'node:fs/promises';
+import {join, resolve} from 'node:path';
+import {fileURLToPath} from 'node:url';
 import {guardRecord} from '../lib/truth-and-affiliate-guard.mjs';
+import {isUptoAmountOnlyHeadline} from '../lib/coupon-upto-classifier.mjs';
 
 export const LAZADA_OFFERS_SCHEMA = 'lazada-offers-v1';
 export const LAZADA_PUBLISHER_ID = '7056405346456083290';
@@ -134,14 +136,18 @@ function parseBenefitAndMin(text) {
   const capM = /tối\s*đa\s*(\d+(?:[.,]\d+)*\s*(?:tr\b|triệu|k\b|nghìn|ngàn|vnđ|vnd|đồng|đ))/iu.exec(s);
   if (capM) maxDiscountVnd = parseVndToken(capM[1]);
  }
- let discountVnd = null;
+ let parsedVnd = null;
  if (!discountPct) {
-  const vndM = /(?:giảm(?:\s+giá)?|voucher(?:\s+max)?(?:\s+toàn\s+sàn)?(?:\s+giảm)?)\s*(?:ngay\s+|đến\s+|tới\s+)?(\d+(?:[.,]\d+)*\s*(?:tr\b|triệu|k\b|nghìn|ngàn|vnđ|vnd|đồng|đ))/iu.exec(s);
-  if (vndM) discountVnd = parseVndToken(vndM[1]);
+  const vndM = /(?:giảm(?:\s+giá)?|ưu\s*đãi|voucher(?:\s+max)?(?:\s+toàn\s+sàn)?(?:\s+giảm)?)\s*(?:ngay\s+|lên\s+)?(?:đến\s+|tới\s+|tối\s*đa\s+)?(\d+(?:[.,]\d+)*\s*(?:tr(?![\p{L}])|triệu|k(?![\p{L}])|nghìn|ngàn|vnđ|vnd|đồng|đ))/iu.exec(s);
+  if (vndM) parsedVnd = parseVndToken(vndM[1]);
  }
- const minM = /(?:đơn(?:\s*hàng)?|hóa\s*đơn|hoá\s*đơn|lazada|sắm\s+đồ[^0-9]{0,25})\s*(?:lazada\s+)?(?:từ|tối\s*thiểu(?:\s+từ)?)\s*(\d+(?:[.,]\d+)*\s*(?:tr\b|triệu|k\b|nghìn|ngàn|vnđ|vnd|đồng|đ))/iu.exec(s);
+ const minM = /(?:đơn(?:\s*hàng)?|hóa\s*đơn|hoá\s*đơn|lazada|sắm\s+đồ[^0-9]{0,25})\s*(?:lazada\s+)?(?:từ|tối\s*thiểu(?:\s+từ)?)\s*(\d+(?:[.,]\d+)*\s*(?:tr(?![\p{L}])|triệu|k(?![\p{L}])|nghìn|ngàn|vnđ|vnd|đồng|đ))/iu.exec(s);
  const minSpendVnd = minM ? parseVndToken(minM[1]) : null;
- const upto = /\b(đến|tới|tối\s*đa)\b/iu.test(s);
+ const isUptoAmount = !discountPct && isUptoAmountOnlyHeadline(s, {isFreeship});
+ // 02/12 (B1 honesty): "giảm đến X" (without %) is a ceiling, NEVER a fixed discount_vnd.
+ const discountVnd = isUptoAmount ? null : parsedVnd;
+ if (isUptoAmount && parsedVnd && !maxDiscountVnd) maxDiscountVnd = parsedVnd;
+ const upto = isUptoAmount || Boolean(discountPct && (maxDiscountVnd || /(?:đến|tới)\s+\d{1,2}\s*%/iu.test(s)));
  return {discountVnd, discountPct, maxDiscountVnd, minSpendVnd, isFreeship, upto};
 }
 
@@ -157,10 +163,16 @@ function buildValidatedOffer(raw, {now}) {
  if (!validOfferWindow(raw.endMs, now)) {
   return {drop: 'EXPIRED_OR_INVALID_DATE', title};
  }
- const hasMoney = Number.isSafeInteger(raw.discount_vnd) && raw.discount_vnd >= 10000;
+ const isUptoAmount = !raw.discount_pct && isUptoAmountOnlyHeadline(title, {isFreeship: raw.is_freeship === true});
+ const cleanDiscVnd = isUptoAmount ? null : (Number.isSafeInteger(raw.discount_vnd) && raw.discount_vnd >= 10000 ? raw.discount_vnd : null);
+ const cleanMaxDisc = Number.isSafeInteger(raw.max_discount_vnd) && raw.max_discount_vnd >= 10000
+  ? raw.max_discount_vnd
+  : (isUptoAmount && Number.isSafeInteger(raw.discount_vnd) && raw.discount_vnd >= 10000 ? raw.discount_vnd : null);
+ const hasMoney = Boolean(cleanDiscVnd);
+ const hasCapOnly = Boolean(cleanMaxDisc);
  const hasPct = Number.isSafeInteger(raw.discount_pct) && raw.discount_pct > 0 && raw.discount_pct <= 90;
  const hasShip = raw.is_freeship === true;
- if (!hasMoney && !hasPct && !hasShip) {
+ if (!hasMoney && !hasCapOnly && !hasPct && !hasShip) {
   return {drop: 'BENEFIT_MISSING_OR_TOO_SMALL', title};
  }
  const wrapped = wrapLazadaAffiliateUrl(raw.destination_url);
@@ -184,15 +196,15 @@ function buildValidatedOffer(raw, {now}) {
    platform: 'lazada',
    title: title.length > 140 ? title.slice(0, 137) + '…' : title,
    code: null,
-   kind: hasShip && !hasMoney && !hasPct ? 'FREESHIP' : 'AUTO_APPLY',
+   kind: isUptoAmount ? 'AUTO_APPLY' : (hasShip && !hasMoney && !hasPct ? 'FREESHIP' : 'AUTO_APPLY'),
    scope: raw.scope === 'shop' ? 'shop' : (raw.scope === 'category' ? 'category' : 'platform_wide'),
    partner: raw.partner || detectPartner(title),
-   ...(hasMoney ? {discount_vnd: raw.discount_vnd} : {}),
+   ...(cleanDiscVnd ? {discount_vnd: cleanDiscVnd} : {}),
    ...(hasPct ? {discount_pct: raw.discount_pct} : {}),
-   ...(Number.isSafeInteger(raw.max_discount_vnd) && raw.max_discount_vnd > 0 ? {max_discount_vnd: raw.max_discount_vnd} : {}),
-   upto: raw.upto === true,
+   ...(cleanMaxDisc ? {max_discount_vnd: cleanMaxDisc} : {}),
+   upto: isUptoAmount || raw.upto === true,
    ...(Number.isSafeInteger(raw.min_spend_vnd) && raw.min_spend_vnd > 0 ? {min_spend_vnd: raw.min_spend_vnd} : {}),
-   is_freeship: hasShip,
+   is_freeship: hasShip && !isUptoAmount,
    expires_at: expIso,
    observed_at: obsIso,
    source: raw.source,
@@ -505,8 +517,9 @@ export async function runLazadaOffersJob({
  });
 
  const completeCount = allOffers.filter(isCompleteOffer).length;
- const ok = allOffers.length >= minOffers;
- const code = ok ? 'OK' : 'BELOW_MIN_OFFERS';
+ const effectiveMin = Math.max(1, Number.isInteger(minOffers) ? minOffers : MIN_OFFERS_DEFAULT);
+ const ok = allOffers.length > 0 && allOffers.length >= effectiveMin;
+ const code = allOffers.length === 0 ? 'ZERO_OFFERS' : (ok ? 'OK' : 'BELOW_MIN_OFFERS');
  const day = new Date(now).toISOString().slice(0, 10);
  const file = join(outDir, `offers-${day}.json`);
  const payload = {
@@ -518,16 +531,21 @@ export async function runLazadaOffersJob({
   status: code,
   count: allOffers.length,
   complete_count: completeCount,
-  min_required: minOffers,
+  min_required: effectiveMin,
   offers: allOffers,
   dropped,
   warnings
  };
- await writeFile(file, JSON.stringify(payload, null, 1));
+ if (ok) {
+  const tmp = `${file}.tmp-${process.pid}-${Date.now()}`;
+  await writeFile(tmp, JSON.stringify(payload, null, 1) + '\n');
+  await rename(tmp, file);
+ }
  return {ok, code, file, count: allOffers.length, complete_count: completeCount, offers: allOffers, dropped, warnings};
 }
 
-if (process.argv[1] && import.meta.url.endsWith(process.argv[1].replace(/\\/g, '/').split('/').pop())) {
+const isMain = process.argv[1] && resolve(process.argv[1]) === fileURLToPath(import.meta.url);
+if (isMain) {
  const idx = process.argv.indexOf('--out-dir');
  const outDir = idx > 0 ? process.argv[idx + 1] : 'state/inbox/lazada';
  const r = await runLazadaOffersJob({outDir});
@@ -536,6 +554,17 @@ if (process.argv[1] && import.meta.url.endsWith(process.argv[1].replace(/\\/g, '
   a[k] = (a[k] || 0) + 1;
   return a;
  }, {});
- console.log(`[lazada-offers] status=${r.code} ok=${r.ok} offers=${r.count} complete=${r.complete_count} warnings=${JSON.stringify(r.warnings)} dropped=${JSON.stringify(why)} out=${r.file}`);
- process.exit(r.ok ? 0 : 2);
+ console.log(JSON.stringify({
+  job: 'lazada-offers',
+  status: r.code,
+  ok: r.ok,
+  total_rows: r.count,
+  records: r.count,
+  offers: r.count,
+  complete: r.complete_count,
+  warnings: r.warnings,
+  dropped: why,
+  out: r.file
+ }));
+ process.exit(r.ok && r.count > 0 ? 0 : 2);
 }

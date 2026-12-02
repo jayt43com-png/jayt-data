@@ -120,18 +120,49 @@ test('runLazadaOffersJob deduplicates across sources, ranks complete first, and 
   const saved = JSON.parse(await readFile(okRes.file, 'utf8'));
   assert.equal(saved.schema, LAZADA_OFFERS_SCHEMA);
 
-  const lowRes = await runLazadaOffersJob({
+  const zeroRes = await runLazadaOffersJob({
    outDir: dir,
    now: NOW,
+   minOffers: 0,
    fetchImpl: async () => new Response('', {status: 500}),
    sleepImpl: async () => {},
    retries: 0
   });
-  assert.equal(lowRes.ok, false);
-  assert.equal(lowRes.code, 'BELOW_MIN_OFFERS');
+  assert.equal(zeroRes.ok, false);
+  assert.equal(zeroRes.code, 'ZERO_OFFERS');
+  assert.equal(zeroRes.count, 0);
+  // Existing valid file must NOT be overwritten by a 0-row failure.
+  const preserved = JSON.parse(await readFile(okRes.file, 'utf8'));
+  assert.equal(preserved.count, 11);
+
+  const belowRes = await runLazadaOffersJob({
+   outDir: dir,
+   now: NOW,
+   fetchImpl: async url => url === LAZADA_OFFER_SOURCES.dorabotPage
+    ? new Response(dorabotHtml, {status: 200})
+    : new Response('', {status: 500}),
+   sleepImpl: async () => {},
+   retries: 0
+  });
+  assert.equal(belowRes.ok, false);
+  assert.equal(belowRes.code, 'BELOW_MIN_OFFERS');
+  assert.equal(belowRes.count, 2);
  } finally {
   await rm(dir, {recursive: true, force: true});
  }
+});
+
+test('cloud-feed-jobs wires lazada-offers-job and reports HELD (ZERO_OFFERS) when 0 rows', async () => {
+ const src = await readFile(new URL('../scripts/cloud-feed-jobs.mjs', import.meta.url), 'utf8');
+ assert.ok(src.includes("import {runLazadaOffersJob} from './lazada-offers-job.mjs'"));
+ assert.ok(src.includes('await runLazadaOffersJob('));
+ assert.ok(src.includes("LAZADA_OFFERS_HELD"));
+ const wf = await readFile(new URL('../.github/workflows/feed-jobs.yml', import.meta.url), 'utf8');
+ assert.ok(wf.includes('node scripts/lazada-offers-job.mjs'));
+ const jobSrc = await readFile(new URL('../scripts/lazada-offers-job.mjs', import.meta.url), 'utf8');
+ assert.ok(jobSrc.includes('total_rows: r.count'));
+ assert.ok(jobSrc.includes('records: r.count'));
+ assert.ok(jobSrc.includes('process.exit(r.ok && r.count > 0 ? 0 : 2)'));
 });
 
 test('cellphones-partner-offers-job parses official thanh toan sau cung & hoa don toi thieu, never invents missing min_spend, and parses iPrice complete offers', async () => {

@@ -155,6 +155,11 @@ jobs:
           elif [ "${{ github.event_name }}" = "workflow_dispatch" ] || [ "${{ github.event.schedule }}" = "0 */2 * * *" ]; then
             node scripts/community-deals-job.mjs --live
           fi
+      - name: Lazada & CellphoneS public offers contract (offline)
+        run: node --test tests/lazada-and-cellphones-offers.test.mjs
+      - name: Refresh Lazada public offers (every 2 hours; exit 2 on 0 rows or <10)
+        if: env.FIXTURES != 'true' && (github.event_name == 'workflow_dispatch' || github.event.schedule == '0 */2 * * *')
+        run: node scripts/lazada-offers-job.mjs
       - name: Resolver redirect and coupon readiness gates (offline)
         run: node --test tests/link-resolver.test.mjs
       - name: Da Nang V2-249 sources, V2-259 ledger and V2-260 showtimes (every 2 hours)
