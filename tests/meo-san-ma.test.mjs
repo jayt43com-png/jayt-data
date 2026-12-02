@@ -289,3 +289,129 @@ test('biên: ranh giới hết hạn đúng 1ms, đúng 22 vs 23 từ, và tính
     assert.equal(futureRes[cat].length, 0, `${cat} phải tự rơi hết khi qua hạn`);
   }
 });
+
+test('âm trung thực hạn & khoảng giảm: nguồn thiếu hạn thật (TTL 72h) không được chứa "đến", giữ nguyên khoảng giảm và điều kiện ngắn', () => {
+  const genAt = '2026-12-02T09:45:19.585Z';
+  const ttl72h = '2026-12-05T09:45:19.585Z'; // generatedAt + 72h (hạn kỹ thuật, không phải hạn thật của quán)
+  const snap = {
+    generatedAt: genAt,
+    shelves: [
+      {
+        id: 'danang-coffee',
+        items: [
+          {
+            id: 'cf-hl',
+            name_vi: 'Highlands Coffee',
+            evoucher_go: ROUTE_A,
+            expiresAt: ttl72h,
+            deal_badge: 'Giảm 20K–35K đơn nhóm sáng & chiều',
+          },
+          {
+            id: 'cf-kt',
+            name_vi: 'Katinat Saigon Kafe — Bạch Đằng',
+            evoucher_go: ROUTE_B,
+            expiresAt: ttl72h,
+            deal_badge: 'Ưu đãi E-voucher & Ví điện tử giảm 15K khung chiều',
+          },
+          {
+            id: 'cf-pl',
+            name_vi: 'Phúc Long Coffee & Tea — Nguyễn Văn Linh',
+            evoucher_go: ROUTE_C,
+            expiresAt: ttl72h,
+            deal_badge: 'E-voucher giảm 20% Trà Đào Cam Sả & Trà Sữa Ô Long',
+          },
+        ],
+      },
+      {
+        id: 'danang-places',
+        items: [
+          {
+            id: 'fd-lot',
+            name_vi: 'Lotteria Vincom Ngô Quyền',
+            evoucher_go: ROUTE_D,
+            expiresAt: ttl72h,
+            deal_badge: 'Combo Gà Sốt Đậu 69K · Săn mã E-voucher giảm 15K–25K',
+          },
+          {
+            id: 'fd-gogi',
+            name_vi: 'GoGi House — Nguyễn Văn Linh',
+            evoucher_go: ROUTE_E,
+            expiresAt: ttl72h,
+            deal_badge: 'Áp E-voucher Golden Gate Shopee/Lazada giảm 15%–20% tổng hóa đơn',
+          },
+          {
+            id: 'fd-kichi',
+            name_vi: 'Kichi-Kichi Lẩu Băng Chuyền — Vincom Ngô Quyền',
+            evoucher_go: ROUTE_F,
+            expiresAt: ttl72h,
+            deal_badge: 'Buffet trưa T2–T6 chỉ 199K · Ghép E-voucher Golden Gate giảm thêm',
+          },
+        ],
+      },
+    ],
+  };
+
+  // Không truyền venuePromos -> rơi về danang-coffee & danang-places vốn chỉ có TTL 72h
+  const res = buildMeoTheoLoai({
+    snapshot: snap,
+    venuePromos: [],
+    allowedSnapshotRoutes: ALLOWED_ROUTES,
+    now: NOW,
+  });
+
+  assert.equal(res['ca-phe'].length, 3);
+  assert.equal(res['do-an'].length, 3);
+
+  for (const m of [...res['ca-phe'], ...res['do-an']]) {
+    assert.equal(m.has_real_expiry, false);
+    assert.equal(m.expires_at, ttl72h, 'Vẫn giữ expires_at TTL để tự rơi khi quá hạn');
+    assert.equal(/(?<![\p{L}\p{N}])đến(?![\p{L}\p{N}])/iu.test(m.text), false, `Không được in 'đến' khi thiếu hạn thật: ${m.text}`);
+    assert.equal(/\b05\/12\b/.test(m.text), false, `Không được in hạn tự đặt 05/12: ${m.text}`);
+  }
+
+  const hl = res['ca-phe'].find((x) => x.text.includes('Highlands'));
+  assert.ok(hl);
+  assert.match(hl.text, /20\.000–35\.000đ/, `Phải giữ đúng khoảng 20.000–35.000đ: ${hl.text}`);
+  assert.match(hl.text, /đơn nhóm sáng, chiều/, `Phải giữ điều kiện gốc: ${hl.text}`);
+
+  const kt = res['ca-phe'].find((x) => x.text.includes('Katinat'));
+  assert.ok(kt);
+  assert.match(kt.text, /buổi chiều/, `Phải giữ điều kiện buổi chiều: ${kt.text}`);
+
+  const lot = res['do-an'].find((x) => x.text.includes('Lotteria'));
+  assert.ok(lot);
+  assert.match(lot.text, /15\.000–25\.000đ/, `Phải giữ đúng khoảng 15.000–25.000đ: ${lot.text}`);
+
+  const gogi = res['do-an'].find((x) => x.text.includes('GoGi'));
+  assert.ok(gogi);
+  assert.match(gogi.text, /15%–20%/, `Phải giữ đúng khoảng 15%–20%: ${gogi.text}`);
+  assert.match(gogi.text, /tổng hóa đơn/, `Phải giữ điều kiện tổng hóa đơn: ${gogi.text}`);
+
+  // Kiểm tra TTL vẫn tự rơi sau 72h
+  const afterTtl = buildMeoTheoLoai({
+    snapshot: snap,
+    venuePromos: [],
+    allowedSnapshotRoutes: ALLOWED_ROUTES,
+    now: Date.parse('2026-12-06T00:00:00Z'),
+  });
+  assert.equal(afterTtl['ca-phe'].length, 0);
+  assert.equal(afterTtl['do-an'].length, 0);
+
+  // validateMeoEntry chặn cứng nếu ai đó cố in 'đến dd/mm' lên mẹo has_real_expiry=false
+  const fakeDeadline = validateMeoEntry(
+    {
+      id: 'meo:fake:1',
+      category: 'ca-phe',
+      text: 'Highlands bớt 20.000–35.000đ đơn nhóm sáng, chiều đến 05/12; mở e-voucher.',
+      go_path: ROUTE_A,
+      expires_at: ttl72h,
+      has_real_expiry: false,
+      source_field: 'shelves[danang-coffee].deal_badge',
+      fields: { venue: 'Highlands' },
+      trigger: 'ttl > now',
+    },
+    { now: NOW, allowedSnapshotRoutes: ALLOWED_ROUTES },
+  );
+  assert.equal(fakeDeadline.ok, false);
+  assert.equal(fakeDeadline.reason, 'synthetic_expiry_in_text');
+});
