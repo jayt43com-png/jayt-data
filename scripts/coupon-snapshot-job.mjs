@@ -10,7 +10,7 @@ const DEFAULT_OUTPUT = new URL('../state/inbox/coupons-accesstrade.json', import
 const merchantFor = value => {
  if (typeof value !== 'string') return '';
  const key = value.trim().toLowerCase();
- return ({tiktok_cps: 'tiktokshop', 'tiktok-shop': 'tiktokshop', tikivn: 'tiki'})[key] ?? key;
+ return ({tiktok_cps: 'tiktokshop', tiktok: 'tiktokshop', 'tiktok-shop': 'tiktokshop', tikivn: 'tiki'})[key] ?? key;
 };
 const allowedMerchantsFor = channels => {
  const list = ['lazada', 'tiktokshop', 'shopee', 'tiki'];
@@ -28,9 +28,9 @@ const readCampaignId = row => {
  return {value: '', exact: false};
 };
 const fields = ['id', 'merchant', 'campaign_id', 'status', 'time_left', 'name', 'content', 'link', 'aff_link',
- 'start_time', 'end_time', 'discount_value', 'discount_percentage', 'max_value', 'minimum_spend', 'shop_id', 'observed_at',
+ 'start_time', 'end_time', 'discount_value', 'discount_percentage', 'max_value', 'minimum_spend', 'min_spend', 'shop_id', 'scope', 'observed_at',
  'payment_method', 'stackable_with_platform_coupon', 'stackability_source_url'];
-const couponFields = ['coupon_code', 'coupon_desc', 'start_time', 'end_time', 'discount_value', 'discount_percentage', 'max_value', 'minimum_spend',
+const couponFields = ['coupon_code', 'coupon_desc', 'start_time', 'end_time', 'discount_value', 'discount_percentage', 'max_value', 'minimum_spend', 'min_spend',
  'payment_method', 'stackable_with_platform_coupon', 'stackability_source_url'];
 const pick = (row, keys) => Object.fromEntries(keys.filter(key => Object.hasOwn(row, key)).map(key => [key, row[key]]));
 const need = (ok, code) => { if (!ok) throw Error(code); };

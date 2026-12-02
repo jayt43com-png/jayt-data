@@ -13,7 +13,11 @@ export {bestCouponForBasket} from '../lib/coupon-benefits.mjs';
 export const PLATFORMS = ['shopee', 'lazada', 'tiktokshop', 'tiki', 'cellphones'];
 export const COUPON_JOBS = ['coupon-shopee', 'coupon-lazada', 'coupon-tiktokshop', 'coupon-tiki-cellphones', 'coupon-tiki', 'coupon-cellphones'];
 const aliases = {tikivn: 'tiki', tiktok_cps: 'tiktokshop', tiktok: 'tiktokshop', 'tiktok-shop': 'tiktokshop'};
-const merchantFor = value => aliases[value] ?? value;
+const merchantFor = value => {
+ if (typeof value !== 'string') return value;
+ const key = value.trim().toLowerCase();
+ return aliases[key] ?? key;
+};
 const allowed = (job, merchant) => job === 'coupon-tiki-cellphones' ? ['tiki', 'cellphones'].includes(merchant) : job === 'coupon-' + merchant;
 const approvedConfig = (merchant, provider, config) => merchant === 'lazada' && provider === 'ACCESSTRADE' && config.lazada_at_approved === true ?
  {...config, channels: {...config.channels, lazada: {...config.channels.lazada, campaign: 'APPROVED', publication: 'ALLOWED_WITH_GUARD'}}} : config;
@@ -37,7 +41,7 @@ export function collectMultiCoupons(input = {}, {jobs = COUPON_JOBS, now = Date.
   if (!row || typeof row !== 'object' || !coupon || typeof coupon !== 'object') return reject('CODE_INVALID');
   if (typeof row.aff_link !== 'string' || !row.aff_link.trim()) return reject('MISSING_AFF_LINK');
   if (/(?:thực phẩm chức năng|\btpcn\b|cá cược|crypto|cho vay)/iu.test([row.name, row.content, coupon.coupon_desc].join(' '))) return reject('EXCLUDED_OFFER');
-  const c = classifyCoupon(row, coupon);
+  const c = classifyCoupon({...row, merchant}, coupon);
   const nums = [c.discount_value, c.discount_percentage, c.max_value, c.minimum_spend, c.coin_value, c.coin_percentage, c.coin_cap];
   if (nums.some(value => value !== null && (!Number.isSafeInteger(value) || value < 0 || value > 1000000000)) || c.discount_percentage > 100 || c.coin_percentage > 100) return reject('BENEFIT_INVALID');
   if (c.kind === 'AMBIGUOUS') return reject('BENEFIT_AMBIGUOUS');

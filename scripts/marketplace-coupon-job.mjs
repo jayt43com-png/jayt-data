@@ -7,13 +7,18 @@ import {minimum} from '../src/normalize.js';
 import {voucherMinimumFromContent} from '../lib/vouchers/voucher-normalizer.mjs';
 import {parseLazAffiliateCsv} from './lazada-feed-job.mjs';
 
-const JOBS = ['coupon-lazada', 'coupon-tiktokshop', 'coupon-freeship'];
+const PLATFORMS = ['shopee', 'lazada', 'tiktokshop', 'tiki', 'cellphones'];
+const JOBS = ['coupon-shopee', 'coupon-lazada', 'coupon-tiktokshop', 'coupon-tiki', 'coupon-cellphones', 'coupon-freeship'];
 const ENDPOINT = 'https://api.accesstrade.vn/v1/offers_informations/coupon';
 const TTL = 48 * 3600000;
 const text = value => typeof value === 'string' ? value.normalize('NFC').replace(/<[^>]*>/g, ' ').replace(/[<>]/g, ' ').replace(/\s+/g, ' ').trim().slice(0, 12000) : '';
 const number = value => value === undefined || value === null || value === '' ? null :
  (typeof value === 'number' || typeof value === 'string' && /^\d+$/.test(value)) && Number.isSafeInteger(Number(value)) ? Number(value) : NaN;
-const merchantFor = value => ({tiktok_cps: 'tiktokshop', 'tiktok-shop': 'tiktokshop', tikivn: 'tiki'})[value] ?? value;
+const merchantFor = value => {
+ if (typeof value !== 'string') return value;
+ const key = value.trim().toLowerCase();
+ return ({tiktok_cps: 'tiktokshop', tiktok: 'tiktokshop', 'tiktok-shop': 'tiktokshop', tikivn: 'tiki'})[key] ?? key;
+};
 function sourceUrl(value) {
  try { const url = new URL(value); return url.protocol === 'https:' && !url.username && !url.password && !url.port && !url.hash ? url : null; } catch { return null; }
 }
@@ -24,7 +29,8 @@ function inferredBenefit(title) {
  return unit === '%' ? {discount_percentage: value} : {discount_value: value * (/^(k|nghìn)$/i.test(unit) ? 1000 : 1)};
 }
 export function parseCoupon(row, coupon, context) {
- const {provider, merchant, observedAt, endpoint, now, config} = context;
+ const {provider, observedAt, endpoint, now, config} = context ?? {};
+ const merchant = merchantFor(context?.merchant);
  const reject = reason => ({reason});
  const id = text(typeof row?.id === 'number' && Number.isSafeInteger(row.id) ? String(row.id) : row?.id), code = coupon?.coupon_code;
  if (!id) return reject('MISSING_ID');
@@ -37,7 +43,12 @@ export function parseCoupon(row, coupon, context) {
   const offers = context.allowOffers === true && url?.pathname === '/v1/offers_informations';
   if (url?.origin !== 'https://api.accesstrade.vn' || !offers && (url.pathname !== '/v1/offers_informations/coupon' || url.searchParams.get('is_next_day_coupon') !== 'false')) return reject('COUPON_ENDPOINT_REQUIRED');
   if (row.status !== 1 || /hết hạn|expired|kết thúc/iu.test(text(row.time_left))) return reject('PROVIDER_STATUS_NOT_ACTIVE');
-  if (String(row.campaign_id) !== config.channels[merchant]?.campaignId) return reject('CAMPAIGN_MISMATCH');
+  const expectedCampaignId = typeof config?.channels?.[merchant]?.campaignId === 'string' ? config.channels[merchant].campaignId.trim() : '';
+  const rowCampaignId = typeof row.campaign_id_str === 'string' && row.campaign_id_str.trim() ? row.campaign_id_str.trim()
+   : typeof row.campaign_id === 'string' ? row.campaign_id.trim()
+   : typeof row.campaign_id === 'bigint' ? row.campaign_id.toString()
+   : typeof row.campaign_id === 'number' && Number.isSafeInteger(row.campaign_id) ? String(row.campaign_id) : '';
+  if (!expectedCampaignId || rowCampaignId !== expectedCampaignId) return reject('CAMPAIGN_MISMATCH');
  }
  const captured = sourceTime(observedAt), ownCapture = row.observed_at === undefined ? captured : sourceTime(row.observed_at);
  if (!Number.isFinite(captured) || captured > now || now - captured >= TTL || !Number.isFinite(ownCapture) || ownCapture > captured || now - ownCapture >= TTL) return reject('SOURCE_STALE_OR_FUTURE');
@@ -57,12 +68,13 @@ export function parseCoupon(row, coupon, context) {
   return value === null || value === 0 ? voucherMinimumFromContent(row.content) : value;
  };
  const spend = merchant === 'tiki' ? context.classification ? context.classification.minimum_spend : tikiSpend() :
-  number(coupon.minimum_spend ?? row.minimum_spend ?? minimum(text(row.content) + ' ' + title, 'shopee'));
+  number(coupon.minimum_spend ?? coupon.min_spend ?? row.minimum_spend ?? row.min_spend ?? minimum(text(row.content) + ' ' + title, 'shopee'));
  if ([value, percentage, cap, spend].some(v => v !== null && (!Number.isFinite(v) || v < 0)) || percentage > 100 || value > 1000000000 || cap > 1000000000 || spend > 1000000000 || value > 0 && cap > 0 && value > cap) return reject('BENEFIT_INVALID');
  const freeship = context.classification?.freeship ?? /(?:\bfreeship\b|miễn phí (?:vận chuyển|giao hàng))/iu.test(title + ' ' + description);
  if (!freeship && !(value > 0 || percentage > 0) && context.allowCoins !== true) return reject('BENEFIT_MISSING');
  const source = sourceUrl(row.link);
- if (!source || ![config.channels[merchant]?.domain, 'www.' + config.channels[merchant]?.domain].includes(source.hostname)) return reject('SOURCE_URL_INVALID');
+ const domain = config?.channels?.[merchant]?.domain;
+ if (!source || !domain || ![domain, 'www.' + domain].includes(source.hostname)) return reject('SOURCE_URL_INVALID');
  const shop = text(String(row.shop_id ?? ''));
  const record = {id: `${merchant}:${provider}:${id}:${code}`, code, merchant, platform: merchant, title, description,
   kind: freeship ? 'FREESHIP' : 'DISCOUNT', minimum_spend: spend, discount_value: value, discount_percentage: percentage, max_value: cap,
@@ -98,7 +110,7 @@ export function collectMarketplaceCoupons({accessTrade, lazAffiliateCsv} = {}, {
   fixtureOnly ||= batch.fixtureOnly || row?.fixture_only === 'true';
   const merchant = merchantFor(row?.merchant);
   if (job !== 'coupon-freeship' && merchant !== job.slice(7)) continue;
-  if (!['lazada', 'tiktokshop', 'shopee', 'tiki'].includes(merchant)) { held.push({provider: batch.provider, row: index + 1, reason: 'MERCHANT_INVALID'}); continue; }
+  if (!PLATFORMS.includes(merchant)) { held.push({provider: batch.provider, row: index + 1, reason: 'MERCHANT_INVALID'}); continue; }
   const coupons = Array.isArray(row?.coupons) && row.coupons.length ? row.coupons : [null];
   for (const [couponIndex, coupon] of coupons.entries()) {
    const result = parseCoupon(row, coupon, {...batch, merchant, observedAt: batch.observedAt ?? row?.observed_at, now, config});
