@@ -84,7 +84,21 @@ export async function runDanangOsm({root = '.', now = Date.now(), fetchImpl = gl
  await rename(file + '.tmp', file);
  return {status: 'READY', addresses: out.addresses, venues: out.venues.length, cinemas: out.cinemas.length, byCategory, held: out.held};
 }
+export async function runDanangOsmCli(options = {}, {run = runDanangOsm, log = console.log, error = console.error} = {}) {
+ try {
+  const result = await run(options);
+  log(JSON.stringify(result));
+  if (result?.status !== 'READY') {
+   error('LEO_THANG ' + (result?.reason || 'DANANG_OSM_HELD'));
+   return {exitCode: 2, result};
+  }
+  return {exitCode: 0, result};
+ } catch (err) {
+  error('LEO_THANG DANANG_OSM_FAILED', err?.message ?? String(err));
+  return {exitCode: 1, error: err};
+ }
+}
 if (process.argv[1] && import.meta.url === pathToFileURL(process.argv[1]).href) {
- try { const result = await runDanangOsm(); console.log(JSON.stringify(result)); if (result.status !== 'READY') process.exitCode = 2; }
- catch (error) { console.error('DANANG_OSM_FAILED', error.message); process.exitCode = 1; }
+ const {exitCode} = await runDanangOsmCli();
+ if (exitCode) process.exitCode = exitCode;
 }

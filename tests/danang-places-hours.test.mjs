@@ -142,3 +142,144 @@ test('dữ liệu thật offline: 24/24 quán danang-places (và 8/8 top đầu)
   bad_names: badNames.length
  }));
 });
+
+import {mkdtempSync, rmSync} from 'node:fs';
+import {tmpdir} from 'node:os';
+import {join} from 'node:path';
+import {spawnSync} from 'node:child_process';
+import {fileURLToPath} from 'node:url';
+import {runDanangOsmCli} from '../scripts/danang-osm-job.mjs';
+
+test('runDanangOsmCli: nguồn hợp lệ -> READY, mã thoát 0, không phát LEO_THANG', async t => {
+ const dir = mkdtempSync(join(tmpdir(), 'jayt-osm-cli-'));
+ t.after(() => rmSync(dir, {recursive: true, force: true}));
+ const payload = {
+  elements: [
+   {
+    type: 'node',
+    id: 101,
+    lat: 16.06,
+    lon: 108.22,
+    tags: {
+     amenity: 'restaurant',
+     name: 'Mì Quảng Quê Hương',
+     'addr:street': 'Lê Duẩn',
+     opening_hours: 'Mo-Su 07:00-21:00'
+    }
+   }
+  ]
+ };
+ const logs = [], errs = [];
+ const out = await runDanangOsmCli(
+  {
+   root: dir,
+   now: NOW,
+   endpoints: ['https://osm.invalid/overpass'],
+   wait: async () => {},
+   fetchImpl: async () => ({status: 200, json: async () => payload})
+  },
+  {
+   log: (...args) => logs.push(args.join(' ')),
+   error: (...args) => errs.push(args.join(' '))
+  }
+ );
+ assert.equal(out.exitCode, 0);
+ assert.equal(out.result.status, 'READY');
+ assert.equal(out.result.venues, 1);
+ assert.equal(JSON.parse(logs[0]).status, 'READY');
+ assert.equal(errs.length, 0);
+});
+
+test('runDanangOsmCli: HTTP 403, 0 bản ghi hoặc ném lỗi -> mã 2/1 kèm LEO_THANG và lý do', async t => {
+ const dir = mkdtempSync(join(tmpdir(), 'jayt-osm-cli-held-'));
+ t.after(() => rmSync(dir, {recursive: true, force: true}));
+ const capture = () => {
+  const logs = [], errs = [];
+  return {
+   logs,
+   errs,
+   io: {
+    log: (...args) => logs.push(args.join(' ')),
+    error: (...args) => errs.push(args.join(' '))
+   }
+  };
+ };
+
+ const run403 = capture();
+ const out403 = await runDanangOsmCli(
+  {
+   root: dir,
+   endpoints: ['https://osm.invalid/overpass'],
+   wait: async () => {},
+   fetchImpl: async () => ({status: 403})
+  },
+  run403.io
+ );
+ assert.equal(out403.exitCode, 2);
+ assert.deepEqual(JSON.parse(run403.logs[0]), {status: 'HELD', reason: 'OVERPASS_HTTP_403'});
+ assert.match(run403.errs.join('\n'), /LEO_THANG OVERPASS_HTTP_403/);
+
+ const runZero = capture();
+ const outZero = await runDanangOsmCli(
+  {
+   root: dir,
+   endpoints: ['https://osm.invalid/overpass'],
+   wait: async () => {},
+   fetchImpl: async () => ({status: 200, json: async () => ({elements: []})})
+  },
+  runZero.io
+ );
+ assert.equal(outZero.exitCode, 2);
+ const parsedZero = JSON.parse(runZero.logs[0]);
+ assert.equal(parsedZero.status, 'HELD');
+ assert.equal(parsedZero.reason, 'NO_VENUE_WITH_PARSEABLE_HOURS');
+ assert.match(runZero.errs.join('\n'), /LEO_THANG NO_VENUE_WITH_PARSEABLE_HOURS/);
+
+ const runErr = capture();
+ const outErr = await runDanangOsmCli(
+  {
+   root: dir,
+   endpoints: ['https://osm.invalid/overpass'],
+   wait: async () => {},
+   fetchImpl: async () => ({status: 200, json: async () => { throw new Error('JSON_HONG'); }})
+  },
+  runErr.io
+ );
+ assert.equal(outErr.exitCode, 1);
+ assert.match(runErr.errs.join('\n'), /LEO_THANG DANANG_OSM_FAILED/);
+ assert.match(runErr.errs.join('\n'), /JSON_HONG/);
+});
+
+test('CLI danang-osm-job.mjs: tiến trình thật offline gặp HTTP 403, 0 bản ghi hoặc JSON lỗi -> thoát 2/1 và phát LEO_THANG', async t => {
+ const dir = mkdtempSync(join(tmpdir(), 'jayt-osm-proc-'));
+ t.after(() => rmSync(dir, {recursive: true, force: true}));
+ const scriptPath = fileURLToPath(new URL('../scripts/danang-osm-job.mjs', import.meta.url));
+ const runWithPreload = preload => spawnSync(
+  process.execPath,
+  ['--import', 'data:text/javascript,' + encodeURIComponent(preload), scriptPath],
+  {cwd: dir, encoding: 'utf8', timeout: 15000}
+ );
+
+ const child403 = runWithPreload(
+  'const origSetTimeout = globalThis.setTimeout;' +
+  'globalThis.setTimeout = (fn, ms, ...args) => { if (ms === 4000) { fn(...args); return 0; } return origSetTimeout(fn, ms, ...args); };' +
+  'globalThis.fetch = async () => ({status: 403});'
+ );
+ assert.equal(child403.status, 2);
+ assert.equal(JSON.parse(child403.stdout.trim()).reason, 'OVERPASS_HTTP_403');
+ assert.match(child403.stderr, /LEO_THANG OVERPASS_HTTP_403/);
+
+ const childZero = runWithPreload(
+  'globalThis.fetch = async () => ({status: 200, json: async () => ({elements: []})});'
+ );
+ assert.equal(childZero.status, 2);
+ assert.equal(JSON.parse(childZero.stdout.trim()).reason, 'NO_VENUE_WITH_PARSEABLE_HOURS');
+ assert.match(childZero.stderr, /LEO_THANG NO_VENUE_WITH_PARSEABLE_HOURS/);
+
+ const childErr = runWithPreload(
+  'globalThis.fetch = async () => ({status: 200, json: async () => { throw new Error("JSON_HONG"); }});'
+ );
+ assert.equal(childErr.status, 1);
+ assert.match(childErr.stderr, /LEO_THANG DANANG_OSM_FAILED/);
+ assert.match(childErr.stderr, /JSON_HONG/);
+});
