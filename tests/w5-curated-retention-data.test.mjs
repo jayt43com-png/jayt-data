@@ -342,9 +342,9 @@ test('W5-3 [Dương + Biên]: Suy luận 6 quận Đà Nẵng chuẩn, danangLiv
  const snap = {
   generatedAt: genIso,
   danangMenu: [
-   {id: 'menu:mq-1', name: 'Mì Quảng Bà Mua', address: '19 Trần Bình Trọng, Đà Nẵng', district: 'Hải Châu', place_type: 'Quán ăn', shelf: 'danang-places', tags: ['bua_sang', 'bua_trua', 'bua_toi'], open_label: '06:30 - 21:30', price_range: {min_vnd: 25000, max_vnd: 45000}},
-   {id: 'menu:bcc-2', name: 'Bún chả cá Bà Lữ', address: '319 Hùng Vương, Đà Nẵng', district: 'Thanh Khê', place_type: 'Quán ăn', shelf: 'danang-places', tags: ['bua_sang', 'bua_trua', 'bua_toi', 'an_khuya'], open_label: '07:00 - 23:00', price_range: {min_vnd: 20000, max_vnd: 35000}},
-   {id: 'menu:cf-1', name: 'Cộng Cà Phê Bạch Đằng', address: '98 Bạch Đằng, Đà Nẵng', district: 'Hải Châu', place_type: 'Quán cà phê', shelf: 'danang-coffee', tags: [], open_label: '07:00 - 23:30', price_range: {min_vnd: 35000, max_vnd: 65000}}
+   {id: 'menu:mq-1', source_url: 'https://example.vn/mq-1', name: 'Mì Quảng Bà Mua', address: '19 Trần Bình Trọng, Đà Nẵng', district: 'Hải Châu', place_type: 'Quán ăn', shelf: 'danang-places', tags: ['bua_sang', 'bua_trua', 'bua_toi'], open_label: '06:30 - 21:30', price_range: {min_vnd: 25000, max_vnd: 45000}},
+   {id: 'menu:bcc-2', source_url: 'https://example.vn/bcc-2', name: 'Bún chả cá Bà Lữ', address: '319 Hùng Vương, Đà Nẵng', district: 'Thanh Khê', place_type: 'Quán ăn', shelf: 'danang-places', tags: ['bua_sang', 'bua_trua', 'bua_toi', 'an_khuya'], open_label: '07:00 - 23:00', price_range: {min_vnd: 20000, max_vnd: 35000}},
+   {id: 'menu:cf-1', source_url: 'https://example.vn/cf-1', name: 'Cộng Cà Phê Bạch Đằng', address: '98 Bạch Đằng, Đà Nẵng', district: 'Hải Châu', place_type: 'Quán cà phê', shelf: 'danang-coffee', tags: [], open_label: '07:00 - 23:30', price_range: {min_vnd: 35000, max_vnd: 65000}}
   ],
   shelves: [
    {id: 'deals', status: 'READY', emptyReason: null, items: [d1.item, d2.item]}
