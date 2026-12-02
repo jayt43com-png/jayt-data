@@ -1,25 +1,25 @@
 {
  "schema": "lazada-portal-offers-v1",
  "platform": "lazada",
- "observed_at": "2026-12-02T06:24:06.180Z",
+ "observed_at": "2026-12-02T06:49:44.891Z",
  "source": "lazada.vn search listing /catalog/?ajax=true read in Chromium (qa/lazada-catalog-harvest.cjs)",
  "price_verification": "LAZADA_SEARCH_LISTING_READ",
- "count": 20,
+ "count": 14,
  "stats": {
   "requests": 3,
   "rows": 120,
   "blocked": false,
   "perQuery": {
-   "chuột không dây": 12,
-   "bàn phím": 8,
-   "loa bluetooth": 4
+   "chuột không dây": 11,
+   "bàn phím": 4,
+   "loa bluetooth": 2
   }
  },
  "reasons": {
-  "NOT_DOMESTIC": 43,
-  "PRICE": 12,
-  "RATING": 30,
-  "PCT": 8,
+  "NOT_DOMESTIC": 57,
+  "PRICE": 7,
+  "PCT": 12,
+  "RATING": 24,
   "HOST": 3
  },
  "offers": [
@@ -41,7 +41,7 @@
    "query": "chuột không dây",
    "image": "https://vn-live-01.slatic.net/p/c47f2f9e5aa63515351bbcb1eeed963b.png",
    "product_url": "https://www.lazada.vn/products/pdp-i260193101.html",
-   "verified_at": "2026-12-02T06:23:56.949Z"
+   "verified_at": "2026-12-02T06:49:34.324Z"
   },
   {
    "product_id": "525160757",
@@ -61,7 +61,7 @@
    "query": "loa bluetooth",
    "image": "https://vn-live-01.slatic.net/p/bd4b22007f0037f84dde0f71f733a1dd.jpg",
    "product_url": "https://www.lazada.vn/products/pdp-i525160757.html",
-   "verified_at": "2026-12-02T06:24:03.102Z"
+   "verified_at": "2026-12-02T06:49:40.997Z"
   },
   {
    "product_id": "262474482",
@@ -81,7 +81,7 @@
    "query": "chuột không dây",
    "image": "https://vn-live-01.slatic.net/p/df91f70c29bdffd01187fffb92cfdf62.png",
    "product_url": "https://www.lazada.vn/products/pdp-i262474482.html",
-   "verified_at": "2026-12-02T06:23:56.949Z"
+   "verified_at": "2026-12-02T06:49:34.325Z"
   },
   {
    "product_id": "260193102",
@@ -101,7 +101,7 @@
    "query": "chuột không dây",
    "image": "https://vn-live-01.slatic.net/p/c4b3dcbab2acd303fdf3432a28edc63f.png",
    "product_url": "https://www.lazada.vn/products/pdp-i260193102.html",
-   "verified_at": "2026-12-02T06:23:56.949Z"
+   "verified_at": "2026-12-02T06:49:34.325Z"
   },
   {
    "product_id": "1338535789",
@@ -121,7 +121,7 @@
    "query": "bàn phím",
    "image": "https://vn-live-01.slatic.net/p/922592548ab7815b65c7de8be92022de.jpg",
    "product_url": "https://www.lazada.vn/products/pdp-i1338535789.html",
-   "verified_at": "2026-12-02T06:24:00.005Z"
+   "verified_at": "2026-12-02T06:49:37.742Z"
   },
   {
    "product_id": "13403831358",
@@ -141,27 +141,7 @@
    "query": "chuột không dây",
    "image": "https://filebroker-cdn.lazada.vn/kf/Sa888b77efcbb48ab82cc47c9edb6bbf0g.jpg",
    "product_url": "https://www.lazada.vn/products/pdp-i13403831358.html",
-   "verified_at": "2026-12-02T06:23:56.949Z"
-  },
-  {
-   "product_id": "2363855757",
-   "sku_id": "11486415094",
-   "name": "Loa bluetooth không dây mini A005 đèn led theo nhạc âm bass mạnh hỗ trợ lắp thẻ nhớ hàng cao cấp",
-   "name_lang": "vi",
-   "price_vnd": 47000,
-   "listing_price_vnd": 85000,
-   "sale_pct_declared": 45,
-   "price_kind": "LISTING_DISPLAYED_PRICE",
-   "price_verification": "LAZADA_SEARCH_LISTING_READ",
-   "rating": 4.8,
-   "reviews": 859,
-   "brand": "No Brand",
-   "seller": "Hometek",
-   "category_id": "10100399",
-   "query": "loa bluetooth",
-   "image": "https://vn-live-01.slatic.net/p/6758021b255910349d300baafddbfd44.jpg",
-   "product_url": "https://www.lazada.vn/products/pdp-i2363855757.html",
-   "verified_at": "2026-12-02T06:24:03.102Z"
+   "verified_at": "2026-12-02T06:49:34.326Z"
   },
   {
    "product_id": "2290037532",
@@ -181,27 +161,7 @@
    "query": "chuột không dây",
    "image": "https://vn-live-01.slatic.net/p/d35adf13feb19210e5577a7a454f8c57.png",
    "product_url": "https://www.lazada.vn/products/pdp-i2290037532.html",
-   "verified_at": "2026-12-02T06:23:56.949Z"
-  },
-  {
-   "product_id": "729356533",
-   "sku_id": "1863028215",
-   "name": "Loa Bluetooth 5.0 Super BASS Bonks N2 Kết hợp 4 loa in 1 Bass Treble siêu ấm, mẫu loa bluetooth công suất phát nhạc lớn đa năng hiện nay",
-   "name_lang": "vi",
-   "price_vnd": 299000,
-   "listing_price_vnd": 450000,
-   "sale_pct_declared": 34,
-   "price_kind": "LISTING_DISPLAYED_PRICE",
-   "price_verification": "LAZADA_SEARCH_LISTING_READ",
-   "rating": 4.7,
-   "reviews": 469,
-   "brand": "No Brand",
-   "seller": "HÀNG CÔNG NGHỆ MỚI",
-   "category_id": "10100399",
-   "query": "loa bluetooth",
-   "image": "https://vn-live-01.slatic.net/p/d561826262b174d4d833282bd6a53324.jpg",
-   "product_url": "https://www.lazada.vn/products/pdp-i729356533.html",
-   "verified_at": "2026-12-02T06:24:03.102Z"
+   "verified_at": "2026-12-02T06:49:34.325Z"
   },
   {
    "product_id": "3248322753",
@@ -221,47 +181,7 @@
    "query": "bàn phím",
    "image": "https://filebroker-cdn.lazada.vn/kf/Sdb0b5dbd19c242b2bd5a6ef10ddb2d557.png",
    "product_url": "https://www.lazada.vn/products/pdp-i3248322753.html",
-   "verified_at": "2026-12-02T06:24:00.005Z"
-  },
-  {
-   "product_id": "165508478",
-   "sku_id": "181203775",
-   "name": "Bàn phím giả cơ chuyên game LIMEIDE G21/CR260 Led 7 màu (Đen)",
-   "name_lang": "vi",
-   "price_vnd": 125000,
-   "listing_price_vnd": 159000,
-   "sale_pct_declared": 21,
-   "price_kind": "LISTING_DISPLAYED_PRICE",
-   "price_verification": "LAZADA_SEARCH_LISTING_READ",
-   "rating": 4.7,
-   "reviews": 367,
-   "brand": "No Brand",
-   "seller": "NVN-STORE",
-   "category_id": "2161",
-   "query": "bàn phím",
-   "image": "https://vn-live-01.slatic.net/p/6d887ef55bcc04dfe1b9e12c9bf3ad45.jpg",
-   "product_url": "https://www.lazada.vn/products/pdp-i165508478.html",
-   "verified_at": "2026-12-02T06:24:00.005Z"
-  },
-  {
-   "product_id": "213306250",
-   "sku_id": "267145818",
-   "name": "Bàn phím không dây cao cấp dùng cho laptop, PC, Smart TV tăng kèm miếng phủ silicon bảo vệ chống nước, bụi bẩn",
-   "name_lang": "vi",
-   "price_vnd": 210000,
-   "listing_price_vnd": 240000,
-   "sale_pct_declared": 13,
-   "price_kind": "LISTING_DISPLAYED_PRICE",
-   "price_verification": "LAZADA_SEARCH_LISTING_READ",
-   "rating": 4.7,
-   "reviews": 278,
-   "brand": "OEM",
-   "seller": "Titeck Store",
-   "category_id": "4459",
-   "query": "bàn phím",
-   "image": "https://vn-live-01.slatic.net/p/d96f9a39e12283e10f8d62b7fd4db519.jpg",
-   "product_url": "https://www.lazada.vn/products/pdp-i213306250.html",
-   "verified_at": "2026-12-02T06:24:00.005Z"
+   "verified_at": "2026-12-02T06:49:37.742Z"
   },
   {
    "product_id": "279050540",
@@ -281,27 +201,7 @@
    "query": "chuột không dây",
    "image": "https://vn-live-01.slatic.net/p/9129deb88bb17a78627d6b16bdf4ced4.jpg",
    "product_url": "https://www.lazada.vn/products/pdp-i279050540.html",
-   "verified_at": "2026-12-02T06:23:56.950Z"
-  },
-  {
-   "product_id": "2385785080",
-   "sku_id": "11601406477",
-   "name": "Chuột Bluetooth Không Dây Siêu Mỏng Không Gây Tiếng Ồn 800-1600dpi Cho Laptop, Máy Tính, Máy Tính Bảng, Điện Thoại",
-   "name_lang": "vi",
-   "price_vnd": 57000,
-   "listing_price_vnd": 80000,
-   "sale_pct_declared": 29,
-   "price_kind": "LISTING_DISPLAYED_PRICE",
-   "price_verification": "LAZADA_SEARCH_LISTING_READ",
-   "rating": 4.7,
-   "reviews": 230,
-   "brand": "No Brand",
-   "seller": "Townson_Tech",
-   "category_id": "4460",
-   "query": "chuột không dây",
-   "image": "https://vn-live-01.slatic.net/p/7e89675c8603b228698aefe89ac716a6.jpg",
-   "product_url": "https://www.lazada.vn/products/pdp-i2385785080.html",
-   "verified_at": "2026-12-02T06:23:56.950Z"
+   "verified_at": "2026-12-02T06:49:34.326Z"
   },
   {
    "product_id": "294234809",
@@ -321,27 +221,27 @@
    "query": "chuột không dây",
    "image": "https://vn-live-01.slatic.net/p/92e0aa2a30b3cc0b0ec24911e9b7840e.jpg",
    "product_url": "https://www.lazada.vn/products/pdp-i294234809.html",
-   "verified_at": "2026-12-02T06:23:56.949Z"
+   "verified_at": "2026-12-02T06:49:34.326Z"
   },
   {
-   "product_id": "2236971226",
-   "sku_id": "10742843854",
-   "name": "Bàn Phím Máy Tính Gaming Giả Cơ PK100 Có Dây Nút Tròn Led 7 Màu Cực Đẹp",
+   "product_id": "2284449223",
+   "sku_id": "11057867440",
+   "name": "Chuột không dây wireless HP bluetooth bấm êm xài tốt vừa tay cho máy tính và laptop - Mẫu mới",
    "name_lang": "vi",
-   "price_vnd": 151500,
-   "listing_price_vnd": 300000,
-   "sale_pct_declared": 50,
+   "price_vnd": 131000,
+   "listing_price_vnd": 240000,
+   "sale_pct_declared": 45,
    "price_kind": "LISTING_DISPLAYED_PRICE",
    "price_verification": "LAZADA_SEARCH_LISTING_READ",
-   "rating": 4.9,
-   "reviews": 76,
-   "brand": "OEM",
-   "seller": "Vietstore24h",
-   "category_id": "2161",
-   "query": "bàn phím",
-   "image": "https://vn-live-01.slatic.net/p/f61226f7f2f84c65757b390d0f5ad145.png",
-   "product_url": "https://www.lazada.vn/products/pdp-i2236971226.html",
-   "verified_at": "2026-12-02T06:24:00.005Z"
+   "rating": 4.7,
+   "reviews": 170,
+   "brand": "No Brand",
+   "seller": "Phukienpitech",
+   "category_id": "4460",
+   "query": "chuột không dây",
+   "image": "https://vn-live-01.slatic.net/p/8dabce5029db6eb66c7d3ab2359111ed.jpg",
+   "product_url": "https://www.lazada.vn/products/pdp-i2284449223.html",
+   "verified_at": "2026-12-02T06:49:34.326Z"
   },
   {
    "product_id": "2123625790",
@@ -361,7 +261,7 @@
    "query": "bàn phím",
    "image": "https://vn-live-01.slatic.net/p/33e0c6a674ebfbccf1b1339fd802e3d0.jpg",
    "product_url": "https://www.lazada.vn/products/pdp-i2123625790.html",
-   "verified_at": "2026-12-02T06:24:00.005Z"
+   "verified_at": "2026-12-02T06:49:37.742Z"
   },
   {
    "product_id": "2667934060",
@@ -381,7 +281,7 @@
    "query": "bàn phím",
    "image": "https://vn-live-01.slatic.net/p/1aaa4ea97c239b23e5ae6bca20a03177.jpg",
    "product_url": "https://www.lazada.vn/products/pdp-i2667934060.html",
-   "verified_at": "2026-12-02T06:24:00.005Z"
+   "verified_at": "2026-12-02T06:49:37.742Z"
   },
   {
    "product_id": "2500416767",
@@ -401,27 +301,7 @@
    "query": "loa bluetooth",
    "image": "https://sg-test-11.slatic.net/p/18f6d7402d4643145f5b2820c227d691.jpg",
    "product_url": "https://www.lazada.vn/products/pdp-i2500416767.html",
-   "verified_at": "2026-12-02T06:24:03.102Z"
-  },
-  {
-   "product_id": "1496249397",
-   "sku_id": "6261383143",
-   "name": "Bàn phím cơ Gaming Coputa Bàn phím máy tính chơi game có dây LED RGB K100",
-   "name_lang": "vi",
-   "price_vnd": 485000,
-   "listing_price_vnd": 750000,
-   "sale_pct_declared": 35,
-   "price_kind": "LISTING_DISPLAYED_PRICE",
-   "price_verification": "LAZADA_SEARCH_LISTING_READ",
-   "rating": 4.8,
-   "reviews": 51,
-   "brand": "No Brand",
-   "seller": "Coputa",
-   "category_id": "2161",
-   "query": "bàn phím",
-   "image": "https://vn-live-01.slatic.net/p/cc9a55d59f65e40994e6b4e9cecfeb53.jpg",
-   "product_url": "https://www.lazada.vn/products/pdp-i1496249397.html",
-   "verified_at": "2026-12-02T06:24:00.005Z"
+   "verified_at": "2026-12-02T06:49:40.997Z"
   }
  ]
 }
