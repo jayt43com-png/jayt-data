@@ -1,12 +1,14 @@
 import {createReadStream, appendFileSync} from 'node:fs';
 import {readFile} from 'node:fs/promises';
 import {pathToFileURL} from 'node:url';
+import {setTimeout as wait} from 'node:timers/promises';
 import {guardFeed} from '../lib/truth-and-affiliate-guard.mjs';
 import {randomUUID} from 'node:crypto';
 import {feedPriceEvidence} from '../lib/feed-price-evidence.mjs';
 import {appendFeedPriceHistory} from '../lib/feed-price-history.mjs';
 import {smallDealCategory, selectUnder50k} from '../lib/under50k.mjs';
 import {createDeeplinkFactory} from '../lib/deeplink-factory.mjs';
+import {fetchPriceFeed} from '../lib/accesstrade-feed-http.mjs';
 
 // Price observations remain private. Promote proven small deals separately;
 // an unavailable public link must not stop price collection.
@@ -240,7 +242,7 @@ function* batches(items) {
  if (batch.length) yield batch;
 }
 
-export async function runFeedJob(options, {fetchImpl = (...args) => globalThis.fetch(...args), now = Date.now, env = process.env, query:injectedQuery, beforePublish} = {}) {
+export async function runFeedJob(options, {fetchImpl = (...args) => globalThis.fetch(...args), now = Date.now, env = process.env, query:injectedQuery, beforePublish, sleep = (ms, signal) => wait(ms, undefined, {signal})} = {}) {
  let stream, timer, controller;
  const requested_at = iso(now());
  try {
@@ -255,8 +257,8 @@ export async function runFeedJob(options, {fetchImpl = (...args) => globalThis.f
    // 17/11: this machine's DNS drops lookups of datafeed.accesstrade.me now and then (ENOTFOUND, a one-minute blip held the price job 3 runs in a row): retry the connection, not the data.
    let response;
    for (let attempt = 1; ; attempt++) {
-    try { response = await fetchImpl(FEED_URL, {method:'GET', redirect:'manual', signal:controller.signal, headers:{Accept:'text/csv'}}); break; }
-    catch (error) { if (attempt >= 4 || controller.signal.aborted) throw error; await new Promise(resolve => setTimeout(resolve, 10000 * attempt)); }
+    try { response = await fetchPriceFeed(FEED_URL, {method:'GET', redirect:'manual', signal:controller.signal, headers:{Accept:'text/csv'}}, {fetchImpl, now, sleep}); break; }
+    catch (error) { if (error?.http_status === 429 || attempt >= 4 || controller.signal.aborted) throw error; await sleep(10000 * attempt, controller.signal); }
    }
    received_at = iso(now()); stream = response.body;
    need(response.status === 200 && stream, 'FEED_HTTP_FAILED');
@@ -312,7 +314,8 @@ export async function runFeedJob(options, {fetchImpl = (...args) => globalThis.f
  } catch (error) {
   // Only locally defined codes survive; transport errors can echo the token.
   const codes = /^(?:FEED_(?:FIELD_TOO_LARGE|CSV_INVALID|PRICE_INVALID|IDENTITY_INVALID|URL_INVALID|SPID_MISMATCH|IMAGE_INVALID|DISCOUNT_INVALID|CLOCK_INVALID|STALE|HEADER_INVALID|DUPLICATE_SPID|EMPTY|ROWS_BELOW_HALF|JAYT_SPID_MISSING|NO_SELECTION|ITEM_TOO_LARGE|HEADER_OVERRIDE_FORBIDDEN|HTTP_FAILED)|SPID_FILE_INVALID|PREVIOUS_ROWS_INVALID|BOOK_CATEGORIES_INVALID|D1_CONFIG_REQUIRED|D1_REQUEST_FAILED)$/;
-  return {status:'HELD', reason:codes.test(error?.message || '') ? error.message : 'FEED_JOB_FAILED', records:0, ...d1Diagnostics(error)};
+  return {status:'HELD', reason:error?.message === 'FEED_RATE_LIMITED' ? error.message : codes.test(error?.message || '') ? error.message : 'FEED_JOB_FAILED', records:0,
+   ...(error?.http_status === 429 ? {http_status: 429} : {}), ...d1Diagnostics(error)};
  } finally {
   clearTimeout(timer); controller?.abort();
   if (stream?.destroy) stream.destroy();
@@ -347,5 +350,5 @@ if (process.argv[1] && import.meta.url === pathToFileURL(process.argv[1]).href) 
  try { result = await runFeedJob(argumentsFor(process.argv.slice(2))); }
  catch { result = {status:'HELD', reason:'ARGUMENTS_INVALID', records:0}; }
  console.log(JSON.stringify(result));
- if (result.status === 'HELD') process.exitCode = 1;
+ if (result.status === 'HELD') { console.error('LEO_THANG ' + result.reason); process.exitCode = 1; }
 }
