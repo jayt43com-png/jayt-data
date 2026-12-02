@@ -615,7 +615,8 @@ export function capVoucherShelf(shelf, rowsByKey, keepKeys = new Set(), max = VO
   const registryValid = photo?.imageUrl === image || filmFields.poster === image || validateRegistryEntry(registered, {now}).valid;
   const target = shelf(id), itemId = String(row.platform ?? row.merchant ?? row.partner ?? id) + ':' + row.id;
   if (target.items.some(item => item.id === itemId)) return;
-  if (!rejected && registryValid) mediaImages.set(itemId, photo ? {...photo, ...(photo.candidate?.provider === 'official-feed' ? {feedUrl: photo.imageUrl} : {})} : registered);
+  if (!rejected && registryValid) mediaImages.set(itemId, photo ? {...photo, ...(photo.candidate?.provider === 'official-feed' ? {feedUrl: photo.imageUrl} : {})} :
+   filmFields.poster === image ? {...registered, feedUrl: image} : registered);
   copySources.set(id + ':' + itemId, row);
   target.items.push({id: itemId, rank: target.items.length + 1, title, platform: text(row.platform ?? row.merchant ?? row.partner) ?? 'local',
    image: registryValid && safeImage(image) ? image : null,
