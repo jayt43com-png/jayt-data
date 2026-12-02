@@ -353,6 +353,11 @@ export function collectDeals(pages, {domain, approvedCategories = [], previousRo
  need(total > 0, 'DEAL_EMPTY');
  if (cellphones) need(structured * 10 >= total, 'DEAL_SOURCE_STRUCTURE_BELOW_TENTH');
  need(total * 2 >= previousRows, 'DEAL_ROWS_BELOW_HALF');
+ // Preserve rejection counts when no Tiki row survives; the generic error alone
+ // cannot distinguish missing prices, inactive deals or invalid affiliate links.
+ if (domain === 'tiki.vn' && !records.length) throw Object.assign(Error('DEAL_NO_SELECTION'), {
+  selection: {total_rows: total, structured_rows: structured, held: held.length,
+   held_reasons: countHeldReasons(held), duplicates: duplicates.length}});
  need(records.length > 0 || references.length > 0, 'DEAL_NO_SELECTION');
  return {records, references, held, duplicates, total_rows: total, structured_rows: structured, observed_at: pages[0].evidence.observed_at};
 }
@@ -553,7 +558,7 @@ export async function runDealJob(options, dependencies = {}) {
 }
 
 async function runDealSourceJob(options, {fetchImpl = (...args) => globalThis.fetch(...args), now = Date.now, env = process.env, query: injectedQuery, stateDir, d1Options, beforePublish, sourceMedian = 282} = {}) {
- let delta;
+ let delta, feed;
  const requested_at = iso(now());
  let price_check;
  try {
@@ -586,7 +591,7 @@ async function runDealSourceJob(options, {fetchImpl = (...args) => globalThis.fe
   const safety = gateSafetyInput(pages.map(page => ({records: page.rows.map(row => ({...row,
    name: decodeFeedText(row?.name), observedPrice: money(row?.discount)}))})), {now: now()});
   await writeSafetyAudit(safety.audit);
-  const feed = collectDeals(pages, {domain: options.domain, approvedCategories, previousRows, now: now()});
+  feed = collectDeals(pages, {domain: options.domain, approvedCategories, previousRows, now: now()});
   // In deal_feed, merchant is a display/shop name. The validated domain identifies
   // the channel; keep the original merchant in the records written below.
   const checkGuard = () => guardFeed([...feed.records, ...feed.references].map(r => ({...r, merchant: undefined})), {now: now()});
@@ -671,13 +676,18 @@ async function runDealSourceJob(options, {fetchImpl = (...args) => globalThis.fe
   await delta.commit([{total_rows: feed.total_rows, selected_rows: feed.records.length}, ...recent.results], runId);
   return {status: 'PUBLISHED', ...(stop === 'RATE_LIMITED_PARTIAL' ? {stop, pages_missing: partial} : {}), changed_records: delta.changed.length, removed_records: delta.removed.length, total_rows: feed.total_rows, records: feed.records.length, held: feed.held.length, held_reasons: countHeldReasons(feed.held), duplicates: feed.duplicates.length, observed_at: feed.observed_at, ...verification};
  } catch (error) {
+  // Keep only aggregate selection diagnostics, including price-check removals.
+  // Raw source rows and provider error text must never enter the job result.
+  const selection = options.domain === 'tiki.vn' ? (feed ? {total_rows: feed.total_rows,
+   structured_rows: feed.structured_rows, held: feed.held.length,
+   held_reasons: countHeldReasons(feed.held), duplicates: feed.duplicates.length} : error.selection ?? {}) : {};
   if (/^CLOUD_(?:AFFILIATE_REDIRECT_HELD|AFFILIATE_CHECK_BUDGET_HELD|TRUTH_GUARD_HELD|HONESTY_GATE_HELD)$/.test(error.message ?? '')) return {
    status: options.domain === 'cellphones.com.vn' && error.message === 'CLOUD_AFFILIATE_REDIRECT_HELD' ? 'LOCAL_ONLY' : 'HELD',
-   reason: error.message, records: 0, writes: 0, ...diagnose(error), ...(price_check ? {price_check} : {}), ...(error.detail ? {detail: error.detail} : {})};
+   reason: error.message, records: 0, writes: 0, ...selection, ...diagnose(error), ...(price_check ? {price_check} : {}), ...(error.detail ? {detail: error.detail} : {})};
   // Only locally defined codes survive; transport errors can echo the token.
   const codes = /^(?:DELTA_[A-Z_]+|DEAL_(?:EMPTY|ROWS_BELOW_HALF|SELECTED_ROWS_BELOW_HALF|BELOW_BASELINE|FIRST_RUN_TOO_SMALL|STAGE_INCOMPLETE|NO_SELECTION|SELECTION_OVERFLOW|ITEM_TOO_LARGE|FETCH_INCOMPLETE|STATUS_INACTIVE|SOURCE_STRUCTURE_BELOW_TENTH|SOURCE_FORBIDDEN_403|SOURCE_HTTP_FAILED|SOURCE_TIMEOUT|SOURCE_CONTENT_TYPE_INVALID|SOURCE_MAX_BYTES|SOURCE_ORIGIN_REJECTED)|DOMAIN_NOT_ALLOWED|PREVIOUS_ROWS_INVALID|ACCESSTRADE_ENV_FILE_REQUIRED|ACCESSTRADE_API_TOKEN_MISSING|D1_CONFIG_REQUIRED|D1_REQUEST_FAILED|ENVELOPE_REJECTED|PROVIDER_PAGE_LIMIT_VIOLATION)$/;
   const known = codes.test(error?.message || '') || ['DEAL_OUTPUT_CONTRACT_BELOW_HALF', 'DEAL_SOURCE_JSON_INVALID', 'DEAL_FIXTURE_EXECUTE_FORBIDDEN'].includes(error?.message);
- return {status: 'HELD', reason: known ? error.message : 'DEAL_JOB_FAILED', records: 0, ...(error.output_contract ? {output_contract: error.output_contract} : {}), ...(error?.http_status ? {http_status: error.http_status} : {}), ...(price_check ? {price_check} : {}), ...(known ? {} : diagnose(error))};
+ return {status: 'HELD', reason: known ? error.message : 'DEAL_JOB_FAILED', records: 0, ...selection, ...(error.output_contract ? {output_contract: error.output_contract} : {}), ...(error?.http_status ? {http_status: error.http_status} : {}), ...(price_check ? {price_check} : {}), ...(known ? {} : diagnose(error))};
  }
  finally { await delta?.close(); }
 }
