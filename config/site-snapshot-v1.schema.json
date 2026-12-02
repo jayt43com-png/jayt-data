@@ -339,7 +339,7 @@
   "source": {
    "type": "object", "additionalProperties": false,
    "required": ["label", "checkedAt", "goPath"],
-   "properties": {"label": {"$ref": "#/$defs/text"}, "checkedAt": {"type": "string", "format": "date-time"}, "goPath": {"$ref": "#/$defs/goPath"}}
+   "properties": {"label": {"$ref": "#/$defs/text"}, "checkedAt": {"type": "string", "format": "date-time"}, "goPath": {"$ref": "#/$defs/goPath"}, "url": {"type": "string", "pattern": "^https://[^\\s<>\"'\\\\]+$"}}
   },
   "media": {
    "type": "object", "additionalProperties": false,
