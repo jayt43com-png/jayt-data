@@ -39,6 +39,7 @@ import {mergePeakCoupons, retainedSnapshotPlatforms, GOLDEN_FILE, readShield, va
 import {checkPeakPrice} from '../lib/peak-price-check.mjs';
 import {get, envelope} from '../src/accesstrade.js';
 import {collectShopeeProducts} from './shopee-product-job.mjs';
+import {runLazadaOffersJob} from './lazada-offers-job.mjs';
 import {guardFeed, guardRecord} from '../lib/truth-and-affiliate-guard.mjs';
 import {collectTikiDealPrice} from '../src/tiki.js';
 import {runLiveCommand} from './cloud-feed-live-command.mjs';
@@ -769,6 +770,30 @@ export async function runLive({env = process.env, fetchImpl = globalThis.fetch, 
   }, {root});
   await runPriceHistoryCoverage({outFile: join(root, 'price-history-coverage.json')});
   await runSourceHealthReport({records: [...healthDirectCoupons, ...healthCoupons], completePlatforms: healthCompletePlatforms, query, root});
+  // 02/12 (B1): refresh public Lazada offers in the cloud pipeline (non-peak-light); 0 rows or below-floor is explicitly recorded as HELD.
+  if (!lightMode) {
+   const lazadaOutDir = root === ROOT ? 'state/inbox/lazada' : join(root, 'inbox', 'lazada');
+   let lzSummary;
+   try {
+    const lz = await runLazadaOffersJob({outDir: lazadaOutDir, fetchImpl: rawFetch, retries: local ? 2 : 0});
+    const lzOk = Boolean(lz?.ok && lz.count > 0);
+    lzSummary = {
+     job: 'lazada-offers',
+     status: lzOk ? 'OK' : 'HELD',
+     code: lzOk ? 'OK' : (lz?.count === 0 ? 'ZERO_OFFERS' : (lz?.code || 'BELOW_MIN_OFFERS')),
+     total_rows: lz?.count ?? 0,
+     records: lz?.count ?? 0,
+     complete_count: lz?.complete_count ?? 0,
+     warnings: lz?.warnings ?? [],
+     ...(lzOk ? {file: lz.file} : {})
+    };
+   } catch (error) {
+    lzSummary = {job: 'lazada-offers', status: 'HELD', code: 'LAZADA_OFFERS_ERROR', total_rows: 0, records: 0, complete_count: 0, warnings: [String(error?.message || error).slice(0, 80)]};
+   }
+   cloudResult.lazadaOffers = lzSummary;
+   await save(join(root, 'results', 'lazada-offers.json'), lzSummary);
+   if (lzSummary.status !== 'OK') console.error('LAZADA_OFFERS_HELD ' + JSON.stringify(lzSummary));
+  }
   cloudPhase = 'snapshot';
   // Headers alone do not prove recovery: a 200 response body may still time out.
   const recovered = new Set(lightMode ? [] : transport.successes);

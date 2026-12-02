@@ -10,8 +10,9 @@
 //   - approved JayT AccessTrade Lazada affiliate link (publisher 7056405346456083290, campaign 5087153089503673507)
 // Output: state/inbox/lazada/offers-YYYY-MM-DD.json {schema: 'lazada-offers-v1', ...}.
 // Usage: node scripts/lazada-offers-job.mjs [--out-dir state/inbox/lazada]
-import {mkdir, readdir, readFile, writeFile} from 'node:fs/promises';
-import {join} from 'node:path';
+import {mkdir, readdir, readFile, rename, writeFile} from 'node:fs/promises';
+import {join, resolve} from 'node:path';
+import {fileURLToPath} from 'node:url';
 import {guardRecord} from '../lib/truth-and-affiliate-guard.mjs';
 
 export const LAZADA_OFFERS_SCHEMA = 'lazada-offers-v1';
@@ -505,8 +506,9 @@ export async function runLazadaOffersJob({
  });
 
  const completeCount = allOffers.filter(isCompleteOffer).length;
- const ok = allOffers.length >= minOffers;
- const code = ok ? 'OK' : 'BELOW_MIN_OFFERS';
+ const effectiveMin = Math.max(1, Number.isInteger(minOffers) ? minOffers : MIN_OFFERS_DEFAULT);
+ const ok = allOffers.length > 0 && allOffers.length >= effectiveMin;
+ const code = allOffers.length === 0 ? 'ZERO_OFFERS' : (ok ? 'OK' : 'BELOW_MIN_OFFERS');
  const day = new Date(now).toISOString().slice(0, 10);
  const file = join(outDir, `offers-${day}.json`);
  const payload = {
@@ -518,16 +520,21 @@ export async function runLazadaOffersJob({
   status: code,
   count: allOffers.length,
   complete_count: completeCount,
-  min_required: minOffers,
+  min_required: effectiveMin,
   offers: allOffers,
   dropped,
   warnings
  };
- await writeFile(file, JSON.stringify(payload, null, 1));
+ if (ok) {
+  const tmp = `${file}.tmp-${process.pid}-${Date.now()}`;
+  await writeFile(tmp, JSON.stringify(payload, null, 1) + '\n');
+  await rename(tmp, file);
+ }
  return {ok, code, file, count: allOffers.length, complete_count: completeCount, offers: allOffers, dropped, warnings};
 }
 
-if (process.argv[1] && import.meta.url.endsWith(process.argv[1].replace(/\\/g, '/').split('/').pop())) {
+const isMain = process.argv[1] && resolve(process.argv[1]) === fileURLToPath(import.meta.url);
+if (isMain) {
  const idx = process.argv.indexOf('--out-dir');
  const outDir = idx > 0 ? process.argv[idx + 1] : 'state/inbox/lazada';
  const r = await runLazadaOffersJob({outDir});
@@ -536,6 +543,17 @@ if (process.argv[1] && import.meta.url.endsWith(process.argv[1].replace(/\\/g, '
   a[k] = (a[k] || 0) + 1;
   return a;
  }, {});
- console.log(`[lazada-offers] status=${r.code} ok=${r.ok} offers=${r.count} complete=${r.complete_count} warnings=${JSON.stringify(r.warnings)} dropped=${JSON.stringify(why)} out=${r.file}`);
- process.exit(r.ok ? 0 : 2);
+ console.log(JSON.stringify({
+  job: 'lazada-offers',
+  status: r.code,
+  ok: r.ok,
+  total_rows: r.count,
+  records: r.count,
+  offers: r.count,
+  complete: r.complete_count,
+  warnings: r.warnings,
+  dropped: why,
+  out: r.file
+ }));
+ process.exit(r.ok && r.count > 0 ? 0 : 2);
 }
