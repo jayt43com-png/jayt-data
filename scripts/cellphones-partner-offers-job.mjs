@@ -8,6 +8,7 @@
 import {mkdir, readdir, readFile, writeFile} from 'node:fs/promises';
 import {join} from 'node:path';
 import {createRequire} from 'node:module';
+import {isUptoAmountOnlyHeadline} from '../lib/coupon-upto-classifier.mjs';
 
 const UA = 'Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/140.0.0.0 Safari/537.36';
 const BASE = 'https://cellphones.com.vn/uu-dai-doi-tac/';
@@ -77,16 +78,24 @@ export function parseOfferPage(slug, html, {now = Date.now()} = {}) {
  const endMs = latestEndDateMs(termsSection.replace(/(\d{1,2}\/\d{1,2}\/)(20\d{2})/g, (m, dm, y) => (Date.UTC(Number(y), 0, 1) - now > 400 * 86400000 ? '' : m)));
  if (!endMs) return {slug, drop: 'NO_END_DATE'};
  if (endMs <= now + 24 * 3600000) return {slug, drop: 'ENDED_OR_ENDS_IN_24H'};
+ // 02/12 (B1 honesty): drop offers whose ENTIRE total quota is marked exhausted (e.g. MSB 5M "Tổng số lượng ưu đãi: 37 suất (Hết suất)"), while keeping multi-phase programs with active later phases.
+ if (/tổng\s+số\s+lượng(?:\s+ưu\s+đãi)?\s*:?\s*\n?\s*\d+\s*suất\s*\(\s*(?:đã\s+)?hết\s+suất\s*\)/iu.test(termsSection) && !/giai\s+đoạn\s+\d/iu.test(termsSection)) {
+  return {slug, drop: 'OUT_OF_QUOTA'};
+ }
  const amount = parseVndAmount(title) ?? null;
  const pct = (/giảm\s*(?:đến\s*)?(\d{1,2})\s*%/iu.exec(title) || [])[1];
  if (!amount && !pct) return {slug, drop: 'NO_AMOUNT_IN_TITLE'};
+ const isUptoAmount = !pct && isUptoAmountOnlyHeadline(title);
  const minSpendVnd = parseMinSpendFromTerms(terms, amount || 0);
  const how = /trả góp/iu.test(title) ? 'trả góp' : 'thanh toán';
  const partner = (/(?:thẻ|qua|bằng)\s+(?:tín dụng\s+|ghi nợ\s+)?([A-ZĐ][\w&.\- ]{1,40}?)(?:\s+(?:tại|cho|qua|khi)\b|$)/u.exec(title) || [])[1] || null;
  return {slug, offer: {
   id: `cellphones:partner-${slug}`, slug, title: title.length > 140 ? title.slice(0, 137) + '…' : title,
   partner: partner ? partner.trim() : null, kind: 'PAYMENT_OFFER', how,
-  discount_vnd: amount, discount_pct: pct ? Number(pct) : null, upto: /(?<![\p{L}\p{N}])(?:(?:đến|tới)\s+\d[\d.,]*\s*(?:k|nghìn|tr|triệu|vnđ|vnd|đ|₫|%)(?![\p{L}])|tối\s*đa(?![\p{L}\p{N}]))/iu.test(title),
+  discount_vnd: isUptoAmount ? null : amount,
+  discount_pct: pct ? Number(pct) : null,
+  ...(isUptoAmount && amount ? {max_discount_vnd: amount} : {}),
+  upto: isUptoAmount || Boolean(pct && /(?:đến|tới|tối\s*đa)/iu.test(title)),
   min_spend_vnd: minSpendVnd,
   expires_at: new Date(endMs).toISOString(), url: BASE + slug,
   source: 'cellphones.com.vn', source_url: BASE + slug,
@@ -103,13 +112,17 @@ export function parseIpriceCellphonesDetail(html, meta, {now = Date.now()} = {})
  const d = Number(cd[1]), mo = Number(cd[2]), y = Number(cd[3]), hh = Number(cd[4] ?? 23), mm = Number(cd[5] ?? 59);
  const endMs = Date.UTC(y, mo - 1, d, hh - 7, mm, 0);
  if (!Number.isFinite(endMs) || endMs <= now + 24 * 3600000 || endMs - now > 400 * 86400000) return {slug: meta?.slug, drop: 'ENDED_OR_INVALID_DATE'};
- const pctM = /giảm\s*(?:giá\s*)?(?:đến\s+|tới\s+)?(\d{1,2})\s*%(?:[^0-9]*tối\s*đa\s*(\d[\d.,]*\s*(?:k\b|triệu|tr\b|vnđ|vnd|đ)))?/iu.exec(title);
+ const pctM = /giảm\s*(?:giá\s*)?(?:đến\s+|tới\s+)?(\d{1,2})\s*%(?:[^0-9]*tối\s*đa\s*(\d[\d.,]*\s*(?:k(?![\p{L}])|triệu|tr(?![\p{L}])|vnđ|vnd|đ)))?/iu.exec(title);
  const discPct = pctM ? Number(pctM[1]) : null;
  const maxDisc = pctM?.[2] ? parseVndAmount(pctM[2]) : null;
- const discVnd = !discPct ? ((/(?:giảm(?:\s+giá)?|lên\s+đến)\s*(?:đến\s+|tới\s+)?(\d[\d.,]*\s*(?:k\b|triệu|tr\b|vnđ|vnd|đ))/iu.exec(title) || [])[1] ? parseVndAmount(/(?:giảm(?:\s+giá)?|lên\s+đến)\s*(?:đến\s+|tới\s+)?(\d[\d.,]*\s*(?:k\b|triệu|tr\b|vnđ|vnd|đ))/iu.exec(title)[1]) : null) : null;
- const minM = /(?:đơn\s*hàng|hóa\s*đơn|hoá\s*đơn|trả\s*góp(?:\s+trực\s*tiếp)?)[^0-9]{0,25}từ\s*(\d[\d.,]*\s*(?:k\b|triệu|tr\b|vnđ|vnd|đ))/iu.exec(title);
+ const rawDiscM = !discPct ? /(?:giảm(?:\s+giá)?|lên\s+đến|ưu\s*đãi)\s*(?:lên\s+)?(?:đến\s+|tới\s+|tối\s*đa\s+)?(\d[\d.,]*\s*(?:k(?![\p{L}])|triệu|tr(?![\p{L}])|vnđ|vnd|đ))/iu.exec(title) : null;
+ const parsedVnd = rawDiscM?.[1] ? parseVndAmount(rawDiscM[1]) : null;
+ const isUptoAmount = !discPct && isUptoAmountOnlyHeadline(title);
+ const discVnd = isUptoAmount ? null : parsedVnd;
+ const finalMaxDisc = maxDisc || (isUptoAmount ? parsedVnd : null);
+ const minM = /(?:đơn\s*hàng|hóa\s*đơn|hoá\s*đơn|trả\s*góp(?:\s+trực\s*tiếp)?)[^0-9]{0,25}từ\s*(\d[\d.,]*\s*(?:k(?![\p{L}])|triệu|tr(?![\p{L}])|vnđ|vnd|đ))/iu.exec(title);
  const minSpend = minM ? parseVndAmount(minM[1]) : null;
- const hasBenefit = (Number.isSafeInteger(discVnd) && discVnd > 0) || (Number.isSafeInteger(discPct) && discPct > 0 && Number.isSafeInteger(maxDisc) && maxDisc > 0);
+ const hasBenefit = (Number.isSafeInteger(discVnd) && discVnd > 0) || (Number.isSafeInteger(discPct) && discPct > 0 && Number.isSafeInteger(finalMaxDisc) && finalMaxDisc > 0);
  if (!hasBenefit || !Number.isSafeInteger(minSpend) || minSpend <= 0) return {slug: meta?.slug, drop: 'INCOMPLETE_FIELDS'};
  const partnerM = /^\[([^\]]+)\]/.exec(title);
  const partner = partnerM ? partnerM[1].trim() : null;
@@ -127,8 +140,8 @@ export function parseIpriceCellphonesDetail(html, meta, {now = Date.now()} = {})
    how,
    discount_vnd: discVnd,
    discount_pct: discPct,
-   max_discount_vnd: maxDisc,
-   upto: /(?<![\p{L}\p{N}])(?:(?:đến|tới)\s+\d[\d.,]*\s*(?:k|nghìn|tr|triệu|vnđ|vnd|đ|₫|%)(?![\p{L}])|tối\s*đa(?![\p{L}\p{N}]))/iu.test(title),
+   max_discount_vnd: finalMaxDisc,
+   upto: isUptoAmount || Boolean(discPct && finalMaxDisc),
    min_spend_vnd: minSpend,
    expires_at: expIso,
    url: 'https://cellphones.com.vn/danh-sach-khuyen-mai',
