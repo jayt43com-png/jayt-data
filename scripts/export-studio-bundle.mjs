@@ -6262,12 +6262,17 @@ export async function exportStudioBundle({
    for (const rec of Array.isArray(lazadaCandidates) ? lazadaCandidates : []) pushCatalogCandidate(rec, 'lazada');
    for (const e of validTiktok) pushCatalogCandidate({...e.rec, goPath: e.route?.goPath, aff_link: e.route?.aff_link, destination_url: e.route?.destination_url}, 'tiktokshop');
    for (const rec of loadRecords(tiktokData)) pushCatalogCandidate(rec, 'tiktokshop');
+   // 03/12 TĐH: cross_compare strictly uses the 5 JayT platforms only (shopee, lazada, tiktokshop, tiki, cellphones);
+   // skip external non-JayT retailers (e.g. hoanghamobile) from crossCatalogRaw.
    if (crossLookupRaw && Array.isArray(crossLookupRaw.merchant_catalog)) {
     const expMs = parseTimeMs(crossLookupRaw.expires_at);
     const genMs = parseTimeMs(crossLookupRaw.generated_at);
     const freshLookup = (Number.isFinite(expMs) && expMs > now) || (Number.isFinite(genMs) && now - genMs <= 72 * 3600 * 1000);
     if (freshLookup) {
-     for (const rec of crossLookupRaw.merchant_catalog) pushCatalogCandidate(rec, normalizeComparePlatform(rec?.platform) || 'hoanghamobile');
+     for (const rec of crossLookupRaw.merchant_catalog) {
+      const p5 = normalizeComparePlatform(rec?.platform);
+      if (p5) pushCatalogCandidate(rec, p5);
+     }
     }
    }
    const crossCatalogPool = prepareCrossCatalogPool(crossCatalogRaw);
