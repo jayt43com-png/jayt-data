@@ -1977,6 +1977,15 @@ export function sortVoucherHubVouchers(vouchers, liveShopIds = new Set()) {
   const rankOf = v => {
    const scope = String(v?.scope ?? '').toLowerCase();
    const isFreeship = v?.freeshipHighlight === true || v?.kind === 'FREESHIP';
+   const hasMonetary = (Number.isSafeInteger(v?.savingVnd) && v.savingVnd > 0)
+    || (Number.isSafeInteger(v?.discount_value) && v.discount_value > 0 && v?.discount_type !== 'percent')
+    || (Number.isSafeInteger(v?.value) && v.value > 0 && v?.kind !== 'PERCENT' && v?.discount_type !== 'percent')
+    || ((v?.kind === 'PERCENT' || v?.discount_type === 'percent') && Number.isSafeInteger(v?.value ?? v?.discount_value) && (v?.value ?? v?.discount_value) > 0 && Number.isSafeInteger(v?.max_discount) && v.max_discount > 0);
+   const hasExpiryField = Boolean(v && (Object.hasOwn(v, 'expires_at') || Object.hasOwn(v, 'expiresAt')));
+   const hasValidExpiry = !hasExpiryField || Number.isFinite(parseTimeMs(v?.expires_at ?? v?.expiresAt));
+   const minKnown = v?.min_known !== false;
+   if ((!hasMonetary && !isFreeship) || !hasValidExpiry) return 9;
+   if (!minKnown) return 8;
    const minSpend = Number.isSafeInteger(v?.min_spend) ? v.min_spend : 99999999;
    const shopMatched = Boolean(v?.shop_id && liveShopIds.has(String(v.shop_id)));
    const labelBlob = `${v?.shop_name ?? ''} ${v?.title ?? ''} ${v?.terms ?? ''}`;
@@ -1996,6 +2005,158 @@ export function sortVoucherHubVouchers(vouchers, liveShopIds = new Set()) {
   if (valB !== valA) return valB - valA;
   return (Number(a?.min_spend) || 0) - (Number(b?.min_spend) || 0);
  });
+}
+
+export function resolveLiveCouponScope(it) {
+ if (!it || typeof it !== 'object') return 'toan_san';
+ if (it.scope === 'category' || it.scope === 'nganh' || (Array.isArray(it.category_ids) && it.category_ids.length > 0)) return 'category';
+ const inferred = shelfVoucherScope({...it, scope: (it.scope === 'platform_wide' || it.scope === 'toan_san' || it.scope === 'platform') ? undefined : it.scope});
+ if (inferred === 'category') return 'category';
+ if (inferred === 'shop') return 'shop';
+ return 'toan_san';
+}
+
+export function liveCouponHasBenefit(c) {
+ if (!c || typeof c !== 'object') return false;
+ const benefit = c.benefit_vnd ?? c.discountValueVnd;
+ if (Number.isSafeInteger(benefit) && benefit > 0) return true;
+ const pct = c.pct ?? c.discountPercent;
+ const upto = c.upto ?? c.maxDiscountVnd;
+ return Number.isSafeInteger(pct) && pct > 0 && pct < 100 && Number.isSafeInteger(upto) && upto > 0;
+}
+
+export function liveCouponHasExpiry(c, now = Date.now()) {
+ if (!c || typeof c !== 'object') return false;
+ const expMs = parseTimeMs(c.expires_at ?? c.expiresAt);
+ return Number.isFinite(expMs) && expMs > now;
+}
+
+export function liveCouponHasMinSpend(c) {
+ if (!c || typeof c !== 'object') return false;
+ if (c.min_known === false) return false;
+ const min = c.min_spend_vnd ?? c.minimumSpendVnd;
+ return Number.isSafeInteger(min) && min > 0;
+}
+
+export function liveCouponHasSource(c) {
+ if (!c || typeof c !== 'object') return false;
+ if (typeof c.source === 'string') return c.source.trim().length > 0;
+ return Boolean(c.source && typeof c.source === 'object' && typeof c.source.label === 'string' && c.source.label.trim().length > 0);
+}
+
+/**
+ * Completeness tier for liveCouponsMulti ordering (02/12 TĐH):
+ * 0 = Complete (monetary benefit_vnd or pct+upto, valid expires_at, verified min_spend_vnd > 0, scope, source) -> eligible for top shelf.
+ * 1 = Has benefit + expiry, but missing positive min_spend_vnd (e.g. verified 0đ freeship or unknown min_spend).
+ * 2 = Has expiry + partial percentage without upto or freeship without amount.
+ * 3 = Missing monetary benefit OR missing expiry -> strictly pushed to the bottom.
+ */
+export function liveCouponCompletenessTier(c, now = Date.now()) {
+ const hasBen = liveCouponHasBenefit(c);
+ const hasExp = liveCouponHasExpiry(c, now);
+ if (!hasExp) return 3;
+ const hasScope = ['toan_san', 'platform_wide', 'shop', 'category'].includes(String(c?.scope || ''));
+ const hasSrc = liveCouponHasSource(c);
+ if (hasBen) {
+  if (liveCouponHasMinSpend(c) && hasScope && hasSrc) return 0;
+  return 1;
+ }
+ const pct = c?.pct ?? c?.discountPercent;
+ if ((Number.isSafeInteger(pct) && pct > 0) || c?.isFreeship === true) return 2;
+ return 3;
+}
+
+export function sortLiveCouponsMulti(coupons, {now = Date.now(), topShelfSize = 10} = {}) {
+ const list = Array.isArray(coupons) ? [...coupons] : [];
+ const effectiveVal = c => {
+  const b = c?.benefit_vnd ?? c?.discountValueVnd;
+  if (Number.isSafeInteger(b) && b > 0) return b;
+  const u = c?.upto ?? c?.maxDiscountVnd;
+  if (Number.isSafeInteger(u) && u > 0) return u;
+  const p = c?.pct ?? c?.discountPercent;
+  return Number.isSafeInteger(p) && p > 0 ? p * 1000 : 0;
+ };
+ const scopeRank = c => (c?.scope === 'toan_san' || c?.scope === 'platform_wide') ? 0 : (c?.scope === 'category' ? 1 : 2);
+ const tier0Compare = (a, b) => {
+  const expA = parseTimeMs(a?.expires_at ?? a?.expiresAt) || 0;
+  const expB = parseTimeMs(b?.expires_at ?? b?.expiresAt) || 0;
+  const saneExpA = expA > now && expA <= now + 730 * DAY_MS ? 0 : 1;
+  const saneExpB = expB > now && expB <= now + 730 * DAY_MS ? 0 : 1;
+  if (saneExpA !== saneExpB) return saneExpA - saneExpB;
+  const minA = a?.min_spend_vnd ?? a?.minimumSpendVnd ?? 999999999;
+  const minB = b?.min_spend_vnd ?? b?.minimumSpendVnd ?? 999999999;
+  const practicalA = minA <= 2000000 ? 0 : 1;
+  const practicalB = minB <= 2000000 ? 0 : 1;
+  if (practicalA !== practicalB) return practicalA - practicalB;
+  const scA = scopeRank(a), scB = scopeRank(b);
+  if (scA !== scB) return scA - scB;
+  const kindA = a?.kind === 'COPY_CODE' ? 0 : 1;
+  const kindB = b?.kind === 'COPY_CODE' ? 0 : 1;
+  if (kindA !== kindB) return kindA - kindB;
+  const valDiff = effectiveVal(b) - effectiveVal(a);
+  if (valDiff !== 0) return valDiff;
+  if (minA !== minB) return minA - minB;
+  return expB - expA;
+ };
+ const tailCompare = (a, b) => {
+  const minKnownA = a?.min_known !== false && Number.isSafeInteger(a?.min_spend_vnd ?? a?.minimumSpendVnd) ? 0 : 1;
+  const minKnownB = b?.min_known !== false && Number.isSafeInteger(b?.min_spend_vnd ?? b?.minimumSpendVnd) ? 0 : 1;
+  if (minKnownA !== minKnownB) return minKnownA - minKnownB;
+  const valDiff = effectiveVal(b) - effectiveVal(a);
+  if (valDiff !== 0) return valDiff;
+  return (parseTimeMs(b?.expires_at ?? b?.expiresAt) || 0) - (parseTimeMs(a?.expires_at ?? a?.expiresAt) || 0);
+ };
+ const buckets = [[], [], [], []];
+ for (const c of list) buckets[liveCouponCompletenessTier(c, now)].push(c);
+ buckets[0].sort(tier0Compare);
+ buckets[1].sort(tailCompare);
+ buckets[2].sort(tailCompare);
+ buckets[3].sort(tailCompare);
+
+ // Build diverse top-shelf slice strictly from Tier 0 (10/10 complete: benefit + expiry + min_spend + scope + source).
+ const topShelf = [];
+ const usedIds = new Set();
+ const usedShopKeys = new Set();
+ const usedFreeshipPlats = new Set();
+ const platOrder = ['Shopee', 'Tiki', 'TikTok', 'CellphoneS', 'Lazada'];
+ const byPlat = new Map(platOrder.map(p => [p, []]));
+ for (const c of buckets[0]) {
+  const p = byPlat.has(c.platform) ? c.platform : 'Shopee';
+  if (!byPlat.has(p)) byPlat.set(p, []);
+  byPlat.get(p).push(c);
+ }
+ const shopKeyOf = c => {
+  if (c?.scope !== 'shop') return null;
+  const raw = String(c?.shopId || c?.shopName || '').trim().toLowerCase();
+  return raw ? `${c.platform}:${raw}` : null;
+ };
+ let progressed = true;
+ while (topShelf.length < topShelfSize && progressed) {
+  progressed = false;
+  for (const p of byPlat.keys()) {
+   if (topShelf.length >= topShelfSize) break;
+   const arr = byPlat.get(p);
+   const hit = arr.find(c => !usedIds.has(c.id) && (!shopKeyOf(c) || !usedShopKeys.has(shopKeyOf(c))) && (!c.isFreeship || !usedFreeshipPlats.has(c.platform)));
+   if (hit) {
+    topShelf.push(hit);
+    usedIds.add(hit.id);
+    const sk = shopKeyOf(hit);
+    if (sk) usedShopKeys.add(sk);
+    if (hit.isFreeship) usedFreeshipPlats.add(hit.platform);
+    progressed = true;
+   }
+  }
+ }
+ // Fill any remaining top-shelf slots from remaining Tier 0 items (never pulling Tier 1/2/3 ahead of Tier 0).
+ for (const c of buckets[0]) {
+  if (topShelf.length >= topShelfSize) break;
+  if (!usedIds.has(c.id)) {
+   topShelf.push(c);
+   usedIds.add(c.id);
+  }
+ }
+ const remainingTier0 = buckets[0].filter(c => !usedIds.has(c.id));
+ return [...topShelf, ...remainingTier0, ...buckets[1], ...buckets[2], ...buckets[3]];
 }
 
 /** Build data-backed snapshot.basketFiller and snapshot.stackAdvisor from live deals, listingOffers, and verified coupons. */
@@ -2662,6 +2823,7 @@ export function validateExportedBundle(bundle, {now = Date.now(), maxLiveAgeMs =
   for (const deal of bundle?.liveDealsMulti ?? []) checkCrossCompare(deal, 'live');
  }
  const validDisplayPlats = new Set(Object.values(TITLECASE_PLATFORM));
+ let maxSeenCouponTier = 0;
  for (const coupon of bundle?.liveCouponsMulti ?? []) {
   if (!coupon || !coupon.id || !validDisplayPlats.has(coupon.platform) || !coupon.title) {
    errors.push('LIVE_COUPON_META_INVALID:' + coupon?.id);
@@ -2674,12 +2836,27 @@ export function validateExportedBundle(bundle, {now = Date.now(), maxLiveAgeMs =
   if (!['COPY_CODE', 'AUTO_APPLY', 'FREESHIP'].includes(coupon.kind) || (coupon.code === null && coupon.kind === 'COPY_CODE')) {
    errors.push('LIVE_COUPON_KIND_INVALID:' + coupon.id);
   }
+  if (!['toan_san', 'shop', 'category'].includes(coupon.scope)) {
+   errors.push('LIVE_COUPON_SCOPE_INVALID:' + coupon.id);
+  }
+  if (!liveCouponHasSource(coupon)) {
+   errors.push('LIVE_COUPON_SOURCE_MISSING:' + coupon.id);
+  }
   const obs = parseTimeMs(coupon.observedAt), exp = parseTimeMs(coupon.expiresAt);
   if (!Number.isFinite(obs) || obs > genMs || genMs - obs > maxLiveAgeMs || !Number.isFinite(exp) || exp <= genMs) {
    errors.push('LIVE_COUPON_WINDOW_INVALID:' + coupon.id);
   }
+  if (coupon.expires_at !== coupon.expiresAt) {
+   errors.push('LIVE_COUPON_EXPIRES_AT_MISMATCH:' + coupon.id);
+  }
   if (!routeSet.has(coupon.goPath) || !isValidSnapshotAffLink(coupon.affiliateUrl)) {
    errors.push('LIVE_COUPON_LINK_INVALID:' + coupon.id);
+  }
+  const tier = liveCouponCompletenessTier(coupon, genMs);
+  if (tier < maxSeenCouponTier) {
+   errors.push(`LIVE_COUPON_ORDER_REGRESSION:${coupon.id}:tier${tier}_after_tier${maxSeenCouponTier}`);
+  } else {
+   maxSeenCouponTier = tier;
   }
  }
  for (const shelf of snap?.shelves ?? []) {
@@ -3549,11 +3726,14 @@ export async function exportStudioBundle({
   const fsvA = (a?.freeshipHighlight === true && (!a?.shop_id || a?.scope === 'platform_wide')) ? 0 : 1;
   const fsvB = (b?.freeshipHighlight === true && (!b?.shop_id || b?.scope === 'platform_wide')) ? 0 : 1;
   if (fsvA !== fsvB) return fsvA - fsvB;
+  const minA = Number.isSafeInteger(a?.minimum_spend) ? a.minimum_spend : 99999999;
+  const minB = Number.isSafeInteger(b?.minimum_spend) ? b.minimum_spend : 99999999;
+  const knownMinA = minA > 0 || (a?.freeshipHighlight === true && minA === 0) ? 0 : 1;
+  const knownMinB = minB > 0 || (b?.freeshipHighlight === true && minB === 0) ? 0 : 1;
+  if (knownMinA !== knownMinB) return knownMinA - knownMinB;
   const matchA = a?.shop_id && dealShopIds.has(String(a.shop_id)) ? 0 : 1;
   const matchB = b?.shop_id && dealShopIds.has(String(b.shop_id)) ? 0 : 1;
   if (matchA !== matchB) return matchA - matchB;
-  const minA = Number.isSafeInteger(a?.minimum_spend) ? a.minimum_spend : 99999999;
-  const minB = Number.isSafeInteger(b?.minimum_spend) ? b.minimum_spend : 99999999;
   const bandOf = (c, min) => {
    const text = `${c?.title || ''} ${c?.description || ''}`;
    if (c?.freeshipHighlight === true && min <= 500000) return 0;
@@ -3587,18 +3767,26 @@ export async function exportStudioBundle({
    const expiresAt = new Date(expMs).toISOString();
    const shopMatch = /^\[([^\]]+)\]/.exec(c.title || '');
    const shopName = shopMatch ? shopMatch[1].trim() : '';
-   const minSpend = Number.isSafeInteger(c.minimum_spend) && c.minimum_spend >= 0 ? c.minimum_spend : 0;
+   const isFreeshipRow = c.freeshipHighlight === true;
+   const explicitZeroDesc = /đơn(?:\s+hàng)?\s+(?:từ|tối\s+thiểu)\s*0\s*(?:vnđ|đ)|không\s+giới\s+hạn|mọi\s+đơn/iu.test(String(c.description || ''));
+   const rawMinSpend = Number.isSafeInteger(c.minimum_spend) && c.minimum_spend >= 0 ? c.minimum_spend : null;
+   const minKnown = rawMinSpend !== null && (rawMinSpend > 0 || isFreeshipRow || explicitZeroDesc);
+   const minSpend = minKnown ? rawMinSpend : null;
    const discVal = Number.isSafeInteger(c.discount_value) && c.discount_value > 0 ? c.discount_value : 0;
    const unifiedId = `shopee:${c.id || code}`;
-   const scopeNorm = c.scope === 'platform_wide' || c.scope === 'platform' || !c.shop_id ? 'platform_wide' : 'shop';
-   const isFreeshipRow = c.freeshipHighlight === true;
-   if (((discVal > 0 && minSpend > 0 && discVal < minSpend) || (isFreeshipRow && minSpend <= 500000 && discVal > 0)) && hubNumeric.length < 95) {
+   const isShopTitled = Boolean(shopName) && !/^(shopee|lazada|tiki|tiktok)\b/i.test(shopName);
+   const isShopDesc = /^Chỉ áp (cho shop|tại gian hàng)/i.test(String(c.description || '').trim());
+   const scopeNorm = (c.scope === 'shop' || Boolean(c.shop_id) || isShopTitled || isShopDesc)
+    ? 'shop'
+    : (c.scope === 'category' ? 'category' : 'platform_wide');
+   const shSourceUrl = isValidSnapshotDestUrl(route.destination_url) ? route.destination_url : 'https://shopee.vn';
+   if (((discVal > 0 && minSpend !== null && minSpend > 0 && discVal < minSpend) || (isFreeshipRow && minSpend !== null && minSpend <= 500000 && discVal > 0)) && hubNumeric.length < 95) {
     hubNumeric.push({
      voucher_id: unifiedId,
      code,
      platform: 'shopee',
      scope: scopeNorm,
-     ...(c.shop_id ? {shop_id: String(c.shop_id), shop_name: shopName || `Shop ${c.shop_id}`} : {}),
+     ...(c.shop_id ? {shop_id: String(c.shop_id), shop_name: shopName || `Shop ${c.shop_id}`} : (scopeNorm === 'shop' && shopName ? {shop_name: shopName} : {})),
      min_spend: minSpend,
      min_known: true,
      new_user_only: false,
@@ -3612,7 +3800,7 @@ export async function exportStudioBundle({
      checked_at: checkedAt,
      observed_at: checkedAt,
      expires_at: expiresAt,
-     source: {label: 'shopee.vn', checkedAt, goPath: route.goPath},
+     source: {label: 'shopee.vn', url: shSourceUrl, checkedAt, goPath: route.goPath},
      goPath: route.goPath,
      terms: isFreeshipRow
       ? `Mã vận chuyển Shopee giảm tối đa ${fmtVnd(discVal)} cho đơn từ ${fmtVnd(minSpend)}.`
@@ -3628,7 +3816,7 @@ export async function exportStudioBundle({
      title: String(c.title || c.description || `Mã ${code}`),
      platform: 'shopee',
      image: null,
-     source: {label: 'shopee.vn', checkedAt, goPath: route.goPath},
+     source: {label: 'shopee.vn', url: shSourceUrl, checkedAt, goPath: route.goPath},
      expiresAt,
      refresh_by: expiresAt,
      expires_at: expiresAt,
@@ -3638,13 +3826,16 @@ export async function exportStudioBundle({
      goPath: route.goPath,
      priceVnd: null,
      terms: isFreeshipRow
-      ? `Mã vận chuyển Shopee giảm tối đa ${fmtVnd(discVal)} cho đơn từ ${fmtVnd(minSpend)}.`
-      : (scopeNorm === 'shop' ? `Chỉ áp tại gian hàng ${shopName || 'này'}. ${String(c.description || '').trim()}`.trim() : String(c.description || c.title || '').trim()),
+      ? `Mã vận chuyển Shopee giảm tối đa ${fmtVnd(discVal)} cho đơn từ ${fmtVnd(minSpend ?? 0)}.`
+      : (scopeNorm === 'shop'
+       ? `Chỉ áp tại gian hàng ${shopName || 'này'}.${minKnown && minSpend > 0 ? ` Đơn tối thiểu ${fmtVnd(minSpend)}.` : ''} ${String(c.description || '').trim()}`.trim()
+       : String(c.description || c.title || '').trim()),
      code,
      scope: scopeNorm,
      shop_id: c.shop_id ? String(c.shop_id) : null,
      ...(shopName ? {shop_name: shopName} : {}),
      min_spend: minSpend,
+     min_known: minKnown,
      ...(isFreeshipRow ? {kind: 'FREESHIP', max_discount: discVal} : (discVal > 0 ? {kind: 'AMOUNT', value: discVal, discount_vnd: discVal} : {})),
      freeshipHighlight: isFreeshipRow
     });
@@ -3678,7 +3869,19 @@ export async function exportStudioBundle({
  }
 
  const rawTikiRows = Array.isArray(tikiVouchersRaw?.rows) ? tikiVouchersRaw.rows : [];
+ const extractTikiMinSpend = r => {
+  const desc = String(r?.coupons?.[0]?.coupon_desc || r?.name || '').trim();
+  const minM = /từ\s*(\d+(?:[.,]\d+)?)\s*(tr|triệu|k|nghìn|đ)/iu.exec(desc);
+  if (minM) return parseMoneyTokenVnd(minM[1], minM[2]);
+  if (Number.isSafeInteger(r?.min_spend) && r.min_spend > 0) return r.min_spend;
+  if (/0\s*đ|không\s+giới\s+hạn/iu.test(desc)) return 0;
+  return null;
+ };
  const tikiRows = [...rawTikiRows].sort((a, b) => {
+  const minA = extractTikiMinSpend(a), minB = extractTikiMinSpend(b);
+  const hasMinA = minA !== null && minA > 0 ? 0 : 1;
+  const hasMinB = minB !== null && minB > 0 ? 0 : 1;
+  if (hasMinA !== hasMinB) return hasMinA - hasMinB;
   const rankScope = r => {
    const full = `${r?.name || ''} ${r?.coupons?.[0]?.coupon_desc || ''}`;
    if (/sách\s*tiki|đơn\s*hàng\s*sách|ngành\s*sách/iu.test(full)) return 0;
@@ -3687,12 +3890,7 @@ export async function exportStudioBundle({
   };
   const sa = rankScope(a), sb = rankScope(b);
   if (sa !== sb) return sa - sb;
-  const minOf = r => {
-   const desc = String(r?.coupons?.[0]?.coupon_desc || r?.name || '');
-   const m = /từ\s*(\d+)\s*K/i.exec(desc);
-   return m ? Number(m[1]) * 1000 : (Number.isSafeInteger(r?.min_spend) && r.min_spend >= 0 ? r.min_spend : 500000);
-  };
-  return minOf(a) - minOf(b);
+  return (minA ?? 99999999) - (minB ?? 99999999);
  });
  if (tikiRows.length > 0) {
   const tkShelf = ensureShelf('vouchers-tiki', 'Voucher Tiki');
@@ -3715,8 +3913,8 @@ export async function exportStudioBundle({
    const fullText = `${row.name || ''} ${desc}`;
    if (FORBIDDEN_TEXT_RE.test(fullText) || isExcludedJunkSku(fullText)) continue;
    if (/cho\s+đơn\s+hàng\s+từ\s+\d+\s*$/iu.test(desc)) continue;
-   const minM = /từ\s*(\d+(?:[.,]\d+)?)\s*(tr|triệu|k|nghìn|đ)/iu.exec(desc);
-   const minSpend = minM ? (parseMoneyTokenVnd(minM[1], minM[2]) ?? 0) : (Number.isSafeInteger(row.min_spend) && row.min_spend > 0 ? row.min_spend : (/0\s*đ|không\s+giới\s+hạn/iu.test(desc) ? 0 : 500000));
+   const minSpend = extractTikiMinSpend(row);
+   const minKnown = Number.isSafeInteger(minSpend) && minSpend >= 0;
    const pctM = /giảm\s*(\d{1,2})\s*%(?:[^0-9]*tối\s*đa\s*(\d+)\s*k)?/iu.exec(desc);
    const isPct = Boolean(pctM) || (Number(row.discount_value) > 0 && Number(row.discount_value) <= 90 && /%/.test(desc));
    const pctVal = pctM ? Number(pctM[1]) : (isPct ? Number(row.discount_value) : 0);
@@ -3727,10 +3925,12 @@ export async function exportStudioBundle({
    const isBrandSpecific = !isBookCat && !isTikiTrading && /^\[(?!tiki\])/iu.test(String(row.name || '').trim());
    const scope = isBookCat ? 'category' : (isTikiTrading || isBrandSpecific ? 'shop' : 'platform_wide');
    const shopId = isTikiTrading ? 'tiki-trading' : (isBrandSpecific ? `tiki-brand-${row.id || code}` : null);
+   const shopName = isTikiTrading ? 'Tiki Trading' : (isBrandSpecific ? String(row.name || '').replace(/^\[([^\]]+)\].*$/, '$1').trim() : '');
    const categoryIds = isBookCat ? ['Sách'] : [];
-   const eligibleDeals = scope === 'platform_wide' || isTikiTrading
+   const eligibleDeals = (scope === 'platform_wide' || isTikiTrading) && minKnown
     ? tikiDeals.filter(d => d.priceVnd >= minSpend && (isPct || (discVal > 0 && d.priceVnd > discVal))).slice(0, 3)
     : [];
+   const tkSourceUrl = isValidSnapshotDestUrl(dest) ? dest : 'https://tiki.vn';
    seenTkCode.add(code.toUpperCase());
    const vItem = {
     id: `tiki:${row.id || code}`,
@@ -3738,7 +3938,7 @@ export async function exportStudioBundle({
     title: String(row.name || desc),
     platform: 'tiki',
     image: null,
-    source: {label: 'tiki.vn', checkedAt: generatedAt, goPath: route.goPath},
+    source: {label: 'tiki.vn', url: tkSourceUrl, checkedAt: generatedAt, goPath: route.goPath},
     expiresAt: new Date(expMs).toISOString(),
     refresh_by: new Date(expMs).toISOString(),
     expires_at: new Date(expMs).toISOString(),
@@ -3750,15 +3950,16 @@ export async function exportStudioBundle({
     terms: isBookCat ? `Áp cho ngành Sách trên Tiki. ${desc}` : (isTikiTrading ? `Chỉ áp cho shop Tiki Trading. ${desc}` : desc),
     code,
     scope,
-    ...(shopId ? {shop_id: shopId} : {}),
+    ...(shopId ? {shop_id: shopId, ...(shopName ? {shop_name: shopName} : {})} : {}),
     ...(categoryIds.length ? {category_ids: categoryIds} : {}),
     ...(isPct ? {kind: 'PERCENT', value: pctVal, ...(maxDisc ? {max_discount: maxDisc} : {})} : (discVal > 0 ? {kind: 'AMOUNT', value: discVal, discount_vnd: discVal} : {})),
     min_spend: minSpend,
+    min_known: minKnown,
     freeshipHighlight: false,
     ...(eligibleDeals.length ? {applies_to: eligibleDeals.map(d => d.id)} : {})
    };
    tkShelf.items.push(vItem);
-   if (snapshot.voucherHub && Array.isArray(snapshot.voucherHub.vouchers) && ((isPct && maxDisc > 0) || (discVal > 0 && discVal < minSpend))) {
+   if (snapshot.voucherHub && Array.isArray(snapshot.voucherHub.vouchers) && minKnown && ((isPct && maxDisc > 0) || (discVal > 0 && minSpend > 0 && discVal < minSpend))) {
     const savingEst = isPct ? maxDisc : discVal;
     if (!snapshot.voucherHub.vouchers.some(v => v.platform === 'tiki' && v.code === code)) {
      snapshot.voucherHub.vouchers.push({
@@ -3766,7 +3967,7 @@ export async function exportStudioBundle({
       code,
       platform: 'tiki',
       scope,
-      ...(shopId ? {shop_id: shopId, shop_name: isTikiTrading ? 'Tiki Trading' : String(row.name || '').replace(/^\[([^\]]+)\].*$/, '$1').trim()} : {}),
+      ...(shopId ? {shop_id: shopId, shop_name: shopName} : {}),
       min_spend: minSpend,
       min_known: true,
       new_user_only: false,
@@ -3814,7 +4015,7 @@ export async function exportStudioBundle({
     title: cleanCampTitle,
     platform: 'lazada',
     image: null,
-    source: {label: 'lazada.vn', checkedAt: generatedAt, goPath: route.goPath},
+    source: {label: 'lazada.vn', url: camp.destUrl, checkedAt: generatedAt, goPath: route.goPath},
     expiresAt: expIso,
     refresh_by: expIso,
     expires_at: expIso,
@@ -3827,6 +4028,7 @@ export async function exportStudioBundle({
     code: null,
     kind: 'AUTO_APPLY',
     scope: 'platform_wide',
+    min_known: false,
     freeshipHighlight: false
    });
   }
@@ -3854,22 +4056,23 @@ export async function exportStudioBundle({
     const route = registerRoute(routeMap, `${AFF_PREFIX}/6259155740535091857?url=${encodeURIComponent(dest)}`, dest, 'cellphones');
     if (!route) continue;
     const expIso = new Date(expMs).toISOString();
-    const minTxt = Number.isSafeInteger(o.min_spend_vnd) && o.min_spend_vnd > 0 ? ` cho đơn từ ${fmtVnd(o.min_spend_vnd)}` : '';
+    const hasMin = Number.isSafeInteger(o.min_spend_vnd) && o.min_spend_vnd > 0;
+    const minTxt = hasMin ? ` cho đơn từ ${fmtVnd(o.min_spend_vnd)}` : '';
     realItems.push({
      id: `cellphones:campaign-partner-${o.slug}`, rank: 1, title: o.title, platform: 'cellphones', image: null,
-     source: {label: 'cellphones.com.vn', checkedAt: generatedAt, goPath: route.goPath},
+     source: {label: 'cellphones.com.vn', url: dest, checkedAt: generatedAt, goPath: route.goPath},
      expiresAt: expIso, refresh_by: expIso, expires_at: expIso,
      reason: `Ưu đãi ${o.how === 'trả góp' ? 'trả góp' : 'thanh toán'}${o.partner ? ' qua ' + o.partner : ''}${minTxt}`,
      status: 'AVAILABLE', statusReason: 'PARTNER_OFFER_PAGE_READ', goPath: route.goPath, priceVnd: null,
-     terms: `Tự áp khi ${o.how === 'trả góp' ? 'trả góp' : 'thanh toán'} đúng điều kiện tại CellphoneS, không cần nhập mã. Hạn ${expIso.slice(8, 10)}/${expIso.slice(5, 7)}/${expIso.slice(0, 4)}; xem đủ điều kiện ở trang ưu đãi.`,
+     terms: `Tự áp khi ${o.how === 'trả góp' ? 'trả góp' : 'thanh toán'} đúng điều kiện tại CellphoneS${minTxt}, không cần nhập mã. Hạn ${expIso.slice(8, 10)}/${expIso.slice(5, 7)}/${expIso.slice(0, 4)}; xem đủ điều kiện ở trang ưu đãi.`,
      code: null, kind: o.discount_pct ? 'PERCENT' : 'AUTO_APPLY', scope: 'platform_wide', freeshipHighlight: false,
      ...(Number.isSafeInteger(o.discount_vnd) ? {discount_vnd: o.discount_vnd, max_discount: o.upto ? o.discount_vnd : undefined} : {}),
      ...(Number.isSafeInteger(o.discount_pct) ? {value: o.discount_pct} : {}),
-     ...(Number.isSafeInteger(o.min_spend_vnd) ? {min_spend: o.min_spend_vnd} : {})
+     ...(hasMin ? {min_spend: o.min_spend_vnd, min_known: true} : {min_known: false})
     });
    }
    if (realItems.length) {
-    cpsShelf.items = [...realItems.sort((a, b) => Date.parse(a.expiresAt) - Date.parse(b.expiresAt))].slice(0, 30).map((it, idx) => ({...it, rank: idx + 1}));
+    cpsShelf.items = [...realItems.sort((a, b) => Number(b.min_known === true) - Number(a.min_known === true) || Date.parse(a.expiresAt) - Date.parse(b.expiresAt))].slice(0, 30).map((it, idx) => ({...it, rank: idx + 1}));
     cpsShelf.status = 'READY'; cpsShelf.emptyReason = null;
    }
   }
@@ -3902,17 +4105,19 @@ export async function exportStudioBundle({
     if (seenTtIds.has(itemId)) continue;
     seenTtIds.add(itemId);
     const expIso = new Date(expMs).toISOString();
-    const minTxt = Number.isSafeInteger(o.min_spend_vnd) && o.min_spend_vnd > 0 ? ` cho đơn từ ${fmtVnd(o.min_spend_vnd)}` : '';
+    const hasMin = Number.isSafeInteger(o.min_spend_vnd) && o.min_spend_vnd >= 0;
+    const minTxt = hasMin && o.min_spend_vnd > 0 ? ` cho đơn từ ${fmtVnd(o.min_spend_vnd)}` : '';
     const rawCode = typeof o.code === 'string' && o.code.trim() ? o.code.trim() : null;
     const isPct = Number.isSafeInteger(o.discount_pct) && o.discount_pct > 0;
     const isShip = o.is_freeship === true;
+    const srcUrl = typeof o.source_url === 'string' && /^https:\/\//i.test(o.source_url) ? o.source_url : dest;
     realTtItems.push({
      id: itemId,
      rank: 1,
      title: o.title,
      platform: 'tiktokshop',
      image: null,
-     source: {label: String(o.source || 'tiktok.com'), checkedAt: generatedAt, goPath: route.goPath},
+     source: {label: String(o.source || 'tiktok.com'), url: srcUrl, checkedAt: generatedAt, goPath: route.goPath},
      expiresAt: expIso,
      refresh_by: expIso,
      expires_at: expIso,
@@ -3924,15 +4129,16 @@ export async function exportStudioBundle({
      terms: String(o.terms || `Áp trực tiếp trên ứng dụng TikTok Shop${minTxt}. Hạn ${expIso.slice(8, 10)}/${expIso.slice(5, 7)}/${expIso.slice(0, 4)}.`),
      code: rawCode,
      kind: rawCode ? 'COPY_CODE' : (isShip && !isPct && !o.discount_vnd ? 'FREESHIP' : (isPct ? 'PERCENT' : 'AUTO_APPLY')),
-     scope: o.scope === 'shop' ? 'shop' : 'platform_wide',
+     scope: o.scope === 'shop' ? 'shop' : (o.scope === 'category' ? 'category' : 'platform_wide'),
      freeshipHighlight: isShip,
      ...(Number.isSafeInteger(o.discount_vnd) && o.discount_vnd > 0 ? {discount_vnd: o.discount_vnd, ...(o.upto ? {max_discount: o.discount_vnd} : {})} : {}),
      ...(isPct ? {value: o.discount_pct, ...(Number.isSafeInteger(o.max_discount_vnd) && o.max_discount_vnd > 0 ? {max_discount: o.max_discount_vnd} : {})} : {}),
-     ...(Number.isSafeInteger(o.min_spend_vnd) && o.min_spend_vnd >= 0 ? {min_spend: o.min_spend_vnd} : {})
+     ...(hasMin ? {min_spend: o.min_spend_vnd, min_known: true} : {min_known: false})
     });
    }
    if (realTtItems.length) {
-    ttShelf.items = [...realTtItems.sort((a, b) => Date.parse(a.expiresAt) - Date.parse(b.expiresAt))].slice(0, 30).map((it, idx) => ({...it, rank: idx + 1}));
+    const ttComplete = it => it.min_known === true && ((Number.isSafeInteger(it.discount_vnd) && it.discount_vnd > 0) || (Number.isSafeInteger(it.value) && it.value > 0 && Number.isSafeInteger(it.max_discount) && it.max_discount > 0));
+    ttShelf.items = [...realTtItems.sort((a, b) => Number(ttComplete(b)) - Number(ttComplete(a)) || Date.parse(a.expiresAt) - Date.parse(b.expiresAt))].slice(0, 30).map((it, idx) => ({...it, rank: idx + 1}));
     ttShelf.status = 'READY'; ttShelf.emptyReason = null;
    }
   }
@@ -3960,7 +4166,7 @@ export async function exportStudioBundle({
     title: isShip ? `Ưu đãi phí vận chuyển trên ${SALE_SOURCE_NAME[plat]} · ${shortenTitle(itemTitle) || itemTitle.slice(0, 42)}` : `${getLabel(e)} · ${shortenTitle(itemTitle) || itemTitle.slice(0, 42)}`,
     platform: plat,
     image: null,
-    source: {label: DOMAIN_BY_PLATFORM[plat], checkedAt: generatedAt, goPath: route.goPath},
+    source: {label: DOMAIN_BY_PLATFORM[plat], ...(isValidSnapshotDestUrl(route.destination_url) ? {url: route.destination_url} : {}), checkedAt: generatedAt, goPath: route.goPath},
     expiresAt,
     refresh_by: expiresAt,
     expires_at: expiresAt,
@@ -3973,6 +4179,7 @@ export async function exportStudioBundle({
     code: null,
     kind: isShip ? 'FREESHIP' : 'AUTO_APPLY',
     scope: isShip ? 'platform_wide' : 'shop',
+    min_known: false,
     freeshipHighlight: isShip
    });
    if (isShip && i === 0) {
@@ -4045,22 +4252,28 @@ export async function exportStudioBundle({
     const vId = String(it.id);
     if (!hasCode) {
      const isShip = it.freeshipHighlight === true || it.kind === 'FREESHIP';
+     const isPct = it.kind === 'PERCENT';
+     const autoDiscVnd = !isPct && Number.isSafeInteger(it.discount_vnd) && it.discount_vnd > 0 ? it.discount_vnd : 0;
+     const autoPct = isPct && Number.isSafeInteger(it.value) && it.value > 0 ? it.value : 0;
+     const autoMaxDisc = Number.isSafeInteger(it.max_discount) && it.max_discount > 0 ? it.max_discount : 0;
+     const autoMinKnown = it.min_known !== false && Number.isSafeInteger(it.min_spend) && it.min_spend > 0;
      const autoEntry = {
       voucher_id: vId,
       code: null,
       title: it.title,
       platform: platKey,
       scope: shelfVoucherScope(it, isShip ? 'platform_wide' : 'shop'),
-      min_spend: Number.isSafeInteger(it.min_spend) && it.min_spend > 0 ? it.min_spend : 0,
-      min_known: Number.isSafeInteger(it.min_spend) && it.min_spend > 0,
+      min_spend: autoMinKnown ? it.min_spend : 0,
+      min_known: autoMinKnown,
       new_user_only: false,
-      category_ids: [],
-      kind: isShip ? 'FREESHIP' : 'AUTO_APPLY',
+      category_ids: Array.isArray(it.category_ids) ? it.category_ids : [],
+      kind: isShip ? 'FREESHIP' : (isPct ? 'PERCENT' : 'AUTO_APPLY'),
       offer_kind: isShip ? 'FREESHIP' : 'AUTO_APPLY',
-      discount_type: isShip ? 'freeship' : 'auto_apply',
-      discount_value: 0,
-      value: 0,
-      savingVnd: 0,
+      discount_type: isShip ? 'freeship' : (isPct ? 'percent' : (autoDiscVnd > 0 ? 'amount' : 'auto_apply')),
+      discount_value: isPct ? autoPct : autoDiscVnd,
+      value: isPct ? autoPct : autoDiscVnd,
+      ...(autoMaxDisc > 0 ? {max_discount: autoMaxDisc} : {}),
+      savingVnd: isPct ? autoMaxDisc : autoDiscVnd,
       checked_at: it.source?.checkedAt || generatedAt,
       observed_at: it.source?.checkedAt || generatedAt,
       expires_at: it.expiresAt,
@@ -4076,7 +4289,9 @@ export async function exportStudioBundle({
      }
     } else if (!seenHubIds.has(vId) && !snapshot.voucherHub.vouchers.some(v => v.platform === platKey && v.code === it.code)) {
      const parsed = parseVoucherNumbers(it);
-     const minSpend = Number.isSafeInteger(it.min_spend) ? it.min_spend : (parsed.minSpend ?? 0);
+     const hasExplicitMin = it.min_known !== false && Number.isSafeInteger(it.min_spend) && (it.min_spend > 0 || it.freeshipHighlight === true || it.kind === 'FREESHIP');
+     const minSpend = hasExplicitMin ? it.min_spend : (it.min_known === false ? null : (parsed.minSpend ?? null));
+     const minKnown = Number.isSafeInteger(minSpend) && (minSpend > 0 || (minSpend === 0 && (it.freeshipHighlight === true || it.kind === 'FREESHIP')));
      const discVal = Number.isSafeInteger(it.value) ? it.value : (parsed.value ?? 0);
      const isShip = it.freeshipHighlight === true || it.kind === 'FREESHIP';
      const isPct = it.kind === 'PERCENT' || parsed.kind === 'PERCENT';
@@ -4089,8 +4304,8 @@ export async function exportStudioBundle({
       // 02/12 TĐH: món kệ không mang scope; mã "Chỉ áp cho shop/gian hàng", có shop_id hoặc tiêu đề "[Tên shop]-" là mã shop (46 mã bị gắn toàn sàn, SKYT3000 −300.000đ)
       scope: shelfVoucherScope(it),
       ...(it.shop_id ? {shop_id: String(it.shop_id), ...(it.shop_name ? {shop_name: it.shop_name} : {})} : {}),
-      min_spend: minSpend,
-      min_known: Number.isSafeInteger(minSpend) && minSpend >= 0,
+      min_spend: minKnown ? minSpend : 0,
+      min_known: minKnown,
       new_user_only: false,
       category_ids: Array.isArray(it.category_ids) ? it.category_ids : [],
       kind: isShip ? 'FREESHIP' : (isPct ? 'PERCENT' : 'AMOUNT'),
@@ -5886,7 +6101,7 @@ export async function exportStudioBundle({
  }
 
  // Build liveCouponsMulti across all 5 platforms (both real COPY_CODE vouchers and honest code:null AUTO_APPLY / FREESHIP offers).
- const liveCouponsMulti = [];
+ let liveCouponsMulti = [];
  const liveCouponCountsByPlatform = {Shopee: 0, Lazada: 0, TikTok: 0, Tiki: 0, CellphoneS: 0};
  {
   const seenLiveCouponIds = new Set();
@@ -5907,13 +6122,28 @@ export async function exportStudioBundle({
     const rawCode = typeof it.code === 'string' && it.code.trim() ? it.code.trim() : null;
     const isShip = it.freeshipHighlight === true || it.kind === 'FREESHIP';
     const parsedNums = parseVoucherNumbers(it);
-    const minSpendVnd = Number.isSafeInteger(it.min_spend) && it.min_spend >= 0 ? it.min_spend : (parsedNums.minSpend ?? null);
+    const rawMin = it.min_known === false
+     ? null
+     : (Number.isSafeInteger(it.min_spend) && it.min_spend >= 0 ? it.min_spend : (parsedNums.minSpend ?? null));
+    const explicitZeroDesc = /đơn(?:\s+hàng)?\s+(?:từ|tối\s+thiểu)\s*0\s*(?:vnđ|đ)|không\s+giới\s+hạn|mọi\s+đơn/iu.test(String(it.terms || it.reason || ''));
+    const minKnown = rawMin !== null && (rawMin > 0 || (rawMin === 0 && (isShip || explicitZeroDesc)));
+    const minSpendVnd = minKnown ? rawMin : null;
     const isPct = it.kind === 'PERCENT' || parsedNums.kind === 'PERCENT';
     const discVal = !isPct ? (Number.isSafeInteger(it.discount_vnd) && it.discount_vnd > 0 ? it.discount_vnd
      : (Number.isSafeInteger(it.value) && it.value > 0 ? it.value
       : (Number.isSafeInteger(it.max_discount) && it.max_discount > 0 ? it.max_discount : (parsedNums.value ?? null)))) : null;
     const discPct = isPct ? (Number.isSafeInteger(it.value) && it.value > 0 ? it.value : (parsedNums.value ?? null)) : null;
     const maxDiscVnd = Number.isSafeInteger(it.max_discount) && it.max_discount > 0 ? it.max_discount : (parsedNums.maxDiscount ?? null);
+    const liveScope = resolveLiveCouponScope(it);
+    const titleShopMatch = /^\[([^\]]+)\]\s*-/.exec(String(it.title || ''));
+    const resolvedShopName = String(it.shop_name || (liveScope === 'shop' && titleShopMatch ? titleShopMatch[1] : '')).trim();
+    const scopeLabel = liveScope === 'category'
+     ? (Array.isArray(it.category_ids) && it.category_ids.length ? `Ngành ${it.category_ids[0]}` : 'Ngành hàng')
+     : (liveScope === 'shop' ? (resolvedShopName ? `Shop ${resolvedShopName}` : 'Shop') : 'Toàn sàn');
+    const sourceLabel = String(it.source?.label || DOMAIN_BY_PLATFORM[platKey]).trim();
+    const sourceUrl = (typeof it.source?.url === 'string' && /^https:\/\//i.test(it.source.url))
+     ? it.source.url
+     : (isValidSnapshotDestUrl(route.destination_url) ? route.destination_url : `https://${DOMAIN_BY_PLATFORM[platKey]}`);
     seenLiveCouponIds.add(cId);
     liveCouponsMulti.push({
      id: cId,
@@ -5925,9 +6155,24 @@ export async function exportStudioBundle({
      code: rawCode,
      kind: rawCode ? 'COPY_CODE' : (isShip ? 'FREESHIP' : 'AUTO_APPLY'),
      isFreeship: isShip,
-     scope: shelfVoucherScope(it, isShip ? 'platform_wide' : 'shop') === 'shop' ? 'shop' : 'toan_san',
+     scope: liveScope,
+     scope_label: scopeLabel,
      ...(it.shop_id ? {shopId: String(it.shop_id)} : {}),
-     ...(it.shop_name ? {shopName: String(it.shop_name)} : {}),
+     ...(resolvedShopName ? {shopName: resolvedShopName} : {}),
+     ...(Array.isArray(it.category_ids) && it.category_ids.length ? {category_ids: it.category_ids} : {}),
+     benefit_vnd: discVal,
+     pct: discPct,
+     upto: maxDiscVnd,
+     min_spend_vnd: minSpendVnd,
+     min_known: minKnown,
+     expires_at: expIso,
+     observed_at: obsIso,
+     source: {
+      label: sourceLabel,
+      url: sourceUrl,
+      checkedAt: obsIso
+     },
+     source_url: sourceUrl,
      minimumSpendVnd: minSpendVnd,
      discountValueVnd: discVal,
      discountPercent: discPct,
@@ -5940,6 +6185,7 @@ export async function exportStudioBundle({
     liveCouponCountsByPlatform[displayPlat] = (liveCouponCountsByPlatform[displayPlat] ?? 0) + 1;
    }
   }
+  liveCouponsMulti = sortLiveCouponsMulti(liveCouponsMulti, {now, topShelfSize: 10});
  }
 
  // Enrich existing routes with real redirect evidence from state/snapshot-links.json when present (never fabricating).
