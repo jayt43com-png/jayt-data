@@ -5,6 +5,7 @@ import {fileURLToPath, pathToFileURL} from 'node:url';
 import {loadLazadaPortalCandidates} from './cloud-feed-jobs.mjs';
 import {renderCopy} from '../lib/copy-bank.mjs';
 import {copyGate, honestyGate, toneGate, viGate} from '../lib/copy-gate.mjs';
+import {buildCrossCompareForItem, normalizeComparePlatform, prepareCrossCatalogPool, SNAPSHOT_GO_PATH_RE} from '../lib/cross-compare.mjs';
 import {danangContext, recommendationOrder} from '../lib/danang-context-trigger.mjs';
 import {selectAffordableDeals} from '../lib/deal-price-band.mjs';
 import {attachDealsFinalPriceViews, extractCouponPool} from '../lib/deals-final-price-view.mjs';
@@ -2685,6 +2686,39 @@ export function validateExportedBundle(bundle, {now = Date.now(), maxLiveAgeMs =
   }
   if (!String(deal.image || '').startsWith('/assets/deals/')) errors.push('LIVE_DEAL_IMAGE_NOT_LOCAL:' + deal.id);
   if (!routeSet.has(deal.goPath) || !isValidSnapshotAffLink(deal.affiliateUrl)) errors.push('LIVE_DEAL_LINK_INVALID:' + deal.id);
+ }
+ // 02/12 (CT-03/QD-04): validate cross_compare contract across shelves, listingOffers, and liveDealsMulti (zero bare URLs, valid /go/snapshot-, other platform only).
+ {
+  const checkCrossCompare = (item, tag) => {
+   const cc = item?.cross_compare;
+   if (cc == null) return;
+   if (typeof cc !== 'object' || !['cung-mon', 'cung-loai'].includes(cc.kind) || !Array.isArray(cc.rows) || cc.rows.length < 1 || cc.rows.length > 3) {
+    errors.push(`CROSS_COMPARE_SHAPE_INVALID:${tag}:${item?.id}`);
+    return;
+   }
+   const ownPlat = normalizeComparePlatform(item?.platform);
+   const seenPlats = new Set();
+   for (const r of cc.rows) {
+    const rPlat = normalizeComparePlatform(r?.platform);
+    if (!rPlat || rPlat === ownPlat || seenPlats.has(rPlat)) {
+     errors.push(`CROSS_COMPARE_PLATFORM_INVALID:${tag}:${item?.id}`);
+     continue;
+    }
+    seenPlats.add(rPlat);
+    if (!Number.isSafeInteger(r?.price_vnd) || r.price_vnd <= 0 || typeof r?.title !== 'string' || !r.title.trim()) {
+     errors.push(`CROSS_COMPARE_PRICE_OR_TITLE_INVALID:${tag}:${item?.id}`);
+    }
+    if (typeof r?.go_path !== 'string' || !SNAPSHOT_GO_PATH_RE.test(r.go_path) || !routeSet.has(r.go_path)) {
+     errors.push(`CROSS_COMPARE_ROUTE_INVALID:${tag}:${item?.id}`);
+    }
+   }
+  };
+  for (const sid of ['deals', 'books']) {
+   const sh = snap?.shelves?.find(s => s.id === sid);
+   for (const it of sh?.items ?? []) checkCrossCompare(it, sid);
+  }
+  for (const off of snap?.listingOffers ?? []) checkCrossCompare(off, 'listing');
+  for (const deal of bundle?.liveDealsMulti ?? []) checkCrossCompare(deal, 'live');
  }
  const validDisplayPlats = new Set(Object.values(TITLECASE_PLATFORM));
  for (const coupon of bundle?.liveCouponsMulti ?? []) {
@@ -5606,6 +5640,106 @@ export async function exportStudioBundle({
       observedAt: r.observed_at || null
      }));
     if (ext.length) row.crossPlatform = ext.slice(0, 3);
+   }
+  }
+  // 02/12 B0 (CT-03 / QD-04): attach verified `cross_compare = { kind: 'cung-mon' | 'cung-loai', rows }`
+  // across ALL deals on shelves (`deals`, `books`), `listingOffers`, `liveDealsMulti`, and mirror onto `productDetails`.
+  // Priority 1: exact `price_by_platform` / `crossPlatform` ('cung-mon').
+  // Priority 2: 1-3 real same-category + token-matched items within +/-40% price on OTHER distinct platforms ('cung-loai'),
+  //             100% wrapped via approved AccessTrade deeplink + verified `/go/snapshot-<24hex>` in `routeMap` (zero bare URLs, zero fabricated prices).
+  {
+   const booksShelf = snapshot.shelves.find(s => s.id === 'books');
+   const crossCatalogRaw = [];
+   const pushCatalogCandidate = (rec, forcedPlat = null) => {
+    if (!rec || typeof rec !== 'object') return;
+    const title = String(rec.title || rec.name_vi || rec.name || '').trim();
+    if (!title || isExcludedJunkSku(title) || FORBIDDEN_TEXT_RE.test(title)) return;
+    const plat = forcedPlat || normalizeComparePlatform(rec.platform || rec.merchant);
+    const price = Math.round(Number(rec.priceVnd ?? rec.price_vnd ?? rec.listingPrice ?? rec.price ?? 0));
+    if (!plat || !Number.isSafeInteger(price) || price <= 0) return;
+    crossCatalogRaw.push({
+     id: rec.id ?? rec.product_id ?? null,
+     platform: plat,
+     title,
+     category: rec.category ?? null,
+     price_vnd: price,
+     go_path: rec.go_path ?? rec.goPath ?? rec.source?.goPath ?? null,
+     observed_at: rec.observed_at ?? rec.observedAt ?? rec.source?.checkedAt ?? rec.checked_at ?? null,
+     expiresAt: rec.expiresAt ?? rec.expires_at ?? null,
+     aff_link: rec.aff_link ?? rec.affiliate_url ?? rec.affiliateUrl ?? null,
+     affiliate_url: rec.affiliate_url ?? rec.aff_link ?? rec.affiliateUrl ?? null,
+     product_url: rec.product_url ?? rec.destination_url ?? rec.source_url ?? rec.sourceUrl ?? rec.url ?? null,
+     source_url: rec.source_url ?? rec.sourceUrl ?? rec.product_url ?? rec.url ?? null
+    });
+   };
+   for (const it of dealsShelf?.items ?? []) pushCatalogCandidate(it);
+   for (const it of booksShelf?.items ?? []) pushCatalogCandidate(it);
+   for (const it of snapshot.listingOffers ?? []) pushCatalogCandidate(it);
+   for (const it of liveDealsMulti) pushCatalogCandidate(it);
+   for (const rec of tikiGateById.values()) pushCatalogCandidate(rec, 'tiki');
+   for (const rec of cpsGateById.values()) pushCatalogCandidate(rec, 'cellphones');
+   for (const rec of shopeeData?.records ?? shopeeData?.items ?? []) pushCatalogCandidate(rec, 'shopee');
+   for (const rec of tikiHistoryData?.records ?? tikiHistoryData?.items ?? []) pushCatalogCandidate(rec, 'tiki');
+   for (const e of validLazada) pushCatalogCandidate({...e.rec, goPath: e.route?.goPath, aff_link: e.route?.aff_link, destination_url: e.route?.destination_url}, 'lazada');
+   for (const rec of Array.isArray(lazadaCandidates) ? lazadaCandidates : []) pushCatalogCandidate(rec, 'lazada');
+   for (const e of validTiktok) pushCatalogCandidate({...e.rec, goPath: e.route?.goPath, aff_link: e.route?.aff_link, destination_url: e.route?.destination_url}, 'tiktokshop');
+   for (const rec of tiktokData?.items ?? tiktokData?.records ?? []) pushCatalogCandidate(rec, 'tiktokshop');
+   if (crossLookupRaw && Array.isArray(crossLookupRaw.merchant_catalog)) {
+    const expMs = parseTimeMs(crossLookupRaw.expires_at);
+    const genMs = parseTimeMs(crossLookupRaw.generated_at);
+    const freshLookup = (Number.isFinite(expMs) && expMs > now) || (Number.isFinite(genMs) && now - genMs <= 72 * 3600 * 1000);
+    if (freshLookup) {
+     for (const rec of crossLookupRaw.merchant_catalog) pushCatalogCandidate(rec, normalizeComparePlatform(rec?.platform) || 'hoanghamobile');
+    }
+   }
+   const crossCatalogPool = prepareCrossCatalogPool(crossCatalogRaw);
+   const registerCrossCandidateRoute = cand => {
+    const plat = cand._plat || normalizeComparePlatform(cand.platform);
+    if (!plat) return null;
+    const direct = extractRouteForRecord({...cand, platform: plat}, routeMap);
+    if (direct?.goPath && isValidRouteEntry(direct)) return direct.goPath;
+    const rawUrl = cand.affiliate_url || cand.aff_link || cand.source_url || cand.product_url || '';
+    const wrapped = wrapCrossMarketAffiliateUrl(rawUrl, plat);
+    if (!wrapped) return null;
+    const reg = registerRoute(routeMap, wrapped.affLink, wrapped.destUrl, plat);
+    return reg && isValidRouteEntry(reg) ? reg.goPath : null;
+   };
+   const ccOpts = {now, isValidRouteEntry, registerCandidateRoute: registerCrossCandidateRoute};
+   const crossCompareById = new Map();
+   const computeAndCacheCC = item => {
+    if (!item || typeof item !== 'object') return null;
+    const cc = buildCrossCompareForItem(item, crossCatalogPool, routeMap, ccOpts);
+    if (cc) {
+     item.cross_compare = cc;
+     if (item.id) {
+      const prev = crossCompareById.get(String(item.id));
+      if (!prev || (prev.kind !== 'cung-mon' && cc.kind === 'cung-mon')) {
+       crossCompareById.set(String(item.id), cc);
+      }
+     }
+    }
+    return cc;
+   };
+   for (const it of dealsShelf?.items ?? []) computeAndCacheCC(it);
+   for (const it of booksShelf?.items ?? []) computeAndCacheCC(it);
+   for (const it of snapshot.listingOffers ?? []) computeAndCacheCC(it);
+   for (const row of liveDealsMulti) {
+    const cached = row?.id ? crossCompareById.get(String(row.id)) : null;
+    if (cached && !(Array.isArray(row.crossPlatform) && row.crossPlatform.length > 0 && cached.kind !== 'cung-mon')) {
+     row.cross_compare = cached;
+    } else {
+     computeAndCacheCC(row);
+    }
+   }
+   for (const it of dealsShelf?.items ?? []) {
+    const best = it?.id ? crossCompareById.get(String(it.id)) : null;
+    if (best && (!it.cross_compare || (it.cross_compare.kind !== 'cung-mon' && best.kind === 'cung-mon'))) {
+     it.cross_compare = best;
+    }
+   }
+   for (const det of snapshot.productDetails ?? []) {
+    const best = det?.itemId ? crossCompareById.get(String(det.itemId)) : null;
+    if (best) det.cross_compare = best;
    }
   }
   // 29/11 (PDP '≥ 3 ảnh thật'): official product pictures from scripts/deal-gallery-job.mjs (Tiki product API / CellphoneS product page), <= 7 days old, CSP hosts only.

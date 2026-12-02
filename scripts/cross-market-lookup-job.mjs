@@ -1365,6 +1365,7 @@ export async function runCrossMarketLookup(options = {}) {
   }
 
   // Bước 1b: Datafeed theo merchant đã duyệt — Hoàng Hà Mobile (hoanghamobile.com, campaign 5229340396064683522)
+  const merchantCatalog = [];
   if (enableHoangHa && merchantMatchModels.length > 0) {
     let hhOffers = [];
     if (options.hoanghaCandidates !== undefined) {
@@ -1402,10 +1403,33 @@ export async function runCrossMarketLookup(options = {}) {
       const nowIso = new Date(nowImpl()).toISOString();
       // Đánh chỉ mục Hoàng Hà theo core_model để đối chiếu O(N) sạch sẽ
       const hhByCore = new Map();
+      const seenCatalogSku = new Set();
       for (const rawOffer of hhOffers) {
         if (!rawOffer || typeof rawOffer !== 'object') continue;
         const rawTitle = String(rawOffer.name ?? rawOffer.title ?? '').trim();
         if (!rawTitle) continue;
+        // Thu thập danh mục Hoàng Hà đã bọc deeplink AT cho so sánh cùng loại (cấm hàng cũ, cấm link trần)
+        if (!detectUsedKeyword(rawTitle) && !detectAccessoryKeyword(rawTitle) && isInStock(rawOffer)) {
+          const priceVnd = parsePriceVnd(rawOffer.discount ?? rawOffer.price_vnd ?? rawOffer.price);
+          const sourceUrl = String(rawOffer.url ?? rawOffer.source_url ?? rawOffer.product_url ?? '').trim();
+          const sku = String(rawOffer.sku ?? rawOffer.product_id ?? rawOffer.id ?? '').trim();
+          const affLink = priceVnd && sourceUrl ? wrapApprovedAccessTradeDeeplink(sourceUrl, 'hoanghamobile') : null;
+          const goPath = affLink ? buildSnapshotGoPathFromAffLink(affLink) : null;
+          if (priceVnd && affLink && goPath && !seenCatalogSku.has(sku || sourceUrl)) {
+            seenCatalogSku.add(sku || sourceUrl);
+            merchantCatalog.push({
+              platform: 'hoanghamobile',
+              sku: sku || goPath.slice('/go/snapshot-'.length),
+              title: rawTitle,
+              price_vnd: priceVnd,
+              source_url: sourceUrl,
+              affiliate_url: affLink,
+              aff_link: affLink,
+              go_path: goPath,
+              observed_at: nowIso,
+            });
+          }
+        }
         const modelInfo = extractModelInfo(rawTitle, rawOffer.model ?? null);
         if (!modelInfo) continue;
         const list = hhByCore.get(modelInfo.core_model) || [];
@@ -1620,6 +1644,7 @@ export async function runCrossMarketLookup(options = {}) {
     stopped_early_by_branch: stoppedEarlyByBranch,
     network_errors: networkErrors,
     items,
+    ...(merchantCatalog.length > 0 ? { merchant_catalog: merchantCatalog } : {}),
   };
 
   let wroteFile = false;
