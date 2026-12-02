@@ -28,6 +28,7 @@ import {snapshotGoPath} from '../lib/site-snapshot.mjs';
 import {packageSwipeDecks, refreshSwipeCoupons} from '../lib/swipe-deck-packager.mjs';
 import {assignEvidencedSwipeGroups, buildActionableTips, inferSwipeGroup, mergeActionableTips, PDP_STATE_COPY} from '../lib/tip-generator-v2.mjs';
 import {shortenTitle} from '../lib/title-shortener.mjs';
+import {attachCommunityHot} from '../lib/community-deals.mjs';
 
 export const BUNDLE_SCHEMA = 'jayt-studio-snapshot-bundle-v1';
 export const PUBLISHER_ID = '7056405346456083290';
@@ -6105,6 +6106,16 @@ export async function exportStudioBundle({
     }
    }
    Object.assign(row, dealHeat(row));
+  }
+  const communityDealsRaw = await readJsonOptional(join(sourceRoot, 'state/out/community-deals.json'));
+  if (communityDealsRaw) {
+   const tagged = attachCommunityHot(liveDealsMulti, communityDealsRaw, {now});
+   for (let i = 0; i < liveDealsMulti.length; i++) {
+    if (tagged[i]?.community_hot) {
+     liveDealsMulti[i].community_hot = true;
+     if (tagged[i].community_hot_label) liveDealsMulti[i].community_hot_label = tagged[i].community_hot_label;
+    }
+   }
   }
   // 29/11 (PDP 'Giá ở các sàn'): same exact model code on the other platform (Tiki <-> CellphoneS), fresh gate record + verified route only; no fuzzy title match.
   for (const row of liveDealsMulti) {
