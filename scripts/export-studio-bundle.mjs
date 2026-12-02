@@ -5598,6 +5598,21 @@ export async function exportStudioBundle({
  if (Array.isArray(snapshot?.shelves)) {
   snapshot.shelves = attachFinalPriceViews(snapshot.shelves, snapshot.voucherHub, walletPromos, stackingRules, now);
  }
+ // 02/12 B8 (N2) + B0: ưu đãi quán Đà Nẵng từ state/out/venue-promos.json, nối khối Đà Nẵng có sẵn, không thêm kệ.
+ // B8 chọn ưu đãi còn hạn (venuePromos của gói); B0 gắn tiếp deeplink affiliate AccessTrade (Highlands...) lên cùng món (ghi đè venue_promo, không nhân đôi).
+ let venuePromos = [];
+ try {
+  const vpDoc = await readJsonOptional(join(sourceRoot, 'state/out/venue-promos.json'))
+   ?? await readJsonOptional(fileURLToPath(new URL('../state/out/venue-promos.json', import.meta.url)));
+  if (vpDoc) {
+   const {attachVenuePromosToDanang} = await import('../lib/venue-promos.mjs');
+   venuePromos = attachVenuePromosToDanang(snapshot, vpDoc, {now}).activePromos;
+   try {
+    const {attachVenuePromosAndCampaignsToDanang} = await import('./at-campaigns-promos-job.mjs');
+    attachVenuePromosAndCampaignsToDanang(snapshot, vpDoc, {now});
+   } catch (e) { console.error('venue-promos-at skipped: ' + String(e?.message ?? e).slice(0, 80)); }
+  }
+ } catch (e) { console.error('venue-promos skipped: ' + String(e?.message ?? e).slice(0, 80)); }
  const bundle = {
   schema: BUNDLE_SCHEMA,
   generatedAt,
@@ -5605,7 +5620,8 @@ export async function exportStudioBundle({
   routes: slimRoutes.filter(r => referencedGoPaths.has(r.goPath)),
   liveDealsMulti,
   liveCouponsMulti,
-  walletPromos
+  walletPromos,
+  venuePromos
  };
 
  const validationErrors = validateExportedBundle(bundle, {now, maxLiveAgeMs});
