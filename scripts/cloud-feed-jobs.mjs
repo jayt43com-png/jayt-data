@@ -795,24 +795,30 @@ export async function runLive({env = process.env, fetchImpl = globalThis.fetch, 
    await save(join(root, 'results', 'lazada-offers.json'), lzSummary);
    if (lzSummary.status !== 'OK') console.error('LAZADA_OFFERS_HELD ' + JSON.stringify(lzSummary));
 
-   // 02/12 (B1): refresh real public platform-wide copy-code monetary vouchers (Shopee/Tiki/Lazada/TikTok); 0 rows is explicitly recorded as HELD.
+   // 02-03/12 (B1): refresh official-first platform & program copy-code vouchers + Tiki platform Freeship; 0 rows is explicitly recorded as HELD.
    const pcOutDir = root === ROOT ? 'state/inbox/platform-coupons' : join(root, 'inbox', 'platform-coupons');
    let pcSummary;
    try {
     const pc = await runPlatformCouponsJob({outDir: pcOutDir, fetchImpl: rawFetch, retries: local ? 2 : 0});
-    const pcOk = Boolean(pc?.ok && pc.count > 0);
+    const pcTotal = (pc?.count ?? 0) + (pc?.freeship_count ?? 0);
+    const pcOk = Boolean(pc?.ok && pcTotal > 0);
     pcSummary = {
      job: 'platform-coupons',
      status: pcOk ? 'OK' : 'HELD',
-     code: pcOk ? 'OK' : (pc?.count === 0 ? 'ZERO_OFFERS' : (pc?.code || 'BELOW_MIN_OFFERS')),
-     total_rows: pc?.count ?? 0,
+     code: pcOk ? 'OK' : (pcTotal === 0 ? 'ZERO_OFFERS' : (pc?.code || 'BELOW_MIN_OFFERS')),
+     total_rows: pcTotal,
      records: pc?.count ?? 0,
+     platform_wide_count: pc?.platform_wide_count ?? 0,
+     program_count: pc?.program_count ?? 0,
+     freeship_count: pc?.freeship_count ?? 0,
      counts_by_platform: pc?.counts_by_platform ?? {shopee: 0, tiki: 0, lazada: 0, tiktokshop: 0},
+     program_counts_by_platform: pc?.program_counts_by_platform ?? {shopee: 0, tiki: 0, lazada: 0, tiktokshop: 0},
+     freeship_counts_by_platform: pc?.freeship_counts_by_platform ?? {shopee: 0, tiki: 0, lazada: 0, tiktokshop: 0},
      warnings: pc?.warnings ?? [],
      ...(pcOk ? {file: pc.file} : {})
     };
    } catch (error) {
-    pcSummary = {job: 'platform-coupons', status: 'HELD', code: 'PLATFORM_COUPONS_ERROR', total_rows: 0, records: 0, counts_by_platform: {shopee: 0, tiki: 0, lazada: 0, tiktokshop: 0}, warnings: [String(error?.message || error).slice(0, 80)]};
+    pcSummary = {job: 'platform-coupons', status: 'HELD', code: 'PLATFORM_COUPONS_ERROR', total_rows: 0, records: 0, platform_wide_count: 0, program_count: 0, freeship_count: 0, counts_by_platform: {shopee: 0, tiki: 0, lazada: 0, tiktokshop: 0}, warnings: [String(error?.message || error).slice(0, 80)]};
    }
    cloudResult.platformCoupons = pcSummary;
    await save(join(root, 'results', 'platform-coupons.json'), pcSummary);
