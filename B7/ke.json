@@ -1,0 +1,98 @@
+{
+  "phien_ban": "2026-12-02",
+  "trang_thai": "CHO_KHOP_ROUTE_VA_DOM_HIEN_TAI",
+  "selector_khoi_cap_1": "main > section[data-jayt-shelf]",
+  "trang": [
+    {
+      "id": "trang_chu",
+      "path": "/",
+      "so_khoi_toi_da": 5,
+      "khoi_cho_phep": [
+        "thanh-loc-nhanh",
+        "ke-deal-noi-bat",
+        "ke-ve-ma",
+        "ke-da-nang",
+        "chan-trang-tom-tat"
+      ]
+    },
+    {
+      "id": "mua",
+      "path": "/mua",
+      "so_khoi_toi_da": 3,
+      "khoi_cho_phep": [
+        "bo-loc-san",
+        "luoi-the-mon",
+        "phan-trang"
+      ]
+    },
+    {
+      "id": "ma",
+      "path": "/ma",
+      "so_khoi_toi_da": 3,
+      "khoi_cho_phep": [
+        "bo-loc-ve-ma",
+        "danh-sach-ve-ma-co-tab",
+        "huong-dan-dung-ma"
+      ],
+      "luu_y_du_lieu": "Tab Uu dai thanh toan & app nam trong thanh tab cua khoi danh-sach-ve-ma-co-tab, khong tao khoi cap 1 moi."
+    },
+    {
+      "id": "chi_tiet_mon",
+      "path": "/mon/mau",
+      "ghi_chu_route": "Thay bang slug mon co that khi chay may",
+      "so_khoi_toi_da": 4,
+      "khoi_cho_phep": [
+        "thong-tin-chinh-gia-cuoi",
+        "lich-su-gia-7-ngay",
+        "uu-dai-vi-va-ma",
+        "mon-tuong-tu"
+      ]
+    },
+    {
+      "id": "da_nang",
+      "path": "/da-nang",
+      "so_khoi_toi_da": 4,
+      "khoi_cho_phep": [
+        "bo-loc-khu-vuc",
+        "ke-quan-an-uong",
+        "ke-phim-rap",
+        "ke-su-kien-hoac-trang-thai-trong"
+      ],
+      "luu_y_du_lieu": "Khi events=0, giu trang thai rong gon trong khoi co san, khong sinh them ke moi va khong gay lech CLS."
+    },
+    {
+      "id": "the_quan",
+      "path": "/da-nang/mau-quan",
+      "ghi_chu_route": "Thay bang slug quan co that trong 34 places",
+      "so_khoi_toi_da": 3,
+      "khoi_cho_phep": [
+        "thong-tin-quan",
+        "chi-phi-va-gio-mo-cua",
+        "quan-gan-day"
+      ]
+    },
+    {
+      "id": "seo_ma_shopee",
+      "path": "/ma-giam-gia-shopee",
+      "ghi_chu_route": "Doi chieu slug SEO that cua trang ma Shopee",
+      "so_khoi_toi_da": 3,
+      "khoi_cho_phep": [
+        "tom-tat-ma-shopee",
+        "danh-sach-ve-ma-shopee",
+        "cau-hoi-thuong-gap"
+      ]
+    },
+    {
+      "id": "su_kien_12_12",
+      "path": "/12-12",
+      "ghi_chu_route": "Doi chieu slug that cua trang 12.12",
+      "so_khoi_toi_da": 4,
+      "khoi_cho_phep": [
+        "lich-san-khung-gio",
+        "ke-mon-gia-cuoi-tot",
+        "ke-ve-ma-12-12",
+        "luu-y-dat-don"
+      ]
+    }
+  ]
+}

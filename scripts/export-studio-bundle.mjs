@@ -1454,6 +1454,17 @@ export function pairBestCouponsOnShelves(snapshot, {now = Date.now()} = {}) {
    }
   }
  }
+ // 02/12 TĐH (cổng go-live 'Mã áp cho món'): ghi ngược applies_to cho mã trên kệ = các món có best_coupon trỏ về mã đó.
+ // Chỉ ghi khi có ghép thật; không xóa applies_to sẵn có (mã toàn sàn/Tiki đã có danh sách riêng).
+ const byVoucher = new Map();
+ for (const shelf of snapshot.shelves) {
+  if (!['deals', 'books'].includes(shelf?.id)) continue;
+  for (const item of shelf.items ?? []) { const vid = item?.best_coupon?.voucher_id; if (vid && item.status === 'AVAILABLE') { if (!byVoucher.has(vid)) byVoucher.set(vid, []); byVoucher.get(vid).push(String(item.id)); } }
+ }
+ for (const shelf of snapshot.shelves) {
+  if (!shelf?.id?.startsWith('vouchers-')) continue;
+  for (const v of shelf.items ?? []) { const ids = byVoucher.get(v?.id); if (ids?.length && !(Array.isArray(v.applies_to) && v.applies_to.length)) { v.applies_to = [...new Set(ids)].slice(0, 24); v.applies_count = Math.max(v.applies_to.length, Number(v.applies_count) || 0); } }
+ }
  return pairedCount;
 }
 
