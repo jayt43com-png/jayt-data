@@ -10,6 +10,7 @@ import path, {dirname, join} from 'node:path';
 import {fileURLToPath} from 'node:url';
 import permissions from '../config/campaign-permissions.json' with {type: 'json'};
 import {guardRecord} from '../lib/truth-and-affiliate-guard.mjs';
+import {isUptoAmountOnlyHeadline} from '../lib/coupon-upto-classifier.mjs';
 
 export const TIKTOK_OFFERS_SCHEMA = 'tiktokshop-public-offers-v1';
 export const DEFAULT_MIN_TIKTOK_OFFERS = 10;
@@ -87,20 +88,23 @@ export function parseDiscountFields(text) {
  const s = String(text || '');
  const pctM = /(?:giảm(?:\s+giá)?(?:\s+đến|\s+tới)?|flash\s*sale(?:\s+đến)?)\s+(\d{1,2})\s*%/iu.exec(s);
  const discountPct = pctM ? Number(pctM[1]) : null;
- const maxM = /(?:tối\s*đa|max)\s*(\d+(?:[.,]\d+)?(?:\.\d{3})*\s*(?:k\b|nghìn|tr\b|triệu|vnđ|vnd|đ|₫))/iu.exec(s);
+ const maxM = /(?:tối\s*đa|max)\s*(\d+(?:[.,]\d+)?(?:\.\d{3})*\s*(?:k(?![\p{L}])|nghìn|tr(?![\p{L}])|triệu|vnđ|vnd|đ|₫))/iu.exec(s);
  const maxDiscountVnd = maxM ? parseVndAmount(maxM[1]) : null;
  const amtM = !discountPct
-  ? /(?:giảm(?:\s+giá)?(?:\s+trực\s*tiếp)?(?:\s+đến|\s+tới)?|voucher(?:\s+toàn\s*sàn)?(?:\s+đến|\s+tới)?)\s+(\d+(?:[.,]\d+)?(?:\.\d{3})*\s*(?:k\b|nghìn|tr\b|triệu|vnđ|vnd|đ|₫))/iu.exec(s)
+  ? /(?:giảm(?:\s+giá)?(?:\s+trực\s*tiếp)?(?:\s+lên)?(?:\s+đến|\s+tới|\s+tối\s*đa)?|ưu\s*đãi(?:\s+lên)?(?:\s+đến|\s+tới)?|voucher(?:\s+toàn\s*sàn)?(?:\s+đến|\s+tới)?)\s+(\d+(?:[.,]\d+)?(?:\.\d{3})*\s*(?:k(?![\p{L}])|nghìn|tr(?![\p{L}])|triệu|vnđ|vnd|đ|₫))/iu.exec(s)
   : null;
- const discountVnd = amtM ? parseVndAmount(amtM[1]) : null;
- const minM = /(?:đơn(?:\s+hàng)?|hóa\s*đơn|hoá\s*đơn)[^.,;\n]{0,30}?(?:từ|tối\s*thiểu)\s*(\d+(?:[.,]\d+)?(?:\.\d{3})*\s*(?:k\b|nghìn|tr\b|triệu|vnđ|vnd|đ|₫))/iu.exec(s);
+ const parsedAmtVnd = amtM ? parseVndAmount(amtM[1]) : null;
+ const minM = /(?:đơn(?:\s+hàng)?|hóa\s*đơn|hoá\s*đơn)[^.,;\n]{0,30}?(?:từ|tối\s*thiểu)\s*(\d+(?:[.,]\d+)?(?:\.\d{3})*\s*(?:k(?![\p{L}])|nghìn|tr(?![\p{L}])|triệu|vnđ|vnd|đ|₫))/iu.exec(s);
  const minSpendVnd = minM ? parseVndAmount(minM[1]) : null;
  const isFreeship = /\bfreeship\b|miễn\s*phí\s*(?:vận\s*chuyển|giao\s*hàng)/iu.test(s);
- const upto = /\b(?:đến|tới|tối\s*đa)\b/iu.test(s);
+ const isUptoAmount = !discountPct && isUptoAmountOnlyHeadline(s, {isFreeship});
+ // 02/12 (B1 honesty): "giảm đến X" (without %) is a ceiling, NEVER a fixed discount_vnd.
+ const discountVnd = isUptoAmount ? null : parsedAmtVnd;
+ const upto = isUptoAmount || Boolean(discountPct && (maxDiscountVnd || /(?:đến|tới)\s+\d{1,2}\s*%/iu.test(s)));
  return {
   discount_vnd: discountVnd,
   discount_pct: discountPct,
-  max_discount_vnd: maxDiscountVnd || (discountPct ? null : (upto && discountVnd ? discountVnd : null)),
+  max_discount_vnd: maxDiscountVnd || (isUptoAmount ? parsedAmtVnd : null),
   min_spend_vnd: minSpendVnd,
   is_freeship: isFreeship,
   upto
@@ -145,7 +149,13 @@ function finalizeOffer(raw, {now, config}) {
  if (BANNED_OFFER_RE.test(`${title} ${terms}`)) return {drop: 'BANNED_CONTENT', raw_id: raw.slug};
  if (NEW_USER_ONLY_RE.test(`${title} ${terms}`)) return {drop: 'NEW_USER_ONLY', raw_id: raw.slug};
  if (!isValidFutureExpiry(raw.expires_at, now)) return {drop: 'EXPIRED_OR_INVALID_DATE', raw_id: raw.slug};
- const hasBenefit = (Number.isSafeInteger(raw.discount_vnd) && raw.discount_vnd >= 10000) ||
+ const isUptoAmount = !raw.discount_pct && isUptoAmountOnlyHeadline(title, {isFreeship: raw.is_freeship === true});
+ const cleanDiscVnd = isUptoAmount ? null : (Number.isSafeInteger(raw.discount_vnd) && raw.discount_vnd > 0 ? raw.discount_vnd : null);
+ const cleanMaxDisc = Number.isSafeInteger(raw.max_discount_vnd) && raw.max_discount_vnd > 0
+  ? raw.max_discount_vnd
+  : (isUptoAmount && Number.isSafeInteger(raw.discount_vnd) && raw.discount_vnd > 0 ? raw.discount_vnd : null);
+ const hasBenefit = (Number.isSafeInteger(cleanDiscVnd) && cleanDiscVnd >= 10000) ||
+  (Number.isSafeInteger(cleanMaxDisc) && cleanMaxDisc >= 10000) ||
   (Number.isSafeInteger(raw.discount_pct) && raw.discount_pct > 0 && raw.discount_pct <= 95) ||
   raw.is_freeship === true;
  if (!hasBenefit) return {drop: 'BENEFIT_MISSING_OR_TOO_SMALL', raw_id: raw.slug};
@@ -161,15 +171,15 @@ function finalizeOffer(raw, {now, config}) {
   platform: 'tiktokshop',
   title: title.slice(0, 160),
   code: typeof raw.code === 'string' && /^[A-Za-z0-9_-]{3,40}$/.test(raw.code.trim()) ? raw.code.trim() : null,
-  kind: raw.code ? 'COPY_CODE' : (raw.is_freeship && !raw.discount_vnd && !raw.discount_pct ? 'FREESHIP' : (raw.discount_pct ? 'PERCENT' : 'AUTO_APPLY')),
+  kind: raw.code ? 'COPY_CODE' : (isUptoAmount ? 'AUTO_APPLY' : (raw.is_freeship && !cleanDiscVnd && !raw.discount_pct ? 'FREESHIP' : (raw.discount_pct ? 'PERCENT' : 'AUTO_APPLY'))),
   scope: raw.scope === 'shop' ? 'shop' : 'platform_wide',
   ...(raw.partner ? {partner: raw.partner} : {}),
-  ...(Number.isSafeInteger(raw.discount_vnd) && raw.discount_vnd > 0 ? {discount_vnd: raw.discount_vnd} : {}),
+  ...(cleanDiscVnd ? {discount_vnd: cleanDiscVnd} : {}),
   ...(Number.isSafeInteger(raw.discount_pct) && raw.discount_pct > 0 ? {discount_pct: raw.discount_pct} : {}),
-  ...(Number.isSafeInteger(raw.max_discount_vnd) && raw.max_discount_vnd > 0 ? {max_discount_vnd: raw.max_discount_vnd} : {}),
+  ...(cleanMaxDisc ? {max_discount_vnd: cleanMaxDisc} : {}),
   ...(Number.isSafeInteger(raw.min_spend_vnd) && raw.min_spend_vnd >= 0 ? {min_spend_vnd: raw.min_spend_vnd} : {}),
-  is_freeship: raw.is_freeship === true,
-  upto: raw.upto === true,
+  is_freeship: raw.is_freeship === true && !isUptoAmount,
+  upto: isUptoAmount || raw.upto === true,
   terms: terms.slice(0, 320),
   expires_at: raw.expires_at,
   source: raw.source,

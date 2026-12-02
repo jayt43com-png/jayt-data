@@ -14,6 +14,7 @@ import {mkdir, readdir, readFile, rename, writeFile} from 'node:fs/promises';
 import {join, resolve} from 'node:path';
 import {fileURLToPath} from 'node:url';
 import {guardRecord} from '../lib/truth-and-affiliate-guard.mjs';
+import {isUptoAmountOnlyHeadline} from '../lib/coupon-upto-classifier.mjs';
 
 export const LAZADA_OFFERS_SCHEMA = 'lazada-offers-v1';
 export const LAZADA_PUBLISHER_ID = '7056405346456083290';
@@ -135,14 +136,18 @@ function parseBenefitAndMin(text) {
   const capM = /tối\s*đa\s*(\d+(?:[.,]\d+)*\s*(?:tr\b|triệu|k\b|nghìn|ngàn|vnđ|vnd|đồng|đ))/iu.exec(s);
   if (capM) maxDiscountVnd = parseVndToken(capM[1]);
  }
- let discountVnd = null;
+ let parsedVnd = null;
  if (!discountPct) {
-  const vndM = /(?:giảm(?:\s+giá)?|voucher(?:\s+max)?(?:\s+toàn\s+sàn)?(?:\s+giảm)?)\s*(?:ngay\s+|đến\s+|tới\s+)?(\d+(?:[.,]\d+)*\s*(?:tr\b|triệu|k\b|nghìn|ngàn|vnđ|vnd|đồng|đ))/iu.exec(s);
-  if (vndM) discountVnd = parseVndToken(vndM[1]);
+  const vndM = /(?:giảm(?:\s+giá)?|ưu\s*đãi|voucher(?:\s+max)?(?:\s+toàn\s+sàn)?(?:\s+giảm)?)\s*(?:ngay\s+|lên\s+)?(?:đến\s+|tới\s+|tối\s*đa\s+)?(\d+(?:[.,]\d+)*\s*(?:tr(?![\p{L}])|triệu|k(?![\p{L}])|nghìn|ngàn|vnđ|vnd|đồng|đ))/iu.exec(s);
+  if (vndM) parsedVnd = parseVndToken(vndM[1]);
  }
- const minM = /(?:đơn(?:\s*hàng)?|hóa\s*đơn|hoá\s*đơn|lazada|sắm\s+đồ[^0-9]{0,25})\s*(?:lazada\s+)?(?:từ|tối\s*thiểu(?:\s+từ)?)\s*(\d+(?:[.,]\d+)*\s*(?:tr\b|triệu|k\b|nghìn|ngàn|vnđ|vnd|đồng|đ))/iu.exec(s);
+ const minM = /(?:đơn(?:\s*hàng)?|hóa\s*đơn|hoá\s*đơn|lazada|sắm\s+đồ[^0-9]{0,25})\s*(?:lazada\s+)?(?:từ|tối\s*thiểu(?:\s+từ)?)\s*(\d+(?:[.,]\d+)*\s*(?:tr(?![\p{L}])|triệu|k(?![\p{L}])|nghìn|ngàn|vnđ|vnd|đồng|đ))/iu.exec(s);
  const minSpendVnd = minM ? parseVndToken(minM[1]) : null;
- const upto = /\b(đến|tới|tối\s*đa)\b/iu.test(s);
+ const isUptoAmount = !discountPct && isUptoAmountOnlyHeadline(s, {isFreeship});
+ // 02/12 (B1 honesty): "giảm đến X" (without %) is a ceiling, NEVER a fixed discount_vnd.
+ const discountVnd = isUptoAmount ? null : parsedVnd;
+ if (isUptoAmount && parsedVnd && !maxDiscountVnd) maxDiscountVnd = parsedVnd;
+ const upto = isUptoAmount || Boolean(discountPct && (maxDiscountVnd || /(?:đến|tới)\s+\d{1,2}\s*%/iu.test(s)));
  return {discountVnd, discountPct, maxDiscountVnd, minSpendVnd, isFreeship, upto};
 }
 
@@ -158,10 +163,16 @@ function buildValidatedOffer(raw, {now}) {
  if (!validOfferWindow(raw.endMs, now)) {
   return {drop: 'EXPIRED_OR_INVALID_DATE', title};
  }
- const hasMoney = Number.isSafeInteger(raw.discount_vnd) && raw.discount_vnd >= 10000;
+ const isUptoAmount = !raw.discount_pct && isUptoAmountOnlyHeadline(title, {isFreeship: raw.is_freeship === true});
+ const cleanDiscVnd = isUptoAmount ? null : (Number.isSafeInteger(raw.discount_vnd) && raw.discount_vnd >= 10000 ? raw.discount_vnd : null);
+ const cleanMaxDisc = Number.isSafeInteger(raw.max_discount_vnd) && raw.max_discount_vnd >= 10000
+  ? raw.max_discount_vnd
+  : (isUptoAmount && Number.isSafeInteger(raw.discount_vnd) && raw.discount_vnd >= 10000 ? raw.discount_vnd : null);
+ const hasMoney = Boolean(cleanDiscVnd);
+ const hasCapOnly = Boolean(cleanMaxDisc);
  const hasPct = Number.isSafeInteger(raw.discount_pct) && raw.discount_pct > 0 && raw.discount_pct <= 90;
  const hasShip = raw.is_freeship === true;
- if (!hasMoney && !hasPct && !hasShip) {
+ if (!hasMoney && !hasCapOnly && !hasPct && !hasShip) {
   return {drop: 'BENEFIT_MISSING_OR_TOO_SMALL', title};
  }
  const wrapped = wrapLazadaAffiliateUrl(raw.destination_url);
@@ -185,15 +196,15 @@ function buildValidatedOffer(raw, {now}) {
    platform: 'lazada',
    title: title.length > 140 ? title.slice(0, 137) + '…' : title,
    code: null,
-   kind: hasShip && !hasMoney && !hasPct ? 'FREESHIP' : 'AUTO_APPLY',
+   kind: isUptoAmount ? 'AUTO_APPLY' : (hasShip && !hasMoney && !hasPct ? 'FREESHIP' : 'AUTO_APPLY'),
    scope: raw.scope === 'shop' ? 'shop' : (raw.scope === 'category' ? 'category' : 'platform_wide'),
    partner: raw.partner || detectPartner(title),
-   ...(hasMoney ? {discount_vnd: raw.discount_vnd} : {}),
+   ...(cleanDiscVnd ? {discount_vnd: cleanDiscVnd} : {}),
    ...(hasPct ? {discount_pct: raw.discount_pct} : {}),
-   ...(Number.isSafeInteger(raw.max_discount_vnd) && raw.max_discount_vnd > 0 ? {max_discount_vnd: raw.max_discount_vnd} : {}),
-   upto: raw.upto === true,
+   ...(cleanMaxDisc ? {max_discount_vnd: cleanMaxDisc} : {}),
+   upto: isUptoAmount || raw.upto === true,
    ...(Number.isSafeInteger(raw.min_spend_vnd) && raw.min_spend_vnd > 0 ? {min_spend_vnd: raw.min_spend_vnd} : {}),
-   is_freeship: hasShip,
+   is_freeship: hasShip && !isUptoAmount,
    expires_at: expIso,
    observed_at: obsIso,
    source: raw.source,
