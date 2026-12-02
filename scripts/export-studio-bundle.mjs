@@ -1454,6 +1454,17 @@ export function pairBestCouponsOnShelves(snapshot, {now = Date.now()} = {}) {
    }
   }
  }
+ // 02/12 TĐH (cổng go-live 'Mã áp cho món'): ghi ngược applies_to cho mã trên kệ = các món có best_coupon trỏ về mã đó.
+ // Chỉ ghi khi có ghép thật; không xóa applies_to sẵn có (mã toàn sàn/Tiki đã có danh sách riêng).
+ const byVoucher = new Map();
+ for (const shelf of snapshot.shelves) {
+  if (!['deals', 'books'].includes(shelf?.id)) continue;
+  for (const item of shelf.items ?? []) { const vid = item?.best_coupon?.voucher_id; if (vid && item.status === 'AVAILABLE') { if (!byVoucher.has(vid)) byVoucher.set(vid, []); byVoucher.get(vid).push(String(item.id)); } }
+ }
+ for (const shelf of snapshot.shelves) {
+  if (!shelf?.id?.startsWith('vouchers-')) continue;
+  for (const v of shelf.items ?? []) { const ids = byVoucher.get(v?.id); if (ids?.length && !(Array.isArray(v.applies_to) && v.applies_to.length)) { v.applies_to = [...new Set(ids)].slice(0, 24); v.applies_count = Math.max(v.applies_to.length, Number(v.applies_count) || 0); } }
+ }
  return pairedCount;
 }
 
@@ -2085,6 +2096,8 @@ const SLOT_TARGET_MINUTE = Object.freeze({
 });
 
 /** Build 48h TTL curated assistantCombos with all 5 meal slots (sang, trua, chieu, toi, khuya) & real budgets (100K, 300K, 500K). */
+import {applyDanangOpenStateToShelves, hasVerifiedVenuePrice, normalizeCuratedVenue} from '../lib/danang-open-shelves.mjs';
+
 export function buildCuratedAssistantCombos(snapshot, {venueMetaByKey = new Map(), routeSet = new Set(), now = Date.now(), generatedAt} = {}) {
  const genIso = generatedAt || new Date(now).toISOString();
  const ttl48hIso = new Date(parseTimeMs(genIso) + 48 * 3600000).toISOString();
@@ -2107,41 +2120,24 @@ export function buildCuratedAssistantCombos(snapshot, {venueMetaByKey = new Map(
   const meta = venueMetaByKey.get(normVenueLookupKey(id))
    ?? venueMetaByKey.get(normVenueLookupKey(name))
    ?? venueMetaByKey.get(normVenueLookupKey(raw.address));
-  const district = raw.district || inferDanangDistrict(raw) || meta?.district || 'Hải Châu';
-  const kind = raw.place_type === 'Quán cà phê' || raw.shelf === 'danang-coffee' || defaultKind === 'cafe' ? 'cafe' : 'restaurant';
-  const priceMin = raw.price_range?.min_vnd ?? meta?.priceMin ?? (kind === 'cafe' ? 29000 : 25000);
-  const priceMax = raw.price_range?.max_vnd ?? meta?.priceMax ?? null;
-  const openLabel = String(raw.open_label || raw.openingHours || meta?.hours || (kind === 'cafe' ? '07:00 - 22:30' : '07:00 - 22:00')).replace(/^Giờ theo nguồn:\s*/i, '');
-  const tags = Array.isArray(raw.tags) && raw.tags.length ? raw.tags : (meta?.tags ?? []);
-  const imgSrc = typeof raw.image === 'string' ? raw.image : (raw.image?.src || null);
-  const address = String(raw.address || meta?.address || `${district}, Đà Nẵng`).trim();
-  const sourceUrl = String(raw.source_url || meta?.sourceUrl || 'https://danangfantasticity.com/').trim();
-  seenVenueIds.add(id);
-  venueList.push({
-   id,
-   kind,
-   place_type: kind === 'cafe' ? 'Quán cà phê' : 'Quán ăn',
-   name,
-   address,
-   district,
-   priceVnd: priceMin,
-   price_range: {min_vnd: priceMin, max_vnd: priceMax, unit: kind === 'cafe' ? 'cup' : 'person'},
-   open_label: openLabel,
-   tags,
-   image: imgSrc,
-   source_url: sourceUrl,
-   directions: `https://www.google.com/maps/search/?api=1&query=${encodeURIComponent(`${name} ${address}`)}`,
-   checkedAt: genIso,
-   expiresAt: ttl48hIso
+  const venue = normalizeCuratedVenue(raw, defaultKind, {
+   meta,
+   inferDistrict: inferDanangDistrict,
+   genIso,
+   ttlIso: ttl48hIso
   });
+  if (!venue) return;
+  seenVenueIds.add(id);
+  venueList.push(venue);
  };
 
+ applyDanangOpenStateToShelves(snapshot?.shelves, now);
  for (const m of snapshot?.danangMenu ?? []) pushVenue(m, m?.shelf === 'danang-coffee' ? 'cafe' : 'restaurant');
  for (const it of snapshot?.shelves?.find(s => s.id === 'danang-places')?.items ?? []) pushVenue(it, 'restaurant');
  for (const it of snapshot?.shelves?.find(s => s.id === 'danang-coffee')?.items ?? []) pushVenue(it, 'cafe');
 
- const restaurants = venueList.filter(v => v.kind === 'restaurant');
- const cafes = venueList.filter(v => v.kind === 'cafe');
+ const restaurants = venueList.filter(v => v.kind === 'restaurant' && hasVerifiedVenuePrice(v));
+ const cafes = venueList.filter(v => v.kind === 'cafe' && hasVerifiedVenuePrice(v));
 
  const matchesSlot = (v, slot) => {
   const tags = v.tags || [];

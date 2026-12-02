@@ -54,6 +54,8 @@ test('each html defect -> its own finding code', () => {
  assert.ok(hcodes(page('<img src="/a.webp" alt="Áo">')).includes('IMG_NO_DIMENSIONS'));
  assert.ok(hcodes(page('<img class="logo" src="/img/shopee-logo.png" alt="Shopee" width="96" height="32">')).includes('LOGO_OUTSIDE_SPRITE'));
  assert.ok(hcodes(page('<p>Mua ngay 🔥</p>')).includes('EMOJI_IN_TEXT'));
+ assert.ok(hcodes(page('<p>Ngon ⭐</p>')).includes('EMOJI_IN_TEXT'));
+ assert.ok(!hcodes(page('<p>4,6★ · © kfcvietnam.com.vn</p>')).includes('EMOJI_IN_TEXT'));
  assert.ok(hcodes('<style>.c{box-shadow:0 2px 8px #0003}</style>').includes('STYLE_BOX_SHADOW'));
  assert.ok(hcodes('<div style="backdrop-filter:blur(8px)"></div>').includes('STYLE_BACKDROP'));
  assert.ok(hcodes('<style>.c{background:linear-gradient(#fff,#000)}</style>').includes('STYLE_GRADIENT'));

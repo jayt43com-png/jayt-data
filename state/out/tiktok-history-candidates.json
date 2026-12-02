@@ -1,5 +1,44 @@
 {
  "schema": "jayt-tiktok-history-deals-v1",
- "generatedAt": "2026-11-29T16:30:57.113Z",
- "records": []
+ "generatedAt": "2026-12-02T06:30:07.816Z",
+ "records": [
+  {
+   "domain": "shop.tiktok.com",
+   "product_id": "1738549262093879120",
+   "product_url": "https://shop.tiktok.com/view/product/1738549262093879120?region=VN&local=en",
+   "name": "Bộ Lì Xì Cát Tường - Phúc Lộc & Tế - Thiết Kế Độc Đáo Cho Tết - Sản phẩm",
+   "category": "Festive Decorations",
+   "price_vnd": 20000,
+   "listing_price_vnd": 520000,
+   "discount_rate": 96,
+   "campaign": "tiktok",
+   "promotion": null,
+   "image": "https://p16-oec-sg.ibyteimg.com/tos-alisg-i-aphluv4xwc-sg/f0b432baea79478f9ff9cd755b87b721~tplv-aphluv4xwc-origin-webp.webp?dr=15572&from=3377431861&idc=my3&ps=933b5bde&shcp=3c3d9ffb&shp=c94f8535&t=555f072d",
+   "affiliate_url": "https://go.isclix.com/deep_link/7056405346456083290/6648523843406889655?url=https%3A%2F%2Fshop.tiktok.com%2Fview%2Fproduct%2F1738549262093879120%3Fregion%3DVN%26local%3Den",
+   "shop_name": "Tài 47",
+   "source_updated_at": "2026-12-02T06:30:07.816Z",
+   "observed_at": "2026-12-02T06:30:07.816Z",
+   "listingPrice": 520000,
+   "salePrice": 20000,
+   "discountEvidence": {
+    "basis": "HISTORICAL_SELF_OBSERVED",
+    "listingPrice": 520000,
+    "salePrice": 20000,
+    "observedAt": "2026-12-02T06:30:07.816Z",
+    "source_updated_at": "2026-12-02T06:30:07.816Z",
+    "source_kind": "SELF_OBSERVED_PRICE_HISTORY",
+    "source_url": "https://shop.tiktok.com/view/product/1738549262093879120?region=VN&local=en",
+    "historicalObservedAt": "2026-11-30T12:30:56.923Z",
+    "price_vnd": 20000,
+    "listing_price_vnd": 520000
+   },
+   "discountEvidenceState": {
+    "status": "AVAILABLE",
+    "reason": null
+   },
+   "id": "tiktok:1738549262093879120",
+   "platform": "tiktok",
+   "fixtureOnly": false
+  }
+ ]
 }

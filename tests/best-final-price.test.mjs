@@ -4,7 +4,7 @@ import { readFileSync } from 'node:fs';
 import { bestFinalPrice } from '../lib/best-final-price.mjs';
 
 const RULES = JSON.parse(
-  readFileSync(new URL('../config/stacking-rules.json', import.meta.url), 'utf8')
+  readFileSync(new URL('../fixtures/stacking-rules-test.json', import.meta.url), 'utf8') /* 02/12 TĐH: bản mẫu cố định; luật thật config/stacking-rules.json được cập nhật khi xác minh */
 );
 
 const BASE_NOW = '2026-12-01T10:00:00+07:00';

@@ -843,3 +843,181 @@ test('V2-312: mã quá 24 giờ chưa kiểm lại, mã hết hạn, mã min_spe
  const runtimeMatched = expiredRuntime.shelves.find(s => s.id === 'deals').items.filter(d => d.best_coupon);
  assert.equal(runtimeMatched.length, 0, 'Mã hết hạn tự biến mất ở runtime');
 });
+
+
+test('V2-11568: cô lập 1-2 nguồn phụ bị HELD (deal-tiki, cinema-showtimes) vẫn xuất snapshot tươi <= 6 giờ kèm cảnh báo đầy đủ', async () => {
+ const {SNAPSHOT_MAX_AGE_MS, snapshotFreshness} = await import('../lib/site-snapshot.mjs');
+ const {heldDealTikiBatch, heldCinemaShowtimes, heldSaleCalendar} = await import('./fixtures/V2-11568/held-sources.mjs');
+ const input = await snapshotSample();
+ const observedAt = new Date(now - 30 * 60000).toISOString();
+ // Biến catalog thành dạng batches có 1 batch deal-tiki bị HELD bên cạnh các deal khỏe mạnh.
+ const healthyRecords = input.catalog.records ?? [];
+ input.catalog = {
+  ...input.catalog,
+  batches: [
+   {source_id: 'deal-healthy', records: healthyRecords, source: 'fixture:healthy', observed_at: observedAt},
+   heldDealTikiBatch(observedAt)
+  ]
+ };
+ delete input.catalog.records;
+ input.cinemaShowtimes = heldCinemaShowtimes(observedAt);
+ input.saleCalendar = heldSaleCalendar(observedAt);
+
+ const snapshot = buildSnapshot(input, {now, allowFixtures: true});
+ assert.equal(snapshot.generatedAt, new Date(now).toISOString());
+ assert.equal(snapshotFreshness(snapshot, {now}).fresh, true);
+ assert.equal(snapshotFreshness(snapshot, {now: now + SNAPSHOT_MAX_AGE_MS}).fresh, true);
+ assert.ok(snapshot.shelves.find(s => s.id === 'deals').items.length > 0, 'Kệ deals vẫn giữ các nguồn khỏe mạnh');
+ assert.ok(Array.isArray(snapshot.sourceWarnings), 'Phải có danh sách sourceWarnings');
+ const warningIds = snapshot.sourceWarnings.map(w => w.source_id);
+ assert.ok(warningIds.includes('deal-tiki'), 'Cảnh báo phải có deal-tiki');
+ assert.ok(warningIds.includes('cinema-showtimes'), 'Cảnh báo phải có cinema-showtimes');
+ assert.ok(warningIds.includes('saleCalendar'), 'Cảnh báo phải có saleCalendar');
+ for (const w of snapshot.sourceWarnings) {
+  assert.equal(w.status, 'HELD');
+  assert.ok(w.source && w.observed_at && w.reason);
+ }
+ assert.equal(validateSnapshot(snapshot, schema, {now, links: input.links, allowFixtures: true}).status, 'PASS');
+});
+
+test('V2-11568: không có nguồn HELD/thiếu tệp -> sourceWarnings vắng mặt và snapshot hợp lệ', async () => {
+ const input = await snapshotSample();
+ const snapshot = buildSnapshot(input, {now, allowFixtures: true});
+ assert.equal(snapshot.sourceWarnings, undefined);
+ assert.equal(validateSnapshot(snapshot, schema, {now, links: input.links, allowFixtures: true}).status, 'PASS');
+});
+
+test('V2-11568: thiếu tệp nguồn phụ trên đĩa (cinema-showtimes, movieShowtimes) qua snapshotInputs/runBuildSnapshot vẫn xuất snapshot mới <= 6 giờ kèm cảnh báo', async () => {
+ const {mkdir} = await import('node:fs/promises');
+ const {snapshotFreshness} = await import('../lib/site-snapshot.mjs');
+ const {heldCinemaShowtimes} = await import('./fixtures/V2-11568/held-sources.mjs');
+ const dir = await mkdtemp(join(tmpdir(), 'jayt-v2-11568-'));
+ try {
+  await mkdir(join(dir, 'state/out'), {recursive: true});
+  await writeFile(join(dir, 'state/out/cinema-showtimes.json'), JSON.stringify(heldCinemaShowtimes(new Date(now - 60000).toISOString())));
+  const input = await snapshotInputs({root: dir, now});
+  const snapshot = await runBuildSnapshot({
+   input,
+   root: dir,
+   now,
+   outputFile: join(dir, 'site-snapshot.json'),
+   routesFile: join(dir, 'snapshot-routes.json')
+  });
+  assert.equal(snapshotFreshness(snapshot, {now}).fresh, true);
+  assert.ok(Array.isArray(snapshot.sourceWarnings) && snapshot.sourceWarnings.length > 0);
+  const cinemaWarn = snapshot.sourceWarnings.find(w => w.source_id === 'cinema-showtimes');
+  const movieWarn = snapshot.sourceWarnings.find(w => w.source_id === 'movieShowtimes');
+  assert.equal(cinemaWarn?.status, 'HELD');
+  assert.equal(movieWarn?.status, 'MISSING');
+  assert.equal(validateSnapshot(snapshot, schema, {now}).status, 'PASS');
+ } finally { await rm(dir, {recursive: true, force: true}); }
+});
+
+test('V2-11568: kiểm tra tuổi snapshot <= 6 giờ và cổng schema cho sourceWarnings', async () => {
+ const {SNAPSHOT_MAX_AGE_MS, snapshotFreshness} = await import('../lib/site-snapshot.mjs');
+ const input = await snapshotSample();
+ const snapshot = buildSnapshot(input, {now, allowFixtures: true});
+ const cleanSnapshot = buildSnapshot({}, {now});
+ // Đúng biên 6 giờ -> PASS
+ assert.equal(snapshotFreshness(cleanSnapshot, {now: now + SNAPSHOT_MAX_AGE_MS}).code, 'FRESH');
+ assert.equal(validateSnapshot(currentSnapshot(cleanSnapshot, {now: now + SNAPSHOT_MAX_AGE_MS}), schema, {now: now + SNAPSHOT_MAX_AGE_MS, maxAgeMs: SNAPSHOT_MAX_AGE_MS}).status, 'PASS');
+ // Quá 6 giờ 1ms -> FAIL SNAPSHOT_STALE
+ assert.equal(snapshotFreshness(cleanSnapshot, {now: now + SNAPSHOT_MAX_AGE_MS + 1}).code, 'SNAPSHOT_STALE');
+ const staleCheck = validateSnapshot(currentSnapshot(cleanSnapshot, {now: now + SNAPSHOT_MAX_AGE_MS + 1}), schema, {now: now + SNAPSHOT_MAX_AGE_MS + 1, maxAgeMs: SNAPSHOT_MAX_AGE_MS});
+ assert.equal(staleCheck.status, 'FAIL');
+ assert.ok(staleCheck.errors.includes('SNAPSHOT_STALE'));
+ // Tương lai -> FAIL SNAPSHOT_CLOCK_OR_FIXTURE
+ assert.equal(snapshotFreshness(snapshot, {now: now - 1000}).code, 'SNAPSHOT_FROM_FUTURE');
+ // Schema và validateSnapshot chặn sourceWarnings sai cấu trúc hoặc observed_at ở tương lai
+ const badSchema = copy(snapshot);
+ badSchema.sourceWarnings = [{source_id: 'deal-tiki', status: 'HELD', reason: 'HTTP_403', observed_at: new Date(now).toISOString()}];
+ assert.ok(schemaErrors(badSchema, schema).some(e => e.includes('required:source')));
+ const futureWarn = copy(snapshot);
+ futureWarn.sourceWarnings = [{source_id: 'deal-tiki', status: 'HELD', reason: 'HTTP_403', source: 'fixture:test', observed_at: new Date(now + 60000).toISOString()}];
+ const futureCheck = validateSnapshot(futureWarn, schema, {now, links: input.links, allowFixtures: true, maxAgeMs: SNAPSHOT_MAX_AGE_MS});
+ assert.equal(futureCheck.status, 'FAIL');
+ assert.ok(futureCheck.errors.includes('SOURCE_WARNINGS_INVALID'));
+});
+
+test('V2-11568: feeds.status=HELD do 1 job lỗi (deal-tiki) vẫn giữ coupons khỏe mạnh và lấy đúng lý do held từ cinema-showtimes', async () => {
+ const {snapshotFreshness} = await import('../lib/site-snapshot.mjs');
+ const input = await snapshotSample();
+ const checkedAt = new Date(now - 20 * 60000).toISOString();
+ const healthyCoupons = input.feeds?.coupons;
+ input.feeds = {
+  ...input.feeds,
+  status: 'HELD',
+  checked_at: checkedAt,
+  jobs: {
+   'deal-tiki': {status: 'HELD', failed: true, reason: 'DEAL_SOURCE_FORBIDDEN_403'},
+   'coupon-shopee': {status: 'PUBLISHED', failed: false}
+  },
+  coupons: healthyCoupons
+ };
+ input.cinemaShowtimes = {
+  status: 'HELD',
+  held: [{cinema_id: 'cgv-dn', reason: 'HTTP_403'}],
+  records: [],
+  source: 'fixture:tests/fixtures/V2-11568/held-sources.mjs#cinema-held-array',
+  observed_at: checkedAt
+ };
+ const snapshot = buildSnapshot(input, {now, allowFixtures: true});
+ assert.equal(snapshotFreshness(snapshot, {now}).fresh, true);
+ const shopeeVouchers = snapshot.shelves.find(s => s.id === 'vouchers-shopee');
+ assert.ok(shopeeVouchers.items.length > 0, 'Kệ voucher khỏe mạnh không bị xóa khi 1 job khác trong feeds bị HELD');
+ const tikiWarn = snapshot.sourceWarnings?.find(w => w.source_id === 'deal-tiki');
+ assert.equal(tikiWarn?.status, 'HELD');
+ assert.equal(tikiWarn?.reason, 'DEAL_SOURCE_FORBIDDEN_403');
+ assert.equal(tikiWarn?.observed_at, checkedAt);
+ const cinemaWarn = snapshot.sourceWarnings?.find(w => w.source_id === 'cinema-showtimes');
+ assert.equal(cinemaWarn?.status, 'HELD');
+ assert.equal(cinemaWarn?.reason, 'HTTP_403');
+ assert.equal(validateSnapshot(snapshot, schema, {now, links: input.links, allowFixtures: true}).status, 'PASS');
+});
+
+test('V2-11568: state/cloud/status.json có deal-tiki HELD + thiếu cinema-showtimes qua snapshotInputs/runBuildSnapshot vẫn xuất snapshot tươi <= 6 giờ', async () => {
+ const {mkdir} = await import('node:fs/promises');
+ const {snapshotFreshness} = await import('../lib/site-snapshot.mjs');
+ const dir = await mkdtemp(join(tmpdir(), 'jayt-v2-11568-cloud-'));
+ const checkedAt = new Date(now - 15 * 60000).toISOString();
+ try {
+  await mkdir(join(dir, 'state/cloud'), {recursive: true});
+  await writeFile(join(dir, 'state/cloud/status.json'), JSON.stringify({
+   schema: 'jayt-cloud-feed-jobs-v1',
+   checked_at: checkedAt,
+   status: 'HELD',
+   jobs: {
+    'deal-tiki': {status: 'HELD', failed: true, consecutiveFailures: 1, reason: 'DEAL_SOURCE_FORBIDDEN_403'},
+    'coupon-shopee': {status: 'PUBLISHED', failed: false, consecutiveFailures: 0}
+   }
+  }));
+  const input = await snapshotInputs({root: dir, now});
+  assert.ok(input.sourceWarnings.every(w => Boolean(w.source && w.observed_at)), 'Mọi cảnh báo ở snapshotInputs đều có source và observed_at');
+  const snapshot = await runBuildSnapshot({
+   input,
+   root: dir,
+   now,
+   outputFile: join(dir, 'site-snapshot.json'),
+   routesFile: join(dir, 'snapshot-routes.json')
+  });
+  assert.equal(snapshotFreshness(snapshot, {now}).fresh, true);
+  const tikiWarn = snapshot.sourceWarnings.find(w => w.source_id === 'deal-tiki');
+  const cinemaWarn = snapshot.sourceWarnings.find(w => w.source_id === 'cinema-showtimes');
+  assert.equal(tikiWarn?.status, 'HELD');
+  assert.equal(tikiWarn?.observed_at, checkedAt);
+  assert.equal(cinemaWarn?.status, 'MISSING');
+  assert.equal(validateSnapshot(snapshot, schema, {now}).status, 'PASS');
+ } finally { await rm(dir, {recursive: true, force: true}); }
+});
+
+test('V2-11568: CLI scripts/build-snapshot.mjs lỗi đối số hoặc thiếu đầu vào -> exit khác 0 kèm LEO_THANG', async () => {
+ const {spawnSync} = await import('node:child_process');
+ const badArg = spawnSync(process.execPath, ['scripts/build-snapshot.mjs', '--unknown', 'x'], {encoding: 'utf8'});
+ assert.notEqual(badArg.status, 0);
+ assert.match(badArg.stderr, /LEO_THANG/);
+ assert.match(badArg.stderr, /SNAPSHOT_ARGUMENT_INVALID/);
+ const missingInput = spawnSync(process.execPath, ['scripts/build-snapshot.mjs', '--input', 'state/khong-ton-tai-v2-11568.json'], {encoding: 'utf8'});
+ assert.notEqual(missingInput.status, 0);
+ assert.match(missingInput.stderr, /LEO_THANG/);
+ assert.match(missingInput.stderr, /SNAPSHOT_INPUT_MISSING/);
+});

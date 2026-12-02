@@ -1,0 +1,81 @@
+{
+  "site": "JayT",
+  "baseUrl": "https://jayt43.com",
+  "locale": "vi_VN",
+  "limits": {
+    "titleMaxLength": 60,
+    "descriptionMaxLength": 155
+  },
+  "pages": [
+    {
+      "route": "/",
+      "title": "JayT Đà Nẵng | So giá thật, mã giảm và quán ăn",
+      "description": "JayT giúp người dùng Đà Nẵng kiểm tra giá thật trên các sàn, lấy mã giảm còn hạn, tìm quán ăn rõ giờ mở cửa và chọn sách đáng đọc.",
+      "canonical": "https://jayt43.com/",
+      "og": {
+        "type": "website",
+        "title": "JayT Đà Nẵng | So giá thật, mã giảm và quán ăn",
+        "description": "Kiểm tra giá thật trên các sàn, lấy mã giảm còn hạn, tìm quán ăn Đà Nẵng rõ giờ mở cửa và chọn sách đáng đọc cùng JayT.",
+        "url": "https://jayt43.com/",
+        "siteName": "JayT",
+        "locale": "vi_VN"
+      }
+    },
+    {
+      "route": "/mua",
+      "title": "Mua gì hôm nay: so giá thật trước khi chốt | JayT",
+      "description": "Tổng hợp món giảm tiền thật từ Shopee, Lazada, TikTok, Tiki và CellphoneS, xếp theo số tiền bớt được và tự ẩn khi giá lệch.",
+      "canonical": "https://jayt43.com/mua",
+      "og": {
+        "type": "website",
+        "title": "Mua gì hôm nay: so giá thật trước khi chốt | JayT",
+        "description": "Danh sách món giảm tiền thật trên Shopee, Lazada, TikTok, Tiki và CellphoneS, xếp theo số tiền tiết kiệm để bạn kiểm lại trước khi đặt.",
+        "url": "https://jayt43.com/mua",
+        "siteName": "JayT",
+        "locale": "vi_VN"
+      }
+    },
+    {
+      "route": "/ma",
+      "title": "Mã giảm giá còn hạn trên các sàn hôm nay | JayT",
+      "description": "Bảng mã giảm giá đang còn hạn của Shopee, Lazada, TikTok, Tiki và CellphoneS, ghi rõ mức giảm tiền mặt, đơn tối thiểu và hạn dùng.",
+      "canonical": "https://jayt43.com/ma",
+      "og": {
+        "type": "website",
+        "title": "Mã giảm giá còn hạn trên các sàn hôm nay | JayT",
+        "description": "Lấy mã giảm giá còn hạn từ Shopee, Lazada, TikTok, Tiki và CellphoneS, xếp theo số tiền giảm và ghi rõ điều kiện áp mã tại JayT.",
+        "url": "https://jayt43.com/ma",
+        "siteName": "JayT",
+        "locale": "vi_VN"
+      }
+    },
+    {
+      "route": "/da-nang",
+      "title": "Đà Nẵng hôm nay: quán ăn rõ giờ và rạp phim | JayT",
+      "description": "Tổng hợp quán ăn uống tại Đà Nẵng có giờ mở cửa, địa chỉ theo quận, mức giá tham khảo và lịch phim tại các rạp địa phương trên JayT.",
+      "canonical": "https://jayt43.com/da-nang",
+      "og": {
+        "type": "website",
+        "title": "Đà Nẵng hôm nay: quán ăn rõ giờ và rạp phim | JayT",
+        "description": "Tra cứu quán ăn uống tại Đà Nẵng kèm giờ mở cửa, mức giá theo từng quận và thông tin phim đang chiếu tại các rạp địa phương.",
+        "url": "https://jayt43.com/da-nang",
+        "siteName": "JayT",
+        "locale": "vi_VN"
+      }
+    },
+    {
+      "route": "/sach",
+      "title": "Sách chọn lọc và so giá trước khi mua | JayT",
+      "description": "Gợi ý sách chọn lọc theo chủ đề, tóm lược ngắn gọn nội dung và đối chiếu giá bán trên các sàn để bạn cân nhắc trước khi mua tại JayT.",
+      "canonical": "https://jayt43.com/sach",
+      "og": {
+        "type": "website",
+        "title": "Sách chọn lọc và so giá trước khi mua | JayT",
+        "description": "Danh mục sách chọn lọc theo chủ đề kèm tóm lược dễ hiểu và đối chiếu giá trên các sàn để bạn chọn đầu sách phù hợp tại JayT.",
+        "url": "https://jayt43.com/sach",
+        "siteName": "JayT",
+        "locale": "vi_VN"
+      }
+    }
+  ]
+}

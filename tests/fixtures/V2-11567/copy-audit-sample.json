@@ -1,0 +1,118 @@
+{
+  "schema": "jayt-copy-audit-fixture-v1",
+  "source": "fixture",
+  "observed_at": "2026-11-15T03:00:00.000Z",
+  "cleanSnapshot": {
+    "source": "fixture",
+    "observed_at": "2026-11-15T03:00:00.000Z",
+    "generatedAt": "2026-11-15T03:00:00.000Z",
+    "shelves": [
+      {
+        "id": "deals",
+        "title": "Deal đáng tiền",
+        "status": "READY",
+        "emptyReason": null,
+        "items": [
+          {
+            "id": "shopee:fixture-1",
+            "title": "Bình giữ nhiệt thép không gỉ 500ml nhà bếp nhẹ tay",
+            "title_short": "Bình giữ nhiệt 500ml",
+            "reason": "Bớt 45.000đ so với giá sàn đang treo.",
+            "terms": "Áp toàn sàn, đơn từ 150.000đ.",
+            "evidence_label": "Giá 155.000đ, so với giá niêm yết 200.000đ.",
+            "saving_label": "Bớt 45.000đ",
+            "decision": {
+              "label": "Nên mua",
+              "reason": "Rẻ nhất trong 2 sàn đã kiểm."
+            },
+            "price_by_platform": {
+              "shopee": 155000,
+              "tiki": 185000
+            },
+            "source": "fixture",
+            "observed_at": "2026-11-15T03:00:00.000Z"
+          }
+        ]
+      },
+      {
+        "id": "my-cabinet",
+        "title": "Tủ của tôi",
+        "status": "EMPTY",
+        "emptyReason": "Chưa lưu mục nào; chỉ giữ trên thiết bị của bạn.",
+        "items": []
+      }
+    ],
+    "bestCouponByBasket": {
+      "100000": {
+        "shopee": {
+          "couponId": null,
+          "discount_vnd": 0,
+          "backupCoupons": [],
+          "paymentPromo": null,
+          "reason": "Giỏ này hiện không có mã phù hợp."
+        }
+      }
+    },
+    "cinemaBlock": {
+      "title": "Ngày vé rẻ + phim đáng xem tuần + lối tắt 5 rạp"
+    }
+  },
+  "forbiddenSamples": [
+    {
+      "id": "forbid-chua-co",
+      "field": "emptyReason",
+      "text": "Chưa có dữ liệu nguồn còn hạn đã qua kiểm tra",
+      "source": "fixture",
+      "observed_at": "2026-11-15T03:00:00.000Z"
+    },
+    {
+      "id": "forbid-snapshot",
+      "field": "emptyReason",
+      "text": "Chưa lưu mục nào; chỉ lưu mã mục từ snapshot trên thiết bị của bạn",
+      "source": "fixture",
+      "observed_at": "2026-11-15T03:00:00.000Z"
+    },
+    {
+      "id": "forbid-hot",
+      "field": "cinemaBlock.title",
+      "text": "Ngày vé rẻ + phim hot tuần + lối tắt 5 rạp",
+      "source": "fixture",
+      "observed_at": "2026-11-15T03:00:00.000Z"
+    },
+    {
+      "id": "forbid-chi-con",
+      "field": "headline",
+      "text": "Đang mềm hơn 20%, chỉ còn 199.000đ",
+      "source": "fixture",
+      "observed_at": "2026-11-15T03:00:00.000Z"
+    },
+    {
+      "id": "forbid-gia-goc",
+      "field": "reason",
+      "text": "Tiết kiệm 15.000đ · giá gốc có nguồn",
+      "source": "fixture",
+      "observed_at": "2026-11-15T03:00:00.000Z"
+    },
+    {
+      "id": "forbid-niem-yet-nguon",
+      "field": "reason",
+      "text": "Bớt 20.000đ so với giá niêm yết nguồn.",
+      "source": "fixture",
+      "observed_at": "2026-11-15T03:00:00.000Z"
+    },
+    {
+      "id": "forbid-particle-nhe",
+      "field": "title",
+      "text": "Ghé xem deal hay nhé bạn",
+      "source": "fixture",
+      "observed_at": "2026-11-15T03:00:00.000Z"
+    },
+    {
+      "id": "forbid-particle-nha",
+      "field": "title",
+      "text": "Chép mã này nha bạn",
+      "source": "fixture",
+      "observed_at": "2026-11-15T03:00:00.000Z"
+    }
+  ]
+}
