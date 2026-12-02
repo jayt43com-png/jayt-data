@@ -13,6 +13,7 @@ import {
  buildCommunityCopyLabel,
  buildCorroboratedCanonicalCandidate,
  formatCommunityDealItem,
+ isCommunityEntryValidAt,
  matchMentionToCandidates,
  normalizeSourceHost,
  parseAddLiveTagHtml,
@@ -22,6 +23,7 @@ import {
  parseDealFlashSaleHtml,
  parseRssXml,
  parseTelegramPublicHtml,
+ parseVnFlashSlotWindow,
  parseVndPrices,
  parseWpPostsJson,
  wrapAffiliateUrl
@@ -215,6 +217,11 @@ test('boundary + negative: matchMentionToCandidates and corroborated canonical m
  // Corroborated canonical Shopee candidate: requires >= 2 hosts AND prices agreeing within +5%
  const canonicalOk = {
   phrase: 'Hộp Trữ Đông Thủy Tinh Bear Mommy 180ML',
+  deal_kind: 'flash_slot',
+  slot_label: '19:00-21:00',
+  slot_start_at: '2026-12-02T12:00:00.000Z',
+  slot_end_at: '2026-12-02T14:00:00.000Z',
+  expires_at: '2026-12-02T14:00:00.000Z',
   canonical_platform: 'shopee',
   canonical_product_id: '623932062_29962171460',
   canonical_product_url: 'https://shopee.vn/product/623932062/29962171460',
@@ -222,13 +229,16 @@ test('boundary + negative: matchMentionToCandidates and corroborated canonical m
   min_reported_price_vnd: 28710,
   max_reported_price_vnd: 29000,
   mentions_24h: 2,
-  distinct_hosts: 2
+  distinct_hosts: 2,
+  observed_at: new Date(NOW).toISOString()
  };
- const built = buildCorroboratedCanonicalCandidate(canonicalOk);
+ const built = buildCorroboratedCanonicalCandidate(canonicalOk, {now: NOW});
  assert.ok(built);
  assert.match(built.affiliate_url, /^https:\/\/go\.isclix\.com\/deep_link\/7056405346456083290\/4751584435713464237\?url=/);
- assert.equal(buildCorroboratedCanonicalCandidate({...canonicalOk, distinct_hosts: 1}), null);
- assert.equal(buildCorroboratedCanonicalCandidate({...canonicalOk, max_reported_price_vnd: 35000}), null);
+ assert.equal(buildCorroboratedCanonicalCandidate({...canonicalOk, distinct_hosts: 1}, {now: NOW}), null);
+ assert.equal(buildCorroboratedCanonicalCandidate({...canonicalOk, max_reported_price_vnd: 35000}, {now: NOW}), null);
+ // Expired flash slot MUST be rejected even though observed_at is within 24h
+ assert.equal(buildCorroboratedCanonicalCandidate(canonicalOk, {now: Date.parse('2026-12-02T14:00:00.000Z')}), null);
 });
 
 test('wrapAffiliateUrl wraps valid marketplace URL and passes truth-and-affiliate-guard', () => {
@@ -382,4 +392,86 @@ test('formatCommunityDealItem contains exact required fields for state/out/commu
  }
  assert.equal(item.discount_pct, 39);
  assert.equal(item.copy_label, 'Cộng đồng nhắc 3 lần từ 2 nguồn trong 24 giờ qua.');
+});
+
+test('flash slot expiry (khung hết hạn) and honest flash-board labels reject ended slots without 24h fallback', () => {
+ // Slot 19:00-21:00 UTC+7 on 02/12 = 12:00Z .. 14:00Z
+ const at1659 = Date.parse('2026-12-02T09:59:59.000Z'); // > 2h before start -> reject
+ const at1815 = Date.parse('2026-12-02T11:15:00.000Z'); // 45m before start -> upcoming
+ const at1930 = Date.parse('2026-12-02T12:30:00.000Z'); // during slot -> active
+ const at2059 = Date.parse('2026-12-02T13:59:59.999Z'); // 1ms before end -> still active
+ const at2100 = Date.parse('2026-12-02T14:00:00.000Z'); // exact slot_end -> EXPIRED
+
+ assert.equal(parseVnFlashSlotWindow('19:00 | 02/12', {now: at1659}), null);
+ const up = parseVnFlashSlotWindow('19:00 | 02/12', {now: at1815});
+ assert.ok(up);
+ assert.equal(up.slot_status, 'upcoming');
+ assert.equal(up.slot_label, '19:00-21:00');
+ assert.equal(up.expires_at, '2026-12-02T14:00:00.000Z');
+
+ const act = parseVnFlashSlotWindow('19:00 02-12', {now: at1930});
+ assert.ok(act);
+ assert.equal(act.slot_status, 'active');
+
+ assert.ok(parseVnFlashSlotWindow('19:00 | 02/12', {now: at2059}));
+ assert.equal(parseVnFlashSlotWindow('19:00 | 02/12', {now: at2100}), null);
+
+ // Ended flash slot (17:00-19:00 checked at 19:30, only 2.5h old << 24h) MUST be dropped by parsers
+ const endedDfs = `<article><a href="https://shopee.vn/product/111/222"><img alt="Món flash 1K đã hết khung"/></a><span>Giảm 95%</span><span>1.000</span><span>20.000</span><span>17:00 | 02/12</span></article>`;
+ const endedAlt = `<a class="dsale-item" href="https://shopee.vn/product/111/222"><span class="dsale-off">-95%</span><span class="dsale-slot">17:00 02-12</span><div class="dsale-name">Món flash 1K đã hết khung</div><div class="dsale-price">1.000đ</div><div class="dsale-old">20.000đ</div></a>`;
+ assert.equal(parseDealFlashSaleHtml(endedDfs, 'https://dealflashsale.com/', {now: at1930}).length, 0);
+ assert.equal(parseAddLiveTagHtml(endedAlt, 'https://addlivetag.com', {now: at1930}).length, 0);
+
+ // Honest flash-board labels pass copyGate and clearly identify flash boards (not forums)
+ const upLabel = buildCommunityCopyLabel(2, 2, {dealKind: 'flash_slot', slotLabel: '19:00-21:00', slotStatus: 'upcoming'});
+ const actLabel = buildCommunityCopyLabel(2, 2, {dealKind: 'flash_slot', slotLabel: '19:00-21:00', slotStatus: 'active'});
+ assert.equal(upLabel, 'Bảng flash đối chiếu 2 nguồn, giá áp dụng đợt 19:00-21:00.');
+ assert.equal(actLabel, 'Bảng flash đối chiếu 2 nguồn, đợt 19:00-21:00 đang mở.');
+ assert.equal(copyGate(upLabel), true);
+ assert.equal(copyGate(actLabel), true);
+
+ // attachCommunityHot transitions upcoming -> active, and drops immediately at slot_end_at even when JSON generated_at is < 24h old
+ const deals = [{
+  id: 'shopee:shopee.vn:623932062_29962171460', rank: 1, title: 'Hộp Trữ Đông Thủy Tinh Bear Mommy 180ML', platform: 'shopee',
+  priceVnd: 28710
+ }];
+ const flashPayload = {
+  generated_at: new Date(at1815).toISOString(),
+  items: [{
+   title: 'Hộp Trữ Đông Thủy Tinh Bear Mommy 180ML',
+   platform: 'shopee',
+   product_id: '623932062_29962171460',
+   deal_kind: 'flash_slot',
+   source_tier: 'flash_board_only',
+   source_kinds: ['flash_board'],
+   price_vnd: 28710,
+   mentions_24h: 2,
+   distinct_hosts: 2,
+   source_host: 'addlivetag.com',
+   source_hosts: ['addlivetag.com', 'dealflashsale.com'],
+   source_url: 'https://addlivetag.com#623932062_29962171460',
+   slot_label: '19:00-21:00',
+   slot_start_at: '2026-12-02T12:00:00.000Z',
+   slot_end_at: '2026-12-02T14:00:00.000Z',
+   expires_at: '2026-12-02T14:00:00.000Z',
+   slot_status: 'upcoming',
+   observed_at: new Date(at1815).toISOString()
+  }]
+ };
+
+ assert.equal(isCommunityEntryValidAt(flashPayload.items[0], {now: at2059}), true);
+ assert.equal(isCommunityEntryValidAt(flashPayload.items[0], {now: at2100}), false);
+
+ const atUpcoming = attachCommunityHot(deals, flashPayload, {now: at1815});
+ assert.equal(atUpcoming[0].community_hot, true);
+ assert.equal(atUpcoming[0].community_hot_label, upLabel);
+
+ const atActive = attachCommunityHot(deals, flashPayload, {now: at1930});
+ assert.equal(atActive[0].community_hot, true);
+ assert.equal(atActive[0].community_hot_label, actLabel);
+
+ // At 21:00:00 (+07), JSON generated_at is only 2h45m old, yet flash item MUST NOT be tagged!
+ const atExpired = attachCommunityHot(deals, flashPayload, {now: at2100});
+ assert.equal(atExpired[0].community_hot, undefined);
+ assert.equal(atExpired[0].community_hot_label, undefined);
 });

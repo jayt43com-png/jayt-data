@@ -335,16 +335,22 @@ export async function runCommunityDealsJob(options = {}) {
    return {ok: false, code: 'FIXTURE_INVALID', items: [], outputPath};
   }
   const nowIso = new Date(now).toISOString();
-  const normalizedMentions = fx.mentions.map(m => ({
-   ...m,
-   observed_at: m.observed_at || nowIso
-  }));
+  const normalizedMentions = fx.mentions.map(m => {
+   const isFlash = m.deal_kind === 'flash_slot';
+   const slotStartIso = isFlash ? (m.slot_start_at || new Date(now - 30 * 60000).toISOString()) : m.slot_start_at;
+   const slotEndIso = isFlash ? (m.slot_end_at || new Date(now + 90 * 60000).toISOString()) : m.slot_end_at;
+   return {
+    ...m,
+    ...(isFlash ? {slot_label: m.slot_label || '19:00-21:00', slot_start_at: slotStartIso, slot_end_at: slotEndIso, expires_at: slotEndIso} : {}),
+    observed_at: m.observed_at || nowIso
+   };
+  });
   const aggregated = aggregateCommunityMentions(normalizedMentions, {now, maxAgeMs, minMentions, minHosts});
   const items = [];
   const seenKeys = new Set();
   for (const mention of aggregated) {
    const matched = matchMentionToCandidates(mention, fx.catalog, {config}) ||
-    buildCorroboratedCanonicalCandidate(mention, {config});
+    buildCorroboratedCanonicalCandidate(mention, {config, now});
    if (!matched) continue;
    const dedupKey = `${matched.platform}:${matched.product_id}`;
    if (seenKeys.has(dedupKey)) continue;
@@ -394,9 +400,9 @@ export async function runCommunityDealsJob(options = {}) {
   let matched = matchMentionToCandidates(mention, localCatalog, {config});
 
   // 2. If canonical marketplace product URL is independently corroborated by >= 2 distinct hosts
-  //    with agreeing prices (<= +5%), wrap with approved JayT affiliate link + truth guard
+  //    with agreeing prices (<= +5%) and valid slot/age, wrap with approved JayT affiliate link
   if (!matched) {
-   matched = buildCorroboratedCanonicalCandidate(mention, {config});
+   matched = buildCorroboratedCanonicalCandidate(mention, {config, now});
   }
 
   // 3. Otherwise query live AccessTrade TikTok Shop v2 feed
