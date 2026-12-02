@@ -5512,7 +5512,8 @@ export async function exportStudioBundle({
   // 01/12 TDH: do mau o mep chi bat 1/5 anh banner that; them doc chu trong anh (Windows OCR co san, scripts/ocr-anh.ps1): >= 12 chu = banner (8 bat ca bao bi co chu).
   // Bia sach co chu la dung nen bo qua sach. Khong co OCR (may khac Windows) thi chi dung do mau nhu cu.
   const allItems = [...(Array.isArray(dealsShelf?.items) ? dealsShelf.items : []), ...(Array.isArray(liveDealsMulti) ? liveDealsMulti : [])];
-  const ocrWords = new Map();
+  const ocrWords = new Map(), ocrText = new Map();
+  const {isPromoOcr} = await import('../lib/promo-ocr.mjs');
   const pathToFile = new Map();
   const parseOcr = text => {
    for (const line of String(text || '').split(/\r?\n/)) {
@@ -5521,7 +5522,7 @@ export async function exportStudioBundle({
     const keys = pathToFile.get(parts[0]);
     if (keys && /^\d+$/.test((parts[1] ?? '').trim())) {
      const count = Number(parts[1]);
-     for (const key of keys) ocrWords.set(key, count);
+     for (const key of keys) { ocrWords.set(key, count); ocrText.set(key, parts.slice(2).join(' ')); }
     }
    }
   };
@@ -5564,7 +5565,7 @@ export async function exportStudioBundle({
    if (typeof it?.image !== 'string' || !it.image.startsWith('/assets/deals/')) continue;
    const file = it.image.slice('/assets/deals/'.length), words = ocrWords.get(file) ?? 0;
    if (isBanner(file)) { it.imageKind = 'banner'; flagged++; }
-   else if (words >= 12 && !isBook(it)) { it.imageKind = 'banner'; flagged++; byOcr++; }
+   else if (!isBook(it) && (words >= 12 || isPromoOcr(words, ocrText.get(file)))) { it.imageKind = 'banner'; flagged++; byOcr++; } // 02/12: ít chữ mà toàn chữ quảng cáo cũng là banner
   }
   console.error(`banner-flag: ${flagged} the co anh banner (${byOcr} nho doc chu) / ${flagCache.size} anh, ocr ${ocrWords.size} anh`);
  } catch (e) { console.error('banner-flag skipped: ' + String(e.message).slice(0, 80)); }
