@@ -64,6 +64,7 @@ const RE_CHUA_DU = new RegExp(
   '(?<![\\p{L}\\p{N}_])(?:' + 'chưa' + '\\s+' + 'đủ|' + 'chua' + '\\s+' + 'du)(?![\\p{L}\\p{N}_])',
   'iu'
 );
+const RE_GIONG_CAM = /(?<![\p{L}\p{N}_])(?:chưa\s+có|chua\s+co|chưa\s+xác\s+định|chưa\s+thể|không\s+thể|hạn\s+chế)(?![\p{L}\p{N}_])/iu;
 
 function boDau(str) {
   return String(str || '')
@@ -159,6 +160,9 @@ function copyGate(text) {
 
   if (RE_CHUA_DU.test(text) || RE_CHUA_DU.test(boDau(text))) {
     loi.push({ luat: 'L4', ly_do: 'Không nói thiếu chung chung.' });
+  }
+  if (RE_GIONG_CAM.test(text) || RE_GIONG_CAM.test(boDau(text))) {
+    loi.push({ luat: 'L1', ly_do: 'Chứa cụm cấm theo jayt-giong (chưa có / chưa thể / không thể / hạn chế).' });
   }
 
   for (const reSai of [RE_TIEN_SAI_DAU_PHAY, RE_TIEN_THIEU_CHAM, RE_TRIEU_SAI_CHAM]) {
@@ -281,11 +285,13 @@ test('05. 0 tu cam L1 (20 muc + hoa/thuong/khong dau) trong 12 trang thai', () =
   }
 });
 
-test('06. 0 noi thieu chung chung trong toan bo 12 trang thai', () => {
+test('06. 0 noi thieu chung chung va 0 cum cam jayt-giong ("chua co", "khong the"...) trong 12 trang thai', () => {
   for (const k of data.khuon) {
     for (const khoi of k.khoi) {
       assert.equal(RE_CHUA_DU.test(khoi.chu), false, `Chua cum noi thieu chung chung o ${k.id}/${khoi.nhan}`);
       assert.equal(RE_CHUA_DU.test(boDau(khoi.chu)), false, `Chua dang khong dau o ${k.id}/${khoi.nhan}`);
+      assert.equal(RE_GIONG_CAM.test(khoi.chu), false, `Chua cum cam jayt-giong o ${k.id}/${khoi.nhan}: ${khoi.chu}`);
+      assert.equal(RE_GIONG_CAM.test(boDau(khoi.chu)), false, `Chua dang khong dau cam jayt-giong o ${k.id}/${khoi.nhan}`);
     }
   }
 });
@@ -388,7 +394,8 @@ test('13. Tu kiem bo loc copyGate bat dung loi tien te, cham than, tu cam hoa/th
     'Món này ' + 'chưa' + ' ' + 'đủ' + ' lịch sử giá.',
     'Mon nay ' + 'CHUA' + ' ' + 'DU' + ' moc gia.',
     'Bạn quay lại vào ' + 'kh' + 'ung' + ' giờ sau.',
-    'Bạn thử lại ' + 'nh' + 'é.'
+    'Bạn thử lại ' + 'nh' + 'é.',
+    'Chưa có sự kiện nào mở lịch lúc này.'
   ];
   for (const mau of mauLoi) {
     const gate = copyGate(mau);

@@ -9,9 +9,9 @@
       "loai": "trang_thai",
       "dieu_kien": { "su_kien": 0 },
       "khoi": [
-        { "nhan": "tieu_de", "chu": "Chưa có sự kiện Đà Nẵng mở lịch lúc này.", "bien": [] },
-        { "nhan": "noi_dung", "chu": "JayT chưa ghi nhận sự kiện mới tại Đà Nẵng trong tuần này.", "bien": [] },
-        { "nhan": "goi_y", "chu": "Bạn có thể xem {so_phim} phim đang chiếu tại {so_rap} rạp hoặc {so_quan} quán ăn đang mở.", "bien": ["so_phim", "so_rap", "so_quan"], "bat_buoc": false }
+        { "nhan": "tieu_de", "chu": "Tuần này Đà Nẵng tạm vắng sự kiện mới.", "bien": [] },
+        { "nhan": "noi_dung", "chu": "JayT vẫn theo dõi lịch mở mới mỗi ngày cho bạn.", "bien": [] },
+        { "nhan": "goi_y", "chu": "Bạn xem tạm {so_phim} phim đang chiếu tại {so_rap} rạp hoặc {so_quan} quán ăn đang mở.", "bien": ["so_phim", "so_rap", "so_quan"], "bat_buoc": false }
       ],
       "ca_thu": [
         { "ten": "du_so_thuc_te_01_12", "bien": { "so_phim": 3, "so_rap": 5, "so_quan": 34 }, "mong_doi": { "bo_qua": false, "co_chuoi": ["3 phim", "5 rạp", "34 quán"], "gate_dat": true } },
@@ -44,8 +44,8 @@
       "loai": "trang_thai",
       "dieu_kien": { "so_ma": 0 },
       "khoi": [
-        { "nhan": "tieu_de", "chu": "Hiện chưa có mã giảm giá khả dụng cho {san} ở mục {nganh_hang}.", "bien": ["san", "nganh_hang"] },
-        { "nhan": "goi_y", "chu": "Bạn có thể xem mã từ các sàn khác hoặc quay lại vào đợt mở mã kế tiếp.", "bien": [] }
+        { "nhan": "tieu_de", "chu": "Mục {nganh_hang} trên {san} hôm nay tạm vắng mã dùng được.", "bien": ["san", "nganh_hang"] },
+        { "nhan": "goi_y", "chu": "Bạn xem tạm mã từ các sàn khác hoặc quay lại vào đợt mở mã kế tiếp.", "bien": [] }
       ],
       "ca_thu": [
         { "ten": "san_tiktok", "bien": { "san": "TikTok", "nganh_hang": "Điện tử" }, "mong_doi": { "bo_qua": false, "co_chuoi": ["TikTok", "Điện tử", "đợt mở mã kế tiếp"], "gate_dat": true } },
@@ -61,8 +61,8 @@
       "loai": "trang_thai",
       "dieu_kien": { "so_quan": 0 },
       "khoi": [
-        { "nhan": "tieu_de", "chu": "Chưa có quán nào thuộc khu {khu_vuc} khớp bộ lọc bạn chọn.", "bien": ["khu_vuc"] },
-        { "nhan": "goi_y", "chu": "Bạn thử bỏ bớt một điều kiện lọc hoặc mở rộng sang khu lân cận tại Đà Nẵng.", "bien": [] }
+        { "nhan": "tieu_de", "chu": "Bộ lọc bạn chọn hiện không khớp quán nào ở khu {khu_vuc}.", "bien": ["khu_vuc"] },
+        { "nhan": "goi_y", "chu": "Bạn thử bỏ bớt một lọc hoặc xem thêm quán ở khu lân cận Đà Nẵng.", "bien": [] }
       ],
       "ca_thu": [
         { "ten": "quan_cam_le", "bien": { "khu_vuc": "Cẩm Lệ" }, "mong_doi": { "bo_qua": false, "co_chuoi": ["Cẩm Lệ"], "gate_dat": true } },
@@ -95,7 +95,7 @@
       "loai": "trang_thai",
       "dieu_kien": { "du_lich_su": false },
       "khoi": [
-        { "nhan": "noi_dung", "chu": "Món {ten_ngan} mới có ít mốc giá nên JayT chưa khuyên mua hay đợi.", "bien": ["ten_ngan"] },
+        { "nhan": "noi_dung", "chu": "Món {ten_ngan} mới có ít mốc giá nên JayT chưa chốt nên mua ngay hay chờ.", "bien": ["ten_ngan"] },
         { "nhan": "goi_y", "chu": "Giá hiện tại trên {san} là {gia_hien_tai}. Bạn có thể so nhanh với các sàn khác trước khi chốt.", "bien": ["san", "gia_hien_tai"], "bat_buoc": false }
       ],
       "ca_thu": [
