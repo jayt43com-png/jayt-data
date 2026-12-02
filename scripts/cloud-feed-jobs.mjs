@@ -105,11 +105,12 @@ export async function loadLazadaPortalCandidates({now = Date.now(), directory = 
        !Number.isFinite(ts) || ts > now || now - ts >= 72 * 3600000) continue;
    const observedIso = new Date(ts).toISOString();
    const affiliateUrl = LAZADA_AT_PREFIX + encodeURIComponent(productUrl);
+   const listingPrice = Number.isSafeInteger(offer.listing_price_vnd) && offer.listing_price_vnd > price ? offer.listing_price_vnd : null;
    const record = {
     id: 'lazada:' + productId, domain: 'lazada.vn', platform: 'lazada', merchant: 'lazada',
     product_id: productId, product_url: productUrl, name: title,
     category: typeof offer.category_id === 'string' && offer.category_id.trim() ? offer.category_id.trim() : null,
-    price_vnd: price, listing_price_vnd: null, discount_rate: pct, declaredSalePct: pct, sale_pct_declared: pct,
+    price_vnd: price, listing_price_vnd: listingPrice, discount_rate: pct, declaredSalePct: pct, sale_pct_declared: pct,
     campaign: 'lazada', promotion: null, image, affiliate_url: affiliateUrl, aff_link: affiliateUrl,
     shop_name: typeof (offer.seller ?? offer.brand) === 'string' ? String(offer.seller ?? offer.brand).trim() : null,
     // 29/11: listing social proof as Lazada shows it (rating, review count); null when the source did not carry it.

@@ -1,5 +1,8 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
+import {mkdtemp, writeFile, rm} from 'node:fs/promises';
+import {tmpdir} from 'node:os';
+import {join} from 'node:path';
 import {
  attachItemCoupons,
  computeCouponSaveVnd,
@@ -9,6 +12,7 @@ import {
  normalizeCouponCandidate
 } from '../lib/item-coupon-matcher.mjs';
 import {buildDiscountEvidence, extractSocialProof} from '../lib/deal-evidence.mjs';
+import {loadLazadaPortalCandidates} from '../scripts/cloud-feed-jobs.mjs';
 import {schemaErrors} from '../lib/site-snapshot.mjs';
 import schema from '../config/site-snapshot-v1.schema.json' with {type: 'json'};
 
@@ -144,4 +148,150 @@ test('deal-evidence (20:55B): dung discountEvidence + social proof that, tu choi
  // Social proof: đọc thật, không bịa
  assert.deepEqual(extractSocialProof({sold: 120, rating_avg: 4.8, review_count: 45}), {units_sold: 120, rating_value: 4.8, rating_count: 45});
  assert.deepEqual(extractSocialProof({sold: 0, rating_avg: 6, review_count: -1}), {});
+});
+
+test('phu-ma CellphoneS (the ngan hang tu ap): the chung ghep dung >=60% mon, the rieng iPhone 18 bi tu choi tren LG/Samsung', () => {
+ const bankOffers = [
+  {
+   id: 'cellphones:campaign-partner-vikki-payoo',
+   title: 'GIẢM NGAY 600.000 VND KHI THANH TOÁN BẰNG THẺ MASTERCARD VIKKI DIGITAL BANK QUA PAYOO POS',
+   platform: 'cellphones', code: null, kind: 'AUTO_APPLY', scope: 'platform_wide',
+   discount_vnd: 600000, min_spend: 4000000, status: 'AVAILABLE',
+   expiresAt: new Date(NOW + 20 * DAY).toISOString(),
+   goPath: GO, source: {label: 'cellphones.com.vn', checkedAt: new Date(NOW - HOUR).toISOString(), goPath: GO},
+   terms: 'Tự áp khi thanh toán đúng điều kiện tại CellphoneS, không cần nhập mã.'
+  },
+  {
+   id: 'cellphones:campaign-partner-acb-bank',
+   title: 'ƯU ĐÃI MUA SẮM CUỐI NĂM DÀNH CHO CHỦ THẺ ACB VISA GIẢM ĐẾN 700K TẠI CELLPHONES',
+   platform: 'cellphones', code: null, kind: 'AUTO_APPLY', scope: 'platform_wide',
+   discount_vnd: 700000, min_spend: 10000000, status: 'AVAILABLE',
+   expiresAt: new Date(NOW + 20 * DAY).toISOString(),
+   goPath: GO, source: {label: 'cellphones.com.vn', checkedAt: new Date(NOW - HOUR).toISOString(), goPath: GO},
+   terms: 'Tự áp khi thanh toán đúng điều kiện tại CellphoneS, không cần nhập mã.'
+  },
+  {
+   // iPhone 18 only in id/slug (not in title) -> must STILL be blocked on non-iPhone 18!
+   id: 'cellphones:campaign-partner-mastercard-vikki-digital-bank-iphone-18',
+   title: 'GIẢM ĐẾN 2.000.000 VND KHI THANH TOÁN BẰNG THẺ MASTERCARD VIKKI DIGITAL BANK QUA PAYOO POS',
+   platform: 'cellphones', code: null, kind: 'AUTO_APPLY', scope: 'platform_wide',
+   discount_vnd: 2000000, min_spend: 4000000, status: 'AVAILABLE',
+   expiresAt: new Date(NOW + 20 * DAY).toISOString(),
+   goPath: GO, source: {label: 'cellphones.com.vn', checkedAt: new Date(NOW - HOUR).toISOString(), goPath: GO},
+   terms: 'Áp dụng tại CellphoneS.'
+  }
+ ];
+
+ const lgWasher = {id: 'cellphones:cellphones.com.vn:1', title: 'Máy giặt LG Inverter 10kg', platform: 'cellphones', priceVnd: 12000000, status: 'AVAILABLE'};
+ const iphone18 = {id: 'cellphones:cellphones.com.vn:2', title: 'iPhone 18 Pro Max 256GB', platform: 'cellphones', priceVnd: 34990000, status: 'AVAILABLE'};
+ const cheapCable = {id: 'cellphones:cellphones.com.vn:3', title: 'Cáp sạc Anker USB-C', platform: 'cellphones', priceVnd: 250000, status: 'AVAILABLE'};
+
+ const rLg = matchItemCoupons(lgWasher, bankOffers, {now: NOW, includeAutoApply: true});
+ assert.ok(rLg.best_coupon);
+ assert.equal(rLg.best_coupon.code, null);
+ assert.equal(rLg.best_coupon.auto_apply, true);
+ assert.equal(rLg.best_coupon.offer_kind, 'BANK_CARD');
+ assert.equal(rLg.best_coupon.voucher_id, 'cellphones:campaign-partner-acb-bank');
+ assert.equal(rLg.best_coupon.save_vnd, 700000);
+ assert.equal(rLg.price_after_coupon, 11300000);
+ assert.equal(rLg.coupons_applicable.some(c => c.voucher_id.includes('iphone-18')), false);
+ assert.deepEqual(schemaErrors(rLg.best_coupon, schema.$defs.bestCoupon, schema, 'best_coupon'), []);
+
+ const rIp = matchItemCoupons(iphone18, bankOffers, {now: NOW, includeAutoApply: true});
+ assert.equal(rIp.best_coupon.voucher_id, 'cellphones:campaign-partner-mastercard-vikki-digital-bank-iphone-18');
+ assert.equal(rIp.best_coupon.save_vnd, 2000000);
+
+ const rCable = matchItemCoupons(cheapCable, bankOffers, {now: NOW, includeAutoApply: true});
+ assert.equal(rCable.best_coupon, null);
+ assert.deepEqual(rCable.coupons_applicable, []);
+});
+
+test('phu-ma Shopee Freeship (FSV-*): gan coupons_applicable shipping_only khi >=45k, KHONG tru vao price_after_coupon', () => {
+ const fsv = mkCoupon({
+  id: 'shopee:fsv1', code: 'FSV-505453823524864', scope: 'platform_wide',
+  kind: 'FREESHIP', freeshipHighlight: true, min_spend: 45000, value: 20000,
+  title: 'Miễn phí vận chuyển tối đa 20.000đ đơn từ 45.000đ'
+ });
+ const itemGe45 = {id: 'shopee:shopee:3001', platform: 'shopee', priceVnd: 99000, status: 'AVAILABLE'};
+ const itemLt45 = {id: 'shopee:shopee:3002', platform: 'shopee', priceVnd: 44999, status: 'AVAILABLE'};
+
+ const rGe = matchItemCoupons(itemGe45, [fsv], {now: NOW, includeFreeship: true});
+ assert.equal(rGe.best_coupon, null);
+ assert.equal(rGe.price_after_coupon, null);
+ assert.equal(rGe.coupons_applicable.length, 1);
+ assert.equal(rGe.coupons_applicable[0].code, 'FSV-505453823524864');
+ assert.equal(rGe.coupons_applicable[0].shipping_only, true);
+ assert.equal(rGe.coupons_applicable[0].kind, 'FREESHIP');
+ assert.deepEqual(schemaErrors(rGe.coupons_applicable[0], schema.$defs.bestCoupon, schema, 'coupons_applicable[0]'), []);
+
+ const rLt = matchItemCoupons(itemLt45, [fsv], {now: NOW, includeFreeship: true});
+ assert.deepEqual(rLt.coupons_applicable, []);
+});
+
+test('phu-ma TikTok Shop: ghep uu dai toan san co min_spend/max_discount that, loai banner mo ho khong min_spend', () => {
+ const ttOffers = [
+  {
+   id: 'tiktokshop:campaign-riokupon-tiktok-30pct-120000',
+   title: 'Voucher TikTok Shop giảm 30% tối đa 120.000đ cho đơn từ 100.000đ',
+   platform: 'tiktokshop', code: null, kind: 'PERCENT', scope: 'platform_wide',
+   value: 30, max_discount: 120000, min_spend: 100000, status: 'AVAILABLE',
+   expiresAt: new Date(NOW + 10 * DAY).toISOString(),
+   goPath: GO, source: {label: 'riokupon.com', checkedAt: new Date(NOW - HOUR).toISOString(), goPath: GO},
+   terms: 'Áp dụng trên TikTok Shop cho đơn từ 100.000đ, giảm 30% tối đa 120.000đ.'
+  },
+  {
+   // Vague banner without min_spend -> min_known: false -> MUST be rejected!
+   id: 'tiktokshop:campaign-vague-12tr',
+   title: '[12.12 Sale] Voucher TikTok Shop giảm đến 12 Triệu đại tiệc mua sắm cuối năm',
+   platform: 'tiktokshop', code: null, kind: 'AUTO_APPLY', scope: 'platform_wide',
+   discount_vnd: 12000000, min_spend: 0, min_known: false, status: 'AVAILABLE',
+   expiresAt: new Date(NOW + 10 * DAY).toISOString(),
+   goPath: GO, source: {label: 'iprice.vn', checkedAt: new Date(NOW - HOUR).toISOString(), goPath: GO},
+   terms: 'Lưu và áp trực tiếp trên TikTok Shop.'
+  }
+ ];
+ const ttItem = {id: 'tiktokshop:tiktok.com:1', title: 'Sữa rửa mặt Cerave', platform: 'tiktokshop', listing_tier: 'C', price_kind: 'LISTING', priceVnd: 200000, status: 'AVAILABLE'};
+ // Default excludes listing_tier C
+ assert.equal(matchItemCoupons(ttItem, ttOffers, {now: NOW, includeAutoApply: true}).best_coupon, null);
+ // Opt-in allowListingOffers matches riokupon (30% of 200k = 60k) and rejects vague 12tr banner
+ const res = matchItemCoupons(ttItem, ttOffers, {now: NOW, includeAutoApply: true, allowListingOffers: true});
+ assert.ok(res.best_coupon);
+ assert.equal(res.best_coupon.voucher_id, 'tiktokshop:campaign-riokupon-tiktok-30pct-120000');
+ assert.equal(res.best_coupon.save_vnd, 60000);
+ assert.equal(res.price_after_coupon, 140000);
+ assert.equal(res.coupons_applicable.length, 1);
+});
+
+test('Lazada portal candidates giu nguyen listing_price_vnd that de dung discountEvidence', async () => {
+ const dir = await mkdtemp(join(tmpdir(), 'lz-portal-'));
+ try {
+  await writeFile(join(dir, 'lazada-portal-offers-2026-12-02.json'), JSON.stringify({
+   observed_at: new Date(NOW - HOUR).toISOString(),
+   offers: [{
+    product_id: '998877',
+    name_vi: 'Nồi chiên không dầu Philips',
+    price_vnd: 583200,
+    listing_price_vnd: 699840,
+    sale_pct_declared: 17,
+    product_url: 'https://www.lazada.vn/products/pdp-i998877.html',
+    image: 'https://vn-live-01.slatic.net/p/sample.jpg',
+    verified_at: new Date(NOW - HOUR).toISOString(),
+    rating: 4.9,
+    reviews: 120
+   }]
+  }));
+  const recs = await loadLazadaPortalCandidates({now: NOW, directory: dir});
+  assert.equal(recs.length, 1);
+  assert.equal(recs[0].listing_price_vnd, 699840);
+  const ev = buildDiscountEvidence(recs[0], 'lazada', null, null, {now: NOW});
+  assert.deepEqual(ev, {
+   listingPrice: 699840,
+   salePrice: 583200,
+   sourceUrl: 'https://www.lazada.vn/products/pdp-i998877.html',
+   observedAt: new Date(NOW - HOUR).toISOString(),
+   basis: 'SAME_LISTING_SAME_OBSERVATION'
+  });
+ } finally {
+  await rm(dir, {recursive: true, force: true});
+ }
 });
