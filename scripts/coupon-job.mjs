@@ -32,20 +32,36 @@ export function couponSourceOutput(count, {failed = false, median = SOURCE_MEDIA
   observed_records: valid ? count : null
  };
 }
+function safeCount(value) {
+ if (Number.isSafeInteger(value) && value >= 0) return value;
+ if (typeof value === 'string' && /^\d+$/.test(value.trim())) {
+  const n = Number(value.trim());
+  if (Number.isSafeInteger(n) && n >= 0) return n;
+ }
+ return null;
+}
+function countHeldReasons(held = []) {
+ const counts = {};
+ for (const item of held) {
+  const reasons = Array.isArray(item?.reasons) && item.reasons.length ? item.reasons : [item?.reason ?? 'UNKNOWN'];
+  for (const reason of reasons) counts[reason] = (counts[reason] ?? 0) + 1;
+ }
+ return counts;
+}
 export function parseCouponEnvelope(parsed) {
  if (!parsed || typeof parsed !== 'object' || Array.isArray(parsed) || parsed.success === false || parsed.data?.success === false) {
   throw Error('ENVELOPE_REJECTED');
  }
  try {
-  return envelope(parsed);
+  const base = envelope(parsed);
+  return {rows: base.rows, count: safeCount(base.count)};
  } catch (error) {
   if (error?.message !== 'ENVELOPE_REJECTED') throw error;
  }
  const container = parsed.data && typeof parsed.data === 'object' && !Array.isArray(parsed.data) ? parsed.data : parsed;
- const rows = [container.items, container.list, container.rows, container.coupons].find(Array.isArray);
+ const rows = [container.items, container.list, container.rows, container.coupons, container.records, container.results].find(Array.isArray);
  if (!rows) throw Error('ENVELOPE_REJECTED');
- const rawCount = container.count ?? container.total ?? parsed.count ?? parsed.total ?? null;
- const count = Number.isSafeInteger(rawCount) && rawCount >= 0 ? rawCount : null;
+ const count = safeCount(container.count ?? container.total ?? container.total_count ?? parsed.count ?? parsed.total ?? parsed.total_count ?? null);
  return {rows, count};
 }
 const LIMIT = 50, MAX_PAGES = 200; // the feed reached 5,274 rows on 01/11 and 7,290 on 20/11 (146 pages): 140 pages cut it, every run was HELD COUPON_FETCH_INCOMPLETE and the voucher shelf went empty
@@ -149,6 +165,9 @@ export async function fetchCouponPages(token, {merchantId, fetchImpl, now, waitI
     if (error?.message === 'API_HTTP_OR_CONTENT_TYPE' && lastHttpStatus === 403) {
      throw Object.assign(Error('COUPON_SOURCE_FORBIDDEN_403'), {http_status: 403});
     }
+    if (error?.message === 'API_HTTP_OR_CONTENT_TYPE' && Number.isInteger(lastHttpStatus) && lastHttpStatus !== 200) {
+     error.http_status = lastHttpStatus;
+    }
     if (error?.message === 'API_RATE_LIMITED') {
      if (limited >= rateLimitWaits.length) { progress.stop = 'RATE_LIMITED_PARTIAL'; progress.rate_limited_at_page = progress.page; progress.pages_cached = pageCache?.size?.() ?? null; throw error; }
      await waitImpl(rateLimitWaits[limited++]); attempt--; continue;
@@ -218,21 +237,38 @@ export async function fetchCouponPages(token, {merchantId, fetchImpl, now, waitI
 // A code-bearing current offer only: no code is a link, not a coupon; an
 // unresolved or elapsed window is excluded, never shown with a guessed date.
 export function parseCouponRow(x, evidence, publisherId, now) {
- const merchant = typeof x?.merchant === 'string' ? x.merchant.trim().toLowerCase() : '';
- if (!x || typeof x !== 'object' || !APPROVED_COUPON_MERCHANTS.includes(merchant)) return {held: 'MERCHANT_MISMATCH'};
+ if (!x || typeof x !== 'object' || Array.isArray(x)) return {held: 'MERCHANT_MISMATCH'};
+ const rawMerchant = typeof x.merchant === 'string'
+  ? x.merchant
+  : typeof x.merchant?.login_name === 'string'
+   ? x.merchant.login_name
+   : typeof x.merchant?.name === 'string'
+    ? x.merchant.name
+    : '';
+ const merchant = rawMerchant.trim().toLowerCase();
+ if (!APPROVED_COUPON_MERCHANTS.includes(merchant)) return {held: 'MERCHANT_MISMATCH'};
  const normalizedInput = {...x, merchant, link: x.link ?? x.source_url, aff_link: x.aff_link ?? x.affiliate_url};
  const safety = legalAndBrandSafetyGate(normalizedInput, {now});
  if (!safety.eligible) return {held: safety.reason};
  x = safety.record;
+ const flatCode = typeof x.coupon_code === 'string'
+  ? x.coupon_code
+  : typeof x.voucher_code === 'string'
+   ? x.voucher_code
+   : (x.coupons == null && typeof x.code === 'string' ? x.code : null);
  const rawCoupons = Array.isArray(x.coupons) && x.coupons.length
   ? x.coupons
-  : (typeof x.coupon_code === 'string' || typeof x.voucher_code === 'string'
-   ? [{coupon_code: x.coupon_code ?? x.voucher_code, coupon_desc: x.coupon_desc ?? x.description}]
+  : (flatCode !== null
+   ? [{coupon_code: flatCode, coupon_desc: x.coupon_desc ?? x.description}]
    : []);
  const codes = [...new Set(rawCoupons
-  .map(c => typeof (c?.coupon_code ?? c?.code) === 'string' ? (c.coupon_code ?? c.code).trim() : '')
+  .map(c => {
+   const rawCode = c?.coupon_code ?? c?.voucher_code ?? c?.code;
+   return typeof rawCode === 'string' ? rawCode.trim() : '';
+  })
   .filter(v => /^[A-Za-z0-9_-]{2,100}$/.test(v)))];
  if (codes.length !== 1) return {held: 'MISSING_OR_AMBIGUOUS_CODE'};
+ const firstCoupon = rawCoupons.find(c => c && typeof c === 'object') ?? null;
  const title = plain(x.name ?? x.title), terms = plain(x.content ?? x.description);
  if (!title) return {held: 'TITLE_REQUIRED'};
  if (!route(x, publisherId)) return {held: 'LINK_STRUCTURE_INVALID'};
@@ -240,23 +276,37 @@ export function parseCouponRow(x, evidence, publisherId, now) {
  if (/^FSV-/.test(codes[0]) && /một số (?:shop|người bán)|gian hàng|khách hàng nhận được thông báo/iu.test(terms)) return {held: 'RESTRICTED_SCOPE'};
  // Real rows (31/10) carry start_time/end_time only, never start_date/end_date:
  // currentFeedWindow()'s civil() branch is the one that actually fires here.
- const window = currentFeedWindow(x, evidence);
+ const windowSource = {
+  ...x,
+  start_time: x.start_time ?? firstCoupon?.start_time,
+  end_time: x.end_time ?? firstCoupon?.end_time
+ };
+ const window = currentFeedWindow(windowSource, evidence);
  if (!window) return {held: 'TIME_WINDOW_UNRESOLVED'};
  // currentFeedWindow() overwrites not_before with evidence.observed_at (its own
  // "active at capture" basis), which would hide a coupon that has not started
  // yet; the real not_before only lives in windowFor(x)'s own, un-overwritten result.
- const original = windowFor(x);
+ const original = windowFor(windowSource);
  if (!original || now < Date.parse(original.not_before)) return {held: 'NOT_STARTED_YET'};
  // end_time holding a placeholder far-future year (2038 seen on 31/10) is not a
  // real expiry: publish with expiry_known=false. Missing or implausibly old
  // (<=2000) years are never "unknown-so-skip" — they are held outright.
- const endYear = Number(String(x.end_time ?? x.end_date ?? '').slice(0, 4));
+ const endYear = Number(String(windowSource.end_time ?? windowSource.end_date ?? '').slice(0, 4));
  if (!Number.isInteger(endYear) || endYear <= 2000) return {held: 'TIME_WINDOW_UNRESOLVED'};
  const expiry_known = endYear < 2030;
  if (expiry_known && now >= Date.parse(window.stop_display_at)) return {held: 'EXPIRED'};
  const minimum_spend = minimum(title + ' ' + terms, x.merchant);
- const num = v => Number.isSafeInteger(v) ? v : null;
+ const num = v => {
+  if (Number.isSafeInteger(v)) return v;
+  if (typeof v === 'string' && /^\d+$/.test(v.trim())) {
+   const n = Number(v.trim());
+   if (Number.isSafeInteger(n)) return n;
+  }
+  return null;
+ };
  const discount = titleDiscount(title);
+ const rawDiscountValue = num(x.discount_value) > 0 ? num(x.discount_value) : num(firstCoupon?.discount_value);
+ const rawDiscountPct = num(x.discount_percentage) > 0 ? num(x.discount_percentage) : num(firstCoupon?.discount_percentage);
  // 45/50 real rows (31/10) carry a nonzero shop_id: the code only works for
  // that one shop, never the whole platform (Quy chuẩn mục 2.5).
  const shopId = Number(x.shop_id);
@@ -264,10 +314,10 @@ export function parseCouponRow(x, evidence, publisherId, now) {
  return {
   record: {
    id: String(x.id), code: codes[0], merchant: 'shopee', title,
-   description: plain(rawCoupons[0]?.coupon_desc ?? rawCoupons[0]?.description ?? rawCoupons[0]?.desc) || title,
-   minimum_spend, discount_value: num(x.discount_value) > 0 ? x.discount_value : discount.value,
-   discount_percentage: num(x.discount_percentage) > 0 ? x.discount_percentage : discount.percentage,
-   max_value: num(x.max_value), source_url: x.link, affiliate_url: x.aff_link,
+   description: plain(firstCoupon?.coupon_desc ?? firstCoupon?.description ?? firstCoupon?.desc) || title,
+   minimum_spend, discount_value: rawDiscountValue > 0 ? rawDiscountValue : discount.value,
+   discount_percentage: rawDiscountPct > 0 ? rawDiscountPct : discount.percentage,
+   max_value: num(x.max_value) ?? num(firstCoupon?.max_value), source_url: x.link, affiliate_url: x.aff_link,
    scope, shop_id: scope === 'shop' ? String(shopId) : null,
    observed_at: evidence.observed_at, expires_at: expiry_known ? window.stop_display_at : null, expiry_known
   }
@@ -296,9 +346,10 @@ export function collectCoupons(pages, {publisherId, previousRows, now}) {
   records.sort((a, b) => Number(a.scope !== 'toan_san') - Number(b.scope !== 'toan_san'));
   records.length = MAX_SELECTED;
  }
- need(total > 0, 'COUPON_EMPTY');
- need(total * 2 >= previousRows, 'COUPON_ROWS_BELOW_HALF');
- need(records.length > 0, 'COUPON_NO_SELECTION');
+ const selection = {total_rows: total, held: held.length, held_reasons: countHeldReasons(held), duplicates: duplicates.length};
+ if (total === 0) throw Error('COUPON_EMPTY');
+ if (total * 2 < previousRows) throw Object.assign(Error('COUPON_ROWS_BELOW_HALF'), {selection});
+ if (records.length === 0) throw Object.assign(Error('COUPON_NO_SELECTION'), {selection});
  return {records, held, duplicates, total_rows: total, observed_at: pages[0].evidence.observed_at};
 }
 
@@ -342,14 +393,14 @@ export async function auditCouponMerchants(options, {fetchImpl = (...args) => gl
    merchants: Object.fromEntries([...merchants].sort(([a], [b]) => a.localeCompare(b)).map(([name, group]) => [name, {rows: group.rows, codes: group.codes.size}])),
    unknown_merchant_rows, writes: 0};
  } catch (error) {
-  const safe = /^(?:ARGUMENTS_INVALID|ACCESSTRADE_ENV_FILE_REQUIRED|ACCESSTRADE_API_TOKEN_MISSING|API_ORIGIN_REJECTED|API_HTTP_OR_CONTENT_TYPE|API_RATE_LIMITED|MAX_BYTES|ENVELOPE_REJECTED|PROVIDER_PAGE_LIMIT_VIOLATION)$/;
+  const safe = /^(?:ARGUMENTS_INVALID|ACCESSTRADE_ENV_FILE_REQUIRED|ACCESSTRADE_API_TOKEN_MISSING|API_ORIGIN_REJECTED|API_HTTP_OR_CONTENT_TYPE|API_RATE_LIMITED|MAX_BYTES|ENVELOPE_REJECTED|PROVIDER_PAGE_LIMIT_VIOLATION|COUPON_SOURCE_FORBIDDEN_403|COUPON_SOURCE_JSON_INVALID)$/;
   return {status: 'HELD', reason: safe.test(error?.message || '') ? error.message : 'COUPON_JOB_FAILED', ...progress, complete: false, writes: 0};
  }
 }
 
 export async function runCouponJob(options, {fetchImpl = (...args) => globalThis.fetch(...args), now = Date.now, env = process.env, query: injectedQuery, stateDir, waitImpl = wait, beforePublish, sourceMedian} = {}) {
  if (options.auditMerchants) return auditCouponMerchants(options, {fetchImpl, now, waitImpl});
- let delta;
+ let delta, feed;
  const requested_at = iso(now());
  const progress = {stop: 'NOT_STARTED', page: 0, pages_fetched: 0, unique_rows: 0, provider_count: null};
  const explicitMedian = options.sourceMedian ?? sourceMedian;
@@ -408,12 +459,13 @@ export async function runCouponJob(options, {fetchImpl = (...args) => globalThis
   const received_at = iso(now());
   const safety = gateSafetyInput(pages.map(page => ({records: page.rows})), {now: now()});
   await writeSafetyAudit(safety.audit);
-  const feed = collectCoupons(pages, {publisherId: options.publisherId, previousRows, now: now()});
+  feed = collectCoupons(pages, {publisherId: options.publisherId, previousRows, now: now()});
   const raw = new Map(), sources = new Map();
   for (const page of pages) for (const row of page.rows) if (!raw.has(String(row.id))) {
    raw.set(String(row.id), row); sources.set(String(row.id), page.evidence.endpoint);
   }
-  const checkGuard = () => guardFeed(feed.records.map(r => ({...r, end_time: raw.get(r.id)?.end_time,
+  const providerEndTime = row => row?.end_time ?? (Array.isArray(row?.coupons) ? row.coupons[0]?.end_time : undefined);
+  const checkGuard = () => guardFeed(feed.records.map(r => ({...r, end_time: providerEndTime(raw.get(r.id)),
    source_endpoint: sources.get(r.id), current_feed: true, is_next_day_coupon: false, provider_status: raw.get(r.id)?.status,
   prior_type: raw.get(r.id)?.prior_type, raw_shop_id: raw.get(r.id)?.shop_id})), {now: now()});
   let guard = checkGuard();
@@ -423,7 +475,7 @@ export async function runCouponJob(options, {fetchImpl = (...args) => globalThis
    feed.held.push(...guard.held);
    if (!feed.records.length) {
     const output_contract = couponSourceOutput(0, {failed: true, median: contractMedian});
-    return {status: 'HELD', reason: 'AFFILIATE_AND_TRUTH_GUARD', guard, records: 0, writes: 0, output_contract, escalation: 'LEO_THANG', exit_code: 1};
+    return {status: 'HELD', reason: 'AFFILIATE_AND_TRUTH_GUARD', guard, total_rows: feed.total_rows, held: feed.held.length, held_reasons: countHeldReasons(feed.held), duplicates: feed.duplicates.length, records: 0, writes: 0, output_contract, escalation: 'LEO_THANG', exit_code: 1};
    }
    // Recheck survivors, retaining the original rejection reasons for diagnostics.
    guard = {...checkGuard(), held: guard.held, removed: held.size};
@@ -439,8 +491,8 @@ export async function runCouponJob(options, {fetchImpl = (...args) => globalThis
   // The 48h display cutoff moves with collection time. Hash the provider's
   // own expiry instead; refresh the stored cutoff only after it has elapsed.
   delta = await openLocalDelta({jobName: 'coupon-shopee', scope: env.CLOUDFLARE_DATABASE_ID || '', records: feed.records, stateDir, dryRun: !options.execute, retainMissing: progress.stop === 'PARTIAL_LAST_PAGE',
-   hashFor: record => contentHash({...record, expires_at: undefined, provider_end_time: raw.get(record.id)?.end_time, provider_end_date: raw.get(record.id)?.end_date})});
-  if (!options.execute) return {status: 'DRY_RUN', total_rows: feed.total_rows, records: feed.records.length, held: feed.held.length, guard, duplicates: feed.duplicates.length, observed_at: feed.observed_at, writes: 0, changed_records: delta.changed.length, output_contract, exit_code: 0, ...(progress.stop === 'PARTIAL_LAST_PAGE' ? {stop: progress.stop, partial_last_pages: progress.partial_last_pages} : {})};
+   hashFor: record => contentHash({...record, expires_at: undefined, provider_end_time: providerEndTime(raw.get(record.id)), provider_end_date: raw.get(record.id)?.end_date})});
+  if (!options.execute) return {status: 'DRY_RUN', total_rows: feed.total_rows, records: feed.records.length, held: feed.held.length, held_reasons: countHeldReasons(feed.held), guard, duplicates: feed.duplicates.length, observed_at: feed.observed_at, writes: 0, changed_records: delta.changed.length, output_contract, exit_code: 0, ...(progress.stop === 'PARTIAL_LAST_PAGE' ? {stop: progress.stop, partial_last_pages: progress.partial_last_pages} : {})};
   const query = injectedQuery || d1Client(env, fetchImpl);
   // Comparing only to the single last run lets a creeping decline (each step
   // just under half of the one before it) pass every time; MAX of the last 7
@@ -465,13 +517,14 @@ export async function runCouponJob(options, {fetchImpl = (...args) => globalThis
   } else await publishFeedDelta(delta, query, {kind: 'coupon', runId});
   for (const statement of priceObservationStatements(delta)) await query(statement.sql, statement.params);
   await delta.commit([{total_rows: feed.total_rows, selected_rows: feed.records.length}, ...recent.results], runId);
-  return {status: 'PUBLISHED', changed_records: delta.changed.length, removed_records: delta.removed.length, total_rows: feed.total_rows, records: feed.records.length, held: feed.held.length, guard, duplicates: feed.duplicates.length, observed_at: feed.observed_at, output_contract, exit_code: 0, ...(progress.stop === 'PARTIAL_LAST_PAGE' ? {stop: progress.stop, partial_last_pages: progress.partial_last_pages} : {})};
+  return {status: 'PUBLISHED', changed_records: delta.changed.length, removed_records: delta.removed.length, total_rows: feed.total_rows, records: feed.records.length, held: feed.held.length, held_reasons: countHeldReasons(feed.held), guard, duplicates: feed.duplicates.length, observed_at: feed.observed_at, output_contract, exit_code: 0, ...(progress.stop === 'PARTIAL_LAST_PAGE' ? {stop: progress.stop, partial_last_pages: progress.partial_last_pages} : {})};
  } catch (error) {
   // Only locally defined codes survive; transport errors can echo the token.
   const codes = /^(?:DELTA_[A-Z_]+|COUPON_(?:EMPTY|ROWS_BELOW_HALF|SELECTED_ROWS_BELOW_HALF|BELOW_BASELINE|FIRST_RUN_TOO_SMALL|STAGE_INCOMPLETE|NO_SELECTION|SELECTION_OVERFLOW|ITEM_TOO_LARGE|FETCH_INCOMPLETE|SOURCE_FORBIDDEN_403|SOURCE_JSON_INVALID|OUTPUT_CONTRACT_BELOW_HALF|FIXTURE_EXECUTE_FORBIDDEN)|PREVIOUS_ROWS_INVALID|PUBLISHER_ID_REQUIRED|ACCESSTRADE_ENV_FILE_REQUIRED|ACCESSTRADE_API_TOKEN_MISSING|D1_CONFIG_REQUIRED|D1_REQUEST_FAILED|API_ORIGIN_REJECTED|API_HTTP_OR_CONTENT_TYPE|API_RATE_LIMITED|MAX_BYTES|ENVELOPE_REJECTED|PROVIDER_PAGE_LIMIT_VIOLATION)$/;
   const known = codes.test(error?.message || '');
+  const selection = feed ? {total_rows: feed.total_rows, held: feed.held.length, held_reasons: countHeldReasons(feed.held), duplicates: feed.duplicates.length} : error?.selection ?? {};
   const output_contract = error?.output_contract ?? couponSourceOutput(0, {failed: true, median: contractMedian});
-  return {status: 'HELD', reason: known ? error.message : 'COUPON_JOB_FAILED', records: 0, writes: 0, ...progress, output_contract, escalation: 'LEO_THANG', exit_code: 1, ...(error?.http_status ? {http_status: error.http_status} : {}), ...(known ? {} : diagnose(error))};
+  return {status: 'HELD', reason: known ? error.message : 'COUPON_JOB_FAILED', records: 0, writes: 0, ...progress, ...selection, output_contract, escalation: 'LEO_THANG', exit_code: 1, ...(error?.http_status ? {http_status: error.http_status} : {}), ...(known ? {} : diagnose(error))};
  }
  finally { await delta?.close(); }
 }
@@ -512,7 +565,7 @@ if (process.argv[1] && import.meta.url === pathToFileURL(process.argv[1]).href) 
   const options = argumentsFor(process.argv.slice(2));
   options.envFile = process.env.ACCESSTRADE_ENV_FILE; // never a CLI flag, never printed
   result = await runCouponJob(options);
- } catch { result = {status: 'HELD', reason: 'ARGUMENTS_INVALID', records: 0, writes: 0, escalation: 'LEO_THANG', exit_code: 1}; }
+ } catch { result = {status: 'HELD', reason: 'ARGUMENTS_INVALID', records: 0, writes: 0, output_contract: couponSourceOutput(0, {failed: true}), escalation: 'LEO_THANG', exit_code: 1}; }
  console.log(JSON.stringify(result));
  if (result.status === 'HELD') { console.error('LEO_THANG ' + result.reason); process.exitCode = 1; }
 }

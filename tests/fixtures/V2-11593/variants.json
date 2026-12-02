@@ -1,0 +1,56 @@
+{
+ "source": "fixture",
+ "observed_at": "2026-11-07T03:00:00.000Z",
+ "nestedRecordsStringCount": {
+  "source": "fixture",
+  "observed_at": "2026-11-07T03:00:00.000Z",
+  "data": {
+   "total_count": "2",
+   "records": [
+    {
+     "id": "shopee-v2-11593-var-1",
+     "merchant": {"login_name": "Shopee"},
+     "status": 1,
+     "campaign_id": "4751584435713464237",
+     "source_url": "https://shopee.vn/fixture-v2-11593-var-1",
+     "affiliate_url": "https://go.isclix.com/deep_link/7056405346456083290/4751584435713464237?url=https%3A%2F%2Fshopee.vn%2Ffixture-v2-11593-var-1",
+     "title": "Giảm 25,000 VNĐ cho đơn tối thiểu 120,000 VNĐ",
+     "description": "Áp dụng toàn sàn Shopee, ưu đãi tiếng Việt đầy đủ.",
+     "coupons": [
+      {
+       "voucher_code": "SHPVAR25K",
+       "desc": "Giảm 25.000đ đơn từ 120.000đ",
+       "start_time": "2026/11/06 00:00",
+       "end_time": "2026/11/10 00:00",
+       "discount_value": "25000",
+       "max_value": "25000",
+       "source": "fixture",
+       "observed_at": "2026-11-07T03:00:00.000Z"
+      }
+     ],
+     "shop_id": 0,
+     "source": "fixture",
+     "observed_at": "2026-11-07T03:00:00.000Z"
+    },
+    {
+     "id": "shopee-v2-11593-var-2",
+     "merchant": {"name": "shopee"},
+     "status": 1,
+     "campaign_id": "4751584435713464237",
+     "link": "https://shopee.vn/fixture-v2-11593-var-2",
+     "aff_link": "https://go.isclix.com/deep_link/7056405346456083290/4751584435713464237?url=https%3A%2F%2Fshopee.vn%2Ffixture-v2-11593-var-2",
+     "name": "Giảm 12% cho đơn tối thiểu 250,000 VNĐ",
+     "content": "Mã phẳng dùng khóa code trực tiếp.",
+     "code": "SHPVAR12P",
+     "start_time": "2026/11/06 00:00",
+     "end_time": "2026/11/10 00:00",
+     "shop_id": 998877,
+     "discount_percentage": "12",
+     "max_value": "40000",
+     "source": "fixture",
+     "observed_at": "2026-11-07T03:00:00.000Z"
+    }
+   ]
+  }
+ }
+}
