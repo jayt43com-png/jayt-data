@@ -7,15 +7,21 @@ import {
  COMMUNITY_DEALS_SCHEMA,
  COMMUNITY_SOURCES,
  DEFAULT_MAX_AGE_MS,
+ DEFAULT_MIN_HOSTS,
  DEFAULT_MIN_ITEMS,
+ DEFAULT_MIN_MENTIONS,
  aggregateCommunityMentions,
+ buildCorroboratedCanonicalCandidate,
  extractModelTokens,
+ extractTelegramPagination,
  formatCommunityDealItem,
  matchMentionToCandidates,
  normalizePlatformName,
+ parseAddLiveTagHtml,
  parseBlogGiamGiaListHtml,
  parseBlogGiamGiaListPostsHtml,
  parseBlogGiamGiaPostHtml,
+ parseDealFlashSaleHtml,
  parseRssXml,
  parseTelegramPublicHtml,
  parseWpPostsJson
@@ -23,7 +29,7 @@ import {
 
 const UA = 'Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/131.0.0.0 Safari/537.36';
 const DEFAULT_AT_DELAY_MS = 1650;
-const DEFAULT_AT_BUDGET = 65;
+const DEFAULT_AT_BUDGET = 45;
 const DEFAULT_TIMEOUT_MS = 9000;
 
 function readJsonSafe(filePath) {
@@ -103,7 +109,7 @@ export function loadLocalMarketplaceCatalog(catalogRoot) {
  return candidates;
 }
 
-async function fetchCommunityMentionsFromSources(sources, {fetchImpl, sleepImpl, bggDelayMs = 450, now, maxAgeMs, timeoutMs, maxBggPosts = 36}) {
+async function fetchCommunityMentionsFromSources(sources, {fetchImpl, sleepImpl, bggDelayMs = 450, now, maxAgeMs, timeoutMs, maxBggPosts = 96}) {
  const rawMentions = [];
  const sourcesChecked = [];
  const sourceErrors = [];
@@ -111,14 +117,15 @@ async function fetchCommunityMentionsFromSources(sources, {fetchImpl, sleepImpl,
 
  for (const src of sources) {
   const headers = {'User-Agent': UA, 'Accept-Language': 'vi-VN,vi;q=0.9'};
+
   if (src.kind === 'bloggiamgia') {
    let gotCount = 0;
    let blocked = false;
    const postUrls = [];
    const seenUrls = new Set();
    const maxPages = src.maxPages || 5;
-
    let usedInlineList = false;
+
    for (let page = 1; page <= maxPages; page++) {
     if (page > 1 && bggDelayMs > 0) await sleepImpl(bggDelayMs);
     const listUrl = page === 1 ? src.baseUrl : `${src.baseUrl}?page=${page}`;
@@ -179,6 +186,67 @@ async function fetchCommunityMentionsFromSources(sources, {fetchImpl, sleepImpl,
    continue;
   }
 
+  if (src.kind === 'telegram') {
+   let gotCount = 0;
+   let blocked = false;
+   let before = null;
+   const maxPages = src.maxPages || 1;
+   for (let p = 0; p < maxPages; p++) {
+    if (p > 0 && bggDelayMs > 0) await sleepImpl(Math.min(bggDelayMs, 250));
+    const pageUrl = before ? `${src.url}?before=${before}` : src.url;
+    const res = await fetchWithTimeout(fetchImpl, pageUrl, headers, timeoutMs);
+    if (res.status === 403 || res.status === 429) {
+     blocked = true;
+     blockedSources.push({source_id: src.id, url: pageUrl, status: res.status});
+     sourceErrors.push({source_id: src.id, url: pageUrl, status: res.status, reason: `HTTP_${res.status}`});
+     break;
+    }
+    if (res.status !== 200) {
+     sourceErrors.push({source_id: src.id, url: pageUrl, status: res.status, reason: res.error || `HTTP_${res.status}`});
+     break;
+    }
+    const parsed = parseTelegramPublicHtml(res.text, src.url, {now, maxAgeMs});
+    gotCount += parsed.length;
+    rawMentions.push(...parsed);
+    const {oldestId, hasFresh} = extractTelegramPagination(res.text, {now, maxAgeMs});
+    if (!oldestId || !hasFresh || oldestId === before) break;
+    before = oldestId;
+   }
+   sourcesChecked.push({source_id: src.id, host: src.host, mentions: gotCount, blocked});
+   continue;
+  }
+
+  if (src.kind === 'dealflashsale') {
+   let gotCount = 0;
+   let blocked = false;
+   const seenIds = new Set();
+   const urls = Array.isArray(src.urls) ? src.urls : [src.url];
+   for (let idx = 0; idx < urls.length; idx++) {
+    if (idx > 0 && bggDelayMs > 0) await sleepImpl(Math.min(bggDelayMs, 250));
+    const pageUrl = urls[idx];
+    const res = await fetchWithTimeout(fetchImpl, pageUrl, headers, timeoutMs);
+    if (res.status === 403 || res.status === 429) {
+     blocked = true;
+     blockedSources.push({source_id: src.id, url: pageUrl, status: res.status});
+     sourceErrors.push({source_id: src.id, url: pageUrl, status: res.status, reason: `HTTP_${res.status}`});
+     break;
+    }
+    if (res.status !== 200) {
+     sourceErrors.push({source_id: src.id, url: pageUrl, status: res.status, reason: res.error || `HTTP_${res.status}`});
+     continue;
+    }
+    const parsed = parseDealFlashSaleHtml(res.text, pageUrl, {now, maxAgeMs});
+    for (const item of parsed) {
+     if (seenIds.has(item.canonical_product_id)) continue;
+     seenIds.add(item.canonical_product_id);
+     gotCount += 1;
+     rawMentions.push(item);
+    }
+   }
+   sourcesChecked.push({source_id: src.id, host: src.host, mentions: gotCount, blocked});
+   continue;
+  }
+
   const res = await fetchWithTimeout(fetchImpl, src.url, headers, timeoutMs);
   if (res.status === 403 || res.status === 429) {
    blockedSources.push({source_id: src.id, url: src.url, status: res.status});
@@ -193,7 +261,7 @@ async function fetchCommunityMentionsFromSources(sources, {fetchImpl, sleepImpl,
   }
 
   let parsed = [];
-  if (src.kind === 'telegram') parsed = parseTelegramPublicHtml(res.text, src.url, {now, maxAgeMs});
+  if (src.kind === 'addlivetag') parsed = parseAddLiveTagHtml(res.text, src.url, {now, maxAgeMs});
   else if (src.kind === 'rss') parsed = parseRssXml(res.text, src.url, {now, maxAgeMs});
   else if (src.kind === 'wp-json') {
    try { parsed = parseWpPostsJson(JSON.parse(res.text), src.url, {now, maxAgeMs}); } catch { parsed = []; }
@@ -229,12 +297,28 @@ async function searchAccessTradeTikTok(query, {token, fetchImpl, sleepImpl, dela
  };
 }
 
+function sortDeepDiscountFirst(items) {
+ return [...items].sort((a, b) => {
+  const discA = Number(a.discount_pct || 0);
+  const discB = Number(b.discount_pct || 0);
+  if (discB !== discA) return discB - discA;
+  const saveA = a.community_price_vnd > 0 ? (a.community_price_vnd - a.price_vnd) / a.community_price_vnd : 0;
+  const saveB = b.community_price_vnd > 0 ? (b.community_price_vnd - b.price_vnd) / b.community_price_vnd : 0;
+  if (Math.abs(saveB - saveA) > 0.01) return saveB - saveA;
+  return (b.distinct_hosts - a.distinct_hosts) ||
+   (b.mentions_24h - a.mentions_24h) ||
+   (Date.parse(b.observed_at) - Date.parse(a.observed_at));
+ });
+}
+
 export async function runCommunityDealsJob(options = {}) {
  const cwd = options.cwd || process.cwd();
  const catalogRoot = options.catalogRoot || cwd;
  const now = typeof options.now === 'number' ? options.now : Date.now();
  const maxAgeMs = (Number(options.maxAgeHours) > 0 ? Number(options.maxAgeHours) : 24) * 3600000;
  const minItems = Number.isInteger(options.minItems) && options.minItems >= 1 ? options.minItems : DEFAULT_MIN_ITEMS;
+ const minMentions = Number.isInteger(options.minMentions) && options.minMentions >= 1 ? options.minMentions : DEFAULT_MIN_MENTIONS;
+ const minHosts = Number.isInteger(options.minHosts) && options.minHosts >= 1 ? options.minHosts : DEFAULT_MIN_HOSTS;
  const outputPath = options.outputPath || path.join(cwd, 'state/out/community-deals.json');
  const fetchImpl = options.fetchImpl || globalThis.fetch;
  const sleepImpl = options.sleepImpl || (ms => new Promise(r => setTimeout(r, ms)));
@@ -255,30 +339,34 @@ export async function runCommunityDealsJob(options = {}) {
    ...m,
    observed_at: m.observed_at || nowIso
   }));
-  const aggregated = aggregateCommunityMentions(normalizedMentions, {now, maxAgeMs});
+  const aggregated = aggregateCommunityMentions(normalizedMentions, {now, maxAgeMs, minMentions, minHosts});
   const items = [];
   const seenKeys = new Set();
   for (const mention of aggregated) {
-   const matched = matchMentionToCandidates(mention, fx.catalog, {config});
+   const matched = matchMentionToCandidates(mention, fx.catalog, {config}) ||
+    buildCorroboratedCanonicalCandidate(mention, {config});
    if (!matched) continue;
    const dedupKey = `${matched.platform}:${matched.product_id}`;
    if (seenKeys.has(dedupKey)) continue;
    seenKeys.add(dedupKey);
    items.push(formatCommunityDealItem(mention, matched, {now}));
   }
-  const ok = items.length >= minItems;
+  const sortedItems = sortDeepDiscountFirst(items);
+  const ok = sortedItems.length >= minItems;
   const payload = {
    schema: COMMUNITY_DEALS_SCHEMA,
    fixtureOnly: true,
    generated_at: nowIso,
    window_hours: Math.round(maxAgeMs / 3600000),
    min_items: minItems,
+   min_mentions_24h: minMentions,
+   min_distinct_hosts: minHosts,
    sources_checked: [{source_id: 'fixture', host: 'fixture.local', mentions: normalizedMentions.length, blocked: false}],
    source_errors: [],
-   items
+   items: sortedItems
   };
   if (ok && options.write !== false) writeJsonAtomic(outputPath, payload);
-  return {ok, code: ok ? 'OK' : (items.length === 0 ? 'ZERO_MATCHED_ITEMS' : 'BELOW_MIN_ITEMS'), payload, items, outputPath};
+  return {ok, code: ok ? 'OK' : (sortedItems.length === 0 ? 'ZERO_MATCHED_ITEMS' : 'BELOW_MIN_ITEMS'), payload, items: sortedItems, outputPath};
  }
 
  const bggDelayMs = Number.isFinite(options.bggDelayMs) ? options.bggDelayMs : 450;
@@ -287,7 +375,8 @@ export async function runCommunityDealsJob(options = {}) {
   {fetchImpl, sleepImpl, bggDelayMs, now, maxAgeMs, timeoutMs, maxBggPosts: options.maxBggPosts || 96}
  );
 
- const aggregated = aggregateCommunityMentions(rawMentions, {now, maxAgeMs});
+ const allUnique = aggregateCommunityMentions(rawMentions, {now, maxAgeMs, minMentions: 1, minHosts: 1});
+ const aggregated = aggregateCommunityMentions(rawMentions, {now, maxAgeMs, minMentions, minHosts});
  const localCatalog = Array.isArray(options.localCatalog) ? options.localCatalog : loadLocalMarketplaceCatalog(catalogRoot);
  const envFile = options.envFile || process.env.ACCESSTRADE_ENV_FILE || '';
  const token = options.accessTradeToken !== undefined
@@ -301,10 +390,16 @@ export async function runCommunityDealsJob(options = {}) {
  let atCalls = 0;
 
  for (const mention of aggregated) {
-  // 1. Try matching against local catalogs first (0 network cost, Shopee/Lazada/Tiki/CellphoneS/TikTok)
+  // 1. Match against local catalogs first (Shopee/Lazada/Tiki/CellphoneS/TikTok)
   let matched = matchMentionToCandidates(mention, localCatalog, {config});
 
-  // 2. If not found locally and AT token available, search live AccessTrade TikTok Shop v2 feed
+  // 2. If canonical marketplace product URL is independently corroborated by >= 2 distinct hosts
+  //    with agreeing prices (<= +5%), wrap with approved JayT affiliate link + truth guard
+  if (!matched) {
+   matched = buildCorroboratedCanonicalCandidate(mention, {config});
+  }
+
+  // 3. Otherwise query live AccessTrade TikTok Shop v2 feed
   if (!matched && token && atCalls < atBudget) {
    const tok = extractModelTokens(mention.phrase || mention.model_key);
    const brandParts = tok.brand ? tok.brand.split(/\s+/) : [];
@@ -331,31 +426,35 @@ export async function runCommunityDealsJob(options = {}) {
   items.push(formatCommunityDealItem(mention, matched, {now}));
  }
 
+ const sortedItems = sortDeepDiscountFirst(items);
  const nowIso = new Date(now).toISOString();
  const hasBlocked = blockedSources.length > 0;
- const ok = !hasBlocked && items.length >= minItems;
+ const ok = !hasBlocked && sortedItems.length >= minItems;
  const code = hasBlocked
   ? 'HTTP_403_OR_429'
-  : (items.length === 0 ? 'ZERO_MATCHED_ITEMS' : (items.length < minItems ? 'BELOW_MIN_ITEMS' : 'OK'));
+  : (sortedItems.length === 0 ? 'ZERO_MATCHED_ITEMS' : (sortedItems.length < minItems ? 'BELOW_MIN_ITEMS' : 'OK'));
 
  const payload = {
   schema: COMMUNITY_DEALS_SCHEMA,
   generated_at: nowIso,
   window_hours: Math.round(maxAgeMs / 3600000),
   min_items: minItems,
+  min_mentions_24h: minMentions,
+  min_distinct_hosts: minHosts,
   mentions_scanned: rawMentions.length,
-  mentions_unique_24h: aggregated.length,
+  mentions_unique_24h: allUnique.length,
+  mentions_qualified_multi_host: aggregated.length,
   sources_checked: sourcesChecked,
   source_errors: sourceErrors,
-  items
+  items: sortedItems
  };
 
- // Circuit breaker: never overwrite existing file with 0 items or failed run.
+ // Circuit breaker: never overwrite existing file with < minItems or failed run.
  if (ok && options.write !== false) {
   writeJsonAtomic(outputPath, payload);
  }
 
- return {ok, code, payload, items, blockedSources, sourceErrors, outputPath};
+ return {ok, code, payload, items: sortedItems, blockedSources, sourceErrors, outputPath};
 }
 
 function parseCli(argv) {
@@ -375,15 +474,12 @@ function parseCli(argv) {
 
 const isMain = process.argv[1] && path.resolve(process.argv[1]) === fileURLToPath(import.meta.url);
 if (isMain) {
- const opts = parseCli(process.argv);
- runCommunityDealsJob(opts).then(res => {
-  console.log(`[community-deals] status=${res.code} ok=${res.ok} items=${res.items?.length ?? 0} out=${res.outputPath}`);
-  if (res.sourceErrors?.length) {
-   for (const e of res.sourceErrors) console.error(`  [ERR] ${e.source_id}: ${e.reason}`);
-  }
-  process.exit(res.ok ? 0 : 2);
- }).catch(err => {
-  console.error('[community-deals] fatal:', err?.message || err);
-  process.exit(2);
- });
+ const cli = parseCli(process.argv);
+ const res = await runCommunityDealsJob(cli);
+ const summary = `[community-deals] status=${res.code} ok=${res.ok} items=${res.items.length} out=${res.outputPath}`;
+ console.log(summary);
+ if (res.sourceErrors?.length) {
+  for (const err of res.sourceErrors) console.error(`  [ERR] ${err.source_id}: ${err.reason}`);
+ }
+ if (!res.ok) process.exit(2);
 }

@@ -1,20 +1,17 @@
 {
   "schema": "jayt-community-deals-v1",
-  "generated_at": "2026-12-02T10:28:37.932Z",
+  "generated_at": "2026-12-02T10:51:38.629Z",
   "window_hours": 24,
   "min_items": 10,
-  "mentions_scanned": 63,
-  "mentions_unique_24h": 55,
+  "min_mentions_24h": 2,
+  "min_distinct_hosts": 2,
+  "mentions_scanned": 244,
+  "mentions_unique_24h": 157,
+  "mentions_qualified_multi_host": 15,
   "sources_checked": [
     {
-      "source_id": "bloggiamgia-deal-posts",
-      "host": "bloggiamgia.vn",
-      "mentions": 51,
-      "blocked": false
-    },
-    {
-      "source_id": "telegram-clubmuare",
-      "host": "t.me",
+      "source_id": "voz-rss",
+      "host": "voz.vn",
       "mentions": 0,
       "blocked": false
     },
@@ -22,6 +19,66 @@
       "source_id": "tinhte-rss",
       "host": "tinhte.vn",
       "mentions": 1,
+      "blocked": false
+    },
+    {
+      "source_id": "otofun-rss",
+      "host": "otofun.net",
+      "mentions": 1,
+      "blocked": false
+    },
+    {
+      "source_id": "vnz-rss",
+      "host": "vn-z.vn",
+      "mentions": 0,
+      "blocked": false
+    },
+    {
+      "source_id": "telegram-clubmuare",
+      "host": "t.me",
+      "mentions": 2,
+      "blocked": false
+    },
+    {
+      "source_id": "telegram-hoisanma1",
+      "host": "t.me",
+      "mentions": 2,
+      "blocked": false
+    },
+    {
+      "source_id": "telegram-thanhsansale",
+      "host": "t.me",
+      "mentions": 89,
+      "blocked": false
+    },
+    {
+      "source_id": "telegram-magiamgiashopee",
+      "host": "t.me",
+      "mentions": 3,
+      "blocked": false
+    },
+    {
+      "source_id": "telegram-sansaletiktok",
+      "host": "t.me",
+      "mentions": 2,
+      "blocked": false
+    },
+    {
+      "source_id": "dealflashsale-board",
+      "host": "dealflashsale.com",
+      "mentions": 76,
+      "blocked": false
+    },
+    {
+      "source_id": "addlivetag-board",
+      "host": "addlivetag.com",
+      "mentions": 18,
+      "blocked": false
+    },
+    {
+      "source_id": "bloggiamgia-deal-posts",
+      "host": "bloggiamgia.vn",
+      "mentions": 31,
       "blocked": false
     },
     {
@@ -47,163 +104,300 @@
       "host": "phongvu.vn",
       "mentions": 0,
       "blocked": false
+    },
+    {
+      "source_id": "genk-rss",
+      "host": "genk.vn",
+      "mentions": 5,
+      "blocked": false
+    },
+    {
+      "source_id": "soha-rss",
+      "host": "soha.vn",
+      "mentions": 2,
+      "blocked": false
+    },
+    {
+      "source_id": "kenh14-rss",
+      "host": "kenh14.vn",
+      "mentions": 1,
+      "blocked": false
     }
   ],
   "source_errors": [],
   "items": [
     {
-      "title": "Nước sen Hậu Giang Cocoon 310ml phục hồi đa nhiệm cho da rất nhạy cảm",
-      "platform": "tiktokshop",
-      "product_id": "1738221231930901739",
-      "price_vnd": 250750,
-      "community_price_vnd": 246000,
+      "title": "Hoa Chấm Bi Ren Biên Giới Băng Đô Quấn Tóc Đơn Giản Và Đa Năng Ngọt Ngào Nữ Velcro Băng Đô Phụ Kiện Tóc",
+      "platform": "shopee",
+      "product_id": "1712556585_43583228564",
+      "price_vnd": 1000,
+      "community_price_vnd": 1000,
+      "original_price_vnd": 25000,
+      "discount_pct": 96,
       "mentions_24h": 2,
-      "source": "bloggiamgia.vn",
-      "source_host": "bloggiamgia.vn",
-      "source_url": "https://bloggiamgia.vn/deal-posts/61553",
-      "affiliate_url": "https://go.isclix.com/deep_link/7056405346456083290/6648523843406889655?url=https%3A%2F%2Fshop.tiktok.com%2Fview%2Fproduct%2F1738221231930901739%3Fregion%3DVN%26local%3Den",
-      "copy_label": "Cộng đồng nhắc 2 lần trong 24 giờ qua.",
-      "observed_at": "2026-12-02T08:12:39.849Z"
+      "distinct_hosts": 2,
+      "source": "dealflashsale.com",
+      "source_host": "dealflashsale.com",
+      "source_hosts": [
+        "addlivetag.com",
+        "dealflashsale.com"
+      ],
+      "source_url": "https://dealflashsale.com/deal-1k#1712556585_43583228564",
+      "affiliate_url": "https://go.isclix.com/deep_link/7056405346456083290/4751584435713464237?url=https%3A%2F%2Fshopee.vn%2Fproduct%2F1712556585%2F43583228564",
+      "copy_label": "Cộng đồng nhắc 2 lần từ 2 nguồn trong 24 giờ qua.",
+      "observed_at": "2026-12-02T10:51:38.629Z"
     },
     {
-      "title": "Combo 5 Gôm tẩy đen Deli E3043 chính hãng - Tẩy đen ít vụn, sạch sẽ, không làm rách giấy",
-      "platform": "tiktokshop",
-      "product_id": "1738302904780817959",
-      "price_vnd": 18000,
-      "community_price_vnd": 27000,
-      "mentions_24h": 1,
-      "source": "bloggiamgia.vn",
-      "source_host": "bloggiamgia.vn",
-      "source_url": "https://bloggiamgia.vn/deal-posts/61556",
-      "affiliate_url": "https://go.isclix.com/deep_link/7056405346456083290/6648523843406889655?url=https%3A%2F%2Fshop.tiktok.com%2Fview%2Fproduct%2F1738302904780817959%3Fregion%3DVN%26local%3Den",
-      "copy_label": "Cộng đồng nhắc 1 lần trong 24 giờ qua.",
-      "observed_at": "2026-12-02T08:32:05.506Z"
-    },
-    {
-      "title": "Bút chì phác thảo Deli đậm nhạt phiên bản cao cấp 2H, HB, 2B, 4B, 6B, 8B, 10B, 12B, 14B - Dành cho mỹ thuật chuyên nghiệp",
-      "platform": "tiktokshop",
-      "product_id": "1729451385790171775",
-      "price_vnd": 20000,
-      "community_price_vnd": 22000,
-      "mentions_24h": 1,
-      "source": "bloggiamgia.vn",
-      "source_host": "bloggiamgia.vn",
-      "source_url": "https://bloggiamgia.vn/deal-posts/61556",
-      "affiliate_url": "https://go.isclix.com/deep_link/7056405346456083290/6648523843406889655?url=https%3A%2F%2Fshop.tiktok.com%2Fview%2Fproduct%2F1729451385790171775%3Fregion%3DVN%26local%3Den",
-      "copy_label": "Cộng đồng nhắc 1 lần trong 24 giờ qua.",
-      "observed_at": "2026-12-02T08:32:05.506Z"
-    },
-    {
-      "title": "(combo 3 cây) Gôm bấm tẩy bút chì nhiều màu, tiện lợi, dễ sử dụng. Mã: LT-309",
-      "platform": "tiktokshop",
-      "product_id": "1738598394576209035",
-      "price_vnd": 30001,
-      "community_price_vnd": 30000,
-      "mentions_24h": 1,
-      "source": "bloggiamgia.vn",
-      "source_host": "bloggiamgia.vn",
-      "source_url": "https://bloggiamgia.vn/deal-posts/61556",
-      "affiliate_url": "https://go.isclix.com/deep_link/7056405346456083290/6648523843406889655?url=https%3A%2F%2Fshop.tiktok.com%2Fview%2Fproduct%2F1738598394576209035%3Fregion%3DVN%26local%3Den",
-      "copy_label": "Cộng đồng nhắc 1 lần trong 24 giờ qua.",
-      "observed_at": "2026-12-02T08:32:05.506Z"
-    },
-    {
-      "title": "Nước giặt OMO Matic Hương Nước Hoa Comfort 3.6KG",
-      "platform": "tiktokshop",
-      "product_id": "1738383901277521212",
-      "price_vnd": 196650,
-      "community_price_vnd": 389000,
-      "mentions_24h": 1,
-      "source": "bloggiamgia.vn",
-      "source_host": "bloggiamgia.vn",
-      "source_url": "https://bloggiamgia.vn/deal-posts/61553",
-      "affiliate_url": "https://go.isclix.com/deep_link/7056405346456083290/6648523843406889655?url=https%3A%2F%2Fshop.tiktok.com%2Fview%2Fproduct%2F1738383901277521212%3Fregion%3DVN%26local%3Den",
-      "copy_label": "Cộng đồng nhắc 1 lần trong 24 giờ qua.",
-      "observed_at": "2026-12-02T08:12:39.849Z"
-    },
-    {
-      "title": "Bộ 3 tóc mọc nhanh dài tinh dầu bưởi kích mọc tóc, dầu gội bưởi, dầu xả sữa dừa hoa bưởi giúp giảm rụng, ngăn ngừa gàu",
+      "title": "✨✨et 60 Kẹp Tăm Màu Đen Tiện Lợi Cho Nữ",
       "platform": "shopee",
-      "product_id": "322_4232634719",
-      "price_vnd": 300000,
-      "community_price_vnd": 435000,
-      "mentions_24h": 1,
-      "source": "bloggiamgia.vn",
-      "source_host": "bloggiamgia.vn",
-      "source_url": "https://bloggiamgia.vn/deal-posts/61553",
-      "affiliate_url": "https://go.isclix.com/deep_link/7056405346456083290?url=https%3A%2F%2Fshopee.vn%2Fproduct%2F30922474%2F4232634719",
-      "copy_label": "Cộng đồng nhắc 1 lần trong 24 giờ qua.",
-      "observed_at": "2026-12-02T08:12:39.849Z"
+      "product_id": "214402738_57614528018",
+      "price_vnd": 1000,
+      "community_price_vnd": 1009,
+      "original_price_vnd": 25240,
+      "discount_pct": 96,
+      "mentions_24h": 2,
+      "distinct_hosts": 2,
+      "source": "dealflashsale.com",
+      "source_host": "dealflashsale.com",
+      "source_hosts": [
+        "addlivetag.com",
+        "dealflashsale.com"
+      ],
+      "source_url": "https://dealflashsale.com/deal-1k#214402738_57614528018",
+      "affiliate_url": "https://go.isclix.com/deep_link/7056405346456083290/4751584435713464237?url=https%3A%2F%2Fshopee.vn%2Fproduct%2F214402738%2F57614528018",
+      "copy_label": "Cộng đồng nhắc 2 lần từ 2 nguồn trong 24 giờ qua.",
+      "observed_at": "2026-12-02T10:51:38.629Z"
     },
     {
-      "title": "Bánh Tipo Sữa Chua Chanh Leo 250g HỮU NGHỊ FOOD",
-      "platform": "tiktokshop",
-      "product_id": "1729757686369454610",
-      "price_vnd": 52000,
-      "community_price_vnd": 79000,
-      "mentions_24h": 1,
-      "source": "bloggiamgia.vn",
-      "source_host": "bloggiamgia.vn",
-      "source_url": "https://bloggiamgia.vn/deal-posts/61540",
-      "affiliate_url": "https://go.isclix.com/deep_link/7056405346456083290/6648523843406889655?url=https%3A%2F%2Fshop.tiktok.com%2Fview%2Fproduct%2F1729757686369454610%3Fregion%3DVN%26local%3Den",
-      "copy_label": "Cộng đồng nhắc 1 lần trong 24 giờ qua.",
-      "observed_at": "2026-12-02T07:04:01.644Z"
-    },
-    {
-      "title": "[Torriden Chính Hãng] Son Dưỡng Ẩm Căng Mọng Torriden Solid In 11ml Hỗ Trợ Dưỡng Môi Mềm Mịn",
-      "platform": "tiktokshop",
-      "product_id": "1729935156961577707",
-      "price_vnd": 138999,
-      "community_price_vnd": 134000,
-      "mentions_24h": 1,
-      "source": "bloggiamgia.vn",
-      "source_host": "bloggiamgia.vn",
-      "source_url": "https://bloggiamgia.vn/deal-posts/61463",
-      "affiliate_url": "https://go.isclix.com/deep_link/7056405346456083290/6648523843406889655?url=https%3A%2F%2Fshop.tiktok.com%2Fview%2Fproduct%2F1729935156961577707%3Fregion%3DVN%26local%3Den",
-      "copy_label": "Cộng đồng nhắc 1 lần trong 24 giờ qua.",
-      "observed_at": "2026-12-01T17:36:29.112Z"
-    },
-    {
-      "title": "Combo Nước Giặt OMO Matic - Túi 4.1KG và Nước Xả Làm Mềm Vải Đậm Đặc Comfort - Túi 3.7L [3]",
-      "platform": "tiktokshop",
-      "product_id": "1732297608215102711",
-      "price_vnd": 532000,
-      "community_price_vnd": 536000,
-      "mentions_24h": 1,
-      "source": "bloggiamgia.vn",
-      "source_host": "bloggiamgia.vn",
-      "source_url": "https://bloggiamgia.vn/deal-posts/61442",
-      "affiliate_url": "https://go.isclix.com/deep_link/7056405346456083290/6648523843406889655?url=https%3A%2F%2Fshop.tiktok.com%2Fview%2Fproduct%2F1732297608215102711%3Fregion%3DVN%26local%3Den",
-      "copy_label": "Cộng đồng nhắc 1 lần trong 24 giờ qua.",
-      "observed_at": "2026-12-01T15:32:25.967Z"
-    },
-    {
-      "title": "Watsons Selected Authentic Products Bioderma Nước Tẩy Trang Dịu Nhẹ 500ml 100ml Cho Da Nhạy Cảm",
-      "platform": "tiktokshop",
-      "product_id": "1737409288343094376",
-      "price_vnd": 120000,
-      "community_price_vnd": 237000,
-      "mentions_24h": 1,
-      "source": "bloggiamgia.vn",
-      "source_host": "bloggiamgia.vn",
-      "source_url": "https://bloggiamgia.vn/deal-posts/61424",
-      "affiliate_url": "https://go.isclix.com/deep_link/7056405346456083290/6648523843406889655?url=https%3A%2F%2Fshop.tiktok.com%2Fview%2Fproduct%2F1737409288343094376%3Fregion%3DVN%26local%3Den",
-      "copy_label": "Cộng đồng nhắc 1 lần trong 24 giờ qua.",
-      "observed_at": "2026-12-01T13:18:20.076Z"
-    },
-    {
-      "title": "Combo 2 Sáp Wax Veo Lạnh Mật Ong Chanh Ngân Bình (175g/hũ) Tặng 1 Phấn Rôm Thái Lan - Tẩy Lông",
+      "title": "[Bloomstar] Bông tai trái tim mini thời trang",
       "platform": "shopee",
-      "product_id": "322_4232634729",
-      "price_vnd": 145000,
-      "community_price_vnd": 399000,
-      "mentions_24h": 1,
-      "source": "bloggiamgia.vn",
-      "source_host": "bloggiamgia.vn",
-      "source_url": "https://bloggiamgia.vn/deal-posts/61409",
-      "affiliate_url": "https://go.isclix.com/deep_link/7056405346456083290?url=https%3A%2F%2Fshopee.vn%2Fproduct%2F30922474%2F4232634729",
-      "copy_label": "Cộng đồng nhắc 1 lần trong 24 giờ qua.",
-      "observed_at": "2026-12-01T11:41:13.649Z"
+      "product_id": "1398210931_56018304553",
+      "price_vnd": 1000,
+      "community_price_vnd": 1033,
+      "original_price_vnd": 20670,
+      "discount_pct": 95,
+      "mentions_24h": 2,
+      "distinct_hosts": 2,
+      "source": "dealflashsale.com",
+      "source_host": "dealflashsale.com",
+      "source_hosts": [
+        "addlivetag.com",
+        "dealflashsale.com"
+      ],
+      "source_url": "https://dealflashsale.com/deal-1k#1398210931_56018304553",
+      "affiliate_url": "https://go.isclix.com/deep_link/7056405346456083290/4751584435713464237?url=https%3A%2F%2Fshopee.vn%2Fproduct%2F1398210931%2F56018304553",
+      "copy_label": "Cộng đồng nhắc 2 lần từ 2 nguồn trong 24 giờ qua.",
+      "observed_at": "2026-12-02T10:51:38.629Z"
+    },
+    {
+      "title": "COMBO 2 Bóng nhựa cho bé chơi đá banh hàng loại 1 dày đẹp lắm ạ.",
+      "platform": "shopee",
+      "product_id": "131309585_7283187125",
+      "price_vnd": 1000,
+      "community_price_vnd": 1000,
+      "original_price_vnd": 20000,
+      "discount_pct": 95,
+      "mentions_24h": 2,
+      "distinct_hosts": 2,
+      "source": "dealflashsale.com",
+      "source_host": "dealflashsale.com",
+      "source_hosts": [
+        "addlivetag.com",
+        "dealflashsale.com"
+      ],
+      "source_url": "https://dealflashsale.com/deal-1k#131309585_7283187125",
+      "affiliate_url": "https://go.isclix.com/deep_link/7056405346456083290/4751584435713464237?url=https%3A%2F%2Fshopee.vn%2Fproduct%2F131309585%2F7283187125",
+      "copy_label": "Cộng đồng nhắc 2 lần từ 2 nguồn trong 24 giờ qua.",
+      "observed_at": "2026-12-02T10:51:38.629Z"
+    },
+    {
+      "title": "Tất da nữ dáng dài mỏng dai ôm chân che khuyết điểm giúp chân thon gọn - Cherry shop",
+      "platform": "shopee",
+      "product_id": "446036652_29386993631",
+      "price_vnd": 1000,
+      "community_price_vnd": 1000,
+      "original_price_vnd": 20000,
+      "discount_pct": 95,
+      "mentions_24h": 2,
+      "distinct_hosts": 2,
+      "source": "dealflashsale.com",
+      "source_host": "dealflashsale.com",
+      "source_hosts": [
+        "addlivetag.com",
+        "dealflashsale.com"
+      ],
+      "source_url": "https://dealflashsale.com/deal-1k#446036652_29386993631",
+      "affiliate_url": "https://go.isclix.com/deep_link/7056405346456083290/4751584435713464237?url=https%3A%2F%2Fshopee.vn%2Fproduct%2F446036652%2F29386993631",
+      "copy_label": "Cộng đồng nhắc 2 lần từ 2 nguồn trong 24 giờ qua.",
+      "observed_at": "2026-12-02T10:51:38.629Z"
+    },
+    {
+      "title": "Combo 10 móc treo đồ inox dán tường chịu lực, siêu chắc màu bạc.",
+      "platform": "shopee",
+      "product_id": "47884089_43512800150",
+      "price_vnd": 1000,
+      "community_price_vnd": 1000,
+      "original_price_vnd": 20000,
+      "discount_pct": 95,
+      "mentions_24h": 2,
+      "distinct_hosts": 2,
+      "source": "dealflashsale.com",
+      "source_host": "dealflashsale.com",
+      "source_hosts": [
+        "addlivetag.com",
+        "dealflashsale.com"
+      ],
+      "source_url": "https://dealflashsale.com/deal-1k#47884089_43512800150",
+      "affiliate_url": "https://go.isclix.com/deep_link/7056405346456083290/4751584435713464237?url=https%3A%2F%2Fshopee.vn%2Fproduct%2F47884089%2F43512800150",
+      "copy_label": "Cộng đồng nhắc 2 lần từ 2 nguồn trong 24 giờ qua.",
+      "observed_at": "2026-12-02T10:51:38.629Z"
+    },
+    {
+      "title": "Vòng Cổ Cho Chó Mèo Chuông Bấm In Hình Dấu Chân - Vòng Đeo Cổ Cho Chó Vẩu Pet Shop",
+      "platform": "shopee",
+      "product_id": "39701889_1156173551",
+      "price_vnd": 1000,
+      "community_price_vnd": 1049,
+      "original_price_vnd": 15000,
+      "discount_pct": 93,
+      "mentions_24h": 2,
+      "distinct_hosts": 2,
+      "source": "dealflashsale.com",
+      "source_host": "dealflashsale.com",
+      "source_hosts": [
+        "addlivetag.com",
+        "dealflashsale.com"
+      ],
+      "source_url": "https://dealflashsale.com/deal-1k#39701889_1156173551",
+      "affiliate_url": "https://go.isclix.com/deep_link/7056405346456083290/4751584435713464237?url=https%3A%2F%2Fshopee.vn%2Fproduct%2F39701889%2F1156173551",
+      "copy_label": "Cộng đồng nhắc 2 lần từ 2 nguồn trong 24 giờ qua.",
+      "observed_at": "2026-12-02T10:51:38.629Z"
+    },
+    {
+      "title": "Màng nhôm (giấy Bạc) bọc thực phẩm Shinsen, dẫn nhiệt tốt lò vi sóng, nồi chiên không dầu, an toàn",
+      "platform": "shopee",
+      "product_id": "634792583_40728262642",
+      "price_vnd": 8929,
+      "community_price_vnd": 9000,
+      "original_price_vnd": 47000,
+      "discount_pct": 81,
+      "mentions_24h": 2,
+      "distinct_hosts": 2,
+      "source": "dealflashsale.com",
+      "source_host": "dealflashsale.com",
+      "source_hosts": [
+        "addlivetag.com",
+        "dealflashsale.com"
+      ],
+      "source_url": "https://dealflashsale.com/deal-9k#634792583_40728262642",
+      "affiliate_url": "https://go.isclix.com/deep_link/7056405346456083290/4751584435713464237?url=https%3A%2F%2Fshopee.vn%2Fproduct%2F634792583%2F40728262642",
+      "copy_label": "Cộng đồng nhắc 2 lần từ 2 nguồn trong 24 giờ qua.",
+      "observed_at": "2026-12-02T10:51:38.629Z"
+    },
+    {
+      "title": "Kính Cường Lực iPhone Chống Nhìn Trộm Khung Dán Tự Động Lọc Bụi Hạn Chế Vân Tay Độ Cứng 9H Chống Rơi Vỡ Full Viền",
+      "platform": "shopee",
+      "product_id": "114105379_18329407022",
+      "price_vnd": 8799,
+      "community_price_vnd": 9000,
+      "original_price_vnd": 40000,
+      "discount_pct": 78,
+      "mentions_24h": 2,
+      "distinct_hosts": 2,
+      "source": "dealflashsale.com",
+      "source_host": "dealflashsale.com",
+      "source_hosts": [
+        "addlivetag.com",
+        "dealflashsale.com"
+      ],
+      "source_url": "https://dealflashsale.com/deal-9k#114105379_18329407022",
+      "affiliate_url": "https://go.isclix.com/deep_link/7056405346456083290/4751584435713464237?url=https%3A%2F%2Fshopee.vn%2Fproduct%2F114105379%2F18329407022",
+      "copy_label": "Cộng đồng nhắc 2 lần từ 2 nguồn trong 24 giờ qua.",
+      "observed_at": "2026-12-02T10:51:38.629Z"
+    },
+    {
+      "title": "(X39) Decal Bóc Dán Bộ nội quy, tiêu lệnh phòng cháy chữa cháy dán kho xưởng, cửa hàng",
+      "platform": "shopee",
+      "product_id": "135598290_27233462335",
+      "price_vnd": 8799,
+      "community_price_vnd": 9000,
+      "original_price_vnd": 40000,
+      "discount_pct": 78,
+      "mentions_24h": 2,
+      "distinct_hosts": 2,
+      "source": "dealflashsale.com",
+      "source_host": "dealflashsale.com",
+      "source_hosts": [
+        "addlivetag.com",
+        "dealflashsale.com"
+      ],
+      "source_url": "https://dealflashsale.com/deal-9k#135598290_27233462335",
+      "affiliate_url": "https://go.isclix.com/deep_link/7056405346456083290/4751584435713464237?url=https%3A%2F%2Fshopee.vn%2Fproduct%2F135598290%2F27233462335",
+      "copy_label": "Cộng đồng nhắc 2 lần từ 2 nguồn trong 24 giờ qua.",
+      "observed_at": "2026-12-02T10:51:38.629Z"
+    },
+    {
+      "title": "Nơ Nến Kỹ Thuật Số Trẻ Em Tiệc Sinh Nhật Trang Trí Bánh Nhiều Màu Sắc Nến Plugin",
+      "platform": "shopee",
+      "product_id": "823880932_53868250505",
+      "price_vnd": 9000,
+      "community_price_vnd": 9050,
+      "original_price_vnd": 36200,
+      "discount_pct": 75,
+      "mentions_24h": 2,
+      "distinct_hosts": 2,
+      "source": "dealflashsale.com",
+      "source_host": "dealflashsale.com",
+      "source_hosts": [
+        "addlivetag.com",
+        "dealflashsale.com"
+      ],
+      "source_url": "https://dealflashsale.com/deal-9k#823880932_53868250505",
+      "affiliate_url": "https://go.isclix.com/deep_link/7056405346456083290/4751584435713464237?url=https%3A%2F%2Fshopee.vn%2Fproduct%2F823880932%2F53868250505",
+      "copy_label": "Cộng đồng nhắc 2 lần từ 2 nguồn trong 24 giờ qua.",
+      "observed_at": "2026-12-02T10:51:38.629Z"
+    },
+    {
+      "title": "GlamsparkMosaic Trái Tim Hai Lớp Vòng Cổ Phong Cách Thoáng Mát Vòng Cổ Cá Tính Đơn Giản Niche Vòng Cổ",
+      "platform": "shopee",
+      "product_id": "1329098081_52068956391",
+      "price_vnd": 9000,
+      "community_price_vnd": 9162,
+      "original_price_vnd": 35240,
+      "discount_pct": 74,
+      "mentions_24h": 2,
+      "distinct_hosts": 2,
+      "source": "dealflashsale.com",
+      "source_host": "dealflashsale.com",
+      "source_hosts": [
+        "addlivetag.com",
+        "dealflashsale.com"
+      ],
+      "source_url": "https://dealflashsale.com/deal-9k#1329098081_52068956391",
+      "affiliate_url": "https://go.isclix.com/deep_link/7056405346456083290/4751584435713464237?url=https%3A%2F%2Fshopee.vn%2Fproduct%2F1329098081%2F52068956391",
+      "copy_label": "Cộng đồng nhắc 2 lần từ 2 nguồn trong 24 giờ qua.",
+      "observed_at": "2026-12-02T10:51:38.629Z"
+    },
+    {
+      "title": "Hộp Trữ Đông Thủy Tinh Bear Mommy 180ML - Có Vạch Chia, Nắp Silicone Chống Rò Rỉ, Ăn Dặm Cho Bé",
+      "platform": "shopee",
+      "product_id": "623932062_29962171460",
+      "price_vnd": 28710,
+      "community_price_vnd": 29000,
+      "original_price_vnd": 99000,
+      "discount_pct": 71,
+      "mentions_24h": 2,
+      "distinct_hosts": 2,
+      "source": "dealflashsale.com",
+      "source_host": "dealflashsale.com",
+      "source_hosts": [
+        "addlivetag.com",
+        "dealflashsale.com"
+      ],
+      "source_url": "https://dealflashsale.com/deal-29k#623932062_29962171460",
+      "affiliate_url": "https://go.isclix.com/deep_link/7056405346456083290/4751584435713464237?url=https%3A%2F%2Fshopee.vn%2Fproduct%2F623932062%2F29962171460",
+      "copy_label": "Cộng đồng nhắc 2 lần từ 2 nguồn trong 24 giờ qua.",
+      "observed_at": "2026-12-02T10:51:38.629Z"
     }
   ]
 }

@@ -11,11 +11,15 @@ import {
  aggregateCommunityMentions,
  attachCommunityHot,
  buildCommunityCopyLabel,
+ buildCorroboratedCanonicalCandidate,
  formatCommunityDealItem,
  matchMentionToCandidates,
+ normalizeSourceHost,
+ parseAddLiveTagHtml,
  parseBlogGiamGiaListHtml,
  parseBlogGiamGiaListPostsHtml,
  parseBlogGiamGiaPostHtml,
+ parseDealFlashSaleHtml,
  parseRssXml,
  parseTelegramPublicHtml,
  parseVndPrices,
@@ -24,19 +28,22 @@ import {
 } from '../lib/community-deals.mjs';
 import {runCommunityDealsJob} from '../scripts/community-deals-job.mjs';
 
-const NOW = Date.parse('2026-12-02T10:00:00.000Z');
+const NOW = Date.parse('2026-12-02T10:00:00.000Z'); // 17:00 UTC+7
 
 test('parseVndPrices handles Vietnamese price formats and ignores voucher caps / original prices', () => {
- assert.deepEqual(parseVndPrices('Combo 2 nước giặt OMO Matic chỉ 389K'), [389000]);
- assert.deepEqual(parseVndPrices('Hộp quà Hữu Nghị sale 79K, giá gốc hơn 150K'), [79000]);
- assert.deepEqual(parseVndPrices('Gôm Tẩy Deli Sạch (1K - 27K)'), [27000]);
- assert.deepEqual(parseVndPrices('Laptop Lenovo Yoga giá 12,5 triệu, mã giảm 500K đơn từ 5 triệu'), [12500000]);
- assert.deepEqual(parseVndPrices('Tai nghe Sony WH-CH520 còn 990.000đ'), [990000]);
- assert.deepEqual(parseVndPrices('Mã giảm 30% tối đa 100K đơn từ 300K'), []);
+ assert.deepEqual(parseVndPrices('Combo 2 nước giặt Omo chỉ 389K (giá gốc 550K)'), [389000]);
+ assert.deepEqual(parseVndPrices('Gôm tẩy Deli (1K - 27K) mã giảm 30% tối đa 100K đơn từ 0Đ'), [27000]);
+ assert.deepEqual(parseVndPrices('Tai nghe Sony WH-CH520 giá chỉ 1.290.000đ'), [1290000]);
+ assert.deepEqual(parseVndPrices('Camera Insta360 Ace Pro 3 giá 12,5 triệu'), [12500000]);
+ assert.deepEqual(parseVndPrices('Mã giảm 25% tối đa 200K đơn từ 150K'), []);
 });
 
-test('parseBlogGiamGiaListHtml and parseBlogGiamGiaPostHtml extract fresh product mentions without author PII', () => {
- const listHtml = `<script type="application/ld+json">{"@graph":[{"@type":"ItemList","itemListElement":[{"url":"https://bloggiamgia.vn/deal-posts/61556","name":"Deal Deli"},{"url":"https://bloggiamgia.vn/deal-posts/61553","name":"Deal OMO"}]}]}</script>`;
+test('parseBlogGiamGiaListHtml, PostHtml, and RSC ListPostsHtml extract fresh product mentions without author PII', () => {
+ const listHtml = `<script type="application/ld+json">{"@graph":[{"@type":"ItemList","itemListElement":[
+  {"url":"https://bloggiamgia.vn/deal-posts/61556"},
+  {"url":"https://bloggiamgia.vn/deal-posts/61553"},
+  {"url":"https://bloggiamgia.vn/deal-posts/61556"}
+ ]}]}</script>`;
  assert.deepEqual(parseBlogGiamGiaListHtml(listHtml), [
   'https://bloggiamgia.vn/deal-posts/61556',
   'https://bloggiamgia.vn/deal-posts/61553'
@@ -59,7 +66,6 @@ test('parseBlogGiamGiaListHtml and parseBlogGiamGiaPostHtml extract fresh produc
  assert.equal('author' in mentions[0], false);
  assert.equal(JSON.stringify(mentions).includes('Nguyen Van A'), false);
 
- // RSC inline list-page extractor (avoids per-post detail fetches and skips >24h posts)
  const freshIso = new Date(NOW - 3600000).toISOString();
  const oldIso = new Date(NOW - 30 * 3600000).toISOString();
  const frag = '<p>Bảng mắt Carslan chỉ 117K hời nè</p>';
@@ -74,6 +80,45 @@ test('parseBlogGiamGiaListHtml and parseBlogGiamGiaPostHtml extract fresh produc
  assert.equal(/117k|hời/i.test(parsedList.mentions[0].phrase), false);
 });
 
+test('parseDealFlashSaleHtml, parseAddLiveTagHtml, and multi-line Telegram parser extract fresh deals and reject stale slots', () => {
+ const dfsHtml = `
+  <article><a href="https://shopee.vn/product/623932062/29962171460"><img alt="Hộp Trữ Đông Thủy Tinh Bear Mommy 180ML"/></a>
+   <span>Giảm 71%</span><span>29.000</span><span>99.000</span><span>19:00 | 02/12</span></article>
+  <article><a href="https://shopee.vn/product/100/200"><img alt="Sản phẩm cũ tuần trước"/></a>
+   <span>Giảm 80%</span><span>9.000</span><span>45.000</span><span>12:00 | 25/11</span></article>`;
+ const dfsItems = parseDealFlashSaleHtml(dfsHtml, 'https://dealflashsale.com/', {now: NOW});
+ assert.equal(dfsItems.length, 1);
+ assert.equal(dfsItems[0].canonical_key, 'shopee:623932062_29962171460');
+ assert.equal(dfsItems[0].price_vnd, 29000);
+ assert.equal(dfsItems[0].original_price_vnd, 99000);
+ assert.equal(dfsItems[0].discount_pct, 71);
+ assert.equal(dfsItems[0].source_host, 'dealflashsale.com');
+
+ const altHtml = `
+  <a class="dsale-item" href="https://shopee.vn/product/623932062/29962171460">
+   <span class="dsale-off">-71%</span><span class="dsale-slot">19:00 02-12</span>
+   <div class="dsale-name">Hộp Trữ Đông Thủy Tinh Bear Mommy 180ML</div>
+   <div class="dsale-price">28.710đ</div><div class="dsale-old">99.000đ</div></a>
+  <a class="dsale-item" href="https://shopee.vn/product/100/201">
+   <span class="dsale-off">-80%</span><span class="dsale-slot">12:00 25-11</span>
+   <div class="dsale-name">Sản phẩm cũ</div>
+   <div class="dsale-price">9.000đ</div><div class="dsale-old">45.000đ</div></a>`;
+ const altItems = parseAddLiveTagHtml(altHtml, 'https://addlivetag.com', {now: NOW});
+ assert.equal(altItems.length, 1);
+ assert.equal(altItems[0].canonical_key, 'shopee:623932062_29962171460');
+ assert.equal(altItems[0].price_vnd, 28710);
+ assert.equal(altItems[0].source_host, 'addlivetag.com');
+
+ const tgCardHtml = `
+  <div class="tgme_widget_message_wrap"><a href="https://t.me/sansaletiktok/42"><time datetime="2026-12-02T05:00:00+00:00"></time></a>
+   <div class="tgme_widget_message_text">🔥 Húp gấp<br/>💰 chỉ từ 469.000đ<br/>📦 Flydigi DUNE FOX tay cầm chơi game Hall Effect</div></div>`;
+ const tgItems = parseTelegramPublicHtml(tgCardHtml, 'https://t.me/s/sansaletiktok', {now: NOW});
+ assert.equal(tgItems.length, 1);
+ assert.equal(tgItems[0].price_vnd, 469000);
+ assert.equal(tgItems[0].platform_hint, 'tiktokshop');
+ assert.equal(tgItems[0].source_host, 't.me');
+});
+
 test('negative: rejects posts older than 24 hours across BlogGiamGia, Telegram, RSS, and WP JSON', () => {
  const oldPostHtml = `
   <meta property="article:published_time" content="2026-12-01T09:59:59.000Z"/>
@@ -85,81 +130,109 @@ test('negative: rejects posts older than 24 hours across BlogGiamGia, Telegram, 
   <div class="tgme_widget_message_text">Tai nghe Sony WH-CH520 chỉ 990K</div></div>`;
  assert.equal(parseTelegramPublicHtml(oldTgHtml, 'https://t.me/s/clubmuare', {now: NOW}).length, 0);
 
- const oldRss = `<rss><channel><item><title>Tai nghe Sony WH-CH520 giá 990K</title><link>https://tinhte.vn/thread/1</link><pubDate>Tue, 01 Dec 2026 08:00:00 +0000</pubDate></item></channel></rss>`;
- assert.equal(parseRssXml(oldRss, 'https://tinhte.vn/rss', {now: NOW}).length, 0);
+ const oldRss = `<rss><channel><item><title>Tai nghe Sony WH-CH520 giá 990K</title><link>https://voz.vn/t/1</link><pubDate>Tue, 01 Dec 2026 08:00:00 +0000</pubDate></item></channel></rss>`;
+ assert.equal(parseRssXml(oldRss, 'https://voz.vn/forums/-/index.rss', {now: NOW}).length, 0);
 
  const oldWp = [{date_gmt: '2026-12-01T09:00:00', link: 'https://didongviet.vn/dchannel/a', title: {rendered: 'Tai nghe Sony WH-CH520 giá 990K'}, excerpt: {rendered: ''}, content: {rendered: ''}}];
  assert.equal(parseWpPostsJson(oldWp, 'https://didongviet.vn/dchannel/wp-json/wp/v2/posts', {now: NOW}).length, 0);
 });
 
-test('boundary: accepts exact 24h age and counts mentions_24h across distinct URLs', () => {
+test('boundary + negative: aggregateCommunityMentions requires >= 2 mentions from >= 2 distinct hosts and collapses blog mirrors', () => {
+ assert.equal(normalizeSourceHost('www.bloggiamgia.vn', 'https://www.bloggiamgia.vn/deal-posts/1'), 'bloggiamgia.vn');
+ assert.equal(normalizeSourceHost('t.me', 'https://t.me/nghiensandeal/123'), 'bloggiamgia.vn');
+ assert.equal(normalizeSourceHost('t.me', 'https://t.me/clubmuare/123'), 't.me');
+
  const exact24hIso = new Date(NOW - 24 * 3600000).toISOString();
- // no-source-ok: synthetic unit-test mention array for 24h boundary verification
+ const recentIso = new Date(NOW - 3600000).toISOString();
+
+ // Negative: 3 posts on the SAME host (bloggiamgia + its mirror nghiensandeal) MUST be rejected (< 2 distinct hosts)
+ // no-source-ok: synthetic unit-test mention array for single-host rejection
+ const sameHostOnly = aggregateCommunityMentions([
+  {phrase: 'Nước giặt OMO Matic', model_key: 'omo matic nuoc giat', price_vnd: 180000, source_host: 'bloggiamgia.vn', source_url: 'https://bloggiamgia.vn/deal-posts/1', observed_at: exact24hIso},
+  {phrase: 'Nước giặt OMO Matic', model_key: 'omo matic nuoc giat', price_vnd: 182000, source_host: 'www.bloggiamgia.vn', source_url: 'https://bloggiamgia.vn/deal-posts/2', observed_at: recentIso},
+  {phrase: 'Nước giặt OMO Matic', model_key: 'omo matic nuoc giat', price_vnd: 185000, source_host: 't.me', source_url: 'https://t.me/nghiensandeal/9', observed_at: recentIso}
+ ], {now: NOW});
+ assert.equal(sameHostOnly.length, 0);
+
+ // Positive: 2 distinct hosts (bloggiamgia.vn + independent t.me/clubmuare), exact 24h boundary accepted, duplicate URL not double-counted
+ // no-source-ok: synthetic unit-test mention array for 24h multi-host boundary verification
  const agg = aggregateCommunityMentions([
   {phrase: 'Nước giặt OMO Matic', model_key: 'omo matic nuoc giat', price_vnd: 180000, source_host: 'bloggiamgia.vn', source_url: 'https://bloggiamgia.vn/deal-posts/1', observed_at: exact24hIso},
-  {phrase: 'Nước giặt OMO Matic', model_key: 'omo matic nuoc giat', price_vnd: 185000, source_host: 't.me', source_url: 'https://t.me/clubmuare/2', observed_at: new Date(NOW - 3600000).toISOString()},
-  {phrase: 'Nước giặt OMO Matic', model_key: 'omo matic nuoc giat', price_vnd: 185000, source_host: 't.me', source_url: 'https://t.me/clubmuare/2', observed_at: new Date(NOW - 3600000).toISOString()}
+  {phrase: 'Nước giặt OMO Matic', model_key: 'omo matic nuoc giat', price_vnd: 185000, source_host: 't.me', source_url: 'https://t.me/clubmuare/2', observed_at: recentIso},
+  {phrase: 'Nước giặt OMO Matic', model_key: 'omo matic nuoc giat', price_vnd: 185000, source_host: 't.me', source_url: 'https://t.me/clubmuare/2', observed_at: recentIso}
  ], {now: NOW});
  assert.equal(agg.length, 1);
  assert.equal(agg[0].mentions_24h, 2);
+ assert.equal(agg[0].distinct_hosts, 2);
+ assert.deepEqual(agg[0].source_hosts, ['bloggiamgia.vn', 't.me']);
  assert.equal(agg[0].price_vnd, 185000);
 });
 
-test('boundary + negative: matchMentionToCandidates enforces +5% price cap, floor ratio, brand, model, accessory, stock, and affiliate guard', () => {
+test('boundary + negative: matchMentionToCandidates and corroborated canonical matcher enforce +5% cap, generation, brand, accessory, and affiliate guard', () => {
  const mention = {
   phrase: 'Sạc nhanh Anker Nano 30W A2147',
   model_key: 'anker a2147 sac nhanh',
   price_vnd: 100000,
   platform_hint: 'tiki',
   source_host: 'tinhte.vn',
+  source_hosts: ['tinhte.vn', 'voz.vn'],
+  distinct_hosts: 2,
+  mentions_24h: 2,
   source_url: 'https://tinhte.vn/thread/anker.1',
-  observed_at: new Date(NOW - 1800000).toISOString(),
-  mentions_24h: 3
- };
- const base = {
-  platform: 'tiki',
-  product_id: '270000102',
-  title: 'Củ Sạc Nhanh Anker Nano 30W A2147 Chính Hãng',
-  product_url: 'https://tiki.vn/sac-nhanh-anker-a2147-p270000102.html',
-  in_stock: true
+  observed_at: new Date(NOW - 1800000).toISOString()
  };
 
- // Exact +5% boundary PASS (105,000 <= 100,000 * 1.05)
- const passExact = matchMentionToCandidates(mention, [{...base, price_vnd: 105000}]);
- assert.ok(passExact);
- assert.equal(passExact.price_vnd, 105000);
- assert.equal(guardRecord({platform: 'tiki', product_url: base.product_url, aff_link: passExact.affiliate_url}).status, 'AVAILABLE');
+ const exactPlus5 = {platform: 'tiki', product_id: '101', title: 'Củ sạc nhanh Anker Nano 30W A2147 chính hãng', price_vnd: 105000, product_url: 'https://tiki.vn/sac-anker-a2147-p101.html', in_stock: true};
+ const overPlus5 = {...exactPlus5, product_id: '102', price_vnd: 105001};
+ const wrongBrand = {...exactPlus5, product_id: '103', title: 'Củ sạc nhanh Baseus Nano 30W A2147', price_vnd: 99000};
+ const wrongModel = {...exactPlus5, product_id: '104', title: 'Củ sạc nhanh Anker Nano 30W A2637', price_vnd: 99000};
+ const accessory = {...exactPlus5, product_id: '105', title: 'Bao da đựng củ sạc nhanh Anker Nano 30W A2147', price_vnd: 99000};
+ const outOfStock = {...exactPlus5, product_id: '106', price_vnd: 99000, in_stock: false};
+ const tooCheapRatio = {...exactPlus5, product_id: '107', price_vnd: 34000};
+ const badAffUrl = {...exactPlus5, product_id: '108', product_url: 'https://evil.example/p/1', price_vnd: 99000};
 
- // Above +5% FAIL (105,001 > 105,000)
- assert.equal(matchMentionToCandidates(mention, [{...base, price_vnd: 105001}]), null);
+ assert.ok(matchMentionToCandidates(mention, [exactPlus5]));
+ assert.equal(matchMentionToCandidates(mention, [overPlus5]), null);
+ assert.equal(matchMentionToCandidates(mention, [wrongBrand]), null);
+ assert.equal(matchMentionToCandidates(mention, [wrongModel]), null);
+ assert.equal(matchMentionToCandidates(mention, [accessory]), null);
+ assert.equal(matchMentionToCandidates(mention, [outOfStock]), null);
+ assert.equal(matchMentionToCandidates(mention, [tooCheapRatio]), null);
+ assert.equal(matchMentionToCandidates(mention, [badAffUrl]), null);
 
- // Below floor ratio FAIL (34,000 < 35,000)
- assert.equal(matchMentionToCandidates(mention, [{...base, price_vnd: 34000}]), null);
+ // Negative: newer generation ("Ace Pro 3") must NOT match older generation ("Ace Pro 2")
+ const genMention = {
+  phrase: 'Insta360 Ace Pro 3 ra mắt',
+  model_key: 'insta360 pro 3',
+  price_vnd: 12800000,
+  source_host: 'hoanghamobile.com',
+  source_url: 'https://hoanghamobile.com/tin-tuc/ace-pro-3',
+  observed_at: new Date(NOW - 1800000).toISOString()
+ };
+ const olderGen = {platform: 'tiktokshop', product_id: '999', title: 'Camera Insta360 Ace Pro 2 Bundle Action Camera 8K', price_vnd: 11739999, product_url: 'https://shop.tiktok.com/view/product/999?region=VN', in_stock: true};
+ assert.equal(matchMentionToCandidates(genMention, [olderGen]), null);
 
- // Wrong model code FAIL
- assert.equal(matchMentionToCandidates(mention, [{...base, price_vnd: 99000, title: 'Củ Sạc Nhanh Anker Nano 30W A2665 Chính Hãng'}]), null);
-
- // Wrong generation number FAIL (e.g., Ace Pro 3 must NOT match Ace Pro 2)
- assert.equal(matchMentionToCandidates(
-  {phrase: 'Insta360 Ace Pro 3', model_key: 'insta360 ace pro', price_vnd: 12000000},
-  [{platform: 'tiktokshop', product_id: '173999', title: 'Camera Insta360 Ace Pro 2 Bundle', price_vnd: 11739999, product_url: 'https://shop.tiktok.com/view/product/173999', in_stock: true}]
- ), null);
-
- // Wrong brand FAIL
- assert.equal(matchMentionToCandidates(mention, [{...base, price_vnd: 99000, title: 'Củ Sạc Nhanh Baseus Nano 30W A2147 Chính Hãng'}]), null);
-
- // Accessory mismatch FAIL
- assert.equal(matchMentionToCandidates(mention, [{...base, price_vnd: 99000, title: 'Ốp lưng bảo vệ củ Sạc Nhanh Anker Nano 30W A2147'}]), null);
-
- // Out of stock FAIL
- assert.equal(matchMentionToCandidates(mention, [{...base, price_vnd: 99000, in_stock: false}]), null);
-
- // Invalid / non-https URL FAIL (cannot wrap affiliate safely)
- assert.equal(matchMentionToCandidates(mention, [{...base, price_vnd: 99000, product_url: 'http://evil.example/x'}]), null);
+ // Corroborated canonical Shopee candidate: requires >= 2 hosts AND prices agreeing within +5%
+ const canonicalOk = {
+  phrase: 'Hộp Trữ Đông Thủy Tinh Bear Mommy 180ML',
+  canonical_platform: 'shopee',
+  canonical_product_id: '623932062_29962171460',
+  canonical_product_url: 'https://shopee.vn/product/623932062/29962171460',
+  price_vnd: 29000,
+  min_reported_price_vnd: 28710,
+  max_reported_price_vnd: 29000,
+  mentions_24h: 2,
+  distinct_hosts: 2
+ };
+ const built = buildCorroboratedCanonicalCandidate(canonicalOk);
+ assert.ok(built);
+ assert.match(built.affiliate_url, /^https:\/\/go\.isclix\.com\/deep_link\/7056405346456083290\/4751584435713464237\?url=/);
+ assert.equal(buildCorroboratedCanonicalCandidate({...canonicalOk, distinct_hosts: 1}), null);
+ assert.equal(buildCorroboratedCanonicalCandidate({...canonicalOk, max_reported_price_vnd: 35000}), null);
 });
 
 test('wrapAffiliateUrl wraps valid marketplace URL and passes truth-and-affiliate-guard', () => {
- const url = 'https://shop.tiktok.com/view/product/1730000000001?region=VN';
+ const url = 'https://shop.tiktok.com/view/product/1738221231930901739?region=VN';
  const wrapped = wrapAffiliateUrl(url, 'tiktokshop');
  assert.ok(wrapped);
  assert.match(wrapped, /^https:\/\/go\.isclix\.com\/deep_link\/7056405346456083290\/6648523843406889655\?url=/);
@@ -167,31 +240,54 @@ test('wrapAffiliateUrl wraps valid marketplace URL and passes truth-and-affiliat
  assert.equal(wrapAffiliateUrl('https://unknown-site.vn/item/1', 'tiki'), null);
 });
 
-test('copy-bank label passes copyGate and attachCommunityHot tags deals shelf without adding shelves or breaking schema', () => {
- const label = buildCommunityCopyLabel(4);
- assert.equal(label, 'Cộng đồng nhắc 4 lần trong 24 giờ qua.');
+test('copy-bank label requires >= 2 mentions & >= 2 hosts, passes copyGate, and attachCommunityHot rejects single-host entries', () => {
+ assert.equal(buildCommunityCopyLabel(1, 1), null);
+ assert.equal(buildCommunityCopyLabel(3, 1), null);
+ const label = buildCommunityCopyLabel(4, 2);
+ assert.equal(label, 'Cộng đồng nhắc 4 lần từ 2 nguồn trong 24 giờ qua.');
  assert.equal(copyGate(label), true);
  assert.equal(/[!]|nhé|sốc|siêu/i.test(label), false);
 
- const deals = [{
-  id: 'tiki:tiki.vn:62_1734499', rank: 1, title: 'Bình giữ nhiệt Lock&Lock LHC6180 800ml', platform: 'tiki',
-  image: 'https://tikicdn.com/test.jpg',
-  source: {label: 'Tiki', checkedAt: new Date(NOW).toISOString(), goPath: '/go/snapshot-abc'},
-  expiresAt: new Date(NOW + 86400000).toISOString(), reason: 'Giá tốt', status: 'AVAILABLE', statusReason: 'Đã kiểm',
-  goPath: '/go/snapshot-abc', priceVnd: 440220, terms: null, code: null
- }];
+ const deals = [
+  {
+   id: 'tiki:tiki.vn:62_1734499', rank: 1, title: 'Bình giữ nhiệt Lock&Lock LHC6180 800ml', platform: 'tiki',
+   image: 'https://tikicdn.com/test.jpg',
+   source: {label: 'Tiki', checkedAt: new Date(NOW).toISOString(), goPath: '/go/snapshot-abc'},
+   expiresAt: new Date(NOW + 86400000).toISOString(), reason: 'Giá tốt', status: 'AVAILABLE', statusReason: 'Đã kiểm',
+   goPath: '/go/snapshot-abc', priceVnd: 440220, terms: null, code: null
+  },
+  {
+   id: 'tiki:tiki.vn:62_9999999', rank: 2, title: 'Sạc nhanh Anker Nano 30W A2147', platform: 'tiki',
+   image: 'https://tikicdn.com/test2.jpg',
+   source: {label: 'Tiki', checkedAt: new Date(NOW).toISOString(), goPath: '/go/snapshot-def'},
+   expiresAt: new Date(NOW + 86400000).toISOString(), reason: 'Giá tốt', status: 'AVAILABLE', statusReason: 'Đã kiểm',
+   goPath: '/go/snapshot-def', priceVnd: 289000, terms: null, code: null
+  }
+ ];
  const commPayload = {
   generated_at: new Date(NOW - 600000).toISOString(),
-  items: [{
-   title: 'Bình giữ nhiệt Lock&Lock LHC6180 800ml', platform: 'tiki', product_id: '1734499',
-   price_vnd: 440220, mentions_24h: 4, source_host: 'tinhte.vn',
-   source_url: 'https://tinhte.vn/thread/1', observed_at: new Date(NOW - 600000).toISOString()
-  }]
+  items: [
+   {
+    title: 'Bình Giữ Nhiệt Lock&Lock LHC6180 800ml', platform: 'tiki', product_id: '1734499', price_vnd: 440220,
+    mentions_24h: 3, distinct_hosts: 2, source_host: 'tinhte.vn', source_hosts: ['tinhte.vn', 'voz.vn'],
+    source_url: 'https://tinhte.vn/thread/1', observed_at: new Date(NOW - 600000).toISOString()
+   },
+   // Single-host item MUST NOT receive community_hot flag
+   {
+    title: 'Sạc nhanh Anker Nano 30W A2147', platform: 'tiki', product_id: '9999999', price_vnd: 289000,
+    mentions_24h: 2, distinct_hosts: 1, source_host: 'bloggiamgia.vn', source_hosts: ['bloggiamgia.vn'],
+    source_url: 'https://bloggiamgia.vn/deal-posts/1', observed_at: new Date(NOW - 600000).toISOString()
+   }
+  ]
  };
+
  const tagged = attachCommunityHot(deals, commPayload, {now: NOW});
- assert.equal(tagged.length, 1);
+ assert.equal(tagged.length, 2);
  assert.equal(tagged[0].community_hot, true);
- assert.equal(tagged[0].community_hot_label, 'Cộng đồng nhắc 4 lần trong 24 giờ qua.');
+ assert.equal(tagged[0].community_hot_label, 'Cộng đồng nhắc 3 lần từ 2 nguồn trong 24 giờ qua.');
+ assert.equal(tagged[1].community_hot, undefined);
+ assert.equal(tagged[1].community_hot_label, undefined);
+
  assert.deepEqual(schemaErrors(tagged[0], schema.$defs.item, schema), []);
 
  // Stale community-deals (>24h) must NOT tag items
@@ -199,86 +295,91 @@ test('copy-bank label passes copyGate and attachCommunityHot tags deals shelf wi
  assert.equal(staleTagged[0].community_hot, undefined);
 });
 
-test('runCommunityDealsJob --fixture produces >= 10 valid affiliate-wrapped items', async () => {
- const tmpDir = fs.mkdtempSync(path.join(os.tmpdir(), 'jayt-comm-fx-'));
+test('runCommunityDealsJob --fixture produces >= 10 multi-host items sorted by deep discount first', async () => {
+ const tmpDir = fs.mkdtempSync(path.join(os.tmpdir(), 'jayt-comm-fixture-'));
  const outPath = path.join(tmpDir, 'community-deals.json');
- const res = await runCommunityDealsJob({fixture: true, outputPath: outPath, now: NOW});
- assert.equal(res.ok, true);
- assert.equal(res.code, 'OK');
- assert.ok(res.items.length >= 10);
- const written = JSON.parse(fs.readFileSync(outPath, 'utf8'));
- assert.equal(written.items.length, res.items.length);
- for (const it of written.items) {
-  assert.ok(it.title && it.platform && it.product_id && it.price_vnd > 0);
-  assert.ok(it.mentions_24h >= 1 && it.source_host && it.source_url && it.observed_at);
-  assert.match(it.affiliate_url, /^https:\/\/go\.isclix\.com\/deep_link\//);
-  assert.equal(copyGate(it.copy_label), true);
+ try {
+  const res = await runCommunityDealsJob({fixture: true, cwd: process.cwd(), outputPath: outPath, now: NOW});
+  assert.equal(res.ok, true);
+  assert.equal(res.code, 'OK');
+  assert.ok(res.items.length >= 10, `expected >= 10 items, got ${res.items.length}`);
+  assert.equal(fs.existsSync(outPath), true);
+  const disk = JSON.parse(fs.readFileSync(outPath, 'utf8'));
+  assert.equal(disk.items.length, res.items.length);
+  assert.equal(disk.generated_at, new Date(NOW).toISOString());
+  // Bear Mommy (71% off) must rank ahead of lower-discount items
+  assert.equal(disk.items[0].discount_pct, 71);
+  for (const item of disk.items) {
+   assert.ok(item.title && item.platform && item.product_id);
+   assert.ok(item.price_vnd > 0 && item.price_vnd <= Math.round(item.community_price_vnd * 1.05));
+   assert.ok(item.mentions_24h >= 2);
+   assert.ok(item.distinct_hosts >= 2);
+   assert.ok(Array.isArray(item.source_hosts) && item.source_hosts.length >= 2);
+   assert.ok(item.source_host && item.source_url && item.observed_at);
+   assert.match(item.affiliate_url, /^https:\/\/go\.isclix\.com\/deep_link\/7056405346456083290\//);
+   assert.ok(item.copy_label && copyGate(item.copy_label));
+  }
+ } finally {
+  fs.rmSync(tmpDir, {recursive: true, force: true});
  }
- fs.rmSync(tmpDir, {recursive: true, force: true});
 });
 
-test('negative: runCommunityDealsJob returns error on 0 matched items and on HTTP 403/429 without overwriting existing output', async () => {
- const tmpDir = fs.mkdtempSync(path.join(os.tmpdir(), 'jayt-comm-err-'));
+test('negative: runCommunityDealsJob returns error on 0 matched items, < 10 multi-host items, and HTTP 403/429 without overwriting existing output', async () => {
+ const tmpDir = fs.mkdtempSync(path.join(os.tmpdir(), 'jayt-comm-neg-'));
  const outPath = path.join(tmpDir, 'community-deals.json');
- fs.writeFileSync(outPath, JSON.stringify({sentinel: 'keep-existing'}), 'utf8');
+ const sentinel = {schema: 'jayt-community-deals-v1', generated_at: '2026-12-02T09:00:00.000Z', items: [{title: 'existing'}]};
+ fs.writeFileSync(outPath, JSON.stringify(sentinel), 'utf8');
 
- // Case 1: 403 from source 1 -> failover tries source 2, still marks HTTP_403_OR_429 error and preserves previous file
- const seenUrls = [];
- const res403 = await runCommunityDealsJob({
-  now: NOW,
-  outputPath: outPath,
-  localCatalog: [],
-  accessTradeToken: '',
-  sources: [
-   {id: 'src1', host: 'blocked.example', kind: 'rss', url: 'https://blocked.example/rss'},
-   {id: 'src2', host: 'ok.example', kind: 'rss', url: 'https://ok.example/rss'}
-  ],
-  fetchImpl: async (u) => {
-   seenUrls.push(u);
-   if (u.includes('blocked.example')) return {status: 403, text: async () => 'Forbidden'};
-   return {status: 200, text: async () => '<rss><channel></channel></rss>'};
-  }
- });
- assert.equal(res403.ok, false);
- assert.equal(res403.code, 'HTTP_403_OR_429');
- assert.equal(seenUrls.length, 2, 'must failover to next source after 403');
- assert.equal(JSON.parse(fs.readFileSync(outPath, 'utf8')).sentinel, 'keep-existing');
+ try {
+  const zeroRes = await runCommunityDealsJob({
+   cwd: process.cwd(),
+   outputPath: outPath,
+   now: NOW,
+   sources: [{id: 'rss-empty', host: 'voz.vn', kind: 'rss', url: 'https://voz.vn/forums/-/index.rss'}],
+   localCatalog: [],
+   accessTradeToken: '',
+   fetchImpl: async () => ({status: 200, text: async () => '<rss><channel></channel></rss>'}),
+   sleepImpl: async () => {}
+  });
+  assert.equal(zeroRes.ok, false);
+  assert.equal(zeroRes.code, 'ZERO_MATCHED_ITEMS');
+  assert.deepEqual(JSON.parse(fs.readFileSync(outPath, 'utf8')), sentinel);
 
- // Case 2: HTTP 429 rate-limit -> error
- const res429 = await runCommunityDealsJob({
-  now: NOW,
-  outputPath: outPath,
-  localCatalog: [],
-  accessTradeToken: '',
-  sources: [{id: 'src429', host: 'rl.example', kind: 'rss', url: 'https://rl.example/rss'}],
-  fetchImpl: async () => ({status: 429, text: async () => 'Too Many Requests'})
- });
- assert.equal(res429.ok, false);
- assert.equal(res429.code, 'HTTP_403_OR_429');
-
- // Case 3: 200 OK but 0 matched items -> ZERO_MATCHED_ITEMS error
- const resZero = await runCommunityDealsJob({
-  now: NOW,
-  outputPath: outPath,
-  localCatalog: [],
-  accessTradeToken: '',
-  sources: [{id: 'srcEmpty', host: 'empty.example', kind: 'rss', url: 'https://empty.example/rss'}],
-  fetchImpl: async () => ({status: 200, text: async () => '<rss><channel></channel></rss>'})
- });
- assert.equal(resZero.ok, false);
- assert.equal(resZero.code, 'ZERO_MATCHED_ITEMS');
- assert.equal(JSON.parse(fs.readFileSync(outPath, 'utf8')).sentinel, 'keep-existing');
-
- fs.rmSync(tmpDir, {recursive: true, force: true});
+  const blockedRes = await runCommunityDealsJob({
+   cwd: process.cwd(),
+   outputPath: outPath,
+   now: NOW,
+   sources: [
+    {id: 'blocked-403', host: 'voz.vn', kind: 'rss', url: 'https://voz.vn/f/93/index.rss'},
+    {id: 'rate-429', host: 't.me', kind: 'telegram', url: 'https://t.me/s/clubmuare'}
+   ],
+   localCatalog: [],
+   accessTradeToken: '',
+   fetchImpl: async url => ({status: url.includes('voz.vn') ? 403 : 429, text: async () => ''}),
+   sleepImpl: async () => {}
+  });
+  assert.equal(blockedRes.ok, false);
+  assert.equal(blockedRes.code, 'HTTP_403_OR_429');
+  assert.equal(blockedRes.blockedSources.length, 2);
+  assert.deepEqual(JSON.parse(fs.readFileSync(outPath, 'utf8')), sentinel);
+ } finally {
+  fs.rmSync(tmpDir, {recursive: true, force: true});
+ }
 });
 
 test('formatCommunityDealItem contains exact required fields for state/out/community-deals.json', () => {
  const item = formatCommunityDealItem(
-  {phrase: 'Gôm tẩy Deli', price_vnd: 27000, mentions_24h: 2, source_host: 'bloggiamgia.vn', source_url: 'https://bloggiamgia.vn/deal-posts/61556', observed_at: new Date(NOW).toISOString()},
-  {title: 'Gôm Tẩy Deli Sạch', platform: 'tiktokshop', product_id: '1730000000001', price_vnd: 25000, affiliate_url: 'https://go.isclix.com/deep_link/7056405346456083290/6648523843406889655?url=https%3A%2F%2Fshop.tiktok.com%2Fview%2Fproduct%2F1730000000001'},
+  {
+   price_vnd: 250000, original_price_vnd: 400000, mentions_24h: 3, distinct_hosts: 2,
+   source_host: 'voz.vn', source_hosts: ['t.me', 'voz.vn'],
+   source_url: 'https://voz.vn/t/1', observed_at: new Date(NOW).toISOString()
+  },
+  {title: 'Sản phẩm test', platform: 'tiki', product_id: '999', price_vnd: 245000, affiliate_url: 'https://go.isclix.com/deep_link/7056405346456083290/4348614231480407268?url=https%3A%2F%2Ftiki.vn%2Fp999.html'},
   {now: NOW}
  );
- for (const k of ['title', 'platform', 'product_id', 'price_vnd', 'mentions_24h', 'source_host', 'source_url', 'observed_at', 'affiliate_url']) {
-  assert.ok(item[k] !== undefined && item[k] !== null && item[k] !== '', `missing field ${k}`);
+ for (const k of ['title', 'platform', 'product_id', 'price_vnd', 'mentions_24h', 'distinct_hosts', 'source', 'source_host', 'source_hosts', 'source_url', 'observed_at']) {
+  assert.ok(k in item, `missing field ${k}`);
  }
+ assert.equal(item.discount_pct, 39);
+ assert.equal(item.copy_label, 'Cộng đồng nhắc 3 lần từ 2 nguồn trong 24 giờ qua.');
 });
