@@ -4,9 +4,29 @@ import {randomUUID} from 'node:crypto';
 import {fileURLToPath, pathToFileURL} from 'node:url';
 import {readToken, ENDPOINT, fetchCouponPages, fetchCouponPagesComplete} from './coupon-job.mjs';
 import permissions from '../config/campaign-permissions.json' with {type: 'json'};
+import {parseJsonPreserveCampaignId, wrapFetchPreserveCampaignId} from '../lib/json-preserve-campaign-id.mjs';
 
 const DEFAULT_OUTPUT = new URL('../state/inbox/coupons-accesstrade.json', import.meta.url);
-const merchantFor = value => ({tiktok_cps: 'tiktokshop', 'tiktok-shop': 'tiktokshop', tikivn: 'tiki'})[value] ?? value;
+const merchantFor = value => {
+ if (typeof value !== 'string') return '';
+ const key = value.trim().toLowerCase();
+ return ({tiktok_cps: 'tiktokshop', 'tiktok-shop': 'tiktokshop', tikivn: 'tiki'})[key] ?? key;
+};
+const allowedMerchantsFor = channels => {
+ const list = ['lazada', 'tiktokshop', 'shopee', 'tiki'];
+ if (typeof channels?.cellphones?.campaignId === 'string' && channels.cellphones.campaignId.trim()) list.push('cellphones');
+ return list;
+};
+const readCampaignId = row => {
+ for (const value of [row.campaign_id_str, row.campaign_id, row.campaign?.id, row.campaignId]) {
+  if (typeof value === 'string' && value.trim()) return {value: value.trim(), exact: true};
+ }
+ for (const value of [row.campaign_id, row.campaign?.id, row.campaignId]) {
+  if (typeof value === 'bigint') return {value: value.toString(), exact: true};
+  if (typeof value === 'number' && Number.isFinite(value)) return {value: String(value), exact: Number.isSafeInteger(value)};
+ }
+ return {value: '', exact: false};
+};
 const fields = ['id', 'merchant', 'campaign_id', 'status', 'time_left', 'name', 'content', 'link', 'aff_link',
  'start_time', 'end_time', 'discount_value', 'discount_percentage', 'max_value', 'minimum_spend', 'shop_id', 'observed_at',
  'payment_method', 'stackable_with_platform_coupon', 'stackability_source_url'];
@@ -17,36 +37,54 @@ const need = (ok, code) => { if (!ok) throw Error(code); };
 
 // Acquisition only: publication eligibility remains in marketplace-coupon-job.
 // Keep Lazada candidates even while its campaign publication is held.
-export function couponSnapshot(fetched, {fixtureOnly = false, peakLight = false} = {}) {
+export function couponSnapshot(fetched, {fixtureOnly = false, peakLight = false, channels = permissions?.channels} = {}) {
  const stop = fetched?.stop;
  const partial = peakLight && stop === 'MAX_PAGES_REACHED';
  need(partial || ['SHORT_PAGE', 'PROVIDER_COUNT_REACHED'].includes(stop) &&
   (fetched?.provider_count == null || fetched.unique_rows >= fetched.provider_count), 'COUPON_FETCH_INCOMPLETE');
  const pages = Array.isArray(fetched?.pages) ? fetched.pages : [];
+ const allowedMerchants = allowedMerchantsFor(channels);
+ const drops = {merchant_ngoai_danh_sach: 0, campaign_khac: {}, khong_co_ma: 0, khong_freeship: 0};
  const data = [], seen = new Set();
+ let rowCount = 0;
  for (const page of pages) for (const row of (Array.isArray(page?.rows) ? page.rows : [])) {
   if (!row || typeof row !== 'object') continue;
-  const merchant = merchantFor(row.merchant), channel = permissions?.channels?.[merchant];
-  if (!['lazada', 'tiktokshop', 'shopee', 'tiki'].includes(merchant) || String(row.campaign_id) !== channel?.campaignId) continue;
+  rowCount++;
+  const merchant = merchantFor(row.merchant), channel = channels?.[merchant];
+  if (!allowedMerchants.includes(merchant)) { drops.merchant_ngoai_danh_sach++; continue; }
+  const campaign = readCampaignId(row);
+  if (!channel?.campaignId || !campaign.exact || campaign.value !== channel.campaignId) {
+   const bucket = drops.campaign_khac[merchant] ?? (drops.campaign_khac[merchant] = []);
+   const seenId = (campaign.value || '(missing)').slice(0, 64);
+   if (bucket.length < 5 && !bucket.includes(seenId)) bucket.push(seenId);
+   continue;
+  }
   const coupons = Array.isArray(row.coupons) ? row.coupons.filter(c => c && typeof c === 'object') : [];
-  if (!coupons.some(c => typeof c.coupon_code === 'string' && c.coupon_code.trim())) continue;
+  if (!coupons.some(c => typeof c.coupon_code === 'string' && c.coupon_code.trim())) { drops.khong_co_ma++; continue; }
   const freeship = /(?:\bfreeship\b|miễn phí (?:vận chuyển|giao hàng))/iu.test([row.name, ...coupons.map(c => c.coupon_desc)].join(' '));
-  if (!peakLight && !['lazada', 'tiktokshop'].includes(merchant) && !freeship) continue;
+  if (!peakLight && ['shopee', 'tiki'].includes(merchant) && !freeship) { drops.khong_freeship++; continue; }
   const id = String(row.id ?? '');
   need(id.length > 0, 'COUPON_ROW_ID_REQUIRED');
   const key = merchant + ':' + id;
   if (seen.has(key)) continue;
   seen.add(key);
-  data.push({...pick(row, fields), observed_at: row.observed_at ?? page?.evidence?.observed_at,
+  data.push({...pick(row, fields), campaign_id: campaign.value, observed_at: row.observed_at ?? page?.evidence?.observed_at,
    coupons: coupons.map(c => pick(c, couponFields))});
  }
  const times = pages.map(page => Date.parse(page?.evidence?.observed_at));
  need(times.length > 0 && times.every(Number.isFinite), 'COUPON_CAPTURE_TIME_INVALID');
+ const uniqueRows = typeof fetched?.unique_rows === 'number' ? fetched.unique_rows : rowCount;
+ if (uniqueRows > 0 && data.length === 0) {
+  process.stderr.write(JSON.stringify({code: 'COUPON_SELECTION_EMPTY', unique_rows: uniqueRows, drops}) + '\n');
+  const error = new Error('COUPON_SELECTION_EMPTY');
+  error.drops = drops;
+  throw error;
+ }
  return {schema: 'jayt-coupon-snapshot-v1', endpoint: ENDPOINT + '?is_next_day_coupon=false',
   observed_at: new Date(Math.max(...times)).toISOString(), success: true, fixtureOnly,
   publication: fixtureOnly ? 'HELD_FIXTURE' : 'HELD_REDIRECT_NOT_CHECKED', data,
   acquisition: {stop: fetched.stop, ...(partial ? {partial: true} : {}), pages_fetched: fetched.pages_fetched, unique_rows: fetched.unique_rows,
-   provider_count: fetched.provider_count, selected_rows: data.length}};
+   provider_count: fetched.provider_count, selected_rows: data.length, drops}};
 }
 
 export async function runCouponSnapshotJob(options = {}, {fetchImpl, now = Date.now, env = process.env, waitImpl} = {}) {
@@ -62,8 +100,8 @@ export async function runCouponSnapshotJob(options = {}, {fetchImpl, now = Date.
  }
  let token, fixtureOnly = false;
  if (options.fixtureFile) {
-  const fixture = JSON.parse((await readFile(options.fixtureFile, 'utf8')).replace(/^\uFEFF/, ''));
-  need(fixture.fixtureOnly === true && Array.isArray(fixture.pages) && Number.isFinite(Date.parse(fixture.now)), 'COUPON_FIXTURE_INVALID');
+  const fixture = parseJsonPreserveCampaignId(await readFile(options.fixtureFile, 'utf8'));
+  need(fixture?.fixtureOnly === true && Array.isArray(fixture.pages) && Number.isFinite(Date.parse(fixture.now)), 'COUPON_FIXTURE_INVALID');
   fixtureOnly = true;
   now = () => Date.parse(fixture.now);
   token = 'offline-fixture';
@@ -76,6 +114,7 @@ export async function runCouponSnapshotJob(options = {}, {fetchImpl, now = Date.
  } else {
   need(options.fetch === true, 'COUPON_SNAPSHOT_FETCH_OPT_IN_REQUIRED');
   token = await readToken(env.ACCESSTRADE_ENV_FILE);
+  fetchImpl = wrapFetchPreserveCampaignId(fetchImpl);
  }
  // A full pass repairs offset drift (see fetchCouponPagesComplete); the one-page peak-light read keeps the plain fetch.
  const fetched = await (options.peakLight ? fetchCouponPages : fetchCouponPagesComplete)(token, {merchantId: options.merchantId, fetchImpl, now, waitImpl, maxPages: options.peakLight ? 1 : options.maxPages, repair: !options.fixtureFile,

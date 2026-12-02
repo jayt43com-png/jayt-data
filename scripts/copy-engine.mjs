@@ -341,11 +341,23 @@ export function generateCopy(input, {snapshot, coupons = rows(input.feeds?.coupo
   const listing = listPriceEvidence(raw, {...catalog, now}).strikePrice, price = observedPrice(raw);
   return listing && price ? [{...row, raw, price, listing, ratio: (listing - price) / listing}] : [];
  }).sort((a, b) => b.ratio - a.ratio || a.item.id.localeCompare(b.item.id));
- if (deals[0]) {
-  const best = deals[0];
-  addTip('deal:deepest', 'deal', {title: best.item.title, percent: String(Math.floor(best.ratio * 10000) / 100), price: money(best.price)},
+ const dealTarget = Math.max(1, 3 - result.tips.length);
+ const triedDeals = new Set(), usedPlatforms = new Set();
+ let dealCount = 0;
+ const tryDeal = (best, distinctPlatform) => {
+  if (dealCount >= dealTarget || triedDeals.has(best.item.id)) return;
+  const platform = best.item.platform ?? platformKey(best.raw);
+  if (distinctPlatform && platform && usedPlatforms.has(platform)) return;
+  triedDeals.add(best.item.id);
+  const tip = emit('deal:' + best.item.id, 'deal', {title: best.item.title, percent: String(Math.floor(best.ratio * 10000) / 100), price: money(best.price)},
    [ref(best.shelfId, best.item)], sourceTime(best.item.expiresAt));
- }
+  if (!tip) return;
+  result.tips.push(tip);
+  if (platform) usedPlatforms.add(platform);
+  dealCount++;
+ };
+ for (const best of deals) tryDeal(best, true);
+ for (const best of deals) tryDeal(best, false);
  for (const row of today.filter(row => row.shelfId === 'deals')) {
   const raw = catalog.records.find(item => row.item.id === platformKey(item) + ':' + item.id &&
    sourceTime(item.observed_at ?? item.observedAt) === sourceTime(row.item.source.checkedAt));
