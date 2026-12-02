@@ -611,7 +611,7 @@ export function capVoucherShelf(shelf, rowsByKey, keepKeys = new Set(), max = VO
   // Existing poster/harvester paths already prove rights for this exact image.
   // All other images require a registry match satisfying the flat V2-360 contract.
   const registered = Array.isArray(input.imageRegistry?.images) ? input.imageRegistry.images.find(entry =>
-   entry?.url === image) : null;
+    filmFields.posterSource?.registryId ? entry?.id === filmFields.posterSource.registryId : entry?.url === image) : null;
   const registryValid = photo?.imageUrl === image || filmFields.poster === image || validateRegistryEntry(registered, {now}).valid;
   const target = shelf(id), itemId = String(row.platform ?? row.merchant ?? row.partner ?? id) + ':' + row.id;
   if (target.items.some(item => item.id === itemId)) return;

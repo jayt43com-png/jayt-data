@@ -106,6 +106,19 @@ test('poster media: hơn 40 ảnh lỗi rồi ảnh đúng -> ảnh đúng vẫn
  assert.deepEqual(films(snapshot).map(film => film.id), films(build(registry)).map(film => film.id));
 });
 
+test('poster media: duplicate URL uses derivatives from the selected approved registry ID', () => {
+ const approved = clone(registry.images[0]);
+ approved.derivatives = {'1x': '/media/approved-1.webp', '2x': '/media/approved-2.webp'};
+ const unapproved = {...clone(approved), id: 'unapproved-poster', rights: {},
+  derivatives: {'1x': '/media/unapproved-1.webp', '2x': '/media/unapproved-2.webp'}};
+ const snapshot = build({...registry, images: [unapproved, approved]});
+ const film = films(snapshot).find(film => film.posterSource?.registryId === approved.id);
+ assert.ok(film);
+ assert.equal(film.image, approved.url);
+ assert.equal(film.media.src, approved.derivatives['1x']);
+ assert.equal(film.media.srcset, `${approved.derivatives['1x']} 1x, ${approved.derivatives['2x']} 2x`);
+});
+
 test('poster media: URL nguồn có dấu hiệu AI dù cờ false -> cổng từ chối snapshot', () => {
  const changed = clone(registry);
  changed.images.forEach(image => { image.url = image.url.replace('poster-', 'ai-generated-poster-'); });
