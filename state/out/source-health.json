@@ -1,24 +1,24 @@
 {
  "schema": "jayt-source-health-v1",
- "generated_at": "2026-12-02T01:21:14.304Z",
+ "generated_at": "2026-12-02T07:29:49.800Z",
  "sources": [
   {
    "platform": "shopee",
-   "present_count": 12822,
+   "present_count": 12825,
    "verified_deal_count": 0,
-   "junk_count": 12822,
+   "junk_count": 12825,
    "status": "NO_DEALS",
-   "total": 12822,
-   "records": 55,
-   "held": 12767,
+   "total": 12825,
+   "records": 44,
+   "held": 12781,
    "held_by_reason": {
-    "NOT_ON_DEALS_SHELF": 12767
+    "NOT_ON_DEALS_SHELF": 12781
    },
    "price_vnd": {
-    "count": 55,
+    "count": 44,
     "min": 20000,
-    "median": 178800,
-    "max": 850000
+    "median": 159500,
+    "max": 500000
    },
    "discount_pct": {
     "count": 0,
@@ -28,15 +28,15 @@
   },
   {
    "platform": "tiktok",
-   "present_count": 6328,
+   "present_count": 6344,
    "verified_deal_count": 0,
-   "junk_count": 6328,
+   "junk_count": 6344,
    "status": "NO_DEALS",
-   "total": 6328,
+   "total": 6344,
    "records": 0,
-   "held": 6328,
+   "held": 6344,
    "held_by_reason": {
-    "NOT_ON_DEALS_SHELF": 6328
+    "NOT_ON_DEALS_SHELF": 6344
    },
    "price_vnd": {
     "count": 0,
@@ -53,8 +53,8 @@
   {
    "platform": "tiki",
    "present_count": 433,
-   "verified_deal_count": 9,
-   "junk_count": 424,
+   "verified_deal_count": 8,
+   "junk_count": 425,
    "status": "OK",
    "total": 433,
    "records": 68,
@@ -65,12 +65,12 @@
    "price_vnd": {
     "count": 68,
     "min": 12000,
-    "median": 89300,
+    "median": 89000,
     "max": 2099000
    },
    "discount_pct": {
-    "count": 9,
-    "median": 7.860262008733625
+    "count": 8,
+    "median": 8.75400641025641
    },
    "flags": []
   },
@@ -81,15 +81,15 @@
    "junk_count": 745,
    "status": "OK",
    "total": 746,
-   "records": 51,
-   "held": 695,
+   "records": 52,
+   "held": 694,
    "held_by_reason": {
-    "NOT_ON_DEALS_SHELF": 695
+    "NOT_ON_DEALS_SHELF": 694
    },
    "price_vnd": {
-    "count": 51,
+    "count": 52,
     "min": 495000,
-    "median": 11490000,
+    "median": 11440000,
     "max": 28290000
    },
    "discount_pct": {
