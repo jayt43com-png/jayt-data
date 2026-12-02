@@ -163,14 +163,20 @@ test('nối Metiz + Lotte vào khối danang-cinemas của snapshot: đủ showt
 test('đột biến 1 (schema và giờ chiếu): sửa sai time24h hoặc booking_url không HTTPS -> cổng schema/snapshot bắt lỗi', () => {
  const now = Date.parse(snapshotNow);
  const snap = buildSnapshot({movieShowtimes: realShowtimes, danangOsm: realOsm}, {now});
- const badTime = structuredClone(snap);
- badTime.shelves.find(s => s.id === 'danang-cinemas').items.find(i => i.id === 'danang-cinemas:lotte-danang').showtimes[0].time24h = '25:99';
- assert.ok(schemaErrors(badTime, schema).length > 0);
- assert.equal(validateSnapshot(badTime, schema, {now}).status, 'FAIL');
- const badUrl = structuredClone(snap);
- badUrl.shelves.find(s => s.id === 'danang-cinemas').items.find(i => i.id === 'danang-cinemas:lotte-danang').booking_url = 'http://lottecinemavn.com/';
- assert.ok(schemaErrors(badUrl, schema).length > 0);
- assert.equal(validateSnapshot(badUrl, schema, {now}).status, 'FAIL');
+ // Require a valid baseline with upcoming slots before corrupting either cinema.
+ assert.equal(validateSnapshot(snap, schema, {now}).status, 'PASS');
+ for (const cinemaId of ['metiz-danang', 'lotte-danang']) {
+  const cardOf = snapshot => snapshot.shelves.find(s => s.id === 'danang-cinemas').items.find(i => i.id === 'danang-cinemas:' + cinemaId);
+  assert.ok(cardOf(snap).showtimes?.length > 0, cinemaId + ' fixture must have an upcoming slot at snapshotNow');
+  const badTime = structuredClone(snap);
+  cardOf(badTime).showtimes[0].time24h = '25:99';
+  assert.ok(schemaErrors(badTime, schema).length > 0);
+  assert.equal(validateSnapshot(badTime, schema, {now}).status, 'FAIL');
+  const badUrl = structuredClone(snap);
+  cardOf(badUrl).booking_url = 'http://lottecinemavn.com/';
+  assert.ok(schemaErrors(badUrl, schema).length > 0);
+  assert.equal(validateSnapshot(badUrl, schema, {now}).status, 'FAIL');
+ }
 });
 
 test('đột biến 2 (cửa sổ 24h và khóa ghép header): observed_at > 24h bị cổng chặn; đổi FilmCode làm rơi đúng 1 suất', () => {
