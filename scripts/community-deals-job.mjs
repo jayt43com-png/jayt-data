@@ -13,9 +13,11 @@ import {
  MIN_COMMUNITY_PRICE_VND,
  aggregateCommunityMentions,
  buildCorroboratedCanonicalCandidate,
- extractModelTokens,
+ buildMarketplaceSearchQuery,
+ extractCanonicalProductFromUrl,
  extractTelegramPagination,
  formatCommunityDealItem,
+ isResolvableProductShortUrl,
  matchMentionToCandidates,
  normalizePlatformName,
  parseAddLiveTagHtml,
@@ -298,6 +300,71 @@ async function searchAccessTradeTikTok(query, {token, fetchImpl, sleepImpl, dela
  };
 }
 
+async function resolveOneProductShortUrl(shortUrl, {fetchImpl, timeoutMs = 6000, maxHops = 3}) {
+ const direct = extractCanonicalProductFromUrl(shortUrl);
+ if (direct) return direct;
+ if (!isResolvableProductShortUrl(shortUrl)) return null;
+ let cur = shortUrl;
+ for (let hop = 0; hop < maxHops; hop++) {
+  const ctrl = new AbortController();
+  const timer = setTimeout(() => ctrl.abort(), Math.min(timeoutMs, 6000));
+  try {
+   const res = await fetchImpl(cur, {
+    method: 'GET',
+    redirect: 'manual',
+    headers: {'User-Agent': UA},
+    signal: ctrl.signal
+   });
+   const loc = typeof res?.headers?.get === 'function' ? (res.headers.get('location') || '') : '';
+   if (!loc) return null;
+   const nextUrl = /^https?:\/\//i.test(loc) ? loc : new URL(loc, cur).href;
+   const canonical = extractCanonicalProductFromUrl(nextUrl);
+   if (canonical) return canonical;
+   if (isResolvableProductShortUrl(nextUrl)) {
+    cur = nextUrl;
+    continue;
+   }
+   return null;
+  } catch {
+   return null;
+  } finally {
+   clearTimeout(timer);
+  }
+ }
+ return null;
+}
+
+async function resolveShortProductLinks(rawMentions, {fetchImpl, timeoutMs = DEFAULT_TIMEOUT_MS, concurrency = 16}) {
+ const uniqueUrls = [...new Set(
+  rawMentions
+   .filter(m => m && !m.canonical_key && m.raw_product_url && isResolvableProductShortUrl(m.raw_product_url))
+   .map(m => m.raw_product_url)
+ )];
+ if (!uniqueUrls.length) return 0;
+
+ const resolvedMap = new Map();
+ for (let i = 0; i < uniqueUrls.length; i += concurrency) {
+  const batch = uniqueUrls.slice(i, i + concurrency);
+  const results = await Promise.all(
+   batch.map(async u => [u, await resolveOneProductShortUrl(u, {fetchImpl, timeoutMs})])
+  );
+  for (const [u, canonical] of results) {
+   if (canonical) resolvedMap.set(u, canonical);
+  }
+ }
+
+ let applied = 0;
+ for (const m of rawMentions) {
+  if (!m || m.canonical_key || !m.raw_product_url) continue;
+  const canonical = resolvedMap.get(m.raw_product_url);
+  if (!canonical) continue;
+  Object.assign(m, canonical);
+  if (!m.platform_hint) m.platform_hint = canonical.canonical_platform;
+  applied += 1;
+ }
+ return applied;
+}
+
 function sortDeepDiscountFirst(items) {
  return [...items].sort((a, b) => {
   const discA = Number(a.discount_pct || 0);
@@ -308,6 +375,7 @@ function sortDeepDiscountFirst(items) {
   if (Math.abs(saveB - saveA) > 0.01) return saveB - saveA;
   return (b.distinct_hosts - a.distinct_hosts) ||
    (b.mentions_24h - a.mentions_24h) ||
+   (Number(b.views_24h || 0) - Number(a.views_24h || 0)) ||
    (Date.parse(b.observed_at) - Date.parse(a.observed_at));
  });
 }
@@ -393,6 +461,10 @@ export async function runCommunityDealsJob(options = {}) {
   {fetchImpl, sleepImpl, bggDelayMs, now, maxAgeMs, timeoutMs, maxBggPosts: options.maxBggPosts || 96}
  );
 
+ const shortlinksResolved = options.resolveShortLinks === false
+  ? 0
+  : await resolveShortProductLinks(rawMentions, {fetchImpl, timeoutMs});
+
  const allUnique = aggregateCommunityMentions(rawMentions, {now, maxAgeMs, minMentions: 1, minHosts: 1});
  const aggregated = aggregateCommunityMentions(rawMentions, {now, maxAgeMs, minMentions, minHosts});
  const communityQualified = aggregated.filter(m => m.deal_kind === 'community_mention' && m.has_forum_or_telegram);
@@ -406,40 +478,45 @@ export async function runCommunityDealsJob(options = {}) {
 
  const communityItems = [];
  const flashItems = [];
+ const enrichmentWarnings = [];
  const seenProd = new Set();
  const seenQueries = new Set();
  const lastCallRef = {at: 0};
  let atCalls = 0;
+ let atDisabled = false;
 
  const resolveMention = async (mention, allowAccessTrade) => {
   let matched = matchMentionToCandidates(mention, localCatalog, {config, minPriceVnd});
   if (!matched) {
    matched = buildCorroboratedCanonicalCandidate(mention, {config, now, minPriceVnd});
   }
-  if (!matched && allowAccessTrade && token && atCalls < atBudget) {
-   const tok = extractModelTokens(mention.phrase || mention.model_key);
-   const brandParts = tok.brand ? tok.brand.split(/\s+/) : [];
-   const query = [...new Set([...brandParts, ...tok.alphaNumModels, ...tok.tokens].filter(Boolean))].slice(0, 4).join(' ');
+  if (!matched && allowAccessTrade && !atDisabled && token && atCalls < atBudget) {
+   const query = buildMarketplaceSearchQuery(mention.phrase || mention.model_key);
    if (query && !seenQueries.has(query)) {
     seenQueries.add(query);
     atCalls += 1;
     const atRes = await searchAccessTradeTikTok(query, {token, fetchImpl, sleepImpl, delayMs, timeoutMs, lastCallRef});
     if (atRes.status === 403 || atRes.status === 429) {
-     blockedSources.push({source_id: 'accesstrade-tiktok-v2', url: 'https://api.accesstrade.vn/v2/tiktokshop_product_feeds', status: atRes.status});
-     sourceErrors.push({source_id: 'accesstrade-tiktok-v2', status: atRes.status, reason: `HTTP_${atRes.status}`});
-     return {blocked: true, matched: null};
+     // Auxiliary enrichment error MUST NOT poison primary job status or block remaining local/canonical matches.
+     atDisabled = true;
+     enrichmentWarnings.push({
+      source_id: 'accesstrade-tiktok-v2',
+      url: 'https://api.accesstrade.vn/v2/tiktokshop_product_feeds',
+      status: atRes.status,
+      reason: `HTTP_${atRes.status}`
+     });
+     return {matched: null};
     }
     if (atRes.candidates.length) {
      matched = matchMentionToCandidates(mention, atRes.candidates, {config, minPriceVnd});
     }
    }
   }
-  return {blocked: false, matched};
+  return {matched};
  };
 
  for (const mention of communityQualified) {
-  const {blocked, matched} = await resolveMention(mention, true);
-  if (blocked) break;
+  const {matched} = await resolveMention(mention, true);
   if (!matched) continue;
   const dedupKey = `${matched.platform}:${matched.product_id}`;
   if (seenProd.has(dedupKey)) continue;
@@ -459,8 +536,9 @@ export async function runCommunityDealsJob(options = {}) {
  const sortedItems = sortDeepDiscountFirst(communityItems);
  const sortedFlash = sortDeepDiscountFirst(flashItems);
  const nowIso = new Date(now).toISOString();
+ // Only primary community sources count as blocked; auxiliary enrichment warnings (e.g. AT 403) stay isolated.
  const hasBlocked = blockedSources.length > 0;
- // Hard Round 4 threshold: >= minItems counts ONLY community_mention (forum/telegram, >=2 mentions, >=2 hosts).
+ // Hard threshold: >= minItems counts ONLY community_mention (forum/telegram, >=2 mentions, >=2 hosts).
  const ok = !hasBlocked && sortedItems.length >= minItems;
  const code = hasBlocked
   ? 'HTTP_403_OR_429'
@@ -475,11 +553,13 @@ export async function runCommunityDealsJob(options = {}) {
   min_distinct_hosts: minHosts,
   min_price_vnd: minPriceVnd,
   mentions_scanned: rawMentions.length,
+  shortlinks_resolved: shortlinksResolved,
   mentions_unique_24h: allUnique.length,
   mentions_qualified_community: communityQualified.length,
   mentions_qualified_flash: flashQualified.length,
   sources_checked: sourcesChecked,
   source_errors: sourceErrors,
+  enrichment_warnings: enrichmentWarnings,
   items: sortedItems,
   flash_items: sortedFlash
  };
@@ -489,7 +569,7 @@ export async function runCommunityDealsJob(options = {}) {
   writeJsonAtomic(outputPath, payload);
  }
 
- return {ok, code, payload, items: sortedItems, flashItems: sortedFlash, blockedSources, sourceErrors, outputPath};
+ return {ok, code, payload, items: sortedItems, flashItems: sortedFlash, blockedSources, sourceErrors, enrichmentWarnings, outputPath};
 }
 
 function parseCli(argv) {
@@ -511,8 +591,11 @@ const isMain = process.argv[1] && path.resolve(process.argv[1]) === fileURLToPat
 if (isMain) {
  const cli = parseCli(process.argv);
  const res = await runCommunityDealsJob(cli);
- const summary = `[community-deals] status=${res.code} ok=${res.ok} community_items=${res.items.length} flash_items=${(res.flashItems || []).length} out=${res.outputPath}`;
+ const summary = `[community-deals] status=${res.code} ok=${res.ok} community_items=${res.items.length} flash_items=${(res.flashItems || []).length} enrichment_warnings=${(res.enrichmentWarnings || []).length} out=${res.outputPath}`;
  console.log(summary);
+ if (res.enrichmentWarnings?.length) {
+  for (const w of res.enrichmentWarnings) console.warn(`  [WARN] ${w.source_id}: ${w.reason}`);
+ }
  if (res.sourceErrors?.length) {
   for (const err of res.sourceErrors) console.error(`  [ERR] ${err.source_id}: ${err.reason}`);
  }

@@ -119,7 +119,7 @@ test('parseDealFlashSaleHtml, parseAddLiveTagHtml, and multi-line Telegram parse
  assert.equal(tgItems.length, 1);
  assert.equal(tgItems[0].price_vnd, 469000);
  assert.equal(tgItems[0].platform_hint, 'tiktokshop');
- assert.equal(tgItems[0].source_host, 't.me');
+ assert.equal(tgItems[0].source_host, 't.me/sansaletiktok');
 });
 
 test('negative: rejects posts older than 24 hours across BlogGiamGia, Telegram, RSS, and WP JSON', () => {
@@ -143,7 +143,10 @@ test('negative: rejects posts older than 24 hours across BlogGiamGia, Telegram, 
 test('boundary + negative: aggregateCommunityMentions requires >= 2 mentions from >= 2 distinct hosts and collapses blog mirrors', () => {
  assert.equal(normalizeSourceHost('www.bloggiamgia.vn', 'https://www.bloggiamgia.vn/deal-posts/1'), 'bloggiamgia.vn');
  assert.equal(normalizeSourceHost('t.me', 'https://t.me/nghiensandeal/123'), 'bloggiamgia.vn');
- assert.equal(normalizeSourceHost('t.me', 'https://t.me/clubmuare/123'), 't.me');
+ assert.equal(normalizeSourceHost('t.me', 'https://t.me/clubmuare/123'), '1review.vn');
+ assert.equal(normalizeSourceHost('www.1magiamgia.com', 'https://1magiamgia.com/x'), '1review.vn');
+ assert.equal(normalizeSourceHost('t.me', 'https://t.me/nhomsansale/123'), 'nhomsansale.com');
+ assert.equal(normalizeSourceHost('t.me', 'https://t.me/hoisanma1/123'), 'hoisanma.vn');
 
  const exact24hIso = new Date(NOW - 24 * 3600000).toISOString();
  const recentIso = new Date(NOW - 3600000).toISOString();
@@ -157,7 +160,7 @@ test('boundary + negative: aggregateCommunityMentions requires >= 2 mentions fro
  ], {now: NOW});
  assert.equal(sameHostOnly.length, 0);
 
- // Positive: 2 distinct hosts (bloggiamgia.vn + independent t.me/clubmuare), exact 24h boundary accepted, duplicate URL not double-counted
+ // Positive: 2 distinct hosts (bloggiamgia.vn + independent t.me/clubmuare -> 1review.vn), exact 24h boundary accepted, duplicate URL not double-counted
  // no-source-ok: synthetic unit-test mention array for 24h multi-host boundary verification
  const agg = aggregateCommunityMentions([
   {phrase: 'Nước giặt OMO Matic', model_key: 'omo matic nuoc giat', price_vnd: 180000, source_host: 'bloggiamgia.vn', source_url: 'https://bloggiamgia.vn/deal-posts/1', observed_at: exact24hIso},
@@ -167,7 +170,7 @@ test('boundary + negative: aggregateCommunityMentions requires >= 2 mentions fro
  assert.equal(agg.length, 1);
  assert.equal(agg[0].mentions_24h, 2);
  assert.equal(agg[0].distinct_hosts, 2);
- assert.deepEqual(agg[0].source_hosts, ['bloggiamgia.vn', 't.me']);
+ assert.deepEqual(agg[0].source_hosts, ['1review.vn', 'bloggiamgia.vn']);
  assert.equal(agg[0].price_vnd, 185000);
 });
 
@@ -525,7 +528,7 @@ test('round 4 gates: flash_slot never counts toward >=10 threshold, rejects <10.
  assert.equal(merged[0].mentions_24h, 2);
  assert.equal(merged[0].distinct_hosts, 2);
  assert.equal(merged[0].has_forum_or_telegram, true);
- assert.deepEqual(merged[0].source_hosts, ['bloggiamgia.vn', 't.me']);
+ assert.deepEqual(merged[0].source_hosts, ['bloggiamgia.vn', 'hoisanma.vn']);
 
  // 3. Even 12 valid >=10k flash_slot items MUST NOT pass the >=10 community_mention threshold (ok=false, ZERO_MATCHED_ITEMS)
  const flashArticles = Array.from({length: 12}, (_, i) =>
@@ -551,4 +554,99 @@ test('round 4 gates: flash_slot never counts toward >=10 threshold, rejects <10.
  assert.equal(flashOnlyRes.code, 'ZERO_MATCHED_ITEMS');
  assert.equal(flashOnlyRes.items.length, 0);
  assert.equal(flashOnlyRes.flashItems.length, 12);
+});
+
+test('round 5 gates: isolates accesstrade-tiktok-v2 HTTP 403/429, parses Telegram engagement, resolves canonical shortlinks, and blocks category mismatches', async () => {
+ // 1. Telegram engagement counts + product shortlink extraction + mirror collapse
+ const tgEngHtml = `
+  <div class="tgme_widget_message_wrap"><a href="https://t.me/hoisanma1/501"><time datetime="2026-12-02T09:00:00+00:00"></time></a>
+   <div class="tgme_widget_message_forwarded_from">Forwarded</div>
+   <div class="tgme_widget_message_text">TIPONO LM35 [Tặng Charm Ngẫu Nhiên] Dép Sục Nữ EVA Đế Cao <a href="https://s.shopee.vn/abc123">https://s.shopee.vn/abc123</a></div>
+   <span class="tgme_widget_message_views">1.2K</span></div>`;
+ const parsedTg = parseTelegramPublicHtml(tgEngHtml, 'https://t.me/s/hoisanma1', {now: NOW});
+ assert.equal(parsedTg.length, 1);
+ assert.equal(parsedTg[0].source_host, 'hoisanma.vn');
+ assert.equal(parsedTg[0].views_24h, 1200);
+ assert.equal(parsedTg[0].forwards_24h, 1);
+ assert.equal(parsedTg[0].raw_product_url, 'https://s.shopee.vn/abc123');
+ assert.equal(isJunkAccessoryTitle(parsedTg[0].phrase), false);
+
+ // Mirror collapse: nhomsansale.com + t.me/nhomsansale = 1 host (must NOT self-corroborate)
+ // no-source-ok: synthetic unit-test mirror collapse check
+ const mirrorOnly = aggregateCommunityMentions([
+  {phrase: 'Dép sục nữ TIPONO LM35', canonical_key: 'shopee:1_2', canonical_platform: 'shopee', canonical_product_id: '1_2', price_vnd: 185000, source_host: 'nhomsansale.com', source_url: 'https://nhomsansale.com/p1', observed_at: new Date(NOW).toISOString()},
+  {phrase: 'Dép sục nữ TIPONO LM35', canonical_key: 'shopee:1_2', canonical_platform: 'shopee', canonical_product_id: '1_2', price_vnd: 185000, source_host: 't.me', source_url: 'https://t.me/nhomsansale/10', observed_at: new Date(NOW).toISOString()}
+ ], {now: NOW});
+ assert.equal(mirrorOnly.length, 0);
+
+ // 2. Category guards block false matches (bike gear != kitchen shelf; t-shirt != dress shirt; battery grip != flashlight)
+ const shelfMention = {
+  phrase: 'Kệ Để Đồ Nhà Bếp Có Bánh Xe', canonical_platform: 'shopee', canonical_product_id: '1_99',
+  price_vnd: null, distinct_hosts: 2, mentions_24h: 3, observed_at: new Date(NOW).toISOString()
+ };
+ const bikeGear = {platform: 'shopee', product_id: '322_1', title: 'Bánh Răng Líp Rời Xe Đạp 11T Dễ Lắp', price_vnd: 67300, product_url: 'https://shopee.vn/product/1/2', in_stock: true};
+ const realShelf = {platform: 'tiktokshop', product_id: '991', title: 'Kệ Đựng Đồ Nhà Bếp Nhiều Tầng Có Bánh Xe Di Chuyển', price_vnd: 93128, product_url: 'https://shop.tiktok.com/view/product/991?region=VN', in_stock: true};
+ assert.equal(matchMentionToCandidates(shelfMention, [bikeGear]), null);
+ assert.equal(matchMentionToCandidates(shelfMention, [bikeGear, realShelf])?.product_id, '991');
+
+ const shirtMention = {
+  phrase: 'Áo Sơ Mi Thô Cotton Kẻ Nâu', canonical_platform: 'shopee', canonical_product_id: '2_99',
+  price_vnd: null, distinct_hosts: 2, mentions_24h: 2, observed_at: new Date(NOW).toISOString()
+ };
+ const wrongTee = {platform: 'shopee', product_id: '322_2', title: 'Áo Thun Họa Tiết Mèo Cotton Unisex', price_vnd: 89000, product_url: 'https://shopee.vn/product/1/3', in_stock: true};
+ const realShirt = {platform: 'tiktokshop', product_id: '992', title: 'Áo Sơ Mi Kẻ Sọc Dài Tay Vải Cotton Cao Cấp', price_vnd: 191505, product_url: 'https://shop.tiktok.com/view/product/992?region=VN', in_stock: true};
+ assert.equal(matchMentionToCandidates(shirtMention, [wrongTee]), null);
+ assert.equal(matchMentionToCandidates(shirtMention, [wrongTee, realShirt])?.product_id, '992');
+
+ // 3. Auxiliary accesstrade-tiktok-v2 HTTP 403 MUST NOT turn job red when primary sources + localCatalog succeed
+ const tgA = `
+  <div class="tgme_widget_message_wrap"><a href="https://t.me/hoisanma1/701"><time datetime="2026-12-02T09:00:00+00:00"></time></a>
+   <div class="tgme_widget_message_text">Nước Giặt TM CLEAN Hương Nắng Mai <a href="https://s.shopee.vn/shortA">https://s.shopee.vn/shortA</a></div>
+   <span class="tgme_widget_message_views">80</span></div>
+  <div class="tgme_widget_message_wrap"><a href="https://t.me/hoisanma1/702"><time datetime="2026-12-02T09:01:00+00:00"></time></a>
+   <div class="tgme_widget_message_text">Đèn Pin Sạc USB Cắm Trại ONR <a href="https://s.shopee.vn/shortMiss">https://s.shopee.vn/shortMiss</a></div>
+   <span class="tgme_widget_message_views">50</span></div>`;
+ const tgB = `
+  <div class="tgme_widget_message_wrap"><a href="https://t.me/nhomsansale/801"><time datetime="2026-12-02T09:05:00+00:00"></time></a>
+   <div class="tgme_widget_message_text">Nước Giặt TM CLEAN Hương Nắng Mai <a href="https://s.shopee.vn/shortB">https://s.shopee.vn/shortB</a></div>
+   <span class="tgme_widget_message_views">60</span></div>
+  <div class="tgme_widget_message_wrap"><a href="https://t.me/nhomsansale/802"><time datetime="2026-12-02T09:06:00+00:00"></time></a>
+   <div class="tgme_widget_message_text">Đèn Pin Sạc USB Cắm Trại ONR <a href="https://s.shopee.vn/shortMiss2">https://s.shopee.vn/shortMiss2</a></div>
+   <span class="tgme_widget_message_views">40</span></div>`;
+ const isolatedRes = await runCommunityDealsJob({
+  cwd: process.cwd(),
+  write: false,
+  now: NOW,
+  minItems: 1,
+  sources: [
+   {id: 'tg-a', host: 'hoisanma.vn', source_kind: 'telegram', kind: 'telegram', url: 'https://t.me/s/hoisanma1', maxPages: 1},
+   {id: 'tg-b', host: 'nhomsansale.com', source_kind: 'telegram', kind: 'telegram', url: 'https://t.me/s/nhomsansale', maxPages: 1}
+  ],
+  localCatalog: [
+   {platform: 'shopee', product_id: '1708356516_51115654657', title: 'Nước Giặt TM CLEAN Hương Nắng Mai 1.8kg', price_vnd: 139000, product_url: 'https://shopee.vn/product/1708356516/51115654657', in_stock: true}
+  ],
+  accessTradeToken: 'invalid-placeholder-token',
+  fetchImpl: async url => {
+   if (url.includes('api.accesstrade.vn')) return {status: 403, text: async () => '{"error":"forbidden"}'};
+   if (url.includes('t.me/s/hoisanma1')) return {status: 200, text: async () => tgA};
+   if (url.includes('t.me/s/nhomsansale')) return {status: 200, text: async () => tgB};
+   if (url.includes('shortA') || url.includes('shortB')) {
+    return {status: 301, headers: {get: k => k.toLowerCase() === 'location' ? 'https://shopee.vn/opaanlp/1708356516/51115654657' : null}, text: async () => ''};
+   }
+   if (url.includes('shortMiss')) {
+    return {status: 301, headers: {get: k => k.toLowerCase() === 'location' ? 'https://shopee.vn/opaanlp/1207315771/43927838062' : null}, text: async () => ''};
+   }
+   return {status: 404, text: async () => ''};
+  },
+  sleepImpl: async () => {}
+ });
+ assert.equal(isolatedRes.ok, true);
+ assert.equal(isolatedRes.code, 'OK');
+ assert.equal(isolatedRes.blockedSources.length, 0);
+ assert.equal(isolatedRes.enrichmentWarnings.length, 1);
+ assert.equal(isolatedRes.enrichmentWarnings[0].source_id, 'accesstrade-tiktok-v2');
+ assert.equal(isolatedRes.enrichmentWarnings[0].status, 403);
+ assert.equal(isolatedRes.items.length, 1);
+ assert.equal(isolatedRes.items[0].views_24h, 140);
+ assert.equal(isolatedRes.items[0].price_source, 'marketplace_catalog');
 });
