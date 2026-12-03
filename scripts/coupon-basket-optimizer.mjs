@@ -59,8 +59,19 @@ export function validateOptimizedCoupons(result) {
  return true;
 }
 
-export async function writeOptimizedCoupons(result, outputFile = 'state/out/coupons-optimized.json') {
+// 03/12 TĐH (dữ liệu không bao giờ tệ hơn): feed mã lỗi API giữa lượt (snapshot-local 19:37) làm tệp 3.485 mã bị ghi đè còn 45,
+// kệ mã Shopee 150 -> 55. Bản mới rơi dưới 1/2 bản cũ còn tươi (<= 72 giờ, >= 100 mã) thì giữ bản cũ.
+export function keepPreviousOptimized(prev, next, now = Date.now()) {
+ const a = Array.isArray(prev?.coupons) ? prev.coupons.length : 0, b = Array.isArray(next?.coupons) ? next.coupons.length : 0;
+ const age = now - Date.parse(prev?.generatedAt);
+ return a >= 100 && b < a / 2 && Number.isFinite(age) && age >= 0 && age <= 72 * 3600000;
+}
+export async function writeOptimizedCoupons(result, outputFile = 'state/out/coupons-optimized.json', {now = Date.now()} = {}) {
  validateOptimizedCoupons(result);
+ if (process.env.JAYT_ALLOW_COUPON_DROP !== '1') {
+  let prev = null; try { prev = JSON.parse((await readFile(outputFile, 'utf8')).replace(/^﻿/, '')); } catch {}
+  if (keepPreviousOptimized(prev, result, now)) { console.error(`OPTIMIZED_COUPONS_HELD ${result.coupons.length} < 1/2 of ${prev.coupons.length} (giữ bản ${prev.generatedAt})`); return result; }
+ }
  await mkdir(dirname(outputFile), {recursive: true});
  const temporary = outputFile + '.' + randomUUID() + '.tmp';
  try {
