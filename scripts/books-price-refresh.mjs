@@ -41,6 +41,9 @@ export async function refreshBooks({inventory, http, affiliates = {}, curated = 
  result.fixtureOnly = inventory.fixtureOnly === true || http.fixtureOnly;
  const groups = BOOK_NEEDS.map(need => result.candidates.filter(row => bookEditorial(row, curated)?.need === need)
   .sort((a, b) => (sourceTime(a.last_attempt_at) || 0) - (sourceTime(b.last_attempt_at) || 0)));
+ // 03/12: sách bán chạy (popularity từ top_seller Tiki) ngoài 5 nhu cầu (văn học, manga) vẫn được kiểm giá, thành nhóm riêng.
+ groups.push(result.candidates.filter(row => row.popularity?.sold > 0 && !bookEditorial(row, curated))
+  .sort((a, b) => (sourceTime(a.last_attempt_at) || 0) - (sourceTime(b.last_attempt_at) || 0)));
  const queue = [];
  // Spread each cycle across the five reader needs even if the CSV is grouped
  // by category. Oldest attempts lead within each group.

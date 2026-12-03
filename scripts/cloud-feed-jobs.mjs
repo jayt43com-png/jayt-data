@@ -165,6 +165,13 @@ export function candidateLinkRecords(catalogRecords = [], tiktokWatch = null, kn
  return [...catalogPending, ...watchPending];
 }
 
+// Sách bán chạy đã xác nhận giá (AVAILABLE, có popularity) -> dòng kiểm link dạng catalog Tiki.
+export function bookCandidateLinkRows(books) {
+ return (Array.isArray(books?.candidates) ? books.candidates : []).filter(c => c && c.fixtureOnly === false && c.status === 'AVAILABLE' && c.popularity?.sold > 0 && c.affiliate_url && c.source_url)
+  .map(c => ({id: c.id, platform: 'tiki', domain: 'tiki.vn', fixtureOnly: false, merchant: 'tiki', product_id: c.product_id, spid: c.spid,
+   product_url: c.source_url, source_url: c.source_url, affiliate_url: c.affiliate_url, name: c.title, price_vnd: c.price_vnd, listing_price_vnd: c.listing_price_vnd, image: c.image_url}));
+}
+
 export async function verifyCandidateLinks(catalogRecords = [], tiktokWatch = null, knownLinks = [], gateOptions = {}) {
  const now = gateOptions.now ?? Date.now();
  const known = new Set((Array.isArray(knownLinks) ? knownLinks : []).map(link => link?.aff_link).filter(Boolean));
@@ -930,6 +937,12 @@ export async function runLive({env = process.env, fetchImpl = globalThis.fetch, 
    }
    if (verifiedLinks.snapshotLinks.length) {
     merged.links = [...(merged.links ?? []), ...verifiedLinks.snapshotLinks.filter(link => !(merged.links ?? []).some(old => old.goPath === link.goPath))];
+   }
+   // 03/12: sách bán chạy giảm sâu (books-feed-job + lib/books-hot.mjs) mang link Tiki chưa có trong registry; kiểm redirect như mọi link, trượt thì không có /go và không lên kệ.
+   const bookLinkRows = bookCandidateLinkRows(merged.books);
+   if (bookLinkRows.length) {
+    const bookLinks = await verifyCandidateLinks(bookLinkRows, null, merged.links ?? [], {...gateOptions, now, http: redirectHttp(fetchImpl)});
+    merged.links = [...(merged.links ?? []), ...bookLinks.snapshotLinks.filter(link => !(merged.links ?? []).some(old => old.goPath === link.goPath))];
    }
   }
   await updateCrossMarketHealth(catalog.records, {root, now});

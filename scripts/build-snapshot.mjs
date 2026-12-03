@@ -29,6 +29,7 @@ import {collectMultiCoupons, COUPON_JOBS} from './coupon-multi-job.mjs';
 import {sourceTime} from '../lib/data-window.mjs';
 import {discoveryReason} from '../src/discovery.js';
 import {inventoryRecords, buildBooksCorner} from '../lib/books-inventory.mjs';
+import {hotScore} from '../lib/books-hot.mjs';
 import {validateSaleHonesty, refreshSaleCalendar, rollingJourney, nextSaleWindow} from '../lib/sale-calendar.mjs';
 import {vietnamDay} from '../lib/daily-picks.mjs';
 import {evidenceValid} from '../lib/recurring-events.mjs';
@@ -639,6 +640,7 @@ export function capVoucherShelf(shelf, rowsByKey, keepKeys = new Set(), max = VO
    ...(text(row.venueId ?? row.venue_id) ? {venueId: text(row.venueId ?? row.venue_id)} : {}),
    ...(typeof row.address === 'string' && row.address.trim() && row.address.length <= 140 ? {address: row.address.trim()} : {}),
    ...(id === 'books' && bookAuthorLine(row.book) ? {author_line: bookAuthorLine(row.book)} : {}),
+   ...(id === 'books' && row.popularity?.sold > 0 ? {popularity: {sold: row.popularity.sold, rating: row.popularity.rating ?? null}} : {}),
    // 03/12 Chủ tịch: kệ sách phải hiện tiền bớt thật; giá gốc Tiki của chính dòng đó (books-feed-job đã lọc bớt >= 20%).
    ...(id === 'books' && Number.isSafeInteger(price) && price > 0 && Number.isSafeInteger(row.listing_price_vnd) && row.listing_price_vnd > price ? {price_original: row.listing_price_vnd, evidence_level: 'original'} : {}),
    ...(id === 'danang-events' && eventDateLabel(row.start_date ?? row.starts_at, row.end_date ?? row.ends_at, now).label ? {event_date_label: eventDateLabel(row.start_date ?? row.starts_at, row.end_date ?? row.ends_at, now).label} : {}),
@@ -1134,7 +1136,10 @@ export function capVoucherShelf(shelf, rowsByKey, keepKeys = new Set(), max = VO
    }});
    snapshot.books = corner.filter(book => byId.get(book.id)?.goPath === book.goPath);
    const selected = new Set(snapshot.books.map(book => book.id));
+   // 03/12 Chủ tịch: sách bán chạy giảm sâu cho giới trẻ đứng đầu kệ (lib/books-hot.mjs); sách không có số bán Tiki giữ thứ tự góc nhu cầu phía sau.
+   const hot = new Map(books.map(row => [String(row.platform ?? row.merchant ?? 'books') + ':' + row.id, hotScore(row)]));
    target.items = [...snapshot.books.map(book => byId.get(book.id)), ...target.items.filter(item => !selected.has(item.id))]
+    .map((item, index) => ({item, index, score: hot.get(item.id) ?? 0})).sort((a, b) => b.score - a.score || a.index - b.index).map(x => x.item)
     .slice(0, BOOKS_SHELF_CAP).map((item, index) => ({...item, rank: index + 1}));
    // V2-11062: the shelf order is final here; each book that really matches one of the 5 needs carries its "Doc khi ban ..." line.
    attachReadWhen(target.items, snapshot.books);

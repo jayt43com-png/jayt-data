@@ -5,6 +5,7 @@ import {fileURLToPath, pathToFileURL} from 'node:url';
 import {loadLazadaPortalCandidates} from './cloud-feed-jobs.mjs';
 import {computeBestHoursReport} from './best-hours-job.mjs';
 import {currentBestHours} from '../lib/best-hours.mjs';
+import {hotScore} from '../lib/books-hot.mjs';
 import {currentPlatformLeads} from '../lib/platform-lead-by-category.mjs';
 import {captureLeadWeek, recordsFromCrossMarketLookup} from '../lib/platform-lead-week.mjs';
 import {renderCopy} from '../lib/copy-bank.mjs';
@@ -3728,6 +3729,9 @@ export async function exportStudioBundle({
      const childA = (isChildrenBook(a) || /đọc\s+cùng\s+con|thiếu\s+nhi|cho\s+bé/iu.test(a.read_when?.text || '')) ? 1 : 0;
      const childB = (isChildrenBook(b) || /đọc\s+cùng\s+con|thiếu\s+nhi|cho\s+bé/iu.test(b.read_when?.text || '')) ? 1 : 0;
      if (childA !== childB) return childA - childB;
+     // 03/12 Chủ tịch: sách bán chạy giảm sâu (số bán Tiki) đứng trước.
+     const hotA = hotScore({price_vnd: a.priceVnd, listing_price_vnd: a.price_original, popularity: a.popularity}), hotB = hotScore({price_vnd: b.priceVnd, listing_price_vnd: b.price_original, popularity: b.popularity});
+     if (hotA !== hotB) return hotB - hotA;
      const imgA = a.image ? 1 : 0, imgB = b.image ? 1 : 0;
      if (imgA !== imgB) return imgB - imgA;
      return (b.saving_vnd || 0) - (a.saving_vnd || 0);
