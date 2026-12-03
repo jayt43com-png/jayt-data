@@ -10,6 +10,7 @@ import {captureLeadWeek, recordsFromCrossMarketLookup} from '../lib/platform-lea
 import {renderCopy} from '../lib/copy-bank.mjs';
 import {venueHoursLabel} from '../lib/venue-hours-label.mjs';
 import {applyCellphonesRatings} from '../lib/cellphones-rating.mjs';
+import {rememberRatings, applyRatingMemory} from '../lib/rating-memory.mjs';
 import {copyGate, honestyGate, toneGate, viGate} from '../lib/copy-gate.mjs';
 import {buildCrossCompareForItem, normalizeComparePlatform, prepareCrossCatalogPool, SNAPSHOT_GO_PATH_RE} from '../lib/cross-compare.mjs';
 import {danangContext, recommendationOrder} from '../lib/danang-context-trigger.mjs';
@@ -4805,6 +4806,14 @@ export async function exportStudioBundle({
 
  // 03/12 TĐH: sao CellphoneS từ JSON-LD trang món (scripts/cellphones-rating-job.mjs), gắn trước khi dựng điểm cộng chi tiết món.
  try { applyCellphonesRatings(snapshot, await readJsonOptional(join(sourceRoot, 'state/out/cellphones-ratings.json')), now); } catch { /* thiếu tệp: giữ nguyên */ }
+ // 03/12 TĐH "Làm theo khối": nhớ sao thật theo id món (<= 72 giờ, cùng /go) để lượt dữ liệu thiếu sao không làm tụt khối món có sao (lib/rating-memory.mjs).
+ if (!snapshot.fixtureOnly) try {
+  const memFile = join(sourceRoot, 'state/out/rating-memory.json');
+  const mem = rememberRatings(await readJsonOptional(memFile), snapshot, now);
+  const carried = applyRatingMemory(snapshot, mem, now);
+  await writeFile(memFile, JSON.stringify(mem) + '\n');
+  console.log('RATING_MEMORY', JSON.stringify({remembered: Object.keys(mem.ratings).length, carried}));
+ } catch (error) { console.error('RATING_MEMORY_SKIPPED ' + (error?.message ?? error)); }
  enrichProductDetails(snapshot, {links: [...routeMap.values()], now});
 
  // Copy licensed Da Nang & cinema .webp images into outDir/img/ and cross-link Da Nang venues, amenities, and 24h cinema showtimes.
