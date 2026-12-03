@@ -296,6 +296,9 @@ jobs:
           else
             node scripts/top8-platform-evidence.mjs --snapshot state/cloud/site-snapshot.json
           fi
+      - name: Verify snapshot age, five marketplaces and failed sources (offline)
+        if: always() && env.FIXTURES != 'true' && steps.collect.outcome != 'skipped'
+        run: node scripts/verify-snapshot-contract.mjs --snapshot state/cloud/site-snapshot.json
       - name: Keep logs, state and outbox for every run
         if: always()
         uses: actions/upload-artifact@v4

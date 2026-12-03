@@ -1,0 +1,17 @@
+{
+ "generatedAt": "2026-12-03T06:00:00.000Z",
+ "shelves": [
+  {"id": "deals", "items": [
+   {"id": "fixture:deal-shopee", "platform": "shopee", "source": "fixture", "observed_at": "2026-12-03T06:00:00.000Z"},
+   {"id": "fixture:deal-tiktokshop", "platform": "tiktokshop", "source": "fixture", "observed_at": "2026-12-03T06:00:00.000Z"},
+   {"id": "fixture:deal-lazada", "platform": "lazada", "source": "fixture", "observed_at": "2026-12-03T06:00:00.000Z"},
+   {"id": "fixture:deal-tiki", "platform": "tiki", "source": "fixture", "observed_at": "2026-12-03T06:00:00.000Z"},
+   {"id": "fixture:deal-cellphones", "platform": "cellphones", "source": "fixture", "observed_at": "2026-12-03T06:00:00.000Z"}
+  ]},
+  {"id": "vouchers-shopee", "items": [{"id": "fixture:ma-shopee", "platform": "shopee", "source": "fixture", "observed_at": "2026-12-03T06:00:00.000Z"}]},
+  {"id": "vouchers-tiktokshop", "items": [{"id": "fixture:ma-tiktokshop", "platform": "tiktokshop", "source": "fixture", "observed_at": "2026-12-03T06:00:00.000Z"}]},
+  {"id": "vouchers-lazada", "items": [{"id": "fixture:ma-lazada", "platform": "lazada", "source": "fixture", "observed_at": "2026-12-03T06:00:00.000Z"}]},
+  {"id": "vouchers-tiki", "items": [{"id": "fixture:ma-tiki", "platform": "tiki", "source": "fixture", "observed_at": "2026-12-03T06:00:00.000Z"}]},
+  {"id": "vouchers-cellphones", "items": [{"id": "fixture:ma-cellphones", "platform": "cellphones", "source": "fixture", "observed_at": "2026-12-03T06:00:00.000Z"}]}
+ ]
+}
