@@ -1,36 +1,36 @@
 {
   "schema": "jayt-venue-promos-v1",
-  "generated_at": "2026-12-02T11:52:07.459Z",
-  "as_of_vn": "2026-12-02",
+  "generated_at": "2026-12-03T14:56:28.741Z",
+  "as_of_vn": "2026-12-03",
   "status": "READY",
   "summary": {
-    "active_count": 15,
-    "chain_count": 6,
+    "active_count": 19,
+    "chain_count": 7,
     "chains": [
-      "dominos",
       "highlands",
       "katinat",
+      "lotteria",
       "phuc-long",
+      "pizza-hut",
       "sushi-world",
       "thai-market"
     ],
     "by_type": {
-      "bogo": 4,
+      "bogo": 6,
       "free": 0,
-      "pct": 4,
+      "pct": 7,
       "vnd": 6,
-      "combo": 1
+      "combo": 0
     },
     "dropped": {
-      "missing_expiry": 31,
-      "expired": 4,
+      "missing_expiry": 35,
+      "expired": 8,
       "non_promo_notice": 9,
       "unknown_promo_type": 3,
+      "not_started_yet": 1,
       "unannounced_expiry": 1,
       "duplicate": 3
-    },
-    "affiliate_wrapped_count": 10,
-    "approved_fnb_service_campaigns": 9
+    }
   },
   "sources": [
     {
@@ -43,7 +43,14 @@
       "source_id": "dominos-official",
       "url": "https://dominos.vn/khuyen-mai",
       "http_status": 200,
-      "candidates": 4
+      "candidates": 5
+    },
+    {
+      "source_id": "pizza-hut-official",
+      "url": "https://pizzahut.vn/",
+      "http_status": 200,
+      "candidates": 4,
+      "note": "recheck_daily"
     },
     {
       "source_id": "2ly-highlands",
@@ -112,10 +119,477 @@
       "candidates": 5
     },
     {
-      "source_id": "accesstrade-campaigns-api",
-      "url": "https://api.accesstrade.vn/v1/campaigns?approval=successful",
+      "source_id": "lotteria-official",
+      "url": "https://www.lotteria.vn/promotion",
       "http_status": 200,
-      "candidates": 9
+      "candidates": 8
+    }
+  ],
+  "items": [
+    {
+      "id": "vp:pizza-hut:bogo:mua-1-tang-1-pizza-co-lon:2026-12-04",
+      "chain_id": "pizza-hut",
+      "chain_name": "Pizza Hut",
+      "category": "fast_food",
+      "title": "Mua 1 tặng 1 pizza (cỡ lớn)",
+      "promo_type": "bogo",
+      "promo_label": "Mua 1 tặng 1",
+      "promo_badge": "Mua 1 tặng 1 pizza · JayT xem lại mỗi ngày",
+      "conditions": "Mua 1 Pizza Cao Cấp Cỡ Lớn Và 01 Lon Nước 320ml / Chai Nước 1.5l, Tặng 1 Pizza Truyền Thống Cùng Cỡ Và 01 Lon Nước 320ml / 01 Chai Nước 1.5l. Có Thể Nâng Cấp Pizza Truyền Thống Tặng Lên Dòng Cao Cấp. Đặt qua…",
+      "da_nang_branches": [
+        "Đà Nẵng (hệ thống Pizza Hut)"
+      ],
+      "starts_at": "2026-12-03",
+      "expires_at": "2026-12-04",
+      "source": "pizzahut.vn",
+      "source_url": "https://pizzahut.vn/",
+      "observed_at": "2026-12-03T14:56:28.741Z",
+      "official_source": true,
+      "recheck_daily": true,
+      "badge_text": "Mua 1 tặng 1 pizza"
+    },
+    {
+      "id": "vp:pizza-hut:bogo:mua-1-tang-1-pizza-co-vua:2026-12-04",
+      "chain_id": "pizza-hut",
+      "chain_name": "Pizza Hut",
+      "category": "fast_food",
+      "title": "Mua 1 tặng 1 pizza (cỡ vừa)",
+      "promo_type": "bogo",
+      "promo_label": "Mua 1 tặng 1",
+      "promo_badge": "Mua 1 tặng 1 pizza · JayT xem lại mỗi ngày",
+      "conditions": "Mua 1 Pizza Cao Cấp Cỡ Vừa Và 1 Lon Nước 320ml / 1 Chai Nước 1.5l., Tặng 1 Pizza Truyền Thống Cùng Cỡ Và 1 Lon Nước 320ml / 1 Chai Nước 1.5l. Có Thể Nâng Cấp Pizza Truyền Thống Tặng Lên Dòng Cao Cấp. Đặt qua…",
+      "da_nang_branches": [
+        "Đà Nẵng (hệ thống Pizza Hut)"
+      ],
+      "starts_at": "2026-12-03",
+      "expires_at": "2026-12-04",
+      "source": "pizzahut.vn",
+      "source_url": "https://pizzahut.vn/",
+      "observed_at": "2026-12-03T14:56:28.741Z",
+      "official_source": true,
+      "recheck_daily": true,
+      "badge_text": "Mua 1 tặng 1 pizza"
+    },
+    {
+      "id": "vp:highlands:bogo:khach-moi-mua-1-tra-hoac-freeze:2026-12-30",
+      "chain_id": "highlands",
+      "chain_name": "Highlands Coffee",
+      "category": "drink",
+      "title": "Khách mới: mua 1 Trà hoặc Freeze size L tặng 1 Chanh Đá Xay size M",
+      "promo_type": "bogo",
+      "promo_label": "Mua 1 tặng 1",
+      "promo_badge": "Mua 1 tặng 1 · hạn 30/12",
+      "conditions": "Đơn tối thiểu 1 ly size L. Chỉ dành cho khách hàng mới. Ly tặng size M: Chanh Đá Xay hoặc Chanh Dây Đá Viên. Lấy mã qua Zalo mini app Highlands rồi xuất trình hình ảnh mã tại quầy. Mỗi mã dùng 1 lần cho 1 hoá đơn;…",
+      "da_nang_branches": [
+        "74 Bạch Đằng, Hải Châu, Đà Nẵng",
+        "239 Điện Biên Phủ, Thanh Khê, Đà Nẵng",
+        "459 Tôn Đức Thắng, Liên Chiểu, Đà Nẵng"
+      ],
+      "da_nang_excluded": [
+        "233 Nguyễn Văn Thoại, VTV8 2 (Đà Nẵng)",
+        "Bà Nà Hills (Đà Nẵng)"
+      ],
+      "starts_at": "2026-12-01",
+      "expires_at": "2026-12-30",
+      "source": "2ly.vn",
+      "source_url": "https://2ly.vn/highlands-coffee#ma-22",
+      "observed_at": "2026-12-03T14:56:28.741Z",
+      "official_source": false
+    },
+    {
+      "id": "vp:highlands:bogo:mua-1-tra-hoac-matchadi-size-l:2026-12-30",
+      "chain_id": "highlands",
+      "chain_name": "Highlands Coffee",
+      "category": "drink",
+      "title": "Mua 1 Trà hoặc MatchaĐI size L tặng 1 PhinĐI size S",
+      "promo_type": "bogo",
+      "promo_label": "Mua 1 tặng 1",
+      "promo_badge": "Mua 1 tặng 1 · hạn 30/12",
+      "conditions": "Đơn tối thiểu 1 ly size L. Ly tặng size S: PhinĐI Choco hoặc PhinĐI Kem Sữa. Lấy mã qua Zalo mini app Highlands rồi xuất trình hình ảnh mã tại quầy. Mỗi mã dùng 1 lần cho 1 hoá đơn; không áp dụng cùng chương trình…",
+      "da_nang_branches": [
+        "74 Bạch Đằng, Hải Châu, Đà Nẵng",
+        "239 Điện Biên Phủ, Thanh Khê, Đà Nẵng",
+        "459 Tôn Đức Thắng, Liên Chiểu, Đà Nẵng"
+      ],
+      "da_nang_excluded": [
+        "233 Nguyễn Văn Thoại, VTV8 2 (Đà Nẵng)",
+        "Bà Nà Hills (Đà Nẵng)"
+      ],
+      "starts_at": "2026-12-01",
+      "expires_at": "2026-12-30",
+      "source": "2ly.vn",
+      "source_url": "https://2ly.vn/highlands-coffee#ma-21",
+      "observed_at": "2026-12-03T14:56:28.741Z",
+      "official_source": false
+    },
+    {
+      "id": "vp:highlands:bogo:mua-2-ly-tra-freeze-hoac-matchadi:2026-12-30",
+      "chain_id": "highlands",
+      "chain_name": "Highlands Coffee",
+      "category": "drink",
+      "title": "Mua 2 ly Trà, Freeze hoặc MatchaĐI size L tặng 1 ly size S",
+      "promo_type": "bogo",
+      "promo_label": "Mua 2 tặng 1",
+      "promo_badge": "Mua 2 tặng 1 · hạn 30/12",
+      "conditions": "Đơn tối thiểu 2 ly size L. Hai ly size L có thể khác dòng. Ly tặng size S: PhinĐI Choco, PhinĐI Kem Sữa, Phin Đen Đá hoặc Bạc Xỉu. Lấy mã qua Zalo mini app Highlands rồi xuất trình hình ảnh mã tại quầy. Mỗi mã dùng 1…",
+      "da_nang_branches": [
+        "74 Bạch Đằng, Hải Châu, Đà Nẵng",
+        "239 Điện Biên Phủ, Thanh Khê, Đà Nẵng",
+        "459 Tôn Đức Thắng, Liên Chiểu, Đà Nẵng"
+      ],
+      "da_nang_excluded": [
+        "233 Nguyễn Văn Thoại, VTV8 2 (Đà Nẵng)",
+        "Bà Nà Hills (Đà Nẵng)"
+      ],
+      "starts_at": "2026-12-01",
+      "expires_at": "2026-12-30",
+      "source": "2ly.vn",
+      "source_url": "https://2ly.vn/highlands-coffee#ma-20",
+      "observed_at": "2026-12-03T14:56:28.741Z",
+      "official_source": false
+    },
+    {
+      "id": "vp:highlands:bogo:mua-1-tang-1-phin-sua-da:2026-12-31",
+      "chain_id": "highlands",
+      "chain_name": "Highlands Coffee",
+      "category": "drink",
+      "title": "Mua 1 tặng 1 Phin Sữa Đá khi thanh toán MoMo Ví Trả Sau",
+      "promo_type": "bogo",
+      "promo_label": "Mua 1 tặng 1",
+      "promo_badge": "Mua 1 tặng 1 · hạn 31/12",
+      "conditions": "Nhập mã trong MoMo và thanh toán bằng Ví Trả Sau. Không áp dụng cùng chương trình khác; có thể kết thúc sớm khi hết ngân sách.",
+      "da_nang_branches": [
+        "74 Bạch Đằng, Hải Châu, Đà Nẵng",
+        "239 Điện Biên Phủ, Thanh Khê, Đà Nẵng",
+        "459 Tôn Đức Thắng, Liên Chiểu, Đà Nẵng"
+      ],
+      "starts_at": "2026-12-01",
+      "expires_at": "2026-12-31",
+      "source": "2ly.vn",
+      "source_url": "https://2ly.vn/highlands-coffee#ma-7",
+      "observed_at": "2026-12-03T14:56:28.741Z",
+      "official_source": false
+    },
+    {
+      "id": "vp:highlands:vnd:giam-30k-cho-hoa-don-tu-135k:2026-12-30",
+      "chain_id": "highlands",
+      "chain_name": "Highlands Coffee",
+      "category": "drink",
+      "title": "Giảm 30K cho hoá đơn từ 135K",
+      "promo_type": "vnd",
+      "promo_label": "Giảm tiền trực tiếp",
+      "promo_badge": "Giảm 30.000đ đơn từ 135.000đ · hạn 30/12",
+      "discount_vnd": 30000,
+      "min_spend_vnd": 135000,
+      "conditions": "Đơn tối thiểu 135.000đ. Áp dụng cho Cà phê truyền thống, Trà, Freeze, PhinĐI, MatchaĐI, cà phê máy, các loại bánh, món thêm và topping. Lấy mã qua Zalo mini app Highlands rồi xuất trình hình ảnh mã tại quầy. Mỗi mã…",
+      "da_nang_branches": [
+        "74 Bạch Đằng, Hải Châu, Đà Nẵng",
+        "239 Điện Biên Phủ, Thanh Khê, Đà Nẵng",
+        "459 Tôn Đức Thắng, Liên Chiểu, Đà Nẵng"
+      ],
+      "da_nang_excluded": [
+        "233 Nguyễn Văn Thoại, VTV8 2 (Đà Nẵng)",
+        "Bà Nà Hills (Đà Nẵng)"
+      ],
+      "starts_at": "2026-12-01",
+      "expires_at": "2026-12-30",
+      "source": "2ly.vn",
+      "source_url": "https://2ly.vn/highlands-coffee#ma-18",
+      "observed_at": "2026-12-03T14:56:28.741Z",
+      "official_source": false
+    },
+    {
+      "id": "vp:highlands:vnd:giam-40k-cho-hoa-don-tu-169k:2026-12-30",
+      "chain_id": "highlands",
+      "chain_name": "Highlands Coffee",
+      "category": "drink",
+      "title": "Giảm 40K cho hoá đơn từ 169K",
+      "promo_type": "vnd",
+      "promo_label": "Giảm tiền trực tiếp",
+      "promo_badge": "Giảm 40.000đ đơn từ 169.000đ · hạn 30/12",
+      "discount_vnd": 40000,
+      "min_spend_vnd": 169000,
+      "conditions": "Đơn tối thiểu 169.000đ. Áp dụng cho Cà phê truyền thống, Trà, Freeze, PhinĐI, MatchaĐI, cà phê máy, các loại bánh, món thêm và topping. Lấy mã qua Zalo mini app Highlands rồi xuất trình hình ảnh mã tại quầy. Mỗi mã…",
+      "da_nang_branches": [
+        "74 Bạch Đằng, Hải Châu, Đà Nẵng",
+        "239 Điện Biên Phủ, Thanh Khê, Đà Nẵng",
+        "459 Tôn Đức Thắng, Liên Chiểu, Đà Nẵng"
+      ],
+      "da_nang_excluded": [
+        "233 Nguyễn Văn Thoại, VTV8 2 (Đà Nẵng)",
+        "Bà Nà Hills (Đà Nẵng)"
+      ],
+      "starts_at": "2026-12-01",
+      "expires_at": "2026-12-30",
+      "source": "2ly.vn",
+      "source_url": "https://2ly.vn/highlands-coffee#ma-17",
+      "observed_at": "2026-12-03T14:56:28.741Z",
+      "official_source": false
+    },
+    {
+      "id": "vp:highlands:vnd:giam-50k-cho-hoa-don-tu-199k:2026-12-30",
+      "chain_id": "highlands",
+      "chain_name": "Highlands Coffee",
+      "category": "drink",
+      "title": "Giảm 50K cho hoá đơn từ 199K",
+      "promo_type": "vnd",
+      "promo_label": "Giảm tiền trực tiếp",
+      "promo_badge": "Giảm 50.000đ đơn từ 199.000đ · hạn 30/12",
+      "discount_vnd": 50000,
+      "min_spend_vnd": 199000,
+      "conditions": "Đơn tối thiểu 199.000đ. Áp dụng cho Cà phê truyền thống, Trà, Freeze, PhinĐI, MatchaĐI, cà phê máy, các loại bánh, món thêm và topping. Lấy mã qua Zalo mini app Highlands rồi xuất trình hình ảnh mã tại quầy. Mỗi mã…",
+      "da_nang_branches": [
+        "74 Bạch Đằng, Hải Châu, Đà Nẵng",
+        "239 Điện Biên Phủ, Thanh Khê, Đà Nẵng",
+        "459 Tôn Đức Thắng, Liên Chiểu, Đà Nẵng"
+      ],
+      "da_nang_excluded": [
+        "233 Nguyễn Văn Thoại, VTV8 2 (Đà Nẵng)",
+        "Bà Nà Hills (Đà Nẵng)"
+      ],
+      "starts_at": "2026-12-01",
+      "expires_at": "2026-12-30",
+      "source": "2ly.vn",
+      "source_url": "https://2ly.vn/highlands-coffee#ma-16",
+      "observed_at": "2026-12-03T14:56:28.741Z",
+      "official_source": false
+    },
+    {
+      "id": "vp:highlands:vnd:giam-65k-cho-hoa-don-tu-249k:2026-12-30",
+      "chain_id": "highlands",
+      "chain_name": "Highlands Coffee",
+      "category": "drink",
+      "title": "Giảm 65K cho hoá đơn từ 249K",
+      "promo_type": "vnd",
+      "promo_label": "Giảm tiền trực tiếp",
+      "promo_badge": "Giảm 65.000đ đơn từ 249.000đ · hạn 30/12",
+      "discount_vnd": 65000,
+      "min_spend_vnd": 249000,
+      "conditions": "Đơn tối thiểu 249.000đ. Áp dụng cho Cà phê truyền thống, Trà, Freeze, PhinĐI, MatchaĐI, cà phê máy, các loại bánh, món thêm và topping. Lấy mã qua Zalo mini app Highlands rồi xuất trình hình ảnh mã tại quầy. Mỗi mã…",
+      "da_nang_branches": [
+        "74 Bạch Đằng, Hải Châu, Đà Nẵng",
+        "239 Điện Biên Phủ, Thanh Khê, Đà Nẵng",
+        "459 Tôn Đức Thắng, Liên Chiểu, Đà Nẵng"
+      ],
+      "da_nang_excluded": [
+        "233 Nguyễn Văn Thoại, VTV8 2 (Đà Nẵng)",
+        "Bà Nà Hills (Đà Nẵng)"
+      ],
+      "starts_at": "2026-12-01",
+      "expires_at": "2026-12-30",
+      "source": "2ly.vn",
+      "source_url": "https://2ly.vn/highlands-coffee#ma-15",
+      "observed_at": "2026-12-03T14:56:28.741Z",
+      "official_source": false
+    },
+    {
+      "id": "vp:katinat:vnd:giam-40k-cho-don-tu-120k-khi:2026-12-31",
+      "chain_id": "katinat",
+      "chain_name": "Katinat",
+      "category": "drink",
+      "title": "Giảm 40K cho đơn từ 120K khi trả bằng thẻ tín dụng VIB",
+      "promo_type": "vnd",
+      "promo_label": "Giảm tiền trực tiếp",
+      "promo_badge": "Giảm 40.000đ đơn từ 120.000đ · hạn 31/12",
+      "discount_vnd": 40000,
+      "min_spend_vnd": 120000,
+      "conditions": "Đơn tối thiểu 120.000đ. Nhận voucher 9h sáng thứ Sáu hằng tuần. Nhận voucher trên app MAX của VIB lúc 9h sáng thứ Sáu hằng tuần, thanh toán bằng thẻ tín dụng VIB tại cửa hàng Katinat toàn quốc. Không áp dụng tại…",
+      "da_nang_branches": [
+        "32 Bạch Đằng, Hải Châu, Đà Nẵng",
+        "Nguyễn Văn Linh, Hải Châu, Đà Nẵng"
+      ],
+      "starts_at": "2026-05-04",
+      "expires_at": "2026-12-31",
+      "source": "2ly.vn",
+      "source_url": "https://2ly.vn/katinat#ma-12",
+      "observed_at": "2026-12-03T14:56:28.741Z",
+      "official_source": false
+    },
+    {
+      "id": "vp:phuc-long:vnd:cung-vietcombank-cham-apple-pay-tai-phuc:2027-02-17",
+      "chain_id": "phuc-long",
+      "chain_name": "Phúc Long Coffee & Tea",
+      "category": "drink",
+      "title": "CÙNG VIETCOMBANK CHẠM APPLE PAY TẠI PHÚC LONG, NHẬN HOÀN TIỀN ĐẾN 105.000Đ",
+      "promo_type": "vnd",
+      "promo_label": "Giảm tiền trực tiếp",
+      "promo_badge": "Hoàn đến 105.000đ · hạn 17/02",
+      "discount_vnd": 105000,
+      "conditions": "Hoàn tiền dành cho khách hàng thanh toán bằng thẻ Vietcombank Visa/JCB qua Apple Pay tại hệ thống cửa hàng Phúc Long. Chỉ một cái chạm iPhone hoặc Apple Watch, ly trà, ly cà phê quen thuộc đã sẵn sàng, kèm ưu đãi hoàn…",
+      "da_nang_branches": [
+        "59 Nguyễn Văn Linh, Hải Châu, Đà Nẵng",
+        "Tầng 1 Vincom Plaza, 910A Ngô Quyền, Sơn Trà, Đà Nẵng"
+      ],
+      "starts_at": "2026-11-18",
+      "expires_at": "2027-02-17",
+      "source": "phuclong.com.vn",
+      "source_url": "https://phuclong.com.vn/khuyen-mai/-20261201065900",
+      "observed_at": "2026-12-03T14:56:28.741Z",
+      "official_source": true
+    },
+    {
+      "id": "vp:pizza-hut:pct:giam-70-pizza-thu-2-deal-nong:2026-12-04",
+      "chain_id": "pizza-hut",
+      "chain_name": "Pizza Hut",
+      "category": "fast_food",
+      "title": "Giảm 70% pizza thứ 2: Deal Nóng 70% (Cỡ Vừa)",
+      "promo_type": "pct",
+      "promo_label": "Giảm phần trăm",
+      "promo_badge": "Giảm 70% pizza thứ 2 · JayT xem lại mỗi ngày",
+      "discount_pct": 70,
+      "conditions": "Mua 01 Pizza (Cỡ Vừa) và 02 lon 320ml / 01 chai 1.5l Pepsi/7UP/Mirinda nguyên giá, nhận ưu đãi giảm 70% Pizza thứ 2 cùng size có giá bằng hoặc thấp hơn. Đặt qua pizzahut.vn hoặc cửa hàng Pizza Hut.",
+      "da_nang_branches": [
+        "Đà Nẵng (hệ thống Pizza Hut)"
+      ],
+      "starts_at": "2026-12-03",
+      "expires_at": "2026-12-04",
+      "source": "pizzahut.vn",
+      "source_url": "https://pizzahut.vn/",
+      "observed_at": "2026-12-03T14:56:28.741Z",
+      "official_source": true,
+      "recheck_daily": true,
+      "badge_text": "Giảm 70% pizza thứ 2"
+    },
+    {
+      "id": "vp:pizza-hut:pct:thanh-vien-giam-50-pizza-nho-pizza:2026-12-04",
+      "chain_id": "pizza-hut",
+      "chain_name": "Pizza Hut",
+      "category": "fast_food",
+      "title": "Thành viên giảm 50% pizza nhỏ: Pizza Phô Mai Cao Cấp",
+      "promo_type": "pct",
+      "promo_label": "Giảm phần trăm",
+      "promo_badge": "Thành viên giảm 50% pizza nhỏ · JayT xem lại mỗi ngày",
+      "discount_pct": 50,
+      "combo_price_vnd": 129000,
+      "conditions": "Phô mai Mozzarella, mật ong, xốt cà chua. Ngon hơn với mật ong Thành viên được giảm 50% Pizza Size Nhỏ Chỉ từ 129.000đ. Đặt qua pizzahut.vn hoặc cửa hàng Pizza Hut.",
+      "da_nang_branches": [
+        "Đà Nẵng (hệ thống Pizza Hut)"
+      ],
+      "starts_at": "2026-12-03",
+      "expires_at": "2026-12-04",
+      "source": "pizzahut.vn",
+      "source_url": "https://pizzahut.vn/",
+      "observed_at": "2026-12-03T14:56:28.741Z",
+      "official_source": true,
+      "recheck_daily": true,
+      "badge_text": "Thành viên giảm 50% pizza nhỏ"
+    },
+    {
+      "id": "vp:highlands:pct:giam-20-cho-hoa-don-tu-500k:2026-12-30",
+      "chain_id": "highlands",
+      "chain_name": "Highlands Coffee",
+      "category": "drink",
+      "title": "Giảm 20% cho hoá đơn từ 500K, từ 14h đến 17h",
+      "promo_type": "pct",
+      "promo_label": "Giảm phần trăm",
+      "promo_badge": "Giảm 20% · hạn 30/12",
+      "discount_pct": 20,
+      "min_spend_vnd": 500000,
+      "conditions": "Đơn tối thiểu 500.000đ. 14:00–17:00. Chỉ áp dụng trong khung giờ 14h–17h. Áp dụng cho Cà phê truyền thống, Trà, Freeze, PhinĐI, MatchaĐI, cà phê máy, các loại bánh, món thêm và topping. Lấy mã qua Zalo mini app…",
+      "da_nang_branches": [
+        "74 Bạch Đằng, Hải Châu, Đà Nẵng",
+        "239 Điện Biên Phủ, Thanh Khê, Đà Nẵng",
+        "459 Tôn Đức Thắng, Liên Chiểu, Đà Nẵng"
+      ],
+      "da_nang_excluded": [
+        "233 Nguyễn Văn Thoại, VTV8 2 (Đà Nẵng)",
+        "Bà Nà Hills (Đà Nẵng)"
+      ],
+      "starts_at": "2026-12-01",
+      "expires_at": "2026-12-30",
+      "source": "2ly.vn",
+      "source_url": "https://2ly.vn/highlands-coffee#ma-19",
+      "observed_at": "2026-12-03T14:56:28.741Z",
+      "official_source": false
+    },
+    {
+      "id": "vp:highlands:pct:giam-50-toi-da-100k-khi-tra:2026-12-31",
+      "chain_id": "highlands",
+      "chain_name": "Highlands Coffee",
+      "category": "drink",
+      "title": "Giảm 50% (tối đa 100K) khi trả bằng thẻ tín dụng Vietcombank JCB",
+      "promo_type": "pct",
+      "promo_label": "Giảm phần trăm",
+      "promo_badge": "Giảm tối đa 100.000đ (50%) · hạn 31/12",
+      "discount_vnd": 100000,
+      "discount_pct": 50,
+      "conditions": "Thanh toán hoá đơn bằng thẻ tín dụng Vietcombank JCB (thẻ vật lý hoặc Apple Pay) tại cửa hàng Highlands Coffee, giảm 50% tối đa 100.000đ, trừ thẳng khi thanh toán. Áp dụng mọi sản phẩm, được cộng với chương trình khác…",
+      "da_nang_branches": [
+        "74 Bạch Đằng, Hải Châu, Đà Nẵng",
+        "239 Điện Biên Phủ, Thanh Khê, Đà Nẵng",
+        "459 Tôn Đức Thắng, Liên Chiểu, Đà Nẵng"
+      ],
+      "starts_at": "2026-07-01",
+      "expires_at": "2026-12-31",
+      "source": "2ly.vn",
+      "source_url": "https://2ly.vn/highlands-coffee#ma-14",
+      "observed_at": "2026-12-03T14:56:28.741Z",
+      "official_source": false
+    },
+    {
+      "id": "vp:lotteria:pct:memberday-thu-4-ngap-deal-vip-giam:2026-12-31",
+      "chain_id": "lotteria",
+      "chain_name": "Lotteria",
+      "category": "fast_food",
+      "title": "[memberday] thứ 4 ngập deal- vip giảm 20%, member giảm 10%",
+      "promo_type": "pct",
+      "promo_label": "Giảm phần trăm",
+      "promo_badge": "Thành viên giảm 10–20% thứ 4 · hạn 31/12",
+      "discount_pct": 20,
+      "conditions": "Thứ 4 hàng tuần - Giảm bill không giới hạn (15.07 - 31.12.2026) - Giảm 10% cho Thành viên MEMBER - Giảm 20% cho Thành viên VIP * Lưu ý: Không áp dụng cùng với CTKM khác, các phần ăn Tiện Lợi, Yêu Thương và Rộn Ràng.…",
+      "da_nang_branches": [
+        "Tầng 4 Vincom Plaza, 910A Ngô Quyền, Sơn Trà, Đà Nẵng",
+        "Lotte Mart, 06 Nại Nam, Hải Châu, Đà Nẵng"
+      ],
+      "starts_at": "2026-07-15",
+      "expires_at": "2026-12-31",
+      "source": "lotteria.vn",
+      "source_url": "https://www.lotteria.vn/promotion/memberday-th-4-ng-p-deal-vip-gi-m-20-member-gi-m-10",
+      "observed_at": "2026-12-03T14:56:28.741Z",
+      "official_source": true,
+      "badge_text": "Thành viên giảm 10–20% thứ 4"
+    },
+    {
+      "id": "vp:sushi-world:pct:sushi-world-da-nang-giam-10-thuc:2026-12-31",
+      "chain_id": "sushi-world",
+      "chain_name": "Sushi World Đà Nẵng",
+      "category": "restaurant",
+      "title": "Sushi World Đà Nẵng giảm 10% thực đơn tại Đà Nẵng",
+      "promo_type": "pct",
+      "promo_label": "Giảm phần trăm",
+      "promo_badge": "Giảm 10% · hạn 31/12",
+      "discount_pct": 10,
+      "conditions": "Đặt bàn trước qua PasGo. Áp dụng hết 31/12/2026 Sản phẩm Ưu đãi Áp dụng Tất cả menu (Không bao gồm set lunch) - 10% Thứ 2 - Thứ 6",
+      "da_nang_branches": [
+        "10 Phan Bội Châu, Hải Châu, Đà Nẵng"
+      ],
+      "starts_at": "2026-12-03",
+      "expires_at": "2026-12-31",
+      "source": "pasgo.vn",
+      "source_url": "https://pasgo.vn/nha-hang/sushi-world-phan-boi-chau-4731",
+      "observed_at": "2026-12-03T14:56:28.741Z",
+      "official_source": false
+    },
+    {
+      "id": "vp:thai-market:pct:thai-market-da-nang-giam-15-thuc:2026-12-31",
+      "chain_id": "thai-market",
+      "chain_name": "Thai Market Đà Nẵng",
+      "category": "restaurant",
+      "title": "Thai Market Đà Nẵng giảm 15% thực đơn tại Đà Nẵng",
+      "promo_type": "pct",
+      "promo_label": "Giảm phần trăm",
+      "promo_badge": "Giảm 15% · hạn 31/12",
+      "discount_pct": 15,
+      "conditions": "Áp dụng đến hết 31/12/2026 Sản phẩm Ưu đãi Áp dụng Tất cả menu Giảm 5% (tối đa 100.000đ ) Đặt bàn trước 24 tiếng so với",
+      "da_nang_branches": [
+        "17 Yên Bái, Hải Châu, Đà Nẵng"
+      ],
+      "starts_at": "2026-12-03",
+      "expires_at": "2026-12-31",
+      "source": "pasgo.vn",
+      "source_url": "https://pasgo.vn/nha-hang/thai-market-restaurant-yen-bai-5615",
+      "observed_at": "2026-12-03T14:56:28.741Z",
+      "official_source": false
     }
   ],
   "approved_fnb_campaigns": [
@@ -160,8 +634,8 @@
       "vertical": "fnb_drink",
       "category": "drink",
       "source_url": "https://zalo.me/s/327411629127312067/games/affiliate",
-      "affiliate_url": "https://go.isclix.com/deep_link/7056405346456083290/6709203674879803188?utm_source=jayt43&utm_medium=affiliate&url=https%3A%2F%2Fzalo.me%2Fs%2F327411629127312067%2Fgames%2Faffiliate",
-      "go_path": null,
+      "affiliate_url": "https://go.isclix.com/deep_link/7056405346456083290/6709203674879803188?utm_campaign=r49_coffee_programs&sub4=oneatweb&sub5=pub-api&url=https%3A%2F%2Fzalo.me%2Fs%2F327411629127312067%2Fgames%2Faffiliate&utm_source=jayt43&utm_medium=affiliate",
+      "go_path": "/go/brand-highlands-zalo",
       "da_nang_branches": [
         "74 Bạch Đằng, Hải Châu, Đà Nẵng",
         "239 Điện Biên Phủ, Thanh Khê, Đà Nẵng",
@@ -178,8 +652,8 @@
       "vertical": "fnb_drink",
       "category": "drink",
       "source_url": "https://promothecoffeeehouse.com.vn/",
-      "affiliate_url": "https://go.isclix.com/deep_link/7056405346456083290/6699917486599106569?utm_source=jayt43&utm_medium=affiliate&url=https%3A%2F%2Fpromothecoffeeehouse.com.vn%2F",
-      "go_path": null,
+      "affiliate_url": "https://go.isclix.com/deep_link/7056405346456083290/6699917486599106569?utm_campaign=r49_coffee_programs&sub4=oneatweb&sub5=pub-api&url=https%3A%2F%2Fpromothecoffeeehouse.com.vn%2F&utm_source=jayt43&utm_medium=affiliate",
+      "go_path": "/go/brand-coffeehouse-voucher",
       "da_nang_branches": [
         "80 Pasteur, Hải Châu, Đà Nẵng",
         "A4-2 Nguyễn Văn Linh, Hải Châu, Đà Nẵng"
@@ -243,8 +717,8 @@
       "vertical": "travel_ticket",
       "category": "travel",
       "source_url": "https://vexere.com/",
-      "affiliate_url": "https://go.isclix.com/deep_link/7056405346456083290/5222734619328835827?utm_source=jayt43&utm_medium=affiliate&url=https%3A%2F%2Fvexere.com%2F",
-      "go_path": null,
+      "affiliate_url": "https://go.isclix.com/deep_link/7056405346456083290/5222734619328835827?utm_campaign=r66_partners&sub4=oneatweb&sub5=pub-api&url=https%3A%2F%2Fvexere.com%2F&utm_source=jayt43&utm_medium=affiliate",
+      "go_path": "/go/brand-vexere",
       "da_nang_branches": [
         "Đặt vé xe khách tuyến Đà Nẵng"
       ],
@@ -265,422 +739,6 @@
         "Vé Bà Nà Hills, Hội An, tour Đà Nẵng"
       ],
       "offers_count": 0
-    }
-  ],
-  "items": [
-    {
-      "id": "vp:highlands:bogo:khach-moi-mua-1-tra-hoac-freeze:2026-12-30",
-      "chain_id": "highlands",
-      "chain_name": "Highlands Coffee",
-      "category": "drink",
-      "title": "Khách mới: mua 1 Trà hoặc Freeze size L tặng 1 Chanh Đá Xay size M",
-      "promo_type": "bogo",
-      "promo_label": "Mua 1 tặng 1",
-      "promo_badge": "Mua 1 tặng 1 · hạn 30/12",
-      "conditions": "Đơn tối thiểu 1 ly size L. Chỉ dành cho khách hàng mới. Ly tặng size M: Chanh Đá Xay hoặc Chanh Dây Đá Viên. Lấy mã qua Zalo mini app Highlands rồi xuất trình hình ảnh mã tại quầy. Mỗi mã dùng 1 lần cho 1 hoá đơn;…",
-      "da_nang_branches": [
-        "74 Bạch Đằng, Hải Châu, Đà Nẵng",
-        "239 Điện Biên Phủ, Thanh Khê, Đà Nẵng",
-        "459 Tôn Đức Thắng, Liên Chiểu, Đà Nẵng"
-      ],
-      "da_nang_excluded": [
-        "233 Nguyễn Văn Thoại, VTV8 2 (Đà Nẵng)",
-        "Bà Nà Hills (Đà Nẵng)"
-      ],
-      "starts_at": "2026-12-01",
-      "expires_at": "2026-12-30",
-      "source": "2ly.vn",
-      "source_url": "https://2ly.vn/highlands-coffee#ma-22",
-      "observed_at": "2026-12-02T11:51:45.361Z",
-      "official_source": false,
-      "campaign_id": "6709203674879803188",
-      "merchant": "highland_antsomi_zalo",
-      "affiliate_url": "https://go.isclix.com/deep_link/7056405346456083290/6709203674879803188?utm_source=jayt43&utm_medium=affiliate&url=https%3A%2F%2Fzalo.me%2Fs%2F327411629127312067%2Fgames%2Faffiliate",
-      "affiliate_source": "accesstrade-approved"
-    },
-    {
-      "id": "vp:highlands:bogo:mua-1-tra-hoac-matchadi-size-l:2026-12-30",
-      "chain_id": "highlands",
-      "chain_name": "Highlands Coffee",
-      "category": "drink",
-      "title": "Mua 1 Trà hoặc MatchaĐI size L tặng 1 PhinĐI size S",
-      "promo_type": "bogo",
-      "promo_label": "Mua 1 tặng 1",
-      "promo_badge": "Mua 1 tặng 1 · hạn 30/12",
-      "conditions": "Đơn tối thiểu 1 ly size L. Ly tặng size S: PhinĐI Choco hoặc PhinĐI Kem Sữa. Lấy mã qua Zalo mini app Highlands rồi xuất trình hình ảnh mã tại quầy. Mỗi mã dùng 1 lần cho 1 hoá đơn; không áp dụng cùng chương trình…",
-      "da_nang_branches": [
-        "74 Bạch Đằng, Hải Châu, Đà Nẵng",
-        "239 Điện Biên Phủ, Thanh Khê, Đà Nẵng",
-        "459 Tôn Đức Thắng, Liên Chiểu, Đà Nẵng"
-      ],
-      "da_nang_excluded": [
-        "233 Nguyễn Văn Thoại, VTV8 2 (Đà Nẵng)",
-        "Bà Nà Hills (Đà Nẵng)"
-      ],
-      "starts_at": "2026-12-01",
-      "expires_at": "2026-12-30",
-      "source": "2ly.vn",
-      "source_url": "https://2ly.vn/highlands-coffee#ma-21",
-      "observed_at": "2026-12-02T11:51:45.361Z",
-      "official_source": false,
-      "campaign_id": "6709203674879803188",
-      "merchant": "highland_antsomi_zalo",
-      "affiliate_url": "https://go.isclix.com/deep_link/7056405346456083290/6709203674879803188?utm_source=jayt43&utm_medium=affiliate&url=https%3A%2F%2Fzalo.me%2Fs%2F327411629127312067%2Fgames%2Faffiliate",
-      "affiliate_source": "accesstrade-approved"
-    },
-    {
-      "id": "vp:highlands:bogo:mua-2-ly-tra-freeze-hoac-matchadi:2026-12-30",
-      "chain_id": "highlands",
-      "chain_name": "Highlands Coffee",
-      "category": "drink",
-      "title": "Mua 2 ly Trà, Freeze hoặc MatchaĐI size L tặng 1 ly size S",
-      "promo_type": "bogo",
-      "promo_label": "Mua 2 tặng 1",
-      "promo_badge": "Mua 2 tặng 1 · hạn 30/12",
-      "conditions": "Đơn tối thiểu 2 ly size L. Hai ly size L có thể khác dòng. Ly tặng size S: PhinĐI Choco, PhinĐI Kem Sữa, Phin Đen Đá hoặc Bạc Xỉu. Lấy mã qua Zalo mini app Highlands rồi xuất trình hình ảnh mã tại quầy. Mỗi mã dùng 1…",
-      "da_nang_branches": [
-        "74 Bạch Đằng, Hải Châu, Đà Nẵng",
-        "239 Điện Biên Phủ, Thanh Khê, Đà Nẵng",
-        "459 Tôn Đức Thắng, Liên Chiểu, Đà Nẵng"
-      ],
-      "da_nang_excluded": [
-        "233 Nguyễn Văn Thoại, VTV8 2 (Đà Nẵng)",
-        "Bà Nà Hills (Đà Nẵng)"
-      ],
-      "starts_at": "2026-12-01",
-      "expires_at": "2026-12-30",
-      "source": "2ly.vn",
-      "source_url": "https://2ly.vn/highlands-coffee#ma-20",
-      "observed_at": "2026-12-02T11:51:45.361Z",
-      "official_source": false,
-      "campaign_id": "6709203674879803188",
-      "merchant": "highland_antsomi_zalo",
-      "affiliate_url": "https://go.isclix.com/deep_link/7056405346456083290/6709203674879803188?utm_source=jayt43&utm_medium=affiliate&url=https%3A%2F%2Fzalo.me%2Fs%2F327411629127312067%2Fgames%2Faffiliate",
-      "affiliate_source": "accesstrade-approved"
-    },
-    {
-      "id": "vp:highlands:bogo:mua-1-tang-1-phin-sua-da:2026-12-31",
-      "chain_id": "highlands",
-      "chain_name": "Highlands Coffee",
-      "category": "drink",
-      "title": "Mua 1 tặng 1 Phin Sữa Đá khi thanh toán MoMo Ví Trả Sau",
-      "promo_type": "bogo",
-      "promo_label": "Mua 1 tặng 1",
-      "promo_badge": "Mua 1 tặng 1 · hạn 31/12",
-      "conditions": "Nhập mã trong MoMo và thanh toán bằng Ví Trả Sau. Không áp dụng cùng chương trình khác; có thể kết thúc sớm khi hết ngân sách.",
-      "da_nang_branches": [
-        "74 Bạch Đằng, Hải Châu, Đà Nẵng",
-        "239 Điện Biên Phủ, Thanh Khê, Đà Nẵng",
-        "459 Tôn Đức Thắng, Liên Chiểu, Đà Nẵng"
-      ],
-      "starts_at": "2026-12-01",
-      "expires_at": "2026-12-31",
-      "source": "2ly.vn",
-      "source_url": "https://2ly.vn/highlands-coffee#ma-7",
-      "observed_at": "2026-12-02T11:51:45.361Z",
-      "official_source": false,
-      "campaign_id": "6709203674879803188",
-      "merchant": "highland_antsomi_zalo",
-      "affiliate_url": "https://go.isclix.com/deep_link/7056405346456083290/6709203674879803188?utm_source=jayt43&utm_medium=affiliate&url=https%3A%2F%2Fzalo.me%2Fs%2F327411629127312067%2Fgames%2Faffiliate",
-      "affiliate_source": "accesstrade-approved"
-    },
-    {
-      "id": "vp:highlands:vnd:giam-30k-cho-hoa-don-tu-135k:2026-12-30",
-      "chain_id": "highlands",
-      "chain_name": "Highlands Coffee",
-      "category": "drink",
-      "title": "Giảm 30K cho hoá đơn từ 135K",
-      "promo_type": "vnd",
-      "promo_label": "Giảm tiền trực tiếp",
-      "promo_badge": "Giảm 30.000đ đơn từ 135.000đ · hạn 30/12",
-      "discount_vnd": 30000,
-      "min_spend_vnd": 135000,
-      "conditions": "Đơn tối thiểu 135.000đ. Áp dụng cho Cà phê truyền thống, Trà, Freeze, PhinĐI, MatchaĐI, cà phê máy, các loại bánh, món thêm và topping. Lấy mã qua Zalo mini app Highlands rồi xuất trình hình ảnh mã tại quầy. Mỗi mã…",
-      "da_nang_branches": [
-        "74 Bạch Đằng, Hải Châu, Đà Nẵng",
-        "239 Điện Biên Phủ, Thanh Khê, Đà Nẵng",
-        "459 Tôn Đức Thắng, Liên Chiểu, Đà Nẵng"
-      ],
-      "da_nang_excluded": [
-        "233 Nguyễn Văn Thoại, VTV8 2 (Đà Nẵng)",
-        "Bà Nà Hills (Đà Nẵng)"
-      ],
-      "starts_at": "2026-12-01",
-      "expires_at": "2026-12-30",
-      "source": "2ly.vn",
-      "source_url": "https://2ly.vn/highlands-coffee#ma-18",
-      "observed_at": "2026-12-02T11:51:45.361Z",
-      "official_source": false,
-      "campaign_id": "6709203674879803188",
-      "merchant": "highland_antsomi_zalo",
-      "affiliate_url": "https://go.isclix.com/deep_link/7056405346456083290/6709203674879803188?utm_source=jayt43&utm_medium=affiliate&url=https%3A%2F%2Fzalo.me%2Fs%2F327411629127312067%2Fgames%2Faffiliate",
-      "affiliate_source": "accesstrade-approved"
-    },
-    {
-      "id": "vp:highlands:vnd:giam-40k-cho-hoa-don-tu-169k:2026-12-30",
-      "chain_id": "highlands",
-      "chain_name": "Highlands Coffee",
-      "category": "drink",
-      "title": "Giảm 40K cho hoá đơn từ 169K",
-      "promo_type": "vnd",
-      "promo_label": "Giảm tiền trực tiếp",
-      "promo_badge": "Giảm 40.000đ đơn từ 169.000đ · hạn 30/12",
-      "discount_vnd": 40000,
-      "min_spend_vnd": 169000,
-      "conditions": "Đơn tối thiểu 169.000đ. Áp dụng cho Cà phê truyền thống, Trà, Freeze, PhinĐI, MatchaĐI, cà phê máy, các loại bánh, món thêm và topping. Lấy mã qua Zalo mini app Highlands rồi xuất trình hình ảnh mã tại quầy. Mỗi mã…",
-      "da_nang_branches": [
-        "74 Bạch Đằng, Hải Châu, Đà Nẵng",
-        "239 Điện Biên Phủ, Thanh Khê, Đà Nẵng",
-        "459 Tôn Đức Thắng, Liên Chiểu, Đà Nẵng"
-      ],
-      "da_nang_excluded": [
-        "233 Nguyễn Văn Thoại, VTV8 2 (Đà Nẵng)",
-        "Bà Nà Hills (Đà Nẵng)"
-      ],
-      "starts_at": "2026-12-01",
-      "expires_at": "2026-12-30",
-      "source": "2ly.vn",
-      "source_url": "https://2ly.vn/highlands-coffee#ma-17",
-      "observed_at": "2026-12-02T11:51:45.361Z",
-      "official_source": false,
-      "campaign_id": "6709203674879803188",
-      "merchant": "highland_antsomi_zalo",
-      "affiliate_url": "https://go.isclix.com/deep_link/7056405346456083290/6709203674879803188?utm_source=jayt43&utm_medium=affiliate&url=https%3A%2F%2Fzalo.me%2Fs%2F327411629127312067%2Fgames%2Faffiliate",
-      "affiliate_source": "accesstrade-approved"
-    },
-    {
-      "id": "vp:highlands:vnd:giam-50k-cho-hoa-don-tu-199k:2026-12-30",
-      "chain_id": "highlands",
-      "chain_name": "Highlands Coffee",
-      "category": "drink",
-      "title": "Giảm 50K cho hoá đơn từ 199K",
-      "promo_type": "vnd",
-      "promo_label": "Giảm tiền trực tiếp",
-      "promo_badge": "Giảm 50.000đ đơn từ 199.000đ · hạn 30/12",
-      "discount_vnd": 50000,
-      "min_spend_vnd": 199000,
-      "conditions": "Đơn tối thiểu 199.000đ. Áp dụng cho Cà phê truyền thống, Trà, Freeze, PhinĐI, MatchaĐI, cà phê máy, các loại bánh, món thêm và topping. Lấy mã qua Zalo mini app Highlands rồi xuất trình hình ảnh mã tại quầy. Mỗi mã…",
-      "da_nang_branches": [
-        "74 Bạch Đằng, Hải Châu, Đà Nẵng",
-        "239 Điện Biên Phủ, Thanh Khê, Đà Nẵng",
-        "459 Tôn Đức Thắng, Liên Chiểu, Đà Nẵng"
-      ],
-      "da_nang_excluded": [
-        "233 Nguyễn Văn Thoại, VTV8 2 (Đà Nẵng)",
-        "Bà Nà Hills (Đà Nẵng)"
-      ],
-      "starts_at": "2026-12-01",
-      "expires_at": "2026-12-30",
-      "source": "2ly.vn",
-      "source_url": "https://2ly.vn/highlands-coffee#ma-16",
-      "observed_at": "2026-12-02T11:51:45.361Z",
-      "official_source": false,
-      "campaign_id": "6709203674879803188",
-      "merchant": "highland_antsomi_zalo",
-      "affiliate_url": "https://go.isclix.com/deep_link/7056405346456083290/6709203674879803188?utm_source=jayt43&utm_medium=affiliate&url=https%3A%2F%2Fzalo.me%2Fs%2F327411629127312067%2Fgames%2Faffiliate",
-      "affiliate_source": "accesstrade-approved"
-    },
-    {
-      "id": "vp:highlands:vnd:giam-65k-cho-hoa-don-tu-249k:2026-12-30",
-      "chain_id": "highlands",
-      "chain_name": "Highlands Coffee",
-      "category": "drink",
-      "title": "Giảm 65K cho hoá đơn từ 249K",
-      "promo_type": "vnd",
-      "promo_label": "Giảm tiền trực tiếp",
-      "promo_badge": "Giảm 65.000đ đơn từ 249.000đ · hạn 30/12",
-      "discount_vnd": 65000,
-      "min_spend_vnd": 249000,
-      "conditions": "Đơn tối thiểu 249.000đ. Áp dụng cho Cà phê truyền thống, Trà, Freeze, PhinĐI, MatchaĐI, cà phê máy, các loại bánh, món thêm và topping. Lấy mã qua Zalo mini app Highlands rồi xuất trình hình ảnh mã tại quầy. Mỗi mã…",
-      "da_nang_branches": [
-        "74 Bạch Đằng, Hải Châu, Đà Nẵng",
-        "239 Điện Biên Phủ, Thanh Khê, Đà Nẵng",
-        "459 Tôn Đức Thắng, Liên Chiểu, Đà Nẵng"
-      ],
-      "da_nang_excluded": [
-        "233 Nguyễn Văn Thoại, VTV8 2 (Đà Nẵng)",
-        "Bà Nà Hills (Đà Nẵng)"
-      ],
-      "starts_at": "2026-12-01",
-      "expires_at": "2026-12-30",
-      "source": "2ly.vn",
-      "source_url": "https://2ly.vn/highlands-coffee#ma-15",
-      "observed_at": "2026-12-02T11:51:45.361Z",
-      "official_source": false,
-      "campaign_id": "6709203674879803188",
-      "merchant": "highland_antsomi_zalo",
-      "affiliate_url": "https://go.isclix.com/deep_link/7056405346456083290/6709203674879803188?utm_source=jayt43&utm_medium=affiliate&url=https%3A%2F%2Fzalo.me%2Fs%2F327411629127312067%2Fgames%2Faffiliate",
-      "affiliate_source": "accesstrade-approved"
-    },
-    {
-      "id": "vp:katinat:vnd:giam-40k-cho-don-tu-120k-khi:2026-12-31",
-      "chain_id": "katinat",
-      "chain_name": "Katinat",
-      "category": "drink",
-      "title": "Giảm 40K cho đơn từ 120K khi trả bằng thẻ tín dụng VIB",
-      "promo_type": "vnd",
-      "promo_label": "Giảm tiền trực tiếp",
-      "promo_badge": "Giảm 40.000đ đơn từ 120.000đ · hạn 31/12",
-      "discount_vnd": 40000,
-      "min_spend_vnd": 120000,
-      "conditions": "Đơn tối thiểu 120.000đ. Nhận voucher 9h sáng thứ Sáu hằng tuần. Nhận voucher trên app MAX của VIB lúc 9h sáng thứ Sáu hằng tuần, thanh toán bằng thẻ tín dụng VIB tại cửa hàng Katinat toàn quốc. Không áp dụng tại…",
-      "da_nang_branches": [
-        "32 Bạch Đằng, Hải Châu, Đà Nẵng",
-        "Nguyễn Văn Linh, Hải Châu, Đà Nẵng"
-      ],
-      "starts_at": "2026-05-04",
-      "expires_at": "2026-12-31",
-      "source": "2ly.vn",
-      "source_url": "https://2ly.vn/katinat#ma-12",
-      "observed_at": "2026-12-02T11:51:45.361Z",
-      "official_source": false
-    },
-    {
-      "id": "vp:phuc-long:vnd:cung-vietcombank-cham-apple-pay-tai-phuc:2027-02-17",
-      "chain_id": "phuc-long",
-      "chain_name": "Phúc Long Coffee & Tea",
-      "category": "drink",
-      "title": "CÙNG VIETCOMBANK CHẠM APPLE PAY TẠI PHÚC LONG, NHẬN HOÀN TIỀN ĐẾN 105.000Đ",
-      "promo_type": "vnd",
-      "promo_label": "Giảm tiền trực tiếp",
-      "promo_badge": "Hoàn đến 105.000đ · hạn 17/02",
-      "discount_vnd": 105000,
-      "conditions": "Hoàn tiền dành cho khách hàng thanh toán bằng thẻ Vietcombank Visa/JCB qua Apple Pay tại hệ thống cửa hàng Phúc Long. Chỉ một cái chạm iPhone hoặc Apple Watch, ly trà, ly cà phê quen thuộc đã sẵn sàng, kèm ưu đãi hoàn…",
-      "da_nang_branches": [
-        "59 Nguyễn Văn Linh, Hải Châu, Đà Nẵng",
-        "Tầng 1 Vincom Plaza, 910A Ngô Quyền, Sơn Trà, Đà Nẵng"
-      ],
-      "starts_at": "2026-11-18",
-      "expires_at": "2027-02-17",
-      "source": "phuclong.com.vn",
-      "source_url": "https://phuclong.com.vn/khuyen-mai/-20261201065900",
-      "observed_at": "2026-12-02T11:51:45.361Z",
-      "official_source": true
-    },
-    {
-      "id": "vp:highlands:pct:giam-20-cho-hoa-don-tu-500k:2026-12-30",
-      "chain_id": "highlands",
-      "chain_name": "Highlands Coffee",
-      "category": "drink",
-      "title": "Giảm 20% cho hoá đơn từ 500K, từ 14h đến 17h",
-      "promo_type": "pct",
-      "promo_label": "Giảm phần trăm",
-      "promo_badge": "Giảm 20% · hạn 30/12",
-      "discount_pct": 20,
-      "min_spend_vnd": 500000,
-      "conditions": "Đơn tối thiểu 500.000đ. 14:00–17:00. Chỉ áp dụng trong khung giờ 14h–17h. Áp dụng cho Cà phê truyền thống, Trà, Freeze, PhinĐI, MatchaĐI, cà phê máy, các loại bánh, món thêm và topping. Lấy mã qua Zalo mini app…",
-      "da_nang_branches": [
-        "74 Bạch Đằng, Hải Châu, Đà Nẵng",
-        "239 Điện Biên Phủ, Thanh Khê, Đà Nẵng",
-        "459 Tôn Đức Thắng, Liên Chiểu, Đà Nẵng"
-      ],
-      "da_nang_excluded": [
-        "233 Nguyễn Văn Thoại, VTV8 2 (Đà Nẵng)",
-        "Bà Nà Hills (Đà Nẵng)"
-      ],
-      "starts_at": "2026-12-01",
-      "expires_at": "2026-12-30",
-      "source": "2ly.vn",
-      "source_url": "https://2ly.vn/highlands-coffee#ma-19",
-      "observed_at": "2026-12-02T11:51:45.361Z",
-      "official_source": false,
-      "campaign_id": "6709203674879803188",
-      "merchant": "highland_antsomi_zalo",
-      "affiliate_url": "https://go.isclix.com/deep_link/7056405346456083290/6709203674879803188?utm_source=jayt43&utm_medium=affiliate&url=https%3A%2F%2Fzalo.me%2Fs%2F327411629127312067%2Fgames%2Faffiliate",
-      "affiliate_source": "accesstrade-approved"
-    },
-    {
-      "id": "vp:highlands:pct:giam-50-toi-da-100k-khi-tra:2026-12-31",
-      "chain_id": "highlands",
-      "chain_name": "Highlands Coffee",
-      "category": "drink",
-      "title": "Giảm 50% (tối đa 100K) khi trả bằng thẻ tín dụng Vietcombank JCB",
-      "promo_type": "pct",
-      "promo_label": "Giảm phần trăm",
-      "promo_badge": "Giảm tối đa 100.000đ (50%) · hạn 31/12",
-      "discount_vnd": 100000,
-      "discount_pct": 50,
-      "conditions": "Thanh toán hoá đơn bằng thẻ tín dụng Vietcombank JCB (thẻ vật lý hoặc Apple Pay) tại cửa hàng Highlands Coffee, giảm 50% tối đa 100.000đ, trừ thẳng khi thanh toán. Áp dụng mọi sản phẩm, được cộng với chương trình khác…",
-      "da_nang_branches": [
-        "74 Bạch Đằng, Hải Châu, Đà Nẵng",
-        "239 Điện Biên Phủ, Thanh Khê, Đà Nẵng",
-        "459 Tôn Đức Thắng, Liên Chiểu, Đà Nẵng"
-      ],
-      "starts_at": "2026-07-01",
-      "expires_at": "2026-12-31",
-      "source": "2ly.vn",
-      "source_url": "https://2ly.vn/highlands-coffee#ma-14",
-      "observed_at": "2026-12-02T11:51:45.361Z",
-      "official_source": false,
-      "campaign_id": "6709203674879803188",
-      "merchant": "highland_antsomi_zalo",
-      "affiliate_url": "https://go.isclix.com/deep_link/7056405346456083290/6709203674879803188?utm_source=jayt43&utm_medium=affiliate&url=https%3A%2F%2Fzalo.me%2Fs%2F327411629127312067%2Fgames%2Faffiliate",
-      "affiliate_source": "accesstrade-approved"
-    },
-    {
-      "id": "vp:sushi-world:pct:sushi-world-da-nang-giam-10-thuc:2026-12-31",
-      "chain_id": "sushi-world",
-      "chain_name": "Sushi World Đà Nẵng",
-      "category": "restaurant",
-      "title": "Sushi World Đà Nẵng giảm 10% thực đơn tại Đà Nẵng",
-      "promo_type": "pct",
-      "promo_label": "Giảm phần trăm",
-      "promo_badge": "Giảm 10% · hạn 31/12",
-      "discount_pct": 10,
-      "conditions": "Đặt bàn trước qua PasGo. Áp dụng hết 31/12/2026 Sản phẩm Ưu đãi Áp dụng Tất cả menu (Không bao gồm set lunch) - 10% Thứ 2 - Thứ 6",
-      "da_nang_branches": [
-        "10 Phan Bội Châu, Hải Châu, Đà Nẵng"
-      ],
-      "starts_at": "2026-12-02",
-      "expires_at": "2026-12-31",
-      "source": "pasgo.vn",
-      "source_url": "https://pasgo.vn/nha-hang/sushi-world-phan-boi-chau-4731",
-      "observed_at": "2026-12-02T11:51:45.361Z",
-      "official_source": false
-    },
-    {
-      "id": "vp:thai-market:pct:thai-market-da-nang-giam-15-thuc:2026-12-31",
-      "chain_id": "thai-market",
-      "chain_name": "Thai Market Đà Nẵng",
-      "category": "restaurant",
-      "title": "Thai Market Đà Nẵng giảm 15% thực đơn tại Đà Nẵng",
-      "promo_type": "pct",
-      "promo_label": "Giảm phần trăm",
-      "promo_badge": "Giảm 15% · hạn 31/12",
-      "discount_pct": 15,
-      "conditions": "Áp dụng đến hết 31/12/2026 Sản phẩm Ưu đãi Áp dụng Tất cả menu Giảm 5% (tối đa 100.000đ ) Đặt bàn trước 24 tiếng so với",
-      "da_nang_branches": [
-        "17 Yên Bái, Hải Châu, Đà Nẵng"
-      ],
-      "starts_at": "2026-12-02",
-      "expires_at": "2026-12-31",
-      "source": "pasgo.vn",
-      "source_url": "https://pasgo.vn/nha-hang/thai-market-restaurant-yen-bai-5615",
-      "observed_at": "2026-12-02T11:51:45.361Z",
-      "official_source": false
-    },
-    {
-      "id": "vp:dominos:combo:deal-doi-banh-dinh-chi-tu-50:2026-12-31",
-      "chain_id": "dominos",
-      "chain_name": "Domino's Pizza",
-      "category": "fast_food",
-      "title": "Deal Đôi Bánh Đỉnh - Chỉ Từ 50.000VND/Người",
-      "promo_type": "combo",
-      "promo_label": "Combo ưu đãi",
-      "promo_badge": "Combo 118.000đ · hạn 31/12",
-      "combo_price_vnd": 118000,
-      "per_person_vnd": 50000,
-      "conditions": "* Deal 2 Pizza size S 118.000VND (Giá gốc: 210.000VND) dành cho 2 người * Deal 2 Pizza size M 198.000VND (Giá gốc: 370.000VND) dành cho 3-4 người * Deal 2 Pizza size L 318.000VND (Giá gốc: 510.000VND) dành cho 5-6…",
-      "da_nang_branches": [
-        "Nguyễn Văn Linh, Hải Châu, Đà Nẵng",
-        "Ngô Quyền, Sơn Trà, Đà Nẵng"
-      ],
-      "starts_at": "2026-09-01",
-      "expires_at": "2026-12-31",
-      "source": "dominos.vn",
-      "source_url": "https://dominos.vn/promotion-listing/deal-doi",
-      "observed_at": "2026-12-02T11:51:45.361Z",
-      "official_source": true
     }
   ]
 }

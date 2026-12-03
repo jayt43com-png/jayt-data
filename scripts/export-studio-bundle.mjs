@@ -4975,8 +4975,11 @@ export async function exportStudioBundle({
    jollibee: registerShopeeSearchRoute('voucher jollibee'),
    buffet: registerShopeeSearchRoute('voucher buffet gogi manwah dookki'),
    buffetLaz: registerLazadaSearchRoute('voucher gogi kichi manwah'),
-   cinema: registerShopeeSearchRoute('voucher ve xem phim cgv lotte')
+   cinema: registerShopeeSearchRoute('voucher ve xem phim cgv lotte'),
+   pizzahut: registerShopeeSearchRoute('voucher pizza hut')
   };
+  // 03/12: ưu đãi Pizza Hut (trang chủ) chưa có thẻ quán Đà Nẵng → cần đường /go JayT để lên khối E-voucher; không ghi vào bundle.
+  Object.defineProperty(snapshot, '__evoucherRoutes', {value: evoucherRoutes, enumerable: false, configurable: true});
 
   // 03/12 TDH: ưu tiên giờ thật (opening_hours); nhãn trạng thái "Đóng cửa · mở 06:00" không còn bị gắn giờ đóng 22:30 tự đặt
   const cleanVenueHoursLabel = (rawHours, defaultHours = '07:00 - 22:30', realHours = '') => venueHoursLabel(rawHours, realHours, defaultHours);
@@ -6936,6 +6939,10 @@ export async function exportStudioBundle({
    ?? await readJsonOptional(fileURLToPath(new URL('../state/out/venue-promos.json', import.meta.url)));
   if (vpDoc) {
    const {attachVenuePromosToDanang} = await import('../lib/venue-promos.mjs');
+   const phGo = snapshot.__evoucherRoutes?.pizzahut;
+   if (phGo && Array.isArray(vpDoc.items)) {
+    for (const it of vpDoc.items) if (it && it.chain_id === 'pizza-hut' && !it.go_path && !it.goPath) it.go_path = phGo;
+   }
    venuePromos = attachVenuePromosToDanang(snapshot, vpDoc, {now}).activePromos;
    try {
     const {attachVenuePromosAndCampaignsToDanang} = await import('./at-campaigns-promos-job.mjs');

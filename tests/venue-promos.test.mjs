@@ -458,3 +458,22 @@ test('pizza hut homepage promos: daily recheck label, expiry tomorrow, member ne
   assert.equal(collectVenuePromos(raw, { now: Date.parse('2026-12-05T10:00:00Z') }).items.length, 0);
   assert.deepEqual(parsePizzaHutHomePromos('<html></html>', { now }), []);
 });
+test('lotteria promo pages: dated member deal kept with honest badge, undated/expired dropped', async () => {
+  const { parseLotteriaPromoPages } = await import('../lib/venue-promos.mjs');
+  const now = Date.parse('2026-12-03T10:00:00Z');
+  const pages = [
+    { url: 'https://www.lotteria.vn/promotion/memberday', title: '[MEMBERDAY] THỨ 4 NGẬP DEAL- VIP GIẢM 20&, MEMBER GIẢM 10% 15/07/2026 Xem thêm', text: 'Memberday. Thứ 4 hàng tuần - Giảm bill không giới hạn (15.07 - 31.12.2026) - Giảm 10% cho Thành viên MEMBER - Giảm 20% cho Thành viên VIP * Lưu ý: Không áp dụng cùng CTKM khác. Quay lại Chọn khu vực HCM' },
+    { url: 'https://www.lotteria.vn/promotion/lunch', title: "RIA'S LUNCH 11/05/2026", text: 'Combo trưa chỉ từ 39K. Chương trình diễn ra từ ngày 11/05 - 30/06/2026. Áp dụng tại cửa hàng.' },
+    { url: 'https://www.lotteria.vn/promotion/app', title: 'MỪNG 1 TRIỆU THÀNH VIÊN MUA 1 TẶNG 1', text: 'App Lotteria cán mốc 1.000.000 lượt đăng ký, mua 1 tặng 1.' },
+    { url: 'https://evil.example.com/promotion/x', title: 'Giảm 90%', text: 'Từ 01/12 - 31/12/2026 giảm 90%' },
+  ];
+  const raw = parseLotteriaPromoPages(pages, { now });
+  assert.equal(raw.length, 3);
+  const doc = collectVenuePromos(raw, { now });
+  assert.equal(doc.items.length, 1);
+  const it = doc.items[0];
+  assert.equal(it.chain_id, 'lotteria');
+  assert.equal(it.promo_badge, 'Thành viên giảm 10–20% thứ 4 · hạn 31/12');
+  assert.ok(!/xem thêm|15\/07/i.test(it.title));
+  assert.equal(it.expires_at, '2026-12-31');
+});
