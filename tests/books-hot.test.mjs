@@ -66,8 +66,8 @@ test('sách bán chạy ngoài 5 nhu cầu (văn học) vẫn vào kho kệ chun
 });
 
 test('link sách bán chạy được đưa vào khâu kiểm redirect, chỉ dòng AVAILABLE có số bán', () => {
- const ok = {id: 'book-tiki-1', fixtureOnly: false, status: 'AVAILABLE', popularity: {sold: 500}, affiliate_url: AFF, source_url: 'https://tiki.vn/sach-a-p415822.html?spid=118954', product_id: '415822', spid: '118954', title: 'A', price_vnd: 1, listing_price_vnd: 2};
- const rows = bookCandidateLinkRows({candidates: [ok, {...ok, id: 'h', status: 'HELD'}, {...ok, id: 'p', popularity: null}, {...ok, id: 'f', fixtureOnly: true}]});
+ const ok = {id: 'book-tiki-1', fixtureOnly: false, status: 'AVAILABLE', popularity: {sold: 500}, affiliate_url: AFF, source_url: 'https://tiki.vn/sach-a-p415822.html?spid=118954', product_id: '415822', spid: '118954', title: 'A', price_vnd: 1, listing_price_vnd: 2, observed_at: '2026-12-03T13:00:00.000Z'};
+ const rows = bookCandidateLinkRows({candidates: [ok, {...ok, id: 'h', status: 'HELD'}, {...ok, id: 'p', popularity: null}, {...ok, id: 'f', fixtureOnly: true}]}, {now: NOW});
  assert.deepEqual(rows.map(r => r.id), ['book-tiki-1']);
  assert.equal(rows[0].platform, 'tiki'); assert.equal(rows[0].product_url, ok.source_url);
  assert.equal(guardRecord(rows[0], {now: NOW}).status, 'AVAILABLE');
@@ -87,4 +87,23 @@ test('kệ sách nhận sách Shopee/Lazada/TikTok từ kệ deal: chỉ sách t
  assert.ok(bookHotScore(out[0]) > 0, 'sàn khác: % bớt × lượt đánh giá');
  assert.equal(bookHotScore({...out[1], popularity: undefined}), 0);
  assert.ok(bookHotScore({priceVnd: 143400, price_original: 239000, popularity: {sold: 29284, rating: 4.8}}) > bookHotScore(out[0]));
+});
+test('bookCandidateLinkRows carries observed_at so publicationGate never holds the whole batch', async () => {
+  const { bookCandidateLinkRows } = await import('../scripts/cloud-feed-jobs.mjs');
+  const now = Date.parse('2026-12-03T16:00:00Z');
+  const base = { fixtureOnly: false, status: 'AVAILABLE', popularity: { sold: 500 }, affiliate_url: 'https://go.isclix.com/deep_link/1/2?url=x', source_url: 'https://tiki.vn/a-p1.html?spid=2', title: 'Sách A', price_vnd: 60000, listing_price_vnd: 100000 };
+  const rows = bookCandidateLinkRows({ candidates: [
+    { ...base, id: 'ok', observed_at: '2026-12-03T15:00:00Z' },
+    { ...base, id: 'old', observed_at: '2026-11-28T15:00:00Z' },
+    { ...base, id: 'none' },
+    { ...base, id: 'nopop', popularity: null, observed_at: '2026-12-03T15:00:00Z' },
+  ] }, { now });
+  assert.deepEqual(rows.map((r) => r.id), ['ok']);
+  assert.equal(rows[0].observed_at, '2026-12-03T15:00:00Z');
+});
+
+test('hotListingRow does not double the -p<id> suffix already in url_key', async () => {
+  const { hotListingRow } = await import('../lib/books-hot.mjs');
+  const row = hotListingRow({ id: 273819808, url_key: 'sach-tam-ly-hoc-ve-tien-p273819808', seller_product_id: 75953558, price: 60000, list_price: 100000, quantity_sold: { value: 500 }, rating_average: 4.8, inventory_status: 'available', name: 'Sách Tâm Lý Học Về Tiền' }, { prefix: 'https://go.isclix.com/deep_link/1/4348614231480407268?url=', category: 870, now: Date.parse('2026-12-03T16:00:00Z') });
+  if (row) assert.ok(!/-p273819808-p273819808/.test(row.source_url || JSON.stringify(row)));
 });
