@@ -1,0 +1,26 @@
+{
+ "schema": "lazada-portal-offers-v1",
+ "platform": "lazada",
+ "observed_at": "2026-12-03T19:29:13.056Z",
+ "source": "lazada.vn search listing /catalog/?ajax=true read in Chromium (qa/lazada-catalog-harvest.cjs)",
+ "price_verification": "LAZADA_SEARCH_LISTING_READ",
+ "count": 0,
+ "stats": {
+  "requests": 3,
+  "rows": 120,
+  "blocked": false,
+  "perQuery": {
+   "tiểu thuyết": 0,
+   "manga": 0,
+   "sách kinh tế": 0
+  }
+ },
+ "reasons": {
+  "PCT": 34,
+  "PRICE": 67,
+  "RATING": 11,
+  "NOT_DOMESTIC": 7,
+  "NOT_BOOK": 1
+ },
+ "offers": []
+}
