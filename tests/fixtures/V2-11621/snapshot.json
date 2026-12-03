@@ -1,0 +1,13 @@
+{
+ "schema": "site-snapshot-v1",
+ "fixtureOnly": true,
+ "generatedAt": "2026-12-03T00:00:00Z",
+ "shelves": [
+  {"id": "deals", "items": [{"id": "deal-1", "image": "https://salt.tikicdn.com/product/deal.jpg", "source": "fixture", "observed_at": "2026-12-03T00:00:00Z"}]},
+  {"id": "books", "items": [{"id": "book-1", "cover": "https://salt.tikicdn.com/product/book.jpg", "source": "fixture", "observed_at": "2026-12-03T00:00:00Z"}]},
+  {"id": "danang-places", "items": [{"id": "place-1", "image": "/img/0123456789.webp", "source": "fixture", "observed_at": "2026-12-03T00:00:00Z"}]},
+  {"id": "danang-cinemas", "items": [{"id": "cinema-1", "poster": {"src": "https://cinema.example.org/film.jpg", "credit": "fixture"}, "source": "fixture", "observed_at": "2026-12-03T00:00:00Z"}]},
+  {"id": "danang-events", "items": [{"id": "event-1", "image": {"src": "https://events.example.org/event.jpg", "source": "fixture"}, "source": "fixture", "observed_at": "2026-12-03T00:00:00Z"}]},
+  {"id": "danang-coffee", "items": [{"id": "coffee-1", "media": {"src": "https://coffee.example.org/venue.webp", "fallback": {"active": false}}, "source": "fixture", "observed_at": "2026-12-03T00:00:00Z"}]}
+ ]
+}

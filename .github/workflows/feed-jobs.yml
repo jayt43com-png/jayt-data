@@ -124,7 +124,7 @@ jobs:
         if: env.FIXTURES == 'true'
         run: node scripts/cloud-feed-jobs.mjs --fixtures
       - name: Image acquisition and rollback regression gates (offline)
-        run: node --test tests/image-auto-harvester.test.mjs tests/image-picker.test.mjs tests/anh-that-coverage.test.mjs
+        run: node --test tests/image-auto-harvester.test.mjs tests/image-picker.test.mjs tests/anh-that-coverage.test.mjs tests/check-real-photos.test.mjs
       - name: Coupon basket optimizer gates (offline)
         run: node --test tests/coupon-basket-optimizer.test.mjs tests/basket-filler-and-groupbuy.test.mjs tests/coupon-votes.test.mjs
       - name: Assistant and evening combos gates at four Vietnamese time slots (offline)
@@ -287,6 +287,14 @@ jobs:
             node scripts/snapshot-gate.mjs
           else
             node scripts/snapshot-gate.mjs --input state/cloud/snapshot-input.json --snapshot state/cloud/site-snapshot.json --routes state/cloud/snapshot-routes.json
+          fi
+      - name: Real photo coverage for all six blocks (offline)
+        if: always() && (env.FIXTURES == 'true' || steps.collect.outcome != 'skipped')
+        run: |
+          if [ "$FIXTURES" = "true" ]; then
+            node scripts/check-real-photos.mjs --snapshot src/site-snapshot.json
+          else
+            node scripts/check-real-photos.mjs --snapshot state/cloud/site-snapshot.json
           fi
       - name: Report top eight deals with evidence from at least three platforms
         if: always() && (env.FIXTURES == 'true' || steps.collect.outcome != 'skipped')
