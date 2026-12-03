@@ -6,6 +6,34 @@ import {loadLazadaPortalCandidates} from './cloud-feed-jobs.mjs';
 import {computeBestHoursReport} from './best-hours-job.mjs';
 import {currentBestHours} from '../lib/best-hours.mjs';
 import {hotScore} from '../lib/books-hot.mjs';
+
+// 03/12 Chủ tịch: sách Shopee/Lazada/TikTok đã là deal hợp lệ (giá, link /go, ảnh) thì cũng lên kệ sách; bớt >= 20%, không trùng.
+const MARKET_BOOK = /(^|[\s[(【])(sách|tiểu thuyết|truyện tranh|truyện|manga|light novel|combo sách)/iu;
+const NOT_MARKET_BOOK = /kệ sách|giá sách|túi|bìa bọc|bọc sách|đèn|kẹp sách|bút|balo|sách vải|máy đọc|sách bò|lau bảng|voucher|giảm \d|mã giảm/iu;
+export function marketplaceBookItems(shelves, existing = []) {
+ const seen = new Set((existing ?? []).map(item => item?.id)), out = [];
+ for (const shelf of Array.isArray(shelves) ? shelves : []) {
+  if (!['deals', 'quick-picks'].includes(shelf?.id)) continue;
+  for (const item of shelf.items ?? []) {
+   const title = String(item?.title ?? '');
+   if (!item || seen.has(item.id) || !['shopee', 'lazada', 'tiktokshop', 'tiktok'].includes(item.platform) || !MARKET_BOOK.test(title) || NOT_MARKET_BOOK.test(title)) continue;
+   const price = Number(item.priceVnd), orig = Number(item.price_original);
+   const pct = orig > price && price > 0 ? Math.round(100 * (orig - price) / orig) : Number(item.sale_pct_declared);
+   if (!(pct >= 20) || !item.goPath) continue;
+   seen.add(item.id);
+   const pop = Number(item.sold_count ?? item.units_sold ?? item.review_count ?? item.rating_count);
+   out.push({...item, ...(pop > 0 ? {popularity: {sold: pop, rating: item.rating ?? null}} : {})});
+  }
+ }
+ return out;
+}
+// Điểm hot cho thẻ kệ sách: Tiki có giá gốc thật; sàn khác dùng % bớt sàn công bố × lượt bán/đánh giá.
+export function bookHotScore(item) {
+ const s = hotScore({price_vnd: item?.priceVnd, listing_price_vnd: item?.price_original, popularity: item?.popularity});
+ if (s > 0) return s;
+ const pct = Number(item?.sale_pct_declared), pop = Number(item?.popularity?.sold);
+ return pct >= 20 && pop > 0 ? pct * (1 + Math.log10(1 + pop)) : 0;
+}
 import {currentPlatformLeads} from '../lib/platform-lead-by-category.mjs';
 import {captureLeadWeek, recordsFromCrossMarketLookup} from '../lib/platform-lead-week.mjs';
 import {renderCopy} from '../lib/copy-bank.mjs';
@@ -3633,7 +3661,9 @@ export async function exportStudioBundle({
  for (const shelf of snapshot.shelves) {
   if (shelf.id === 'books' || shelf.id.startsWith('vouchers-')) {
    const kept = [];
-   const sourceItems = (shelf.items?.length ? shelf.items : (supplementSnapshot?.shelves?.find(s => s.id === shelf.id)?.items ?? []));
+   let sourceItems = (shelf.items?.length ? shelf.items : (supplementSnapshot?.shelves?.find(s => s.id === shelf.id)?.items ?? []));
+   // 03/12 Chủ tịch: kệ sách có cả sách Shopee, Lazada, TikTok (deal đã qua cổng giá + link), không chỉ Tiki.
+   if (shelf.id === 'books') sourceItems = [...sourceItems, ...marketplaceBookItems(snapshot.shelves, sourceItems)];
    for (const item of sourceItems) {
     if (isExcludedJunkSku(item)) continue;
     const ck = parseTimeMs(item.source?.checkedAt), exp = parseTimeMs(item.expiresAt);
@@ -3658,8 +3688,9 @@ export async function exportStudioBundle({
      }
      let bookImg = item.image || (typeof rawImg === 'string' && rawImg.startsWith('/assets/deals/') ? rawImg : null);
      let bookMedia = item.media;
-     if (rawImg && allowedMarketplaceImageUrl(rawImg, 'tiki')) {
-      const harvestedBook = await harvestProductImage(rawImg, 'tiki', harvestOpts);
+     const bookPlatform = ['shopee', 'lazada', 'tiktokshop', 'tiktok'].includes(item.platform) ? item.platform : 'tiki';
+     if (rawImg && allowedMarketplaceImageUrl(rawImg, bookPlatform)) {
+      const harvestedBook = await harvestProductImage(rawImg, bookPlatform, harvestOpts);
       if (harvestedBook) {
        bookImg = harvestedBook.localPath;
        bookMedia = buildLocalMedia({...item, title: cleanedBookTitle}, harvestedBook.localPath);
@@ -3730,7 +3761,7 @@ export async function exportStudioBundle({
      const childB = (isChildrenBook(b) || /đọc\s+cùng\s+con|thiếu\s+nhi|cho\s+bé/iu.test(b.read_when?.text || '')) ? 1 : 0;
      if (childA !== childB) return childA - childB;
      // 03/12 Chủ tịch: sách bán chạy giảm sâu (số bán Tiki) đứng trước.
-     const hotA = hotScore({price_vnd: a.priceVnd, listing_price_vnd: a.price_original, popularity: a.popularity}), hotB = hotScore({price_vnd: b.priceVnd, listing_price_vnd: b.price_original, popularity: b.popularity});
+     const hotA = bookHotScore(a), hotB = bookHotScore(b);
      if (hotA !== hotB) return hotB - hotA;
      const imgA = a.image ? 1 : 0, imgB = b.image ? 1 : 0;
      if (imgA !== imgB) return imgB - imgA;

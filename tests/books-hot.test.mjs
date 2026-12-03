@@ -72,3 +72,19 @@ test('link sách bán chạy được đưa vào khâu kiểm redirect, chỉ d�
  assert.equal(rows[0].platform, 'tiki'); assert.equal(rows[0].product_url, ok.source_url);
  assert.equal(guardRecord(rows[0], {now: NOW}).status, 'AVAILABLE');
 });
+
+import {marketplaceBookItems, bookHotScore} from '../scripts/export-studio-bundle.mjs';
+test('kệ sách nhận sách Shopee/Lazada/TikTok từ kệ deal: chỉ sách thật, bớt >= 20%, có /go, không trùng', () => {
+ const deal = (id, platform, title, over = {}) => ({id, platform, title, priceVnd: 80000, sale_pct_declared: 30, goPath: '/go/snapshot-' + id, ...over});
+ const shelves = [{id: 'deals', items: [
+  deal('a', 'lazada', 'Sách Nhà Giả Kim (Tái Bản)', {review_count: 120, rating: 4.9}), deal('b', 'shopee', 'Kệ sách gỗ 3 tầng'), deal('c', 'tiktokshop', 'Truyện tranh Doraemon tập 1'),
+  deal('d', 'shopee', 'Sách Đắc Nhân Tâm', {sale_pct_declared: 10}), deal('e', 'lazada', 'Tiểu thuyết Rừng Na Uy', {goPath: null}), deal('f', 'tiki', 'Sách Tiki đã có'),
+  deal('g', 'shopee', 'Sách Cây Cam Ngọt Của Tôi', {priceVnd: 70000, price_original: 108000, sale_pct_declared: undefined})]},
+  {id: 'books', items: [{id: 'a', platform: 'lazada', title: 'x'}]}];
+ const out = marketplaceBookItems(shelves, [{id: 'c'}]);
+ assert.deepEqual(out.map(i => i.id), ['a', 'g']);
+ assert.deepEqual(out[0].popularity, {sold: 120, rating: 4.9});
+ assert.ok(bookHotScore(out[0]) > 0, 'sàn khác: % bớt × lượt đánh giá');
+ assert.equal(bookHotScore({...out[1], popularity: undefined}), 0);
+ assert.ok(bookHotScore({priceVnd: 143400, price_original: 239000, popularity: {sold: 29284, rating: 4.8}}) > bookHotScore(out[0]));
+});
