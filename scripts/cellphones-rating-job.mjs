@@ -10,6 +10,7 @@ import {parseCellphonesRating, cellphonesPdpUrl, cellphonesKey, CPS_RATING_MAX_A
 
 const ROOT = resolve(dirname(fileURLToPath(import.meta.url)), '..');
 const LIMIT = Number(process.env.CPS_RATING_LIMIT || 80);
+const CPS_NONE_TTL_MS = 3 * 24 * 3600000;
 const readJson = async p => { try { return JSON.parse(await readFile(p, 'utf8')); } catch { return null; } };
 const sleep = ms => new Promise(r => setTimeout(r, ms));
 
@@ -17,11 +18,14 @@ export async function runCellphonesRating({root = ROOT, fetchImpl = fetch, now =
   const gates = await readJson(join(root, 'state/cloud/results/deal-cellphones-gates.json'));
   const recs = Array.isArray(gates?.acceptedRecords) ? gates.acceptedRecords : [];
   const outPath = join(root, 'state/out/cellphones-ratings.json');
-  const prev = (await readJson(outPath))?.ratings || {};
+  const prevOut = await readJson(outPath); const prev = prevOut?.ratings || {};
+  // 03/12 TĐH: món trang có mà chưa có đánh giá -> nhớ 3 ngày, lượt sau thử món khác (trước đó 80 món đầu bị thử lại mãi, 460 món còn lại không tới lượt)
+  const none = {};
+  for (const [k, at0] of Object.entries(prevOut?.none || {})) { const at = Date.parse(at0); if (Number.isFinite(at) && now - at <= CPS_NONE_TTL_MS) none[k] = at0; }
   const ratings = {};
   for (const [k, r] of Object.entries(prev)) { const at = Date.parse(r?.observedAt || ''); if (Number.isFinite(at) && now - at <= CPS_RATING_MAX_AGE_MS) ratings[k] = r; }
   const todo = recs.map(r => ({key: r?.product_id ? cellphonesKey(r.product_id) : '', url: cellphonesPdpUrl(r), pct: Number(r?.discount_rate) || 0}))
-    .filter(x => x.key && x.url && !ratings[x.key]).sort((a, b) => b.pct - a.pct).slice(0, limit);
+    .filter(x => x.key && x.url && !ratings[x.key] && !none[x.key]).sort((a, b) => b.pct - a.pct).slice(0, limit);
   let fetched = 0, found = 0, failed = 0;
   const queue = todo.slice();
   const worker = async () => {
@@ -29,7 +33,7 @@ export async function runCellphonesRating({root = ROOT, fetchImpl = fetch, now =
       try {
         const res = await fetchImpl(x.url, {headers: {'User-Agent': 'Mozilla/5.0 (compatible; JayT/1.0)', Accept: 'text/html'}, signal: AbortSignal.timeout(15000)});
         fetched++;
-        if (res.ok) { const r = parseCellphonesRating(await res.text()); if (r) { ratings[x.key] = {...r, sourceUrl: x.url, observedAt: new Date(now).toISOString()}; found++; } }
+        if (res.ok) { const r = parseCellphonesRating(await res.text()); if (r) { ratings[x.key] = {...r, sourceUrl: x.url, observedAt: new Date(now).toISOString()}; found++; } else none[x.key] = new Date(now).toISOString(); }
         else failed++;
       } catch { failed++; }
       if (delayMs) await sleep(delayMs);
@@ -38,8 +42,8 @@ export async function runCellphonesRating({root = ROOT, fetchImpl = fetch, now =
   await Promise.all([worker(), worker()]);
   const total = Object.keys(ratings).length;
   await mkdir(dirname(outPath), {recursive: true});
-  await writeFile(outPath, JSON.stringify({observed_at: new Date(now).toISOString(), provider: 'CELLPHONES_PDP_JSONLD', ratings}, null, 1));
-  return {status: total ? 'READY' : 'EMPTY', candidates: recs.length, tried: todo.length, fetched, found, failed, total};
+  await writeFile(outPath, JSON.stringify({observed_at: new Date(now).toISOString(), provider: 'CELLPHONES_PDP_JSONLD', ratings, none}, null, 1));
+  return {status: total ? 'READY' : 'EMPTY', candidates: recs.length, tried: todo.length, fetched, found, failed, total, none: Object.keys(none).length};
 }
 
 if (process.argv[1] && resolve(process.argv[1]) === fileURLToPath(import.meta.url)) {

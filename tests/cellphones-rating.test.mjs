@@ -59,3 +59,22 @@ test('job: đọc trang, ghi tệp, giữ bản cũ còn hạn, 0 sao -> EMPTY',
   const r3 = await runCellphonesRating({root, fetchImpl: async () => ({ok: false}), now: Date.parse('2026-12-20T04:00:00Z'), delayMs: 0});
   assert.equal(r3.status, 'EMPTY');
 });
+
+test('job: món chưa có đánh giá được nhớ 3 ngày, lượt sau thử món khác (không kẹt ở 80 món đầu)', async () => {
+  const root = await mkdtemp(join(tmpdir(), 'cps-none-'));
+  await mkdir(join(root, 'state/cloud/results'), {recursive: true});
+  const u = id => `https://go.isclix.com/d/1?url=https%3A%2F%2Fcellphones.com.vn%2F${id}.html`;
+  await writeFile(join(root, 'state/cloud/results/deal-cellphones-gates.json'), JSON.stringify({acceptedRecords: [
+    {product_id: 'a', discount_rate: 50, affiliate_url: u('a')}, {product_id: 'b', discount_rate: 10, affiliate_url: u('b')}]}));
+  const seen = [];
+  const fetchImpl = async url => { seen.push(url); return {ok: true, text: async () => /b\.html/.test(url) ? '{"aggregateRating":{"ratingValue":"4.5","reviewCount":"9"}}' : '<html></html>'}; };
+  const t0 = Date.parse('2026-12-03T04:00:00Z');
+  const r1 = await runCellphonesRating({root, fetchImpl, now: t0, limit: 1, delayMs: 0});
+  assert.equal(r1.found, 0); assert.equal(r1.none, 1);
+  const r2 = await runCellphonesRating({root, fetchImpl, now: t0 + 3600000, limit: 1, delayMs: 0});
+  assert.equal(r2.found, 1, 'lượt 2 thử món b, không thử lại a');
+  assert.match(seen[1], /b\.html/);
+  const r3 = await runCellphonesRating({root, fetchImpl, now: t0 + 4 * 24 * 3600000, limit: 1, delayMs: 0});
+  assert.equal(r3.tried, 1, 'quá 3 ngày thì thử lại a');
+  assert.match(seen[2], /a\.html/);
+});
