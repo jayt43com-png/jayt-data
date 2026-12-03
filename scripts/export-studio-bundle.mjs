@@ -6921,6 +6921,12 @@ export async function exportStudioBundle({
   });
   meo_theo_loai = meoRes.meo_theo_loai;
  } catch (e) { console.error('meo-san-ma skipped: ' + String(e?.message ?? e).slice(0, 80)); }
+ // 03/12 TĐH: đánh giá thật cho sách (Tiki), quán (Foody), phim (Moveek) từ scripts/review-ledger-job.mjs (state/out/review-ledger.json, <= 7 ngày).
+ try {
+  const {attachReviews} = await import('../lib/review-ledger.mjs');
+  const rv = attachReviews(snapshot, await readJsonOptional(join(sourceRoot, 'state/out/review-ledger.json')), {now});
+  console.error('REVIEWS_ATTACHED ' + JSON.stringify(rv));
+ } catch (e) { console.error('reviews skipped: ' + String(e?.message ?? e).slice(0, 80)); }
  const bundle = {
   schema: BUNDLE_SCHEMA,
   generatedAt,

@@ -5,6 +5,7 @@
 // Env: CLOUDFLARE_API_TOKEN(_V3), CLOUDFLARE_ACCOUNT_ID; database_id đọc từ wrangler.toml. Không in khóa.
 import {readFile} from 'node:fs/promises';
 import {enrichSnapshotFromBundle} from '../lib/d1-enrich-from-bundle.mjs';
+import {attachReviews} from '../lib/review-ledger.mjs';
 
 const MAX_PAYLOAD = 9 * 1024 * 1024;
 async function main() {
@@ -26,9 +27,13 @@ async function main() {
  const snap = payload.snapshot ?? payload;
  const before = (snap.shelves || []).find(s => s?.id === 'deals')?.items?.filter(x => x?.best_coupon).length ?? 0;
  const r = enrichSnapshotFromBundle(snap, bundle.snapshot ?? bundle, {now: Date.now()});
+ // 03/12: đánh giá thật (sách Tiki, quán Foody, phim Moveek) vào D1 cùng lượt
+ let rv = {books: 0, venues: 0, films: 0};
+ try { rv = attachReviews(snap, JSON.parse(await readFile('state/out/review-ledger.json', 'utf8')), {now: Date.now()}); } catch {}
+ r.items += rv.books + rv.venues + rv.films;
  const after = (snap.shelves || []).find(s => s?.id === 'deals')?.items?.filter(x => x?.best_coupon).length ?? 0;
  const text = JSON.stringify(payload);
- const info = {items: r.items, coupons: r.coupons, cross: r.cross, dealsWithCoupon: `${before}->${after}`, bytes: text.length, generatedAt: snap.generatedAt};
+ const info = {items: r.items, coupons: r.coupons, cross: r.cross, reviews: rv, dealsWithCoupon: `${before}->${after}`, bytes: text.length, generatedAt: snap.generatedAt};
  if (!r.items) { console.log(JSON.stringify({status: 'NOTHING', ...info})); return; }
  if (text.length > MAX_PAYLOAD) { console.log(JSON.stringify({status: 'HELD_SIZE', ...info})); process.exitCode = 2; return; }
  if (dry || !query) { console.log(JSON.stringify({status: 'DRY_RUN', ...info})); return; }
