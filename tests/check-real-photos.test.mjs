@@ -5,6 +5,7 @@ import {tmpdir} from 'node:os';
 import {join} from 'node:path';
 import {spawnSync} from 'node:child_process';
 import {checkRealPhotos, PHOTO_BLOCKS} from '../scripts/check-real-photos.mjs';
+import {movieShowtimesBlock} from '../lib/movie-showtimes-block.mjs';
 
 const fixture = JSON.parse(await readFile(new URL('./fixtures/V2-11621/snapshot.json', import.meta.url), 'utf8'));
 const fresh = () => structuredClone(fixture);
@@ -195,6 +196,41 @@ test('hợp đồng bắt lỗi: cố ý tắt điều kiện chặn placeholder
  const broken = await import(`data:text/javascript;base64,${Buffer.from(mutated).toString('base64')}`);
  assert.equal(broken.checkRealPhotos(input).status, 'PASS');
  assert.throws(() => assert.equal(broken.checkRealPhotos(input).status, 'FAIL'), assert.AssertionError);
+});
+
+test('movieShowtimes: phim thiếu poster phải thất bại dù sáu kệ đủ ảnh', () => {
+ const input = fresh(), now = Date.parse('2026-11-21T10:00:00Z');
+ input.movieShowtimes = movieShowtimesBlock({observed_at: '2026-11-21T09:00:00Z', cinemas: [{
+  cinema_id: 'metiz-danang', name: 'Metiz Đà Nẵng', source_url: 'https://metiz.vn/Film/PartialMovieShowTime?sId=1',
+  booking_url: 'https://metiz.vn/lich-chieu-phim.html', days: [{date: '2026-11-21', movies: [{
+   title: 'KẺ HỒI SINH', rating: 'T16', slots: [{time: '20:05', room: 'Rạp 01', format: '3D'}]
+  }]}]
+ }]}, now);
+ const result = checkRealPhotos(input), block = result.blocks.find(row => row.block === 'danang-cinemas');
+ assert.equal(result.status, 'FAIL');
+ assert.equal(block.total, 2);
+ assert.equal(block.uncovered, 1);
+ assert.ok(result.findings.some(row => row.block === 'danang-cinemas' && row.id === 'metiz-danang:KẺ HỒI SINH' && row.reason === 'MISSING_PHOTO_WITHOUT_REASON'));
+ input.movieShowtimes[0].days[0].movies[0].poster = {src: '/img/0123456789.webp', width: 600, height: 900, credit: 'Metiz'};
+ assert.equal(checkRealPhotos(input).status, 'PASS');
+});
+
+test('danangMenu: miễn trừ dùng source_url và observed_at theo schema thật', () => {
+ const input = fresh();
+ input.danangMenu = [{id: 'dn-cf-10', shelf: 'danang-coffee', name: 'Ikigai Garden Coffee',
+  photo_reason: 'PHOTO_UNAVAILABLE_IN_LEDGER', source_url: 'https://www.foody.vn/x', observed_at: '2026-11-21T00:00:00.000Z'}];
+ const result = checkRealPhotos(input), block = result.blocks.find(row => row.block === 'danang-coffee');
+ assert.equal(result.status, 'PASS');
+ assert.equal(block.total, 2);
+ assert.equal(block.exempt, 1);
+ assert.equal(block.real_pct, 50);
+ assert.equal(block.coverage_pct, 100);
+ assert.equal(result.exemptions[0].source, input.danangMenu[0].source_url);
+ for (const change of [{source_url: ''}, {source_url: 'http://www.foody.vn/x'}, {source_url: 'https://u:p@www.foody.vn/x'},
+  {source_url: 'unknown'}, {observed_at: 'invalid'}, {photo_reason: ''}]) {
+  const invalid = structuredClone(input); Object.assign(invalid.danangMenu[0], change);
+  assert.equal(checkRealPhotos(invalid).status, 'FAIL');
+ }
 });
 
 test('CLI offline: đủ ảnh -> mã 0, sáu tỷ lệ và dưới 5 giây', () => {

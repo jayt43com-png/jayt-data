@@ -6,7 +6,16 @@ export const PHOTO_BLOCKS = Object.freeze(['deals', 'books', 'danang-places', 'd
 const object = value => value !== null && typeof value === 'object' && !Array.isArray(value);
 const text = value => typeof value === 'string' && value.trim() ? value.trim() : null;
 const observedAt = row => row?.observed_at ?? row?.source?.checkedAt;
-const recorded = row => extractImageSource(row) && typeof observedAt(row) === 'string' && Number.isFinite(Date.parse(observedAt(row)));
+const exemptionSource = row => {
+ const source = extractImageSource(row);
+ if (source) return source;
+ if (!text(row?.source_url) || /[\s<>"'\\\u0000-\u001f\u007f]/.test(row.source_url)) return null;
+ try {
+  const url = new URL(row.source_url);
+  return url.protocol === 'https:' && !url.username && !url.password && url.hostname.includes('.') ? row.source_url : null;
+ } catch { return null; }
+};
+const recorded = row => exemptionSource(row) && typeof observedAt(row) === 'string' && Number.isFinite(Date.parse(observedAt(row)));
 const knownReason = value => text(value) && value.trim().length >= 3 && value.trim().length <= 160 &&
  !/[<>\r\n]|https?:\/\/|javascript:|data:/i.test(value) &&
  !/^(?:unknown|none|null|undefined|n\/a|todo|chưa rõ|chua ro|không rõ|khong ro)$/i.test(value.trim());
@@ -63,6 +72,18 @@ export function checkRealPhotos(snapshot, options = {}) {
    if (!Array.isArray(snapshot.danangMenu)) finding(row.block, null, 'MENU_ITEMS_INVALID');
    else collections.push({items: snapshot.danangMenu.filter(item => item?.shelf === row.block), location: 'danangMenu', source: snapshot});
   }
+  if (row.block === 'danang-cinemas' && Object.hasOwn(snapshot ?? {}, 'movieShowtimes')) {
+   if (!Array.isArray(snapshot.movieShowtimes)) finding(row.block, null, 'BLOCK_ITEMS_INVALID');
+   else snapshot.movieShowtimes.forEach((cinema, cinemaIndex) => {
+    if (!Array.isArray(cinema?.days)) { finding(row.block, null, 'BLOCK_ITEMS_INVALID'); return; }
+    cinema.days.forEach((day, dayIndex) => collections.push({
+     items: Array.isArray(day?.movies) ? day.movies.map(movie => ({...movie,
+      id: text(movie?.id) ?? (text(cinema.cinema_id) && text(movie?.title) ? `${cinema.cinema_id}:${movie.title}` : null)
+     })) : day?.movies,
+     location: `movieShowtimes[${cinemaIndex}].days[${dayIndex}].movies`, source: cinema
+    }));
+   });
+  }
   if (!collections.length) finding(row.block, null, 'BLOCK_MISSING');
   for (const collection of collections) {
    if (failed(collection.source)) finding(row.block, null, 'SOURCE_FAILED');
@@ -79,7 +100,7 @@ export function checkRealPhotos(snapshot, options = {}) {
     if (missing) {
      const registered = exemptions.get(JSON.stringify([row.block, id]));
      const inline = knownReason(item?.photo_reason) && recorded(item) ? {
-      block: row.block, id, reason: item.photo_reason.trim(), source: extractImageSource(item),
+      block: row.block, id, reason: item.photo_reason.trim(), source: exemptionSource(item),
       observed_at: observedAt(item), location: 'snapshot.photo_reason'
      } : null;
      const entry = registered ?? inline;
