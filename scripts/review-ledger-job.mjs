@@ -1,8 +1,9 @@
 // review-ledger-job.mjs (03/12 TĐH): lấy đánh giá thật cho sách (Tiki API), quán (Foody), phim (Moveek) -> state/out/review-ledger.json.
+// Phim: sitemap Moveek (phim đang chiếu Đà Nẵng) -> % khán giả; phim mới: tên gốc+năm -> Rotten Tomatoes + Letterboxd.
 // Dùng: node scripts/review-ledger-job.mjs [snapshot-hoặc-bundle.json ...]  (mặc định state/cloud/site-snapshot.json)
 // Giữ bản cũ <= 7 ngày khi nguồn lỗi; exit 2 khi sổ rỗng (job nguồn 0 dòng = LỖI).
 import {mkdir, readFile, rename, writeFile} from 'node:fs/promises';
-import {filmKey, foldVi, moveekRating, pickFoody, REVIEW_MAX_AGE_MS} from '../lib/review-ledger.mjs';
+import {filmKey, filmMatch, foldVi, letterboxdRating, moveekDanangSlugs, moveekMeta, moveekRating, moveekReviewPost, pickFoody, postMeta, REVIEW_MAX_AGE_MS, rtCount, rtPick, rtSameDirector} from '../lib/review-ledger.mjs';
 
 const OUT = 'state/out/review-ledger.json';
 const UA = {'User-Agent': 'Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/130 Safari/537.36', 'Accept-Language': 'vi-VN,vi;q=0.9'};
@@ -43,7 +44,7 @@ for (const c of msArr) for (const d of c?.days ?? []) for (const mv of d?.movies
 const prev = (await readJson(OUT)) ?? {};
 const keep = (sec, id) => { const p = prev[sec]?.[id]; return p && now - Date.parse(p.observedAt) <= REVIEW_MAX_AGE_MS ? p : null; };
 const out = {schema: 'jayt-review-ledger-v1', generatedAt: obs, books: {}, venues: {}, films: {}};
-const st = {books: [0, books.size], venues: [0, venues.size], films: [0, films.size], kept: 0, fail: 0};
+const st = {books: [0, books.size], venues: [0, venues.size], films: [0, films.size], kept: 0, fail: 0, filmMiss: []};
 
 for (const [id, it] of books) {
  const dest = routes.get(it.goPath) || it.source?.url || '';
@@ -77,22 +78,56 @@ for (const [id, v] of venues) {
  if (!anyOk) st.fail++;
  if (hit) { out.venues[id] = {...hit, observedAt: obs}; st.venues[0]++; } else if (keep('venues', id)) { out.venues[id] = keep('venues', id); st.kept++; }
 }
+// Trang Moveek của các phim đang chiếu Đà Nẵng (sitemap), đọc một lần, dùng chung cho mọi suất
+const mvPages = new Map();
+const loadMv = async sl => {
+ if (mvPages.has(sl)) return mvPages.get(sl);
+ const page = await get('https://moveek.com' + sl); await sleep(300);
+ const nm = page && page.match(/"@type":"Movie"[^]*?"name":"([^"]+)"/)?.[1];
+ const v = nm ? {sl, page, nm, meta: moveekMeta(page)} : null; mvPages.set(sl, v); return v;
+};
+const smXml = films.size ? await get('https://moveek.com/sitemap-movies.xml') : null;
+const dnSlugs = smXml ? moveekDanangSlugs(smXml) : [];
+if (films.size && !dnSlugs.length) st.fail++;
+for (const sl of dnSlugs) await loadMv(sl);
+const postsXml = films.size ? await get('https://moveek.com/sitemap-posts.xml') : null; // bài review biên tập cho phim mới
 for (const [key, title] of films) {
  const q = String(title).replace(/^\([^)]*\)\s*/u, '').replace(/\s*\((?:P|K|T\d+|C\d+)\)\s*$/iu, '');
  const q1 = q.split(/\s+\/\s+/)[0].replace(/\s*\((?:EUFF|[A-Z]{2,6})\)\s*$/u, '');
- const direct = '/phim/' + foldVi(q1).replace(/ /g, '-') + '/';
- const html = await get(`https://moveek.com/tim-kiem/?s=${encodeURIComponent(q1)}`);
- let rec = null;
- const slugs = [direct, ...(html ? [...new Set([...html.matchAll(/href="(\/phim\/[a-z0-9-]+\/)"/g)].map(m => m[1]))] : [])].filter((x, i, a) => a.indexOf(x) === i).slice(0, 5);
- for (const sl of slugs) {
-  const page = await get('https://moveek.com' + sl); await sleep(300);
-  const nm = page && page.match(/"@type":"Movie"[^]*?"name":"([^"]+)"/)?.[1];
-  if (!nm || (filmKey(nm) !== key && filmKey(nm) !== filmKey(q1))) continue;
-  const r = moveekRating(page);
-  if (r) rec = {...r, url: 'https://moveek.com' + sl, observedAt: obs};
-  break;
+ let rec = null, meta = null;
+ let hit = [...mvPages.values()].find(v => v && filmMatch(q1, v.nm, v.meta.orig));
+ if (!hit) { const v = await loadMv('/phim/' + foldVi(q1).replace(/ /g, '-') + '/'); if (v && filmMatch(q1, v.nm, v.meta.orig)) hit = v; }
+ if (hit) {
+  meta = hit.meta;
+  const r = moveekRating(hit.page);
+  rec = {...(r ? {...r, url: 'https://moveek.com' + hit.sl} : {}), observedAt: obs};
  }
- if (!html) st.fail++;
+ // phim mới ra rạp: điểm phê bình (Rotten Tomatoes) + khán giả quốc tế (Letterboxd) theo tên gốc + năm
+ const orig = meta?.orig || (/[a-z]/i.test(q.split(/\s+\/\s+/)[1] || '') ? q.split(/\s+\/\s+/)[1].replace(/\s*\([^)]*\)\s*$/, '') : null);
+ // không năm: chỉ nhận bản RT duy nhất trùng tên VÀ trùng đạo diễn (vd Kings of the Road 1976, Wenders)
+ if (orig && (meta?.year || meta?.director) && foldVi(orig) !== foldVi(q1)) {
+  const sh = await get('https://www.rottentomatoes.com/search?search=' + encodeURIComponent(orig)); await sleep(400);
+  const pick = sh && rtPick(sh, orig, meta?.year);
+  let filmYear = meta.year;
+  if (pick) {
+   const pg = await get(pick.url); await sleep(400);
+   // phim chiếu lại (bản RT cũ hơn): chỉ nhận khi trùng đạo diễn Moveek
+   if (pg && (!pick.reissue || rtSameDirector(pg, meta.director))) { (rec ??= {observedAt: obs}).critic = {pct: pick.pct, count: rtCount(pg), url: pick.url}; filmYear = pick.year || meta.year; }
+  }
+  const slug = foldVi(orig).replace(/ /g, '-');
+  for (const s of filmYear ? [slug + '-' + filmYear, slug] : []) {
+   const lp = await get('https://letterboxd.com/film/' + s + '/'); await sleep(400);
+   const lb = lp && letterboxdRating(lp, filmYear);
+   if (lb) { (rec ??= {observedAt: obs}).lb = {...lb, url: 'https://letterboxd.com/film/' + s + '/'}; break; }
+  }
+ }
+ if (hit && postsXml) {
+  const pu = moveekReviewPost(postsXml, hit.sl);
+  const pm = pu && postMeta(await get(pu)); if (pu) await sleep(300);
+  if (pm) (rec ??= {observedAt: obs}).post = {url: pu, ...pm};
+ }
+ if (rec && !rec.url && !rec.critic && !rec.lb && !rec.post) rec = null;
+ if (!rec) st.filmMiss.push(q1.slice(0, 40));
  if (rec) { out.films[key] = rec; st.films[0]++; } else if (keep('films', key)) { out.films[key] = keep('films', key); st.kept++; }
  await sleep(300);
 }
@@ -100,5 +135,5 @@ for (const [key, title] of films) {
 await mkdir('state/out', {recursive: true});
 await writeFile(OUT + '.tmp', JSON.stringify(out, null, 1) + '\n'); await rename(OUT + '.tmp', OUT);
 const total = Object.keys(out.books).length + Object.keys(out.venues).length + Object.keys(out.films).length;
-console.log('REVIEW_LEDGER', JSON.stringify({books: st.books.join('/'), venues: st.venues.join('/'), films: st.films.join('/'), kept: st.kept, sourceFail: st.fail, total}));
+console.log('REVIEW_LEDGER', JSON.stringify({books: st.books.join('/'), venues: st.venues.join('/'), films: st.films.join('/'), kept: st.kept, sourceFail: st.fail, total, filmsNoScore: st.filmMiss}));
 if (!total) process.exitCode = 2;
