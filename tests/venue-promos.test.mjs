@@ -421,3 +421,59 @@ test('nhãn trung thực soát B0: phân biệt Mua 2 tặng 1, Từ 50.000đ/ng
   assert.equal(pg.da_nang_branches.length, 1);
   assert.match(pg.da_nang_branches[0], /Yên Bái/i);
 });
+
+import {chainPromosFor, attachVenuePromosToDanang as attachDn} from '../lib/venue-promos.mjs';
+test('03/12: quán chuỗi nhận tối đa 3 ưu đãi thật, mua 1 tặng 1 trước; câu ưu đãi viết tay không nguồn bị bỏ', () => {
+ const P = (id, type, title) => ({id, chain_id: 'highlands', chain_name: 'Highlands Coffee', title, promo_type: type, promo_badge: title, expires_at: '2026-12-30', source_url: 'https://2ly.vn/highlands-coffee', go_path: '/go/brand-highlands-zalo'});
+ const active = [P('a', 'vnd', 'Giảm 30K'), P('b', 'bogo', 'Mua 1 tặng 1'), P('c', 'pct', 'Giảm 20%'), P('d', 'vnd', 'Giảm 40K'), P('e', 'vnd', 'giảm 30k')];
+ assert.deepEqual(chainPromosFor('highlands', active).map(p => p.id), ['b', 'a', 'd']);
+ assert.deepEqual(chainPromosFor('kfc', active), []);
+ const snap = {danangMenu: [{name: 'Highlands Coffee Điện Biên Phủ'}, {name: 'KFC Nguyễn Văn Linh', deal_badge: 'Thứ 4 Gà Rán giảm sâu'}, {name: 'Quán Bé Mặn', deal_badge: 'Hải sản tươi'}]};
+ attachDn(snap, {items: active}, {now: Date.parse('2026-12-03T12:00:00Z')});
+ const [hl, kfc, be] = snap.danangMenu;
+ if (hl.venue_promo) { assert.ok(hl.venue_promos.length >= 1 && hl.venue_promos.length <= 3); assert.equal(hl.evoucher_go, '/go/brand-highlands-zalo'); }
+ assert.equal(kfc.deal_badge, undefined);
+ assert.equal(be.deal_badge, 'Hải sản tươi');
+});
+test('pizza hut homepage promos: daily recheck label, expiry tomorrow, member needs 50%', async () => {
+  const { parsePizzaHutHomePromos } = await import('../lib/venue-promos.mjs');
+  const sec = (id, title, cards) => `<div id="${id}" class="mt-4"><section><h2>${title}</h2>${cards}</section></div>`;
+  const card = (name, desc, price) => `<p class="style_textNameProduct__x">${name}</p><p>${desc}</p>${price ? `<p>Chỉ từ</p><h6>${price} ₫</h6>` : ''}`;
+  const html = sec('BUYONEGETONE', 'MUA 1 TẶNG 1', card('MUA 1 TẶNG 1 PIZZA (CỠ VỪA)', 'Mua 1 Pizza Cao Cấp Cỡ Vừa, Tặng 1 Pizza Truyền Thống Cùng Cỡ.'))
+    + sec('DEALNONG70', 'DEAL NÓNG 70%', card('Deal Nóng 70% (Cỡ Vừa)', 'Mua 01 Pizza nguyên giá, nhận ưu đãi giảm 70% Pizza thứ 2 cùng size.'))
+    + sec('MEMBERPRICE', 'GIÁ THÀNH VIÊN', card('Combo Đủ Đầy', '01 Pizza cỡ nhỏ, 01 mì Ý, 01 lon nước ngọt các loại.', '199.000') + card('Pizza Pepperoni', 'Pepperoni với phô mai. Thành viên được giảm 50% Pizza Size Nhỏ', '129.000'))
+    + '<div id="PIZZA" class="mt-4"><section></section></div>';
+  const now = Date.parse('2026-12-03T10:00:00Z');
+  const raw = parsePizzaHutHomePromos(html, { now });
+  assert.equal(raw.length, 3);
+  assert.ok(raw.every((r) => r.recheck_daily && r.starts_at === '2026-12-03' && r.expires_at === '2026-12-04'));
+  const doc = collectVenuePromos(raw, { now });
+  assert.equal(doc.items.length, 3);
+  const badges = doc.items.map((i) => i.promo_badge);
+  assert.ok(badges.includes('Mua 1 tặng 1 pizza · JayT xem lại mỗi ngày'));
+  assert.ok(badges.includes('Giảm 70% pizza thứ 2 · JayT xem lại mỗi ngày'));
+  assert.ok(badges.includes('Thành viên giảm 50% pizza nhỏ · JayT xem lại mỗi ngày'));
+  assert.ok(doc.items.every((i) => i.chain_id === 'pizza-hut' && !/hạn/.test(i.promo_badge)));
+  // Stale data expires on its own the day after next if the job stops.
+  assert.equal(collectVenuePromos(raw, { now: Date.parse('2026-12-05T10:00:00Z') }).items.length, 0);
+  assert.deepEqual(parsePizzaHutHomePromos('<html></html>', { now }), []);
+});
+test('lotteria promo pages: dated member deal kept with honest badge, undated/expired dropped', async () => {
+  const { parseLotteriaPromoPages } = await import('../lib/venue-promos.mjs');
+  const now = Date.parse('2026-12-03T10:00:00Z');
+  const pages = [
+    { url: 'https://www.lotteria.vn/promotion/memberday', title: '[MEMBERDAY] THỨ 4 NGẬP DEAL- VIP GIẢM 20&, MEMBER GIẢM 10% 15/07/2026 Xem thêm', text: 'Memberday. Thứ 4 hàng tuần - Giảm bill không giới hạn (15.07 - 31.12.2026) - Giảm 10% cho Thành viên MEMBER - Giảm 20% cho Thành viên VIP * Lưu ý: Không áp dụng cùng CTKM khác. Quay lại Chọn khu vực HCM' },
+    { url: 'https://www.lotteria.vn/promotion/lunch', title: "RIA'S LUNCH 11/05/2026", text: 'Combo trưa chỉ từ 39K. Chương trình diễn ra từ ngày 11/05 - 30/06/2026. Áp dụng tại cửa hàng.' },
+    { url: 'https://www.lotteria.vn/promotion/app', title: 'MỪNG 1 TRIỆU THÀNH VIÊN MUA 1 TẶNG 1', text: 'App Lotteria cán mốc 1.000.000 lượt đăng ký, mua 1 tặng 1.' },
+    { url: 'https://evil.example.com/promotion/x', title: 'Giảm 90%', text: 'Từ 01/12 - 31/12/2026 giảm 90%' },
+  ];
+  const raw = parseLotteriaPromoPages(pages, { now });
+  assert.equal(raw.length, 3);
+  const doc = collectVenuePromos(raw, { now });
+  assert.equal(doc.items.length, 1);
+  const it = doc.items[0];
+  assert.equal(it.chain_id, 'lotteria');
+  assert.equal(it.promo_badge, 'Thành viên giảm 10–20% thứ 4 · hạn 31/12');
+  assert.ok(!/xem thêm|15\/07/i.test(it.title));
+  assert.equal(it.expires_at, '2026-12-31');
+});

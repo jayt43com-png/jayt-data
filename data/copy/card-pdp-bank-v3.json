@@ -101,6 +101,7 @@
     {"id": "note-02", "text": "Giá cũ {price_original}, nay {price}: bớt {saving}.", "fields": ["price_original", "price", "saving"], "requires": ["evidence_level==original", "saving==price_original-price"]},
     {"id": "note-03", "text": "Giá {days} ngày qua dao động {min} đến {max}; nay {price}.", "fields": ["days", "min", "max", "price"], "requires": ["price_series.count>=7", "min/max from price_series"]},
     {"id": "note-04", "text": "Đang ở mức thấp nhất {days} ngày qua của món này.", "fields": ["days"], "requires": ["price_min.point_count>=7", "price<=price_min.value"]},
+    {"id": "note-day-low", "text": "Giá {price} là mức thấp nhất JayT ghi trong {days} ngày kiểm.", "fields": ["price", "days"], "requires": ["decision.code==AT_OBSERVED_30_DAY_LOW", "decision.priceIntegrity.code==PRICE_INTEGRITY_CHECKED", "price==decision.low30d", "priceIntegrity.observationDays>=3"]},
     {"id": "note-05", "text": "Có mã {code} bớt {code_saving}, còn {final_price} cho món này.", "fields": ["code", "code_saving", "final_price"], "requires": ["voucher↔item match", "final_price computed by final-price.mjs"]},
     {"id": "note-06", "text": "{platform_b} đang cao hơn {platform_a} {diff} cho cùng món.", "fields": ["platform_b", "platform_a", "diff"], "requires": ["platform_prices.count>=2", "same canonical_group_key"]}
    ]

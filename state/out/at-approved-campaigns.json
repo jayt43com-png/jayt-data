@@ -1,13 +1,13 @@
 {
   "schema": "jayt-at-approved-campaigns-v1",
-  "generated_at": "2026-12-02T09:56:57.170Z",
-  "as_of_vn": "2026-12-02",
+  "generated_at": "2026-12-03T14:55:00.428Z",
+  "as_of_vn": "2026-12-03",
   "summary": {
     "total_approved": 27,
     "fnb_service_approved": 9,
-    "live_on_web_count": 14,
-    "unused_on_web_count": 13,
-    "unused_in_bundle_count": 21,
+    "live_on_web_count": 15,
+    "unused_on_web_count": 12,
+    "unused_in_bundle_count": 12,
     "newly_approved_count": 0
   },
   "newly_approved": [],
@@ -103,15 +103,6 @@
       "url": "https://bitis.com.vn/"
     },
     {
-      "id": "5229340396064683522",
-      "merchant": "hoanghamobile",
-      "name": "Hoàng Hà Mobile",
-      "vertical": "retail_tech",
-      "in_registry": false,
-      "go_path": null,
-      "url": "https://hoanghamobile.com/"
-    },
-    {
       "id": "5204532880919025215",
       "merchant": "concung",
       "name": "Con Cưng",
@@ -145,7 +136,7 @@
       "affiliate_url": "https://go.isclix.com/deep_link/7056405346456083290/6957824399262393441?utm_source=jayt43&utm_medium=affiliate&url=https%3A%2F%2Fkingfoodmart.com%2F",
       "go_path": null,
       "in_registry": false,
-      "in_bundle": false,
+      "in_bundle": true,
       "in_venue_promos": true,
       "live_on_web": true,
       "newly_approved": false
@@ -183,7 +174,7 @@
       "affiliate_url": "https://go.isclix.com/deep_link/7056405346456083290/6825311236550935187?utm_source=jayt43&utm_medium=affiliate&url=http%3A%2F%2Fpromo.dingtea.vn%2F",
       "go_path": null,
       "in_registry": false,
-      "in_bundle": false,
+      "in_bundle": true,
       "in_venue_promos": true,
       "live_on_web": true,
       "newly_approved": false
@@ -221,7 +212,7 @@
       "affiliate_url": "https://go.isclix.com/deep_link/7056405346456083290/6709203674879803188?utm_campaign=r49_coffee_programs&sub4=oneatweb&sub5=pub-api&url=https%3A%2F%2Fzalo.me%2Fs%2F327411629127312067%2Fgames%2Faffiliate&utm_source=jayt43&utm_medium=affiliate",
       "go_path": "/go/brand-highlands-zalo",
       "in_registry": true,
-      "in_bundle": false,
+      "in_bundle": true,
       "in_venue_promos": true,
       "live_on_web": true,
       "newly_approved": false
@@ -240,7 +231,7 @@
       "affiliate_url": "https://go.isclix.com/deep_link/7056405346456083290/6699917486599106569?utm_campaign=r49_coffee_programs&sub4=oneatweb&sub5=pub-api&url=https%3A%2F%2Fpromothecoffeeehouse.com.vn%2F&utm_source=jayt43&utm_medium=affiliate",
       "go_path": "/go/brand-coffeehouse-voucher",
       "in_registry": true,
-      "in_bundle": false,
+      "in_bundle": true,
       "in_venue_promos": true,
       "live_on_web": true,
       "newly_approved": false
@@ -259,7 +250,7 @@
       "affiliate_url": "https://go.isclix.com/deep_link/7056405346456083290/6654251588167732819?utm_source=jayt43&utm_medium=affiliate&url=https%3A%2F%2Fwww.traveloka.com%2Fvi-vn",
       "go_path": null,
       "in_registry": false,
-      "in_bundle": false,
+      "in_bundle": true,
       "in_venue_promos": true,
       "live_on_web": true,
       "newly_approved": false
@@ -297,7 +288,7 @@
       "affiliate_url": "https://go.isclix.com/deep_link/7056405346456083290/6583231108669388391?utm_source=jayt43&utm_medium=affiliate&url=https%3A%2F%2Fkcoffee.vn%2F%3Futm_campaign%3Dkcoffee_cps",
       "go_path": null,
       "in_registry": false,
-      "in_bundle": false,
+      "in_bundle": true,
       "in_venue_promos": true,
       "live_on_web": true,
       "newly_approved": false
@@ -506,9 +497,9 @@
       "affiliate_url": "https://go.isclix.com/deep_link/7056405346456083290/5229340396064683522?utm_source=jayt43&utm_medium=affiliate&url=https%3A%2F%2Fhoanghamobile.com%2F",
       "go_path": null,
       "in_registry": false,
-      "in_bundle": false,
+      "in_bundle": true,
       "in_venue_promos": false,
-      "live_on_web": false,
+      "live_on_web": true,
       "newly_approved": false
     },
     {
@@ -525,7 +516,7 @@
       "affiliate_url": "https://go.isclix.com/deep_link/7056405346456083290/5222734619328835827?utm_campaign=r66_partners&sub4=oneatweb&sub5=pub-api&url=https%3A%2F%2Fvexere.com%2F&utm_source=jayt43&utm_medium=affiliate",
       "go_path": "/go/brand-vexere",
       "in_registry": true,
-      "in_bundle": false,
+      "in_bundle": true,
       "in_venue_promos": true,
       "live_on_web": true,
       "newly_approved": false
@@ -620,7 +611,7 @@
       "affiliate_url": "https://go.isclix.com/deep_link/7056405346456083290/4704521809526929067?utm_source=jayt43&utm_medium=affiliate&url=https%3A%2F%2Fwww.klook.com%2Fvi%2F",
       "go_path": null,
       "in_registry": false,
-      "in_bundle": false,
+      "in_bundle": true,
       "in_venue_promos": true,
       "live_on_web": true,
       "newly_approved": false

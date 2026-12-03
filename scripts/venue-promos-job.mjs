@@ -3,7 +3,7 @@
 // Dau ra: state/out/venue-promos.json (>= 10 uu dai con han, >= 5 chuoi).
 // 0 uu dai hoac thieu nguong => exit non-zero (LOI). Khong dung chu cam, khong bia du lieu.
 
-import { readFile, writeFile, mkdir, rename } from 'node:fs/promises';
+import { readFile, writeFile, mkdir, rename, readdir } from 'node:fs/promises';
 import { dirname, resolve } from 'node:path';
 import { pathToFileURL } from 'node:url';
 import {
@@ -11,6 +11,8 @@ import {
   extractDateWindowFromText,
   parse2lyOffers,
   parseDominosPromos,
+  parsePizzaHutHomePromos,
+  parseLotteriaPromoPages,
   parseIsoDate,
   parsePasgoDaNangPromo,
   parsePhucLongDetail,
@@ -114,6 +116,17 @@ export async function fetchAllPublicSources({ fetchImpl = fetch, now = Date.now(
     recordSource('dominos-official', url, res.status, parsed.length);
   } catch (err) {
     recordSource('dominos-official', 'https://dominos.vn/khuyen-mai', 0, 0, err.message);
+  }
+
+  // 2b. Official Pizza Hut homepage promo sections (no announced end date → daily recheck label)
+  try {
+    const url = 'https://pizzahut.vn/';
+    const res = await fetchPublic(url, { fetchImpl, timeoutMs });
+    const parsed = res.ok ? parsePizzaHutHomePromos(res.text, { pageUrl: url, now }) : [];
+    rawItems.push(...parsed);
+    recordSource('pizza-hut-official', url, res.status, parsed.length, parsed.length ? 'recheck_daily' : null);
+  } catch (err) {
+    recordSource('pizza-hut-official', 'https://pizzahut.vn/', 0, 0, err.message);
   }
 
   // 3. Public drink-chain promo tracker (2ly.vn: Highlands, Katinat, Phuc Long, Phe La, The Coffee House, Cong Ca Phe)
@@ -247,6 +260,30 @@ export async function runVenuePromosJob({
     const fetched = await fetchAllPublicSources({ fetchImpl, now, timeoutMs });
     rawItems = fetched.rawItems;
     sourceReports = fetched.sourceReports;
+    // Browser-rendered official pages (qa/fnb-promos-harvest.cjs) → state/inbox/fnb-promos/lotteria-<day>.json, fresh ≤ 36 h.
+    const inboxDir = resolve(root, 'state/inbox/fnb-promos');
+    let lotteriaPages = null;
+    let lotteriaFile = null;
+    try {
+      const names = (await readdir(inboxDir)).filter((n) => /^lotteria-\d{4}-\d{2}-\d{2}\.json$/.test(n)).sort();
+      if (names.length) {
+        lotteriaFile = names[names.length - 1];
+        const doc = await readJsonSafe(resolve(inboxDir, lotteriaFile));
+        const age = doc ? now - Date.parse(doc.generated_at || '') : Infinity;
+        if (doc && Array.isArray(doc.pages) && age >= 0 && age <= 36 * 3600 * 1000) lotteriaPages = doc.pages;
+      }
+    } catch {
+      // inbox optional
+    }
+    const lotteriaRaw = parseLotteriaPromoPages(lotteriaPages || [], { now });
+    rawItems.push(...lotteriaRaw);
+    sourceReports.push({
+      source_id: 'lotteria-official',
+      url: 'https://www.lotteria.vn/promotion',
+      http_status: lotteriaPages ? 200 : 0,
+      candidates: lotteriaRaw.length,
+      ...(lotteriaPages ? {} : { note: lotteriaFile ? `stale_or_invalid:${lotteriaFile}` : 'no_harvest_file' }),
+    });
   }
 
   let report = collectVenuePromos(rawItems, { now, sourceReports });
@@ -276,6 +313,14 @@ export async function runVenuePromosJob({
   }
 
   if (writeOutput) {
+    // at-campaigns-promos-job owns approved_fnb_campaigns inside the same file (AccessTrade deeplinks);
+    // keep it across venue refreshes so a rerun here never drops the affiliate block.
+    if (!fixtureOnly) {
+      const prevDoc = await readJsonSafe(resolvedOut);
+      if (prevDoc && Array.isArray(prevDoc.approved_fnb_campaigns) && !report.approved_fnb_campaigns) {
+        report = { ...report, approved_fnb_campaigns: prevDoc.approved_fnb_campaigns };
+      }
+    }
     await atomicWriteJson(resolvedOut, report);
   }
 

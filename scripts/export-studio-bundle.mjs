@@ -5,6 +5,35 @@ import {fileURLToPath, pathToFileURL} from 'node:url';
 import {loadLazadaPortalCandidates} from './cloud-feed-jobs.mjs';
 import {computeBestHoursReport} from './best-hours-job.mjs';
 import {currentBestHours} from '../lib/best-hours.mjs';
+import {hotScore} from '../lib/books-hot.mjs';
+
+// 03/12 Chủ tịch: sách Shopee/Lazada/TikTok đã là deal hợp lệ (giá, link /go, ảnh) thì cũng lên kệ sách; bớt >= 20%, không trùng.
+const MARKET_BOOK = /(^|[\s[(【])(sách|tiểu thuyết|truyện tranh|truyện|manga|light novel|combo sách)/iu;
+const NOT_MARKET_BOOK = /kệ sách|giá sách|túi|bìa bọc|bọc sách|đèn|kẹp sách|bút|balo|sách vải|máy đọc|sách bò|lau bảng|voucher|giảm \d|mã giảm/iu;
+export function marketplaceBookItems(shelves, existing = []) {
+ const seen = new Set((existing ?? []).map(item => item?.id)), out = [];
+ for (const shelf of Array.isArray(shelves) ? shelves : []) {
+  if (!['deals', 'quick-picks'].includes(shelf?.id)) continue;
+  for (const item of shelf.items ?? []) {
+   const title = String(item?.title ?? '');
+   if (!item || seen.has(item.id) || !['shopee', 'lazada', 'tiktokshop', 'tiktok'].includes(item.platform) || !MARKET_BOOK.test(title) || NOT_MARKET_BOOK.test(title)) continue;
+   const price = Number(item.priceVnd), orig = Number(item.price_original);
+   const pct = orig > price && price > 0 ? Math.round(100 * (orig - price) / orig) : Number(item.sale_pct_declared);
+   if (!(pct >= 20) || !item.goPath) continue;
+   seen.add(item.id);
+   const pop = Number(item.sold_count ?? item.units_sold ?? item.review_count ?? item.rating_count);
+   out.push({...item, ...(pop > 0 ? {popularity: {sold: pop, rating: item.rating ?? null}} : {})});
+  }
+ }
+ return out;
+}
+// Điểm hot cho thẻ kệ sách: Tiki có giá gốc thật; sàn khác dùng % bớt sàn công bố × lượt bán/đánh giá.
+export function bookHotScore(item) {
+ const s = hotScore({price_vnd: item?.priceVnd, listing_price_vnd: item?.price_original, popularity: item?.popularity});
+ if (s > 0) return s;
+ const pct = Number(item?.sale_pct_declared), pop = Number(item?.popularity?.sold);
+ return pct >= 20 && pop > 0 ? pct * (1 + Math.log10(1 + pop)) : 0;
+}
 import {currentPlatformLeads} from '../lib/platform-lead-by-category.mjs';
 import {captureLeadWeek, recordsFromCrossMarketLookup} from '../lib/platform-lead-week.mjs';
 import {renderCopy} from '../lib/copy-bank.mjs';
@@ -1811,7 +1840,7 @@ function buildHighlightsForItem(item, shelfId) {
   const pct = Math.round((item.saving_vnd * 100) / item.price_original);
   rawBullets.push(`Đang bớt ${fmtVnd(item.saving_vnd)}${pct >= 5 ? ` (${pct}%)` : ''} so với mức niêm yết ${fmtVnd(item.price_original)} tại ${platName}.`);
  } else if (item.deal_tier === 'B' && Number.isInteger(item.sale_pct_declared) && item.sale_pct_declared >= 10) {
-  rawBullets.push(`Đang mở mức giảm ${item.sale_pct_declared}% theo sàn ${platName}, giá hiện tại ${fmtVnd(item.priceVnd)}.`);
+  rawBullets.push(`Sàn ${platName} đang treo mức giảm ${item.sale_pct_declared}% cho món này.`);
  } else {
   rawBullets.push(`Mức giá ghi nhận hiện tại ${fmtVnd(item.priceVnd)} tại ${platName}.`);
  }
@@ -1845,6 +1874,14 @@ function buildHighlightsForItem(item, shelfId) {
   }
  }
  return valid;
+}
+
+const SIM_STOP = /^(?:cao cấp|chính hãng|giá rẻ|free ship|freeship|hàng chính|cho bạn|mẫu mới|hàng mới|bản mới|chất lượng|loại 1|cho nam|cho nữ|nam nữ|tặng kèm|siêu rẻ)$/u;
+export function simBigrams(title) {
+ const w = String(title || '').toLowerCase().replace(/[^\p{L}\p{N}\s]/gu, ' ').split(/\s+/).filter(x => x.length > 1);
+ const out = new Set();
+ for (let i = 0; i + 1 < w.length; i++) { const k = w[i] + ' ' + w[i + 1]; if (!SIM_STOP.test(k)) out.add(k); }
+ return out;
 }
 
 /** Build or enrich snapshot.productDetails with factual 2-4 bullet highlights for every AVAILABLE deal and book. */
@@ -1935,8 +1972,11 @@ export function enrichProductDetails(snapshot, {links = [], now = Date.now()} = 
   }
 
   const seenSimGroup = new Set();
+  // 04/12 TĐH: nhóm 'Tiêu dùng' là nhóm gom chung (set quà ra áo thun, sách) -> bắt trùng ít nhất một cụm 2 chữ trong tên
+  const ownBig = e.category === 'Tiêu dùng' ? simBigrams(e.item.title) : null;
   const similar = entries
    .filter(o => o.item.id !== e.item.id && o.category === e.category && o.canonicalKey !== e.canonicalKey &&
+    (!ownBig || [...simBigrams(o.item.title)].some(k => ownBig.has(k))) &&
     hasActionProof(o.item.goPath) &&
     o.item.priceVnd >= e.item.priceVnd * 0.8 && o.item.priceVnd <= e.item.priceVnd * 1.2 &&
     !seenSimGroup.has(o.canonicalKey) && seenSimGroup.add(o.canonicalKey))
@@ -3632,7 +3672,9 @@ export async function exportStudioBundle({
  for (const shelf of snapshot.shelves) {
   if (shelf.id === 'books' || shelf.id.startsWith('vouchers-')) {
    const kept = [];
-   const sourceItems = (shelf.items?.length ? shelf.items : (supplementSnapshot?.shelves?.find(s => s.id === shelf.id)?.items ?? []));
+   let sourceItems = (shelf.items?.length ? shelf.items : (supplementSnapshot?.shelves?.find(s => s.id === shelf.id)?.items ?? []));
+   // 03/12 Chủ tịch: kệ sách có cả sách Shopee, Lazada, TikTok (deal đã qua cổng giá + link), không chỉ Tiki.
+   if (shelf.id === 'books') sourceItems = [...sourceItems, ...marketplaceBookItems(snapshot.shelves, sourceItems)];
    for (const item of sourceItems) {
     if (isExcludedJunkSku(item)) continue;
     const ck = parseTimeMs(item.source?.checkedAt), exp = parseTimeMs(item.expiresAt);
@@ -3657,8 +3699,9 @@ export async function exportStudioBundle({
      }
      let bookImg = item.image || (typeof rawImg === 'string' && rawImg.startsWith('/assets/deals/') ? rawImg : null);
      let bookMedia = item.media;
-     if (rawImg && allowedMarketplaceImageUrl(rawImg, 'tiki')) {
-      const harvestedBook = await harvestProductImage(rawImg, 'tiki', harvestOpts);
+     const bookPlatform = ['shopee', 'lazada', 'tiktokshop', 'tiktok'].includes(item.platform) ? item.platform : 'tiki';
+     if (rawImg && allowedMarketplaceImageUrl(rawImg, bookPlatform)) {
+      const harvestedBook = await harvestProductImage(rawImg, bookPlatform, harvestOpts);
       if (harvestedBook) {
        bookImg = harvestedBook.localPath;
        bookMedia = buildLocalMedia({...item, title: cleanedBookTitle}, harvestedBook.localPath);
@@ -3728,6 +3771,9 @@ export async function exportStudioBundle({
      const childA = (isChildrenBook(a) || /đọc\s+cùng\s+con|thiếu\s+nhi|cho\s+bé/iu.test(a.read_when?.text || '')) ? 1 : 0;
      const childB = (isChildrenBook(b) || /đọc\s+cùng\s+con|thiếu\s+nhi|cho\s+bé/iu.test(b.read_when?.text || '')) ? 1 : 0;
      if (childA !== childB) return childA - childB;
+     // 03/12 Chủ tịch: sách bán chạy giảm sâu (số bán Tiki) đứng trước.
+     const hotA = bookHotScore(a), hotB = bookHotScore(b);
+     if (hotA !== hotB) return hotB - hotA;
      const imgA = a.image ? 1 : 0, imgB = b.image ? 1 : 0;
      if (imgA !== imgB) return imgB - imgA;
      return (b.saving_vnd || 0) - (a.saving_vnd || 0);
@@ -4940,8 +4986,11 @@ export async function exportStudioBundle({
    jollibee: registerShopeeSearchRoute('voucher jollibee'),
    buffet: registerShopeeSearchRoute('voucher buffet gogi manwah dookki'),
    buffetLaz: registerLazadaSearchRoute('voucher gogi kichi manwah'),
-   cinema: registerShopeeSearchRoute('voucher ve xem phim cgv lotte')
+   cinema: registerShopeeSearchRoute('voucher ve xem phim cgv lotte'),
+   pizzahut: registerShopeeSearchRoute('voucher pizza hut')
   };
+  // 03/12: ưu đãi Pizza Hut (trang chủ) chưa có thẻ quán Đà Nẵng → cần đường /go JayT để lên khối E-voucher; không ghi vào bundle.
+  Object.defineProperty(snapshot, '__evoucherRoutes', {value: evoucherRoutes, enumerable: false, configurable: true});
 
   // 03/12 TDH: ưu tiên giờ thật (opening_hours); nhãn trạng thái "Đóng cửa · mở 06:00" không còn bị gắn giờ đóng 22:30 tự đặt
   const cleanVenueHoursLabel = (rawHours, defaultHours = '07:00 - 22:30', realHours = '') => venueHoursLabel(rawHours, realHours, defaultHours);
@@ -6901,6 +6950,10 @@ export async function exportStudioBundle({
    ?? await readJsonOptional(fileURLToPath(new URL('../state/out/venue-promos.json', import.meta.url)));
   if (vpDoc) {
    const {attachVenuePromosToDanang} = await import('../lib/venue-promos.mjs');
+   const phGo = snapshot.__evoucherRoutes?.pizzahut;
+   if (phGo && Array.isArray(vpDoc.items)) {
+    for (const it of vpDoc.items) if (it && it.chain_id === 'pizza-hut' && !it.go_path && !it.goPath) it.go_path = phGo;
+   }
    venuePromos = attachVenuePromosToDanang(snapshot, vpDoc, {now}).activePromos;
    try {
     const {attachVenuePromosAndCampaignsToDanang} = await import('./at-campaigns-promos-job.mjs');
@@ -6921,6 +6974,12 @@ export async function exportStudioBundle({
   });
   meo_theo_loai = meoRes.meo_theo_loai;
  } catch (e) { console.error('meo-san-ma skipped: ' + String(e?.message ?? e).slice(0, 80)); }
+ // 03/12 TĐH: đánh giá thật cho sách (Tiki), quán (Foody), phim (Moveek) từ scripts/review-ledger-job.mjs (state/out/review-ledger.json, <= 7 ngày).
+ try {
+  const {attachReviews} = await import('../lib/review-ledger.mjs');
+  const rv = attachReviews(snapshot, await readJsonOptional(join(sourceRoot, 'state/out/review-ledger.json')), {now});
+  console.error('REVIEWS_ATTACHED ' + JSON.stringify(rv));
+ } catch (e) { console.error('reviews skipped: ' + String(e?.message ?? e).slice(0, 80)); }
  const bundle = {
   schema: BUNDLE_SCHEMA,
   generatedAt,

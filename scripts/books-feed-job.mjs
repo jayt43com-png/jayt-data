@@ -7,6 +7,7 @@ import {isBook, d1Client} from './price-feed-job.mjs';
 import {selectorInput} from './deal-selector.mjs';
 import {sourceTime} from '../lib/data-window.mjs';
 import {guardRecord} from '../lib/truth-and-affiliate-guard.mjs';
+import {fetchHotRows, tikiDeepLinkPrefix, orderByHot} from '../lib/books-hot.mjs';
 
 // The AccessTrade Tiki CSV export is never staged, so books came out empty (SOURCE_CSV_NOT_STAGED).
 // Same candidates, built from the official datafeed rows already in the catalog: the Tiki product API
@@ -32,10 +33,21 @@ function extractSpecIsbn(specifications) {
  return null;
 }
 
-export async function bookCandidates(catalog, {http, now = Date.now(), maxProbe = 400, paceMs = 200, retainedBooks, d1BookRows = []} = {}) {
- const baseRows = selectorInput(catalog).records.filter(row => (row.platform ?? '') === 'tiki' && Number.isSafeInteger(row.price_vnd) && Number.isSafeInteger(row.listing_price_vnd) &&
-  BigInt(row.price_vnd) * 100n <= BigInt(row.listing_price_vnd) * 80n);
+export async function bookCandidates(catalog, {http, now = Date.now(), maxProbe = 400, paceMs = 200, retainedBooks, d1BookRows = [], hotRows = []} = {}) {
+ // 03/12: sách bán chạy giảm sâu (lib/books-hot.mjs) đứng đầu hàng dò, để luôn nằm trong maxProbe.
+ const hot = [];
  const seenSpids = new Set();
+ for (const row of Array.isArray(hotRows) ? hotRows : []) {
+  try {
+   const dest = new URL(new URL(row.affiliate_url).searchParams.get('url')), sp = dest.searchParams.get('spid');
+   if (!sp || seenSpids.has(sp) || guardRecord({merchant: 'tiki', product_id: row.product_id, spid: sp, source_url: dest.href, aff_link: row.affiliate_url}, {now}).status !== 'AVAILABLE') continue;
+   seenSpids.add(sp); hot.push(row);
+  } catch { /* skip */ }
+ }
+ const baseRows = selectorInput(catalog).records.filter(row => (row.platform ?? '') === 'tiki' && Number.isSafeInteger(row.price_vnd) && Number.isSafeInteger(row.listing_price_vnd) &&
+  BigInt(row.price_vnd) * 100n <= BigInt(row.listing_price_vnd) * 80n).filter(row => {
+  try { return !seenSpids.has(new URL(new URL(row.affiliate_url).searchParams.get('url')).searchParams.get('spid')); } catch { return true; }
+ });
  for (const row of baseRows) {
   try {
    const sp = new URL(new URL(row.affiliate_url).searchParams.get('url')).searchParams.get('spid');
@@ -85,7 +97,7 @@ export async function bookCandidates(catalog, {http, now = Date.now(), maxProbe 
    image: row.image
   });
  }
- const rows = [...baseRows, ...retainedRows, ...feedRows];
+ const rows = [...hot, ...baseRows, ...retainedRows, ...feedRows];
  const candidates = [], affiliates = {}, stats = {probed: 0, books: 0, no_isbn: 0, failed: 0, total_rows: rows.length};
  for (const row of rows.slice(0, maxProbe)) {
   let source;
@@ -108,7 +120,7 @@ export async function bookCandidates(catalog, {http, now = Date.now(), maxProbe 
    if (!image) { await sleep(paceMs); continue; }
    candidates.push({id: 'book-tiki-' + spid, bucket: 'books', merchant: 'tiki', product_id, spid, title: plain(product.name), category,
     source_url: source.href, image_url: image, price_vnd: row.price_vnd, listing_price_vnd: row.listing_price_vnd,
-    book: {...book, isbn}, fixtureOnly: false, status: 'HELD', hold_reason: 'PRICE_NOT_CONFIRMED'});
+    book: {...book, isbn}, fixtureOnly: false, status: 'HELD', hold_reason: 'PRICE_NOT_CONFIRMED', ...(row.popularity ? {popularity: row.popularity} : {})});
    affiliates[spid] = row.affiliate_url;
   } catch { stats.failed++; }
   await sleep(paceMs);
@@ -116,7 +128,7 @@ export async function bookCandidates(catalog, {http, now = Date.now(), maxProbe 
  return {inventory: {stats, candidates, fixtureOnly: false, allowNoIsbn: true}, affiliates};
 }
 
-export async function runBooksFeed({root = '.', now = Date.now(), http = hostTikiHttp(), env = process.env, query} = {}) {
+export async function runBooksFeed({root = '.', now = Date.now(), http = hostTikiHttp(), env = process.env, query, hot = true} = {}) {
  const input = await json(root + '/state/cloud/snapshot-input.json');
  const previous = await json(root + '/state/books.status.json', undefined);
  let d1BookRows = [];
@@ -129,22 +141,30 @@ export async function runBooksFeed({root = '.', now = Date.now(), http = hostTik
    d1BookRows = Array.isArray(res?.results) ? res.results : [];
   } catch { /* fallback cleanly to local snapshot-input + retainedBooks */ }
  }
- const {inventory, affiliates} = await bookCandidates(input.catalog, {http, now, retainedBooks: previous, d1BookRows});
+ let hotRows = [], hotStats = null;
+ if (hot && http.fixtureOnly === false) {
+  const prefix = tikiDeepLinkPrefix([...(previous?.candidates ?? []).map(row => row.affiliate_url), ...selectorInput(input.catalog).records.filter(row => row.platform === 'tiki').map(row => row.affiliate_url)]);
+  ({rows: hotRows, stats: hotStats} = await fetchHotRows(http, {prefix, now}));
+ }
+ const {inventory, affiliates} = await bookCandidates(input.catalog, {http, now, retainedBooks: previous, d1BookRows, hotRows});
  if (!inventory.candidates.length) return {status: 'HELD', reason: 'NO_BOOK_CANDIDATE', stats: inventory.stats};
  if (previous && !previous.fixtureOnly) {
   const saved = new Map((previous.candidates ?? []).map(row => [row.id, row]));
-  inventory.candidates = inventory.candidates.map(row => { const old = saved.get(row.id); return old?.source_url === row.source_url && old.title === row.title ? {...old, category: row.category} : row; });
+  inventory.candidates = inventory.candidates.map(row => { const old = saved.get(row.id); return old?.source_url === row.source_url && old.title === row.title ? {...old, category: row.category, ...(row.popularity ? {popularity: row.popularity} : {})} : row; });
  }
  const curated = await json(root + '/state/editorial/books-curated.json', {}), blurbs = await json(root + '/state/editorial/books-blurbs.json', {});
  const witnesses = await json(root + '/state/inbox/books-redirects.json', {});
  const result = await refreshBooks({inventory, http, affiliates, curated, blurbs, witnesses, now, limit: BOOK_REFRESH_LIMIT});
+ // Kệ sách lấy theo thứ tự tệp này: sách bán chạy giảm sâu lên trước.
+ result.candidates = orderByHot(result.candidates);
+ if (hotStats) result.hot = hotStats;
  const file = root + '/state/books.status.json';
  await mkdir(dirname(file), {recursive: true});
  await writeFile(file + '.tmp', JSON.stringify(result, null, 1) + '\n');
  await rename(file + '.tmp', file);
  const held = {};
  for (const row of result.candidates) if (row.status !== 'AVAILABLE') held[row.hold_reason ?? row.status] = (held[row.hold_reason ?? row.status] ?? 0) + 1;
- return {status: result.status.fresh_count ? 'READY' : 'HELD', stats: inventory.stats, fresh: result.status.fresh_count, by_need: result.status.by_need, held, requests: result.requests};
+ return {status: result.status.fresh_count ? 'READY' : 'HELD', stats: inventory.stats, hot: hotStats, fresh: result.status.fresh_count, by_need: result.status.by_need, held, requests: result.requests};
 }
 if (process.argv[1] && import.meta.url === pathToFileURL(process.argv[1]).href) {
  try { const result = await runBooksFeed(); console.log(JSON.stringify(result)); if (result.status !== 'READY') process.exitCode = 2; }

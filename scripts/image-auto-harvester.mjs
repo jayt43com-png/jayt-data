@@ -112,6 +112,15 @@ export function gateHarvestImages(registry, input, {now = Date.now()} = {}) {
  const failures = gate.failures.filter(failure => failure.reason !== 'IMAGE_RECORD_MISSING_OR_DUPLICATE' || !rejected.has(failure.id));
  return {...gate, failures, status: failures.length ? 'HELD' : 'PASS'};
 }
+// 04/12 TĐH (gốc 15/48 sách Tiki mất bìa, có cả cuốn đứng đầu kệ): luật "dải trên đầu ảnh" (topBandRatio: dải màu đều
+// hoặc >= 3 hàng chữ trong 20% phía trên) bắt dải quảng cáo của người bán trên ẢNH SẢN PHẨM, nhưng bìa sách luôn có
+// tên tác giả/tủ sách ở mép trên -> bìa thật của Tiki bị loại TOP_BAND_SUSPECT. Với kind 'book' của TIKI (ảnh bìa nhà xuất bản trên tikicdn)
+// coi dải trên là thiết kế bìa; ảnh sách người bán Shopee/Lazada tự đăng hay bị chèn dải quảng cáo -> vẫn chặn
+// (topBandRatio 0, giữ số đo gốc ở topBandRaw để soát); mọi cổng khác (ảnh trắng, độ phân giải, ảnh trùng, quyền ảnh) giữ nguyên.
+export function qualityForKind(quality, kind, platform) {
+ if (!quality || kind !== 'book' || platform !== 'tiki' || !(quality.topBandRatio > 0)) return quality;
+ return {...quality, topBandRaw: quality.topBandRatio, topBandRatio: 0};
+}
 export async function harvestImages(input, {registry, transport = globalThis.fetch, discover = discoverImages, decoder, now = Date.now()} = {}) {
  if (input?.schema !== 'jayt-image-harvest-v1' || !Array.isArray(input.items) || !input.items.length || input.items.length > 2000 ||
      input.items.some(item => !item || !/^[a-zA-Z0-9_:.-]{1,180}$/.test(item.id) || !['restaurant', 'cafe', 'book', 'event', 'deal'].includes(item.kind)) ||
@@ -156,7 +165,7 @@ export async function harvestImages(input, {registry, transport = globalThis.fet
       cache.set(candidate.url, {...analyzeRaster(raster, {byteLength: bytes.length,
        contentHash: createHash('sha256').update(bytes).digest('hex')}), httpStatus: 200});
      }
-     const quality = cache.get(candidate.url);
+     const quality = qualityForKind(cache.get(candidate.url), item.kind, item.product?.platform ?? item.platform);
      if (item.product) {
       const previous = records.filter(record => record.kind === item.kind &&
        (input.items.find(other => other.id === record.itemId)?.product?.block ?? null) === (item.product.block ?? null))
