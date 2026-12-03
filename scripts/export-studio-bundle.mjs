@@ -9,6 +9,7 @@ import {currentPlatformLeads} from '../lib/platform-lead-by-category.mjs';
 import {captureLeadWeek, recordsFromCrossMarketLookup} from '../lib/platform-lead-week.mjs';
 import {renderCopy} from '../lib/copy-bank.mjs';
 import {venueHoursLabel} from '../lib/venue-hours-label.mjs';
+import {applyCellphonesRatings} from '../lib/cellphones-rating.mjs';
 import {copyGate, honestyGate, toneGate, viGate} from '../lib/copy-gate.mjs';
 import {buildCrossCompareForItem, normalizeComparePlatform, prepareCrossCatalogPool, SNAPSHOT_GO_PATH_RE} from '../lib/cross-compare.mjs';
 import {danangContext, recommendationOrder} from '../lib/danang-context-trigger.mjs';
@@ -4802,6 +4803,8 @@ export async function exportStudioBundle({
   }
  }
 
+ // 03/12 TĐH: sao CellphoneS từ JSON-LD trang món (scripts/cellphones-rating-job.mjs), gắn trước khi dựng điểm cộng chi tiết món.
+ try { applyCellphonesRatings(snapshot, await readJsonOptional(join(sourceRoot, 'state/out/cellphones-ratings.json')), now); } catch { /* thiếu tệp: giữ nguyên */ }
  enrichProductDetails(snapshot, {links: [...routeMap.values()], now});
 
  // Copy licensed Da Nang & cinema .webp images into outDir/img/ and cross-link Da Nang venues, amenities, and 24h cinema showtimes.
