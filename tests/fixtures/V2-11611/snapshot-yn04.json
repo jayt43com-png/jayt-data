@@ -1,0 +1,295 @@
+{
+ "fixtureOnly": true,
+ "source": "fixture",
+ "observed_at": "2026-12-10T02:00:00.000Z",
+ "now": "2026-12-10T03:00:00.000Z",
+ "saleEvents": [
+  {
+   "id": "shopee-12-12",
+   "platform": "shopee",
+   "event": "12.12",
+   "title": "Sale 12.12",
+   "start": "2026-12-11T17:00:00.000Z",
+   "end": "2026-12-12T17:00:00.000Z",
+   "source_url": "https://shopee.vn/fixture-only-12-12",
+   "verified_at": "2026-12-09T03:00:00.000Z",
+   "source": "fixture",
+   "observed_at": "2026-12-09T03:00:00.000Z"
+  },
+  {
+   "id": "lazada-12-12",
+   "platform": "lazada",
+   "event": "12.12",
+   "title": "Sale 12.12",
+   "start": "2026-12-11T17:00:00.000Z",
+   "end": "2026-12-12T17:00:00.000Z",
+   "source_url": "https://lazada.vn/fixture-only-12-12",
+   "verified_at": "2026-12-09T03:00:00.000Z",
+   "source": "fixture",
+   "observed_at": "2026-12-09T03:00:00.000Z"
+  }
+ ],
+ "records": [
+  {
+   "id": "TESTONLY-yn04-shopee-tierb",
+   "name": "Bình giữ nhiệt inox 500ml",
+   "title": "Bình giữ nhiệt inox 500ml",
+   "platform": "shopee",
+   "fixtureOnly": true,
+   "source": "fixture",
+   "observed_at": "2026-12-10T02:00:00.000Z",
+   "observedAt": "2026-12-10T02:00:00.000Z",
+   "expires_at": "2026-12-12T02:00:00.000Z",
+   "price_vnd": 150000,
+   "observedPrice": 150000,
+   "salePrice": 150000,
+   "declaredSalePct": 12,
+   "product_url": "https://shopee.vn/fixture-only-yn04-shopee-tierb",
+   "source_url": "https://shopee.vn/fixture-only-yn04-shopee-tierb",
+   "aff_link": "https://go.isclix.com/deep_link/7056405346456083290/4751584435713464237?url=https%3A%2F%2Fshopee.vn%2Ffixture-only-yn04-shopee-tierb",
+   "affiliateEvidence": {
+    "provider": "ACCESSTRADE",
+    "verified": true,
+    "source": "fixture",
+    "observed_at": "2026-12-10T02:00:00.000Z"
+   },
+   "priceSource": {
+    "provider": "ACCESSTRADE_DATAFEED",
+    "source_kind": "ACCESSTRADE_DATAFEED",
+    "source_url": "https://shopee.vn/fixture-only-yn04-shopee-tierb",
+    "source": "fixture",
+    "observed_at": "2026-12-10T02:00:00.000Z",
+    "source_updated_at": "2026-12-10T01:30:00.000Z"
+   }
+  },
+  {
+   "id": "TESTONLY-yn04-lazada-strike",
+   "name": "Chuột không dây văn phòng",
+   "title": "Chuột không dây văn phòng",
+   "platform": "lazada",
+   "fixtureOnly": true,
+   "source": "fixture",
+   "observed_at": "2026-12-10T02:00:00.000Z",
+   "observedAt": "2026-12-10T02:00:00.000Z",
+   "expires_at": "2026-12-12T02:00:00.000Z",
+   "price_vnd": 175000,
+   "observedPrice": 175000,
+   "salePrice": 175000,
+   "listingPrice": 200000,
+   "product_url": "https://lazada.vn/fixture-only-yn04-lazada-strike",
+   "source_url": "https://lazada.vn/fixture-only-yn04-lazada-strike",
+   "aff_link": "https://go.isclix.com/deep_link/7056405346456083290/5087153089503673507?url=https%3A%2F%2Flazada.vn%2Ffixture-only-yn04-lazada-strike",
+   "affiliateEvidence": {
+    "provider": "ACCESSTRADE",
+    "verified": true,
+    "source": "fixture",
+    "observed_at": "2026-12-10T02:00:00.000Z"
+   },
+   "discountEvidence": {
+    "provider": "ACCESSTRADE_DATAFEED",
+    "sourceUrl": "https://lazada.vn/fixture-only-yn04-lazada-strike",
+    "observedAt": "2026-12-10T02:00:00.000Z",
+    "observed_at": "2026-12-10T02:00:00.000Z",
+    "source": "fixture",
+    "observedPrice": 175000,
+    "salePrice": 175000,
+    "listingPrice": 200000,
+    "basis": "SAME_LISTING_SAME_OBSERVATION"
+   },
+   "priceSource": {
+    "provider": "ACCESSTRADE_DATAFEED",
+    "source_kind": "ACCESSTRADE_DATAFEED",
+    "source_url": "https://lazada.vn/fixture-only-yn04-lazada-strike",
+    "source": "fixture",
+    "observed_at": "2026-12-10T02:00:00.000Z",
+    "source_updated_at": "2026-12-10T01:30:00.000Z"
+   }
+  },
+  {
+   "id": "TESTONLY-yn04-tiki-history",
+   "name": "Bàn phím cơ nhỏ gọn",
+   "title": "Bàn phím cơ nhỏ gọn",
+   "platform": "tiki",
+   "fixtureOnly": true,
+   "source": "fixture",
+   "observed_at": "2026-12-10T02:00:00.000Z",
+   "observedAt": "2026-12-10T02:00:00.000Z",
+   "expires_at": "2026-12-12T02:00:00.000Z",
+   "price_vnd": 170000,
+   "observedPrice": 170000,
+   "salePrice": 170000,
+   "listingPrice": 200000,
+   "variant_key": "tiki-std",
+   "product_url": "https://tiki.vn/fixture-only-yn04-tiki-history",
+   "source_url": "https://tiki.vn/fixture-only-yn04-tiki-history",
+   "aff_link": "https://go.isclix.com/deep_link/7056405346456083290/4348614231480407268?url=https%3A%2F%2Ftiki.vn%2Ffixture-only-yn04-tiki-history",
+   "affiliateEvidence": {
+    "provider": "ACCESSTRADE",
+    "verified": true,
+    "source": "fixture",
+    "observed_at": "2026-12-10T02:00:00.000Z"
+   },
+   "discountEvidence": {
+    "provider": "ACCESSTRADE_DATAFEED",
+    "sourceUrl": "https://tiki.vn/fixture-only-yn04-tiki-history",
+    "observedAt": "2026-12-10T02:00:00.000Z",
+    "observed_at": "2026-12-10T02:00:00.000Z",
+    "source": "fixture",
+    "observedPrice": 170000,
+    "salePrice": 170000,
+    "listingPrice": 200000,
+    "basis": "SAME_LISTING_SAME_OBSERVATION"
+   },
+   "priceSource": {
+    "provider": "ACCESSTRADE_DATAFEED",
+    "source_kind": "ACCESSTRADE_DATAFEED",
+    "source_url": "https://tiki.vn/fixture-only-yn04-tiki-history",
+    "source": "fixture",
+    "observed_at": "2026-12-10T02:00:00.000Z",
+    "source_updated_at": "2026-12-10T01:30:00.000Z"
+   }
+  },
+  {
+   "id": "TESTONLY-yn04-cps-low",
+   "name": "Củ sạc nhanh 30W",
+   "title": "Củ sạc nhanh 30W",
+   "platform": "cellphones",
+   "fixtureOnly": true,
+   "source": "fixture",
+   "observed_at": "2026-12-10T02:00:00.000Z",
+   "observedAt": "2026-12-10T02:00:00.000Z",
+   "expires_at": "2026-12-12T02:00:00.000Z",
+   "price_vnd": 120000,
+   "observedPrice": 120000,
+   "salePrice": 120000,
+   "listingPrice": 200000,
+   "variant_key": "cps-std",
+   "product_url": "https://cellphones.com.vn/fixture-only-yn04-cps-low",
+   "source_url": "https://cellphones.com.vn/fixture-only-yn04-cps-low",
+   "aff_link": "https://go.isclix.com/deep_link/7056405346456083290/6259155740535091857?url=https%3A%2F%2Fcellphones.com.vn%2Ffixture-only-yn04-cps-low",
+   "affiliateEvidence": {
+    "provider": "ACCESSTRADE",
+    "verified": true,
+    "source": "fixture",
+    "observed_at": "2026-12-10T02:00:00.000Z"
+   },
+   "discountEvidence": {
+    "provider": "ACCESSTRADE_DATAFEED",
+    "sourceUrl": "https://cellphones.com.vn/fixture-only-yn04-cps-low",
+    "observedAt": "2026-12-10T02:00:00.000Z",
+    "observed_at": "2026-12-10T02:00:00.000Z",
+    "source": "fixture",
+    "observedPrice": 120000,
+    "salePrice": 120000,
+    "listingPrice": 200000,
+    "basis": "SAME_LISTING_SAME_OBSERVATION"
+   },
+   "priceSource": {
+    "provider": "ACCESSTRADE_DATAFEED",
+    "source_kind": "ACCESSTRADE_DATAFEED",
+    "source_url": "https://cellphones.com.vn/fixture-only-yn04-cps-low",
+    "source": "fixture",
+    "observed_at": "2026-12-10T02:00:00.000Z",
+    "source_updated_at": "2026-12-10T01:30:00.000Z"
+   }
+  }
+ ],
+ "priceObservations": [
+  {
+   "item_id": "TESTONLY-yn04-tiki-history",
+   "platform": "tiki",
+   "variant_key": "tiki-std",
+   "price_vnd": 150000,
+   "listing_price_vnd": 200000,
+   "source_kind": "ACCESSTRADE_DATAFEED",
+   "source_url": "https://tiki.vn/fixture-only-yn04-tiki-history",
+   "source": "fixture",
+   "observed_at": "2026-12-06T02:00:00.000Z",
+   "fixtureOnly": true
+  },
+  {
+   "item_id": "TESTONLY-yn04-tiki-history",
+   "platform": "tiki",
+   "variant_key": "tiki-std",
+   "price_vnd": 165000,
+   "listing_price_vnd": 200000,
+   "source_kind": "ACCESSTRADE_DATAFEED",
+   "source_url": "https://tiki.vn/fixture-only-yn04-tiki-history",
+   "source": "fixture",
+   "observed_at": "2026-12-07T02:00:00.000Z",
+   "fixtureOnly": true
+  },
+  {
+   "item_id": "TESTONLY-yn04-tiki-history",
+   "platform": "tiki",
+   "variant_key": "tiki-std",
+   "price_vnd": 165000,
+   "listing_price_vnd": 200000,
+   "source_kind": "ACCESSTRADE_DATAFEED",
+   "source_url": "https://tiki.vn/fixture-only-yn04-tiki-history",
+   "source": "fixture",
+   "observed_at": "2026-12-08T02:00:00.000Z",
+   "fixtureOnly": true
+  },
+  {
+   "item_id": "TESTONLY-yn04-tiki-history",
+   "platform": "tiki",
+   "variant_key": "tiki-std",
+   "price_vnd": 170000,
+   "listing_price_vnd": 200000,
+   "source_kind": "ACCESSTRADE_DATAFEED",
+   "source_url": "https://tiki.vn/fixture-only-yn04-tiki-history",
+   "source": "fixture",
+   "observed_at": "2026-12-09T02:00:00.000Z",
+   "fixtureOnly": true
+  },
+  {
+   "item_id": "TESTONLY-yn04-cps-low",
+   "platform": "cellphones",
+   "variant_key": "cps-std",
+   "price_vnd": 150000,
+   "listing_price_vnd": 200000,
+   "source_kind": "ACCESSTRADE_DATAFEED",
+   "source_url": "https://cellphones.com.vn/fixture-only-yn04-cps-low",
+   "source": "fixture",
+   "observed_at": "2026-12-06T02:00:00.000Z",
+   "fixtureOnly": true
+  },
+  {
+   "item_id": "TESTONLY-yn04-cps-low",
+   "platform": "cellphones",
+   "variant_key": "cps-std",
+   "price_vnd": 140000,
+   "listing_price_vnd": 200000,
+   "source_kind": "ACCESSTRADE_DATAFEED",
+   "source_url": "https://cellphones.com.vn/fixture-only-yn04-cps-low",
+   "source": "fixture",
+   "observed_at": "2026-12-07T02:00:00.000Z",
+   "fixtureOnly": true
+  },
+  {
+   "item_id": "TESTONLY-yn04-cps-low",
+   "platform": "cellphones",
+   "variant_key": "cps-std",
+   "price_vnd": 130000,
+   "listing_price_vnd": 200000,
+   "source_kind": "ACCESSTRADE_DATAFEED",
+   "source_url": "https://cellphones.com.vn/fixture-only-yn04-cps-low",
+   "source": "fixture",
+   "observed_at": "2026-12-08T02:00:00.000Z",
+   "fixtureOnly": true
+  },
+  {
+   "item_id": "TESTONLY-yn04-cps-low",
+   "platform": "cellphones",
+   "variant_key": "cps-std",
+   "price_vnd": 120000,
+   "listing_price_vnd": 200000,
+   "source_kind": "ACCESSTRADE_DATAFEED",
+   "source_url": "https://cellphones.com.vn/fixture-only-yn04-cps-low",
+   "source": "fixture",
+   "observed_at": "2026-12-09T02:00:00.000Z",
+   "fixtureOnly": true
+  }
+ ]
+}

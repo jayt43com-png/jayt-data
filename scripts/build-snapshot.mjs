@@ -647,7 +647,11 @@ export function capVoucherShelf(shelf, rowsByKey, keepKeys = new Set(), max = VO
    ...(row.nextShowtimes ? {nextShowtimes: row.nextShowtimes} : {}),
    ...filmFields});
  };
- const catalog = normalizeCatalogPlatforms(input.catalog);
+ const catalogRaw = normalizeCatalogPlatforms(input.catalog);
+ const catalog = catalogRaw && Array.isArray(input.priceObservations) && input.priceObservations.length
+  ? (Array.isArray(catalogRaw) ? {records: catalogRaw, priceObservations: input.priceObservations}
+   : {...catalogRaw, priceObservations: [...(catalogRaw.priceObservations ?? []), ...input.priceObservations]})
+  : catalogRaw;
  if (input.catalog) input = {...input, catalog};
  const under50Input = catalog ? selectorInput(catalog) : {records: [], priceObservations: []};
  const under50Candidates = selectUnder50k([...under50Input.records, ...rows(input.books), ...rows(input.feeds), ...(input.feeds?.partnerRecords ?? [])],
@@ -1080,15 +1084,20 @@ export function capVoucherShelf(shelf, rowsByKey, keepKeys = new Set(), max = VO
   const item = shelf('vouchers-' + row.platform)?.items.find(item => item.id === row.platform + ':' + row.id);
   if (item) item.freeshipHighlight = row.freeshipHighlight;
  }
- // V2-11371: flat decision_label (4 DECISION_LABELS tiers) and free_ship_label ('Miễn phí ship'), both verified by copyGate.
+ // V2-11371 / V2-11611: flat decision_label (4 DECISION_LABELS tiers) and free_ship_label ('Miễn phí ship'), both verified by copyGate.
  {
   const decisionCoupons = [...(evidenceInput.coupons ?? []), ...rows(feeds.coupons)];
+  const decisionObservations = [...(evidenceInput.priceObservations ?? []), ...(retainedInput.priceObservations ?? []), ...(Array.isArray(input.priceObservations) ? input.priceObservations : [])];
   for (const target of shelves) for (const item of target.items) {
    delete item.decision_label;
    delete item.free_ship_label;
-   if (target.id === 'deals' && !item.decision) {
-    const src = productSources.get(item.id) ?? copySources.get(target.id + ':' + item.id);
-    if (src) item.decision = decide(src, {now, priceObservations: evidenceInput.priceObservations, coupons: decisionCoupons, saleCalendar: input.saleCalendar});
+   if (target.id === 'deals' || target.id === 'quick-picks') {
+    const src = productSources.get(item.id) ?? copySources.get(target.id + ':' + item.id) ?? retainedInput.records.find(r => platformKey(r) + ':' + r.id === item.id);
+    if (src) {
+     const computed = decide(src, {now, priceObservations: decisionObservations, coupons: decisionCoupons, saleCalendar: input.saleCalendar});
+     item.decision = computed;
+     if (item.priceIntegrityBadge && computed?.priceIntegrity?.priceIntegrityBadge !== item.priceIntegrityBadge) delete item.priceIntegrityBadge;
+    }
    }
    if (typeof item.decision?.label === 'string' && DECISION_LABELS.includes(item.decision.label) && copyGate(item.decision.label)) {
     item.decision_label = item.decision.label;
@@ -1296,7 +1305,7 @@ export async function snapshotInputs({root = '.', feeds, now = Date.now(), toler
  }
  if (input.catalog) {
   const catalog = selectorInput(input.catalog);
-  const history = await readFeedPriceHistory({directory: resolve(root, 'state/price-history'), minimumDays: 0, records: catalog.records});
+  const history = await readFeedPriceHistory({directory: resolve(root, 'state/price-history'), now, minimumDays: 0, records: catalog.records});
   input.catalog = {...catalog, priceObservations: [...catalog.priceObservations, ...history]};
  }
  return input;
