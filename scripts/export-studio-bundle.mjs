@@ -1840,7 +1840,7 @@ function buildHighlightsForItem(item, shelfId) {
   const pct = Math.round((item.saving_vnd * 100) / item.price_original);
   rawBullets.push(`Đang bớt ${fmtVnd(item.saving_vnd)}${pct >= 5 ? ` (${pct}%)` : ''} so với mức niêm yết ${fmtVnd(item.price_original)} tại ${platName}.`);
  } else if (item.deal_tier === 'B' && Number.isInteger(item.sale_pct_declared) && item.sale_pct_declared >= 10) {
-  rawBullets.push(`Đang mở mức giảm ${item.sale_pct_declared}% theo sàn ${platName}, giá hiện tại ${fmtVnd(item.priceVnd)}.`);
+  rawBullets.push(`Sàn ${platName} đang treo mức giảm ${item.sale_pct_declared}% cho món này.`);
  } else {
   rawBullets.push(`Mức giá ghi nhận hiện tại ${fmtVnd(item.priceVnd)} tại ${platName}.`);
  }
@@ -1874,6 +1874,14 @@ function buildHighlightsForItem(item, shelfId) {
   }
  }
  return valid;
+}
+
+const SIM_STOP = /^(?:cao cấp|chính hãng|giá rẻ|free ship|freeship|hàng chính|cho bạn|mẫu mới|hàng mới|bản mới|chất lượng|loại 1|cho nam|cho nữ|nam nữ|tặng kèm|siêu rẻ)$/u;
+export function simBigrams(title) {
+ const w = String(title || '').toLowerCase().replace(/[^\p{L}\p{N}\s]/gu, ' ').split(/\s+/).filter(x => x.length > 1);
+ const out = new Set();
+ for (let i = 0; i + 1 < w.length; i++) { const k = w[i] + ' ' + w[i + 1]; if (!SIM_STOP.test(k)) out.add(k); }
+ return out;
 }
 
 /** Build or enrich snapshot.productDetails with factual 2-4 bullet highlights for every AVAILABLE deal and book. */
@@ -1964,8 +1972,11 @@ export function enrichProductDetails(snapshot, {links = [], now = Date.now()} = 
   }
 
   const seenSimGroup = new Set();
+  // 04/12 TĐH: nhóm 'Tiêu dùng' là nhóm gom chung (set quà ra áo thun, sách) -> bắt trùng ít nhất một cụm 2 chữ trong tên
+  const ownBig = e.category === 'Tiêu dùng' ? simBigrams(e.item.title) : null;
   const similar = entries
    .filter(o => o.item.id !== e.item.id && o.category === e.category && o.canonicalKey !== e.canonicalKey &&
+    (!ownBig || [...simBigrams(o.item.title)].some(k => ownBig.has(k))) &&
     hasActionProof(o.item.goPath) &&
     o.item.priceVnd >= e.item.priceVnd * 0.8 && o.item.priceVnd <= e.item.priceVnd * 1.2 &&
     !seenSimGroup.has(o.canonicalKey) && seenSimGroup.add(o.canonicalKey))
