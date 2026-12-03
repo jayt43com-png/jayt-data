@@ -435,3 +435,26 @@ test('03/12: quán chuỗi nhận tối đa 3 ưu đãi thật, mua 1 tặng 1 t
  assert.equal(kfc.deal_badge, undefined);
  assert.equal(be.deal_badge, 'Hải sản tươi');
 });
+test('pizza hut homepage promos: daily recheck label, expiry tomorrow, member needs 50%', async () => {
+  const { parsePizzaHutHomePromos } = await import('../lib/venue-promos.mjs');
+  const sec = (id, title, cards) => `<div id="${id}" class="mt-4"><section><h2>${title}</h2>${cards}</section></div>`;
+  const card = (name, desc, price) => `<p class="style_textNameProduct__x">${name}</p><p>${desc}</p>${price ? `<p>Chỉ từ</p><h6>${price} ₫</h6>` : ''}`;
+  const html = sec('BUYONEGETONE', 'MUA 1 TẶNG 1', card('MUA 1 TẶNG 1 PIZZA (CỠ VỪA)', 'Mua 1 Pizza Cao Cấp Cỡ Vừa, Tặng 1 Pizza Truyền Thống Cùng Cỡ.'))
+    + sec('DEALNONG70', 'DEAL NÓNG 70%', card('Deal Nóng 70% (Cỡ Vừa)', 'Mua 01 Pizza nguyên giá, nhận ưu đãi giảm 70% Pizza thứ 2 cùng size.'))
+    + sec('MEMBERPRICE', 'GIÁ THÀNH VIÊN', card('Combo Đủ Đầy', '01 Pizza cỡ nhỏ, 01 mì Ý, 01 lon nước ngọt các loại.', '199.000') + card('Pizza Pepperoni', 'Pepperoni với phô mai. Thành viên được giảm 50% Pizza Size Nhỏ', '129.000'))
+    + '<div id="PIZZA" class="mt-4"><section></section></div>';
+  const now = Date.parse('2026-12-03T10:00:00Z');
+  const raw = parsePizzaHutHomePromos(html, { now });
+  assert.equal(raw.length, 3);
+  assert.ok(raw.every((r) => r.recheck_daily && r.starts_at === '2026-12-03' && r.expires_at === '2026-12-04'));
+  const doc = collectVenuePromos(raw, { now });
+  assert.equal(doc.items.length, 3);
+  const badges = doc.items.map((i) => i.promo_badge);
+  assert.ok(badges.includes('Mua 1 tặng 1 pizza · JayT xem lại mỗi ngày'));
+  assert.ok(badges.includes('Giảm 70% pizza thứ 2 · JayT xem lại mỗi ngày'));
+  assert.ok(badges.includes('Thành viên giảm 50% pizza nhỏ · JayT xem lại mỗi ngày'));
+  assert.ok(doc.items.every((i) => i.chain_id === 'pizza-hut' && !/hạn/.test(i.promo_badge)));
+  // Stale data expires on its own the day after next if the job stops.
+  assert.equal(collectVenuePromos(raw, { now: Date.parse('2026-12-05T10:00:00Z') }).items.length, 0);
+  assert.deepEqual(parsePizzaHutHomePromos('<html></html>', { now }), []);
+});

@@ -11,6 +11,7 @@ import {
   extractDateWindowFromText,
   parse2lyOffers,
   parseDominosPromos,
+  parsePizzaHutHomePromos,
   parseIsoDate,
   parsePasgoDaNangPromo,
   parsePhucLongDetail,
@@ -114,6 +115,17 @@ export async function fetchAllPublicSources({ fetchImpl = fetch, now = Date.now(
     recordSource('dominos-official', url, res.status, parsed.length);
   } catch (err) {
     recordSource('dominos-official', 'https://dominos.vn/khuyen-mai', 0, 0, err.message);
+  }
+
+  // 2b. Official Pizza Hut homepage promo sections (no announced end date → daily recheck label)
+  try {
+    const url = 'https://pizzahut.vn/';
+    const res = await fetchPublic(url, { fetchImpl, timeoutMs });
+    const parsed = res.ok ? parsePizzaHutHomePromos(res.text, { pageUrl: url, now }) : [];
+    rawItems.push(...parsed);
+    recordSource('pizza-hut-official', url, res.status, parsed.length, parsed.length ? 'recheck_daily' : null);
+  } catch (err) {
+    recordSource('pizza-hut-official', 'https://pizzahut.vn/', 0, 0, err.message);
   }
 
   // 3. Public drink-chain promo tracker (2ly.vn: Highlands, Katinat, Phuc Long, Phe La, The Coffee House, Cong Ca Phe)
