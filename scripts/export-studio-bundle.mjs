@@ -2820,7 +2820,8 @@ export function validateExportedBundle(bundle, {now = Date.now(), maxLiveAgeMs =
    const shelf = snap?.shelves?.find(s => s.id === `vouchers-${platform}`);
    if (cell?.couponId) {
     const topItem = shelf?.items?.find(v => v.id === cell.couponId);
-    if (!topItem || topItem.scope !== 'platform_wide' || isSelectiveProgramText(`${topItem.title || ''} ${topItem.terms || ''}`)) {
+    // 03/12 TĐH: cùng quy tắc phạm vi với bộ chọn (shelfVoucherScope), không đọc trường thô
+    if (!topItem || shelfVoucherScope(topItem) !== 'platform_wide' || isSelectiveProgramText(`${topItem.title || ''} ${topItem.terms || ''}`)) {
      errors.push(`BEST_BASKET_NON_PLATFORM_WIDE:${basket}:${platform}:${cell.couponId}`);
     }
    }
@@ -2828,7 +2829,7 @@ export function validateExportedBundle(bundle, {now = Date.now(), maxLiveAgeMs =
     const item = shelf?.items?.find(v => v.id === entry.couponId);
     if (typeof entry.couponId !== 'string' || !entry.couponId.startsWith(`${platform}:`) ||
      item?.status !== 'AVAILABLE' || typeof item.code !== 'string' || !item.code.trim() ||
-     item.scope !== 'platform_wide' || isSelectiveProgramText(`${item.title || ''} ${item.terms || ''}`) ||
+     shelfVoucherScope(item) !== 'platform_wide' || isSelectiveProgramText(`${item.title || ''} ${item.terms || ''}`) ||
      item.source?.goPath !== item.goPath || !routeSet.has(item.goPath) ||
      !routes.some(route => route.goPath === item.goPath && normalizePlatform(route.destination_url) === platform && isValidRouteEntry(route))) {
      errors.push(`BACKUP_COUPON_UNAVAILABLE:${basket}:${platform}:${entry.couponId}`);
