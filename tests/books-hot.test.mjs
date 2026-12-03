@@ -107,3 +107,9 @@ test('hotListingRow does not double the -p<id> suffix already in url_key', async
   const row = hotListingRow({ id: 273819808, url_key: 'sach-tam-ly-hoc-ve-tien-p273819808', seller_product_id: 75953558, price: 60000, list_price: 100000, quantity_sold: { value: 500 }, rating_average: 4.8, inventory_status: 'available', name: 'Sách Tâm Lý Học Về Tiền' }, { prefix: 'https://go.isclix.com/deep_link/1/4348614231480407268?url=', category: 870, now: Date.parse('2026-12-03T16:00:00Z') });
   if (row) assert.ok(!/-p273819808-p273819808/.test(row.source_url || JSON.stringify(row)));
 });
+test('lược đồ snapshot cho phép popularity trên món sách (thiếu thì cổng giữ CẢ nguồn sách cũ, kệ mất sách bán chạy)', async () => {
+  const {readFileSync} = await import('node:fs');
+  const schema = JSON.parse(readFileSync(new URL('../config/site-snapshot-v1.schema.json', import.meta.url), 'utf8'));
+  const hit = JSON.stringify(schema).match(/"popularity":\{"type":"object"[^}]*"required":\["sold"\]/);
+  assert.ok(hit, 'schema thiếu popularity cho món kệ');
+});
