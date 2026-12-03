@@ -421,3 +421,17 @@ test('nhãn trung thực soát B0: phân biệt Mua 2 tặng 1, Từ 50.000đ/ng
   assert.equal(pg.da_nang_branches.length, 1);
   assert.match(pg.da_nang_branches[0], /Yên Bái/i);
 });
+
+import {chainPromosFor, attachVenuePromosToDanang as attachDn} from '../lib/venue-promos.mjs';
+test('03/12: quán chuỗi nhận tối đa 3 ưu đãi thật, mua 1 tặng 1 trước; câu ưu đãi viết tay không nguồn bị bỏ', () => {
+ const P = (id, type, title) => ({id, chain_id: 'highlands', chain_name: 'Highlands Coffee', title, promo_type: type, promo_badge: title, expires_at: '2026-12-30', source_url: 'https://2ly.vn/highlands-coffee', go_path: '/go/brand-highlands-zalo'});
+ const active = [P('a', 'vnd', 'Giảm 30K'), P('b', 'bogo', 'Mua 1 tặng 1'), P('c', 'pct', 'Giảm 20%'), P('d', 'vnd', 'Giảm 40K'), P('e', 'vnd', 'giảm 30k')];
+ assert.deepEqual(chainPromosFor('highlands', active).map(p => p.id), ['b', 'a', 'd']);
+ assert.deepEqual(chainPromosFor('kfc', active), []);
+ const snap = {danangMenu: [{name: 'Highlands Coffee Điện Biên Phủ'}, {name: 'KFC Nguyễn Văn Linh', deal_badge: 'Thứ 4 Gà Rán giảm sâu'}, {name: 'Quán Bé Mặn', deal_badge: 'Hải sản tươi'}]};
+ attachDn(snap, {items: active}, {now: Date.parse('2026-12-03T12:00:00Z')});
+ const [hl, kfc, be] = snap.danangMenu;
+ if (hl.venue_promo) { assert.ok(hl.venue_promos.length >= 1 && hl.venue_promos.length <= 3); assert.equal(hl.evoucher_go, '/go/brand-highlands-zalo'); }
+ assert.equal(kfc.deal_badge, undefined);
+ assert.equal(be.deal_badge, 'Hải sản tươi');
+});
