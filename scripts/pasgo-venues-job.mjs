@@ -6,19 +6,46 @@ import {readFile, writeFile, mkdir, rename} from 'node:fs/promises';
 import {dirname, resolve} from 'node:path';
 import {pathToFileURL} from 'node:url';
 import {parsePasgoVenue, isDaNangPasgoPage} from '../lib/pasgo-venues.mjs';
+import {ogImage} from './danang-official-photos-job.mjs';
+import {createHash} from 'node:crypto';
+import {execFile} from 'node:child_process';
+import {existsSync} from 'node:fs';
+import {tmpdir} from 'node:os';
+import {join} from 'node:path';
+
+/* 04/12 Chủ tịch: ưu đãi nên kèm hình ảnh để khách tin. Ảnh quán đăng trên PasGo (og:image) -> webp 480px trong state/cloud/images/danang
+   (tên 10 hex như sổ ảnh Đà Nẵng); ghi nguồn PasGo + link trang quán; ảnh lỗi/nhỏ thì bỏ, không thay ảnh khác. */
+const IMG_DIR = 'state/cloud/images/danang';
+function magick(args) { return new Promise((res, rej) => execFile(process.env.JAYT_MAGICK || 'magick', args, {timeout: 60000}, (e) => (e ? rej(e) : res()))); }
+async function venuePhoto(html, pageUrl, root, fetchImpl, timeoutMs) {
+  const img = ogImage(html, pageUrl);
+  if (!img) return null;
+  const file = createHash('sha1').update(img).digest('hex').slice(0, 10) + '.webp';
+  const outPath = resolve(root, IMG_DIR, file);
+  if (!existsSync(outPath)) {
+    const r = await get(img, fetchImpl, timeoutMs, true);
+    if (!r.ok || !r.buf || r.buf.length < 8192 || !/^image\/(jpe?g|png|webp)/i.test(r.type || '')) return null;
+    const tmp = join(tmpdir(), 'pasgo-' + file + '.src');
+    await writeFile(tmp, r.buf);
+    await mkdir(dirname(outPath), {recursive: true});
+    await magick([tmp, '-auto-orient', '-resize', '480x480>', '-strip', '-quality', '78', outPath]);
+  }
+  return {src: '/img/' + file, url: '/img/' + file, width: 480, height: 320, credit: 'PasGo', license: 'Ảnh quán đăng công khai trên PasGo; ghi nguồn, gỡ khi chủ quán yêu cầu', source_url: pageUrl, origin_url: img};
+}
 
 const UA = 'JayTDataBot/1.0 (+https://jayt43.com)';
 const SEEDS = ['https://pasgo.vn/da-nang', 'https://pasgo.vn/tim-kiem?tinh=da-nang&uu-dai=1', 'https://pasgo.vn/da-nang/giam-gia-nhieu-nhat',
   'https://pasgo.vn/da-nang/nha-hang-uy-tin', 'https://pasgo.vn/da-nang/diem-den-moi-nhat', 'https://pasgo.vn/da-nang/kham-pha', 'https://pasgo.vn/da-nang/bo-suu-tap'];
 const LINK_RE = /href="(https:\/\/pasgo\.vn\/nha-hang\/[^"?#]+)"/gi;
 
-async function get(url, fetchImpl, timeoutMs) {
+async function get(url, fetchImpl, timeoutMs, binary = false) {
   const ac = new AbortController(); const tm = setTimeout(() => ac.abort(), timeoutMs);
-  try { const r = await fetchImpl(url, {headers: {'user-agent': UA, 'accept-language': 'vi'}, signal: ac.signal}); return {ok: r.ok, status: r.status, text: r.ok ? await r.text() : ''}; }
+  try { const r = await fetchImpl(url, {headers: {'user-agent': UA, 'accept-language': 'vi'}, signal: ac.signal}); if (binary) return {ok: r.ok, status: r.status, type: r.headers.get('content-type'), buf: r.ok ? Buffer.from(await r.arrayBuffer()) : null};
+    return {ok: r.ok, status: r.status, text: r.ok ? await r.text() : ''}; }
   finally { clearTimeout(tm); }
 }
 
-export async function runPasgoVenuesJob({root = '.', outFile = 'state/out/pasgo-venues.json', fetchImpl = fetch, now = Date.now(), maxPages = 120, delayMs = 800, timeoutMs = 15000, minVenues = 10} = {}) {
+export async function runPasgoVenuesJob({root = '.', outFile = 'state/out/pasgo-venues.json', fetchImpl = fetch, now = Date.now(), maxPages = 120, delayMs = 800, timeoutMs = 15000, minVenues = 10, withPhotos = true} = {}) {
   const queue = [], seen = new Set(), venues = [], errors = [];
   const enqueue = (html) => { for (const m of html.matchAll(LINK_RE)) if (!seen.has(m[1])) { seen.add(m[1]); queue.push(m[1]); } };
   for (const s of SEEDS) { try { const r = await get(s, fetchImpl, timeoutMs); if (r.ok) enqueue(r.text); else errors.push(`${s} ${r.status}`); } catch (e) { errors.push(`${s} ${e.message}`); } }
@@ -32,11 +59,14 @@ export async function runPasgoVenuesJob({root = '.', outFile = 'state/out/pasgo-
       if (!isDaNangPasgoPage(r.text)) continue;
       enqueue(r.text);
       const v = parsePasgoVenue(r.text, {pageUrl: url, now});
-      if (v) venues.push(v);
+      if (v) {
+        if (withPhotos) { try { const ph = await venuePhoto(r.text, url, root, fetchImpl, timeoutMs); if (ph) { v.image = ph; v.imageSource = url; } } catch (e) { errors.push(`ảnh ${url} ${e.message}`); } }
+        venues.push(v);
+      }
     } catch (e) { errors.push(`${url} ${e.message}`); }
   }
   const promos = venues.reduce((n, v) => n + v.venue_promos.length, 0);
-  const stats = {pages, venues: venues.length, withPromo: venues.filter((v) => v.venue_promos.length).length, promos, withDishes: venues.filter((v) => v.dishes.length).length, errors: errors.length};
+  const stats = {pages, venues: venues.length, withPromo: venues.filter((v) => v.venue_promos.length).length, promos, withDishes: venues.filter((v) => v.dishes.length).length, withPhoto: venues.filter((v) => v.image).length, promoWithPhoto: venues.filter((v) => v.image && v.venue_promos.length).length, errors: errors.length};
   const ok = venues.length >= minVenues && promos > 0;
   if (ok) {
     const out = resolve(root, outFile); await mkdir(dirname(out), {recursive: true});

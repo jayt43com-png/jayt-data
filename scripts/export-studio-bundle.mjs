@@ -5407,7 +5407,9 @@ export async function exportStudioBundle({
     }
     if (nextM.image && !extractImgSrc(nextM.image)) delete nextM.image;
     const vLed = venueLedgerMap.get(nextM.id);
-    const bLed = !vLed ? brandByMatch.find(b => (b.match || []).some(k => mn.includes(normText(k)))) : null;
+    // quán PasGo đã có ảnh riêng của chi nhánh (kèm ưu đãi) -> không để logo/ảnh chuỗi đè
+    const ownPasgoImg = String(nextM.id || '').startsWith('pasgo:') && extractImgSrc(nextM.image);
+    const bLed = !vLed && !ownPasgoImg ? brandByMatch.find(b => (b.match || []).some(k => mn.includes(normText(k)))) : null;
     const led = vLed || bLed;
     const regHit = !led ? (registryPhotoByKey.get(mn) || registryPhotoByKey.get(normText(nextM.id))) : null;
     if (led) {

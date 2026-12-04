@@ -1,6 +1,10 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import {parsePasgoVenue, isDaNangPasgoPage, decodeEntities} from '../lib/pasgo-venues.mjs';
+import {runPasgoVenuesJob} from '../scripts/pasgo-venues-job.mjs';
+import {mkdtempSync, readFileSync} from 'node:fs';
+import {tmpdir} from 'node:os';
+import {join} from 'node:path';
 
 const now = Date.parse('2026-12-04T03:00:00Z');
 const page = (body) => `<html><body><h1>Thai Market - Trần Quốc Toản</h1><div>${body}</div></body></html>`;
@@ -40,4 +44,23 @@ test('nhận trang Đà Nẵng, giải mã chữ có dấu', () => {
   assert.ok(isDaNangPasgoPage(page(HEAD)));
   assert.ok(!isDaNangPasgoPage('<p>Q. Hoàn Kiếm, Hà Nội</p>'));
   assert.equal(decodeEntities('kh&ocirc;ng &aacute;p d&#7909;ng'), 'không áp dụng');
+});
+
+test('ảnh quán: ảnh nhỏ/không phải ảnh thì bỏ, không thay ảnh khác; quán vẫn giữ ưu đãi', async () => {
+  const root = mkdtempSync(join(tmpdir(), 'pasgo-anh-'));
+  const venueHtml = (slug, img) => '<html><head><meta property="og:image" content="' + img + '"></head><body><h1>Thai Market - Trần Quốc Toản</h1><div>' + HEAD + ' Ưu đãi trên tổng hóa đơn Giảm 5% trên tổng hóa đơn Tóm tắt</div></body></html>';
+  const pages = {};
+  for (let i = 0; i < 2; i++) pages['https://pasgo.vn/nha-hang/q-' + i] = venueHtml('q-' + i, 'https://pasgo.vn/Upload/anh-' + i + '.jpg');
+  const fetchImpl = async (url) => {
+    if (url.includes('/Upload/anh-0')) return {ok: true, status: 200, headers: {get: () => 'image/jpeg'}, arrayBuffer: async () => new ArrayBuffer(500)};
+    if (url.includes('/Upload/anh-1')) return {ok: true, status: 200, headers: {get: () => 'text/html'}, arrayBuffer: async () => new ArrayBuffer(20000)};
+    if (pages[url]) return {ok: true, status: 200, text: async () => pages[url]};
+    return {ok: true, status: 200, text: async () => Object.keys(pages).map((u) => '<a href="' + u + '">x</a>').join('')};
+  };
+  const r = await runPasgoVenuesJob({root, fetchImpl, now, delayMs: 0, minVenues: 2});
+  assert.equal(r.ok, true);
+  assert.equal(r.stats.venues, 2);
+  assert.equal(r.stats.withPhoto, 0);
+  const doc = JSON.parse(readFileSync(join(root, 'state/out/pasgo-venues.json'), 'utf8'));
+  assert.ok(doc.venues.every((v) => !v.image && v.venue_promos.length === 1));
 });
