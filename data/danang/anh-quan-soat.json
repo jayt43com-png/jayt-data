@@ -1,0 +1,18 @@
+{
+  "schema": "jayt-anh-quan-soat-v1",
+  "note": "04/12 Chủ tịch: ảnh đại diện quán = mặt tiền hoặc ảnh có tên quán, KHÔNG ảnh món. Sổ chọn bằng mắt (TĐH Claude xem từng ảnh). giu=false -> export bỏ ảnh (để trống, không thay ảnh khác). Ảnh quán PasGo soát riêng ở pasgo-anh-mat-tien.json.",
+  "checked_at": "2026-12-04",
+  "images": {
+    "/img/4b440747e5.webp": { "venue": "Lotteria Vincom Ngô Quyền", "loai": "món (gà rán, mì Ý)", "giu": false },
+    "/img/a76c81b81a.webp": { "venue": "KFC Nguyễn Văn Linh", "loai": "món (gà rán)", "giu": false },
+    "/img/582a305f41.webp": { "venue": "Jollibee Hòa Khánh", "loai": "món (gà giòn)", "giu": false },
+    "/img/0e2f0e7c87.webp": { "venue": "Gogi House Nguyễn Văn Linh", "loai": "món (mì, lẩu)", "giu": false },
+    "/img/cd4402d915.webp": { "venue": "Manwah Nguyễn Văn Linh", "loai": "món (lẩu, thịt)", "giu": false },
+    "/img/e390f56483.webp": { "venue": "Kichi Kichi Vincom", "loai": "người đang ăn, không thấy quán", "giu": false },
+    "/img/83945438da.webp": { "venue": "Mì cay Sasin Liên Chiểu", "loai": "món (mì cay)", "giu": false },
+    "/img/600857c65a.webp": { "venue": "Phê La Nguyễn Văn Linh", "loai": "mặt tiền có tên quán", "giu": true },
+    "/img/f6644ab8e2.webp": { "venue": "43 Factory Coffee Roaster", "loai": "mặt tiền", "giu": true },
+    "/img/822bb8d373.webp": { "venue": "Katinat Bạch Đằng", "loai": "bảng tên quán", "giu": true },
+    "/img/1d4e23ae9a.webp": { "venue": "Highlands Coffee (Wikimedia)", "loai": "mặt tiền", "giu": true }
+  }
+}

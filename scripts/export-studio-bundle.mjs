@@ -6862,6 +6862,22 @@ export async function exportStudioBundle({
 
  // 29/11: ship only the routes this bundle links to. All ~6,700 known routes (4.98 MB) were packed while the bundle referenced ~600;
  // the extra weight pushed the bundle past ~8 MB and the preview Worker answered 503. The Worker only uses bundle.routes to resolve /go/snapshot-<hash> of this bundle.
+ // 04/12 Chủ tịch: ảnh đại diện quán = mặt tiền / có tên quán, không ảnh món. Sổ chọn bằng mắt data/danang/anh-quan-soat.json;
+ // giu=false -> bỏ ảnh (để trống, không thay ảnh khác). Chạy cuối để không bước nào gắn lại.
+ {
+  const soat = (await readJsonOptional(join(sourceRoot, 'data/danang/anh-quan-soat.json')))?.images ?? {};
+  let bo = 0;
+  // quét cả snapshot: ảnh quán còn nằm ở shelves[].items[].media, assistantCombos.meals.*.venues[].image ...
+  const IMG_KEYS = ['image', 'media', 'thumb', 'photo'];
+  const walk = (o) => {
+   if (Array.isArray(o)) { for (const x of o) walk(x); return; }
+   if (!o || typeof o !== 'object') return;
+   for (const k of IMG_KEYS) { const v = o[k]; const src = typeof v === 'string' ? v : v?.src; if (src && soat[src]?.giu === false) { delete o[k]; bo++; } }
+   for (const v of Object.values(o)) if (v && typeof v === 'object') walk(v);
+  };
+  if (Object.keys(soat).length) walk(snapshot);
+  if (bo) console.error(`DANANG_ANH_MON_BO ${bo}`);
+ }
  // 04/12 TĐH: góc sách (snapshot.books) do build-snapshot gắn goPath nhưng bản cũ không ghi route của nó -> 5 sách link chết làm dừng CẢ gói
  // (bản xem thử kẹt dữ liệu từ 11:32). Bỏ riêng sách không có route (không đẩy link chết), giữ phần còn lại; build-snapshot đã sửa gốc.
  if (Array.isArray(snapshot.books)) {
