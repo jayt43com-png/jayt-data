@@ -6,31 +6,37 @@ import {readFile, writeFile, mkdir, rename} from 'node:fs/promises';
 import {dirname, resolve} from 'node:path';
 import {pathToFileURL} from 'node:url';
 import {parsePasgoVenue, isDaNangPasgoPage} from '../lib/pasgo-venues.mjs';
-import {ogImage} from './danang-official-photos-job.mjs';
 import {createHash} from 'node:crypto';
 import {execFile} from 'node:child_process';
 import {existsSync} from 'node:fs';
 import {tmpdir} from 'node:os';
 import {join} from 'node:path';
 
-/* 04/12 Chủ tịch: ưu đãi nên kèm hình ảnh để khách tin. Ảnh quán đăng trên PasGo (og:image) -> webp 480px trong state/cloud/images/danang
-   (tên 10 hex như sổ ảnh Đà Nẵng); ghi nguồn PasGo + link trang quán; ảnh lỗi/nhỏ thì bỏ, không thay ảnh khác. */
+/* 04/12 Chủ tịch: ảnh đại diện quán = MẶT TIỀN hoặc ảnh có TÊN QUÁN, không phải ảnh món.
+   Ảnh chọn từ thư viện PasGo của chính quán theo sổ data/danang/pasgo-anh-mat-tien.json (chọn bằng mắt; 'none' = để trống).
+   Quán chưa có trong sổ -> không ảnh, ghi vào needPick để soát. Ảnh -> webp 480px trong state/cloud/images/danang (tên 10 hex). */
+const LEDGER = 'data/danang/pasgo-anh-mat-tien.json';
+export function pasgoGallery(html) {
+  return [...new Set([...String(html || '').matchAll(/data-src="(https:\/\/(?:pasgo\.vn\/Upload\/anh-chi-tiet\/[^"]+-normal-[^"]+|quantri\.pasgo\.vn\/content\/uploads\/articles\/[^"]+))"/gi)].map((m) => m[1]))];
+}
+function lastSeg(u) { try { return decodeURIComponent(String(u).split('/').pop()); } catch { return String(u).split('/').pop(); } }
 const IMG_DIR = 'state/cloud/images/danang';
 function magick(args) { return new Promise((res, rej) => execFile(process.env.JAYT_MAGICK || 'magick', args, {timeout: 60000}, (e) => (e ? rej(e) : res()))); }
-async function venuePhoto(html, pageUrl, root, fetchImpl, timeoutMs) {
-  const img = ogImage(html, pageUrl);
+async function venuePhoto(html, pageUrl, root, fetchImpl, timeoutMs, pick) {
+  if (!pick || pick.pick === 'none') return null;
+  const img = pasgoGallery(html).find((u) => lastSeg(u) === pick.pick);
   if (!img) return null;
   const file = createHash('sha1').update(img).digest('hex').slice(0, 10) + '.webp';
   const outPath = resolve(root, IMG_DIR, file);
   if (!existsSync(outPath)) {
-    const r = await get(img, fetchImpl, timeoutMs, true);
+    const r = await get(encodeURI(decodeURI(img)), fetchImpl, timeoutMs, true);
     if (!r.ok || !r.buf || r.buf.length < 8192 || !/^image\/(jpe?g|png|webp)/i.test(r.type || '')) return null;
     const tmp = join(tmpdir(), 'pasgo-' + file + '.src');
     await writeFile(tmp, r.buf);
     await mkdir(dirname(outPath), {recursive: true});
     await magick([tmp, '-auto-orient', '-resize', '480x480>', '-strip', '-quality', '78', outPath]);
   }
-  return {src: '/img/' + file, url: '/img/' + file, width: 480, height: 320, credit: 'PasGo', license: 'Ảnh quán đăng công khai trên PasGo; ghi nguồn, gỡ khi chủ quán yêu cầu', source_url: pageUrl, origin_url: img};
+  return {src: '/img/' + file, url: '/img/' + file, width: 480, height: 320, kind: pick.kind || 'mặt tiền', credit: 'PasGo', license: 'Ảnh quán đăng công khai trên PasGo; ghi nguồn, gỡ khi chủ quán yêu cầu', source_url: pageUrl, origin_url: img};
 }
 
 const UA = 'JayTDataBot/1.0 (+https://jayt43.com)';
@@ -46,7 +52,9 @@ async function get(url, fetchImpl, timeoutMs, binary = false) {
 }
 
 export async function runPasgoVenuesJob({root = '.', outFile = 'state/out/pasgo-venues.json', fetchImpl = fetch, now = Date.now(), maxPages = 120, delayMs = 800, timeoutMs = 15000, minVenues = 10, withPhotos = true} = {}) {
-  const queue = [], seen = new Set(), venues = [], errors = [];
+  const queue = [], seen = new Set(), venues = [], errors = [], needPick = [];
+  let ledger = {};
+  try { ledger = JSON.parse((await readFile(resolve(root, LEDGER), 'utf8')).replace(/^\uFEFF/, '')).venues || {}; } catch { ledger = {}; }
   const enqueue = (html) => { for (const m of html.matchAll(LINK_RE)) if (!seen.has(m[1])) { seen.add(m[1]); queue.push(m[1]); } };
   for (const s of SEEDS) { try { const r = await get(s, fetchImpl, timeoutMs); if (r.ok) enqueue(r.text); else errors.push(`${s} ${r.status}`); } catch (e) { errors.push(`${s} ${e.message}`); } }
   let pages = 0;
@@ -60,17 +68,17 @@ export async function runPasgoVenuesJob({root = '.', outFile = 'state/out/pasgo-
       enqueue(r.text);
       const v = parsePasgoVenue(r.text, {pageUrl: url, now});
       if (v) {
-        if (withPhotos) { try { const ph = await venuePhoto(r.text, url, root, fetchImpl, timeoutMs); if (ph) { v.image = ph; v.imageSource = url; } } catch (e) { errors.push(`ảnh ${url} ${e.message}`); } }
+        if (withPhotos) { try { const pick = ledger[v.id.slice(6)]; if (!pick) needPick.push(v.name); const ph = await venuePhoto(r.text, url, root, fetchImpl, timeoutMs, pick); if (ph) { v.image = ph; v.imageSource = url; } } catch (e) { errors.push(`ảnh ${url} ${e.message}`); } }
         venues.push(v);
       }
     } catch (e) { errors.push(`${url} ${e.message}`); }
   }
   const promos = venues.reduce((n, v) => n + v.venue_promos.length, 0);
-  const stats = {pages, venues: venues.length, withPromo: venues.filter((v) => v.venue_promos.length).length, promos, withDishes: venues.filter((v) => v.dishes.length).length, withPhoto: venues.filter((v) => v.image).length, promoWithPhoto: venues.filter((v) => v.image && v.venue_promos.length).length, errors: errors.length};
+  const stats = {pages, venues: venues.length, withPromo: venues.filter((v) => v.venue_promos.length).length, promos, withDishes: venues.filter((v) => v.dishes.length).length, withPhoto: venues.filter((v) => v.image).length, promoWithPhoto: venues.filter((v) => v.image && v.venue_promos.length).length, needPick: needPick.length, errors: errors.length};
   const ok = venues.length >= minVenues && promos > 0;
   if (ok) {
     const out = resolve(root, outFile); await mkdir(dirname(out), {recursive: true});
-    const doc = {schema: 'jayt-pasgo-venues-v1', generated_at: new Date(now).toISOString(), source: 'pasgo.vn', stats, venues};
+    const doc = {schema: 'jayt-pasgo-venues-v1', generated_at: new Date(now).toISOString(), source: 'pasgo.vn', stats, need_pick: needPick, venues};
     await writeFile(out + '.tmp', JSON.stringify(doc, null, 1)); await rename(out + '.tmp', out);
   }
   return {ok, stats, errors: errors.slice(0, 10)};

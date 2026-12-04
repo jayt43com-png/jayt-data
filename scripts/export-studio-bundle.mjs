@@ -626,6 +626,8 @@ function extractUnitAndCategory(title, existingCat) {
  }
  const m = /\b(\d+(?:[.,]\d+)?)\s*(ml|lít|lit|kg|g|tờ)\b/iu.exec(t);
  if (!m) return {category, unit: null, quantity: null};
+ // 04/12: '4G', '5G' (mạng di động, chữ G hoa) không phải gam -> 'Apple Watch 46mm 4G' từng ra 'Quy cách đóng gói 4 g'
+ if (/^\d\s*G$/.test(m[0]) && Number(m[1]) <= 5) return {category, unit: null, quantity: null};
  const q = Number(m[1].replace(',', '.'));
  const rawU = m[2].toLowerCase();
  const unit = rawU === 'lit' ? 'lít' : rawU;
@@ -1860,9 +1862,7 @@ function buildHighlightsForItem(item, shelfId) {
   rawBullets.push(`Có mặt trên ${item.price_by_platform.length} sàn để đối chiếu mức chênh trước khi đặt.`);
  } else if (item.free_ship_label === 'Miễn phí ship' || item.freeship === true) {
   rawBullets.push(`Có ưu đãi hỗ trợ phí vận chuyển theo chính sách của ${platName}.`);
- } else if (rawBullets.length < 3 && item.priceVnd <= 100000) {
-  rawBullets.push('Tầm giá gọn dưới 100.000đ, vừa túi tiền sinh viên và dân văn phòng.');
- }
+ } /* 04/12 TĐH: bỏ câu độn "Tầm giá gọn dưới 100.000đ" — không cho khách thêm thông tin, "Vì sao JayT chốt" chỉ giữ lý do có số thật */
 
  const valid = [];
  const seen = new Set();
@@ -4990,6 +4990,9 @@ export async function exportStudioBundle({
    pizzahut: registerShopeeSearchRoute('voucher pizza hut')
   };
   // 03/12: ưu đãi Pizza Hut (trang chủ) chưa có thẻ quán Đà Nẵng → cần đường /go JayT để lên khối E-voucher; không ghi vào bundle.
+  // 04/12 Chủ tịch: 'e-voucher' dẫn tới trang TÌM KIẾM Shopee/Lazada là vô nghĩa (không phải ưu đãi). Tắt hết ở gốc:
+  // thẻ quán/cafe/rạp, khối E-voucher 43, ưu đãi Pizza Hut không còn đường tới trang tìm kiếm; giao diện tự rơi về Chỉ đường / Lịch rạp.
+  for (const k of Object.keys(evoucherRoutes)) evoucherRoutes[k] = null;
   Object.defineProperty(snapshot, '__evoucherRoutes', {value: evoucherRoutes, enumerable: false, configurable: true});
 
   // 03/12 TDH: ưu tiên giờ thật (opening_hours); nhãn trạng thái "Đóng cửa · mở 06:00" không còn bị gắn giờ đóng 22:30 tự đặt
@@ -5347,12 +5350,18 @@ export async function exportStudioBundle({
      }
     ];
     const existingMenuIds = new Set(snapshot.danangMenu.map(x => x.id));
+    // 04/12 Chủ tịch (không bịa): quán chuỗi viết cứng chỉ giữ tên/địa chỉ/giờ/món-giá; bỏ tiện ích lấy nguồn là trang chủ thương hiệu (không phải chi nhánh),
+    // thẻ 'hợp sinh viên/văn phòng', câu 'deal' tự viết, ghi chú giá quầy không nguồn. Ưu đãi thật gắn sau bởi venue-promos (deal_badge = promo_badge có nguồn).
+    for (const p of curatedPillars) { delete p.attributes; delete p.tags; delete p.deal_badge; delete p.final_price_note; delete p.evoucher_label; delete p.evoucher_label_alt; }
     const toPrepend = curatedPillars.filter(p => !existingMenuIds.has(p.id)).map(p => ({
      ...p,
      observed_at: generatedAt,
      expires_at: futureMenuExp
     }));
     snapshot.danangMenu = [...toPrepend, ...snapshot.danangMenu];
+    // bản cũ cùng id còn trong snapshot nền cũng bỏ các trường không nguồn + e-voucher tìm kiếm
+    const pillarIds = new Set(curatedPillars.map(p => p.id));
+    for (const m of snapshot.danangMenu) if (m && pillarIds.has(m.id)) { delete m.attributes; delete m.tags; delete m.deal_badge; delete m.final_price_note; delete m.evoucher_go; delete m.evoucher_go_alt; delete m.evoucher_label; }
    }
 
    /* 04/12 TĐH (Chủ tịch chọn A): quán Đà Nẵng trên PasGo có ưu đãi đặt bàn thật + món đặc sắc (state/out/pasgo-venues.json, job pasgo-venues-job.mjs).
@@ -5361,6 +5370,8 @@ export async function exportStudioBundle({
     const pv = await readJsonOptional(join(sourceRoot, 'state/out/pasgo-venues.json'));
     const pvFresh = pv && Array.isArray(pv.venues) && (now - Date.parse(pv.generated_at || 0)) < 3 * DAY_MS;
     if (pvFresh) {
+     // bản PasGo cũ còn nằm trong snapshot nền -> bỏ hết rồi thay bằng bản mới (ảnh mặt tiền, ảnh chụp ưu đãi, % mới)
+     snapshot.danangMenu = snapshot.danangMenu.filter(x => !String(x?.id || '').startsWith('pasgo:'));
      const haveNames = new Set(snapshot.danangMenu.map(x => normText(x.name)));
      const add = pv.venues.filter(v => v && v.id && v.name && !haveNames.has(normText(v.name)));
      snapshot.danangMenu = [...snapshot.danangMenu, ...add];
@@ -6851,6 +6862,13 @@ export async function exportStudioBundle({
 
  // 29/11: ship only the routes this bundle links to. All ~6,700 known routes (4.98 MB) were packed while the bundle referenced ~600;
  // the extra weight pushed the bundle past ~8 MB and the preview Worker answered 503. The Worker only uses bundle.routes to resolve /go/snapshot-<hash> of this bundle.
+ // 04/12 TĐH: góc sách (snapshot.books) do build-snapshot gắn goPath nhưng bản cũ không ghi route của nó -> 5 sách link chết làm dừng CẢ gói
+ // (bản xem thử kẹt dữ liệu từ 11:32). Bỏ riêng sách không có route (không đẩy link chết), giữ phần còn lại; build-snapshot đã sửa gốc.
+ if (Array.isArray(snapshot.books)) {
+  const have = new Set(slimRoutes.map(r => r.goPath)), before = snapshot.books.length;
+  snapshot.books = snapshot.books.filter(b => !b?.goPath || have.has(b.goPath));
+  if (snapshot.books.length < before) console.error(`BOOKS_CORNER_ROUTE_DROPPED ${before - snapshot.books.length}/${before}`);
+ }
  const referencedGoPaths = new Set(JSON.stringify([snapshot, liveDealsMulti, liveCouponsMulti]).match(/\/go\/snapshot-[0-9a-f]{24}/g) || []);
  // 30/11 TDH: xem thu ae8ce41e co 4/8 link mua 404 (hero + luoi deal): snapshot tro /go/ moi trong khi snapshot-routes.json chua co (lech nhip khi export).
  // Chot: moi link mua tham chieu phai co route; thieu -> dung export (giu goi cu, vong-du-lieu bao FAIL), khong day link chet len.

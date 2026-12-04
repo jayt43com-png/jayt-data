@@ -1378,6 +1378,9 @@ export async function runBuildSnapshot({input, inputFile, outputFile = 'src/site
   if (offer?.goPath) used.add(offer.goPath);
   if (offer?.best_coupon?.source?.goPath) used.add(offer.best_coupon.source.goPath);
  }
+ // 04/12 TĐH: góc sách (và mọi khối mới) có goPath nằm ngoài danh sách trên -> snapshot-routes thiếu route, export dừng BUNDLE_GO_ROUTE_MISSING
+ // (bản xem thử kẹt dữ liệu cũ). Gom mọi /go/snapshot- có trong snapshot, đúng tập export kiểm.
+ for (const p of JSON.stringify(snapshot).match(/\/go\/snapshot-[A-Za-z0-9_-]+/g) ?? []) used.add(p);
  const links = snapshotRegistry(input.links ?? []).filter(link => used.has(link.goPath));
  if (publish && (allowFixtures || snapshot.fixtureOnly)) throw Error('SNAPSHOT_FIXTURE_FORBIDDEN');
  for (const [file, data] of [[routesFile, links], [outputFile, snapshot]]) {

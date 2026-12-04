@@ -630,6 +630,8 @@ function compactDanangPromo(p) {
     ...(p.merchant ? { merchant: p.merchant } : {}),
     ...(p.go_path ? { goPath: p.go_path } : {}),
     ...(p.affiliate_url ? { affiliate_url: p.affiliate_url } : {}),
+    // 04/12 Chủ tịch: ưu đãi kèm ảnh CỦA CHÍNH ưu đãi (tờ khuyến mãi đã đọc chữ khớp) — bản gộp này từng làm rơi promo_image
+    ...(p.promo_image && /^\/img\/[0-9a-f]{10}\.webp$/.test(String(p.promo_image.src || '')) ? { promo_image: p.promo_image } : {}),
   };
 }
 

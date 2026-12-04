@@ -941,7 +941,8 @@ test('Wave 7: khử trùng Royal Towel, ưu tiên 65K-650K đầu kệ, đẩy <
   }
 
   const ev43 = bundle.snapshot.evoucherDeals43;
-  assert.ok(Array.isArray(ev43) && ev43.length >= 6 && ev43.length <= 8, `Cần 6-8 thẻ evoucherDeals43, có ${ev43?.length}`);
+  // 04/12 Chủ tịch: "e-voucher" chỉ là trang tìm kiếm trên sàn thì vô nghĩa -> bước xuất bỏ hết; chỉ giữ thẻ có đích thật (≤ 8)
+  assert.ok(Array.isArray(ev43) && ev43.length <= 8, `evoucherDeals43 tối đa 8 thẻ, có ${ev43?.length}`);
   const routeGoSet = new Set(bundle.routes.map(r => r.goPath));
   const BANNED_W7_RE = /hoa\s*hồng|affiliate|chiết\s*khấu|\bhot\b|sốc|siêu|khủng|cực|đỉnh|thần\s*thánh|đang\s*cập\s*nhật|thiếu\s*dữ\s*liệu|\p{Extended_Pictographic}/iu;
   for (const card of ev43) {
