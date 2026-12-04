@@ -193,8 +193,10 @@ export async function verifyCandidateLinks(catalogRecords = [], tiktokWatch = nu
  const runBucket = async (bucket, label) => {
   if (!bucket.length) return {verified: new Set(), snapshotLinks: [], reasons: {}};
   const eligible = [], guardDropped = [];
+  // 04/12 TĐH: dòng thiếu/quá 72 giờ/hết hạn bị loại riêng tại đây; trước đây một dòng như vậy làm publicationGate giữ CẢ LÔ (CLOUD_HONESTY_GATE_HELD, 344 ứng viên rơi).
+  const fresh = row => { const at = Date.parse(row?.observed_at); return row?.fixtureOnly !== true && Number.isFinite(at) && at <= now && now - at <= 72 * 3600000 && (row.expires_at == null || Date.parse(row.expires_at) > now); };
   for (const row of bucket) {
-   if (guardRecord(row, {now}).status === 'AVAILABLE') eligible.push(row);
+   if (fresh(row) && guardRecord(row, {now}).status === 'AVAILABLE') eligible.push(row);
    else guardDropped.push(row.id);
   }
   let gates = null;
