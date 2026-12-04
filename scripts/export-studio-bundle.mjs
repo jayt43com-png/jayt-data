@@ -485,6 +485,14 @@ export async function convertDealImagesToWebp(dir, {magick = process.env.JAYT_MA
  return res;
 }
 
+/** 04/12 TĐH: món cần quét ảnh băng rôn = kệ deals HIỆN TẠI của snapshot + liveDealsMulti.
+ * snapshot.shelves bị thay bằng bản sao (attachFinalPriceViews + attachSingleOfferFinalPriceViews), nên
+ * không được dùng biến dealsShelf lấy từ trước: nhãn imageKind sẽ rơi vào bản cũ, kệ deals trang chủ 0 nhãn. */
+export function bannerScanItems(snapshot, liveDealsMulti = []) {
+ const deals = Array.isArray(snapshot?.shelves) ? snapshot.shelves.find(s => s && s.id === 'deals') : null;
+ return [...(Array.isArray(deals?.items) ? deals.items : []), ...(Array.isArray(liveDealsMulti) ? liveDealsMulti : [])];
+}
+
 /** Recursively rewrite exact /assets/deals/<old> references (single paths, srcset, comma lists, and matching object keys) inside bundle. */
 export function rewriteDealImageRefs(root, renameMap, prefix = '/assets/deals/') {
  if (!root || typeof root !== 'object' || !(renameMap instanceof Map) || renameMap.size === 0) return 0;
@@ -7047,7 +7055,7 @@ export async function exportStudioBundle({
  }
 
  const usedAssetNames = new Set();
- for (const item of dealsShelf.items) if (item.image?.startsWith('/assets/deals/')) usedAssetNames.add(item.image.slice('/assets/deals/'.length));
+ for (const item of bannerScanItems(snapshot)) if (item.image?.startsWith('/assets/deals/')) usedAssetNames.add(item.image.slice('/assets/deals/'.length)); // 04/12 TĐH: kệ deals hiện tại
  for (const bItem of snapshot.shelves.find(s => s.id === 'books')?.items ?? []) if (bItem.image?.startsWith('/assets/deals/')) usedAssetNames.add(bItem.image.slice('/assets/deals/'.length));
  for (const offer of snapshot.listingOffers ?? []) if (offer.image?.startsWith('/assets/deals/')) usedAssetNames.add(offer.image.slice('/assets/deals/'.length));
  for (const deal of liveDealsMulti) if (deal.image?.startsWith('/assets/deals/')) usedAssetNames.add(deal.image.slice('/assets/deals/'.length));
@@ -7084,7 +7092,7 @@ export async function exportStudioBundle({
   };
   // 01/12 TDH: do mau o mep chi bat 1/5 anh banner that; them doc chu trong anh (Windows OCR co san, scripts/ocr-anh.ps1): >= 12 chu = banner (8 bat ca bao bi co chu).
   // Bia sach co chu la dung nen bo qua sach. Khong co OCR (may khac Windows) thi chi dung do mau nhu cu.
-  const allItems = [...(Array.isArray(dealsShelf?.items) ? dealsShelf.items : []), ...(Array.isArray(liveDealsMulti) ? liveDealsMulti : [])];
+  const allItems = bannerScanItems(snapshot, liveDealsMulti); // 04/12 TĐH: kệ deals hiện tại, không phải bản cũ trước khi gắn final_price_view
   const ocrWords = new Map(), ocrText = new Map();
   const {isPromoOcr} = await import('../lib/promo-ocr.mjs');
   const pathToFile = new Map();
