@@ -1035,7 +1035,7 @@ async function cliMain() {
    try { await recordCloudFailure(error); }
    catch { await mkdir(ROOT, {recursive: true}); await appendFile(join(ROOT, 'jobs.log'), 'CLOUD_STATE_OR_SETUP_HELD\n'); }
   }
-  console.error('CLOUD_FEED_JOBS_HELD'); process.exitCode = 1;
+  console.error('CLOUD_FEED_JOBS_HELD ' + String(error?.message ?? '').slice(0, 400)); process.exitCode = 1; /* 04/12 TĐH: in đủ lý do (status.json chỉ giữ mã lỗi, mất phần sau dấu ':') */
  }
 }
 if (process.argv[1] && import.meta.url === pathToFileURL(process.argv[1]).href) cliMain();

@@ -1,5 +1,6 @@
 import {legalAndBrandSafetyGate, gateSafetyInput, safetyAudit, writeSafetyAudit} from '../lib/legal-and-brand-safety-gate.mjs';
 import {snapshotRatingFields} from '../lib/product-ratings.mjs';
+import {snapshotUsedGoPaths} from '../lib/snapshot-used-gopaths.mjs';
 import {catalogHygiene, catalogRejection, travelOfferKey} from '../lib/catalog-hygiene-and-diversity.mjs';
 import {readFile, writeFile, mkdir, rename} from 'node:fs/promises';
 import {statSync} from 'node:fs';
@@ -1362,25 +1363,8 @@ export async function runBuildSnapshot({input, inputFile, outputFile = 'src/site
  const contract = checkSnapshotContract(snapshot);
  console.log('SNAPSHOT_CONTRACT_CHECK', JSON.stringify(contract));
  // Keep raw provenance and issued affiliate URLs in the server bundle only.
- const used = new Set(snapshot.shelves.flatMap(s => s.items.map(item => item.goPath)).filter(Boolean));
- for (const detail of snapshot.productDetails) for (const row of [...detail.platform_prices, ...detail.similar]) used.add(row.goPath);
- for (const cell of Object.values(snapshot.assistantCombos.budgets)) if (cell.answer) {
-  used.add(cell.answer.product.goPath); used.add(cell.answer.coupon.goPath);
- }
- for (const combo of snapshot.assistantCombos.tonight) used.add(combo.goPath);
- for (const entry of [...snapshot.copy.tips, ...Object.values(snapshot.copy.blockLeads)]) for (const source of entry.sources) used.add(source.goPath);
- for (const offer of [...Object.values(snapshot.basketFiller), ...Object.values(snapshot.groupBuyOffer)]) {
-  for (const candidate of offer?.fillerCandidates ?? (offer ? [offer] : []))
-   for (const source of candidate.copy.sources) used.add(source.goPath);
- }
- for (const shelf of snapshot.shelves) for (const item of shelf.items) if (item.best_coupon?.source?.goPath) used.add(item.best_coupon.source.goPath);
- for (const offer of snapshot.listingOffers ?? []) {
-  if (offer?.goPath) used.add(offer.goPath);
-  if (offer?.best_coupon?.source?.goPath) used.add(offer.best_coupon.source.goPath);
- }
- // 04/12 TĐH: góc sách (và mọi khối mới) có goPath nằm ngoài danh sách trên -> snapshot-routes thiếu route, export dừng BUNDLE_GO_ROUTE_MISSING
- // (bản xem thử kẹt dữ liệu cũ). Gom mọi /go/snapshot- có trong snapshot, đúng tập export kiểm.
- for (const p of JSON.stringify(snapshot).match(/\/go\/snapshot-[A-Za-z0-9_-]+/g) ?? []) used.add(p);
+ // 04/12 TĐH: cùng một hàm với snapshot-gate (lib/snapshot-used-gopaths.mjs) - lệch nhau là SNAPSHOT_REGISTRY_MISMATCH
+ const used = snapshotUsedGoPaths(snapshot);
  const links = snapshotRegistry(input.links ?? []).filter(link => used.has(link.goPath));
  if (publish && (allowFixtures || snapshot.fixtureOnly)) throw Error('SNAPSHOT_FIXTURE_FORBIDDEN');
  for (const [file, data] of [[routesFile, links], [outputFile, snapshot]]) {

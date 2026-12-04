@@ -5,6 +5,7 @@ import {buildSnapshot, snapshotInputs} from './build-snapshot.mjs';
 import {selectorInput} from './deal-selector.mjs';
 import {platformKey} from '../lib/fair-ranking.mjs';
 import {validateSnapshot, snapshotRegistry, shelfDiversityErrors} from '../lib/site-snapshot.mjs';
+import {snapshotUsedGoPaths} from '../lib/snapshot-used-gopaths.mjs';
 import schema from '../config/site-snapshot-v1.schema.json' with {type: 'json'};
 
 // A deliberately small, reviewed presentation vocabulary, not a product feed.
@@ -66,22 +67,7 @@ export async function runSnapshotGate({snapshotFile = 'src/site-snapshot.json', 
  errors.push(...shelfDiversityErrors(data.shelves, sources));
  const expected = buildSnapshot(input, {now: Date.parse(data.generatedAt)});
  if (JSON.stringify(expected) !== JSON.stringify(data)) errors.push('SNAPSHOT_SOURCE_MISMATCH');
- const used = new Set(expected.shelves.flatMap(s => s.items.map(item => item.goPath)).filter(Boolean));
- for (const detail of expected.productDetails ?? []) for (const row of [...detail.platform_prices, ...detail.similar]) used.add(row.goPath);
- for (const cell of Object.values(expected.assistantCombos?.budgets ?? {})) if (cell.answer) {
-  used.add(cell.answer.product.goPath); used.add(cell.answer.coupon.goPath);
- }
- for (const combo of expected.assistantCombos?.tonight ?? []) used.add(combo.goPath);
- for (const entry of [...expected.copy.tips, ...Object.values(expected.copy.blockLeads)]) for (const source of entry.sources) used.add(source.goPath);
- for (const offer of [...Object.values(expected.basketFiller ?? {}), ...Object.values(expected.groupBuyOffer ?? {})]) {
-  for (const candidate of offer?.fillerCandidates ?? (offer ? [offer] : []))
-   for (const source of candidate.copy.sources) used.add(source.goPath);
- }
- for (const shelf of expected.shelves) for (const item of shelf.items) if (item.best_coupon?.source?.goPath) used.add(item.best_coupon.source.goPath);
- for (const offer of expected.listingOffers ?? []) {
-  if (offer?.goPath) used.add(offer.goPath);
-  if (offer?.best_coupon?.source?.goPath) used.add(offer.best_coupon.source.goPath);
- }
+ const used = snapshotUsedGoPaths(expected); // 04/12 TĐH: cùng hàm với build-snapshot
  if (JSON.stringify(snapshotRegistry(input.links ?? []).filter(link => used.has(link.goPath))) !== JSON.stringify(routes)) errors.push('SNAPSHOT_REGISTRY_MISMATCH');
  const script = html.match(/<script\b[^>]*\bsrc=["']([^"']+)["']/i)?.[1];
  if (!script || !/^[A-Za-z0-9_.-]+\.js$/.test(script)) errors.push('SCRIPT_INVALID');
