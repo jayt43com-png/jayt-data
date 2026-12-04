@@ -27,7 +27,9 @@ test('giờ thật sai dạng thì không dùng', () => {
   assert.equal(venueHoursLabel('Đóng cửa · mở 07:00', '25:00-26:00', 'x'), '');
 });
 
-test('không nhãn, không giờ thật -> giữ hành vi cũ (mặc định của kệ)', () => {
-  assert.equal(venueHoursLabel('', '', '07:00 - 22:30'), '07:00 - 22:30');
+// 04/12 TĐH (sổ gộp dòng 47): không nhãn, không giờ thật thì KHÔNG điền giờ mặc định của kệ (khách thấy 'Đang mở · tới 22:00' bịa).
+test('không nhãn, không giờ thật -> để trống, không bịa giờ', () => {
+  assert.equal(venueHoursLabel('', '', '07:00 - 22:30'), '');
+  assert.equal(venueHoursLabel(null, undefined, '07:00 - 22:00'), '');
   assert.equal(venueHoursLabel('mở đến 23:59', '', '07:00 - 22:30'), '07:00 - 23:00');
 });

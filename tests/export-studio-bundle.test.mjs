@@ -522,7 +522,7 @@ test('V2-11455: xuat du 5 ke vouchers-*, bestCouponByBasket 3 moc, loai tieu de 
   assert.ok(bundle.snapshot.copy.tips.length >= 1);
   assert.ok((await stat(join(outDir, 'img/1d4e23ae9a.webp'))).size >= 1024);
   assert.equal(sh('danang-places')[0].image, '/img/1d4e23ae9a.webp');
-  assert.ok(sh('danang-places')[0].openingHours);
+  assert.equal(sh('danang-places')[0].openingHours, ''); // 04/12 TĐH: quán mẫu không có giờ nguồn -> không điền giờ mặc định của kệ
  } finally {
   await rm(root, {recursive: true, force: true});
  }
