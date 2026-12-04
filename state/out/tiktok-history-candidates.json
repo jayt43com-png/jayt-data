@@ -1,7 +1,45 @@
 {
  "schema": "jayt-tiktok-history-deals-v1",
- "generatedAt": "2026-12-03T23:10:44.424Z",
+ "generatedAt": "2026-12-04T08:47:42.551Z",
  "records": [
+  {
+   "domain": "shop.tiktok.com",
+   "product_id": "1737987286700820384",
+   "product_url": "https://shop.tiktok.com/view/product/1737987286700820384?region=VN&local=en",
+   "name": "Focallure Bộ Cọ Trang Điểm 7 Cây Chất Lượng Cao Cho Phủ Ma Hồng Và Trang Điểm Mắt Với Thân Màu Đen",
+   "category": "Makeup Brushes",
+   "price_vnd": 120000,
+   "listing_price_vnd": 175000,
+   "discount_rate": 31,
+   "campaign": "tiktok",
+   "promotion": null,
+   "image": "https://p16-oec-sg.ibyteimg.com/tos-alisg-i-aphluv4xwc-sg/fc9fd52b396244369afc8fac1d5126af~tplv-aphluv4xwc-origin-webp.webp?dr=15572&from=3377431861&idc=my&ps=933b5bde&shcp=3c3d9ffb&shp=c94f8535&t=555f072d",
+   "affiliate_url": "https://go.isclix.com/deep_link/7056405346456083290/6648523843406889655?url=https%3A%2F%2Fshop.tiktok.com%2Fview%2Fproduct%2F1737987286700820384%3Fregion%3DVN%26local%3Den",
+   "shop_name": "Bé gấu 1991",
+   "source_updated_at": "2026-12-04T08:47:42.551Z",
+   "observed_at": "2026-12-04T08:47:42.551Z",
+   "listingPrice": 175000,
+   "salePrice": 120000,
+   "discountEvidence": {
+    "basis": "HISTORICAL_SELF_OBSERVED",
+    "listingPrice": 175000,
+    "salePrice": 120000,
+    "observedAt": "2026-12-04T08:47:42.551Z",
+    "source_updated_at": "2026-12-04T08:47:42.551Z",
+    "source_kind": "SELF_OBSERVED_PRICE_HISTORY",
+    "source_url": "https://shop.tiktok.com/view/product/1737987286700820384?region=VN&local=en",
+    "historicalObservedAt": "2026-11-28T09:41:51.922Z",
+    "price_vnd": 120000,
+    "listing_price_vnd": 175000
+   },
+   "discountEvidenceState": {
+    "status": "AVAILABLE",
+    "reason": null
+   },
+   "id": "tiktok:1737987286700820384",
+   "platform": "tiktok",
+   "fixtureOnly": false
+  },
   {
    "domain": "shop.tiktok.com",
    "product_id": "1738026350151239584",
@@ -75,44 +113,6 @@
     "reason": null
    },
    "id": "tiktok:1738549262093879120",
-   "platform": "tiktok",
-   "fixtureOnly": false
-  },
-  {
-   "domain": "shop.tiktok.com",
-   "product_id": "1737987286700820384",
-   "product_url": "https://shop.tiktok.com/view/product/1737987286700820384?region=VN&local=en",
-   "name": "Focallure Bộ Cọ Trang Điểm 7 Cây Chất Lượng Cao Cho Phủ Ma Hồng Và Trang Điểm Mắt Với Thân Màu Đen",
-   "category": "Makeup Brushes",
-   "price_vnd": 120000,
-   "listing_price_vnd": 175000,
-   "discount_rate": 31,
-   "campaign": "tiktok",
-   "promotion": null,
-   "image": "https://p16-oec-sg.ibyteimg.com/tos-alisg-i-aphluv4xwc-sg/fc9fd52b396244369afc8fac1d5126af~tplv-aphluv4xwc-origin-webp.webp?dr=15572&from=3377431861&idc=my3&ps=933b5bde&shcp=3c3d9ffb&shp=c94f8535&t=555f072d",
-   "affiliate_url": "https://go.isclix.com/deep_link/7056405346456083290/6648523843406889655?url=https%3A%2F%2Fshop.tiktok.com%2Fview%2Fproduct%2F1737987286700820384%3Fregion%3DVN%26local%3Den",
-   "shop_name": "Bé gấu 1991",
-   "source_updated_at": "2026-12-03T07:10:04.601Z",
-   "observed_at": "2026-12-03T07:10:04.601Z",
-   "listingPrice": 175000,
-   "salePrice": 120000,
-   "discountEvidence": {
-    "basis": "HISTORICAL_SELF_OBSERVED",
-    "listingPrice": 175000,
-    "salePrice": 120000,
-    "observedAt": "2026-12-03T07:10:04.601Z",
-    "source_updated_at": "2026-12-03T07:10:04.601Z",
-    "source_kind": "SELF_OBSERVED_PRICE_HISTORY",
-    "source_url": "https://shop.tiktok.com/view/product/1737987286700820384?region=VN&local=en",
-    "historicalObservedAt": "2026-11-28T09:41:51.922Z",
-    "price_vnd": 120000,
-    "listing_price_vnd": 175000
-   },
-   "discountEvidenceState": {
-    "status": "AVAILABLE",
-    "reason": null
-   },
-   "id": "tiktok:1737987286700820384",
    "platform": "tiktok",
    "fixtureOnly": false
   }

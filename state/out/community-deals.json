@@ -1,36 +1,36 @@
 {
   "schema": "jayt-community-deals-v1",
-  "generated_at": "2026-12-03T23:26:38.909Z",
+  "generated_at": "2026-12-04T09:08:09.785Z",
   "window_hours": 24,
   "min_items": 10,
   "min_mentions_24h": 2,
   "min_distinct_hosts": 2,
   "min_price_vnd": 10000,
-  "mentions_scanned": 742,
-  "shortlinks_resolved": 151,
-  "mentions_unique_24h": 243,
-  "mentions_qualified_community": 18,
-  "mentions_qualified_flash": 0,
+  "mentions_scanned": 831,
+  "shortlinks_resolved": 173,
+  "mentions_unique_24h": 333,
+  "mentions_qualified_community": 17,
+  "mentions_qualified_flash": 10,
   "sources_checked": [
     {
       "source_id": "voz-rss",
       "host": "voz.vn",
       "source_kind": "forum",
-      "mentions": 0,
+      "mentions": 1,
       "blocked": false
     },
     {
       "source_id": "tinhte-rss",
       "host": "tinhte.vn",
       "source_kind": "forum",
-      "mentions": 3,
+      "mentions": 2,
       "blocked": false
     },
     {
       "source_id": "otofun-rss",
       "host": "otofun.net",
       "source_kind": "forum",
-      "mentions": 4,
+      "mentions": 2,
       "blocked": false
     },
     {
@@ -65,49 +65,49 @@
       "source_id": "5giay-rss",
       "host": "5giay.vn",
       "source_kind": "forum",
-      "mentions": 1,
+      "mentions": 0,
       "blocked": false
     },
     {
       "source_id": "telegram-hoisanma1",
       "host": "hoisanma.vn",
       "source_kind": "telegram",
-      "mentions": 240,
+      "mentions": 277,
       "blocked": false
     },
     {
       "source_id": "telegram-nhomsansale",
       "host": "nhomsansale.com",
       "source_kind": "telegram",
-      "mentions": 42,
+      "mentions": 39,
       "blocked": false
     },
     {
       "source_id": "telegram-clubmuare",
       "host": "1review.vn",
       "source_kind": "telegram",
-      "mentions": 16,
+      "mentions": 17,
       "blocked": false
     },
     {
       "source_id": "telegram-thanhsansale",
       "host": "thanhsansale.com",
       "source_kind": "telegram",
-      "mentions": 164,
+      "mentions": 176,
       "blocked": false
     },
     {
       "source_id": "telegram-magiamgiashopee",
       "host": "magiamgiashopee.vn",
       "source_kind": "telegram",
-      "mentions": 77,
+      "mentions": 80,
       "blocked": false
     },
     {
       "source_id": "telegram-groupsansalelazada",
       "host": "groupgiamgia.com",
       "source_kind": "telegram",
-      "mentions": 15,
+      "mentions": 24,
       "blocked": false
     },
     {
@@ -121,42 +121,42 @@
       "source_id": "telegram-nghiensandeal",
       "host": "bloggiamgia.vn",
       "source_kind": "telegram",
-      "mentions": 80,
+      "mentions": 64,
       "blocked": false
     },
     {
       "source_id": "telegram-sandealcongnghe",
       "host": "t.me/sandealcongnghe",
       "source_kind": "telegram",
-      "mentions": 14,
+      "mentions": 6,
       "blocked": false
     },
     {
       "source_id": "telegram-sansaletiktok",
       "host": "t.me/sansaletiktok",
       "source_kind": "telegram",
-      "mentions": 1,
+      "mentions": 3,
       "blocked": false
     },
     {
       "source_id": "dealflashsale-board",
       "host": "dealflashsale.com",
       "source_kind": "flash_board",
-      "mentions": 0,
+      "mentions": 60,
       "blocked": false
     },
     {
       "source_id": "addlivetag-board",
       "host": "addlivetag.com",
       "source_kind": "flash_board",
-      "mentions": 0,
+      "mentions": 19,
       "blocked": false
     },
     {
       "source_id": "bloggiamgia-deal-posts",
       "host": "bloggiamgia.vn",
       "source_kind": "community_board",
-      "mentions": 67,
+      "mentions": 44,
       "blocked": false
     },
     {
@@ -191,14 +191,14 @@
       "source_id": "genk-rss",
       "host": "genk.vn",
       "source_kind": "community_board",
-      "mentions": 0,
+      "mentions": 1,
       "blocked": false
     },
     {
       "source_id": "soha-rss",
       "host": "soha.vn",
       "source_kind": "community_board",
-      "mentions": 3,
+      "mentions": 1,
       "blocked": false
     },
     {
@@ -213,31 +213,31 @@
   "enrichment_warnings": [],
   "items": [
     {
-      "title": "Set 2 chai tương ớt Vifon vị cay bùng nổ",
+      "title": "️Hú hú Kem chống nắng Torriden",
       "platform": "shopee",
-      "product_id": "64611946_22756311707",
+      "product_id": "436346871_47522056143",
       "deal_kind": "community_mention",
       "source_tier": "community",
       "source_kinds": [
         "community_board",
         "telegram"
       ],
-      "price_vnd": 28000,
+      "price_vnd": 160000,
       "price_source": "community_corroborated",
-      "community_price_vnd": 28000,
-      "mentions_24h": 3,
+      "community_price_vnd": 165000,
+      "mentions_24h": 4,
       "distinct_hosts": 2,
-      "views_24h": 232,
+      "views_24h": 162,
       "source": "bloggiamgia.vn",
       "source_host": "bloggiamgia.vn",
       "source_hosts": [
         "bloggiamgia.vn",
         "hoisanma.vn"
       ],
-      "source_url": "https://bloggiamgia.vn/deal-posts/61766",
-      "affiliate_url": "https://go.isclix.com/deep_link/7056405346456083290/4751584435713464237?url=https%3A%2F%2Fshopee.vn%2Fproduct%2F64611946%2F22756311707",
-      "copy_label": "Cộng đồng nhắc 3 lần từ 2 nguồn trong 24 giờ qua.",
-      "observed_at": "2026-12-03T15:10:04.820Z"
+      "source_url": "https://bloggiamgia.vn/deal-posts/61827",
+      "affiliate_url": "https://go.isclix.com/deep_link/7056405346456083290/4751584435713464237?url=https%3A%2F%2Fshopee.vn%2Fproduct%2F436346871%2F47522056143",
+      "copy_label": "Cộng đồng nhắc 4 lần từ 2 nguồn trong 24 giờ qua.",
+      "observed_at": "2026-12-04T03:41:00.145Z"
     },
     {
       "title": "Giỏ đựng đồ DELI lỗi giá mn",
@@ -254,7 +254,7 @@
       "community_price_vnd": 59000,
       "mentions_24h": 3,
       "distinct_hosts": 2,
-      "views_24h": 86,
+      "views_24h": 99,
       "source": "bloggiamgia.vn",
       "source_host": "bloggiamgia.vn",
       "source_hosts": [
@@ -267,232 +267,422 @@
       "observed_at": "2026-12-03T15:21:22.842Z"
     },
     {
-      "title": "Nước Gạo Buổi Sáng Ít Đường Morning Rice Less Sugar Woongjin - 1.5L",
-      "platform": "tiktokshop",
-      "product_id": "1737851932013266435",
-      "deal_kind": "community_mention",
-      "source_tier": "community",
-      "source_kinds": [
-        "telegram"
-      ],
-      "price_vnd": 67000,
-      "price_source": "marketplace_catalog",
-      "mentions_24h": 2,
-      "distinct_hosts": 2,
-      "views_24h": 240,
-      "source": "nhomsansale.com",
-      "source_host": "nhomsansale.com",
-      "source_hosts": [
-        "hoisanma.vn",
-        "nhomsansale.com"
-      ],
-      "source_url": "https://t.me/nhomsansale/100833",
-      "affiliate_url": "https://go.isclix.com/deep_link/7056405346456083290/6648523843406889655?url=https%3A%2F%2Fshop.tiktok.com%2Fview%2Fproduct%2F1737851932013266435%3Fregion%3DVN%26local%3Den",
-      "copy_label": "Cộng đồng nhắc 2 lần từ 2 nguồn trong 24 giờ qua.",
-      "observed_at": "2026-12-03T09:16:07.000Z"
-    },
-    {
-      "title": "Áo thun nam, áo phông nam tay ngắn cổ tròn chất SU thoáng mát ut",
-      "platform": "shopee",
-      "product_id": "322_57956372339",
-      "deal_kind": "community_mention",
-      "source_tier": "community",
-      "source_kinds": [
-        "telegram"
-      ],
-      "price_vnd": 59000,
-      "price_source": "marketplace_catalog",
-      "mentions_24h": 2,
-      "distinct_hosts": 2,
-      "views_24h": 155,
-      "source": "hoisanma.vn",
-      "source_host": "hoisanma.vn",
-      "source_hosts": [
-        "hoisanma.vn",
-        "nhomsansale.com"
-      ],
-      "source_url": "https://t.me/hoisanma1/284964",
-      "affiliate_url": "https://go.isclix.com/deep_link/7056405346456083290?url=https%3A%2F%2Fshopee.vn%2Fproduct%2F43806869%2F57956372339",
-      "copy_label": "Cộng đồng nhắc 2 lần từ 2 nguồn trong 24 giờ qua.",
-      "observed_at": "2026-12-03T05:17:28.000Z"
-    },
-    {
-      "title": "Sách Hướng Dẫn Cha Mẹ Thực Hành Trị Liệu Hoạt Động Cho Trẻ Tự Kỷ - Thực Hành Kỹ Năng Vận Động, Phối Hợp Cảm Giác, Tự Đi Vệ Sinh",
+      "title": "Khăn Trải Bàn PAULEE - FY 116L nâu 135 cm x 180 cm - Nhựa PVC dẻo - Không thấm nước - Dễ làm sạch - Nâu",
       "platform": "tiki",
-      "product_id": "62_13527005",
+      "product_id": "62_7349425",
       "deal_kind": "community_mention",
       "source_tier": "community",
       "source_kinds": [
         "telegram"
       ],
-      "price_vnd": 58425,
+      "price_vnd": 171000,
       "price_source": "marketplace_catalog",
       "mentions_24h": 2,
       "distinct_hosts": 2,
-      "views_24h": 129,
+      "views_24h": 195,
       "source": "nhomsansale.com",
       "source_host": "nhomsansale.com",
       "source_hosts": [
         "hoisanma.vn",
         "nhomsansale.com"
       ],
-      "source_url": "https://t.me/nhomsansale/100826",
-      "affiliate_url": "https://go.isclix.com/deep_link/7056405346456083290/4348614231480407268?url=https%3A%2F%2Ftiki.vn%2Fsach-huong-dan-cha-me-thuc-hanh-tri-lieu-hoat-dong-cho-tre-tu-ky-thuc-hanh-ky-nang-van-dong-phoi-hop-cam-giac-tu-di-ve-sinh-p13527004.html%3Fspid%3D13527005",
+      "source_url": "https://t.me/nhomsansale/100862",
+      "affiliate_url": "https://go.isclix.com/deep_link/7056405346456083290/4348614231480407268?url=https%3A%2F%2Ftiki.vn%2Fkhan-trai-ban-paulee-fy-116l-nau-135-cm-x-180-cm-nhua-pvc-deo-khong-tham-nuoc-de-lam-sach-nau-p7349421.html%3Fspid%3D7349425",
       "copy_label": "Cộng đồng nhắc 2 lần từ 2 nguồn trong 24 giờ qua.",
-      "observed_at": "2026-12-03T07:41:20.000Z"
+      "observed_at": "2026-12-04T05:54:22.000Z"
     },
     {
-      "title": "[GOOJODOQ*KOC/KOL] Máy chiếu thông minh GOOJODOQ, Android 13.0 & điều khiển bằng giọng nói, hình ảnh rõ nét full HD 1080P",
-      "platform": "tiktokshop",
-      "product_id": "1731629541737531001",
+      "title": "Sách Luyện Nói Tiếng Trung Quốc Cấp Tốc Cho Người Bắt Đầu Tập 2 Kèm CD",
+      "platform": "tiki",
+      "product_id": "62_143040",
       "deal_kind": "community_mention",
       "source_tier": "community",
       "source_kinds": [
         "telegram"
       ],
-      "price_vnd": 2690000,
+      "price_vnd": 104000,
       "price_source": "marketplace_catalog",
       "mentions_24h": 2,
       "distinct_hosts": 2,
-      "views_24h": 126,
-      "source": "hoisanma.vn",
-      "source_host": "hoisanma.vn",
-      "source_hosts": [
-        "hoisanma.vn",
-        "nhomsansale.com"
-      ],
-      "source_url": "https://t.me/hoisanma1/284948",
-      "affiliate_url": "https://go.isclix.com/deep_link/7056405346456083290/6648523843406889655?url=https%3A%2F%2Fshop.tiktok.com%2Fview%2Fproduct%2F1731629541737531001%3Fregion%3DVN%26local%3Den",
-      "copy_label": "Cộng đồng nhắc 2 lần từ 2 nguồn trong 24 giờ qua.",
-      "observed_at": "2026-12-03T04:43:37.000Z"
-    },
-    {
-      "title": "Màn hình Lenovo Legion 27Q-10 27\" (QHD (2K) 2560 x 1440/ IPS/ 240Hz/ 0.5 ms) - Bảo hành 36 tháng",
-      "platform": "tiktokshop",
-      "product_id": "1734499469699089483",
-      "deal_kind": "community_mention",
-      "source_tier": "community",
-      "source_kinds": [
-        "telegram"
-      ],
-      "price_vnd": 5389020,
-      "price_source": "marketplace_catalog",
-      "mentions_24h": 2,
-      "distinct_hosts": 2,
-      "views_24h": 112,
-      "source": "hoisanma.vn",
-      "source_host": "hoisanma.vn",
-      "source_hosts": [
-        "hoisanma.vn",
-        "nhomsansale.com"
-      ],
-      "source_url": "https://t.me/hoisanma1/284947",
-      "affiliate_url": "https://go.isclix.com/deep_link/7056405346456083290/6648523843406889655?url=https%3A%2F%2Fshop.tiktok.com%2Fview%2Fproduct%2F1734499469699089483%3Fregion%3DVN%26local%3Den",
-      "copy_label": "Cộng đồng nhắc 2 lần từ 2 nguồn trong 24 giờ qua.",
-      "observed_at": "2026-12-03T04:41:56.000Z"
-    },
-    {
-      "title": "Quạt Cầm Tay Phun Sương cánh gấp gọn Hai Chế Độ Quạt, Phun Sương Làm Mát,Cấp Ẩm Quạt Di Động USB Kèm Dây Sạc quạt  điện  mini  goojodoq quạt  phun  sương  mini",
-      "platform": "tiktokshop",
-      "product_id": "1731170440185021488",
-      "deal_kind": "community_mention",
-      "source_tier": "community",
-      "source_kinds": [
-        "telegram"
-      ],
-      "price_vnd": 34000,
-      "price_source": "marketplace_catalog",
-      "mentions_24h": 2,
-      "distinct_hosts": 2,
-      "views_24h": 108,
+      "views_24h": 136,
       "source": "nhomsansale.com",
       "source_host": "nhomsansale.com",
       "source_hosts": [
         "hoisanma.vn",
         "nhomsansale.com"
       ],
-      "source_url": "https://t.me/nhomsansale/100813",
-      "affiliate_url": "https://go.isclix.com/deep_link/7056405346456083290/6648523843406889655?url=https%3A%2F%2Fshop.tiktok.com%2Fview%2Fproduct%2F1731170440185021488%3Fregion%3DVN%26local%3Den",
+      "source_url": "https://t.me/nhomsansale/100858",
+      "affiliate_url": "https://go.isclix.com/deep_link/7056405346456083290/4348614231480407268?url=https%3A%2F%2Ftiki.vn%2Fsach-luyen-noi-tieng-trung-quoc-cap-toc-cho-nguoi-bat-dau-tap-2-kem-cd-p437588.html%3Fspid%3D143040",
       "copy_label": "Cộng đồng nhắc 2 lần từ 2 nguồn trong 24 giờ qua.",
-      "observed_at": "2026-12-03T05:15:19.000Z"
+      "observed_at": "2026-12-04T05:29:19.000Z"
     },
     {
-      "title": "500GRAM MIX HẠT DINH DƯỠNG 5 HẠT - MACCA, HẠNH NHÂN, HẠT ĐIỀU, ÓC CHÓ ĐỎ, ÓC CHÓ VÀNG, ĂN LIỀN HOẶC LÀM SỮA HẠT",
-      "platform": "shopee",
-      "product_id": "322_23572178255",
-      "deal_kind": "community_mention",
-      "source_tier": "community",
-      "source_kinds": [
-        "telegram"
-      ],
-      "price_vnd": 485000,
-      "price_source": "marketplace_catalog",
-      "mentions_24h": 2,
-      "distinct_hosts": 2,
-      "views_24h": 107,
-      "source": "hoisanma.vn",
-      "source_host": "hoisanma.vn",
-      "source_hosts": [
-        "hoisanma.vn",
-        "nhomsansale.com"
-      ],
-      "source_url": "https://t.me/hoisanma1/284962",
-      "affiliate_url": "https://go.isclix.com/deep_link/7056405346456083290?url=https%3A%2F%2Fshopee.vn%2Fproduct%2F74151382%2F23572178255",
-      "copy_label": "Cộng đồng nhắc 2 lần từ 2 nguồn trong 24 giờ qua.",
-      "observed_at": "2026-12-03T05:13:32.000Z"
-    },
-    {
-      "title": "[Tặng Mặt Nạ] Phấn Nén Phủ Kiềm Dầu About Tone Sebum Cut Powder Pact Mềm Mịn 8g (HÀNG CÔNG TY) TOP",
+      "title": "TOP [KOL-KOC] Kem Chống Nắng Dermablock SPF50+ PA++++ Hàn Quốc Giúp Và Nâng Tone Cho Mọi Loại DA [S1]",
       "platform": "tiktokshop",
-      "product_id": "1738475133799073554",
+      "product_id": "1737955495794608047",
       "deal_kind": "community_mention",
       "source_tier": "community",
       "source_kinds": [
         "telegram"
       ],
-      "price_vnd": 295124,
+      "price_vnd": 489924,
       "price_source": "marketplace_catalog",
       "mentions_24h": 2,
       "distinct_hosts": 2,
-      "views_24h": 91,
+      "views_24h": 123,
       "source": "hoisanma.vn",
       "source_host": "hoisanma.vn",
       "source_hosts": [
         "hoisanma.vn",
         "nhomsansale.com"
       ],
-      "source_url": "https://t.me/hoisanma1/284959",
-      "affiliate_url": "https://go.isclix.com/deep_link/7056405346456083290/6648523843406889655?url=https%3A%2F%2Fshop.tiktok.com%2Fview%2Fproduct%2F1738475133799073554%3Fregion%3DVN%26local%3Den",
+      "source_url": "https://t.me/hoisanma1/285103",
+      "affiliate_url": "https://go.isclix.com/deep_link/7056405346456083290/6648523843406889655?url=https%3A%2F%2Fshop.tiktok.com%2Fview%2Fproduct%2F1737955495794608047%3Fregion%3DVN%26local%3Den",
       "copy_label": "Cộng đồng nhắc 2 lần từ 2 nguồn trong 24 giờ qua.",
-      "observed_at": "2026-12-03T05:06:30.000Z"
+      "observed_at": "2026-12-04T02:07:13.000Z"
     },
     {
-      "title": "Deal kem chống nắng Torriden rẻ",
+      "title": "Xịt thơm miệng mát lạnh UMIHA (10ml) Xịt Miệng xịt thơm",
+      "platform": "tiktokshop",
+      "product_id": "1730172992249826239",
+      "deal_kind": "community_mention",
+      "source_tier": "community",
+      "source_kinds": [
+        "telegram"
+      ],
+      "price_vnd": 129000,
+      "price_source": "marketplace_catalog",
+      "mentions_24h": 2,
+      "distinct_hosts": 2,
+      "views_24h": 121,
+      "source": "nhomsansale.com",
+      "source_host": "nhomsansale.com",
+      "source_hosts": [
+        "hoisanma.vn",
+        "nhomsansale.com"
+      ],
+      "source_url": "https://t.me/nhomsansale/100849",
+      "affiliate_url": "https://go.isclix.com/deep_link/7056405346456083290/6648523843406889655?url=https%3A%2F%2Fshop.tiktok.com%2Fview%2Fproduct%2F1730172992249826239%3Fregion%3DVN%26local%3Den",
+      "copy_label": "Cộng đồng nhắc 2 lần từ 2 nguồn trong 24 giờ qua.",
+      "observed_at": "2026-12-04T03:07:31.000Z"
+    },
+    {
+      "title": "Bộ 50 Tờ Tranh Tô Màu Bé Gái Cute Dễ Thương Khổ A5 Chất Giấy Dày Đẹp",
       "platform": "shopee",
-      "product_id": "436346871_47522056143",
+      "product_id": "322_27862336481",
+      "deal_kind": "community_mention",
+      "source_tier": "community",
+      "source_kinds": [
+        "telegram"
+      ],
+      "price_vnd": 80000,
+      "price_source": "marketplace_catalog",
+      "mentions_24h": 2,
+      "distinct_hosts": 2,
+      "views_24h": 111,
+      "source": "nhomsansale.com",
+      "source_host": "nhomsansale.com",
+      "source_hosts": [
+        "hoisanma.vn",
+        "nhomsansale.com"
+      ],
+      "source_url": "https://t.me/nhomsansale/100848",
+      "affiliate_url": "https://go.isclix.com/deep_link/7056405346456083290?url=https%3A%2F%2Fshopee.vn%2Fproduct%2F199282415%2F27862336481",
+      "copy_label": "Cộng đồng nhắc 2 lần từ 2 nguồn trong 24 giờ qua.",
+      "observed_at": "2026-12-04T02:38:50.000Z"
+    },
+    {
+      "title": "Thẻ dán kích thích thị giác đồ chơi cho trẻ sơ sinh 0 12 tháng và phát triển giác quan cho trẻ sơ sinh trẻ nhỏ 3003",
+      "platform": "shopee",
+      "product_id": "322_7519677333",
+      "deal_kind": "community_mention",
+      "source_tier": "community",
+      "source_kinds": [
+        "telegram"
+      ],
+      "price_vnd": 38000,
+      "price_source": "marketplace_catalog",
+      "mentions_24h": 2,
+      "distinct_hosts": 2,
+      "views_24h": 102,
+      "source": "hoisanma.vn",
+      "source_host": "hoisanma.vn",
+      "source_hosts": [
+        "hoisanma.vn",
+        "nhomsansale.com"
+      ],
+      "source_url": "https://t.me/hoisanma1/285108",
+      "affiliate_url": "https://go.isclix.com/deep_link/7056405346456083290?url=https%3A%2F%2Fshopee.vn%2Fproduct%2F199282415%2F7519677333",
+      "copy_label": "Cộng đồng nhắc 2 lần từ 2 nguồn trong 24 giờ qua.",
+      "observed_at": "2026-12-04T02:28:52.000Z"
+    },
+    {
+      "title": "kg tương ớt Vifon",
+      "platform": "shopee",
+      "product_id": "64611946_22756311707",
       "deal_kind": "community_mention",
       "source_tier": "community",
       "source_kinds": [
         "community_board",
         "telegram"
       ],
-      "price_vnd": 160000,
+      "price_vnd": 28000,
       "price_source": "community_corroborated",
-      "community_price_vnd": 160000,
+      "community_price_vnd": 28000,
       "mentions_24h": 2,
       "distinct_hosts": 2,
-      "views_24h": 52,
-      "source": "hoisanma.vn",
-      "source_host": "hoisanma.vn",
+      "views_24h": 100,
+      "source": "bloggiamgia.vn",
+      "source_host": "bloggiamgia.vn",
       "source_hosts": [
         "bloggiamgia.vn",
         "hoisanma.vn"
       ],
-      "source_url": "https://t.me/hoisanma1/285080",
-      "affiliate_url": "https://go.isclix.com/deep_link/7056405346456083290/4751584435713464237?url=https%3A%2F%2Fshopee.vn%2Fproduct%2F436346871%2F47522056143",
+      "source_url": "https://bloggiamgia.vn/deal-posts/61766",
+      "affiliate_url": "https://go.isclix.com/deep_link/7056405346456083290/4751584435713464237?url=https%3A%2F%2Fshopee.vn%2Fproduct%2F64611946%2F22756311707",
       "copy_label": "Cộng đồng nhắc 2 lần từ 2 nguồn trong 24 giờ qua.",
-      "observed_at": "2026-12-03T17:25:01.000Z"
+      "observed_at": "2026-12-03T15:10:04.820Z"
+    },
+    {
+      "title": "son môi  100% MAGEFY Son Tint Watery Glow Hiệu Ứng Mặt Gương, Dưỡng Ẩm 12H  KHÔNG DÍNH CỐC MF-L02",
+      "platform": "tiktokshop",
+      "product_id": "1736424390928270774",
+      "deal_kind": "community_mention",
+      "source_tier": "community",
+      "source_kinds": [
+        "telegram"
+      ],
+      "price_vnd": 294851,
+      "price_source": "marketplace_catalog",
+      "mentions_24h": 2,
+      "distinct_hosts": 2,
+      "views_24h": 99,
+      "source": "hoisanma.vn",
+      "source_host": "hoisanma.vn",
+      "source_hosts": [
+        "hoisanma.vn",
+        "nhomsansale.com"
+      ],
+      "source_url": "https://t.me/hoisanma1/285131",
+      "affiliate_url": "https://go.isclix.com/deep_link/7056405346456083290/6648523843406889655?url=https%3A%2F%2Fshop.tiktok.com%2Fview%2Fproduct%2F1736424390928270774%3Fregion%3DVN%26local%3Den",
+      "copy_label": "Cộng đồng nhắc 2 lần từ 2 nguồn trong 24 giờ qua.",
+      "observed_at": "2026-12-04T04:38:43.000Z"
+    },
+    {
+      "title": "[Mới về] Váy Maxi Thô Trắng Nhúm Eo Ly Ngực Siêu Xinh, váy maxi tiểu thư dáng dài Hoadanbistore",
+      "platform": "tiktokshop",
+      "product_id": "1738497717369340999",
+      "deal_kind": "community_mention",
+      "source_tier": "community",
+      "source_kinds": [
+        "telegram"
+      ],
+      "price_vnd": 307071,
+      "price_source": "marketplace_catalog",
+      "mentions_24h": 2,
+      "distinct_hosts": 2,
+      "views_24h": 59,
+      "source": "hoisanma.vn",
+      "source_host": "hoisanma.vn",
+      "source_hosts": [
+        "hoisanma.vn",
+        "nhomsansale.com"
+      ],
+      "source_url": "https://t.me/hoisanma1/285175",
+      "affiliate_url": "https://go.isclix.com/deep_link/7056405346456083290/6648523843406889655?url=https%3A%2F%2Fshop.tiktok.com%2Fview%2Fproduct%2F1738497717369340999%3Fregion%3DVN%26local%3Den",
+      "copy_label": "Cộng đồng nhắc 2 lần từ 2 nguồn trong 24 giờ qua.",
+      "observed_at": "2026-12-04T08:38:56.000Z"
     }
   ],
-  "flash_items": []
+  "flash_items": [
+    {
+      "title": "500gr Kẹo Dẻo Hamburger Vị Trái Cây Chua Ngọt",
+      "platform": "shopee",
+      "product_id": "322_52354398085",
+      "deal_kind": "flash_slot",
+      "source_tier": "flash_board_only",
+      "source_kinds": [
+        "flash_board"
+      ],
+      "price_vnd": 110000,
+      "price_source": "community_corroborated",
+      "community_price_vnd": 9176,
+      "discount_pct": 79,
+      "mentions_24h": 2,
+      "distinct_hosts": 2,
+      "source": "dealflashsale.com",
+      "source_host": "dealflashsale.com",
+      "source_hosts": [
+        "addlivetag.com",
+        "dealflashsale.com"
+      ],
+      "source_url": "https://dealflashsale.com/deal-9k#1329042179_48268189169",
+      "affiliate_url": "https://go.isclix.com/deep_link/7056405346456083290?url=https%3A%2F%2Fshopee.vn%2Fproduct%2F124962480%2F52354398085",
+      "slot_label": "17:00-19:00",
+      "slot_start_at": "2026-12-04T10:00:00.000Z",
+      "slot_end_at": "2026-12-04T12:00:00.000Z",
+      "expires_at": "2026-12-04T12:00:00.000Z",
+      "slot_status": "upcoming",
+      "copy_label": "Bảng flash đối chiếu 2 nguồn, giá áp dụng đợt 17:00-19:00.",
+      "observed_at": "2026-12-04T09:08:09.785Z"
+    },
+    {
+      "title": "Bát ăn dặm chống đổ kèm thìa silicon báo nóng cảm biến màu an toàn cho bé - Bát, thìa ăn dặm thông minh",
+      "platform": "shopee",
+      "product_id": "322_7267107119",
+      "deal_kind": "flash_slot",
+      "source_tier": "flash_board_only",
+      "source_kinds": [
+        "flash_board"
+      ],
+      "price_vnd": 60000,
+      "price_source": "community_corroborated",
+      "community_price_vnd": 9000,
+      "discount_pct": 78,
+      "mentions_24h": 2,
+      "distinct_hosts": 2,
+      "source": "dealflashsale.com",
+      "source_host": "dealflashsale.com",
+      "source_hosts": [
+        "addlivetag.com",
+        "dealflashsale.com"
+      ],
+      "source_url": "https://dealflashsale.com/deal-9k#40391372_23328497273",
+      "affiliate_url": "https://go.isclix.com/deep_link/7056405346456083290?url=https%3A%2F%2Fshopee.vn%2Fproduct%2F45267870%2F7267107119",
+      "slot_label": "17:00-19:00",
+      "slot_start_at": "2026-12-04T10:00:00.000Z",
+      "slot_end_at": "2026-12-04T12:00:00.000Z",
+      "expires_at": "2026-12-04T12:00:00.000Z",
+      "slot_status": "upcoming",
+      "copy_label": "Bảng flash đối chiếu 2 nguồn, giá áp dụng đợt 17:00-19:00.",
+      "observed_at": "2026-12-04T09:08:09.785Z"
+    },
+    {
+      "title": "Bộ 3 Khăn Mặt, Gội, Tắm Royal Towel Sợi Tre Bamboo, Mềm Mịn, Thấm Hút Tốt, Không Xổ Lông, Không Phai Màu, An Toàn Cho Da",
+      "platform": "shopee",
+      "product_id": "322_19587977489",
+      "deal_kind": "flash_slot",
+      "source_tier": "flash_board_only",
+      "source_kinds": [
+        "flash_board"
+      ],
+      "price_vnd": 329000,
+      "price_source": "community_corroborated",
+      "community_price_vnd": 9100,
+      "discount_pct": 74,
+      "mentions_24h": 2,
+      "distinct_hosts": 2,
+      "source": "dealflashsale.com",
+      "source_host": "dealflashsale.com",
+      "source_hosts": [
+        "addlivetag.com",
+        "dealflashsale.com"
+      ],
+      "source_url": "https://dealflashsale.com/deal-9k#40391372_18471148595",
+      "affiliate_url": "https://go.isclix.com/deep_link/7056405346456083290?url=https%3A%2F%2Fshopee.vn%2Fproduct%2F291717098%2F19587977489",
+      "slot_label": "17:00-19:00",
+      "slot_start_at": "2026-12-04T10:00:00.000Z",
+      "slot_end_at": "2026-12-04T12:00:00.000Z",
+      "expires_at": "2026-12-04T12:00:00.000Z",
+      "slot_status": "upcoming",
+      "copy_label": "Bảng flash đối chiếu 2 nguồn, giá áp dụng đợt 17:00-19:00.",
+      "observed_at": "2026-12-04T09:08:09.785Z"
+    },
+    {
+      "title": "Combo 10 Bút Dạ Viết Bảng Xóa Được Nhiều Màu Cho Bé Bút Lông Viết Bảng Nhiều Màu Có Đầu Xóa Kích Thước Nhỏ Gọn Tiện Lợi",
+      "platform": "shopee",
+      "product_id": "322_24270442659",
+      "deal_kind": "flash_slot",
+      "source_tier": "flash_board_only",
+      "source_kinds": [
+        "flash_board"
+      ],
+      "price_vnd": 25000,
+      "price_source": "community_corroborated",
+      "community_price_vnd": 29000,
+      "original_price_vnd": 90000,
+      "discount_pct": 72,
+      "mentions_24h": 2,
+      "distinct_hosts": 2,
+      "source": "dealflashsale.com",
+      "source_host": "dealflashsale.com",
+      "source_hosts": [
+        "addlivetag.com",
+        "dealflashsale.com"
+      ],
+      "source_url": "https://dealflashsale.com/deal-29k#1473069187_40283227716",
+      "affiliate_url": "https://go.isclix.com/deep_link/7056405346456083290?url=https%3A%2F%2Fshopee.vn%2Fproduct%2F199282415%2F24270442659",
+      "slot_label": "17:00-19:00",
+      "slot_start_at": "2026-12-04T10:00:00.000Z",
+      "slot_end_at": "2026-12-04T12:00:00.000Z",
+      "expires_at": "2026-12-04T12:00:00.000Z",
+      "slot_status": "upcoming",
+      "copy_label": "Bảng flash đối chiếu 2 nguồn, giá áp dụng đợt 17:00-19:00.",
+      "observed_at": "2026-12-04T09:08:09.785Z"
+    },
+    {
+      "title": "Khay đá chống dính dễ dàng lấy, có kèm hộp đựng và nắp khử mùi, tủ lạnh đủ loại INOCHI",
+      "platform": "shopee",
+      "product_id": "323821202_12954910662",
+      "deal_kind": "flash_slot",
+      "source_tier": "flash_board_only",
+      "source_kinds": [
+        "flash_board"
+      ],
+      "price_vnd": 29000,
+      "price_source": "community_corroborated",
+      "community_price_vnd": 29200,
+      "original_price_vnd": 73000,
+      "discount_pct": 60,
+      "mentions_24h": 2,
+      "distinct_hosts": 2,
+      "source": "dealflashsale.com",
+      "source_host": "dealflashsale.com",
+      "source_hosts": [
+        "addlivetag.com",
+        "dealflashsale.com"
+      ],
+      "source_url": "https://dealflashsale.com/deal-29k#323821202_12954910662",
+      "affiliate_url": "https://go.isclix.com/deep_link/7056405346456083290/4751584435713464237?url=https%3A%2F%2Fshopee.vn%2Fproduct%2F323821202%2F12954910662",
+      "slot_label": "17:00-19:00",
+      "slot_start_at": "2026-12-04T10:00:00.000Z",
+      "slot_end_at": "2026-12-04T12:00:00.000Z",
+      "expires_at": "2026-12-04T12:00:00.000Z",
+      "slot_status": "upcoming",
+      "copy_label": "Bảng flash đối chiếu 2 nguồn, giá áp dụng đợt 17:00-19:00.",
+      "observed_at": "2026-12-04T09:08:09.785Z"
+    },
+    {
+      "title": "Chậu nhựa trồng cây VIETPOT, màu xám, hoa văn Sweet Home, trồng hoa kiểng lá, để nhà, sân vườn.",
+      "platform": "shopee",
+      "product_id": "106761958_54752017536",
+      "deal_kind": "flash_slot",
+      "source_tier": "flash_board_only",
+      "source_kinds": [
+        "flash_board"
+      ],
+      "price_vnd": 28905,
+      "price_source": "community_corroborated",
+      "community_price_vnd": 29000,
+      "original_price_vnd": 70500,
+      "discount_pct": 59,
+      "mentions_24h": 2,
+      "distinct_hosts": 2,
+      "source": "dealflashsale.com",
+      "source_host": "dealflashsale.com",
+      "source_hosts": [
+        "addlivetag.com",
+        "dealflashsale.com"
+      ],
+      "source_url": "https://dealflashsale.com/deal-29k#106761958_54752017536",
+      "affiliate_url": "https://go.isclix.com/deep_link/7056405346456083290/4751584435713464237?url=https%3A%2F%2Fshopee.vn%2Fproduct%2F106761958%2F54752017536",
+      "slot_label": "17:00-19:00",
+      "slot_start_at": "2026-12-04T10:00:00.000Z",
+      "slot_end_at": "2026-12-04T12:00:00.000Z",
+      "expires_at": "2026-12-04T12:00:00.000Z",
+      "slot_status": "upcoming",
+      "copy_label": "Bảng flash đối chiếu 2 nguồn, giá áp dụng đợt 17:00-19:00.",
+      "observed_at": "2026-12-04T09:08:09.785Z"
+    }
+  ]
 }
