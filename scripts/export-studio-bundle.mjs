@@ -1876,7 +1876,7 @@ export function buildHighlightsForItem(item, shelfId) {
  if (Number.isSafeInteger(item.saving_vnd) && item.saving_vnd > 0 && Number.isSafeInteger(item.price_original) && item.price_original > item.priceVnd) {
   const pct = Math.round((item.saving_vnd * 100) / item.price_original);
   rawBullets.push(`Đang bớt ${fmtVnd(item.saving_vnd)}${pct >= 5 ? ` (${pct}%)` : ''} so với mức niêm yết ${fmtVnd(item.price_original)} tại ${platName}.`);
- } else if (item.deal_tier === 'B' && Number.isInteger(item.sale_pct_declared) && item.sale_pct_declared >= 10) {
+ } else if (item.deal_tier === 'B' && Number.isInteger(item.sale_pct_declared) && item.sale_pct_declared >= 10 && item.sale_pct_declared < 100) {
   rawBullets.push(`${platName} ghi giảm sẵn ${item.sale_pct_declared}% so với giá gạch, chưa tính mã.`); /* 04/12 TĐH: nói rõ là giảm sẵn trên giá gạch, khác số bớt của mã */
  } else {
   rawBullets.push(`Mức giá ghi nhận hiện tại ${fmtVnd(item.priceVnd)} tại ${platName}.`);
