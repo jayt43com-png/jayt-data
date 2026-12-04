@@ -1824,7 +1824,7 @@ export function pairBestCouponsOnShelves(snapshot, {now = Date.now(), extraCoupo
  return pairedCount;
 }
 
-function buildHighlightsForItem(item, shelfId) {
+export function buildHighlightsForItem(item, shelfId) {
  const plat = normalizePlatform(item.platform) || 'shopee';
  const platName = SALE_SOURCE_NAME[plat] || 'Shopee';
  const title = String(item.title || '');
@@ -1877,7 +1877,7 @@ function buildHighlightsForItem(item, shelfId) {
   const pct = Math.round((item.saving_vnd * 100) / item.price_original);
   rawBullets.push(`Đang bớt ${fmtVnd(item.saving_vnd)}${pct >= 5 ? ` (${pct}%)` : ''} so với mức niêm yết ${fmtVnd(item.price_original)} tại ${platName}.`);
  } else if (item.deal_tier === 'B' && Number.isInteger(item.sale_pct_declared) && item.sale_pct_declared >= 10) {
-  rawBullets.push(`Sàn ${platName} đang treo mức giảm ${item.sale_pct_declared}% cho món này.`);
+  rawBullets.push(`${platName} ghi giảm sẵn ${item.sale_pct_declared}% so với giá gạch, chưa tính mã.`); /* 04/12 TĐH: nói rõ là giảm sẵn trên giá gạch, khác số bớt của mã */
  } else {
   rawBullets.push(`Mức giá ghi nhận hiện tại ${fmtVnd(item.priceVnd)} tại ${platName}.`);
  }
