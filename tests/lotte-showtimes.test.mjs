@@ -209,3 +209,60 @@ test('snapshot cuối ngày: hôm nay hết suất, ngày mai còn lịch -> th�
  assert.equal(validateSnapshot(snap, schema, {now}).status, 'PASS');
  assert.equal(checkSnapshotContract(snap).total, 0);
 });
+
+test('hồi quy nguồn lịch chiếu dương: fixture cố định -> giữ nguồn, giờ kiểm và đầu vào của cả hai rạp', () => {
+ const input = structuredClone(realShowtimes), before = structuredClone(input);
+ const cards = cinemaShowtimeCards(input, Date.parse(snapshotNow));
+ assert.deepEqual(cards.map(card => card.cinema_id), input.cinemas.map(cinema => cinema.cinema_id));
+ for (const card of cards) {
+  const cinema = input.cinemas.find(row => row.cinema_id === card.cinema_id);
+  assert.equal(card.source_url, cinema.source_url);
+  assert.equal(card.booking_url, cinema.booking_url);
+  assert.equal(card.observed_at, input.observed_at);
+  assert.equal(card.expires_at, new Date(Date.parse(input.observed_at) + 24 * 3600000).toISOString());
+  assert.ok(card.showtimes?.length > 0);
+ }
+ assert.deepEqual(input, before);
+});
+
+test('hồi quy nguồn lịch chiếu âm: thiếu giờ kiểm, giờ sai hoặc tương lai -> loại lịch, giữ rạp OSM không có suất', () => {
+ const now = Date.parse(snapshotNow);
+ const osmCards = buildSnapshot({danangOsm: realOsm}, {now}).shelves.find(shelf => shelf.id === 'danang-cinemas').items;
+ for (const observed of [undefined, null, '', 'not-a-date', new Date(now + 1).toISOString()]) {
+  const input = structuredClone(realShowtimes);
+  if (observed === undefined) delete input.observed_at;
+  else input.observed_at = observed;
+  assert.deepEqual(cinemaShowtimeCards(input, now), []);
+  const snap = buildSnapshot({movieShowtimes: input, danangOsm: realOsm}, {now});
+  assert.equal(Object.hasOwn(snap, 'movieShowtimes'), false);
+  const cards = snap.shelves.find(shelf => shelf.id === 'danang-cinemas').items;
+  assert.deepEqual(cards, osmCards);
+  assert.ok(cards.every(card => card.showtimes === null && !Object.hasOwn(card, 'booking_url')));
+  assert.equal(validateSnapshot(snap, schema, {now}).status, 'PASS');
+ }
+});
+
+test('hồi quy nguồn lịch chiếu biên: trước, đúng và sau 24 giờ một mili giây -> giữ rồi loại đúng nguồn', () => {
+ const expires = Date.parse(realShowtimes.observed_at) + 24 * 3600000;
+ for (const offset of [-1, 0, 1]) {
+  const cards = cinemaShowtimeCards(realShowtimes, expires + offset);
+  assert.deepEqual(cards.map(card => card.cinema_id), offset > 0 ? [] : realShowtimes.cinemas.map(cinema => cinema.cinema_id));
+  for (const card of cards) {
+   assert.equal(card.observed_at, realShowtimes.observed_at);
+   assert.equal(Date.parse(card.expires_at), expires);
+  }
+ }
+});
+
+test('hồi quy nguồn lịch chiếu biên tải: 200 rạp thiếu nguồn trước hai rạp đúng -> giữ rạp đúng; tất cả lỗi -> rỗng', () => {
+ const input = structuredClone(realShowtimes), now = Date.parse(snapshotNow);
+ const invalid = Array.from({length: 200}, (_, i) => {
+  const cinema = structuredClone(input.cinemas[i % input.cinemas.length]);
+  delete cinema[i % 2 === 0 ? 'source_url' : 'booking_url'];
+  return cinema;
+ });
+ input.cinemas.unshift(...invalid);
+ assert.deepEqual(cinemaShowtimeCards(input, now), cinemaShowtimeCards(realShowtimes, now));
+ input.cinemas = invalid;
+ assert.deepEqual(cinemaShowtimeCards(input, now), []);
+});
