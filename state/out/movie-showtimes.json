@@ -1,6 +1,6 @@
 {
  "schema": "jayt-movie-showtimes-v1",
- "observed_at": "2026-12-03T23:34:42.848Z",
+ "observed_at": "2026-12-04T09:20:39.927Z",
  "cinemas": [
   {
    "cinema_id": "metiz-danang",
@@ -16,11 +16,6 @@
        "rating": "P",
        "slots": [
         {
-         "time": "09:10",
-         "room": "Rạp 02",
-         "format": "2D"
-        },
-        {
          "time": "17:50",
          "room": "Rạp 02",
          "format": "2D"
@@ -29,43 +24,9 @@
        "poster_url": "https://admin.metiz.vn/Fileuploads/images/poster%20film/hexed_007c_g_vie-vn_70x100_.jpg"
       },
       {
-       "title": "(LỒNG TIẾNG) KIẾN LÉ PHIÊU LƯU KÉ",
-       "rating": "P",
-       "slots": [
-        {
-         "time": "13:35",
-         "room": "Rạp 01",
-         "format": "2D"
-        }
-       ],
-       "poster_url": "https://admin.metiz.vn/Fileuploads/images/poster%20film/2_1__kl-teaser_poster-700x1000.jpg"
-      },
-      {
-       "title": "(LỒNG TIẾNG) MA MÚT CON VƯỢT KỶ BĂNG HÀ",
-       "rating": "P",
-       "slots": [
-        {
-         "time": "09:20",
-         "room": "Rạp 04",
-         "format": "2D"
-        }
-       ],
-       "poster_url": "https://admin.metiz.vn/Fileuploads/images/poster%20film/mmc_main_470x700.jpg"
-      },
-      {
        "title": "BẮT CÁ BA TAY",
        "rating": "T16",
        "slots": [
-        {
-         "time": "11:10",
-         "room": "Rạp 02",
-         "format": "2D"
-        },
-        {
-         "time": "13:20",
-         "room": "Rạp 02",
-         "format": "2D"
-        },
         {
          "time": "22:10",
          "room": "Rạp 02",
@@ -79,39 +40,12 @@
        "rating": "T18",
        "slots": [
         {
-         "time": "09:35",
-         "room": "Rạp 03",
-         "format": "2D"
-        },
-        {
-         "time": "13:05",
-         "room": "Rạp 04",
-         "format": "2D"
-        },
-        {
-         "time": "15:20",
-         "room": "Rạp 04",
-         "format": "2D"
-        },
-        {
          "time": "19:40",
          "room": "Rạp 04",
          "format": "2D"
         }
        ],
        "poster_url": "https://admin.metiz.vn/Fileuploads/images/poster%20film/470wx700h_4.jpg"
-      },
-      {
-       "title": "ĐẤU TRƯỜNG SINH TỬ: BÌNH MINH NGÀY CHIÊU QUÂN",
-       "rating": "T16",
-       "slots": [
-        {
-         "time": "11:50",
-         "room": "Rạp 03",
-         "format": "2D"
-        }
-       ],
-       "poster_url": "https://admin.metiz.vn/Fileuploads/images/poster%20film/700wx1000h-hunger.jpg"
       },
       {
        "title": "GẶP GỠ THÔNG GIA: DÂU MỚI TRÌNH LÀNG",
@@ -129,21 +63,6 @@
        "title": "MẸ MÌN",
        "rating": "T18",
        "slots": [
-        {
-         "time": "09:25",
-         "room": "Rạp 01",
-         "format": "2D"
-        },
-        {
-         "time": "11:30",
-         "room": "Rạp 01",
-         "format": "2D"
-        },
-        {
-         "time": "15:05",
-         "room": "Rạp 01",
-         "format": "2D"
-        },
         {
          "time": "17:35",
          "room": "Rạp 04",
@@ -179,31 +98,6 @@
        "rating": "T16",
        "slots": [
         {
-         "time": "09:45",
-         "room": "Rạp 05",
-         "format": "2D"
-        },
-        {
-         "time": "10:45",
-         "room": "Rạp 04",
-         "format": "2D"
-        },
-        {
-         "time": "12:10",
-         "room": "Rạp 05",
-         "format": "2D"
-        },
-        {
-         "time": "14:35",
-         "room": "Rạp 05",
-         "format": "2D"
-        },
-        {
-         "time": "15:30",
-         "room": "Rạp 02",
-         "format": "2D"
-        },
-        {
          "time": "17:00",
          "room": "Rạp 05",
          "format": "2D"
@@ -235,11 +129,6 @@
        "title": "WILDWOOD: LỜI TIÊN TRI CỦA KHU RỪNG",
        "rating": "T13",
        "slots": [
-        {
-         "time": "14:40",
-         "room": "Rạp 03",
-         "format": "2D"
-        },
         {
          "time": "17:10",
          "room": "Rạp 01",
@@ -496,32 +385,6 @@
        "rating": null,
        "slots": [
         {
-         "time": "11:25",
-         "room": "Screen03",
-         "format": "2D"
-        }
-       ]
-      },
-      {
-       "title": "VÙNG ĐẤT LINH HỒN",
-       "rating": null,
-       "slots": [
-        {
-         "time": "09:00",
-         "room": "Screen03",
-         "format": "2D"
-        },
-        {
-         "time": "13:50",
-         "room": "Screen03",
-         "format": "2D"
-        },
-        {
-         "time": "16:15",
-         "room": "Screen03",
-         "format": "2D"
-        },
-        {
          "time": "18:40",
          "room": "Screen03",
          "format": "2D"
@@ -537,21 +400,6 @@
        "title": "TRẠI GIAM HẠNH PHÚC",
        "rating": "T16",
        "slots": [
-        {
-         "time": "09:15",
-         "room": "Screen02",
-         "format": "2D"
-        },
-        {
-         "time": "12:05",
-         "room": "Screen04",
-         "format": "2D"
-        },
-        {
-         "time": "14:05",
-         "room": "Screen02",
-         "format": "2D"
-        },
         {
          "time": "16:50",
          "room": "Screen04",
@@ -574,21 +422,6 @@
        "rating": "T18",
        "slots": [
         {
-         "time": "09:30",
-         "room": "Screen01",
-         "format": "2D"
-        },
-        {
-         "time": "11:55",
-         "room": "Screen01",
-         "format": "2D"
-        },
-        {
-         "time": "14:20",
-         "room": "Screen01",
-         "format": "2D"
-        },
-        {
          "time": "16:45",
          "room": "Screen01",
          "format": "2D"
@@ -610,11 +443,6 @@
        "rating": "T16",
        "slots": [
         {
-         "time": "11:45",
-         "room": "Screen02",
-         "format": "2D"
-        },
-        {
          "time": "16:35",
          "room": "Screen02",
          "format": "2D"
@@ -630,11 +458,6 @@
        "title": "MẸ MÌN: GIAO KÈO VỚI QUỶ",
        "rating": "T18",
        "slots": [
-        {
-         "time": "14:35",
-         "room": "Screen04",
-         "format": "2D"
-        },
         {
          "time": "19:20",
          "room": "Screen04",
@@ -652,11 +475,6 @@
        "rating": null,
        "slots": [
         {
-         "time": "08:55",
-         "room": "Screen03",
-         "format": "2D"
-        },
-        {
          "time": "13:45",
          "room": "Screen03",
          "format": "2D"
@@ -667,6 +485,11 @@
        "title": "VÙNG ĐẤT LINH HỒN",
        "rating": null,
        "slots": [
+        {
+         "time": "08:55",
+         "room": "Screen03",
+         "format": "2D"
+        },
         {
          "time": "11:20",
          "room": "Screen03",
