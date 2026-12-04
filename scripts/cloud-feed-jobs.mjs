@@ -48,6 +48,7 @@ import {morningOutbox} from './daily-picks.mjs';
 import {dailyPicksInsert, outboxInsert} from '../lib/notification-outbox.mjs';
 
 import {CLOUD_JOBS, runCloudJobs, recordCloudFailure} from '../lib/cloud-job-runtime.mjs';
+import {redactHeldReason} from '../lib/redact-held-reason.mjs';
 export {CLOUD_JOBS, runCloudJobs, recordCloudFailure};
 const ROOT = 'state/cloud';
 const skuKey = row => JSON.stringify([row.platform ?? row.merchant, String(row.id)]);
@@ -192,13 +193,16 @@ export async function verifyCandidateLinks(catalogRecords = [], tiktokWatch = nu
 
  const runBucket = async (bucket, label) => {
   if (!bucket.length) return {verified: new Set(), snapshotLinks: [], reasons: {}};
-  const eligible = [], guardDropped = [];
+  const eligible = [], guardDropped = [], staleDropped = [];
   // 04/12 TĐH: dòng thiếu/quá 72 giờ/hết hạn bị loại riêng tại đây; trước đây một dòng như vậy làm publicationGate giữ CẢ LÔ (CLOUD_HONESTY_GATE_HELD, 344 ứng viên rơi).
   const fresh = row => { const at = Date.parse(row?.observed_at); return row?.fixtureOnly !== true && Number.isFinite(at) && at <= now && now - at <= 72 * 3600000 && (row.expires_at == null || Date.parse(row.expires_at) > now); };
   for (const row of bucket) {
+   if (!fresh(row)) staleDropped.push(row?.id);
    if (fresh(row) && guardRecord(row, {now}).status === 'AVAILABLE') eligible.push(row);
    else guardDropped.push(row.id);
   }
+  // 04/12 TĐH (soát chéo làn pro3): dòng cũ bị loại không còn im lặng; cả lô cũ hiện thành số thay cho tín hiệu giữ lô trước đây.
+  if (staleDropped.length) console.warn(`CANDIDATE_LINKS_STALE_DROPPED:${label} ${staleDropped.length}/${bucket.length}`);
   let gates = null;
   if (eligible.length) {
    try {
@@ -1035,7 +1039,7 @@ async function cliMain() {
    try { await recordCloudFailure(error); }
    catch { await mkdir(ROOT, {recursive: true}); await appendFile(join(ROOT, 'jobs.log'), 'CLOUD_STATE_OR_SETUP_HELD\n'); }
   }
-  console.error('CLOUD_FEED_JOBS_HELD ' + String(error?.message ?? '').slice(0, 400)); process.exitCode = 1; /* 04/12 TĐH: in đủ lý do (status.json chỉ giữ mã lỗi, mất phần sau dấu ':') */
+  console.error('CLOUD_FEED_JOBS_HELD ' + redactHeldReason(error)); process.exitCode = 1; /* 04/12 TĐH: in đủ lý do (status.json chỉ giữ mã lỗi, mất phần sau dấu ':') */
  }
 }
 if (process.argv[1] && import.meta.url === pathToFileURL(process.argv[1]).href) cliMain();
