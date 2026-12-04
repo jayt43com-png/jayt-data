@@ -291,6 +291,33 @@ export function dealHeat(row) {
  if (pct >= 20 && (sold >= 200 || rev >= 200) && (rating === null || rating >= 4.3)) return {hotLevel: 'hot', hotWhy: why.slice(0, 3)};
  return {};
 }
+/** 04/12 TĐH: món kệ deals mang trường khác liveDealsMulti (sold/review_count/rating_avg/discountEvidence) nên trước đây không
+ * bao giờ có hotLevel -> chip "Đang được săn" ở /mua luôn (0), thẻ kệ deals không có nhãn được săn. Chuyển trường rồi dùng đúng dealHeat.
+ * % giảm chỉ lấy từ discountEvidence (giá gạch/giá bán có nguồn); KHÔNG suy "thấp nhất N ngày" ở đây. */
+export function shelfDealHeat(it) {
+ if (!it || typeof it !== 'object' || it.hotLevel) return {};
+ const ev = it.discountEvidence && typeof it.discountEvidence === 'object' ? it.discountEvidence : null;
+ const lp = Number(ev?.listingPrice), sp = Number(ev?.salePrice);
+ if (!(lp > 0 && sp > 0 && sp < lp)) return {};
+ const num = (...vs) => { for (const v of vs) { const n = Number(v); if (Number.isFinite(n) && n > 0) return n; } return 0; };
+ const rating = num(it.rating_avg, it.rating_value);
+ return dealHeat({discountRate: (lp - sp) / lp, soldCount: num(it.sold, it.units_sold), reviewCount: num(it.review_count, it.rating_count), ratingAvg: rating || null});
+}
+/** 04/12 TĐH: nhãn được săn quá dày thì mất nghĩa (xuất thử: Lazada 111/226 đủ điều kiện). Mỗi sàn giữ tối đa ratio số món,
+ * ưu tiên cuc-hot rồi tổng lượt bán + đánh giá; món vượt trần bỏ hotLevel/hotWhy. Trả số món bị bỏ. */
+export function capShelfHeat(items, ratio = 0.3) {
+ if (!Array.isArray(items)) return 0;
+ const byPlat = new Map();
+ for (const it of items) { if (!it || typeof it !== 'object') continue; const k = String(it.platform || ''); if (!byPlat.has(k)) byPlat.set(k, []); byPlat.get(k).push(it); }
+ const ev = it => (Number(it.sold || it.units_sold) || 0) + (Number(it.review_count || it.rating_count) || 0);
+ let dropped = 0;
+ for (const list of byPlat.values()) {
+  const cap = Math.ceil(list.length * ratio);
+  const hot = list.filter(it => it.hotLevel).sort((a, b) => (a.hotLevel === 'cuc-hot' ? 0 : 1) - (b.hotLevel === 'cuc-hot' ? 0 : 1) || ev(b) - ev(a));
+  for (const it of hot.slice(cap)) { delete it.hotLevel; delete it.hotWhy; dropped++; }
+ }
+ return dropped;
+}
 export const DEAL_IMAGE_SHRINK_BYTES = Number(process.env.JAYT_DEAL_IMAGE_SHRINK_BYTES || 150 * 1024);
 /** Reduce deal pictures above DEAL_IMAGE_SHRINK_BYTES to fit 640x640 in place (ImageMagick 'magick'); skipped silently when magick is missing. Returns {checked, shrunk, savedBytes}. */
 export async function shrinkDealImages(dir, {limitBytes = DEAL_IMAGE_SHRINK_BYTES, magick = process.env.JAYT_MAGICK || 'magick'} = {}) {
@@ -6915,6 +6942,9 @@ export async function exportStudioBundle({
    .map(sh => (sh && ['deals', 'books'].includes(sh.id) && Array.isArray(sh.items))
     ? {...sh, items: attachSingleOfferFinalPriceViews(sh.items, now)}
     : sh);
+  // 04/12 TĐH: nhãn được săn cho kệ deals hiện tại (cùng luật dealHeat với liveDealsMulti)
+  for (const it of bannerScanItems(snapshot)) Object.assign(it, shelfDealHeat(it));
+  capShelfHeat(bannerScanItems(snapshot), 0.3);
  }
  if (Array.isArray(snapshot?.listingOffers)) {
   snapshot.listingOffers = attachSingleOfferFinalPriceViews(snapshot.listingOffers, now);
