@@ -3,7 +3,7 @@
 // Dùng: node scripts/review-ledger-job.mjs [snapshot-hoặc-bundle.json ...]  (mặc định state/cloud/site-snapshot.json)
 // Giữ bản cũ <= 7 ngày khi nguồn lỗi; exit 2 khi sổ rỗng (job nguồn 0 dòng = LỖI).
 import {mkdir, readFile, rename, writeFile} from 'node:fs/promises';
-import {filmKey, filmMatch, foldVi, letterboxdRating, moveekDanangSlugs, moveekMeta, moveekRating, moveekReviewPost, pickFoody, postMeta, REVIEW_MAX_AGE_MS, rtCount, rtPick, rtSameDirector} from '../lib/review-ledger.mjs';
+import {filmKey, filmMatch, foldVi, foodyReviewQuotes, letterboxdRating, moveekCommunityQuotes, tikiReviewQuotes, moveekDanangSlugs, moveekMeta, moveekRating, moveekReviewPost, pickFoody, postMeta, REVIEW_MAX_AGE_MS, rtCount, rtPick, rtSameDirector} from '../lib/review-ledger.mjs';
 
 const OUT = 'state/out/review-ledger.json';
 const UA = {'User-Agent': 'Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/130 Safari/537.36', 'Accept-Language': 'vi-VN,vi;q=0.9'};
@@ -44,7 +44,7 @@ for (const c of msArr) for (const d of c?.days ?? []) for (const mv of d?.movies
 const prev = (await readJson(OUT)) ?? {};
 const keep = (sec, id) => { const p = prev[sec]?.[id]; return p && now - Date.parse(p.observedAt) <= REVIEW_MAX_AGE_MS ? p : null; };
 const out = {schema: 'jayt-review-ledger-v1', generatedAt: obs, books: {}, venues: {}, films: {}};
-const st = {books: [0, books.size], venues: [0, venues.size], films: [0, films.size], kept: 0, fail: 0, filmMiss: []};
+const st = {books: [0, books.size], venues: [0, venues.size], films: [0, films.size], kept: 0, fail: 0, filmMiss: [], quotes: {books: 0, venues: 0, films: 0}};
 
 for (const [id, it] of books) {
  const dest = routes.get(it.goPath) || it.source?.url || '';
@@ -56,6 +56,11 @@ for (const [id, it] of books) {
    const ra = Number(j.rating_average), rc = Number(j.review_count), sold = Number(j.quantity_sold?.value);
    if ((ra > 0 && rc > 0) || sold > 0) rec = {rating_avg: ra > 0 && rc > 0 ? Math.round(ra * 10) / 10 : 0, review_count: ra > 0 && rc > 0 ? rc : 0, sold: sold > 0 ? sold : 0, url: `https://tiki.vn/p${pid}.html`, observedAt: obs};
   } else st.fail++;
+  await sleep(250);
+  // 04/12: lời người đã mua (Tiki reviews, sắp theo hữu ích)
+  const rv = await get(`https://tiki.vn/api/v2/reviews?limit=8&sort=score%7Cdesc,id%7Cdesc,stars%7Call&page=1&product_id=${pid}`, {json: true, headers: {Accept: 'application/json'}});
+  const qs = rv && tikiReviewQuotes(rv);
+  if (qs) { (rec ??= {rating_avg: 0, review_count: 0, sold: 0, url: `https://tiki.vn/p${pid}.html`, observedAt: obs}).quotes = qs; st.quotes.books++; }
   await sleep(250);
  }
  if (rec) { out.books[id] = rec; st.books[0]++; } else if (keep('books', id)) { out.books[id] = keep('books', id); st.kept++; }
@@ -76,6 +81,7 @@ for (const [id, v] of venues) {
   if (hit) break;
  }
  if (!anyOk) st.fail++;
+ if (hit) { const pg = await get(hit.url); await sleep(350); const qv = pg && foodyReviewQuotes(pg); if (qv) { hit.quotes = qv; st.quotes.venues++; } }
  if (hit) { out.venues[id] = {...hit, observedAt: obs}; st.venues[0]++; } else if (keep('venues', id)) { out.venues[id] = keep('venues', id); st.kept++; }
 }
 // Trang Moveek của các phim đang chiếu Đà Nẵng (sitemap), đọc một lần, dùng chung cho mọi suất
@@ -101,6 +107,8 @@ for (const [key, title] of films) {
   meta = hit.meta;
   const r = moveekRating(hit.page);
   rec = {...(r ? {...r, url: 'https://moveek.com' + hit.sl} : {}), observedAt: obs};
+  const qm = moveekCommunityQuotes(hit.page);
+  if (qm) { rec.quotes = qm; rec.quotesUrl = 'https://moveek.com' + hit.sl; st.quotes.films++; }
  }
  // phim mới ra rạp: điểm phê bình (Rotten Tomatoes) + khán giả quốc tế (Letterboxd) theo tên gốc + năm
  const orig = meta?.orig || (/[a-z]/i.test(q.split(/\s+\/\s+/)[1] || '') ? q.split(/\s+\/\s+/)[1].replace(/\s*\([^)]*\)\s*$/, '') : null);
@@ -126,7 +134,7 @@ for (const [key, title] of films) {
   const pm = pu && postMeta(await get(pu)); if (pu) await sleep(300);
   if (pm) (rec ??= {observedAt: obs}).post = {url: pu, ...pm};
  }
- if (rec && !rec.url && !rec.critic && !rec.lb && !rec.post) rec = null;
+ if (rec && !rec.url && !rec.critic && !rec.lb && !rec.post && !rec.quotes) rec = null;
  if (!rec) st.filmMiss.push(q1.slice(0, 40));
  if (rec) { out.films[key] = rec; st.films[0]++; } else if (keep('films', key)) { out.films[key] = keep('films', key); st.kept++; }
  await sleep(300);
@@ -135,5 +143,5 @@ for (const [key, title] of films) {
 await mkdir('state/out', {recursive: true});
 await writeFile(OUT + '.tmp', JSON.stringify(out, null, 1) + '\n'); await rename(OUT + '.tmp', OUT);
 const total = Object.keys(out.books).length + Object.keys(out.venues).length + Object.keys(out.films).length;
-console.log('REVIEW_LEDGER', JSON.stringify({books: st.books.join('/'), venues: st.venues.join('/'), films: st.films.join('/'), kept: st.kept, sourceFail: st.fail, total, filmsNoScore: st.filmMiss}));
+console.log('REVIEW_LEDGER', JSON.stringify({books: st.books.join('/'), venues: st.venues.join('/'), films: st.films.join('/'), kept: st.kept, quotes: st.quotes, sourceFail: st.fail, total, filmsNoScore: st.filmMiss}));
 if (!total) process.exitCode = 2;
