@@ -1,0 +1,43 @@
+import test from 'node:test';
+import assert from 'node:assert/strict';
+import {parsePasgoVenue, isDaNangPasgoPage, decodeEntities} from '../lib/pasgo-venues.mjs';
+
+const now = Date.parse('2026-12-04T03:00:00Z');
+const page = (body) => `<html><body><h1>Thai Market - Trần Quốc Toản</h1><div>${body}</div></body></html>`;
+const HEAD = 'Thai Market - Trần Quốc Toản Số 04 Trần Quốc Toản, P. Hải Châu, Đà Nẵng Loại hình: Gọi món Thái Khoảng giá : 250.000 - 350.000 đ/người Đang mở cửa: 10:00 - 22:30 Đề xuất';
+
+test('quán có ưu đãi theo thứ: tách từng thứ, giữ giá, giờ, món đặc sắc', () => {
+  const html = page(HEAD + ' Ưu đãi tặng kèm: Thực đơn chính - 15% T2 Đặt chỗ trước ít nhất 01 tiếng Thực đơn chính - 10% T3 - T5 Thực đơn chính - 5% T6 -CN Tóm tắt Món đặc sắc: - Pad Thái Hải Sản, Canh TomYum Hải Sản, Gỏi Cá Hồi... Không gian: rộng');
+  const v = parsePasgoVenue(html, {pageUrl: 'https://pasgo.vn/nha-hang/thai-market-tran-quoc-toan-2420', now});
+  assert.equal(v.id, 'pasgo:thai-market-tran-quoc-toan-2420');
+  assert.equal(v.district, 'Hải Châu');
+  assert.equal(v.open_label, '10:00 - 22:30');
+  assert.deepEqual([v.price_range.min_vnd, v.price_range.max_vnd], [250000, 350000]);
+  assert.deepEqual(v.venue_promos.map((p) => p.promo_badge), ['Thứ 2 giảm 15%', 'Thứ 3 – Thứ 5 giảm 10%', 'Thứ 6 – Chủ nhật giảm 5%']);
+  assert.match(v.venue_promos[0].conditions, /Đặt bàn qua PasGo trước 1 tiếng/);
+  assert.deepEqual(v.dishes.map((d) => d.name), ['Pad Thái Hải Sản', 'Canh TomYum Hải Sản', 'Gỏi Cá Hồi']);
+  assert.ok(Date.parse(v.venue_promos[0].expires_at) > now);
+});
+
+test('giảm phẳng trên hóa đơn + không áp dụng ngày Lễ', () => {
+  const html = page(HEAD + ' Ưu đãi trên tổng hóa đơn Giảm 5% trên tổng hóa đơn Ưu đãi không áp dụng ngày Lễ, Tết Chọn &amp; Đặt chỗ Tóm tắt');
+  const v = parsePasgoVenue(html, {pageUrl: 'https://pasgo.vn/nha-hang/x-1', now});
+  assert.equal(v.venue_promos.length, 1);
+  assert.match(v.venue_promos[0].promo_badge, /^Giảm 5% trên tổng hóa đơn/);
+  assert.match(v.venue_promos[0].conditions, /không áp dụng ngày Lễ, Tết/);
+});
+
+test('không lấy ưu đãi của quán khác trong "Có thể bạn quan tâm"; thiếu giá/giờ/địa chỉ Đà Nẵng thì bỏ', () => {
+  const v = parsePasgoVenue(page(HEAD + ' Tóm tắt Có thể bạn quan tâm Sushi World Giảm 5% Gọi món hải sản Đặt chỗ ngay'), {pageUrl: 'https://pasgo.vn/nha-hang/x-2', now});
+  assert.equal(v.venue_promos.length, 0);
+  assert.equal(parsePasgoVenue(page(HEAD.replace('Khoảng giá : 250.000 - 350.000 đ/người', '')), {pageUrl: 'https://pasgo.vn/nha-hang/x-3', now}), null);
+  assert.equal(parsePasgoVenue(page(HEAD.replace('P. Hải Châu, Đà Nẵng', 'Q. Hoàn Kiếm, Hà Nội')), {pageUrl: 'https://pasgo.vn/nha-hang/x-4', now}), null);
+  assert.equal(parsePasgoVenue(page(HEAD), {pageUrl: 'https://example.com/x', now}), null);
+  assert.equal(parsePasgoVenue(page(HEAD.replace('Đề xuất', 'Tạm dừng nhận khách từ ngày 11/5/2021 Đề xuất')), {pageUrl: 'https://pasgo.vn/nha-hang/x-5', now}), null);
+});
+
+test('nhận trang Đà Nẵng, giải mã chữ có dấu', () => {
+  assert.ok(isDaNangPasgoPage(page(HEAD)));
+  assert.ok(!isDaNangPasgoPage('<p>Q. Hoàn Kiếm, Hà Nội</p>'));
+  assert.equal(decodeEntities('kh&ocirc;ng &aacute;p d&#7909;ng'), 'không áp dụng');
+});

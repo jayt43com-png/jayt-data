@@ -5355,6 +5355,17 @@ export async function exportStudioBundle({
     snapshot.danangMenu = [...toPrepend, ...snapshot.danangMenu];
    }
 
+   /* 04/12 TĐH (Chủ tịch chọn A): quán Đà Nẵng trên PasGo có ưu đãi đặt bàn thật + món đặc sắc (state/out/pasgo-venues.json, job pasgo-venues-job.mjs).
+      Chỉ thêm quán chưa có cùng tên; bản quá 3 ngày thì bỏ (ưu đãi phải còn mới). */
+   try {
+    const pv = await readJsonOptional(join(sourceRoot, 'state/out/pasgo-venues.json'));
+    const pvFresh = pv && Array.isArray(pv.venues) && (now - Date.parse(pv.generated_at || 0)) < 3 * DAY_MS;
+    if (pvFresh) {
+     const haveNames = new Set(snapshot.danangMenu.map(x => normText(x.name)));
+     const add = pv.venues.filter(v => v && v.id && v.name && !haveNames.has(normText(v.name)));
+     snapshot.danangMenu = [...snapshot.danangMenu, ...add];
+    }
+   } catch { /* thiếu tệp PasGo: giữ nguyên danh sách quán */ }
    snapshot.danangMenu = snapshot.danangMenu.map(m => {
     const nextM = {...m};
     const resolvedDist = inferDanangDistrict(nextM, districtLookup);
@@ -5536,7 +5547,7 @@ export async function exportStudioBundle({
     for (const m of menuForShelf) {
      if (sh.items.some(x => venueMatch(m, x))) continue;
      const srcPath = extractImgSrc(m.image);
-     const isPillarVenue = Boolean(m.evoucher_go || m.deal_badge || m.district === 'Liên Chiểu');
+     const isPillarVenue = Boolean(m.evoucher_go || m.deal_badge || m.district === 'Liên Chiểu' || (Array.isArray(m.venue_promos) && m.venue_promos.length));
      if (!srcPath && !isPillarVenue && sh.items.filter(x => x.price_range).length >= 16) continue;
      const mDist = m.district || inferDanangDistrict(m, districtLookup);
      const cleanMHours = cleanVenueHoursLabel(m.open_label, '08:00 - 22:00');
@@ -5560,6 +5571,8 @@ export async function exportStudioBundle({
       ...(m.review_note ? {review_note: m.review_note} : {}),
       ...(m.final_price_note ? {final_price_note: m.final_price_note} : {}),
       ...(m.evoucher_go ? {evoucher_go: m.evoucher_go, evoucher_label: m.evoucher_label || 'Lấy E-voucher Shopee'} : {}),
+      ...(Array.isArray(m.venue_promos) && m.venue_promos.length ? {venue_promos: m.venue_promos, venue_promo: m.venue_promos[0]} : {}),
+      ...(m.booking_url ? {booking_url: m.booking_url} : {}),
       open_label: cleanMHours,
       openingHours: cleanMHours,
       ...(winM ? {
