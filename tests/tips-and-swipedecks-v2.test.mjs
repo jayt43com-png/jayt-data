@@ -556,3 +556,35 @@ test('exportStudioBundle tích hợp: đóng gói swipeDecks không rỗng, copy
   await rm(root, {recursive: true, force: true});
  }
 });
+
+for (const mode of ['dương', 'âm thiếu goPath', 'biên hết hạn đúng giờ', 'tải 50 món lỗi']) {
+ test(`swipe source.url: ${mode} -> giữ hợp đồng nguồn tóm tắt`, () => {
+  const {snapshot, links} = makeRichSnapshotAndLinks(NOW);
+  assignEvidencedSwipeGroups(snapshot);
+  const expected = packageSwipeDecks(snapshot, {links, now: NOW});
+  assert.ok(expected.dailyQuickSwipe.length > 0);
+  const products = snapshot.shelves.filter(s => ['deals', 'books'].includes(s.id)).flatMap(s => s.items);
+  for (const item of products) {
+   item.source.url = links.find(link => link.goPath === item.goPath).destination_url;
+   if (mode === 'âm thiếu goPath') delete item.source.goPath;
+   if (mode === 'biên hết hạn đúng giờ') item.expiresAt = new Date(NOW).toISOString();
+  }
+  if (mode === 'tải 50 món lỗi') {
+   const deals = snapshot.shelves.find(s => s.id === 'deals').items;
+   for (let i = 0; i < 50; i++) deals.unshift({...structuredClone(products[0]), id: `shopee:invalid-${i}`, goPath: null});
+  }
+  const actual = packageSwipeDecks(snapshot, {links, now: NOW});
+  if (mode === 'âm thiếu goPath' || mode === 'biên hết hạn đúng giờ') {
+   assert.deepEqual(actual.dailyQuickSwipe, []);
+  } else {
+   assert.deepEqual(actual.dailyQuickSwipe.map(card => card.id), expected.dailyQuickSwipe.map(card => card.id));
+   for (const card of actual.dailyQuickSwipe) {
+    assert.ok(card.source.url, 'Giữ URL gốc trong metadata của món');
+    for (const entry of card.threeSecondSummary) {
+     assert.deepEqual(Object.keys(entry.sources[0]).sort(), ['checkedAt', 'goPath', 'itemId', 'label', 'shelfId']);
+     assert.equal(honestyGate(entry, {snapshot, links, now: NOW}), true);
+    }
+   }
+  }
+ });
+}
