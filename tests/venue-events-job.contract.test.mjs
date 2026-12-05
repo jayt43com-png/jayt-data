@@ -5,6 +5,7 @@ import {tmpdir} from 'node:os';
 import {join, dirname} from 'node:path';
 import {runVenueEventsJob} from '../scripts/venue-events-job.mjs';
 import {snapshotInputs, buildSnapshot} from '../scripts/build-snapshot.mjs';
+import {eventsFromPosts} from '../lib/venue-events.mjs';
 
 const fixture = JSON.parse(await readFile(new URL('./fixtures/V2-11716/events.json', import.meta.url), 'utf8'));
 const now = Date.parse(fixture.observed_at), day = 86400000;
@@ -101,6 +102,22 @@ test('job: lô toàn lỗi hoặc nhiều bài lỗi trước bài đúng -> kh�
  assert.equal(out.events[0].title, fixture.posts[0].title);
  assert.equal(out.dropped.SOURCE_NOT_ALLOWED, bad.length);
  assert.equal(out.input, bad.length + out.kept);
+});
+
+test('đột biến: bỏ điều kiện loại sự kiện đã qua -> hợp đồng bắt được lỗi', async () => {
+ const posts = [...clone().posts, {...fixture.posts[0], title: 'Hội chợ fixture đã qua',
+  content: 'Hội chợ ngày 01/12/2026 tại Trung tâm mẫu.'}];
+ const check = out => {
+  assert.equal(out.dropped.ALREADY_ENDED, 1);
+  assert.equal(out.kept, fixture.posts.length);
+  assert.ok(out.events.every(event => Date.parse(event.ends_at) > now));
+ };
+ check(eventsFromPosts(posts, {now}));
+ const source = await readFile(new URL('../lib/venue-events.mjs', import.meta.url), 'utf8');
+ const mutated = source.replace('if (end < now)', 'if (false)');
+ assert.notEqual(mutated, source);
+ const {eventsFromPosts: broken} = await import('data:text/javascript;base64,' + Buffer.from(mutated).toString('base64'));
+ assert.throws(() => check(broken(posts, {now})), assert.AssertionError);
 });
 
 for (const [name, posts] of [['có bài', fixture.posts], ['không có bài', []]])
