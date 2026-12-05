@@ -1,15 +1,17 @@
 {
   "schema": "jayt-venue-promos-v1",
-  "generated_at": "2026-12-05T04:42:44.915Z",
+  "generated_at": "2026-12-05T14:57:35.456Z",
   "as_of_vn": "2026-12-05",
-  "status": "HELD",
+  "status": "READY",
   "summary": {
-    "active_count": 17,
-    "chain_count": 8,
+    "active_count": 20,
+    "chain_count": 10,
     "chains": [
       "dominos",
+      "gogi",
       "highlands",
       "katinat",
+      "kichi-kichi",
       "lotteria",
       "phuc-long",
       "pizza-hut",
@@ -19,8 +21,8 @@
     "by_type": {
       "bogo": 5,
       "free": 0,
-      "pct": 6,
-      "vnd": 6,
+      "pct": 7,
+      "vnd": 8,
       "combo": 0
     },
     "dropped": {
@@ -120,31 +122,35 @@
     },
     {
       "source_id": "golden-gate-gogi",
-      "url": "https://gogi.com.vn/",
+      "url": "https://external.ggg.systems/get-posts?provinceId=2",
       "http_status": 200,
-      "candidates": 0,
-      "failures": 0
+      "candidates": 2,
+      "failures": 0,
+      "da_nang_branches": 4
     },
     {
       "source_id": "golden-gate-kichi-kichi",
-      "url": "https://kichi.com.vn/",
+      "url": "https://external.ggg.systems/get-posts?provinceId=2",
       "http_status": 200,
-      "candidates": 0,
-      "failures": 0
+      "candidates": 1,
+      "failures": 0,
+      "da_nang_branches": 2
     },
     {
       "source_id": "golden-gate-manwah",
-      "url": "https://manwah.com.vn/",
+      "url": "https://external.ggg.systems/get-posts?provinceId=2",
       "http_status": 200,
       "candidates": 0,
-      "failures": 0
+      "failures": 0,
+      "da_nang_branches": 2
     },
     {
       "source_id": "golden-gate-sumo-bbq",
-      "url": "https://sumobbq.com.vn/",
-      "http_status": 526,
+      "url": "https://external.ggg.systems/get-posts?provinceId=2",
+      "http_status": 200,
       "candidates": 0,
-      "failures": 1
+      "failures": 0,
+      "da_nang_branches": 0
     },
     {
       "source_id": "lotteria-official",
@@ -172,17 +178,8 @@
       "expires_at": "2026-12-06",
       "source": "dominos.vn",
       "source_url": "https://dominos.vn/promotion-listing/bogo-digital",
-      "observed_at": "2026-12-05T04:42:44.915Z",
-      "official_source": true,
-      "promo_image": {
-        "src": "/img/8a3b40a3c8.webp",
-        "origin_url": "https://img.dominos.vn/popup+app_Banner+Promo+SN+n%E1%BB%81n+trong+315x210.png",
-        "source_url": "https://dominos.vn/promotion-listing/bogo-digital",
-        "credit": "Domino's Pizza",
-        "ocr_match": "BUY 1",
-        "kind": "tờ khuyến mãi chính thức",
-        "checked_at": "2026-12-05T04:49:51.480Z"
-      }
+      "observed_at": "2026-12-05T14:57:35.456Z",
+      "official_source": true
     },
     {
       "id": "vp:highlands:bogo:khach-moi-mua-1-tra-hoac-freeze:2026-12-30",
@@ -207,7 +204,7 @@
       "expires_at": "2026-12-30",
       "source": "2ly.vn",
       "source_url": "https://2ly.vn/highlands-coffee#ma-22",
-      "observed_at": "2026-12-05T04:42:44.915Z",
+      "observed_at": "2026-12-05T14:57:35.456Z",
       "official_source": false
     },
     {
@@ -233,7 +230,7 @@
       "expires_at": "2026-12-30",
       "source": "2ly.vn",
       "source_url": "https://2ly.vn/highlands-coffee#ma-21",
-      "observed_at": "2026-12-05T04:42:44.915Z",
+      "observed_at": "2026-12-05T14:57:35.456Z",
       "official_source": false
     },
     {
@@ -259,7 +256,7 @@
       "expires_at": "2026-12-30",
       "source": "2ly.vn",
       "source_url": "https://2ly.vn/highlands-coffee#ma-20",
-      "observed_at": "2026-12-05T04:42:44.915Z",
+      "observed_at": "2026-12-05T14:57:35.456Z",
       "official_source": false
     },
     {
@@ -281,8 +278,29 @@
       "expires_at": "2026-12-31",
       "source": "2ly.vn",
       "source_url": "https://2ly.vn/highlands-coffee#ma-7",
-      "observed_at": "2026-12-05T04:42:44.915Z",
+      "observed_at": "2026-12-05T14:57:35.456Z",
       "official_source": false
+    },
+    {
+      "id": "vp:kichi-kichi:vnd:giam-30k-gia-buffet:2026-12-11",
+      "chain_id": "kichi-kichi",
+      "chain_name": "Kichi-Kichi",
+      "category": "restaurant",
+      "title": "Giảm 30K giá buffet",
+      "promo_type": "vnd",
+      "promo_label": "Giảm tiền trực tiếp",
+      "promo_badge": "Giảm 30.000đ · hạn 11/12",
+      "discount_vnd": 30000,
+      "conditions": "Giảm 30K trên mỗi suất Buffet Kichi Classic/ Buffet Kichi Pro Max/ Buffet Kichi Express, áp dụng cho nhóm 2-5 khách. Thời gian áp dụng: 30/11 - 11/12, không áp dụng cuối tuần (T7/CN) và ngày lễ Được áp dụng song song với Gói Đặc quyền. Được áp dụng song song với các coupon tương đương tiền mặt của Golden Gate và của các đối tác Gift Pop, Got It, UrBox, DealToday, Sodexo Meal Pass. Được áp dụng song song với các coupon tiền (50.000VND, 100.000VND, 200.000VND) của thành viên Golden Gate, với điều kiện tổng giá trị ưu đãi trước VAT không vượt quá 50% tổng hoá đơn trước VAT. Được tích luỹ G-Coin trên số tiền thực trả sau khi trừ đi các coupon/ voucher giảm giá. Tỉ lệ tích luỹ theo quy định từng hạng thành viên và được tính điểm thăng hạng. Khách hàng tích điểm trên chính tài khoản đã sử dụng coupon. Không áp dụng với các trường hợp yêu cầu tách bàn, tách hóa đơn. Không áp dụng song song với các chương trình khuyến mại khác của Golden Gate và các chương trình từ các đối tác ngân hàng/ví điện tử. Không áp dụng trong trường hợp mã quá hạn sử dụng hoặc ở trạng thái đã sử dụng. Không áp dụng với tất cả rượu và một số loại bia có nồng độ cồn trên 15 độ. Coupon không được quy đổi thành tiền mặt, khách hàng thanh toán thêm nếu giá trị hóa đơn vượt quá mệnh giá coupon. Không hoàn lại tiền nếu giá trị sử dụng thấp hơn mệnh giá coupon. *Đối với chi nhánh Kichi-Kichi Aeon Mall Hải Phòng, chương trình chỉ áp dụng với Buffet Kichi-Kichi Pro Max",
+      "da_nang_branches": [
+        "Kichi-Kichi Vincom Đà Nẵng"
+      ],
+      "starts_at": "2026-11-30",
+      "expires_at": "2026-12-11",
+      "source": "kichi.com.vn",
+      "source_url": "https://kichi.com.vn/uu-dai-chi-tiet?id=PRO-24204",
+      "observed_at": "2026-12-05T14:57:35.456Z",
+      "official_source": true
     },
     {
       "id": "vp:highlands:vnd:giam-30k-cho-hoa-don-tu-135k:2026-12-30",
@@ -309,7 +327,7 @@
       "expires_at": "2026-12-30",
       "source": "2ly.vn",
       "source_url": "https://2ly.vn/highlands-coffee#ma-18",
-      "observed_at": "2026-12-05T04:42:44.915Z",
+      "observed_at": "2026-12-05T14:57:35.456Z",
       "official_source": false
     },
     {
@@ -337,7 +355,7 @@
       "expires_at": "2026-12-30",
       "source": "2ly.vn",
       "source_url": "https://2ly.vn/highlands-coffee#ma-17",
-      "observed_at": "2026-12-05T04:42:44.915Z",
+      "observed_at": "2026-12-05T14:57:35.456Z",
       "official_source": false
     },
     {
@@ -365,7 +383,7 @@
       "expires_at": "2026-12-30",
       "source": "2ly.vn",
       "source_url": "https://2ly.vn/highlands-coffee#ma-16",
-      "observed_at": "2026-12-05T04:42:44.915Z",
+      "observed_at": "2026-12-05T14:57:35.456Z",
       "official_source": false
     },
     {
@@ -393,8 +411,31 @@
       "expires_at": "2026-12-30",
       "source": "2ly.vn",
       "source_url": "https://2ly.vn/highlands-coffee#ma-15",
-      "observed_at": "2026-12-05T04:42:44.915Z",
+      "observed_at": "2026-12-05T14:57:35.456Z",
       "official_source": false
+    },
+    {
+      "id": "vp:gogi:vnd:giam-50k-khach-khi-dung-buffet-xeo:2026-12-31",
+      "chain_id": "gogi",
+      "chain_name": "GoGi",
+      "category": "restaurant",
+      "title": "Giảm 50K/khách khi dùng Buffet Xèo Xèo Plus hoặc Classic",
+      "promo_type": "vnd",
+      "promo_label": "Giảm tiền trực tiếp",
+      "promo_badge": "Giảm 50.000đ · hạn 31/12",
+      "discount_vnd": 50000,
+      "conditions": "Giảm 50K mỗi khách khi dùng Buffet Xèo Xèo Plus/ Xèo Xèo Classic (chưa VAT). Quy đổi 15,000 G-coin = 1 mã (áp dụng cho cả bàn). Áp dụng giá vé Buffet người lớn. Không áp dụng ngày Lễ/Tết: 20 và 24/11/2026. Tích điểm/ ví trên app Golden Gate để áp dụng khuyến mại. Được tích luỹ G-coin, tích điểm lên hạng trên số tiền thực trả sau khi trừ đi các ưu đãi/ giảm giá/phần thanh toán bằng voucher tiền mặt. Tỉ lệ tích luỹ theo quy định từng hạng thành viên. Không áp dụng giảm giá thẻ nhân viên/thẻ đối tác. Không áp dụng với trường hợp tách hóa đơn và tách bàn. Ưu đãi áp dụng cho khách hàng là thành viên ứng dụng Golden Gate; hoặc đã quan tâm Zalo OA của nhà hàng GOGI HOUSE. Được áp dụng song song với các coupon tương đương tiền mặt của Golden Gate và của các đối tác Gift Pop, Got It, UrBox,. Được áp dụng song song với các coupon tương đương tiền mặt (50.000VND, 100.000VND, 200.000VND) của thành viên Golden Gate, với điều kiện tổng giá trị ưu đãi trước VAT không vượt quá 50% tổng hoá đơn trước VAT. Được tích luỹ G-Coin trên số tiền thực trả sau khi trừ đi các coupon/ voucher giảm giá. Tỉ lệ tích luỹ theo quy định từng hạng thành viên và được tính điểm thăng hạng. Khách hàng tích điểm trên chính tài khoản đã sử dụng coupon. Không áp dụng song song với các chương trình khuyến mại khác của Golden Gate và các chương trình từ các đối tác ngân hàng/ví điện tử. Không áp dụng trong trường hợp mã quá hạn sử dụng hoặc ở trạng thái đã sử dụng. Coupon không được quy đổi thành tiền mặt, khách hàng thanh toán thêm nếu giá trị hóa đơn vượt quá mệnh giá ưu đãi. Không hoàn lại tiền nếu giá trị sử dụng thấp hơn mệnh giá ưu đãi.",
+      "da_nang_branches": [
+        "GoGi House Vincom Đà Nẵng",
+        "Gogi House Nguyễn Văn Linh, Đà Nẵng",
+        "Gogi House Lotte Đà Nẵng"
+      ],
+      "starts_at": "2026-11-05",
+      "expires_at": "2026-12-31",
+      "source": "gogi.com.vn",
+      "source_url": "https://gogi.com.vn/uu-dai-chi-tiet?id=PRO-24172",
+      "observed_at": "2026-12-05T14:57:35.456Z",
+      "official_source": true
     },
     {
       "id": "vp:katinat:vnd:giam-40k-cho-don-tu-120k-khi:2026-12-31",
@@ -416,7 +457,7 @@
       "expires_at": "2026-12-31",
       "source": "2ly.vn",
       "source_url": "https://2ly.vn/katinat#ma-12",
-      "observed_at": "2026-12-05T04:42:44.915Z",
+      "observed_at": "2026-12-05T14:57:35.456Z",
       "official_source": false
     },
     {
@@ -438,17 +479,8 @@
       "expires_at": "2027-02-17",
       "source": "phuclong.com.vn",
       "source_url": "https://phuclong.com.vn/khuyen-mai/-20261201065900",
-      "observed_at": "2026-12-05T04:42:44.915Z",
-      "official_source": true,
-      "promo_image": {
-        "src": "/img/697bf3ccef.webp",
-        "origin_url": "https://s3-hcmc02.higiocloud.vn/phuclong/2026/12/lcd-20261201070430.png",
-        "source_url": "https://phuclong.com.vn/khuyen-mai/-20261201065900",
-        "credit": "Phúc Long Coffee & Tea",
-        "ocr_match": "105.000",
-        "kind": "tờ khuyến mãi chính thức",
-        "checked_at": "2026-12-05T04:49:53.870Z"
-      }
+      "observed_at": "2026-12-05T14:57:35.456Z",
+      "official_source": true
     },
     {
       "id": "vp:pizza-hut:pct:thanh-vien-giam-50-pizza-nho-pizza:2026-12-06",
@@ -469,10 +501,34 @@
       "expires_at": "2026-12-06",
       "source": "pizzahut.vn",
       "source_url": "https://pizzahut.vn/",
-      "observed_at": "2026-12-05T04:42:44.915Z",
+      "observed_at": "2026-12-05T14:57:35.456Z",
       "official_source": true,
       "recheck_daily": true,
       "badge_text": "Thành viên giảm 50% pizza nhỏ"
+    },
+    {
+      "id": "vp:gogi:pct:giam-gia-doan-dong-len-den-12:2026-12-23",
+      "chain_id": "gogi",
+      "chain_name": "GoGi",
+      "category": "restaurant",
+      "title": "Giảm giá đoàn đông lên đến 12%",
+      "promo_type": "pct",
+      "promo_label": "Giảm phần trăm",
+      "promo_badge": "Giảm 8% · hạn 23/12",
+      "discount_pct": 8,
+      "conditions": "Giảm % tổng bill (chưa VAT) cho nhóm đoàn đông khi đặt bàn trước: + Giảm 8%: nhóm từ 5 - 10 khách + Giảm 10%: nhóm từ 11 - 30 khách + Giảm 12% nhóm từ 31 khách trở lên - Áp dụng cho khách đặt bàn trước. - Không áp dụng lễ/ tết: 20/11/2026. - Không áp dụng menu Buffet U22, Buffet 249K, Buffet Quốc Dân, và menu đồ uống có cồn. - Tích điểm/ ví trên app Golden Gate để áp dụng khuyến mại. - Được tích luỹ G-coin, tích điểm lên hạng trên số tiền thực trả sau khi trừ đi các ưu đãi/ giảm giá/phần thanh toán bằng voucher tiền mặt. Tỉ lệ tích luỹ theo quy định từng hạng thành viên. Không áp dụng giảm giá thẻ nhân viên/thẻ đối tác. - Không áp dụng với trường hợp tách hóa đơn và tách bàn. - Ưu đãi áp dụng cho khách hàng là thành viên ứng dụng Golden Gate; hoặc đã quan tâm Zalo OA của nhà hàng GOGI HOUSE. - Được áp dụng song song với Gói Đặc quyền. - Được áp dụng song song với các coupon tương đương tiền mặt của Golden Gate và của các đối tác Gift Pop, Got It, UrBox,. - Được áp dụng song song với các coupon tương đương tiền mặt (50.000VND, 100.000VND, 200.000VND) của thành viên Golden Gate, với điều kiện tổng giá trị ưu đãi trước VAT không vượt quá 50% tổng hoá đơn trước VAT. - Được tích luỹ G-Coin trên số tiền thực trả sau khi trừ đi các coupon/ voucher giảm giá. Tỉ lệ tích luỹ theo quy định từng hạng thành viên và được tính điểm thăng hạng. Khách hàng tích điểm trên chính tài khoản đã sử dụng ưu đãi. - Không áp dụng song song với các chương trình khuyến mại khác của Golden Gate và các chương trình từ các đối tác ngân hàng/ví điện tử. - Không áp dụng trong trường hợp mã quá hạn sử dụng hoặc ở trạng thái đã sử dụng. - Ưu đãi không được quy đổi thành tiền mặt, khách hàng thanh toán thêm nếu giá trị hóa đơn vượt quá mệnh giá ưu đãi. Không hoàn lại tiền nếu giá trị sử dụng thấp hơn mệnh giá ưu đãi.",
+      "da_nang_branches": [
+        "GoGi House Vincom Đà Nẵng",
+        "Gogi House Nguyễn Văn Linh, Đà Nẵng",
+        "Gogi House Lotte Đà Nẵng",
+        "GoGi House Aeon Mall Đà Nẵng"
+      ],
+      "starts_at": "2026-10-21",
+      "expires_at": "2026-12-23",
+      "source": "gogi.com.vn",
+      "source_url": "https://gogi.com.vn/uu-dai-chi-tiet?id=PRO-24152",
+      "observed_at": "2026-12-05T14:57:35.456Z",
+      "official_source": true
     },
     {
       "id": "vp:highlands:pct:giam-20-cho-hoa-don-tu-500k:2026-12-30",
@@ -499,7 +555,7 @@
       "expires_at": "2026-12-30",
       "source": "2ly.vn",
       "source_url": "https://2ly.vn/highlands-coffee#ma-19",
-      "observed_at": "2026-12-05T04:42:44.915Z",
+      "observed_at": "2026-12-05T14:57:35.456Z",
       "official_source": false
     },
     {
@@ -523,7 +579,7 @@
       "expires_at": "2026-12-31",
       "source": "2ly.vn",
       "source_url": "https://2ly.vn/highlands-coffee#ma-14",
-      "observed_at": "2026-12-05T04:42:44.915Z",
+      "observed_at": "2026-12-05T14:57:35.456Z",
       "official_source": false
     },
     {
@@ -545,7 +601,7 @@
       "expires_at": "2026-12-31",
       "source": "lotteria.vn",
       "source_url": "https://www.lotteria.vn/promotion/memberday-th-4-ng-p-deal-vip-gi-m-20-member-gi-m-10",
-      "observed_at": "2026-12-05T04:42:44.915Z",
+      "observed_at": "2026-12-05T14:57:35.456Z",
       "official_source": true,
       "badge_text": "Thành viên giảm 10–20% thứ 4"
     },
@@ -567,7 +623,7 @@
       "expires_at": "2026-12-31",
       "source": "pasgo.vn",
       "source_url": "https://pasgo.vn/nha-hang/sushi-world-phan-boi-chau-4731",
-      "observed_at": "2026-12-05T04:42:44.915Z",
+      "observed_at": "2026-12-05T14:57:35.456Z",
       "official_source": false
     },
     {
@@ -578,8 +634,7 @@
       "title": "Thai Market Đà Nẵng giảm 15% thực đơn tại Đà Nẵng",
       "promo_type": "pct",
       "promo_label": "Giảm phần trăm",
-      "promo_badge": "Giảm tối đa 100.000đ (15%) · hạn 31/12",
-      "discount_vnd": 100000,
+      "promo_badge": "Giảm 15% · hạn 31/12",
       "discount_pct": 15,
       "conditions": "Áp dụng đến hết 31/12/2026 Sản phẩm Ưu đãi Áp dụng Tất cả menu Giảm 5% (tối đa 100.000đ ) Đặt bàn trước 24 tiếng so với",
       "da_nang_branches": [
@@ -589,14 +644,10 @@
       "expires_at": "2026-12-31",
       "source": "pasgo.vn",
       "source_url": "https://pasgo.vn/nha-hang/thai-market-restaurant-yen-bai-5615",
-      "observed_at": "2026-12-05T04:42:44.915Z",
+      "observed_at": "2026-12-05T14:57:35.456Z",
       "official_source": false
     }
   ],
-  "escalation": "LEO_THANG",
-  "golden_gate_reason": "GOLDEN_GATE_SOURCE_HELD",
-  "reason": "GOLDEN_GATE_SOURCE_HELD",
-  "retained_previous": true,
   "approved_fnb_campaigns": [
     {
       "campaign_id": "6957824399262393441",
@@ -745,13 +796,5 @@
       ],
       "offers_count": 0
     }
-  ],
-  "promo_images": {
-    "items": 17,
-    "checked": 4,
-    "withImage": 2,
-    "noMatch": 2,
-    "skipped": 13,
-    "errors": 0
-  }
+  ]
 }

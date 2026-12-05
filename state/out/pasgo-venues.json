@@ -1,19 +1,22 @@
 {
  "schema": "jayt-pasgo-venues-v1",
- "generated_at": "2026-12-05T04:43:09.220Z",
+ "generated_at": "2026-12-05T12:20:57.962Z",
  "source": "pasgo.vn",
  "stats": {
-  "pages": 36,
-  "venues": 28,
-  "withPromo": 7,
-  "promos": 15,
-  "withDishes": 26,
-  "withPhoto": 21,
+  "pages": 57,
+  "venues": 24,
+  "withPromo": 10,
+  "promos": 20,
+  "withDishes": 23,
+  "withPhoto": 15,
   "promoWithPhoto": 7,
-  "needPick": 0,
+  "needPick": 2,
   "errors": 0
  },
- "need_pick": [],
+ "need_pick": [
+  "Xà Gồ Thép - Xưởng Bia - Võ Văn Kiệt",
+  "Ơ Hay - Grill & Chill - Hoàng Văn Thụ"
+ ],
  "venues": [
   {
    "id": "pasgo:thai-market-restaurant-yen-bai-5615",
@@ -53,8 +56,8 @@
     "max_vnd": 290000,
     "unit": "person",
     "source_url": "https://pasgo.vn/nha-hang/thai-market-restaurant-yen-bai-5615",
-    "observedAt": "2026-12-05T04:43:09.220Z",
-    "expires_at": "2026-12-07T04:43:09.220Z"
+    "observedAt": "2026-12-05T12:20:57.962Z",
+    "expires_at": "2026-12-07T12:20:57.962Z"
    },
    "venue_promos": [
     {
@@ -71,15 +74,15 @@
      "conditions": "Đặt bàn qua PasGo trước 1 tiếng",
      "source": "pasgo.vn",
      "source_url": "https://pasgo.vn/nha-hang/thai-market-restaurant-yen-bai-5615",
-     "observed_at": "2026-12-05T04:43:09.220Z",
-     "expires_at": "2026-12-07T04:43:09.220Z",
+     "observed_at": "2026-12-05T12:20:57.962Z",
+     "expires_at": "2026-12-07T12:20:57.962Z",
      "official_source": false,
      "promo_image": {
       "src": "/img/6ea557f609.webp",
       "kind": "ảnh chụp ưu đãi trên trang PasGo",
       "credit": "PasGo",
       "source_url": "https://pasgo.vn/nha-hang/thai-market-restaurant-yen-bai-5615",
-      "checked_at": "2026-12-05T04:44:16.603Z"
+      "checked_at": "2026-12-05T12:22:30.043Z"
      }
     },
     {
@@ -96,15 +99,15 @@
      "conditions": "Đặt bàn qua PasGo trước 1 tiếng",
      "source": "pasgo.vn",
      "source_url": "https://pasgo.vn/nha-hang/thai-market-restaurant-yen-bai-5615",
-     "observed_at": "2026-12-05T04:43:09.220Z",
-     "expires_at": "2026-12-07T04:43:09.220Z",
+     "observed_at": "2026-12-05T12:20:57.962Z",
+     "expires_at": "2026-12-07T12:20:57.962Z",
      "official_source": false,
      "promo_image": {
       "src": "/img/6ea557f609.webp",
       "kind": "ảnh chụp ưu đãi trên trang PasGo",
       "credit": "PasGo",
       "source_url": "https://pasgo.vn/nha-hang/thai-market-restaurant-yen-bai-5615",
-      "checked_at": "2026-12-05T04:44:16.603Z"
+      "checked_at": "2026-12-05T12:22:30.043Z"
      }
     },
     {
@@ -121,20 +124,20 @@
      "conditions": "Đặt bàn qua PasGo trước 1 tiếng",
      "source": "pasgo.vn",
      "source_url": "https://pasgo.vn/nha-hang/thai-market-restaurant-yen-bai-5615",
-     "observed_at": "2026-12-05T04:43:09.220Z",
-     "expires_at": "2026-12-07T04:43:09.220Z",
+     "observed_at": "2026-12-05T12:20:57.962Z",
+     "expires_at": "2026-12-07T12:20:57.962Z",
      "official_source": false,
      "promo_image": {
       "src": "/img/6ea557f609.webp",
       "kind": "ảnh chụp ưu đãi trên trang PasGo",
       "credit": "PasGo",
       "source_url": "https://pasgo.vn/nha-hang/thai-market-restaurant-yen-bai-5615",
-      "checked_at": "2026-12-05T04:44:16.603Z"
+      "checked_at": "2026-12-05T12:22:30.043Z"
      }
     }
    ],
-   "observed_at": "2026-12-05T04:43:09.220Z",
-   "expires_at": "2026-12-07T04:43:09.220Z",
+   "observed_at": "2026-12-05T12:20:57.962Z",
+   "expires_at": "2026-12-07T12:20:57.962Z",
    "image": {
     "src": "/img/7c7e751699.webp",
     "url": "/img/7c7e751699.webp",
@@ -186,12 +189,12 @@
     "max_vnd": 500000,
     "unit": "person",
     "source_url": "https://pasgo.vn/nha-hang/sushi-world-phan-boi-chau-4731",
-    "observedAt": "2026-12-05T04:43:09.220Z",
-    "expires_at": "2026-12-07T04:43:09.220Z"
+    "observedAt": "2026-12-05T12:20:57.962Z",
+    "expires_at": "2026-12-07T12:20:57.962Z"
    },
    "venue_promos": [],
-   "observed_at": "2026-12-05T04:43:09.220Z",
-   "expires_at": "2026-12-07T04:43:09.220Z"
+   "observed_at": "2026-12-05T12:20:57.962Z",
+   "expires_at": "2026-12-07T12:20:57.962Z"
   },
   {
    "id": "pasgo:nha-hang-hai-san-o-kia-tran-phu-5838",
@@ -231,8 +234,8 @@
     "max_vnd": 350000,
     "unit": "person",
     "source_url": "https://pasgo.vn/nha-hang/nha-hang-hai-san-o-kia-tran-phu-5838",
-    "observedAt": "2026-12-05T04:43:09.220Z",
-    "expires_at": "2026-12-07T04:43:09.220Z"
+    "observedAt": "2026-12-05T12:20:57.962Z",
+    "expires_at": "2026-12-07T12:20:57.962Z"
    },
    "venue_promos": [
     {
@@ -248,20 +251,20 @@
      "conditions": "Đặt bàn qua PasGo · không áp dụng ngày Lễ, Tết",
      "source": "pasgo.vn",
      "source_url": "https://pasgo.vn/nha-hang/nha-hang-hai-san-o-kia-tran-phu-5838",
-     "observed_at": "2026-12-05T04:43:09.220Z",
-     "expires_at": "2026-12-07T04:43:09.220Z",
+     "observed_at": "2026-12-05T12:20:57.962Z",
+     "expires_at": "2026-12-07T12:20:57.962Z",
      "official_source": false,
      "promo_image": {
       "src": "/img/1ce4687731.webp",
       "kind": "ảnh chụp ưu đãi trên trang PasGo",
       "credit": "PasGo",
       "source_url": "https://pasgo.vn/nha-hang/nha-hang-hai-san-o-kia-tran-phu-5838",
-      "checked_at": "2026-12-05T04:44:16.603Z"
+      "checked_at": "2026-12-05T12:22:30.043Z"
      }
     }
    ],
-   "observed_at": "2026-12-05T04:43:09.220Z",
-   "expires_at": "2026-12-07T04:43:09.220Z",
+   "observed_at": "2026-12-05T12:20:57.962Z",
+   "expires_at": "2026-12-07T12:20:57.962Z",
    "image": {
     "src": "/img/0b6b437377.webp",
     "url": "/img/0b6b437377.webp",
@@ -274,6 +277,73 @@
     "origin_url": "https://pasgo.vn/Upload/anh-chi-tiet/o-kia-1-normal-4248735473749.webp"
    },
    "imageSource": "https://pasgo.vn/nha-hang/nha-hang-hai-san-o-kia-tran-phu-5838"
+  },
+  {
+   "id": "pasgo:xa-go-thep-xuong-bia-vo-van-kiet-5837",
+   "name": "Xà Gồ Thép - Xưởng Bia - Võ Văn Kiệt",
+   "address": "88 Võ Văn Kiệt, P. An Hải (Q. Sơn Trà cũ), Đà Nẵng",
+   "district": "Sơn Trà",
+   "place_type": "Quán ăn",
+   "cuisine": "Quán nhậu, chuyên bia & món Việt",
+   "shelf": "danang-places",
+   "verified": true,
+   "source_url": "https://pasgo.vn/nha-hang/xa-go-thep-xuong-bia-vo-van-kiet-5837",
+   "booking_url": "https://pasgo.vn/nha-hang/xa-go-thep-xuong-bia-vo-van-kiet-5837",
+   "open_label": "17:00 - 23:59",
+   "dishes": [
+    {
+     "name": "Nấm Biển Sả Ớt"
+    },
+    {
+     "name": "Bò Áp Chảo Cay Thái"
+    },
+    {
+     "name": "Cơm Chiên Ruốc Xà Gồ"
+    },
+    {
+     "name": "Mực Cháy Chà Bông"
+    },
+    {
+     "name": "Cơm Chiên Thịt Cua Phủ Trứng XO"
+    }
+   ],
+   "dishes_source": "PasGo · Món đặc sắc",
+   "price_range": {
+    "min_vnd": 135000,
+    "max_vnd": 300000,
+    "unit": "person",
+    "source_url": "https://pasgo.vn/nha-hang/xa-go-thep-xuong-bia-vo-van-kiet-5837",
+    "observedAt": "2026-12-05T12:20:57.962Z",
+    "expires_at": "2026-12-07T12:20:57.962Z"
+   },
+   "venue_promos": [
+    {
+     "id": "vp:pasgo:xa-go-thep-xuong-bia-vo-van-kiet-5837:0",
+     "chain_id": "pasgo-xa-go-thep-xuong-bia-vo-van-kiet-5837",
+     "chain_name": "Xà Gồ Thép - Xưởng Bia - Võ Văn Kiệt",
+     "category": "restaurant",
+     "title": "Giảm 5% trên tổng hóa đơn",
+     "promo_type": "pct",
+     "promo_label": "Giảm phần trăm",
+     "promo_badge": "Giảm 5% trên tổng hóa đơn",
+     "discount_pct": 5,
+     "conditions": "Đặt bàn qua PasGo · không áp dụng ngày Lễ, Tết",
+     "source": "pasgo.vn",
+     "source_url": "https://pasgo.vn/nha-hang/xa-go-thep-xuong-bia-vo-van-kiet-5837",
+     "observed_at": "2026-12-05T12:20:57.962Z",
+     "expires_at": "2026-12-07T12:20:57.962Z",
+     "official_source": false,
+     "promo_image": {
+      "src": "/img/112024f891.webp",
+      "kind": "ảnh chụp ưu đãi trên trang PasGo",
+      "credit": "PasGo",
+      "source_url": "https://pasgo.vn/nha-hang/xa-go-thep-xuong-bia-vo-van-kiet-5837",
+      "checked_at": "2026-12-05T12:22:30.043Z"
+     }
+    }
+   ],
+   "observed_at": "2026-12-05T12:20:57.962Z",
+   "expires_at": "2026-12-07T12:20:57.962Z"
   },
   {
    "id": "pasgo:nha-hang-pho-bien-nguyen-tat-thanh-2791",
@@ -313,8 +383,8 @@
     "max_vnd": 150000,
     "unit": "person",
     "source_url": "https://pasgo.vn/nha-hang/nha-hang-pho-bien-nguyen-tat-thanh-2791",
-    "observedAt": "2026-12-05T04:43:09.220Z",
-    "expires_at": "2026-12-07T04:43:09.220Z"
+    "observedAt": "2026-12-05T12:20:57.962Z",
+    "expires_at": "2026-12-07T12:20:57.962Z"
    },
    "venue_promos": [
     {
@@ -330,20 +400,20 @@
      "conditions": "Đặt bàn qua PasGo",
      "source": "pasgo.vn",
      "source_url": "https://pasgo.vn/nha-hang/nha-hang-pho-bien-nguyen-tat-thanh-2791",
-     "observed_at": "2026-12-05T04:43:09.220Z",
-     "expires_at": "2026-12-07T04:43:09.220Z",
+     "observed_at": "2026-12-05T12:20:57.962Z",
+     "expires_at": "2026-12-07T12:20:57.962Z",
      "official_source": false,
      "promo_image": {
       "src": "/img/d80c476710.webp",
       "kind": "ảnh chụp ưu đãi trên trang PasGo",
       "credit": "PasGo",
       "source_url": "https://pasgo.vn/nha-hang/nha-hang-pho-bien-nguyen-tat-thanh-2791",
-      "checked_at": "2026-12-05T04:44:16.603Z"
+      "checked_at": "2026-12-05T12:22:30.043Z"
      }
     }
    ],
-   "observed_at": "2026-12-05T04:43:09.220Z",
-   "expires_at": "2026-12-07T04:43:09.220Z",
+   "observed_at": "2026-12-05T12:20:57.962Z",
+   "expires_at": "2026-12-07T12:20:57.962Z",
    "image": {
     "src": "/img/25e57254d9.webp",
     "url": "/img/25e57254d9.webp",
@@ -395,8 +465,8 @@
     "max_vnd": 350000,
     "unit": "person",
     "source_url": "https://pasgo.vn/nha-hang/thai-market-tran-quoc-toan-2420",
-    "observedAt": "2026-12-05T04:43:09.220Z",
-    "expires_at": "2026-12-07T04:43:09.220Z"
+    "observedAt": "2026-12-05T12:20:57.962Z",
+    "expires_at": "2026-12-07T12:20:57.962Z"
    },
    "venue_promos": [
     {
@@ -413,15 +483,15 @@
      "conditions": "Đặt bàn qua PasGo trước 1 tiếng",
      "source": "pasgo.vn",
      "source_url": "https://pasgo.vn/nha-hang/thai-market-tran-quoc-toan-2420",
-     "observed_at": "2026-12-05T04:43:09.220Z",
-     "expires_at": "2026-12-07T04:43:09.220Z",
+     "observed_at": "2026-12-05T12:20:57.962Z",
+     "expires_at": "2026-12-07T12:20:57.962Z",
      "official_source": false,
      "promo_image": {
       "src": "/img/30b4446f43.webp",
       "kind": "ảnh chụp ưu đãi trên trang PasGo",
       "credit": "PasGo",
       "source_url": "https://pasgo.vn/nha-hang/thai-market-tran-quoc-toan-2420",
-      "checked_at": "2026-12-05T04:44:16.603Z"
+      "checked_at": "2026-12-05T12:22:30.043Z"
      }
     },
     {
@@ -438,15 +508,15 @@
      "conditions": "Đặt bàn qua PasGo trước 1 tiếng",
      "source": "pasgo.vn",
      "source_url": "https://pasgo.vn/nha-hang/thai-market-tran-quoc-toan-2420",
-     "observed_at": "2026-12-05T04:43:09.220Z",
-     "expires_at": "2026-12-07T04:43:09.220Z",
+     "observed_at": "2026-12-05T12:20:57.962Z",
+     "expires_at": "2026-12-07T12:20:57.962Z",
      "official_source": false,
      "promo_image": {
       "src": "/img/30b4446f43.webp",
       "kind": "ảnh chụp ưu đãi trên trang PasGo",
       "credit": "PasGo",
       "source_url": "https://pasgo.vn/nha-hang/thai-market-tran-quoc-toan-2420",
-      "checked_at": "2026-12-05T04:44:16.603Z"
+      "checked_at": "2026-12-05T12:22:30.043Z"
      }
     },
     {
@@ -463,20 +533,20 @@
      "conditions": "Đặt bàn qua PasGo trước 1 tiếng",
      "source": "pasgo.vn",
      "source_url": "https://pasgo.vn/nha-hang/thai-market-tran-quoc-toan-2420",
-     "observed_at": "2026-12-05T04:43:09.220Z",
-     "expires_at": "2026-12-07T04:43:09.220Z",
+     "observed_at": "2026-12-05T12:20:57.962Z",
+     "expires_at": "2026-12-07T12:20:57.962Z",
      "official_source": false,
      "promo_image": {
       "src": "/img/30b4446f43.webp",
       "kind": "ảnh chụp ưu đãi trên trang PasGo",
       "credit": "PasGo",
       "source_url": "https://pasgo.vn/nha-hang/thai-market-tran-quoc-toan-2420",
-      "checked_at": "2026-12-05T04:44:16.603Z"
+      "checked_at": "2026-12-05T12:22:30.043Z"
      }
     }
    ],
-   "observed_at": "2026-12-05T04:43:09.220Z",
-   "expires_at": "2026-12-07T04:43:09.220Z",
+   "observed_at": "2026-12-05T12:20:57.962Z",
+   "expires_at": "2026-12-07T12:20:57.962Z",
    "image": {
     "src": "/img/9f5984bf8e.webp",
     "url": "/img/9f5984bf8e.webp",
@@ -528,8 +598,8 @@
     "max_vnd": 250000,
     "unit": "person",
     "source_url": "https://pasgo.vn/nha-hang/thai-market-restaurant-183-nguyen-van-thoai-5616",
-    "observedAt": "2026-12-05T04:43:09.220Z",
-    "expires_at": "2026-12-07T04:43:09.220Z"
+    "observedAt": "2026-12-05T12:20:57.962Z",
+    "expires_at": "2026-12-07T12:20:57.962Z"
    },
    "venue_promos": [
     {
@@ -546,15 +616,15 @@
      "conditions": "Đặt bàn qua PasGo trước 1 tiếng",
      "source": "pasgo.vn",
      "source_url": "https://pasgo.vn/nha-hang/thai-market-restaurant-183-nguyen-van-thoai-5616",
-     "observed_at": "2026-12-05T04:43:09.220Z",
-     "expires_at": "2026-12-07T04:43:09.220Z",
+     "observed_at": "2026-12-05T12:20:57.962Z",
+     "expires_at": "2026-12-07T12:20:57.962Z",
      "official_source": false,
      "promo_image": {
       "src": "/img/2eb1121cec.webp",
       "kind": "ảnh chụp ưu đãi trên trang PasGo",
       "credit": "PasGo",
       "source_url": "https://pasgo.vn/nha-hang/thai-market-restaurant-183-nguyen-van-thoai-5616",
-      "checked_at": "2026-12-05T04:44:16.603Z"
+      "checked_at": "2026-12-05T12:22:30.043Z"
      }
     },
     {
@@ -571,15 +641,15 @@
      "conditions": "Đặt bàn qua PasGo trước 1 tiếng",
      "source": "pasgo.vn",
      "source_url": "https://pasgo.vn/nha-hang/thai-market-restaurant-183-nguyen-van-thoai-5616",
-     "observed_at": "2026-12-05T04:43:09.220Z",
-     "expires_at": "2026-12-07T04:43:09.220Z",
+     "observed_at": "2026-12-05T12:20:57.962Z",
+     "expires_at": "2026-12-07T12:20:57.962Z",
      "official_source": false,
      "promo_image": {
       "src": "/img/2eb1121cec.webp",
       "kind": "ảnh chụp ưu đãi trên trang PasGo",
       "credit": "PasGo",
       "source_url": "https://pasgo.vn/nha-hang/thai-market-restaurant-183-nguyen-van-thoai-5616",
-      "checked_at": "2026-12-05T04:44:16.603Z"
+      "checked_at": "2026-12-05T12:22:30.043Z"
      }
     },
     {
@@ -596,20 +666,20 @@
      "conditions": "Đặt bàn qua PasGo trước 1 tiếng",
      "source": "pasgo.vn",
      "source_url": "https://pasgo.vn/nha-hang/thai-market-restaurant-183-nguyen-van-thoai-5616",
-     "observed_at": "2026-12-05T04:43:09.220Z",
-     "expires_at": "2026-12-07T04:43:09.220Z",
+     "observed_at": "2026-12-05T12:20:57.962Z",
+     "expires_at": "2026-12-07T12:20:57.962Z",
      "official_source": false,
      "promo_image": {
       "src": "/img/2eb1121cec.webp",
       "kind": "ảnh chụp ưu đãi trên trang PasGo",
       "credit": "PasGo",
       "source_url": "https://pasgo.vn/nha-hang/thai-market-restaurant-183-nguyen-van-thoai-5616",
-      "checked_at": "2026-12-05T04:44:16.603Z"
+      "checked_at": "2026-12-05T12:22:30.043Z"
      }
     }
    ],
-   "observed_at": "2026-12-05T04:43:09.220Z",
-   "expires_at": "2026-12-07T04:43:09.220Z",
+   "observed_at": "2026-12-05T12:20:57.962Z",
+   "expires_at": "2026-12-07T12:20:57.962Z",
    "image": {
     "src": "/img/76729d4804.webp",
     "url": "/img/76729d4804.webp",
@@ -661,8 +731,8 @@
     "max_vnd": 350000,
     "unit": "person",
     "source_url": "https://pasgo.vn/nha-hang/thai-market---binh-minh-5-5679",
-    "observedAt": "2026-12-05T04:43:09.220Z",
-    "expires_at": "2026-12-07T04:43:09.220Z"
+    "observedAt": "2026-12-05T12:20:57.962Z",
+    "expires_at": "2026-12-07T12:20:57.962Z"
    },
    "venue_promos": [
     {
@@ -679,15 +749,15 @@
      "conditions": "Đặt bàn qua PasGo trước 1 tiếng",
      "source": "pasgo.vn",
      "source_url": "https://pasgo.vn/nha-hang/thai-market---binh-minh-5-5679",
-     "observed_at": "2026-12-05T04:43:09.220Z",
-     "expires_at": "2026-12-07T04:43:09.220Z",
+     "observed_at": "2026-12-05T12:20:57.962Z",
+     "expires_at": "2026-12-07T12:20:57.962Z",
      "official_source": false,
      "promo_image": {
       "src": "/img/4352995737.webp",
       "kind": "ảnh chụp ưu đãi trên trang PasGo",
       "credit": "PasGo",
       "source_url": "https://pasgo.vn/nha-hang/thai-market---binh-minh-5-5679",
-      "checked_at": "2026-12-05T04:44:16.603Z"
+      "checked_at": "2026-12-05T12:22:30.043Z"
      }
     },
     {
@@ -704,15 +774,15 @@
      "conditions": "Đặt bàn qua PasGo trước 1 tiếng",
      "source": "pasgo.vn",
      "source_url": "https://pasgo.vn/nha-hang/thai-market---binh-minh-5-5679",
-     "observed_at": "2026-12-05T04:43:09.220Z",
-     "expires_at": "2026-12-07T04:43:09.220Z",
+     "observed_at": "2026-12-05T12:20:57.962Z",
+     "expires_at": "2026-12-07T12:20:57.962Z",
      "official_source": false,
      "promo_image": {
       "src": "/img/4352995737.webp",
       "kind": "ảnh chụp ưu đãi trên trang PasGo",
       "credit": "PasGo",
       "source_url": "https://pasgo.vn/nha-hang/thai-market---binh-minh-5-5679",
-      "checked_at": "2026-12-05T04:44:16.603Z"
+      "checked_at": "2026-12-05T12:22:30.043Z"
      }
     },
     {
@@ -729,20 +799,20 @@
      "conditions": "Đặt bàn qua PasGo trước 1 tiếng",
      "source": "pasgo.vn",
      "source_url": "https://pasgo.vn/nha-hang/thai-market---binh-minh-5-5679",
-     "observed_at": "2026-12-05T04:43:09.220Z",
-     "expires_at": "2026-12-07T04:43:09.220Z",
+     "observed_at": "2026-12-05T12:20:57.962Z",
+     "expires_at": "2026-12-07T12:20:57.962Z",
      "official_source": false,
      "promo_image": {
       "src": "/img/4352995737.webp",
       "kind": "ảnh chụp ưu đãi trên trang PasGo",
       "credit": "PasGo",
       "source_url": "https://pasgo.vn/nha-hang/thai-market---binh-minh-5-5679",
-      "checked_at": "2026-12-05T04:44:16.603Z"
+      "checked_at": "2026-12-05T12:22:30.043Z"
      }
     }
    ],
-   "observed_at": "2026-12-05T04:43:09.220Z",
-   "expires_at": "2026-12-07T04:43:09.220Z",
+   "observed_at": "2026-12-05T12:20:57.962Z",
+   "expires_at": "2026-12-07T12:20:57.962Z",
    "image": {
     "src": "/img/cb655ca210.webp",
     "url": "/img/cb655ca210.webp",
@@ -755,6 +825,76 @@
     "origin_url": "https://pasgo.vn/Upload/anh-chi-tiet/thai-market-binh-minh-5-side-8-normal-2698728869703.webp"
    },
    "imageSource": "https://pasgo.vn/nha-hang/thai-market---binh-minh-5-5679"
+  },
+  {
+   "id": "pasgo:o-hay-grill-and-chill-hoang-van-thu-5839",
+   "name": "Ơ Hay - Grill & Chill - Hoàng Văn Thụ",
+   "address": "34 Hoàng Văn Thụ, P. Hải Châu (Q. Hải Châu cũ), Đà Nẵng",
+   "district": "Hải Châu",
+   "place_type": "Quán ăn",
+   "cuisine": "Gọi món nướng",
+   "shelf": "danang-places",
+   "verified": true,
+   "source_url": "https://pasgo.vn/nha-hang/o-hay-grill-and-chill-hoang-van-thu-5839",
+   "booking_url": "https://pasgo.vn/nha-hang/o-hay-grill-and-chill-hoang-van-thu-5839",
+   "open_label": "16:30 - 23:00",
+   "dishes": [
+    {
+     "name": "Gỏi Bò Nông Trại"
+    },
+    {
+     "name": "Ba rọi tắm nắng"
+    },
+    {
+     "name": "Răng Mực nướng ngũ vị"
+    },
+    {
+     "name": "Bò Nướng Xiên Muối Thảo Mộc"
+    },
+    {
+     "name": "Gà Nướng Tây Bắc"
+    },
+    {
+     "name": "Lẩu Bò Núi Lửa"
+    }
+   ],
+   "dishes_source": "PasGo · Món đặc sắc",
+   "price_range": {
+    "min_vnd": 70000,
+    "max_vnd": 300000,
+    "unit": "person",
+    "source_url": "https://pasgo.vn/nha-hang/o-hay-grill-and-chill-hoang-van-thu-5839",
+    "observedAt": "2026-12-05T12:20:57.962Z",
+    "expires_at": "2026-12-07T12:20:57.962Z"
+   },
+   "venue_promos": [
+    {
+     "id": "vp:pasgo:o-hay-grill-and-chill-hoang-van-thu-5839:0",
+     "chain_id": "pasgo-o-hay-grill-and-chill-hoang-van-thu-5839",
+     "chain_name": "Ơ Hay - Grill & Chill - Hoàng Văn Thụ",
+     "category": "restaurant",
+     "title": "Giảm 5% trên tổng hóa đơn",
+     "promo_type": "pct",
+     "promo_label": "Giảm phần trăm",
+     "promo_badge": "Giảm 5% trên tổng hóa đơn",
+     "discount_pct": 5,
+     "conditions": "Đặt bàn qua PasGo · không áp dụng ngày Lễ, Tết",
+     "source": "pasgo.vn",
+     "source_url": "https://pasgo.vn/nha-hang/o-hay-grill-and-chill-hoang-van-thu-5839",
+     "observed_at": "2026-12-05T12:20:57.962Z",
+     "expires_at": "2026-12-07T12:20:57.962Z",
+     "official_source": false,
+     "promo_image": {
+      "src": "/img/8cb0792c79.webp",
+      "kind": "ảnh chụp ưu đãi trên trang PasGo",
+      "credit": "PasGo",
+      "source_url": "https://pasgo.vn/nha-hang/o-hay-grill-and-chill-hoang-van-thu-5839",
+      "checked_at": "2026-12-05T12:22:30.043Z"
+     }
+    }
+   ],
+   "observed_at": "2026-12-05T12:20:57.962Z",
+   "expires_at": "2026-12-07T12:20:57.962Z"
   },
   {
    "id": "pasgo:ngon-pho-hoi-authentic-vietnamese-cuisine-hoi-an-5791",
@@ -794,12 +934,12 @@
     "max_vnd": 500000,
     "unit": "person",
     "source_url": "https://pasgo.vn/nha-hang/ngon-pho-hoi-authentic-vietnamese-cuisine-hoi-an-5791",
-    "observedAt": "2026-12-05T04:43:09.220Z",
-    "expires_at": "2026-12-07T04:43:09.220Z"
+    "observedAt": "2026-12-05T12:20:57.962Z",
+    "expires_at": "2026-12-07T12:20:57.962Z"
    },
    "venue_promos": [],
-   "observed_at": "2026-12-05T04:43:09.220Z",
-   "expires_at": "2026-12-07T04:43:09.220Z",
+   "observed_at": "2026-12-05T12:20:57.962Z",
+   "expires_at": "2026-12-07T12:20:57.962Z",
    "image": {
     "src": "/img/a44a215569.webp",
     "url": "/img/a44a215569.webp",
@@ -851,12 +991,12 @@
     "max_vnd": 339000,
     "unit": "person",
     "source_url": "https://pasgo.vn/nha-hang/buffet-hai-san-mr-moc-da-nang-5817",
-    "observedAt": "2026-12-05T04:43:09.220Z",
-    "expires_at": "2026-12-07T04:43:09.220Z"
+    "observedAt": "2026-12-05T12:20:57.962Z",
+    "expires_at": "2026-12-07T12:20:57.962Z"
    },
    "venue_promos": [],
-   "observed_at": "2026-12-05T04:43:09.220Z",
-   "expires_at": "2026-12-07T04:43:09.220Z"
+   "observed_at": "2026-12-05T12:20:57.962Z",
+   "expires_at": "2026-12-07T12:20:57.962Z"
   },
   {
    "id": "pasgo:cong-vien---nha-hang-ca-voi-2761",
@@ -896,12 +1036,12 @@
     "max_vnd": 250000,
     "unit": "person",
     "source_url": "https://pasgo.vn/nha-hang/cong-vien---nha-hang-ca-voi-2761",
-    "observedAt": "2026-12-05T04:43:09.220Z",
-    "expires_at": "2026-12-07T04:43:09.220Z"
+    "observedAt": "2026-12-05T12:20:57.962Z",
+    "expires_at": "2026-12-07T12:20:57.962Z"
    },
    "venue_promos": [],
-   "observed_at": "2026-12-05T04:43:09.220Z",
-   "expires_at": "2026-12-07T04:43:09.220Z"
+   "observed_at": "2026-12-05T12:20:57.962Z",
+   "expires_at": "2026-12-07T12:20:57.962Z"
   },
   {
    "id": "pasgo:nha-hang-cay-dua-1-nguyen-tat-thanh-2108",
@@ -941,8 +1081,8 @@
     "max_vnd": 150000,
     "unit": "person",
     "source_url": "https://pasgo.vn/nha-hang/nha-hang-cay-dua-1-nguyen-tat-thanh-2108",
-    "observedAt": "2026-12-05T04:43:09.220Z",
-    "expires_at": "2026-12-07T04:43:09.220Z"
+    "observedAt": "2026-12-05T12:20:57.962Z",
+    "expires_at": "2026-12-07T12:20:57.962Z"
    },
    "venue_promos": [
     {
@@ -958,13 +1098,13 @@
      "conditions": "Đặt bàn qua PasGo",
      "source": "pasgo.vn",
      "source_url": "https://pasgo.vn/nha-hang/nha-hang-cay-dua-1-nguyen-tat-thanh-2108",
-     "observed_at": "2026-12-05T04:43:09.220Z",
-     "expires_at": "2026-12-07T04:43:09.220Z",
+     "observed_at": "2026-12-05T12:20:57.962Z",
+     "expires_at": "2026-12-07T12:20:57.962Z",
      "official_source": false
     }
    ],
-   "observed_at": "2026-12-05T04:43:09.220Z",
-   "expires_at": "2026-12-07T04:43:09.220Z",
+   "observed_at": "2026-12-05T12:20:57.962Z",
+   "expires_at": "2026-12-07T12:20:57.962Z",
    "image": {
     "src": "/img/f7e16ce129.webp",
     "url": "/img/f7e16ce129.webp",
@@ -1013,12 +1153,12 @@
     "max_vnd": 250000,
     "unit": "person",
     "source_url": "https://pasgo.vn/nha-hang/cha-ca-la-vong-mai-ha-thanh-hoang-dieu-5859",
-    "observedAt": "2026-12-05T04:43:09.220Z",
-    "expires_at": "2026-12-07T04:43:09.220Z"
+    "observedAt": "2026-12-05T12:20:57.962Z",
+    "expires_at": "2026-12-07T12:20:57.962Z"
    },
    "venue_promos": [],
-   "observed_at": "2026-12-05T04:43:09.220Z",
-   "expires_at": "2026-12-07T04:43:09.220Z"
+   "observed_at": "2026-12-05T12:20:57.962Z",
+   "expires_at": "2026-12-07T12:20:57.962Z"
   },
   {
    "id": "pasgo:ngon-pho-da-homey-authentic-vietnamese-cuisine-vo-nguyen-giap-5821",
@@ -1052,12 +1192,12 @@
     "max_vnd": 200000,
     "unit": "person",
     "source_url": "https://pasgo.vn/nha-hang/ngon-pho-da-homey-authentic-vietnamese-cuisine-vo-nguyen-giap-5821",
-    "observedAt": "2026-12-05T04:43:09.220Z",
-    "expires_at": "2026-12-07T04:43:09.220Z"
+    "observedAt": "2026-12-05T12:20:57.962Z",
+    "expires_at": "2026-12-07T12:20:57.962Z"
    },
    "venue_promos": [],
-   "observed_at": "2026-12-05T04:43:09.220Z",
-   "expires_at": "2026-12-07T04:43:09.220Z",
+   "observed_at": "2026-12-05T12:20:57.962Z",
+   "expires_at": "2026-12-07T12:20:57.962Z",
    "image": {
     "src": "/img/bfefa7ce1a.webp",
     "url": "/img/bfefa7ce1a.webp",
@@ -1109,12 +1249,12 @@
     "max_vnd": 80000,
     "unit": "person",
     "source_url": "https://pasgo.vn/nha-hang/the-holiday-beach-club-dining-vo-nguyen-giap-5822",
-    "observedAt": "2026-12-05T04:43:09.220Z",
-    "expires_at": "2026-12-07T04:43:09.220Z"
+    "observedAt": "2026-12-05T12:20:57.962Z",
+    "expires_at": "2026-12-07T12:20:57.962Z"
    },
    "venue_promos": [],
-   "observed_at": "2026-12-05T04:43:09.220Z",
-   "expires_at": "2026-12-07T04:43:09.220Z",
+   "observed_at": "2026-12-05T12:20:57.962Z",
+   "expires_at": "2026-12-07T12:20:57.962Z",
    "image": {
     "src": "/img/5515e9f971.webp",
     "url": "/img/5515e9f971.webp",
@@ -1166,12 +1306,12 @@
     "max_vnd": 150000,
     "unit": "person",
     "source_url": "https://pasgo.vn/nha-hang/zzuggubbong---nguyen-huu-thong-3940",
-    "observedAt": "2026-12-05T04:43:09.220Z",
-    "expires_at": "2026-12-07T04:43:09.220Z"
+    "observedAt": "2026-12-05T12:20:57.962Z",
+    "expires_at": "2026-12-07T12:20:57.962Z"
    },
    "venue_promos": [],
-   "observed_at": "2026-12-05T04:43:09.220Z",
-   "expires_at": "2026-12-07T04:43:09.220Z",
+   "observed_at": "2026-12-05T12:20:57.962Z",
+   "expires_at": "2026-12-07T12:20:57.962Z",
    "image": {
     "src": "/img/65378a60ea.webp",
     "url": "/img/65378a60ea.webp",
@@ -1196,7 +1336,7 @@
    "verified": true,
    "source_url": "https://pasgo.vn/nha-hang/com-nieu-nha-do-2-nguyen-tri-phuong-2328",
    "booking_url": "https://pasgo.vn/nha-hang/com-nieu-nha-do-2-nguyen-tri-phuong-2328",
-   "open_label": "09:00 - 14:00",
+   "open_label": "16:30 - 21:00",
    "dishes": [
     {
      "name": "Cá bống sông trà kho tiêu"
@@ -1223,12 +1363,12 @@
     "max_vnd": 150000,
     "unit": "person",
     "source_url": "https://pasgo.vn/nha-hang/com-nieu-nha-do-2-nguyen-tri-phuong-2328",
-    "observedAt": "2026-12-05T04:43:09.220Z",
-    "expires_at": "2026-12-07T04:43:09.220Z"
+    "observedAt": "2026-12-05T12:20:57.962Z",
+    "expires_at": "2026-12-07T12:20:57.962Z"
    },
    "venue_promos": [],
-   "observed_at": "2026-12-05T04:43:09.220Z",
-   "expires_at": "2026-12-07T04:43:09.220Z",
+   "observed_at": "2026-12-05T12:20:57.962Z",
+   "expires_at": "2026-12-07T12:20:57.962Z",
    "image": {
     "src": "/img/c15f9d6051.webp",
     "url": "/img/c15f9d6051.webp",
@@ -1241,165 +1381,6 @@
     "origin_url": "https://quantri.pasgo.vn/content/uploads/articles/tinh/nh-com-nieu-nha-do-2-nguyen-tri-phuong-dn/com-nieu-nha-do-2-nguyen-tri-phuong-14.JPG"
    },
    "imageSource": "https://pasgo.vn/nha-hang/com-nieu-nha-do-2-nguyen-tri-phuong-2328"
-  },
-  {
-   "id": "pasgo:nha-hang-akataiyo-mat-troi-do-nguyen-du-1743",
-   "name": "Nhà hàng Akataiyo Mặt Trời Đỏ - Nguyễn Du",
-   "address": "Số 54 Nguyễn Du, Q. Hải Châu",
-   "district": "Hải Châu",
-   "place_type": "Quán ăn",
-   "cuisine": "Gọi món Nhật Bản",
-   "shelf": "danang-places",
-   "verified": true,
-   "source_url": "https://pasgo.vn/nha-hang/nha-hang-akataiyo-mat-troi-do-nguyen-du-1743",
-   "booking_url": "https://pasgo.vn/nha-hang/nha-hang-akataiyo-mat-troi-do-nguyen-du-1743",
-   "open_label": "10:00 - 13:30",
-   "dishes": [
-    {
-     "name": "Gỏi cá thập cẩm; Sushi thập cẩm; Sashimi: cá ngừ"
-    },
-    {
-     "name": "cá hồi"
-    },
-    {
-     "name": "cá mú sao"
-    },
-    {
-     "name": "ực lá"
-    },
-    {
-     "name": "bạch tuộc"
-    },
-    {
-     "name": "sò đỏ; Cá hồi phô mai"
-    }
-   ],
-   "dishes_source": "PasGo · Món đặc sắc",
-   "price_range": {
-    "min_vnd": 200000,
-    "max_vnd": 250000,
-    "unit": "person",
-    "source_url": "https://pasgo.vn/nha-hang/nha-hang-akataiyo-mat-troi-do-nguyen-du-1743",
-    "observedAt": "2026-12-05T04:43:09.220Z",
-    "expires_at": "2026-12-07T04:43:09.220Z"
-   },
-   "venue_promos": [],
-   "observed_at": "2026-12-05T04:43:09.220Z",
-   "expires_at": "2026-12-07T04:43:09.220Z",
-   "image": {
-    "src": "/img/c845cad3d1.webp",
-    "url": "/img/c845cad3d1.webp",
-    "width": 480,
-    "height": 320,
-    "kind": "mặt tiền có bảng hiệu",
-    "credit": "PasGo",
-    "license": "Ảnh quán đăng công khai trên PasGo; ghi nguồn, gỡ khi chủ quán yêu cầu",
-    "source_url": "https://pasgo.vn/nha-hang/nha-hang-akataiyo-mat-troi-do-nguyen-du-1743",
-    "origin_url": "https://pasgo.vn/Upload/anh-chi-tiet/nha-hang-akataiyo-mat-troi-do-nguyen-du-slide-9-normal-130840415021.webp"
-   },
-   "imageSource": "https://pasgo.vn/nha-hang/nha-hang-akataiyo-mat-troi-do-nguyen-du-1743"
-  },
-  {
-   "id": "pasgo:gang-yu-hotpot-duong-yen-bai-4303",
-   "name": "Gang Yu Hotpot - Đường Yên Bái",
-   "address": "Số 87 đường Yên Bái, P. Phước Ninh, Q. Hải Châu",
-   "district": "Hải Châu",
-   "place_type": "Quán ăn",
-   "cuisine": "Gọi món, Buffet Lẩu Hong Kong",
-   "shelf": "danang-places",
-   "verified": true,
-   "source_url": "https://pasgo.vn/nha-hang/gang-yu-hotpot-duong-yen-bai-4303",
-   "booking_url": "https://pasgo.vn/nha-hang/gang-yu-hotpot-duong-yen-bai-4303",
-   "open_label": "10:30 - 14:00",
-   "dishes": [
-    {
-     "name": "10 vị lẩu: lẩu truyền thống Tứ Xuyên"
-    },
-    {
-     "name": "lẩu dưỡng sinh đại bộ"
-    },
-    {
-     "name": "lẩu nấm bổ dưỡng"
-    },
-    {
-     "name": "lẩu cà chua dưỡng sắc"
-    },
-    {
-     "name": "lẩu lu đất cải chua"
-    },
-    {
-     "name": "lẩu chanh khai vị"
-    }
-   ],
-   "dishes_source": "PasGo · Món đặc sắc",
-   "price_range": {
-    "min_vnd": 150000,
-    "max_vnd": 250000,
-    "unit": "person",
-    "source_url": "https://pasgo.vn/nha-hang/gang-yu-hotpot-duong-yen-bai-4303",
-    "observedAt": "2026-12-05T04:43:09.220Z",
-    "expires_at": "2026-12-07T04:43:09.220Z"
-   },
-   "venue_promos": [],
-   "observed_at": "2026-12-05T04:43:09.220Z",
-   "expires_at": "2026-12-07T04:43:09.220Z",
-   "image": {
-    "src": "/img/e91b50019a.webp",
-    "url": "/img/e91b50019a.webp",
-    "width": 480,
-    "height": 320,
-    "kind": "mặt tiền có bảng hiệu",
-    "credit": "PasGo",
-    "license": "Ảnh quán đăng công khai trên PasGo; ghi nguồn, gỡ khi chủ quán yêu cầu",
-    "source_url": "https://pasgo.vn/nha-hang/gang-yu-hotpot-duong-yen-bai-4303",
-    "origin_url": "https://pasgo.vn/Upload/anh-chi-tiet/nha-hang-gang-yu-hotpot-duong-yen-bai-8-normal-1867171749436.webp"
-   },
-   "imageSource": "https://pasgo.vn/nha-hang/gang-yu-hotpot-duong-yen-bai-4303"
-  },
-  {
-   "id": "pasgo:am-thuc-hoang-tin-nguyen-van-thoai-5128",
-   "name": "Ẩm Thực Hoàng Tín - Nguyễn Văn Thoại",
-   "address": "62A Nguyễn Văn Thoại, P. Bắc Mỹ Phú, Q. Ngũ Hành Sơn",
-   "district": "Ngũ Hành Sơn",
-   "place_type": "Quán ăn",
-   "cuisine": "Gọi món Việt (Chuyên Bánh Tráng Cuốn Thịt Heo)",
-   "shelf": "danang-places",
-   "verified": true,
-   "source_url": "https://pasgo.vn/nha-hang/am-thuc-hoang-tin-nguyen-van-thoai-5128",
-   "booking_url": "https://pasgo.vn/nha-hang/am-thuc-hoang-tin-nguyen-van-thoai-5128",
-   "open_label": "06:00 - 22:00",
-   "dishes": [
-    {
-     "name": "Bánh tráng cuốn thịt ba chỉ"
-    },
-    {
-     "name": "Bánh tráng cuốn mông thịt"
-    },
-    {
-     "name": "Bánh tráng cuốn thịt giò heo"
-    },
-    {
-     "name": "Bò tơ Tây Ninh"
-    },
-    {
-     "name": "Gỏi cuốn tôm thịt"
-    },
-    {
-     "name": "Bánh tráng cuốn thịt nướng xiên"
-    }
-   ],
-   "dishes_source": "PasGo · Món đặc sắc",
-   "price_range": {
-    "min_vnd": 100000,
-    "max_vnd": 250000,
-    "unit": "person",
-    "source_url": "https://pasgo.vn/nha-hang/am-thuc-hoang-tin-nguyen-van-thoai-5128",
-    "observedAt": "2026-12-05T04:43:09.220Z",
-    "expires_at": "2026-12-07T04:43:09.220Z"
-   },
-   "venue_promos": [],
-   "observed_at": "2026-12-05T04:43:09.220Z",
-   "expires_at": "2026-12-07T04:43:09.220Z"
   },
   {
    "id": "pasgo:butcher-grilled-hoang-ke-viem-5708",
@@ -1439,12 +1420,12 @@
     "max_vnd": 300000,
     "unit": "person",
     "source_url": "https://pasgo.vn/nha-hang/butcher-grilled-hoang-ke-viem-5708",
-    "observedAt": "2026-12-05T04:43:09.220Z",
-    "expires_at": "2026-12-07T04:43:09.220Z"
+    "observedAt": "2026-12-05T12:20:57.962Z",
+    "expires_at": "2026-12-07T12:20:57.962Z"
    },
    "venue_promos": [],
-   "observed_at": "2026-12-05T04:43:09.220Z",
-   "expires_at": "2026-12-07T04:43:09.220Z",
+   "observed_at": "2026-12-05T12:20:57.962Z",
+   "expires_at": "2026-12-07T12:20:57.962Z",
    "image": {
     "src": "/img/bdaf1a0e95.webp",
     "url": "/img/bdaf1a0e95.webp",
@@ -1496,12 +1477,12 @@
     "max_vnd": 300000,
     "unit": "person",
     "source_url": "https://pasgo.vn/nha-hang/country-bbq-and-beer-tran-bach-dang-5698",
-    "observedAt": "2026-12-05T04:43:09.220Z",
-    "expires_at": "2026-12-07T04:43:09.220Z"
+    "observedAt": "2026-12-05T12:20:57.962Z",
+    "expires_at": "2026-12-07T12:20:57.962Z"
    },
    "venue_promos": [],
-   "observed_at": "2026-12-05T04:43:09.220Z",
-   "expires_at": "2026-12-07T04:43:09.220Z",
+   "observed_at": "2026-12-05T12:20:57.962Z",
+   "expires_at": "2026-12-07T12:20:57.962Z",
    "image": {
     "src": "/img/b61e7e98b4.webp",
     "url": "/img/b61e7e98b4.webp",
@@ -1534,12 +1515,12 @@
     "max_vnd": 500000,
     "unit": "person",
     "source_url": "https://pasgo.vn/nha-hang/butcher-steak-and-bbq-le-quang-dao-5690",
-    "observedAt": "2026-12-05T04:43:09.220Z",
-    "expires_at": "2026-12-07T04:43:09.220Z"
+    "observedAt": "2026-12-05T12:20:57.962Z",
+    "expires_at": "2026-12-07T12:20:57.962Z"
    },
    "venue_promos": [],
-   "observed_at": "2026-12-05T04:43:09.220Z",
-   "expires_at": "2026-12-07T04:43:09.220Z",
+   "observed_at": "2026-12-05T12:20:57.962Z",
+   "expires_at": "2026-12-07T12:20:57.962Z",
    "image": {
     "src": "/img/a0f05dd9ef.webp",
     "url": "/img/a0f05dd9ef.webp",
@@ -1554,308 +1535,220 @@
    "imageSource": "https://pasgo.vn/nha-hang/butcher-steak-and-bbq-le-quang-dao-5690"
   },
   {
-   "id": "pasgo:son-duong-2-xo-viet-nghe-tinh-4120",
-   "name": "Sơn Dương 2 - Xô Viết Nghệ Tĩnh",
-   "address": "Lô 1249 – 1251 đường Xô Viết Nghệ Tĩnh, P. Hòa Cường Nam, Q. Hải Châu",
+   "id": "pasgo:am-thuc-hoang-tin-nguyen-van-thoai-5128",
+   "name": "Ẩm Thực Hoàng Tín - Nguyễn Văn Thoại",
+   "address": "62A Nguyễn Văn Thoại, P. Bắc Mỹ Phú, Q. Ngũ Hành Sơn",
+   "district": "Ngũ Hành Sơn",
+   "place_type": "Quán ăn",
+   "cuisine": "Gọi món Việt (Chuyên Bánh Tráng Cuốn Thịt Heo)",
+   "shelf": "danang-places",
+   "verified": true,
+   "source_url": "https://pasgo.vn/nha-hang/am-thuc-hoang-tin-nguyen-van-thoai-5128",
+   "booking_url": "https://pasgo.vn/nha-hang/am-thuc-hoang-tin-nguyen-van-thoai-5128",
+   "open_label": "06:00 - 22:00",
+   "dishes": [
+    {
+     "name": "Bánh tráng cuốn thịt ba chỉ"
+    },
+    {
+     "name": "Bánh tráng cuốn mông thịt"
+    },
+    {
+     "name": "Bánh tráng cuốn thịt giò heo"
+    },
+    {
+     "name": "Bò tơ Tây Ninh"
+    },
+    {
+     "name": "Gỏi cuốn tôm thịt"
+    },
+    {
+     "name": "Bánh tráng cuốn thịt nướng xiên"
+    }
+   ],
+   "dishes_source": "PasGo · Món đặc sắc",
+   "price_range": {
+    "min_vnd": 100000,
+    "max_vnd": 250000,
+    "unit": "person",
+    "source_url": "https://pasgo.vn/nha-hang/am-thuc-hoang-tin-nguyen-van-thoai-5128",
+    "observedAt": "2026-12-05T12:20:57.962Z",
+    "expires_at": "2026-12-07T12:20:57.962Z"
+   },
+   "venue_promos": [],
+   "observed_at": "2026-12-05T12:20:57.962Z",
+   "expires_at": "2026-12-07T12:20:57.962Z"
+  },
+  {
+   "id": "pasgo:bistecca-dong-da-4944",
+   "name": "Bistecca - Đà Nẵng",
+   "address": "Số 20 đường Đống Đa, P. Thuận Phước, Q. Hải Châu, Tp. Đà Nẵng",
    "district": "Hải Châu",
    "place_type": "Quán ăn",
-   "cuisine": "Gọi Món Việt",
+   "cuisine": "Gọi món Âu",
+   "shelf": "danang-places",
+   "verified": true,
+   "source_url": "https://pasgo.vn/nha-hang/bistecca-dong-da-4944",
+   "booking_url": "https://pasgo.vn/nha-hang/bistecca-dong-da-4944",
+   "open_label": "12:00 - 21:30",
+   "dishes": [
+    {
+     "name": "Burrata and Tomato with Caprese Salad"
+    },
+    {
+     "name": "Veal Carpaccio"
+    },
+    {
+     "name": "Scalops and Squid Ink Pasta With Xo and Brandy Sauce"
+    },
+    {
+     "name": "Pearl Barley Risotto"
+    },
+    {
+     "name": "Slow Cooked Iberico Pork Cheek"
+    },
+    {
+     "name": "Lamp Tenderloin and Rigatoni Stuffed with Herb Jus"
+    }
+   ],
+   "dishes_source": "PasGo · Món đặc sắc",
+   "price_range": {
+    "min_vnd": 250000,
+    "max_vnd": 400000,
+    "unit": "person",
+    "source_url": "https://pasgo.vn/nha-hang/bistecca-dong-da-4944",
+    "observedAt": "2026-12-05T12:20:57.962Z",
+    "expires_at": "2026-12-07T12:20:57.962Z"
+   },
+   "venue_promos": [],
+   "observed_at": "2026-12-05T12:20:57.962Z",
+   "expires_at": "2026-12-07T12:20:57.962Z"
+  },
+  {
+   "id": "pasgo:son-duong-2-xo-viet-nghe-tinh-4120",
+   "name": "Thai Market - Bình Minh 5",
+   "address": "Số 43 Bình Minh 5, P. Bình Thuận, Q. Hải Châu",
+   "district": "Hải Châu",
+   "place_type": "Quán ăn",
+   "cuisine": "Gọi món Thái Lan",
    "shelf": "danang-places",
    "verified": true,
    "source_url": "https://pasgo.vn/nha-hang/son-duong-2-xo-viet-nghe-tinh-4120",
    "booking_url": "https://pasgo.vn/nha-hang/son-duong-2-xo-viet-nghe-tinh-4120",
-   "open_label": "09:00 - 22:00",
-   "dishes": [],
-   "dishes_source": null,
+   "open_label": "10:00 - 22:30",
+   "dishes": [
+    {
+     "name": "Pad Thái Hải Sản"
+    },
+    {
+     "name": "Canh TomYum Hải Sản"
+    },
+    {
+     "name": "Gỏi Cá Hồi và Tôm Xốt Somtam"
+    },
+    {
+     "name": "Nạc nọng heo nướng Isan"
+    },
+    {
+     "name": "Bò Nướng Kiểu Thái"
+    },
+    {
+     "name": "Cơm Chiến Hải Sản Trái Thơm"
+    }
+   ],
+   "dishes_source": "PasGo · Món đặc sắc",
    "price_range": {
-    "min_vnd": 140000,
-    "max_vnd": 150000,
+    "min_vnd": 250000,
+    "max_vnd": 350000,
     "unit": "person",
     "source_url": "https://pasgo.vn/nha-hang/son-duong-2-xo-viet-nghe-tinh-4120",
-    "observedAt": "2026-12-05T04:43:09.220Z",
-    "expires_at": "2026-12-07T04:43:09.220Z"
+    "observedAt": "2026-12-05T12:20:57.962Z",
+    "expires_at": "2026-12-07T12:20:57.962Z"
    },
-   "venue_promos": [],
-   "observed_at": "2026-12-05T04:43:09.220Z",
-   "expires_at": "2026-12-07T04:43:09.220Z",
-   "image": {
-    "src": "/img/ee1a26ae5a.webp",
-    "url": "/img/ee1a26ae5a.webp",
-    "width": 480,
-    "height": 320,
-    "kind": "mặt tiền có bảng hiệu",
-    "credit": "PasGo",
-    "license": "Ảnh quán đăng công khai trên PasGo; ghi nguồn, gỡ khi chủ quán yêu cầu",
-    "source_url": "https://pasgo.vn/nha-hang/son-duong-2-xo-viet-nghe-tinh-4120",
-    "origin_url": "https://pasgo.vn/Upload/anh-chi-tiet/nha-hang-son-duong-2-xo-viet-nghe-tinh-8-normal-1669514147563.webp"
-   },
-   "imageSource": "https://pasgo.vn/nha-hang/son-duong-2-xo-viet-nghe-tinh-4120"
-  },
-  {
-   "id": "pasgo:nha-hang-thai-market-nguyen-van-thoai-3436",
-   "name": "Thai Market – Nguyễn Văn Thoại",
-   "address": "Số 183 Nguyễn Văn Thoại, P. Phước Mỹ, Q. Sơn Trà",
-   "district": "Sơn Trà",
-   "place_type": "Quán ăn",
-   "cuisine": "Gọi món Thái",
-   "shelf": "danang-places",
-   "verified": true,
-   "source_url": "https://pasgo.vn/nha-hang/nha-hang-thai-market-nguyen-van-thoai-3436",
-   "booking_url": "https://pasgo.vn/nha-hang/nha-hang-thai-market-nguyen-van-thoai-3436",
-   "open_label": "10:00 - 22:00",
-   "dishes": [
+   "venue_promos": [
     {
-     "name": "Cơm chiên trái thơm"
+     "id": "vp:pasgo:son-duong-2-xo-viet-nghe-tinh-4120:0",
+     "chain_id": "pasgo-son-duong-2-xo-viet-nghe-tinh-4120",
+     "chain_name": "Thai Market - Bình Minh 5",
+     "category": "restaurant",
+     "title": "Thứ 2 giảm 15%",
+     "promo_type": "pct",
+     "promo_label": "Giảm phần trăm",
+     "promo_badge": "Thứ 2 giảm 15%",
+     "discount_pct": 15,
+     "weekdays": "Thứ 2",
+     "conditions": "Đặt bàn qua PasGo trước 1 tiếng",
+     "source": "pasgo.vn",
+     "source_url": "https://pasgo.vn/nha-hang/son-duong-2-xo-viet-nghe-tinh-4120",
+     "observed_at": "2026-12-05T12:20:57.962Z",
+     "expires_at": "2026-12-07T12:20:57.962Z",
+     "official_source": false,
+     "promo_image": {
+      "src": "/img/b484402735.webp",
+      "kind": "ảnh chụp ưu đãi trên trang PasGo",
+      "credit": "PasGo",
+      "source_url": "https://pasgo.vn/nha-hang/son-duong-2-xo-viet-nghe-tinh-4120",
+      "checked_at": "2026-12-05T12:22:30.043Z"
+     }
     },
     {
-     "name": "Cơm chiên ruốc"
+     "id": "vp:pasgo:son-duong-2-xo-viet-nghe-tinh-4120:1",
+     "chain_id": "pasgo-son-duong-2-xo-viet-nghe-tinh-4120",
+     "chain_name": "Thai Market - Bình Minh 5",
+     "category": "restaurant",
+     "title": "Thứ 3 – Thứ 5 giảm 10%",
+     "promo_type": "pct",
+     "promo_label": "Giảm phần trăm",
+     "promo_badge": "Thứ 3 – Thứ 5 giảm 10%",
+     "discount_pct": 10,
+     "weekdays": "Thứ 3 – Thứ 5",
+     "conditions": "Đặt bàn qua PasGo trước 1 tiếng",
+     "source": "pasgo.vn",
+     "source_url": "https://pasgo.vn/nha-hang/son-duong-2-xo-viet-nghe-tinh-4120",
+     "observed_at": "2026-12-05T12:20:57.962Z",
+     "expires_at": "2026-12-07T12:20:57.962Z",
+     "official_source": false,
+     "promo_image": {
+      "src": "/img/b484402735.webp",
+      "kind": "ảnh chụp ưu đãi trên trang PasGo",
+      "credit": "PasGo",
+      "source_url": "https://pasgo.vn/nha-hang/son-duong-2-xo-viet-nghe-tinh-4120",
+      "checked_at": "2026-12-05T12:22:30.043Z"
+     }
     },
     {
-     "name": "Canh tomyum"
-    },
-    {
-     "name": "Gỏi tôm sống"
-    },
-    {
-     "name": "Cá chiên mắm"
-    },
-    {
-     "name": "Pad Thái"
+     "id": "vp:pasgo:son-duong-2-xo-viet-nghe-tinh-4120:2",
+     "chain_id": "pasgo-son-duong-2-xo-viet-nghe-tinh-4120",
+     "chain_name": "Thai Market - Bình Minh 5",
+     "category": "restaurant",
+     "title": "Thứ 6 – Chủ nhật giảm 5%",
+     "promo_type": "pct",
+     "promo_label": "Giảm phần trăm",
+     "promo_badge": "Thứ 6 – Chủ nhật giảm 5%",
+     "discount_pct": 5,
+     "weekdays": "Thứ 6 – Chủ nhật",
+     "conditions": "Đặt bàn qua PasGo trước 1 tiếng",
+     "source": "pasgo.vn",
+     "source_url": "https://pasgo.vn/nha-hang/son-duong-2-xo-viet-nghe-tinh-4120",
+     "observed_at": "2026-12-05T12:20:57.962Z",
+     "expires_at": "2026-12-07T12:20:57.962Z",
+     "official_source": false,
+     "promo_image": {
+      "src": "/img/b484402735.webp",
+      "kind": "ảnh chụp ưu đãi trên trang PasGo",
+      "credit": "PasGo",
+      "source_url": "https://pasgo.vn/nha-hang/son-duong-2-xo-viet-nghe-tinh-4120",
+      "checked_at": "2026-12-05T12:22:30.043Z"
+     }
     }
    ],
-   "dishes_source": "PasGo · Món đặc sắc",
-   "price_range": {
-    "min_vnd": 80000,
-    "max_vnd": 290000,
-    "unit": "person",
-    "source_url": "https://pasgo.vn/nha-hang/nha-hang-thai-market-nguyen-van-thoai-3436",
-    "observedAt": "2026-12-05T04:43:09.220Z",
-    "expires_at": "2026-12-07T04:43:09.220Z"
-   },
-   "venue_promos": [],
-   "observed_at": "2026-12-05T04:43:09.220Z",
-   "expires_at": "2026-12-07T04:43:09.220Z"
-  },
-  {
-   "id": "pasgo:dac-san-tran-nguyen-van-linh-3834",
-   "name": "Đặc Sản Trần - Nguyễn Văn Linh",
-   "address": "Số 11 Nguyễn Văn Linh, P. Bình Hiên, Q. Hải Châu",
-   "district": "Hải Châu",
-   "place_type": "Quán ăn",
-   "cuisine": "Gọi món Miền Trung",
-   "shelf": "danang-places",
-   "verified": true,
-   "source_url": "https://pasgo.vn/nha-hang/dac-san-tran-nguyen-van-linh-3834",
-   "booking_url": "https://pasgo.vn/nha-hang/dac-san-tran-nguyen-van-linh-3834",
-   "open_label": "10:00 - 23:00",
-   "dishes": [
-    {
-     "name": "Bánh tráng cuốn thịt heo trứ danh"
-    },
-    {
-     "name": "Thịt heo quay"
-    },
-    {
-     "name": "Sườn bò nướng"
-    },
-    {
-     "name": "Bún mắm thịt heo quay"
-    },
-    {
-     "name": "Bò tùng xẻo"
-    },
-    {
-     "name": "Bắp bò hấp cuốn chấm mắm nêm"
-    }
-   ],
-   "dishes_source": "PasGo · Món đặc sắc",
-   "price_range": {
-    "min_vnd": 80000,
-    "max_vnd": 150000,
-    "unit": "person",
-    "source_url": "https://pasgo.vn/nha-hang/dac-san-tran-nguyen-van-linh-3834",
-    "observedAt": "2026-12-05T04:43:09.220Z",
-    "expires_at": "2026-12-07T04:43:09.220Z"
-   },
-   "venue_promos": [],
-   "observed_at": "2026-12-05T04:43:09.220Z",
-   "expires_at": "2026-12-07T04:43:09.220Z",
-   "image": {
-    "src": "/img/768ea8b5a6.webp",
-    "url": "/img/768ea8b5a6.webp",
-    "width": 480,
-    "height": 320,
-    "kind": "mặt tiền có bảng hiệu",
-    "credit": "PasGo",
-    "license": "Ảnh quán đăng công khai trên PasGo; ghi nguồn, gỡ khi chủ quán yêu cầu",
-    "source_url": "https://pasgo.vn/nha-hang/dac-san-tran-nguyen-van-linh-3834",
-    "origin_url": "https://pasgo.vn/Upload/anh-chi-tiet/nha-hang-dac-san-tran-nguyen-van-linh-8-normal-1271971243563.webp"
-   },
-   "imageSource": "https://pasgo.vn/nha-hang/dac-san-tran-nguyen-van-linh-3834"
-  },
-  {
-   "id": "pasgo:nha-hang-dac-san-tran-pham-van-dong-2436",
-   "name": "Đặc Sản Trần - Phạm Văn Đồng",
-   "address": "Góc Phạm Văn Đồng và Hoàng Bích Sơn, P. Phước Mỹ, Q. Sơn Trà",
-   "district": "Sơn Trà",
-   "place_type": "Quán ăn",
-   "cuisine": "Chuyên bánh tráng cuốn thịt heo",
-   "shelf": "danang-places",
-   "verified": true,
-   "source_url": "https://pasgo.vn/nha-hang/nha-hang-dac-san-tran-pham-van-dong-2436",
-   "booking_url": "https://pasgo.vn/nha-hang/nha-hang-dac-san-tran-pham-van-dong-2436",
-   "open_label": "05:30 - 23:00",
-   "dishes": [
-    {
-     "name": "Bánh tráng cuốn thịt heo trứ danh"
-    },
-    {
-     "name": "Thịt heo quay"
-    },
-    {
-     "name": "Sườn bò nướng"
-    },
-    {
-     "name": "Bún mắm thịt heo quay"
-    },
-    {
-     "name": "Bò tùng xèo"
-    },
-    {
-     "name": "Bắp bò hấp cuốn chấm mắm nem"
-    }
-   ],
-   "dishes_source": "PasGo · Món đặc sắc",
-   "price_range": {
-    "min_vnd": 80000,
-    "max_vnd": 150000,
-    "unit": "person",
-    "source_url": "https://pasgo.vn/nha-hang/nha-hang-dac-san-tran-pham-van-dong-2436",
-    "observedAt": "2026-12-05T04:43:09.220Z",
-    "expires_at": "2026-12-07T04:43:09.220Z"
-   },
-   "venue_promos": [],
-   "observed_at": "2026-12-05T04:43:09.220Z",
-   "expires_at": "2026-12-07T04:43:09.220Z"
-  },
-  {
-   "id": "pasgo:nha-hang-king-bbq-buffet-duong-2-thang-9-da-nang-2950",
-   "name": "King BBQ Buffet – Đường 2/9",
-   "address": "Số 170 đường 2/9, P. Hòa Thuận Đông, Q. Hải Châu",
-   "district": "Hải Châu",
-   "place_type": "Quán ăn",
-   "cuisine": "Buffet Nướng",
-   "shelf": "danang-places",
-   "verified": true,
-   "source_url": "https://pasgo.vn/nha-hang/nha-hang-king-bbq-buffet-duong-2-thang-9-da-nang-2950",
-   "booking_url": "https://pasgo.vn/nha-hang/nha-hang-king-bbq-buffet-duong-2-thang-9-da-nang-2950",
-   "open_label": "10:00 - 21:00",
-   "dishes": [
-    {
-     "name": "Salad Pan Chan"
-    },
-    {
-     "name": "Canh Kim Chi"
-    },
-    {
-     "name": "Canh sườn bò"
-    },
-    {
-     "name": "Canh hải sản"
-    },
-    {
-     "name": "Sườn heo bản lớn nướng"
-    },
-    {
-     "name": "Ba chỉ bò Mỹ ướp muối"
-    }
-   ],
-   "dishes_source": "PasGo · Món đặc sắc",
-   "price_range": {
-    "min_vnd": 150000,
-    "max_vnd": 300000,
-    "unit": "person",
-    "source_url": "https://pasgo.vn/nha-hang/nha-hang-king-bbq-buffet-duong-2-thang-9-da-nang-2950",
-    "observedAt": "2026-12-05T04:43:09.220Z",
-    "expires_at": "2026-12-07T04:43:09.220Z"
-   },
-   "venue_promos": [],
-   "observed_at": "2026-12-05T04:43:09.220Z",
-   "expires_at": "2026-12-07T04:43:09.220Z",
-   "image": {
-    "src": "/img/ede738c569.webp",
-    "url": "/img/ede738c569.webp",
-    "width": 480,
-    "height": 320,
-    "kind": "mặt tiền có bảng hiệu",
-    "credit": "PasGo",
-    "license": "Ảnh quán đăng công khai trên PasGo; ghi nguồn, gỡ khi chủ quán yêu cầu",
-    "source_url": "https://pasgo.vn/nha-hang/nha-hang-king-bbq-buffet-duong-2-thang-9-da-nang-2950",
-    "origin_url": "https://pasgo.vn/Upload/anh-chi-tiet/nha-hang-king-bbq-buffet-duong-2-9-da-nang-9-normal-529060531439.webp"
-   },
-   "imageSource": "https://pasgo.vn/nha-hang/nha-hang-king-bbq-buffet-duong-2-thang-9-da-nang-2950"
-  },
-  {
-   "id": "pasgo:nha-hang-dac-san-tran-le-duan-2437",
-   "name": "Đặc Sản Trần - Lê Duẩn",
-   "address": "04 Lê Duẩn, P. Hải Châu 1, Q. Hải Châu",
-   "district": "Hải Châu",
-   "place_type": "Quán ăn",
-   "cuisine": "Chuyên bánh tráng cuốn thịt heo",
-   "shelf": "danang-places",
-   "verified": true,
-   "source_url": "https://pasgo.vn/nha-hang/nha-hang-dac-san-tran-le-duan-2437",
-   "booking_url": "https://pasgo.vn/nha-hang/nha-hang-dac-san-tran-le-duan-2437",
-   "open_label": "05:30 - 23:00",
-   "dishes": [
-    {
-     "name": "Bánh tráng cuốn thịt heo trứ danh"
-    },
-    {
-     "name": "Thịt heo quay"
-    },
-    {
-     "name": "Sườn bò nướng"
-    },
-    {
-     "name": "Bún mắm thịt heo quay"
-    },
-    {
-     "name": "Bò tùng xẻo"
-    },
-    {
-     "name": "Bắp bò hấp cuốn chấm mắm nêm"
-    }
-   ],
-   "dishes_source": "PasGo · Món đặc sắc",
-   "price_range": {
-    "min_vnd": 80000,
-    "max_vnd": 150000,
-    "unit": "person",
-    "source_url": "https://pasgo.vn/nha-hang/nha-hang-dac-san-tran-le-duan-2437",
-    "observedAt": "2026-12-05T04:43:09.220Z",
-    "expires_at": "2026-12-07T04:43:09.220Z"
-   },
-   "venue_promos": [],
-   "observed_at": "2026-12-05T04:43:09.220Z",
-   "expires_at": "2026-12-07T04:43:09.220Z",
-   "image": {
-    "src": "/img/fc719ddbff.webp",
-    "url": "/img/fc719ddbff.webp",
-    "width": 480,
-    "height": 320,
-    "kind": "mặt tiền có bảng hiệu",
-    "credit": "PasGo",
-    "license": "Ảnh quán đăng công khai trên PasGo; ghi nguồn, gỡ khi chủ quán yêu cầu",
-    "source_url": "https://pasgo.vn/nha-hang/nha-hang-dac-san-tran-le-duan-2437",
-    "origin_url": "https://pasgo.vn/Upload/anh-chi-tiet/nha-hang-dac-san-tran-le-duan-1-normal-304706824494.webp"
-   },
-   "imageSource": "https://pasgo.vn/nha-hang/nha-hang-dac-san-tran-le-duan-2437"
+   "observed_at": "2026-12-05T12:20:57.962Z",
+   "expires_at": "2026-12-07T12:20:57.962Z"
   }
  ],
  "offer_shots": {
-  "venuesWithPromo": 7,
-  "shots": 6,
+  "venuesWithPromo": 10,
+  "shots": 9,
   "notFound": 1,
   "errors": 0,
   "browser": true
