@@ -57,7 +57,7 @@ export async function runPasgoVenuesJob({root = '.', outFile = 'state/out/pasgo-
   try { ledger = JSON.parse((await readFile(resolve(root, LEDGER), 'utf8')).replace(/^\uFEFF/, '')).venues || {}; } catch { ledger = {}; }
   const enqueue = (html) => { for (const m of html.matchAll(LINK_RE)) if (!seen.has(m[1])) { seen.add(m[1]); queue.push(m[1]); } };
   for (const s of SEEDS) { try { const r = await get(s, fetchImpl, timeoutMs); if (r.ok) enqueue(r.text); else errors.push(`${s} ${r.status}`); } catch (e) { errors.push(`${s} ${e.message}`); } }
-  let pages = 0;
+  let pages = 0, dupes = 0;
   while (queue.length && pages < maxPages) {
     const url = queue.shift(); pages++;
     if (delayMs) await new Promise((r) => setTimeout(r, delayMs));
@@ -67,6 +67,8 @@ export async function runPasgoVenuesJob({root = '.', outFile = 'state/out/pasgo-
       if (!isDaNangPasgoPage(r.text)) continue;
       enqueue(r.text);
       const v = parsePasgoVenue(r.text, {pageUrl: url, now});
+      // 06/12 TĐH: PasGo cho đường dẫn cũ hiện quán khác (son-duong-2-... -> Thai Market - Bình Minh 5) -> giữ quán gặp trước, không lặp trên kệ.
+      if (v && venues.some((x) => x.name === v.name && x.address === v.address)) { dupes++; continue; }
       if (v) {
         if (withPhotos) { try { const pick = ledger[v.id.slice(6)]; if (!pick) needPick.push(v.name); const ph = await venuePhoto(r.text, url, root, fetchImpl, timeoutMs, pick); if (ph) { v.image = ph; v.imageSource = url; } } catch (e) { errors.push(`ảnh ${url} ${e.message}`); } }
         venues.push(v);
@@ -74,7 +76,7 @@ export async function runPasgoVenuesJob({root = '.', outFile = 'state/out/pasgo-
     } catch (e) { errors.push(`${url} ${e.message}`); }
   }
   const promos = venues.reduce((n, v) => n + v.venue_promos.length, 0);
-  const stats = {pages, venues: venues.length, withPromo: venues.filter((v) => v.venue_promos.length).length, promos, withDishes: venues.filter((v) => v.dishes.length).length, withPhoto: venues.filter((v) => v.image).length, promoWithPhoto: venues.filter((v) => v.image && v.venue_promos.length).length, needPick: needPick.length, errors: errors.length};
+  const stats = {pages, venues: venues.length, withPromo: venues.filter((v) => v.venue_promos.length).length, promos, withDishes: venues.filter((v) => v.dishes.length).length, withPhoto: venues.filter((v) => v.image).length, promoWithPhoto: venues.filter((v) => v.image && v.venue_promos.length).length, needPick: needPick.length, dupes, errors: errors.length};
   const ok = venues.length >= minVenues && promos > 0;
   if (ok) {
     const out = resolve(root, outFile); await mkdir(dirname(out), {recursive: true});

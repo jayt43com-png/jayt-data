@@ -50,7 +50,8 @@ test('ảnh quán: ảnh nhỏ/không phải ảnh thì bỏ, không thay ảnh 
   const root = mkdtempSync(join(tmpdir(), 'pasgo-anh-'));
   const venueHtml = (slug, img) => '<html><head><meta property="og:image" content="' + img + '"></head><body><h1>Thai Market - Trần Quốc Toản</h1><div>' + HEAD + ' Ưu đãi trên tổng hóa đơn Giảm 5% trên tổng hóa đơn Tóm tắt</div></body></html>';
   const pages = {};
-  for (let i = 0; i < 2; i++) pages['https://pasgo.vn/nha-hang/q-' + i] = venueHtml('q-' + i, 'https://pasgo.vn/Upload/anh-' + i + '.jpg');
+  // hai chi nhánh khác địa chỉ (cùng tên + cùng địa chỉ là một quán, job bỏ bản lặp)
+  for (let i = 0; i < 2; i++) pages['https://pasgo.vn/nha-hang/q-' + i] = venueHtml('q-' + i, 'https://pasgo.vn/Upload/anh-' + i + '.jpg').replace('Số 04', 'Số 4' + i);
   const fetchImpl = async (url) => {
     if (url.includes('/Upload/anh-0')) return {ok: true, status: 200, headers: {get: () => 'image/jpeg'}, arrayBuffer: async () => new ArrayBuffer(500)};
     if (url.includes('/Upload/anh-1')) return {ok: true, status: 200, headers: {get: () => 'text/html'}, arrayBuffer: async () => new ArrayBuffer(20000)};
@@ -63,4 +64,16 @@ test('ảnh quán: ảnh nhỏ/không phải ảnh thì bỏ, không thay ảnh 
   assert.equal(r.stats.withPhoto, 0);
   const doc = JSON.parse(readFileSync(join(root, 'state/out/pasgo-venues.json'), 'utf8'));
   assert.ok(doc.venues.every((v) => !v.image && v.venue_promos.length === 1));
+});
+
+test('một quán ở hai đường dẫn (PasGo cho đường dẫn cũ hiện quán khác) -> giữ một, không lặp trên kệ', async () => {
+  const root = mkdtempSync(join(tmpdir(), 'pasgo-trung-'));
+  const html = page(HEAD + ' Ưu đãi trên tổng hóa đơn Giảm 5% trên tổng hóa đơn Tóm tắt');
+  const urls = ['https://pasgo.vn/nha-hang/thai-market-tran-quoc-toan-2420', 'https://pasgo.vn/nha-hang/son-duong-2-xo-viet-nghe-tinh-4120'];
+  const fetchImpl = async (url) => ({ok: true, status: 200, text: async () => (urls.includes(url) ? html : urls.map((u) => '<a href="' + u + '">x</a>').join(''))});
+  const r = await runPasgoVenuesJob({root, fetchImpl, now, delayMs: 0, minVenues: 1, withPhotos: false});
+  assert.equal(r.stats.venues, 1);
+  assert.equal(r.stats.dupes, 1);
+  const doc = JSON.parse(readFileSync(join(root, 'state/out/pasgo-venues.json'), 'utf8'));
+  assert.deepEqual(doc.venues.map((v) => v.id), ['pasgo:thai-market-tran-quoc-toan-2420']);
 });
