@@ -1,6 +1,6 @@
 {
  "schema": "jayt-source-health-v1",
- "generated_at": "2026-12-05T05:28:20.571Z",
+ "generated_at": "2026-12-05T14:03:38.569Z",
  "sources": [
   {
    "platform": "shopee",
@@ -9,16 +9,16 @@
    "junk_count": 12840,
    "status": "NO_DEALS",
    "total": 12840,
-   "records": 69,
-   "held": 12771,
+   "records": 68,
+   "held": 12772,
    "held_by_reason": {
-    "NOT_ON_DEALS_SHELF": 12771
+    "NOT_ON_DEALS_SHELF": 12772
    },
    "price_vnd": {
-    "count": 69,
-    "min": 25000,
-    "median": 145000,
-    "max": 850000
+    "count": 68,
+    "min": 22000,
+    "median": 107500,
+    "max": 600000
    },
    "discount_pct": {
     "count": 0,
@@ -28,15 +28,15 @@
   },
   {
    "platform": "tiktok",
-   "present_count": 6595,
+   "present_count": 6597,
    "verified_deal_count": 0,
-   "junk_count": 6595,
+   "junk_count": 6597,
    "status": "NO_DEALS",
-   "total": 6595,
+   "total": 6597,
    "records": 0,
-   "held": 6595,
+   "held": 6597,
    "held_by_reason": {
-    "NOT_ON_DEALS_SHELF": 6595
+    "NOT_ON_DEALS_SHELF": 6597
    },
    "price_vnd": {
     "count": 0,
@@ -47,6 +47,30 @@
    "discount_pct": {
     "count": 0,
     "median": null
+   },
+   "flags": []
+  },
+  {
+   "platform": "tiki",
+   "present_count": 437,
+   "verified_deal_count": 7,
+   "junk_count": 430,
+   "status": "OK",
+   "total": 437,
+   "records": 67,
+   "held": 370,
+   "held_by_reason": {
+    "NOT_ON_DEALS_SHELF": 370
+   },
+   "price_vnd": {
+    "count": 67,
+    "min": 12000,
+    "median": 89000,
+    "max": 2099000
+   },
+   "discount_pct": {
+    "count": 7,
+    "median": 10.947503201024327
    },
    "flags": []
   },
@@ -65,7 +89,7 @@
    "price_vnd": {
     "count": 54,
     "min": 370000,
-    "median": 10190000,
+    "median": 9540000,
     "max": 28290000
    },
    "discount_pct": {
@@ -76,28 +100,6 @@
   },
   {
    "platform": "lazada",
-   "present_count": 0,
-   "verified_deal_count": 0,
-   "junk_count": 0,
-   "status": "NO_SOURCE",
-   "total": null,
-   "records": 0,
-   "held": 0,
-   "held_by_reason": {},
-   "price_vnd": {
-    "count": 0,
-    "min": null,
-    "median": null,
-    "max": null
-   },
-   "discount_pct": {
-    "count": 0,
-    "median": null
-   },
-   "flags": []
-  },
-  {
-   "platform": "tiki",
    "present_count": 0,
    "verified_deal_count": 0,
    "junk_count": 0,
