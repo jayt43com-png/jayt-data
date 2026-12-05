@@ -150,7 +150,7 @@ test('W5-1 [Dương + Âm + Biên]: isExcludedJunkSku chặn sạch SKU rác, He
  }
 
  const cleanTitles = [
-  'Đèn LED trợ sáng từ tính uốn dẻo Ulanzi M10',
+  'Đèn bàn học LED chống cận Rạng Đông cảm ứng',
   'Bình giữ nhiệt Lock&Lock Name Tumbler 500ml inox 304',
   'COMBO 1 Bigsize Nước tẩy trang Sen 500ml + Nước tẩy trang bí đao Cocoon 500ml',
   'Lăn khử mùi X-Men For Boss Intense 70ml',
@@ -162,11 +162,12 @@ test('W5-1 [Dương + Âm + Biên]: isExcludedJunkSku chặn sạch SKU rác, He
   assert.equal(isMassAppealItem(clean), true, `Phải nhận diện món đại chúng: ${clean}`);
  }
 
- // Hạ bậc phụ kiện ngách máy ảnh / ống kính / remote thay thế dưới món đại chúng bậc A và bậc B
+ // Hạ bậc phụ kiện ngách máy ảnh / ống kính / đèn trợ sáng quay chụp từ tính / remote thay thế dưới món đại chúng bậc A và bậc B (Wave 8)
  const pgytech = makeDeal({id: 'cellphones:pgy', title: 'Dây đeo cổ tay máy ảnh PGYTECH Slim-Xanh Olive', platform: 'cellphones', priceVnd: 495000, priceOriginal: 680000, category: 'Phụ kiện'}).item;
  const apexel = makeDeal({id: 'cellphones:apexel', title: 'Ống kính camera điện thoại di động Apexel MS002BK', platform: 'cellphones', priceVnd: 590000, priceOriginal: 750000, category: 'Phụ kiện'}).item;
  const remote = makeDeal({id: 'shopee:remote', title: 'Remote Điều khiển thay thế tương thích cho tivi Toshiba CT-95024', platform: 'shopee', priceVnd: 500000, dealTier: 'B', salePctDeclared: 50, category: 'Phụ kiện'}).item;
  const ulanzi = makeDeal({id: 'cellphones:ulanzi-m10', title: 'Đèn LED trợ sáng từ tính uốn dẻo Ulanzi M10', platform: 'cellphones', priceVnd: 260000, priceOriginal: 350000, category: 'Phụ kiện'}).item;
+ const deskLamp = makeDeal({id: 'cellphones:desk-led', title: 'Đèn bàn học LED chống cận Rạng Đông cảm ứng', platform: 'cellphones', priceVnd: 260000, priceOriginal: 350000, category: 'Phụ kiện'}).item;
  const cocoonTierB = makeDeal({id: 'lazada:cocoon', title: 'COMBO Nước tẩy trang bí đao Cocoon 500ml', platform: 'lazada', priceVnd: 343000, dealTier: 'B', salePctDeclared: 44, category: 'Làm đẹp'}).item;
  const xmenStudent = makeDeal({id: 'lazada:xmen', title: 'Lăn khử mùi X-Men For Boss 70ml', platform: 'lazada', priceVnd: 79000, dealTier: 'B', salePctDeclared: 38, category: 'Làm đẹp'}).item;
  const tumbler = makeDeal({id: 'tiki:tumbler', title: 'Bình giữ nhiệt Lock&Lock 500ml inox 304', platform: 'tiki', priceVnd: 371780, priceOriginal: 641000, category: 'Gia dụng'}).item;
@@ -177,14 +178,17 @@ test('W5-1 [Dương + Âm + Biên]: isExcludedJunkSku chặn sạch SKU rác, He
  assert.equal(isNicheAccessory(pgytech), true);
  assert.equal(isNicheAccessory(apexel), true);
  assert.equal(isNicheAccessory(remote), true);
- assert.equal(isNicheAccessory(ulanzi), false);
+ assert.equal(isNicheAccessory(ulanzi), true);
+ assert.equal(isMassAppealItem(ulanzi), false);
+ assert.equal(isNicheAccessory(deskLamp), false);
+ assert.equal(isMassAppealItem(deskLamp), true);
 
- // Ulanzi M10 (bậc A, bớt 90K) phải thắng PGYTECH (bớt 185K)
- assert.equal(promoteHero([junkDeal, pgytech, apexel, remote, ulanzi]).items[0].id, 'cellphones:ulanzi-m10');
+ // Đèn bàn học LED chống cận (bậc A, bớt 90K) phải thắng PGYTECH (bớt 185K) và phụ kiện quay chụp Ulanzi M10
+ assert.equal(promoteHero([junkDeal, pgytech, apexel, remote, ulanzi, deskLamp]).items[0].id, 'cellphones:desk-led');
  // Món đại chúng bậc B (Cocoon) cũng phải thắng PGYTECH
  assert.equal(pickHeroIndex([pgytech, remote, cocoonTierB]), 2);
 
- const balanced = balanceDealsShelf([junkDeal, pgytech, apexel, remote, ulanzi, cocoonTierB, xmenStudent, tumbler, book, fridge]);
+ const balanced = balanceDealsShelf([junkDeal, pgytech, apexel, remote, ulanzi, deskLamp, cocoonTierB, xmenStudent, tumbler, book, fridge]);
  assert.equal(balanced.some(d => d.id === 'tiktokshop:junk-pig'), false, 'balanceDealsShelf phải loại sạch SKU rác');
  assert.notEqual(balanced[0].id, 'cellphones:pgy', 'Hero #1 không được chọn dây đeo máy ảnh PGYTECH');
 
@@ -205,7 +209,7 @@ test('W5-1 [Dương + Âm + Biên]: isExcludedJunkSku chặn sạch SKU rác, He
   assert.equal(isBulkyAppliance(card), false);
   assert.equal(isExcludedJunkSku(card), false);
  }
- assert.equal(deck.find(c => c.key === 'tech').itemId, 'cellphones:ulanzi-m10');
+ assert.equal(deck.find(c => c.key === 'tech').itemId, 'cellphones:desk-led');
  assert.ok(deck.find(c => c.key === 'student').priceVnd <= 100000);
 });
 
@@ -382,10 +386,26 @@ test('W5-4 [E2E Tích hợp + Đột biến]: exportStudioBundle lọc sạch 0 
   const ckIso = new Date(NOW - 2 * HOUR_MS).toISOString();
   const expIso = new Date(NOW + 48 * HOUR_MS).toISOString();
 
-  // Tạo đủ 5 sàn vượt ngưỡng (Shopee >= 12, TikTok >= 12, Lazada >= 8, Tiki >= 8, CellphoneS >= 10) + cố tình tiêm SKU rác vào mọi nguồn!
-  const shopeeItems = Array.from({length: 14}, (_, i) => makeDeal({
+  // Tạo đủ 5 sàn vượt ngưỡng (Shopee >= 12, TikTok >= 12, Lazada >= 8, Tiki >= 8, CellphoneS >= 10) với các SKU đại chúng tách biệt để không bị gộp biến thể cùng shop (Wave 7) + cố tình tiêm SKU rác vào mọi nguồn!
+  const shopeeTitles = [
+   'Bình giữ nhiệt inox 500ml tiện mang đi học',
+   'Sổ tay bìa cứng kẻ ngang A5 dày 200 trang',
+   'Hộp bút vải canvas hai ngăn gọn nhẹ',
+   'Bút gel mực đen ngòi 0.5mm viết êm',
+   'Tập giấy ghi chú màu pastel dính chắc',
+   'Kẹp tài liệu văn phòng thép không gỉ',
+   'Túi đựng thẻ sinh viên dây đeo mềm',
+   'Khăn mặt sợi tre thấm hút nhanh 30x50cm',
+   'Cọ vệ sinh bàn phím tai nghe đa năng',
+   'Chuột không dây Logitech giảm ồn văn phòng',
+   'Giá đỡ laptop nhôm gấp gọn tản nhiệt',
+   'Túi chống sốc laptop 14 inch chống thấm',
+   'Bàn phím không dây nhỏ gọn kết nối bluetooth',
+   'Đế tản nhiệt laptop hai quạt êm ái'
+  ];
+  const shopeeItems = shopeeTitles.map((title, i) => makeDeal({
    id: `shopee:sp:${i + 1}`,
-   title: i === 0 ? 'Bình giữ nhiệt inox 500ml tiện mang đi học' : (i < 9 ? `Sổ tay ghi chép sinh viên mẫu ${i + 1}` : `Chuột không dây văn phòng mẫu ${i + 1}`),
+   title,
    platform: 'shopee',
    priceVnd: i < 9 ? 25000 + i * 2500 : 120000 + i * 15000,
    dealTier: 'B',
@@ -406,9 +426,21 @@ test('W5-4 [E2E Tích hợp + Đột biến]: exportStudioBundle lọc sạch 0 
   });
   shopeeJunk.item.image = 'https://cf.shopee.vn/file/sp_junk';
 
-  const tikiItems = Array.from({length: 10}, (_, i) => makeDeal({
+  const tikiTitles = [
+   'Bình giữ nhiệt Lock&ampLock Name Tumbler 500ml',
+   'Bộ cây lau nhà tự vắt gọn nhẹ ETM471',
+   'Ly giữ nhiệt inox 304 có nắp chống tràn',
+   'Ấm đun nước siêu tốc thủy tinh 1.8L',
+   'Hộp cơm giữ nhiệt văn phòng ba ngăn inox',
+   'Gối ngủ công thái học cao su non thoáng khí',
+   'Thảm lau chân thấm hút nhanh phòng tắm',
+   'Kệ để bàn học bằng gỗ lắp ghép gọn gàng',
+   'Bàn ủi hơi nước cầm tay gấp gọn du lịch',
+   'Nồi điện mini đa năng nấu mì sinh viên'
+  ];
+  const tikiItems = tikiTitles.map((title, i) => makeDeal({
    id: `tiki:tiki.vn:${i + 1}`,
-   title: i % 2 === 0 ? `Bình giữ nhiệt Lock&ampLock mẫu ${i + 1} 500ml` : `Bộ cây lau nhà tự vắt gọn nhẹ mẫu ${i + 1}`,
+   title,
    platform: 'tiki',
    priceVnd: i < 3 ? 39000 + i * 10000 : 180000 + i * 35000,
    priceOriginal: i < 3 ? 69000 + i * 15000 : 310000 + i * 50000,
@@ -417,11 +449,23 @@ test('W5-4 [E2E Tích hợp + Đột biến]: exportStudioBundle lọc sạch 0 
   }));
   for (let i = 0; i < tikiItems.length; i++) tikiItems[i].item.image = `https://salt.tikicdn.com/ts/product/tk_${i + 1}.jpg`;
 
-  const cpsItems = Array.from({length: 12}, (_, i) => makeDeal({
+  const cpsTitles = [
+   'Dây đeo cổ tay máy ảnh PGYTECH Slim-Xanh Olive',
+   'Đèn bàn học LED chống cận Rạng Đông cảm ứng',
+   'Cáp sạc nhanh Type-C Anker PowerLine 60W',
+   'Củ sạc nhanh GaN Ugreen 30W hai cổng',
+   'Pin dự phòng Baseus 10000mAh sạc nhanh 20W',
+   'Tai nghe bluetooth chụp tai Sony chống ồn',
+   'Loa bluetooth mini JBL chống nước IP67',
+   'Hub chuyển đổi USB-C 6 trong 1 vỏ nhôm',
+   'Ổ cắm điện đa năng Xiaomi ba cổng USB',
+   'Bàn chải điện sóng âm Xiaomi làm sạch răng',
+   'Máy sấy tóc ion âm Panasonic hai chiều gió',
+   'Giá đỡ điện thoại để bàn xoay 360 độ hợp kim'
+  ];
+  const cpsItems = cpsTitles.map((title, i) => makeDeal({
    id: `cellphones:cellphones.com.vn:${i + 1}`,
-   title: i === 0
-    ? 'Dây đeo cổ tay máy ảnh PGYTECH Slim-Xanh Olive'
-    : (i === 1 ? 'Đèn LED trợ sáng từ tính uốn dẻo Ulanzi M10' : `Cáp sạc nhanh Type-C 60W mẫu ${i + 1}`),
+   title,
    platform: 'cellphones',
    priceVnd: i === 0 ? 495000 : (i === 1 ? 260000 : 95000 + i * 25000),
    priceOriginal: i === 0 ? 680000 : (i === 1 ? 350000 : 160000 + i * 35000),
@@ -429,10 +473,21 @@ test('W5-4 [E2E Tích hợp + Đột biến]: exportStudioBundle lọc sạch 0 
   }));
   for (let i = 0; i < cpsItems.length; i++) cpsItems[i].item.image = `https://cdn2.cellphones.com.vn/media/cps_${i + 1}.png`;
 
+  const lazadaTitles = [
+   'COMBO Nước tẩy trang bí đao Cocoon 500ml',
+   'Lăn khử mùi X-Men For Boss hương thanh lịch 70ml',
+   'Sữa rửa mặt dịu nhẹ Cetaphil cho da nhạy cảm',
+   'Kem chống nắng Anessa nâng tông kiềm dầu',
+   'Dầu gội thảo dược Nguyên Xuân dưỡng tóc mềm mượt',
+   'Sữa tắm dưỡng ẩm Lifebuoy chai lớn 800g',
+   'Nước giặt xả Comfort hương nắng mai túi 3.2kg',
+   'Serum dưỡng sáng da Garnier Vitamin C 30ml',
+   'Gương trang điểm để bàn có đèn LED cảm ứng'
+  ];
   const lazadaOffers = [
-   ...Array.from({length: 9}, (_, i) => ({
+   ...lazadaTitles.map((nameVi, i) => ({
     product_id: String(800001 + i),
-    name_vi: i === 0 ? 'COMBO Nước tẩy trang bí đao Cocoon 500ml' : `Lăn khử mùi hương thanh lịch mẫu ${i + 1} 70ml`,
+    name_vi: nameVi,
     price_vnd: i === 0 ? 333000 : 69000 + i * 8000,
     sale_pct_declared: 35,
     product_url: `https://www.lazada.vn/products/lz-clean-i${800001 + i}-s1.html`,
@@ -450,8 +505,24 @@ test('W5-4 [E2E Tích hợp + Đột biến]: exportStudioBundle lọc sạch 0 
    }
   ];
 
+  const tiktokTitles = [
+   'Sữa rửa mặt dịu nhẹ sạch sâu Senka 120g',
+   'Cây lau nhà phun sương gọn nhẹ xoay 360 độ',
+   'Khăn tắm sợi cotton thấm hút tốt 70x140cm',
+   'Hộp đựng thực phẩm tủ lạnh có nắp kín khí',
+   'Nước súc miệng bạc hà thơm mát chai 500ml',
+   'Bông tẩy trang 3 lớp mịn màng túi 222 miếng',
+   'Móc treo quần áo inox chống trượt bộ 10 chiếc',
+   'Giấy ướt không mùi dịu nhẹ gói 100 tờ',
+   'Đèn ngủ cảm biến ánh sáng tiết kiệm điện',
+   'Bình nước thể thao nhựa tritan dung tích 1L',
+   'Quạt mini cầm tay tích điện 3 cấp độ gió',
+   'Giá treo đồ nhà tắm dán tường chịu lực tốt',
+   'Túi vải canvas đeo vai đi học đi làm',
+   'Miếng dán giữ nhiệt mùa lạnh gói 10 miếng'
+  ];
   const tiktokRecords = [
-   ...Array.from({length: 14}, (_, i) => {
+   ...tiktokTitles.map((name, i) => {
     const pid = String(1737592430146390000n + BigInt(i));
     const url = `https://shop.tiktok.com/view/product/${pid}`;
     return {
@@ -460,9 +531,9 @@ test('W5-4 [E2E Tích hợp + Đột biến]: exportStudioBundle lọc sạch 0 
      priceKind: 'LISTING',
      dealEligible: false,
      listing_tier: 'C',
-     name: i % 2 === 0 ? `Sữa rửa mặt dịu nhẹ sạch sâu mẫu ${i + 1}` : `Cây lau nhà phun sương gọn nhẹ mẫu ${i + 1}`,
+     name,
      listingPrice: 28000 + i * 9000,
-     units_sold: 60 + i * 15,
+     units_sold: 160 + i * 25,
      product_url: url,
      aff_link: makeAffLink('tiktokshop', url),
      image: `https://p16-oec-sg.ibyteimg.com/tos-alisg-i-aphluv4xwc-sg/tt_${i + 1}.webp`,
