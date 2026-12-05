@@ -254,10 +254,16 @@ test('writer: missing stored platform or malformed JSON -> reject and preserve o
  });
 });
 
-test('writer: same item/day with different variants or sellers -> reject lost series', async () => {
+// 05/12 TĐH: the writer used to merge these two series by item/day, lose one and then stop at the guard
+// (deal-tiki HELD 4 runs). The writer now keeps one point per item/variant/seller/day: both series survive.
+test('writer: same item/day with different variants or sellers -> keep both series, no shrink', async () => {
  for (const change of [{variant_key: 'other'}, {seller_key: 'other'}])
-  await withHistory([storedPoint(), storedPoint(0, change)], context =>
-   rejectsWithoutWrite(context, [], {code: 'PRICE_HISTORY_SHRINK'}));
+  await withHistory([storedPoint(), storedPoint(0, change)], async ({directory, file}) => {
+   await appendFeedPriceHistory([], {directory, now});
+   const rows = (await readFile(file, 'utf8')).split('\n').filter(Boolean).map(JSON.parse);
+   assert.equal(rows.length, 2);
+   assert.ok(rows.some(row => Object.entries(change).every(([key, value]) => row[key] === value)));
+  });
 });
 
 test('writer load: twenty old SKUs among growing series -> report every loss without writing', () => {
