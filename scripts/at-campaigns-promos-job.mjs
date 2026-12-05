@@ -290,11 +290,27 @@ export function buildJaytDeeplink(destUrl, { publisherId = DEFAULT_PUBLISHER_ID,
   return `${base}?utm_source=jayt43&utm_medium=affiliate&url=${encodeURIComponent(trimmed)}`;
 }
 
-export function extractRegistryGoByCampaignId(registryObj) {
+// 05/12 TĐH: route brand_program (cà phê qua Zalo, voucher chuỗi) chỉ chạy khi Worker còn chương trình hợp lệ
+// (CoffeeRules: đúng route, còn hạn theo ngày VN, nguồn đọc trong 24 giờ); thiếu thì Worker trả 503.
+// Khi đó không gắn go_path, để thẻ quán về "Chỉ đường" thay vì dẫn khách tới trang lỗi.
+export function brandProgramLive(key, entry, coffeePrograms, now = Date.now()) {
+  const records = coffeePrograms?.schema === 'jayt-coffee-redemption-programs-v1' && Array.isArray(coffeePrograms.records) ? coffeePrograms.records : [];
+  const day = vnToday(now);
+  return records.some((p) => {
+    if (!p || p.merchant !== entry?.record_id || p.go_path !== `/go/${key}`) return false;
+    const start = parseIsoDateStrict(String(p.start_date ?? '')), end = parseIsoDateStrict(String(p.end_date ?? ''));
+    const age = now - Date.parse(String(p.source?.observed_at ?? ''));
+    return Boolean(start && end && start <= day && day <= end) && Number.isFinite(age) && age >= 0 && age < 864e5;
+  });
+}
+
+export function extractRegistryGoByCampaignId(registryObj, { coffeePrograms = null, now = Date.now() } = {}) {
   const map = new Map();
+  map.paused = new Set();
   const routes = registryObj && typeof registryObj === 'object' ? registryObj.routes || {} : {};
   for (const [key, entry] of Object.entries(routes)) {
     if (!entry || typeof entry !== 'object') continue;
+    if (entry.kind === 'brand_program' && !brandProgramLive(key, entry, coffeePrograms, now)) { map.paused.add(`/go/${key}`); continue; }
     const aff = String(entry.affiliate_url ?? '');
     const m = /go\.isclix\.com\/deep_link\/\d+\/(\d{10,25})/.exec(aff);
     if (m && !map.has(m[1])) {
@@ -476,6 +492,7 @@ export function enrichVenuePromosWithApprovedCampaigns(
     seenIds.add(id);
 
     const item = { ...raw };
+    if (item.go_path && registryGoByCampaignId.paused?.has(item.go_path)) delete item.go_path; // go_path cũ của route đang 503
     const matchedCamp = campaignByChainId.get(String(item.chain_id || ''));
     if (matchedCamp) {
       item.campaign_id = matchedCamp.campaign_id;
@@ -759,8 +776,11 @@ export async function runAtCampaignsPromosJob(options = {}) {
   const bundlePath =
     options.bundlePath || path.resolve(cwd, '..', 'wt', 'studio', 'gop-run', 'data', 'site-snapshot-bundle.json');
 
+  const coffeeProgramsPath =
+    options.coffeeProgramsPath || path.resolve(path.dirname(registryPath), 'coffee-programs-r49.json');
+
   const registryObj = readJsonSafe(registryPath);
-  const registryGoByCampaignId = extractRegistryGoByCampaignId(registryObj);
+  const registryGoByCampaignId = extractRegistryGoByCampaignId(registryObj, { coffeePrograms: readJsonSafe(coffeeProgramsPath), now });
   const registryText = registryPath && fs.existsSync(registryPath) ? fs.readFileSync(registryPath, 'utf8') : '';
   const bundleText = bundlePath && fs.existsSync(bundlePath) ? fs.readFileSync(bundlePath, 'utf8') : '';
   const prevApprovedDoc = readJsonSafe(campaignsOutPath);
