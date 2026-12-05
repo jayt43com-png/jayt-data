@@ -1,6 +1,6 @@
 {
  "schema": "jayt-movie-showtimes-v1",
- "observed_at": "2026-12-05T00:57:05.066Z",
+ "observed_at": "2026-12-05T04:55:52.573Z",
  "cinemas": [
   {
    "cinema_id": "metiz-danang",
@@ -15,11 +15,6 @@
        "title": "(LỒNG TIẾNG) HEXE: THẾ GIỚI PHÉP THUẬT",
        "rating": "P",
        "slots": [
-        {
-         "time": "09:10",
-         "room": "Rạp 02",
-         "format": "2D"
-        },
         {
          "time": "17:50",
          "room": "Rạp 02",
@@ -45,11 +40,6 @@
        "rating": "T16",
        "slots": [
         {
-         "time": "11:10",
-         "room": "Rạp 02",
-         "format": "2D"
-        },
-        {
          "time": "13:20",
          "room": "Rạp 02",
          "format": "2D"
@@ -66,11 +56,6 @@
        "title": "CON MẮT THỨ BA",
        "rating": "T18",
        "slots": [
-        {
-         "time": "09:35",
-         "room": "Rạp 03",
-         "format": "2D"
-        },
         {
          "time": "12:40",
          "room": "Rạp 04",
@@ -102,18 +87,6 @@
        "poster_url": "https://admin.metiz.vn/Fileuploads/images/poster-phim/cu%E1%BB%99c%20s%E1%BB%91ng%20ng%E1%BB%8Dt%20ng%C3%A0o.jpg"
       },
       {
-       "title": "ĐẤU TRƯỜNG SINH TỬ: BÌNH MINH NGÀY CHIÊU QUÂN",
-       "rating": "T16",
-       "slots": [
-        {
-         "time": "11:50",
-         "room": "Rạp 03",
-         "format": "2D"
-        }
-       ],
-       "poster_url": "https://admin.metiz.vn/Fileuploads/images/poster%20film/700wx1000h-hunger.jpg"
-      },
-      {
        "title": "GẶP GỠ THÔNG GIA: DÂU MỚI TRÌNH LÀNG",
        "rating": "T13",
        "slots": [
@@ -129,16 +102,6 @@
        "title": "MẸ MÌN",
        "rating": "T18",
        "slots": [
-        {
-         "time": "09:25",
-         "room": "Rạp 01",
-         "format": "2D"
-        },
-        {
-         "time": "11:30",
-         "room": "Rạp 01",
-         "format": "2D"
-        },
         {
          "time": "15:05",
          "room": "Rạp 01",
@@ -161,21 +124,6 @@
        "title": "TRẠI GIAM HẠNH PHÚC",
        "rating": "T16",
        "slots": [
-        {
-         "time": "09:45",
-         "room": "Rạp 05",
-         "format": "2D"
-        },
-        {
-         "time": "10:20",
-         "room": "Rạp 04",
-         "format": "2D"
-        },
-        {
-         "time": "12:10",
-         "room": "Rạp 05",
-         "format": "2D"
-        },
         {
          "time": "14:35",
          "room": "Rạp 05",
@@ -505,16 +453,6 @@
        "rating": null,
        "slots": [
         {
-         "time": "08:55",
-         "room": "Screen03",
-         "format": "2D"
-        },
-        {
-         "time": "11:20",
-         "room": "Screen03",
-         "format": "2D"
-        },
-        {
          "time": "16:10",
          "room": "Screen03",
          "format": "2D"
@@ -535,16 +473,6 @@
        "title": "TRẠI GIAM HẠNH PHÚC",
        "rating": "T16",
        "slots": [
-        {
-         "time": "08:40",
-         "room": "Screen02",
-         "format": "2D"
-        },
-        {
-         "time": "11:00",
-         "room": "Screen02",
-         "format": "2D"
-        },
         {
          "time": "13:20",
          "room": "Screen02",
@@ -582,16 +510,6 @@
        "rating": "T18",
        "slots": [
         {
-         "time": "08:45",
-         "room": "Screen01",
-         "format": "2D"
-        },
-        {
-         "time": "11:10",
-         "room": "Screen01",
-         "format": "2D"
-        },
-        {
          "time": "13:35",
          "room": "Screen01",
          "format": "2D"
@@ -618,11 +536,6 @@
        "rating": "T18",
        "slots": [
         {
-         "time": "11:40",
-         "room": "Screen04",
-         "format": "2D"
-        },
-        {
          "time": "21:40",
          "room": "Screen04",
          "format": "2D"
@@ -633,11 +546,6 @@
        "title": "BẮT CÁ BA TAY",
        "rating": "T16",
        "slots": [
-        {
-         "time": "09:15",
-         "room": "Screen04",
-         "format": "2D"
-        },
         {
          "time": "18:30",
          "room": "Screen02",

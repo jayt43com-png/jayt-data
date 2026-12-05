@@ -1,7 +1,22 @@
 {
  "schema": "jayt-tiktok-watch-v1",
- "generatedAt": "2026-12-05T00:11:02.505Z",
+ "generatedAt": "2026-12-05T04:10:04.421Z",
  "records": [
+  {
+   "id": "tiktokshop:1735314245388371705",
+   "platform": "tiktokshop",
+   "priceKind": "LISTING",
+   "dealEligible": false,
+   "listing_tier": "C",
+   "name": "KHỚP NỐI NHANH inox đầu cái ren 14",
+   "listingPrice": 60000,
+   "units_sold": 21,
+   "product_url": "https://shop.tiktok.com/view/product/1735314245388371705?region=VN&local=en",
+   "aff_link": "https://go.isclix.com/deep_link/7056405346456083290/6648523843406889655?url=https%3A%2F%2Fshop.tiktok.com%2Fview%2Fproduct%2F1735314245388371705%3Fregion%3DVN%26local%3Den",
+   "image": "https://p16-oec-sg.ibyteimg.com/tos-alisg-i-aphluv4xwc-sg/ac03e7d7287e4a5f962a067029335555~tplv-aphluv4xwc-origin-webp.webp?dr=15572&from=3377431861&idc=my2&ps=933b5bde&shcp=3c3d9ffb&shp=c94f8535&t=555f072d",
+   "shop_name": "Thủy lực phong nhã",
+   "checked_at": "2026-12-05T04:10:04.421Z"
+  },
   {
    "id": "tiktokshop:1731164605634413984",
    "platform": "tiktokshop",
@@ -828,21 +843,6 @@
    "checked_at": "2026-12-04T08:47:42.551Z"
   },
   {
-   "id": "tiktokshop:1735314245388371705",
-   "platform": "tiktokshop",
-   "priceKind": "LISTING",
-   "dealEligible": false,
-   "listing_tier": "C",
-   "name": "KHỚP NỐI NHANH inox đầu cái ren 14",
-   "listingPrice": 60000,
-   "units_sold": 21,
-   "product_url": "https://shop.tiktok.com/view/product/1735314245388371705?region=VN&local=en",
-   "aff_link": "https://go.isclix.com/deep_link/7056405346456083290/6648523843406889655?url=https%3A%2F%2Fshop.tiktok.com%2Fview%2Fproduct%2F1735314245388371705%3Fregion%3DVN%26local%3Den",
-   "image": "https://p16-oec-sg.ibyteimg.com/tos-alisg-i-aphluv4xwc-sg/ac03e7d7287e4a5f962a067029335555~tplv-aphluv4xwc-origin-webp.webp?dr=15572&from=3377431861&idc=my&ps=933b5bde&shcp=3c3d9ffb&shp=c94f8535&t=555f072d",
-   "shop_name": "Thủy lực phong nhã",
-   "checked_at": "2026-12-04T08:47:42.551Z"
-  },
-  {
    "id": "tiktokshop:1731924168188790648",
    "platform": "tiktokshop",
    "priceKind": "LISTING",
@@ -1054,8 +1054,9 @@
   }
  ],
  "held": {
-  "LOW_SALES": 312,
-  "TEST_SKU": 279,
-  "NO_STOCK": 9
+  "TEST_SKU": 58,
+  "LOW_SALES": 137,
+  "NO_STOCK": 3,
+  "PRICE_RANGE": 1
  }
 }
