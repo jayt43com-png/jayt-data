@@ -6,6 +6,7 @@
 import {readFile} from 'node:fs/promises';
 import {enrichSnapshotFromBundle} from '../lib/d1-enrich-from-bundle.mjs';
 import {attachReviews} from '../lib/review-ledger.mjs';
+import {fillD1FromBundle} from '../lib/d1-fill-from-bundle.mjs';
 
 const MAX_PAYLOAD = 9 * 1024 * 1024;
 async function main() {
@@ -31,9 +32,12 @@ async function main() {
  let rv = {books: 0, venues: 0, films: 0};
  try { rv = attachReviews(snap, JSON.parse(await readFile('state/out/review-ledger.json', 'utf8')), {now: Date.now()}); } catch {}
  r.items += rv.books + rv.venues + rv.films;
+ // 06/12 TĐH (V2-11717): mã vouchers-* 4 sàn + mẹo của gói chưa có trên D1 -> mang sang kèm route /go (ngân sách 7,5 MB), khách production thấy đủ 5 sàn
+ const fill = fillD1FromBundle(payload, bundle, {now: Date.now()});
+ r.items += Object.values(fill.vouchers).reduce((a, b) => a + b, 0) + fill.tips;
  const after = (snap.shelves || []).find(s => s?.id === 'deals')?.items?.filter(x => x?.best_coupon).length ?? 0;
  const text = JSON.stringify(payload);
- const info = {items: r.items, coupons: r.coupons, cross: r.cross, reviews: rv, dealsWithCoupon: `${before}->${after}`, bytes: text.length, generatedAt: snap.generatedAt};
+ const info = {items: r.items, coupons: r.coupons, cross: r.cross, reviews: rv, fill, dealsWithCoupon: `${before}->${after}`, bytes: text.length, generatedAt: snap.generatedAt};
  if (!r.items) { console.log(JSON.stringify({status: 'NOTHING', ...info})); return; }
  if (text.length > MAX_PAYLOAD) { console.log(JSON.stringify({status: 'HELD_SIZE', ...info})); process.exitCode = 2; return; }
  if (dry || !query) { console.log(JSON.stringify({status: 'DRY_RUN', ...info})); return; }
