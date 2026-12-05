@@ -1,10 +1,10 @@
 {
   "schema": "jayt-venue-promos-v1",
-  "generated_at": "2026-12-04T09:06:24.488Z",
-  "as_of_vn": "2026-12-04",
+  "generated_at": "2026-12-05T00:44:33.346Z",
+  "as_of_vn": "2026-12-05",
   "status": "READY",
   "summary": {
-    "active_count": 18,
+    "active_count": 17,
     "chain_count": 8,
     "chains": [
       "dominos",
@@ -19,7 +19,7 @@
     "by_type": {
       "bogo": 5,
       "free": 0,
-      "pct": 7,
+      "pct": 6,
       "vnd": 6,
       "combo": 0
     },
@@ -49,7 +49,7 @@
       "source_id": "pizza-hut-official",
       "url": "https://pizzahut.vn/",
       "http_status": 200,
-      "candidates": 2,
+      "candidates": 1,
       "note": "recheck_daily"
     },
     {
@@ -144,7 +144,7 @@
       "expires_at": "2026-12-06",
       "source": "dominos.vn",
       "source_url": "https://dominos.vn/promotion-listing/bogo-digital",
-      "observed_at": "2026-12-04T09:06:24.488Z",
+      "observed_at": "2026-12-05T00:44:33.346Z",
       "official_source": true,
       "promo_image": {
         "src": "/img/8a3b40a3c8.webp",
@@ -153,7 +153,7 @@
         "credit": "Domino's Pizza",
         "ocr_match": "BUY 1",
         "kind": "tờ khuyến mãi chính thức",
-        "checked_at": "2026-12-04T09:12:16.414Z"
+        "checked_at": "2026-12-05T00:49:55.817Z"
       }
     },
     {
@@ -179,7 +179,7 @@
       "expires_at": "2026-12-30",
       "source": "2ly.vn",
       "source_url": "https://2ly.vn/highlands-coffee#ma-22",
-      "observed_at": "2026-12-04T09:06:24.488Z",
+      "observed_at": "2026-12-05T00:44:33.346Z",
       "official_source": false
     },
     {
@@ -205,7 +205,7 @@
       "expires_at": "2026-12-30",
       "source": "2ly.vn",
       "source_url": "https://2ly.vn/highlands-coffee#ma-21",
-      "observed_at": "2026-12-04T09:06:24.488Z",
+      "observed_at": "2026-12-05T00:44:33.346Z",
       "official_source": false
     },
     {
@@ -231,7 +231,7 @@
       "expires_at": "2026-12-30",
       "source": "2ly.vn",
       "source_url": "https://2ly.vn/highlands-coffee#ma-20",
-      "observed_at": "2026-12-04T09:06:24.488Z",
+      "observed_at": "2026-12-05T00:44:33.346Z",
       "official_source": false
     },
     {
@@ -253,7 +253,7 @@
       "expires_at": "2026-12-31",
       "source": "2ly.vn",
       "source_url": "https://2ly.vn/highlands-coffee#ma-7",
-      "observed_at": "2026-12-04T09:06:24.488Z",
+      "observed_at": "2026-12-05T00:44:33.346Z",
       "official_source": false
     },
     {
@@ -281,7 +281,7 @@
       "expires_at": "2026-12-30",
       "source": "2ly.vn",
       "source_url": "https://2ly.vn/highlands-coffee#ma-18",
-      "observed_at": "2026-12-04T09:06:24.488Z",
+      "observed_at": "2026-12-05T00:44:33.346Z",
       "official_source": false
     },
     {
@@ -309,7 +309,7 @@
       "expires_at": "2026-12-30",
       "source": "2ly.vn",
       "source_url": "https://2ly.vn/highlands-coffee#ma-17",
-      "observed_at": "2026-12-04T09:06:24.488Z",
+      "observed_at": "2026-12-05T00:44:33.346Z",
       "official_source": false
     },
     {
@@ -337,7 +337,7 @@
       "expires_at": "2026-12-30",
       "source": "2ly.vn",
       "source_url": "https://2ly.vn/highlands-coffee#ma-16",
-      "observed_at": "2026-12-04T09:06:24.488Z",
+      "observed_at": "2026-12-05T00:44:33.346Z",
       "official_source": false
     },
     {
@@ -365,7 +365,7 @@
       "expires_at": "2026-12-30",
       "source": "2ly.vn",
       "source_url": "https://2ly.vn/highlands-coffee#ma-15",
-      "observed_at": "2026-12-04T09:06:24.488Z",
+      "observed_at": "2026-12-05T00:44:33.346Z",
       "official_source": false
     },
     {
@@ -388,7 +388,7 @@
       "expires_at": "2026-12-31",
       "source": "2ly.vn",
       "source_url": "https://2ly.vn/katinat#ma-12",
-      "observed_at": "2026-12-04T09:06:24.488Z",
+      "observed_at": "2026-12-05T00:44:33.346Z",
       "official_source": false
     },
     {
@@ -410,7 +410,7 @@
       "expires_at": "2027-02-17",
       "source": "phuclong.com.vn",
       "source_url": "https://phuclong.com.vn/khuyen-mai/-20261201065900",
-      "observed_at": "2026-12-04T09:06:24.488Z",
+      "observed_at": "2026-12-05T00:44:33.346Z",
       "official_source": true,
       "promo_image": {
         "src": "/img/697bf3ccef.webp",
@@ -419,43 +419,11 @@
         "credit": "Phúc Long Coffee & Tea",
         "ocr_match": "105.000",
         "kind": "tờ khuyến mãi chính thức",
-        "checked_at": "2026-12-04T09:12:18.229Z"
+        "checked_at": "2026-12-05T00:49:57.518Z"
       }
     },
     {
-      "id": "vp:pizza-hut:pct:giam-70-pizza-thu-2-deal-nong:2026-12-05",
-      "chain_id": "pizza-hut",
-      "chain_name": "Pizza Hut",
-      "category": "fast_food",
-      "title": "Giảm 70% pizza thứ 2: Deal Nóng 70% (Cỡ Vừa)",
-      "promo_type": "pct",
-      "promo_label": "Giảm phần trăm",
-      "promo_badge": "Giảm 70% pizza thứ 2 · JayT xem lại mỗi ngày",
-      "discount_pct": 70,
-      "conditions": "Mua 01 Pizza (Cỡ Vừa) và 02 lon 320ml / 01 chai 1.5l Pepsi/7UP/Mirinda nguyên giá, nhận ưu đãi giảm 70% Pizza thứ 2 cùng size có giá bằng hoặc thấp hơn. Đặt qua pizzahut.vn hoặc cửa hàng Pizza Hut.",
-      "da_nang_branches": [
-        "Đà Nẵng (hệ thống Pizza Hut)"
-      ],
-      "starts_at": "2026-12-04",
-      "expires_at": "2026-12-05",
-      "source": "pizzahut.vn",
-      "source_url": "https://pizzahut.vn/",
-      "observed_at": "2026-12-04T09:06:24.488Z",
-      "official_source": true,
-      "recheck_daily": true,
-      "badge_text": "Giảm 70% pizza thứ 2",
-      "promo_image": {
-        "src": "/img/f1d89d4417.webp",
-        "origin_url": "https://cdn.pizzahut.vn/images/Web_V3/Homepage/des_L8LBV_300920260532.webp",
-        "source_url": "https://pizzahut.vn/",
-        "credit": "Pizza Hut",
-        "ocr_match": "70%",
-        "kind": "tờ khuyến mãi chính thức",
-        "checked_at": "2026-12-04T09:12:24.091Z"
-      }
-    },
-    {
-      "id": "vp:pizza-hut:pct:thanh-vien-giam-50-pizza-nho-pizza:2026-12-05",
+      "id": "vp:pizza-hut:pct:thanh-vien-giam-50-pizza-nho-pizza:2026-12-06",
       "chain_id": "pizza-hut",
       "chain_name": "Pizza Hut",
       "category": "fast_food",
@@ -469,11 +437,11 @@
       "da_nang_branches": [
         "Đà Nẵng (hệ thống Pizza Hut)"
       ],
-      "starts_at": "2026-12-04",
-      "expires_at": "2026-12-05",
+      "starts_at": "2026-12-05",
+      "expires_at": "2026-12-06",
       "source": "pizzahut.vn",
       "source_url": "https://pizzahut.vn/",
-      "observed_at": "2026-12-04T09:06:24.488Z",
+      "observed_at": "2026-12-05T00:44:33.346Z",
       "official_source": true,
       "recheck_daily": true,
       "badge_text": "Thành viên giảm 50% pizza nhỏ"
@@ -503,7 +471,7 @@
       "expires_at": "2026-12-30",
       "source": "2ly.vn",
       "source_url": "https://2ly.vn/highlands-coffee#ma-19",
-      "observed_at": "2026-12-04T09:06:24.488Z",
+      "observed_at": "2026-12-05T00:44:33.346Z",
       "official_source": false
     },
     {
@@ -527,7 +495,7 @@
       "expires_at": "2026-12-31",
       "source": "2ly.vn",
       "source_url": "https://2ly.vn/highlands-coffee#ma-14",
-      "observed_at": "2026-12-04T09:06:24.488Z",
+      "observed_at": "2026-12-05T00:44:33.346Z",
       "official_source": false
     },
     {
@@ -549,7 +517,7 @@
       "expires_at": "2026-12-31",
       "source": "lotteria.vn",
       "source_url": "https://www.lotteria.vn/promotion/memberday-th-4-ng-p-deal-vip-gi-m-20-member-gi-m-10",
-      "observed_at": "2026-12-04T09:06:24.488Z",
+      "observed_at": "2026-12-05T00:44:33.346Z",
       "official_source": true,
       "badge_text": "Thành viên giảm 10–20% thứ 4"
     },
@@ -567,11 +535,11 @@
       "da_nang_branches": [
         "10 Phan Bội Châu, Hải Châu, Đà Nẵng"
       ],
-      "starts_at": "2026-12-04",
+      "starts_at": "2026-12-05",
       "expires_at": "2026-12-31",
       "source": "pasgo.vn",
       "source_url": "https://pasgo.vn/nha-hang/sushi-world-phan-boi-chau-4731",
-      "observed_at": "2026-12-04T09:06:24.488Z",
+      "observed_at": "2026-12-05T00:44:33.346Z",
       "official_source": false
     },
     {
@@ -588,11 +556,11 @@
       "da_nang_branches": [
         "17 Yên Bái, Hải Châu, Đà Nẵng"
       ],
-      "starts_at": "2026-12-04",
+      "starts_at": "2026-12-05",
       "expires_at": "2026-12-31",
       "source": "pasgo.vn",
       "source_url": "https://pasgo.vn/nha-hang/thai-market-restaurant-yen-bai-5615",
-      "observed_at": "2026-12-04T09:06:24.488Z",
+      "observed_at": "2026-12-05T00:44:33.346Z",
       "official_source": false
     }
   ],
@@ -746,9 +714,9 @@
     }
   ],
   "promo_images": {
-    "items": 18,
-    "checked": 5,
-    "withImage": 3,
+    "items": 17,
+    "checked": 4,
+    "withImage": 2,
     "noMatch": 2,
     "skipped": 13,
     "errors": 0
