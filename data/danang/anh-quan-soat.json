@@ -1,7 +1,7 @@
 {
   "schema": "jayt-anh-quan-soat-v1",
   "note": "04/12 Chủ tịch: ảnh đại diện quán = mặt tiền hoặc ảnh có tên quán, KHÔNG ảnh món. Sổ chọn bằng mắt (TĐH Claude xem từng ảnh). giu=false -> export bỏ ảnh (để trống, không thay ảnh khác). Ảnh quán PasGo soát riêng ở pasgo-anh-mat-tien.json.",
-  "checked_at": "2026-12-04",
+  "checked_at": "2026-12-05",
   "images": {
     "/img/4b440747e5.webp": { "venue": "Lotteria Vincom Ngô Quyền", "loai": "món (gà rán, mì Ý)", "giu": false },
     "/img/a76c81b81a.webp": { "venue": "KFC Nguyễn Văn Linh", "loai": "món (gà rán)", "giu": false },
@@ -13,6 +13,17 @@
     "/img/600857c65a.webp": { "venue": "Phê La Nguyễn Văn Linh", "loai": "mặt tiền có tên quán", "giu": true },
     "/img/f6644ab8e2.webp": { "venue": "43 Factory Coffee Roaster", "loai": "mặt tiền", "giu": true },
     "/img/822bb8d373.webp": { "venue": "Katinat Bạch Đằng", "loai": "bảng tên quán", "giu": true },
-    "/img/1d4e23ae9a.webp": { "venue": "Highlands Coffee (Wikimedia)", "loai": "mặt tiền", "giu": true }
+    "/img/1d4e23ae9a.webp": { "venue": "Highlands Coffee (Wikimedia)", "loai": "mặt tiền", "giu": true },
+    "/img/e6936bf431.webp": { "venue": "KFC (Wikimedia, Phan Minh Tuấn)", "loai": "mặt tiền có bảng hiệu", "giu": true, "soat": "05/12" },
+    "/img/133ba065d7.webp": { "venue": "Lotteria (Wikimedia, Vuong Tri Binh)", "loai": "mặt tiền có bảng hiệu", "giu": true, "soat": "05/12" },
+    "/img/6598ad7517.webp": { "venue": "Jollibee (Wikimedia, Elmer B. Domingo)", "loai": "mặt tiền có bảng hiệu", "giu": true, "soat": "05/12" },
+    "/img/333adca39c.webp": { "venue": "Bếp Hên", "loai": "món (rau, cơm)", "giu": false, "soat": "05/12" },
+    "/img/ad2678523e.webp": { "venue": "Kurumi", "loai": "món (bánh mì, salad)", "giu": false, "soat": "05/12" },
+    "/img/6e6f118dc3.webp": { "venue": "Cardi Pizzeria", "loai": "món (pizza, mì Ý)", "giu": false, "soat": "05/12" },
+    "/img/8ced7019e6.webp": { "venue": "Roots Plant-Based Café", "loai": "tủ bánh, chai nước", "giu": false, "soat": "05/12" },
+    "/img/c3ffee7442.webp": { "venue": "Dimsum Bà Thím", "loai": "món (dimsum)", "giu": false, "soat": "05/12" },
+    "/img/56a6e3eb63.webp": { "venue": "Thanh Hà Coffee", "loai": "ly cà phê", "giu": false, "soat": "05/12" },
+    "/img/aa3748db02.webp": { "venue": "Sủi Cảo Hoàn My", "loai": "món (sủi cảo)", "giu": false, "soat": "05/12" },
+    "/img/c3baaa0435.webp": { "venue": "Haomi", "loai": "món (cơm, trứng)", "giu": false, "soat": "05/12" }
   }
 }
