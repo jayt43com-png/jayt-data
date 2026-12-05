@@ -80,6 +80,52 @@ export function lazadaObservations(offers, {observedAt}) {
  return {records: out, dropped};
 }
 
+// 05/12 TĐH (Chủ tịch: quét deal giảm sâu): the Lazada portal offers (qa/lazada-portal-offers.mjs, read-only LazAffiliate session) are the source of every Lazada deal
+// on the site and carry the price read on www.lazada.vn (search listing or product page) with the instant it was read, yet none was recorded: there was no
+// lazada.jsonl, so no Lazada deal could ever be proven by JayT's own history (226 deals, 0 with a saving). The unit concern of the Open API (cross-border rows) does not
+// apply: portal prices are shelf prices in VND. id and name are built exactly like loadLazadaPortalCandidates so the history key (item, variant from the name) is the shelf record's.
+const LAZADA_PORTAL_READS = [[/^PAGE_PRICE_READ/, 'LAZADA_PAGE_PRICE_OBSERVED'], [/^LAZADA_SEARCH_LISTING_READ$/, 'LAZADA_SEARCH_LISTING_PRICE_OBSERVED']];
+export function lazadaPortalObservations(files, {now = Date.now()} = {}) {
+ const out = [], seen = new Set(), dropped = {};
+ const drop = reason => { dropped[reason] = (dropped[reason] ?? 0) + 1; };
+ for (const file of files ?? []) {
+  const offers = Array.isArray(file?.offers) ? file.offers : Array.isArray(file?.records) ? file.records : [];
+  for (const offer of offers) {
+   if (file.fixtureOnly === true || offer?.fixtureOnly === true) { drop('FIXTURE'); continue; }
+   const product = String(offer?.product_id ?? '').trim(), price = integer(offer?.price_vnd);
+   if (!/^\d{3,}$/.test(product)) { drop('PRODUCT_ID'); continue; }
+   if (!price) { drop('PRICE_INVALID'); continue; }
+   if (price > PRICE_CEILING) { drop('PRICE_ABOVE_CEILING'); continue; }
+   const read = String(offer.price_verification ?? file.price_verification ?? ''), kind = LAZADA_PORTAL_READS.find(([re]) => re.test(read))?.[1];
+   if (!kind) { drop('PRICE_UNVERIFIED'); continue; }
+   const source = https(offer.product_url), url = source ? new URL(source) : null;
+   if (!url || !['www.lazada.vn', 'lazada.vn'].includes(url.hostname) || url.pathname.length < 2) { drop('SOURCE_URL'); continue; }
+   const at = Date.parse(offer.verified_at ?? offer.observed_at ?? file.observed_at);
+   if (!Number.isFinite(at) || at > now) { drop('OBSERVED_AT'); continue; }
+   const name = typeof (offer.name_vi ?? offer.name) === 'string' ? String(offer.name_vi ?? offer.name).trim() : '';
+   if (!name) { drop('NAME_MISSING'); continue; }
+   if (seen.has(product + '|' + at)) { drop('DUPLICATE'); continue; }
+   seen.add(product + '|' + at);
+   const listing = integer(offer.listing_price_vnd);
+   out.push({id: 'lazada:' + product, platform: 'lazada', merchant: 'lazada', product_id: product, name, price_vnd: price, listing_price_vnd: listing && listing > price ? listing : null,
+    observed_at: new Date(at).toISOString(), product_url: source, source_url: source, source_kind: kind});
+  }
+ }
+ return {records: out, dropped};
+}
+
+// Every portal file, every run: feed-price-history keeps one lowest point per product and Vietnam day, so replaying a file adds nothing.
+async function lazadaPortalFiles(root) {
+ const dir = join(root, 'state/inbox/lazada-affiliate');
+ let names = [];
+ try { names = (await readdir(dir)).filter(name => /^lazada-portal-offers.*\.json$/i.test(name)).sort(); } catch { return []; }
+ const files = [];
+ for (const name of names) {
+  try { files.push(JSON.parse((await readFile(join(dir, name), 'utf8')).replace(/^﻿/, ''))); } catch { /* a file still being written is read on the next run */ }
+ }
+ return files;
+}
+
 async function fetchShopeePages(token, {startPage, pages, fetchImpl = globalThis.fetch, pauseMs = 1300, wait = ms => new Promise(resolve => setTimeout(resolve, ms))}) {
  fetchShopeePages.lastStatus = null;
  fetchShopeePages.lastBody = null;
@@ -292,6 +338,12 @@ export async function runObservePrices({root = '.', now = Date.now(), env = proc
   const {records, dropped} = lazadaObservations(lazada.offers, {observedAt: lazada.observed_at});
   const written = await appendFeedPriceHistory(records, {directory: historyDir, now});
   result.lazada = {offers: lazada.offers.length, accepted: records.length, dropped, written};
+ }
+ const portalFiles = await lazadaPortalFiles(root);
+ if (portalFiles.length) {
+  const {records, dropped} = lazadaPortalObservations(portalFiles, {now});
+  const written = await appendFeedPriceHistory(records, {directory: historyDir, now});
+  result.lazadaPortal = {files: portalFiles.length, accepted: records.length, dropped, written};
  }
  return result;
 }
