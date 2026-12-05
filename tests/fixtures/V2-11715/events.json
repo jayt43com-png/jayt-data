@@ -1,0 +1,24 @@
+{
+ "source": "fixture",
+ "fixtureOnly": true,
+ "observed_at": "2026-12-05T05:00:00.000Z",
+ "verified_at": "2026-12-05T05:00:00.000Z",
+ "expires_at": "2026-12-08T05:00:00.000Z",
+ "source_type": "official_site",
+ "verified_by": "fixture",
+ "verification_status": "DA_XAC_MINH",
+ "can_xac_minh": false,
+ "district": "Hải Châu",
+ "location": "Địa điểm Đà Nẵng (fixture)",
+ "schedule_info": "19:00 - 21:00",
+ "events": [
+  {"id": "dated-1", "title": "Đêm nhạc fixture một", "source_url": "https://ticketbox.vn/fixture-1", "starts_at": "2026-12-12T19:00:00+07:00", "ends_at": "2026-12-12T21:00:00+07:00", "verified_price_vnd": 150000},
+  {"id": "dated-2", "title": "Workshop fixture hai", "source_url": "https://www.facebook.com/events/fixture-2", "starts_at": "2026-12-12T19:00:00+07:00", "ends_at": "2026-12-12T21:00:00+07:00", "verified_price_vnd": 0, "terms": "Miễn phí (fixture)"},
+  {"id": "dated-3", "title": "Hội chợ fixture ba", "source_url": "https://fair.example/events/fixture-3", "starts_at": "2026-12-13T19:00:00+07:00", "ends_at": "2026-12-13T21:00:00+07:00", "verified_price_vnd": 50000},
+  {"id": "dated-4", "title": "Nhạc sống fixture bốn", "source_url": "https://music.example/events/fixture-4", "starts_at": "2026-12-14T19:00:00+07:00", "ends_at": "2026-12-14T21:00:00+07:00", "verified_price_vnd": 20000, "terms": "Vé sinh viên 20.000đ (fixture)"},
+  {"id": "dated-5", "title": "Triển lãm fixture năm", "source_url": "https://fair.example/events/fixture-5", "starts_at": "2026-12-15T19:00:00+07:00", "ends_at": "2026-12-15T21:00:00+07:00", "verified_price_vnd": 0},
+  {"id": "dated-6", "title": "Đêm nhạc fixture sáu", "source_url": "https://ticketbox.vn/fixture-6", "starts_at": "2026-12-16T19:00:00+07:00", "ends_at": "2026-12-16T21:00:00+07:00", "verified_price_vnd": 100000},
+  {"id": "dated-7", "title": "Workshop fixture bảy", "source_url": "https://www.facebook.com/events/fixture-7", "starts_at": "2026-12-17T19:00:00+07:00", "ends_at": "2026-12-17T21:00:00+07:00", "verified_price_vnd": 30000},
+  {"id": "dated-8", "title": "Nhạc sống fixture tám", "source_url": "https://music.example/events/fixture-8", "starts_at": "2026-12-18T19:00:00+07:00", "ends_at": "2026-12-18T21:00:00+07:00", "verified_price_vnd": 40000}
+ ]
+}
