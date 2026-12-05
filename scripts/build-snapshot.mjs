@@ -1,4 +1,5 @@
 import {legalAndBrandSafetyGate, gateSafetyInput, safetyAudit, writeSafetyAudit} from '../lib/legal-and-brand-safety-gate.mjs';
+import {applyUsedConditionHygiene, sanitizeProductTitle} from '../lib/deal-title-hygiene.mjs';
 import {snapshotRatingFields} from '../lib/product-ratings.mjs';
 import {snapshotUsedGoPaths} from '../lib/snapshot-used-gopaths.mjs';
 import {catalogHygiene, catalogRejection, travelOfferKey} from '../lib/catalog-hygiene-and-diversity.mjs';
@@ -899,6 +900,10 @@ export function capVoucherShelf(shelf, rowsByKey, keepKeys = new Set(), max = VO
  // Derive every published item, including shield restorations and quick picks.
  // Only registry images that passed the existing rights/quality gate reach media.
  for (const s of shelves) for (const item of s.items) {
+  // 06/12 B1 (TĐH 05/12 03:05 & 03:20): đổi cụm cấm nghĩa bông hoa -> từ đồng nghĩa trước cổng NG-01; gắn tình trạng hàng cũ CellphoneS & bỏ giá gạch máy mới.
+  if (typeof item.title === 'string') item.title = sanitizeProductTitle(item.title);
+  if (typeof item.name === 'string') item.name = sanitizeProductTitle(item.name);
+  if (s.id === 'deals' || s.id === 'quick-picks') applyUsedConditionHygiene(item);
   // Q10-08: saving shown on the card = real list price minus current price; absent without sourced list-price evidence.
   delete item.saving_vnd;
   if (item.priceKind !== 'LISTING' && productSources.get(item.id)?.priceKind !== 'LISTING' && Number.isSafeInteger(item.price_original) && Number.isSafeInteger(item.priceVnd) && item.price_original > item.priceVnd) item.saving_vnd = item.price_original - item.priceVnd;

@@ -189,6 +189,9 @@ function buildValidatedOffer(raw, {now}) {
   return {drop: `GUARD_${guard.reason || 'REJECTED'}`, title};
  }
  const slug = slugify(raw.slug || `${raw.source}-${title}`);
+ const discountType = isUptoAmount
+  ? 'auto_apply'
+  : (hasShip && !hasMoney && !hasPct ? 'freeship' : (hasPct ? 'percent' : (hasMoney ? 'amount' : 'auto_apply')));
  return {
   offer: {
    id: `lazada:offer-${slug}`,
@@ -197,6 +200,7 @@ function buildValidatedOffer(raw, {now}) {
    title: title.length > 140 ? title.slice(0, 137) + '…' : title,
    code: null,
    kind: isUptoAmount ? 'AUTO_APPLY' : (hasShip && !hasMoney && !hasPct ? 'FREESHIP' : 'AUTO_APPLY'),
+   discount_type: discountType,
    scope: raw.scope === 'shop' ? 'shop' : (raw.scope === 'category' ? 'category' : 'platform_wide'),
    partner: raw.partner || detectPartner(title),
    ...(cleanDiscVnd ? {discount_vnd: cleanDiscVnd} : {}),

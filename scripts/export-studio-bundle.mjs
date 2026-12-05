@@ -43,6 +43,7 @@ import {rememberRatings, applyRatingMemory} from '../lib/rating-memory.mjs';
 import {copyGate, honestyGate, toneGate, viGate} from '../lib/copy-gate.mjs';
 import {buildCrossCompareForItem, normalizeComparePlatform, prepareCrossCatalogPool, SNAPSHOT_GO_PATH_RE} from '../lib/cross-compare.mjs';
 import {danangContext, recommendationOrder} from '../lib/danang-context-trigger.mjs';
+import {applyUsedConditionHygiene, sanitizeProductTitle, stripUnknownZeroMinSpendText} from '../lib/deal-title-hygiene.mjs';
 import {selectAffordableDeals} from '../lib/deal-price-band.mjs';
 import {attachDealsFinalPriceViews, attachSingleOfferFinalPriceViews, buildSingleOfferFinalPriceView, extractCouponPool} from '../lib/deals-final-price-view.mjs';
 import {buildDiscountEvidence, extractSocialProof} from '../lib/deal-evidence.mjs';
@@ -4014,17 +4015,21 @@ export async function exportStudioBundle({
    }
    if (!seenVCodes.has(code.toUpperCase()) && shVoucherShelf.items.length < SHOPEE_VOUCHERS_MAX) {
     seenVCodes.add(code.toUpperCase());
+    const rawTitle = String(c.title || c.description || `Mã ${code}`);
+    const rawDesc = String(c.description || c.title || `Mã ${code}`);
+    const cleanTitle = minKnown ? rawTitle : stripUnknownZeroMinSpendText(rawTitle);
+    const cleanDesc = minKnown ? rawDesc : stripUnknownZeroMinSpendText(rawDesc);
     shVoucherShelf.items.push({
      id: unifiedId,
      rank: shVoucherShelf.items.length + 1,
-     title: String(c.title || c.description || `Mã ${code}`),
+     title: cleanTitle,
      platform: 'shopee',
      image: null,
      source: {label: 'shopee.vn', url: shSourceUrl, checkedAt, goPath: route.goPath},
      expiresAt,
      refresh_by: expiresAt,
      expires_at: expiresAt,
-     reason: String(c.description || c.title || `Mã ${code}`),
+     reason: cleanDesc,
      status: 'AVAILABLE',
      statusReason: 'AFFILIATE_CAPTURE_VERIFIED',
      goPath: route.goPath,
@@ -4032,15 +4037,15 @@ export async function exportStudioBundle({
      terms: isFreeshipRow
       ? `Mã vận chuyển Shopee giảm tối đa ${fmtVnd(discVal)} cho đơn từ ${fmtVnd(minSpend ?? 0)}.`
       : (scopeNorm === 'shop'
-       ? `Chỉ áp tại gian hàng ${shopName || 'này'}.${minKnown && minSpend > 0 ? ` Đơn tối thiểu ${fmtVnd(minSpend)}.` : ''} ${String(c.description || '').trim()}`.trim()
-       : String(c.description || c.title || '').trim()),
+       ? `Chỉ áp tại gian hàng ${shopName || 'này'}.${minKnown && minSpend > 0 ? ` Đơn tối thiểu ${fmtVnd(minSpend)}.` : ''} ${cleanDesc}`.trim()
+       : cleanDesc),
      code,
      scope: scopeNorm,
      shop_id: c.shop_id ? String(c.shop_id) : null,
      ...(shopName ? {shop_name: shopName} : {}),
      min_spend: minSpend,
      min_known: minKnown,
-     ...(isFreeshipRow ? {kind: 'FREESHIP', max_discount: discVal} : (discVal > 0 ? {kind: 'AMOUNT', value: discVal, discount_vnd: discVal} : {})),
+     ...(isFreeshipRow ? {kind: 'FREESHIP', discount_type: 'freeship', max_discount: discVal} : (discVal > 0 ? {kind: 'AMOUNT', discount_type: 'amount', value: discVal, discount_vnd: discVal} : {})),
      freeshipHighlight: isFreeshipRow
     });
    }
@@ -4296,6 +4301,7 @@ export async function exportStudioBundle({
      terms: String(o.terms || `Áp trực tiếp trên Lazada${minTxt}. Hạn ${expIso.slice(8, 10)}/${expIso.slice(5, 7)}/${expIso.slice(0, 4)}.`),
      code: rawCode,
      kind: rawCode ? 'COPY_CODE' : (isUptoOnly ? 'AUTO_APPLY' : (isShip && !isPct && !o.discount_vnd ? 'FREESHIP' : (isPct ? 'PERCENT' : 'AUTO_APPLY'))),
+     discount_type: isUptoOnly ? 'auto_apply' : (isShip && !isPct && !o.discount_vnd ? 'freeship' : (isPct ? 'percent' : (Number.isSafeInteger(o.discount_vnd) && o.discount_vnd > 0 ? 'amount' : 'auto_apply'))),
      scope: o.scope === 'shop' ? 'shop' : (o.scope === 'category' ? 'category' : 'platform_wide'),
      freeshipHighlight: isShip && !isUptoOnly,
      ...(isUptoOnly ? {is_upto_only: true, ...(uptoCapVnd ? {upto: uptoCapVnd, upto_vnd: uptoCapVnd} : {})} : (Number.isSafeInteger(o.discount_vnd) && o.discount_vnd > 0 ? {discount_vnd: o.discount_vnd} : {})),
@@ -4419,6 +4425,7 @@ export async function exportStudioBundle({
      terms: String(o.terms || `Áp trực tiếp trên ứng dụng TikTok Shop${minTxt}. Hạn ${expIso.slice(8, 10)}/${expIso.slice(5, 7)}/${expIso.slice(0, 4)}.`),
      code: rawCode,
      kind: rawCode ? 'COPY_CODE' : (isUptoOnly ? 'AUTO_APPLY' : (isShip && !isPct && !o.discount_vnd ? 'FREESHIP' : (isPct ? 'PERCENT' : 'AUTO_APPLY'))),
+     discount_type: isUptoOnly ? 'auto_apply' : (isShip && !isPct && !o.discount_vnd ? 'freeship' : (isPct ? 'percent' : (Number.isSafeInteger(o.discount_vnd) && o.discount_vnd > 0 ? 'amount' : 'auto_apply'))),
      scope: o.scope === 'shop' ? 'shop' : (o.scope === 'category' ? 'category' : 'platform_wide'),
      freeshipHighlight: isShip && !isUptoOnly,
      ...(isUptoOnly ? {is_upto_only: true, ...(uptoCapVnd ? {upto: uptoCapVnd, upto_vnd: uptoCapVnd} : {})} : (Number.isSafeInteger(o.discount_vnd) && o.discount_vnd > 0 ? {discount_vnd: o.discount_vnd} : {})),
@@ -6681,16 +6688,22 @@ export async function exportStudioBundle({
     const sourceUrl = (typeof it.source?.url === 'string' && /^https:\/\//i.test(it.source.url))
      ? it.source.url
      : (isValidSnapshotDestUrl(route.destination_url) ? route.destination_url : `https://${DOMAIN_BY_PLATFORM[platKey]}`);
+    const rawLiveTitle = String(it.title || it.reason || '').slice(0, 300);
+    const rawLiveDesc = String(it.terms || it.reason || it.title || '').slice(0, 500);
+    const liveTitle = minKnown ? rawLiveTitle : stripUnknownZeroMinSpendText(rawLiveTitle);
+    const liveDesc = minKnown ? rawLiveDesc : stripUnknownZeroMinSpendText(rawLiveDesc);
+    const liveDiscountType = isUptoOnly ? 'auto_apply' : (isShip ? 'freeship' : (isPct ? 'percent' : (discVal > 0 ? 'amount' : 'auto_apply')));
     seenLiveCouponIds.add(cId);
     liveCouponsMulti.push({
      id: cId,
      domain: DOMAIN_BY_PLATFORM[platKey],
      platform: displayPlat,
      merchant: displayPlat,
-     title: String(it.title || it.reason || '').slice(0, 300),
-     description: String(it.terms || it.reason || it.title || '').slice(0, 500),
+     title: liveTitle,
+     description: liveDesc,
      code: rawCode,
      kind: rawCode ? 'COPY_CODE' : (isUptoOnly ? 'AUTO_APPLY' : (isShip ? 'FREESHIP' : 'AUTO_APPLY')),
+     discount_type: liveDiscountType,
      isFreeship: isShip,
      ...(isUptoOnly ? {is_upto_only: true} : {}),
      scope: liveScope,
@@ -7072,6 +7085,29 @@ export async function exportStudioBundle({
   const rv = attachReviews(snapshot, await readJsonOptional(join(sourceRoot, 'state/out/review-ledger.json')), {now});
   console.error('REVIEWS_ATTACHED ' + JSON.stringify(rv));
  } catch (e) { console.error('reviews skipped: ' + String(e?.message ?? e).slice(0, 80)); }
+ // 06/12 B1 (TĐH 05/12 03:05 & 03:20): vệ sinh cụm cấm nghĩa bông hoa trên mọi tên món & gắn nhãn hàng cũ CellphoneS (bỏ so giá máy mới).
+ {
+  const cleanRow = row => {
+   if (!row || typeof row !== 'object') return;
+   if (typeof row.title === 'string') row.title = sanitizeProductTitle(row.title);
+   if (typeof row.title_short === 'string') row.title_short = sanitizeProductTitle(row.title_short);
+   if (typeof row.name === 'string') row.name = sanitizeProductTitle(row.name);
+   applyUsedConditionHygiene(row);
+  };
+  for (const sh of snapshot.shelves ?? []) {
+   for (const it of sh?.items ?? []) {
+    if (!it || typeof it !== 'object') continue;
+    if (typeof it.title === 'string') it.title = sanitizeProductTitle(it.title);
+    if (typeof it.title_short === 'string') it.title_short = sanitizeProductTitle(it.title_short);
+    if (typeof it.name === 'string') it.name = sanitizeProductTitle(it.name);
+    if (sh.id === 'deals' || sh.id === 'quick-picks') applyUsedConditionHygiene(it);
+   }
+  }
+  for (const it of liveDealsMulti) cleanRow(it);
+  for (const it of snapshot.listingOffers ?? []) cleanRow(it);
+  for (const it of snapshot.heroDeck ?? []) cleanRow(it);
+  for (const it of snapshot.productDetails ?? []) cleanRow(it);
+ }
  const bundle = {
   schema: BUNDLE_SCHEMA,
   generatedAt,
