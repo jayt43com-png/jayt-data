@@ -43,7 +43,26 @@ for (const field of ['starts_at', 'ends_at', 'location', 'district', 'schedule_i
 test('ngày giờ: ranh giới hiện tại và ngày thứ 14 -> nhận đầu, loại cuối', () => {
  for (const [offset, kept] of [[-1, false], [0, true], [14 * DAY - 1, true], [14 * DAY, false]]) {
   const item = row({starts_at: new Date(now + offset).toISOString(), ends_at: new Date(now + offset + 3600000).toISOString()});
+  item.schedule_info = `${new Date(now + offset + 7 * 3600000).toISOString().slice(11, 16)} - ${new Date(now + offset + 8 * 3600000).toISOString().slice(11, 16)}`;
   assert.equal(collect([item]).records.length, Number(kept), String(offset));
+ }
+});
+
+test('giờ hiển thị: lệch giờ bắt đầu hoặc kết thúc -> giữ lại kiểm; khớp giờ Việt Nam -> nhận', () => {
+ for (const schedule_info of ['10:00 - 12:00', '18:00 - 21:00', '19:00 - 22:00', 'Không rõ giờ']) {
+  const item = row({schedule_info}), out = collect([item]);
+  assert.deepEqual(out.records, []);
+  assert.deepEqual(out.held, [{id: item.id, status: 'CHUA_XAC_MINH'}]);
+ }
+ for (const patch of [
+  {},
+  {starts_at: '2026-12-12T12:00:00Z', ends_at: '2026-12-12T14:00:00Z'},
+  {starts_at: '2026-12-12T20:00:00+08:00', ends_at: '2026-12-12T22:00:00+08:00'},
+  {starts_at: '2026-12-12T23:00:00+07:00', ends_at: '2026-12-13T01:00:00+07:00', schedule_info: '23:00 - 01:00'}
+ ]) {
+  const item = row(patch), out = collect([item]);
+  assert.deepEqual(out.held, []);
+  assert.equal(out.records[0].selection_reason, `${item.district} · ${item.schedule_info}`);
  }
 });
 
@@ -135,6 +154,20 @@ test('nối snapshot: ứng viên có ngày -> kệ có ngày, giá trả tiền
  }
  assert.equal(validateSnapshot(snapshot, schema, {now, allowFixtures: true}).status, 'PASS');
  assert.throws(() => buildSnapshot(input, {now}), /FIXTURE_FORBIDDEN/);
+});
+
+test('miễn phí thiếu terms: giữ giá 0 ở collector và thông tin miễn phí tới snapshot', () => {
+ const free = rows().find(item => item.verified_price_vnd === 0 && item.terms == null);
+ for (const item of [free, {...free, terms: null}]) {
+  const [record] = collect([item]).records;
+  assert.equal(record.price_vnd, 0);
+  assert.equal(record.terms, `${item.location} · Miễn phí`);
+  const snapshot = buildSnapshot({fixtureOnly: true, danangEventCandidates: [item]}, {now, allowFixtures: true});
+  const [visible] = snapshot.shelves.find(shelf => shelf.id === 'danang-events').items;
+  assert.equal(visible.terms, record.terms);
+  assert.equal(validateSnapshot(snapshot, schema, {now, allowFixtures: true}).status, 'PASS');
+ }
+ assert.equal(collect([row()]).records[0].terms, common.location);
 });
 
 test('nối tự động: collector được cloud và build gọi -> lịch hai giờ và đầu vào snapshot hiện hữu', async () => {
