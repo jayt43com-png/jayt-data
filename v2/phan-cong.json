@@ -1,0 +1,11 @@
+{
+  "fnb-promos-golden-gate": {
+    "owner": "jayt-data",
+    "job": "node scripts/venue-promos-job.mjs",
+    "detector": "node scripts/venue-promos-job.mjs --check-golden-gate",
+    "schedule": "feed-jobs.ps1; .github/workflows/feed-jobs.yml (2 giờ)",
+    "output": "state/out/venue-promos.json",
+    "minimum_active": 2,
+    "on_failure": "LEO_THANG; exit 1; giữ ưu đãi cũ còn hạn"
+  }
+}

@@ -6,6 +6,7 @@
 import { readFile, writeFile, mkdir, rename, readdir } from 'node:fs/promises';
 import { dirname, resolve } from 'node:path';
 import { pathToFileURL } from 'node:url';
+import { fetchGoldenGatePromos, checkGoldenGatePromos } from '../lib/golden-gate-promos.mjs';
 import {
   collectVenuePromos,
   extractDateWindowFromText,
@@ -231,8 +232,13 @@ export async function fetchAllPublicSources({ fetchImpl = fetch, now = Date.now(
     recordSource('pasgo-da-nang', 'https://pasgo.vn/da-nang', 0, 0, err.message);
   }
 
-  return { rawItems, sourceReports };
+  const goldenGate = await fetchGoldenGatePromos({fetchImpl, now, timeoutMs});
+  rawItems.push(...goldenGate.rawItems);
+  sourceReports.push(...goldenGate.sourceReports);
+  return { rawItems, sourceReports, goldenGateFailed: goldenGate.failed };
 }
+
+export function venuePromosExitCode(result) { return result.failed ? 1 : 0; }
 
 export async function runVenuePromosJob({
   root = '.',
@@ -247,6 +253,7 @@ export async function runVenuePromosJob({
   let rawItems = [];
   let sourceReports = [];
   let fixtureOnly = false;
+  let goldenGateFailed = false;
 
   if (fixtureFile) {
     fixtureOnly = true;
@@ -260,6 +267,7 @@ export async function runVenuePromosJob({
     const fetched = await fetchAllPublicSources({ fetchImpl, now, timeoutMs });
     rawItems = fetched.rawItems;
     sourceReports = fetched.sourceReports;
+    goldenGateFailed = fetched.goldenGateFailed;
     // Browser-rendered official pages (qa/fnb-promos-harvest.cjs) → state/inbox/fnb-promos/lotteria-<day>.json, fresh ≤ 36 h.
     const inboxDir = resolve(root, 'state/inbox/fnb-promos');
     let lotteriaPages = null;
@@ -288,25 +296,30 @@ export async function runVenuePromosJob({
 
   let report = collectVenuePromos(rawItems, { now, sourceReports });
   if (fixtureOnly) report = { ...report, fixtureOnly: true };
+  if (goldenGateFailed) report = {...report, escalation: 'LEO_THANG', golden_gate_reason: 'GOLDEN_GATE_SOURCE_HELD',
+    ...(report.status === 'READY' ? {status: 'HELD', reason: 'GOLDEN_GATE_SOURCE_HELD'} : {})};
 
   // Circuit breaker: on live failure (0 active items), keep still-unexpired previous items on disk with HELD status
   // while still marking this run as an error so feed-jobs/alerts fail loudly.
   let runFailed = report.status !== 'READY';
-  if (!fixtureOnly && report.summary.active_count === 0) {
+  if (!fixtureOnly && (report.summary.active_count === 0 || goldenGateFailed)) {
     const prev = await readJsonSafe(resolvedOut);
     const retained = prev ? selectActiveVenuePromos(prev, { now }) : [];
     if (retained.length > 0) {
+      const merged = collectVenuePromos([...report.items, ...retained], {now});
+      const items = merged.items;
       report = {
         ...report,
         status: 'HELD',
-        reason: 'ZERO_LIVE_PROMOS_RETAINED_PREVIOUS',
+        reason: goldenGateFailed && report.summary.active_count > 0 ? 'GOLDEN_GATE_SOURCE_HELD' : 'ZERO_LIVE_PROMOS_RETAINED_PREVIOUS',
         retained_previous: true,
-        items: retained,
+        items,
         summary: {
           ...report.summary,
-          active_count: retained.length,
-          chain_count: new Set(retained.map((x) => x.chain_id)).size,
-          chains: [...new Set(retained.map((x) => x.chain_id))].sort(),
+          active_count: items.length,
+          chain_count: new Set(items.map((x) => x.chain_id)).size,
+          chains: [...new Set(items.map((x) => x.chain_id))].sort(),
+          by_type: merged.summary.by_type,
         },
       };
     }
@@ -336,6 +349,12 @@ if (process.argv[1] && import.meta.url === pathToFileURL(process.argv[1]).href) 
   const now = nowArgIdx >= 0 && args[nowArgIdx + 1] ? Date.parse(args[nowArgIdx + 1]) : (useFixture ? Date.parse('2026-12-02T09:00:00+07:00') : Date.now());
 
   try {
+    if (args.includes('--check-golden-gate')) {
+      const result = checkGoldenGatePromos(await readJsonSafe(resolve(outFile)), {now});
+      console.log(JSON.stringify({status: result.failed ? 'HELD' : 'READY', ...result}));
+      if (result.failed) console.error('LEO_THANG GOLDEN_GATE_BELOW_MIN_ACTIVE');
+      process.exitCode = venuePromosExitCode(result);
+    } else {
     const { report, failed } = await runVenuePromosJob({
       outFile,
       fixtureFile: useFixture ? DEFAULT_FIXTURE : null,
@@ -354,9 +373,11 @@ if (process.argv[1] && import.meta.url === pathToFileURL(process.argv[1]).href) 
         outFile,
       })
     );
-    if (failed) process.exitCode = 1;
+    if (failed) console.error('LEO_THANG ' + (report.golden_gate_reason || report.reason || 'VENUE_PROMOS_HELD'));
+    process.exitCode = venuePromosExitCode({failed});
+    }
   } catch (err) {
-    console.error('VENUE_PROMOS_JOB_FAILED:', err.message);
+    console.error('LEO_THANG VENUE_PROMOS_JOB_FAILED:', err.message);
     process.exitCode = 1;
   }
 }

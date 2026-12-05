@@ -79,6 +79,10 @@ try {
   if ($Now) { $arguments += @('--now', $Now) }
   & node @arguments
   if ($LASTEXITCODE -ne 0) { throw 'FEED_JOBS_FAILED' }
+  if (-not $DryRun -and -not $InputFile) {
+   & node (Join-Path $PSScriptRoot 'scripts/venue-promos-job.mjs')
+   if ($LASTEXITCODE -ne 0) { throw 'LEO_THANG VENUE_PROMOS_FAILED' }
+  }
   # Independent, opt-in patch job; always dry-run, never writes D1.
   if ($DeeplinkBackfill) {
    $deeplinkArguments = @((Join-Path $PSScriptRoot 'scripts/deeplink-backfill-job.mjs'), '--dry-run', '--sql-file', $DeeplinkSqlFile, '--status-file', $DeeplinkStatusFile)
