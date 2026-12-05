@@ -36,6 +36,16 @@ test('phạm vi Golden Gate: ngoài Đà Nẵng hoặc loại trừ Đà Nẵng 
   }
   assert.deepEqual(parse({html: page.html.replace('Áp dụng tại Đà Nẵng.', '') + '<footer>Đà Nẵng</footer>'}), []);
 });
+test('phủ định Golden Gate: chưa áp dụng -> loại và không gắn badge Đà Nẵng', () => {
+  for (const scope of ['Chưa áp dụng tại Đà Nẵng.', 'Chưa áp dụng toàn quốc.', 'Áp dụng toàn quốc. Chưa áp dụng tại Đà Nẵng.']) {
+    const items = parse({html: page.html.replace('Áp dụng tại Đà Nẵng.', scope)});
+    assert.deepEqual(items, []);
+    const snapshot = {shelves: [{id: 'danang-places', items: [{title: 'GoGi House Đà Nẵng'}]}]};
+    attachVenuePromosToDanang(snapshot, {items}, {now});
+    assert.equal(snapshot.shelves[0].items[0].deal_badge, undefined);
+  }
+});
+
 test('hạn Golden Gate: ngày cuối còn hiệu lực, đúng nửa đêm Việt Nam -> loại', () => {
   assert.equal(parse({}, Date.parse('2026-12-31T16:59:59.999Z')).length, 1);
   assert.deepEqual(parse({}, Date.parse('2026-12-31T17:00:00Z')), []);
