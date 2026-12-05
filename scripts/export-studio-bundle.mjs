@@ -44,6 +44,8 @@ import {copyGate, honestyGate, toneGate, viGate} from '../lib/copy-gate.mjs';
 import {buildCrossCompareForItem, normalizeComparePlatform, prepareCrossCatalogPool, SNAPSHOT_GO_PATH_RE} from '../lib/cross-compare.mjs';
 import {danangContext, recommendationOrder} from '../lib/danang-context-trigger.mjs';
 import {applyUsedConditionHygiene, sanitizeProductTitle, stripUnknownZeroMinSpendText} from '../lib/deal-title-hygiene.mjs';
+import {classifyItemCategory, typeKeyOf} from '../lib/item-category.mjs';
+export {classifyItemCategory, typeKeyOf};
 import {selectAffordableDeals} from '../lib/deal-price-band.mjs';
 import {attachDealsFinalPriceViews, attachSingleOfferFinalPriceViews, buildSingleOfferFinalPriceView, extractCouponPool} from '../lib/deals-final-price-view.mjs';
 import {buildDiscountEvidence, extractSocialProof} from '../lib/deal-evidence.mjs';
@@ -634,37 +636,15 @@ const BROWSER_UA = 'Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36
 const moneyFmt = new Intl.NumberFormat('vi-VN');
 const fmtVnd = n => moneyFmt.format(Math.round(n)) + 'đ';
 
-const FEED_CATEGORY_MAP = Object.freeze({
- '4405': 'Chăm sóc cá nhân',
- '10550': 'Chăm sóc cá nhân',
- '10100539': 'Gia dụng',
- '8799': 'Thời trang'
-});
-
-function sanitizeCategoryLabel(rawCat) {
- if (typeof rawCat !== 'string') return null;
- const trimmed = rawCat.normalize('NFC').trim();
- if (!trimmed) return null;
- if (Object.hasOwn(FEED_CATEGORY_MAP, trimmed)) return FEED_CATEGORY_MAP[trimmed];
- if (/^\d+$/.test(trimmed)) return null;
- return trimmed;
-}
-
 function extractUnitAndCategory(title, existingCat) {
  const t = String(title || '');
- let category = sanitizeCategoryLabel(existingCat);
- if (!category) {
-  if (isHeroBook({title: t})) category = 'Sách';
-  else if (/\b(cáp|sạc|tai nghe|loa|chuột|bàn phím|apple watch|đồng hồ thông minh|kính cường lực|ốp lưng|giá đỡ|đế tản nhiệt|hub usb|đầu đọc thẻ|thẻ nhớ|ổ cứng|ống kính|đèn flash|đèn trợ sáng|chân máy ảnh|dây đeo|cọ vệ sinh tai nghe|remote|điều khiển)\b/iu.test(t)) category = 'Phụ kiện';
-  else if (/\b(kem chống nắng|sữa rửa mặt|nước tẩy trang|tẩy trang|serum|tinh chất|kem dưỡng|son|toner|mặt nạ|dầu gội|sữa tắm|dầu thân|bàn chải điện|máy sấy tóc|máy cạo râu|tăm nước|lăn khử mùi|gương trang điểm|che khuyết điểm|cọ quét mặt nạ|trộn mặt nạ)\b/iu.test(t)) category = 'Chăm sóc cá nhân';
-  else if (/\b(hộp bút|bút bi|bút chì|sổ tay|tập vở|balo|ba lô|túi chống sốc|thiệp|sticker|postcard)\b/iu.test(t)) category = 'Văn phòng phẩm';
-  else if (/\b(bình|ly|cốc|nồi|chảo|cây lau|chổi lau|máy hút bụi|máy giặt|máy sấy|tủ lạnh|tủ đông|tủ chăm sóc|tháp giặt|ấm đun|ấm siêu tốc|quạt|điều hòa|máy lạnh|đèn học|đèn bàn|đèn ngủ|đèn led|đèn sống ảo|ổ cắm|gối|chăn|nệm|khăn mặt|khăn tắm|khăn gội|nước xả|nước giặt|khuôn|tranh dán|decal dán bếp|ngôi sao dán)\b/iu.test(t)) category = 'Gia dụng';
-  else if (/\b(áo thun|áo khoác|áo sơ mi|áo giữ nhiệt|áo croptop|chân váy|quần jean|quần legging|kính mát|ví nữ|bông tai|khuyên tai)\b/iu.test(t)) category = 'Thời trang';
- }
+ const classified = classifyItemCategory(t, existingCat);
+ const category = classified.category;
+ const typeKey = classified.typeKey;
  const m = /\b(\d+(?:[.,]\d+)?)\s*(ml|lít|lit|kg|g|tờ)\b/iu.exec(t);
- if (!m) return {category, unit: null, quantity: null};
+ if (!m) return {category, typeKey, unit: null, quantity: null};
  // 04/12: '4G', '5G' (mạng di động, chữ G hoa) không phải gam -> 'Apple Watch 46mm 4G' từng ra 'Quy cách đóng gói 4 g'
- if (/^\d\s*G$/.test(m[0]) && Number(m[1]) <= 5) return {category, unit: null, quantity: null};
+ if (/^\d\s*G$/.test(m[0]) && Number(m[1]) <= 5) return {category, typeKey, unit: null, quantity: null};
  const q = Number(m[1].replace(',', '.'));
  const rawU = m[2].toLowerCase();
  const unit = rawU === 'lit' ? 'lít' : rawU;
@@ -672,7 +652,7 @@ function extractUnitAndCategory(title, existingCat) {
  const rawMult = packMatch ? Number(packMatch[1]) : 1;
  const mult = Number.isInteger(rawMult) && rawMult >= 2 && rawMult <= 24 ? rawMult : 1;
  const totalQ = Math.round(q * mult * 1000) / 1000;
- return Number.isFinite(totalQ) && totalQ > 0 ? {category, unit, quantity: totalQ} : {category, unit: null, quantity: null};
+ return Number.isFinite(totalQ) && totalQ > 0 ? {category, typeKey, unit, quantity: totalQ} : {category, typeKey, unit: null, quantity: null};
 }
 
 function extractShopeeShopIdFromUrl(rawUrl) {
@@ -1457,6 +1437,7 @@ function buildTierBDealFromRecord(row, route, localImagePath) {
   ...(social.rating_count ? {rating_count: social.rating_count, review_count: social.rating_count} : {}),
   ...(resolvedShopId ? {shop_id: resolvedShopId} : {}),
   ...(uc.category ? {category: uc.category} : {}),
+  ...(uc.typeKey ? {type_key: uc.typeKey} : {}),
   ...(uc.unit && uc.quantity ? {unit: uc.unit, quantity: uc.quantity} : {}),
   ...(typeof shortenTitle(title) === 'string' ? {title_short: shortenTitle(title)} : {})
  };
@@ -1481,6 +1462,8 @@ export function normalizeExistingDealItem(item, localImagePath, route, gate = nu
  const uc = extractUnitAndCategory(out.title, out.category);
  if (uc.category) out.category = uc.category;
  else delete out.category;
+ if (uc.typeKey) out.type_key = uc.typeKey;
+ else delete out.type_key;
  if (uc.unit && uc.quantity && (!out.unit || (out.unit === uc.unit && uc.quantity > out.quantity))) {
   out.unit = uc.unit;
   out.quantity = uc.quantity;
@@ -1557,6 +1540,7 @@ function buildListingOfferItem(row, route, localImagePath) {
   source: {label: 'tiktok.com', checkedAt, goPath: route.goPath, ...(resolveDealSourceUrl(row, 'tiktokshop', route) ? {url: resolveDealSourceUrl(row, 'tiktokshop', route)} : {})},
   expiresAt,
   ...(uc.category ? {category: uc.category} : {}),
+  ...(uc.typeKey ? {type_key: uc.typeKey} : {}),
   ...(uc.unit && uc.quantity ? {unit: uc.unit, quantity: uc.quantity} : {})
  };
  item.media = buildLocalMedia(item, localImagePath);
@@ -1958,10 +1942,12 @@ export function enrichProductDetails(snapshot, {links = [], now = Date.now()} = 
    const ckMs = parseTimeMs(item.source.checkedAt), expMs = parseTimeMs(item.expiresAt);
    if (!Number.isFinite(ckMs) || ckMs > now || now - ckMs > DEFAULT_SOURCE_MAX_AGE_MS || !Number.isFinite(expMs) || expMs <= now) continue;
    seenIds.add(item.id);
-   const rawCat = shelf.id === 'books' ? 'Sách' : (item.category || extractUnitAndCategory(item.title, null).category || 'Tiêu dùng');
+   const ucItem = classifyItemCategory(item.title, item.category, shelf.id === 'books' ? 'book' : '');
+   const rawCat = shelf.id === 'books' ? 'Sách' : (ucItem.category || 'Tiêu dùng');
    const category = copyGate(rawCat) ? rawCat : 'Tiêu dùng';
+   const typeKey = shelf.id === 'books' ? 'sach' : (item.type_key || ucItem.typeKey || null);
    const canonicalKey = item.canonical_group_key || `${plat}:${item.id}`;
-   entries.push({item, shelfId: shelf.id, plat, category, canonicalKey});
+   entries.push({item, shelfId: shelf.id, plat, category, typeKey, canonicalKey});
   }
  }
 
@@ -2009,14 +1995,23 @@ export function enrichProductDetails(snapshot, {links = [], now = Date.now()} = 
   }
 
   const seenSimGroup = new Set();
-  // 04/12 TĐH: nhóm 'Tiêu dùng' là nhóm gom chung (set quà ra áo thun, sách) -> bắt trùng ít nhất một cụm 2 chữ trong tên
-  const ownBig = e.category === 'Tiêu dùng' ? simBigrams(e.item.title) : null;
+  // 06/12 V2-11723: cung loai mon (type_key) uu tien ghep chinh xac; hai mon deu ro loai ma khac loai thi bo (khong goi y balo -> kem chong nang hay binh giu nhiet -> goi).
+  // Mon chua ro loai (hoac nhom chung 'Tieu dung') bat buoc trung it nhat mot cum 2 chu co nghia trong ten.
+  const ownBig = (!e.typeKey || e.category === 'Tiêu dùng') ? simBigrams(e.item.title) : null;
   const similar = entries
-   .filter(o => o.item.id !== e.item.id && o.category === e.category && o.canonicalKey !== e.canonicalKey &&
-    (!ownBig || [...simBigrams(o.item.title)].some(k => ownBig.has(k))) &&
-    hasActionProof(o.item.goPath) &&
-    o.item.priceVnd >= e.item.priceVnd * 0.8 && o.item.priceVnd <= e.item.priceVnd * 1.2 &&
-    !seenSimGroup.has(o.canonicalKey) && seenSimGroup.add(o.canonicalKey))
+   .filter(o => {
+    if (o.item.id === e.item.id || o.canonicalKey === e.canonicalKey) return false;
+    if (!hasActionProof(o.item.goPath)) return false;
+    if (o.item.priceVnd < e.item.priceVnd * 0.8 || o.item.priceVnd > e.item.priceVnd * 1.2) return false;
+    if (e.typeKey && o.typeKey) {
+     if (o.typeKey !== e.typeKey) return false;
+    } else {
+     if (o.category !== e.category) return false;
+     const refBig = ownBig || simBigrams(e.item.title);
+     if (![...simBigrams(o.item.title)].some(k => refBig.has(k))) return false;
+    }
+    return !seenSimGroup.has(o.canonicalKey) && seenSimGroup.add(o.canonicalKey);
+   })
    .slice(0, 4)
    .map(toDetailPrice);
 
@@ -2024,6 +2019,7 @@ export function enrichProductDetails(snapshot, {links = [], now = Date.now()} = 
    itemId: e.item.id,
    canonical_group_key: e.canonicalKey,
    category: e.category,
+   ...(e.typeKey ? {type_key: e.typeKey} : {}),
    source: e.item.source,
    observed_at: e.item.source.checkedAt,
    expiresAt: e.item.expiresAt,
@@ -3529,6 +3525,7 @@ export async function exportStudioBundle({
    ...(social.rating_count ? {rating_count: social.rating_count, review_count: social.rating_count} : {}),
    ...(plat === 'tiki' ? {shop_id: 'tiki-trading'} : {}),
    ...(uc.category ? {category: uc.category} : {}),
+   ...(uc.typeKey ? {type_key: uc.typeKey} : {}),
    ...(uc.unit && uc.quantity ? {unit: uc.unit, quantity: uc.quantity} : {}),
    ...(typeof shortenTitle(title) === 'string' ? {title_short: shortenTitle(title)} : {})
   };
