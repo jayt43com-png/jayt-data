@@ -1,8 +1,8 @@
 {
   "schema": "jayt-venue-promos-v1",
-  "generated_at": "2026-12-05T00:44:33.346Z",
+  "generated_at": "2026-12-05T04:42:44.915Z",
   "as_of_vn": "2026-12-05",
-  "status": "READY",
+  "status": "HELD",
   "summary": {
     "active_count": 17,
     "chain_count": 8,
@@ -119,6 +119,34 @@
       "candidates": 5
     },
     {
+      "source_id": "golden-gate-gogi",
+      "url": "https://gogi.com.vn/",
+      "http_status": 200,
+      "candidates": 0,
+      "failures": 0
+    },
+    {
+      "source_id": "golden-gate-kichi-kichi",
+      "url": "https://kichi.com.vn/",
+      "http_status": 200,
+      "candidates": 0,
+      "failures": 0
+    },
+    {
+      "source_id": "golden-gate-manwah",
+      "url": "https://manwah.com.vn/",
+      "http_status": 200,
+      "candidates": 0,
+      "failures": 0
+    },
+    {
+      "source_id": "golden-gate-sumo-bbq",
+      "url": "https://sumobbq.com.vn/",
+      "http_status": 526,
+      "candidates": 0,
+      "failures": 1
+    },
+    {
       "source_id": "lotteria-official",
       "url": "https://www.lotteria.vn/promotion",
       "http_status": 200,
@@ -144,7 +172,7 @@
       "expires_at": "2026-12-06",
       "source": "dominos.vn",
       "source_url": "https://dominos.vn/promotion-listing/bogo-digital",
-      "observed_at": "2026-12-05T00:44:33.346Z",
+      "observed_at": "2026-12-05T04:42:44.915Z",
       "official_source": true,
       "promo_image": {
         "src": "/img/8a3b40a3c8.webp",
@@ -153,7 +181,7 @@
         "credit": "Domino's Pizza",
         "ocr_match": "BUY 1",
         "kind": "tờ khuyến mãi chính thức",
-        "checked_at": "2026-12-05T00:49:55.817Z"
+        "checked_at": "2026-12-05T04:49:51.480Z"
       }
     },
     {
@@ -179,7 +207,7 @@
       "expires_at": "2026-12-30",
       "source": "2ly.vn",
       "source_url": "https://2ly.vn/highlands-coffee#ma-22",
-      "observed_at": "2026-12-05T00:44:33.346Z",
+      "observed_at": "2026-12-05T04:42:44.915Z",
       "official_source": false
     },
     {
@@ -205,7 +233,7 @@
       "expires_at": "2026-12-30",
       "source": "2ly.vn",
       "source_url": "https://2ly.vn/highlands-coffee#ma-21",
-      "observed_at": "2026-12-05T00:44:33.346Z",
+      "observed_at": "2026-12-05T04:42:44.915Z",
       "official_source": false
     },
     {
@@ -231,7 +259,7 @@
       "expires_at": "2026-12-30",
       "source": "2ly.vn",
       "source_url": "https://2ly.vn/highlands-coffee#ma-20",
-      "observed_at": "2026-12-05T00:44:33.346Z",
+      "observed_at": "2026-12-05T04:42:44.915Z",
       "official_source": false
     },
     {
@@ -253,7 +281,7 @@
       "expires_at": "2026-12-31",
       "source": "2ly.vn",
       "source_url": "https://2ly.vn/highlands-coffee#ma-7",
-      "observed_at": "2026-12-05T00:44:33.346Z",
+      "observed_at": "2026-12-05T04:42:44.915Z",
       "official_source": false
     },
     {
@@ -281,7 +309,7 @@
       "expires_at": "2026-12-30",
       "source": "2ly.vn",
       "source_url": "https://2ly.vn/highlands-coffee#ma-18",
-      "observed_at": "2026-12-05T00:44:33.346Z",
+      "observed_at": "2026-12-05T04:42:44.915Z",
       "official_source": false
     },
     {
@@ -309,7 +337,7 @@
       "expires_at": "2026-12-30",
       "source": "2ly.vn",
       "source_url": "https://2ly.vn/highlands-coffee#ma-17",
-      "observed_at": "2026-12-05T00:44:33.346Z",
+      "observed_at": "2026-12-05T04:42:44.915Z",
       "official_source": false
     },
     {
@@ -337,7 +365,7 @@
       "expires_at": "2026-12-30",
       "source": "2ly.vn",
       "source_url": "https://2ly.vn/highlands-coffee#ma-16",
-      "observed_at": "2026-12-05T00:44:33.346Z",
+      "observed_at": "2026-12-05T04:42:44.915Z",
       "official_source": false
     },
     {
@@ -365,7 +393,7 @@
       "expires_at": "2026-12-30",
       "source": "2ly.vn",
       "source_url": "https://2ly.vn/highlands-coffee#ma-15",
-      "observed_at": "2026-12-05T00:44:33.346Z",
+      "observed_at": "2026-12-05T04:42:44.915Z",
       "official_source": false
     },
     {
@@ -388,7 +416,7 @@
       "expires_at": "2026-12-31",
       "source": "2ly.vn",
       "source_url": "https://2ly.vn/katinat#ma-12",
-      "observed_at": "2026-12-05T00:44:33.346Z",
+      "observed_at": "2026-12-05T04:42:44.915Z",
       "official_source": false
     },
     {
@@ -410,7 +438,7 @@
       "expires_at": "2027-02-17",
       "source": "phuclong.com.vn",
       "source_url": "https://phuclong.com.vn/khuyen-mai/-20261201065900",
-      "observed_at": "2026-12-05T00:44:33.346Z",
+      "observed_at": "2026-12-05T04:42:44.915Z",
       "official_source": true,
       "promo_image": {
         "src": "/img/697bf3ccef.webp",
@@ -419,7 +447,7 @@
         "credit": "Phúc Long Coffee & Tea",
         "ocr_match": "105.000",
         "kind": "tờ khuyến mãi chính thức",
-        "checked_at": "2026-12-05T00:49:57.518Z"
+        "checked_at": "2026-12-05T04:49:53.870Z"
       }
     },
     {
@@ -441,7 +469,7 @@
       "expires_at": "2026-12-06",
       "source": "pizzahut.vn",
       "source_url": "https://pizzahut.vn/",
-      "observed_at": "2026-12-05T00:44:33.346Z",
+      "observed_at": "2026-12-05T04:42:44.915Z",
       "official_source": true,
       "recheck_daily": true,
       "badge_text": "Thành viên giảm 50% pizza nhỏ"
@@ -471,7 +499,7 @@
       "expires_at": "2026-12-30",
       "source": "2ly.vn",
       "source_url": "https://2ly.vn/highlands-coffee#ma-19",
-      "observed_at": "2026-12-05T00:44:33.346Z",
+      "observed_at": "2026-12-05T04:42:44.915Z",
       "official_source": false
     },
     {
@@ -495,7 +523,7 @@
       "expires_at": "2026-12-31",
       "source": "2ly.vn",
       "source_url": "https://2ly.vn/highlands-coffee#ma-14",
-      "observed_at": "2026-12-05T00:44:33.346Z",
+      "observed_at": "2026-12-05T04:42:44.915Z",
       "official_source": false
     },
     {
@@ -517,7 +545,7 @@
       "expires_at": "2026-12-31",
       "source": "lotteria.vn",
       "source_url": "https://www.lotteria.vn/promotion/memberday-th-4-ng-p-deal-vip-gi-m-20-member-gi-m-10",
-      "observed_at": "2026-12-05T00:44:33.346Z",
+      "observed_at": "2026-12-05T04:42:44.915Z",
       "official_source": true,
       "badge_text": "Thành viên giảm 10–20% thứ 4"
     },
@@ -539,7 +567,7 @@
       "expires_at": "2026-12-31",
       "source": "pasgo.vn",
       "source_url": "https://pasgo.vn/nha-hang/sushi-world-phan-boi-chau-4731",
-      "observed_at": "2026-12-05T00:44:33.346Z",
+      "observed_at": "2026-12-05T04:42:44.915Z",
       "official_source": false
     },
     {
@@ -550,7 +578,8 @@
       "title": "Thai Market Đà Nẵng giảm 15% thực đơn tại Đà Nẵng",
       "promo_type": "pct",
       "promo_label": "Giảm phần trăm",
-      "promo_badge": "Giảm 15% · hạn 31/12",
+      "promo_badge": "Giảm tối đa 100.000đ (15%) · hạn 31/12",
+      "discount_vnd": 100000,
       "discount_pct": 15,
       "conditions": "Áp dụng đến hết 31/12/2026 Sản phẩm Ưu đãi Áp dụng Tất cả menu Giảm 5% (tối đa 100.000đ ) Đặt bàn trước 24 tiếng so với",
       "da_nang_branches": [
@@ -560,10 +589,14 @@
       "expires_at": "2026-12-31",
       "source": "pasgo.vn",
       "source_url": "https://pasgo.vn/nha-hang/thai-market-restaurant-yen-bai-5615",
-      "observed_at": "2026-12-05T00:44:33.346Z",
+      "observed_at": "2026-12-05T04:42:44.915Z",
       "official_source": false
     }
   ],
+  "escalation": "LEO_THANG",
+  "golden_gate_reason": "GOLDEN_GATE_SOURCE_HELD",
+  "reason": "GOLDEN_GATE_SOURCE_HELD",
+  "retained_previous": true,
   "approved_fnb_campaigns": [
     {
       "campaign_id": "6957824399262393441",
