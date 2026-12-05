@@ -1,0 +1,450 @@
+{
+ "note": "Rut gon tu https://external.ggg.systems/get-posts?provinceId=2 va restaurantData cua https://gogi.com.vn/ luc 05/12/2026",
+ "restaurants": [
+  {
+   "code": 90,
+   "name": "GoGi House Vincom Đà Nẵng",
+   "address": "L4-19+20 TTTM Vincom Đà Nẵng, Đường Ngô Quyền, Phường An Hải, Thành phố Đà Nẵng, Việt Nam",
+   "brandId": 7,
+   "provinceId": 2,
+   "isActive": 1
+  },
+  {
+   "code": 219,
+   "name": "Gogi House Nguyễn Văn Linh",
+   "address": "Lô A5 Nguyễn Văn Linh, Phường Hải Châu, Thành phố Đà Nẵng, Việt Nam",
+   "brandId": 7,
+   "provinceId": 2,
+   "isActive": 1
+  },
+  {
+   "code": 260,
+   "name": "Gogi House Lotte Đà Nẵng",
+   "address": "Lô 1F-06 Tầng 1 Trung tâm thương mại Lotte Mart Đà Nẵng, số 6 đường Nại Nam, Phường Hoà Cường, Thành phố Đà Nẵng, Việt Nam",
+   "brandId": 7,
+   "provinceId": 2,
+   "isActive": 1
+  },
+  {
+   "code": 984,
+   "name": "GoGi House Aeon Mall Đà Nẵng",
+   "address": "Lô T309-1 Tầng 3, Aeon Mall Đà Nẵng Thanh Khê, số 46 Điện Biên Phủ, P.Thanh Khê, Tp.Đà Nẵng",
+   "brandId": 7,
+   "provinceId": 2,
+   "isActive": 1
+  },
+  {
+   "code": 175,
+   "name": "Kichi-Kichi Vincom Đà Nẵng",
+   "address": "L4-15+16 TTTM Vincom Đà Nẵng, Đường Ngô Quyền, Phường An Hải, Thành phố Đà Nẵng, Việt Nam",
+   "brandId": 2,
+   "provinceId": 2,
+   "isActive": 1
+  },
+  {
+   "code": 982,
+   "name": "Kichi-Kichi Aeon Mall Đà Nẵng",
+   "address": "Lô T309-3 Tầng 3, Aeon Mall Đà Nẵng Thanh Khê, số 46 Điện Biên Phủ, P.Thanh Khê, Tp.Đà Nẵng",
+   "brandId": 2,
+   "provinceId": 2,
+   "isActive": 1
+  },
+  {
+   "code": 712,
+   "name": "iSushi Vincom Đà Nẵng",
+   "address": "Lô L4-07C, Tầng L4 Trung Tâm Thương Mại Vincom Plaza Ngô Quyền Đà Nẵng, số 910A Ngô Quyền, Phường An Hải, Thành phố Đà Nẵng, Việt Nam",
+   "brandId": 6,
+   "provinceId": 2,
+   "isActive": 1
+  },
+  {
+   "code": 963,
+   "name": "iSushi 2 tháng 9 Đà Nẵng",
+   "address": "Lô B4, B5 khu 3-2, khu dân cư, khách sạn, căn hộ và TMDV 2/9, P.Hải Châu, Tp.Đà Nẵng",
+   "brandId": 6,
+   "provinceId": 2,
+   "isActive": 1
+  },
+  {
+   "code": 178,
+   "name": "SUMOGOYA Vincom Đà Nẵng",
+   "address": "L4-12+13+14 TTTM Vincom Đà Nẵng, Đường Ngô Quyền, Phường An Hải, Thành phố Đà Nẵng, Việt Nam",
+   "brandId": 3,
+   "provinceId": 2,
+   "isActive": 1
+  },
+  {
+   "code": 89,
+   "name": "Crystal Jade Vincom Đà Nẵng",
+   "address": "L4-21+22 TTTM Vincom Đà Nẵng, Đường Ngô Quyền, Phường An Hải, Thành phố Đà Nẵng, Việt Nam",
+   "brandId": 15,
+   "provinceId": 2,
+   "isActive": 1
+  },
+  {
+   "code": 330,
+   "name": "Manwah Vincom Đà Nẵng",
+   "address": "L4-10+11 TTTM Vincom Đà Nẵng, Đường Ngô Quyền, Phường An Hải, Thành phố Đà Nẵng, Việt Nam",
+   "brandId": 27,
+   "provinceId": 2,
+   "isActive": 1
+  },
+  {
+   "code": 983,
+   "name": "Manwah Aeon Mall Đà Nẵng",
+   "address": "Lô T308 Tầng 3, Aeon Mall Đà Nẵng Thanh Khê, số 46 Điện Biên Phủ, P.Thanh Khê, Tp.Đà Nẵng",
+   "brandId": 27,
+   "provinceId": 2,
+   "isActive": 1
+  },
+  {
+   "code": 981,
+   "name": "CLOUD POT Aeon Mall Đà Nẵng",
+   "address": "Lô T309-2 Tầng 3, Aeon Mall Đà Nẵng Thanh Khê, số 46 Điện Biên Phủ, P.Thanh Khê, Tp.Đà Nẵng",
+   "brandId": 52,
+   "provinceId": 2,
+   "isActive": 1
+  },
+  {
+   "code": 962,
+   "name": "Dao Niu Guo 2 tháng 9 Đà Nẵng",
+   "address": "Lô B4, B5 khu 3-2, khu dân cư, khách sạn, căn hộ và TMDV 2/9, P.Hải Châu, Tp.Đà Nẵng",
+   "brandId": 73,
+   "provinceId": 2,
+   "isActive": 1
+  },
+  {
+   "code": 65,
+   "name": "Gogi House Quang Trung Nghệ An",
+   "address": "45 Quang Trung, Phường Trường Vinh, Tỉnh Nghệ An",
+   "brandId": 7,
+   "provinceId": 42,
+   "isActive": 1
+  },
+  {
+   "code": 474,
+   "name": "Gogi House Estella",
+   "address": "Gian hàng L3-10A, Estella Place, 88 Song Hành, Phường An Khánh, Thành phố Hồ Chí Minh, Việt Nam",
+   "brandId": 7,
+   "provinceId": 6,
+   "isActive": 1
+  },
+  {
+   "code": 81,
+   "name": "Gogi House Vincom Lê Thánh Tôn",
+   "address": "B3-23-24 Tòa nhà Vincom Center, 70-72 Lê Thánh Tôn, Phường Sài Gòn, Thành phố Hồ Chí Minh, Việt Nam",
+   "brandId": 7,
+   "provinceId": 6,
+   "isActive": 1
+  },
+  {
+   "code": 189,
+   "name": "Gogi House Saigon Centre Lê Lợi",
+   "address": "Gian hàng L5-08C, Trung tâm mua sắm Saigon Centre, 67 Lê Lợi, Phường Sài Gòn, Thành phố Hồ Chí Minh, Việt Nam",
+   "brandId": 7,
+   "provinceId": 6,
+   "isActive": 1
+  }
+ ],
+ "posts": [
+  {
+   "id": "08debfcc-7e53-4101-8f02-2345b4a9eb48",
+   "number": "PRO-19920",
+   "title": "Coupon 50.000VNĐ",
+   "condition": "<p style=\"font-size: 18pt;\"><span style=\"font-size: 18pt;\">- Được áp dụng tại toàn bộ hệ thống nhà hàng Golden Gate, đặt hàng trên app Golden Gate và qua dịch vụ GDeli.vn toàn quốc (Không áp dụng đối với nhãn hàng The Coffee Inn, Flychef, iCook, Universal Tea, Universal Coffee và các nhãn hàng đối tác).</span></p>\n<p style=\"font-size: 18pt;\"><span style=\"font-size: 18pt;\">- Được áp dụng song song với các ưu đãi mặc định cho thành viên như: tích lũy nâng hạng, ưu đãi sinh nhật.</span></p>\n<p style=\"font-size: 18pt;\"><span style=\"font-size: 18pt;\">- Được áp dụng song song với các coupon được quy đổi trên app Golden Gate.</span></p>\n<p style=\"font-size: 18pt;\"><span style=\"font-size: 18pt;\">- Sau khi sử dụng coupon có trên app, khách hàng thành viên vẫn được tích lũy nâng hạng và tích lũy G-Coin (tích ví) dựa trên số tiền khách hàng thực trả sau khi giảm trừ coupon.</span></p>\n<p style=\"font-size: 18pt;\"><span style=\"font-size: 18pt;\">- Coupon sẽ hết hạn sau 30 ngày kể từ ngày đổi ưu đãi.</span></p>\n<p style=\"font-size: 18pt;\"><span style=\"font-size: 18pt;\">- Giá trị giảm trừ trước thuế VAT.</span></p>\n<p style=\"font-size: 18pt;\"><span style=\"font-size: 18pt;\">- Hạn mức thanh toán tối đa 50% giá trị hóa đơn, không hoàn lại tiền thừa.</span></p>\n<p style=\"font-size: 18pt;\"><span style=\"font-size: 18pt;\">- Không xuất hóa đơn đỏ phần coupon, chỉ xuất hóa đơn đỏ tiền thực tế khách hàng trả.</span></p>",
+   "appliedLocation": "<p style=\"font-size: 18pt;\"><span style=\"font-size: 18pt;\" data-teams=\"true\">Các nhà hàng Golden Gate toàn quốc (trừ Vinh, Hà Tĩnh và các nhà hàng đối tác)</span></p>",
+   "brandIds": [
+    "1",
+    "81",
+    "45",
+    "52",
+    "15",
+    "73",
+    "9",
+    "7",
+    "54",
+    "60",
+    "13",
+    "6",
+    "12",
+    "2",
+    "70",
+    "56",
+    "27",
+    "57",
+    "79",
+    "61",
+    "24",
+    "3",
+    "71",
+    "44",
+    "4",
+    "46",
+    "69",
+    "32"
+   ],
+   "startDate": "2026-06-04 00:00:00",
+   "endDate": "2100-12-31 23:59:59",
+   "status": "Published",
+   "restaurants": [
+    65,
+    81,
+    175,
+    189,
+    90,
+    219,
+    89,
+    330,
+    178,
+    260,
+    712,
+    474,
+    963,
+    962,
+    981,
+    982,
+    984,
+    983
+   ]
+  },
+  {
+   "id": "08debfcd-004f-42b4-8d08-53fbd122562e",
+   "number": "PRO-19921",
+   "title": "Coupon 100.000VNĐ",
+   "condition": "<p style=\"font-size: 18pt;\"><span style=\"font-size: 18pt;\">- Được áp dụng tại toàn bộ hệ thống nhà hàng Golden Gate, đặt hàng trên app Golden Gate và qua dịch vụ GDeli.vn toàn quốc (Không áp dụng đối với nhãn hàng The Coffee Inn, Flychef, iCook, Universal Tea, Universal Coffee và các nhãn hàng đối tác).</span></p>\n<p style=\"font-size: 18pt;\"><span style=\"font-size: 18pt;\">- Được áp dụng song song với các ưu đãi mặc định cho thành viên như: tích lũy nâng hạng, ưu đãi sinh nhật.</span></p>\n<p style=\"font-size: 18pt;\"><span style=\"font-size: 18pt;\">- Được áp dụng song song với các coupon được quy đổi trên app Golden Gate.</span></p>\n<p style=\"font-size: 18pt;\"><span style=\"font-size: 18pt;\">- Sau khi sử dụng coupon có trên app, khách hàng thành viên vẫn được tích lũy nâng hạng và tích lũy G-Coin (tích ví) dựa trên số tiền khách hàng thực trả sau khi giảm trừ coupon.</span></p>\n<p style=\"font-size: 18pt;\"><span style=\"font-size: 18pt;\">- Chương trình sẽ hết hạn sau 30 ngày kể từ ngày đổi ưu đãi.</span></p>\n<p style=\"font-size: 18pt;\"><span style=\"font-size: 18pt;\">- Giá trị giảm trừ trước thuế VAT.</span></p>\n<p style=\"font-size: 18pt;\"><span style=\"font-size: 18pt;\">- Hạn mức thanh toán tối đa 50% giá trị hóa đơn, không hoàn lại tiền thừa.</span></p>\n<p style=\"font-size: 18pt;\"><span style=\"font-size: 18pt;\">- Không xuất hóa đơn đỏ phần coupon, chỉ xuất hóa đơn đỏ tiền thực tế khách hàng trả.</span></p>",
+   "appliedLocation": "<p style=\"font-size: 18pt;\"><span style=\"font-size: 18pt;\">Toàn bộ hệ thống nhà hàng Golden Gate, đặt hàng trên app Golden Gate và qua dịch vụ GDeli.vn toàn quốc.</span></p>\n<p style=\"font-size: 18pt;\"><span style=\"font-size: 18pt;\">Không áp dụng đối với nhãn hàng The Coffee Inn, Flychef, iCook, Universal Tea, Universal Coffee và các nhãn hàng đối tác.</span></p>",
+   "brandIds": [
+    "1",
+    "81",
+    "45",
+    "52",
+    "15",
+    "73",
+    "9",
+    "7",
+    "54",
+    "60",
+    "13",
+    "6",
+    "12",
+    "2",
+    "70",
+    "56",
+    "27",
+    "57",
+    "79",
+    "61",
+    "24",
+    "3",
+    "71",
+    "44",
+    "4",
+    "46",
+    "69",
+    "32"
+   ],
+   "startDate": "2026-06-04 00:00:00",
+   "endDate": "2100-12-31 23:59:59",
+   "status": "Published",
+   "restaurants": [
+    65,
+    474,
+    81,
+    175,
+    189,
+    90,
+    219,
+    89,
+    330,
+    178,
+    260,
+    712,
+    963,
+    962,
+    981,
+    982,
+    984,
+    983
+   ]
+  },
+  {
+   "id": "08debfcd-597d-4d23-8ea8-1bdd4f128d08",
+   "number": "PRO-19922",
+   "title": "Coupon 200.000VNĐ",
+   "condition": "<p style=\"font-size: 18pt;\"><span style=\"font-size: 18pt;\">- Được áp dụng tại toàn bộ hệ thống nhà hàng Golden Gate, đặt hàng trên app Golden Gate và qua dịch vụ GDeli.vn toàn quốc (Không áp dụng đối với nhãn hàng The Coffee Inn, Flychef, iCook, Universal Tea, Universal Coffee và các nhãn hàng đối tác).</span></p>\n<p style=\"font-size: 18pt;\"><span style=\"font-size: 18pt;\">- Được áp dụng song song với các ưu đãi mặc định cho thành viên như: tích lũy nâng hạng, ưu đãi sinh nhật.</span></p>\n<p style=\"font-size: 18pt;\"><span style=\"font-size: 18pt;\">- Được áp dụng song song với các coupon được quy đổi trên app Golden Gate.</span></p>\n<p style=\"font-size: 18pt;\"><span style=\"font-size: 18pt;\">- Sau khi sử dụng coupon có trên app, khách hàng thành viên vẫn được tích lũy nâng hạng và tích lũy G-Coin (tích ví) dựa trên số tiền khách hàng thực trả sau khi giảm trừ coupon.</span></p>\n<p style=\"font-size: 18pt;\"><span style=\"font-size: 18pt;\">- Chương trình sẽ hết hạn sau 30 ngày kể từ ngày đổi ưu đãi.</span></p>\n<p style=\"font-size: 18pt;\"><span style=\"font-size: 18pt;\">- Giá trị giảm trừ trước thuế VAT.</span></p>\n<p style=\"font-size: 18pt;\"><span style=\"font-size: 18pt;\">- Hạn mức thanh toán tối đa 50% giá trị hóa đơn, không hoàn lại tiền thừa.</span></p>\n<p style=\"font-size: 18pt;\"><span style=\"font-size: 18pt;\">- Không xuất hóa đơn đỏ phần coupon, chỉ xuất hóa đơn đỏ tiền thực tế khách hàng trả.</span></p>",
+   "appliedLocation": "<p style=\"font-size: 18pt;\"><span data-teams=\"true\">Các nhà hàng Golden Gate toàn quốc (trừ Vinh, Hà Tĩnh và các nhà hàng đối tác)</span></p>",
+   "brandIds": [
+    "1",
+    "81",
+    "45",
+    "52",
+    "15",
+    "73",
+    "9",
+    "7",
+    "54",
+    "60",
+    "13",
+    "6",
+    "12",
+    "2",
+    "70",
+    "56",
+    "27",
+    "57",
+    "79",
+    "61",
+    "24",
+    "3",
+    "71",
+    "44",
+    "4",
+    "46",
+    "69",
+    "32"
+   ],
+   "startDate": "2026-06-04 00:00:00",
+   "endDate": "2100-12-31 23:59:59",
+   "status": "Published",
+   "restaurants": [
+    65,
+    474,
+    81,
+    175,
+    189,
+    90,
+    219,
+    89,
+    330,
+    178,
+    260,
+    712,
+    963,
+    962,
+    981,
+    982,
+    984,
+    983
+   ]
+  },
+  {
+   "id": "08dedb59-b974-48ea-87d3-0837e2342e55",
+   "number": "PRO-21003",
+   "title": "TIỆC NGON ĐẾN 0 ĐỒNG THẬT DỄ DÀNG KHI CHI TIÊU BẰNG U-POINT TẠI GOLDEN GATE",
+   "condition": "<p><strong><span style=\"font-size: 18pt;\">1. Trừ trực tiếp tr&ecirc;n h&oacute;a đơn:</span></strong><br /><span style=\"font-size: 18pt;\">Bạn c&oacute; thể d&ugrave;ng to&agrave;n bộ số điểm <strong>U-Point </strong>đang c&oacute; hoặc linh hoạt chọn số điểm tuỳ &yacute; để thanh to&aacute;n ho&aacute; đơn tại nh&agrave; h&agrave;ng, kh&ocirc;ng cần quy đổi phức tạp.</span><br /><span style=\"font-size: 18pt;\">&bull; Mở app <strong>Techcombank OneU</strong> -&gt; Qu&eacute;t m&atilde; QR thanh to&aacute;n tại nh&agrave; h&agrave;ng Golden Gate -&gt; Chọn ti&ecirc;u điểm U-Point -&gt; Chọn d&ugrave;ng U-Point linh hoạt theo số tiền bạn muốn. Tiền sẽ được trừ thẳng v&agrave;o h&oacute;a đơn của bạn <strong>(1 điểm = 1 VNĐ)</strong></span></p>\n<p><strong><span style=\"font-size: 18pt;\">&bull; Nếu bạn c&oacute; điểm ở Techcombank nhưng chưa thấy tr&ecirc;n Techcombank OneU? Chỉ với 1 trong 2 c&aacute;ch đơn giản, điểm sẽ về chung một mối, ti&ecirc;u d&ugrave;ng cực tiện!</span></strong><br /><span style=\"font-size: 18pt;\">C&aacute;ch 1: V&agrave;o Techcombank OneU -&gt; Chọn \"Li&ecirc;n kết ngay\" ngay trang chủ.</span><br /><span style=\"font-size: 18pt;\">C&aacute;ch 2: V&agrave;o Techcombank Mobile -&gt; Chọn \"Techcombank OneU\" -&gt; Chọn \"Kh&aacute;m ph&aacute; Techcombank OneU\" ở cuối trang <strong>-&gt; Li&ecirc;n kết v&agrave; trải nghiệm</strong></span></p>\n<p>&nbsp;</p>\n<p><strong><span style=\"font-size: 18pt;\">2. Đổi Voucher ưu đ&atilde;i:</span></strong></p>\n<p><span style=\"font-size: 18pt;\">Đổi U-Point lấy Voucher Golden Gate hoặc theo từng thương hiệu bạn y&ecirc;u th&iacute;ch như Manwah, GoGi House, Kichi-Kichi, Sumogoya, iSushi&hellip; ngay tr&ecirc;n app Techcombank OneU hoặc Techcombank Rewards (thuộc Techcombank Mobile) v&agrave; c&oacute; thể cộng dồn với việc trừ điểm trực tiếp tr&ecirc;n ho&aacute; đơn.</span><br /><span style=\"font-size: 18pt;\">Phạm vi &aacute;p dụng: T&ugrave;y theo điều kiện sử dụng của từng voucher.</span></p>\n<p><strong><span style=\"font-size: 18pt;\">Điểm đặc biệt của 2 c&aacute;ch ti&ecirc;u điểm U-Point l&agrave;:</span></strong><br /><span style=\"font-size: 18pt;\">- Được sử dụng song song điểm U-Point &amp; G-Coin - điểm th&agrave;nh vi&ecirc;n th&acirc;n thiết của Golden Gate.</span><br /><span style=\"font-size: 18pt;\">- Được sử dụng song song điểm U-Point c&ugrave;ng c&aacute;c chương tr&igrave;nh khuyến m&atilde;i kh&aacute;c tại Golden Gate (ngoại trừ CTKM cho thẻ ng&acirc;n h&agrave;ng).</span><br /><span style=\"font-size: 18pt;\">Lưu &yacute;: Phần thanh to&aacute;n bằng điểm U-Point v&agrave; voucher U-Point kh&ocirc;ng được t&iacute;ch điểm th&agrave;nh vi&ecirc;n Golden Gate.</span></p>",
+   "appliedLocation": "<p><span style=\"font-size: 18pt;\"><strong>Phạm vi &aacute;p dụng:</strong> To&agrave;n bộ c&aacute;c thương hiệu Golden Gate, <em>(ngoại trừ c&aacute;c thương hiệu Universal coffee; Chix Max, FlyChef, iCook, Phoinn, The Coffee In, Universal Tea, Yu Tang; c&aacute;c Nh&agrave; h&agrave;ng thuộc Aeon Mall to&agrave;n quốc; nh&agrave; h&agrave;ng tại H&agrave; Tĩnh &amp; Nghệ An.) v&agrave; T&ugrave;y theo điều kiện sử dụng của từng voucher được quy đổi.</em></span></p>",
+   "brandIds": [
+    null
+   ],
+   "startDate": "2026-07-06 18:23:11",
+   "endDate": "2026-12-31 18:23:11",
+   "status": "Published",
+   "restaurants": [
+    474,
+    81,
+    175,
+    189,
+    90,
+    219,
+    89,
+    330,
+    178,
+    260,
+    712,
+    962,
+    963
+   ]
+  },
+  {
+   "id": "08df2f5a-a0dd-47ed-88f5-c67233ceda26",
+   "number": "PRO-24152",
+   "title": "Giảm giá đoàn đông lên đến 12%",
+   "condition": "<p style=\"font-size: 18pt;\"><span style=\"font-size: 18pt;\">- Giảm % tổng bill (chưa VAT) cho nhóm đoàn đông khi đặt bàn trước:</span><br style=\"font-size: 18pt;\"><span style=\"font-size: 18pt;\">+ Giảm 8%: nhóm từ 5 - 10 khách</span><br style=\"font-size: 18pt;\"><span style=\"font-size: 18pt;\">+ Giảm 10%: nhóm từ 11 - 30 khách</span><br style=\"font-size: 18pt;\"><span style=\"font-size: 18pt;\">+ Giảm 12% nhóm từ 31 khách trở lên</span><br style=\"font-size: 18pt;\"><span style=\"font-size: 18pt;\">- Áp dụng cho khách đặt bàn trước.</span><br style=\"font-size: 18pt;\"><span style=\"font-size: 18pt;\">- Không áp dụng lễ/ tết: 20/11/2026.</span><br style=\"font-size: 18pt;\"><span style=\"font-size: 18pt;\">- Không áp dụng menu Buffet U22, Buffet 249K, Buffet Quốc Dân, và menu đồ uống có cồn.</span><br style=\"font-size: 18pt;\"><span style=\"font-size: 18pt;\">- Tích điểm/ ví trên app Golden Gate để áp dụng khuyến mại.</span><br style=\"font-size: 18pt;\"><span style=\"font-size: 18pt;\">- Được tích luỹ G-coin, tích điểm lên hạng trên số tiền thực trả sau khi trừ đi các ưu đãi/ giảm giá/phần thanh toán bằng voucher tiền mặt. Tỉ lệ tích luỹ theo quy định từng hạng thành viên. Không áp dụng giảm giá thẻ nhân viên/thẻ đối tác.</span><br style=\"font-size: 18pt;\"><span style=\"font-size: 18pt;\">- Không áp dụng với trường hợp tách hóa đơn và tách bàn.</span><br style=\"font-size: 18pt;\"><span style=\"font-size: 18pt;\">- Ưu đãi áp dụng cho khách hàng là thành viên ứng dụng Golden Gate; hoặc đã quan tâm Zalo OA của nhà hàng GOGI HOUSE.</span><br style=\"font-size: 18pt;\"><span style=\"font-size: 18pt;\">- Được áp dụng song song với Gói Đặc quyền.</span><br style=\"font-size: 18pt;\"><span style=\"font-size: 18pt;\">- Được áp dụng song song với các coupon tương đương tiền mặt của Golden Gate và của các đối tác Gift Pop, Got It, UrBox,...</span><br style=\"font-size: 18pt;\"><span style=\"font-size: 18pt;\">- Được áp dụng song song với các coupon tương đương tiền mặt (50.000VND, 100.000VND, 200.000VND) của thành viên Golden Gate, với điều kiện tổng giá trị ưu đãi trước VAT không vượt quá 50% tổng hoá đơn trước VAT.</span><br style=\"font-size: 18pt;\"><span style=\"font-size: 18pt;\">- Được tích luỹ G-Coin trên số tiền thực trả sau khi trừ đi các coupon/ voucher giảm giá. Tỉ lệ tích luỹ theo quy định từng hạng thành viên và được tính điểm thăng hạng. Khách hàng tích điểm trên chính tài khoản đã sử dụng ưu đãi.</span><br style=\"font-size: 18pt;\"><span style=\"font-size: 18pt;\">- Không áp dụng song song với các chương trình khuyến mại khác của Golden Gate và các chương trình từ các đối tác ngân hàng/ví điện tử.</span><br style=\"font-size: 18pt;\"><span style=\"font-size: 18pt;\">- Không áp dụng trong trường hợp mã quá hạn sử dụng hoặc ở trạng thái đã sử dụng.</span><br style=\"font-size: 18pt;\"><span style=\"font-size: 18pt;\">- Ưu đãi không được quy đổi thành tiền mặt, khách hàng thanh toán thêm nếu giá trị hóa đơn vượt quá mệnh giá ưu đãi. Không hoàn lại tiền nếu giá trị sử dụng thấp hơn mệnh giá ưu đãi.</span></p>",
+   "appliedLocation": "<p style=\"font-size: 18pt;\">Áp dụng cho GoGi House trên toàn quốc (ngoại trừ khu vực Vinh và Hà Tĩnh).</p>",
+   "brandIds": [
+    "7"
+   ],
+   "startDate": "2026-10-21 16:35:39",
+   "endDate": "2026-12-23 23:59:59",
+   "status": "Published",
+   "restaurants": [
+    65,
+    474,
+    81,
+    189,
+    90,
+    219,
+    260,
+    984
+   ]
+  },
+  {
+   "id": "08df3bc6-3d87-417e-8b06-d7580ca74635",
+   "number": "PRO-24171",
+   "title": "Đổi 10.000 Gcoin, Hội quán khao ngay 1 đĩa bò tươi 119K",
+   "condition": "<ul style=\"font-size: 18pt;\">\n<li style=\"font-size: 18pt;\">\n<p style=\"font-size: 18pt;\">Đổi 10K G-Coin nhận 1 đĩa bò tươi cho hóa đơn 850K, áp dụng cho nhóm từ 2 khách.</p>\n</li>\n<li style=\"font-size: 18pt;\">\n<p style=\"font-size: 18pt;\">Thời gian áp dụng: Từ ngày 05/11/2026 đến hết ngày 30/12/2026, trừ ngày 20/11 và 24/12.</p>\n</li>\n<li style=\"font-size: 18pt;\">\n<p style=\"font-size: 18pt;\">Áp dụng tại các nhà hàng Dao Niu Guo thuộc danh sách chương trình.</p>\n</li>\n<li style=\"font-size: 18pt;\">\n<p style=\"font-size: 18pt;\">Áp dụng với khách hàng là thành viên ứng dụng Golden Gate và có mã coupon hợp lệ.</p>\n</li>\n<li style=\"font-size: 18pt;\">\n<p style=\"font-size: 18pt;\">Được áp dụng song song với Gói Đặc quyền và các coupon tương đương tiền mặt của Golden Gate, Gift Pop, Got It, UrBox, DealToday, Sodexo Meal Pass...</p>\n</li>\n<li style=\"font-size: 18pt;\">\n<p style=\"font-size: 18pt;\">Được áp dụng song song với các coupon tiền mặt (50.000VND, 100.000VND, 200.000VND) của thành viên Golden Gate, với điều kiện tổng giá trị ưu đãi trước VAT không vượt quá 50% tổng hóa đơn trước VAT.</p>\n</li>\n<li style=\"font-size: 18pt;\">\n<p style=\"font-size: 18pt;\">Được tích lũy G-Coin trên số tiền thực trả sau khi trừ các ưu đãi bằng voucher/coupon. Tỷ lệ tích lũy theo quy định từng hạng thành viên và được tính điểm thăng hạng. Khách hàng tích điểm trên tài khoản sử dụng coupon.</p>\n</li>\n<li style=\"font-size: 18pt;\">\n<p style=\"font-size: 18pt;\">Không áp dụng với các trường hợp yêu cầu tách bàn, tách hóa đơn.</p>\n</li>\n<li style=\"font-size: 18pt;\">\n<p style=\"font-size: 18pt;\">Không áp dụng song song với các chương trình khuyến mại khác của Golden Gate và các đối tác ngân hàng/ví điện tử.</p>\n</li>\n<li style=\"font-size: 18pt;\">\n<p style=\"font-size: 18pt;\">Không áp dụng trong trường hợp mã coupon quá hạn sử dụng hoặc đã sử dụng.</p>\n</li>\n<li style=\"font-size: 18pt;\">\n<p style=\"font-size: 18pt;\">Không áp dụng với tất cả rượu và một số loại bia có nồng độ cồn trên 15 độ.</p>\n</li>\n<li style=\"font-size: 18pt;\">\n<p style=\"font-size: 18pt;\">Coupon không được quy đổi thành tiền mặt. Khách hàng thanh toán thêm nếu giá trị hóa đơn vượt quá mệnh giá coupon; không hoàn tiền nếu giá trị sử dụng thấp hơn mệnh giá coupon.</p>\n</li>\n<li style=\"font-size: 18pt;\">\n<p style=\"font-size: 18pt;\">Nhà hàng chỉ chấp nhận mã coupon trong ví Golden Gate của khách hàng và có quyền từ chối các hình thức cho mượn, mua bán, trao đổi tài khoản hoặc coupon bên ngoài ứng dụng. Trong trường hợp có tranh chấp, quyết định cuối cùng thuộc về nhà hàng và Golden Gate.</p>\n</li>\n</ul>",
+   "appliedLocation": "<ul style=\"font-size: 18pt;\">\n<li style=\"font-size: 18pt;\">\n<p style=\"font-size: 18pt;\">Dao Niu Guo - Tôn Đức Thắng Vĩnh Phúc, Vĩnh Phúc</p>\n</li>\n<li style=\"font-size: 18pt;\">\n<p style=\"font-size: 18pt;\">Dao Niu Guo - Nguyễn Đăng Đạo Bắc Ninh, Bắc Ninh</p>\n</li>\n<li style=\"font-size: 18pt;\">\n<p style=\"font-size: 18pt;\">Dao Niu Guo - Trần Phú Hà Đông, Hà Nội</p>\n</li>\n<li style=\"font-size: 18pt;\">\n<p style=\"font-size: 18pt;\">Dao Niu Guo - Thanh Hóa, Thanh Hóa</p>\n</li>\n<li style=\"font-size: 18pt;\">\n<p style=\"font-size: 18pt;\">Dao Niu Guo - Lê Thái Tổ, Hà Nội</p>\n</li>\n<li style=\"font-size: 18pt;\">\n<p style=\"font-size: 18pt;\">Dao Niu Guo - LOTTE Mart Phú Thọ, TP.HCM</p>\n</li>\n<li style=\"font-size: 18pt;\">\n<p style=\"font-size: 18pt;\">Dao Niu Guo - Hùng Vương Plaza, TP.HCM</p>\n</li>\n<li style=\"font-size: 18pt;\">\n<p style=\"font-size: 18pt;\">Dao Niu Guo - Lê Văn Sỹ, TP.HCM</p>\n</li>\n</ul>",
+   "brandIds": [
+    "73"
+   ],
+   "startDate": "2026-11-06 00:00:00",
+   "endDate": "2026-12-30 23:59:59",
+   "status": "Published",
+   "restaurants": []
+  },
+  {
+   "id": "08df3bd6-47f1-47f1-8047-34e42375b4a7",
+   "number": "PRO-24172",
+   "title": "Giảm 50K/khách khi dùng Buffet Xèo Xèo Plus hoặc Classic",
+   "condition": "<ul style=\"font-size: 18pt;\">\n<li><span style=\"font-size: 18pt;\">Giảm 50K mỗi khách khi dùng Buffet Xèo Xèo Plus/ Xèo Xèo Classic (chưa VAT).</span></li>\n<li><span style=\"font-size: 18pt;\">Quy đổi 15,000 G-coin = 1 mã (áp dụng cho cả bàn).</span></li>\n<li><span style=\"font-size: 18pt;\">Áp dụng giá vé Buffet người lớn.</span></li>\n<li><span style=\"font-size: 18pt;\">Không áp dụng ngày Lễ/Tết: 20 và 24/11/2026.</span></li>\n<li><span style=\"font-size: 18pt;\">Tích điểm/ ví trên app Golden Gate để áp dụng khuyến mại.</span></li>\n<li><span style=\"font-size: 18pt;\">Được tích luỹ G-coin, tích điểm lên hạng trên số tiền thực trả sau khi trừ đi các ưu đãi/ giảm giá/phần thanh toán bằng voucher tiền mặt. Tỉ lệ tích luỹ theo quy định từng hạng thành viên. <br></span></li>\n<li><span style=\"font-size: 18pt;\">Không áp dụng giảm giá thẻ nhân viên/thẻ đối tác.</span></li>\n<li><span style=\"font-size: 18pt;\">Không áp dụng với trường hợp tách hóa đơn và tách bàn.</span></li>\n<li><span style=\"font-size: 18pt;\">Ưu đãi áp dụng cho khách hàng là thành viên ứng dụng Golden Gate; hoặc đã quan tâm Zalo OA của nhà hàng GOGI HOUSE.</span></li>\n<li><span style=\"font-size: 18pt;\">Được áp dụng song song với các coupon tương đương tiền mặt của Golden Gate và của các đối tác Gift Pop, Got It, UrBox,...</span></li>\n<li><span style=\"font-size: 18pt;\">Được áp dụng song song với các coupon tương đương tiền mặt (50.000VND, 100.000VND, 200.000VND) của thành viên Golden Gate, với điều kiện tổng giá trị ưu đãi trước VAT không vượt quá 50% tổng hoá đơn trước VAT.</span></li>\n<li><span style=\"font-size: 18pt;\">Được tích luỹ G-Coin trên số tiền thực trả sau khi trừ đi các coupon/ voucher giảm giá. Tỉ lệ tích luỹ theo quy định từng hạng thành viên và được tính điểm thăng hạng. Khách hàng tích điểm trên chính tài khoản đã sử dụng coupon.</span></li>\n<li><span style=\"font-size: 18pt;\">Không áp dụng song song với các chương trình khuyến mại khác của Golden Gate và các chương trình từ các đối tác ngân hàng/ví điện tử.</span></li>\n<li><span style=\"font-size: 18pt;\">Không áp dụng trong trường hợp mã quá hạn sử dụng hoặc ở trạng thái đã sử dụng.</span></li>\n<li><span style=\"font-size: 18pt;\">Coupon không được quy đổi thành tiền mặt, khách hàng thanh toán thêm nếu giá trị hóa đơn vượt quá mệnh giá ưu đãi. Không hoàn lại tiền nếu giá trị sử dụng thấp hơn mệnh giá ưu đãi.</span></li>\n</ul>",
+   "appliedLocation": "<ul style=\"font-size: 18pt;\">\n<li style=\"font-size: 18pt;\"><span style=\"font-size: 18pt;\">GoGi House - Toàn bộ hệ thống nhà hàng cả nước <strong>NGOẠI TRỪ</strong> các nhà hàng trong&nbsp; AEON MALL, và các nhà hàng dưới:</span></li>\n</ul>\n<p style=\"font-size: 18pt;\"><span style=\"font-size: 18pt;\"><strong>+ Hà Nội:</strong> GoGi Nguyễn Hoàng, Lê Văn Lương, Hàng Bún.</span></p>\n<p style=\"font-size: 18pt;\"><span style=\"font-size: 18pt;\"><strong>+ Hồ Chí Minh:</strong> GoGi Vạn Hạnh Mall, Parc Mall, Gigamall, Nguyễn Văn Lạc, Nguyễn Ảnh Thủ 1, Nguyễn Ảnh Thủ 2, Hùng Vương Plaza, Vincom Lê Văn Việt, Vincom Grand Park.</span></p>\n<p style=\"font-size: 18pt;\"><span style=\"font-size: 18pt;\"><strong>+ Các tỉnh miền Bắc:</strong> GoGi Nguyễn Lương Bằng - Hải dương, Hùng Vương - Bắc giang, Từ sơn - Bắc Ninh, Hồng Hà - Lào Cai, Lạng Sơn, Yên Bái, Nguyễn Đăng Đạo - Bắc Ninh, Vinh, Hà Tĩnh.</span></p>\n<p style=\"font-size: 18pt;\"><span style=\"font-size: 18pt;\"><strong>+ Các tỉnh miền Nam:</strong> GoGi Lotte Cần Thơ, Lotte Nha Trang, Bảo Lộc, Ninh Thuận, Trà Vinh, Vincom Xuân Khánh - Cần Thơ, Vincom Hùng Vương - Cần Thơ.<br></span></p>",
+   "brandIds": [
+    "7"
+   ],
+   "startDate": "2026-11-05 00:00:00",
+   "endDate": "2026-12-31 23:59:59",
+   "status": "Published",
+   "restaurants": [
+    474,
+    81,
+    189,
+    90,
+    219,
+    260
+   ]
+  },
+  {
+   "id": "08df4e96-eb68-45e0-8878-01001a5aced8",
+   "number": "PRO-24204",
+   "title": "Giảm 30K giá buffet",
+   "condition": "<ul style=\"font-size: 18pt;\">\n<li><span style=\"font-weight: 400; font-size: 18pt;\">Giảm 30K trên mỗi suất Buffet Kichi Classic/ Buffet Kichi Pro Max/ Buffet Kichi Express, áp dụng cho nhóm 2-5 khách.</span></li>\n<li><span style=\"font-weight: 400; font-size: 18pt;\">Thời gian áp dụng: 30/11 - 11/12, không áp dụng cuối tuần (T7/CN) và ngày lễ</span></li>\n<li><span style=\"font-weight: 400; font-size: 18pt;\">Được áp dụng song song với Gói Đặc quyền. Được áp dụng song song với các coupon tương đương tiền mặt của Golden Gate và của các đối tác Gift Pop, Got It, UrBox, DealToday, Sodexo Meal Pass...</span></li>\n<li><span style=\"font-weight: 400; font-size: 18pt;\">Được áp dụng song song với các coupon tiền (50.000VND, 100.000VND, 200.000VND) của thành viên Golden Gate, với điều kiện tổng giá trị ưu đãi trước VAT không vượt quá 50% tổng hoá đơn trước VAT.</span></li>\n<li><span style=\"font-weight: 400; font-size: 18pt;\">Được tích luỹ G-Coin trên số tiền thực trả sau khi trừ đi các coupon/ voucher giảm giá. Tỉ lệ tích luỹ theo quy định từng hạng thành viên và được tính điểm thăng hạng. Khách hàng tích điểm trên chính tài khoản đã sử dụng coupon.</span></li>\n<li><span style=\"font-weight: 400; font-size: 18pt;\">Không áp dụng với các trường hợp yêu cầu tách bàn, tách hóa đơn.</span></li>\n<li><span style=\"font-weight: 400; font-size: 18pt;\">Không áp dụng song song với các chương trình khuyến mại khác của Golden Gate và các chương trình từ các đối tác ngân hàng/ví điện tử.</span></li>\n<li><span style=\"font-weight: 400; font-size: 18pt;\">Không áp dụng trong trường hợp mã quá hạn sử dụng hoặc ở trạng thái đã sử dụng.</span></li>\n<li><span style=\"font-weight: 400; font-size: 18pt;\">Không áp dụng với tất cả rượu và một số loại bia có nồng độ cồn trên 15 độ.</span></li>\n<li><span style=\"font-weight: 400; font-size: 18pt;\">Coupon không được quy đổi thành tiền mặt, khách hàng thanh toán thêm nếu giá trị hóa đơn vượt quá mệnh giá coupon. Không hoàn lại tiền nếu giá trị sử dụng thấp hơn mệnh giá coupon.<br><br>*Đối với chi nhánh Kichi-Kichi Aeon Mall Hải Phòng, chương trình chỉ áp dụng với Buffet Kichi-Kichi Pro Max</span></li>\n</ul>",
+   "appliedLocation": "<p style=\"font-size: 18pt;\"><strong><span style=\"font-size: 18pt;\">Khu vực miền Nam:</span></strong></p>\n<ul style=\"font-size: 18pt;\">\n<li style=\"font-weight: 400; font-size: 18pt;\" aria-level=\"1\"><span style=\"font-weight: 400; font-size: 18pt;\">Kichi Vincom Hùng Vương Cần Thơ&nbsp;</span></li>\n<li style=\"font-weight: 400; font-size: 18pt;\" aria-level=\"1\"><span style=\"font-weight: 400; font-size: 18pt;\">Kichi GO! Bạc Liêu&nbsp;</span></li>\n<li style=\"font-weight: 400; font-size: 18pt;\" aria-level=\"1\"><span style=\"font-weight: 400; font-size: 18pt;\">Kichi BigC Bến Tre&nbsp;</span></li>\n<li style=\"font-weight: 400; font-size: 18pt;\" aria-level=\"1\"><span style=\"font-weight: 400; font-size: 18pt;\">Kichi Mỹ Tho&nbsp;</span></li>\n<li style=\"font-weight: 400; font-size: 18pt;\" aria-level=\"1\"><span style=\"font-weight: 400; font-size: 18pt;\">Kichi Vincom Vĩnh Long</span></li>\n<li style=\"font-weight: 400; font-size: 18pt;\" aria-level=\"1\"><span style=\"font-weight: 400; font-size: 18pt;\">Kichi Vĩnh Lạc Kiên Giang</span></li>\n<li style=\"font-weight: 400; font-size: 18pt;\" aria-level=\"1\"><span style=\"font-weight: 400; font-size: 18pt;\">Kichi-Kichi Vincom Kontum</span></li>\n<li style=\"font-weight: 400; font-size: 18pt;\" aria-level=\"1\"><span style=\"font-weight: 400; font-size: 18pt;\">Kichi Trần Nhân Tông Ninh Thuận</span></li>\n<li style=\"font-weight: 400; font-size: 18pt;\" aria-level=\"1\"><span style=\"font-weight: 400; font-size: 18pt;\">Kichi Vincom Cao Lãnh</span></li>\n<li style=\"font-weight: 400; font-size: 18pt;\" aria-level=\"1\"><span style=\"font-weight: 400; font-size: 18pt;\">Kichi KNG Mall Bà Rịa</span></li>\n<li style=\"font-weight: 400; font-size: 18pt;\" aria-level=\"1\"><span style=\"font-weight: 400; font-size: 18pt;\">Kichi Vincom Đà Nẵng</span></li>\n<li style=\"font-weight: 400; font-size: 18pt;\" aria-level=\"1\"><span style=\"font-weight: 400; font-size: 18pt;\">Kichi Nguyễn Văn Linh Đà Nẵng</span></li>\n<li style=\"font-weight: 400; font-size: 18pt;\" aria-level=\"1\"><span style=\"font-weight: 400; font-size: 18pt;\">Kichi Lý Thường Kiệt Vũng Tàu</span></li>\n<li style=\"font-weight: 400; font-size: 18pt;\" aria-level=\"1\"><span style=\"font-weight: 400; font-size: 18pt;\">Kichi Tây Ninh</span></li>\n<li style=\"font-weight: 400; font-size: 18pt;\" aria-level=\"1\"><span style=\"font-weight: 400; font-size: 18pt;\">Kichi CMT8 Bà Rịa</span></li>\n<li style=\"font-weight: 400; font-size: 18pt;\" aria-level=\"1\"><span style=\"font-weight: 400; font-size: 18pt;\">Kichi-Kichi Cộng Hòa</span></li>\n<li style=\"font-weight: 400; font-size: 18pt;\" aria-level=\"1\"><span style=\"font-weight: 400; font-size: 18pt;\">Kichi-Kichi Vincom Thủ Đức</span></li>\n<li style=\"font-weight: 400; font-size: 18pt;\" aria-level=\"1\"><span style=\"font-weight: 400; font-size: 18pt;\">Kichi-Kichi Vincom Saigonres Plaza</span></li>\n<li style=\"font-weight: 400; font-size: 18pt;\" aria-level=\"1\"><span style=\"font-weight: 400; font-size: 18pt;\">Kichi-Kichi Nguyễn Ảnh Thủ 2</span></li>\n<li style=\"font-weight: 400; font-size: 18pt;\" aria-level=\"1\"><span style=\"font-weight: 400; font-size: 18pt;\">Kichi-Kichi Nguyễn Ảnh Thủ</span></li>\n<li style=\"font-weight: 400; font-size: 18pt;\" aria-level=\"1\"><span style=\"font-weight: 400; font-size: 18pt;\">Kichi-Kichi Trần Não</span></li>\n<li style=\"font-weight: 400; font-size: 18pt;\" aria-level=\"1\"><span style=\"font-weight: 400; font-size: 18pt;\">Kichi-Kichi Nguyễn Duy Trinh</span></li>\n<li style=\"font-weight: 400; font-size: 18pt;\" aria-level=\"1\"><span style=\"font-weight: 400; font-size: 18pt;\">Kichi-Kichi Huỳnh Tấn Phát</span></li>\n<li style=\"font-weight: 400; font-size: 18pt;\" aria-level=\"1\"><span style=\"font-weight: 400; font-size: 18pt;\">Kichi-Kichi Lotte Phú Thọ</span></li>\n<li style=\"font-weight: 400; font-size: 18pt;\" aria-level=\"1\"><span style=\"font-weight: 400; font-size: 18pt;\">Kichi-Kichi Nguyễn Văn Lạc</span></li>\n<li style=\"font-weight: 400; font-size: 18pt;\" aria-level=\"1\"><span style=\"font-weight: 400; font-size: 18pt;\">Kichi-Kichi Lê Thị Hà</span></li>\n<li style=\"font-weight: 400; font-size: 18pt;\" aria-level=\"1\"><span style=\"font-weight: 400; font-size: 18pt;\">Kichi-Kichi Đặng Văn Bi</span></li>\n<li style=\"font-weight: 400; font-size: 18pt;\" aria-level=\"1\"><span style=\"font-weight: 400; font-size: 18pt;\">Kichi-Kichi Sư Vạn Hạnh</span></li>\n<li style=\"font-weight: 400; font-size: 18pt;\" aria-level=\"1\"><span style=\"font-weight: 400; font-size: 18pt;\">Kichi-Kichi Nguyễn Văn Quá</span></li>\n<li style=\"font-weight: 400; font-size: 18pt;\" aria-level=\"1\"><span style=\"font-weight: 400; font-size: 18pt;\">Kichi-Kichi SSG Điện Biên Phủ</span></li>\n<li style=\"font-weight: 400; font-size: 18pt;\" aria-level=\"1\"><span style=\"font-weight: 400; font-size: 18pt;\">Kichi-Kichi Vivo City</span></li>\n<li style=\"font-weight: 400; font-size: 18pt;\" aria-level=\"1\"><span style=\"font-weight: 400; font-size: 18pt;\">Kichi-Kichi Phan Huy Ích</span></li>\n<li style=\"font-weight: 400; font-size: 18pt;\" aria-level=\"1\"><span style=\"font-weight: 400; font-size: 18pt;\">Kichi-Kichi Lotte Tân Bình</span></li>\n<li style=\"font-weight: 400; font-size: 18pt;\" aria-level=\"1\"><span style=\"font-weight: 400; font-size: 18pt;\">Kichi-Kichi Maximax Cộng Hòa</span></li>\n<li style=\"font-weight: 400; font-size: 18pt;\" aria-level=\"1\"><span style=\"font-weight: 400; font-size: 18pt;\">Kichi-Kichi Nguyễn Văn Trỗi</span></li>\n</ul>\n<p style=\"font-size: 18pt;\"><span style=\"font-weight: 400; font-size: 18pt;\"><strong style=\"font-size: 18pt;\"><span style=\"font-size: 18pt;\">Khu vực miền Bắc:</span></strong></span></p>\n<ul style=\"font-size: 18pt;\">\n<li style=\"font-weight: 400; font-size: 18pt;\" aria-level=\"1\"><span style=\"font-weight: 400; font-size: 18pt;\">Kichi-Kichi Park Home</span></li>\n<li style=\"font-weight: 400; font-size: 18pt;\" aria-level=\"1\"><span style=\"font-weight: 400; font-size: 18pt;\">Kichi-Kichi IPH</span></li>\n<li style=\"font-weight: 400; font-size: 18pt;\" aria-level=\"1\"><span style=\"font-weight: 400; font-size: 18pt;\">Kichi-Kichi Vincom Trần Duy Hưng</span></li>\n<li style=\"font-weight: 400; font-size: 18pt;\" aria-level=\"1\"><span style=\"font-weight: 400; font-size: 18pt;\">Kichi-Kichi Big C</span></li>\n<li style=\"font-weight: 400; font-size: 18pt;\" aria-level=\"1\"><span style=\"font-weight: 400; font-size: 18pt;\">Kichi-Kichi Nguyễn Văn Cừ</span></li>\n<li style=\"font-weight: 400; font-size: 18pt;\" aria-level=\"1\"><span style=\"font-weight: 400; font-size: 18pt;\">Kichi-Kichi Tràng Tiền Plaza</span></li>\n<li style=\"font-weight: 400; font-size: 18pt;\" aria-level=\"1\"><span style=\"font-weight: 400; font-size: 18pt;\">Kichi-Kichi Vincom Bà Triệu</span></li>\n<li style=\"font-weight: 400; font-size: 18pt;\" aria-level=\"1\"><span style=\"font-weight: 400; font-size: 18pt;\">Kichi-Kichi Lạc Long Quân</span></li>\n<li style=\"font-weight: 400; font-size: 18pt;\" aria-level=\"1\"><span style=\"font-weight: 400; font-size: 18pt;\">Kichi-Kichi Hanoi Centre</span></li>\n<li style=\"font-weight: 400; font-size: 18pt;\" aria-level=\"1\"><span style=\"font-weight: 400; font-size: 18pt;\">Kichi-Kichi Láng Hạ</span></li>\n<li style=\"font-weight: 400; font-size: 18pt;\" aria-level=\"1\"><span style=\"font-weight: 400; font-size: 18pt;\">Kichi-Kichi Linh Đàm</span></li>\n<li style=\"font-weight: 400; font-size: 18pt;\" aria-level=\"1\"><span style=\"font-weight: 400; font-size: 18pt;\">Kichi-Kichi Hoàng Đạo Thuý</span></li>\n<li style=\"font-weight: 400; font-size: 18pt;\" aria-level=\"1\"><span style=\"font-weight: 400; font-size: 18pt;\">Kichi-Kichi Metropolis</span></li>\n<li style=\"font-weight: 400; font-size: 18pt;\" aria-level=\"1\"><span style=\"font-weight: 400; font-size: 18pt;\">Kichi-Kichi Vincom Smart City</span></li>\n<li style=\"font-weight: 400; font-size: 18pt;\" aria-level=\"1\"><span style=\"font-weight: 400; font-size: 18pt;\">Kichi-Kichi Mega Market Phạm Văn Đồng</span></li>\n<li style=\"font-weight: 400; font-size: 18pt;\" aria-level=\"1\"><span style=\"font-weight: 400; font-size: 18pt;\">Kichi-Kichi The Zei</span></li>\n<li style=\"font-weight: 400; font-size: 18pt;\" aria-level=\"1\"><span style=\"font-weight: 400; font-size: 18pt;\">Kichi-Kichi Ocean Park</span></li>\n<li style=\"font-weight: 400; font-size: 18pt;\" aria-level=\"1\"><span style=\"font-weight: 400; font-size: 18pt;\">Kichi-Kichi Savico</span></li>\n<li style=\"font-weight: 400; font-size: 18pt;\" aria-level=\"1\"><span style=\"font-weight: 400; font-size: 18pt;\">Kichi-Kichi Aeon Mall Thanh Hoá</span></li>\n<li style=\"font-weight: 400; font-size: 18pt;\" aria-level=\"1\"><span style=\"font-weight: 400; font-size: 18pt;\">Kichi-Kichi Aeon Mall Hạ Long</span></li>\n<li style=\"font-weight: 400; font-size: 18pt;\" aria-level=\"1\"><span style=\"font-weight: 400; font-size: 18pt;\">Kichi-Kichi Aeon Mall Hải Phòng</span></li>\n</ul>",
+   "brandIds": [
+    "2"
+   ],
+   "startDate": "2026-11-30 00:00:00",
+   "endDate": "2026-12-11 23:59:59",
+   "status": "Published",
+   "restaurants": [
+    175
+   ]
+  },
+  {
+   "id": "08df50ee-bb7c-4813-8497-41591c2f7f10",
+   "number": "PRO-24212",
+   "title": "Giảm 100K khi dùng Buffet Kiku hoặc Sakura",
+   "condition": "<p style=\"font-size: 18pt;\"><span style=\"font-size: 18pt;\">Khách hàng là thành viên của app Golden Gate, đổi code thành công và đặt bàn trước vào ngày diễn ra chương trình.</span></p>\n<ul style=\"font-size: 18pt;\">\n<li style=\"list-style-type: none;\">\n<ul style=\"font-size: 18pt;\">\n<li style=\"font-size: 18pt;\"><span style=\"font-size: 18pt;\">Giảm 100.000VNĐ/Buffet khi khách hàng sử dụng Buffet Kiku hoặc Buffet Sakura (áp dụng khi sử dụng từ 2 suất buffet trở lên).</span></li>\n<li style=\"font-size: 18pt;\"><span style=\"font-size: 18pt;\">Thời gian áp dụng: 09/12/2026.</span></li>\n<li style=\"font-size: 18pt;\"><span style=\"font-size: 18pt;\">Ưu đãi được áp dụng luỹ kế (Ví dụ: 02 suất buffet Kiku giảm 200K, 03 suất buffet Kiku giảm 300K,…).</span></li>\n<li style=\"font-size: 18pt;\">Được áp dụng song song với Gói Đặc quyền. Được áp dụng song song với các coupon tương đương tiền mặt của Golden Gate và của các đối tác Gift Pop, Got It, UrBox, DealToday, Sodexo Meal Pass...</li>\n<li style=\"font-size: 18pt;\">Được áp dụng song song với các coupon tiền (50.000VND, 100.000VND, 200.000VND) của thành viên Golden Gate, với điều kiện tổng giá trị ưu đãi trước VAT không vượt quá 50% tổng hoá đơn trước VAT.</li>\n<li style=\"font-size: 18pt;\">Được tích luỹ G-Coin trên số tiền thực trả sau khi trừ đi các coupon/ voucher giảm giá. Tỉ lệ tích luỹ theo quy định từng hạng thành viên và được tính điểm thăng hạng. Khách hàng tích điểm trên chính tài khoản đã sử dụng coupon.</li>\n<li style=\"font-size: 18pt;\">Không áp dụng với các trường hợp yêu cầu tách bàn, tách hóa đơn.</li>\n<li style=\"font-size: 18pt;\">Không áp dụng song song với các chương trình khuyến mại khác của Golden Gate và các chương trình từ các đối tác ngân hàng/ví điện tử.</li>\n<li style=\"font-size: 18pt;\">Không áp dụng trong trường hợp mã quá hạn sử dụng hoặc ở trạng thái đã sử dụng.</li>\n<li style=\"font-size: 18pt;\">Không áp dụng với tất cả rượu và một số loại bia có nồng độ cồn trên 15 độ.</li>\n<li style=\"font-size: 18pt;\">Coupon không được quy đổi thành tiền mặt, khách hàng thanh toán thêm nếu giá trị hóa đơn vượt quá mệnh giá coupon. Không hoàn lại tiền nếu giá trị sử dụng thấp hơn mệnh giá coupon.</li>\n</ul>\n</li>\n</ul>",
+   "appliedLocation": "<p style=\"font-size: 18pt;\"><span style=\"font-size: 18pt;\">iSushi - </span>Toàn bộ hệ thống cả nước</p>",
+   "brandIds": [
+    "6"
+   ],
+   "startDate": "2026-12-03 00:00:00",
+   "endDate": "2026-12-09 23:59:59",
+   "status": "Published",
+   "restaurants": [
+    712,
+    963
+   ]
+  }
+ ]
+}

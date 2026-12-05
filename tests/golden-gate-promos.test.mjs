@@ -62,27 +62,8 @@ test('gắn chuỗi: đúng thương hiệu nhận badge, chuỗi khác và ưu 
   attachVenuePromosToDanang(expired, {items}, {now: Date.parse('2027-01-01T00:00:00Z')});
   assert.equal(expired.shelves[0].items[0].deal_badge, undefined);
 });
-test('bộ dò: trang chi tiết cùng host, trùng URL -> chỉ lấy một lần', async () => {
-  const seen = [];
-  const result = await fetchGoldenGatePromos({now, fetchImpl: async url => {
-    seen.push(url);
-    if (url === 'https://gogi.com.vn/') return response(`<a href="${page.url}">Ưu đãi</a><a href="${page.url}">Ưu đãi</a><a href="https://evil.test/uu-dai/x">Ưu đãi</a>`);
-    return response(url === page.url ? page.html : '');
-  }});
-  assert.equal(result.rawItems[0].discount_pct, 15);
-  assert.equal(seen.filter(u => u === page.url).length, 1);
-  assert.equal(seen.some(u => u.includes('evil.test')), false);
-});
-test('bộ dò: hai ưu đãi khác nhau còn hạn -> đạt ngưỡng; trùng một ưu đãi -> giữ lỗi', async () => {
-  for (const pages of [fixture.pages, [page, page]]) {
-    const result = await fetchGoldenGatePromos({now, fetchImpl: async url => {
-      const detail = pages.find(p => p.url === url);
-      return response(detail ? detail.html : pages.filter(p => new URL(p.url).origin === new URL(url).origin).map(p => `<a href="${p.url}">Ưu đãi</a>`).join(''));
-    }});
-    assert.equal(result.failed, pages[1] === page);
-    assert.equal(result.rawItems.length, pages[1] === page ? 1 : 2);
-  }
-});
+// 05/12: the HTML crawl of brand roots was replaced by the brands' own public API (pages render with JavaScript,
+// the crawl found 0 promos every run). Fetch-once, the 2-promo threshold and errors: tests/golden-gate-api.test.mjs.
 test('chuỗi và điều kiện: Manwah, Sumo và điều kiện dài -> giữ thương hiệu cùng toàn bộ điều kiện', () => {
   for (const [host, name, id] of [['manwah.com.vn', 'Manwah', 'manwah'], ['sumobbq.com.vn', 'Sumo BBQ', 'sumo-bbq']]) {
     const tail = ' Không cộng dồn ưu đãi. '.repeat(15) + 'Không áp dụng thứ bảy.';
