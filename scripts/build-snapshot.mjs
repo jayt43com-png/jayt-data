@@ -16,7 +16,7 @@ import {rankDeals, applyPriceFit} from '../lib/rank-deals.mjs';
 import {listingTradedProof} from '../lib/listing-traded-proof.mjs';
 import {observationMatchesRow} from '../lib/observation-sources.mjs';
 import {compactPayloadBody} from '../lib/payload-compact.mjs';
-import {historySaving} from '../lib/history-saving.mjs';
+import {historySaving, historyListingFields, guardHistorySaving} from '../lib/history-saving.mjs';
 import {menuShelfRows} from '../lib/danang-menu.mjs';
 import {movieShowtimesBlock, cinemaShowtimeCards} from '../lib/movie-showtimes-block.mjs';
 import {danangLandmarksBlock, venueImages, brandMatcher, danangLedgerReasons, danangPhotoReason, danangMenuPhotoReason, danangPhotoCoverage, hasAiPhotoMarker, isAiPhotoMarker, DANANG_PHOTO_REASONS} from '../lib/danang-photo-block.mjs';
@@ -418,13 +418,14 @@ function snapshotPriceEvidence(row, item, input, {now, links, allowFixtures, pri
  let tier = null;
  try { tier = evidenceFor(tierItem, evPoints, {now}); } catch { tier = null; }
  const tierText = evidenceText(tier);
- return {evidence_level: level, evidence_label: label,
+ const result = {evidence_level: level, evidence_label: label,
   ...(tierText ? {evidence_tier: tier.tier, evidence_text: tierText, price_history_days: tier.price_history_days} : {}),
   ...(sparkline ? {sparkline} : {}),
   ...(strike ? {price_original: strike} : tierText ? historySaving(tier, price) ?? {} : {}),
   ...dealTier(tierText ? historySaving(tier, price) : null, listing.strikePrice ? declaredSale({priceVnd: price, listingVnd: listing.strikePrice, platform: platformKey(row)}) : null),
   ...(minimum !== null ? {price_min_30d: minimum} : {}),
   ...(comparisons.length >= 2 ? {price_by_platform: comparisons} : {})};
+ return {...result, ...historyListingFields({...item, ...result}, series)};
 }
 
 // 14/11: D1 refuses a payload over ~8.9 MB (HTTP 400, code 7500; 8,974,124 B on 14/11). redirect_report.results[].destination_url (the resolved landing URL with ~1.5 KB of
@@ -886,7 +887,7 @@ export function capVoucherShelf(shelf, rowsByKey, keepKeys = new Set(), max = VO
    const evidence = row && snapshotPriceEvidence(row, item, current ? evidenceInput : retainedInput, {now, links, allowFixtures, priceClaimDiagnostics});
    // V2-11140: a tier B deal carrying only the platform's declared percent has evidence level none (no price proof is claimed) and is kept on purpose; every other none stays out.
    if (!evidence || evidence.evidence_level === 'none' && !(evidence.deal_tier === 'B' && Number.isInteger(evidence.sale_pct_declared))) { excluded[id]++; return false; }
-   for (const field of ['evidence_level', 'evidence_label', 'evidence_tier', 'evidence_text', 'price_history_days', 'price_original', 'price_min_30d', 'price_by_platform', 'sparkline', 'deal_tier', 'sale_pct_declared', 'sale_source']) delete item[field];
+   for (const field of ['evidence_level', 'evidence_label', 'evidence_tier', 'evidence_text', 'price_history_days', 'price_original', 'price_min_30d', 'price_by_platform', 'sparkline', 'deal_tier', 'sale_pct_declared', 'sale_source', 'list_over_history', 'history_peak_vnd', 'history_drop_vnd']) delete item[field];
    Object.assign(item, evidence);
    return true;
   }).slice(0, id === 'books' ? BOOKS_SHELF_CAP : Infinity).map((item, index) => ({...item, rank: index + 1}));
@@ -906,6 +907,7 @@ export function capVoucherShelf(shelf, rowsByKey, keepKeys = new Set(), max = VO
   { const src = productSources.get(item.id); if (src?.priceKind === 'VARIANT_RANGE') { const range = priceRangeLabel(src); if (range.kind === 'range') item.price_range_label = range.label; } }
   delete item.saving_label;
   if (item.priceKind !== 'LISTING' && productSources.get(item.id)?.priceKind !== 'LISTING') { const friendly = friendlySaving({priceVnd: item.priceVnd, listPriceVnd: item.price_original}); if (friendly) item.saving_label = friendly.label; }
+  guardHistorySaving(item);
   delete item.expiresInHours;
   const remaining = time(item.expires_at) - now;
   if (remaining > 0 && remaining <= 24 * HOUR) item.expiresInHours = Math.ceil(remaining / HOUR);

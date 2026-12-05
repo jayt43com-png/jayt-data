@@ -247,6 +247,33 @@ function makeMockFetch(overrides = {}) {
  };
 }
 
+test('V2-11689: xuất bản compact có price_series -> gate không tái tạo saving giá treo, giữ toàn bộ món ngoài nhóm', async () => {
+ const root = await mkdtemp(join(tmpdir(), 'jayt-history-saving-'));
+ try {
+  await setupSourceFixture(root);
+  const file = join(root, 'src/site-snapshot.json'), snapshot = JSON.parse(await readFile(file, 'utf8'));
+  const deals = snapshot.shelves.find(s => s.id === 'deals').items;
+  const target = deals.find(it => it.platform === 'tiki');
+  const control = deals.find(it => it.platform === 'cellphones');
+  const price_series = Array.from({length: 25}, (_, i) => ({price_vnd: target.priceVnd, source: 'fixture',
+   observed_at: new Date(NOW - (i + 1) * 86400000).toISOString(), goPath: target.goPath}));
+  snapshot.productDetails = [{itemId: target.id, price_series}];
+  await writeFile(file, JSON.stringify(snapshot));
+  const summary = await exportStudioBundle({sourceRoot: root, outDir: join(root, 'stage'), now: NOW, fetchImpl: makeMockFetch()});
+  const bundle = JSON.parse(await readFile(summary.bundlePath, 'utf8'));
+  const published = bundle.snapshot.shelves.find(s => s.id === 'deals').items;
+  const item = published.find(it => it.id === target.id);
+  assert.ok(item, 'giữ món cùng hành động mua');
+  assert.equal(item.saving_vnd, null);
+  assert.equal(item.list_over_history, true);
+  assert.equal(item.history_peak_vnd, target.priceVnd);
+  assert.equal(item.history_drop_vnd, null);
+  assert.equal(published.find(it => it.id === control.id).saving_vnd, control.saving_vnd);
+  assert.ok(bundle.snapshot.heroDeck.every(it => it?.itemId !== target.id));
+  assert.deepEqual(validateExportedBundle(bundle, {now: NOW}), []);
+ } finally { await rm(root, {recursive: true, force: true}); }
+});
+
 test('dương: xuất bundle 5 sàn -> routes/generatedAt khớp _worker.js, ảnh /assets/deals/ thật, Top 8 đa sàn & giữ nguyên Đà Nẵng/Sách/Mã', async () => {
  const root = await mkdtemp(join(tmpdir(), 'jayt-exp-pos-'));
  const outDir = join(root, 'stage');

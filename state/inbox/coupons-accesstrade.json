@@ -1,0 +1,99 @@
+{
+ "schema": "jayt-coupon-snapshot-v1",
+ "endpoint": "https://api.accesstrade.vn/v1/offers_informations/coupon?is_next_day_coupon=false",
+ "observed_at": "2026-11-07T10:00:00.000Z",
+ "success": true,
+ "fixtureOnly": true,
+ "publication": "HELD_FIXTURE",
+ "data": [
+  {
+   "id": "TIKTOK",
+   "merchant": "tiktokshop",
+   "campaign_id": "6648523843406889655",
+   "status": 1,
+   "name": "Giảm 20K mã mẫu kiểm thử",
+   "content": "Đơn từ 100K",
+   "link": "https://tiktok.com/fixture-only",
+   "aff_link": "https://go.isclix.com/deep_link/7056405346456083290/6648523843406889655?url=https%3A%2F%2Ftiktok.com%2Ffixture-only",
+   "start_time": "2026/11/07 00:00",
+   "end_time": "2026/11/08 23:59",
+   "discount_value": 20000,
+   "observed_at": "2026-11-07T10:00:00.000Z",
+   "coupons": [
+    {
+     "coupon_code": "TESTONLY_TIKTOK"
+    }
+   ]
+  },
+  {
+   "id": "SHIP",
+   "merchant": "shopee",
+   "campaign_id": "4751584435713464237",
+   "status": 1,
+   "name": "Freeship mẫu kiểm thử",
+   "content": "Đơn từ 100K",
+   "link": "https://shopee.vn/fixture-only",
+   "aff_link": "https://go.isclix.com/deep_link/7056405346456083290/4751584435713464237?url=https%3A%2F%2Fshopee.vn%2Ffixture-only",
+   "start_time": "2026/11/07 00:00",
+   "end_time": "2026/11/08 23:59",
+   "discount_value": 0,
+   "observed_at": "2026-11-07T10:00:00.000Z",
+   "coupons": [
+    {
+     "coupon_code": "TESTONLY_SHIP"
+    }
+   ]
+  },
+  {
+   "id": "TKSHIP",
+   "merchant": "tiktokshop",
+   "campaign_id": "6648523843406889655",
+   "status": 1,
+   "name": "Miễn phí vận chuyển mẫu kiểm thử",
+   "content": "Đơn từ 100K",
+   "link": "https://tiktok.com/fixture-only",
+   "aff_link": "https://go.isclix.com/deep_link/7056405346456083290/6648523843406889655?url=https%3A%2F%2Ftiktok.com%2Ffixture-only",
+   "start_time": "2026/11/07 00:00",
+   "end_time": "2026/11/08 23:59",
+   "discount_value": 0,
+   "observed_at": "2026-11-07T10:00:00.000Z",
+   "coupons": [
+    {
+     "coupon_code": "TESTONLY_TKSHIP"
+    }
+   ]
+  },
+  {
+   "id": "LZPENDING",
+   "merchant": "lazada",
+   "campaign_id": "5087153089503673507",
+   "status": 1,
+   "name": "Giảm 20K mã mẫu kiểm thử",
+   "content": "Đơn từ 100K",
+   "link": "https://lazada.vn/fixture-only",
+   "aff_link": "https://go.isclix.com/deep_link/7056405346456083290/5087153089503673507?url=https%3A%2F%2Flazada.vn%2Ffixture-only",
+   "start_time": "2026/11/07 00:00",
+   "end_time": "2026/11/08 23:59",
+   "discount_value": 20000,
+   "observed_at": "2026-11-07T10:00:00.000Z",
+   "coupons": [
+    {
+     "coupon_code": "TESTONLY_LZPENDING"
+    }
+   ]
+  }
+ ],
+ "acquisition": {
+  "stop": "SHORT_PAGE",
+  "pages_fetched": 1,
+  "unique_rows": 4,
+  "provider_count": null,
+  "selected_rows": 4,
+  "drops": {
+   "merchant_ngoai_danh_sach": 0,
+   "campaign_khac": {},
+   "khong_co_ma": 0,
+   "khong_freeship": 0
+  }
+ }
+}

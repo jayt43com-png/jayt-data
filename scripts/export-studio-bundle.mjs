@@ -50,6 +50,7 @@ import {extractShopeeShopId, matchItemCoupons, normalizeCouponCandidate} from '.
 import {normalizeDistrict} from '../lib/district-normalize.mjs';
 import {entertainmentAction} from '../lib/entertainment-links.mjs';
 import {buildHeroDeck, classifyDealBucket, cleanProductTitle, isBulkyAppliance, isChildrenBook, isExcludedJunkSku, isHeroBook, isMassAppealItem, isNicheAccessory, itemComboDomain, promoteHero} from '../lib/hero-pick.mjs';
+import {guardHistorySaving} from '../lib/history-saving.mjs';
 export {buildHeroDeck, classifyDealBucket, cleanProductTitle, isChildrenBook, isExcludedJunkSku, itemComboDomain};
 import {aiName} from '../lib/image-auto-gate.mjs';
 import {LISTING_LABEL} from '../lib/listing-offers.mjs';
@@ -1462,7 +1463,7 @@ function buildTierBDealFromRecord(row, route, localImagePath) {
  return baseItem;
 }
 
-function normalizeExistingDealItem(item, localImagePath, route, gate = null, freshCheckedIso = null) {
+export function normalizeExistingDealItem(item, localImagePath, route, gate = null, freshCheckedIso = null) {
  const out = structuredClone(item);
  if (typeof out.title === 'string') out.title = cleanProductTitle(out.title) || out.title.replace(/&amp;?(?=[A-Za-z0-9\s])/gi, '&').trim();
  if (typeof out.title_short === 'string') out.title_short = cleanProductTitle(out.title_short) || out.title_short.replace(/&amp;?(?=[A-Za-z0-9\s])/gi, '&').trim();
@@ -1516,7 +1517,7 @@ function normalizeExistingDealItem(item, localImagePath, route, gate = null, fre
  if (social.units_sold) { out.units_sold = social.units_sold; if (!out.sold) out.sold = social.units_sold; }
  if (social.rating_value) { out.rating_value = social.rating_value; if (!out.rating_avg) out.rating_avg = social.rating_value; }
  if (social.rating_count) { out.rating_count = social.rating_count; if (!out.review_count) out.review_count = social.rating_count; }
- return out;
+ return guardHistorySaving(out);
 }
 
 function buildListingOfferItem(row, route, localImagePath) {
@@ -3659,6 +3660,10 @@ export async function exportStudioBundle({
   }
  }
 
+ // Published snapshots omit sparkline; their same-item series survives in productDetails.
+ const historyById = new Map([...(supplementSnapshot?.productDetails ?? []), ...(snapshot.productDetails ?? [])]
+  .map(detail => [detail.itemId, detail.price_series]));
+ for (const item of dealItems) guardHistorySaving(item, historyById.get(item.id) ?? item.sparkline);
  dealsShelf.items = balanceDealsShelf(dealItems);
  dealsShelf.status = dealsShelf.items.length ? 'READY' : 'EMPTY';
  if (dealsShelf.items.length) dealsShelf.emptyReason = null;

@@ -66,6 +66,16 @@ bổ sung cho [site-snapshot-v1](site-snapshot-v1.md) và
    làm tròn lên thành 1–24 giờ. Không suy hạn thật từ `expiresAt` hay `refresh_by`.
    Snapshot cũ thiếu hai trường vẫn hợp lệ; giao diện chỉ đọc dữ liệu này.
 
+9. **Giá treo vượt lịch sử (V2-11689).** Khi có ít nhất 5 quan sát giá hợp lệ
+   cùng món và nguồn, trải ít nhất 14 ngày, giá trước giảm cao hơn đỉnh lịch sử
+   hơn 15% không được tính thành tiền bớt. Build và export giữ `price_original`,
+   đặt `saving_vnd=null`, `list_over_history=true`, ghi `history_peak_vnd`.
+   `history_drop_vnd` là đỉnh trừ giá hiện tại khi đạt đồng thời 10.000đ và 5%
+   đỉnh; không đủ hai ngưỡng thì null. Các trường mới là tùy chọn; số tiền bớt
+   ngoài nhóm này giữ kiểu số nguyên dương hoặc vắng như trước. Hero bỏ qua món
+   bị đánh dấu, kể cả nhánh giảm phần trăm do sàn công bố. Bản xuất rút gọn đọc
+   chuỗi giá cùng itemId từ productDetails khi sparkline đã được lược bỏ.
+
 Chạy ngoại tuyến: `node qa/so-co-nguon.cjs [tệp.json|tệp.mjs|thư_mục ...]`.
 Không đối số: quét đệ quy `data/`, `state/out/`, `fixtures/` hiện có. Lỗi in
 tệp và đường dẫn JSON, thoát 1. Mảng literal MJS từ 3 phần tử chứa khóa
