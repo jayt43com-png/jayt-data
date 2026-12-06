@@ -20,7 +20,7 @@ import {
 
 const NOW = Date.parse('2026-12-02T12:00:00.000Z'); // 19:00 UTC+7
 
-test('parseIpriceTikTokListHtml and DetailHtml extract real countdown expiry, shop.tiktok.com URL, and reject expired or <24h offers', () => {
+test('parseIpriceTikTokListHtml and DetailHtml extract real countdown expiry, shop.tiktok.com URL, and reject expired or <=6h offers', () => {
  const listHtml = `
   <div class="rh_offer_list defdealtype">
    <h2><a href="https://iprice.vn/o-nha-mua-sam/jcb-50k/">[JCB] Voucher TikTok Shop giảm giá 50K đơn hàng từ 500K</a></h2>
@@ -47,13 +47,56 @@ test('parseIpriceTikTokListHtml and DetailHtml extract real countdown expiry, sh
  assert.match(ok.offer.affiliate_url, /^https:\/\/go\.isclix\.com\/deep_link\/7056405346456083290\/6648523843406889655\?url=/);
  assert.equal(guardRecord({platform: 'tiktokshop', product_url: ok.offer.destination_url, aff_link: ok.offer.affiliate_url, observed_at: ok.offer.observed_at, expires_at: ok.offer.expires_at}, {now: NOW}).status, 'AVAILABLE');
 
- // Negative: expired & ending within 24h & no monetary/pct discount MUST be dropped
+ // Policy: expired drops EXPIRED_OR_INVALID_DATE; <=6h drops EXPIRES_WITHIN_24H; >6h (even <24h) is kept
  const expiredDetail = `<h1>[JCB] Voucher TikTok Shop giảm giá 50K đơn hàng từ 500K</h1><div data-day="01" data-month="12" data-year="2026" data-hour="12" data-min="00"></div>`;
  assert.equal(parseIpriceTikTokDetailHtml(expiredDetail, cards[0], {now: NOW}).drop, 'EXPIRED_OR_INVALID_DATE');
  const soonDetail = `<h1>[JCB] Voucher TikTok Shop giảm giá 50K đơn hàng từ 500K</h1><div data-day="03" data-month="12" data-year="2026" data-hour="10" data-min="00"></div>`;
- assert.equal(parseIpriceTikTokDetailHtml(soonDetail, cards[0], {now: NOW}).drop, 'EXPIRED_OR_INVALID_DATE');
+ const soonKept = parseIpriceTikTokDetailHtml(soonDetail, cards[0], {now: NOW});
+ assert.ok(soonKept.offer);
+ assert.equal(soonKept.offer.expires_within_24h, true);
+ assert.equal(soonKept.offer.expires_tonight, false);
+ const under6hDetail = `<h1>[JCB] Voucher TikTok Shop giảm giá 50K đơn hàng từ 500K</h1><div data-day="03" data-month="12" data-year="2026" data-hour="00" data-min="30"></div>`;
+ assert.equal(parseIpriceTikTokDetailHtml(under6hDetail, cards[0], {now: NOW}).drop, 'EXPIRES_WITHIN_24H');
  const noDiscDetail = `<h1>Khuyến mãi TikTok Shop chỉ từ 1K loạt deal flash sale</h1><div data-day="31" data-month="12" data-year="2026" data-hour="12" data-min="00"></div>`;
  assert.equal(parseIpriceTikTokDetailHtml(noDiscDetail, cards[1], {now: NOW}).drop, 'BENEFIT_MISSING_OR_TOO_SMALL');
+});
+
+test('expiry window keeps offers expiring 23:59 tonight at 16:10, drops at 18:30 as EXPIRES_WITHIN_24H, and drops expired as EXPIRED_OR_INVALID_DATE', () => {
+ const at1610 = Date.parse('2026-12-06T16:10:00+07:00');
+ const at1830 = Date.parse('2026-12-06T18:30:00+07:00');
+ const afterExpiry = Date.parse('2026-12-07T00:05:00+07:00');
+ const card = {pageUrl: 'https://iprice.vn/o-nha-mua-sam/tonight-offer/', title: '', dest: 'https://shop.tiktok.com/view/product/1730094801306683696/?region=VN'};
+ const tonightDetail = `<h1>[JCB] Voucher TikTok Shop giảm giá 50K đơn hàng từ 500K</h1><div data-day="06" data-month="12" data-year="2026" data-hour="23" data-min="59"></div>`;
+
+ const kept1610 = parseIpriceTikTokDetailHtml(tonightDetail, card, {now: at1610});
+ assert.ok(kept1610.offer);
+ assert.equal(kept1610.offer.expires_at, '2026-12-06T16:59:00.000Z');
+ assert.equal(kept1610.offer.expires_at_vn, '23:59 06/12/2026');
+ assert.equal(kept1610.offer.expires_within_24h, true);
+ assert.equal(kept1610.offer.expires_tonight, true);
+ assert.equal(kept1610.offer.expiry_badge, 'Hết hạn tối nay lúc 23:59');
+
+ const dropped1830 = parseIpriceTikTokDetailHtml(tonightDetail, card, {now: at1830});
+ assert.equal(dropped1830.drop, 'EXPIRES_WITHIN_24H');
+ assert.equal(dropped1830.expires_at, '2026-12-06T16:59:00.000Z');
+
+ const droppedExpired = parseIpriceTikTokDetailHtml(tonightDetail, card, {now: afterExpiry});
+ assert.equal(droppedExpired.drop, 'EXPIRED_OR_INVALID_DATE');
+
+ const dgTonightHtml = `<div><h3>Giảm 50K đơn TikTok Shop từ 500K khi thanh toán thẻ JCB</h3><p>Hạn sử dụng: 06/12/2026</p><p>Áp dụng toàn sàn.</p></div>`;
+ const dg1610 = parseDealNgonTikTokHtml(dgTonightHtml, TIKTOK_OFFER_SOURCES.dealngonPage, {now: at1610});
+ assert.equal(dg1610.offers.length, 1);
+ assert.equal(dg1610.offers[0].expires_tonight, true);
+ assert.equal(dg1610.offers[0].expires_at_vn, '23:59 06/12/2026');
+ assert.equal(dg1610.offers[0].expiry_badge, 'Hết hạn tối nay lúc 23:59');
+
+ const dg1830 = parseDealNgonTikTokHtml(dgTonightHtml, TIKTOK_OFFER_SOURCES.dealngonPage, {now: at1830});
+ assert.equal(dg1830.offers.length, 0);
+ assert.equal(dg1830.dropped[0].drop, 'EXPIRES_WITHIN_24H');
+
+ const dgExpired = parseDealNgonTikTokHtml(dgTonightHtml, TIKTOK_OFFER_SOURCES.dealngonPage, {now: afterExpiry});
+ assert.equal(dgExpired.offers.length, 0);
+ assert.equal(dgExpired.dropped[0].drop, 'EXPIRED_OR_INVALID_DATE');
 });
 
 test('parseVpbankTikTokOffersHtml decodes Vietnamese HTML entities and extracts official daily + double-day offers', () => {

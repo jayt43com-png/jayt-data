@@ -2,7 +2,7 @@
 // Why: AccessTrade /v1/offers_informations/coupon returns 0 rows for merchant=tiktok_cps/tiktokshop, leaving vouchers-tiktokshop
 // with only 6 deal-derived placeholder cards (< 10 floor). This job checks AccessTrade first (in case coupons appear later),
 // then reads verified public TikTok Shop offer pages (iPrice VN, VPBank Mastercard official promo, DealNgon, Riokupon),
-// keeps ONLY offers with an explicit future expiry (> 24h, <= 400d), real discount/terms, and approved JayT AT affiliate links.
+// keeps ONLY offers with an explicit future expiry (> 6h, <= 400d), real discount/terms, and approved JayT AT affiliate links.
 // Never invents coupon codes or extends expired dates. Exits 2 if < minOffers (default 10) active offers.
 import {createHash} from 'node:crypto';
 import fs from 'node:fs';
@@ -16,7 +16,10 @@ import {isUptoAmountOnlyHeadline} from '../lib/coupon-upto-classifier.mjs';
 export const TIKTOK_OFFERS_SCHEMA = 'tiktokshop-public-offers-v1';
 export const DEFAULT_MIN_TIKTOK_OFFERS = 10;
 export const DEFAULT_CLEAN_MIN_TIKTOK_OFFERS = 8;
-const DAY_MS = 24 * 3600000;
+const HOUR_MS = 3600000;
+const DAY_MS = 24 * HOUR_MS;
+const VN_OFFSET_MS = 7 * HOUR_MS;
+export const MIN_REMAINING_MS = 6 * HOUR_MS;
 const MAX_HORIZON_MS = 400 * DAY_MS;
 const UA = 'Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/131.0.0.0 Safari/537.36';
 const DEFAULT_TIKTOK_DEST = 'https://www.tiktok.com/shop/vn';
@@ -124,9 +127,58 @@ export function vnEndOfDayIso(day, month, year) {
  return Number.isFinite(ms) ? new Date(ms).toISOString() : null;
 }
 
-export function isValidFutureExpiry(iso, now = Date.now()) {
+export function classifyExpiry(iso, now = Date.now(), minRemainingMs = MIN_REMAINING_MS) {
  const ms = Date.parse(String(iso || ''));
- return Number.isFinite(ms) && ms > now + DAY_MS && ms - now <= MAX_HORIZON_MS;
+ const nowMs = Number.isFinite(now) ? now : Date.now();
+ const minMs = Number.isFinite(minRemainingMs) && minRemainingMs >= 0 ? minRemainingMs : MIN_REMAINING_MS;
+ if (!Number.isFinite(ms) || ms <= nowMs || ms - nowMs > MAX_HORIZON_MS) return 'EXPIRED_OR_INVALID_DATE';
+ if (ms - nowMs <= minMs) return 'EXPIRES_WITHIN_24H';
+ return 'VALID';
+}
+
+export function isValidFutureExpiry(iso, now = Date.now(), minRemainingMs = MIN_REMAINING_MS) {
+ return classifyExpiry(iso, now, minRemainingMs) === 'VALID';
+}
+
+export function describeOfferExpiry(iso, now = Date.now()) {
+ const ms = Date.parse(String(iso || ''));
+ const nowMs = Number.isFinite(now) ? now : Date.now();
+ if (!Number.isFinite(ms)) {
+  return {expires_at_vn: null, expires_within_24h: false, expires_tonight: false, expiry_badge: null};
+ }
+ const remMs = ms - nowMs;
+ const expVn = new Date(ms + VN_OFFSET_MS);
+ const nowVn = new Date(nowMs + VN_OFFSET_MS);
+ const pad2 = n => String(n).padStart(2, '0');
+ const hh = pad2(expVn.getUTCHours());
+ const mm = pad2(expVn.getUTCMinutes());
+ const dd = pad2(expVn.getUTCDate());
+ const mo = pad2(expVn.getUTCMonth() + 1);
+ const yyyy = expVn.getUTCFullYear();
+ const expiresAtVn = `${hh}:${mm} ${dd}/${mo}/${yyyy}`;
+ const sameVnDay = expVn.getUTCFullYear() === nowVn.getUTCFullYear() &&
+  expVn.getUTCMonth() === nowVn.getUTCMonth() &&
+  expVn.getUTCDate() === nowVn.getUTCDate();
+ const nextMidnightVnMs = Date.UTC(nowVn.getUTCFullYear(), nowVn.getUTCMonth(), nowVn.getUTCDate() + 1) - VN_OFFSET_MS;
+ const isMidnightTonight = ms === nextMidnightVnMs;
+ const expiresWithin24h = remMs > 0 && remMs <= DAY_MS;
+ const expiresTonight = remMs > 0 && ((sameVnDay && expVn.getUTCHours() >= 18) || isMidnightTonight);
+ let expiryBadge = null;
+ if (expiresTonight) {
+  expiryBadge = isMidnightTonight
+   ? `Hết hạn tối nay lúc ${hh}:${mm} ${dd}/${mo}`
+   : `Hết hạn tối nay lúc ${hh}:${mm}`;
+ } else if (remMs > 0 && sameVnDay) {
+  expiryBadge = `Hết hạn hôm nay lúc ${hh}:${mm}`;
+ } else if (expiresWithin24h) {
+  expiryBadge = `Hết hạn lúc ${hh}:${mm} ${dd}/${mo}`;
+ }
+ return {
+  expires_at_vn: expiresAtVn,
+  expires_within_24h: expiresWithin24h,
+  expires_tonight: expiresTonight,
+  expiry_badge: expiryBadge
+ };
 }
 
 export function wrapTikTokAffiliateUrl(destUrl, config = permissions) {
@@ -153,8 +205,9 @@ function finalizeOffer(raw, {now, config}) {
  if (!title || title.length < 8) return {drop: 'MISSING_TITLE', raw_id: raw.slug};
  if (BANNED_OFFER_RE.test(`${title} ${terms}`)) return {drop: 'BANNED_CONTENT', raw_id: raw.slug};
  if (NEW_USER_ONLY_RE.test(`${title} ${terms}`)) return {drop: 'NEW_USER_ONLY', raw_id: raw.slug};
- if (EXPIRED_TEXT_RE.test(`${title} ${terms}`)) return {drop: 'EXPIRED_OR_INVALID_DATE', raw_id: raw.slug};
- if (!isValidFutureExpiry(raw.expires_at, now)) return {drop: 'EXPIRED_OR_INVALID_DATE', raw_id: raw.slug};
+ if (EXPIRED_TEXT_RE.test(`${title} ${terms}`)) return {drop: 'EXPIRED_OR_INVALID_DATE', raw_id: raw.slug, ...(raw.expires_at ? {expires_at: raw.expires_at} : {})};
+ const expiryStatus = classifyExpiry(raw.expires_at, now);
+ if (expiryStatus !== 'VALID') return {drop: expiryStatus, raw_id: raw.slug, ...(raw.expires_at ? {expires_at: raw.expires_at} : {})};
  const isUptoAmount = !raw.discount_pct && isUptoAmountOnlyHeadline(title, {isFreeship: raw.is_freeship === true});
  const cleanDiscVnd = isUptoAmount ? null : (Number.isSafeInteger(raw.discount_vnd) && raw.discount_vnd > 0 ? raw.discount_vnd : null);
  const cleanMaxDisc = Number.isSafeInteger(raw.max_discount_vnd) && raw.max_discount_vnd > 0
@@ -171,6 +224,7 @@ function finalizeOffer(raw, {now, config}) {
 
  const slug = raw.slug || slugify(title);
  const observedAt = new Date(now).toISOString();
+ const expiryMeta = describeOfferExpiry(raw.expires_at, now);
  const rec = {
   id: `tiktokshop:offer-${slug}`,
   slug,
@@ -188,6 +242,10 @@ function finalizeOffer(raw, {now, config}) {
   upto: isUptoAmount || raw.upto === true,
   terms: terms.slice(0, 320),
   expires_at: raw.expires_at,
+  expires_at_vn: expiryMeta.expires_at_vn,
+  expires_within_24h: expiryMeta.expires_within_24h,
+  expires_tonight: expiryMeta.expires_tonight,
+  ...(expiryMeta.expiry_badge ? {expiry_badge: expiryMeta.expiry_badge} : {}),
   source: raw.source,
   source_url: raw.source_url,
   destination_url: wrapped.destination_url,

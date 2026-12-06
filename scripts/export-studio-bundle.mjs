@@ -2880,7 +2880,8 @@ export function validateExportedBundle(bundle, {now = Date.now(), maxLiveAgeMs =
    if (!gp || !routeSet.has(gp)) errors.push('SHELF_ROUTE_MISSING:' + shelf.id + ':' + item.id);
    const ck = parseTimeMs(item.source?.checkedAt), exp = parseTimeMs(item.expiresAt);
    if (!Number.isFinite(ck) || ck > genMs) errors.push('SHELF_CHECKED_AT_FUTURE:' + item.id);
-   if (!Number.isFinite(exp) || exp <= genMs + DAY_MS) errors.push('SHELF_EXPIRES_TOO_SOON:' + item.id);
+   const minExpiryWindowMs = shelf.id === 'vouchers-tiktokshop' ? 6 * 3600000 : DAY_MS;
+   if (!Number.isFinite(exp) || exp <= genMs + minExpiryWindowMs) errors.push('SHELF_EXPIRES_TOO_SOON:' + item.id);
    if (shelf.id === 'deals') {
     if (!String(item.image || '').startsWith('/assets/deals/') || !String(item.media?.src || '').startsWith('/assets/deals/')) {
      errors.push('DEAL_IMAGE_NOT_LOCAL:' + item.id);
@@ -4381,7 +4382,7 @@ export async function exportStudioBundle({
    const seenTtIds = new Set();
    for (const o of ttRaw.offers) {
     const expMs = parseTimeMs(o?.expires_at);
-    if (!o?.slug || !o.title || !Number.isFinite(expMs) || expMs <= now + DAY_MS || FORBIDDEN_TEXT_RE.test(`${o.title} ${o.terms || ''}`) || isExcludedJunkSku(o.title)) continue;
+    if (!o?.slug || !o.title || !Number.isFinite(expMs) || expMs <= now + 6 * 3600000 /* 06/12 TĐH: cùng mốc 6 giờ với tiktok-offers-job và cổng kiểm kệ */ || FORBIDDEN_TEXT_RE.test(`${o.title} ${o.terms || ''}`) || isExcludedJunkSku(o.title)) continue;
     const hasBenefit = (Number.isSafeInteger(o.discount_vnd) && o.discount_vnd > 0) || (Number.isSafeInteger(o.max_discount_vnd) && o.max_discount_vnd > 0) || (Number.isSafeInteger(o.discount_pct) && o.discount_pct > 0) || o.is_freeship === true;
     if (!hasBenefit) continue;
     const dest = typeof o.destination_url === 'string' && isValidSnapshotDestUrl(o.destination_url) ? o.destination_url : 'https://www.tiktok.com/shop/vn';
