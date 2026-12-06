@@ -4,7 +4,7 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
 
-import { normalizePromo, promoWhoShort } from '../lib/venue-promos.mjs';
+import { buildPromoBadge, normalizePromo, promoWhoShort } from '../lib/venue-promos.mjs';
 
 const NOW_VN = Date.parse('2026-12-06T10:00:00+07:00');
 const base = (o = {}) => ({
@@ -70,4 +70,53 @@ test('biên: học sinh, sinh viên; giữ tối đa một điều kiện', () =
   assert.equal(promoWhoShort('Giảm 10% cho HSSV', ''), 'học sinh, sinh viên');
   assert.equal(promoWhoShort('Khách mới thanh toán thẻ Techcombank giảm 30K', ''), 'thẻ Techcombank');
   assert.equal(promoWhoShort('', ''), '');
+});
+
+test('P1: dấu chấm trong số tiền 100.000đ và tên miền không làm cắt ngang câu', () => {
+  assert.equal(promoWhoShort('Giảm 20K', 'Không áp dụng đơn dưới 100.000đ khi thanh toán thẻ VIB.'), '');
+  assert.equal(promoWhoShort('Giảm 20K', 'Thanh toán đơn từ 100.000đ qua MoMo.'), 'trả qua MoMo');
+  assert.equal(promoWhoShort('Giảm 20K', 'Đặt qua 2ly.vn và thanh toán thẻ VIB.'), 'thẻ VIB');
+});
+
+test('P1: chữ "The " trong tên quán không dính nhầm từ khóa thẻ; hỗ trợ dấu câu và Samsung/Google Pay', () => {
+  assert.equal(promoWhoShort('Giảm 20K', 'Áp dụng tại The Coffee House song song ưu đãi VIB và MoMo.'), '');
+  assert.equal(promoWhoShort('Giảm 20K', 'Áp dụng tại The Alley, cộng dồn ưu đãi ZaloPay.'), '');
+  assert.equal(promoWhoShort('Giảm 20K', 'Ưu đãi cho chủ thẻ, chỉ áp dụng VIB.'), 'thẻ VIB');
+  assert.equal(promoWhoShort('Giảm 20K với Samsung Pay', 'Áp dụng tại quầy.'), 'trả qua Samsung Pay');
+  assert.equal(promoWhoShort('Giảm 20K với Google Pay', 'Áp dụng tại quầy.'), 'trả qua Google Pay');
+});
+
+test('P1: câu ghép phủ định giữ vế điều kiện trước dấu phẩy; loại "không dành cho" và khách cũ + mới', () => {
+  assert.equal(promoWhoShort('Giảm 40K', 'Áp dụng khi thanh toán bằng thẻ VIB, không áp dụng đồng thời CTKM khác.'), 'thẻ VIB');
+  assert.equal(promoWhoShort('Giảm 20K', 'Chỉ dành cho khách hàng mới, không áp dụng ngày lễ.'), 'khách mới');
+  assert.equal(promoWhoShort('Giảm 20K', 'Không dành cho thành viên.'), '');
+  assert.equal(promoWhoShort('Giảm 20K', 'Không áp dụng cho thẻ VIB, thẻ Techcombank.'), '');
+  assert.equal(promoWhoShort('Giảm 20K', 'Áp dụng cho cả khách cũ và khách mới.'), '');
+});
+
+test('P1: badge_text viết gọn không bị lặp nhãn điều kiện', () => {
+  assert.equal(badge({ chain_id: 'katinat', chain_name: 'Katinat', promo_type: 'vnd', title: 'Ưu đãi thẻ VIB giảm 40K',
+    conditions: 'Thanh toán bằng thẻ tín dụng VIB, không áp dụng cùng CTKM khác.', official_source: true,
+    badge_text: 'Ưu đãi VIB giảm 40K', expires_at: '2026-12-31', source_url: 'https://2ly.vn/katinat#ma-90' }), 'Ưu đãi VIB giảm 40K · hạn 31/12');
+  assert.equal(badge({ promo_type: 'vnd', title: 'Khách mới giảm 30K', conditions: 'Chỉ dành cho khách hàng mới tại quầy.',
+    official_source: true, badge_text: 'Khách hàng mới giảm 30K' }), 'Khách hàng mới giảm 30K · hạn 30/12');
+  assert.equal(badge({ promo_type: 'pct', title: 'Ưu đãi HSSV giảm 10%', conditions: 'Áp dụng cho học sinh, sinh viên.',
+    official_source: true, badge_text: 'HSSV giảm 10%' }), 'HSSV giảm 10% · hạn 30/12');
+  assert.equal(badge({ promo_type: 'vnd', title: 'Giảm 20K khi trả qua MoMo', conditions: 'Thanh toán qua ví MoMo.',
+    official_source: true, badge_text: 'MoMo giảm 20K' }), 'MoMo giảm 20K · hạn 30/12');
+});
+
+test('P1: recheck_daily=true cho cùng phần đầu và điều kiện như nhánh thường; an toàn khi thiếu dữ liệu', () => {
+  const common = { chain_id: 'pizza-hut', chain_name: 'Pizza Hut', promo_type: 'vnd', title: 'Giảm 40K pizza cuối tuần',
+    conditions: 'Thanh toán bằng thẻ VIB tại cửa hàng.', official_source: true, badge_text: 'Giảm 40K pizza',
+    source_url: 'https://pizzahut.vn/' };
+  const daily = badge({ ...common, recheck_daily: true });
+  const norm = normalizePromo(base({ ...common, recheck_daily: false }), { now: NOW_VN });
+  assert.equal(norm.ok, true);
+  const regularNoExp = buildPromoBadge({ ...norm.item, expires_at: null });
+  assert.equal(daily, 'Giảm 40K pizza · thẻ VIB · JayT xem lại mỗi ngày');
+  assert.equal(daily, `${regularNoExp} · JayT xem lại mỗi ngày`);
+  assert.equal(badge({ ...common, badge_text: 'Ưu đãi VIB giảm 40K', recheck_daily: true }), 'Ưu đãi VIB giảm 40K · JayT xem lại mỗi ngày');
+  assert.equal(promoWhoShort(null, undefined), '');
+  assert.equal(buildPromoBadge(null), 'Ưu đãi quán');
 });
