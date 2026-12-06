@@ -7241,10 +7241,21 @@ export async function exportStudioBundle({
    compactSeries
   });
  }
+ const splitRoutes = process.env.BUNDLE_SPLIT_ROUTES === '1';
  const bundlePath = join(outDataDir, 'site-snapshot-bundle.json');
- const tmpPath = bundlePath + '.tmp';
- await writeFile(tmpPath, JSON.stringify(outputBundle) + '\n');
- await rename(tmpPath, bundlePath);
+ if (splitRoutes) {
+  const {writeSplitSnapshotArtifacts} = await import('../lib/split-snapshot-routes.mjs');
+  await writeSplitSnapshotArtifacts({
+   outDataDir,
+   bundleFilePath: bundlePath,
+   bundle: outputBundle,
+   options: { env: process.env }
+  });
+ } else {
+  const tmpPath = bundlePath + '.tmp';
+  await writeFile(tmpPath, JSON.stringify(outputBundle) + '\n');
+  await rename(tmpPath, bundlePath);
+ }
 
  const files = await readdir(outAssetsDir);
  let totalBytes = 0;
