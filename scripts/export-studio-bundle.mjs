@@ -1741,7 +1741,7 @@ export function pairBestCouponsOnShelves(snapshot, {now = Date.now(), extraCoupo
    }
    const itemCat = shelf.id === 'books' ? 'Sách' : (item.category || extractUnitAndCategory(item.title, null).category || '');
    const matchInput = itemCat && !item.category ? {...item, category: itemCat} : item;
-   const existingBc = item.best_coupon ? normalizeCouponCandidate({...item.best_coupon, platform: item.best_coupon.platform || plat}, matchOpts) : null;
+   const existingBc = item.best_coupon && typeof item.best_coupon === 'object' ? normalizeCouponCandidate({...item.best_coupon, platform: item.best_coupon.platform || plat}, matchOpts) : null;
    const poolForItem = existingBc ? [...preparedPool, existingBc] : preparedPool;
    const matched = matchItemCoupons(matchInput, poolForItem, {...matchOpts, limit: 3});
    if (matched.best_coupon) {
@@ -7230,9 +7230,20 @@ export async function exportStudioBundle({
   }
   console.error(`banner-flag: ${flagged} the co anh banner (${byOcr} nho doc chu) / ${flagCache.size} anh, ocr ${ocrWords.size} anh`);
  } catch (e) { console.error('banner-flag skipped: ' + String(e.message).slice(0, 80)); }
+ const compactRefs = process.env.BUNDLE_COMPACT_REFS === '1';
+ const compactSeries = process.env.BUNDLE_COMPACT_SERIES === '1';
+ let outputBundle = bundle;
+ if (compactRefs || compactSeries) {
+  const {compactStudioBundle} = await import('../lib/compact-studio-bundle.mjs');
+  outputBundle = compactStudioBundle(bundle, {
+   compactCoupons: compactRefs,
+   compactSimilar: compactRefs,
+   compactSeries
+  });
+ }
  const bundlePath = join(outDataDir, 'site-snapshot-bundle.json');
  const tmpPath = bundlePath + '.tmp';
- await writeFile(tmpPath, JSON.stringify(bundle) + '\n');
+ await writeFile(tmpPath, JSON.stringify(outputBundle) + '\n');
  await rename(tmpPath, bundlePath);
 
  const files = await readdir(outAssetsDir);
