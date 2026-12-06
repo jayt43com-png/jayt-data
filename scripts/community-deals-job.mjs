@@ -64,18 +64,29 @@ function readTokenFromEnvFile(envFile) {
  } catch { return ''; }
 }
 
-async function fetchWithTimeout(fetchImpl, url, headers = {}, timeoutMs = DEFAULT_TIMEOUT_MS) {
- const ctrl = new AbortController();
- const timer = setTimeout(() => ctrl.abort(), timeoutMs);
- try {
-  const res = await fetchImpl(url, {method: 'GET', headers, signal: ctrl.signal});
-  const text = typeof res?.text === 'function' ? await res.text() : '';
-  return {status: Number(res?.status || 0), text};
- } catch (err) {
-  return {status: 0, text: '', error: String(err?.message || err)};
- } finally {
-  clearTimeout(timer);
+export async function fetchWithTimeout(fetchImpl, url, headers = {}, timeoutMs = DEFAULT_TIMEOUT_MS, retryOpts = {}) {
+ if (typeof fetchImpl !== 'function' || !url) return {status: 0, text: '', error: 'INVALID_FETCH_ARGS'};
+ const retries = Number.isInteger(retryOpts?.retries) && retryOpts.retries >= 0 ? retryOpts.retries : 1;
+ const retryDelayMs = Number.isFinite(retryOpts?.retryDelayMs) && retryOpts.retryDelayMs >= 0 ? retryOpts.retryDelayMs : 300;
+ const sleepImpl = typeof retryOpts?.sleepImpl === 'function' ? retryOpts.sleepImpl : (ms => new Promise(r => setTimeout(r, ms)));
+ let lastResult = {status: 0, text: '', error: 'UNKNOWN'};
+ for (let attempt = 0; attempt <= retries; attempt++) {
+  if (attempt > 0 && retryDelayMs > 0) await sleepImpl(retryDelayMs);
+  const ctrl = new AbortController();
+  const timer = setTimeout(() => ctrl.abort(), timeoutMs);
+  try {
+   const res = await fetchImpl(url, {method: 'GET', headers, signal: ctrl.signal});
+   const status = Number(res?.status || 0);
+   const text = typeof res?.text === 'function' ? await res.text() : '';
+   lastResult = {status, text};
+   if (status > 0 && status < 500) return lastResult;
+  } catch (err) {
+   lastResult = {status: 0, text: '', error: String(err?.message || err)};
+  } finally {
+   clearTimeout(timer);
+  }
  }
+ return lastResult;
 }
 
 export function loadLocalMarketplaceCatalog(catalogRoot) {
@@ -157,6 +168,29 @@ export function loadLocalMarketplaceCatalog(catalogRoot) {
   } catch { /* ignore */ }
  }
  return candidates;
+}
+
+export function dedupDealFlashSaleItems(items, seenKeys = new Set()) {
+ if (!Array.isArray(items) || !items.length) return [];
+ const seen = seenKeys instanceof Set ? seenKeys : new Set();
+ const out = [];
+ for (const item of items) {
+  if (!item || typeof item !== 'object') continue;
+  const baseKey = String(
+   item.canonical_key ||
+   (item.canonical_product_id ? `${item.canonical_platform || item.platform_hint || ''}:${item.canonical_product_id}` : '') ||
+   item.raw_product_url ||
+   ''
+  ).trim();
+  const slotKey = String(item.slot_start_at || item.slot_label || '').trim();
+  const dedupKey = baseKey ? (slotKey ? `${baseKey}@${slotKey}` : baseKey) : '';
+  if (dedupKey) {
+   if (seen.has(dedupKey)) continue;
+   seen.add(dedupKey);
+  }
+  out.push(item);
+ }
+ return out;
 }
 
 async function fetchCommunityMentionsFromSources(sources, {fetchImpl, sleepImpl, bggDelayMs = 450, now, maxAgeMs, timeoutMs, maxBggPosts = 96}) {
@@ -285,10 +319,8 @@ async function fetchCommunityMentionsFromSources(sources, {fetchImpl, sleepImpl,
      sourceErrors.push({source_id: src.id, url: pageUrl, status: res.status, reason: res.error || `HTTP_${res.status}`});
      continue;
     }
-    const parsed = parseDealFlashSaleHtml(res.text, pageUrl, {now});
+    const parsed = dedupDealFlashSaleItems(parseDealFlashSaleHtml(res.text, pageUrl, {now}), seenIds);
     for (const item of parsed) {
-     if (seenIds.has(item.canonical_product_id)) continue;
-     seenIds.add(item.canonical_product_id);
      gotCount += 1;
      rawMentions.push(item);
     }
@@ -347,12 +379,81 @@ async function searchAccessTradeTikTok(query, {token, fetchImpl, sleepImpl, dela
  };
 }
 
-async function resolveOneProductShortUrl(shortUrl, {fetchImpl, timeoutMs = 6000, maxHops = 3}) {
- const direct = extractCanonicalProductFromUrl(shortUrl);
+const NESTED_URL_PARAM_KEYS = ['url', 'next', 'redirect', 'redirect_url', 'target', 'dest', 'destination', 'u', 'r', 'lp', 'origin_url', 'link'];
+
+function isSafePublicHttpUrl(urlStr) {
+ if (!urlStr || typeof urlStr !== 'string') return false;
+ try {
+  const u = new URL(urlStr);
+  if (u.protocol !== 'http:' && u.protocol !== 'https:') return false;
+  const h = u.hostname.toLowerCase().replace(/^\[|\]$/g, '');
+  if (!h || h === 'localhost' || h.endsWith('.local') || h.endsWith('.internal')) return false;
+  if (/^(127\.|10\.|192\.168\.|169\.254\.|0\.)/.test(h)) return false;
+  if (/^172\.(1[6-9]|2\d|3[0-1])\./.test(h)) return false;
+  if (h === '::1' || /^(fc|fd|fe80)/i.test(h)) return false;
+  return true;
+ } catch {
+  return false;
+ }
+}
+
+function isDeadEndRedirectUrl(urlStr) {
+ try {
+  const u = new URL(urlStr);
+  return /\/(buyer\/login|login|signin|sign-in|captcha|verify\/traffic|security\/verify)(\/|$)/i.test(u.pathname);
+ } catch {
+  return false;
+ }
+}
+
+export function extractNestedRedirectUrls(urlStr) {
+ if (!urlStr || typeof urlStr !== 'string') return [];
+ try {
+  const u = new URL(urlStr);
+  const found = [];
+  const seen = new Set();
+  for (const key of NESTED_URL_PARAM_KEYS) {
+   const vals = u.searchParams.getAll(key);
+   for (const raw of vals) {
+    if (!raw) continue;
+    const candidates = [raw.trim()];
+    if (/%3A%2F%2F/i.test(raw)) {
+     try { candidates.push(decodeURIComponent(raw).trim()); } catch { /* ignore */ }
+    }
+    for (const cand of candidates) {
+     if (/^https?:\/\//i.test(cand) && isSafePublicHttpUrl(cand) && !seen.has(cand)) {
+      seen.add(cand);
+      found.push(cand);
+     }
+    }
+   }
+  }
+  return found;
+ } catch {
+  return [];
+ }
+}
+
+export async function resolveOneProductShortUrl(shortUrl, {
+ fetchImpl,
+ timeoutMs = 6000,
+ maxHops = 5,
+ extractCanonical = extractCanonicalProductFromUrl,
+ isShortUrl = isResolvableProductShortUrl
+} = {}) {
+ if (!shortUrl || typeof shortUrl !== 'string') return null;
+ const direct = extractCanonical(shortUrl);
  if (direct) return direct;
- if (!isResolvableProductShortUrl(shortUrl)) return null;
- let cur = shortUrl;
+ const initialNested = extractNestedRedirectUrls(shortUrl);
+ for (const nested of initialNested) {
+  const c = extractCanonical(nested);
+  if (c) return c;
+ }
+ let cur = isShortUrl(shortUrl) ? shortUrl : (initialNested.find(u => isShortUrl(u)) || '');
+ if (!cur || typeof fetchImpl !== 'function') return null;
+ const visited = new Set([cur]);
  for (let hop = 0; hop < maxHops; hop++) {
+  if (!isSafePublicHttpUrl(cur)) return null;
   const ctrl = new AbortController();
   const timer = setTimeout(() => ctrl.abort(), Math.min(timeoutMs, 6000));
   try {
@@ -362,13 +463,39 @@ async function resolveOneProductShortUrl(shortUrl, {fetchImpl, timeoutMs = 6000,
     headers: {'User-Agent': UA},
     signal: ctrl.signal
    });
+   const status = Number(res?.status || 0);
    const loc = typeof res?.headers?.get === 'function' ? (res.headers.get('location') || '') : '';
+   try {
+    const cancelRes = res?.body?.cancel?.();
+    if (cancelRes && typeof cancelRes.catch === 'function') cancelRes.catch(() => {});
+   } catch { /* ignore */ }
    if (!loc) return null;
    const nextUrl = /^https?:\/\//i.test(loc) ? loc : new URL(loc, cur).href;
-   const canonical = extractCanonicalProductFromUrl(nextUrl);
+   const canonical = extractCanonical(nextUrl);
    if (canonical) return canonical;
-   if (isResolvableProductShortUrl(nextUrl)) {
+   const nestedUrls = extractNestedRedirectUrls(nextUrl);
+   for (const nested of nestedUrls) {
+    const c = extractCanonical(nested);
+    if (c) return c;
+   }
+   const nestedShort = nestedUrls.find(u => isShortUrl(u) && !visited.has(u));
+   if (isDeadEndRedirectUrl(nextUrl)) {
+    if (nestedShort) {
+     visited.add(nestedShort);
+     cur = nestedShort;
+     continue;
+    }
+    return null;
+   }
+   const isRedirectStatus = !status || (status >= 300 && status < 400);
+   if ((isShortUrl(nextUrl) || isRedirectStatus) && isSafePublicHttpUrl(nextUrl) && !visited.has(nextUrl)) {
+    visited.add(nextUrl);
     cur = nextUrl;
+    continue;
+   }
+   if (nestedShort) {
+    visited.add(nestedShort);
+    cur = nestedShort;
     continue;
    }
    return null;
@@ -381,19 +508,33 @@ async function resolveOneProductShortUrl(shortUrl, {fetchImpl, timeoutMs = 6000,
  return null;
 }
 
-async function resolveShortProductLinks(rawMentions, {fetchImpl, timeoutMs = DEFAULT_TIMEOUT_MS, concurrency = 16}) {
+export async function resolveShortProductLinks(rawMentions, {
+ fetchImpl,
+ timeoutMs = DEFAULT_TIMEOUT_MS,
+ concurrency = 16,
+ extractCanonical = extractCanonicalProductFromUrl,
+ isShortUrl = isResolvableProductShortUrl,
+ stats = null
+} = {}) {
+ if (!Array.isArray(rawMentions) || !rawMentions.length) {
+  if (stats && typeof stats === 'object') Object.assign(stats, {attempted: 0, resolvedUrls: 0, failedUrls: 0, applied: 0});
+  return 0;
+ }
  const uniqueUrls = [...new Set(
   rawMentions
-   .filter(m => m && !m.canonical_key && m.raw_product_url && isResolvableProductShortUrl(m.raw_product_url))
+   .filter(m => m && !m.canonical_key && m.raw_product_url && (isShortUrl(m.raw_product_url) || extractNestedRedirectUrls(m.raw_product_url).length > 0))
    .map(m => m.raw_product_url)
  )];
- if (!uniqueUrls.length) return 0;
+ if (!uniqueUrls.length) {
+  if (stats && typeof stats === 'object') Object.assign(stats, {attempted: 0, resolvedUrls: 0, failedUrls: 0, applied: 0});
+  return 0;
+ }
 
  const resolvedMap = new Map();
  for (let i = 0; i < uniqueUrls.length; i += concurrency) {
   const batch = uniqueUrls.slice(i, i + concurrency);
   const results = await Promise.all(
-   batch.map(async u => [u, await resolveOneProductShortUrl(u, {fetchImpl, timeoutMs})])
+   batch.map(async u => [u, await resolveOneProductShortUrl(u, {fetchImpl, timeoutMs, extractCanonical, isShortUrl})])
   );
   for (const [u, canonical] of results) {
    if (canonical) resolvedMap.set(u, canonical);
@@ -408,6 +549,14 @@ async function resolveShortProductLinks(rawMentions, {fetchImpl, timeoutMs = DEF
   Object.assign(m, canonical);
   if (!m.platform_hint) m.platform_hint = canonical.canonical_platform;
   applied += 1;
+ }
+ if (stats && typeof stats === 'object') {
+  Object.assign(stats, {
+   attempted: uniqueUrls.length,
+   resolvedUrls: resolvedMap.size,
+   failedUrls: uniqueUrls.length - resolvedMap.size,
+   applied
+  });
  }
  return applied;
 }
@@ -509,9 +658,10 @@ export async function runCommunityDealsJob(options = {}) {
   {fetchImpl, sleepImpl, bggDelayMs, now, maxAgeMs, timeoutMs, maxBggPosts: options.maxBggPosts || 96}
  );
 
+ const shortlinkStats = {attempted: 0, resolvedUrls: 0, failedUrls: 0, applied: 0};
  const shortlinksResolved = options.resolveShortLinks === false
   ? 0
-  : await resolveShortProductLinks(rawMentions, {fetchImpl, timeoutMs});
+  : await resolveShortProductLinks(rawMentions, {fetchImpl, timeoutMs, stats: shortlinkStats});
 
  const allUnique = aggregateCommunityMentions(rawMentions, {now, maxAgeMs, minMentions: 1, minHosts: 1});
  const aggregated = aggregateCommunityMentions(rawMentions, {now, maxAgeMs, minMentions, minHosts});
@@ -528,60 +678,106 @@ export async function runCommunityDealsJob(options = {}) {
  const flashItems = [];
  const enrichmentWarnings = [];
  const seenProd = new Set();
- const seenQueries = new Set();
+ const atQueryCache = new Map();
+ const dropStats = {
+  community_oos: 0,
+  community_unmatched: 0,
+  community_duplicate: 0,
+  community_format_rejected: 0,
+  flash_oos: 0,
+  flash_unmatched: 0,
+  flash_duplicate: 0,
+  flash_format_rejected: 0
+ };
  const lastCallRef = {at: 0};
  let atCalls = 0;
  let atDisabled = false;
 
  const resolveMention = async (mention, allowAccessTrade) => {
-  if (isMentionOutOfStockInCatalog(mention, localCatalog)) return {matched: null};
+  if (isMentionOutOfStockInCatalog(mention, localCatalog)) return {matched: null, dropReason: 'oos'};
   let matched = matchMentionToCandidates(mention, localCatalog, {config, minPriceVnd});
   if (!matched) {
    matched = buildCorroboratedCanonicalCandidate(mention, {config, now, minPriceVnd, catalog: localCatalog});
   }
-  if (!matched && allowAccessTrade && !atDisabled && token && atCalls < atBudget) {
+  if (!matched && allowAccessTrade && token) {
    const query = buildMarketplaceSearchQuery(mention.phrase || mention.model_key);
-   if (query && !seenQueries.has(query)) {
-    seenQueries.add(query);
-    atCalls += 1;
-    const atRes = await searchAccessTradeTikTok(query, {token, fetchImpl, sleepImpl, delayMs, timeoutMs, lastCallRef});
-    if (atRes.status === 403 || atRes.status === 429) {
-     // Auxiliary enrichment error MUST NOT poison primary job status or block remaining local/canonical matches.
-     atDisabled = true;
-     enrichmentWarnings.push({
-      source_id: 'accesstrade-tiktok-v2',
-      url: 'https://api.accesstrade.vn/v2/tiktokshop_product_feeds',
-      status: atRes.status,
-      reason: `HTTP_${atRes.status}`
-     });
-     return {matched: null};
-    }
-    if (atRes.candidates.length) {
-     matched = matchMentionToCandidates(mention, atRes.candidates, {config, minPriceVnd});
+   if (query) {
+    if (atQueryCache.has(query)) {
+     const cached = atQueryCache.get(query);
+     if (cached.length) matched = matchMentionToCandidates(mention, cached, {config, minPriceVnd});
+    } else if (!atDisabled && atCalls < atBudget) {
+     atCalls += 1;
+     const atRes = await searchAccessTradeTikTok(query, {token, fetchImpl, sleepImpl, delayMs, timeoutMs, lastCallRef});
+     if (atRes.status === 401 || atRes.status === 403 || atRes.status === 429) {
+      // Auxiliary enrichment error MUST NOT poison primary job status or block remaining local/canonical matches.
+      atDisabled = true;
+      atQueryCache.set(query, []);
+      enrichmentWarnings.push({
+       source_id: 'accesstrade-tiktok-v2',
+       url: 'https://api.accesstrade.vn/v2/tiktokshop_product_feeds',
+       status: atRes.status,
+       reason: `HTTP_${atRes.status}`
+      });
+      return {matched: null, dropReason: 'unmatched'};
+     }
+     if (atRes.status !== 200) {
+      atQueryCache.set(query, []);
+      enrichmentWarnings.push({
+       source_id: 'accesstrade-tiktok-v2',
+       url: 'https://api.accesstrade.vn/v2/tiktokshop_product_feeds',
+       status: atRes.status,
+       reason: atRes.status ? `HTTP_${atRes.status}` : 'NETWORK_OR_TIMEOUT'
+      });
+      return {matched: null, dropReason: 'unmatched'};
+     }
+     atQueryCache.set(query, atRes.candidates);
+     if (atRes.candidates.length) {
+      matched = matchMentionToCandidates(mention, atRes.candidates, {config, minPriceVnd});
+     }
     }
    }
   }
-  return {matched};
+  return {matched, dropReason: matched ? null : 'unmatched'};
  };
 
  for (const mention of communityQualified) {
-  const {matched} = await resolveMention(mention, true);
-  if (!matched) continue;
+  const {matched, dropReason} = await resolveMention(mention, true);
+  if (!matched) {
+   if (dropReason === 'oos') dropStats.community_oos += 1;
+   else dropStats.community_unmatched += 1;
+   continue;
+  }
   const dedupKey = `${matched.platform}:${matched.product_id}`;
-  if (seenProd.has(dedupKey)) continue;
+  if (seenProd.has(dedupKey)) {
+   dropStats.community_duplicate += 1;
+   continue;
+  }
   const formatted = formatCommunityDealItem(mention, matched, {now, config});
-  if (!formatted) continue;
+  if (!formatted) {
+   dropStats.community_format_rejected += 1;
+   continue;
+  }
   seenProd.add(dedupKey);
   communityItems.push(formatted);
  }
 
  for (const mention of flashQualified) {
-  const {matched} = await resolveMention(mention, false);
-  if (!matched) continue;
+  const {matched, dropReason} = await resolveMention(mention, false);
+  if (!matched) {
+   if (dropReason === 'oos') dropStats.flash_oos += 1;
+   else dropStats.flash_unmatched += 1;
+   continue;
+  }
   const dedupKey = `${matched.platform}:${matched.product_id}`;
-  if (seenProd.has(dedupKey)) continue;
+  if (seenProd.has(dedupKey)) {
+   dropStats.flash_duplicate += 1;
+   continue;
+  }
   const formatted = formatCommunityDealItem(mention, matched, {now, config});
-  if (!formatted) continue;
+  if (!formatted) {
+   dropStats.flash_format_rejected += 1;
+   continue;
+  }
   seenProd.add(dedupKey);
   flashItems.push(formatted);
  }
@@ -610,6 +806,14 @@ export async function runCommunityDealsJob(options = {}) {
   mentions_unique_24h: allUnique.length,
   mentions_qualified_community: communityQualified.length,
   mentions_qualified_flash: flashQualified.length,
+  diagnostics: {
+   shortlinks_attempted: shortlinkStats.attempted,
+   shortlinks_resolved_urls: shortlinkStats.resolvedUrls,
+   shortlinks_failed_urls: shortlinkStats.failedUrls,
+   at_calls: atCalls,
+   zero_mention_sources: sourcesChecked.filter(s => s.mentions === 0).map(s => s.source_id),
+   drop_counts: dropStats
+  },
   sources_checked: sourcesChecked,
   source_errors: sourceErrors,
   enrichment_warnings: enrichmentWarnings,
@@ -655,5 +859,9 @@ if (isMain) {
  if (res.sourceErrors?.length) {
   for (const err of res.sourceErrors) console.error(`  [ERR] ${err.source_id}: ${err.reason}`);
  }
- if (!res.ok) process.exit(2);
+ if (!res.ok) {
+  const d = res.payload?.diagnostics || {};
+  console.error(`  [DIAG] held=${heldPathFor(res.outputPath)} scanned=${res.payload?.mentions_scanned ?? 0} qualified_community=${res.payload?.mentions_qualified_community ?? 0} qualified_flash=${res.payload?.mentions_qualified_flash ?? 0} shortlinks_failed=${d.shortlinks_failed_urls ?? 0} zero_sources=${(d.zero_mention_sources || []).length} source_errors=${(res.sourceErrors || []).length}`);
+  process.exit(2);
+ }
 }
