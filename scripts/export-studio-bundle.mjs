@@ -7106,6 +7106,17 @@ export async function exportStudioBundle({
   for (const it of snapshot.heroDeck ?? []) cleanRow(it);
   for (const it of snapshot.productDetails ?? []) cleanRow(it);
  }
+ // 06/12 TĐH: review JayT cho sách (data/review-jayt/sach.json) gắn vào món kệ books theo spid; thiếu tệp hay lỗi thì bỏ qua, không đổi gì khác.
+ try {
+  const reviewDoc = await readJsonOptional(join(sourceRoot, 'data/review-jayt/sach.json'));
+  const booksShelf = (snapshot.shelves ?? []).find(sh => sh?.id === 'books');
+  if (reviewDoc && booksShelf && Array.isArray(booksShelf.items)) {
+   const {attachBookJaytReviews} = await import('../lib/book-jayt-review.mjs');
+   booksShelf.items = attachBookJaytReviews(booksShelf.items, reviewDoc);
+  }
+ } catch (err) {
+  console.warn('book_jayt_review_skip:', String(err?.message || err).slice(0, 120));
+ }
  const bundle = {
   schema: BUNDLE_SCHEMA,
   generatedAt,
