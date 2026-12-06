@@ -1,0 +1,38 @@
+name: JayT do nguon tren Actions (tam)
+# 07/12 TDH: do tung nguon tu IP runner GitHub. Chi doc, in ma HTTP + so byte, khong in khoa, khong ghi D1.
+on:
+  push:
+    branches: [opc/do-nguon-actions]
+  workflow_dispatch:
+permissions:
+  contents: read
+jobs:
+  do:
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    steps:
+      - name: Do nguon
+        env:
+          AT: ${{ secrets.ACCESSTRADE_API_TOKEN }}
+          CF: ${{ secrets.CLOUDFLARE_API_TOKEN }}
+        run: |
+          UA='Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/131.0 Safari/537.36'
+          probe() { name="$1"; shift; out=$(curl -s -o /tmp/b -w '%{http_code}' --max-time 25 -A "$UA" "$@" || echo ERR); sz=$(wc -c </tmp/b 2>/dev/null || echo 0); echo "DO $name http=$out bytes=$sz"; }
+          echo "IP runner: $(curl -s --max-time 10 https://api.ipify.org)"
+          echo "AT token len=${#AT} CF token len=${#CF}"
+          probe at-campaigns -H "Authorization: Token $AT" 'https://api.accesstrade.vn/v1/campaigns?approval=successful'
+          probe at-datafeed-shopee -H "Authorization: Token $AT" 'https://api.accesstrade.vn/v1/datafeeds?domain=shopee.vn&limit=1'
+          probe at-offers -H "Authorization: Token $AT" 'https://api.accesstrade.vn/v1/offers_informations?limit=1'
+          probe at-tiktok-v2 -H "Authorization: Token $AT" 'https://api.accesstrade.vn/v2/tiktokshop_product_feeds?title_keywords=balo&limit=1'
+          probe cf-token-verify -H "Authorization: Bearer $CF" 'https://api.cloudflare.com/client/v4/user/tokens/verify'
+          probe shopee-home 'https://shopee.vn/'
+          probe shopee-api-search 'https://shopee.vn/api/v4/search/search_items?by=relevancy&keyword=balo&limit=1&newest=0&order=desc&page_type=search'
+          probe lazada-catalog 'https://www.lazada.vn/catalog/?q=balo&ajax=true'
+          probe tiki-api 'https://tiki.vn/api/v2/products?q=balo&limit=1'
+          probe tiktok-home 'https://www.tiktok.com/'
+          probe cellphones 'https://cellphones.com.vn/'
+          probe moveek 'https://moveek.com/'
+          probe foody 'https://www.foody.vn/da-nang'
+          probe pasgo 'https://pasgo.vn/'
+          probe overpass 'https://overpass-api.de/api/status'
+          probe jayt43 'https://jayt43.com/'
