@@ -735,12 +735,44 @@ export function isValidSnapshotAffLink(raw) {
  return embedded.length === 1 && isValidSnapshotDestUrl(embedded[0]);
 }
 
+/** Official F&B chain hosts allowed for direct non-affiliate /go venue-promo routes (never widens SNAPSHOT_DEST_HOSTS). */
+export const VENUE_DIRECT_CLAIM_HOSTS = new Set([
+ 'dominos.vn',
+ 'www.dominos.vn',
+ 'gogi.com.vn',
+ 'www.gogi.com.vn',
+ 'highlandscoffee.com.vn',
+ 'www.highlandscoffee.com.vn',
+ 'katinat.vn',
+ 'www.katinat.vn',
+ 'kichi.com.vn',
+ 'www.kichi.com.vn',
+ 'lotteria.vn',
+ 'www.lotteria.vn',
+ 'pizzahut.vn',
+ 'www.pizzahut.vn'
+]);
+
+/** Validate official F&B chain claim_url for direct non-affiliate /go venue-promo routes. */
+export function isValidVenueClaimUrl(raw, allowedHosts = VENUE_DIRECT_CLAIM_HOSTS) {
+ if (typeof raw !== 'string' || !raw.startsWith('https://') || raw.length > 4096 || /[\x00-\x1f\x7f\s]/.test(raw)) return false;
+ let url;
+ try { url = new URL(raw); } catch { return false; }
+ if (url.protocol !== 'https:' || url.username || url.password || url.port) return false;
+ const authority = raw.slice(8).split(/[/?#]/, 1)[0];
+ if (!authority || /[:@\\]/.test(authority)) return false;
+ return allowedHosts instanceof Set && allowedHosts.has(url.hostname);
+}
+
 /** Validate route entry against studio/_worker.js isValidSnapshotRouteEntry contract. */
 export function isValidRouteEntry(route) {
  if (!route || typeof route !== 'object') return false;
  const match = typeof route.goPath === 'string' ? /^\/go\/snapshot-([0-9a-f]{24})$/.exec(route.goPath) : null;
  if (!match) return false;
  if (route.status !== 'verified' || route.fixtureOnly !== false) return false;
+ if (route.direct === true && route.route_kind === 'venue_official_direct' && route.aff_link === null) {
+  return isValidVenueClaimUrl(route.destination_url);
+ }
  if (!isValidSnapshotAffLink(route.aff_link) || !isValidSnapshotDestUrl(route.destination_url)) return false;
  try {
   return new URL(route.aff_link).searchParams.get('url') === route.destination_url;
@@ -6798,6 +6830,7 @@ export async function exportStudioBundle({
    aff_link: r.aff_link,
    destination_url: r.destination_url,
    platform: r.platform,
+   ...(r.direct === true && r.route_kind === 'venue_official_direct' ? {direct: true, route_kind: r.route_kind} : {}),
    ...(keepProof && r.redirect_report ? {redirect_report: slimRedirectReport(r.redirect_report)} : {}),
    ...(keepProof && r.affiliateEvidence ? {affiliateEvidence: r.affiliateEvidence} : {})
   };
@@ -7062,8 +7095,39 @@ export async function exportStudioBundle({
     const {attachVenuePromosAndCampaignsToDanang} = await import('./at-campaigns-promos-job.mjs');
     attachVenuePromosAndCampaignsToDanang(snapshot, vpDoc, {now});
    } catch (e) { console.error('venue-promos-at skipped: ' + String(e?.message ?? e).slice(0, 80)); }
+   try {
+    const {attachVenuePromoGoPaths, syncVenueRoutesToSlim} = await import('../lib/venue-promo-routes.mjs');
+    const knownGoPaths = new Set(slimRoutes.map(r => r?.goPath).filter(Boolean));
+    const vpRouteStats = attachVenuePromoGoPaths(venuePromos, {
+     vpDoc,
+     snapshot,
+     routeMap,
+     knownGoPaths,
+     registerAffRoute: (aff, dest, platform) => registerRoute(routeMap, aff, dest, platform),
+     referencedGoPaths,
+     allowedHosts: VENUE_DIRECT_CLAIM_HOSTS,
+     allowDirect: process.env.JAYT_VENUE_DIRECT_ROUTES === '1'
+    });
+    syncVenueRoutesToSlim({
+     routeMap,
+     slimRoutes,
+     referencedGoPaths,
+     addedRoutes: vpRouteStats.addedRoutes,
+     venuePromos,
+     snapshot
+    });
+   } catch (e) { console.error('venue-promos-go skipped: ' + String(e?.message ?? e).slice(0, 80)); }
   }
  } catch (e) { console.error('venue-promos skipped: ' + String(e?.message ?? e).slice(0, 80)); }
+ {
+  const venueGoRefs = new Set(JSON.stringify([venuePromos, snapshot?.danangContextDeals?.venuePromos ?? null]).match(/\/go\/snapshot-[0-9a-f]{24}/g) || []);
+  if (venueGoRefs.size) {
+   for (const p of venueGoRefs) referencedGoPaths.add(p);
+   const have = new Set(slimRoutes.map(r => r.goPath));
+   const missing = [...venueGoRefs].filter(p => !have.has(p));
+   if (missing.length) throw new Error(`BUNDLE_GO_ROUTE_MISSING ${missing.length}: ${missing.slice(0, 5).join(', ')}`);
+  }
+ }
  // 02/12 B8: bộ mẹo săn mã có căn cứ theo loại (ca-phe, do-an, sach, cong-nghe, thoi-trang), <=22 từ, kèm go_path affiliate và hạn thật; hết hạn tự rơi.
  let meo_theo_loai = {'ca-phe': [], 'do-an': [], sach: [], 'cong-nghe': [], 'thoi-trang': []};
  try {
