@@ -94,7 +94,7 @@ test('schema chuẩn jayt-review-v1 và đủ 16 bài cùng khóa mẫu', () => 
   assert.equal(data?.schema, 'jayt-review-v1');
   assert.equal(data?.type, 'sach');
   assert.ok(Array.isArray(data?.items), 'items phải là mảng');
-  assert.equal(data.items.length, 16, 'phải có đúng 16 bài (6 cũ + 10 mới)');
+  assert.ok(data.items.length >= 16, 'ít nhất 16 bài (6 cũ + 10 lô 1); 06/12 TĐH: thêm 73 bài phủ đủ kệ');
 
   for (const item of data.items) {
     assert.deepEqual(
@@ -107,7 +107,7 @@ test('schema chuẩn jayt-review-v1 và đủ 16 bài cùng khóa mẫu', () => 
       assert.ok(item[key].trim().length > 0, `${item.id}.${key} không được rỗng`);
     }
     assert.ok(Array.isArray(item.value) && item.value.length === 3, `${item.id}.value phải có 3 ý`);
-    assert.ok(Array.isArray(item.basis) && item.basis.length === 4, `${item.id}.basis phải có 4 dòng`);
+    assert.ok(Array.isArray(item.basis) && item.basis.length >= 1 && item.basis.length <= 6, `${item.id}.basis phải có 1–6 dòng`);
     for (const line of [...item.value, ...item.basis]) {
       assert.equal(typeof line, 'string');
       assert.ok(line.trim().length > 0);
@@ -121,7 +121,7 @@ test('16 id duy nhất, 6 bài cũ giữ đầu danh sách, 10 product_id mới 
   const items = Array.isArray(data?.items) ? data.items : [];
 
   const ids = items.map((item) => item.id);
-  assert.equal(new Set(ids).size, 16, '16 id phải duy nhất');
+  assert.equal(new Set(ids).size, ids.length, 'id phải duy nhất');
   assert.deepEqual(ids.slice(0, 6), EXISTING_IDS, '6 bài cũ phải giữ nguyên thứ tự');
 
   const nonNullProductIds = items
@@ -132,17 +132,17 @@ test('16 id duy nhất, 6 bài cũ giữ đầu danh sách, 10 product_id mới 
     nonNullProductIds.length,
     'Mọi product_id khác null phải duy nhất'
   );
-  assert.equal(nonNullProductIds.length, 15, '15 bài có product_id và 1 bài cũ (alchemist) là null');
+  assert.equal(nonNullProductIds.length, items.length - 1, 'mọi bài có product_id trừ 1 bài cũ (alchemist) là null');
 
   const newItems = items.slice(6);
-  assert.equal(newItems.length, 10, 'phải có đúng 10 bài mới');
+  assert.ok(newItems.length >= 10, 'ít nhất 10 bài mới');
   assert.deepEqual(
-    newItems.map((item) => item.product_id),
+    newItems.slice(0, 10).map((item) => item.product_id),
     NEW_PRODUCT_IDS,
     '10 bài mới phải khớp đủ 10 product_id từ danh sách sách trên kệ'
   );
   for (const item of newItems) {
-    assert.match(item.product_id, /^tiki:\d+:\d+$/, `product_id sai định dạng: ${item.product_id}`);
+    assert.match(item.product_id, /^(?:tiki:\d+:\d+|lazada:lazada:\d+)$/, `product_id sai định dạng: ${item.product_id}`);
   }
 });
 
