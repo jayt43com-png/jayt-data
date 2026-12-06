@@ -17,6 +17,8 @@ import {
  extractCanonicalProductFromUrl,
  extractTelegramPagination,
  formatCommunityDealItem,
+ isCandidateOutOfStock,
+ isMentionOutOfStockInCatalog,
  isResolvableProductShortUrl,
  matchMentionToCandidates,
  normalizePlatformName,
@@ -25,10 +27,13 @@ import {
  parseBlogGiamGiaListPostsHtml,
  parseBlogGiamGiaPostHtml,
  parseDealFlashSaleHtml,
+ parsePositivePriceVnd,
  parseRssXml,
  parseTelegramPublicHtml,
  parseWpPostsJson
 } from '../lib/community-deals.mjs';
+
+export {parsePositivePriceVnd};
 
 const UA = 'Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/131.0.0.0 Safari/537.36';
 const DEFAULT_AT_DELAY_MS = 1650;
@@ -71,26 +76,64 @@ async function fetchWithTimeout(fetchImpl, url, headers = {}, timeoutMs = DEFAUL
 
 export function loadLocalMarketplaceCatalog(catalogRoot) {
  const candidates = [];
- const seen = new Set();
- const pushCand = (raw, fallbackPlatform = null) => {
+ const byKey = new Map();
+ const seenFromLaz = new Set();
+ const pushCand = (raw, fallbackPlatform = null, {fromLazadaFile = false} = {}) => {
   if (!raw || typeof raw !== 'object') return;
   const plat = normalizePlatformName(raw.platform ?? raw.merchant ?? fallbackPlatform);
   const title = String(raw.title ?? raw.name ?? raw.productName ?? '').trim();
   const id = String(raw.product_id ?? raw.sku ?? raw.id ?? '').trim();
-  const price = Math.round(Number(raw.price_vnd ?? raw.priceVnd ?? raw.discount_price ?? raw.sale_price ?? raw.price ?? 0));
-  if (!plat || !title || !id || !(price >= MIN_COMMUNITY_PRICE_VND)) return;
+  const productUrl = raw.product_url ?? raw.detail_link ?? raw.url ?? raw.source_url ?? '';
+  if (!plat || !id) return;
   const key = `${plat}:${id}`;
-  if (seen.has(key)) return;
-  seen.add(key);
-  candidates.push({
+  const outOfStock = isCandidateOutOfStock(raw);
+
+  if (fromLazadaFile) {
+   if (seenFromLaz.has(key)) return;
+   seenFromLaz.add(key);
+  }
+
+  const rawPrice = [raw.price_vnd, raw.priceVnd, raw.discount_price, raw.sale_price, raw.price]
+   .find(v => v !== undefined && v !== null && String(v).trim() !== '');
+  const price = parsePositivePriceVnd(rawPrice);
+
+  if (byKey.has(key)) {
+   if (fromLazadaFile && outOfStock) {
+    const existing = byKey.get(key);
+    existing.in_stock = false;
+    existing.out_of_stock = true;
+   }
+   return;
+  }
+
+  if (outOfStock) {
+   const tombstone = {
+    platform: plat,
+    product_id: id,
+    title,
+    price_vnd: price || 0,
+    product_url: productUrl,
+    affiliate_url: null,
+    in_stock: false,
+    out_of_stock: true
+   };
+   byKey.set(key, tombstone);
+   candidates.push(tombstone);
+   return;
+  }
+
+  if (!title || !(price >= MIN_COMMUNITY_PRICE_VND)) return;
+  const cand = {
    platform: plat,
    product_id: id,
    title,
    price_vnd: price,
-   product_url: raw.product_url ?? raw.detail_link ?? raw.url ?? raw.source_url ?? '',
+   product_url: productUrl,
    affiliate_url: raw.affiliate_url ?? raw.aff_link ?? null,
-   in_stock: raw.in_stock !== false && raw.has_inventory !== false
-  });
+   in_stock: true
+  };
+  byKey.set(key, cand);
+  candidates.push(cand);
  };
 
  const snapInput = readJsonSafe(path.join(catalogRoot, 'state/cloud/snapshot-input.json'));
@@ -102,10 +145,10 @@ export function loadLocalMarketplaceCatalog(catalogRoot) {
  const lazDir = path.join(catalogRoot, 'state/inbox/lazada-affiliate');
  if (fs.existsSync(lazDir)) {
   try {
-   const files = fs.readdirSync(lazDir).filter(f => /^lazada-portal-offers.*\.json$/i.test(f)).sort().slice(-3);
+   const files = fs.readdirSync(lazDir).filter(f => /^lazada-portal-offers.*\.json$/i.test(f)).sort().slice(-3).reverse();
    for (const f of files) {
     const parsed = readJsonSafe(path.join(lazDir, f));
-    for (const o of parsed?.offers || []) pushCand(o, 'lazada');
+    for (const o of parsed?.offers || []) pushCand(o, 'lazada', {fromLazadaFile: true});
    }
   } catch { /* ignore */ }
  }
@@ -293,9 +336,9 @@ async function searchAccessTradeTikTok(query, {token, fetchImpl, sleepImpl, dela
    platform: 'tiktokshop',
    product_id: String(p?.id || '').trim(),
    title: String(p?.title || '').trim(),
-   price_vnd: Math.round(Number(p?.sales_price?.minimum_amount || p?.original_price?.minimum_amount || 0)),
+   price_vnd: parsePositivePriceVnd(p?.sales_price?.minimum_amount || p?.original_price?.minimum_amount) || 0,
    product_url: String(p?.detail_link || '').trim(),
-   in_stock: p?.has_inventory !== false
+   in_stock: !isCandidateOutOfStock(p)
   })).filter(c => c.product_id && c.title && c.price_vnd >= MIN_COMMUNITY_PRICE_VND)
  };
 }
@@ -421,12 +464,13 @@ export async function runCommunityDealsJob(options = {}) {
   const seenKeys = new Set();
   for (const mention of aggregated) {
    const matched = matchMentionToCandidates(mention, fx.catalog, {config, minPriceVnd}) ||
-    buildCorroboratedCanonicalCandidate(mention, {config, now, minPriceVnd});
+    buildCorroboratedCanonicalCandidate(mention, {config, now, minPriceVnd, catalog: fx.catalog});
    if (!matched) continue;
    const dedupKey = `${matched.platform}:${matched.product_id}`;
    if (seenKeys.has(dedupKey)) continue;
+   const formatted = formatCommunityDealItem(mention, matched, {now, config});
+   if (!formatted) continue;
    seenKeys.add(dedupKey);
-   const formatted = formatCommunityDealItem(mention, matched, {now});
    if (formatted.deal_kind === 'community_mention' && mention.has_forum_or_telegram) {
     communityItems.push(formatted);
    } else if (formatted.deal_kind === 'flash_slot') {
@@ -486,9 +530,10 @@ export async function runCommunityDealsJob(options = {}) {
  let atDisabled = false;
 
  const resolveMention = async (mention, allowAccessTrade) => {
+  if (isMentionOutOfStockInCatalog(mention, localCatalog)) return {matched: null};
   let matched = matchMentionToCandidates(mention, localCatalog, {config, minPriceVnd});
   if (!matched) {
-   matched = buildCorroboratedCanonicalCandidate(mention, {config, now, minPriceVnd});
+   matched = buildCorroboratedCanonicalCandidate(mention, {config, now, minPriceVnd, catalog: localCatalog});
   }
   if (!matched && allowAccessTrade && !atDisabled && token && atCalls < atBudget) {
    const query = buildMarketplaceSearchQuery(mention.phrase || mention.model_key);
@@ -520,8 +565,10 @@ export async function runCommunityDealsJob(options = {}) {
   if (!matched) continue;
   const dedupKey = `${matched.platform}:${matched.product_id}`;
   if (seenProd.has(dedupKey)) continue;
+  const formatted = formatCommunityDealItem(mention, matched, {now, config});
+  if (!formatted) continue;
   seenProd.add(dedupKey);
-  communityItems.push(formatCommunityDealItem(mention, matched, {now}));
+  communityItems.push(formatted);
  }
 
  for (const mention of flashQualified) {
@@ -529,8 +576,10 @@ export async function runCommunityDealsJob(options = {}) {
   if (!matched) continue;
   const dedupKey = `${matched.platform}:${matched.product_id}`;
   if (seenProd.has(dedupKey)) continue;
+  const formatted = formatCommunityDealItem(mention, matched, {now, config});
+  if (!formatted) continue;
   seenProd.add(dedupKey);
-  flashItems.push(formatCommunityDealItem(mention, matched, {now}));
+  flashItems.push(formatted);
  }
 
  const sortedItems = sortDeepDiscountFirst(communityItems);
