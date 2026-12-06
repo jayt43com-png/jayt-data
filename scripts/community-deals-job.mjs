@@ -52,6 +52,10 @@ function writeJsonAtomic(filePath, data) {
  fs.renameSync(tmp, filePath);
 }
 
+export function heldPathFor(outputPath) {
+ return String(outputPath).replace(/\.json$/i, '') + '.held.json';
+}
+
 function readTokenFromEnvFile(envFile) {
  if (!envFile || !fs.existsSync(envFile)) return '';
  try {
@@ -616,6 +620,9 @@ export async function runCommunityDealsJob(options = {}) {
  // Circuit breaker: never overwrite existing file with < minItems community_mention items or failed run.
  if (ok && options.write !== false) {
   writeJsonAtomic(outputPath, payload);
+ } else if (options.write !== false) {
+  // 06/12 TĐH: lượt hỏng không đè tệp chính, nhưng ghi tệp chẩn đoán .held.json (số theo nguồn, lỗi nguồn) để biết nguồn nào rớt món.
+  writeJsonAtomic(heldPathFor(outputPath), {...payload, held: true, code});
  }
 
  return {ok, code, payload, items: sortedItems, flashItems: sortedFlash, blockedSources, sourceErrors, enrichmentWarnings, outputPath};
