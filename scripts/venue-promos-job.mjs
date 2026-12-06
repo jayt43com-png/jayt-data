@@ -18,6 +18,7 @@ import {
   parsePasgoDaNangPromo,
   parsePhucLongDetail,
   parseWordPressPromos,
+  preservePromoGoPaths,
   selectActiveVenuePromos,
   stripHtml,
   vnToday,
@@ -330,6 +331,9 @@ export async function runVenuePromosJob({
     // keep it across venue refreshes so a rerun here never drops the affiliate block.
     if (!fixtureOnly) {
       const prevDoc = await readJsonSafe(resolvedOut);
+      if (prevDoc && Array.isArray(prevDoc.items) && prevDoc.items.length) {
+        report = { ...report, items: preservePromoGoPaths(report.items, prevDoc.items) };
+      }
       if (prevDoc && Array.isArray(prevDoc.approved_fnb_campaigns) && !report.approved_fnb_campaigns) {
         report = { ...report, approved_fnb_campaigns: prevDoc.approved_fnb_campaigns };
       }
