@@ -386,11 +386,19 @@ function isSafePublicHttpUrl(urlStr) {
  try {
   const u = new URL(urlStr);
   if (u.protocol !== 'http:' && u.protocol !== 'https:') return false;
-  const h = u.hostname.toLowerCase().replace(/^\[|\]$/g, '');
-  if (!h || h === 'localhost' || h.endsWith('.local') || h.endsWith('.internal')) return false;
-  if (/^(127\.|10\.|192\.168\.|169\.254\.|0\.)/.test(h)) return false;
+  if (u.username || u.password) return false;
+  if (u.port && u.port !== '80' && u.port !== '443') return false;
+  const h = u.hostname.toLowerCase().replace(/^\[|\]$/g, '').replace(/\.+$/, '');
+  if (!h || (!h.includes('.') && !h.includes(':')) || h === 'localhost' || h.endsWith('.localhost') || h.endsWith('.local') || h.endsWith('.internal') || h.endsWith('.lan') || h.endsWith('.home.arpa')) return false;
+  if (/^(0\.|10\.|127\.|169\.254\.|192\.168\.)/.test(h)) return false;
+  if (/^100\.(6[4-9]|[7-9]\d|1[01]\d|12[0-7])\./.test(h)) return false;
   if (/^172\.(1[6-9]|2\d|3[0-1])\./.test(h)) return false;
-  if (h === '::1' || /^(fc|fd|fe80)/i.test(h)) return false;
+  if (/^198\.(18|19)\./.test(h)) return false;
+  if (/^(22[4-9]|23\d|24\d|25[0-5])\./.test(h)) return false;
+  if (h.includes(':')) {
+   if (h === '::' || h === '::1' || /^0{0,4}(:0{0,4})+$/.test(h)) return false;
+   if (/^::/i.test(h) || /^(fc|fd|fe[89ab]|fe[c-f]|ff|64:ff9b:|100::)/i.test(h)) return false;
+  }
   return true;
  } catch {
   return false;
@@ -730,9 +738,10 @@ export async function runCommunityDealsJob(options = {}) {
       });
       return {matched: null, dropReason: 'unmatched'};
      }
-     atQueryCache.set(query, atRes.candidates);
-     if (atRes.candidates.length) {
-      matched = matchMentionToCandidates(mention, atRes.candidates, {config, minPriceVnd});
+     const candidates = Array.isArray(atRes?.candidates) ? atRes.candidates : [];
+     atQueryCache.set(query, candidates);
+     if (candidates.length) {
+      matched = matchMentionToCandidates(mention, candidates, {config, minPriceVnd});
      }
     }
    }
