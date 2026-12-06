@@ -1,0 +1,212 @@
+name: JayT vong du lieu cloud
+
+# 07/12 TDH (Chu tich: "khong muon chay may nha bat online miet"): the same data loop as the home machine
+# (v2\feed-jobs.ps1 -Execute + qa\snapshot-local.ps1 + qa\vong-du-lieu.ps1 bundle/D1 steps) on GitHub Actions.
+# Probe run 47699331812 (07/12): AccessTrade, Cloudflare, Tiki, Lazada, TikTok, CellphoneS, Moveek, Foody, PasGo answer the runner IP;
+# only the Shopee web search API (403) and Overpass are refused, and no job here calls the Shopee web API.
+# Safety:
+#  - D1 writes (feed --execute, snapshot publish, live_deals_multi, d1-enrich) only when the D1 budget guard says run_live=true:
+#    kill switch vars.JAYT_CLOUD_FEED_ENABLED='true' (or dispatch input live=true) + today's D1 rows known + under budget.
+#  - Otherwise every feed runs in --dry-run and nothing is written to D1.
+#  - JAYT_REGRESSION_GATE=on blocks a publish that empties vouchers/deals/books (data never worse).
+#  - No Worker/Pages deploy, no git push. State lives in the Actions cache; first run seeds from release asset state-seed.
+on:
+  schedule:
+    - cron: '30 */2 * * *'
+  workflow_dispatch:
+    inputs:
+      live:
+        description: 'Ghi D1 lượt này (vẫn qua cổng ngân sách D1)'
+        type: boolean
+        default: false
+
+permissions:
+  contents: read
+
+concurrency:
+  group: jayt-vong-du-lieu-cloud
+  cancel-in-progress: false
+
+jobs:
+  vong:
+    if: github.ref == format('refs/heads/{0}', github.event.repository.default_branch)
+    runs-on: ubuntu-latest
+    timeout-minutes: 170
+    env:
+      V: ${{ github.workspace }}/v2
+      J: ${{ github.workspace }}/v2/jayt-data
+      TZ: Asia/Ho_Chi_Minh
+      CLOUDFLARE_ACCOUNT_ID: ${{ secrets.CLOUDFLARE_ACCOUNT_ID }}
+      CLOUDFLARE_DATABASE_ID: ${{ vars.CLOUDFLARE_DATABASE_ID || 'e96bd0b5-d582-476b-84bb-be2ab1d2bc7f' }}
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          path: v2/jayt-data
+          persist-credentials: false
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '24'
+      - name: Tools (ImageMagick, ffmpeg, Playwright Chromium)
+        run: |
+          sudo apt-get update -qq
+          sudo apt-get install -y -qq imagemagick ffmpeg >/dev/null
+          mkdir -p "$RUNNER_TEMP/pw" && cd "$RUNNER_TEMP/pw" && npm init -y >/dev/null && npm i --no-audit --no-fund playwright@1 >/dev/null
+          npx playwright install --with-deps chromium >/dev/null
+          echo "PLAYWRIGHT_DIR=$RUNNER_TEMP/pw/node_modules/playwright" >> "$GITHUB_ENV"
+      - name: Home-machine layout (v2/qa, v2/state, v2/runs)
+        run: |
+          mkdir -p "$V/qa" "$V/state" "$V/runs" "$V/bundle-out"
+          cp "$J"/opc-qa/*.mjs "$J"/opc-qa/*.cjs "$V/qa/"
+          cp "$J/opc-qa/lazada-offers-seed.json" "$V/state/lazada-offers-seed.json"
+      - name: Secrets to env (masked, names only in log)
+        env:
+          ENV_COLLECTOR: ${{ secrets.ENV_COLLECTOR }}
+          CF_V3: ${{ secrets.CLOUDFLARE_API_TOKEN_V3 }}
+          CF_OLD: ${{ secrets.CLOUDFLARE_API_TOKEN }}
+          AT_OLD: ${{ secrets.ACCESSTRADE_API_TOKEN }}
+        run: |
+          f="$RUNNER_TEMP/.env.collector"
+          if [ -n "$ENV_COLLECTOR" ]; then printf '%s\n' "$ENV_COLLECTOR" | tr -d '\r' > "$f"; else : > "$f"; fi
+          if ! grep -q '^ACCESSTRADE_API_TOKEN=' "$f" && [ -n "$AT_OLD" ]; then echo "ACCESSTRADE_API_TOKEN=$AT_OLD" >> "$f"; fi
+          while IFS='=' read -r k v; do case "$k" in *TOKEN*|*KEY*|*SECRET*|PUBLISHER_ID) [ -n "$v" ] && echo "::add-mask::$v";; esac; done < "$f"
+          at=$(grep -m1 '^ACCESSTRADE_API_TOKEN=' "$f" | cut -d= -f2-)
+          pub=$(grep -m1 '^PUBLISHER_ID=' "$f" | cut -d= -f2-)
+          cf="${CF_V3:-$CF_OLD}"
+          { echo "ACCESSTRADE_ENV_FILE=$f"; echo "ACCESSTRADE_API_TOKEN=$at"; echo "JAYT_PUBLISHER_ID=$pub"; echo "CLOUDFLARE_API_TOKEN_V3=$cf"; echo "CLOUDFLARE_API_TOKEN=$cf"; } >> "$GITHUB_ENV"
+          echo "env.collector keys: $(cut -d= -f1 "$f" | grep -v '^#' | tr '\n' ' ')"
+          echo "has ENV_COLLECTOR=$([ -n "$ENV_COLLECTOR" ] && echo yes || echo no) CF_V3=$([ -n "$CF_V3" ] && echo yes || echo no) PUBLISHER_ID=$([ -n "$pub" ] && echo yes || echo no)"
+      - name: Restore loop state
+        id: cache
+        uses: actions/cache/restore@v4
+        with:
+          path: |
+            v2/jayt-data/state
+            v2/jayt-data/IMAGE_REGISTRY.json
+            v2/bundle-out/assets
+            v2/state
+            !v2/jayt-data/state/cloud-fixtures
+            !v2/jayt-data/state/raw-feed-samples
+          key: jayt-vdl-${{ github.run_id }}-${{ github.run_attempt }}
+          restore-keys: jayt-vdl-
+      - name: Seed state from release asset on first run
+        if: steps.cache.outputs.cache-matched-key == ''
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          if gh release download state-seed -R "$GITHUB_REPOSITORY" -p 'state-seed.tgz' -D "$RUNNER_TEMP"; then
+            tar -xzf "$RUNNER_TEMP/state-seed.tgz" -C "$V"
+            echo "seeded: $(du -sh "$J/state" | cut -f1)"
+          else
+            echo "::warning::no state-seed release; first run starts from the committed state"
+          fi
+      - name: D1 budget guard (kill switch + daily rows)
+        id: budget
+        env:
+          JAYT_CLOUD_FEED_ENABLED: ${{ (github.event_name == 'workflow_dispatch' && inputs.live) && 'true' || vars.JAYT_CLOUD_FEED_ENABLED }}
+          D1_DAILY_BUDGET: ${{ vars.D1_DAILY_BUDGET || '3500000' }}
+          D1_RUN_ESTIMATE: ${{ vars.D1_RUN_ESTIMATE || '200000' }}
+        working-directory: v2/jayt-data
+        run: node scripts/d1-budget-guard.mjs
+      - name: Feeds (same order as feed-jobs.ps1 -Execute)
+        working-directory: v2/jayt-data
+        env:
+          RUN_LIVE: ${{ steps.budget.outputs.run_live }}
+        run: |
+          set +e
+          mode=--dry-run; [ "$RUN_LIVE" = "true" ] && mode=--execute
+          res="$V/runs/feed-results.txt"; : > "$res"
+          job() { n="$1"; shift; s=$(date +%s); out=$(timeout 1500 "$@" 2>&1); c=$?; echo "$n exit=$c secs=$(( $(date +%s) - s ))" | tee -a "$res"; echo "$out" | tail -n 4 | cut -c1-400; }
+          older() { [ ! -f "$1" ] || [ $(( $(date +%s) - $(stat -c %Y "$1") )) -ge $(( $2 * 3600 )) ]; }
+          run=$(( ( $(date -u +%s) - $(date -u -d 2026-10-31 +%s) ) / 3600 / 4 ))
+          cps=$(( 1 + (run * 20) % 140 )); tks=$(( 1 + (run * 20) % 900 ))
+          job lazada-campaigns node "$V/qa/lazada-campaigns.mjs"
+          if [ "$RUN_LIVE" = "true" ]; then job observe-prices node scripts/observe-prices-job.mjs; fi
+          job coupon-shopee node scripts/coupon-job.mjs --publisher-id "$JAYT_PUBLISHER_ID" $mode
+          job deal-cellphones node scripts/deal-feed-job.mjs --domain cellphones.com.vn --start-page "$cps" $mode
+          job deal-tiki node scripts/deal-feed-job.mjs --domain tiki.vn --start-page "$tks" $mode
+          [ -f scripts/venue-events-job.mjs ] && job venue-events node scripts/venue-events-job.mjs
+          [ -f scripts/price-history-health.mjs ] && job price-history-health node scripts/price-history-health.mjs
+          job danang-osm node scripts/danang-osm-job.mjs
+          job fnb-promos-harvest node "$V/qa/fnb-promos-harvest.cjs"
+          job venue-promos node scripts/venue-promos-job.mjs
+          job pasgo-venues node scripts/pasgo-venues-job.mjs
+          job pasgo-offer-shots node scripts/pasgo-offer-shots.mjs
+          if older state/out/at-approved-campaigns.json 20; then job at-campaigns-promos node scripts/at-campaigns-promos-job.mjs; fi
+          if older state/out/cross-market-lookup.json 20; then job cross-market-lookup node scripts/cross-market-lookup-job.mjs --budget-at-tiki=0 --budget-lazada=0; fi
+          job tiki-shock node scripts/tiki-shock-job.mjs
+          job tiktok-offers node scripts/tiktok-offers-job.mjs
+          job lazada-offers node scripts/lazada-offers-job.mjs
+          job community-deals node scripts/community-deals-job.mjs
+          job books-feed node scripts/books-feed-job.mjs
+          job promo-images node scripts/promo-images-job.mjs
+          job lazada-catalog node "$V/qa/lazada-catalog-harvest.cjs"
+          job lazada-books node "$V/qa/lazada-catalog-harvest.cjs" --books --per-run 3
+          job cellphones-partner-offers node scripts/cellphones-partner-offers-job.mjs
+          [ -f scripts/cellphones-rating-job.mjs ] && job cellphones-rating node scripts/cellphones-rating-job.mjs
+          job deal-image node scripts/deal-image-job.mjs
+          echo "--- feed results"; cat "$res"
+      - name: Snapshot to D1 (cloud-feed-jobs --live --local, regression gate on)
+        id: snap
+        if: steps.budget.outputs.run_live == 'true'
+        working-directory: v2/jayt-data
+        env:
+          JAYT_REGRESSION_GATE: 'on'
+          JAYT_LISTING_PROOF: 'on'
+          JAYT_REQUIRE_DEAL_IMAGES: '1'
+          JAYT_IMAGE_REGISTRY: state/cloud/images/IMAGE_REGISTRY.json
+          JAYT_IMAGE_LEDGER: state/cloud/images/deal-image-ledger.json
+          JAYT_D1_ROWS_LOG: ${{ github.workspace }}/v2/runs/d1-rows.jsonl
+        run: |
+          node scripts/movie-showtimes-job.mjs >/dev/null 2>&1 || true
+          node scripts/movie-poster-job.mjs >/dev/null 2>&1 || true
+          lm=state/cloud/images/danang-landmark-ledger.json
+          if [ ! -f "$lm" ] || [ $(( $(date +%s) - $(stat -c %Y "$lm") )) -gt 604800 ]; then node scripts/danang-landmark-photo-job.mjs >/dev/null 2>&1 || true; fi
+          timeout 4500 node scripts/cloud-feed-jobs.mjs --live --local 2>&1 | tail -n 60
+          c=${PIPESTATUS[0]}; echo "cloud-feed-jobs exit=$c"; exit $c
+      - name: Source health, go-live gate, deal freshness
+        if: always() && steps.snap.outcome != 'skipped'
+        working-directory: v2/jayt-data
+        run: |
+          node scripts/source-health-job.mjs 2>&1 | tail -n 5 || true
+          node scripts/golive-gate.mjs 2>&1 | tail -n 5 || true
+          node scripts/deal-freshness-gate.mjs 2>&1 | tail -n 5
+      - name: Bundle export, live_deals_multi and d1-enrich (vong-du-lieu.ps1 order)
+        id: bundle
+        if: always() && steps.snap.outcome == 'success'
+        working-directory: v2/jayt-data
+        run: |
+          set +e
+          B="$V/bundle-out/data/site-snapshot-bundle.json"; bad=0
+          rv=state/out/review-ledger.json
+          if [ -f "$B" ] && { [ ! -f "$rv" ] || [ $(( $(date +%s) - $(stat -c %Y "$rv") )) -ge 43200 ]; }; then node scripts/review-ledger-job.mjs state/cloud/site-snapshot.json "$B" 2>&1 | tail -n 2; echo "review-ledger exit=${PIPESTATUS[0]}"; fi
+          node scripts/export-studio-bundle.mjs --source-root "$J" --out-dir "$V/bundle-out" 2>&1 | tail -n 5; c=${PIPESTATUS[0]}; echo "export exit=$c"
+          if [ $c -ne 0 ]; then exit $c; fi
+          node scripts/publish-live-deals-multi.mjs "$B" 2>&1 | tail -n 3; c=${PIPESTATUS[0]}; echo "live-deals-multi exit=$c"; [ $c -ne 0 ] && bad=1
+          node scripts/publish-d1-enrich.mjs "$B" 2>&1 | tail -n 3; c=${PIPESTATUS[0]}; echo "d1-enrich exit=$c"; [ $c -ne 0 ] && bad=1
+          node scripts/deal-gallery-job.mjs --bundle "$B" 2>&1 | tail -n 2; echo "deal-gallery exit=${PIPESTATUS[0]}"
+          exit $bad
+      - name: Save loop state
+        if: always()
+        uses: actions/cache/save@v4
+        with:
+          path: |
+            v2/jayt-data/state
+            v2/jayt-data/IMAGE_REGISTRY.json
+            v2/bundle-out/assets
+            v2/state
+            !v2/jayt-data/state/cloud-fixtures
+            !v2/jayt-data/state/raw-feed-samples
+          key: jayt-vdl-${{ github.run_id }}-${{ github.run_attempt }}
+      - name: Keep run evidence
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: vong-du-lieu-${{ github.run_id }}
+          path: |
+            v2/runs/
+            v2/jayt-data/state/out/deal-freshness.json
+            v2/jayt-data/state/out/price-history-health.json
+            v2/jayt-data/state/cloud/results/
+            v2/bundle-out/data/site-snapshot-bundle.json
+          if-no-files-found: warn
+          retention-days: 7
