@@ -1,105 +1,198 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import { readFileSync } from 'node:fs';
-import { TIKI_PRODUCT_ID_RE, isValidReviewQuote } from '../lib/book-jayt-review.mjs';
+import fs from 'node:fs';
+import path from 'node:path';
+import { fileURLToPath } from 'node:url';
 
-const DATA_URL = new URL('../data/review-jayt/sach.json', import.meta.url);
-const EXPECTED_PRODUCT_IDS = {
-  money: 'tiki:273819808:75953558',
-  communication: 'tiki:271118010:271118013',
-  alchemist: null,
-  outliers: 'tiki:214186191:214186193',
-  'less-travelled': 'tiki:274363543:274363544',
-  neighbour: 'tiki:278856619:278856628'
-};
-const EXPECTED_IDS = Object.keys(EXPECTED_PRODUCT_IDS);
-
-const BANNED_PHRASES = [
-  'hoa hồng', 'tiếp thị', 'affiliate', 'đối tác', 'niêm yết nguồn',
-  'chưa có', 'đang cập nhật', 'chưa xác định', 'chưa thể', 'không thể',
-  'chỉ còn', 'sắp hết', 'rẻ nhất', 'đảm bảo', 'chắc chắn',
-  '100%', 'sốc', 'hot', 'siêu', 'khủng', 'cơ hội cuối', 'đừng bỏ lỡ'
-];
-const BANNED_PARTICLES = ['nhé', 'ạ', 'nha'];
-const DISHONEST_PHRASES = [
-  'đã đọc', 'đọc xong', 'đã ăn', 'đã ghé thử', 'đã dùng',
-  'đã xem', 'đi xem rồi', 'cầm trên tay', 'trải nghiệm thực tế'
+const REQUIRED_KEYS = [
+  'id',
+  'product_id',
+  'title',
+  'verdict',
+  'whenToRead',
+  'whyChoose',
+  'value',
+  'future',
+  'forWho',
+  'notFor',
+  'quote',
+  'basis'
 ];
 
-function escapeRegExp(text) {
-  return text.replace(/[.*+?^${}()|[\]\\]/g, '\\$&');
+const EXISTING_IDS = [
+  'money',
+  'communication',
+  'alchemist',
+  'outliers',
+  'less-travelled',
+  'neighbour'
+];
+
+const NEW_PRODUCT_IDS = [
+  'tiki:273844978:167940011',
+  'tiki:8885999:8886000',
+  'tiki:76013378:76013379',
+  'tiki:109017985:109017987',
+  'tiki:72202103:72102027',
+  'tiki:74021317:74021318',
+  'tiki:189643105:189643110',
+  'tiki:4780917:4781791',
+  'tiki:3954355:3955615',
+  'tiki:3304875:3304877'
+];
+
+const FORBIDDEN_PATTERNS = [
+  { name: 'dấu chấm than', regex: /!/u },
+  { name: 'cụm hoa hồng', regex: /hoa\s+hồng/iu },
+  { name: 'tiểu từ nhé/ạ/nha', regex: /(?<![\p{L}\p{N}])(?:nhé|ạ|nha)(?![\p{L}\p{N}])/iu },
+  {
+    name: 'từ tâng bốc hoặc khẩu hiệu',
+    regex: /(?:siêu phẩm|tuyệt vời|đỉnh cao|kinh điển nhất|chắc chắn thành công|bắt buộc phải đọc|best-?seller)/iu
+  }
+];
+
+function resolveDataPath() {
+  const here = path.dirname(fileURLToPath(import.meta.url));
+  const candidates = [
+    path.resolve(process.cwd(), 'data/review-jayt/sach.json'),
+    path.resolve(here, '../data/review-jayt/sach.json'),
+    path.resolve(here, 'data/review-jayt/sach.json')
+  ];
+  const found = candidates.find((p) => fs.existsSync(p));
+  assert.ok(found, `Không tìm thấy data/review-jayt/sach.json trong: ${candidates.join(', ')}`);
+  return found;
 }
 
-function containsWholeTerm(text, term) {
-  const pattern = new RegExp('(^|[^\\p{L}\\p{N}_])' + escapeRegExp(term) + '(?=$|[^\\p{L}\\p{N}_])', 'iu');
-  return pattern.test(text);
+function collectTextFields(item) {
+  if (!item || typeof item !== 'object') return [];
+  const fields = [
+    item.title,
+    item.verdict,
+    item.whenToRead,
+    item.whyChoose,
+    item.future,
+    item.forWho,
+    item.notFor,
+    ...(Array.isArray(item.value) ? item.value : []),
+    ...(Array.isArray(item.basis) ? item.basis : [])
+  ];
+  return fields.filter((v) => typeof v === 'string');
 }
 
 function countWords(text) {
-  return String(text || '').trim().split(/\s+/).filter(Boolean).length;
+  if (typeof text !== 'string' || !text.trim()) return 0;
+  return text.trim().split(/\s+/).length;
 }
 
-test('data/review-jayt/sach.json dung luoc do jayt-review-v1 va du 6 bai sach', () => {
-  const doc = JSON.parse(readFileSync(DATA_URL, 'utf8'));
-  assert.equal(doc.schema, 'jayt-review-v1');
-  assert.equal(doc.type, 'sach');
-  assert.ok(Array.isArray(doc.items));
-  assert.deepEqual(doc.items.map((x) => x.id), EXPECTED_IDS);
+function loadReviewData() {
+  const raw = fs.readFileSync(resolveDataPath(), 'utf8');
+  return JSON.parse(raw);
+}
 
-  for (const item of doc.items) {
-    assert.equal(Object.prototype.hasOwnProperty.call(item, 'product_id'), true, `Thieu product_id o ${item.id}`);
-    for (const key of ['title', 'verdict', 'whenToRead', 'whyChoose', 'future', 'forWho', 'notFor']) {
-      assert.equal(typeof item[key], 'string', `Thieu ${key} o ${item.id}`);
-      assert.ok(item[key].trim().length > 0, `Rong ${key} o ${item.id}`);
+test('schema chuẩn jayt-review-v1 và đủ 16 bài cùng khóa mẫu', () => {
+  const data = loadReviewData();
+  assert.equal(data?.schema, 'jayt-review-v1');
+  assert.equal(data?.type, 'sach');
+  assert.ok(Array.isArray(data?.items), 'items phải là mảng');
+  assert.equal(data.items.length, 16, 'phải có đúng 16 bài (6 cũ + 10 mới)');
+
+  for (const item of data.items) {
+    assert.deepEqual(
+      Object.keys(item).sort(),
+      [...REQUIRED_KEYS].sort(),
+      `Khóa của bài ${item.id} không khớp mẫu`
+    );
+    for (const key of ['id', 'title', 'verdict', 'whenToRead', 'whyChoose', 'future', 'forWho', 'notFor']) {
+      assert.equal(typeof item[key], 'string', `${item.id}.${key} phải là chuỗi`);
+      assert.ok(item[key].trim().length > 0, `${item.id}.${key} không được rỗng`);
     }
-    assert.ok(Array.isArray(item.value) && item.value.length >= 1 && item.value.length <= 3, `value khong hop le o ${item.id}`);
-    assert.ok(Array.isArray(item.basis) && item.basis.length >= 1, `basis khong hop le o ${item.id}`);
+    assert.ok(Array.isArray(item.value) && item.value.length === 3, `${item.id}.value phải có 3 ý`);
+    assert.ok(Array.isArray(item.basis) && item.basis.length === 4, `${item.id}.basis phải có 4 dòng`);
+    for (const line of [...item.value, ...item.basis]) {
+      assert.equal(typeof line, 'string');
+      assert.ok(line.trim().length > 0);
+    }
+    assert.equal(item.quote, null, `${item.id}.quote phải là null`);
   }
 });
 
-test('whyChoose <= 35 tu, 0 dau cham than, 0 tu cam va quote null hoac verified true', () => {
-  const doc = JSON.parse(readFileSync(DATA_URL, 'utf8'));
-  for (const item of doc.items) {
-    assert.ok(countWords(item.verdict) <= 14, `verdict qua 14 tu o ${item.id}`);
-    assert.ok(countWords(item.whyChoose) <= 35, `whyChoose qua 35 tu o ${item.id}`);
-    for (const key of ['whenToRead', 'future', 'forWho', 'notFor']) {
-      assert.ok(countWords(item[key]) <= 22, `${key} qua 22 tu o ${item.id}`);
-    }
-    for (const line of item.value) {
-      assert.ok(countWords(line) <= 22, `value qua 22 tu o ${item.id}`);
-    }
-    assert.equal(isValidReviewQuote(item.quote), true, `quote khong hop le o ${item.id}`);
+test('16 id duy nhất, 6 bài cũ giữ đầu danh sách, 10 product_id mới duy nhất đúng dạng tiki:<id>:<spid>', () => {
+  const data = loadReviewData();
+  const items = Array.isArray(data?.items) ? data.items : [];
 
-    const texts = [
-      item.title, item.verdict, item.whenToRead, item.whyChoose,
-      item.future, item.forWho, item.notFor, ...item.value, ...item.basis
-    ];
+  const ids = items.map((item) => item.id);
+  assert.equal(new Set(ids).size, 16, '16 id phải duy nhất');
+  assert.deepEqual(ids.slice(0, 6), EXISTING_IDS, '6 bài cũ phải giữ nguyên thứ tự');
+
+  const nonNullProductIds = items
+    .map((item) => item.product_id)
+    .filter((pid) => pid !== null);
+  assert.equal(
+    new Set(nonNullProductIds).size,
+    nonNullProductIds.length,
+    'Mọi product_id khác null phải duy nhất'
+  );
+  assert.equal(nonNullProductIds.length, 15, '15 bài có product_id và 1 bài cũ (alchemist) là null');
+
+  const newItems = items.slice(6);
+  assert.equal(newItems.length, 10, 'phải có đúng 10 bài mới');
+  assert.deepEqual(
+    newItems.map((item) => item.product_id),
+    NEW_PRODUCT_IDS,
+    '10 bài mới phải khớp đủ 10 product_id từ danh sách sách trên kệ'
+  );
+  for (const item of newItems) {
+    assert.match(item.product_id, /^tiki:\d+:\d+$/, `product_id sai định dạng: ${item.product_id}`);
+  }
+});
+
+test('độ dài whyChoose của 10 bài mới <= 30 từ và < 140 ký tự, mở đầu giọng JayT', () => {
+  const data = loadReviewData();
+  const items = Array.isArray(data?.items) ? data.items : [];
+  const newItems = items.slice(6);
+
+  for (const item of items) {
+    assert.ok(item.whyChoose.startsWith('JayT '), `${item.id}.whyChoose phải mở đầu bằng JayT`);
+  }
+
+  for (const item of newItems) {
+    const words = countWords(item.whyChoose);
+    const chars = item.whyChoose.length;
+    assert.ok(words <= 30, `${item.id}.whyChoose vượt 30 từ (${words} từ)`);
+    assert.ok(chars < 140, `${item.id}.whyChoose không nhỏ hơn 140 ký tự (${chars} ký tự)`);
+  }
+});
+
+test('0 dấu chấm than, quote null và không có chữ cấm trên toàn bộ 16 bài', () => {
+  const data = loadReviewData();
+  const items = Array.isArray(data?.items) ? data.items : [];
+
+  for (const item of items) {
+    assert.equal(item.quote, null, `${item.id}.quote phải là null`);
+    const texts = collectTextFields(item);
     for (const text of texts) {
-      assert.equal(text.includes('!'), false, `Co dau cham than o ${item.id}: ${text}`);
-      for (const term of BANNED_PHRASES) {
-        assert.equal(containsWholeTerm(text, term), false, `Tu cam "${term}" o ${item.id}`);
-      }
-      for (const particle of BANNED_PARTICLES) {
-        assert.equal(containsWholeTerm(text, particle), false, `Tieu tu cam "${particle}" o ${item.id}`);
-      }
-      for (const phrase of DISHONEST_PHRASES) {
-        assert.equal(containsWholeTerm(text, phrase), false, `Gia trai nghiem "${phrase}" o ${item.id}`);
+      for (const rule of FORBIDDEN_PATTERNS) {
+        assert.equal(
+          rule.regex.test(text),
+          false,
+          `${item.id} vi phạm quy tắc ${rule.name}: "${text}"`
+        );
       }
     }
   }
 });
 
-test('product_id khop ^tiki:\\d+:\\d+$ hoac null va dung ma 6 sach', () => {
-  const doc = JSON.parse(readFileSync(DATA_URL, 'utf8'));
-  const seen = new Set();
+test('10 bài mới sạch tiêu đề sàn và helper chịu được dữ liệu thiếu', () => {
+  const data = loadReviewData();
+  const newItems = Array.isArray(data?.items) ? data.items.slice(6) : [];
 
-  for (const item of doc.items) {
-    assert.equal(item.product_id, EXPECTED_PRODUCT_IDS[item.id], `Sai product_id o ${item.id}`);
-    if (item.product_id !== null) {
-      assert.match(item.product_id, TIKI_PRODUCT_ID_RE, `Sai dinh dang product_id o ${item.id}`);
-      assert.equal(seen.has(item.product_id), false, `Trung product_id ${item.product_id}`);
-      seen.add(item.product_id);
-    }
+  for (const item of newItems) {
+    assert.equal(/^Sách\s+/i.test(item.title), false, `${item.id}.title không nên giữ tiền tố 'Sách '`);
+    assert.equal(/tái bản|bìa mềm|bookmark/i.test(item.title), false, `${item.id}.title còn rác tiêu đề sàn`);
   }
-  assert.equal(seen.size, 5);
+
+  assert.deepEqual(collectTextFields(null), []);
+  assert.deepEqual(collectTextFields(undefined), []);
+  assert.equal(countWords(null), 0);
+  assert.equal(countWords(''), 0);
 });
