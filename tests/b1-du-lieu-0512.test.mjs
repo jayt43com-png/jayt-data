@@ -1,5 +1,7 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
+import {readFileSync} from 'node:fs';
+import {schemaErrors} from '../lib/site-snapshot.mjs';
 import {
  sanitizeProductTitle,
  detectUsedCondition,
@@ -182,4 +184,33 @@ test('05/12 01:40 #1 lazada-offers-job: vé Lazada 20% tối đa 260K có discou
  assert.equal(offers[0].discount_type, 'percent');
  assert.equal(offers[0].discount_pct, 20);
  assert.equal(offers[0].max_discount_vnd, 260000);
+});
+
+test('06/12 hotfix schema: site-snapshot-v1.schema.json chấp nhận condition/condition_label hợp lệ và chặn giá trị lạ', () => {
+ const schema = JSON.parse(readFileSync(new URL('../config/site-snapshot-v1.schema.json', import.meta.url), 'utf8'));
+ const item = {
+  id: 'cellphones:cellphones.com.vn:3049_103185',
+  rank: 1,
+  title: 'Apple Watch Ultra 2 2024 49mm 4G Viền Titan',
+  platform: 'cellphones',
+  image: 'https://cdn2.cellphones.com.vn/media/watch.png',
+  source: {label: 'cellphones.com.vn', checkedAt: '2026-12-06T00:00:00.000Z', goPath: '/go/snapshot-aaaaaaaaaaaaaaaaaaaaaaaa'},
+  expiresAt: '2026-12-07T00:00:00.000Z',
+  reason: 'Giảm 46%',
+  status: 'AVAILABLE',
+  statusReason: 'AFFILIATE_CAPTURE_VERIFIED',
+  goPath: '/go/snapshot-aaaaaaaaaaaaaaaaaaaaaaaa',
+  priceVnd: 14090000,
+  terms: null,
+  code: null
+ };
+ assert.equal(applyUsedConditionHygiene({...item, sourceUrl: 'https://cellphones.com.vn/apple-watch-ultra-2-ch-cu-dkh.html'}), true);
+ item.condition = 'used_activated';
+ item.condition_label = 'Hàng cũ đã kích hoạt';
+ const errsOk = schemaErrors(item, schema.$defs.item, schema);
+ assert.deepEqual(errsOk, []);
+
+ const bad = {...item, condition: 'refurbished'};
+ const errsBad = schemaErrors(bad, schema.$defs.item, schema);
+ assert.ok(errsBad.some(e => e.includes('condition')), `Phải chặn condition lạ: ${errsBad}`);
 });
