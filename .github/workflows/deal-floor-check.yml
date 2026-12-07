@@ -1,0 +1,38 @@
+name: JayT deal floor check
+
+# 08/12 TĐH (Chủ tịch: "lúc nào cũng phải dồi dào deal", không phụ thuộc máy nhà). Mỗi giờ (phút 17) đọc
+# https://jayt43.com/studio-api/snapshot đúng như khách thấy, đếm deal theo sàn. Sàn nào dưới 10 thì lần chạy đỏ;
+# alert-failures mở Issue sau hai lần đỏ liên tiếp. Chỉ đọc URL công khai, không dùng khóa.
+on:
+  schedule:
+    - cron: '17 * * * *'
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: jayt-deal-floor
+  cancel-in-progress: false
+
+jobs:
+  deal-floor:
+    if: github.ref == format('refs/heads/{0}', github.event.repository.default_branch)
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '24'
+      - name: Deals per platform on jayt43.com (read-only)
+        run: node scripts/deal-floor-check.mjs --live
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: deal-floor-${{ github.run_id }}
+          path: state/cloud-deploy/deal-floor.json
+          if-no-files-found: warn
+          retention-days: 14
