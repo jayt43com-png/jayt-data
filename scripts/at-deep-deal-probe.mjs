@@ -36,6 +36,7 @@ export async function probe({token, pages = 10, limit = 200, extra = ''} = {}) {
     const pct = deepPct(row); if (pct >= 30) deep++; if (pct >= 50) deep50++;
    }
    if (res.rows.length < limit) break;
+   await new Promise(r => setTimeout(r, 1500)); // 429 ở CellphoneS trang 2 khi gọi liền
   }
   out[domain] = {rows, deep30: deep, deep50, calls, sample_keys: null};
  }
@@ -44,12 +45,34 @@ export async function probe({token, pages = 10, limit = 200, extra = ''} = {}) {
  return out;
 }
 
+// Nguồn phụ: TikTok v2, top_products (Shopee có giá giảm?), mẫu khóa của 1 dòng Shopee để xem trường giá.
+export async function probeExtra(token) {
+ const out = {};
+ const day = d => new Date(Date.now() - d * 864e5).toISOString().slice(0, 10).split('-').reverse().join('-');
+ const urls = {
+  tiktok_v2: 'https://api.accesstrade.vn/v2/tiktokshop_product_feeds?limit=100&page=1',
+  top_shopee: `https://api.accesstrade.vn/v1/top_products?date_from=${day(7)}&date_to=${day(0)}&merchant=shopee`,
+  top_lazada: `https://api.accesstrade.vn/v1/top_products?date_from=${day(7)}&date_to=${day(0)}&merchant=lazada`,
+  shopee_row: `${API}?domain=shopee.vn&limit=3&page=1`
+ };
+ for (const [k, u] of Object.entries(urls)) {
+  const r = await page(u, token).catch(e => ({http: 'ERR', rows: [], keys: [String(e.message).slice(0, 60)]}));
+  const s = r.rows[0] ?? {};
+  out[k] = {http: r.http, rows: r.rows.length, deep30: r.rows.filter(x => deepPct(x) >= 30).length, keys: Object.keys(s).slice(0, 30), top: r.keys,
+   price_fields: Object.fromEntries(Object.entries(s).filter(([key]) => /price|discount|sale|percent|rate/i.test(key)))};
+  await new Promise(res => setTimeout(res, 1500));
+ }
+ return out;
+}
+
 if (process.argv[1] && import.meta.url === pathToFileURL(process.argv[1]).href) {
  const token = process.env.ACCESSTRADE_API_TOKEN;
  if (!token) { console.log('AT_TOKEN_MISSING'); process.exit(1); }
  const plain = await probe({token, pages: Number(process.env.PROBE_PAGES || 10)});
- const filtered = await probe({token, pages: 3, extra: '&discount_rate_from=30'});
- const result = {at: new Date().toISOString(), plain, server_filter_30: filtered};
+ const filtered = {};
+ const extra = await probeExtra(token);
+ for (const [k, v] of Object.entries(extra)) console.log('EXTRA', k, JSON.stringify(v).slice(0, 900));
+ const result = {at: new Date().toISOString(), plain, extra};
  await mkdir('state/cloud-deploy', {recursive: true});
  await writeFile('state/cloud-deploy/at-deep-probe.json', JSON.stringify(result, null, 1) + '\n');
  for (const [k, v] of Object.entries(plain)) console.log('PLAIN', k, JSON.stringify({rows: v.rows, deep30: v.deep30, deep50: v.deep50, calls: v.calls?.map(c => `${c.p}:${c.http}:${c.n}`).join(' '), total: v.calls?.[0]?.total, keys: v.calls?.[0]?.keys ?? v.keys}));
