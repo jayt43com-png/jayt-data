@@ -1,7 +1,7 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import {readFileSync} from 'node:fs';
-import {countDeals, judgeFloor, unwrapSnapshot, DEAL_FLOOR, PLATFORMS} from '../scripts/deal-floor-check.mjs';
+import {countDeals, judgeFloor, judgeAll, discountPct, unwrapSnapshot, DEAL_FLOOR, DEEP_PCT, CODE_FLOOR, PLATFORMS} from '../scripts/deal-floor-check.mjs';
 
 const many = (platform, n, prefix = platform) => Array.from({length: n}, (_, i) => ({id: `${prefix}:${i}`, platform}));
 
@@ -19,8 +19,8 @@ test('đủ sàn mỗi sàn >= 10 thì PASS', () => {
  assert.deepEqual(r.low, []);
 });
 
-test('một sàn 9 deal (biên) thì FAIL và nêu đúng sàn', () => {
- const snap = {shelves: [{id: 'deals', items: [...PLATFORMS.filter(p => p !== 'lazada').flatMap(p => many(p, 10)), ...many('lazada', 9)]}]};
+test('một sàn thiếu 1 deal (biên) thì FAIL và nêu đúng sàn', () => {
+ const snap = {shelves: [{id: 'deals', items: [...PLATFORMS.filter(p => p !== 'lazada').flatMap(p => many(p, DEAL_FLOOR)), ...many('lazada', DEAL_FLOOR - 1)]}]};
  const r = judgeFloor(countDeals(snap));
  assert.equal(r.status, 'FAIL');
  assert.equal(r.code, 'DEAL_FLOOR_LOW');
@@ -44,6 +44,22 @@ test('dòng D1 bọc bản web thì bóc đúng lớp có shelves; dạng lạ t
  assert.equal(unwrapSnapshot({snapshot: inner}), inner);
  assert.equal(unwrapSnapshot(inner), inner);
  assert.throws(() => unwrapSnapshot({foo: 1}), /SNAPSHOT_SHAPE_foo/);
+});
+
+test('Chủ tịch 08/12: sàn cần >= 100 deal giảm >= 30% và >= 10 mã', () => {
+ assert.equal(DEAL_FLOOR, 100); assert.equal(DEEP_PCT, 30); assert.equal(CODE_FLOOR, 10);
+ assert.equal(discountPct({priceVnd: 70, price_original: 100}), 30);
+ assert.equal(discountPct({priceVnd: 45000, reason: 'Giảm 22% · kiểm 27 giờ trước'}), 22);
+ assert.equal(discountPct({priceVnd: 100, sale_pct_declared: 63}), 63);
+ assert.equal(discountPct({priceVnd: 100}), 0);
+ const deep = p => Array.from({length: DEAL_FLOOR}, (_, i) => ({id: `${p}:${i}`, platform: p, sale_pct_declared: 40}));
+ const codes = PLATFORMS.map(p => ({id: 'vouchers-' + p, items: Array.from({length: CODE_FLOOR}, (_, i) => ({id: p + 'v' + i}))}));
+ const ok = judgeAll({shelves: [{id: 'deals', items: PLATFORMS.flatMap(deep)}, ...codes]});
+ assert.equal(ok.status, 'PASS', JSON.stringify(ok.low));
+ const shallow = PLATFORMS.flatMap(p => p === 'shopee' ? deep(p).map(i => ({...i, sale_pct_declared: 29})) : deep(p));
+ const bad = judgeAll({shelves: [{id: 'deals', items: shallow}, ...codes.slice(0, 4)]});
+ assert.deepEqual(bad.low, ['shopee:deal', 'cellphones:ma']);
+ assert.equal(bad.all.shopee, DEAL_FLOOR);
 });
 
 test('workflow chạy mỗi giờ và nằm trong alert-failures', () => {

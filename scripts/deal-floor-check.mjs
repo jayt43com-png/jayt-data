@@ -8,7 +8,11 @@ import {pathToFileURL} from 'node:url';
 // 08/12 TĐH (Chủ tịch "đêm là rớt deal", "lúc nào cũng phải dồi dào deal"): mỗi giờ GitHub Actions đo đúng thứ khách
 // thấy trên jayt43.com (worker đã lọc hạn và giờ kiểm) và đếm deal theo sàn. Sàn nào dưới DEAL_FLOOR thì lần chạy đỏ,
 // alert-failures mở Issue sau hai lần đỏ liên tiếp. Chỉ đọc một URL công khai, không cần máy nhà, không cần khóa.
-export const DEAL_FLOOR = 10;
+// 08/12 03:45 Chủ tịch: "Ít nhất 10 là quá ít, phải trên 100 deal giảm sâu và sốc" -> mỗi sàn >= 100 deal giảm >= 30%;
+// mã >= 10 mỗi sàn.
+export const DEAL_FLOOR = 100;
+export const DEEP_PCT = 30;
+export const CODE_FLOOR = 10;
 export const PLATFORMS = ['shopee', 'lazada', 'tiktokshop', 'tiki', 'cellphones'];
 export const SNAPSHOT_URL = 'https://jayt43.com/studio-api/snapshot';
 
@@ -24,15 +28,41 @@ export function visibleNow(item, now = Date.now()) {
  return !(Number.isFinite(checked) && checked > now) && !(Number.isFinite(expires) && expires <= now);
 }
 
-export function countDeals(snapshot, now = Date.now()) {
+// Mức giảm thật lớn nhất có trên thẻ: % sàn tự khai, giá gạch, tiền bớt, hoặc "Giảm N%" trong lý do.
+export function discountPct(item) {
+ const price = Number(item?.priceVnd ?? item?.price_vnd);
+ const cands = [Number(item?.sale_pct_declared)];
+ const orig = Number(item?.price_original);
+ if (price > 0 && orig > price) cands.push((orig - price) / orig * 100);
+ const saving = Number(item?.saving_vnd);
+ if (price > 0 && saving > 0) cands.push(saving / (price + saving) * 100);
+ const m = /Giảm (\d{1,2})%/.exec(String(item?.reason ?? ''));
+ if (m) cands.push(Number(m[1]));
+ const best = Math.max(0, ...cands.filter(v => Number.isFinite(v) && v < 100));
+ return Math.round(best);
+}
+
+export function countDeals(snapshot, now = Date.now(), {minPct = 0} = {}) {
  const counts = Object.fromEntries(PLATFORMS.map(p => [p, 0]));
  const seen = new Set();
  const shelf = Array.isArray(snapshot?.shelves) ? snapshot.shelves.find(s => s?.id === 'deals') : null;
  for (const item of [...(shelf?.items ?? []), ...(Array.isArray(snapshot?.listingOffers) ? snapshot.listingOffers : [])]) {
   const platform = norm(item?.platform);
   if (!(platform in counts) || !item?.id || seen.has(item.id) || !visibleNow(item, now)) continue;
+  if (minPct > 0 && discountPct(item) < minPct) continue;
   seen.add(item.id);
   counts[platform]++;
+ }
+ return counts;
+}
+
+// Mã khách thấy: kệ vouchers-<sàn>.
+export function countCodes(snapshot, now = Date.now()) {
+ const counts = Object.fromEntries(PLATFORMS.map(p => [p, 0]));
+ for (const shelf of Array.isArray(snapshot?.shelves) ? snapshot.shelves : []) {
+  const m = /^vouchers-(.+)$/.exec(String(shelf?.id ?? ''));
+  const platform = m && norm(m[1]);
+  if (platform in counts) counts[platform] += (shelf.items ?? []).filter(item => visibleNow(item, now)).length;
  }
  return counts;
 }
@@ -40,6 +70,13 @@ export function countDeals(snapshot, now = Date.now()) {
 export function judgeFloor(counts, floor = DEAL_FLOOR) {
  const low = PLATFORMS.filter(p => (counts?.[p] ?? 0) < floor);
  return {status: low.length ? 'FAIL' : 'PASS', code: low.length ? 'DEAL_FLOOR_LOW' : 'DEAL_FLOOR_OK', low, counts, floor};
+}
+
+export function judgeAll(snapshot, now = Date.now()) {
+ const deep = countDeals(snapshot, now, {minPct: DEEP_PCT}), all = countDeals(snapshot, now), codes = countCodes(snapshot, now);
+ const low = [...PLATFORMS.filter(p => deep[p] < DEAL_FLOOR).map(p => p + ':deal'), ...PLATFORMS.filter(p => codes[p] < CODE_FLOOR).map(p => p + ':ma')];
+ return {status: low.length ? 'FAIL' : 'PASS', code: low.length ? 'DEAL_FLOOR_LOW' : 'DEAL_FLOOR_OK', low, counts: deep, all, codes,
+  floor: {deal: DEAL_FLOOR, deep_pct: DEEP_PCT, ma: CODE_FLOOR}};
 }
 
 // GitHub Actions bị jayt43.com trả 403 (lần chạy 47891931234), nên trên Actions đọc thẳng bản D1 mà worker phục vụ
@@ -69,7 +106,7 @@ async function fromUrl() {
 
 async function live(source) {
  const snapshot = source === 'url' ? await fromUrl() : await fromD1();
- return {...judgeFloor(countDeals(snapshot)), source, generated_at: snapshot?.generatedAt ?? null};
+ return {...judgeAll(snapshot), source, generated_at: snapshot?.generatedAt ?? null};
 }
 
 if (process.argv[1] && import.meta.url === pathToFileURL(process.argv[1]).href) {
@@ -78,6 +115,7 @@ if (process.argv[1] && import.meta.url === pathToFileURL(process.argv[1]).href) 
  catch (error) { result = {status: 'FAIL', code: 'DEAL_FLOOR_CHECK_ERROR', error: String(error?.message ?? error).split('\n')[0].slice(0, 160)}; }
  await mkdir('state/cloud-deploy', {recursive: true});
  await writeFile('state/cloud-deploy/deal-floor.json', JSON.stringify({schema: 'jayt-deal-floor-v1', at: new Date().toISOString(), ...result}, null, 1) + '\n');
- console.log('DealFloor', result.status, result.code, JSON.stringify(result.counts ?? {}), (result.low ?? []).join(','), result.error ?? '');
+ console.log('DealFloor', result.status, result.code, 'giam>=' + DEEP_PCT + '%', JSON.stringify(result.counts ?? {}), 'tat_ca', JSON.stringify(result.all ?? {}),
+  'ma', JSON.stringify(result.codes ?? {}), (result.low ?? []).join(','), result.error ?? '');
  process.exitCode = result.status === 'PASS' ? 0 : 1;
 }
