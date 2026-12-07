@@ -1,6 +1,7 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import {readFileSync} from 'node:fs';
+import {issueBody} from '../scripts/deal-floor-issue.mjs';
 import {countDeals, judgeFloor, judgeAll, discountPct, unwrapSnapshot, DEAL_FLOOR, DEEP_PCT, CODE_FLOOR, PLATFORMS} from '../scripts/deal-floor-check.mjs';
 
 const many = (platform, n, prefix = platform) => Array.from({length: n}, (_, i) => ({id: `${prefix}:${i}`, platform}));
@@ -65,7 +66,17 @@ test('Chủ tịch 08/12: sàn cần >= 100 deal giảm >= 30% và >= 10 mã', (
 test('workflow chạy mỗi giờ và nằm trong alert-failures', () => {
  const wf = readFileSync(new URL('../.github/workflows/deal-floor-check.yml', import.meta.url), 'utf8');
  assert.match(wf, /cron: '\d+ \* \* \* \*'/);
- assert.match(wf, /node scripts\/deal-floor-check\.mjs --live/);
+ assert.match(wf, /node scripts\/deal-floor-check\.mjs --live --report/);
+ assert.match(wf, /node scripts\/deal-floor-issue\.mjs/);
+ assert.match(wf, /issues: write/);
+ // Chủ tịch 08/12: không mail báo lỗi mỗi giờ khi chỉ là thiếu deal.
  const alert = readFileSync(new URL('../.github/workflows/alert-failures.yml', import.meta.url), 'utf8');
- assert.match(alert, /'JayT deal floor check'/);
+ assert.doesNotMatch(alert, /'JayT deal floor check'/);
+});
+
+test('bảng số trong Issue đủ 5 sàn', () => {
+ const body = issueBody({at: 'x', generated_at: 'y', floor: {deal: 100, deep_pct: 30, ma: 10}, counts: {shopee: 66}, all: {shopee: 71}, codes: {shopee: 150}, low: ['lazada:deal']});
+ assert.match(body, /\| Shopee \| 66 \| 71 \| 150 \|/);
+ assert.match(body, /\| CellphoneS \| 0 \| 0 \| 0 \|/);
+ assert.match(body, /Thiếu: lazada:deal/);
 });

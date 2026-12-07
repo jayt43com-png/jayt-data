@@ -117,5 +117,6 @@ if (process.argv[1] && import.meta.url === pathToFileURL(process.argv[1]).href) 
  await writeFile('state/cloud-deploy/deal-floor.json', JSON.stringify({schema: 'jayt-deal-floor-v1', at: new Date().toISOString(), ...result}, null, 1) + '\n');
  console.log('DealFloor', result.status, result.code, 'giam>=' + DEEP_PCT + '%', JSON.stringify(result.counts ?? {}), 'tat_ca', JSON.stringify(result.all ?? {}),
   'ma', JSON.stringify(result.codes ?? {}), (result.low ?? []).join(','), result.error ?? '');
- process.exitCode = result.status === 'PASS' ? 0 : 1;
+ // 08/12 Chủ tịch ("workflow báo lỗi miết vậy?"): thiếu deal là SỐ ĐO, ghi vào một Issue; workflow chỉ đỏ khi bộ đo hỏng.
+ process.exitCode = result.status === 'PASS' || (process.argv.includes('--report') && result.code === 'DEAL_FLOOR_LOW') ? 0 : 1;
 }

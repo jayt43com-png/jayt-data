@@ -5,7 +5,7 @@ name: JayT alert failures
 # channel exists). The Issue closes itself on the next success.
 on:
   workflow_run:
-    workflows: ['JayT feed jobs', 'JayT weekly backup', 'JayT daily report', 'JayT deploy workers', 'JayT freshness check', 'JayT vong du lieu cloud', 'JayT deal floor check']
+    workflows: ['JayT feed jobs', 'JayT weekly backup', 'JayT daily report', 'JayT deploy workers', 'JayT freshness check', 'JayT vong du lieu cloud']
     types: [completed]
 
 permissions:

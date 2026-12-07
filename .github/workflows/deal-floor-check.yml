@@ -1,8 +1,9 @@
 name: JayT deal floor check
 
-# 08/12 TĐH (Chủ tịch: "lúc nào cũng phải dồi dào deal", không phụ thuộc máy nhà). Mỗi giờ (phút 17) đọc
-# https://jayt43.com/studio-api/snapshot đúng như khách thấy, đếm deal theo sàn. Sàn nào dưới 10 thì lần chạy đỏ;
-# alert-failures mở Issue sau hai lần đỏ liên tiếp. Chỉ đọc URL công khai, không dùng khóa.
+# 08/12 TĐH (Chủ tịch: "lúc nào cũng phải dồi dào deal", không phụ thuộc máy nhà; "trên 100 deal giảm sâu" mỗi sàn).
+# Mỗi giờ (phút 17) đọc bản D1 khách thấy, đếm deal giảm >= 30% và mã theo sàn.
+# Thiếu chuẩn = số đo, không phải lỗi: workflow XANH, cập nhật MỘT Issue "deal-floor" (tự đóng khi đủ chuẩn),
+# không gửi mail báo lỗi mỗi giờ. Workflow chỉ đỏ khi bộ đo hỏng (không đọc được D1).
 on:
   schedule:
     - cron: '17 * * * *'
@@ -10,6 +11,7 @@ on:
 
 permissions:
   contents: read
+  issues: write
 
 concurrency:
   group: jayt-deal-floor
@@ -24,6 +26,7 @@ jobs:
       CLOUDFLARE_API_TOKEN: ${{ secrets.CLOUDFLARE_API_TOKEN }}
       CLOUDFLARE_ACCOUNT_ID: ${{ secrets.CLOUDFLARE_ACCOUNT_ID }}
       WRANGLER_VERSION: '4.20.0'
+      GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
     steps:
       - uses: actions/checkout@v4
         with:
@@ -32,7 +35,9 @@ jobs:
         with:
           node-version: '24'
       - name: Deals per platform customers see (read-only D1 SELECT)
-        run: node scripts/deal-floor-check.mjs --live
+        run: node scripts/deal-floor-check.mjs --live --report
+      - name: One Issue for the deal floor (update or close)
+        run: node scripts/deal-floor-issue.mjs state/cloud-deploy/deal-floor.json
       - uses: actions/upload-artifact@v4
         if: always()
         with:
