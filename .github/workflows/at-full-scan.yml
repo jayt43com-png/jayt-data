@@ -86,5 +86,5 @@ jobs:
           start=$(gh run view "$GITHUB_RUN_ID" --json createdAt --jq .createdAt)
           age=$(( $(date -u +%s) - $(date -u -d "$start" +%s) ))
           echo "run age ${age}s"
-          # Chi tu goi luot ke khi luot nay chay that (>= 25 phut), tranh vong lap nhanh khi loi
-          if [ "$age" -ge 1500 ]; then gh workflow run at-full-scan.yml --ref main; else echo "luot ngan, khong tu goi"; fi
+          # Chi tu goi luot ke khi luot nay chay that (>= 10 phut; 3 luong xong ~24 phut), tranh vong lap nhanh khi loi
+          if [ "$age" -ge 600 ]; then gh workflow run at-full-scan.yml --ref main; else echo "luot ngan, khong tu goi"; fi
