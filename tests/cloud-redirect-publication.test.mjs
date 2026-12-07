@@ -9,6 +9,7 @@ import {dealRows, couponRows, observedAt, publisherId} from './fixtures/local-de
 import {runCouponJob} from '../scripts/coupon-job.mjs';
 import {d1Client} from '../scripts/price-feed-job.mjs';
 import {D1Sim} from '../test/d1-sim.mjs';
+import {REDIRECT_PROOF_TTL_MS} from '../lib/redirect-proof-age.mjs';
 
 globalThis.fetch = () => { throw Error('REAL_NETWORK_FORBIDDEN'); };
 const now = Date.parse(observedAt) + 3600000;
@@ -94,13 +95,14 @@ test('bộ nhớ: chỉ lưu PASS, giữ giờ kiểm và không gửi lại lin
  assert.equal(calls, 0); assert.equal(second.cacheHits, records.length - 1);
  assert.equal(second.snapshotLinks[0].redirect_report.checked_at, new Date(now).toISOString());
 }));
-for (const age of [86400000 - 1, 86400000, -1]) {
- test(`bộ nhớ: tuổi ${age} ms -> ${age >= 0 && age < 86400000 ? 'tái dùng' : 'kiểm lại'}`, async () => {
+// 07/12: bằng chứng PASS sống 7 ngày (mỗi lần dò là một lượt bấm thật trên AccessTrade); 2 ngày tuổi vẫn tái dùng, đúng 7 ngày thì dò lại.
+for (const age of [2 * 86400000, REDIRECT_PROOF_TTL_MS - 1, REDIRECT_PROOF_TTL_MS, -1]) {
+ test(`bộ nhớ: tuổi ${age} ms -> ${age >= 0 && age < REDIRECT_PROOF_TTL_MS ? 'tái dùng' : 'kiểm lại'}`, async () => {
   const records = rows(20), first = await publicationGate(feed(records), options(transport));
   const cache = Object.fromEntries(records.map((row, i) => [key(row), {checked_at: new Date(now - age).toISOString(), result: first.snapshotLinks[i].redirect_report.results[0]}]));
   let calls = 0;
   const result = await publicationGate(feed(records), {...options({async get(url) { calls++; return transport.get(url); }}), cache});
-  assert.equal(calls, age >= 0 && age < 86400000 ? 0 : records.length * 2);
+  assert.equal(calls, age >= 0 && age < REDIRECT_PROOF_TTL_MS ? 0 : records.length * 2);
   assert.equal(result.redirectChecked, records.length);
  });
 }
@@ -131,7 +133,7 @@ for (const platform of ['cellphones', 'tiki']) for (const [proof, local, sensiti
   const records = rows(25).map(row => platform === 'cellphones' ? row : {...row,
    aff_link: row.aff_link.replace('6259155740535091857', '4348614231480407268').replace('cellphones.com.vn', 'tiki.vn')});
   const first = await publicationGate(feed(records), options(transport));
-  const localCache = proof ? {[key(records[0])]: {checked_at: new Date(now - (proof === 'expired' ? 86400000 : 1)).toISOString(), result: first.snapshotLinks[0].redirect_report.results[0]}} : {};
+  const localCache = proof ? {[key(records[0])]: {checked_at: new Date(now - (proof === 'expired' ? REDIRECT_PROOF_TTL_MS : 1)).toISOString(), result: first.snapshotLinks[0].redirect_report.results[0]}} : {};
   const http = {async get(url) {
    if (url === records[0].aff_link) return {status: 302, headers: {location: 'https://unsafe.example/item'}};
    return transport.get(url);

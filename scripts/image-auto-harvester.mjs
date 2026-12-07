@@ -9,6 +9,7 @@ import {AUTO_OWNER, aiName, safeHttps, ccLicense, campaignRights, candidateRight
 import {redirectResultPass} from '../lib/truth-and-affiliate-guard.mjs';
 import {traceAffiliate} from './redirect-evidence.mjs';
 import {redirectHttp} from './cloud-feed-jobs.mjs';
+import {REDIRECT_PROOF_TTL_MS, REDIRECT_PROOF_RENEW_MS} from '../lib/redirect-proof-age.mjs';
 
 const plain = value => String(value ?? '').replace(/<[^>]*>/g, '').replace(/&amp;/g, '&').trim();
 async function responseBytes(response, max) {
@@ -93,7 +94,7 @@ export function dropExpiredHarvest(registry, input, {now = Date.now()} = {}) {
   if (!image) continue;
   const report = image.candidate?.redirectReport ?? itemByKey.get(key(image))?.redirectReport;
   const stamp = image.owner === AUTO_OWNER && image.candidate?.provider === 'official-feed' ? Date.parse(report?.checked_at) : NaN;
-  if (Number.isFinite(stamp) && now - stamp > 86400000) dead.add(key(image));
+  if (Number.isFinite(stamp) && now - stamp > REDIRECT_PROOF_TTL_MS) dead.add(key(image));
  }
  if (!dead.size) return {registry, input, expired: 0};
  return {registry: {...registry, images: registry.images.filter(image => !image || image.owner !== AUTO_OWNER || !dead.has(key(image)))},
@@ -142,11 +143,11 @@ export async function harvestImages(input, {registry, transport = globalThis.fet
     const existing = item.redirectReport;
     const validExisting = existing?.schema === 'jayt-redirect-evidence-v1' && existing.channel === item.product.platform &&
      existing.mode === 'HOST' && existing.fixtureOnly === false && Date.parse(existing.checked_at) <= now &&
-     now - Date.parse(existing.checked_at) <= 86400000 && existing.results?.some(result =>
+     now - Date.parse(existing.checked_at) <= REDIRECT_PROOF_TTL_MS && existing.results?.some(result =>
       result?.start_url === item.product.aff_link && result?.source_url === item.product.product_url &&
       redirectResultPass(result, item.product.platform, undefined, {product_url: item.product.product_url, aff_link: item.product.aff_link}));
-    // Renew after 18 h: a proof about to expire must outlive the slow snapshot step. If the renewal fails, a still valid proof is kept.
-    if (validExisting && now - Date.parse(existing.checked_at) <= 64800000) redirectReport = existing;
+    // Renew after 6 days (07/12, was 18 h: every renewal is a real AccessTrade click): a proof about to expire must outlive the slow snapshot step. If the renewal fails, a still valid proof is kept.
+    if (validExisting && now - Date.parse(existing.checked_at) <= REDIRECT_PROOF_RENEW_MS) redirectReport = existing;
     else try {
      const traced = await traceAffiliate(item.product, {http: redirectHttp(transport)});
      const tracedOk = traced?.start_url === item.product.aff_link && traced?.source_url === item.product.product_url &&

@@ -19,6 +19,7 @@ import {buildDailyPicks} from '../lib/daily-picks.mjs';
 import {fetchVenueSources} from './venue-source-job.mjs';
 import {traceAffiliate} from './redirect-evidence.mjs';
 import {redirectResultPass} from '../lib/truth-and-affiliate-guard.mjs';
+import {REDIRECT_PROOF_TTL_MS} from '../lib/redirect-proof-age.mjs';
 import {createHash} from 'node:crypto';
 import {buildSnapshot, snapshotInputs, runBuildSnapshot} from './build-snapshot.mjs';
 import {captureLeadWeek, recordsFromCrossMarketLookup} from '../lib/platform-lead-week.mjs';
@@ -257,7 +258,7 @@ async function rememberRedirects(file, entries, now) {
  cacheWrites = cacheWrites.catch(() => {}).then(async () => {
   const stored = await optional(file) ?? {};
   const fresh = Object.fromEntries(Object.entries({...stored, ...entries}).filter(([, value]) =>
-   Date.parse(value.checked_at) <= now && now - Date.parse(value.checked_at) < 86400000 && value.result?.status === 'PASS'));
+   Date.parse(value.checked_at) <= now && now - Date.parse(value.checked_at) < REDIRECT_PROOF_TTL_MS && value.result?.status === 'PASS'));
   await save(file + '.tmp', fresh);
   await rename(file + '.tmp', file);
  });
@@ -278,7 +279,8 @@ export async function publicationGate({records, guard, total_rows, purpose}, {ht
  const checks = new Map();
  const accepted = [], rejected = [], updates = {};
  let cursor = 0;
- const valid = (entry, row, platform) => Date.parse(entry?.checked_at) <= now && now - Date.parse(entry?.checked_at) < 86400000 &&
+ // 07/12: 7 ngày (lib/redirect-proof-age.mjs): mỗi lần dò là một lượt bấm thật trên AccessTrade.
+ const valid = (entry, row, platform) => Date.parse(entry?.checked_at) <= now && now - Date.parse(entry?.checked_at) < REDIRECT_PROOF_TTL_MS &&
   entry.result?.source_url === row.product_url && entry.result?.start_url === row.aff_link &&
   JSON.stringify(entry.result?.affiliateEvidence) === JSON.stringify(row.affiliateEvidence) && redirectResultPass(entry.result, platform, undefined, {product_url: row.product_url, aff_link: row.aff_link});
  const verify = async () => { while (cursor < records.length) {

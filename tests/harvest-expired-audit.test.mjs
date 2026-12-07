@@ -4,6 +4,7 @@ import {AUTO_OWNER} from '../lib/image-auto-gate.mjs';
 import {dropExpiredHarvest, gateHarvestImages} from '../scripts/image-auto-harvester.mjs';
 
 const now = Date.parse('2026-12-01T17:33:00Z');
+// 07/12: bằng chứng chuyển hướng sống 7 ngày (lib/redirect-proof-age.mjs) -> mốc hết hạn là 24/11 17:33.
 const feedImg = (itemId, checked_at, kind = 'deal', owner = AUTO_OWNER) => ({
  owner, itemId, kind,
  candidate: {provider: 'official-feed', ...(checked_at !== null ? {redirectReport: {checked_at}} : {})}
@@ -31,7 +32,7 @@ const danangRecord = (id = 'dn_quan_1', kind = 'restaurant') => {
 
 test('expired deal drops only itself while Da Nang CC item still passes gate', () => {
  const dn = danangRecord();
- const reg = {schema: 'jayt-image-registry-v1', images: [feedImg('old_deal', '2026-11-30T17:32:59Z', 'deal'), dn.image]};
+ const reg = {schema: 'jayt-image-registry-v1', images: [feedImg('old_deal', '2026-11-24T17:32:59Z', 'deal'), dn.image]};
  const inp = {schema: 'jayt-image-harvest-v1', fixtureOnly: false, items: [{id: 'old_deal', kind: 'deal'}, dn.item]};
  const fresh = dropExpiredHarvest(reg, inp, {now});
  assert.equal(fresh.expired, 1);
@@ -42,7 +43,7 @@ test('expired deal drops only itself while Da Nang CC item still passes gate', (
 test('expired book drops only that book; valid book and Da Nang stay', () => {
  const dn = danangRecord('dn_cafe_1', 'cafe');
  const reg = {schema: 'jayt-image-registry-v1', images: [
-  feedImg('b_old', '2026-11-30T17:00:00Z', 'book'),
+  feedImg('b_old', '2026-11-24T17:00:00Z', 'book'),
   feedImg('b_ok', '2026-12-01T10:00:00Z', 'book'),
   dn.image
  ]};
@@ -56,7 +57,7 @@ test('expired book drops only that book; valid book and Da Nang stay', () => {
 });
 
 test('all items expired leaves empty ledger and gate fails closed (HELD)', () => {
- const reg = {schema: 'jayt-image-registry-v1', images: [feedImg('d1', '2026-11-30T17:32:59Z', 'deal')]};
+ const reg = {schema: 'jayt-image-registry-v1', images: [feedImg('d1', '2026-11-24T17:32:59Z', 'deal')]};
  const inp = {schema: 'jayt-image-harvest-v1', fixtureOnly: false, items: [{id: 'd1', kind: 'deal'}]};
  const fresh = dropExpiredHarvest(reg, inp, {now});
  assert.equal(fresh.expired, 1);
@@ -80,7 +81,7 @@ test('fixtureOnly input is untouched and future checked_at is left for gate to r
 test('item.redirectReport fallback expiry and null-safe handling', () => {
  assert.equal(dropExpiredHarvest(null, undefined, {now}).expired, 0);
  const reg = {schema: 'jayt-image-registry-v1', images: [null, feedImg('d_item', null, 'deal')]};
- const inp = {schema: 'jayt-image-harvest-v1', fixtureOnly: false, items: [null, {id: 'd_item', kind: 'deal', redirectReport: {checked_at: '2026-11-30T17:32:59Z'}}]};
+ const inp = {schema: 'jayt-image-harvest-v1', fixtureOnly: false, items: [null, {id: 'd_item', kind: 'deal', redirectReport: {checked_at: '2026-11-24T17:32:59Z'}}]};
  const fresh = dropExpiredHarvest(reg, inp, {now});
  assert.equal(fresh.expired, 1);
  assert.deepEqual(fresh.registry.images, [null]);

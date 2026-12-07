@@ -8,6 +8,7 @@ import {selectorInput} from './deal-selector.mjs';
 import {platformKey} from '../lib/fair-ranking.mjs';
 import {feedImagePolicy} from '../lib/image-picker.mjs';
 import {redirectResultPass} from '../lib/truth-and-affiliate-guard.mjs';
+import {REDIRECT_PROOF_TTL_MS} from '../lib/redirect-proof-age.mjs';
 import permissions from '../config/campaign-permissions.json' with {type: 'json'};
 
 // Deal pictures from the official feed (QD-05). The generic harvester is all-or-nothing: one
@@ -56,7 +57,7 @@ export async function runDealImageJob({root = '.', now = Date.now(), transport, 
  const books = await json(root + '/state/books.status.json', null);
  const stored = (await json(root + '/state/cloud/images/IMAGE_REGISTRY.json', await json(root + '/IMAGE_REGISTRY.json', {schema: 'jayt-image-registry-v1', images: []}))) ?? {schema: 'jayt-image-registry-v1', images: []};
  const validReportFor = (report, product) => report?.schema === 'jayt-redirect-evidence-v1' && report.channel === product.platform &&
-  report.mode === 'HOST' && report.fixtureOnly === false && Date.parse(report.checked_at) <= now && now - Date.parse(report.checked_at) <= 86400000 &&
+  report.mode === 'HOST' && report.fixtureOnly === false && Date.parse(report.checked_at) <= now && now - Date.parse(report.checked_at) <= REDIRECT_PROOF_TTL_MS &&
   report.results?.some(res => res?.start_url === product.aff_link && res?.source_url === product.product_url &&
    redirectResultPass(res, product.platform, undefined, {product_url: product.product_url, aff_link: product.aff_link})) ? report : null;
  const linkReportByAff = new Map();
@@ -67,7 +68,7 @@ export async function runDealImageJob({root = '.', now = Date.now(), transport, 
  for (const image of Array.isArray(stored?.images) ? stored.images : []) {
   const report = image?.owner === AUTO_OWNER ? image.candidate?.redirectReport : null;
   const stamp = Date.parse(report?.checked_at);
-  if (!Number.isFinite(stamp) || stamp > now || now - stamp > 86400000) continue;
+  if (!Number.isFinite(stamp) || stamp > now || now - stamp > REDIRECT_PROOF_TTL_MS) continue;
   for (const res of Array.isArray(report?.results) ? report.results : []) {
    if (!res?.start_url || !res?.source_url) continue;
    const key = res.start_url + '\0' + res.source_url;
