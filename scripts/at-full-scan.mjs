@@ -29,9 +29,13 @@ export function shardRange(totalPages, shard, shards) {
 const sleep = ms => new Promise(r => setTimeout(r, ms));
 
 export async function getPage({domain, page, token, fetchImpl = fetch, pauseMs = 1200}) {
- for (let attempt = 0; attempt < 4; attempt++) {
-  const r = await fetchImpl(`${API}?domain=${domain}&limit=${LIMIT}&page=${page}`, {headers: {Authorization: 'token ' + token, Accept: 'application/json'}, signal: AbortSignal.timeout(30000)});
-  if (r.status === 429 || r.status >= 500) { await sleep(pauseMs * (attempt + 2) * 2); continue; }
+ // 08/12: 4 lần thử với chờ ngắn làm quét Shopee dừng ở trang 24/63 (6 lỗi 429); nay 8 lần, chờ 429 tăng dần tới ~2 phút.
+ for (let attempt = 0; attempt < 8; attempt++) {
+  let r;
+  try { r = await fetchImpl(`${API}?domain=${domain}&limit=${LIMIT}&page=${page}`, {headers: {Authorization: 'token ' + token, Accept: 'application/json'}, signal: AbortSignal.timeout(30000)}); }
+  catch { await sleep(pauseMs * (attempt + 2) * 2); continue; }
+  if (r.status === 429) { await sleep(Math.min(120000, pauseMs * 8 * (attempt + 1) ** 2)); continue; }
+  if (r.status >= 500) { await sleep(pauseMs * (attempt + 2) * 2); continue; }
   if (!r.ok) throw Error('HTTP_' + r.status);
   const body = await r.json();
   return {rows: Array.isArray(body?.data) ? body.data : [], total: Number(body?.total) || null};
@@ -40,23 +44,34 @@ export async function getPage({domain, page, token, fetchImpl = fetch, pauseMs =
 }
 
 export async function scanDomain({domain, token, fromPage = 1, toPage = Infinity, fetchImpl = fetch, pauseMs = 1200, deadline = Infinity}) {
- const deep = new Map(); let rows = 0, pages = 0, total = null, last = fromPage - 1, errors = 0;
- for (let p = fromPage; p <= toPage && Date.now() < deadline; p++) {
-  let res;
-  try { res = await getPage({domain, page: p, token, fetchImpl, pauseMs}); }
-  catch (e) { errors++; if (errors > 5) break; continue; }
-  total ??= res.total; pages++; last = p; rows += res.rows.length;
-  if (total && toPage === Infinity) toPage = Math.ceil(total / LIMIT);
+ const deep = new Map(); let rows = 0, pages = 0, total = null, last = fromPage - 1, errors = 0, streak = 0;
+ const missed = [];
+ const take = (p, res) => {
+  total ??= res.total; pages++; last = Math.max(last, p); rows += res.rows.length;
   for (const row of res.rows) {
    if (pctOf(row) < DEEP_PCT) continue;
    const item = compact(row, domain);
    if (item.product_id && !deep.has(item.product_id)) deep.set(item.product_id, item);
   }
+ };
+ for (let p = fromPage; p <= toPage && Date.now() < deadline; p++) {
+  let res;
+  // Trang lỗi không bỏ: ghi lại để quét bù cuối lượt; chỉ dừng khi 6 trang liền lỗi.
+  try { res = await getPage({domain, page: p, token, fetchImpl, pauseMs}); streak = 0; }
+  catch (e) { errors++; missed.push(p); if (++streak > 5) break; continue; }
+  take(p, res);
+  if (total && toPage === Infinity) toPage = Math.ceil(total / LIMIT);
   if (res.rows.length < LIMIT) break;
   await sleep(pauseMs);
  }
+ const retried = [];
+ for (const p of missed) {
+  if (Date.now() >= deadline) break;
+  await sleep(pauseMs * 5);
+  try { take(p, await getPage({domain, page: p, token, fetchImpl, pauseMs})); retried.push(p); } catch { /* vẫn lỗi: giữ trong missed */ }
+ }
  const items = [...deep.values()].sort((a, b) => b.pct - a.pct);
- return {domain, from_page: fromPage, last_page: last, pages, rows, total, errors, deep30: items.length, deep50: items.filter(i => i.pct >= 50).length, items};
+ return {domain, from_page: fromPage, last_page: last, pages, rows, total, errors, missed_pages: missed.filter(p => !retried.includes(p)), deep30: items.length, deep50: items.filter(i => i.pct >= 50).length, items};
 }
 
 // 08/12 Chủ tịch "Còn mã giảm giá sao em, đã ngon như deal chưa?": các job mã cũng chỉ lấy limit=50&page=1.
