@@ -4,7 +4,7 @@ import {readFileSync} from 'node:fs';
 import {osmVenues} from '../scripts/danang-osm-job.mjs';
 import {buildSnapshot} from '../scripts/build-snapshot.mjs';
 import {venueFields} from '../lib/danang-venue-fields.mjs';
-import {validateSnapshot} from '../lib/site-snapshot.mjs';
+import {validateSnapshot, SNAPSHOT_MIN_REMAINING_MS} from '../lib/site-snapshot.mjs';
 import schema from '../config/site-snapshot-v1.schema.json' with {type: 'json'};
 
 // Pin the source sample and its clock: scheduled state/out refreshes must not alter this regression.
@@ -22,7 +22,9 @@ const fields = (schedule, time) => venueFields(feed(schedule).venues[0], time);
 for (const [label, elapsed, missing, published] of [
  ['fresh evidence', 0, false, true],
  ['missing source', 0, true, false],
- ['last fresh millisecond', 72 * 3600000 - 1, false, true],
+ // 07/12 TĐH 0c37f8df: snapshot không nhận món còn dưới 90 phút là đủ 72 giờ (cổng lên web chạy sau lúc dựng).
+ ['last fresh millisecond', 72 * 3600000 - SNAPSHOT_MIN_REMAINING_MS - 1, false, true],
+ ['inside 90-minute margin', 72 * 3600000 - SNAPSHOT_MIN_REMAINING_MS, false, false],
  ['exact expiry', 72 * 3600000, false, false],
 ]) test(`publication clock: ${label} -> venue ${published ? 'published' : 'excluded'}`, () => {
  const input = feed('24/7');

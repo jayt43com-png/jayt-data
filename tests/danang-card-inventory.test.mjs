@@ -4,7 +4,7 @@ import {readFile} from 'node:fs/promises';
 import {collectDanangCards, recoverDanangCards} from '../lib/danang-card-inventory.mjs';
 import {buildSnapshot, snapshotInputs} from '../scripts/build-snapshot.mjs';
 import {mergeSnapshotFeeds} from '../scripts/cloud-feed-jobs.mjs';
-import {validateSnapshot} from '../lib/site-snapshot.mjs';
+import {validateSnapshot, SNAPSHOT_MIN_REMAINING_MS} from '../lib/site-snapshot.mjs';
 import {renderSnapshot} from '../snapshot-render-demo.js';
 import schema from '../config/site-snapshot-v1.schema.json' with {type: 'json'};
 
@@ -56,8 +56,10 @@ for (const [key, kind, id] of [['danangCoffeeCandidates', 'cafe', 'danang-coffee
    const input = sample(); Object.assign(input[key][0], change);
    assert.equal(shelf(cards(input), id).items.length, input[key].length - 1);
   }
+  // 07/12 TĐH 0c37f8df: món còn dưới 90 phút là đủ 72 giờ thì không vào snapshot.
   const expiry = Date.parse(fixture[key][0].verified_at) + 72 * 3600000;
-  assert.equal(shelf(cards(sample(), expiry - 1), id).items.length, fixture[key].length);
+  assert.equal(shelf(cards(sample(), expiry - SNAPSHOT_MIN_REMAINING_MS - 1), id).items.length, fixture[key].length);
+  assert.equal(shelf(cards(sample(), expiry - SNAPSHOT_MIN_REMAINING_MS), id).items.length, 0);
   assert.equal(shelf(cards(sample(), expiry), id).items.length, 0);
  });
  test(`${kind}: trùng id, tiếng Việt và mảng rỗng -> không nhân thẻ hay mất dấu`, () => {
@@ -94,7 +96,8 @@ for (const [key, id] of [['danangCoffeeCandidates', 'danang-coffee'], ['danangEv
  });
  test(`${id}: đúng ranh 72 giờ quan sát -> loại dù vừa xác minh lại`, () => {
   const input = sample(); input[key][0].observed_at = new Date(now - 72 * 3600000).toISOString();
-  assert.equal(shelf(cards(input, now - 1), id).items.length, input[key].length);
+  assert.equal(shelf(cards(input, now - SNAPSHOT_MIN_REMAINING_MS - 1), id).items.length, input[key].length);
+  assert.equal(shelf(cards(input, now - SNAPSHOT_MIN_REMAINING_MS), id).items.length, input[key].length - 1);
   assert.equal(shelf(cards(input), id).items.length, input[key].length - 1);
  });
  test(`${id}: 200 giờ quan sát lỗi -> giữ mục hợp lệ cuối, tất cả lỗi -> rỗng`, () => {
