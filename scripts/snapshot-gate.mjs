@@ -54,13 +54,19 @@ export function interfaceErrors(html, js) {
  if (scripts.length !== 1 || !/\bsrc=["'][A-Za-z0-9_.-]+\.js["']/.test(scripts[0][1]) || /\bon\w+\s*=|(?:src|href)=["'](?:https?:|\/\/)/i.test(html)) errors.push('UNREVIEWED_SCRIPT_OR_REMOTE_ASSET');
  return [...new Set(errors)];
 }
+export const SNAPSHOT_GATE_MAX_AGE_MS = 6 * 3600e3;
 export async function runSnapshotGate({snapshotFile = 'src/site-snapshot.json', routesFile = 'src/snapshot-routes.json', htmlFile = 'snapshot-render-demo.html', inputFile, input, now = Date.now()} = {}) {
  // Every failure names its file, field or rule (no bare SNAPSHOT_GATE_FAILED): the cloud log is the only place a scheduled run can be diagnosed.
  const read = async file => { try { return await readFile(file, 'utf8'); } catch (error) { throw Error('SNAPSHOT_FILE_' + (error?.code === 'ENOENT' ? 'MISSING' : 'UNREADABLE') + ':' + file); } };
  const parse = (text, file) => { try { return JSON.parse(text); } catch { throw Error('SNAPSHOT_FILE_INVALID_JSON:' + file); } };
  const [snapshot, links, html] = await Promise.all([snapshotFile, routesFile, htmlFile].map(read));
  const data = parse(snapshot, snapshotFile), routes = parse(links, routesFile);
- const errors = validateSnapshot(data, schema, {now, links: routes}).errors;
+ // 08/12 TĐH (Chủ tịch "đêm là rớt deal"): kiểm theo giờ dựng bản, không theo giờ chạy cổng. Bản dựng 23:45 mà cổng chạy 00:03 từng trượt
+ // vì mục "hôm nay" thành hết hạn (07/12). Worker tự ẩn mục hết hạn lúc phục vụ; độ cũ của bản được chặn riêng ở đây (> 6 giờ).
+ const builtAt = Date.parse(data.generatedAt);
+ const checkAt = Number.isFinite(builtAt) && builtAt <= now ? builtAt : now;
+ const errors = validateSnapshot(data, schema, {now: checkAt, links: routes}).errors;
+ if (Number.isFinite(builtAt) && now - builtAt > SNAPSHOT_GATE_MAX_AGE_MS) errors.push('SNAPSHOT_TOO_OLD');
  input ??= inputFile ? parse(await read(inputFile), inputFile) : await snapshotInputs();
  const sources = new Map((input.catalog ? selectorInput(input.catalog).records : []).map(row =>
   [platformKey(row) + ':' + row.id, row]));
