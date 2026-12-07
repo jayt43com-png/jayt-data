@@ -213,10 +213,11 @@ const ISOLATABLE_SOURCES = Object.freeze({
  tikiCoupons: 'state/out/tiki-coupons.json',
  walletOffers: 'state/out/wallet-offers.json',
  communityDeals: 'state/out/community-deals.json',
+ atDeepDeals: 'state/out/at-deep-deals.json',
  danangWeather: 'state/cloud/danang-weather.json'
 });
 const SECONDARY_SOURCE_FILES = Object.freeze([
- 'movieShowtimes', 'cinemaShowtimes', 'tikiCoupons', 'walletOffers', 'communityDeals', 'listings',
+ 'movieShowtimes', 'cinemaShowtimes', 'tikiCoupons', 'walletOffers', 'communityDeals', 'atDeepDeals', 'listings',
  'danang', 'danangOsm', 'entertainment', 'books', 'saleCalendar', 'venues'
 ]);
 export function isHeldSource(source) {
