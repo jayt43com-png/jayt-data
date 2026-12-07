@@ -28,7 +28,7 @@ jobs:
       fail-fast: false
       max-parallel: 2
       matrix:
-        domain: ['shopee.vn', 'tiki.vn', 'cellphones.com.vn', 'lazada.vn']
+        domain: ['shopee.vn', 'tiki.vn', 'cellphones.com.vn', 'lazada.vn', 'coupons']
     env:
       ACCESSTRADE_API_TOKEN: ${{ secrets.ACCESSTRADE_API_TOKEN }}
       SCAN_DOMAIN: ${{ matrix.domain }}

@@ -1,6 +1,24 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import {pctOf, shardRange, scanDomain, LIMIT} from '../scripts/at-full-scan.mjs';
+import {pctOf, shardRange, scanDomain, scanCoupons, couponValue, LIMIT} from '../scripts/at-full-scan.mjs';
+
+test('giá trị mã: % và số tiền', () => {
+ assert.deepEqual(couponValue({name: 'Giảm 30% tối đa 120.000đ'}), {pct: 30, vnd: 120000});
+ assert.deepEqual(couponValue({name: 'Giảm 50K đơn từ 0Đ'}), {pct: 0, vnd: 50000});
+});
+
+test('quét hết trang mã, gom theo merchant, đếm mã sâu và mã có code', async () => {
+ const fetchImpl = async url => {
+  const u = new URL(url), p = Number(u.searchParams.get('page')), coupon = u.pathname.endsWith('/coupon');
+  const n = coupon ? (p <= 2 ? 50 : 10) : 0;
+  const data = Array.from({length: n}, (_, i) => ({id: `${p}-${i}`, merchant: i % 2 ? 'shopee' : 'lazada', name: i % 5 ? 'Giảm 10K' : 'Giảm 40%', coupons: i % 3 ? [] : [{coupon_code: 'MA' + i}]}));
+  return {status: 200, ok: true, json: async () => ({data})};
+ };
+ const r = await scanCoupons({token: 't', fetchImpl, pauseMs: 1});
+ assert.equal(r.rows, 110);
+ assert.equal(r.byMerchant.shopee.n + r.byMerchant.lazada.n, 110);
+ assert.ok(r.byMerchant.lazada.deep > 0 && r.byMerchant.lazada.with_code > 0);
+});
 
 test('giảm % từ giá gốc và giá bán; rác bị loại', () => {
  assert.equal(pctOf({price: 100000, discount: 70000}), 30);
