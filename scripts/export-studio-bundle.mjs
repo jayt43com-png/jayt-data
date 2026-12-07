@@ -66,6 +66,8 @@ import {assignEvidencedSwipeGroups, buildActionableTips, inferSwipeGroup, mergeA
 import {shortenTitle} from '../lib/title-shortener.mjs';
 import {attachCommunityHot} from '../lib/community-deals.mjs';
 import {isSelectiveProgramText, isUptoAmountOnlyHeadline, parsePctWithCap, parseUptoAmountVnd} from '../lib/coupon-upto-classifier.mjs';
+import {stripUnusedBundleFields, writeRouteRedirectReports} from '../lib/strip-unused-bundle-fields.mjs';
+export {stripUnusedBundleFields, writeRouteRedirectReports};
 
 export const BUNDLE_SCHEMA = 'jayt-studio-snapshot-bundle-v1';
 export const PUBLISHER_ID = '7056405346456083290';
@@ -7294,12 +7296,19 @@ export async function exportStudioBundle({
   }
   console.error(`banner-flag: ${flagged} the co anh banner (${byOcr} nho doc chu) / ${flagCache.size} anh, ocr ${ocrWords.size} anh`);
  } catch (e) { console.error('banner-flag skipped: ' + String(e.message).slice(0, 80)); }
+ const {bundle: slimmedBundle, redirectReports, stats: slimStats} = stripUnusedBundleFields(bundle);
+ // 07/12 TĐH: bản đầy đủ redirect_report ghi trong jayt-data (không ai trên web đọc), không đặt vào thư mục data của web để khỏi lộ ra trang.
+ const redirectReportsPath = (process.env.BUNDLE_REDIRECT_REPORTS_PATH || '').trim() || join(sourceRoot, 'state', 'out', 'snapshot-routes-redirect-reports.json');
+ if (redirectReports) {
+  await writeRouteRedirectReports(redirectReportsPath, redirectReports);
+ }
+ console.error(`bundle-strip-unused: stripped ${slimStats.strippedRedirectReports} redirect_report, ${slimStats.strippedNearestAlternatives} nearest_alternative`);
  const compactRefs = process.env.BUNDLE_COMPACT_REFS === '1';
  const compactSeries = process.env.BUNDLE_COMPACT_SERIES === '1';
- let outputBundle = bundle;
+ let outputBundle = slimmedBundle;
  if (compactRefs || compactSeries) {
   const {compactStudioBundle} = await import('../lib/compact-studio-bundle.mjs');
-  outputBundle = compactStudioBundle(bundle, {
+  outputBundle = compactStudioBundle(outputBundle, {
    compactCoupons: compactRefs,
    compactSimilar: compactRefs,
    compactSeries
