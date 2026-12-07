@@ -1,0 +1,79 @@
+name: JayT AT full scan
+
+# 08/12 Chủ tịch: "Lấy toàn bộ cho anh mà quét". Mỗi giờ (phút 5) quét TOÀN BỘ AccessTrade datafeeds từ IP GitHub:
+# Shopee, Tiki, CellphoneS quét hết; Lazada (~5.300 trang) chia 8 phần theo giờ, đủ vòng mỗi 8 giờ.
+# Giữ món giảm >= 30%, ghi state/at-scan/*.json lên nhánh at-scan (không đụng main, không ghi D1).
+on:
+  schedule:
+    - cron: '5 * * * *'
+  workflow_dispatch:
+    inputs:
+      lazada_shard:
+        description: 'Phần Lazada 0-7 (trống = theo giờ)'
+        default: ''
+
+permissions:
+  contents: write
+
+concurrency:
+  group: jayt-at-full-scan
+  cancel-in-progress: false
+
+jobs:
+  scan:
+    if: github.ref == format('refs/heads/{0}', github.event.repository.default_branch)
+    runs-on: ubuntu-latest
+    timeout-minutes: 55
+    strategy:
+      fail-fast: false
+      max-parallel: 2
+      matrix:
+        domain: ['shopee.vn', 'tiki.vn', 'cellphones.com.vn', 'lazada.vn']
+    env:
+      ACCESSTRADE_API_TOKEN: ${{ secrets.ACCESSTRADE_API_TOKEN }}
+      SCAN_DOMAIN: ${{ matrix.domain }}
+      SCAN_SHARD: ${{ inputs.lazada_shard }}
+      SCAN_MINUTES: '48'
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '24'
+      - name: Scan all pages (read-only GET)
+        run: |
+          if [ -z "$SCAN_SHARD" ]; then unset SCAN_SHARD; fi
+          node scripts/at-full-scan.mjs
+      - uses: actions/upload-artifact@v4
+        with:
+          name: at-scan-${{ strategy.job-index }}-${{ github.run_id }}
+          path: state/at-scan/
+          retention-days: 7
+
+  publish:
+    needs: scan
+    if: always()
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          ref: main
+      - uses: actions/download-artifact@v4
+        with:
+          path: incoming
+          pattern: at-scan-*-${{ github.run_id }}
+          merge-multiple: true
+      - name: Push results to branch at-scan
+        run: |
+          git config user.name OPC-V2
+          git config user.email opc@jayt.local
+          git fetch origin at-scan || true
+          if git rev-parse --verify origin/at-scan >/dev/null 2>&1; then git checkout -B at-scan origin/at-scan; else git checkout --orphan at-scan; git rm -rf . >/dev/null; fi
+          mkdir -p state/at-scan
+          cp incoming/*.json state/at-scan/ 2>/dev/null || true
+          node -e "const fs=require('fs');const d='state/at-scan';const s={at:new Date().toISOString(),files:{}};for(const f of fs.readdirSync(d).filter(f=>f.endsWith('.json')&&f!=='summary.json')){const j=JSON.parse(fs.readFileSync(d+'/'+f,'utf8'));s.files[f]={at:j.at,pages:j.pages,rows:j.rows,total:j.total,deep30:j.deep30,deep50:j.deep50}};fs.writeFileSync(d+'/summary.json',JSON.stringify(s,null,1));console.log(JSON.stringify(s))"
+          git add state/at-scan
+          git commit -m "at-scan $(date -u +%FT%TZ)" || exit 0
+          git push origin at-scan
