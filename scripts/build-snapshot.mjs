@@ -1310,6 +1310,7 @@ export async function snapshotInputs({root = '.', feeds, now = Date.now(), toler
  paths.tikiCoupons = 'state/out/tiki-coupons.json';
  paths.walletOffers = 'state/out/wallet-offers.json';
  paths.communityDeals = 'state/out/community-deals.json';
+ paths.atDeepDeals = 'state/out/at-deep-deals.json'; // 08/12: deal giảm >=30% từ quét toàn trang AccessTrade (scripts/at-deep-deals-job.mjs)
  paths.assistantLocations = 'state/inbox/assistant-locations.json';
  paths.danangWeather = 'state/cloud/danang-weather.json';
  paths.bookJaytReviews = 'data/review-jayt/sach.json'; // 08/12 TĐH: review JayT của sách vào snapshot D1
