@@ -69,8 +69,7 @@ jobs:
             --title "Backup $(date -u +%F)" --notes "D1 export + repo archive. Restore check PASS." --target "$GITHUB_SHA" --latest=false
           gh release list --limit 200 --json tagName,createdAt \
             | node --input-type=module -e "import {pickDeletions} from './scripts/backup-tools.mjs'; let s=''; for await (const c of process.stdin) s+=c; console.log(pickDeletions(JSON.parse(s),8).join('\n'))" \
-            | while read -r old; do [ -n "$old" ] && gh release delete "$old" --cleanup-tag --yes; done
-          true
+            | while read -r old; do if [ -n "$old" ]; then gh release delete "$old" --cleanup-tag --yes; fi; done
       - uses: actions/upload-artifact@v4
         if: always() && env.FIXTURES != 'true'
         with:
