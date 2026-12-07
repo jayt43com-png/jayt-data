@@ -175,6 +175,7 @@ import {listPriceEvidence, observedPrice, priceObservationsFor} from '../lib/lis
 import {canonicalIdentity} from '../lib/canonical-matcher.mjs';
 import {renderCopy} from '../lib/copy-bank.mjs';
 import {copyGate} from '../lib/copy-gate.mjs';
+import {attachSnapshotBookReviews} from '../lib/book-jayt-review.mjs';
 import {calculateCategoryPriceBands, attachCategoryPriceBands} from '../lib/category-price-band.mjs';
 import {importExternalVouchers} from '../lib/vouchers/external-voucher-importer.mjs';
 import {voucherPrecheck, voucherHonestyGate} from '../lib/voucher-precheck.mjs';
@@ -1233,6 +1234,8 @@ export function capVoucherShelf(shelf, rowsByKey, keepKeys = new Set(), max = VO
     .slice(0, BOOKS_SHELF_CAP).map((item, index) => ({...item, rank: index + 1}));
    // V2-11062: the shelf order is final here; each book that really matches one of the 5 needs carries its "Doc khi ban ..." line.
    attachReadWhen(target.items, snapshot.books);
+   // 08/12 TĐH: review JayT của sách (data/review-jayt/sach.json) vào snapshot D1 trang thật đọc; trước chỉ gắn ở gói tĩnh nên khách thấy 0/48.
+   if (input.bookJaytReviews) target.items = attachSnapshotBookReviews(target.items, input.bookJaytReviews, copyGate);
   }
  snapshot.copyFields = deriveFields(snapshot, {sources: copySources, catalog: catalog ? selectorInput(catalog) : {}});
  snapshot.copy = generateCopy(input, {snapshot, coupons: rows(feeds.coupons), now});
@@ -1308,6 +1311,7 @@ export async function snapshotInputs({root = '.', feeds, now = Date.now(), toler
  paths.communityDeals = 'state/out/community-deals.json';
  paths.assistantLocations = 'state/inbox/assistant-locations.json';
  paths.danangWeather = 'state/cloud/danang-weather.json';
+ paths.bookJaytReviews = 'data/review-jayt/sach.json'; // 08/12 TĐH: review JayT của sách vào snapshot D1
  paths.imageHarvest = process.env.JAYT_IMAGE_LEDGER || 'state/inbox/image-auto-harvester.json'; // 15/11: live deal pictures live under state/cloud/images (set by snapshot-local.ps1); tests keep the checked-in files
  paths.imageRegistry = process.env.JAYT_IMAGE_REGISTRY || 'IMAGE_REGISTRY.json';
  paths.danangPhotos = process.env.JAYT_DANANG_PHOTO_LEDGER || 'state/cloud/images/danang-photo-ledger.json';
@@ -1508,7 +1512,8 @@ export async function runBuildSnapshot({input, inputFile, outputFile = 'src/site
   // and the 30-day observations that every run rebuilds from the price history, so the row stays under 8 MB.
   // 14/11: the catalog records already travel once in resolver.catalog (same rows, 1.4-1.7 MB); the retained input keeps only the catalog metadata and re-attaches them on read.
   // 17/11 V2-10598: the image registry (1.29 MB) and harvest ledger (0.25 MB) are rebuilt every run from state/cloud/images (JAYT_IMAGE_REGISTRY / JAYT_IMAGE_LEDGER), so the retained input does not carry them: row 6.77 MB -> 5.23 MB.
-  const slimInput = {...publishInput, imageRegistry: undefined, imageHarvest: undefined, imagesFromFiles: true, links: undefined, linksFromResolver: true, ...(publishInput.catalog ? {catalog: {...publishInput.catalog, priceObservations: [], records: undefined, batches: undefined, recordsFromResolver: true}} : {})};
+  // 08/12 TĐH: review sách (data/review-jayt/sach.json, ~133 KB) nằm trong repo và mỗi vòng cloud-feed-jobs đọc lại, nên dòng D1 không chở; jaytReview đã nằm sẵn trên thẻ sách của snapshot.
+  const slimInput = {...publishInput, imageRegistry: undefined, imageHarvest: undefined, imagesFromFiles: true, bookJaytReviews: undefined, links: undefined, linksFromResolver: true, ...(publishInput.catalog ? {catalog: {...publishInput.catalog, priceObservations: [], records: undefined, batches: undefined, recordsFromResolver: true}} : {})};
   const body = compactPayloadBody({snapshot, routes: links.map(slimLink), resolver, ...(retainInput ? {input: slimInput} : {})}, {slimLink});
   const payload = JSON.stringify(body);
   const sizes = payloadSizes(body);

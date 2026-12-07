@@ -629,7 +629,8 @@ test('live feed uses optional Gemini and retains reproducible copy choices witho
    if (apiKey) assert.ok(entries.every(entry => entry.variant === 0));
    const cached = JSON.parse(await readFile(join(root, 'snapshot-input.json'), 'utf8'));
    // The retained input reattaches resolver links, rebuilds price history and reloads images from files to stay under the D1 value limit.
-   assert.deepEqual(JSON.parse(JSON.stringify({...cached, imageRegistry: undefined, imageHarvest: undefined, imagesFromFiles: true, links: undefined, linksFromResolver: true, catalog: {...cached.catalog, priceObservations: [], records: undefined, batches: undefined, recordsFromResolver: true}})), stored.input);
+   // 08/12: book reviews (data/review-jayt/sach.json) are re-read from the repo every run, so the D1 row does not carry them either.
+   assert.deepEqual(JSON.parse(JSON.stringify({...cached, imageRegistry: undefined, imageHarvest: undefined, imagesFromFiles: true, bookJaytReviews: undefined, links: undefined, linksFromResolver: true, catalog: {...cached.catalog, priceObservations: [], records: undefined, batches: undefined, recordsFromResolver: true}})), stored.input);
    // 14/11: the catalog rows are stored once, in resolver.catalog, and re-attached on read.
    assert.equal(retainedInput(stored).catalog.records.length, stored.resolver.catalog.length);
    assert.ok(stored.resolver.links.every(link => cached.links.some(row => row.goPath === link.goPath)));
