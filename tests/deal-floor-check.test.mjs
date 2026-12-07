@@ -32,6 +32,13 @@ test('snapshot rỗng hay hỏng thì FAIL cả 5 sàn', () => {
  assert.deepEqual(judgeFloor(countDeals({shelves: 'x'})).low.length, 5);
 });
 
+test('món hết hạn hoặc giờ kiểm ở tương lai thì không đếm (giống worker)', () => {
+ const now = Date.parse('2026-12-08T00:05:00Z');
+ const items = [{id: 'a', platform: 'shopee', expiresAt: '2026-12-08T00:00:00Z'}, {id: 'b', platform: 'shopee', source: {checkedAt: '2026-12-08T01:00:00Z'}},
+  {id: 'c', platform: 'shopee', expiresAt: '2026-12-09T00:00:00Z', source: {checkedAt: '2026-12-07T23:00:00Z'}}];
+ assert.equal(countDeals({shelves: [{id: 'deals', items}]}, now).shopee, 1);
+});
+
 test('workflow chạy mỗi giờ và nằm trong alert-failures', () => {
  const wf = readFileSync(new URL('../.github/workflows/deal-floor-check.yml', import.meta.url), 'utf8');
  assert.match(wf, /cron: '\d+ \* \* \* \*'/);
