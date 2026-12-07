@@ -185,6 +185,7 @@ import {normalizePlatform} from '../lib/platform-normalize.mjs';
 import {auditSnapshotCopy} from '../lib/snapshot-copy-audit.mjs';
 import {attachCommunityHot} from '../lib/community-deals.mjs';
 import {loadLazadaD1Offers, mergeLazadaD1IntoInput} from '../lib/lazada-d1-offers.mjs';
+import {mergeAtDeepIntoInput} from '../lib/at-deep-deals-catalog.mjs';
 
 const HOUR = 3600000;
 const FREE_SHIP_LABEL = 'Miễn phí ship';
@@ -763,7 +764,9 @@ export function capVoucherShelf(shelf, rowsByKey, keepKeys = new Set(), max = VO
   // Use observed prices, never a conditional coupon price; retain all existing gates.
   const requireImages = process.env.JAYT_REQUIRE_DEAL_IMAGES === '1' && input.imageHarvest?.items?.some(item => item.kind === 'deal');
   const tierCatalog = requireImages ? restrictToImageProven(catalog, input.imageHarvest) : catalog;
-  const budgetDeals = [[50000, 12], [100000, 20], ...(requireImages ? [[500000, 60], [undefined, 60]] : [])].flatMap(([maxPriceVnd, topN]) =>
+  // 08/12 Chủ tịch: >=100 deal giảm sâu mỗi sàn (LUAT_CUNG 15) -> tầng không trần giá giữ tới DEAL_TOP_N_PER_PLATFORM (mặc định 120) món/sàn.
+  const deepTopN = Math.min(500, Math.max(60, Number(process.env.DEAL_TOP_N_PER_PLATFORM) || 120));
+  const budgetDeals = [[50000, 12], [100000, 20], ...(requireImages ? [[500000, 60], [undefined, deepTopN]] : [])].flatMap(([maxPriceVnd, topN]) =>
    selectDeals(tierCatalog, {now, allowFixtures, maxPriceVnd, topN, weather: input.danangWeather,
     savedItemIds: input.savedItemIds, traffic: input.traffic, brandPriceReferences: input.brandPriceReferences ?? []}).ranking);
   const deals = new Map([...selected.ranking, ...budgetDeals].map(deal => [deal.platform + ':' + deal.id, deal]));
@@ -1415,6 +1418,17 @@ export async function snapshotInputs({root = '.', feeds, now = Date.now(), toler
  }
  if (lazadaBundle) mergeLazadaD1IntoInput(input, lazadaBundle, {now, normalizeCatalog: selectorInput});
  delete input.lazadaOffers;
+ // 08/12: deal giảm >=30% từ quét toàn trang AccessTrade vào catalog để selectDeals xếp lên kệ deal.
+ if (input.atDeepDeals) {
+  try {
+   const merged = mergeAtDeepIntoInput(input, input.atDeepDeals, {now, normalizeCatalog: selectorInput});
+   if (merged.added) console.error(`AT_DEEP_DEALS_MERGED ${merged.added}`);
+  } catch (error) {
+   if (!tolerateSourceErrors) throw error;
+   console.error(`AT_DEEP_DEALS_MERGE_WARN ${error?.message ?? error}`);
+  }
+ }
+ delete input.atDeepDeals;
  if (input.couponRechecks) input.couponRechecks = {recheckQueue: input.couponRechecks.fixtureOnly ? [] : input.couponRechecks.recheckQueue};
  if (input.danang?.links) input.links = [...(input.links ?? []), ...input.danang.links.filter(link => !(input.links ?? []).some(old => old.destination_url === link.destination_url))];
  if (feeds) input.feeds = feeds;

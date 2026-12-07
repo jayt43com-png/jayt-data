@@ -19,5 +19,5 @@ test('no deal pictures in the harvest, or a catalog without a records array -> r
 test('build-snapshot selects the extra deal tiers from the image-proven catalog and keeps the 500k tier', async () => {
  const source = await readFile(new URL('../scripts/build-snapshot.mjs', import.meta.url), 'utf8');
  assert.match(source, /restrictToImageProven\(catalog, input\.imageHarvest\)/);
- assert.match(source, /\[500000, 60\]/); assert.match(source, /\[undefined, 60\]/);
+ assert.match(source, /\[500000, 60\]/); assert.match(source, /\[undefined, deepTopN\]/); assert.match(source, /DEAL_TOP_N_PER_PLATFORM\) \|\| 120/);
 });

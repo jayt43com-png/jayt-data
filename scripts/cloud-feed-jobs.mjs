@@ -159,7 +159,7 @@ function projectWatchLinkRecord(row) {
 
 export function candidateLinkRecords(catalogRecords = [], tiktokWatch = null, knownAffLinks = new Set()) {
  const catalogPending = (Array.isArray(catalogRecords) ? catalogRecords : []).filter(record =>
-  record && record.fixtureOnly === false && ['shopee', 'tiktok', 'tiktokshop', 'lazada', 'tiki'].includes(record.platform) &&
+  record && record.fixtureOnly === false && ['shopee', 'tiktok', 'tiktokshop', 'lazada', 'tiki', 'cellphones'].includes(record.platform) &&
   (record.affiliate_url ?? record.aff_link) && !knownAffLinks.has(record.affiliate_url ?? record.aff_link));
  const watchPending = (Array.isArray(tiktokWatch?.records) ? tiktokWatch.records : Array.isArray(tiktokWatch) ? tiktokWatch : [])
   .map(projectWatchLinkRecord)
@@ -939,6 +939,24 @@ export async function runLive({env = process.env, fetchImpl = globalThis.fetch, 
   // D1 is authoritative. A read failure must retain the accepted publication.
   merged.couponVotes = await readCouponVotes(query);
   merged.traffic = await optional('state/out/traffic-snapshot.json');
+  // 08/12 Chủ tịch: deal giảm >=30% từ quét toàn trang AccessTrade (nhánh at-scan) vào catalog TRƯỚC bước kiểm link,
+  // để mỗi link được bấm kiểm như mọi deal; trượt kiểm thì không lên kệ. Lỗi nguồn giữ nguyên catalog cũ.
+  // Bật bằng AT_DEEP_DEALS=1 (vòng nhà feed-jobs.ps1, workflow mây); test không đụng git/mạng.
+  if (!lightMode && env.AT_DEEP_DEALS === '1') {
+   try {
+    const {extractAtScanBranch, mergeAtDeepIntoInput} = await import('../lib/at-deep-deals-catalog.mjs');
+    const {runAtDeepDealsJob} = await import('./at-deep-deals-job.mjs');
+    const scan = await extractAtScanBranch({root});
+    const deepDoc = scan ? await runAtDeepDealsJob({scanDir: scan.dir, outFile: join(root, 'state/out/at-deep-deals.json'), now: Date.now(),
+     capPerPlatform: Number(env.AT_DEEP_CAP || 200)}) : await optional('state/out/at-deep-deals.json');
+    if (deepDoc) {
+     const result = mergeAtDeepIntoInput(merged, deepDoc, {now: Date.now(), normalizeCatalog: selectorInput});
+     console.error('AT_DEEP_DEALS ' + JSON.stringify({files: scan?.files ?? 0, status: deepDoc.status, by_platform: deepDoc.counts?.by_platform, added: result.added}));
+    }
+   } catch (error) {
+    console.error(`AT_DEEP_DEALS_WARN ${String(error?.message ?? error).slice(0, 160)}`);
+   }
+  }
   const catalog = selectorInput(merged.catalog);
   const now = Date.now();
   // Shopee deals from JayT's own price history (scripts/observe-prices-job.mjs): only products at least 20% below a higher price seen on an earlier day.
