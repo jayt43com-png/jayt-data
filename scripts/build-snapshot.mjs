@@ -36,7 +36,7 @@ import {validateSaleHonesty, refreshSaleCalendar, rollingJourney, nextSaleWindow
 import {vietnamDay} from '../lib/daily-picks.mjs';
 import {evidenceValid} from '../lib/recurring-events.mjs';
 import {entertainmentAction} from '../lib/entertainment-links.mjs';
-import {SHELVES, safeImage, validateSnapshot, snapshotRegistry, expiringIds, saleSlotValid, SNAPSHOT_MAX_AGE_MS} from '../lib/site-snapshot.mjs';
+import {SHELVES, safeImage, validateSnapshot, snapshotRegistry, expiringIds, saleSlotValid, SNAPSHOT_MAX_AGE_MS, SNAPSHOT_MIN_REMAINING_MS} from '../lib/site-snapshot.mjs';
 import schema from '../config/site-snapshot-v1.schema.json' with {type: 'json'};
 import {SNAPSHOT_TABLE, SNAPSHOT_WRITE} from '../lib/snapshot-store.mjs';
 import {deriveFields, generateCopy, prepareCopyVariants} from './copy-engine.mjs';
@@ -603,7 +603,8 @@ export function capVoucherShelf(shelf, rowsByKey, keepKeys = new Set(), max = VO
   const sourceUrl = destination(row);
   let sourceLabel;
   try { const u = new URL(sourceUrl); if (u.protocol !== 'https:' || u.username || u.password) return; sourceLabel = u.hostname; } catch { return; }
-  if (!title || !why || row.id == null || !(observed <= now && expiry > now) || !trusted) return;
+  // 07/12 TĐH: lần kiểm gần đủ 72 giờ (còn dưới 90 phút) thì không đưa lên, kẻo hết hạn trước lúc cổng chạy lại khi lên web.
+  if (!title || !why || row.id == null || !(observed <= now && expiry > now) || !(observed + 72 * HOUR > now + SNAPSHOT_MIN_REMAINING_MS) || !trusted) return;
   const action = entertainmentAction(sourceUrl, {links, now, fixtureOnly: fixtureOnly && allowFixtures});
   // Bind the registry to the exact affiliate URL captured with the record.
   const entry = links.find(link => link.goPath === action.href);
