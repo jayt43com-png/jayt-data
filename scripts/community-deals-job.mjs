@@ -21,6 +21,7 @@ import {
  formatCommunityDealItem,
  isCandidateOutOfStock,
  isMentionOutOfStockInCatalog,
+ isFollowableRedirectUrl,
  isResolvableProductShortUrl,
  matchMentionToCandidates,
  normalizePlatformName,
@@ -418,6 +419,17 @@ function isSafePublicHttpUrl(urlStr) {
  }
 }
 
+// 08/12 TĐH (soát b0-soat-community-deals-r2-2310 P1-2): máy không bao giờ gọi host bọc affiliate (isclix, AccessTrade, Shopee an_redir);
+// link lồng bên trong đã được bóc bằng extractNestedRedirectUrls trước khi tới đây.
+export function isTrackerRedirectUrl(urlStr) {
+ try {
+  const u = new URL(urlStr);
+  return /(^|\.)isclix\.com$|(^|\.)accesstrade\.vn$/i.test(u.hostname) || /\/an_redir(\/|$)/i.test(u.pathname);
+ } catch {
+  return true;
+ }
+}
+
 function isDeadEndRedirectUrl(urlStr) {
  try {
   const u = new URL(urlStr);
@@ -515,7 +527,7 @@ export async function resolveOneProductShortUrl(shortUrl, {
  if (!cur || typeof fetchImpl !== 'function') return null;
  const visited = new Set([cur]);
  for (let hop = 0; hop < maxHops; hop++) {
-  if (!isSafePublicHttpUrl(cur)) return null;
+  if (!isSafePublicHttpUrl(cur) || isTrackerRedirectUrl(cur)) return null;
   const ctrl = new AbortController();
   const timer = setTimeout(() => ctrl.abort(), Math.min(timeoutMs, 6000));
   try {
@@ -540,7 +552,8 @@ export async function resolveOneProductShortUrl(shortUrl, {
     if (!ct || ct.includes('text/html') || ct.includes('application/xhtml+xml')) {
      const html = await readHtmlPrefixSafe(res, MAX_REDIRECT_HTML_BYTES);
      nextUrl = extractRedirectUrlFromHtml(html, cur) || '';
-     fromHtmlRedirect = Boolean(nextUrl);
+     // P1-2: chuyển hướng bằng trang HTML chỉ đi tiếp tới link rút gọn sản phẩm hoặc host sàn đã khóa.
+     fromHtmlRedirect = Boolean(nextUrl) && (isShortUrl(nextUrl) || isFollowableRedirectUrl(nextUrl));
     } else {
      try {
       const cancelRes = res?.body?.cancel?.();
