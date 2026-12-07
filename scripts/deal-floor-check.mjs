@@ -49,7 +49,16 @@ async function fromD1() {
   '--config', 'wrangler.toml', '--command', 'SELECT payload FROM site_snapshot_current WHERE id = 1'], {maxBuffer: 128e6});
  const payload = JSON.parse(stdout)?.[0]?.results?.[0]?.payload;
  if (!payload) throw Error('SNAPSHOT_ROW_MISSING');
- return JSON.parse(payload);
+ return unwrapSnapshot(JSON.parse(payload));
+}
+
+// Dòng D1 có thể bọc bản web trong một khóa (snapshot/site/data); lấy lớp có shelves.
+export function unwrapSnapshot(value) {
+ for (let v = value, depth = 0; v && typeof v === 'object' && depth < 3; depth++) {
+  if (Array.isArray(v.shelves)) return v;
+  v = v.snapshot ?? v.site ?? v.data ?? v.web ?? null;
+ }
+ throw Error('SNAPSHOT_SHAPE_' + Object.keys(value ?? {}).slice(0, 12).join('|'));
 }
 
 async function fromUrl() {

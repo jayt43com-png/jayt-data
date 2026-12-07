@@ -1,7 +1,7 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import {readFileSync} from 'node:fs';
-import {countDeals, judgeFloor, DEAL_FLOOR, PLATFORMS} from '../scripts/deal-floor-check.mjs';
+import {countDeals, judgeFloor, unwrapSnapshot, DEAL_FLOOR, PLATFORMS} from '../scripts/deal-floor-check.mjs';
 
 const many = (platform, n, prefix = platform) => Array.from({length: n}, (_, i) => ({id: `${prefix}:${i}`, platform}));
 
@@ -37,6 +37,13 @@ test('món hết hạn hoặc giờ kiểm ở tương lai thì không đếm (g
  const items = [{id: 'a', platform: 'shopee', expiresAt: '2026-12-08T00:00:00Z'}, {id: 'b', platform: 'shopee', source: {checkedAt: '2026-12-08T01:00:00Z'}},
   {id: 'c', platform: 'shopee', expiresAt: '2026-12-09T00:00:00Z', source: {checkedAt: '2026-12-07T23:00:00Z'}}];
  assert.equal(countDeals({shelves: [{id: 'deals', items}]}, now).shopee, 1);
+});
+
+test('dòng D1 bọc bản web thì bóc đúng lớp có shelves; dạng lạ thì báo khóa', () => {
+ const inner = {shelves: [{id: 'deals', items: []}]};
+ assert.equal(unwrapSnapshot({snapshot: inner}), inner);
+ assert.equal(unwrapSnapshot(inner), inner);
+ assert.throws(() => unwrapSnapshot({foo: 1}), /SNAPSHOT_SHAPE_foo/);
 });
 
 test('workflow chạy mỗi giờ và nằm trong alert-failures', () => {
