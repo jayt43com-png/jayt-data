@@ -104,10 +104,12 @@ const REAL_DEALNGON_HTML = `
 </div>
 `;
 
-test('parseDealNgonTikTokHtml extracts 7 active cards without hidden expired badge and avoids spurious terms match', () => {
+// 07/12 TĐH: thẻ thứ 7 cũ là bài tổng hợp '12.12 ... Siêu Voucher 12TR và Flash Sale 90%' (không phải mã) -> nay bỏ với CAMPAIGN_ROUNDUP_NOT_VOUCHER.
+test('parseDealNgonTikTokHtml extracts 6 active cards without hidden expired badge and avoids spurious terms match', () => {
  assert.deepEqual(parseDealNgonTikTokHtml(null, undefined, {now: NOW_0612}), {offers: [], dropped: []});
  const {offers, dropped} = parseDealNgonTikTokHtml(REAL_DEALNGON_HTML, TIKTOK_OFFER_SOURCES.dealngonPage, {now: NOW_0612});
- assert.equal(offers.length, 7);
+ assert.equal(offers.length, 6);
+ assert.ok(offers.every(o => !/12\.12|flash\s*sale\s*90%/iu.test(o.title)));
  for (const o of offers) {
   assert.doesNotMatch(o.terms, /đã\s*hết\s*hạn/iu);
  }
@@ -115,6 +117,7 @@ test('parseDealNgonTikTokHtml extracts 7 active cards without hidden expired bad
  assert.equal(dropCounts.EXPIRED_OR_INVALID_DATE || 0, 0);
  assert.equal(dropCounts.NEW_USER_ONLY, 1);
  assert.equal(dropCounts.BENEFIT_MISSING_OR_TOO_SMALL, 2);
+ assert.equal(dropCounts.CAMPAIGN_ROUNDUP_NOT_VOUCHER, 1);
 });
 
 test('parseDealNgonTikTokHtml still rejects expired dates and plain cards marked expired', () => {

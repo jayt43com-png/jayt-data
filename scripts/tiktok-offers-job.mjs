@@ -35,7 +35,9 @@ export const TIKTOK_OFFER_SOURCES = Object.freeze({
  vpbankPromo: 'https://www.vpbank.com.vn/uu-dai/retail/special-promotion-category-folder/goi-tron-uu-dai-cham-moi-trai-nghiem-cung-vpbank-mastercard',
  dealngonPage: 'https://dealngon.vn/ma-giam-gia-tiktok-shop',
  riokuponPage: 'https://riokupon.com/vn/ma-giam-gia/tiktok/',
- dorabotPage: 'https://dorabot.io/ma-giam-gia/tiktok-shop/'
+ dorabotPage: 'https://dorabot.io/ma-giam-gia/tiktok-shop/',
+ magiamgiaPage: 'https://magiamgia.com/ma-giam-gia-tiktok-shop/',
+ bloggiamgiaPage: 'https://bloggiamgia.vn/ma-giam-gia-tiktok-shop'
 });
 
 const NAMED_ENTITIES = Object.freeze({
@@ -76,12 +78,31 @@ export function slugify(text) {
   .slice(0, 72);
 }
 
+/** Strictly infer expiry year for DD/MM without year: only allow year rollover at year-end boundary (refMonth >= 11 and endMo <= 2). */
+function inferExpiryYear(explicitYear, endMo, refYear, refMonth, startYear = null, startMo = null) {
+ if (explicitYear) return Number(explicitYear);
+ if (startYear) {
+  const sy = Number(startYear);
+  return startMo >= 11 && endMo >= 1 && endMo <= 2 ? sy + 1 : sy;
+ }
+ return refMonth >= 11 && endMo >= 1 && endMo <= 2 ? refYear + 1 : refYear;
+}
+
+const VND_AMOUNT_SRC = '(?<![\\p{L}\\d])(?:(?:\\d+(?:[.,]\\d{3})+|\\d+(?:[.,]\\d+)?)\\s*(?:k(?![\\p{L}\\d])|nghìn(?![\\p{L}\\d])|ngàn(?![\\p{L}\\d])|tr(?![\\p{L}\\d])|triệu(?![\\p{L}\\d])|vnđ(?![\\p{L}\\d])|vnd(?![\\p{L}\\d])|đồng(?![\\p{L}\\d])|đ(?![\\p{L}\\d])|₫)|\\d{1,3}(?:[.,]\\d{3})+\\s*d(?![\\p{L}\\d]))';
+const PCT_DISCOUNT_RE = /(?:giảm(?:\s+(?:giá|ngay|thêm|liền|sốc|mạnh|trực\s*tiếp))?(?:\s+lên)?(?:\s+đến|\s+tới|\s+tối\s*đa)?|hoàn(?:\s+(?:tiền|xu|ngay))?(?:\s+lên)?(?:\s+đến|\s+tới|\s+tối\s*đa)?|ưu\s*đãi(?:\s+lên)?(?:\s+đến|\s+tới)?|(?:flash\s*)?sale(?:\s+lên)?(?:\s+đến|\s+tới)?|(?:chiết\s*khấu|trợ\s*giá)(?:\s+lên)?(?:\s+đến|\s+tới)?|(?:voucher|mã(?:\s*giảm(?:\s*giá)?)?)(?:\s+(?:tiktok(?:\s*shop)?|toàn\s*sàn|live|video|mall|extra|xtra)){0,3}(?:\s+giảm)?(?:\s+lên)?(?:\s+đến|\s+tới|\s+tối\s*đa)?)\s*:?\s*(\d{1,2})\s*%/iu;
+const MAX_DISCOUNT_RE = new RegExp(`(?:giảm\\s+)?(?:tối\\s*đa|max)\\s*:?\\s*(${VND_AMOUNT_SRC})`, 'iu');
+const AMT_DISCOUNT_RE = new RegExp(`(?:giảm(?:\\s+(?:giá|ngay|thêm|liền|sốc|mạnh|trực\\s*tiếp))?(?:\\s+lên)?(?:\\s+đến|\\s+tới|\\s+tối\\s*đa)?|hoàn(?:\\s+(?:tiền|xu|ngay))?(?:\\s+lên)?(?:\\s+đến|\\s+tới|\\s+tối\\s*đa)?|tặng(?:\\s+(?:voucher|ngay))?(?:\\s+lên)?(?:\\s+đến|\\s+tới)?|(?:ưu\\s*đãi|trợ\\s*giá|chiết\\s*khấu)(?:\\s+ngay)?(?:\\s+lên)?(?:\\s+đến|\\s+tới)?|(?:voucher|mã(?:\\s*giảm(?:\\s*giá)?)?)(?:\\s+(?:tiktok(?:\\s*shop)?|toàn\\s*sàn|live|video|mall|extra|xtra|freeship)){0,3}(?:\\s+giảm)?(?:\\s+lên)?(?:\\s+đến|\\s+tới|\\s+tối\\s*đa)?|free\\s*ship(?:\\s+(?:xtra|extra))?(?:\\s+lên)?(?:\\s+đến|\\s+tới|\\s+tối\\s*đa)?)\\s*:?\\s*(${VND_AMOUNT_SRC})`, 'iu');
+const MIN_SPEND_EXPLICIT_RE = new RegExp(`(?:đơn(?:\\s+hàng)?|đh(?![\\p{L}\\d])|hóa\\s*đơn|hoá\\s*đơn|giá\\s*trị\\s*đơn(?:\\s+hàng)?|mua|thanh\\s*toán)[^.,;\\n]{0,30}?(?:từ|tối\\s*thiểu)\\s*:?\\s*(${VND_AMOUNT_SRC})`, 'iu');
+const MIN_SPEND_COMPACT_RE = new RegExp(`(?:đơn(?:\\s+hàng)?|đh(?![\\p{L}\\d])|hóa\\s*đơn|hoá\\s*đơn)\\s*:?\\s*(${VND_AMOUNT_SRC})|(?:^|[\\s,(·-])tối\\s*thiểu\\s*:?\\s*(${VND_AMOUNT_SRC})`, 'iu');
+
 /** Parse Vietnamese monetary amount ("50K", "80.000VNĐ", "2TR", "12 Triệu", "1,11TR") -> VND integer or null. */
 export function parseVndAmount(text) {
- const m = /(\d+(?:[.,]\d+)?(?:\.\d{3})*)\s*(k\b|nghìn|ngàn|tr\b|triệu|vnđ|vnd|đ|₫)/iu.exec(String(text || ''));
+ const m = /(?<![\p{L}\d])(?:(\d+(?:[.,]\d{3})+|\d+(?:[.,]\d+)?)\s*(k(?![\p{L}\d])|nghìn(?![\p{L}\d])|ngàn(?![\p{L}\d])|tr(?![\p{L}\d])|triệu(?![\p{L}\d])|vnđ(?![\p{L}\d])|vnd(?![\p{L}\d])|đồng(?![\p{L}\d])|đ(?![\p{L}\d])|₫)|(\d{1,3}(?:[.,]\d{3})+)\s*(d(?![\p{L}\d])))/iu.exec(String(text || ''));
  if (!m) return null;
- const unit = m[2].toLowerCase();
- const raw = m[1];
+ const raw = m[1] || m[3];
+ const rawUnit = m[2] || m[4];
+ if (rawUnit === 'D') return null;
+ const unit = rawUnit.toLowerCase();
  if (/^(k|nghìn|ngàn|tr|triệu)$/u.test(unit)) {
   const num = Number(raw.replace(',', '.'));
   if (!Number.isFinite(num)) return null;
@@ -94,25 +115,29 @@ export function parseVndAmount(text) {
 
 export function parseDiscountFields(text) {
  const s = String(text || '');
- const pctM = /(?:giảm(?:\s+(?:giá|ngay|thêm|trực\s*tiếp))?(?:\s+lên)?(?:\s+đến|\s+tới)?|hoàn(?:\s+tiền)?(?:\s+đến|\s+tới)?|ưu\s*đãi(?:\s+đến|\s+tới)?|flash\s*sale(?:\s+đến)?)\s*:?\s*(\d{1,2})\s*%/iu.exec(s);
- const discountPct = pctM ? Number(pctM[1]) : null;
- const maxM = /(?:tối\s*đa|max)\s*:?\s*(\d+(?:[.,]\d+)?(?:\.\d{3})*\s*(?:k(?![\p{L}])|nghìn|tr(?![\p{L}])|triệu|vnđ|vnd|đ|₫))/iu.exec(s);
+ const pctM = PCT_DISCOUNT_RE.exec(s);
+ const pctVal = pctM ? Number(pctM[1]) : null;
+ const discountPct = Number.isSafeInteger(pctVal) && pctVal > 0 && pctVal <= 95 ? pctVal : null;
+ const maxM = MAX_DISCOUNT_RE.exec(s);
  const maxDiscountVnd = maxM ? parseVndAmount(maxM[1]) : null;
- const amtM = !discountPct
-  ? /(?:giảm(?:\s+(?:giá|ngay|thêm|trực\s*tiếp))?(?:\s+lên)?(?:\s+đến|\s+tới|\s+tối\s*đa)?|hoàn(?:\s+tiền)?(?:\s+lên)?(?:\s+đến|\s+tới)?|tặng(?:\s+voucher)?(?:\s+lên)?(?:\s+đến|\s+tới)?|ưu\s*đãi(?:\s+lên)?(?:\s+đến|\s+tới)?|voucher(?:\s+toàn\s*sàn)?(?:\s+đến|\s+tới)?)\s*:?\s*(\d+(?:[.,]\d+)?(?:\.\d{3})*\s*(?:k(?![\p{L}])|nghìn|tr(?![\p{L}])|triệu|vnđ|vnd|đ|₫))/iu.exec(s)
-  : null;
+ const amtM = !discountPct ? AMT_DISCOUNT_RE.exec(s) : null;
  const parsedAmtVnd = amtM ? parseVndAmount(amtM[1]) : null;
- const minM = /(?:đơn(?:\s+hàng)?|hóa\s*đơn|hoá\s*đơn)[^.,;\n]{0,30}?(?:từ|tối\s*thiểu)\s*(\d+(?:[.,]\d+)?(?:\.\d{3})*\s*(?:k(?![\p{L}])|nghìn|tr(?![\p{L}])|triệu|vnđ|vnd|đ|₫))/iu.exec(s);
- const minSpendVnd = minM ? parseVndAmount(minM[1]) : null;
- const isFreeship = /\bfreeship\b|miễn\s*phí\s*(?:vận\s*chuyển|giao\s*hàng)/iu.test(s);
+ const amtPrefix = amtM ? amtM[0].slice(0, amtM[0].length - amtM[1].length) : '';
+ const isCeilingAmt = Boolean(amtM && /(?:đến|tới|tối\s*đa)\s*:?\s*$/iu.test(amtPrefix));
+ const minExplicitM = MIN_SPEND_EXPLICIT_RE.exec(s);
+ const minCompactM = !minExplicitM ? MIN_SPEND_COMPACT_RE.exec(s) : null;
+ const minSpendVnd = minExplicitM
+  ? parseVndAmount(minExplicitM[1])
+  : (minCompactM ? parseVndAmount(minCompactM[1] || minCompactM[2]) : null);
+ const isFreeship = /\bfree\s*ship\b|miễn\s*phí\s*(?:vận\s*chuyển|giao\s*hàng|ship)|miễn\s*ship/iu.test(s);
  const isUptoAmount = !discountPct && isUptoAmountOnlyHeadline(s, {isFreeship});
- // 02/12 (B1 honesty): "giảm đến X" (without %) is a ceiling, NEVER a fixed discount_vnd.
- const discountVnd = isUptoAmount ? null : parsedAmtVnd;
- const upto = isUptoAmount || Boolean(discountPct && (maxDiscountVnd || /(?:đến|tới)\s+\d{1,2}\s*%/iu.test(s)));
+ // 02/12 (B1 honesty): "giảm đến X" / "tối đa X" (without %) is a ceiling, NEVER a fixed discount_vnd.
+ const discountVnd = (isUptoAmount || isCeilingAmt) ? null : parsedAmtVnd;
+ const upto = isUptoAmount || isCeilingAmt || Boolean(discountPct && (maxDiscountVnd || /(?:đến|tới|tối\s*đa)\s+\d{1,2}\s*%/iu.test(s)));
  return {
   discount_vnd: discountVnd,
   discount_pct: discountPct,
-  max_discount_vnd: maxDiscountVnd || (isUptoAmount ? parsedAmtVnd : null),
+  max_discount_vnd: maxDiscountVnd || ((isUptoAmount || isCeilingAmt) ? parsedAmtVnd : null),
   min_spend_vnd: minSpendVnd,
   is_freeship: isFreeship,
   upto
@@ -319,9 +344,18 @@ export function parseIpriceTikTokDetailHtml(html, card, {now = Date.now(), confi
 
  const groguM = rawHtml.match(/url=(https%3A%2F%2Fshop\.tiktok\.com[^"&]+)/i);
  const dest = (groguM ? decodeURIComponent(groguM[1]) : card?.dest) || DEFAULT_TIKTOK_DEST;
- const nums = parseDiscountFields(title);
+ const metaDescM = rawHtml.match(/<meta[^>]+name=["']description["'][^>]+content=["']([^"']{10,320})["']/i)
+  || rawHtml.match(/<meta[^>]+content=["']([^"']{10,320})["'][^>]+name=["']description["']/i);
+ const metaDesc = metaDescM ? cleanOfferTitle(metaDescM[1]) : '';
+ const titleNums = parseDiscountFields(title);
+ const metaNums = metaDesc && /tiktok/iu.test(metaDesc) ? parseDiscountFields(metaDesc) : null;
+ const nums = {
+  ...titleNums,
+  max_discount_vnd: titleNums.max_discount_vnd || metaNums?.max_discount_vnd || null,
+  min_spend_vnd: titleNums.min_spend_vnd || metaNums?.min_spend_vnd || null
+ };
  const partnerM = /^\[([A-Za-zÀ-ỹ0-9 ]{2,20})\]/.exec(title);
- const partner = partnerM && /^(?:JCB|Visa|Mastercard|VPBank|MoMo|ZaloPay|VIB|BIDV)$/i.test(partnerM[1].trim()) ? partnerM[1].trim() : null;
+ const partner = (partnerM && PARTNER_RE.exec(partnerM[1])?.[1]) || PARTNER_RE.exec(title)?.[1] || null;
  const isBrandShop = /\b(?:Anessa|Enchanteur|Sensodyne|Deli|L'Oreal|Unilever|Samsung|Xiaomi)\b/i.test(title);
  const expLabel = `${String(d).padStart(2, '0')}/${String(mo).padStart(2, '0')}/${y}`;
  const minPart = nums.min_spend_vnd ? ` cho đơn từ ${nums.min_spend_vnd.toLocaleString('vi-VN')}đ` : '';
@@ -403,19 +437,27 @@ export function parseDealNgonTikTokHtml(html, sourceUrl = TIKTOK_OFFER_SOURCES.d
  const lines = plain.split('\n').map(s => s.replace(/\s+/g, ' ').trim()).filter(Boolean);
  const offers = [], dropped = [];
 
- const EXP_RE = /(?:Hạn\s*sử\s*dụng|HSD|Hết\s*hạn|Áp\s*dụng\s*đến)\s*:?\s*(\d{1,2})\/(\d{1,2})\/(20\d{2})/iu;
+ const EXP_RE = /(?:Hạn\s*(?:sử\s*dụng|dùng)|HSD|Hết\s*hạn|Hiệu\s*lực\s*đến|Áp\s*dụng\s*đến|Kết\s*thúc)\s*:?\s*(\d{1,2})\/(\d{1,2})(?:\/(20\d{2}))?/iu;
  const COND_HEADER_RE = /^điều\s*kiện\s*áp\s*dụng$/iu;
  const TEMPLATE_EXPIRED_BADGE_RE = /^đã\s*hết\s*hạn$/iu;
  const UI_NOISE_RE = /^(?:copy\s*mã|lấy\s*mã|lưu\s*mã|xem\s*ngay|👉\s*xem\s*ngay|xem\s*chi\s*tiết|còn\s*hiệu\s*lực|đã\s*xác\s*minh|mã\s*giảm\s*giá|tiktok\s*shop|điều\s*kiện\s*áp\s*dụng)$/iu;
- const BENEFIT_HINT_RE = /(?:giảm|hoàn|freeship|miễn\s*phí\s*(?:vận\s*chuyển|giao\s*hàng)|voucher|ưu\s*đãi|trả\s*góp|flash\s*sale)/iu;
+ const CARD_CTA_RE = /^(?:copy\s*mã|lấy\s*mã|lưu\s*mã|xem\s*ngay|👉\s*xem\s*ngay|xem\s*chi\s*tiết|mua\s*ngay|đến\s*trang)$/iu;
+ const BENEFIT_HINT_RE = /(?:giảm|hoàn|free\s*ship|miễn\s*phí\s*(?:vận\s*chuyển|giao\s*hàng|ship)|miễn\s*ship|voucher|ưu\s*đãi|trợ\s*giá|trả\s*góp|flash\s*sale)/iu;
+ const CAMPAIGN_ROUNDUP_RE = /(?<![\p{L}\d])(?:sale\s*to|chốt\s*năm|đại\s*tiệc|siêu\s*sale|tổng\s*hợp|bùng\s*nổ|lịch\s*săn\s*sale|tung\s+(?:loạt\s+|siêu\s+)?(?:voucher|ưu\s*đãi|mã))(?![\p{L}\d])/iu;
+ const DIRECT_VOUCHER_VERB_RE = /(?<![\p{L}\d])(?:giảm|hoàn|free\s*ship|miễn\s*phí\s*(?:vận\s*chuyển|giao\s*hàng|ship)|miễn\s*ship)(?![\p{L}\d])/iu;
+ const DIRECT_PCT_VERB_RE = /(?<![\p{L}\d])(?:giảm|hoàn|chiết\s*khấu|trợ\s*giá)[^.,;\n]{0,24}\d{1,2}\s*%/iu;
+ const refYear = new Date(now + 7 * 3600000).getUTCFullYear();
+ const refMonth = new Date(now + 7 * 3600000).getUTCMonth() + 1;
 
  for (let i = 0; i < lines.length; i++) {
-  if (lines[i].length > 80 || COND_HEADER_RE.test(lines[i - 1] || '')) continue;
+  if (lines[i].length > 120 || COND_HEADER_RE.test(lines[i - 1] || '')) continue;
   const expM = EXP_RE.exec(lines[i]);
   if (!expM) continue;
+  const endMo = Number(expM[2]);
+  const endYear = inferExpiryYear(expM[3], endMo, refYear, refMonth);
   const prevWindow = [];
   for (let j = i - 1; j >= Math.max(0, i - 4); j--) {
-   if (lines[j].length <= 80 && EXP_RE.test(lines[j])) break;
+   if ((lines[j].length <= 120 && EXP_RE.test(lines[j])) || COND_HEADER_RE.test(lines[j]) || CARD_CTA_RE.test(lines[j])) break;
    prevWindow.unshift(lines[j]);
   }
   const directTitle = lines[i - 1] || '';
@@ -425,34 +467,45 @@ export function parseDealNgonTikTokHtml(html, sourceUrl = TIKTOK_OFFER_SOURCES.d
   if (!titleLine || titleLine.length < 10) continue;
   let condIdx = -1;
   for (let k = i + 1; k <= Math.min(lines.length - 1, i + 4); k++) {
-   if (lines[k].length <= 80 && EXP_RE.test(lines[k])) break;
+   if (lines[k].length <= 120 && EXP_RE.test(lines[k])) break;
    if (COND_HEADER_RE.test(lines[k])) { condIdx = k; break; }
   }
   let descLine = '';
   if (condIdx >= 0) {
    const condText = lines[condIdx + 1] || '';
-   if (condText && !(condText.length <= 80 && EXP_RE.test(condText)) && !UI_NOISE_RE.test(condText)) {
+   if (condText && !(condText.length <= 120 && EXP_RE.test(condText)) && !UI_NOISE_RE.test(condText)) {
     descLine = condText;
    }
   } else {
-   const next1 = lines[i + 1] && !(lines[i + 1].length <= 80 && EXP_RE.test(lines[i + 1])) ? lines[i + 1] : '';
-   const next2 = next1 && lines[i + 2] && !(lines[i + 2].length <= 80 && EXP_RE.test(lines[i + 2])) && EXPIRED_TEXT_RE.test(lines[i + 2]) ? lines[i + 2] : '';
+   const next1 = lines[i + 1] && !(lines[i + 1].length <= 120 && EXP_RE.test(lines[i + 1])) ? lines[i + 1] : '';
+   const next2 = next1 && lines[i + 2] && !(lines[i + 2].length <= 120 && EXP_RE.test(lines[i + 2])) && EXPIRED_TEXT_RE.test(lines[i + 2]) ? lines[i + 2] : '';
    descLine = [next1, next2].filter(Boolean).join(' ');
   }
-  const expIso = vnEndOfDayIso(expM[1], expM[2], expM[3]);
-  const cleanPrev = prevWindow.filter(l => !TEMPLATE_EXPIRED_BADGE_RE.test(l) && !UI_NOISE_RE.test(l));
-  const combined = `${cleanPrev.join(' ')} ${descLine}`;
-  const nums = parseDiscountFields(`${titleLine} ${descLine}`);
-  const partnerM = PARTNER_RE.exec(combined);
-  const codeM = EXPLICIT_CODE_RE.exec(combined);
+  const expIso = vnEndOfDayIso(expM[1], expM[2], endYear);
+  const cardText = `${titleLine} ${descLine}`;
+  const shortPrev = prevWindow
+   .filter(l => l !== titleLine && l.length <= 30 && !TEMPLATE_EXPIRED_BADGE_RE.test(l) && !UI_NOISE_RE.test(l))
+   .join(' ');
+  const nums = parseDiscountFields(cardText);
+  const partnerM = PARTNER_RE.exec(cardText) || (shortPrev ? PARTNER_RE.exec(shortPrev) : null);
+  const codeM = EXPLICIT_CODE_RE.exec(cardText) || (shortPrev ? EXPLICIT_CODE_RE.exec(shortPrev) : null);
+  const isCampaignRoundup = !codeM && (
+   (CAMPAIGN_ROUNDUP_RE.test(titleLine) && (/\bflash\s*sale\b/iu.test(titleLine) || !DIRECT_VOUCHER_VERB_RE.test(titleLine))) ||
+   (nums.discount_pct && !nums.max_discount_vnd && /\bflash\s*sale\b/iu.test(cardText) && !DIRECT_PCT_VERB_RE.test(cardText))
+  );
+  if (isCampaignRoundup) {
+   dropped.push({drop: 'CAMPAIGN_ROUNDUP_NOT_VOUCHER', raw_id: `dealngon-${slugify(titleLine)}`});
+   continue;
+  }
+  const minSuffix = nums.min_spend_vnd && !slugify(titleLine).includes(String(Math.round(nums.min_spend_vnd / 1000))) ? `-min-${nums.min_spend_vnd}` : '';
   const r = finalizeOffer({
-   slug: `dealngon-${slugify(titleLine)}`,
+   slug: `dealngon-${slugify(titleLine)}${minSuffix}`,
    title: titleLine,
    code: codeM ? codeM[1] : null,
    ...nums,
    partner: partnerM ? partnerM[1] : null,
    scope: 'platform_wide',
-   terms: descLine ? `${descLine} (Hạn sử dụng: ${expM[1]}/${expM[2]}/${expM[3]}).` : `Hạn sử dụng đến ${expM[1]}/${expM[2]}/${expM[3]} trên ứng dụng TikTok Shop.`,
+   terms: descLine ? `${descLine} (Hạn sử dụng: ${expM[1]}/${expM[2]}/${endYear}).` : `Hạn sử dụng đến ${expM[1]}/${expM[2]}/${endYear} trên ứng dụng TikTok Shop.`,
    expires_at: expIso,
    source: 'dealngon.vn',
    source_url: sourceUrl,
@@ -472,81 +525,139 @@ export function parseRiokuponTikTokHtml(html, sourceUrl = TIKTOK_OFFER_SOURCES.r
  const refYear = new Date(now + 7 * 3600000).getUTCFullYear();
  const refMonth = new Date(now + 7 * 3600000).getUTCMonth() + 1;
 
- const rangeMatches = [...plain.matchAll(/(\d{1,2})\/(\d{1,2})(?:\/(20\d{2}))?\s*[–-]\s*(\d{1,2})\/(\d{1,2})(?:\/(20\d{2}))?/giu)];
+ const rangeRe = /(\d{1,2})\/(\d{1,2})(?:\/(20\d{2}))?\s*(?:[–-]|đến|tới)\s*(\d{1,2})\/(\d{1,2})(?:\/(20\d{2}))?/giu;
+ const CONT_PART_RE = /^(?:tối\s*đa(?![\p{L}\d])|max(?![\p{L}\d])|cho\s+đơn(?![\p{L}\d])|đơn(?:\s+hàng)?(?![\p{L}\d])|đh(?![\p{L}\d])|hóa\s*đơn(?![\p{L}\d])|hoá\s*đơn(?![\p{L}\d])|từ\s+\d|áp\s*dụng(?![\p{L}\d])|khi\s+|trên\s+|thanh\s*toán(?![\p{L}\d])|mã\s*:)/iu;
+ const seenSlugMin = new Map();
+ const rangeMatches = [...stripped.matchAll(rangeRe)];
  for (let idx = 0; idx < rangeMatches.length; idx++) {
   const m = rangeMatches[idx];
-  const nextStart = rangeMatches[idx + 1]?.index ?? plain.length;
-  const slice = plain.slice(m.index + m[0].length, Math.min(nextStart, m.index + m[0].length + 240));
-  const clause = slice.split(/\.\s+(?!\d)/)[0].trim();
-  if (clause.length < 8) continue;
+  const nextStart = rangeMatches[idx + 1]?.index ?? stripped.length;
+  const rawSlice = stripped.slice(m.index + m[0].length, Math.min(nextStart, m.index + m[0].length + 480));
   const startMo = Number(m[2]), endMo = Number(m[5]);
-  const endYear = m[6] ? Number(m[6]) : (endMo < startMo ? refYear + 1 : refYear);
+  const endYear = inferExpiryYear(m[6], endMo, refYear, refMonth, m[3], startMo);
   const expIso = vnEndOfDayIso(m[4], m[5], endYear);
-  if (NEW_USER_ONLY_RE.test(clause)) { dropped.push({drop: 'NEW_USER_ONLY', raw_id: `riokupon-range-${idx}`}); continue; }
-  if (EXPIRED_TEXT_RE.test(clause)) { dropped.push({drop: 'EXPIRED_OR_INVALID_DATE', raw_id: `riokupon-range-${idx}`}); continue; }
-  const nums = parseDiscountFields(clause);
-  if (!nums.discount_pct && !nums.discount_vnd && !nums.max_discount_vnd && !nums.is_freeship) continue;
-  const codeM = EXPLICIT_CODE_RE.exec(clause);
-  const partnerM = PARTNER_RE.exec(clause);
-  let title, slug;
-  if (nums.discount_pct) {
-   const maxPart = nums.max_discount_vnd ? ` tối đa ${nums.max_discount_vnd.toLocaleString('vi-VN')}đ` : '';
-   const minPart = nums.min_spend_vnd ? ` cho đơn từ ${nums.min_spend_vnd.toLocaleString('vi-VN')}đ` : '';
-   title = `Voucher TikTok Shop giảm ${nums.discount_pct}%${maxPart}${minPart}`;
-   slug = `riokupon-tiktok-${nums.discount_pct}pct-${nums.max_discount_vnd || 0}${nums.min_spend_vnd && !nums.max_discount_vnd ? `-${nums.min_spend_vnd}` : ''}`;
-  } else if (nums.discount_vnd || nums.max_discount_vnd) {
-   const amt = nums.discount_vnd || nums.max_discount_vnd;
-   const uptoWord = nums.discount_vnd ? '' : ' đến';
-   const minPart = nums.min_spend_vnd ? ` cho đơn từ ${nums.min_spend_vnd.toLocaleString('vi-VN')}đ` : '';
-   title = `Voucher TikTok Shop giảm${uptoWord} ${amt.toLocaleString('vi-VN')}đ${minPart}`;
-   slug = `riokupon-tiktok-${amt}d-${nums.min_spend_vnd || 0}`;
-  } else {
-   const minPart = nums.min_spend_vnd ? ` cho đơn từ ${nums.min_spend_vnd.toLocaleString('vi-VN')}đ` : '';
-   title = `Voucher Freeship TikTok Shop${minPart}`;
-   slug = `riokupon-tiktok-freeship-${nums.min_spend_vnd || 0}`;
+  const rawParts = rawSlice
+   .split(/\n+|;\s+|\s+[•▪▸]\s+|\s+-\s+(?=(?:giảm|hoàn|free\s*ship|miễn\s*phí|miễn\s*ship|voucher|mã|ưu\s*đãi))/iu)
+   .map(p => p.replace(/\s+/g, ' ').trim())
+   .filter(Boolean);
+  const mergedParts = [];
+  for (const p of rawParts) {
+   if (mergedParts.length && mergedParts[mergedParts.length - 1].length >= 8 && CONT_PART_RE.test(p)) {
+    mergedParts[mergedParts.length - 1] = `${mergedParts[mergedParts.length - 1]} ${p}`;
+   } else {
+    mergedParts.push(p);
+   }
   }
-  if (seenSlugs.has(slug)) continue;
-  seenSlugs.add(slug);
-  const benefitLabel = nums.discount_pct
-   ? `giảm ${nums.discount_pct}%${nums.max_discount_vnd ? ` tối đa ${nums.max_discount_vnd.toLocaleString('vi-VN')}đ` : ''}`
-   : (nums.discount_vnd || nums.max_discount_vnd
-    ? `giảm ${nums.discount_vnd ? '' : 'đến '}${(nums.discount_vnd || nums.max_discount_vnd).toLocaleString('vi-VN')}đ`
-    : 'miễn phí vận chuyển');
-  const minClause = nums.min_spend_vnd ? ` cho đơn từ ${nums.min_spend_vnd.toLocaleString('vi-VN')}đ` : '';
-  const r = finalizeOffer({
-   slug,
-   title,
-   code: codeM ? codeM[1] : null,
-   ...nums,
-   partner: partnerM ? partnerM[1] : null,
-   scope: 'platform_wide',
-   terms: `Áp dụng từ ${m[1]}/${m[2]} đến ${m[4]}/${m[5]}/${endYear} trên TikTok Shop${minClause}, ${benefitLabel}.`,
-   expires_at: expIso,
-   source: 'riokupon.com',
-   source_url: sourceUrl,
-   destination_url: DEFAULT_TIKTOK_DEST
-  }, {now, config});
-  if (r.offer) offers.push(r.offer); else dropped.push(r);
+  const parts = mergedParts.filter(p => p.length >= 8);
+  const fallbackClause = rawSlice.replace(/\s+/g, ' ').trim().slice(0, 240).split(/\.\s+(?!\d)/)[0].trim();
+  const candidates = parts.length ? parts : (fallbackClause.length >= 8 ? [fallbackClause] : []);
+  for (let pIdx = 0; pIdx < candidates.length; pIdx++) {
+   const clause = candidates[pIdx].split(/\.\s+(?!\d)/)[0].trim();
+   if (clause.length < 8) continue;
+   if (NEW_USER_ONLY_RE.test(clause)) { dropped.push({drop: 'NEW_USER_ONLY', raw_id: `riokupon-range-${idx}-${pIdx}`}); continue; }
+   if (EXPIRED_TEXT_RE.test(clause)) { dropped.push({drop: 'EXPIRED_OR_INVALID_DATE', raw_id: `riokupon-range-${idx}-${pIdx}`}); continue; }
+   const nums = parseDiscountFields(clause);
+   if (!nums.discount_pct && !nums.discount_vnd && !nums.max_discount_vnd && !nums.is_freeship) continue;
+   if (nums.discount_pct && !nums.max_discount_vnd && !nums.upto) {
+    dropped.push({drop: 'UNCAPPED_PERCENT_OFFER', raw_id: `riokupon-range-${idx}-${pIdx}`});
+    continue;
+   }
+   const codeM = EXPLICIT_CODE_RE.exec(clause);
+   const partnerM = PARTNER_RE.exec(clause);
+   const codeTag = codeM ? `-${slugify(codeM[1])}` : '';
+   const minKey = nums.min_spend_vnd || 0;
+   let title, slug, baseSlug = null;
+   if (nums.discount_pct) {
+    const pctUptoWord = !nums.max_discount_vnd && nums.upto ? ' đến' : '';
+    const maxPart = nums.max_discount_vnd ? ` tối đa ${nums.max_discount_vnd.toLocaleString('vi-VN')}đ` : '';
+    const minPart = nums.min_spend_vnd ? ` cho đơn từ ${nums.min_spend_vnd.toLocaleString('vi-VN')}đ` : '';
+    title = `Voucher TikTok Shop giảm${pctUptoWord} ${nums.discount_pct}%${maxPart}${minPart}`;
+    baseSlug = `riokupon-tiktok-${nums.discount_pct}pct-${nums.max_discount_vnd || 0}${nums.min_spend_vnd && !nums.max_discount_vnd ? `-${nums.min_spend_vnd}` : ''}${codeTag}`;
+    if (seenSlugMin.has(baseSlug)) {
+     if (seenSlugMin.get(baseSlug) === minKey) continue;
+     slug = `${baseSlug}-${minKey}`;
+    } else {
+     slug = baseSlug;
+    }
+   } else if (nums.discount_vnd || nums.max_discount_vnd) {
+    const amt = nums.discount_vnd || nums.max_discount_vnd;
+    const uptoWord = nums.discount_vnd ? '' : ' đến';
+    const minPart = nums.min_spend_vnd ? ` cho đơn từ ${nums.min_spend_vnd.toLocaleString('vi-VN')}đ` : '';
+    title = `Voucher TikTok Shop giảm${uptoWord} ${amt.toLocaleString('vi-VN')}đ${minPart}`;
+    slug = `riokupon-tiktok-${amt}d-${minKey}${codeTag}`;
+   } else {
+    const minPart = nums.min_spend_vnd ? ` cho đơn từ ${nums.min_spend_vnd.toLocaleString('vi-VN')}đ` : '';
+    title = `Voucher Freeship TikTok Shop${minPart}`;
+    slug = `riokupon-tiktok-freeship-${minKey}${codeTag}`;
+   }
+   if (seenSlugs.has(slug)) continue;
+   const pctUptoWord = nums.discount_pct && !nums.max_discount_vnd && nums.upto ? ' đến' : '';
+   const benefitLabel = nums.discount_pct
+    ? `giảm${pctUptoWord} ${nums.discount_pct}%${nums.max_discount_vnd ? ` tối đa ${nums.max_discount_vnd.toLocaleString('vi-VN')}đ` : ''}`
+    : (nums.discount_vnd || nums.max_discount_vnd
+     ? `giảm ${nums.discount_vnd ? '' : 'đến '}${(nums.discount_vnd || nums.max_discount_vnd).toLocaleString('vi-VN')}đ`
+     : 'miễn phí vận chuyển');
+   const minClause = nums.min_spend_vnd ? ` cho đơn từ ${nums.min_spend_vnd.toLocaleString('vi-VN')}đ` : '';
+   const r = finalizeOffer({
+    slug,
+    title,
+    code: codeM ? codeM[1] : null,
+    ...nums,
+    partner: partnerM ? partnerM[1] : null,
+    scope: 'platform_wide',
+    terms: `Áp dụng từ ${m[1]}/${m[2]} đến ${m[4]}/${m[5]}/${endYear} trên TikTok Shop${minClause}, ${benefitLabel}.`,
+    expires_at: expIso,
+    source: 'riokupon.com',
+    source_url: sourceUrl,
+    destination_url: DEFAULT_TIKTOK_DEST
+   }, {now, config});
+   if (r.offer) {
+    seenSlugs.add(slug);
+    if (baseSlug && !seenSlugMin.has(baseSlug)) seenSlugMin.set(baseSlug, minKey);
+    offers.push(r.offer);
+   } else {
+    dropped.push(r);
+   }
+  }
  }
 
  const lines = stripped.split('\n').map(s => s.replace(/\s+/g, ' ').trim()).filter(Boolean);
- const cardExpRe = /(?:HSD|Hạn\s*sử\s*dụng|Hết\s*hạn|Áp\s*dụng\s*đến)\s*:?\s*(\d{1,2})\/(\d{1,2})(?:\/(20\d{2}))?/iu;
+ const cardExpRe = /(?:HSD|Hạn\s*(?:sử\s*dụng|dùng)|Hết\s*hạn|Hiệu\s*lực\s*đến|Áp\s*dụng\s*đến|Kết\s*thúc)\s*:?\s*(\d{1,2})\/(\d{1,2})(?:\/(20\d{2}))?/iu;
  for (let i = 0; i < lines.length; i++) {
-  if (lines[i].length > 90) continue;
+  if (lines[i].length > 120) continue;
   const expM = cardExpRe.exec(lines[i]);
   if (!expM) continue;
   const endMo = Number(expM[2]);
-  const endYear = expM[3] ? Number(expM[3]) : (endMo < refMonth - 1 ? refYear + 1 : refYear);
+  const endYear = inferExpiryYear(expM[3], endMo, refYear, refMonth);
   const expIso = vnEndOfDayIso(expM[1], expM[2], endYear);
-  const win = lines.slice(Math.max(0, i - 3), Math.min(lines.length, i + 2));
-  const titleLine = win.find(l => l.length >= 10 && !cardExpRe.test(l) && /(?:giảm|hoàn|freeship|miễn\s*phí\s*vận\s*chuyển|voucher|ưu\s*đãi)/iu.test(l)) || '';
+  const win = [];
+  for (let j = i - 1; j >= Math.max(0, i - 5); j--) {
+   if (lines[j].length <= 120 && cardExpRe.test(lines[j])) break;
+   win.unshift(lines[j]);
+  }
+  for (let k = i + 1; k <= Math.min(lines.length - 1, i + 3); k++) {
+   if (lines[k].length <= 120 && cardExpRe.test(lines[k])) break;
+   win.push(lines[k]);
+  }
+  const titleLine = win.find(l => l.length >= 10 && !cardExpRe.test(l) && /(?:giảm|hoàn|free\s*ship|miễn\s*phí\s*(?:vận\s*chuyển|giao\s*hàng|ship)|miễn\s*ship|voucher|ưu\s*đãi|trợ\s*giá)/iu.test(l)) || '';
   if (!titleLine) continue;
   const combined = win.join(' · ');
   const nums = parseDiscountFields(combined);
   if (!nums.discount_pct && !nums.discount_vnd && !nums.max_discount_vnd && !nums.is_freeship) continue;
-  const slug = `riokupon-${slugify(titleLine)}`;
+  if (nums.discount_pct && !nums.max_discount_vnd && !nums.upto) {
+   dropped.push({drop: 'UNCAPPED_PERCENT_OFFER', raw_id: `riokupon-card-${i}`});
+   continue;
+  }
+  const baseCardSlug = `riokupon-${slugify(titleLine)}`;
+  const cardMinKey = nums.min_spend_vnd || 0;
+  let slug;
+  if (seenSlugMin.has(baseCardSlug)) {
+   if (seenSlugMin.get(baseCardSlug) === cardMinKey) continue;
+   slug = `${baseCardSlug}-${cardMinKey}`;
+  } else {
+   slug = baseCardSlug;
+  }
   if (seenSlugs.has(slug)) continue;
-  seenSlugs.add(slug);
   const codeM = EXPLICIT_CODE_RE.exec(combined);
   const partnerM = PARTNER_RE.exec(combined);
   const r = finalizeOffer({
@@ -562,7 +673,27 @@ export function parseRiokuponTikTokHtml(html, sourceUrl = TIKTOK_OFFER_SOURCES.r
    source_url: sourceUrl,
    destination_url: DEFAULT_TIKTOK_DEST
   }, {now, config});
-  if (r.offer) offers.push(r.offer); else dropped.push(r);
+  if (r.offer) {
+   seenSlugs.add(slug);
+   if (!seenSlugMin.has(baseCardSlug)) seenSlugMin.set(baseCardSlug, cardMinKey);
+   offers.push(r.offer);
+  } else {
+   dropped.push(r);
+  }
+ }
+ const cappedPctKeys = new Set(
+  offers
+   .filter(o => o.discount_pct > 0 && o.max_discount_vnd > 0)
+   .map(o => `${o.discount_pct}:${o.code || ''}:${o.partner || ''}`)
+ );
+ if (cappedPctKeys.size) {
+  for (let k = offers.length - 1; k >= 0; k--) {
+   const o = offers[k];
+   if (o.discount_pct > 0 && !o.max_discount_vnd && cappedPctKeys.has(`${o.discount_pct}:${o.code || ''}:${o.partner || ''}`)) {
+    dropped.push({drop: 'DUPLICATE_OFFER', raw_id: o.slug});
+    offers.splice(k, 1);
+   }
+  }
  }
  return {offers, dropped};
 }
@@ -573,30 +704,34 @@ export function parseDorabotTikTokHtml(html, sourceUrl = TIKTOK_OFFER_SOURCES.do
  const lines = plain.split('\n').map(s => s.replace(/\s+/g, ' ').trim()).filter(Boolean);
  const offers = [], dropped = [];
 
- const EXP_RE = /(?:^|\b)(?:Đến|Áp\s*dụng\s*đến|HSD|Hạn\s*sử\s*dụng|Hết\s*hạn)\s*:?\s*(\d{1,2})\/(\d{1,2})(?:\/(20\d{2}))?(?:\b|$)/iu;
- const UI_NOISE_RE = /^(?:lấy\s*mã|copy\s*mã|lưu\s*mã|mua\s*ngay|xem\s*thêm|đến\s*trang|áp\s*dụng)$/iu;
+ const EXP_RE = /(?:^|\b)(?:Đến|Áp\s*dụng\s*đến|Hiệu\s*lực\s*đến|HSD|Hạn\s*(?:sử\s*dụng|dùng)|Hết\s*hạn|Kết\s*thúc)\s*:?\s*(\d{1,2})\/(\d{1,2})(?:\/(20\d{2}))?(?:\b|$)/iu;
+ const UI_NOISE_RE = /^(?:lấy\s*mã|copy\s*mã|sao\s*chép|lưu\s*mã|mua\s*ngay|xem\s*thêm|đến\s*trang|áp\s*dụng)$/iu;
  const refYear = new Date(now + 7 * 3600000).getUTCFullYear();
  const refMonth = new Date(now + 7 * 3600000).getUTCMonth() + 1;
 
  for (let i = 0; i < lines.length; i++) {
-  if (lines[i].length > 80) continue;
+  if (lines[i].length > 120) continue;
   const expM = EXP_RE.exec(lines[i]);
   if (!expM) continue;
-  if (!expM[3] && !/(?:HSD|Hạn\s*sử\s*dụng|Hết\s*hạn)/iu.test(lines[i])) continue;
+  if (!expM[3] && !/(?:HSD|Hạn\s*(?:sử\s*dụng|dùng)|Hết\s*hạn|Áp\s*dụng\s*đến|Hiệu\s*lực\s*đến|Kết\s*thúc)/iu.test(lines[i])) continue;
   const endMo = Number(expM[2]);
-  const endYear = expM[3] ? Number(expM[3]) : (endMo < refMonth - 1 ? refYear + 1 : refYear);
+  const endYear = inferExpiryYear(expM[3], endMo, refYear, refMonth);
   const expIso = vnEndOfDayIso(expM[1], expM[2], endYear);
   const windowLines = [];
   for (let j = i - 1; j >= Math.max(0, i - 6); j--) {
-   if (lines[j].length <= 80 && EXP_RE.test(lines[j])) break;
+   if (lines[j].length <= 120 && EXP_RE.test(lines[j])) break;
    windowLines.unshift(lines[j]);
   }
+  for (let k = i + 1; k <= Math.min(lines.length - 1, i + 2); k++) {
+   if ((lines[k].length <= 120 && EXP_RE.test(lines[k])) || UI_NOISE_RE.test(lines[k])) break;
+   windowLines.push(lines[k]);
+  }
   const titleLine =
-   windowLines.find(l => /(?:VPBank|JCB|MoMo|ZaloPay|Visa|Mastercard|TikTok|VIB|BIDV|TPBank|MBBank|Techcombank|Vietcombank|ACB|HSBC|Shinhan|Sacombank|VNPay|ShopeePay)/i.test(l) && /(?:giảm|hoàn|trả góp|freeship|miễn\s*phí\s*vận\s*chuyển)/iu.test(l)) ||
-   windowLines.find(l => l.length >= 10 && !UI_NOISE_RE.test(l) && /(?:giảm|hoàn|freeship|miễn\s*phí\s*(?:vận\s*chuyển|giao\s*hàng)|voucher|ưu\s*đãi)/iu.test(l) && /(?:\d+\s*(?:%|k(?![\p{L}])|tr(?![\p{L}])|triệu|nghìn|ngàn|vnđ|vnd|đ|₫)|freeship|miễn\s*phí\s*(?:vận\s*chuyển|giao\s*hàng))/iu.test(l)) ||
+   windowLines.find(l => PARTNER_RE.test(l) && /(?:giảm|hoàn|trả góp|free\s*ship|miễn\s*phí\s*(?:vận\s*chuyển|giao\s*hàng|ship)|miễn\s*ship)/iu.test(l)) ||
+   windowLines.find(l => l.length >= 10 && !UI_NOISE_RE.test(l) && /(?:giảm|hoàn|free\s*ship|miễn\s*phí\s*(?:vận\s*chuyển|giao\s*hàng|ship)|miễn\s*ship|voucher|ưu\s*đãi|trợ\s*giá)/iu.test(l) && /(?:\d+\s*(?:%|k(?![\p{L}\d])|tr(?![\p{L}\d])|triệu|nghìn|ngàn|vnđ|vnd|đồng|đ(?![\p{L}\d])|₫)|free\s*ship|miễn\s*phí\s*(?:vận\s*chuyển|giao\s*hàng|ship)|miễn\s*ship)/iu.test(l)) ||
    '';
   if (!titleLine) continue;
-  const combined = windowLines.join(' · ');
+  const combined = windowLines.filter(l => !UI_NOISE_RE.test(l)).join(' · ');
   const nums = parseDiscountFields(combined);
   const partnerM = PARTNER_RE.exec(combined);
   const codeM = EXPLICIT_CODE_RE.exec(combined);
@@ -618,18 +753,187 @@ export function parseDorabotTikTokHtml(html, sourceUrl = TIKTOK_OFFER_SOURCES.do
  return {offers, dropped};
 }
 
-function dedupKeyForOffer(o) {
- const t = String(o.title || '').toLowerCase().normalize('NFD').replace(/[\u0300-\u036f]/g, '').replace(/đ/g, 'd');
- const amt = o.discount_vnd || o.max_discount_vnd || 0;
- if (t.includes('jcb') && amt === 50000) return 'jcb-50k-500k';
- if (t.includes('vpbank') && amt === 80000) return 'vpbank-80k-400k';
- if (t.includes('vpbank') && amt === 500000) return 'vpbank-500k-2m';
- if (t.includes('thu 2') && amt === 222000) return 'mon-222k';
- if (t.includes('thu 6') && o.discount_pct === 50) return 'fri-50pct';
- if (t.includes('thu 7') && o.discount_pct === 50) return 'sat-mall-50pct';
- if (t.includes('12.12') && (t.includes('12 trieu') || t.includes('12tr'))) return '1212-12m';
- if (t.includes('12.12') && o.discount_pct === 90) return '1212-90pct';
- return `${o.code || 'auto'}:${o.partner || 'plat'}:${amt}:${o.discount_pct || 0}:${o.min_spend_vnd || 0}:${slugify(o.title).slice(0, 32)}`;
+/** Parse public Vietnamese TikTok Shop voucher aggregator pages (magiamgia.com, bloggiamgia.vn) with strict expiry & platform guards. */
+export function parsePublicVoucherPageHtml(html, {source = 'public', sourceUrl = DEFAULT_TIKTOK_DEST, slugPrefix = 'pub'} = {}, {now = Date.now(), config = permissions} = {}) {
+ const stripped = decodeHtml(String(html || '').replace(/<script[\s\S]*?<\/script>|<style[\s\S]*?<\/style>|<noscript[\s\S]*?<\/noscript>|<svg[\s\S]*?<\/svg>/gi, ' ').replace(/<[^>]+>/g, '\n'));
+ const lines = stripped.split('\n').map(s => s.replace(/\s+/g, ' ').trim()).filter(Boolean);
+ const offers = [], dropped = [];
+ const seenSlugs = new Set();
+
+ const EXP_RE = /(?:HSD|Hạn\s*(?:sử\s*dụng|dùng)|Hết\s*hạn|Hiệu\s*lực\s*đến|Áp\s*dụng\s*đến|Kết\s*thúc)\s*:?\s*(\d{1,2})\/(\d{1,2})(?:\/(20\d{2}))?/iu;
+ const RANGE_RE = /(\d{1,2})\/(\d{1,2})(?:\/(20\d{2}))?\s*(?:[–-]|đến|tới)\s*(\d{1,2})\/(\d{1,2})(?:\/(20\d{2}))?/iu;
+ const UI_NOISE_RE = /^(?:copy\s*mã|sao\s*chép(?:\s*mã)?|lấy\s*mã|lưu\s*mã|dùng\s*ngay|mua\s*ngay|xem\s*ngay|xem\s*thêm|xem\s*chi\s*tiết|đến\s*trang(?:\s*ưu\s*đãi)?|áp\s*dụng|lưu\s*trên\s*banner|mở\s*ứng\s*dụng|còn\s*hiệu\s*lực|đã\s*xác\s*minh|điều\s*kiện\s*áp\s*dụng|tiktok\s*shop|mã\s*giảm\s*giá)$/iu;
+ const BENEFIT_HINT_RE = /(?:giảm|hoàn|free\s*ship|miễn\s*phí\s*(?:vận\s*chuyển|giao\s*hàng|ship)|miễn\s*ship|voucher|ưu\s*đãi|trợ\s*giá)/iu;
+ const BENEFIT_VAL_RE = /(?:\d+\s*(?:%|k(?![\p{L}\d])|tr(?![\p{L}\d])|triệu|nghìn|ngàn|vnđ|vnd|đồng|đ(?![\p{L}\d])|₫)|free\s*ship|miễn\s*phí\s*(?:vận\s*chuyển|giao\s*hàng|ship)|miễn\s*ship)/iu;
+ const NEW_CARD_HEAD_RE = /^(?:mã\s*giảm(?:\s*giá)?|voucher|khuyến\s*mãi|ưu\s*đãi|free\s*ship)\b/iu;
+ const OTHER_PLATFORM_RE = /\b(?:shopee|lazada|tiki|sendo|grab|gojek|traveloka|agoda|klook)\b/iu;
+ const SHOP_SCOPE_RE = /\b(?:voucher\s*shop|mã\s*shop|gian\s*hàng)\b/iu;
+ const refYear = new Date(now + 7 * 3600000).getUTCFullYear();
+ const refMonth = new Date(now + 7 * 3600000).getUTCMonth() + 1;
+
+ const emitCandidate = ({titleLine, combined, expIso, expLabel}) => {
+  if (!titleLine || titleLine.length < 8) return;
+  if (OTHER_PLATFORM_RE.test(titleLine)) return;
+  if (OTHER_PLATFORM_RE.test(combined) && !/tiktok/iu.test(titleLine)) return;
+  const nums = parseDiscountFields(combined);
+  if (!nums.discount_pct && !nums.discount_vnd && !nums.max_discount_vnd && !nums.is_freeship) {
+   if (NEW_USER_ONLY_RE.test(combined)) dropped.push({drop: 'NEW_USER_ONLY', raw_id: `${slugPrefix}-${slugify(titleLine)}`});
+   return;
+  }
+  const codeM = EXPLICIT_CODE_RE.exec(combined);
+  const partnerM = PARTNER_RE.exec(combined);
+  const scope = SHOP_SCOPE_RE.test(combined) ? 'shop' : 'platform_wide';
+  let finalTitle = titleLine;
+  if (!/tiktok/iu.test(finalTitle)) finalTitle = `TikTok Shop ${finalTitle}`;
+  if (nums.min_spend_vnd && !/(?:đơn|đh|tối\s*thiểu)/iu.test(finalTitle)) {
+   finalTitle = `${finalTitle} cho đơn từ ${nums.min_spend_vnd.toLocaleString('vi-VN')}đ`;
+  }
+  const slug = `${slugPrefix}-${slugify(finalTitle)}-${nums.min_spend_vnd || 0}${codeM ? `-${slugify(codeM[1])}` : ''}`;
+  if (seenSlugs.has(slug)) return;
+  seenSlugs.add(slug);
+  const r = finalizeOffer({
+   slug,
+   title: finalTitle,
+   code: codeM ? codeM[1] : null,
+   ...nums,
+   partner: partnerM ? partnerM[1] : null,
+   scope,
+   terms: `${combined} (Hạn đến ${expLabel}).`,
+   expires_at: expIso,
+   source,
+   source_url: sourceUrl,
+   destination_url: DEFAULT_TIKTOK_DEST
+  }, {now, config});
+  if (r.offer) offers.push(r.offer); else dropped.push(r);
+ };
+
+ for (let i = 0; i < lines.length; i++) {
+  if (lines[i].length > 140) continue;
+  const expM = EXP_RE.exec(lines[i]);
+  const rangeM = !expM ? RANGE_RE.exec(lines[i]) : null;
+  if (!expM && !rangeM) continue;
+  let day, month, year;
+  if (expM) {
+   day = expM[1]; month = expM[2];
+   year = inferExpiryYear(expM[3], Number(month), refYear, refMonth);
+  } else {
+   day = rangeM[4]; month = rangeM[5];
+   year = inferExpiryYear(rangeM[6], Number(month), refYear, refMonth, rangeM[3], Number(rangeM[2]));
+  }
+  const expIso = vnEndOfDayIso(day, month, year);
+  const expLabel = `${day}/${month}/${year}`;
+  const preWin = [];
+  for (let j = i - 1; j >= Math.max(0, i - 5); j--) {
+   if (lines[j].length <= 140 && (EXP_RE.test(lines[j]) || RANGE_RE.test(lines[j]))) break;
+   if (!UI_NOISE_RE.test(lines[j])) preWin.unshift(lines[j]);
+  }
+  const preRev = preWin.slice().reverse();
+  const preTitle = preRev.find(l => l.length >= 10 && BENEFIT_HINT_RE.test(l) && BENEFIT_VAL_RE.test(l))
+   || preRev.find(l => l.length >= 12 && BENEFIT_HINT_RE.test(l))
+   || preRev.find(l => BENEFIT_HINT_RE.test(l))
+   || '';
+  const preHasVal = Boolean(preTitle && BENEFIT_VAL_RE.test(preTitle));
+  const postWin = [];
+  for (let k = i + 1; k <= Math.min(lines.length - 1, i + 3); k++) {
+   if (lines[k].length <= 140 && (EXP_RE.test(lines[k]) || RANGE_RE.test(lines[k]))) break;
+   if (UI_NOISE_RE.test(lines[k])) continue;
+   if (OTHER_PLATFORM_RE.test(lines[k]) && /tiktok/iu.test(preTitle)) break;
+   if (preHasVal && NEW_CARD_HEAD_RE.test(lines[k]) && BENEFIT_VAL_RE.test(lines[k])) break;
+   postWin.push(lines[k]);
+  }
+  const win = [...preWin, ...(BENEFIT_HINT_RE.test(lines[i]) ? [lines[i]] : []), ...postWin];
+  const benefitLines = win.filter(l => BENEFIT_HINT_RE.test(l) && !EXP_RE.test(l));
+  let titleLine = preTitle
+   || postWin.find(l => l.length >= 10 && BENEFIT_HINT_RE.test(l) && BENEFIT_VAL_RE.test(l))
+   || benefitLines.find(l => l.length >= 12)
+   || benefitLines[0]
+   || '';
+  if (!titleLine && BENEFIT_HINT_RE.test(lines[i])) titleLine = lines[i].replace(EXP_RE, '').replace(RANGE_RE, '').replace(/[\s·–-]+$/g, '').trim();
+  const combined = win.join(' · ') || lines[i];
+  if (titleLine && titleLine.length < 18 && benefitLines.length > 1 && !OTHER_PLATFORM_RE.test(combined)) {
+   const extra = benefitLines.find(l => l !== titleLine && !OTHER_PLATFORM_RE.test(l));
+   if (extra) titleLine = `${titleLine} ${extra}`;
+  }
+  emitCandidate({titleLine, combined, expIso, expLabel});
+ }
+ return {offers, dropped};
+}
+
+export function parseMagiamgiaTikTokHtml(html, sourceUrl = TIKTOK_OFFER_SOURCES.magiamgiaPage, opts = {}) {
+ return parsePublicVoucherPageHtml(html, {source: 'magiamgia.com', sourceUrl, slugPrefix: 'magiamgia'}, opts);
+}
+
+export function parseBloggiamgiaTikTokHtml(html, sourceUrl = TIKTOK_OFFER_SOURCES.bloggiamgiaPage, opts = {}) {
+ return parsePublicVoucherPageHtml(html, {source: 'bloggiamgia.vn', sourceUrl, slugPrefix: 'bloggiamgia'}, opts);
+}
+
+function normalizeDedupText(text) {
+ return String(text || '').toLowerCase().normalize('NFD').replace(/[\u0300-\u036f]/g, '').replace(/đ/g, 'd');
+}
+
+const DEDUP_BANK_WALLET_RE = /\b(vpbank|jcb|momo|zalopay|vib|bidv|tpbank|mbbank|techcombank|vietcombank|acb|hsbc|shinhan|sacombank|vnpay|shopeepay)\b/;
+const DEDUP_CARD_NETWORK_RE = /\b(mastercard|visa)\b/;
+const DEDUP_SLOT_RE = /\b(?:(?:khung(?:\s*gio)?|luc)\s*([01]?\d|2[0-3])\s*(?:h|gio|:00)|(0|9|12|15|18|20|21|22)\s*(?:h|:00))\b/;
+const DEDUP_DAY_RE = /\b(thu\s*[2-7]|chu\s*nhat|ngay\s*doi|luong\s*ve|giua\s*thang|11\.11|12\.12|01\.01)\b/;
+const DEDUP_CAT_RE = /\b(thoi\s*trang|lam\s*dep|my\s*pham|dien\s*tu|cong\s*nghe|gia\s*dung|me\s*va\s*be|bach\s*hoa|nha\s*cua|suc\s*khoe|the\s*thao|thu\s*cung)\b/;
+
+function canonicalPartner(partnerRaw, ctx) {
+ const p = normalizeDedupText(partnerRaw || '');
+ const bankFromPartner = DEDUP_BANK_WALLET_RE.exec(p)?.[1];
+ if (bankFromPartner) return bankFromPartner;
+ const bankFromCtx = DEDUP_BANK_WALLET_RE.exec(ctx)?.[1];
+ if (bankFromCtx) return bankFromCtx;
+ const netFromPartner = DEDUP_CARD_NETWORK_RE.exec(p)?.[1];
+ if (netFromPartner) return netFromPartner;
+ const pCompact = p.replace(/[^a-z0-9]/g, '');
+ if (pCompact) return pCompact;
+ return DEDUP_CARD_NETWORK_RE.exec(ctx)?.[1] || 'plat';
+}
+
+export function dedupKeyForOffer(o) {
+ if (!o || typeof o !== 'object') return 'invalid';
+ const t = normalizeDedupText(o.title);
+ const ctx = `${t} ${normalizeDedupText(o.terms)}`;
+ const code = typeof o.code === 'string' && o.code.trim() ? o.code.trim().toUpperCase() : '';
+ const bankHint = canonicalPartner(o.partner, ctx);
+ const scope = o.scope === 'shop' ? 'shop' : 'platform_wide';
+ const discVnd = Number.isSafeInteger(o.discount_vnd) && o.discount_vnd > 0 ? o.discount_vnd : 0;
+ const maxDisc = Number.isSafeInteger(o.max_discount_vnd) && o.max_discount_vnd > 0 ? o.max_discount_vnd : 0;
+ const pct = Number.isSafeInteger(o.discount_pct) && o.discount_pct > 0 ? o.discount_pct : 0;
+ const minS = Number.isSafeInteger(o.min_spend_vnd) && o.min_spend_vnd > 0 ? o.min_spend_vnd : 0;
+ const fs = o.is_freeship === true ? 1 : 0;
+ const upto = o.upto === true ? 1 : 0;
+ const amt = discVnd || maxDisc || 0;
+
+ const slotMatch = DEDUP_SLOT_RE.exec(t) || DEDUP_SLOT_RE.exec(ctx);
+ const slotTag = slotMatch ? `${Number(slotMatch[1] ?? slotMatch[2])}h` : '';
+ const channelTags = [];
+ if (/\blive(?:stream)?\b/.test(ctx)) channelTags.push('live');
+ if (/\bvideo\b/.test(ctx)) channelTags.push('video');
+ if (/\bmall\b/.test(ctx)) channelTags.push('mall');
+ if (/\b(?:xtra|extra)\b/.test(ctx)) channelTags.push('xtra');
+ const channelTag = channelTags.join('+');
+ const dayM = DEDUP_DAY_RE.exec(t) || DEDUP_DAY_RE.exec(ctx);
+ const dayTag = dayM ? dayM[1].replace(/\s+/g, '') : '';
+ const catM = DEDUP_CAT_RE.exec(t) || DEDUP_CAT_RE.exec(ctx);
+ const catTag = catM ? catM[1].replace(/\s+/g, '') : '';
+
+ if (!code && scope === 'platform_wide') {
+  if (bankHint === 'jcb' && amt === 50000 && (!minS || minS === 500000) && !slotTag && !catTag) return 'jcb-50k-500k';
+  if (bankHint === 'vpbank' && amt === 80000 && (!minS || minS === 400000) && !slotTag && !catTag) return 'vpbank-80k-400k';
+  if (bankHint === 'vpbank' && amt === 500000 && (!minS || minS === 2000000) && !slotTag && !catTag) return 'vpbank-500k-2m';
+  if (ctx.includes('thu 2') && amt === 222000 && !minS && !slotTag && !catTag) return 'mon-222k';
+  if (ctx.includes('thu 6') && pct === 50 && !maxDisc && !minS && !slotTag && !catTag) return 'fri-50pct';
+  if (ctx.includes('thu 7') && pct === 50 && !maxDisc && !minS && !slotTag && !catTag) return 'sat-mall-50pct';
+  if (ctx.includes('12.12') && (ctx.includes('12 trieu') || ctx.includes('12tr')) && !minS && !slotTag && !catTag) return '1212-12m';
+  if (ctx.includes('12.12') && pct === 90 && !maxDisc && !minS && !slotTag && !catTag) return '1212-90pct';
+ }
+
+ if (code) {
+  return `code:${code}:${bankHint}:${scope}:${discVnd}:${pct}:${maxDisc}:${minS}:${fs}`;
+ }
+ const shopPart = scope === 'shop' ? `:${slugify(o.title)}` : '';
+ return `auto:${bankHint}:${scope}:${discVnd}:${pct}:${maxDisc}:${minS}:${fs}:${upto}:${channelTag}:${slotTag}:${dayTag}:${catTag}${shopPart}`;
 }
 
 export function computeOffersFingerprint(offers) {
@@ -667,7 +971,7 @@ export function evaluateFreshnessContract({
  const fp = offersFingerprint || computeOffersFingerprint(list);
  const nowIso = new Date(now).toISOString();
 
- const publicSourceKeys = ['vpbank_official', 'iprice_tiktok', 'riokupon_tiktok', 'dealngon_tiktok', 'dorabot_tiktok'];
+ const publicSourceKeys = ['vpbank_official', 'iprice_tiktok', 'riokupon_tiktok', 'dealngon_tiktok', 'dorabot_tiktok', 'magiamgia_tiktok', 'bloggiamgia_tiktok'];
  let liveSourcesOk = 0;
  const failedSources = [];
  const usedPreviousCache = stats.iprice_tiktok?.via === 'PREVIOUS_URLS';
@@ -966,7 +1270,31 @@ export async function runTikTokOffersJob({
   warnings.push({source_id: 'dorabot-tiktok', status: dbRes.status, reason: dbRes.error || `HTTP_${dbRes.status}`});
  }
 
- // Deduplicate (earlier sources win: official VPBank > iPrice > Riokupon > DealNgon)
+ // 7. Magiamgia.com public TikTok Shop vouchers
+ const mggRes = await fetchSafe(fetchImpl, TIKTOK_OFFER_SOURCES.magiamgiaPage, headers, fetchOpts);
+ if (mggRes.status === 200) {
+  const parsed = parseMagiamgiaTikTokHtml(mggRes.text, TIKTOK_OFFER_SOURCES.magiamgiaPage, {now, config});
+  rawOffers.push(...parsed.offers);
+  dropped.push(...parsed.dropped);
+  sourceStats.magiamgia_tiktok = {status: 200, accepted: parsed.offers.length, dropped: parsed.dropped.length};
+ } else {
+  sourceStats.magiamgia_tiktok = {status: mggRes.status, accepted: 0};
+  warnings.push({source_id: 'magiamgia-tiktok', status: mggRes.status, reason: mggRes.error || `HTTP_${mggRes.status}`});
+ }
+
+ // 8. Bloggiamgia.vn public TikTok Shop vouchers
+ const bggRes = await fetchSafe(fetchImpl, TIKTOK_OFFER_SOURCES.bloggiamgiaPage, headers, fetchOpts);
+ if (bggRes.status === 200) {
+  const parsed = parseBloggiamgiaTikTokHtml(bggRes.text, TIKTOK_OFFER_SOURCES.bloggiamgiaPage, {now, config});
+  rawOffers.push(...parsed.offers);
+  dropped.push(...parsed.dropped);
+  sourceStats.bloggiamgia_tiktok = {status: 200, accepted: parsed.offers.length, dropped: parsed.dropped.length};
+ } else {
+  sourceStats.bloggiamgia_tiktok = {status: bggRes.status, accepted: 0};
+  warnings.push({source_id: 'bloggiamgia-tiktok', status: bggRes.status, reason: bggRes.error || `HTTP_${bggRes.status}`});
+ }
+
+ // Deduplicate (earlier sources win: official VPBank > iPrice > Riokupon > DealNgon > Dorabot > Magiamgia > Bloggiamgia)
  const seenKeys = new Set();
  const offers = [];
  for (const o of rawOffers) {
