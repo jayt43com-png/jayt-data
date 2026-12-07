@@ -986,6 +986,15 @@ export async function runLive({env = process.env, fetchImpl = globalThis.fetch, 
   merged.danangLandmarks = await optional('state/cloud/images/danang-landmark-ledger.json') ?? undefined;
   // 08/12 TĐH: review JayT của sách vào snapshot D1 trang thật đọc (trước chỉ ở gói tĩnh, khách thấy 0/48).
   merged.bookJaytReviews = await optional('data/review-jayt/sach.json') ?? undefined;
+  // 08/12: nạp deal Lazada thật (tệp hợp nhất hoặc inbox 72h) vào catalog + links của D1, không giữ khóa thô trên merged.
+  try {
+   const {loadLazadaD1Offers, mergeLazadaD1IntoInput} = await import('../lib/lazada-d1-offers.mjs');
+   const lazadaSource = await optional('state/out/lazada-offers-d1.json') ?? undefined;
+   const lazadaBundle = await loadLazadaD1Offers({root, now, source: lazadaSource, readInbox: true});
+   mergeLazadaD1IntoInput(merged, lazadaBundle, {now, normalizeCatalog: selectorInput});
+  } catch (error) {
+   console.error(`LAZADA_D1_LOAD_WARN ${error?.message ?? error}`);
+  }
   const copyDeadline = Date.now() + 15000;
   const input = lightMode ? merged : await prepareCopyVariants(merged, buildSnapshot(merged, {now}).copy, {
    rewrite: args => { need(Date.now() < copyDeadline, 'CLOUD_COPY_BUDGET_HELD'); return rewrite(args); }, apiKey: env.GEMINI_API_KEY ?? ''});

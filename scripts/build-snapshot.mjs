@@ -184,6 +184,7 @@ import {checkSnapshotContract} from '../lib/snapshot-contract-check.mjs';
 import {normalizePlatform} from '../lib/platform-normalize.mjs';
 import {auditSnapshotCopy} from '../lib/snapshot-copy-audit.mjs';
 import {attachCommunityHot} from '../lib/community-deals.mjs';
+import {loadLazadaD1Offers, mergeLazadaD1IntoInput} from '../lib/lazada-d1-offers.mjs';
 
 const HOUR = 3600000;
 const FREE_SHIP_LABEL = 'Miễn phí ship';
@@ -214,11 +215,12 @@ const ISOLATABLE_SOURCES = Object.freeze({
  walletOffers: 'state/out/wallet-offers.json',
  communityDeals: 'state/out/community-deals.json',
  atDeepDeals: 'state/out/at-deep-deals.json',
- danangWeather: 'state/cloud/danang-weather.json'
+ danangWeather: 'state/cloud/danang-weather.json',
+ lazadaOffers: 'state/out/lazada-offers-d1.json'
 });
 const SECONDARY_SOURCE_FILES = Object.freeze([
  'movieShowtimes', 'cinemaShowtimes', 'tikiCoupons', 'walletOffers', 'communityDeals', 'atDeepDeals', 'listings',
- 'danang', 'danangOsm', 'entertainment', 'books', 'saleCalendar', 'venues'
+ 'danang', 'danangOsm', 'entertainment', 'books', 'saleCalendar', 'venues', 'lazadaOffers'
 ]);
 export function isHeldSource(source) {
  if (!source || typeof source !== 'object' || Array.isArray(source)) return false;
@@ -1310,6 +1312,7 @@ export async function snapshotInputs({root = '.', feeds, now = Date.now(), toler
  paths.tikiCoupons = 'state/out/tiki-coupons.json';
  paths.walletOffers = 'state/out/wallet-offers.json';
  paths.communityDeals = 'state/out/community-deals.json';
+ paths.lazadaOffers = 'state/out/lazada-offers-d1.json'; // 08/12: deal Lazada vào D1 hàng giờ (lib/lazada-d1-offers.mjs)
  paths.atDeepDeals = 'state/out/at-deep-deals.json'; // 08/12: deal giảm >=30% từ quét toàn trang AccessTrade (scripts/at-deep-deals-job.mjs)
  paths.assistantLocations = 'state/inbox/assistant-locations.json';
  paths.danangWeather = 'state/cloud/danang-weather.json';
@@ -1397,6 +1400,21 @@ export async function snapshotInputs({root = '.', feeds, now = Date.now(), toler
   if (records.length) input.catalog = {...catalog, records};
   for (const link of sources.flatMap(source => source.links)) if (!(input.links ?? []).some(old => old.goPath === link.goPath)) (input.links ??= []).push(link);
  }
+ let lazadaBundle;
+ try {
+  lazadaBundle = await loadLazadaD1Offers({
+   root,
+   now,
+   source: input.lazadaOffers,
+   mergedFile: paths?.lazadaOffers ?? ISOLATABLE_SOURCES.lazadaOffers,
+   readInbox: true
+  });
+ } catch (error) {
+  if (!tolerateSourceErrors) throw error;
+  console.error(`LAZADA_D1_LOAD_WARN ${error?.message ?? error}`);
+ }
+ if (lazadaBundle) mergeLazadaD1IntoInput(input, lazadaBundle, {now, normalizeCatalog: selectorInput});
+ delete input.lazadaOffers;
  if (input.couponRechecks) input.couponRechecks = {recheckQueue: input.couponRechecks.fixtureOnly ? [] : input.couponRechecks.recheckQueue};
  if (input.danang?.links) input.links = [...(input.links ?? []), ...input.danang.links.filter(link => !(input.links ?? []).some(old => old.destination_url === link.destination_url))];
  if (feeds) input.feeds = feeds;
