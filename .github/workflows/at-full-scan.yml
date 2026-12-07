@@ -14,6 +14,7 @@ on:
 
 permissions:
   contents: write
+  actions: write
 
 concurrency:
   group: jayt-at-full-scan
@@ -77,3 +78,13 @@ jobs:
           git add state/at-scan
           git commit -m "at-scan $(date -u +%FT%TZ)" || exit 0
           git push origin at-scan
+      - name: Chain next hour (cron GitHub bi bo lot 18:07Z-22:15Z 07/12)
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          gh workflow run deal-floor-check.yml --ref main || true
+          start=$(gh run view "$GITHUB_RUN_ID" --json createdAt --jq .createdAt)
+          age=$(( $(date -u +%s) - $(date -u -d "$start" +%s) ))
+          echo "run age ${age}s"
+          # Chi tu goi luot ke khi luot nay chay that (>= 25 phut), tranh vong lap nhanh khi loi
+          if [ "$age" -ge 1500 ]; then gh workflow run at-full-scan.yml --ref main; else echo "luot ngan, khong tu goi"; fi
