@@ -10,11 +10,13 @@ import {
  DEFAULT_MIN_HOSTS,
  DEFAULT_MIN_ITEMS,
  DEFAULT_MIN_MENTIONS,
+ MAX_REDIRECT_HTML_BYTES,
  MIN_COMMUNITY_PRICE_VND,
  aggregateCommunityMentions,
  buildCorroboratedCanonicalCandidate,
  buildMarketplaceSearchQuery,
  extractCanonicalProductFromUrl,
+ extractRedirectUrlFromHtml,
  extractTelegramPagination,
  formatCommunityDealItem,
  isCandidateOutOfStock,
@@ -346,7 +348,18 @@ async function fetchCommunityMentionsFromSources(sources, {fetchImpl, sleepImpl,
   if (src.kind === 'addlivetag') parsed = parseAddLiveTagHtml(res.text, src.url, {now});
   else if (src.kind === 'rss') parsed = parseRssXml(res.text, src.url, {now, maxAgeMs});
   else if (src.kind === 'wp-json') {
-   try { parsed = parseWpPostsJson(JSON.parse(res.text), src.url, {now, maxAgeMs}); } catch { parsed = []; }
+   try {
+    const wpData = JSON.parse(res.text);
+    if (!Array.isArray(wpData)) {
+     sourceErrors.push({source_id: src.id, url: src.url, status: res.status, reason: 'INVALID_WP_JSON'});
+     parsed = [];
+    } else {
+     parsed = parseWpPostsJson(wpData, src.url, {now, maxAgeMs});
+    }
+   } catch {
+    sourceErrors.push({source_id: src.id, url: src.url, status: res.status, reason: 'INVALID_WP_JSON'});
+    parsed = [];
+   }
   }
   sourcesChecked.push({source_id: src.id, host: src.host, source_kind: src.source_kind || 'community_board', mentions: parsed.length, blocked: false});
   rawMentions.push(...parsed);
@@ -379,7 +392,7 @@ async function searchAccessTradeTikTok(query, {token, fetchImpl, sleepImpl, dela
  };
 }
 
-const NESTED_URL_PARAM_KEYS = ['url', 'next', 'redirect', 'redirect_url', 'target', 'dest', 'destination', 'u', 'r', 'lp', 'origin_url', 'link'];
+const NESTED_URL_PARAM_KEYS = ['url', 'next', 'redirect', 'redirect_url', 'redir', 'target', 'dest', 'destination', 'u', 'r', 'lp', 'origin_url', 'origin_link', 'dl_redirect', 'link'];
 
 function isSafePublicHttpUrl(urlStr) {
  if (!urlStr || typeof urlStr !== 'string') return false;
@@ -442,6 +455,47 @@ export function extractNestedRedirectUrls(urlStr) {
  }
 }
 
+function readHeaderValue(headers, name) {
+ if (!headers) return '';
+ if (typeof headers.get === 'function') return headers.get(name) || '';
+ const target = name.toLowerCase();
+ for (const [k, v] of Object.entries(headers)) {
+  if (k.toLowerCase() === target) return String(v ?? '');
+ }
+ return '';
+}
+
+async function readHtmlPrefixSafe(res, maxBytes = MAX_REDIRECT_HTML_BYTES) {
+ if (!res) return '';
+ if (res.body && typeof res.body.getReader === 'function') {
+  const reader = res.body.getReader();
+  const decoder = new TextDecoder();
+  let text = '';
+  let total = 0;
+  try {
+   while (total < maxBytes) {
+    const {done, value} = await reader.read();
+    if (done) break;
+    if (!value) continue;
+    const remain = maxBytes - total;
+    const chunk = value.byteLength > remain ? value.subarray(0, remain) : value;
+    total += chunk.byteLength;
+    text += decoder.decode(chunk, {stream: true});
+    if (total >= maxBytes) break;
+   }
+   text += decoder.decode();
+  } finally {
+   try { await reader.cancel(); } catch { /* ignore */ }
+  }
+  return text;
+ }
+ if (typeof res.text === 'function') {
+  const full = await res.text();
+  return String(full || '').slice(0, maxBytes);
+ }
+ return '';
+}
+
 export async function resolveOneProductShortUrl(shortUrl, {
  fetchImpl,
  timeoutMs = 6000,
@@ -472,13 +526,34 @@ export async function resolveOneProductShortUrl(shortUrl, {
     signal: ctrl.signal
    });
    const status = Number(res?.status || 0);
-   const loc = typeof res?.headers?.get === 'function' ? (res.headers.get('location') || '') : '';
-   try {
-    const cancelRes = res?.body?.cancel?.();
-    if (cancelRes && typeof cancelRes.catch === 'function') cancelRes.catch(() => {});
-   } catch { /* ignore */ }
-   if (!loc) return null;
-   const nextUrl = /^https?:\/\//i.test(loc) ? loc : new URL(loc, cur).href;
+   const loc = readHeaderValue(res?.headers, 'location').trim();
+   let nextUrl = '';
+   let fromHtmlRedirect = false;
+   if (loc) {
+    try {
+     const cancelRes = res?.body?.cancel?.();
+     if (cancelRes && typeof cancelRes.catch === 'function') cancelRes.catch(() => {});
+    } catch { /* ignore */ }
+    nextUrl = /^https?:\/\//i.test(loc) ? loc : new URL(loc, cur).href;
+   } else if (status === 200) {
+    const ct = readHeaderValue(res?.headers, 'content-type').toLowerCase();
+    if (!ct || ct.includes('text/html') || ct.includes('application/xhtml+xml')) {
+     const html = await readHtmlPrefixSafe(res, MAX_REDIRECT_HTML_BYTES);
+     nextUrl = extractRedirectUrlFromHtml(html, cur) || '';
+     fromHtmlRedirect = Boolean(nextUrl);
+    } else {
+     try {
+      const cancelRes = res?.body?.cancel?.();
+      if (cancelRes && typeof cancelRes.catch === 'function') cancelRes.catch(() => {});
+     } catch { /* ignore */ }
+    }
+   } else {
+    try {
+     const cancelRes = res?.body?.cancel?.();
+     if (cancelRes && typeof cancelRes.catch === 'function') cancelRes.catch(() => {});
+    } catch { /* ignore */ }
+   }
+   if (!nextUrl) return null;
    const canonical = extractCanonical(nextUrl);
    if (canonical) return canonical;
    const nestedUrls = extractNestedRedirectUrls(nextUrl);
@@ -496,7 +571,7 @@ export async function resolveOneProductShortUrl(shortUrl, {
     return null;
    }
    const isRedirectStatus = !status || (status >= 300 && status < 400);
-   if ((isShortUrl(nextUrl) || isRedirectStatus) && isSafePublicHttpUrl(nextUrl) && !visited.has(nextUrl)) {
+   if ((isShortUrl(nextUrl) || isRedirectStatus || fromHtmlRedirect) && isSafePublicHttpUrl(nextUrl) && !visited.has(nextUrl)) {
     visited.add(nextUrl);
     cur = nextUrl;
     continue;
