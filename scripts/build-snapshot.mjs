@@ -20,7 +20,86 @@ import {compactPayloadBody} from '../lib/payload-compact.mjs';
 import {historySaving, historyListingFields, guardHistorySaving} from '../lib/history-saving.mjs';
 import {menuShelfRows} from '../lib/danang-menu.mjs';
 import {movieShowtimesBlock, cinemaShowtimeCards} from '../lib/movie-showtimes-block.mjs';
-import {danangLandmarksBlock, venueImages, brandMatcher, danangLedgerReasons, danangPhotoReason, danangMenuPhotoReason, danangPhotoCoverage, hasAiPhotoMarker, isAiPhotoMarker, DANANG_PHOTO_REASONS} from '../lib/danang-photo-block.mjs';
+import {danangLandmarksBlock, venueImages, brandMatcher, eventPhotoMatcher, danangLedgerReasons, danangPhotoReason, danangMenuPhotoReason, danangPhotoCoverage, hasAiPhotoMarker, isAiPhotoMarker, DANANG_PHOTO_REASONS} from '../lib/danang-photo-block.mjs';
+import {isAllowedEventImageUrl} from '../lib/venue-events.mjs';
+const normEventUrl = value => typeof value === 'string' ? value.trim().replace(/^https:\/\/www\./i, 'https://').replace(/\/+$/, '').toLowerCase() : null;
+function isAllowedEventSourceUrl(value) {
+ if (typeof value !== 'string') return false;
+ const raw = value.trim();
+ if (!/^https:\/\/[^/?#:@\\]+(?:\/|$)/i.test(raw)) return false;
+ try {
+  const u = new URL(raw);
+  const host = u.hostname.replace(/^www\./, '').toLowerCase();
+  return u.protocol === 'https:' && !u.username && !u.password && !u.port && host === 'danangfantasticity.com';
+ } catch { return false; }
+}
+function isTrustedEventLedgerRecord(record) {
+ return Boolean(record && isAllowedEventSourceUrl(record.source_url) && (record.source_image_url == null || isAllowedEventImageUrl(record.source_image_url)));
+}
+export function trustedEventPhotoLedger(ledger) {
+ if (!ledger || typeof ledger !== 'object') return ledger;
+ return {...ledger, events: (Array.isArray(ledger.events) ? ledger.events : []).filter(isTrustedEventLedgerRecord)};
+}
+export function createDanangEventPhotoMatcher(ledger) {
+ return eventPhotoMatcher(trustedEventPhotoLedger(ledger));
+}
+function hasUntrustedEventLedgerRecord(event, ledger) {
+ const id = typeof event?.id === 'string' && event.id.trim() ? event.id.trim() : null;
+ const src = normEventUrl(event?.source_url);
+ return (Array.isArray(ledger?.events) ? ledger.events : []).some(rec =>
+  rec && !isTrustedEventLedgerRecord(rec) &&
+  ((id && rec.event_id === id) || (src && normEventUrl(rec.source_url) === src))
+ );
+}
+export function applyDanangEventPhoto(item, {raw = null, eventPhoto = null, usedSrc = null, landmarkLedger = null, deriveMediaFn = null, kind = 'poster'} = {}) {
+ if (!item || typeof item !== 'object') return null;
+ const eventRef = raw && typeof raw === 'object' ? {...raw, id: raw.id ?? item.id, source_url: raw.source_url ?? item.source_url} : {id: item.id, source_url: item.source_url};
+ const matched = raw?.aiGenerated === true ? null : (
+  (typeof eventPhoto === 'function' ? eventPhoto(eventRef) : null) ??
+  (raw && raw.id !== item.id && typeof eventPhoto === 'function' ? eventPhoto({id: item.id, source_url: raw.source_url ?? item.source_url}) : null)
+ );
+ const fallbackMedia = () => typeof deriveMediaFn === 'function' ? deriveMediaFn({...item, kind, image: null}) : {src: null, srcset: '', width: null, height: null, fallback: {active: true, excludeFromImageRow: true}};
+ if (matched && typeof matched.src === 'string' && matched.src.startsWith('/img/') && ![matched.src, matched.source_url].some(isAiPhotoMarker) && !usedSrc?.has(matched.src)) {
+  item.image = null;
+  delete item.photo_credit;
+  const baseMedia = fallbackMedia();
+  usedSrc?.add(matched.src);
+  item.image = matched.src;
+  item.photo_credit = {source_url: matched.source_url, page_url: matched.source_url};
+  item.media = {...baseMedia, src: matched.src, srcset: '', width: matched.width, height: matched.height, fallback: {...(baseMedia?.fallback ?? {}), active: false, excludeFromImageRow: false}};
+  delete item.photo_reason;
+  return null;
+ }
+ const existingSrc = item.media?.src;
+ if (
+  raw?.aiGenerated !== true &&
+  typeof existingSrc === 'string' &&
+  existingSrc.startsWith('/') &&
+  !existingSrc.startsWith('//') &&
+  !existingSrc.includes('\\') &&
+  item.media?.fallback?.active === false &&
+  ![item.image, existingSrc, item.photo_credit?.source_url, item.photo_credit?.page_url].some(isAiPhotoMarker)
+ ) {
+  if (!item.image) item.image = existingSrc;
+  delete item.photo_reason;
+  return null;
+ }
+ const aiBlocked = raw?.aiGenerated === true || [item.image, existingSrc, item.photo_credit?.source_url, item.photo_credit?.page_url, matched?.src, matched?.source_url].some(isAiPhotoMarker);
+ item.image = null;
+ delete item.photo_credit;
+ item.media = fallbackMedia();
+ if (aiBlocked) {
+  item.photo_reason = DANANG_PHOTO_REASONS.AI_REJECTED;
+  return item.photo_reason;
+ }
+ if (matched && usedSrc?.has(matched.src)) {
+  item.photo_reason = DANANG_PHOTO_REASONS.EVENT_DUPLICATE;
+  return item.photo_reason;
+ }
+ const reason = danangPhotoReason({shelfId: 'danang-events', raw: eventRef, landmarkLedger});
+ item.photo_reason = reason === DANANG_PHOTO_REASONS.EVENT_NOT_PROVIDED && hasUntrustedEventLedgerRecord(eventRef, landmarkLedger) ? DANANG_PHOTO_REASONS.EVENT_UNVERIFIED : reason;
+ return item.photo_reason;
+}
 import menuFood from '../data/danang/quan_an_60.json' with {type: 'json'};
 import menuCafeResearch from '../data/danang/cafe_28.json' with {type: 'json'};
 import menuCafeArgon from '../data/danang/cafe_40_argon.json' with {type: 'json'};
@@ -772,6 +851,7 @@ export function capVoucherShelf(shelf, rowsByKey, keepKeys = new Set(), max = VO
     reason: row.selection_reason ?? row.conditions ?? row.title ?? 'Suất chiếu đã kiểm nguồn'});
  }
  for (const row of entertainment.events ?? []) add('danang-events', row, {trusted: evidenceValid(row, now, 72 * HOUR, fixtureOnly), reason: row.selection_reason ?? row.title});
+ const eventPhoto = createDanangEventPhotoMatcher(input.danangLandmarks), usedEventPhotoSrc = new Set();
  for (const row of feeds.venueSources?.records ?? []) add('danang-places', row, {
   trusted: guardVenueFact(row, {now}).status === 'PUBLISHED', reason: `Giá đã kiểm: ${row.price} đồng/${row.unit}`});
  if (input.venues?.venues) {
@@ -939,6 +1019,7 @@ export function capVoucherShelf(shelf, rowsByKey, keepKeys = new Set(), max = VO
     item.media = {...item.media, src: matched.src, srcset: '', width: matched.width, height: matched.height, fallback: {...item.media.fallback, active: false, excludeFromImageRow: false}};
    }
   }
+  const eventPhotoReason = s.id === 'danang-events' ? applyDanangEventPhoto(item, {raw: copySources.get('danang-events:' + item.id), eventPhoto, usedSrc: usedEventPhotoSrc, landmarkLedger: input.danangLandmarks, deriveMediaFn: deriveMedia, kind}) : null;
   if (['danang-places', 'danang-coffee', 'danang-events', 'danang-cinemas'].includes(s.id)) {
    // V2-11475 (review 1/2): an image whose URL carries an AI marker is removed before it is shown and its rejection reason is kept.
    if ([item.image, item.media?.src, item.photo_credit?.source_url, item.photo_credit?.page_url].some(isAiPhotoMarker)) {
@@ -951,7 +1032,7 @@ export function capVoucherShelf(shelf, rowsByKey, keepKeys = new Set(), max = VO
     const raw = copySources.get(s.id + ':' + item.id);
     const ledgerReasons = input.danangPhotos?.reasons ?? input.danangOsm?.photoLedger?.reasons;
     const venueId = item.venueId ?? raw?.venue_id ?? raw?.id;
-    item.photo_reason = danangPhotoReason({shelfId: s.id, venueId, ledgerReasons, raw});
+    item.photo_reason = eventPhotoReason ?? danangPhotoReason({shelfId: s.id, venueId, ledgerReasons, raw, landmarkLedger: input.danangLandmarks});
    }
   }
  }

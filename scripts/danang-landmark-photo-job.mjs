@@ -5,12 +5,17 @@ import {spawn} from 'node:child_process';
 import {createHash} from 'node:crypto';
 import {pathToFileURL} from 'node:url';
 import {filterCommonsImages} from '../lib/commons-media-license.mjs';
+import {isAiPhotoMarker} from '../lib/danang-photo-block.mjs';
+import {canonicalEventImageKey, extractEventImagesFromHtml, isAllowedEventImageUrl} from '../lib/venue-events.mjs';
 
-const CONFIG = 'data/danang/landmark-photos.json', LEDGER = 'state/cloud/images/danang-landmark-ledger.json', DIR = 'state/cloud/images/danang';
-const UA = 'JayTMediaBot/1.0 (https://jayt43.com; data job)', MAX_BYTES = 60 * 1024, W = 480, H = 320;
+const CONFIG = 'data/danang/landmark-photos.json', LEDGER = 'state/cloud/images/danang-landmark-ledger.json', DIR = 'state/cloud/images/danang', EVENTS_OUT = 'state/out/venue-events.json';
+const UA = 'JayTMediaBot/1.0 (https://jayt43.com; data job)', MAX_BYTES = 60 * 1024, W = 480, H = 320, EVENT_MIN_SHORT_EDGE = 720;
+const EVENT_LICENSE = 'Cổng du lịch Đà Nẵng (Chủ tịch 17/11), ghi nguồn, gỡ khi yêu cầu';
+const EVENT_DEFAULT_CREDIT = 'Cổng thông tin Du lịch Đà Nẵng (danangfantasticity.com)';
 const sha10 = bytes => createHash('sha256').update(bytes).digest('hex').slice(0, 10);
+const sha256 = bytes => createHash('sha256').update(bytes).digest('hex');
 const json = async file => JSON.parse((await readFile(file, 'utf8')).replace(/^\uFEFF/, ''));
-const ai = value => /ai[ _-]*generated|midjourney|dall[ _-]?e|stable[ _-]?diffusion/i.test(value);
+const ai = value => isAiPhotoMarker(value);
 
 function magick(args, input) {
  return new Promise((resolve, reject) => {
@@ -44,7 +49,193 @@ export function pickCommons(pages, keywords = []) {
  return null;
 }
 
-export async function runLandmarkPhotoJob({root = '.', now = Date.now(), fetchImpl = globalThis.fetch, run = magick, pause = ms => new Promise(done => setTimeout(done, ms))} = {}) {
+export async function probeImageDimensions(bytes, run = magick) {
+ if (!Buffer.isBuffer(bytes) || bytes.length < 12) return null;
+ const out = await run(['-', '-auto-orient', '-format', '%w %h\n', 'info:'], bytes);
+ const text = Buffer.isBuffer(out) ? out.toString('utf8') : String(out ?? '');
+ const m = text.trim().match(/^(\d+)\s+(\d+)/);
+ if (!m) return null;
+ const width = Number.parseInt(m[1], 10), height = Number.parseInt(m[2], 10);
+ return Number.isSafeInteger(width) && width > 0 && Number.isSafeInteger(height) && height > 0 ? {width, height} : null;
+}
+function canonicalPostUrl(value) {
+ if (typeof value !== 'string') return null;
+ const raw = value.trim();
+ if (!/^https:\/\/[^/?#:@\\]+(?:\/|$)/i.test(raw)) return null;
+ try {
+  const u = new URL(raw);
+  if (u.protocol !== 'https:' || u.username || u.password || u.port) return null;
+  const host = u.hostname.replace(/^www\./, '').toLowerCase();
+  if (host !== 'danangfantasticity.com') return null;
+  return 'https://' + host + u.pathname.replace(/\/+$/, '');
+ } catch { return null; }
+}
+function postSlug(url) {
+ try {
+  const segs = new URL(url).pathname.split('/').filter(Boolean);
+  return segs.length ? segs[segs.length - 1] : null;
+ } catch { return null; }
+}
+async function fetchEventCandidates(event, postsByUrl, fetchImpl) {
+ if (Array.isArray(event?.photo_candidates) && event.photo_candidates.length) {
+  return event.photo_candidates.filter(c => c && isAllowedEventImageUrl(c.url));
+ }
+ const urlKey = canonicalPostUrl(event?.source_url);
+ if (urlKey && postsByUrl.has(urlKey)) {
+  const post = postsByUrl.get(urlKey);
+  return extractEventImagesFromHtml(post?.content?.rendered ?? post?.content ?? '');
+ }
+ const slug = postSlug(event?.source_url);
+ if (!slug) return [];
+ const apiUrl = 'https://danangfantasticity.com/wp-json/wp/v2/posts?' + new URLSearchParams({slug, _fields: 'id,link,title,content'});
+ const res = await fetchImpl(apiUrl, {headers: {'user-agent': UA}, signal: AbortSignal.timeout(20000)});
+ if (res.status !== 200) throw Error('EVENT_SOURCE_HTTP_' + res.status);
+ const list = await res.json();
+ const posts = Array.isArray(list) ? list : [];
+ const matched = posts.find(p => canonicalPostUrl(p?.link) === urlKey) ?? (posts.length === 1 && canonicalPostUrl(posts[0]?.link) && postSlug(posts[0]?.link) === slug ? posts[0] : null);
+ return matched ? extractEventImagesFromHtml(matched?.content?.rendered ?? matched?.content ?? '') : [];
+}
+export async function syncEventPhotos({eventRows = [], prevEvents = [], root = '.', now = Date.now(), fetchImpl = globalThis.fetch, run = magick, eventPosts = null} = {}) {
+ const events = [], misses = [];
+ const usedKeys = new Set(), usedRawHashes = new Set(), usedFiles = new Set();
+ const postsByUrl = new Map();
+ for (const post of Array.isArray(eventPosts) ? eventPosts : []) {
+  const k = canonicalPostUrl(post?.link);
+  if (k) postsByUrl.set(k, post);
+ }
+ await mkdir(`${root}/${DIR}`, {recursive: true});
+ for (const event of Array.isArray(eventRows) ? eventRows : []) {
+  const eventId = typeof event?.id === 'string' && event.id.trim() ? event.id.trim() : null;
+  const sourceUrl = canonicalPostUrl(event?.source_url) ? event.source_url : null;
+  if (!eventId || !sourceUrl || isAiPhotoMarker(sourceUrl)) {
+   if (eventId) misses.push({id: 'event:' + eventId, event_id: eventId, source_url: event?.source_url ?? null, reason: isAiPhotoMarker(sourceUrl) ? 'PHOTO_AI_REJECTED' : 'EVENT_SOURCE_NOT_ALLOWED'});
+   continue;
+  }
+  const keepPrevIfTransient = async errMsg => {
+   if (/403/.test(errMsg)) return false;
+   const prev = (Array.isArray(prevEvents) ? prevEvents : []).find(e => e?.event_id === eventId && e.source_url === sourceUrl && e.status === 'ACTIVE' && e.aiGenerated === false && typeof e.file === 'string');
+   if (!prev || isAiPhotoMarker(prev.file) || isAiPhotoMarker(prev.source_url) || isAiPhotoMarker(prev.source_image_url)) return false;
+   if (!(Number.isSafeInteger(prev.source_width) && Number.isSafeInteger(prev.source_height) && Math.min(prev.source_width, prev.source_height) >= EVENT_MIN_SHORT_EDGE)) return false;
+   const prevKey = prev.source_image_url ? canonicalEventImageKey(prev.source_image_url) : null;
+   if (usedFiles.has(prev.file) || (prevKey && usedKeys.has(prevKey))) return false;
+   try {
+    await readFile(`${root}/${prev.file}`);
+    usedFiles.add(prev.file);
+    if (prevKey) usedKeys.add(prevKey);
+    events.push({...prev, kept_after_error: errMsg.slice(0, 40)});
+    return true;
+   } catch { return false; }
+  };
+  try {
+   const candidates = await fetchEventCandidates(event, postsByUrl, fetchImpl);
+   if (!candidates.length) {
+    misses.push({id: 'event:' + eventId, event_id: eventId, source_url: sourceUrl, reason: 'EVENT_PHOTO_NOT_PROVIDED'});
+    continue;
+   }
+   let picked = null, hadBelowMin = false, hadDuplicate = false, hadAi = false, lastErr = null;
+   for (const cand of candidates) {
+    if (!cand || !isAllowedEventImageUrl(cand.url)) continue;
+    if (isAiPhotoMarker(cand.url) || isAiPhotoMarker(cand.alt) || isAiPhotoMarker(cand.credit)) { hadAi = true; continue; }
+    const imgKey = canonicalEventImageKey(cand.url);
+    if (!imgKey || usedKeys.has(imgKey)) { hadDuplicate = true; continue; }
+    if (Number.isSafeInteger(cand.width) && Number.isSafeInteger(cand.height) && Math.min(cand.width, cand.height) < EVENT_MIN_SHORT_EDGE) {
+     hadBelowMin = true;
+     continue;
+    }
+    let response;
+    try {
+     response = await fetchImpl(cand.url, {headers: {'user-agent': UA}, signal: AbortSignal.timeout(25000)});
+    } catch (err) {
+     const msg = String(err?.message ?? err);
+     if (/403/.test(msg)) throw err;
+     lastErr = msg;
+     continue;
+    }
+    if (response.status === 403) throw Error('PHOTO_HTTP_403');
+    if (typeof response.url === 'string' && response.url && !isAllowedEventImageUrl(response.url)) {
+     lastErr = 'EVENT_PHOTO_REDIRECT_BLOCKED';
+     continue;
+    }
+    if (response.status !== 200 || !/^image\//i.test(response.headers?.get?.('content-type') ?? '')) {
+     lastErr = 'PHOTO_HTTP_' + response.status;
+     continue;
+    }
+    const bytes = Buffer.from(await response.arrayBuffer());
+    const rawHash = sha256(bytes);
+    if (usedRawHashes.has(rawHash)) { hadDuplicate = true; continue; }
+    let dims;
+    try { dims = await probeImageDimensions(bytes, run); } catch (err) {
+     if (err?.code === 'ENOENT') throw err;
+     lastErr = String(err?.message ?? 'EVENT_PHOTO_UNREADABLE');
+     continue;
+    }
+    if (!dims) { lastErr = 'EVENT_PHOTO_UNREADABLE'; continue; }
+    if (Math.min(dims.width, dims.height) < EVENT_MIN_SHORT_EDGE) { hadBelowMin = true; continue; }
+    let webp;
+    try { webp = await toLandscape(bytes, run); } catch (err) { lastErr = String(err?.message ?? err); continue; }
+    const file = `${DIR}/${sha10(webp)}.webp`;
+    if (usedFiles.has(file)) { hadDuplicate = true; continue; }
+    await writeFile(`${root}/${file}.tmp`, webp);
+    await rename(`${root}/${file}.tmp`, `${root}/${file}`);
+    usedKeys.add(imgKey);
+    usedRawHashes.add(rawHash);
+    usedFiles.add(file);
+    const credit = typeof cand.credit === 'string' && cand.credit.trim() && cand.credit.trim().length <= 80 && !/[<>]/.test(cand.credit) ? cand.credit.trim() : EVENT_DEFAULT_CREDIT;
+    picked = {
+     event_id: eventId,
+     title: typeof event.title === 'string' ? event.title.trim().slice(0, 160) : null,
+     file,
+     width: W,
+     height: H,
+     source_width: dims.width,
+     source_height: dims.height,
+     source_image_url: cand.url,
+     bytes: webp.length,
+     credit,
+     license: EVENT_LICENSE,
+     source_url: sourceUrl,
+     fetched_at: new Date(now).toISOString(),
+     aiGenerated: false,
+     status: 'ACTIVE'
+    };
+    events.push(picked);
+    break;
+   }
+   if (!picked) {
+    const reason = hadBelowMin ? 'EVENT_PHOTO_BELOW_MIN_EDGE' : hadDuplicate ? 'EVENT_PHOTO_DUPLICATE' : hadAi ? 'PHOTO_AI_REJECTED' : lastErr ? String(lastErr).slice(0, 60) : 'EVENT_PHOTO_NOT_PROVIDED';
+    misses.push({id: 'event:' + eventId, event_id: eventId, source_url: sourceUrl, reason});
+    if (lastErr) await keepPrevIfTransient(lastErr);
+   }
+  } catch (error) {
+   const msg = String(error?.message ?? error).slice(0, 60);
+   misses.push({id: 'event:' + eventId, event_id: eventId, source_url: sourceUrl, reason: msg});
+   await keepPrevIfTransient(msg);
+  }
+ }
+ return {events, misses};
+}
+export async function runEventPhotoJob({root = '.', now = Date.now(), fetchImpl = globalThis.fetch, run = magick, eventsFile = EVENTS_OUT, eventPosts = null} = {}) {
+ const prevLedger = await json(`${root}/${LEDGER}`).catch(() => null);
+ const eventsDoc = await json(`${root}/${eventsFile}`).catch(() => null);
+ const eventRows = Array.isArray(eventsDoc?.events) ? eventsDoc.events : [];
+ const {events, misses: eventMisses} = await syncEventPhotos({eventRows, prevEvents: prevLedger?.events ?? [], root, now, fetchImpl, run, eventPosts});
+ const keptMisses = (Array.isArray(prevLedger?.misses) ? prevLedger.misses : []).filter(m => !String(m?.id ?? '').startsWith('event:'));
+ const misses = [...keptMisses, ...eventMisses];
+ const out = {
+  schema: prevLedger?.schema ?? 'jayt-danang-landmark-ledger-v1',
+  generated_at: new Date(now).toISOString(),
+  records: Array.isArray(prevLedger?.records) ? prevLedger.records : [],
+  venues: Array.isArray(prevLedger?.venues) ? prevLedger.venues : [],
+  brands: Array.isArray(prevLedger?.brands) ? prevLedger.brands : [],
+  events,
+  misses
+ };
+ await writeFile(`${root}/${LEDGER}.tmp`, JSON.stringify(out, null, 1) + '\n');
+ await rename(`${root}/${LEDGER}.tmp`, `${root}/${LEDGER}`);
+ return {landmarks: out.records.length, photos: out.records.length, venue_photos: out.venues.length, brand_photos: out.brands.length, event_photos: events.length, misses};
+}
+
+export async function runLandmarkPhotoJob({root = '.', now = Date.now(), fetchImpl = globalThis.fetch, run = magick, pause = ms => new Promise(done => setTimeout(done, ms)), eventsFile = EVENTS_OUT, eventPosts = null} = {}) {
  const config = await json(`${root}/${CONFIG}`), records = [], misses = [];
  await mkdir(`${root}/${DIR}`, {recursive: true});
  for (const landmark of config.landmarks) {
@@ -106,21 +297,27 @@ export async function runLandmarkPhotoJob({root = '.', now = Date.now(), fetchIm
    const prev = (prevLedger?.brands ?? []).find(b => b?.slug === brand.slug && b.file);
    if (prev) { try { await readFile(`${root}/${prev.file}`); brands.push({...prev, kept_after_error: String(error.message).slice(0, 40)}); } catch {} }
   }
- } const out = {schema: 'jayt-danang-landmark-ledger-v1', generated_at: new Date(now).toISOString(), records, venues, brands, misses};
+ }
+ const prevEventLedger = await json(`${root}/${LEDGER}`).catch(() => null);
+ const eventsDoc = await json(`${root}/${eventsFile}`).catch(() => null);
+ const eventRows = Array.isArray(eventsDoc?.events) ? eventsDoc.events : [];
+ const {events, misses: eventMisses} = await syncEventPhotos({eventRows, prevEvents: prevEventLedger?.events ?? [], root, now, fetchImpl, run, eventPosts});
+ misses.push(...eventMisses);
+ const out = {schema: 'jayt-danang-landmark-ledger-v1', generated_at: new Date(now).toISOString(), records, venues, brands, events, misses};
  await writeFile(`${root}/${LEDGER}.tmp`, JSON.stringify(out, null, 1) + '\n'); await rename(`${root}/${LEDGER}.tmp`, `${root}/${LEDGER}`);
- return {landmarks: config.landmarks.length, photos: records.length, venue_photos: venues.length, brand_photos: brands.length, misses};
+ return {landmarks: config.landmarks.length, photos: records.length, venue_photos: venues.length, brand_photos: brands.length, event_photos: events.length, misses};
 }
 
 // V2-11475 (review 1/2): a 403 fails the job on its own (even when other photos succeeded); zero photos also fails.
 export function landmarkJobVerdict(result) {
- const total = (result?.photos ?? 0) + (result?.venue_photos ?? 0) + (result?.brand_photos ?? 0);
+ const total = (result?.photos ?? 0) + (result?.venue_photos ?? 0) + (result?.brand_photos ?? 0) + (result?.event_photos ?? 0);
  const forbidden = (result?.misses ?? []).some(m => /403/.test(String(m?.reason ?? '')));
  return {total, forbidden, tag: forbidden ? 'LANDMARK_PHOTO_HTTP_403' : total === 0 ? 'LANDMARK_PHOTO_ZERO_ROWS' : null};
 }
 
 if (process.argv[1] && import.meta.url === pathToFileURL(process.argv[1]).href) {
  try {
-  const result = await runLandmarkPhotoJob();
+  const result = process.argv.includes('--events-only') ? await runEventPhotoJob() : await runLandmarkPhotoJob();
   console.log('LANDMARK_PHOTOS ' + JSON.stringify(result));
   const verdict = landmarkJobVerdict(result);
   if (verdict.tag) {
