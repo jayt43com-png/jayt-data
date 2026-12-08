@@ -3070,7 +3070,9 @@ export function validateExportedBundle(bundle, {now = Date.now(), maxLiveAgeMs =
   }
  }
  const rawText = JSON.stringify(bundle);
- if (Buffer.byteLength(rawText, 'utf8') > 11 * 1024 * 1024) errors.push('BUNDLE_EXCEEDS_WORKER_12MB_LIMIT');
+ // 08/12 Chu tich: "tang tran cao len" - deal truoc, kich co sau. Production doc deal moi qua D1 live_deals_multi, khong doc goi nay; tran chinh bang JAYT_BUNDLE_MAX_MB.
+ const bundleMaxMb = Number(process.env.JAYT_BUNDLE_MAX_MB || 20);
+ if (Buffer.byteLength(rawText, 'utf8') > bundleMaxMb * 1024 * 1024) errors.push('BUNDLE_EXCEEDS_WORKER_12MB_LIMIT');
  if (FORBIDDEN_TEXT_RE.test(rawText)) errors.push('FORBIDDEN_COMMISSION_WORD');
  if (SECRET_KEY_RE.test(rawText)) errors.push('SECRET_PATTERN_FOUND');
  return errors;
