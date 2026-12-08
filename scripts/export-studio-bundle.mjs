@@ -48,7 +48,7 @@ import {applyUsedConditionHygiene, sanitizeProductTitle, stripUnknownZeroMinSpen
 import {classifyItemCategory, typeKeyOf} from '../lib/item-category.mjs';
 export {classifyItemCategory, typeKeyOf};
 import {selectAffordableDeals} from '../lib/deal-price-band.mjs';
-import {attachDealsFinalPriceViews, attachSingleOfferFinalPriceViews, buildSingleOfferFinalPriceView, extractCouponPool, liveCouponToStackCoupon} from '../lib/deals-final-price-view.mjs';
+import {attachDealsFinalPriceViews, attachSingleOfferFinalPriceViews, buildDealFinalPriceView, buildSingleOfferFinalPriceView, extractCouponPool, liveCouponToStackCoupon} from '../lib/deals-final-price-view.mjs';
 import {buildDiscountEvidence, extractSocialProof} from '../lib/deal-evidence.mjs';
 import {extractShopeeShopId, matchItemCoupons, normalizeCouponCandidate} from '../lib/item-coupon-matcher.mjs';
 import {normalizeDistrict} from '../lib/district-normalize.mjs';
@@ -7246,6 +7246,9 @@ export async function exportStudioBundle({
    }
   }
   for (const it of snapshot?.listingOffers ?? []) indexItem(it);
+  // 08/12 TĐH (Chủ tịch: "mã sàn tốt nhất và áp thêm nhiều mã khác"): kho deal chính trước chỉ có đường 1 mã đơn lẻ.
+  // Chạy thêm bộ ghép theo luật sàn (mã shop + mã sàn + freeship khi sàn đã xác minh) và giữ cách bớt nhiều nhất.
+  const ldStackPool = liveCouponsMulti.map(c => liveCouponToStackCoupon(c, now)).filter(Boolean);
   for (const row of liveDealsMulti) {
    const k = row?.id ? String(row.id) : '';
    if (!row.final_price_view) {
@@ -7256,6 +7259,10 @@ export async function exportStudioBundle({
      if (singleFpv) row.final_price_view = singleFpv;
     }
    }
+   try {
+    const stackedFpv = buildDealFinalPriceView(row, ldStackPool, stackingRules, {walletOffers: walletPromos, now});
+    if (stackedFpv && stackedFpv.finalPriceVnd < row.priceVnd && stackedFpv.savedVnd > (row.final_price_view?.savedVnd ?? 0)) row.final_price_view = stackedFpv;
+   } catch {}
    indexItem(row);
   }
   for (const det of snapshot?.productDetails ?? []) {
