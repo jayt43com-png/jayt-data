@@ -123,6 +123,26 @@ export function applyResults(deals, results, nowIso) {
   return {kept, per};
 }
 
+// 08/12 (Chu tich: 'deal con hay khong, gia dung chua'): san chan may doc (Shopee, Lazada, TikTok) khong mo trang duoc,
+// nen chi giu mon co gia nguon con moi. Mon khong co link mua thi bo. Van giu toi thieu FLOOR mon moi nhat moi san.
+export const SOURCE_MAX_AGE_H = 24;
+export const UNVERIFIED_FLOOR = 100;
+export function dropStaleUnverified(deals, nowMs = Date.now()) {
+  const lyDo = {}; const bo = new Set(); const groups = {};
+  const note = (d, k) => { bo.add(d); const s = (lyDo[d.platform] ??= {}); s[k] = (s[k] || 0) + 1; };
+  const ageH = (d) => { const t = Date.parse(d.sourceUpdatedAt || d.discountEvidence?.observedAt || d.observedAt || ''); return Number.isFinite(t) ? (nowMs - t) / 36e5 : Infinity; };
+  for (const d of deals) {
+    if (!d.goPath && !d.sourceUrl) { note(d, 'khong-link-mua'); continue; }
+    if (!d.verifiedAt) (groups[d.platform] ??= []).push(d);
+  }
+  for (const [p, list] of Object.entries(groups)) {
+    const verified = deals.filter((d) => d.platform === p && d.verifiedAt).length;
+    const sorted = [...list].sort((a, b) => ageH(a) - ageH(b));
+    sorted.forEach((d, i) => { if (ageH(d) > SOURCE_MAX_AGE_H && verified + i >= UNVERIFIED_FLOOR) note(d, 'gia-nguon-qua-24h'); });
+  }
+  return {kept: deals.filter((d) => !bo.has(d)), lyDo};
+}
+
 async function pool(items, n, fn) {
   const out = []; let i = 0;
   await Promise.all(Array.from({length: Math.min(n, items.length)}, async () => { while (i < items.length) { const k = i++; out[k] = await fn(items[k]); } }));
@@ -136,7 +156,9 @@ export async function verifyBundle(bundle, {maxPerPlatform = 400, concurrency = 
     const list = deals.filter((d) => d.platform === p).slice(0, maxPerPlatform);
     results[p] = await pool(list, concurrency, async (d) => ({id: d.id, j: judge(d, await fetcher(c.url(d), c.parse, timeoutMs))}));
   }));
-  const {kept, per} = applyResults(deals, results, now.toISOString());
+  const {kept: daSoat, per} = applyResults(deals, results, now.toISOString());
+  const {kept, lyDo} = dropStaleUnverified(daSoat, now.getTime());
+  for (const [p, ks] of Object.entries(lyDo)) for (const [k, n] of Object.entries(ks)) { per[p].bo += n; per[p].lyDo[k] = (per[p].lyDo[k] || 0) + n; }
   return {kept, report: {generatedAt: now.toISOString(), priceTolerance: PRICE_TOLERANCE, before: deals.length, after: kept.length, perPlatform: per}};
 }
 
