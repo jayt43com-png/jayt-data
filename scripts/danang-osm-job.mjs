@@ -50,8 +50,12 @@ export async function fetchOverpass(fetchImpl, {endpoints = OVERPASS_ENDPOINTS, 
   try {
    const response = await fetchImpl(endpoint, {method: 'POST', headers: {'content-type': 'application/x-www-form-urlencoded', 'user-agent': 'jayt-data-osm/1.0'},
     body: 'data=' + encodeURIComponent(OVERPASS_QUERY), signal: AbortSignal.timeout(60000)});
-   if (response.status === 200) return response;
-   last = response;
+   // 08/12 TĐH: Overpass can answer 200 with an XML runtime-error body (quota/timeout); treat a non-JSON body as a failure and try the next mirror.
+   if (response.status === 200) {
+    if (typeof response.text !== 'function') return response;
+    const text = await response.text();
+    try { const json = JSON.parse(text); return {status: 200, json: async () => json}; } catch { last = {status: 'BAD_BODY'}; }
+   } else last = response;
   } catch { last = {status: 0}; }
   await wait(pauseMs);
  }

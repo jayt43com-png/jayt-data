@@ -56,3 +56,12 @@ test('overpass: a 504 on the first server falls through to the next mirror; all 
  const thrown = await fetchOverpass(async () => { throw new Error('net'); }, {endpoints: ['a'], attempts: 1, wait: async () => {}});
  assert.equal(thrown.status, 0);
 });
+
+test('overpass: 200 with an XML error body falls through to the next mirror (08/12 DANANG_OSM_FAILED)', async () => {
+ const calls = [];
+ const fetchImpl = async url => { calls.push(url); return calls.length === 1 ? {status: 200, text: async () => '<?xml version="1.0"?><osm><remark>runtime error</remark></osm>'} : {status: 200, text: async () => '{"elements":[]}'}; };
+ const r = await fetchOverpass(fetchImpl, {wait: async () => {}});
+ assert.equal(calls.length, 2);
+ assert.equal(r.status, 200);
+ assert.deepEqual(await r.json(), {elements: []});
+});
