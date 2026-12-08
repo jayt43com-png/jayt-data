@@ -41,12 +41,19 @@ export const PLATFORM_CONFIGS = Object.freeze([
   domain: 'tiki.vn',
   files: Object.freeze(['tiki.vn.json']),
   allowedHosts: Object.freeze(['tiki.vn'])
+ }),
+ // 08/12: at-full-scan nay đọc đúng datafeed Shopee (price = giá đang bán, discount = % sàn khai) nên Shopee vào lại.
+ Object.freeze({
+  platform: 'shopee',
+  label: 'Shopee',
+  merchant: 'shopee',
+  domain: 'shopee.vn',
+  files: Object.freeze(['shopee.vn.json']),
+  allowedHosts: Object.freeze(['shopee.vn'])
  })
 ]);
 
-export const SKIPPED_PLATFORMS = Object.freeze([
- Object.freeze({platform: 'shopee', domain: 'shopee.vn', reason: 'AT_SHOPEE_PRICE_UNRELIABLE'})
-]);
+export const SKIPPED_PLATFORMS = Object.freeze([]);
 
 export const ALLOWED_AFFILIATE_HOSTS = Object.freeze([
  'go.isclix.com',
@@ -487,7 +494,7 @@ export function collectAtDeepDeals(scanFiles, {
   warnings,
   diagnostics: {
    scan_dir: scanDir,
-   shopee_file_ignored: entryMap.has('shopee.vn.json'),
+   shopee_file_ignored: false,
    used_files: usedFiles,
    stale_files: staleFiles,
    missing_files: missingFiles,
@@ -580,9 +587,6 @@ export async function readScanDirectory(scanDir) {
     entries.push({fileName, data: null, missing: false, error: 'READ_ERROR'});
    }
   }
- }
- if (await pathExists(path.join(scanDir, 'shopee.vn.json'))) {
-  entries.push({fileName: 'shopee.vn.json', ignored: true});
  }
  return entries;
 }

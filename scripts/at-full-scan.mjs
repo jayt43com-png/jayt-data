@@ -9,15 +9,23 @@ export const LIMIT = 200;
 export const DEEP_PCT = 30;
 export const LAZADA_SHARDS = 8;
 
-export function pctOf(row) {
+// 08/12: datafeed Shopee của AT khác các sàn khác: price = giá đang bán, discount = % sàn khai giảm
+// (đối chiếu 306 món trùng lịch sử giá Shopee: 304 khớp price = giá đang bán). Đọc discount như giá làm mất ~1.400 deal >= 30%.
+const isPercentFeed = domain => domain === 'shopee.vn';
+
+export function pctOf(row, domain = row?.domain) {
  const price = Number(row?.price), sale = Number(row?.discount);
+ if (isPercentFeed(domain)) return price >= 10000 && price <= 1e8 && Number.isInteger(sale) && sale > 0 && sale < 90 ? sale : 0;
  if (!(price >= 10000 && price <= 1e8 && sale > 0 && sale < price && sale * 10 >= price)) return 0;
  return Math.round((price - sale) / price * 100);
 }
 
 export function compact(row, domain) {
- return {domain, product_id: String(row.product_id ?? row.sku ?? ''), name: String(row.name ?? '').slice(0, 200), price_original: Number(row.price),
-  price_vnd: Number(row.discount), pct: pctOf(row), image: row.image ?? null, url: row.url ?? null, aff_link: row.aff_link ?? null,
+ const pct = pctOf(row, domain), percentFeed = isPercentFeed(domain);
+ return {domain, product_id: String(row.product_id ?? row.sku ?? ''), name: String(row.name ?? '').slice(0, 200),
+  // Giá gốc tính ngược từ % sàn khai, làm tròn nghìn (sàn làm tròn % nên số lẻ kiểu 620.690đ không có thật).
+  price_original: percentFeed && pct ? Math.round(Number(row.price) * 100 / (100 - pct) / 1000) * 1000 : Number(row.price),
+  price_vnd: percentFeed ? Number(row.price) : Number(row.discount), pct, image: row.image ?? null, url: row.url ?? null, aff_link: row.aff_link ?? null,
   cate: row.cate ?? null, shop_name: row.shop_name ?? null, update_time: row.update_time ?? null};
 }
 
@@ -49,7 +57,7 @@ export async function scanDomain({domain, token, fromPage = 1, toPage = Infinity
  const take = (p, res) => {
   total ??= res.total; pages++; last = Math.max(last, p); rows += res.rows.length;
   for (const row of res.rows) {
-   if (pctOf(row) < DEEP_PCT) continue;
+   if (pctOf(row, domain) < DEEP_PCT) continue;
    const item = compact(row, domain);
    if (item.product_id && !deep.has(item.product_id)) deep.set(item.product_id, item);
   }

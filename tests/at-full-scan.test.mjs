@@ -50,3 +50,20 @@ test('lật hết mọi trang theo total, giữ món >= 30%, 429 thì thử lạ
  assert.equal(r.deep30, 225);
  assert.ok(hit429);
 });
+
+test('Shopee AT: discount là % sàn khai, price là giá đang bán; giá gốc tính ngược làm tròn nghìn', async () => {
+ const {compact} = await import('../scripts/at-full-scan.mjs');
+ assert.equal(pctOf({domain: 'shopee.vn', price: 180000, discount: 71}), 71);
+ assert.equal(pctOf({price: 180000, discount: 71}, 'shopee.vn'), 71);
+ assert.equal(pctOf({domain: 'shopee.vn', price: 180000, discount: 0}), 0);
+ assert.equal(pctOf({domain: 'shopee.vn', price: 180000, discount: 95}), 0);
+ assert.equal(pctOf({domain: 'shopee.vn', price: 5000, discount: 40}), 0);
+ assert.equal(pctOf({domain: 'shopee.vn', price: 180000, discount: 37.5}), 0);
+ const c = compact({product_id: 'x1', name: 'Thẻ học', price: 180000, discount: 71}, 'shopee.vn');
+ assert.equal(c.pct, 71);
+ assert.equal(c.price_vnd, 180000);
+ assert.equal(c.price_original, 621000);
+ // Sàn khác giữ nguyên: discount là giá sau giảm.
+ const l = compact({product_id: 'y1', name: 'Tai nghe', price: 100000, discount: 60000}, 'lazada.vn');
+ assert.deepEqual([l.pct, l.price_vnd, l.price_original], [40, 60000, 100000]);
+});
