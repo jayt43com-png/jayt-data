@@ -2,7 +2,7 @@ name: FnB Offers Cloud (Da Nang)
 
 on:
   schedule:
-    - cron: '17 * * * *'
+    - cron: '47 21 * * *' # 08/12 goi mien phi 2000 phut/thang
   workflow_dispatch:
 
 permissions: {}

@@ -149,12 +149,12 @@ test('account adapter round trip uses stdin, verifies durable claim and rejects 
  await assert.rejects(runAdapter(task, {command: process.execPath, args: ['-e', 'setInterval(()=>{}, 1000)'], timeout: 100}), /CODEX_RUNNER_TIMEOUT/);
 });
 
-test('Actions runs the live gates every 30 minutes and never runs authenticated accounts for pull requests', async () => {
+test('Actions runs the live gates daily and never runs authenticated accounts for pull requests', async () => {
  const {readFileSync} = require('node:fs');
  const workflow = readFileSync('.github/workflows/autonomous-ops.yml', 'utf8');
  const {lintWorkflow} = await import('../scripts/lint-workflows.mjs');
  assert.deepEqual(lintWorkflow('autonomous-ops.yml', workflow), []);
- assert.match(workflow, /cron: '\*\/30 \* \* \* \*'/);
+ assert.match(workflow, /cron: '10 22 \* \* \*'/);
  assert.match(workflow, /if: github.event_name != 'pull_request'/);
  assert.match(workflow, /uses: \.\/\.github\/workflows\/autonomy-gates\.yml/);
  assert.match(workflow, /secrets: inherit/);

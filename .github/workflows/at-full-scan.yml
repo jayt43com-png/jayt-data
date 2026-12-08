@@ -4,8 +4,7 @@ name: JayT AT full scan
 # Shopee, Tiki, CellphoneS quét hết; Lazada (~5.300 trang) chia 8 phần theo giờ, đủ vòng mỗi 8 giờ.
 # Giữ món giảm >= 30%, ghi state/at-scan/*.json lên nhánh at-scan (không đụng main, không ghi D1).
 on:
-  schedule:
-    - cron: '5 * * * *'
+  # 08/12: bo lich, may nha chay thay (qa\at-scan-nha.ps1, OPC JayT Vong Du Lieu); GitHub mien phi chi 2000 phut/thang
   workflow_dispatch:
     inputs:
       lazada_shard:
@@ -78,13 +77,3 @@ jobs:
           git add state/at-scan
           git commit -m "at-scan $(date -u +%FT%TZ)" || exit 0
           git push origin at-scan
-      - name: Chain next hour (cron GitHub bi bo lot 18:07Z-22:15Z 07/12)
-        env:
-          GH_TOKEN: ${{ github.token }}
-        run: |
-          gh workflow run deal-floor-check.yml --ref main || true
-          start=$(gh run view "$GITHUB_RUN_ID" --json createdAt --jq .createdAt)
-          age=$(( $(date -u +%s) - $(date -u -d "$start" +%s) ))
-          echo "run age ${age}s"
-          # Chi tu goi luot ke khi luot nay chay that (>= 10 phut; 3 luong xong ~24 phut), tranh vong lap nhanh khi loi
-          if [ "$age" -ge 600 ]; then gh workflow run at-full-scan.yml --ref main; else echo "luot ngan, khong tu goi"; fi

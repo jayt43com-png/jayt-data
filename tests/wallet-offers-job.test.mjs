@@ -257,9 +257,9 @@ test('job: đầu ra READY được ghi nguyên tử; lần sau HELD giữ nguy�
  assert.equal(await readFile(outputFile, 'utf8'), saved);
 }));
 
-test('tự động: workflow gọi execute mỗi 4 giờ và đọc cùng tệp qua artifact', async () => {
+test('tự động: workflow gọi execute mỗi 12 giờ và đọc cùng tệp qua artifact', async () => {
  const workflow = await readFile(new URL('../.github/workflows/wallet-offers.yml', import.meta.url), 'utf8');
- assert.match(workflow, /cron: '25 \*\/4 \* \* \*'/);
+ assert.match(workflow, /cron: '25 \*\/12 \* \* \*'/);
  assert.match(workflow, /run: node scripts\/wallet-offers-job.mjs --execute/);
  assert.match(workflow, /actions\/upload-artifact@v4[\s\S]*path: state\/out\/wallet-offers.json/);
  const cli = spawnSync(process.execPath, ['scripts/wallet-offers-job.mjs', '--dry-run'], {encoding: 'utf8'});

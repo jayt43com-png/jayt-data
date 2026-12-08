@@ -12,7 +12,7 @@ name: JayT vong du lieu cloud
 #  - No Worker/Pages deploy, no git push. State lives in the Actions cache; first run seeds from release asset state-seed.
 on:
   schedule:
-    - cron: '35 * * * *'
+    - cron: '35 19 */2 * *' # 08/12 goi mien phi 2000 phut/thang
   workflow_dispatch:
     inputs:
       live:

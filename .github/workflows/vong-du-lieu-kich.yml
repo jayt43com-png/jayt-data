@@ -3,8 +3,7 @@ name: JayT kich vong du lieu cloud
 # trong khi cac workflow khac van chay theo lich. Workflow nho nay moi gio goi workflow_dispatch (live=true) de vong mây chay that.
 # Van qua cong cua vong: kill switch vars.JAYT_CLOUD_FEED_ENABLED, ngan sach D1, never-worse. Dung khan: tat var do.
 on:
-  schedule:
-    - cron: '50 * * * *'
+  # 08/12: bo lich, may nha chay thay (qa\at-scan-nha.ps1, OPC JayT Vong Du Lieu); GitHub mien phi chi 2000 phut/thang
   workflow_dispatch:
 
 permissions:

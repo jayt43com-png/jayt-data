@@ -2,7 +2,7 @@ name: Community Deals Cloud Scan
 
 on:
   schedule:
-    - cron: '17 * * * *'
+    - cron: '17 */12 * * *' # 08/12 goi mien phi 2000 phut/thang
   workflow_dispatch:
     inputs:
       probe_candidates:

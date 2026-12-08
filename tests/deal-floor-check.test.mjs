@@ -63,9 +63,9 @@ test('Chủ tịch 08/12: sàn cần >= 100 deal giảm >= 30% và >= 10 mã', (
  assert.equal(bad.all.shopee, DEAL_FLOOR);
 });
 
-test('workflow chạy mỗi giờ và nằm trong alert-failures', () => {
+test('workflow chạy mỗi 6 giờ và nằm trong alert-failures', () => {
  const wf = readFileSync(new URL('../.github/workflows/deal-floor-check.yml', import.meta.url), 'utf8');
- assert.match(wf, /cron: '\d+ \* \* \* \*'/);
+ assert.match(wf, /cron: '\d+ \*\/6 \* \* \*'/);
  assert.match(wf, /node scripts\/deal-floor-check\.mjs --live --report/);
  assert.match(wf, /node scripts\/deal-floor-issue\.mjs/);
  assert.match(wf, /issues: write/);

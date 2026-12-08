@@ -254,7 +254,7 @@ test('publishSnapshotToD1 writes candidate snapshot via wrangler --remote --file
 
 test('workflow vong-du-lieu-cloud.yml uses single --dry-publish candidate + AT_DEEP_DEALS=1 + publish-snapshot-d1', async () => {
  const yml = await readFile(WORKFLOW_PATH, 'utf8');
- assert.match(yml, /cron:\s*'35 \* \* \* \*'/);
+ assert.match(yml, /cron:\s*'35 19 \*\/2 \* \*'/);
  assert.match(yml, /AT_DEEP_DEALS:\s*'1'/);
  assert.match(yml, /cloud-feed-jobs\.mjs --live --local --dry-publish/);
  assert.doesNotMatch(yml, /cloud-feed-jobs\.mjs --local\b/);

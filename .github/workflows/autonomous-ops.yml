@@ -2,7 +2,7 @@ name: JayT autonomous operations gates
 
 on:
   schedule:
-    - cron: '*/30 * * * *'
+    - cron: '10 22 * * *' # 08/12 goi mien phi 2000 phut/thang
   workflow_dispatch:
   pull_request:
     paths:

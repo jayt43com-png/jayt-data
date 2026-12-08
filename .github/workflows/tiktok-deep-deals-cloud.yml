@@ -4,8 +4,7 @@ name: TikTok Shop Deep Deals Cloud Scan
 # từ AccessTrade /v2/tiktokshop_product_feeds + lịch sử giá tự quan sát + nguồn cộng đồng đã xác minh,
 # xuất state/at-scan/tiktok.com.json và state/out/at-deep-deals.json (platform: tiktokshop) lên nhánh at-scan.
 on:
-  schedule:
-    - cron: '23 * * * *'
+  # 08/12: bo lich, may nha chay thay (qa\at-scan-nha.ps1, OPC JayT Vong Du Lieu); GitHub mien phi chi 2000 phut/thang
   workflow_dispatch:
     inputs:
       max_calls:

@@ -5,7 +5,7 @@ name: JayT freshness check
 # Telegram message when a channel exists) after two failures in a row. Read-only: one SELECT on D1.
 on:
   schedule:
-    - cron: '43 */2 * * *'
+    - cron: '43 */6 * * *' # 08/12 goi mien phi 2000 phut/thang
   workflow_dispatch:
 
 permissions:
