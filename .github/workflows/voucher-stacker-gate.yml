@@ -1,0 +1,33 @@
+name: Voucher Stacker Offline Gate
+
+# 08/12 TĐH: cổng test bộ ghép mã cho từng deal (deal-voucher-stacker + deals-final-price-view + bộ chuyển liveCouponsMulti).
+on:
+  workflow_dispatch:
+  schedule:
+    - cron: '15 23 * * *'
+  pull_request:
+    paths:
+      - 'lib/deal-voucher-stacker.mjs'
+      - 'lib/coupon-upto-classifier.mjs'
+      - 'lib/stack-advisor.mjs'
+      - 'lib/deals-final-price-view.mjs'
+      - 'tests/deal-voucher-stacker.test.mjs'
+      - 'tests/live-coupon-final-price.test.mjs'
+      - '.github/workflows/voucher-stacker-gate.yml'
+
+permissions:
+  contents: read
+
+jobs:
+  offline-gate:
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '24'
+      - name: Run offline voucher stacker test suite
+        run: node --test tests/deal-voucher-stacker.test.mjs tests/live-coupon-final-price.test.mjs tests/stack-advisor.test.mjs tests/stack-advisor-wiring.test.mjs

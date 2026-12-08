@@ -47,7 +47,7 @@ import {applyUsedConditionHygiene, sanitizeProductTitle, stripUnknownZeroMinSpen
 import {classifyItemCategory, typeKeyOf} from '../lib/item-category.mjs';
 export {classifyItemCategory, typeKeyOf};
 import {selectAffordableDeals} from '../lib/deal-price-band.mjs';
-import {attachDealsFinalPriceViews, attachSingleOfferFinalPriceViews, buildSingleOfferFinalPriceView, extractCouponPool} from '../lib/deals-final-price-view.mjs';
+import {attachDealsFinalPriceViews, attachSingleOfferFinalPriceViews, buildSingleOfferFinalPriceView, extractCouponPool, liveCouponToStackCoupon} from '../lib/deals-final-price-view.mjs';
 import {buildDiscountEvidence, extractSocialProof} from '../lib/deal-evidence.mjs';
 import {extractShopeeShopId, matchItemCoupons, normalizeCouponCandidate} from '../lib/item-coupon-matcher.mjs';
 import {normalizeDistrict} from '../lib/district-normalize.mjs';
@@ -6989,7 +6989,10 @@ export async function exportStudioBundle({
  // lên deals, listingOffers (TikTok), liveDealsMulti và phản chiếu sang productDetails để hộp chi tiết hiển thị nhất quán.
  const stackingRules = await loadStackingRulesOnce();
  if (Array.isArray(snapshot?.shelves)) {
-  snapshot.shelves = attachFinalPriceViews(snapshot.shelves, snapshot.voucherHub, walletPromos, stackingRules, now)
+  // 08/12 TĐH: thêm mã toàn sàn/freeship của đủ 5 sàn (liveCouponsMulti) vào kho tính giá; trước chỉ có 47 mã shop Shopee.
+  const liveStackCoupons = liveCouponsMulti.map(c => liveCouponToStackCoupon(c, now)).filter(Boolean);
+  const finalPricePool = {...(snapshot.voucherHub ?? {}), vouchers: [...(Array.isArray(snapshot.voucherHub?.vouchers) ? snapshot.voucherHub.vouchers : []), ...liveStackCoupons]};
+  snapshot.shelves = attachFinalPriceViews(snapshot.shelves, finalPricePool, walletPromos, stackingRules, now)
    .map(sh => (sh && ['deals', 'books'].includes(sh.id) && Array.isArray(sh.items))
     ? {...sh, items: attachSingleOfferFinalPriceViews(sh.items, now)}
     : sh);
