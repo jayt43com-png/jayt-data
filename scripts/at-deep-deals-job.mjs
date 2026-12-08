@@ -50,6 +50,16 @@ export const PLATFORM_CONFIGS = Object.freeze([
   domain: 'shopee.vn',
   files: Object.freeze(['shopee.vn.json']),
   allowedHosts: Object.freeze(['shopee.vn'])
+ }),
+ // 08/12 V3 P0 Luật 15: nhận nguồn TikTok Shop deal sâu (>=30%) từ tiktok-deep-deals-cloud (state/at-scan/tiktok.com.json)
+ // và xuất platform: 'tiktokshop' vào state/out/at-deep-deals.json để export-studio-bundle (e32bf774) nhận sẵn.
+ Object.freeze({
+  platform: 'tiktokshop',
+  label: 'TikTok Shop',
+  merchant: 'tiktokshop',
+  domain: 'tiktok.com',
+  files: Object.freeze(['tiktok.com.json']),
+  allowedHosts: Object.freeze(['tiktok.com'])
  })
 ]);
 

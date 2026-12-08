@@ -1,0 +1,141 @@
+name: TikTok Shop Deep Deals Cloud Scan
+
+# 08/12 V3 P0 Luật 15: Quét định kỳ nguồn TikTok Shop deal sâu (>=30%) trên GitHub Actions
+# từ AccessTrade /v2/tiktokshop_product_feeds + lịch sử giá tự quan sát + nguồn cộng đồng đã xác minh,
+# xuất state/at-scan/tiktok.com.json và state/out/at-deep-deals.json (platform: tiktokshop) lên nhánh at-scan.
+on:
+  schedule:
+    - cron: '23 * * * *'
+  workflow_dispatch:
+    inputs:
+      max_calls:
+        description: 'Số lượt gọi tối đa AccessTrade TikTok v2'
+        required: false
+        default: '60'
+        type: string
+
+permissions:
+  contents: write
+
+concurrency:
+  group: tiktok-deep-deals-cloud
+  cancel-in-progress: false
+
+jobs:
+  scan:
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@v4
+        with:
+          fetch-depth: 1
+
+      - name: Setup Node.js 24
+        uses: actions/setup-node@v4
+        with:
+          node-version: '24'
+
+      - name: Run offline unit tests
+        run: node --test tests/tiktok-deep-deals-cloud.test.mjs tests/at-scan-live-pool.test.mjs tests/at-deep-deals-catalog.test.mjs
+
+      - name: Stage existing at-scan files and history (read-only)
+        run: |
+          mkdir -p state/at-scan state/out
+          if git ls-remote --exit-code --heads origin at-scan >/dev/null 2>&1; then
+            git fetch --depth=1 origin at-scan
+            for f in $(git ls-tree --name-only origin/at-scan state/at-scan/ 2>/dev/null || true); do
+              git show "origin/at-scan:$f" > "$f" || true
+            done
+            if git cat-file -e origin/at-scan:state/out/community-cloud.json 2>/dev/null; then
+              git show origin/at-scan:state/out/community-cloud.json > state/out/community-cloud.json
+            fi
+          fi
+
+      - name: Scan TikTok Shop deep deals and build state/out/at-deep-deals.json
+        env:
+          ACCESSTRADE_API_TOKEN: ${{ secrets.ACCESSTRADE_API_TOKEN }}
+          TIKTOK_MAX_API_CALLS: ${{ inputs.max_calls || '60' }}
+        run: |
+          node scripts/tiktok-deep-deals-cloud.mjs \
+            --out-scan state/at-scan/tiktok.com.json \
+            --out-history state/at-scan/tiktok-price-history.jsonl \
+            --out-deep-deals state/out/at-deep-deals.json \
+            --scan-dir state/at-scan \
+            --candidates state/out/tiktok-history-candidates.json \
+            --community state/out/community-cloud.json
+
+      - name: Write job summary
+        run: |
+          node --input-type=module -e "
+            import fs from 'node:fs';
+            const s = JSON.parse(fs.readFileSync('state/at-scan/tiktok.com.json', 'utf8'));
+            const d = JSON.parse(fs.readFileSync('state/out/at-deep-deals.json', 'utf8'));
+            const lines = [
+              '### TikTok Shop Deep Deals Cloud Scan',
+              '- Thời điểm: ' + s.at,
+              '- Lượt gọi AT v2 / dòng quét / SP hợp lệ: ' + s.pages + ' / ' + s.rows + ' / ' + s.diagnostics.v2_unique_valid,
+              '- Dòng AT v2 có sales_price == original_price: ' + s.diagnostics.v2_sales_equals_original_count,
+              '- TikTok deal >= 30% (thật): ' + s.deep30 + ' (AT v2: ' + s.diagnostics.v2_declared_deep30 + ', lịch sử: ' + s.diagnostics.history_deep30 + ', candidates: ' + s.diagnostics.candidates_deep30 + ', cộng đồng: ' + s.diagnostics.community_deep30 + ')',
+              '- state/out/at-deep-deals.json by_platform: ' + JSON.stringify(d.counts?.by_platform || {})
+            ];
+            fs.appendFileSync(process.env.GITHUB_STEP_SUMMARY, lines.join('\n') + '\n');
+          "
+
+      - name: Upload scan artifacts
+        uses: actions/upload-artifact@v4
+        with:
+          name: tiktok-deep-deals-${{ github.run_id }}
+          path: |
+            state/at-scan/tiktok.com.json
+            state/out/at-deep-deals.json
+          retention-days: 7
+
+      - name: Push TikTok scan and at-deep-deals.json to at-scan branch
+        run: |
+          set -euo pipefail
+          TMP_DIR="$(mktemp -d)"
+          trap 'rm -rf "$TMP_DIR"' EXIT
+          cp state/at-scan/tiktok.com.json "$TMP_DIR/tiktok.com.json"
+          cp state/out/at-deep-deals.json "$TMP_DIR/at-deep-deals.json"
+          if [ -f state/at-scan/tiktok-price-history.jsonl ]; then
+            cp state/at-scan/tiktok-price-history.jsonl "$TMP_DIR/tiktok-price-history.jsonl"
+          fi
+          rm -rf state/at-scan state/out/community-cloud.json state/out/at-deep-deals.json
+
+          git config user.name "github-actions[bot]"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+
+          for attempt in 1 2 3; do
+            if git ls-remote --exit-code --heads origin at-scan >/dev/null 2>&1; then
+              git fetch --depth=1 origin at-scan
+              git checkout -f -B at-scan origin/at-scan
+            else
+              git checkout --orphan at-scan
+              git rm -rf . >/dev/null 2>&1 || true
+            fi
+
+            mkdir -p state/at-scan state/out
+            cp "$TMP_DIR/tiktok.com.json" state/at-scan/tiktok.com.json
+            cp "$TMP_DIR/at-deep-deals.json" state/out/at-deep-deals.json
+            git add state/at-scan/tiktok.com.json state/out/at-deep-deals.json
+            if [ -f "$TMP_DIR/tiktok-price-history.jsonl" ]; then
+              cp "$TMP_DIR/tiktok-price-history.jsonl" state/at-scan/tiktok-price-history.jsonl
+              git add state/at-scan/tiktok-price-history.jsonl
+            fi
+
+            if git diff --cached --quiet; then
+              echo "No changes to commit on at-scan."
+              break
+            fi
+
+            git commit -m "chore(tiktok-deep-deals): update tiktok scan & at-deep-deals $(date -u +%Y-%m-%dT%H:%M:%SZ)"
+            if git push origin at-scan; then
+              break
+            fi
+            if [ "$attempt" -eq 3 ]; then
+              echo "Failed to push to at-scan after 3 attempts."
+              exit 1
+            fi
+          done
