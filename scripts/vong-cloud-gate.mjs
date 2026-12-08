@@ -83,6 +83,11 @@ export function countVisibleDealsByPlatform(input) {
   const boxes = [snap, snap.data, snap.snapshot, snap.home].filter((b) => b && typeof b === 'object' && !Array.isArray(b));
   for (const box of boxes) for (const k of DEAL_ARRAY_KEYS) if (Array.isArray(box[k])) return countList(box[k]);
   for (const box of boxes) {
+    if (!Array.isArray(box.shelves)) continue;
+    const dealsShelf = box.shelves.find((sh) => sh && sh.id === 'deals' && Array.isArray(sh.items));
+    if (dealsShelf) return countList(dealsShelf.items);
+  }
+  for (const box of boxes) {
     for (const k of PLATFORM_MAP_KEYS) {
       const map = box[k];
       if (!map || typeof map !== 'object' || Array.isArray(map)) continue;

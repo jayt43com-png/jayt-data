@@ -19,6 +19,10 @@ on:
         description: 'Ghi D1 lượt này (vẫn qua cổng ngân sách D1)'
         type: boolean
         default: false
+      dry_run_candidate:
+        description: 'Chạy thử dựng ứng viên + cổng so D1 + kiểm tra --dry-run (0 ghi D1)'
+        type: boolean
+        default: false
 
 permissions:
   contents: write
@@ -148,7 +152,7 @@ jobs:
           echo "--- feed results"; cat "$res"
       - name: Build candidate snapshot (--live --local --dry-publish, AT_DEEP_DEALS=1)
         id: cand
-        if: steps.budget.outputs.run_live == 'true'
+        if: steps.budget.outputs.run_live == 'true' || (github.event_name == 'workflow_dispatch' && inputs.dry_run_candidate)
         working-directory: v2/jayt-data
         env:
           AT_DEEP_DEALS: '1'
@@ -175,15 +179,24 @@ jobs:
           c=${PIPESTATUS[0]}; echo "candidate cloud-feed-jobs exit=$c"; exit $c
       - name: Data never-worse gate (compare candidate vs current D1)
         id: gate
-        if: steps.budget.outputs.run_live == 'true' && steps.cand.outcome == 'success'
+        if: (steps.budget.outputs.run_live == 'true' || (github.event_name == 'workflow_dispatch' && inputs.dry_run_candidate)) && steps.cand.outcome == 'success'
         working-directory: v2/jayt-data
         env:
           CLOUDFLARE_D1_DATABASE: ${{ vars.CLOUDFLARE_D1_DATABASE || '' }}
         run: |
           node scripts/vong-cloud-gate.mjs compare \
-            --candidate state/cloud/site-snapshot.json \
+            --candidate state/cloud/site-snapshot-d1-payload.json \
             --max-drop-pct 50 \
             --report state/cloud/vong-cloud-gate-report.json
+      - name: Dry-run D1 envelope validation (0 writes)
+        if: steps.budget.outputs.run_live != 'true' && github.event_name == 'workflow_dispatch' && inputs.dry_run_candidate && steps.cand.outcome == 'success'
+        working-directory: v2/jayt-data
+        run: |
+          node scripts/publish-snapshot-d1.mjs \
+            --snapshot state/cloud/site-snapshot-d1-payload.json \
+            --require-envelope \
+            --transport d1-api \
+            --dry-run
       - name: Publish approved candidate snapshot to D1 (gate passed, no second collection)
         id: snap
         if: steps.budget.outputs.run_live == 'true' && steps.gate.outputs.allow_publish == 'true'
@@ -192,7 +205,9 @@ jobs:
           CLOUDFLARE_D1_DATABASE: ${{ vars.CLOUDFLARE_D1_DATABASE || '' }}
         run: |
           node scripts/publish-snapshot-d1.mjs \
-            --snapshot state/cloud/site-snapshot.json
+            --snapshot state/cloud/site-snapshot-d1-payload.json \
+            --require-envelope \
+            --transport d1-api
       - name: Source health, go-live gate, deal freshness
         if: always() && steps.snap.outcome != 'skipped'
         working-directory: v2/jayt-data

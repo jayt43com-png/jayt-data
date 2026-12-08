@@ -1491,7 +1491,7 @@ export function restrictToImageProven(catalog, harvest) {
  return {...catalog, records: catalog.records.filter(row => ids.has(String(row.id)) || ids.has(String(row.product_id)))};
 }
 export async function writeRetainedInput(file, input) { await mkdir(dirname(file), {recursive: true}); await writeFile(file + '.tmp', JSON.stringify(input, null, 1) + '\n'); await rename(file + '.tmp', file); }
-export async function runBuildSnapshot({input, inputFile, outputFile = 'src/site-snapshot.json', routesFile = 'src/snapshot-routes.json', now = Date.now(), allowFixtures = false, root = '.', publish, htmlFile, retainInput = false, rewrite, apiKey, optimizedOutputFile, failedPlatforms, light, inputOutputFile, retainedPlatforms = []} = {}) {
+export async function runBuildSnapshot({input, inputFile, outputFile = 'src/site-snapshot.json', routesFile = 'src/snapshot-routes.json', now = Date.now(), allowFixtures = false, root = '.', publish, d1PayloadOutputFile, htmlFile, retainInput = false, rewrite, apiKey, optimizedOutputFile, failedPlatforms, light, inputOutputFile, retainedPlatforms = []} = {}) {
  input ??= inputFile ? await optional(inputFile) : await snapshotInputs({root, now});
  if (!input) throw Error('SNAPSHOT_INPUT_MISSING');
   input = {...input, danangPhotos: await loadDanangPhotos(root)};
@@ -1553,9 +1553,9 @@ export async function runBuildSnapshot({input, inputFile, outputFile = 'src/site
  const credits = await runBuildCredits({root, registry: input.imageRegistry ?? {schema: 'jayt-image-registry-v1', images: []}, now, fixtureOnly: snapshot.fixtureOnly});
  await writeFile(creditsFile + '.tmp', JSON.stringify(credits, null, 1) + '\n');
  await rename(creditsFile + '.tmp', creditsFile);
- if (publish) {
+ if (publish || d1PayloadOutputFile) {
   // A single row prevents readers from mixing a new snapshot with old routes.
-  await publish(SNAPSHOT_TABLE);
+  if (publish) await publish(SNAPSHOT_TABLE);
   // A voucher link with 5 KB of redirect evidence each, for all ~5,000 feed vouchers, made the row 71 MB (D1 HTTP 500). Shelves show at most
   // VOUCHER_SHELF_MAX per merchant; retain off-shelf coupons reachable through the resolver too.
   const couponDestinations = new Set(couponRecords(input, now).map(destination).filter(Boolean));
@@ -1612,14 +1612,21 @@ export async function runBuildSnapshot({input, inputFile, outputFile = 'src/site
   if (gateOn) console.error('SNAPSHOT_REGRESSION_GATE ' + gateResult.status + ' ' + tableOf(gateResult));
   // 20/11: the regression gate blocks PUBLISHING only. The freshly merged feed input is still kept as a local staging file, otherwise deal-image-job keeps reading rows from the last successful build (STALE_FEED) and the gate can never recover.
   if (gateOn && gateResult.status === 'FAIL') { if (inputOutputFile) await writeRetainedInput(inputOutputFile, input); throw Error('SNAPSHOT_REGRESSION_HELD:' + gateResult.failures.join(',')); }
-  try { await publish(SNAPSHOT_WRITE, [snapshot.generatedAt, payload]);
-   if (pendingKeep) { await mkdir(dirname(pendingKeep.file), {recursive: true}); await writeFile(pendingKeep.file, JSON.stringify(pendingKeep.state) + '\n'); }
-   if (gateOn) { await mkdir(dirname(liveFile), {recursive: true}); await writeFile(liveFile, JSON.stringify({generatedAt: snapshot.generatedAt, counts: gateResult.counts, payload_bytes: liveBytes}) + '\n'); } }
-  catch (error) { console.error('SNAPSHOT_D1_WRITE_FAILED payload_bytes=' + Buffer.byteLength(payload) + ' ' + JSON.stringify(error?.diagnostics ?? {}));
-   const size = value => Buffer.byteLength(JSON.stringify(value ?? null));
-   const part = (name, value) => name + '=' + size(value) + (value && typeof value === 'object' && !Array.isArray(value) ? '{' + Object.entries(value).map(([key, inner]) => key + ':' + size(inner)).filter(row => Number(row.split(':')[1]) > 100000).join(',') + '}' : '');
-   console.error('SNAPSHOT_PAYLOAD_PARTS ' + [part('snapshot', snapshot), part('routes', links), part('resolver', resolver), part('input', input)].join(' ') + ' | catalog ' + part('catalog', input?.catalog).slice(0, 600));
-   throw error; }
+  if (d1PayloadOutputFile) {
+   await mkdir(dirname(d1PayloadOutputFile), {recursive: true});
+   await writeFile(d1PayloadOutputFile + '.tmp', payload);
+   await rename(d1PayloadOutputFile + '.tmp', d1PayloadOutputFile);
+  }
+  if (publish) {
+   try { await publish(SNAPSHOT_WRITE, [snapshot.generatedAt, payload]);
+    if (pendingKeep) { await mkdir(dirname(pendingKeep.file), {recursive: true}); await writeFile(pendingKeep.file, JSON.stringify(pendingKeep.state) + '\n'); }
+    if (gateOn) { await mkdir(dirname(liveFile), {recursive: true}); await writeFile(liveFile, JSON.stringify({generatedAt: snapshot.generatedAt, counts: gateResult.counts, payload_bytes: liveBytes}) + '\n'); } }
+   catch (error) { console.error('SNAPSHOT_D1_WRITE_FAILED payload_bytes=' + Buffer.byteLength(payload) + ' ' + JSON.stringify(error?.diagnostics ?? {}));
+    const size = value => Buffer.byteLength(JSON.stringify(value ?? null));
+    const part = (name, value) => name + '=' + size(value) + (value && typeof value === 'object' && !Array.isArray(value) ? '{' + Object.entries(value).map(([key, inner]) => key + ':' + size(inner)).filter(row => Number(row.split(':')[1]) > 100000).join(',') + '}' : '');
+    console.error('SNAPSHOT_PAYLOAD_PARTS ' + [part('snapshot', snapshot), part('routes', links), part('resolver', resolver), part('input', input)].join(' ') + ' | catalog ' + part('catalog', input?.catalog).slice(0, 600));
+    throw error; }
+  }
  }
  await captureGolden(input, snapshot, {root, now, allowFixtures, failedPlatforms});
  if (!allowFixtures || root !== '.') await shieldStatus(input, {root, now, light, retainedPlatforms: peakWindow(input.saleCalendar, {now, allowFixtures}) ? retainedPlatforms.filter(key => failedPlatforms.includes(key) && snapshot.shelves.some(shelf =>

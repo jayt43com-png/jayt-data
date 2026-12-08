@@ -5,6 +5,8 @@ import {mkdtemp, readFile, rm, writeFile} from 'node:fs/promises';
 import {tmpdir} from 'node:os';
 import {delimiter, join, resolve} from 'node:path';
 import {fileURLToPath} from 'node:url';
+import {SNAPSHOT_WRITE} from '../lib/snapshot-store.mjs';
+import {HARD_PAYLOAD_BYTES} from '../lib/snapshot-regression-gate.mjs';
 
 const DEFAULT_SNAPSHOT = 'state/cloud/site-snapshot.json';
 const DEFAULT_WRANGLER_TOML = 'wrangler.toml';
@@ -19,7 +21,9 @@ export function parsePublishArgs(argv = process.argv.slice(2)) {
   table: DEFAULT_TABLE,
   rowId: 1,
   dryRun: false,
-  skipSchemaProbe: false
+  skipSchemaProbe: false,
+  requireEnvelope: false,
+  transport: 'wrangler'
  };
  for (let i = 0; i < argv.length; i += 1) {
   const arg = argv[i];
@@ -38,7 +42,12 @@ export function parsePublishArgs(argv = process.argv.slice(2)) {
    out.rowId = parsed;
   } else if (arg === '--dry-run') out.dryRun = true;
   else if (arg === '--skip-schema-probe') out.skipSchemaProbe = true;
-  else throw new Error(`PUBLISH_UNKNOWN_ARG:${arg}`);
+  else if (arg === '--require-envelope') out.requireEnvelope = true;
+  else if (arg === '--transport') {
+   const mode = next();
+   if (mode !== 'wrangler' && mode !== 'd1-api') throw new Error(`PUBLISH_INVALID_TRANSPORT:${mode}`);
+   out.transport = mode;
+  } else throw new Error(`PUBLISH_UNKNOWN_ARG:${arg}`);
  }
  if (!TABLE_NAME_RE.test(out.table)) throw new Error(`PUBLISH_INVALID_TABLE:${out.table}`);
  return out;
@@ -227,6 +236,9 @@ export async function publishSnapshotToD1({
  rowId = 1,
  dryRun = false,
  skipSchemaProbe = false,
+ requireEnvelope = false,
+ transport = 'wrangler',
+ queryFn = null,
  env = process.env,
  cwd = process.cwd(),
  runCmd = defaultRunCmd,
@@ -235,6 +247,16 @@ export async function publishSnapshotToD1({
  const resolvedSnapshot = resolve(cwd, snapshotFile);
  const rawSnapshot = await readFile(resolvedSnapshot, 'utf8');
  const {snapshot, payloadJson, bytes, sha256} = validateSnapshotObject(rawSnapshot);
+ if (requireEnvelope) {
+  if (!snapshot?.snapshot || typeof snapshot.snapshot !== 'object' || !Array.isArray(snapshot.routes) || !snapshot?.resolver || typeof snapshot.resolver !== 'object') {
+   throw new Error('D1_ENVELOPE_REQUIRED');
+  }
+  if (bytes > HARD_PAYLOAD_BYTES) {
+   throw new Error(`D1_PAYLOAD_TOO_LARGE:${bytes}>${HARD_PAYLOAD_BYTES}`);
+  }
+ }
+ const generatedAt = String(snapshot?.snapshot?.generatedAt ?? snapshot?.generatedAt ?? snapshot?.generated_at ?? snapshot?.updatedAt ?? nowIso);
+ const routesCount = Array.isArray(snapshot?.routes) ? snapshot.routes.length : null;
 
  let wranglerToml = '';
  try { wranglerToml = await readFile(resolve(cwd, wranglerConfig), 'utf8'); }
@@ -247,6 +269,23 @@ export async function publishSnapshotToD1({
  const accountId = String(env?.CLOUDFLARE_ACCOUNT_ID || '').trim();
  if (!dryRun && (!apiToken || !accountId)) {
   throw new Error('D1_SECRET_MISSING');
+ }
+
+ if (transport === 'd1-api') {
+  if (table !== DEFAULT_TABLE || rowId !== 1) throw new Error('D1_API_ONLY_SUPPORTS_DEFAULT_SNAPSHOT_ROW');
+  if (dryRun) {
+   return {ok: true, dryRun: true, transport, database: dbTarget, table, rowId, generatedAt, bytes, sha256, routesCount, columnsUsed: ['id', 'generated_at', 'payload']};
+  }
+  const databaseId = String(env?.CLOUDFLARE_DATABASE_ID || '').trim() || wranglerToml.match(/^\s*database_id\s*=\s*"([a-f0-9-]{36})"/m)?.[1] || '';
+  const query = queryFn || (await import('./price-feed-job.mjs')).d1Client({
+   ...env,
+   CLOUDFLARE_ACCOUNT_ID: accountId,
+   CLOUDFLARE_DATABASE_ID: databaseId,
+   CLOUDFLARE_API_TOKEN_V3: apiToken
+  });
+  const res = await query(SNAPSHOT_WRITE, [generatedAt, payloadJson]);
+  const changes = Number(res?.meta?.changes ?? res?.changes ?? NaN);
+  return {ok: true, dryRun: false, transport, database: dbTarget, table, rowId, generatedAt, bytes, sha256, routesCount, changes: Number.isFinite(changes) ? changes : null, columnsUsed: ['id', 'generated_at', 'payload']};
  }
 
  const execEnv = {
