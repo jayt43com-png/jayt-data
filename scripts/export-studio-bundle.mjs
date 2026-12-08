@@ -43,6 +43,7 @@ import {rememberRatings, applyRatingMemory} from '../lib/rating-memory.mjs';
 import {copyGate, honestyGate, toneGate, viGate} from '../lib/copy-gate.mjs';
 import {buildCrossCompareForItem, normalizeComparePlatform, prepareCrossCatalogPool, SNAPSHOT_GO_PATH_RE} from '../lib/cross-compare.mjs';
 import {danangContext, recommendationOrder} from '../lib/danang-context-trigger.mjs';
+import {normalizeAtDeepLiveRecords, prioritizeLivePlatformEntries} from '../lib/at-scan-live-pool.mjs';
 import {applyUsedConditionHygiene, sanitizeProductTitle, stripUnknownZeroMinSpendText} from '../lib/deal-title-hygiene.mjs';
 import {classifyItemCategory, typeKeyOf} from '../lib/item-category.mjs';
 export {classifyItemCategory, typeKeyOf};
@@ -967,8 +968,8 @@ export function cspSafeRemoteImage(url) {
   const u = new URL(String(url));
   if (u.protocol !== 'https:') return null;
   if (u.hostname === 'cf.shopee.vn' || u.hostname === 'down-vn.img.susercontent.com') { const m = u.pathname.match(/\/file\/([A-Za-z0-9_-]+)/); return m ? `https://down-vn.img.susercontent.com/file/${m[1]}` : null; }
-  // Lazada: vn-live-0X.slatic.net/p/<tep> = lzd-img-global.slatic.net/g/p/<tep> (cung anh, CDN co trong CSP; da thu 30/11)
-  if (/^vn-live-\d+\.slatic\.net$/.test(u.hostname) && /^\/p\/[A-Za-z0-9_.-]+$/.test(u.pathname)) return `https://lzd-img-global.slatic.net/g${u.pathname}`;
+  // Lazada: vn-live(-0X).slatic.net/p/<tep> và vn-test-XX.slatic.net/p/<tep> = lzd-img-global.slatic.net/g/p/<tep> (cung anh, CDN co trong CSP; da thu 30/11 & 08/12)
+  if (/^(?:vn-live(?:-\d+)?|vn-test-\d+)\.slatic\.net$/.test(u.hostname) && /^\/p\/[A-Za-z0-9_.-]+$/.test(u.pathname)) return `https://lzd-img-global.slatic.net/g${u.pathname}`;
   return CSP_IMAGE_HOSTS.has(u.hostname) ? u.href : null;
  } catch { return null; }
 }
@@ -3170,11 +3171,12 @@ export async function exportStudioBundle({
   return [...byOfferId.values()];
  };
 
- const [shopeeData, lazadaCandidates, lazadaCampaignCards, tiktokData, tikiGateData, tikiHistoryData, cpsGateData, couponsOptData, shopeeVouchersAllRaw, tikiVouchersRaw, landmarkLedger, moviePosterLedger, movieShowtimesRaw, photoCreditsRaw, dataPhotoCreditsRaw, imageRegistryCloudRaw, imageRegistryRootRaw, snapshotLinksRaw, snapshotInputRaw, quanAn60Src, cafe40Src, quanAn60Repo, cafe40Repo] = await Promise.all([
+ const [shopeeData, lazadaCandidates, lazadaCampaignCards, tiktokData, atDeepData, tikiGateData, tikiHistoryData, cpsGateData, couponsOptData, shopeeVouchersAllRaw, tikiVouchersRaw, landmarkLedger, moviePosterLedger, movieShowtimesRaw, photoCreditsRaw, dataPhotoCreditsRaw, imageRegistryCloudRaw, imageRegistryRootRaw, snapshotLinksRaw, snapshotInputRaw, quanAn60Src, cafe40Src, quanAn60Repo, cafe40Repo] = await Promise.all([
   readJsonOptional(join(sourceRoot, 'state/out/shopee-history-candidates.json')),
   loadLazadaPortalCandidates({now, directory: join(sourceRoot, 'state/inbox/lazada-affiliate')}),
   loadLazadaCampaignCards(),
   readJsonOptional(join(sourceRoot, 'state/out/tiktok-watch.json')),
+  readJsonOptional(join(sourceRoot, 'state/out/at-deep-deals.json')),
   readJsonOptional(join(sourceRoot, 'state/cloud/results/deal-tiki-gates.json')),
   readJsonOptional(join(sourceRoot, 'state/out/tiki-history-candidates.json')),
   readJsonOptional(join(sourceRoot, 'state/cloud/results/deal-cellphones-gates.json')),
@@ -3243,22 +3245,39 @@ export async function exportStudioBundle({
   }
  }
 
- // 2. Prepare Lazada Tier B candidates (not yet on deals shelf) + gate lookup map for verified listing_price_vnd.
+ // 2. Prepare Lazada Tier B candidates (portal + at-deep-deals.json từ at-scan, mở rộng pool >= 100 deal >= 30%) + gate lookup map.
  const existingIds = new Set(existingDealInputs.map(x => x.item.id));
  const lazadaInputs = [];
  const lazadaGateById = new Map();
- for (const rec of lazadaCandidates) {
+ const seenLazadaInputIds = new Set();
+ const seenLazadaInputGoPaths = new Set();
+ const atDeepLazadaRecords = normalizeAtDeepLiveRecords(atDeepData, {platforms: ['lazada'], now, maxSourceAgeMs}).records;
+ const rawLazadaPool = [...lazadaCandidates, ...atDeepLazadaRecords];
+ for (const rec of rawLazadaPool) {
   const obsMs = parseTimeMs(rec.observed_at);
   if (!hasValid24hWindow(obsMs)) continue;
   if (rec.id) {
-   lazadaGateById.set(String(rec.id), rec);
-   lazadaGateById.set(`lazada:${String(rec.id)}`, rec);
+   if (!lazadaGateById.has(String(rec.id))) lazadaGateById.set(String(rec.id), rec);
+   if (!lazadaGateById.has(`lazada:${String(rec.id)}`)) lazadaGateById.set(`lazada:${String(rec.id)}`, rec);
   }
   const route = extractRouteForRecord(rec, routeMap);
   if (!route || !allowedMarketplaceImageUrl(rec.image, 'lazada')) continue;
-  const titleStr = String(rec.name ?? '');
-  if (FORBIDDEN_TEXT_RE.test(titleStr) || RED_BANNER_TITLE_RE.test(titleStr) || isExcludedJunkSku(rec)) continue;
+  const titleStr = String(rec.name ?? rec.title ?? '');
+  if (FORBIDDEN_TEXT_RE.test(titleStr) || RED_BANNER_TITLE_RE.test(titleStr) || isExcludedJunkSku(rec) || isChildrenBook(titleStr)) continue;
+  const dedupId = String(rec.id ?? rec.product_id ?? route.goPath);
+  if (seenLazadaInputIds.has(dedupId) || seenLazadaInputGoPaths.has(route.goPath)) continue;
+  seenLazadaInputIds.add(dedupId);
+  seenLazadaInputGoPaths.add(route.goPath);
   lazadaInputs.push({rec, route});
+ }
+ if (lazadaInputs.length > 1) {
+  const cspReady = lazadaInputs.filter(e => Boolean(cspSafeRemoteImage(e.rec?.image)));
+  const cspOther = lazadaInputs.filter(e => !cspSafeRemoteImage(e.rec?.image));
+  const prioritizedLazadaInputs = [
+   ...prioritizeLivePlatformEntries(cspReady),
+   ...prioritizeLivePlatformEntries(cspOther)
+  ].slice(0, Math.max(LIVE_DEALS_PER_PLATFORM + 60, 210));
+  lazadaInputs.splice(0, lazadaInputs.length, ...prioritizedLazadaInputs);
  }
 
  // 3. Prepare Shopee extra candidates from shopee-history-candidates.json + gate lookup map for verified listing_price_vnd.
@@ -3368,7 +3387,27 @@ export async function exportStudioBundle({
   shopeeExtraInputs.splice(0, shopeeExtraInputs.length, ...interleavedShopeeExtra, ...dedupedRest);
  }
 
- // 4. Prepare TikTok Tier C candidates from tiktok-watch.json.
+ // 4. Prepare TikTok candidates: deep deals >= 30% từ at-deep-deals.json (khi nguồn có, 0 dòng thì không bịa) + Tier C từ tiktok-watch.json.
+ const tiktokDeepInputs = [];
+ const seenTiktokDeepIds = new Set();
+ const seenTiktokDeepGoPaths = new Set();
+ for (const rec of normalizeAtDeepLiveRecords(atDeepData, {platforms: ['tiktokshop'], now, maxSourceAgeMs}).records) {
+  const obsMs = parseTimeMs(rec.observed_at);
+  if (!hasValid24hWindow(obsMs)) continue;
+  const route = extractRouteForRecord(rec, routeMap);
+  if (!route || !allowedMarketplaceImageUrl(rec.image, 'tiktokshop')) continue;
+  const ttName = String(rec.name ?? rec.title ?? '');
+  if (FORBIDDEN_TEXT_RE.test(ttName) || RED_BANNER_TITLE_RE.test(ttName) || isExcludedJunkSku(rec) || isChildrenBook(ttName)) continue;
+  const dedupId = String(rec.id ?? rec.product_id ?? route.goPath);
+  if (seenTiktokDeepIds.has(dedupId) || seenTiktokDeepGoPaths.has(route.goPath)) continue;
+  seenTiktokDeepIds.add(dedupId);
+  seenTiktokDeepGoPaths.add(route.goPath);
+  tiktokDeepInputs.push({rec, route});
+ }
+ if (tiktokDeepInputs.length > 1) {
+  const prioritizedTiktokDeep = prioritizeLivePlatformEntries(tiktokDeepInputs).slice(0, Math.max(LIVE_DEALS_PER_PLATFORM + 60, 210));
+  tiktokDeepInputs.splice(0, tiktokDeepInputs.length, ...prioritizedTiktokDeep);
+ }
  const tiktokInputs = [];
  for (const rec of loadRecords(tiktokData)) {
   if (rec?.fixtureOnly === true || rec.priceKind !== 'LISTING' || rec.dealEligible !== false || rec.listing_tier !== 'C') continue;
@@ -3420,11 +3459,16 @@ export async function exportStudioBundle({
   const img = await harvestProductImage(entry.rec.image, 'tiktokshop', harvestOpts);
   return img ? {...entry, img} : null;
  });
+ const harvestedTiktokDeep = await runPool(tiktokDeepInputs, concurrency, async entry => {
+  const img = await harvestProductImage(entry.rec.image, 'tiktokshop', harvestOpts);
+  return img ? {...entry, img} : null;
+ });
 
  // Ensure >= 12 Shopee verified items AND >= 8 student deals < 50k when available in source.
  const validExisting = harvestedExisting.filter(Boolean);
  const validLazada = harvestedLazada.filter(Boolean);
  const validTiktok = harvestedTiktok.filter(Boolean);
+ const validTiktokDeep = harvestedTiktokDeep.filter(Boolean);
  const shopeeCountOnShelf = validExisting.filter(x => x.plat === 'shopee').length;
  const under50kExistingCount = validExisting.filter(x => x.item.priceVnd > 0 && x.item.priceVnd < 50000).length;
  // 29/11: Shopee was topped up only to 18 in total while the candidate file holds thousands with real images and verified routes (customer saw Shopee 18 vs Tiki 62).
@@ -6309,7 +6353,7 @@ export async function exportStudioBundle({
  }
 
  const liveLazada = [];
- for (const entry of [...validExisting.filter(x => x.plat === 'lazada'), ...validLazada]) {
+ for (const entry of prioritizeLivePlatformEntries([...validExisting.filter(x => x.plat === 'lazada'), ...validLazada])) {
   const srcIso = entry.item ? entry.item.source.checkedAt : entry.rec.observed_at;
   const obsIso = observedStamp(entry.img.verifiedAt) ?? srcIso;
   if (!liveAgeOk(obsIso)) continue;
@@ -6335,6 +6379,25 @@ export async function exportStudioBundle({
  }
 
  const liveTiktok = [];
+ for (const entry of prioritizeLivePlatformEntries(validTiktokDeep)) {
+  const srcIso = new Date(parseTimeMs(entry.rec.observed_at)).toISOString();
+  const obsIso = observedStamp(entry.img.verifiedAt) ?? srcIso;
+  if (!liveAgeOk(obsIso)) continue;
+  const rawLiveTtId = String(entry.rec.id ?? '');
+  const normLiveTtId = /^tiktokshop:[^:]+$/i.test(rawLiveTtId)
+   ? rawLiveTtId.replace(/^tiktokshop:/i, 'tiktokshop:tiktok.com:')
+   : rawLiveTtId;
+  const row = makeLiveDealMulti({
+   id: normLiveTtId, platformKey: 'tiktokshop', name: entry.rec.name, category: entry.rec.category,
+   priceVnd: entry.rec.price_vnd, listingPriceVnd: entry.rec.listing_price_vnd ?? null,
+   discountRate: entry.rec.sale_pct_declared, salePctDeclared: entry.rec.sale_pct_declared,
+   dealTier: 'B', route: entry.route, localImagePath: entry.img.localPath,
+   observedAtIso: obsIso, sourceUpdatedAtIso: srcIso,
+   sourceUrl: resolveDealSourceUrl(entry.rec, 'tiktokshop', entry.route)
+  });
+  if (row && !liveTiktok.some(x => x.id === row.id)) liveTiktok.push(row);
+  if (liveTiktok.length >= LIVE_DEALS_PER_PLATFORM) break;
+ }
  const sortedValidTiktok = [...validTiktok].sort((a, b) => {
   const pa = Number(a.rec.listingPrice || 0), pb = Number(b.rec.listingPrice || 0);
   const ba = pa >= 100000 && pa <= 1500000 ? 0 : (pa >= 50000 ? 1 : 2);
@@ -6342,6 +6405,7 @@ export async function exportStudioBundle({
   return ba - bb || Number(b.rec.units_sold || 0) - Number(a.rec.units_sold || 0);
  });
  for (const entry of sortedValidTiktok) {
+  if (liveTiktok.length >= LIVE_DEALS_PER_PLATFORM) break;
   const srcIso = new Date(parseTimeMs(entry.rec.checked_at ?? entry.rec.observed_at)).toISOString();
   const obsIso = observedStamp(entry.img.verifiedAt) ?? srcIso;
   if (!liveAgeOk(obsIso)) continue;
@@ -6357,7 +6421,7 @@ export async function exportStudioBundle({
    observedAtIso: obsIso, sourceUpdatedAtIso: srcIso,
    sourceUrl: resolveDealSourceUrl(entry.rec, 'tiktokshop', entry.route)
   });
-  if (row) liveTiktok.push(row);
+  if (row && !liveTiktok.some(x => x.id === row.id)) liveTiktok.push(row);
  }
 
  const liveTiki = [];
