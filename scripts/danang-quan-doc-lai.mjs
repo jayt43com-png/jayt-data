@@ -1,0 +1,48 @@
+// 09/12: doc lai trang nguon cua quan Da Nang (quan_an_60, cafe_40_argon). Ten quan VA (cau trich hoac dia chi) con tren trang thi gia han ngay doc;
+// khong con thi giu ngay cu, menuShelfRows tu bo sau 14 ngay. 05/12 ca 75 quan roi khoi web vi khong ai doc lai nguon tu 21/11.
+import {readFileSync, writeFileSync} from 'node:fs';
+import {fileURLToPath} from 'node:url';
+
+const CAFE_DAYS = 30;
+export const fold = value => String(value ?? '').normalize('NFD').replace(/\p{M}/gu, '').replace(/đ/gi, 'd').toLowerCase().replace(/[^a-z0-9]+/g, ' ').trim();
+export const pageText = html => fold(String(html).replace(/<script[\s\S]*?<\/script>/gi, ' ').replace(/<[^>]+>/g, ' ').replace(/&#(\d+);/g, (_, code) => String.fromCodePoint(+code)).replace(/&amp;/g, '&'));
+const has = (page, part) => part.length >= 5 && page.includes(part);
+
+export function stillListed(row, page) {
+ const name = fold(String(row.name).replace(/\(.*?\)/g, ' ').split(/ [–-] /)[0]);
+ const address = fold(String(row.address ?? row.address_approx ?? '').split(',')[0].replace(/^Số /, ''));
+ return has(page, name) && (has(page, fold(row.source_quote)) || has(page, address));
+}
+
+export function refresh(rows, pages, now = Date.now()) {
+ let renewed = 0;
+ const out = rows.map(row => {
+  const usable = row.verified === true || row.verification_status === 'DA_XAC_MINH';
+  if (!usable || !stillListed(row, pages.get(row.source_url) ?? '')) return row;
+  renewed++;
+  const at = new Date(now).toISOString();
+  return row.verification_status ? {...row, verified_at: at, expires_at: new Date(now + CAFE_DAYS * 86400000).toISOString()} : {...row, observed_at: at};
+ });
+ return {rows: out, renewed, total: rows.length};
+}
+
+async function read(url) {
+ try {
+  const res = await fetch(url, {headers: {'user-agent': 'Mozilla/5.0 (compatible; JayT-data)'}, signal: AbortSignal.timeout(25000)});
+  return res.ok ? pageText(await res.text()) : '';
+ } catch { return ''; }
+}
+
+if (process.argv[1] === fileURLToPath(import.meta.url)) {
+ const files = [['quan_an_60', rows => '[\n' + rows.map(row => JSON.stringify(row)).join(',\n') + '\n]\n'], ['cafe_40_argon', rows => JSON.stringify(rows, null, 2) + '\n']];
+ let food = 0;
+ for (const [name, print] of files) {
+  const path = fileURLToPath(new URL(`../data/danang/${name}.json`, import.meta.url)), rows = JSON.parse(readFileSync(path, 'utf8')), pages = new Map();
+  for (const url of new Set(rows.map(row => row.source_url).filter(url => /^https:/.test(url ?? '')))) pages.set(url, await read(url));
+  const done = refresh(rows, pages);
+  console.log(`${name}: ${done.renewed}/${done.total} quan con tren nguon; ${[...pages.values()].filter(Boolean).length}/${pages.size} trang doc duoc`);
+  if (done.renewed) writeFileSync(path, print(done.rows));
+  if (name === 'quan_an_60') food = done.renewed;
+ }
+ if (food < 40) { console.error(`LOI: chi ${food} quan an con doc lai duoc (can 40)`); process.exitCode = 1; }
+}

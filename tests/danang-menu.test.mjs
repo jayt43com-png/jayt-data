@@ -1,4 +1,4 @@
-﻿import assert from 'node:assert/strict';
+import assert from 'node:assert/strict';
 import {test} from 'node:test';
 import {normalizeFood, normalizeCafeResearch, normalizeCafeArgon, matchOsm, OLD_SOURCE_HOSTS} from '../lib/danang-menu.mjs';
 
@@ -30,7 +30,8 @@ test('argon cafes: only DA_XAC_MINH and unexpired; range text parsed to numbers 
  assert.deepEqual(out.price_range, {min: 39000, max: 65000, unit: 'ly', source_url: 'https://thecoffeehouse.com/', observed_at: '2026-11-09T17:00:00.000Z'});
  assert.deepEqual(out.attributes, ['o_cam', 'wifi_manh', 'may_lanh', 'yen_tinh']);
  assert.equal(normalizeCafeArgon({...row, verification_status: 'CHUA_XAC_MINH'}, Date.parse('2026-11-21T00:00:00Z')), null);
- assert.equal(normalizeCafeArgon(row, Date.parse('2026-12-11T00:00:00Z')), null);
+ assert.equal(normalizeCafeArgon(row, Date.parse('2026-12-11T00:00:00Z')).price_range, null); // 09/12: qua han doc lai: con 30 ngay, khong in gia
+ assert.equal(normalizeCafeArgon(row, Date.parse('2027-01-20T00:00:00Z')), null);
 });
 test('matchOsm: accent-insensitive name match plus street number; two different branches never collapse into one', () => {
  const venues = [{id: 'a', name: 'Mi Quang Ba Mua', address: 'Số 19 Đường Trần Bình Trọng'}, {id: 'b', name: 'Highlands Coffee', address: 'Số 268 Võ Nguyên Giáp'}, {id: 'c', name: 'Highlands Coffee', address: 'Số 1 Bạch Đằng'}];

@@ -1,0 +1,35 @@
+name: Doc lai nguon quan Da Nang
+
+on:
+  schedule:
+    - cron: '20 21 * * 1,4'
+  workflow_dispatch:
+
+permissions: {}
+
+concurrency:
+  group: danang-quan-doc-lai
+  cancel-in-progress: false
+
+jobs:
+  doc-lai:
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    permissions:
+      contents: write
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '22'
+      - run: node --test tests/danang-quan-doc-lai.test.mjs
+      - run: node scripts/danang-quan-doc-lai.mjs
+      - name: Luu ngay doc moi
+        run: |
+          git config user.name "github-actions[bot]"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          git add data/danang/quan_an_60.json data/danang/cafe_40_argon.json
+          git diff --cached --quiet && exit 0
+          git commit -m "data: doc lai nguon quan Da Nang [skip ci]"
+          for i in 1 2 3; do git push && exit 0; git pull --rebase; done
+          exit 1
