@@ -45,3 +45,8 @@ test('books-only drop now ALWAYS blocks (the 6 h allowance was removed 17/11 onc
  const stale = {...live, generatedAt: '2026-11-17T00:00:00Z'};
  assert.deepEqual(snapshotRegressionGate(snap({b: 10}), stale, {payloadBytes: 1, now: Date.parse('2026-11-17T07:00:00Z')}).failures, ['books_drop']);
 });
+
+test('payload: growth past the design cap passes when deals grew (08/12 deals first), hard limit still blocks', () => {
+ assert.equal(snapshotRegressionGate(snap({d: 331}), {counts: {...live.counts, deals: 189}, payload_bytes: 6900000}, {payloadBytes: 7395258}).status, 'PASS');
+ assert.deepEqual(snapshotRegressionGate(snap({d: 331}), {counts: {...live.counts, deals: 189}, payload_bytes: 6900000}, {payloadBytes: 9000000}).failures, ['payload']);
+});
