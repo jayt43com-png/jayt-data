@@ -1,12 +1,16 @@
 name: JayT AT deep deal probe
 
 # 08/12 TĐH: thăm dò (chỉ đọc) AccessTrade datafeeds từ IP GitHub: mỗi sàn lấy được bao nhiêu món giảm >= 30% khi lật nhiều trang.
+# Mở rộng mode=tiktok_deep_deals (chỉ đọc, không push) để chạy kiểm chứng trực tiếp tiktok-deep-deals-cloud.mjs + at-deep-deals-job.mjs.
 on:
   workflow_dispatch:
     inputs:
       pages:
         description: 'Số trang mỗi sàn (200 món/trang)'
         default: '10'
+      mode:
+        description: 'Chế độ chạy: probe (mặc định) hoặc tiktok_deep_deals'
+        default: 'probe'
 
 permissions:
   contents: read
@@ -18,6 +22,7 @@ jobs:
     env:
       ACCESSTRADE_API_TOKEN: ${{ secrets.ACCESSTRADE_API_TOKEN }}
       PROBE_PAGES: ${{ inputs.pages }}
+      PROBE_MODE: ${{ inputs.mode || 'probe' }}
     steps:
       - uses: actions/checkout@v4
         with:
@@ -25,10 +30,37 @@ jobs:
       - uses: actions/setup-node@v4
         with:
           node-version: '24'
-      - run: node scripts/at-deep-deal-probe.mjs
+      - name: Run AT datafeed probe (default)
+        if: ${{ inputs.mode != 'tiktok_deep_deals' }}
+        run: node scripts/at-deep-deal-probe.mjs
+      - name: Run TikTok Shop deep deals cloud check (read-only)
+        if: ${{ inputs.mode == 'tiktok_deep_deals' }}
+        run: |
+          node --test tests/tiktok-deep-deals-cloud.test.mjs tests/at-scan-live-pool.test.mjs tests/at-deep-deals-catalog.test.mjs
+          mkdir -p state/at-scan state/out
+          if git ls-remote --exit-code --heads origin at-scan >/dev/null 2>&1; then
+            git fetch --depth=1 origin at-scan
+            for f in $(git ls-tree --name-only origin/at-scan state/at-scan/ 2>/dev/null || true); do
+              git show "origin/at-scan:$f" > "$f" || true
+            done
+            if git cat-file -e origin/at-scan:state/out/community-cloud.json 2>/dev/null; then
+              git show origin/at-scan:state/out/community-cloud.json > state/out/community-cloud.json
+            fi
+          fi
+          node scripts/tiktok-deep-deals-cloud.mjs \
+            --out-scan state/at-scan/tiktok.com.json \
+            --out-history state/at-scan/tiktok-price-history.jsonl \
+            --out-deep-deals state/out/at-deep-deals.json \
+            --scan-dir state/at-scan \
+            --candidates state/out/tiktok-history-candidates.json \
+            --community state/out/community-cloud.json
       - uses: actions/upload-artifact@v4
         if: always()
         with:
           name: at-deep-probe-${{ github.run_id }}
-          path: state/cloud-deploy/at-deep-probe.json
+          path: |
+            state/cloud-deploy/at-deep-probe.json
+            state/at-scan/tiktok.com.json
+            state/out/at-deep-deals.json
+          if-no-files-found: ignore
           retention-days: 14
