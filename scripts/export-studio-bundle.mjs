@@ -784,6 +784,16 @@ export function isValidRouteEntry(route) {
 }
 
 /** Build a verified route entry from aff_link and destination_url, returning null if invalid. */
+export const HIGHLANDS_ZALO_GO = '/go/brand-highlands-zalo';
+// Hỏi đúng trang JayT (không theo chuyển tiếp, không chạm tracker): đường /go có trả 30x về go.isclix.com không.
+export async function brandGoRedirects(goPath, {origin = process.env.JAYT_SITE_ORIGIN || 'https://jayt43.com', fetchImpl = globalThis.fetch} = {}) {
+ try {
+  const r = await fetchImpl(origin + goPath, {redirect: 'manual', signal: AbortSignal.timeout(8000)});
+  const loc = r.headers?.get?.('location') || '';
+  return r.status >= 301 && r.status <= 308 && new URL(loc, origin).hostname === 'go.isclix.com';
+ } catch { return false; }
+}
+
 export function makeVerifiedRoute(affLink, destinationUrl, platform) {
  if (!isValidSnapshotAffLink(affLink) || !isValidSnapshotDestUrl(destinationUrl)) return null;
  try {
@@ -7094,6 +7104,11 @@ export async function exportStudioBundle({
    const phGo = snapshot.__evoucherRoutes?.pizzahut;
    if (phGo && Array.isArray(vpDoc.items)) {
     for (const it of vpDoc.items) if (it && it.chain_id === 'pizza-hut' && !it.go_path && !it.goPath) it.go_path = phGo;
+   }
+   // 08/12 Chủ tịch: ưu đãi Highlands lấy mã qua Zalo mini app -> nút nhận mã đi link chương trình AccessTrade 'Highlands Redeem Zalo' (6709203674879803188),
+   // không đi trang blog nguồn. Chỉ gắn khi /go/brand-highlands-zalo trên web đang chuyển tiếp thật (Worker cũ trả 503 theo lịch mã tháng 10).
+   if (Array.isArray(vpDoc.items) && vpDoc.items.some(it => it && it.chain_id === 'highlands' && !it.go_path && !it.goPath) && await brandGoRedirects(HIGHLANDS_ZALO_GO)) {
+    for (const it of vpDoc.items) if (it && it.chain_id === 'highlands' && !it.go_path && !it.goPath) it.go_path = HIGHLANDS_ZALO_GO;
    }
    venuePromos = attachVenuePromosToDanang(snapshot, vpDoc, {now}).activePromos;
    try {
