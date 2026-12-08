@@ -228,6 +228,8 @@ jobs:
           if [ $c -ne 0 ]; then exit $c; fi
           # 08/12: soat gia dang treo + con hang tren trang san truoc khi ghi D1 (bo deal het hang / gia tang > 5%)
           node scripts/live-deal-verify.mjs "$B" state/cloud/live-deal-verify.json 2>&1 | tail -n 7 | tee -a "$GITHUB_STEP_SUMMARY"; echo "live-deal-verify exit=${PIPESTATUS[0]}"
+          # 08/12: ma Tiki theo tung mon (API promotion/rules) -> best_coupon + gia sau ma (chi ma ai cung dung)
+          node scripts/tiki-product-coupons.mjs "$B" state/cloud/tiki-product-coupons.json 2>&1 | tail -n 2 | tee -a "$GITHUB_STEP_SUMMARY"; echo "tiki-product-coupons exit=${PIPESTATUS[0]}"
           node scripts/publish-live-deals-multi.mjs "$B" 2>&1 | tail -n 3; c=${PIPESTATUS[0]}; echo "live-deals-multi exit=$c"; [ $c -ne 0 ] && bad=1
           node scripts/publish-d1-enrich.mjs "$B" 2>&1 | tail -n 3; c=${PIPESTATUS[0]}; echo "d1-enrich exit=$c"; [ $c -ne 0 ] && bad=1
           node scripts/deal-gallery-job.mjs --bundle "$B" 2>&1 | tail -n 2; echo "deal-gallery exit=${PIPESTATUS[0]}"
@@ -288,6 +290,7 @@ jobs:
             v2/jayt-data/state/cloud/vong-cloud-gate-report.json
             v2/jayt-data/state/cloud/inbox-freshness.json
             v2/jayt-data/state/cloud/live-deal-verify.json
+            v2/jayt-data/state/cloud/tiki-product-coupons.json
             v2/bundle-out/data/site-snapshot-bundle.json
           if-no-files-found: warn
           retention-days: 7
