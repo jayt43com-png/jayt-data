@@ -112,11 +112,9 @@ export function applyResults(deals, results, nowIso) {
     if (DROP.has(v) && !platformBlocked) { s.bo++; s.lyDo[v] = (s.lyDo[v] || 0) + 1; continue; }
     if (v === 'dung') {
       s.dung++;
+      // Khong doi priceVnd: final_price_view (ghep ma) da tinh theo gia nay o buoc export; chi ghi gia trang de doi chieu.
       const out = {...d, verifiedAt: nowIso};
-      if (x.j.pagePrice && x.j.pagePrice < num(d.priceVnd)) {
-        out.priceVnd = x.j.pagePrice;
-        if (num(d.listingPriceVnd)) out.discountRate = Math.round((1 - x.j.pagePrice / d.listingPriceVnd) * 100);
-      }
+      if (x.j.pagePrice) out.verifiedPriceVnd = x.j.pagePrice;
       kept.push(out); continue;
     }
     s.khongSoatDuoc++; kept.push(d);

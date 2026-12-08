@@ -44,7 +44,7 @@ test('verifyBundle: bo deal sai, giu deal dung (gia giam thi cap nhat), san khon
   const bundle = {liveDealsMulti: [deal('a', 'CellphoneS'), deal('b', 'CellphoneS'), deal('c', 'CellphoneS'), deal('s', 'Shopee')]};
   const {kept, report} = await verifyBundle(bundle, {fetcher, now: new Date('2026-12-08T10:00:00Z')});
   assert.deepEqual(kept.map((d) => d.id), ['a', 's']);
-  assert.equal(kept[0].priceVnd, 90000); assert.equal(kept[0].discountRate, 55); assert.equal(kept[0].verifiedAt, '2026-12-08T10:00:00.000Z');
+  assert.equal(kept[0].priceVnd, 100000); assert.equal(kept[0].verifiedPriceVnd, 90000); assert.equal(kept[0].discountRate, 50); assert.equal(kept[0].verifiedAt, '2026-12-08T10:00:00.000Z');
   assert.equal(kept[1].verifiedAt, undefined);
   assert.deepEqual(report.perPlatform.CellphoneS.lyDo, {'het-hang': 1, 'gia-tang': 1});
   assert.equal(report.perPlatform.Shopee.nguon, 'chua-soat-trang');
