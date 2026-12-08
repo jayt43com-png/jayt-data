@@ -4,7 +4,7 @@ import {createRequire} from 'node:module';
 import {readFile} from 'node:fs/promises';
 import {copyGate, honestyGate} from '../lib/copy-gate.mjs';
 import {normalizeClickHistory, recordLocalClick, detectPostClickBetterDeal, recordLocalLookup,
- buildMonthlySmartRecap, createLocalRetention} from '../lib/post-click-retention.mjs';
+ buildMonthlySmartRecap, createLocalRetention, adaptSnapshotForPersonalization} from '../lib/post-click-retention.mjs';
 import {schemaErrors} from '../lib/site-snapshot.mjs';
 import schema from '../config/site-snapshot-v1.schema.json' with {type: 'json'};
 const require = createRequire(import.meta.url);
@@ -646,7 +646,11 @@ test('newly checked voucher alerts retain older price time and history survives 
 
 test('the repository snapshot is consumed without filling empty shelves with fixture facts', async () => {
  const snapshot = JSON.parse(await readFile(new URL('../src/site-snapshot.json', import.meta.url), 'utf8'));
- assert.deepEqual(schemaErrors(snapshot, schema), []);
+ const adapted = adaptSnapshotForPersonalization(snapshot);
+ assert.deepEqual(schemaErrors(adapted, schema), []);
+ assert.ok(snapshot.shelves[0].items.some(item => Object.hasOwn(item, 'deal_bucket')));
+ assert.ok(snapshot.shelves[0].items.some(item => Object.hasOwn(item, 'shop_id')));
+ assert.deepEqual(adapted.shelves[0].items, snapshot.shelves[0].items);
  const before = JSON.stringify(snapshot), now = Date.parse(snapshot.generatedAt);
  const adapter = createLocalRetention({storage: () => { throw Error('SecurityError'); }, now: () => now});
  const result = adapter.update(snapshot);
@@ -657,4 +661,32 @@ test('the repository snapshot is consumed without filling empty shelves with fix
  assert.ok(honestyGate({...result.recap, kind: 'monthly-recap'}, {snapshot, localState: {}, now}));
  assert.equal(JSON.stringify(snapshot), before);
  adapter.dispose();
+});
+
+test('schema and adapter accept deal_bucket, shop_id, category, unit, quantity and reject invalid or unknown deal fields', () => {
+ const {current} = fixture();
+ const deal = current.shelves[0].items[0];
+ for (const [deal_bucket, shop_id] of [
+  ['book', '293308941'], ['under65k', null], ['tech_150_600', 987654],
+  ['essential_80_350', 'shop-abc'], ['other', '123456']
+ ]) {
+  const sample = structuredClone(current);
+  Object.assign(sample.shelves[0].items[0], {deal_bucket, shop_id, category: 'Phụ kiện', unit: 'ml', quantity: 500});
+  assert.deepEqual(schemaErrors(sample, schema), []);
+  assert.deepEqual(schemaErrors(adaptSnapshotForPersonalization(sample), schema), []);
+ }
+ for (const bad of [
+  {deal_bucket: 'unknown_bucket'},
+  {shop_id: true},
+  {shop_id: '<script>'},
+  {quantity: 0},
+  {category: 'https://evil.example/x'},
+  {unknown_junk_field: 'nope'}
+ ]) {
+  const sample = structuredClone(current);
+  Object.assign(sample.shelves[0].items[0], bad);
+  assert.ok(schemaErrors(sample, schema).length > 0, `expected schema error for ${JSON.stringify(bad)}`);
+  assert.ok(schemaErrors(adaptSnapshotForPersonalization(sample), schema).length > 0, `expected adapter schema error for ${JSON.stringify(bad)}`);
+ }
+ assert.equal(Object.hasOwn(deal, 'deal_bucket'), false);
 });

@@ -494,6 +494,11 @@
      "condition": {"type": "string", "enum": ["used", "used_activated"]},
      "condition_label": {"type": "string", "enum": ["Hàng cũ", "Hàng cũ đã kích hoạt"]},
      "category_id": {"$ref": "#/$defs/text"},
+     "category": {"$ref": "#/$defs/text"},
+     "unit": {"$ref": "#/$defs/text"},
+     "quantity": {"type": "number", "minimum": 0.001},
+     "deal_bucket": {"enum": ["book", "under65k", "tech_150_600", "essential_80_350", "other"]},
+     "shop_id": {"anyOf": [{"type": "null"}, {"$ref": "#/$defs/text"}, {"type": "integer", "minimum": 1}]},
      "category_price_band": {
       "type": "object",
       "additionalProperties": false,
