@@ -340,6 +340,12 @@ test('tích hợp 5 sàn: exportStudioBundle + toD1Rows + fillD1FromBundle đẩ
    assert.equal(d1Rows.filter(r => r.platform === titlePlat).length, LIVE_DEALS_PER_PLATFORM);
   }
   assert.equal(d1Rows.filter(r => r.platform === 'TikTok').length, 5);
+  // 08/12: moi dong mang link mua cua chinh no (Worker tra /go/snapshot-* trong live_deals_multi khi snapshot D1 cham tran)
+  for (const r of d1Rows) {
+   const p = JSON.parse(r.payload);
+   assert.ok(p.route, `thieu route cho ${p.goPath}`);
+   assert.equal(validSnapshotRoute({...p.route, goPath: p.goPath, status: 'verified', fixtureOnly: false}), true);
+  }
 
   // Kiểm tra route gọn dưới trần 800 & D1 payload < 8,5 MB, không cắt deal
   const liveRoutes = extractLiveDealsRoutes(bundle, {maxRoutes: 800});

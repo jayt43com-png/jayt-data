@@ -14,11 +14,15 @@ const LIVE_DEALS_ROUTES_FILE = 'state/cloud/live-deals-routes.json';
 const MIN_PER_PLATFORM_KEEP = 0.5; // chot "khong bao gio te hon": san nao roi > 1/2 so voi lan dang co tren D1 thi KHONG ghi de san do
 export function toD1Rows(bundle, now = Date.now()) {
   const rows = [];
+  // 08/12 TDH: link mua di kem tung deal (payload.route). Snapshot D1 da cham tran (9,1 MB bi D1 tu choi, ma 7500)
+  // nen 631 link moi khong vao duoc bang tra -> /go/snapshot-* 404. Worker tra tiep route trong bang nay.
+  const routeByGo = new Map(extractLiveDealsRoutes(bundle).map((r) => [r.goPath, r]));
   for (const d of Array.isArray(bundle?.liveDealsMulti) ? bundle.liveDealsMulti : []) {
     if (!d || typeof d.id !== 'string' || !d.id || typeof d.platform !== 'string' || !d.imageRemote) continue;
     const obs = Date.parse(d.observedAt); if (!Number.isFinite(obs) || obs > now) continue;
     if (!/^\/go\/[A-Za-z0-9_-]{1,180}$/.test(String(d.goPath || ''))) continue;
-    const payload = {...d, image: d.imageRemote, media: undefined};
+    const route = routeByGo.get(d.goPath);
+    const payload = {...d, image: d.imageRemote, media: undefined, ...(route ? {route: {aff_link: route.aff_link, destination_url: route.destination_url}} : {})};
     delete payload.imageRemote; delete payload.media;
     rows.push({id: d.id, platform: d.platform, observed_at: new Date(obs).toISOString(), payload: JSON.stringify(payload)});
   }
