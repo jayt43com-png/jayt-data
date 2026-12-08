@@ -224,6 +224,8 @@ jobs:
           B="$V/bundle-out/data/site-snapshot-bundle.json"; bad=0
           rv=state/out/review-ledger.json
           if [ -f "$B" ] && { [ ! -f "$rv" ] || [ $(( $(date +%s) - $(stat -c %Y "$rv") )) -ge 43200 ]; }; then node scripts/review-ledger-job.mjs state/cloud/site-snapshot.json "$B" 2>&1 | tail -n 2; echo "review-ledger exit=${PIPESTATUS[0]}"; fi
+          # 08/12: deal giam >=30% tu nhanh at-scan phai co truoc khi xuat goi
+          git fetch -q --depth=1 origin +refs/heads/at-scan:refs/remotes/origin/at-scan && git show origin/at-scan:state/out/at-deep-deals.json > /tmp/add.json && mv /tmp/add.json state/out/at-deep-deals.json; echo "at-deep-deals exit=$?"
           node scripts/export-studio-bundle.mjs --source-root "$J" --out-dir "$V/bundle-out" 2>&1 | tail -n 5; c=${PIPESTATUS[0]}; echo "export exit=$c"
           if [ $c -ne 0 ]; then exit $c; fi
           # 08/12: soat gia dang treo + con hang tren trang san truoc khi ghi D1 (bo deal het hang / gia tang > 5%)
