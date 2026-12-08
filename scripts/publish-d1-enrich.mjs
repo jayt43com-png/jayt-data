@@ -5,7 +5,7 @@
 // Env: CLOUDFLARE_API_TOKEN(_V3), CLOUDFLARE_ACCOUNT_ID; database_id đọc từ wrangler.toml. Không in khóa.
 import {readFile, writeFile, mkdir, rename} from 'node:fs/promises';
 import {dirname} from 'node:path';
-import {enrichSnapshotFromBundle} from '../lib/d1-enrich-from-bundle.mjs';
+import {enrichSnapshotFromBundle, alignSsrHeroWithD1} from '../lib/d1-enrich-from-bundle.mjs';
 import {attachReviews} from '../lib/review-ledger.mjs';
 import {fillD1FromBundle, extractLiveDealsRoutes} from '../lib/d1-fill-from-bundle.mjs';
 
@@ -29,17 +29,21 @@ async function main() {
  const payload = JSON.parse(row.payload);
  const snap = payload.snapshot ?? payload;
  const before = (snap.shelves || []).find(s => s?.id === 'deals')?.items?.filter(x => x?.best_coupon).length ?? 0;
- const r = enrichSnapshotFromBundle(snap, bundle.snapshot ?? bundle, {now: Date.now()});
+ const nowMs = Date.now();
+ const r = enrichSnapshotFromBundle(snap, bundle.snapshot ?? bundle, {now: nowMs});
+ // 08/12 V1 (GOP 252): đồng bộ món Hero SSR với deals[0] trên D1 khi cùng id + cùng giá + còn hạn để không đổi ảnh giữa SSR và hydration.
+ const heroAlign = alignSsrHeroWithD1(snap, bundle.snapshot ?? bundle, {now: nowMs});
+ if (heroAlign.aligned) r.items++;
  // 03/12: đánh giá thật (sách Tiki, quán Foody, phim Moveek) vào D1 cùng lượt
  let rv = {books: 0, venues: 0, films: 0};
- try { rv = attachReviews(snap, JSON.parse(await readFile('state/out/review-ledger.json', 'utf8')), {now: Date.now()}); } catch {}
+ try { rv = attachReviews(snap, JSON.parse(await readFile('state/out/review-ledger.json', 'utf8')), {now: nowMs}); } catch {}
  r.items += rv.books + rv.venues + rv.films;
  // 06/12 TĐH (V2-11717) + 08/12 P0 đường mua: mang đủ route /go/snapshot-* của liveDealsMulti + mã vouchers-* 4 sàn + mẹo sang D1 (trần 8,4 MB < trần cứng 8,5 MB).
- const fill = fillD1FromBundle(payload, bundle, {now: Date.now(), maxBytes: 8.4 * 1024 * 1024});
+ const fill = fillD1FromBundle(payload, bundle, {now: nowMs, maxBytes: 8.4 * 1024 * 1024});
  r.items += Object.values(fill.vouchers).reduce((a, b) => a + b, 0) + fill.tips + fill.routes;
  const after = (snap.shelves || []).find(s => s?.id === 'deals')?.items?.filter(x => x?.best_coupon).length ?? 0;
  const text = JSON.stringify(payload);
- const info = {items: r.items, coupons: r.coupons, cross: r.cross, reviews: rv, fill, dealsWithCoupon: `${before}->${after}`, bytes: text.length, generatedAt: snap.generatedAt};
+ const info = {items: r.items, coupons: r.coupons, cross: r.cross, heroAlign, reviews: rv, fill, dealsWithCoupon: `${before}->${after}`, bytes: text.length, generatedAt: snap.generatedAt};
  if (!r.items) { console.log(JSON.stringify({status: 'NOTHING', ...info})); return; }
  if (text.length > MAX_PAYLOAD) { console.log(JSON.stringify({status: 'HELD_SIZE', ...info})); process.exitCode = 2; return; }
  if (dry || !query) { console.log(JSON.stringify({status: 'DRY_RUN', ...info})); return; }
