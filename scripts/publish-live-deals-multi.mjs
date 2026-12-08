@@ -4,8 +4,12 @@
 // Anh: dung imageRemote (CDN chinh thuc trong CSP), vi anh cuc bo /assets/deals/* cua deal moi khong co trong goi da deploy.
 // Dung: node scripts/publish-live-deals-multi.mjs <duong-dan-site-snapshot-bundle.json> [--dry-run]
 // Can env: CLOUDFLARE_API_TOKEN(_V3), CLOUDFLARE_ACCOUNT_ID; database_id doc tu wrangler.toml. Khong in khoa.
-import {readFile} from 'node:fs/promises';
+import {readFile, writeFile, mkdir, rename} from 'node:fs/promises';
+import {dirname} from 'node:path';
 import {d1Client} from './price-feed-job.mjs';
+import {extractLiveDealsRoutes} from '../lib/d1-fill-from-bundle.mjs';
+
+const LIVE_DEALS_ROUTES_FILE = 'state/cloud/live-deals-routes.json';
 
 const MIN_PER_PLATFORM_KEEP = 0.5; // chot "khong bao gio te hon": san nao roi > 1/2 so voi lan dang co tren D1 thi KHONG ghi de san do
 export function toD1Rows(bundle, now = Date.now()) {
@@ -47,7 +51,13 @@ async function main() {
       written += chunk.length;
     }
   }
-  console.log(JSON.stringify({status: skip.size ? 'PARTIAL_HELD' : 'PUBLISHED', written, byPlatform: by, heldPlatforms: [...skip], previous: curBy}));
+  const liveRoutes = extractLiveDealsRoutes(bundle);
+  if (liveRoutes.length) {
+    await mkdir(dirname(LIVE_DEALS_ROUTES_FILE), {recursive: true});
+    await writeFile(LIVE_DEALS_ROUTES_FILE + '.tmp', JSON.stringify({generatedAt: bundle.generatedAt || publishedAt, routes: liveRoutes}) + '\n');
+    await rename(LIVE_DEALS_ROUTES_FILE + '.tmp', LIVE_DEALS_ROUTES_FILE);
+  }
+  console.log(JSON.stringify({status: skip.size ? 'PARTIAL_HELD' : 'PUBLISHED', written, liveRoutes: liveRoutes.length, byPlatform: by, heldPlatforms: [...skip], previous: curBy}));
   if (skip.size) process.exitCode = 2;
 }
 if (import.meta.url === `file:///${process.argv[1].replace(/\\/g, '/')}` || process.argv[1]?.endsWith('publish-live-deals-multi.mjs')) main().catch(e => { console.error('publish-live-deals-multi FAIL', e?.message || e); process.exit(1); });

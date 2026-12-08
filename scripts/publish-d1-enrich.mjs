@@ -3,12 +3,14 @@
 // (lib/d1-enrich-from-bundle.mjs), ghi lại ĐÚNG dòng đó, chỉ khi generated_at chưa đổi (không đè bản đẩy mới hơn). Không đổi bảng.
 // Dùng: node scripts/publish-d1-enrich.mjs <site-snapshot-bundle.json> [--dry-run] [--d1-file <payload.json>]
 // Env: CLOUDFLARE_API_TOKEN(_V3), CLOUDFLARE_ACCOUNT_ID; database_id đọc từ wrangler.toml. Không in khóa.
-import {readFile} from 'node:fs/promises';
+import {readFile, writeFile, mkdir, rename} from 'node:fs/promises';
+import {dirname} from 'node:path';
 import {enrichSnapshotFromBundle} from '../lib/d1-enrich-from-bundle.mjs';
 import {attachReviews} from '../lib/review-ledger.mjs';
-import {fillD1FromBundle} from '../lib/d1-fill-from-bundle.mjs';
+import {fillD1FromBundle, extractLiveDealsRoutes} from '../lib/d1-fill-from-bundle.mjs';
 
-const MAX_PAYLOAD = 9 * 1024 * 1024;
+const MAX_PAYLOAD = 8.5 * 1024 * 1024;
+const LIVE_DEALS_ROUTES_FILE = 'state/cloud/live-deals-routes.json';
 async function main() {
  const args = process.argv.slice(2), file = args[0], dry = args.includes('--dry-run');
  const fi = args.indexOf('--d1-file'), d1File = fi > 0 ? args[fi + 1] : null;
@@ -32,9 +34,9 @@ async function main() {
  let rv = {books: 0, venues: 0, films: 0};
  try { rv = attachReviews(snap, JSON.parse(await readFile('state/out/review-ledger.json', 'utf8')), {now: Date.now()}); } catch {}
  r.items += rv.books + rv.venues + rv.films;
- // 06/12 TĐH (V2-11717): mã vouchers-* 4 sàn + mẹo của gói chưa có trên D1 -> mang sang kèm route /go (ngân sách 7,5 MB), khách production thấy đủ 5 sàn
- const fill = fillD1FromBundle(payload, bundle, {now: Date.now()});
- r.items += Object.values(fill.vouchers).reduce((a, b) => a + b, 0) + fill.tips;
+ // 06/12 TĐH (V2-11717) + 08/12 P0 đường mua: mang đủ route /go/snapshot-* của liveDealsMulti + mã vouchers-* 4 sàn + mẹo sang D1 (trần 8,4 MB < trần cứng 8,5 MB).
+ const fill = fillD1FromBundle(payload, bundle, {now: Date.now(), maxBytes: 8.4 * 1024 * 1024});
+ r.items += Object.values(fill.vouchers).reduce((a, b) => a + b, 0) + fill.tips + fill.routes;
  const after = (snap.shelves || []).find(s => s?.id === 'deals')?.items?.filter(x => x?.best_coupon).length ?? 0;
  const text = JSON.stringify(payload);
  const info = {items: r.items, coupons: r.coupons, cross: r.cross, reviews: rv, fill, dealsWithCoupon: `${before}->${after}`, bytes: text.length, generatedAt: snap.generatedAt};
@@ -43,6 +45,12 @@ async function main() {
  if (dry || !query) { console.log(JSON.stringify({status: 'DRY_RUN', ...info})); return; }
  const res = await query('UPDATE site_snapshot_current SET payload = ? WHERE id = 1 AND generated_at = ?', [text, row.generated_at]);
  const changed = Number(res?.meta?.changes ?? res?.changes ?? NaN);
+ const liveRoutes = extractLiveDealsRoutes(bundle);
+ if (liveRoutes.length) {
+  await mkdir(dirname(LIVE_DEALS_ROUTES_FILE), {recursive: true});
+  await writeFile(LIVE_DEALS_ROUTES_FILE + '.tmp', JSON.stringify({generatedAt: bundle.generatedAt || new Date().toISOString(), routes: liveRoutes}) + '\n');
+  await rename(LIVE_DEALS_ROUTES_FILE + '.tmp', LIVE_DEALS_ROUTES_FILE);
+ }
  console.log(JSON.stringify({status: changed === 0 ? 'SKIPPED_NEWER' : 'PUBLISHED', changes: Number.isFinite(changed) ? changed : null, ...info}));
 }
 main().catch(e => { console.error('publish-d1-enrich FAIL', String(e?.message || e).slice(0, 200)); process.exit(1); });
