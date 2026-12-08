@@ -12,7 +12,7 @@ name: JayT vong du lieu cloud
 #  - No Worker/Pages deploy, no git push. State lives in the Actions cache; first run seeds from release asset state-seed.
 on:
   schedule:
-    - cron: '30 */2 * * *'
+    - cron: '35 * * * *'
   workflow_dispatch:
     inputs:
       live:
@@ -21,7 +21,7 @@ on:
         default: false
 
 permissions:
-  contents: read
+  contents: write
 
 concurrency:
   group: jayt-vong-du-lieu-cloud
@@ -42,6 +42,7 @@ jobs:
       - uses: actions/checkout@v4
         with:
           path: v2/jayt-data
+          fetch-depth: 20
           persist-credentials: false
       - uses: actions/setup-node@v4
         with:
@@ -107,6 +108,9 @@ jobs:
           D1_RUN_ESTIMATE: ${{ vars.D1_RUN_ESTIMATE || '200000' }}
         working-directory: v2/jayt-data
         run: node scripts/d1-budget-guard.mjs
+      - name: Check home inbox freshness (<= 6h)
+        working-directory: v2/jayt-data
+        run: node scripts/vong-cloud-gate.mjs check-inbox --sync-from-git --max-age-hours 6 --report state/cloud/inbox-freshness.json
       - name: Feeds (same order as feed-jobs.ps1 -Execute)
         working-directory: v2/jayt-data
         env:
@@ -133,23 +137,22 @@ jobs:
           job pasgo-offer-shots node scripts/pasgo-offer-shots.mjs
           if older state/out/at-approved-campaigns.json 20; then job at-campaigns-promos node scripts/at-campaigns-promos-job.mjs; fi
           if older state/out/cross-market-lookup.json 20; then job cross-market-lookup node scripts/cross-market-lookup-job.mjs --budget-at-tiki=0 --budget-lazada=0; fi
-          job tiki-shock node scripts/tiki-shock-job.mjs
-          job tiktok-offers node scripts/tiktok-offers-job.mjs
-          job lazada-offers node scripts/lazada-offers-job.mjs
-          job community-deals node scripts/community-deals-job.mjs
-          job books-feed node scripts/books-feed-job.mjs
+          # Nhom nguon bi chan IP GitHub: bo qua tren cloud, dung tep inbox may nha (<= 6h) hoac giu D1 cu
+          for skipped in tiki-shock tiktok-offers lazada-offers community-deals books-feed lazada-catalog lazada-books; do
+            echo "$skipped skipped=ip-blocked-use-home-inbox" | tee -a "$res"
+          done
           job promo-images node scripts/promo-images-job.mjs
-          job lazada-catalog node "$V/qa/lazada-catalog-harvest.cjs"
-          job lazada-books node "$V/qa/lazada-catalog-harvest.cjs" --books --per-run 3
           job cellphones-partner-offers node scripts/cellphones-partner-offers-job.mjs
           [ -f scripts/cellphones-rating-job.mjs ] && job cellphones-rating node scripts/cellphones-rating-job.mjs
           job deal-image node scripts/deal-image-job.mjs
           echo "--- feed results"; cat "$res"
-      - name: Snapshot to D1 (cloud-feed-jobs --live --local, regression gate on)
-        id: snap
+      - name: Build candidate snapshot (--live --local --dry-publish, AT_DEEP_DEALS=1)
+        id: cand
         if: steps.budget.outputs.run_live == 'true'
         working-directory: v2/jayt-data
         env:
+          AT_DEEP_DEALS: '1'
+          GH_TOKEN: ${{ github.token }}
           JAYT_REGRESSION_GATE: 'on'
           JAYT_LISTING_PROOF: 'on'
           JAYT_REQUIRE_DEAL_IMAGES: '1'
@@ -161,8 +164,35 @@ jobs:
           node scripts/movie-poster-job.mjs >/dev/null 2>&1 || true
           lm=state/cloud/images/danang-landmark-ledger.json
           if [ ! -f "$lm" ] || [ $(( $(date +%s) - $(stat -c %Y "$lm") )) -gt 604800 ]; then node scripts/danang-landmark-photo-job.mjs >/dev/null 2>&1 || true; fi
-          timeout 4500 node scripts/cloud-feed-jobs.mjs --live --local 2>&1 | tail -n 60
-          c=${PIPESTATUS[0]}; echo "cloud-feed-jobs exit=$c"; exit $c
+          if [ -n "$GH_TOKEN" ]; then
+            auth=$(printf 'x-access-token:%s' "$GH_TOKEN" | base64 | tr -d '\n')
+            echo "::add-mask::$auth"
+            export GIT_CONFIG_COUNT=1
+            export GIT_CONFIG_KEY_0="http.${GITHUB_SERVER_URL}/.extraheader"
+            export GIT_CONFIG_VALUE_0="AUTHORIZATION: basic $auth"
+          fi
+          timeout 4500 node scripts/cloud-feed-jobs.mjs --live --local --dry-publish 2>&1 | tail -n 60
+          c=${PIPESTATUS[0]}; echo "candidate cloud-feed-jobs exit=$c"; exit $c
+      - name: Data never-worse gate (compare candidate vs current D1)
+        id: gate
+        if: steps.budget.outputs.run_live == 'true' && steps.cand.outcome == 'success'
+        working-directory: v2/jayt-data
+        env:
+          CLOUDFLARE_D1_DATABASE: ${{ vars.CLOUDFLARE_D1_DATABASE || '' }}
+        run: |
+          node scripts/vong-cloud-gate.mjs compare \
+            --candidate state/cloud/site-snapshot.json \
+            --max-drop-pct 50 \
+            --report state/cloud/vong-cloud-gate-report.json
+      - name: Publish approved candidate snapshot to D1 (gate passed, no second collection)
+        id: snap
+        if: steps.budget.outputs.run_live == 'true' && steps.gate.outputs.allow_publish == 'true'
+        working-directory: v2/jayt-data
+        env:
+          CLOUDFLARE_D1_DATABASE: ${{ vars.CLOUDFLARE_D1_DATABASE || '' }}
+        run: |
+          node scripts/publish-snapshot-d1.mjs \
+            --snapshot state/cloud/site-snapshot.json
       - name: Source health, go-live gate, deal freshness
         if: always() && steps.snap.outcome != 'skipped'
         working-directory: v2/jayt-data
@@ -172,7 +202,7 @@ jobs:
           node scripts/deal-freshness-gate.mjs 2>&1 | tail -n 5
       - name: Bundle export, live_deals_multi and d1-enrich (vong-du-lieu.ps1 order)
         id: bundle
-        if: always() && steps.snap.outcome == 'success'
+        if: steps.gate.outputs.allow_publish == 'true' && steps.snap.outcome == 'success'
         working-directory: v2/jayt-data
         run: |
           set +e
@@ -185,6 +215,36 @@ jobs:
           node scripts/publish-d1-enrich.mjs "$B" 2>&1 | tail -n 3; c=${PIPESTATUS[0]}; echo "d1-enrich exit=$c"; [ $c -ne 0 ] && bad=1
           node scripts/deal-gallery-job.mjs --bundle "$B" 2>&1 | tail -n 2; echo "deal-gallery exit=${PIPESTATUS[0]}"
           exit $bad
+      - name: Record cloud D1 write flag (state/cloud/vong-cloud-last.json)
+        if: always() && steps.gate.outputs.allow_publish == 'true' && steps.snap.outcome == 'success' && !cancelled()
+        working-directory: v2/jayt-data
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          set -e
+          node scripts/vong-cloud-gate.mjs write-flag \
+            --out state/cloud/vong-cloud-last.json \
+            --gate-report state/cloud/vong-cloud-gate-report.json \
+            --skip-minutes 50
+          tmp=$(mktemp -d)
+          trap 'rm -rf "$tmp"' EXIT
+          auth=$(printf 'x-access-token:%s' "$GH_TOKEN" | base64 | tr -d '\n')
+          echo "::add-mask::$auth"
+          hdr="http.${GITHUB_SERVER_URL}/.extraheader=AUTHORIZATION: basic $auth"
+          git -C "$tmp" init -q
+          git -C "$tmp" config user.name OPC-V2
+          git -C "$tmp" config user.email opc@jayt.local
+          git -C "$tmp" remote add origin "${GITHUB_SERVER_URL}/${GITHUB_REPOSITORY}.git"
+          if git -C "$tmp" -c "$hdr" fetch --depth=1 origin cloud-state >/dev/null 2>&1; then
+            git -C "$tmp" checkout -q -B cloud-state FETCH_HEAD
+          else
+            git -C "$tmp" checkout -q --orphan cloud-state
+          fi
+          mkdir -p "$tmp/state/cloud"
+          cp state/cloud/vong-cloud-last.json "$tmp/state/cloud/vong-cloud-last.json"
+          git -C "$tmp" add state/cloud/vong-cloud-last.json
+          git -C "$tmp" commit -q -m "vong-cloud-last $(date -u +%FT%TZ)" || true
+          git -C "$tmp" -c "$hdr" push origin cloud-state || echo "::warning::khong day duoc state/cloud/vong-cloud-last.json len nhanh cloud-state"
       - name: Save loop state
         if: always()
         uses: actions/cache/save@v4
@@ -207,6 +267,9 @@ jobs:
             v2/jayt-data/state/out/deal-freshness.json
             v2/jayt-data/state/out/price-history-health.json
             v2/jayt-data/state/cloud/results/
+            v2/jayt-data/state/cloud/vong-cloud-last.json
+            v2/jayt-data/state/cloud/vong-cloud-gate-report.json
+            v2/jayt-data/state/cloud/inbox-freshness.json
             v2/bundle-out/data/site-snapshot-bundle.json
           if-no-files-found: warn
           retention-days: 7

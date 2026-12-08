@@ -564,7 +564,48 @@ export const retainedInput = payload => {
  return withLinks.catalog?.recordsFromResolver ? {...withLinks, catalog: {...withLinks.catalog, records: payload.resolver?.catalog ?? [], recordsFromResolver: undefined}} : withLinks;
 };
 
-export async function runLive({env = process.env, fetchImpl = globalThis.fetch, root = ROOT, rewrite = geminiRewrite(fetchImpl), peakLight = false, local = false} = {}) {
+export function isD1WriteSql(sql) {
+ if (Array.isArray(sql)) return sql.some(item => isD1WriteSql(item));
+ if (sql && typeof sql === 'object') return isD1WriteSql(sql.sql ?? sql.query ?? '');
+ const text = String(sql ?? '').replace(/^(?:\s*(?:--[^\n]*\n?|\/\*[\s\S]*?\*\/))+/g, '').trim();
+ if (!text) return false;
+ return /(?:^|;)\s*(?:INSERT|UPDATE|DELETE|REPLACE|CREATE|ALTER|DROP|ATTACH|DETACH|VACUUM|REINDEX)\b/i.test(text)
+  || (/^WITH\b/i.test(text) && /\b(?:INSERT|UPDATE|DELETE|REPLACE)\b/i.test(text));
+}
+
+export function createDryPublishQuery(queryFn, {dryPublish = false, onBlocked} = {}) {
+ if (!dryPublish || !queryFn) return queryFn;
+ const emptyResult = () => Object.assign([], {results: [], success: true, meta: {changes: 0, dryPublish: true}});
+ const intercept = (target, thisArg, args) => {
+  if (isD1WriteSql(args[0])) {
+   if (typeof onBlocked === 'function') onBlocked(args[0], args.slice(1));
+   return Promise.resolve(emptyResult());
+  }
+  return Reflect.apply(target, thisArg, args);
+ };
+ return new Proxy(queryFn, {
+  apply(target, thisArg, args) { return intercept(target, thisArg, args); },
+  get(target, prop, receiver) {
+   const value = Reflect.get(target, prop, receiver);
+   if (typeof value !== 'function') return value;
+   if (prop === 'bind' || prop === 'call' || prop === 'apply') return value.bind(receiver);
+   return function (...args) { return intercept(value, target, args); };
+  }
+ });
+}
+
+export function resolveSnapshotPublish(queryFn, {dryPublish = false} = {}) {
+ return dryPublish ? null : queryFn;
+}
+
+export function parseCloudCliArgs(argv = process.argv) {
+ const mode = argv[2];
+ const flags = argv.slice(3);
+ need(['--live', '--fixtures'].includes(mode) && flags.every(flag => ['--peak-light', '--local', '--dry-publish'].includes(flag)), 'CLOUD_MODE_REQUIRED');
+ return {mode, peakLight: flags.includes('--peak-light'), local: flags.includes('--local'), dryPublish: flags.includes('--dry-publish')};
+}
+
+export async function runLive({env = process.env, fetchImpl = globalThis.fetch, root = ROOT, rewrite = geminiRewrite(fetchImpl), peakLight = false, local = false, dryPublish = false} = {}) {
  for (const key of ['ACCESSTRADE_API_TOKEN', 'CLOUDFLARE_API_TOKEN', 'CLOUDFLARE_ACCOUNT_ID']) need(env[key]?.trim(), 'CLOUD_SECRET_MISSING');
  need(!/[\r\n]/.test(env.ACCESSTRADE_API_TOKEN), 'CLOUD_SECRET_INVALID');
  const config = await readFile('wrangler.toml', 'utf8');
@@ -573,9 +614,10 @@ export async function runLive({env = process.env, fetchImpl = globalThis.fetch, 
  // Resolve the transport at call time so final D1 reads/writes share the run budget.
  const rawFetch = fetchImpl;
  // Local runs give the D1 reads/writes their own per-call timeout instead of the (possibly spent) feed-collection budget.
- const query = d1Client(cloudEnv, (...args) => (local ? rawFetch : fetchImpl)(...args));
+ const rawQuery = d1Client(cloudEnv, (...args) => (local ? rawFetch : fetchImpl)(...args));
+ const query = createDryPublishQuery(rawQuery, {dryPublish});
  // Queue is scanned before general feed collection, once per SKU per UTC day.
- if (env.UNKNOWN_LINK_INGEST_ENABLED === 'true') {
+ if (!dryPublish && env.UNKNOWN_LINK_INGEST_ENABLED === 'true') {
   try { await runUnknownPriceQueue({query, env, fetchImpl: rawFetch}); }
   catch { /* Intake storage outages do not suppress established feeds. */ }
   try { await runDeeplinkQueue({execute: true, query, env, fetchImpl: rawFetch}); }
@@ -1016,15 +1058,15 @@ export async function runLive({env = process.env, fetchImpl = globalThis.fetch, 
   const copyDeadline = Date.now() + 15000;
   const input = lightMode ? merged : await prepareCopyVariants(merged, buildSnapshot(merged, {now}).copy, {
    rewrite: args => { need(Date.now() < copyDeadline, 'CLOUD_COPY_BUDGET_HELD'); return rewrite(args); }, apiKey: env.GEMINI_API_KEY ?? ''});
-  const publishedSnapshot = await runBuildSnapshot({input, now, outputFile: join(root, 'site-snapshot.json'), routesFile: join(root, 'snapshot-routes.json'), publish: query, retainInput: true, optimizedOutputFile: 'state/out/coupons-optimized.json', failedPlatforms: cloudResult.failedPlatforms,
+  const publishedSnapshot = await runBuildSnapshot({input, now, outputFile: join(root, 'site-snapshot.json'), routesFile: join(root, 'snapshot-routes.json'), publish: resolveSnapshotPublish(query, {dryPublish}), retainInput: true, optimizedOutputFile: 'state/out/coupons-optimized.json', failedPlatforms: cloudResult.failedPlatforms,
    retainedPlatforms: retainedSnapshotPlatforms(buildSnapshot(previousInput ?? {}, {now}), buildSnapshot(merged, {now}), cloudResult.failedPlatforms),
    inputOutputFile: join(root, 'snapshot-input.json'), light: light ? {selected: light.selected, checked: light.checked, elapsedMs: light.elapsedMs,
     missingAdapters: light.prices.filter(row => row?.reason === 'PRICE_ADAPTER_MISSING').length,
     unconfirmedPrices: light.selected - light.checked,
     priceSourceContract: {status: 'NEEDS_DATA', assumption: 'GIẢ ĐỊNH: Product/Offer JSON-LD theo source-audit; cần xác minh trang sản phẩm thật của Shopee, Lazada, TikTok Shop và CellphoneS.'}} : undefined});
-  cloudResult.dailyPicks = await publishMorningPicks(merged, query, {now});
+  cloudResult.dailyPicks = dryPublish ? {skipped: true, reason: 'DRY_PUBLISH', published: 0} : await publishMorningPicks(merged, query, {now});
   // Hourly Actions feed: morning only; disable with JAYT_MORNING_BULLETIN=off.
-  if (env.JAYT_MORNING_BULLETIN !== 'off') {
+  if (!dryPublish && env.JAYT_MORNING_BULLETIN !== 'off') {
    const outbox = morningOutbox(input, publishedSnapshot, {now, channel: env.JAYT_NOTIFICATION_CHANNEL});
    const rows = outbox.filter(row => row.type === 'daily_picks');
    if (rows.length) {
@@ -1053,8 +1095,8 @@ export async function runLive({env = process.env, fetchImpl = globalThis.fetch, 
 // evaluation made the later dynamic import of snapshot-gate wait for this very evaluation (exit 13, unsettled await).
 async function cliMain() {
  try {
-  need(['--live', '--fixtures'].includes(process.argv[2]) && process.argv.slice(3).every(flag => ['--peak-light', '--local'].includes(flag)), 'CLOUD_MODE_REQUIRED');
-  if (process.argv[2] === '--fixtures') {
+  const cli = parseCloudCliArgs(process.argv);
+  if (cli.mode === '--fixtures') {
    const root = 'state/cloud-fixtures'; await mkdir(root, {recursive: true});
    const result = spawnSync(process.execPath, ['--test', 'scripts/resolver-wiring-gate.mjs', 'tests/cloud-feed-jobs.test.mjs', 'tests/coupon-snapshot.test.mjs',
     'tests/deal-selector.test.mjs', 'tests/venue-source-job.test.mjs', 'tests/peak-sale-shield.test.mjs'], {encoding: 'utf8'});
@@ -1062,8 +1104,11 @@ async function cliMain() {
    await save(join(root, 'status.json'), {fixtureOnly: true, network: 'FORBIDDEN', exitCode: result.status, writes: 0});
    console.log('Fixture exit:', result.status); process.exitCode = result.status === 0 ? 0 : 1;
   } else {
-   const result = await runLiveCommand({peakLight: process.argv.includes('--peak-light'), local: process.argv.includes('--local')}, runLive);
-   if (result.publication !== 'PUBLISHED') process.exitCode = 1;
+   const result = await runLiveCommand(
+    {peakLight: cli.peakLight, local: cli.local, dryPublish: cli.dryPublish},
+    opts => runLive({...opts, dryPublish: opts?.dryPublish ?? cli.dryPublish})
+   );
+   if (result.publication !== 'PUBLISHED' && !(cli.dryPublish && result.publication === 'DRY_PUBLISH')) process.exitCode = 1;
   }
  } catch (error) {
   if (process.argv[2] === '--live') {
