@@ -13,6 +13,8 @@ permissions:
 
 jobs:
   kich:
+    # live=true ghi de kill switch trong vong-du-lieu-cloud.yml, nen phai chan ngay tai day khi var khac 'true'.
+    if: vars.JAYT_CLOUD_FEED_ENABLED == 'true'
     runs-on: ubuntu-latest
     timeout-minutes: 5
     steps:
