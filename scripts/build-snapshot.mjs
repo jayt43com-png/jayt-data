@@ -140,6 +140,7 @@ import {filterPartnerOffers, partnerOfferIdentity} from '../lib/partner-offer-fi
 import {GOLDEN_FILE, readShield, shieldInput, antiDropMerge, captureGolden, shieldStatus, peakWindow} from '../lib/peak-sale-shield.mjs';
 import {prepareSwipeItems, packageSwipeDecks} from '../lib/swipe-deck-packager.mjs';
 import {attachDealCoupons} from '../lib/deal-coupon-matcher.mjs';
+import {filterDealCardVouchers} from '../lib/deal-card-voucher-gate.mjs';
 import {buildListingOffers} from '../lib/listing-offers.mjs';
 import {evidenceFor} from '../lib/evidence-engine.mjs';
 import {snapshotRegressionGate, tableOf, HARD_PAYLOAD_BYTES} from '../lib/snapshot-regression-gate.mjs';
@@ -1283,8 +1284,9 @@ export function capVoucherShelf(shelf, rowsByKey, keepKeys = new Set(), max = VO
  snapshot.copyFields = deriveFields(snapshot, {sources: copySources, catalog: catalog ? selectorInput(catalog) : {}});
  snapshot.copy = generateCopy(input, {snapshot, coupons: rows(feeds.coupons), now});
  prepareSwipeItems(snapshot, {sources: productSources, coupons: rows(feeds.coupons), now});
- snapshot.swipeDecks = packageSwipeDecks(snapshot, {links, now});
  attachDealCoupons(snapshot, {coupons: dealCoupons ? rows(feeds.coupons) : [], sources: productSources, now});
+ filterDealCardVouchers(snapshot, {coupons: [...rows(feeds.coupons), ...retainedCoupons]});
+ snapshot.swipeDecks = packageSwipeDecks(snapshot, {links, now});
  for (const shelf of snapshot.shelves) for (const item of shelf.items) {
   delete item.category_tags; delete item.start_date; delete item.end_date;
   if (shelf.id === 'danang-events') {
