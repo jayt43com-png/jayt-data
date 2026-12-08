@@ -1,0 +1,506 @@
+{
+  "schema_version": 1,
+  "region": "Da Nang",
+  "timezone": "Asia/Ho_Chi_Minh",
+  "kpi": {
+    "target_total": 40,
+    "target_phim": 5,
+    "target_buffet": 5,
+    "target_cafe": 10
+  },
+  "defaults": {
+    "timeout_ms": 20000,
+    "delay_ms": 500,
+    "concurrency": 4,
+    "max_pages": 3,
+    "max_detail_pages": 10
+  },
+  "pasgo_reuse_candidates": [
+    "state/out/venue-promos.json",
+    "state/venue-promos.json",
+    "data/venue-promos.json"
+  ],
+  "sources": [
+    {
+      "id": "galaxycine",
+      "brand": "Galaxy Cinema",
+      "category": "phim",
+      "url": "https://www.galaxycine.vn/khuyen-mai/",
+      "scope": "has_da_nang",
+      "probe_status": "live_github",
+      "allow_cf_relay": false,
+      "note": "Do song run 47915679213 (HTTP 200, money=8, fnb=73). Co rap Galaxy Da Nang."
+    },
+    {
+      "id": "gogi",
+      "brand": "GoGi House",
+      "category": "buffet",
+      "url": "https://gogi.com.vn/khuyen-mai",
+      "scope": "has_da_nang",
+      "probe_status": "live_github",
+      "allow_cf_relay": false,
+      "note": "Do song run 47915679213 (HTTP 200, money=8, fnb=1722). Chuoi Golden Gate co tai Da Nang."
+    },
+    {
+      "id": "kichi",
+      "brand": "Kichi-Kichi",
+      "category": "buffet",
+      "url": "https://kichi.com.vn/khuyen-mai",
+      "scope": "has_da_nang",
+      "probe_status": "live_github",
+      "allow_cf_relay": false,
+      "note": "Do song run 47915679213 (HTTP 200, money=8, fnb=1731). Buffet lau bang chuyen tai Da Nang."
+    },
+    {
+      "id": "hutong",
+      "brand": "Hutong",
+      "category": "buffet",
+      "url": "https://hutong.com.vn/khuyen-mai",
+      "scope": "has_da_nang",
+      "probe_status": "live_github",
+      "allow_cf_relay": false,
+      "note": "Do song run 47915679213 (HTTP 200, money=8, fnb=1720). Chuoi lau Hong Kong tai Da Nang."
+    },
+    {
+      "id": "zalopay",
+      "brand": "ZaloPay",
+      "category": "vi_dien_tu",
+      "url": "https://zalopay.vn/khuyen-mai",
+      "scope": "national_digital",
+      "probe_status": "live_github",
+      "allow_cf_relay": false,
+      "note": "Do song run 47915679213 (HTTP 200, fnb=103). Tong hop uu dai cafe, phim, an uong toan quoc."
+    },
+    {
+      "id": "pizzahut",
+      "brand": "Pizza Hut",
+      "category": "an_uong",
+      "url": "https://www.pizzahut.vn/khuyen-mai",
+      "scope": "has_da_nang",
+      "probe_status": "live_404_body",
+      "allow_404_body": true,
+      "allow_cf_relay": false,
+      "note": "Do run 47915679213 HTTP 404 nhung noi dung co money=6, fnb=105. Co chi nhanh Da Nang."
+    },
+    {
+      "id": "thecoffeehouse",
+      "brand": "The Coffee House",
+      "category": "cafe",
+      "url": "https://thecoffeehouse.com/blogs/news",
+      "scope": "has_da_nang",
+      "probe_status": "live_github",
+      "allow_cf_relay": false,
+      "note": "Do song run 47915679213 (HTTP 200, fnb=8). Co nhieu cua hang tai Da Nang."
+    },
+    {
+      "id": "betacinemas",
+      "brand": "Beta Cinemas",
+      "category": "phim",
+      "url": "https://www.betacinemas.vn/khuyen-mai.htm",
+      "scope": "check_location",
+      "probe_status": "live_github",
+      "allow_cf_relay": false,
+      "note": "Do song run 47915679213 (HTTP 200, fnb=1). Chi giu uu dai neu neu dich danh Da Nang."
+    },
+    {
+      "id": "grab_promo",
+      "brand": "Grab",
+      "category": "vi_dien_tu",
+      "url": "https://www.grab.com/vn/promo/",
+      "scope": "national_digital",
+      "probe_status": "live_github",
+      "allow_cf_relay": false,
+      "note": "Do song run 47915679213 (HTTP 200, fnb=4). Loc rieng uu dai GrabFood va an uong."
+    },
+    {
+      "id": "kfc",
+      "brand": "KFC Việt Nam",
+      "category": "an_uong",
+      "url": "https://www.kfcvietnam.com.vn/vi/khuyen-mai.html",
+      "scope": "has_da_nang",
+      "probe_status": "live_github",
+      "allow_cf_relay": false,
+      "note": "Do song run 47915679213 (HTTP 200, fnb=2). Co nhieu chi nhanh Da Nang."
+    },
+    {
+      "id": "phuclong_news",
+      "brand": "Phúc Long",
+      "category": "cafe",
+      "url": "https://phuclong.com.vn/tin-tuc",
+      "scope": "has_da_nang",
+      "probe_status": "live_github",
+      "allow_cf_relay": false,
+      "note": "Do song run 47915679213 (HTTP 200, fnb=1). Co cua hang tai Da Nang."
+    },
+    {
+      "id": "bhdstar",
+      "brand": "BHD Star",
+      "category": "phim",
+      "url": "https://www.bhdstar.vn/khuyen-mai/",
+      "scope": "check_location",
+      "probe_status": "blocked_github",
+      "allow_cf_relay": true,
+      "note": "Bi chan 403 BLOCKED tu IP GitHub. Thu qua Cloudflare Worker relay, khong vuot captcha."
+    },
+    {
+      "id": "lottecinema",
+      "brand": "Lotte Cinema",
+      "category": "phim",
+      "url": "https://www.lottecinemavn.com/LCHS/Contents/Event/event-list.aspx",
+      "scope": "has_da_nang",
+      "probe_status": "blocked_github",
+      "allow_cf_relay": true,
+      "note": "Bi chan 403 tu IP GitHub. Co rap Lotte Mart Da Nang."
+    },
+    {
+      "id": "cgv",
+      "brand": "CGV Cinemas",
+      "category": "phim",
+      "url": "https://www.cgv.vn/default/newsoffer/",
+      "scope": "has_da_nang",
+      "probe_status": "blocked_github",
+      "allow_cf_relay": true,
+      "note": "Loi ket noi tu IP GitHub. Co CGV Vincom va Vinh Trung Plaza Da Nang."
+    },
+    {
+      "id": "highlands",
+      "brand": "Highlands Coffee",
+      "category": "cafe",
+      "url": "https://www.highlandscoffee.com.vn/vn/tin-tuc.html",
+      "scope": "has_da_nang",
+      "probe_status": "blocked_github",
+      "allow_cf_relay": true,
+      "note": "Bi chan 403 BLOCKED tu IP GitHub. Thu qua Cloudflare Worker relay neu khong captcha."
+    },
+    {
+      "id": "jollibee",
+      "brand": "Jollibee",
+      "category": "an_uong",
+      "url": "https://jollibee.com.vn/khuyen-mai",
+      "scope": "has_da_nang",
+      "probe_status": "blocked_github",
+      "allow_cf_relay": true,
+      "note": "Bi chan 403 BLOCKED tu IP GitHub. Co nhieu cua hang Da Nang."
+    },
+    {
+      "id": "dominos",
+      "brand": "Domino's Pizza",
+      "category": "an_uong",
+      "url": "https://dominos.vn/promotion",
+      "scope": "has_da_nang",
+      "probe_status": "blocked_github",
+      "allow_cf_relay": true,
+      "note": "Bi chan 403 BLOCKED tu IP GitHub. Co cua hang tai Da Nang."
+    },
+    {
+      "id": "sumobbq",
+      "brand": "Sumo Yakiniku",
+      "category": "buffet",
+      "url": "https://sumobbq.com.vn/khuyen-mai",
+      "scope": "has_da_nang",
+      "probe_status": "blocked_github",
+      "allow_cf_relay": true,
+      "note": "Loi HTTP 526 tu IP GitHub. Chuoi buffet nuong Golden Gate."
+    },
+    {
+      "id": "vincom",
+      "brand": "Vincom Plaza Đà Nẵng",
+      "category": "dia_phuong",
+      "url": "https://vincom.com.vn/vi/khuyen-mai",
+      "scope": "has_da_nang",
+      "probe_status": "blocked_github",
+      "allow_cf_relay": true,
+      "note": "200 BLOCKED tu IP GitHub. Thu qua Cloudflare Worker relay, tu choi neu van co captcha."
+    },
+    {
+      "id": "manwah",
+      "brand": "Manwah Taiwanese Hot Pot",
+      "category": "buffet",
+      "url": "https://manwah.com.vn/khuyen-mai",
+      "scope": "has_da_nang",
+      "probe_status": "candidate_new",
+      "allow_cf_relay": false,
+      "note": "De xuat moi (buffet/lau): cung he thong web Golden Gate voi GoGi/Kichi/Hutong, co chi nhanh Da Nang."
+    },
+    {
+      "id": "isushi",
+      "brand": "iSushi",
+      "category": "buffet",
+      "url": "https://isushi.com.vn/khuyen-mai",
+      "scope": "has_da_nang",
+      "probe_status": "candidate_new",
+      "allow_cf_relay": false,
+      "note": "De xuat moi (buffet Nhat): cung he thong web Golden Gate, co chi nhanh Da Nang."
+    },
+    {
+      "id": "shogun",
+      "brand": "Shogun Japanese Street BBQ",
+      "category": "buffet",
+      "url": "https://shogun.com.vn/khuyen-mai",
+      "scope": "has_da_nang",
+      "probe_status": "candidate_new",
+      "allow_cf_relay": false,
+      "note": "De xuat moi (buffet nuong): cung he thong web Golden Gate, co chi nhanh Da Nang."
+    },
+    {
+      "id": "kpub",
+      "brand": "K-Pub",
+      "category": "buffet",
+      "url": "https://kpub.com.vn/khuyen-mai",
+      "scope": "has_da_nang",
+      "probe_status": "candidate_new",
+      "allow_cf_relay": false,
+      "note": "De xuat moi (buffet nuong Han Quoc): cung he thong web Golden Gate, co chi nhanh Da Nang."
+    },
+    {
+      "id": "ashima",
+      "brand": "Ashima",
+      "category": "buffet",
+      "url": "https://ashima.com.vn/khuyen-mai",
+      "scope": "has_da_nang",
+      "probe_status": "candidate_new",
+      "allow_cf_relay": false,
+      "note": "De xuat moi (lau nam): cung he thong web Golden Gate, co chi nhanh Da Nang."
+    },
+    {
+      "id": "thepizzacompany",
+      "brand": "The Pizza Company",
+      "category": "an_uong",
+      "url": "https://thepizzacompany.vn/khuyen-mai",
+      "scope": "has_da_nang",
+      "probe_status": "candidate_new",
+      "allow_cf_relay": false,
+      "note": "De xuat moi (an uong): nhieu chi nhanh tai Da Nang, thuong co mua 1 tang 1."
+    },
+    {
+      "id": "popeyes",
+      "brand": "Popeyes Việt Nam",
+      "category": "an_uong",
+      "url": "https://popeyes.vn/promotion.html",
+      "scope": "has_da_nang",
+      "probe_status": "candidate_new",
+      "allow_cf_relay": false,
+      "note": "De xuat moi (an uong): co chi nhanh Da Nang, khuyen mai mua 1 tang 1 dinh ky."
+    },
+    {
+      "id": "phuclong_km",
+      "brand": "Phúc Long",
+      "category": "cafe",
+      "url": "https://phuclong.com.vn/khuyen-mai",
+      "scope": "has_da_nang",
+      "probe_status": "candidate_new",
+      "allow_cf_relay": false,
+      "note": "De xuat moi (cafe): chuyen muc khuyen mai rieng ben canh /tin-tuc."
+    },
+    {
+      "id": "thecoffeehouse_atom",
+      "brand": "The Coffee House",
+      "category": "cafe",
+      "url": "https://thecoffeehouse.com/blogs/news.atom",
+      "scope": "has_da_nang",
+      "probe_status": "candidate_new",
+      "allow_cf_relay": false,
+      "note": "De xuat moi (cafe): Atom feed cung cap toan van bai uu dai cua The Coffee House."
+    },
+    {
+      "id": "gongcha",
+      "brand": "Gong Cha Việt Nam",
+      "category": "cafe",
+      "url": "https://gongcha.com.vn/tin-tuc-uu-dai/",
+      "scope": "has_da_nang",
+      "probe_status": "candidate_new",
+      "allow_cf_relay": false,
+      "note": "De xuat moi (cafe/tra sua): co chi nhanh Da Nang."
+    },
+    {
+      "id": "tocotoco",
+      "brand": "TocoToco",
+      "category": "cafe",
+      "url": "https://tocotocotea.com/category/tin-tuc-khuyen-mai/",
+      "scope": "has_da_nang",
+      "probe_status": "candidate_new",
+      "allow_cf_relay": false,
+      "note": "De xuat moi (cafe/tra sua): nhieu chi nhanh Da Nang, hay co dong gia."
+    },
+    {
+      "id": "trungnguyen_legend",
+      "brand": "Trung Nguyên Legend",
+      "category": "cafe",
+      "url": "https://trungnguyenlegend.com/tin-tuc-su-kien/",
+      "scope": "has_da_nang",
+      "probe_status": "candidate_new",
+      "allow_cf_relay": false,
+      "note": "De xuat moi (cafe): he thong Trung Nguyen Legend va E-Coffee tai Da Nang."
+    },
+    {
+      "id": "congcaphe",
+      "brand": "Cộng Cà Phê",
+      "category": "cafe",
+      "url": "https://congcaphe.com/news",
+      "scope": "has_da_nang",
+      "probe_status": "candidate_new",
+      "allow_cf_relay": false,
+      "note": "De xuat moi (cafe): co chi nhanh Bach Dang va Nguyen Thai Hoc, Da Nang."
+    },
+    {
+      "id": "phela",
+      "brand": "Phê La",
+      "category": "cafe",
+      "url": "https://phela.vn/tin-tuc/",
+      "scope": "has_da_nang",
+      "probe_status": "candidate_new",
+      "allow_cf_relay": false,
+      "note": "De xuat moi (cafe/tra): co chi nhanh tai Da Nang."
+    },
+    {
+      "id": "metiz",
+      "brand": "Metiz Cinema Đà Nẵng",
+      "category": "phim",
+      "url": "https://metiz.vn/khuyen-mai/",
+      "scope": "da_nang",
+      "probe_status": "candidate_new",
+      "allow_cf_relay": false,
+      "note": "De xuat moi (rap phim): rap phim tai Helio Center Da Nang, 100% ap dung Da Nang."
+    },
+    {
+      "id": "starlight",
+      "brand": "Starlight Cinema",
+      "category": "phim",
+      "url": "https://starlight.vn/khuyen-mai.html",
+      "scope": "has_da_nang",
+      "probe_status": "candidate_new",
+      "allow_cf_relay": false,
+      "note": "De xuat moi (rap phim): co cum rap Starlight Da Nang (46 Dien Bien Phu)."
+    },
+    {
+      "id": "banahills",
+      "brand": "Sun World Ba Na Hills",
+      "category": "giai_tri",
+      "url": "https://banahills.sunworld.vn/uu-dai/",
+      "scope": "da_nang",
+      "probe_status": "candidate_new",
+      "allow_cf_relay": false,
+      "note": "De xuat moi (giai tri Da Nang): uu dai ve cap treo, combo buffet tai Ba Na Hills."
+    },
+    {
+      "id": "helio",
+      "brand": "Helio Center Đà Nẵng",
+      "category": "giai_tri",
+      "url": "https://helio.vn/tin-tuc",
+      "scope": "da_nang",
+      "probe_status": "candidate_new",
+      "allow_cf_relay": false,
+      "note": "De xuat moi (giai tri/am thuc Da Nang): to hop giai tri, cho dem am thuc Da Nang."
+    },
+    {
+      "id": "vnpay",
+      "brand": "VNPAY",
+      "category": "vi_dien_tu",
+      "url": "https://vnpay.vn/khuyen-mai",
+      "scope": "national_digital",
+      "probe_status": "candidate_new",
+      "allow_cf_relay": false,
+      "note": "De xuat moi (vi dien tu): manh ve uu dai dat ve xem phim, cafe, VNPAY-QR."
+    },
+    {
+      "id": "momo_news",
+      "brand": "MoMo",
+      "category": "vi_dien_tu",
+      "url": "https://momo.vn/tin-tuc/khuyen-mai",
+      "scope": "national_digital",
+      "probe_status": "candidate_new",
+      "allow_cf_relay": false,
+      "note": "De xuat moi (vi dien tu): thay duong dan momo.vn/khuyen-mai bi 404 trong run do."
+    },
+    {
+      "id": "viettelmoney",
+      "brand": "Viettel Money",
+      "category": "vi_dien_tu",
+      "url": "https://viettelmoney.vn/khuyen-mai",
+      "scope": "national_digital",
+      "probe_status": "candidate_new",
+      "allow_cf_relay": false,
+      "note": "De xuat moi (vi dien tu): nhieu voucher cafe, tra sua, an uong toan quoc."
+    },
+    {
+      "id": "shopeepay",
+      "brand": "ShopeePay",
+      "category": "vi_dien_tu",
+      "url": "https://shopeepay.vn/khuyen-mai",
+      "scope": "national_digital",
+      "probe_status": "candidate_new",
+      "allow_cf_relay": false,
+      "note": "De xuat moi (vi dien tu): voucher ShopeeFood, cafe, xem phim toan quoc."
+    },
+    {
+      "id": "vib",
+      "brand": "VIB",
+      "category": "ngan_hang",
+      "url": "https://www.vib.com.vn/vn/promotion",
+      "scope": "national_digital",
+      "probe_status": "candidate_new",
+      "allow_cf_relay": false,
+      "note": "De xuat moi (ngan hang): trang uu dai the am thuc, nha hang, buffet, cafe cong khai."
+    },
+    {
+      "id": "vpbank",
+      "brand": "VPBank",
+      "category": "ngan_hang",
+      "url": "https://www.vpbank.com.vn/uu-dai",
+      "scope": "national_digital",
+      "probe_status": "candidate_new",
+      "allow_cf_relay": false,
+      "note": "De xuat moi (ngan hang): uu dai the an uong, cafe, rap phim toan quoc."
+    },
+    {
+      "id": "techcombank",
+      "brand": "Techcombank",
+      "category": "ngan_hang",
+      "url": "https://techcombank.com/thong-tin/uu-dai",
+      "scope": "national_digital",
+      "probe_status": "candidate_new",
+      "allow_cf_relay": false,
+      "note": "De xuat moi (ngan hang): uu dai am thuc, cafe, thanh toan the toan quoc."
+    },
+    {
+      "id": "tpbank",
+      "brand": "TPBank",
+      "category": "ngan_hang",
+      "url": "https://tpb.vn/khuyen-mai",
+      "scope": "national_digital",
+      "probe_status": "candidate_new",
+      "allow_cf_relay": false,
+      "note": "De xuat moi (ngan hang): uu dai the xem phim, cafe, nha hang."
+    },
+    {
+      "id": "vietcombank",
+      "brand": "Vietcombank",
+      "category": "ngan_hang",
+      "url": "https://www.vietcombank.com.vn/vi-VN/KHCN/Uu-dai",
+      "scope": "national_digital",
+      "probe_status": "candidate_new",
+      "allow_cf_relay": false,
+      "note": "De xuat moi (ngan hang): uu dai the am thuc, giai tri toan quoc."
+    },
+    {
+      "id": "danangfantasticity",
+      "brand": "Du lịch Đà Nẵng",
+      "category": "dia_phuong",
+      "url": "https://danangfantasticity.com/tin-tuc",
+      "scope": "da_nang",
+      "probe_status": "candidate_new",
+      "allow_cf_relay": false,
+      "note": "De xuat moi (trang khuyen mai Da Nang): cong thong tin xuc tien du lich, kich cau am thuc/giai tri Da Nang."
+    },
+    {
+      "id": "mikazuki",
+      "brand": "Da Nang Mikazuki",
+      "category": "giai_tri",
+      "url": "https://mikazuki.com.vn/vi/uu-dai.html",
+      "scope": "da_nang",
+      "probe_status": "candidate_new",
+      "allow_cf_relay": false,
+      "note": "De xuat moi (giai tri/buffet Da Nang): cong vien nuoc 365, onsen, buffet hai san tai Da Nang."
+    }
+  ]
+}

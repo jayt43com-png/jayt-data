@@ -1,0 +1,157 @@
+name: Community Deals Cloud Scan
+
+on:
+  schedule:
+    - cron: '17 * * * *'
+  workflow_dispatch:
+    inputs:
+      probe_candidates:
+        description: 'Chạy thêm bộ thử 40 nguồn công khai ứng viên từ IP GitHub'
+        required: false
+        default: false
+        type: boolean
+      max_pages:
+        description: 'Giới hạn số trang tối đa mỗi nguồn (để trống dùng theo config)'
+        required: false
+        default: ''
+        type: string
+
+permissions:
+  contents: write
+
+concurrency:
+  group: community-deals-cloud
+  cancel-in-progress: false
+
+jobs:
+  scan:
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@v4
+        with:
+          fetch-depth: 1
+
+      - name: Setup Node.js 22
+        uses: actions/setup-node@v4
+        with:
+          node-version: '22'
+
+      - name: Run offline unit tests
+        run: node --test tests/community-deals-cloud.test.mjs
+
+      - name: Run hourly community cloud scan
+        env:
+          JAYT_GO_PATH: ${{ vars.JAYT_GO_PATH || '/go' }}
+          JAYT_GO_PARAM: ${{ vars.JAYT_GO_PARAM || 'url' }}
+          COMMUNITY_MAX_PAGES: ${{ inputs.max_pages || vars.COMMUNITY_MAX_PAGES || '' }}
+          COMMUNITY_TIME_BUDGET_MS: '900000'
+        run: node scripts/community-deals-cloud.mjs --config config/community-sources.json --out state/out/community-cloud.json
+
+      - name: Probe candidate public sources on demand
+        if: ${{ inputs.probe_candidates == true }}
+        continue-on-error: true
+        run: node scripts/community-source-probe.mjs --from-sources
+
+      - name: Write job summary
+        run: |
+          node -e "
+            const fs = require('node:fs');
+            const d = JSON.parse(fs.readFileSync('state/out/community-cloud.json', 'utf8'));
+            const s = d.summary;
+            const lines = [
+              '### Community Deals Cloud Scan',
+              '- Thời điểm: ' + d.generated_at,
+              '- Nguồn bật / sống / bị chặn: ' + s.sources_enabled + ' / ' + s.sources_ok + ' / ' + s.sources_blocked,
+              '- Tổng trang đã quét: ' + s.pages_fetched,
+              '- Deal giảm >= 30%: ' + s.deals_count + ' (mục tiêu >= ' + s.targets.deals_min + ')',
+              '- Mã giảm sâu / tổng mã: ' + s.deep_codes_count + ' / ' + s.codes_count + ' (mục tiêu >= ' + s.targets.deep_codes_min + ')',
+              '- Ưu đãi ăn uống, cafe, phim, buffet: ' + s.fnb_count
+            ];
+            fs.appendFileSync(process.env.GITHUB_STEP_SUMMARY, lines.join('\n') + '\n');
+          "
+
+      - name: Upload scan artifact
+        uses: actions/upload-artifact@v4
+        with:
+          name: community-cloud-scan
+          path: |
+            state/out/community-cloud.json
+            state/cloud-deploy/community-source-probe.json
+          if-no-files-found: ignore
+          retention-days: 7
+
+      - name: Push result to at-scan branch
+        run: |
+          set -euo pipefail
+          TMP_DIR="$(mktemp -d)"
+          trap 'rm -rf "$TMP_DIR"' EXIT
+
+          SOURCES_OK="$(node -e "const fs=require('node:fs');const d=JSON.parse(fs.readFileSync('state/out/community-cloud.json','utf8'));console.log(Number(d.summary?.sources_ok||0));")"
+          HAS_CLOUD=0
+          if [ "$SOURCES_OK" -gt 0 ]; then
+            cp state/out/community-cloud.json "$TMP_DIR/community-cloud.json"
+            HAS_CLOUD=1
+          else
+            echo "WARNING: sources_ok=0; skipping overwrite of state/out/community-cloud.json on at-scan."
+          fi
+
+          HAS_PROBE=0
+          if [ -f state/cloud-deploy/community-source-probe.json ]; then
+            cp state/cloud-deploy/community-source-probe.json "$TMP_DIR/community-source-probe.json"
+            HAS_PROBE=1
+          fi
+
+          if [ "$HAS_CLOUD" -eq 0 ] && [ "$HAS_PROBE" -eq 0 ]; then
+            echo "ERROR: All enabled sources failed (sources_ok=0); refusing to wipe at-scan."
+            exit 1
+          fi
+
+          rm -f state/out/community-cloud.json state/cloud-deploy/community-source-probe.json
+
+          git config user.name "github-actions[bot]"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+
+          for attempt in 1 2 3; do
+            if git ls-remote --exit-code --heads origin at-scan >/dev/null 2>&1; then
+              git fetch --depth=1 origin at-scan
+              git checkout -f -B at-scan origin/at-scan
+            else
+              git checkout --orphan at-scan
+              git rm -rf . >/dev/null 2>&1 || true
+            fi
+
+            if [ "$HAS_CLOUD" -eq 1 ]; then
+              mkdir -p state/out
+              cp "$TMP_DIR/community-cloud.json" state/out/community-cloud.json
+              git add state/out/community-cloud.json
+            fi
+
+            if [ "$HAS_PROBE" -eq 1 ]; then
+              mkdir -p state/cloud-deploy
+              cp "$TMP_DIR/community-source-probe.json" state/cloud-deploy/community-source-probe.json
+              git add state/cloud-deploy/community-source-probe.json
+            fi
+
+            if git diff --cached --quiet; then
+              echo "No changes to commit on at-scan."
+              break
+            fi
+
+            git commit -m "chore(community-cloud): update community deals scan $(date -u +%Y-%m-%dT%H:%M:%SZ)"
+            if git push origin at-scan; then
+              break
+            fi
+            echo "Push attempt $attempt failed, refreshing latest origin/at-scan..."
+            if [ "$attempt" -eq 3 ]; then
+              echo "Failed to push to at-scan after 3 attempts."
+              exit 1
+            fi
+          done
+
+          if [ "$SOURCES_OK" -eq 0 ]; then
+            echo "ERROR: All enabled sources failed (sources_ok=0)."
+            exit 1
+          fi

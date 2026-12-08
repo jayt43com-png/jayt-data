@@ -1,0 +1,117 @@
+name: FnB Offers Cloud (Da Nang)
+
+on:
+  schedule:
+    - cron: '17 * * * *'
+  workflow_dispatch:
+
+permissions: {}
+
+concurrency:
+  group: fnb-offers-cloud
+  cancel-in-progress: false
+
+jobs:
+  scan-fnb-danang:
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    permissions:
+      contents: write
+
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@v4
+        with:
+          fetch-depth: 1
+
+      - name: Setup Node.js 20
+        uses: actions/setup-node@v4
+        with:
+          node-version: '20'
+
+      - name: Kiểm tra tái dùng PasGo venue-promos từ nhánh at-scan
+        id: pasgo
+        env:
+          PASGO_VAR: ${{ vars.PASGO_VENUE_PROMOS_PATH }}
+        run: |
+          PASGO_OUT="/tmp/pasgo-venue-promos.json"
+          case "$PASGO_VAR" in
+            *$'\n'*) PASGO_VAR="" ;;
+          esac
+          if [ -n "$PASGO_VAR" ] && [ -f "$PASGO_VAR" ]; then
+            echo "path=$PASGO_VAR" >> "$GITHUB_OUTPUT"
+            exit 0
+          fi
+          if git ls-remote --exit-code --heads origin at-scan >/dev/null 2>&1; then
+            git fetch --depth=1 origin at-scan || true
+            for candidate in "$PASGO_VAR" state/out/venue-promos.json state/venue-promos.json data/venue-promos.json; do
+              [ -z "$candidate" ] && continue
+              if git show "origin/at-scan:$candidate" > "$PASGO_OUT" 2>/dev/null; then
+                echo "Tim thay PasGo venue-promos tren at-scan: $candidate"
+                echo "path=$PASGO_OUT" >> "$GITHUB_OUTPUT"
+                exit 0
+              fi
+            done
+          fi
+          echo "Chua tim thay tep PasGo venue-promos, tiep tuc quet nguon truc tiep."
+
+      - name: Chạy kiểm thử ngoại tuyến trước khi quét
+        run: node --test tests/fnb-offers-cloud.test.mjs
+
+      - name: Quét ưu đãi ăn uống, cafe, giải trí, phim, buffet Đà Nẵng
+        env:
+          CF_FETCH_RELAY_URL: ${{ secrets.CF_FETCH_RELAY_URL }}
+          CF_FETCH_RELAY_TOKEN: ${{ secrets.CF_FETCH_RELAY_TOKEN }}
+          PASGO_VENUE_PROMOS_PATH: ${{ steps.pasgo.outputs.path }}
+        run: node scripts/fnb-offers-cloud.mjs
+
+      - name: Lưu artifact kết quả quét
+        uses: actions/upload-artifact@v4
+        with:
+          name: fnb-offers-cloud
+          path: state/out/fnb-offers-cloud.json
+          retention-days: 7
+
+      - name: Đẩy state/out/fnb-offers-cloud.json lên nhánh at-scan
+        run: |
+          git config user.name "github-actions[bot]"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+
+          pushed=0
+          for attempt in 1 2 3; do
+            git worktree remove -f /tmp/at-scan-wt 2>/dev/null || true
+            rm -rf /tmp/at-scan-wt
+
+            if git ls-remote --exit-code --heads origin at-scan >/dev/null 2>&1; then
+              git fetch --depth=1 origin at-scan
+              git worktree add -B at-scan /tmp/at-scan-wt origin/at-scan
+            else
+              git worktree add -B at-scan /tmp/at-scan-wt HEAD
+            fi
+
+            mkdir -p /tmp/at-scan-wt/state/out
+            cp state/out/fnb-offers-cloud.json /tmp/at-scan-wt/state/out/fnb-offers-cloud.json
+
+            if (
+              cd /tmp/at-scan-wt
+              git add state/out/fnb-offers-cloud.json
+              if git diff --cached --quiet; then
+                echo "Khong co thay doi moi cho state/out/fnb-offers-cloud.json"
+                exit 0
+              fi
+              git commit -m "chore(fnb): cap nhat uu dai an uong cafe phim buffet Da Nang"
+              git push origin at-scan
+            ); then
+              pushed=1
+              break
+            fi
+
+            echo "Xung dot khi day nhanh at-scan (lan $attempt), thu lai sau 3 giay..."
+            sleep 3
+          done
+
+          git worktree remove -f /tmp/at-scan-wt 2>/dev/null || true
+          if [ "$pushed" -ne 1 ]; then
+            echo "Khong the day state/out/fnb-offers-cloud.json len nhanh at-scan sau 3 lan thu."
+            exit 1
+          fi
