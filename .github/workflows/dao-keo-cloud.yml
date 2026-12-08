@@ -1,0 +1,43 @@
+name: Dao keo Da Nang cloud
+# 09/12: dao uu dai quan, rap, app o Da Nang roi ghi thang vao snapshot D1 (snapshot.dnKeo), khach thay ngay khong can ban moi.
+on:
+  schedule:
+    - cron: '20 1,7,13,19 * * *'
+  workflow_dispatch:
+permissions:
+  contents: write
+concurrency:
+  group: dao-keo-cloud
+  cancel-in-progress: false
+jobs:
+  dao:
+    runs-on: ubuntu-latest
+    timeout-minutes: 12
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '24'
+      - run: node --test tests/dn-keo-d1.test.mjs
+      - name: Dao uu dai
+        run: cd dao-keo && node dao-keo.mjs | tail -n 45
+      - name: Luu goi len nhanh at-scan
+        run: |
+          git config user.name "github-actions[bot]"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          for i in 1 2 3; do
+            git worktree remove -f /tmp/at 2>/dev/null || true; rm -rf /tmp/at
+            git fetch -q --depth=1 origin +refs/heads/at-scan:refs/remotes/origin/at-scan
+            git worktree add -q -B at-scan /tmp/at origin/at-scan
+            mkdir -p /tmp/at/state/out && cp dao-keo/goi.json /tmp/at/state/out/dn-keo.json
+            git -C /tmp/at add -f state/out/dn-keo.json
+            git -C /tmp/at commit -q -m "data: uu dai Da Nang" && git -C /tmp/at push -q origin at-scan && exit 0
+            sleep 4
+          done
+          exit 1
+      - name: Ghi vao snapshot D1
+        env:
+          CLOUDFLARE_ACCOUNT_ID: ${{ secrets.CLOUDFLARE_ACCOUNT_ID }}
+          CLOUDFLARE_API_TOKEN: ${{ secrets.CLOUDFLARE_API_TOKEN }}
+          CLOUDFLARE_API_TOKEN_V3: ${{ secrets.CLOUDFLARE_API_TOKEN_V3 }}
+        run: node scripts/dn-keo-d1.mjs dao-keo/goi.json | tee -a "$GITHUB_STEP_SUMMARY"
