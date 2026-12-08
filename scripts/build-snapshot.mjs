@@ -16,7 +16,7 @@ import {platformKey} from '../lib/fair-ranking.mjs';
 import {rankDeals, applyPriceFit} from '../lib/rank-deals.mjs';
 import {listingTradedProof} from '../lib/listing-traded-proof.mjs';
 import {observationMatchesRow} from '../lib/observation-sources.mjs';
-import {compactPayloadBody} from '../lib/payload-compact.mjs';
+import {compactPayloadBody, packPayload} from '../lib/payload-compact.mjs';
 import {historySaving, historyListingFields, guardHistorySaving} from '../lib/history-saving.mjs';
 import {menuShelfRows} from '../lib/danang-menu.mjs';
 import {movieShowtimesBlock, cinemaShowtimeCards} from '../lib/movie-showtimes-block.mjs';
@@ -579,6 +579,12 @@ export function mergeLiveDealRoutes(routes, extraRoutes = [], {maxRoutes = LIVE_
 // 17/11: 189 books pushed the payload to 7.5 MB (cap 5.5): the books shelf shows the first 48 (books-feed order); every book keeps its own /go route only when shown.
 const BOOKS_SHELF_CAP = 48;
 export const PAYLOAD_WARN_BYTES = 4.5 * 1024 * 1024, PAYLOAD_MAX_BYTES = 5.5 * 1024 * 1024;
+// 09/12 TĐH: 23:10 ngày 08/12 dòng 8,6 MB (bind 9,23 MB) bị D1 từ chối (400/7500), deal mới không tới khách. Từ 7 MB trở lên nén phần chỉ vòng dữ liệu đọc lại (không mất dữ liệu, unpackPayload dựng lại).
+export const D1_PACK_BYTES = 7 * 1024 * 1024;
+export function d1PayloadText(body, limit = D1_PACK_BYTES) {
+ const text = JSON.stringify(body);
+ return Buffer.byteLength(text) > limit ? JSON.stringify(packPayload(body)) : text;
+}
 export function payloadSizes(payload) {
   const size = value => Buffer.byteLength(JSON.stringify(value ?? null));
   const parts = {snapshot: size(payload.snapshot), routes: size(payload.routes), resolver: size(payload.resolver), input: size(payload.input)};
@@ -1603,7 +1609,7 @@ export async function runBuildSnapshot({input, inputFile, outputFile = 'src/site
     console.error(`LIVE_DEALS_ROUTES_MERGED added=${merged.added} skippedBudget=${merged.skippedBudget} totalRoutes=${body.routes.length}`);
    }
   }
-  const payload = JSON.stringify(body);
+  const payload = d1PayloadText(body);
   const sizes = payloadSizes(body);
   console.error('SNAPSHOT_PAYLOAD_SIZE ' + sizes.level + ' total=' + Buffer.byteLength(payload) + ' ' + JSON.stringify(sizes.parts));
   // 17/11 regression gate: compare with the last PUBLISHED snapshot; FAIL = nothing is written to D1, the previous live row stays.
