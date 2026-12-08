@@ -1,0 +1,40 @@
+{
+ "schema": "jayt-at-scan-v1",
+ "at": "2026-12-08T07:27:06.419Z",
+ "domain": "tiktok.com",
+ "from_page": 1,
+ "last_page": 56,
+ "pages": 56,
+ "rows": 1120,
+ "total": 407,
+ "errors": 0,
+ "deep30": 1,
+ "deep50": 0,
+ "diagnostics": {
+  "v2_unique_valid": 407,
+  "v2_single_price_observations": 407,
+  "v2_sales_equals_original_count": 1100,
+  "v2_declared_deep30": 0,
+  "history_points_loaded": 0,
+  "history_deep30": 0,
+  "candidates_deep30": 1,
+  "community_deep30": 0
+ },
+ "items": [
+  {
+   "domain": "tiktok.com",
+   "product_id": "1737987286700820384",
+   "name": "Focallure Bộ Cọ Trang Điểm 7 Cây Chất Lượng Cao Cho Phủ Ma Hồng Và Trang Điểm Mắt Với Thân Màu Đen",
+   "price_original": 175000,
+   "price_vnd": 120000,
+   "pct": 31,
+   "image": "https://p16-oec-sg.ibyteimg.com/tos-alisg-i-aphluv4xwc-sg/fc9fd52b396244369afc8fac1d5126af~tplv-aphluv4xwc-origin-webp.webp?dr=15572&from=3377431861&idc=my3&ps=933b5bde&shcp=3c3d9ffb&shp=c94f8535&t=555f072d",
+   "url": "https://shop.tiktok.com/view/product/1737987286700820384?region=VN&local=en",
+   "aff_link": "https://go.isclix.com/deep_link/7056405346456083290/6648523843406889655?url=https%3A%2F%2Fshop.tiktok.com%2Fview%2Fproduct%2F1737987286700820384%3Fregion%3DVN%26local%3Den",
+   "cate": "Makeup Brushes",
+   "shop_name": "Bé gấu 1991",
+   "update_time": "2026-12-05T10:10:48.662Z",
+   "evidence_basis": "HISTORICAL_SELF_OBSERVED"
+  }
+ ]
+}
