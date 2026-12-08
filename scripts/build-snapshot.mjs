@@ -1533,13 +1533,16 @@ export async function runBuildSnapshot({input, inputFile, outputFile = 'src/site
    publishInput.feeds = {...input.feeds, coupons: {...input.feeds.coupons, records: input.feeds.coupons.records.filter(row => reachable.has(destination(row)))}};
   }
   const resolver = buildResolverBundle(publishInput, optimized, {now, fixtureOnly: snapshot.fixtureOnly});
+  let pendingKeep = null;
   if (!snapshot.fixtureOnly && !allowFixtures) {
    const keepFile = resolve(root, 'state/cloud/resolver-keep.json');
    const pruned = pruneResolverLinks(resolver.links, JSON.stringify(snapshot), await optional(keepFile) ?? {});
    if (pruned.referenced > 0) {
     console.error(`RESOLVER_LINKS_PRUNED ${resolver.links.length} -> ${pruned.links.length} (referenced ${pruned.referenced})`);
     resolver.links = pruned.links;
-    await mkdir(dirname(keepFile), {recursive: true}); await writeFile(keepFile, JSON.stringify(pruned.state) + '\n');
+    // 08/12 TĐH: the keep generations advance only after the row is really written to D1 (below). Held builds (gate FAIL) used to rotate them,
+    // so 2 held runs dropped every /go link of the snapshot still live and the pinned deal grid answered 404.
+    pendingKeep = {file: keepFile, state: pruned.state};
    }
   }
   // D1 accepts one bound value of < ~9 MB (8 MB ok, 10 MB HTTP 400 code 7500). The retained input drops what the row already carries (links = resolver.links; readers re-attach it)
@@ -1561,6 +1564,7 @@ export async function runBuildSnapshot({input, inputFile, outputFile = 'src/site
   // 20/11: the regression gate blocks PUBLISHING only. The freshly merged feed input is still kept as a local staging file, otherwise deal-image-job keeps reading rows from the last successful build (STALE_FEED) and the gate can never recover.
   if (gateOn && gateResult.status === 'FAIL') { if (inputOutputFile) await writeRetainedInput(inputOutputFile, input); throw Error('SNAPSHOT_REGRESSION_HELD:' + gateResult.failures.join(',')); }
   try { await publish(SNAPSHOT_WRITE, [snapshot.generatedAt, payload]);
+   if (pendingKeep) { await mkdir(dirname(pendingKeep.file), {recursive: true}); await writeFile(pendingKeep.file, JSON.stringify(pendingKeep.state) + '\n'); }
    if (gateOn) { await mkdir(dirname(liveFile), {recursive: true}); await writeFile(liveFile, JSON.stringify({generatedAt: snapshot.generatedAt, counts: gateResult.counts, payload_bytes: liveBytes}) + '\n'); } }
   catch (error) { console.error('SNAPSHOT_D1_WRITE_FAILED payload_bytes=' + Buffer.byteLength(payload) + ' ' + JSON.stringify(error?.diagnostics ?? {}));
    const size = value => Buffer.byteLength(JSON.stringify(value ?? null));
