@@ -7,6 +7,7 @@ import {readFile, writeFile, mkdir, rename} from 'node:fs/promises';
 import {dirname} from 'node:path';
 import {enrichSnapshotFromBundle, alignSsrHeroWithD1} from '../lib/d1-enrich-from-bundle.mjs';
 import {attachReviews} from '../lib/review-ledger.mjs';
+import {packPayload} from '../lib/payload-compact.mjs';
 import {fillD1FromBundle, extractLiveDealsRoutes} from '../lib/d1-fill-from-bundle.mjs';
 
 const MAX_PAYLOAD = 8.5 * 1024 * 1024;
@@ -26,7 +27,7 @@ async function main() {
   row = ((await query('SELECT generated_at, payload FROM site_snapshot_current WHERE id = 1')).results || [])[0];
  }
  if (!row || typeof row.payload !== 'string') { console.log(JSON.stringify({status: 'NO_ROW'})); process.exitCode = 2; return; }
- const payload = JSON.parse(row.payload);
+ const payload = packPayload(JSON.parse(row.payload));
  const snap = payload.snapshot ?? payload;
  const before = (snap.shelves || []).find(s => s?.id === 'deals')?.items?.filter(x => x?.best_coupon).length ?? 0;
  const nowMs = Date.now();
@@ -39,13 +40,13 @@ async function main() {
  try { rv = attachReviews(snap, JSON.parse(await readFile('state/out/review-ledger.json', 'utf8')), {now: nowMs}); } catch {}
  r.items += rv.books + rv.venues + rv.films;
  // 06/12 TĐH (V2-11717) + 08/12 P0 đường mua: mang đủ route /go/snapshot-* của liveDealsMulti + mã vouchers-* 4 sàn + mẹo sang D1 (trần 8,4 MB < trần cứng 8,5 MB).
- const fill = fillD1FromBundle(payload, bundle, {now: nowMs, maxBytes: 8.4 * 1024 * 1024});
+ const fill = fillD1FromBundle(payload, bundle, {now: nowMs, maxBytes: 8 * 1024 * 1024});
  r.items += Object.values(fill.vouchers).reduce((a, b) => a + b, 0) + fill.tips + fill.routes;
  const after = (snap.shelves || []).find(s => s?.id === 'deals')?.items?.filter(x => x?.best_coupon).length ?? 0;
  const text = JSON.stringify(payload);
- const info = {items: r.items, coupons: r.coupons, cross: r.cross, heroAlign, reviews: rv, fill, dealsWithCoupon: `${before}->${after}`, bytes: text.length, generatedAt: snap.generatedAt};
+ const info = {items: r.items, coupons: r.coupons, cross: r.cross, heroAlign, reviews: rv, fill, dealsWithCoupon: `${before}->${after}`, bytes: Buffer.byteLength(text), generatedAt: snap.generatedAt};
  if (!r.items) { console.log(JSON.stringify({status: 'NOTHING', ...info})); return; }
- if (text.length > MAX_PAYLOAD) { console.log(JSON.stringify({status: 'HELD_SIZE', ...info})); process.exitCode = 2; return; }
+ if (Buffer.byteLength(text) > MAX_PAYLOAD) { console.log(JSON.stringify({status: 'HELD_SIZE', ...info})); process.exitCode = 2; return; }
  if (dry || !query) { console.log(JSON.stringify({status: 'DRY_RUN', ...info})); return; }
  const res = await query('UPDATE site_snapshot_current SET payload = ? WHERE id = 1 AND generated_at = ?', [text, row.generated_at]);
  const changed = Number(res?.meta?.changes ?? res?.changes ?? NaN);
