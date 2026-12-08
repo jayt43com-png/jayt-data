@@ -1,0 +1,27 @@
+name: JayT kich vong du lieu cloud
+# 08/12 TDH: vong-du-lieu-cloud.yml co cron '35 * * * *' nhung GitHub chua tao lan chay theo lich nao (0 luot schedule tu 07/12),
+# trong khi cac workflow khac van chay theo lich. Workflow nho nay moi gio goi workflow_dispatch (live=true) de vong mây chay that.
+# Van qua cong cua vong: kill switch vars.JAYT_CLOUD_FEED_ENABLED, ngan sach D1, never-worse. Dung khan: tat var do.
+on:
+  schedule:
+    - cron: '50 * * * *'
+  workflow_dispatch:
+
+permissions:
+  actions: write
+  contents: read
+
+jobs:
+  kich:
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    steps:
+      - name: Goi vong du lieu cloud (bo qua neu dang co luot chay/cho)
+        env:
+          GH_TOKEN: ${{ github.token }}
+          GH_REPO: ${{ github.repository }}
+        run: |
+          busy=$(gh run list --workflow vong-du-lieu-cloud.yml --limit 5 --json status --jq '[.[] | select(.status=="in_progress" or .status=="queued" or .status=="waiting")] | length')
+          if [ "${busy:-0}" -gt 0 ]; then echo "vong dang chay ($busy) -> bo qua lan nay"; exit 0; fi
+          gh workflow run vong-du-lieu-cloud.yml --ref "${{ github.event.repository.default_branch }}" -f live=true
+          echo "da goi vong-du-lieu-cloud live=true" | tee -a "$GITHUB_STEP_SUMMARY"
