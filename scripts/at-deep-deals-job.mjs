@@ -2,6 +2,7 @@ import {createHash} from 'node:crypto';
 import {access, mkdir, readFile, writeFile} from 'node:fs/promises';
 import path from 'node:path';
 import {pathToFileURL} from 'node:url';
+import {detectUsedCondition} from '../lib/deal-title-hygiene.mjs';
 
 export const SCHEMA_IN = 'jayt-at-scan-v1';
 export const SCHEMA_OUT = 'jayt-at-deep-deals-v1';
@@ -17,6 +18,10 @@ export const DEFAULT_OUT_FILE = 'state/out/at-deep-deals.json';
 export const DEFAULT_GO_PREFIX = '/go/';
 export const TARGET_MIN_PER_PLATFORM = 100;
 
+const USED_TITLE_RE = /(?:^|[\s\-–(])cũ(?=$|[\s\-–),.])|đã\s+kích\s+hoạt|like\s*new|trưng\s+bày/iu;
+export function isUsedCellphonesItem(platform, title, url) {
+ return platform === 'cellphones' && (USED_TITLE_RE.test(String(title ?? '').normalize('NFC')) || Boolean(detectUsedCondition(url, title)));
+}
 export const PLATFORM_CONFIGS = Object.freeze([
  Object.freeze({
   platform: 'lazada',
@@ -217,6 +222,8 @@ export function normalizeScanRow(row, config, {
  const title = cleanText(row.name ?? row.title);
  if (!title || /[<>]/.test(title)) return reject('TITLE_INVALID');
  if (EXCLUDED_TITLE_RE.test(title)) return reject('EXCLUDED_PRODUCT');
+ // 08/12: hang cu so voi gia may moi la giam gia khong that va chiem het 200 cho cua hang moi.
+ if (isUsedCellphonesItem(config.platform, title, row.url ?? row.product_url)) return reject('USED_ITEM');
 
  const category = cleanText(row.cate ?? row.category);
  if (/[<>]/.test(category)) return reject('CATEGORY_INVALID');
