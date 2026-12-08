@@ -36,6 +36,11 @@ export function shardRange(totalPages, shard, shards) {
 
 const sleep = ms => new Promise(r => setTimeout(r, ms));
 
+// Giá trị NaN/Infinity trần (không trong chuỗi) -> null; chuỗi có chữ NaN giữ nguyên.
+export function parseAtJson(text) {
+ return JSON.parse(String(text).replace(/("(?:[^"\\]|\\.)*")|-?\b(?:NaN|Infinity)\b/g, (m, str) => str ?? 'null'));
+}
+
 export async function getPage({domain, page, token, fetchImpl = fetch, pauseMs = 1200}) {
  // 08/12: 4 lần thử với chờ ngắn làm quét Shopee dừng ở trang 24/63 (6 lỗi 429); nay 8 lần, chờ 429 tăng dần tới ~2 phút.
  for (let attempt = 0; attempt < 8; attempt++) {
@@ -45,7 +50,8 @@ export async function getPage({domain, page, token, fetchImpl = fetch, pauseMs =
   if (r.status === 429) { await sleep(Math.min(120000, pauseMs * 8 * (attempt + 1) ** 2)); continue; }
   if (r.status >= 500) { await sleep(pauseMs * (attempt + 2) * 2); continue; }
   if (!r.ok) throw Error('HTTP_' + r.status);
-  const body = await r.json();
+  // 08/12: AT trả JSON hỏng `"desc": NaN` ở 10/63 trang Shopee (11,14,21,...) -> lỗi parse mỗi lượt, mất ~2.000 món.
+  const body = typeof r.text === 'function' ? parseAtJson(await r.text()) : await r.json();
   return {rows: Array.isArray(body?.data) ? body.data : [], total: Number(body?.total) || null};
  }
  throw Error('RETRY_EXHAUSTED');

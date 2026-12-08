@@ -67,3 +67,11 @@ test('Shopee AT: discount là % sàn khai, price là giá đang bán; giá gốc
  const l = compact({product_id: 'y1', name: 'Tai nghe', price: 100000, discount: 60000}, 'lazada.vn');
  assert.deepEqual([l.pct, l.price_vnd, l.price_original], [40, 60000, 100000]);
 });
+test('JSON hỏng của AT: NaN trần -> null, chữ NaN trong chuỗi giữ nguyên', async () => {
+ const {parseAtJson, getPage} = await import('../scripts/at-full-scan.mjs');
+ assert.deepEqual(parseAtJson('{"data":[{"desc": NaN, "name":"NaN đẹp", "x": -Infinity}],"total":1}'), {data: [{desc: null, name: 'NaN đẹp', x: null}], total: 1});
+ const fetchImpl = async () => ({ok: true, status: 200, text: async () => '{"data":[{"product_id":"1","desc": NaN}],"total":1}'});
+ const res = await getPage({domain: 'shopee.vn', page: 11, token: 't', fetchImpl, pauseMs: 1});
+ assert.equal(res.rows.length, 1);
+ assert.equal(res.rows[0].desc, null);
+});
