@@ -3490,6 +3490,56 @@ export async function exportStudioBundle({
     })).filter(Boolean).slice(0, Math.max(targetShopeeExtraCount, shopeeListCandidates.length))
   : [];
 
+ // 08/12 V2 (P0 Luật 15): mở rộng nguồn ứng viên Shopee >= 30% cho liveDealsMulti từ state/out/at-deep-deals.json + shopee-history-candidates.json.
+ const shopeeLiveSeenIds = new Set([
+  ...validExisting.filter(x => x.plat === 'shopee').map(x => String(x.item.id)),
+  ...harvestedShopeeExtra.map(x => String(x.idKey))
+ ]);
+ const shopeeLiveSeenGoPaths = new Set([
+  ...validExisting.filter(x => x.plat === 'shopee').map(x => x.route?.goPath).filter(Boolean),
+  ...harvestedShopeeExtra.map(x => x.route?.goPath).filter(Boolean)
+ ]);
+ const atDeepShopeeRecords = normalizeAtDeepLiveRecords(atDeepData, {platforms: ['shopee'], now, maxSourceAgeMs}).records;
+ const shopeeDeepLiveCandidates = [];
+ for (const rec of [...atDeepShopeeRecords, ...shopeeExtraInputs.map(e => e.rec)]) {
+  const obsMs = parseTimeMs(rec.observed_at);
+  if (!hasValid24hWindow(obsMs)) continue;
+  const pid = rec.product_id ?? String(rec.id ?? '').replace(/^shopee:(?:shopee(?:\.vn)?:)?/i, '');
+  if (!pid) continue;
+  const idKey = `shopee:shopee:${pid}`;
+  if (shopeeLiveSeenIds.has(idKey)) continue;
+  const route = extractRouteForRecord(rec, routeMap);
+  if (!route || shopeeLiveSeenGoPaths.has(route.goPath) || !allowedMarketplaceImageUrl(rec.image, 'shopee')) continue;
+  const titleStr = String(rec.name ?? rec.title ?? '');
+  if (FORBIDDEN_TEXT_RE.test(titleStr) || RED_BANNER_TITLE_RE.test(titleStr) || isExcludedJunkSku(rec) || isChildrenBook(titleStr)) continue;
+  shopeeLiveSeenIds.add(idKey);
+  shopeeLiveSeenGoPaths.add(route.goPath);
+  shopeeDeepLiveCandidates.push({rec, route, idKey});
+ }
+ const shopeeHaveDeepCount = [
+  ...validExisting.filter(x => x.plat === 'shopee'),
+  ...harvestedShopeeExtra
+ ].filter(e => {
+  const src = e.item ?? e.rec ?? {};
+  const p = Number(src.priceVnd ?? src.price_vnd ?? 0);
+  const o = Number(src.price_original ?? src.listing_price_vnd ?? 0);
+  const pct = o > p && p > 0 ? Math.round(((o - p) * 100) / o) : Number(src.sale_pct_declared ?? src.declaredSalePct ?? 0);
+  return pct >= 30;
+ }).length;
+ const shopeeDeepNeed = Math.max(LIVE_DEALS_PER_PLATFORM + 60 - shopeeHaveDeepCount, 0);
+ const shopeeDeepPoolToHarvest = shopeeDeepNeed > 0
+  ? [
+     ...prioritizeLivePlatformEntries(shopeeDeepLiveCandidates.filter(e => Boolean(cspSafeRemoteImage(e.rec?.image)))),
+     ...prioritizeLivePlatformEntries(shopeeDeepLiveCandidates.filter(e => !cspSafeRemoteImage(e.rec?.image)))
+    ].slice(0, shopeeDeepNeed)
+  : [];
+ const validShopeeDeepLive = shopeeDeepPoolToHarvest.length > 0
+  ? (await runPool(shopeeDeepPoolToHarvest, concurrency, async entry => {
+     const img = await harvestProductImage(entry.rec.image, 'shopee', harvestOpts);
+     return img ? {...entry, img} : null;
+    })).filter(Boolean)
+  : [];
+
  // Supplement Tiki/CellphoneS for liveDealsMulti & Tier-A savings + affordable accessories + exact cross-platform model matches.
  const crossModelIds = new Set();
  // 02/12 (CT-03/QD-04): read verified cross-market lookup early, wrap every platform link via approved AccessTrade deeplink + /go/snapshot-<24hex>; drop any pair whose link cannot be wrapped.
@@ -3570,6 +3620,68 @@ export async function exportStudioBundle({
   const img = await harvestProductImage(e.rec.image, 'cellphones', harvestOpts);
   return img ? {...e, img} : null;
  })).filter(Boolean);
+
+ // 08/12 V2 (P0 Luật 15): mở rộng pool liveDealsMulti Tiki & CellphoneS tới LIVE_DEALS_PER_PLATFORM (150)
+ // từ deal-tiki-gates / deal-cellphones-gates + state/out/at-deep-deals.json (không làm phình dealsShelf).
+ const buildExpandedPlatformLivePool = (plat, gateMap, atDeepRows, existingValid, extraValid) => {
+  const seenIds = new Set([
+   ...existingValid.map(x => String(x.item.id)),
+   ...extraValid.map(x => String(x.idKey))
+  ]);
+  const seenGoPaths = new Set([
+   ...existingValid.map(x => x.route?.goPath).filter(Boolean),
+   ...extraValid.map(x => x.route?.goPath).filter(Boolean)
+  ]);
+  const merged = [];
+  for (const [idKey, rec] of gateMap.entries()) merged.push({idKey, rec});
+  for (const rec of atDeepRows) {
+   const pid = rec.product_id ?? String(rec.id ?? '').replace(new RegExp(`^${plat}:(?:${DOMAIN_BY_PLATFORM[plat]}:)?`, 'i'), '');
+   if (!pid) continue;
+   merged.push({idKey: `${plat}:${DOMAIN_BY_PLATFORM[plat]}:${pid}`, rec});
+  }
+  const candidates = [];
+  for (const {idKey, rec} of merged) {
+   if (seenIds.has(idKey)) continue;
+   const obsMs = parseTimeMs(rec.observed_at);
+   if (!hasValid24hWindow(obsMs)) continue;
+   const route = extractRouteForRecord(rec, routeMap);
+   if (!route || seenGoPaths.has(route.goPath) || !allowedMarketplaceImageUrl(rec.image, plat)) continue;
+   const titleStr = String(rec.name ?? rec.title ?? '');
+   if (FORBIDDEN_TEXT_RE.test(titleStr) || RED_BANNER_TITLE_RE.test(titleStr) || isExcludedJunkSku(rec) || (plat === 'tiki' && isChildrenBook(titleStr))) continue;
+   seenIds.add(idKey);
+   seenGoPaths.add(route.goPath);
+   candidates.push({idKey, rec, route});
+  }
+  const haveDeep = [...existingValid, ...extraValid].filter(e => {
+   const src = e.item ?? e.rec ?? {};
+   const p = Number(src.priceVnd ?? src.price_vnd ?? 0);
+   const o = Number(src.price_original ?? src.listing_price_vnd ?? 0);
+   const pct = o > p && p > 0 ? Math.round(((o - p) * 100) / o) : Number(src.sale_pct_declared ?? src.discount_rate ?? 0);
+   return pct >= 30;
+  }).length;
+  const need = Math.max(LIVE_DEALS_PER_PLATFORM + 50 - haveDeep, 0);
+  if (need <= 0) return [];
+  const cspReady = candidates.filter(e => Boolean(cspSafeRemoteImage(e.rec?.image)));
+  const cspOther = candidates.filter(e => !cspSafeRemoteImage(e.rec?.image));
+  return [...prioritizeLivePlatformEntries(cspReady), ...prioritizeLivePlatformEntries(cspOther)].slice(0, need);
+ };
+
+ const atDeepTikiRecords = normalizeAtDeepLiveRecords(atDeepData, {platforms: ['tiki'], now, maxSourceAgeMs}).records;
+ const atDeepCpsRecords = normalizeAtDeepLiveRecords(atDeepData, {platforms: ['cellphones'], now, maxSourceAgeMs}).records;
+ const tikiLiveExtraInputs = buildExpandedPlatformLivePool('tiki', tikiGateById, atDeepTikiRecords, validExisting.filter(x => x.plat === 'tiki'), validTikiExtra);
+ const cpsLiveExtraInputs = buildExpandedPlatformLivePool('cellphones', cpsGateById, atDeepCpsRecords, validExisting.filter(x => x.plat === 'cellphones'), validCpsExtra);
+ const validTikiLiveExtra = tikiLiveExtraInputs.length > 0
+  ? (await runPool(tikiLiveExtraInputs, concurrency, async e => {
+     const img = await harvestProductImage(e.rec.image, 'tiki', harvestOpts);
+     return img ? {...e, img} : null;
+    })).filter(Boolean)
+  : [];
+ const validCpsLiveExtra = cpsLiveExtraInputs.length > 0
+  ? (await runPool(cpsLiveExtraInputs, concurrency, async e => {
+     const img = await harvestProductImage(e.rec.image, 'cellphones', harvestOpts);
+     return img ? {...e, img} : null;
+    })).filter(Boolean)
+  : [];
 
  const buildGateTierADeal = (entry, plat) => {
   const rec = entry.rec;
@@ -6322,11 +6434,12 @@ export async function exportStudioBundle({
  };
 
  const liveShopee = [];
- const shopeeLiveSource = [
+ const shopeeLiveSource = prioritizeLivePlatformEntries([
+  ...validShopeeDeepLive,
   ...harvestedShopeeExtra.filter(e => hasShopeeListingPrice(e.rec)),
   ...validExisting.filter(x => x.plat === 'shopee'),
   ...harvestedShopeeExtra.filter(e => !hasShopeeListingPrice(e.rec))
- ];
+ ]);
  for (const entry of shopeeLiveSource) {
   const srcIso = entry.item ? entry.item.source.checkedAt : new Date(parseTimeMs(entry.rec.observed_at)).toISOString();
   const obsIso = observedStamp(entry.img.verifiedAt) ?? srcIso;
@@ -6340,7 +6453,7 @@ export async function exportStudioBundle({
    observedAtIso: obsIso, sourceUpdatedAtIso: srcIso,
    sourceUrl: resolveDealSourceUrl(entry.item, 'shopee', entry.route, shGate)
   }) : makeLiveDealMulti({
-   id: entry.idKey, platformKey: 'shopee', name: entry.rec.name,
+   id: entry.idKey, platformKey: 'shopee', name: entry.rec.name, category: entry.rec.category ?? null,
    priceVnd: entry.rec.price_vnd, listingPriceVnd: entry.rec.listing_price_vnd ?? null,
    discountRate: entry.rec.sale_pct_declared ?? entry.rec.declaredSalePct ?? null,
    salePctDeclared: entry.rec.sale_pct_declared ?? entry.rec.declaredSalePct,
@@ -6425,11 +6538,11 @@ export async function exportStudioBundle({
  }
 
  const liveTiki = [];
- for (const entry of [...validExisting.filter(x => x.plat === 'tiki'), ...validTikiExtra]) {
+ for (const entry of prioritizeLivePlatformEntries([...validExisting.filter(x => x.plat === 'tiki'), ...validTikiExtra, ...validTikiLiveExtra])) {
   const gate = entry.rec ?? tikiGateById.get(entry.item.id);
   const priceVnd = entry.item ? entry.item.priceVnd : gate.price_vnd;
   const listingVnd = gate?.listing_price_vnd ?? entry.item?.price_original ?? null;
-  const discRate = gate?.discount_rate ?? (listingVnd && listingVnd > priceVnd ? Math.floor((listingVnd - priceVnd) * 100 / listingVnd) : null);
+  const discRate = gate?.discount_rate ?? (listingVnd && listingVnd > priceVnd ? Math.floor((listingVnd - priceVnd) * 100 / listingVnd) : (gate?.sale_pct_declared ?? null));
   const srcIso = entry.item ? entry.item.source.checkedAt : gate.observed_at;
   const obsIso = observedStamp(entry.img.verifiedAt) ?? srcIso;
   if (!liveAgeOk(obsIso)) continue;
@@ -6446,11 +6559,11 @@ export async function exportStudioBundle({
  }
 
  const liveCellphones = [];
- for (const entry of [...validExisting.filter(x => x.plat === 'cellphones'), ...validCpsExtra]) {
+ for (const entry of prioritizeLivePlatformEntries([...validExisting.filter(x => x.plat === 'cellphones'), ...validCpsExtra, ...validCpsLiveExtra])) {
   const gate = entry.rec ?? cpsGateById.get(entry.item.id);
   const priceVnd = entry.item ? entry.item.priceVnd : gate.price_vnd;
   const listingVnd = gate?.listing_price_vnd ?? entry.item?.price_original ?? null;
-  const discRate = gate?.discount_rate ?? (listingVnd && listingVnd > priceVnd ? Math.floor((listingVnd - priceVnd) * 100 / listingVnd) : null);
+  const discRate = gate?.discount_rate ?? (listingVnd && listingVnd > priceVnd ? Math.floor((listingVnd - priceVnd) * 100 / listingVnd) : (gate?.sale_pct_declared ?? null));
   const srcIso = entry.item ? entry.item.source.checkedAt : gate.observed_at;
   const obsIso = observedStamp(entry.img.verifiedAt) ?? srcIso;
   if (!liveAgeOk(obsIso)) continue;
