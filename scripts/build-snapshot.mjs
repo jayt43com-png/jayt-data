@@ -534,9 +534,9 @@ export function slimLink(link) {
 // 15/11: the resolver table keeps only the /go links the published snapshot references (plus the two previous generations, so a page cached
 // by a visitor a few hours ago still resolves). 1,335 verified links (4.7 MB, redirect chains included) were shipped for 123 referenced ones.
 // 08/12 P0 (Chỉ thị 19 đường mua): keep liveDealsMulti /go/snapshot-* paths too (capped by maxExtra & maxExtraBytes so payload stays under 8.5 MB).
-export const LIVE_DEALS_ROUTES_MAX = 320;
+export const LIVE_DEALS_ROUTES_MAX = 800; // 08/12: lưới deal 150/sàn x 5 sàn
 export const LIVE_DEALS_ROUTES_MAX_AGE_MS = 12 * 3600000;
-export const LIVE_DEALS_RESOLVER_EXTRA_BYTES = 200 * 1024;
+export const LIVE_DEALS_RESOLVER_EXTRA_BYTES = 500 * 1024;
 export function pruneResolverLinks(links, snapshotText, state = {}, {extraPaths = [], maxExtra = LIVE_DEALS_ROUTES_MAX, maxExtraBytes = LIVE_DEALS_RESOLVER_EXTRA_BYTES} = {}) {
   const referenced = new Set(String(snapshotText).match(/\/go\/[A-Za-z0-9_-]+/g) ?? []);
   // 29/11 V2-11410: the previous generation was 290 links (~1 MB) next to 99 current ones; with 195 deals the published payload hit 6.1 MB and the gate (cap 5.5 MiB, growth <= 5%) held every snapshot. Keep at most 120 of them.

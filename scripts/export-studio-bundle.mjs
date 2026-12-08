@@ -77,7 +77,7 @@ export const DEFAULT_LIVE_MAX_AGE_MS = 24 * 3600000;
 // 29/11 Chu tich 'qua it deal': the bundle kept 16/9/12/12 per platform while D1 held 10,281 Tiki and 4,141 CellphoneS deals >=20% off. Same gates (real local image, verified affiliate route, fresh), more rows.
 // 29/11: Shopee voucher shelf in the bundle was capped at 115 of ~3,200 optimized candidates (same gates: verified route, > 1 day left, fresh).
 export const SHOPEE_VOUCHERS_MAX = Number(process.env.JAYT_SHOPEE_VOUCHERS_MAX || 150)   // 29/11: 300 grew the bundle 6.9 -> 8.3 MB and the preview Worker answered /studio-api/snapshot with 503 6/6 times; 150 keeps it near 7 MB;
-export const LIVE_DEALS_PER_PLATFORM = Number(process.env.JAYT_LIVE_DEALS_PER_PLATFORM || 60);
+export const LIVE_DEALS_PER_PLATFORM = Number(process.env.JAYT_LIVE_DEALS_PER_PLATFORM || 150) // 08/12 Chủ tịch: >=100 deal sâu mỗi sàn (LUAT_CUNG 15); trước 60;
 
 let stackingRulesCache;
 let stackingRulesLoaded = false;
@@ -3423,12 +3423,12 @@ export async function exportStudioBundle({
  const extraShopeeNeeded = Math.max(SHOPEE_DEALS_TARGET - shopeeCountOnShelf, under50kExistingCount < 8 ? 10 - under50kExistingCount : 0, 0);
  const shopeeExtraPool = [];
  const seenExtraPoolIds = new Set();
- for (const e of [...shopeeListCandidates.slice(0, 32), ...shopeeExtraInputs.slice(0, Math.max(extraShopeeNeeded * 2, 16))]) {
+ for (const e of [...shopeeListCandidates.slice(0, LIVE_DEALS_PER_PLATFORM), ...shopeeExtraInputs.slice(0, Math.max(extraShopeeNeeded * 2, 16))]) {
   if (seenExtraPoolIds.has(e.idKey)) continue;
   seenExtraPoolIds.add(e.idKey);
   shopeeExtraPool.push(e);
  }
- const targetShopeeExtraCount = Math.max(extraShopeeNeeded, Math.min(32, shopeeListCandidates.length));
+ const targetShopeeExtraCount = Math.max(extraShopeeNeeded, Math.min(LIVE_DEALS_PER_PLATFORM, shopeeListCandidates.length));
  const harvestedShopeeExtra = targetShopeeExtraCount > 0 && shopeeExtraPool.length > 0
   ? (await runPool(shopeeExtraPool, concurrency, async entry => {
      const img = await harvestProductImage(entry.rec.image, 'shopee', harvestOpts);
