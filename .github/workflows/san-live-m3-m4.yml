@@ -1,0 +1,80 @@
+name: San live M3 M4 cham phien
+
+on:
+  schedule:
+    # 30 phút/lần (48 lượt/ngày) để giữ gọn phút miễn phí; M2/Worker có thể kích hoạt tức thì qua repository_dispatch.
+    # cron bat khi M2 gia trong live da gop (TDH 09/12): - cron: "*/30 * * * *"
+  repository_dispatch:
+    types: [san-live-m2-done]
+  workflow_dispatch:
+    inputs:
+      input_path:
+        description: "Đường dẫn tệp JSON phiên live + giá từ M1/M2"
+        required: false
+        default: "state/out/live-sessions-input.json"
+      source_url:
+        description: "URL JSON công khai (để trống nếu đọc tệp nội bộ)"
+        required: false
+        default: ""
+      dry_run:
+        description: "Chỉ chấm và kiểm tra, không ghi đè tệp kết quả"
+        required: false
+        type: boolean
+        default: false
+
+permissions:
+  contents: read
+
+concurrency:
+  group: san-live-m3-m4
+  cancel-in-progress: false
+
+jobs:
+  cham-phien:
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    steps:
+      - name: Checkout repo
+        uses: actions/checkout@v4
+
+      - name: Setup Node.js 20
+        uses: actions/setup-node@v4
+        with:
+          node-version: "20"
+
+      - name: Chay kiem thu offline M3 M4
+        run: node --test tests/san-live-m3-m4.test.mjs
+
+      - name: Chay M3 cham phien va M4 MUA CHO
+        env:
+          SAN_LIVE_GATE_CONFIG: config/san-live-gate.json
+          SAN_LIVE_INPUT_PATH: ${{ inputs.input_path || 'state/out/live-sessions-input.json' }}
+          SAN_LIVE_SOURCE_URL: ${{ inputs.source_url || '' }}
+          SAN_LIVE_OUTPUT_PATH: state/out/live-verdict.json
+          SAN_LIVE_SQL_PATH: state/out/live-verdict.sql
+          SAN_LIVE_LAST_GOOD_PATH: state/out/live-verdict.last-good.json
+          SAN_LIVE_STATUS_PATH: state/out/live-verdict-status.json
+          SAN_LIVE_DRY_RUN: ${{ inputs.dry_run && '1' || '0' }}
+        run: node scripts/san-live-m3-m4-job.mjs
+
+      - name: Tom tat ket qua len Step Summary
+        if: always()
+        run: |
+          if [ -f state/out/live-verdict-status.json ]; then
+            echo "### San live M3 + M4" >> "$GITHUB_STEP_SUMMARY"
+            echo '```json' >> "$GITHUB_STEP_SUMMARY"
+            cat state/out/live-verdict-status.json >> "$GITHUB_STEP_SUMMARY"
+            echo '```' >> "$GITHUB_STEP_SUMMARY"
+          fi
+
+      - name: Luu artifact ket qua cham phien
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: san-live-m3-m4-out
+          if-no-files-found: ignore
+          retention-days: 7
+          path: |
+            state/out/live-verdict.json
+            state/out/live-verdict.sql
+            state/out/live-verdict-status.json

@@ -1,0 +1,39 @@
+{
+  "minRealDiscountRatio": 0.5,
+  "minDiscountVndAfterVoucher": 100000,
+  "historyMedianDays": 30,
+  "historyLowDays": 90,
+  "minHistoryPoints30d": 3,
+  "minHistoryPoints90d": 3,
+  "minHistorySpanDays30d": 0,
+  "minHistorySpanDays90d": 0,
+  "compare90dLowOn": "giaLive",
+  "requireJaytWrapper": false,
+  "allowedOfficialStores": {
+    "shopee": ["shopee_mall", "shopee mall", "mall", "official"],
+    "lazada": ["lazmall", "laz mall", "mall", "official"],
+    "tiktok": ["tiktok_official", "tiktok official", "official", "mall"]
+  },
+  "allowedLiveUrlPatterns": {
+    "shopee": [
+      "^https://live\\.shopee\\.vn/p/share\\?(?:[^#]*&)?session=[^&#]+",
+      "^https://live\\.shopee\\.vn/(?:share|room)/[^/?#]+"
+    ],
+    "lazada": [
+      "^https://(?:www\\.|pages\\.|live\\.)?lazada\\.vn/(?:[^?#]*)?lazlive",
+      "^https://live\\.lazada\\.vn/[^?#]+"
+    ],
+    "tiktok": [
+      "^https://(?:www\\.|m\\.)?tiktok\\.com/@[^/?#]+/live(?:[/?#]|$)"
+    ]
+  },
+  "allowedJaytWrapperDomains": [
+    "jayt.vn",
+    "go.jayt.vn",
+    "go.isclix.com",
+    "fast.accesstrade.com.vn"
+  ],
+  "m4BuyToleranceRatio": 0.02,
+  "m4DefaultWhenNoPrevLive": "MUA",
+  "maxDropRatioGuard": 0.5
+}
