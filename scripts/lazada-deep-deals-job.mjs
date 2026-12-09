@@ -268,6 +268,8 @@ function productIdMatches(rawProductId, itemId, skuId) {
  return false;
 }
 
+let heldSampleCount = 0;
+
 export function normalizeLazadaDealRow(row, {
  now = Date.now(),
  observedAt = null,
@@ -375,6 +377,12 @@ export function collectLazadaDeepDeals(rawRows, options = {}) {
   if (reason) {
    held.push({row: i + 1, reason});
    heldSummary[reason] = (heldSummary[reason] || 0) + 1;
+   // In 3 dong mau dau tien bi loai (chi duong dan, ma mon, ten mien) de do dinh dang nguon that.
+   if (heldSampleCount < 3 && rows[i] && typeof rows[i] === 'object') {
+    heldSampleCount++;
+    const r0 = rows[i];
+    process.stderr.write('HELD_SAMPLE ' + JSON.stringify({reason, product_id: r0.product_id ?? r0.id ?? null, domain: r0.domain ?? null, url: String(r0.product_url ?? r0.url ?? r0.link ?? '').slice(0, 160), keys: Object.keys(r0).slice(0, 30)}) + '\n');
+   }
    continue;
   }
   seen.add(res.record.id);
