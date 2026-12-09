@@ -105,7 +105,11 @@ const totalFrom = json => {
 export async function runCatalogCloudJob({chromium, minPct = DEFAULT_MIN_PCT, pages = 2, gapMs = 1500, maxRuntimeMs = 20 * 60 * 1000, out = CATALOG_OUTPUT, now = Date.now(), sleepImpl = sleep} = {}) {
  if (!chromium?.launch) throw Error('PLAYWRIGHT_MISSING');
  const started = Date.now(), observedAt = new Date(now).toISOString();
+ const watchdog = setTimeout(() => { process.stderr.write('LZC_WATCHDOG_EXIT\n'); process.exit(4); }, maxRuntimeMs + 120000);
+ watchdog.unref?.();
+ process.stderr.write('LZC_LAUNCH\n');
  const browser = await chromium.launch({headless: true});
+ process.stderr.write('LZC_LAUNCHED\n');
  const rowsById = new Map(), queryStats = {}, held = {};
  let blocked = false, requests = 0, rawRows = 0, sessions = 0;
  const offset = Math.floor(now / 3600000) % LAZADA_CATALOG_QUERIES.length;
@@ -117,19 +121,21 @@ export async function runCatalogCloudJob({chromium, minPct = DEFAULT_MIN_PCT, pa
    try {
     await context.addCookies([{name: 'hng', value: 'VN|vi|VND|704', domain: '.lazada.vn', path: '/'}]);
     const page = await context.newPage();
-    await page.goto('https://www.lazada.vn/', {waitUntil: 'domcontentloaded', timeout: 45000});
+    process.stderr.write(`LZC_SESSION offset=${offsetQuery} t=${Date.now() - started}\n`);
+    await page.goto('https://www.lazada.vn/', {waitUntil: 'domcontentloaded', timeout: 45000}).catch(error => process.stderr.write(`LZC_GOTO_FAIL ${String(error?.message || error).slice(0, 120)}\n`));
     await page.waitForTimeout(2500);
     for (const query of queries.slice(offsetQuery, offsetQuery + 3)) {
      const stat = queryStats[query] = {pages: 0, total: 0, fetched: 0};
      for (let pageNo = 1; pageNo <= pages && Date.now() - started < maxRuntimeMs; pageNo++) {
-      const result = await page.evaluate(async ({q, pageNo}) => {
+      const result = await Promise.race([new Promise(resolveRace => setTimeout(() => resolveRace({ok: false, captcha: false, timeout: true}), 25000)), page.evaluate(async ({q, pageNo}) => {
        try {
         const response = await fetch(`/catalog/?ajax=true&q=${encodeURIComponent(q)}&page=${pageNo}`, {headers: {accept: 'application/json'}, signal: AbortSignal.timeout(20000)});
         const body = await response.text();
         try { return {ok: response.ok, status: response.status, json: JSON.parse(body), captcha: /captcha|robot|verify/i.test(body.slice(0, 2000))}; }
         catch { return {ok: false, status: response.status, captcha: /captcha|robot|verify/i.test(body.slice(0, 2000))}; }
        } catch { return {ok: false, captcha: false}; }
-      }, {q: query, pageNo}).catch(() => ({ok: false, captcha: false}));
+      }, {q: query, pageNo}).catch(() => ({ok: false, captcha: false}))]);
+      process.stderr.write(`LZC_QUERY ${query} p=${pageNo} ok=${result.ok} status=${result.status ?? ''} captcha=${result.captcha} timeout=${Boolean(result.timeout)} items=${Array.isArray(result.json?.mods?.listItems) ? result.json.mods.listItems.length : -1}\n`);
       requests++;
       if (!result.ok || result.captcha) { blocked = true; break; }
       const items = result.json?.mods?.listItems;
