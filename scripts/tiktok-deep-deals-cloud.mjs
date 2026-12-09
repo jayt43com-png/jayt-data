@@ -16,7 +16,10 @@ export const MAX_DEEP_PCT = 90;
 export const MIN_PRICE_VND = 10_000;
 export const MAX_PRICE_VND = 100_000_000;
 export const MAX_HISTORY_AGE_DAYS = 35;
+export const HISTORY_EVIDENCE_WINDOW_DAYS = 30;
+export const MIN_HISTORY_EVIDENCE_DAYS = 7;
 export const MAX_CANDIDATE_AGE_MS = 72 * 3_600_000;
+const TIKTOK_HISTORY_SOURCE = 'ACCESSTRADE_TIKTOK_V2_PRICE_OBSERVED';
 const VN_OFFSET_MS = 7 * 3_600_000;
 
 export const DEFAULT_KEYWORDS = Object.freeze([
@@ -199,27 +202,31 @@ export function extractTikTokV2DealOrObservation(row, {observedAt = new Date().t
 }
 
 export function collectTikTokDeepDealsFromHistory(observations, historyRows, {now = Date.now(), minPct = MIN_DEEP_PCT, maxPct = MAX_DEEP_PCT} = {}) {
-  const maxAgeMs = MAX_HISTORY_AGE_DAYS * 86_400_000;
-  const peakByProduct = new Map();
+  const evidenceWindowMs = HISTORY_EVIDENCE_WINDOW_DAYS * 86_400_000;
+  const historyByProduct = new Map();
   for (const h of Array.isArray(historyRows) ? historyRows : []) {
     if (!h || typeof h !== 'object') continue;
+    if (h.platform && String(h.platform).toLowerCase() !== 'tiktok') continue;
+    if (h.source_kind !== TIKTOK_HISTORY_SOURCE) continue;
     const rawId = String(h.item_id ?? h.product_id ?? '').replace(/^tiktok(?:shop)?:/i, '').trim();
     if (!/^\d{6,}$/.test(rawId)) continue;
     const price = parseIntPrice(h.price_vnd ?? h.price);
     const ts = Date.parse(h.observed_at ?? '');
-    if (!price || !Number.isFinite(ts) || ts >= now || now - ts > maxAgeMs) continue;
-    const prev = peakByProduct.get(rawId);
-    if (!prev || price > prev.price) {
-      peakByProduct.set(rawId, {price, observed_at: new Date(ts).toISOString(), ts});
-    }
+    if (!price || !Number.isFinite(ts) || ts >= now || now - ts > evidenceWindowMs) continue;
+    const day = vnDayKey(ts);
+    const days = historyByProduct.get(rawId) ?? new Map();
+    const prev = days.get(day);
+    if (!prev || price > prev.price) days.set(day, {price, observed_at: new Date(ts).toISOString(), ts});
+    historyByProduct.set(rawId, days);
   }
 
   const deals = [];
   const seen = new Set();
   for (const obs of Array.isArray(observations) ? observations : []) {
     if (!obs || !obs.product_id || seen.has(obs.product_id)) continue;
-    const peak = peakByProduct.get(obs.product_id);
-    if (!peak) continue;
+    const days = historyByProduct.get(obs.product_id);
+    if (!days || days.size < MIN_HISTORY_EVIDENCE_DAYS) continue;
+    const peak = [...days.values()].reduce((best, point) => !best || point.price > best.price ? point : best, null);
     const obsTs = Date.parse(obs.observed_at ?? '');
     // Chỉ so với điểm giá quan sát trước đó ít nhất 1 giờ (không tự so cùng lượt)
     if (!Number.isFinite(obsTs) || obsTs - peak.ts < 3_600_000) continue;
@@ -258,30 +265,22 @@ export function collectTikTokDeepDealsFromCandidates(candDoc, {now = Date.now(),
     const name = cleanTitle(r.name ?? r.title);
     if (!name) continue;
     const priceVnd = parseIntPrice(r.price_vnd ?? r.salePrice);
-    const priceOrig = parseIntPrice(r.listing_price_vnd ?? r.listingPrice ?? r.price_original);
-    if (!priceVnd || !priceOrig || priceVnd >= priceOrig) continue;
-    const pct = computePct(priceOrig, priceVnd);
-    if (pct < MIN_DEEP_PCT || pct > MAX_DEEP_PCT) continue;
+    if (!priceVnd) continue;
     const url = parseHttpsUrl(r.product_url ?? r.url, ALLOWED_DEST_HOSTS);
     const image = parseHttpsUrl(r.image ?? r.image_url, ALLOWED_IMAGE_HOSTS);
     const affRaw = parseHttpsUrl(r.affiliate_url ?? r.aff_link, ALLOWED_AFF_HOSTS);
     const affLink = affRaw || (url ? buildTikTokAffLink(url) : null);
     if (!url || !image || !affLink) continue;
+    const verified = collectTikTokDeepDealsFromHistory([{
+      product_id: productId, name, price_vnd: priceVnd, observed_at: new Date(obsMs).toISOString(),
+      image, url, aff_link: affLink, cate: r.category ?? null, shop_name: r.shop_name ?? null,
+    }], (Array.isArray(r.history_points) ? r.history_points : []).filter(point => {
+      const historyId = String(point?.item_id ?? point?.product_id ?? '').replace(/^tiktok(?:shop)?:/i, '').trim();
+      return historyId === productId;
+    }), {now});
+    if (!verified.length) continue;
     seen.add(productId);
-    deals.push(makeScanItem({
-      productId,
-      name,
-      priceOriginal: priceOrig,
-      priceVnd,
-      pct,
-      image,
-      url,
-      affLink,
-      cate: r.category ?? null,
-      shopName: r.shop_name ?? null,
-      updateTime: new Date(obsMs).toISOString(),
-      evidenceBasis: 'HISTORICAL_SELF_OBSERVED',
-    }));
+    deals.push(verified[0]);
   }
   return deals;
 }
@@ -368,14 +367,22 @@ export function mergePriceHistoryEntries(existingRows, newObservations, {now = D
 
   const all = [...byDayKey.values()].sort((a, b) => Date.parse(b.observed_at) - Date.parse(a.observed_at));
   if (all.length <= maxEntries) return all;
-  // 09/12 TĐH: quét 3.000+ món/giờ thì 20.000 dòng chỉ đủ ~6 ngày; cắt theo giờ sẽ mất dòng giá đỉnh (mốc so giảm giá).
-  // Giữ dòng giá đỉnh của từng món trước, phần còn lại lấy dòng mới nhất.
-  const peakByItem = new Map();
+  // Giữ tối đa 7 ngày giá cho mỗi món trước khi lấp phần còn lại bằng dòng mới nhất.
+  // Nếu chỉ giữ một đỉnh, lịch sử không còn đủ điểm để xác minh mức giảm trong 30 ngày.
+  const evidenceByItem = new Map();
   for (const r of all) {
-    const p = peakByItem.get(r.item_id);
-    if (!p || r.price_vnd > p.price_vnd) peakByItem.set(r.item_id, r);
+    const points = evidenceByItem.get(r.item_id) ?? [];
+    points.push(r);
+    evidenceByItem.set(r.item_id, points);
   }
-  const keep = new Set([...peakByItem.values()].slice(0, maxEntries));
+  const peakAnchors = [], dailyAnchors = [];
+  for (const points of evidenceByItem.values()) {
+    if (!points.length) continue;
+    const peak = points.reduce((best, r) => r.price_vnd > best.price_vnd ? r : best);
+    peakAnchors.push(peak);
+    dailyAnchors.push(...points.filter(r => r !== peak).slice(0, MIN_HISTORY_EVIDENCE_DAYS - 1));
+  }
+  const keep = new Set([...peakAnchors, ...dailyAnchors].slice(0, maxEntries));
   for (const r of all) {
     if (keep.size >= maxEntries) break;
     keep.add(r);
@@ -441,7 +448,9 @@ async function fetchV2Page({token, sortField, keyword, pageToken, limit = 20, fe
     try { body = JSON.parse(text); } catch { return {ok: false, status: r.status, products: [], nextPageToken: ''}; }
     const products = Array.isArray(body?.data?.products) ? body.data.products : [];
     const nextPageToken = typeof body?.data?.next_page_token === 'string' ? body.data.next_page_token.trim() : '';
-    return {ok: true, status: r.status, products, nextPageToken};
+    const rawTotal = Number(body?.data?.total_count);
+    const totalCount = Number.isSafeInteger(rawTotal) && rawTotal >= 0 ? rawTotal : null;
+    return {ok: true, status: r.status, products, nextPageToken, totalCount};
   }
   return {ok: false, status: 0, products: [], nextPageToken: ''};
 }
@@ -529,6 +538,7 @@ export async function runTikTokDeepDealsCloud({
   const observations = [];
   const declaredDeals = [];
   let apiCalls = 0, apiErrors = 0, rowsSeen = 0, salesEqualsOriginalCount = 0;
+  let queryRowsExpected = 0, queryRowsFetched = 0, queriesComplete = 0, queriesTruncated = 0, queryPageLimitReached = 0, queryCallLimitReached = 0;
 
   if (token) {
     const queryPlan = [];
@@ -539,7 +549,9 @@ export async function runTikTokDeepDealsCloud({
     for (const q of queryPlan) {
       if (apiCalls >= maxApiCalls) break;
       let pageToken = '';
+      let queryRows = 0, queryTotal = null, queryEnded = false, lastPage = 0;
       for (let p = 1; p <= maxPagesPerQuery && apiCalls < maxApiCalls; p++) {
+        lastPage = p;
         apiCalls++;
         const res = await fetchV2Page({token, sortField: q.sortField, keyword: q.keyword, pageToken, fetchImpl, pauseMs});
         if (!res.ok) {
@@ -547,6 +559,8 @@ export async function runTikTokDeepDealsCloud({
           break;
         }
         rowsSeen += res.products.length;
+        queryRows += res.products.length;
+        if (res.totalCount !== null) queryTotal = res.totalCount;
         for (const prod of res.products) {
           const parsed = extractTikTokV2DealOrObservation(prod, {observedAt});
           if (parsed.salesEqualsOriginal) salesEqualsOriginalCount++;
@@ -558,8 +572,17 @@ export async function runTikTokDeepDealsCloud({
           if (parsed.observation) observations.push(parsed.observation);
         }
         pageToken = res.nextPageToken;
-        if (!pageToken || res.products.length === 0) break;
+        if (queryTotal !== null && queryRows >= queryTotal) { queryEnded = true; break; }
+        if (!pageToken || res.products.length === 0) { queryEnded = queryTotal === null || queryRows >= queryTotal; break; }
         if (pauseMs > 0) await sleep(pauseMs);
+      }
+      if (queryTotal !== null) queryRowsExpected += queryTotal;
+      queryRowsFetched += queryRows;
+      if (queryEnded) queriesComplete++;
+      else {
+        queriesTruncated++;
+        if (lastPage >= maxPagesPerQuery && pageToken) queryPageLimitReached++;
+        else if (apiCalls >= maxApiCalls && pageToken) queryCallLimitReached++;
       }
       if (pauseMs > 0) await sleep(pauseMs);
     }
@@ -605,6 +628,12 @@ export async function runTikTokDeepDealsCloud({
     deep50: items.filter(i => i.pct >= 50).length,
     diagnostics: {
       v2_unique_valid: seenProducts.size,
+      v2_query_rows_expected: queryRowsExpected,
+      v2_query_rows_fetched: queryRowsFetched,
+      v2_queries_complete: queriesComplete,
+      v2_queries_truncated: queriesTruncated,
+      v2_query_page_limit_reached: queryPageLimitReached,
+      v2_query_call_limit_reached: queryCallLimitReached,
       v2_single_price_observations: observations.length,
       v2_sales_equals_original_count: salesEqualsOriginalCount,
       v2_declared_deep30: declaredDeals.length,

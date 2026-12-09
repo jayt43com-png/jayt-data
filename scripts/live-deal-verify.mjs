@@ -44,7 +44,12 @@ export function parseCellphones(html) {
   const p = ldBlocks(html).find((x) => x && x.offers && /Product/i.test(String(x['@type'])));
   if (!p) return {state: 'blocked'};
   const o = Array.isArray(p.offers) ? p.offers[0] : p.offers;
-  return {state: 'read', price: num(o.price ?? o.lowPrice), inStock: availability(o)};
+ const price = num(o.price ?? o.lowPrice);
+ const strikePrices = [...String(html).matchAll(/<(?:del|s)\b[^>]*>([\s\S]*?)<\/(?:del|s)>/gi)]
+  .map(([, text]) => /(?:₫|đ|vnđ|vnd)/iu.test(text) ? num(text.replace(/<[^>]+>/g, ' ').replace(/[^\d]/g, '')) : null)
+  .filter(value => Number.isSafeInteger(value) && value > (price ?? 0));
+ const listPrice = strikePrices[0] ?? null;
+ return {state: 'read', price, ...(listPrice ? {listPrice} : {}), inStock: availability(o)};
 }
 // Lazada: trang SSR khong co gia sau giam (tai sau bang API rieng) => soat CON HANG + gia goc (pdt_price) khop.
 export function parseLazada(html) {
@@ -73,7 +78,7 @@ export function judge(deal, obs) {
   if (obs.inStock === false) return {verdict: 'het-hang'};
   const ours = num(deal.priceVnd);
   if (obs.price && ours && obs.price > ours * (1 + PRICE_TOLERANCE)) return {verdict: 'gia-tang', pagePrice: obs.price};
-  if (!obs.price && obs.listPrice && num(deal.listingPriceVnd) && Math.abs(obs.listPrice - deal.listingPriceVnd) > deal.listingPriceVnd * PRICE_TOLERANCE)
+  if (obs.listPrice && num(deal.listingPriceVnd) && Math.abs(obs.listPrice - deal.listingPriceVnd) > deal.listingPriceVnd * PRICE_TOLERANCE)
     return {verdict: 'gia-goc-doi', pageListPrice: obs.listPrice};
   if (obs.inStock === null && !obs.price) return {verdict: 'khong-soat-duoc'};
   return {verdict: 'dung', pagePrice: obs.price || null};

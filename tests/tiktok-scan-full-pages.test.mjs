@@ -15,7 +15,8 @@ test('sổ lịch sử quá trần vẫn giữ dòng giá đỉnh của từng m
  // 50 món, giá đỉnh 200k cách đây 20 ngày, rồi 19 ngày giá 150k
  for (let p = 0; p < 50; p++) {
   const id = `tiktok:${1730000000000000000n + BigInt(p)}`;
-  old.push({item_id: id, price_vnd: 200000, observed_at: new Date(now - 20 * day).toISOString()});
+  for (let d = 20; d <= 26; d++) old.push({item_id: id, platform: 'tiktok', source_kind: 'ACCESSTRADE_TIKTOK_V2_PRICE_OBSERVED',
+   price_vnd: 200000, observed_at: new Date(now - d * day).toISOString()});
   for (let d = 1; d <= 19; d++) old.push({item_id: id, price_vnd: 150000, observed_at: new Date(now - d * day).toISOString()});
  }
  const merged = mergePriceHistoryEntries(old, [], {now, maxEntries: 300});
@@ -52,7 +53,7 @@ test('runTikTokDeepDealsCloud mặc định lật quá 2 trang khi nguồn còn 
    const page = Number(new URL(url).searchParams.get('page_token') || 0);
    calls++;
    const products = Array.from({length: 20}, (_, i) => prod(page * 20 + i));
-   return new Response(JSON.stringify({data: {products, next_page_token: page < 9 ? String(page + 1) : ''}}), {status: 200});
+   return new Response(JSON.stringify({data: {products, next_page_token: page < 9 ? String(page + 1) : '', total_count: 200}}), {status: 200});
   };
   const res = await runTikTokDeepDealsCloud({
    token: 'test-token', keywords: [], sortFields: ['BEST_SELLERS'], pauseMs: 0, now: Date.parse('2026-12-09T11:00:00Z'), fetchImpl,
@@ -61,6 +62,32 @@ test('runTikTokDeepDealsCloud mặc định lật quá 2 trang khi nguồn còn 
   });
   assert.equal(calls, 10);
   assert.equal(res.scan?.total ?? res.total, 200);
+  assert.equal(res.scan.diagnostics.v2_queries_complete, 1);
+  assert.equal(res.scan.diagnostics.v2_query_rows_expected, 200);
+  assert.equal(res.scan.diagnostics.v2_query_rows_fetched, 200);
+ } finally {
+  await rm(root, {recursive: true, force: true});
+ }
+});
+
+test('runTikTokDeepDealsCloud reports query truncated before total_count when page cap is reached', async () => {
+ const root = await mkdtemp(join(tmpdir(), 'tk-total-cap-'));
+ try {
+  const fetchImpl = async url => {
+   const page = new URL(url).searchParams.get('page_token');
+   const products = Array.from({length: 20}, (_, i) => prod(i));
+   return new Response(JSON.stringify({data: {products, next_page_token: page ? '' : 'next', total_count: 40}}), {status: 200});
+  };
+  const res = await runTikTokDeepDealsCloud({
+   token: 'test-token', keywords: [], sortFields: ['BEST_SELLERS'], maxPagesPerQuery: 1, maxApiCalls: 1,
+   pauseMs: 0, now: Date.parse('2026-12-09T11:00:00Z'), fetchImpl,
+   outScanFile: join(root, 'tiktok.com.json'), historyFiles: [], outHistoryFile: null,
+   candidatesFile: join(root, 'none.json'), communityFile: join(root, 'none2.json'), outDeepDealsFile: null,
+  });
+  assert.equal(res.scan.diagnostics.v2_query_rows_expected, 40);
+  assert.equal(res.scan.diagnostics.v2_query_rows_fetched, 20);
+  assert.equal(res.scan.diagnostics.v2_queries_truncated, 1);
+  assert.equal(res.scan.diagnostics.v2_query_page_limit_reached, 1);
  } finally {
   await rm(root, {recursive: true, force: true});
  }

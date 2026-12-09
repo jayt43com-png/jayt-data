@@ -87,7 +87,9 @@ export function collectShopeeProducts(feed, {csv = [], now = Date.now(), approve
   if (!name) { reject('TITLE_REQUIRED'); continue; }
   if (!approvedCategories.includes(category)) { reject('NOT_A_JAYT_VERTICAL'); continue; }
   if (/(?:thực phẩm chức năng|thuốc|cá cược|crypto|tiền mã hóa|cho vay)/iu.test(name)) { reject('EXCLUDED_PRODUCT'); continue; }
-  let observedPrice = positiveMoney(row.discount), listing = positiveMoney(row.price), priceProvider = 'ACCESSTRADE_DATAFEED', priceObserved = observed_at;
+ let observedPrice = positiveMoney(row.sale_price ?? row.salePrice ?? row.current_sale_price);
+ let listing = positiveMoney(row.price_original ?? row.original_price ?? row.price_before_discount ?? row.listing_price);
+ let priceProvider = 'ACCESSTRADE_DATAFEED', priceObserved = observed_at;
  // Shopee's own export (CSV) wins over the feed price when it carries a sale price (the AT feed's sale price is unreliable, 14/11).
  const csvPrice = csvFor(identity, csvRows);
  if (csvPrice?.sale_price && freshTime(csvPrice.observed_at, now)) { observedPrice = csvPrice.sale_price; listing = csvPrice.listing_price ?? listing; priceProvider = 'SHOPEE_AFFILIATE_CSV'; priceObserved = csvPrice.observed_at; }
@@ -116,7 +118,7 @@ export function collectShopeeProducts(feed, {csv = [], now = Date.now(), approve
   }
   // Opaque Shopee short links cannot prove tritran7 ownership offline. Keep AT.
   const csvLink = match?.aff_link ? jaytLink(match.aff_link, row.url) : null;
-  const hasDiscount = listing !== null && listing > observedPrice;
+   const hasDiscount = listing !== null && listing > observedPrice;
   const feedRatings = ratingFields(row, 'shopee',
    {sourceUrl: row.url, productUrl: row.url, observedAt: source_updated_at, provider: 'ACCESSTRADE_DATAFEED'});
   const csvRatings = match ? ratingFields({rating_avg: match.rating, review_count: match.reviewCount, sold: match.productSold, freeship: match.freeship}, 'shopee',

@@ -28,18 +28,13 @@ export function visibleNow(item, now = Date.now()) {
  return !(Number.isFinite(checked) && checked > now) && !(Number.isFinite(expires) && expires <= now);
 }
 
-// Mức giảm thật lớn nhất có trên thẻ: % sàn tự khai, giá gạch, tiền bớt, hoặc "Giảm N%" trong lý do.
+// A deep deal requires a current sale price and a sourced original price pair.
+// Declared percentages, savings labels, and strike-through copy are not proof.
 export function discountPct(item) {
  const price = Number(item?.priceVnd ?? item?.price_vnd);
- const cands = [Number(item?.sale_pct_declared)];
  const orig = Number(item?.price_original);
- if (price > 0 && orig > price) cands.push((orig - price) / orig * 100);
- const saving = Number(item?.saving_vnd);
- if (price > 0 && saving > 0) cands.push(saving / (price + saving) * 100);
- const m = /Giảm (\d{1,2})%/.exec(String(item?.reason ?? ''));
- if (m) cands.push(Number(m[1]));
- const best = Math.max(0, ...cands.filter(v => Number.isFinite(v) && v < 100));
- return Math.round(best);
+ if (!Number.isSafeInteger(price) || !Number.isSafeInteger(orig) || price <= 0 || orig <= price) return 0;
+ return Math.floor((orig - price) / orig * 100);
 }
 
 export function countDeals(snapshot, now = Date.now(), {minPct = 0} = {}) {

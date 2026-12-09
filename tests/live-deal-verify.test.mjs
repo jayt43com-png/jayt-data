@@ -18,6 +18,21 @@ test('cellphones: JSON-LD offers', () => {
   assert.equal(parseCellphones('<html></html>').state, 'blocked');
 });
 
+test('cellphones: public crossed-out VND price verifies AccessTrade original and sale price', () => {
+  const html = ld({price: '7000000', availability: 'https://schema.org/InStock'}) + '<del>10.000.000đ</del>';
+  const page = parseCellphones(html);
+  assert.deepEqual(page, {state: 'read', price: 7000000, listPrice: 10000000, inStock: true});
+  const deal = {priceVnd: 7000000, listingPriceVnd: 10000000};
+  assert.equal(judge(deal, page).verdict, 'dung');
+  assert.equal(judge(deal, {...page, listPrice: 10500000}).verdict, 'dung'); // exactly 5%
+  assert.equal(judge(deal, {...page, listPrice: 10500001}).verdict, 'gia-goc-doi');
+});
+
+test('cellphones: no currency-marked strikethrough price -> no guessed list price', () => {
+  const page = parseCellphones(ld({price: '7000000', availability: 'https://schema.org/InStock'}) + '<del>10% off</del>');
+  assert.deepEqual(page, {state: 'read', price: 7000000, inStock: true});
+});
+
 test('lazada: con hang tu LD, gia goc tu pdt_price, captcha = chan', () => {
   const html = ld({'@type': 'AggregateOffer', availability: 'https://schema.org/InStock'}) + 'x pdt_price\\":\\"122.000 ₫\\"';
   assert.deepEqual(parseLazada(html), {state: 'read', price: null, listPrice: 122000, inStock: true});

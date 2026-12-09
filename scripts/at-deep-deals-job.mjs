@@ -1,9 +1,9 @@
 import {createHash} from 'node:crypto';
-import {access, mkdir, readFile, writeFile} from 'node:fs/promises';
+import {access, mkdir, readFile, readdir, writeFile} from 'node:fs/promises';
 import path from 'node:path';
 import {pathToFileURL} from 'node:url';
 import {detectUsedCondition} from '../lib/deal-title-hygiene.mjs';
-import {pickWithBookShare} from '../lib/at-scan-live-pool.mjs';
+import {pickWithBookShare, pickWithCategoryShare} from '../lib/at-scan-live-pool.mjs';
 
 export const SCHEMA_IN = 'jayt-at-scan-v1';
 export const SCHEMA_OUT = 'jayt-at-deep-deals-v1';
@@ -45,7 +45,7 @@ export const PLATFORM_CONFIGS = Object.freeze([
   label: 'Tiki',
   merchant: 'tiki',
   domain: 'tiki.vn',
-  files: Object.freeze(['tiki.vn.json']),
+  files: Object.freeze(['tiki-public.json']),
   allowedHosts: Object.freeze(['tiki.vn'])
  }),
  // 08/12: at-full-scan nay đọc đúng datafeed Shopee (price = giá đang bán, discount = % sàn khai) nên Shopee vào lại.
@@ -154,7 +154,7 @@ export function computeDeclaredDiscountPct(priceOriginal, priceVnd) {
  if (orig < MIN_PRICE_VND || orig > MAX_PRICE_VND) return {ok: false, reason: 'PRICE_OUT_OF_RANGE', pct: 0};
  if (sale >= orig) return {ok: false, reason: 'NO_DISCOUNT', pct: 0};
  if (sale * 10 < orig) return {ok: false, reason: 'DISCOUNT_OVER_90_PCT', pct: 0};
- const pct = Math.round(((orig - sale) / orig) * 100);
+  const pct = Math.floor(((orig - sale) / orig) * 100);
  return {ok: true, reason: null, pct, priceOriginal: orig, priceVnd: sale};
 }
 
@@ -230,7 +230,8 @@ export function normalizeScanRow(row, config, {
  if (/[<>]/.test(category)) return reject('CATEGORY_INVALID');
  const shopName = cleanText(row.shop_name ?? row.seller_name).replace(/[<>]/g, '').trim();
 
- const priceCheck = computeDeclaredDiscountPct(row.price_original ?? row.price, row.price_vnd ?? row.discount);
+  if (config.platform === 'shopee' && (row.price_evidence_kind !== 'EXPLICIT_PRICE_PAIR' || row.price_original == null)) return reject('ORIGINAL_PRICE_UNVERIFIED');
+  const priceCheck = computeDeclaredDiscountPct(row.price_original ?? row.price, row.price_vnd ?? row.discount);
  if (!priceCheck.ok) return reject(priceCheck.reason);
  if (priceCheck.pct < minPct) return reject('DISCOUNT_BELOW_THRESHOLD');
 
@@ -361,7 +362,18 @@ export function collectAtDeepDeals(scanFiles, {
   const byProductId = new Map();
   const platformDropped = {};
 
-  for (const fileName of config.files) {
+  const availableNames = [...entryMap.keys()];
+  const blockRe = config.platform === 'shopee' ? /^shopee\.vn-b\d+\.json$/ : config.platform === 'cellphones' ? /^cellphones\.com\.vn-b\d+\.json$/ : null;
+  const shopeeBlocks = blockRe ? availableNames.filter(name => blockRe.test(name)) : []; const blockPrefix = config.platform === 'cellphones' ? 'cellphones.com.vn' : 'shopee.vn'
+  shopeeBlocks.sort((a, b) =>
+   Number(a.match(/-b(\d+)\.json$/)[1]) - Number(b.match(/-b(\d+)\.json$/)[1]));
+  let fileNames = config.files;
+  if (shopeeBlocks.length) {
+   const declaredPages = Math.max(0, ...shopeeBlocks.map(name => Number(entryMap.get(name)?.data?.total_pages) || 0));
+   const expectedBlocks = declaredPages ? Math.ceil(declaredPages / 20) : Math.max(...shopeeBlocks.map(name => Number(name.match(/-b(\d+)\.json$/)[1]) + 1));
+   fileNames = Array.from({length: expectedBlocks}, (_, index) => `${blockPrefix}-b${index}.json`);
+  }
+  for (const fileName of fileNames) {
    const entry = entryMap.get(fileName);
    if (!entry || entry.missing) {
     filesMissing++;
@@ -435,7 +447,10 @@ export function collectAtDeepDeals(scanFiles, {
 
   const qualified = Array.from(byProductId.values()).sort(compareDeals);
   // 09/12 TĐH: sách giảm sâu từng chiếm 154/200 suất Tiki, lưới deal loại sách nên chip Tiki còn 31 món.
-  const kept = pickWithBookShare(qualified, capPerPlatform, {titleOf: r => r.title});
+  const withoutBooks = pickWithBookShare(qualified, capPerPlatform, {titleOf: r => r.title});
+  const kept = config.platform === 'cellphones'
+   ? pickWithCategoryShare(withoutBooks, capPerPlatform, {titleOf: r => r.title})
+   : withoutBooks;
   const cappedOut = qualified.length - kept.length;
   if (cappedOut > 0) {
    bump(dropped, 'CAPPED_OVER_LIMIT', cappedOut);
@@ -446,7 +461,7 @@ export function collectAtDeepDeals(scanFiles, {
   countByPlatform[config.platform] = kept.length;
   deep50ByPlatform[config.platform] = deep50;
 
-  const filesExpected = config.files.length;
+   const filesExpected = fileNames.length;
   const platformStatus = kept.length === 0 ? 'NO_DATA'
    : (filesUsed === filesExpected && kept.length >= TARGET_MIN_PER_PLATFORM ? 'READY' : 'PARTIAL');
   platforms[config.platform] = {
@@ -590,7 +605,11 @@ export async function resolveScanDir(explicitDir) {
 
 export async function readScanDirectory(scanDir) {
  const entries = [];
- for (const fileName of EXPECTED_SCAN_FILES) {
+ const fileNames = new Set(EXPECTED_SCAN_FILES);
+ try {
+  for (const name of await readdir(scanDir)) if (/^(shopee\.vn|cellphones\.com\.vn)-b\d+\.json$/.test(name)) fileNames.add(name);
+ } catch { /* static expected names below report a missing scan directory */ }
+ for (const fileName of fileNames) {
   const fullPath = path.join(scanDir, fileName);
   try {
    const raw = (await readFile(fullPath, 'utf8')).replace(/^\uFEFF/, '');

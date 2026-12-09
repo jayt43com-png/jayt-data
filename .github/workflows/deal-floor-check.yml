@@ -6,7 +6,7 @@ name: JayT deal floor check
 # không gửi mail báo lỗi mỗi giờ. Workflow chỉ đỏ khi bộ đo hỏng (không đọc được D1).
 on:
   schedule:
-    - cron: '17 */6 * * *' # 08/12 goi mien phi 2000 phut/thang
+    - cron: '17 * * * *'
   workflow_dispatch:
 
 permissions:
@@ -20,7 +20,7 @@ concurrency:
 jobs:
   deal-floor:
     if: github.ref == format('refs/heads/{0}', github.event.repository.default_branch)
-    runs-on: ubuntu-latest
+    runs-on: ubuntu-24.04
     timeout-minutes: 8
     env:
       CLOUDFLARE_API_TOKEN: ${{ secrets.CLOUDFLARE_API_TOKEN }}

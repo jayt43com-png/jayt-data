@@ -4,22 +4,15 @@ name: TikTok Shop Deep Deals Cloud Scan
 # từ AccessTrade /v2/tiktokshop_product_feeds + lịch sử giá tự quan sát + nguồn cộng đồng đã xác minh,
 # xuất state/at-scan/tiktok.com.json và state/out/at-deep-deals.json (platform: tiktokshop) lên nhánh at-scan.
 on:
-  # 08/12: may nha chay hang gio (qa\at-scan-nha.ps1, OPC JayT Vong Du Lieu).
-  # 09/12 TĐH: lich may 2 ngay/luot doc % giam tu trang san pham TikTok (AT v2 khong co gia gach);
-  # ~6 phut/luot x 15 = ~90 phut/thang, ghi NGAN_SACH_GOI_MIEN_PHI.md (tran 1.400).
+  # Nguon chay tren GitHub la AccessTrade feed va lich su gia; khong doc trang TikTok bi captcha.
   schedule:
-    - cron: '23 21 */2 * *'
+    - cron: '23 * * * *'
   workflow_dispatch:
     inputs:
       max_calls:
         description: 'Số lượt gọi tối đa AccessTrade TikTok v2'
         required: false
         default: '140'
-        type: string
-      pdp_max:
-        description: 'Số trang sản phẩm TikTok đọc % giảm mỗi lượt'
-        required: false
-        default: '15'
         type: string
 
 permissions:
@@ -31,7 +24,7 @@ concurrency:
 
 jobs:
   scan:
-    runs-on: ubuntu-latest
+    runs-on: ubuntu-24.04
     timeout-minutes: 20
 
     steps:
@@ -65,7 +58,7 @@ jobs:
         env:
           ACCESSTRADE_API_TOKEN: ${{ secrets.ACCESSTRADE_API_TOKEN }}
           TIKTOK_MAX_API_CALLS: ${{ inputs.max_calls || '140' }}
-          TIKTOK_PDP_MAX: ${{ inputs.pdp_max || '15' }}
+          TIKTOK_PDP_MAX: '0'
         run: |
           node scripts/tiktok-deep-deals-cloud.mjs \
             --out-scan state/at-scan/tiktok.com.json \
@@ -73,7 +66,8 @@ jobs:
             --out-deep-deals state/out/at-deep-deals.json \
             --scan-dir state/at-scan \
             --candidates state/out/tiktok-history-candidates.json \
-            --community state/out/community-cloud.json
+            --community state/out/community-cloud.json \
+            --pdp-max 0
 
       - name: Write job summary
         run: |
@@ -85,6 +79,7 @@ jobs:
               '### TikTok Shop Deep Deals Cloud Scan',
               '- Thời điểm: ' + s.at,
               '- Lượt gọi AT v2 / dòng quét / SP hợp lệ: ' + s.pages + ' / ' + s.rows + ' / ' + s.diagnostics.v2_unique_valid,
+              '- Trang theo total_count: đã đọc ' + s.diagnostics.v2_query_rows_fetched + ' / ' + s.diagnostics.v2_query_rows_expected + ', truy vấn đủ ' + s.diagnostics.v2_queries_complete + ', còn dở ' + s.diagnostics.v2_queries_truncated,
               '- Dòng AT v2 có sales_price == original_price: ' + s.diagnostics.v2_sales_equals_original_count,
               '- TikTok deal >= 30% (thật): ' + s.deep30 + ' (AT v2: ' + s.diagnostics.v2_declared_deep30 + ', lịch sử: ' + s.diagnostics.history_deep30 + ', candidates: ' + s.diagnostics.candidates_deep30 + ', cộng đồng: ' + s.diagnostics.community_deep30 + ')',
               '- Trang sản phẩm: đọc ' + s.diagnostics.pdp_fetched + ', được ' + s.diagnostics.pdp_ok + ', bị chặn ' + s.diagnostics.pdp_blocked + ', sổ đệm ' + s.diagnostics.pdp_cache_size + ', deal >= 30% từ trang: ' + s.diagnostics.pdp_deep30,
@@ -93,18 +88,15 @@ jobs:
             fs.appendFileSync(process.env.GITHUB_STEP_SUMMARY, lines.join('\n') + '\n');
           "
 
-      - name: Bo do - doc trang san pham khong duoc mon nao la LOI (Luat 3)
+      - name: Check - không truy cập PDP TikTok bị captcha
         run: |
           node --input-type=module -e "
             import fs from 'node:fs';
             const s = JSON.parse(fs.readFileSync('state/at-scan/tiktok.com.json', 'utf8'));
             const g = s.diagnostics || {};
-            console.log('pdp', JSON.stringify({fetched: g.pdp_fetched, ok: g.pdp_ok, blocked: g.pdp_blocked, deep30: g.pdp_deep30, rows: s.rows}));
+            console.log('pdp_skipped', JSON.stringify({fetched: g.pdp_fetched, rows: s.rows}));
             if (!s.rows) { console.error('AT v2 TikTok 0 dong'); process.exit(1); }
-            // 09/12 run 48308634203: IP GitHub bi captcha 16/19, Cloudflare SIN 4/4 -> trang san chi doc duoc tu may nha (bo do o qa/at-scan-nha.ps1).
-            // O may chi la chim canh 15 trang: doc duoc thi ghi ro de chuyen nguon len may.
-            if (g.pdp_ok > 0) console.log('::notice::Trang san pham TikTok doc duoc tu IP GitHub: ' + g.pdp_ok + '/' + g.pdp_fetched + ' - co the nang pdp_max');
-            else console.log('::warning::Trang san pham TikTok van bi chan tu IP GitHub (' + g.pdp_blocked + '/' + g.pdp_fetched + ')');
+            if (g.pdp_fetched !== 0) { console.error('PDP TikTok phải được bỏ qua để không gặp captcha'); process.exit(1); }
           "
 
       - name: Upload scan artifacts

@@ -1,5 +1,6 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
+import {readFileSync} from 'node:fs';
 import {pctOf, shardRange, scanDomain, scanCoupons, couponValue, LIMIT} from '../scripts/at-full-scan.mjs';
 
 test('giá trị mã: % và số tiền', () => {
@@ -34,6 +35,12 @@ test('chia Lazada 8 phần phủ hết trang', () => {
  assert.equal(new Set(seen).size, pages);
 });
 
+test('AccessTrade scan workflow runs hourly on the pinned Ubuntu image', () => {
+ const workflow = readFileSync(new URL('../.github/workflows/at-full-scan.yml', import.meta.url), 'utf8');
+ assert.match(workflow, /cron: '5 \* \* \* \*'/);
+ assert.match(workflow, /runs-on: ubuntu-24\.04/);
+});
+
 test('lật hết mọi trang theo total, giữ món >= 30%, 429 thì thử lại', async () => {
  const total = 450; let calls = 0, hit429 = false;
  const fetchImpl = async url => {
@@ -51,18 +58,52 @@ test('lật hết mọi trang theo total, giữ món >= 30%, 429 thì thử lạ
  assert.ok(hit429);
 });
 
-test('Shopee AT: discount là % sàn khai, price là giá đang bán; giá gốc tính ngược làm tròn nghìn', async () => {
+test('CellphoneS: giữ nguyên giá gốc và giá bán của datafeed, lật đến total dù trang giữa thiếu dòng', async () => {
  const {compact} = await import('../scripts/at-full-scan.mjs');
- assert.equal(pctOf({domain: 'shopee.vn', price: 180000, discount: 71}), 71);
- assert.equal(pctOf({price: 180000, discount: 71}, 'shopee.vn'), 71);
+ const cps = compact({domain: 'cellphones.com.vn', product_id: 'cps-1', name: 'Điện thoại mẫu', price: 10000000, discount: 7000000}, 'cellphones.com.vn');
+ assert.deepEqual([cps.price_original, cps.price_vnd, cps.pct], [10000000, 7000000, 30]);
+ const requested = [];
+ const fetchImpl = async url => {
+  const page = Number(new URL(url).searchParams.get('page'));
+  requested.push(page);
+  const data = page === 1 ? [{product_id: '1', price: 100000, discount: 70000}] : page === 2 ? [] : [{product_id: '3', price: 100000, discount: 70000}];
+  return {status: 200, ok: true, json: async () => ({data, total: 401})};
+ };
+ const result = await scanDomain({domain: 'cellphones.com.vn', token: 'fixture', fetchImpl, pauseMs: 1});
+ assert.deepEqual(requested, [1, 2, 3]);
+ assert.equal(result.total, 401);
+ assert.equal(result.deep30, 2);
+});
+
+test('mã AT: trang ngắn vẫn theo total và chỉ kết thúc ở trang cuối khai báo', async () => {
+ const requested = [];
+ const fetchImpl = async url => {
+  const page = Number(new URL(url).searchParams.get('page'));
+  requested.push(page);
+  return {status: 200, ok: true, json: async () => ({total: 101, data: page === 1 ? [{id: 'a', merchant: 'cellphones', name: 'Giảm 40%', code: 'CPS40'}] : []})};
+ };
+ const result = await scanCoupons({token: 'fixture', fetchImpl, pauseMs: 1, limit: 50, maxPages: 3});
+ assert.deepEqual(requested, [1, 2, 3]);
+ assert.equal(result.pages, 3);
+ assert.equal(result.byMerchant.cellphones.with_code, 1);
+});
+
+
+test('Shopee AT: declared percent is diagnostic only; actual original and sale prices qualify', async () => {
+ const {compact} = await import('../scripts/at-full-scan.mjs');
+ assert.equal(pctOf({domain: 'shopee.vn', price: 180000, discount: 71}), 0);
+ assert.equal(pctOf({price: 180000, discount: 71}, 'shopee.vn'), 0);
  assert.equal(pctOf({domain: 'shopee.vn', price: 180000, discount: 0}), 0);
  assert.equal(pctOf({domain: 'shopee.vn', price: 180000, discount: 95}), 0);
  assert.equal(pctOf({domain: 'shopee.vn', price: 5000, discount: 40}), 0);
  assert.equal(pctOf({domain: 'shopee.vn', price: 180000, discount: 37.5}), 0);
  const c = compact({product_id: 'x1', name: 'Thẻ học', price: 180000, discount: 71}, 'shopee.vn');
- assert.equal(c.pct, 71);
+ assert.equal(c.pct, 0);
+ assert.equal(c.declared_pct, 71);
  assert.equal(c.price_vnd, 180000);
- assert.equal(c.price_original, 621000);
+ assert.equal(c.price_original, null);
+ assert.equal(pctOf({domain: 'shopee.vn', price: 180000, price_original: 300000, discount: 71}), 40);
+ assert.equal(compact({product_id: 'x2', price: 180000, price_before_discount: 300000, discount: 71}, 'shopee.vn').price_original, 300000);
  // Sàn khác giữ nguyên: discount là giá sau giảm.
  const l = compact({product_id: 'y1', name: 'Tai nghe', price: 100000, discount: 60000}, 'lazada.vn');
  assert.deepEqual([l.pct, l.price_vnd, l.price_original], [40, 60000, 100000]);

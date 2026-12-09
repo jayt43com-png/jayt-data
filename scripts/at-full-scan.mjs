@@ -13,19 +13,37 @@ export const LAZADA_SHARDS = 8;
 // (đối chiếu 306 món trùng lịch sử giá Shopee: 304 khớp price = giá đang bán). Đọc discount như giá làm mất ~1.400 deal >= 30%.
 const isPercentFeed = domain => domain === 'shopee.vn';
 
+function explicitOriginalPrice(row) {
+ const value = Number(row?.price_original ?? row?.original_price ?? row?.price_before_discount ?? row?.list_price);
+ return Number.isSafeInteger(value) && value > 0 ? value : null;
+}
+
+function declaredShopeePct(row) {
+ const value = Number(row?.discount);
+ return Number.isInteger(value) && value > 0 && value < 90 ? value : 0;
+}
+
 export function pctOf(row, domain = row?.domain) {
  const price = Number(row?.price), sale = Number(row?.discount);
- if (isPercentFeed(domain)) return price >= 10000 && price <= 1e8 && Number.isInteger(sale) && sale > 0 && sale < 90 ? sale : 0;
+ if (isPercentFeed(domain)) {
+  const original = explicitOriginalPrice(row);
+  if (!original || price < 10000 || price > 1e8 || original <= price) return 0;
+  const pct = Math.round((original - price) / original * 100);
+  return pct >= DEEP_PCT && pct <= 90 ? pct : 0;
+ }
  if (!(price >= 10000 && price <= 1e8 && sale > 0 && sale < price && sale * 10 >= price)) return 0;
  return Math.round((price - sale) / price * 100);
 }
 
 export function compact(row, domain) {
  const pct = pctOf(row, domain), percentFeed = isPercentFeed(domain);
+ const original = percentFeed ? explicitOriginalPrice(row) : Number(row.price);
  return {domain, product_id: String(row.product_id ?? row.sku ?? ''), name: String(row.name ?? '').slice(0, 200),
-  // Giá gốc tính ngược từ % sàn khai, làm tròn nghìn (sàn làm tròn % nên số lẻ kiểu 620.690đ không có thật).
-  price_original: percentFeed && pct ? Math.round(Number(row.price) * 100 / (100 - pct) / 1000) * 1000 : Number(row.price),
-  price_vnd: percentFeed ? Number(row.price) : Number(row.discount), pct, image: row.image ?? null, url: row.url ?? null, aff_link: row.aff_link ?? null,
+  price_original: Number.isSafeInteger(original) && original > 0 ? original : null,
+  price_vnd: percentFeed ? Number(row.price) : Number(row.discount), pct, declared_pct: percentFeed ? declaredShopeePct(row) : null,
+  price_evidence_kind: percentFeed ? (Number.isSafeInteger(original) && original > Number(row.price) ? 'EXPLICIT_PRICE_PAIR' : null) : 'SOURCE_PRICE_PAIR',
+  image: row.image ?? null, url: row.url ?? null, aff_link: row.aff_link ?? null,
+  shop_type: row.shop_type ?? null, is_mall: row.is_mall === true,
   cate: row.cate ?? null, shop_name: row.shop_name ?? null, update_time: row.update_time ?? null};
 }
 
@@ -75,7 +93,7 @@ export async function scanDomain({domain, token, fromPage = 1, toPage = Infinity
   catch (e) { errors++; missed.push(p); if (++streak > 5) break; continue; }
   take(p, res);
   if (total && toPage === Infinity) toPage = Math.ceil(total / LIMIT);
-  if (res.rows.length < LIMIT) break;
+  if (total ? p >= Math.ceil(total / LIMIT) : res.rows.length < LIMIT) break;
   await sleep(pauseMs);
  }
  const retried = [];
@@ -110,6 +128,7 @@ export async function scanCoupons({token, fetchImpl = fetch, pauseMs = 1200, dea
  let next = null;
  for (let a = startApi; a < COUPON_APIS.length && !next; a++) {
   const api = COUPON_APIS[a];
+  let apiTotalPages = null;
   for (let p = a === startApi ? startPage : 1; p <= 400; p++) {
    if (Date.now() >= deadline || pages >= maxPages) { next = {api: a, page: p}; break; }
    let body = null;
@@ -122,6 +141,8 @@ export async function scanCoupons({token, fetchImpl = fetch, pauseMs = 1200, dea
    const data = Array.isArray(body?.data) ? body.data : [];
    if (!body) { errors++; if (errors > 5) break; continue; }
    pages++; rows += data.length;
+   const reportedTotal = Number(body.total);
+   if (Number.isSafeInteger(reportedTotal) && reportedTotal >= 0) apiTotalPages = Math.ceil(reportedTotal / limit);
    for (const row of data) {
     const id = String(row.id ?? row.coupon_id ?? '') + '|' + (row.coupons?.[0]?.coupon_code ?? row.code ?? row.coupon_code ?? '');
     if (seen.has(id)) continue; seen.add(id);
@@ -133,7 +154,7 @@ export async function scanCoupons({token, fetchImpl = fetch, pauseMs = 1200, dea
     if (deep || code) m.items.push({id: row.id ?? null, name: String(row.name ?? row.title ?? '').slice(0, 200), code, pct: v.pct, vnd: v.vnd,
      start: row.start_time ?? row.start_date ?? null, end: row.end_time ?? row.end_date ?? null, link: row.link ?? row.aff_link ?? null, merchant});
    }
-   if (data.length < limit) break;
+   if (apiTotalPages !== null ? p >= apiTotalPages : data.length < limit) break;
    await sleep(pauseMs);
   }
  }

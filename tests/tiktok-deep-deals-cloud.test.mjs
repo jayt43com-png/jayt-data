@@ -110,12 +110,10 @@ test('extractTikTokV2DealOrObservation: nhận deal giảm >=30% khi sales_price
   assert.equal(badImg.ok, false);
 });
 
-test('collectTikTokDeepDealsFromHistory: phát hiện deal giảm >=30% thật so với đỉnh lịch sử tự ghi nhận ngày trước', () => {
-  const history = [
-    {item_id: 'tiktok:1738026350151239584', price_vnd: 200000, observed_at: PREV_DAY},
-    {item_id: 'tiktok:1738026350151239585', price_vnd: 120000, observed_at: PREV_DAY},
-    {item_id: 'tiktok:1738026350151239586', price_vnd: 900000, observed_at: PREV_DAY},
-  ];
+test('collectTikTokDeepDealsFromHistory: phát hiện deal giảm >=30% thật so với đỉnh của 7 ngày giá tự ghi nhận', () => {
+  const history = [1738026350151239584n, 1738026350151239585n, 1738026350151239586n].flatMap((id, index) =>
+    Array.from({length: 7}, (_, day) => ({item_id: `tiktok:${id}`, platform: 'tiktok', source_kind: 'ACCESSTRADE_TIKTOK_V2_PRICE_OBSERVED',
+      price_vnd: [200000, 120000, 900000][index], observed_at: new Date(NOW - (day + 1) * 86_400_000).toISOString()})));
   const obs1 = extractTikTokV2DealOrObservation(makeV2Product({
     id: '1738026350151239584',
     detail_link: 'https://shop.tiktok.com/view/product/1738026350151239584?region=VN&local=en',
@@ -144,6 +142,43 @@ test('collectTikTokDeepDealsFromHistory: phát hiện deal giảm >=30% thật s
   assert.equal(deals[0].evidence_basis, 'HISTORICAL_SELF_OBSERVED');
 });
 
+const historyRow = (productId, price, day, extra = {}) => ({
+  item_id: `tiktok:${productId}`, platform: 'tiktok', source_kind: 'ACCESSTRADE_TIKTOK_V2_PRICE_OBSERVED',
+  price_vnd: price, observed_at: new Date(NOW - day * 86_400_000).toISOString(), ...extra,
+});
+const historyObservation = productId => ({product_id: productId, name: 'Tai nghe Bluetooth', price_vnd: 120000,
+  observed_at: NOW_ISO, image: 'https://p16-oec-sg.ibyteimg.com/x.jpeg', url: `https://shop.tiktok.com/view/product/${productId}`,
+  aff_link: 'https://go.isclix.com/x'});
+
+test('lịch sử 30 ngày: đủ 7 ngày giá cùng nguồn -> xác nhận giảm sâu', () => {
+  const id = '1738888888888888881';
+  const rows = Array.from({length: 7}, (_, i) => historyRow(id, 200000, i + 1));
+  const deals = collectTikTokDeepDealsFromHistory([historyObservation(id)], rows, {now: NOW});
+  assert.equal(deals.length, 1);
+  assert.equal(deals[0].price_original, 200000);
+  assert.equal(deals[0].pct, 40);
+});
+
+test('lịch sử 30 ngày: chỉ có 6 ngày giá -> chưa đủ bằng chứng', () => {
+  const id = '1738888888888888882';
+  const rows = Array.from({length: 6}, (_, i) => historyRow(id, 200000, i + 1));
+  assert.deepEqual(collectTikTokDeepDealsFromHistory([historyObservation(id)], rows, {now: NOW}), []);
+});
+
+test('lịch sử 30 ngày: nhiều điểm cùng ngày và điểm ngoài cửa sổ không thay cho 7 ngày', () => {
+  const id = '1738888888888888883';
+  const rows = [1, 1, 2, 3, 4, 5].map(day => historyRow(id, 200000, day));
+  rows.push(historyRow(id, 200000, 31));
+  assert.deepEqual(collectTikTokDeepDealsFromHistory([historyObservation(id)], rows, {now: NOW}), []);
+});
+
+test('lịch sử 30 ngày: thiếu nguồn hoặc trộn nguồn không tạo bằng chứng cùng nguồn', () => {
+  const id = '1738888888888888884';
+  const rows = Array.from({length: 7}, (_, i) => historyRow(id, 200000, i + 1,
+    {source_kind: i === 6 ? 'OTHER_SOURCE' : undefined}));
+  assert.deepEqual(collectTikTokDeepDealsFromHistory([historyObservation(id)], rows, {now: NOW}), []);
+});
+
 test('collectTikTokDeepDealsFromCandidates & FromCommunity: nhận dòng đủ chuẩn >=30% và chặn dòng cũ/thiếu ảnh', () => {
   const candDoc = {
     schema: 'jayt-tiktok-history-deals-v1',
@@ -159,6 +194,10 @@ test('collectTikTokDeepDealsFromCandidates & FromCommunity: nhận dòng đủ c
         image: 'https://p16-oec-sg.ibyteimg.com/tos-alisg-i-aphluv4xwc-sg/1.webp',
         affiliate_url: 'https://go.isclix.com/deep_link/7056405346456083290/6648523843406889655?url=https%3A%2F%2Fshop.tiktok.com%2Fview%2Fproduct%2F1738026350151239584%3Fregion%3DVN%26local%3Den',
         observed_at: NOW_ISO,
+        history_points: Array.from({length: 7}, (_, day) => ({
+          item_id: 'tiktok:1738026350151239584', platform: 'tiktok', source_kind: 'ACCESSTRADE_TIKTOK_V2_PRICE_OBSERVED',
+          price_vnd: 200000, observed_at: new Date(NOW - (day + 1) * 86_400_000).toISOString(),
+        })),
       },
       {
         product_id: '1738549262093879120',
@@ -180,12 +219,18 @@ test('collectTikTokDeepDealsFromCandidates & FromCommunity: nhận dòng đủ c
         image: 'https://p16-oec-sg.ibyteimg.com/tos-alisg-i-aphluv4xwc-sg/3.webp',
         observed_at: '2026-12-01T00:00:00.000Z',
       },
+      {
+        product_id: '1738026350151239587', name: 'Giá gạch không có lịch sử', price_vnd: 50000, listing_price_vnd: 95000,
+        product_url: 'https://shop.tiktok.com/view/product/1738026350151239587?region=VN',
+        image: 'https://p16-oec-sg.ibyteimg.com/tos-alisg-i-aphluv4xwc-sg/4.webp', observed_at: NOW_ISO,
+      },
     ],
   };
   const fromCand = collectTikTokDeepDealsFromCandidates(candDoc, {now: NOW});
   assert.equal(fromCand.length, 1);
   assert.equal(fromCand[0].product_id, '1738026350151239584');
-  assert.equal(fromCand[0].pct, 47);
+  assert.equal(fromCand[0].price_original, 200000, 'Giá gốc lấy từ lịch sử 7 ngày, không lấy listing_price_vnd');
+  assert.equal(fromCand[0].pct, 75);
 
   const commDoc = {
     generated_at: NOW_ISO,
@@ -239,11 +284,10 @@ test('tích hợp E2E: runTikTokDeepDealsCloud -> at-deep-deals-job -> normalize
     const outDeep = join(root, 'state', 'out', 'at-deep-deals.json');
     const histFile = join(scanDir, 'tiktok-price-history.jsonl');
     await mkdir(scanDir, {recursive: true});
-    await writeFile(
-      histFile,
-      JSON.stringify({item_id: 'tiktok:1738026350151239584', price_vnd: 250000, observed_at: PREV_DAY}) + '\n',
-      'utf8',
-    );
+    await writeFile(histFile, Array.from({length: 7}, (_, day) => JSON.stringify({
+      item_id: 'tiktok:1738026350151239584', platform: 'tiktok', source_kind: 'ACCESSTRADE_TIKTOK_V2_PRICE_OBSERVED',
+      price_vnd: 250000, observed_at: new Date(NOW - (day + 1) * 86_400_000).toISOString(),
+    })).join('\n') + '\n', 'utf8');
 
     const mockFetch = async url => {
       const u = new URL(url);

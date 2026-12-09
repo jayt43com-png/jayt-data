@@ -1,0 +1,70 @@
+name: Tiki public category deep deals
+
+on:
+  schedule:
+    - cron: '35 */6 * * *'
+  workflow_dispatch:
+
+permissions:
+  contents: write
+
+concurrency:
+  group: tiki-public-deals
+  cancel-in-progress: false
+
+jobs:
+  scan:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 360
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          fetch-depth: 0
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '24'
+      - name: Contract tests
+        run: node --test tests/tiki-public-deals.test.mjs tests/at-full-scan.test.mjs tests/at-deep-deals-catalog.test.mjs
+      - name: Read all Tiki public category pages
+        run: node scripts/tiki-public-deals-job.mjs
+      - name: Record coverage
+        run: |
+          node --input-type=module -e "
+            import fs from 'node:fs';
+            const scan = JSON.parse(fs.readFileSync('state/at-scan/tiki-public.json', 'utf8'));
+            const summary = [
+              '### Tiki public category scan',
+              '- Observed at: ' + scan.at,
+              '- Categories: ' + scan.categories.length,
+              '- Pages read / expected: ' + scan.pages + ' / ' + scan.pages_expected,
+              '- Rows: ' + scan.rows,
+              '- Real discounts >= 30%: ' + scan.deep30,
+              '- Clickable AccessTrade links: ' + scan.clickable_links,
+              '- 100 deal target met: ' + scan.target_min_met,
+              '- Held: ' + JSON.stringify(scan.held)
+            ];
+            fs.appendFileSync(process.env.GITHUB_STEP_SUMMARY, summary.join('\\n') + '\\n');
+            if (scan.pages !== scan.pages_expected || scan.clickable_links !== scan.deep30) process.exit(1);
+          "
+      - name: Publish Tiki scan to at-scan branch
+        run: |
+          set -euo pipefail
+          cp state/at-scan/tiki-public.json /tmp/tiki-public.json
+          if git ls-remote --exit-code --heads origin at-scan >/dev/null 2>&1; then
+            git fetch --depth=1 origin at-scan
+            git checkout -f -B at-scan origin/at-scan
+          else
+            git checkout --orphan at-scan
+            git rm -rf . >/dev/null 2>&1 || true
+          fi
+          mkdir -p state/at-scan
+          cp /tmp/tiki-public.json state/at-scan/tiki-public.json
+          git config user.name "github-actions[bot]"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          git add state/at-scan/tiki-public.json
+          if git diff --cached --quiet; then
+            echo "No changes to publish."
+            exit 0
+          fi
+          git commit -m "chore(tiki-public-deals): refresh public category scan"
+          git push origin at-scan
