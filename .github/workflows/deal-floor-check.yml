@@ -38,10 +38,16 @@ jobs:
         run: node scripts/deal-floor-check.mjs --live --report
       - name: One Issue for the deal floor (update or close)
         run: node scripts/deal-floor-issue.mjs state/cloud-deploy/deal-floor.json
+      # 09/12 Hai mục săn, Bước 1: tích giá Shopee, Lazada, TikTok vào deal_history (chỉ khi giá đổi
+      # hoặc dòng cuối cũ quá 20 giờ). Cùng lượt chạy, không thêm lịch, không thêm bảng. Đỏ khi 0 món hoặc ghi lỗi.
+      - name: San tich gia (deal_history Shopee, Lazada, TikTok)
+        run: node scripts/san-tich-gia.mjs
       - uses: actions/upload-artifact@v4
         if: always()
         with:
           name: deal-floor-${{ github.run_id }}
-          path: state/cloud-deploy/deal-floor.json
+          path: |
+            state/cloud-deploy/deal-floor.json
+            state/cloud-deploy/san-tich-gia.json
           if-no-files-found: warn
           retention-days: 14
