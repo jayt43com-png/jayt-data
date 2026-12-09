@@ -1,0 +1,16 @@
+name = "jayt-kiem-nhanh"
+main = "src/kiem-nhanh.js"
+compatibility_date = "2026-10-01"
+workers_dev = false
+
+[triggers]
+# 4/5 cron cua goi mien phi (NGAN_SACH_GOI_MIEN_PHI.md). 288 luot/ngay.
+crons = ["*/5 * * * *"]
+
+[vars]
+HIDE = "0"
+
+[[d1_databases]]
+binding = "JAYT_DATA_DB"
+database_name = "jayt-data"
+database_id = "e96bd0b5-d582-476b-84bb-be2ab1d2bc7f"
