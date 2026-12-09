@@ -1,6 +1,7 @@
 import {mkdir, readFile, rename, writeFile} from 'node:fs/promises';
 import {dirname, resolve} from 'node:path';
 import {pathToFileURL} from 'node:url';
+import {normalizeVoucherConditions, voucherConditionCoverage} from '../lib/voucher-conditions.mjs';
 
 const text = value => typeof value === 'string' && value.trim() !== '';
 const shopee = row => String(row?.platform ?? row?.merchant ?? '').trim().toLowerCase() === 'shopee';
@@ -52,12 +53,18 @@ export function buildShopeeShopVoucherCoverage(coupons, deals, {now = Date.now()
  }
  const missing = [...shops].filter(([shop]) => !covered.has(shop));
  missing.sort(([a, n], [b, m]) => m - n || (a < b ? -1 : a > b ? 1 : 0));
+ const shopVouchers = coupons.filter(row => shopee(row) && row.scope === 'shop' && shopId(row.shop_id) && voucherId(row) && text(row.code));
+ const conditionRows = coupons.filter(row => shopee(row)).map(row => row.conditions ? row.conditions : normalizeVoucherConditions(row).conditions);
  return {schema: 'jayt-shopee-shop-voucher-coverage-v1', generated_at: new Date(now).toISOString(),
   shops_with_vouchers: shops.size, shops_with_vouchers_and_deals: covered.size,
   shops_with_vouchers_without_deals: shops.size - covered.size,
   coverage_ratio: shops.size ? covered.size / shops.size : 0,
   top_missing_shops: missing.slice(0, 20).map(([shop_id, voucher_count]) => ({shop_id, voucher_count})),
-  rejected_vouchers, conflicting_voucher_ids: conflicts.size, unresolved_deals};
+  rejected_vouchers, conflicting_voucher_ids: conflicts.size, unresolved_deals,
+  shop_voucher_records: shopVouchers.length,
+  unique_shop_voucher_shops: shops.size,
+  shops_with_vouchers_not_in_deals: missing.length,
+  condition_coverage: voucherConditionCoverage(conditionRows)};
 }
 
 function couponRows(document) {

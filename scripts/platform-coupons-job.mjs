@@ -17,6 +17,7 @@ import {fileURLToPath} from 'node:url';
 import permissions from '../config/campaign-permissions.json' with {type: 'json'};
 import {guardRecord} from '../lib/truth-and-affiliate-guard.mjs';
 import {isSelectiveProgramText, isUptoAmountOnlyHeadline, parseVndMoneyToken} from '../lib/coupon-upto-classifier.mjs';
+import {normalizeVoucherConditions, voucherConditionCoverage} from '../lib/voucher-conditions.mjs';
 
 export const PLATFORM_COUPONS_SCHEMA = 'platform-coupons-v1';
 export const PUBLISHER_ID = String(permissions.publisherId || '7056405346456083290');
@@ -317,7 +318,14 @@ export function parsePortalVoucherRow(row, {
    source: effectiveLabel,
    source_tier: effectiveTier,
    source_url: effectiveSourceUrl,
-   provider_id: row.id != null ? String(row.id) : null
+   provider_id: row.id != null ? String(row.id) : null,
+   ...(() => {
+    const normalized = normalizeVoucherConditions({...row, platform, min_spend: minSpend,
+     discount_type: isPct ? 'percent' : 'amount', discount_percentage: discount_pct, discount_value: discount_vnd,
+     max_discount: max_discount_vnd, start_at: row.startAt ?? row.start_at ?? row.start_time, end_at: expIso,
+     scope: scope === 'platform_wide' ? 'platform_wide' : null});
+    return {conditions: normalized.conditions, unknown_condition_reasons: normalized.unknown_reasons};
+   })()
   }
  };
 }
@@ -379,7 +387,8 @@ export function collectPlatformCouponsFromRows(rows, opts = {}) {
   chuong_trinh: offers.filter(o => o.scope === 'chuong_trinh').length
  };
 
- return {offers, dropped, counts_by_platform, program_counts_by_platform, counts_by_scope};
+ return {offers, dropped, counts_by_platform, program_counts_by_platform, counts_by_scope,
+  condition_coverage: voucherConditionCoverage(offers.map(offer => offer.conditions))};
 }
 
 /**
@@ -593,6 +602,7 @@ export async function runPlatformCouponsJob({
   counts_by_scope: collected.counts_by_scope,
   counts_by_platform: collected.counts_by_platform,
   program_counts_by_platform: collected.program_counts_by_platform,
+  condition_coverage: collected.condition_coverage,
   freeship_counts_by_platform,
   sources: sourceStats,
   dropped: collected.dropped,
@@ -623,6 +633,7 @@ export async function runPlatformCouponsJob({
   counts_by_scope: collected.counts_by_scope,
   counts_by_platform: collected.counts_by_platform,
   program_counts_by_platform: collected.program_counts_by_platform,
+  condition_coverage: collected.condition_coverage,
   freeship_counts_by_platform,
   dropped: collected.dropped,
   warnings,

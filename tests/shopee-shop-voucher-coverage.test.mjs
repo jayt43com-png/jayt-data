@@ -8,6 +8,8 @@ import {buildShopeeShopVoucherCoverage as build, runShopeeShopVoucherCoverage as
 
 const now = Date.parse('2026-11-19T06:00:00Z'), observed_at = new Date(now).toISOString();
 const script = fileURLToPath(new URL('../scripts/shopee-shop-voucher-coverage.mjs', import.meta.url));
+const conditionsModule = new URL('../lib/voucher-conditions.mjs', import.meta.url).href;
+const readScriptSource = async () => (await readFile(script, 'utf8')).replace("from '../lib/voucher-conditions.mjs'", `from '${conditionsModule}'`);
 const fixtureRoot = fileURLToPath(new URL('./fixtures/V2-10743/', import.meta.url));
 const coupon = (shop, id = 'v-' + shop, extra = {}) => ({platform: 'shopee', scope: 'shop',
  shop_id: shop, voucher_id: id, code: 'CÙNG MÃ', source: 'fixture', observed_at, ...extra});
@@ -113,7 +115,7 @@ test('scheduled coverage: removed call, unsafe guard or missing artifact -> wiri
  for (const mutant of [workflow.replace(step, ''),
   workflow.replace(step, step.replace("env.FIXTURES != 'true' && ", '')),
   workflow.replace(step, step.replace("steps.collect.outcome == 'success'", "steps.collect.outcome != 'skipped'")),
-  workflow.replace('            state/out/shopee-shop-voucher-coverage.json\n', '')]) {
+  workflow.replace(/^            state\/out\/shopee-shop-voucher-coverage\.json\r?$/m, '')]) {
   assert.notEqual(mutant, workflow);
   assert.throws(() => scheduledCommand(mutant), assert.AssertionError);
  }
@@ -246,7 +248,7 @@ test('input: non-arrays and invalid clocks -> explicit failure', () => {
 });
 
 test('mutation: reversed coverage division -> exact ratio assertion catches error', async () => {
- const source = await readFile(script, 'utf8');
+ const source = await readScriptSource();
  const mutant = source.replace('covered.size / shops.size', 'shops.size / covered.size');
  assert.notEqual(mutant, source);
  const module = await import('data:text/javascript,' + encodeURIComponent(mutant));
@@ -423,11 +425,17 @@ test('ranking ties: covered shop has most vouchers -> excluded; remaining shop i
 test('build purity: frozen input rows and arrays -> unchanged inputs and versioned output', () => {
  const coupons = Object.freeze([Object.freeze(coupon('1'))]);
  const deals = Object.freeze([Object.freeze(deal('1'))]);
- assert.deepEqual(report(coupons, deals), {
+ const result = report(coupons, deals);
+ assert.deepEqual(Object.fromEntries(Object.entries(result).filter(([key]) => !['shop_voucher_records', 'shops_with_vouchers_not_in_deals', 'condition_coverage'].includes(key))), {
   schema: 'jayt-shopee-shop-voucher-coverage-v1', generated_at: observed_at,
   shops_with_vouchers: 1, shops_with_vouchers_and_deals: 1, shops_with_vouchers_without_deals: 0,
   coverage_ratio: 1, top_missing_shops: [], rejected_vouchers: 0, conflicting_voucher_ids: 0, unresolved_deals: 0
  });
+ assert.equal(result.shop_voucher_records, 1);
+ assert.equal(result.shops_with_vouchers_not_in_deals, 0);
+ assert.equal(result.condition_coverage.total, 1);
+ assert.equal(result.condition_coverage.fields.applies_to.known, 1);
+ assert.equal(result.condition_coverage.fields.usage_left.missing, 1);
  assert.deepEqual(coupons, [coupon('1')]);
  assert.deepEqual(deals, [deal('1')]);
 });
@@ -524,7 +532,7 @@ test('CLI publication: custom nested output -> created report replaces prior out
 });
 
 test('mutation: numeric tie ordering or disabled conflict exclusion -> output contract detects both errors', async () => {
- const source = await readFile(script, 'utf8');
+ const source = await readScriptSource();
  const coupons = [coupon('2'), coupon('10'), coupon('3', 'conflict'), coupon('4', 'conflict')];
  const expected = report(coupons);
  for (const [before, after] of [
@@ -632,7 +640,7 @@ test('mutation: ascending voucher counts or a 19-shop cap -> top-20 output asser
  const coupons = Array.from({length: 25}, (_, index) => coupon(String(index + 1)))
   .concat(coupon('25', 'extra'));
  const expected = report(coupons);
- const source = await readFile(script, 'utf8');
+ const source = await readScriptSource();
  for (const [before, after] of [['m - n ||', 'n - m ||'], ['missing.slice(0, 20)', 'missing.slice(0, 19)']]) {
   const mutant = source.replace(before, after);
   assert.notEqual(mutant, source);

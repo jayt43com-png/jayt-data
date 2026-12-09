@@ -10,6 +10,7 @@ import {currentFeedWindow, minimum, route, windowFor} from '../src/normalize.js'
 import {d1Client} from './price-feed-job.mjs';
 import {guardFeed} from '../lib/truth-and-affiliate-guard.mjs';
 import {contentHash, openLocalDelta, publishFeedDelta, priceObservationStatements} from '../lib/local-delta-sync.mjs';
+import {normalizeVoucherConditions, voucherConditionCoverage} from '../lib/voucher-conditions.mjs';
 
 export const ORIGIN = 'https://api.accesstrade.vn';
 export const ENDPOINT = ORIGIN + '/v1/offers_informations/coupon';
@@ -313,8 +314,7 @@ export function parseCouponRow(x, evidence, publisherId, now) {
  // that one shop, never the whole platform (Quy chuẩn mục 2.5).
  const shopId = Number(x.shop_id);
  const scope = Number.isInteger(shopId) && shopId > 0 ? 'shop' : 'toan_san';
- return {
-  record: {
+ const record = {
    id: String(x.id), code: codes[0], merchant: 'shopee', title,
    description: plain(firstCoupon?.coupon_desc ?? firstCoupon?.description ?? firstCoupon?.desc) || title,
    minimum_spend, discount_value: rawDiscountValue > 0 ? rawDiscountValue : discount.value,
@@ -322,8 +322,15 @@ export function parseCouponRow(x, evidence, publisherId, now) {
    max_value: num(x.max_value) ?? num(firstCoupon?.max_value), source_url: x.link, affiliate_url: x.aff_link,
    scope, shop_id: scope === 'shop' ? String(shopId) : null,
    observed_at: evidence.observed_at, expires_at: expiry_known ? window.stop_display_at : null, expiry_known
-  }
  };
+ const normalized = normalizeVoucherConditions({...x, ...(firstCoupon ?? {}), ...record,
+  platform: 'shopee', discount_type: record.discount_percentage > 0 ? 'percent' : record.discount_value > 0 ? 'amount' : undefined,
+  max_discount: record.max_value, start_at: firstCoupon?.start_time ?? x.start_time,
+  end_at: firstCoupon?.end_time ?? x.end_time,
+  scope: record.scope === 'shop' ? 'shop' : (x.is_platform_wide === true || firstCoupon?.is_platform_wide === true ? 'platform_wide' : null)});
+ record.conditions = normalized.conditions;
+ record.unknown_condition_reasons = normalized.unknown_reasons;
+ return {record};
 }
 
 export function collectCoupons(pages, {publisherId, previousRows, now}) {
@@ -352,7 +359,8 @@ export function collectCoupons(pages, {publisherId, previousRows, now}) {
  if (total === 0) throw Error('COUPON_EMPTY');
  if (total * 2 < previousRows) throw Object.assign(Error('COUPON_ROWS_BELOW_HALF'), {selection});
  if (records.length === 0) throw Object.assign(Error('COUPON_NO_SELECTION'), {selection});
- return {records, held, duplicates, total_rows: total, observed_at: pages[0].evidence.observed_at};
+ return {records, held, duplicates, total_rows: total, observed_at: pages[0].evidence.observed_at,
+  condition_coverage: voucherConditionCoverage(records.map(record => record.conditions))};
 }
 
 function* batches(items) {
@@ -494,7 +502,7 @@ export async function runCouponJob(options, {fetchImpl = (...args) => globalThis
   // own expiry instead; refresh the stored cutoff only after it has elapsed.
   delta = await openLocalDelta({jobName: 'coupon-shopee', scope: env.CLOUDFLARE_DATABASE_ID || '', records: feed.records, stateDir, dryRun: !options.execute, retainMissing: progress.stop === 'PARTIAL_LAST_PAGE',
    hashFor: record => contentHash({...record, expires_at: undefined, provider_end_time: providerEndTime(raw.get(record.id)), provider_end_date: raw.get(record.id)?.end_date})});
-  if (!options.execute) return {status: 'DRY_RUN', total_rows: feed.total_rows, records: feed.records.length, held: feed.held.length, held_reasons: countHeldReasons(feed.held), guard, duplicates: feed.duplicates.length, observed_at: feed.observed_at, writes: 0, changed_records: delta.changed.length, output_contract, exit_code: 0, ...(progress.stop === 'PARTIAL_LAST_PAGE' ? {stop: progress.stop, partial_last_pages: progress.partial_last_pages} : {})};
+  if (!options.execute) return {status: 'DRY_RUN', total_rows: feed.total_rows, records: feed.records.length, held: feed.held.length, held_reasons: countHeldReasons(feed.held), guard, duplicates: feed.duplicates.length, observed_at: feed.observed_at, condition_coverage: feed.condition_coverage, writes: 0, changed_records: delta.changed.length, output_contract, exit_code: 0, ...(progress.stop === 'PARTIAL_LAST_PAGE' ? {stop: progress.stop, partial_last_pages: progress.partial_last_pages} : {})};
   const query = injectedQuery || d1Client(env, fetchImpl);
   // Comparing only to the single last run lets a creeping decline (each step
   // just under half of the one before it) pass every time; MAX of the last 7
@@ -519,7 +527,7 @@ export async function runCouponJob(options, {fetchImpl = (...args) => globalThis
   } else await publishFeedDelta(delta, query, {kind: 'coupon', runId});
   for (const statement of priceObservationStatements(delta)) await query(statement.sql, statement.params);
   await delta.commit([{total_rows: feed.total_rows, selected_rows: feed.records.length}, ...recent.results], runId);
-  return {status: 'PUBLISHED', changed_records: delta.changed.length, removed_records: delta.removed.length, total_rows: feed.total_rows, records: feed.records.length, held: feed.held.length, held_reasons: countHeldReasons(feed.held), guard, duplicates: feed.duplicates.length, observed_at: feed.observed_at, output_contract, exit_code: 0, ...(progress.stop === 'PARTIAL_LAST_PAGE' ? {stop: progress.stop, partial_last_pages: progress.partial_last_pages} : {})};
+  return {status: 'PUBLISHED', changed_records: delta.changed.length, removed_records: delta.removed.length, total_rows: feed.total_rows, records: feed.records.length, held: feed.held.length, held_reasons: countHeldReasons(feed.held), guard, duplicates: feed.duplicates.length, observed_at: feed.observed_at, condition_coverage: feed.condition_coverage, output_contract, exit_code: 0, ...(progress.stop === 'PARTIAL_LAST_PAGE' ? {stop: progress.stop, partial_last_pages: progress.partial_last_pages} : {})};
  } catch (error) {
   // Only locally defined codes survive; transport errors can echo the token.
   const codes = /^(?:DELTA_[A-Z_]+|COUPON_(?:EMPTY|ROWS_BELOW_HALF|SELECTED_ROWS_BELOW_HALF|BELOW_BASELINE|FIRST_RUN_TOO_SMALL|STAGE_INCOMPLETE|NO_SELECTION|SELECTION_OVERFLOW|ITEM_TOO_LARGE|FETCH_INCOMPLETE|SOURCE_FORBIDDEN_403|SOURCE_JSON_INVALID|OUTPUT_CONTRACT_BELOW_HALF|FIXTURE_EXECUTE_FORBIDDEN)|PREVIOUS_ROWS_INVALID|PUBLISHER_ID_REQUIRED|ACCESSTRADE_ENV_FILE_REQUIRED|ACCESSTRADE_API_TOKEN_MISSING|D1_CONFIG_REQUIRED|D1_REQUEST_FAILED|API_ORIGIN_REJECTED|API_HTTP_OR_CONTENT_TYPE|API_RATE_LIMITED|MAX_BYTES|ENVELOPE_REJECTED|PROVIDER_PAGE_LIMIT_VIOLATION)$/;

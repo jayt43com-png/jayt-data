@@ -6,6 +6,7 @@ import {sourceTime} from '../lib/data-window.mjs';
 import {minimum} from '../src/normalize.js';
 import {voucherMinimumFromContent} from '../lib/vouchers/voucher-normalizer.mjs';
 import {parseLazAffiliateCsv} from './lazada-feed-job.mjs';
+import {normalizeVoucherConditions, voucherConditionCoverage} from '../lib/voucher-conditions.mjs';
 
 const PLATFORMS = ['shopee', 'lazada', 'tiktokshop', 'tiki', 'cellphones'];
 const JOBS = ['coupon-shopee', 'coupon-lazada', 'coupon-tiktokshop', 'coupon-tiki', 'coupon-cellphones', 'coupon-freeship'];
@@ -84,6 +85,13 @@ export function parseCoupon(row, coupon, context) {
   observed_at: new Date(ownCapture).toISOString(), not_before: new Date(start).toISOString(), expires_at: new Date(end).toISOString(),
   stop_display_at: new Date(Math.min(end, ownCapture + TTL)).toISOString(), expiry_known: true,
   affiliateVerification: 'STRUCTURE_ONLY_REDIRECT_NOT_CHECKED'};
+ const normalizedConditions = normalizeVoucherConditions({...row, ...coupon, ...record,
+  start_at: new Date(start).toISOString(), end_at: new Date(end).toISOString(),
+  discount_type: percentage > 0 ? 'percent' : value > 0 ? 'amount' : undefined,
+  discount_percentage: percentage, discount_value: value, max_discount: cap,
+  scope: shop && shop !== '0' ? 'shop' : (row.is_platform_wide === true || coupon.is_platform_wide === true ? 'platform_wide' : undefined)});
+ record.conditions = normalizedConditions.conditions;
+ record.unknown_condition_reasons = normalizedConditions.unknown_reasons;
  if (provider === 'LAZAFFILIATE') record.affiliateEvidence = {provider, memberId: row.member_id, issuedLink: row.aff_link};
  const approved = merchant === 'lazada' && provider === 'ACCESSTRADE' && config.lazada_at_approved === true ?
   {...config, channels: {...config.channels, lazada: {...config.channels.lazada, campaign: 'APPROVED', publication: 'ALLOWED_WITH_GUARD'}}} : config;
@@ -125,6 +133,7 @@ export function collectMarketplaceCoupons({accessTrade, lazAffiliateCsv} = {}, {
   {...config, channels: {...config.channels, lazada: {...config.channels.lazada, campaign: 'APPROVED', publication: 'ALLOWED_WITH_GUARD'}}} : config}));
  return {job, status: records.length ? 'READY_OFFLINE' : 'MISSING', label: records.length ? 'Có dữ liệu hợp lệ' : 'chưa có', writes: 0,
   publication: fixtureOnly ? 'HELD_FIXTURE' : 'HELD_REDIRECT_NOT_CHECKED', fixtureOnly, records, held,
+  condition_coverage: voucherConditionCoverage(records.map(record => record.conditions)),
   honestyGate: {status: records.length ? records.every(record => sourceTime(record.expires_at) > now) ? 'PASS' : 'FAIL' : 'NO_DATA', checked: records.length},
   affiliateGate: {status: gates.length ? gates.every(gate => gate.status === 'AVAILABLE') ? 'PASS' : 'FAIL' : 'NO_DATA', checked: gates.length},
   reason: records.length ? null : batches.length ? 'NO_VALID_COUPONS' : 'SOURCE_INPUT_MISSING'};
