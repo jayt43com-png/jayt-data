@@ -59,7 +59,7 @@ async function main() {
  }
  // 09/12 TDH (Chu tich: o lon Lock&Lock -42% gia gach treo): bo gia gach cao hon dinh lich su JayT > 15% tren MOI ke, ke ca o lon.
  let strike = {flagged: 0, ids: []};
- if (query) { try { const hist = await readHistory(query, [...snapshotStrikeItems(snap).map(x => x.id), ...catalogStrikeRows(payload).map(x => x.product_id)]); strike = guardSnapshotStrike(snap, hist, nowMs); strike.catalog = guardCatalogStrike(payload, hist, nowMs).flagged; strike.flagged += strike.catalog; } catch (e) { strike = {flagged: 0, ids: [], error: String(e?.message || e).slice(0, 120)}; } }
+ if (query) { try { const hist = await readHistory(query, [...snapshotStrikeItems(snap).map(x => x.id), ...catalogStrikeRows(payload).map(x => ({domain: x.domain, id: x.product_id}))]); strike = guardSnapshotStrike(snap, hist, nowMs); strike.catalog = guardCatalogStrike(payload, hist, nowMs).flagged; strike.flagged += strike.catalog; } catch (e) { strike = {flagged: 0, ids: [], error: String(e?.message || e).slice(0, 120)}; } }
  r.items += strike.flagged;
  const after = (snap.shelves || []).find(s => s?.id === 'deals')?.items?.filter(x => x?.best_coupon).length ?? 0;
  const text = JSON.stringify(payload);

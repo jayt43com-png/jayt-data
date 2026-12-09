@@ -21,7 +21,7 @@ async function main() {
   const query = d1Client({...process.env, CLOUDFLARE_DATABASE_ID: config.match(/^database_id\s*=\s*"([a-f0-9-]{36})"/m)?.[1], CLOUDFLARE_API_TOKEN_V3: process.env.CLOUDFLARE_API_TOKEN_V3 || process.env.CLOUDFLARE_API_TOKEN});
   const rows = (await query("SELECT domain, product_id, price_vnd, listing_price_vnd FROM deal_feed WHERE domain IN ('tiki.vn', 'cellphones.com.vn') AND price_vnd > 0 AND listing_price_vnd > price_vnd * 2", [])).results || [];
   const now = Date.now();
-  const fixes = pickStrikeFixes(rows, await readHistory(query, rows.map((r) => r.product_id), now), now);
+  const fixes = pickStrikeFixes(rows, await readHistory(query, rows.map((r) => ({domain: r.domain, id: r.product_id})), now), now);
   let changed = 0;
   if (!dry) for (const f of fixes) {
     const res = await query('UPDATE deal_feed SET listing_price_vnd = price_vnd, discount_rate = 0 WHERE domain = ? AND product_id = ? AND listing_price_vnd = ? AND price_vnd = ?', [f.domain, f.product_id, f.listing, f.price]);

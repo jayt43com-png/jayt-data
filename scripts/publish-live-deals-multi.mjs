@@ -50,11 +50,13 @@ export function guardStrikeVsHistory(rows, hist, now = Date.now()) {
   return {rows: out, flagged};
 }
 async function readHistory(query, rows, now = Date.now()) {
-  const keys = [...new Set(rows.map((r) => { const p = JSON.parse(r.payload); return String(p.id).split(':').pop(); }))];
+  // 09/12 TDH: loc kem domain de di chi muc (domain, product_id) - ban cu quet ca bang moi lan goi (6,5 trieu dong doc D1/ngay).
+  const byDomain = new Map();
+  for (const r of rows) { const p = JSON.parse(r.payload); const d = String(p.domain || ''), pid = String(p.id).split(':').pop(); if (!d || !pid) continue; if (!byDomain.has(d)) byDomain.set(d, new Set()); byDomain.get(d).add(pid); }
   const since = new Date(now - 120 * 86400000).toISOString(), hist = new Map();
-  for (let i = 0; i < keys.length; i += 80) {
+  for (const [domain, set] of byDomain) for (let i = 0, keys = [...set]; i < keys.length; i += 80) {
     const part = keys.slice(i, i + 80);
-    const res = await query(`SELECT domain, product_id, MAX(price_vnd) AS mx, COUNT(*) AS n, MIN(observed_at) AS tu FROM deal_history WHERE observed_at > ? AND product_id IN (${part.map(() => '?').join(',')}) GROUP BY domain, product_id`, [since, ...part]);
+    const res = await query(`SELECT domain, product_id, MAX(price_vnd) AS mx, COUNT(*) AS n, MIN(observed_at) AS tu FROM deal_history WHERE domain = ? AND product_id IN (${part.map(() => '?').join(',')}) AND observed_at > ? GROUP BY domain, product_id`, [domain, ...part, since]);
     for (const x of res.results || []) hist.set(`${x.domain}|${x.product_id}`, {mx: Number(x.mx), n: Number(x.n), tu: x.tu});
   }
   return hist;
