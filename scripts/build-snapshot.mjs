@@ -1,4 +1,5 @@
 import {legalAndBrandSafetyGate, gateSafetyInput, safetyAudit, writeSafetyAudit} from '../lib/legal-and-brand-safety-gate.mjs';
+import {collectLocalImgPaths, probeLiveLocalImages, stripUndeployedEventImages} from '../lib/d1-fill-from-bundle.mjs';
 import {applyUsedConditionHygiene, sanitizeProductTitle} from '../lib/deal-title-hygiene.mjs';
 import {snapshotRatingFields} from '../lib/product-ratings.mjs';
 import {snapshotUsedGoPaths} from '../lib/snapshot-used-gopaths.mjs';
@@ -1499,7 +1500,7 @@ export function restrictToImageProven(catalog, harvest) {
  return {...catalog, records: catalog.records.filter(row => ids.has(String(row.id)) || ids.has(String(row.product_id)))};
 }
 export async function writeRetainedInput(file, input) { await mkdir(dirname(file), {recursive: true}); await writeFile(file + '.tmp', JSON.stringify(input, null, 1) + '\n'); await rename(file + '.tmp', file); }
-export async function runBuildSnapshot({input, inputFile, outputFile = 'src/site-snapshot.json', routesFile = 'src/snapshot-routes.json', now = Date.now(), allowFixtures = false, root = '.', publish, d1PayloadOutputFile, htmlFile, retainInput = false, rewrite, apiKey, optimizedOutputFile, failedPlatforms, light, inputOutputFile, retainedPlatforms = []} = {}) {
+export async function runBuildSnapshot({input, inputFile, outputFile = 'src/site-snapshot.json', routesFile = 'src/snapshot-routes.json', now = Date.now(), allowFixtures = false, root = '.', publish, d1PayloadOutputFile, htmlFile, retainInput = false, rewrite, apiKey, optimizedOutputFile, failedPlatforms, light, inputOutputFile, retainedPlatforms = [], probeLocalImages = null} = {}) {
  input ??= inputFile ? await optional(inputFile) : await snapshotInputs({root, now});
  if (!input) throw Error('SNAPSHOT_INPUT_MISSING');
   input = {...input, danangPhotos: await loadDanangPhotos(root)};
@@ -1600,7 +1601,25 @@ export async function runBuildSnapshot({input, inputFile, outputFile = 'src/site
   // 17/11 V2-10598: the image registry (1.29 MB) and harvest ledger (0.25 MB) are rebuilt every run from state/cloud/images (JAYT_IMAGE_REGISTRY / JAYT_IMAGE_LEDGER), so the retained input does not carry them: row 6.77 MB -> 5.23 MB.
   // 08/12 TĐH: review sách (data/review-jayt/sach.json, ~133 KB) nằm trong repo và mỗi vòng cloud-feed-jobs đọc lại, nên dòng D1 không chở; jaytReview đã nằm sẵn trên thẻ sách của snapshot.
   const slimInput = {...publishInput, imageRegistry: undefined, imageHarvest: undefined, imagesFromFiles: true, bookJaytReviews: undefined, links: undefined, linksFromResolver: true, ...(publishInput.catalog ? {catalog: {...publishInput.catalog, priceObservations: [], records: undefined, batches: undefined, recordsFromResolver: true}} : {})};
-  const body = compactPayloadBody({snapshot, routes: links.map(slimLink), resolver, ...(retainInput ? {input: slimInput} : {})}, {slimLink});
+  // 08/12 V4: bản đẩy D1 không được trỏ tới ảnh /img/*.webp sự kiện chưa deploy studio (src/site-snapshot.json vẫn giữ nguyên cho bản xem thử có sẵn tệp img/).
+  let d1Snapshot = snapshot;
+  const evPaths = collectLocalImgPaths(snapshot, {shelfIds: ['danang-events']});
+  const shouldProbeEventImgs = evPaths.length > 0 && (typeof probeLocalImages === 'function' || (!snapshot.fixtureOnly && !allowFixtures && process.env.JAYT_SKIP_PROD_IMG_PROBE !== '1'));
+  if (shouldProbeEventImgs) {
+   const probed = typeof probeLocalImages === 'function'
+    ? await probeLocalImages(evPaths)
+    : await probeLiveLocalImages(evPaths, {baseUrl: process.env.JAYT_PROD_BASE_URL || 'https://jayt43.com'});
+   const liveSet = probed instanceof Set ? probed : (probed?.live instanceof Set ? probed.live : new Set(Array.isArray(probed) ? probed : []));
+   d1Snapshot = {
+    ...snapshot,
+    shelves: snapshot.shelves.map(sh => sh?.id === 'danang-events'
+     ? {...sh, items: (sh.items || []).map(it => (it && typeof it === 'object' ? {...it, media: it.media ? {...it.media} : it.media} : it))}
+     : sh),
+   };
+   const evClean = stripUndeployedEventImages(d1Snapshot, liveSet, {shelfIds: ['danang-events']});
+   if (evClean.stripped > 0) console.error(`EVENT_IMG_D1_SANITIZED stripped=${evClean.stripped} kept=${evClean.kept} removed=${evClean.removedPaths.join(',')}`);
+  }
+  const body = compactPayloadBody({snapshot: d1Snapshot, routes: links.map(slimLink), resolver, ...(retainInput ? {input: slimInput} : {})}, {slimLink});
   if (liveDealRoutes.length) {
    const baseBytes = Buffer.byteLength(JSON.stringify(body));
    const merged = mergeLiveDealRoutes(body.routes, liveDealRoutes, {maxBytes: HARD_PAYLOAD_BYTES - 64 * 1024, baseBytes});

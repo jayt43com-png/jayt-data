@@ -8,7 +8,7 @@ import {dirname} from 'node:path';
 import {enrichSnapshotFromBundle, alignSsrHeroWithD1} from '../lib/d1-enrich-from-bundle.mjs';
 import {attachReviews} from '../lib/review-ledger.mjs';
 import {packPayload} from '../lib/payload-compact.mjs';
-import {fillD1FromBundle, extractLiveDealsRoutes} from '../lib/d1-fill-from-bundle.mjs';
+import {fillD1FromBundle, extractLiveDealsRoutes, collectLocalImgPaths, probeLiveLocalImages, stripUndeployedEventImages} from '../lib/d1-fill-from-bundle.mjs';
 
 const MAX_PAYLOAD = 8.5 * 1024 * 1024;
 const LIVE_DEALS_ROUTES_FILE = 'state/cloud/live-deals-routes.json';
@@ -42,9 +42,23 @@ async function main() {
  // 06/12 TĐH (V2-11717) + 08/12 P0 đường mua: mang đủ route /go/snapshot-* của liveDealsMulti + mã vouchers-* 4 sàn + mẹo sang D1 (trần 8,4 MB < trần cứng 8,5 MB).
  const fill = fillD1FromBundle(payload, bundle, {now: nowMs, maxBytes: 8 * 1024 * 1024});
  r.items += Object.values(fill.vouchers).reduce((a, b) => a + b, 0) + fill.tips + fill.routes;
+ // 08/12 V4: chặn ảnh /img/*.webp chưa deploy studio trên production trong kệ danang-events (tránh 404 console và su-kien 0/2).
+ let eventImgSanitized = {checked: 0, stripped: 0, kept: 0, removedPaths: []};
+ const shouldProbeProdImgs = (Boolean(query) || args.includes('--probe-prod-img')) && process.env.JAYT_SKIP_PROD_IMG_PROBE !== '1';
+ if (shouldProbeProdImgs) {
+  const evPaths = collectLocalImgPaths(snap, {shelfIds: ['danang-events']});
+  if (evPaths.length) {
+   const prodBase = process.env.JAYT_PROD_BASE_URL || 'https://jayt43.com';
+   const probed = await probeLiveLocalImages(evPaths, {baseUrl: prodBase});
+   // 09/12 TDH: khong anh nao tra loi (mang loi, web dang qua tai) thi khong go gi, tranh go nham ca ke.
+   if (probed.live.size === 0 && probed.checked >= 2) eventImgSanitized = {checked: probed.checked, stripped: 0, kept: probed.checked, removedPaths: [], skipped: 'PROBE_ALL_FAILED'};
+   else eventImgSanitized = stripUndeployedEventImages(snap, probed.live, {shelfIds: ['danang-events']});
+   r.items += eventImgSanitized.stripped;
+  }
+ }
  const after = (snap.shelves || []).find(s => s?.id === 'deals')?.items?.filter(x => x?.best_coupon).length ?? 0;
  const text = JSON.stringify(payload);
- const info = {items: r.items, coupons: r.coupons, cross: r.cross, heroAlign, reviews: rv, fill, dealsWithCoupon: `${before}->${after}`, bytes: Buffer.byteLength(text), generatedAt: snap.generatedAt};
+ const info = {items: r.items, coupons: r.coupons, cross: r.cross, heroAlign, reviews: rv, fill, eventImgSanitized, dealsWithCoupon: `${before}->${after}`, bytes: Buffer.byteLength(text), generatedAt: snap.generatedAt};
  if (!r.items) { console.log(JSON.stringify({status: 'NOTHING', ...info})); return; }
  if (Buffer.byteLength(text) > MAX_PAYLOAD) { console.log(JSON.stringify({status: 'HELD_SIZE', ...info})); process.exitCode = 2; return; }
  if (dry || !query) { console.log(JSON.stringify({status: 'DRY_RUN', ...info})); return; }
