@@ -8,7 +8,7 @@ workers_dev = false
 crons = ["*/5 * * * *"]
 
 [vars]
-HIDE = "0"
+HIDE = "1"
 
 [[d1_databases]]
 binding = "JAYT_DATA_DB"

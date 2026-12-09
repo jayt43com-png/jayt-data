@@ -28,7 +28,8 @@ test('hong hai luot moi an, va di het vong', async () => {
   const db = fakeDb(items);
   await run({db, hide: true, now: 1e12, fetchImpl: page(true)}); assert.deepEqual(db.hidden, []);
   await run({db, hide: true, now: 1e12 + 3e5, fetchImpl: page(true)}); assert.deepEqual(db.hidden, ['Tiki:2']);
-  assert.equal(db.state.luot, 2); assert.equal(db.state.cursor, '');
+  assert.equal(db.state.luot, 2); assert.equal(db.state.cursor, 'Tiki:6');
+  await run({db, hide: true, now: 1e12 + 6e5, fetchImpl: page(true)}); assert.equal(db.state.cursor, '');
 });
 test('san chan thi nghi, khong an', async () => {
   const db = fakeDb(items); let n = 0; const block = async () => { n++; return new Response('x', {status: 403}); };

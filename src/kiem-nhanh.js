@@ -1,7 +1,7 @@
 // jayt-kiem-nhanh (09/12 TDH): Cloudflare cron, khong can may nha. Moi 5 phut kiem lai vai mon khach dang thay (Tiki, CellphoneS):
 // het hang / het ban / gia tang > 5% o HAI luot lien tiep thi an ngay. San chan may doc thi nghi 2 gio, khong tim cach vuot.
 // Ngan sach goi mien phi: 288 luot/ngay, moi luot <= PER_RUN trang + 3-5 cau D1. Trang thai nam o health_state (monitor = kiem-nhanh).
-export const MONITOR = 'kiem-nhanh', PER_RUN = 6, COOL_MS = 2 * 3600000, MAX_AGE_MS = 6 * 3600000, TOLERANCE = 0.05;
+export const MONITOR = 'kiem-nhanh', PER_RUN = 4, COOL_MS = 2 * 3600000, MAX_AGE_MS = 6 * 3600000, TOLERANCE = 0.05;
 export const HIDDEN_AT = '1970-01-01T00:00:00.000Z';
 const MAX_BYTES = 600000;
 
@@ -58,9 +58,9 @@ export async function run({db, hide, now = Date.now(), fetchImpl = fetch}) {
  const active = ['Tiki', 'CellphoneS'].filter(p => !(cool[p] > now));
  const out = {luc: iso, cursor: st.cursor || '', cool, sus: {}, doc: {}, an: [], giu: null};
  if (active.length) {
-  const marks = active.map(() => '?').join(','), cut = new Date(now - MAX_AGE_MS).toISOString(), susIds = Object.keys(sus).slice(0, 3);
+  const marks = active.map(() => '?').join(','), cut = new Date(now - MAX_AGE_MS).toISOString(), susIds = Object.keys(sus).slice(0, 2);
   const pick = async (extra, args, limit) => (await db.prepare(`SELECT id, payload FROM live_deals_multi WHERE observed_at > ? AND platform IN (${marks}) ${extra} ORDER BY id LIMIT ?`).bind(cut, ...active, ...args, limit).all()).results || [];
-  let rows = susIds.length ? await pick(`AND id IN (${susIds.map(() => '?').join(',')})`, susIds, 3) : [];
+  let rows = susIds.length ? await pick(`AND id IN (${susIds.map(() => '?').join(',')})`, susIds, 2) : [];
   const more = await pick('AND id > ?', [out.cursor], PER_RUN - rows.length);
   out.cursor = more.length === PER_RUN - rows.length ? more[more.length - 1].id : ''; // het vong thi quay lai dau
   const seen = new Set(rows.map(r => r.id)); rows = rows.concat(more.filter(r => !seen.has(r.id)));
@@ -71,7 +71,8 @@ export async function run({db, hide, now = Date.now(), fetchImpl = fetch}) {
   const bad = ok.filter(x => x.v !== 'dung' && x.v !== 'khong-doc-duoc');
   if (ok.length >= 4 && bad.length > ok.length / 2 + susIds.length) out.giu = 'qua nhieu mon hong mot luot, nghi bo doc sai'; // khong an
   else for (const x of bad) {
-   if (sus[x.id] !== x.v) { out.sus[x.id] = x.v; continue; }
+   // chi an khi cung luot do co mon cung san doc ra 'dung' (bo doc dang chay tot)
+   if (sus[x.id] !== x.v || !out.doc[x.d.platform].dung) { out.sus[x.id] = x.v; continue; }
    out.an.push(x.id + ':' + x.v);
    if (!hide) continue;
    const payload = JSON.stringify({...x.d, hiddenReason: x.v, hiddenAt: iso, ...(x.v === 'gia-tang' ? {hiddenPriceVnd: x.obs.price} : {})});
