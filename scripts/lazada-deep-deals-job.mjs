@@ -271,7 +271,7 @@ function productIdMatches(rawProductId, itemId, skuId) {
  return false;
 }
 
-let heldSampleCount = 0;
+const heldSampleCount = {};
 
 export function normalizeLazadaDealRow(row, {
  now = Date.now(),
@@ -381,10 +381,10 @@ export function collectLazadaDeepDeals(rawRows, options = {}) {
    held.push({row: i + 1, reason});
    heldSummary[reason] = (heldSummary[reason] || 0) + 1;
    // In 3 dong mau dau tien bi loai (chi duong dan, ma mon, ten mien) de do dinh dang nguon that.
-   if (heldSampleCount < 3 && rows[i] && typeof rows[i] === 'object') {
-    heldSampleCount++;
+   if ((heldSampleCount[reason] || 0) < 2 && rows[i] && typeof rows[i] === 'object') {
+    heldSampleCount[reason] = (heldSampleCount[reason] || 0) + 1;
     const r0 = rows[i];
-    process.stderr.write('HELD_SAMPLE ' + JSON.stringify({reason, product_id: r0.product_id ?? r0.id ?? null, domain: r0.domain ?? null, url: String(r0.product_url ?? r0.url ?? r0.link ?? '').slice(0, 160), keys: Object.keys(r0).slice(0, 30)}) + '\n');
+    process.stderr.write('HELD_SAMPLE ' + JSON.stringify({reason, product_id: r0.product_id ?? r0.id ?? null, domain: r0.domain ?? null, update_time: r0.update_time ?? null, price: r0.price ?? null, discount: r0.discount ?? null, discount_rate: r0.discount_rate ?? null, url: String(r0.product_url ?? r0.url ?? r0.link ?? '').slice(0, 160), keys: Object.keys(r0).slice(0, 30)}) + '\n');
    }
    continue;
   }
