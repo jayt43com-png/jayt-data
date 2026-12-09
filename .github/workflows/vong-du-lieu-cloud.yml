@@ -166,6 +166,10 @@ jobs:
           JAYT_D1_ROWS_LOG: ${{ github.workspace }}/v2/runs/d1-rows.jsonl
         run: |
           node scripts/movie-showtimes-job.mjs >/dev/null 2>&1 || true
+          # 09/12 lịch Shopee Live (trường liveSchedule); bản trước giữ ở state/cloud cho cầu chì HELD; lỗi nguồn không chặn vòng.
+          if [ -f state/cloud/shopee-live-schedule.json ]; then cp state/cloud/shopee-live-schedule.json state/out/shopee-live-schedule.json; fi
+          node scripts/shopee-live-schedule-job.mjs || echo "::warning::shopee-live-schedule exit=$?"
+          cp state/out/shopee-live-schedule.json state/cloud/shopee-live-schedule.json 2>/dev/null || true
           node scripts/movie-poster-job.mjs >/dev/null 2>&1 || true
           lm=state/cloud/images/danang-landmark-ledger.json
           if [ ! -f "$lm" ] || [ $(( $(date +%s) - $(stat -c %Y "$lm") )) -gt 604800 ]; then node scripts/danang-landmark-photo-job.mjs >/dev/null 2>&1 || true; fi

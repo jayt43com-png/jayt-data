@@ -30,6 +30,12 @@ jobs:
       - run: node --test tests/san-do-nguon.test.mjs tests/san-tich-gia.test.mjs
       - name: Do nguon (GET trang cong khai, khong dang nhap)
         run: node scripts/san-do-nguon.mjs
+      # 09/12 lịch Shopee Live (trường liveSchedule): chạy đúng job từ IP GitHub để biết máy mây đọc được lịch thật; exit 2 = nguồn lỗi/0 dòng.
+      - name: Lich Shopee Live tu may GitHub (job that, khong ghi D1, khong push)
+        if: always()
+        run: |
+          node --test tests/shopee-live-schedule.test.mjs
+          node scripts/shopee-live-schedule-job.mjs --out=state/san/shopee-live-schedule.json
       - uses: actions/upload-artifact@v4
         if: always()
         with:

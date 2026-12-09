@@ -121,6 +121,9 @@ test('nối dây: build-snapshot đọc state/out/shopee-live-schedule.json thà
  const wf = await readFile(new URL('../.github/workflows/feed-jobs.yml', import.meta.url), 'utf8');
  assert.match(wf, /node scripts\/shopee-live-schedule-job\.mjs/, 'feed-jobs.yml gọi job mỗi giờ');
  assert.ok(wf.indexOf('shopee-live-schedule-job.mjs') < wf.indexOf('node scripts/cloud-feed-jobs.mjs --live'), 'job chạy trước bước dựng snapshot');
+ const vong = await readFile(new URL('../.github/workflows/vong-du-lieu-cloud.yml', import.meta.url), 'utf8');
+ assert.ok(vong.includes('node scripts/shopee-live-schedule-job.mjs') && vong.indexOf('shopee-live-schedule-job.mjs') < vong.indexOf('node scripts/cloud-feed-jobs.mjs --live'),
+  'vòng dữ liệu mây gọi job trước khi dựng snapshot');
 });
 
 test('job: lật hết trang theo has_more, ghi state/out, exit 0 khi có dòng; 0 dòng là lỗi (exit 2) và giữ bản cũ', async () => {
