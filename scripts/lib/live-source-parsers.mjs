@@ -88,6 +88,76 @@ export function extractBalancedJson(text, startIndex, maxChars = 500_000) {
   return null;
 }
 
+function normalizeHttpUrl(raw) {
+  if (typeof raw !== 'string') return '';
+  const trimmed = raw.trim();
+  if (!trimmed) return '';
+  if (trimmed.startsWith('//')) return `https:${trimmed}`;
+  return trimmed;
+}
+
+function parseJsonOrJsonp(rawText) {
+  if (typeof rawText !== 'string') return null;
+  let trimmed = rawText.trim();
+  if (!trimmed) return null;
+  if (trimmed.startsWith(")]}'")) {
+    trimmed = trimmed.slice(4).trim();
+  }
+  try {
+    return JSON.parse(trimmed);
+  } catch {
+    // Thử bóc vỏ JSONP công khai như mtopjsonp1({...})
+  }
+  const jsonpMatch = /^[A-Za-z_$][A-Za-z0-9_$.]{0,80}\s*\(\s*([\s\S]*?)\s*\)\s*;?$/.exec(trimmed);
+  if (jsonpMatch) {
+    try {
+      return JSON.parse(jsonpMatch[1]);
+    } catch {
+      return null;
+    }
+  }
+  const braceIdx = trimmed.search(/[\[{]/);
+  if (braceIdx > 0 && braceIdx <= 120) {
+    return extractBalancedJson(trimmed, braceIdx);
+  }
+  return null;
+}
+
+function scoreLiveCandidate(item) {
+  if (!item || typeof item !== 'object') return 0;
+  return (
+    (item.title ? 4 : 0) +
+    (item.liveVerified ? 3 : 0) +
+    (item.startsAt !== null && item.startsAt !== undefined ? 2 : 0) +
+    (item.viewerCount !== null && item.viewerCount !== undefined ? 1 : 0) +
+    (item.brand ? 1 : 0)
+  );
+}
+
+function upsertCandidate(list, indexMap, candidate) {
+  if (!candidate || !candidate.roomUrl) return;
+  const key = `${candidate.platform}|${candidate.sessionId || candidate.roomUrl}|${candidate.startsAt ?? ''}`;
+  const existingIdx = indexMap.get(key);
+  if (existingIdx === undefined) {
+    const looseKey = candidate.sessionId ? `${candidate.platform}|id:${candidate.sessionId}` : null;
+    const looseIdx = looseKey ? indexMap.get(looseKey) : undefined;
+    if (looseIdx !== undefined) {
+      if (scoreLiveCandidate(candidate) > scoreLiveCandidate(list[looseIdx])) {
+        list[looseIdx] = candidate;
+      }
+      return;
+    }
+    const idx = list.length;
+    list.push(candidate);
+    indexMap.set(key, idx);
+    if (looseKey) indexMap.set(looseKey, idx);
+    return;
+  }
+  if (scoreLiveCandidate(candidate) > scoreLiveCandidate(list[existingIdx])) {
+    list[existingIdx] = candidate;
+  }
+}
+
 function walkBounded(root, visitor, { maxDepth = 10, maxNodes = 4000 } = {}) {
   let visited = 0;
   function step(node, depth) {
@@ -144,11 +214,12 @@ export function parseLazMallHtml(html, source = {}, options = {}) {
   for (const block of extractJsonLdBlocks(html)) {
     walkBounded(block, (obj) => {
       if (!hasEventType(obj) && obj.isLiveBroadcast !== true) return;
-      const roomUrl =
+      const roomUrl = normalizeHttpUrl(
         (typeof obj.url === 'string' && obj.url) ||
-        (typeof obj.contentUrl === 'string' && obj.contentUrl) ||
-        (typeof obj.location?.url === 'string' && obj.location.url) ||
-        '';
+          (typeof obj.contentUrl === 'string' && obj.contentUrl) ||
+          (typeof obj.location?.url === 'string' && obj.location.url) ||
+          ''
+      );
       if (!isAllowedPlatformUrl(roomUrl, 'lazada')) return;
 
       const brand =
@@ -182,10 +253,20 @@ export function parseLazMallHtml(html, source = {}, options = {}) {
     });
   }
 
+  const indexMap = new Map();
+  for (let i = 0; i < candidates.length; i++) {
+    const c = candidates[i];
+    indexMap.set(`${c.platform}|${c.sessionId || c.roomUrl}|${c.startsAt ?? ''}`, i);
+  }
+
   const embedMarkers = [
     /window\.__INIT_DATA__\s*=\s*/g,
+    /window\.__INITIAL_STATE__\s*=\s*/g,
     /window\.pageData\s*=\s*/g,
+    /window\.__LZD_DATA__\s*=\s*/g,
+    /window\.lzd_page_data\s*=\s*/g,
     /<script[^>]*id=["']__NEXT_DATA__["'][^>]*>\s*/gi,
+    /<script[^>]*type=["']application\/json["'][^>]*>\s*/gi,
   ];
   for (const marker of embedMarkers) {
     for (const m of html.matchAll(marker)) {
@@ -193,35 +274,51 @@ export function parseLazMallHtml(html, source = {}, options = {}) {
       const parsed = extractBalancedJson(html, startIdx);
       if (!parsed) continue;
       walkBounded(parsed, (obj) => {
-        const roomUrl =
+        const roomUrl = normalizeHttpUrl(
           (typeof obj.liveUrl === 'string' && obj.liveUrl) ||
-          (typeof obj.roomUrl === 'string' && obj.roomUrl) ||
-          (typeof obj.jumpUrl === 'string' && obj.jumpUrl) ||
-          (typeof obj.url === 'string' && obj.url) ||
-          '';
+            (typeof obj.liveRoomUrl === 'string' && obj.liveRoomUrl) ||
+            (typeof obj.lazliveUrl === 'string' && obj.lazliveUrl) ||
+            (typeof obj.roomUrl === 'string' && obj.roomUrl) ||
+            (typeof obj.jumpUrl === 'string' && obj.jumpUrl) ||
+            (typeof obj.h5Url === 'string' && obj.h5Url) ||
+            (typeof obj.pcUrl === 'string' && obj.pcUrl) ||
+            (typeof obj.shareUrl === 'string' && obj.shareUrl) ||
+            (typeof obj.targetUrl === 'string' && obj.targetUrl) ||
+            (typeof obj.url === 'string' && obj.url) ||
+            ''
+        );
         if (!isAllowedPlatformUrl(roomUrl, 'lazada')) return;
         const hasLiveSignal =
           obj.liveId !== undefined ||
+          obj.roomId !== undefined ||
+          obj.broadcastId !== undefined ||
+          obj.streamId !== undefined ||
           obj.sessionId !== undefined ||
           obj.isLive !== undefined ||
           obj.liveStatus !== undefined ||
           obj.scheduleTime !== undefined ||
-          obj.startTime !== undefined;
+          obj.liveStartTime !== undefined ||
+          obj.startTime !== undefined ||
+          obj.startTimestamp !== undefined ||
+          obj.startsAt !== undefined;
         if (!hasLiveSignal) return;
 
-        const brand = obj.shopName || obj.brandName || obj.brand || obj.sellerName || '';
+        const brand =
+          obj.shopName || obj.brandName || obj.brand || obj.sellerName || obj.anchorName || obj.hostName || '';
         const isLive =
-          obj.isLive === true || String(obj.liveStatus || obj.status || '').toLowerCase() === 'live';
+          obj.isLive === true ||
+          obj.liveStatus === 1 ||
+          String(obj.liveStatus || obj.status || '').toLowerCase() === 'live';
 
-        candidates.push({
+        upsertCandidate(candidates, indexMap, {
           platform: 'lazada',
-          sessionId: obj.liveId || obj.sessionId || null,
+          sessionId: obj.liveId || obj.roomId || obj.broadcastId || obj.streamId || obj.sessionId || null,
           brand: sanitizeText(String(brand || ''), 100),
           shopName: sanitizeText(String(obj.shopName || brand || ''), 100),
           shopId: obj.shopId || obj.sellerId || null,
           title: sanitizeText(String(obj.title || obj.liveTitle || obj.name || ''), 140),
-          startsAt: obj.startTime ?? obj.scheduleTime ?? obj.startsAt ?? null,
-          expiresAt: obj.endTime ?? obj.expiresAt ?? null,
+          startsAt: obj.startTime ?? obj.liveStartTime ?? obj.scheduleTime ?? obj.startTimestamp ?? obj.startsAt ?? null,
+          expiresAt: obj.endTime ?? obj.liveEndTime ?? obj.expiresAt ?? null,
           roomUrl,
           linkKind: isLive || /lazlive|\/live/i.test(roomUrl) ? 'room' : 'shop',
           liveVerified: isLive,
@@ -254,10 +351,11 @@ export function parseTikTokPublicHtml(html, source = {}, options = {}) {
     walkBounded(block, (obj) => {
       const pubLive = Boolean(obj.isLiveBroadcast || obj.publication?.isLiveBroadcast);
       if (!hasEventType(obj) && !pubLive) return;
-      const roomUrl =
+      const roomUrl = normalizeHttpUrl(
         (typeof obj.url === 'string' && obj.url) ||
-        (typeof obj.embedUrl === 'string' && obj.embedUrl) ||
-        '';
+          (typeof obj.embedUrl === 'string' && obj.embedUrl) ||
+          ''
+      );
       if (!isAllowedPlatformUrl(roomUrl, 'tiktok')) return;
 
       const brand =
@@ -286,6 +384,12 @@ export function parseTikTokPublicHtml(html, source = {}, options = {}) {
     });
   }
 
+  const indexMap = new Map();
+  for (let i = 0; i < candidates.length; i++) {
+    const c = candidates[i];
+    indexMap.set(`${c.platform}|${c.sessionId || c.roomUrl}|${c.startsAt ?? ''}`, i);
+  }
+
   const stateRegexes = [
     /<script[^>]*id=["']__UNIVERSAL_DATA_FOR_REHYDRATION__["'][^>]*>([\s\S]*?)<\/script>/gi,
     /<script[^>]*id=["']SIGI_STATE["'][^>]*>([\s\S]*?)<\/script>/gi,
@@ -294,23 +398,89 @@ export function parseTikTokPublicHtml(html, source = {}, options = {}) {
     for (const m of html.matchAll(rx)) {
       const raw = (m[1] || '').trim();
       if (!raw) continue;
-      let parsed;
-      try {
-        parsed = JSON.parse(raw);
-      } catch {
-        continue;
-      }
+      const parsed = parseJsonOrJsonp(raw);
+      if (!parsed || typeof parsed !== 'object') continue;
       walkBounded(parsed, (obj) => {
+        if (obj.user && typeof obj.user === 'object' && obj.liveRoom && typeof obj.liveRoom === 'object') {
+          const user = obj.user;
+          const liveRoom = obj.liveRoom;
+          const mergedRoomId =
+            user.roomId || user.room_id || liveRoom.roomId || liveRoom.room_id || liveRoom.id_str || null;
+          const mergedUniqueId =
+            (typeof user.uniqueId === 'string' && user.uniqueId.trim()) ||
+            (typeof user.unique_id === 'string' && user.unique_id.trim()) ||
+            (typeof user.display_id === 'string' && user.display_id.trim()) ||
+            '';
+          const mergedExplicitUrl = normalizeHttpUrl(
+            liveRoom.roomUrl || liveRoom.room_url || liveRoom.liveUrl || liveRoom.shareUrl || liveRoom.share_url || ''
+          );
+          const mergedRoomUrl =
+            mergedExplicitUrl ||
+            (mergedUniqueId ? `https://www.tiktok.com/@${mergedUniqueId.replace(/^@/, '')}/live` : '');
+          if ((mergedRoomId || mergedExplicitUrl) && isAllowedPlatformUrl(mergedRoomUrl, 'tiktok')) {
+            const mergedIsLive =
+              liveRoom.isLive === true ||
+              liveRoom.status === 2 ||
+              String(liveRoom.liveStatus || liveRoom.live_status || liveRoom.status || '').toLowerCase() === 'live';
+            const mergedBrand = user.nickname || mergedUniqueId || liveRoom.shopName || liveRoom.brand || '';
+            upsertCandidate(candidates, indexMap, {
+              platform: 'tiktok',
+              sessionId: mergedRoomId ? String(mergedRoomId) : null,
+              brand: sanitizeText(String(mergedBrand), 100),
+              shopName: sanitizeText(String(user.nickname || mergedBrand), 100),
+              shopId: user.id || user.secUid || user.sec_uid || liveRoom.shopId || null,
+              title: sanitizeText(String(liveRoom.title || ''), 140),
+              startsAt:
+                liveRoom.startTime ??
+                liveRoom.start_time ??
+                liveRoom.scheduleTime ??
+                liveRoom.create_time ??
+                null,
+              expiresAt: liveRoom.endTime ?? liveRoom.end_time ?? liveRoom.expiresAt ?? null,
+              roomUrl: mergedRoomUrl,
+              linkKind: mergedIsLive || /\/live\b/i.test(mergedRoomUrl) ? 'room' : 'shop',
+              liveVerified: mergedIsLive,
+              reminderCount: liveRoom.reminderCount ?? null,
+              viewerCount:
+                liveRoom.liveRoomStats?.userCount ??
+                liveRoom.stats?.viewerCount ??
+                liveRoom.user_count ??
+                liveRoom.viewerCount ??
+                liveRoom.viewer_count ??
+                null,
+              officialDeclared: Boolean(
+                liveRoom.officialBrand || liveRoom.official_store || user.officialBrand || user.official_store
+              ),
+              trustOfficialDeclared,
+              sourceId,
+            });
+          }
+        }
+
         const roomId = obj.roomId || obj.room_id || obj.liveRoomId || obj.id_str || null;
-        const owner = obj.owner && typeof obj.owner === 'object' ? obj.owner : null;
+        const owner =
+          obj.owner && typeof obj.owner === 'object'
+            ? obj.owner
+            : obj.author && typeof obj.author === 'object'
+              ? obj.author
+              : null;
         const uniqueId =
           (typeof owner?.uniqueId === 'string' && owner.uniqueId.trim()) ||
+          (typeof owner?.unique_id === 'string' && owner.unique_id.trim()) ||
+          (typeof owner?.display_id === 'string' && owner.display_id.trim()) ||
           (typeof obj.uniqueId === 'string' && obj.uniqueId.trim()) ||
+          (typeof obj.unique_id === 'string' && obj.unique_id.trim()) ||
+          (typeof obj.display_id === 'string' && obj.display_id.trim()) ||
           '';
-        const explicitUrl =
+        const explicitUrl = normalizeHttpUrl(
           (typeof obj.roomUrl === 'string' && obj.roomUrl) ||
-          (typeof obj.liveUrl === 'string' && obj.liveUrl) ||
-          '';
+            (typeof obj.room_url === 'string' && obj.room_url) ||
+            (typeof obj.liveUrl === 'string' && obj.liveUrl) ||
+            (typeof obj.live_url === 'string' && obj.live_url) ||
+            (typeof obj.shareUrl === 'string' && obj.shareUrl) ||
+            (typeof obj.share_url === 'string' && obj.share_url) ||
+            ''
+        );
         const roomUrl =
           explicitUrl || (uniqueId ? `https://www.tiktok.com/@${uniqueId.replace(/^@/, '')}/live` : '');
 
@@ -320,23 +490,29 @@ export function parseTikTokPublicHtml(html, source = {}, options = {}) {
         const isLive =
           obj.isLive === true ||
           obj.status === 2 ||
-          String(obj.liveStatus || obj.status || '').toLowerCase() === 'live';
+          String(obj.liveStatus || obj.live_status || obj.status || '').toLowerCase() === 'live';
         const brand = owner?.nickname || uniqueId || obj.shopName || obj.brand || '';
 
-        candidates.push({
+        upsertCandidate(candidates, indexMap, {
           platform: 'tiktok',
           sessionId: roomId ? String(roomId) : null,
           brand: sanitizeText(String(brand), 100),
           shopName: sanitizeText(String(owner?.nickname || brand), 100),
-          shopId: owner?.id || owner?.secUid || obj.shopId || null,
+          shopId: owner?.id || owner?.secUid || owner?.sec_uid || obj.shopId || null,
           title: sanitizeText(String(obj.title || ''), 140),
-          startsAt: obj.startTime ?? obj.scheduleTime ?? obj.create_time ?? null,
-          expiresAt: obj.endTime ?? obj.expiresAt ?? null,
+          startsAt: obj.startTime ?? obj.start_time ?? obj.scheduleTime ?? obj.schedule_time ?? obj.create_time ?? null,
+          expiresAt: obj.endTime ?? obj.end_time ?? obj.expiresAt ?? null,
           roomUrl,
           linkKind: isLive || /\/live\b/i.test(roomUrl) ? 'room' : 'shop',
           liveVerified: isLive,
           reminderCount: obj.reminderCount ?? null,
-          viewerCount: obj.user_count ?? obj.viewerCount ?? obj.stats?.viewerCount ?? null,
+          viewerCount:
+            obj.user_count ??
+            obj.viewerCount ??
+            obj.viewer_count ??
+            obj.stats?.viewerCount ??
+            obj.liveRoomStats?.userCount ??
+            null,
           officialDeclared: Boolean(obj.officialBrand || obj.official_store),
           trustOfficialDeclared,
           sourceId,
@@ -509,14 +685,6 @@ export function parsePublicJsonFeed(text, source = {}, options = {}) {
   return { candidates, jsOnly: false };
 }
 
-function normalizeHttpUrl(raw) {
-  if (typeof raw !== 'string') return '';
-  const trimmed = raw.trim();
-  if (!trimmed) return '';
-  if (trimmed.startsWith('//')) return `https:${trimmed}`;
-  return trimmed;
-}
-
 export function parseRenderedJsonResponses(jsonResponses, source = {}, options = {}) {
   if (!Array.isArray(jsonResponses) || jsonResponses.length === 0) {
     return { candidates: [], jsOnly: false, matchedResponses: 0 };
@@ -529,26 +697,18 @@ export function parseRenderedJsonResponses(jsonResponses, source = {}, options =
   const trustOfficialDeclared = Boolean(source?.trustOfficialDeclared);
 
   const candidates = [];
-  const seen = new Set();
+  const indexMap = new Map();
   let matchedResponses = 0;
 
   function pushUnique(candidate) {
-    if (!candidate || !candidate.roomUrl) return;
-    const key = `${candidate.platform}|${candidate.sessionId || candidate.roomUrl}|${candidate.startsAt ?? ''}`;
-    if (seen.has(key)) return;
-    seen.add(key);
-    candidates.push(candidate);
+    upsertCandidate(candidates, indexMap, candidate);
   }
 
   for (const entry of jsonResponses) {
     if (!entry) continue;
     let payload = entry && typeof entry === 'object' && 'data' in entry ? entry.data : entry;
     if (typeof payload === 'string') {
-      try {
-        payload = JSON.parse(payload);
-      } catch {
-        continue;
-      }
+      payload = parseJsonOrJsonp(payload);
     }
     if (!payload || typeof payload !== 'object') continue;
 
@@ -562,34 +722,51 @@ export function parseRenderedJsonResponses(jsonResponses, source = {}, options =
     } else if (parser === 'lazmall-html' || platform === 'lazada') {
       walkBounded(payload, (obj) => {
         const roomUrl = normalizeHttpUrl(
-          obj.liveUrl || obj.roomUrl || obj.jumpUrl || obj.h5Url || obj.pcUrl || obj.shareUrl || obj.url || ''
+          obj.liveUrl ||
+            obj.liveRoomUrl ||
+            obj.lazliveUrl ||
+            obj.roomUrl ||
+            obj.jumpUrl ||
+            obj.h5Url ||
+            obj.pcUrl ||
+            obj.shareUrl ||
+            obj.targetUrl ||
+            obj.url ||
+            ''
         );
         if (!isAllowedPlatformUrl(roomUrl, 'lazada')) return;
 
         const hasLiveSignal =
           obj.liveId !== undefined ||
           obj.roomId !== undefined ||
+          obj.broadcastId !== undefined ||
+          obj.streamId !== undefined ||
           obj.sessionId !== undefined ||
           obj.isLive !== undefined ||
           obj.liveStatus !== undefined ||
           obj.scheduleTime !== undefined ||
+          obj.liveStartTime !== undefined ||
           obj.startTime !== undefined ||
+          obj.startTimestamp !== undefined ||
           obj.startsAt !== undefined;
         if (!hasLiveSignal) return;
 
-        const brand = obj.shopName || obj.brandName || obj.brand || obj.sellerName || '';
+        const brand =
+          obj.shopName || obj.brandName || obj.brand || obj.sellerName || obj.anchorName || obj.hostName || '';
         const isLive =
-          obj.isLive === true || String(obj.liveStatus || obj.status || '').toLowerCase() === 'live';
+          obj.isLive === true ||
+          obj.liveStatus === 1 ||
+          String(obj.liveStatus || obj.status || '').toLowerCase() === 'live';
 
         pushUnique({
           platform: 'lazada',
-          sessionId: obj.liveId || obj.roomId || obj.sessionId || null,
+          sessionId: obj.liveId || obj.roomId || obj.broadcastId || obj.streamId || obj.sessionId || null,
           brand: sanitizeText(String(brand || ''), 100),
           shopName: sanitizeText(String(obj.shopName || brand || ''), 100),
           shopId: obj.shopId || obj.sellerId || null,
           title: sanitizeText(String(obj.title || obj.liveTitle || obj.name || ''), 140),
-          startsAt: obj.startTime ?? obj.scheduleTime ?? obj.startsAt ?? null,
-          expiresAt: obj.endTime ?? obj.expiresAt ?? null,
+          startsAt: obj.startTime ?? obj.liveStartTime ?? obj.scheduleTime ?? obj.startTimestamp ?? obj.startsAt ?? null,
+          expiresAt: obj.endTime ?? obj.liveEndTime ?? obj.expiresAt ?? null,
           roomUrl,
           linkKind: isLive || /lazlive|\/live/i.test(roomUrl) ? 'room' : 'shop',
           liveVerified: isLive,
@@ -602,6 +779,63 @@ export function parseRenderedJsonResponses(jsonResponses, source = {}, options =
       });
     } else if (parser === 'tiktok-public-html' || platform === 'tiktok') {
       walkBounded(payload, (obj) => {
+        if (obj.user && typeof obj.user === 'object' && obj.liveRoom && typeof obj.liveRoom === 'object') {
+          const user = obj.user;
+          const liveRoom = obj.liveRoom;
+          const mergedRoomId =
+            user.roomId || user.room_id || liveRoom.roomId || liveRoom.room_id || liveRoom.id_str || null;
+          const mergedUniqueId =
+            (typeof user.uniqueId === 'string' && user.uniqueId.trim()) ||
+            (typeof user.unique_id === 'string' && user.unique_id.trim()) ||
+            (typeof user.display_id === 'string' && user.display_id.trim()) ||
+            '';
+          const mergedExplicitUrl = normalizeHttpUrl(
+            liveRoom.roomUrl || liveRoom.room_url || liveRoom.liveUrl || liveRoom.shareUrl || liveRoom.share_url || ''
+          );
+          const mergedRoomUrl =
+            mergedExplicitUrl ||
+            (mergedUniqueId ? `https://www.tiktok.com/@${mergedUniqueId.replace(/^@/, '')}/live` : '');
+          if ((mergedRoomId || mergedExplicitUrl) && isAllowedPlatformUrl(mergedRoomUrl, 'tiktok')) {
+            const mergedIsLive =
+              liveRoom.isLive === true ||
+              liveRoom.status === 2 ||
+              String(liveRoom.liveStatus || liveRoom.live_status || liveRoom.status || '').toLowerCase() === 'live';
+            const mergedBrand = user.nickname || mergedUniqueId || liveRoom.shopName || liveRoom.brand || '';
+            pushUnique({
+              platform: 'tiktok',
+              sessionId: mergedRoomId ? String(mergedRoomId) : null,
+              brand: sanitizeText(String(mergedBrand), 100),
+              shopName: sanitizeText(String(user.nickname || mergedBrand), 100),
+              shopId: user.id || user.secUid || user.sec_uid || liveRoom.shopId || null,
+              title: sanitizeText(String(liveRoom.title || ''), 140),
+              startsAt:
+                liveRoom.startTime ??
+                liveRoom.start_time ??
+                liveRoom.scheduleTime ??
+                liveRoom.create_time ??
+                liveRoom.startsAt ??
+                null,
+              expiresAt: liveRoom.endTime ?? liveRoom.end_time ?? liveRoom.expiresAt ?? null,
+              roomUrl: mergedRoomUrl,
+              linkKind: mergedIsLive || /\/live\b/i.test(mergedRoomUrl) ? 'room' : 'shop',
+              liveVerified: mergedIsLive,
+              reminderCount: liveRoom.reminderCount ?? null,
+              viewerCount:
+                liveRoom.liveRoomStats?.userCount ??
+                liveRoom.stats?.viewerCount ??
+                liveRoom.user_count ??
+                liveRoom.viewerCount ??
+                liveRoom.viewer_count ??
+                null,
+              officialDeclared: Boolean(
+                liveRoom.officialBrand || liveRoom.official_store || user.officialBrand || user.official_store
+              ),
+              trustOfficialDeclared,
+              sourceId,
+            });
+          }
+        }
+
         const roomId = obj.roomId || obj.room_id || obj.liveRoomId || obj.id_str || null;
         const owner =
           obj.owner && typeof obj.owner === 'object'
@@ -612,10 +846,14 @@ export function parseRenderedJsonResponses(jsonResponses, source = {}, options =
         const uniqueId =
           (typeof owner?.uniqueId === 'string' && owner.uniqueId.trim()) ||
           (typeof owner?.unique_id === 'string' && owner.unique_id.trim()) ||
+          (typeof owner?.display_id === 'string' && owner.display_id.trim()) ||
           (typeof obj.uniqueId === 'string' && obj.uniqueId.trim()) ||
           (typeof obj.unique_id === 'string' && obj.unique_id.trim()) ||
+          (typeof obj.display_id === 'string' && obj.display_id.trim()) ||
           '';
-        const explicitUrl = normalizeHttpUrl(obj.roomUrl || obj.liveUrl || obj.shareUrl || '');
+        const explicitUrl = normalizeHttpUrl(
+          obj.roomUrl || obj.room_url || obj.liveUrl || obj.live_url || obj.shareUrl || obj.share_url || ''
+        );
         const roomUrl =
           explicitUrl || (uniqueId ? `https://www.tiktok.com/@${uniqueId.replace(/^@/, '')}/live` : '');
 
@@ -625,7 +863,7 @@ export function parseRenderedJsonResponses(jsonResponses, source = {}, options =
         const isLive =
           obj.isLive === true ||
           obj.status === 2 ||
-          String(obj.liveStatus || obj.status || '').toLowerCase() === 'live';
+          String(obj.liveStatus || obj.live_status || obj.status || '').toLowerCase() === 'live';
         const brand = owner?.nickname || uniqueId || obj.shopName || obj.brand || '';
 
         pushUnique({
@@ -635,13 +873,20 @@ export function parseRenderedJsonResponses(jsonResponses, source = {}, options =
           shopName: sanitizeText(String(owner?.nickname || brand), 100),
           shopId: owner?.id || owner?.secUid || owner?.sec_uid || obj.shopId || null,
           title: sanitizeText(String(obj.title || ''), 140),
-          startsAt: obj.startTime ?? obj.scheduleTime ?? obj.create_time ?? obj.startsAt ?? null,
-          expiresAt: obj.endTime ?? obj.expiresAt ?? null,
+          startsAt:
+            obj.startTime ?? obj.start_time ?? obj.scheduleTime ?? obj.schedule_time ?? obj.create_time ?? obj.startsAt ?? null,
+          expiresAt: obj.endTime ?? obj.end_time ?? obj.expiresAt ?? null,
           roomUrl,
           linkKind: isLive || /\/live\b/i.test(roomUrl) ? 'room' : 'shop',
           liveVerified: isLive,
           reminderCount: obj.reminderCount ?? null,
-          viewerCount: obj.user_count ?? obj.viewerCount ?? obj.stats?.viewerCount ?? null,
+          viewerCount:
+            obj.user_count ??
+            obj.viewerCount ??
+            obj.viewer_count ??
+            obj.stats?.viewerCount ??
+            obj.liveRoomStats?.userCount ??
+            null,
           officialDeclared: Boolean(obj.officialBrand || obj.official_store),
           trustOfficialDeclared,
           sourceId,

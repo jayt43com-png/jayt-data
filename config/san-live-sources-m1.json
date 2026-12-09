@@ -1,0 +1,87 @@
+{
+  "updatedAt": "2026-12-09",
+  "primarySource": "shopee-live-api",
+  "honestAssessment": "Chạy thực tế run 48345017862 cho thấy lazmall-public-web và lazada-lazlive-public dựng xong nhưng trả 0 phiên live, còn tiktok-live-public không bắt được JSON. Cả Lazada LazLive và TikTok Live đều khóa luồng lịch live web công khai bằng chữ ký phiên hoặc chặn IP máy chủ, nên giữ Shopee Live API làm nguồn chính và Telegram công khai làm nguồn phụ khi cấu hình.",
+  "sources": [
+    {
+      "id": "shopee-live-api",
+      "name": "Shopee Live API công khai",
+      "platform": "shopee",
+      "role": "primary",
+      "enabled": true,
+      "evidence": "BAO_CAO_DO_NGUON_SAN.md: HTTP 200, có danh sách phiên, tiêu đề, shop_id và lượt xem"
+    },
+    {
+      "id": "telegram-live-public",
+      "name": "Telegram công khai thông báo lịch live",
+      "platform": "all",
+      "parser": "telegram-public",
+      "role": "secondary",
+      "enabled": true,
+      "urlEnv": "M1_TELEGRAM_LIVE_URLS",
+      "skipRender": true,
+      "evidence": "BAO_CAO_DO_NGUON_SAN.md: HTTP 200, có mốc giờ và link công khai t.me/s/<kenh>"
+    },
+    {
+      "id": "lazmall-public-web",
+      "name": "LazMall web công khai",
+      "platform": "lazada",
+      "parser": "lazmall-html",
+      "role": "disabled",
+      "enabled": false,
+      "officialScope": true,
+      "url": "https://www.lazada.vn/lazmall/",
+      "evidence": "Run 48345017862: dựng Playwright xong nhưng 0 phiên live"
+    },
+    {
+      "id": "lazada-lazlive-public",
+      "name": "Lazada LazLive web công khai",
+      "platform": "lazada",
+      "parser": "lazmall-html",
+      "role": "disabled",
+      "enabled": false,
+      "officialScope": false,
+      "url": "https://pages.lazada.vn/wow/gcp/vn/lazlive/index",
+      "evidence": "Run 48345017862: dựng Playwright xong nhưng 0 phiên live; luồng phiên yêu cầu mtop ký phiên"
+    },
+    {
+      "id": "tiktok-live-public",
+      "name": "TikTok Live web công khai",
+      "platform": "tiktok",
+      "parser": "tiktok-public-html",
+      "role": "disabled",
+      "enabled": false,
+      "url": "https://www.tiktok.com/live",
+      "evidence": "Run 48345017862: không bắt được JSON; webcast chặn truy cập máy chủ không đăng nhập"
+    }
+  ],
+  "m1ProbeCandidates": [
+    {
+      "id": "probe-lazmall-home",
+      "name": "LazMall trang sự kiện công khai",
+      "platform": "lazada",
+      "parser": "lazmall-html",
+      "officialScope": true,
+      "url": "https://www.lazada.vn/lazmall/",
+      "status": "unverified_needs_github_probe"
+    },
+    {
+      "id": "probe-lazlive-hub",
+      "name": "Lazada LazLive trang công khai",
+      "platform": "lazada",
+      "parser": "lazmall-html",
+      "officialScope": false,
+      "url": "https://pages.lazada.vn/wow/gcp/vn/lazlive/index",
+      "status": "unverified_needs_github_probe"
+    },
+    {
+      "id": "probe-tiktok-live-hub",
+      "name": "TikTok Live trang công khai",
+      "platform": "tiktok",
+      "parser": "tiktok-public-html",
+      "officialScope": false,
+      "url": "https://www.tiktok.com/live",
+      "status": "unverified_needs_github_probe"
+    }
+  ]
+}

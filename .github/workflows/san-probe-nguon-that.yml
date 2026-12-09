@@ -1,0 +1,78 @@
+name: San Nguon That F1-F3 va M1
+
+on:
+  schedule:
+    - cron: '15 23 * * 1,4'
+  workflow_dispatch:
+    inputs:
+      enable_render:
+        description: 'Bật dựng trang Playwright cho nguồn JS'
+        required: false
+        type: boolean
+        default: true
+      f1_local_file:
+        description: 'Đường dẫn tệp F1 cụ thể trong jayt-data (để trống để tự dò data/ và state/)'
+        required: false
+        type: string
+        default: ''
+      telegram_f3_urls:
+        description: 'Danh sách URL công khai t.me/s/<kenh> cách nhau bằng dấu phẩy'
+        required: false
+        type: string
+        default: ''
+
+permissions:
+  contents: read
+
+concurrency:
+  group: san-probe-nguon-that
+  cancel-in-progress: true
+
+jobs:
+  probe:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 15
+    steps:
+      - name: Tải mã nguồn kho
+        uses: actions/checkout@v4
+
+      - name: Cài đặt Node.js 20
+        uses: actions/setup-node@v4
+        with:
+          node-version: '20'
+
+      - name: Cài đặt gói sẵn có trong kho
+        run: |
+          if [ -f package-lock.json ]; then
+            npm ci
+          elif [ -f package.json ]; then
+            npm install
+          fi
+
+      - name: Chạy kiểm thử offline
+        run: node --test tests/san-nguon-that.test.mjs
+
+      - name: Cài trình duyệt Chromium cho Playwright
+        if: ${{ github.event_name != 'workflow_dispatch' || inputs.enable_render != false }}
+        run: |
+          npx playwright install chromium
+          npx playwright install-deps chromium
+
+      - name: Chạy máy dò nguồn thật F1-F3 và M1
+        env:
+          SAN_RENDER_ENABLED: ${{ github.event_name == 'workflow_dispatch' && inputs.enable_render == false && '0' || '1' }}
+          SAN_F1_LOCAL_FILE: ${{ inputs.f1_local_file || vars.SAN_F1_LOCAL_FILE || '' }}
+          SAN_TELEGRAM_F3_URLS: ${{ inputs.telegram_f3_urls || vars.SAN_TELEGRAM_F3_URLS || vars.SAN_TELEGRAM_SHOPEEFOOD_URL || '' }}
+          SAN_TELEGRAM_SHOPEEFOOD_URL: ${{ vars.SAN_TELEGRAM_SHOPEEFOOD_URL || '' }}
+          M1_EXTRA_PROBE_URLS: ${{ vars.M1_EXTRA_PROBE_URLS || '' }}
+          M1_TELEGRAM_LIVE_URLS: ${{ vars.M1_TELEGRAM_LIVE_URLS || '' }}
+        run: node scripts/san-probe-f2-m1.mjs --out state/san-probe-f2-m1-report.json
+
+      - name: Lưu báo cáo dò nguồn
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: san-probe-f2-m1-report
+          path: state/san-probe-f2-m1-report.json
+          retention-days: 14
+          if-no-files-found: warn
