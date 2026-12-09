@@ -1,14 +1,14 @@
 // deal-feed-strike-guard.mjs (09/12 TDH, Chu tich: SH781 Tiki "-61%" sai): Worker doc thang deal_feed (Tiki, CellphoneS) va tinh % tu listing_price_vnd.
-// Chay ngay sau deal-feed-job: mon nao gia gach cao hon dinh lich su JayT (deal_history 120 ngay) > 15% thi ha listing_price_vnd = price_vnd,
+// Chay ngay sau deal-feed-job: mon nao gia gach gap tu 2 lan dinh lich su JayT (deal_history 120 ngay) tro len (Chu tich 09/12 chot) thi ha listing_price_vnd = price_vnd,
 // discount_rate = 0. Worker thay giam < 20% nen tu bo mon khoi luoi giam sau; dong van con cho /go. Khong doi bang, khong xoa dong.
 // Dung: node scripts/deal-feed-strike-guard.mjs [--dry-run]. Env: CLOUDFLARE_API_TOKEN(_V3), CLOUDFLARE_ACCOUNT_ID.
 import {readFile} from 'node:fs/promises';
-import {readHistory, judgeStrike, histKey} from '../lib/strike-history-guard.mjs';
+import {readHistory, judgeStrike, histKey, FEED_OVER} from '../lib/strike-history-guard.mjs';
 
 export function pickStrikeFixes(rows, hist, now = Date.now()) {
   const fixes = [];
   for (const r of rows) {
-    const v = judgeStrike(hist.get(histKey(r.domain, r.product_id)), Number(r.listing_price_vnd), Number(r.price_vnd), now);
+    const v = judgeStrike(hist.get(histKey(r.domain, r.product_id)), Number(r.listing_price_vnd), Number(r.price_vnd), now, FEED_OVER);
     if (v) fixes.push({domain: r.domain, product_id: r.product_id, listing: Number(r.listing_price_vnd), price: Number(r.price_vnd), peak: v.peak});
   }
   return fixes;
@@ -19,7 +19,7 @@ async function main() {
   const {d1Client} = await import('./price-feed-job.mjs');
   const config = await readFile('wrangler.toml', 'utf8');
   const query = d1Client({...process.env, CLOUDFLARE_DATABASE_ID: config.match(/^database_id\s*=\s*"([a-f0-9-]{36})"/m)?.[1], CLOUDFLARE_API_TOKEN_V3: process.env.CLOUDFLARE_API_TOKEN_V3 || process.env.CLOUDFLARE_API_TOKEN});
-  const rows = (await query("SELECT domain, product_id, price_vnd, listing_price_vnd FROM deal_feed WHERE domain IN ('tiki.vn', 'cellphones.com.vn') AND price_vnd > 0 AND listing_price_vnd > price_vnd * 1.15", [])).results || [];
+  const rows = (await query("SELECT domain, product_id, price_vnd, listing_price_vnd FROM deal_feed WHERE domain IN ('tiki.vn', 'cellphones.com.vn') AND price_vnd > 0 AND listing_price_vnd > price_vnd * 2", [])).results || [];
   const now = Date.now();
   const fixes = pickStrikeFixes(rows, await readHistory(query, rows.map((r) => r.product_id), now), now);
   let changed = 0;

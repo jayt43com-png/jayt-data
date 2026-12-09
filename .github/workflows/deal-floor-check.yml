@@ -42,6 +42,9 @@ jobs:
       # hoặc dòng cuối cũ quá 20 giờ). Cùng lượt chạy, không thêm lịch, không thêm bảng. Đỏ khi 0 món hoặc ghi lỗi.
       - name: San tich gia (deal_history Shopee, Lazada, TikTok)
         run: node scripts/san-tich-gia.mjs
+      # 09/12 Chu tich chot: gia gach Tiki/CellphoneS trong deal_feed gap >= 2 lan dinh lich su JayT thi ha ve gia ban (Worker bo khoi luoi giam sau).
+      - name: Chan gia gach treo deal_feed (>= 2 lan dinh lich su)
+        run: node scripts/deal-feed-strike-guard.mjs
       - uses: actions/upload-artifact@v4
         if: always()
         with:

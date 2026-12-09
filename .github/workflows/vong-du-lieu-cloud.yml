@@ -132,6 +132,7 @@ jobs:
           job coupon-shopee node scripts/coupon-job.mjs --publisher-id "$JAYT_PUBLISHER_ID" $mode
           job deal-cellphones node scripts/deal-feed-job.mjs --domain cellphones.com.vn --start-page "$cps" $mode
           job deal-tiki node scripts/deal-feed-job.mjs --domain tiki.vn --start-page "$tks" $mode
+          if [ "$RUN_LIVE" = "true" ]; then job deal-strike-guard node scripts/deal-feed-strike-guard.mjs; fi
           [ -f scripts/venue-events-job.mjs ] && job venue-events node scripts/venue-events-job.mjs
           [ -f scripts/price-history-health.mjs ] && job price-history-health node scripts/price-history-health.mjs
           job danang-osm node scripts/danang-osm-job.mjs

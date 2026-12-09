@@ -47,8 +47,8 @@ test('bang tra resolver.catalog: SH781 listing 1.550.000d, dinh 825.000d -> go',
   assert.equal(body.resolver.catalog[1].listing_price_vnd, 110);
 });
 import {pickStrikeFixes} from '../scripts/deal-feed-strike-guard.mjs';
-test('deal_feed: SH781 bi ha gia gach, mon co lich su hop le giu nguyen', () => {
-  const rows = [{domain: 'tiki.vn', product_id: '62_580004', price_vnd: 604000, listing_price_vnd: 1550000}, {domain: 'tiki.vn', product_id: '62_9', price_vnd: 500, listing_price_vnd: 800}];
-  const h = new Map([[histKey('tiki.vn', '62_580004'), {mx: 825000, n: 14, tu: '2026-11-05T00:00:00Z'}], [histKey('tiki.vn', '62_9'), {mx: 790, n: 3, tu: '2026-11-01T00:00:00Z'}]]);
-  assert.deepEqual(pickStrikeFixes(rows, h, now).map((f) => f.product_id), ['62_580004']);
+test('deal_feed nguong 2 lan dinh: 2,2 lan bi ha, 1,88 lan (SH781) giu', () => {
+  const rows = [{domain: 'tiki.vn', product_id: '62_580004', price_vnd: 604000, listing_price_vnd: 1550000}, {domain: 'tiki.vn', product_id: '62_9', price_vnd: 500, listing_price_vnd: 800}, {domain: 'tiki.vn', product_id: '62_7', price_vnd: 400000, listing_price_vnd: 990000}];
+  const h = new Map([[histKey('tiki.vn', '62_580004'), {mx: 825000, n: 14, tu: '2026-11-05T00:00:00Z'}], [histKey('tiki.vn', '62_9'), {mx: 790, n: 3, tu: '2026-11-01T00:00:00Z'}], [histKey('tiki.vn', '62_7'), {mx: 450000, n: 2, tu: '2026-11-01T00:00:00Z'}]]);
+  assert.deepEqual(pickStrikeFixes(rows, h, now).map((f) => f.product_id), ['62_7']);
 });
