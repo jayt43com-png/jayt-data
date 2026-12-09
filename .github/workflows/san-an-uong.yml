@@ -59,7 +59,9 @@ jobs:
           node-version: '20'
 
       - name: Run offline gate contract tests
-        run: node --test tests/san-an-uong.test.mjs tests/san-render.test.mjs
+        env:
+          JAYT_RENDER: '0'
+        run: node --test tests/san-nguon-that.test.mjs tests/san-render.test.mjs
 
       - name: Cache Playwright and Chromium
         if: (github.event_name == 'schedule' || github.event_name == 'workflow_dispatch') && inputs.mode != 'sweep' && (vars.JAYT_RENDER == '' || vars.JAYT_RENDER == '1')
