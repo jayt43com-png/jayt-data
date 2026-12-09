@@ -86,5 +86,9 @@ export async function run({db, hide, now = Date.now(), fetchImpl = fetch}) {
 }
 
 export default {
- async scheduled(event, env) { await run({db: env.JAYT_DATA_DB, hide: env.HIDE === '1', now: event.scheduledTime}); }
+ async scheduled(event, env, ctx) {
+  // 10 phut mot lan goi may lay deal trong jayt-data (src/gom-deal.js); loi ben do khong lam hong kiem nhanh.
+  if (env.GOM && Math.floor(event.scheduledTime / 60000) % 10 < 5) ctx.waitUntil(env.GOM.gom(event.scheduledTime).catch(e => console.log('gom-deal', String(e?.message || e).slice(0, 120))));
+  await run({db: env.JAYT_DATA_DB, hide: env.HIDE === '1', now: event.scheduledTime});
+ }
 };

@@ -48,7 +48,7 @@ export async function publishRows(query, rows, publishedAt) {
       await query(sql, chunk.flatMap(r => [r.id, r.platform, r.observed_at, r.payload, publishedAt]));
       written += chunk.length;
     }
-    await query('UPDATE live_deals_multi SET observed_at = ? WHERE platform = ? AND published_at <> ? AND observed_at > ?', [HIDDEN_AT, p, publishedAt, HIDDEN_CUT]);
+    await query('UPDATE live_deals_multi SET observed_at = ? WHERE platform = ? AND published_at <> ? AND observed_at > ? AND payload NOT LIKE \'%"nguon":"gom-deal"%\'', [HIDDEN_AT, p, publishedAt, HIDDEN_CUT]);
   }
   await query('DELETE FROM live_deals_multi WHERE observed_at < ? AND published_at < ?', [HIDDEN_CUT, new Date(Date.parse(publishedAt) - HIDDEN_DAYS * 86400000).toISOString()]);
   await query('DELETE FROM live_deals_multi WHERE id IN (SELECT id FROM live_deals_multi WHERE observed_at < ? ORDER BY published_at DESC LIMIT -1 OFFSET ?)', [HIDDEN_CUT, HIDDEN_MAX]);

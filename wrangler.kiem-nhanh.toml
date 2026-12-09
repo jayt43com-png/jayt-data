@@ -14,3 +14,7 @@ HIDE = "1"
 binding = "JAYT_DATA_DB"
 database_name = "jayt-data"
 database_id = "e96bd0b5-d582-476b-84bb-be2ab1d2bc7f"
+[[services]]
+binding = "GOM"
+service = "jayt-data"
+entrypoint = "GomDeal"
