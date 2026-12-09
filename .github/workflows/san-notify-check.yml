@@ -1,0 +1,48 @@
+name: san-notify-check
+
+on:
+  # schedule: (TDH 09/12: bat khi co VAPID + bot Telegram va Worker san-notify da deploy)
+    # Kiểm tra hợp đồng, ước tính D1 và sức khỏe kênh nhắc mỗi 6 giờ (phút 15)
+    # - cron: '15 */6 * * *'
+  workflow_dispatch:
+  push:
+    paths:
+      - 'lib/san-notify-*.mjs'
+      - 'workers/san-notify-worker.mjs'
+      - 'scripts/san-notify-job.mjs'
+      - 'tests/san-notify.test.mjs'
+      - 'db/migrations/006_san_watch_notify.sql'
+      - '.github/workflows/san-notify-check.yml'
+  pull_request:
+    paths:
+      - 'lib/san-notify-*.mjs'
+      - 'workers/san-notify-worker.mjs'
+      - 'scripts/san-notify-job.mjs'
+      - 'tests/san-notify.test.mjs'
+
+permissions:
+  contents: read
+
+jobs:
+  verify-and-monitor:
+    runs-on: ubuntu-latest
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@v4
+
+      - name: Setup Node.js 20
+        uses: actions/setup-node@v4
+        with:
+          node-version: '20'
+
+      - name: Run M6+F6 offline contract tests
+        run: node --test tests/san-notify.test.mjs
+
+      - name: Run dry-run gate and D1 budget check
+        run: node scripts/san-notify-job.mjs --dry-run --estimate
+
+      - name: Check Worker notification channel health (if configured)
+        if: ${{ vars.SAN_NOTIFY_HEALTH_URL != '' }}
+        env:
+          SAN_NOTIFY_HEALTH_URL: ${{ vars.SAN_NOTIFY_HEALTH_URL }}
+        run: node scripts/san-notify-job.mjs --check-health

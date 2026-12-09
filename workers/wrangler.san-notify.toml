@@ -1,0 +1,23 @@
+# Cấu hình Cloudflare Worker miễn phí cho M6 (Săn live) + F6 (Săn ăn uống).
+# Cài các khóa bí mật trước khi triển khai (không ghi khóa vào repo):
+#   wrangler secret put VAPID_PRIVATE_JWK -c workers/wrangler.san-notify.toml
+#   wrangler secret put TELEGRAM_BOT_TOKEN -c workers/wrangler.san-notify.toml
+#   wrangler secret put TELEGRAM_WEBHOOK_SECRET -c workers/wrangler.san-notify.toml
+
+name = "jayt-san-notify"
+main = "san-notify-worker.mjs"
+compatibility_date = "2026-12-01"
+
+[triggers]
+crons = ["* * * * *"]
+
+[vars]
+SITE_ORIGIN = "https://jayt43.com"
+VAPID_SUBJECT = "mailto:admin@jayt43.com"
+VAPID_PUBLIC_KEY = "REPLACE_WITH_BASE64URL_65BYTE_VAPID_PUBLIC_KEY"
+TELEGRAM_BOT_USERNAME = "JayT43Bot"
+
+[[d1_databases]]
+binding = "DB"
+database_name = "jayt-san-db"
+database_id = "REPLACE_WITH_D1_DATABASE_ID"
