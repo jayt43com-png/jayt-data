@@ -657,7 +657,9 @@ function isLocalDanangFoodDeal(normalized, rawItem, relPath = '') {
     return false;
   }
   const platformStr = String(rawItem?.platform || '').trim().toLowerCase();
-  const combined = `${normalized.brand || ''} ${normalized.title || ''} ${normalized.description || ''} ${normalized.district || ''} ${rawItem?.category || ''}`;
+  // Tên mặc định "Quán Đà Nẵng" do mình gán không phải bằng chứng là kèo ăn uống.
+  const brandForMatch = normalized.brand === 'Quán Đà Nẵng' ? '' : normalized.brand || '';
+  const combined = `${brandForMatch} ${normalized.title || ''} ${normalized.description || ''} ${normalized.district || ''} ${rawItem?.category || ''}`;
   if ((platformStr === 'shopee' || platformStr === 'lazada' || platformStr === 'tiktok') && !FOOD_DRINK_CONTEXT_RE.test(combined)) {
     return false;
   }
