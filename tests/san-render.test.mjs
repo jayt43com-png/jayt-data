@@ -494,6 +494,7 @@ test('ca âm captcha và đăng nhập: dừng sạch, ghi blocked, không vư�
 });
 
 test('ca hết giờ: dừng đúng trần thời gian mỗi trang, đóng trang sạch và ép trần tối đa 25 giây', async () => {
+  const giuVongLap = setInterval(() => {}, 1000); // CI: hen gio unref + promise treo -> vong lap rong
   const slowGotoUrl = 'https://food.grab.com/vn/vi/';
   const slowIdleUrl = 'https://pizzahut.vn/khuyen-mai';
   const { playwright, stats } = createMockPlaywright({
@@ -537,6 +538,7 @@ test('ca hết giờ: dừng đúng trần thời gian mỗi trang, đóng trang
   assert.equal(foodTimeout.rawDeals.length, 0);
   assert.equal(foodTimeout.sourceReports[0].status, 'render_timeout');
   assert.equal(foodTimeout.sourceReports[0].renderStatus, 'timeout');
+  clearInterval(giuVongLap);
 });
 
 test('trần tối đa 6 trang mỗi lượt và an toàn với dữ liệu null/undefined/rỗng', async () => {
