@@ -1,8 +1,9 @@
 name: Lazada Deep Deals (AccessTrade)
 
 on:
-  schedule:
-    - cron: '23 * * * *'
+  # Tat lich 10/12: kho AccessTrade Lazada phan lon update_time 2021, trang cuoi het gio (run 48380168111). Chay tay khi co nguon moi.
+  # schedule:
+  #   - cron: '23 * * * *'
   workflow_dispatch:
     inputs:
       min_discount:
