@@ -602,6 +602,68 @@ export async function fetchAccessTradePaged({
  return {rows, total, fetched, pagesFetched, warnings, incomplete};
 }
 
+export function summarizeUpdateTimeProbe(sampledPages, {now = Date.now()} = {}) {
+ if (!Number.isFinite(now) || !Array.isArray(sampledPages)) throw Error('LAZADA_PROBE_INPUT_INVALID');
+ const summary = {pages: sampledPages.length, rows: 0, with_update_time: 0, missing_update_time: 0,
+  within_72h: 0, within_7d: 0, within_30d: 0, invalid_update_time: 0,
+  by_year_month: {}, sampled_pages: [], fresh_sampled_page_ranges_30d: []};
+ const freshPages = [];
+ for (const page of sampledPages) {
+  if (!Number.isInteger(page?.page) || page.page < 1 || !Array.isArray(page.rows)) throw Error('LAZADA_PROBE_INPUT_INVALID');
+  const counts = {page: page.page, rows: page.rows.length, with_update_time: 0, within_72h: 0, within_7d: 0, within_30d: 0};
+  for (const row of page.rows) {
+   summary.rows++;
+   const raw = row?.update_time ?? row?.updated_at ?? row?.last_updated ?? row?.modified_at ?? row?.source_updated_at;
+   if (raw === undefined || raw === null || raw === '') { summary.missing_update_time++; continue; }
+   const ms = parseTimestampMs(raw);
+   if (!Number.isFinite(ms) || ms > now + FUTURE_SKEW_MS) { summary.invalid_update_time++; continue; }
+   counts.with_update_time++; summary.with_update_time++;
+   const ym = new Date(ms).toISOString().slice(0, 7);
+   summary.by_year_month[ym] = (summary.by_year_month[ym] || 0) + 1;
+   const age = Math.max(0, now - ms);
+   for (const [key, duration] of [['within_72h', 72 * 3600000], ['within_7d', 7 * 86400000], ['within_30d', 30 * 86400000]]) {
+    if (age <= duration) { counts[key]++; summary[key]++; }
+   }
+   if (age <= 30 * 86400000) freshPages.push(page.page);
+  }
+  summary.sampled_pages.push(counts);
+ }
+ const denominator = summary.rows || 0;
+ summary.percent_of_rows = Object.fromEntries(['within_72h', 'within_7d', 'within_30d'].map(key =>
+  [key, denominator ? Math.round(summary[key] / denominator * 10000) / 100 : 0]));
+ const sortedFresh = [...new Set(freshPages)].sort((a, b) => a - b);
+ for (const page of sortedFresh) {
+  const last = summary.fresh_sampled_page_ranges_30d.at(-1);
+  if (last && page <= last[1] + 1) last[1] = page;
+  else summary.fresh_sampled_page_ranges_30d.push([page, page]);
+ }
+ return summary;
+}
+
+export async function probeAccessTradeUpdateTimes({token, fetchImpl = globalThis.fetch, limit = 100,
+ stride = 200, timeoutMs = 30000, retries = 2, delayMs = 200,
+ sleepImpl = ms => new Promise(r => setTimeout(r, ms)), now = Date.now()} = {}) {
+ if (!Number.isFinite(now) || !Number.isInteger(limit) || limit < 1 || limit > 500 ||
+  !Number.isInteger(stride) || stride < 1) throw Error('LAZADA_PROBE_OPTIONS_INVALID');
+ const first = await fetchJsonPageWithRetry(fetchImpl,
+  `${ACCESSTRADE_DATAFEEDS_ENDPOINT}&limit=${limit}&page=1`, token,
+  {timeoutMs, retries, sleepImpl});
+ const firstRows = extractRows(first), total = extractTotal(first);
+ if (!Number.isSafeInteger(total) || total < 0) throw Error('LAZADA_PROBE_TOTAL_MISSING');
+ const totalPages = Math.ceil(total / limit);
+ const pages = [...new Set([1, ...Array.from({length: Math.floor((totalPages - 1) / stride)}, (_, i) => (i + 1) * stride + 1), ...(totalPages ? [totalPages] : [])])]
+  .filter(page => page >= 1 && page <= totalPages);
+ const sampled = [{page: 1, rows: firstRows}], errors = [];
+ for (const page of pages.slice(1)) {
+  if (delayMs > 0) await sleepImpl(delayMs);
+  const url = `${ACCESSTRADE_DATAFEEDS_ENDPOINT}&limit=${limit}&page=${page}`;
+  try { sampled.push({page, rows: extractRows(await fetchJsonPageWithRetry(fetchImpl, url, token, {timeoutMs, retries, sleepImpl}))}); }
+  catch (err) { errors.push({page, reason: String(err?.message || 'UNKNOWN').slice(0, 60)}); }
+ }
+ return {domain: 'lazada.vn', total, total_pages: totalPages, limit, stride_pages: stride,
+  sampled_page_count: sampled.length, sample_errors: errors, ...summarizeUpdateTimeProbe(sampled, {now})};
+}
+
 function publicFeedUrl(value) {
  const url = validHttpsUrl(value);
  if (!url) return null;
@@ -958,13 +1020,15 @@ export function parseCliArgs(argv) {
   '--max-pages': 'maxPages',
   '--max-age-hours': 'maxAgeHours',
   '--delay-ms': 'delayMs',
+  '--probe-stride': 'probeStride',
   '--now': 'now'
  };
  const boolFlags = {
   '--dry-run': 'dryRun',
   '--strict-min': 'strictMin',
   '--no-product-feed-fallback': 'noProductFeedFallback',
-  '--from-end': 'fromEnd'
+  '--from-end': 'fromEnd',
+  '--probe': 'probe'
  };
  for (let i = 0; i < argv.length; i++) {
   const flag = argv[i];
@@ -979,7 +1043,7 @@ export function parseCliArgs(argv) {
    const ms = parseTimestampMs(val);
    if (!Number.isFinite(ms)) throw Error('LAZADA_DEALS_ARGUMENT_INVALID');
    opts.now = ms;
-  } else if (['minDiscountPct', 'maxDiscountPct', 'minDeals', 'limit', 'maxPages', 'maxAgeHours', 'delayMs'].includes(key)) {
+  } else if (['minDiscountPct', 'maxDiscountPct', 'minDeals', 'limit', 'maxPages', 'maxAgeHours', 'delayMs', 'probeStride'].includes(key)) {
    const n = Number(val);
    if (!Number.isInteger(n) || n < 0 || (key !== 'delayMs' && n === 0)) {
     throw Error('LAZADA_DEALS_ARGUMENT_INVALID');
@@ -1000,6 +1064,13 @@ const isMain = process.argv[1] && resolve(process.argv[1]) === fileURLToPath(imp
 if (isMain) {
  try {
   const cli = parseCliArgs(process.argv.slice(2));
+   if (cli.probe) {
+    const token = process.env.ACCESSTRADE_TOKEN ?? process.env.ACCESSTRADE_API_TOKEN;
+    const {probeStride = 200, limit = DEFAULT_LIMIT, now = Date.now(), timeoutMs = 30000, retries = 2, delayMs = 200} = cli;
+    const result = await probeAccessTradeUpdateTimes({token, stride: probeStride, limit, now, timeoutMs, retries, delayMs});
+    process.stdout.write(JSON.stringify({job: 'lazada-update-time-probe', ...result}) + '\n');
+    process.exitCode = result.sample_errors.length ? 2 : 0;
+   } else {
   const strictMin = cli.strictMin === true;
   delete cli.strictMin;
   const r = await runLazadaDeepDealsJob(cli);
@@ -1022,6 +1093,7 @@ if (isMain) {
   } else {
    process.exitCode = 0;
   }
+   }
  } catch (err) {
   const safeCode = /^[A-Z0-9_]+$/.test(String(err?.message || '')) ? err.message : 'LAZADA_DEEP_DEALS_FAILED';
   process.stderr.write(`${safeCode}\n`);

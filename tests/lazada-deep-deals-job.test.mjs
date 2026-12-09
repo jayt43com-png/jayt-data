@@ -1,5 +1,6 @@
 import {describe, it} from 'node:test';
 import assert from 'node:assert/strict';
+import {readFileSync} from 'node:fs';
 import {mkdtemp, readFile, rm} from 'node:fs/promises';
 import {tmpdir} from 'node:os';
 import {join} from 'node:path';
@@ -10,6 +11,8 @@ import {
  collectLazadaDeepDeals,
  evaluateDealPricing,
  fetchAccessTradePaged,
+  probeAccessTradeUpdateTimes,
+  summarizeUpdateTimeProbe,
  parseTimestampMs,
  normalizeLazadaDealRow,
  normalizeLazadaProductUrl,
@@ -21,6 +24,64 @@ import {
 const FIXED_NOW = Date.parse('2026-12-09T09:05:00Z');
 const noopSleep = async () => {};
 const passGuard = () => ({status: 'AVAILABLE'});
+
+describe('AccessTrade update_time probe', () => {
+ it('tỷ lệ thời gian: mẫu hợp lệ -> đếm đúng 72 giờ, 7 ngày, 30 ngày và tháng', () => {
+  const rows = [
+   {update_time: '08-12-2026T09:05:00'},
+   {update_time: '05-12-2026T09:05:00'},
+   {update_time: '20-11-2026T09:05:00'}
+  ];
+  const result = summarizeUpdateTimeProbe([{page: 201, rows}], {now: FIXED_NOW});
+  assert.deepEqual([result.rows, result.with_update_time, result.within_72h, result.within_7d, result.within_30d], [3, 3, 1, 2, 3]);
+  assert.deepEqual(result.percent_of_rows, {within_72h: 33.33, within_7d: 66.67, within_30d: 100});
+  assert.deepEqual(result.by_year_month, {'2026-11': 1, '2026-12': 2});
+  assert.deepEqual(result.fresh_sampled_page_ranges_30d, [[201, 201]]);
+ });
+
+ it('dữ liệu âm: update_time cũ, thiếu hoặc không hợp lệ -> không tính là mới', () => {
+  const result = summarizeUpdateTimeProbe([{page: 1, rows: [
+   {update_time: '15-09-2021T18:20:10'}, {}, {update_time: '31-02-2026T12:00:00'}
+  ]}], {now: FIXED_NOW});
+  assert.deepEqual([result.rows, result.with_update_time, result.missing_update_time, result.within_30d, result.invalid_update_time], [3, 1, 1, 0, 1]);
+  assert.equal(result.percent_of_rows.within_72h, 0);
+ });
+
+ it('ranh giới: đúng 72 giờ và lệch tương lai trong sai số -> tính, vượt sai số -> loại', () => {
+  const result = summarizeUpdateTimeProbe([{page: 401, rows: [
+   {update_time: '06-12-2026T16:05:00'},
+   {update_time: '09-12-2026T16:09:00'},
+   {update_time: '09-12-2026T16:11:00'}
+  ]}], {now: FIXED_NOW});
+  assert.deepEqual([result.within_72h, result.within_7d, result.invalid_update_time], [2, 2, 1]);
+ });
+
+ it('phân trang và tải: lấy trang đầu, mỗi 200 trang, trang cuối; thử lại 429 và tiếp tục khi lỗi trang mẫu', async () => {
+  const requested = [], sleeps = [];
+  const fetchImpl = async url => {
+   const page = Number(new URL(url).searchParams.get('page'));
+   requested.push(page);
+   if (page === 201 && requested.filter(p => p === 201).length === 1) return {status: 429, ok: false, headers: {get: () => '1'}, body: null};
+   if (page === 401) throw Error('fixture timeout');
+   const data = page === 1 ? [{update_time: '08-12-2026T09:05:00'}] : [];
+   return {status: 200, headers: {get: () => 'application/json'}, text: async () => JSON.stringify({total: 40100, data})};
+  };
+  const result = await probeAccessTradeUpdateTimes({token: 'fixture', fetchImpl, limit: 100, stride: 200,
+   retries: 1, delayMs: 0, now: FIXED_NOW, sleepImpl: async ms => sleeps.push(ms)});
+  assert.deepEqual(requested, [1, 201, 201, 401, 401]);
+  assert.deepEqual(result.sample_errors.map(row => row.page), [401]);
+  assert.deepEqual(result.sampled_pages.map(row => row.page), [1, 201]);
+  assert.deepEqual(sleeps, [1000, 500]);
+  assert.equal(result.total_pages, 401);
+ });
+
+ it('workflow: probe chạy tay và không gọi bước ghi deal', () => {
+  const workflow = readFileSync(new URL('../.github/workflows/lazada-deep-deals.yml', import.meta.url), 'utf8');
+  assert.match(workflow, /default: probe/);
+  assert.match(workflow, /--probe --probe-stride 200 --limit 100/);
+  assert.match(workflow, /if: github\.event\.inputs\.mode != 'probe'/);
+ });
+});
 
 function makeRawDeal(index, overrides = {}) {
  const itemId = String(1000000 + index);

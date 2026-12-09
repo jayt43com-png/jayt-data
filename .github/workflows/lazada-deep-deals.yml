@@ -6,6 +6,14 @@ on:
   #   - cron: '23 * * * *'
   workflow_dispatch:
     inputs:
+      mode:
+        description: 'Chế độ chạy'
+        type: choice
+        required: true
+        default: probe
+        options:
+          - probe
+          - deals
       min_discount:
         description: 'Phan tram giam gia toi thieu (mac dinh 30)'
         required: false
@@ -35,6 +43,7 @@ jobs:
       MIN_DISCOUNT: ${{ inputs.min_discount || '30' }}
       MIN_DEALS: ${{ inputs.min_deals || '100' }}
       STRICT_MIN: ${{ inputs.strict_min || 'false' }}
+      MODE: ${{ inputs.mode || 'deals' }}
     steps:
       - name: Checkout repository
         uses: actions/checkout@v4
@@ -54,6 +63,15 @@ jobs:
       - name: Fetch Lazada deep deals from AccessTrade
         run: |
           set -euo pipefail
+          if [ "${MODE}" = "probe" ]; then
+            RC=0; SUMMARY="$(node scripts/lazada-deep-deals-job.mjs --probe --probe-stride 200 --limit 100)" || RC=$?
+            echo "${SUMMARY}"
+            echo "### Lazada update_time probe" >> "${GITHUB_STEP_SUMMARY}"
+            echo '```json' >> "${GITHUB_STEP_SUMMARY}"
+            echo "${SUMMARY}" >> "${GITHUB_STEP_SUMMARY}"
+            echo '```' >> "${GITHUB_STEP_SUMMARY}"
+            exit "${RC}"
+          fi
           ARGS=(
             --out-dir state/inbox/lazada
             --min-discount "${MIN_DISCOUNT}"
@@ -77,6 +95,7 @@ jobs:
           fi
 
       - name: Commit and push updated Lazada deals
+        if: github.event.inputs.mode != 'probe'
         run: |
           set -euo pipefail
           git config user.name "github-actions[bot]"
