@@ -149,7 +149,7 @@ async function pool(items, n, fn) {
   return out;
 }
 
-export async function verifyBundle(bundle, {maxPerPlatform = 400, concurrency = 4, timeoutMs = 15000, fetcher = fetchObs, now = new Date()} = {}) {
+export async function verifyBundle(bundle, {maxPerPlatform = 400, concurrency = 4, timeoutMs = 15000, fetcher = fetchObs, now = new Date(), reasons = false} = {}) {
   const deals = Array.isArray(bundle?.liveDealsMulti) ? bundle.liveDealsMulti : [];
   const results = {};
   await Promise.all(Object.entries(CHECKERS).map(async ([p, c]) => {
@@ -159,6 +159,8 @@ export async function verifyBundle(bundle, {maxPerPlatform = 400, concurrency = 
   const {kept: daSoat, per} = applyResults(deals, results, now.toISOString());
   const {kept, lyDo} = dropStaleUnverified(daSoat, now.getTime());
   for (const [p, ks] of Object.entries(lyDo)) for (const [k, n] of Object.entries(ks)) { per[p].bo += n; per[p].lyDo[k] = (per[p].lyDo[k] || 0) + n; }
+  const verdicts = reasons ? {verdicts: Object.fromEntries(Object.values(results).flat().map((x) => [x.id, x.j]))} : {};
+  if (reasons) return {kept: daSoat, report: {perPlatform: per, ...verdicts}}; // may kiem nhanh chi xet mon doc duoc trang
   return {kept, report: {generatedAt: now.toISOString(), priceTolerance: PRICE_TOLERANCE, before: deals.length, after: kept.length, perPlatform: per}};
 }
 
