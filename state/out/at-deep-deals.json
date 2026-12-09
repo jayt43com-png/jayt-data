@@ -2,27 +2,27 @@
  "schema": "jayt-at-deep-deals-v1",
  "job": "at-deep-deals",
  "status": "PARTIAL",
- "observed_at": "2026-12-09T18:20:04.905Z",
- "generated_at": "2026-12-09T18:20:04.905Z",
+ "observed_at": "2026-12-09T19:32:26.930Z",
+ "generated_at": "2026-12-09T19:32:26.930Z",
  "max_age_hours": 10,
  "cap_per_platform": 200,
  "min_discount_pct": 30,
  "max_discount_pct": 90,
  "counts": {
-  "total": 410,
+  "total": 400,
   "by_platform": {
    "lazada": 200,
    "cellphones": 200,
    "tiki": 0,
    "shopee": 0,
-   "tiktokshop": 10
+   "tiktokshop": 0
   },
   "deep50_by_platform": {
    "lazada": 199,
    "cellphones": 58,
    "tiki": 0,
    "shopee": 0,
-   "tiktokshop": 4
+   "tiktokshop": 0
   }
  },
  "platforms": {
@@ -103,18 +103,18 @@
   },
   "tiktokshop": {
    "domain": "tiktok.com",
-   "status": "PARTIAL",
+   "status": "NO_DATA",
    "files_expected": 1,
    "files_used": 1,
    "files_stale": 0,
    "files_missing": 0,
    "files_invalid": 0,
-   "scanned": 10,
-   "qualified": 10,
-   "kept": 10,
-   "deep50": 4,
+   "scanned": 0,
+   "qualified": 0,
+   "kept": 0,
+   "deep50": 0,
    "target_min_met": false,
-   "latest_scan_at": "2026-12-09T18:20:04.905Z",
+   "latest_scan_at": "2026-12-09T19:32:26.930Z",
    "dropped": {}
   }
  },
@@ -124,7 +124,7 @@
   "Chưa có tệp quét còn hạn cho sàn Tiki",
   "Đã bỏ qua 2 tệp quét cũ hơn 10 giờ của sàn Shopee",
   "Sàn Shopee hiện có 0 sản phẩm giảm từ 30%, thấp hơn mức mục tiêu 100",
-  "Sàn TikTok Shop hiện có 10 sản phẩm giảm từ 30%, thấp hơn mức mục tiêu 100"
+  "Sàn TikTok Shop hiện có 0 sản phẩm giảm từ 30%, thấp hơn mức mục tiêu 100"
  ],
  "diagnostics": {
   "scan_dir": "state/at-scan",
@@ -157,50 +157,50 @@
    },
    {
     "file": "tiktok.com.json",
-    "at": "2026-12-09T18:20:04.905Z",
-    "items": 10
+    "at": "2026-12-09T19:32:26.930Z",
+    "items": 0
    }
   ],
   "stale_files": [
    {
     "file": "lazada.vn-1.json",
     "at": "2026-12-09T02:04:00.749Z",
-    "age_hours": 16.3
+    "age_hours": 17.5
    },
    {
     "file": "lazada.vn-3.json",
     "at": "2026-12-08T20:04:36.937Z",
-    "age_hours": 22.3
+    "age_hours": 23.5
    },
    {
     "file": "lazada.vn-4.json",
     "at": "2026-12-09T05:02:53.992Z",
-    "age_hours": 13.3
+    "age_hours": 14.5
    },
    {
     "file": "lazada.vn-5.json",
     "at": "2026-12-08T13:31:00.767Z",
-    "age_hours": 28.8
+    "age_hours": 30
    },
    {
     "file": "lazada.vn-6.json",
     "at": "2026-12-08T23:09:00.879Z",
-    "age_hours": 19.2
+    "age_hours": 20.4
    },
    {
     "file": "lazada.vn-7.json",
     "at": "2026-12-08T08:36:03.329Z",
-    "age_hours": 33.7
+    "age_hours": 34.9
    },
    {
     "file": "shopee.vn-b0.json",
     "at": "2026-12-09T07:59:33.455Z",
-    "age_hours": 10.3
+    "age_hours": 11.5
    },
    {
     "file": "shopee.vn-b1.json",
     "at": "2026-12-09T08:00:25.715Z",
-    "age_hours": 10.3
+    "age_hours": 11.5
    }
   ],
   "missing_files": [
@@ -1809,14 +1809,6 @@
    "url": "https://www.lazada.vn/products/nhiet-ke-hong-ngoai-manunn-khong-tiep-xuc-nhiet-do-nhiet-ke-man-hinh-led-ky-thuat-so-chinh-hang-nho-gon-tien-loi-i1336654017-s5403491165.html",
    "observed_at": "2026-12-09T17:04:20.172Z"
   },
-  "at-tiktokshop-1736124208046704610": {
-   "id": "tiktokshop:1736124208046704610",
-   "platform": "tiktokshop",
-   "go_link": "/go/at-tiktokshop-1736124208046704610",
-   "aff_link": "https://go.isclix.com/deep_link/7056405346456083290/6648523843406889655?url=https%3A%2F%2Fshop.tiktok.com%2Fview%2Fproduct%2F1736124208046704610%3Fregion%3DVN%26local%3Den",
-   "url": "https://shop.tiktok.com/view/product/1736124208046704610?region=VN&local=en",
-   "observed_at": "2026-12-09T18:20:04.905Z"
-  },
   "at-cellphones-3049_67563": {
    "id": "cellphones:3049_67563",
    "platform": "cellphones",
@@ -1864,14 +1856,6 @@
    "aff_link": "https://go.isclix.com/deep_link/7056405346456083290?url=https%3A%2F%2Fcellphones.com.vn%2Fop-lung-iphone-14-pro-esr-project-zero-soft-tpu.html",
    "url": "https://cellphones.com.vn/op-lung-iphone-14-pro-esr-project-zero-soft-tpu.html",
    "observed_at": "2026-12-09T16:26:28.886Z"
-  },
-  "at-tiktokshop-1734467682069677060": {
-   "id": "tiktokshop:1734467682069677060",
-   "platform": "tiktokshop",
-   "go_link": "/go/at-tiktokshop-1734467682069677060",
-   "aff_link": "https://go.isclix.com/deep_link/7056405346456083290/6648523843406889655?url=https%3A%2F%2Fshop.tiktok.com%2Fview%2Fproduct%2F1734467682069677060%3Fregion%3DVN%26local%3Den",
-   "url": "https://shop.tiktok.com/view/product/1734467682069677060?region=VN&local=en",
-   "observed_at": "2026-12-09T18:20:04.905Z"
   },
   "at-cellphones-3049_96604": {
    "id": "cellphones:3049_96604",
@@ -2017,14 +2001,6 @@
    "url": "https://cellphones.com.vn/may-massage-da-dau-breo-scalp-mini.html",
    "observed_at": "2026-12-09T16:26:28.886Z"
   },
-  "at-tiktokshop-1734962734150354654": {
-   "id": "tiktokshop:1734962734150354654",
-   "platform": "tiktokshop",
-   "go_link": "/go/at-tiktokshop-1734962734150354654",
-   "aff_link": "https://go.isclix.com/deep_link/7056405346456083290/6648523843406889655?url=https%3A%2F%2Fshop.tiktok.com%2Fview%2Fproduct%2F1734962734150354654%3Fregion%3DVN%26local%3Den",
-   "url": "https://shop.tiktok.com/view/product/1734962734150354654?region=VN&local=en",
-   "observed_at": "2026-12-09T18:20:04.905Z"
-  },
   "at-cellphones-3049_96058": {
    "id": "cellphones:3049_96058",
    "platform": "cellphones",
@@ -2040,14 +2016,6 @@
    "aff_link": "https://go.isclix.com/deep_link/7056405346456083290?url=https%3A%2F%2Fcellphones.com.vn%2Ftai-nghe-bluetooth-edifier-w110t.html",
    "url": "https://cellphones.com.vn/tai-nghe-bluetooth-edifier-w110t.html",
    "observed_at": "2026-12-09T16:26:28.886Z"
-  },
-  "at-tiktokshop-1736488484763239592": {
-   "id": "tiktokshop:1736488484763239592",
-   "platform": "tiktokshop",
-   "go_link": "/go/at-tiktokshop-1736488484763239592",
-   "aff_link": "https://go.isclix.com/deep_link/7056405346456083290/6648523843406889655?url=https%3A%2F%2Fshop.tiktok.com%2Fview%2Fproduct%2F1736488484763239592%3Fregion%3DVN%26local%3Den",
-   "url": "https://shop.tiktok.com/view/product/1736488484763239592?region=VN&local=en",
-   "observed_at": "2026-12-09T18:20:04.905Z"
   },
   "at-cellphones-3049_126606": {
    "id": "cellphones:3049_126606",
@@ -2993,14 +2961,6 @@
    "url": "https://cellphones.com.vn/op-lung-samsung-galaxy-s24-fe-zagg-esntl-clear.html",
    "observed_at": "2026-12-09T16:26:28.886Z"
   },
-  "at-tiktokshop-1731826749373187871": {
-   "id": "tiktokshop:1731826749373187871",
-   "platform": "tiktokshop",
-   "go_link": "/go/at-tiktokshop-1731826749373187871",
-   "aff_link": "https://go.isclix.com/deep_link/7056405346456083290/6648523843406889655?url=https%3A%2F%2Fshop.tiktok.com%2Fview%2Fproduct%2F1731826749373187871%3Fregion%3DVN%26local%3Den",
-   "url": "https://shop.tiktok.com/view/product/1731826749373187871?region=VN&local=en",
-   "observed_at": "2026-12-09T18:20:04.905Z"
-  },
   "at-cellphones-3049_57103": {
    "id": "cellphones:3049_57103",
    "platform": "cellphones",
@@ -3208,14 +3168,6 @@
    "aff_link": "https://go.isclix.com/deep_link/7056405346456083290?url=https%3A%2F%2Fcellphones.com.vn%2Fkinh-cuong-luc-samsung-galaxy-a13-learmor.html",
    "url": "https://cellphones.com.vn/kinh-cuong-luc-samsung-galaxy-a13-learmor.html",
    "observed_at": "2026-12-09T16:26:28.886Z"
-  },
-  "at-tiktokshop-1731407455739743216": {
-   "id": "tiktokshop:1731407455739743216",
-   "platform": "tiktokshop",
-   "go_link": "/go/at-tiktokshop-1731407455739743216",
-   "aff_link": "https://go.isclix.com/deep_link/7056405346456083290/6648523843406889655?url=https%3A%2F%2Fshop.tiktok.com%2Fview%2Fproduct%2F1731407455739743216%3Fregion%3DVN%26local%3Den",
-   "url": "https://shop.tiktok.com/view/product/1731407455739743216?region=VN&local=en",
-   "observed_at": "2026-12-09T18:20:04.905Z"
   },
   "at-cellphones-3049_29949": {
    "id": "cellphones:3049_29949",
@@ -3456,38 +3408,6 @@
    "aff_link": "https://go.isclix.com/deep_link/7056405346456083290?url=https%3A%2F%2Fcellphones.com.vn%2Fop-lung-samsung-galaxy-a36-zagg-crystal-palace-lite-clear.html",
    "url": "https://cellphones.com.vn/op-lung-samsung-galaxy-a36-zagg-crystal-palace-lite-clear.html",
    "observed_at": "2026-12-09T16:26:28.886Z"
-  },
-  "at-tiktokshop-1736933463047898674": {
-   "id": "tiktokshop:1736933463047898674",
-   "platform": "tiktokshop",
-   "go_link": "/go/at-tiktokshop-1736933463047898674",
-   "aff_link": "https://go.isclix.com/deep_link/7056405346456083290/6648523843406889655?url=https%3A%2F%2Fshop.tiktok.com%2Fview%2Fproduct%2F1736933463047898674%3Fregion%3DVN%26local%3Den",
-   "url": "https://shop.tiktok.com/view/product/1736933463047898674?region=VN&local=en",
-   "observed_at": "2026-12-09T18:20:04.905Z"
-  },
-  "at-tiktokshop-1734082044394768015": {
-   "id": "tiktokshop:1734082044394768015",
-   "platform": "tiktokshop",
-   "go_link": "/go/at-tiktokshop-1734082044394768015",
-   "aff_link": "https://go.isclix.com/deep_link/7056405346456083290/6648523843406889655?url=https%3A%2F%2Fshop.tiktok.com%2Fview%2Fproduct%2F1734082044394768015%3Fregion%3DVN%26local%3Den",
-   "url": "https://shop.tiktok.com/view/product/1734082044394768015?region=VN&local=en",
-   "observed_at": "2026-12-09T18:20:04.905Z"
-  },
-  "at-tiktokshop-1738196738795997167": {
-   "id": "tiktokshop:1738196738795997167",
-   "platform": "tiktokshop",
-   "go_link": "/go/at-tiktokshop-1738196738795997167",
-   "aff_link": "https://go.isclix.com/deep_link/7056405346456083290/6648523843406889655?url=https%3A%2F%2Fshop.tiktok.com%2Fview%2Fproduct%2F1738196738795997167%3Fregion%3DVN%26local%3Den",
-   "url": "https://shop.tiktok.com/view/product/1738196738795997167?region=VN&local=en",
-   "observed_at": "2026-12-09T18:20:04.905Z"
-  },
-  "at-tiktokshop-1732119532756437178": {
-   "id": "tiktokshop:1732119532756437178",
-   "platform": "tiktokshop",
-   "go_link": "/go/at-tiktokshop-1732119532756437178",
-   "aff_link": "https://go.isclix.com/deep_link/7056405346456083290/6648523843406889655?url=https%3A%2F%2Fshop.tiktok.com%2Fview%2Fproduct%2F1732119532756437178%3Fregion%3DVN%26local%3Den",
-   "url": "https://shop.tiktok.com/view/product/1732119532756437178?region=VN&local=en",
-   "observed_at": "2026-12-09T18:20:04.905Z"
   },
   "at-lazada-476_6205637702": {
    "id": "lazada:476_6205637702",
@@ -10266,40 +10186,6 @@
    }
   },
   {
-   "id": "tiktokshop:1736124208046704610",
-   "product_id": "1736124208046704610",
-   "platform": "tiktokshop",
-   "merchant": "tiktokshop",
-   "domain": "tiktok.com",
-   "title": "Mặt Nạ Ngủ Dưỡng Sáng & Phục Hồi WNNR - 8 Tác Dụng Trong 1: Hỗ Trợ Làm Mờ Nám, Dưỡng Ẩm, Săn Chắc & Tăng Độ Trong Suốt Cho Da | Chứa 377+877 (4ml x 150 Thanh)",
-   "category": null,
-   "shop_name": "MTN COSMETICS",
-   "currency": "VND",
-   "price_vnd": 83700,
-   "price_original": 299000,
-   "sale_pct_declared": 72,
-   "price_tier": "B",
-   "price_evidence_tier": "TIER_B_DECLARED_ONLY",
-   "is_historical_low": false,
-   "discount_label": "Sàn khai giảm 72%",
-   "price_note": "Giá gốc do sàn tự khai trên nguồn dữ liệu đối tác, chưa có lịch sử giá đối chiếu",
-   "price_scope": "PARTNER_FEED_DECLARED_DISCOUNT",
-   "image": "https://p16-oec-sg.ibyteimg.com/tos-alisg-i-aphluv4xwc-sg/5eb436ca2f5a4d16a21694122703b44c~tplv-aphluv4xwc-resize-jpeg:800:800.jpeg?dr=15584&t=555f072d&ps=933b5bde&shp=2408c917&shcp=78ae5c14&idc=my3&from=604555543",
-   "url": "https://shop.tiktok.com/view/product/1736124208046704610?region=VN&local=en",
-   "aff_link": "https://go.isclix.com/deep_link/7056405346456083290/6648523843406889655?url=https%3A%2F%2Fshop.tiktok.com%2Fview%2Fproduct%2F1736124208046704610%3Fregion%3DVN%26local%3Den",
-   "go_id": "at-tiktokshop-1736124208046704610",
-   "go_link": "/go/at-tiktokshop-1736124208046704610",
-   "observed_at": "2026-12-09T18:20:04.905Z",
-   "source_updated_at": "2026-12-09T18:20:04.905Z",
-   "source": {
-    "provider": "ACCESSTRADE",
-    "schema": "jayt-at-scan-v1",
-    "scan_file": "tiktok.com.json",
-    "observed_at": "2026-12-09T18:20:04.905Z",
-    "source_updated_at": "2026-12-09T18:20:04.905Z"
-   }
-  },
-  {
    "id": "cellphones:3049_67563",
    "product_id": "3049_67563",
    "platform": "cellphones",
@@ -10501,40 +10387,6 @@
     "scan_file": "cellphones.com.vn.json",
     "observed_at": "2026-12-09T16:26:28.886Z",
     "source_updated_at": "2026-12-09T16:26:28.886Z"
-   }
-  },
-  {
-   "id": "tiktokshop:1734467682069677060",
-   "product_id": "1734467682069677060",
-   "platform": "tiktokshop",
-   "merchant": "tiktokshop",
-   "domain": "tiktok.com",
-   "title": "【Thêm lợi khuẩn probiotic】Băng vệ sinh Tutubaby có khả năng chống rò rỉ 360°, phù hợp cho cả ngày lẫn đêm【nâng cấp】Băng vệ sinh dạng quần Tutubaby (18 miếng), thoáng khí, phù hợp sử dụng ngày và đêm d",
-   "category": null,
-   "shop_name": "Tutubaby VN",
-   "currency": "VND",
-   "price_vnd": 71999,
-   "price_original": 180000,
-   "sale_pct_declared": 60,
-   "price_tier": "B",
-   "price_evidence_tier": "TIER_B_DECLARED_ONLY",
-   "is_historical_low": false,
-   "discount_label": "Sàn khai giảm 60%",
-   "price_note": "Giá gốc do sàn tự khai trên nguồn dữ liệu đối tác, chưa có lịch sử giá đối chiếu",
-   "price_scope": "PARTNER_FEED_DECLARED_DISCOUNT",
-   "image": "https://p16-oec-sg.ibyteimg.com/tos-alisg-i-aphluv4xwc-sg/00df2ffb245e4b69b90c6295234d8345~tplv-aphluv4xwc-resize-jpeg:800:800.jpeg?dr=15584&t=555f072d&ps=933b5bde&shp=2408c917&shcp=78ae5c14&idc=my2&from=604555543",
-   "url": "https://shop.tiktok.com/view/product/1734467682069677060?region=VN&local=en",
-   "aff_link": "https://go.isclix.com/deep_link/7056405346456083290/6648523843406889655?url=https%3A%2F%2Fshop.tiktok.com%2Fview%2Fproduct%2F1734467682069677060%3Fregion%3DVN%26local%3Den",
-   "go_id": "at-tiktokshop-1734467682069677060",
-   "go_link": "/go/at-tiktokshop-1734467682069677060",
-   "observed_at": "2026-12-09T18:20:04.905Z",
-   "source_updated_at": "2026-12-09T18:20:04.905Z",
-   "source": {
-    "provider": "ACCESSTRADE",
-    "schema": "jayt-at-scan-v1",
-    "scan_file": "tiktok.com.json",
-    "observed_at": "2026-12-09T18:20:04.905Z",
-    "source_updated_at": "2026-12-09T18:20:04.905Z"
    }
   },
   {
@@ -11150,40 +11002,6 @@
    }
   },
   {
-   "id": "tiktokshop:1734962734150354654",
-   "product_id": "1734962734150354654",
-   "platform": "tiktokshop",
-   "merchant": "tiktokshop",
-   "domain": "tiktok.com",
-   "title": "Gối Nằm Sấp Đa Năng, Gối Công Thái Học Foam Đàn Hồi Chậm, Nâng Đỡ Cổ Vai, Kê Ngực, Tựa Lưng, Nằm Nghiêng, Mềm Mại Thoáng Khí",
-   "category": null,
-   "shop_name": "Velora.VN",
-   "currency": "VND",
-   "price_vnd": 329000,
-   "price_original": 700000,
-   "sale_pct_declared": 53,
-   "price_tier": "B",
-   "price_evidence_tier": "TIER_B_DECLARED_ONLY",
-   "is_historical_low": false,
-   "discount_label": "Sàn khai giảm 53%",
-   "price_note": "Giá gốc do sàn tự khai trên nguồn dữ liệu đối tác, chưa có lịch sử giá đối chiếu",
-   "price_scope": "PARTNER_FEED_DECLARED_DISCOUNT",
-   "image": "https://p16-oec-sg.ibyteimg.com/tos-alisg-i-aphluv4xwc-sg/e323e017b1eb48f4a6c90130a192a6c9~tplv-aphluv4xwc-resize-jpeg:800:800.jpeg?dr=15584&t=555f072d&ps=933b5bde&shp=2408c917&shcp=78ae5c14&idc=my2&from=604555543",
-   "url": "https://shop.tiktok.com/view/product/1734962734150354654?region=VN&local=en",
-   "aff_link": "https://go.isclix.com/deep_link/7056405346456083290/6648523843406889655?url=https%3A%2F%2Fshop.tiktok.com%2Fview%2Fproduct%2F1734962734150354654%3Fregion%3DVN%26local%3Den",
-   "go_id": "at-tiktokshop-1734962734150354654",
-   "go_link": "/go/at-tiktokshop-1734962734150354654",
-   "observed_at": "2026-12-09T18:20:04.905Z",
-   "source_updated_at": "2026-12-09T18:20:04.905Z",
-   "source": {
-    "provider": "ACCESSTRADE",
-    "schema": "jayt-at-scan-v1",
-    "scan_file": "tiktok.com.json",
-    "observed_at": "2026-12-09T18:20:04.905Z",
-    "source_updated_at": "2026-12-09T18:20:04.905Z"
-   }
-  },
-  {
    "id": "cellphones:3049_96058",
    "product_id": "3049_96058",
    "platform": "cellphones",
@@ -11249,40 +11067,6 @@
     "scan_file": "cellphones.com.vn.json",
     "observed_at": "2026-12-09T16:26:28.886Z",
     "source_updated_at": "2026-12-09T16:26:28.886Z"
-   }
-  },
-  {
-   "id": "tiktokshop:1736488484763239592",
-   "product_id": "1736488484763239592",
-   "platform": "tiktokshop",
-   "merchant": "tiktokshop",
-   "domain": "tiktok.com",
-   "title": "🔥Gấu Bông túi đậu mèo chất lượng cao, Chất liệu thân thiện với da, đổ đầy kép hạt bông lông vũ, mềm mại, giảm áp lực và đàn hồi tốt.Nhiều Kiểu Mèo Để Lựa Chọn, Lựa chọn hàng đầu cho những người yêu m",
-   "category": null,
-   "shop_name": "AuraToys",
-   "currency": "VND",
-   "price_vnd": 130660,
-   "price_original": 278000,
-   "sale_pct_declared": 53,
-   "price_tier": "B",
-   "price_evidence_tier": "TIER_B_DECLARED_ONLY",
-   "is_historical_low": false,
-   "discount_label": "Sàn khai giảm 53%",
-   "price_note": "Giá gốc do sàn tự khai trên nguồn dữ liệu đối tác, chưa có lịch sử giá đối chiếu",
-   "price_scope": "PARTNER_FEED_DECLARED_DISCOUNT",
-   "image": "https://p16-oec-sg.ibyteimg.com/tos-alisg-i-aphluv4xwc-sg/e82161c20a724756812690552db2d0e6~tplv-aphluv4xwc-resize-jpeg:800:800.jpeg?dr=15584&t=555f072d&ps=933b5bde&shp=2408c917&shcp=78ae5c14&idc=my2&from=604555543",
-   "url": "https://shop.tiktok.com/view/product/1736488484763239592?region=VN&local=en",
-   "aff_link": "https://go.isclix.com/deep_link/7056405346456083290/6648523843406889655?url=https%3A%2F%2Fshop.tiktok.com%2Fview%2Fproduct%2F1736488484763239592%3Fregion%3DVN%26local%3Den",
-   "go_id": "at-tiktokshop-1736488484763239592",
-   "go_link": "/go/at-tiktokshop-1736488484763239592",
-   "observed_at": "2026-12-09T18:20:04.905Z",
-   "source_updated_at": "2026-12-09T18:20:04.905Z",
-   "source": {
-    "provider": "ACCESSTRADE",
-    "schema": "jayt-at-scan-v1",
-    "scan_file": "tiktok.com.json",
-    "observed_at": "2026-12-09T18:20:04.905Z",
-    "source_updated_at": "2026-12-09T18:20:04.905Z"
    }
   },
   {
@@ -15298,40 +15082,6 @@
    }
   },
   {
-   "id": "tiktokshop:1731826749373187871",
-   "product_id": "1731826749373187871",
-   "platform": "tiktokshop",
-   "merchant": "tiktokshop",
-   "domain": "tiktok.com",
-   "title": "【10 gói 】Khăn Giấy Sipiao, 5 Lớp, Thoải Mái Mềm Mại, 1000 tờ VN, 170 * 130mm-1731826749373187871",
-   "category": null,
-   "shop_name": "Sipiao Facial Tissue",
-   "currency": "VND",
-   "price_vnd": 101111,
-   "price_original": 191000,
-   "sale_pct_declared": 47,
-   "price_tier": "B",
-   "price_evidence_tier": "TIER_B_DECLARED_ONLY",
-   "is_historical_low": false,
-   "discount_label": "Sàn khai giảm 47%",
-   "price_note": "Giá gốc do sàn tự khai trên nguồn dữ liệu đối tác, chưa có lịch sử giá đối chiếu",
-   "price_scope": "PARTNER_FEED_DECLARED_DISCOUNT",
-   "image": "https://p16-oec-sg.ibyteimg.com/tos-alisg-i-aphluv4xwc-sg/0d08f14f6443470e90d46f3a38bf6bf7~tplv-aphluv4xwc-resize-jpeg:800:800.jpeg?dr=15584&t=555f072d&ps=933b5bde&shp=2408c917&shcp=78ae5c14&idc=my&from=604555543",
-   "url": "https://shop.tiktok.com/view/product/1731826749373187871?region=VN&local=en",
-   "aff_link": "https://go.isclix.com/deep_link/7056405346456083290/6648523843406889655?url=https%3A%2F%2Fshop.tiktok.com%2Fview%2Fproduct%2F1731826749373187871%3Fregion%3DVN%26local%3Den",
-   "go_id": "at-tiktokshop-1731826749373187871",
-   "go_link": "/go/at-tiktokshop-1731826749373187871",
-   "observed_at": "2026-12-09T18:20:04.905Z",
-   "source_updated_at": "2026-12-09T18:20:04.905Z",
-   "source": {
-    "provider": "ACCESSTRADE",
-    "schema": "jayt-at-scan-v1",
-    "scan_file": "tiktok.com.json",
-    "observed_at": "2026-12-09T18:20:04.905Z",
-    "source_updated_at": "2026-12-09T18:20:04.905Z"
-   }
-  },
-  {
    "id": "cellphones:3049_57103",
    "product_id": "3049_57103",
    "platform": "cellphones",
@@ -16213,40 +15963,6 @@
     "scan_file": "cellphones.com.vn.json",
     "observed_at": "2026-12-09T16:26:28.886Z",
     "source_updated_at": "2026-12-09T16:26:28.886Z"
-   }
-  },
-  {
-   "id": "tiktokshop:1731407455739743216",
-   "product_id": "1731407455739743216",
-   "platform": "tiktokshop",
-   "merchant": "tiktokshop",
-   "domain": "tiktok.com",
-   "title": "TIPONO LC16 [Tặng Charm Ngẫu Nhiên] Dép Sục Sầu Riêng Unisex EVA Êm Nhẹ, Chống Trơn, Đi Học Đi Chơi",
-   "category": null,
-   "shop_name": "TIPONO Official Store",
-   "currency": "VND",
-   "price_vnd": 75000,
-   "price_original": 139000,
-   "sale_pct_declared": 46,
-   "price_tier": "B",
-   "price_evidence_tier": "TIER_B_DECLARED_ONLY",
-   "is_historical_low": false,
-   "discount_label": "Sàn khai giảm 46%",
-   "price_note": "Giá gốc do sàn tự khai trên nguồn dữ liệu đối tác, chưa có lịch sử giá đối chiếu",
-   "price_scope": "PARTNER_FEED_DECLARED_DISCOUNT",
-   "image": "https://p16-oec-va.ibyteimg.com/tos-maliva-i-o3syd03w52-us/b2ec16c5320543e29649a983c2904e71~tplv-o3syd03w52-resize-jpeg:800:800.jpeg?dr=15584&t=555f072d&ps=933b5bde&shp=2408c917&shcp=78ae5c14&idc=my&from=604555543",
-   "url": "https://shop.tiktok.com/view/product/1731407455739743216?region=VN&local=en",
-   "aff_link": "https://go.isclix.com/deep_link/7056405346456083290/6648523843406889655?url=https%3A%2F%2Fshop.tiktok.com%2Fview%2Fproduct%2F1731407455739743216%3Fregion%3DVN%26local%3Den",
-   "go_id": "at-tiktokshop-1731407455739743216",
-   "go_link": "/go/at-tiktokshop-1731407455739743216",
-   "observed_at": "2026-12-09T18:20:04.905Z",
-   "source_updated_at": "2026-12-09T18:20:04.905Z",
-   "source": {
-    "provider": "ACCESSTRADE",
-    "schema": "jayt-at-scan-v1",
-    "scan_file": "tiktok.com.json",
-    "observed_at": "2026-12-09T18:20:04.905Z",
-    "source_updated_at": "2026-12-09T18:20:04.905Z"
    }
   },
   {
@@ -17267,142 +16983,6 @@
     "scan_file": "cellphones.com.vn.json",
     "observed_at": "2026-12-09T16:26:28.886Z",
     "source_updated_at": "2026-12-09T16:26:28.886Z"
-   }
-  },
-  {
-   "id": "tiktokshop:1736933463047898674",
-   "product_id": "1736933463047898674",
-   "platform": "tiktokshop",
-   "merchant": "tiktokshop",
-   "domain": "tiktok.com",
-   "title": "[ Deal Mở Bán ] Áo Khoác Nữ Peso STyle Cổ Bẻ Chất Liệu Kaki Nhật 2 Lớp Dày Dặn Form Croptop Tôn Dáng Trẻ Trung",
-   "category": null,
-   "shop_name": "Peso Style",
-   "currency": "VND",
-   "price_vnd": 142000,
-   "price_original": 229000,
-   "sale_pct_declared": 37,
-   "price_tier": "B",
-   "price_evidence_tier": "TIER_B_DECLARED_ONLY",
-   "is_historical_low": false,
-   "discount_label": "Sàn khai giảm 37%",
-   "price_note": "Giá gốc do sàn tự khai trên nguồn dữ liệu đối tác, chưa có lịch sử giá đối chiếu",
-   "price_scope": "PARTNER_FEED_DECLARED_DISCOUNT",
-   "image": "https://p16-oec-sg.ibyteimg.com/tos-alisg-i-aphluv4xwc-sg/2f0c988b9274423c93e9d532cdc83757~tplv-aphluv4xwc-resize-jpeg:800:800.jpeg?dr=15584&t=555f072d&ps=933b5bde&shp=2408c917&shcp=78ae5c14&idc=my3&from=604555543",
-   "url": "https://shop.tiktok.com/view/product/1736933463047898674?region=VN&local=en",
-   "aff_link": "https://go.isclix.com/deep_link/7056405346456083290/6648523843406889655?url=https%3A%2F%2Fshop.tiktok.com%2Fview%2Fproduct%2F1736933463047898674%3Fregion%3DVN%26local%3Den",
-   "go_id": "at-tiktokshop-1736933463047898674",
-   "go_link": "/go/at-tiktokshop-1736933463047898674",
-   "observed_at": "2026-12-09T18:20:04.905Z",
-   "source_updated_at": "2026-12-09T18:20:04.905Z",
-   "source": {
-    "provider": "ACCESSTRADE",
-    "schema": "jayt-at-scan-v1",
-    "scan_file": "tiktok.com.json",
-    "observed_at": "2026-12-09T18:20:04.905Z",
-    "source_updated_at": "2026-12-09T18:20:04.905Z"
-   }
-  },
-  {
-   "id": "tiktokshop:1734082044394768015",
-   "product_id": "1734082044394768015",
-   "platform": "tiktokshop",
-   "merchant": "tiktokshop",
-   "domain": "tiktok.com",
-   "title": "Áo Khoác Dạ Cúc Bấm Cổ Cao Phối Tay Kẻ Caro Nữ , Bran TĐZ Thu Đông Mặc Tết 2027",
-   "category": null,
-   "shop_name": "TĐZ - STORE",
-   "currency": "VND",
-   "price_vnd": 253820,
-   "price_original": 397000,
-   "sale_pct_declared": 36,
-   "price_tier": "B",
-   "price_evidence_tier": "TIER_B_DECLARED_ONLY",
-   "is_historical_low": false,
-   "discount_label": "Sàn khai giảm 36%",
-   "price_note": "Giá gốc do sàn tự khai trên nguồn dữ liệu đối tác, chưa có lịch sử giá đối chiếu",
-   "price_scope": "PARTNER_FEED_DECLARED_DISCOUNT",
-   "image": "https://p16-oec-sg.ibyteimg.com/tos-alisg-i-aphluv4xwc-sg/5f6c3177560d427fb6663f38effb5055~tplv-aphluv4xwc-resize-jpeg:800:800.jpeg?dr=15584&t=555f072d&ps=933b5bde&shp=2408c917&shcp=78ae5c14&idc=my2&from=604555543",
-   "url": "https://shop.tiktok.com/view/product/1734082044394768015?region=VN&local=en",
-   "aff_link": "https://go.isclix.com/deep_link/7056405346456083290/6648523843406889655?url=https%3A%2F%2Fshop.tiktok.com%2Fview%2Fproduct%2F1734082044394768015%3Fregion%3DVN%26local%3Den",
-   "go_id": "at-tiktokshop-1734082044394768015",
-   "go_link": "/go/at-tiktokshop-1734082044394768015",
-   "observed_at": "2026-12-09T18:20:04.905Z",
-   "source_updated_at": "2026-12-09T18:20:04.905Z",
-   "source": {
-    "provider": "ACCESSTRADE",
-    "schema": "jayt-at-scan-v1",
-    "scan_file": "tiktok.com.json",
-    "observed_at": "2026-12-09T18:20:04.905Z",
-    "source_updated_at": "2026-12-09T18:20:04.905Z"
-   }
-  },
-  {
-   "id": "tiktokshop:1738196738795997167",
-   "product_id": "1738196738795997167",
-   "platform": "tiktokshop",
-   "merchant": "tiktokshop",
-   "domain": "tiktok.com",
-   "title": "[N02] Kem Hỗ Trợ Mờ Thâm Luminous (50g) - Hỗ Trợ Dưỡng Sáng, Mềm Mịn Da Vòng 3, Nách, Bẹn, Khuỷ Tay, Đầu Gối - MUSECOS - ( CHE TÊN SẢN PHẨM)",
-   "category": null,
-   "shop_name": "MUSECOS VIỆT NAM",
-   "currency": "VND",
-   "price_vnd": 159000,
-   "price_original": 248000,
-   "sale_pct_declared": 35,
-   "price_tier": "B",
-   "price_evidence_tier": "TIER_B_DECLARED_ONLY",
-   "is_historical_low": false,
-   "discount_label": "Sàn khai giảm 35%",
-   "price_note": "Giá gốc do sàn tự khai trên nguồn dữ liệu đối tác, chưa có lịch sử giá đối chiếu",
-   "price_scope": "PARTNER_FEED_DECLARED_DISCOUNT",
-   "image": "https://p16-oec-sg.ibyteimg.com/tos-alisg-i-aphluv4xwc-sg/c17da8607fda4e92b40cade0fc6f8843~tplv-aphluv4xwc-resize-jpeg:800:800.jpeg?dr=15584&t=555f072d&ps=933b5bde&shp=2408c917&shcp=78ae5c14&idc=my2&from=604555543",
-   "url": "https://shop.tiktok.com/view/product/1738196738795997167?region=VN&local=en",
-   "aff_link": "https://go.isclix.com/deep_link/7056405346456083290/6648523843406889655?url=https%3A%2F%2Fshop.tiktok.com%2Fview%2Fproduct%2F1738196738795997167%3Fregion%3DVN%26local%3Den",
-   "go_id": "at-tiktokshop-1738196738795997167",
-   "go_link": "/go/at-tiktokshop-1738196738795997167",
-   "observed_at": "2026-12-09T18:20:04.905Z",
-   "source_updated_at": "2026-12-09T18:20:04.905Z",
-   "source": {
-    "provider": "ACCESSTRADE",
-    "schema": "jayt-at-scan-v1",
-    "scan_file": "tiktok.com.json",
-    "observed_at": "2026-12-09T18:20:04.905Z",
-    "source_updated_at": "2026-12-09T18:20:04.905Z"
-   }
-  },
-  {
-   "id": "tiktokshop:1732119532756437178",
-   "product_id": "1732119532756437178",
-   "platform": "tiktokshop",
-   "merchant": "tiktokshop",
-   "domain": "tiktok.com",
-   "title": "[MUA 2 TẶNG 1 QUÀ] Son Bóng Lifter Gloss cho Đôi Môi Đầy Căng Mọng Kẹo cùng Hyaluronic Acid Maybelline New York 5.4ML",
-   "category": null,
-   "shop_name": "Maybelline New York",
-   "currency": "VND",
-   "price_vnd": 140800,
-   "price_original": 217000,
-   "sale_pct_declared": 35,
-   "price_tier": "B",
-   "price_evidence_tier": "TIER_B_DECLARED_ONLY",
-   "is_historical_low": false,
-   "discount_label": "Sàn khai giảm 35%",
-   "price_note": "Giá gốc do sàn tự khai trên nguồn dữ liệu đối tác, chưa có lịch sử giá đối chiếu",
-   "price_scope": "PARTNER_FEED_DECLARED_DISCOUNT",
-   "image": "https://p16-oec-sg.ibyteimg.com/tos-alisg-i-aphluv4xwc-sg/77a6f2c64729480495d25fe5a3446383~tplv-aphluv4xwc-resize-jpeg:800:800.jpeg?dr=15584&t=555f072d&ps=933b5bde&shp=2408c917&shcp=78ae5c14&idc=my3&from=604555543",
-   "url": "https://shop.tiktok.com/view/product/1732119532756437178?region=VN&local=en",
-   "aff_link": "https://go.isclix.com/deep_link/7056405346456083290/6648523843406889655?url=https%3A%2F%2Fshop.tiktok.com%2Fview%2Fproduct%2F1732119532756437178%3Fregion%3DVN%26local%3Den",
-   "go_id": "at-tiktokshop-1732119532756437178",
-   "go_link": "/go/at-tiktokshop-1732119532756437178",
-   "observed_at": "2026-12-09T18:20:04.905Z",
-   "source_updated_at": "2026-12-09T18:20:04.905Z",
-   "source": {
-    "provider": "ACCESSTRADE",
-    "schema": "jayt-at-scan-v1",
-    "scan_file": "tiktok.com.json",
-    "observed_at": "2026-12-09T18:20:04.905Z",
-    "source_updated_at": "2026-12-09T18:20:04.905Z"
    }
   },
   {
