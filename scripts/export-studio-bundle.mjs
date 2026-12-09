@@ -7507,9 +7507,16 @@ export async function exportStudioBundle({
   await writeRouteRedirectReports(redirectReportsPath, redirectReports);
  }
  console.error(`bundle-strip-unused: stripped ${slimStats.strippedRedirectReports} redirect_report, ${slimStats.strippedNearestAlternatives} nearest_alternative`);
- const compactRefs = process.env.BUNDLE_COMPACT_REFS === '1';
- const compactSeries = process.env.BUNDLE_COMPACT_SERIES === '1';
+ // 09/12 V2-11430 (P0 Lazada/TikTok): the bundle was 9.62 MB (> 7.5 MB, production skips it). The same deal sat in 3 places (shelf, productDetails, liveDealsMulti), each with its own copy of the coupons,
+ // price series and similar cards. Compaction by reference (exact inverse of the Worker's hydrateStudioBundle, tests/compact-studio-bundle.test.mjs) is therefore ON by default (set BUNDLE_COMPACT_REFS=0 /
+ // BUNDLE_COMPACT_SERIES=0 to turn it off), and the server-only / unread parts that the D1 row already drops (compactPayloadBody: copyFields, null maps, shelf sparkline) go here too. No deal is cut.
+ const compactRefs = process.env.BUNDLE_COMPACT_REFS !== '0';
+ const compactSeries = process.env.BUNDLE_COMPACT_SERIES !== '0';
  let outputBundle = slimmedBundle;
+ if (process.env.BUNDLE_COMPACT_BODY !== '0' && slimmedBundle?.snapshot) {
+  const {compactPayloadBody} = await import('../lib/payload-compact.mjs');
+  outputBundle = {...slimmedBundle, snapshot: compactPayloadBody({snapshot: slimmedBundle.snapshot}).snapshot};
+ }
  if (compactRefs || compactSeries) {
   const {compactStudioBundle} = await import('../lib/compact-studio-bundle.mjs');
   outputBundle = compactStudioBundle(outputBundle, {
