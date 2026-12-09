@@ -1,0 +1,98 @@
+name: Lazada Deep Deals (AccessTrade)
+
+on:
+  schedule:
+    - cron: '23 * * * *'
+  workflow_dispatch:
+    inputs:
+      min_discount:
+        description: 'Phan tram giam gia toi thieu (mac dinh 30)'
+        required: false
+        default: '30'
+      min_deals:
+        description: 'Muc san so deal toi thieu (mac dinh 100)'
+        required: false
+        default: '100'
+      strict_min:
+        description: 'That bai neu so deal nho hon min_deals (true/false)'
+        required: false
+        default: 'false'
+
+permissions:
+  contents: write
+
+concurrency:
+  group: lazada-deep-deals
+  cancel-in-progress: false
+
+jobs:
+  lazada-deep-deals:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 15
+    env:
+      ACCESSTRADE_TOKEN: ${{ secrets.ACCESSTRADE_TOKEN }}
+      MIN_DISCOUNT: ${{ inputs.min_discount || '30' }}
+      MIN_DEALS: ${{ inputs.min_deals || '100' }}
+      STRICT_MIN: ${{ inputs.strict_min || 'false' }}
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@v4
+
+      - name: Setup Node.js
+        uses: actions/setup-node@v4
+        with:
+          node-version: '22'
+
+      - name: Verify AccessTrade token secret
+        run: |
+          if [ -z "${ACCESSTRADE_TOKEN}" ]; then
+            echo "::error::Thieu secret ACCESSTRADE_TOKEN trong GitHub Secrets"
+            exit 1
+          fi
+
+      - name: Fetch Lazada deep deals from AccessTrade
+        run: |
+          set -euo pipefail
+          ARGS=(
+            --out-dir state/inbox/lazada
+            --min-discount "${MIN_DISCOUNT}"
+            --min-deals "${MIN_DEALS}"
+            --limit 100
+          )
+          if [ "${STRICT_MIN}" = "true" ]; then
+            ARGS+=(--strict-min)
+          fi
+          SUMMARY="$(node scripts/lazada-deep-deals-job.mjs "${ARGS[@]}")"
+          echo "${SUMMARY}"
+          echo "### Lazada Deep Deals (AccessTrade)" >> "${GITHUB_STEP_SUMMARY}"
+          echo '```json' >> "${GITHUB_STEP_SUMMARY}"
+          echo "${SUMMARY}" >> "${GITHUB_STEP_SUMMARY}"
+          echo '```' >> "${GITHUB_STEP_SUMMARY}"
+          STATUS="$(node -e "const d = JSON.parse(process.argv[1]); console.log(d.status || '');" "${SUMMARY}")"
+          if [ "${STATUS}" = "BELOW_MIN_DEALS" ]; then
+            echo "::warning::So deal giam sau Lazada hien nho hon muc san ${MIN_DEALS}"
+          fi
+
+      - name: Commit and push updated Lazada deals
+        run: |
+          set -euo pipefail
+          git config user.name "github-actions[bot]"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          git add state/inbox/lazada/deals-*.json
+          if [ -d state/price-history ] && git status --porcelain -- state/price-history | grep -q .; then
+            git add state/price-history
+          fi
+          if git diff --cached --quiet; then
+            echo "Khong co thay doi moi cho deal Lazada"
+            exit 0
+          fi
+          git commit -m "chore(lazada): cap nhat deal giam sau AccessTrade"
+          for attempt in 1 2 3; do
+            git pull --rebase origin "${GITHUB_REF_NAME}"
+            if git push origin "HEAD:${GITHUB_REF_NAME}"; then
+              exit 0
+            fi
+            sleep 5
+          done
+          echo "::error::Khong the day commit deal Lazada sau 3 lan thu"
+          exit 1

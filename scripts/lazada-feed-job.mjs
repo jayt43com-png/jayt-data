@@ -12,10 +12,67 @@ import {mergeInboxRecords} from '../lib/importers/inbox-csv.mjs';
 import {loadInboxRecords} from './inbox-intake.mjs';
 
 const ENDPOINT = 'https://api.accesstrade.vn/v1/datafeeds?domain=lazada.vn';
+const LAZADA_AFF_PREFIX = 'https://go.isclix.com/deep_link/7056405346456083290/5087153089503673507';
 const text = value => typeof value === 'string' ? value.normalize('NFC').replace(/\s+/g, ' ').trim() : '';
 const money = value => /^(?:\d+)(?:\.0+)?$/.test(String(value)) && Number.isSafeInteger(Number(value)) && Number(value) > 0 ? Number(value) : null;
 const time = value => typeof value === 'string' && /(?:Z|[+-]\d{2}:\d{2})$/.test(value) ? Date.parse(value) : NaN;
 const needClock = now => { if (!Number.isFinite(now)) throw Error('LAZADA_CLOCK_INVALID'); };
+
+function parseDeclaredRate(row) {
+ for (const key of ['discount_rate', 'discount_percent', 'discount_pct', 'percent_discount']) {
+  const raw = row?.[key];
+  if (raw === undefined || raw === null || raw === '') continue;
+  if (typeof raw === 'number') {
+   if (!Number.isFinite(raw)) return {present: true, valid: false, value: null};
+   const pct = raw > 0 && raw < 1 ? raw * 100 : raw;
+   return pct >= 0 && pct <= 100 ? {present: true, valid: true, value: pct} : {present: true, valid: false, value: null};
+  }
+  if (typeof raw === 'string') {
+   const m = /^\s*(-)?\s*(\d+(?:\.\d+)?)\s*(%)?\s*$/.exec(raw);
+   if (!m || (m[1] && !m[3])) return {present: true, valid: false, value: null};
+   const n = Number(m[2]);
+   const pct = !m[3] && n > 0 && n < 1 ? n * 100 : n;
+   return Number.isFinite(pct) && pct >= 0 && pct <= 100 ? {present: true, valid: true, value: pct} : {present: true, valid: false, value: null};
+  }
+  return {present: true, valid: false, value: null};
+ }
+ return {present: false, valid: true, value: null};
+}
+
+function resolveLazadaPrice(row, {minDiscountPct = null, maxDiscountPct = 90, maxDeclaredDiffPct = 2} = {}) {
+ const explicitList = money(row.original_price) ?? money(row.list_price) ?? money(row.listing_price) ?? money(row.regular_price);
+ const explicitSale = money(row.sale_price) ?? money(row.sales_price) ?? money(row.discount_price) ?? money(row.special_price);
+ const discountSale = money(row.discount);
+ const basePrice = money(row.price);
+ const observedPrice = explicitSale ?? discountSale ?? basePrice;
+ if (!observedPrice) return {held: 'PRICE_INVALID'};
+ const rawListing = explicitList ?? (explicitSale !== null || discountSale !== null ? basePrice : null);
+ let verifiedListing = null, discountPct = null;
+ if (rawListing !== null) {
+  if (rawListing === observedPrice) {
+   if (minDiscountPct !== null) return {held: 'FAKE_STRIKETHROUGH_EQUAL_PRICE'};
+  } else if (rawListing < observedPrice) {
+   if (minDiscountPct !== null) return {held: 'FAKE_STRIKETHROUGH_SALE_ABOVE_LIST'};
+  } else {
+   const diff = rawListing - observedPrice;
+   const exactPct = (diff / rawListing) * 100;
+   const declared = parseDeclaredRate(row);
+   if (declared.present && (!declared.valid || Math.abs(declared.value - exactPct) > maxDeclaredDiffPct)) {
+    if (minDiscountPct !== null) return {held: 'FAKE_DISCOUNT_RATE_MISMATCH'};
+   } else if (BigInt(diff) * 100n > BigInt(rawListing) * BigInt(maxDiscountPct)) {
+    if (minDiscountPct !== null) return {held: 'SUSPECT_EXTREME_DISCOUNT'};
+   } else {
+    verifiedListing = rawListing;
+    discountPct = Number((BigInt(diff) * 100n) / BigInt(rawListing));
+   }
+  }
+ }
+ if (minDiscountPct !== null) {
+  if (verifiedListing === null) return {held: 'MISSING_PRICE_PAIR'};
+  if (BigInt(verifiedListing - observedPrice) * 100n < BigInt(verifiedListing) * BigInt(minDiscountPct)) return {held: 'DISCOUNT_BELOW_THRESHOLD'};
+ }
+ return {observedPrice, listing: verifiedListing, discountPct};
+}
 
 function offerEnd(offer, observedAt) {
  const explicit = offer.expires_at ?? offer.expiresAt ?? offer.end_time;
@@ -88,14 +145,16 @@ export function parseLazAffiliateCsv(input, {requiredHeaders} = {}) {
  });
 }
 
-function parseRow(row, {provider, observedAt, now, config}) {
+function parseRow(row, {provider, observedAt, now, config, minDiscountPct = null, wrapMissingAffiliate = false}) {
  const reject = held => ({held});
  if (!row || typeof row !== 'object' || Array.isArray(row)) return reject('ROW_INVALID');
- if (provider === 'ACCESSTRADE' && config.lazada_at_approved !== true) return reject('AT_CAMPAIGN_143_PENDING');
+ const atApproved = config?.lazada_at_approved === true ||
+  (config?.lazada_at_approved !== false && config?.channels?.lazada?.campaign === 'APPROVED');
+ if (provider === 'ACCESSTRADE' && !atApproved) return reject('AT_CAMPAIGN_143_PENDING');
  const product = https(row.product_url ?? row.url);
  const identity = product?.pathname.match(/-i([1-9]\d*)-s([1-9]\d*)\.html$/);
  if (!product || !['lazada.vn', 'www.lazada.vn'].includes(product.hostname) || !identity ||
-     row.product_id !== identity[1] || row.domain && row.domain !== 'lazada.vn') return reject('PRODUCT_IDENTITY_INVALID');
+     String(row.product_id ?? '') !== identity[1] || row.domain && row.domain !== 'lazada.vn') return reject('PRODUCT_IDENTITY_INVALID');
  const name = text(row.name), category = text(row.category ?? row.cate);
  if (!name || /[<>]/.test(name) || /[<>]/.test(category)) return reject('TITLE_OR_CATEGORY_INVALID');
  if (/(?:thực phẩm chức năng|thuốc|cá cược|crypto|tiền mã hóa|cho vay)/iu.test(name)) return reject('EXCLUDED_PRODUCT');
@@ -107,28 +166,31 @@ function parseRow(row, {provider, observedAt, now, config}) {
  const source_updated_at = freshTime(updatedAt, now);
  if (!observed_at || !source_updated_at || Date.parse(source_updated_at) > Date.parse(observed_at) ||
      observedAt && (!freshTime(observedAt, now) || Date.parse(observed_at) > Date.parse(observedAt))) return reject('SOURCE_TIME_INVALID');
- const observedPrice = money(row.sale_price ?? row.discount ?? row.price), image = https(row.image ?? row.image_url);
- if (!observedPrice) return reject('PRICE_INVALID');
+ const priceResult = resolveLazadaPrice(row, {minDiscountPct});
+ if (priceResult.held) return reject(priceResult.held);
+ const {observedPrice} = priceResult, image = https(row.image ?? row.image_url);
  if (!image) return reject('IMAGE_REQUIRED');
- const aff_link = row.aff_link;
+ const aff_link = !row.aff_link && wrapMissingAffiliate && provider === 'ACCESSTRADE'
+  ? `${LAZADA_AFF_PREFIX}?url=${encodeURIComponent(product.href)}`
+  : row.aff_link;
  const affiliateEvidence = provider === 'LAZAFFILIATE' ? {provider, memberId: row.member_id, issuedLink: aff_link} : undefined;
  const record = {
   id: 'lazada:' + identity[1] + ':' + identity[2], product_id: identity[1], platform: 'lazada', merchant: 'lazada', domain: 'lazada.vn',
   ...partnerOfferFields(row, product.href),
   name, category: category || null, sellerName: text(row.seller_name) || null, image: image.href, currency: 'VND',
   observedPrice, salePrice: observedPrice, priceScope: 'PARTNER_FEED_NOT_WALLET_PRICE', observedAt: observed_at, source_updated_at,
-  ...feedPriceEvidence({listing: row.original_price ?? row.list_price ?? row.listing_price ??
-   (row.sale_price !== undefined || row.discount !== undefined ? row.price : null), sale: observedPrice,
+  ...feedPriceEvidence({listing: priceResult.listing, sale: observedPrice,
    observedAt: observed_at, sourceUpdatedAt: source_updated_at,
    sourceUrl: provider === 'ACCESSTRADE' ? ENDPOINT : product.href, sourceKind: provider + '_DATAFEED'}),
+  ...(priceResult.listing ? {listPrice: priceResult.listing, discountPct: priceResult.discountPct} : {}),
   priceSource: {provider, source_kind: provider + '_DATAFEED', source_url: provider === 'ACCESSTRADE' ? ENDPOINT : product.href, observed_at, source_updated_at},
   product_url: product.href, aff_link, publicLinks: {source: aff_link}, marketplaceEvidence: null,
   affiliateVerification: 'STRUCTURE_ONLY_REDIRECT_NOT_CHECKED', sourceWalletOffers: null
  };
  Object.assign(record, ratingFields(row, 'lazada', {sourceUrl: product.href, productUrl: product.href, observedAt: source_updated_at, provider}));
  if (affiliateEvidence) record.affiliateEvidence = affiliateEvidence;
- const gateConfig = config.lazada_at_approved === true ? {...config, channels: {...config.channels,
-  lazada: {...config.channels.lazada, campaign: 'APPROVED', publication: 'ALLOWED_WITH_GUARD'}}} : config;
+ const gateConfig = atApproved ? {...config, channels: {...config?.channels,
+  lazada: {...config?.channels?.lazada, campaign: 'APPROVED', publication: 'ALLOWED_WITH_GUARD'}}} : config;
  const validation = guardRecord(record, {now, config: gateConfig});
  if (validation.status !== 'AVAILABLE') return reject(validation.reasons.join(','));
  // Wallet provenance must match this exact listing/SKU before it can accompany it.
@@ -143,7 +205,7 @@ function parseRow(row, {provider, observedAt, now, config}) {
  return {record};
 }
 
-export function collectLazadaProducts({csv, lazaffiliate, accessTrade, snapshots = []} = {}, {now = Date.now(), config = permissions} = {}) {
+export function collectLazadaProducts({csv, lazaffiliate, accessTrade, snapshots = []} = {}, {now = Date.now(), config = permissions, minDiscountPct = null, wrapMissingAffiliate = false} = {}) {
  needClock(now);
  const records = [], held = [], seen = new Set();
  const batches = [];
@@ -156,7 +218,7 @@ export function collectLazadaProducts({csv, lazaffiliate, accessTrade, snapshots
   batches.push({provider, rows, observedAt: feed.observed_at});
  }
  for (const batch of batches) for (const [index, row] of batch.rows.entries()) {
-  const result = parseRow(row, {...batch, now, config});
+  const result = parseRow(row, {...batch, now, config, minDiscountPct, wrapMissingAffiliate});
   const reason = result.held || (seen.has(result.record?.id) ? 'DUPLICATE_PRODUCT' : null);
   if (reason) { held.push({provider: batch.provider, row: index + 1, reason}); continue; }
   result.record.fixtureOnly = fixtureOnly || batch.rows[index]?.fixture_only === 'true';
