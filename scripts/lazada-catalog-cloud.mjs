@@ -108,6 +108,7 @@ export async function runCatalogCloudJob({chromium, minPct = DEFAULT_MIN_PCT, pa
  const watchdog = setTimeout(() => { process.stderr.write('LZC_WATCHDOG_EXIT\n'); process.exit(4); }, maxRuntimeMs + 120000);
  watchdog.unref?.();
  process.stderr.write('LZC_LAUNCH\n');
+ let failStreak = 0;
  const browser = await chromium.launch({headless: true});
  process.stderr.write('LZC_LAUNCHED\n');
  const rowsById = new Map(), queryStats = {}, held = {};
@@ -137,7 +138,8 @@ export async function runCatalogCloudJob({chromium, minPct = DEFAULT_MIN_PCT, pa
       }, {q: query, pageNo}).catch(() => ({ok: false, captcha: false}))]);
       process.stderr.write(`LZC_QUERY ${query} p=${pageNo} ok=${result.ok} status=${result.status ?? ''} captcha=${result.captcha} timeout=${Boolean(result.timeout)} items=${Array.isArray(result.json?.mods?.listItems) ? result.json.mods.listItems.length : -1}\n`);
       requests++;
-      if (!result.ok || result.captcha) { blocked = true; break; }
+      if (!result.ok || result.captcha) { failStreak++; if (failStreak >= 3) blocked = true; break; }
+      failStreak = 0;
       const items = result.json?.mods?.listItems;
       if (!Array.isArray(items)) { blocked = true; break; }
       stat.pages++;
