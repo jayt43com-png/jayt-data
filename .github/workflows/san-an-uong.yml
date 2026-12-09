@@ -47,7 +47,7 @@ concurrency:
 
 jobs:
   san-an-uong:
-    runs-on: ubuntu-latest
+    runs-on: ubuntu-24.04
     timeout-minutes: 10
     steps:
       - name: Checkout repository
@@ -80,7 +80,7 @@ jobs:
             printf '{"private":true}\n' > "$PW_ROOT/package.json"
           fi
           if [ ! -d "$PW_ROOT/node_modules/playwright" ]; then
-            npm install --prefix "$PW_ROOT" --no-audit --no-fund playwright@1.52.0
+            npm install --prefix "$PW_ROOT" --no-audit --no-fund playwright@latest
           fi
           (cd "$PW_ROOT" && npx playwright install --with-deps chromium)
 
