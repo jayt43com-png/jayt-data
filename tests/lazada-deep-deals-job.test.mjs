@@ -406,3 +406,13 @@ describe('runLazadaDeepDealsJob — kiểm tra hợp đồng đầu cuối offli
   }
  });
 });
+
+describe('AccessTrade product_id dang <chien dich>_<sku>', () => {
+ it('nhan product_id "476_<sku>" khi sku trung url, loai khi sku lech', () => {
+  const ok = normalizeLazadaDealRow(makeRawDeal(7, {product_id: '476_2000007'}), {now: FIXED_NOW, guardRecordImpl: passGuard});
+  assert.equal(ok.held, undefined);
+  assert.ok(ok.record);
+  const bad = normalizeLazadaDealRow(makeRawDeal(8, {product_id: '476_9999999'}), {now: FIXED_NOW, guardRecordImpl: passGuard});
+  assert.equal(bad.held, 'PRODUCT_IDENTITY_INVALID');
+ });
+});

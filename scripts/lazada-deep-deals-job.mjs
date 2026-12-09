@@ -265,6 +265,9 @@ function productIdMatches(rawProductId, itemId, skuId) {
  const pid = String(rawProductId).trim();
  if (pid === itemId) return true;
  if (skuId && (pid === `${itemId}-${skuId}` || pid === `${itemId}_${skuId}` || pid === `${itemId}:${skuId}`)) return true;
+ // AccessTrade datafeed Lazada: product_id = "<ma chien dich>_<skuId>", vd "476_5959244752" voi url ...-i1265830883-s5959244752.html
+ const campaignSku = /^\d+_([1-9]\d*)$/.exec(pid);
+ if (skuId && campaignSku && campaignSku[1] === skuId) return true;
  return false;
 }
 
