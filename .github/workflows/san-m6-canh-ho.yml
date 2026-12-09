@@ -1,0 +1,67 @@
+name: M6 Canh ho - So gia live_price
+
+on:
+  # Nhịp 10 phút/lần khớp M2 Giá trong live (Mục 1 KE_HOACH_SAN_LIVE_0912.md).
+  # Lưu ý: Repo công khai miễn phí Actions (Mục 5). Nếu repo đang riêng tư bị trần phút,
+  # chuyển nhịp sang khung giờ live hoặc gọi hàm matchWatchesAgainstPrices từ Cloudflare Worker Cron.
+  # schedule: (TDH 09/12: bat sau tinh tran D1)
+    # - cron: '*/10 * * * *'
+  workflow_dispatch:
+    inputs:
+      dry_run:
+        description: 'Chỉ đọc và so giá, không ghi trạng thái chạm giá vào D1'
+        required: false
+        default: false
+        type: boolean
+
+permissions:
+  contents: read
+
+concurrency:
+  group: san-m6-canh-ho
+  cancel-in-progress: false
+
+jobs:
+  match-live-price:
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    steps:
+      - name: Lay ma nguon
+        uses: actions/checkout@v4
+
+      - name: Cai Node 20
+        uses: actions/setup-node@v4
+        with:
+          node-version: '20'
+
+      - name: Chay test ngoai tuyen M6
+        run: node --test tests/san-m6-canh-ho.test.mjs
+
+      - name: Kiem tra bien bi mat D1
+        env:
+          CF_ACCOUNT_ID: ${{ secrets.CF_ACCOUNT_ID }}
+          CF_D1_DATABASE_ID: ${{ secrets.CF_D1_DATABASE_ID }}
+          CF_API_TOKEN: ${{ secrets.CF_API_TOKEN }}
+        run: |
+          if [ -z "$CF_ACCOUNT_ID" ] || [ -z "$CF_D1_DATABASE_ID" ] || [ -z "$CF_API_TOKEN" ]; then
+            echo "Thieu bi mat Cloudflare D1 (CF_ACCOUNT_ID, CF_D1_DATABASE_ID, CF_API_TOKEN)"
+            exit 1
+          fi
+
+      - name: So gia live_price va danh dau cham gia
+        env:
+          CF_ACCOUNT_ID: ${{ secrets.CF_ACCOUNT_ID }}
+          CF_D1_DATABASE_ID: ${{ secrets.CF_D1_DATABASE_ID }}
+          CF_API_TOKEN: ${{ secrets.CF_API_TOKEN }}
+          SAN_M6_DRY_RUN: ${{ inputs.dry_run == true && '1' || '0' }}
+          SAN_M6_OUT_FILE: state/out/san-m6-hits.json
+        run: node scripts/san-m6-canh-ho-job.mjs
+
+      - name: Luu bao cao luot chay (khong PII)
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: san-m6-hits
+          path: state/out/san-m6-hits.json
+          if-no-files-found: ignore
+          retention-days: 7

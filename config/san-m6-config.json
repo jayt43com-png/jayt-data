@@ -1,0 +1,17 @@
+{
+  "priceWindowMinutes": 30,
+  "defaultTtlDays": 30,
+  "maxTtlDays": 90,
+  "maxWatchesPerDevice": 20,
+  "minTargetPriceVnd": 1000,
+  "maxTargetPriceVnd": 500000000,
+  "maxPriceRowsPerRun": 5000,
+  "maxWatchRowsPerRun": 5000,
+  "requireInStock": true,
+  "requireOfficialStore": false,
+  "allowedPlatforms": [
+    "shopee",
+    "lazada",
+    "tiktok"
+  ]
+}

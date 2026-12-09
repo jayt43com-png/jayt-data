@@ -1,0 +1,124 @@
+{
+  "version": 1,
+  "timezone": "Asia/Ho_Chi_Minh",
+  "utcOffsetHours": 7,
+  "sanLive": {
+    "minRealDiscountPct": 50,
+    "minSavingsVnd": 100000,
+    "minHistoryDays": 30,
+    "lowHistoryDays": 90,
+    "waitAboveLowPct": 5,
+    "majorEventLookaheadHours": 72,
+    "officialStores": [
+      "Shopee Mall",
+      "LazMall",
+      "TikTok Shop Mall"
+    ]
+  },
+  "sanAnUong": {
+    "minDiscountPct": 40,
+    "flatPriceMaxDrinkVnd": 30000,
+    "flatPriceMaxFoodVnd": 50000,
+    "allowedDealTypes": [
+      "free_or_gift",
+      "bogo",
+      "discount_pct",
+      "flat_price"
+    ],
+    "bogoAcceptedRatios": [
+      "1+1",
+      "2+1"
+    ],
+    "maxAgeHours": 6,
+    "expiringSoonMinutes": 60,
+    "targetCity": "Đà Nẵng",
+    "danangDistricts": [
+      "Hải Châu",
+      "Thanh Khê",
+      "Sơn Trà",
+      "Ngũ Hành Sơn",
+      "Liên Chiểu",
+      "Cẩm Lệ",
+      "Hòa Vang"
+    ],
+    "danangChains": [
+      "Highlands",
+      "Highlands Coffee",
+      "Katinat",
+      "Phúc Long",
+      "Starbucks",
+      "Gong Cha",
+      "The Coffee House",
+      "Lotteria",
+      "KFC",
+      "Jollibee",
+      "Domino's",
+      "Domino's Pizza",
+      "Pizza Hut",
+      "Pizza 4P's",
+      "Gogi",
+      "Gogi House",
+      "Kichi",
+      "Kichi-Kichi",
+      "McDonald's"
+    ],
+    "danangDeliveryApps": [
+      "GrabFood",
+      "ShopeeFood",
+      "Be",
+      "BeFood",
+      "Pasgo"
+    ],
+    "goLinkPrefix": "/go/san-",
+    "goBaseUrl": "https://jayt43.com",
+    "dropThresholdRatio": 0.5,
+    "sourceDropThresholdRatio": 0.5,
+    "imagePolicy": {
+      "requireRealSourceImage": true,
+      "allowedProtocols": [
+        "https:"
+      ],
+      "blockedPatterns": [
+        "placeholder",
+        "placehold.co",
+        "dummyimage",
+        "picsum.photos",
+        "no-image",
+        "noimage",
+        "default-thumb",
+        "default-avatar",
+        "blank.",
+        "spacer.",
+        "ai-generated",
+        "generated-ai",
+        "midjourney",
+        "oaidalle",
+        "dall-e",
+        "dalle",
+        "replicate.delivery",
+        "leonardo.ai",
+        "stablediffusion",
+        "stability.ai"
+      ],
+      "blockedHosts": [
+        "localhost",
+        "127.0.0.1",
+        "0.0.0.0"
+      ]
+    },
+    "copyGate": {
+      "forbidExclamation": true,
+      "requireVietnameseDiacritics": true,
+      "forbiddenExactPatterns": [
+        "hoa hồng",
+        "hoa hong",
+        "sốc",
+        "khủng",
+        "giá gốc giả",
+        "cam kết rẻ nhất",
+        "rẻ nhất thị trường",
+        "rẻ nhất vũ trụ"
+      ]
+    }
+  }
+}

@@ -1,0 +1,111 @@
+name: San An Uong F1-F5
+
+on:
+  schedule:
+    # 06:00, 10:00, 12:00, 16:00, 18:00, 00:00 gio Viet Nam (UTC+7)
+    - cron: '0 23,3,5,9,11,17 * * *'
+  workflow_dispatch:
+    inputs:
+      mode:
+        description: 'Che do chay (full: F1-F5, sweep: F5 soat han)'
+        required: true
+        default: 'full'
+        type: choice
+        options:
+          - full
+          - sweep
+      dry_run:
+        description: 'Chay thu khong ghi va khong commit'
+        required: false
+        default: false
+        type: boolean
+  push:
+    paths:
+      - 'config/san-gate.json'
+      - 'scripts/san-an-uong-job.mjs'
+      - 'scripts/lib/san-an-uong/**'
+      - 'tests/san-an-uong.test.mjs'
+      - '.github/workflows/san-an-uong.yml'
+  pull_request:
+    paths:
+      - 'config/san-gate.json'
+      - 'scripts/san-an-uong-job.mjs'
+      - 'scripts/lib/san-an-uong/**'
+      - 'tests/san-an-uong.test.mjs'
+      - '.github/workflows/san-an-uong.yml'
+
+permissions:
+  contents: write
+
+concurrency:
+  group: san-an-uong-${{ github.ref }}
+  cancel-in-progress: false
+
+jobs:
+  san-an-uong:
+    runs-on: ubuntu-latest
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@v4
+
+      - name: Setup Node.js 20
+        uses: actions/setup-node@v4
+        with:
+          node-version: '20'
+
+      - name: Run offline gate contract tests
+        run: node --test tests/san-an-uong.test.mjs
+
+      - name: Run San An Uong job (F1-F5)
+        if: github.event_name == 'schedule' || github.event_name == 'workflow_dispatch'
+        env:
+          SAN_TELEGRAM_SHOPEEFOOD_URL: ${{ vars.SAN_TELEGRAM_SHOPEEFOOD_URL }}
+          JOB_MODE: ${{ inputs.mode || 'full' }}
+          JOB_DRY_RUN: ${{ inputs.dry_run || false }}
+        run: |
+          ARGS="--mode ${JOB_MODE} --out-dir data/san-an-uong"
+          if [ "${JOB_DRY_RUN}" = "true" ]; then
+            ARGS="${ARGS} --dry-run"
+          fi
+          node scripts/san-an-uong-job.mjs ${ARGS}
+
+      - name: Summarize report and check operational alerts
+        if: (github.event_name == 'schedule' || github.event_name == 'workflow_dispatch') && inputs.dry_run != true
+        run: |
+          node -e '
+            import("node:fs").then((fs) => {
+              const nowData = JSON.parse(fs.readFileSync("data/san-an-uong/san-an-uong-now.json", "utf8"));
+              const report = JSON.parse(fs.readFileSync("data/san-an-uong/san-an-uong-report.json", "utf8"));
+              const lines = [
+                "### Ket qua may San an uong",
+                `- Che do: \`${nowData.mode}\``,
+                `- Kiem luc: \`${nowData.checkedAt}\``,
+                `- Da quet: ${nowData.summary.scanned} | Qua cong: ${nowData.summary.passed} | Hien thi: ${nowData.summary.published} | Go het han: ${nowData.summary.expiredRemoved}`,
+                `- Degraded: \`${nowData.degraded}\` | PublishBlocked: \`${nowData.publishBlocked}\``,
+                `- Canh bao: ${nowData.alerts.length > 0 ? nowData.alerts.map((a) => a.code).join(", ") : "khong co"}`
+              ];
+              fs.appendFileSync(process.env.GITHUB_STEP_SUMMARY, lines.join("\n") + "\n");
+              if (nowData.alerts.length > 0) {
+                for (const a of nowData.alerts) {
+                  console.log(`::warning title=${a.code}::${a.message}`);
+                }
+              }
+              if (report.mode === "full" && nowData.summary.published === 0 && report.alerts.some((a) => a.code === "ALL_SOURCES_FAILED")) {
+                console.log("::error title=SAN_AN_UONG_0_KEO::Tat ca nguon hoat dong loi va khong co ban du phong con han");
+                process.exitCode = 1;
+              }
+            });
+          '
+
+      - name: Commit updated data snapshot
+        if: (github.event_name == 'schedule' || github.event_name == 'workflow_dispatch') && inputs.dry_run != true
+        run: |
+          git config user.name "github-actions[bot]"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          git add data/san-an-uong/san-an-uong-now.json data/san-an-uong/san-an-uong-report.json data/san-an-uong/san-an-uong-go-map.json
+          if git diff --cached --quiet; then
+            echo "Khong co thay doi du lieu"
+          else
+            git commit -m "chore(san-an-uong): cap nhat du lieu F1-F5 [skip ci]"
+            git push
+          fi
