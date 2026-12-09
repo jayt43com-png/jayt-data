@@ -30,9 +30,15 @@ export function buildDanangFeed(input, {now = Date.now()} = {}) {
   const hours = facts.find(row => row.type === 'venue_hours');
   return {...venue, name: input.preview.venues.find(row => row.id === venue.id).name ?? venue.id, facts,
    isOpenNow: hours ? venue.openNow : null,
+   usable_now: hours ? venue.openNow : null,
+   usable_now_reason: !hours ? 'chưa có giờ mở cửa đã xác minh' : venue.openNow ? null : 'đang ngoài giờ mở cửa',
    closesAtLabel: venue.closeAt ? new Intl.DateTimeFormat('vi-VN', {timeZone: 'Asia/Ho_Chi_Minh', hour: '2-digit', minute: '2-digit', hourCycle: 'h23'}).format(new Date(venue.closeAt)) : null};
  }).filter(venue => venue.facts.length);
- const films = entertainment.films.map(row => ({...row, nextShowtimes: row.showtimes.filter(time => Date.parse(time) > now && Date.parse(time) <= now + 24 * HOUR)}));
+ const films = entertainment.films.map(row => {
+  const nextShowtimes = row.showtimes.filter(time => Date.parse(time) > now && Date.parse(time) <= now + 24 * HOUR);
+  return {...row, nextShowtimes, usable_now: nextShowtimes.length > 0,
+   usable_now_reason: nextShowtimes.length ? null : 'không còn suất trong 24 giờ tới'};
+ });
  const cinemas = ['cgv', 'metiz', 'galaxy'];
  const coverage = {restaurants: places.filter(row => row.kind === 'restaurant' && !row.missing.length).length,
   cafes: places.filter(row => row.kind === 'cafe' && !row.missing.length).length,

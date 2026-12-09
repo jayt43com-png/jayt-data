@@ -60,6 +60,28 @@ test('giá vé: nhiều loại giá -> không chọn một giá thay khách', ()
  const row = event(); row.offers = [row.offers, {...row.offers, price: '95000'}];
  assert.equal(Object.hasOwn(parse([row])[0], 'ticket_price_vnd'), false);
 });
+test('giá vé theo suất/loại ghế: nguồn nêu hạng ghế -> giữ từng giá, ngày và nguồn; ưu đãi thiếu được ghi lý do', () => {
+ const row = event('cgv', {offers: [
+  {'@type': 'Offer', name: 'Ghế thường', price: '65000', priceCurrency: 'VND'},
+  {'@type': 'Offer', name: 'Ghế đôi', price: '95000', priceCurrency: 'VND'}]});
+ const result = parse([row])[0];
+ assert.deepEqual(result.ticket_prices.map(price => [price.seat_type, price.price_vnd, price.show_date]),
+  [['Ghế thường', 65000, '2026-11-17'], ['Ghế đôi', 95000, '2026-11-17']]);
+ assert.ok(result.ticket_prices.every(price => price.source_url === sources[0].source_url && price.observed_at === observed_at));
+ assert.equal(result.ticket_price_vnd, undefined);
+ assert.equal(result.promotions_reason, 'nguồn không công bố ưu đãi rạp theo ngày/thành viên/ngân hàng');
+});
+test('ưu đãi rạp: thứ, thành viên, ngân hàng và hạn lấy từ Offer -> điều kiện có cấu trúc cùng nguồn', () => {
+ const row = event('cgv', {offers: {'@type': 'Offer', name: 'Ưu đãi Thứ 3',
+  description: 'Dành cho thành viên, thanh toán bằng thẻ ngân hàng VPBank',
+  validFrom: '2026-11-01', validThrough: '2026-12-31', price: '65000', priceCurrency: 'VND'}});
+ const promo = parse([row])[0].promotions[0];
+ assert.deepEqual(promo.offer_conditions.fields.weekdays.value, [2]);
+ assert.equal(promo.offer_conditions.fields.customer.value, 'member');
+ assert.deepEqual(promo.offer_conditions.fields.bank_eligibility.value, {required: true, banks: ['VPBank']});
+ assert.equal(promo.offer_conditions.fields.expires_at.value, '2026-12-31');
+ assert.equal(promo.source_url, sources[0].source_url);
+});
 test('poster: rỗng, object thiếu URL, host giả và ảnh AI -> HELD; URL tương đối -> giải theo nguồn', () => {
  for (const image of ['', {}, 'https://cgv.vn.evil.invalid/a.jpg', 'https://www.cgv.vn/ai-generated.jpg']) {
   assert.throws(() => parse([event('cgv', {workPresented: {...event().workPresented, image}})]), /POSTER_SOURCE_INVALID/);
@@ -237,6 +259,21 @@ for (const [label, patch, expected] of [
    ['2026-11-17T11:30:00.000Z', '2026-11-17T12:30:00.000Z'] : ['2026-11-17T11:30:00.000Z']);
   assert.ok(result.records.every(row => row.source === row.source_url && row.observed_at === observed_at));
  }
+}));
+
+test('nhiều trang nguồn: cùng suất khác bảng giá ghế -> HELD, không chọn danh sách đầu tiên', async () => temporary(async root => {
+ const first = event('cgv', {offers: [
+  {'@type': 'Offer', name: 'Ghế thường', price: '65000', priceCurrency: 'VND'},
+  {'@type': 'Offer', name: 'Ghế đôi', price: '95000', priceCurrency: 'VND'}]});
+ const second = event('cgv', {offers: [
+  {'@type': 'Offer', name: 'Ghế thường', price: '70000', priceCurrency: 'VND'},
+  {'@type': 'Offer', name: 'Ghế đôi', price: '95000', priceCurrency: 'VND'}]});
+ const alternate = {...sources[0], source_url: sources[0].source_url + '?page=2'};
+ const result = await runCinemaShowtimes({root, now, execute: true, sources: [sources[0], alternate],
+  ...http({pages: {[sources[0].source_url]: page([first]), [alternate.source_url]: page([second])}})});
+ assert.equal(result.status, 'HELD');
+ assert.equal(result.reason, 'CONFLICTING_SCREENING');
+ assert.deepEqual(result.records, []);
 }));
 
 test('nhiều trang nguồn: xung đột khi chưa có bản cũ -> HELD, không xuất tệp rỗng', async () => temporary(async root => {

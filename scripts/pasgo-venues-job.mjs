@@ -76,7 +76,21 @@ export async function runPasgoVenuesJob({root = '.', outFile = 'state/out/pasgo-
     } catch (e) { errors.push(`${url} ${e.message}`); }
   }
   const promos = venues.reduce((n, v) => n + v.venue_promos.length, 0);
-  const stats = {pages, venues: venues.length, withPromo: venues.filter((v) => v.venue_promos.length).length, promos, withDishes: venues.filter((v) => v.dishes.length).length, withPhoto: venues.filter((v) => v.image).length, promoWithPhoto: venues.filter((v) => v.image && v.venue_promos.length).length, needPick: needPick.length, dupes, errors: errors.length};
+  const venuePromos = venues.flatMap(v => v.venue_promos);
+  const withConditions = venuePromos.filter(p => p.offer_conditions?.condition_coverage_pct === 100).length;
+  const withHoursBySlot = venues.filter(v => v.opening_hours_by_day && Object.keys(v.opening_hours_by_day.week || {}).length === 7).length;
+  const hasTimeSlot = (venue, fromHour, toHour) => Object.values(venue.opening_hours_by_day?.week || {}).some(shifts => shifts.some(([start, end]) => {
+    const [sh, sm] = start.split(':').map(Number), [eh, em] = end.split(':').map(Number);
+    const a = sh * 60 + sm, b = eh * 60 + em;
+    return b < a ? a < toHour * 60 || b > fromHour * 60 : a < toHour * 60 && b > fromHour * 60;
+  }));
+  const stats = {pages, venues: venues.length, withPromo: venues.filter((v) => v.venue_promos.length).length, promos,
+    coverage: {offers_with_all_conditions_pct: promos ? Math.round(withConditions / promos * 100) : 0,
+      venues_with_hours_by_weekday_pct: venues.length ? Math.round(withHoursBySlot / venues.length * 100) : 0,
+      venues_with_lunch_hours_pct: venues.length ? Math.round(venues.filter(v => hasTimeSlot(v, 11, 14)).length / venues.length * 100) : 0,
+      venues_with_evening_hours_pct: venues.length ? Math.round(venues.filter(v => hasTimeSlot(v, 17, 23)).length / venues.length * 100) : 0,
+      venues_with_any_price_reference_pct: venues.length ? Math.round(venues.filter(v => v.price_range?.source_url && v.price_range?.observedAt).length / venues.length * 100) : 0},
+    withDishes: venues.filter((v) => v.dishes.length).length, withPhoto: venues.filter((v) => v.image).length, promoWithPhoto: venues.filter((v) => v.image && v.venue_promos.length).length, needPick: needPick.length, dupes, errors: errors.length};
   const ok = venues.length >= minVenues && promos > 0;
   if (ok) {
     const out = resolve(root, outFile); await mkdir(dirname(out), {recursive: true});

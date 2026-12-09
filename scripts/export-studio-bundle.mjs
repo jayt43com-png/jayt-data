@@ -7327,6 +7327,22 @@ export async function exportStudioBundle({
   }
  } catch (e) { console.error('venue-promos skipped: ' + String(e?.message ?? e).slice(0, 80)); }
  {
+  const {selectVenueQuality} = await import('../lib/venue-quality-gate.mjs');
+  const venueQuality = selectVenueQuality(snapshot.danangMenu ?? [], {now});
+  venueQuality.report.shelfInput = Object.fromEntries(['danang-places', 'danang-coffee'].map(id =>
+   [id, snapshot.shelves.find(row => row.id === id)?.items.length ?? 0]));
+  const selectedVenueIds = new Set(venueQuality.venues.map(venue => String(venue.id)));
+  snapshot.danangMenu = venueQuality.venues;
+  for (const shelfId of ['danang-places', 'danang-coffee']) {
+   const shelf = snapshot.shelves.find(row => row.id === shelfId);
+   if (!shelf) continue;
+   shelf.items = shelf.items.filter(item => selectedVenueIds.has(String(item.venueId)) ||
+    selectedVenueIds.has(String(item.id).replace(new RegExp(`^${shelfId}:`), '')))
+    .slice(0, 15).map((item, index) => ({...item, rank: index + 1}));
+  }
+  venueQuality.report.shelfOutput = Object.fromEntries(['danang-places', 'danang-coffee'].map(id =>
+   [id, snapshot.shelves.find(row => row.id === id)?.items.length ?? 0]));
+  console.log('VENUE_QUALITY_GATE ' + JSON.stringify(venueQuality.report));
   const venueGoRefs = new Set(JSON.stringify([venuePromos, snapshot?.danangContextDeals?.venuePromos ?? null]).match(/\/go\/snapshot-[0-9a-f]{24}/g) || []);
   if (venueGoRefs.size) {
    for (const p of venueGoRefs) referencedGoPaths.add(p);

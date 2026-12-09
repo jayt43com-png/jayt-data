@@ -2,6 +2,7 @@
 // khong con thi giu ngay cu, menuShelfRows tu bo sau 14 ngay. 05/12 ca 75 quan roi khoi web vi khong ai doc lai nguon tu 21/11.
 import {readFileSync, writeFileSync} from 'node:fs';
 import {fileURLToPath} from 'node:url';
+import {runDanangToolAudit} from './danang-tool-audit.mjs';
 
 const CAFE_DAYS = 30;
 export const fold = value => String(value ?? '').normalize('NFD').replace(/\p{M}/gu, '').replace(/đ/gi, 'd').toLowerCase().replace(/[^a-z0-9]+/g, ' ').trim();
@@ -23,7 +24,13 @@ export function refresh(rows, pages, now = Date.now()) {
   const at = new Date(now).toISOString();
   return row.verification_status ? {...row, verified_at: at, expires_at: new Date(now + CAFE_DAYS * 86400000).toISOString()} : {...row, observed_at: at};
  });
- return {rows: out, renewed, total: rows.length};
+ const districts = ['Hải Châu', 'Thanh Khê', 'Sơn Trà', 'Ngũ Hành Sơn', 'Liên Chiểu', 'Cẩm Lệ', 'Hòa Vang'];
+ const districtCounts = Object.fromEntries(districts.map(district => [district, rows.filter(row => String(row.address ?? row.address_approx ?? '').includes(district)).length]));
+ const sources = [...new Set(rows.map(row => row.source_url).filter(Boolean))].sort();
+ const missing = rows.filter(row => !row.source_url || !String(row.source_quote ?? '').trim() || !String(row.address ?? row.address_approx ?? '').trim())
+  .map(row => row.id ?? row.name ?? 'không có tên');
+ return {rows: out, renewed, total: rows.length, read_pct: rows.length ? Math.round(renewed / rows.length * 100) : 0,
+  districts: districtCounts, sources: sources.length, source_urls: sources, missing_count: missing.length, missing: missing.slice(0, 40)};
 }
 
 async function read(url) {
@@ -40,9 +47,14 @@ if (process.argv[1] === fileURLToPath(import.meta.url)) {
   const path = fileURLToPath(new URL(`../data/danang/${name}.json`, import.meta.url)), rows = JSON.parse(readFileSync(path, 'utf8')), pages = new Map();
   for (const url of new Set(rows.map(row => row.source_url).filter(url => /^https:/.test(url ?? '')))) pages.set(url, await read(url));
   const done = refresh(rows, pages);
-  console.log(`${name}: ${done.renewed}/${done.total} quan con tren nguon; ${[...pages.values()].filter(Boolean).length}/${pages.size} trang doc duoc`);
+  console.log(`${name}: đọc lại ${done.renewed}/${done.total} (${done.read_pct}%); quận ${JSON.stringify(done.districts)}; nguồn ${done.sources}; bỏ sót ${done.missing_count}; trang đọc được ${[...pages.values()].filter(Boolean).length}/${pages.size}`);
   if (done.renewed) writeFileSync(path, print(done.rows));
   if (name === 'quan_an_60') food = done.renewed;
  }
+ const audit = await runDanangToolAudit();
+ console.log('DANANG_TOOL_AUDIT ' + JSON.stringify({readback: {read: audit.tools.readback.read, total: audit.tools.readback.total,
+  reviewed: audit.tools.readback.reviewed, districts: audit.tools.readback.district_count, sources: audit.tools.readback.sources.length,
+  missing: audit.tools.readback.missing}, offers: audit.tools.venue_promos, pasgo: audit.tools.pasgo_venues,
+  cinema: audit.tools.cinema_showtimes, live: audit.tools.danang_live, overall: audit.overall}));
  if (food < 40) { console.error(`LOI: chi ${food} quan an con doc lai duoc (can 40)`); process.exitCode = 1; }
 }

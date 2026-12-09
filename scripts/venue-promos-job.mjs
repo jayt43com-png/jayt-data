@@ -373,6 +373,7 @@ if (process.argv[1] && import.meta.url === pathToFileURL(process.argv[1]).href) 
         chain_count: report.summary.chain_count,
         chains: report.summary.chains,
         by_type: report.summary.by_type,
+        conditions_complete_pct: report.summary.conditions_complete_pct,
         dropped: report.summary.dropped,
         outFile,
       })

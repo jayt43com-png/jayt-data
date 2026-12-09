@@ -274,7 +274,7 @@ test('V2-11689: xuất bản compact có price_series -> gate không tái tạo 
  } finally { await rm(root, {recursive: true, force: true}); }
 });
 
-test('dương: xuất bundle 5 sàn -> routes/generatedAt khớp _worker.js, ảnh /assets/deals/ thật, Top 8 đa sàn & giữ nguyên Đà Nẵng/Sách/Mã', async () => {
+test('dương: xuất bundle 5 sàn -> routes/generatedAt khớp _worker.js, ảnh /assets/deals/ thật, Top 8 đa sàn & giữ nguyên Đà Nẵng đủ nguồn/Sách/Mã', async () => {
  const root = await mkdtemp(join(tmpdir(), 'jayt-exp-pos-'));
  const outDir = join(root, 'stage');
  try {
@@ -344,12 +344,12 @@ test('dương: xuất bundle 5 sàn -> routes/generatedAt khớp _worker.js, ả
   assert.ok(byPlat.Tiki >= 12 && byPlat.Tiki <= 60); // 29/11: cap raised 12 -> LIVE_DEALS_PER_PLATFORM (60)
   assert.ok(byPlat.CellphoneS >= 12 && byPlat.CellphoneS <= 60);
 
-  // Giữ nguyên khối Đà Nẵng, Sách, Vé mã
+  // Venue fixture chỉ có tên, không có ảnh/giá/giờ có nguồn nên quality gate phải loại.
   assert.equal(bundle.snapshot.shelves.find(s => s.id === 'books').items.length, 1);
   assert.equal(bundle.snapshot.shelves.find(s => s.id === 'vouchers-shopee').items.length, 1);
-  assert.equal(bundle.snapshot.shelves.find(s => s.id === 'danang-places').items.length, 1);
+  assert.equal(bundle.snapshot.shelves.find(s => s.id === 'danang-places').items.length, 0);
   assert.equal(bundle.snapshot.danangLandmarks.length, 1);
-  assert.equal(bundle.snapshot.danangMenu.length, 1);
+  assert.equal(bundle.snapshot.danangMenu.length, 0);
  } finally {
   await rm(root, {recursive: true, force: true});
  }
@@ -548,8 +548,9 @@ test('V2-11455: xuat du 5 ke vouchers-*, bestCouponByBasket 3 moc, loai tieu de 
   assert.ok(['100000', '300000', '500000'].every(b => bundle.snapshot.bestCouponByBasket?.[b]?.shopee?.couponId));
   assert.ok(bundle.snapshot.copy.tips.length >= 1);
   assert.ok((await stat(join(outDir, 'img/1d4e23ae9a.webp'))).size >= 1024);
-  assert.equal(sh('danang-places')[0].image, '/img/1d4e23ae9a.webp');
-  assert.equal(sh('danang-places')[0].openingHours, ''); // 04/12 TĐH: quán mẫu không có giờ nguồn -> không điền giờ mặc định của kệ
+  // Ảnh có nguồn nhưng thiếu giá/giờ/lý do ghé; không còn được xuất thành quán.
+  assert.equal(sh('danang-places').length, 0);
+  assert.equal(bundle.snapshot.danangMenu.length, 0);
  } finally {
   await rm(root, {recursive: true, force: true});
  }

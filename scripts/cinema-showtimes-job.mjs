@@ -2,6 +2,7 @@ import {readFile, writeFile, mkdir, rename} from 'node:fs/promises';
 import {join, dirname} from 'node:path';
 import {pathToFileURL} from 'node:url';
 import {mediaRequester} from './danang-media-job.mjs';
+import {parseVenueOfferConditions} from '../lib/venue-offer-conditions.mjs';
 
 const DAY = 86400000;
 const OUTPUT = 'state/out/cinema-showtimes.json';
@@ -81,7 +82,30 @@ export function parseCinemaSource(body, source, {now = Date.now(), observed_at =
    if (!offers.length || offers.some(offer => !typeIs(offer, 'Offer') || offer.priceCurrency !== 'VND' ||
        !/^[1-9]\d*$/.test(String(offer.price)) || !Number.isSafeInteger(Number(offer.price)))) throw Error('TICKET_PRICE_INVALID');
    // Distinct seat/format prices stay distinct; never turn a range into one price.
+   record.ticket_prices = offers.map(offer => ({
+    price_vnd: Number(offer.price),
+    seat_type: text(offer.name) ? offer.name : text(offer.category) ? offer.category : null,
+    seat_type_reason: text(offer.name) || text(offer.category) ? null : 'nguồn không nêu loại ghế',
+    show_date: localDate(at),
+    offer_type: typeIs(offer, 'Offer') ? 'ticket' : null,
+    source_url: url,
+    observed_at,
+   }));
+   record.promotions = offers.filter(offer => /giảm|ưu đãi|khuyến mãi|thành viên|thứ ba|thứ 3|ngân hàng/iu.test(String(offer.description || offer.name || '')))
+    .map(offer => {
+     const conditions = [offer.description, offer.eligibleCustomerType, offer.eligiblePaymentMethod].filter(text).join(' · ') || offer.name || null;
+     return {description: offer.description || offer.name, source_url: url, observed_at, conditions,
+      conditions_reason: conditions ? null : 'nguồn không công bố điều kiện ưu đãi',
+      offer_conditions: parseVenueOfferConditions({title: offer.name, conditions,
+       starts_at: offer.validFrom, expires_at: offer.validThrough}, {now})};
+    });
+   record.promotions_reason = record.promotions.length ? null : 'nguồn không công bố ưu đãi rạp theo ngày/thành viên/ngân hàng';
    if (offers.length === 1) record.ticket_price_vnd = Number(offers[0].price);
+  } else {
+   record.ticket_prices = null;
+   record.ticket_prices_reason = 'nguồn không công bố giá vé theo suất/loại ghế';
+   record.promotions = null;
+   record.promotions_reason = 'nguồn không công bố ưu đãi rạp theo ngày/thành viên/ngân hàng';
   }
   const key = JSON.stringify([record.cinema_name, record.title, record.showtimes[0]]);
   if (seen.has(key)) {
@@ -154,7 +178,10 @@ export async function runCinemaShowtimes({root = '.', execute = false, sources =
  const unique = new Map();
  for (const row of records) {
   const key = JSON.stringify([row.cinema_id, row.cinema_name, row.title, row.showtimes]), old = unique.get(key);
-  if (old && ['poster_url', 'age_rating', 'booking_url', 'ticket_price_vnd'].some(field => old[field] !== row[field])) {
+  const priceFacts = value => JSON.stringify(value?.map(({price_vnd, seat_type, show_date}) => ({price_vnd, seat_type, show_date})) ?? null);
+  const promoFacts = value => JSON.stringify(value?.map(({description, conditions}) => ({description, conditions})) ?? null);
+  if (old && (['poster_url', 'age_rating', 'booking_url', 'ticket_price_vnd'].some(field => old[field] !== row[field]) ||
+      priceFacts(old.ticket_prices) !== priceFacts(row.ticket_prices) || promoFacts(old.promotions) !== promoFacts(row.promotions))) {
    return {status: 'HELD', reason: 'CONFLICTING_SCREENING', records: retained};
   }
   unique.set(key, row);
