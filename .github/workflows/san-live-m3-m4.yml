@@ -1,7 +1,7 @@
 name: San live M3 M4 cham phien
 
 on:
-  schedule:
+  # schedule:
     # 30 phút/lần (48 lượt/ngày) để giữ gọn phút miễn phí; M2/Worker có thể kích hoạt tức thì qua repository_dispatch.
     # cron bat khi M2 gia trong live da gop (TDH 09/12): - cron: "*/30 * * * *"
   repository_dispatch:
