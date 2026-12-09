@@ -212,3 +212,54 @@ test('no network without opt-in; dry-run needs fixture; CLI rejects secret args 
  assert.ok(ps.includes('COUPON_SNAPSHOT_DRY_RUN_REQUIRES_FIXTURE'));
  assert.ok(ps.includes("$snapshotArguments += @('--output', $CouponSnapshotOutput)"));
 }));
+
+// 09/12: 12 runs in a row HELD COUPON_FETCH_INCOMPLETE with no numbers. Live read 09/12 18:44 (VN IP, wave 1, 1.1 s pace): 130 pages, count 6454,
+// the FIRST pass was short of ids and needed 2 repair passes (1294 s). The provider pages by offset over a changing feed and provider_count is the
+// MAX seen across every page and pass, so ids that expire mid-read keep a permanent deficit: the strict 100% gate held every run.
+// The gate is now the same 98% coverage the coupon-shopee job (coupon-job.mjs) already enforces, only after the feed was read to its end.
+test('a full read to the end within 98% of the provider count is written with its coverage; below 98% throws with numbers', async () => {
+ const {couponSnapshot} = await import('../scripts/coupon-snapshot-job.mjs');
+ const page = {page: 130, rows, evidence: {observed_at: sample.accessTrade.observed_at}};
+ const ok = couponSnapshot({stop: 'SHORT_PAGE', pages: [page], pages_fetched: 133, unique_rows: 6440, provider_count: 6454, repair_passes: 3, first_pass_unique: 6010});
+ assert.equal(ok.acquisition.coverage_pct, 99.78);
+ assert.equal(ok.acquisition.deficit, 14);
+ assert.equal(ok.acquisition.repair_passes, 3);
+ assert.equal(ok.acquisition.first_pass_unique, 6010);
+ let thrown;
+ try { couponSnapshot({stop: 'SHORT_PAGE', pages: [page], pages_fetched: 130, unique_rows: 6300, provider_count: 6454, repair_passes: 3, first_pass_unique: 6000}); }
+ catch (error) { thrown = error; }
+ assert.equal(thrown?.message, 'COUPON_FETCH_INCOMPLETE');
+ assert.deepEqual(thrown.detail, {stop: 'SHORT_PAGE', pages_fetched: 130, unique_rows: 6300, provider_count: 6454, coverage_pct: 97.61, repair_passes: 3, first_pass_unique: 6000});
+ // Not read to the end of the feed: never written, even when the count looks covered.
+ for (const stop of ['MAX_PAGES_REACHED', 'REPEATED_PAGE', 'PARTIAL_LAST_PAGE', 'RATE_LIMITED_PARTIAL'])
+  assert.throws(() => couponSnapshot({stop, pages: [page], pages_fetched: 130, unique_rows: 6454, provider_count: 6454}), /COUPON_FETCH_INCOMPLETE/);
+});
+
+test('the complete fetch reports how many ids the first pass alone delivered', async () => {
+ const {fetchCouponPagesComplete} = await import('../scripts/coupon-job.mjs');
+ let calls = 0;
+ const all = Array.from({length: 60}, (_, i) => ({...rows[0], id: 'R' + i}));
+ const fetchImpl = async url => {
+  const p = Number(new URL(url).searchParams.get('page')); calls++;
+  // First pass skips 5 ids on page 2 (offset drift); later passes see the stable feed.
+  const slice = p === 1 ? all.slice(0, 50) : calls <= 2 ? all.slice(55) : all.slice(50);
+  return response({data: slice, count: 60});
+ };
+ const out = await fetchCouponPagesComplete('t', {fetchImpl, now: () => now, waitImpl: async () => {}, progress: {}});
+ assert.equal(out.first_pass_unique, 55);
+ assert.equal(out.unique_rows, 60);
+ assert.equal(out.repair_passes, 1);
+});
+
+// 09/12 live read: the coupon feed held 6356 Shopee + 98 Tiki rows, 0 freeship, no Lazada/TikTok rows. Shopee codes are published by the
+// coupon-shopee job, so only Shopee stays freeship-only here; Tiki has no other AccessTrade coupon job, its coded rows of the approved campaign are kept.
+test('Tiki coded rows of the approved campaign are kept without freeship; Shopee stays freeship-only', async () => {
+ const {couponSnapshot} = await import('../scripts/coupon-snapshot-job.mjs');
+ const channels = {...permissions.channels};
+ const tiki = {...rows[0], id: 'TIKI1', merchant: 'tikivn', name: 'Giảm 30K đơn từ 299K', campaign_id: channels.tiki.campaignId, campaign_id_str: channels.tiki.campaignId};
+ const shopee = {...rows[0], id: 'SPE1', merchant: 'shopee', name: 'Giảm 30K đơn từ 299K', campaign_id: channels.shopee.campaignId, campaign_id_str: channels.shopee.campaignId};
+ const page = {page: 1, rows: [tiki, shopee], evidence: {observed_at: sample.accessTrade.observed_at}};
+ const out = couponSnapshot({stop: 'SHORT_PAGE', pages: [page], pages_fetched: 1, unique_rows: 2, provider_count: 2}, {channels});
+ assert.deepEqual(out.data.map(row => row.id), ['TIKI1']);
+ assert.equal(out.acquisition.drops.khong_freeship, 1);
+});

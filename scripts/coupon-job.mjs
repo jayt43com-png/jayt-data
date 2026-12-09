@@ -127,6 +127,7 @@ export async function fetchCouponPagesComplete(token, opts) {
  const pages = [], ids = new Set();
  for (const p of first.pages) { const rows = p.rows.filter(r => { const id = String(r?.id ?? ''); if (!id || ids.has(id)) return false; ids.add(id); return true; }); pages.push({...p, rows}); }
  let stop = first.stop, repairs = 0;
+ const firstPassUnique = ids.size;
  const deficient = () => progress.provider_count !== null && ids.size < progress.provider_count;
  while (opts.repair !== false && deficient() && ['SHORT_PAGE', 'PROVIDER_COUNT_REACHED', 'REPEATED_PAGE', 'MAX_PAGES_REACHED'].includes(stop) && repairs < REPAIR_PASSES) {
   repairs++; await waitImpl(Math.round(5000 * repairs * repairs * Number(process.env.JAYT_REPAIR_WAIT_SCALE ?? 1)));
@@ -137,7 +138,7 @@ export async function fetchCouponPagesComplete(token, opts) {
   if (!['SHORT_PAGE', 'PROVIDER_COUNT_REACHED'].includes(got.stop)) break;
   if (!added && repairs >= 2) break;
  }
- Object.assign(progress, {pages_fetched: pages.length, unique_rows: ids.size, repair_passes: repairs, stop});
+ Object.assign(progress, {pages_fetched: pages.length, unique_rows: ids.size, repair_passes: repairs, first_pass_unique: firstPassUnique, stop});
  return {pages, ...progress, stop};
 }
 export async function fetchCouponPages(token, {merchantId, fetchImpl, now, waitImpl = wait, progress = {}, maxPages = MAX_PAGES, pageCache = null, wave = 3, paceMs = 0, rateLimitWaits = []}) {

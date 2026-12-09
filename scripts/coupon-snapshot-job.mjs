@@ -40,8 +40,17 @@ const need = (ok, code) => { if (!ok) throw Error(code); };
 export function couponSnapshot(fetched, {fixtureOnly = false, peakLight = false, channels = permissions?.channels} = {}) {
  const stop = fetched?.stop;
  const partial = peakLight && stop === 'MAX_PAGES_REACHED';
- need(partial || ['SHORT_PAGE', 'PROVIDER_COUNT_REACHED'].includes(stop) &&
-  (fetched?.provider_count == null || fetched.unique_rows >= fetched.provider_count), 'COUPON_FETCH_INCOMPLETE');
+ // 09/12: the feed must be read to its end (SHORT_PAGE / PROVIDER_COUNT_REACHED, rule 16) and cover >= 98% of the provider count, the same gate
+ // coupon-job.mjs uses on this endpoint. The old 100% gate held 12 runs in a row: provider_count is the MAX seen over a ~20 min offset read of a
+ // changing feed, so ids that expire mid-read leave a deficit no repair pass can close. Failures now carry their numbers (safe-diagnostic error_detail).
+ const count = fetched?.provider_count, unique = fetched?.unique_rows;
+ const coverage = Number.isFinite(count) && count > 0 && Number.isFinite(unique) ? Math.floor(unique * 10000 / count) / 100 : null;
+ if (!partial && !(['SHORT_PAGE', 'PROVIDER_COUNT_REACHED'].includes(stop) && (count == null || unique * 100 >= count * 98))) {
+  const error = Error('COUPON_FETCH_INCOMPLETE');
+  error.detail = Object.fromEntries(Object.entries({stop: typeof stop === 'string' ? stop : null, pages_fetched: fetched?.pages_fetched, unique_rows: unique,
+   provider_count: count, coverage_pct: coverage, repair_passes: fetched?.repair_passes, first_pass_unique: fetched?.first_pass_unique}).filter(([, v]) => v !== undefined));
+  throw error;
+ }
  const pages = Array.isArray(fetched?.pages) ? fetched.pages : [];
  const allowedMerchants = allowedMerchantsFor(channels);
  const drops = {merchant_ngoai_danh_sach: 0, campaign_khac: {}, khong_co_ma: 0, khong_freeship: 0};
@@ -62,7 +71,9 @@ export function couponSnapshot(fetched, {fixtureOnly = false, peakLight = false,
   const coupons = Array.isArray(row.coupons) ? row.coupons.filter(c => c && typeof c === 'object') : [];
   if (!coupons.some(c => typeof c.coupon_code === 'string' && c.coupon_code.trim())) { drops.khong_co_ma++; continue; }
   const freeship = /(?:\bfreeship\b|miễn phí (?:vận chuyển|giao hàng))/iu.test([row.name, ...coupons.map(c => c.coupon_desc)].join(' '));
-  if (!peakLight && ['shopee', 'tiki'].includes(merchant) && !freeship) { drops.khong_freeship++; continue; }
+  // Shopee codes are published by coupon-shopee, so only its freeship rows belong here. 09/12: Tiki has no other AccessTrade coupon job and
+  // the live feed (98 Tiki rows, 0 freeship) left the selection empty: its coded rows of the approved campaign are kept.
+  if (!peakLight && merchant === 'shopee' && !freeship) { drops.khong_freeship++; continue; }
   const id = String(row.id ?? '');
   need(id.length > 0, 'COUPON_ROW_ID_REQUIRED');
   const key = merchant + ':' + id;
@@ -84,7 +95,9 @@ export function couponSnapshot(fetched, {fixtureOnly = false, peakLight = false,
   observed_at: new Date(Math.max(...times)).toISOString(), success: true, fixtureOnly,
   publication: fixtureOnly ? 'HELD_FIXTURE' : 'HELD_REDIRECT_NOT_CHECKED', data,
   acquisition: {stop: fetched.stop, ...(partial ? {partial: true} : {}), pages_fetched: fetched.pages_fetched, unique_rows: fetched.unique_rows,
-   provider_count: fetched.provider_count, selected_rows: data.length, drops}};
+   provider_count: fetched.provider_count, ...(coverage !== null ? {coverage_pct: coverage, deficit: Math.max(0, count - unique)} : {}),
+   ...(fetched.repair_passes !== undefined ? {repair_passes: fetched.repair_passes, first_pass_unique: fetched.first_pass_unique} : {}),
+   selected_rows: data.length, drops}};
 }
 
 export async function runCouponSnapshotJob(options = {}, {fetchImpl, now = Date.now, env = process.env, waitImpl} = {}) {

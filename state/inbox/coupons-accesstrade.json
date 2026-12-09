@@ -1,99 +1,2477 @@
 {
  "schema": "jayt-coupon-snapshot-v1",
  "endpoint": "https://api.accesstrade.vn/v1/offers_informations/coupon?is_next_day_coupon=false",
- "observed_at": "2026-11-07T10:00:00.000Z",
+ "observed_at": "2026-12-09T13:22:48.089Z",
  "success": true,
- "fixtureOnly": true,
- "publication": "HELD_FIXTURE",
+ "fixtureOnly": false,
+ "publication": "HELD_REDIRECT_NOT_CHECKED",
  "data": [
   {
-   "id": "TIKTOK",
-   "merchant": "tiktokshop",
-   "campaign_id": "6648523843406889655",
+   "id": "tiki-61372934",
+   "merchant": "tikivn",
+   "campaign_id": "4348614231480407268",
    "status": 1,
-   "name": "Giảm 20K mã mẫu kiểm thử",
-   "content": "Đơn từ 100K",
-   "link": "https://tiktok.com/fixture-only",
-   "aff_link": "https://go.isclix.com/deep_link/7056405346456083290/6648523843406889655?url=https%3A%2F%2Ftiktok.com%2Ffixture-only",
-   "start_time": "2026/11/07 00:00",
-   "end_time": "2026/11/08 23:59",
+   "time_left": "Còn 271 ngày 18:48",
+   "name": "[Nhà Sách Lao Động]-Giảm 10% tối đa 35K",
+   "content": "Giảm 10% tối đa 35K.\nÁp dụng cho sản phẩm của Nhà Sách Lao Động.",
+   "link": "https://tiki.vn/cua-hang/nha-sach-lao-dong?ref=sansandeals",
+   "aff_link": "https://go.isclix.com/deep_link/7056405346456083290/4348614231480407268?url=https%3A%2F%2Ftiki.vn%2Fcua-hang%2Fnha-sach-lao-dong%3Fref%3Dsansandeals",
+   "start_time": "2026/12/09 00:00",
+   "end_time": "2027/09/07",
+   "discount_value": 10,
+   "discount_percentage": 0,
+   "max_value": 0,
+   "min_spend": 0,
+   "shop_id": 37,
+   "observed_at": "2026-12-09T13:04:41.399Z",
+   "coupons": [
+    {
+     "coupon_code": "NSLD2",
+     "coupon_desc": "Giảm 10% tối đa 35K"
+    }
+   ]
+  },
+  {
+   "id": "tiki-79579839",
+   "merchant": "tikivn",
+   "campaign_id": "4348614231480407268",
+   "status": 1,
+   "time_left": "Còn 51 ngày 20:55",
+   "name": "[Chính Thông]-Giảm 30K cho đơn hàng từ 390K",
+   "content": "Giảm 30K cho đơn hàng từ 390K.\nÁp dụng cho sản phẩm của Chính Thông.\nMỗi khách hàng được sử dụng tối đa 1 lần.",
+   "link": "https://tiki.vn/cua-hang/nhasachhoasen?ref=sansandeals",
+   "aff_link": "https://go.isclix.com/deep_link/7056405346456083290/4348614231480407268?url=https%3A%2F%2Ftiki.vn%2Fcua-hang%2Fnhasachhoasen%3Fref%3Dsansandeals",
+   "start_time": "2026/12/09 00:00",
+   "end_time": "2027/01/30",
+   "discount_value": 30000,
+   "discount_percentage": 0,
+   "max_value": 0,
+   "min_spend": 0,
+   "shop_id": 46,
+   "observed_at": "2026-12-09T13:04:41.399Z",
+   "coupons": [
+    {
+     "coupon_code": "NA2026",
+     "coupon_desc": "Giảm 30K cho đơn hàng từ 390K"
+    }
+   ]
+  },
+  {
+   "id": "tiki-79579841",
+   "merchant": "tikivn",
+   "campaign_id": "4348614231480407268",
+   "status": 1,
+   "time_left": "Còn 52 ngày 20:55",
+   "name": "[Chính Thông]-Giảm 20K cho đơn hàng từ 250K",
+   "content": "Giảm 20K cho đơn hàng từ 250K.\nÁp dụng cho sản phẩm của Chính Thông.\nMỗi khách hàng được sử dụng tối đa 1 lần.",
+   "link": "https://tiki.vn/cua-hang/nhasachhoasen?ref=sansandeals",
+   "aff_link": "https://go.isclix.com/deep_link/7056405346456083290/4348614231480407268?url=https%3A%2F%2Ftiki.vn%2Fcua-hang%2Fnhasachhoasen%3Fref%3Dsansandeals",
+   "start_time": "2026/12/09 00:00",
+   "end_time": "2027/01/31",
    "discount_value": 20000,
-   "observed_at": "2026-11-07T10:00:00.000Z",
+   "discount_percentage": 0,
+   "max_value": 0,
+   "min_spend": 0,
+   "shop_id": 46,
+   "observed_at": "2026-12-09T13:04:41.399Z",
    "coupons": [
     {
-     "coupon_code": "TESTONLY_TIKTOK"
+     "coupon_code": "ELEQSZ1081",
+     "coupon_desc": "Giảm 20K cho đơn hàng từ 250K"
     }
    ]
   },
   {
-   "id": "SHIP",
-   "merchant": "shopee",
-   "campaign_id": "4751584435713464237",
+   "id": "tiki-79579837",
+   "merchant": "tikivn",
+   "campaign_id": "4348614231480407268",
    "status": 1,
-   "name": "Freeship mẫu kiểm thử",
-   "content": "Đơn từ 100K",
-   "link": "https://shopee.vn/fixture-only",
-   "aff_link": "https://go.isclix.com/deep_link/7056405346456083290/4751584435713464237?url=https%3A%2F%2Fshopee.vn%2Ffixture-only",
-   "start_time": "2026/11/07 00:00",
-   "end_time": "2026/11/08 23:59",
-   "discount_value": 0,
-   "observed_at": "2026-11-07T10:00:00.000Z",
+   "time_left": "Còn 22 ngày 20:55",
+   "name": "[Chính Thông]-Giảm 10K cho đơn hàng từ 150K",
+   "content": "Giảm 10K cho đơn hàng từ 150K.\nÁp dụng cho sản phẩm của Chính Thông.\nMỗi khách hàng được sử dụng tối đa 2 lần.",
+   "link": "https://tiki.vn/cua-hang/nhasachhoasen?ref=sansandeals",
+   "aff_link": "https://go.isclix.com/deep_link/7056405346456083290/4348614231480407268?url=https%3A%2F%2Ftiki.vn%2Fcua-hang%2Fnhasachhoasen%3Fref%3Dsansandeals",
+   "start_time": "2026/12/09 00:00",
+   "end_time": "2027/01/01",
+   "discount_value": 10000,
+   "discount_percentage": 0,
+   "max_value": 0,
+   "min_spend": 0,
+   "shop_id": 46,
+   "observed_at": "2026-12-09T13:04:41.399Z",
    "coupons": [
     {
-     "coupon_code": "TESTONLY_SHIP"
+     "coupon_code": "NAM2026",
+     "coupon_desc": "Giảm 10K cho đơn hàng từ 150K"
     }
    ]
   },
   {
-   "id": "TKSHIP",
-   "merchant": "tiktokshop",
-   "campaign_id": "6648523843406889655",
+   "id": "tiki-79601883",
+   "merchant": "tikivn",
+   "campaign_id": "4348614231480407268",
    "status": 1,
-   "name": "Miễn phí vận chuyển mẫu kiểm thử",
-   "content": "Đơn từ 100K",
-   "link": "https://tiktok.com/fixture-only",
-   "aff_link": "https://go.isclix.com/deep_link/7056405346456083290/6648523843406889655?url=https%3A%2F%2Ftiktok.com%2Ffixture-only",
-   "start_time": "2026/11/07 00:00",
-   "end_time": "2026/11/08 23:59",
-   "discount_value": 0,
-   "observed_at": "2026-11-07T10:00:00.000Z",
+   "time_left": "Còn 21 ngày 20:55",
+   "name": "[Chính Thông]-Giảm 10K cho đơn hàng từ 150K",
+   "content": "Giảm 10K cho đơn hàng từ 150K.\nÁp dụng cho sản phẩm của Chính Thông.",
+   "link": "https://tiki.vn/cua-hang/nhasachhoasen?ref=sansandeals",
+   "aff_link": "https://go.isclix.com/deep_link/7056405346456083290/4348614231480407268?url=https%3A%2F%2Ftiki.vn%2Fcua-hang%2Fnhasachhoasen%3Fref%3Dsansandeals",
+   "start_time": "2026/12/09 00:00",
+   "end_time": "2026/12/31",
+   "discount_value": 10000,
+   "discount_percentage": 0,
+   "max_value": 0,
+   "min_spend": 0,
+   "shop_id": 46,
+   "observed_at": "2026-12-09T13:04:41.399Z",
    "coupons": [
     {
-     "coupon_code": "TESTONLY_TKSHIP"
+     "coupon_code": "6THANG",
+     "coupon_desc": "Giảm 10K cho đơn hàng từ 150K"
     }
    ]
   },
   {
-   "id": "LZPENDING",
-   "merchant": "lazada",
-   "campaign_id": "5087153089503673507",
+   "id": "tiki-70520897",
+   "merchant": "tikivn",
+   "campaign_id": "4348614231480407268",
    "status": 1,
-   "name": "Giảm 20K mã mẫu kiểm thử",
-   "content": "Đơn từ 100K",
-   "link": "https://lazada.vn/fixture-only",
-   "aff_link": "https://go.isclix.com/deep_link/7056405346456083290/5087153089503673507?url=https%3A%2F%2Flazada.vn%2Ffixture-only",
-   "start_time": "2026/11/07 00:00",
-   "end_time": "2026/11/08 23:59",
+   "time_left": "Còn 1572 ngày 20:55",
+   "name": "[Đại Phát Tài]-Giảm 10K cho đơn hàng từ 900K",
+   "content": "Giảm 10K cho đơn hàng từ 900K.\nÁp dụng cho sản phẩm của Đại Phát Tài.",
+   "link": "https://tiki.vn/cua-hang/dai-phat-tai?ref=sansandeals",
+   "aff_link": "https://go.isclix.com/deep_link/7056405346456083290/4348614231480407268?url=https%3A%2F%2Ftiki.vn%2Fcua-hang%2Fdai-phat-tai%3Fref%3Dsansandeals",
+   "start_time": "2026/12/09 00:00",
+   "end_time": "2031/03/31",
+   "discount_value": 10000,
+   "discount_percentage": 0,
+   "max_value": 0,
+   "min_spend": 0,
+   "shop_id": 389,
+   "observed_at": "2026-12-09T13:04:41.399Z",
+   "coupons": [
+    {
+     "coupon_code": "DPT12",
+     "coupon_desc": "Giảm 10K cho đơn hàng từ 900K"
+    }
+   ]
+  },
+  {
+   "id": "tiki-79683843",
+   "merchant": "tikivn",
+   "campaign_id": "4348614231480407268",
+   "status": 1,
+   "time_left": "Còn 21 ngày 20:55",
+   "name": "[Nova Computer]-Giảm 15K cho đơn hàng từ 279K",
+   "content": "Giảm 15K cho đơn hàng từ 279K.\nÁp dụng cho sản phẩm của Nova Computer.\nMỗi khách hàng được sử dụng tối đa 1 lần.",
+   "link": "https://tiki.vn/cua-hang/nova-computer?ref=sansandeals",
+   "aff_link": "https://go.isclix.com/deep_link/7056405346456083290/4348614231480407268?url=https%3A%2F%2Ftiki.vn%2Fcua-hang%2Fnova-computer%3Fref%3Dsansandeals",
+   "start_time": "2026/12/09 00:00",
+   "end_time": "2026/12/31",
+   "discount_value": 15000,
+   "discount_percentage": 0,
+   "max_value": 0,
+   "min_spend": 0,
+   "shop_id": 915,
+   "observed_at": "2026-12-09T13:04:41.399Z",
+   "coupons": [
+    {
+     "coupon_code": "NVYEND26",
+     "coupon_desc": "Giảm 15K cho đơn hàng từ 279K"
+    }
+   ]
+  },
+  {
+   "id": "tiki-79641353",
+   "merchant": "tikivn",
+   "campaign_id": "4348614231480407268",
+   "status": 1,
+   "time_left": "Còn 21 ngày 20:55",
+   "name": "[Oribe Store]-Giảm 10K cho đơn hàng từ 299K",
+   "content": "Giảm 10K cho đơn hàng từ 299K.\nÁp dụng cho sản phẩm của Oribe Store.",
+   "link": "https://tiki.vn/cua-hang/oribe-official-store?ref=sansandeals",
+   "aff_link": "https://go.isclix.com/deep_link/7056405346456083290/4348614231480407268?url=https%3A%2F%2Ftiki.vn%2Fcua-hang%2Foribe-official-store%3Fref%3Dsansandeals",
+   "start_time": "2026/12/09 00:00",
+   "end_time": "2026/12/31",
+   "discount_value": 10000,
+   "discount_percentage": 0,
+   "max_value": 0,
+   "min_spend": 0,
+   "shop_id": 1178,
+   "observed_at": "2026-12-09T13:04:41.399Z",
+   "coupons": [
+    {
+     "coupon_code": "ORIBSSG",
+     "coupon_desc": "Giảm 10K cho đơn hàng từ 299K"
+    }
+   ]
+  },
+  {
+   "id": "tiki-78271011",
+   "merchant": "tikivn",
+   "campaign_id": "4348614231480407268",
+   "status": 1,
+   "time_left": "Còn 507 ngày 20:55",
+   "name": "[juno sofa]-Giảm 500K cho đơn hàng từ 15 triệu",
+   "content": "Giảm 500K cho đơn hàng từ 15 triệu.\nÁp dụng cho sản phẩm của juno sofa.",
+   "link": "https://tiki.vn/cua-hang/juno-sofa?ref=sansandeals",
+   "aff_link": "https://go.isclix.com/deep_link/7056405346456083290/4348614231480407268?url=https%3A%2F%2Ftiki.vn%2Fcua-hang%2Fjuno-sofa%3Fref%3Dsansandeals",
+   "start_time": "2026/12/09 00:00",
+   "end_time": "2028/04/30",
+   "discount_value": 500000,
+   "discount_percentage": 0,
+   "max_value": 0,
+   "min_spend": 0,
+   "shop_id": 1363,
+   "observed_at": "2026-12-09T13:04:41.399Z",
+   "coupons": [
+    {
+     "coupon_code": "SY29TYP0C3",
+     "coupon_desc": "Giảm 500K cho đơn hàng từ 15 triệu"
+    }
+   ]
+  },
+  {
+   "id": "tiki-79581213",
+   "merchant": "tikivn",
+   "campaign_id": "4348614231480407268",
+   "status": 1,
+   "time_left": "Còn 52 ngày 20:55",
+   "name": "[juno sofa]-Giảm 9K cho đơn hàng từ 600K",
+   "content": "Giảm 9K cho đơn hàng từ 600K.\nÁp dụng cho sản phẩm của juno sofa.\nMỗi khách hàng được sử dụng tối đa 1 lần.",
+   "link": "https://tiki.vn/cua-hang/juno-sofa?ref=sansandeals",
+   "aff_link": "https://go.isclix.com/deep_link/7056405346456083290/4348614231480407268?url=https%3A%2F%2Ftiki.vn%2Fcua-hang%2Fjuno-sofa%3Fref%3Dsansandeals",
+   "start_time": "2026/12/09 00:00",
+   "end_time": "2027/01/31",
+   "discount_value": 9000,
+   "discount_percentage": 0,
+   "max_value": 0,
+   "min_spend": 0,
+   "shop_id": 1363,
+   "observed_at": "2026-12-09T13:04:41.399Z",
+   "coupons": [
+    {
+     "coupon_code": "JUNOCOD",
+     "coupon_desc": "Giảm 9K cho đơn hàng từ 600K"
+    }
+   ]
+  },
+  {
+   "id": "tiki-79581210",
+   "merchant": "tikivn",
+   "campaign_id": "4348614231480407268",
+   "status": 1,
+   "time_left": "Còn 52 ngày 20:55",
+   "name": "[juno sofa]-Giảm 19K cho đơn hàng từ 1",
+   "content": "Giảm 19K cho đơn hàng từ 1.8 triệu.\nÁp dụng cho sản phẩm của juno sofa.\nMỗi khách hàng được sử dụng tối đa 1 lần.",
+   "link": "https://tiki.vn/cua-hang/juno-sofa?ref=sansandeals",
+   "aff_link": "https://go.isclix.com/deep_link/7056405346456083290/4348614231480407268?url=https%3A%2F%2Ftiki.vn%2Fcua-hang%2Fjuno-sofa%3Fref%3Dsansandeals",
+   "start_time": "2026/12/09 00:00",
+   "end_time": "2027/01/31",
+   "discount_value": 19000,
+   "discount_percentage": 0,
+   "max_value": 0,
+   "min_spend": 0,
+   "shop_id": 1363,
+   "observed_at": "2026-12-09T13:04:41.399Z",
+   "coupons": [
+    {
+     "coupon_code": "JUN19",
+     "coupon_desc": "Giảm 19K cho đơn hàng từ 1"
+    }
+   ]
+  },
+  {
+   "id": "tiki-79599066",
+   "merchant": "tikivn",
+   "campaign_id": "4348614231480407268",
+   "status": 1,
+   "time_left": "Còn 21 ngày 20:55",
+   "name": "[juno sofa]-Giảm 79K cho đơn hàng từ 2",
+   "content": "Giảm 79K cho đơn hàng từ 2.5 triệu.\nÁp dụng cho sản phẩm của juno sofa.\nMỗi khách hàng được sử dụng tối đa 1 lần.",
+   "link": "https://tiki.vn/cua-hang/juno-sofa?ref=sansandeals",
+   "aff_link": "https://go.isclix.com/deep_link/7056405346456083290/4348614231480407268?url=https%3A%2F%2Ftiki.vn%2Fcua-hang%2Fjuno-sofa%3Fref%3Dsansandeals",
+   "start_time": "2026/12/09 00:00",
+   "end_time": "2026/12/31",
+   "discount_value": 79000,
+   "discount_percentage": 0,
+   "max_value": 0,
+   "min_spend": 0,
+   "shop_id": 1363,
+   "observed_at": "2026-12-09T13:04:41.399Z",
+   "coupons": [
+    {
+     "coupon_code": "TUNDO79",
+     "coupon_desc": "Giảm 79K cho đơn hàng từ 2"
+    }
+   ]
+  },
+  {
+   "id": "tiki-78661702",
+   "merchant": "tikivn",
+   "campaign_id": "4348614231480407268",
+   "status": 1,
+   "time_left": "Còn 386 ngày 20:55",
+   "name": "[juno sofa]-Giảm 49K cho đơn hàng từ 3 triệu",
+   "content": "Giảm 49K cho đơn hàng từ 3 triệu.\nÁp dụng cho sản phẩm của juno sofa.\nMỗi khách hàng được sử dụng tối đa 1 lần.",
+   "link": "https://tiki.vn/cua-hang/juno-sofa?ref=sansandeals",
+   "aff_link": "https://go.isclix.com/deep_link/7056405346456083290/4348614231480407268?url=https%3A%2F%2Ftiki.vn%2Fcua-hang%2Fjuno-sofa%3Fref%3Dsansandeals",
+   "start_time": "2026/12/09 00:00",
+   "end_time": "2027/12/31",
+   "discount_value": 49000,
+   "discount_percentage": 0,
+   "max_value": 0,
+   "min_spend": 0,
+   "shop_id": 1363,
+   "observed_at": "2026-12-09T13:04:41.399Z",
+   "coupons": [
+    {
+     "coupon_code": "6K6UPWB5WQ",
+     "coupon_desc": "Giảm 49K cho đơn hàng từ 3 triệu"
+    }
+   ]
+  },
+  {
+   "id": "tiki-79581212",
+   "merchant": "tikivn",
+   "campaign_id": "4348614231480407268",
+   "status": 1,
+   "time_left": "Còn 52 ngày 20:55",
+   "name": "[juno sofa]-Giảm 39K cho đơn hàng từ 2",
+   "content": "Giảm 39K cho đơn hàng từ 2.3 triệu.\nÁp dụng cho sản phẩm của juno sofa.",
+   "link": "https://tiki.vn/cua-hang/juno-sofa?ref=sansandeals",
+   "aff_link": "https://go.isclix.com/deep_link/7056405346456083290/4348614231480407268?url=https%3A%2F%2Ftiki.vn%2Fcua-hang%2Fjuno-sofa%3Fref%3Dsansandeals",
+   "start_time": "2026/12/09 00:00",
+   "end_time": "2027/01/31",
+   "discount_value": 39000,
+   "discount_percentage": 0,
+   "max_value": 0,
+   "min_spend": 0,
+   "shop_id": 1363,
+   "observed_at": "2026-12-09T13:04:41.399Z",
+   "coupons": [
+    {
+     "coupon_code": "JUN39",
+     "coupon_desc": "Giảm 39K cho đơn hàng từ 2"
+    }
+   ]
+  },
+  {
+   "id": "tiki-79793031",
+   "merchant": "tikivn",
+   "campaign_id": "4348614231480407268",
+   "status": 1,
+   "time_left": "Còn 52 ngày 20:55",
+   "name": "[BG Việt Nam Official Store]-Giảm 15% tối đa 30K",
+   "content": "Giảm 15% tối đa 30K.\nÁp dụng cho sản phẩm của BG Việt Nam Official Store.",
+   "link": "https://tiki.vn/cua-hang/bg-viet-nam?ref=sansandeals",
+   "aff_link": "https://go.isclix.com/deep_link/7056405346456083290/4348614231480407268?url=https%3A%2F%2Ftiki.vn%2Fcua-hang%2Fbg-viet-nam%3Fref%3Dsansandeals",
+   "start_time": "2026/12/09 00:00",
+   "end_time": "2027/01/31",
+   "discount_value": 15,
+   "discount_percentage": 0,
+   "max_value": 0,
+   "min_spend": 0,
+   "shop_id": 1409,
+   "observed_at": "2026-12-09T13:04:41.399Z",
+   "coupons": [
+    {
+     "coupon_code": "VAB66ZNLE8",
+     "coupon_desc": "Giảm 15% tối đa 30K"
+    }
+   ]
+  },
+  {
+   "id": "tiki-46446588",
+   "merchant": "tikivn",
+   "campaign_id": "4348614231480407268",
+   "status": 1,
+   "time_left": "Còn 3277 ngày 18:54",
+   "name": "[Đại Nam Sport]-Giảm 15K cho đơn hàng từ 350K",
+   "content": "Giảm 15K cho đơn hàng từ 350K.\nÁp dụng cho sản phẩm của Đại Nam Sport.\nMỗi khách hàng được sử dụng tối đa 1 lần.",
+   "link": "https://tiki.vn/cua-hang/dai-nam-sport?ref=sansandeals",
+   "aff_link": "https://go.isclix.com/deep_link/7056405346456083290/4348614231480407268?url=https%3A%2F%2Ftiki.vn%2Fcua-hang%2Fdai-nam-sport%3Fref%3Dsansandeals",
+   "start_time": "2026/12/09 00:00",
+   "end_time": "2035/11/30",
+   "discount_value": 15000,
+   "discount_percentage": 0,
+   "max_value": 0,
+   "min_spend": 0,
+   "shop_id": 1691,
+   "observed_at": "2026-12-09T13:04:41.399Z",
+   "coupons": [
+    {
+     "coupon_code": "DNS003",
+     "coupon_desc": "Giảm 15K cho đơn hàng từ 350K"
+    }
+   ]
+  },
+  {
+   "id": "tiki-46446587",
+   "merchant": "tikivn",
+   "campaign_id": "4348614231480407268",
+   "status": 1,
+   "time_left": "Còn 2547 ngày 18:53",
+   "name": "[Đại Nam Sport]-Giảm 10K cho đơn hàng từ 250K",
+   "content": "Giảm 10K cho đơn hàng từ 250K.\nÁp dụng cho sản phẩm của Đại Nam Sport.\nMỗi khách hàng được sử dụng tối đa 1 lần.",
+   "link": "https://tiki.vn/cua-hang/dai-nam-sport?ref=sansandeals",
+   "aff_link": "https://go.isclix.com/deep_link/7056405346456083290/4348614231480407268?url=https%3A%2F%2Ftiki.vn%2Fcua-hang%2Fdai-nam-sport%3Fref%3Dsansandeals",
+   "start_time": "2026/12/09 00:00",
+   "end_time": "2033/11/30",
+   "discount_value": 10000,
+   "discount_percentage": 0,
+   "max_value": 0,
+   "min_spend": 0,
+   "shop_id": 1691,
+   "observed_at": "2026-12-09T13:04:41.399Z",
+   "coupons": [
+    {
+     "coupon_code": "DNS002",
+     "coupon_desc": "Giảm 10K cho đơn hàng từ 250K"
+    }
+   ]
+  },
+  {
+   "id": "tiki-79792965",
+   "merchant": "tikivn",
+   "campaign_id": "4348614231480407268",
+   "status": 1,
+   "time_left": "Còn 21 ngày 20:55",
+   "name": "[Tốc Độ 247]-Giảm 10K cho đơn hàng từ 190K",
+   "content": "Giảm 10K cho đơn hàng từ 190K.\nÁp dụng cho sản phẩm của Tốc Độ 247.",
+   "link": "https://tiki.vn/cua-hang/toc-do-247?ref=sansandeals",
+   "aff_link": "https://go.isclix.com/deep_link/7056405346456083290/4348614231480407268?url=https%3A%2F%2Ftiki.vn%2Fcua-hang%2Ftoc-do-247%3Fref%3Dsansandeals",
+   "start_time": "2026/12/09 00:00",
+   "end_time": "2026/12/31",
+   "discount_value": 10000,
+   "discount_percentage": 0,
+   "max_value": 0,
+   "min_spend": 0,
+   "shop_id": 2703,
+   "observed_at": "2026-12-09T13:04:41.399Z",
+   "coupons": [
+    {
+     "coupon_code": "O0Y8L5DCT0",
+     "coupon_desc": "Giảm 10K cho đơn hàng từ 190K"
+    }
+   ]
+  },
+  {
+   "id": "tiki-79792963",
+   "merchant": "tikivn",
+   "campaign_id": "4348614231480407268",
+   "status": 1,
+   "time_left": "Còn 21 ngày 20:55",
+   "name": "[Tốc Độ 247]-Giảm 15K cho đơn hàng từ 300K",
+   "content": "Giảm 15K cho đơn hàng từ 300K.\nÁp dụng cho sản phẩm của Tốc Độ 247.",
+   "link": "https://tiki.vn/cua-hang/toc-do-247?ref=sansandeals",
+   "aff_link": "https://go.isclix.com/deep_link/7056405346456083290/4348614231480407268?url=https%3A%2F%2Ftiki.vn%2Fcua-hang%2Ftoc-do-247%3Fref%3Dsansandeals",
+   "start_time": "2026/12/09 00:00",
+   "end_time": "2026/12/31",
+   "discount_value": 15000,
+   "discount_percentage": 0,
+   "max_value": 0,
+   "min_spend": 0,
+   "shop_id": 2703,
+   "observed_at": "2026-12-09T13:04:41.399Z",
+   "coupons": [
+    {
+     "coupon_code": "8YK73166DJ",
+     "coupon_desc": "Giảm 15K cho đơn hàng từ 300K"
+    }
+   ]
+  },
+  {
+   "id": "tiki-79236469",
+   "merchant": "tikivn",
+   "campaign_id": "4348614231480407268",
+   "status": 1,
+   "time_left": "Còn 111 ngày 20:55",
+   "name": "[GIVER BOOKS & MEDIA]-Giảm 6% tối đa 18K cho đơn hàng từ 249K",
+   "content": "Giảm 6% tối đa 18K cho đơn hàng từ 249K.\nÁp dụng cho sản phẩm của GIVER BOOKS & MEDIA.",
+   "link": "https://tiki.vn/cua-hang/giver-books?ref=sansandeals",
+   "aff_link": "https://go.isclix.com/deep_link/7056405346456083290/4348614231480407268?url=https%3A%2F%2Ftiki.vn%2Fcua-hang%2Fgiver-books%3Fref%3Dsansandeals",
+   "start_time": "2026/12/09 00:00",
+   "end_time": "2027/03/31",
+   "discount_value": 6,
+   "discount_percentage": 0,
+   "max_value": 0,
+   "min_spend": 0,
+   "shop_id": 2953,
+   "observed_at": "2026-12-09T13:04:41.399Z",
+   "coupons": [
+    {
+     "coupon_code": "GIVERCP",
+     "coupon_desc": "Giảm 6% tối đa 18K cho đơn hàng từ 249K"
+    }
+   ]
+  },
+  {
+   "id": "tiki-79591310",
+   "merchant": "tikivn",
+   "campaign_id": "4348614231480407268",
+   "status": 1,
+   "time_left": "Còn 386 ngày 20:55",
+   "name": "[GIVER BOOKS & MEDIA]-Giảm 8% tối đa 28K cho đơn hàng từ 349K",
+   "content": "Giảm 8% tối đa 28K cho đơn hàng từ 349K.\nÁp dụng cho sản phẩm của GIVER BOOKS & MEDIA.",
+   "link": "https://tiki.vn/cua-hang/giver-books?ref=sansandeals",
+   "aff_link": "https://go.isclix.com/deep_link/7056405346456083290/4348614231480407268?url=https%3A%2F%2Ftiki.vn%2Fcua-hang%2Fgiver-books%3Fref%3Dsansandeals",
+   "start_time": "2026/12/09 00:00",
+   "end_time": "2027/12/31",
+   "discount_value": 8,
+   "discount_percentage": 0,
+   "max_value": 0,
+   "min_spend": 0,
+   "shop_id": 2953,
+   "observed_at": "2026-12-09T13:04:41.399Z",
+   "coupons": [
+    {
+     "coupon_code": "GIVERSALE",
+     "coupon_desc": "Giảm 8% tối đa 28K cho đơn hàng từ 349K"
+    }
+   ]
+  },
+  {
+   "id": "tiki-47183795",
+   "merchant": "tikivn",
+   "campaign_id": "4348614231480407268",
+   "status": 1,
+   "time_left": "Còn 7 ngày 8:03",
+   "name": "[Bạc Hiểu Minh]-Giảm 10K cho đơn hàng từ 150K",
+   "content": "Giảm 10K cho đơn hàng từ 150K.\nÁp dụng cho sản phẩm của Bạc Hiểu Minh.",
+   "link": "https://tiki.vn/cua-hang/bac-hieu-minh?ref=sansandeals",
+   "aff_link": "https://go.isclix.com/deep_link/7056405346456083290/4348614231480407268?url=https%3A%2F%2Ftiki.vn%2Fcua-hang%2Fbac-hieu-minh%3Fref%3Dsansandeals",
+   "start_time": "2026/12/09 00:00",
+   "end_time": "2026/12/17",
+   "discount_value": 10000,
+   "discount_percentage": 0,
+   "max_value": 0,
+   "min_spend": 0,
+   "shop_id": 4565,
+   "observed_at": "2026-12-09T13:04:41.399Z",
+   "coupons": [
+    {
+     "coupon_code": "HIMI10K",
+     "coupon_desc": "Giảm 10K cho đơn hàng từ 150K"
+    }
+   ]
+  },
+  {
+   "id": "tiki-76862289",
+   "merchant": "tikivn",
+   "campaign_id": "4348614231480407268",
+   "status": 1,
+   "time_left": "Còn 1298 ngày 20:55",
+   "name": "[NeO Store]-Giảm 35K cho đơn hàng từ 1",
+   "content": "Giảm 35K cho đơn hàng từ 1.2 triệu.\nÁp dụng cho sản phẩm của NeO Store.\nMỗi khách hàng được sử dụng tối đa 1 lần.",
+   "link": "https://tiki.vn/cua-hang/neo-store?ref=sansandeals",
+   "aff_link": "https://go.isclix.com/deep_link/7056405346456083290/4348614231480407268?url=https%3A%2F%2Ftiki.vn%2Fcua-hang%2Fneo-store%3Fref%3Dsansandeals",
+   "start_time": "2026/12/09 00:00",
+   "end_time": "2030/06/30",
+   "discount_value": 35000,
+   "discount_percentage": 0,
+   "max_value": 0,
+   "min_spend": 0,
+   "shop_id": 5690,
+   "observed_at": "2026-12-09T13:04:41.399Z",
+   "coupons": [
+    {
+     "coupon_code": "MGIG35NG",
+     "coupon_desc": "Giảm 35K cho đơn hàng từ 1"
+    }
+   ]
+  },
+  {
+   "id": "tiki-79793875",
+   "merchant": "tikivn",
+   "campaign_id": "4348614231480407268",
+   "status": 1,
+   "time_left": "Còn 21 ngày 20:55",
+   "name": "[BRITA VIỆT NAM]-Giảm 10K",
+   "content": "Giảm 10K.\nÁp dụng cho sản phẩm của BRITA VIỆT NAM.\nMỗi khách hàng được sử dụng tối đa 1 lần.",
+   "link": "https://tiki.vn/cua-hang/brita-viet-nam?ref=sansandeals",
+   "aff_link": "https://go.isclix.com/deep_link/7056405346456083290/4348614231480407268?url=https%3A%2F%2Ftiki.vn%2Fcua-hang%2Fbrita-viet-nam%3Fref%3Dsansandeals",
+   "start_time": "2026/12/09 00:00",
+   "end_time": "2026/12/31",
+   "discount_value": 10000,
+   "discount_percentage": 0,
+   "max_value": 0,
+   "min_spend": 0,
+   "shop_id": 6916,
+   "observed_at": "2026-12-09T13:04:41.399Z",
+   "coupons": [
+    {
+     "coupon_code": "BRITA12T",
+     "coupon_desc": "Giảm 10K"
+    }
+   ]
+  },
+  {
+   "id": "tiki-79574184",
+   "merchant": "tikivn",
+   "campaign_id": "4348614231480407268",
+   "status": 1,
+   "time_left": "Còn 21 ngày 20:55",
+   "name": "[Alpha Books Official]-Giảm 15K cho đơn hàng từ 799K",
+   "content": "Giảm 15K cho đơn hàng từ 799K.\nÁp dụng cho sản phẩm của Alpha Books Official.\nMỗi khách hàng được sử dụng tối đa 3 lần.",
+   "link": "https://tiki.vn/cua-hang/alphabooks-official?ref=sansandeals",
+   "aff_link": "https://go.isclix.com/deep_link/7056405346456083290/4348614231480407268?url=https%3A%2F%2Ftiki.vn%2Fcua-hang%2Falphabooks-official%3Fref%3Dsansandeals",
+   "start_time": "2026/12/09 00:00",
+   "end_time": "2026/12/31",
+   "discount_value": 15000,
+   "discount_percentage": 0,
+   "max_value": 0,
+   "min_spend": 0,
+   "shop_id": 7247,
+   "observed_at": "2026-12-09T13:04:41.399Z",
+   "coupons": [
+    {
+     "coupon_code": "02CROW0C55",
+     "coupon_desc": "Giảm 15K cho đơn hàng từ 799K"
+    }
+   ]
+  },
+  {
+   "id": "tiki-79574185",
+   "merchant": "tikivn",
+   "campaign_id": "4348614231480407268",
+   "status": 1,
+   "time_left": "Còn 21 ngày 20:55",
+   "name": "[Alpha Books Official]-Giảm 7K cho đơn hàng từ 599K",
+   "content": "Giảm 7K cho đơn hàng từ 599K.\nÁp dụng cho sản phẩm của Alpha Books Official.\nMỗi khách hàng được sử dụng tối đa 3 lần.",
+   "link": "https://tiki.vn/cua-hang/alphabooks-official?ref=sansandeals",
+   "aff_link": "https://go.isclix.com/deep_link/7056405346456083290/4348614231480407268?url=https%3A%2F%2Ftiki.vn%2Fcua-hang%2Falphabooks-official%3Fref%3Dsansandeals",
+   "start_time": "2026/12/09 00:00",
+   "end_time": "2026/12/31",
+   "discount_value": 7000,
+   "discount_percentage": 0,
+   "max_value": 0,
+   "min_spend": 0,
+   "shop_id": 7247,
+   "observed_at": "2026-12-09T13:04:41.399Z",
+   "coupons": [
+    {
+     "coupon_code": "CQ4MYYRTHV",
+     "coupon_desc": "Giảm 7K cho đơn hàng từ 599K"
+    }
+   ]
+  },
+  {
+   "id": "tiki-77739829",
+   "merchant": "tikivn",
+   "campaign_id": "4348614231480407268",
+   "status": 1,
+   "time_left": "Còn 268 ngày 20:55",
+   "name": "[Shalla]-Giảm 50K cho đơn hàng từ 500K",
+   "content": "Giảm 50K cho đơn hàng từ 500K.\nÁp dụng cho sản phẩm của Shalla.",
+   "link": "https://tiki.vn/cua-hang/shalla?ref=sansandeals",
+   "aff_link": "https://go.isclix.com/deep_link/7056405346456083290/4348614231480407268?url=https%3A%2F%2Ftiki.vn%2Fcua-hang%2Fshalla%3Fref%3Dsansandeals",
+   "start_time": "2026/12/09 00:00",
+   "end_time": "2027/09/04",
+   "discount_value": 50000,
+   "discount_percentage": 0,
+   "max_value": 0,
+   "min_spend": 0,
+   "shop_id": 7637,
+   "observed_at": "2026-12-09T13:04:41.399Z",
+   "coupons": [
+    {
+     "coupon_code": "BG540",
+     "coupon_desc": "Giảm 50K cho đơn hàng từ 500K"
+    }
+   ]
+  },
+  {
+   "id": "tiki-79780185",
+   "merchant": "tikivn",
+   "campaign_id": "4348614231480407268",
+   "status": 1,
+   "time_left": "Còn 21 ngày 20:55",
+   "name": "[Miley Lingerie]-Giảm 7% tối đa 100K cho đơn hàng từ 199K",
+   "content": "Giảm 7% tối đa 100K cho đơn hàng từ 199K.\nÁp dụng cho sản phẩm của Miley Lingerie.\nMỗi khách hàng được sử dụng tối đa 5 lần.",
+   "link": "https://tiki.vn/cua-hang/miley-lingerie?ref=sansandeals",
+   "aff_link": "https://go.isclix.com/deep_link/7056405346456083290/4348614231480407268?url=https%3A%2F%2Ftiki.vn%2Fcua-hang%2Fmiley-lingerie%3Fref%3Dsansandeals",
+   "start_time": "2026/12/09 00:00",
+   "end_time": "2026/12/31",
+   "discount_value": 7,
+   "discount_percentage": 0,
+   "max_value": 0,
+   "min_spend": 0,
+   "shop_id": 8827,
+   "observed_at": "2026-12-09T13:04:41.399Z",
+   "coupons": [
+    {
+     "coupon_code": "MILEYY100",
+     "coupon_desc": "Giảm 7% tối đa 100K cho đơn hàng từ 199K"
+    }
+   ]
+  },
+  {
+   "id": "tiki-79650804",
+   "merchant": "tikivn",
+   "campaign_id": "4348614231480407268",
+   "status": 1,
+   "time_left": "Còn 21 ngày 20:55",
+   "name": "[Miley Lingerie]-Giảm 35K cho đơn hàng từ 399K",
+   "content": "Giảm 35K cho đơn hàng từ 399K.\nÁp dụng cho sản phẩm của Miley Lingerie.",
+   "link": "https://tiki.vn/cua-hang/miley-lingerie?ref=sansandeals",
+   "aff_link": "https://go.isclix.com/deep_link/7056405346456083290/4348614231480407268?url=https%3A%2F%2Ftiki.vn%2Fcua-hang%2Fmiley-lingerie%3Fref%3Dsansandeals",
+   "start_time": "2026/12/09 00:00",
+   "end_time": "2026/12/31",
+   "discount_value": 35000,
+   "discount_percentage": 0,
+   "max_value": 0,
+   "min_spend": 0,
+   "shop_id": 8827,
+   "observed_at": "2026-12-09T13:04:41.399Z",
+   "coupons": [
+    {
+     "coupon_code": "399K35K",
+     "coupon_desc": "Giảm 35K cho đơn hàng từ 399K"
+    }
+   ]
+  },
+  {
+   "id": "tiki-79590623",
+   "merchant": "tikivn",
+   "campaign_id": "4348614231480407268",
+   "status": 1,
+   "time_left": "Còn 111 ngày 20:55",
+   "name": "[AUCOSTA]-Giảm 10K cho đơn hàng từ 150K",
+   "content": "Giảm 10K cho đơn hàng từ 150K.\nÁp dụng cho sản phẩm của AUCOSTA.",
+   "link": "https://tiki.vn/cua-hang/aucosta?ref=sansandeals",
+   "aff_link": "https://go.isclix.com/deep_link/7056405346456083290/4348614231480407268?url=https%3A%2F%2Ftiki.vn%2Fcua-hang%2Faucosta%3Fref%3Dsansandeals",
+   "start_time": "2026/12/09 00:00",
+   "end_time": "2027/03/31",
+   "discount_value": 10000,
+   "discount_percentage": 0,
+   "max_value": 0,
+   "min_spend": 0,
+   "shop_id": 9612,
+   "observed_at": "2026-12-09T13:04:41.399Z",
+   "coupons": [
+    {
+     "coupon_code": "NEW2026",
+     "coupon_desc": "Giảm 10K cho đơn hàng từ 150K"
+    }
+   ]
+  },
+  {
+   "id": "tiki-79792293",
+   "merchant": "tikivn",
+   "campaign_id": "4348614231480407268",
+   "status": 1,
+   "time_left": "Còn 202 ngày 20:55",
+   "name": "[MuaMuaOnline]-Giảm 10K cho đơn hàng từ 259K",
+   "content": "Giảm 10K cho đơn hàng từ 259K.\nÁp dụng cho sản phẩm của MuaMuaOnline.\nMỗi khách hàng được sử dụng tối đa 1 lần.",
+   "link": "https://tiki.vn/cua-hang/muamuaonline?ref=sansandeals",
+   "aff_link": "https://go.isclix.com/deep_link/7056405346456083290/4348614231480407268?url=https%3A%2F%2Ftiki.vn%2Fcua-hang%2Fmuamuaonline%3Fref%3Dsansandeals",
+   "start_time": "2026/12/09 00:00",
+   "end_time": "2027/06/30",
+   "discount_value": 10000,
+   "discount_percentage": 0,
+   "max_value": 0,
+   "min_spend": 0,
+   "shop_id": 10889,
+   "observed_at": "2026-12-09T13:04:41.399Z",
+   "coupons": [
+    {
+     "coupon_code": "10K259KK",
+     "coupon_desc": "Giảm 10K cho đơn hàng từ 259K"
+    }
+   ]
+  },
+  {
+   "id": "tiki-79587852",
+   "merchant": "tikivn",
+   "campaign_id": "4348614231480407268",
+   "status": 1,
+   "time_left": "Còn 21 ngày 20:55",
+   "name": "[nolulu shop]-Giảm 30K cho đơn hàng từ 600K",
+   "content": "Giảm 30K cho đơn hàng từ 600K.\nÁp dụng cho sản phẩm của nolulu shop.\nMỗi khách hàng được sử dụng tối đa 1 lần.",
+   "link": "https://tiki.vn/cua-hang/nolulu-shop?ref=sansandeals",
+   "aff_link": "https://go.isclix.com/deep_link/7056405346456083290/4348614231480407268?url=https%3A%2F%2Ftiki.vn%2Fcua-hang%2Fnolulu-shop%3Fref%3Dsansandeals",
+   "start_time": "2026/12/09 00:00",
+   "end_time": "2026/12/31",
+   "discount_value": 30000,
+   "discount_percentage": 0,
+   "max_value": 0,
+   "min_spend": 0,
+   "shop_id": 16412,
+   "observed_at": "2026-12-09T13:04:41.399Z",
+   "coupons": [
+    {
+     "coupon_code": "30KNOLULU",
+     "coupon_desc": "Giảm 30K cho đơn hàng từ 600K"
+    }
+   ]
+  },
+  {
+   "id": "tiki-77828622",
+   "merchant": "tikivn",
+   "campaign_id": "4348614231480407268",
+   "status": 1,
+   "time_left": "Còn 1117 ngày 20:55",
+   "name": "[Tin Học Hoàng Kim]-Giảm 10K cho đơn hàng từ 200K",
+   "content": "Giảm 10K cho đơn hàng từ 200K.\nÁp dụng cho sản phẩm của Tin Học Hoàng Kim.",
+   "link": "https://tiki.vn/cua-hang/tin-hoc-hoang-kim?ref=sansandeals",
+   "aff_link": "https://go.isclix.com/deep_link/7056405346456083290/4348614231480407268?url=https%3A%2F%2Ftiki.vn%2Fcua-hang%2Ftin-hoc-hoang-kim%3Fref%3Dsansandeals",
+   "start_time": "2026/12/09 00:00",
+   "end_time": "2029/12/31",
+   "discount_value": 10000,
+   "discount_percentage": 0,
+   "max_value": 0,
+   "min_spend": 0,
+   "shop_id": 26446,
+   "observed_at": "2026-12-09T13:04:41.399Z",
+   "coupons": [
+    {
+     "coupon_code": "HKIM10",
+     "coupon_desc": "Giảm 10K cho đơn hàng từ 200K"
+    }
+   ]
+  },
+  {
+   "id": "tiki-77828624",
+   "merchant": "tikivn",
+   "campaign_id": "4348614231480407268",
+   "status": 1,
+   "time_left": "Còn 1117 ngày 20:55",
+   "name": "[Tin Học Hoàng Kim]-Giảm 15K cho đơn hàng từ 350K",
+   "content": "Giảm 15K cho đơn hàng từ 350K.\nÁp dụng cho sản phẩm của Tin Học Hoàng Kim.",
+   "link": "https://tiki.vn/cua-hang/tin-hoc-hoang-kim?ref=sansandeals",
+   "aff_link": "https://go.isclix.com/deep_link/7056405346456083290/4348614231480407268?url=https%3A%2F%2Ftiki.vn%2Fcua-hang%2Ftin-hoc-hoang-kim%3Fref%3Dsansandeals",
+   "start_time": "2026/12/09 00:00",
+   "end_time": "2029/12/31",
+   "discount_value": 15000,
+   "discount_percentage": 0,
+   "max_value": 0,
+   "min_spend": 0,
+   "shop_id": 26446,
+   "observed_at": "2026-12-09T13:04:41.399Z",
+   "coupons": [
+    {
+     "coupon_code": "HKIM15",
+     "coupon_desc": "Giảm 15K cho đơn hàng từ 350K"
+    }
+   ]
+  },
+  {
+   "id": "tiki-77828625",
+   "merchant": "tikivn",
+   "campaign_id": "4348614231480407268",
+   "status": 1,
+   "time_left": "Còn 1117 ngày 20:55",
+   "name": "[Tin Học Hoàng Kim]-Giảm 20K cho đơn hàng từ 500K",
+   "content": "Giảm 20K cho đơn hàng từ 500K.\nÁp dụng cho sản phẩm của Tin Học Hoàng Kim.",
+   "link": "https://tiki.vn/cua-hang/tin-hoc-hoang-kim?ref=sansandeals",
+   "aff_link": "https://go.isclix.com/deep_link/7056405346456083290/4348614231480407268?url=https%3A%2F%2Ftiki.vn%2Fcua-hang%2Ftin-hoc-hoang-kim%3Fref%3Dsansandeals",
+   "start_time": "2026/12/09 00:00",
+   "end_time": "2029/12/31",
    "discount_value": 20000,
-   "observed_at": "2026-11-07T10:00:00.000Z",
+   "discount_percentage": 0,
+   "max_value": 0,
+   "min_spend": 0,
+   "shop_id": 26446,
+   "observed_at": "2026-12-09T13:04:41.399Z",
    "coupons": [
     {
-     "coupon_code": "TESTONLY_LZPENDING"
+     "coupon_code": "HKIM20",
+     "coupon_desc": "Giảm 20K cho đơn hàng từ 500K"
+    }
+   ]
+  },
+  {
+   "id": "tiki-69111945",
+   "merchant": "tikivn",
+   "campaign_id": "4348614231480407268",
+   "status": 1,
+   "time_left": "Còn 20 ngày 20:55",
+   "name": "[Phukien360]-Giảm 10K cho đơn hàng từ 799K",
+   "content": "Giảm 10K cho đơn hàng từ 799K.\nÁp dụng cho sản phẩm của Phukien360.",
+   "link": "https://tiki.vn/cua-hang/phukien360?ref=sansandeals",
+   "aff_link": "https://go.isclix.com/deep_link/7056405346456083290/4348614231480407268?url=https%3A%2F%2Ftiki.vn%2Fcua-hang%2Fphukien360%3Fref%3Dsansandeals",
+   "start_time": "2026/12/09 00:00",
+   "end_time": "2026/12/30",
+   "discount_value": 10000,
+   "discount_percentage": 0,
+   "max_value": 0,
+   "min_spend": 0,
+   "shop_id": 29693,
+   "observed_at": "2026-12-09T13:04:41.399Z",
+   "coupons": [
+    {
+     "coupon_code": "SHOPPK10K",
+     "coupon_desc": "Giảm 10K cho đơn hàng từ 799K"
+    }
+   ]
+  },
+  {
+   "id": "tiki-69112060",
+   "merchant": "tikivn",
+   "campaign_id": "4348614231480407268",
+   "status": 1,
+   "time_left": "Còn 20 ngày 20:55",
+   "name": "[Phukien360]-Giảm 15K cho đơn hàng từ 1",
+   "content": "Giảm 15K cho đơn hàng từ 1.5 triệu.\nÁp dụng cho sản phẩm của Phukien360.",
+   "link": "https://tiki.vn/cua-hang/phukien360?ref=sansandeals",
+   "aff_link": "https://go.isclix.com/deep_link/7056405346456083290/4348614231480407268?url=https%3A%2F%2Ftiki.vn%2Fcua-hang%2Fphukien360%3Fref%3Dsansandeals",
+   "start_time": "2026/12/09 00:00",
+   "end_time": "2026/12/30",
+   "discount_value": 15000,
+   "discount_percentage": 0,
+   "max_value": 0,
+   "min_spend": 0,
+   "shop_id": 29693,
+   "observed_at": "2026-12-09T13:04:41.399Z",
+   "coupons": [
+    {
+     "coupon_code": "SHOPPK15K",
+     "coupon_desc": "Giảm 15K cho đơn hàng từ 1"
+    }
+   ]
+  },
+  {
+   "id": "tiki-78331179",
+   "merchant": "tikivn",
+   "campaign_id": "4348614231480407268",
+   "status": 1,
+   "time_left": "Còn 288 ngày 20:55",
+   "name": "[Danido Store]-Giảm 9K cho đơn hàng từ 489K",
+   "content": "Giảm 9K cho đơn hàng từ 489K.\nÁp dụng cho sản phẩm của Danido Store.\nMỗi khách hàng được sử dụng tối đa 1 lần.",
+   "link": "https://tiki.vn/cua-hang/danido-store?ref=sansandeals",
+   "aff_link": "https://go.isclix.com/deep_link/7056405346456083290/4348614231480407268?url=https%3A%2F%2Ftiki.vn%2Fcua-hang%2Fdanido-store%3Fref%3Dsansandeals",
+   "start_time": "2026/12/09 00:00",
+   "end_time": "2027/09/24",
+   "discount_value": 9000,
+   "discount_percentage": 0,
+   "max_value": 0,
+   "min_spend": 0,
+   "shop_id": 34473,
+   "observed_at": "2026-12-09T13:04:41.399Z",
+   "coupons": [
+    {
+     "coupon_code": "DANI9KALL",
+     "coupon_desc": "Giảm 9K cho đơn hàng từ 489K"
+    }
+   ]
+  },
+  {
+   "id": "tiki-78331183",
+   "merchant": "tikivn",
+   "campaign_id": "4348614231480407268",
+   "status": 1,
+   "time_left": "Còn 1289 ngày 20:55",
+   "name": "[Danido Store]-Giảm 6K cho đơn hàng từ 215K",
+   "content": "Giảm 6K cho đơn hàng từ 215K.\nÁp dụng cho sản phẩm của Danido Store.\nMỗi khách hàng được sử dụng tối đa 1 lần.",
+   "link": "https://tiki.vn/cua-hang/danido-store?ref=sansandeals",
+   "aff_link": "https://go.isclix.com/deep_link/7056405346456083290/4348614231480407268?url=https%3A%2F%2Ftiki.vn%2Fcua-hang%2Fdanido-store%3Fref%3Dsansandeals",
+   "start_time": "2026/12/09 00:00",
+   "end_time": "2030/06/21",
+   "discount_value": 6000,
+   "discount_percentage": 0,
+   "max_value": 0,
+   "min_spend": 0,
+   "shop_id": 34473,
+   "observed_at": "2026-12-09T13:04:41.399Z",
+   "coupons": [
+    {
+     "coupon_code": "DANI6KALL",
+     "coupon_desc": "Giảm 6K cho đơn hàng từ 215K"
+    }
+   ]
+  },
+  {
+   "id": "tiki-78331184",
+   "merchant": "tikivn",
+   "campaign_id": "4348614231480407268",
+   "status": 1,
+   "time_left": "Còn 2759 ngày 20:55",
+   "name": "[Danido Store]-Giảm 25K cho đơn hàng từ 650K",
+   "content": "Giảm 25K cho đơn hàng từ 650K.\nÁp dụng cho sản phẩm của Danido Store.\nMỗi khách hàng được sử dụng tối đa 1 lần.",
+   "link": "https://tiki.vn/cua-hang/danido-store?ref=sansandeals",
+   "aff_link": "https://go.isclix.com/deep_link/7056405346456083290/4348614231480407268?url=https%3A%2F%2Ftiki.vn%2Fcua-hang%2Fdanido-store%3Fref%3Dsansandeals",
+   "start_time": "2026/12/09 00:00",
+   "end_time": "2034/06/30",
+   "discount_value": 25000,
+   "discount_percentage": 0,
+   "max_value": 0,
+   "min_spend": 0,
+   "shop_id": 34473,
+   "observed_at": "2026-12-09T13:04:41.399Z",
+   "coupons": [
+    {
+     "coupon_code": "DANI25KALL",
+     "coupon_desc": "Giảm 25K cho đơn hàng từ 650K"
+    }
+   ]
+  },
+  {
+   "id": "tiki-79579372",
+   "merchant": "tikivn",
+   "campaign_id": "4348614231480407268",
+   "status": 1,
+   "time_left": "Còn 21 ngày 20:55",
+   "name": "[Godaptsunny]-Giảm 20K cho đơn hàng từ 180K",
+   "content": "Giảm 20K cho đơn hàng từ 180K.\nÁp dụng cho sản phẩm của Godaptsunny.",
+   "link": "https://tiki.vn/cua-hang/godaptsunny?ref=sansandeals",
+   "aff_link": "https://go.isclix.com/deep_link/7056405346456083290/4348614231480407268?url=https%3A%2F%2Ftiki.vn%2Fcua-hang%2Fgodaptsunny%3Fref%3Dsansandeals",
+   "start_time": "2026/12/09 00:00",
+   "end_time": "2026/12/31",
+   "discount_value": 20000,
+   "discount_percentage": 0,
+   "max_value": 0,
+   "min_spend": 0,
+   "shop_id": 35073,
+   "observed_at": "2026-12-09T13:04:41.399Z",
+   "coupons": [
+    {
+     "coupon_code": "SUNNY2026",
+     "coupon_desc": "Giảm 20K cho đơn hàng từ 180K"
+    }
+   ]
+  },
+  {
+   "id": "tiki-79579371",
+   "merchant": "tikivn",
+   "campaign_id": "4348614231480407268",
+   "status": 1,
+   "time_left": "Còn 21 ngày 20:55",
+   "name": "[Godaptsunny]-Giảm 50K cho đơn hàng từ 1 triệu",
+   "content": "Giảm 50K cho đơn hàng từ 1 triệu.\nÁp dụng cho sản phẩm của Godaptsunny.",
+   "link": "https://tiki.vn/cua-hang/godaptsunny?ref=sansandeals",
+   "aff_link": "https://go.isclix.com/deep_link/7056405346456083290/4348614231480407268?url=https%3A%2F%2Ftiki.vn%2Fcua-hang%2Fgodaptsunny%3Fref%3Dsansandeals",
+   "start_time": "2026/12/09 00:00",
+   "end_time": "2026/12/31",
+   "discount_value": 50000,
+   "discount_percentage": 0,
+   "max_value": 0,
+   "min_spend": 0,
+   "shop_id": 35073,
+   "observed_at": "2026-12-09T13:04:41.399Z",
+   "coupons": [
+    {
+     "coupon_code": "S2026G50K",
+     "coupon_desc": "Giảm 50K cho đơn hàng từ 1 triệu"
+    }
+   ]
+  },
+  {
+   "id": "tiki-79579370",
+   "merchant": "tikivn",
+   "campaign_id": "4348614231480407268",
+   "status": 1,
+   "time_left": "Còn 21 ngày 20:55",
+   "name": "[Godaptsunny]-Giảm 100K cho đơn hàng từ 4 triệu",
+   "content": "Giảm 100K cho đơn hàng từ 4 triệu.\nÁp dụng cho sản phẩm của Godaptsunny.",
+   "link": "https://tiki.vn/cua-hang/godaptsunny?ref=sansandeals",
+   "aff_link": "https://go.isclix.com/deep_link/7056405346456083290/4348614231480407268?url=https%3A%2F%2Ftiki.vn%2Fcua-hang%2Fgodaptsunny%3Fref%3Dsansandeals",
+   "start_time": "2026/12/09 00:00",
+   "end_time": "2026/12/31",
+   "discount_value": 100000,
+   "discount_percentage": 0,
+   "max_value": 0,
+   "min_spend": 0,
+   "shop_id": 35073,
+   "observed_at": "2026-12-09T13:04:41.399Z",
+   "coupons": [
+    {
+     "coupon_code": "S100N",
+     "coupon_desc": "Giảm 100K cho đơn hàng từ 4 triệu"
+    }
+   ]
+  },
+  {
+   "id": "tiki-79602390",
+   "merchant": "tikivn",
+   "campaign_id": "4348614231480407268",
+   "status": 1,
+   "time_left": "Còn 21 ngày 20:55",
+   "name": "[Mai Lee House]-Giảm 5",
+   "content": "Giảm 5.1K cho đơn hàng từ 229K.\nÁp dụng cho sản phẩm của Mai Lee House.",
+   "link": "https://tiki.vn/cua-hang/mai-lee-house?ref=sansandeals",
+   "aff_link": "https://go.isclix.com/deep_link/7056405346456083290/4348614231480407268?url=https%3A%2F%2Ftiki.vn%2Fcua-hang%2Fmai-lee-house%3Fref%3Dsansandeals",
+   "start_time": "2026/12/09 00:00",
+   "end_time": "2026/12/31",
+   "discount_value": 5111,
+   "discount_percentage": 0,
+   "max_value": 0,
+   "min_spend": 0,
+   "shop_id": 40660,
+   "observed_at": "2026-12-09T13:04:41.399Z",
+   "coupons": [
+    {
+     "coupon_code": "GGMLH5XXX",
+     "coupon_desc": "Giảm 5"
+    }
+   ]
+  },
+  {
+   "id": "tiki-79602391",
+   "merchant": "tikivn",
+   "campaign_id": "4348614231480407268",
+   "status": 1,
+   "time_left": "Còn 21 ngày 20:55",
+   "name": "[Mai Lee House]-Giảm 7K cho đơn hàng từ 359K",
+   "content": "Giảm 7K cho đơn hàng từ 359K.\nÁp dụng cho sản phẩm của Mai Lee House.",
+   "link": "https://tiki.vn/cua-hang/mai-lee-house?ref=sansandeals",
+   "aff_link": "https://go.isclix.com/deep_link/7056405346456083290/4348614231480407268?url=https%3A%2F%2Ftiki.vn%2Fcua-hang%2Fmai-lee-house%3Fref%3Dsansandeals",
+   "start_time": "2026/12/09 00:00",
+   "end_time": "2026/12/31",
+   "discount_value": 7001,
+   "discount_percentage": 0,
+   "max_value": 0,
+   "min_spend": 0,
+   "shop_id": 40660,
+   "observed_at": "2026-12-09T13:04:41.399Z",
+   "coupons": [
+    {
+     "coupon_code": "GGMLH7777",
+     "coupon_desc": "Giảm 7K cho đơn hàng từ 359K"
+    }
+   ]
+  },
+  {
+   "id": "tiki-79602392",
+   "merchant": "tikivn",
+   "campaign_id": "4348614231480407268",
+   "status": 1,
+   "time_left": "Còn 21 ngày 20:55",
+   "name": "[Mai Lee House]-Giảm 11K cho đơn hàng từ 499K",
+   "content": "Giảm 11K cho đơn hàng từ 499K.\nÁp dụng cho sản phẩm của Mai Lee House.",
+   "link": "https://tiki.vn/cua-hang/mai-lee-house?ref=sansandeals",
+   "aff_link": "https://go.isclix.com/deep_link/7056405346456083290/4348614231480407268?url=https%3A%2F%2Ftiki.vn%2Fcua-hang%2Fmai-lee-house%3Fref%3Dsansandeals",
+   "start_time": "2026/12/09 00:00",
+   "end_time": "2026/12/31",
+   "discount_value": 11001,
+   "discount_percentage": 0,
+   "max_value": 0,
+   "min_spend": 0,
+   "shop_id": 40660,
+   "observed_at": "2026-12-09T13:04:43.860Z",
+   "coupons": [
+    {
+     "coupon_code": "GGMLEH1111",
+     "coupon_desc": "Giảm 11K cho đơn hàng từ 499K"
+    }
+   ]
+  },
+  {
+   "id": "tiki-70821911",
+   "merchant": "tikivn",
+   "campaign_id": "4348614231480407268",
+   "status": 1,
+   "time_left": "Còn 5590 ngày 20:55",
+   "name": "[DONA Thời Trang]-Giảm 11% tối đa 22K cho đơn hàng từ 200K",
+   "content": "Giảm 11% tối đa 22K cho đơn hàng từ 200K.\nÁp dụng cho sản phẩm của DONA Thời Trang.",
+   "link": "https://tiki.vn/cua-hang/dona-thoi-trang?ref=sansandeals",
+   "aff_link": "https://go.isclix.com/deep_link/7056405346456083290/4348614231480407268?url=https%3A%2F%2Ftiki.vn%2Fcua-hang%2Fdona-thoi-trang%3Fref%3Dsansandeals",
+   "start_time": "2026/12/09 00:00",
+   "end_time": "2042/03/31",
+   "discount_value": 11,
+   "discount_percentage": 0,
+   "max_value": 0,
+   "min_spend": 0,
+   "shop_id": 40888,
+   "observed_at": "2026-12-09T13:04:43.860Z",
+   "coupons": [
+    {
+     "coupon_code": "DONAFLR22",
+     "coupon_desc": "Giảm 11% tối đa 22K cho đơn hàng từ 200K"
+    }
+   ]
+  },
+  {
+   "id": "tiki-77550986",
+   "merchant": "tikivn",
+   "campaign_id": "4348614231480407268",
+   "status": 1,
+   "time_left": "Còn 5315 ngày 20:55",
+   "name": "[DONA Thời Trang]-Giảm 30K cho đơn hàng từ 499K",
+   "content": "Giảm 30K cho đơn hàng từ 499K.\nÁp dụng cho sản phẩm của DONA Thời Trang.",
+   "link": "https://tiki.vn/cua-hang/dona-thoi-trang?ref=sansandeals",
+   "aff_link": "https://go.isclix.com/deep_link/7056405346456083290/4348614231480407268?url=https%3A%2F%2Ftiki.vn%2Fcua-hang%2Fdona-thoi-trang%3Fref%3Dsansandeals",
+   "start_time": "2026/12/09 00:00",
+   "end_time": "2041/06/29",
+   "discount_value": 30000,
+   "discount_percentage": 0,
+   "max_value": 0,
+   "min_spend": 0,
+   "shop_id": 40888,
+   "observed_at": "2026-12-09T13:04:43.860Z",
+   "coupons": [
+    {
+     "coupon_code": "DONA30",
+     "coupon_desc": "Giảm 30K cho đơn hàng từ 499K"
+    }
+   ]
+  },
+  {
+   "id": "tiki-77551040",
+   "merchant": "tikivn",
+   "campaign_id": "4348614231480407268",
+   "status": 1,
+   "time_left": "Còn 6106 ngày 20:55",
+   "name": "[DONA Thời Trang]-Giảm 50K cho đơn hàng từ 699K",
+   "content": "Giảm 50K cho đơn hàng từ 699K.\nÁp dụng cho sản phẩm của DONA Thời Trang.",
+   "link": "https://tiki.vn/cua-hang/dona-thoi-trang?ref=sansandeals",
+   "aff_link": "https://go.isclix.com/deep_link/7056405346456083290/4348614231480407268?url=https%3A%2F%2Ftiki.vn%2Fcua-hang%2Fdona-thoi-trang%3Fref%3Dsansandeals",
+   "start_time": "2026/12/09 00:00",
+   "end_time": "2043/08/29",
+   "discount_value": 50000,
+   "discount_percentage": 0,
+   "max_value": 0,
+   "min_spend": 0,
+   "shop_id": 40888,
+   "observed_at": "2026-12-09T13:04:43.860Z",
+   "coupons": [
+    {
+     "coupon_code": "DONA50",
+     "coupon_desc": "Giảm 50K cho đơn hàng từ 699K"
+    }
+   ]
+  },
+  {
+   "id": "tiki-79602883",
+   "merchant": "tikivn",
+   "campaign_id": "4348614231480407268",
+   "status": 1,
+   "time_left": "Còn 264 ngày 20:55",
+   "name": "[DAMAS Official Store]-Giảm 15K cho đơn hàng từ 399K",
+   "content": "Giảm 15K cho đơn hàng từ 399K.\nÁp dụng cho sản phẩm của DAMAS Official Store.\nMỗi khách hàng được sử dụng tối đa 1 lần.",
+   "link": "https://tiki.vn/cua-hang/damas-official-store-?ref=sansandeals",
+   "aff_link": "https://go.isclix.com/deep_link/7056405346456083290/4348614231480407268?url=https%3A%2F%2Ftiki.vn%2Fcua-hang%2Fdamas-official-store-%3Fref%3Dsansandeals",
+   "start_time": "2026/12/09 00:00",
+   "end_time": "2027/08/31",
+   "discount_value": 15000,
+   "discount_percentage": 0,
+   "max_value": 0,
+   "min_spend": 0,
+   "shop_id": 44857,
+   "observed_at": "2026-12-09T13:04:43.860Z",
+   "coupons": [
+    {
+     "coupon_code": "OWBFZXSMXD",
+     "coupon_desc": "Giảm 15K cho đơn hàng từ 399K"
+    }
+   ]
+  },
+  {
+   "id": "tiki-79793127",
+   "merchant": "tikivn",
+   "campaign_id": "4348614231480407268",
+   "status": 1,
+   "time_left": "Còn 111 ngày 20:55",
+   "name": "[DAMAS Official Store]-Giảm 10K cho đơn hàng từ 299K",
+   "content": "Giảm 10K cho đơn hàng từ 299K.\nÁp dụng cho sản phẩm của DAMAS Official Store.\nMỗi khách hàng được sử dụng tối đa 1 lần.",
+   "link": "https://tiki.vn/cua-hang/damas-official-store-?ref=sansandeals",
+   "aff_link": "https://go.isclix.com/deep_link/7056405346456083290/4348614231480407268?url=https%3A%2F%2Ftiki.vn%2Fcua-hang%2Fdamas-official-store-%3Fref%3Dsansandeals",
+   "start_time": "2026/12/09 00:00",
+   "end_time": "2027/03/31",
+   "discount_value": 10000,
+   "discount_percentage": 0,
+   "max_value": 0,
+   "min_spend": 0,
+   "shop_id": 44857,
+   "observed_at": "2026-12-09T13:04:43.860Z",
+   "coupons": [
+    {
+     "coupon_code": "XGCGHT45X2",
+     "coupon_desc": "Giảm 10K cho đơn hàng từ 299K"
+    }
+   ]
+  },
+  {
+   "id": "tiki-79793947",
+   "merchant": "tikivn",
+   "campaign_id": "4348614231480407268",
+   "status": 1,
+   "time_left": "Còn 21 ngày 20:55",
+   "name": "[Nhà sách Fahasa]-Giảm 10K cho đơn hàng từ 199K",
+   "content": "Giảm 10K cho đơn hàng từ 199K.\nÁp dụng cho sản phẩm của Nhà sách Fahasa.",
+   "link": "https://tiki.vn/cua-hang/nha-sach-fahasa?ref=sansandeals",
+   "aff_link": "https://go.isclix.com/deep_link/7056405346456083290/4348614231480407268?url=https%3A%2F%2Ftiki.vn%2Fcua-hang%2Fnha-sach-fahasa%3Fref%3Dsansandeals",
+   "start_time": "2026/12/09 00:00",
+   "end_time": "2026/12/31",
+   "discount_value": 10000,
+   "discount_percentage": 0,
+   "max_value": 0,
+   "min_spend": 0,
+   "shop_id": 53660,
+   "observed_at": "2026-12-09T13:04:43.860Z",
+   "coupons": [
+    {
+     "coupon_code": "26FHST12D",
+     "coupon_desc": "Giảm 10K cho đơn hàng từ 199K"
+    }
+   ]
+  },
+  {
+   "id": "tiki-79794028",
+   "merchant": "tikivn",
+   "campaign_id": "4348614231480407268",
+   "status": 1,
+   "time_left": "Còn 21 ngày 20:55",
+   "name": "[Nhà sách Fahasa]-Giảm 30K cho đơn hàng từ 399K",
+   "content": "Giảm 30K cho đơn hàng từ 399K.\nÁp dụng cho sản phẩm của Nhà sách Fahasa.",
+   "link": "https://tiki.vn/cua-hang/nha-sach-fahasa?ref=sansandeals",
+   "aff_link": "https://go.isclix.com/deep_link/7056405346456083290/4348614231480407268?url=https%3A%2F%2Ftiki.vn%2Fcua-hang%2Fnha-sach-fahasa%3Fref%3Dsansandeals",
+   "start_time": "2026/12/09 00:00",
+   "end_time": "2026/12/31",
+   "discount_value": 30000,
+   "discount_percentage": 0,
+   "max_value": 0,
+   "min_spend": 0,
+   "shop_id": 53660,
+   "observed_at": "2026-12-09T13:04:43.860Z",
+   "coupons": [
+    {
+     "coupon_code": "12FHSCAO",
+     "coupon_desc": "Giảm 30K cho đơn hàng từ 399K"
+    }
+   ]
+  },
+  {
+   "id": "tiki-79573228",
+   "merchant": "tikivn",
+   "campaign_id": "4348614231480407268",
+   "status": 1,
+   "time_left": "Còn 21 ngày 20:55",
+   "name": "[Tân Lộc Phát]-Giảm 10K cho đơn hàng từ 199K",
+   "content": "Giảm 10K cho đơn hàng từ 199K.\nÁp dụng cho sản phẩm của Tân Lộc Phát.",
+   "link": "https://tiki.vn/cua-hang/tan-loc-phat?ref=sansandeals",
+   "aff_link": "https://go.isclix.com/deep_link/7056405346456083290/4348614231480407268?url=https%3A%2F%2Ftiki.vn%2Fcua-hang%2Ftan-loc-phat%3Fref%3Dsansandeals",
+   "start_time": "2026/12/09 00:00",
+   "end_time": "2026/12/31",
+   "discount_value": 10000,
+   "discount_percentage": 0,
+   "max_value": 0,
+   "min_spend": 0,
+   "shop_id": 56290,
+   "observed_at": "2026-12-09T13:04:43.860Z",
+   "coupons": [
+    {
+     "coupon_code": "JWPZ7JYAAA",
+     "coupon_desc": "Giảm 10K cho đơn hàng từ 199K"
+    }
+   ]
+  },
+  {
+   "id": "tiki-79573226",
+   "merchant": "tikivn",
+   "campaign_id": "4348614231480407268",
+   "status": 1,
+   "time_left": "Còn 21 ngày 20:55",
+   "name": "[Tân Lộc Phát]-Giảm 40K cho đơn hàng từ 499K",
+   "content": "Giảm 40K cho đơn hàng từ 499K.\nÁp dụng cho sản phẩm của Tân Lộc Phát.",
+   "link": "https://tiki.vn/cua-hang/tan-loc-phat?ref=sansandeals",
+   "aff_link": "https://go.isclix.com/deep_link/7056405346456083290/4348614231480407268?url=https%3A%2F%2Ftiki.vn%2Fcua-hang%2Ftan-loc-phat%3Fref%3Dsansandeals",
+   "start_time": "2026/12/09 00:00",
+   "end_time": "2026/12/31",
+   "discount_value": 40000,
+   "discount_percentage": 0,
+   "max_value": 0,
+   "min_spend": 0,
+   "shop_id": 56290,
+   "observed_at": "2026-12-09T13:04:43.860Z",
+   "coupons": [
+    {
+     "coupon_code": "UT3L234TBP",
+     "coupon_desc": "Giảm 40K cho đơn hàng từ 499K"
+    }
+   ]
+  },
+  {
+   "id": "tiki-79793628",
+   "merchant": "tikivn",
+   "campaign_id": "4348614231480407268",
+   "status": 1,
+   "time_left": "Còn 21 ngày 20:55",
+   "name": "[Trung Nguyên Legend]-Giảm 50K cho đơn hàng từ 500K",
+   "content": "Giảm 50K cho đơn hàng từ 500K.\nÁp dụng cho sản phẩm của Trung Nguyên Legend.",
+   "link": "https://tiki.vn/cua-hang/trung-nguyen-legend?ref=sansandeals",
+   "aff_link": "https://go.isclix.com/deep_link/7056405346456083290/4348614231480407268?url=https%3A%2F%2Ftiki.vn%2Fcua-hang%2Ftrung-nguyen-legend%3Fref%3Dsansandeals",
+   "start_time": "2026/12/09 00:00",
+   "end_time": "2026/12/31",
+   "discount_value": 50000,
+   "discount_percentage": 0,
+   "max_value": 0,
+   "min_spend": 0,
+   "shop_id": 72479,
+   "observed_at": "2026-12-09T13:04:43.860Z",
+   "coupons": [
+    {
+     "coupon_code": "5XCQ0JEHHN",
+     "coupon_desc": "Giảm 50K cho đơn hàng từ 500K"
+    }
+   ]
+  },
+  {
+   "id": "tiki-79793625",
+   "merchant": "tikivn",
+   "campaign_id": "4348614231480407268",
+   "status": 1,
+   "time_left": "Còn 21 ngày 20:55",
+   "name": "[Trung Nguyên Legend]-Giảm 10K cho đơn hàng từ 200K",
+   "content": "Giảm 10K cho đơn hàng từ 200K.\nÁp dụng cho sản phẩm của Trung Nguyên Legend.",
+   "link": "https://tiki.vn/cua-hang/trung-nguyen-legend?ref=sansandeals",
+   "aff_link": "https://go.isclix.com/deep_link/7056405346456083290/4348614231480407268?url=https%3A%2F%2Ftiki.vn%2Fcua-hang%2Ftrung-nguyen-legend%3Fref%3Dsansandeals",
+   "start_time": "2026/12/09 00:00",
+   "end_time": "2026/12/31",
+   "discount_value": 10000,
+   "discount_percentage": 0,
+   "max_value": 0,
+   "min_spend": 0,
+   "shop_id": 72479,
+   "observed_at": "2026-12-09T13:04:43.860Z",
+   "coupons": [
+    {
+     "coupon_code": "6Y9A3SRTO4",
+     "coupon_desc": "Giảm 10K cho đơn hàng từ 200K"
+    }
+   ]
+  },
+  {
+   "id": "tiki-79793627",
+   "merchant": "tikivn",
+   "campaign_id": "4348614231480407268",
+   "status": 1,
+   "time_left": "Còn 21 ngày 20:55",
+   "name": "[Trung Nguyên Legend]-Giảm 20K cho đơn hàng từ 300K",
+   "content": "Giảm 20K cho đơn hàng từ 300K.\nÁp dụng cho sản phẩm của Trung Nguyên Legend.",
+   "link": "https://tiki.vn/cua-hang/trung-nguyen-legend?ref=sansandeals",
+   "aff_link": "https://go.isclix.com/deep_link/7056405346456083290/4348614231480407268?url=https%3A%2F%2Ftiki.vn%2Fcua-hang%2Ftrung-nguyen-legend%3Fref%3Dsansandeals",
+   "start_time": "2026/12/09 00:00",
+   "end_time": "2026/12/31",
+   "discount_value": 20000,
+   "discount_percentage": 0,
+   "max_value": 0,
+   "min_spend": 0,
+   "shop_id": 72479,
+   "observed_at": "2026-12-09T13:04:43.860Z",
+   "coupons": [
+    {
+     "coupon_code": "F63X509XOX",
+     "coupon_desc": "Giảm 20K cho đơn hàng từ 300K"
+    }
+   ]
+  },
+  {
+   "id": "tiki-78663805",
+   "merchant": "tikivn",
+   "campaign_id": "4348614231480407268",
+   "status": 1,
+   "time_left": "Còn 21 ngày 20:55",
+   "name": "[Shop HG]-Giảm 7K cho đơn hàng từ 799K",
+   "content": "Giảm 7K cho đơn hàng từ 799K.\nÁp dụng cho sản phẩm của Shop HG.\nMỗi khách hàng được sử dụng tối đa 1 lần.",
+   "link": "https://tiki.vn/cua-hang/shop-hg?ref=sansandeals",
+   "aff_link": "https://go.isclix.com/deep_link/7056405346456083290/4348614231480407268?url=https%3A%2F%2Ftiki.vn%2Fcua-hang%2Fshop-hg%3Fref%3Dsansandeals",
+   "start_time": "2026/12/09 00:00",
+   "end_time": "2026/12/31",
+   "discount_value": 7000,
+   "discount_percentage": 0,
+   "max_value": 0,
+   "min_spend": 0,
+   "shop_id": 80295,
+   "observed_at": "2026-12-09T13:04:43.860Z",
+   "coupons": [
+    {
+     "coupon_code": "VCVIP7K",
+     "coupon_desc": "Giảm 7K cho đơn hàng từ 799K"
+    }
+   ]
+  },
+  {
+   "id": "tiki-78663807",
+   "merchant": "tikivn",
+   "campaign_id": "4348614231480407268",
+   "status": 1,
+   "time_left": "Còn 21 ngày 20:55",
+   "name": "[Shop HG]-Giảm 11K cho đơn hàng từ 1",
+   "content": "Giảm 11K cho đơn hàng từ 1.4 triệu.\nÁp dụng cho sản phẩm của Shop HG.\nMỗi khách hàng được sử dụng tối đa 1 lần.",
+   "link": "https://tiki.vn/cua-hang/shop-hg?ref=sansandeals",
+   "aff_link": "https://go.isclix.com/deep_link/7056405346456083290/4348614231480407268?url=https%3A%2F%2Ftiki.vn%2Fcua-hang%2Fshop-hg%3Fref%3Dsansandeals",
+   "start_time": "2026/12/09 00:00",
+   "end_time": "2026/12/31",
+   "discount_value": 11000,
+   "discount_percentage": 0,
+   "max_value": 0,
+   "min_spend": 0,
+   "shop_id": 80295,
+   "observed_at": "2026-12-09T13:04:43.860Z",
+   "coupons": [
+    {
+     "coupon_code": "VCVIP11K",
+     "coupon_desc": "Giảm 11K cho đơn hàng từ 1"
+    }
+   ]
+  },
+  {
+   "id": "tiki-78663808",
+   "merchant": "tikivn",
+   "campaign_id": "4348614231480407268",
+   "status": 1,
+   "time_left": "Còn 21 ngày 20:55",
+   "name": "[Shop HG]-Giảm 15K cho đơn hàng từ 2 triệu",
+   "content": "Giảm 15K cho đơn hàng từ 2 triệu.\nÁp dụng cho sản phẩm của Shop HG.\nMỗi khách hàng được sử dụng tối đa 1 lần.",
+   "link": "https://tiki.vn/cua-hang/shop-hg?ref=sansandeals",
+   "aff_link": "https://go.isclix.com/deep_link/7056405346456083290/4348614231480407268?url=https%3A%2F%2Ftiki.vn%2Fcua-hang%2Fshop-hg%3Fref%3Dsansandeals",
+   "start_time": "2026/12/09 00:00",
+   "end_time": "2026/12/31",
+   "discount_value": 15000,
+   "discount_percentage": 0,
+   "max_value": 0,
+   "min_spend": 0,
+   "shop_id": 80295,
+   "observed_at": "2026-12-09T13:04:43.860Z",
+   "coupons": [
+    {
+     "coupon_code": "VOUVIP15K",
+     "coupon_desc": "Giảm 15K cho đơn hàng từ 2 triệu"
+    }
+   ]
+  },
+  {
+   "id": "tiki-78663806",
+   "merchant": "tikivn",
+   "campaign_id": "4348614231480407268",
+   "status": 1,
+   "time_left": "Còn 21 ngày 20:55",
+   "name": "[Shop HG]-Giảm 9K cho đơn hàng từ 999K",
+   "content": "Giảm 9K cho đơn hàng từ 999K.\nÁp dụng cho sản phẩm của Shop HG.\nMỗi khách hàng được sử dụng tối đa 1 lần.",
+   "link": "https://tiki.vn/cua-hang/shop-hg?ref=sansandeals",
+   "aff_link": "https://go.isclix.com/deep_link/7056405346456083290/4348614231480407268?url=https%3A%2F%2Ftiki.vn%2Fcua-hang%2Fshop-hg%3Fref%3Dsansandeals",
+   "start_time": "2026/12/09 00:00",
+   "end_time": "2026/12/31",
+   "discount_value": 9000,
+   "discount_percentage": 0,
+   "max_value": 0,
+   "min_spend": 0,
+   "shop_id": 80295,
+   "observed_at": "2026-12-09T13:04:43.860Z",
+   "coupons": [
+    {
+     "coupon_code": "VCVIP9K",
+     "coupon_desc": "Giảm 9K cho đơn hàng từ 999K"
+    }
+   ]
+  },
+  {
+   "id": "tiki-78663809",
+   "merchant": "tikivn",
+   "campaign_id": "4348614231480407268",
+   "status": 1,
+   "time_left": "Còn 21 ngày 20:55",
+   "name": "[Shop HG]-Giảm 20K cho đơn hàng từ 2",
+   "content": "Giảm 20K cho đơn hàng từ 2.6 triệu.\nÁp dụng cho sản phẩm của Shop HG.\nMỗi khách hàng được sử dụng tối đa 1 lần.",
+   "link": "https://tiki.vn/cua-hang/shop-hg?ref=sansandeals",
+   "aff_link": "https://go.isclix.com/deep_link/7056405346456083290/4348614231480407268?url=https%3A%2F%2Ftiki.vn%2Fcua-hang%2Fshop-hg%3Fref%3Dsansandeals",
+   "start_time": "2026/12/09 00:00",
+   "end_time": "2026/12/31",
+   "discount_value": 20000,
+   "discount_percentage": 0,
+   "max_value": 0,
+   "min_spend": 0,
+   "shop_id": 80295,
+   "observed_at": "2026-12-09T13:04:43.860Z",
+   "coupons": [
+    {
+     "coupon_code": "VOUCVIP20K",
+     "coupon_desc": "Giảm 20K cho đơn hàng từ 2"
+    }
+   ]
+  },
+  {
+   "id": "tiki-69236231",
+   "merchant": "tikivn",
+   "campaign_id": "4348614231480407268",
+   "status": 1,
+   "time_left": "Còn 20 ngày 20:55",
+   "name": "[Shop 24719]-Giảm 10K cho đơn hàng từ 699K",
+   "content": "Giảm 10K cho đơn hàng từ 699K.\nÁp dụng cho sản phẩm của Shop 24719.",
+   "link": "https://tiki.vn/cua-hang/shop-24719?ref=sansandeals",
+   "aff_link": "https://go.isclix.com/deep_link/7056405346456083290/4348614231480407268?url=https%3A%2F%2Ftiki.vn%2Fcua-hang%2Fshop-24719%3Fref%3Dsansandeals",
+   "start_time": "2026/12/09 00:00",
+   "end_time": "2026/12/30",
+   "discount_value": 10000,
+   "discount_percentage": 0,
+   "max_value": 0,
+   "min_spend": 0,
+   "shop_id": 81456,
+   "observed_at": "2026-12-09T13:04:43.860Z",
+   "coupons": [
+    {
+     "coupon_code": "SHOP010K",
+     "coupon_desc": "Giảm 10K cho đơn hàng từ 699K"
+    }
+   ]
+  },
+  {
+   "id": "tiki-69236371",
+   "merchant": "tikivn",
+   "campaign_id": "4348614231480407268",
+   "status": 1,
+   "time_left": "Còn 20 ngày 20:55",
+   "name": "[Shop 24719]-Giảm 15K cho đơn hàng từ 1",
+   "content": "Giảm 15K cho đơn hàng từ 1.3 triệu.\nÁp dụng cho sản phẩm của Shop 24719.",
+   "link": "https://tiki.vn/cua-hang/shop-24719?ref=sansandeals",
+   "aff_link": "https://go.isclix.com/deep_link/7056405346456083290/4348614231480407268?url=https%3A%2F%2Ftiki.vn%2Fcua-hang%2Fshop-24719%3Fref%3Dsansandeals",
+   "start_time": "2026/12/09 00:00",
+   "end_time": "2026/12/30",
+   "discount_value": 15000,
+   "discount_percentage": 0,
+   "max_value": 0,
+   "min_spend": 0,
+   "shop_id": 81456,
+   "observed_at": "2026-12-09T13:04:43.860Z",
+   "coupons": [
+    {
+     "coupon_code": "SHOP015K",
+     "coupon_desc": "Giảm 15K cho đơn hàng từ 1"
+    }
+   ]
+  },
+  {
+   "id": "tiki-78281797",
+   "merchant": "tikivn",
+   "campaign_id": "4348614231480407268",
+   "status": 1,
+   "time_left": "Còn 4047 ngày 20:55",
+   "name": "[Nhà Sách Vĩnh Thụy]-Giảm 6K cho đơn hàng từ 599K",
+   "content": "Giảm 6K cho đơn hàng từ 599K.\nÁp dụng cho sản phẩm của Nhà Sách Vĩnh Thụy.",
+   "link": "https://tiki.vn/cua-hang/nha-sach-vinh-thuy?ref=sansandeals",
+   "aff_link": "https://go.isclix.com/deep_link/7056405346456083290/4348614231480407268?url=https%3A%2F%2Ftiki.vn%2Fcua-hang%2Fnha-sach-vinh-thuy%3Fref%3Dsansandeals",
+   "start_time": "2026/12/09 00:00",
+   "end_time": "2038/01/08",
+   "discount_value": 6000,
+   "discount_percentage": 0,
+   "max_value": 0,
+   "min_spend": 0,
+   "shop_id": 97533,
+   "observed_at": "2026-12-09T13:04:43.860Z",
+   "coupons": [
+    {
+     "coupon_code": "VTDEAL",
+     "coupon_desc": "Giảm 6K cho đơn hàng từ 599K"
+    }
+   ]
+  },
+  {
+   "id": "tiki-79792903",
+   "merchant": "tikivn",
+   "campaign_id": "4348614231480407268",
+   "status": 1,
+   "time_left": "Còn 21 ngày 20:55",
+   "name": "[SAIGIO]-Giảm 25K cho đơn hàng từ 800K",
+   "content": "Giảm 25K cho đơn hàng từ 800K.\nÁp dụng cho sản phẩm của SAIGIO.",
+   "link": "https://tiki.vn/cua-hang/saigio?ref=sansandeals",
+   "aff_link": "https://go.isclix.com/deep_link/7056405346456083290/4348614231480407268?url=https%3A%2F%2Ftiki.vn%2Fcua-hang%2Fsaigio%3Fref%3Dsansandeals",
+   "start_time": "2026/12/09 00:00",
+   "end_time": "2026/12/31",
+   "discount_value": 25000,
+   "discount_percentage": 0,
+   "max_value": 0,
+   "min_spend": 0,
+   "shop_id": 99861,
+   "observed_at": "2026-12-09T13:04:43.860Z",
+   "coupons": [
+    {
+     "coupon_code": "48O9UO6QE4",
+     "coupon_desc": "Giảm 25K cho đơn hàng từ 800K"
+    }
+   ]
+  },
+  {
+   "id": "tiki-79578940",
+   "merchant": "tikivn",
+   "campaign_id": "4348614231480407268",
+   "status": 1,
+   "time_left": "Còn 21 ngày 20:55",
+   "name": "[Tiện ích 1708]-Giảm 12K cho đơn hàng từ 799K",
+   "content": "Giảm 12K cho đơn hàng từ 799K.\nÁp dụng cho sản phẩm của Tiện ích 1708.",
+   "link": "https://tiki.vn/cua-hang/tien-ich-1708?ref=sansandeals",
+   "aff_link": "https://go.isclix.com/deep_link/7056405346456083290/4348614231480407268?url=https%3A%2F%2Ftiki.vn%2Fcua-hang%2Ftien-ich-1708%3Fref%3Dsansandeals",
+   "start_time": "2026/12/09 00:00",
+   "end_time": "2026/12/31",
+   "discount_value": 12000,
+   "discount_percentage": 0,
+   "max_value": 0,
+   "min_spend": 0,
+   "shop_id": 108828,
+   "observed_at": "2026-12-09T13:04:43.860Z",
+   "coupons": [
+    {
+     "coupon_code": "RLBRAAQ4NE",
+     "coupon_desc": "Giảm 12K cho đơn hàng từ 799K"
+    }
+   ]
+  },
+  {
+   "id": "tiki-79578939",
+   "merchant": "tikivn",
+   "campaign_id": "4348614231480407268",
+   "status": 1,
+   "time_left": "Còn 21 ngày 20:55",
+   "name": "[Tiện ích 1708]-Giảm 9K cho đơn hàng từ 499K",
+   "content": "Giảm 9K cho đơn hàng từ 499K.\nÁp dụng cho sản phẩm của Tiện ích 1708.",
+   "link": "https://tiki.vn/cua-hang/tien-ich-1708?ref=sansandeals",
+   "aff_link": "https://go.isclix.com/deep_link/7056405346456083290/4348614231480407268?url=https%3A%2F%2Ftiki.vn%2Fcua-hang%2Ftien-ich-1708%3Fref%3Dsansandeals",
+   "start_time": "2026/12/09 00:00",
+   "end_time": "2026/12/31",
+   "discount_value": 9000,
+   "discount_percentage": 0,
+   "max_value": 0,
+   "min_spend": 0,
+   "shop_id": 108828,
+   "observed_at": "2026-12-09T13:04:43.860Z",
+   "coupons": [
+    {
+     "coupon_code": "WJ2LPXGSV2",
+     "coupon_desc": "Giảm 9K cho đơn hàng từ 499K"
+    }
+   ]
+  },
+  {
+   "id": "tiki-79793683",
+   "merchant": "tikivn",
+   "campaign_id": "4348614231480407268",
+   "status": 1,
+   "time_left": "Còn 21 ngày 20:55",
+   "name": "[Mercy Cosmetics]-Giảm 15K cho đơn hàng từ 350K",
+   "content": "Giảm 15K cho đơn hàng từ 350K.\nÁp dụng cho sản phẩm của Mercy Cosmetics.\nMỗi khách hàng được sử dụng tối đa 5 lần.",
+   "link": "https://tiki.vn/cua-hang/ohui-chinh-hang-lgvina-mercy?ref=sansandeals",
+   "aff_link": "https://go.isclix.com/deep_link/7056405346456083290/4348614231480407268?url=https%3A%2F%2Ftiki.vn%2Fcua-hang%2Fohui-chinh-hang-lgvina-mercy%3Fref%3Dsansandeals",
+   "start_time": "2026/12/09 00:00",
+   "end_time": "2026/12/31",
+   "discount_value": 15000,
+   "discount_percentage": 0,
+   "max_value": 0,
+   "min_spend": 0,
+   "shop_id": 108961,
+   "observed_at": "2026-12-09T13:04:43.860Z",
+   "coupons": [
+    {
+     "coupon_code": "Z5QTDXO5EW",
+     "coupon_desc": "Giảm 15K cho đơn hàng từ 350K"
+    }
+   ]
+  },
+  {
+   "id": "tiki-79574194",
+   "merchant": "tikivn",
+   "campaign_id": "4348614231480407268",
+   "status": 1,
+   "time_left": "Còn 21 ngày 20:55",
+   "name": "[Sống Official]-Giảm 15K cho đơn hàng từ 799K",
+   "content": "Giảm 15K cho đơn hàng từ 799K.\nÁp dụng cho sản phẩm của Sống Official.\nMỗi khách hàng được sử dụng tối đa 3 lần.",
+   "link": "https://tiki.vn/cua-hang/abcbooks?ref=sansandeals",
+   "aff_link": "https://go.isclix.com/deep_link/7056405346456083290/4348614231480407268?url=https%3A%2F%2Ftiki.vn%2Fcua-hang%2Fabcbooks%3Fref%3Dsansandeals",
+   "start_time": "2026/12/09 00:00",
+   "end_time": "2026/12/31",
+   "discount_value": 15000,
+   "discount_percentage": 0,
+   "max_value": 0,
+   "min_spend": 0,
+   "shop_id": 111899,
+   "observed_at": "2026-12-09T13:04:43.860Z",
+   "coupons": [
+    {
+     "coupon_code": "OLT8YBWXAM",
+     "coupon_desc": "Giảm 15K cho đơn hàng từ 799K"
+    }
+   ]
+  },
+  {
+   "id": "tiki-79574193",
+   "merchant": "tikivn",
+   "campaign_id": "4348614231480407268",
+   "status": 1,
+   "time_left": "Còn 21 ngày 20:55",
+   "name": "[Sống Official]-Giảm 7K cho đơn hàng từ 599K",
+   "content": "Giảm 7K cho đơn hàng từ 599K.\nÁp dụng cho sản phẩm của Sống Official.\nMỗi khách hàng được sử dụng tối đa 3 lần.",
+   "link": "https://tiki.vn/cua-hang/abcbooks?ref=sansandeals",
+   "aff_link": "https://go.isclix.com/deep_link/7056405346456083290/4348614231480407268?url=https%3A%2F%2Ftiki.vn%2Fcua-hang%2Fabcbooks%3Fref%3Dsansandeals",
+   "start_time": "2026/12/09 00:00",
+   "end_time": "2026/12/31",
+   "discount_value": 7000,
+   "discount_percentage": 0,
+   "max_value": 0,
+   "min_spend": 0,
+   "shop_id": 111899,
+   "observed_at": "2026-12-09T13:04:43.860Z",
+   "coupons": [
+    {
+     "coupon_code": "E2O8YZB1NX",
+     "coupon_desc": "Giảm 7K cho đơn hàng từ 599K"
+    }
+   ]
+  },
+  {
+   "id": "tiki-79692001",
+   "merchant": "tikivn",
+   "campaign_id": "4348614231480407268",
+   "status": 1,
+   "time_left": "Còn 21 ngày 20:55",
+   "name": "[Vạn Tín Store]-Giảm 5K cho đơn hàng từ 149K",
+   "content": "Giảm 5K cho đơn hàng từ 149K.\nÁp dụng cho sản phẩm của Vạn Tín Store.",
+   "link": "https://tiki.vn/cua-hang/van-tin-store?ref=sansandeals",
+   "aff_link": "https://go.isclix.com/deep_link/7056405346456083290/4348614231480407268?url=https%3A%2F%2Ftiki.vn%2Fcua-hang%2Fvan-tin-store%3Fref%3Dsansandeals",
+   "start_time": "2026/12/09 00:00",
+   "end_time": "2026/12/31",
+   "discount_value": 5000,
+   "discount_percentage": 0,
+   "max_value": 0,
+   "min_spend": 0,
+   "shop_id": 118406,
+   "observed_at": "2026-12-09T13:04:43.860Z",
+   "coupons": [
+    {
+     "coupon_code": "VC_5K_Q326",
+     "coupon_desc": "Giảm 5K cho đơn hàng từ 149K"
+    }
+   ]
+  },
+  {
+   "id": "tiki-79793942",
+   "merchant": "tikivn",
+   "campaign_id": "4348614231480407268",
+   "status": 1,
+   "time_left": "Còn 21 ngày 20:55",
+   "name": "[TrustBuy]-Giảm 20K cho đơn hàng từ 220K",
+   "content": "Giảm 20K cho đơn hàng từ 220K.\nÁp dụng cho sản phẩm của TrustBuy.",
+   "link": "https://tiki.vn/cua-hang/trustbuy?ref=sansandeals",
+   "aff_link": "https://go.isclix.com/deep_link/7056405346456083290/4348614231480407268?url=https%3A%2F%2Ftiki.vn%2Fcua-hang%2Ftrustbuy%3Fref%3Dsansandeals",
+   "start_time": "2026/12/09 00:00",
+   "end_time": "2026/12/31",
+   "discount_value": 20000,
+   "discount_percentage": 0,
+   "max_value": 0,
+   "min_spend": 0,
+   "shop_id": 127051,
+   "observed_at": "2026-12-09T13:04:43.860Z",
+   "coupons": [
+    {
+     "coupon_code": "QBQDVQIWAL",
+     "coupon_desc": "Giảm 20K cho đơn hàng từ 220K"
+    }
+   ]
+  },
+  {
+   "id": "tiki-78641648",
+   "merchant": "tikivn",
+   "campaign_id": "4348614231480407268",
+   "status": 1,
+   "time_left": "Còn 141 ngày 20:55",
+   "name": "[Laceva Official Store]-Giảm 40K",
+   "content": "Giảm 40K.\nÁp dụng cho sản phẩm của Laceva Official Store.",
+   "link": "https://tiki.vn/cua-hang/laceva-official-store?ref=sansandeals",
+   "aff_link": "https://go.isclix.com/deep_link/7056405346456083290/4348614231480407268?url=https%3A%2F%2Ftiki.vn%2Fcua-hang%2Flaceva-official-store%3Fref%3Dsansandeals",
+   "start_time": "2026/12/09 00:00",
+   "end_time": "2027/04/30",
+   "discount_value": 40000,
+   "discount_percentage": 0,
+   "max_value": 0,
+   "min_spend": 0,
+   "shop_id": 144221,
+   "observed_at": "2026-12-09T13:04:43.860Z",
+   "coupons": [
+    {
+     "coupon_code": "LACEVA2025",
+     "coupon_desc": "Giảm 40K"
+    }
+   ]
+  },
+  {
+   "id": "tiki-78629466",
+   "merchant": "tikivn",
+   "campaign_id": "4348614231480407268",
+   "status": 1,
+   "time_left": "Còn 386 ngày 20:55",
+   "name": "[Shopquyetnam]-Giảm 200K cho đơn hàng từ 1",
+   "content": "Giảm 200K cho đơn hàng từ 1.9 triệu.\nÁp dụng cho sản phẩm của Shopquyetnam.",
+   "link": "https://tiki.vn/cua-hang/shopquyetnam?ref=sansandeals",
+   "aff_link": "https://go.isclix.com/deep_link/7056405346456083290/4348614231480407268?url=https%3A%2F%2Ftiki.vn%2Fcua-hang%2Fshopquyetnam%3Fref%3Dsansandeals",
+   "start_time": "2026/12/09 00:00",
+   "end_time": "2027/12/31",
+   "discount_value": 200000,
+   "discount_percentage": 0,
+   "max_value": 0,
+   "min_spend": 0,
+   "shop_id": 157669,
+   "observed_at": "2026-12-09T13:04:43.860Z",
+   "coupons": [
+    {
+     "coupon_code": "200KGIA",
+     "coupon_desc": "Giảm 200K cho đơn hàng từ 1"
+    }
+   ]
+  },
+  {
+   "id": "tiki-79005680",
+   "merchant": "tikivn",
+   "campaign_id": "4348614231480407268",
+   "status": 1,
+   "time_left": "Còn 264 ngày 20:55",
+   "name": "[Shopquyetnam]-Giảm 165K cho đơn hàng từ 1",
+   "content": "Giảm 165K cho đơn hàng từ 1.9 triệu.\nÁp dụng cho sản phẩm của Shopquyetnam.",
+   "link": "https://tiki.vn/cua-hang/shopquyetnam?ref=sansandeals",
+   "aff_link": "https://go.isclix.com/deep_link/7056405346456083290/4348614231480407268?url=https%3A%2F%2Ftiki.vn%2Fcua-hang%2Fshopquyetnam%3Fref%3Dsansandeals",
+   "start_time": "2026/12/09 00:00",
+   "end_time": "2027/08/31",
+   "discount_value": 165000,
+   "discount_percentage": 0,
+   "max_value": 0,
+   "min_spend": 0,
+   "shop_id": 157669,
+   "observed_at": "2026-12-09T13:04:43.860Z",
+   "coupons": [
+    {
+     "coupon_code": "GIAM165K",
+     "coupon_desc": "Giảm 165K cho đơn hàng từ 1"
+    }
+   ]
+  },
+  {
+   "id": "tiki-79793302",
+   "merchant": "tikivn",
+   "campaign_id": "4348614231480407268",
+   "status": 1,
+   "time_left": "Còn 21 ngày 20:55",
+   "name": "[Long Hưng Official Store]-Giảm 20K cho đơn hàng từ 299K",
+   "content": "Giảm 20K cho đơn hàng từ 299K.\nÁp dụng cho sản phẩm của Long Hưng Official Store.",
+   "link": "https://tiki.vn/cua-hang/long-hung-official-store?ref=sansandeals",
+   "aff_link": "https://go.isclix.com/deep_link/7056405346456083290/4348614231480407268?url=https%3A%2F%2Ftiki.vn%2Fcua-hang%2Flong-hung-official-store%3Fref%3Dsansandeals",
+   "start_time": "2026/12/09 00:00",
+   "end_time": "2026/12/31",
+   "discount_value": 20000,
+   "discount_percentage": 0,
+   "max_value": 0,
+   "min_spend": 0,
+   "shop_id": 162514,
+   "observed_at": "2026-12-09T13:04:43.860Z",
+   "coupons": [
+    {
+     "coupon_code": "GZN77TE3TS",
+     "coupon_desc": "Giảm 20K cho đơn hàng từ 299K"
+    }
+   ]
+  },
+  {
+   "id": "tiki-79793301",
+   "merchant": "tikivn",
+   "campaign_id": "4348614231480407268",
+   "status": 1,
+   "time_left": "Còn 21 ngày 20:55",
+   "name": "[Long Hưng Official Store]-Giảm 50K cho đơn hàng từ 499K",
+   "content": "Giảm 50K cho đơn hàng từ 499K.\nÁp dụng cho sản phẩm của Long Hưng Official Store.",
+   "link": "https://tiki.vn/cua-hang/long-hung-official-store?ref=sansandeals",
+   "aff_link": "https://go.isclix.com/deep_link/7056405346456083290/4348614231480407268?url=https%3A%2F%2Ftiki.vn%2Fcua-hang%2Flong-hung-official-store%3Fref%3Dsansandeals",
+   "start_time": "2026/12/09 00:00",
+   "end_time": "2026/12/31",
+   "discount_value": 50000,
+   "discount_percentage": 0,
+   "max_value": 0,
+   "min_spend": 0,
+   "shop_id": 162514,
+   "observed_at": "2026-12-09T13:04:43.860Z",
+   "coupons": [
+    {
+     "coupon_code": "LVJ6RMYH13",
+     "coupon_desc": "Giảm 50K cho đơn hàng từ 499K"
+    }
+   ]
+  },
+  {
+   "id": "tiki-79793300",
+   "merchant": "tikivn",
+   "campaign_id": "4348614231480407268",
+   "status": 1,
+   "time_left": "Còn 21 ngày 20:55",
+   "name": "[Long Hưng Official Store]-Giảm 100K cho đơn hàng từ 999K",
+   "content": "Giảm 100K cho đơn hàng từ 999K.\nÁp dụng cho sản phẩm của Long Hưng Official Store.",
+   "link": "https://tiki.vn/cua-hang/long-hung-official-store?ref=sansandeals",
+   "aff_link": "https://go.isclix.com/deep_link/7056405346456083290/4348614231480407268?url=https%3A%2F%2Ftiki.vn%2Fcua-hang%2Flong-hung-official-store%3Fref%3Dsansandeals",
+   "start_time": "2026/12/09 00:00",
+   "end_time": "2026/12/31",
+   "discount_value": 100000,
+   "discount_percentage": 0,
+   "max_value": 0,
+   "min_spend": 0,
+   "shop_id": 162514,
+   "observed_at": "2026-12-09T13:04:43.860Z",
+   "coupons": [
+    {
+     "coupon_code": "QJT6VSQBER",
+     "coupon_desc": "Giảm 100K cho đơn hàng từ 999K"
+    }
+   ]
+  },
+  {
+   "id": "tiki-79793898",
+   "merchant": "tikivn",
+   "campaign_id": "4348614231480407268",
+   "status": 1,
+   "time_left": "Còn 111 ngày 20:55",
+   "name": "[Long Hưng Official Store]-Giảm 10K cho đơn hàng từ 199K",
+   "content": "Giảm 10K cho đơn hàng từ 199K.\nÁp dụng cho sản phẩm của Long Hưng Official Store.",
+   "link": "https://tiki.vn/cua-hang/long-hung-official-store?ref=sansandeals",
+   "aff_link": "https://go.isclix.com/deep_link/7056405346456083290/4348614231480407268?url=https%3A%2F%2Ftiki.vn%2Fcua-hang%2Flong-hung-official-store%3Fref%3Dsansandeals",
+   "start_time": "2026/12/09 00:00",
+   "end_time": "2027/03/31",
+   "discount_value": 10000,
+   "discount_percentage": 0,
+   "max_value": 0,
+   "min_spend": 0,
+   "shop_id": 162514,
+   "observed_at": "2026-12-09T13:04:43.860Z",
+   "coupons": [
+    {
+     "coupon_code": "ERKTMIL5GS",
+     "coupon_desc": "Giảm 10K cho đơn hàng từ 199K"
+    }
+   ]
+  },
+  {
+   "id": "tiki-79793903",
+   "merchant": "tikivn",
+   "campaign_id": "4348614231480407268",
+   "status": 1,
+   "time_left": "Còn 111 ngày 20:55",
+   "name": "[Long Hưng Official Store]-Giảm 100K cho đơn hàng từ 999K",
+   "content": "Giảm 100K cho đơn hàng từ 999K.\nÁp dụng cho sản phẩm của Long Hưng Official Store.",
+   "link": "https://tiki.vn/cua-hang/long-hung-official-store?ref=sansandeals",
+   "aff_link": "https://go.isclix.com/deep_link/7056405346456083290/4348614231480407268?url=https%3A%2F%2Ftiki.vn%2Fcua-hang%2Flong-hung-official-store%3Fref%3Dsansandeals",
+   "start_time": "2026/12/09 00:00",
+   "end_time": "2027/03/31",
+   "discount_value": 100000,
+   "discount_percentage": 0,
+   "max_value": 0,
+   "min_spend": 0,
+   "shop_id": 162514,
+   "observed_at": "2026-12-09T13:04:43.860Z",
+   "coupons": [
+    {
+     "coupon_code": "ER8Z4NMG28",
+     "coupon_desc": "Giảm 100K cho đơn hàng từ 999K"
+    }
+   ]
+  },
+  {
+   "id": "tiki-79793899",
+   "merchant": "tikivn",
+   "campaign_id": "4348614231480407268",
+   "status": 1,
+   "time_left": "Còn 111 ngày 20:55",
+   "name": "[Long Hưng Official Store]-Giảm 20K cho đơn hàng từ 299K",
+   "content": "Giảm 20K cho đơn hàng từ 299K.\nÁp dụng cho sản phẩm của Long Hưng Official Store.",
+   "link": "https://tiki.vn/cua-hang/long-hung-official-store?ref=sansandeals",
+   "aff_link": "https://go.isclix.com/deep_link/7056405346456083290/4348614231480407268?url=https%3A%2F%2Ftiki.vn%2Fcua-hang%2Flong-hung-official-store%3Fref%3Dsansandeals",
+   "start_time": "2026/12/09 00:00",
+   "end_time": "2027/03/31",
+   "discount_value": 20000,
+   "discount_percentage": 0,
+   "max_value": 0,
+   "min_spend": 0,
+   "shop_id": 162514,
+   "observed_at": "2026-12-09T13:04:43.860Z",
+   "coupons": [
+    {
+     "coupon_code": "X18TI2QBYX",
+     "coupon_desc": "Giảm 20K cho đơn hàng từ 299K"
+    }
+   ]
+  },
+  {
+   "id": "tiki-79793901",
+   "merchant": "tikivn",
+   "campaign_id": "4348614231480407268",
+   "status": 1,
+   "time_left": "Còn 111 ngày 20:55",
+   "name": "[Long Hưng Official Store]-Giảm 50K cho đơn hàng từ 499K",
+   "content": "Giảm 50K cho đơn hàng từ 499K.\nÁp dụng cho sản phẩm của Long Hưng Official Store.",
+   "link": "https://tiki.vn/cua-hang/long-hung-official-store?ref=sansandeals",
+   "aff_link": "https://go.isclix.com/deep_link/7056405346456083290/4348614231480407268?url=https%3A%2F%2Ftiki.vn%2Fcua-hang%2Flong-hung-official-store%3Fref%3Dsansandeals",
+   "start_time": "2026/12/09 00:00",
+   "end_time": "2027/03/31",
+   "discount_value": 50000,
+   "discount_percentage": 0,
+   "max_value": 0,
+   "min_spend": 0,
+   "shop_id": 162514,
+   "observed_at": "2026-12-09T13:04:43.860Z",
+   "coupons": [
+    {
+     "coupon_code": "PK8MVVZOYG",
+     "coupon_desc": "Giảm 50K cho đơn hàng từ 499K"
+    }
+   ]
+  },
+  {
+   "id": "tiki-79003497",
+   "merchant": "tikivn",
+   "campaign_id": "4348614231480407268",
+   "status": 1,
+   "time_left": "Còn 1329 ngày 20:55",
+   "name": "[SMARTWATCH]-Giảm 10K cho đơn hàng từ 1 triệu",
+   "content": "Giảm 10K cho đơn hàng từ 1 triệu.\nÁp dụng cho sản phẩm của SMARTWATCH.",
+   "link": "https://tiki.vn/cua-hang/dong-ho-hang-longtime?ref=sansandeals",
+   "aff_link": "https://go.isclix.com/deep_link/7056405346456083290/4348614231480407268?url=https%3A%2F%2Ftiki.vn%2Fcua-hang%2Fdong-ho-hang-longtime%3Fref%3Dsansandeals",
+   "start_time": "2026/12/09 00:00",
+   "end_time": "2030/07/31",
+   "discount_value": 10000,
+   "discount_percentage": 0,
+   "max_value": 0,
+   "min_spend": 0,
+   "shop_id": 173338,
+   "observed_at": "2026-12-09T13:04:43.860Z",
+   "coupons": [
+    {
+     "coupon_code": "10KK1",
+     "coupon_desc": "Giảm 10K cho đơn hàng từ 1 triệu"
+    }
+   ]
+  },
+  {
+   "id": "tiki-76860015",
+   "merchant": "tikivn",
+   "campaign_id": "4348614231480407268",
+   "status": 1,
+   "time_left": "Còn 568 ngày 20:55",
+   "name": "[HỆ THỐNG ĐỒ DA HT NEO]-Giảm 25K cho đơn hàng từ 575K",
+   "content": "Giảm 25K cho đơn hàng từ 575K.\nÁp dụng cho sản phẩm của HỆ THỐNG ĐỒ DA HT NEO.\nMỗi khách hàng được sử dụng tối đa 1 lần.",
+   "link": "https://tiki.vn/cua-hang/he-thong-do-da-ht-neo?ref=sansandeals",
+   "aff_link": "https://go.isclix.com/deep_link/7056405346456083290/4348614231480407268?url=https%3A%2F%2Ftiki.vn%2Fcua-hang%2Fhe-thong-do-da-ht-neo%3Fref%3Dsansandeals",
+   "start_time": "2026/12/09 00:00",
+   "end_time": "2028/06/30",
+   "discount_value": 25000,
+   "discount_percentage": 0,
+   "max_value": 0,
+   "min_spend": 0,
+   "shop_id": 222671,
+   "observed_at": "2026-12-09T13:04:43.860Z",
+   "coupons": [
+    {
+     "coupon_code": "MAGIAG25NG",
+     "coupon_desc": "Giảm 25K cho đơn hàng từ 575K"
+    }
+   ]
+  },
+  {
+   "id": "tiki-76860019",
+   "merchant": "tikivn",
+   "campaign_id": "4348614231480407268",
+   "status": 1,
+   "time_left": "Còn 568 ngày 20:55",
+   "name": "[HỆ THỐNG ĐỒ DA HT NEO]-Giảm 30K cho đơn hàng từ 680K",
+   "content": "Giảm 30K cho đơn hàng từ 680K.\nÁp dụng cho sản phẩm của HỆ THỐNG ĐỒ DA HT NEO.\nMỗi khách hàng được sử dụng tối đa 1 lần.",
+   "link": "https://tiki.vn/cua-hang/he-thong-do-da-ht-neo?ref=sansandeals",
+   "aff_link": "https://go.isclix.com/deep_link/7056405346456083290/4348614231480407268?url=https%3A%2F%2Ftiki.vn%2Fcua-hang%2Fhe-thong-do-da-ht-neo%3Fref%3Dsansandeals",
+   "start_time": "2026/12/09 00:00",
+   "end_time": "2028/06/30",
+   "discount_value": 30000,
+   "discount_percentage": 0,
+   "max_value": 0,
+   "min_spend": 0,
+   "shop_id": 222671,
+   "observed_at": "2026-12-09T13:04:43.860Z",
+   "coupons": [
+    {
+     "coupon_code": "MAGIAG30NG",
+     "coupon_desc": "Giảm 30K cho đơn hàng từ 680K"
+    }
+   ]
+  },
+  {
+   "id": "tiki-79641351",
+   "merchant": "tikivn",
+   "campaign_id": "4348614231480407268",
+   "status": 1,
+   "time_left": "Còn 21 ngày 20:55",
+   "name": "[Lifestyles Official Store]-Giảm 20K cho đơn hàng từ 399K",
+   "content": "Giảm 20K cho đơn hàng từ 399K.\nÁp dụng cho sản phẩm của Lifestyles Official Store.",
+   "link": "https://tiki.vn/cua-hang/lifestyles-official-store?ref=sansandeals",
+   "aff_link": "https://go.isclix.com/deep_link/7056405346456083290/4348614231480407268?url=https%3A%2F%2Ftiki.vn%2Fcua-hang%2Flifestyles-official-store%3Fref%3Dsansandeals",
+   "start_time": "2026/12/09 00:00",
+   "end_time": "2026/12/31",
+   "discount_value": 20000,
+   "discount_percentage": 0,
+   "max_value": 0,
+   "min_spend": 0,
+   "shop_id": 227246,
+   "observed_at": "2026-12-09T13:04:43.860Z",
+   "coupons": [
+    {
+     "coupon_code": "LS20F",
+     "coupon_desc": "Giảm 20K cho đơn hàng từ 399K"
+    }
+   ]
+  },
+  {
+   "id": "tiki-79641352",
+   "merchant": "tikivn",
+   "campaign_id": "4348614231480407268",
+   "status": 1,
+   "time_left": "Còn 21 ngày 20:55",
+   "name": "[Lifestyles Official Store]-Giảm 10K cho đơn hàng từ 259K",
+   "content": "Giảm 10K cho đơn hàng từ 259K.\nÁp dụng cho sản phẩm của Lifestyles Official Store.",
+   "link": "https://tiki.vn/cua-hang/lifestyles-official-store?ref=sansandeals",
+   "aff_link": "https://go.isclix.com/deep_link/7056405346456083290/4348614231480407268?url=https%3A%2F%2Ftiki.vn%2Fcua-hang%2Flifestyles-official-store%3Fref%3Dsansandeals",
+   "start_time": "2026/12/09 00:00",
+   "end_time": "2026/12/31",
+   "discount_value": 10000,
+   "discount_percentage": 0,
+   "max_value": 0,
+   "min_spend": 0,
+   "shop_id": 227246,
+   "observed_at": "2026-12-09T13:04:43.860Z",
+   "coupons": [
+    {
+     "coupon_code": "LS10SFS",
+     "coupon_desc": "Giảm 10K cho đơn hàng từ 259K"
+    }
+   ]
+  },
+  {
+   "id": "tiki-77716631",
+   "merchant": "tikivn",
+   "campaign_id": "4348614231480407268",
+   "status": 1,
+   "time_left": "Còn 1343 ngày 10:01",
+   "name": "[thoitrangthienphucunisex]-Giảm 10K cho đơn hàng từ 280K",
+   "content": "Giảm 10K cho đơn hàng từ 280K.\nÁp dụng cho sản phẩm của thoitrangthienphucunisex.",
+   "link": "https://tiki.vn/cua-hang/thoitrangthienphucunisex?ref=sansandeals",
+   "aff_link": "https://go.isclix.com/deep_link/7056405346456083290/4348614231480407268?url=https%3A%2F%2Ftiki.vn%2Fcua-hang%2Fthoitrangthienphucunisex%3Fref%3Dsansandeals",
+   "start_time": "2026/12/09 00:00",
+   "end_time": "2030/08/14",
+   "discount_value": 10000,
+   "discount_percentage": 0,
+   "max_value": 0,
+   "min_spend": 0,
+   "shop_id": 232000,
+   "observed_at": "2026-12-09T13:04:43.860Z",
+   "coupons": [
+    {
+     "coupon_code": "SKLZNXM",
+     "coupon_desc": "Giảm 10K cho đơn hàng từ 280K"
+    }
+   ]
+  },
+  {
+   "id": "tiki-77820850",
+   "merchant": "tikivn",
+   "campaign_id": "4348614231480407268",
+   "status": 1,
+   "time_left": "Còn 386 ngày 20:55",
+   "name": "[Quà Tặng Shop 20]-Giảm 10K cho đơn hàng từ 299K",
+   "content": "Giảm 10K cho đơn hàng từ 299K.\nÁp dụng cho sản phẩm của Quà Tặng Shop 20.",
+   "link": "https://tiki.vn/cua-hang/qua-tang-shop-20?ref=sansandeals",
+   "aff_link": "https://go.isclix.com/deep_link/7056405346456083290/4348614231480407268?url=https%3A%2F%2Ftiki.vn%2Fcua-hang%2Fqua-tang-shop-20%3Fref%3Dsansandeals",
+   "start_time": "2026/12/09 00:00",
+   "end_time": "2027/12/31",
+   "discount_value": 10000,
+   "discount_percentage": 0,
+   "max_value": 0,
+   "min_spend": 0,
+   "shop_id": 234252,
+   "observed_at": "2026-12-09T13:04:43.860Z",
+   "coupons": [
+    {
+     "coupon_code": "NGOCSUSI10",
+     "coupon_desc": "Giảm 10K cho đơn hàng từ 299K"
+    }
+   ]
+  },
+  {
+   "id": "tiki-77820859",
+   "merchant": "tikivn",
+   "campaign_id": "4348614231480407268",
+   "status": 1,
+   "time_left": "Còn 386 ngày 20:55",
+   "name": "[Quà Tặng Shop 20]-Giảm 15K cho đơn hàng từ 399K",
+   "content": "Giảm 15K cho đơn hàng từ 399K.\nÁp dụng cho sản phẩm của Quà Tặng Shop 20.",
+   "link": "https://tiki.vn/cua-hang/qua-tang-shop-20?ref=sansandeals",
+   "aff_link": "https://go.isclix.com/deep_link/7056405346456083290/4348614231480407268?url=https%3A%2F%2Ftiki.vn%2Fcua-hang%2Fqua-tang-shop-20%3Fref%3Dsansandeals",
+   "start_time": "2026/12/09 00:00",
+   "end_time": "2027/12/31",
+   "discount_value": 15000,
+   "discount_percentage": 0,
+   "max_value": 0,
+   "min_spend": 0,
+   "shop_id": 234252,
+   "observed_at": "2026-12-09T13:04:43.860Z",
+   "coupons": [
+    {
+     "coupon_code": "NGOCSUSI15",
+     "coupon_desc": "Giảm 15K cho đơn hàng từ 399K"
+    }
+   ]
+  },
+  {
+   "id": "tiki-79569042",
+   "merchant": "tikivn",
+   "campaign_id": "4348614231480407268",
+   "status": 1,
+   "time_left": "Còn 22 ngày 20:55",
+   "name": "[Áo Dài Mian 1]-Giảm 10K cho đơn hàng từ 800K",
+   "content": "Giảm 10K cho đơn hàng từ 800K.\nÁp dụng cho sản phẩm của Áo Dài Mian 1.\nMỗi khách hàng được sử dụng tối đa 1 lần.",
+   "link": "https://tiki.vn/cua-hang/ao-dai-mian-1?ref=sansandeals",
+   "aff_link": "https://go.isclix.com/deep_link/7056405346456083290/4348614231480407268?url=https%3A%2F%2Ftiki.vn%2Fcua-hang%2Fao-dai-mian-1%3Fref%3Dsansandeals",
+   "start_time": "2026/12/09 00:00",
+   "end_time": "2027/01/01",
+   "discount_value": 10000,
+   "discount_percentage": 0,
+   "max_value": 0,
+   "min_spend": 0,
+   "shop_id": 235292,
+   "observed_at": "2026-12-09T13:04:43.860Z",
+   "coupons": [
+    {
+     "coupon_code": "MINH00010K",
+     "coupon_desc": "Giảm 10K cho đơn hàng từ 800K"
+    }
+   ]
+  },
+  {
+   "id": "tiki-79569045",
+   "merchant": "tikivn",
+   "campaign_id": "4348614231480407268",
+   "status": 1,
+   "time_left": "Còn 22 ngày 20:55",
+   "name": "[Áo Dài Mian 1]-Giảm 100K cho đơn hàng từ 3 triệu",
+   "content": "Giảm 100K cho đơn hàng từ 3 triệu.\nÁp dụng cho sản phẩm của Áo Dài Mian 1.\nMỗi khách hàng được sử dụng tối đa 1 lần.",
+   "link": "https://tiki.vn/cua-hang/ao-dai-mian-1?ref=sansandeals",
+   "aff_link": "https://go.isclix.com/deep_link/7056405346456083290/4348614231480407268?url=https%3A%2F%2Ftiki.vn%2Fcua-hang%2Fao-dai-mian-1%3Fref%3Dsansandeals",
+   "start_time": "2026/12/09 00:00",
+   "end_time": "2027/01/01",
+   "discount_value": 100000,
+   "discount_percentage": 0,
+   "max_value": 0,
+   "min_spend": 0,
+   "shop_id": 235292,
+   "observed_at": "2026-12-09T13:04:43.860Z",
+   "coupons": [
+    {
+     "coupon_code": "MINH00100K",
+     "coupon_desc": "Giảm 100K cho đơn hàng từ 3 triệu"
+    }
+   ]
+  },
+  {
+   "id": "tiki-79569048",
+   "merchant": "tikivn",
+   "campaign_id": "4348614231480407268",
+   "status": 1,
+   "time_left": "Còn 53 ngày 20:55",
+   "name": "[Áo Dài Mian 1]-Giảm 500K cho đơn hàng từ 9 triệu",
+   "content": "Giảm 500K cho đơn hàng từ 9 triệu.\nÁp dụng cho sản phẩm của Áo Dài Mian 1.\nMỗi khách hàng được sử dụng tối đa 1 lần.",
+   "link": "https://tiki.vn/cua-hang/ao-dai-mian-1?ref=sansandeals",
+   "aff_link": "https://go.isclix.com/deep_link/7056405346456083290/4348614231480407268?url=https%3A%2F%2Ftiki.vn%2Fcua-hang%2Fao-dai-mian-1%3Fref%3Dsansandeals",
+   "start_time": "2026/12/09 00:00",
+   "end_time": "2027/02/01",
+   "discount_value": 500000,
+   "discount_percentage": 0,
+   "max_value": 0,
+   "min_spend": 0,
+   "shop_id": 235292,
+   "observed_at": "2026-12-09T13:04:43.860Z",
+   "coupons": [
+    {
+     "coupon_code": "MINH00500K",
+     "coupon_desc": "Giảm 500K cho đơn hàng từ 9 triệu"
+    }
+   ]
+  },
+  {
+   "id": "tiki-79641552",
+   "merchant": "tikivn",
+   "campaign_id": "4348614231480407268",
+   "status": 1,
+   "time_left": "Còn 21 ngày 20:55",
+   "name": "[ROCKSPACE OFFICIAL STORE]-Giảm 10K cho đơn hàng từ 100K",
+   "content": "Giảm 10K cho đơn hàng từ 100K.\nÁp dụng cho sản phẩm của ROCKSPACE OFFICIAL STORE.",
+   "link": "https://tiki.vn/cua-hang/rockspace-official-store?ref=sansandeals",
+   "aff_link": "https://go.isclix.com/deep_link/7056405346456083290/4348614231480407268?url=https%3A%2F%2Ftiki.vn%2Fcua-hang%2Frockspace-official-store%3Fref%3Dsansandeals",
+   "start_time": "2026/12/09 00:00",
+   "end_time": "2026/12/31",
+   "discount_value": 10000,
+   "discount_percentage": 0,
+   "max_value": 0,
+   "min_spend": 0,
+   "shop_id": 236620,
+   "observed_at": "2026-12-09T13:04:47.153Z",
+   "coupons": [
+    {
+     "coupon_code": "ROCK07",
+     "coupon_desc": "Giảm 10K cho đơn hàng từ 100K"
+    }
+   ]
+  },
+  {
+   "id": "tiki-79641554",
+   "merchant": "tikivn",
+   "campaign_id": "4348614231480407268",
+   "status": 1,
+   "time_left": "Còn 21 ngày 20:55",
+   "name": "[ROCKSPACE OFFICIAL STORE]-Giảm 30K cho đơn hàng từ 500K",
+   "content": "Giảm 30K cho đơn hàng từ 500K.\nÁp dụng cho sản phẩm của ROCKSPACE OFFICIAL STORE.",
+   "link": "https://tiki.vn/cua-hang/rockspace-official-store?ref=sansandeals",
+   "aff_link": "https://go.isclix.com/deep_link/7056405346456083290/4348614231480407268?url=https%3A%2F%2Ftiki.vn%2Fcua-hang%2Frockspace-official-store%3Fref%3Dsansandeals",
+   "start_time": "2026/12/09 00:00",
+   "end_time": "2026/12/31",
+   "discount_value": 30000,
+   "discount_percentage": 0,
+   "max_value": 0,
+   "min_spend": 0,
+   "shop_id": 236620,
+   "observed_at": "2026-12-09T13:04:47.153Z",
+   "coupons": [
+    {
+     "coupon_code": "ROCK09",
+     "coupon_desc": "Giảm 30K cho đơn hàng từ 500K"
+    }
+   ]
+  },
+  {
+   "id": "tiki-79641553",
+   "merchant": "tikivn",
+   "campaign_id": "4348614231480407268",
+   "status": 1,
+   "time_left": "Còn 21 ngày 20:55",
+   "name": "[ROCKSPACE OFFICIAL STORE]-Giảm 20K cho đơn hàng từ 300K",
+   "content": "Giảm 20K cho đơn hàng từ 300K.\nÁp dụng cho sản phẩm của ROCKSPACE OFFICIAL STORE.",
+   "link": "https://tiki.vn/cua-hang/rockspace-official-store?ref=sansandeals",
+   "aff_link": "https://go.isclix.com/deep_link/7056405346456083290/4348614231480407268?url=https%3A%2F%2Ftiki.vn%2Fcua-hang%2Frockspace-official-store%3Fref%3Dsansandeals",
+   "start_time": "2026/12/09 00:00",
+   "end_time": "2026/12/31",
+   "discount_value": 20000,
+   "discount_percentage": 0,
+   "max_value": 0,
+   "min_spend": 0,
+   "shop_id": 236620,
+   "observed_at": "2026-12-09T13:04:47.153Z",
+   "coupons": [
+    {
+     "coupon_code": "ROCK08",
+     "coupon_desc": "Giảm 20K cho đơn hàng từ 300K"
     }
    ]
   }
  ],
  "acquisition": {
   "stop": "SHORT_PAGE",
-  "pages_fetched": 1,
-  "unique_rows": 4,
-  "provider_count": null,
-  "selected_rows": 4,
+  "pages_fetched": 131,
+  "unique_rows": 6453,
+  "provider_count": 6454,
+  "coverage_pct": 99.98,
+  "deficit": 1,
+  "repair_passes": 3,
+  "first_pass_unique": 6449,
+  "selected_rows": 98,
   "drops": {
    "merchant_ngoai_danh_sach": 0,
    "campaign_khac": {},
    "khong_co_ma": 0,
-   "khong_freeship": 0
+   "khong_freeship": 6355
   }
  }
 }
