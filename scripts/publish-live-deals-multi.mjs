@@ -28,6 +28,37 @@ export function toD1Rows(bundle, now = Date.now()) {
   }
   return rows;
 }
+// 09/12 TDH (Chu tich chup the "Noi chien Elmich -59%": gach 4.618.000d, D1 deal_history 30 ngay chi 1.872.000-2.340.000d).
+// Gia gach san treo cao hon dinh lich su 30 ngay > 15% la gia goc gia (luat 20d): danh dau unverifiedDiscount + list_over_history
+// (giao dien da an -X%, gach, "Bot") va ha discountRate ve muc giam that so voi dinh lich su, de mon khong dung dau ke "giam sau".
+// deal_history chi ghi khi gia doi, nen 1 dong cu >= 3 ngay = gia dung yen tu do. Chi ap khi lan do dau cach >= 3 ngay; khong co lich su thi giu nguyen (khong doan).
+export const HIST_OVER = 1.15, HIST_MIN_N = 1, HIST_MIN_DAYS = 3;
+export const histKey = (domain, id) => `${domain}|${String(id).split(':').pop()}`;
+export function guardStrikeVsHistory(rows, hist, now = Date.now()) {
+  let flagged = 0;
+  const out = rows.map((r) => {
+    const p = JSON.parse(r.payload);
+    const h = hist.get(histKey(p.domain, p.id));
+    const list = Number(p.listingPriceVnd), price = Number(p.priceVnd);
+    if (!h || h.n < HIST_MIN_N || now - Date.parse(h.tu) < HIST_MIN_DAYS * 86400000) return r;
+    if (!(list > 0 && price > 0 && h.mx > 0) || list <= h.mx * HIST_OVER) return r;
+    flagged++;
+    const real = h.mx > price ? Math.round((h.mx - price) / h.mx * 100) : 0;
+    Object.assign(p, {unverifiedDiscount: true, list_over_history: true, history_peak_vnd: h.mx, discountRate: real, listedDiscountRate: p.discountRate});
+    return {...r, payload: JSON.stringify(p)};
+  });
+  return {rows: out, flagged};
+}
+async function readHistory(query, rows, now = Date.now()) {
+  const keys = [...new Set(rows.map((r) => { const p = JSON.parse(r.payload); return String(p.id).split(':').pop(); }))];
+  const since = new Date(now - 30 * 86400000).toISOString(), hist = new Map();
+  for (let i = 0; i < keys.length; i += 80) {
+    const part = keys.slice(i, i + 80);
+    const res = await query(`SELECT domain, product_id, MAX(price_vnd) AS mx, COUNT(*) AS n, MIN(observed_at) AS tu FROM deal_history WHERE observed_at > ? AND product_id IN (${part.map(() => '?').join(',')}) GROUP BY domain, product_id`, [since, ...part]);
+    for (const x of res.results || []) hist.set(`${x.domain}|${x.product_id}`, {mx: Number(x.mx), n: Number(x.n), tu: x.tu});
+  }
+  return hist;
+}
 // 09/12 TDH (Chu tich: "quet deal moi thi khach dang xem co bi anh huong khi mat deal cu?"): KHONG xoa roi ghi lai.
 // Ghi de mon moi truoc, roi an mon da roi (observed_at = HIDDEN_AT: Worker chi hien dong moi nen tu bo qua), dong van con de /go mo dung san.
 // Mon an giu toi da 7 ngay va HIDDEN_MAX dong, vi moi luot bam link cu quet ca bang (han muc doc D1).
@@ -70,14 +101,16 @@ async function main() {
   await query('CREATE TABLE IF NOT EXISTS live_deals_multi (id TEXT PRIMARY KEY, platform TEXT NOT NULL, observed_at TEXT NOT NULL, payload TEXT NOT NULL, published_at TEXT NOT NULL)');
   await query('CREATE INDEX IF NOT EXISTS live_deals_multi_observed ON live_deals_multi (observed_at)');
   const publishedAt = new Date().toISOString();
-  const {written, skip, curBy, hidden} = await publishRows(query, rows, publishedAt);
+  let guarded = {rows, flagged: 0};
+  try { guarded = guardStrikeVsHistory(rows, await readHistory(query, rows)); } catch (e) { console.error('history guard skipped', e?.message || e); }
+  const {written, skip, curBy, hidden} = await publishRows(query, guarded.rows, publishedAt);
   const liveRoutes = extractLiveDealsRoutes(bundle);
   if (liveRoutes.length) {
     await mkdir(dirname(LIVE_DEALS_ROUTES_FILE), {recursive: true});
     await writeFile(LIVE_DEALS_ROUTES_FILE + '.tmp', JSON.stringify({generatedAt: bundle.generatedAt || publishedAt, routes: liveRoutes}) + '\n');
     await rename(LIVE_DEALS_ROUTES_FILE + '.tmp', LIVE_DEALS_ROUTES_FILE);
   }
-  console.log(JSON.stringify({status: skip.size ? 'PARTIAL_HELD' : 'PUBLISHED', written, liveRoutes: liveRoutes.length, byPlatform: by, heldPlatforms: [...skip], previous: curBy, hiddenKept: hidden}));
+  console.log(JSON.stringify({status: skip.size ? 'PARTIAL_HELD' : 'PUBLISHED', written, giaGachTreo: guarded.flagged, liveRoutes: liveRoutes.length, byPlatform: by, heldPlatforms: [...skip], previous: curBy, hiddenKept: hidden}));
   if (skip.size) process.exitCode = 2;
 }
 if (import.meta.url === `file:///${process.argv[1].replace(/\\/g, '/')}` || process.argv[1]?.endsWith('publish-live-deals-multi.mjs')) main().catch(e => { console.error('publish-live-deals-multi FAIL', e?.message || e); process.exit(1); });
