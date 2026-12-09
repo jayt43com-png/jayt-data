@@ -26,6 +26,10 @@ on:
         description: 'That bai neu so deal nho hon min_deals (true/false)'
         required: false
         default: 'false'
+      updated_within_hours:
+        description: 'Lay datafeed duoc cap nhat trong N gio gan nhat (mac dinh 72)'
+        required: false
+        default: '72'
 
 permissions:
   contents: write
@@ -37,12 +41,13 @@ concurrency:
 jobs:
   lazada-deep-deals:
     runs-on: ubuntu-24.04
-    timeout-minutes: 15
+    timeout-minutes: 25
     env:
       ACCESSTRADE_TOKEN: ${{ secrets.ACCESSTRADE_API_TOKEN }}
       MIN_DISCOUNT: ${{ inputs.min_discount || '30' }}
       MIN_DEALS: ${{ inputs.min_deals || '100' }}
       STRICT_MIN: ${{ inputs.strict_min || 'false' }}
+      UPDATED_WITHIN_HOURS: ${{ inputs.updated_within_hours || '72' }}
       MODE: ${{ inputs.mode || 'deals' }}
     steps:
       - name: Checkout repository
@@ -78,6 +83,8 @@ jobs:
             --min-deals "${MIN_DEALS}"
             --limit 100
             --from-end
+            --updated-within-hours "${UPDATED_WITHIN_HOURS}"
+            --max-runtime-ms 1200000
           )
           if [ "${STRICT_MIN}" = "true" ]; then
             ARGS+=(--strict-min)
@@ -92,6 +99,9 @@ jobs:
           if [ "${RC}" != "0" ]; then echo "::error::Lazada ra 0 deal giam sau (xem bang so o tren)"; exit "${RC}"; fi
           if [ "${STATUS}" = "BELOW_MIN_DEALS" ]; then
             echo "::warning::So deal giam sau Lazada hien nho hon muc san ${MIN_DEALS}"
+          fi
+          if echo "${SUMMARY}" | node -e "let s=''; process.stdin.on('data', d => s += d).on('end', () => { const d=JSON.parse(s); process.exit(d.warnings?.includes('MAX_RUNTIME_REACHED') ? 0 : 1); })"; then
+            echo "::warning::Lazada da dung theo max-runtime-ms va da ghi ket qua da quet"
           fi
 
       - name: Commit and push updated Lazada deals

@@ -18,8 +18,9 @@ const DEFAULT_MAX_DISCOUNT_PCT = 90;
 const DEFAULT_MAX_DECLARED_DIFF_PCT = 2;
 const DEFAULT_MIN_DEALS = 100;
 const DEFAULT_LIMIT = 100;
-const DEFAULT_MAX_PAGES = 500;
+const DEFAULT_MAX_PAGES = 20000;
 const DEFAULT_MAX_AGE_HOURS = 72;
+const DEFAULT_UPDATED_WITHIN_HOURS = 72;
 const DEFAULT_TIMEOUT_MS = 20000;
 const DEFAULT_RETRIES = 2;
 const DEFAULT_DELAY_MS = 100;
@@ -267,6 +268,24 @@ export function parseTimestampMs(raw) {
   return Date.parse(`${y}-${pad(mo)}-${pad(d)}T${pad(hh)}:${pad(mi)}:${pad(ss)}+07:00`);
  }
  return NaN;
+}
+
+function accessTradeDateInVietnam(ms) {
+ const parts = new Intl.DateTimeFormat('en-GB', {
+  timeZone: 'Asia/Ho_Chi_Minh', year: 'numeric', month: '2-digit', day: '2-digit'
+ }).formatToParts(new Date(ms));
+ const part = type => parts.find(item => item.type === type)?.value;
+ return `${part('day')}-${part('month')}-${part('year')}`;
+}
+
+export function buildAccessTradeUpdateRange(now = Date.now(), hours = DEFAULT_UPDATED_WITHIN_HOURS) {
+ if (!Number.isFinite(now) || !Number.isSafeInteger(hours) || hours < 1) {
+  throw Error('LAZADA_UPDATE_RANGE_INVALID');
+ }
+ return {
+  update_from: accessTradeDateInVietnam(now - hours * 3600000),
+  update_to: accessTradeDateInVietnam(now)
+ };
 }
 
 function productIdMatches(rawProductId, itemId, skuId) {
@@ -527,7 +546,8 @@ export async function fetchAccessTradePaged({
  delayMs = DEFAULT_DELAY_MS,
  sleepImpl = ms => new Promise(r => setTimeout(r, ms)),
  strictPagination = false,
- fromEnd = false
+ fromEnd = false,
+ shouldStop = () => false
 } = {}) {
  if (typeof token !== 'string' || !token.trim() || /[\r\n]/.test(token)) {
   throw Error('ACCESSTRADE_TOKEN_REQUIRED');
@@ -540,6 +560,11 @@ export async function fetchAccessTradePaged({
  // fromEnd: kho AccessTrade Lazada xep tu cu den moi (trang dau la gia 2021): doc trang 1 lay total roi lat tu trang cuoi nguoc len.
  let lastPage = null;
  for (let page = 1, step = 0; step < safeMaxPages; step++) {
+  if (shouldStop()) {
+   warnings.push('MAX_RUNTIME_REACHED');
+   incomplete = true;
+   break;
+  }
   const url = new URL(path, ACCESSTRADE_ORIGIN);
   for (const [k, v] of Object.entries(query || {})) {
    if (v !== undefined && v !== null) url.searchParams.set(k, String(v));
@@ -839,6 +864,8 @@ export async function runLazadaDeepDealsJob({
  limit = DEFAULT_LIMIT,
  maxPages = DEFAULT_MAX_PAGES,
  maxAgeHours = DEFAULT_MAX_AGE_HOURS,
+ updatedWithinHours = DEFAULT_UPDATED_WITHIN_HOURS,
+ maxRuntimeMs = Infinity,
  timeoutMs = DEFAULT_TIMEOUT_MS,
  retries = DEFAULT_RETRIES,
  delayMs = DEFAULT_DELAY_MS,
@@ -852,6 +879,11 @@ export async function runLazadaDeepDealsJob({
  dryRun = false
 } = {}) {
  if (!Number.isFinite(now)) throw Error('LAZADA_CLOCK_INVALID');
+ if (!Number.isSafeInteger(updatedWithinHours) || updatedWithinHours < 1) throw Error('LAZADA_UPDATE_RANGE_INVALID');
+ if (maxRuntimeMs !== Infinity && (!Number.isSafeInteger(maxRuntimeMs) || maxRuntimeMs < 1)) throw Error('LAZADA_RUNTIME_LIMIT_INVALID');
+ const runtimeDeadline = Number.isFinite(maxRuntimeMs) ? Date.now() + maxRuntimeMs : Infinity;
+ const shouldStop = () => Date.now() >= runtimeDeadline;
+ const updateRange = buildAccessTradeUpdateRange(now, updatedWithinHours);
  const resolvedToken = token ?? env?.ACCESSTRADE_TOKEN ?? env?.ACCESSTRADE_API_TOKEN;
  if (typeof resolvedToken !== 'string' || !resolvedToken.trim() || /[\r\n]/.test(resolvedToken)) {
   throw Error('ACCESSTRADE_TOKEN_REQUIRED');
@@ -865,7 +897,7 @@ export async function runLazadaDeepDealsJob({
 
  const fetched = await fetchAccessTradePaged({
   path: ACCESSTRADE_DATAFEEDS_PATH,
-  query: {domain: 'lazada.vn'},
+  query: {domain: 'lazada.vn', ...updateRange},
   token: resolvedToken,
   fetchImpl,
   limit,
@@ -874,17 +906,18 @@ export async function runLazadaDeepDealsJob({
   retries,
   delayMs,
   sleepImpl,
-  fromEnd
+  fromEnd,
+  shouldStop
  });
  const warnings = [...fetched.warnings];
  const primary = collectLazadaDeepDeals(fetched.rows, {
   now,
-  sourceUrl: ACCESSTRADE_DATAFEEDS_ENDPOINT,
+  sourceUrl: `${ACCESSTRADE_DATAFEEDS_ENDPOINT}&update_from=${updateRange.update_from}&update_to=${updateRange.update_to}`,
   sourceKind: 'ACCESSTRADE_DATAFEED',
   minDiscountPct,
   maxDiscountPct,
   maxDeclaredDiffPct,
-  maxAgeHours,
+  maxAgeHours: Math.min(maxAgeHours, updatedWithinHours),
   guardRecordImpl: guardFn
  });
  const records = [...primary.records];
@@ -893,7 +926,7 @@ export async function runLazadaDeepDealsJob({
  let fallbackFetched = 0;
  let sourceUsed = 'accesstrade-datafeed';
 
- if (enableProductFeedFallback && records.length < minDeals) {
+ if (enableProductFeedFallback && records.length < minDeals && !shouldStop()) {
   const fb = await fetchProductFeedFallbackRows({
    token: resolvedToken,
    fetchImpl,
@@ -912,7 +945,7 @@ export async function runLazadaDeepDealsJob({
     minDiscountPct,
     maxDiscountPct,
     maxDeclaredDiffPct,
-    maxAgeHours,
+    maxAgeHours: Math.min(maxAgeHours, updatedWithinHours),
     guardRecordImpl: guardFn
    });
    let added = 0;
@@ -957,6 +990,8 @@ export async function runLazadaDeepDealsJob({
   platform: 'lazada',
   domain: 'lazada.vn',
   observed_at: obsIso,
+  update_from: updateRange.update_from,
+  update_to: updateRange.update_to,
   source: sourceUsed,
   fixtureOnly: false,
   status,
@@ -1019,6 +1054,8 @@ export function parseCliArgs(argv) {
   '--limit': 'limit',
   '--max-pages': 'maxPages',
   '--max-age-hours': 'maxAgeHours',
+  '--updated-within-hours': 'updatedWithinHours',
+  '--max-runtime-ms': 'maxRuntimeMs',
   '--delay-ms': 'delayMs',
   '--probe-stride': 'probeStride',
   '--now': 'now'
@@ -1043,9 +1080,9 @@ export function parseCliArgs(argv) {
    const ms = parseTimestampMs(val);
    if (!Number.isFinite(ms)) throw Error('LAZADA_DEALS_ARGUMENT_INVALID');
    opts.now = ms;
-  } else if (['minDiscountPct', 'maxDiscountPct', 'minDeals', 'limit', 'maxPages', 'maxAgeHours', 'delayMs', 'probeStride'].includes(key)) {
+  } else if (['minDiscountPct', 'maxDiscountPct', 'minDeals', 'limit', 'maxPages', 'maxAgeHours', 'updatedWithinHours', 'maxRuntimeMs', 'delayMs', 'probeStride'].includes(key)) {
    const n = Number(val);
-   if (!Number.isInteger(n) || n < 0 || (key !== 'delayMs' && n === 0)) {
+   if (!Number.isSafeInteger(n) || n < 0 || (key !== 'delayMs' && n === 0)) {
     throw Error('LAZADA_DEALS_ARGUMENT_INVALID');
    }
    opts[key] = n;
@@ -1080,6 +1117,8 @@ if (isMain) {
    ok: r.ok,
    api_total: r.api_total,
    pages_fetched: r.pages_fetched,
+   update_from: r.update_from,
+   update_to: r.update_to,
    total_fetched: r.total_fetched,
    count: r.count,
    records: r.count,

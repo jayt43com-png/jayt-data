@@ -8,12 +8,14 @@ import {
  LAZADA_AFF_PREFIX,
  LAZADA_CAMPAIGN_ID,
  LAZADA_DEALS_SCHEMA,
+ buildAccessTradeUpdateRange,
  collectLazadaDeepDeals,
  evaluateDealPricing,
  fetchAccessTradePaged,
   probeAccessTradeUpdateTimes,
   summarizeUpdateTimeProbe,
  parseTimestampMs,
+ parseCliArgs,
  normalizeLazadaDealRow,
  normalizeLazadaProductUrl,
  parseDeclaredDiscountPct,
@@ -362,6 +364,8 @@ describe('runLazadaDeepDealsJob — kiểm tra hợp đồng đầu cuối offli
    const allRows = [...validDeals, ...fakeDeals];
    const fetchImpl = async url => {
     const u = new URL(url);
+    assert.equal(u.searchParams.get('update_from'), '06-12-2026');
+    assert.equal(u.searchParams.get('update_to'), '09-12-2026');
     const page = Number(u.searchParams.get('page'));
     const limit = Number(u.searchParams.get('limit'));
     const slice = allRows.slice((page - 1) * limit, page * limit);
@@ -395,6 +399,8 @@ describe('runLazadaDeepDealsJob — kiểm tra hợp đồng đầu cuối offli
    const savedLatest = JSON.parse(await readFile(join(dir, 'deals-latest.json'), 'utf8'));
    assert.equal(savedDaily.schema, LAZADA_DEALS_SCHEMA);
    assert.equal(savedDaily.count, 105);
+   assert.equal(savedDaily.update_from, '06-12-2026');
+   assert.equal(savedDaily.update_to, '09-12-2026');
    assert.equal(savedLatest.count, 105);
    assert.ok(savedLatest.records.every(r => r.listPrice > r.salePrice && r.discountPct >= 30));
    assert.ok(!JSON.stringify(savedLatest).toLowerCase().includes('hoa hồng'));
@@ -493,5 +499,69 @@ describe('AccessTrade Lazada: kho xep cu -> moi', () => {
   const res = await fetchAccessTradePaged({token: 't', fetchImpl, limit: 100, maxPages: 4, delayMs: 0, sleepImpl: noopSleep, fromEnd: true});
   assert.deepEqual(seen, [1, 10, 9, 8]);
   assert.ok(res.warnings.includes('MAX_PAGES_REACHED'));
+ });
+
+ it('khoảng update: mặc định 72 giờ và chuyển ngày theo dd-mm-yyyy, giờ Việt Nam', () => {
+  const now = Date.parse('2026-12-10T01:00:00Z'); // 08:00 tại Việt Nam
+  assert.deepEqual(buildAccessTradeUpdateRange(now), {update_from: '07-12-2026', update_to: '10-12-2026'});
+  assert.deepEqual(buildAccessTradeUpdateRange(now, 2), {update_from: '10-12-2026', update_to: '10-12-2026'});
+ });
+
+ it('khoảng update: từ chối số giờ không hợp lệ và nhận CLI dương', () => {
+  assert.deepEqual(parseCliArgs(['--updated-within-hours', '36', '--max-runtime-ms', '1200000']), {
+   updatedWithinHours: 36, maxRuntimeMs: 1200000
+  });
+  for (const hours of ['0', '-1', '1.5', 'NaN']) {
+   assert.throws(() => parseCliArgs(['--updated-within-hours', hours]), /LAZADA_DEALS_ARGUMENT_INVALID/);
+  }
+  assert.throws(() => parseCliArgs(['--max-runtime-ms', '0']), /LAZADA_DEALS_ARGUMENT_INVALID/);
+  assert.throws(() => buildAccessTradeUpdateRange(FIXED_NOW, 0), /LAZADA_UPDATE_RANGE_INVALID/);
+ });
+
+ it('khoảng update: gửi bộ lọc cho API và lật mọi trang theo total đã lọc', async () => {
+  const seen = [];
+  const res = await fetchAccessTradePaged({
+   token: 't', query: {domain: 'lazada.vn', update_from: '08-12-2026', update_to: '10-12-2026'},
+   limit: 2, fromEnd: true, maxPages: 10, delayMs: 0, sleepImpl: noopSleep,
+   fetchImpl: async url => {
+    const u = new URL(url), page = Number(u.searchParams.get('page'));
+    seen.push(page);
+    assert.equal(u.searchParams.get('update_from'), '08-12-2026');
+    assert.equal(u.searchParams.get('update_to'), '10-12-2026');
+    return jsonResponse({total: 5, data: Array.from({length: page < 3 ? 2 : 1}, (_, i) => makeRawDeal(page * 10 + i))});
+   }
+  });
+  assert.deepEqual(seen, [1, 3, 2]);
+  assert.equal(res.total, 5);
+  assert.equal(res.fetched, 5);
+  assert.equal(res.pagesFetched, 3);
+ });
+});
+
+describe('AccessTrade runtime limit', () => {
+ it('dừng giữa các trang, ghi warning và vẫn xuất kết quả đã lấy', async () => {
+  const dir = await mkdtemp(join(tmpdir(), 'lazada-runtime-'));
+  try {
+   const started = Date.now();
+   const res = await runLazadaDeepDealsJob({
+    token: 't', outDir: dir, minDeals: 1, limit: 1, maxRuntimeMs: 100, delayMs: 0,
+    now: FIXED_NOW, enableProductFeedFallback: false, sleepImpl: noopSleep,
+    guardRecordImpl: passGuard, appendPriceHistoryImpl: null,
+    fetchImpl: async url => {
+     const page = Number(new URL(url).searchParams.get('page'));
+     await new Promise(resolve => setTimeout(resolve, 125));
+     return jsonResponse({total: 2, data: [makeRawDeal(page)]});
+    }
+   });
+   assert.ok(Date.now() >= started);
+   assert.equal(res.pages_fetched, 1);
+   assert.ok(res.warnings.includes('MAX_RUNTIME_REACHED'));
+   assert.equal(res.writtenFiles.length, 2);
+   const saved = JSON.parse(await readFile(res.latestFile, 'utf8'));
+   assert.equal(saved.count, 1);
+   assert.equal(saved.pages_fetched, 1);
+  } finally {
+   await rm(dir, {recursive: true, force: true});
+  }
  });
 });
