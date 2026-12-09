@@ -1,0 +1,56 @@
+{
+  "schemaVersion": 1,
+  "muc": "an",
+  "mode": "full",
+  "checkedAt": "2026-12-09T23:42:12+07:00",
+  "sweptAt": "2026-12-09T23:42:12+07:00",
+  "timezone": "Asia/Ho_Chi_Minh",
+  "degraded": false,
+  "publishBlocked": false,
+  "summary": {
+    "scanned": 346,
+    "passed": 0,
+    "rejected": 346,
+    "published": 0,
+    "expiredRemoved": 0,
+    "expiringSoon": 0,
+    "stale": 0,
+    "byType": {
+      "free_or_gift": 0,
+      "bogo": 0,
+      "discount_pct": 0,
+      "flat_price": 0
+    }
+  },
+  "alerts": [
+    {
+      "code": "SOURCE_ERROR",
+      "sourceId": "dominos",
+      "status": "blocked_403",
+      "httpCode": 403,
+      "message": "Nguồn Domino's Pizza gặp lỗi trạng thái blocked_403"
+    },
+    {
+      "code": "SOURCE_ERROR",
+      "sourceId": "kfc",
+      "status": "empty_200",
+      "httpCode": 200,
+      "message": "Nguồn KFC gặp lỗi trạng thái empty_200"
+    },
+    {
+      "code": "SOURCE_ERROR",
+      "sourceId": "lotteria",
+      "status": "blocked",
+      "httpCode": 200,
+      "message": "Nguồn Lotteria gặp lỗi trạng thái blocked"
+    },
+    {
+      "code": "SOURCE_ERROR",
+      "sourceId": "jollibee",
+      "status": "blocked_403",
+      "httpCode": 403,
+      "message": "Nguồn Jollibee gặp lỗi trạng thái blocked_403"
+    }
+  ],
+  "items": []
+}

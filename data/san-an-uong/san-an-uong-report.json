@@ -1,0 +1,788 @@
+{
+  "schemaVersion": 1,
+  "muc": "an",
+  "mode": "full",
+  "runAt": "2026-12-09T23:42:12+07:00",
+  "degraded": false,
+  "publishBlocked": false,
+  "previousCount": 0,
+  "scannedCount": 346,
+  "freshPassedCount": 0,
+  "publishedCount": 0,
+  "rejectedCount": 346,
+  "expiredRemovedCount": 0,
+  "rejectionReasons": {
+    "deal_type_not_qualified": 335,
+    "missing_expires_at": 310,
+    "invalid_source_url": 230,
+    "invalid_destination_url": 230,
+    "missing_image_url": 274,
+    "copy_gate_failed": 87,
+    "discount_below_min": 1,
+    "unsupported_bogo_ratio": 1,
+    "invalid_starts_at": 1
+  },
+  "rejectedSamples": [
+    {
+      "sourceId": "danang_local_deals",
+      "title": "Trình Cà Phê - Lê Đình Dương",
+      "sourceUrl": "local://data/danang/cafe_28.json",
+      "reasons": [
+        "deal_type_not_qualified",
+        "missing_expires_at",
+        "invalid_source_url",
+        "invalid_destination_url",
+        "missing_image_url"
+      ],
+      "copyViolations": []
+    },
+    {
+      "sourceId": "danang_local_deals",
+      "title": "Ikigai Garden Coffee",
+      "sourceUrl": "https://www.foody.vn/da-nang/ikigai-garden-cafe-tra-sua-nguyen-chi-thanh",
+      "reasons": [
+        "deal_type_not_qualified",
+        "missing_expires_at",
+        "missing_image_url",
+        "copy_gate_failed"
+      ],
+      "copyViolations": [
+        "title:missing_vietnamese_diacritics"
+      ]
+    },
+    {
+      "sourceId": "danang_local_deals",
+      "title": "Gé Cafe",
+      "sourceUrl": "local://data/danang/cafe_28.json",
+      "reasons": [
+        "deal_type_not_qualified",
+        "missing_expires_at",
+        "invalid_source_url",
+        "invalid_destination_url",
+        "missing_image_url"
+      ],
+      "copyViolations": []
+    },
+    {
+      "sourceId": "danang_local_deals",
+      "title": "Nối Cafe",
+      "sourceUrl": "https://www.foody.vn/da-nang/noi-cafe-nguyen-chi-thanh",
+      "reasons": [
+        "deal_type_not_qualified",
+        "missing_expires_at",
+        "missing_image_url"
+      ],
+      "copyViolations": []
+    },
+    {
+      "sourceId": "danang_local_deals",
+      "title": "Boulevard Gelato & Coffee",
+      "sourceUrl": "https://www.foody.vn/da-nang/boulevard-gelato-pastry-coffee",
+      "reasons": [
+        "deal_type_not_qualified",
+        "missing_expires_at",
+        "missing_image_url",
+        "copy_gate_failed"
+      ],
+      "copyViolations": [
+        "title:missing_vietnamese_diacritics"
+      ]
+    },
+    {
+      "sourceId": "danang_local_deals",
+      "title": "Danang Souvenirs & Cafe",
+      "sourceUrl": "https://www.foody.vn/da-nang/danang-souvenirs-cafe",
+      "reasons": [
+        "deal_type_not_qualified",
+        "missing_expires_at",
+        "missing_image_url",
+        "copy_gate_failed"
+      ],
+      "copyViolations": [
+        "title:missing_vietnamese_diacritics"
+      ]
+    },
+    {
+      "sourceId": "danang_local_deals",
+      "title": "Bread & Salt Cafe",
+      "sourceUrl": "local://data/danang/cafe_28.json",
+      "reasons": [
+        "deal_type_not_qualified",
+        "missing_expires_at",
+        "invalid_source_url",
+        "invalid_destination_url",
+        "missing_image_url",
+        "copy_gate_failed"
+      ],
+      "copyViolations": [
+        "title:missing_vietnamese_diacritics"
+      ]
+    },
+    {
+      "sourceId": "danang_local_deals",
+      "title": "Đen Đá Coffee & Dessert Hải Châu",
+      "sourceUrl": "local://data/danang/cafe_28.json",
+      "reasons": [
+        "deal_type_not_qualified",
+        "missing_expires_at",
+        "invalid_source_url",
+        "invalid_destination_url",
+        "missing_image_url"
+      ],
+      "copyViolations": []
+    },
+    {
+      "sourceId": "danang_local_deals",
+      "title": "Highlands Coffee Điện Biên Phủ",
+      "sourceUrl": "https://www.foody.vn/da-nang/highlands-coffee-tra-ca-phe-banh-dien-bien-phu",
+      "reasons": [
+        "deal_type_not_qualified",
+        "missing_expires_at",
+        "missing_image_url"
+      ],
+      "copyViolations": []
+    },
+    {
+      "sourceId": "danang_local_deals",
+      "title": "Hub Cafe Huỳnh Thúc Kháng",
+      "sourceUrl": "local://data/danang/cafe_28.json",
+      "reasons": [
+        "deal_type_not_qualified",
+        "missing_expires_at",
+        "invalid_source_url",
+        "invalid_destination_url",
+        "missing_image_url"
+      ],
+      "copyViolations": []
+    },
+    {
+      "sourceId": "danang_local_deals",
+      "title": "Golem Coffee",
+      "sourceUrl": "https://www.foody.vn/da-nang/golem-cafe",
+      "reasons": [
+        "deal_type_not_qualified",
+        "missing_expires_at",
+        "missing_image_url",
+        "copy_gate_failed"
+      ],
+      "copyViolations": [
+        "title:missing_vietnamese_diacritics"
+      ]
+    },
+    {
+      "sourceId": "danang_local_deals",
+      "title": "Cà phê Long Lê Duẩn",
+      "sourceUrl": "local://data/danang/cafe_28.json",
+      "reasons": [
+        "deal_type_not_qualified",
+        "missing_expires_at",
+        "invalid_source_url",
+        "invalid_destination_url",
+        "missing_image_url"
+      ],
+      "copyViolations": []
+    },
+    {
+      "sourceId": "danang_local_deals",
+      "title": "Zone Cafe Dũng Sĩ Thanh Khê",
+      "sourceUrl": "local://data/danang/cafe_28.json",
+      "reasons": [
+        "deal_type_not_qualified",
+        "missing_expires_at",
+        "invalid_source_url",
+        "invalid_destination_url",
+        "missing_image_url"
+      ],
+      "copyViolations": []
+    },
+    {
+      "sourceId": "danang_local_deals",
+      "title": "Roots Plant-based Cafe",
+      "sourceUrl": "local://data/danang/cafe_28.json",
+      "reasons": [
+        "deal_type_not_qualified",
+        "missing_expires_at",
+        "invalid_source_url",
+        "invalid_destination_url",
+        "missing_image_url",
+        "copy_gate_failed"
+      ],
+      "copyViolations": [
+        "title:missing_vietnamese_diacritics"
+      ]
+    },
+    {
+      "sourceId": "danang_local_deals",
+      "title": "Highlands Coffee Tôn Đức Thắng",
+      "sourceUrl": "local://data/danang/cafe_28.json",
+      "reasons": [
+        "deal_type_not_qualified",
+        "missing_expires_at",
+        "invalid_source_url",
+        "invalid_destination_url",
+        "missing_image_url"
+      ],
+      "copyViolations": []
+    },
+    {
+      "sourceId": "danang_local_deals",
+      "title": "The Coffee House Cách Mạng Tháng 8",
+      "sourceUrl": "local://data/danang/cafe_28.json",
+      "reasons": [
+        "deal_type_not_qualified",
+        "missing_expires_at",
+        "invalid_source_url",
+        "invalid_destination_url",
+        "missing_image_url"
+      ],
+      "copyViolations": []
+    },
+    {
+      "sourceId": "danang_local_deals",
+      "title": "The Coffee House - Nguyễn Văn Linh",
+      "sourceUrl": "https://thecoffeehouse.com/",
+      "reasons": [
+        "deal_type_not_qualified",
+        "missing_image_url"
+      ],
+      "copyViolations": []
+    },
+    {
+      "sourceId": "danang_local_deals",
+      "title": "Highlands Coffee - Bạch Đằng",
+      "sourceUrl": "https://www.highlandscoffee.com.vn/",
+      "reasons": [
+        "deal_type_not_qualified",
+        "missing_image_url"
+      ],
+      "copyViolations": []
+    },
+    {
+      "sourceId": "danang_local_deals",
+      "title": "Reply 1988 Cafe",
+      "sourceUrl": "https://danangfantasticity.com/am-thuc/reply-1988-cafe-da-nang.html",
+      "reasons": [
+        "deal_type_not_qualified",
+        "missing_image_url",
+        "copy_gate_failed"
+      ],
+      "copyViolations": [
+        "title:missing_vietnamese_diacritics"
+      ]
+    },
+    {
+      "sourceId": "danang_local_deals",
+      "title": "Trình Cà Phê - Nguyễn Tri Phương",
+      "sourceUrl": "https://trinhcoffee.com/",
+      "reasons": [
+        "deal_type_not_qualified",
+        "missing_image_url"
+      ],
+      "copyViolations": []
+    },
+    {
+      "sourceId": "danang_local_deals",
+      "title": "Nối Cafe",
+      "sourceUrl": "local://data/danang/cafe_40_argon.json",
+      "reasons": [
+        "deal_type_not_qualified",
+        "missing_expires_at",
+        "invalid_source_url",
+        "invalid_destination_url",
+        "missing_image_url"
+      ],
+      "copyViolations": []
+    },
+    {
+      "sourceId": "danang_local_deals",
+      "title": "Nam House Cafe",
+      "sourceUrl": "https://danangfantasticity.com/am-thuc/nam-house-cafe-da-nang.html",
+      "reasons": [
+        "deal_type_not_qualified",
+        "missing_image_url",
+        "copy_gate_failed"
+      ],
+      "copyViolations": [
+        "title:missing_vietnamese_diacritics"
+      ]
+    },
+    {
+      "sourceId": "danang_local_deals",
+      "title": "Danang Souvenirs & Cafe",
+      "sourceUrl": "local://data/danang/cafe_40_argon.json",
+      "reasons": [
+        "deal_type_not_qualified",
+        "missing_expires_at",
+        "invalid_source_url",
+        "invalid_destination_url",
+        "missing_image_url",
+        "copy_gate_failed"
+      ],
+      "copyViolations": [
+        "title:missing_vietnamese_diacritics"
+      ]
+    },
+    {
+      "sourceId": "danang_local_deals",
+      "title": "The Coffee House - Điện Biên Phủ",
+      "sourceUrl": "https://thecoffeehouse.com/",
+      "reasons": [
+        "deal_type_not_qualified",
+        "missing_image_url"
+      ],
+      "copyViolations": []
+    },
+    {
+      "sourceId": "danang_local_deals",
+      "title": "Highlands Coffee - Điện Biên Phủ",
+      "sourceUrl": "local://data/danang/cafe_40_argon.json",
+      "reasons": [
+        "deal_type_not_qualified",
+        "missing_expires_at",
+        "invalid_source_url",
+        "invalid_destination_url",
+        "missing_image_url"
+      ],
+      "copyViolations": []
+    },
+    {
+      "sourceId": "danang_local_deals",
+      "title": "Hub Cafe - Huỳnh Thúc Kháng",
+      "sourceUrl": "local://data/danang/cafe_40_argon.json",
+      "reasons": [
+        "deal_type_not_qualified",
+        "missing_expires_at",
+        "invalid_source_url",
+        "invalid_destination_url",
+        "missing_image_url"
+      ],
+      "copyViolations": []
+    },
+    {
+      "sourceId": "danang_local_deals",
+      "title": "Cà phê Long - Lê Duẩn",
+      "sourceUrl": "local://data/danang/cafe_40_argon.json",
+      "reasons": [
+        "deal_type_not_qualified",
+        "missing_expires_at",
+        "invalid_source_url",
+        "invalid_destination_url",
+        "missing_image_url"
+      ],
+      "copyViolations": []
+    },
+    {
+      "sourceId": "danang_local_deals",
+      "title": "Zone Cafe - Dũng Sĩ Thanh Khê",
+      "sourceUrl": "local://data/danang/cafe_40_argon.json",
+      "reasons": [
+        "deal_type_not_qualified",
+        "missing_expires_at",
+        "invalid_source_url",
+        "invalid_destination_url",
+        "missing_image_url"
+      ],
+      "copyViolations": []
+    },
+    {
+      "sourceId": "danang_local_deals",
+      "title": "Trình Cà Phê - Châu Thị Vĩnh Tế",
+      "sourceUrl": "https://trinhcoffee.com/",
+      "reasons": [
+        "deal_type_not_qualified",
+        "missing_image_url"
+      ],
+      "copyViolations": []
+    },
+    {
+      "sourceId": "danang_local_deals",
+      "title": "Highlands Coffee - Tôn Đức Thắng",
+      "sourceUrl": "local://data/danang/cafe_40_argon.json",
+      "reasons": [
+        "deal_type_not_qualified",
+        "missing_expires_at",
+        "invalid_source_url",
+        "invalid_destination_url",
+        "missing_image_url"
+      ],
+      "copyViolations": []
+    }
+  ],
+  "expiredRemovedIds": [],
+  "alerts": [
+    {
+      "code": "SOURCE_ERROR",
+      "sourceId": "dominos",
+      "status": "blocked_403",
+      "httpCode": 403,
+      "message": "Nguồn Domino's Pizza gặp lỗi trạng thái blocked_403"
+    },
+    {
+      "code": "SOURCE_ERROR",
+      "sourceId": "kfc",
+      "status": "empty_200",
+      "httpCode": 200,
+      "message": "Nguồn KFC gặp lỗi trạng thái empty_200"
+    },
+    {
+      "code": "SOURCE_ERROR",
+      "sourceId": "lotteria",
+      "status": "blocked",
+      "httpCode": 200,
+      "message": "Nguồn Lotteria gặp lỗi trạng thái blocked"
+    },
+    {
+      "code": "SOURCE_ERROR",
+      "sourceId": "jollibee",
+      "status": "blocked_403",
+      "httpCode": 403,
+      "message": "Nguồn Jollibee gặp lỗi trạng thái blocked_403"
+    }
+  ],
+  "sources": [
+    {
+      "id": "danang_local_deals",
+      "name": "Ưu đãi Đà Nẵng trong jayt-data (Highlands và quán)",
+      "machine": "F1",
+      "status": "ok",
+      "httpCode": null,
+      "rawCount": 331,
+      "matchedFiles": [
+        "data/danang/cafe_28.json",
+        "data/danang/cafe_40_argon.json",
+        "data/danang/landmark-photos.json",
+        "data/danang/quan_an_60.json",
+        "data/wallet-promos-zalopay.json",
+        "state/books.status.json",
+        "state/inbox/fnb-promos/lotteria-2026-12-03.json",
+        "state/inbox/lazada-affiliate/lazada-portal-offers-2026-12-01-catalog-00.json",
+        "state/inbox/lazada-affiliate/lazada-portal-offers-2026-12-01-catalog-05.json",
+        "state/inbox/lazada-affiliate/lazada-portal-offers-2026-12-02-catalog-13.json",
+        "state/inbox/lazada-affiliate/lazada-portal-offers-2026-12-02-catalog-14.json",
+        "state/inbox/lazada-affiliate/lazada-portal-offers-2026-12-02-catalog-16.json",
+        "state/inbox/lazada-affiliate/lazada-portal-offers-2026-12-04-catalog-01.json",
+        "state/inbox/lazada-affiliate/lazada-portal-offers-2026-12-04-catalog-03.json",
+        "state/inbox/lazada-affiliate/lazada-portal-offers-2026-12-04-catalog-06.json",
+        "state/inbox/lazada-affiliate/lazada-portal-offers-2026-12-04-catalog-07.json",
+        "state/inbox/lazada-affiliate/lazada-portal-offers-2026-12-05-catalog-08.json",
+        "state/inbox/lazada-affiliate/lazada-portal-offers-2026-12-05-catalog-12.json",
+        "state/inbox/lazada-affiliate/lazada-portal-offers-2026-12-05-catalog-15.json",
+        "state/inbox/lazada-affiliate/lazada-portal-offers-2026-12-06-catalog-21.json",
+        "state/inbox/lazada-affiliate/lazada-portal-offers-2026-12-07-catalog-01.json",
+        "state/inbox/lazada-affiliate/lazada-portal-offers-2026-12-08-catalog-08.json",
+        "state/inbox/lazada-affiliate/lazada-portal-offers-2026-12-08-catalog-10.json",
+        "state/inbox/lazada-affiliate/lazada-portal-offers-2026-12-08-catalog-12.json",
+        "state/inbox/lazada-affiliate/lazada-portal-offers-2026-12-08-catalog-14.json",
+        "state/inbox/lazada-affiliate/lazada-portal-offers-2026-12-09-catalog-00.json",
+        "state/out/at-approved-campaigns.json",
+        "state/out/brand-logos-24.json",
+        "state/out/coupons-optimized.json",
+        "state/out/danang-osm-venues.json",
+        "state/out/pasgo-venues.json",
+        "state/out/shopee-history-candidates.json",
+        "state/out/venue-promos.json",
+        "state/preview-local-discovery.json"
+      ],
+      "scannedFileCount": 415,
+      "checkedAt": "2026-12-09T23:42:12+07:00"
+    },
+    {
+      "id": "telegram_shopeefood",
+      "name": "Telegram kênh ưu đãi ăn uống công khai",
+      "machine": "F3",
+      "status": "skipped_missing_url",
+      "knownIssue": "url_not_configured",
+      "note": "HTTP 200 từ máy nhà (18 kèo giảm); đọc một hoặc nhiều URL công khai t.me/s/<kenh>",
+      "httpCode": null,
+      "rawCount": 0,
+      "checkedAt": "2026-12-09T23:42:12+07:00"
+    },
+    {
+      "id": "pizzahut",
+      "name": "Pizza Hut",
+      "machine": "F2",
+      "url": "https://pizzahut.vn/order/deals",
+      "status": "ok",
+      "httpCode": 200,
+      "rawCount": 9,
+      "triedUrls": [
+        {
+          "url": "https://pizzahut.vn/order/deals",
+          "httpCode": 200,
+          "status": "ok",
+          "rawCount": 9,
+          "renderUsed": true
+        }
+      ],
+      "renderUsed": true,
+      "renderStatus": "ok",
+      "renderSource": "xhr_json",
+      "checkedAt": "2026-12-09T23:42:12+07:00"
+    },
+    {
+      "id": "dominos",
+      "name": "Domino's Pizza",
+      "machine": "F2",
+      "url": "https://dominos.vn/voucher",
+      "status": "blocked_403",
+      "httpCode": 403,
+      "rawCount": 0,
+      "triedUrls": [
+        {
+          "url": "https://dominos.vn/voucher",
+          "httpCode": 403,
+          "status": "blocked_403",
+          "rawCount": 0,
+          "renderUsed": false
+        }
+      ],
+      "note": "Dừng đọc nguồn theo quy tắc không vượt chặn IP hay captcha",
+      "renderUsed": false,
+      "renderStatus": null,
+      "renderSource": null,
+      "checkedAt": "2026-12-09T23:42:12+07:00"
+    },
+    {
+      "id": "kfc",
+      "name": "KFC",
+      "machine": "F2",
+      "url": "https://kfcvietnam.com.vn/khuyen-mai",
+      "status": "empty_200",
+      "httpCode": 200,
+      "rawCount": 0,
+      "triedUrls": [
+        {
+          "url": "https://kfcvietnam.com.vn/menu/hot-deal",
+          "httpCode": 200,
+          "status": "empty_200",
+          "rawCount": 0,
+          "renderUsed": true
+        },
+        {
+          "url": "https://kfcvietnam.com.vn/khuyen-mai",
+          "httpCode": 200,
+          "status": "empty_200",
+          "rawCount": 0,
+          "renderUsed": true
+        }
+      ],
+      "renderUsed": true,
+      "renderStatus": "ok",
+      "renderSource": "none",
+      "checkedAt": "2026-12-09T23:42:12+07:00"
+    },
+    {
+      "id": "lotteria",
+      "name": "Lotteria",
+      "machine": "F2",
+      "url": "https://www.lotteria.vn/promotion",
+      "status": "blocked",
+      "httpCode": 200,
+      "rawCount": 0,
+      "triedUrls": [
+        {
+          "url": "https://www.lotteria.vn/promotion",
+          "httpCode": 200,
+          "status": "blocked",
+          "rawCount": 0,
+          "renderUsed": true
+        }
+      ],
+      "marker": "g-recaptcha",
+      "blockType": "captcha",
+      "note": "Phát hiện dấu hiệu captcha trên trang, dừng sạch không vượt",
+      "renderUsed": true,
+      "renderStatus": "blocked",
+      "renderSource": null,
+      "checkedAt": "2026-12-09T23:42:12+07:00"
+    },
+    {
+      "id": "phuc_long",
+      "name": "Phúc Long",
+      "machine": "F2",
+      "url": "https://phuclong.com.vn/khuyen-mai",
+      "status": "ok",
+      "httpCode": 200,
+      "rawCount": 4,
+      "triedUrls": [
+        {
+          "url": "https://phuclong.com.vn/khuyen-mai",
+          "httpCode": 200,
+          "status": "ok",
+          "rawCount": 4,
+          "renderUsed": false
+        }
+      ],
+      "renderUsed": false,
+      "renderStatus": null,
+      "renderSource": null,
+      "checkedAt": "2026-12-09T23:42:12+07:00"
+    },
+    {
+      "id": "jollibee",
+      "name": "Jollibee",
+      "machine": "F2",
+      "url": "https://jollibee.com.vn/khuyen-mai",
+      "status": "blocked_403",
+      "httpCode": 403,
+      "rawCount": 0,
+      "triedUrls": [
+        {
+          "url": "https://jollibee.com.vn/khuyen-mai",
+          "httpCode": 403,
+          "status": "blocked_403",
+          "rawCount": 0,
+          "renderUsed": false
+        }
+      ],
+      "note": "Dừng đọc nguồn theo quy tắc không vượt chặn IP hay captcha",
+      "renderUsed": false,
+      "renderStatus": null,
+      "renderSource": null,
+      "checkedAt": "2026-12-09T23:42:12+07:00"
+    },
+    {
+      "id": "pasgo_danang",
+      "name": "Pasgo Đà Nẵng",
+      "machine": "F3",
+      "url": "https://pasgo.vn/da-nang/nha-hang",
+      "status": "ok",
+      "httpCode": 200,
+      "rawCount": 2,
+      "triedUrls": [
+        {
+          "url": "https://pasgo.vn/da-nang/nha-hang",
+          "httpCode": 200,
+          "status": "ok",
+          "rawCount": 2,
+          "renderUsed": false
+        }
+      ],
+      "renderUsed": false,
+      "renderStatus": null,
+      "renderSource": null,
+      "checkedAt": "2026-12-09T23:42:12+07:00"
+    },
+    {
+      "id": "highlands",
+      "name": "Highlands Coffee",
+      "machine": "F2",
+      "status": "skipped_known_issue",
+      "knownIssue": "blocked_403",
+      "note": "Web chính HTTP 403 với máy, không vượt chặn; ưu đãi Highlands đọc qua F1 (tệp jayt-data)",
+      "httpCode": null,
+      "rawCount": 0,
+      "checkedAt": "2026-12-09T23:42:12+07:00"
+    },
+    {
+      "id": "grabfood",
+      "name": "GrabFood",
+      "machine": "F2",
+      "status": "skipped_known_issue",
+      "knownIssue": "blocked_github",
+      "note": "Đã bỏ nguồn: run 48345007709 trên GitHub Actions bị chặn (blocked), không vượt chặn",
+      "httpCode": null,
+      "rawCount": 0,
+      "checkedAt": "2026-12-09T23:42:12+07:00"
+    },
+    {
+      "id": "mcdonalds",
+      "name": "McDonald's",
+      "machine": "F2",
+      "status": "skipped_known_issue",
+      "knownIssue": "blocked_403",
+      "note": "HTTP 403 với máy, không vượt chặn",
+      "httpCode": null,
+      "rawCount": 0,
+      "checkedAt": "2026-12-09T23:42:12+07:00"
+    },
+    {
+      "id": "shopeefood_web",
+      "name": "ShopeeFood web",
+      "machine": "F3",
+      "status": "skipped_known_issue",
+      "knownIssue": "js_rendered",
+      "note": "Trang tải bằng JS, tạm đọc qua nguồn Telegram công khai F3",
+      "httpCode": null,
+      "rawCount": 0,
+      "checkedAt": "2026-12-09T23:42:12+07:00"
+    },
+    {
+      "id": "golden_gate",
+      "name": "Golden Gate (Gogi, Kichi)",
+      "machine": "F2",
+      "status": "skipped_known_issue",
+      "knownIssue": "http_404",
+      "note": "HTTP 404 do đường dẫn khuyến mãi chưa đúng",
+      "httpCode": null,
+      "rawCount": 0,
+      "checkedAt": "2026-12-09T23:42:12+07:00"
+    },
+    {
+      "id": "be",
+      "name": "Be / BeFood",
+      "machine": "F2",
+      "status": "skipped_known_issue",
+      "knownIssue": "http_500",
+      "note": "HTTP 500 khi dò nguồn, tạm dừng để tránh kéo lỗi",
+      "httpCode": null,
+      "rawCount": 0,
+      "checkedAt": "2026-12-09T23:42:12+07:00"
+    },
+    {
+      "id": "starbucks",
+      "name": "Starbucks",
+      "machine": "F2",
+      "status": "skipped_known_issue",
+      "knownIssue": "no_signal_on_home",
+      "note": "Trang chủ 200 chưa có dấu hiệu khuyến mãi, cần URL trang khuyến mãi đúng",
+      "httpCode": null,
+      "rawCount": 0,
+      "checkedAt": "2026-12-09T23:42:12+07:00"
+    },
+    {
+      "id": "gong_cha",
+      "name": "Gong Cha",
+      "machine": "F2",
+      "status": "skipped_known_issue",
+      "knownIssue": "no_signal_on_home",
+      "note": "Trang chủ 200 chưa có dấu hiệu khuyến mãi, cần URL trang khuyến mãi đúng",
+      "httpCode": null,
+      "rawCount": 0,
+      "checkedAt": "2026-12-09T23:42:12+07:00"
+    },
+    {
+      "id": "the_coffee_house",
+      "name": "The Coffee House",
+      "machine": "F2",
+      "status": "skipped_known_issue",
+      "knownIssue": "no_signal_on_home",
+      "note": "Trang chủ 200 chưa có dấu hiệu khuyến mãi, cần URL trang khuyến mãi đúng",
+      "httpCode": null,
+      "rawCount": 0,
+      "checkedAt": "2026-12-09T23:42:12+07:00"
+    },
+    {
+      "id": "pizza_4ps",
+      "name": "Pizza 4P's",
+      "machine": "F1",
+      "status": "skipped_known_issue",
+      "knownIssue": "no_signal_on_home",
+      "note": "Trang chủ 200 chưa có dấu hiệu khuyến mãi, cần URL trang khuyến mãi đúng",
+      "httpCode": null,
+      "rawCount": 0,
+      "checkedAt": "2026-12-09T23:42:12+07:00"
+    },
+    {
+      "id": "katinat",
+      "name": "Katinat",
+      "machine": "F1",
+      "status": "skipped_known_issue",
+      "knownIssue": "no_signal_on_home",
+      "note": "Trang chủ 200 chưa có dấu hiệu khuyến mãi, cần URL trang khuyến mãi đúng",
+      "httpCode": null,
+      "rawCount": 0,
+      "checkedAt": "2026-12-09T23:42:12+07:00"
+    }
+  ]
+}
