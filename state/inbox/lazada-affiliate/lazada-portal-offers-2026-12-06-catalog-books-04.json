@@ -1,0 +1,48 @@
+{
+ "schema": "lazada-portal-offers-v1",
+ "platform": "lazada",
+ "observed_at": "2026-12-06T04:24:00.053Z",
+ "source": "lazada.vn search listing /catalog/?ajax=true read in Chromium (qa/lazada-catalog-harvest.cjs)",
+ "price_verification": "LAZADA_SEARCH_LISTING_READ",
+ "count": 1,
+ "stats": {
+  "requests": 3,
+  "rows": 120,
+  "blocked": false,
+  "perQuery": {
+   "sách ielts": 0,
+   "sách tài chính cá nhân": 1,
+   "truyện ngôn tình": 0
+  }
+ },
+ "reasons": {
+  "PRICE": 54,
+  "RATING": 23,
+  "PCT": 31,
+  "NOT_BOOK": 1,
+  "NOT_DOMESTIC": 10
+ },
+ "offers": [
+  {
+   "product_id": "2103765907",
+   "sku_id": "9887419228",
+   "name": "Sách - Dạy Con Quản Lý Tài Chính Cá Nhân",
+   "name_lang": "vi",
+   "price_vnd": 84500,
+   "listing_price_vnd": 169000,
+   "sale_pct_declared": 50,
+   "price_kind": "LISTING_DISPLAYED_PRICE",
+   "price_verification": "LAZADA_SEARCH_LISTING_READ",
+   "rating": 5,
+   "reviews": 17,
+   "brand": "1980 Books",
+   "seller": "1980 Books",
+   "category_id": "8472",
+   "query": "sách tài chính cá nhân",
+   "kind": "book",
+   "image": "https://vn-live-01.slatic.net/p/f032735384fd6ab4665b7f57fcd42a3c.jpg",
+   "product_url": "https://www.lazada.vn/products/pdp-i2103765907.html",
+   "verified_at": "2026-12-06T04:23:53.561Z"
+  }
+ ]
+}

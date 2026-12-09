@@ -1,0 +1,68 @@
+{
+ "schema": "lazada-portal-offers-v1",
+ "platform": "lazada",
+ "observed_at": "2026-12-07T01:31:27.197Z",
+ "source": "lazada.vn search listing /catalog/?ajax=true read in Chromium (qa/lazada-catalog-harvest.cjs)",
+ "price_verification": "LAZADA_SEARCH_LISTING_READ",
+ "count": 2,
+ "stats": {
+  "requests": 3,
+  "rows": 120,
+  "blocked": false,
+  "perQuery": {
+   "tiểu thuyết": 1,
+   "manga": 0,
+   "sách kinh tế": 1
+  }
+ },
+ "reasons": {
+  "PRICE": 58,
+  "PCT": 41,
+  "RATING": 8,
+  "NOT_DOMESTIC": 11
+ },
+ "offers": [
+  {
+   "product_id": "2641631518",
+   "sku_id": "12891794873",
+   "name": "Người Dọn Phòng - Tiểu thuyết trinh thám - Nita Prose",
+   "name_lang": "vi",
+   "price_vnd": 99000,
+   "listing_price_vnd": 189000,
+   "sale_pct_declared": 48,
+   "price_kind": "LISTING_DISPLAYED_PRICE",
+   "price_verification": "LAZADA_SEARCH_LISTING_READ",
+   "rating": 4.5,
+   "reviews": 8,
+   "brand": "Waka",
+   "seller": "Nhà sách Waka",
+   "category_id": "8655",
+   "query": "tiểu thuyết",
+   "kind": "book",
+   "image": "https://vn-live-01.slatic.net/p/4082e793baf54b8e0cc5bf89cb8d5dbb.png",
+   "product_url": "https://www.lazada.vn/products/pdp-i2641631518.html",
+   "verified_at": "2026-12-07T01:31:17.464Z"
+  },
+  {
+   "product_id": "3060361603",
+   "sku_id": "14722234674",
+   "name": "Sách - Nội Kinh Hoàng Đế - Sống Khẻo Tự Nhiên Không Cần Thuốc",
+   "name_lang": "vi",
+   "price_vnd": 98000,
+   "listing_price_vnd": 150000,
+   "sale_pct_declared": 35,
+   "price_kind": "LISTING_DISPLAYED_PRICE",
+   "price_verification": "LAZADA_SEARCH_LISTING_READ",
+   "rating": 5,
+   "reviews": 5,
+   "brand": "No Brand",
+   "seller": "nhà sách thùy linh",
+   "category_id": "8521",
+   "query": "sách kinh tế",
+   "kind": "book",
+   "image": "https://vn-live-01.slatic.net/p/0220980c65b6db1f8cbfd359285f05d4.jpg",
+   "product_url": "https://www.lazada.vn/products/pdp-i3060361603.html",
+   "verified_at": "2026-12-07T01:31:23.657Z"
+  }
+ ]
+}

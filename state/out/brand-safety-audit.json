@@ -1,51 +1,255 @@
 {
  "schema": "jayt-brand-safety-v1",
- "checkedAt": "2026-12-05T14:54:50.400Z",
+ "checkedAt": "2026-12-09T07:43:30.317Z",
  "scope": "LOCAL_RULES_AND_SOURCE_EVIDENCE",
  "checked": 1000,
- "blocked": 7,
+ "blocked": 41,
  "cleaned": 0,
  "events": [
   {
-   "id": "62_197193471",
+   "id": "62_192950820",
    "platform": "tiki.vn",
    "reason": "RESTRICTED_PRODUCT",
    "fields": []
   },
   {
-   "id": "62_197629361",
+   "id": "62_192712340",
    "platform": "tiki.vn",
    "reason": "RESTRICTED_PRODUCT",
    "fields": []
   },
   {
-   "id": "62_201845365",
+   "id": "62_191923819",
    "platform": "tiki.vn",
    "reason": "RESTRICTED_PRODUCT",
    "fields": []
   },
   {
-   "id": "62_213704988",
+   "id": "62_192475880",
    "platform": "tiki.vn",
    "reason": "RESTRICTED_PRODUCT",
    "fields": []
   },
   {
-   "id": "62_216216841",
+   "id": "62_194063374",
+   "platform": "tiki.vn",
+   "reason": "RESTRICTED_PRODUCT",
+   "fields": []
+  },
+  {
+   "id": "62_194187934",
    "platform": "tiki.vn",
    "reason": "BRAND_PRICE_REFERENCE_REQUIRED",
    "fields": []
   },
   {
-   "id": "62_242992945",
+   "id": "62_194478339",
+   "platform": "tiki.vn",
+   "reason": "BRAND_PRICE_REFERENCE_REQUIRED",
+   "fields": []
+  },
+  {
+   "id": "62_194478343",
+   "platform": "tiki.vn",
+   "reason": "BRAND_PRICE_REFERENCE_REQUIRED",
+   "fields": []
+  },
+  {
+   "id": "62_194454724",
+   "platform": "tiki.vn",
+   "reason": "RESTRICTED_PRODUCT",
+   "fields": []
+  },
+  {
+   "id": "62_194455167",
+   "platform": "tiki.vn",
+   "reason": "BRAND_PRICE_REFERENCE_REQUIRED",
+   "fields": []
+  },
+  {
+   "id": "62_194455169",
+   "platform": "tiki.vn",
+   "reason": "BRAND_PRICE_REFERENCE_REQUIRED",
+   "fields": []
+  },
+  {
+   "id": "62_194455171",
+   "platform": "tiki.vn",
+   "reason": "BRAND_PRICE_REFERENCE_REQUIRED",
+   "fields": []
+  },
+  {
+   "id": "62_194104632",
    "platform": "tiki.vn",
    "reason": "COUNTERFEIT_SIGNAL",
    "fields": []
   },
   {
-   "id": "62_248243513",
+   "id": "62_195161590",
    "platform": "tiki.vn",
    "reason": "RESTRICTED_PRODUCT",
+   "fields": []
+  },
+  {
+   "id": "62_195477328",
+   "platform": "tiki.vn",
+   "reason": "RESTRICTED_PRODUCT",
+   "fields": []
+  },
+  {
+   "id": "62_195322251",
+   "platform": "tiki.vn",
+   "reason": "BRAND_PRICE_REFERENCE_REQUIRED",
+   "fields": []
+  },
+  {
+   "id": "62_195700271",
+   "platform": "tiki.vn",
+   "reason": "RESTRICTED_PRODUCT",
+   "fields": []
+  },
+  {
+   "id": "62_195714231",
+   "platform": "tiki.vn",
+   "reason": "RESTRICTED_PRODUCT",
+   "fields": []
+  },
+  {
+   "id": "62_195687009",
+   "platform": "tiki.vn",
+   "reason": "RESTRICTED_PRODUCT",
+   "fields": []
+  },
+  {
+   "id": "62_196018794",
+   "platform": "tiki.vn",
+   "reason": "BRAND_PRICE_REFERENCE_REQUIRED",
+   "fields": []
+  },
+  {
+   "id": "62_48937",
+   "platform": "tiki.vn",
+   "reason": "COUNTERFEIT_SIGNAL",
+   "fields": []
+  },
+  {
+   "id": "62_195111054",
+   "platform": "tiki.vn",
+   "reason": "RESTRICTED_PRODUCT",
+   "fields": []
+  },
+  {
+   "id": "62_196056717",
+   "platform": "tiki.vn",
+   "reason": "RESTRICTED_PRODUCT",
+   "fields": []
+  },
+  {
+   "id": "62_195864191",
+   "platform": "tiki.vn",
+   "reason": "RESTRICTED_PRODUCT",
+   "fields": []
+  },
+  {
+   "id": "62_196200753",
+   "platform": "tiki.vn",
+   "reason": "RESTRICTED_PRODUCT",
+   "fields": []
+  },
+  {
+   "id": "62_196273264",
+   "platform": "tiki.vn",
+   "reason": "BRAND_PRICE_REFERENCE_REQUIRED",
+   "fields": []
+  },
+  {
+   "id": "62_196150483",
+   "platform": "tiki.vn",
+   "reason": "RESTRICTED_PRODUCT",
+   "fields": []
+  },
+  {
+   "id": "62_196521695",
+   "platform": "tiki.vn",
+   "reason": "RESTRICTED_PRODUCT",
+   "fields": []
+  },
+  {
+   "id": "62_196521697",
+   "platform": "tiki.vn",
+   "reason": "RESTRICTED_PRODUCT",
+   "fields": []
+  },
+  {
+   "id": "62_50636992",
+   "platform": "tiki.vn",
+   "reason": "BRAND_PRICE_REFERENCE_REQUIRED",
+   "fields": []
+  },
+  {
+   "id": "62_197366279",
+   "platform": "tiki.vn",
+   "reason": "RESTRICTED_PRODUCT",
+   "fields": []
+  },
+  {
+   "id": "62_197329602",
+   "platform": "tiki.vn",
+   "reason": "BRAND_PRICE_REFERENCE_REQUIRED",
+   "fields": []
+  },
+  {
+   "id": "62_197404054",
+   "platform": "tiki.vn",
+   "reason": "BRAND_PRICE_REFERENCE_REQUIRED",
+   "fields": []
+  },
+  {
+   "id": "62_197528981",
+   "platform": "tiki.vn",
+   "reason": "RESTRICTED_PRODUCT",
+   "fields": []
+  },
+  {
+   "id": "62_197354212",
+   "platform": "tiki.vn",
+   "reason": "BRAND_PRICE_REFERENCE_REQUIRED",
+   "fields": []
+  },
+  {
+   "id": "62_197598297",
+   "platform": "tiki.vn",
+   "reason": "BRAND_PRICE_REFERENCE_REQUIRED",
+   "fields": []
+  },
+  {
+   "id": "62_197598299",
+   "platform": "tiki.vn",
+   "reason": "BRAND_PRICE_REFERENCE_REQUIRED",
+   "fields": []
+  },
+  {
+   "id": "62_197598301",
+   "platform": "tiki.vn",
+   "reason": "BRAND_PRICE_REFERENCE_REQUIRED",
+   "fields": []
+  },
+  {
+   "id": "62_197649144",
+   "platform": "tiki.vn",
+   "reason": "RESTRICTED_PRODUCT",
+   "fields": []
+  },
+  {
+   "id": "62_197339644",
+   "platform": "tiki.vn",
+   "reason": "BRAND_PRICE_REFERENCE_REQUIRED",
+   "fields": []
+  },
+  {
+   "id": "62_197339646",
+   "platform": "tiki.vn",
+   "reason": "BRAND_PRICE_REFERENCE_REQUIRED",
    "fields": []
   }
  ]
