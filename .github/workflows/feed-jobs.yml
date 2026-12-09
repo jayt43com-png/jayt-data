@@ -225,6 +225,20 @@ jobs:
       # The even-hour schedule rebuilds swipeDecks with every accepted snapshot (Q11).
       # FABLE_E (cloud run while the desk machine is off, free tools only): kill switch + D1 budget <= 3M rows/day. A refused run is a clean skip (exit 0), the next hour tries again.
       # Off by default: set the repository variable JAYT_CLOUD_FEED_ENABLED=true to allow live runs. No figure for today's rows = no D1 spend.
+      # 09/12 Chủ tịch "sân chơi live săn sale real time": lịch phiên Shopee Live thật (API công khai live.shopee.vn), link JayT.
+      # Mỗi giờ, trước khi dựng snapshot (trường liveSchedule). Bản trước giữ trong state/cloud (cache) cho cầu chì HELD.
+      # Exit 2 khi nguồn lỗi/0 dòng: bước báo đỏ nhưng không chặn đăng deal (continue-on-error); bộ dò đọc status trong tệp.
+      - name: Shopee Live schedule contract (offline)
+        run: node --test tests/shopee-live-schedule.test.mjs
+      - name: Refresh Shopee Live schedule (hourly; exit 2 on source error or 0 rows, keeps last valid rows)
+        if: env.FIXTURES != 'true'
+        continue-on-error: true
+        run: |
+          mkdir -p state/cloud state/out
+          if [ -f state/cloud/shopee-live-schedule.json ]; then cp state/cloud/shopee-live-schedule.json state/out/shopee-live-schedule.json; fi
+          set +e; node scripts/shopee-live-schedule-job.mjs; c=$?; set -e
+          cp state/out/shopee-live-schedule.json state/cloud/shopee-live-schedule.json || true
+          exit $c
       - name: D1 budget guard (kill switch and 3M rows/day)
         id: budget
         if: env.FIXTURES != 'true'
@@ -326,6 +340,7 @@ jobs:
             state/out/shopee-shop-voucher-coverage.json
             state/out/assistant-combos.json
             state/out/danang-live-feed.json
+            state/out/shopee-live-schedule.json
             state/out/venue-promos.json
             state/out/community-deals.json
             state/out/danang-diacritics-audit.json

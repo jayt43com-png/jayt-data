@@ -21,6 +21,7 @@ import {compactPayloadBody, packPayload} from '../lib/payload-compact.mjs';
 import {historySaving, historyListingFields, guardHistorySaving} from '../lib/history-saving.mjs';
 import {menuShelfRows} from '../lib/danang-menu.mjs';
 import {movieShowtimesBlock, cinemaShowtimeCards} from '../lib/movie-showtimes-block.mjs';
+import {liveScheduleBlock} from '../lib/shopee-live-schedule.mjs';
 import {danangLandmarksBlock, venueImages, brandMatcher, eventPhotoMatcher, danangLedgerReasons, danangPhotoReason, danangMenuPhotoReason, danangPhotoCoverage, hasAiPhotoMarker, isAiPhotoMarker, DANANG_PHOTO_REASONS} from '../lib/danang-photo-block.mjs';
 import {isAllowedEventImageUrl} from '../lib/venue-events.mjs';
 const normEventUrl = value => typeof value === 'string' ? value.trim().replace(/^https:\/\/www\./i, 'https://').replace(/\/+$/, '').toLowerCase() : null;
@@ -1269,6 +1270,8 @@ export function capVoucherShelf(shelf, rowsByKey, keepKeys = new Set(), max = VO
  { const landmarks = danangLandmarksBlock(input.danangLandmarks); if (landmarks.length) snapshot.danangLandmarks = landmarks; }
  // 21/11 DN-03: official showtimes (Metiz), read within 24 h; absent when stale or missing.
  { const showtimes = movieShowtimesBlock(input.movieShowtimes, now); if (showtimes) snapshot.movieShowtimes = showtimes; }
+ // 09/12 Chủ tịch "sân chơi live săn sale": lịch phiên Shopee Live thật (scripts/shopee-live-schedule-job.mjs), link JayT; chỉ dữ liệu, giao diện đã khóa.
+ { const live = liveScheduleBlock(input.shopeeLive, now); if (live) snapshot.liveSchedule = live; }
   // V2-11091: the books corner fixes the final shelf order, so it runs BEFORE the copy: the books lead names the top book and the honesty gate rejects a lead whose source is no longer the shelf's top item.
   {
    const target = snapshot.shelves.find(s => s.id === 'books'), byId = new Map(target.items.map(item => [item.id, item]));
@@ -1352,6 +1355,7 @@ export async function snapshotInputs({root = '.', feeds, now = Date.now(), toler
  paths.danangCoffeeCandidates = 'docs-argon/danang_40_quan_ca_phe.json';
  paths.danangEventCandidates = 'docs-argon/danang_su_kien_tuan.json';
  paths.movieShowtimes = 'state/out/movie-showtimes.json';
+ paths.shopeeLive = 'state/out/shopee-live-schedule.json'; // 09/12: lịch Shopee Live (scripts/shopee-live-schedule-job.mjs)
  paths.cinemaShowtimes = 'state/out/cinema-showtimes.json';
  paths.danangLandmarks = 'state/cloud/images/danang-landmark-ledger.json';
  paths.venueEvents = 'state/out/venue-events.json';
@@ -1600,7 +1604,7 @@ export async function runBuildSnapshot({input, inputFile, outputFile = 'src/site
   // 14/11: the catalog records already travel once in resolver.catalog (same rows, 1.4-1.7 MB); the retained input keeps only the catalog metadata and re-attaches them on read.
   // 17/11 V2-10598: the image registry (1.29 MB) and harvest ledger (0.25 MB) are rebuilt every run from state/cloud/images (JAYT_IMAGE_REGISTRY / JAYT_IMAGE_LEDGER), so the retained input does not carry them: row 6.77 MB -> 5.23 MB.
   // 08/12 TĐH: review sách (data/review-jayt/sach.json, ~133 KB) nằm trong repo và mỗi vòng cloud-feed-jobs đọc lại, nên dòng D1 không chở; jaytReview đã nằm sẵn trên thẻ sách của snapshot.
-  const slimInput = {...publishInput, imageRegistry: undefined, imageHarvest: undefined, imagesFromFiles: true, bookJaytReviews: undefined, links: undefined, linksFromResolver: true, ...(publishInput.catalog ? {catalog: {...publishInput.catalog, priceObservations: [], records: undefined, batches: undefined, recordsFromResolver: true}} : {})};
+  const slimInput = {...publishInput, imageRegistry: undefined, imageHarvest: undefined, imagesFromFiles: true, bookJaytReviews: undefined, shopeeLive: undefined, links: undefined, linksFromResolver: true, ...(publishInput.catalog ? {catalog: {...publishInput.catalog, priceObservations: [], records: undefined, batches: undefined, recordsFromResolver: true}} : {})};
   // 08/12 V4: bản đẩy D1 không được trỏ tới ảnh /img/*.webp sự kiện chưa deploy studio (src/site-snapshot.json vẫn giữ nguyên cho bản xem thử có sẵn tệp img/).
   let d1Snapshot = snapshot;
   const evPaths = collectLocalImgPaths(snapshot, {shelfIds: ['danang-events']});

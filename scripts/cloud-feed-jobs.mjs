@@ -1043,6 +1043,8 @@ export async function runLive({env = process.env, fetchImpl = globalThis.fetch, 
   merged.bestHours = freshBestHours ?? await optional('state/out/best-hours.json') ?? previousInput?.bestHours;
   // 21/11 DN-03: Metiz showtimes (scripts/movie-showtimes-job.mjs); the snapshot shows them only while observed_at is within 24 h.
   merged.movieShowtimes = await optional('state/out/movie-showtimes.json') ?? undefined;
+  // 09/12 Chủ tịch "sân chơi live săn sale": lịch Shopee Live (scripts/shopee-live-schedule-job.mjs chạy trước bước này trong feed-jobs.yml).
+  merged.shopeeLive = await optional('state/out/shopee-live-schedule.json') ?? undefined;
   merged.danangLandmarks = await optional('state/cloud/images/danang-landmark-ledger.json') ?? undefined;
   // 08/12 TĐH: review JayT của sách vào snapshot D1 trang thật đọc (trước chỉ ở gói tĩnh, khách thấy 0/48).
   merged.bookJaytReviews = await optional('data/review-jayt/sach.json') ?? undefined;
