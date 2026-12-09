@@ -3,6 +3,7 @@ import {access, mkdir, readFile, writeFile} from 'node:fs/promises';
 import path from 'node:path';
 import {pathToFileURL} from 'node:url';
 import {detectUsedCondition} from '../lib/deal-title-hygiene.mjs';
+import {pickWithBookShare} from '../lib/at-scan-live-pool.mjs';
 
 export const SCHEMA_IN = 'jayt-at-scan-v1';
 export const SCHEMA_OUT = 'jayt-at-deep-deals-v1';
@@ -433,7 +434,8 @@ export function collectAtDeepDeals(scanFiles, {
   }
 
   const qualified = Array.from(byProductId.values()).sort(compareDeals);
-  const kept = qualified.slice(0, capPerPlatform);
+  // 09/12 TĐH: sách giảm sâu từng chiếm 154/200 suất Tiki, lưới deal loại sách nên chip Tiki còn 31 món.
+  const kept = pickWithBookShare(qualified, capPerPlatform, {titleOf: r => r.title});
   const cappedOut = qualified.length - kept.length;
   if (cappedOut > 0) {
    bump(dropped, 'CAPPED_OVER_LIMIT', cappedOut);

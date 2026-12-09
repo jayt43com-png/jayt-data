@@ -10,7 +10,7 @@ on:
       max_calls:
         description: 'Số lượt gọi tối đa AccessTrade TikTok v2'
         required: false
-        default: '60'
+        default: '420'
         type: string
 
 permissions:
@@ -55,7 +55,7 @@ jobs:
       - name: Scan TikTok Shop deep deals and build state/out/at-deep-deals.json
         env:
           ACCESSTRADE_API_TOKEN: ${{ secrets.ACCESSTRADE_API_TOKEN }}
-          TIKTOK_MAX_API_CALLS: ${{ inputs.max_calls || '60' }}
+          TIKTOK_MAX_API_CALLS: ${{ inputs.max_calls || '420' }}
         run: |
           node scripts/tiktok-deep-deals-cloud.mjs \
             --out-scan state/at-scan/tiktok.com.json \

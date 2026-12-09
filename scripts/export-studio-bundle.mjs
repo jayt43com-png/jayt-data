@@ -43,7 +43,7 @@ import {rememberRatings, applyRatingMemory} from '../lib/rating-memory.mjs';
 import {copyGate, honestyGate, toneGate, viGate} from '../lib/copy-gate.mjs';
 import {buildCrossCompareForItem, normalizeComparePlatform, prepareCrossCatalogPool, SNAPSHOT_GO_PATH_RE} from '../lib/cross-compare.mjs';
 import {danangContext, recommendationOrder} from '../lib/danang-context-trigger.mjs';
-import {normalizeAtDeepLiveRecords, prioritizeLivePlatformEntries} from '../lib/at-scan-live-pool.mjs';
+import {normalizeAtDeepLiveRecords, pickWithBookShare, prioritizeLivePlatformEntries} from '../lib/at-scan-live-pool.mjs';
 import {applyUsedConditionHygiene, sanitizeProductTitle, stripUnknownZeroMinSpendText} from '../lib/deal-title-hygiene.mjs';
 import {classifyItemCategory, typeKeyOf} from '../lib/item-category.mjs';
 export {classifyItemCategory, typeKeyOf};
@@ -3665,7 +3665,8 @@ export async function exportStudioBundle({
   if (need <= 0) return [];
   const cspReady = candidates.filter(e => Boolean(cspSafeRemoteImage(e.rec?.image)));
   const cspOther = candidates.filter(e => !cspSafeRemoteImage(e.rec?.image));
-  return [...prioritizeLivePlatformEntries(cspReady), ...prioritizeLivePlatformEntries(cspOther)].slice(0, need);
+  // 09/12 TĐH: món thường trước, sách tối đa 20% suất (lưới deal loại sách; chip Tiki từng còn 31/157).
+  return pickWithBookShare([...prioritizeLivePlatformEntries(cspReady), ...prioritizeLivePlatformEntries(cspOther)], need, {titleOf: e => e.rec?.name ?? e.rec?.title});
  };
 
  const atDeepTikiRecords = normalizeAtDeepLiveRecords(atDeepData, {platforms: ['tiki'], now, maxSourceAgeMs}).records;

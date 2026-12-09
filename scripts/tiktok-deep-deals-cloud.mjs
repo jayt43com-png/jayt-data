@@ -29,7 +29,14 @@ export const DEFAULT_SORT_FIELDS = Object.freeze([
   'HIGH_COMMISSION_RATE',
 ]);
 
-const ALLOWED_IMAGE_HOSTS = Object.freeze(['ibyteimg.com', 'tiktokcdn.com', 'tiktokcdn-us.com']);
+// 09/12 TĐH (Luật 15+16): AT v2 trả giá bán = giá gốc (1.084/1.120 dòng) nên deal sâu TikTok chỉ đến từ lịch sử giá tự ghi.
+// Quét cũ 2 trang/truy vấn (380 món) quá mỏng; lật sâu 15 trang x mọi truy vấn (mỗi trang ~20 món mới).
+export const TIKTOK_SCAN_DEFAULTS = Object.freeze({
+  maxPagesPerQuery: 15,
+  maxApiCalls: (DEFAULT_SORT_FIELDS.length + DEFAULT_KEYWORDS.length) * 15,
+});
+
+const ALLOWED_IMAGE_HOSTS =Object.freeze(['ibyteimg.com', 'tiktokcdn.com', 'tiktokcdn-us.com']);
 const ALLOWED_DEST_HOSTS = Object.freeze(['tiktok.com']);
 const ALLOWED_AFF_HOSTS = Object.freeze([
   'go.isclix.com', 'isclix.com', 'fast.accesstrade.com.vn', 'click.accesstrade.vn', 'accesstrade.vn', 'accesstrade.com.vn',
@@ -356,7 +363,20 @@ export function mergePriceHistoryEntries(existingRows, newObservations, {now = D
   }
 
   const all = [...byDayKey.values()].sort((a, b) => Date.parse(b.observed_at) - Date.parse(a.observed_at));
-  return all.slice(0, maxEntries);
+  if (all.length <= maxEntries) return all;
+  // 09/12 TĐH: quét 3.000+ món/giờ thì 20.000 dòng chỉ đủ ~6 ngày; cắt theo giờ sẽ mất dòng giá đỉnh (mốc so giảm giá).
+  // Giữ dòng giá đỉnh của từng món trước, phần còn lại lấy dòng mới nhất.
+  const peakByItem = new Map();
+  for (const r of all) {
+    const p = peakByItem.get(r.item_id);
+    if (!p || r.price_vnd > p.price_vnd) peakByItem.set(r.item_id, r);
+  }
+  const keep = new Set([...peakByItem.values()].slice(0, maxEntries));
+  for (const r of all) {
+    if (keep.size >= maxEntries) break;
+    keep.add(r);
+  }
+  return all.filter(r => keep.has(r));
 }
 
 async function readJsonOptional(filePath) {
@@ -426,8 +446,8 @@ export async function runTikTokDeepDealsCloud({
   token = process.env.ACCESSTRADE_API_TOKEN || '',
   keywords = DEFAULT_KEYWORDS,
   sortFields = DEFAULT_SORT_FIELDS,
-  maxPagesPerQuery = 2,
-  maxApiCalls = 80,
+  maxPagesPerQuery = TIKTOK_SCAN_DEFAULTS.maxPagesPerQuery,
+  maxApiCalls = TIKTOK_SCAN_DEFAULTS.maxApiCalls,
   pauseMs = 650,
   now = Date.now(),
   fetchImpl = globalThis.fetch,
@@ -567,8 +587,8 @@ if (process.argv[1] && import.meta.url === pathToFileURL(process.argv[1]).href) 
   const scanDir = argVal('--scan-dir', path.dirname(outScanFile));
   const candidatesFile = argVal('--candidates', 'state/out/tiktok-history-candidates.json');
   const communityFile = argVal('--community', 'state/out/community-cloud.json');
-  const maxApiCalls = Number(argVal('--max-calls', process.env.TIKTOK_MAX_API_CALLS || '60')) || 60;
-  const maxPagesPerQuery = Number(argVal('--max-pages', process.env.TIKTOK_MAX_PAGES || '2')) || 2;
+  const maxApiCalls = Number(argVal('--max-calls', process.env.TIKTOK_MAX_API_CALLS || '')) || TIKTOK_SCAN_DEFAULTS.maxApiCalls;
+  const maxPagesPerQuery = Number(argVal('--max-pages', process.env.TIKTOK_MAX_PAGES || '')) || TIKTOK_SCAN_DEFAULTS.maxPagesPerQuery;
 
   const res = await runTikTokDeepDealsCloud({
     token: process.env.ACCESSTRADE_API_TOKEN || '',
