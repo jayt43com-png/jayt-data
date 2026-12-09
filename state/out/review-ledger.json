@@ -1,13 +1,41 @@
 {
  "schema": "jayt-review-ledger-v1",
- "generatedAt": "2026-12-05T05:30:12.179Z",
+ "generatedAt": "2026-12-09T01:52:26.024Z",
  "books": {
+  "tiki:book-tiki-167940011": {
+   "rating_avg": 4.7,
+   "review_count": 1432,
+   "sold": 16138,
+   "url": "https://tiki.vn/p273844978.html",
+   "observedAt": "2026-12-09T01:52:26.024Z",
+   "quotes": {
+    "items": [
+     {
+      "text": "Đây là quyển sách rất hay cho việc nhận diện và chữa lành bản thân, hoặc chỉ đơn giản là bạn muốn tìm hiểu một kiến thức một lĩnh vực mới",
+      "stars": 5,
+      "bought": true
+     },
+     {
+      "text": "Rõ ràng tiêu đề sách có mục đích kích thích trí tò mò ở độc giả. Tiêu đề gốc của nó là 'Healing from hidden abuse'.",
+      "stars": 2,
+      "bought": true
+     }
+    ],
+    "dist": {
+     "1": 17,
+     "2": 20,
+     "3": 28,
+     "4": 181,
+     "5": 1186
+    }
+   }
+  },
   "tiki:book-tiki-277499664": {
    "rating_avg": 4.8,
    "review_count": 20,
-   "sold": 306,
+   "sold": 308,
    "url": "https://tiki.vn/p277499663.html",
-   "observedAt": "2026-12-05T05:30:12.179Z",
+   "observedAt": "2026-12-09T01:52:26.024Z",
    "quotes": {
     "items": [
      {
@@ -33,9 +61,9 @@
   "tiki:book-tiki-8886000": {
    "rating_avg": 5,
    "review_count": 2126,
-   "sold": 22878,
+   "sold": 22881,
    "url": "https://tiki.vn/p8885999.html",
-   "observedAt": "2026-12-05T05:30:12.179Z",
+   "observedAt": "2026-12-09T01:52:26.024Z",
    "quotes": {
     "items": [
      {
@@ -54,16 +82,72 @@
      "2": 14,
      "3": 24,
      "4": 182,
-     "5": 2065
+     "5": 2066
+    }
+   }
+  },
+  "tiki:book-tiki-75953558": {
+   "rating_avg": 4.8,
+   "review_count": 3805,
+   "sold": 29289,
+   "url": "https://tiki.vn/p273819808.html",
+   "observedAt": "2026-12-09T01:52:26.024Z",
+   "quotes": {
+    "items": [
+     {
+      "text": "Về dịch vụ của Tiki: Rất tốt 5 sao. Về sách: Thực tế tôi đã mua và đọc khá nhiều sách của 1980books, và đánh giá chung của tôi là các bản dịch ẩu, nhiều lỗi…",
+      "stars": 3,
+      "bought": true
+     },
+     {
+      "text": "Nội dung sách thì hay mà chất lượng đóng sách quá tệ. Mua về ngồi vào bàn đọc ngay ngắn không tì đè, nâng niu từng trang mà sách đã rách toạc rồi rơi lả tả chỉ…",
+      "stars": 2,
+      "bought": true
+     }
+    ],
+    "dist": {
+     "1": 50,
+     "2": 39,
+     "3": 64,
+     "4": 416,
+     "5": 3240
+    }
+   }
+  },
+  "tiki:book-tiki-274363544": {
+   "rating_avg": 5,
+   "review_count": 334,
+   "sold": 6860,
+   "url": "https://tiki.vn/p274363543.html",
+   "observedAt": "2026-12-09T01:52:26.024Z",
+   "quotes": {
+    "items": [
+     {
+      "text": "Lần đầu nhận sách bị dính keo gáy sách nhem nhuốc, tiki hỗ trợ đổi. Cũng phải đợi mấy ngày sau mình nhắn giục mới thấy ship gọi giao lại đơn mới.",
+      "stars": 2,
+      "bought": true
+     },
+     {
+      "text": "Lâu lắm rồi mới mua sách từ Tiki, mà thật ra cũng lâu lắm rồi mình mới quyết định rèn lại thói quen đọc sách á.",
+      "stars": 5,
+      "bought": true
+     }
+    ],
+    "dist": {
+     "1": 1,
+     "2": 2,
+     "3": 3,
+     "4": 18,
+     "5": 316
     }
    }
   },
   "tiki:book-tiki-212356653": {
    "rating_avg": 4.8,
    "review_count": 470,
-   "sold": 8114,
+   "sold": 8117,
    "url": "https://tiki.vn/p277728224.html",
-   "observedAt": "2026-12-05T05:30:12.179Z",
+   "observedAt": "2026-12-09T01:52:26.024Z",
    "quotes": {
     "items": [
      {
@@ -89,9 +173,9 @@
   "tiki:book-tiki-190238357": {
    "rating_avg": 4.7,
    "review_count": 236,
-   "sold": 4009,
+   "sold": 4012,
    "url": "https://tiki.vn/p190238356.html",
-   "observedAt": "2026-12-05T05:30:12.179Z",
+   "observedAt": "2026-12-09T01:52:26.024Z",
    "quotes": {
     "items": [
      {
@@ -114,40 +198,12 @@
     }
    }
   },
-  "tiki:book-tiki-75953558": {
-   "rating_avg": 4.8,
-   "review_count": 3805,
-   "sold": 29285,
-   "url": "https://tiki.vn/p273819808.html",
-   "observedAt": "2026-12-05T05:30:12.179Z",
-   "quotes": {
-    "items": [
-     {
-      "text": "Về dịch vụ của Tiki: Rất tốt 5 sao. Về sách: Thực tế tôi đã mua và đọc khá nhiều sách của 1980books, và đánh giá chung của tôi là các bản dịch ẩu, nhiều lỗi…",
-      "stars": 3,
-      "bought": true
-     },
-     {
-      "text": "Nội dung sách thì hay mà chất lượng đóng sách quá tệ. Mua về ngồi vào bàn đọc ngay ngắn không tì đè, nâng niu từng trang mà sách đã rách toạc rồi rơi lả tả chỉ…",
-      "stars": 2,
-      "bought": true
-     }
-    ],
-    "dist": {
-     "1": 50,
-     "2": 39,
-     "3": 64,
-     "4": 416,
-     "5": 3240
-    }
-   }
-  },
   "tiki:book-tiki-275406603": {
    "rating_avg": 4.7,
    "review_count": 98,
-   "sold": 3180,
+   "sold": 3181,
    "url": "https://tiki.vn/p275406600.html",
-   "observedAt": "2026-12-05T05:30:12.179Z",
+   "observedAt": "2026-12-09T01:52:26.024Z",
    "quotes": {
     "items": [
      {
@@ -173,9 +229,9 @@
   "tiki:book-tiki-271379452": {
    "rating_avg": 4.7,
    "review_count": 488,
-   "sold": 10133,
+   "sold": 10135,
    "url": "https://tiki.vn/p271379451.html",
-   "observedAt": "2026-12-05T05:30:12.179Z",
+   "observedAt": "2026-12-09T01:52:26.024Z",
    "quotes": {
     "items": [
      {
@@ -194,44 +250,16 @@
      "2": 7,
      "3": 10,
      "4": 69,
-     "5": 398
-    }
-   }
-  },
-  "tiki:book-tiki-167940011": {
-   "rating_avg": 4.7,
-   "review_count": 1432,
-   "sold": 16132,
-   "url": "https://tiki.vn/p273844978.html",
-   "observedAt": "2026-12-05T05:30:12.179Z",
-   "quotes": {
-    "items": [
-     {
-      "text": "Đây là quyển sách rất hay cho việc nhận diện và chữa lành bản thân, hoặc chỉ đơn giản là bạn muốn tìm hiểu một kiến thức một lĩnh vực mới",
-      "stars": 5,
-      "bought": true
-     },
-     {
-      "text": "Rõ ràng tiêu đề sách có mục đích kích thích trí tò mò ở độc giả. Tiêu đề gốc của nó là 'Healing from hidden abuse'.",
-      "stars": 2,
-      "bought": true
-     }
-    ],
-    "dist": {
-     "1": 17,
-     "2": 20,
-     "3": 28,
-     "4": 181,
-     "5": 1186
+     "5": 399
     }
    }
   },
   "tiki:book-tiki-76013379": {
    "rating_avg": 5,
    "review_count": 1942,
-   "sold": 12954,
+   "sold": 12955,
    "url": "https://tiki.vn/p76013378.html",
-   "observedAt": "2026-12-05T05:30:12.179Z",
+   "observedAt": "2026-12-09T01:52:26.024Z",
    "quotes": {
     "items": [
      {
@@ -259,7 +287,7 @@
    "review_count": 157,
    "sold": 3000,
    "url": "https://tiki.vn/p1525327.html",
-   "observedAt": "2026-12-05T05:30:12.179Z",
+   "observedAt": "2026-12-09T01:52:26.024Z",
    "quotes": {
     "items": [
      {
@@ -287,7 +315,7 @@
    "review_count": 27,
    "sold": 1400,
    "url": "https://tiki.vn/p127649070.html",
-   "observedAt": "2026-12-05T05:30:12.179Z",
+   "observedAt": "2026-12-09T01:52:26.024Z",
    "quotes": {
     "items": [
      {
@@ -315,7 +343,7 @@
    "review_count": 259,
    "sold": 1566,
    "url": "https://tiki.vn/p75307228.html",
-   "observedAt": "2026-12-05T05:30:12.179Z",
+   "observedAt": "2026-12-09T01:52:26.024Z",
    "quotes": {
     "items": [
      {
@@ -343,7 +371,7 @@
    "review_count": 160,
    "sold": 5155,
    "url": "https://tiki.vn/p195545304.html",
-   "observedAt": "2026-12-05T05:30:12.179Z",
+   "observedAt": "2026-12-09T01:52:26.024Z",
    "quotes": {
     "items": [
      {
@@ -371,7 +399,7 @@
    "review_count": 198,
    "sold": 3595,
    "url": "https://tiki.vn/p275702538.html",
-   "observedAt": "2026-12-05T05:30:12.179Z",
+   "observedAt": "2026-12-09T01:52:26.024Z",
    "quotes": {
     "items": [
      {
@@ -399,7 +427,7 @@
    "review_count": 5498,
    "sold": 27331,
    "url": "https://tiki.vn/p109017985.html",
-   "observedAt": "2026-12-05T05:30:12.179Z",
+   "observedAt": "2026-12-09T01:52:26.024Z",
    "quotes": {
     "items": [
      {
@@ -422,40 +450,40 @@
     }
    }
   },
-  "tiki:book-tiki-72102027": {
+  "tiki:book-tiki-271380893": {
    "rating_avg": 5,
-   "review_count": 4406,
-   "sold": 17368,
-   "url": "https://tiki.vn/p72202103.html",
-   "observedAt": "2026-12-05T05:30:12.179Z",
+   "review_count": 978,
+   "sold": 5070,
+   "url": "https://tiki.vn/p271380890.html",
+   "observedAt": "2026-12-09T01:52:26.024Z",
    "quotes": {
     "items": [
      {
-      "text": "đóng gói kỹ, sách bọc nhiều lớp sách hay, dễ thương, nghe review thì na9 là top nam của list truyện NNA nên tui khá tò mò có khuyết điểm xíu là mặt sách kbt là…",
+      "text": "Sách đẹp, giao nhanh, nhanh hơn nhiều với sàn s lại rẻ hơn. Mua sách cứ mua ở tiki trading vừa rẻ lại giao nhanh.",
       "stars": 4,
       "bought": true
      },
      {
-      "text": "Câu chuyện viết về Sâm, cậu bé có quá khứ tuổi thơ cay nghiệt. Và Khuê, cô bạn học cùng thuở nhỏ.",
+      "text": "Cuốn sách mình nghe rievew và thấy rất hay qua góc nhìn của tác giả và đây là lần đầu mình mua sách bên tiki và thấy rất oki hy vọng sẽ ủng hộ lssu dagi",
       "stars": 5,
       "bought": true
      }
     ],
     "dist": {
-     "1": 12,
-     "2": 11,
-     "3": 44,
-     "4": 350,
-     "5": 5118
+     "1": 2,
+     "2": 2,
+     "3": 8,
+     "4": 82,
+     "5": 885
     }
    }
   },
   "tiki:book-tiki-101782488": {
    "rating_avg": 4.7,
    "review_count": 366,
-   "sold": 4851,
+   "sold": 4855,
    "url": "https://tiki.vn/p101782486.html",
-   "observedAt": "2026-12-05T05:30:12.179Z",
+   "observedAt": "2026-12-09T01:52:26.024Z",
    "quotes": {
     "items": [
      {
@@ -483,7 +511,7 @@
    "review_count": 51,
    "sold": 266,
    "url": "https://tiki.vn/p77982982.html",
-   "observedAt": "2026-12-05T05:30:12.179Z",
+   "observedAt": "2026-12-09T01:52:26.024Z",
    "quotes": {
     "items": [
      {
@@ -502,16 +530,16 @@
      "2": 1,
      "3": 17,
      "4": 49,
-     "5": 415
+     "5": 416
     }
    }
   },
   "tiki:book-tiki-74021318": {
    "rating_avg": 5,
    "review_count": 13530,
-   "sold": 77532,
+   "sold": 77537,
    "url": "https://tiki.vn/p74021317.html",
-   "observedAt": "2026-12-05T05:30:12.179Z",
+   "observedAt": "2026-12-09T01:52:26.024Z",
    "quotes": {
     "items": [
      {
@@ -534,21 +562,21 @@
     }
    }
   },
-  "tiki:book-tiki-278423156": {
+  "tiki:book-tiki-278489416": {
    "rating_avg": 5,
-   "review_count": 103,
-   "sold": 1805,
-   "url": "https://tiki.vn/p278423155.html",
-   "observedAt": "2026-12-05T05:30:12.179Z",
+   "review_count": 26,
+   "sold": 768,
+   "url": "https://tiki.vn/p278489414.html",
+   "observedAt": "2026-12-09T01:52:26.024Z",
    "quotes": {
     "items": [
      {
-      "text": "Mình ko chủ đích mua cuốn này lúc nhận về mình thấy khá ưng vì độ dày và đc bạch ngoài khá chỉn chu. Mình kiếm chỗ cho nó để dành đấy hôm nào rảnh hơn đọc sau.",
+      "text": "Một cách hiểu đầy đủ về hệ thống. Không chỉ về cấu trúc các nhân tố, sự liên kết, mà cả về phạm vi và chức năng của hệ thống.",
       "stars": 5,
       "bought": true
      },
      {
-      "text": "Một cuốn sách rất hay của Carl Jung. Nó làm tôi muốn tìm thêm các tác phẩm khác của ông để đọc, để hiểu tiến trình tư duy, nhận thức của ông",
+      "text": "Cuốn sách mang lại kiến thức cực kỳ quan trọng với tôi. Nó thay đổi cách tôi suy nghĩ 160k 1 cuốn? Nah cuốn này 1 triệu tôi cũng mua",
       "stars": 5,
       "bought": true
      }
@@ -556,9 +584,9 @@
     "dist": {
      "1": 0,
      "2": 0,
-     "3": 1,
-     "4": 6,
-     "5": 98
+     "3": 0,
+     "4": 2,
+     "5": 26
     }
    }
   },
@@ -567,7 +595,7 @@
    "review_count": 119,
    "sold": 1274,
    "url": "https://tiki.vn/p10005245.html",
-   "observedAt": "2026-12-05T05:30:12.179Z",
+   "observedAt": "2026-12-09T01:52:26.024Z",
    "quotes": {
     "items": [
      {
@@ -586,16 +614,16 @@
      "2": 55,
      "3": 110,
      "4": 594,
-     "5": 4685
+     "5": 4686
     }
    }
   },
   "tiki:book-tiki-195801322": {
    "rating_avg": 4.7,
    "review_count": 121,
-   "sold": 2893,
+   "sold": 2896,
    "url": "https://tiki.vn/p195801321.html",
-   "observedAt": "2026-12-05T05:30:12.179Z",
+   "observedAt": "2026-12-09T01:52:26.024Z",
    "quotes": {
     "items": [
      {
@@ -621,9 +649,9 @@
   "tiki:book-tiki-189643110": {
    "rating_avg": 4.8,
    "review_count": 1516,
-   "sold": 14010,
+   "sold": 14011,
    "url": "https://tiki.vn/p189643105.html",
-   "observedAt": "2026-12-05T05:30:12.179Z",
+   "observedAt": "2026-12-09T01:52:26.024Z",
    "quotes": {
     "items": [
      {
@@ -649,9 +677,9 @@
   "tiki:book-tiki-117238178": {
    "rating_avg": 5,
    "review_count": 1972,
-   "sold": 11560,
+   "sold": 11562,
    "url": "https://tiki.vn/p117238177.html",
-   "observedAt": "2026-12-05T05:30:12.179Z",
+   "observedAt": "2026-12-09T01:52:26.024Z",
    "quotes": {
     "items": [
      {
@@ -677,9 +705,9 @@
   "tiki:book-tiki-147058066": {
    "rating_avg": 4.8,
    "review_count": 239,
-   "sold": 2579,
+   "sold": 2580,
    "url": "https://tiki.vn/p147058065.html",
-   "observedAt": "2026-12-05T05:30:12.179Z",
+   "observedAt": "2026-12-09T01:52:26.024Z",
    "quotes": {
     "items": [
      {
@@ -698,16 +726,16 @@
      "2": 1,
      "3": 5,
      "4": 19,
-     "5": 214
+     "5": 215
     }
    }
   },
   "tiki:book-tiki-179063565": {
    "rating_avg": 5,
-   "review_count": 304,
-   "sold": 4049,
+   "review_count": 1,
+   "sold": 1,
    "url": "https://tiki.vn/p179063564.html",
-   "observedAt": "2026-12-05T05:30:12.179Z",
+   "observedAt": "2026-12-09T01:52:26.024Z",
    "quotes": {
     "items": [
      {
@@ -733,9 +761,9 @@
   "tiki:book-tiki-214186193": {
    "rating_avg": 4.7,
    "review_count": 135,
-   "sold": 2140,
+   "sold": 2142,
    "url": "https://tiki.vn/p214186191.html",
-   "observedAt": "2026-12-05T05:30:12.179Z",
+   "observedAt": "2026-12-09T01:52:26.024Z",
    "quotes": {
     "items": [
      {
@@ -758,40 +786,40 @@
     }
    }
   },
-  "tiki:book-tiki-274363544": {
-   "rating_avg": 5,
-   "review_count": 334,
-   "sold": 6851,
-   "url": "https://tiki.vn/p274363543.html",
-   "observedAt": "2026-12-05T05:30:12.179Z",
+  "tiki:book-tiki-278724729": {
+   "rating_avg": 4.7,
+   "review_count": 37,
+   "sold": 963,
+   "url": "https://tiki.vn/p278724728.html",
+   "observedAt": "2026-12-09T01:52:26.024Z",
    "quotes": {
     "items": [
      {
-      "text": "Lần đầu nhận sách bị dính keo gáy sách nhem nhuốc, tiki hỗ trợ đổi. Cũng phải đợi mấy ngày sau mình nhắn giục mới thấy ship gọi giao lại đơn mới.",
-      "stars": 2,
+      "text": "Nội dung sách không mang lại giá trị gì cả nhé. Phải nói là rất tào lao. Mấy đánh giá 5 sao là seeding ***.",
+      "stars": 1,
       "bought": true
      },
      {
-      "text": "Lâu lắm rồi mới mua sách từ Tiki, mà thật ra cũng lâu lắm rồi mình mới quyết định rèn lại thói quen đọc sách á.",
-      "stars": 5,
+      "text": "Chưa nhận được hàng mà trên ad báo đã nhận hàng",
+      "stars": 1,
       "bought": true
      }
     ],
     "dist": {
-     "1": 1,
-     "2": 2,
-     "3": 3,
-     "4": 18,
-     "5": 315
+     "1": 3,
+     "2": 0,
+     "3": 0,
+     "4": 4,
+     "5": 31
     }
    }
   },
   "tiki:book-tiki-214186190": {
    "rating_avg": 4.7,
    "review_count": 247,
-   "sold": 4016,
+   "sold": 4018,
    "url": "https://tiki.vn/p276388548.html",
-   "observedAt": "2026-12-05T05:30:12.179Z",
+   "observedAt": "2026-12-09T01:52:26.024Z",
    "quotes": {
     "items": [
      {
@@ -819,7 +847,7 @@
    "review_count": 170,
    "sold": 2802,
    "url": "https://tiki.vn/p220665663.html",
-   "observedAt": "2026-12-05T05:30:12.179Z",
+   "observedAt": "2026-12-09T01:52:26.024Z",
    "quotes": {
     "items": [
      {
@@ -845,9 +873,9 @@
   "tiki:book-tiki-170708234": {
    "rating_avg": 4.8,
    "review_count": 908,
-   "sold": 12604,
+   "sold": 12609,
    "url": "https://tiki.vn/p170708233.html",
-   "observedAt": "2026-12-05T05:30:12.179Z",
+   "observedAt": "2026-12-09T01:52:26.024Z",
    "quotes": {
     "items": [
      {
@@ -870,40 +898,40 @@
     }
    }
   },
-  "tiki:book-tiki-248541390": {
-   "rating_avg": 5,
-   "review_count": 116,
-   "sold": 2211,
-   "url": "https://tiki.vn/p248541389.html",
-   "observedAt": "2026-12-05T05:30:12.179Z",
+  "tiki:book-tiki-3147817": {
+   "rating_avg": 4.7,
+   "review_count": 130,
+   "sold": 2721,
+   "url": "https://tiki.vn/p3102749.html",
+   "observedAt": "2026-12-09T01:52:26.024Z",
    "quotes": {
     "items": [
      {
-      "text": "Có dịp biết đến nhà hoạt động giáo dục Giản Tư Trung qua Vietcetera và thực sự thích cách thầy truyền đạt tư tưởng giáo dục đến người nghe đúng là dễ hiểu và…",
+      "text": "Good nhé, giao nhanh, sách nhìn cũng khá là mới, nên mua ủng hộ tiki",
       "stars": 5,
       "bought": true
      },
      {
-      "text": "Sách giao còn mới, được bọc kiếng, đọc qua 1 vài trang thôi nhưng thấy đây là cuốn sách cần thiết không chỉ cho các nhà giáo, mà còn cho các bậc cha mẹ và…",
+      "text": "Nếu muốn có kiến thức về đầu tư BDS và không bị bị *** khi giao dịch thì nên đọc những cuốn sách như thế này vừa được các nhà vĩ nhân chia sẻ kinh nghiệm mà bỏ…",
       "stars": 5,
       "bought": true
      }
     ],
     "dist": {
-     "1": 0,
-     "2": 0,
-     "3": 1,
-     "4": 5,
-     "5": 110
+     "1": 2,
+     "2": 1,
+     "3": 5,
+     "4": 28,
+     "5": 147
     }
    }
   },
   "tiki:book-tiki-4781791": {
    "rating_avg": 4.8,
    "review_count": 2752,
-   "sold": 23483,
+   "sold": 23486,
    "url": "https://tiki.vn/p4780917.html",
-   "observedAt": "2026-12-05T05:30:12.179Z",
+   "observedAt": "2026-12-09T01:52:26.024Z",
    "quotes": {
     "items": [
      {
@@ -929,9 +957,9 @@
   "tiki:book-tiki-91947690": {
    "rating_avg": 5,
    "review_count": 1003,
-   "sold": 10089,
+   "sold": 10090,
    "url": "https://tiki.vn/p91947689.html",
-   "observedAt": "2026-12-05T05:30:12.179Z",
+   "observedAt": "2026-12-09T01:52:26.024Z",
    "quotes": {
     "items": [
      {
@@ -957,9 +985,9 @@
   "tiki:book-tiki-90056908": {
    "rating_avg": 5,
    "review_count": 605,
-   "sold": 5356,
+   "sold": 5359,
    "url": "https://tiki.vn/p90056907.html",
-   "observedAt": "2026-12-05T05:30:12.179Z",
+   "observedAt": "2026-12-09T01:52:26.024Z",
    "quotes": {
     "items": [
      {
@@ -987,7 +1015,7 @@
    "review_count": 0,
    "sold": 0,
    "url": "https://tiki.vn/p10866297.html",
-   "observedAt": "2026-12-05T05:30:12.179Z",
+   "observedAt": "2026-12-09T01:52:26.024Z",
    "quotes": {
     "items": [
      {
@@ -1006,35 +1034,7 @@
      "2": 1,
      "3": 3,
      "4": 18,
-     "5": 145
-    }
-   }
-  },
-  "tiki:book-tiki-271380893": {
-   "rating_avg": 5,
-   "review_count": 978,
-   "sold": 5067,
-   "url": "https://tiki.vn/p271380890.html",
-   "observedAt": "2026-12-05T05:30:12.179Z",
-   "quotes": {
-    "items": [
-     {
-      "text": "Sách đẹp, giao nhanh, nhanh hơn nhiều với sàn s lại rẻ hơn. Mua sách cứ mua ở tiki trading vừa rẻ lại giao nhanh.",
-      "stars": 4,
-      "bought": true
-     },
-     {
-      "text": "Cuốn sách mình nghe rievew và thấy rất hay qua góc nhìn của tác giả và đây là lần đầu mình mua sách bên tiki và thấy rất oki hy vọng sẽ ủng hộ lssu dagi",
-      "stars": 5,
-      "bought": true
-     }
-    ],
-    "dist": {
-     "1": 2,
-     "2": 2,
-     "3": 8,
-     "4": 82,
-     "5": 885
+     "5": 146
     }
    }
   },
@@ -1043,7 +1043,7 @@
    "review_count": 739,
    "sold": 4417,
    "url": "https://tiki.vn/p77105730.html",
-   "observedAt": "2026-12-05T05:30:12.179Z",
+   "observedAt": "2026-12-09T01:52:26.024Z",
    "quotes": {
     "items": [
      {
@@ -1069,9 +1069,9 @@
   "tiki:book-tiki-249875152": {
    "rating_avg": 5,
    "review_count": 211,
-   "sold": 2309,
+   "sold": 2310,
    "url": "https://tiki.vn/p249875150.html",
-   "observedAt": "2026-12-05T05:30:12.179Z",
+   "observedAt": "2026-12-09T01:52:26.024Z",
    "quotes": {
     "items": [
      {
@@ -1097,9 +1097,9 @@
   "tiki:book-tiki-3955615": {
    "rating_avg": 5,
    "review_count": 4094,
-   "sold": 43596,
+   "sold": 43602,
    "url": "https://tiki.vn/p3954355.html",
-   "observedAt": "2026-12-05T05:30:12.179Z",
+   "observedAt": "2026-12-09T01:52:26.024Z",
    "quotes": {
     "items": [
      {
@@ -1122,68 +1122,12 @@
     }
    }
   },
-  "tiki:book-tiki-3147817": {
-   "rating_avg": 4.7,
-   "review_count": 130,
-   "sold": 2721,
-   "url": "https://tiki.vn/p3102749.html",
-   "observedAt": "2026-12-05T05:30:12.179Z",
-   "quotes": {
-    "items": [
-     {
-      "text": "Good nhé, giao nhanh, sách nhìn cũng khá là mới, nên mua ủng hộ tiki",
-      "stars": 5,
-      "bought": true
-     },
-     {
-      "text": "Nếu muốn có kiến thức về đầu tư BDS và không bị bị *** khi giao dịch thì nên đọc những cuốn sách như thế này vừa được các nhà vĩ nhân chia sẻ kinh nghiệm mà bỏ…",
-      "stars": 5,
-      "bought": true
-     }
-    ],
-    "dist": {
-     "1": 2,
-     "2": 1,
-     "3": 5,
-     "4": 28,
-     "5": 147
-    }
-   }
-  },
-  "tiki:book-tiki-278724729": {
-   "rating_avg": 4.7,
-   "review_count": 37,
-   "sold": 963,
-   "url": "https://tiki.vn/p278724728.html",
-   "observedAt": "2026-12-05T05:30:12.179Z",
-   "quotes": {
-    "items": [
-     {
-      "text": "Nội dung sách không mang lại giá trị gì cả nhé. Phải nói là rất tào lao. Mấy đánh giá 5 sao là seeding ***.",
-      "stars": 1,
-      "bought": true
-     },
-     {
-      "text": "Chưa nhận được hàng mà trên ad báo đã nhận hàng",
-      "stars": 1,
-      "bought": true
-     }
-    ],
-    "dist": {
-     "1": 3,
-     "2": 0,
-     "3": 0,
-     "4": 4,
-     "5": 31
-    }
-   }
-  },
   "tiki:book-tiki-1029155": {
    "rating_avg": 4.6,
    "review_count": 190,
    "sold": 3263,
    "url": "https://tiki.vn/p1028661.html",
-   "observedAt": "2026-12-05T05:30:12.179Z",
+   "observedAt": "2026-12-09T01:52:26.024Z",
    "quotes": {
     "items": [
      {
@@ -1209,9 +1153,9 @@
   "tiki:book-tiki-7369225": {
    "rating_avg": 4.8,
    "review_count": 1715,
-   "sold": 21525,
+   "sold": 21527,
    "url": "https://tiki.vn/p7369223.html",
-   "observedAt": "2026-12-05T05:30:12.179Z",
+   "observedAt": "2026-12-09T01:52:26.024Z",
    "quotes": {
     "items": [
      {
@@ -1239,7 +1183,7 @@
    "review_count": 333,
    "sold": 997,
    "url": "https://tiki.vn/p276471716.html",
-   "observedAt": "2026-12-05T05:30:12.179Z",
+   "observedAt": "2026-12-09T01:52:26.024Z",
    "quotes": {
     "items": [
      {
@@ -1265,9 +1209,9 @@
   "tiki:book-tiki-3304877": {
    "rating_avg": 5,
    "review_count": 4914,
-   "sold": 35403,
+   "sold": 35408,
    "url": "https://tiki.vn/p3304875.html",
-   "observedAt": "2026-12-05T05:30:12.179Z",
+   "observedAt": "2026-12-09T01:52:26.024Z",
    "quotes": {
     "items": [
      {
@@ -1295,7 +1239,7 @@
    "review_count": 1541,
    "sold": 12518,
    "url": "https://tiki.vn/p113530805.html",
-   "observedAt": "2026-12-05T05:30:12.179Z",
+   "observedAt": "2026-12-09T01:52:26.024Z",
    "quotes": {
     "items": [
      {
@@ -1323,7 +1267,7 @@
    "review_count": 67,
    "sold": 1710,
    "url": "https://tiki.vn/p273534078.html",
-   "observedAt": "2026-12-05T05:30:12.179Z",
+   "observedAt": "2026-12-09T01:52:26.024Z",
    "quotes": {
     "items": [
      {
@@ -1351,7 +1295,7 @@
    "review_count": 82,
    "sold": 334,
    "url": "https://tiki.vn/p3640421.html",
-   "observedAt": "2026-12-05T05:30:12.179Z",
+   "observedAt": "2026-12-09T01:52:26.024Z",
    "quotes": {
     "items": [
      {
@@ -1379,7 +1323,7 @@
    "review_count": 201,
    "sold": 1037,
    "url": "https://tiki.vn/p158641027.html",
-   "observedAt": "2026-12-05T05:30:12.179Z",
+   "observedAt": "2026-12-09T01:52:26.024Z",
    "quotes": {
     "items": [
      {
@@ -1402,59 +1346,87 @@
     }
    }
   },
-  "tiki:book-tiki-7982627": {
-   "rating_avg": 5,
-   "review_count": 84,
-   "sold": 348,
-   "url": "https://tiki.vn/p7982626.html",
-   "observedAt": "2026-12-05T05:30:12.179Z",
+  "tiki:book-tiki-87941402": {
+   "rating_avg": 4.8,
+   "review_count": 499,
+   "sold": 2706,
+   "url": "https://tiki.vn/p87941401.html",
+   "observedAt": "2026-12-09T01:52:26.024Z",
    "quotes": {
     "items": [
      {
-      "text": "Sách được tác giả update vào năm 2007 nhưng nếu đọc ngay thời điểm đó có lẽ mình đã không hiểu được nhiều.",
+      "text": "Cuốn sách lối tắt khởi nghiệp giúp tôi kiến tạo tư duy của một nhà khởi nghiệp thành công. Cuốn sách giúp tôi tìm kiếm sự tự tin trên con đường khởi nghiệp.",
       "stars": 5,
       "bought": true
      },
      {
-      "text": "Không hiểu tại sao sách có những lỗi như thế này, đây là lần đầu tiên mua sách mà gặp nhiều sạn tới như vậy luôn =))))",
-      "stars": 1,
+      "text": "Cuốn sách đem lại cho bạn góc nhìn mới về khởi nghiệp, những tư duy đúng đắn và các kĩ năng kinh doanh để bạn sử dụng khi bắt đầu kinh doanh.",
+      "stars": 5,
       "bought": true
      }
     ],
     "dist": {
-     "1": 13,
-     "2": 7,
-     "3": 26,
-     "4": 106,
-     "5": 802
+     "1": 4,
+     "2": 1,
+     "3": 9,
+     "4": 50,
+     "5": 435
     }
    }
   },
-  "tiki:book-tiki-12377499": {
+  "tiki:book-tiki-248541390": {
    "rating_avg": 5,
-   "review_count": 1338,
-   "sold": 10223,
-   "url": "https://tiki.vn/p12377498.html",
-   "observedAt": "2026-12-05T05:30:12.179Z",
+   "review_count": 116,
+   "sold": 2211,
+   "url": "https://tiki.vn/p248541389.html",
+   "observedAt": "2026-12-09T01:52:26.024Z",
    "quotes": {
     "items": [
      {
-      "text": "Mình mới đọc được nửa cuốn thôi, nhưng cách hành văn gần gũi câu chuyện cũng hay. Nói chung là phù hợp với mình để bắt đầu quay lại đọc sách.",
+      "text": "Có dịp biết đến nhà hoạt động giáo dục Giản Tư Trung qua Vietcetera và thực sự thích cách thầy truyền đạt tư tưởng giáo dục đến người nghe đúng là dễ hiểu và…",
       "stars": 5,
       "bought": true
      },
      {
-      "text": "sách rất hay nha mọi người, về tình cha con rất cảm động. Lối viết của tác giả giản dị, dễ đọc, phù hợp cho nhiều độ tuổi.",
+      "text": "Sách giao còn mới, được bọc kiếng, đọc qua 1 vài trang thôi nhưng thấy đây là cuốn sách cần thiết không chỉ cho các nhà giáo, mà còn cho các bậc cha mẹ và…",
       "stars": 5,
       "bought": true
      }
     ],
     "dist": {
-     "1": 12,
-     "2": 5,
-     "3": 18,
-     "4": 109,
-     "5": 1246
+     "1": 0,
+     "2": 0,
+     "3": 1,
+     "4": 5,
+     "5": 110
+    }
+   }
+  },
+  "tiki:book-tiki-7833729": {
+   "rating_avg": 4.8,
+   "review_count": 3595,
+   "sold": 38690,
+   "url": "https://tiki.vn/p7833728.html",
+   "observedAt": "2026-12-09T01:52:26.024Z",
+   "quotes": {
+    "items": [
+     {
+      "text": "Ko gặp vấn đề về sách mà gặp shiper nhận tiền 2 lần, đã dặn là gửi hàng nhờ nhà ng quen rồi chuyển khoản, thế mà khi nhà ng quen gửi tiền cũng lấy, rồi chuyển…",
+      "stars": 2,
+      "bought": true
+     },
+     {
+      "text": "In ấn: tốt, rõ, chất lượng giấy ok, màu giấy vàng nhẹ dịu mắt Bao bì: còn seal, bao bọc cẩn thận Nội dung: quá ok, đúng là sách best seller mà mọi người khuyên…",
+      "stars": 5,
+      "bought": true
+     }
+    ],
+    "dist": {
+     "1": 41,
+     "2": 22,
+     "3": 53,
+     "4": 391,
+     "5": 3543
     }
    }
   },
@@ -1463,7 +1435,7 @@
    "review_count": 1,
    "sold": 6,
    "url": "https://tiki.vn/p275212810.html",
-   "observedAt": "2026-12-05T05:30:12.179Z",
+   "observedAt": "2026-12-09T01:52:26.024Z",
    "quotes": {
     "items": [
      {
@@ -1486,12 +1458,96 @@
     }
    }
   },
+  "tiki:book-tiki-12377499": {
+   "rating_avg": 5,
+   "review_count": 1338,
+   "sold": 10238,
+   "url": "https://tiki.vn/p12377498.html",
+   "observedAt": "2026-12-09T01:52:26.024Z",
+   "quotes": {
+    "items": [
+     {
+      "text": "Mình mới đọc được nửa cuốn thôi, nhưng cách hành văn gần gũi câu chuyện cũng hay. Nói chung là phù hợp với mình để bắt đầu quay lại đọc sách.",
+      "stars": 5,
+      "bought": true
+     },
+     {
+      "text": "sách rất hay nha mọi người, về tình cha con rất cảm động. Lối viết của tác giả giản dị, dễ đọc, phù hợp cho nhiều độ tuổi.",
+      "stars": 5,
+      "bought": true
+     }
+    ],
+    "dist": {
+     "1": 12,
+     "2": 5,
+     "3": 18,
+     "4": 109,
+     "5": 1247
+    }
+   }
+  },
+  "tiki:book-tiki-278423156": {
+   "rating_avg": 5,
+   "review_count": 103,
+   "sold": 1809,
+   "url": "https://tiki.vn/p278423155.html",
+   "observedAt": "2026-12-09T01:52:26.024Z",
+   "quotes": {
+    "items": [
+     {
+      "text": "Mình ko chủ đích mua cuốn này lúc nhận về mình thấy khá ưng vì độ dày và đc bạch ngoài khá chỉn chu. Mình kiếm chỗ cho nó để dành đấy hôm nào rảnh hơn đọc sau.",
+      "stars": 5,
+      "bought": true
+     },
+     {
+      "text": "Một cuốn sách rất hay của Carl Jung. Nó làm tôi muốn tìm thêm các tác phẩm khác của ông để đọc, để hiểu tiến trình tư duy, nhận thức của ông",
+      "stars": 5,
+      "bought": true
+     }
+    ],
+    "dist": {
+     "1": 0,
+     "2": 0,
+     "3": 1,
+     "4": 6,
+     "5": 98
+    }
+   }
+  },
+  "tiki:book-tiki-276948799": {
+   "rating_avg": 4.8,
+   "review_count": 114,
+   "sold": 2915,
+   "url": "https://tiki.vn/p276948798.html",
+   "observedAt": "2026-12-09T01:52:26.024Z",
+   "quotes": {
+    "items": [
+     {
+      "text": "Sách bị dơ những mảng như thế này, mình đã mua rất nhiều lần trong năm nhưng đợt mua sách lần này khá thất vọng về Tiki, 3/4 cuốn đều bị vết bẩn.",
+      "stars": 2,
+      "bought": true
+     },
+     {
+      "text": "Sách tầm 150 trang, mình đã đọc hết trong 2 ngày. Sách viết theo lối kể chuyện, nên khá cuốn và dễ tiếp cận.",
+      "stars": 5,
+      "bought": true
+     }
+    ],
+    "dist": {
+     "1": 1,
+     "2": 2,
+     "3": 1,
+     "4": 15,
+     "5": 98
+    }
+   }
+  },
   "tiki:book-tiki-13419679": {
    "rating_avg": 4.8,
    "review_count": 2582,
-   "sold": 24766,
+   "sold": 24773,
    "url": "https://tiki.vn/p13419678.html",
-   "observedAt": "2026-12-05T05:30:12.179Z",
+   "observedAt": "2026-12-09T01:52:26.024Z",
    "quotes": {
     "items": [
      {
@@ -1513,28 +1569,65 @@
      "5": 2587
     }
    }
-  }
- },
- "venues": {
-  "danang-places:osm-node-10111546117:hours": {
-   "score": 7.3,
-   "scale": 10,
-   "count": 65,
-   "url": "https://www.foody.vn/da-nang/bep-hen-ve-nha-co-com",
-   "provider": "FOODY",
-   "name": "Bếp Hên - Về Nhà Có Cơm",
+  },
+  "tiki:book-tiki-67991603": {
+   "rating_avg": 4.8,
+   "review_count": 1766,
+   "sold": 11056,
+   "url": "https://tiki.vn/p67991602.html",
+   "observedAt": "2026-12-09T01:52:26.024Z",
    "quotes": {
     "items": [
      {
-      "text": "Quán nhỏ trang trí giống nhà ở thời bao cấp, menu rất nhiều món cơm nhà đa dạng và giá hợp lý (gọi 2 người 3 món khoảng 100k/người)."
+      "text": "Chưa đọc nhiều, nhưng cuốn sách đánh trúng tâm lý của những người đi làm. Tác giả chia rõ những yếu tố cần chú ý để có được hiệu quả công việc tốt nhất.",
+      "stars": 5,
+      "bought": true
      },
      {
-      "text": "Nghe danh quán này lâu rồi chứ mới ghé ăn với mọi người nè, không gian decor theo phong cách cổ cổ, mình đi tầm giờ trưa mà khá đông khách luôn á, ngồi ở tầng…"
+      "text": "Trước kia mình nghĩ phải làm việc thật chăm chỉ mà ko chú trọng tới cách làm tối ưu nhất, nay mình lại thấy chăm chỉ vẫn chưa đur mà phải làm việc một cách…",
+      "stars": 5,
+      "bought": true
      }
-    ]
-   },
-   "observedAt": "2026-12-05T05:30:12.179Z"
+    ],
+    "dist": {
+     "1": 24,
+     "2": 15,
+     "3": 37,
+     "4": 310,
+     "5": 1900
+    }
+   }
   },
+  "tiki:book-tiki-33095730": {
+   "rating_avg": 4.8,
+   "review_count": 490,
+   "sold": 5580,
+   "url": "https://tiki.vn/p32219488.html",
+   "observedAt": "2026-12-09T01:52:26.024Z",
+   "quotes": {
+    "items": [
+     {
+      "text": "Nếu bạn đang phân vân lựa chọn lĩnh vực kinh doanh cho bản thân thì cuốn sách này có thể phù hợp với bạn để có một tư duy đúng đắn và một lựa chọn đúng!",
+      "stars": 5,
+      "bought": true
+     },
+     {
+      "text": "Sách dc giao rất nhanh, đóng gói cẩn thận rất đẹp",
+      "stars": 5,
+      "bought": true
+     }
+    ],
+    "dist": {
+     "1": 5,
+     "2": 0,
+     "3": 8,
+     "4": 69,
+     "5": 516
+    }
+   }
+  }
+ },
+ "venues": {
   "danang-coffee:osm-node-12609115911:hours": {
    "score": 9.4,
    "scale": 10,
@@ -1549,7 +1642,7 @@
      }
     ]
    },
-   "observedAt": "2026-12-05T05:30:12.179Z"
+   "observedAt": "2026-12-09T01:52:26.024Z"
   },
   "danang-places:menu:w6-kfc-nguyen-van-linh": {
    "score": 7.2,
@@ -1568,7 +1661,45 @@
      }
     ]
    },
-   "observedAt": "2026-12-05T05:30:12.179Z"
+   "observedAt": "2026-12-09T01:52:26.024Z"
+  },
+  "danang-places:pasgo:thai-market-tran-quoc-toan-2420": {
+   "score": 7.2,
+   "scale": 10,
+   "count": 241,
+   "url": "https://www.foody.vn/da-nang/thai-market-restaurant-k4-3-tran-quoc-toan",
+   "provider": "FOODY",
+   "name": "Thai Market Restaurant - K4/3 Trần Quốc Toản",
+   "quotes": {
+    "items": [
+     {
+      "text": "Gỏi tôm sống ba khía và lẩu ngon. Cơm chiên ruốc nhạt, pad thái cũng chưa đậm đà"
+     },
+     {
+      "text": "Lẩu qua chua.k có vị gì ngoài chua hết.k ngon như ăn tại quán.miếng k đậm đà.... mình khá thất vọng"
+     }
+    ]
+   },
+   "observedAt": "2026-12-09T01:52:26.024Z"
+  },
+  "danang-places:pasgo:thai-market---binh-minh-5-5679": {
+   "score": 6.5,
+   "scale": 10,
+   "count": 20,
+   "url": "https://www.foody.vn/da-nang/thai-market-restaurant-43-binh-minh-5",
+   "provider": "FOODY",
+   "name": "Thai Market Restaurant - 43 Bình Minh 5",
+   "quotes": {
+    "items": [
+     {
+      "text": "Hồi tháng 11/2020 mình ăn 2 lần ở quán đều khá ngon ko có gì phàn nàn. Nay ăn lại thì thấy giá đã tăng. Nhưng tăng giá mà chất lượng thì lại đi xuống."
+     },
+     {
+      "text": "Thức ăn ngon- nhân viên ok nhưng đánh giá cực tệ khi quán cho***vào cùng khách, vừa sủa vừa rung lắc lông lung tung khắp nơi."
+     }
+    ]
+   },
+   "observedAt": "2026-12-09T01:52:26.024Z"
   },
   "danang-coffee:menu:w6-phuc-long-nvl": {
    "score": 6.9,
@@ -1587,7 +1718,7 @@
      }
     ]
    },
-   "observedAt": "2026-12-05T05:30:12.179Z"
+   "observedAt": "2026-12-09T01:52:26.024Z"
   },
   "danang-coffee:menu:nam-house-cafe-so-15-1-le-hong-phong-phuong-phuoc-ninh": {
    "score": 7.8,
@@ -1606,7 +1737,7 @@
      }
     ]
    },
-   "observedAt": "2026-12-05T05:30:12.179Z"
+   "observedAt": "2026-12-09T01:52:26.024Z"
   }
  },
  "films": {
@@ -1614,7 +1745,7 @@
    "pct": 50,
    "count": 2,
    "url": "https://moveek.com/phim/hexed-the-gioi-phep-thuat/",
-   "observedAt": "2026-12-05T05:30:12.179Z",
+   "observedAt": "2026-12-09T01:52:26.024Z",
    "quotes": {
     "items": [
      {
@@ -1625,13 +1756,13 @@
    },
    "quotesUrl": "https://moveek.com/phim/hexed-the-gioi-phep-thuat/",
    "critic": {
-    "pct": 69,
-    "count": 121,
+    "pct": 68,
+    "count": 126,
     "url": "https://www.rottentomatoes.com/m/hexed_2026"
    },
    "lb": {
     "avg": 3,
-    "count": 42158,
+    "count": 51367,
     "url": "https://letterboxd.com/film/hexed-2026/"
    }
   },
@@ -1639,7 +1770,7 @@
    "pct": 33,
    "count": 3,
    "url": "https://moveek.com/phim/kien-le-phieu-luu-ke/",
-   "observedAt": "2026-12-05T05:30:12.179Z",
+   "observedAt": "2026-12-09T01:52:26.024Z",
    "quotes": {
     "items": [
      {
@@ -1654,61 +1785,95 @@
    },
    "quotesUrl": "https://moveek.com/phim/kien-le-phieu-luu-ke/"
   },
+  "bat ca ba tay": {
+   "pct": 50,
+   "count": 2,
+   "url": "https://moveek.com/phim/bat-ca-ba-tay/",
+   "observedAt": "2026-12-09T01:52:26.024Z",
+   "quotes": {
+    "items": [
+     {
+      "text": "Mình đánh giá 7,5/10. Phim xem giải trí được, nhẹ nhàng, dễ chịu. Hình ảnh đẹp, diễn xuất tốt, nhạc hay, tình tiết lôi cuốn ở mức vừa phải.",
+      "verdict": "Thích"
+     },
+     {
+      "text": "Kịch bản hay, quảng cáo ấn tượng. Nhưng khi xem trực tiếp thì thấy diễn viên diễn an toàn quá, không có điểm nhấn. Cảm giác như đang xem review vậy.",
+      "verdict": "Không thích"
+     }
+    ]
+   },
+   "quotesUrl": "https://moveek.com/phim/bat-ca-ba-tay/"
+  },
   "con mat thu ba": {
-   "pct": 100,
-   "count": 1,
+   "pct": 88,
+   "count": 8,
    "url": "https://moveek.com/phim/con-mat-thu-ba/",
-   "observedAt": "2026-12-05T05:30:12.179Z",
+   "observedAt": "2026-12-09T01:52:26.024Z",
+   "quotes": {
+    "items": [
+     {
+      "text": "Mé, phim kinh điên á, hét banh rạp luôn, tạo hình đậm kinh dị luôn á. Một bộ phim kinh dị hay nhất của chú Hàm Trần👍👍👍",
+      "verdict": "Thích"
+     },
+     {
+      "text": "Cũng đáng coi mặc dù câu chuyện cần thêm thời gian để truyền tải đủ thông điệp phim còn chưa ổn ở một số đoạn",
+      "verdict": "Thích"
+     }
+    ]
+   },
+   "quotesUrl": "https://moveek.com/phim/con-mat-thu-ba/",
    "post": {
     "url": "https://moveek.com/bai-viet/review-con-mat-thu-ba-con-cuong-tin-phia-sau-nghi-thuc-khai-nhan/34616",
     "title": "Review Con Mắt Thứ Ba – Cơn cuồng tín phía sau nghi thức khai nhãn",
     "date": "2026-12-03T10:13:46+07:00"
    }
   },
-  "cuoc song ngot ngao la dolce vita euff": {
-   "observedAt": "2026-12-05T05:30:12.179Z",
+  "dau truong sinh tu binh minh ngay chieu quan": {
+   "pct": 100,
+   "count": 1,
+   "url": "https://moveek.com/phim/dau-truong-sinh-tu-binh-minh-ngay-chieu-quan/",
+   "observedAt": "2026-12-09T01:52:26.024Z",
    "critic": {
-    "pct": 95,
-    "count": 75,
-    "url": "https://www.rottentomatoes.com/m/la_dolce_vita"
+    "pct": 67,
+    "count": 231,
+    "url": "https://www.rottentomatoes.com/m/the_hunger_games_sunrise_on_the_reaping"
    },
    "lb": {
-    "avg": 4.3,
-    "count": 168976,
-    "url": "https://letterboxd.com/film/la-dolce-vita-1960/"
+    "avg": 3.9,
+    "count": 1844802,
+    "url": "https://letterboxd.com/film/the-hunger-games-sunrise-on-the-reaping/"
    }
   },
   "gap go thong gia dau moi trinh lang": {
-   "observedAt": "2026-12-05T05:30:12.179Z",
+   "pct": 100,
+   "count": 1,
+   "url": "https://moveek.com/phim/focker-in-law/",
+   "observedAt": "2026-12-09T01:52:26.024Z",
+   "quotes": {
+    "items": [
+     {
+      "text": "Phim cười đau cả bụng, nhưng ko hề nhạt nhẽo tí nào. Nhiều short quay rất đẹp đặc biệt cảnh trong bếp và lúc đạp xe. Nên xem nha, hay phết.",
+      "verdict": "Thích"
+     }
+    ]
+   },
+   "quotesUrl": "https://moveek.com/phim/focker-in-law/",
    "critic": {
-    "pct": 38,
-    "count": 149,
+    "pct": 37,
+    "count": 152,
     "url": "https://www.rottentomatoes.com/m/focker_in_law"
    },
    "lb": {
     "avg": 3,
-    "count": 119599,
+    "count": 148292,
     "url": "https://letterboxd.com/film/focker-in-law/"
    }
   },
   "me min": {
-   "pct": 44,
-   "count": 9,
+   "pct": 56,
+   "count": 18,
    "url": "https://moveek.com/phim/me-min/",
-   "observedAt": "2026-12-05T05:30:12.179Z",
-   "quotes": {
-    "items": [
-     {
-      "text": "Chắc ko hợp xem phim này",
-      "verdict": "Không thích"
-     },
-     {
-      "text": "Phim ở mức bình thường",
-      "verdict": "Không thích"
-     }
-    ]
-   },
-   "quotesUrl": "https://moveek.com/phim/me-min/",
+   "observedAt": "2026-12-09T01:52:26.024Z",
    "post": {
     "url": "https://moveek.com/bai-viet/review-me-min/34613",
     "title": "Review Mẹ Mìn - Bộ phim đầu tay đầy triển vọng",
@@ -1716,18 +1881,18 @@
    }
   },
   "trai giam hanh phuc": {
-   "pct": 92,
-   "count": 91,
+   "pct": 93,
+   "count": 99,
    "url": "https://moveek.com/phim/trai-giam-hanh-phuc/",
-   "observedAt": "2026-12-05T05:30:12.179Z",
+   "observedAt": "2026-12-09T01:52:26.024Z",
    "quotes": {
     "items": [
      {
-      "text": "Rất hay ý nghĩa",
+      "text": "Phim ok, chỉ cấn cấn đoạn hiến tạng đang nhiều luồng ý kiến",
       "verdict": "Thích"
      },
      {
-      "text": "Muốn ship cặp Phúc - Tú quá",
+      "text": "Phim hay hài hước và cảm động",
       "verdict": "Thích"
      }
     ]
@@ -1740,55 +1905,23 @@
    }
   },
   "wildwood loi tien tri cua khu rung": {
-   "observedAt": "2026-12-05T05:30:12.179Z",
+   "observedAt": "2026-12-09T01:52:26.024Z",
    "critic": {
     "pct": 97,
-    "count": 202,
+    "count": 203,
     "url": "https://www.rottentomatoes.com/m/wildwood"
    },
    "lb": {
     "avg": 4.4,
-    "count": 686458,
+    "count": 700696,
     "url": "https://letterboxd.com/film/wildwood-2026/"
-   }
-  },
-  "ma mut con vuot ky bang ha": {
-   "observedAt": "2026-12-05T05:30:12.179Z",
-   "quotes": {
-    "items": [
-     {
-      "text": "phim A.I làm thua clip ngắn trên tiktok, nội dung không có xem phí tiền rước bực vào mình ( KHUYÊN MỌI NGƯỜI KHÔNG NÊN XEM )",
-      "verdict": "Không thích"
-     },
-     {
-      "text": "Rất coi thường IQ người xem. Ra rạp rồi thì phải chọn lọc kiểm duyệt kỹ rồi hãy lấy tiền người ta.",
-      "verdict": "Không thích"
-     }
-    ]
-   },
-   "quotesUrl": "https://moveek.com/phim/ma-mut-con-vuot-ky-bang-ha/"
-  },
-  "dau truong sinh tu binh minh ngay chieu quan": {
-   "pct": 100,
-   "count": 1,
-   "url": "https://moveek.com/phim/dau-truong-sinh-tu-binh-minh-ngay-chieu-quan/",
-   "observedAt": "2026-12-05T05:30:12.179Z",
-   "critic": {
-    "pct": 67,
-    "count": 227,
-    "url": "https://www.rottentomatoes.com/m/the_hunger_games_sunrise_on_the_reaping"
-   },
-   "lb": {
-    "avg": 3.9,
-    "count": 1689095,
-    "url": "https://letterboxd.com/film/the-hunger-games-sunrise-on-the-reaping/"
    }
   },
   "vung dat linh hon": {
    "pct": 100,
    "count": 1,
    "url": "https://moveek.com/phim/spirited-away/",
-   "observedAt": "2026-12-05T05:30:12.179Z",
+   "observedAt": "2026-12-09T01:52:26.024Z",
    "critic": {
     "pct": 96,
     "count": 226,
@@ -1796,28 +1929,15 @@
    },
    "lb": {
     "avg": 4.4,
-    "count": 4194571,
+    "count": 4203920,
     "url": "https://letterboxd.com/film/spirited-away/"
    }
   },
   "me min giao keo voi quy": {
-   "pct": 44,
-   "count": 9,
+   "pct": 56,
+   "count": 18,
    "url": "https://moveek.com/phim/me-min/",
-   "observedAt": "2026-12-05T05:30:12.179Z",
-   "quotes": {
-    "items": [
-     {
-      "text": "Chắc ko hợp xem phim này",
-      "verdict": "Không thích"
-     },
-     {
-      "text": "Phim ở mức bình thường",
-      "verdict": "Không thích"
-     }
-    ]
-   },
-   "quotesUrl": "https://moveek.com/phim/me-min/",
+   "observedAt": "2026-12-09T01:52:26.024Z",
    "post": {
     "url": "https://moveek.com/bai-viet/review-me-min/34613",
     "title": "Review Mẹ Mìn - Bộ phim đầu tay đầy triển vọng",

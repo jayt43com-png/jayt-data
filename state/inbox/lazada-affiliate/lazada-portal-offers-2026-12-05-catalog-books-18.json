@@ -1,0 +1,68 @@
+{
+ "schema": "lazada-portal-offers-v1",
+ "platform": "lazada",
+ "observed_at": "2026-12-05T18:30:19.351Z",
+ "source": "lazada.vn search listing /catalog/?ajax=true read in Chromium (qa/lazada-catalog-harvest.cjs)",
+ "price_verification": "LAZADA_SEARCH_LISTING_READ",
+ "count": 2,
+ "stats": {
+  "requests": 3,
+  "rows": 120,
+  "blocked": false,
+  "perQuery": {
+   "sách tài chính cá nhân": 1,
+   "truyện ngôn tình": 0,
+   "sách kỹ năng sống": 1
+  }
+ },
+ "reasons": {
+  "RATING": 27,
+  "PRICE": 35,
+  "PCT": 43,
+  "NOT_DOMESTIC": 13
+ },
+ "offers": [
+  {
+   "product_id": "2103765907",
+   "sku_id": "9887419228",
+   "name": "Sách - Dạy Con Quản Lý Tài Chính Cá Nhân",
+   "name_lang": "vi",
+   "price_vnd": 84500,
+   "listing_price_vnd": 169000,
+   "sale_pct_declared": 50,
+   "price_kind": "LISTING_DISPLAYED_PRICE",
+   "price_verification": "LAZADA_SEARCH_LISTING_READ",
+   "rating": 5,
+   "reviews": 17,
+   "brand": "1980 Books",
+   "seller": "1980 Books",
+   "category_id": "8472",
+   "query": "sách tài chính cá nhân",
+   "kind": "book",
+   "image": "https://vn-live-01.slatic.net/p/f032735384fd6ab4665b7f57fcd42a3c.jpg",
+   "product_url": "https://www.lazada.vn/products/pdp-i2103765907.html",
+   "verified_at": "2026-12-05T18:30:09.610Z"
+  },
+  {
+   "product_id": "293892938",
+   "sku_id": "467332558",
+   "name": "Sách Những Kỹ Năng Sống dành cho tuổi TEEN",
+   "name_lang": "vi",
+   "price_vnd": 53200,
+   "listing_price_vnd": 76000,
+   "sale_pct_declared": 30,
+   "price_kind": "LISTING_DISPLAYED_PRICE",
+   "price_verification": "LAZADA_SEARCH_LISTING_READ",
+   "rating": 5,
+   "reviews": 13,
+   "brand": "Trí Thức Việt Book",
+   "seller": "Trí Thức Việt Book",
+   "category_id": "8666",
+   "query": "sách kỹ năng sống",
+   "kind": "book",
+   "image": "https://vn-live-01.slatic.net/p/089f1612d8e105531d79a4a86f7a79e6.jpg",
+   "product_url": "https://www.lazada.vn/products/pdp-i293892938.html",
+   "verified_at": "2026-12-05T18:30:15.810Z"
+  }
+ ]
+}

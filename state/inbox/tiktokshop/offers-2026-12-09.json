@@ -1,0 +1,430 @@
+{
+  "schema": "tiktokshop-public-offers-v1",
+  "platform": "tiktokshop",
+  "fixtureOnly": false,
+  "source": "tiktok-offers-job",
+  "observed_at": "2026-12-09T07:50:23.569Z",
+  "min_offers": 10,
+  "clean_min_offers": 8,
+  "count": 12,
+  "freshness": {
+    "status": "OK_FRESH",
+    "contract_violation": false,
+    "reason": "WITHIN_FRESHNESS_WINDOW",
+    "offers_fingerprint": "d85f920e6cc0c65b307049ba41de90d266254795a03df001847d23604cc66050",
+    "changed": false,
+    "unchanged_since": "2026-12-09T05:39:46.137Z",
+    "unchanged_hours": 2.18,
+    "stale_after_hours": 24,
+    "max_stable_hours": 168,
+    "live_sources_ok": 7,
+    "min_live_sources": 2,
+    "used_previous_cache": false,
+    "failed_sources": [],
+    "last_live_verified_at": "2026-12-09T07:50:23.569Z"
+  },
+  "source_stats": {
+    "accesstrade_tiktok_cps": {
+      "status": 200,
+      "raw_rows": 0
+    },
+    "vpbank_official": {
+      "status": 200,
+      "accepted": 2,
+      "dropped": 0
+    },
+    "iprice_tiktok": {
+      "status": 200,
+      "via": "WP_REST+HTML_LIST",
+      "cards": 11,
+      "accepted": 9,
+      "dropped": 2
+    },
+    "riokupon_tiktok": {
+      "status": 200,
+      "accepted": 1,
+      "dropped": 1
+    },
+    "dealngon_tiktok": {
+      "status": 200,
+      "accepted": 9,
+      "dropped": 5
+    },
+    "dorabot_tiktok": {
+      "status": 200,
+      "accepted": 2,
+      "dropped": 2
+    },
+    "magiamgia_tiktok": {
+      "status": 200,
+      "accepted": 0,
+      "dropped": 0
+    },
+    "bloggiamgia_tiktok": {
+      "status": 200,
+      "accepted": 0,
+      "dropped": 0
+    }
+  },
+  "warnings": [],
+  "offers": [
+    {
+      "id": "tiktokshop:offer-iprice-voucher-tiktok-shop-giam-50k-don-my-pham-trang-diem-m-o-i-tu-350k",
+      "slug": "iprice-voucher-tiktok-shop-giam-50k-don-my-pham-trang-diem-m-o-i-tu-350k",
+      "platform": "tiktokshop",
+      "title": "Voucher TikTok Shop giảm 50K đơn mỹ phẩm trang điểm M.O.I từ 350K",
+      "code": null,
+      "kind": "AUTO_APPLY",
+      "scope": "platform_wide",
+      "discount_vnd": 50000,
+      "is_freeship": false,
+      "upto": false,
+      "terms": "Lưu và áp trực tiếp trên TikTok Shop. Hạn ghi nhận từ nguồn đến 11/12/2026; kiểm tra điều kiện áp dụng tại giỏ hàng TikTok Shop.",
+      "expires_at": "2026-12-10T17:00:00.000Z",
+      "expires_at_vn": "00:00 11/12/2026",
+      "expires_within_24h": false,
+      "expires_tonight": false,
+      "source": "iprice.vn",
+      "source_url": "https://iprice.vn/suc-khoe-sac-dep/voucher-tiktok-shop-giam-50k-don-my-pham-trang-diem-m-o-i-tu-350k/",
+      "destination_url": "https://shop.tiktok.com/view/product/1729537247091591188/?region=VN&locale=vi",
+      "affiliate_url": "https://go.isclix.com/deep_link/7056405346456083290/6648523843406889655?url=https%3A%2F%2Fshop.tiktok.com%2Fview%2Fproduct%2F1729537247091591188%2F%3Fregion%3DVN%26locale%3Dvi",
+      "observed_at": "2026-12-09T07:50:23.569Z"
+    },
+    {
+      "id": "tiktokshop:offer-iprice-khuyen-mai-tiktok-shop-giam-gia-den-50-thiet-bi-gia-dung-dyson-chinh-han",
+      "slug": "iprice-khuyen-mai-tiktok-shop-giam-gia-den-50-thiet-bi-gia-dung-dyson-chinh-han",
+      "platform": "tiktokshop",
+      "title": "Khuyến mãi TikTok Shop giảm giá đến 50% thiết bị gia dụng Dyson chính hãng",
+      "code": null,
+      "kind": "PERCENT",
+      "scope": "platform_wide",
+      "discount_pct": 50,
+      "is_freeship": false,
+      "upto": true,
+      "terms": "Lưu và áp trực tiếp trên TikTok Shop. Hạn ghi nhận từ nguồn đến 13/12/2026; kiểm tra điều kiện áp dụng tại giỏ hàng TikTok Shop.",
+      "expires_at": "2026-12-12T17:00:00.000Z",
+      "expires_at_vn": "00:00 13/12/2026",
+      "expires_within_24h": false,
+      "expires_tonight": false,
+      "source": "iprice.vn",
+      "source_url": "https://iprice.vn/dien-may/khuyen-mai-tiktok-shop-giam-gia-den-50-thiet-bi-gia-dung-dyson-chinh-hang/",
+      "destination_url": "https://shop.tiktok.com/view/product/1731653564356265060/?region=VN&locale=vi",
+      "affiliate_url": "https://go.isclix.com/deep_link/7056405346456083290/6648523843406889655?url=https%3A%2F%2Fshop.tiktok.com%2Fview%2Fproduct%2F1731653564356265060%2F%3Fregion%3DVN%26locale%3Dvi",
+      "observed_at": "2026-12-09T07:50:23.569Z"
+    },
+    {
+      "id": "tiktokshop:offer-dealngon-giam-den-50-thiet-bi-gia-dung-dyson-chinh-hang-tren-tiktok-shop",
+      "slug": "dealngon-giam-den-50-thiet-bi-gia-dung-dyson-chinh-hang-tren-tiktok-shop",
+      "platform": "tiktokshop",
+      "title": "Giảm đến 50% thiết bị gia dụng Dyson chính hãng trên TikTok Shop",
+      "code": null,
+      "kind": "PERCENT",
+      "scope": "platform_wide",
+      "discount_pct": 50,
+      "is_freeship": false,
+      "upto": true,
+      "terms": "Thu thập và áp dụng ưu đãi trực tiếp trên ứng dụng TikTok Shop cho máy hút bụi không dây, máy lọc không khí và máy sấy tóc Dyson chính hãng dịp sale 12.12. (Hạn sử dụng: 13/12/2026).",
+      "expires_at": "2026-12-13T16:59:59.000Z",
+      "expires_at_vn": "23:59 13/12/2026",
+      "expires_within_24h": false,
+      "expires_tonight": false,
+      "source": "dealngon.vn",
+      "source_url": "https://dealngon.vn/ma-giam-gia-tiktok-shop",
+      "destination_url": "https://www.tiktok.com/shop/vn",
+      "affiliate_url": "https://go.isclix.com/deep_link/7056405346456083290/6648523843406889655?url=https%3A%2F%2Fwww.tiktok.com%2Fshop%2Fvn",
+      "observed_at": "2026-12-09T07:50:23.569Z"
+    },
+    {
+      "id": "tiktokshop:offer-riokupon-tiktok-30pct-120000",
+      "slug": "riokupon-tiktok-30pct-120000",
+      "platform": "tiktokshop",
+      "title": "Voucher TikTok Shop giảm 30% tối đa 120.000đ cho đơn từ 100.000đ",
+      "code": null,
+      "kind": "PERCENT",
+      "scope": "platform_wide",
+      "discount_pct": 30,
+      "max_discount_vnd": 120000,
+      "min_spend_vnd": 100000,
+      "is_freeship": false,
+      "upto": true,
+      "terms": "Áp dụng từ 3/12 đến 15/12/2026 trên TikTok Shop cho đơn từ 100.000đ, giảm 30% tối đa 120.000đ.",
+      "expires_at": "2026-12-15T16:59:59.000Z",
+      "expires_at_vn": "23:59 15/12/2026",
+      "expires_within_24h": false,
+      "expires_tonight": false,
+      "source": "riokupon.com",
+      "source_url": "https://riokupon.com/vn/ma-giam-gia/tiktok/",
+      "destination_url": "https://www.tiktok.com/shop/vn",
+      "affiliate_url": "https://go.isclix.com/deep_link/7056405346456083290/6648523843406889655?url=https%3A%2F%2Fwww.tiktok.com%2Fshop%2Fvn",
+      "observed_at": "2026-12-09T07:50:23.569Z"
+    },
+    {
+      "id": "tiktokshop:offer-iprice-12-12-sale-khuyen-mai-tiktok-shop-giam-den-90-flash-sale-to-chot-nam",
+      "slug": "iprice-12-12-sale-khuyen-mai-tiktok-shop-giam-den-90-flash-sale-to-chot-nam",
+      "platform": "tiktokshop",
+      "title": "[12.12 Sale] Khuyến mãi TikTok Shop giảm đến 90% flash sale to chốt năm",
+      "code": null,
+      "kind": "PERCENT",
+      "scope": "platform_wide",
+      "discount_pct": 90,
+      "is_freeship": false,
+      "upto": true,
+      "terms": "Lưu và áp trực tiếp trên TikTok Shop. Hạn ghi nhận từ nguồn đến 16/12/2026; kiểm tra điều kiện áp dụng tại giỏ hàng TikTok Shop.",
+      "expires_at": "2026-12-15T17:00:00.000Z",
+      "expires_at_vn": "00:00 16/12/2026",
+      "expires_within_24h": false,
+      "expires_tonight": false,
+      "source": "iprice.vn",
+      "source_url": "https://iprice.vn/o-nha-mua-sam/12-12-sale-khuyen-mai-tiktok-shop-giam-den-90-flash-sale-to-chot-nam/",
+      "destination_url": "https://shop.tiktok.com/view/product/1731653564356265060/?region=VN&locale=vi",
+      "affiliate_url": "https://go.isclix.com/deep_link/7056405346456083290/6648523843406889655?url=https%3A%2F%2Fshop.tiktok.com%2Fview%2Fproduct%2F1731653564356265060%2F%3Fregion%3DVN%26locale%3Dvi",
+      "observed_at": "2026-12-09T07:50:23.569Z"
+    },
+    {
+      "id": "tiktokshop:offer-iprice-12-12-sale-voucher-tiktok-shop-giam-den-12-trieu-dai-tiec-mua-sam-cuoi-n",
+      "slug": "iprice-12-12-sale-voucher-tiktok-shop-giam-den-12-trieu-dai-tiec-mua-sam-cuoi-n",
+      "platform": "tiktokshop",
+      "title": "[12.12 Sale] Voucher TikTok Shop giảm đến 12 Triệu đại tiệc mua sắm cuối năm",
+      "code": null,
+      "kind": "AUTO_APPLY",
+      "scope": "platform_wide",
+      "max_discount_vnd": 12000000,
+      "is_freeship": false,
+      "upto": true,
+      "terms": "Lưu và áp trực tiếp trên TikTok Shop. Hạn ghi nhận từ nguồn đến 16/12/2026; kiểm tra điều kiện áp dụng tại giỏ hàng TikTok Shop.",
+      "expires_at": "2026-12-15T17:00:00.000Z",
+      "expires_at_vn": "00:00 16/12/2026",
+      "expires_within_24h": false,
+      "expires_tonight": false,
+      "source": "iprice.vn",
+      "source_url": "https://iprice.vn/o-nha-mua-sam/12-12-sale-sieu-voucher-tiktok-shop-giam-den-12-trieu-dai-tiec-mua-sam-cuoi-nam/",
+      "destination_url": "https://shop.tiktok.com/view/product/1729537247091591188/?region=VN&locale=vi",
+      "affiliate_url": "https://go.isclix.com/deep_link/7056405346456083290/6648523843406889655?url=https%3A%2F%2Fshop.tiktok.com%2Fview%2Fproduct%2F1729537247091591188%2F%3Fregion%3DVN%26locale%3Dvi",
+      "observed_at": "2026-12-09T07:50:23.569Z"
+    },
+    {
+      "id": "tiktokshop:offer-iprice-jcb-voucher-tiktok-shop-giam-gia-50k-don-hang-tu-500k",
+      "slug": "iprice-jcb-voucher-tiktok-shop-giam-gia-50k-don-hang-tu-500k",
+      "platform": "tiktokshop",
+      "title": "[JCB] Voucher TikTok Shop giảm giá 50K đơn hàng từ 500K",
+      "code": null,
+      "kind": "AUTO_APPLY",
+      "scope": "platform_wide",
+      "partner": "JCB",
+      "discount_vnd": 50000,
+      "min_spend_vnd": 500000,
+      "is_freeship": false,
+      "upto": false,
+      "terms": "Lưu và áp trực tiếp trên TikTok Shop cho đơn từ 500.000đ. Hạn ghi nhận từ nguồn đến 31/12/2026; kiểm tra điều kiện áp dụng tại giỏ hàng TikTok Shop.",
+      "expires_at": "2026-12-31T05:00:00.000Z",
+      "expires_at_vn": "12:00 31/12/2026",
+      "expires_within_24h": false,
+      "expires_tonight": false,
+      "source": "iprice.vn",
+      "source_url": "https://iprice.vn/o-nha-mua-sam/jcb-voucher-tiktok-shop-giam-gia-50k-don-hang-tu-500k/",
+      "destination_url": "https://shop.tiktok.com/view/product/1730094801306683696/?region=VN&locale=vi",
+      "affiliate_url": "https://go.isclix.com/deep_link/7056405346456083290/6648523843406889655?url=https%3A%2F%2Fshop.tiktok.com%2Fview%2Fproduct%2F1730094801306683696%2F%3Fregion%3DVN%26locale%3Dvi",
+      "observed_at": "2026-12-09T07:50:23.569Z"
+    },
+    {
+      "id": "tiktokshop:offer-iprice-thu-6-khuyen-mai-tiktok-shop-giam-den-50-sale-nua-gia-loat-deal",
+      "slug": "iprice-thu-6-khuyen-mai-tiktok-shop-giam-den-50-sale-nua-gia-loat-deal",
+      "platform": "tiktokshop",
+      "title": "[Thứ 6] Khuyến mãi TikTok Shop giảm đến 50% sale nửa giá loạt deal",
+      "code": null,
+      "kind": "PERCENT",
+      "scope": "platform_wide",
+      "discount_pct": 50,
+      "is_freeship": false,
+      "upto": true,
+      "terms": "Lưu và áp trực tiếp trên TikTok Shop. Hạn ghi nhận từ nguồn đến 31/12/2026; kiểm tra điều kiện áp dụng tại giỏ hàng TikTok Shop.",
+      "expires_at": "2026-12-31T05:00:00.000Z",
+      "expires_at_vn": "12:00 31/12/2026",
+      "expires_within_24h": false,
+      "expires_tonight": false,
+      "source": "iprice.vn",
+      "source_url": "https://iprice.vn/o-nha-mua-sam/thu-6-khuyen-mai-tiktok-shop-giam-den-50-sale-nua-gia-loat-deal-hoi/",
+      "destination_url": "https://shop.tiktok.com/view/product/1730098672002501226/?region=VN&locale=vi",
+      "affiliate_url": "https://go.isclix.com/deep_link/7056405346456083290/6648523843406889655?url=https%3A%2F%2Fshop.tiktok.com%2Fview%2Fproduct%2F1730098672002501226%2F%3Fregion%3DVN%26locale%3Dvi",
+      "observed_at": "2026-12-09T07:50:23.569Z"
+    },
+    {
+      "id": "tiktokshop:offer-iprice-thu-7-uu-dai-tiktok-shop-giam-den-50-hang-chinh-hang-mall",
+      "slug": "iprice-thu-7-uu-dai-tiktok-shop-giam-den-50-hang-chinh-hang-mall",
+      "platform": "tiktokshop",
+      "title": "[Thứ 7] Ưu đãi TikTok Shop giảm đến 50% hàng chính hãng Mall",
+      "code": null,
+      "kind": "PERCENT",
+      "scope": "platform_wide",
+      "discount_pct": 50,
+      "is_freeship": false,
+      "upto": true,
+      "terms": "Lưu và áp trực tiếp trên TikTok Shop. Hạn ghi nhận từ nguồn đến 31/12/2026; kiểm tra điều kiện áp dụng tại giỏ hàng TikTok Shop.",
+      "expires_at": "2026-12-31T05:00:00.000Z",
+      "expires_at_vn": "12:00 31/12/2026",
+      "expires_within_24h": false,
+      "expires_tonight": false,
+      "source": "iprice.vn",
+      "source_url": "https://iprice.vn/o-nha-mua-sam/thu-7-uu-dai-tiktok-shop-giam-den-50-hang-chinh-hang-mall/",
+      "destination_url": "https://shop.tiktok.com/view/product/1731342892165007640/?region=VN&locale=vi",
+      "affiliate_url": "https://go.isclix.com/deep_link/7056405346456083290/6648523843406889655?url=https%3A%2F%2Fshop.tiktok.com%2Fview%2Fproduct%2F1731342892165007640%2F%3Fregion%3DVN%26locale%3Dvi",
+      "observed_at": "2026-12-09T07:50:23.569Z"
+    },
+    {
+      "id": "tiktokshop:offer-iprice-thu-2-voucher-tiktok-shop-giam-den-222k-freeship-moi-don-hang",
+      "slug": "iprice-thu-2-voucher-tiktok-shop-giam-den-222k-freeship-moi-don-hang",
+      "platform": "tiktokshop",
+      "title": "[Thứ 2] Voucher TikTok Shop giảm đến 222K & freeship mọi đơn hàng",
+      "code": null,
+      "kind": "AUTO_APPLY",
+      "scope": "platform_wide",
+      "max_discount_vnd": 222000,
+      "is_freeship": false,
+      "upto": true,
+      "terms": "Lưu và áp trực tiếp trên TikTok Shop. Hạn ghi nhận từ nguồn đến 31/12/2026; kiểm tra điều kiện áp dụng tại giỏ hàng TikTok Shop.",
+      "expires_at": "2026-12-31T05:00:00.000Z",
+      "expires_at_vn": "12:00 31/12/2026",
+      "expires_within_24h": false,
+      "expires_tonight": false,
+      "source": "iprice.vn",
+      "source_url": "https://iprice.vn/o-nha-mua-sam/thu-2-voucher-tiktok-shop-giam-den-222k-freeship-moi-don-hang/",
+      "destination_url": "https://shop.tiktok.com/view/product/1730086645260912679/?region=VN&locale=vi",
+      "affiliate_url": "https://go.isclix.com/deep_link/7056405346456083290/6648523843406889655?url=https%3A%2F%2Fshop.tiktok.com%2Fview%2Fproduct%2F1730086645260912679%2F%3Fregion%3DVN%26locale%3Dvi",
+      "observed_at": "2026-12-09T07:50:23.569Z"
+    },
+    {
+      "id": "tiktokshop:offer-vpbank-mastercard-tiktok-ngay-doi",
+      "slug": "vpbank-mastercard-tiktok-ngay-doi",
+      "platform": "tiktokshop",
+      "title": "Ưu đãi thẻ VPBank Mastercard ngày đôi TikTok Shop giảm 500.000đ đơn từ 2.000.000đ",
+      "code": null,
+      "kind": "AUTO_APPLY",
+      "scope": "platform_wide",
+      "partner": "VPBank Mastercard",
+      "discount_vnd": 500000,
+      "min_spend_vnd": 2000000,
+      "is_freeship": false,
+      "upto": false,
+      "terms": "Áp dụng ngày đôi (12/12/2026, 01/01/2027) cho chủ thẻ tín dụng VPBank Mastercard thanh toán trên TikTok Shop hóa đơn từ 2.000.000đ.",
+      "expires_at": "2027-01-01T16:59:59.000Z",
+      "expires_at_vn": "23:59 01/01/2027",
+      "expires_within_24h": false,
+      "expires_tonight": false,
+      "source": "vpbank.com.vn",
+      "source_url": "https://www.vpbank.com.vn/uu-dai/retail/special-promotion-category-folder/goi-tron-uu-dai-cham-moi-trai-nghiem-cung-vpbank-mastercard",
+      "destination_url": "https://www.tiktok.com/shop/vn",
+      "affiliate_url": "https://go.isclix.com/deep_link/7056405346456083290/6648523843406889655?url=https%3A%2F%2Fwww.tiktok.com%2Fshop%2Fvn",
+      "observed_at": "2026-12-09T07:50:23.569Z"
+    },
+    {
+      "id": "tiktokshop:offer-vpbank-mastercard-tiktok-hang-ngay",
+      "slug": "vpbank-mastercard-tiktok-hang-ngay",
+      "platform": "tiktokshop",
+      "title": "Ưu đãi thẻ VPBank Mastercard tại TikTok Shop giảm 80.000đ đơn từ 400.000đ",
+      "code": null,
+      "kind": "AUTO_APPLY",
+      "scope": "platform_wide",
+      "partner": "VPBank Mastercard",
+      "discount_vnd": 80000,
+      "min_spend_vnd": 400000,
+      "is_freeship": false,
+      "upto": false,
+      "terms": "Chủ thẻ tín dụng VPBank Mastercard thanh toán trên TikTok Shop cho hóa đơn từ 400.000đ. Áp dụng từ 15/11/2026 đến 31/01/2027.",
+      "expires_at": "2027-01-31T16:59:59.000Z",
+      "expires_at_vn": "23:59 31/01/2027",
+      "expires_within_24h": false,
+      "expires_tonight": false,
+      "source": "vpbank.com.vn",
+      "source_url": "https://www.vpbank.com.vn/uu-dai/retail/special-promotion-category-folder/goi-tron-uu-dai-cham-moi-trai-nghiem-cung-vpbank-mastercard",
+      "destination_url": "https://www.tiktok.com/shop/vn",
+      "affiliate_url": "https://go.isclix.com/deep_link/7056405346456083290/6648523843406889655?url=https%3A%2F%2Fwww.tiktok.com%2Fshop%2Fvn",
+      "observed_at": "2026-12-09T07:50:23.569Z"
+    }
+  ],
+  "dropped": [
+    {
+      "drop": "BENEFIT_MISSING_OR_TOO_SMALL",
+      "raw_id": "iprice-uu-dai-tiktok-shop-mua-1-tang-1-cham-da-don-giang-sinh-cung-biore"
+    },
+    {
+      "drop": "BENEFIT_MISSING_OR_TOO_SMALL",
+      "raw_id": "iprice-khuyen-mai-tiktok-shop-chi-tu-1k-loat-deal-flash-sale-moi-ngay"
+    },
+    {
+      "drop": "UNCAPPED_PERCENT_OFFER",
+      "raw_id": "riokupon-range-0-0"
+    },
+    {
+      "drop": "BENEFIT_MISSING_OR_TOO_SMALL",
+      "raw_id": "dealngon-san-loat-deal-flash-sale-chi-tu-1k-moi-ngay-tren-tiktok-shop"
+    },
+    {
+      "drop": "BENEFIT_MISSING_OR_TOO_SMALL",
+      "raw_id": "dealngon-tra-gop-0-lai-suat-don-tu-3tr-tren-tiktok-shop-bang-the-tin-dung-vpbank-min-3000000"
+    },
+    {
+      "drop": "CAMPAIGN_ROUNDUP_NOT_VOUCHER",
+      "raw_id": "dealngon-tiktok-shop-12-12-sale-to-chot-nam-tung-sieu-voucher-12tr-va-flash-sale-"
+    },
+    {
+      "drop": "NEW_USER_ONLY",
+      "raw_id": "dealngon-hoan-tien-ngau-nhien-den-1-11tr-cho-ban-moi-chot-don-tiktok-shop-qua-mom"
+    },
+    {
+      "drop": "BENEFIT_MISSING_OR_TOO_SMALL",
+      "raw_id": "dealngon-mua-1-tang-1-my-pham-cham-da-biore-don-giang-sinh-tren-tiktok-shop"
+    },
+    {
+      "drop": "NEW_USER_ONLY",
+      "raw_id": "dorabot-momo-hoan-tien-mua-sam-ban-moi-hoan-ngau-nhien-den-1-111-111d-don-dau"
+    },
+    {
+      "drop": "BENEFIT_MISSING_OR_TOO_SMALL",
+      "raw_id": "dorabot-vpbank-tra-gop-0-lai-suat-tren-tiktok-shop"
+    },
+    {
+      "raw_id": "iprice-uu-dai-tiktok-shop-giam-gia-toi-50-do-gia-dung-sunhouse-sale-cuoi-nam",
+      "drop": "DUPLICATE_OFFER"
+    },
+    {
+      "raw_id": "dealngon-giam-den-222k-va-freeship-moi-don-tiktok-shop-moi-thu-2",
+      "drop": "DUPLICATE_OFFER"
+    },
+    {
+      "raw_id": "dealngon-giam-50k-don-tiktok-shop-tu-500k-khi-thanh-toan-the-jcb",
+      "drop": "DUPLICATE_OFFER"
+    },
+    {
+      "raw_id": "dealngon-giam-den-50-hang-chinh-hang-tiktok-shop-mall-moi-thu-7",
+      "drop": "DUPLICATE_OFFER"
+    },
+    {
+      "raw_id": "dealngon-giam-den-50-sale-nua-gia-loat-deal-hoi-tiktok-shop-moi-thu-6",
+      "drop": "DUPLICATE_OFFER"
+    },
+    {
+      "raw_id": "dealngon-giam-500k-don-tu-2tr-ngay-doi-12-12-va-01-01-the-tin-dung-vpbank-masterc-min-2000000",
+      "drop": "DUPLICATE_OFFER"
+    },
+    {
+      "raw_id": "dealngon-giam-80k-moi-ngay-don-tu-400k-the-tin-dung-vpbank-mastercard-tai-tiktok-",
+      "drop": "DUPLICATE_OFFER"
+    },
+    {
+      "raw_id": "dealngon-do-gia-dung-sunhouse-chinh-hang-sale-cuoi-nam-giam-den-50-tren-tiktok-sh",
+      "drop": "DUPLICATE_OFFER"
+    },
+    {
+      "raw_id": "dealngon-giam-50k-don-my-pham-trang-diem-m-o-i-tu-350k-tren-tiktok-shop",
+      "drop": "DUPLICATE_OFFER"
+    },
+    {
+      "raw_id": "dorabot-vpbank-mastercard-giam-500-000d-don-tu-2-000-000d-ngay-doi",
+      "drop": "DUPLICATE_OFFER"
+    },
+    {
+      "raw_id": "dorabot-vpbank-mastercard-giam-80-000d-don-tu-400-000d-moi-ngay",
+      "drop": "DUPLICATE_OFFER"
+    }
+  ]
+}
