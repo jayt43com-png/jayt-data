@@ -1,8 +1,9 @@
 name: Tiki public category deep deals
 
 on:
-  schedule:
-    - cron: '35 */6 * * *'
+  # Tat lich 10/12: Tiki chan IP GitHub (TIKI_PUBLIC_BLOCKED_200, run 48372460609); deal Tiki lay qua AccessTrade.
+  # schedule:
+  #   - cron: '35 */6 * * *'
   workflow_dispatch:
 
 permissions:

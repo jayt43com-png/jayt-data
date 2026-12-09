@@ -66,4 +66,14 @@ jobs:
           rm -rf state/at-scan && mkdir -p state && cp -r /tmp/at-scan-new state/at-scan
           git add -A state/at-scan
           git commit -qm "at-scan $(date -u +%FT%TZ)" || exit 0
-          git push -q origin at-scan
+          for attempt in 1 2 3 4; do
+            if git push -q origin at-scan; then exit 0; fi
+            echo "push at-scan dung nhau, thu lai $attempt"
+            sleep $((attempt * 7))
+            git fetch -q origin at-scan
+            git reset -q --hard origin/at-scan
+            rm -rf state/at-scan && mkdir -p state && cp -r /tmp/at-scan-new state/at-scan
+            git add -A state/at-scan
+            git commit -qm "at-scan $(date -u +%FT%TZ)" || exit 0
+          done
+          echo "::error::Khong day duoc at-scan sau 4 lan"; exit 1
