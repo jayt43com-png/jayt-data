@@ -1,9 +1,9 @@
 name: San An Uong F1-F5
 
 on:
-  schedule:
+  # schedule: (TDH 09/12: run 48334761339 0 keo, moi nguon loi tu IP GitHub)
     # 06:00, 10:00, 12:00, 16:00, 18:00, 00:00 gio Viet Nam (UTC+7)
-    - cron: '0 23,3,5,9,11,17 * * *'
+    # - cron: '0 23,3,5,9,11,17 * * *'
   workflow_dispatch:
     inputs:
       mode:
