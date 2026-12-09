@@ -1,19 +1,21 @@
 name: JayT AT full scan
 
-# 08/12 Chủ tịch: "Lấy toàn bộ cho anh mà quét". Mỗi giờ (phút 5) quét TOÀN BỘ AccessTrade datafeeds từ IP GitHub:
-# Shopee, Tiki, CellphoneS quét hết; Lazada (~5.300 trang) chia 8 phần theo giờ, đủ vòng mỗi 8 giờ.
-# Giữ món giảm >= 30%, ghi state/at-scan/*.json lên nhánh at-scan (không đụng main, không ghi D1).
+# 09/12 Chủ tịch: "Chia phần quét AccessTrade theo giờ rồi bật lại đi em".
+# Gói miễn phí (tài khoản jayt43com-png, 2.000 phút/tháng) không đủ quét hết mỗi giờ: Lazada 5.279 trang, ~14 trang/phút.
+# Nay xoay vòng: 6 giờ một lượt, 5 phút quét, một job (khoảng 7 phút tính tiền, ~840 phút/tháng).
+# Mỗi lượt quét tiếp từ con trỏ (state/at-scan/cursor.json trên nhánh at-scan), khối 20 trang, mỗi khối một tệp <domain>-b<k>.json.
+# Làn nhanh (Shopee, Tiki, CellphoneS, mã) 58% thời gian, làn Lazada phần còn lại. Không đụng main, không ghi D1.
 on:
-  # 08/12: bo lich, may nha chay thay (qa\at-scan-nha.ps1, OPC JayT Vong Du Lieu); GitHub mien phi chi 2000 phut/thang
+  schedule:
+    - cron: '5 */6 * * *'
   workflow_dispatch:
     inputs:
-      lazada_shard:
-        description: 'Phần Lazada 0-7 (trống = theo giờ)'
-        default: ''
+      minutes:
+        description: 'Số phút quét (mặc định 5)'
+        default: '5'
 
 permissions:
   contents: write
-  actions: write
 
 concurrency:
   group: jayt-at-full-scan
@@ -23,57 +25,47 @@ jobs:
   scan:
     if: github.ref == format('refs/heads/{0}', github.event.repository.default_branch)
     runs-on: ubuntu-latest
-    timeout-minutes: 55
-    strategy:
-      fail-fast: false
-      max-parallel: 3
-      matrix:
-        domain: ['shopee.vn', 'tiki.vn', 'cellphones.com.vn', 'lazada.vn', 'coupons']
+    timeout-minutes: 12
     env:
       ACCESSTRADE_API_TOKEN: ${{ secrets.ACCESSTRADE_API_TOKEN }}
-      SCAN_DOMAIN: ${{ matrix.domain }}
-      SCAN_SHARD: ${{ inputs.lazada_shard }}
-      SCAN_MINUTES: '48'
+      SCAN_MODE: rotate
+      SCAN_MINUTES: ${{ inputs.minutes || '5' }}
     steps:
       - uses: actions/checkout@v4
-        with:
-          persist-credentials: false
       - uses: actions/setup-node@v4
         with:
           node-version: '24'
-      - name: Scan all pages (read-only GET)
+      - name: Lay ket qua cu va con tro tu nhanh at-scan
         run: |
-          if [ -z "$SCAN_SHARD" ]; then unset SCAN_SHARD; fi
+          git fetch -q origin at-scan || true
+          mkdir -p state/at-scan
+          if git rev-parse --verify -q origin/at-scan >/dev/null; then git --work-tree=. checkout origin/at-scan -- state/at-scan 2>/dev/null || true; fi
+          git reset -q
+          ls state/at-scan | wc -l
+      - name: Quet xoay vong (chi GET)
+        run: |
+          node --test tests/at-full-scan.test.mjs
           node scripts/at-full-scan.mjs
-      - uses: actions/upload-artifact@v4
-        with:
-          name: at-scan-${{ strategy.job-index }}-${{ github.run_id }}
-          path: state/at-scan/
-          retention-days: 7
-
-  publish:
-    needs: scan
-    if: always()
-    runs-on: ubuntu-latest
-    timeout-minutes: 10
-    steps:
-      - uses: actions/checkout@v4
-        with:
-          ref: main
-      - uses: actions/download-artifact@v4
-        with:
-          path: incoming
-          pattern: at-scan-*-${{ github.run_id }}
-          merge-multiple: true
-      - name: Push results to branch at-scan
+      - name: Don tep cu va tom tat
+        run: |
+          node -e "
+          const fs=require('fs'),d='state/at-scan',now=Date.now();const s={at:new Date().toISOString(),files:{}};
+          for(const f of fs.readdirSync(d).filter(f=>f.endsWith('.json')&&!['summary.json','cursor.json'].includes(f))){
+           const j=JSON.parse(fs.readFileSync(d+'/'+f,'utf8'));
+           const legacy=!/-b\d+\.json$/.test(f)&&f!=='tiktok.com.json';
+           if(legacy&&now-Date.parse(j.at||0)>72*3600e3){fs.unlinkSync(d+'/'+f);continue;}
+           s.files[f]={at:j.at,pages:j.pages,rows:j.rows,total:j.total,deep30:j.deep30,deep50:j.deep50};
+          }
+          s.cursor=JSON.parse(fs.readFileSync(d+'/cursor.json','utf8'));
+          fs.writeFileSync(d+'/summary.json',JSON.stringify(s,null,1));console.log('tep',Object.keys(s.files).length,JSON.stringify(s.cursor));"
+      - name: Day ket qua len nhanh at-scan
         run: |
           git config user.name OPC-V2
           git config user.email opc@jayt.local
-          git fetch origin at-scan || true
-          if git rev-parse --verify origin/at-scan >/dev/null 2>&1; then git checkout -B at-scan origin/at-scan; else git checkout --orphan at-scan; git rm -rf . >/dev/null; fi
-          mkdir -p state/at-scan
-          cp incoming/*.json state/at-scan/ 2>/dev/null || true
-          node -e "const fs=require('fs');const d='state/at-scan';const s={at:new Date().toISOString(),files:{}};for(const f of fs.readdirSync(d).filter(f=>f.endsWith('.json')&&f!=='summary.json')){const j=JSON.parse(fs.readFileSync(d+'/'+f,'utf8'));s.files[f]={at:j.at,pages:j.pages,rows:j.rows,total:j.total,deep30:j.deep30,deep50:j.deep50}};fs.writeFileSync(d+'/summary.json',JSON.stringify(s,null,1));console.log(JSON.stringify(s))"
-          git add state/at-scan
-          git commit -m "at-scan $(date -u +%FT%TZ)" || exit 0
-          git push origin at-scan
+          cp -r state/at-scan /tmp/at-scan-new && rm -rf state/at-scan
+          git stash -q -u || true
+          if git rev-parse --verify -q origin/at-scan >/dev/null; then git checkout -q -B at-scan origin/at-scan; else git checkout -q --orphan at-scan; git rm -rq . >/dev/null; fi
+          rm -rf state/at-scan && mkdir -p state && cp -r /tmp/at-scan-new state/at-scan
+          git add -A state/at-scan
+          git commit -qm "at-scan $(date -u +%FT%TZ)" || exit 0
+          git push -q origin at-scan

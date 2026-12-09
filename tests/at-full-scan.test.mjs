@@ -75,3 +75,19 @@ test('JSON hỏng của AT: NaN trần -> null, chữ NaN trong chuỗi giữ ng
  assert.equal(res.rows.length, 1);
  assert.equal(res.rows[0].desc, null);
 });
+import {newCursor, stepCursor, FAST, BLOCK} from '../scripts/at-full-scan.mjs';
+test('xoay vong: lan nhanh noi trang, het domain thi sang domain ke, het vong thi dem rounds', () => {
+ let c = newCursor();
+ c = stepCursor(c, 'fast', {domain: 'shopee.vn', nextPage: 21, done: false});
+ assert.equal(c.fast.page, 21); assert.equal(c.fast.i, 0);
+ for (let n = 0; n < FAST.length; n++) c = stepCursor(c, 'fast', {domain: FAST[c.fast.i], nextPage: 1, done: true});
+ assert.equal(c.fast.i, 0); assert.equal(c.rounds.fast, 1);
+ c = stepCursor(c, 'fast', {domain: 'coupons', nextPage: {api: 1, page: 41}, done: false});
+ assert.deepEqual([c.fast.api, c.fast.page], [1, 41]);
+});
+test('xoay vong: lan Lazada noi trang, het 5.279 trang thi quay ve 1', () => {
+ let c = stepCursor(newCursor(), 'laz', {domain: 'lazada.vn', nextPage: BLOCK + 1, done: false});
+ assert.equal(c.laz.page, BLOCK + 1);
+ c = stepCursor(c, 'laz', {domain: 'lazada.vn', nextPage: 5280, done: true});
+ assert.equal(c.laz.page, 1); assert.equal(c.rounds.laz, 1);
+});
