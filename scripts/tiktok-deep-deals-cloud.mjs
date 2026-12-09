@@ -450,25 +450,34 @@ async function fetchV2Page({token, sortField, keyword, pageToken, limit = 20, fe
  * Đọc % giảm sàn khai trên trang sản phẩm cho các món feed giá đơn, ghép giá bán feed VN -> deal >= 30%.
  * Giá gốc suy từ % sàn khai (làm tròn nghìn, cùng công thức giao diện). Sổ đệm: món đã đọc < 24 giờ không đọc lại.
  */
-export async function collectTikTokPdpDeals(observations, {cacheFile = null, now = Date.now(), max = 250, pauseMs = 1000, fetchImpl = globalThis.fetch} = {}) {
+export async function collectTikTokPdpDeals(observations, {cacheFile = null, now = Date.now(), max = 250, pauseMs = 1000, fetchImpl = globalThis.fetch,
+  deadlineMs = 9 * 60_000, blockedStreakStop = 10, clock = Date.now, log = null} = {}) {
+  const startedAt = clock();
   const raw = await readJsonOptional(cacheFile);
   const entries = {};
   for (const [pid, e] of Object.entries(raw?.schema === PDP_CACHE_SCHEMA && raw.entries ? raw.entries : {})) {
     const ts = Date.parse(e?.at ?? '');
     if (/^\d{6,}$/.test(pid) && Number.isFinite(ts) && now - ts < PDP_CACHE_MAX_AGE_MS && ts <= now + 300_000 && Number.isFinite(Number(e.pct))) entries[pid] = {pct: Number(e.pct), at: e.at};
   }
-  const diagnostics = {pdp_fetched: 0, pdp_ok: 0, pdp_blocked: 0, pdp_failed: 0, pdp_cache_hits: 0, pdp_deep30: 0, pdp_cache_size: 0};
+  const diagnostics = {pdp_fetched: 0, pdp_ok: 0, pdp_blocked: 0, pdp_failed: 0, pdp_cache_hits: 0, pdp_deep30: 0, pdp_cache_size: 0, pdp_stopped: null};
   const list = Array.isArray(observations) ? observations : [];
   let budget = Math.max(0, Number(max) || 0);
+  let blockedStreak = 0;
   for (const obs of list) {
     if (budget <= 0) break;
     if (!obs?.product_id || entries[obs.product_id]) continue;
+    // 09/12: run 48304683871 hết 20 phút vì không có trần; IP bị chặn thì mỗi món tốn ~8 giây thử lại.
+    if (clock() - startedAt >= deadlineMs) { diagnostics.pdp_stopped = 'DEADLINE'; break; }
+    if (blockedStreak >= blockedStreakStop) { diagnostics.pdp_stopped = 'BLOCKED_STREAK'; break; }
     budget--;
     diagnostics.pdp_fetched++;
     const r = await fetchPdpDiscount(obs.product_id, {fetchImpl, retries: pauseMs > 0 ? 2 : 0, pauseMs});
+    const isBlocked = r.reason === 'BLOCKED' || String(r.reason).startsWith('HTTP_') || r.reason === 'NETWORK';
     if (r.ok) { diagnostics.pdp_ok++; entries[obs.product_id] = {pct: r.pct, at: new Date(now).toISOString()}; }
-    else if (r.reason === 'BLOCKED' || String(r.reason).startsWith('HTTP_') || r.reason === 'NETWORK') diagnostics.pdp_blocked++;
+    else if (isBlocked) diagnostics.pdp_blocked++;
     else diagnostics.pdp_failed++;
+    blockedStreak = isBlocked ? blockedStreak + 1 : 0;
+    if (log && diagnostics.pdp_fetched % 25 === 0) log(`TIKTOK_PDP_PROGRESS ${JSON.stringify({fetched: diagnostics.pdp_fetched, ok: diagnostics.pdp_ok, blocked: diagnostics.pdp_blocked})}`);
     if (pauseMs > 0) await sleep(pauseMs);
   }
   const deals = [];
@@ -513,6 +522,7 @@ export async function runTikTokDeepDealsCloud({
   pdpCacheFile = outScanFile ? path.join(path.dirname(outScanFile), 'tiktok-pdp-cache.json') : null,
   pdpMax = 250,
   pdpPauseMs = pauseMs > 0 ? 1000 : 0,
+  pdpDeadlineMs = 9 * 60_000,
 } = {}) {
   const observedAt = new Date(now).toISOString();
   const seenProducts = new Map();
@@ -568,7 +578,8 @@ export async function runTikTokDeepDealsCloud({
   const communityDeals = collectTikTokDeepDealsFromCommunity(commDoc, {now});
 
   // 09/12 TĐH: % giảm sàn khai đọc từ trang sản phẩm công khai (AT v2 không có giá gạch). Sổ đệm 24 giờ để mỗi lượt đọc món mới.
-  const pdp = await collectTikTokPdpDeals(observations, {cacheFile: pdpCacheFile, now, max: pdpMax, pauseMs: pdpPauseMs, fetchImpl});
+  const pdp = await collectTikTokPdpDeals(observations, {cacheFile: pdpCacheFile, now, max: pdpMax, pauseMs: pdpPauseMs, fetchImpl,
+    deadlineMs: pdpDeadlineMs, log: pdpPauseMs > 0 ? console.log : null});
 
   // Dedupe across all verified sources (prefer higher pct, declared > history > community)
   const byId = new Map();

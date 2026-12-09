@@ -86,6 +86,22 @@ test('runTikTokDeepDealsCloud: món feed giá đơn + trang sàn khai giảm >= 
  }
 });
 
+test('collectTikTokPdpDeals dừng sớm khi 10 món liền bị chặn và khi hết trần thời gian (run 48304683871 quá 20 phút)', async () => {
+ const {collectTikTokPdpDeals} = await import('../scripts/tiktok-deep-deals-cloud.mjs');
+ const obs = Array.from({length: 50}, (_, i) => ({product_id: String(1730000000000000100n + BigInt(i)), name: 'x', price_vnd: 100000}));
+ let calls = 0;
+ const blocked = async () => { calls++; return new Response('<html>captcha</html>', {status: 200}); };
+ const r1 = await collectTikTokPdpDeals(obs, {max: 50, pauseMs: 0, fetchImpl: blocked});
+ assert.equal(r1.diagnostics.pdp_fetched, 10);
+ assert.equal(r1.diagnostics.pdp_stopped, 'BLOCKED_STREAK');
+ calls = 0;
+ let clock = 0;
+ const slow = async () => { clock += 1000; return new Response(page([sku(1, 2)], 50), {status: 200}); };
+ const r2 = await collectTikTokPdpDeals(obs, {max: 50, pauseMs: 0, fetchImpl: slow, deadlineMs: 5000, clock: () => clock});
+ assert.equal(r2.diagnostics.pdp_fetched, 5);
+ assert.equal(r2.diagnostics.pdp_stopped, 'DEADLINE');
+});
+
 test('sổ đệm còn hạn (<24 giờ) thì không đọc lại trang; quá hạn thì bỏ', async () => {
  const root = await mkdtemp(join(tmpdir(), 'tk-pdp2-'));
  try {
