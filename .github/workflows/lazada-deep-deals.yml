@@ -62,13 +62,14 @@ jobs:
           if [ "${STRICT_MIN}" = "true" ]; then
             ARGS+=(--strict-min)
           fi
-          SUMMARY="$(node scripts/lazada-deep-deals-job.mjs "${ARGS[@]}")"
+          RC=0; SUMMARY="$(node scripts/lazada-deep-deals-job.mjs "${ARGS[@]}")" || RC=$?
           echo "${SUMMARY}"
           echo "### Lazada Deep Deals (AccessTrade)" >> "${GITHUB_STEP_SUMMARY}"
           echo '```json' >> "${GITHUB_STEP_SUMMARY}"
           echo "${SUMMARY}" >> "${GITHUB_STEP_SUMMARY}"
           echo '```' >> "${GITHUB_STEP_SUMMARY}"
           STATUS="$(node -e "const d = JSON.parse(process.argv[1]); console.log(d.status || '');" "${SUMMARY}")"
+          if [ "${RC}" != "0" ]; then echo "::error::Lazada ra 0 deal giam sau (xem bang so o tren)"; exit "${RC}"; fi
           if [ "${STATUS}" = "BELOW_MIN_DEALS" ]; then
             echo "::warning::So deal giam sau Lazada hien nho hon muc san ${MIN_DEALS}"
           fi
