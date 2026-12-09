@@ -8,6 +8,7 @@ export const LAZADA_DEALS_SCHEMA = 'lazada-deals-v1';
 export const ACCESSTRADE_ORIGIN = 'https://api.accesstrade.vn';
 export const ACCESSTRADE_DATAFEEDS_PATH = '/v1/datafeeds';
 export const ACCESSTRADE_PRODUCT_FEEDS_PATH = '/v1/product_feeds';
+export const ACCESSTRADE_TOP_PRODUCTS_PATH = '/v1/top_products';
 export const ACCESSTRADE_DATAFEEDS_ENDPOINT = `${ACCESSTRADE_ORIGIN}${ACCESSTRADE_DATAFEEDS_PATH}?domain=lazada.vn`;
 export const LAZADA_PUBLISHER_ID = '7056405346456083290';
 export const LAZADA_CAMPAIGN_ID = '5087153089503673507';
@@ -310,7 +311,9 @@ export function normalizeLazadaDealRow(row, {
  maxDiscountPct = DEFAULT_MAX_DISCOUNT_PCT,
  maxDeclaredDiffPct = DEFAULT_MAX_DECLARED_DIFF_PCT,
  maxAgeHours = DEFAULT_MAX_AGE_HOURS,
- guardRecordImpl = null
+ guardRecordImpl = null,
+ requireAffiliateLink = false,
+ useObservedAtForMissingSourceTime = true
 } = {}) {
  if (!Number.isFinite(now)) throw Error('LAZADA_CLOCK_INVALID');
  if (!row || typeof row !== 'object' || Array.isArray(row)) return {held: 'ROW_INVALID'};
@@ -331,13 +334,14 @@ export function normalizeLazadaDealRow(row, {
  }
  const image = validHttpsUrl(row.image ?? row.image_url ?? row.image_link);
  if (!image) return {held: 'IMAGE_REQUIRED'};
+ if (requireAffiliateLink && !cleanText(row.aff_link ?? row.affiliate_url)) return {held: 'AFFILIATE_LINK_REQUIRED'};
  const pricing = evaluateDealPricing(row, {minDiscountPct, maxDiscountPct, maxDeclaredDiffPct});
  if (!pricing.ok) return {held: pricing.reason};
  const obsMs = observedAt ? parseTimestampMs(observedAt) : now;
  if (!Number.isFinite(obsMs) || obsMs > now + FUTURE_SKEW_MS) return {held: 'SOURCE_TIME_INVALID'};
  const obsIso = new Date(obsMs).toISOString();
  const rawUpdated = firstDefined(row, ['update_time', 'updated_at', 'last_updated', 'modified_at', 'source_updated_at']);
- let sourceUpdatedIso = obsIso;
+ let sourceUpdatedIso = useObservedAtForMissingSourceTime ? obsIso : null;
  if (rawUpdated !== undefined) {
   const updMs = parseTimestampMs(rawUpdated);
   if (!Number.isFinite(updMs)) return {held: 'SOURCE_TIME_INVALID'};
@@ -874,6 +878,7 @@ export async function runLazadaDeepDealsJob({
  sleepImpl = ms => new Promise(r => setTimeout(r, ms)),
  guardRecordImpl,
  appendPriceHistoryImpl,
+ source = 'datafeeds',
  enableProductFeedFallback = true,
  fromEnd = false,
  dryRun = false
@@ -884,6 +889,7 @@ export async function runLazadaDeepDealsJob({
  const runtimeDeadline = Number.isFinite(maxRuntimeMs) ? Date.now() + maxRuntimeMs : Infinity;
  const shouldStop = () => Date.now() >= runtimeDeadline;
  const updateRange = buildAccessTradeUpdateRange(now, updatedWithinHours);
+ if (!['datafeeds', 'top_products'].includes(source)) throw Error('LAZADA_SOURCE_INVALID');
  const resolvedToken = token ?? env?.ACCESSTRADE_TOKEN ?? env?.ACCESSTRADE_API_TOKEN;
  if (typeof resolvedToken !== 'string' || !resolvedToken.trim() || /[\r\n]/.test(resolvedToken)) {
   throw Error('ACCESSTRADE_TOKEN_REQUIRED');
@@ -895,38 +901,61 @@ export async function runLazadaDeepDealsJob({
   ? appendPriceHistoryImpl
   : await loadOptionalExport('../lib/feed-price-history.mjs', 'appendFeedPriceHistory');
 
+ const topProductsRange = source === 'top_products'
+  ? {
+   date_from: new Date(now - 30 * 86400000).toISOString().slice(0, 10).split('-').reverse().join('-'),
+   date_to: new Date(now).toISOString().slice(0, 10).split('-').reverse().join('-')
+  }
+  : null;
  const fetched = await fetchAccessTradePaged({
-  path: ACCESSTRADE_DATAFEEDS_PATH,
-  query: {domain: 'lazada.vn', ...updateRange},
+  path: source === 'top_products' ? ACCESSTRADE_TOP_PRODUCTS_PATH : ACCESSTRADE_DATAFEEDS_PATH,
+  query: source === 'top_products'
+   ? {merchant: 'lazada', ...topProductsRange}
+   : {domain: 'lazada.vn', ...updateRange},
   token: resolvedToken,
   fetchImpl,
-  limit,
+  limit: source === 'top_products' ? 16 : limit,
   maxPages,
   timeoutMs,
   retries,
   delayMs,
   sleepImpl,
-  fromEnd,
+  fromEnd: source === 'datafeeds' && fromEnd,
   shouldStop
  });
  const warnings = [...fetched.warnings];
- const primary = collectLazadaDeepDeals(fetched.rows, {
+ const sourceRows = source === 'top_products'
+  ? fetched.rows.map(row => ({
+   ...row,
+   product_id: row?.product_id ?? row?.id,
+   product_url: row?.link ?? row?.product_url ?? row?.url,
+   image: row?.image ?? row?.image_url,
+   // AccessTrade top_products publishes price (before sale) and discount (sale price).
+   original_price: row?.price,
+   sale_price: row?.discount
+  }))
+  : fetched.rows;
+ const primary = collectLazadaDeepDeals(sourceRows, {
   now,
-  sourceUrl: `${ACCESSTRADE_DATAFEEDS_ENDPOINT}&update_from=${updateRange.update_from}&update_to=${updateRange.update_to}`,
-  sourceKind: 'ACCESSTRADE_DATAFEED',
+  sourceUrl: source === 'top_products'
+   ? `${ACCESSTRADE_ORIGIN}${ACCESSTRADE_TOP_PRODUCTS_PATH}?merchant=lazada&date_from=${topProductsRange.date_from}&date_to=${topProductsRange.date_to}`
+   : `${ACCESSTRADE_DATAFEEDS_ENDPOINT}&update_from=${updateRange.update_from}&update_to=${updateRange.update_to}`,
+  sourceKind: source === 'top_products' ? 'ACCESSTRADE_TOP_PRODUCTS' : 'ACCESSTRADE_DATAFEED',
   minDiscountPct,
   maxDiscountPct,
   maxDeclaredDiffPct,
   maxAgeHours: Math.min(maxAgeHours, updatedWithinHours),
-  guardRecordImpl: guardFn
+  guardRecordImpl: guardFn,
+  requireAffiliateLink: source === 'top_products',
+  useObservedAtForMissingSourceTime: source !== 'top_products'
  });
  const records = [...primary.records];
  const heldSummary = {...primary.heldSummary};
  const seenIds = new Set(records.map(r => r.id));
  let fallbackFetched = 0;
- let sourceUsed = 'accesstrade-datafeed';
+ let sourceUsed = source === 'top_products' ? 'accesstrade-top-products' : 'accesstrade-datafeed';
 
- if (enableProductFeedFallback && records.length < minDeals && !shouldStop()) {
+ if (source === 'datafeeds' && enableProductFeedFallback && records.length < minDeals && !shouldStop()) {
   const fb = await fetchProductFeedFallbackRows({
    token: resolvedToken,
    fetchImpl,
@@ -1047,6 +1076,7 @@ export function parseCliArgs(argv) {
  const opts = {};
  const valueFlags = {
   '--out-dir': 'outDir',
+  '--source': 'source',
   '--out': 'outFile',
   '--min-discount': 'minDiscountPct',
   '--max-discount': 'maxDiscountPct',

@@ -41,6 +41,13 @@ test('AccessTrade scan workflow runs hourly on the pinned Ubuntu image', () => {
  assert.match(workflow, /runs-on: ubuntu-24\.04/);
 });
 
+test('Lazada deep deals keeps schedule off and defaults manual source to top_products', () => {
+ const workflow = readFileSync(new URL('../.github/workflows/lazada-deep-deals.yml', import.meta.url), 'utf8');
+ assert.doesNotMatch(workflow, /^\s*schedule:/m);
+ assert.match(workflow, /source:\r?\n\s+description:[^\r\n]*\r?\n\s+type: choice\r?\n\s+required: true\r?\n\s+default: top_products/);
+ assert.match(workflow, /--source "\$\{SOURCE\}"/);
+});
+
 test('lật hết mọi trang theo total, giữ món >= 30%, 429 thì thử lại', async () => {
  const total = 450; let calls = 0, hit429 = false;
  const fetchImpl = async url => {

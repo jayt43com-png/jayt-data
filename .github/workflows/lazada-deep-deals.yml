@@ -14,6 +14,14 @@ on:
         options:
           - probe
           - deals
+      source:
+        description: 'Nguồn sản phẩm AccessTrade'
+        type: choice
+        required: true
+        default: top_products
+        options:
+          - top_products
+          - datafeeds
       min_discount:
         description: 'Phan tram giam gia toi thieu (mac dinh 30)'
         required: false
@@ -48,6 +56,7 @@ jobs:
       MIN_DEALS: ${{ inputs.min_deals || '100' }}
       STRICT_MIN: ${{ inputs.strict_min || 'false' }}
       UPDATED_WITHIN_HOURS: ${{ inputs.updated_within_hours || '72' }}
+      SOURCE: ${{ inputs.source || 'top_products' }}
       MODE: ${{ inputs.mode || 'deals' }}
     steps:
       - name: Checkout repository
@@ -78,6 +87,7 @@ jobs:
             exit "${RC}"
           fi
           ARGS=(
+            --source "${SOURCE}"
             --out-dir state/inbox/lazada
             --min-discount "${MIN_DISCOUNT}"
             --min-deals "${MIN_DEALS}"

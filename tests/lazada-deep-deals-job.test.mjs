@@ -409,6 +409,61 @@ describe('runLazadaDeepDealsJob — kiểm tra hợp đồng đầu cuối offli
   }
  });
 
+ it('top_products: quét theo total với limit 16, tính giảm từ giá nguồn và loại bản ghi thiếu dữ liệu bắt buộc', async () => {
+  const pages = [];
+  const rows = Array.from({length: 18}, (_, i) => ({
+   product_id: String(810000 + i),
+   name: `Sản phẩm Lazada ${i}`,
+   price: 500000,
+   discount: 300000,
+   link: `https://www.lazada.vn/products/mau-i${810000 + i}-s${910000 + i}.html`,
+   image: `https://img.lazcdn.com/g/p/top-${i}.jpg`,
+   aff_link: `https://go.isclix.com/top-${i}`
+  }));
+  rows[1].discount = 350000; // 30% chính xác, đạt biên.
+  rows[2].discount = 350001; // thấp hơn 30%.
+  rows[3].image = '';
+  rows[4].aff_link = '';
+  rows[5].price = null;
+  const fetchImpl = async url => {
+   const u = new URL(url);
+   pages.push(Number(u.searchParams.get('page')));
+   assert.equal(u.pathname, '/v1/top_products');
+   assert.equal(u.searchParams.get('merchant'), 'lazada');
+   assert.equal(u.searchParams.get('date_from'), '09-11-2026');
+   assert.equal(u.searchParams.get('date_to'), '09-12-2026');
+   assert.equal(u.searchParams.get('limit'), '16');
+   const page = Number(u.searchParams.get('page'));
+   return jsonResponse({total: rows.length, data: rows.slice((page - 1) * 16, page * 16)});
+  };
+  const res = await runLazadaDeepDealsJob({
+   source: 'top_products', token: 'fixture-token', minDeals: 1, now: FIXED_NOW,
+   delayMs: 0, dryRun: true, fetchImpl, sleepImpl: noopSleep,
+   guardRecordImpl: passGuard, appendPriceHistoryImpl: null
+  });
+  assert.deepEqual(pages, [1, 2]);
+  assert.equal(res.api_total, 18);
+  assert.equal(res.pages_fetched, 2);
+  assert.equal(res.count, 14);
+  assert.ok(res.records.every(r => r.discountPct >= 30 && r.image && r.aff_link && r.priceSource.source_kind === 'ACCESSTRADE_TOP_PRODUCTS' && r.source_updated_at === null));
+  assert.equal(res.records.find(r => r.product_id === '810001').discountPct, 30);
+  assert.equal(res.held_summary.DISCOUNT_BELOW_THRESHOLD, 1);
+  assert.equal(res.held_summary.IMAGE_REQUIRED, 1);
+  assert.equal(res.held_summary.AFFILIATE_LINK_REQUIRED, 1);
+  assert.equal(res.held_summary.MISSING_PRICE_PAIR, 1);
+ });
+
+ it('top_products: từ chối source lạ và không tạo affiliate khi thiếu aff_link', async () => {
+  await assert.rejects(
+   () => runLazadaDeepDealsJob({source: 'unknown', token: 'fixture-token', fetchImpl: async () => { throw Error('SHOULD_NOT_FETCH'); }}),
+   /LAZADA_SOURCE_INVALID/
+  );
+  const noAffiliate = normalizeLazadaDealRow(makeRawDeal(77, {aff_link: undefined, affiliate_url: undefined}), {
+   now: FIXED_NOW, requireAffiliateLink: true
+  });
+  assert.equal(noAffiliate.held, 'AFFILIATE_LINK_REQUIRED');
+ });
+
  it('fallback sang /v1/product_feeds CSV mà không rò Authorization header và không ghi file khi 0 deal', async () => {
   const dir = await mkdtemp(join(tmpdir(), 'lazada-deep-fb-'));
   try {
@@ -511,6 +566,7 @@ describe('AccessTrade Lazada: kho xep cu -> moi', () => {
   assert.deepEqual(parseCliArgs(['--updated-within-hours', '36', '--max-runtime-ms', '1200000']), {
    updatedWithinHours: 36, maxRuntimeMs: 1200000
   });
+  assert.deepEqual(parseCliArgs(['--source', 'top_products']), {source: 'top_products'});
   for (const hours of ['0', '-1', '1.5', 'NaN']) {
    assert.throws(() => parseCliArgs(['--updated-within-hours', hours]), /LAZADA_DEALS_ARGUMENT_INVALID/);
   }
