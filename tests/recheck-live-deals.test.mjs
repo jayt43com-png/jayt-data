@@ -1,6 +1,6 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import {findBad, hideBad} from '../scripts/recheck-live-deals.mjs';
+import {findBad, hideBad, pickSlice, PARTS} from '../scripts/recheck-live-deals.mjs';
 import {HIDDEN_AT} from '../scripts/publish-live-deals-multi.mjs';
 
 const deals = (n, p = 'Tiki') => Array.from({length: n}, (_, i) => ({id: p + i, platform: p, priceVnd: 100000}));
@@ -24,4 +24,9 @@ test('an giu nguyen link mua va ghi ly do', async () => {
   await hideBad(async (sql, p) => { calls.push([sql, p]); }, [{d: {id: 'a', goPath: '/go/snapshot-x', route: {aff_link: 'L'}}, v: {verdict: 'het-hang'}}], '2026-12-09T03:00:00.000Z');
   assert.equal(calls[0][1][0], HIDDEN_AT); const j = JSON.parse(calls[0][1][1]);
   assert.equal(j.hiddenReason, 'het-hang'); assert.equal(j.route.aff_link, 'L'); assert.equal(calls.length, 2);
+});test('bon luot phu du mon, san dang nghi thi bo qua', () => {
+  const list = [...deals(37), ...deals(21, 'CellphoneS'), ...deals(5, 'Shopee')], seen = new Set();
+  for (let i = 0; i < PARTS; i++) for (const d of pickSlice(list, i * 1200000)) seen.add(d.id);
+  assert.equal(seen.size, 58);
+  assert.equal(pickSlice(list, 0, {Tiki: 5}).some(d => d.platform === 'Tiki'), false);
 });
