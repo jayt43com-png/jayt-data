@@ -1,0 +1,114 @@
+name: M1 Lich Live LazMall va TikTok Official
+
+on:
+  # schedule: (TDH 09/12: bat sau khi tinh tran D1 + khop ten secrets)
+    # Nhịp 24/24 mỗi 30 phút (Mục 1 KE_HOACH_SAN_LIVE_0912.md).
+    # Lưu ý: repo công khai miễn phí phút GitHub Actions; nếu repo riêng tư cần theo dõi trần 2.000 phút/tháng.
+    # - cron: '*/30 * * * *'
+  workflow_dispatch:
+    inputs:
+      mode:
+        description: 'Chế độ chạy: probe (đo nguồn từ IP GitHub) hoặc collect (thu thập lịch live)'
+        required: true
+        default: 'probe'
+        type: choice
+        options:
+          - probe
+          - collect
+      platform:
+        description: 'Phạm vi sàn cần chạy'
+        required: true
+        default: 'all'
+        type: choice
+        options:
+          - all
+          - lazada
+          - tiktok
+
+permissions:
+  contents: read
+
+concurrency:
+  group: san-live-lazmall-tiktok-${{ github.ref }}
+  cancel-in-progress: false
+
+jobs:
+  m1-live-lazmall-tiktok:
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    steps:
+      - name: Lay ma nguon
+        uses: actions/checkout@v4
+
+      - name: Cai Node 20
+        uses: actions/setup-node@v4
+        with:
+          node-version: '20'
+
+      - name: Chay test offline node:test
+        run: node --test tests/lazmall-tiktok-live-schedule.test.mjs
+
+      - name: Chay M1 lich live LazMall va TikTok Official
+        id: run_m1
+        env:
+          RUN_MODE: ${{ github.event_name == 'workflow_dispatch' && inputs.mode || 'collect' }}
+          RUN_PLATFORM: ${{ github.event_name == 'workflow_dispatch' && inputs.platform || 'all' }}
+          JAYT_DEEPLINK_LAZADA_BASE: ${{ secrets.JAYT_DEEPLINK_LAZADA_BASE }}
+          JAYT_DEEPLINK_TIKTOK_BASE: ${{ secrets.JAYT_DEEPLINK_TIKTOK_BASE }}
+          JAYT_DEEPLINK_LAZADA_TEMPLATE: ${{ secrets.JAYT_DEEPLINK_LAZADA_TEMPLATE }}
+          JAYT_DEEPLINK_TIKTOK_TEMPLATE: ${{ secrets.JAYT_DEEPLINK_TIKTOK_TEMPLATE }}
+          JAYT_LAZMALL_FEED_URLS: ${{ vars.JAYT_LAZMALL_FEED_URLS }}
+          JAYT_TIKTOK_FEED_URLS: ${{ vars.JAYT_TIKTOK_FEED_URLS }}
+          JAYT_LAZMALL_TELEGRAM_URLS: ${{ vars.JAYT_LAZMALL_TELEGRAM_URLS }}
+          JAYT_TIKTOK_TELEGRAM_URLS: ${{ vars.JAYT_TIKTOK_TELEGRAM_URLS }}
+          JAYT_DISABLE_DEFAULT_WEB_SOURCES: ${{ vars.JAYT_DISABLE_DEFAULT_WEB_SOURCES }}
+        run: |
+          if [ "$RUN_MODE" = "probe" ]; then
+            node scripts/lazmall-tiktok-live-schedule-job.mjs \
+              --probe-only \
+              --platform "$RUN_PLATFORM" \
+              --probe-out state/out/lazmall-tiktok-live-probe.json
+          else
+            node scripts/lazmall-tiktok-live-schedule-job.mjs \
+              --platform "$RUN_PLATFORM" \
+              --out state/out/lazmall-tiktok-live-schedule.json \
+              --report-out state/out/lazmall-tiktok-live-report.json
+          fi
+
+      - name: Tom tat bao cao len Step Summary
+        if: always()
+        env:
+          RUN_MODE: ${{ github.event_name == 'workflow_dispatch' && inputs.mode || 'collect' }}
+        run: |
+          node -e '
+            const fs = require("node:fs");
+            const file = process.env.RUN_MODE === "probe"
+              ? "state/out/lazmall-tiktok-live-probe.json"
+              : "state/out/lazmall-tiktok-live-report.json";
+            if (!fs.existsSync(file)) {
+              fs.appendFileSync(process.env.GITHUB_STEP_SUMMARY, "Không tìm thấy tệp báo cáo.\n");
+              process.exit(0);
+            }
+            const r = JSON.parse(fs.readFileSync(file, "utf8"));
+            const lines = [
+              `### Báo cáo M1 LazMall và TikTok Official (${r.mode})`,
+              `- Mã thoát: \`${r.exit_code}\``,
+              `- Kết luận: ${r.reason}`,
+              `- Phiên giữ được: **${r.summary.sessions_kept}** (nguồn bị chặn/captcha: ${r.summary.sources_blocked_or_captcha}, JS-only: ${r.summary.sources_js_only})`,
+              "",
+              "| Nguồn | Sàn | HTTP | Trạng thái | Đọc | Giữ | Ghi chú |",
+              "|---|---|---:|---|---:|---:|---|",
+              ...r.sources.map((s) => `| ${s.sourceId} | ${s.platform} | ${s.httpStatus} | ${s.status} | ${s.itemsParsed} | ${s.itemsKept} | ${s.blockedReason || "-"} |`),
+              ""
+            ];
+            fs.appendFileSync(process.env.GITHUB_STEP_SUMMARY, lines.join("\n"));
+          '
+
+      - name: Luu artifact bao cao va lich live
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: m1-live-lazmall-tiktok-report
+          path: state/out/lazmall-tiktok-live-*.json
+          retention-days: 7
+          if-no-files-found: ignore

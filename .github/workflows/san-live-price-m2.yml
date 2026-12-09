@@ -1,0 +1,102 @@
+name: San Live M2 Gia Trong Live va M5 Ma Live
+
+on:
+  # schedule: (TDH 09/12: bat sau khi tinh tran D1 + khop ten secrets)
+    # Chay moi 10 phut 24/24 theo ke hoach M2 (mien phi tren repo cong khai).
+    # Neu repo rieng tu (tran 2.000 phut/thang), tat lich cron nay va goi workflow_dispatch
+    # tu Cloudflare Worker cron chi khi M1 bao co phien dang live.
+    # - cron: '*/10 * * * *'
+  workflow_dispatch:
+    inputs:
+      dry_run:
+        description: 'Chay thu khong ghi D1 (true/false)'
+        required: false
+        default: 'false'
+        type: choice
+        options:
+          - 'false'
+          - 'true'
+      strict_non_empty:
+        description: 'Bat buoc co it nhat 1 dong gia (0 dong thi exit khac 0)'
+        required: false
+        default: 'false'
+        type: choice
+        options:
+          - 'false'
+          - 'true'
+
+permissions:
+  contents: read
+
+concurrency:
+  group: san-live-price-m2
+  cancel-in-progress: false
+
+jobs:
+  live-price-m2:
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    steps:
+      - name: Checkout jayt-data
+        uses: actions/checkout@v4
+
+      - name: Setup Node 20
+        uses: actions/setup-node@v4
+        with:
+          node-version: '20'
+
+      - name: Refresh M1 liveSchedule when LIVE_SCHEDULE_URL not configured
+        if: vars.LIVE_SCHEDULE_URL == ''
+        run: |
+          if [ -f scripts/shopee-live-schedule-job.mjs ]; then
+            node scripts/shopee-live-schedule-job.mjs
+          else
+            echo "Khong co LIVE_SCHEDULE_URL va khong tim thay scripts/shopee-live-schedule-job.mjs"
+          fi
+
+      - name: Run M2 Live Price and M5 Live Voucher Job
+        env:
+          LIVE_SCHEDULE_URL: ${{ vars.LIVE_SCHEDULE_URL }}
+          LIVE_SCHEDULE_PATH: ${{ vars.LIVE_SCHEDULE_PATH || 'state/out/shopee-live-schedule.json' }}
+          AT_FEED_URL: ${{ secrets.AT_FEED_URL }}
+          AT_FEED_PATH: ${{ vars.AT_FEED_PATH }}
+          AT_API_TOKEN: ${{ secrets.AT_API_TOKEN }}
+          LIVE_ITEM_API_TEMPLATE: ${{ vars.LIVE_ITEM_API_TEMPLATE }}
+          ITEM_PAGE_URLS_PATH: ${{ vars.ITEM_PAGE_URLS_PATH }}
+          VOUCHERS_URL: ${{ vars.VOUCHERS_URL }}
+          VOUCHERS_PATH: ${{ vars.VOUCHERS_PATH }}
+          CF_ACCOUNT_ID: ${{ secrets.CF_ACCOUNT_ID }}
+          CF_D1_DATABASE_ID: ${{ secrets.CF_D1_DATABASE_ID }}
+          CF_API_TOKEN: ${{ secrets.CF_API_TOKEN }}
+          LIVE_PRICE_HEARTBEAT_MINUTES: ${{ vars.LIVE_PRICE_HEARTBEAT_MINUTES || '120' }}
+          LIVE_PRICE_MAX_ITEMS_PER_SHOP: ${{ vars.LIVE_PRICE_MAX_ITEMS_PER_SHOP || '40' }}
+          DRY_RUN: ${{ inputs.dry_run == 'true' && '1' || '0' }}
+          LIVE_PRICE_REQUIRE_ROWS: ${{ inputs.strict_non_empty == 'true' && '1' || '0' }}
+        run: node scripts/live-price-m2-job.mjs
+
+      - name: Write step summary
+        if: always()
+        run: |
+          if [ -f state/out/live-price-run-report.json ]; then
+            node --input-type=module <<'EOF' >> "$GITHUB_STEP_SUMMARY"
+          import fs from 'node:fs';
+          const r = JSON.parse(fs.readFileSync('state/out/live-price-run-report.json', 'utf8'));
+          console.log('### M2 Gia trong live + M5 Ma live');
+          console.log(`- Trang thai: ${r.status} (exit ${r.exit_code})`);
+          console.log(`- Phien dang live: ${r.active_sessions}`);
+          console.log(`- Dong gia doc duoc: ${r.rows_observed}`);
+          console.log(`- Dong ghi D1: ${r.rows_to_write} (bo qua khong doi: ${r.rows_skipped_unchanged})`);
+          console.log(`- Ma M5 khop phien: ${r.vouchers_matched}`);
+          console.log(`- Nguon bi chan: ${r.blocked_sources?.length || 0}`);
+          console.log(`- D1 doc/ghi: ${r.d1_metrics?.rows_read || 0} / ${r.d1_metrics?.rows_written || 0}`);
+          EOF
+          fi
+
+      - name: Upload M2 diagnostic report
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: live-price-m2-report-${{ github.run_id }}
+          path: state/out/live-price-run-report.json
+          if-no-files-found: ignore
+          retention-days: 3

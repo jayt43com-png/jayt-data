@@ -1,0 +1,80 @@
+{
+  "_note": "Cấu hình nguồn công khai M1 mở rộng cho LazMall và TikTok Official. Nguồn Telegram công khai hoặc feed AccessTrade điền thêm qua biến môi trường JAYT_LAZMALL_FEED_URLS, JAYT_TIKTOK_FEED_URLS, JAYT_LAZMALL_TELEGRAM_URLS, JAYT_TIKTOK_TELEGRAM_URLS.",
+  "limits": {
+    "maxItems": 24,
+    "maxHorizonDays": 7,
+    "defaultSessionDurationMinutes": 120,
+    "minPreviousForDropGuard": 4,
+    "maxDropRatioOnSourceError": 0.5
+  },
+  "gateThresholds": {
+    "_note": "Ngưỡng Cổng JayT 5 điều (Mục 7 KE_HOACH_SAN_LIVE_0912.md) để M3 dùng chung, M1 chỉ lọc gian chính hãng và bọc link JayT.",
+    "minRealDiscountPct": 50,
+    "requireLowest90d": true,
+    "minSavingsVnd": 100000,
+    "officialOnly": true,
+    "requireJaytLink": true
+  },
+  "sources": [
+    {
+      "id": "lazmall-public-web",
+      "platform": "lazada",
+      "parser": "lazmall-html",
+      "url": "https://www.lazada.vn/lazmall/",
+      "officialScope": true,
+      "trustOfficialDeclared": true,
+      "enabled": true,
+      "note": "Trang công khai LazMall đã đo HTTP 200 từ máy nhà, cần đo lại từ IP GitHub"
+    },
+    {
+      "id": "lazada-lazlive-public",
+      "platform": "lazada",
+      "parser": "lazmall-html",
+      "url": "https://www.lazada.vn/lazlive/",
+      "officialScope": false,
+      "trustOfficialDeclared": false,
+      "enabled": true,
+      "note": "Báo cáo 09/12 ghi nhận trang tải bằng JS, giữ bật để đo trạng thái thực từ IP GitHub"
+    },
+    {
+      "id": "tiktok-live-public",
+      "platform": "tiktok",
+      "parser": "tiktok-public-html",
+      "url": "https://www.tiktok.com/live",
+      "officialScope": false,
+      "trustOfficialDeclared": false,
+      "enabled": true,
+      "note": "Báo cáo 09/12 ghi nhận chặn máy, giữ bật để đo xác nhận từ IP GitHub và dừng sạch nếu bị chặn"
+    }
+  ],
+  "officialRegistry": [
+    {
+      "platform": "lazada",
+      "brand": "Apple Flagship Store",
+      "aliases": ["Apple Flagship Store", "Apple Official"],
+      "handles": ["apple-flagship-store"],
+      "shopIds": []
+    },
+    {
+      "platform": "lazada",
+      "brand": "Lock&Lock Official",
+      "aliases": ["Lock&Lock", "LocknLock", "Lock and Lock"],
+      "handles": ["locknlock-flagship-store", "locknlock"],
+      "shopIds": []
+    },
+    {
+      "platform": "tiktok",
+      "brand": "Apple Flagship Store",
+      "aliases": ["Apple Flagship Store", "Apple Official"],
+      "handles": ["appleflagshipstorevn"],
+      "shopIds": []
+    },
+    {
+      "platform": "tiktok",
+      "brand": "Lock&Lock Official",
+      "aliases": ["Lock&Lock", "LocknLock", "Lock and Lock"],
+      "handles": ["locknlock_vn", "locknlockvietnam"],
+      "shopIds": []
+    }
+  ]
+}
