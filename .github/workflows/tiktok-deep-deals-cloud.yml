@@ -4,13 +4,22 @@ name: TikTok Shop Deep Deals Cloud Scan
 # từ AccessTrade /v2/tiktokshop_product_feeds + lịch sử giá tự quan sát + nguồn cộng đồng đã xác minh,
 # xuất state/at-scan/tiktok.com.json và state/out/at-deep-deals.json (platform: tiktokshop) lên nhánh at-scan.
 on:
-  # 08/12: bo lich, may nha chay thay (qa\at-scan-nha.ps1, OPC JayT Vong Du Lieu); GitHub mien phi chi 2000 phut/thang
+  # 08/12: may nha chay hang gio (qa\at-scan-nha.ps1, OPC JayT Vong Du Lieu).
+  # 09/12 TĐH: lich may 2 ngay/luot doc % giam tu trang san pham TikTok (AT v2 khong co gia gach);
+  # ~12 phut/luot x 15 = ~180 phut/thang, ghi NGAN_SACH_GOI_MIEN_PHI.md (tran 1.400).
+  schedule:
+    - cron: '23 21 */2 * *'
   workflow_dispatch:
     inputs:
       max_calls:
         description: 'Số lượt gọi tối đa AccessTrade TikTok v2'
         required: false
-        default: '420'
+        default: '140'
+        type: string
+      pdp_max:
+        description: 'Số trang sản phẩm TikTok đọc % giảm mỗi lượt'
+        required: false
+        default: '250'
         type: string
 
 permissions:
@@ -37,7 +46,7 @@ jobs:
           node-version: '24'
 
       - name: Run offline unit tests
-        run: node --test tests/tiktok-deep-deals-cloud.test.mjs tests/at-scan-live-pool.test.mjs tests/at-deep-deals-catalog.test.mjs
+        run: node --test tests/tiktok-deep-deals-cloud.test.mjs tests/tiktok-pdp-discount.test.mjs tests/tiktok-scan-full-pages.test.mjs tests/at-scan-live-pool.test.mjs tests/at-deep-deals-catalog.test.mjs
 
       - name: Stage existing at-scan files and history (read-only)
         run: |
@@ -55,7 +64,8 @@ jobs:
       - name: Scan TikTok Shop deep deals and build state/out/at-deep-deals.json
         env:
           ACCESSTRADE_API_TOKEN: ${{ secrets.ACCESSTRADE_API_TOKEN }}
-          TIKTOK_MAX_API_CALLS: ${{ inputs.max_calls || '420' }}
+          TIKTOK_MAX_API_CALLS: ${{ inputs.max_calls || '140' }}
+          TIKTOK_PDP_MAX: ${{ inputs.pdp_max || '250' }}
         run: |
           node scripts/tiktok-deep-deals-cloud.mjs \
             --out-scan state/at-scan/tiktok.com.json \
@@ -77,9 +87,21 @@ jobs:
               '- Lượt gọi AT v2 / dòng quét / SP hợp lệ: ' + s.pages + ' / ' + s.rows + ' / ' + s.diagnostics.v2_unique_valid,
               '- Dòng AT v2 có sales_price == original_price: ' + s.diagnostics.v2_sales_equals_original_count,
               '- TikTok deal >= 30% (thật): ' + s.deep30 + ' (AT v2: ' + s.diagnostics.v2_declared_deep30 + ', lịch sử: ' + s.diagnostics.history_deep30 + ', candidates: ' + s.diagnostics.candidates_deep30 + ', cộng đồng: ' + s.diagnostics.community_deep30 + ')',
+              '- Trang sản phẩm: đọc ' + s.diagnostics.pdp_fetched + ', được ' + s.diagnostics.pdp_ok + ', bị chặn ' + s.diagnostics.pdp_blocked + ', sổ đệm ' + s.diagnostics.pdp_cache_size + ', deal >= 30% từ trang: ' + s.diagnostics.pdp_deep30,
               '- state/out/at-deep-deals.json by_platform: ' + JSON.stringify(d.counts?.by_platform || {})
             ];
             fs.appendFileSync(process.env.GITHUB_STEP_SUMMARY, lines.join('\n') + '\n');
+          "
+
+      - name: Bo do - doc trang san pham khong duoc mon nao la LOI (Luat 3)
+        run: |
+          node --input-type=module -e "
+            import fs from 'node:fs';
+            const s = JSON.parse(fs.readFileSync('state/at-scan/tiktok.com.json', 'utf8'));
+            const g = s.diagnostics || {};
+            console.log('pdp', JSON.stringify({fetched: g.pdp_fetched, ok: g.pdp_ok, blocked: g.pdp_blocked, deep30: g.pdp_deep30, rows: s.rows}));
+            if (!s.rows) { console.error('AT v2 TikTok 0 dong'); process.exit(1); }
+            if (g.pdp_fetched >= 20 && g.pdp_ok === 0) { console.error('Trang san pham TikTok bi chan toan bo tu IP GitHub'); process.exit(1); }
           "
 
       - name: Upload scan artifacts
@@ -100,6 +122,9 @@ jobs:
           cp state/out/at-deep-deals.json "$TMP_DIR/at-deep-deals.json"
           if [ -f state/at-scan/tiktok-price-history.jsonl ]; then
             cp state/at-scan/tiktok-price-history.jsonl "$TMP_DIR/tiktok-price-history.jsonl"
+          fi
+          if [ -f state/at-scan/tiktok-pdp-cache.json ]; then
+            cp state/at-scan/tiktok-pdp-cache.json "$TMP_DIR/tiktok-pdp-cache.json"
           fi
           rm -rf state/at-scan state/out/community-cloud.json state/out/at-deep-deals.json
 
@@ -122,6 +147,10 @@ jobs:
             if [ -f "$TMP_DIR/tiktok-price-history.jsonl" ]; then
               cp "$TMP_DIR/tiktok-price-history.jsonl" state/at-scan/tiktok-price-history.jsonl
               git add state/at-scan/tiktok-price-history.jsonl
+            fi
+            if [ -f "$TMP_DIR/tiktok-pdp-cache.json" ]; then
+              cp "$TMP_DIR/tiktok-pdp-cache.json" state/at-scan/tiktok-pdp-cache.json
+              git add state/at-scan/tiktok-pdp-cache.json
             fi
 
             if git diff --cached --quiet; then

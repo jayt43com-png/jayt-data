@@ -48,6 +48,7 @@ test('runTikTokDeepDealsCloud mặc định lật quá 2 trang khi nguồn còn 
  try {
   let calls = 0;
   const fetchImpl = async url => {
+   if (new URL(url).hostname === 'shop.tiktok.com') return new Response('<html></html>', {status: 200});
    const page = Number(new URL(url).searchParams.get('page_token') || 0);
    calls++;
    const products = Array.from({length: 20}, (_, i) => prod(page * 20 + i));

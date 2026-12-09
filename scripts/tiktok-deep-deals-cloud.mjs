@@ -3,6 +3,10 @@ import path from 'node:path';
 import {pathToFileURL} from 'node:url';
 import {runAtDeepDealsJob} from './at-deep-deals-job.mjs';
 import {normalizeAtDeepLiveRecords} from '../lib/at-scan-live-pool.mjs';
+import {fetchPdpDiscount, originalFromDeclaredPct} from '../lib/tiktok-pdp-discount.mjs';
+
+export const PDP_CACHE_SCHEMA = 'jayt-tiktok-pdp-cache-v1';
+export const PDP_CACHE_MAX_AGE_MS = 24 * 3_600_000; // Luật 19g: giá nguồn quá 24 giờ thì bỏ
 
 export const TIKTOK_ACCOUNT = '7056405346456083290';
 export const TIKTOK_CAMPAIGN = '6648523843406889655';
@@ -442,6 +446,54 @@ async function fetchV2Page({token, sortField, keyword, pageToken, limit = 20, fe
   return {ok: false, status: 0, products: [], nextPageToken: ''};
 }
 
+/**
+ * Đọc % giảm sàn khai trên trang sản phẩm cho các món feed giá đơn, ghép giá bán feed VN -> deal >= 30%.
+ * Giá gốc suy từ % sàn khai (làm tròn nghìn, cùng công thức giao diện). Sổ đệm: món đã đọc < 24 giờ không đọc lại.
+ */
+export async function collectTikTokPdpDeals(observations, {cacheFile = null, now = Date.now(), max = 250, pauseMs = 1000, fetchImpl = globalThis.fetch} = {}) {
+  const raw = await readJsonOptional(cacheFile);
+  const entries = {};
+  for (const [pid, e] of Object.entries(raw?.schema === PDP_CACHE_SCHEMA && raw.entries ? raw.entries : {})) {
+    const ts = Date.parse(e?.at ?? '');
+    if (/^\d{6,}$/.test(pid) && Number.isFinite(ts) && now - ts < PDP_CACHE_MAX_AGE_MS && ts <= now + 300_000 && Number.isFinite(Number(e.pct))) entries[pid] = {pct: Number(e.pct), at: e.at};
+  }
+  const diagnostics = {pdp_fetched: 0, pdp_ok: 0, pdp_blocked: 0, pdp_failed: 0, pdp_cache_hits: 0, pdp_deep30: 0, pdp_cache_size: 0};
+  const list = Array.isArray(observations) ? observations : [];
+  let budget = Math.max(0, Number(max) || 0);
+  for (const obs of list) {
+    if (budget <= 0) break;
+    if (!obs?.product_id || entries[obs.product_id]) continue;
+    budget--;
+    diagnostics.pdp_fetched++;
+    const r = await fetchPdpDiscount(obs.product_id, {fetchImpl, retries: pauseMs > 0 ? 2 : 0, pauseMs});
+    if (r.ok) { diagnostics.pdp_ok++; entries[obs.product_id] = {pct: r.pct, at: new Date(now).toISOString()}; }
+    else if (r.reason === 'BLOCKED' || String(r.reason).startsWith('HTTP_') || r.reason === 'NETWORK') diagnostics.pdp_blocked++;
+    else diagnostics.pdp_failed++;
+    if (pauseMs > 0) await sleep(pauseMs);
+  }
+  const deals = [];
+  for (const obs of list) {
+    const e = entries[obs?.product_id];
+    if (!e) continue;
+    const orig = originalFromDeclaredPct(obs.price_vnd, e.pct);
+    const pct = computePct(orig, obs.price_vnd);
+    if (!orig || pct < MIN_DEEP_PCT || pct > MAX_DEEP_PCT) continue;
+    deals.push(makeScanItem({
+      productId: obs.product_id, name: obs.name, priceOriginal: orig, priceVnd: obs.price_vnd, pct,
+      image: obs.image, url: obs.url, affLink: obs.aff_link, cate: obs.cate, shopName: obs.shop_name,
+      updateTime: obs.observed_at, evidenceBasis: 'TIKTOK_PDP_DECLARED_SALE',
+    }));
+  }
+  diagnostics.pdp_cache_hits = list.filter(o => entries[o?.product_id]).length - diagnostics.pdp_ok;
+  diagnostics.pdp_deep30 = deals.length;
+  diagnostics.pdp_cache_size = Object.keys(entries).length;
+  if (cacheFile) {
+    await mkdir(path.dirname(cacheFile), {recursive: true});
+    await writeFile(cacheFile, JSON.stringify({schema: PDP_CACHE_SCHEMA, generated_at: new Date(now).toISOString(), entries}) + '\n', 'utf8');
+  }
+  return {deals, diagnostics};
+}
+
 export async function runTikTokDeepDealsCloud({
   token = process.env.ACCESSTRADE_API_TOKEN || '',
   keywords = DEFAULT_KEYWORDS,
@@ -458,6 +510,9 @@ export async function runTikTokDeepDealsCloud({
   outHistoryFile = 'state/at-scan/tiktok-price-history.jsonl',
   outDeepDealsFile = null,
   scanDir = null,
+  pdpCacheFile = outScanFile ? path.join(path.dirname(outScanFile), 'tiktok-pdp-cache.json') : null,
+  pdpMax = 250,
+  pdpPauseMs = pauseMs > 0 ? 1000 : 0,
 } = {}) {
   const observedAt = new Date(now).toISOString();
   const seenProducts = new Map();
@@ -512,9 +567,12 @@ export async function runTikTokDeepDealsCloud({
   const commDoc = await readJsonOptional(communityFile);
   const communityDeals = collectTikTokDeepDealsFromCommunity(commDoc, {now});
 
-  // Dedupe across all 3 verified sources (prefer higher pct, declared > history > community)
+  // 09/12 TĐH: % giảm sàn khai đọc từ trang sản phẩm công khai (AT v2 không có giá gạch). Sổ đệm 24 giờ để mỗi lượt đọc món mới.
+  const pdp = await collectTikTokPdpDeals(observations, {cacheFile: pdpCacheFile, now, max: pdpMax, pauseMs: pdpPauseMs, fetchImpl});
+
+  // Dedupe across all verified sources (prefer higher pct, declared > history > community)
   const byId = new Map();
-  for (const item of [...declaredDeals, ...historyDeals, ...candidateDeals, ...communityDeals]) {
+  for (const item of [...declaredDeals, ...pdp.deals, ...historyDeals, ...candidateDeals, ...communityDeals]) {
     const prev = byId.get(item.product_id);
     if (!prev || item.pct > prev.pct) {
       byId.set(item.product_id, item);
@@ -543,6 +601,7 @@ export async function runTikTokDeepDealsCloud({
       history_deep30: historyDeals.length,
       candidates_deep30: candidateDeals.length,
       community_deep30: communityDeals.length,
+      ...pdp.diagnostics,
     },
     items,
   };
@@ -589,6 +648,8 @@ if (process.argv[1] && import.meta.url === pathToFileURL(process.argv[1]).href) 
   const communityFile = argVal('--community', 'state/out/community-cloud.json');
   const maxApiCalls = Number(argVal('--max-calls', process.env.TIKTOK_MAX_API_CALLS || '')) || TIKTOK_SCAN_DEFAULTS.maxApiCalls;
   const maxPagesPerQuery = Number(argVal('--max-pages', process.env.TIKTOK_MAX_PAGES || '')) || TIKTOK_SCAN_DEFAULTS.maxPagesPerQuery;
+  const pdpMaxRaw = argVal('--pdp-max', process.env.TIKTOK_PDP_MAX ?? '');
+  const pdpMax = pdpMaxRaw === '' || pdpMaxRaw === null ? 250 : Math.max(0, Number(pdpMaxRaw) || 0);
 
   const res = await runTikTokDeepDealsCloud({
     token: process.env.ACCESSTRADE_API_TOKEN || '',
@@ -601,6 +662,7 @@ if (process.argv[1] && import.meta.url === pathToFileURL(process.argv[1]).href) 
     candidatesFile,
     communityFile,
     historyFiles: [outHistoryFile, 'state/price-history/tiktok.jsonl'],
+    pdpMax,
   });
   console.log('TIKTOK_DEEP_DEALS_SUMMARY', JSON.stringify({
     at: res.scan.at,
